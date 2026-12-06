@@ -24,7 +24,8 @@ namespace SimpleGraph
 
 variable {V : Type*} {G : SimpleGraph V}
 
-/-- The Ihara zeta function is one precisely for a forest. -/
+/-- For a graph with finitely many darts, the Ihara zeta function is one precisely when the graph
+is a forest. -/
 theorem iharaZeta_eq_one_iff_isAcyclic [Finite G.Dart] : G.iharaZeta = 1 ↔ G.IsAcyclic :=
   G.iharaZeta_eq_one_iff_closedNonBacktrackingCount_eq_zero.trans
     G.isAcyclic_iff_closedNonBacktrackingCount_eq_zero.symm
@@ -51,19 +52,25 @@ theorem IsAcyclic.hashimotoMatrix_pow_card_eq_zero {R : Type*} [Semiring R]
   have hz : G.hashimotoMatrix ℤ ^ Fintype.card G.Dart = 0 :=
     Matrix.pow_card_eq_zero_of_trace_pow_eq_zero fun j hj _ ↦ by
       rw [trace_hashimotoMatrix_pow hj.ne', hG.closedNonBacktrackingCount_eq_zero hj, Nat.cast_zero]
-  exact G.hashimotoMatrix_pow_eq_zero_of_nat
-    ((G.hashimotoMatrix_pow_eq_zero_iff_of_injective (Nat.castRingHom ℤ)
-      (Nat.cast_injective (R := ℤ)) _).mp hz)
+  have hN : G.hashimotoMatrix ℕ ^ Fintype.card G.Dart = 0 := by
+    apply (map_eq_zero_iff (Nat.castRingHom ℤ).mapMatrix
+      (Matrix.map_injective (Nat.cast_injective (R := ℤ)))).mp
+    simpa only [RingHom.mapMatrix_apply, hashimotoMatrix_pow_map] using hz
+  rw [← G.hashimotoMatrix_pow_map (Nat.castRingHom R), hN, Matrix.map_zero _ (map_zero _)]
 
 /-- Over a characteristic-zero semiring, Hashimoto nilpotence characterizes forests. -/
 theorem isNilpotent_hashimotoMatrix_iff_isAcyclic {R : Type*} [Semiring R] [CharZero R] :
     IsNilpotent (G.hashimotoMatrix R) ↔ G.IsAcyclic := by
   refine ⟨?_, fun hG ↦ ⟨Fintype.card G.Dart,
     hG.hashimotoMatrix_pow_card_eq_zero⟩⟩
-  rintro ⟨m, hm⟩
-  have hN := (G.hashimotoMatrix_pow_eq_zero_iff_of_injective (Nat.castRingHom R)
-    (Nat.cast_injective (R := R)) m).mp hm
-  have hZ : IsNilpotent (G.hashimotoMatrix ℤ) := ⟨m, G.hashimotoMatrix_pow_eq_zero_of_nat hN⟩
+  intro h
+  have hN : IsNilpotent (G.hashimotoMatrix ℕ) := by
+    apply (IsNilpotent.map_iff (f := (Nat.castRingHom R).mapMatrix)
+      (Matrix.map_injective (Nat.cast_injective (R := R)))).mp
+    simpa only [RingHom.mapMatrix_apply, hashimotoMatrix_map _ (map_zero _) (map_one _)] using h
+  have hZ : IsNilpotent (G.hashimotoMatrix ℤ) := by
+    simpa only [RingHom.mapMatrix_apply, hashimotoMatrix_map _ (map_zero _) (map_one _)] using
+      hN.map (Nat.castRingHom ℤ).mapMatrix
   refine G.isAcyclic_iff_closedNonBacktrackingCount_eq_zero.mpr fun k hk ↦ ?_
   apply Nat.cast_injective (R := ℤ)
   rw [← trace_hashimotoMatrix_pow hk.ne', Nat.cast_zero]
