@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Algebra.Polynomial.MapZMod
+import TauCeti.Algebra.Polynomial.Map.ZMod
 import TauCeti.Data.ZMod.AddMulEquiv
 import TauCeti.RingTheory.Polynomial.Monic.Coprime
 import TauCeti.RingTheory.Polynomial.Monic.Squarefree

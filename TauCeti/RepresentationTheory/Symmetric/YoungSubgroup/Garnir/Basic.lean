@@ -21,6 +21,10 @@ Garnir relation. In particular the internal group is the parabolic on the inters
 the two generator sets, so its minimal coset representatives supply a transversal with no
 repeated internal terms. No coefficient ring or Hecke parameter enters these identifications.
 
+When `(i + 1, j) ∈ μ`, conjugating a belt permutation by the Young conjugator of a tableau `t`
+gives a permutation fixing every label outside the Garnir belt of `t`
+(`TauCeti.YoungTableau.rowYoungConjugator_conj_apply_eq_self_of_notMem_rowGarnirBelt`).
+
 ## References
 
 * R. Dipper and G. James, *Representations of Hecke algebras of general linear groups*,
@@ -142,3 +146,28 @@ theorem mem_parabolic_youngParabolicSet_inter_rowGarnirParabolicSet_iff
   exact t.smul_eq_self_iff_image_rowGarnirUpper_eq hfix
 
 end TauCeti
+
+namespace TauCeti.YoungTableau
+
+variable {μ : YoungDiagram}
+
+/-- If `(i + 1, j) ∈ μ`, conjugating a permutation of the row-reading Garnir belt at `(i, j)` by
+the Young conjugator of `t` gives a permutation fixing every label outside the Garnir belt of
+`t`. -/
+theorem rowYoungConjugator_conj_apply_eq_self_of_notMem_rowGarnirBelt (t : YoungTableau μ)
+    {i j : ℕ} (hc : (i + 1, j) ∈ μ) {b : Equiv.Perm (Fin μ.card)}
+    (hb : b ∈ (permCoxeterSystem μ.card).parabolic (rowGarnirParabolicSet μ i j))
+    (k : Fin μ.card) (hk : k ∉ t.rowGarnirBelt i j) :
+    (rowYoungConjugator t * b * (rowYoungConjugator t)⁻¹) k = k := by
+  have hmem : k ∈ t.rowGarnirBelt i j ↔
+      (rowYoungConjugator t)⁻¹ k ∈
+        (StandardYoungTableau.rowSuperstandard μ).toTableau.rowGarnirBelt i j := by
+    conv_lhs => rw [← relabel_rowYoungConjugator_rowSuperstandard t]
+    simp only [mem_rowGarnirBelt, rowIndex_relabel, colIndex_relabel]
+  have hfix := (mem_parabolic_rowGarnirParabolicSet_iff hc b).mp hb
+    ((rowYoungConjugator t)⁻¹ k) (fun h => hk (hmem.mpr h))
+  simp only [Equiv.Perm.mul_apply]
+  rw [hfix]
+  exact (rowYoungConjugator t).apply_symm_apply k
+
+end TauCeti.YoungTableau

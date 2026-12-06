@@ -204,6 +204,12 @@ theorem contDiff_boostFactor_cpow (t : ℝ) (s : ℂ) {k : WithTop ℕ∞} :
       (boostFactor_mem_slitPlane t θ)).contDiffAt.restrict_scalars ℝ).comp θ
         (contDiff_boostFactor t).contDiffAt
 
+/-- The function `θ ↦ A_t(-θ)^{τ+n} A_t(θ)^{τ-n}`, whose Fourier coefficients are the matrix
+elements `𝔓^τ_{n+k,n}(cosh t)`, is smooth in `θ`. -/
+theorem contDiff_boostFactor_cpow_mul (τ : ℂ) (n t : ℝ) {k : WithTop ℕ∞} :
+    ContDiff ℝ k fun θ => boostFactor t (-θ) ^ (τ + n) * boostFactor t θ ^ (τ - n) :=
+  ((contDiff_boostFactor_cpow t _).comp contDiff_neg).mul (contDiff_boostFactor_cpow t _)
+
 /-- The derivative of the boost base in the rapidity. -/
 theorem hasDerivAt_boostFactor_left (t θ : ℝ) :
     HasDerivAt (fun s => boostFactor s θ) (exp (θ * I) * boostFactor t (-θ) / 2) t := by

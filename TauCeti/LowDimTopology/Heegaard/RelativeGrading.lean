@@ -111,6 +111,9 @@ diagram.
 * `TauCeti.HeegaardRegionSystem.IsDomainBetween.relativeGrading_add`:
   `gr(x, y) + gr(y, w) = gr(x, w)`.
 * `TauCeti.HeegaardRegionSystem.IsDomainBetween.relativeGrading_swap`: `gr(y, x) = -gr(x, y)`.
+* `TauCeti.HeegaardRegionSystem.coe_relativeGrading_eq_of_forall_isDomainBetween`: the relative
+  grading is unchanged, modulo the periodic Maslov indices, under a transport of the domains
+  between two generators to another diagram that keeps `μ(D) - 2 ∑ᵢ n_{zᵢ}(D)`.
 
 ## References
 
@@ -200,6 +203,15 @@ theorem exists_periodicMaslovIndices_eq_zmultiples_natCast (χ : Region → ℤ)
   obtain ⟨d, hd⟩ := (AddSubgroup.le_zmultiples_iff _ _).mp hle
   exact ⟨d, by rw [hd, nsmul_one]⟩
 
+/-- When the periodic domains have Maslov index zero at `x`, rational numbers that agree modulo
+the periodic Maslov indices at `x` are equal. This turns the statements about the relative grading
+modulo the periodic Maslov indices into statements about its value. -/
+theorem coe_injective_of_forall_maslovIndex_eq_zero
+    (hP : ∀ P ∈ H.periodicDomains, H.maslovIndex χ x x P = 0) :
+    Function.Injective ((↑) : ℚ → ℚ ⧸ H.periodicMaslovIndices χ x) := fun q r h => by
+  rwa [QuotientAddGroup.eq_iff_sub_mem, periodicMaslovIndices_eq_bot_iff.mpr hP,
+    AddSubgroup.mem_bot, sub_eq_zero] at h
+
 end PeriodicMaslovIndices
 
 section SinglyPointed
@@ -278,6 +290,13 @@ theorem relativeGrading_of_forall_not_isDomainBetween
     (h : ∀ D, ¬H.IsDomainBetween x y D) : H.relativeGrading χ x y = 0 := by
   rw [relativeGrading, dite_eq_right (not_exists.mpr h)]
 
+/-- When some domain joins `x` to `y`, the relative grading is `μ(D) - 2 ∑ᵢ n_{zᵢ}(D)` for some
+domain `D` from `x` to `y`, with no normalization of the domains from a generator to itself. -/
+theorem exists_isDomainBetween_relativeGrading_eq (h : ∃ D, H.IsDomainBetween x y D) :
+    ∃ D, H.IsDomainBetween x y D ∧
+      H.relativeGrading χ x y = H.maslovIndex χ x y D - 2 * ∑ z, (D (H.basepoint z) : ℚ) :=
+  ⟨h.choose, h.choose_spec, by rw [relativeGrading, dite_eq_left h]⟩
+
 /-- The relative grading is an integer, since the Maslov index of a domain is one
 (`TauCeti.HeegaardRegionSystem.IsDomainBetween.exists_maslovIndex_eq_intCast`). -/
 theorem exists_relativeGrading_eq_intCast : ∃ k : ℤ, H.relativeGrading χ x y = k := by
@@ -286,6 +305,20 @@ theorem exists_relativeGrading_eq_intCast : ∃ k : ℤ, H.relativeGrading χ x 
   · obtain ⟨k, hk⟩ := h.choose_spec.exists_maslovIndex_eq_intCast χ
     exact ⟨k - 2 * ∑ z, h.choose (H.basepoint z), by push_cast; rw [hk]⟩
   · exact ⟨0, by simp⟩
+
+/-- The relative grading only sees the domains between the two generators, their Maslov indices
+and their multiplicities at the basepoints: generators of a second diagram on the same regions,
+joined by the same domains with the same values of `μ(D) - 2 ∑ᵢ n_{zᵢ}(D)`, have the same relative
+grading. -/
+theorem relativeGrading_eq_of_isDomainBetween_eq {n' : ℕ} {Point' Basepoint' : Type*}
+    {H' : HeegaardRegionSystem n' Point' Region Basepoint'} [Fintype Point'] [Fintype Basepoint']
+    {χ' : Region → ℤ} {x' y' : H'.Generator}
+    (h : H'.IsDomainBetween x' y' = H.IsDomainBetween x y)
+    (hμ : ∀ D, H'.maslovIndex χ' x' y' D - 2 * ∑ z, (D (H'.basepoint z) : ℚ) =
+      H.maslovIndex χ x y D - 2 * ∑ z, (D (H.basepoint z) : ℚ)) :
+    H'.relativeGrading χ' x' y' = H.relativeGrading χ x y := by
+  rw [relativeGrading, relativeGrading, h]
+  simp only [hμ]
 
 /- The lemmas below assume that every domain `E` from a generator `x` to itself has
 `μ(E) - 2 ∑ᵢ n_{zᵢ}(E)` among the periodic Maslov indices at `x`. -/
@@ -406,6 +439,32 @@ theorem IsDomainBetween.relativeGrading_swap
     maslovIndex_neg]
   simp only [Pi.neg_apply, Int.cast_neg, Finset.sum_neg_distrib]
   ring
+
+section Transport
+
+variable {n' : ℕ} {Point' Region' Basepoint' : Type*}
+  {H' : HeegaardRegionSystem n' Point' Region' Basepoint'} [Fintype Point'] [DecidableEq Region']
+  [Fintype Region'] [Fintype Basepoint'] {χ' : Region' → ℤ} {x' y' : H'.Generator}
+
+/-- **Transport of the relative grading.** Let `x'` and `y'` be generators of a second diagram,
+joined by a domain when `x` and `y` are, such that every domain `D'` from `x'` to `y'` has the
+value of `μ(D') - 2 ∑ᵢ n_{zᵢ}(D')` of some domain from `x` to `y`. Then the relative grading of
+`x'` and `y'` is that of `x` and `y`, modulo the periodic Maslov indices at `x`. -/
+theorem coe_relativeGrading_eq_of_forall_isDomainBetween
+    (hne : (∃ D, H.IsDomainBetween x y D) → ∃ D', H'.IsDomainBetween x' y' D')
+    (hgr : ∀ D', H'.IsDomainBetween x' y' D' → ∃ D, H.IsDomainBetween x y D ∧
+      H'.maslovIndex χ' x' y' D' - 2 * ∑ z, (D' (H'.basepoint z) : ℚ) =
+        H.maslovIndex χ x y D - 2 * ∑ z, (D (H.basepoint z) : ℚ)) :
+    (H'.relativeGrading χ' x' y' : ℚ ⧸ H.periodicMaslovIndices χ x) = H.relativeGrading χ x y := by
+  by_cases h : ∃ D, H.IsDomainBetween x y D
+  · obtain ⟨D', hD', hgr'⟩ := H'.exists_isDomainBetween_relativeGrading_eq (χ := χ') (hne h)
+    obtain ⟨D, hD, hμ⟩ := hgr D' hD'
+    rw [hgr', hμ, hD.coe_relativeGrading_eq hself]
+  · rw [relativeGrading_of_forall_not_isDomainBetween (not_exists.mp h),
+      H'.relativeGrading_of_forall_not_isDomainBetween fun D' hD' =>
+        h ((hgr D' hD').imp fun _ => And.left)]
+
+end Transport
 
 end HeegaardRegionSystem
 
