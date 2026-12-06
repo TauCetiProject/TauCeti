@@ -41,15 +41,17 @@ matrices (`TauCeti.DualWeylModule.tensorCompound μ g`), and the Cauchy–Binet 
 
 ## Main results
 
-* `TauCeti.DualWeylModule.bideterminant_filling_eq_sum` and
+* `TauCeti.DualWeylModule.bideterminant_filling_eq_sum`,
+  `TauCeti.DualWeylModule.eval_columnMinor`, and
   `TauCeti.DualWeylModule.tensorEmbedding_eq_iff`: the expansion that defines the tensor
-  embedding, and its uniqueness.
+  embedding, column-minor evaluation as a compound-matrix entry, and uniqueness.
 * `TauCeti.DualWeylModule.tensorEmbedding_mulVec_evalVector_apply`: evaluated at a matrix `z`,
   the expansion reads `Π_S(z) = (ι *ᵥ ev_z) S`, with `ev_z` the evaluation vector of `z`.
 * `TauCeti.DualWeylModule.tensorEmbedding_map`: base change; the entries are integers.
-* `TauCeti.DualWeylModule.submatrix_tensorEmbedding_ofBoundedSSYT` and
-  `TauCeti.DualWeylModule.tensorEmbedding_mulVec_injective`: the rows of the semistandard
-  tableaux form the identity matrix, so the embedding is injective.
+* `TauCeti.DualWeylModule.submatrix_tensorEmbedding_ofBoundedSSYT`,
+  `TauCeti.DualWeylModule.tensorEmbedding_mulVec_injective`, and
+  `TauCeti.DualWeylModule.tensorEmbedding_mul_left_cancel`: the rows of the semistandard
+  tableaux form the identity matrix, so the embedding is injective and left-cancellable.
 * `TauCeti.DualWeylModule.tensorCompound_one` and `TauCeti.DualWeylModule.tensorCompound_mul`:
   `Λ(1) = 1` and `Λ(g * h) = Λ(g) * Λ(h)`.
 * `TauCeti.DualWeylModule.tensorCompound_map`: the action on tensors commutes with base change.
@@ -175,6 +177,29 @@ theorem tensorEmbedding_mulVec_injective :
       submatrix_tensorEmbedding_ofBoundedSSYT, one_mulVec] at h₁
     exact h₁
   rw [h v, h w, hvw]
+
+/-- Left cancellation for matrix multiplication by `tensorEmbedding R N μ`. -/
+theorem tensorEmbedding_mul_left_cancel {ι : Type*}
+    {A B : Matrix (BoundedSSYT N μ) ι R}
+    (h : tensorEmbedding R N μ * A = tensorEmbedding R N μ * B) : A = B := by
+  classical
+  have hsub := congrArg (fun M ↦ M.submatrix ofBoundedSSYT id) h
+  simpa only [← Matrix.submatrix_mul_equiv (e₂ := Equiv.refl _), Equiv.coe_refl,
+    submatrix_tensorEmbedding_ofBoundedSSYT, Matrix.submatrix_id_id, Matrix.one_mul] using hsub
+
+/-- Evaluating a column minor of a column-strict filling `S` at a square matrix `y` gives the
+corresponding entry of the compound matrix `y.compound (μ.colLen j)`. -/
+theorem eval_columnMinor (hμ : μ.colLen 0 ≤ N) (y : Matrix (Fin N) (Fin N) R)
+    (S : ColumnStrictFilling N μ) (j : Fin (μ.rowLen 0)) :
+    MvPolynomial.eval (fun p ↦ y p.fst p.snd) (columnMinor R μ hμ S.filling j) =
+      y.compound (μ.colLen j) (S j)
+        (Set.powersetCard.ofFinEmbEquiv (Fin.castLEOrderEmb
+          ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ))) := by
+  rw [columnMinor_def, ← MvPolynomial.aeval_eq_eval, Matrix.aeval_mvPolynomialMinor]
+  simp only [Matrix.compound_apply, Equiv.symm_apply_apply]
+  congr 1
+  ext a b
+  simp only [Matrix.submatrix_apply, ColumnStrictFilling.filling_apply, Fin.castLEOrderEmb_apply]
 
 /-! ### The action on tensors -/
 
