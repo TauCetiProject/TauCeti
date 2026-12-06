@@ -41,7 +41,7 @@ acoustical form is the pullback of the Minkowski form along `(a, X) ↦ (c a, X 
 
 * `LinearMap.BilinForm.isSymm_acousticalForm_iff`: the acoustical form is symmetric exactly when
   `h` is.
-* `LinearMap.BilinForm.acousticalForm_apply_mk_one_left`: `g (1, v) X = -c² X.1`.
+* `LinearMap.BilinForm.acousticalForm_apply_mk_one_velocity_left`: `g (1, v) X = -c² X.1`.
 * `LinearMap.BilinForm.compl₁₂_inr_acousticalForm`: the acoustical form restricts to `h` on
   `0 × V`.
 * `LinearMap.BilinForm.ker_acousticalForm_zero`: for `c = 0` and left-separating `h`, the radical
@@ -101,12 +101,12 @@ theorem isSymm_acousticalForm_iff : (h.acousticalForm c v).IsSymm ↔ h.IsSymm :
 
 /-- The acoustical form pairs `B = (1, v)` with a vector `q` to `-c² q.1`, that is
 `g (B, X) = -c² dt(X)`. In particular `g (B, B) = -c²` and `B` is orthogonal to `0 × V`. -/
-theorem acousticalForm_apply_mk_one_left (q : R × V) :
+theorem acousticalForm_apply_mk_one_velocity_left (q : R × V) :
     h.acousticalForm c v (1, v) q = -(c ^ 2 * q.1) := by
   simp
 
 /-- The acoustical form pairs a vector `p` with `B = (1, v)` to `-c² p.1`. -/
-theorem acousticalForm_apply_mk_one_right (p : R × V) :
+theorem acousticalForm_apply_mk_one_velocity_right (p : R × V) :
     h.acousticalForm c v p (1, v) = -(c ^ 2 * p.1) := by
   simp
 
@@ -237,7 +237,7 @@ variable {R V : Type*} [CommRing R] [PartialOrder R] [AddCommGroup V] [Module R 
 the tangent space of a slice `{t} × V`, is spacelike for the acoustical form. -/
 theorem isSpacelike_acousticalForm_of_mem_ker_fst (hpos : h.toQuadraticMap.PosDef) {p : R × V}
     (hp : p ∈ LinearMap.ker (LinearMap.fst R R V)) : (h.acousticalForm c v).IsSpacelike p := by
-  have h1 : p.1 = 0 := LinearMap.mem_ker.mp hp
+  have h1 : p.1 = 0 := by simpa using LinearMap.mem_ker.mp hp
   rcases eq_or_ne p.2 0 with h2 | h2
   · exact isSpacelike_iff.mpr (Or.inr (Prod.ext h1 h2))
   · exact isSpacelike_iff.mpr (Or.inl (by simpa [h1] using hpos p.2 h2))
@@ -246,7 +246,8 @@ theorem isSpacelike_acousticalForm_of_mem_ker_fst (hpos : h.toQuadraticMap.PosDe
 the acoustical form is transverse to the slices: `dt(p) ≠ 0`. -/
 theorem fst_ne_zero_of_isCausal_acousticalForm (hpos : h.toQuadraticMap.PosDef) {p : R × V}
     (hp : (h.acousticalForm c v).IsCausal p) : p.1 ≠ 0 := fun h1 ↦ by
-  rcases isSpacelike_iff.mp (isSpacelike_acousticalForm_of_mem_ker_fst (c := c) (v := v) hpos h1)
+  rcases isSpacelike_iff.mp (isSpacelike_acousticalForm_of_mem_ker_fst (c := c) (v := v) hpos
+      (LinearMap.mem_ker.mpr (by simpa using h1)))
     with hs | hs
   · rcases isCausal_iff_or.mp hp with ht | hn
     · exact lt_asymm hs (isTimelike_iff.mp ht)
@@ -269,8 +270,8 @@ theorem isCausal_acousticalForm_mk_one_iff [Nontrivial R] (Y : V) :
     ← le_iff_lt_or_eq]
 
 /-- **Subsonic flow.** The coordinate direction `∂ₜ = (1, 0)` is timelike for the acoustical form
-exactly when the flow is subsonic, `h v v < c²`. In a supersonic flow `B = (1, v)` is timelike
-while `∂ₜ` is not. -/
+exactly when the flow is subsonic, `h v v < c²`. For `c ≠ 0`, in a supersonic flow `B = (1, v)` is
+timelike while `∂ₜ` is not. -/
 theorem isTimelike_acousticalForm_mk_one_zero_iff :
     (h.acousticalForm c v).IsTimelike (1, 0) ↔ h v v < c ^ 2 := by
   simp [isTimelike_acousticalForm_mk_one_iff]
@@ -284,7 +285,7 @@ variable {R V : Type*} [CommRing R] [LinearOrder R] [AddCommGroup V] [Module R V
 
 /-- **`B` orients time.** The material direction `B = (1, v)` is timelike for the acoustical form
 exactly when `c ≠ 0`. -/
-theorem isTimelike_acousticalForm_mk_one_self_iff [IsStrictOrderedRing R] :
+theorem isTimelike_acousticalForm_mk_one_velocity_iff [IsStrictOrderedRing R] :
     (h.acousticalForm c v).IsTimelike (1, v) ↔ c ≠ 0 := by
   simp [isTimelike_acousticalForm_mk_one_iff, sq_pos_iff]
 
