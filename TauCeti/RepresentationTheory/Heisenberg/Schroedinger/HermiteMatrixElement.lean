@@ -323,7 +323,8 @@ theorem norm_hermiteMatrixElement_le_one (m n : ℕ) (x y z : ℝ) :
 `‖E_{mn}(x, 0, 0)‖ ≤ 1` at `x = √(2A)`. -/
 theorem norm_laguerre_le (m n : ℕ) (hnm : n ≤ m) (A : ℝ) (hA : 0 ≤ A) :
     Real.sqrt ((n ! : ℝ) / m !) * A ^ (((m : ℝ) - n) / 2) * Real.exp (-A / 2) *
-      ‖(laguerre ((m : ℝ) - n) n).eval A‖ ≤ 1 := by
+      |(laguerre ((m : ℝ) - n) n).eval A| ≤ 1 := by
+  rw [← Real.norm_eq_abs]
   have h := norm_hermiteMatrixElement_le_one m n (Real.sqrt (2 * A)) 0 0
   have hx2 : Real.sqrt (2 * A) ^ 2 = 2 * A := Real.sq_sqrt (by positivity)
   have hA2 : (Real.sqrt (2 * A) ^ 2 + 0 ^ 2) / 2 = A := by rw [hx2]; ring
