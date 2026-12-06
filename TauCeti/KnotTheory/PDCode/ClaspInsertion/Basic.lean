@@ -165,9 +165,9 @@ private theorem claspFun_involutive (he : IsPerfectMatching e) (hqp : q ≠ p) (
     by_cases hxe' : x = e q
     · subst hxe'; rw [hvals.2]; rfl
     rw [claspFun_of_ne hxp hxe hxq hxe', claspFun_of_ne, he.apply_apply]
-    · exact fun h => hxe (by rw [← h, he.apply_apply])
+    · exact he.apply_ne_of_ne_apply hxe
     · exact fun h => hxp (e.injective h)
-    · exact fun h => hxe' (by rw [← h, he.apply_apply])
+    · exact he.apply_ne_of_ne_apply hxe'
     · exact fun h => hxq (e.injective h)
   · fin_cases i
     · exact claspFun_self

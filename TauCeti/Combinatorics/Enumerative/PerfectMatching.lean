@@ -539,7 +539,7 @@ omit hba in
 theorem reconnect_val_of_ne {x : α} (hxa : x ≠ a) (hxb : x ≠ b) (hxa' : x ≠ D.val a)
     (hxb' : x ≠ D.val b) : (D.reconnect a b).val x = D.val x := by
   have h₁ : D.val x ≠ D.val a := fun h => hxa (D.val.injective h)
-  have h₂ : D.val x ≠ b := fun h => hxb' (by rw [← h, D.apply_apply])
+  have h₂ : D.val x ≠ b := D.apply_ne_of_ne_apply hxb'
   rw [reconnect_val, Equiv.permCongr_apply, Equiv.symm_swap, Equiv.swap_apply_of_ne_of_ne hxa' hxb,
     Equiv.swap_apply_of_ne_of_ne h₁ h₂]
 
