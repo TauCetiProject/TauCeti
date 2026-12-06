@@ -534,7 +534,7 @@ section CornerBlock
 
 omit [DecidableEq m] in
 /-- A matrix `y` lies in the `(s, t)` **corner block** of a labelling `ε : m → β` if all its entries
-outside the rows labelled `s` and the columns labelled `t` vanish. The block may be diagonal
+vanish except those in a row labelled `s` and a column labelled `t`. The block may be diagonal
 (`s = t`); the lemmas about `x - 1` below that need an off-diagonal block assume `s ≠ t`. -/
 def IsInCornerBlock {β : Type*} [Zero R] (y : Matrix m m R) (ε : m → β) (s t : β) : Prop :=
   ∀ i j : m, ¬(ε i = s ∧ ε j = t) → y i j = 0
@@ -569,8 +569,7 @@ theorem IsInCornerBlock.blockUnitriangular_of_sub_one {β : Type*} [Preorder α]
   blockUnitriangular_of_apply_eq_one_apply_of_not_lt fun i j hij ↦ by
     simpa [sub_eq_zero] using hx i j fun ⟨hs, ht⟩ ↦ hij (hfirst i j hs ht)
 
-/-- If `x - 1` lies in an off-diagonal corner block (`s ≠ t`), then `x.det = 1`: ranking the
-`s`-labelled indices first makes `x` block unitriangular. -/
+/-- If `x - 1` lies in an off-diagonal corner block (`s ≠ t`), then `x.det = 1`. -/
 theorem IsInCornerBlock.det_eq_one_of_sub_one {β : Type*} [Fintype m] [CommRing R] {ε : m → β}
     {s t : β} {x : Matrix m m R} (hx : (x - 1).IsInCornerBlock ε s t) (hst : s ≠ t) :
     x.det = 1 := by

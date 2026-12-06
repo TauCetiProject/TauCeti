@@ -49,7 +49,8 @@ standard subgroups of `GL n R` cut out by entry conditions.
 * `TauCeti.leviSubgroup_le_blockTriangularGroup`: the Levi subgroup is contained in the block
   upper triangular subgroup.
 * `TauCeti.blockTriangularGroup_inf_leviSubgroup_le`: a block-diagonal block triangular element
-  stays block triangular for any ranking that refines the order only inside the blocks.
+  stays block triangular for any ranking `b'` whose strict inequalities between indices with the
+  same label are strict inequalities of `b`.
 * `TauCeti.diagGL_mem_leviSubgroup`: every invertible diagonal matrix lies in the Levi subgroup.
 * `TauCeti.leviSubgroup_const`, `TauCeti.parahoricSubgroup_const`: for a constant labelling the
   Levi and parahoric subgroups are all of `GL n R`.
