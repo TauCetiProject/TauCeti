@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 import Mathlib.Algebra.BigOperators.Field
+import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # Tridiagonal Toeplitz matrices and discrete sine vectors
@@ -172,10 +173,6 @@ theorem sineVector_dotProduct_of_ne {n : ℕ} {j k : Fin n} (hjk : j ≠ k) :
   have hT (j : Fin n) :
       tridiagonalToeplitz n 0 1 *ᵥ sineVector n j = (2 * c j) • sineVector n j := by
     simpa using (tridiagonalToeplitz_mulVec_sineVector n 0 1 j).2
-  have key : sineVector n j ⬝ᵥ (tridiagonalToeplitz n 0 1 *ᵥ sineVector n k) =
-      (tridiagonalToeplitz n 0 1 *ᵥ sineVector n j) ⬝ᵥ sineVector n k := by
-    rw [dotProduct_mulVec, ← mulVec_transpose, (isSymm_tridiagonalToeplitz n (0 : ℝ) 1).eq]
-  rw [hT, hT, dotProduct_smul, smul_dotProduct, smul_eq_mul, smul_eq_mul] at key
   have hc : c k ≠ c j := by
     intro h
     have hk := pi_mul_succ_div_succ_mem_Ioo k
@@ -184,8 +181,10 @@ theorem sineVector_dotProduct_of_ne {n : ℕ} {j k : Fin n} (hjk : j ≠ k) :
     field_simp at h'
     have hkj : (k : ℝ) = j := by nlinarith [pi_pos]
     exact hjk (Fin.ext (by exact_mod_cast hkj.symm))
-  have h : (c k - c j) * (sineVector n j ⬝ᵥ sineVector n k) = 0 := by linear_combination key / 2
-  exact (mul_eq_zero.1 h).resolve_left (sub_ne_zero.2 hc)
+  apply (isSymm_tridiagonalToeplitz n (0 : ℝ) 1).dotProduct_eq_zero_of_mem_eigenspace
+    (μ := 2 * c j) (ν := 2 * c k) (by intro h; exact hc (by linarith))
+  · exact Module.End.mem_eigenspace_iff.2 (by simpa [Matrix.toLin'_apply'] using hT j)
+  · exact Module.End.mem_eigenspace_iff.2 (by simpa [Matrix.toLin'_apply'] using hT k)
 
 /-- The squared Euclidean norm of every sine vector is `(n + 1) / 2`. -/
 theorem sineVector_dotProduct_self (n : ℕ) (j : Fin n) :
