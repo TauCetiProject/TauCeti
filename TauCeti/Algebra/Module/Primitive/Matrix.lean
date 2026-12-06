@@ -10,14 +10,22 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
-# Detecting an integral operator by its matrix entries
+# Primitivity and entries of integral matrices
 
+The only common natural divisor of all entries of a primitive integer matrix is one.
 If the image of an integral linear map contains a primitive vector, its matrix entries
 have an integral linear combination equal to one. This supplies coefficients that recover
 scalar multiples of the operator over every commutative value ring.
 -/
 
 public section
+
+/-- A natural number dividing every entry of a primitive integer matrix is one. -/
+theorem TauCeti.IsPrimitive.eq_one_of_natCast_dvd_entries {ι κ : Type*} {A : Matrix ι κ ℤ}
+    (hA : IsPrimitive A) {d : ℕ} (hd : ∀ i j, (d : ℤ) ∣ A i j) : d = 1 := by
+  apply hA.eq_one_of_eq_nsmul (w := Matrix.of fun i j ↦ A i j / d)
+  ext i j
+  exact (Int.mul_ediv_cancel' (hd i j)).symm
 
 namespace LinearMap
 
