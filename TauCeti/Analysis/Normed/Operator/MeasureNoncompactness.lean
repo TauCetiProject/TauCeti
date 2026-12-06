@@ -240,19 +240,21 @@ theorem ballNoncompactnessRadius_lt_top (T : E →L[𝕜] E) : T.ballNoncompactn
     T.ballMeasureNoncompactness_lt_top
 
 /-- An operator of zero measure of noncompactness has zero noncompactness radius. -/
-theorem ballNoncompactnessRadius_eq_zero_of_eq_zero {T : E →L[𝕜] E}
-    (hT : T.ballMeasureNoncompactness = 0) : T.ballNoncompactnessRadius = 0 :=
+theorem ballNoncompactnessRadius_eq_zero_of_ballMeasureNoncompactness_eq_zero
+    {T : E →L[𝕜] E} (hT : T.ballMeasureNoncompactness = 0) : T.ballNoncompactnessRadius = 0 :=
   le_antisymm (T.ballNoncompactnessRadius_le_ballMeasureNoncompactness.trans_eq hT) bot_le
 
 /-- The zero operator has zero noncompactness radius. -/
 @[simp] theorem ballNoncompactnessRadius_zero :
     (0 : E →L[𝕜] E).ballNoncompactnessRadius = 0 :=
-  ballNoncompactnessRadius_eq_zero_of_eq_zero ballMeasureNoncompactness_zero
+  ballNoncompactnessRadius_eq_zero_of_ballMeasureNoncompactness_eq_zero
+    ballMeasureNoncompactness_zero
 
 /-- A compact operator has zero noncompactness radius. -/
 theorem _root_.IsCompactOperator.ballNoncompactnessRadius_eq_zero {T : E →L[𝕜] E}
     (hT : IsCompactOperator T) : T.ballNoncompactnessRadius = 0 :=
-  ballNoncompactnessRadius_eq_zero_of_eq_zero hT.ballMeasureNoncompactness_eq_zero
+  ballNoncompactnessRadius_eq_zero_of_ballMeasureNoncompactness_eq_zero
+    hT.ballMeasureNoncompactness_eq_zero
 
 /-- The noncompactness radius is homogeneous. -/
 @[simp] theorem ballNoncompactnessRadius_smul (c : 𝕜) (T : E →L[𝕜] E) :
@@ -386,8 +388,8 @@ theorem ballMeasureNoncompactness_pow_rpow_inv_tendsto_nhds_ballNoncompactnessRa
 
 /-- Adding an operator of zero measure of noncompactness does not change the noncompactness
 radius. -/
-theorem ballNoncompactnessRadius_add_of_eq_zero (T : E →L[𝕜] E) {K : E →L[𝕜] E}
-    (hK : K.ballMeasureNoncompactness = 0) :
+theorem ballNoncompactnessRadius_add_of_ballMeasureNoncompactness_eq_zero (T : E →L[𝕜] E)
+    {K : E →L[𝕜] E} (hK : K.ballMeasureNoncompactness = 0) :
     (T + K).ballNoncompactnessRadius = T.ballNoncompactnessRadius := by
   simp only [ballNoncompactnessRadius, ballMeasureNoncompactness_add_pow_of_eq_zero T hK]
 
@@ -395,7 +397,8 @@ theorem ballNoncompactnessRadius_add_of_eq_zero (T : E →L[𝕜] E) {K : E →L
 theorem ballNoncompactnessRadius_add_of_isCompactOperator (T : E →L[𝕜] E) {K : E →L[𝕜] E}
     (hK : IsCompactOperator K) :
     (T + K).ballNoncompactnessRadius = T.ballNoncompactnessRadius :=
-  T.ballNoncompactnessRadius_add_of_eq_zero hK.ballMeasureNoncompactness_eq_zero
+  T.ballNoncompactnessRadius_add_of_ballMeasureNoncompactness_eq_zero
+    hK.ballMeasureNoncompactness_eq_zero
 
 end DenselyNormedField
 
