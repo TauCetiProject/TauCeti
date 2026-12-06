@@ -534,4 +534,27 @@ theorem levelEnvelopingEquiv_mem_orderLeftIdeal_iff {k : R} (h : Ψ = k • Φ) 
 
 end Map
 
+section LevelComparisonMap
+
+variable {Φ Ψ : LinearMap.BilinForm R L} (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm)
+  (hΨ : Ψ.lieInvariant L) (hΨs : Ψ.IsSymm) {k : R}
+
+/-- Level comparison maps the scalar-restricted left ideal of currents of order at least `N`
+onto the left ideal of the same order, including at zero level. -/
+theorem map_orderLeftIdeal_levelEnvelopingEquiv (h : Ψ = k • Φ) {N : ℤ} :
+    ((orderLeftIdeal Ψ hΨ hΨs 1 N).restrictScalars R).map
+      (levelEnvelopingEquiv hΦ hΦs hΨ hΨs h).toLinearMap =
+        (orderLeftIdeal Φ hΦ hΦs k N).restrictScalars R := by
+  ext x
+  constructor
+  · rintro ⟨y, hy, rfl⟩
+    exact (levelEnvelopingEquiv_mem_orderLeftIdeal_iff h).2 hy
+  · intro hx
+    refine ⟨(levelEnvelopingEquiv hΦ hΦs hΨ hΨs h).symm x, ?_, ?_⟩
+    · apply (levelEnvelopingEquiv_mem_orderLeftIdeal_iff h).1
+      simpa using hx
+    · exact (levelEnvelopingEquiv hΦ hΦs hΨ hΨs h).apply_symm_apply x
+
+end LevelComparisonMap
+
 end TauCeti.CurrentAlgebra
