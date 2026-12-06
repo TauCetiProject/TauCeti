@@ -42,8 +42,8 @@ by `closure Ω`, taking the class of this representative gives a bounded linear 
 * commutes with multiplication by a smooth function bounded together with its gradient
   (`TauCeti.W1p.apply_contDiffSMul_ae_of_restrictL_comp_eq_id`);
 * when `σ` is carried by `frontier Ω`, vanishes on the closure `W^{1,p}_0(Ω)` of the test functions
-  (`TauCeti.W1p.w1p0Submodule_le_ker_of_ae_mem_frontier`, at every exponent `p`), and at
-  `p = ∞` on a strictly larger subspace when `Ω` is bounded and nonempty
+  (`TauCeti.W1p.w1p0Submodule_le_ker_of_ae_mem_frontier`, in `W1p/Zero.lean`, at every exponent
+  `p`), and at `p = ∞` on a strictly larger subspace when `Ω` is bounded and nonempty
   (`TauCeti.W1p.w1p0Submodule_lt_ker_of_ae_mem_frontier`): the distance to the complement of `Ω`
   has zero trace but stays at distance at least `1` from `W^{1,∞}_0(Ω)`
   (`TauCeti.W1p.one_le_dist_of_value_ae_eq_infDist_compl`).
@@ -215,44 +215,6 @@ theorem W1p.norm_apply_le_of_restrictL_comp_eq_id
   filter_upwards [hT u f hf.continuous.continuousOn hu, hσ] with x hx hxc
   rw [hx]
   exact hclosure hxc
-
-variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-omit [FiniteDimensional ℝ F] in
-/-- **A function continuous up to the boundary and vanishing on it has zero trace.** Let
-`T : W^{1,p}(Ω) → L^q(σ)`, for a measure `σ` carried by `frontier Ω`, send every function
-continuous up to the boundary to its restriction. If `u ∈ W^{1,p}(Ω)` agrees almost everywhere on
-`Ω` with a function `f` continuous on `closure Ω` that vanishes on `frontier Ω`, then `T u = 0`. -/
-theorem W1p.apply_eq_zero_of_ae_mem_frontier (hσ : ∀ᵐ x ∂σ, x ∈ frontier (Ω : Set F))
-    {T : W1p mu Ω p →L[ℝ] Lp ℝ q σ}
-    (hT : ∀ (u : W1p mu Ω p) (f : F → ℝ), ContinuousOn f (closure (Ω : Set F)) →
-      W1p.value u =ᵐ[mu.restrict (Ω : Set F)] f → T u =ᵐ[σ] f)
-    {u : W1p mu Ω p} {f : F → ℝ} (hf : ContinuousOn f (closure (Ω : Set F)))
-    (hu : W1p.value u =ᵐ[mu.restrict (Ω : Set F)] f)
-    (hf0 : ∀ x ∈ frontier (Ω : Set F), f x = 0) :
-    T u = 0 := by
-  refine Lp.ext ((hT u f hf hu).trans ?_)
-  filter_upwards [hσ, (Lp.coeFn_zero ℝ q σ).symm] with x hxF hx0
-  rw [← hx0]
-  exact hf0 x hxF
-
-/-- **Functions in `W^{1,p}_0(Ω)` have zero trace.** A bounded linear operator
-`T : W^{1,p}(Ω) → L^q(σ)`, for a measure `σ` carried by `frontier Ω`, that sends every function
-continuous up to the boundary to its restriction vanishes on the closure `W^{1,p}_0(Ω)` of the
-test functions. -/
-theorem W1p.w1p0Submodule_le_ker_of_ae_mem_frontier (hσ : ∀ᵐ x ∂σ, x ∈ frontier (Ω : Set F))
-    {T : W1p mu Ω p →L[ℝ] Lp ℝ q σ}
-    (hT : ∀ (u : W1p mu Ω p) (f : F → ℝ), ContinuousOn f (closure (Ω : Set F)) →
-      W1p.value u =ᵐ[mu.restrict (Ω : Set F)] f → T u =ᵐ[σ] f) :
-    (w1p0Submodule mu Ω p : Submodule ℝ (W1p mu Ω p)) ≤ LinearMap.ker T.toLinearMap := by
-  -- The kernel is closed, so it suffices to treat test functions supported in `Ω`.
-  intro u hu
-  refine w1p0Submodule_subset_of_isClosed T.isClosed_ker (fun φ ↦ ?_) hu
-  rw [SetLike.mem_coe, LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
-  -- A test function supported in the open set `Ω` vanishes on its frontier.
-  exact W1p.apply_eq_zero_of_ae_mem_frontier hσ hT φ.continuous.continuousOn
-    (W1p.value_ofTestFunctionₗ_ae φ) fun x hxF ↦ image_eq_zero_of_notMem_tsupport fun hxs ↦
-      (Ω.isOpen.frontier_eq ▸ hxF).2 (φ.tsupport_subset hxs)
 
 /-- **The kernel of the trace at the infinite exponent is larger than `W^{1,∞}_0(Ω)`.** Let `Ω` be
 a nonempty bounded open subset of a nontrivial space, and let `T : W^{1,∞}(Ω) → L^q(σ)`, for a
@@ -563,6 +525,21 @@ theorem W1p.frontierTraceTopOfIsLipschitzDomain_ae_eq_of_continuousOn
       (frontier (Ω : Set F))] f :=
   (W1p.exists_frontierTraceTop_of_isLipschitzDomain hΩ hb).choose_spec u f hf hu
 
+/-- Every `W^{1,∞}_μ` class has a globally Lipschitz, bounded continuous representative whose
+boundary values give its `L∞` trace. -/
+theorem W1p.exists_lipschitzWith_ae_eq_frontierTraceTopOfIsLipschitzDomain
+    (hΩ : (Ω : Set F).IsLipschitzDomain E) (hb : IsBounded (Ω : Set F)) (u : W1p mu Ω ∞) :
+    ∃ (f : F →ᵇ ℝ) (K : ℝ≥0), LipschitzWith K f ∧ (W1p.value u =ᵐ[mu.restrict (Ω : Set F)] f) ∧
+      (W1p.frontierTraceTopOfIsLipschitzDomain hΩ hb u =ᵐ[
+        (μHE[finrank ℝ F - 1] : Measure F).restrict (frontier (Ω : Set F))] f) := by
+  obtain ⟨C, hC⟩ := W1p.exists_lipschitzWith_ae_eq_of_isLipschitzDomain (mu := mu) hΩ hb
+  obtain ⟨f, hf, hbound, hu⟩ := hC u
+  refine ⟨BoundedContinuousFunction.ofNormedAddCommGroup f hf.continuous _ hbound,
+    C * ‖u‖₊, ?_⟩
+  simp only [BoundedContinuousFunction.coe_ofNormedAddCommGroup]
+  exact ⟨hf, hu, W1p.frontierTraceTopOfIsLipschitzDomain_ae_eq_of_continuousOn hΩ hb
+    hf.continuous.continuousOn hu⟩
+
 /-- **Uniqueness of the trace at the infinite exponent.** A bounded linear operator from
 `W^{1,∞}_μ(Ω)` to `L^∞` of the frontier sending every function continuous up to the boundary to
 its restriction to the frontier is the trace operator. -/
@@ -626,6 +603,18 @@ theorem W1p.frontierTraceOfIsLipschitzDomain_ae_eq_frontierTraceTopOfIsLipschitz
     hf.continuous.continuousOn (huv.trans hu)).trans
       (W1p.frontierTraceTopOfIsLipschitzDomain_ae_eq_of_continuousOn hΩ hb
         hf.continuous.continuousOn hu).symm
+
+/-- The `W^{1,p}` trace of `u ∈ W^{1,∞}_μ(Ω)`, viewed in `W^{1,p}_μ(Ω)` for `p < ∞` through the
+inclusion `TauCeti.W1p.ofExponentLE`, is its `W^{1,∞}` trace. -/
+theorem W1p.frontierTraceOfIsLipschitzDomain_ofExponentLE_ae_eq_frontierTraceTopOfIsLipschitzDomain
+    [Nontrivial F] {p : ℝ≥0∞} [Fact (1 ≤ p)] [IsFiniteMeasure (mu.restrict (Ω : Set F))]
+    (hp : p ≠ ∞) (hΩ : (Ω : Set F).IsLipschitzDomain E) (hb : IsBounded (Ω : Set F))
+    (u : W1p mu Ω ∞) :
+    W1p.frontierTraceOfIsLipschitzDomain hp hΩ hb (W1p.ofExponentLE le_top u) =ᵐ[
+      (μHE[finrank ℝ F - 1] : Measure F).restrict (frontier (Ω : Set F))]
+      W1p.frontierTraceTopOfIsLipschitzDomain hΩ hb u :=
+  W1p.frontierTraceOfIsLipschitzDomain_ae_eq_frontierTraceTopOfIsLipschitzDomain hp hΩ hb
+    (W1p.coeFn_value_ofExponentLE le_top u).eventuallyEq
 
 /-- **A function continuous up to the boundary and vanishing on it has zero trace.** If
 `u ∈ W^{1,∞}_μ(Ω)` agrees almost everywhere on `Ω` with a function `f` continuous on `closure Ω`
