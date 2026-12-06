@@ -36,16 +36,21 @@ proves:
   `a + 2 b + 3 c` (`PeriodPair.IsNormalizedPointed.monomialSection_mem_thetaSpace`), satisfy
   `θ^a (σ²)^b G^c = θ^(a + 2 b + 3 c) x^b y^c` off `-t + Λ`
   (`PeriodPair.IsNormalizedPointed.monomialSection_eq_mul_translatedTheta_pow`), and expand
-  `θ^m y^e P(x)` (`PeriodPair.IsNormalizedPointed.theta_pow_mul_eval_eq_sum`).
+  `θ^m y^e P(x)`
+  (`PeriodPair.IsNormalizedPointed.translatedTheta_pow_mul_translatedY_pow_mul_eval_eq_sum`);
+* for `2 t ∈ Λ`, twice the theta data of `θ` equals twice the sign data of `σ`
+  (`PeriodPair.two_nsmul_sigmaSignData_add_ofAddChar_riemannChar`).
 
 ## References
 
 * The statements follow `New.CMLattice.translatedYThetaCube`,
   `New.CMLattice.translatedYThetaCube_eq_translatedY_mul_theta_cube`,
-  `New.CMLattice.translatedYThetaCube_sq_add`, `New.CMLattice.monomialSection_mem`, and
-  `New.CMLattice.monomialSection_neg_t_ne_zero` in `Lib/CM/Sigma/ThetaSections.lean` of the folder
-  `grh` of https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207
-  (Apache 2.0, Copyright 2026 Anthropic, PBC).
+  `New.CMLattice.translatedYThetaCube_sq_add`, `New.CMLattice.monomialSection`,
+  `New.CMLattice.monomialSection_mem`, `New.CMLattice.monomialSection_eq`, and
+  `New.CMLattice.monomialSection_neg_t_ne_zero` in `Lib/CM/Sigma/ThetaSections.lean`, and
+  `New.CMLattice.theta_pow_mul_eval_eq_sum` in `Lib/CM/Integrality/IntegralSections.lean`, of the
+  folder `grh` of https://github.com/lsernau/grh-lean at commit
+  72fead102f663d5c7a407964a13dc0cf9d977207 (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -204,6 +209,21 @@ theorem monomialSection_zero_neg_self_ne_zero (L : PeriodPair) {t : ℂ} (ht : t
   exact mul_ne_zero (pow_ne_zero b (pow_ne_zero 2 hσ))
     (pow_ne_zero c (L.cubicSection_neg_self_ne_zero ht a₁))
 
+/-- For `2 * t ∈ Λ`, twice the theta data `D + ofAddChar (D.riemannChar t)` of
+`L.translatedTheta t` equals twice the sign data `D` of `L.reducedSigma`, since the Riemann
+character of `t` squares to `1`. -/
+theorem two_nsmul_sigmaSignData_add_ofAddChar_riemannChar (L : PeriodPair) {t : ℂ}
+    (h2t : 2 * t ∈ L.lattice) :
+    2 • (ZLattice.sigmaSignData L.lattice +
+        TauCeti.AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t)) =
+      2 • ZLattice.sigmaSignData L.lattice := by
+  apply TauCeti.AppellHumbertData.ext
+  · ext u
+    simp
+  · ext l
+    simp only [TauCeti.AppellHumbertData.semichar_nsmul, Pi.pow_apply,
+      L.semichar_translatedTheta_sq_eq_one h2t l, ZLattice.semichar_sigmaSignData_sq]
+
 namespace IsNormalizedPointed
 
 variable {L : PeriodPair} {t a₁ : ℂ}
@@ -215,8 +235,7 @@ theorem monomialSection_eq_mul_translatedTheta_pow (h : L.IsNormalizedPointed t 
       L.translatedTheta t z ^ (a + 2 * b + 3 * c) *
         (L.translatedX t z ^ b * L.translatedY t a₁ z ^ c) := by
   rw [monomialSection_apply, h.reducedSigma_sq_eq_mul_translatedTheta_sq hzt,
-    h.cubicSection_eq_mul_translatedTheta_cube hzt, ← translatedX_apply, ← translatedY_apply,
-    mul_pow, mul_pow, pow_add, pow_add, pow_mul, pow_mul]
+    h.cubicSection_eq_mul_translatedTheta_cube hzt, ← translatedX_apply, ← translatedY_apply]
   ring
 
 /-- Every monomial section `θ^a (σ²)^b G^c` lies in the theta space of degree `a + 2 b + 3 c`
@@ -228,16 +247,8 @@ theorem monomialSection_mem_thetaSpace (h : L.IsNormalizedPointed t a₁) (a b c
           ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace := by
   set D := ZLattice.sigmaSignData L.lattice
   set Dθ := D + TauCeti.AppellHumbertData.ofAddChar (D.riemannChar t)
-  have h2D : 2 • Dθ = 2 • D := by
-    apply TauCeti.AppellHumbertData.ext
-    · ext u; simp [Dθ]
-    · ext l
-      simp only [TauCeti.AppellHumbertData.semichar_nsmul, TauCeti.AppellHumbertData.semichar_add,
-        TauCeti.AppellHumbertData.semichar_ofAddChar, Pi.pow_apply, Pi.mul_apply, mul_pow, Dθ]
-      have hsq : D.riemannChar t l ^ 2 = 1 := by
-        rw [sq, ← mul_apply, ← D.riemannChar_add, ← two_mul, D.riemannChar_apply]
-        exact D.circleExp_two_pi_mul_riemannForm_eq_one ⟨2 * t, h.two_mul_mem⟩ l
-      rw [hsq, mul_one]
+  have h2D : 2 • Dθ = 2 • D :=
+    L.two_nsmul_sigmaSignData_add_ofAddChar_riemannChar h.two_mul_mem
   have hσ2 : (fun z ↦ L.reducedSigma z ^ 2) ∈ (2 • Dθ).thetaSpace := by
     rw [h2D]
     exact TauCeti.AppellHumbertData.pow_mem_thetaSpace_nsmul
@@ -249,14 +260,17 @@ theorem monomialSection_mem_thetaSpace (h : L.IsNormalizedPointed t a₁) (a b c
   have hmul := TauCeti.AppellHumbertData.mul_mem_thetaSpace_add
     (TauCeti.AppellHumbertData.mul_mem_thetaSpace_add ha hb) hc
   have hdeg : a • Dθ + b • (2 • Dθ) + c • (3 • Dθ) = (a + 2 * b + 3 * c) • Dθ := by
-    rw [← mul_nsmul', ← mul_nsmul', ← add_nsmul, ← add_nsmul, mul_comm b 2, mul_comm c 3]
+    simp only [smul_smul, ← add_smul]
+    congr 1
+    ring
   rw [hdeg] at hmul
   exact hmul
 
 /-- For a polynomial `P` whose supported exponents `i` satisfy `2 i + 3 e ≤ m`,
 `θ(z)^m y(z)^e P(x(z))` expands as
 `∑ i ∈ P.support, P.coeff i * monomialSection (m - 2i - 3e) i e z` off `-t + Λ`. -/
-theorem theta_pow_mul_eval_eq_sum (h : L.IsNormalizedPointed t a₁) {P : Polynomial ℂ} {m e : ℕ}
+theorem translatedTheta_pow_mul_translatedY_pow_mul_eval_eq_sum
+    (h : L.IsNormalizedPointed t a₁) {P : Polynomial ℂ} {m e : ℕ}
     (hP : ∀ i : ℕ, P.coeff i ≠ 0 → 2 * i + 3 * e ≤ m) {z : ℂ} (hzt : z + t ∉ L.lattice) :
     L.translatedTheta t z ^ m * (L.translatedY t a₁ z ^ e * P.eval (L.translatedX t z)) =
       ∑ i ∈ P.support, P.coeff i * L.monomialSection t a₁ (m - 2 * i - 3 * e) i e z := by
