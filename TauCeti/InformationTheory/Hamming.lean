@@ -9,6 +9,7 @@ public import Mathlib.Data.Finset.SymmDiff
 public import Mathlib.Data.Set.Card
 public import Mathlib.InformationTheory.Hamming
 public import Mathlib.LinearAlgebra.Pi
+public import Mathlib.Topology.MetricSpace.Bounded
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Notation.Indicator
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
@@ -67,7 +68,13 @@ one when the value changes), that two words with a subsingleton index type are a
 most one, and that two words at distance
 at most `k + 1` are joined through a word at distance at most `1` from the first and `k` from the
 second (`TauCeti.exists_hammingDist_le_one_and_hammingDist_le`), the step of an induction along a
-path of single-coordinate changes.
+path of single-coordinate changes. Two words are at distance at most one when they agree off one
+coordinate, and at distance one only then; changing the same coordinate of two words, to values
+`b` and `b'`, raises their distance by at most one, and not at all when `b = b'`
+(`TauCeti.hammingDist_update_update_le`). In the metric space `Hamming β`, distinct words are at
+distance at least one, the diameter is at most the number of coordinates, and two words that are
+neither equal nor at distance one have a third word strictly between them
+(`Hamming.exists_dist_add_dist_eq_of_dist_ne_one`), the input of path coupling.
 -/
 
 public section
@@ -488,9 +495,85 @@ theorem exists_hammingDist_le_one_and_hammingDist_le {x y : ∀ i, β i} {k : �
     have := hammingDist_update_add_one hi
     exact ⟨Function.update x i (y i), hammingDist_update_le_one x i (y i), by omega⟩
 
+omit [DecidableEq ι] in
+/-- Two words that agree off one coordinate are at Hamming distance at most `1`. -/
+theorem hammingDist_le_one_of_forall_ne_eq {x y : ∀ i, β i} {i : ι}
+    (h : ∀ j, j ≠ i → x j = y j) : hammingDist x y ≤ 1 := by
+  refine Finset.card_le_one.2 fun j hj k hk ↦ ?_
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj hk
+  exact (not_imp_comm.1 (h j) hj).trans (not_imp_comm.1 (h k) hk).symm
+
+omit [DecidableEq ι] in
+/-- Two words at Hamming distance `1` agree off one coordinate. -/
+theorem exists_forall_ne_eq_of_hammingDist_eq_one {x y : ∀ i, β i} (h : hammingDist x y = 1) :
+    ∃ i, ∀ j, j ≠ i → x j = y j := by
+  obtain ⟨i, hi⟩ := Finset.card_eq_one.1 h
+  refine ⟨i, fun j hj ↦ by_contra fun hne ↦ hj (Finset.mem_singleton.1 ?_)⟩
+  exact hi ▸ Finset.mem_filter.2 ⟨Finset.mem_univ j, hne⟩
+
+/-- Changing the same coordinate of two words, to the values `b` and `b'`, increases their Hamming
+distance by at most `1`, and not at all when `b = b'`. -/
+theorem hammingDist_update_update_le (x y : ∀ i, β i) (i : ι) (b b' : β i) :
+    hammingDist (Function.update x i b) (Function.update y i b') ≤
+      hammingDist x y + if b = b' then 0 else 1 := by
+  have hxy : hammingDist (Function.update x i b) (Function.update y i b) ≤ hammingDist x y := by
+    refine Finset.card_le_card fun j hj ↦ ?_
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
+    rcases eq_or_ne j i with rfl | hji
+    · simp at hj
+    · simpa [Function.update_of_ne hji] using hj
+  have hyy : hammingDist (Function.update y i b) (Function.update y i b') ≤
+      if b = b' then 0 else 1 := by
+    split_ifs with hb
+    · simp [hb]
+    · simpa [Function.update_idem] using hammingDist_update_le_one (Function.update y i b) i b'
+  exact (hammingDist_triangle _ (Function.update y i b) _).trans (add_le_add hxy hyy)
+
 end Update
 
 end TauCeti
+
+namespace Hamming
+
+open TauCeti
+
+variable {ι : Type*} {β : ι → Type*} [Fintype ι] [∀ i, DecidableEq (β i)]
+
+/-- Distinct words of Hamming space are at distance at least `1`. -/
+theorem one_le_dist_of_ne {a b : Hamming β} (h : a ≠ b) : 1 ≤ dist a b := by
+  rw [dist_eq_hammingDist]
+  exact_mod_cast hammingDist_pos.2 (ofHamming.injective.ne h)
+
+/-- Hamming space has diameter at most the number of coordinates. -/
+theorem diam_univ_le_card : Metric.diam (Set.univ : Set (Hamming β)) ≤ Fintype.card ι :=
+  Metric.diam_le_of_forall_dist_le (Nat.cast_nonneg _) fun a _ b _ ↦ by
+    rw [dist_eq_hammingDist]
+    exact_mod_cast hammingDist_le_card_fintype
+
+/-- In Hamming space, two words that are neither equal nor at distance `1` have a third word
+between them, distinct from both. -/
+theorem exists_dist_add_dist_eq_of_dist_ne_one {a b : Hamming β} (hab : a ≠ b)
+    (hd : dist a b ≠ 1) : ∃ z, z ≠ a ∧ z ≠ b ∧ dist a z + dist z b = dist a b := by
+  simp only [dist_eq_hammingDist] at hd ⊢
+  have hd1 : 1 ≤ hammingDist (ofHamming a) (ofHamming b) :=
+    hammingDist_pos.2 (ofHamming.injective.ne hab)
+  have hd2 : hammingDist (ofHamming a) (ofHamming b) ≠ 1 := by exact_mod_cast hd
+  obtain ⟨z, hz1, hz2⟩ := exists_hammingDist_le_one_and_hammingDist_le
+    (x := ofHamming a) (y := ofHamming b)
+    (k := hammingDist (ofHamming a) (ofHamming b) - 1) (by omega)
+  have htri := hammingDist_triangle (ofHamming a) z (ofHamming b)
+  refine ⟨toHamming z, fun hza ↦ ?_, fun hzb ↦ ?_, ?_⟩
+  · rw [← hza] at hz2
+    simp only [ofHamming_toHamming] at hz2
+    omega
+  · rw [← hzb] at hd1 hd2
+    simp only [ofHamming_toHamming] at hd1 hd2
+    omega
+  · simp only [ofHamming_toHamming]
+    exact_mod_cast (by omega : hammingDist (ofHamming a) z + hammingDist z (ofHamming b) =
+      hammingDist (ofHamming a) (ofHamming b))
+
+end Hamming
 
 namespace Equiv
 

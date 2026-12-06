@@ -62,30 +62,6 @@ namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] {G : SimpleGraph V} [DecidableRel G.Adj] {q : ℕ}
 
-/-- In Hamming space, two words that are neither equal nor at distance `1` have a third word
-between them, distinct from both. -/
-private theorem exists_dist_add_dist_eq {a b : Hamming fun _ : V ↦ Fin q} (hab : a ≠ b)
-    (hd : dist a b ≠ 1) : ∃ z, z ≠ a ∧ z ≠ b ∧ dist a z + dist z b = dist a b := by
-  classical
-  simp only [dist_eq_hammingDist] at hd ⊢
-  have hd1 : 1 ≤ hammingDist (ofHamming a) (ofHamming b) :=
-    hammingDist_pos.2 (ofHamming.injective.ne hab)
-  have hd2 : hammingDist (ofHamming a) (ofHamming b) ≠ 1 := by exact_mod_cast hd
-  obtain ⟨z, hz1, hz2⟩ := exists_hammingDist_le_one_and_hammingDist_le
-    (x := ofHamming a) (y := ofHamming b)
-    (k := hammingDist (ofHamming a) (ofHamming b) - 1) (by omega)
-  have htri := hammingDist_triangle (ofHamming a) z (ofHamming b)
-  refine ⟨toHamming z, fun hza ↦ ?_, fun hzb ↦ ?_, ?_⟩
-  · rw [← hza] at hz2
-    simp only [ofHamming_toHamming] at hz2
-    omega
-  · rw [← hzb] at hd1 hd2
-    simp only [ofHamming_toHamming] at hd1 hd2
-    omega
-  · simp only [ofHamming_toHamming]
-    exact_mod_cast (by omega : hammingDist (ofHamming a) z + hammingDist z (ofHamming b) =
-      hammingDist (ofHamming a) (ofHamming b))
-
 /-- If two colorings agree off `v` and `w` is a neighbor of `v`, the uniform laws on their allowed
 colors at `w` are at total variation distance at most `1 / (q - Δ)`; if `w` is not a neighbor of
 `v`, the two laws coincide. -/
@@ -123,43 +99,63 @@ private theorem tvDist_uniformOn_allowedColors_div_two_le (hq : G.maxDegree < q)
   · -- No neighbor of `w` is `v`, so the two colorings agree on the neighbors of `w`.
     rw [allowedColors_congr fun u hu ↦ h u fun huv ↦ hadj (huv ▸ hu), tvDist_self, zero_div]
 
-/-- If two colorings agree off `v`, recoloring the same vertex `w` of them with the colors `c` and
-`c'` gives colorings at Hamming distance at most `1`, plus `1` if `c ≠ c'`. -/
-private theorem hammingDist_update_update_le [DecidableEq V] {x y : V → Fin q} {v : V}
-    (h : ∀ u, u ≠ v → x u = y u) (w : V) (c c' : Fin q) :
-    hammingDist (Function.update x w c) (Function.update y w c') ≤
-      1 + if c = c' then 0 else 1 := by
-  have hxy : hammingDist (Function.update x w c) (Function.update y w c) ≤ 1 :=
-    calc hammingDist (Function.update x w c) (Function.update y w c)
-        ≤ hammingDist x y := by
-          refine card_le_card fun u hu ↦ ?_
-          simp only [mem_filter, mem_univ, true_and] at hu ⊢
-          rcases eq_or_ne u w with rfl | huw
-          · simp at hu
-          · simpa [Function.update_of_ne huw] using hu
-      _ ≤ 1 := by
-          refine card_le_one.2 fun u hu u' hu' ↦ ?_
-          simp only [mem_filter, mem_univ, true_and] at hu hu'
-          exact (not_imp_comm.1 (h u) hu).trans (not_imp_comm.1 (h u') hu').symm
-  have hyy : hammingDist (Function.update y w c) (Function.update y w c') ≤
-      if c = c' then 0 else 1 := by
-    split_ifs with hc
-    · simp [hc]
-    · simpa [Function.update_idem] using hammingDist_update_le_one (Function.update y w c) w c'
-  exact (hammingDist_triangle _ (Function.update y w c) _).trans (add_le_add hxy hyy)
+/-- The averaged one-step bound of path coupling: the vertex `v` contributes `0`, each other
+vertex `1`, and each neighbor of `v` a further `1 / (q - Δ)`, so the average is at most
+`1 - (q - 2Δ) / ((q - Δ) n)`. -/
+private theorem inv_card_mul_sum_le [DecidableEq V] (hq : G.maxDegree < q) (v : V) :
+    (Fintype.card V : ℝ)⁻¹ * ∑ w, ((if w = v then (0 : ℝ) else 1) +
+      if G.Adj w v then ((q : ℝ) - G.maxDegree)⁻¹ else 0) ≤
+      1 - (q - 2 * G.maxDegree) / ((q - G.maxDegree) * Fintype.card V) := by
+  have : Nonempty V := ⟨v⟩
+  have hpos : (0 : ℝ) < (q : ℝ) - G.maxDegree := sub_pos.2 (Nat.cast_lt.2 hq)
+  have hoff : ∑ w, (if w = v then (0 : ℝ) else 1) = Fintype.card V - 1 := by
+    simp [sum_ite, filter_ne', Nat.cast_sub Fintype.card_pos]
+  have hnbr : ∑ w, (if G.Adj w v then ((q : ℝ) - G.maxDegree)⁻¹ else 0) =
+      G.degree v * ((q : ℝ) - G.maxDegree)⁻¹ := by
+    simp [sum_ite, ← card_neighborFinset_eq_degree, neighborFinset_eq_filter, G.adj_comm]
+  rw [sum_add_distrib, hoff, hnbr]
+  calc (Fintype.card V : ℝ)⁻¹ * ((Fintype.card V - 1) + G.degree v * ((q : ℝ) - G.maxDegree)⁻¹)
+      ≤ (Fintype.card V : ℝ)⁻¹ * ((Fintype.card V - 1) +
+          G.maxDegree * ((q : ℝ) - G.maxDegree)⁻¹) := by
+        gcongr
+        exact_mod_cast G.degree_le_maxDegree v
+    _ = _ := by
+        field_simp
+        ring
 
-variable [MeasurableSpace (V → Fin q)] [MeasurableSingletonClass (V → Fin q)]
+variable [MeasurableSpace (V → Fin q)] [MeasurableSingletonClass (V → Fin q)] [DecidableEq V]
 
-/-- Colorings as words of Hamming space, as a measurable equivalence. -/
-private noncomputable def toHammingEquiv : (V → Fin q) ≃ᵐ Hamming fun _ : V ↦ Fin q where
-  toEquiv := toHamming
-  measurable_toFun := measurable_of_countable _
-  measurable_invFun := .of_discrete
+/-- Without vertices the dynamics is the zero kernel, which has no stationary probability law. -/
+private theorem nonempty_of_invariant {π : Measure (V → Fin q)} [IsProbabilityMeasure π]
+    (hπ : (G.coloringGlauber q).Invariant π) : Nonempty V := by
+  by_contra hV
+  have : IsEmpty V := not_nonempty_iff.1 hV
+  have h0 : G.coloringGlauber q = 0 := by
+    ext1 x
+    simp [coloringGlauber_apply]
+  rw [h0, Kernel.Invariant, FunLike.coe_zero, Measure.bind_zero_right] at hπ
+  exact IsProbabilityMeasure.ne_zero π hπ.symm
 
-private theorem ofHamming_toHammingEquiv (x : V → Fin q) :
-    ofHamming (toHammingEquiv x) = x := (rfl)
+/-- On a nonempty vertex set, the dynamics transported to Hamming space is a Markov kernel. -/
+private theorem exists_map_coloringGlauber_eq [Nonempty V] :
+    ∃ η : Kernel (Hamming fun _ : V ↦ Fin q) (Hamming fun _ : V ↦ Fin q), IsMarkovKernel η ∧
+      ∀ x, (G.coloringGlauber q x).map MeasurableEquiv.toHamming = η (toHamming x) := by
+  let e : (V → Fin q) ≃ᵐ Hamming fun _ : V ↦ Fin q := MeasurableEquiv.toHamming
+  have := Kernel.IsMarkovKernel.comap (G.coloringGlauber q) e.symm.measurable
+  refine ⟨((G.coloringGlauber q).comap e.symm e.symm.measurable).map e,
+    Kernel.IsMarkovKernel.map _ e.measurable, fun x ↦ ?_⟩
+  rw [Kernel.map_apply _ e.measurable, Kernel.comap_apply]
+  rfl
 
-variable [DecidableEq V]
+/-- The law of one step of the dynamics from `z`, in Hamming space, is the uniform mixture over
+the vertices `w` of the laws of `z` recolored at `w` with a uniform allowed color. -/
+private theorem map_coloringGlauber_eq_sum (hq : G.maxDegree < q) (z : V → Fin q) :
+    (G.coloringGlauber q z).map MeasurableEquiv.toHamming =
+      ∑ w, (Fintype.card V : ℝ≥0∞)⁻¹ • (uniformOn (G.allowedColors z w : Set (Fin q))).map
+        (MeasurableEquiv.toHamming ∘ Function.update z w) := by
+  rw [coloringGlauber_apply_of_maxDegree_lt hq, Measure.map_smul _ .of_discrete,
+    Measure.map_finset_sum' .of_discrete, smul_sum]
+  simp_rw [Measure.map_map (MeasurableEquiv.measurable _) (measurable_of_countable _)]
 
 /-- If two colorings `x` and `y` agree off `v`, the laws of `x` and `y` recolored at `w` with
 uniform allowed colors are at `W₁`-distance at most `1 + 1 / (q - Δ)` in Hamming space when `w`
@@ -168,9 +164,9 @@ private theorem wassersteinEDist_map_update_le (hq : G.maxDegree < q) {x y : V �
     (h : ∀ u, u ≠ v → x u = y u) (w : V) :
     wassersteinEDist 1
         ((uniformOn (G.allowedColors x w : Set (Fin q))).map
-          (toHammingEquiv ∘ Function.update x w))
+          (MeasurableEquiv.toHamming ∘ Function.update x w))
         ((uniformOn (G.allowedColors y w : Set (Fin q))).map
-          (toHammingEquiv ∘ Function.update y w)) ≤
+          (MeasurableEquiv.toHamming ∘ Function.update y w)) ≤
       1 + ENNReal.ofReal (if G.Adj w v then ((q : ℝ) - G.maxDegree)⁻¹ else 0) := by
   have hdeg : G.degree w < q := (G.degree_le_maxDegree w).trans_lt hq
   have := isProbabilityMeasure_uniformOn (G.allowedColors x w).finite_toSet
@@ -188,21 +184,24 @@ private theorem wassersteinEDist_map_update_le (hq : G.maxDegree < q) {x y : V �
     lintegral_map (measurable_of_countable _) (measurable_of_countable _)]
   -- The recolored colorings differ at `v`, and at `w` exactly when the two colors differ.
   have hcost (z : Fin q × Fin q) :
-      ‖edist (toHammingEquiv (Function.update x w z.1))
-        (toHammingEquiv (Function.update y w z.2))‖ₑ ≤
+      ‖edist (MeasurableEquiv.toHamming (Function.update x w z.1))
+        (MeasurableEquiv.toHamming (Function.update y w z.2))‖ₑ ≤
         1 + {z : Fin q × Fin q | z.1 ≠ z.2}.indicator 1 z := by
-    have hd := hammingDist_update_update_le h w z.1 z.2
-    rw [eNorm_eq_self, edist_dist, dist_eq_hammingDist, ofHamming_toHammingEquiv,
-      ofHamming_toHammingEquiv, ENNReal.ofReal_natCast]
+    have hd := hammingDist_update_update_le x y w z.1 z.2
+    have h1 := hammingDist_le_one_of_forall_ne_eq h
+    rw [eNorm_eq_self, edist_dist, dist_eq_hammingDist]
+    simp only [MeasurableEquiv.toHamming_apply, ofHamming_toHamming, ENNReal.ofReal_natCast]
     by_cases hz : z.1 = z.2
-    · rw [ite_eq_left hz, add_zero] at hd
+    · rw [ite_eq_left hz] at hd
       rw [Set.indicator_of_notMem (by simpa using hz), add_zero]
-      exact_mod_cast hd
+      exact_mod_cast (by omega : hammingDist (Function.update x w z.1)
+        (Function.update y w z.2) ≤ 1)
     · rw [ite_eq_right hz] at hd
       rw [Set.indicator_of_mem (by exact hz), Pi.one_apply]
-      exact_mod_cast hd
-  calc ∫⁻ z, ‖edist (toHammingEquiv (Function.update x w z.1))
-        (toHammingEquiv (Function.update y w z.2))‖ₑ ∂γ
+      exact_mod_cast (by omega : hammingDist (Function.update x w z.1)
+        (Function.update y w z.2) ≤ 1 + 1)
+  calc ∫⁻ z, ‖edist (MeasurableEquiv.toHamming (Function.update x w z.1))
+        (MeasurableEquiv.toHamming (Function.update y w z.2))‖ₑ ∂γ
       ≤ ∫⁻ z, (1 + {z : Fin q × Fin q | z.1 ≠ z.2}.indicator 1 z) ∂γ := lintegral_mono hcost
     _ = 1 + γ {z : Fin q × Fin q | z.1 ≠ z.2} := by
       rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, one_mul,
@@ -213,89 +212,85 @@ private theorem wassersteinEDist_map_update_le (hq : G.maxDegree < q) {x y : V �
       exact ENNReal.ofReal_le_ofReal
         (hγne.trans_le (tvDist_uniformOn_allowedColors_div_two_le hq h w))
 
+/-- If two colorings `x` and `y` agree off `v`, the laws of `x` and `y` recolored at `w` with
+uniform allowed colors are at `W₁`-distance at most `[w ≠ v] + [w ∼ v] / (q - Δ)` in Hamming
+space: at `w = v` the two laws coincide. -/
+private theorem wassersteinEDist_map_update_le_ite (hq : G.maxDegree < q) {x y : V → Fin q}
+    {v : V} (h : ∀ u, u ≠ v → x u = y u) (w : V) :
+    wassersteinEDist 1
+        ((uniformOn (G.allowedColors x w : Set (Fin q))).map
+          (MeasurableEquiv.toHamming ∘ Function.update x w))
+        ((uniformOn (G.allowedColors y w : Set (Fin q))).map
+          (MeasurableEquiv.toHamming ∘ Function.update y w)) ≤
+      ENNReal.ofReal ((if w = v then 0 else 1) +
+        if G.Adj w v then ((q : ℝ) - G.maxDegree)⁻¹ else 0) := by
+  rcases eq_or_ne w v with rfl | hwv
+  · have hupd : Function.update x w = Function.update y w := by
+      ext c u
+      by_cases huw : u = w <;> simp [huw, h]
+    rw [allowedColors_congr fun u hu ↦ h u hu.ne', hupd, wassersteinEDist_self]
+    exact zero_le
+  · have hpos : (0 : ℝ) < (q : ℝ) - G.maxDegree := sub_pos.2 (Nat.cast_lt.2 hq)
+    refine (wassersteinEDist_map_update_le hq h w).trans ?_
+    rw [ite_eq_right hwv, ENNReal.ofReal_add zero_le_one (by positivity), ENNReal.ofReal_one]
+
 /-- **One step of path coupling for colorings.** If `q > Δ` and two colorings agree off one
 vertex, their laws after one step of the dynamics are at `W₁`-distance at most
 `1 - (q - 2Δ) / ((q - Δ) n)` in Hamming space. -/
 private theorem wassersteinEDist_map_coloringGlauber_le (hq : G.maxDegree < q)
     {x y : V → Fin q} {v : V} (h : ∀ u, u ≠ v → x u = y u) :
-    wassersteinEDist 1 ((G.coloringGlauber q x).map toHammingEquiv)
-        ((G.coloringGlauber q y).map toHammingEquiv) ≤
+    wassersteinEDist 1 ((G.coloringGlauber q x).map MeasurableEquiv.toHamming)
+        ((G.coloringGlauber q y).map MeasurableEquiv.toHamming) ≤
       ENNReal.ofReal (1 - (q - 2 * G.maxDegree) / ((q - G.maxDegree) * Fintype.card V)) := by
   have : Nonempty V := ⟨v⟩
   have hn : (0 : ℝ) < Fintype.card V := Nat.cast_pos.2 Fintype.card_pos
   have hpos : (0 : ℝ) < (q : ℝ) - G.maxDegree := sub_pos.2 (Nat.cast_lt.2 hq)
-  -- Both laws are uniform mixtures over the recolored vertex `w`.
-  have hmix (z : V → Fin q) : (G.coloringGlauber q z).map toHammingEquiv =
-      ∑ w, (Fintype.card V : ℝ≥0∞)⁻¹ • (uniformOn (G.allowedColors z w : Set (Fin q))).map
-        (toHammingEquiv ∘ Function.update z w) := by
-    rw [coloringGlauber_apply_of_maxDegree_lt hq, Measure.map_smul _ .of_discrete,
-      Measure.map_finset_sum' .of_discrete, smul_sum]
-    simp_rw [Measure.map_map toHammingEquiv.measurable (measurable_of_countable _)]
+  have hb (w : V) : 0 ≤ (if w = v then (0 : ℝ) else 1) +
+      if G.Adj w v then ((q : ℝ) - G.maxDegree)⁻¹ else 0 := by
+    split_ifs <;> positivity
+  -- Both laws are uniform mixtures over the recolored vertex `w`; average the bounds over `w`.
+  rw [map_coloringGlauber_eq_sum hq, map_coloringGlauber_eq_sum hq]
   have h1 := wassersteinEDist_finset_sum_smul_rpow_le (p := 1) (measurable_of_countable _)
     one_ne_zero ENNReal.one_ne_top univ (a := fun _ ↦ (Fintype.card V : ℝ≥0∞)⁻¹)
     (fun _ _ ↦ ENNReal.inv_ne_top.2 (Nat.cast_ne_zero.2 Fintype.card_ne_zero))
     (fun w ↦ (uniformOn (G.allowedColors x w : Set (Fin q))).map
-      (toHammingEquiv ∘ Function.update x w))
+      (MeasurableEquiv.toHamming ∘ Function.update x w))
     (fun w ↦ (uniformOn (G.allowedColors y w : Set (Fin q))).map
-      (toHammingEquiv ∘ Function.update y w))
+      (MeasurableEquiv.toHamming ∘ Function.update y w))
   simp only [ENNReal.toReal_one, ENNReal.rpow_one] at h1
-  rw [hmix, hmix]
   refine h1.trans ?_
-  -- At `w = v` the two laws coincide; at every other vertex the previous bound applies.
-  have hw (w : V) : wassersteinEDist 1
-      ((uniformOn (G.allowedColors x w : Set (Fin q))).map (toHammingEquiv ∘ Function.update x w))
-      ((uniformOn (G.allowedColors y w : Set (Fin q))).map (toHammingEquiv ∘ Function.update y w))
-      ≤ ENNReal.ofReal ((if w = v then 0 else 1) +
-          if G.Adj w v then ((q : ℝ) - G.maxDegree)⁻¹ else 0) := by
-    rcases eq_or_ne w v with rfl | hwv
-    · have hA : G.allowedColors x w = G.allowedColors y w :=
-        allowedColors_congr fun u hu ↦ h u hu.ne'
-      have hupd : Function.update x w = Function.update y w := by
-        ext c u
-        rcases eq_or_ne u w with rfl | huw
-        · simp
-        · simp [Function.update_of_ne huw, h u huw]
-      rw [hA, hupd, wassersteinEDist_self]
-      exact zero_le
-    · refine (wassersteinEDist_map_update_le hq h w).trans ?_
-      rw [ite_eq_right hwv, ENNReal.ofReal_add zero_le_one (by positivity), ENNReal.ofReal_one]
-  have hb (w : V) : 0 ≤ (if w = v then (0 : ℝ) else 1) +
-      if G.Adj w v then ((q : ℝ) - G.maxDegree)⁻¹ else 0 := by
-    split_ifs <;> positivity
-  -- Averaging over `w`: the vertex `v` contributes `0`, each other vertex `1`, and each neighbor
-  -- of `v` a further `1 / (q - Δ)`.
-  have hsum : ∑ w, ((if w = v then (0 : ℝ) else 1) +
-      if G.Adj w v then ((q : ℝ) - G.maxDegree)⁻¹ else 0) =
-      (Fintype.card V - 1) + G.degree v * ((q : ℝ) - G.maxDegree)⁻¹ := by
-    rw [sum_add_distrib, sum_ite, sum_ite, sum_const_zero, sum_const_zero, zero_add, add_zero,
-      sum_const, sum_const, nsmul_eq_mul, nsmul_eq_mul, mul_one, filter_ne',
-      card_erase_of_mem (mem_univ v), card_univ, Nat.cast_sub Fintype.card_pos, Nat.cast_one,
-      ← card_neighborFinset_eq_degree, neighborFinset_eq_filter]
-    simp_rw [G.adj_comm v]
   calc ∑ w, (Fintype.card V : ℝ≥0∞)⁻¹ * wassersteinEDist 1
         ((uniformOn (G.allowedColors x w : Set (Fin q))).map
-          (toHammingEquiv ∘ Function.update x w))
+          (MeasurableEquiv.toHamming ∘ Function.update x w))
         ((uniformOn (G.allowedColors y w : Set (Fin q))).map
-          (toHammingEquiv ∘ Function.update y w))
+          (MeasurableEquiv.toHamming ∘ Function.update y w))
       ≤ ∑ w, (Fintype.card V : ℝ≥0∞)⁻¹ * ENNReal.ofReal ((if w = v then 0 else 1) +
           if G.Adj w v then ((q : ℝ) - G.maxDegree)⁻¹ else 0) :=
-        sum_le_sum fun w _ ↦ by gcongr; exact hw w
-    _ = ENNReal.ofReal ((Fintype.card V : ℝ)⁻¹ * ((Fintype.card V - 1) +
-          G.degree v * ((q : ℝ) - G.maxDegree)⁻¹)) := by
-        rw [← hsum, ENNReal.ofReal_mul (by positivity),
-          ENNReal.ofReal_sum_of_nonneg fun w _ ↦ hb w, mul_sum, ENNReal.ofReal_inv_of_pos hn,
-          ENNReal.ofReal_natCast]
-    _ ≤ _ := by
-        refine ENNReal.ofReal_le_ofReal ?_
-        calc (Fintype.card V : ℝ)⁻¹ * ((Fintype.card V - 1) +
-              G.degree v * ((q : ℝ) - G.maxDegree)⁻¹)
-            ≤ (Fintype.card V : ℝ)⁻¹ * ((Fintype.card V - 1) +
-              G.maxDegree * ((q : ℝ) - G.maxDegree)⁻¹) := by
-              gcongr
-              exact_mod_cast G.degree_le_maxDegree v
-          _ = _ := by
-              field_simp
-              ring
+        sum_le_sum fun w _ ↦ by gcongr; exact wassersteinEDist_map_update_le_ite hq h w
+    _ = ENNReal.ofReal ((Fintype.card V : ℝ)⁻¹ * ∑ w, ((if w = v then (0 : ℝ) else 1) +
+          if G.Adj w v then ((q : ℝ) - G.maxDegree)⁻¹ else 0)) := by
+        rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_sum_of_nonneg fun w _ ↦ hb w,
+          mul_sum, ENNReal.ofReal_inv_of_pos hn, ENNReal.ofReal_natCast]
+    _ ≤ _ := ENNReal.ofReal_le_ofReal (inv_card_mul_sum_le hq v)
+
+/-- **Path coupling for colorings.** If `q > Δ`, a kernel `η` on Hamming space whose rows are the
+rows of the dynamics contracts `W₁` by the factor `1 - (q - 2Δ) / ((q - Δ) n)`. -/
+private theorem wassersteinEDist_le_mul_edist (hq : G.maxDegree < q)
+    {η : Kernel (Hamming fun _ : V ↦ Fin q) (Hamming fun _ : V ↦ Fin q)} [IsFiniteKernel η]
+    (hη : ∀ x, (G.coloringGlauber q x).map MeasurableEquiv.toHamming = η (toHamming x))
+    (a b : Hamming fun _ : V ↦ Fin q) :
+    wassersteinEDist 1 (η a) (η b) ≤
+      ((1 : ℝ) - (q - 2 * G.maxDegree) / ((q - G.maxDegree) * Fintype.card V)).toNNReal *
+        edist a b := by
+  refine Kernel.wassersteinEDist_apply_le_mul_edist η le_rfl (E := fun a b ↦ dist a b = 1)
+    (fun a b hab ↦ (em _).imp id (exists_dist_add_dist_eq_of_dist_ne_one hab))
+    (fun a b hab ↦ ?_) a b
+  -- Two words at Hamming distance one differ at a single vertex `v`.
+  obtain ⟨v, hv⟩ := exists_forall_ne_eq_of_hammingDist_eq_one
+    (by exact_mod_cast (dist_eq_hammingDist a b).symm.trans hab)
+  rw [← toHamming_ofHamming a, ← toHamming_ofHamming b, ← hη, ← hη, edist_dist,
+    toHamming_ofHamming, toHamming_ofHamming, hab, ENNReal.ofReal_one, mul_one]
+  exact wassersteinEDist_map_coloringGlauber_le hq hv
 
 /-- **Rapid mixing of the Glauber dynamics for colorings.** If `q > 2Δ`, every stationary
 probability measure `π` of the Glauber dynamics for `q`-colorings satisfies
@@ -304,62 +299,20 @@ theorem tvToStationary_coloringGlauber_le (hq : 2 * G.maxDegree < q) {π : Measu
     [IsProbabilityMeasure π] (hπ : (G.coloringGlauber q).Invariant π) (t : ℕ) :
     (G.coloringGlauber q).tvToStationary π t ≤ Fintype.card V *
       Real.exp (-((q - 2 * G.maxDegree) / ((q - G.maxDegree) * Fintype.card V)) * t) := by
-  -- Without vertices the dynamics is the zero kernel, which has no stationary probability law.
-  rcases isEmpty_or_nonempty V with hV | hV
-  · have h0 : G.coloringGlauber q = 0 := by
-      ext1 x
-      simp [coloringGlauber_apply]
-    rw [h0, Kernel.Invariant, FunLike.coe_zero, Measure.bind_zero_right] at hπ
-    exact absurd hπ.symm (IsProbabilityMeasure.ne_zero π)
-  have hq' : G.maxDegree < q := by omega
-  have hn : (0 : ℝ) < Fintype.card V := Nat.cast_pos.2 Fintype.card_pos
-  have hpos : (0 : ℝ) < (q : ℝ) - G.maxDegree := sub_pos.2 (Nat.cast_lt.2 hq')
-  set α : ℝ := (q - 2 * G.maxDegree) / ((q - G.maxDegree) * Fintype.card V) with hα
-  have hα1 : α ≤ 1 := by
-    rw [hα, div_le_one (by positivity)]
-    have : (1 : ℝ) ≤ Fintype.card V := by exact_mod_cast Fintype.card_pos
-    nlinarith
+  have := nonempty_of_invariant hπ
   -- Transport the dynamics to Hamming space, where path coupling applies.
-  let e : (V → Fin q) ≃ᵐ Hamming fun _ : V ↦ Fin q := toHammingEquiv
-  let η := ((G.coloringGlauber q).comap e.symm e.symm.measurable).map e
-  have hη (x : V → Fin q) : (G.coloringGlauber q x).map e = η (e x) := by
-    rw [Kernel.map_apply _ e.measurable, Kernel.comap_apply, e.symm_apply_apply]
-  have := Kernel.IsMarkovKernel.comap (G.coloringGlauber q) e.symm.measurable
-  have := Kernel.IsMarkovKernel.map ((G.coloringGlauber q).comap e.symm e.symm.measurable)
-    e.measurable
-  -- One step contracts `W₁` by `1 - α` for colorings at Hamming distance one, hence for all.
-  have hcontr (a b : Hamming fun _ : V ↦ Fin q) :
-      wassersteinEDist 1 (η a) (η b) ≤ (1 - α).toNNReal * edist a b := by
-    refine Kernel.wassersteinEDist_apply_le_mul_edist η le_rfl (E := fun a b ↦ dist a b = 1)
-      (fun a b hab ↦ ?_) (fun a b hab ↦ ?_) a b
-    · by_cases hd : dist a b = 1
-      · exact Or.inl hd
-      · exact Or.inr (exists_dist_add_dist_eq hab hd)
-    · -- Two words at Hamming distance one differ at a single vertex `v`.
-      obtain ⟨v, hv⟩ := card_eq_one.1 (by exact_mod_cast (dist_eq_hammingDist a b).symm.trans hab :
-        hammingDist (ofHamming a) (ofHamming b) = 1)
-      have hxy (u : V) (hu : u ≠ v) : e.symm a u = e.symm b u := by
-        by_contra hne
-        have : u ∈ ({v} : Finset V) := hv ▸ mem_filter.2 ⟨mem_univ u, hne⟩
-        exact hu (mem_singleton.1 this)
-      rw [← e.apply_symm_apply a, ← e.apply_symm_apply b, ← hη, ← hη, edist_dist,
-        e.apply_symm_apply, e.apply_symm_apply, hab, ENNReal.ofReal_one, mul_one]
-      exact wassersteinEDist_map_coloringGlauber_le hq' hxy
-  have hone (a b : Hamming fun _ : V ↦ Fin q) (hab : a ≠ b) : 1 ≤ dist a b := by
-    rw [dist_eq_hammingDist]
-    exact_mod_cast hammingDist_pos.2 (ofHamming.injective.ne hab)
-  have hdiam : Metric.diam (Set.univ : Set (Hamming fun _ : V ↦ Fin q)) ≤ Fintype.card V :=
-    Metric.diam_le_of_forall_dist_le (Nat.cast_nonneg _) fun a _ b _ ↦ by
-      rw [dist_eq_hammingDist]
-      exact_mod_cast hammingDist_le_card_fintype
-  rw [Kernel.tvToStationary_eq_of_map_apply e hη]
-  refine (Kernel.tvToStationary_le_pow_mul_diam η (hπ.map_of_map_apply e.measurable hη) hone
-    hcontr t).trans ?_
-  rw [Real.coe_toNNReal _ (by linarith)]
-  calc (1 - α) ^ t * Metric.diam (Set.univ : Set (Hamming fun _ : V ↦ Fin q))
+  obtain ⟨η, _, hη⟩ := exists_map_coloringGlauber_eq (G := G) (q := q)
+  rw [Kernel.tvToStationary_eq_of_map_apply _ hη]
+  refine (Kernel.tvToStationary_le_pow_mul_diam η
+    (hπ.map_of_map_apply (MeasurableEquiv.measurable _) hη) (fun _ _ ↦ one_le_dist_of_ne)
+    (wassersteinEDist_le_mul_edist (by omega) hη) t).trans ?_
+  set α : ℝ := (q - 2 * G.maxDegree) / ((q - G.maxDegree) * Fintype.card V)
+  calc ((1 - α).toNNReal : ℝ) ^ t * Metric.diam (Set.univ : Set (Hamming fun _ : V ↦ Fin q))
       ≤ Real.exp (-α) ^ t * Fintype.card V := by
+        rw [Real.coe_toNNReal']
         gcongr
-        exact Real.one_sub_le_exp_neg α
+        · exact max_le (Real.one_sub_le_exp_neg α) (Real.exp_pos _).le
+        · exact diam_univ_le_card
     _ = Fintype.card V * Real.exp (-α * t) := by
         rw [← Real.exp_natCast_mul]
         ring_nf
@@ -372,30 +325,35 @@ theorem mixingTime_coloringGlauber_le (hq : 2 * G.maxDegree < q) {π : Measure (
     (G.coloringGlauber q).mixingTime π ε ≤
       ⌈(q - G.maxDegree) / (q - 2 * G.maxDegree) * Fintype.card V *
         (Real.log (Fintype.card V) - Real.log ε)⌉₊ := by
-  refine Kernel.mixingTime_le_of_tvToStationary_le
-    ((tvToStationary_coloringGlauber_le hq hπ _).trans ?_)
-  rcases (Nat.cast_nonneg (Fintype.card V) : (0 : ℝ) ≤ Fintype.card V).eq_or_lt with hn | hn
-  · rw [← hn, zero_mul]
-    exact hε.le
-  have h2 : (0 : ℝ) < q - 2 * G.maxDegree := by
-    have : (2 * G.maxDegree : ℝ) < q := by exact_mod_cast hq
-    linarith
+  have := nonempty_of_invariant hπ
+  have hn : (0 : ℝ) < Fintype.card V := Nat.cast_pos.2 Fintype.card_pos
+  have h2 : (0 : ℝ) < q - 2 * G.maxDegree := sub_pos.2 (by exact_mod_cast hq)
   have h1 : (0 : ℝ) < q - G.maxDegree := by linarith [(Nat.cast_nonneg G.maxDegree : (0 : ℝ) ≤ _)]
-  set T := (q - G.maxDegree) / (q - 2 * G.maxDegree) * Fintype.card V *
-    (Real.log (Fintype.card V) - Real.log ε)
-  -- After `⌈T⌉` steps the exponent is at least `log n - log ε`.
-  have hT : (q - 2 * G.maxDegree) / ((q - G.maxDegree) * Fintype.card V) * T =
-      Real.log (Fintype.card V) - Real.log ε := by
-    simp only [T]
-    field_simp
-  calc (Fintype.card V : ℝ) * Real.exp (-((q - 2 * G.maxDegree) /
-        ((q - G.maxDegree) * Fintype.card V)) * ⌈T⌉₊)
-      ≤ Fintype.card V * Real.exp (-(Real.log (Fintype.card V) - Real.log ε)) := by
-        rw [← hT, neg_mul]
-        gcongr
-        exact Nat.le_ceil T
-    _ = ε := by
-        rw [neg_sub, Real.exp_sub, Real.exp_log hε, Real.exp_log hn]
+  set α : ℝ := (q - 2 * G.maxDegree) / ((q - G.maxDegree) * Fintype.card V) with hα
+  -- Transport the dynamics to Hamming space and apply path coupling there.
+  obtain ⟨η, _, hη⟩ := exists_map_coloringGlauber_eq (G := G) (q := q)
+  have hmix : (G.coloringGlauber q).mixingTime π ε =
+      η.mixingTime (π.map MeasurableEquiv.toHamming) ε := by
+    simp only [Kernel.mixingTime_def, Kernel.tvToStationary_eq_of_map_apply _ hη]
+  rw [hmix]
+  refine (Kernel.mixingTime_le_ceil_log_diam_sub_log_div η
+    (hπ.map_of_map_apply (MeasurableEquiv.measurable _) hη) (fun _ _ ↦ one_le_dist_of_ne)
+    (wassersteinEDist_le_mul_edist (by omega) hη) (α := α) (by positivity) ?_ hε).trans ?_
+  · rw [Real.coe_toNNReal']
+    exact max_le (Real.one_sub_le_exp_neg α) (Real.exp_pos _).le
+  -- The diameter of Hamming space is at most `n`.
+  have hlog : Real.log (Metric.diam (Set.univ : Set (Hamming fun _ : V ↦ Fin q))) ≤
+      Real.log (Fintype.card V) := by
+    rcases (Metric.diam_nonneg (s := (Set.univ : Set (Hamming fun _ : V ↦ Fin q)))).eq_or_lt
+      with h0 | h0
+    · rw [← h0, Real.log_zero]
+      exact Real.log_nonneg (by exact_mod_cast Fintype.card_pos)
+    · exact Real.log_le_log h0 diam_univ_le_card
+  refine Nat.cast_le.2 (Nat.ceil_mono ?_)
+  calc (Real.log (Metric.diam (Set.univ : Set (Hamming fun _ : V ↦ Fin q))) - Real.log ε) / α
+      ≤ (Real.log (Fintype.card V) - Real.log ε) / α := by gcongr
+    _ = _ := by
+        rw [hα]
         field_simp
 
 end SimpleGraph
