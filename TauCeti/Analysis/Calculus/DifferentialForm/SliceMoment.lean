@@ -177,14 +177,13 @@ private theorem sliceMoment_eq_setIntegral {z : E} (hT : ∀ w ∉ K, T (z, w) =
   (setIntegral_eq_integral_of_forall_compl_eq_zero fun w hw ↦ by simp [hT w hw]).symm
 
 /-- A form vanishing over `U × (ℂ \ K)`, for an open set `U` and a closed set `K`, has vanishing
-derivative there. -/
+derivative there, since that open set misses its topological support. -/
 private theorem fderiv_eq_zero_of_notMem (hK : IsClosed K) {U : Set E} (hU : IsOpen U)
     (hT : ∀ z ∈ U, ∀ w ∉ K, T (z, w) = 0) {z : E} (hz : z ∈ U) {w : ℂ} (hw : w ∉ K) :
-    fderiv ℝ T (z, w) = 0 := by
-  have h : T =ᶠ[𝓝 (z, w)] fun _ ↦ 0 :=
+    fderiv ℝ T (z, w) = 0 :=
+  fderiv_of_notMem_tsupport ℝ <| notMem_tsupport_iff_eventuallyEq.2 <|
     eventually_of_mem (prod_mem_nhds (hU.mem_nhds hz) (hK.isOpen_compl.mem_nhds hw))
       fun x hx ↦ hT x.1 hx.1 x.2 hx.2
-  rw [h.fderiv_eq, fderiv_const_apply]
 
 /-- The derivative of a coefficient of `T` along the normal fibre over `z`. -/
 private theorem hasFDerivAt_coeff_fiber {z : E} {w : ℂ} (hTd : DifferentiableAt ℝ T (z, w))
@@ -201,12 +200,6 @@ private theorem hasFDerivAt_coeff_base {z : E} {w : ℂ} (hTd : DifferentiableAt
       ((fderiv ℝ T (z, w)).comp (ContinuousLinearMap.inl ℝ E ℂ))) z :=
   (ContinuousAlternatingMap.apply ℝ (E × ℂ) ℝ A).hasFDerivAt.comp z
     (hTd.hasFDerivAt.comp z (hasFDerivAt_prodMk_left z w))
-
-/-- A form that is `C¹` over `U × ℂ`, for an open set `U`, is differentiable over `U`. -/
-private theorem differentiableAt_of_contDiffOn {U : Set E} (hU : IsOpen U)
-    (hTc : ContDiffOn ℝ 1 T (U ×ˢ univ)) {z : E} (hz : z ∈ U) (w : ℂ) :
-    DifferentiableAt ℝ T (z, w) :=
-  (hTc.contDiffAt (prod_mem_nhds (hU.mem_nhds hz) univ_mem)).differentiableAt one_ne_zero
 
 /-- **Smoothness of slice moments.** If `T` vanishes over the complement of a compact set and `T`
 and `g` are `Cⁿ`, then the slice moment `z ↦ ∫ g dμ_z` is `Cⁿ`. -/
@@ -276,7 +269,8 @@ private theorem integral_fderiv_coeff_smul (hK : IsCompact K) {U : Set E} (hU : 
     (hTc : ContDiffOn ℝ 1 T (U ×ˢ univ)) (hg : ContDiff ℝ 1 g)
     (hT : ∀ z ∈ U, ∀ w ∉ K, T (z, w) = 0) {z : E} (hz : z ∈ U) (A : Fin 2 → E × ℂ) (u : ℂ) :
     ∫ w, fderiv ℝ T (z, w) (0, u) A • g w = -∫ w, T (z, w) A • fderiv ℝ g w u := by
-  have hTd := differentiableAt_of_contDiffOn hU hTc hz
+  have hTd (w : ℂ) : DifferentiableAt ℝ T (z, w) :=
+    (hTc.differentiableOn one_ne_zero).differentiableAt (prod_mem_nhds (hU.mem_nhds hz) univ_mem)
   have hfd (w : ℂ) : fderiv ℝ (fun w' ↦ T (z, w') A) w u = fderiv ℝ T (z, w) (0, u) A := by
     simp [(hasFDerivAt_coeff_fiber (hTd w) A).fderiv]
   have hcg' : Continuous fun w ↦ fderiv ℝ g w u :=
@@ -326,7 +320,8 @@ theorem fderiv_sliceMoment_apply_of_contDiffOn (hK : IsCompact K) {U : Set E} (h
       T (z, w) ![(v, 0), (0, I)] • fderiv ℝ g w 1) := by
   set e : Fin 2 → E × ℂ := ![(0, 1), (0, I)] with he
   set f : E → ℂ → F := fun z' w ↦ T (z', w) e • g w
-  have hTd := differentiableAt_of_contDiffOn hU hTc hz
+  have hTd (w : ℂ) : DifferentiableAt ℝ T (z, w) :=
+    (hTc.differentiableOn one_ne_zero).differentiableAt (prod_mem_nhds (hU.mem_nhds hz) univ_mem)
   have hpart (w : ℂ) : fderiv ℝ (fun z' ↦ f z' w) z v = fderiv ℝ T (z, w) (v, 0) e • g w := by
     simp [f, ((hasFDerivAt_coeff_base (hTd w) e).smul_const (g w)).fderiv]
   -- The base derivative of the weighted slice density is continuous along the fibre.
