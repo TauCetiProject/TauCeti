@@ -47,6 +47,9 @@ The blocks are almost orthogonal: there is `L`, depending only on `φ`, with `Δ
 `φ` and `φ'`, and so, applying `Δ'ⱼ` to the reconstruction of `u`, each block of `φ'` is a sum of
 boundedly many blocks of `φ` composed with it: `Δ'ⱼ u = ∑_{j - L ≤ k < j + L} Δ'ⱼ Δₖ u`. This
 is how a dyadic description of a function space is shown not to depend on the bump function.
+When `φ.rOut ≤ 2 φ.rIn`, as for a bump function equal to `1` on the ball of radius `1` and
+supported in the ball of radius `2`, one can take `L = 2` for a single partition, and then the
+neighbouring blocks reproduce each block, `(Δ_{j-1} + Δⱼ + Δ_{j+1}) Δⱼ = Δⱼ`.
 Blocks far from the spectrum of `u` vanish: if `𝓕 u` vanishes outside the closed ball of radius
 `2^j R`, then `Δₖ u = 0` for `k ≥ j + L`, and if it vanishes on the open ball of radius
 `2^j a`, `a > 0`, then `Δₖ u = 0` for `k + L ≤ j`, with `L` depending only on `φ` and `R`,
@@ -116,6 +119,10 @@ blocks `Δⱼ u`.
   nonzero blocks is their sum.
 * `TemperedDistribution.littlewoodPaleyBlock_eq_sum_Ico_of_hasSum`: the block `Δₖ` of a series
   whose terms have `Δₖ uⱼ = 0` unless `k - L ≤ j < k + L` is the finite sum over that window.
+* `TemperedDistribution.littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero` and
+  `TemperedDistribution.sum_Icc_littlewoodPaleyBlock_compL_littlewoodPaleyBlock`: almost
+  orthogonality with width two, and the three neighbouring blocks reproducing `Δⱼ`, when
+  `φ.rOut ≤ 2 φ.rIn`.
 * `TemperedDistribution.exists_littlewoodPaleyBlock_compL_eq_zero`: almost orthogonality, also
   between the blocks of two bump functions, and
   `TemperedDistribution.exists_sum_littlewoodPaleyBlock_littlewoodPaleyBlock`,
@@ -509,6 +516,24 @@ theorem exists_littlewoodPaleyBlock_compL_eq_zero (φ' : ContDiffBump (0 : E)) :
       mul_comm _ (φ.inhomogeneousLittlewoodPaley j _), hL j k hjk, Complex.ofReal_zero,
       fourierMultiplierCLM_const, zero_smul]
 
+/-- **Almost orthogonality with width two.** If `φ.rOut ≤ 2 φ.rIn`, as for a bump function equal
+to `1` on the ball of radius `1` and supported in the ball of radius `2`, then `Δⱼ Δₖ = 0` whenever
+`|j - k| ≥ 2`. -/
+theorem littlewoodPaleyBlock_compL_littlewoodPaleyBlock_eq_zero (hφ : φ.rOut ≤ 2 * φ.rIn)
+    {j k : ℕ} (hjk : j + 2 ≤ k ∨ k + 2 ≤ j) :
+    littlewoodPaleyBlock F φ j ∘L littlewoodPaleyBlock F φ k = 0 := by
+  have hzero : (fun ξ ↦ ((φ.inhomogeneousLittlewoodPaley j ξ *
+      φ.inhomogeneousLittlewoodPaley k ξ : ℝ) : ℂ)) = fun _ ↦ 0 := by
+    funext ξ
+    rcases hjk with hjk | hjk
+    · rw [φ.inhomogeneousLittlewoodPaley_mul_inhomogeneousLittlewoodPaley_eq_zero φ hφ hjk,
+        Complex.ofReal_zero]
+    · rw [mul_comm,
+        φ.inhomogeneousLittlewoodPaley_mul_inhomogeneousLittlewoodPaley_eq_zero φ hφ hjk,
+        Complex.ofReal_zero]
+  rw [littlewoodPaleyBlock_compL_littlewoodPaleyBlock, hzero, fourierMultiplierCLM_const,
+    zero_smul]
+
 variable (F) in
 /-- The **enlarged Littlewood–Paley block** `Δ'ⱼ u = 𝓕⁻ (Ψⱼ • 𝓕 u)` of width `L`, the Fourier
 multiplier by the enlarged cutoff `ContDiffBump.enlargedLittlewoodPaley L j`, i.e., the sum
@@ -572,6 +597,23 @@ theorem enlargedLittlewoodPaleyBlock_littlewoodPaleyBlock {L : ℕ}
     enlargedLittlewoodPaleyBlock F φ L j (littlewoodPaleyBlock F φ j u) =
       littlewoodPaleyBlock F φ j u :=
   congr($(enlargedLittlewoodPaleyBlock_compL_littlewoodPaleyBlock (F := F) φ hL j) u)
+
+/-- **The neighbouring blocks reproduce `Δⱼ`.** If `φ.rOut ≤ 2 φ.rIn`, then
+`(Δ_{j-1} + Δⱼ + Δ_{j+1}) Δⱼ = Δⱼ`, the term `Δ_{j-1}` being absent for `j = 0`. -/
+theorem sum_Icc_littlewoodPaleyBlock_compL_littlewoodPaleyBlock (hφ : φ.rOut ≤ 2 * φ.rIn)
+    (j : ℕ) :
+    ∑ k ∈ Finset.Icc (j - 1) (j + 1), littlewoodPaleyBlock F φ k ∘L littlewoodPaleyBlock F φ j =
+      littlewoodPaleyBlock F φ j := by
+  have hW : Finset.Icc (j - 1) (j + 1) = Finset.Ico (j + 1 - 2) (j + 2) := by
+    ext k
+    simp only [Finset.mem_Icc, Finset.mem_Ico]
+    omega
+  have h := enlargedLittlewoodPaleyBlock_compL_littlewoodPaleyBlock (F := F) φ (L := 2)
+    (fun _ _ ↦ φ.inhomogeneousLittlewoodPaley_mul_inhomogeneousLittlewoodPaley_eq_zero φ hφ) j
+  rw [enlargedLittlewoodPaleyBlock_eq_sum_Ico, ← hW] at h
+  refine Eq.trans ?_ h
+  ext1 u
+  simp only [_root_.sum_apply, ContinuousLinearMap.comp_apply]
 
 /-- **Almost orthogonality of single and enlarged blocks.** If pieces of `φ` whose indices differ
 by at least `L'` have disjoint supports (for instance `L' = φ.littlewoodPaleyOverlap φ`), then

@@ -51,7 +51,9 @@ For the enlarged cutoffs `Ψⱼ = ∑_{j + 1 - L ≤ k < j + L} ψₖ`, see
   is identically zero.
 * `ContDiffBump.littlewoodPaleyOverlap`, `ContDiffBump.inhomogeneousLittlewoodPaley_mul_eq_zero`,
   and `ContDiffBump.exists_inhomogeneousLittlewoodPaley_mul_eq_zero`: explicit overlap width and
-  finite overlap of the pieces, also between the partitions of two bump functions.
+  finite overlap of the pieces, also between the partitions of two bump functions, and
+  `ContDiffBump.inhomogeneousLittlewoodPaley_mul_inhomogeneousLittlewoodPaley_eq_zero`: if
+  `φ.rOut ≤ 2 φ'.rIn`, then `ψⱼ ψ'ₖ = 0` for `j + 2 ≤ k`.
 * `ContDiffBump.sum_Ico_inhomogeneousLittlewoodPaley_mul` and
   `ContDiffBump.mul_one_sub_sum_range_eq_sum_Ico`: with the overlap width `L`, only the pieces
   `ψᵢ` with `k - L ≤ i < k + L` meet `ψₖ`, so `∑_{k - L ≤ i < k + L} ψₖ ψᵢ = ψₖ`, and the tail
@@ -453,6 +455,20 @@ theorem exists_inhomogeneousLittlewoodPaley_mul_eq_zero (φ' : ContDiffBump (0 :
     ∃ L : ℕ, ∀ j k : ℕ, j + L ≤ k → ∀ ξ : E,
       φ.inhomogeneousLittlewoodPaley j ξ * φ'.inhomogeneousLittlewoodPaley k ξ = 0 :=
   ⟨φ.littlewoodPaleyOverlap φ', fun _ _ hjk ξ ↦ φ.inhomogeneousLittlewoodPaley_mul_eq_zero φ' hjk ξ⟩
+
+/-- **Overlap of width two.** If `φ.rOut ≤ 2 φ'.rIn`, the piece `ψⱼ` of the partition of `φ` and the
+piece `ψ'ₖ` of the partition of `φ'` have disjoint supports whenever `j + 2 ≤ k`. For `φ' = φ`
+the hypothesis holds for a bump function equal to `1` on the ball of radius `1` and supported in
+the ball of radius `2`, and then only neighbouring pieces meet. -/
+theorem inhomogeneousLittlewoodPaley_mul_inhomogeneousLittlewoodPaley_eq_zero
+    (φ' : ContDiffBump (0 : E)) (h : φ.rOut ≤ 2 * φ'.rIn) {j k : ℕ} (hjk : j + 2 ≤ k) (ξ : E) :
+    φ.inhomogeneousLittlewoodPaley j ξ * φ'.inhomogeneousLittlewoodPaley k ξ = 0 := by
+  obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := Nat.exists_eq_add_one.2 (by omega)
+  exact mul_eq_zero_of_dyadic_support (a := j) (b := k + 1) (R := φ.rOut) (r := φ'.rIn) (n := 1)
+    (ρ := norm) φ'.rIn_pos.le (by rwa [pow_one])
+    (fun x h ↦ φ.inhomogeneousLittlewoodPaley_eq_zero_of_le_norm (ξ := x) (by simpa using h))
+    (fun x h ↦ φ'.inhomogeneousLittlewoodPaley_succ_eq_zero_of_norm_le (ξ := x) (by simpa using h))
+    (by omega) ξ
 
 /-- **Finite overlap in a window.** The pieces `ψₖ` and `ψᵢ` of the partition have disjoint
 supports unless `i` lies in the window `k - L ≤ i < k + L`, for the overlap width

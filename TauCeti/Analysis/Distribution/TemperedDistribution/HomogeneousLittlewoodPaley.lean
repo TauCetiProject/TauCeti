@@ -79,9 +79,9 @@ fails: a nonzero constant function lies in `L^∞` but has no homogeneous blocks
 
 Like the inhomogeneous blocks, the homogeneous blocks are bounded on every `Lᵖ`, `1 ≤ p ≤ ∞`,
 uniformly in `j ∈ ℤ`: the kernel `𝓕⁻ ψⱼ` is the `L¹`-normalised dilate of `𝓕⁻ ψ₀`. They are
-almost orthogonal, `Pⱼ Pₖ = 0` once `|j - k|` exceeds a constant depending only on `φ`, and the
-Fourier transform of `Pⱼ u` vanishes off the annulus carrying `ψⱼ`, the form in which Bernstein's
-inequalities on annuli apply.
+almost orthogonal, `Pⱼ Pₖ = 0` once `|j - k|` exceeds a constant depending only on `φ`, which is
+`2` when `φ.rOut ≤ 2 φ.rIn`, and the Fourier transform of `Pⱼ u` vanishes off the annulus carrying
+`ψⱼ`, the form in which Bernstein's inequalities on annuli apply.
 
 ## Main declarations
 
@@ -98,6 +98,10 @@ inequalities on annuli apply.
   with translations.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_comm`: the blocks of two bump functions
   commute.
+* `homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero` and
+  `sum_Icc_homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock`, in the
+  `TemperedDistribution` namespace: almost orthogonality with width two, and the three
+  neighbouring blocks reproducing `Pⱼ`, when `φ.rOut ≤ 2 φ.rIn`.
 * `TemperedDistribution.exists_homogeneousLittlewoodPaleyBlock_compL_eq_zero`: almost
   orthogonality, also between the blocks of two bump functions, and
   `TemperedDistribution.exists_homogeneousLittlewoodPaleyBlock_eq_sum_Ico`: the blocks of a second
@@ -305,6 +309,47 @@ theorem exists_homogeneousLittlewoodPaleyBlock_compL_eq_zero (φ' : ContDiffBump
   · simp_rw [homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock,
       mul_comm _ (φ.littlewoodPaley j _), hL j k hjk, Complex.ofReal_zero,
       fourierMultiplierCLM_const, zero_smul]
+
+/-- **Almost orthogonality of the homogeneous blocks with width two.** If `φ.rOut ≤ 2 φ.rIn`, as
+for a bump function equal to `1` on the ball of radius `1` and supported in the ball of radius `2`,
+then `Pⱼ Pₖ = 0` whenever `|j - k| ≥ 2`. -/
+theorem homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock_eq_zero
+    (hφ : φ.rOut ≤ 2 * φ.rIn) {j k : ℤ} (hjk : 2 ≤ |j - k|) :
+    homogeneousLittlewoodPaleyBlock F φ j ∘L homogeneousLittlewoodPaleyBlock F φ k = 0 := by
+  have hzero : (fun ξ ↦ ((φ.littlewoodPaley j ξ * φ.littlewoodPaley k ξ : ℝ) : ℂ)) =
+      fun _ ↦ 0 := by
+    funext ξ
+    rcases le_abs'.1 hjk with hjk | hjk
+    · rw [φ.littlewoodPaley_mul_littlewoodPaley_eq_zero φ hφ (by omega), Complex.ofReal_zero]
+    · rw [mul_comm, φ.littlewoodPaley_mul_littlewoodPaley_eq_zero φ hφ (by omega),
+        Complex.ofReal_zero]
+  rw [homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock, hzero,
+    fourierMultiplierCLM_const, zero_smul]
+
+/-- **The neighbouring homogeneous blocks reproduce `Pⱼ`.** If `φ.rOut ≤ 2 φ.rIn`, then
+`(P_{j-1} + Pⱼ + P_{j+1}) Pⱼ = Pⱼ`. -/
+theorem sum_Icc_homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock
+    (hφ : φ.rOut ≤ 2 * φ.rIn) (j : ℤ) :
+    ∑ k ∈ Finset.Icc (j - 1) (j + 1),
+        homogeneousLittlewoodPaleyBlock F φ k ∘L homogeneousLittlewoodPaleyBlock F φ j =
+      homogeneousLittlewoodPaleyBlock F φ j := by
+  have hW : Finset.Icc (j - 1) (j + 1) = Finset.Ioo (j - (2 : ℕ)) (j + (2 : ℕ)) := by
+    ext k
+    simp only [Finset.mem_Icc, Finset.mem_Ioo]
+    omega
+  simp_rw [homogeneousLittlewoodPaleyBlock_compL_homogeneousLittlewoodPaleyBlock,
+    Complex.ofReal_mul]
+  rw [← fourierMultiplierCLM_sum F
+      (g := fun k ξ ↦ (φ.littlewoodPaley k ξ : ℂ) * φ.littlewoodPaley j ξ)
+      fun k _ ↦ (φ.hasTemperateGrowth_ofReal_littlewoodPaley k).mul
+        (φ.hasTemperateGrowth_ofReal_littlewoodPaley j),
+    homogeneousLittlewoodPaleyBlock_eq_fourierMultiplierCLM]
+  congr 1
+  funext ξ
+  have h := φ.sum_littlewoodPaley_mul_littlewoodPaley (L := 2)
+    (fun _ _ h ↦ φ.littlewoodPaley_mul_littlewoodPaley_eq_zero φ hφ (by exact_mod_cast h)) j ξ
+  rw [← hW] at h
+  exact_mod_cast h
 
 /-- **The low-frequency blocks see only the low frequencies.** If the cutoff `ψⱼ` is carried by
 the ball where `φ (2^{-N} ·) = 1`, which is guaranteed by `2^j φ.rOut ≤ 2^N φ.rIn`, then `Pⱼ` does
