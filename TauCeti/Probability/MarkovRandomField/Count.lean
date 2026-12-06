@@ -70,9 +70,9 @@ theorem fullConditional_count_eq_iff {i : S} {x x' : ∀ i, E i}
   simp only [funext_iff, fullConditional_def, siteNormalizer_count_eq_margin]
   refine forall_congr' fun y ↦ ?_
   rw [ENNReal.div_eq_div_iff (ENNReal.coe_ne_zero.2 h0') ENNReal.coe_ne_top
-    (ENNReal.coe_ne_zero.2 h0) ENNReal.coe_ne_top, mul_comm, eq_comm, mul_comm]
+    (ENNReal.coe_ne_zero.2 h0) ENNReal.coe_ne_top]
   norm_cast
-  exact eq_comm
+  simp only [mul_comm, eq_comm]
 
 /-- With counting reference measures, the Markov property is the cross-multiplied margin
 identity at every pair of configurations agreeing on the neighbours of `i` and having nonzero
