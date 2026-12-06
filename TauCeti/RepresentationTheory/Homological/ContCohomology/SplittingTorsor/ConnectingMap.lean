@@ -246,8 +246,12 @@ private theorem proj_cupCochain_sectionCochain (s : S.AddSection) (m : ℕ)
     (PointwiseHom.ofDiscreteModulePair_evalTopPairing_flip_bil (M := C) S.proj S.proj_equivariant)
     m 0 a _).trans ?_
   -- and the image of `σ` is the constant cocycle of the identity, a right unit
-  rw [sectionCochain, cochainsMap_orbitCochain _ _ hw hfv,
-    orbitCochain_eq_iCycles_degreeZeroCocycle _ _ hw hinv]
+  rw [sectionCochain,
+    cochainsMap_orbitCochain (PointwiseHom.topRepMap S.proj S.proj_equivariant)
+      (PointwiseHom.continuous_topRep_ρ_apply (PointwiseHom.of G s.toAddMonoidHom))]
+  -- `simp` (unlike `rw`) can rewrite the vector under the continuity proof that depends on it
+  simp only [hfv]
+  rw [orbitCochain_eq_iCycles_degreeZeroCocycle _ _ hw hinv]
   exact TopPairing.cupCochain_degreeZeroCocycle_right _ _ hunit hinv m a
 
 /-- The image of the splitting cochain in `Hom_pt(C, B)` is the differential of `σ`. -/

@@ -322,8 +322,9 @@ theorem orbitCochain_apply (X : TopRep R G) (v : X.V) (hv : Continuous fun g => 
     (orbitCochain X v hv).val g = X.ρ g v := (rfl)
 
 /-- Every homogeneous `0`-cochain is the homogeneous `0`-cochain of its value at `1`. -/
-theorem eq_orbitCochain {X : TopRep R G} (a : (homogeneousCochains X).X 0)
-    (hv : Continuous fun g => X.ρ g (a.val 1)) : a = orbitCochain X (a.val 1) hv :=
+theorem eq_orbitCochain {X : TopRep R G} (a : (homogeneousCochains X).X 0) :
+    a = orbitCochain X (a.val 1)
+      (a.val.continuous.congr (homogeneousCochains.zero_apply_eq_ρ_apply_one a)) :=
   Subtype.ext (ContinuousMap.ext (homogeneousCochains.zero_apply_eq_ρ_apply_one a))
 
 /-- The differential of the homogeneous `0`-cochain of `v` is `(g₀, g₁) ↦ g₁ • v - g₀ • v`. -/
@@ -335,10 +336,9 @@ theorem d_orbitCochain_apply (X : TopRep R G) (v : X.V) (hv : Continuous fun g =
 
 /-- A coefficient map sends the homogeneous `0`-cochain of `v` to that of its image. -/
 theorem cochainsMap_orbitCochain {X Y : TopRep R G} (f : X ⟶ Y) {v : X.V}
-    (hv : Continuous fun g => X.ρ g v) {w : Y.V} (hw : Continuous fun g => Y.ρ g w)
-    (hfv : f.hom v = w) :
-    (cochainsMap (ContinuousMonoidHom.id G) f).f 0 (orbitCochain X v hv) = orbitCochain Y w hw := by
-  subst hfv
+    (hv : Continuous fun g => X.ρ g v) :
+    (cochainsMap (ContinuousMonoidHom.id G) f).f 0 (orbitCochain X v hv) =
+      orbitCochain Y (f.hom v) ((f.hom.continuous.comp hv).congr (f.hom.isIntertwining · v)) := by
   refine Subtype.ext (ContinuousMap.ext fun g => ?_)
   -- in degree `0` the cochain map of `f` is postcomposition with `f`, so this is
   -- `f (g • v) = g • f v`
