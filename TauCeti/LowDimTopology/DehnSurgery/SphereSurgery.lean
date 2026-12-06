@@ -213,11 +213,11 @@ private theorem conjDiscTube_boundary (q : sphere (0 : ℂ) 1 × sphere (0 : ℂ
     conjDiscTube (sphereBallBoundaryInclusion q) =
       sphereBallBoundaryInclusion (conjDiscSeam q) := by
   apply Prod.ext
-  · simp only [conjDiscTube, conjDiscSeam, Homeomorph.coe_prodCongr, Prod.map_apply,
+  · simp only [conjDiscTube, conjDiscSeam, Homeomorph.coe_prodCongr, Prod.map_fst,
       Homeomorph.refl_apply, sphereBallBoundaryInclusion_fst]
   · apply Subtype.ext
-    simp only [conjDiscTube, conjDiscSeam, Homeomorph.coe_prodCongr, Prod.map_apply,
-      Homeomorph.refl_apply, coe_conjDiscBall, coe_conjDiscSphere,
+    simp only [conjDiscTube, conjDiscSeam, Homeomorph.coe_prodCongr, Prod.map_snd,
+      coe_conjDiscBall, coe_conjDiscSphere,
       coe_sphereBallBoundaryInclusion_snd]
 
 private theorem conjDiscReplacement_boundary (q : sphere (0 : ℂ) 1 × sphere (0 : ℂ) 1) :
@@ -225,10 +225,10 @@ private theorem conjDiscReplacement_boundary (q : sphere (0 : ℂ) 1 × sphere (
       ballSphereBoundaryInclusion (conjDiscSeam q) := by
   apply Prod.ext
   · apply Subtype.ext
-    simp only [conjDiscReplacement, conjDiscSeam, Homeomorph.coe_prodCongr, Prod.map_apply,
+    simp only [conjDiscReplacement, conjDiscSeam, Homeomorph.coe_prodCongr, Prod.map_fst,
       Homeomorph.refl_apply, coe_ballSphereBoundaryInclusion_fst]
-  · simp only [conjDiscReplacement, conjDiscSeam, Homeomorph.coe_prodCongr, Prod.map_apply,
-      Homeomorph.refl_apply, ballSphereBoundaryInclusion_snd]
+  · simp only [conjDiscReplacement, conjDiscSeam, Homeomorph.coe_prodCongr, Prod.map_snd,
+      ballSphereBoundaryInclusion_snd]
 
 /-- Reflecting the meridian disc of the actual solid torus neighbourhood conjugates the
 entire disc parameter of its framed circle. -/
@@ -302,19 +302,34 @@ private noncomputable def conjDiscSurgery (h : IsSolidTorusNeighborhood f Φ)
       rintro y ⟨⟨x, hx⟩, hp⟩
       exact S'.range_inter_range_subset ⟨⟨Homeomorph.setCongr hExterior x, hx⟩, hp⟩ }
 
+omit [T2Space X] in
 private theorem conjDiscSurgery_exteriorEmbedding (h : IsSolidTorusNeighborhood f Φ)
     (S : SphereSurgery (solidTorusFramedSphere_injective h.isEmbedding.injective) Y)
     (x : sphereExterior (solidTorusFramedSphere (Φ ∘ SolidTorus.conjDisc))) :
     (conjDiscSurgery h S).exteriorEmbedding x =
       S.exteriorEmbedding ⟨x, by
-        have hx := x.property
-        rw [conjDiscFraming_eq,
-          Equiv.sphereExterior_comp_of_sphereBallBoundaryInclusion conjDiscTube.toEquiv
-            conjDiscSeam conjDiscSeam.surjective conjDiscTube_boundary] at hx
-        exact hx⟩ := by
-  unfold conjDiscSurgery
-  rw [Function.comp_apply, reparametrize_exteriorEmbedding]
+        have hx : (x : X) ∈ sphereExterior (solidTorusFramedSphere Φ ∘ conjDiscTube) :=
+          (Set.ext_iff.mp (congrArg sphereExterior (conjDiscFraming_eq Φ)) (x : X)).mp
+            x.property
+        change (x : X) ∈ sphereExterior (solidTorusFramedSphere Φ ∘ conjDiscTube.toEquiv) at hx
+        exact (Set.ext_iff.mp
+          (Equiv.sphereExterior_comp_of_sphereBallBoundaryInclusion conjDiscTube.toEquiv
+            conjDiscSeam conjDiscSeam.surjective conjDiscTube_boundary
+            (solidTorusFramedSphere Φ)) (x : X)).mp hx⟩ := by
+  let x' : sphereExterior (solidTorusFramedSphere Φ ∘ conjDiscTube.toEquiv) := ⟨x, by
+    have hx : (x : X) ∈ sphereExterior (solidTorusFramedSphere Φ ∘ conjDiscTube) :=
+      (Set.ext_iff.mp (congrArg sphereExterior (conjDiscFraming_eq Φ)) (x : X)).mp x.property
+    change (x : X) ∈ sphereExterior (solidTorusFramedSphere Φ ∘ conjDiscTube.toEquiv) at hx
+    exact hx⟩
+  change (S.reparametrize conjDiscTube.toEquiv conjDiscReplacement conjDiscSeam
+    conjDiscSeam.surjective conjDiscTube_boundary conjDiscReplacement_boundary).exteriorEmbedding
+      x' = _
+  rw [reparametrize_exteriorEmbedding]
+  apply congrArg S.exteriorEmbedding
+  apply Subtype.ext
+  rfl
 
+omit [T2Space X] in
 private theorem conjDiscSurgery_ballSphereEmbedding (h : IsSolidTorusNeighborhood f Φ)
     (S : SphereSurgery (solidTorusFramedSphere_injective h.isEmbedding.injective) Y)
     (p : closedBall (0 : ℂ) 1 × sphere (0 : ℂ) 1) :
@@ -343,15 +358,23 @@ theorem reparametrize_conjDisc_toDehnFilling_exteriorEmbedding
       S.exteriorEmbedding ⟨x, by
         have hx : (x : X) ∈ sphereExterior
             (solidTorusFramedSphere (Φ ∘ SolidTorus.conjDisc)) :=
-          by
-            rw [sphereExterior_solidTorusFramedSphere]
-            exact x.property
-        rw [conjDiscFraming_eq,
-          Equiv.sphereExterior_comp_of_sphereBallBoundaryInclusion conjDiscTube.toEquiv
-            conjDiscSeam conjDiscSeam.surjective conjDiscTube_boundary] at hx
-        exact hx⟩ := by
-  rw [reparametrize_conjDisc_toDehnFilling, toDehnFilling_exteriorEmbedding_apply,
-    conjDiscSurgery_exteriorEmbedding]
+          (Set.ext_iff.mp (sphereExterior_solidTorusFramedSphere
+            (Φ := Φ ∘ SolidTorus.conjDisc)) (x : X)).mpr x.property
+        have ht : (x : X) ∈ sphereExterior (solidTorusFramedSphere Φ ∘ conjDiscTube) :=
+          (Set.ext_iff.mp (congrArg sphereExterior (conjDiscFraming_eq Φ)) (x : X)).mp hx
+        change (x : X) ∈ sphereExterior (solidTorusFramedSphere Φ ∘ conjDiscTube.toEquiv) at ht
+        exact (Set.ext_iff.mp
+          (Equiv.sphereExterior_comp_of_sphereBallBoundaryInclusion conjDiscTube.toEquiv
+            conjDiscSeam conjDiscSeam.surjective conjDiscTube_boundary
+            (solidTorusFramedSphere Φ)) (x : X)).mp ht⟩ := by
+  let x' : sphereExterior (solidTorusFramedSphere (Φ ∘ SolidTorus.conjDisc)) := ⟨x, by
+    exact (Set.ext_iff.mp (sphereExterior_solidTorusFramedSphere
+            (Φ := Φ ∘ SolidTorus.conjDisc)) (x : X)).mpr x.property⟩
+  change (conjDiscSurgery h S).exteriorEmbedding x' = _
+  rw [conjDiscSurgery_exteriorEmbedding]
+  apply congrArg S.exteriorEmbedding
+  apply Subtype.ext
+  rfl
 
 /-- Every point of the filling solid torus retains its disc coordinate and follows conjugation
 of its circle coordinate in the original surgery result. -/
@@ -364,8 +387,8 @@ theorem reparametrize_conjDisc_toDehnFilling_solidTorusEmbedding
         ⟨conj (Circle.homeomorphSphere p.2 : ℂ), by
           simpa only [mem_sphere_zero_iff_norm, Complex.norm_conj] using
             (Circle.homeomorphSphere p.2).property⟩) := by
-  rw [reparametrize_conjDisc_toDehnFilling, toDehnFilling_solidTorusEmbedding_apply]
-  rw [conjDiscSurgery_ballSphereEmbedding]
+  change (conjDiscSurgery h S).ballSphereEmbedding (SolidTorus.homeomorphBallSphere p) = _
+  rw [conjDiscSurgery_ballSphereEmbedding, SolidTorus.homeomorphBallSphere_apply]
   apply congrArg S.ballSphereEmbedding
   apply Prod.ext
   · rfl
