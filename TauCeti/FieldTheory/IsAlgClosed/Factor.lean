@@ -17,6 +17,8 @@ domains containing an algebraically closed subfield:
 
 * `TauCeti.IsAlgClosed.isIntegral_iff_mem_range`: an element of a domain `L` over an algebraically
   closed field `K` is integral over `K` iff it lies in the range of `algebraMap K L`.
+* `TauCeti.IsAlgClosed.algHom_apply_mem_range`: any `R₀`-algebra homomorphism from an algebraic
+  `R₀`-algebra `R` into `L` lands in `(algebraMap K L).range`.
 * `TauCeti.IsAlgClosed.algHomEquiv`, `TauCeti.IsAlgClosed.existsUnique_algHom_comp_eq`, and
   `TauCeti.IsAlgClosed.natCard_algHom_eq`: every `R₀`-algebra homomorphism `R →ₐ[R₀] L` from an
   algebraic `R₀`-algebra `R` into a domain `L` containing an algebraically closed subfield `K`
@@ -54,32 +56,35 @@ variable (R₀ R K L : Type*) [CommRing R₀] [Ring R] [Algebra R₀ R]
   [Ring L] [IsDomain L] [Algebra R₀ L] [Algebra K L] [IsScalarTower R₀ K L]
   [Algebra.IsAlgebraic R₀ R]
 
+/-- Every element in the image of an `R₀`-algebra homomorphism from an algebraic `R₀`-algebra into
+a domain `L` containing an algebraically closed subfield `K` (faithful over `R₀`) lies in the range
+of `algebraMap K L`. -/
+theorem IsAlgClosed.algHom_apply_mem_range (γ : R →ₐ[R₀] L) (r : R) :
+    γ r ∈ (algebraMap K L).range :=
+  IsAlgClosed.isIntegral_iff_mem_range.mp
+    (((Algebra.IsAlgebraic.isAlgebraic r).algHom γ).extendScalars
+      (FaithfulSMul.algebraMap_injective R₀ K)).isIntegral
+
 /-- Postcomposition with `algebraMap K L` is a bijection `(R →ₐ[R₀] K) ≃ (R →ₐ[R₀] L)` whenever
 `R` is algebraic over `R₀`, `K` is an algebraically closed field faithful over `R₀`, and `L` is an
 integral domain containing `K`. -/
 noncomputable def IsAlgClosed.algHomEquiv : (R →ₐ[R₀] K) ≃ (R →ₐ[R₀] L) :=
   let e : K ≃ₐ[R₀] (IsScalarTower.toAlgHom R₀ K L).range :=
     AlgEquiv.ofInjective (IsScalarTower.toAlgHom R₀ K L) (algebraMap K L).injective
+  have he : ∀ y, (e y : L) = algebraMap K L y := fun y ↦ by
+    simpa using
+      AlgEquiv.ofInjective_apply (IsScalarTower.toAlgHom R₀ K L) (algebraMap K L).injective y
   { toFun δ := (IsScalarTower.toAlgHom R₀ K L).comp δ
-    invFun γ := e.symm.toAlgHom.comp <| γ.codRestrict (IsScalarTower.toAlgHom R₀ K L).range fun r ↦
-      IsAlgClosed.isIntegral_iff_mem_range.mp
-        (((Algebra.IsAlgebraic.isAlgebraic r).algHom γ).extendScalars
-          (FaithfulSMul.algebraMap_injective R₀ K)).isIntegral
+    invFun γ := e.symm.toAlgHom.comp <|
+      γ.codRestrict (IsScalarTower.toAlgHom R₀ K L).range
+        (IsAlgClosed.algHom_apply_mem_range R₀ R K L γ)
     left_inv δ := by
       ext r
       simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.symm_apply_eq]
-      refine Subtype.ext ?_
-      have he : ∀ y, (e y : L) = IsScalarTower.toAlgHom R₀ K L y :=
-        AlgEquiv.ofInjective_apply (IsScalarTower.toAlgHom R₀ K L) (algebraMap K L).injective
-      rw [he]
-      exact (AlgHom.coe_codRestrict _ _ _ r).trans (AlgHom.comp_apply _ _ r)
+      exact Subtype.ext (by simp [he, AlgHom.codRestrict, RingHom.codRestrict])
     right_inv γ := by
       ext r
-      simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
-      have he : ∀ y, (e y : L) = IsScalarTower.toAlgHom R₀ K L y :=
-        AlgEquiv.ofInjective_apply (IsScalarTower.toAlgHom R₀ K L) (algebraMap K L).injective
-      rw [← he, e.apply_symm_apply]
-      exact AlgHom.coe_codRestrict _ _ _ r }
+      simp [← he, AlgHom.codRestrict, RingHom.codRestrict] }
 
 @[simp]
 theorem IsAlgClosed.algHomEquiv_apply (δ : R →ₐ[R₀] K) (r : R) :
