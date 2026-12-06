@@ -538,6 +538,14 @@ theorem mulAdjoint_mul (hc : c.IsCuspidal) {d : ℕ} (hd : d ≠ 0) (F H : HallA
   rw [rankInner_mul_of_isCuspidal hc hd _ _ ho, mulAdjoint_apply, mulAdjoint_apply,
     blockAverage_of_dim_eq_zero_right _ ho, blockAverage_of_dim_eq_zero_right _ ho]
 
+/-- For every `f : HallAlgebra k`, the rank-`1` multiplication adjoint `mulAdjoint 1 f` is a
+derivation of `HallAlgebra k`: `∂_{1, f}(F ∗ H) = ∂_{1, f} F ∗ H + F ∗ ∂_{1, f} H`. -/
+theorem mulAdjoint_mul_of_rank_one (f F H : HallAlgebra k) :
+    mulAdjoint 1 f (F * H) = mulAdjoint 1 f F * H + F * mulAdjoint 1 f H := by
+  have h : mulAdjoint 1 (rankPart 1 f) = mulAdjoint 1 f := funext fun _ ↦ by simp
+  rw [← h]
+  exact mulAdjoint_mul (isCuspidal_rankPart_one f) one_ne_zero F H
+
 /-- The multiplication adjoint `∂_{d, f}` scales the unit `1` by `⟨f, 1⟩_d`.
 Adapted from grh-lean (`src/Lib/LocalGL/Green/TauFunctions.lean`, Apache 2.0, Copyright 2026
 Anthropic PBC). -/
@@ -556,6 +564,18 @@ theorem mulAdjoint_one_of_ne_zero {d : ℕ} (hd : d ≠ 0) (f : HallAlgebra k) :
     mulAdjoint d f 1 = 0 := by
   rw [mulAdjoint_one, one_eq_rankPart]
   simp [hd]
+
+/-- If `mulAdjoint 1 f` annihilates every factor in a multiset `s`, then it annihilates their
+Hall-algebra product. -/
+theorem mulAdjoint_multiset_prod_eq_zero_of_rank_one {ι : Type*} (f : HallAlgebra k)
+    {s : Multiset ι} {g : ι → HallAlgebra k} (hg : ∀ i ∈ s, mulAdjoint 1 f (g i) = 0) :
+    mulAdjoint 1 f (s.map g).prod = 0 := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons a s ih =>
+    rw [Multiset.map_cons, Multiset.prod_cons, mulAdjoint_mul_of_rank_one,
+      hg a (Multiset.mem_cons_self a s), ih fun i hi ↦ hg i (Multiset.mem_cons_of_mem hi),
+      zero_mul, mul_zero, add_zero]
 
 /-- The multiplication adjoint `∂_{d, f}` scales the constant function `𝟙` by `⟨f, 𝟙⟩_d`.
 Adapted from grh-lean (`src/Lib/LocalGL/Green/LabelCharacters.lean`, Apache 2.0, Copyright 2026
