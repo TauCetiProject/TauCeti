@@ -7,7 +7,8 @@ module
 
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Valuation
-import TauCeti.RingTheory.AdicCompletion.Algebra
+
+import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
 
 /-!
 # Canonical completion presentation of `BDeRhamPlus`
@@ -137,10 +138,10 @@ theorem bDeRhamPlusEquiv_fontaineThetaBDeRhamPlus (θB : B →+* Localization.Aw
 theorem bDeRhamPlusEquiv_mem_span_pow_iff (n : ℕ) (z : BDeRhamPlus R p) :
     bDeRhamPlusEquiv f hI hsurj hdvd z ∈
         span {AdicCompletion.of (span {f ξ}) B (f ξ)} ^ n ↔
-      z ∈ span {(algebraMap (Localization.Away (p : WittVector p (PreTilt R p)))
-        (BDeRhamPlus R p) ξ)} ^ n := by
-  have hmap : (span {(algebraMap (Localization.Away (p : WittVector p (PreTilt R p)))
-        (BDeRhamPlus R p) ξ)} ^ n).map (bDeRhamPlusEquiv f hI hsurj hdvd : BDeRhamPlus R p →+* _) =
+      z ∈ span (α := BDeRhamPlus R p)
+        {AdicCompletion.of (RingHom.ker (fontaineThetaInvertP R p)) _ ξ} ^ n := by
+  let x : BDeRhamPlus R p := AdicCompletion.of (RingHom.ker (fontaineThetaInvertP R p)) _ ξ
+  have hmap : (span {x} ^ n).map (bDeRhamPlusEquiv f hI hsurj hdvd : BDeRhamPlus R p →+* _) =
       span {AdicCompletion.of (span {f ξ}) B (f ξ)} ^ n := by
     rw [Ideal.map_pow, Ideal.map_span, Set.image_singleton, RingEquiv.coe_toRingHom]
     exact congrArg (fun a ↦ span {a} ^ n) (bDeRhamPlusEquiv_of f hI hsurj hdvd ξ)
@@ -152,51 +153,26 @@ canonical adic topology on `BDeRhamPlus R p`). -/
 theorem evalₐ_bDeRhamPlusEquiv_eq_zero_iff (n : ℕ) (z : BDeRhamPlus R p) :
     AdicCompletion.evalₐ (span {f ξ}) n (bDeRhamPlusEquiv f hI hsurj hdvd z) = 0 ↔
       AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) n z = 0 := by
-  have hfg₁ : (RingHom.ker (fontaineThetaInvertP R p)).FG :=
-    hI ▸ Submodule.fg_span_singleton ξ
-  have hfg₂ : (span {f ξ}).FG := Submodule.fg_span_singleton (f ξ)
-  -- `BDeRhamPlus R p` is definitionally `AdicCompletion (ker (fontaineThetaInvertP R p)) _`.
-  let z' : AdicCompletion (RingHom.ker (fontaineThetaInvertP R p))
-      (Localization.Away (p : WittVector p (PreTilt R p))) := z
-  have hmap₁ : (RingHom.ker (fontaineThetaInvertP R p) ^ n).map
-      (algebraMap (Localization.Away (p : WittVector p (PreTilt R p)))
-        (AdicCompletion (RingHom.ker (fontaineThetaInvertP R p))
-          (Localization.Away (p : WittVector p (PreTilt R p))))) =
-      span {(algebraMap (Localization.Away (p : WittVector p (PreTilt R p)))
-        (AdicCompletion (RingHom.ker (fontaineThetaInvertP R p))
-          (Localization.Away (p : WittVector p (PreTilt R p)))) ξ)} ^ n := by
-    rw [Ideal.map_pow, hI, Ideal.map_span, Set.image_singleton]
-  have h₁ : AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) n z' = 0 ↔
-      z' ∈ span {(algebraMap (Localization.Away (p : WittVector p (PreTilt R p)))
-        (AdicCompletion (RingHom.ker (fontaineThetaInvertP R p))
-          (Localization.Away (p : WittVector p (PreTilt R p)))) ξ)} ^ n := by
-    rw [← RingHom.mem_ker, AdicCompletion.ker_evalₐ_eq_map_pow hfg₁, hmap₁]
-  have h₂ : AdicCompletion.evalₐ (span {f ξ}) n (bDeRhamPlusEquiv f hI hsurj hdvd z) = 0 ↔
-      bDeRhamPlusEquiv f hI hsurj hdvd z ∈
-        span {AdicCompletion.of (span {f ξ}) B (f ξ)} ^ n := by
-    rw [← RingHom.mem_ker, AdicCompletion.ker_evalₐ_eq_map_pow hfg₂, Ideal.map_pow,
-      Ideal.map_span, Set.image_singleton, AdicCompletion.algebraMap_apply,
-      Algebra.algebraMap_self, RingHom.id_apply]
-  exact h₂.trans ((bDeRhamPlusEquiv_mem_span_pow_iff f hI hsurj hdvd n z).trans h₁.symm)
+  rw [evalₐ_bDeRhamPlusEquiv]
+  exact _root_.map_eq_zero_iff _
+    (Ideal.quotientMap_pow_bijective f.toRingHom hI hsurj n (hdvd n)).injective
 
-/-- `bDeRhamPlusEquiv` maps `Submonoid.powers (algebraMap _ (BDeRhamPlus R p) ξ)` onto
-`Submonoid.powers (of (f ξ))`. -/
+/-- `bDeRhamPlusEquiv` maps `Submonoid.powers (of ξ)` onto `Submonoid.powers (of (f ξ))`. -/
 theorem map_powers_bDeRhamPlusEquiv :
-    (Submonoid.powers
-        (algebraMap (Localization.Away (p : WittVector p (PreTilt R p))) (BDeRhamPlus R p) ξ)).map
+    (Submonoid.powers (M := BDeRhamPlus R p)
+        (AdicCompletion.of (RingHom.ker (fontaineThetaInvertP R p)) _ ξ)).map
         (bDeRhamPlusEquiv f hI hsurj hdvd).toMonoidHom =
-      Submonoid.powers (AdicCompletion.of (span {f ξ}) B (f ξ)) := by
-  rw [Submonoid.map_powers]
-  exact congrArg Submonoid.powers (bDeRhamPlusEquiv_of f hI hsurj hdvd ξ)
+      Submonoid.powers (AdicCompletion.of (span {f ξ}) B (f ξ)) :=
+  (Submonoid.map_powers (bDeRhamPlusEquiv f hI hsurj hdvd).toMonoidHom
+      (AdicCompletion.of (RingHom.ker (fontaineThetaInvertP R p)) _ ξ : BDeRhamPlus R p)).trans
+    (congrArg Submonoid.powers (bDeRhamPlusEquiv_of f hI hsurj hdvd ξ))
 
 include hI hsurj hdvd in
 /-- Canonical ring isomorphism extending `bDeRhamPlusEquiv` after localizing away from `ξ`,
 identifying Mathlib's `BDeRham R p` with `Localization.Away (of (f ξ))`. -/
 noncomputable def bDeRhamEquiv :
     BDeRham R p ≃+* Localization.Away (AdicCompletion.of (span {f ξ}) B (f ξ)) := by
-  letI : IsLocalization.Away
-      (algebraMap (Localization.Away (p : WittVector p (PreTilt R p))) (BDeRhamPlus R p) ξ)
-      (BDeRham R p) := isLocalization_away_bDeRham R p hI
+  letI := isLocalization_away_bDeRham R p hI
   exact IsLocalization.ringEquivOfRingEquiv _ _ (bDeRhamPlusEquiv f hI hsurj hdvd)
     (map_powers_bDeRhamPlusEquiv f hI hsurj hdvd)
 
@@ -205,9 +181,7 @@ noncomputable def bDeRhamEquiv :
 theorem bDeRhamEquiv_algebraMap (z : BDeRhamPlus R p) :
     bDeRhamEquiv f hI hsurj hdvd (algebraMap (BDeRhamPlus R p) (BDeRham R p) z) =
       algebraMap _ _ (bDeRhamPlusEquiv f hI hsurj hdvd z) := by
-  let : IsLocalization.Away
-      (algebraMap (Localization.Away (p : WittVector p (PreTilt R p))) (BDeRhamPlus R p) ξ)
-      (BDeRham R p) := isLocalization_away_bDeRham R p hI
+  let := isLocalization_away_bDeRham R p hI
   exact IsLocalization.ringEquivOfRingEquiv_eq (map_powers_bDeRhamPlusEquiv f hI hsurj hdvd) z
 
 /-- The inverse of `bDeRhamEquiv` extends `(bDeRhamPlusEquiv).symm` along `algebraMap`. -/
