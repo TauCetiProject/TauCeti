@@ -194,6 +194,13 @@ private theorem setLIntegral_re_Ico_eq_parseval {N : ℕ} [NeZero N] {k : ℤ}
 
 /-! ### `Γ₀(N)`-invariance and Rankin–Selberg unfolding -/
 
+private theorem normSq_slash_mul_im_zpow {N : ℕ} {k : ℤ}
+    (f : CuspForm ((CongruenceSubgroup.Gamma1 N).map (mapGL ℝ)) k) (γ : SL(2, ℤ)) (τ : ℍ) :
+    Complex.normSq ((⇑f ∣[k] γ) τ) * τ.im ^ k = weight f (γ • τ) := by
+  have h := petersson_slash_SL k ⇑f ⇑f γ τ
+  rw [petersson_self_eq_ofReal, petersson_self_eq_ofReal] at h
+  simpa only [Complex.normSq_eq_norm_sq] using Complex.ofReal_injective h
+
 private theorem weight_smul_of_mem_cuspFormCharSpace {N : ℕ} {k : ℤ}
     {χ : (ZMod N)ˣ →* ℂˣ} {f : CuspForm ((CongruenceSubgroup.Gamma1 N).map (mapGL ℝ)) k}
     (hf : f ∈ TauCeti.cuspFormCharSpace k χ) {γ : SL(2, ℤ)}
@@ -201,13 +208,12 @@ private theorem weight_smul_of_mem_cuspFormCharSpace {N : ℕ} {k : ℤ}
     weight f (γ • τ) = weight f τ := by
   have hslash : ⇑f ∣[k] γ = (↑(χ ((Gamma0Map N).toHomUnits ⟨γ, hγ⟩)) : ℂ) • ⇑f :=
     (TauCeti.mem_cuspFormCharSpace_iff_nebentypus k χ f).mp hf ⟨γ, hγ⟩
-  have hpet := UpperHalfPlane.petersson_slash_SL k ⇑f ⇑f γ τ
-  rw [hslash, petersson_self_eq_ofReal, petersson_self_eq_ofReal] at hpet
   have hc_norm : ‖(↑(χ ((Gamma0Map N).toHomUnits ⟨γ, hγ⟩)) : ℂ)‖ = 1 :=
     (((Units.coeHom ℂ).comp χ).isOfFinOrder
       (isOfFinOrder_of_finite ((Gamma0Map N).toHomUnits ⟨γ, hγ⟩))).norm_eq_one
-  simpa only [Pi.smul_apply, smul_eq_mul, Complex.normSq_eq_norm_sq, norm_mul, hc_norm,
-    one_mul] using Complex.ofReal_injective hpet.symm
+  rw [← normSq_slash_mul_im_zpow, hslash]
+  simp only [Pi.smul_apply, smul_eq_mul, Complex.normSq_eq_norm_sq, norm_mul, hc_norm, one_mul,
+    weight]
 
 private theorem weight_psl_smul_of_mem_cuspFormCharSpace {N : ℕ} {k : ℤ}
     {χ : (ZMod N)ˣ →* ℂˣ} {f : CuspForm ((CongruenceSubgroup.Gamma1 N).map (mapGL ℝ)) k}
@@ -312,8 +318,8 @@ private theorem setLIntegral_re_Ico_eq_sum_fd {N : ℕ} [NeZero N] {k : ℤ}
   rw [show ∫⁻ τ in D₀, ∑' q, ENNReal.ofReal (weight f τ * realAnalyticEisensteinSummand N τ s q) =
       ∫⁻ τ in D₀, ENNReal.ofReal (weight f τ * realAnalyticEisenstein N τ s) from
     setLIntegral_congr_fun hD₀_open.measurableSet fun τ _ ↦ by
-      rw [← ENNReal.ofReal_tsum_of_nonneg (fun q ↦ mul_nonneg (weight_nonneg f τ) (by
-        rw [realAnalyticEisensteinSummand_eq_out]; exact rpow_nonneg (im_pos _).le s))
+      rw [← ENNReal.ofReal_tsum_of_nonneg (fun q ↦ mul_nonneg (weight_nonneg f τ)
+        (realAnalyticEisensteinSummand_nonneg N τ s q))
         ((summable_realAnalyticEisensteinSummand N τ hs).mul_left _),
         tsum_mul_left, ← realAnalyticEisenstein_def]]
   exact setLIntegral_iUnion_out_inv_smul_fdo N _
@@ -351,12 +357,9 @@ private theorem isBigO_weight_mul_cusp_bound {N : ℕ} [NeZero N] {k : ℤ}
   obtain ⟨a, ha, hexp⟩ := (CuspFormClass.zero_at_infty fγ).petersson_exp_decay_left k
     ((ConjAct.toConjAct (mapGL ℝ γ)⁻¹) • Γ) fγ
   have hpet_eq (τ : ℍ) : ‖petersson k ⇑fγ ⇑fγ τ‖ = weight f (γ • τ) := by
-    have h1 : petersson k ⇑fγ ⇑fγ τ = petersson k ⇑f ⇑f (γ • τ) := by
-      rw [show (⇑fγ : ℍ → ℂ) = ⇑f ∣[k] γ from CuspForm.coe_translate f (mapGL ℝ γ)]
-      exact UpperHalfPlane.petersson_slash_SL k ⇑f ⇑f γ τ
-    rw [h1, petersson_self_eq_ofReal, Complex.norm_real, Real.norm_of_nonneg
-      (mul_nonneg (Complex.normSq_nonneg _) (zpow_nonneg (UpperHalfPlane.im_pos _).le k)),
-      Complex.normSq_eq_norm_sq]
+    rw [petersson_self_eq_ofReal,
+      show (⇑fγ : ℍ → ℂ) = ⇑f ∣[k] γ from CuspForm.coe_translate f (mapGL ℝ γ),
+      normSq_slash_mul_im_zpow, Complex.norm_real, Real.norm_of_nonneg (weight_nonneg f _)]
   have h1 : (fun τ : ℍ ↦ weight f (γ • τ)) =O[atImInfty] fun τ : ℍ ↦ Real.exp (-a * τ.im) := by
     simpa only [hpet_eq] using hexp.norm_left
   have h2 : (fun τ : ℍ ↦ weight f (γ • τ) * (6 * π + 36 + 4 * τ.im ^ 2))
@@ -479,9 +482,7 @@ private theorem peterssonInnerCosets_self_re_eq_sum_weight {N : ℕ} [NeZero N] 
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   rw [UpperHalfPlane.peterssonInner_self_eq_ofReal, Complex.ofReal_re]
   refine setIntegral_congr_fun isClosed_fd.measurableSet fun τ _ ↦ ?_
-  have h := UpperHalfPlane.petersson_slash_SL k ⇑f ⇑f q.out⁻¹ τ
-  rw [UpperHalfPlane.petersson_self_eq_ofReal, UpperHalfPlane.petersson_self_eq_ofReal] at h
-  simpa only [Complex.normSq_eq_norm_sq] using Complex.ofReal_injective h
+  exact normSq_slash_mul_im_zpow f q.out⁻¹ τ
 
 private theorem setIntegral_weight_eq_on_coset_fiber {N : ℕ} {k : ℤ}
     {χ : (ZMod N)ˣ →* ℂˣ} {f : CuspForm ((CongruenceSubgroup.Gamma1 N).map (mapGL ℝ)) k}

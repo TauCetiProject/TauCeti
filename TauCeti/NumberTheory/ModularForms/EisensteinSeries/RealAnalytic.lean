@@ -14,6 +14,7 @@ import Mathlib.Analysis.PSeries
 import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 import Mathlib.NumberTheory.Modular
 import TauCeti.Data.Int.GCD
+import TauCeti.NumberTheory.ArithmeticFunction.JordanTotient
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
 import TauCeti.NumberTheory.LSeries.Moebius
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
@@ -96,6 +97,13 @@ theorem realAnalyticEisensteinSummand_eq_out (N : ℕ) (z : ℍ) (s : ℝ)
   conv_lhs => rw [← Quotient.out_eq q]
   rfl
 
+/-- Every summand of the real-analytic Eisenstein series is nonnegative. -/
+theorem realAnalyticEisensteinSummand_nonneg (N : ℕ) (z : ℍ) (s : ℝ)
+    (q : Gamma0Projective N ⧸ (Subgroup.zpowers (T : PSL(2, ℤ))).subgroupOf (Gamma0Projective N)) :
+    0 ≤ realAnalyticEisensteinSummand N z s q := by
+  rw [realAnalyticEisensteinSummand_eq_out]
+  exact rpow_nonneg (UpperHalfPlane.im_pos _).le s
+
 /-- **The real-analytic Eisenstein series at the cusp `∞` for `Γ₀(N)`**:
 `E_N(z, s) = ∑' q ∈ Γ₀(N) ⧸ Γ_∞, (Im (q⁻¹ • z)) ^ s`. -/
 def realAnalyticEisenstein (N : ℕ) (z : ℍ) (s : ℝ) : ℝ :=
@@ -105,11 +113,10 @@ def realAnalyticEisenstein (N : ℕ) (z : ℍ) (s : ℝ) : ℝ :=
 theorem realAnalyticEisenstein_def (N : ℕ) (z : ℍ) (s : ℝ) :
     realAnalyticEisenstein N z s = ∑' q, realAnalyticEisensteinSummand N z s q := (rfl)
 
-/-- Every term of `realAnalyticEisenstein` is nonnegative. -/
+/-- The real-analytic Eisenstein series is nonnegative. -/
 theorem realAnalyticEisenstein_nonneg (N : ℕ) (z : ℍ) (s : ℝ) :
     0 ≤ realAnalyticEisenstein N z s :=
-  tsum_nonneg fun q ↦ by
-    rw [realAnalyticEisensteinSummand_eq_out]; exact rpow_nonneg (UpperHalfPlane.im_pos _).le s
+  tsum_nonneg (realAnalyticEisensteinSummand_nonneg N z s)
 
 /-- **`Γ₀(N)`-invariance of `realAnalyticEisenstein N`**. -/
 theorem realAnalyticEisenstein_smul (N : ℕ) {γ : SL(2, ℤ)}
@@ -232,6 +239,11 @@ private def boolProdQuotEquivCoprimeBottomRow (N : ℕ) :
 @[simp] private theorem boolProdQuotEquivCoprimeBottomRow_apply (N : ℕ) (x : Bool × G0Quot N) :
     boolProdQuotEquivCoprimeBottomRow N x = boolProdQuotToBottomRow N x := rfl
 
+private theorem im_smul_rpow_eq_div_norm_rpow (γ : SL(2, ℤ)) (z : ℍ) (s : ℝ) :
+    (γ • z).im ^ s = z.im ^ s / ‖(γ 1 0 : ℂ) * z + γ 1 1‖ ^ (2 * s) := by
+  rw [ModularGroup.im_smul_eq_div_normSq, ModularGroup.denom_apply, ← Complex.sq_norm,
+    im_div_norm_sq_rpow, neg_mul, rpow_neg (norm_nonneg _), div_eq_mul_inv]
+
 private theorem realAnalyticEisensteinSummand_eq_coprimeBottomRow (N : ℕ) (z : ℍ) (s : ℝ)
     (b : Bool) (q : G0Quot N) :
     epTerm z s (boolProdQuotEquivCoprimeBottomRow N (b, q)).val =
@@ -245,10 +257,7 @@ private theorem realAnalyticEisensteinSummand_eq_coprimeBottomRow (N : ℕ) (z :
     ring
   rw [epTerm, hrow, norm_mul, show ‖(sgn b : ℂ)‖ = 1 by cases b <;> simp [sgn], one_mul,
     realAnalyticEisensteinSummand_eq_out, ← gamma0CosetRep_mk N q, UpperHalfPlane.pslMk_smul,
-    ModularGroup.im_smul_eq_div_normSq, ModularGroup.denom_apply,
-    div_rpow z.im_pos.le (Complex.normSq_nonneg _), ← Complex.sq_norm,
-    ← rpow_natCast ‖_‖ 2, ← rpow_mul (norm_nonneg _)]
-  congr 2
+    im_smul_rpow_eq_div_norm_rpow]
 
 private theorem summable_coprimeBottomRow (N : ℕ) (z : ℍ) {s : ℝ} (hs : 1 < s) :
     Summable fun p : CoprimeBottomRow N ↦ epTerm z s p.val :=
@@ -384,15 +393,12 @@ private theorem tsum_sublattice_eq_epsteinZeta {N r : ℕ} (hr : r ∈ N.divisor
       norm_mul, Complex.norm_natCast, mul_rpow (Nat.cast_nonneg r) (norm_nonneg _),
       pos_real_im, mul_rpow (divisorRatio ⟨r, hr⟩).property.le z.im_pos.le]
     have hfac : ((N * r : ℕ) : ℝ) ^ (-s) * ((N / r : ℕ) : ℝ) ^ s = ((r : ℝ) ^ (2 * s))⁻¹ := by
-      have hpos : 0 < ((N / r : ℕ) : ℝ) := (divisorRatio ⟨r, hr⟩).property
-      rw [show (N * r : ℕ) = (N / r) * (r * r) by
-            conv_lhs => rw [← Nat.mul_div_cancel' hrdvd]
-            ring,
-        Nat.cast_mul, Nat.cast_mul, mul_rpow (Nat.cast_nonneg _) (by positivity),
-        mul_rpow (Nat.cast_nonneg r) (Nat.cast_nonneg r), mul_right_comm,
-        ← rpow_add hpos, neg_add_cancel, rpow_zero, one_mul,
-        ← rpow_add (Nat.cast_pos.mpr hr0), show -s + -s = -(2 * s) by ring,
-        rpow_neg (Nat.cast_nonneg r)]
+      have hcast : ((N / r : ℕ) : ℝ) = (N : ℝ) / r := Nat.cast_div hrdvd (by positivity)
+      rw [hcast, Nat.cast_mul, mul_rpow (by positivity) (by positivity),
+        div_rpow (by positivity) (by positivity), mul_comm 2 s, rpow_mul (Nat.cast_nonneg r),
+        rpow_two]
+      simp only [rpow_neg (Nat.cast_nonneg _)]
+      field_simp
     calc z.im ^ s / ((r : ℝ) ^ (2 * s) *
           ‖(q.1 : ℂ) * ↑(divisorRatio ⟨r, hr⟩ • z) + ↑q.2‖ ^ (2 * s))
         = ((r : ℝ) ^ (2 * s))⁻¹ *
@@ -474,11 +480,11 @@ private theorem moebius_ratio_eq_inv_Gamma0_index {N : ℕ} (hN : N ≠ 0) :
   have hsum2 : moebSum N (-2) = ∏ p ∈ N.primeFactors, (1 - ((p : ℝ) ^ 2)⁻¹) := by
     rw [← sum_moebius_divisors_mul_inv_pow_eq_prod_one_sub hN 2]
     exact Finset.sum_congr rfl fun r _ ↦ by rw [rpow_neg (Nat.cast_nonneg r), rpow_two]
-  have hpos (k : ℕ) (hk : 1 ≤ k) : 0 < ∏ p ∈ N.primeFactors, (1 - ((p : ℝ) ^ k)⁻¹) :=
-    Finset.prod_pos fun p hp ↦ by
-      have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast (Nat.prime_of_mem_primeFactors hp).two_le
-      linarith [inv_lt_one_of_one_lt₀ (one_lt_pow₀ (by linarith : (1 : ℝ) < p) (by omega : k ≠ 0))]
-  have hpos1 : 0 < ∏ p ∈ N.primeFactors, (1 - (p : ℝ)⁻¹) := by simpa using hpos 1 le_rfl
+  have hpos (k : ℕ) (hk : k ≠ 0) : 0 < ∏ p ∈ N.primeFactors, (1 - ((p : ℝ) ^ k)⁻¹) := by
+    apply pos_of_mul_pos_right (a := (N : ℝ) ^ k) _ (by positivity)
+    rw [← jordanTotient_eq_prod k hN]
+    exact_mod_cast jordanTotient_pos hk hN
+  have hpos1 : 0 < ∏ p ∈ N.primeFactors, (1 - (p : ℝ)⁻¹) := by simpa using hpos 1 one_ne_zero
   have hprod_fact : (∏ p ∈ N.primeFactors, (1 - ((p : ℝ) ^ 2)⁻¹)) =
       (∏ p ∈ N.primeFactors, (1 - (p : ℝ)⁻¹)) * ∏ p ∈ N.primeFactors, (1 + (p : ℝ)⁻¹) := by
     rw [← Finset.prod_mul_distrib]; exact Finset.prod_congr rfl fun p _ ↦ by ring

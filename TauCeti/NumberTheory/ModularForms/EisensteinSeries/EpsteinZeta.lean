@@ -73,21 +73,23 @@ private theorem abs_row_sub_approx_le (z : ℍ) {s : ℝ} (hs : 1 / 2 < s) (m : 
   rw [integral_add_right_eq_self (fun t : ℝ ↦ (t ^ 2 + _ ^ 2) ^ (-s)),
     TauCeti.integral_sq_add_sq_rpow hb.ne' hs, abs_of_pos hb,
     ← TauCeti.integral_one_add_sq_rpow hs] at hterm
-  have hmul := mul_le_mul_of_nonneg_left hterm (rpow_nonneg z.im_pos.le s)
-  conv_lhs at hmul => rw [← abs_of_nonneg (rpow_nonneg z.im_pos.le s), ← abs_mul, mul_sub]
   have hpow (c : ℝ) : z.im ^ s * (((m + 1 : ℕ) : ℝ) * z.im) ^ c =
       z.im ^ (s + c) * ((m + 1 : ℕ) : ℝ) ^ c := by
-    rw [mul_rpow hm'.le z.im_pos.le, ← mul_assoc, mul_comm (z.im ^ s), mul_assoc,
-      ← rpow_add z.im_pos, mul_comm]
-  have h1 : z.im ^ s * (((m + 1 : ℕ) : ℝ) * z.im) ^ (1 - 2 * s) =
-      z.im ^ (1 - s) * ((m + 1 : ℕ) : ℝ) ^ (-(2 * s - 1)) :=
-    (hpow (1 - 2 * s)).trans (by congr 1 <;> congr 1 <;> ring)
-  have h2 : z.im ^ s * (((m + 1 : ℕ) : ℝ) * z.im) ^ (-2 * s) =
-      z.im ^ (-s) * ((m + 1 : ℕ) : ℝ) ^ (-(2 * s)) :=
-    (hpow (-2 * s)).trans (by congr 1 <;> congr 1 <;> ring)
-  rw [← tsum_mul_left, ← mul_assoc, h1, mul_right_comm, ← mul_assoc, mul_comm (z.im ^ s) 2,
-    mul_assoc 2, h2] at hmul
-  simpa [mul_assoc] using hmul
+    rw [mul_rpow hm'.le z.im_pos.le, rpow_add z.im_pos]
+    ring
+  let I := ∫ u : ℝ, (1 + u ^ 2) ^ (-s)
+  have hmain : z.im ^ (1 - s) * I * ((m + 1 : ℕ) : ℝ) ^ (-(2 * s - 1)) =
+      z.im ^ s * ((((m + 1 : ℕ) : ℝ) * z.im) ^ (1 - 2 * s) * I) := by
+    have h := hpow (1 - 2 * s)
+    rw [show s + (1 - 2 * s) = 1 - s by ring] at h
+    rw [show -(2 * s - 1) = 1 - 2 * s by ring]
+    linear_combination -I * h
+  rw [tsum_mul_left, hmain, ← mul_sub, abs_mul, abs_of_pos (rpow_pos_of_pos z.im_pos s)]
+  refine (mul_le_mul_of_nonneg_left hterm (rpow_nonneg z.im_pos.le s)).trans_eq ?_
+  have h := hpow (-(2 * s))
+  rw [show s + -(2 * s) = -s by ring] at h
+  simp only [neg_mul]
+  linear_combination 2 * h
 
 private theorem abs_epsteinZeta_sub_le (z : ℍ) {s : ℝ} (hs : 1 < s) :
     |epsteinZeta z s -

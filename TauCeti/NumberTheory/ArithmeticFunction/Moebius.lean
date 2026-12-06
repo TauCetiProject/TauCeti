@@ -537,18 +537,4 @@ theorem sum_moebius_divisors_ite_dvd {K : Type*} [Ring K] {N : ℕ} (hN : N ≠ 
   simp only [show Nat.gcd N d.natAbs = 1 ↔ IsCoprime (N : ℤ) d by
     rw [Int.isCoprime_iff_gcd_eq_one, Int.gcd, Int.natAbs_natCast]]
 
-/-- The Möbius sum of reciprocal powers of divisors factors over the primes dividing `N`. -/
-theorem sum_moebius_divisors_mul_inv_pow_eq_prod_one_sub {K : Type*} [Field K] {N : ℕ}
-    (hN : N ≠ 0) (k : ℕ) :
-    (∑ r ∈ N.divisors, (μ r : K) * ((r : K) ^ k)⁻¹) =
-      ∏ p ∈ N.primeFactors, (1 - ((p : K) ^ k)⁻¹) := by
-  let fk : ArithmeticFunction K := ⟨fun n ↦ if n = 0 then 0 else ((n : K) ^ k)⁻¹, rfl⟩
-  have hfk : fk.IsMultiplicative := ⟨by simp [fk], fun {m n} _ ↦ by
-    by_cases hm : m = 0 <;> by_cases hn : n = 0 <;>
-      simp [fk, hm, hn, mul_pow, mul_inv_rev, mul_comm]⟩
-  rw [← Finset.prod_congr rfl fun p hp ↦ (by simp [fk, (Nat.prime_of_mem_primeFactors hp).ne_zero] :
-      1 - fk p = 1 - ((p : K) ^ k)⁻¹),
-    ArithmeticFunction.IsMultiplicative.prodPrimeFactors_one_sub fk hfk hN]
-  exact Finset.sum_congr rfl fun r hr ↦ by simp [fk, (Nat.pos_of_mem_divisors hr).ne']
-
 end ArithmeticFunction
