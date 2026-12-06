@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.AlgebraicTopology.Cellular.RealProjective.Homology
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient
+import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 import TauCeti.AlgebraicTopology.Cohomology.Cup.SquareModTwo
 import TauCeti.RingTheory.QuotSMulTop
 
@@ -120,23 +121,19 @@ private lemma isZero_singularHomology_of_isUnit_two (h2 : IsUnit (2 : k)) {n : �
   · exact absurd (hnN rfl) (Nat.not_even_iff_odd.2 hn')
   · exact isZero_singularHomology_of_lt k hlt
 
-/-- A module isomorphic to `k` is projective. -/
-private lemma projective_of_linearEquiv {P : ModuleCat.{0} k} (e : P ≃ₗ[k] k) : Projective P :=
-  ModuleCat.projective_of_free ((Basis.singleton Unit k).map e.symm)
-
 /-- If `2 = 0` or `2` is a unit in `k`, then every `Hₙ(RPᴺ; k)` is projective. -/
 private lemma projective_singularHomology (h2 : (2 : k) = 0 ∨ IsUnit (2 : k)) (n : ℕ) :
     Projective (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} k) n).obj
       (ModuleCat.of k k)).obj (TopCat.of (RealProjectiveSpace N))) := by
   obtain h2 | h2 := h2
   · rcases le_or_gt n N with hn | hn
-    · exact projective_of_linearEquiv
+    · exact ModuleCat.projective_of_linearEquiv
         (nonempty_singularHomology_linearEquiv_of_two_eq_zero h2 hn).some
     · exact (isZero_singularHomology_of_lt k hn).projective
   · by_cases hn : n = 0 ∨ n = N ∧ Odd N
     · rcases hn with rfl | ⟨rfl, hN⟩
-      exacts [projective_of_linearEquiv (singularHomologyZeroLinearEquiv k),
-        projective_of_linearEquiv (singularHomologyTopLinearEquivOfOdd k hN)]
+      exacts [ModuleCat.projective_of_linearEquiv (singularHomologyZeroLinearEquiv k),
+        ModuleCat.projective_of_linearEquiv (singularHomologyTopLinearEquivOfOdd k hN)]
     · refine (isZero_singularHomology_of_isUnit_two h2 (fun h ↦ hn (.inl h)) fun h ↦ ?_).projective
       exact Nat.not_odd_iff_even.1 fun hN ↦ hn (.inr ⟨h, hN⟩)
 
