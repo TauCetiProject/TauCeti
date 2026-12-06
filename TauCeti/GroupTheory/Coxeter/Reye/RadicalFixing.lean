@@ -290,13 +290,10 @@ theorem eq_top_of_comp_reyeSymplecticAction_simple_mem (hne : S ≠ ⊥) : S = �
     refine hℓ0 (Submodule.linearMap_qext _ ((Pi.basisFun (ZMod 2) (Fin 10)).ext fun i ↦ ?_))
     simpa using (ZMod.eq_zero_or_eq_one _).resolve_right (h i)
   -- Propagate along the T246 diagram, which is connected, to obtain every `b([eᵢ], ·)`.
-  have hreach (i : Fin 10) : reyeDiagram.graph.Reachable i 8 := by
-    revert i
-    decide
+  have hconn : reyeDiagram.graph.Preconnected := by decide
   have hall (i : Fin 10) :
       polarQuotientBilin reyeQuadratic (Submodule.Quotient.mk (Pi.single i 1)) ∈ S := by
-    induction (reyeDiagram.graph.reachable_iff_reflTransGen _ _).mp
-        ((hreach i₀).trans (hreach i).symm) with
+    induction (reyeDiagram.graph.reachable_iff_reflTransGen _ _).mp (hconn i₀ i) with
     | refl => exact polarQuotientBilin_mem_of_apply_eq_one hS hℓ hi₀
     | tail _ hadj ih => exact (polarQuotientBilin_mem_iff_of_adj hS hadj).mp ih
   -- These forms span the dual, since the induced polar form is nondegenerate.
