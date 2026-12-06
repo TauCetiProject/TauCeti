@@ -78,6 +78,14 @@ theorem injective_restrictPairing_iff (A : V →L[𝕜] StrongDual 𝕜 W) (X : 
   rw [injective_iff_map_eq_zero]
   simp [LinearMap.ext_iff, Subtype.forall]
 
+/-- Triviality of the restricted operator's kernel is equivalent to pointwise nondegeneracy
+of the bilinear form on the trial and test subspaces. -/
+theorem forall_comp_eq_zero_imp_iff (A : V →L[𝕜] StrongDual 𝕜 W) (X : Submodule 𝕜 V)
+    (Y : Submodule 𝕜 W) :
+    (∀ v : X, (A v).comp Y.subtypeL = 0 → v = 0) ↔
+      ∀ v ∈ X, (∀ w ∈ Y, A v w = 0) → v = 0 := by
+  simp [ContinuousLinearMap.ext_iff]
+
 /-- If the discrete inf-sup condition `α ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖` holds on `X` with some
 `α > 0`, then the discrete operator `v ↦ (A v).comp Y.subtypeL` from `X` to `Y⋆` has trivial
 kernel. No finite-dimensionality is needed. -/
@@ -103,8 +111,7 @@ theorem exists_infSup_restrict_iff (A : V →L[𝕜] StrongDual 𝕜 W) (X : Sub
   -- `z i ∈ Y` representing the `i`-th coordinate functional of a basis `b` of `X`.
   let b := Module.finBasis 𝕜 X
   have hT : Injective (A.restrictPairing X Y) :=
-    (A.injective_restrictPairing_iff X Y).2 (by
-      simpa [ContinuousLinearMap.ext_iff] using hinj)
+    (A.injective_restrictPairing_iff X Y).2 ((A.forall_comp_eq_zero_imp_iff X Y).1 hinj)
   choose z hz using fun i ↦ LinearMap.flip_surjective_iff₁.2 hT (b.coord i)
   have hcoord (v : X) (i : Fin (finrank 𝕜 X)) : b.repr v i = (A v).comp Y.subtypeL (z i) := by
     simpa using (LinearMap.congr_fun (hz i) v).symm
@@ -141,8 +148,7 @@ theorem bijective_restrict_iff [CompleteSpace 𝕜] (A : V →L[𝕜] StrongDual
       finrank 𝕜 X = finrank 𝕜 Y ∧ ∃ α > 0, ∀ v : X, α * ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖ := by
   -- A trivial kernel of the discrete operator makes `X` finite-dimensional.
   have hfin (h : ∀ v : X, (A v).comp Y.subtypeL = 0 → v = 0) : FiniteDimensional 𝕜 X :=
-    A.finiteDimensional_of_restrict_injective X Y (by
-      simpa [ContinuousLinearMap.ext_iff] using h)
+    A.finiteDimensional_of_restrict_injective X Y ((A.forall_comp_eq_zero_imp_iff X Y).1 h)
   have key (_ : FiniteDimensional 𝕜 X) : Bijective (fun v : X ↦ (A v).comp Y.subtypeL) ↔
       finrank 𝕜 X = finrank 𝕜 Y ∧ ∃ α > 0, ∀ v : X, α * ‖v‖ ≤ ‖(A v).comp Y.subtypeL‖ := by
     -- The discrete operator, bundled as a linear map.

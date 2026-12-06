@@ -114,15 +114,12 @@ theorem exists_isDiscreteMixedSolution [FiniteDimensional 𝕜 Vh]
   -- The discrete operator `(u, p) ↦ (a(u, ·) + b(·, p), b(u, ·))` from `V_h × Q_h` to the
   -- algebraic dual of `V_h × Q_h`.
   let T : Vh × Qh →ₗ[𝕜] Dual 𝕜 Vh × Dual 𝕜 Qh :=
-    ((ContinuousLinearMap.coeLM 𝕜).prodMap (ContinuousLinearMap.coeLM 𝕜)) ∘ₗ
-      ((((A.bilinearComp Vh.subtypeL Vh.subtypeL).coprod
-        (B.bilinearComp Vh.subtypeL Qh.subtypeL).flip).prod
-        (B.bilinearComp Vh.subtypeL Qh.subtypeL ∘L
-          ContinuousLinearMap.fst 𝕜 Vh Qh)) : Vh × Qh →L[𝕜] _).toLinearMap
+    ((A.restrictPairing Vh Vh).coprod (B.restrictPairing Vh Qh).flip).prod
+      ((B.restrictPairing Vh Qh) ∘ₗ LinearMap.fst 𝕜 Vh Qh)
   have hTapply (x : Vh × Qh) : T x =
       ((A.restrictPairing Vh Vh) x.1 + (B.restrictPairing Vh Qh).flip x.2,
         B.restrictPairing Vh Qh x.1) := by
-    ext <;> simp [T]
+    simp [T]
   -- `T x` is the restriction of the data `(f, g)` exactly when `x` solves the discrete problem.
   have hT (x : Vh × Qh) (f : StrongDual 𝕜 V) (g : StrongDual 𝕜 Q) :
       T x = ((f.comp Vh.subtypeL).toLinearMap, (g.comp Qh.subtypeL).toLinearMap) ↔
@@ -171,14 +168,13 @@ theorem existsUnique_isDiscreteMixedSolution_iff [FiniteDimensional 𝕜 Vh] :
   have hβ : (∃ βh > (0 : ℝ), ∀ q : Qh, βh * ‖q‖ ≤ ‖(B.flip q).comp Vh.subtypeL‖) ↔
       ∀ q ∈ Qh, (∀ v ∈ Vh, B v q = 0) → q = 0 := by
     refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-    · simpa [ContinuousLinearMap.ext_iff] using
-        eq_zero_of_exists_infSup_restrict h
+    · exact (B.flip.forall_comp_eq_zero_imp_iff Qh Vh).1
+        (eq_zero_of_exists_infSup_restrict h)
     · have := B.flip.finiteDimensional_of_restrict_injective Qh Vh h
       rw [ContinuousLinearMap.exists_infSup_restrict_iff]
-      simpa [ContinuousLinearMap.ext_iff] using h
+      exact (B.flip.forall_comp_eq_zero_imp_iff Qh Vh).2 h
   rw [hβ, ContinuousLinearMap.exists_infSup_restrict_iff]
-  simp only [ContinuousLinearMap.ext_iff, ContinuousLinearMap.comp_apply,
-    Submodule.subtypeL_apply, zero_apply, Subtype.forall, Submodule.mk_eq_zero]
+  rw [A.forall_comp_eq_zero_imp_iff]
   refine ⟨fun h ↦ ?_, fun ⟨hA, hB⟩ f g ↦ ?_⟩
   · -- The discrete problem with zero data has only the zero solution.
     have h0 (u : V) (p : Q) (hup : IsDiscreteMixedSolution A B Vh Qh 0 0 u p) : u = 0 ∧ p = 0 :=
