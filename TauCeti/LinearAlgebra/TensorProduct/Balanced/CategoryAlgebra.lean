@@ -81,6 +81,14 @@ private def rightCorner (x : C) : M →ₗ[ℤ] (rightFunctor M).obj.obj (op (op
 private def leftCorner (x : C) : N →ₗ[ℤ] (leftFunctor N).obj.obj (op x) :=
   smulTopRetraction (S := ℤ) (single x x (𝟙 x))
 
+private theorem rightVal_apply (x : C) (m : (rightFunctor M).obj.obj (op (op x))) :
+    rightVal x m = m.val :=
+  Submodule.subtype_apply m
+
+private theorem leftVal_apply (x : C) (n : (leftFunctor N).obj.obj (op x)) :
+    leftVal x n = n.val :=
+  Submodule.subtype_apply n
+
 private theorem rightVal_rightCorner (x : C) (m : M) :
     rightVal x (rightCorner x m) = MulOpposite.op (single x x (𝟙 x)) • m := by
   refine (coe_smulTopRetraction_apply (S := ℤ)
@@ -114,55 +122,46 @@ private theorem rightVal_map {x y : C} (f : x ⟶ y) (m : (rightFunctor M).obj.o
 the matrix unit of `f`. -/
 private theorem leftVal_map {x y : C} (f : x ⟶ y) (n : (leftFunctor N).obj.obj (op y)) :
     leftVal x ((leftFunctor N).obj.map f.op n) = single x y f • leftVal y n :=
-  rfl
-
-private theorem op_single_id_smul_rightVal (x : C) (m : (rightFunctor M).obj.obj (op (op x))) :
-    MulOpposite.op (single x x (𝟙 x)) • rightVal x m = rightVal x m := by
-  simpa using (rightVal_map (𝟙 x) m).symm
-
-private theorem single_id_smul_leftVal (x : C) (n : (leftFunctor N).obj.obj (op x)) :
-    single x x (𝟙 x) • leftVal x n = leftVal x n := by
-  simpa using (leftVal_map (𝟙 x) n).symm
+  coe_toModCat_obj_map_apply f.op n
 
 private theorem rightCorner_rightVal (x : C) (m : (rightFunctor M).obj.obj (op (op x))) :
     rightCorner x (rightVal x m) = m :=
-  rightVal_injective x (by rw [rightVal_rightCorner, op_single_id_smul_rightVal])
+  LinearMap.congr_fun ((isIdempotentElem_single_id (op x)).smulTopRetraction_comp_subtype
+    (S := ℤ) (M := (restrictScalars (opRingEquiv C).toRingHom).obj M)) m
 
 private theorem leftCorner_leftVal (x : C) (n : (leftFunctor N).obj.obj (op x)) :
     leftCorner x (leftVal x n) = n :=
-  leftVal_injective x (by rw [leftVal_leftCorner, single_id_smul_leftVal])
+  LinearMap.congr_fun ((isIdempotentElem_single_id x).smulTopRetraction_comp_subtype (S := ℤ)) n
 
 private theorem leftCorner_leftVal_of_ne {x y : C} (h : y ≠ x)
     (n : (leftFunctor N).obj.obj (op x)) : leftCorner y (leftVal x n) = 0 :=
   leftVal_injective y (by
-    rw [leftVal_leftCorner, map_zero, ← single_id_smul_leftVal x n, smul_smul,
-      single_mul_single_of_ne h, zero_smul])
+    rw [leftVal_leftCorner, leftVal_apply,
+      ← (isIdempotentElem_single_id x).smul_eq_self_of_mem_smul_top n.property]
+    simp [smul_smul, single_mul_single_of_ne h])
 
 /-- Right multiplication by the matrix unit of `f : y ⟶ z` sends `M` into the piece `M e_z`. -/
 private theorem rightCorner_op_single_smul {y z : C} (f : y ⟶ z) (m : M) :
     rightCorner z (MulOpposite.op (single y z f) • m) =
       (rightFunctor M).obj.map f.op.op (rightCorner y m) :=
   rightVal_injective z (by
-    rw [rightVal_map, rightVal_rightCorner, rightVal_rightCorner, smul_smul, smul_smul,
-      ← MulOpposite.op_mul, ← MulOpposite.op_mul, single_mul_single_same,
-      single_mul_single_same, Category.comp_id, Category.id_comp])
+    simp [rightVal_map, rightVal_rightCorner, smul_smul, ← MulOpposite.op_mul,
+      single_mul_single_same])
 
 private theorem rightCorner_op_single_smul_of_ne {x y z : C} (h : z ≠ x) (f : y ⟶ z) (m : M) :
     rightCorner x (MulOpposite.op (single y z f) • m) = 0 :=
   rightVal_injective x (by
-    rw [rightVal_rightCorner, map_zero, smul_smul, ← MulOpposite.op_mul,
-      single_mul_single_of_ne h, MulOpposite.op_zero, zero_smul])
+    simp [rightVal_rightCorner, smul_smul, ← MulOpposite.op_mul, single_mul_single_of_ne h])
 
 private theorem map_leftCorner {y z : C} (f : y ⟶ z) (n : N) :
     (leftFunctor N).obj.map f.op (leftCorner z n) = leftCorner y (single y z f • n) :=
   leftVal_injective y (by
-    rw [leftVal_map, leftVal_leftCorner, leftVal_leftCorner, smul_smul, smul_smul,
-      single_mul_single_same, single_mul_single_same, Category.comp_id, Category.id_comp])
+    simp [leftVal_map, leftVal_leftCorner, smul_smul, single_mul_single_same])
 
 private theorem leftCorner_single_smul_of_ne {x y z : C} (h : x ≠ y) (f : y ⟶ z) (n : N) :
     leftCorner x (single y z f • n) = 0 :=
   leftVal_injective x (by
-    rw [leftVal_leftCorner, map_zero, smul_smul, single_mul_single_of_ne h, zero_smul])
+    simp [leftVal_leftCorner, smul_smul, single_mul_single_of_ne h])
 
 /-- The bilinear maps `(m, n) ↦ m ⊗ n` on the pieces `M e_x` and `e_x N`. -/
 private def fromCoendBilinear (x : C) : (rightFunctor M).obj.obj (op (op x)) →ₗ[ℤ]
@@ -268,17 +267,19 @@ def tensorObjCategoryAlgebraIso :
           rw [← BalancedTensorProduct.tmul_sum, sum_smul_eq_self_of_sum_eq_one one_eq_sum.symm]
     exact (congrFun (AddMonoidHom.coe_toIntLinearMap _) _).trans h
 
+-- Apply the pure-tensor rules before simplifying the functors in their left-hand sides.
 /-- The comparison sends the class of a pure tensor at `x` to the balanced pure tensor. -/
-@[simp]
+@[simp↓]
 theorem tensorObjCategoryAlgebraIso_hom_tmul (x : C)
     (m : ((moduleCatMulOppositeEquivModCatOp C).functor.obj M).obj.obj (op (op x)))
     (n : ((moduleCatEquivModCat C).functor.obj N).obj.obj (op x)) :
     (tensorObjCategoryAlgebraIso M N).hom (ModCat.tmul x m n) =
-      tmul ℤ (CategoryAlgebra C) (M := M) m.val n.val :=
-  fromCoend_tmul x m n
+      tmul ℤ (CategoryAlgebra C) (M := M) m.val n.val := by
+  rw [← rightVal_apply, ← leftVal_apply]
+  exact fromCoend_tmul x m n
 
 /-- The inverse comparison sends `m ⊗ n` to `∑_x (m e_x) ⊗ (e_x n)`. -/
-@[simp]
+@[simp↓]
 theorem tensorObjCategoryAlgebraIso_inv_tmul [Fintype C] (m : M) (n : N) :
     (tensorObjCategoryAlgebraIso M N).inv (tmul ℤ (CategoryAlgebra C) m n) =
       ∑ x, ModCat.tmul x
