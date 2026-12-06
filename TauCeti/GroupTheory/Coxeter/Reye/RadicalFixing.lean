@@ -34,7 +34,9 @@ file determines the structure of that group: it is a split extension
   (`TauCeti.reyeSymplecticReduction`) is the action on the quotient. Composed with the action
   `TauCeti.reyeRadicalFixingAction` of the T246 Coxeter group, it gives the action of that group
   on `H / rad(b)` (`TauCeti.reyeSymplecticAction`), where the simple generators act by symplectic
-  transvections.
+  transvections. Since the T246 diagram is connected and the induced form is nondegenerate, a
+  nonzero subspace of the dual `(H / rad(b))*` stable under precomposition with them is
+  everything (`TauCeti.eq_top_of_comp_reyeSymplecticAction_simple_mem`).
 * Its kernel consists of the **shears** `T_ℓ(x) = x + ℓ([x]) u` for linear forms `ℓ` on
   `H / rad(b)`, where `[x]` is the class of `x` (`TauCeti.reyeShear`,
   `TauCeti.range_reyeShear`). Conjugation acts on them through the dual action
@@ -78,6 +80,10 @@ is the criterion for identifying the image of the T246 reflection group modulo `
   T246 Coxeter group (`TauCeti.mem_ker_reyeSymplecticAction_iff`).
 * `TauCeti.reyeSymplecticAction_simple_apply`: the simple generator `sᵢ` acts on `H / rad(b)` as
   the symplectic transvection along `[eᵢ]`.
+* `TauCeti.ker_reyeReductionAction_le_ker_reyeSymplecticAction`: the kernel of the action on `H`
+  is contained in the kernel of the action on `H / rad(b)`.
+* `TauCeti.eq_top_of_comp_reyeSymplecticAction_simple_mem`: a nonzero subspace of the dual of
+  `H / rad(b)` stable under precomposition with the action of the simple generators is all of it.
 * `TauCeti.reyeShear_injective`, `TauCeti.range_reyeShear`: the shears form the kernel of the
   symplectic reduction, freely parametrized by the dual of `H / rad(b)`.
 * `TauCeti.mul_reyeShear_mul_inv`: conjugating a shear by `g` precomposes its linear form with
@@ -197,6 +203,7 @@ theorem reyeSymplecticAction_apply_mk (w : reyeDiagram.Group) (x : ReyeReduction
 
 /-- **The simple generators act on the symplectic quotient by transvections**: `sᵢ` acts as the
 symplectic transvection `y ↦ y + b(y, [eᵢ]) [eᵢ]` of the induced alternating form `b`. -/
+@[simp]
 theorem reyeSymplecticAction_simple_apply (i : Fin 10) (y : ReyeSymplecticQuotient) :
     ((reyeSymplecticAction (reyeDiagram.simple i) :
         (polarQuotientBilin reyeQuadratic).isometryGroup) :
@@ -204,7 +211,8 @@ theorem reyeSymplecticAction_simple_apply (i : Fin 10) (y : ReyeSymplecticQuotie
       y + polarQuotientBilin reyeQuadratic y (Submodule.Quotient.mk (Pi.single i 1)) •
         Submodule.Quotient.mk (Pi.single i 1) := by
   induction y using Submodule.Quotient.induction_on with | H x => ?_
-  simp [polarQuotientBilin_mk]
+  rw [reyeSymplecticAction_apply_mk, reyeReductionAction_simple_apply, polarQuotientBilin_mk,
+    Submodule.Quotient.mk_add, Submodule.Quotient.mk_smul]
 
 /-- **The kernel `Wbar(2)` of the symplectic action**: `w` acts trivially on `H / rad(b)` exactly
 when every displacement `w x - x` lies in the polar radical. -/
@@ -214,6 +222,94 @@ theorem mem_ker_reyeSymplecticAction_iff {w : reyeDiagram.Group} :
         LinearMap.ker (polarBilin reyeQuadratic) := by
   rw [reyeSymplecticAction_def, ← MonoidHom.comap_ker, Subgroup.mem_comap,
     mem_ker_reyeSymplecticReduction_iff, coe_reyeRadicalFixingAction]
+
+/-- **`W(2) ≤ Wbar(2)`**: an element of the T246 Coxeter group acting trivially on `H` acts
+trivially on `H / rad(b)`. -/
+theorem ker_reyeReductionAction_le_ker_reyeSymplecticAction :
+    reyeReductionAction.ker ≤ reyeSymplecticAction.ker := by
+  rw [reyeSymplecticAction_def, ← MonoidHom.comap_ker, ← ker_reyeRadicalFixingAction]
+  exact MonoidHom.ker_le_comap _ _
+
+/-! ### Subspaces of the dual stable under the simple generators -/
+
+section Stable
+
+variable {S : Submodule (ZMod 2) (Module.Dual (ZMod 2) ReyeSymplecticQuotient)}
+  (hS : ∀ (i : Fin 10), ∀ ℓ ∈ S, ℓ ∘ₗ ((reyeSymplecticAction (reyeDiagram.simple i) :
+    (polarQuotientBilin reyeQuadratic).isometryGroup) :
+      ReyeSymplecticQuotient ≃ₗ[ZMod 2] ReyeSymplecticQuotient).toLinearMap ∈ S)
+include hS
+
+/-- If `S` contains a form `ℓ` with `ℓ([eᵢ]) = 1`, then it contains `b([eᵢ], ·)`, which is
+`ℓ ∘ [sᵢ] - ℓ`. -/
+private theorem polarQuotientBilin_mem_of_apply_eq_one
+    {ℓ : Module.Dual (ZMod 2) ReyeSymplecticQuotient} (hℓ : ℓ ∈ S) {i : Fin 10}
+    (hi : ℓ (Submodule.Quotient.mk (Pi.single i 1)) = 1) :
+    polarQuotientBilin reyeQuadratic (Submodule.Quotient.mk (Pi.single i 1)) ∈ S := by
+  have h : polarQuotientBilin reyeQuadratic (Submodule.Quotient.mk (Pi.single i 1)) =
+      ℓ ∘ₗ ((reyeSymplecticAction (reyeDiagram.simple i) :
+        (polarQuotientBilin reyeQuadratic).isometryGroup) :
+          ReyeSymplecticQuotient ≃ₗ[ZMod 2] ReyeSymplecticQuotient).toLinearMap - ℓ :=
+    LinearMap.ext fun y ↦ by
+      rw [LinearMap.sub_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        reyeSymplecticAction_simple_apply, map_add, map_smul, hi, smul_eq_mul, mul_one,
+        add_sub_cancel_left]
+      -- The induced polar form is symmetric.
+      induction y using Submodule.Quotient.induction_on with | H x => ?_
+      rw [polarQuotientBilin_mk, polarQuotientBilin_mk, polar_comm]
+  rw [h]
+  exact sub_mem (hS i ℓ hℓ) hℓ
+
+/-- Propagation of `S` along an edge `{i, j}` of the T246 diagram, where `b(eᵢ, eⱼ) = 1`. -/
+private theorem polarQuotientBilin_mem_iff_of_mem_reyeEdges {i j : Fin 10}
+    (hij : (i, j) ∈ reyeEdges) :
+    polarQuotientBilin reyeQuadratic (Submodule.Quotient.mk (Pi.single i 1)) ∈ S ↔
+      polarQuotientBilin reyeQuadratic (Submodule.Quotient.mk (Pi.single j 1)) ∈ S := by
+  have h : polar reyeQuadratic (Pi.single i 1) (Pi.single j 1) = 1 := by
+    rw [polar_reyeQuadratic_single_single, CoxeterMatrix.integralGramMatrix_apply]
+    revert i j
+    decide
+  exact ⟨fun hi ↦ polarQuotientBilin_mem_of_apply_eq_one hS hi (by rwa [polarQuotientBilin_mk]),
+    fun hj ↦ polarQuotientBilin_mem_of_apply_eq_one hS hj
+      (by rwa [polarQuotientBilin_mk, polar_comm])⟩
+
+/-- **A nonzero subspace of the dual of `H / rad(b)` stable under the simple generators is
+everything**: if `S` is stable under precomposition with the action of every simple generator on
+`H / rad(b)` and contains a nonzero form, then `S` is the whole dual. -/
+theorem eq_top_of_comp_reyeSymplecticAction_simple_mem (hne : S ≠ ⊥) : S = ⊤ := by
+  -- Some form of `S` takes the value `1` at a class `[eᵢ₀]`.
+  obtain ⟨ℓ, hℓ, hℓ0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
+  obtain ⟨i₀, hi₀⟩ : ∃ i : Fin 10, ℓ (Submodule.Quotient.mk (Pi.single i 1)) = 1 := by
+    by_contra! h
+    refine hℓ0 (Submodule.linearMap_qext _ ((Pi.basisFun (ZMod 2) (Fin 10)).ext fun i ↦ ?_))
+    have hz : ∀ a : ZMod 2, a ≠ 1 → a = 0 := by decide
+    simpa using hz _ (h i)
+  -- Walk along the T246 diagram to obtain every `b([eᵢ], ·)`.
+  have e := fun i j h ↦ polarQuotientBilin_mem_iff_of_mem_reyeEdges hS (i := i) (j := j) h
+  have key (i : Fin 10) :
+      polarQuotientBilin reyeQuadratic (Submodule.Quotient.mk (Pi.single i 1)) ∈ S ↔
+        polarQuotientBilin reyeQuadratic (Submodule.Quotient.mk (Pi.single 8 1)) ∈ S := by
+    fin_cases i <;>
+      simp only [Fin.reduceFinMk, Fin.isValue, ← e 8 9 (by decide), e 7 8 (by decide),
+        e 6 7 (by decide), e 5 6 (by decide), e 4 5 (by decide), e 3 4 (by decide),
+        e 0 4 (by decide), e 2 3 (by decide), e 1 2 (by decide)]
+  have hall (i : Fin 10) :=
+    (key i).mpr ((key i₀).mp (polarQuotientBilin_mem_of_apply_eq_one hS hℓ hi₀))
+  -- These forms span the dual, since the induced polar form is nondegenerate.
+  have hrange : LinearMap.range ((LinearMap.BilinForm.toDual _
+      (nondegenerate_polarQuotientBilin reyeQuadratic)).toLinearMap ∘ₗ
+        (LinearMap.ker (polarBilin reyeQuadratic)).mkQ) = ⊤ := by
+    rw [LinearMap.range_comp_of_range_eq_top _ (Submodule.range_mkQ _), LinearEquiv.range]
+  rw [eq_top_iff, ← hrange, LinearMap.range_le_iff_comap,
+    Submodule.eq_top_iff_forall_basis_mem (Pi.basisFun (ZMod 2) (Fin 10))]
+  intro i
+  have h : LinearMap.BilinForm.toDual _ (nondegenerate_polarQuotientBilin reyeQuadratic)
+      (Submodule.Quotient.mk (Pi.single i 1)) =
+        polarQuotientBilin reyeQuadratic (Submodule.Quotient.mk (Pi.single i 1)) :=
+    LinearMap.ext fun _ ↦ LinearMap.BilinForm.toDual_def _
+  simpa [h] using hall i
+
+end Stable
 
 /-! ### Shears -/
 

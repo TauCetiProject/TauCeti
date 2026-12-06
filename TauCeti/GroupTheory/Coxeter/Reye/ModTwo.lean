@@ -423,12 +423,6 @@ theorem coe_reyeRadicalFixingAction (w : reyeDiagram.Group) :
     (reyeRadicalFixingAction w : orthogonalGroup reyeQuadratic) = reyeReductionAction w :=
   (rfl)
 
-/-- Composing `reyeRadicalFixingAction` with the inclusion of the radical-fixing isometries gives
-`reyeReductionAction`. -/
-theorem subtype_comp_reyeRadicalFixingAction :
-    reyeRadicalFixingSubgroup.subtype.comp reyeRadicalFixingAction = reyeReductionAction :=
-  MonoidHom.ext coe_reyeRadicalFixingAction
-
 /-- The kernel of `reyeRadicalFixingAction` is the kernel `W(2)` of the action on `F₂¹⁰`. -/
 @[simp]
 theorem ker_reyeRadicalFixingAction : reyeRadicalFixingAction.ker = reyeReductionAction.ker :=

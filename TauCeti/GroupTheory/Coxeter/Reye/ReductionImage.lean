@@ -22,18 +22,15 @@ is a split extension of the symplectic group of `V = H / rad(b)` by the shears
 
 This file proves that the image of `W` contains every shear
 (`TauCeti.range_reyeShear_le_range_reyeRadicalFixingAction`). The simple reflection `sᵢ` acts on
-`V` as the symplectic transvection `y ↦ y + b(y, [eᵢ]) [eᵢ]`
-(`TauCeti.reyeSymplecticAction_simple_apply`), so `ℓ ∘ [sᵢ] - ℓ = ℓ([eᵢ]) b([eᵢ], ·)`: a subspace
-of `V*` stable under precomposition with the `[sᵢ]` and containing a form `ℓ` with `ℓ([eᵢ]) = 1`
-contains `b([eᵢ], ·)`. Walking along the edges of the connected T246 diagram, where
-`b(eᵢ, eⱼ) = 1`, it then contains `b([eᵢ], ·)` for every `i`, and these forms span `V*` because the
-form induced by `b` on `V` is nondegenerate. Hence every nonzero stable subspace is all of `V*`
-(`TauCeti.eq_top_of_comp_reyeSymplecticAction_simple_mem`).
+`V` as a symplectic transvection, so a nonzero subspace of `V*` stable under precomposition with
+the `[sᵢ]` is all of `V*` (`TauCeti.eq_top_of_comp_reyeSymplecticAction_simple_mem`, in
+`TauCeti.GroupTheory.Coxeter.Reye.RadicalFixing`).
 
 Conjugating a shear `T_ℓ` by an element `w` of `W` gives the shear of `ℓ ∘ [w]⁻¹`, so the linear
 forms `ℓ` with `T_ℓ` in the image form such a stable subspace. It is nonzero: the element
 `G = K' s₉` acts as the shear of the coordinate form `x ↦ x₈`
-(`TauCeti.reyeReductionAction_reyeLongestE7'_mul_simple_apply`).
+(`TauCeti.reyeReductionAction_reyeLongestE7'_mul_simple_apply`), so it acts trivially on `V` but
+not on `H` (`TauCeti.reyeReductionAction_reyeLongestE7'_mul_simple_ne_one`).
 
 Consequently:
 
@@ -42,7 +39,8 @@ Consequently:
 * the elements of `W` acting trivially on `V` map onto the shears
   (`TauCeti.map_ker_reyeSymplecticAction_reyeRadicalFixingAction`), so that, writing `Wbar(2)` for
   them and `W(2)` for the kernel of the action on `H`, the quotient `Wbar(2) / W(2)` is identified
-  with `V*` (`TauCeti.reyeSymplecticKerQuotientEquiv`).
+  with `V*` (`TauCeti.reyeSymplecticKerQuotientEquiv`); in particular `W(2) < Wbar(2)`
+  (`TauCeti.ker_reyeReductionAction_lt_ker_reyeSymplecticAction`).
 
 ## Main definitions
 
@@ -52,10 +50,9 @@ Consequently:
 
 * `TauCeti.reyeLongestE7'_mul_simple_mem_ker_reyeSymplecticAction`: `G = K' s₉` acts trivially on
   `V`.
-* `TauCeti.eq_top_of_comp_reyeSymplecticAction_simple_mem`: a nonzero subspace of `V*` stable
-  under precomposition with the action of the simple generators is all of `V*`.
 * `TauCeti.range_reyeShear_le_range_reyeRadicalFixingAction`: every shear is the action of an
   element of `W`.
+* `TauCeti.ker_reyeReductionAction_lt_ker_reyeSymplecticAction`: `W(2) < Wbar(2)`.
 * `TauCeti.range_reyeReductionAction_eq_reyeRadicalFixingSubgroup_iff`: the image of `W` is `O_rad`
   if and only if `W` maps onto `Sp(V)`.
 * `TauCeti.map_ker_reyeSymplecticAction_reyeRadicalFixingAction`: `Wbar(2)` maps onto the shears.
@@ -81,83 +78,6 @@ theorem reyeLongestE7'_mul_simple_mem_ker_reyeSymplecticAction :
     rw [reyeReductionAction_reyeLongestE7'_mul_simple_apply, add_sub_cancel_left]
     exact Submodule.smul_mem _ _ reyeRadicalU_mem_ker_polarBilin
 
-/-! ### Subspaces of the dual stable under the simple generators -/
-
-section Stable
-
-variable {S : Submodule (ZMod 2) (Module.Dual (ZMod 2) ReyeSymplecticQuotient)}
-  (hS : ∀ (i : Fin 10), ∀ ℓ ∈ S, ℓ ∘ₗ ((reyeSymplecticAction (reyeDiagram.simple i) :
-    (polarQuotientBilin reyeQuadratic).isometryGroup) :
-      ReyeSymplecticQuotient ≃ₗ[ZMod 2] ReyeSymplecticQuotient).toLinearMap ∈ S)
-include hS
-
-/-- If `S` contains a form `ℓ` with `ℓ([eᵢ]) = 1`, then it contains `b([eᵢ], ·)`, which is
-`ℓ ∘ [sᵢ] - ℓ`. -/
-private theorem polarQuotientBilin_mem_of_apply_eq_one
-    {ℓ : Module.Dual (ZMod 2) ReyeSymplecticQuotient} (hℓ : ℓ ∈ S) {i : Fin 10}
-    (hi : ℓ (Submodule.Quotient.mk (Pi.single i 1)) = 1) :
-    polarQuotientBilin reyeQuadratic (Submodule.Quotient.mk (Pi.single i 1)) ∈ S := by
-  have h : polarQuotientBilin reyeQuadratic (Submodule.Quotient.mk (Pi.single i 1)) =
-      ℓ ∘ₗ ((reyeSymplecticAction (reyeDiagram.simple i) :
-        (polarQuotientBilin reyeQuadratic).isometryGroup) :
-          ReyeSymplecticQuotient ≃ₗ[ZMod 2] ReyeSymplecticQuotient).toLinearMap - ℓ :=
-    LinearMap.ext fun y ↦ by
-      induction y using Submodule.Quotient.induction_on with | H x => ?_
-      simp [hi, polarQuotientBilin_mk, polar_comm _ (Pi.single i 1) x]
-  rw [h]
-  exact sub_mem (hS i ℓ hℓ) hℓ
-
-/-- Propagation of `S` along an edge `{i, j}` of the T246 diagram, where `b(eᵢ, eⱼ) = 1`. -/
-private theorem polarQuotientBilin_mem_iff_of_mem_reyeEdges {i j : Fin 10}
-    (hij : (i, j) ∈ reyeEdges) :
-    polarQuotientBilin reyeQuadratic (Submodule.Quotient.mk (Pi.single i 1)) ∈ S ↔
-      polarQuotientBilin reyeQuadratic (Submodule.Quotient.mk (Pi.single j 1)) ∈ S := by
-  have h : polar reyeQuadratic (Pi.single i 1) (Pi.single j 1) = 1 := by
-    rw [polar_reyeQuadratic_single_single, CoxeterMatrix.integralGramMatrix_apply]
-    revert i j
-    decide
-  exact ⟨fun hi ↦ polarQuotientBilin_mem_of_apply_eq_one hS hi (by rwa [polarQuotientBilin_mk]),
-    fun hj ↦ polarQuotientBilin_mem_of_apply_eq_one hS hj
-      (by rwa [polarQuotientBilin_mk, polar_comm])⟩
-
-/-- **A nonzero subspace of the dual of `H / rad(b)` stable under the simple generators is
-everything**: if `S` is stable under precomposition with the action of every simple generator on
-`H / rad(b)` and contains a nonzero form, then `S` is the whole dual. -/
-theorem eq_top_of_comp_reyeSymplecticAction_simple_mem (hne : S ≠ ⊥) : S = ⊤ := by
-  -- Some form of `S` takes the value `1` at a class `[eᵢ₀]`.
-  obtain ⟨ℓ, hℓ, hℓ0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
-  obtain ⟨i₀, hi₀⟩ : ∃ i : Fin 10, ℓ (Submodule.Quotient.mk (Pi.single i 1)) = 1 := by
-    by_contra! h
-    refine hℓ0 (Submodule.linearMap_qext _ ((Pi.basisFun (ZMod 2) (Fin 10)).ext fun i ↦ ?_))
-    have hz : ∀ a : ZMod 2, a ≠ 1 → a = 0 := by decide
-    simpa using hz _ (h i)
-  -- Walk along the T246 diagram to obtain every `b([eᵢ], ·)`.
-  have e := fun i j h ↦ polarQuotientBilin_mem_iff_of_mem_reyeEdges hS (i := i) (j := j) h
-  have key (i : Fin 10) :
-      polarQuotientBilin reyeQuadratic (Submodule.Quotient.mk (Pi.single i 1)) ∈ S ↔
-        polarQuotientBilin reyeQuadratic (Submodule.Quotient.mk (Pi.single 8 1)) ∈ S := by
-    fin_cases i <;>
-      simp only [Fin.reduceFinMk, Fin.isValue, ← e 8 9 (by decide), e 7 8 (by decide),
-        e 6 7 (by decide), e 5 6 (by decide), e 4 5 (by decide), e 3 4 (by decide),
-        e 0 4 (by decide), e 2 3 (by decide), e 1 2 (by decide)]
-  have hall (i : Fin 10) :=
-    (key i).mpr ((key i₀).mp (polarQuotientBilin_mem_of_apply_eq_one hS hℓ hi₀))
-  -- These forms span the dual, since the induced polar form is nondegenerate.
-  have hrange : LinearMap.range ((LinearMap.BilinForm.toDual _
-      (nondegenerate_polarQuotientBilin reyeQuadratic)).toLinearMap ∘ₗ
-        (LinearMap.ker (polarBilin reyeQuadratic)).mkQ) = ⊤ := by
-    rw [LinearMap.range_comp_of_range_eq_top _ (Submodule.range_mkQ _), LinearEquiv.range]
-  rw [eq_top_iff, ← hrange, LinearMap.range_le_iff_comap, ← top_le_iff,
-    ← (Pi.basisFun (ZMod 2) (Fin 10)).span_eq, Submodule.span_le]
-  rintro _ ⟨i, rfl⟩
-  have h : LinearMap.BilinForm.toDual _ (nondegenerate_polarQuotientBilin reyeQuadratic)
-      (Submodule.Quotient.mk (Pi.single i 1)) =
-        polarQuotientBilin reyeQuadratic (Submodule.Quotient.mk (Pi.single i 1)) :=
-    LinearMap.ext fun _ ↦ LinearMap.BilinForm.toDual_def _
-  simpa [h] using hall i
-
-end Stable
-
 /-! ### Every shear lies in the image -/
 
 /-- The linear forms `ℓ` on `H / rad(b)` whose shear `T_ℓ` is the action of an element of `W`, as an
@@ -181,19 +101,17 @@ private theorem comp_mem_shearForms {ℓ : Module.Dual (ZMod 2) ReyeSymplecticQu
   rw [reyeSymplecticAction_def, MonoidHom.comp_apply, ← h]
   exact mul_mem (mul_mem (inv_mem ⟨w, rfl⟩) hℓ) ⟨w, rfl⟩
 
-/-- The shear `G = K' s₉` of the coordinate `x₈` is a nonzero form of `shearForms`. -/
+/-- `shearForms` is nonzero: `G = K' s₉` acts trivially on `H / rad(b)`, so it acts as a shear,
+whose linear form is nonzero because `G` acts nontrivially on `H`. -/
 private theorem shearForms_ne_bot : shearForms ≠ ⊥ := by
-  have h8 : LinearMap.ker (polarBilin reyeQuadratic) ≤
-      LinearMap.ker (LinearMap.proj (R := ZMod 2) (φ := fun _ : Fin 10 ↦ ZMod 2) 8) := by
-    rw [ker_polarBilin_reyeQuadratic, Submodule.span_le]
-    simp [Set.insert_subset_iff, reyeRadicalU, reyeRadicalZ]
-  refine (Submodule.ne_bot_iff _).mpr
-    ⟨(LinearMap.ker (polarBilin reyeQuadratic)).liftQ (LinearMap.proj 8) h8, ?_, fun h ↦ ?_⟩
-  · refine mem_shearForms_iff.mpr ⟨reyeLongestE7' * reyeDiagram.simple 9, ?_⟩
-    refine Subtype.ext <| Subtype.ext <| LinearEquiv.ext fun x ↦ ?_
-    rw [coe_reyeRadicalFixingAction, reyeReductionAction_reyeLongestE7'_mul_simple_apply]
-    simp
-  · simpa using LinearMap.congr_fun h (Submodule.Quotient.mk (Pi.single 8 1))
+  have hG : reyeRadicalFixingAction (reyeLongestE7' * reyeDiagram.simple 9) ∈ reyeShear.range := by
+    rw [range_reyeShear, ← Subgroup.mem_comap, MonoidHom.comap_ker, ← reyeSymplecticAction_def]
+    exact reyeLongestE7'_mul_simple_mem_ker_reyeSymplecticAction
+  obtain ⟨ℓ, hℓ⟩ := hG
+  refine (Submodule.ne_bot_iff _).mpr ⟨ℓ.toAdd, mem_shearForms_iff.mpr ⟨_, hℓ.symm⟩, fun h ↦ ?_⟩
+  apply reyeReductionAction_reyeLongestE7'_mul_simple_ne_one
+  rw [← coe_reyeRadicalFixingAction, ← hℓ, ← ofAdd_toAdd ℓ, h, ofAdd_zero, map_one,
+    OneMemClass.coe_one]
 
 /-- **Every shear is the action of an element of the T246 Coxeter group**: the image of `W` in the
 isometries of `reyeQuadratic` fixing the polar radical pointwise contains the whole kernel of the
@@ -214,16 +132,26 @@ pointwise if and only if its action on `H / rad(b)` is onto the symplectic group
 theorem range_reyeReductionAction_eq_reyeRadicalFixingSubgroup_iff :
     reyeReductionAction.range = reyeRadicalFixingSubgroup ↔
       Function.Surjective reyeSymplecticAction := by
-  have h : reyeReductionAction.range = reyeRadicalFixingSubgroup ↔
-      reyeRadicalFixingAction.range = ⊤ := by
-    rw [← Subgroup.map_subtype_inj (H := reyeRadicalFixingSubgroup), ← MonoidHom.range_comp,
-      subtype_comp_reyeRadicalFixingAction, ← MonoidHom.range_eq_map, Subgroup.range_subtype]
-  rw [h, MonoidHom.range_eq_top]
+  have hle := range_reyeReductionAction_le_reyeRadicalFixingSubgroup
+  have hsub : reyeReductionAction.range.subgroupOf reyeRadicalFixingSubgroup =
+      reyeRadicalFixingAction.range :=
+    (MonoidHom.subgroupOf_range_eq_of_le _ hle).trans <| congrArg MonoidHom.range <|
+      MonoidHom.ext fun w ↦ Subtype.ext (coe_reyeRadicalFixingAction w).symm
+  rw [le_antisymm_iff, and_iff_right hle, ← Subgroup.subgroupOf_eq_top, hsub,
+    MonoidHom.range_eq_top]
   refine ⟨fun hs ↦ ?_, fun hs ↦ MonoidHom.range_eq_top.mp <|
     eq_top_of_range_reyeShear_le range_reyeShear_le_range_reyeRadicalFixingAction ?_⟩
   · rw [reyeSymplecticAction_def, MonoidHom.coe_comp]
     exact reyeSymplecticReduction_surjective.comp hs
   · rwa [← MonoidHom.range_comp, ← reyeSymplecticAction_def, MonoidHom.range_eq_top]
+
+/-- **`W(2) < Wbar(2)`**: the kernel of the action of the T246 Coxeter group on `H` is strictly
+contained in the kernel of its action on `H / rad(b)`, as `G = K' s₉` lies in the latter only. -/
+theorem ker_reyeReductionAction_lt_ker_reyeSymplecticAction :
+    reyeReductionAction.ker < reyeSymplecticAction.ker :=
+  lt_iff_le_and_exists_mem_notMem.mpr ⟨ker_reyeReductionAction_le_ker_reyeSymplecticAction, _,
+    reyeLongestE7'_mul_simple_mem_ker_reyeSymplecticAction,
+    reyeReductionAction_reyeLongestE7'_mul_simple_ne_one ∘ MonoidHom.mem_ker.mp⟩
 
 /-- **The kernel `Wbar(2)` of the symplectic action maps onto the shears**: the elements of `W`
 acting trivially on `H / rad(b)` act on `H` exactly by the shears `x ↦ x + ℓ([x]) u`. -/
