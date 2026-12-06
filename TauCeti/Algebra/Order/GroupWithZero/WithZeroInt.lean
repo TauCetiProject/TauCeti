@@ -34,6 +34,7 @@ prime.
 * `TauCeti.two_dvd_log_of_prod_eq_sq`: in a weighted product of values equal to a square, a
   factor of weight `1` has even logarithm once all the other factors are nonzero with even
   logarithm.
+* `TauCeti.mul_exp_le_iff_log_add_le`: for nonzero `x y : ℤᵐ⁰`, `x * exp k ≤ y ↔ log x + k ≤ log y`.
 * `TauCeti.eventually_lt_exp_pow`: every value lies below `exp m ^ n` for all large `m`, when
   `n ≠ 0`.
 
@@ -136,5 +137,11 @@ theorem eventually_lt_exp_pow (R : ℤᵐ⁰) {n : ℕ} (hn : n ≠ 0) :
   refine lt_of_lt_of_le ?_ (le_self_pow (one_le_exp_iff.mpr (Int.natCast_nonneg m)) hn)
   rw [← exp_log hR, exp_lt_exp]
   omega
+
+/-- For nonzero `x y : ℤᵐ⁰` and `k : ℤ`, `x * exp k ≤ y` if and only if `log x + k ≤ log y`. -/
+theorem mul_exp_le_iff_log_add_le {x y : ℤᵐ⁰} (hx : x ≠ 0) (hy : y ≠ 0) (k : ℤ) :
+    x * exp k ≤ y ↔ log x + k ≤ log y := by
+  conv_lhs => rw [← exp_log hx, ← exp_log hy, ← exp_add]
+  exact exp_le_exp
 
 end TauCeti

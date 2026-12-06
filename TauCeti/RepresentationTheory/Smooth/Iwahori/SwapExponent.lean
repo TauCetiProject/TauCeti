@@ -205,13 +205,10 @@ end EqualValuation
 
 section DiscreteValuation
 
-/-- For a uniformizer `ϖ : Kˣ` (`Valued.v (ϖ : K) = exp (-1)`), the step cocharacter
-`fun i ↦ if i < b then ϖ else 1` has monotone valuation. -/
-theorem monotone_valuation_step {K m : Type*} [Field K]
-    [Valued K (WithZero (Multiplicative ℤ))] [LinearOrder m] {ϖ : Kˣ}
-    (hϖ : Valued.v (ϖ : K) = exp (-1)) (b : m) :
-    Monotone fun i : m ↦ Valued.v (((if i < b then ϖ else 1 : Kˣ)) : K) :=
-  (Valued.v (R := K)).monotone_ite_lt_one_units (TauCeti.lt_one_iff_le_exp_neg_one.mpr hϖ.le).le b
+private theorem log_valued_div_units {K : Type*} [Field K]
+    [Valued K (WithZero (Multiplicative ℤ))] (x y : Kˣ) :
+    (Valued.v ((y / x : Kˣ) : K)).log = (Valued.v (y : K)).log - (Valued.v (x : K)).log := by
+  simp [log_div]
 
 /-- For two units `x y : Kˣ` with `v x ≤ v y` in a `ℤᵐ⁰`-valued field, vanishing of the log-gap
 `(v (y / x)).log.toNat` forces `v x = v y`. -/
@@ -220,12 +217,12 @@ theorem valuation_eq_of_le_of_log_div_toNat_eq_zero {K : Type*} [Field K]
     (hle : Valued.v (x : K) ≤ Valued.v (y : K))
     (hgap : (Valued.v ((y / x : Kˣ) : K)).log.toNat = 0) :
     Valued.v (x : K) = Valued.v (y : K) := by
-  have hle' : (Valued.v (x : K)).log ≤ (Valued.v (y : K)).log :=
-    (log_le_log (by simp) (by simp)).mpr hle
-  have hge : (Valued.v (y : K)).log - (Valued.v (x : K)).log ≤ 0 := by
-    simpa [log_div] using Int.toNat_eq_zero.mp hgap
-  rw [← exp_log (by simp : Valued.v (x : K) ≠ 0), ← exp_log (by simp : Valued.v (y : K) ≠ 0)]
-  exact congrArg exp (le_antisymm hle' (sub_nonpos.mp hge))
+  have hlog : (Valued.v (y : K)).log - (Valued.v (x : K)).log ≤ 0 := by
+    rw [← log_valued_div_units x y]; exact Int.toNat_eq_zero.mp hgap
+  have hge : Valued.v (y : K) ≤ Valued.v (x : K) := by
+    simpa only [exp_zero, mul_one] using
+      (TauCeti.mul_exp_le_iff_log_add_le (by simp) (by simp) 0).mpr (by omega)
+  exact le_antisymm hle hge
 
 /-- If `t : m → Kˣ` has monotone `ℤᵐ⁰`-valuation with positive log-gap across `a ⋖ b`, then
 dividing `t` by the step cocharacter `w i := if i < b then ϖ else 1` (`v ϖ = exp (-1)`) preserves
@@ -241,14 +238,9 @@ theorem monotone_valuation_div_step_of_log_div_toNat_eq_succ {K m : Type*} [Fiel
   by_cases hi : i < b <;> by_cases hj : j < b <;>
     simp only [hi, hj, ↓reduceIte, Units.val_one, map_one, div_one, hϖ, exp_neg, div_inv_eq_mul]
   · exact mul_le_mul_of_nonneg_right (ht hij) zero_le
-  · have hlog_pos : 1 ≤ (Valued.v (t b : K)).log - (Valued.v (t a : K)).log := by
-      have h1 : (Valued.v ((t b / t a : Kˣ) : K)).log =
-          (Valued.v (t b : K)).log - (Valued.v (t a : K)).log := by simp [log_div]
-      omega
-    have hstep : Valued.v (t a : K) * exp 1 ≤ Valued.v (t b : K) := by
-      rw [← exp_log (by simp : Valued.v (t a : K) ≠ 0),
-        ← exp_log (by simp : Valued.v (t b : K) ≠ 0), ← exp_add]
-      exact exp_le_exp.mpr (by omega)
+  · have h1 := log_valued_div_units (t a) (t b)
+    have hstep : Valued.v (t a : K) * exp 1 ≤ Valued.v (t b : K) :=
+      (TauCeti.mul_exp_le_iff_log_add_le (by simp) (by simp) 1).mpr (by omega)
     exact (mul_le_mul_of_nonneg_right (ht (hab.le_of_lt hi)) zero_le).trans
       (hstep.trans (ht (le_of_not_gt hj)))
   · exact absurd (hij.trans_lt hj) hi
@@ -304,7 +296,7 @@ theorem IsExponent.card_residueField_nsmul_apply_permutationGL_swap_uOperator_st
   have hmon : ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) (ρ (TauCeti.diagGL w) z)) =
       ξ' (w ∘ Equiv.swap a b) • ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) z) := by
     refine hℓ.map_apply_permutationGL_swap_diagGL hξ hab
-      (monotone_valuation_step hϖ b) (fun x hx ↦ ?_) hz
+      ((Valued.v (R := K)).monotone_ite_lt_one_units hϖ_lt.le b) (fun x hx ↦ ?_) hz
     simp only [lt_irrefl, ↓reduceIte, hab.lt, Units.val_one, map_one, mul_one, hϖ]
     exact TauCeti.lt_one_iff_le_exp_neg_one.mp hx
   rw [uOperator_apply, hquad, hmon]
@@ -332,7 +324,8 @@ theorem IsExponent.map_apply_permutationGL_swap_uOperator_step_of_map_eq_zero
   intro w
   let 𝒪 := (Valued.v (R := K)).valuationSubring
   have heq := Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))
-  have hw_dom : Monotone fun i ↦ Valued.v (w i : K) := monotone_valuation_step hϖ b
+  have hw_dom : Monotone fun i ↦ Valued.v (w i : K) :=
+    (Valued.v (R := K)).monotone_ite_lt_one_units (TauCeti.lt_one_iff_le_exp_neg_one.mpr hϖ.le).le b
   have hl_Uw : ℓ (ρ (TauCeti.diagGL w) z) = 0 := by
     have hw_mem : TauCeti.diagGL w ∈ 𝒪.valuation.dominantDiagSubmonoid m :=
       (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr
@@ -385,7 +378,9 @@ theorem IsExponent.map_apply_permutationGL_swap_uOperator_of_map_eq_zero
       ξ_swap t • ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) z) := by
   let w : m → Kˣ := fun i ↦ if i < b then ϖ else 1
   have hhw : Monotone fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (w i : K) :=
-    (monotone_valued_iff_valuationSubring w).mp (monotone_valuation_step hϖ b)
+    (monotone_valued_iff_valuationSubring w).mp
+      ((Valued.v (R := K)).monotone_ite_lt_one_units
+        (TauCeti.lt_one_iff_le_exp_neg_one.mpr hϖ.le).le b)
   induction hgap : (Valued.v ((t b / t a : Kˣ) : K)).log.toNat generalizing t z with
   | zero =>
     have hval_eq := valuation_eq_of_le_of_log_div_toNat_eq_zero (ht hab.le) hgap
