@@ -87,6 +87,8 @@ it is `A^{-s}` times a bounded operator, since the resolvents and the powers com
   (`LinearPMap.posPow_apply_of_apply_eq_smul`). Its domains decrease in `s`
   (`LinearPMap.posPow_domain_antitone`), and `A^s A^t = A^{s + t}` on the domain of `A^{s + t}`
   (`LinearPMap.posPow_posPow`).
+* `LinearPMap.re_inner_apply_eq_norm_posPow_half_sq`: the domain of `A` lies in that of `A^{1/2}`,
+  and `re ⟪A u, u⟫ = ‖A^{1/2} u‖²` there.
 * `LinearPMap.exists_norm_le_mul_norm_posPow_of_negPow_eq`: a normed space that `A^{-s}` maps `H`
   isomorphically onto carries a norm equivalent to `‖A^s ·‖`.
 * `LinearPMap.neg_ofReal_mem_resolventSet`: for `t ≥ 0`, `-t` is a resolvent point, and
@@ -459,6 +461,19 @@ theorem posPow_apply_eq_iff (s : ℝ≥0) (u : (A.posPow hA h s).domain) (f : H)
   · intro hu
     rw [show u = ⟨A.negPow hA h s f, negPow_mem_posPow_domain s f⟩ from Subtype.ext hu,
       posPow_negPow hpos hker]
+
+/-- **The quadratic form of `A` is the square norm of `A^{1/2}`.** Every `u` in the domain of `A`
+lies in the domain of `A^{1/2}`, and `re ⟪A u, u⟫ = ‖A^{1/2} u‖²`. -/
+theorem re_inner_apply_eq_norm_posPow_half_sq (u : A.domain) :
+    ∃ hu : (u : H) ∈ (A.posPow hA h (1 / 2)).domain,
+      RCLike.re ⟪A u, (u : H)⟫_ℂ = ‖A.posPow hA h (1 / 2) ⟨u, hu⟩‖ ^ 2 := by
+  -- `u = A^{-1} (A u) = A^{-1/2} (A^{-1/2} (A u))`.
+  have hu : A.negPow hA h 1 (A u) = u := by
+    rw [negPow_one hpos, A.greenOperator_apply_apply_of_ker_eq_bot hA h hker]
+  obtain ⟨hu', hA'⟩ := posPow_apply_of_negPow_apply_eq hpos hker
+    ((negPow_half_apply_negPow_half_apply hpos 1 (A u)).trans hu)
+  refine ⟨hu', ?_⟩
+  rw [hA', ← re_inner_negPow_apply_eq_norm_sq hpos, hu, ← inner_conj_symm, RCLike.conj_re]
 
 /-- **Norms equivalent to the graph norm of `A^s`.** If `A^{-s}`, read through a map `ι : X → H`,
 is an isomorphism `L` of `H` onto a normed space `X`, that is `ι (L f) = A^{-s} f`, then the norm
