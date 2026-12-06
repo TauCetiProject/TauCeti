@@ -40,6 +40,8 @@ kernel masses of the vertical sections.
   and projecting onto the first coordinate gives `μ.withDensity (fun x ↦ κ x (Prod.mk x ⁻¹' A))`.
 * `MeasureTheory.Measure.quasiMeasurePreserving_fst_compProd` — `Prod.fst` is quasi-measure
   preserving from `μ ⊗ₘ κ` to `μ` without finiteness or Markov hypotheses.
+* `MeasureTheory.Measure.fst_compProd_of_ae_apply_univ` — the first marginal of `μ ⊗ₘ κ` is `μ`
+  as soon as `κ s` has mass one for `μ`-almost every `s`.
 * `MeasureTheory.Measure.measureReal_compProd_singleton` and
   `MeasureTheory.Measure.measureReal_compProd_prod` — on finite spaces, `μ ⊗ₘ κ` gives the pair
   `(x, y)` the mass `μ {x} κ x {y}`, and a rectangle the sum of these masses over its pairs.
@@ -99,6 +101,15 @@ theorem quasiMeasurePreserving_fst_compProd (μ : Measure W) (κ : Kernel W Z) :
   rw [map_apply measurable_fst hs, compProd_apply (measurable_fst hs)]
   exact (lintegral_eq_zero_iff (Kernel.measurable_kernel_prodMk_left (measurable_fst hs))).2
     ((measure_eq_zero_iff_ae_notMem.1 hμs).mono fun a ha ↦ by simp [Set.preimage, ha])
+
+/-- The first marginal of `μ ⊗ₘ κ` is `μ` when `κ s` has mass one for `μ`-almost every `s`. -/
+theorem fst_compProd_of_ae_apply_univ (μ : Measure W) [SFinite μ] (κ : Kernel W Z)
+    [IsSFiniteKernel κ] (hκ : ∀ᵐ s ∂μ, κ s Set.univ = 1) :
+    (μ ⊗ₘ κ).fst = μ := by
+  ext B hB
+  rw [fst_apply hB, ← Set.prod_univ, compProd_apply_prod hB MeasurableSet.univ,
+    lintegral_congr_ae (ae_restrict_of_ae hκ), lintegral_one, restrict_apply MeasurableSet.univ,
+    Set.univ_inter]
 
 /-- If a kernel factors through a measurable map `f : W → Y`, then pushing the base of the
 composition-product forward along `f` gives back the composition-product over the pushed-forward

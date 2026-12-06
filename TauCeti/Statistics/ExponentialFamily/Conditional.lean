@@ -60,6 +60,18 @@ open scoped ENNReal InnerProductSpace
 
 namespace TauCeti
 
+/-- **Change of natural parameter.** The exponential family at any parameter `p` is the family at
+a parameter `p₁` of the natural parameter space tilted by `⟪p - p₁, T ·⟫`. -/
+theorem exponentialFamilyMeasure_eq_tilted {X E : Type*} [MeasurableSpace X]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] {ν : Measure X} {T : X → E} {p₁ : E}
+    (hp₁ : p₁ ∈ naturalParameterSpace ν T) (p : E) :
+    exponentialFamilyMeasure ν T p =
+      (exponentialFamilyMeasure ν T p₁).tilted fun x ↦ ⟪p - p₁, T x⟫_ℝ := by
+  rw [exponentialFamilyMeasure_def, exponentialFamilyMeasure_def,
+    tilted_tilted (mem_naturalParameterSpace.1 hp₁)]
+  congr 1 with x
+  rw [Pi.add_apply, inner_sub_left, add_sub_cancel]
+
 section Kernel
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
@@ -90,20 +102,32 @@ theorem conditionalExponentialKernel_apply (κ : Kernel F E) [IsSFiniteKernel κ
     conditionalExponentialKernel κ η s = (κ s).withDensity fun t ↦
       ENNReal.ofReal (exp (⟪η, t⟫_ℝ - log (∫ t', exp ⟪η, t'⟫_ℝ ∂κ s))) := by
   have ha : Measurable fun t : E ↦ ⟪η, t⟫_ℝ := (continuous_const.inner continuous_id).measurable
-  have hZm : Measurable fun s ↦ ∫ t, exp ⟪η, t⟫_ℝ ∂κ s :=
-    (ha.exp.stronglyMeasurable.integral_kernel (κ := κ)).measurable
-  exact Kernel.withDensity_apply _
-    ((ha.comp measurable_snd).sub (hZm.comp measurable_fst).log).exp.ennreal_ofReal _
+  exact Kernel.withDensity_apply _ (κ.measurable_uncurry_ofReal_exp_sub_log_integral ha) _
 
 /-- On a fibre where `exp ⟪η, ·⟫` is integrable, the conditional exponential kernel is the
 normalized exponential tilt of the fibre. -/
 theorem conditionalExponentialKernel_apply_of_integrable (κ : Kernel F E) [IsSFiniteKernel κ]
     {η : E} {s : F} (hη : Integrable (fun t ↦ exp ⟪η, t⟫_ℝ) (κ s)) :
-    conditionalExponentialKernel κ η s = (κ s).tilted fun t ↦ ⟪η, t⟫_ℝ := by
-  rw [conditionalExponentialKernel_apply, Measure.tilted]
-  rcases eq_zero_or_neZero (κ s) with h0 | _
-  · simp [h0]
-  simp_rw [exp_sub, exp_log (integral_exp_pos hη)]
+    conditionalExponentialKernel κ η s = (κ s).tilted fun t ↦ ⟪η, t⟫_ℝ :=
+  κ.withDensity_exp_sub_log_integral_apply (continuous_const.inner continuous_id).measurable hη
+
+/-- On a fibre `κ s ≠ 0` where `exp ⟪η, ·⟫` is integrable, the conditional exponential kernel is
+a probability measure. -/
+theorem isProbabilityMeasure_conditionalExponentialKernel_apply (κ : Kernel F E)
+    [IsSFiniteKernel κ] {η : E} {s : F} [NeZero (κ s)]
+    (hη : Integrable (fun t ↦ exp ⟪η, t⟫_ℝ) (κ s)) :
+    IsProbabilityMeasure (conditionalExponentialKernel κ η s) := by
+  rw [conditionalExponentialKernel_apply_of_integrable κ hη]
+  exact isProbabilityMeasure_tilted hη
+
+/-- On a fibre where `exp ⟪η, ·⟫` is not integrable, the normalizer is `0` and the conditional
+exponential kernel is the unnormalized tilt of the fibre. -/
+theorem conditionalExponentialKernel_apply_of_not_integrable (κ : Kernel F E) [IsSFiniteKernel κ]
+    {η : E} {s : F} (hη : ¬Integrable (fun t ↦ exp ⟪η, t⟫_ℝ) (κ s)) :
+    conditionalExponentialKernel κ η s =
+      (κ s).withDensity fun t ↦ ENNReal.ofReal (exp ⟪η, t⟫_ℝ) := by
+  rw [conditionalExponentialKernel_apply, integral_undef hη, log_zero]
+  simp_rw [sub_zero]
 
 /-- At the natural parameter `0` the conditional exponential kernel of a Markov kernel is the
 kernel itself. -/
@@ -160,12 +184,8 @@ theorem map_exponentialFamilyMeasure_prod_eq_tilted (ν : Measure X) {T : X → 
       ⟪(WithLp.ofLp (p - p₁)).1, q.2⟫_ℝ + ⟪(WithLp.ofLp (p - p₁)).2, q.1⟫_ℝ :=
     ((continuous_const.inner continuous_id).measurable.comp measurable_snd).add
       ((continuous_const.inner continuous_id).measurable.comp measurable_fst)
-  rw [← Measure.map_tilted _ (hS.prodMk hT) hg, exponentialFamilyMeasure_def,
-    exponentialFamilyMeasure_def, tilted_tilted (mem_naturalParameterSpace.1 hp₁)]
-  congr 2 with x
-  simp only [Pi.add_apply, Function.comp_apply, WithLp.prod_inner_apply, WithLp.ofLp_sub,
-    Prod.fst_sub, Prod.snd_sub, inner_sub_left]
-  ring
+  rw [← Measure.map_tilted _ (hS.prodMk hT) hg, exponentialFamilyMeasure_eq_tilted hp₁ p]
+  simp_rw [Function.comp_def, WithLp.prod_inner_apply]
 
 /-- **Conditional exponential families.** For a joint statistic `(T, S)` with values in real
 inner product spaces, `T` taking values in a standard Borel space (for instance a
