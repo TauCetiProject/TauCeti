@@ -12,10 +12,12 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.Matrix.Rank
+import Mathlib.LinearAlgebra.Matrix.SemiringInverse
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
-# Eigenvectors of a matrix and of its transpose
+# Eigenvectors of matrices
 
 The nonzero eigenvectors of a square matrix `A`, for all eigenvalues together, form the set
 `Matrix.eigenvectors A`: the vectors that are eigenvectors of `A.mulVecLin`, in the sense of
@@ -26,6 +28,9 @@ eigenvalue, so summing over eigenvalues shows that a matrix and its transpose ha
 nonzero eigenvectors. Over an infinite field the nonzero eigenvectors of any matrix are infinite
 in number or absent, so `Nat.card` counts zero of them for both, and the equality holds over every
 field. An invertible matrix and its inverse have the same nonzero eigenvectors.
+
+A full family of eigenvectors, orthonormal for the weighted pairing `∑ z, π z * u z * v z`,
+gives the spectral expansion `(P ^ t) x z = ∑ j, lam j ^ t * ψ j x * (π z * ψ j z)`.
 
 ## Main definitions
 
@@ -41,6 +46,9 @@ field. An invertible matrix and its inverse have the same nonzero eigenvectors.
   invertible matrix, in terms of its action on vectors.
 * `Matrix.GeneralLinearGroup.eigenvectors_inv`: an invertible matrix and its inverse have the
   same nonzero eigenvectors.
+* `Matrix.pow_apply_eq_sum_of_mulVec_eq_smul`: if `P` has a full family of eigenvectors `ψ j`,
+  with eigenvalues `lam j`, orthonormal for a weighted pairing `∑ z, π z * u z * v z`, then
+  `(P ^ t) x z = ∑ j, lam j ^ t * ψ j x * (π z * ψ j z)` for every `t`.
 -/
 
 public section
@@ -156,5 +164,38 @@ theorem eigenvectors_inv (g : GL n K) :
   rw [← key, ← key, inv_smul_eq_iff, eq_comm]
 
 end GeneralLinearGroup
+
+section WeightedEigenbasis
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] [DecidableEq n] [CommSemiring R]
+
+/-- **Spectral expansion from a weighted orthonormal eigenbasis.** Let `ψ j`, for `j` in an index
+type with as many elements as `n`, be eigenvectors of `P` with eigenvalues `lam j` that are
+orthonormal for the weighted pairing `(u, v) ↦ ∑ z, π z * u z * v z`. Then the powers of `P`
+expand as `(P ^ t) x z = ∑ j, lam j ^ t * ψ j x * (π z * ψ j z)`. The weights `π` need not be
+nonzero or positive: orthonormality alone forces the family to be a basis. -/
+theorem pow_apply_eq_sum_of_mulVec_eq_smul {P : Matrix n n R} {π : n → R} {lam : ι → R}
+    {ψ : ι → n → R} (hcard : Fintype.card ι = Fintype.card n)
+    (hP : ∀ j, P *ᵥ ψ j = lam j • ψ j)
+    (hψ : ∀ j l, ∑ z, π z * ψ j z * ψ l z = if j = l then 1 else 0) (t : ℕ) (x z : n) :
+    (P ^ t) x z = ∑ j, lam j ^ t * ψ j x * (π z * ψ j z) := by
+  -- The matrix with columns `ψ j` has as left inverse the matrix with rows `π * ψ j`, which is
+  -- then also a right inverse.
+  have hΨΦ : (of fun z j ↦ ψ j z : Matrix n ι R) * (of fun j z ↦ π z * ψ j z : Matrix ι n R) =
+      1 := (mul_eq_one_comm_of_card_eq (m := ι) (n := n) (R := R) hcard).1 <| by
+    ext j l
+    simpa only [Matrix.mul_apply, of_apply, Matrix.one_apply] using hψ j l
+  calc (P ^ t) x z
+    _ = (P ^ t * (of fun z j ↦ ψ j z : Matrix n ι R) *
+        (of fun j z ↦ π z * ψ j z : Matrix ι n R)) x z := by
+      rw [Matrix.mul_assoc, hΨΦ, Matrix.mul_one]
+    _ = ∑ j, lam j ^ t * ψ j x * (π z * ψ j z) := by
+      simp only [Matrix.mul_apply, of_apply]
+      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      have h := congrFun (pow_mulVec_eq_pow_smul (hP j) t) x
+      simp only [mulVec, dotProduct, Pi.smul_apply, smul_eq_mul] at h
+      rw [h]
+
+end WeightedEigenbasis
 
 end Matrix
