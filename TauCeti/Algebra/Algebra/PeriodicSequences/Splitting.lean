@@ -47,8 +47,10 @@ When `R` is a commutative ring and `S` is a ring, `const ⊗ M` and `(σ - 1) �
 
 ## Main results
 
-* `TauCeti.periodicSequences.evalZero_apply`, `TauCeti.periodicSequences.evalZero_comp_const`:
-  evaluation at `0` and `evalZero ∘ const = id`.
+* `TauCeti.periodicSequences.evalAt_zero`, `TauCeti.periodicSequences.evalAt_comp_const`,
+  `TauCeti.periodicSequences.evalAt_comp_shift`, `TauCeti.periodicSequences.evalZero_apply`,
+  `TauCeti.periodicSequences.evalZero_comp_const`: evaluation at `0`, compatibility with `const`
+  and `shift`, and `evalZero ∘ const = id`.
 * `TauCeti.periodicSequences.periodicIndicator_apply_val`,
   `TauCeti.periodicSequences.sum_periodicIndicator`,
   `TauCeti.periodicSequences.periodProj_apply_val`,
@@ -58,8 +60,8 @@ When `R` is a commutative ring and `S` is a ring, `const ⊗ M` and `(σ - 1) �
   `TauCeti.periodicSequences.periodProj_periodProj`,
   `TauCeti.periodicSequences.periodProj_comp_periodProj`: evaluation of `periodicIndicator`,
   `∑ j : Fin N, periodicIndicator R S N j = const R S` (for `N > 0`), evaluation of `periodProj`
-  (for `N > 0`), `N`-periodicity (for `N > 0`), fixed-point characterization (for `N > 0`), and
-  idempotence of `periodProj`.
+  (for `N > 0`), `N`-periodicity, fixed-point characterization (for `N > 0`), and idempotence of
+  `periodProj`.
 * `TauCeti.periodicSequences.rTensor_const_injective`,
   `TauCeti.periodicSequences.rTensor_shift_eq_self_iff`:
   over any commutative semiring `R` and `R`-algebra `S`, `const ⊗ M` is injective and the fixed
@@ -102,9 +104,26 @@ def evalAt (k : ℕ) : periodicSequences R S →ₗ[R] S :=
 @[simp]
 theorem evalAt_apply (k : ℕ) (f : periodicSequences R S) : evalAt R S k f = f.val k := by rfl
 
+/-- Evaluating a constant sequence at any index `k` recovers the constant. -/
+@[simp]
+theorem evalAt_comp_const (k : ℕ) :
+    (evalAt R S k).comp (const R S).toLinearMap = LinearMap.id := by
+  ext c
+  simp
+
+/-- Evaluating a shifted sequence at `k` is evaluation at `k + 1`. -/
+@[simp]
+theorem evalAt_comp_shift (k : ℕ) :
+    (evalAt R S k).comp (shift R S).toLinearMap = evalAt R S (k + 1) := by
+  ext f
+  simp
+
 /-- Evaluation at `0` on `periodicSequences R S`, as an `R`-linear map. -/
 def evalZero : periodicSequences R S →ₗ[R] S :=
   evalAt R S 0
+
+@[simp]
+theorem evalAt_zero : evalAt R S 0 = evalZero R S := by rfl
 
 @[simp]
 theorem evalZero_apply (f : periodicSequences R S) : evalZero R S f = f.val 0 := by rfl
@@ -112,9 +131,8 @@ theorem evalZero_apply (f : periodicSequences R S) : evalZero R S f = f.val 0 :=
 /-- Evaluating a constant sequence at `0` recovers the constant (`evalZero ∘ const = id`). -/
 @[simp]
 theorem evalZero_comp_const :
-    (evalZero R S).comp (const R S).toLinearMap = LinearMap.id := by
-  ext c
-  simp
+    (evalZero R S).comp (const R S).toLinearMap = LinearMap.id :=
+  evalAt_comp_const R S 0
 
 /-- Tensoring the constant-sequence inclusion with any `R`-module `M` on the right is injective,
 since `evalZero` provides an `R`-linear retraction. -/
@@ -167,15 +185,17 @@ theorem periodProj_eq_self {N : ℕ} (hN : 0 < N) {f : periodicSequences R S}
   ext k
   rw [periodProj_apply_val R S N hN, hf.map_mod_nat]
 
-/-- For `N > 0`, the sequence `periodProj R S N f` is `N`-periodic. -/
-theorem periodProj_periodic {N : ℕ} (hN : 0 < N) (f : periodicSequences R S) :
+/-- The sequence `periodProj R S N f` is `N`-periodic for every `N : ℕ`. -/
+theorem periodProj_periodic (N : ℕ) (f : periodicSequences R S) :
     Function.Periodic (periodProj R S N f).val N := fun k ↦ by
-  simp [periodProj_apply_val R S N hN, Nat.add_mod_right]
+  rcases Nat.eq_zero_or_pos N with rfl | hN
+  · simp
+  · simp [periodProj_apply_val R S N hN, Nat.add_mod_right]
 
 /-- For `N > 0`, `periodProj R S N` fixes `f` if and only if `f` is `N`-periodic. -/
 theorem periodProj_eq_self_iff {N : ℕ} (hN : 0 < N) {f : periodicSequences R S} :
     periodProj R S N f = f ↔ Function.Periodic f.val N :=
-  ⟨fun h ↦ h ▸ periodProj_periodic R S hN f, periodProj_eq_self R S hN⟩
+  ⟨fun h ↦ h ▸ periodProj_periodic R S N f, periodProj_eq_self R S hN⟩
 
 /-- `periodProj R S N` is idempotent for every `N : ℕ`. -/
 @[simp]
@@ -183,7 +203,7 @@ theorem periodProj_periodProj (N : ℕ) (f : periodicSequences R S) :
     periodProj R S N (periodProj R S N f) = periodProj R S N f := by
   rcases Nat.eq_zero_or_pos N with rfl | hN
   · simp [periodProj]
-  · exact periodProj_eq_self R S hN (periodProj_periodic R S hN f)
+  · exact periodProj_eq_self R S hN (periodProj_periodic R S N f)
 
 /-- `periodProj R S N` is idempotent as an `R`-linear endomorphism. -/
 @[simp]
@@ -216,9 +236,13 @@ theorem rTensor_evalAt_eq_of_rTensor_shift_eq_self (M : Type*) [AddCommMonoid M]
   induction k with
   | zero => rfl
   | succ k ih =>
-    have hcomp : evalAt R S (k + 1) = (evalAt R S k).comp (shift R S).toLinearMap := by
-      ext f; simp
-    rw [hcomp, LinearMap.rTensor_comp, LinearMap.comp_apply, hx, ih]
+    rw [← evalAt_comp_shift, LinearMap.rTensor_comp, LinearMap.comp_apply, hx, ih]
+
+private theorem rTensor_sum {R : Type*} [CommSemiring R] {P Q M : Type*}
+    [AddCommMonoid P] [AddCommMonoid Q] [AddCommMonoid M]
+    [Module R P] [Module R Q] [Module R M] {ι : Type*} (s : Finset ι) (f : ι → P →ₗ[R] Q) :
+    (∑ j ∈ s, f j).rTensor M = ∑ j ∈ s, (f j).rTensor M := by
+  simp only [← LinearMap.coe_rTensorHom, map_sum]
 
 /-- The fixed points of `σ ⊗ M` on `periodicSequences R S ⊗[R] M` are precisely the range of
 `const ⊗ M`, for every `R`-module `M`. -/
@@ -230,19 +254,15 @@ theorem rTensor_shift_eq_self_iff (M : Type*) [AddCommMonoid M] [Module R M]
   · intro hx
     obtain ⟨N, hN, hfix⟩ := exists_rTensor_periodProj_eq_self R S M x
     refine ⟨(evalZero R S).rTensor M x, ?_⟩
-    have hsum_rTensor := map_sum (LinearMap.rTensorHom M)
-      (fun j : Fin N ↦ periodicIndicator R S N j) univ
-    have hP_rTensor := map_sum (LinearMap.rTensorHom M)
-      (fun j : Fin N ↦ (periodicIndicator R S N j).comp (evalAt R S j.val)) univ
     calc
       ((const R S).toLinearMap.rTensor M) ((evalZero R S).rTensor M x)
           = (∑ j : Fin N, (periodicIndicator R S N j).rTensor M)
               ((evalZero R S).rTensor M x) := by
-            rw [← sum_periodicIndicator R S N hN]; exact LinearMap.congr_fun hsum_rTensor _
+            rw [← sum_periodicIndicator R S N hN, rTensor_sum]
       _ = ∑ j : Fin N, ((periodicIndicator R S N j).comp (evalAt R S j.val)).rTensor M x := by
             simp [LinearMap.rTensor_comp, rTensor_evalAt_eq_of_rTensor_shift_eq_self R S M hx]
       _ = (periodProj R S N).rTensor M x := by
-            rw [← LinearMap.sum_apply]; exact (LinearMap.congr_fun hP_rTensor x).symm
+            rw [periodProj, rTensor_sum, LinearMap.sum_apply]
       _ = x := hfix N hN dvd_rfl
   · rintro ⟨y, rfl⟩
     have hsc : (shift R S).toLinearMap.comp (const R S).toLinearMap = (const R S).toLinearMap := by
@@ -312,11 +332,17 @@ theorem rTensor_shift_sub_id_surjective (hS : IsAddTorsion S) :
 by `const` and `σ - 1` is exact for every `R`-module `M`. -/
 theorem rTensor_exact_const_shift_sub_id :
     Function.Exact ((const R S).toLinearMap.rTensor M)
-      (((shift R S).toLinearMap - LinearMap.id).rTensor M) := by
-  intro x
-  rw [LinearMap.rTensor_sub, LinearMap.rTensor_id,
-    LinearMap.sub_apply ((shift R S).toLinearMap.rTensor M) LinearMap.id x,
-    LinearMap.id_apply, sub_eq_zero]
+      (((shift R S).toLinearMap - LinearMap.id).rTensor M) := fun x ↦ by
+  have hsub : (((shift R S).toLinearMap - LinearMap.id).rTensor M) x =
+      (shift R S).toLinearMap.rTensor M x - x := by
+    induction x using TensorProduct.inductionOn with
+    | tmul f m =>
+      rw [LinearMap.rTensor_tmul, LinearMap.rTensor_tmul, LinearMap.sub_apply, LinearMap.id_apply,
+        TensorProduct.sub_tmul]
+    | add y z hy hz =>
+      rw [map_add, map_add, hy, hz]
+      abel
+  rw [hsub, sub_eq_zero]
   exact (rTensor_shift_eq_self_iff R S M x).trans LinearMap.mem_range
 
 end Tensor
