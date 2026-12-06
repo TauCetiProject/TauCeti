@@ -48,9 +48,11 @@ absorbed by the Gaussian at a slightly faster rate `c' > c`. Mathlib's
 * `TauCeti.integrable_heatKernel_sub`: the integral converges absolutely for `0 < t`, `4ct < 1`.
 * `TauCeti.gaussWeierstrass_nonneg`, `TauCeti.gaussWeierstrass_le`: positivity and the growth
   bound.
+* `TauCeti.contDiffOn_heatKernel_sub`: on the line, joint smoothness of `(t, x) ↦ K_t(x - y)`
+  for `t > 0`.
 * `TauCeti.contDiffOn_gaussWeierstrass`: on the line, joint smoothness in `(t, x)`.
 * `TauCeti.iteratedFDeriv_gaussWeierstrass`: its derivatives are integrals of derivatives of the
-  kernel.
+  kernel, which are integrable by `TauCeti.integrable_iteratedFDeriv_heatKernel_sub`.
 * `TauCeti.iteratedDeriv_gaussWeierstrass`, `TauCeti.iteratedDeriv_gaussWeierstrass_left`: the
   same for the derivatives in space and in time separately.
 * `TauCeti.contDiff_gaussWeierstrass`: each time slice is smooth in space.
@@ -222,10 +224,14 @@ private theorem exists_one_add_sq_pow_mul_heatKernel_sub_le {t₁ t₂ L : ℝ} 
         rw [hsplit]; ring
     _ ≤ _ := by gcongr
 
+/-- The open half-plane `0 < t` of space-time. -/
+private theorem isOpen_setOf_fst_pos : IsOpen {q : ℝ × ℝ | 0 < q.1} :=
+  isOpen_lt continuous_const continuous_fst
+
 /-- The open region `0 < t`, `4ct < 1` of space-time. -/
 private theorem isOpen_setOf_pos_and_lt :
     IsOpen {p : ℝ × ℝ | 0 < p.1 ∧ 4 * c * p.1 < 1} :=
-  (isOpen_lt continuous_const continuous_fst).inter
+  isOpen_setOf_fst_pos.inter
     (isOpen_lt (continuous_const.mul continuous_fst) continuous_const)
 
 /-- The exponent of the kernel `(t, x) ↦ K_t(x - y)` for `t > 0`: a quadratic polynomial in `y`
@@ -261,10 +267,16 @@ private theorem contDiffOn_heatExponent (y : ℝ) :
   obtain ⟨hA, hB, hC⟩ := contDiffOn_heatExponent_coefficients
   exact (hA.add (contDiffOn_const.mul hB)).add (contDiffOn_const.mul hC)
 
-/-- For `t > 0` the kernel `(t, x) ↦ K_t(x - y)` is smooth. -/
-private theorem contDiffOn_heatKernel_sub (y : ℝ) :
+/-- **Joint smoothness of the heat kernel.** On the half-plane `t > 0` of space-time, the kernel
+`(t, x) ↦ K_t(x - y)` is smooth. -/
+theorem contDiffOn_heatKernel_sub (y : ℝ) :
     ContDiffOn ℝ ∞ (fun q : ℝ × ℝ ↦ heatKernel q.1 (q.2 - y)) {q | 0 < q.1} :=
   (contDiffOn_heatExponent y).exp.congr fun q hq ↦ heatKernel_sub_eq_exp hq q.2 y
+
+/-- The kernel `(t, x) ↦ K_t(x - y)` is smooth at each point with `t > 0`. -/
+private theorem contDiffAt_heatKernel_sub {t : ℝ} (ht : 0 < t) (x y : ℝ) :
+    ContDiffAt ℝ ∞ (fun q : ℝ × ℝ ↦ heatKernel q.1 (q.2 - y)) (t, x) :=
+  (contDiffOn_heatKernel_sub y).contDiffAt (isOpen_setOf_fst_pos.mem_nhds ht)
 
 /-- On a box `[t₁, t₂] × [-L, L]` with `0 < t₁`, the derivatives of `heatExponent y` of order at
 most `n` are bounded by `M (1 + y²)`, with `M` independent of `y`. -/
@@ -272,7 +284,7 @@ private theorem exists_norm_iteratedFDeriv_heatExponent_le {t₁ t₂ L : ℝ} (
     (n : ℕ) : ∃ M, 0 ≤ M ∧ ∀ p ∈ Icc t₁ t₂ ×ˢ Icc (-L) L, ∀ y, ∀ i ≤ n,
       ‖iteratedFDeriv ℝ i (heatExponent y) p‖ ≤ M * (1 + y ^ 2) := by
   set U : Set (ℝ × ℝ) := {q | 0 < q.1}
-  have hU : IsOpen U := isOpen_lt continuous_const continuous_fst
+  have hU : IsOpen U := isOpen_setOf_fst_pos
   obtain ⟨hA, hB, hC⟩ := contDiffOn_heatExponent_coefficients
   set A : ℝ × ℝ → ℝ := fun q ↦ log (4 * π * q.1) * (-1 / 2) - q.2 ^ 2 / (4 * q.1)
   set B : ℝ × ℝ → ℝ := fun q ↦ q.2 / (2 * q.1)
@@ -332,7 +344,7 @@ private theorem exists_norm_iteratedFDeriv_heatKernel_sub_le {t₁ t₂ L : ℝ}
       ‖iteratedFDeriv ℝ n (fun q : ℝ × ℝ ↦ heatKernel q.1 (q.2 - y)) p‖ ≤
         C * exp (-c * y ^ 2) := by
   set U : Set (ℝ × ℝ) := {q | 0 < q.1}
-  have hU : IsOpen U := isOpen_lt continuous_const continuous_fst
+  have hU : IsOpen U := isOpen_setOf_fst_pos
   obtain ⟨M, hM0, hM⟩ := exists_norm_iteratedFDeriv_heatExponent_le (t₂ := t₂) (L := L) ht₁ n
   obtain ⟨C₀, hC₀⟩ := exists_one_add_sq_pow_mul_heatKernel_sub_le (L := L) ht₁ ht₁₂ hct₂ n
   refine ⟨n ! * (M + 1) ^ n * C₀, fun p hp y ↦ ?_⟩
@@ -381,7 +393,7 @@ private theorem aestronglyMeasurable_iteratedFDeriv_heatKernel_sub (i : ℕ) {p 
   simp_rw [htrans]
   refine (ContinuousOn.comp_continuous (s := {q : ℝ × ℝ | 0 < q.1})
     (ContinuousOn.continuousOn_iteratedFDeriv (contDiffOn_heatKernel_sub 0)
-      (isOpen_lt continuous_const continuous_fst) (by exact_mod_cast le_top))
+      isOpen_setOf_fst_pos (by exact_mod_cast le_top))
     (by fun_prop) fun y ↦ ?_).aestronglyMeasurable
   simpa using hp
 
@@ -449,9 +461,9 @@ theorem iteratedFDeriv_gaussWeierstrass (hν : Integrable (fun y ↦ exp (-c * y
   rw [← iteratedFDerivWithin_of_isOpen i hs hps,
     hT.eq_iteratedFDerivWithin_of_uniqueDiffOn (by exact_mod_cast le_top) hs.uniqueDiffOn hps]
 
-/-- The derivatives of `(t, x) ↦ K_t(x - y)` at a point with `0 < t`, `4ct < 1` are
-`ν`-integrable. -/
-private theorem integrable_iteratedFDeriv_heatKernel_sub
+/-- If `y ↦ exp(-c y²)` is `ν`-integrable, then the derivatives of `(t, x) ↦ K_t(x - y)` at a
+point with `0 < t`, `4ct < 1` are `ν`-integrable in `y`. -/
+theorem integrable_iteratedFDeriv_heatKernel_sub
     (hν : Integrable (fun y ↦ exp (-c * y ^ 2)) ν) {p : ℝ × ℝ} (hp : 0 < p.1)
     (hcp : 4 * c * p.1 < 1) (i : ℕ) :
     Integrable (fun y ↦ iteratedFDeriv ℝ i (fun q : ℝ × ℝ ↦ heatKernel q.1 (q.2 - y)) p) ν := by
@@ -462,8 +474,17 @@ private theorem integrable_iteratedFDeriv_heatKernel_sub
 private theorem contDiffAt_gaussWeierstrass (hν : Integrable (fun y ↦ exp (-c * y ^ 2)) ν)
     {t : ℝ} (ht : 0 < t) (hct : 4 * c * t < 1) (x : ℝ) :
     ContDiffAt ℝ ∞ (Function.uncurry (gaussWeierstrass ν)) (t, x) :=
-  (contDiffOn_gaussWeierstrass hν).contDiffAt
-    (isOpen_setOf_pos_and_lt.mem_nhds (show 0 < t ∧ 4 * c * t < 1 from ⟨ht, hct⟩))
+  (contDiffOn_gaussWeierstrass hν).contDiffAt (isOpen_setOf_pos_and_lt.mem_nhds ⟨ht, hct⟩)
+
+/-- Evaluated on vectors, each derivative of the Gauss–Weierstrass integral at a point with `0 < t`,
+`4ct < 1` is the integral of the corresponding derivative of the kernel. -/
+private theorem iteratedFDeriv_gaussWeierstrass_apply
+    (hν : Integrable (fun y ↦ exp (-c * y ^ 2)) ν) {t : ℝ} (ht : 0 < t) (hct : 4 * c * t < 1)
+    (x : ℝ) {m : ℕ} (v : Fin m → ℝ × ℝ) :
+    iteratedFDeriv ℝ m (Function.uncurry (gaussWeierstrass ν)) (t, x) v =
+      ∫ y, iteratedFDeriv ℝ m (fun q : ℝ × ℝ ↦ heatKernel q.1 (q.2 - y)) (t, x) v ∂ν := by
+  rw [iteratedFDeriv_gaussWeierstrass hν ht hct, ContinuousMultilinearMap.integral_apply
+    (integrable_iteratedFDeriv_heatKernel_sub hν ht hct m)]
 
 /-- **Derivatives in space under the integral sign.** If `y ↦ exp(-c y²)` is `ν`-integrable,
 `0 < t` and `4ct < 1`, then `∂ₓᵐ u(t, x) = ∫ K_t⁽ᵐ⁾(x - y) dν(y)`. -/
@@ -474,12 +495,10 @@ theorem iteratedDeriv_gaussWeierstrass (hν : Integrable (fun y ↦ exp (-c * y 
     (by exact_mod_cast le_top)
   simp only [Function.uncurry_apply_pair] at hG
   rw [iteratedDeriv_eq_iteratedFDeriv, hG, ContinuousMultilinearMap.compContinuousLinearMap_apply,
-    iteratedFDeriv_gaussWeierstrass hν ht hct, ContinuousMultilinearMap.integral_apply
-      (integrable_iteratedFDeriv_heatKernel_sub hν ht hct m)]
+    iteratedFDeriv_gaussWeierstrass_apply hν ht hct]
   refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
-  have hF := (((contDiffOn_heatKernel_sub y).contDiffAt
-    ((isOpen_lt continuous_const continuous_fst).mem_nhds (show (0 : ℝ) < (t, x).1 from ht))
-    ).iteratedFDeriv_prod_right m (by exact_mod_cast le_top))
+  have hF := (contDiffAt_heatKernel_sub ht x y).iteratedFDeriv_prod_right m
+    (by exact_mod_cast le_top)
   simp only at hF
   beta_reduce
   rw [show iteratedDeriv m (heatKernel t) (x - y) =
@@ -496,12 +515,10 @@ theorem iteratedDeriv_gaussWeierstrass_left (hν : Integrable (fun y ↦ exp (-c
     (by exact_mod_cast le_top)
   simp only [Function.uncurry_apply_pair] at hG
   rw [iteratedDeriv_eq_iteratedFDeriv, hG, ContinuousMultilinearMap.compContinuousLinearMap_apply,
-    iteratedFDeriv_gaussWeierstrass hν ht hct, ContinuousMultilinearMap.integral_apply
-      (integrable_iteratedFDeriv_heatKernel_sub hν ht hct m)]
+    iteratedFDeriv_gaussWeierstrass_apply hν ht hct]
   refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
-  have hF := (((contDiffOn_heatKernel_sub y).contDiffAt
-    ((isOpen_lt continuous_const continuous_fst).mem_nhds (show (0 : ℝ) < (t, x).1 from ht))
-    ).iteratedFDeriv_prod_left m (by exact_mod_cast le_top))
+  have hF := (contDiffAt_heatKernel_sub ht x y).iteratedFDeriv_prod_left m
+    (by exact_mod_cast le_top)
   simp only at hF
   beta_reduce
   rw [iteratedDeriv_eq_iteratedFDeriv, hF, ContinuousMultilinearMap.compContinuousLinearMap_apply]
