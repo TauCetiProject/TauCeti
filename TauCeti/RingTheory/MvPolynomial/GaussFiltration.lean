@@ -171,6 +171,16 @@ theorem algHom_sub_mem_of_mem_gaussFiltration (χ : MvPolynomial σ R →ₐ[R] 
     exact add_mem (by simpa [add_right_comm _ ε] using mul_mem_graded h_diff (hχ i))
       (by simpa [← add_assoc] using mul_mem_graded hψp (hψ i))
 
+/-- A substitution preserving the weights of variables and the coefficient filtration sends
+level `t` of the Gauss filtration into level `t` of the target filtration. -/
+theorem algHom_mem_of_mem_gaussFiltration (χ : MvPolynomial σ R →ₐ[R] A)
+    (G : ℝ → AddSubgroup A) [SetLike.GradedMonoid G] (hG : Antitone G)
+    {f : MvPolynomial σ R} (hf : f ∈ gaussFiltration F c t)
+    (hχ : ∀ i : σ, χ (X i) ∈ G (c i))
+    (hF : ∀ {s : ℝ} {x : R}, x ∈ F s → algebraMap R A x ∈ G s) : χ f ∈ G t :=
+  (algHom_sub_mem_of_mem_gaussFiltration χ G hG hf hχ χ (ε := 0) le_rfl
+    (fun i ↦ by simp) hF).1
+
 end Filtration
 
 end TauCeti
