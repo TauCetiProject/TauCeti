@@ -34,9 +34,10 @@ This file shows that the intrinsic Floer operator on `M`
 
 * **The Floer operator.** At a point `z` with `u z` where the chart has these properties, the
   coordinate map `φ ∘ u` has Floer operator `dφ_(u z)` applied to the Floer operator of `u`
-  (`TauCeti.SmoothTwoForm.IsNondegenerate.floerOperator_comp`). This is the operator form of
-  `TauCeti.SmoothTwoForm.IsNondegenerate.perturbedFDeriv_comp`, where `J` is now a
-  domain-dependent family of endomorphisms rather than a single almost complex structure.
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.floerOperator_comp`). This adds the `J`-term to
+  `TauCeti.SmoothTwoForm.IsNondegenerate.perturbedFDeriv_comp`, which compares
+  `d(φ ∘ u) - X_K'` with `dφ (du - X_K)` and involves no `J`: the chart hypothesis
+  `dφ ∘ J = J' ∘ dφ` carries `J (∂_t u - X_Kt)` across.
 * **The linearization at a solution.** Let `u_a` be a jointly `C²` family of maps whose member
   `u_q` solves the Floer equation at `z`, let `ξ = ∂_a u_a` at `a = q` be its variation field and
   let `∇` be any torsion-free connection on `M`. Then
