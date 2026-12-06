@@ -274,19 +274,17 @@ theorem tendsto_decreasingRearrangement_of_monotone {f : ℕ → α → ℝ≥0�
     (hlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ f n x) atTop (𝓝 (g x))) (s : ℝ) :
     Tendsto (fun n ↦ μ.decreasingRearrangement (f n) s) atTop
       (𝓝 (μ.decreasingRearrangement g s)) := by
-  -- Replace `f n` by the pointwise monotone running maximum `F n = ⨆ k ≤ n, f k`, which agrees
+  -- Replace `f n` by the pointwise monotone running maximum `partialSups f n`, which agrees
   -- with `f n` almost everywhere and whose supremum is `g` almost everywhere.
-  set F : ℕ → α → ℝ≥0∞ := fun n x ↦ ⨆ k ≤ n, f k x
-  have hFmono : Monotone F := fun m n hmn x ↦ biSup_mono fun _ hk ↦ hk.trans hmn
-  have hFf : ∀ n, F n =ᵐ[μ] f n := fun n ↦ hmono.mono fun x hx ↦
-    le_antisymm (iSup₂_le fun _ hk ↦ hx hk) (le_iSup₂_of_le n le_rfl le_rfl)
-  have hg : g =ᵐ[μ] ⨆ n, F n := (hmono.and hlim).mono fun x hx ↦ by
-    rw [tendsto_nhds_unique hx.2 (tendsto_atTop_iSup hx.1), iSup_apply]
-    exact le_antisymm (iSup_mono fun n ↦ le_iSup₂_of_le n le_rfl le_rfl)
-      (iSup_le fun n ↦ iSup₂_le fun k _ ↦ le_iSup (fun m ↦ f m x) k)
-  rw [μ.decreasingRearrangement_congr_ae hg, μ.decreasingRearrangement_iSup hFmono.directed_le]
+  have hFf : ∀ n, partialSups f n =ᵐ[μ] f n := fun n ↦ hmono.mono fun x hx ↦ by
+    rw [Pi.partialSups_apply, hx.partialSups_eq]
+  have hg : g =ᵐ[μ] ⨆ n, partialSups f n := (hmono.and hlim).mono fun x hx ↦ by
+    rw [tendsto_nhds_unique hx.2 (tendsto_atTop_iSup hx.1), iSup_partialSups_eq, iSup_apply]
+  rw [μ.decreasingRearrangement_congr_ae hg,
+    μ.decreasingRearrangement_iSup (partialSups_monotone f).directed_le]
   simp_rw [← μ.decreasingRearrangement_congr_ae (hFf _)]
-  exact tendsto_atTop_iSup fun m n hmn ↦ μ.decreasingRearrangement_mono (hFmono hmn) s
+  exact tendsto_atTop_iSup fun m n hmn ↦
+    μ.decreasingRearrangement_mono (partialSups_monotone f hmn) s
 
 /-- **Monotone convergence for integrals of the decreasing rearrangement.** If `f n ↑ g` almost
 everywhere, then `∫ (f n)* dν ↑ ∫ g* dν` for every measure `ν` on `ℝ`; for instance
