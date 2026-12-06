@@ -11,6 +11,7 @@ public import TauCeti.Dynamics.Flow.LevelCrossing
 public import TauCeti.Dynamics.Flow.Stable
 import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.Morse.Trajectory
+import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
 # The space of trajectories of `cos θ` on the Klein bottle is the connected double cover
@@ -255,7 +256,7 @@ theorem trajectoryHomeomorph_symm_apply (s : AddCircle (2 : ℝ)) :
   rw [trajectoryHomeomorph, Homeomorph.symm_trans_apply, Homeomorph.symm_trans_apply,
     Homeomorph.symm_symm, Flow.orbitQuotientHomeomorphLevelSlice_symm_apply]
   refine congrArg (Quotient.mk _) (Subtype.ext ?_)
-  simp [Homeomorph.setCongr, Set.equivOfEq_symm_apply]
+  simp [Homeomorph.setCongr_symm_apply]
 
 /-- A trajectory from `C₁` to `C₀` corresponds to `[s]` exactly when it passes through
 `[s, π / 2]`. -/
