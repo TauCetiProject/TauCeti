@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Algebra.Squarefree.Basic
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
-import Mathlib.Data.Fintype.Card
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.RingTheory.Prime
 
@@ -43,8 +42,6 @@ and scalar extension.
   split monic polynomial factors as a product of `natDegree` linear factors `X - C (a i)` indexed
   by `a : Fin f.natDegree → R`, with `a` taking values in `Rˣ` when `f.coeff 0` is a unit and
   injective when `f` is squarefree.
-* `Polynomial.exists_perm_of_prod_X_sub_C_eq_prod_X_sub_C`: over an integral domain `R`, the root
-  tuple of a finite product `∏ i, (X - C (y i))` is unique up to permutation.
 * `Polynomial.Splits.eval_nonpos_of_forall_mem_erase_le`: over an ordered domain, a split
   polynomial with nonnegative leading coefficient is nonpositive between its largest root and the
   remaining ones.
@@ -152,29 +149,6 @@ theorem Splits.exists_eq_prod_X_sub_C_units {R : Type*} [CommRing R] {f : R[X]}
       exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp)
     exact isUnit_of_dvd_unit hroot.dvd_coeff_zero hf_coeff
   exact ⟨fun i ↦ (hunit i).unit, by simpa only [IsUnit.unit_spec] using hfac⟩
-
-/-- **Uniqueness of linear factorization up to permutation.** Over an integral domain `R`, if two
-finite products `∏ i, (X - C (y i))` and `∏ i, (X - C (y' i))` are equal, then `y'` is a
-permutation of `y`. -/
-theorem exists_perm_of_prod_X_sub_C_eq_prod_X_sub_C
-    {R : Type*} [CommRing R] [IsDomain R] {ι : Type*} [Fintype ι]
-    {y y' : ι → R}
-    (h : ∏ i : ι, (X - C (y i)) = ∏ i : ι, (X - C (y' i))) :
-    ∃ σ : Equiv.Perm ι, ∀ i : ι, y' i = y (σ i) := by
-  classical
-  have hroots : Finset.univ.val.map y' = Finset.univ.val.map y := by
-    have hprod (f : ι → R) :
-        ∏ i : ι, (X - C (f i)) = ((Finset.univ.val.map f).map fun t ↦ X - C t).prod := by
-      simp only [Multiset.map_map, Function.comp_def, Finset.prod_map_val]
-    rw [← roots_multiset_prod_X_sub_C (Finset.univ.val.map y'),
-      ← roots_multiset_prod_X_sub_C (Finset.univ.val.map y),
-      ← hprod y', ← hprod y, h]
-  have hfib (a : R) :
-      Fintype.card {i : ι // y' i = a} = Fintype.card {i : ι // y i = a} := by
-    have hc := congrArg (Multiset.count a) hroots
-    simpa [Multiset.count_map, Fintype.card_subtype, eq_comm, Finset.card_def] using hc
-  exact ⟨Equiv.ofFiberEquiv (fun a ↦ Fintype.equivOfCardEq (hfib a)), fun i ↦
-    (Equiv.ofFiberEquiv_map (fun a ↦ Fintype.equivOfCardEq (hfib a)) i).symm⟩
 
 /-- **A split monic squarefree polynomial with unit constant term** over a commutative ring factors
 as a product of distinct linear factors `X - C (a i : R)` indexed by units

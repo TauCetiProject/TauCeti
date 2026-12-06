@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Order.Filter.Basic
 import TauCeti.Algebra.Ring.Hom
+import TauCeti.Data.Fintype.Fiber
 
 /-!
 # Multiplicities of labelled roots
@@ -46,7 +47,9 @@ nonzero polynomials is the sum of the mapped root sums of the factors
 `Polynomial.map_ne_zero_iff_of_eq_C_mul_multiset_prod` and root-multiplicity sum formula
 `Polynomial.rootMultiplicity_map_eq_sum`. If every root of `p` satisfies a predicate and no
 root of `q` does, the roots of `p * q` satisfying it, in any domain extension, are those of `p`
-(`Polynomial.filter_aroots_mul_eq_aroots_left`).
+(`Polynomial.filter_aroots_mul_eq_aroots_left`), and over an integral domain the root tuple of a
+finite product `∏ i, (X - C (y i))` is unique up to permutation
+(`Polynomial.exists_perm_of_prod_X_sub_C_eq_prod_X_sub_C`).
 
 Over an infinite commutative ring `R`, polynomial root counting also implies that no positive
 power sends every nonzero element to `1` (`TauCeti.not_forall_pow_eq_one`), that no two ring
@@ -356,5 +359,22 @@ coefficient of `p` vanishes and its linear coefficient does not. -/
 theorem rootMultiplicity_zero_eq_one_iff {R : Type*} [Ring R] {p : R[X]} :
     p.rootMultiplicity 0 = 1 ↔ p.coeff 0 = 0 ∧ p.coeff 1 ≠ 0 := by
   rw [rootMultiplicity_eq_natTrailingDegree', natTrailingDegree_eq_one_iff]
+
+/-- **Uniqueness of linear factorization up to permutation.** Over an integral domain `R`, if two
+finite products `∏ i, (X - C (y i))` and `∏ i, (X - C (y' i))` are equal, then `y'` is a
+permutation of `y`. -/
+theorem exists_perm_of_prod_X_sub_C_eq_prod_X_sub_C
+    {R : Type*} [CommRing R] [IsDomain R] {ι : Type*} [Fintype ι] {y y' : ι → R}
+    (h : ∏ i : ι, (X - C (y i)) = ∏ i : ι, (X - C (y' i))) :
+    ∃ σ : Equiv.Perm ι, ∀ i : ι, y' i = y (σ i) := by
+  have hroots : Finset.univ.val.map y' = Finset.univ.val.map y := by
+    have hprod (f : ι → R) :
+        ∏ i : ι, (X - C (f i)) = ((Finset.univ.val.map f).map fun t ↦ X - C t).prod := by
+      simp only [Multiset.map_map, Function.comp_def, Finset.prod_map_val]
+    rw [← roots_multiset_prod_X_sub_C (Finset.univ.val.map y'),
+      ← roots_multiset_prod_X_sub_C (Finset.univ.val.map y),
+      ← hprod y', ← hprod y, h]
+  obtain ⟨σ, hσ⟩ := Function.exists_perm_of_map_univ_eq hroots
+  exact ⟨σ, fun i ↦ (congrFun hσ i).symm⟩
 
 end Polynomial
