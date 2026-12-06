@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.Analysis.Polynomial.Norm
 import Mathlib.Algebra.Polynomial.BigOperators
+import Mathlib.RingTheory.Polynomial.GaussNorm
 import TauCeti.Analysis.Polynomial.SupNorm.Basic
 import TauCeti.Analysis.Polynomial.Ultra
 
@@ -30,17 +31,15 @@ polynomials.
 * `Polynomial.supNorm_mul_le`, `Polynomial.supNorm_pow_le`, `Polynomial.supNorm_prod_le`:
   submultiplicativity of `Polynomial.supNorm` over ultrametric seminormed rings.
 * `Polynomial.supNorm_mul`, `Polynomial.supNorm_pow`, `Polynomial.supNorm_prod`:
-  multiplicativity of `Polynomial.supNorm` over ultrametric normed rings with multiplicative norm
-  (Gauss's lemma).
+  multiplicativity of `Polynomial.supNorm` over ultrametric seminormed rings with multiplicative
+  norm (Gauss's lemma).
 * `Polynomial.supNorm_le_supNorm_mul_of_one_le_supNorm`,
   `Polynomial.supNorm_le_supNorm_mul_of_monic`, `Polynomial.supNorm_le_of_dvd_of_monic`:
   monic factors do not decrease `Polynomial.supNorm`.
-* `Polynomial.norm_coeff_le_of_mul_monic`, `Polynomial.norm_coeff_sub_le_of_mul_monic`:
-  cancelling a monic factor from ultrametric coefficient bounds.
 
 ## Attribution
 
-`Polynomial.norm_coeff_le_of_mul_monic` is adapted from `New.norm_coeff_le_of_mul_monic` in
+Adapted from `New.norm_coeff_le_of_mul_monic` in
 `src/Lib/GaloisRep/Main/AttachedRepresentations.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean)
 (commit `cf8d57980d503952316f62ee86a46790e7d60e8c`, Apache 2.0, Copyright 2026 Anthropic, PBC).
@@ -113,40 +112,31 @@ theorem supNorm_mul (p q : K[X]) : (p * q).supNorm = p.supNorm * q.supNorm := by
   by_cases hq : q.supNorm = 0; · simp [hq, supNorm_nonneg]
   have hp_pos : 0 < p.supNorm := lt_of_le_of_ne p.supNorm_nonneg (Ne.symm hp)
   have hq_pos : 0 < q.supNorm := lt_of_le_of_ne q.supNorm_nonneg (Ne.symm hq)
-  have hex_p : ∃ i, ‖p.coeff i‖ = p.supNorm := let ⟨i, hi⟩ := p.exists_eq_supNorm; ⟨i, hi.symm⟩
-  have hex_q : ∃ j, ‖q.coeff j‖ = q.supNorm := let ⟨j, hj⟩ := q.exists_eq_supNorm; ⟨j, hj.symm⟩
-  let i := Nat.find hex_p; let j := Nat.find hex_q
-  have hi_lt : ∀ k < i, ‖p.coeff k‖ < p.supNorm := fun k hk ↦
-    lt_of_le_of_ne (p.le_supNorm k) (Nat.find_min hex_p hk)
-  have hj_lt : ∀ l < j, ‖q.coeff l‖ < q.supNorm := fun l hl ↦
-    lt_of_le_of_ne (q.le_supNorm l) (Nat.find_min hex_q hl)
-  have hmain : ‖p.coeff i * q.coeff j‖ = p.supNorm * q.supNorm := by
-    rw [norm_mul, Nat.find_spec hex_p, Nat.find_spec hex_q]
-  let rest := (Finset.antidiagonal (i + j)).erase (i, j)
-  have hrest : ‖∑ x ∈ rest, p.coeff x.fst * q.coeff x.snd‖ < ‖p.coeff i * q.coeff j‖ := by
-    rw [hmain]
-    rcases rest.eq_empty_or_nonempty with h_empty | h_ne
-    · simpa [h_empty] using mul_pos hp_pos hq_pos
-    · obtain ⟨x, hx_mem, hx_le⟩ :=
-        IsUltrametricDist.exists_norm_finsetSum_le_of_nonempty h_ne
-          (fun x ↦ p.coeff x.fst * q.coeff x.snd)
-      refine hx_le.trans_lt ?_
-      rw [norm_mul]
-      have hne : x ≠ (i, j) := (Finset.mem_erase.mp hx_mem).1
-      have hsum : x.fst + x.snd = i + j := Finset.mem_antidiagonal.mp (Finset.mem_erase.mp hx_mem).2
-      have hx1 : x.fst ≠ i := fun h1 ↦ hne (Prod.ext h1 (by omega))
-      rcases lt_or_gt_of_ne hx1 with h1 | h1
-      · exact mul_lt_mul_of_lt_of_le_of_nonneg_of_pos (hi_lt x.fst h1) (q.le_supNorm x.snd)
-          (norm_nonneg _) hq_pos
-      · exact (mul_le_mul_of_nonneg_right (p.le_supNorm x.fst) (norm_nonneg _)).trans_lt
-          (mul_lt_mul_of_pos_left (hj_lt x.snd (by omega)) hp_pos)
-  have hcoeff : (p * q).coeff (i + j) =
-      p.coeff i * q.coeff j + ∑ x ∈ rest, p.coeff x.fst * q.coeff x.snd := by
-    rw [coeff_mul, ← Finset.add_sum_erase _ _ ((Finset.mem_antidiagonal (a := (i, j))).mpr rfl)]
-  have hnorm : ‖(p * q).coeff (i + j)‖ = p.supNorm * q.supNorm := by
-    rw [hcoeff, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm hrest.ne',
-      max_eq_left hrest.le, hmain]
-  exact hnorm.symm.trans_le ((p * q).le_supNorm (i + j))
+  obtain ⟨i, hi_eq, hi_lt⟩ :=
+    p.exists_min_eq_gaussNorm (SeminormedRing.toRingSeminorm K) zero_le_one
+  obtain ⟨j, hj_eq, hj_lt⟩ :=
+    q.exists_min_eq_gaussNorm (SeminormedRing.toRingSeminorm K) zero_le_one
+  simp only [supNorm] at hp_pos hq_pos ⊢
+  simp only [one_pow, mul_one, SeminormedRing.toRingSeminorm_apply] at hi_eq hi_lt hj_eq hj_lt
+  have hnorm : ‖(p * q).coeff (i + j)‖ = ‖p.coeff i * q.coeff j‖ := by
+    rw [coeff_mul]
+    refine IsUltrametricDist.isNonarchimedean_norm.apply_sum_eq_of_lt
+      (g := fun x : ℕ × ℕ ↦ p.coeff x.fst * q.coeff x.snd) (k := (i, j)) (fun _ ↦ norm_neg _)
+      (Finset.mem_antidiagonal.mpr rfl) fun x hx hne ↦ ?_
+    have hsum : x.fst + x.snd = i + j := Finset.mem_antidiagonal.mp hx
+    have hx1 : x.fst ≠ i := fun h1 ↦ hne (Prod.ext h1 (by omega))
+    dsimp only
+    rw [norm_mul, norm_mul, ← hi_eq, ← hj_eq]
+    rcases lt_or_gt_of_ne hx1 with h1 | h1
+    · exact mul_lt_mul_of_lt_of_le_of_nonneg_of_pos (hi_lt x.fst h1) (q.le_supNorm x.snd)
+        (norm_nonneg _) hq_pos
+    · exact (mul_le_mul_of_nonneg_right (p.le_supNorm x.fst) (norm_nonneg _)).trans_lt
+        (mul_lt_mul_of_pos_left (hj_lt x.snd (by omega)) hp_pos)
+  calc p.gaussNorm (SeminormedRing.toRingSeminorm K) 1 *
+          q.gaussNorm (SeminormedRing.toRingSeminorm K) 1
+      = ‖p.coeff i * q.coeff j‖ := by rw [norm_mul, hi_eq, hj_eq]
+    _ = ‖(p * q).coeff (i + j)‖ := hnorm.symm
+    _ ≤ (p * q).supNorm := (p * q).le_supNorm (i + j)
 
 /-- Over an ultrametric seminormed ring with multiplicative norm and `‖1‖ = 1`,
 `(p ^ n).supNorm = p.supNorm ^ n`. -/
@@ -186,19 +176,6 @@ theorem supNorm_le_of_dvd_of_monic [NormOneClass K] {p q : K[X]} (hp : p.Monic) 
     (h : p ∣ q) : p.supNorm ≤ q.supNorm := by
   obtain ⟨r, rfl⟩ := h
   exact supNorm_le_supNorm_mul_of_monic (hp.of_mul_monic_left hq)
-
-/-- Over an ultrametric seminormed ring with multiplicative norm and `‖1‖ = 1`, if `q` is monic and
-every coefficient of `p * q` has norm at most `η`, then every coefficient of `p` has norm at
-most `η`. -/
-theorem norm_coeff_le_of_mul_monic [NormOneClass K] {p q : K[X]} {η : ℝ} (hq : q.Monic)
-    (h : ∀ i : ℕ, ‖(p * q).coeff i‖ ≤ η) (i : ℕ) : ‖p.coeff i‖ ≤ η :=
-  (p.le_supNorm i).trans ((supNorm_le_supNorm_mul_of_monic hq).trans (supNorm_le_iff.mpr h))
-
-/-- Over an ultrametric seminormed ring with multiplicative norm and `‖1‖ = 1`, cancelling a common
-monic factor preserves uniform coefficient bounds on differences of polynomials. -/
-theorem norm_coeff_sub_le_of_mul_monic [NormOneClass K] {p₁ p₂ q : K[X]} {η : ℝ} (hq : q.Monic)
-    (h : ∀ i : ℕ, ‖(p₁ * q - p₂ * q).coeff i‖ ≤ η) (i : ℕ) : ‖(p₁ - p₂).coeff i‖ ≤ η :=
-  norm_coeff_le_of_mul_monic hq (by simpa [sub_mul] using h) i
 
 end NormMulClass
 

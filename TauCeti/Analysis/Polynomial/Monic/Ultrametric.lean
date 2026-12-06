@@ -10,7 +10,8 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.Ultra
 import Mathlib.Analysis.Polynomial.Norm
-import Mathlib.RingTheory.Polynomial.GaussNorm
+import TauCeti.Analysis.Polynomial.SupNorm.Basic
+import TauCeti.Analysis.Polynomial.SupNorm.Ultrametric
 import TauCeti.Analysis.Polynomial.Ultra
 
 /-!
@@ -53,33 +54,22 @@ namespace Polynomial.Monic
 
 open IsUltrametricDist
 
-section NormedRing
+section SeminormedRing
 
-variable {R : Type*} [NormedRing R] [NormMulClass R] [IsUltrametricDist R]
+variable {R : Type*} [SeminormedRing R] [NormMulClass R] [IsUltrametricDist R]
 
-/-- Over an ultrametric normed ring with multiplicative norm, if `q` is monic and every
+/-- Over an ultrametric seminormed ring with multiplicative norm, if `q` is monic and every
 coefficient of `p * q` has norm at most `η`, then every coefficient of `p` has norm at most
 `η`. -/
 theorem norm_coeff_le_of_mul {p q : R[X]} {η : ℝ} (hq : q.Monic)
     (h : ∀ i, ‖(p * q).coeff i‖ ≤ η) (i : ℕ) : ‖p.coeff i‖ ≤ η := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · simpa [Subsingleton.elim (p.coeff i) ((p * q).coeff 0)] using h 0
-  · have := NormMulClass.toNormOneClass (α := R)
-    let v : AbsoluteValue R ℝ := (NormMulClass.isAbsoluteValue_norm (α := R)).toAbsoluteValue
-    have hv_le (f : R[X]) (k : ℕ) : ‖f.coeff k‖ ≤ f.gaussNorm v 1 := by
-      simpa [v, IsAbsoluteValue.toAbsoluteValue_apply] using f.le_gaussNorm v zero_le_one k
-    obtain ⟨j, hj⟩ := (p * q).exists_eq_gaussNorm v 1
-    calc ‖p.coeff i‖ = ‖p.coeff i‖ * ‖q.coeff q.natDegree‖ := by
-          rw [hq.coeff_natDegree, norm_one, mul_one]
-      _ ≤ p.gaussNorm v 1 * q.gaussNorm v 1 :=
-          mul_le_mul (hv_le p i) (hv_le q q.natDegree) (norm_nonneg _)
-            (p.gaussNorm_nonneg v zero_le_one)
-      _ = (p * q).gaussNorm v 1 :=
-          (Polynomial.gaussNorm_mul (v := v) isNonarchimedean_norm one_pos p q).symm
-      _ = ‖(p * q).coeff j‖ := by simpa [v, IsAbsoluteValue.toAbsoluteValue_apply] using hj
-      _ ≤ η := h j
+  by_cases h1 : ‖(1 : R)‖ = 0
+  · have hzero (r : R) : ‖r‖ = 0 := by rw [← mul_one r, norm_mul, h1, mul_zero]
+    simpa [hzero] using h 0
+  · have : NormOneClass R := ⟨mul_left_cancel₀ h1 (by rw [← norm_mul, mul_one, mul_one])⟩
+    exact (p.le_supNorm i).trans ((supNorm_le_supNorm_mul_of_monic hq).trans (supNorm_le_iff.mpr h))
 
-/-- Over an ultrametric normed ring with multiplicative norm, if `q` is monic and every
+/-- Over an ultrametric seminormed ring with multiplicative norm, if `q` is monic and every
 coefficient of `p * q` has norm strictly less than `η`, then every coefficient of `p` has norm
 strictly less than `η`. -/
 theorem norm_coeff_lt_of_mul {p q : R[X]} {η : ℝ} (hq : q.Monic)
@@ -87,7 +77,7 @@ theorem norm_coeff_lt_of_mul {p q : R[X]} {η : ℝ} (hq : q.Monic)
   obtain ⟨j, hj⟩ := (p * q).exists_eq_supNorm
   exact (hq.norm_coeff_le_of_mul (fun k ↦ hj ▸ (p * q).le_supNorm k) i).trans_lt (h j)
 
-end NormedRing
+end SeminormedRing
 
 /-- Over an ultrametric normed field, if `q` is monic, `r` has coefficients of norm at most `1`,
 `p * q` and `p' * q` are both coefficientwise within `< 1` of `r`, and `1 ≤ ‖p'.eval x‖` at a point
