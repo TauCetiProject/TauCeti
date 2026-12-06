@@ -120,16 +120,11 @@ theorem invariants_toRepresentation_cyclicSubrepresentation_eq_span {x : V}
     (hx : ∀ g : G, ρ.uOperator C hC g x ∈ Submodule.span A {x}) :
     invariants ((ρ.cyclicSubrepresentation x).toRepresentation.comp C.subtype) =
       Submodule.span A {⟨x, mem_cyclicSubrepresentation_self x⟩} := by
-  ext ⟨v, hv⟩
-  have hv_iff :
-      (⟨v, hv⟩ : ρ.cyclicSubrepresentation x) ∈
-          invariants ((ρ.cyclicSubrepresentation x).toRepresentation.comp C.subtype) ↔
-        v ∈ (ρ.cyclicSubrepresentation x).toSubmodule ⊓ invariants (ρ.comp C.subtype) := by
-    simp only [mem_invariants, MonoidHom.comp_apply, Subgroup.coe_subtype,
-      Subrepresentation.toRepresentation_apply, Subtype.ext_iff, Submodule.mem_inf]
-    exact ⟨fun h ↦ ⟨hv, h⟩, fun ⟨_, h⟩ ↦ h⟩
-  rw [hv_iff, cyclicSubrepresentation_inf_invariants_eq_span hxC hx]
-  simp [Submodule.mem_span_singleton, Subtype.ext_iff]
+  apply Submodule.map_injective_of_injective
+    (ρ.cyclicSubrepresentation x).toSubmodule.injective_subtype
+  rw [map_subtype_invariants_toRepresentation_comp (ρ.cyclicSubrepresentation x) C.subtype,
+    inf_comm, cyclicSubrepresentation_inf_invariants_eq_span hxC hx, Submodule.map_span,
+    Set.image_singleton, Submodule.coe_subtype]
 
 /-- For a compact subgroup `C` of invertible pro-order with `C ∩ g C g⁻¹` open in `C` and
 `x ∈ V^C`, if `[C g C] x ∈ A ∙ x` then `U_g x ∈ A ∙ x`. -/
@@ -165,11 +160,8 @@ theorem inf_invariants_eq_bot_of_lt_cyclicSubrepresentation {x : V}
   obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hv_span
   by_cases hc : c = 0
   · simp [hc]
-  · exfalso
-    have hxM : x ∈ M := by
-      have h := M.toSubmodule.smul_mem c⁻¹ hvM
-      rwa [inv_smul_smul₀ hc] at h
-    exact hM.not_ge (cyclicSubrepresentation_le_iff.mpr hxM)
+  · exact absurd (cyclicSubrepresentation_le_iff.mpr ((M.toSubmodule.smul_mem_iff hc).mp hvM))
+      hM.not_ge
 
 /-- Over a field, if `U_g x ∈ A ∙ x` for all `g : G`, then the averaging projector `e_C` vanishes on
 every proper subrepresentation `M < V_x`. -/
