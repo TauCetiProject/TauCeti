@@ -393,6 +393,48 @@ theorem extendGL_apply_of_notMem (g : GL ι (CompletionsAt E S)) (i j : ι)
   · simp only [Matrix.one_apply_ne h, FiniteAdeleRing.Away.zero_apply,
       FiniteAdeleRing.zero_apply]
 
+/-- An entry of `g` agrees with the identity entry exactly when its extension does. -/
+@[simp]
+theorem extendGL_entry_eq_one_iff (g : GL ι (CompletionsAt E S)) (i j : ι) :
+    (extendGL S ι g : Matrix ι ι 𝔸ᶠ[E]) i j = (1 : Matrix ι ι 𝔸ᶠ[E]) i j ↔
+      (g : Matrix ι ι (CompletionsAt E S)) i j = (1 : Matrix ι ι (CompletionsAt E S)) i j := by
+  have h (w : ↥(conjClosure S)) :
+      (1 : Matrix ι ι (CompletionsAt E S)) i j w = (1 : Matrix ι ι 𝔸ᶠ[E]) i j w.val := by
+    have h₁ : (1 : Matrix ι ι 𝔸ᶠ[E]).map (restrict S) = 1 :=
+      Matrix.map_one _ (map_zero _) (map_one _)
+    calc
+      _ = restrict S ((1 : Matrix ι ι 𝔸ᶠ[E]) i j) w := by
+        simpa only [Matrix.map_apply] using
+          congrArg (fun M : Matrix ι ι (CompletionsAt E S) ↦ M i j w) h₁.symm
+      _ = _ := restrict_apply _ _
+  refine ⟨fun he ↦ ext fun w ↦ ?_, fun he ↦ FiniteAdeleRing.ext E fun w ↦ ?_⟩
+  · exact (extendGL_apply_of_mem g i j w.property).symm.trans
+      ((congrArg (fun a : 𝔸ᶠ[E] ↦ a w.val) he).trans (h w).symm)
+  · by_cases hw : w ∈ conjClosure S
+    · exact (extendGL_apply_of_mem g i j hw).trans
+        ((congrArg (fun a : CompletionsAt E S ↦ a ⟨w, hw⟩) he).trans (h ⟨w, hw⟩))
+    · exact extendGL_apply_of_notMem g i j hw
+
+/-- Restricting an invertible matrix extended by the identity recovers the original matrix. -/
+@[simp]
+theorem map_restrict_extendGL (g : GL ι (CompletionsAt E S)) :
+    GeneralLinearGroup.map (restrict S) (extendGL S ι g) = g := by
+  refine Units.ext <| Matrix.ext fun i j ↦ ext fun w ↦ ?_
+  rw [GeneralLinearGroup.map_apply, restrict_apply, extendGL_apply_of_mem g i j w.property]
+
+/-- The extension of an invertible matrix projects to the identity outside `T`. -/
+@[simp]
+theorem map_proj_extendGL_of_notMem (g : GL ι (CompletionsAt E S))
+    {w : HeightOneSpectrum (𝓞 E)} (hw : w ∉ conjClosure S) :
+    GeneralLinearGroup.map (↑(FiniteAdeleRing.proj E w).toAlgHom : 𝔸ᶠ[E] →+* w.adicCompletion E)
+      (extendGL S ι g) = 1 := by
+  rw [← GeneralLinearGroup.map_one
+    (↑(FiniteAdeleRing.proj E w).toAlgHom : 𝔸ᶠ[E] →+* w.adicCompletion E)]
+  refine Units.ext <| Matrix.ext fun i j ↦ ?_
+  simpa only [GeneralLinearGroup.map_apply, Units.val_one,
+    RingHom.coe_coe, ContinuousAlgHom.coe_coe, FiniteAdeleRing.proj_apply] using
+    extendGL_apply_of_notMem g i j hw
+
 variable (S ι) in
 /-- The extension by the identity `GL_n(E_T) → GL_n(𝔸_f)` is continuous. -/
 @[fun_prop]
