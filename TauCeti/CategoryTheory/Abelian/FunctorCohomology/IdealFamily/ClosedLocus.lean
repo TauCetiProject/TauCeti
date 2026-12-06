@@ -60,12 +60,13 @@ theorem eq_zero_of_whiskerRight_botLocus_comp_eq_zero (G : C ⥤ AddCommGrpCat.{
   have hfx := congrArg (fun w ↦ w.app d (AddCommGrpCat.freeMk ⟨R.map f r, hmem⟩)) hu0
   have hnat : (I.toZerosCoeff G).app d (G.map f x) =
       u.app d (AddCommGrpCat.freeMk (R.map f r)) := by
-    rw [NatTrans.naturality_apply (I.toZerosCoeff G) f x, hx,
-      ← NatTrans.naturality_apply u f (AddCommGrpCat.freeMk r), Functor.comp_map,
-      AddCommGrpCat.free_map_apply]
-  rw [NatTrans.comp_app, Functor.whiskerRight_app, ConcreteCategory.comp_apply,
-    AddCommGrpCat.free_map_apply, NatTrans.app_zero, AddCommGrpCat.zero_apply] at hfx
-  simpa [hnat] using hfx
+    rw [NatTrans.naturality_apply (I.toZerosCoeff G) f x, hx, ← NatTrans.naturality_apply u f]
+    exact congrArg (u.app d) (AddCommGrpCat.free_map_apply (R.map f) r)
+  simp only [NatTrans.comp_app, Functor.whiskerRight_app, ConcreteCategory.comp_apply,
+    NatTrans.app_zero, AddCommGrpCat.zero_apply] at hfx
+  rw [AddCommGrpCat.free_map_apply] at hfx
+  rw [hnat, map_zero]
+  exact hfx
 
 /-- In degree `0`, restriction from any functor `R : C ⥤ Type w` to `I.botLocus.preimage y` is
 injective on `Ext⁰(-, I.zerosCoeff G)`. -/

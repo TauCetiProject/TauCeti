@@ -311,8 +311,8 @@ theorem exists_notMem_map_eq_zero_or_eq_top (G : C ⥤ AddCommGrpCat.{w})
 theorem preimage_botLocus_eq_killingMaps (c : C)
     (y : coyoneda.obj (Opposite.op c) ⟶ (Functor.const C).obj PUnit.{v + 1}) :
     (I.botLocus.{v}).preimage y = killingMaps ι (I.ideal c) := by
-  ext d f; rw [Subfunctor.preimage_obj, Set.mem_preimage, I.mem_botLocus_iff,
-    I.mem_killingMaps_iff_ideal_eq_bot]
+  ext d f
+  simp [I.mem_botLocus_iff, I.mem_killingMaps_iff_ideal_eq_bot]
 
 end IdealFamily
 
