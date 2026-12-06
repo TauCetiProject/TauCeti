@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.CliffordAlgebra.SpinC.MaurerCartan
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.SpinC
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Gauge
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection
 
@@ -14,9 +15,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection
 
 Let `P` be a smooth principal `Spinᶜ(n)`-bundle over `B`. A smooth map `u : B → U(1)` acts on `P`
 through the central circle `z ↦ [1, z]` of `Spinᶜ(n)`, by the gauge transformation
-`p ↦ p · [1, u(π p)]` (`CliffordAlgebra.spinCGroup.centralGauge`). Since `[1, z]` is central, this
-is a gauge transformation, and `u ↦ [1, u ∘ π]` is a group homomorphism from the smooth
-circle-valued maps into the gauge group, compatible with products and inverses.
+`p ↦ p · [1, u(π p)]` (`CliffordAlgebra.spinCGroup.centralGauge`, defined in
+`TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.SpinC`), a group homomorphism from the
+smooth circle-valued maps into the gauge group, compatible with products and inverses.
 
 **Action on connection forms.** The gauge transformation `Φ_u` changes a connection form `A` by
 `Φ_u^* A = Ad(u⁻¹) A + u^* θ`. The adjoint action of a central element is trivial, and the pullback
@@ -50,11 +51,6 @@ on spinors
 `∇_(A - 2 u⁻¹ du) (u² λ) = u² ∇_A λ` on the determinant line
 (`spinCGroup.covariantDerivative_add_mpullback_proj_realDetLiftForm_circleLogDeriv_smul`),
 where the `Spinᶜ` connections are indexed by the connections they induce on `L`.
-
-## Main definitions
-
-* `CliffordAlgebra.spinCGroup.centralGauge n hQ P`: the gauge transformation `[1, u ∘ π]` of a
-  smooth map `u : B → U(1)`, as a group homomorphism into the gauge group of `P`.
 
 ## Main results
 
@@ -90,46 +86,6 @@ local notation "SpinC" => spinCGroup (realCliffordForm 4 0) hpos
 local notation "I" => ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel 4) (𝓡 1)
 
 attribute [local instance] finrank_real_complex_fact'
-
-namespace CliffordAlgebra.spinCGroup
-
-/-! ### The gauge transformations of the central circle -/
-
-section CentralGauge
-
-variable (n : ℕ) (hQ : realCliffordForm n 0 ≠ 0)
-  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
-  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
-  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B]
-  (P : B → Type*) [TopologicalSpace (TotalSpace (spinCGroup (realCliffordForm n 0) hQ) P)]
-  [∀ x, TopologicalSpace (P x)] [FiberBundle (spinCGroup (realCliffordForm n 0) hQ) P]
-  [∀ x, MulAction (spinCGroup (realCliffordForm n 0) hQ)ᵐᵒᵖ (P x)]
-
-/-- The **central gauge transformation** of a smooth map `u : B → U(1)`: the gauge transformation
-`p ↦ p · [1, u(π p)]` of a principal `Spinᶜ(n)`-bundle `P`, through the central circle
-`z ↦ [1, z]`. It is a group homomorphism from the smooth circle-valued maps on the base into the
-gauge group. -/
-def centralGauge : C^∞⟮IB, B; 𝓡 1, Circle⟯ →*
-    gaugeGroup (spinCGroup (realCliffordForm n 0) hQ) P IB
-      (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)) where
-  toFun u := ⟨(ofCircle _ hQ ∘ u) ∘ ManifoldTotalSpace.proj _ P,
-    comp_proj_mem_gaugeGroup ((contMDiff_realOfCircle n hQ).comp u.contMDiff)
-      fun _ ↦ ofCircle_mem_center _ hQ _⟩
-  map_one' := Subtype.ext <| funext fun _ ↦ by simp
-  map_mul' u v := Subtype.ext <| funext fun _ ↦ by simp
-
-/-- The central gauge transformation of `u` takes the value `[1, u(π x)]` at `x`. -/
-@[simp]
-theorem centralGauge_apply (u : C^∞⟮IB, B; 𝓡 1, Circle⟯)
-    (x : ManifoldTotalSpace (spinCGroup (realCliffordForm n 0) hQ) P) :
-    (centralGauge n hQ P u : ManifoldTotalSpace (spinCGroup (realCliffordForm n 0) hQ) P →
-        spinCGroup (realCliffordForm n 0) hQ) x =
-      ofCircle _ hQ (u (ManifoldTotalSpace.proj _ P x)) :=
-  (rfl)
-
-end CentralGauge
-
-end CliffordAlgebra.spinCGroup
 
 /-! ### The action on connection forms -/
 
@@ -187,6 +143,14 @@ theorem mpullback_gaugeMap_centralGauge
     spinCGroup.leftMaurerCartanForm_apply_mfderiv_ofCircle n hQ u _
       (mfderiv (IB.prod (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))) IB
         (ManifoldTotalSpace.proj _ P) x v)
+  -- The gauge function of `u` is `[1, u ∘ π]`.
+  have hcoe : (spinCGroup.centralGauge n hQ P u :
+      ManifoldTotalSpace (spinCGroup (realCliffordForm n 0) hQ) P →
+        spinCGroup (realCliffordForm n 0) hQ) =
+      (fun b ↦ spinCGroup.ofCircle _ hQ (u b)) ∘ ManifoldTotalSpace.proj _ P :=
+    funext (spinCGroup.centralGauge_apply n hQ P u)
+  rw [← hcoe, ← spinCGroup.centralGauge_apply n hQ P u x] at hθ
+  rw [← spinCGroup.centralGauge_apply n hQ P u x] at hAd
   have hR : (A + SmoothForm.mpullback
       (ManifoldTotalSpace.proj (spinCGroup (realCliffordForm n 0) hQ) P)
       (ManifoldTotalSpace.contMDiff_proj ∞ _ P IB _)
