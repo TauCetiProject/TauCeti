@@ -30,10 +30,14 @@ map annihilating `𝔭` (`FrobeniusCongruence.fiberCancels_of_spec_map_comp_eq`)
 
 * `TauCeti.AlgebraicGeometry.FrobeniusCongruence`,
   `TauCeti.AlgebraicGeometry.frobeniusCongruence_def`,
+  `TauCeti.AlgebraicGeometry.FrobeniusCongruence.mono_set`,
+  `TauCeti.AlgebraicGeometry.frobeniusCongruence_span_iff`,
   `TauCeti.AlgebraicGeometry.FrobeniusCongruence.postcomp`,
   `TauCeti.AlgebraicGeometry.FrobeniusCongruence.precomp`: Frobenius congruence relations
-  modulo `𝔴 ⊆ R`,
-  their defining equivalence, and functoriality in `W` and `Y`.
+  modulo `𝔴 ⊆ R`, their defining equivalence, modulus monotonicity/ideal-span equivalence, and
+  functoriality in `W` and `Y`.
+* `TauCeti.AlgebraicGeometry.spec_map_comp_iterateFrobenius`: `Spec.map` commutes with
+  `iterateFrobenius` along a ring homomorphism precomposed with another ring homomorphism.
 * `TauCeti.AlgebraicGeometry.FrobeniusCongruence.fiberCancels_quotient`,
   `TauCeti.AlgebraicGeometry.FrobeniusCongruence.fiberCancels_of_spec_map_comp_eq`: propagation
   to prime
@@ -79,7 +83,36 @@ theorem frobeniusCongruence_def {m : I → ℤ} {𝔴 : Set R} {p : ℕ} [Fact p
           Spec.map (CommRingCat.ofHom (iterateFrobenius k p (a i))) ≫ x ≫ (u i).left :=
   Iff.rfl
 
+/-- `Spec.map` commutes with `iterateFrobenius` along a ring homomorphism `f : A →+* B`
+precomposed with `g : C →+* A`. -/
+theorem spec_map_comp_iterateFrobenius {A B C : CommRingCat.{u}} (p : ℕ) [Fact p.Prime]
+    [CharP A p] [CharP B p] (n : ℕ) (f : A →+* B) (g : C →+* A) :
+    Spec.map (CommRingCat.ofHom f) ≫
+        Spec.map (CommRingCat.ofHom ((iterateFrobenius A p n).comp g)) =
+      Spec.map (CommRingCat.ofHom (iterateFrobenius B p n)) ≫
+        Spec.map (CommRingCat.ofHom (f.comp g)) := by
+  rw [← Spec.map_comp, ← Spec.map_comp]
+  congr 1
+  apply CommRingCat.hom_ext
+  simpa only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_assoc] using
+    congrArg (·.comp g) (f.iterateFrobenius_comm p n)
+
 namespace FrobeniusCongruence
+
+/-- Enlarging the vanishing set `𝔴` weakens the Frobenius congruence condition. -/
+theorem mono_set {m : I → ℤ} {𝔴 𝔴' : Set R} {p : ℕ} [Fact p.Prime] {a : I → ℕ}
+    {u : I → (W ⟶ Y)} (h : FrobeniusCongruence m 𝔴 p a u) (h𝔴 : 𝔴 ⊆ 𝔴') :
+    FrobeniusCongruence m 𝔴' p a u := fun k _ _ x hx ↦
+  h k x fun r hr ↦ hx r (h𝔴 hr)
+
+/-- A Frobenius congruence modulo `Ideal.span 𝔴` is equivalent to one modulo `𝔴`. -/
+theorem _root_.TauCeti.AlgebraicGeometry.frobeniusCongruence_span_iff {m : I → ℤ} {𝔴 : Set R}
+    {p : ℕ} [Fact p.Prime] {a : I → ℕ} {u : I → (W ⟶ Y)} :
+    FrobeniusCongruence m (Ideal.span 𝔴 : Set R) p a u ↔ FrobeniusCongruence m 𝔴 p a u := by
+  refine ⟨fun h k _ _ x hx ↦ h k x fun r hr ↦ ?_, fun h ↦ h.mono_set Ideal.subset_span⟩
+  have hker : Ideal.span 𝔴 ≤ RingHom.ker (Spec.preimage (x ≫ W.hom)).hom :=
+    Ideal.span_le.mpr fun s hs ↦ hx s hs
+  exact hker hr
 
 /-- Postcomposing `u i : W ⟶ Y` with `g : Y ⟶ Z` over `Spec R` preserves Frobenius congruences. -/
 theorem postcomp {Z : Over (Spec R)} {m : I → ℤ} {𝔴 : Set R} {p : ℕ} [Fact p.Prime] {a : I → ℕ}
@@ -124,13 +157,9 @@ theorem fiberCancels_quotient {p : ℕ} [Fact p.Prime] {m : I → ℤ} {a : I �
           (Ideal.Quotient.mk 𝔭))) =
         Spec.map (CommRingCat.ofHom (iterateFrobenius K p (a l))) ≫
           Spec.map (CommRingCat.ofHom (algebraMap T K)) := by
-    rw [← Spec.map_comp, ← Spec.map_comp]
-    congr 1
-    apply CommRingCat.hom_ext
-    simpa only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_assoc,
-      IsScalarTower.algebraMap_eq T (T ⧸ 𝔭) K, Ideal.Quotient.algebraMap_eq] using
-      congrArg (·.comp (Ideal.Quotient.mk 𝔭))
-        ((algebraMap (T ⧸ 𝔭) K).iterateFrobenius_comm p (a l))
+    simpa only [ι, IsScalarTower.algebraMap_eq T (T ⧸ 𝔭) K, Ideal.Quotient.algebraMap_eq] using
+      spec_map_comp_iterateFrobenius (A := CommRingCat.of (T ⧸ 𝔭)) (B := CommRingCat.of K)
+        (C := T) p (a l) (algebraMap (T ⧸ 𝔭) K) (Ideal.Quotient.mk 𝔭)
   have h_pull : ι ≫ q i = ι ≫ q i' := by
     simpa only [q, Category.assoc, reassoc_of% frob_comm] using heq
   have h_base : q i ≫ Y.hom = q i' ≫ Y.hom :=
@@ -155,14 +184,20 @@ theorem fiberCancels_of_spec_map_comp_eq {p : ℕ} [Fact p.Prime] {m : I → ℤ
         Spec.map (CommRingCat.ofHom lift) ≫
           Spec.map (CommRingCat.ofHom ((iterateFrobenius (T ⧸ 𝔮) p (a i)).comp
             (Ideal.Quotient.mk 𝔮))) ≫ t ≫ (u i).left := by
-    have h_ring : β ≫ CommRingCat.ofHom ((iterateFrobenius D p (a i)).comp ρ) =
-        CommRingCat.ofHom ((iterateFrobenius (T ⧸ 𝔮) p (a i)).comp (Ideal.Quotient.mk 𝔮)) ≫
-          CommRingCat.ofHom lift := by
-      apply CommRingCat.hom_ext
-      simpa only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_assoc,
-        lift, Ideal.Quotient.lift_comp_mk] using
-        (congrArg (·.comp (Ideal.Quotient.mk 𝔮)) (lift.iterateFrobenius_comm p (a i))).symm
-    rw [← hβ]; simp only [Category.assoc, ← Spec.map_comp_assoc, h_ring]
+    have h_comm : Spec.map (CommRingCat.ofHom lift) ≫
+        Spec.map (CommRingCat.ofHom ((iterateFrobenius (T ⧸ 𝔮) p (a i)).comp
+          (Ideal.Quotient.mk 𝔮))) =
+        Spec.map (CommRingCat.ofHom (iterateFrobenius D p (a i))) ≫
+          Spec.map (CommRingCat.ofHom (ρ.comp β.hom)) := by
+      simpa only [lift, Ideal.Quotient.lift_comp_mk] using
+        spec_map_comp_iterateFrobenius (A := CommRingCat.of (T ⧸ 𝔮))
+          (B := CommRingCat.of D) (C := T) p (a i) lift (Ideal.Quotient.mk 𝔮)
+    have h_split : Spec.map (CommRingCat.ofHom ((iterateFrobenius D p (a i)).comp ρ)) ≫
+        Spec.map β = Spec.map (CommRingCat.ofHom (iterateFrobenius D p (a i))) ≫
+          Spec.map (CommRingCat.ofHom (ρ.comp β.hom)) := by
+      rw [← Spec.map_comp, ← Spec.map_comp]
+      exact congrArg Spec.map (CommRingCat.hom_ext (by simp [RingHom.comp_assoc]))
+    rw [← hβ, ← Category.assoc, ← Category.assoc, h_split, ← h_comm, Category.assoc, Category.assoc]
   simp_rw [h_point]
   exact (h.fiberCancels_quotient t 𝔮 h𝔴).comp (Spec.map (CommRingCat.ofHom lift) ≫ ·)
 
