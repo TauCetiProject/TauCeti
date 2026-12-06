@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Count
 public import TauCeti.MeasureTheory.Function.Lp.Norm
 public import TauCeti.MeasureTheory.Function.Lp.Operator.TensorExtension.Basic
+import Mathlib.Algebra.Order.Group.Pointwise.Bounds
 import Mathlib.MeasureTheory.Function.SimpleFuncDense
 import TauCeti.Algebra.Order.Group.DimensionGroup.Basic
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
@@ -17,21 +18,27 @@ import TauCeti.MeasureTheory.Function.Lp.Order
 /-!
 # Positive majorants from `ℓ¹`-valued extensions
 
-Let `T : Lᵖ(μ) → L^q(ν)` be a bounded operator between scalar Lebesgue spaces over `𝕜 = ℝ` or `ℂ`,
-and write `ℓ¹` for `L¹(ℕ, count)`. If `T` has a tensor extension `T_{ℓ¹}` to `ℓ¹`-valued functions,
-then it is bounded on finite `ℓ¹`-sums
+Let `T : Lᵖ(μ) → L^q(ν)` be a bounded operator between scalar Lebesgue spaces over a nontrivially
+normed field `𝕜`, and write `ℓ¹` for `L¹(ℕ, count)`. If `T` has a tensor extension to `ℓ¹`-valued
+functions, write `T_{ℓ¹}` for the extension `T.tensorExtension ℓ¹` (the unique one when `p < ∞`;
+for `p = ∞` a chosen one). Then `T` is bounded on finite `ℓ¹`-sums
 (`ContinuousLinearMap.HasTensorExtension.norm_sum_normLp_le`):
 
 `‖∑ᵢ |T φᵢ|‖_{L^q} ≤ ‖T_{ℓ¹}‖ ‖∑ᵢ |φᵢ|‖_{Lᵖ}`.
 
-For `1 ≤ p, q < ∞` it then has a **positive majorant**
-(`ContinuousLinearMap.HasTensorExtension.exists_positive_majorant`): a positive real operator
-`D : Lᵖ(μ; ℝ) → L^q(ν; ℝ)` with `‖D‖ ≤ ‖T_{ℓ¹}‖` and `|T φ| ≤ D |φ|` almost everywhere for every
-`φ`. The majorant is the modulus of `T` given by the Riesz–Kantorovich formula: for `u ≥ 0`, `D u`
-is the least upper bound in `L^q` of the sums `∑ⱼ |T uⱼ|` over the finite decompositions
-`u = ∑ⱼ uⱼ` into nonnegative parts, and `D f = D f⁺ - D f⁻` in general. This least upper bound
-exists because nonempty directed families of nonnegative classes with bounded norms in `L^q`,
-`q < ∞`, have one (`MeasureTheory.Lp.exists_isLUB_mem_closure_of_directedOn`).
+For `𝕜 = ℝ` or `ℂ` and `1 ≤ p, q < ∞`, such a bound with any constant `C ≥ 0` in place of
+`‖T_{ℓ¹}‖` gives a **positive majorant**
+(`ContinuousLinearMap.exists_positive_majorant_of_norm_sum_normLp_le`): a positive real operator
+`D : Lᵖ(μ; ℝ) → L^q(ν; ℝ)` with `‖D‖ ≤ C` and `|T φ| ≤ D |φ|` almost everywhere for every `φ`. In
+particular a tensor extension to `ℓ¹` gives one with `‖D‖ ≤ ‖T_{ℓ¹}‖`
+(`ContinuousLinearMap.HasTensorExtension.exists_positive_majorant`). These theorems assert only the
+existence of such a `D`, its positivity, the norm bound and the domination.
+
+The witness `D` is built privately from the Riesz–Kantorovich formula: for `u ≥ 0`, `D u` is the
+least upper bound in `L^q` of the sums `∑ⱼ |T uⱼ|` over the finite decompositions `u = ∑ⱼ uⱼ` into
+nonnegative parts, and `D f = D f⁺ - D f⁻` in general. This least upper bound exists because
+nonempty directed families with bounded norms in `L^q`, `q < ∞`, have one
+(`MeasureTheory.Lp.exists_isLUB_mem_closure_of_directedOn`).
 
 ## References
 
@@ -48,12 +55,14 @@ open scoped ENNReal
 
 namespace ContinuousLinearMap
 
-variable {𝕜 S R : Type*} [RCLike 𝕜] [MeasurableSpace S] [MeasurableSpace R]
+variable {𝕜 S R : Type*} [MeasurableSpace S] [MeasurableSpace R]
   {μ : Measure S} {ν : Measure R} {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
 
 /-! ### The `ℓ¹` bound -/
 
 section LpOne
+
+variable [NontriviallyNormedField 𝕜]
 
 variable (𝕜) in
 /-- The `n`-th unit vector of `ℓ¹ = L¹(ℕ, count)`. -/
@@ -93,9 +102,9 @@ private theorem norm_sum_toSpanSingleton_compLp {ι T : Type*} [Fintype ι] [Mea
     rw [norm_sum_smul_unitVec hg, Real.norm_of_nonneg (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)]
   exact Lp.norm_eq_norm_of_ae_eq hF
 
-/-- **The `ℓ¹` bound.** If `T : Lᵖ(μ) → L^q(ν)` has a tensor extension `T_{ℓ¹}` to
-`ℓ¹ = L¹(ℕ, count)`, then for finitely many `φᵢ ∈ Lᵖ(μ)`,
-`‖∑ᵢ |T φᵢ|‖ ≤ ‖T_{ℓ¹}‖ ‖∑ᵢ |φᵢ|‖`. -/
+/-- **The `ℓ¹` bound.** If `T : Lᵖ(μ) → L^q(ν)` has a tensor extension to `ℓ¹ = L¹(ℕ, count)`,
+then for finitely many `φᵢ ∈ Lᵖ(μ)`, `‖∑ᵢ |T φᵢ|‖ ≤ ‖T_{ℓ¹}‖ ‖∑ᵢ |φᵢ|‖`, where `T_{ℓ¹}` is the
+extension `T.tensorExtension ℓ¹` (unique when `p < ∞`, a chosen witness when `p = ∞`). -/
 theorem HasTensorExtension.norm_sum_normLp_le {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν}
     (h : T.HasTensorExtension (Lp 𝕜 1 (Measure.count : Measure ℕ))) {ι : Type*} [Fintype ι]
     (φ : ι → Lp 𝕜 p μ) :
@@ -109,11 +118,13 @@ theorem HasTensorExtension.norm_sum_normLp_le {T : Lp 𝕜 p μ →L[𝕜] Lp �
 
 end LpOne
 
+variable [RCLike 𝕜]
+
 /-! ### Sums over decompositions -/
 
 section Decomposition
 
-variable {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν}
+variable {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν} {C : ℝ}
 
 /-- The sums `∑ⱼ |T uⱼ|` over the finite decompositions `v = ∑ⱼ uⱼ` into nonnegative parts. -/
 private def decompositionSums (T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν) (v : Lp ℝ p μ) :
@@ -140,15 +151,15 @@ private theorem nonneg_of_mem_decompositionSums {v : Lp ℝ p μ} {a : Lp ℝ q 
   obtain ⟨n, u, -, -, rfl⟩ := ha
   exact Finset.sum_nonneg fun j _ ↦ Lp.normLp_nonneg _
 
-/-- The `ℓ¹` bound bounds every decomposition sum of `v` by `‖T_{ℓ¹}‖ ‖v‖`. -/
+/-- A bound `C` on finite sums `∑ᵢ |T φᵢ|` bounds every decomposition sum of `v` by `C ‖v‖`. -/
 private theorem norm_le_of_mem_decompositionSums
-    (h : T.HasTensorExtension (Lp 𝕜 1 (Measure.count : Measure ℕ))) {v : Lp ℝ p μ}
-    {a : Lp ℝ q ν} (ha : a ∈ decompositionSums T v) :
-    ‖a‖ ≤ ‖T.tensorExtension (Lp 𝕜 1 (Measure.count : Measure ℕ))‖ * ‖v‖ := by
+    (hC : ∀ (n : ℕ) (φ : Fin n → Lp 𝕜 p μ),
+    ‖∑ i, Lp.normLp (T (φ i))‖ ≤ C * ‖∑ i, Lp.normLp (φ i)‖)
+    {v : Lp ℝ p μ} {a : Lp ℝ q ν} (ha : a ∈ decompositionSums T v) : ‖a‖ ≤ C * ‖v‖ := by
   obtain ⟨n, u, hu, rfl, rfl⟩ := ha
   have hsum : ∑ j, Lp.normLp (Lp.ofRealLI 𝕜 p μ (u j)) = ∑ j, u j := by
     simp [abs_of_nonneg (hu _)]
-  simpa only [hsum] using h.norm_sum_normLp_le fun j ↦ Lp.ofRealLI 𝕜 p μ (u j)
+  simpa only [hsum] using hC n fun j ↦ Lp.ofRealLI 𝕜 p μ (u j)
 
 /-- `|T (∑ⱼ xⱼ)| ≤ ∑ⱼ |T xⱼ|` for real classes `xⱼ`. -/
 private theorem normLp_apply_sum_le {ι : Type*} (s : Finset ι) (x : ι → Lp ℝ p μ) :
@@ -220,7 +231,7 @@ end Decomposition
 
 section PositiveCone
 
-variable {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν}
+variable {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν} {C : ℝ}
 
 /-- The supremum of the decomposition sums of `v`, when it exists, and zero otherwise. -/
 private noncomputable def posMajorant (T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν) (v : Lp ℝ p μ) :
@@ -230,14 +241,14 @@ private noncomputable def posMajorant (T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν)
 
 /-- For `q < ∞` and `v ≥ 0`, the decomposition sums of `v` have a supremum in their closure. -/
 private theorem isLUB_posMajorant (hq : q ≠ ∞)
-    (h : T.HasTensorExtension (Lp 𝕜 1 (Measure.count : Measure ℕ))) {v : Lp ℝ p μ}
-    (hv : 0 ≤ v) :
+    (hC : ∀ (n : ℕ) (φ : Fin n → Lp 𝕜 p μ),
+    ‖∑ i, Lp.normLp (T (φ i))‖ ≤ C * ‖∑ i, Lp.normLp (φ i)‖)
+    {v : Lp ℝ p μ} (hv : 0 ≤ v) :
     IsLUB (decompositionSums T v) (posMajorant T v) ∧
       posMajorant T v ∈ closure (decompositionSums T v) := by
   obtain ⟨g, hg, hgc⟩ := Lp.exists_isLUB_mem_closure_of_directedOn hq
     ⟨_, self_mem_decompositionSums hv⟩ (directedOn_decompositionSums v)
-    (fun _ ha ↦ nonneg_of_mem_decompositionSums ha)
-    ⟨_, by rintro _ ⟨a, ha, rfl⟩; exact norm_le_of_mem_decompositionSums h ha⟩
+    ⟨_, by rintro _ ⟨a, ha, rfl⟩; exact norm_le_of_mem_decompositionSums hC ha⟩
   have hex : ∃ g, IsLUB (decompositionSums T v) g := ⟨g, hg⟩
   have heq : posMajorant T v = g := by
     unfold posMajorant
@@ -246,53 +257,58 @@ private theorem isLUB_posMajorant (hq : q ≠ ∞)
     · exact absurd hex hh
   exact heq ▸ ⟨hg, hgc⟩
 
-variable (hq : q ≠ ∞) (h : T.HasTensorExtension (Lp 𝕜 1 (Measure.count : Measure ℕ)))
-include hq h
+variable (hq : q ≠ ∞)
+  (hC : ∀ (n : ℕ) (φ : Fin n → Lp 𝕜 p μ),
+      ‖∑ i, Lp.normLp (T (φ i))‖ ≤ C * ‖∑ i, Lp.normLp (φ i)‖)
+include hq hC
 
 private theorem le_posMajorant {v : Lp ℝ p μ} (hv : 0 ≤ v) {a : Lp ℝ q ν}
     (ha : a ∈ decompositionSums T v) : a ≤ posMajorant T v :=
-  (isLUB_posMajorant hq h hv).1.1 ha
-
-private theorem posMajorant_le {v : Lp ℝ p μ} (hv : 0 ≤ v) {b : Lp ℝ q ν}
-    (hb : ∀ a ∈ decompositionSums T v, a ≤ b) : posMajorant T v ≤ b :=
-  (isLUB_posMajorant hq h hv).1.2 hb
+  (isLUB_posMajorant hq hC hv).1.1 ha
 
 private theorem posMajorant_nonneg {v : Lp ℝ p μ} (hv : 0 ≤ v) : 0 ≤ posMajorant T v :=
   (nonneg_of_mem_decompositionSums (self_mem_decompositionSums hv)).trans
-    (le_posMajorant hq h hv (self_mem_decompositionSums hv))
+    (le_posMajorant hq hC hv (self_mem_decompositionSums hv))
 
 private theorem norm_posMajorant_le {v : Lp ℝ p μ} (hv : 0 ≤ v) :
-    ‖posMajorant T v‖ ≤ ‖T.tensorExtension (Lp 𝕜 1 (Measure.count : Measure ℕ))‖ * ‖v‖ := by
-  have hcl : IsClosed {a : Lp ℝ q ν |
-      ‖a‖ ≤ ‖T.tensorExtension (Lp 𝕜 1 (Measure.count : Measure ℕ))‖ * ‖v‖} :=
+    ‖posMajorant T v‖ ≤ C * ‖v‖ := by
+  have hcl : IsClosed {a : Lp ℝ q ν | ‖a‖ ≤ C * ‖v‖} :=
     isClosed_le continuous_norm continuous_const
-  exact closure_minimal (fun a ha ↦ norm_le_of_mem_decompositionSums h ha) hcl
-    (isLUB_posMajorant hq h hv).2
+  exact closure_minimal (fun a ha ↦ norm_le_of_mem_decompositionSums hC ha) hcl
+    (isLUB_posMajorant hq hC hv).2
 
+open Pointwise in
+/-- Concatenating and splitting decompositions show that the decomposition sums of `u + w` and the
+sums `b + c` of decomposition sums of `u` and of `w` have the same upper bounds. -/
 private theorem posMajorant_add {u w : Lp ℝ p μ} (hu : 0 ≤ u) (hw : 0 ≤ w) :
     posMajorant T (u + w) = posMajorant T u + posMajorant T w := by
-  refine le_antisymm (posMajorant_le hq h (add_nonneg hu hw) fun a ha ↦ ?_) ?_
-  · obtain ⟨b, hb, c, hc, hle⟩ := exists_le_add_of_mem_decompositionSums hu hw ha
-    exact hle.trans (add_le_add (le_posMajorant hq h hu hb) (le_posMajorant hq h hw hc))
-  · -- Each `b + c` is a decomposition sum of `u + w`; take suprema in `b`, then in `c`.
-    have hc : ∀ c ∈ decompositionSums T w, c ≤ posMajorant T (u + w) - posMajorant T u :=
-      fun c hc ↦ le_sub_comm.1 (posMajorant_le hq h hu fun b hb ↦ le_sub_iff_add_le.2
-        (le_posMajorant hq h (add_nonneg hu hw) (add_mem_decompositionSums hb hc)))
-    exact le_sub_iff_add_le'.1 (posMajorant_le hq h hw hc)
+  have hub : upperBounds (decompositionSums T (u + w)) =
+      upperBounds (decompositionSums T u + decompositionSums T w) := by
+    refine Set.Subset.antisymm (fun a ha ↦ ?_) fun a ha d hd ↦ ?_
+    · rintro _ ⟨b, hb, c, hc, rfl⟩
+      exact ha (add_mem_decompositionSums hb hc)
+    · obtain ⟨b, hb, c, hc, hle⟩ := exists_le_add_of_mem_decompositionSums hu hw hd
+      exact hle.trans (ha (Set.add_mem_add hb hc))
+  exact (isLUB_posMajorant hq hC (add_nonneg hu hw)).1.unique ((isLUB_congr hub).2
+    (IsLUB.add (isLUB_posMajorant hq hC hu).1 (isLUB_posMajorant hq hC hw).1))
 
+/-- Scaling by `c > 0` maps the decomposition sums of `v` onto those of `c • v`. -/
 private theorem posMajorant_smul {v : Lp ℝ p μ} (hv : 0 ≤ v) {c : ℝ} (hc : 0 < c) :
     posMajorant T (c • v) = c • posMajorant T v := by
-  have hcv : 0 ≤ c • v := smul_nonneg hc.le hv
-  refine le_antisymm (posMajorant_le hq h hcv fun a ha ↦ ?_)
-    ((le_inv_smul_iff_of_pos hc).1 (posMajorant_le hq h hv fun a ha ↦
-      (le_inv_smul_iff_of_pos hc).2 (le_posMajorant hq h hcv
-        (smul_mem_decompositionSums ha hc.le))))
-  have ha' := smul_mem_decompositionSums ha (inv_nonneg.2 hc.le)
-  rw [inv_smul_smul₀ hc.ne'] at ha'
-  exact (inv_smul_le_iff_of_pos hc).1 (le_posMajorant hq h hv ha')
+  have hset : decompositionSums T (c • v) = OrderIso.smulRight hc '' decompositionSums T v := by
+    refine Set.Subset.antisymm (fun a ha ↦ ⟨c⁻¹ • a, ?_, ?_⟩) ?_
+    · simpa only [inv_smul_smul₀ hc.ne'] using
+        smul_mem_decompositionSums ha (inv_nonneg.2 hc.le)
+    · rw [OrderIso.smulRight_apply, smul_inv_smul₀ hc.ne']
+    · rintro _ ⟨a, ha, rfl⟩
+      rw [OrderIso.smulRight_apply]
+      exact smul_mem_decompositionSums ha hc.le
+  refine (isLUB_posMajorant hq hC (smul_nonneg hc.le hv)).1.unique ?_
+  rw [hset, ← OrderIso.smulRight_apply hc]
+  exact (OrderIso.smulRight hc).isLUB_image'.2 (isLUB_posMajorant hq hC hv).1
 
 private theorem posMajorant_zero : posMajorant T (0 : Lp ℝ p μ) = 0 := by
-  have h0 := posMajorant_add hq h (T := T) le_rfl le_rfl
+  have h0 := posMajorant_add hq hC (T := T) le_rfl le_rfl
   rw [add_zero] at h0
   exact left_eq_add.1 h0
 
@@ -304,17 +320,17 @@ private theorem posMajorant_sub_eq {a b c d : Lp ℝ p μ} (ha : 0 ≤ a) (hb : 
     rw [← sub_add_cancel a b, habcd]
     abel
   have := congrArg (posMajorant T) hadd
-  rw [posMajorant_add hq h ha hd, posMajorant_add hq h hc hb] at this
+  rw [posMajorant_add hq hC ha hd, posMajorant_add hq hC hc hb] at this
   rw [sub_eq_sub_iff_add_eq_add, this]
 
 /-- `f ↦ D f⁺ - D f⁻` is positively homogeneous. -/
 private theorem posMajorant_sub_smul (f : Lp ℝ p μ) {c : ℝ} (hc : 0 < c) :
     posMajorant T (c • f)⁺ - posMajorant T (c • f)⁻ =
       c • (posMajorant T f⁺ - posMajorant T f⁻) := by
-  rw [posMajorant_sub_eq hq h (posPart_nonneg (c • f)) (negPart_nonneg (c • f))
+  rw [posMajorant_sub_eq hq hC (posPart_nonneg (c • f)) (negPart_nonneg (c • f))
     (smul_nonneg hc.le (posPart_nonneg f)) (smul_nonneg hc.le (negPart_nonneg f)) (by
       rw [posPart_sub_negPart, ← smul_sub, posPart_sub_negPart]),
-    posMajorant_smul hq h (posPart_nonneg f) hc, posMajorant_smul hq h (negPart_nonneg f) hc,
+    posMajorant_smul hq hC (posPart_nonneg f) hc, posMajorant_smul hq hC (negPart_nonneg f) hc,
     ← smul_sub]
 
 end PositiveCone
@@ -323,47 +339,48 @@ end PositiveCone
 
 section Majorant
 
-variable {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν} (hq : q ≠ ∞)
-  (h : T.HasTensorExtension (Lp 𝕜 1 (Measure.count : Measure ℕ)))
+variable {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν} {C : ℝ} (hq : q ≠ ∞)
+  (hC : ∀ (n : ℕ) (φ : Fin n → Lp 𝕜 p μ),
+      ‖∑ i, Lp.normLp (T (φ i))‖ ≤ C * ‖∑ i, Lp.normLp (φ i)‖)
 
 /-- `f ↦ D f⁺ - D f⁻` for the majorant `D` on the positive cone. -/
 private noncomputable def majorantₗ : Lp ℝ p μ →ₗ[ℝ] Lp ℝ q ν where
   toFun f := posMajorant T f⁺ - posMajorant T f⁻
   map_add' f g := by
-    rw [posMajorant_sub_eq hq h (posPart_nonneg (f + g)) (negPart_nonneg (f + g))
+    rw [posMajorant_sub_eq hq hC (posPart_nonneg (f + g)) (negPart_nonneg (f + g))
       (add_nonneg (posPart_nonneg f) (posPart_nonneg g))
       (add_nonneg (negPart_nonneg f) (negPart_nonneg g)) (by
         rw [posPart_sub_negPart, add_sub_add_comm, posPart_sub_negPart, posPart_sub_negPart]),
-      posMajorant_add hq h (posPart_nonneg f) (posPart_nonneg g),
-      posMajorant_add hq h (negPart_nonneg f) (negPart_nonneg g)]
+      posMajorant_add hq hC (posPart_nonneg f) (posPart_nonneg g),
+      posMajorant_add hq hC (negPart_nonneg f) (negPart_nonneg g)]
     abel
   map_smul' c f := by
     rw [RingHom.id_apply]
     rcases lt_trichotomy c 0 with hc | rfl | hc
     · -- Write `c • f = (-c) • (-f)`; negation swaps the positive and negative parts.
-      have hneg := posMajorant_sub_smul hq h (-f) (neg_pos.2 hc)
+      have hneg := posMajorant_sub_smul hq hC (-f) (neg_pos.2 hc)
       rwa [neg_smul_neg, posPart_neg, negPart_neg, ← neg_sub (posMajorant T f⁺),
         neg_smul_neg] at hneg
-    · simp [posMajorant_zero hq h]
-    · exact posMajorant_sub_smul hq h f hc
+    · simp [posMajorant_zero hq hC]
+    · exact posMajorant_sub_smul hq hC f hc
 
 private theorem majorantₗ_apply (f : Lp ℝ p μ) :
-    majorantₗ hq h f = posMajorant T f⁺ - posMajorant T f⁻ :=
+    majorantₗ hq hC f = posMajorant T f⁺ - posMajorant T f⁻ :=
   rfl
 
-include hq h in
+include hq hC in
 /-- On a nonnegative class the linear majorant is the majorant on the positive cone. -/
 private theorem majorantₗ_of_nonneg {f : Lp ℝ p μ} (hf : 0 ≤ f) :
-    majorantₗ hq h f = posMajorant T f := by
-  rw [majorantₗ_apply, posPart_of_nonneg hf, negPart_of_nonneg hf, posMajorant_zero hq h,
+    majorantₗ hq hC f = posMajorant T f := by
+  rw [majorantₗ_apply, posPart_of_nonneg hf, negPart_of_nonneg hf, posMajorant_zero hq hC,
     sub_zero]
 
-include hq h in
-private theorem abs_majorantₗ_le (f : Lp ℝ p μ) : |majorantₗ hq h f| ≤ posMajorant T |f| := by
+include hq hC in
+private theorem abs_majorantₗ_le (f : Lp ℝ p μ) : |majorantₗ hq hC f| ≤ posMajorant T |f| := by
   have habs : posMajorant T |f| = posMajorant T f⁺ + posMajorant T f⁻ := by
-    rw [← posMajorant_add hq h (posPart_nonneg f) (negPart_nonneg f), posPart_add_negPart]
-  have h₁ := posMajorant_nonneg hq h (posPart_nonneg f)
-  have h₂ := posMajorant_nonneg hq h (negPart_nonneg f)
+    rw [← posMajorant_add hq hC (posPart_nonneg f) (negPart_nonneg f), posPart_add_negPart]
+  have h₁ := posMajorant_nonneg hq hC (posPart_nonneg f)
+  have h₂ := posMajorant_nonneg hq hC (negPart_nonneg f)
   rw [majorantₗ_apply, habs]
   refine abs_le'.2 ⟨(sub_le_self _ h₂).trans (le_add_of_nonneg_right h₂), ?_⟩
   rw [neg_sub]
@@ -371,20 +388,32 @@ private theorem abs_majorantₗ_le (f : Lp ℝ p μ) : |majorantₗ hq h f| ≤ 
 
 /-- The positive majorant as a bounded operator `Lᵖ(μ; ℝ) → L^q(ν; ℝ)`. -/
 private noncomputable def majorant : Lp ℝ p μ →L[ℝ] Lp ℝ q ν :=
-  (majorantₗ hq h).mkContinuous ‖T.tensorExtension (Lp 𝕜 1 (Measure.count : Measure ℕ))‖
-    fun f ↦ by
-      calc ‖majorantₗ hq h f‖ ≤ ‖posMajorant T |f|‖ := norm_le_norm_of_abs_le_abs (by
-            rw [abs_of_nonneg (posMajorant_nonneg hq h (abs_nonneg f))]
-            exact abs_majorantₗ_le hq h f)
-        _ ≤ _ := norm_posMajorant_le hq h (abs_nonneg f)
-        _ = _ := by rw [norm_abs_eq_norm]
+  (majorantₗ hq hC).mkContinuous C fun f ↦ by
+    calc ‖majorantₗ hq hC f‖ ≤ ‖posMajorant T |f|‖ := norm_le_norm_of_abs_le_abs (by
+          rw [abs_of_nonneg (posMajorant_nonneg hq hC (abs_nonneg f))]
+          exact abs_majorantₗ_le hq hC f)
+      _ ≤ _ := norm_posMajorant_le hq hC (abs_nonneg f)
+      _ = _ := by rw [norm_abs_eq_norm]
 
-private theorem majorant_apply (f : Lp ℝ p μ) : majorant hq h f = majorantₗ hq h f :=
+private theorem majorant_apply (f : Lp ℝ p μ) : majorant hq hC f = majorantₗ hq hC f :=
   rfl
 
 end Majorant
 
 /-! ### Domination -/
+
+/-- At a point `s`, a weighted sum over the values `c` of a simple function `σ` of functions cut
+off to the level sets `σ ⁻¹' {c}` reduces to the term `c = σ s`, provided each weight vanishes at
+zero. -/
+private theorem sum_range_indicator_preimage_apply {β M : Type*} [AddCommMonoid M]
+    (σ : SimpleFunc S β) (w : β → ℝ → M) (hw : ∀ c, w c 0 = 0) (f : S → ℝ) (s : S) :
+    ∑ c : σ.range, w c ((σ ⁻¹' {(c : β)}).indicator f s) = w (σ s) (f s) := by
+  rw [Finset.sum_coe_sort σ.range fun c ↦ w c ((σ ⁻¹' {c}).indicator f s),
+    Finset.sum_eq_single_of_mem (σ s) (σ.mem_range_self s) fun c _ hc ↦ by
+      rw [Set.indicator_of_notMem (fun hs : s ∈ σ ⁻¹' {c} ↦ hc (Set.mem_singleton_iff.1 hs).symm),
+        hw]]
+  exact congrArg (w (σ s))
+    (Set.indicator_of_mem (s := σ ⁻¹' {σ s}) (Set.mem_preimage.2 (Set.mem_singleton _)) f)
 
 /-- Multiplying `|φ|` by a simple function `σ` recombines the decomposition of `|φ|` along the
 level sets of `σ`, with the values of `σ` as coefficients. -/
@@ -394,9 +423,6 @@ private theorem exists_toLp_simpleFunc_mul_eq (σ : SimpleFunc S 𝕜) (φ : Lp 
       hσ.toLp _ = ∑ c : σ.range, (c : 𝕜) • Lp.ofRealLI 𝕜 p μ (u c) := by
   have hmem (c : 𝕜) : MemLp ((σ ⁻¹' {c}).indicator fun s ↦ ‖φ s‖) p μ :=
     (Lp.memLp φ).norm.indicator (σ.measurableSet_preimage {c}).nullMeasurableSet
-  -- Only the level set of `σ s` contains `s`.
-  have hnot (s : S) (c : 𝕜) (hc : c ≠ σ s) : (σ ⁻¹' {c}).indicator (fun s ↦ ‖φ s‖) s = 0 :=
-    Set.indicator_of_notMem (fun hs : s ∈ σ ⁻¹' {c} ↦ hc (Set.mem_singleton_iff.1 hs).symm) _
   have hu : ∀ᵐ s ∂μ, ∀ c : σ.range, (hmem c).toLp _ s = (σ ⁻¹' {(c : 𝕜)}).indicator
       (fun s ↦ ‖φ s‖) s :=
     ae_all_iff.2 fun c ↦ (hmem c).coeFn_toLp
@@ -409,10 +435,7 @@ private theorem exists_toLp_simpleFunc_mul_eq (σ : SimpleFunc S 𝕜) (φ : Lp 
       Lp.coeFn_normLp φ, hu] with s h₁ h₂ h₃
     rw [h₁, h₂, Finset.sum_apply]
     simp only [h₃]
-    rw [Finset.sum_coe_sort σ.range fun c ↦ (σ ⁻¹' {c}).indicator (fun s ↦ ‖φ s‖) s,
-      Finset.sum_eq_single_of_mem (f := fun c ↦ (σ ⁻¹' {c}).indicator (fun s ↦ ‖φ s‖) s)
-        (σ s) (σ.mem_range_self s) fun c _ hc ↦ hnot s c hc]
-    simp
+    exact sum_range_indicator_preimage_apply σ (fun _ x ↦ x) (fun _ ↦ rfl) _ s
   · filter_upwards [hσ.coeFn_toLp, Lp.coeFn_finsetSum Finset.univ fun c : σ.range ↦
         (c : 𝕜) • Lp.ofRealLI 𝕜 p μ ((hmem c).toLp _), hu,
       ae_all_iff.2 fun c : σ.range ↦ Lp.coeFn_smul (c : 𝕜) (Lp.ofRealLI 𝕜 p μ ((hmem c).toLp _)),
@@ -420,16 +443,15 @@ private theorem exists_toLp_simpleFunc_mul_eq (σ : SimpleFunc S 𝕜) (φ : Lp 
       with s h₁ h₂ h₃ h₄ h₅
     rw [h₁, h₂, Finset.sum_apply]
     simp only [h₄, h₅, h₃, Pi.smul_apply, smul_eq_mul]
-    set F : 𝕜 → 𝕜 := fun c ↦ c * (((σ ⁻¹' {c}).indicator (fun s ↦ ‖φ s‖) s : ℝ) : 𝕜)
-    rw [Finset.sum_coe_sort σ.range F, Finset.sum_eq_single_of_mem (f := F) (σ s)
-      (σ.mem_range_self s) fun c _ hc ↦ by simp only [F, hnot s c hc, RCLike.ofReal_zero, mul_zero]]
-    simp [F]
+    exact (sum_range_indicator_preimage_apply σ (fun c x ↦ c * (x : 𝕜)) (by simp)
+      (fun s ↦ ‖φ s‖) s).symm
 
 section Domination
 
-variable {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν} (hq : q ≠ ∞)
-  (h : T.HasTensorExtension (Lp 𝕜 1 (Measure.count : Measure ℕ)))
-include hq h
+variable {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν} {C : ℝ} (hq : q ≠ ∞)
+  (hC : ∀ (n : ℕ) (φ : Fin n → Lp 𝕜 p μ),
+      ‖∑ i, Lp.normLp (T (φ i))‖ ≤ C * ‖∑ i, Lp.normLp (φ i)‖)
+include hq hC
 
 /-- Recombining a decomposition of `v` with coefficients of modulus at most one stays below the
 majorant of `v`. -/
@@ -437,7 +459,7 @@ private theorem normLp_sum_smul_le_posMajorant {ι : Type*} [Fintype ι] {u : ι
     (hu : ∀ i, 0 ≤ u i) {v : Lp ℝ p μ} (hv : ∑ i, u i = v) {c : ι → 𝕜} (hc : ∀ i, ‖c i‖ ≤ 1) :
     Lp.normLp (T (∑ i, c i • Lp.ofRealLI 𝕜 p μ (u i))) ≤ posMajorant T v := by
   have hv0 : 0 ≤ v := hv ▸ Finset.sum_nonneg fun i _ ↦ hu i
-  refine le_trans ?_ (le_posMajorant hq h hv0 (sum_mem_decompositionSums hu hv))
+  refine le_trans ?_ (le_posMajorant hq hC hv0 (sum_mem_decompositionSums hu hv))
   rw [map_sum]
   refine (Lp.normLp_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
   rw [map_smul, Lp.normLp_smul]
@@ -482,7 +504,7 @@ private theorem normLp_le_posMajorant (hp : p ≠ ∞) (φ : Lp 𝕜 p μ) :
   have hbound (n : ℕ) : Lp.normLp (T ((hus n).toLp (us n))) ≤ posMajorant T (Lp.normLp φ) := by
     obtain ⟨u, hu, hsum, heq⟩ := exists_toLp_simpleFunc_mul_eq (σ n) φ (hus n)
     rw [heq]
-    refine normLp_sum_smul_le_posMajorant hq h hu hsum fun c ↦ ?_
+    refine normLp_sum_smul_le_posMajorant hq hC hu hsum fun c ↦ ?_
     obtain ⟨s, hs⟩ := SimpleFunc.mem_range.1 c.property
     rw [← hs]
     exact hσ₁ n s
@@ -490,23 +512,36 @@ private theorem normLp_le_posMajorant (hp : p ≠ ∞) (φ : Lp 𝕜 p μ) :
 
 end Domination
 
+/-- **Positive majorants from the `ℓ¹` bound.** For `1 ≤ p, q < ∞`, if `T : Lᵖ(μ) → L^q(ν)`
+satisfies `‖∑ᵢ |T φᵢ|‖ ≤ C ‖∑ᵢ |φᵢ|‖` for all finite families `φᵢ ∈ Lᵖ(μ)`, with `C ≥ 0`, then
+there is a positive real operator `D : Lᵖ(μ; ℝ) → L^q(ν; ℝ)` with `‖D‖ ≤ C` and `|T φ| ≤ D |φ|`
+almost everywhere for every `φ ∈ Lᵖ(μ)`. -/
+theorem exists_positive_majorant_of_norm_sum_normLp_le (hp : p ≠ ∞) (hq : q ≠ ∞)
+    {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν} {C : ℝ} (hC₀ : 0 ≤ C)
+    (hC : ∀ (n : ℕ) (φ : Fin n → Lp 𝕜 p μ),
+      ‖∑ i, Lp.normLp (T (φ i))‖ ≤ C * ‖∑ i, Lp.normLp (φ i)‖) :
+    ∃ D : Lp ℝ p μ →L[ℝ] Lp ℝ q ν, D.IsPositiveOnLp ∧ ‖D‖ ≤ C ∧
+      ∀ φ : Lp 𝕜 p μ, ∀ᵐ t ∂ν, ‖T φ t‖ ≤ D (Lp.normLp φ) t := by
+  refine ⟨majorant hq hC, isPositiveOnLp_iff.2 fun f hf ↦ ?_,
+    LinearMap.mkContinuous_norm_le _ hC₀ _, fun φ ↦ ?_⟩
+  · have hf' : 0 ≤ f := (Lp.coeFn_nonneg f).1 hf
+    rw [majorant_apply, majorantₗ_of_nonneg hq hC hf']
+    exact (Lp.coeFn_nonneg _).2 (posMajorant_nonneg hq hC hf')
+  · have hle := (Lp.coeFn_le _ _).2 (normLp_le_posMajorant hq hC hp φ)
+    rw [← majorantₗ_of_nonneg hq hC (Lp.normLp_nonneg φ), ← majorant_apply hq hC] at hle
+    filter_upwards [hle, Lp.coeFn_normLp (T φ)] with t ht ht'
+    rwa [ht'] at ht
+
 /-- **Positive majorants from `ℓ¹`-valued extensions.** For `1 ≤ p, q < ∞`, if
-`T : Lᵖ(μ) → L^q(ν)` has a tensor extension `T_{ℓ¹}` to `ℓ¹ = L¹(ℕ, count)`, then there is a
-positive real operator `D : Lᵖ(μ; ℝ) → L^q(ν; ℝ)` with `‖D‖ ≤ ‖T_{ℓ¹}‖` and `|T φ| ≤ D |φ|` almost
-everywhere for every `φ ∈ Lᵖ(μ)`. -/
+`T : Lᵖ(μ) → L^q(ν)` has a tensor extension to `ℓ¹ = L¹(ℕ, count)`, then there is a positive real
+operator `D : Lᵖ(μ; ℝ) → L^q(ν; ℝ)` with `‖D‖ ≤ ‖T_{ℓ¹}‖` and `|T φ| ≤ D |φ|` almost everywhere for
+every `φ ∈ Lᵖ(μ)`. Here `T_{ℓ¹}` is `T.tensorExtension ℓ¹`, the unique extension since `p < ∞`. -/
 theorem HasTensorExtension.exists_positive_majorant (hp : p ≠ ∞) (hq : q ≠ ∞)
     {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν} (h : T.HasTensorExtension (Lp 𝕜 1 (Measure.count : Measure ℕ))) :
     ∃ D : Lp ℝ p μ →L[ℝ] Lp ℝ q ν, D.IsPositiveOnLp ∧
       ‖D‖ ≤ ‖T.tensorExtension (Lp 𝕜 1 (Measure.count : Measure ℕ))‖ ∧
-      ∀ φ : Lp 𝕜 p μ, ∀ᵐ t ∂ν, ‖T φ t‖ ≤ D (Lp.normLp φ) t := by
-  refine ⟨majorant hq h, isPositiveOnLp_iff.2 fun f hf ↦ ?_,
-    LinearMap.mkContinuous_norm_le _ (norm_nonneg _) _, fun φ ↦ ?_⟩
-  · have hf' : 0 ≤ f := (Lp.coeFn_nonneg f).1 hf
-    rw [majorant_apply, majorantₗ_of_nonneg hq h hf']
-    exact (Lp.coeFn_nonneg _).2 (posMajorant_nonneg hq h hf')
-  · have hle := (Lp.coeFn_le _ _).2 (normLp_le_posMajorant hq h hp φ)
-    rw [← majorantₗ_of_nonneg hq h (Lp.normLp_nonneg φ), ← majorant_apply hq h] at hle
-    filter_upwards [hle, Lp.coeFn_normLp (T φ)] with t ht ht'
-    rwa [ht'] at ht
+      ∀ φ : Lp 𝕜 p μ, ∀ᵐ t ∂ν, ‖T φ t‖ ≤ D (Lp.normLp φ) t :=
+  exists_positive_majorant_of_norm_sum_normLp_le hp hq (norm_nonneg _)
+    fun _ φ ↦ h.norm_sum_normLp_le φ
 
 end ContinuousLinearMap

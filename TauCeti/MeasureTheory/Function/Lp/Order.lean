@@ -44,8 +44,8 @@ Truncation does not increase the norm (`MeasureTheory.Lp.norm_posPartAbove_le`),
 An average of functions that are at most `k` on a set, such as a mollification in a time variable,
 is therefore again at most `k` there.
 
-For `1 ≤ p < ∞`, a nonempty upward directed family of nonnegative real `Lᵖ` classes with bounded
-norms has a least upper bound lying in the closure of the family
+For `1 ≤ p < ∞`, a nonempty upward directed family of real `Lᵖ` classes with bounded norms has a
+least upper bound lying in the closure of the family
 (`MeasureTheory.Lp.exists_isLUB_mem_closure_of_directedOn`). The proof rests on the superadditivity
 of `p`-th powers of norms, `‖g - f‖ ^ p + ‖f‖ ^ p ≤ ‖g‖ ^ p` for `0 ≤ f ≤ g`
 (`MeasureTheory.Lp.norm_sub_rpow_add_norm_rpow_le`), which makes increasing sequences with
@@ -265,44 +265,51 @@ private theorem norm_sub_le_rpow_sub_rpow (hp : p ≠ ∞) {x y : Lp ℝ p μ} {
   rw [← Real.rpow_rpow_inv (norm_nonneg (x - y)) hr.ne', one_div]
   exact Real.rpow_le_rpow (by positivity) (by linarith) (inv_nonneg.2 hr.le)
 
-/-- **Directed suprema in `Lᵖ`.** For `1 ≤ p < ∞`, a nonempty upward directed family of
-nonnegative real `Lᵖ` classes with bounded norms has a least upper bound, and this supremum lies
-in the closure of the family. -/
-theorem exists_isLUB_mem_closure_of_directedOn (hp : p ≠ ∞) {F : Set (Lp ℝ p μ)}
-    (hne : F.Nonempty) (hdir : DirectedOn (· ≤ ·) F) (hnn : ∀ f ∈ F, 0 ≤ f)
-    (hbdd : BddAbove (norm '' F)) : ∃ g, IsLUB F g ∧ g ∈ closure F := by
-  have hr : 0 < p.toReal :=
-    ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp
-  set s := sSup (norm '' F)
-  have hs : ∀ f ∈ F, ‖f‖ ≤ s := fun f hf ↦ le_csSup hbdd ⟨f, hf, rfl⟩
-  -- A sequence in `F` whose norms tend to `s`, made increasing by directedness.
-  obtain ⟨u, -, ha, hu⟩ := exists_seq_tendsto_sSup (hne.image norm) hbdd
-  choose a haF haeq using hu
+/-- In an upward directed set, every sequence of members is dominated by a monotone sequence of
+members. -/
+private theorem exists_monotone_ge_of_directedOn {α : Type*} [Preorder α] {F : Set α}
+    (hdir : DirectedOn (· ≤ ·) F) {a : ℕ → α} (ha : ∀ n, a n ∈ F) :
+    ∃ b : ℕ → α, (∀ n, b n ∈ F) ∧ Monotone b ∧ ∀ n, a n ≤ b n := by
   choose! up hupF hup₁ hup₂ using hdir
-  obtain ⟨b, hb0, hbsucc⟩ : ∃ b : ℕ → Lp ℝ p μ, b 0 = a 0 ∧ ∀ n, b (n + 1) = up (b n) (a (n + 1)) :=
+  obtain ⟨b, hb0, hbsucc⟩ : ∃ b : ℕ → α, b 0 = a 0 ∧ ∀ n, b (n + 1) = up (b n) (a (n + 1)) :=
     ⟨fun n ↦ Nat.rec (a 0) (fun n bn ↦ up bn (a (n + 1))) n, rfl, fun _ ↦ rfl⟩
   have hbF : ∀ n, b n ∈ F := fun n ↦ by
     induction n with
-    | zero => exact hb0 ▸ haF 0
-    | succ n ih => exact hbsucc n ▸ hupF _ ih _ (haF _)
-  have hab : ∀ n, a n ≤ b n := fun n ↦ by
-    cases n with
-    | zero => exact hb0.ge
-    | succ n => exact hbsucc n ▸ hup₂ _ (hbF n) _ (haF _)
-  have hbmono : Monotone b :=
-    monotone_nat_of_le_succ fun n ↦ hbsucc n ▸ hup₁ _ (hbF n) _ (haF _)
-  have hbs : Tendsto (fun n ↦ ‖b n‖) atTop (𝓝 s) := by
+    | zero => exact hb0 ▸ ha 0
+    | succ n ih => exact hbsucc n ▸ hupF _ ih _ (ha _)
+  refine ⟨b, hbF, monotone_nat_of_le_succ fun n ↦ hbsucc n ▸ hup₁ _ (hbF n) _ (ha _),
+    fun n ↦ ?_⟩
+  cases n with
+  | zero => exact hb0.ge
+  | succ n => exact hbsucc n ▸ hup₂ _ (hbF n) _ (ha _)
+
+/-- The case of `exists_isLUB_mem_closure_of_directedOn` where every member lies above a fixed
+class `f₀`, with the distances to `f₀` bounded. -/
+private theorem exists_isLUB_mem_closure_of_directedOn_of_le (hp : p ≠ ∞) {F : Set (Lp ℝ p μ)}
+    {f₀ : Lp ℝ p μ} (hne : F.Nonempty) (hdir : DirectedOn (· ≤ ·) F) (hf₀ : ∀ f ∈ F, f₀ ≤ f)
+    (hbdd : BddAbove ((‖· - f₀‖) '' F)) : ∃ g, IsLUB F g ∧ g ∈ closure F := by
+  have hr : 0 < p.toReal :=
+    ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp
+  set s := sSup ((‖· - f₀‖) '' F)
+  have hs : ∀ f ∈ F, ‖f - f₀‖ ≤ s := fun f hf ↦ le_csSup hbdd ⟨f, hf, rfl⟩
+  -- A sequence in `F` along which `‖· - f₀‖` tends to `s`, made increasing by directedness.
+  obtain ⟨u, -, ha, hu⟩ := exists_seq_tendsto_sSup (hne.image _) hbdd
+  choose a haF haeq using hu
+  obtain ⟨b, hbF, hbmono, hab⟩ := exists_monotone_ge_of_directedOn hdir haF
+  have hbs : Tendsto (fun n ↦ ‖b n - f₀‖) atTop (𝓝 s) := by
     refine tendsto_of_tendsto_of_tendsto_of_le_of_le (ha.congr fun n ↦ (haeq n).symm)
       tendsto_const_nhds (fun n ↦ ?_) fun n ↦ hs _ (hbF n)
     exact norm_le_norm_of_abs_le_abs (by
-      rw [abs_of_nonneg (hnn _ (haF n)), abs_of_nonneg (hnn _ (hbF n))]
-      exact hab n)
+      rw [abs_of_nonneg (sub_nonneg.2 (hf₀ _ (haF n))),
+        abs_of_nonneg (sub_nonneg.2 (hf₀ _ (hbF n)))]
+      exact sub_le_sub_right (hab n) _)
   -- Members above `b n` are within `c n` of `b n`, and `c n → 0`.
   obtain ⟨c, hcdef⟩ : ∃ c : ℕ → ℝ,
-      ∀ n, c n = (s ^ p.toReal - ‖b n‖ ^ p.toReal) ^ (1 / p.toReal) := ⟨_, fun _ ↦ rfl⟩
+      ∀ n, c n = (s ^ p.toReal - ‖b n - f₀‖ ^ p.toReal) ^ (1 / p.toReal) := ⟨_, fun _ ↦ rfl⟩
   have hnear : ∀ n, ∀ x ∈ F, b n ≤ x → ‖x - b n‖ ≤ c n := fun n x hx hbx ↦ by
-    rw [hcdef]
-    exact norm_sub_le_rpow_sub_rpow hp (hnn _ (hbF n)) hbx (hs x hx)
+    rw [hcdef, ← sub_sub_sub_cancel_right x (b n) f₀]
+    exact norm_sub_le_rpow_sub_rpow hp (sub_nonneg.2 (hf₀ _ (hbF n))) (sub_le_sub_right hbx _)
+      (hs x hx)
   have hc : Tendsto c atTop (𝓝 0) := by
     have h0 := (tendsto_const_nhds (x := s ^ p.toReal)).sub (hbs.rpow_const (Or.inr hr.le))
     rw [sub_self] at h0
@@ -314,12 +321,37 @@ theorem exists_isLUB_mem_closure_of_directedOn (hp : p ≠ ∞) {F : Set (Lp ℝ
   obtain ⟨g, hg⟩ := cauchySeq_tendsto_of_complete (cauchySeq_of_le_tendsto_0' c hdist hc)
   refine ⟨g, ⟨fun x hx ↦ ?_, fun u hu ↦ le_of_tendsto' hg fun n ↦ hu (hbF n)⟩,
     mem_closure_of_tendsto hg (Eventually.of_forall hbF)⟩
-  -- `up (b n) x` lies above `x` and converges to `g`.
-  have hz : Tendsto (fun n ↦ up (b n) x) atTop (𝓝 g) := by
-    have hd : Tendsto (fun n ↦ up (b n) x - b n) atTop (𝓝 0) :=
-      squeeze_zero_norm (fun n ↦ hnear n _ (hupF _ (hbF n) _ hx) (hup₁ _ (hbF n) _ hx)) hc
+  -- Members `z n` above both `b n` and `x` converge to `g`.
+  choose z hzF hbz hxz using fun n ↦ hdir (b n) (hbF n) x hx
+  have hz : Tendsto z atTop (𝓝 g) := by
+    have hd : Tendsto (fun n ↦ z n - b n) atTop (𝓝 0) :=
+      squeeze_zero_norm (fun n ↦ hnear n _ (hzF n) (hbz n)) hc
     simpa using hd.add hg
-  exact ge_of_tendsto' hz fun n ↦ hup₂ _ (hbF n) _ hx
+  exact ge_of_tendsto' hz hxz
+
+/-- **Directed suprema in `Lᵖ`.** For `1 ≤ p < ∞`, a nonempty upward directed family of real `Lᵖ`
+classes with bounded norms has a least upper bound, and this supremum lies in the closure of the
+family. -/
+theorem exists_isLUB_mem_closure_of_directedOn (hp : p ≠ ∞) {F : Set (Lp ℝ p μ)}
+    (hne : F.Nonempty) (hdir : DirectedOn (· ≤ ·) F) (hbdd : BddAbove (norm '' F)) :
+    ∃ g, IsLUB F g ∧ g ∈ closure F := by
+  obtain ⟨f₀, hf₀⟩ := hne
+  -- The members above `f₀` are cofinal in `F`, so they have the same upper bounds.
+  set F₀ : Set (Lp ℝ p μ) := {f ∈ F | f₀ ≤ f}
+  have hdir₀ : DirectedOn (· ≤ ·) F₀ := fun x hx y hy ↦ by
+    obtain ⟨z, hz, hxz, hyz⟩ := hdir x hx.1 y hy.1
+    exact ⟨z, ⟨hz, hx.2.trans hxz⟩, hxz, hyz⟩
+  obtain ⟨C, hC⟩ := hbdd
+  have hbdd₀ : BddAbove ((‖· - f₀‖) '' F₀) := ⟨C + ‖f₀‖, by
+    rintro _ ⟨f, hf, rfl⟩
+    exact (norm_sub_le _ _).trans (add_le_add_left (hC ⟨f, hf.1, rfl⟩) _)⟩
+  have hub : upperBounds F = upperBounds F₀ := by
+    refine Set.Subset.antisymm (upperBounds_mono_set (Set.sep_subset _ _)) fun b hb x hx ↦ ?_
+    obtain ⟨z, hz, hf₀z, hxz⟩ := hdir f₀ hf₀ x hx
+    exact hxz.trans (hb ⟨hz, hf₀z⟩)
+  obtain ⟨g, hg, hgc⟩ := exists_isLUB_mem_closure_of_directedOn_of_le hp (F := F₀)
+    ⟨f₀, hf₀, le_rfl⟩ hdir₀ (fun f hf ↦ hf.2) hbdd₀
+  exact ⟨g, (isLUB_congr hub).2 hg, closure_mono (Set.sep_subset _ _) hgc⟩
 
 end DirectedSup
 
