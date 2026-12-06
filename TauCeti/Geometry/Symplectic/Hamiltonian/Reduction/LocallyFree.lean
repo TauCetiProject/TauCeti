@@ -63,6 +63,18 @@ Every element of `K` is kept, including those acting trivially on the slice: for
 acting on `ℂ²` with weights `(2, 2)` every point of a nonzero level has stabilizer `ℤ / 2`, and
 the chart retains it. No freeness of `G_c` on the level and no quotient manifold is used.
 
+**Transitions.** Two such charts are related by the group elements carrying points of one slice
+to points of the other. If `g • s₁ v₁ = s₂ v₂` for a second slice `s₂`, then near `v₁` there are a
+map `γ` to `G_c` and a map `φ` to the second slice, smooth at `v₁`, with `γ v₁ = g`, `φ v₁ = v₂` and
+`γ v • s₁ v = s₂ (φ v)` (`TauCeti.exists_contMDiffAt_smul_eq_slice_and_smul_eq_slice_iff`). The
+element `γ v` varies with `v`, but the level form is `G_c`-invariant and vanishes on the orbit
+directions of `G_c`, so it does not see `γ`: the transition `φ` pulls the form of the second chart
+back to that of the first at `v₁`
+(`mpullback_mpullback_eq_of_eventually_smul_eq`, in the namespace
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap`, with the level form API in
+`TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ReducedSpace`). This holds for every arrow
+`g` between the two charts, not only for one transition per pair of orbits.
+
 ## Main results
 
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`.
