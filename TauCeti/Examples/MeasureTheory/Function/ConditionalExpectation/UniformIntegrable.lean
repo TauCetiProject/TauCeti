@@ -27,6 +27,12 @@ contributes `1/2` to the `Lᵖ` seminorm off that set. Hence the family is not u
 integrable (`TauCeti.uniformIntegrable_of_isRelativeCondExp`). A set lying in every `ℱ n` contains
 each `n` exactly when it contains `0`, so it is `∅` or `ℕ`: the only common sub-σ-algebra is the
 trivial one, on which the counting measure is not σ-finite.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
+  Springer, 2016, §2.6 (conditional expectations on general measure spaces and their uniform
+  integrability, whose hypotheses this example shows to be needed).
 -/
 
 public section
@@ -73,10 +79,8 @@ theorem not_unifTight_of_isRelativeCondExp_comap_update {p : ℝ≥0∞} (hp : p
       by_cases hk : k = n <;> simp [hk]
     rw [Measure.ae_count_iff.1 hgF n]
     dsimp only
-    rw [hcell, setAverage_eq, measureReal_def,
-      Measure.count_apply (by measurability), encard_pair hn.symm, setIntegral_indicator
-      (measurableSet_singleton 0), inter_eq_right.2 (by simp), setIntegral_const]
-    simp
+    rw [hcell, setAverage_eq, setIntegral_indicator (measurableSet_singleton 0)]
+    simp [Measure.real, Measure.count_apply, encard_pair hn.symm]
   intro h
   set a : ℝ≥0∞ := ‖(2⁻¹ : ℝ)‖ₑ
   have ha : a ≠ 0 := by simp [a]

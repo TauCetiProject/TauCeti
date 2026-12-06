@@ -34,6 +34,12 @@ sub-σ-algebras `ℱ i`, each with σ-finite trimmed measure. The σ-algebras ne
 For a finite measure and an integrable `f`, Mathlib's conditional expectation is a relative one, so
 `MeasureTheory.MemLp.uniformIntegrable_condExp` is a special case. Mathlib proves it for real
 random variables at `p = 1` (`MeasureTheory.Integrable.uniformIntegrable_condExp`).
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
+  Springer, 2016, §2.6 (uniform integrability of conditional expectations on general measure
+  spaces).
 -/
 
 public section
