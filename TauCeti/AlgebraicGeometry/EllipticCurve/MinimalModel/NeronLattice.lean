@@ -89,6 +89,12 @@ theorem neronLattice_def :
     E.neronLattice = ((reducedMinimalModel E).map (algebraMap ℚ ℂ)).periodLattice :=
   (rfl)
 
+/-- A complex number lies in the Néron lattice of `E` exactly when it is a period of the reduced
+minimal model of `E`. -/
+theorem mem_neronLattice_iff {z : ℂ} :
+    z ∈ E.neronLattice ↔ z ∈ ((reducedMinimalModel E).map (algebraMap ℚ ℂ)).periodLattice :=
+  Iff.rfl
+
 /-- The Néron lattice is discrete. -/
 instance : DiscreteTopology E.neronLattice :=
   inferInstanceAs (DiscreteTopology ((reducedMinimalModel E).map (algebraMap ℚ ℂ)).periodLattice)
@@ -115,13 +121,7 @@ theorem neronLattice_eq_map_of_isGlobalMinimal_smul {C : VariableChange ℚ}
     E.neronLattice =
       (E.map (algebraMap ℚ ℂ)).periodLattice.map (LinearMap.mulLeft ℤ ((C.u : ℚ) : ℂ)) := by
   obtain ⟨D, hD⟩ := exists_smul_eq_reducedMinimalModel E
-  -- The change of variables `D * C⁻¹` carries the globally minimal equation `C • E` to the reduced
-  -- minimal model, so its scaling factor `D.u / C.u` is `±1`.
-  have := hC.isIntegral
-  have h := (abs_u_eq_one_iff_isGlobalMinimal (C • E) (D := D * C⁻¹)
-    (by simpa [mul_smul, hD] using (isReducedMinimal_reducedMinimalModel E).isGlobalMinimal)).mpr hC
-  have hu : |(D.u : ℚ)| = |(C.u : ℚ)| := by
-    simpa [abs_mul, abs_inv, mul_inv_eq_one₀, C.u.ne_zero] using h
+  have hu := abs_u_eq_of_smul_eq_reducedMinimalModel E hC hD
   have hΛ : E.neronLattice =
       (E.map (algebraMap ℚ ℂ)).periodLattice.map (LinearMap.mulLeft ℤ ((D.u : ℚ) : ℂ)) := by
     rw [← eq_ratCast (algebraMap ℚ ℂ), ← periodLattice_map_variableChange, neronLattice_def]
@@ -131,11 +131,9 @@ theorem neronLattice_eq_map_of_isGlobalMinimal_smul {C : VariableChange ℚ}
   rcases abs_eq_abs.mp hu with h' | h'
   · rw [hΛ, h']
   · -- Multiplication by `-u` and by `u` have the same image, since `-Λ(E) = Λ(E)`.
-    rw [hΛ, h', Rat.cast_neg]
-    ext z
-    simp only [Submodule.mem_map, LinearMap.mulLeft_apply]
-    exact ⟨fun ⟨w, hw, hwz⟩ ↦ ⟨-w, neg_mem hw, by rw [← hwz]; ring⟩,
-      fun ⟨w, hw, hwz⟩ ↦ ⟨-w, neg_mem hw, by rw [← hwz]; ring⟩⟩
+    rw [hΛ, h', Rat.cast_neg, ← Submodule.map_neg (f := LinearMap.mulLeft ℤ ((C.u : ℚ) : ℂ))]
+    congr 1
+    exact LinearMap.ext fun _ ↦ neg_mul _ _
 
 /-- **Every global minimal equation computes the Néron lattice** of an elliptic curve over `ℚ`. -/
 theorem IsGlobalMinimal.neronLattice_eq {E : WeierstrassCurve ℚ} [E.IsElliptic]
@@ -208,12 +206,6 @@ theorem neronLattice_eq_periodLattice_map_map :
   simp only [neronLattice_def, map_map,
     Subsingleton.elim ((algebraMap ℝ ℂ).comp (algebraMap ℚ ℝ)) (algebraMap ℚ ℂ)]
 
-/-- The discriminant of the reduced minimal model of `E` is a positive multiple of that of `E`. -/
-private theorem exists_pos_Δ_reducedMinimalModel_eq_mul :
-    ∃ c : ℚ, 0 < c ∧ (reducedMinimalModel E).Δ = c * E.Δ := by
-  obtain ⟨D, hD⟩ := exists_smul_eq_reducedMinimalModel E
-  exact ⟨_, Even.pow_pos ⟨6, rfl⟩ (Units.ne_zero _), by rw [← hD, variableChange_Δ]⟩
-
 /-- **The Néron lattice is stable under complex conjugation.** -/
 @[simp]
 theorem conj_mem_neronLattice_iff {z : ℂ} : conj z ∈ E.neronLattice ↔ z ∈ E.neronLattice := by
@@ -230,7 +222,7 @@ with `x` the least positive real period of `Λ_E`, there is `y > 0` with `Λ_E =
 theorem neronLattice_rectangular_of_pos (h : 0 < E.Δ) :
     ∃ y : ℝ, 0 < y ∧ E.neronLattice =
       Submodule.span ℤ {(E.neronLattice.leastPositiveRealPeriod : ℂ), (y : ℂ) * I} := by
-  obtain ⟨c, hc, hΔ⟩ := E.exists_pos_Δ_reducedMinimalModel_eq_mul
+  obtain ⟨c, hc, hΔ⟩ := exists_pos_Δ_reducedMinimalModel_eq_mul E
   rw [neronLattice_eq_periodLattice_map_map]
   refine periodLattice_rectangular_of_pos _ ?_
   rw [map_Δ, hΔ, eq_ratCast]
@@ -242,7 +234,7 @@ theorem neronLattice_rhombic_of_neg (h : E.Δ < 0) :
     ∃ y : ℝ, 0 < y ∧ E.neronLattice =
       Submodule.span ℤ {(E.neronLattice.leastPositiveRealPeriod : ℂ),
         ((E.neronLattice.leastPositiveRealPeriod / 2 : ℝ) : ℂ) + (y : ℂ) * I} := by
-  obtain ⟨c, hc, hΔ⟩ := E.exists_pos_Δ_reducedMinimalModel_eq_mul
+  obtain ⟨c, hc, hΔ⟩ := exists_pos_Δ_reducedMinimalModel_eq_mul E
   rw [neronLattice_eq_periodLattice_map_map]
   refine periodLattice_rhombic_of_neg _ ?_
   rw [map_Δ, hΔ, eq_ratCast]

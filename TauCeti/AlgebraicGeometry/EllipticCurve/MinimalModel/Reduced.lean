@@ -70,6 +70,8 @@ and `3`.
   `1 ≤ |u|`, with equality exactly when the equation is globally minimal.
 * `WeierstrassCurve.exists_intCast_eq_u_of_isGlobalMinimal_smul`: that scaling factor `u` is an
   integer.
+* `WeierstrassCurve.abs_u_eq_of_smul_eq_reducedMinimalModel`: two changes of variables from `E` to
+  globally minimal equations have scaling factors of the same absolute value.
 
 ## References
 
@@ -335,6 +337,12 @@ theorem reducedMinimalModel_smul (C : VariableChange ℚ) (E : WeierstrassCurve 
 
 end VariableChange
 
+/-- The discriminant of the reduced minimal model of `E` is a positive multiple of that of `E`. -/
+theorem exists_pos_Δ_reducedMinimalModel_eq_mul (E : WeierstrassCurve ℚ) [E.IsElliptic] :
+    ∃ c : ℚ, 0 < c ∧ (reducedMinimalModel E).Δ = c * E.Δ := by
+  obtain ⟨D, hD⟩ := exists_smul_eq_reducedMinimalModel E
+  exact ⟨_, Even.pow_pos ⟨6, rfl⟩ (Units.ne_zero _), by rw [← hD, variableChange_Δ]⟩
+
 /-- The discriminant of a globally minimal equation `D • E` agrees up to sign with that of the
 reduced minimal model of `E`. -/
 private theorem abs_Δ_reducedMinimalModel_eq_of_isGlobalMinimal_smul (E : WeierstrassCurve ℚ)
@@ -393,6 +401,17 @@ theorem abs_u_eq_one_iff_isGlobalMinimal (E : WeierstrassCurve ℚ) [E.IsEllipti
     abs_Δ_reducedMinimalModel_eq_of_isGlobalMinimal_smul E hD, variableChange_Δ, abs_mul,
     mul_eq_right₀ (abs_ne_zero.mpr E.isUnit_Δ.ne_zero)]
   simp [abs_pow, pow_eq_one_iff_of_nonneg]
+
+/-- **Changes of variables to globally minimal equations have the same scaling factor up to sign**:
+if `C • E` is globally minimal and `D • E` is the reduced minimal model of `E`, then
+`|u(D)| = |u(C)|`, since `D * C⁻¹` carries one globally minimal equation to another. -/
+theorem abs_u_eq_of_smul_eq_reducedMinimalModel (E : WeierstrassCurve ℚ) [E.IsElliptic]
+    {C D : VariableChange ℚ} (hC : IsGlobalMinimal ℤ (C • E)) (hD : D • E = reducedMinimalModel E) :
+    |(D.u : ℚ)| = |(C.u : ℚ)| := by
+  have := hC.isIntegral
+  have h := (abs_u_eq_one_iff_isGlobalMinimal (C • E) (D := D * C⁻¹)
+    (by simpa [mul_smul, hD] using (isReducedMinimal_reducedMinimalModel E).isGlobalMinimal)).mpr hC
+  simpa [abs_mul, abs_inv, mul_inv_eq_one₀, C.u.ne_zero] using h
 
 end WeierstrassCurve
 
