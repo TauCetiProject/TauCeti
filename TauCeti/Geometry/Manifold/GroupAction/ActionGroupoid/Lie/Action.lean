@@ -62,8 +62,8 @@ equivariant map `μ : Z →[G] Y` between smooth `G`-manifolds, the action of `G
 theorem isLieGroupoidAction_toActionCategory {μ : Z →[G] Y} (hμ : ContMDiff IZ I ∞ μ) :
     IsLieGroupoidAction I (J.prod I) IZ μ.toActionCategory :=
   isLieGroupoidAction_of_eq I (J.prod I) ((contMDiff_objects_iff I ∞).2 (by simpa using hμ))
-    (Φ := fun q ↦ (arrowDiffeomorph J I ∞ G Y q.1).1 • q.2)
-    (((arrowDiffeomorph J I ∞ G Y).contMDiff.comp contMDiff_fst).fst.smul contMDiff_snd)
-    fun q ↦ by simp
+    (Φ := fun q ↦ q.1.hom.hom • q.2)
+    (((contMDiff_productLabel J I ∞ G Y).comp contMDiff_fst).smul contMDiff_snd)
+    fun q ↦ GroupoidAction.act_actionCategory μ q.val.1 q.val.2 q.property
 
 end TauCeti.ActionGroupoid

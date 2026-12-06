@@ -35,9 +35,10 @@ on the action domain `{((g, ν), x) | ν = μ x}`. This is the observation of Mi
 that the moment map of a Hamiltonian action is the moment map of a symplectic groupoid action.
 
 The identity is first proved on `G × X`, without any constraint
-(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.mpullback_smul_eq_add`): the action map
+(`TauCeti.SmoothTwoForm.IsMomentMap.mpullback_smul_eq_add`): the action map
 `(g, x) ↦ g • x` pulls `σ` back to the pullback of the left-trivialized canonical form along
-`(g, x) ↦ (g, μ x)`, plus `pr_X^* σ`. Indeed, write a tangent vector of `G × X` at `(g, x)` as the
+`(g, x) ↦ (g, μ x)`, plus `pr_X^* σ`. This only needs a moment map whose moment cocycle vanishes,
+not coadjoint equivariance. Indeed, write a tangent vector of `G × X` at `(g, x)` as the
 pair of the left translate of `ξ ∈ 𝔤` and `v ∈ T_x X`. The action map sends it to
 `d(g •)(ξ_X + v)`, and as `g` preserves `σ`,
 
@@ -57,7 +58,7 @@ restricting `x` to a level.
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.mpullback_smul_eq_add`: the action map of `G × X`
+* `TauCeti.SmoothTwoForm.IsMomentMap.mpullback_smul_eq_add`: the action map of `G × X`
   pulls `σ` back to the left-trivialized canonical form pulled back along `(g, x) ↦ (g, μ x)`,
   plus `pr_X^* σ`.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isLieGroupoidAction`: the cotangent groupoid acts
@@ -86,8 +87,6 @@ namespace TauCeti
 
 namespace SmoothTwoForm
 
-namespace IsEquivariantMomentMap
-
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -101,17 +100,22 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 
 /-! ### The action map of `G × X` -/
 
+namespace IsMomentMap
+
 /-- **The action map of a Hamiltonian action pulls the form back to the canonical form.** Let `G`
-act by symplectomorphisms of `(X, σ)` with equivariant moment map `μ`. On `G × X`, the action map
-`(g, x) ↦ g • x` pulls `σ` back to the pullback of the canonical symplectic form of `T*G`, in its
-left trivialization `G × 𝔤*`, along `(g, x) ↦ (g, μ x)`, plus `pr_X^* σ`. -/
-theorem mpullback_smul_eq_add [CompleteSpace EX] (h : σ.IsEquivariantMomentMap μ)
+act by symplectomorphisms of `(X, σ)` with moment map `μ` whose moment cocycle vanishes, as it does
+for a coadjoint-equivariant moment map. On `G × X`, the action map `(g, x) ↦ g • x` pulls `σ` back
+to the pullback of the canonical symplectic form of `T*G`, in its left trivialization `G × 𝔤*`,
+along `(g, x) ↦ (g, μ x)`, plus `pr_X^* σ`. -/
+theorem mpullback_smul_eq_add [CompleteSpace EX]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G K X) μ)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : X ↦ g • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) :
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hc : ∀ x, σ.momentCocycle (InfinitesimalAction.fundamental I G K X) μ x = 0) :
     SmoothForm.mpullback (fun p : G × X ↦ p.1 • p.2) (contMDiff_fst.smul contMDiff_snd) σ =
       SmoothForm.mpullback
           (Prod.map id fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : E →L[ℝ] ℝ))
-          (contMDiff_id.prodMap h.toIsMomentMap.contMDiff_toContinuousLinearMap)
+          (contMDiff_id.prodMap h.contMDiff_toContinuousLinearMap)
           (SmoothForm.mpullback (CotangentBundle.leftTrivialization I G)
             (CotangentBundle.leftTrivialization I G).contMDiff
             (CotangentBundle.symplecticForm I G)) +
@@ -134,9 +138,9 @@ theorem mpullback_smul_eq_add [CompleteSpace EX] (h : σ.IsEquivariantMomentMap 
   -- The covector map `x ↦ μ x` has differential `dμ`.
   have hdμ (u : TangentSpace K x) (ζ : GroupLieAlgebra I G) :
       mvfderiv K (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : E →L[ℝ] ℝ)) x u ζ =
-        h.toIsMomentMap.differential x u ζ := by
-    rw [mvfderiv_apply_eq_mfderiv_apply, h.toIsMomentMap.mfderiv_toContinuousLinearMap_apply]
-    exact congrFun (LinearMap.coe_toContinuousLinearMap' (h.toIsMomentMap.differential x u)) ζ
+        h.differential x u ζ := by
+    rw [mvfderiv_apply_eq_mfderiv_apply, h.mfderiv_toContinuousLinearMap_apply]
+    exact congrFun (LinearMap.coe_toContinuousLinearMap' (h.differential x u)) ζ
   -- The Kirillov form of the covector `μ x` evaluates as `μ x` on brackets.
   have hK (ξ η : GroupLieAlgebra I G) :
       Module.Dual.kirillovForm (L := GroupLieAlgebra I G)
@@ -148,17 +152,20 @@ theorem mpullback_smul_eq_add [CompleteSpace EX] (h : σ.IsEquivariantMomentMap 
   obtain ⟨η, hη⟩ := exists_mulInvariantVectorField_eq (I := I) (g := g) w.1
   rw [SmoothForm.eval₂_mpullback, SmoothBundleForm.eval₂_add,
     CotangentBundle.eval₂_mpullback_prodMap_leftTrivialization_symplecticForm
-      h.toIsMomentMap.contMDiff_toContinuousLinearMap,
+      h.contMDiff_toContinuousLinearMap,
     SmoothForm.eval₂_mpullback_snd, hda v hξ, hda w hη]
   dsimp only
-  rw [h.toIsMomentMap.eval₂_mfderiv_smul_add_fundamentalVectorField (hG g)
-      (h.momentCocycle_eq_zero x),
+  rw [h.eval₂_mfderiv_smul_add_fundamentalVectorField (hG g) (hc x),
     ← hξ, ← hη, mfderiv_inv_mul_mulInvariantVectorField, mfderiv_inv_mul_mulInvariantVectorField,
     Manifold.tangentSpaceProdEquiv_apply, Manifold.tangentSpaceProdEquiv_apply, hdμ w.2 ξ,
     hdμ v.2 η, hK]
   ring
 
+end IsMomentMap
+
 /-! ### The action of the cotangent groupoid -/
+
+namespace IsEquivariantMomentMap
 
 variable [FiniteDimensional ℝ EX] [I.Boundaryless] [K.Boundaryless] [SecondCountableTopology G]
 
@@ -192,16 +199,18 @@ theorem isMultiplicativeAction (h : σ.IsEquivariantMomentMap μ)
   have hU : ContMDiff 𝓘(ℝ, Fin (Module.finrank ℝ (E × CoadjointModule I G) + Module.finrank ℝ EX -
       Module.finrank ℝ (CoadjointModule I G)) → ℝ) (I.prod K) ∞
       fun q : {q : Quiver.Total (ActionCategory G (CoadjointModule I G)) × X //
-        q.1.left = h.toMulActionHom.toActionCategory q.2} ↦ (q.val.1.hom.hom, q.val.2) := by
-    refine ContMDiff.prodMk ?_ hemb.snd
-    simpa using ((ActionGroupoid.arrowDiffeomorph I 𝓘(ℝ, CoadjointModule I G) ∞ G
-      (CoadjointModule I G)).contMDiff.comp hemb.fst).fst
+        q.1.left = h.toMulActionHom.toActionCategory q.2} ↦ (q.val.1.hom.hom, q.val.2) :=
+    ((ActionGroupoid.contMDiff_productLabel I 𝓘(ℝ, CoadjointModule I G) ∞ G
+      (CoadjointModule I G)).comp hemb.fst).prodMk hemb.snd
   rw [isMultiplicativeAction_iff_mpullback]
-  have key := congrArg (SmoothForm.mpullback _ hU) (h.mpullback_smul_eq_add hG)
+  have key := congrArg (SmoothForm.mpullback _ hU)
+    (h.toIsMomentMap.mpullback_smul_eq_add hG h.momentCocycle_eq_zero)
   rw [map_add, SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback,
     SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback] at key
   rw [CotangentGroupoid.symplecticForm_def, SmoothForm.mpullback_mpullback]
-  refine (SmoothForm.mpullback_congr _ _ rfl σ).trans (key.trans ?_)
+  -- On the action domain, the action map is `((g, ν), x) ↦ g • x`.
+  refine (SmoothForm.mpullback_congr _ _ (funext fun _ ↦
+    GroupoidAction.act_actionCategory _ _ _ _) σ).trans (key.trans ?_)
   -- The covector of the arrow `(g, ν)` is the image of `(g, μ x)`, since its source is `μ x`.
   congr 1
   refine SmoothForm.mpullback_congr _ _ (funext fun q ↦ ?_) _
@@ -209,7 +218,11 @@ theorem isMultiplicativeAction (h : σ.IsEquivariantMomentMap μ)
     (congrArg ActionCategory.back q.property).trans (MulActionHom.back_toActionCategory _ _)
   simp only [Function.comp_apply, Prod.map_apply, id_eq, CotangentGroupoid.arrowDiffeomorph_apply,
     hsrc, of_symm_toMulActionHom]
-  -- Both sides are now the same point of `T*G`, but not syntactically: they agree by unfolding.
+  -- Both sides are now `leftTrivialization (g, toContinuousLinearMap (μ x))`, up to the instances
+  -- in the type `E →L[ℝ] ℝ` of the covector: the right side, from the ascription in
+  -- `mpullback_smul_eq_add`, uses `Real.semiring`, while the left side, from the type of
+  -- `LinearMap.toContinuousLinearMap` in `of_symm_toMulActionHom`, goes through
+  -- `NontriviallyNormedField ℝ`. These instances agree after unfolding, which `rfl` checks.
   rfl
 
 /-- **A Hamiltonian action is a symplectic action of the cotangent groupoid** (Mikami–Weinstein).
