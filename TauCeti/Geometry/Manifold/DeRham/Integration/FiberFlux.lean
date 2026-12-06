@@ -131,6 +131,24 @@ variable [IsManifold I ∞ M]
 
 variable [I.Boundaryless]
 
+/-- In the chart `(extChartAt I x₀).symm × id` of `M × ℂ`, a two-form `T` on `M × ℂ` read on the
+fibre frame `(0, 1), (0, i)` is `T` on the same frame at the image point. -/
+private theorem mpullback_extChartAt_prod_symm_apply_fiberFrame
+    (T : RoughForm (I.prod 𝓘(ℝ, ℂ)) (M × ℂ) ℝ 2) (x₀ : M) (w₀ : ℂ) {y : E × ℂ}
+    (hy : y.1 ∈ (extChartAt I x₀).target) :
+    mpullback 𝓘(ℝ, E × ℂ) (I.prod 𝓘(ℝ, ℂ)) (extChartAt (I.prod 𝓘(ℝ, ℂ)) (x₀, w₀)).symm T y
+        ![((0 : E), (1 : ℂ)), (0, Complex.I)] =
+      T ((extChartAt I x₀).symm y.1, y.2) ![((0 : E), (1 : ℂ)), (0, Complex.I)] := by
+  -- The fibre frame of `E × ℂ` consists of tangent vectors only up to unfolding, so the evaluation
+  -- lemma is applied with `erw`.
+  erw [mpullback_apply_pair, mfderiv_extChartAt_symm_prod_modelSpace_apply x₀ w₀ hy,
+    mfderiv_extChartAt_symm_prod_modelSpace_apply x₀ w₀ hy,
+    (mfderiv 𝓘(ℝ, E) I (extChartAt I x₀).symm y.1).map_zero,
+    extChartAt_prod_modelSpace_symm_apply]
+  -- The frame vectors are tangent vectors of `M × ℂ` only up to unfolding, so both sides agree
+  -- by `rfl`.
+  rfl
+
 /-- Over a point of the chart at `x₀`, the flux of a two-form `T` on `M × ℂ` is the flux of `T` read
 in the product chart `(extChartAt I x₀).symm × id`, a slice moment of a form on `E × ℂ`. -/
 private theorem fiberFlux_extChartAt_symm (T : RoughForm (I.prod 𝓘(ℝ, ℂ)) (M × ℂ) ℝ 2) (x₀ : M)
@@ -142,15 +160,8 @@ private theorem fiberFlux_extChartAt_symm (T : RoughForm (I.prod 𝓘(ℝ, ℂ))
   -- are `E × ℂ` only up to unfolding, so `sliceMoment_def` is applied as a term, not by `rw`.
   rw [RoughForm.fiberFlux_def]
   refine (integral_congr_ae (ae_of_all _ fun w ↦ ?_)).trans (sliceMoment_def _ _ _).symm
-  simp only [smul_eq_mul, mul_one]
-  -- The fibre frame of `E × ℂ` consists of tangent vectors only up to unfolding, so the evaluation
-  -- lemma is applied with `erw`.
-  erw [mpullback_apply_pair, mfderiv_extChartAt_symm_prod_model_space_apply x₀ 0 (z := (a, w)) ha,
-    mfderiv_extChartAt_symm_prod_model_space_apply x₀ 0 (z := (a, w)) ha,
-    (mfderiv 𝓘(ℝ, E) I (extChartAt I x₀).symm a).map_zero, extChartAt_prod_modelSpace_symm_apply]
-  -- The frame vectors are tangent vectors of `M × ℂ` only up to unfolding, so both sides agree
-  -- by `rfl`.
-  rfl
+  rw [smul_eq_mul, mul_one]
+  exact (mpullback_extChartAt_prod_symm_apply_fiberFrame T x₀ 0 (y := (a, w)) ha).symm
 
 /-- In the chart `(extChartAt I x₀).symm × id` of `M × ℂ`, the coefficient of `T ∧ π^*θ` on the
 product frame `(b₀, 0), (b₁, 0), (0, 1), (0, i)` is the slice density of `T` times the coefficient
@@ -163,7 +174,7 @@ private theorem mpullback_extChartAt_prod_symm_wedge_apply
         ((b.prod Complex.basisOneI).reindex finSumFinEquiv) =
       T ((extChartAt I x₀).symm y.1, y.2) ![((0 : E), (1 : ℂ)), (0, Complex.I)] *
         mpullback 𝓘(ℝ, E) I (extChartAt I x₀).symm θ y.1 b := by
-  have hD := mfderiv_extChartAt_symm_prod_model_space_apply (I := I) x₀ w₀ hy
+  have hD := mfderiv_extChartAt_symm_prod_modelSpace_apply (I := I) x₀ w₀ hy
   -- The pullback of `π^*θ` is the pullback of `θ` composed with the projection to `E`.
   have hθ : mpullback 𝓘(ℝ, E × ℂ) (I.prod 𝓘(ℝ, ℂ)) (extChartAt (I.prod 𝓘(ℝ, ℂ)) (x₀, w₀)).symm
       (mpullback (I.prod 𝓘(ℝ, ℂ)) I Prod.fst θ) y =
@@ -190,9 +201,7 @@ private theorem mpullback_extChartAt_prod_symm_wedge_apply
   -- `pairedWedge` with multiplication is the wedge product of real-valued forms.
   refine (DFunLike.congr_fun (ContinuousAlternatingMap.wedge_def (E := E × ℂ) _ _).symm _).trans
     ((wedge_compContinuousLinearMap_fst_apply b _ _).trans ?_)
-  -- As above, the frame vectors of `E × ℂ` are tangent vectors only up to unfolding.
-  erw [mpullback_apply_pair, hD, hD, (mfderiv 𝓘(ℝ, E) I (extChartAt I x₀).symm y.1).map_zero]
-  rfl
+  exact congrArg (· * _) (mpullback_extChartAt_prod_symm_apply_fiberFrame T x₀ w₀ hy)
 
 variable [FiniteDimensional ℝ E]
 
