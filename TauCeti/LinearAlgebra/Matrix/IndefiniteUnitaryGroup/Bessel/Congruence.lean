@@ -14,9 +14,9 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.B
 For a subring `𝒪` and a unit `g`, the principal congruence subgroup
 `TauCeti.besselCongruenceSubgroup ϱ T 𝒪 g` is the restriction of the matrix congruence subgroup to
 the isometries of `TauCeti.splitGram ϱ T`. At level one, both the isometry and its inverse have
-entries in `𝒪` (`TauCeti.mem_besselCongruenceSubgroup_one`). For integral unit parameters on the
-exchanged pairs, `TauCeti.splitWeylElement_mem_besselCongruenceSubgroup_one` gives level-one
-membership of the Weyl element when the involution preserves `𝒪`.
+entries in `𝒪` (`TauCeti.mem_besselCongruenceSubgroup_one`). The Weyl element lies in this subgroup
+when the parameters on the exchanged pairs, their inverses and the stars of both lie in `𝒪`
+(`TauCeti.splitWeylElement_mem_besselCongruenceSubgroup_one`).
 
 The theorem `TauCeti.setOf_exists_mul_mem_besselCongruenceSubgroup_eq` describes the interaction
 with the Bessel subgroups `U` and `H`: if some `h₀ ∈ H` satisfies `h₀ y ∈ U K_𝒪(g)`, the set of
@@ -68,29 +68,23 @@ theorem mem_besselCongruenceSubgroup_one {𝒪 : Subring R} {γ : unitaryGroupOf
     Units.val_one, one_smul]
   exact ⟨fun h ↦ ⟨h.1, h.2.1⟩, fun h ↦ ⟨h.1, h.2, sub_mem h.1 (one_mem _)⟩⟩
 
-/-- The Weyl matrix has entries in the subring if the two off-diagonal coefficients on each
-exchanged hyperbolic pair belong to it. -/
-theorem splitWeylMatrix_mem_matrix {μ : Type*} [DecidableEq μ] [Fintype μ] (l : ℕ)
-    (p : Fin ϱ → Rˣ) {𝒪 : Subring R}
-    (hp : ∀ a : Fin ϱ, (a : ℕ) < l → (p a : R) ∈ 𝒪 ∧ (((star (p a))⁻¹ : Rˣ) : R) ∈ 𝒪) :
-    splitWeylMatrix (μ := μ) ϱ l p ∈ 𝒪.matrix := by
-  refine Subring.mem_matrix.2 fun i j ↦ ?_
-  rcases i with a | i | a <;> rcases j with b | j | b <;>
-    simp [diagonal_apply, Matrix.one_apply] <;> split_ifs <;> simp_all
-
-/-- For a subring `𝒪` stable under `star`, the Weyl element of the first `l` pairs lies in
-`K_𝒪(1)` when `p_a` and `p_a⁻¹` lie in `𝒪` for `a < l`. -/
-theorem splitWeylElement_mem_besselCongruenceSubgroup_one {𝒪 : Subring R}
-    (h𝒪 : ∀ x ∈ 𝒪, star x ∈ 𝒪) {l : ℕ} {p : Fin ϱ → Rˣ}
-    (hp : ∀ a : Fin ϱ, (a : ℕ) < l → (p a : R) ∈ 𝒪 ∧ (((p a)⁻¹ : Rˣ) : R) ∈ 𝒪) :
+/-- The Weyl element lies in the level-one congruence subgroup if the parameters on the
+exchanged pairs, their inverses and the stars of both belong to the subring. -/
+theorem splitWeylElement_mem_besselCongruenceSubgroup_one {𝒪 : Subring R} {l : ℕ} {p : Fin ϱ → Rˣ}
+    (hp : ∀ a : Fin ϱ, (a : ℕ) < l → (p a : R) ∈ 𝒪 ∧ (((p a)⁻¹ : Rˣ) : R) ∈ 𝒪 ∧
+      star (p a : R) ∈ 𝒪 ∧ star (((p a)⁻¹ : Rˣ) : R) ∈ 𝒪) :
     splitWeylElement l p T ∈ besselCongruenceSubgroup ϱ T 𝒪 1 := by
   rw [mem_besselCongruenceSubgroup_one, splitWeylElement_inv, coe_splitWeylElement,
     coe_splitWeylElement]
   constructor
-  · exact splitWeylMatrix_mem_matrix l p fun a ha ↦
-      ⟨(hp a ha).1, by simpa only [Units.coe_star_inv] using h𝒪 _ (hp a ha).2⟩
-  · exact splitWeylMatrix_mem_matrix l (star p) fun a ha ↦
-      ⟨h𝒪 _ (hp a ha).1, by simpa using (hp a ha).2⟩
+  · apply splitWeylMatrix_mem_matrix
+    intro a ha
+    obtain ⟨hp, _, _, hs⟩ := hp a ha
+    exact ⟨hp, by simpa only [Units.coe_star_inv] using hs⟩
+  · apply splitWeylMatrix_mem_matrix
+    intro a ha
+    obtain ⟨_, hi, hs, _⟩ := hp a ha
+    exact ⟨hs, by simpa using hi⟩
 
 /-- For `u ∈ U` and `h ∈ H`, every entry of `h` is the entry at the same place of `u h` or of
 `1`. -/

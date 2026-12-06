@@ -117,11 +117,11 @@ Anthropic, PBC), file `src/Lib/DiscreteSeries/Bruhat/FloorGroups.lean` (declarat
 `src/Lib/DiscreteSeries/Bruhat/FloorMeasures.lean` (declarations
 `New.Floors.FloorGroups.prod_ofFn_mem_unipotentBelow`,
 `New.Floors.FloorGroups.inv_mul_mem_floorGroup_succ`,
-`New.Floors.FloorGroups.besselS_le_normalizer_besselU0`). The leading minors of `w_p σ` and the
-dependence of `w_p` on its parameters follow the file
+`New.Floors.FloorGroups.besselS_le_normalizer_besselU0`). The leading minors of `w_p σ`, the
+dependence of `w_p` on its parameters and the integrality of `w_p` follow the file
 `src/Lib/DiscreteSeries/Bruhat/BigCell.lean` (declarations `New.Filling.coe_weylElem_mul`,
 `New.Filling.frameGram_weylElem_mul`, `New.Filling.leadingMinor_weylElem_mul`,
-`New.Filling.weylElem_congr`), as does the triviality of an
+`New.Filling.weylElem_congr`, `New.Filling.weylOn_mem_intGL`), as does the triviality of an
 element of `U` fixing every `e*_b`, which is used there.
 The quotient of two Weyl elements follows the file `src/New/Spanning/Frames/Lengths.lean`
 (declarations `New.Floors.weylRatio`, `New.Floors.coe_weylRatio`). The matrix `C` and its trace
@@ -681,6 +681,15 @@ omit [DecidableEq μ] in
       if (a : ℕ) < l then star ((q a / p a : Rˣ) : R) else 1 := (rfl)
 
 variable [Fintype μ]
+
+/-- The Weyl matrix has entries in the subring if the two off-diagonal coefficients on each
+exchanged hyperbolic pair belong to it. -/
+theorem splitWeylMatrix_mem_matrix {𝒪 : Subring R}
+    (hp : ∀ a : Fin ϱ, (a : ℕ) < l → (p a : R) ∈ 𝒪 ∧ (((star (p a))⁻¹ : Rˣ) : R) ∈ 𝒪) :
+    splitWeylMatrix (μ := μ) ϱ l p ∈ 𝒪.matrix := by
+  intro i j
+  rcases i with a | i | a <;> rcases j with b | j | b <;>
+    simp [diagonal_apply, Matrix.one_apply] <;> split_ifs <;> simp_all
 
 /-- Left multiplication by the Weyl matrix, in the row `e_a`. -/
 theorem splitWeylMatrix_mul_apply_inl (M : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) (a : Fin ϱ)
