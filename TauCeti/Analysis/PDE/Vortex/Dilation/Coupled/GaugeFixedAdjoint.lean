@@ -23,13 +23,13 @@ operator `L_c` is realized on the affine Sobolev field spaces `A_m^(k+1) = x_m +
 `TauCeti.Vortex.sobolevScaleCoupledGaugeFixedOperator`. This file does the same for `L_c^†`.
 
 * **The Sobolev realization.** For `k ≥ 1` and complexified coordinates `y ∈ H^(k+1)(ℂ)⁴` of
-  `x_m + y`, `TauCeti.Vortex.sobolevCoupledGaugeFixedAdjoint f m c hk y` is the bounded operator
-  `L_c^† : H^(k+1)(ℂ)⁴ → H^k(ℂ)⁴`. Its two connection rows are
+  `x_m + y`, `TauCeti.Vortex.sobolevScaleCoupledGaugeFixedAdjoint f m c hk y` is the bounded
+  operator `L_c^† : H^(k+1)(ℂ)⁴ → H^k(ℂ)⁴`. Its two connection rows are
   `-∂₁ η₀ - ∂₂ η₁ + c (p η₃ - q η₂)` and `-∂₂ η₀ + ∂₁ η₁ - c (p η₂ + q η₃)`, and its two section
   rows, which do not depend on `c`, are those of the normalized adjoint
   `TauCeti.Vortex.gaugeFixedAdjoint`. On complexified coordinates of real fields it computes the
   pointwise operator `coupledGaugeFixedAdjoint c` almost everywhere
-  (`TauCeti.Vortex.coeFn_inclusionLp_sobolevCoupledGaugeFixedAdjoint_ae_eq`).
+  (`TauCeti.Vortex.coeFn_inclusionLp_sobolevScaleCoupledGaugeFixedAdjoint_ae_eq`).
 * **Duality.** When the coordinates `y` are real, `L_c` and `L_c^†` are adjoint for the `L²`
   pairing weighted by the coefficient metric, `⟨L_c h, η⟩_c = ⟨h, L_c^† η⟩_c` with the weights
   `(1, 1, c, c)` on the four coordinates, for all `h, η ∈ H^(k+1)(ℂ)⁴`
@@ -44,7 +44,7 @@ operator `L_c` is realized on the affine Sobolev field spaces `A_m^(k+1) = x_m +
   `η_j ↦ c_j D_t η_j`, where `D_t` is the dilation `u ↦ u (t • ·)` of `H^s(ℂ)`
   (`BesselPotentialSpace.dilate`) and `c_j = ![t, t, 1, 1] j`. Changing the coupling from `c` to
   `t² c`, the adjoint has the row weights `(t², t², t, t)` of the operator
-  (`TauCeti.Vortex.SobolevFieldSpace.sobolevCoupledGaugeFixedAdjoint_subRef_dilate`):
+  (`TauCeti.Vortex.SobolevFieldSpace.sobolevScaleCoupledGaugeFixedAdjoint_subRef_dilate`):
 
   `L_(t² c)^†(x(t •)) (c_j D_t η_j) = (t² D_t (L_c^† η)₀, t² D_t (L_c^† η)₁, t D_t (L_c^† η)₂,
     t D_t (L_c^† η)₃)`.
@@ -52,23 +52,23 @@ operator `L_c` is realized on the affine Sobolev field spaces `A_m^(k+1) = x_m +
   This is the Sobolev counterpart of the pointwise scaling
   `TauCeti.Vortex.coupledGaugeFixedAdjoint_dilateField`. For a field at coupling one, such as a
   plane vortex in the coordinate `w`, its dilate is a field at coupling `t²`
-  (`TauCeti.Vortex.SobolevFieldSpace.sobolevCoupledGaugeFixedAdjoint_sq_subRef_dilate`); for
+  (`TauCeti.Vortex.SobolevFieldSpace.sobolevScaleCoupledGaugeFixedAdjoint_sq_subRef_dilate`); for
   `t = √(2 r)` this compares the adjoint of the coupled operator in the physical coordinate with
   that of the plane vortex.
 
 ## Main definitions
 
-* `TauCeti.Vortex.sobolevCoupledGaugeFixedAdjoint`: the formal adjoint of the coupled gauge-fixed
-  operator, `H^(k+1)(ℂ)⁴ → H^k(ℂ)⁴`.
+* `TauCeti.Vortex.sobolevScaleCoupledGaugeFixedAdjoint`: the formal adjoint of the coupled
+  gauge-fixed operator, `H^(k+1)(ℂ)⁴ → H^k(ℂ)⁴`.
 
 ## Main results
 
-* `TauCeti.Vortex.coeFn_inclusionLp_sobolevCoupledGaugeFixedAdjoint_ae_eq`: on real fields, the
+* `TauCeti.Vortex.coeFn_inclusionLp_sobolevScaleCoupledGaugeFixedAdjoint_ae_eq`: on real fields, the
   Sobolev operator computes `coupledGaugeFixedAdjoint c`.
 * `TauCeti.Vortex.sum_mul_inner_sobolevScaleCoupledGaugeFixedOperator_eq`: it is the adjoint of
   `sobolevScaleCoupledGaugeFixedOperator` for the `L²` pairing of the coefficient metric.
-* `TauCeti.Vortex.SobolevFieldSpace.sobolevCoupledGaugeFixedAdjoint_subRef_dilate`: the dilation
-  law with row weights `(t², t², t, t)`.
+* `TauCeti.Vortex.SobolevFieldSpace.sobolevScaleCoupledGaugeFixedAdjoint_subRef_dilate`: the
+  dilation law with row weights `(t², t², t, t)`.
 
 ## References
 
@@ -103,7 +103,7 @@ sends `η` to
 It acts on complexified coordinates and is distinct from the realization
 `TauCeti.Vortex.sobolevGaugeFixedAdjoint : H¹(ℂ)⁴ → L²(ℂ; ℝ⁴)` of the normalized adjoint with an
 `L∞` coefficient. -/
-def sobolevCoupledGaugeFixedAdjoint (c : ℝ) (hk : 1 ≤ k) (y : Fin 4 → H^{(k : ℝ) + 1}(ℂ)) :
+def sobolevScaleCoupledGaugeFixedAdjoint (c : ℝ) (hk : 1 ≤ k) (y : Fin 4 → H^{(k : ℝ) + 1}(ℂ)) :
     (Fin 4 → H^{(k : ℝ) + 1}(ℂ)) →L[ℂ] (Fin 4 → H^{(k : ℝ)}(ℂ)) :=
   let D (v : ℂ) (b : Fin 4) : (Fin 4 → H^{(k : ℝ) + 1}(ℂ)) →L[ℂ] H^{(k : ℝ)}(ℂ) :=
     (lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top v).comp (proj b)
@@ -118,40 +118,40 @@ section apply
 
 variable (c : ℝ) (hk : 1 ≤ k) (y η : Fin 4 → H^{(k : ℝ) + 1}(ℂ))
 
-/-- The first connection row of `sobolevCoupledGaugeFixedAdjoint`. -/
+/-- The first connection row of `sobolevScaleCoupledGaugeFixedAdjoint`. -/
 @[simp]
-theorem sobolevCoupledGaugeFixedAdjoint_apply_zero :
-    sobolevCoupledGaugeFixedAdjoint f m c hk y η 0 =
+theorem sobolevScaleCoupledGaugeFixedAdjoint_apply_zero :
+    sobolevScaleCoupledGaugeFixedAdjoint f m c hk y η 0 =
       -lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top 1 (η 0) -
         lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top I (η 1) +
         (c : ℂ) • (fieldMulCLM f m hk y 2 (η 3) - fieldMulCLM f m hk y 3 (η 2)) :=
   (rfl)
 
-/-- The second connection row of `sobolevCoupledGaugeFixedAdjoint`. -/
+/-- The second connection row of `sobolevScaleCoupledGaugeFixedAdjoint`. -/
 @[simp]
-theorem sobolevCoupledGaugeFixedAdjoint_apply_one :
-    sobolevCoupledGaugeFixedAdjoint f m c hk y η 1 =
+theorem sobolevScaleCoupledGaugeFixedAdjoint_apply_one :
+    sobolevScaleCoupledGaugeFixedAdjoint f m c hk y η 1 =
       -lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top I (η 0) +
         lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top 1 (η 1) -
         (c : ℂ) • (fieldMulCLM f m hk y 2 (η 2) + fieldMulCLM f m hk y 3 (η 3)) :=
   (rfl)
 
-/-- The real section row of `sobolevCoupledGaugeFixedAdjoint`, which does not depend on the
+/-- The real section row of `sobolevScaleCoupledGaugeFixedAdjoint`, which does not depend on the
 coupling. -/
 @[simp]
-theorem sobolevCoupledGaugeFixedAdjoint_apply_two :
-    sobolevCoupledGaugeFixedAdjoint f m c hk y η 2 =
+theorem sobolevScaleCoupledGaugeFixedAdjoint_apply_two :
+    sobolevScaleCoupledGaugeFixedAdjoint f m c hk y η 2 =
       -lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top 1 (η 2) -
         lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top I (η 3) -
         fieldMulCLM f m hk y 1 (η 2) + fieldMulCLM f m hk y 0 (η 3) -
         fieldMulCLM f m hk y 3 (η 0) + fieldMulCLM f m hk y 2 (η 1) :=
   (rfl)
 
-/-- The imaginary section row of `sobolevCoupledGaugeFixedAdjoint`, which does not depend on the
-coupling. -/
+/-- The imaginary section row of `sobolevScaleCoupledGaugeFixedAdjoint`, which does not depend on
+the coupling. -/
 @[simp]
-theorem sobolevCoupledGaugeFixedAdjoint_apply_three :
-    sobolevCoupledGaugeFixedAdjoint f m c hk y η 3 =
+theorem sobolevScaleCoupledGaugeFixedAdjoint_apply_three :
+    sobolevScaleCoupledGaugeFixedAdjoint f m c hk y η 3 =
       -lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top 1 (η 3) +
         lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top I (η 2) -
         fieldMulCLM f m hk y 0 (η 2) - fieldMulCLM f m hk y 1 (η 3) +
@@ -162,21 +162,22 @@ end apply
 
 /-- **The Sobolev coupled adjoint computes the pointwise one.** If the coordinates of `u` and `w`
 are almost everywhere those of the real fields `y` and `η`, with `η` of class `C¹`, then
-`sobolevCoupledGaugeFixedAdjoint f m c hk u w` is almost everywhere the formal adjoint
+`sobolevScaleCoupledGaugeFixedAdjoint f m c hk u w` is almost everywhere the formal adjoint
 `coupledGaugeFixedAdjoint c (x_m + y) η`. -/
-theorem coeFn_inclusionLp_sobolevCoupledGaugeFixedAdjoint_ae_eq (c : ℝ) (hk : 1 ≤ k)
+theorem coeFn_inclusionLp_sobolevScaleCoupledGaugeFixedAdjoint_ae_eq (c : ℝ) (hk : 1 ≤ k)
     {u w : Fin 4 → H^{(k : ℝ) + 1}(ℂ)} {y η : ℂ → EuclideanSpace ℝ (Fin 4)}
     (hu : ∀ a, ⇑(inclusionLp (by positivity) (u a)) =ᵐ[volume] fun z ↦ (y z a : ℂ))
     (hw : ∀ a, ⇑(inclusionLp (by positivity) (w a)) =ᵐ[volume] fun z ↦ (η z a : ℂ))
     (hη : ContDiff ℝ 1 η) (a : Fin 4) :
-    ⇑(inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k) (sobolevCoupledGaugeFixedAdjoint f m c hk u w a))
+    ⇑(inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k)
+        (sobolevScaleCoupledGaugeFixedAdjoint f m c hk u w a))
       =ᵐ[volume] fun z ↦ (coupledGaugeFixedAdjoint c (referenceField f m + y) η z a : ℂ) := by
   have hs : (0 : ℝ) ≤ k := k.cast_nonneg
   have hd (b : Fin 4) (v : ℂ) := coeFn_inclusionLp_lineDerivCLM_ae_eq ENNReal.one_lt_two
     ENNReal.ofNat_ne_top hs (contDiff_euclidean.1 hη b) (hw b) v
   have hX (a b : Fin 4) := coeFn_inclusionLp_fieldMulCLM_ae_eq (f := f) (m := m) hk hu a (hw b)
   fin_cases a
-  · rw [Fin.zero_eta, sobolevCoupledGaugeFixedAdjoint_apply_zero]
+  · rw [Fin.zero_eta, sobolevScaleCoupledGaugeFixedAdjoint_apply_zero]
     refine (coeFn_inclusionLp_add_ae_eq hs (coeFn_inclusionLp_sub_ae_eq hs
       (coeFn_inclusionLp_neg_ae_eq hs (hd 0 1)) (hd 1 I))
       (coeFn_inclusionLp_smul_ae_eq hs _ (coeFn_inclusionLp_sub_ae_eq hs (hX 2 3) (hX 3 2)))).trans
@@ -184,7 +185,7 @@ theorem coeFn_inclusionLp_sobolevCoupledGaugeFixedAdjoint_ae_eq (c : ℝ) (hk : 
     simp only [coupledGaugeFixedAdjoint_apply_zero]
     push_cast
     ring
-  · rw [Fin.mk_one, sobolevCoupledGaugeFixedAdjoint_apply_one]
+  · rw [Fin.mk_one, sobolevScaleCoupledGaugeFixedAdjoint_apply_one]
     refine (coeFn_inclusionLp_sub_ae_eq hs (coeFn_inclusionLp_add_ae_eq hs
       (coeFn_inclusionLp_neg_ae_eq hs (hd 0 I)) (hd 1 1))
       (coeFn_inclusionLp_smul_ae_eq hs _ (coeFn_inclusionLp_add_ae_eq hs (hX 2 2) (hX 3 3)))).trans
@@ -193,7 +194,7 @@ theorem coeFn_inclusionLp_sobolevCoupledGaugeFixedAdjoint_ae_eq (c : ℝ) (hk : 
     push_cast
     ring
   · simp only [Fin.reduceFinMk]
-    rw [sobolevCoupledGaugeFixedAdjoint_apply_two]
+    rw [sobolevScaleCoupledGaugeFixedAdjoint_apply_two]
     have hD := coeFn_inclusionLp_sub_ae_eq hs (coeFn_inclusionLp_neg_ae_eq hs (hd 2 1)) (hd 3 I)
     refine (coeFn_inclusionLp_add_ae_eq hs (coeFn_inclusionLp_sub_ae_eq hs
       (coeFn_inclusionLp_add_ae_eq hs (coeFn_inclusionLp_sub_ae_eq hs hD (hX 1 2)) (hX 0 3))
@@ -203,7 +204,7 @@ theorem coeFn_inclusionLp_sobolevCoupledGaugeFixedAdjoint_ae_eq (c : ℝ) (hk : 
     push_cast
     ring
   · simp only [Fin.reduceFinMk]
-    rw [sobolevCoupledGaugeFixedAdjoint_apply_three]
+    rw [sobolevScaleCoupledGaugeFixedAdjoint_apply_three]
     have hD := coeFn_inclusionLp_add_ae_eq hs (coeFn_inclusionLp_neg_ae_eq hs (hd 3 1)) (hd 2 I)
     refine (coeFn_inclusionLp_add_ae_eq hs (coeFn_inclusionLp_add_ae_eq hs
       (coeFn_inclusionLp_sub_ae_eq hs (coeFn_inclusionLp_sub_ae_eq hs hD (hX 0 2)) (hX 1 3))
@@ -231,16 +232,16 @@ theorem sum_mul_inner_sobolevScaleCoupledGaugeFixedOperator_eq (c : ℝ) (hk : 1
       ∑ a, (![1, 1, c, c] a : ℂ) *
         inner ℂ (inclusionLp (by positivity) (h a))
           (inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k)
-            (sobolevCoupledGaugeFixedAdjoint f m c hk u η a)) := by
+            (sobolevScaleCoupledGaugeFixedAdjoint f m c hk u η a)) := by
   simp only [Fin.sum_univ_four, Matrix.cons_val, sobolevScaleCoupledGaugeFixedOperator_apply_zero,
     sobolevScaleCoupledGaugeFixedOperator_apply_one,
     sobolevScaleCoupledGaugeFixedOperator_apply_two,
     sobolevScaleCoupledGaugeFixedOperator_apply_three, sobolevCoupledGaugeAdjoint_apply,
     sobolevCoupledLinearizedEquation_apply_zero, sobolevCoupledLinearizedEquation_apply_one,
     sobolevCoupledLinearizedEquation_apply_two, sobolevLinearizedEquation_apply_one,
-    sobolevLinearizedEquation_apply_two, sobolevCoupledGaugeFixedAdjoint_apply_zero,
-    sobolevCoupledGaugeFixedAdjoint_apply_one, sobolevCoupledGaugeFixedAdjoint_apply_two,
-    sobolevCoupledGaugeFixedAdjoint_apply_three, map_add, map_sub, map_neg, map_smul,
+    sobolevLinearizedEquation_apply_two, sobolevScaleCoupledGaugeFixedAdjoint_apply_zero,
+    sobolevScaleCoupledGaugeFixedAdjoint_apply_one, sobolevScaleCoupledGaugeFixedAdjoint_apply_two,
+    sobolevScaleCoupledGaugeFixedAdjoint_apply_three, map_add, map_sub, map_neg, map_smul,
     inner_add_left, inner_sub_left, inner_smul_left, inner_add_right,
     inner_sub_right, inner_neg_right, inner_smul_right, Complex.conj_ofReal, Complex.ofReal_one,
     inner_inclusionLp_lineDerivCLM_right_eq_neg_left k.cast_nonneg,
@@ -256,19 +257,21 @@ gauge-fixed operator at coupling `t² c`, at the coordinates of the dilated fiel
 the dilated variation `c_j D_t η_j` (with `c_j = ![t, t, 1, 1] j`), is the dilate of the adjoint at
 coupling `c` at `x` on `η`, with its two connection rows multiplied by `t²` and its two section
 rows by `t`. This is the Sobolev counterpart of `coupledGaugeFixedAdjoint_dilateField`. -/
-theorem sobolevCoupledGaugeFixedAdjoint_subRef_dilate (c : ℝ) (hk : 1 ≤ k) (ht : 0 < t)
+theorem sobolevScaleCoupledGaugeFixedAdjoint_subRef_dilate (c : ℝ) (hk : 1 ≤ k) (ht : 0 < t)
     (x : SobolevFieldSpace f m ((k : ℝ) + 1)) (η : Fin 4 → H^{(k : ℝ) + 1}(ℂ)) :
-    sobolevCoupledGaugeFixedAdjoint f m (t ^ 2 * c) hk (subRef (dilate ht x))
+    sobolevScaleCoupledGaugeFixedAdjoint f m (t ^ 2 * c) hk (subRef (dilate ht x))
         (fun j ↦ (![t, t, 1, 1] j : ℂ) •
           BesselPotentialSpace.dilate ℂ ENNReal.one_lt_two ENNReal.ofNat_ne_top _ ht.ne' (η j)) =
       fun a ↦ (![t ^ 2, t ^ 2, t, t] a : ℂ) • BesselPotentialSpace.dilate ℂ ENNReal.one_lt_two
         ENNReal.ofNat_ne_top _ ht.ne'
-          (sobolevCoupledGaugeFixedAdjoint f m c hk (subRef x) η a) := by
+          (sobolevScaleCoupledGaugeFixedAdjoint f m c hk (subRef x) η a) := by
   funext a
   fin_cases a <;>
     simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
-      sobolevCoupledGaugeFixedAdjoint_apply_zero, sobolevCoupledGaugeFixedAdjoint_apply_one,
-      sobolevCoupledGaugeFixedAdjoint_apply_two, sobolevCoupledGaugeFixedAdjoint_apply_three,
+      sobolevScaleCoupledGaugeFixedAdjoint_apply_zero,
+      sobolevScaleCoupledGaugeFixedAdjoint_apply_one,
+      sobolevScaleCoupledGaugeFixedAdjoint_apply_two,
+      sobolevScaleCoupledGaugeFixedAdjoint_apply_three,
       map_smul, map_add, map_sub, map_neg, fieldMulCLM_subRef_dilate, lineDerivCLM_dilate] <;>
     simp only [Matrix.cons_val] <;>
     push_cast <;>
@@ -279,15 +282,15 @@ coupling `t²`, at the coordinates of the dilated field `x(t •)` and on the di
 `c_j D_t η_j`, is the dilate of the adjoint at coupling one at `x` on `η`, with row weights
 `(t², t², t, t)`. For `t = √(2 r)` this compares the adjoint of the gauge-fixed operator at
 coupling `2 r` in the physical coordinate with that of the plane vortex equation. -/
-theorem sobolevCoupledGaugeFixedAdjoint_sq_subRef_dilate (hk : 1 ≤ k) (ht : 0 < t)
+theorem sobolevScaleCoupledGaugeFixedAdjoint_sq_subRef_dilate (hk : 1 ≤ k) (ht : 0 < t)
     (x : SobolevFieldSpace f m ((k : ℝ) + 1)) (η : Fin 4 → H^{(k : ℝ) + 1}(ℂ)) :
-    sobolevCoupledGaugeFixedAdjoint f m (t ^ 2) hk (subRef (dilate ht x))
+    sobolevScaleCoupledGaugeFixedAdjoint f m (t ^ 2) hk (subRef (dilate ht x))
         (fun j ↦ (![t, t, 1, 1] j : ℂ) •
           BesselPotentialSpace.dilate ℂ ENNReal.one_lt_two ENNReal.ofNat_ne_top _ ht.ne' (η j)) =
       fun a ↦ (![t ^ 2, t ^ 2, t, t] a : ℂ) • BesselPotentialSpace.dilate ℂ ENNReal.one_lt_two
         ENNReal.ofNat_ne_top _ ht.ne'
-          (sobolevCoupledGaugeFixedAdjoint f m 1 hk (subRef x) η a) := by
-  simpa using sobolevCoupledGaugeFixedAdjoint_subRef_dilate 1 hk ht x η
+          (sobolevScaleCoupledGaugeFixedAdjoint f m 1 hk (subRef x) η a) := by
+  simpa using sobolevScaleCoupledGaugeFixedAdjoint_subRef_dilate 1 hk ht x η
 
 end SobolevFieldSpace
 
