@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothing
+public import TauCeti.LinearAlgebra.Pi.Decomposition
 import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 import TauCeti.Geometry.Manifold.BumpFunction
 import TauCeti.Topology.Algebra.Support
@@ -64,6 +65,11 @@ contribute to the principal symbol at `x`.
   composition of the principal symbols.
 * `TauCeti.IsSectionClassicalEllipticAt.comp`, `TauCeti.IsSectionClassicalElliptic.comp`: a
   composition of elliptic operators is elliptic.
+* `TauCeti.sum_comp_comp_mem_sectionClassicalPseudodifferentialOperators`,
+  `TauCeti.sectionClassicalPrincipalSymbol_sum_comp_comp`: the order and principal symbol of an
+  operator `∑ₖ Lₖ Tₖ Rₖ` assembled from blocks `Tₖ` through operators `Lₖ`, `Rₖ` of order `0`.
+* `LinearMap.IsPiDecomposition.sectionClassicalPrincipalSymbol`: the principal symbols of
+  operators of order `0` decomposing the sections into a finite product decompose the fibres.
 * `TauCeti.quantizeSchwartzValue_sharp_eq_apply_chartCutoffSection_comp_smul_comp`: in a chart
   over which the bundles are trivial, the composition `a # b` of the symbols of chart compressions
   of `R` and `P` is the symbol of the chart compression of `R ∘ X P`, where `X` is a cutoff in the
@@ -420,6 +426,90 @@ theorem quantizeSchwartzValue_sharp_eq_apply_chartCutoffSection_comp_smul_comp
 end Chart
 
 end Composition
+
+/-! ### Operators assembled from blocks -/
+
+section Blocks
+
+variable {ι : Type*} [Fintype ι]
+  {UX : ι → Type*} [∀ k, NormedAddCommGroup (UX k)] [∀ k, NormedSpace ℂ (UX k)]
+  [∀ k, FiniteDimensional ℂ (UX k)] {X : ι → M → Type*}
+  [∀ k, TopologicalSpace (TotalSpace (UX k) (X k))] [∀ k x, AddCommGroup (X k x)]
+  [∀ k x, Module ℝ (X k x)] [∀ k x, Module ℂ (X k x)] [∀ k x, TopologicalSpace (X k x)]
+  [∀ k, FiberBundle (UX k) (X k)] [∀ k, VectorBundle ℝ (UX k) (X k)]
+  [∀ k, VectorBundle ℂ (UX k) (X k)]
+  [∀ k, ContMDiffVectorBundle ∞ (UX k) (X k) 𝓘(ℝ, CoordinateSpace n)]
+  {UY : ι → Type*} [∀ k, NormedAddCommGroup (UY k)] [∀ k, NormedSpace ℂ (UY k)]
+  [∀ k, FiniteDimensional ℂ (UY k)] {Y : ι → M → Type*}
+  [∀ k, TopologicalSpace (TotalSpace (UY k) (Y k))] [∀ k x, AddCommGroup (Y k x)]
+  [∀ k x, Module ℝ (Y k x)] [∀ k x, Module ℂ (Y k x)] [∀ k x, TopologicalSpace (Y k x)]
+  [∀ k, FiberBundle (UY k) (Y k)] [∀ k, VectorBundle ℝ (UY k) (Y k)]
+  [∀ k, VectorBundle ℂ (UY k) (Y k)]
+  [∀ k, ContMDiffVectorBundle ∞ (UY k) (Y k) 𝓘(ℝ, CoordinateSpace n)]
+  {L : ∀ k, Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); UY k, Y k⟯ →ₗ[ℂ]
+    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+  {T : ∀ k, Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); UX k, X k⟯ →ₗ[ℂ]
+    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); UY k, Y k⟯}
+  {R : ∀ k, Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
+    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); UX k, X k⟯}
+
+omit [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] in
+/-- An operator `∑ₖ Lₖ Tₖ Rₖ : Γ(E) → Γ(F)` assembled from blocks `Tₖ : Γ(Xₖ) → Γ(Yₖ)` of order
+`m`, through operators `Rₖ : Γ(E) → Γ(Xₖ)` and `Lₖ : Γ(Yₖ) → Γ(F)` of order `0`, has order `m`. -/
+theorem sum_comp_comp_mem_sectionClassicalPseudodifferentialOperators
+    (hL : ∀ k, L k ∈ sectionClassicalPseudodifferentialOperators 0)
+    (hT : ∀ k, T k ∈ sectionClassicalPseudodifferentialOperators m)
+    (hR : ∀ k, R k ∈ sectionClassicalPseudodifferentialOperators 0) :
+    ∑ k, L k ∘ₗ T k ∘ₗ R k ∈ sectionClassicalPseudodifferentialOperators m :=
+  Submodule.sum_mem _ fun k _ ↦
+    comp_comp_mem_sectionClassicalPseudodifferentialOperators (hL k) (hT k) (hR k)
+
+/-- The principal symbol of `∑ₖ Lₖ Tₖ Rₖ`, for `Tₖ` of order `m` and `Lₖ`, `Rₖ` of order `0`, is
+`∑ₖ σ₀(Lₖ) σ_m(Tₖ) σ₀(Rₖ)`. -/
+theorem sectionClassicalPrincipalSymbol_sum_comp_comp
+    (hL : ∀ k, L k ∈ sectionClassicalPseudodifferentialOperators 0)
+    (hT : ∀ k, T k ∈ sectionClassicalPseudodifferentialOperators m)
+    (hR : ∀ k, R k ∈ sectionClassicalPseudodifferentialOperators 0) (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    sectionClassicalPrincipalSymbol m (∑ k, L k ∘ₗ T k ∘ₗ R k) x ξ =
+      ∑ k, sectionClassicalPrincipalSymbol 0 (L k) x ξ ∘ₗ
+        sectionClassicalPrincipalSymbol m (T k) x ξ ∘ₗ
+          sectionClassicalPrincipalSymbol 0 (R k) x ξ := by
+  rw [sectionClassicalPrincipalSymbol_sum _ fun k _ ↦
+    comp_comp_mem_sectionClassicalPseudodifferentialOperators (hL k) (hT k) (hR k)]
+  exact Finset.sum_congr rfl fun k _ ↦
+    sectionClassicalPrincipalSymbol_comp_comp (hL k) (hT k) (hR k) x ξ
+
+variable {J : ∀ k, Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); UX k, X k⟯ →ₗ[ℂ]
+    Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+  {p : ∀ k, Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); UX k, X k⟯}
+
+/-- The principal symbols of order `0` of operators `Jₖ : Γ(Xₖ) → Γ(E)` and `pₖ : Γ(E) → Γ(Xₖ)`
+that decompose `Γ(E)` into the `Γ(Xₖ)` decompose the fibre `E_x` into the `Xₖ x`, at every
+nonzero covector. -/
+theorem _root_.LinearMap.IsPiDecomposition.sectionClassicalPrincipalSymbol
+    (h : LinearMap.IsPiDecomposition J p)
+    (hJ : ∀ k, J k ∈ sectionClassicalPseudodifferentialOperators 0)
+    (hp : ∀ k, p k ∈ sectionClassicalPseudodifferentialOperators 0) {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
+    LinearMap.IsPiDecomposition (fun k ↦ TauCeti.sectionClassicalPrincipalSymbol 0 (J k) x ξ)
+      (fun k ↦ TauCeti.sectionClassicalPrincipalSymbol 0 (p k) x ξ) := by
+  -- The principal symbol of a composition of operators of order `0` is the composition.
+  have hcomp {k l : ι} : TauCeti.sectionClassicalPrincipalSymbol 0 (p k) x ξ ∘ₗ
+      TauCeti.sectionClassicalPrincipalSymbol 0 (J l) x ξ =
+        TauCeti.sectionClassicalPrincipalSymbol 0 (p k ∘ₗ J l) x ξ := by
+    simpa using (sectionClassicalPrincipalSymbol_comp (hp k) (hJ l) x ξ).symm
+  refine ⟨fun k ↦ by rw [hcomp, h.comp_self k, sectionClassicalPrincipalSymbol_id x hξ],
+    fun k l hkl ↦ by rw [hcomp, h.comp_of_ne k l hkl, sectionClassicalPrincipalSymbol_zero], ?_⟩
+  have hsum := sectionClassicalPrincipalSymbol_sum (m := 0) Finset.univ
+    (P := fun k ↦ J k ∘ₗ p k) (fun k _ ↦ by
+      simpa using comp_mem_sectionClassicalPseudodifferentialOperators (hJ k) (hp k)) x ξ
+  rw [h.sum_comp, sectionClassicalPrincipalSymbol_id x hξ] at hsum
+  rw [hsum]
+  exact Finset.sum_congr rfl fun k _ ↦ by
+    simpa using (sectionClassicalPrincipalSymbol_comp (hJ k) (hp k) x ξ).symm
+
+end Blocks
 
 /-! ### Inverses modulo lower order -/
 
