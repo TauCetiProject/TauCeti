@@ -124,7 +124,8 @@ The morphisms `M~ ⟶ (Spec φ)_* N~` are functorial in the linear maps inducing
 are stated for morphisms of schemes `a` equal to `Spec.map φ` rather than for `Spec.map φ` itself,
 so that they apply to transition maps of a diagram of affine schemes that are only propositionally
 spectra of ring maps; this is the form in which gluing data of modules (`TauCeti.ModulesGlueData`)
-need them. -/
+need them. The section-level forms give the identity and composition axioms of such a gluing
+datum. -/
 
 variable {R S T : CommRingCat.{u}} {M : ModuleCat.{u} R} {N : ModuleCat.{u} S}
   {P : ModuleCat.{u} T}
@@ -172,6 +173,22 @@ theorem tildeToPushforward_comp_pushforwardCongr_id {φ : R ⟶ R} {a : Spec R �
     Scheme.Modules.pushforwardId_hom_app_app, Scheme.Modules.Hom.id_app, ConcreteCategory.id_apply]
   exact (tildeToPushforward_toOpen (𝟙 R) g m).trans (congrArg (tilde.toOpen M ⊤) (hg m))
 
+/-- On sections, a map induced by the identity on the module along a morphism `a` equal to the
+identity is the identity after restriction along `V = a⁻¹ V`. -/
+theorem tildeToPushforward_comp_pushforwardCongr_app_apply_of_eq_id {φ : R ⟶ R}
+    {a : Spec R ⟶ Spec R} (ha : Spec.map φ = a) (haid : a = 𝟙 _)
+    (g : M ⟶ (ModuleCat.restrictScalars φ.hom).obj M) (hg : ∀ m, g m = m) (V : (Spec R).Opens)
+    (s : Γ(tilde M, V)) :
+    (tilde M).presheaf.map (eqToHom (show V = a ⁻¹ᵁ V by rw [haid]; rfl)).op
+      ((tildeToPushforward φ g ≫ (Scheme.Modules.pushforwardCongr ha).hom.app _).app V s) = s := by
+  have key := congr((Scheme.Modules.Hom.app
+    $(tildeToPushforward_comp_pushforwardCongr_id ha haid g hg) V).hom s)
+  simp only [Scheme.Modules.Hom.comp_app, Scheme.Modules.pushforwardCongr_hom_app_app,
+    Scheme.Modules.pushforwardId_hom_app_app, Scheme.Modules.Hom.id_app,
+    ConcreteCategory.comp_apply, ConcreteCategory.id_apply] at key ⊢
+  -- Sections of a pushforward are definitionally sections over the preimage.
+  exact key
+
 /-- The morphisms `M~ ⟶ (Spec φ)_* N~` compose: if `k = h ∘ g` and `Spec χ = Spec ψ ≫ Spec φ`, the
 morphism induced by `k` is the composite of those induced by `g` and `h`, up to the identification
 of iterated pushforwards with pushforwards along composites. -/
@@ -201,6 +218,27 @@ theorem tildeToPushforward_comp_pushforwardCongr_comp {φ : R ⟶ S} {ψ : S ⟶
   refine (congrArg (tilde.toOpen P ⊤) (hk m)).trans (Eq.symm ?_)
   exact (congrArg ((tildeToPushforward ψ h).app ⊤) (tildeToPushforward_toOpen φ g m)).trans
     (tildeToPushforward_toOpen ψ h (g m))
+
+/-- On sections, the map induced by `k = h ∘ g` over `c = b ≫ a` is the composite of the maps
+induced by `g` and `h`, after restriction along `b⁻¹ (a⁻¹ V) = c⁻¹ V`. -/
+theorem tildeToPushforward_comp_pushforwardCongr_app_apply_of_eq_comp {φ : R ⟶ S} {ψ : S ⟶ T}
+    {χ : R ⟶ T} {a : Spec S ⟶ Spec R} {b : Spec T ⟶ Spec S} {c : Spec T ⟶ Spec R}
+    (ha : Spec.map φ = a) (hb : Spec.map ψ = b) (hc : Spec.map χ = c) (hcomp : c = b ≫ a)
+    (g : M ⟶ (ModuleCat.restrictScalars φ.hom).obj N)
+    (h : N ⟶ (ModuleCat.restrictScalars ψ.hom).obj P)
+    (k : M ⟶ (ModuleCat.restrictScalars χ.hom).obj P) (hk : ∀ m, k m = h (g m))
+    (V : (Spec R).Opens) (s : Γ(tilde M, V)) :
+    (tilde P).presheaf.map (eqToHom (show b ⁻¹ᵁ a ⁻¹ᵁ V = c ⁻¹ᵁ V by rw [hcomp]; rfl)).op
+        ((tildeToPushforward χ k ≫ (Scheme.Modules.pushforwardCongr hc).hom.app _).app V s) =
+      (tildeToPushforward ψ h ≫ (Scheme.Modules.pushforwardCongr hb).hom.app _).app (a ⁻¹ᵁ V)
+        ((tildeToPushforward φ g ≫ (Scheme.Modules.pushforwardCongr ha).hom.app _).app V s) := by
+  have key := congr((Scheme.Modules.Hom.app
+    $(tildeToPushforward_comp_pushforwardCongr_comp ha hb hc hcomp g h k hk) V).hom s)
+  simp only [Scheme.Modules.Hom.comp_app, Scheme.Modules.pushforwardCongr_hom_app_app,
+    Scheme.Modules.pushforwardComp_inv_app_app, Scheme.Modules.pushforward_map_app,
+    ConcreteCategory.comp_apply] at key ⊢
+  -- Sections of iterated pushforwards are definitionally sections over the iterated preimage.
+  exact key
 
 end Composition
 

@@ -95,36 +95,24 @@ induced by face restriction of monomial sections. -/
 -- glued sheaf.
 @[expose] def divisorSheafGlueData (a : Φ.Ray → ℤ) : ModulesGlueData (Φ.affineChartDiagram R) where
   obj σ := tilde (Φ.coneDivisorSectionsModuleCat R σ a)
-  map {τ σ} f := TauCeti.AlgebraicGeometry.tildeToPushforward (chartRestrictRingHom R (leOfHom f))
+  map f := TauCeti.AlgebraicGeometry.tildeToPushforward (chartRestrictRingHom R (leOfHom f))
       (coneDivisorSectionsRestrictHom R (leOfHom f) a) ≫
     (Scheme.Modules.pushforwardCongr (spec_map_chartRestrictRingHom R f)).hom.app _
-  map_id σ V s := by
-    have key := congrArg (fun φ ↦ (Scheme.Modules.Hom.app φ V) s)
-      (TauCeti.AlgebraicGeometry.tildeToPushforward_comp_pushforwardCongr_id
-        (spec_map_chartRestrictRingHom R (𝟙 σ)) ((Φ.affineChartDiagram R).map_id σ)
-        (coneDivisorSectionsRestrictHom R (leOfHom (𝟙 σ)) a) fun _ ↦
-          Subtype.ext (coe_coneDivisorSectionsRestrictHom_apply R _ _))
-    -- Rewrite the restriction along `map_id` as a pushforward comparison. The remaining
-    -- `pushforwardId` component and the identity morphism act definitionally as identities.
-    erw [← Scheme.Modules.pushforwardCongr_hom_app_app (M := tilde
-      (Φ.coneDivisorSectionsModuleCat R σ a)) ((Φ.affineChartDiagram R).map_id σ) V]
-    exact key
-  map_comp {i j k} f g V s := by
-    have key := congrArg (fun φ ↦ (Scheme.Modules.Hom.app φ V) s)
-      (TauCeti.AlgebraicGeometry.tildeToPushforward_comp_pushforwardCongr_comp
-        (spec_map_chartRestrictRingHom R g) (spec_map_chartRestrictRingHom R f)
-        (spec_map_chartRestrictRingHom R (f ≫ g)) ((Φ.affineChartDiagram R).map_comp f g)
-        (coneDivisorSectionsRestrictHom R (leOfHom g) a)
-        (coneDivisorSectionsRestrictHom R (leOfHom f) a)
-        (coneDivisorSectionsRestrictHom R (leOfHom (f ≫ g)) a) fun x ↦ Subtype.ext
-          ((coe_coneDivisorSectionsRestrictHom_apply R _ x).trans
-            ((coe_coneDivisorSectionsRestrictHom_apply R _ _).trans
-              (coe_coneDivisorSectionsRestrictHom_apply R _ x)).symm))
-    -- Rewrite the restriction along `map_comp` as a pushforward comparison. The remaining
-    -- `pushforwardComp` component is definitionally the identity on the iterated preimage.
-    erw [← Scheme.Modules.pushforwardCongr_hom_app_app (M := tilde
-      (Φ.coneDivisorSectionsModuleCat R i a)) ((Φ.affineChartDiagram R).map_comp f g) V]
-    exact key
+  map_id σ :=
+    TauCeti.AlgebraicGeometry.tildeToPushforward_comp_pushforwardCongr_app_apply_of_eq_id
+      (spec_map_chartRestrictRingHom R (𝟙 σ)) ((Φ.affineChartDiagram R).map_id σ)
+      (coneDivisorSectionsRestrictHom R (leOfHom (𝟙 σ)) a) fun _ ↦
+        Subtype.ext (coe_coneDivisorSectionsRestrictHom_apply R _ _)
+  map_comp f g :=
+    TauCeti.AlgebraicGeometry.tildeToPushforward_comp_pushforwardCongr_app_apply_of_eq_comp
+      (spec_map_chartRestrictRingHom R g) (spec_map_chartRestrictRingHom R f)
+      (spec_map_chartRestrictRingHom R (f ≫ g)) ((Φ.affineChartDiagram R).map_comp f g)
+      (coneDivisorSectionsRestrictHom R (leOfHom g) a)
+      (coneDivisorSectionsRestrictHom R (leOfHom f) a)
+      (coneDivisorSectionsRestrictHom R (leOfHom (f ≫ g)) a) fun x ↦ Subtype.ext
+        ((coe_coneDivisorSectionsRestrictHom_apply R _ x).trans
+          ((coe_coneDivisorSectionsRestrictHom_apply R _ _).trans
+            (coe_coneDivisorSectionsRestrictHom_apply R _ x)).symm)
 
 /-- The module of the gluing datum on the chart of `σ` is `S_σ(D)~`. -/
 @[simp]
