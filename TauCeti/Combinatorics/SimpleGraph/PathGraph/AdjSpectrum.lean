@@ -47,14 +47,13 @@ open Finset Matrix Real
 namespace TauCeti
 
 /-- The `j`-th sine vector of the path on `n` vertices, `x ↦ sin (π j (x + 1) / (n + 1))`. -/
-@[expose]
 noncomputable def pathSinVec (n j : ℕ) (x : Fin n) : ℝ :=
   sin (π * j / (n + 1) * (x + 1))
 
 /-- Evaluation of `pathSinVec n j` at vertex `x`. -/
 @[simp]
 theorem pathSinVec_apply (n j : ℕ) (x : Fin n) :
-    pathSinVec n j x = sin (π * j / (n + 1) * (x + 1)) :=
+    pathSinVec n j x = sin (π * j / (n + 1) * (x + 1)) := by
   rfl
 
 /-- For `1 ≤ j ≤ n`, the sine vector `pathSinVec n j` is nonzero: its value at vertex `0` is
@@ -81,10 +80,10 @@ open TauCeti
 
 private lemma sin_three_term_recurrence (β t : ℝ) :
     sin (β * (t - 1 + 1)) + sin (β * (t + 1 + 1)) = 2 * cos β * sin (β * (t + 1)) := by
-  have h1 : β * (t - 1 + 1) = β * (t + 1) - β := by ring
-  have h2 : β * (t + 1 + 1) = β * (t + 1) + β := by ring
-  simp only [h1, h2, sin_sub, sin_add]
-  ring
+  have h := Real.two_mul_sin_mul_cos (β * (t + 1)) β
+  rw [show β * (t + 1) + β = β * (t + 1 + 1) by ring,
+    show β * (t + 1) - β = β * (t - 1 + 1) by ring] at h
+  linarith
 
 private lemma sin_vanish_right (n j : ℕ) :
     sin (π * j / (n + 1) * ((n : ℝ) + 1)) = 0 := by
@@ -99,37 +98,21 @@ theorem adjMatrix_pathGraph_mulVec_pathSinVec (n j : ℕ) :
       (2 * cos (π * j / (n + 1))) • pathSinVec n j := by
   ext x
   set β := π * j / (n + 1) with hβ
-  have hrec := sin_three_term_recurrence β
-  have hleft : sin (β * ((0 : ℝ) - 1 + 1)) = 0 := by simp
-  have hright : sin (β * ((n : ℝ) + 1)) = 0 := sin_vanish_right n j
-  rw [adjMatrix_mulVec_apply, sum_neighborFinset_pathGraph, Pi.smul_apply, smul_eq_mul,
-    pathSinVec_apply, ← hβ]
-  have hx := x.isLt
-  split_ifs with h0 h1 <;> (try simp only [pathSinVec_apply, ← hβ]) <;> push_cast
-  · -- Interior vertex: `0 < x` and `x + 1 < n`.
-    rw [Nat.cast_sub (by omega)]; push_cast
-    linarith [hrec x]
-  · -- Right endpoint: `0 < x` and `x + 1 = n`.
-    have hxn : (x : ℝ) + 1 = n := by norm_cast; omega
-    rw [Nat.cast_sub (by omega)]; push_cast
-    have := hrec x
-    rw [show (x : ℝ) + 1 + 1 = (n : ℝ) + 1 by linarith, hright] at this
-    linarith
-  · -- Left endpoint: `x = 0` and `1 < n`.
-    have hx0 : (x : ℝ) = 0 := by norm_cast; omega
-    have := hrec 0
-    rw [hleft] at this
-    rw [hx0]
-    linarith
-  · -- Isolated vertex: `x = 0` and `n = 1`.
-    have hx0 : (x : ℝ) = 0 := by norm_cast; omega
-    have hn1 : (n : ℝ) = 1 := by norm_cast; omega
-    have h2 : sin (β * ((0 : ℝ) + 1 + 1)) = 0 := by
-      simpa [hn1, add_assoc] using hright
-    have := hrec 0
-    rw [hleft, h2] at this
-    rw [hx0]
-    linarith
+  let f : ℝ → ℝ := fun t ↦ sin (β * (t + 1))
+  have hpred : (if h : 0 < (x : ℕ) then pathSinVec n j ⟨(x : ℕ) - 1, by omega⟩ else 0) =
+      f ((x : ℝ) - 1) := by
+    split_ifs with h
+    · simp [f, pathSinVec_apply, hβ, Nat.cast_sub h]
+    · simp [f, show (x : ℝ) = 0 by norm_cast; omega]
+  have hsucc : (if h : (x : ℕ) + 1 < n then pathSinVec n j ⟨(x : ℕ) + 1, h⟩ else 0) =
+      f ((x : ℝ) + 1) := by
+    split_ifs with h
+    · simp [f, pathSinVec_apply, hβ]
+    · have hxn : (x : ℝ) + 1 = n := by norm_cast; omega
+      simp [f, hxn, hβ, sin_vanish_right]
+  rw [adjMatrix_mulVec_apply, sum_neighborFinset_pathGraph, hpred, hsucc, Pi.smul_apply,
+    smul_eq_mul, pathSinVec_apply, ← hβ]
+  exact (sin_three_term_recurrence β x).trans (by ring)
 
 /-- **The adjacency spectrum of the path** (Brouwer–Haemers, §1.4.4; Cvetković–Rowlinson–Simić,
 §2.6): `A(Pₙ)` has the `n` simple eigenvalues `2 cos (π (j + 1) / (n + 1))` for `j = 0, …, n - 1`.
