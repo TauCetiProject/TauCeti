@@ -25,25 +25,28 @@ trivial, so that each orbit map `ξ ↦ ξ_M(x)` is injective. For a free and pr
 connection forms of the bundle of orbits, read on `M`, are `𝔤`-valued one-forms `A` with
 `A(ξ_M) = -ξ` and `(a • ·)^* A = Ad(a) ∘ A`
 (`ProperSMul.orbitConnectionForm_apply_fundamentalVectorField`,
-`ProperSMul.mpullback_smul_orbitConnectionForm`). A locally free action has no bundle of orbits,
-but this file constructs one-forms with the same two properties directly from a Riemannian metric.
+`ProperSMul.mpullback_smul_orbitConnectionForm`). A locally free action need not admit a
+principal bundle of orbits, but this file constructs one-forms with the same two properties
+directly from a Riemannian metric.
 
 Fix a smooth Riemannian metric `⟨·, ·⟩` on `M`. At each point `x`, the **Gram form**
 `Γ_x(ξ, η) = ⟨ξ_M(x), η_M(x)⟩` is an inner product on `𝔤`, since `ξ ↦ ξ_M(x)` is injective. The
-one-form `TauCeti.locallyFreeConnectionForm` sends a tangent vector `v` at `x` to `-ζ`, where `ζ`
-is the unique element of `𝔤` with `Γ_x(ζ, η) = ⟨v, η_M(x)⟩` for all `η`: so `ζ_M(x)` is the
-orthogonal projection of `v` onto the orbit tangent space `𝔤 · x`. Equivalently, `A_x(v) = ξ`
-exactly when `v + ξ_M(x)` is orthogonal to `𝔤 · x`
-(`TauCeti.locallyFreeConnectionForm_apply_eq_iff`). Hence
+one-form `Bundle.ContMDiffRiemannianMetric.locallyFreeConnectionForm` sends a tangent vector `v`
+at `x` to `-ζ`, where `ζ` is the unique element of `𝔤` with `Γ_x(ζ, η) = ⟨v, η_M(x)⟩` for all
+`η`: so `ζ_M(x)` is the orthogonal projection of `v` onto the orbit tangent space `𝔤 · x`.
+Equivalently, `A_x(v) = ξ` exactly when `v + ξ_M(x)` is orthogonal to `𝔤 · x`
+(`Bundle.ContMDiffRiemannianMetric.locallyFreeConnectionForm_apply_eq_iff`). Hence
 
-* `A(ξ_M) = -ξ` (`TauCeti.locallyFreeConnectionForm_apply_fundamentalVectorField`), and its
-  kernel at `x` is the orthogonal complement of `𝔤 · x`, the horizontal space
-  (`TauCeti.locallyFreeConnectionForm_apply_eq_zero_iff`);
+* `A(ξ_M) = -ξ`
+  (`Bundle.ContMDiffRiemannianMetric.locallyFreeConnectionForm_apply_fundamentalVectorField`), and
+  its kernel at `x` is the orthogonal complement of `𝔤 · x`, the horizontal space
+  (`Bundle.ContMDiffRiemannianMetric.locallyFreeConnectionForm_apply_eq_zero_iff`);
 * if `G` acts by isometries, then `(a • ·)^* A = Ad(a) ∘ A`
-  (`TauCeti.mpullback_smul_locallyFreeConnectionForm`), since `a` carries `ξ_M` to `(Ad_a ξ)_M`
-  (`TauCeti.mfderiv_smul_fundamentalVectorField`) and preserves orthogonality. For a central
-  element, for instance any element of a torus, `A` is then invariant
-  (`TauCeti.mpullback_smul_locallyFreeConnectionForm_of_mem_center`).
+  (`Bundle.ContMDiffRiemannianMetric.mpullback_smul_locallyFreeConnectionForm`), since `a`
+  carries `ξ_M` to `(Ad_a ξ)_M` (`TauCeti.mfderiv_smul_fundamentalVectorField`) and preserves
+  orthogonality. For a central element, for instance any element of a torus, `A` is then
+  invariant
+  (`Bundle.ContMDiffRiemannianMetric.mpullback_smul_locallyFreeConnectionForm_of_mem_center`).
 
 The form is smooth because the Gram forms `⟨(·)_M, (·)_M⟩` and the pairings `⟨V, (·)_M⟩` with a
 smooth vector field `V` are smooth families of maps on the finite-dimensional `𝔤`, since their
@@ -61,20 +64,22 @@ Duistermaat–Heckman variation formula.
 
 ## Main definitions
 
-* `TauCeti.locallyFreeConnectionForm g h`: the connection form of a locally free action defined by
-  orthogonal projection onto the orbits for the metric `g`.
+* `Bundle.ContMDiffRiemannianMetric.locallyFreeConnectionForm g h`: the connection form of a
+  locally free action defined by orthogonal projection onto the orbits for the metric `g`.
 
 ## Main results
 
-* `TauCeti.locallyFreeConnectionForm_apply_eq_iff`: `A_x(v) = ξ` exactly when `v + ξ_M(x)` is
-  orthogonal to the orbit through `x`.
-* `TauCeti.locallyFreeConnectionForm_apply_fundamentalVectorField`: `A(ξ_M) = -ξ`.
-* `TauCeti.locallyFreeConnectionForm_apply_eq_zero_iff`: the kernel of `A_x` is the orthogonal
+All but the last are in the namespace `Bundle.ContMDiffRiemannianMetric`.
+
+* `locallyFreeConnectionForm_apply_eq_iff`: `A_x(v) = ξ` exactly when `v + ξ_M(x)` is orthogonal
+  to the orbit through `x`.
+* `locallyFreeConnectionForm_apply_fundamentalVectorField`: `A(ξ_M) = -ξ`.
+* `locallyFreeConnectionForm_apply_eq_zero_iff`: the kernel of `A_x` is the orthogonal
   complement of the orbit tangent space.
-* `TauCeti.mpullback_smul_locallyFreeConnectionForm`: if `a ∈ G` acts by an isometry,
+* `mpullback_smul_locallyFreeConnectionForm`: if `a ∈ G` acts by an isometry,
   `(a • ·)^* A = Ad(a) ∘ A`.
-* `TauCeti.mpullback_smul_locallyFreeConnectionForm_of_mem_center`: if a central element acts by
-  an isometry, `A` is invariant under it.
+* `mpullback_smul_locallyFreeConnectionForm_of_mem_center`: if a central element acts by an
+  isometry, `A` is invariant under it.
 * `TauCeti.exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg`: a locally
   free smooth action of a compact Lie group has a connection form.
 
@@ -94,8 +99,6 @@ noncomputable section
 open Bundle Function Manifold Module
 open scoped ContDiff Manifold
 
-namespace TauCeti
-
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -106,6 +109,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction G M]
   [ContMDiffSMul I I' ∞ G M]
   (g : ContMDiffRiemannianMetric I' ∞ E' (fun x : M ↦ TangentSpace I' x))
+
+namespace TauCeti
 
 /-! ### The pointwise construction -/
 
@@ -266,14 +271,21 @@ private theorem isSmoothForm_connectionFormValue
     (connectionFormValue_apply g y _).trans
       (connectionFormAt_apply_eq_neg_inverse g y _))
 
+end TauCeti
+
+namespace Bundle.ContMDiffRiemannianMetric
+
+open TauCeti
+
 /-! ### The connection form -/
 
 /-- **The connection form of a locally free action.** For a smooth action of a Lie group `G` on
 `M` with trivial isotropy algebras and a smooth Riemannian metric `g` on `M`, the `𝔤`-valued
 one-form sending `v` at `x` to `-ζ`, where `ζ_M(x)` is the orthogonal projection of `v` onto the
 orbit tangent space `𝔤 · x`. It takes the value `-ξ` on `ξ_M`
-(`TauCeti.locallyFreeConnectionForm_apply_fundamentalVectorField`), and when `G` acts by
-isometries it transforms by `Ad` (`TauCeti.mpullback_smul_locallyFreeConnectionForm`). -/
+(`Bundle.ContMDiffRiemannianMetric.locallyFreeConnectionForm_apply_fundamentalVectorField`), and
+when `G` acts by isometries it transforms by `Ad`
+(`Bundle.ContMDiffRiemannianMetric.mpullback_smul_locallyFreeConnectionForm`). -/
 def locallyFreeConnectionForm
     (h : ∀ x, (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥) :
     SmoothForm I' M E 1 :=
@@ -352,11 +364,17 @@ theorem mpullback_smul_locallyFreeConnectionForm_of_mem_center {a : G}
     Lie.adjointContinuousLinearMap_eq_id_of_mem_center ha]
   exact LinearMap.congr_fun (SmoothForm.mapCoeff_id (F := E)) _
 
+end Bundle.ContMDiffRiemannianMetric
+
+namespace TauCeti
+
+open Bundle.ContMDiffRiemannianMetric
+
 /-- **Locally free actions of compact Lie groups have connection forms.** If a compact Lie group
 `G` acts smoothly on a σ-compact Hausdorff manifold `M` with trivial isotropy algebras, then `M`
 carries a `𝔤`-valued one-form `A` with `(a • ·)^* A = Ad(a) ∘ A` for every `a ∈ G` and
 `A(ξ_M) = -ξ` for every `ξ ∈ 𝔤`. It is the connection form of a `G`-invariant metric
-(`TauCeti.locallyFreeConnectionForm`). -/
+(`Bundle.ContMDiffRiemannianMetric.locallyFreeConnectionForm`). -/
 theorem exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg
     [CompactSpace G] [T2Space M] [SigmaCompactSpace M]
     (h : ∀ x, (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥) :
@@ -374,7 +392,7 @@ theorem exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_ne
   have : ContMDiffSMul I I' (∞ + 1) G M := by
     rwa [ENat.coe_top_add_one]
   obtain ⟨g, hg⟩ := exists_contMDiffRiemannianMetric_inner_mfderiv (G := G) (n := ⊤) I g₀
-  exact ⟨locallyFreeConnectionForm g h, fun a ↦ mpullback_smul_locallyFreeConnectionForm a (hg a),
+  exact ⟨g.locallyFreeConnectionForm h, fun a ↦ mpullback_smul_locallyFreeConnectionForm a (hg a),
     locallyFreeConnectionForm_apply_fundamentalVectorField⟩
 
 end TauCeti
