@@ -98,6 +98,8 @@ homology isomorphism directly, without requiring Poincaré duality.
   orientation is the negated fundamental class.
 * `TauCeti.HomologicalOrientation.mapFundamentalClass_eq_of_homotopic`: homotopic maps carry the
   fundamental class to the same class.
+* `TauCeti.HomologicalOrientation.mapFundamentalClass_const`: in positive dimension, a constant
+  map carries the fundamental class to zero.
 * `TauCeti.HomologicalOrientation.singularHomologyπ_mapFundamentalClass`: the image of `f_*[M]`
   in `Hₙ(X, X ∖ X; ℤ)` is the image of the fundamental class along `M` under the map of pairs `f`.
 * `TauCeti.HomologicalOrientation.mapFundamentalClass_comap`: a homeomorphism carries the
@@ -544,6 +546,14 @@ theorem mapFundamentalClass_comp (g : C(X, Y)) (f : C(M, X)) :
     CategoryTheory.Functor.map_comp]
   -- The fundamental class lives in `SSet.homology`, which `rw` does not see through.
   rfl
+
+/-- **Constant maps carry the fundamental class to zero** in positive dimension: a constant map
+factors through a point, whose homology vanishes in positive degrees. -/
+@[simp]
+theorem mapFundamentalClass_const (hn₀ : n ≠ 0) (x : X) :
+    o.mapFundamentalClass hn (ContinuousMap.const M x) = 0 := by
+  rw [mapFundamentalClass_def, singularHomologyFunctor_map_const_eq_zero _ x hn₀]
+  exact LinearMap.zero_apply _
 
 /-- **Homotopy invariance**: homotopic maps carry the fundamental class to the same class. -/
 theorem mapFundamentalClass_eq_of_homotopic {f g : C(M, X)} (h : f.Homotopic g) :
