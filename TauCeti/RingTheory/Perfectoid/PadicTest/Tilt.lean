@@ -110,15 +110,6 @@ theorem dvd_of_untilt_dvd {x y : c.TiltRing} (h : x.untilt ∣ y.untilt) : x ∣
   c.untilt_dvd_untilt_iff.mp h
 
 omit [Fact ¬IsUnit (p : R)] in
-/-- `p` is a non-zero-divisor on the ring of a `p`-adic test: each cell is a
-domain in which `p ≠ 0`. -/
-theorem natCast_mem_nonZeroDivisors_prodRing : (p : c.ProdRing) ∈ c.ProdRing⁰ := by
-  rw [← isRegular_iff_mem_nonZeroDivisors, Pi.isRegular_iff]
-  intro i
-  have : IsDomain (c.Cell i) := IsCell.toIsDomain (p := p)
-  exact IsRegular.of_ne_zero (IsCell.p_ne_zero (p := p) (V := c.Cell i))
-
-omit [Fact ¬IsUnit (p : R)] in
 /-- An element of the tilt of a `p`-adic test whose untilt is a unit multiple of
 `p` is a non-zero-divisor on the tilt: its untilt is a non-zero-divisor on the
 ring of the test, and non-zero-divisors lift along the untilt map. -/
