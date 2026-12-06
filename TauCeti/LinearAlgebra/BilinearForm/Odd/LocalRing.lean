@@ -27,6 +27,8 @@ Induction can therefore continue without assuming that two is invertible.
 
 ## Main results
 
+* `LinearMap.BilinForm.IsSymm.exists_orthogonal_isUnit_pair_of_isUnit_apply`: a unit-norm vector
+  and two vectors orthogonal to it with a unit pairing give two orthogonal unit-norm vectors.
 * `LinearMap.BilinForm.IsSymm.exists_orthogonal_isUnit_pair`: an odd unimodular form of rank at
   least two represents units on two orthogonal vectors.
 * `LinearMap.BilinForm.IsSymm.exists_orthogonal_basis_isUnit_of_exists_isUnit_apply_self`: an odd
@@ -56,6 +58,43 @@ open Module TauCeti
 variable {R M : Type*} [CommRing R] [IsLocalRing R] [AddCommGroup M] [Module R M]
   {B : LinearMap.BilinForm R M}
 
+/-- **A hyperbolic pair next to a unit line.** For a symmetric form over a local ring, if `x` has
+unit norm and `e`, `f` are orthogonal to `x` with `B e f` a unit, then there are two orthogonal
+vectors with unit norms. -/
+theorem IsSymm.exists_orthogonal_isUnit_pair_of_isUnit_apply (hB : B.IsSymm) {x e f : M}
+    (hx : IsUnit (B x x)) (hxe : B x e = 0) (hxf : B x f = 0) (hef : IsUnit (B e f)) :
+    ∃ y z : M, IsUnit (B y y) ∧ IsUnit (B z z) ∧ B y z = 0 := by
+  by_cases hee : IsUnit (B e e)
+  · exact ⟨x, e, hx, hee, hxe⟩
+  by_cases hff : IsUnit (B f f)
+  · exact ⟨x, f, hx, hff, hxf⟩
+  -- Replacing `x` by `x + e` keeps a unit norm and creates a unit pairing with `f`.
+  let y := x + e
+  have hyy_eq : B y y = B x x + B e e := by
+    simp only [y, map_add, LinearMap.add_apply, hxe, hB.eq e x, zero_add, add_zero]
+  have hyy : IsUnit (B y y) := hyy_eq ▸ isUnit_add_of_isUnit_of_not_isUnit hx hee
+  have hyf : B y f = B e f := by
+    simp only [y, map_add, LinearMap.add_apply, hxf, zero_add]
+  have hyfu : IsUnit (B y f) := hyf ▸ hef
+  let a : R := (↑hyy.unit⁻¹ : R) * B y f
+  have ha : a * B y y = B y f := by
+    calc
+      a * B y y = (↑hyy.unit⁻¹ : R) * B y y * B y f := by simp only [a]; ring
+      _ = B y f := by rw [hyy.val_inv_mul, one_mul]
+  have hau : IsUnit a := hyy.unit⁻¹.isUnit.mul hyfu
+  let z := f - a • y
+  -- Orthogonally project `f` away from `y`; its remaining norm is still a unit.
+  have hyz : B y z = 0 := by
+    simp only [z, map_sub, map_smul, smul_eq_mul, ha, sub_self]
+  have hzz_eq : B z z = B f f - a * B y f := by
+    simp only [z, map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul,
+      hB.eq f y]
+    rw [ha]
+    ring
+  have hzz : IsUnit (B z z) := hzz_eq ▸
+    isUnit_sub_of_not_isUnit_of_isUnit hff (hau.mul hyfu)
+  exact ⟨y, z, hyy, hzz, hyz⟩
+
 /-- **Two orthogonal unit values in an odd unimodular form.** A symmetric form of rank at least
 two whose Gram determinant is a unit and which represents a unit has two orthogonal vectors with
 unit self-pairings. The result needs no inverse of two. -/
@@ -81,40 +120,9 @@ theorem IsSymm.exists_orthogonal_isUnit_pair (hB : B.IsSymm) {n : ℕ}
     let f : M := t i
     have hxe : B x e = 0 := (t 0).property x (Submodule.mem_span_singleton_self x)
     have hxf : B x f = 0 := (t i).property x (Submodule.mem_span_singleton_self x)
-    have hee : ¬ IsUnit (B e e) := by
-      simpa only [e, LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply] using
-        hdiag (t 0)
-    have hff : ¬ IsUnit (B f f) := by
-      simpa only [f, LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply] using
-        hdiag (t i)
     have hef : IsUnit (B e f) := by
       simpa only [e, f, LinearMap.BilinForm.restrict_apply, LinearMap.domRestrict_apply] using hi
-    -- Replacing `x` by `x + e` keeps a unit norm and creates a unit pairing with `f`.
-    let y := x + e
-    have hyy_eq : B y y = B x x + B e e := by
-      simp only [y, map_add, LinearMap.add_apply, hxe, hB.eq e x, zero_add, add_zero]
-    have hyy : IsUnit (B y y) := hyy_eq ▸ isUnit_add_of_isUnit_of_not_isUnit hx hee
-    have hyf : B y f = B e f := by
-      simp only [y, map_add, LinearMap.add_apply, hxf, zero_add]
-    have hyfu : IsUnit (B y f) := hyf ▸ hef
-    let a : R := (↑hyy.unit⁻¹ : R) * B y f
-    have ha : a * B y y = B y f := by
-      calc
-        a * B y y = (↑hyy.unit⁻¹ : R) * B y y * B y f := by simp only [a]; ring
-        _ = B y f := by rw [hyy.val_inv_mul, one_mul]
-    have hau : IsUnit a := hyy.unit⁻¹.isUnit.mul hyfu
-    let z := f - a • y
-    -- Orthogonally project `f` away from `y`; its remaining norm is still a unit.
-    have hyz : B y z = 0 := by
-      simp only [z, map_sub, map_smul, smul_eq_mul, ha, sub_self]
-    have hzz_eq : B z z = B f f - a * B y f := by
-      simp only [z, map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul,
-        hB.eq f y]
-      rw [ha]
-      ring
-    have hzz : IsUnit (B z z) := hzz_eq ▸
-      isUnit_sub_of_not_isUnit_of_isUnit hff (hau.mul hyfu)
-    exact ⟨y, z, hyy, hzz, hyz⟩
+    exact hB.exists_orthogonal_isUnit_pair_of_isUnit_apply hx hxe hxf hef
 
 /-- **Odd unimodular forms are diagonalizable over a local ring.** If a symmetric form has a
 unit Gram determinant and represents a unit, then it has an orthogonal basis all of whose
