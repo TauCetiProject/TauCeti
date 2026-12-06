@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.RelationalConfiguration.OrderClass
-public import TauCeti.SetTheory.Descriptive.WellFoundedTree
 
 /-!
 # Examples: coded well-orders and their descending trees

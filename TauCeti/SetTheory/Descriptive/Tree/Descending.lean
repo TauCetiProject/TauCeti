@@ -84,6 +84,7 @@ theorem forall_ofFn_mem_descendingTree_iff (f : ℕ → α) :
   exact ⟨fun H n => H (n + 2) n (by omega), fun H _ i _ => H i⟩
 
 /-- The body of the descending tree is the set of `r`-descending sequences. -/
+@[simp high]
 theorem mem_body_descendingTree_iff {f : ℕ → α} :
     f ∈ body (descendingTree r) ↔ ∀ n, r (f (n + 1)) (f n) := by
   simp only [mem_body, initialSegment_def]
