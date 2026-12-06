@@ -86,22 +86,19 @@ theorem exists_componentwiseParityTorsion_parityFold_eq_mul (hS : ∀ j ∉ S, n
       (C.parityFold S).componentwiseParityTorsion (parityFoldBasis S c e) f =
         ε * C.componentwiseReidemeisterTorsion c f := by
   -- In each residue field, the component of the torsion of the fold is `±` that of `C`.
-  have hsign (p : MaximalSpectrum Q) : ∃ σ : Q ⧸ p.asIdeal, σ * σ = 1 ∧
+  have hsign (p : MaximalSpectrum Q) : ∃ k : ℕ,
       Ideal.Quotient.mk p.asIdeal
           ((C.parityFold S).componentwiseParityTorsion (parityFoldBasis S c e) f) =
-        σ * Ideal.Quotient.mk p.asIdeal (C.componentwiseReidemeisterTorsion c f) := by
+        (-1) ^ k * Ideal.Quotient.mk p.asIdeal (C.componentwiseReidemeisterTorsion c f) := by
     rw [mk_componentwiseParityTorsion, mk_componentwiseReidemeisterTorsion,
       parityTorsion_matrixBaseChange_parityFold]
     rcases homologicalComplex_parityTorsion_parityFold_eq_reidemeisterTorsion_or_eq_neg
         (C.matrixBaseChangeBasis c ((Ideal.Quotient.mk p.asIdeal).comp f)) e hS
         with h | h
-    · exact ⟨1, one_mul 1, by rw [h, one_mul]⟩
-    · exact ⟨-1, by rw [neg_mul_neg, one_mul], by rw [h, neg_one_mul]⟩
+    · exact ⟨0, by rw [h, pow_zero, one_mul]⟩
+    · exact ⟨1, by rw [h, pow_one, neg_one_mul]⟩
   -- Collect the signs of the residue fields into one element of `Q`.
-  choose σ hσ hσf using hsign
-  refine ⟨(IsArtinianRing.equivPi Q).symm σ, (IsArtinianRing.equivPi Q).injective ?_,
-    (IsArtinianRing.equivPi Q).injective ?_⟩ <;>
-  · funext p
-    simp [IsArtinianRing.equivPi_apply, hσ, hσf]
+  choose k hk using hsign
+  exact IsArtinianRing.exists_mul_self_eq_one_and_eq_mul k hk
 
 end ChainComplex
