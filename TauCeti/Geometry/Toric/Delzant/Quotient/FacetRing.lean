@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Toric.Delzant.FacetRing.TopDegree
+public import TauCeti.Geometry.Toric.Delzant.FacetRing.Graded
 public import TauCeti.Geometry.Toric.Delzant.Quotient.Betti
 
 /-!
@@ -34,8 +34,6 @@ part of the facet ring, which is spanned freely by the point class
 
 * `TauCeti.Toric.IsDelzant.finrank_facetRingHomogeneousSubmodule_eq_bettiNumber`: the degree-`m`
   part of the facet ring has dimension the Betti number `b_(2m)` of the toric manifold.
-* `TauCeti.Toric.IsDelzant.bettiNumber_delzantQuotient_two_mul_finrank`: the top Betti number of
-  the toric manifold is `1`.
 
 ## References
 
@@ -72,23 +70,6 @@ theorem finrank_facetRingHomogeneousSubmodule_eq_bettiNumber (hΔ : IsDelzant i 
   · rw [← card_descendingFacets (hΔ := hΔ) (hi := hi)]
     exact congrArg (2 * ·) hv
   · exact (card_descendingFacets _).trans (Nat.eq_of_mul_eq_mul_left two_pos hvm)
-
-/-- **The top Betti number of a toric manifold.** Over every division ring `k`, the toric manifold
-`M_Δ` of a Delzant polytope, of dimension `2n` for `n = dim V`, has `b_(2n)(M_Δ) = 1`: for a
-generic direction exactly one vertex, the top one, has `n` descending edges. -/
-theorem bettiNumber_delzantQuotient_two_mul_finrank (hΔ : IsDelzant i u c)
-    (hi : IsIntegralLattice i) (k : Type w) [DivisionRing k] :
-    bettiNumber k (DelzantQuotient i u c) (2 * Module.finrank ℝ V) = 1 := by
-  obtain ⟨x, hx⟩ := hΔ.exists_forall_edgeBasis_apply_ne_zero hi
-  rw [hΔ.bettiNumber_delzantQuotient_eq_ncard hi k hx, Set.ncard_eq_one]
-  obtain ⟨v, hv, huniq⟩ := hΔ.existsUnique_card_descendingFacets_eq_finrank hi hx
-  refine ⟨v, Set.ext fun w ↦ ⟨fun ⟨hw, hwn⟩ ↦ ?_, ?_⟩⟩
-  · have hcard : (hΔ.descendingFacets hi x ⟨w, hw⟩).card = Module.finrank ℤ N := by
-      rw [card_descendingFacets, hi.finrank_eq]
-      exact Nat.eq_of_mul_eq_mul_left two_pos hwn
-    exact congrArg Subtype.val (huniq ⟨w, hw⟩ hcard)
-  · rintro rfl
-    exact ⟨v.property, by rw [← card_descendingFacets (hΔ := hΔ) (hi := hi), hv, hi.finrank_eq]⟩
 
 end IsDelzant
 
