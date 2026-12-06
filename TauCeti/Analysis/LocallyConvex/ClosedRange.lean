@@ -215,11 +215,12 @@ private lemma exists_subset_smul_image_polar {𝕜 E M : Type*} [RCLike 𝕜]
       (fun a ↦ a +ᵥ W₁) fun a _ ↦
       (hW₁o.vadd a).mem_nhds (by simpa [Set.mem_vadd_set] using mem_of_mem_nhds hW₁m)
   classical
-  let mFun : WeakDual 𝕜 E → ℕ := fun a ↦
-    if ha : a ∈ K then
-      (WeakDual.exists_mem_polar_of_hasBasis hB.toHasBasis (hRf ha.2).choose).choose
-    else 0
-  let N := max n₀ (s.sup mFun)
+  have hcover (a : s) : ∃ n, (a : WeakDual 𝕜 E) ∈ f '' WeakDual.polar 𝕜 (B n) := by
+    obtain ⟨ψ, hψ⟩ := hRf (hsK a a.property).2
+    obtain ⟨n, -, hn⟩ := WeakDual.exists_mem_polar_of_hasBasis hB.toHasBasis ψ
+    exact ⟨n, ψ, hn, hψ⟩
+  choose m hm using hcover
+  let N := max n₀ (s.attach.sup m)
   let A' := f '' WeakDual.polar 𝕜 (B N)
   have hBmono : ∀ k ≤ N, f '' WeakDual.polar 𝕜 (B k) ⊆ A' := fun k hk ↦
     Set.image_mono fun ψ hψ x hx ↦ hψ x (hB.antitone hk hx)
@@ -236,11 +237,9 @@ private lemma exists_subset_smul_image_polar {𝕜 E M : Type*} [RCLike 𝕜]
     refine ⟨u, hBmono n₀ (le_max_left _ _) huA, ?_⟩
     have hu' := (WeakDual.real_smul_eq_coe_smul _ _).trans hu
     dsimp only; rw [show (4 / t : ℝ) = 2 * (2 / t) by ring, ← smul_smul, hu', smul_smul]; norm_num
-  have haA' : a ∈ A' := hBmono (mFun a) ((Finset.le_sup has).trans (le_max_right _ _)) (by
-    dsimp only [mFun]; split_ifs with ha'
-    · exact ⟨_, (WeakDual.exists_mem_polar_of_hasBasis hB.toHasBasis
-        (hRf ha'.2).choose).choose_spec.2, (hRf ha'.2).choose_spec⟩
-    · exact absurd (hsK a has) ha')
+  let a' : s := ⟨a, has⟩
+  have haA' : a ∈ A' :=
+    hBmono (m a') ((Finset.le_sup (Finset.mem_attach s a')).trans (le_max_right _ _)) (hm a')
   have hAc : Convex ℝ A' :=
     (convex_RCLike_iff_convex_real (K := 𝕜) (E := WeakDual 𝕜 E)).1
       (((topDualPairing 𝕜 M).flip.polar_AbsConvex (B N)).2.linear_image f)
@@ -277,14 +276,20 @@ private lemma closure_image_mem_nhds_zero_of_isClosed_map_toWeakDual_range_preco
   let R : Submodule 𝕜 (WeakDual 𝕜 E) :=
     (LinearMap.range (T₀.precomp 𝕜 : StrongDual 𝕜 M →L[𝕜] StrongDual 𝕜 E).toLinearMap).map
       StrongDual.toWeakDual.toLinearMap
-  let f : WeakDual 𝕜 M →ₗ[𝕜] WeakDual 𝕜 E :=
-    { toFun := fun ψ ↦ StrongDual.toWeakDual ((WeakDual.toStrongDual ψ).comp T₀)
-      map_add' := fun ψ₁ ψ₂ ↦ DFunLike.ext _ _ fun _ ↦ rfl
-      map_smul' := fun c ψ ↦ DFunLike.ext _ _ fun _ ↦ rfl }
+  let f : WeakDual 𝕜 M →ₗ[𝕜] WeakDual 𝕜 E := StrongDual.toWeakDual.toLinearMap.comp
+    ((T₀.precomp 𝕜 : StrongDual 𝕜 M →L[𝕜] StrongDual 𝕜 E).toLinearMap.comp
+      WeakDual.toStrongDual.toLinearMap)
+  have hf (ψ : WeakDual 𝕜 M) :
+      f ψ = StrongDual.toWeakDual (T₀.precomp 𝕜 (WeakDual.toStrongDual ψ)) := by
+    simp only [f, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ContinuousLinearMap.coe_coe]
   have hRf : (R : Set (WeakDual 𝕜 E)) ⊆ Set.range f := by
-    rintro _ ⟨_, ⟨ψ, rfl⟩, rfl⟩; exact ⟨StrongDual.toWeakDual ψ, rfl⟩
+    rintro _ ⟨_, ⟨ψ, rfl⟩, rfl⟩
+    refine ⟨StrongDual.toWeakDual ψ, ?_⟩
+    simp only [hf, StrongDual.toStrongDual_toWeakDual, LinearEquiv.coe_toLinearMap,
+      ContinuousLinearMap.coe_coe]
+  have hf_cont : Continuous f := (WeakDual.continuous_precomp T₀).congr fun ψ ↦ (hf ψ).symm
   obtain ⟨C, hC, N, hKsub⟩ :=
-    exists_subset_smul_image_polar f (WeakDual.continuous_precomp T₀) hU₀m hR hRf hB
+    exists_subset_smul_image_polar f hf_cont hU₀m hR hRf hB
   have hpol : StrongDual.polar 𝕜 ((T₀ : E → M) '' U₀) ⊆
       StrongDual.polar 𝕜 (((C⁻¹ : ℝ) : 𝕜) • B N) := fun ψ hψ ↦ by
     have hψ_comp : StrongDual.toWeakDual (T₀.precomp 𝕜 ψ) ∈ WeakDual.polar 𝕜 U₀ ∩ (R : Set _) :=
@@ -293,7 +298,7 @@ private lemma closure_image_mem_nhds_zero_of_isClosed_map_toWeakDual_range_preco
     obtain ⟨_, ⟨ψ₁, hψ₁, rfl⟩, hCeq⟩ := hKsub hψ_comp
     have hψ_eq : ψ = ((C : ℝ) : 𝕜) • WeakDual.toStrongDual ψ₁ := hT₀_inj (by
       ext x
-      simpa [f, WeakDual.real_smul_apply, RCLike.real_smul_eq_coe_mul] using
+      simpa [hf, WeakDual.real_smul_apply, RCLike.real_smul_eq_coe_mul] using
         congrArg (fun φ : WeakDual 𝕜 E ↦ φ x) hCeq.symm)
     rw [hψ_eq, StrongDual.mem_polar_iff]
     rintro _ ⟨z, hz, rfl⟩

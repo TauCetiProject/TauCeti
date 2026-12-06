@@ -154,10 +154,8 @@ theorem mem_closure_image_closedBall_of_precomp_precomp_eq (T : E →L[𝕜] F)
     rw [closure_image_inclusionInDoubleDualWeak_closedBall, map_zero, mem_preimage,
       StrongDual.toStrongDual_toWeakDual]
     exact (mem_closedBall_zero_iff (E := StrongDual 𝕜 (StrongDual 𝕜 E))).2 hr
-  have himg := image_closure_subset_closure_image
-    (f := fun Φ : WeakDual 𝕜 (StrongDual 𝕜 E) ↦ StrongDual.toWeakDual
-      (precomp 𝕜 (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E) (WeakDual.toStrongDual Φ)))
-    (WeakDual.continuous_precomp (precomp 𝕜 T)) (mem_image_of_mem _ hΦ)
+  have himg := image_closure_subset_closure_image (WeakDual.continuous_precomp (precomp 𝕜 T))
+    (mem_image_of_mem _ hΦ)
   simp only [StrongDual.toStrongDual_toWeakDual, hy, image_image,
     T.toWeakDual_precomp_precomp_inclusionInDoubleDualWeak] at himg
   have hy' : inclusionInDoubleDualWeak 𝕜 F (toWeakSpace 𝕜 F y) ∈

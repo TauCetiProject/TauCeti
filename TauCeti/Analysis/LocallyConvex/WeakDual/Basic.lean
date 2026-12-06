@@ -83,8 +83,11 @@ theorem continuous_toWeakDual [ContinuousSMul 𝕜 E] :
 /-- Precomposition with a continuous linear map `T : E →L[𝕜] F` is weak-star continuous. -/
 @[fun_prop]
 theorem continuous_precomp (T : E →L[𝕜] F) :
-    Continuous (fun φ : WeakDual 𝕜 F ↦ StrongDual.toWeakDual ((WeakDual.toStrongDual φ).comp T)) :=
-  continuous_of_continuous_eval fun x ↦ continuous_eval continuous_id (T x)
+    Continuous (fun φ : WeakDual 𝕜 F ↦ StrongDual.toWeakDual (T.precomp 𝕜 (toStrongDual φ))) := by
+  refine continuous_of_continuous_eval fun x ↦ ?_
+  simpa only [ContinuousLinearMap.precomp_apply, StrongDual.toWeakDual_apply,
+    ContinuousLinearMap.comp_apply, toStrongDual_apply, id_eq] using
+    continuous_eval (continuous_id : Continuous (id : WeakDual 𝕜 F → WeakDual 𝕜 F)) (T x)
 
 end Continuity
 
