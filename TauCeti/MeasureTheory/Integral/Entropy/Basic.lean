@@ -169,11 +169,11 @@ theorem exists_entropy_sq_neg_of_singletons {α : Type*} [MeasurableSpace α]
     · subst z
       simp [f, Ne.symm hxy]
     · by_cases hxz : z = x <;> simp [f, hz, hxz, hxy]
-  rw [μ.entropy_def, hlog, integral_undef hno, zero_mul, sub_zero, integral_indicator_const,
-    smul_eq_mul]
-  · exact mul_neg_of_pos_of_neg hx (mul_neg_of_pos_of_neg (by norm_num)
-      (Real.log_neg (by norm_num) (by norm_num)))
-  · exact MeasurableSet.singleton _
+  rw [μ.entropy_def, hlog, integral_undef hno]
+  have hneg : (1 / 2 : ℝ) ^ 2 * Real.log ((1 / 2 : ℝ) ^ 2) < 0 :=
+    mul_neg_of_pos_of_neg (by norm_num) (Real.log_neg (by norm_num) (by norm_num))
+  simpa only [integral_indicator_const _ (measurableSet_singleton x), smul_eq_mul, zero_mul,
+    sub_zero] using mul_neg_of_pos_of_neg hx hneg
 
 /-- **Equality case of entropy nonnegativity.** Under a probability measure, the entropy of an
 a.e. nonnegative function `g` with `g` and `g log g` integrable vanishes exactly when `g` is
