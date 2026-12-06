@@ -31,11 +31,16 @@ convention that `Nat.card` of an infinite type is `0`.
   `(𝔸_f/Ô)ⁿ` has `#(K/R)[s] ^ |n|` elements.
 * `IsDedekindDomain.FiniteAdeleRing.natCard_torsionBySet_pi_adeleQuotient_eq_absNorm_pow`: over
   a number field, the `I`-torsion of `(𝔸_f/Ô)ⁿ` has `N(I) ^ |n|` elements.
+* `IsDedekindDomain.FiniteAdeleRing.natCard_dvd_absNorm_pow_of_forall_smul_eq_zero`: a subgroup
+  of `(𝔸_f/Ô)ⁿ` killed by `x ∈ 𝓞_E` has order dividing `N(x) ^ |n|`.
 
 ## References
 
 * the folder `grh` of https://github.com/lsernau/grh-lean at commit
-  72fead102f663d5c7a407964a13dc0cf9d977207 (`New.card_torsionBySet_adelicTorsion`).
+  72fead102f663d5c7a407964a13dc0cf9d977207 (`New.card_torsionBySet_adelicTorsion`; the bound
+  `natCard_dvd_absNorm_pow_of_forall_smul_eq_zero` is the first step of
+  `New.Variety.coprime_card_of_le_torsionBySet` in
+  `Lib/Shimura/IntegralModel/PELDataExistence.lean`).
 -/
 
 public section
@@ -71,5 +76,18 @@ theorem natCard_torsionBySet_pi_adeleQuotient_eq_absNorm_pow {E : Type*} [Field 
     Nat.card (torsionBySet (𝓞 E) (n → AdeleQuotient (𝓞 E) E) I) =
       Ideal.absNorm I ^ Fintype.card n := by
   rw [natCard_torsionBySet_pi_adeleQuotient, Ideal.natCard_torsionBySet_quotient_one]
+
+/-- A subgroup of `(𝔸_f/Ô)ⁿ` killed by an integer `x` of a number field `E` has order dividing
+`N(x) ^ |n|`, the order of the `x`-torsion. -/
+theorem natCard_dvd_absNorm_pow_of_forall_smul_eq_zero {E : Type*} [Field E] [NumberField E]
+    {n : Type*} [Fintype n] {T : AddSubgroup (n → AdeleQuotient (𝓞 E) E)} {x : 𝓞 E}
+    (hT : ∀ s ∈ T, x • s = 0) :
+    Nat.card T ∣ Ideal.absNorm (Ideal.span {x}) ^ Fintype.card n := by
+  have hle : T ≤ (torsionBy (𝓞 E) (n → AdeleQuotient (𝓞 E) E) x).toAddSubgroup := hT
+  refine (AddSubgroup.card_dvd_of_le hle).trans (dvd_of_eq ?_)
+  rw [← torsionBySet_span_singleton_eq, ← natCard_torsionBySet_pi_adeleQuotient_eq_absNorm_pow,
+    Ideal.submodule_span_eq]
+  -- a submodule and its additive subgroup have the same carrier
+  rfl
 
 end IsDedekindDomain.FiniteAdeleRing
