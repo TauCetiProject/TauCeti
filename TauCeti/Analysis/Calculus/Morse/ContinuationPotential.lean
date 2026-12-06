@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.Morse.IntervalBase
+public import TauCeti.Analysis.Calculus.Morse.IntervalBase.Basic
 public import TauCeti.Analysis.Calculus.Morse.Prod
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.ODE.ExistUnique

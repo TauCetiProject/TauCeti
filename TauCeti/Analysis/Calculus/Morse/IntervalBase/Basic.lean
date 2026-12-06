@@ -12,6 +12,7 @@ import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Topology.Order.MonotoneContinuity
+import TauCeti.Analysis.Calculus.Morse.GradientFlow
 
 /-!
 # The flow of the interval base of a Morse continuation
@@ -94,10 +95,11 @@ The linearized operators along these trajectories are studied in
   `e^{-C s}`.
 * `TauCeti.mem_Icc_of_isIntegralCurve_intervalBasePotential`: for `C > 0`, a trajectory whose
   backward limit lies in `[-1, 1]` stays in `[-1, 1]`.
-* `TauCeti.exists_eq_intervalBaseOrbit_of_isIntegralCurve` and
-  `TauCeti.eq_const_of_isIntegralCurve_intervalBasePotential`: for `C > 0`, the trajectories from
-  `0` to `1` are the translates of `q`, and a trajectory with equal limits at both ends is
-  constant.
+* `IsIntegralCurve.pos_of_tendsto_intervalBasePotential` and
+  `TauCeti.exists_eq_intervalBaseOrbit_of_isIntegralCurve`: a trajectory from `0` to `1` forces
+  `C > 0` and is a translate of `q`.
+* `TauCeti.eq_const_of_isIntegralCurve_intervalBasePotential`: for `C > 0`, a trajectory with the
+  same limit in `[-1, 1]` at both ends is constant.
 * `TauCeti.exists_eq_intervalBaseOrbit_of_hasDerivAt`: for `C ≠ 0`, every solution meeting
   `(0, 1)` is a translate of `q`, using the equation only inside `(0, 1)`.
 
@@ -1115,13 +1117,33 @@ theorem continuous_intervalBaseOrbitEReal : Continuous intervalBaseOrbitEReal :=
     exact ⟨s, Subtype.ext hs⟩
   exact continuous_subtypeVal.comp hg
 
-/-- **The trajectories from `0` to `1` are the translates of `q`.** For `C > 0`, every negative
-gradient trajectory of the base potential tending to `0` at `-∞` and to `1` at `+∞` is
+/-- A trajectory from `0` to `1` forces the rate of the potential to be positive. -/
+theorem _root_.IsIntegralCurve.pos_of_tendsto_intervalBasePotential {γ : ℝ → ℝ}
+    (hγ : IsIntegralCurve γ (fun _ t ↦ -∇ (intervalBasePotential C) t))
+    (hbot : Tendsto γ atBot (𝓝 0)) (htop : Tendsto γ atTop (𝓝 1)) : 0 < C := by
+  have hf := contDiff_intervalBasePotential C (n := 1)
+  have h := hγ.mem_Icc_comp_neg_gradient (fun _ ↦ (hf.differentiable one_ne_zero).differentiableAt)
+    hf.continuous.continuousAt hf.continuous.continuousAt hbot htop 0
+  have hC : 0 ≤ C := by
+    have := h.1.trans h.2
+    norm_num [intervalBasePotential_apply] at this
+    linarith
+  refine hC.lt_of_ne ?_
+  rintro rfl
+  simp only [intervalBasePotential_zero_left, Pi.zero_def, gradient_fun_const, neg_zero] at hγ
+  have heq : ∀ t, γ t = γ 0 := fun t ↦ is_const_of_deriv_eq_zero
+    (fun s ↦ (hγ s).differentiableAt) (fun s ↦ (hγ s).deriv) t 0
+  exact zero_ne_one ((tendsto_nhds_unique (hbot.congr heq) tendsto_const_nhds).trans
+    (tendsto_nhds_unique tendsto_const_nhds (htop.congr heq)))
+
+/-- **The trajectories from `0` to `1` are the translates of `q`.** Every negative gradient
+trajectory of the base potential tending to `0` at `-∞` and to `1` at `+∞` is
 `s ↦ q(s + τ)` for some `τ`. -/
-theorem exists_eq_intervalBaseOrbit_of_isIntegralCurve (hC : 0 < C) {γ : ℝ → ℝ}
+theorem exists_eq_intervalBaseOrbit_of_isIntegralCurve {γ : ℝ → ℝ}
     (hγ : IsIntegralCurve γ (fun _ t ↦ -∇ (intervalBasePotential C) t))
     (h₀ : Tendsto γ atBot (𝓝 0)) (h₁ : Tendsto γ atTop (𝓝 1)) :
     ∃ τ, γ = fun s ↦ intervalBaseOrbit C (s + τ) := by
+  have hC := hγ.pos_of_tendsto_intervalBasePotential h₀ h₁
   have hmem := mem_Icc_of_isIntegralCurve_intervalBasePotential hC hγ h₀ ⟨by norm_num, by norm_num⟩
   have hflow := eq_intervalBaseFlow_of_isIntegralCurve hγ hmem
   rw [hflow] at h₀ h₁

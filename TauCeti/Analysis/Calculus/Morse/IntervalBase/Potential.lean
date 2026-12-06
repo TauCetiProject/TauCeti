@@ -50,6 +50,12 @@ noncomputable def intervalBasePotential (C : ℝ) (t : ℝ) : ℝ :=
 theorem intervalBasePotential_apply (C t : ℝ) :
     intervalBasePotential C t = C * ((t ^ 2 - 1) ^ 2 / 4) := (rfl)
 
+/-- At rate zero the interval-base potential is the zero function. -/
+@[simp]
+theorem intervalBasePotential_zero_left : intervalBasePotential 0 = 0 := by
+  funext t
+  simp [intervalBasePotential]
+
 /-- The base potential is a polynomial, hence smooth. -/
 theorem contDiff_intervalBasePotential (C : ℝ) {n : WithTop ℕ∞} :
     ContDiff ℝ n (intervalBasePotential C) := by
@@ -123,8 +129,8 @@ theorem morseIndex_intervalBasePotential_zero (hC : 0 < C) :
 theorem morseIndex_intervalBasePotential_one (hC : 0 ≤ C) :
     morseIndex (intervalBasePotential C) 1 = 0 := by
   rcases hC.eq_or_lt with rfl | hC
-  · rw [show intervalBasePotential 0 = fun _ ↦ 0 from funext fun t ↦ by
-      simp [intervalBasePotential], morseIndex_const]
+  · rw [intervalBasePotential_zero_left]
+    exact morseIndex_const 0
   · apply morseIndex_real_of_pos
     rw [iteratedDeriv_two_intervalBasePotential]
     nlinarith
@@ -147,12 +153,12 @@ theorem isNondegenerateCriticalPoint_intervalBasePotential_iff (hC : C ≠ 0) {t
 @[simp]
 theorem morseIndex_intervalBasePotential_neg_one (hC : 0 ≤ C) :
     morseIndex (intervalBasePotential C) (-1) = 0 := by
-  rcases hC.eq_or_lt with rfl | hC
-  · rw [show intervalBasePotential 0 = fun _ ↦ 0 from funext fun t ↦ by
-      simp [intervalBasePotential], morseIndex_const]
-  · apply morseIndex_real_of_pos
-    rw [iteratedDeriv_two_intervalBasePotential]
-    nlinarith
+  have hQ : hessianQuadraticForm (intervalBasePotential C) (-1) =
+      hessianQuadraticForm (intervalBasePotential C) 1 := by
+    refine QuadraticMap.ext fun v ↦ ?_
+    simp only [hessianQuadraticForm_real_apply, iteratedDeriv_two_intervalBasePotential]
+    norm_num
+  simpa only [morseIndex_def, hQ] using morseIndex_intervalBasePotential_one hC
 
 end TauCeti
 

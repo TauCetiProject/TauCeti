@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Morse.Fredholm
-public import TauCeti.Analysis.Calculus.Morse.IntervalBase
+public import TauCeti.Analysis.Calculus.Morse.IntervalBase.Basic
 public import TauCeti.Analysis.Calculus.Morse.Prod
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.Deriv.Shift
@@ -45,10 +45,10 @@ states its own hypothesis on `C`.
   the linearized operator `ξ ↦ ξ' + Hess(γ) ξ` from `W^{1,2}(ℝ, ℝ²)` to `L²(ℝ, ℝ²)` is onto. The
   Hessian acts coordinatewise, so the linearized equation is the direct sum of the scalar
   linearized equations of the interval base along the two coordinates, whose regularity is proved
-  in `TauCeti.Analysis.Calculus.Morse.IntervalBase`. Along a source-to-sink orbit, including the
-  diagonal, every linearized solution is square integrable, so the kernel is two dimensional, the
-  index. Along the edge `v = 0` the square-integrable solutions start in the tangent line `ℝ × 0`
-  of the edge, and along the edge `u = 1` in its tangent line `0 × ℝ`: the transverse coordinate
+  in `TauCeti.Analysis.Calculus.Morse.IntervalBase.Fredholm`. Along a source-to-sink orbit,
+  including the diagonal, every linearized solution is square integrable, so the kernel has
+  dimension two, equal to the index. On the edge `v = 0` the square-integrable solutions start in
+  the tangent line `ℝ × 0`, and on the edge `u = 1` they start in `0 × ℝ`. The transverse coordinate
   sits at a vertex of the interval base, where the constant linearized operator is invertible. So
   each kernel is one dimensional, the index. At the three vertices the linearized operators are
   bijective, by `TauCeti.IsNondegenerateCriticalPoint.bijective_trajectoryOperator_hessianOperator`.
@@ -858,47 +858,50 @@ theorem fderiv_triangleBaseOrbitParameter_toLp_apply_toLp (C : ℝ) {t : ℝ} (h
     inv_mul_eq_iff_eq_mul₀ (mul_one_sub_sq_pos_of_mem_Ioo ht).ne']
   ring
 
-/-- **The source-to-sink trajectories.** For `C > 0`, the two coordinates of a trajectory of the
+/-- **The source-to-sink trajectories.** The two coordinates of a trajectory of the
 triangle base from the source `(0, 0)` to the sink `(1, 1)` are translates `s ↦ q (s + τ)` of the
 trajectory `q` of the interval base (`TauCeti.intervalBaseOrbit`). -/
-theorem exists_eq_intervalBaseOrbit_of_isIntegralCurve_triangleBasePotential (hC : 0 < C)
+theorem exists_eq_intervalBaseOrbit_of_isIntegralCurve_triangleBasePotential
     (hγ : IsIntegralCurve γ (fun _ z ↦ -∇ (triangleBasePotential C) z))
     (hbot : Tendsto γ atBot (𝓝 (WithLp.toLp 2 (0, 0))))
     (htop : Tendsto γ atTop (𝓝 (WithLp.toLp 2 (1, 1)))) :
     ∃ τ₁ τ₂, ∀ s, (γ s).fst = intervalBaseOrbit C (s + τ₁) ∧
       (γ s).snd = intervalBaseOrbit C (s + τ₂) := by
   obtain ⟨hu, hv⟩ := isIntegralCurve_triangleBasePotential_iff.1 hγ
-  obtain ⟨τ₁, h₁⟩ := exists_eq_intervalBaseOrbit_of_isIntegralCurve hC hu
+  obtain ⟨τ₁, h₁⟩ := exists_eq_intervalBaseOrbit_of_isIntegralCurve hu
     (((WithLp.continuous_fst 2 ℝ ℝ).tendsto' _ 0 rfl).comp hbot)
     (((WithLp.continuous_fst 2 ℝ ℝ).tendsto' _ 1 rfl).comp htop)
-  obtain ⟨τ₂, h₂⟩ := exists_eq_intervalBaseOrbit_of_isIntegralCurve hC hv
+  obtain ⟨τ₂, h₂⟩ := exists_eq_intervalBaseOrbit_of_isIntegralCurve hv
     (((WithLp.continuous_snd 2 ℝ ℝ).tendsto' _ 0 rfl).comp hbot)
     (((WithLp.continuous_snd 2 ℝ ℝ).tendsto' _ 1 rfl).comp htop)
   exact ⟨τ₁, τ₂, fun s ↦ ⟨congrFun h₁ s, congrFun h₂ s⟩⟩
 
-/-- **A source-to-sink trajectory stays in the open square.** For `C > 0`, a trajectory of the
+/-- **A source-to-sink trajectory stays in the open square.** A trajectory of the
 triangle base from the source `(0, 0)` to the sink `(1, 1)` has both coordinates in `(0, 1)` at all
 times. -/
-theorem mem_Ioo_of_isIntegralCurve_triangleBasePotential (hC : 0 < C)
+theorem mem_Ioo_of_isIntegralCurve_triangleBasePotential
     (hγ : IsIntegralCurve γ (fun _ z ↦ -∇ (triangleBasePotential C) z))
     (hbot : Tendsto γ atBot (𝓝 (WithLp.toLp 2 (0, 0))))
     (htop : Tendsto γ atTop (𝓝 (WithLp.toLp 2 (1, 1)))) (s : ℝ) :
     (γ s).fst ∈ Ioo 0 1 ∧ (γ s).snd ∈ Ioo 0 1 := by
   obtain ⟨τ₁, τ₂, h⟩ :=
-    exists_eq_intervalBaseOrbit_of_isIntegralCurve_triangleBasePotential hC hγ hbot htop
+    exists_eq_intervalBaseOrbit_of_isIntegralCurve_triangleBasePotential hγ hbot htop
   rw [(h s).1, (h s).2]
   exact ⟨intervalBaseOrbit_mem_Ioo C _, intervalBaseOrbit_mem_Ioo C _⟩
 
-/-- **A source-to-sink trajectory meeting the diagonal runs along it.** For `C > 0`, a trajectory
+/-- **A source-to-sink trajectory meeting the diagonal runs along it.** A trajectory
 of the triangle base from the source `(0, 0)` to the sink `(1, 1)` which lies on the diagonal
 `u = v` at one time lies on it at all times. -/
-theorem fst_eq_snd_of_isIntegralCurve_triangleBasePotential (hC : 0 < C)
+theorem fst_eq_snd_of_isIntegralCurve_triangleBasePotential
     (hγ : IsIntegralCurve γ (fun _ z ↦ -∇ (triangleBasePotential C) z))
     (hbot : Tendsto γ atBot (𝓝 (WithLp.toLp 2 (0, 0))))
     (htop : Tendsto γ atTop (𝓝 (WithLp.toLp 2 (1, 1)))) {r : ℝ} (hr : (γ r).fst = (γ r).snd)
     (s : ℝ) : (γ s).fst = (γ s).snd := by
   obtain ⟨τ₁, τ₂, h⟩ :=
-    exists_eq_intervalBaseOrbit_of_isIntegralCurve_triangleBasePotential hC hγ hbot htop
+    exists_eq_intervalBaseOrbit_of_isIntegralCurve_triangleBasePotential hγ hbot htop
+  have hC := (isIntegralCurve_triangleBasePotential_iff.1 hγ).1.pos_of_tendsto_intervalBasePotential
+    (((WithLp.continuous_fst 2 ℝ ℝ).tendsto' _ 0 rfl).comp hbot)
+    (((WithLp.continuous_fst 2 ℝ ℝ).tendsto' _ 1 rfl).comp htop)
   -- Equal at time `r`, the two translates of `q` have the same translation, since the time
   -- coordinate of `q (s)` is `C s`.
   have hτ : τ₁ = τ₂ := by
@@ -938,7 +941,7 @@ theorem fderiv_triangleBaseOrbitParameter_apply_eq_of_isIntegralCurve_triangleBa
     mul_one_sub_sq_inv_mul_eq_of_hasDerivAt (hasDerivAt_of_isIntegralCurve_intervalBasePotential hv)
       (fun s ↦ (hγI s).2) hw₂ s r]
 
-/-- **The positive normal kernel ray of the diagonal.** For `C > 0`, let `γ` be a trajectory of
+/-- **The positive normal kernel ray of the diagonal.** Let `γ` be a trajectory of
 the triangle base from the source `(0, 0)` to the sink `(1, 1)` along the diagonal `u = v`. Every
 solution `ξ` of the linearized equation `ξ' + Hess(γ) ξ = 0` along it is square integrable
 (`TauCeti.squareIntegrableSolutions_hessianOperator_triangleBasePotential_eq_top`), and its
@@ -948,7 +951,7 @@ vanishes, and two open half-planes which the linearized flow preserves. The posi
 `ξ.snd < ξ.fst`, is the one pointing into the triangle
 (`TauCeti.eventually_add_smul_mem_triangleBase_iff`), and on it the orbit parameter increases
 (`TauCeti.fderiv_triangleBaseOrbitParameter_toLp_apply`). -/
-theorem sign_fst_sub_snd_eq_of_isIntegralCurve_triangleBasePotential (hC : 0 < C)
+theorem sign_fst_sub_snd_eq_of_isIntegralCurve_triangleBasePotential
     (hγ : IsIntegralCurve γ (fun _ z ↦ -∇ (triangleBasePotential C) z))
     (hbot : Tendsto γ atBot (𝓝 (WithLp.toLp 2 (0, 0))))
     (htop : Tendsto γ atTop (𝓝 (WithLp.toLp 2 (1, 1)))) {r₀ : ℝ}
@@ -956,7 +959,7 @@ theorem sign_fst_sub_snd_eq_of_isIntegralCurve_triangleBasePotential (hC : 0 < C
     (hξ : ∀ s, HasDerivAt ξ (-hessianOperator (triangleBasePotential C) (γ s) (ξ s)) s)
     (s r : ℝ) :
     SignType.sign ((ξ s).fst - (ξ s).snd) = SignType.sign ((ξ r).fst - (ξ r).snd) := by
-  have hγI := mem_Ioo_of_isIntegralCurve_triangleBasePotential hC hγ hbot htop
+  have hγI := mem_Ioo_of_isIntegralCurve_triangleBasePotential hγ hbot htop
   have h := fderiv_triangleBaseOrbitParameter_apply_eq_of_isIntegralCurve_triangleBasePotential
     hγ hγI hξ s r
   -- On the diagonal the derivative of the orbit parameter is a positive multiple of the normal
@@ -965,7 +968,7 @@ theorem sign_fst_sub_snd_eq_of_isIntegralCurve_triangleBasePotential (hC : 0 < C
       ((γ s).fst * (1 - (γ s).fst ^ 2))⁻¹ * ((ξ s).fst - (ξ s).snd) := by
     have hs : γ s = WithLp.toLp 2 ((γ s).fst, (γ s).fst) := by
       refine (WithLp.ext_iff 2).2 (Prod.ext rfl ?_)
-      simpa using (fst_eq_snd_of_isIntegralCurve_triangleBasePotential hC hγ hbot htop hdiag s).symm
+      simpa using (fst_eq_snd_of_isIntegralCurve_triangleBasePotential hγ hbot htop hdiag s).symm
     conv_lhs => rw [hs]
     rw [fderiv_triangleBaseOrbitParameter_toLp_apply (hγI s).1]
   have hpos (s : ℝ) : 0 < ((γ s).fst * (1 - (γ s).fst ^ 2))⁻¹ :=

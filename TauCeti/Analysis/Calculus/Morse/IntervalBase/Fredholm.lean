@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.Fredholm
 public import TauCeti.Analysis.Calculus.Morse.IntervalBase.Potential
-import TauCeti.Analysis.Calculus.Morse.GradientFlow
+import TauCeti.Analysis.Calculus.Morse.IntervalBase.Basic
 
 /-!
 # The scalar trajectory operators of the interval base
@@ -51,24 +51,6 @@ open WeakDerivStep
 variable {γ : ℝ → ℝ}
   {AL : Lp (ℝ →L[ℝ] ℝ) ∞ (volume.restrict ((⊤ : Opens ℝ) : Set ℝ))}
 
-/-- A trajectory from `0` to `1` forces the rate of the potential to be positive. -/
-private theorem rate_pos_of_connecting_orbit
-    (hγ : IsIntegralCurve γ (fun _ t ↦ -∇ (intervalBasePotential C) t))
-    (hbot : Tendsto γ atBot (𝓝 0)) (htop : Tendsto γ atTop (𝓝 1)) : 0 < C := by
-  have hf := contDiff_intervalBasePotential C (n := 1)
-  have h := hγ.mem_Icc_comp_neg_gradient (fun _ ↦ (hf.differentiable one_ne_zero).differentiableAt)
-    hf.continuous.continuousAt hf.continuous.continuousAt hbot htop 0
-  have hC : 0 ≤ C := by
-    have := h.1.trans h.2
-    norm_num [intervalBasePotential_apply] at this
-    linarith
-  refine hC.lt_of_ne ?_
-  rintro rfl
-  have heq : ∀ t, γ t = γ 0 := fun t ↦ is_const_of_deriv_eq_zero
-    (fun s ↦ (hγ s).differentiableAt) (fun s ↦ by simp [(hγ s).deriv]) t 0
-  exact zero_ne_one ((tendsto_nhds_unique (hbot.congr heq) tendsto_const_nhds).trans
-    (tendsto_nhds_unique tendsto_const_nhds (htop.congr heq)))
-
 /-- Along a trajectory of the base flow from `0` to `1`, the linearized operator
 `ξ ↦ ξ' - a'(γ) ξ`, with `a(t) = C t (1 - t²)`, is Fredholm. -/
 theorem isFredholm_trajectoryOperator_intervalBasePotential
@@ -77,7 +59,7 @@ theorem isFredholm_trajectoryOperator_intervalBasePotential
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun s ↦ hessianOperator (intervalBasePotential C) (γ s)) :
     (trajectoryOperator (p := 2) AL).IsFredholm := by
-  have hC := (rate_pos_of_connecting_orbit hγ hbot htop).ne'
+  have hC := (hγ.pos_of_tendsto_intervalBasePotential hbot htop).ne'
   exact hγ.isFredholm_trajectoryOperator_hessianOperator (contDiff_intervalBasePotential C)
     (isNondegenerateCriticalPoint_intervalBasePotential_zero hC)
     (isNondegenerateCriticalPoint_intervalBasePotential_one hC) hbot htop hAL
@@ -91,7 +73,7 @@ theorem index_trajectoryOperator_intervalBasePotential
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun s ↦ hessianOperator (intervalBasePotential C) (γ s)) :
     (trajectoryOperator (p := 2) AL).index = 1 := by
-  have hC := rate_pos_of_connecting_orbit hγ hbot htop
+  have hC := hγ.pos_of_tendsto_intervalBasePotential hbot htop
   rw [hγ.index_trajectoryOperator_hessianOperator (contDiff_intervalBasePotential C)
     (isNondegenerateCriticalPoint_intervalBasePotential_zero hC.ne')
     (isNondegenerateCriticalPoint_intervalBasePotential_one hC.ne') hbot htop hAL,
@@ -123,7 +105,7 @@ theorem surjective_trajectoryOperator_intervalBasePotential
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun s ↦ hessianOperator (intervalBasePotential C) (γ s)) :
     Function.Surjective (trajectoryOperator (p := 2) AL) := by
-  have hC := rate_pos_of_connecting_orbit hγ hbot htop
+  have hC := hγ.pos_of_tendsto_intervalBasePotential hbot htop
   exact (hγ.surjective_trajectoryOperator_hessianOperator_iff (Module.finrank_self ℝ)
     (contDiff_intervalBasePotential C)
     (isNondegenerateCriticalPoint_intervalBasePotential_zero hC.ne')
