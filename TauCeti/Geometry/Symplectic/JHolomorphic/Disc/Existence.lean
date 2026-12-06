@@ -110,7 +110,9 @@ source to a `C^n` function of `(p, ξ)`
 (`ContDiffAt.exists_contDiffAt_and_eventually_apply_eq_iff_of_norm_lt_one`). By uniqueness of the
 source among the small sources the continuation is the source itself. So on the unit disc the
 disc `u_{Q p, ξ}` and its derivative are `C^n` functions of `(p, ξ)` in the `1/2`-Hölder norms,
-where `‖ξ‖ < 1`.
+where `‖ξ‖ < 1`. When `(p, x) ↦ Q p x` is itself Lipschitz and `C^(n+2)` with bounded derivatives
+of orders `2, …, n + 2`, it can serve as `G`, and the parameter may range over any Banach space
+(`TauCeti.Geometry.Symplectic.JHolomorphic.Disc.Smooth`).
 
 The contraction adapts the small-coefficient Beltrami fixed point
 `TauCeti.exists_conjWirtingerDeriv_eq_mul_wirtingerDeriv`
@@ -121,6 +123,11 @@ Cauchy transform regularity lemmas
 for `h ↦ K(u)` is the second-difference estimate
 `Convex.norm_image_sub_sub_sub_le_of_norm_fderiv_le`.
 
+## Main definitions
+
+* `TauCeti.beltramiDisc`: the disc `u_{Q, ξ}` with coefficient `Q` and first jet `ξ`, built from
+  the fixed source of the contraction.
+
 ## Main results
 
 * `TauCeti.exists_pos_forall_exists_fderiv_one_add_apply_fderiv_I_eq_zero`: for structures whose
@@ -129,14 +136,14 @@ for `h ↦ K(u)` is the second-difference estimate
   values of norm at most `2` on the unit disc.
 * `TauCeti.exists_pos_exists_conjWirtingerDeriv_eq_and_apply_smul_eq_and_norm_sub_le`:
   the same for the Beltrami equation `\bar∂u = Q(u) ∂u` when `Q(0) = 0` and `DQ` and its
-  Lipschitz constant are small on the closed ball of radius `4`, for a family `u_{Q, ξ}` chosen
-  uniformly in `Q`; if `Q` is also conjugate-linear on the closed ball of radius `2`, the family
-  satisfies `u_{Q, c ξ}(w) = u_{Q, ξ}(c w)` for `|c| = 1`; for `Q = 0` the discs are the complex
-  lines `w ↦ w ξ`; on the unit disc `u_{Q, ξ}` and its derivative depend Lipschitz
-  continuously on `ξ` and on `Q` in the `C¹` norm on the ball of radius `4`; and for coefficients
-  `Q p` depending `C^(n+2)` on a parameter `p`, with `n ≥ 1`, the disc and its derivative depend
-  `C^n` on `(p, ξ)` at each `(p₀, ξ₀)` with `‖ξ₀‖ < 1`, in the `1/2`-Hölder norms on the unit
-  disc.
+  Lipschitz constant are small on the closed ball of radius `4`, for the family
+  `u_{Q, ξ} = TauCeti.beltramiDisc Q ξ`; if `Q` is also conjugate-linear on the closed ball of
+  radius `2`, the family satisfies `u_{Q, c ξ}(w) = u_{Q, ξ}(c w)` for `|c| = 1`; for `Q = 0` the
+  discs are the complex lines `w ↦ w ξ`; on the unit disc `u_{Q, ξ}` and its derivative depend
+  Lipschitz continuously on `ξ` and on `Q` in the `C¹` norm on the ball of radius `4`; and for
+  coefficients `Q p` depending `C^(n+2)` on a parameter `p`, with `n ≥ 1`, the disc and its
+  derivative depend `C^n` on `(p, ξ)` at each `(p₀, ξ₀)` with `‖ξ₀‖ < 1`, in the `1/2`-Hölder
+  norms on the unit disc.
 
 ## References
 
@@ -920,8 +927,7 @@ private def paramFixedPointMap {P : Type u} [NormedAddCommGroup P] [NormedSpace 
   (smulPair F).compHolder₂ExtendByZero cutoffHolder
     ((ContinuousLinearMap.id ℝ (F →L[ℝ] F)).compHolder₂
       (HolderSpace.compLeft G hG
-        (HolderSpace.compLeftL (.inl ℝ P F) (HolderSpace.constL v.1.1) +
-          HolderSpace.compLeftL (.inr ℝ P F) (discValueL F (v.1.2, v.2))))
+        (HolderSpace.prodMkL (HolderSpace.constL v.1.1, discValueL F (v.1.2, v.2))))
       (wField ℓ v.1.2 v.2))
 
 /-- The parametrized fixed-point map is `C^n` when `G` is `C^(n+2)` with bounded derivatives,
@@ -932,9 +938,8 @@ private theorem contDiff_paramFixedPointMap {P : Type u} [NormedAddCommGroup P]
     (hbdd : ∀ i, 2 ≤ i → i ≤ n + 2 → ∃ C, ∀ y, ‖iteratedFDeriv ℝ i G y‖ ≤ C) :
     ContDiff ℝ n (paramFixedPointMap ℓ hG) := by
   have hin : ContDiff ℝ n fun v : (P × F) × Source F ↦
-      HolderSpace.compLeftL (α := (2⁻¹ : ℝ≥0)) (X := closedBall (0 : ℂ) 1) (.inl ℝ P F)
-          (HolderSpace.constL v.1.1) +
-        HolderSpace.compLeftL (.inr ℝ P F) (discValueL F (v.1.2, v.2)) := by
+      HolderSpace.prodMkL (α := (2⁻¹ : ℝ≥0)) (X := closedBall (0 : ℂ) 1)
+        (HolderSpace.constL v.1.1, discValueL F (v.1.2, v.2)) := by
     fun_prop
   have hk := (HolderSpace.contDiff_compLeft hG hGn hbdd).comp hin
   have hw := (contDiff_wField (F := F) ℓ (n := n)).comp
@@ -951,14 +956,11 @@ private theorem paramFixedPointMap_eq {P : Type u} [NormedAddCommGroup P] [Norme
     (hξ : ‖ξ‖ ≤ 1) (hQ : SmallCoeff F Q) {f : Source F} (hf : 2 * ‖derivOp F‖ * ‖f‖ ≤ 1) :
     paramFixedPointMap ℓ hG ((p, ξ), f) = fixedPointMap ℓ Q ξ f := by
   have hk : HolderSpace.compLeft G hG
-      (HolderSpace.compLeftL (.inl ℝ P F) (HolderSpace.constL p) +
-        HolderSpace.compLeftL (.inr ℝ P F) (discValueL F (ξ, f))) = kField Q ξ f :=
+      (HolderSpace.prodMkL (HolderSpace.constL p, discValueL F (ξ, f))) = kField Q ξ f :=
     HolderSpace.ext fun z ↦ by
       rw [kField_eq hξ hQ.map_zero hQ.differentiableAt hQ.norm_fderiv_le hf, kFun]
-      simp only [HolderSpace.compLeft_apply, HolderSpace.add_apply, HolderSpace.compLeftL_apply,
-        HolderSpace.constL_apply, HolderSpace.const_apply, discValueL_apply,
-        ContinuousLinearMap.inl_apply, ContinuousLinearMap.inr_apply, Prod.mk_add_mk, add_zero,
-        zero_add]
+      simp only [HolderSpace.compLeft_apply, HolderSpace.prodMkL_apply, HolderSpace.constL_apply,
+        HolderSpace.const_apply, discValueL_apply]
       exact hGQ _ (mem_closedBall_zero_iff.2 (norm_discMap_le hξ hf z.property))
   rw [paramFixedPointMap, hk, fixedPointMap, gField]
 
@@ -973,24 +975,24 @@ private theorem small_of_mem_ball {f g : Source F} (hf : f ∈ closedBall (0 : S
     _ = ‖derivOp F‖ / (‖derivOp F‖ + 1) := by rw [radius]; field_simp; ring
     _ ≤ 1 := (div_le_one (by positivity)).2 (by linarith)
 
-/-- **Smooth dependence of the source.** Let `Q p`, for `p` near `p₀` in a finite-dimensional
-space, be small coefficients depending `C^(n+2)` on `(p, x)` for `‖x‖ ≤ 4`, `n ≥ 1`. Then the
-source of the disc of `Q p` with first jet `ξ` is a `C^n` function of `(p, ξ)` at every `(p₀, ξ₀)`
-with `‖ξ₀‖ < 1`, in the Hölder norm. The fixed-point map, written with a compactly supported
-extension `G` of `Q` and postcomposition, is `C^n` in `((p, ξ), f)` and contracts in `f` with
-constant `1/2` near the source, so its fixed point continues smoothly
+/-- **Smooth dependence of the source on a parameter, for a global coefficient.** Let `Q p`, for
+`p` near `p₀` in a Banach space, be small coefficients that agree, for `p` within `r > 0` of `p₀`
+and on the ball of radius `2`, with a Lipschitz family `G (p, ·)` of class `C^(n+2)` with bounded
+derivatives of orders `2, …, n + 2`, `n ≥ 1`. Then the source of the disc of `Q p` with first jet
+`ξ` is a `C^n` function of `(p, ξ)` at every `(p₀, ξ₀)` with `‖ξ₀‖ < 1`, in the Hölder norm. The
+fixed-point map, written with `G` and postcomposition, is `C^n` in `((p, ξ), f)` and contracts in
+`f` with constant `1/2` near the source, so its fixed point continues smoothly
 (`ContDiffAt.exists_contDiffAt_and_eventually_apply_eq_iff_of_norm_lt_one`); by uniqueness of the
 source among small sources, the continuation is the source. -/
-private theorem contDiffAt_discSource {P : Type u} [NormedAddCommGroup P] [NormedSpace ℝ P]
-    [FiniteDimensional ℝ P] {ℓ : (ℂ →L[ℝ] F) →L[ℝ] F} (hℓ : ‖ℓ‖ ≤ 1) {Q : P → F → F →L[ℝ] F}
-    {p₀ : P} {ξ₀ : F} {n : ℕ} (hn : n ≠ 0) (hξ₀ : ‖ξ₀‖ < 1)
-    (hQs : ∀ᶠ p in 𝓝 p₀, ∀ x ∈ closedBall (0 : F) 4, ContDiffAt ℝ (n + 2) (uncurry Q) (p, x))
+private theorem contDiffAt_discSource_of_eq {P : Type u} [NormedAddCommGroup P] [NormedSpace ℝ P]
+    [CompleteSpace P] {ℓ : (ℂ →L[ℝ] F) →L[ℝ] F} (hℓ : ‖ℓ‖ ≤ 1) {Q : P → F → F →L[ℝ] F}
+    {p₀ : P} {ξ₀ : F} {n : ℕ} (hn : n ≠ 0) (hξ₀ : ‖ξ₀‖ < 1) {G : P × F → F →L[ℝ] F} {L : ℝ≥0}
+    (hGL : LipschitzWith L G) (hG : ContDiff ℝ (n + 2 : ℕ) G)
+    (hbdd : ∀ i, 2 ≤ i → i ≤ n + 2 → ∃ C, ∀ y, ‖iteratedFDeriv ℝ i G y‖ ≤ C) {r : ℝ}
+    (hr : 0 < r) (hGQ : ∀ p ∈ closedBall p₀ r, ∀ x ∈ closedBall (0 : F) 2, G (p, x) = Q p x)
     (hQ : ∀ᶠ p in 𝓝 p₀, SmallCoeff F (Q p)) :
     ContDiffAt ℝ n (fun q : P × F ↦ discSource ℓ (Q q.1) q.2) (p₀, ξ₀) := by
   have := FiniteDimensional.completeSpace ℂ F
-  obtain ⟨r, hr, G, L, hG, -, hGL, hbdd, hGQ⟩ :=
-    exists_lipschitzWith_contDiff_eq_prod (f := Q) (x₀ := (0 : F)) (n := n + 2) (by omega)
-      (by norm_num : (2 : ℝ) < 4) (hQs.mono fun p hp x hx ↦ by exact_mod_cast hp x hx)
   have hagree {p : P} (hp : p ∈ closedBall p₀ r) (hQp : SmallCoeff F (Q p)) {ξ : F}
       (hξ : ‖ξ‖ ≤ 1) {f : Source F} (hf : 2 * ‖derivOp F‖ * ‖f‖ ≤ 1) :
       paramFixedPointMap ℓ hGL ((p, ξ), f) = fixedPointMap ℓ (Q p) ξ f :=
@@ -1002,7 +1004,7 @@ private theorem contDiffAt_discSource {P : Type u} [NormedAddCommGroup P] [Norme
     (hagree hp₀ hQ.self_of_nhds hξ₀.le (small_of_mem_closedBall hmem)).trans hfix
   -- Near the source the map contracts with constant `1/2`, so its partial derivative has norm
   -- at most `1/2`.
-  have hΦ := contDiff_paramFixedPointMap ℓ hGL hG fun i _ hi ↦ hbdd i hi
+  have hΦ := contDiff_paramFixedPointMap ℓ hGL hG hbdd
   have hlip : LipschitzOnWith 2⁻¹ (fun f ↦ paramFixedPointMap ℓ hGL ((p₀, ξ₀), f))
       (ball f₀ (radius F)) := LipschitzOnWith.of_dist_le_mul fun f hf g hg ↦ by
     have hf' := small_of_mem_ball hmem hf
@@ -1031,22 +1033,36 @@ private theorem contDiffAt_discSource {P : Type u} [NormedAddCommGroup P] [Norme
   have hs := small_of_mem_ball hmem hqb.2
   exact discSource_eq hℓ hqξ hqQ hs (((hagree hqp hqQ hqξ hs).symm.trans (hq.2 rfl)))
 
-/-- **Smooth dependence of the disc.** Under the hypotheses of `contDiffAt_discSource`, the disc
-`u_{Q p, ξ}` and its derivative on the unit disc, in the `1/2`-Hölder norms, are `C^n` functions of
-`(p, ξ)` at `(p₀, ξ₀)`. -/
-private theorem exists_contDiffAt_discMap_discSource {P : Type u} [NormedAddCommGroup P]
-    [NormedSpace ℝ P] [FiniteDimensional ℝ P] {ℓ : (ℂ →L[ℝ] F) →L[ℝ] F} (hℓ : ‖ℓ‖ ≤ 1)
-    {Q : P → F → F →L[ℝ] F} {p₀ : P} {ξ₀ : F} {n : ℕ} (hn : n ≠ 0) (hξ₀ : ‖ξ₀‖ < 1)
+/-- **Smooth dependence of the source.** Let `Q p`, for `p` near `p₀` in a finite-dimensional
+space, be small coefficients depending `C^(n+2)` on `(p, x)` for `‖x‖ ≤ 4`, `n ≥ 1`. Then the
+source of the disc of `Q p` with first jet `ξ` is a `C^n` function of `(p, ξ)` at every `(p₀, ξ₀)`
+with `‖ξ₀‖ < 1`, in the Hölder norm: a compactly supported extension `G` of `Q` satisfies the
+hypotheses of `contDiffAt_discSource_of_eq`. -/
+private theorem contDiffAt_discSource {P : Type u} [NormedAddCommGroup P] [NormedSpace ℝ P]
+    [FiniteDimensional ℝ P] {ℓ : (ℂ →L[ℝ] F) →L[ℝ] F} (hℓ : ‖ℓ‖ ≤ 1) {Q : P → F → F →L[ℝ] F}
+    {p₀ : P} {ξ₀ : F} {n : ℕ} (hn : n ≠ 0) (hξ₀ : ‖ξ₀‖ < 1)
     (hQs : ∀ᶠ p in 𝓝 p₀, ∀ x ∈ closedBall (0 : F) 4, ContDiffAt ℝ (n + 2) (uncurry Q) (p, x))
     (hQ : ∀ᶠ p in 𝓝 p₀, SmallCoeff F (Q p)) :
+    ContDiffAt ℝ n (fun q : P × F ↦ discSource ℓ (Q q.1) q.2) (p₀, ξ₀) := by
+  have := FiniteDimensional.completeSpace ℝ P
+  obtain ⟨r, hr, G, L, hG, -, hGL, hbdd, hGQ⟩ :=
+    exists_lipschitzWith_contDiff_eq_prod (f := Q) (x₀ := (0 : F)) (n := n + 2) (by omega)
+      (by norm_num : (2 : ℝ) < 4) (hQs.mono fun p hp x hx ↦ by exact_mod_cast hp x hx)
+  exact contDiffAt_discSource_of_eq hℓ hn hξ₀ hGL hG (fun i _ hi ↦ hbdd i hi) hr hGQ hQ
+
+/-- **Smooth dependence of the disc.** If the source of the disc of `Q p` with first jet `ξ` is a
+`C^n` function of `(p, ξ)` at `(p₀, ξ₀)` (`contDiffAt_discSource`), then so are the disc
+`u_{Q p, ξ}` and its derivative on the unit disc, in the `1/2`-Hölder norms. -/
+private theorem exists_contDiffAt_discMap_discSource {P : Type u} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] {ℓ : (ℂ →L[ℝ] F) →L[ℝ] F} {Q : P → F → F →L[ℝ] F} {p₀ : P} {ξ₀ : F}
+    {n : ℕ} (hS : ContDiffAt ℝ n (fun q : P × F ↦ discSource ℓ (Q q.1) q.2) (p₀, ξ₀)) :
     ∃ Ψ : P × F → HolderSpace (2⁻¹ : ℝ≥0) (closedBall (0 : ℂ) 1) F ×
         HolderSpace (2⁻¹ : ℝ≥0) (closedBall (0 : ℂ) 1) (ℂ →L[ℝ] F),
       ContDiffAt ℝ n Ψ (p₀, ξ₀) ∧ ∀ q : P × F, ∀ z : closedBall (0 : ℂ) 1,
         (Ψ q).1 z = discMap q.2 ⇑(discSource ℓ (Q q.1) q.2).val z ∧
           (Ψ q).2 z = fderiv ℝ (discMap q.2 ⇑(discSource ℓ (Q q.1) q.2).val) z := by
   set s : P × F → F × Source F := fun q ↦ (q.2, discSource ℓ (Q q.1) q.2)
-  have hs : ContDiffAt ℝ n s (p₀, ξ₀) :=
-    contDiffAt_snd.prodMk (contDiffAt_discSource hℓ hn hξ₀ hQs hQ)
+  have hs : ContDiffAt ℝ n s (p₀, ξ₀) := contDiffAt_snd.prodMk hS
   have h1 : ContDiffAt ℝ n (fun q ↦ discValueL F (s q)) (p₀, ξ₀) :=
     (discValueL F).contDiff.contDiffAt.comp (p₀, ξ₀) hs
   have h2 : ContDiffAt ℝ n
@@ -1235,11 +1251,32 @@ private theorem discSource_smul {Q : F → F →L[ℝ] F} {ξ : F} (hξ : ‖ξ�
   · rw [mem_supportedHolderSubmodule_iff.mp (fixedPointMap _ _ _ g).property z hz,
       mem_supportedHolderSubmodule_iff.mp g.property z hz]
 
+/-- The **Beltrami disc** `u_{Q, ξ}` with coefficient `Q` and first jet `ξ`: the map
+`w ↦ w ξ + T h(w) - T h(0) - w ∂ₛ(T h)(0)` whose source `h` is the fixed point of
+`h ↦ χ · Q(u) ∂u` in a fixed ball of `1/2`-Hölder sources supported in the unit disc, with
+`h = 0` if there is none. When `Q` is small and `‖ξ‖ ≤ 1` it solves `\bar∂u = Q(u) ∂u` near `0` with
+`u(0) = 0` and `∂ₛu(0) = ξ`
+(`TauCeti.exists_pos_exists_conjWirtingerDeriv_eq_and_apply_smul_eq_and_norm_sub_le`). -/
+def beltramiDisc (Q : F → F →L[ℝ] F) (ξ : F) : ℂ → F :=
+  discMap ξ ⇑(discSource (wirtingerAtOne F) Q ξ).val
+
+/-- Every Beltrami disc is centred at the origin: `u_{Q, ξ}(0) = 0`, for any coefficient `Q` and
+first jet `ξ`. -/
+@[simp]
+theorem beltramiDisc_apply_zero (Q : F → F →L[ℝ] F) (ξ : F) : beltramiDisc Q ξ 0 = 0 :=
+  discMap_zero ξ _
+
+/-- For the zero coefficient the Beltrami disc with first jet `‖ξ‖ ≤ 1` is the complex line
+`u_{0, ξ}(w) = w ξ`. -/
+@[simp]
+theorem beltramiDisc_zero_apply {ξ : F} (hξ : ‖ξ‖ ≤ 1) (w : ℂ) : beltramiDisc 0 ξ w = w • ξ :=
+  discMap_discSource_zero norm_wirtingerAtOne_le hξ w
+
 /-- **Rotation-equivariant discs solving `\bar∂u = Q(u) ∂u`, depending Lipschitz continuously on
-the coefficient and the first jet.** There are `η > 0` and `C ≥ 0`, depending only on `F`, and
-maps `u_{Q, ξ} : ℂ → F` with the following properties, for all `Q : F → (F →L[ℝ] F)` vanishing at
-`0` which, on the closed ball of radius `4`, are differentiable with `‖DQ‖ ≤ η` and `η`-Lipschitz
-derivative, and all `ξ` with `‖ξ‖ ≤ 1`.
+the coefficient and the first jet.** There are `η > 0` and `C ≥ 0`, depending only on `F`, such
+that the Beltrami discs `u_{Q, ξ} = TauCeti.beltramiDisc Q ξ` have the following properties, for
+all `Q : F → (F →L[ℝ] F)` vanishing at `0` which, on the closed ball of radius `4`, are
+differentiable with `‖DQ‖ ≤ η` and `η`-Lipschitz derivative, and all `ξ` with `‖ξ‖ ≤ 1`.
 
 * Each `u_{Q, ξ}` is `C¹` on the disc of radius `2` with `u_{Q, ξ}(0) = 0`, `∂ₛu_{Q, ξ}(0) = ξ` and
   values of norm at most `2` on the unit disc, and solves the Beltrami equation
@@ -1258,20 +1295,22 @@ derivative, and all `ξ` with `‖ξ‖ ≤ 1`.
   disc `u_{Q p, ξ}` and its derivative, in the `1/2`-Hölder norms, are `C^n` functions of `(p, ξ)`
   at `(p₀, ξ₀)`. -/
 theorem exists_pos_exists_conjWirtingerDeriv_eq_and_apply_smul_eq_and_norm_sub_le :
-    ∃ η > 0, ∃ C ≥ 0, ∃ u : (F → F →L[ℝ] F) → F → ℂ → F,
+    ∃ η > 0, ∃ C ≥ 0,
       (∀ Q : F → F →L[ℝ] F, Q 0 = 0 →
         (∀ x ∈ closedBall (0 : F) 4, DifferentiableAt ℝ Q x) →
         (∀ x ∈ closedBall (0 : F) 4, ‖fderiv ℝ Q x‖ ≤ η) →
         (∀ x ∈ closedBall (0 : F) 4, ∀ y ∈ closedBall (0 : F) 4,
           ‖fderiv ℝ Q x - fderiv ℝ Q y‖ ≤ η * ‖x - y‖) →
         (∀ ξ : F, ‖ξ‖ ≤ 1 →
-          ContDiffOn ℝ 1 (u Q ξ) (ball 0 2) ∧ u Q ξ 0 = 0 ∧ fderiv ℝ (u Q ξ) 0 1 = ξ ∧
-          (∀ z ∈ closedBall (0 : ℂ) 1, ‖u Q ξ z‖ ≤ 2) ∧
-          ∀ z ∈ ball (0 : ℂ) 2⁻¹,
-            conjWirtingerDeriv (u Q ξ) z 1 = Q (u Q ξ z) (wirtingerDeriv (u Q ξ) z 1)) ∧
+          ContDiffOn ℝ 1 (beltramiDisc Q ξ) (ball 0 2) ∧ beltramiDisc Q ξ 0 = 0 ∧
+          fderiv ℝ (beltramiDisc Q ξ) 0 1 = ξ ∧
+          (∀ z ∈ closedBall (0 : ℂ) 1, ‖beltramiDisc Q ξ z‖ ≤ 2) ∧
+          ∀ z ∈ ball (0 : ℂ) 2⁻¹, conjWirtingerDeriv (beltramiDisc Q ξ) z 1 =
+            Q (beltramiDisc Q ξ z) (wirtingerDeriv (beltramiDisc Q ξ) z 1)) ∧
           ((∀ x ∈ closedBall (0 : F) 2, ∀ v, Q x (I • v) = -(I • Q x v)) →
-            ∀ ξ : F, ‖ξ‖ ≤ 1 → ∀ c : ℂ, ‖c‖ = 1 → ∀ w, u Q (c • ξ) w = u Q ξ (c * w))) ∧
-      (∀ ξ : F, ‖ξ‖ ≤ 1 → ∀ w, u 0 ξ w = w • ξ) ∧
+            ∀ ξ : F, ‖ξ‖ ≤ 1 → ∀ c : ℂ, ‖c‖ = 1 → ∀ w,
+              beltramiDisc Q (c • ξ) w = beltramiDisc Q ξ (c * w))) ∧
+      (∀ ξ : F, ‖ξ‖ ≤ 1 → ∀ w, beltramiDisc 0 ξ w = w • ξ) ∧
       (∀ Q Q' : F → F →L[ℝ] F, Q 0 = 0 → Q' 0 = 0 →
         (∀ x ∈ closedBall (0 : F) 4, DifferentiableAt ℝ Q x) →
         (∀ x ∈ closedBall (0 : F) 4, DifferentiableAt ℝ Q' x) →
@@ -1284,8 +1323,10 @@ theorem exists_pos_exists_conjWirtingerDeriv_eq_and_apply_smul_eq_and_norm_sub_l
         ∀ (ξ ξ' : F) (ε : ℝ), ‖ξ‖ ≤ 1 → ‖ξ'‖ ≤ 1 →
           (∀ x ∈ closedBall (0 : F) 4, ‖Q x - Q' x‖ ≤ ε) →
           (∀ x ∈ closedBall (0 : F) 4, ‖fderiv ℝ Q x - fderiv ℝ Q' x‖ ≤ ε) →
-          ∀ z ∈ closedBall (0 : ℂ) 1, ‖u Q ξ z - u Q' ξ' z‖ ≤ C * (‖ξ - ξ'‖ + ε) ∧
-            ‖fderiv ℝ (u Q ξ) z - fderiv ℝ (u Q' ξ') z‖ ≤ C * (‖ξ - ξ'‖ + ε)) ∧
+          ∀ z ∈ closedBall (0 : ℂ) 1,
+            ‖beltramiDisc Q ξ z - beltramiDisc Q' ξ' z‖ ≤ C * (‖ξ - ξ'‖ + ε) ∧
+              ‖fderiv ℝ (beltramiDisc Q ξ) z - fderiv ℝ (beltramiDisc Q' ξ') z‖ ≤
+                C * (‖ξ - ξ'‖ + ε)) ∧
       ∀ {P : Type u} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
         (Q : P → F → F →L[ℝ] F) (p₀ : P) (ξ₀ : F) (n : ℕ), n ≠ 0 → ‖ξ₀‖ < 1 →
         (∀ᶠ p in 𝓝 p₀, ∀ x ∈ closedBall (0 : F) 4, ContDiffAt ℝ (n + 2) (uncurry Q) (p, x)) →
@@ -1295,14 +1336,16 @@ theorem exists_pos_exists_conjWirtingerDeriv_eq_and_apply_smul_eq_and_norm_sub_l
         ∃ Ψ : P × F → HolderSpace (2⁻¹ : ℝ≥0) (closedBall (0 : ℂ) 1) F ×
             HolderSpace (2⁻¹ : ℝ≥0) (closedBall (0 : ℂ) 1) (ℂ →L[ℝ] F),
           ContDiffAt ℝ n Ψ (p₀, ξ₀) ∧ ∀ q : P × F, ∀ z : closedBall (0 : ℂ) 1,
-            (Ψ q).1 z = u (Q q.1) q.2 z ∧ (Ψ q).2 z = fderiv ℝ (u (Q q.1) q.2) z := by
+            (Ψ q).1 z = beltramiDisc (Q q.1) q.2 z ∧
+              (Ψ q).2 z = fderiv ℝ (beltramiDisc (Q q.1) q.2) z := by
+  unfold beltramiDisc
   set D := ‖derivOp F‖
   set X := ‖cutoffHolder‖
   have hD : 0 ≤ D := (derivOp F).opNorm_nonneg
   have hX : 0 ≤ X := norm_nonneg _
   have hη := (smallness_pos (F := F)).le
   refine ⟨smallness F, smallness_pos, 1 + 40 * D * X * (2 * smallness F + 1), by positivity,
-    fun Q ξ ↦ discMap ξ ⇑(discSource (wirtingerAtOne F) Q ξ).val, fun Q hQ0 hd h1 h2 ↦ ?_,
+    fun Q hQ0 hd h1 h2 ↦ ?_,
     fun ξ hξ w ↦ discMap_discSource_zero norm_wirtingerAtOne_le hξ w,
     fun Q Q' hQ0 hQ0' hd hd' h1 h1' h2 h2' ξ ξ' ε hξ hξ' hε0 hε1 z hz ↦ ?_,
     fun {P} _ _ _ Q p₀ ξ₀ n hn hξ₀ hQs hQ ↦ ?_⟩
@@ -1312,8 +1355,7 @@ theorem exists_pos_exists_conjWirtingerDeriv_eq_and_apply_smul_eq_and_norm_sub_l
       refine ⟨hC, h0, h1', hb, fun z hz ↦ ?_⟩
       rw [conjWirtingerDeriv_discMap ξ (differentiableAt_cauchyTransform _ z), heq z hz,
         wirtingerAtOne_apply, wirtingerDeriv_eq_complexLinearPart]
-    · dsimp only
-      rw [discSource_smul hξ hQ hQI hc]
+    · rw [discSource_smul hξ hQ hQI hc]
       exact discMap_rotSource hc ξ (discSource_apply_zero norm_wirtingerAtOne_le hξ hQ) w
   · have hQ : SmallCoeff F Q := ⟨hQ0, hd, h1, h2⟩
     have hQ' : SmallCoeff F Q' := ⟨hQ0', hd', h1', h2'⟩
@@ -1330,7 +1372,8 @@ theorem exists_pos_exists_conjWirtingerDeriv_eq_and_apply_smul_eq_and_norm_sub_l
       nlinarith [norm_nonneg (ξ - ξ'), mul_nonneg hDX hε, mul_nonneg hDX (norm_nonneg (ξ - ξ')),
         mul_nonneg (mul_nonneg hDX hη) hε]
     exact ⟨hv.trans hb, hdv.trans hb⟩
-  · refine exists_contDiffAt_discMap_discSource norm_wirtingerAtOne_le hn hξ₀ hQs ?_
+  · refine exists_contDiffAt_discMap_discSource
+      (contDiffAt_discSource norm_wirtingerAtOne_le hn hξ₀ hQs ?_)
     filter_upwards [hQs, hQ] with p hps hp
     have hcomp : (uncurry Q ∘ fun x ↦ (p, x)) = Q p := rfl
     exact ⟨hp.1, fun x hx ↦ hcomp ▸ ((hps x hx).differentiableAt (by simp)).comp x

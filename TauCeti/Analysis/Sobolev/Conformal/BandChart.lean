@@ -60,6 +60,9 @@ of the PSS planes and the end charts of the pair of pants are conformal band cha
   coefficient field `M` on conformal jets, applied after the transfer, is the `L²` isometry applied
   after the first-order operator on the strip with coefficient field
   `ζ ↦ M(φ(ζ)) ∘ transferCoeff ρ β ζ` (`TauCeti.ConformalBandChart.jetOperator_transfer`).
+  Conversely, the operator on `U` applied to an `L²` jet and read back along the chart by the
+  inverse isometry is the operator of `M ∘ φ` on the read jet
+  (`TauCeti.ConformalBandChart.lpEquiv_symm_jetOperator`).
 
 ## Main definitions
 
@@ -164,6 +167,18 @@ chart, is the map itself. -/
 theorem comp_bandCoord_comp_chart {α : Type*} {ξ : ℝ × ℝ → α}
     (hξp : ∀ s t, ξ (s, t + 1) = ξ (s, t)) : (ξ ∘ Φ.bandCoord) ∘ Φ.chart = ξ :=
   funext (Φ.apply_bandCoord_chart hξp)
+
+/-- The band coordinates recover the height of a point of the cylinder from its image under the
+chart. -/
+@[simp]
+theorem fst_bandCoord_chart (ζ : ℝ × ℝ) : (Φ.bandCoord (Φ.chart ζ)).1 = ζ.1 :=
+  Φ.apply_bandCoord_chart (ξ := Prod.fst) (fun _ _ ↦ rfl) ζ
+
+/-- The part of `U` beyond the height `R` of the chart, the points whose first band coordinate is
+at least `R`, is measurable. -/
+theorem measurableSet_le_fst_bandCoord (R : ℝ) :
+    MeasurableSet {z : ℝ × ℝ | R ≤ (Φ.bandCoord z).1} :=
+  measurableSet_le measurable_const Φ.measurable_bandCoord.fst
 
 /-- The chart is injective on the band `ℝ × [0, 1)`. -/
 theorem injOn_chart : InjOn Φ.chart ((univ : Set ℝ) ×ˢ Ico (0 : ℝ) 1) := fun ζ hζ η hη h ↦ by
@@ -769,6 +784,23 @@ theorem jetOperator_transfer {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ
     Φ.quasiMeasurePreserving_bandCoord.ae (coeFn_jetOperator hMφ f), Φ.ae_ne_center]
     with z h₁ h₂ h₃ h₄ hz
   rw [h₁, h₂, h₃, h₄, map_smul, ContinuousLinearMap.comp_apply, Φ.chart_bandCoord hz]
+
+/-- **First-order operators read back along a conformal band chart.** The value of a first-order
+operator on `U` with an essentially bounded coefficient field `M` on conformal jets, read back along
+the chart by the inverse `L²` isometry, is the first-order operator on the strip with the
+coefficient field `M ∘ φ` applied to the jet read back along the chart. -/
+theorem lpEquiv_symm_jetOperator {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ (volume.restrict U))
+    (f : Lp (V × V × V) 2 (volume.restrict U)) :
+    Φ.lpEquiv.symm (jetOperator 2 (volume.restrict U) M f) =
+      jetOperator 2 StripSobolev.stripMeasure (fun ζ ↦ M (Φ.chart ζ)) (Φ.lpEquiv.symm f) := by
+  have hMφ : MemLp (fun ζ ↦ M (Φ.chart ζ)) ∞ StripSobolev.stripMeasure :=
+    hM.comp_quasiMeasurePreserving_top Φ.quasiMeasurePreserving_chart
+  refine Lp.ext ?_
+  filter_upwards [Φ.coeFn_lpEquiv_symm (jetOperator 2 (volume.restrict U) M f),
+    coeFn_jetOperator hMφ (Φ.lpEquiv.symm f), Φ.coeFn_lpEquiv_symm f,
+    Φ.quasiMeasurePreserving_chart.ae (coeFn_jetOperator hM f)] with ζ h₁ h₂ h₃ h₄
+  rw [h₁, h₂, h₃, h₄, map_smul]
 
 end Transfer
 

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.ModelWithCorners.ProdWithLp
 public import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.LinearEquiv
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.ChartFamily
 import TauCeti.Analysis.Normed.Lp.ProdLp.Topology
+import TauCeti.MeasureTheory.Measure.Haar.Unique
 
 /-!
 # Tensor products of scalar distributions on manifolds
@@ -32,7 +33,8 @@ the chart transitions. The preferred chart of `M × N` at `α` agrees on its sou
 targets, read in `WithLp 2 (E × E')`. The reading of `S ⊗ T` at `α` is the Euclidean tensor product
 `S_{α.1} ⊗ T_{α.2}` of the readings (`Distribution.tensorProduct`), moved to `WithLp 2 (E × E')`
 and multiplied by the constant `c_W / (c_E c_{E'})`
-(`TauCeti.BundleDistribution.chartReading_tensorProduct`). Here `c_X` is the constant with
+(`TauCeti.BundleDistribution.tensorProductScale`,
+`TauCeti.BundleDistribution.chartReading_tensorProduct`). Here `c_X` is the constant with
 `μ_X = c_X • volume` for the Haar measure `μ_X` of the basis `Module.finBasis ℝ X`, in which the
 readings pair with functions (`TauCeti.BundleDistribution.chartReading_ofSection`), and
 `W = WithLp 2 (E × E')`. Three facts make these a compatible family of real distributions.
@@ -145,15 +147,39 @@ variable [T2Space M] [T2Space N] [MeasurableSpace E] [BorelSpace E] [MeasurableS
 
 /-! ### The readings of the tensor product -/
 
+variable (E E') in
+/-- The constant `c_W / (c_E c_{E'})` by which the reading of a tensor product of scalar
+distributions differs from the Euclidean tensor product of the readings
+(`TauCeti.BundleDistribution.chartReading_tensorProduct`). Here `μ_X = c_X • volume` for the Haar
+measure `μ_X` of `Module.finBasis ℝ X`, and `W = WithLp 2 (E × E')`. -/
+def tensorProductScale : ℝ :=
+  (Measure.addHaarScalarFactor (Module.finBasis ℝ (WithLp 2 (E × E'))).addHaar volume : ℝ) /
+    (Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume *
+      Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar volume)
+
+variable (E E') in
+/-- The defining formula of `TauCeti.BundleDistribution.tensorProductScale`. -/
+theorem tensorProductScale_def : tensorProductScale E E' =
+    (Measure.addHaarScalarFactor (Module.finBasis ℝ (WithLp 2 (E × E'))).addHaar volume : ℝ) /
+      (Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume *
+        Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar volume) := by
+  rw [tensorProductScale]
+
+variable (E E') in
+/-- The constant `TauCeti.BundleDistribution.tensorProductScale E E'` is nonzero. -/
+theorem tensorProductScale_ne_zero : tensorProductScale E E' ≠ 0 :=
+  tensorProductScale_def E E' ▸ div_ne_zero (Measure.coe_addHaarScalarFactor_ne_zero _ _)
+    (mul_ne_zero (Measure.coe_addHaarScalarFactor_ne_zero _ _)
+      (Measure.coe_addHaarScalarFactor_ne_zero _ _))
+
 /-- The Euclidean tensor product of the readings of `S` at `α.1` and of `T` at `α.2`, moved to the
-Euclidean product and multiplied by `c_W / (c_E c_{E'})`. -/
+Euclidean product and multiplied by `c_W / (c_E c_{E'})`
+(`TauCeti.BundleDistribution.tensorProductScale`). -/
 private def tensorReading (S : BundleDistribution I M ℝ (Trivial M ℝ))
     (T : BundleDistribution J N ℝ (Trivial N ℝ)) (α : M × N) :
     𝓓'(⟨(scalarDensityChart (I.prodWithLp J) α).target,
       (scalarDensityChart (I.prodWithLp J) α).open_target⟩, ℂ) :=
-  ((Measure.addHaarScalarFactor (Module.finBasis ℝ (WithLp 2 (E × E'))).addHaar volume : ℝ) /
-      (Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume *
-        Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar volume)) •
+  tensorProductScale E E' •
     transportCLM (prodContinuousLinearEquiv 2 ℝ E E')
       (mapsTo_scalarDensityChart_prodWithLp_target α)
       ((S.chartReading α.1).tensorProduct (T.chartReading α.2) (Opens.coe_prod _ _).subset)
@@ -290,14 +316,13 @@ def tensorProduct : BundleDistribution (I.prodWithLp J) (M × N) ℝ (Trivial (M
 
 /-- **The tensor product in charts.** The reading of `S ⊗ T` in the preferred chart at `α` is the
 Euclidean tensor product of the readings of `S` at `α.1` and of `T` at `α.2`, moved to
-`WithLp 2 (E × E')` and multiplied by `c_W / (c_E c_{E'})`, where `μ_X = c_X • volume` for the Haar
-measure `μ_X` of `Module.finBasis ℝ X` and `W = WithLp 2 (E × E')`. -/
+`WithLp 2 (E × E')` and multiplied by `c_W / (c_E c_{E'})`
+(`TauCeti.BundleDistribution.tensorProductScale`), where `μ_X = c_X • volume` for the Haar measure
+`μ_X` of `Module.finBasis ℝ X` and `W = WithLp 2 (E × E')`. -/
 @[simp]
 theorem chartReading_tensorProduct (α : M × N) :
     (S.tensorProduct T).chartReading α =
-      ((Measure.addHaarScalarFactor (Module.finBasis ℝ (WithLp 2 (E × E'))).addHaar volume : ℝ) /
-          (Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume *
-            Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar volume)) •
+      tensorProductScale E E' •
         transportCLM (prodContinuousLinearEquiv 2 ℝ E E')
           (mapsTo_scalarDensityChart_prodWithLp_target α)
           ((S.chartReading α.1).tensorProduct (T.chartReading α.2)
@@ -314,9 +339,7 @@ when its reading in every preferred chart is the scaled Euclidean tensor product
 theorem eq_tensorProduct_iff
     {P : BundleDistribution (I.prodWithLp J) (M × N) ℝ (Trivial (M × N) ℝ)} :
     P = S.tensorProduct T ↔ ∀ α, P.chartReading α =
-      ((Measure.addHaarScalarFactor (Module.finBasis ℝ (WithLp 2 (E × E'))).addHaar volume : ℝ) /
-          (Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume *
-            Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar volume)) •
+      tensorProductScale E E' •
         transportCLM (prodContinuousLinearEquiv 2 ℝ E E')
           (mapsTo_scalarDensityChart_prodWithLp_target α)
           ((S.chartReading α.1).tensorProduct (T.chartReading α.2) (Opens.coe_prod _ _).subset) :=

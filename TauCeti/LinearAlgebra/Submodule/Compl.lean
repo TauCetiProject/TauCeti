@@ -30,9 +30,10 @@ complements, the isomorphism of quotients `M ⧸ p ≃ M' ⧸ q` induced by a li
 `p` to `q` is the restriction of that isomorphism to the complements.
 
 **Products.** Complementarity is also preserved by products: a complementary pair in `E` and one in
-`F` give a complementary pair in `E × F`. This is what lets a direct-sum decomposition be built
-factor by factor, and it is used that way for the doubled totally real modules in
-`TauCeti/LinearAlgebra/TotallyReal/Basic.lean`.
+`F` give a complementary pair in `E × F` (`IsCompl.prod`), and complementary pairs in every
+factor of a family give a complementary pair of products of submodules (`IsCompl.pi`). This is
+what lets a direct-sum decomposition be built factor by factor, and it is used that way for the
+doubled totally real modules in `TauCeti/LinearAlgebra/TotallyReal/Basic.lean`.
 
 A complement in a finite flat module over a local ring is finite free
 (`Submodule.finite_free_of_isCompl`). In particular this applies to finite free ambient modules.
@@ -48,6 +49,7 @@ So a complemented submodule of full rank is the whole module
 * `Submodule.quotientEquiv_trans_quotientEquivOfIsCompl`: an isomorphism of quotients induced by a
   linear isomorphism, read through matching complements, is its restriction to the complements.
 * `IsCompl.prod`: a product of complementary pairs is complementary.
+* `IsCompl.pi`: the products of the members of a family of complementary pairs are complementary.
 * `Submodule.finite_free_of_isCompl`: a direct summand of a finite flat module over a local ring
   is finite free.
 * `Submodule.eq_top_of_isCompl_of_finrank_eq`: over a local ring, a complemented submodule of a
@@ -112,6 +114,24 @@ theorem IsCompl.prod (hL : IsCompl L₁ L₂) (hM : IsCompl M₁ M₂) :
   · rw [Submodule.prod_sup_prod, hL.sup_eq_top, hM.sup_eq_top, Submodule.prod_top]
 
 end Prod
+
+section Pi
+
+variable {R ι : Type*} [Semiring R] {φ : ι → Type*} [∀ i, AddCommMonoid (φ i)]
+  [∀ i, Module R (φ i)] {p q : (i : ι) → Submodule R (φ i)}
+
+/-- Products of complementary submodules are complementary, for any family of factors. -/
+theorem IsCompl.pi (h : ∀ i, IsCompl (p i) (q i)) :
+    IsCompl (Submodule.pi Set.univ p) (Submodule.pi Set.univ q) := by
+  refine ⟨Submodule.disjoint_def.2 fun x hp hq => funext fun i =>
+    Submodule.disjoint_def.1 (h i).disjoint _ (hp i trivial) (hq i trivial),
+    codisjoint_iff.2 (eq_top_iff.2 fun x _ => ?_)⟩
+  -- split every coordinate along its complementary pair
+  choose a ha b hb hab using fun i => Submodule.mem_sup.1 ((h i).sup_eq_top ▸
+    Submodule.mem_top : x i ∈ p i ⊔ q i)
+  exact Submodule.mem_sup.2 ⟨a, fun i _ => ha i, b, fun i _ => hb i, funext hab⟩
+
+end Pi
 
 namespace Submodule
 

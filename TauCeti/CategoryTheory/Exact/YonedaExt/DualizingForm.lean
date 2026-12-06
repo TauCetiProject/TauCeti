@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Exact.YonedaExt.LocalDuality
 public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Basic
 public import TauCeti.CategoryTheory.Preadditive.MorphismIdeal.Biproduct
+import TauCeti.CategoryTheory.Exact.YonedaExt.Vanishing
 
 /-!
 # Dualizing forms on `Ext¹`
@@ -79,13 +80,13 @@ structure IsDualizingForm {Z T : C} (φ : E.Ext1 Z T →ₗ[R] Q) : Prop where
 theorem isDualizingForm_zero {Z T : C} (hZ : E.isProjective Z) (hT : E.isInjective T) :
     IsDualizingForm (0 : E.Ext1 Z T →ₗ[R] Q) := by
   refine ⟨fun X ↦ ?_, fun B ↦ ?_⟩
-  · have := subsingleton_of_forall_eq 0 ((isProjective_iff_forall_ext1_eq_zero Z).mp hZ X)
+  · have := subsingleton_ext1_of_isProjective hZ X
     have : Subsingleton (E.injectivelyTrivialIdeal.quotientFunctor.obj X ⟶
         E.injectivelyTrivialIdeal.quotientFunctor.obj T) :=
       ⟨((MorphismIdeal.isZero_quotientFunctor_obj_iff _ T).mpr
         ((id_mem_injectivelyTrivialIdeal_iff T).mpr hT)).eq_of_tgt⟩
     exact Function.bijective_of_subsingleton' _
-  · have := subsingleton_of_forall_eq 0 ((isInjective_iff_forall_ext1_eq_zero T).mp hT B)
+  · have := subsingleton_ext1_of_isInjective hT B
     have : Subsingleton (E.projectivelyTrivialIdeal.quotientFunctor.obj Z ⟶
         E.projectivelyTrivialIdeal.quotientFunctor.obj B) :=
       ⟨((MorphismIdeal.isZero_quotientFunctor_obj_iff _ Z).mpr

@@ -122,8 +122,11 @@ theorem UniformlyEllipticOn.exists_sum_norm_le_of_system [DecidableEq ι]
       (fun _ _ ↦ by simp) (fun _ _ ↦ le_rfl) (u β)
     have hE : energyFormH1 a 0 0 (u β) (u β) ≤ ‖g‖ * ‖W1p.value (u β)‖ := by
       have h := hg ⟨u β, hu0 β⟩
-      exact h.trans_le (by simpa only [L2.inner_def, RCLike.inner_apply, conj_trivial, mul_comm]
-        using real_inner_le_norm g (W1p.value (u β)))
+      have h' := real_inner_le_norm g (W1p.value (u β))
+      rw [L2.inner_def] at h'
+      simp only [RCLike.inner_apply, conj_trivial] at h'
+      refine h.trans_le (le_of_eq_of_le (integral_congr_ae (Filter.Eventually.of_forall
+        fun x => mul_comm _ _)) h')
     have hgM : ‖g‖ ≤ F + M * S :=
       hgle.trans (add_le_add (Finset.single_le_sum (fun α _ ↦ norm_nonneg (f α))
         (Finset.mem_univ β)) (sum_norm_lowerOrderL_mul_le hb hc u β))

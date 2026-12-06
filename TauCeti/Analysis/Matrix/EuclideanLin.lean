@@ -303,6 +303,15 @@ theorem exists_mem_unitaryGroup_mul_mul_star_apply_self_eq_inner (A : Matrix ι 
   ring
 
 omit [Fintype κ] [DecidableEq κ] in
+/-- The Euclidean linear map of a matrix is injective exactly when its matrix-vector
+multiplication map is injective. -/
+theorem injective_toEuclideanLin_iff (A : Matrix κ ι 𝕜) :
+    Function.Injective (toEuclideanLin A) ↔ Function.Injective A.mulVec := by
+  refine ⟨fun h x y hxy ↦ ?_, fun h x y hxy ↦ ?_⟩
+  · simpa using congrArg WithLp.ofLp (@h (WithLp.toLp 2 x) (WithLp.toLp 2 y) (by simp [hxy]))
+  · exact WithLp.ofLp_injective 2 (h (by simpa using congrArg WithLp.ofLp hxy))
+
+omit [Fintype κ] [DecidableEq κ] in
 /-- The rank of a matrix is the dimension of the range of the linear map it induces on Euclidean
 space. -/
 theorem rank_eq_finrank_range_toEuclideanLin (A : Matrix κ ι 𝕜) :
