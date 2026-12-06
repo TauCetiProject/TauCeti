@@ -10,7 +10,7 @@ public import TauCeti.MeasureTheory.Measure.Real
 import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 import Mathlib.MeasureTheory.Measure.DiracProba
-import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.MeasureTheory.Integral.IntegrableOn
 
 /-!
 # Continuous pushforwards of probability measures
@@ -172,8 +172,8 @@ theorem limsup_measure_preimage_le_of_tendsto (hPQ : Tendsto P L (𝓝 Q))
 /-- **The mapping theorem.** Along a countably generated filter, if `P i → Q` weakly and `h` is
 almost everywhere measurable for every `P i` and continuous at `Q`-almost every point, then the
 image laws `(P i).map h` converge weakly to `Q.map h`. -/
-theorem tendsto_map_of_ae_continuousAt [L.IsCountablyGenerated]
-    [TopologicalSpace.PseudoMetrizableSpace S'] [MeasurableSpace S'] [BorelSpace S']
+theorem tendsto_map_of_ae_continuousAt [L.IsCountablyGenerated] [MeasurableSpace S']
+    [BorelSpace S']
     (hPQ : Tendsto P L (𝓝 Q)) (hmeas : ∀ i, AEMeasurable h (P i))
     (hcont : ∀ᵐ x ∂(Q : Measure S), ContinuousAt h x) :
     Tendsto (fun i ↦ (P i).map h) L (𝓝 (Q.map h)) := by
