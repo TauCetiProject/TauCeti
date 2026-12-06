@@ -40,12 +40,12 @@ suppose `κ ρ < 1`. Then:
 
 * **Above `2`.** Every `v ∈ H¹₀(Ω)` with `-div (a ∇v) = -div G` and `G ∈ Lᵖ(Ω)` has
   `‖∇v‖_p ≤ κ (λ / Λ²) ‖G‖_p / (1 - κ ρ)`
-  (`TauCeti.PDE.memLp_gradient_and_eLpNorm_gradient_le_of_laplacian`).
+  (`TauCeti.PDE.memLp_gradient_and_eLpNorm_gradient_le_of_laplacianW1qRegular`).
 * **Below `2`.** For the Hölder conjugate `p'` of `p`, every weak solution `u ∈ W^{1,p'}_0(Ω)`
   satisfies the same bound in `L^{p'}`
-  (`TauCeti.PDE.eLpNorm_gradient_le_of_laplacian_of_holderConjugate`), and for every
+  (`TauCeti.PDE.eLpNorm_gradient_le_of_laplacianW1qRegular_of_holderConjugate`), and for every
   `F ∈ L^{p'}(Ω)` there is exactly one such solution
-  (`TauCeti.PDE.existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence_of_laplacian`).
+  (`existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence_of_laplacianW1qRegular`).
   Here a weak solution is tested against every `v ∈ H¹₀(Ω)` with `∇v ∈ Lᵖ(Ω)`, as in
   `existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence_of_eLpNorm_gradient_le`.
 
@@ -146,7 +146,7 @@ section Laplacian
 /-- If the Laplacian is `W^{1,q}`-regular on `Ω` with constant `K`, the projection onto gradients
 is bounded by `K` on `L² ∩ L^q`: it sends `f` to the gradient of the solution `v ∈ H¹₀(Ω)` of
 `-Δv = -div f`. -/
-private theorem memLp_starProjection_and_eLpNorm_le_of_laplacian (hfin : mu Omega ≠ ∞)
+private theorem memLp_starProjection_and_eLpNorm_le_of_laplacianW1qRegular (hfin : mu Omega ≠ ∞)
     (hlap : LaplacianW1qRegular mu Omega q K)
     (f : Lp (EuclideanSpace ℝ ι) 2 (mu.restrict Omega)) (hf : MemLp f q (mu.restrict Omega)) :
     MemLp ((d1p0Submodule mu Omega 2).toSubmodule.starProjection f) q (mu.restrict Omega) ∧
@@ -176,7 +176,7 @@ private theorem memLp_starProjection_and_eLpNorm_le_of_laplacian (hfin : mu Omeg
 /-- **Interpolation.** If the Laplacian is `W^{1,q}`-regular on `Ω` with constant `K`, then for
 `1 / p = (1 - θ) / 2 + θ / q`, `0 < θ < 1`, the projection onto gradients is bounded by
 `(2 K) ^ θ` on `L² ∩ Lᵖ`. -/
-private theorem eLpNorm_starProjection_le_of_laplacian (hfin : mu Omega ≠ ∞) (hq : 2 ≤ q)
+private theorem eLpNorm_starProjection_le_of_laplacianW1qRegular (hfin : mu Omega ≠ ∞) (hq : 2 ≤ q)
     (hlap : LaplacianW1qRegular mu Omega q K)
     {θ : ℝ} (hθ : θ ∈ Ioo (0 : ℝ) 1) {p : ℝ≥0∞}
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * 2⁻¹ + ENNReal.ofReal θ * q⁻¹)
@@ -188,7 +188,7 @@ private theorem eLpNorm_starProjection_le_of_laplacian (hfin : mu Omega ≠ ∞)
   set P := (d1p0Submodule mu Omega 2).toSubmodule.starProjection
   -- The projection restricts to an operator on `L^q` of norm at most `K`.
   obtain ⟨S₁, hS₁, hS₁P⟩ := Lp.exists_opNorm_le_and_ae_eq_of_eLpNorm_le hq P.toLinearMap
-    fun f hf => (memLp_starProjection_and_eLpNorm_le_of_laplacian hfin hlap f hf).2
+    fun f hf => (memLp_starProjection_and_eLpNorm_le_of_laplacianW1qRegular hfin hlap f hf).2
   -- The projection on `L²` and its restriction to `L^q` agree on common elements.
   have hcompat (f₀ : Lp (EuclideanSpace ℝ ι) 2 (mu.restrict Omega))
       (f₁ : Lp (EuclideanSpace ℝ ι) q (mu.restrict Omega)) (h : ⇑f₀ =ᵐ[mu.restrict Omega] ⇑f₁) :
@@ -378,7 +378,7 @@ private theorem eLpNorm_starProjection_perturbedDatum_le (hfin : mu Omega ≠ �
       ⟨ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hf.trans_lt (ENNReal.mul_lt_top
         ENNReal.ofReal_lt_top hGp.eLpNorm_lt_top)),
        ENNReal.mul_lt_top ENNReal.ofReal_lt_top hGp.eLpNorm_lt_top⟩))
-  refine (eLpNorm_starProjection_le_of_laplacian hfin hq hlap hθ hp _ hmem).trans ?_
+  refine (eLpNorm_starProjection_le_of_laplacianW1qRegular hfin hq hlap hθ hp _ hmem).trans ?_
   rw [hκ']
   calc ENNReal.ofReal κ * eLpNorm (perturbedDatum h ha hG f) p (mu.restrict Omega)
       ≤ ENNReal.ofReal κ * (ENNReal.ofReal ρ * (ENNReal.ofReal (κ * c / (1 - κ * ρ)) *
@@ -416,8 +416,8 @@ Then every `v ∈ H¹₀(Ω)` with `-div (a ∇v) = -div G` against test functio
 
 The admissible exponents `p > 2` shrink to `2` as the ellipticity ratio `Λ / λ` grows, since then
 `ρ → 1`. This is the range above `2` of Meyers' Theorem 1. -/
-theorem memLp_gradient_and_eLpNorm_gradient_le_of_laplacian (hfin : mu Omega ≠ ∞) (hq : 2 ≤ q)
-    (hlap : LaplacianW1qRegular mu Omega q K)
+theorem memLp_gradient_and_eLpNorm_gradient_le_of_laplacianW1qRegular (hfin : mu Omega ≠ ∞)
+    (hq : 2 ≤ q) (hlap : LaplacianW1qRegular mu Omega q K)
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega)) {θ : ℝ} (hθ : θ ∈ Ioo (0 : ℝ) 1)
     {p : ℝ≥0∞} (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * 2⁻¹ + ENNReal.ofReal θ * q⁻¹)
@@ -466,8 +466,8 @@ theorem memLp_gradient_and_eLpNorm_gradient_le_of_laplacian (hfin : mu Omega ≠
     hle⟩
 
 /-- **Meyers' estimate below `2` on a domain where the Laplacian is `W^{1,q}`-regular.** In the
-setting of `TauCeti.PDE.memLp_gradient_and_eLpNorm_gradient_le_of_laplacian`, let `p'` be the
-Hölder conjugate of `p`, so `q' ≤ p' ≤ 2`. Every `u ∈ W^{1,p'}_0(Ω)` with
+setting of `TauCeti.PDE.memLp_gradient_and_eLpNorm_gradient_le_of_laplacianW1qRegular`, let `p'`
+be the Hölder conjugate of `p`, so `q' ≤ p' ≤ 2`. Every `u ∈ W^{1,p'}_0(Ω)` with
 `∫_Ω ⟪∇v, a ∇u⟫ = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)` with `∇v ∈ Lᵖ(Ω)` satisfies
 
 `‖∇u‖_{p'} ≤ κ (λ / Λ²) ‖F‖_{p'} / (1 - κ ρ)`,
@@ -476,8 +476,8 @@ with `κ = (2 K) ^ θ` and `ρ = √(1 - (λ / Λ)²)`. The test functions inclu
 `u ∈ H¹₀(Ω)` solving the equation against all of `H¹₀(Ω)` is such a solution
 (`TauCeti.W1p0.ofExponentLEL`). This is the range below `2` of Meyers' Theorem 1: by duality, it is
 the estimate above `2` for the adjoint coefficient `aᵀ`. -/
-theorem eLpNorm_gradient_le_of_laplacian_of_holderConjugate [Nonempty ι] (hfin : mu Omega ≠ ∞)
-    (hq : 2 ≤ q)
+theorem eLpNorm_gradient_le_of_laplacianW1qRegular_of_holderConjugate [Nonempty ι]
+    (hfin : mu Omega ≠ ∞) (hq : 2 ≤ q)
     (hlap : LaplacianW1qRegular mu Omega q K)
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega)) {θ : ℝ} (hθ : θ ∈ Ioo (0 : ℝ) 1)
@@ -507,19 +507,19 @@ theorem eLpNorm_gradient_le_of_laplacian_of_holderConjugate [Nonempty ι] (hfin 
         ∫ x in Omega, ⟪(-g) x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
     rw [energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0 hv' φ]
     simp only [Pi.zero_apply, zero_mul, integral_zero, add_zero]
-  have hadj := memLp_gradient_and_eLpNorm_gradient_le_of_laplacian hfin hq hlap h.transpose
-    (continuous_id.matrix_transpose.comp_aestronglyMeasurable ha) hθ hp hsmall v.property htest
-    hgp.neg
+  have hadj := memLp_gradient_and_eLpNorm_gradient_le_of_laplacianW1qRegular hfin hq hlap
+    h.transpose (continuous_id.matrix_transpose.comp_aestronglyMeasurable ha) hθ hp hsmall
+    v.property htest hgp.neg
   rwa [eLpNorm_neg] at hadj
 
 /-- **Meyers' well-posedness below `2` on a domain where the Laplacian is `W^{1,q}`-regular.** In
-the setting of `TauCeti.PDE.memLp_gradient_and_eLpNorm_gradient_le_of_laplacian`, let `p'` be the
-Hölder conjugate of `p`. For every `F ∈ L^{p'}(Ω; ℝⁿ)`, which need not be square integrable, the
-Dirichlet problem `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in `Ω`, `u = 0` on `∂Ω`, has exactly one solution
-`u ∈ W^{1,p'}_0(Ω)` in the sense that `∫_Ω ⟪∇v, a ∇u⟫ = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)` with
-`∇v ∈ Lᵖ(Ω)`; it obeys the estimate of
-`TauCeti.PDE.eLpNorm_gradient_le_of_laplacian_of_holderConjugate`. -/
-theorem existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence_of_laplacian
+the setting of `TauCeti.PDE.memLp_gradient_and_eLpNorm_gradient_le_of_laplacianW1qRegular`, let
+`p'` be the Hölder conjugate of `p`. For every `F ∈ L^{p'}(Ω; ℝⁿ)`, which need not be square
+integrable, the Dirichlet problem `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in `Ω`, `u = 0` on `∂Ω`, has exactly one
+solution `u ∈ W^{1,p'}_0(Ω)` in the sense that `∫_Ω ⟪∇v, a ∇u⟫ = -∫_Ω ⟪F, ∇v⟫` for every
+`v ∈ H¹₀(Ω)` with `∇v ∈ Lᵖ(Ω)`; it obeys the estimate of
+`TauCeti.PDE.eLpNorm_gradient_le_of_laplacianW1qRegular_of_holderConjugate`. -/
+theorem existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence_of_laplacianW1qRegular
     [Nonempty ι] (hfin : mu Omega ≠ ∞) (hq : 2 ≤ q)
     (hlap : LaplacianW1qRegular mu Omega q K)
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
@@ -538,8 +538,8 @@ theorem existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence_of_lapl
   exact existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence_of_eLpNorm_gradient_le
     ((ENNReal.HolderConjugate.ne_top_iff_ne_one p' p).2 (ENNReal.one_lt_two.trans_le hp2).ne')
     (ENNReal.HolderConjugate.le_two hp2) hfin h ha ENNReal.ofReal_ne_top
-    (fun _ _ hu => eLpNorm_gradient_le_of_laplacian_of_holderConjugate hfin hq hlap h ha hθ hp
-      hsmall hu) hF
+    (fun _ _ hu => eLpNorm_gradient_le_of_laplacianW1qRegular_of_holderConjugate hfin hq hlap h ha
+      hθ hp hsmall hu) hF
 
 end Meyers
 
