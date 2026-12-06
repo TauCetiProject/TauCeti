@@ -9,6 +9,7 @@ public import TauCeti.Data.Fin.Tuple.OrderStatistic
 public import TauCeti.Data.Fin.Tuple.Rank
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.UniformOn
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import TauCeti.Data.Fin.Tuple.Sort
 import TauCeti.MeasureTheory.MeasurableSpace.Sort
@@ -49,6 +50,15 @@ preserves the law of the sample and its absolute ranks.
   `A` has `(n!)⁻¹` times the mass of the event that the sorted sample lies in `A`;
 * `MeasureTheory.Measure.ae_exists_perm_rank_eq`, `MeasureTheory.Measure.ae_exists_perm_absRank_eq`
   — almost surely the ranks, and the absolute ranks, are a permutation shifted by one;
+* `MeasureTheory.Measure.integrable_comp_ranks` — every real function of the rank vector is
+  integrable against a finite measure;
+* `MeasureTheory.Measure.integral_comp_rank_comp_perm` — relabelling the coordinates does not
+  change the law of the rank vector;
+* `MeasureTheory.Measure.ae_sum_rank_eq` — almost surely `∑ᵢ g (rank x i) = ∑_{k < n} g (k + 1)`;
+* `MeasureTheory.Measure.integral_rank_apply`,
+  `MeasureTheory.Measure.sub_one_mul_integral_rank_mul_rank_of_ne`
+  — the rank of one observation is uniform on `{1, …, n}`, and the ranks of two distinct
+  observations are uniform on the ordered pairs of distinct values;
 * `MeasureTheory.Measure.measure_absRank_eq_perm` — the absolute ranks of a sample from a
   probability law with null singletons are uniform on the permutations shifted by one;
 * `MeasureTheory.Measure.measure_signs_absRank_eq` — for a symmetric probability law with null
@@ -233,6 +243,106 @@ theorem _root_.MeasureTheory.Measure.measure_rank_eq_perm (P : Measure α) [Sigm
       Tuple.strictMono_comp_perm_iff_sort_eq hx, and_comm]
   rw [measure_congr hset, hsplit, hcell, ← mul_assoc,
     ENNReal.inv_mul_cancel (by positivity) (ENNReal.natCast_ne_top _), one_mul]
+
+/-- A real function of the rank vector of a tuple is integrable against every finite measure,
+since it takes finitely many values. -/
+theorem _root_.MeasureTheory.Measure.integrable_comp_ranks {ι : Type*} [Fintype ι]
+    (μ : Measure (ι → α)) [IsFiniteMeasure μ] (g : (ι → ℕ) → ℝ) :
+    Integrable (fun x ↦ g (rank x)) μ := by
+  classical
+  refine Integrable.of_bound
+    ((measurable_of_countable g).comp measurable_ranks).aestronglyMeasurable
+    (∑ s ∈ Fintype.piFinset fun _ : ι ↦ Finset.range (Fintype.card ι + 1), ‖g s‖)
+    (ae_of_all _ fun x ↦ ?_)
+  exact Finset.single_le_sum (f := fun s ↦ ‖g s‖) (fun _ _ ↦ norm_nonneg _)
+    (Fintype.mem_piFinset.2 fun i ↦ Finset.mem_range.2 (Nat.lt_succ_of_le (rank_le_card x i)))
+
+omit [TopologicalSpace α] [OrderClosedTopology α] [SecondCountableTopology α]
+  [OpensMeasurableSpace α] in
+/-- Relabelling the coordinates of an i.i.d. sample does not change the law of its rank vector:
+for every permutation `τ` and every real function `g` of the rank vector,
+`∫ g (rank x ∘ τ) = ∫ g (rank x)`. -/
+theorem _root_.MeasureTheory.Measure.integral_comp_rank_comp_perm (P : Measure α) [SigmaFinite P]
+    (τ : Equiv.Perm (Fin n)) (g : (Fin n → ℕ) → ℝ) :
+    ∫ x, g (fun i ↦ rank x (τ i)) ∂(Measure.pi fun _ : Fin n ↦ P) =
+      ∫ x, g (rank x) ∂(Measure.pi fun _ : Fin n ↦ P) := by
+  have he (x : Fin n → α) : MeasurableEquiv.piCongrLeft (fun _ : Fin n ↦ α) τ.symm x = x ∘ τ := by
+    funext i
+    simp [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply]
+  rw [← (measurePreserving_piCongrLeft (fun _ : Fin n ↦ P) τ.symm).integral_comp'
+    fun y ↦ g (rank y)]
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  dsimp only
+  rw [he]
+  exact congrArg g (funext fun i ↦ (rank_comp_equiv x τ i).symm)
+
+/-- For an i.i.d. sample of size `n` from a σ-finite measure with null singletons, almost surely
+the ranks run through `1, …, n`, so `∑ᵢ g (rank x i) = ∑_{k < n} g (k + 1)` for every `g`. -/
+theorem _root_.MeasureTheory.Measure.ae_sum_rank_eq {M : Type*} [AddCommMonoid M] (P : Measure α)
+    [SigmaFinite P] [NullSingletonClass P] (g : ℕ → M) :
+    ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ P), ∑ i, g (rank x i) = ∑ k ∈ Finset.range n, g (k + 1) := by
+  filter_upwards [P.ae_exists_perm_rank_eq (n := n)] with x ⟨σ, hσ⟩
+  simp only [hσ]
+  rw [Equiv.sum_comp σ fun k : Fin n ↦ g ((k : ℕ) + 1)]
+  exact Fin.sum_univ_eq_sum_range (fun k ↦ g (k + 1)) n
+
+/-- **The rank of one observation is uniform.** For an i.i.d. sample of size `n` from a
+probability law with null singletons, the rank of each observation is uniform on `{1, …, n}`:
+`∫ g (rank x i) = n⁻¹ ∑_{k < n} g (k + 1)` for every real function `g`. -/
+theorem _root_.MeasureTheory.Measure.integral_rank_apply (P : Measure α) [IsProbabilityMeasure P]
+    [NullSingletonClass P] (g : ℕ → ℝ) (i : Fin n) :
+    ∫ x, g (rank x i) ∂(Measure.pi fun _ : Fin n ↦ P) =
+      (n : ℝ)⁻¹ * ∑ k ∈ Finset.range n, g (k + 1) := by
+  set ρ := Measure.pi fun _ : Fin n ↦ P
+  have hn : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (Fin.pos i).ne'
+  -- Each rank has the same law, by the coordinate swap of `i` and `j`.
+  have hsym (j : Fin n) : ∫ x, g (rank x j) ∂ρ = ∫ x, g (rank x i) ∂ρ := by
+    simpa [Equiv.swap_apply_left] using
+      P.integral_comp_rank_comp_perm (Equiv.swap i j) fun s ↦ g (s i)
+  -- The ranks are almost surely a permutation of `1, …, n`, so their sum is deterministic.
+  have hsum : ∫ x, ∑ j, g (rank x j) ∂ρ = ∑ k ∈ Finset.range n, g (k + 1) := by
+    rw [integral_congr_ae (P.ae_sum_rank_eq g), integral_const, probReal_univ, one_smul]
+  rw [integral_finsetSum _ fun j _ ↦ ρ.integrable_comp_ranks fun s ↦ g (s j)] at hsum
+  simp only [hsym, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hsum
+  rw [← hsum]
+  field_simp
+
+/-- **The ranks of two observations are uniform on the distinct pairs.** For an i.i.d. sample of
+size `n` from a probability law with null singletons and two distinct indices `i ≠ j`,
+`(n - 1) ∫ f (rank x i) g (rank x j)` is
+`n⁻¹ ((∑ₖ f (k + 1)) (∑ₖ g (k + 1)) - ∑ₖ f (k + 1) g (k + 1))`, with the sums over `k < n`. -/
+theorem _root_.MeasureTheory.Measure.sub_one_mul_integral_rank_mul_rank_of_ne (P : Measure α)
+    [IsProbabilityMeasure P] [NullSingletonClass P] (f g : ℕ → ℝ) {i j : Fin n} (hij : i ≠ j) :
+    ((n : ℝ) - 1) * ∫ x, f (rank x i) * g (rank x j) ∂(Measure.pi fun _ : Fin n ↦ P) =
+      (n : ℝ)⁻¹ * ((∑ k ∈ Finset.range n, f (k + 1)) * (∑ k ∈ Finset.range n, g (k + 1)) -
+        ∑ k ∈ Finset.range n, f (k + 1) * g (k + 1)) := by
+  set ρ := Measure.pi fun _ : Fin n ↦ P
+  set M := ∫ x, f (rank x i) * g (rank x j) ∂ρ
+  have hint (l : Fin n) : Integrable (fun x ↦ f (rank x i) * g (rank x l)) ρ :=
+    ρ.integrable_comp_ranks fun s ↦ f (s i) * g (s l)
+  -- For `l ≠ i`, the swap of `j` and `l` fixes `i`, so every off-diagonal pair has the law of
+  -- `(i, j)`.
+  have hsym (l : Fin n) (hl : l ≠ i) : ∫ x, f (rank x i) * g (rank x l) ∂ρ = M := by
+    simpa [Equiv.swap_apply_left, Equiv.swap_apply_of_ne_of_ne hij hl.symm] using
+      P.integral_comp_rank_comp_perm (Equiv.swap j l) fun s ↦ f (s i) * g (s j)
+  -- Summing over `l`, the ranks `rank x l` run through `1, …, n` almost surely.
+  have hsum : ∑ l, ∫ x, f (rank x i) * g (rank x l) ∂ρ =
+      (n : ℝ)⁻¹ * (∑ k ∈ Finset.range n, f (k + 1)) * ∑ k ∈ Finset.range n, g (k + 1) := by
+    rw [← integral_finsetSum _ fun l _ ↦ hint l]
+    rw [integral_congr_ae (g := fun x ↦ f (rank x i) * ∑ k ∈ Finset.range n, g (k + 1)),
+      integral_mul_const, P.integral_rank_apply f i]
+    filter_upwards [P.ae_sum_rank_eq g] with x hx
+    rw [← Finset.mul_sum, hx]
+  have hdiag : ∫ x, f (rank x i) * g (rank x i) ∂ρ =
+      (n : ℝ)⁻¹ * ∑ k ∈ Finset.range n, f (k + 1) * g (k + 1) :=
+    P.integral_rank_apply (fun k ↦ f k * g k) i
+  have hcard : ((Finset.univ.erase i).card : ℝ) = n - 1 := by
+    rw [Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ, Fintype.card_fin,
+      Nat.cast_pred (Fin.pos i)]
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), hdiag,
+    Finset.sum_congr rfl fun l hl ↦ hsym l (Finset.ne_of_mem_erase hl), Finset.sum_const,
+    nsmul_eq_mul, hcard] at hsum
+  linear_combination hsum
 
 end Rank
 
