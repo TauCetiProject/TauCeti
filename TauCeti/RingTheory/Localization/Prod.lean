@@ -24,6 +24,8 @@ Specializing to `M = Submonoid.powers r` gives the corresponding result for away
   `B₁ × B₂`, then `S₁ × S₂` is a localization of `A` at `M` via the induced `A`-algebra structure.
 * `IsLocalization.bijective_prod_map`: localization at an arbitrary submonoid `M` preserves
   binary-product decompositions of commutative semirings.
+* `IsLocalization.Away.map_eq_map`: `IsLocalization.Away.map` agrees with `IsLocalization.map`
+  along `Submonoid.le_comap_map`.
 * `IsLocalization.Away.bijective_prod_map`: specialization to away localizations
   `IsLocalization.Away r S`.
 -/
@@ -55,8 +57,7 @@ theorem prod_of_bijective {A B₁ B₂ S₁ S₂ : Type*} [CommSemiring A] [Comm
   · rintro ⟨z₁, z₂⟩
     obtain ⟨⟨b₁, _, ⟨m₁, hm₁, rfl⟩⟩, h₁⟩ := IsLocalization.surj (M.map f₁.toMonoidHom) z₁
     obtain ⟨⟨b₂, _, ⟨m₂, hm₂, rfl⟩⟩, h₂⟩ := IsLocalization.surj (M.map f₂.toMonoidHom) z₂
-    have h₁ : z₁ * algebraMap B₁ S₁ (f₁ m₁) = algebraMap B₁ S₁ b₁ := h₁
-    have h₂ : z₂ * algebraMap B₂ S₂ (f₂ m₂) = algebraMap B₂ S₂ b₂ := h₂
+    simp only [RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass] at h₁ h₂
     obtain ⟨a, ha⟩ := hf.surjective (b₁ * f₁ m₂, b₂ * f₂ m₁)
     have ha₁ : f₁ a = b₁ * f₁ m₂ := congrArg Prod.fst ha
     have ha₂ : f₂ a = b₂ * f₂ m₁ := congrArg Prod.snd ha
@@ -79,8 +80,7 @@ theorem prod_of_bijective {A B₁ B₂ S₁ S₂ : Type*} [CommSemiring A] [Comm
       IsLocalization.exists_of_eq (M := M.map f₁.toMonoidHom) (congrArg Prod.fst hab)
     obtain ⟨⟨_, ⟨m₂, hm₂, rfl⟩⟩, hm₂_eq⟩ :=
       IsLocalization.exists_of_eq (M := M.map f₂.toMonoidHom) (congrArg Prod.snd hab)
-    have hm₁_eq : f₁ m₁ * f₁ a = f₁ m₁ * f₁ b := hm₁_eq
-    have hm₂_eq : f₂ m₂ * f₂ a = f₂ m₂ * f₂ b := hm₂_eq
+    simp only [RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass] at hm₁_eq hm₂_eq
     refine ⟨⟨m₁ * m₂, M.mul_mem hm₁ hm₂⟩, hf.injective (Prod.ext ?_ ?_)⟩
     · calc f₁ (m₁ * m₂ * a) = f₁ m₂ * (f₁ m₁ * f₁ a) := by simp only [map_mul]; ac_rfl
         _ = f₁ m₂ * (f₁ m₁ * f₁ b) := by rw [hm₁_eq]
@@ -118,6 +118,19 @@ theorem bijective_prod_map {A B₁ B₂ S S₁ S₂ : Type*} [CommSemiring A] [C
   rw [heq]
   exact e.bijective
 
+/-- For any ring homomorphism `f : A →+* B`, `IsLocalization.Away.map` agrees with
+`IsLocalization.map` along the canonical inclusion
+`Submonoid.powers r ≤ (Submonoid.map f.toMonoidHom (Submonoid.powers r)).comap f.toMonoidHom`. -/
+theorem Away.map_eq_map {A B S S' : Type*} [CommSemiring A] [CommSemiring B]
+    [CommSemiring S] [CommSemiring S'] [Algebra A S] [Algebra B S']
+    (r : A) [IsLocalization.Away r S] (f : A →+* B) [IsLocalization.Away (f r) S']
+    [IsLocalization ((Submonoid.powers r).map f.toMonoidHom) S'] (z : S) :
+    IsLocalization.Away.map S S' f r z =
+      IsLocalization.map S' f ((Submonoid.powers r).le_comap_map (f := f.toMonoidHom)) z :=
+  RingHom.congr_fun (IsLocalization.ringHom_ext (Submonoid.powers r) (RingHom.ext fun a ↦ by
+    simp only [RingHom.comp_apply, IsLocalization.Away.map, IsLocalization.map_eq]
+    exact (IsLocalization.map_eq _ a).symm)) z
+
 /-- Specialization of `IsLocalization.bijective_prod_map` to away localizations: if `f₁ : A →+* B₁`
 and `f₂ : A →+* B₂` identify `A` with `B₁ × B₂`, then the induced map
 `S → S₁ × S₂` on localizations away from `r`, `f₁ r`, `f₂ r` is bijective. -/
@@ -134,18 +147,6 @@ theorem Away.bijective_prod_map {A B₁ B₂ S S₁ S₂ : Type*} [CommSemiring 
     rwa [Submonoid.map_powers]
   have _ : IsLocalization ((Submonoid.powers r).map f₂.toMonoidHom) S₂ := by
     rwa [Submonoid.map_powers]
-  have h1 : ∀ z : S, IsLocalization.Away.map S S₁ f₁ r z =
-      IsLocalization.map S₁ f₁ ((Submonoid.powers r).le_comap_map (f := f₁.toMonoidHom)) z :=
-    RingHom.congr_fun (IsLocalization.ringHom_ext (Submonoid.powers r)
-      (RingHom.ext fun a ↦ by
-        simp only [RingHom.comp_apply, IsLocalization.Away.map, IsLocalization.map_eq]
-        exact (IsLocalization.map_eq _ a).symm))
-  have h2 : ∀ z : S, IsLocalization.Away.map S S₂ f₂ r z =
-      IsLocalization.map S₂ f₂ ((Submonoid.powers r).le_comap_map (f := f₂.toMonoidHom)) z :=
-    RingHom.congr_fun (IsLocalization.ringHom_ext (Submonoid.powers r)
-      (RingHom.ext fun a ↦ by
-        simp only [RingHom.comp_apply, IsLocalization.Away.map, IsLocalization.map_eq]
-        exact (IsLocalization.map_eq _ a).symm))
-  simpa only [h1, h2] using IsLocalization.bijective_prod_map (Submonoid.powers r) f₁ f₂ hf
+  simpa only [Away.map_eq_map] using IsLocalization.bijective_prod_map (Submonoid.powers r) f₁ f₂ hf
 
 end IsLocalization

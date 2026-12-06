@@ -117,23 +117,9 @@ theorem bijective_prod_genericRing {p : ℕ} [Fact p.Prime] {R : Type u} [CommRi
     (hπ : Function.Bijective fun x : c.ProdRing ↦ (π₁ x, π₂ x)) :
     Function.Bijective fun x : c.GenericRing ↦
       (genericRingMap (c := c) π₁ x, genericRingMap (c := c) π₂ x) := by
-  have _ : IsLocalization.Away (π₁.toRingHom (p : c.ProdRing)) d₁.GenericRing := by
-    rw [map_natCast]; infer_instance
-  have _ : IsLocalization.Away (π₂.toRingHom (p : c.ProdRing)) d₂.GenericRing := by
-    rw [map_natCast]; infer_instance
-  have h1 : ∀ x : c.GenericRing, genericRingMap (c := c) π₁ x =
-      IsLocalization.Away.map c.GenericRing d₁.GenericRing π₁.toRingHom (p : c.ProdRing) x :=
-    RingHom.congr_fun (IsLocalization.ringHom_ext (Submonoid.powers (p : c.ProdRing))
-      (RingHom.ext fun a ↦ by
-        simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-          genericRingMap_algebraMap, IsLocalization.Away.map, IsLocalization.map_eq]))
-  have h2 : ∀ x : c.GenericRing, genericRingMap (c := c) π₂ x =
-      IsLocalization.Away.map c.GenericRing d₂.GenericRing π₂.toRingHom (p : c.ProdRing) x :=
-    RingHom.congr_fun (IsLocalization.ringHom_ext (Submonoid.powers (p : c.ProdRing))
-      (RingHom.ext fun a ↦ by
-        simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-          genericRingMap_algebraMap, IsLocalization.Away.map, IsLocalization.map_eq]))
-  simpa only [h1, h2] using
+  have := isLocalizationAway_map c π₁
+  have := isLocalizationAway_map c π₂
+  simpa only [genericRingMap_apply] using
     IsLocalization.Away.bijective_prod_map (p : c.ProdRing) π₁.toRingHom π₂.toRingHom hπ
 
 /-- The generic-ring functor `S ↦ S[1/p]` on `p`-adic tests has partitions along
