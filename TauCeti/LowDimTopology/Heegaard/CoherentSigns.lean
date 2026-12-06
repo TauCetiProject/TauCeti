@@ -467,6 +467,14 @@ theorem signedHatCoefficient_of_infinite (h : (H.hatDomains χ x y).Infinite) :
   refine finsum_of_infinite_support ?_
   simp [Function.support, Set.infinite_univ]
 
+/-- A nonzero signed hat coefficient from `x` to `y` comes from a counted domain from `x` to `y`. -/
+theorem nonempty_hatDomains_of_signedHatCoefficient_ne_zero
+    (h : H.signedHatCoefficient ε χ x y ≠ 0) : (H.hatDomains χ x y).Nonempty := by
+  by_contra he
+  have : IsEmpty (H.hatDomains χ x y) :=
+    Set.isEmpty_coe_sort.mpr (Set.not_nonempty_iff_eq_empty.mp he)
+  exact h (finsum_of_isEmpty _)
+
 /-- **The signed hat coefficient modulo two** is the hat coefficient: every sign reduces to `1`. -/
 @[simp]
 theorem intCast_signedHatCoefficient :
