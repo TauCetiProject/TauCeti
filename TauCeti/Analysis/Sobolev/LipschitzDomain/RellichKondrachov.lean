@@ -41,8 +41,8 @@ with a constant that is not explicit. On a finite disjoint union of bounded prec
 Lipschitz open sets, one instead subtracts the mean on each piece, with a constant uniform in
 the Sobolev function. Empty pieces are allowed, and no separation of the closures is required.
 
-Compactness passes to every subcritical target exponent: if `U` has dimension `n`, `1 ≤ p < ∞`
-and `1 ≤ q < ∞` with `1/p - 1/q < 1/n`, then `W^{1,p}(Ω) → L^q(Ω)` is compact. For `p < n` this is
+Compactness passes to every subcritical target exponent: if `F` has dimension `n`, `1 ≤ p ≤ ∞`
+and `1 ≤ q < ∞` with `1/p - 1/q < 1/n`, then `W^{1,p}(U) → L^q(U)` is compact. For `p < n` this is
 the range `q < p⋆` below the Sobolev conjugate `1/p⋆ = 1/p - 1/n`, and for `p ≥ n` it is every
 finite `q`. For `q ≤ p` the inclusion factors through `Lᵖ(U)`, as `U` has finite measure. For
 `q > p` choose a finite `s > q` still in the subcritical range: the inclusion is bounded into
