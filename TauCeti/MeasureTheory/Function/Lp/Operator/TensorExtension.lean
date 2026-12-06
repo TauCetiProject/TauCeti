@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Orthonormal
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Linfty.Sigma
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
 import Mathlib.Analysis.Normed.Module.RCLike.Extend
 import Mathlib.LinearAlgebra.TensorProduct.Basic
 import Mathlib.MeasureTheory.Function.LpOrder
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 import TauCeti.Analysis.Normed.Module.Dual.Norming
 import TauCeti.Analysis.Normed.Operator.Extend
 import TauCeti.MeasureTheory.Function.Lp.Basic
@@ -43,7 +45,10 @@ General properties of the extension:
 * `MeasureTheory.Lp.tensorToLp`: the map from the algebraic tensor product `Lᵖ(μ) ⊗ X` onto the
   span of the elementary tensors, dense for `p < ∞` (`MeasureTheory.Lp.denseRange_tensorToLp`).
   On it the extension acts termwise
-  (`ContinuousLinearMap.HasTensorExtension.tensorExtension_tensorToLp`).
+  (`ContinuousLinearMap.HasTensorExtension.tensorExtension_tensorToLp`). On a finite sum
+  `∑ i, ψ i ⊗ e i` with an orthonormal family `e` in an inner product space, its norm is the norm
+  of the square function `(∑ i, |ψ i|²)^{1/2}`
+  (`MeasureTheory.Lp.eNorm_tensorToLp_sum_tmul_of_orthonormal`).
 
 The main result concerns positive operators over `𝕜 = ℝ` or `ℂ`
 (`ContinuousLinearMap.IsPositiveOnLp`): operators sending almost everywhere nonnegative real
@@ -116,6 +121,32 @@ theorem denseRange_tensorToLp [Fact (1 ≤ p)] (hp : p ≠ ∞) : DenseRange (te
   exact h
 
 end TensorToLp
+
+section Orthonormal
+
+open ContinuousLinearMap
+
+variable {𝕜 S H ι : Type*} [RCLike 𝕜] [MeasurableSpace S] {p : ℝ≥0∞} {μ : Measure S}
+  [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [Fintype ι]
+
+/-- On a finite sum of elementary tensors with orthonormal second factors, the norm of
+`MeasureTheory.Lp.tensorToLp` is the `Lᵖ` norm of the square function of the first factors. -/
+theorem eNorm_tensorToLp_sum_tmul_of_orthonormal (ψ : ι → Lp 𝕜 p μ) {e : ι → H}
+    (he : Orthonormal 𝕜 e) :
+    ‖tensorToLp 𝕜 H p μ (∑ i, ψ i ⊗ₜ e i)‖ₑ = eLpNorm (fun s ↦ √(∑ i, ‖ψ i s‖ ^ 2)) p μ := by
+  have hnorm (c : ι → 𝕜) : ‖∑ i, c i • e i‖ = √(∑ i, ‖c i‖ ^ 2) := by
+    have h := he.synthesisMapIsometry.norm_map (WithLp.toLp 2 c : EuclideanSpace 𝕜 ι)
+    rw [Orthonormal.synthesisMapIsometry_apply, EuclideanSpace.norm_eq] at h
+    simpa using h
+  rw [Lp.eNorm_def, map_sum]
+  simp only [tensorToLp_tmul]
+  refine eLpNorm_congr_norm_ae (Lp.aestronglyMeasurable _) (aestronglyMeasurable_sqrt_sum_sq ψ) ?_
+  filter_upwards [Lp.coeFn_finsetSum Finset.univ fun i ↦ (toSpanSingleton 𝕜 (e i)).compLp (ψ i),
+    ae_all_iff.2 fun i ↦ (toSpanSingleton 𝕜 (e i)).coeFn_compLp (ψ i)] with s hs hc
+  rw [hs, Finset.sum_apply]
+  simp only [hc, toSpanSingleton_apply, hnorm, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
+
+end Orthonormal
 
 end MeasureTheory.Lp
 

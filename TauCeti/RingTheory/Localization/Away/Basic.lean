@@ -89,6 +89,8 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
 * `IsLocalization.Away.eventually_zpow_mul_isInteger`: for a unit `τ` of an away localization `D`
   of `B` with `algebraMap B D t = τ`, every element `x : D` lies in the image of `B`
   (`IsLocalization.IsInteger B`) after multiplying by sufficiently large integer powers `τ ^ j`.
+* `RingHom.surjective_of_surjective_of_isLocalizationAway`: if `θA` is surjective, `h p` is a unit,
+  and `θB ∘ h = algebraMap ∘ θA`, then `θB` maps onto the localization away from `θA p`.
 * `RingHom.awayLift_injective_of_mul_eq_zero`: if the kernel of `ψ : A →+* B` is exactly
   `{x | x * γ = 0}` and `ψ` sends `γ * c` to a unit, its away-localization lift
   `Localization.Away (γ * c) →+* B` is injective.
@@ -143,10 +145,18 @@ asking only that it restrict to `φ` along `algebraMap`, from which `isUnit_of_c
 recovers the unit the inverse is taken at. The proof is written here directly from
 `divBy_mul_algebraMap`.
 
+`RingHom.surjective_of_surjective_of_isLocalizationAway` is adapted and generalized from
+`New.Period.thetaBPlus_surjective` in `src/Lib/PadicHodge/PeriodRings/CrystallineRings.lean` of
+`grh-lean` (https://github.com/lsernau/grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+
 ## References
 
 * [C. Birkbeck, *AINTLIB*](https://github.com/CBirkbeck/AINTLIB), branch `dev/adic-spaces`,
   commit `d9f2fbbb`, `projects/AdicSpaces/Adic spaces/LocalizationTopology.lean`
+* [grh-lean](https://github.com/lsernau/grh-lean), commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+  Apache 2.0, Copyright 2026 Anthropic, PBC, `src/Lib/PadicHodge/PeriodRings/CrystallineRings.lean`
+  (`New.Period.thetaBPlus_surjective`)
 * `RingHom.awayLift_injective_of_mul_eq_zero` is adapted and generalized from `grh-lean`
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
   `src/Lib/Cohomology/PointClass/LinearIndependence.lean` (`exists_generic_chart`).
@@ -735,9 +745,27 @@ theorem eventually_zpow_mul_isInteger {B D : Type*} [CommRing B] [CommRing D] [A
 
 end IsLocalization.Away
 
+namespace RingHom
+
+/-- If `θA : A →+* R₀` is surjective, `R` is the localization of `R₀` away from `θA p`, `h p` is a
+unit in `B`, and `θB ∘ h = algebraMap R₀ R ∘ θA`, then `θB` is surjective. -/
+theorem surjective_of_surjective_of_isLocalizationAway {A B R₀ R : Type*} [CommSemiring A]
+    [CommSemiring B] [CommSemiring R₀] [CommSemiring R] [Algebra R₀ R] (θB : B →+* R)
+    (h : A →+* B) (θA : A →+* R₀) {p : A} [IsLocalization.Away (θA p) R]
+    (hθ : ∀ a : A, θB (h a) = algebraMap R₀ R (θA a)) (hsurj : Function.Surjective θA)
+    (hp : IsUnit (h p)) : Function.Surjective θB := by
+  intro r
+  obtain ⟨⟨r₀, _, n, rfl⟩, hr⟩ := IsLocalization.surj (Submonoid.powers (θA p)) r
+  obtain ⟨a, rfl⟩ := hsurj r₀
+  refine ⟨h a * ((hp.unit⁻¹ : Bˣ) : B) ^ n,
+    ((IsLocalization.Away.algebraMap_isUnit (θA p)).pow n).mul_right_cancel ?_⟩
+  have hr' : r * algebraMap R₀ R (θA p) ^ n = algebraMap R₀ R (θA a) := by simpa using hr
+  rw [hr', ← hθ p, ← hθ a, ← map_pow, ← map_mul]
+  simp [mul_assoc, ← mul_pow, hp.val_inv_mul]
+
 /-- If `ψ : A →+* B` kills exactly the annihilator of `γ` and sends `γ * c` to a unit, then
 `IsLocalization.Away.lift (γ * c) hunit : Localization.Away (γ * c) →+* B` is injective. -/
-theorem RingHom.awayLift_injective_of_mul_eq_zero {A B : Type*} [CommRing A] [CommRing B]
+theorem awayLift_injective_of_mul_eq_zero {A B : Type*} [CommRing A] [CommRing B]
     (ψ : A →+* B) {γ c : A} (hψ : ∀ x : A, ψ x = 0 ↔ x * γ = 0) (hunit : IsUnit (ψ (γ * c))) :
     Function.Injective
       (IsLocalization.Away.lift (S := Localization.Away (γ * c)) (γ * c) hunit) := by
@@ -748,3 +776,5 @@ theorem RingHom.awayLift_injective_of_mul_eq_zero {A B : Type*} [CommRing A] [Co
   refine IsLocalization.injective_of_map_algebraMap_zero (M := Submonoid.powers (γ * c))
     (Localization.Away (γ * c)) _ fun r hr ↦ hγ_unit.mul_right_cancel ?_
   rw [← map_mul, (hψ r).mp (by simpa [IsLocalization.Away.lift_eq] using hr), map_zero, zero_mul]
+
+end RingHom
