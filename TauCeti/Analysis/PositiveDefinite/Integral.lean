@@ -12,6 +12,7 @@ public import TauCeti.Analysis.PositiveDefinite.AddGroup
 import TauCeti.Analysis.Bochner.Gaussian.Basic
 import TauCeti.Analysis.CompletelyMonotone.Bernstein.HausdorffBernsteinWidder
 import TauCeti.Analysis.CompletelyMonotone.Laplace.Kernel
+import TauCeti.MeasureTheory.Integral.PosSemidef
 
 /-!
 # Mixtures of positive definite functions
@@ -54,24 +55,10 @@ theorem isPositiveDefiniteSub_integral {G X : Type*} [AddCommGroup G] [Measurabl
     {μ : Measure X} {F : X → G → ℂ} (hp : ∀ x, IsPositiveDefiniteSub (F x))
     (hi : ∀ z, Integrable (fun x ↦ F x z) μ) :
     IsPositiveDefiniteSub fun z ↦ ∫ x, F x z ∂μ := by
-  refine isPositiveDefiniteSub_iff_forall_sum_nonneg.mpr fun n c v ↦ ?_
-  let f (i j : Fin n) (x : X) := c i * conj (c j) * F x (v i - v j)
-  have hf (i j : Fin n) : Integrable (f i j) μ := (hi _).const_mul _
-  have hsum : Integrable (fun x ↦ ∑ i, ∑ j, f i j x) μ :=
-    integrable_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hf i j
-  -- the quadratic form of the integral is the integral of the quadratic forms
-  have heq : ∑ i, ∑ j, c i * conj (c j) * ∫ x, F x (v i - v j) ∂μ =
-      ∫ x, ∑ i, ∑ j, f i j x ∂μ := by
-    rw [integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hf i j]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [integral_finsetSum _ fun j _ ↦ hf i j]
-    exact Finset.sum_congr rfl fun j _ ↦ (integral_const_mul _ _).symm
-  have hval (x : X) : 0 ≤ ∑ i, ∑ j, f i j x := (hp x).sum_nonneg c v
-  have hre : ∫ x, (∑ i, ∑ j, f i j x).re ∂μ = (∫ x, ∑ i, ∑ j, f i j x ∂μ).re := integral_re hsum
-  have him : ∫ x, (∑ i, ∑ j, f i j x).im ∂μ = (∫ x, ∑ i, ∑ j, f i j x ∂μ).im := integral_im hsum
-  rw [heq, Complex.nonneg_iff, ← hre, ← him]
-  refine ⟨integral_nonneg fun x ↦ (Complex.nonneg_iff.mp (hval x)).1, ?_⟩
-  simp only [fun x ↦ (Complex.nonneg_iff.mp (hval x)).2.symm, integral_zero]
+  apply IsPositiveDefiniteSub.of_posSemidef
+  refine Matrix.posSemidef_iff_forall_posSemidef_submatrix.mpr fun n v ↦ ?_
+  exact posSemidef_integral (ae_of_all _ fun x ↦ (hp x).posSemidef.submatrix v)
+    (fun i j ↦ hi (v i - v j))
 
 /-- A continuous completely monotone function of the squared norm is positive definite on a real
 inner product space: by Bernstein's theorem it is a mixture of the Gaussians `e^{−r‖x‖²}`. -/

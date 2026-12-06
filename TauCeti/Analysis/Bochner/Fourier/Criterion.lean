@@ -17,8 +17,10 @@ import TauCeti.Analysis.Bochner.Fourier.Convention
 import TauCeti.Analysis.Bochner.Fourier.Nonneg
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Fourier.Prod
 import TauCeti.Analysis.PositiveDefinite.FourierAtom
 import TauCeti.Analysis.PositiveDefinite.Integral
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # Positive definiteness of integrable functions through the Fourier transform
@@ -40,7 +42,6 @@ positive definite function on `W`.
   nonnegative Fourier transform is positive definite, by Gaussian regularization.
 * `TauCeti.ae_eq_fourierInv_fourier`: almost-everywhere Fourier inversion when the function and
   its transform are integrable.
-* `TauCeti.fourier_prod_apply`: the Fourier transform on `V × W` is the iterated transform.
 * `TauCeti.isPositiveDefiniteSub_iff_ae_exists_fourier_fst`: the partial-Fourier criterion on a
   product.
 
@@ -82,7 +83,7 @@ theorem isPositiveDefiniteSub_fourierInv_of_nonneg {f : V → ℂ} (hn : ∀ x, 
   · have h0 : 𝓕⁻ f = fun _ ↦ 0 := funext fun v ↦ by
       rw [Real.fourierInv_eq_fourier_neg, Real.fourier_eq_zero_of_not_integrable hi, Pi.zero_apply]
     rw [h0]
-    exact isPositiveDefiniteSub_iff_forall_sum_nonneg.mpr fun _ _ _ ↦ by simp
+    exact isPositiveDefiniteSub_zero
   rw [not_not] at hi
   have heq (v : V) : 𝓕⁻ f v = ∫ x, f x * fourierAtom (-x) v := by
     rw [Real.fourierInv_eq_fourier_neg, fourier_eq_integral_fourierAtom_mul]
@@ -98,11 +99,8 @@ theorem isPositiveDefiniteSub_fourierInv_of_nonneg {f : V → ℂ} (hn : ∀ x, 
       rw [fourierAtom_apply, fourierAtom_apply, real_inner_comm v (-x)]
     simpa only [hswap] using hp.const_mul (hn x)
   · intro v
-    have hc : Continuous fun x : V ↦ fourierAtom (-x) v :=
-      (continuous_and_isPositiveDefiniteSub_fourierAtom v).1.comp continuous_neg
-    apply hi.norm.mono' (hi.aestronglyMeasurable.mul hc.aestronglyMeasurable)
-    exact ae_of_all _ fun x ↦ by
-      simp only [Pi.mul_apply, norm_mul, norm_fourierAtom, mul_one, le_refl]
+    simpa only [fourierAtom_eq_fourierChar, Circle.smul_def, smul_eq_mul, mul_comm] using
+      hi.fourierChar_smul (φ := fun x ↦ -⟪v, -x⟫) (by fun_prop)
 
 /-- Fourier-side Gaussian damping is convolution with the reciprocal-scale Gaussian. -/
 theorem fourierInv_fourier_mul_gaussian {f : V → ℂ} (hf : Integrable f) {c : ℝ} (hc : 0 < c)
@@ -170,10 +168,7 @@ theorem ae_eq_fourierInv_fourier {f : V → ℂ} (hf : Integrable f) (hF : Integ
     exact integral_congr_ae <| hv.mono fun x hx ↦ by dsimp only; rw [hx]
   -- TauCeti's tempered-distribution inversion gives an almost-everywhere identity.
   have h := hf.coeFn_toL1.symm.trans (Lp.ae_eq_fourierInv_of_fourier_eq huv)
-  refine h.trans (ae_of_all _ fun x ↦ ?_)
-  rw [Real.fourierInv_eq_fourier_neg, Real.fourierInv_eq_fourier_neg,
-    fourier_eq_integral_fourierAtom_mul, fourier_eq_integral_fourierAtom_mul]
-  exact integral_congr_ae <| hv.mono fun y hy ↦ by dsimp only; rw [hy]
+  exact h.trans (ae_of_all _ (Real.fourierInv_congr_ae hv))
 
 end FourierCriterion
 
@@ -191,52 +186,9 @@ theorem integrable_fourier_fst {C : V × W → ℂ} (hi : Integrable C) (ξ : V)
   have hint : Integrable (fun z : V × W ↦ fourierAtom ξ z.1 * C z)
       ((volume : Measure V).prod (volume : Measure W)) := by
     rw [Measure.volume_eq_prod] at hi
-    apply hi.norm.mono'
-      (((continuous_fourierAtom ξ).comp continuous_fst).aestronglyMeasurable.mul
-        hi.aestronglyMeasurable)
-    exact ae_of_all _ fun x ↦ by
-      simp only [Pi.mul_apply, Function.comp_apply, norm_mul, norm_fourierAtom,
-        one_mul, le_refl]
+    simpa only [fourierAtom_eq_fourierChar, Circle.smul_def, smul_eq_mul] using
+      hi.fourierChar_smul (φ := fun z ↦ -⟪z.1, ξ⟫) (by fun_prop)
   simpa only [fourier_eq_integral_fourierAtom_mul] using hint.integral_prod_right
-
-/-- The Fourier transform on a Hilbert product is the iterated Fourier transform in
-the two factors. -/
-theorem fourier_prod_apply {C : V × W → ℂ} (hC : Integrable C) (ξ : V) (τ : W) :
-    𝓕 (C ∘ WithLp.ofLp (p := 2)) (WithLp.toLp 2 (ξ, τ)) =
-      𝓕 (fun u ↦ 𝓕 (fun h ↦ C (h, u)) ξ) τ := by
-  let e := MeasurableEquiv.toLp 2 (V × W)
-  have hmul (z : V × W) :
-      fourierAtom (WithLp.toLp 2 (ξ, τ)) (WithLp.toLp 2 z) =
-        fourierAtom ξ z.1 * fourierAtom τ z.2 := by
-    rw [fourierAtom_apply, fourierAtom_apply, fourierAtom_apply,
-      ← Complex.exp_add]
-    congr 1
-    simp only [WithLp.prod_inner_apply, ofReal_add]
-    ring
-  rw [fourier_eq_integral_fourierAtom_mul,
-    ← (WithLp.volume_preserving_toLp V W).integral_comp e.measurableEmbedding]
-  have hi : Integrable
-      (fun z : V × W ↦ fourierAtom τ z.2 * (fourierAtom ξ z.1 * C z))
-      ((volume : Measure V).prod (volume : Measure W)) := by
-    have hc : Continuous (fun z : V × W ↦ fourierAtom τ z.2) :=
-      (continuous_fourierAtom τ).comp continuous_snd
-    have hs : Continuous (fun z : V × W ↦ fourierAtom ξ z.1) :=
-      (continuous_fourierAtom ξ).comp continuous_fst
-    rw [Measure.volume_eq_prod] at hC
-    apply hC.norm.mono' (hc.aestronglyMeasurable.mul
-      (hs.aestronglyMeasurable.mul hC.aestronglyMeasurable))
-    exact ae_of_all _ fun x ↦ by
-      simp only [Pi.mul_apply, norm_mul, norm_fourierAtom, one_mul, le_refl]
-  rw [Measure.volume_eq_prod]
-  calc
-    _ = ∫ z : V × W, fourierAtom τ z.2 * (fourierAtom ξ z.1 * C z)
-        ∂((volume : Measure V).prod (volume : Measure W)) := by
-      apply integral_congr_ae <| ae_of_all _ fun z ↦ ?_
-      dsimp only [Function.comp_apply]
-      rw [hmul, mul_comm (fourierAtom ξ z.1), mul_assoc]
-    _ = _ := by
-      rw [integral_prod_symm _ hi, fourier_eq_integral_fourierAtom_mul]
-      simp_rw [fourier_eq_integral_fourierAtom_mul, integral_const_mul]
 
 /-- On a product, the partial Fourier transform `u ↦ 𝓕 (C(·, u)) ξ` of a continuous integrable
 positive definite `C` agrees, for almost every `ξ`, almost everywhere with a continuous positive
@@ -250,7 +202,12 @@ theorem ae_exists_fourier_fst_of_isPositiveDefiniteSub {C : V × W → ℂ} (hc 
   let P (ξ : V) (u : W) := 𝓕 (fun h ↦ C (h, u)) ξ
   have hGc : Continuous G := hc.comp (WithLp.prod_continuous_ofLp 2 V W)
   have hGi : Integrable G := (WithLp.volume_preserving_ofLp V W).integrable_comp_of_integrable hi
-  have hG (ξ : V) (τ : W) : 𝓕 G (e.symm (ξ, τ)) = 𝓕 (P ξ) τ := fourier_prod_apply hi ξ τ
+  have hG (ξ : V) (τ : W) : 𝓕 G (e.symm (ξ, τ)) = 𝓕 (P ξ) τ := by
+    simpa only [Real.partialFourierSnd_apply, Real.partialFourierFst_apply,
+      WithLp.toLp_fst, WithLp.toLp_snd, G, P, e, Function.comp_apply,
+      WithLp.addEquiv_apply, WithLp.addEquiv_symm_apply, WithLp.ofLp_toLp] using
+      congrFun (Real.fourier_eq_partialFourierSnd_partialFourierFst hGi)
+        (WithLp.toLp 2 (ξ, τ))
   have hpd : IsPositiveDefiniteSub G := h.comp_addMonoidHom e.toAddMonoidHom
   have hint := integrable_fourier_of_posSemidef G hpd.posSemidef hGi hGc
   have hprod : Integrable (fun q : V × W ↦ 𝓕 G (e.symm q))
@@ -281,17 +238,19 @@ theorem isPositiveDefiniteSub_of_ae_exists_fourier_fst {C : V × W → ℂ} (hc 
   have hneg (τ : W) : ∀ᵐ ξ : V, 0 ≤ 𝓕 G (e.symm (ξ, τ)) := by
     filter_upwards [h] with ξ hξ
     obtain ⟨F, hFc, hF, heq⟩ := hξ
-    rw [show 𝓕 G (e.symm (ξ, τ)) = _ from fourier_prod_apply hi ξ τ, Real.fourier_congr_ae heq]
+    have hG := congrFun (Real.fourier_eq_partialFourierSnd_partialFourierFst hGi)
+      (WithLp.toLp 2 (ξ, τ))
+    simp only [Real.partialFourierSnd_apply, Real.partialFourierFst_apply,
+      WithLp.toLp_fst, WithLp.toLp_snd, G, e, Function.comp_apply,
+      WithLp.addEquiv_apply] at hG
+    rw [show 𝓕 G (e.symm (ξ, τ)) = _ from hG, Real.fourier_congr_ae heq]
     exact fourier_nonneg_of_isPositiveDefiniteSub hFc hF τ
   -- a continuous function that is nonnegative almost everywhere is nonnegative
   have hpt (τ : W) (ξ : V) : 0 ≤ 𝓕 G (e.symm (ξ, τ)) := by
     have hcont : Continuous (fun ξ : V ↦ 𝓕 G (e.symm (ξ, τ))) :=
       hGi.continuous_fourier.comp ((WithLp.prod_continuous_toLp 2 V W).comp
         (continuous_id.prodMk continuous_const))
-    have hcl : IsClosed {ξ : V | 0 ≤ 𝓕 G (e.symm (ξ, τ))} := isClosed_le continuous_const hcont
-    have hmem : ξ ∈ closure {ξ : V | 0 ≤ 𝓕 G (e.symm (ξ, τ))} :=
-      (Measure.dense_of_ae (hneg τ)).closure_eq ▸ mem_univ ξ
-    rwa [hcl.closure_eq] at hmem
+    exact (Continuous.ae_le_iff_le volume continuous_const hcont).mp (hneg τ) ξ
   have hGpd : IsPositiveDefiniteSub G := by
     apply isPositiveDefiniteSub_of_fourier_nonneg hGi hGc
     intro w
