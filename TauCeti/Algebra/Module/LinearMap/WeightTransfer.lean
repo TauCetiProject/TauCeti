@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Tower
 
 /-!
-# Intertwining weight transfer and semilinear evaluation for linear maps
+# Intertwining weight transfer and semilinear composition for linear maps
 
 This file provides two general linear-algebra building blocks:
 
@@ -19,11 +19,11 @@ This file provides two general linear-algebra building blocks:
   bijective, a family of operators `A : G → M → M` yields a unique lift `v` with `J v = B ξ` and
   `A g v = algebraMap k K (c g) • v`
   (`LinearMap.existsUnique_apply_eq_smul_of_bijective_intertwine`).
-* **Semilinear evaluation through a comparison equivalence**: given `J : M →ₗ[K] T`,
+* **Semilinear composition through a comparison equivalence**: given `J : M →ₗ[K] T`,
   `B : H ≃ₗ[k] T`, `r : H →ₗ[k] P`, and a ring homomorphism `ε : R₀ →+* k` compatible with the
-  scalar actions on `K`, the composite `r ∘ B⁻¹ ∘ J` is `ε`-semilinear (`LinearMap.semilinearEval`,
-  `LinearMap.semilinearEval_apply`) and commutes with compatible pullbacks
-  (`LinearMap.semilinearEval_apply_eq`).
+  scalar actions on `K`, the composite `r ∘ B⁻¹ ∘ J` is `ε`-semilinear
+  (`LinearMap.semilinearCompSymm`, `LinearMap.semilinearCompSymm_apply`) and commutes with
+  compatible pullbacks (`LinearMap.semilinearCompSymm_apply_eq`).
 
 ## Provenance
 
@@ -74,7 +74,7 @@ theorem existsUnique_apply_eq_smul_of_bijective_intertwine {G : Type*}
 
 end WeightTransfer
 
-section SemilinearEval
+section SemilinearCompSymm
 
 variable {R₀ K k M T H P : Type*}
   [CommSemiring R₀] [Semiring K] [Algebra R₀ K]
@@ -86,7 +86,7 @@ variable {R₀ K k M T H P : Type*}
 
 /-- Given `J : M →ₗ[K] T`, `B : H ≃ₗ[k] T`, `r : H →ₗ[k] P`, and a ring homomorphism `ε : R₀ →+* k`
 compatible with the algebras over `K`, the composite `r ∘ B⁻¹ ∘ J` is `ε`-semilinear. -/
-def semilinearEval (J : M →ₗ[K] T) (B : H ≃ₗ[k] T) (r : H →ₗ[k] P)
+def semilinearCompSymm (J : M →ₗ[K] T) (B : H ≃ₗ[k] T) (r : H →ₗ[k] P)
     (ε : R₀ →+* k) (hε : ∀ z : R₀, algebraMap k K (ε z) = algebraMap R₀ K z) :
     M →ₛₗ[ε] P where
   toFun m := r (B.symm (J m))
@@ -95,15 +95,15 @@ def semilinearEval (J : M →ₗ[K] T) (B : H ≃ₗ[k] T) (r : H →ₗ[k] P)
     rw [← algebraMap_smul K z m, J.map_smul, ← hε z, algebraMap_smul, B.symm.map_smul, r.map_smul]
 
 @[simp]
-theorem semilinearEval_apply (J : M →ₗ[K] T) (B : H ≃ₗ[k] T) (r : H →ₗ[k] P)
+theorem semilinearCompSymm_apply (J : M →ₗ[K] T) (B : H ≃ₗ[k] T) (r : H →ₗ[k] P)
     (ε : R₀ →+* k) (hε : ∀ z : R₀, algebraMap k K (ε z) = algebraMap R₀ K z) (m : M) :
-    J.semilinearEval B r ε hε m = r (B.symm (J m)) :=
+    J.semilinearCompSymm B r ε hε m = r (B.symm (J m)) :=
   (rfl)
 
-/-- Naturality of `semilinearEval`: if `J_Y v = B_Y ξ` and maps `u_M, u_T, u_H, u_P` intertwine
+/-- Naturality of `semilinearCompSymm`: if `J_Y v = B_Y ξ` and maps `u_M, u_T, u_H, u_P` intertwine
 `(J_Y, J_W)`, `(B_Y, B_W)`, and `(r_Y, r_W)` at `v` and `ξ`, then
-`semilinearEval J_W B_W r_W ε hε (u_M v) = u_P (r_Y ξ)`. -/
-theorem semilinearEval_apply_eq {M_Y T_Y H_Y P_Y : Type*}
+`semilinearCompSymm J_W B_W r_W ε hε (u_M v) = u_P (r_Y ξ)`. -/
+theorem semilinearCompSymm_apply_eq {M_Y T_Y H_Y P_Y : Type*}
     (J_W : M →ₗ[K] T) (B_W : H ≃ₗ[k] T) (r_W : H →ₗ[k] P)
     (ε : R₀ →+* k) (hε : ∀ z : R₀, algebraMap k K (ε z) = algebraMap R₀ K z)
     (J_Y : M_Y → T_Y) (B_Y : H_Y → T_Y) (r_Y : H_Y → P_Y)
@@ -113,9 +113,9 @@ theorem semilinearEval_apply_eq {M_Y T_Y H_Y P_Y : Type*}
     (huJ : J_W (u_M v) = u_T (J_Y v))
     (huB : B_W (u_H ξ) = u_T (B_Y ξ))
     (hur : r_W (u_H ξ) = u_P (r_Y ξ)) :
-    J_W.semilinearEval B_W r_W ε hε (u_M v) = u_P (r_Y ξ) := by
-  rw [semilinearEval_apply, huJ, hv, ← huB, B_W.symm_apply_apply, hur]
+    J_W.semilinearCompSymm B_W r_W ε hε (u_M v) = u_P (r_Y ξ) := by
+  rw [semilinearCompSymm_apply, huJ, hv, ← huB, B_W.symm_apply_apply, hur]
 
-end SemilinearEval
+end SemilinearCompSymm
 
 end LinearMap
