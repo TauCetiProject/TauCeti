@@ -127,34 +127,34 @@ theorem integral_poincareKernel_map_eq {ι : Type*} [Fintype ι] [DecidableEq ι
   rw [hweil, hint_f, hg_int, finsum_eq_sum_of_fintype,
     ZLattice.covolume_eq_measure_fundamentalDomain L μ (ZLattice.isAddFundamentalDomain bL μ)]
 
-private theorem sum_conj_gaussFactor_pow_four (c : R)
-    [Fintype (ZLattice.comap ℂ L (F (c - star c) : V →ₗ[ℂ] V) ⧸
-      L.submoduleOf (ZLattice.comap ℂ L (F (c - star c) : V →ₗ[ℂ] V)))] :
-    let κ := c - star c
-    let α := star β * κ - c
-    (∑ z : ZLattice.comap ℂ L (F κ : V →ₗ[ℂ] V) ⧸
-        L.submoduleOf (ZLattice.comap ℂ L (F κ : V →ₗ[ℂ] V)),
-      conj (exp (B z.out (F (κ * α) z.out)))) ^ 4 =
-    (∑ z : ZLattice.comap ℂ L (F κ : V →ₗ[ℂ] V) ⧸
-        L.submoduleOf (ZLattice.comap ℂ L (F κ : V →ₗ[ℂ] V)),
-      exp (B z.out (F (κ * α) z.out))) ^ 4 := by
-  let κ := c - star c
-  let M := ZLattice.comap ℂ L (F κ : V →ₗ[ℂ] V)
+private theorem sum_conj_gaussFactor_pow_four (c κ : R) (hκ : κ = c - star c)
+    (M : Submodule ℤ V) (hM : M = ZLattice.comap ℂ L (F κ : V →ₗ[ℂ] V))
+    [Fintype (M ⧸ L.submoduleOf M)] :
+    (∑ z : M ⧸ L.submoduleOf M,
+      conj (exp (B z.out (F (κ * (star β * κ - c)) z.out)))) ^ 4 =
+    (∑ z : M ⧸ L.submoduleOf M,
+      exp (B z.out (F (κ * (star β * κ - c)) z.out))) ^ 4 := by
+  subst hκ hM
   let Badd : V →+ V →+ ℂ :=
     AddMonoidHom.mk' (fun u ↦ (B u).toAddMonoidHom) fun u₁ u₂ ↦ by ext v; simp
   have hq := finsum_pow_four_eq_finsum_conj_pow_four_of_eq_exp_form
-    (L := L) (M := M) (B := Badd)
-    (T := (F (κ * (star β * κ - c)) : V →ₗ[ℂ] V).toAddMonoidHom)
-    (q := fun z : M ⧸ L.submoduleOf M ↦ exp (B z.out (F (κ * (star β * κ - c)) z.out)))
+    (L := L) (M := ZLattice.comap ℂ L (F (c - star c) : V →ₗ[ℂ] V)) (B := Badd)
+    (T := (F ((c - star c) * (star β * (c - star c) - c)) : V →ₗ[ℂ] V).toAddMonoidHom)
+    (q := fun z : ZLattice.comap ℂ L (F (c - star c) : V →ₗ[ℂ] V) ⧸
+        L.submoduleOf (ZLattice.comap ℂ L (F (c - star c) : V →ₗ[ℂ] V)) ↦
+      exp (B z.out (F ((c - star c) * (star β * (c - star c) - c)) z.out)))
     fun x ↦ by
-      set y := Quotient.out (Submodule.Quotient.mk x : M ⧸ L.submoduleOf M)
-      have hy : F κ (y : V) ∈ L := (ZLattice.mem_comap ℂ L _).mp y.property
+      set y := Quotient.out (Submodule.Quotient.mk x :
+        ZLattice.comap ℂ L (F (c - star c) : V →ₗ[ℂ] V) ⧸
+          L.submoduleOf (ZLattice.comap ℂ L (F (c - star c) : V →ₗ[ℂ] V)))
+      have hy : F (c - star c) (y : V) ∈ L := (ZLattice.mem_comap ℂ L _).mp y.property
       have hyx : (y : V) - x ∈ L := by
-        have := (Submodule.Quotient.eq (L.submoduleOf M)).mp
+        have := (Submodule.Quotient.eq
+          (L.submoduleOf (ZLattice.comap ℂ L (F (c - star c) : V →ₗ[ℂ] V)))).mp
           (Submodule.Quotient.mk_out (Submodule.Quotient.mk x))
         simpa [y, Submodule.submoduleOf] using this
       rw [h.exp_apply_map_eq_of_sub_mem c hy hyx]
-      simp only [Badd, κ, AddMonoidHom.mk'_apply, LinearMap.toAddMonoidHom_coe,
+      simp only [Badd, AddMonoidHom.mk'_apply, LinearMap.toAddMonoidHom_coe,
         ContinuousLinearMap.coe_coe]
   rw [finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype] at hq
   exact hq.symm
@@ -207,7 +207,7 @@ theorem isSelfAdjoint_integral_poincareKernel_mul_conj_det_pow_four [FiniteDimen
   rw [key, isSelfAdjoint_iff, RCLike.star_def, map_pow]
   simp only [map_mul (starRingEnd ℂ), map_inv₀, map_pow, conj_ofReal, map_neg, map_one, map_sum,
     mul_pow, inv_pow]
-  rw [h.sum_conj_gaussFactor_pow_four c,
+  rw [h.sum_conj_gaussFactor_pow_four c κ rfl M rfl,
     h.conj_det_gramMatrix_pow_of_star_eq_neg b (by simp [κ]) ⟨2, rfl⟩]
 
 end TauCeti.IsHermitianAction
