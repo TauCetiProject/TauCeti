@@ -12,12 +12,10 @@ public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Functions
 
 import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
-import TauCeti.Analysis.MellinTransform
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Mellin
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Wronskian
-import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 
 /-!
 # The Laplace form of Weber's parabolic cylinder function
