@@ -11,6 +11,7 @@ import Mathlib.Algebra.AddConstMap.Basic
 import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.Topology.Instances.AddCircle.Defs
 import Mathlib.Topology.MetricSpace.Thickening
+import Mathlib.Topology.UnitInterval
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Topology.MetricSpace.Thickening
@@ -183,7 +184,7 @@ private theorem exists_pos_collar
     ∃ δ > 0, ∀ j < K, ∀ q : ℝ × ℝ, q.2 ∈ Ioo (-δ) (1 + δ) →
       ∃ p : ℝ × ℝ, p.2 ∈ Icc (-1 : ℝ) 2 ∧ φ (j / K) p = q := by
   have ht (j : ℕ) (hj : j < K) : (j : ℝ) / K ∈ Icc (0 : ℝ) 1 :=
-    (div_mem_Icc_and_add_one_div_mem_Icc_of_lt hj).1
+    unitInterval.div_mem (by positivity) (by positivity) (by exact_mod_cast hj.le)
   set T := ⋂ j ∈ Finset.range K, φ (j / K) '' (univ ×ˢ Ioo (-1 : ℝ) 2)
   have hT : IsOpen T := isOpen_biInter_finset fun j _ ↦
     (φ _).isOpenMap _ (isOpen_univ.prod isOpen_Ioo)
@@ -206,13 +207,7 @@ private theorem exists_pos_collar
     exact image_mono (prod_mono subset_rfl (Icc_subset_Ioo (by norm_num) (by norm_num))) hx'
   obtain ⟨δ, hδ, hδT⟩ := isCompact_Icc.exists_univ_prod_thickening_subset_open hT hper hsT
   refine ⟨δ, hδ, fun j hj q hq₂ ↦ ?_⟩
-  -- The `δ`-thickening of `[0, 1] = closedBall (1 / 2) (1 / 2)` is `(-δ, 1 + δ)`.
-  have hthick : Metric.thickening δ (Icc (0 : ℝ) 1) = Ioo (-δ) (1 + δ) := by
-    rw [show Icc (0 : ℝ) 1 = Metric.closedBall (1 / 2) (1 / 2) by
-        rw [Real.closedBall_eq_Icc]; norm_num,
-      thickening_closedBall hδ (by norm_num), Real.ball_eq_Ioo]
-    congr 1 <;> ring
-  have hq : q ∈ T := hδT ⟨mem_univ _, by rwa [hthick]⟩
+  have hq : q ∈ T := hδT ⟨mem_univ _, by rwa [Real.thickening_Icc hδ zero_le_one, zero_sub]⟩
   simp only [T, mem_iInter, Finset.mem_range] at hq
   obtain ⟨p, hp, hpq⟩ := hq j hj
   exact ⟨p, Ioo_subset_Icc_self hp.2, hpq⟩
@@ -232,7 +227,10 @@ private theorem exists_pos_forall_stripTwistChain_two_mul
   obtain ⟨δ, hδ, hcollar⟩ := exists_pos_collar hadd hS (N + 1)
   refine ⟨N + 1, N.succ_pos, δ, hδ, fun j hj q hq ↦ ?_⟩
   obtain ⟨p, hp, hpq⟩ := hcollar j hj q hq
-  obtain ⟨hs, ht⟩ := div_mem_Icc_and_add_one_div_mem_Icc_of_lt hj
+  have hs : (j : ℝ) / ((N + 1 : ℕ) : ℝ) ∈ Icc (0 : ℝ) 1 :=
+    unitInterval.div_mem (by positivity) (by positivity) (by exact_mod_cast hj.le)
+  have ht : ((j : ℝ) + 1) / ((N + 1 : ℕ) : ℝ) ∈ Icc (0 : ℝ) 1 :=
+    unitInterval.div_mem (by positivity) (by positivity) (by exact_mod_cast hj)
   have hst : |((j : ℝ) + 1) / ((N + 1 : ℕ) : ℝ) - j / ((N + 1 : ℕ) : ℝ)| < η := by
     rw [← sub_div, add_sub_cancel_left, abs_of_pos (by positivity)]
     simpa using hN
