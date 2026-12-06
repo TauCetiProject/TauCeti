@@ -11,18 +11,18 @@ public import Mathlib.RingTheory.PowerSeries.Expand
 public import TauCeti.RingTheory.FormalGroup.Height.Basic
 -- Proof-only: the residue field, base change of formal group laws and of `[n]`, the Frobenius
 -- factorization of homomorphisms, the coordinate of an isomorphism and lifts of coordinates,
--- the derivative of a homomorphism, substitution modulo an ideal, square-zero reductions,
--- injectivity of expansion, the first-order Taylor formula and the derivative of a base change.
+-- the derivative of a homomorphism, substitution of a series congruent to an expanded
+-- coordinate, square-zero reductions, the first-order Taylor formula and the derivative of a
+-- base change.
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.RingTheory.FormalGroup.BaseChange
 import TauCeti.RingTheory.FormalGroup.CoordinateChange.Basic
 import TauCeti.RingTheory.FormalGroup.Frobenius.Factorization
 import TauCeti.RingTheory.FormalGroup.Logarithm.Basic
 import TauCeti.RingTheory.FormalGroup.NSMul.BaseChange
-import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Coordinate.Expand
 import TauCeti.RingTheory.PowerSeries.Coordinate.Lifting
 import TauCeti.RingTheory.PowerSeries.Derivative
-import TauCeti.RingTheory.PowerSeries.Expand
 import TauCeti.RingTheory.PowerSeries.Ideal
 import TauCeti.RingTheory.PowerSeries.Substitution
 
@@ -100,35 +100,6 @@ private theorem coeff_map_mul_eq_zero {D : A⟦X⟧} {I J : Ideal A} (hD : ∀ k
   rw [coeff_map, ← map_mul, Ideal.Quotient.eq_zero_iff_mem]
   exact Ideal.mul_mem_mul_rev hy (hD e)
 
-/-- The last step of the rigidity argument. Let `D` have coefficients in `J`, and let `φ` be
-congruent modulo `I` to a formal coordinate `u` composed with `X ↦ X ^ q`. If `D ∘ φ` vanishes
-modulo `I J`, then so does `D`. -/
-private theorem map_eq_zero_of_subst_eq_zero {D φ : A⟦X⟧} {I J : Ideal A} (hφs : HasSubst φ)
-    {q : ℕ} (hq : q ≠ 0) (u : FormalCoordinate A)
-    (hφ : ∀ k, coeff k (φ - expand q hq u.toPowerSeries) ∈ I) (hD : ∀ k, coeff k D ∈ J)
-    (h : (D.map (Ideal.Quotient.mk (I * J))).subst (φ.map (Ideal.Quotient.mk (I * J))) = 0) :
-    D.map (Ideal.Quotient.mk (I * J)) = 0 := by
-  set π := Ideal.Quotient.mk (I * J)
-  -- `D ∘ φ` only sees `φ` modulo `I`, where it is `u (X ^ q)`.
-  have hu0 : constantCoeff (expand q hq u.toPowerSeries) = 0 := by
-    rw [constantCoeff_expand, u.constantCoeff_toPowerSeries]
-  have hcongr : ((D.map π).subst (φ.map π) : (A ⧸ I * J)⟦X⟧) =
-      (D.map π).subst ((expand q hq u.toPowerSeries).map π) :=
-    MvPowerSeries.subst_eq_subst_of_coeff_mem (HasSubst.const (hφs.map π))
-      (HasSubst.const ((HasSubst.of_constantCoeff_zero' hu0).map π)) (J := I.map π)
-      (fun _ e ↦ by
-        rw [← coeff_def rfl, ← map_sub, coeff_map]
-        exact Ideal.mem_map_of_mem π (hφ _))
-      (fun e x hx ↦ by rw [← coeff_def rfl]; exact coeff_map_mul_eq_zero hD _ hx)
-  rw [hcongr, map_expand, ← FormalCoordinate.toPowerSeries_map] at h
-  -- `X ↦ X ^ q` and substitution of the coordinate `u` are both injective.
-  set v := FormalCoordinate.map π u
-  have hd0 : v.substAlgEquiv (D.map π) = 0 := by
-    refine expand_injective q hq ?_
-    rw [FormalCoordinate.substAlgEquiv_apply, map_zero]
-    exact (expand_subst q hq v.hasSubst _).trans h
-  rwa [map_eq_zero_iff _ v.substAlgEquiv.injective] at hd0
-
 /-- One step of the rigidity argument: if `f ≡ g` modulo `J ⊆ I`, then `f ≡ g` modulo `I J`. -/
 private theorem coeff_sub_mem_mul (f g : FormalGroupHom F G) {I J : Ideal A} (hJI : J ≤ I)
     (φ : FormalGroupHom F F) (ψ : FormalGroupHom G G) (hψ : coeff 1 ψ.toPowerSeries ∈ I)
@@ -173,8 +144,14 @@ private theorem coeff_sub_mem_mul (f g : FormalGroupHom F G) {I J : Ideal A} (hJ
     (sq_map_eq_zero_of_coeff_mem π (Ideal.mk_ker.ge.trans' (Ideal.mul_mono_left hJI)) hfg),
     hTaylor, add_zero, sub_self] at hsubπ
   rw [← hd] at hsubπ
-  simpa [hd, ← Ideal.Quotient.eq_zero_iff_mem] using
-    congrArg (coeff k) (map_eq_zero_of_subst_eq_zero φ.hasSubst hq u hφ hfg hsubπ)
+  -- Modulo `I`, hence modulo the image of `I` in `B`, the series `φ` is `u (X ^ q)`.
+  have hφπ (e : ℕ) : coeff e (φ.toPowerSeries.map π -
+      expand q hq (FormalCoordinate.map π u).toPowerSeries) ∈ I.map π := by
+    rw [FormalCoordinate.toPowerSeries_map, ← map_expand, ← map_sub, coeff_map]
+    exact Ideal.mem_map_of_mem π (hφ e)
+  simpa [hd, ← Ideal.Quotient.eq_zero_iff_mem] using congrArg (coeff k)
+    ((FormalCoordinate.map π u).eq_zero_of_subst_eq_zero hq (φ.hasSubst.map π) hφπ
+      (fun e _ hx ↦ coeff_map_mul_eq_zero hfg e hx) hsubπ)
 
 /-- **Rigidity of homomorphisms of formal group laws.** Let `A` be `I`-adically Hausdorff, and let
 `φ` and `ψ` be endomorphisms of `F` and `G` such that the linear coefficient of `ψ` lies in `I` and
