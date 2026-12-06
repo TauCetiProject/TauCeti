@@ -178,13 +178,9 @@ theorem AlgEquiv.eq_of_eq_on_basis {K F E ι : Type*} [Field K] [Field F] [Field
     (b : Module.Basis ι K F) (g : E ≃ₐ[K] E)
     (hg : ∀ i, g (algebraMap F E (b i)) = algebraMap F E (b i)) (y : F) :
     g (algebraMap F E y) = algebraMap F E y := by
-  have hy : y ∈ Submodule.span K (Set.range b) := by rw [b.span_eq]; exact Submodule.mem_top
-  refine Submodule.span_induction ?_ (by simp) (fun y₁ y₂ _ _ hy₁ hy₂ ↦ by simp [hy₁, hy₂])
-    (fun r y₁ _ hy₁ ↦ by
-      rw [Algebra.smul_def, map_mul, map_mul, ← IsScalarTower.algebraMap_apply K F E,
-        g.commutes r, hy₁]) hy
-  rintro _ ⟨i, rfl⟩
-  exact hg i
+  have h : g.toLinearMap.comp (IsScalarTower.toAlgHom K F E).toLinearMap =
+      (IsScalarTower.toAlgHom K F E).toLinearMap := b.ext hg
+  exact LinearMap.congr_fun h y
 
 /-- **Restriction of scalars is continuous for the Krull topologies.** For any tower of fields
 `E / L / K` (possibly transcendental), `AlgEquiv.restrictScalarsHom K : Gal(E/L) →* Gal(E/K)`

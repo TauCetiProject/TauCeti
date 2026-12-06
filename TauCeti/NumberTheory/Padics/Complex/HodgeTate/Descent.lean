@@ -350,17 +350,9 @@ theorem eventually_twistedAction_eq [Module.Finite R T]
     have h1 : jL ((1 : PadicAlgCl p ≃ₐ[L] PadicAlgCl p)⁻¹) = 1 := by simp
     exact h1 ▸ (hcont.comp continuous_inv).continuousAt.tendsto
   filter_upwards [ht.eventually hfin] with g hg
-  ext x
-  have hx : x ∈ Submodule.span R (Set.range s) := by rw [hs]; exact Submodule.mem_top
-  refine Submodule.span_induction ?_ (by simp) (fun y z _ _ hy hz ↦ ?_)
-    (fun r y _ hy ↦ ?_) hx
-  · rintro _ ⟨i, rfl⟩
-    rw [twistedAction_apply, hg i, map_inv]
-    exact twist_mul_smul_twist_inv_mul_inv_smul (-u) (jL g) (f.val (s i))
-  · simp only [map_add] at hy hz ⊢
-    rw [hy, hz]
-  · simp only [map_smulₛₗ] at hy ⊢
-    rw [hy]
+  refine Subtype.ext (LinearMap.ext_on_range hs fun i ↦ ?_)
+  rw [twistedAction_apply, hg i, map_inv]
+  exact twist_mul_smul_twist_inv_mul_inv_smul (-u) (jL g) (f.val (s i))
 
 /-- A Hodge–Tate map is fixed by all `twistedAction g` if and only if it lies in
 `hodgeTateInvariants L ρ γ u`. -/
