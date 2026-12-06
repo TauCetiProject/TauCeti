@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pushforward
 public import TauCeti.Geometry.Symplectic.Manifold.Sphere.CapCompactification.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.Sphere.ProductCurve
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # The seed spheres of the capped manifold
@@ -22,7 +23,8 @@ the seeds.
 
 **The cap in `X′`.** The inclusion of the cap into `X′` is the partial diffeomorphism
 `TauCeti.IsStandardEnd.capMap` from `S² × S²` to `X′` with source the cap
-(`TauCeti.IsStandardEnd.capMap_source`). It is the canonical map of the gluing on the cap
+(`TauCeti.IsStandardEnd.capMap_source`) and target the image of the cap in `X′`
+(`TauCeti.IsStandardEnd.capMap_target`). It is the canonical map of the gluing on the cap
 (`TauCeti.IsStandardEnd.capMap_apply`), so it pulls the two-form of `X′` back to the product form
 `a • ω_FS ⊕ a • ω_FS` (`TauCeti.IsStandardEnd.eval₂_capCompactificationForm_capMap`), also along
 any smooth map with values in the cap (`TauCeti.IsStandardEnd.mpullback_capMap_comp`).
@@ -117,6 +119,13 @@ theorem capMap_source :
   simp only [capMap, PartialDiffeomorph.trans_source, PartialDiffeomorph.symm_toPartialEquiv,
     PartialEquiv.symm_source, PartialDiffeomorph.subtypeVal_target, mem_inter_iff, mem_preimage,
     IsLocalDiffeomorphOn.partialDiffeomorphOfInjOn_source, mem_univ, and_true]
+
+/-- The target of the inclusion of the cap is the image of the cap in the capped manifold. -/
+@[simp]
+theorem capMap_target :
+    (hφ.capMap hr hR₀ hrR hRa).target =
+      range (hφ.capGlueMap hr hR₀ hrR hRa).toOpenPartialHomeomorph.glueInr := by
+  simp [capMap, image_univ]
 
 /-- On the cap, the inclusion of the cap is the canonical map of the gluing. -/
 theorem capMap_apply {y : OnePoint ℂ × OnePoint ℂ} (hy : y ∈ polydiscCap (hrR.trans hRa)) :
@@ -320,7 +329,7 @@ theorem exists_compatible_isPseudoholomorphicAt_capMap (hσn : σ.IsNondegenerat
               ((SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)).prod
                 (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)))
               J (hφ.capMap hr hR₀ hrR hRa) y := by
-  have ha : 0 < a := pos_of_lt_sqrt_div_pi hR₀.le hRa
+  have ha : 0 < a := Real.pos_of_lt_sqrt_div Real.pi_pos hR₀.le hRa
   -- The product structure is compatible with the product form, a positive multiple of the
   -- Fubini–Study form being compatible with the complex structure in every tangent space.
   have hFS : (a • OnePoint.fubiniStudyForm).Compatible
@@ -365,19 +374,11 @@ theorem isPseudoholomorphic_capMap_prodMk_const
     (hw : w ∈ (OnePoint.areaDiscChart a).source → ρ ≤ ‖OnePoint.areaDiscChart a w‖) :
     IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J
       fun z ↦ hφ.capMap hr hR₀ hrR hRa (z, w) := isPseudoholomorphic_iff.2 fun z ↦ by
-  -- The map `z ↦ (z, w)` is pseudoholomorphic for the product structure, its components being the
-  -- identity and a constant.
-  have h : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))
-      ((SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)).prod
-        (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)))
-      fun z : OnePoint ℂ ↦ (z, w) :=
-    SmoothAlmostComplexStructure.isPseudoholomorphic_prod_iff.2
-      ⟨isPseudoholomorphic_id _, isPseudoholomorphic_const _ _ w⟩
   -- The leaf is the composite of the inclusion of the cap with `z ↦ (z, w)`.
   rw [← comp_def (hφ.capMap hr hR₀ hrR hRa) fun z ↦ (z, w)]
   exact IsPseudoholomorphicAt.comp (u := fun z ↦ (z, w)) (hJ (z, w)
     (prodMk_imp_norm_areaPolydiscChart_of_snd (fun _ _ h hs ↦ hs.trans h) hw z))
-      (isPseudoholomorphic_iff.1 h z)
+      (isPseudoholomorphic_iff.1 (isPseudoholomorphic_prodMk_const _ w) z)
 
 include hJ in
 /-- **The vertical leaves near infinity are pseudoholomorphic**: if the inclusion of the cap is
@@ -388,20 +389,11 @@ theorem isPseudoholomorphic_capMap_const_prodMk
     (hw : w ∈ (OnePoint.areaDiscChart a).source → ρ ≤ ‖OnePoint.areaDiscChart a w‖) :
     IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J
       fun z ↦ hφ.capMap hr hR₀ hrR hRa (w, z) := isPseudoholomorphic_iff.2 fun z ↦ by
-  -- The map `Prod.mk w` is pseudoholomorphic for the product structure, its components being a
-  -- constant and the identity.
-  have h : IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ))
-      ((SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)).prod
-        (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)))
-      (Prod.mk w) :=
-    SmoothAlmostComplexStructure.isPseudoholomorphic_prod_iff.2 <| by
-      rw [Prod.fst_comp_mk, Prod.snd_comp_mk, ← Function.const_def]
-      exact ⟨isPseudoholomorphic_const _ _ w, isPseudoholomorphic_id _⟩
   -- The leaf is the composite of the inclusion of the cap with `Prod.mk w`.
   rw [← comp_def (hφ.capMap hr hR₀ hrR hRa) (Prod.mk w)]
   exact IsPseudoholomorphicAt.comp (u := Prod.mk w) (hJ (w, z)
     (prodMk_imp_norm_areaPolydiscChart_of_fst (fun _ _ h hs ↦ hs.trans h) hw z))
-      (isPseudoholomorphic_iff.1 h z)
+      (isPseudoholomorphic_iff.1 (isPseudoholomorphic_const_prodMk _ w) z)
 
 include hJ in
 /-- **The horizontal sphere at infinity is pseudoholomorphic**: the seed `z ↦ capMap (z, ∞)` of

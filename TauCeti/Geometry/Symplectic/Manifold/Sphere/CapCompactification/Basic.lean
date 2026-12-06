@@ -14,6 +14,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.Opens
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
 public import TauCeti.Geometry.Symplectic.Manifold.Rescale
 import Mathlib.Topology.Maps.Proper.CompactlyGenerated
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Topology.ContinuousOn.ClosedGraph
 
 /-!
@@ -216,7 +217,8 @@ private theorem isCompact_setOf_mem_source_and_norm_le {ρ : ℝ} (hρ : ρ < �
     IsCompact {y | y ∈ (areaPolydiscChart a).source ∧ ‖areaPolydiscChart a y‖ ≤ ρ} := by
   have hsub : closedBall (0 : ℂ × ℂ) ρ ⊆ (areaPolydiscChart a).target := fun z hz ↦ by
     have hz' := (mem_closedBall_zero_iff.1 hz).trans_lt hρ
-    exact (mem_areaPolydiscChart_target (pos_of_lt_sqrt_div_pi (norm_nonneg z) hz')).2 hz'
+    exact (mem_areaPolydiscChart_target
+      (Real.pos_of_lt_sqrt_div Real.pi_pos (norm_nonneg z) hz')).2 hz'
   have h := (areaPolydiscChart a).toPartialEquiv.symm_image_eq_source_inter_preimage hsub
   have hK : IsCompact ((areaPolydiscChart a).source ∩ areaPolydiscChart a ⁻¹' closedBall 0 ρ) := by
     rw [← h]
@@ -551,7 +553,7 @@ theorem mpullback_capGlueMap_apply [IsManifold (𝓘(ℝ, ℂ).prod 𝓘(ℝ, �
       (SmoothForm.mpullback Subtype.val contMDiff_subtypeVal
         ((a • OnePoint.fubiniStudyForm).prod (a • OnePoint.fubiniStudyForm))).val y := by
   obtain ⟨h₁, -⟩ := (hφ.mem_capGlueMap_source hr hR₀ hrR hRa).1 hy
-  have ha : 0 < a := pos_of_lt_sqrt_div_pi hR₀.le hRa
+  have ha : 0 < a := Real.pos_of_lt_sqrt_div Real.pi_pos hR₀.le hRa
   ext v
   have hv : v = ![v 0, v 1] := by
     ext i
@@ -596,7 +598,8 @@ private theorem exists_glueInr_eq_glueInl {ρ : ℝ} (hrρ : r < ρ)
         (hφ.capGlueMap hr hR₀ hrR hRa).toOpenPartialHomeomorph.glueInl x := by
   have hzR : ‖φ.symm x‖ < R := x.property hxt
   have hzt : φ.symm x ∈ (areaPolydiscChart a).target :=
-    (mem_areaPolydiscChart_target (pos_of_lt_sqrt_div_pi hR₀.le hRa)).2 (hzR.trans hRa)
+    (mem_areaPolydiscChart_target (Real.pos_of_lt_sqrt_div Real.pi_pos hR₀.le hRa)).2
+      (hzR.trans hRa)
   have hinv : areaPolydiscChart a ((areaPolydiscChart a).symm (φ.symm x)) = φ.symm x :=
     (areaPolydiscChart a).right_inv hzt
   let y : polydiscCap (hrR.trans hRa) :=
@@ -740,8 +743,8 @@ theorem isNondegenerate_capCompactificationForm (hσn : σ.IsNondegenerate) :
     (hφ.capCompactificationForm hr hR₀ hrR hRa hσ).IsNondegenerate :=
   PartialDiffeomorph.isNondegenerate_glueForm_iff.2
     ⟨hσn.mpullback_subtype_val _,
-      (isSymplectic_prod_smul_fubiniStudyForm
-        (pos_of_lt_sqrt_div_pi hR₀.le hRa).ne').isNondegenerate.mpullback_subtype_val _⟩
+      (isSymplectic_prod_smul_fubiniStudyForm (Real.pos_of_lt_sqrt_div Real.pi_pos hR₀.le
+        hRa).ne').isNondegenerate.mpullback_subtype_val _⟩
 
 /-- **The capped manifold is symplectic**: if `σ` is symplectic, so is the glued two-form, the
 product form of `S²(a) × S²(a)` being symplectic. -/
@@ -750,7 +753,7 @@ theorem isSymplectic_capCompactificationForm (hσs : σ.IsSymplectic) :
   PartialDiffeomorph.isSymplectic_glueForm_iff.2
     ⟨hσs.mpullback_subtype_val _,
       (isSymplectic_prod_smul_fubiniStudyForm
-        (pos_of_lt_sqrt_div_pi hR₀.le hRa).ne').mpullback_subtype_val _⟩
+        (Real.pos_of_lt_sqrt_div Real.pi_pos hR₀.le hRa).ne').mpullback_subtype_val _⟩
 
 end IsStandardEnd
 
