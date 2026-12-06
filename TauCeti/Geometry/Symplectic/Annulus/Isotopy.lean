@@ -12,7 +12,7 @@ import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.FDeriv.Comp
-import TauCeti.Analysis.Calculus.FDeriv.Basic
+import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Geometry.Symplectic.Annulus.Block.AreaPreserving
 import TauCeti.Analysis.Calculus.PeriodicDeriv
@@ -87,17 +87,6 @@ variable {J : Set ℝ}
 
 variable {φ : ℝ → ℝ × ℝ ≃ₜ ℝ × ℝ} {K : ℕ}
 
-/-- The set of points of an open set `A` where a map `C¹` on `A` twists negatively,
-`∂_y X < 0`, is open. -/
-private theorem isOpen_setOf_fderiv_lt_zero {f : ℝ × ℝ → ℝ × ℝ} {A : Set (ℝ × ℝ)} (hA : IsOpen A)
-    (hf : ∀ q ∈ A, ContDiffAt ℝ 1 f q) :
-    IsOpen {q | q ∈ A ∧ (fderiv ℝ f q (0, 1)).1 < 0} := by
-  have hcont : ContinuousOn (fderiv ℝ f) A :=
-    ContDiffOn.continuousOn_fderiv_of_isOpen (fun q hq ↦ (hf q hq).contDiffWithinAt) hA le_rfl
-  exact hcont.isOpen_inter_preimage hA (isOpen_lt
-    (continuous_fst.comp ((ContinuousLinearMap.apply ℝ (ℝ × ℝ) ((0 : ℝ), (1 : ℝ))).continuous))
-    continuous_const)
-
 section Collar
 
 variable (hJ : IsOpen J)
@@ -116,7 +105,7 @@ private theorem factor_collar {j : ℕ} (hj : j < K) :
       ContDiffAt ℝ 3 (stripTwistChain φ 1 K (2 * j)) q ∧
       stripTwistChain φ 1 K (2 * j) (q + ((k : ℝ), 0)) =
         stripTwistChain φ 1 K (2 * j) q + ((k : ℝ), 0)) := by
-  obtain ⟨hs, ht⟩ := div_mem_Icc_of_lt hj
+  obtain ⟨hs, ht⟩ := stripTwistChain_div_mem_Icc hj
   have hJo : IsOpen (Prod.snd ⁻¹' J : Set (ℝ × ℝ)) := hJ.preimage continuous_snd
   refine ⟨hJo.inter (hJo.preimage (φ _).symm.continuous), fun q hq k ↦ ⟨?_, ?_, ?_⟩⟩
   · have h := symm_apply_add_intCast_of_apply_add_on_band (hdeck _ hs) k hq.2
@@ -154,14 +143,16 @@ private theorem exists_band_stripTwistChain
   have hB (j : ℕ) (hj : j < K) : IsOpen (B j) ∧ (∀ q ∈ B j, ∀ k : ℤ, q + ((k : ℝ), 0) ∈ B j) ∧
       univ ×ˢ Icc 0 1 ⊆ B j := by
     obtain ⟨hA, hAq⟩ := factor_collar hJ hφ hφs hdeck hj
-    refine ⟨isOpen_setOf_fderiv_lt_zero hA fun q hq ↦ (hAq q hq 0).2.1.of_le (by norm_num),
+    refine ⟨isOpen_inter_preimage_fderiv hA (by norm_num) (fun q hq ↦ (hAq q hq 0).2.1)
+      (isOpen_lt (continuous_fst.comp
+        (ContinuousLinearMap.apply ℝ (ℝ × ℝ) ((0 : ℝ), (1 : ℝ))).continuous) continuous_const),
       fun q hq k ↦ ⟨(hAq q hq.1 k).1, ?_⟩, fun q hq ↦ ⟨⟨h01 hq.2, ?_⟩, hneg j hj q hq⟩⟩
     · have hev : ∀ᶠ r in 𝓝 q, stripTwistChain φ 1 K (2 * j) (r + ((k : ℝ), 0)) =
           stripTwistChain φ 1 K (2 * j) r + ((k : ℝ), 0) :=
         eventually_of_mem (hA.mem_nhds hq.1) fun r hr ↦ (hAq r hr k).2.2
       rw [fderiv_add_eq_of_eventually_apply_add_eq_add hev]
       exact hq.2
-    · exact h01 (symm_mem_strip hS (div_mem_Icc_of_lt hj).1 hq).2
+    · exact h01 (symm_mem_strip hS (stripTwistChain_div_mem_Icc hj).1 hq).2
   have hW : IsOpen W := isOpen_biInter_finset fun j hj ↦ (hB j (Finset.mem_range.1 hj)).1
   have hWper (x y : ℝ) (k : ℤ) (h : (x, y) ∈ W) : (x + k, y) ∈ W := by
     simp only [W, mem_iInter₂] at h ⊢
@@ -204,6 +195,8 @@ private theorem stripClosingDefect_stripTwistChain {c : ℝ} (hK : 0 < K)
     (hline : ∀ t ∈ Icc (0 : ℝ) 1, ∀ y ∈ ({0, 1} : Set ℝ), φ t '' {p | p.2 = y} = {p | p.2 = y})
     {y : ℝ} (hy : y ∈ ({0, 1} : Set ℝ)) (x : ℝ) :
     stripClosingDefect (stripTwistChain φ c K) (2 * K) x (fun _ ↦ y) = (φ 1 (x, y)).1 - x := by
+  -- `z` is the orbit of `(x, y)` under the factors, defined by `Nat.rec`, so its initial value
+  -- `z 0 = (x, y)` and its recursion `z (k + 1) = F_k (z k)` hold by `rfl`.
   set z : ℕ → ℝ × ℝ := fun k ↦ Nat.rec (x, y) (fun k zk ↦ stripTwistChain φ c K k zk) k
   have hz : ∀ k < 2 * K, z (k + 1) = stripTwistChain φ c K k (z k) := fun _ _ ↦ rfl
   have hy01 : (x, y) ∈ univ ×ˢ Icc (0 : ℝ) 1 := by

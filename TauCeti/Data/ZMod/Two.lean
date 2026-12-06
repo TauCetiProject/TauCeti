@@ -114,7 +114,8 @@ parities of the values alternate around `ℤ/n`, including across `n - 1 ↦ 0`.
 theorem even_val_add_one_of_odd_val (hn : Even n) {k : ZMod n} (hk : Odd k.val) :
     Even (k + 1).val := by
   rcases n.eq_zero_or_pos with rfl | hpos
-  · exact Int.natAbs_even.2 (Int.natAbs_odd.1 hk).add_one
+  · -- By definition `ZMod 0` is `ℤ` and `ZMod.val` is `Int.natAbs` there.
+    exact Int.natAbs_even.2 (Int.natAbs_odd.1 hk).add_one
   · have : NeZero n := ⟨hpos.ne'⟩
     have : Fact (1 < n) := ⟨by obtain ⟨m, rfl⟩ := hn; omega⟩
     rw [val_add, val_one]
