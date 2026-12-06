@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Average
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.L1Projection
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
+import TauCeti.Analysis.Normed.Group.NullSequence
 import TauCeti.Analysis.Normed.Module.Dual.Norming
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
@@ -91,6 +92,13 @@ nonnegative as soon as its integrals over the `m`-measurable subsets of the piec
 * conditional monotone convergence
   (`TauCeti.IsRelativeCondExp.ae_monotone_and_tendsto_of_monotone`).
 
+If `μ.trim hm` is σ-finite, the tail infima of a nonnegative sequence and the tail suprema
+`⨆ j, ‖f (n + j) - F‖` of a dominated sequence have relative conditional expectations, and
+monotone convergence applied to them gives the conditional Fatou lemma
+(`TauCeti.IsRelativeCondExp.ae_ofReal_le_liminf`) and conditional dominated convergence
+(`TauCeti.IsRelativeCondExp.ae_tendsto_of_dominated_convergence`). The dominating function need
+only be σ-integrable with respect to `m` (`TauCeti.SigmaIntegrable.mono'`).
+
 When `μ.trim hm` is σ-finite, conditional Jensen holds for convex lower semicontinuous functions
 (`TauCeti.IsRelativeCondExp.ae_comp_le_of_convexOn`): on each piece of a common cover, `g` and
 `k` agree with Mathlib's conditional expectations of `f` and `φ ∘ f` for the restricted measure,
@@ -121,6 +129,9 @@ and Mathlib's conditional Jensen inequality compares `φ ∘ g` with `k`.
 * `TauCeti.IsRelativeCondExp.ae_le`, `TauCeti.IsRelativeCondExp.ae_norm_le`: order preservation
   and the norm inequality.
 * `TauCeti.IsRelativeCondExp.ae_monotone_and_tendsto_of_monotone`: conditional monotone
+  convergence.
+* `TauCeti.IsRelativeCondExp.ae_ofReal_le_liminf`: conditional Fatou lemma.
+* `TauCeti.IsRelativeCondExp.ae_tendsto_of_dominated_convergence`: conditional dominated
   convergence.
 * `TauCeti.IsRelativeCondExp.ae_comp_le_of_convexOn`: conditional Jensen inequality.
 
@@ -235,6 +246,13 @@ theorem SigmaIntegrable.aestronglyMeasurable (hf : SigmaIntegrable m f μ) :
   obtain ⟨A, -, hAU, hfA⟩ := hf
   rw [← Measure.restrict_univ (μ := μ), ← hAU]
   exact aestronglyMeasurable_iUnion_iff.2 fun n ↦ (hfA n).aestronglyMeasurable
+
+/-- An almost everywhere strongly measurable function whose norm is almost everywhere bounded by a
+real function σ-integrable with respect to `m` is σ-integrable with respect to `m`. -/
+theorem SigmaIntegrable.mono' {b : α → ℝ} (hb : SigmaIntegrable m b μ)
+    (hf : AEStronglyMeasurable f μ) (hfb : ∀ᵐ x ∂μ, ‖f x‖ ≤ b x) : SigmaIntegrable m f μ := by
+  obtain ⟨A, hA, hAU, hbA⟩ := hb
+  exact ⟨A, hA, hAU, fun n ↦ (hbA n).mono' hf.restrict (ae_restrict_of_ae hfb)⟩
 
 /-- A function that is almost everywhere finitely strongly measurable for the trimmed measure
 `μ.trim hm`, that is, equal outside an `m`-measurable `μ`-null set (i.e. `μ.trim hm`-a.e.) to a
@@ -843,6 +861,123 @@ theorem ae_comp_le_of_convexOn [SigmaFinite (μ.trim hm)] {f g : α → E} {k : 
     hφ_cvx.map_condExp_le hm hφ_cont (ae_restrict_of_ae hfs) hs (hfC n).1 (hfC n).2]
     with x h₁ h₂ h₃
   simpa only [Function.comp_apply, h₁, h₂] using h₃
+
+/-- **Conditional Fatou lemma.** Let `μ.trim hm` be σ-finite and let `f n` be almost everywhere
+nonnegative real functions, σ-integrable with respect to `m`, with relative conditional
+expectations `g n`. If `F` is σ-integrable with respect to `m` with relative conditional expectation
+`G`, and `F ≤ liminf f n` almost everywhere in `ℝ≥0∞`, then `G ≤ liminf g n` almost everywhere in
+`ℝ≥0∞`. -/
+theorem ae_ofReal_le_liminf [SigmaFinite (μ.trim hm)] {f g : ℕ → α → ℝ} {F G : α → ℝ}
+    (hG : IsRelativeCondExp hm μ F G) (hg : ∀ n, IsRelativeCondExp hm μ (f n) (g n))
+    (hf : ∀ n, SigmaIntegrable m (f n) μ) (hF : SigmaIntegrable m F μ) (hf0 : ∀ n, 0 ≤ᵐ[μ] f n)
+    (hFf : ∀ᵐ x ∂μ, ENNReal.ofReal (F x) ≤ liminf (fun n ↦ ENNReal.ofReal (f n x)) atTop) :
+    ∀ᵐ x ∂μ, ENNReal.ofReal (G x) ≤ liminf (fun n ↦ ENNReal.ofReal (g n x)) atTop := by
+  -- The tail infima `h n` of `f`, capped by the positive part `F'` of `F`, increase to `F'`.
+  set F' : α → ℝ := fun x ↦ max (F x) 0
+  set h : ℕ → α → ℝ := fun n x ↦ min (F' x) (⨅ k, f (k + n) x)
+  have hf0' : ∀ᵐ x ∂μ, ∀ n, 0 ≤ f n x := ae_all_iff.2 hf0
+  have hbdd {x : α} (hx : ∀ n, 0 ≤ f n x) (n : ℕ) : BddBelow (range fun k ↦ f (k + n) x) :=
+    ⟨0, forall_mem_range.2 fun k ↦ hx (k + n)⟩
+  have hF'σ : SigmaIntegrable m F' μ := hF.norm.mono'
+    (hF.aestronglyMeasurable.aemeasurable.max aemeasurable_const).aestronglyMeasurable
+    (ae_of_all _ fun x ↦ (Real.norm_of_nonneg (le_max_right _ _)).trans_le
+      (max_le (Real.le_norm_self _) (norm_nonneg _)))
+  have hh0 : ∀ᵐ x ∂μ, ∀ n, 0 ≤ h n x := hf0'.mono fun x hx n ↦
+    le_min (le_max_right _ _) (Real.iInf_nonneg fun k ↦ hx (k + n))
+  have hhσ (n : ℕ) : SigmaIntegrable m (h n) μ := hF'σ.mono'
+    (hF'σ.aestronglyMeasurable.aemeasurable.min (AEMeasurable.iInf fun k ↦
+      (hf (k + n)).aestronglyMeasurable.aemeasurable)).aestronglyMeasurable
+    (hh0.mono fun x hx ↦ (Real.norm_of_nonneg (hx n)).trans_le (min_le_left _ _))
+  have hhf : ∀ᵐ x ∂μ, ∀ n k, h n x ≤ f (k + n) x :=
+    hf0'.mono fun x hx n k ↦ (min_le_right _ _).trans (ciInf_le (hbdd hx n) k)
+  have hmono : ∀ᵐ x ∂μ, Monotone fun n ↦ h n x := hf0'.mono fun x hx ↦
+    monotone_nat_of_le_succ fun n ↦ min_le_min le_rfl <| le_ciInf fun k ↦
+      (ciInf_le (hbdd hx n) (k + 1)).trans_eq (by rw [add_right_comm, add_assoc])
+  have hlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ h n x) atTop (𝓝 (F' x)) := by
+    filter_upwards [hFf, hh0] with x hxF hx0
+    -- In `ℝ≥0∞`, the tail infima increase to `liminf f n ≥ F'`.
+    have hmono' : Monotone fun n ↦ ⨅ k, ENNReal.ofReal (f (k + n) x) :=
+      monotone_nat_of_le_succ fun n ↦ le_iInf fun k ↦
+        (iInf_le _ (k + 1)).trans_eq (by rw [add_right_comm, add_assoc])
+    have hF'le : ENNReal.ofReal (F' x) ≤ ⨆ n, ⨅ k, ENNReal.ofReal (f (k + n) x) := by
+      rw [liminf_eq_iSup_iInf_of_nat' (u := fun n ↦ ENNReal.ofReal (f n x))] at hxF
+      simpa [F', ENNReal.ofReal_max] using hxF
+    have hten : Tendsto (fun n ↦ ENNReal.ofReal (h n x)) atTop (𝓝 (ENNReal.ofReal (F' x))) := by
+      have := (tendsto_const_nhds (x := ENNReal.ofReal (F' x))).min (tendsto_atTop_iSup hmono')
+      rw [min_eq_left hF'le] at this
+      exact this.congr fun n ↦ by rw [ENNReal.ofReal_min, ENNReal.ofReal_iInf]
+    have := (ENNReal.tendsto_toReal ENNReal.ofReal_ne_top).comp hten
+    rw [ENNReal.toReal_ofReal (le_max_right _ _)] at this
+    exact this.congr fun n ↦ ENNReal.toReal_ofReal (hx0 n)
+  -- By conditional monotone convergence, the expectations `H n` of `h n` increase to an
+  -- expectation `G'` of `F'`, and `H n ≤ g (k + n)` by order preservation.
+  obtain ⟨G', hG'⟩ := hF'σ.exists_isRelativeCondExp hm
+  choose H hH using fun n ↦ (hhσ n).exists_isRelativeCondExp hm
+  have hHG' := ae_monotone_and_tendsto_of_monotone hG' hH (fun n ↦ (hhσ n).aestronglyMeasurable)
+    (hhσ 0) hF'σ hmono hlim
+  have hHg : ∀ᵐ x ∂μ, ∀ n k, H n x ≤ g (k + n) x := ae_all_iff.2 fun n ↦ ae_all_iff.2 fun k ↦
+    (hH n).ae_le (hg (k + n)) (hhσ n) (hf (k + n)) (hhf.mono fun x hx ↦ hx n k)
+  have hGG' : G ≤ᵐ[μ] G' := hG.ae_le hG' hF hF'σ (ae_of_all _ fun x ↦ le_max_left _ _)
+  filter_upwards [hHG', hHg, hGG'] with x hx hxg hxG
+  rw [liminf_eq_iSup_iInf_of_nat' (u := fun n ↦ ENNReal.ofReal (g n x))]
+  exact (ENNReal.ofReal_le_ofReal hxG).trans <| le_of_tendsto'
+    ((ENNReal.continuous_ofReal.tendsto _).comp hx.2) fun n ↦
+      le_iSup_of_le n (le_iInf fun k ↦ ENNReal.ofReal_le_ofReal (hxg n k))
+
+/-- **Conditional dominated convergence.** Let `μ.trim hm` be σ-finite and let `f n` be almost
+everywhere strongly measurable functions converging almost everywhere to `F`, with
+`‖f n‖ ≤ bound` almost everywhere for a real function `bound` that is σ-integrable with respect to
+`m`. If `g n` is a relative conditional expectation of `f n` and `G` one of `F`, then `g n`
+converges almost everywhere to `G`. -/
+theorem ae_tendsto_of_dominated_convergence [SigmaFinite (μ.trim hm)] {f g : ℕ → α → E}
+    {F G : α → E} {bound : α → ℝ} (hG : IsRelativeCondExp hm μ F G)
+    (hg : ∀ n, IsRelativeCondExp hm μ (f n) (g n)) (hfm : ∀ n, AEStronglyMeasurable (f n) μ)
+    (hbound : SigmaIntegrable m bound μ) (hfb : ∀ n, ∀ᵐ x ∂μ, ‖f n x‖ ≤ bound x)
+    (hlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ f n x) atTop (𝓝 (F x))) :
+    ∀ᵐ x ∂μ, Tendsto (fun n ↦ g n x) atTop (𝓝 (G x)) := by
+  -- the good set, where the domination and the convergence hold
+  set P : α → Prop := fun x ↦ (∀ n, ‖f n x‖ ≤ bound x) ∧ Tendsto (fun n ↦ f n x) atTop (𝓝 (F x))
+  have hP : ∀ᵐ x ∂μ, P x := (ae_all_iff.2 hfb).and hlim
+  have hFb {x : α} (hx : P x) : ‖F x‖ ≤ bound x := le_of_tendsto' hx.2.norm hx.1
+  have hFm : AEStronglyMeasurable F μ := aestronglyMeasurable_of_tendsto_ae _ hfm hlim
+  have hfF {x : α} (hx : P x) (n : ℕ) : ‖f n x - F x‖ ≤ 2 * bound x := by
+    linarith [norm_sub_le (f n x) (F x), hx.1 n, hFb hx]
+  have h2b : SigmaIntegrable m (fun x ↦ 2 * bound x) μ := hbound.smul (2 : ℝ)
+  -- The tail suprema `D N` of `‖f n - F‖` decrease to `0` and are dominated by `2 * bound`.
+  set D : ℕ → α → ℝ := fun N x ↦ ⨆ j, ‖f (N + j) x - F x‖
+  have hD0 (N : ℕ) (x : α) : 0 ≤ D N x := Real.iSup_nonneg fun _ ↦ norm_nonneg _
+  have hbdd {x : α} (hx : P x) (N : ℕ) : BddAbove (range fun j ↦ ‖f (N + j) x - F x‖) :=
+    ⟨2 * bound x, forall_mem_range.2 fun j ↦ hfF hx (N + j)⟩
+  have hDσ (N : ℕ) : SigmaIntegrable m (-D N) μ := h2b.mono'
+    (AEMeasurable.iSup fun j ↦ ((hfm (N + j)).sub hFm).norm.aemeasurable).aestronglyMeasurable.neg
+    (hP.mono fun x hx ↦ by
+      rw [Pi.neg_apply, norm_neg, Real.norm_of_nonneg (hD0 N x)]
+      exact ciSup_le fun j ↦ hfF hx (N + j))
+  have hmono : ∀ᵐ x ∂μ, Monotone fun N ↦ (-D N) x := hP.mono fun x hx ↦
+    monotone_nat_of_le_succ fun N ↦ neg_le_neg <| ciSup_le fun j ↦
+      (le_ciSup (hbdd hx N) (j + 1)).trans_eq' (by rw [add_right_comm, add_assoc])
+  have hDlim : ∀ᵐ x ∂μ, Tendsto (fun N ↦ (-D N) x) atTop (𝓝 ((0 : α → ℝ) x)) :=
+    hP.mono fun x hx ↦ by simpa using hx.2.tendsto_iSup_norm_add_sub.neg
+  -- By conditional monotone convergence, the expectations `-K N` of `D N` decrease to `0`.
+  choose K hK using fun N ↦ (hDσ N).exists_isRelativeCondExp hm
+  have hKlim := ae_monotone_and_tendsto_of_monotone isRelativeCondExp_zero hK
+    (fun N ↦ (hDσ N).aestronglyMeasurable) (hDσ 0) (integrable_zero α ℝ μ).sigmaIntegrable
+    hmono hDlim
+  -- The norm inequality and order preservation give `‖g N - G‖ ≤ -K N`.
+  have hgG (N : ℕ) : ∀ᵐ x ∂μ, ‖g N x - G x‖ ≤ -K N x := by
+    have hσ : SigmaIntegrable m (f N - F) μ :=
+      h2b.mono' ((hfm N).sub hFm) (hP.mono fun x hx ↦ hfF hx N)
+    obtain ⟨L, hL⟩ := hσ.norm.exists_isRelativeCondExp hm
+    have hfσ (n : ℕ) : SigmaIntegrable m (f n) μ := hbound.mono' (hfm n) (hfb n)
+    have hFσ : SigmaIntegrable m F μ := hbound.mono' hFm (hP.mono fun x hx ↦ hFb hx)
+    have hfD : (fun x ↦ ‖(f N - F) x‖) ≤ᵐ[μ] -(-D N) := hP.mono fun x hx ↦ by
+      simpa [D] using le_ciSup (hbdd hx N) 0
+    filter_upwards [((hg N).sub hG (hfσ N) hFσ).ae_norm_le hL hσ,
+      hL.ae_le (hK N).neg hσ.norm (hDσ N).neg hfD] with x h₁ h₂
+    exact h₁.trans h₂
+  filter_upwards [hKlim, ae_all_iff.2 hgG] with x hx hxg
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  exact squeeze_zero (fun N ↦ norm_nonneg _) hxg (by simpa using hx.2.neg)
 
 end IsRelativeCondExp
 
