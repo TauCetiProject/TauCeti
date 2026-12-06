@@ -120,8 +120,9 @@ theorem floorWeylElement_inv (a : Fin ϱ) (c : Rˣ) :
     (floorWeylElement T a c)⁻¹ = floorWeylElement T a (star c) := by
   set w := splitWeylElement a (fun _ : Fin ϱ ↦ c) T
   -- `star` of the constant family `c` is, by definition, the constant family `star c`.
+  have hstar : (star fun _ : Fin ϱ ↦ c) = fun _ ↦ star c := rfl
   have hw : splitWeylElement a (fun _ : Fin ϱ ↦ star c) T = w⁻¹ := by
-    rw [splitWeylElement_inv]; rfl
+    rw [splitWeylElement_inv, hstar]
   -- `w_{a+1}(star c) = w⁻¹ w_a(star c)` with `w_a(star c) ∈ H_a`, so `w` commutes with it.
   have hsucc : splitWeylElement ((a : ℕ) + 1) (fun _ : Fin ϱ ↦ star c) T =
       w⁻¹ * floorWeylElement T a (star c) := by
@@ -130,9 +131,7 @@ theorem floorWeylElement_inv (a : Fin ϱ) (c : Rˣ) :
     rw [hsucc]
     exact (Commute.inv_right (Commute.refl w)).mul_right
       (commute_splitWeylElement _ (floorWeylElement_mem_floorFixingSubgroup a (star c)))
-  rw [floorWeylElement, _root_.mul_inv_rev, inv_inv, splitWeylElement_inv]
-  -- Again `star` of the constant family `c` is the constant family `star c`.
-  change splitWeylElement ((a : ℕ) + 1) (fun _ : Fin ϱ ↦ star c) T * w = _
-  rw [floorWeylElement, hw, inv_inv, hcomm.eq]
+  rw [floorWeylElement, _root_.mul_inv_rev, inv_inv, splitWeylElement_inv, hstar,
+    floorWeylElement, hw, inv_inv, hcomm.eq]
 
 end TauCeti
