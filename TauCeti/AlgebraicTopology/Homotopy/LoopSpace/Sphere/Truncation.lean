@@ -72,26 +72,12 @@ coefficients `k`, the normalized cubical chains on the Moore loops at any point 
 element of cohomological degree `-j (n - 1)` for every `j`: their homology in that degree is `k`. -/
 theorem cubicalChainGrading_mooreLoopSpace_sphere_ne_bot (j : ℕ) :
     cubicalChainGrading (MooreLoopSpace (sphere (0 : E) 1) x) k (-((j * (n - 1) : ℕ) : ℤ)) ≠
-      ⊥ := by
-  intro hbot
-  -- Every chain of dimension `j (n - 1)` vanishes, since its image in the algebra does.
-  have : Subsingleton (NormalizedCubicalChain (MooreLoopSpace (sphere (0 : E) 1) x) k
-      (j * (n - 1))) := by
-    refine ⟨fun y y' ↦ DirectSum.of_injective (β := fun i ↦
-      NormalizedCubicalChain (MooreLoopSpace (sphere (0 : E) 1) x) k i) (j * (n - 1)) ?_⟩
-    have hy := cubicalChainLof_mem _ k y
-    have hy' := cubicalChainLof_mem _ k y'
-    rw [hbot, Submodule.mem_bot] at hy hy'
-    exact hy.trans hy'.symm
-  -- So the cubical homology in that degree vanishes, while it is isomorphic to `k`.
-  have hzero : IsZero (((normalizedCubicalChainComplex k).obj
-      (TopCat.of (MooreLoopSpace (sphere (0 : E) 1) x))).homology (j * (n - 1))) :=
-    ShortComplex.isZero_homology_of_isZero_X₂ _ (ModuleCat.isZero_of_subsingleton
-      (ModuleCat.of k (NormalizedCubicalChain (MooreLoopSpace (sphere (0 : E) 1) x) k
-        (j * (n - 1)))))
-  have hk := (hzero.of_iso ((singularHomologyMooreLoopSpaceSphereIso hE hn x k j).symm ≪≫
-    singularCubicalHomologyIso k _ _))
-  exact not_subsingleton k (ModuleCat.isZero_iff_subsingleton.1 hk)
+      ⊥ :=
+  -- The cubical homology in that degree is isomorphic to `k`, so it is not zero.
+  cubicalChainGrading_ne_bot_of_not_isZero_homology _ fun hzero ↦ not_subsingleton k
+    (ModuleCat.isZero_iff_subsingleton.1 (hzero.of_iso
+      ((singularHomologyMooreLoopSpaceSphereIso hE hn x k j).symm ≪≫
+        singularCubicalHomologyIso k _ _)))
 
 /-- **The stupid truncations of the chains on the loops of a sphere are not sub-DG modules.** For
 the unit sphere `Sⁿ`, `n ≥ 2`, of an `(n + 1)`-dimensional real normed space, nontrivial

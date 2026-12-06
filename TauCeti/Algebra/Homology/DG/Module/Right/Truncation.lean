@@ -603,8 +603,7 @@ def stupidTruncGESubmodule (m : ℤ) : Submodule R M where
   carrier := {x | ∀ p < m, (decompose M.grading x p : M) = 0}
   add_mem' {x y} hx hy p hp := by simp [decompose_add, hx p hp, hy p hp]
   zero_mem' := by simp
-  smul_mem' r x hx p hp := by
-    rw [decompose_smul, DirectSum.smul_apply, Submodule.coe_smul, hx p hp, smul_zero]
+  smul_mem' r x hx p hp := by simp [decompose_smul, DirectSum.smul_apply, hx p hp]
 
 /-- Membership in `σ^{≥ m} M`: the components of degree below `m` vanish. -/
 theorem mem_stupidTruncGESubmodule {m : ℤ} {x : M} :
