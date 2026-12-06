@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.Basic
+import Mathlib.Analysis.InnerProductSpace.Convex
 import Mathlib.Analysis.Normed.Affine.AddTorsor
+import TauCeti.Analysis.Convex.StrictConvexBetween
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Module.Ball.Touching
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
-import TauCeti.Geometry.Euclidean.MidpointBall
 import TauCeti.Topology.Connected.Basic
 import TauCeti.Topology.MetricSpace.Pseudo.Lemmas
 
@@ -454,11 +455,12 @@ theorem exists_pos_mul_le_sub_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv (hR : 0
   exact ⟨κ * (u x₀ - M), mul_pos hκ (sub_pos.mpr hMu), R / 4, by positivity,
     h a b c u y x₀ M hx₀ ha htr hb hcγ hcd hcont hsub (fun x hx ↦ (hlt x hx).le) hsign hM⟩
 
-/-- **Hopf's boundary-point lemma with explicit constants, derivative form.** With the constant
-`κ > 0` of `exists_pos_forall_mul_sub_mul_le_sub_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv`,
-which depends only on `λ`, `Λ`, `β`, `γ` and `R`: under the hypotheses there, if
+/-- **Hopf's boundary-point lemma with explicit constants, derivative form.** There is a constant
+`κ > 0` depending only on `λ`, `Λ`, `β`, `γ` and `R` such that, under the hypotheses of
+`exists_pos_forall_mul_sub_mul_le_sub_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv`, if
 `t ↦ u (x₀ + t ν)` has a left derivative `d` at `0`, with `ν = (x₀ - y) / R` the outer unit
-normal, then `κ (u x₀ - M) ≤ d`. -/
+normal, then `κ (u x₀ - M) ≤ d`. It follows from the difference-quotient form by letting `t → 0`.
+-/
 theorem exists_pos_forall_mul_sub_le_of_hasDerivWithinAt_of_mul_le_sum_mul_fderiv_fderiv_add_fderiv
     (hR : 0 < R) (hlam : 0 < lam) (Λ β γ : ℝ) :
     ∃ κ > 0, ∀ (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ)
