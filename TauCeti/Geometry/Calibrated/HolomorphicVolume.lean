@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Calibrated.Basic
+public import TauCeti.Geometry.Calibrated.Immersion
 public import TauCeti.Geometry.Calibrated.SpecialLagrangian
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
@@ -38,6 +39,20 @@ at most one at every point. Indeed, a complex-linear form has its comass tested 
 of `e^(-iθ) Ω_x` does not increase it. The submanifolds it calibrates are the special
 Lagrangians of phase `θ`. Integrability of `J` and closedness of the Kähler form play no role.
 
+On an orthonormal frame, `‖Ω_x v‖ = 1` holds exactly when the frame is unitary
+(`TauCeti.IsNormalizedHolomorphicVolumeForm.norm_apply_eq_one_iff`), since a complex-linear form
+stays strictly below its comass on orthonormal frames which are not unitary
+(`ContinuousAlternatingMap.norm_apply_lt_of_inner_ne_zero`). Hence an orthonormal frame is
+calibrated by `Re (e^(-iθ) Ω)` exactly when it spans a Lagrangian plane, `Im (e^(-iθ) Ω)`
+vanishes on it, and `Re (e^(-iθ) Ω)` is positive on it. For an oriented immersion `f` of an
+`n`-manifold this gives the **special Lagrangian equations**
+(`TauCeti.isCalibratedImmersion_specialLagrangianForm_iff`): `f` is calibrated by
+`Re (e^(-iθ) Ω)` exactly when `f^* ω = 0` for the Kähler form `ω(u, w) = g(J u, w)`,
+`f^* Im (e^(-iθ) Ω) = 0`, and `f^* Re (e^(-iθ) Ω)` is positive for the orientation. Combined
+with the fundamental theorem of calibrations (`TauCeti.immersionVolume_le_of_isCalibratedImmersion`)
+and `TauCeti.isCalibration_specialLagrangianForm`, this shows that an immersion satisfying these
+equations has volume at most that of every compact oriented competitor with the same periods.
+
 ## Main definitions
 
 * `TauCeti.IsNormalizedHolomorphicVolumeForm g J Ω`: `Ω` is a normalized holomorphic volume form
@@ -50,6 +65,13 @@ Lagrangians of phase `θ`. Integrability of `J` and closedness of the Kähler fo
   has comass at most one at every point.
 * `TauCeti.isCalibration_specialLagrangianForm`: the special Lagrangian forms of a normalized
   holomorphic volume form are calibrations.
+* `TauCeti.IsNormalizedHolomorphicVolumeForm.norm_apply_eq_one_iff`: on an orthonormal frame, a
+  normalized holomorphic volume form has modulus one exactly when the frame is unitary.
+* `TauCeti.IsNormalizedHolomorphicVolumeForm.specialLagrangianForm_apply_eq_one_iff`: the
+  orthonormal frames calibrated by `Re (e^(-iθ) Ω)` are those spanning a Lagrangian plane on which
+  `Im (e^(-iθ) Ω)` vanishes and `Re (e^(-iθ) Ω)` is positive.
+* `TauCeti.isCalibratedImmersion_specialLagrangianForm_iff`: an oriented immersion is special
+  Lagrangian of phase `θ` exactly when it satisfies the special Lagrangian equations.
 * `TauCeti.IsSmoothForm.specialLagrangianForm`, `TauCeti.mextDeriv_specialLagrangianForm`: the
   special Lagrangian form inherits the regularity of `Ω`, and `d` commutes with it.
 * `TauCeti.specialLagrangianForm_add_pi`, `TauCeti.specialLagrangianForm_add_pi_div_two_apply`:
@@ -225,6 +247,62 @@ theorem opNorm_le_one (hΩ : IsNormalizedHolomorphicVolumeForm g J Ω)
   · simpa only [Jx, SmoothAlmostComplexStructure.almostComplexStructureAt_apply,
       ContMDiffRiemannianMetric.inner_riemannianBundle g] using huJ i j
 
+/-- On a `g_x`-orthonormal frame `v`, a normalized holomorphic volume form has modulus one exactly
+when `v` is unitary, `g_x(J vᵢ, vⱼ) = 0` for all `i` and `j`; on the other orthonormal frames its
+modulus is less than one. -/
+theorem norm_apply_eq_one_iff (hΩ : IsNormalizedHolomorphicVolumeForm g J Ω)
+    (hJ : ∀ x (u w : TangentSpace I x), g.inner x (J x u) (J x w) = g.inner x u w) (x : M)
+    {v : Fin n → TangentSpace I x} (hv : ∀ i j, g.inner x (v i) (v j) = if i = j then 1 else 0) :
+    ‖Ω x v‖ = 1 ↔ ∀ i j, g.inner x (J x (v i)) (v j) = 0 := by
+  let : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
+  let Jx := J.almostComplexStructureAt x
+  have hJx (u w : TangentSpace I x) : inner ℝ (Jx u) (Jx w) = inner ℝ u w := by
+    simpa only [Jx, SmoothAlmostComplexStructure.almostComplexStructureAt_apply,
+      ContMDiffRiemannianMetric.inner_riemannianBundle g] using hJ x u w
+  have hΩx (u : Fin n → TangentSpace I x) (i : Fin n) :
+      Ω x (Function.update u i (Jx (u i))) = Complex.I • Ω x u := by
+    simpa only [Jx, SmoothAlmostComplexStructure.almostComplexStructureAt_apply] using
+      hΩ.apply_update_eq_I_smul x u i
+  have horth (u : Fin n → TangentSpace I x) :
+      Orthonormal ℝ u ↔ ∀ i j, g.inner x (u i) (u j) = if i = j then 1 else 0 := by
+    simp only [orthonormal_iff_ite, ContMDiffRiemannianMetric.inner_riemannianBundle g]
+  simpa only [Jx, SmoothAlmostComplexStructure.almostComplexStructureAt_apply,
+    ContMDiffRiemannianMetric.inner_riemannianBundle g] using
+    ContinuousAlternatingMap.norm_apply_eq_iff_forall_inner_eq_zero (J := Jx) hJx hΩx one_pos
+      (fun u hu huJ ↦ hΩ.norm_apply_eq_one x u ((horth u).1 hu) fun i j ↦ by
+        simpa only [Jx, SmoothAlmostComplexStructure.almostComplexStructureAt_apply,
+          ContMDiffRiemannianMetric.inner_riemannianBundle g] using huJ i j)
+      ((horth v).2 hv)
+
+/-- **Special Lagrangian frames.** A `g_x`-orthonormal frame `v` of `T_x M` is calibrated by the
+special Lagrangian form `Re (e^(-iθ) Ω)` exactly when it spans a Lagrangian plane,
+`g_x(J vᵢ, vⱼ) = 0` for all `i` and `j`, the imaginary part `Im (e^(-iθ) Ω v)`, which is the
+special Lagrangian form of phase `θ + π / 2`, vanishes, and the real part `Re (e^(-iθ) Ω v)` is
+positive (Harvey–Lawson 1982, Corollary III.1.11). -/
+theorem specialLagrangianForm_apply_eq_one_iff (hΩ : IsNormalizedHolomorphicVolumeForm g J Ω)
+    (hJ : ∀ x (u w : TangentSpace I x), g.inner x (J x u) (J x w) = g.inner x u w) (θ : ℝ)
+    (x : M) {v : Fin n → TangentSpace I x}
+    (hv : ∀ i j, g.inner x (v i) (v j) = if i = j then 1 else 0) :
+    specialLagrangianForm Ω θ x v = 1 ↔
+      (∀ i j, g.inner x (J x (v i)) (v j) = 0) ∧
+        specialLagrangianForm Ω (θ + Real.pi / 2) x v = 0 ∧ 0 < specialLagrangianForm Ω θ x v := by
+  let : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
+  have hle : ‖Ω x v‖ ≤ 1 :=
+    (ContinuousAlternatingMap.opNorm_le_iff_le_orthonormal zero_le_one).1 (hΩ.opNorm_le_one hJ x)
+      v (orthonormal_iff_ite.2 fun i j ↦ by
+        rw [ContMDiffRiemannianMetric.inner_riemannianBundle g]
+        exact hv i j)
+  rw [specialLagrangianForm_add_pi_div_two_apply, specialLagrangianForm_apply,
+    ← hΩ.norm_apply_eq_one_iff hJ x hv]
+  -- `z = e^(-iθ) Ω v` has the modulus of `Ω v`, at most one.
+  set z := Complex.exp (-(θ : ℂ) * Complex.I) * Ω x v
+  have hz : ‖z‖ = ‖Ω x v‖ := by simp [z, Complex.norm_exp]
+  rw [← hz]
+  refine ⟨fun h ↦ ?_, fun ⟨h1, him, hre⟩ ↦ ?_⟩
+  · have h1 : ‖z‖ = 1 := le_antisymm (hz ▸ hle) (h ▸ Complex.re_le_norm z)
+    exact ⟨h1, Complex.abs_re_eq_norm.1 (by rw [h, h1, abs_one]), h ▸ one_pos⟩
+  · rw [← h1, ← Complex.abs_re_eq_norm.2 him, abs_of_pos hre]
+
 end IsNormalizedHolomorphicVolumeForm
 
 /-- **Special Lagrangian calibrations.** For a smooth almost complex structure `J` preserving the
@@ -246,6 +324,75 @@ theorem isCalibration_specialLagrangianForm
     calc |phaseRe θ (Ω x v)| ≤ ‖Ω x v‖ := abs_phaseRe_apply_le_norm θ (Ω x v)
       _ ≤ ‖Ω x‖ * ∏ i, ‖v i‖ := (Ω x).le_opNorm v
       _ ≤ ∏ i, ‖v i‖ := mul_le_of_le_one_left (by positivity) (hΩ.opNorm_le_one hJ x)
+
+/-! ### Special Lagrangian immersions -/
+
+section Immersion
+
+variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+  [IsManifold I' 1 N]
+
+/-- **The special Lagrangian equations.** Let `J` be a smooth almost complex structure preserving
+the metric `g` and `Ω` a normalized holomorphic volume form of positive degree `n`. An oriented
+immersion `f` of an `n`-manifold is calibrated by the special Lagrangian form `Re (e^(-iθ) Ω)`,
+that is, it is special Lagrangian of phase `θ`, exactly when
+
+* it is Lagrangian: the Kähler form `ω(u, w) = g(J u, w)` pulls back to zero,
+  `g(J df(u), df(w)) = 0` for all tangent vectors `u` and `w`;
+* `f^* Im (e^(-iθ) Ω) = 0`, where `Im (e^(-iθ) Ω)` is the special Lagrangian form of phase
+  `θ + π / 2`;
+* `f^* Re (e^(-iθ) Ω)` is positive on every positively oriented tangent basis.
+
+(Harvey–Lawson 1982, Corollary III.1.11; McLean 1998, Proposition 3.2.) -/
+theorem isCalibratedImmersion_specialLagrangianForm_iff [NeZero n]
+    {g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)}
+    {J : SmoothAlmostComplexStructure I M} {Ω : RoughForm I M ℂ n}
+    (hJ : ∀ x (u w : TangentSpace I x), g.inner x (J x u) (J x w) = g.inner x u w)
+    (hΩ : IsNormalizedHolomorphicVolumeForm g J Ω) (θ : ℝ) {f : N → M}
+    (hf : ContMDiff I' I ∞ f) (hinj : ∀ x, Function.Injective (mfderiv I' I f x))
+    (o : Manifold.Orientation I' N (Fin n)) :
+    IsCalibratedImmersion g (specialLagrangianForm Ω θ) f hf hinj o ↔
+      (∀ x (u w : TangentSpace I' x),
+        g.inner (f x) (J (f x) (mfderiv I' I f x u)) (mfderiv I' I f x w) = 0) ∧
+      mpullback I' I f (specialLagrangianForm Ω (θ + Real.pi / 2)) = 0 ∧
+      ∀ x (c : Module.Basis (Fin n) ℝ (TangentSpace I' x)), c.orientation = o.orientationAt x →
+        0 < specialLagrangianForm Ω θ (f x) (mfderiv I' I f x ∘ c) := by
+  rw [isCalibratedImmersion_iff_exists_orthonormal_basis]
+  constructor
+  · intro h
+    choose b hb horth hval using h
+    have hframe (x : N) :=
+      (hΩ.specialLagrangianForm_apply_eq_one_iff hJ θ (f x) (horth x)).1 (hval x)
+    -- A top-degree form on `T_x N` is its value on the basis `b x` times a determinant.
+    have hdet {φ : RoughForm I M ℝ n} (x : N) (c : Fin n → TangentSpace I' x) :
+        φ (f x) (fun i ↦ mfderiv I' I f x (c i)) =
+          (b x).det c * φ (f x) (fun i ↦ mfderiv I' I f x (b x i)) := by
+      simpa only [mpullback_apply] using
+        ContinuousAlternatingMap.apply_eq_det_mul (mpullback I' I f φ x) (b x) c
+    refine ⟨fun x u w ↦ ?_, ?_, fun x c hc ↦ ?_⟩
+    · rw [← (b x).sum_repr u, ← (b x).sum_repr w]
+      simp only [map_sum, map_smul, _root_.sum_apply, _root_.smul_apply, (hframe x).1, smul_zero,
+        Finset.sum_const_zero]
+    · funext x
+      ext c
+      rw [mpullback_apply, hdet x c, (hframe x).2.1, mul_zero, Pi.zero_apply,
+        FunLike.coe_zero, Pi.zero_apply]
+    · have hval' := hval x
+      rw [Function.comp_def] at hval' ⊢
+      rw [hdet x c, hval', mul_one]
+      exact (Module.Basis.orientation_eq_iff_det_pos _ _).1 ((hb x).trans hc.symm)
+  · rintro ⟨hlag, him, hpos⟩ x
+    let : RiemannianBundle (fun x : N ↦ TangentSpace I' x) :=
+      ⟨(g.pullback f hf hinj).toRiemannianMetric⟩
+    obtain ⟨b, hb, hb_orth⟩ := o.exists_basis_orientationAt_eq_and_orthonormal x
+    have horth := (g.orthonormal_pullback_iff f hf hinj x b).1 hb_orth
+    refine ⟨b, hb, horth, (hΩ.specialLagrangianForm_apply_eq_one_iff hJ θ (f x) horth).2
+      ⟨fun i j ↦ hlag x (b i) (b j), ?_, hpos x b hb⟩⟩
+    have h := congrArg (fun φ : RoughForm I' N ℝ n ↦ φ x b) him
+    rwa [mpullback_apply, Pi.zero_apply, FunLike.coe_zero, Pi.zero_apply] at h
+
+end Immersion
 
 /-! ### Flat complex space -/
 
