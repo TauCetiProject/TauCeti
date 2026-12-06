@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.Symmetric
+public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Relation
 
 import Mathlib.Tactic.Positivity
@@ -51,7 +52,7 @@ public section
 
 namespace TauCeti
 
-open Finset Matrix
+open Finset Matrix Submodule
 open scoped InnerProductSpace
 
 attribute [local instance 100] LieRing.ofAssociativeRing
@@ -118,5 +119,58 @@ theorem re_inner_glRelationCasimir_nonpos {ρ : Matrix n n 𝕜 →ₗ⁅𝕜⁆
   have hne : ε a ≠ ε b := hr a b (Finset.mem_filter.mp hb).2
   simp only [hne, ↓reduceIte, neg_one_mul, Left.neg_nonpos_iff]
   positivity
+
+omit [DecidableEq n] in
+/-- With the transpose-adjoint pairing on selected pairs, the Casimir form is the sum
+of the inner products of transposed actions. -/
+theorem inner_relationCasimirOf (r : n → n → Prop) [DecidableRel r]
+    (T : n → n → Module.End 𝕜 H)
+    (h : ∀ a b, r a b → ∀ v w, ⟪T a b v, w⟫_𝕜 = ⟪v, T b a w⟫_𝕜)
+    (v w : H) :
+    ⟪v, relationCasimirOf r T w⟫_𝕜 =
+      ∑ a, ∑ b ∈ univ.filter (r a), ⟪T b a v, T b a w⟫_𝕜 := by
+  simp only [relationCasimirOf_apply, inner_sum]
+  refine sum_congr rfl fun a _ ↦ sum_congr rfl fun b hb ↦ ?_
+  rw [← inner_conj_symm v (T a b (T b a w)), h a b (mem_filter.mp hb).2, inner_conj_symm]
+
+omit [DecidableEq n] in
+/-- The transpose-adjoint pairing on selected pairs makes the family Casimir nonnegative. -/
+theorem re_inner_relationCasimirOf_nonneg (r : n → n → Prop) [DecidableRel r]
+    (T : n → n → Module.End 𝕜 H)
+    (h : ∀ a b, r a b → ∀ v w, ⟪T a b v, w⟫_𝕜 = ⟪v, T b a w⟫_𝕜) (x : H) :
+    0 ≤ RCLike.re ⟪x, relationCasimirOf r T x⟫_𝕜 := by
+  simp only [inner_relationCasimirOf r T h, map_sum, inner_self_eq_norm_sq]
+  exact sum_nonneg fun a _ ↦ sum_nonneg fun b _ ↦ sq_nonneg _
+
+omit [DecidableEq n] in
+/-- The transpose-adjoint pairing on selected pairs makes the family Casimir symmetric. -/
+theorem relationCasimirOf_isSymmetric (r : n → n → Prop) [DecidableRel r]
+    (T : n → n → Module.End 𝕜 H)
+    (h : ∀ a b, r a b → ∀ v w, ⟪T a b v, w⟫_𝕜 = ⟪v, T b a w⟫_𝕜) :
+    (relationCasimirOf r T).IsSymmetric := by
+  intro v w
+  rw [← inner_conj_symm (relationCasimirOf r T v) w, inner_relationCasimirOf r T h,
+    inner_relationCasimirOf r T h]
+  simp only [map_sum, inner_conj_symm]
+
+/-- In a signature-adjoint representation the compact Casimir is symmetric. -/
+theorem glBlockCasimir_isSymmetric {ρ : Matrix n n 𝕜 →ₗ⁅𝕜⁆ Module.End 𝕜 H}
+    {ε : n → Bool} (h : IsSignatureAdjointOn ρ ε (fun a b ↦ ε a = ε b)) :
+    (glBlockCasimir ρ ε).IsSymmetric := by
+  rw [glBlockCasimir_def, glRelationCasimir_eq_relationCasimirOf]
+  refine relationCasimirOf_isSymmetric _ _ fun a b hab v w ↦ ?_
+  simpa only [ite_eq_left hab, one_mul] using h.inner_eq hab v w
+
+/-- The orthogonal complement of a compact-stable submodule is compact-stable. -/
+theorem map_single_mem_orthogonal_of_compact_stable {ρ : Matrix n n 𝕜 →ₗ⁅𝕜⁆ Module.End 𝕜 H}
+    {ε : n → Bool} (h : IsSignatureAdjointOn ρ ε (fun a b ↦ ε a = ε b))
+    {S : Submodule 𝕜 H} {a b : n} (hab : ε a = ε b)
+    (hstable : ∀ u ∈ S, ρ (single b a 1) u ∈ S) {v : H} (hv : v ∈ Sᗮ) :
+    ρ (single a b 1) v ∈ Sᗮ := by
+  intro u hu
+  have he := h.inner_eq hab.symm u v
+  rw [ite_eq_left hab.symm, one_mul] at he
+  rw [← he]
+  exact hv _ (hstable u hu)
 
 end TauCeti

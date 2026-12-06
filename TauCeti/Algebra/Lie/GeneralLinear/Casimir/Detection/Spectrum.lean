@@ -1,0 +1,470 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Detection.Slots
+public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Filtration.Finite
+
+import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Tensor
+import TauCeti.Analysis.InnerProductSpace.CourantFischer
+import TauCeti.Algebra.BigOperators.Fin
+import Mathlib.Analysis.InnerProductSpace.Semisimple
+
+/-!
+# The spectral bound on successive compact-block layers
+
+Suppose the cyclic span is finite-dimensional, the action is signature adjoint,
+and the generator has compact Casimir eigenvalue `C`. A lower bound of
+`C + 4 * card n + δ` on first-layer eigenvalues yields the lower bound
+`C + (s + 1) * δ` in degree `s + 1`. The large-gap lowest-type application
+uses `δ = 2`.
+-/
+
+public section
+
+namespace TauCeti
+
+open Matrix Submodule Finset
+open scoped InnerProductSpace
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+noncomputable section
+
+universe un uh
+
+variable {n : Type un} {H : Type uh} [Fintype n] [DecidableEq n]
+  [NormedAddCommGroup H] [InnerProductSpace ℂ H]
+  {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H} {ε : n → Bool} {x : H}
+
+private abbrev SlotArray (n : Type*) (S : Type*) (t : ℕ) :=
+  PiLp 2 (fun _ : Fin t → n × n ↦ S)
+
+/-- The detection tensor in the Hilbert space of its matrix-unit coefficients. -/
+private abbrev glBlockDetectionHilbertCoordinates (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H)
+    (ε : n → Bool) (x : H) (t : ℕ) :
+    glBlockDetectionSpace ρ ε x t ≃ₗ[ℂ]
+      PiLp 2 (fun _ : Fin t → n × n ↦ glBlockSpan ρ ε x) :=
+  glBlockDetectionCoordinates ρ ε x t ≪≫ₗ (WithLp.linearEquiv 2 ℂ _).symm
+
+private def spanUnit (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H) (ε : n → Bool) (x : H)
+    (a b : n) : Module.End ℂ (glBlockSpan ρ ε x) :=
+  if hab : ε a = ε b then glCompactBlockSpanAction ρ ε x (glCompactBlockSingle ε a b hab) else 0
+
+private def spanSlot {S : Type*} [AddCommGroup S] [Module ℂ S] (t : ℕ)
+    (T : Module.End ℂ S) : Module.End ℂ (SlotArray n S t) :=
+  (WithLp.linearEquiv 2 ℂ _).symm.conj
+    (LinearMap.pi fun w : Fin t → n × n ↦ T.comp (LinearMap.proj w))
+
+private abbrev dualSlot {S : Type*} [AddCommGroup S] [Module ℂ S] {t : ℕ}
+    (i : Fin t) (a b : n) : Module.End ℂ (SlotArray n S t) :=
+  (WithLp.linearEquiv 2 ℂ _).symm.conj (glDetectionSlot i a b)
+
+omit [Fintype n] [DecidableEq n] in
+private theorem spanSlot_apply {S : Type*} [AddCommGroup S] [Module ℂ S] {t : ℕ}
+    (T : Module.End ℂ S) (z : SlotArray n S t) (w : Fin t → n × n) :
+    spanSlot t T z w = T (z w) :=
+  rfl
+
+omit [Fintype n] in
+private theorem dualSlot_apply {S : Type*} [AddCommGroup S] [Module ℂ S] {t : ℕ}
+    (i : Fin t) (a b : n) (z : SlotArray n S t) (w : Fin t → n × n) :
+    dualSlot i a b z w = glDetectionSlot i a b z.ofLp w := by
+  rfl
+
+private abbrev spanSlots (ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H)
+    (ε : n → Bool) (x : H) (t : ℕ) (a b : n) :
+    Module.End ℂ (SlotArray n (glBlockSpan ρ ε x) t) :=
+  spanSlot t (spanUnit ρ ε x a b)
+
+private theorem hilbertCoordinates_action (t : ℕ) (a b : n) (hab : ε a = ε b)
+    (z : glBlockDetectionSpace ρ ε x t) :
+    glBlockDetectionHilbertCoordinates ρ ε x t
+      (glBlockDetectionAction ρ ε x t (glCompactBlockSingle ε a b hab) z) =
+      (spanSlots ρ ε x t a b + ∑ i : Fin t, dualSlot (S := glBlockSpan ρ ε x) i a b)
+        (glBlockDetectionHilbertCoordinates ρ ε x t z) := by
+  apply WithLp.ofLp_injective 2
+  funext w
+  -- After removing WithLp the coefficient array is the original tensor coordinate map.
+  change glBlockDetectionCoordinates ρ ε x t _ w = _
+  simp only [LinearMap.add_apply, LinearMap.sum_apply, WithLp.ofLp_add, WithLp.ofLp_sum,
+    Pi.add_apply, Finset.sum_apply,
+    spanSlot_apply, dualSlot_apply, spanUnit, dite_eq_left hab]
+  exact glBlockDetectionCoordinates_action_single t a b hab z w
+
+private theorem hilbertDetection_glBlockCasimir [(glBlockSpan ρ ε x).HasOrthogonalProjection]
+    (hρ : IsSignatureAdjointOn ρ ε (fun a b ↦ ε a = ε b)) (t : ℕ) (y : H) :
+    let D := (glBlockDetectionHilbertCoordinates ρ ε x t).toLinearMap.comp
+      (glBlockDetection ρ ε x t)
+    D (glBlockCasimir ρ ε y) =
+      (relationCasimirOf (fun a b ↦ ε a = ε b)
+        (spanSlots ρ ε x t + fun a b ↦ ∑ i : Fin t, dualSlot i a b) :
+        Module.End ℂ (SlotArray n (glBlockSpan ρ ε x) t)) (D y) := by
+  intro D
+  rw [glBlockCasimir_def, glRelationCasimir_eq_relationCasimirOf]
+  apply relationCasimirOf_intertwines
+  intro a b h z
+  have hab := h.elim id Eq.symm
+  have hc := glBlockDetection_map_compact (x := x) hρ t (glCompactBlockSingle ε a b hab) z
+  rw [coe_glCompactBlockSingle] at hc
+  simp only [D, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+  rw [hc]
+  exact hilbertCoordinates_action t a b hab _
+
+private def hilbertSection {S : Type*} [AddCommGroup S] [Module ℂ S] {s : ℕ}
+    (i : Fin (s + 1)) (w : Fin s → n × n) : SlotArray n S (s + 1) →ₗ[ℂ] SlotArray n S 1 :=
+  (WithLp.linearEquiv 2 ℂ _).symm.toLinearMap.comp
+    ((LinearMap.funLeft ℂ S (fun p : Fin 1 → n × n ↦
+      i.insertNth (p 0) w)).comp (WithLp.linearEquiv 2 ℂ _).toLinearMap)
+
+omit [Fintype n] [DecidableEq n] in
+private theorem hilbertSection_apply {S : Type*} [AddCommGroup S] [Module ℂ S] {s : ℕ}
+    (i : Fin (s + 1)) (w : Fin s → n × n) (z : SlotArray n S (s + 1)) (p : Fin 1 → n × n) :
+    hilbertSection i w z p = z (i.insertNth (p 0) w) :=
+  rfl
+
+private theorem hilbertSection_tensors {s : ℕ} (i : Fin (s + 1)) (w : Fin s → n × n)
+    (z : glBlockDetectionSpace ρ ε x (s + 1)) :
+    hilbertSection i w (glBlockDetectionHilbertCoordinates ρ ε x (s + 1) z) =
+      glBlockDetectionHilbertCoordinates ρ ε x 1 (glBlockDetectionSection ρ ε x i w z) := by
+  apply WithLp.ofLp_injective 2
+  funext p
+  rw [hilbertSection_apply]
+  exact (glBlockDetectionCoordinates_section i w z p).symm
+
+omit [Fintype n] [DecidableEq n] in
+private theorem hilbertSection_span {S : Type*} [AddCommGroup S] [Module ℂ S] {s : ℕ}
+    (i : Fin (s + 1)) (w : Fin s → n × n) (T : Module.End ℂ S) (z : SlotArray n S (s + 1)) :
+    hilbertSection i w (spanSlot (s + 1) T z) = spanSlot 1 T (hilbertSection i w z) := by
+  ext p
+  simp only [hilbertSection_apply, spanSlot_apply]
+
+omit [Fintype n] in
+private theorem hilbertSection_slot {S : Type*} [AddCommGroup S] [Module ℂ S] {s : ℕ}
+    (i : Fin (s + 1)) (w : Fin s → n × n) (a b : n) (z : SlotArray n S (s + 1)) :
+    hilbertSection i w (dualSlot i a b z) = dualSlot (0 : Fin 1) a b (hilbertSection i w z) := by
+  ext p
+  rw [hilbertSection_apply, dualSlot_apply, glDetectionSlot_insertNth,
+    dualSlot_apply, glDetectionSlot_apply]
+  -- Evaluating a Hilbert array reads its underlying coefficient function.
+  change _ = (if (p 0).2 = a then hilbertSection i w z (Function.update p 0 ((p 0).1, b))
+    else 0) - if (p 0).1 = b then hilbertSection i w z (Function.update p 0 (a, (p 0).2)) else 0
+  simp only [hilbertSection_apply, Function.update_self]
+
+omit [DecidableEq n] in
+private theorem inner_sections {S : Type*} [NormedAddCommGroup S] [InnerProductSpace ℂ S] {s : ℕ}
+    (i : Fin (s + 1)) (z v : SlotArray n S (s + 1)) :
+    ⟪z, v⟫_ℂ = ∑ w, ⟪hilbertSection i w z, hilbertSection i w v⟫_ℂ := by
+  simp only [PiLp.inner_apply, hilbertSection_apply]
+  rw [Fintype.sum_fin_tuple_insertNth i]
+  refine sum_congr rfl fun w _ ↦ ?_
+  exact (Equiv.sum_comp (Equiv.funUnique (Fin 1) (n × n))
+    (fun p ↦ ⟪z (i.insertNth p w), v (i.insertNth p w)⟫_ℂ)).symm
+
+omit [DecidableEq n] in
+private theorem norm_sections {S : Type*} [NormedAddCommGroup S] [InnerProductSpace ℂ S] {s : ℕ}
+    (i : Fin (s + 1)) (z : SlotArray n S (s + 1)) :
+    ‖z‖ ^ 2 = ∑ w, ‖hilbertSection i w z‖ ^ 2 := by
+  simp_rw [← inner_self_eq_norm_sq (𝕜 := ℂ)]
+  rw [inner_sections i z z, map_sum]
+
+private def scalarComponent {S J : Type*} [NormedAddCommGroup S] [InnerProductSpace ℂ S]
+    [Fintype J] (b : OrthonormalBasis J ℂ S) (k : J) : SlotArray n S 1 →ₗ[ℂ]
+      EuclideanSpace ℂ (n × n) where
+  toFun z := WithLp.toLp 2 fun p ↦ b.repr (z (fun _ ↦ p)) k
+  map_add' z v := by
+    apply WithLp.ofLp_injective 2
+    funext p
+    simp only [WithLp.ofLp_add, Pi.add_apply, map_add]
+  map_smul' c z := by
+    apply WithLp.ofLp_injective 2
+    funext p
+    simp only [WithLp.ofLp_smul, Pi.smul_apply, map_smul, RingHom.id_apply]
+
+omit [Fintype n] [DecidableEq n] in
+private theorem scalarComponent_apply {S J : Type*} [NormedAddCommGroup S] [InnerProductSpace ℂ S]
+    [Fintype J] (b : OrthonormalBasis J ℂ S) (k : J) (z : SlotArray n S 1) (p : n × n) :
+    scalarComponent b k z p = b.repr (z (fun _ ↦ p)) k :=
+  rfl
+
+private theorem scalarComponent_slot {S J : Type*} [NormedAddCommGroup S] [InnerProductSpace ℂ S]
+    [Fintype J] (b : OrthonormalBasis J ℂ S) (k : J) (a c : n) (z : SlotArray n S 1) :
+    scalarComponent b k (dualSlot (0 : Fin 1) a c z) =
+      glDetectionDualCoordinateAction (single a c 1) (scalarComponent b k z) := by
+  apply WithLp.ofLp_injective 2
+  funext p
+  obtain ⟨i, j⟩ := p
+  -- Removing WithLp and evaluating at the pair gives the scalar coordinate.
+  change scalarComponent b k (dualSlot (0 : Fin 1) a c z) (i, j) = _
+  rw [glDetectionDualCoordinateAction_single_apply, scalarComponent_apply,
+    dualSlot_apply, glDetectionSlot_apply]
+  have h (q : n × n) : Function.update (fun _ : Fin 1 ↦ (i, j)) 0 q = fun _ ↦ q := by
+    funext m
+    rw [Subsingleton.elim m 0, Function.update_self]
+  simp only [h, map_sub, apply_ite b.repr, map_zero, scalarComponent_apply]
+  split_ifs <;> rfl
+
+omit [DecidableEq n] in
+private theorem inner_components {S J : Type*} [NormedAddCommGroup S] [InnerProductSpace ℂ S]
+    [Fintype J] (b : OrthonormalBasis J ℂ S) (z v : SlotArray n S 1) :
+    ⟪z, v⟫_ℂ = ∑ k, ⟪scalarComponent b k z, scalarComponent b k v⟫_ℂ := by
+  simp only [PiLp.inner_apply, scalarComponent_apply]
+  rw [Finset.sum_comm]
+  rw [← Equiv.sum_comp (Equiv.funUnique (Fin 1) (n × n)).symm
+    (fun p ↦ ⟪z p, v p⟫_ℂ)]
+  refine sum_congr rfl fun p _ ↦ ?_
+  rw [← PiLp.inner_apply, b.repr.inner_map_map]
+  rfl
+
+omit [DecidableEq n] in
+private theorem norm_components {S J : Type*} [NormedAddCommGroup S] [InnerProductSpace ℂ S]
+    [Fintype J] (b : OrthonormalBasis J ℂ S) (z : SlotArray n S 1) :
+    ‖z‖ ^ 2 = ∑ k, ‖scalarComponent b k z‖ ^ 2 := by
+  simp_rw [← inner_self_eq_norm_sq (𝕜 := ℂ)]
+  rw [inner_components b z z, map_sum]
+
+private theorem inner_dualSlot {S : Type*} [NormedAddCommGroup S] [InnerProductSpace ℂ S]
+    [FiniteDimensional ℂ S] {s : ℕ} (i : Fin (s + 1)) (a b : n)
+    (z v : SlotArray n S (s + 1)) :
+    ⟪dualSlot i a b z, v⟫_ℂ = ⟪z, dualSlot i b a v⟫_ℂ := by
+  let basis := stdOrthonormalBasis ℂ S
+  rw [inner_sections i (dualSlot i a b z) v, inner_sections i z (dualSlot i b a v)]
+  refine sum_congr rfl fun w _ ↦ ?_
+  rw [hilbertSection_slot, hilbertSection_slot, inner_components basis, inner_components basis]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [scalarComponent_slot, scalarComponent_slot]
+  exact inner_glDetectionDualCoordinateAction_single a b
+    (scalarComponent basis k (hilbertSection i w z))
+    (scalarComponent basis k (hilbertSection i w v))
+
+private theorem re_inner_dualSlotCasimir_le {S : Type*} [NormedAddCommGroup S]
+    [InnerProductSpace ℂ S] [FiniteDimensional ℂ S] {s : ℕ}
+    (i : Fin (s + 1)) (z : SlotArray n S (s + 1)) :
+    RCLike.re ⟪z, relationCasimirOf (fun a b ↦ ε a = ε b) (dualSlot i) z⟫_ℂ ≤
+      4 * (Fintype.card n : ℝ) * ‖z‖ ^ 2 := by
+  let basis := stdOrthonormalBasis ℂ S
+  rw [inner_sections i z, map_sum, norm_sections i z, Finset.mul_sum]
+  refine sum_le_sum fun w _ ↦ ?_
+  rw [relationCasimirOf_intertwines (fun a b ↦ ε a = ε b) (dualSlot i) (dualSlot 0)
+    (hilbertSection i w) (fun a b _ ↦ hilbertSection_slot i w a b)]
+  rw [inner_components basis, map_sum, norm_components basis, Finset.mul_sum]
+  refine sum_le_sum fun k _ ↦ ?_
+  rw [relationCasimirOf_intertwines (fun a b ↦ ε a = ε b) (dualSlot 0)
+    (fun a b ↦ glDetectionDualCoordinateAction (single a b 1))
+    (scalarComponent basis k) (fun a b _ ↦ scalarComponent_slot basis k a b)]
+  simpa only [glBlockCasimir_def, glRelationCasimir_eq_relationCasimirOf] using
+    re_inner_glBlockCasimir_detectionDual_le ε (scalarComponent basis k (hilbertSection i w z))
+
+private theorem coe_spanUnit (a b : n) (hab : ε a = ε b) (z : glBlockSpan ρ ε x) :
+    (spanUnit ρ ε x a b z : H) = ρ (single a b 1) z := by
+  rw [spanUnit, dite_eq_left hab, coe_glCompactBlockSpanAction_apply, coe_glCompactBlockSingle]
+
+private theorem inner_spanSlots (hρ : IsSignatureAdjointOn ρ ε (fun a b ↦ ε a = ε b))
+    (t : ℕ) (a b : n) (hab : ε a = ε b) (z v : SlotArray n (glBlockSpan ρ ε x) t) :
+    ⟪spanSlots ρ ε x t a b z, v⟫_ℂ = ⟪z, spanSlots ρ ε x t b a v⟫_ℂ := by
+  simp only [PiLp.inner_apply, spanSlot_apply]
+  refine sum_congr rfl fun w _ ↦ ?_
+  -- The cyclic-span inner product is the ambient inner product on the subtype.
+  change ⟪(spanUnit ρ ε x a b (z w) : H), (v w : H)⟫_ℂ =
+    ⟪(z w : H), (spanUnit ρ ε x b a (v w) : H)⟫_ℂ
+  rw [coe_spanUnit a b hab, coe_spanUnit b a hab.symm,
+    hρ.inner_eq hab, ite_eq_left hab, one_mul]
+
+private theorem inner_dualSlots_sum {S : Type*} [NormedAddCommGroup S] [InnerProductSpace ℂ S]
+    [FiniteDimensional ℂ S] {s : ℕ} (a b : n)
+    (z v : SlotArray n S (s + 1)) :
+    ⟪(∑ i : Fin (s + 1), dualSlot (S := S) i a b) z, v⟫_ℂ =
+      ⟪z, (∑ i : Fin (s + 1), dualSlot (S := S) i b a) v⟫_ℂ := by
+  simp only [LinearMap.sum_apply, sum_inner, inner_sum]
+  exact sum_congr rfl fun i _ ↦ inner_dualSlot i a b z v
+
+private theorem relationCasimirOf_spanSlots_eq_smul {C : ℝ}
+    (hC : glBlockCasimir ρ ε x = (C : ℂ) • x) (t : ℕ)
+    (z : SlotArray n (glBlockSpan ρ ε x) t) :
+    relationCasimirOf (fun a b ↦ ε a = ε b) (spanSlots ρ ε x t) z = (C : ℂ) • z := by
+  apply WithLp.ofLp_injective 2
+  funext w
+  let ev : SlotArray n (glBlockSpan ρ ε x) t →ₗ[ℂ] glBlockSpan ρ ε x :=
+    (LinearMap.proj w).comp
+      (WithLp.linearEquiv 2 ℂ ((Fin t → n × n) → glBlockSpan ρ ε x)).toLinearMap
+  -- Evaluation at w is the projection of the array after removing WithLp.
+  change ev (relationCasimirOf (fun a b ↦ ε a = ε b) (spanSlots ρ ε x t) z) = (C : ℂ) • ev z
+  rw [relationCasimirOf_intertwines (fun a b ↦ ε a = ε b)
+    (spanSlots ρ ε x t) (spanUnit ρ ε x) ev
+    (fun a b _ u ↦ spanSlot_apply (spanUnit ρ ε x a b) u w)]
+  apply Subtype.ext
+  have he := relationCasimirOf_intertwines (fun a b ↦ ε a = ε b)
+    (spanUnit ρ ε x) (fun a b ↦ ρ (single a b 1)) (glBlockSpan ρ ε x).subtype
+    (fun a b h ↦ coe_spanUnit a b (h.elim id Eq.symm)) (ev z)
+  rw [← glRelationCasimir_eq_relationCasimirOf, ← glBlockCasimir_def] at he
+  simpa only [Submodule.subtype_apply, Submodule.coe_smul] using
+    he.trans (glBlockCasimir_apply_eq_smul_of_mem_glBlockSpan hC (ev z).property)
+
+private theorem blockCasimir_mem_first
+    (hρ : IsSignatureAdjointOn ρ ε (fun a b ↦ ε a = ε b)) {y : H}
+    (hy : y ∈ glBlockFiltration ρ ε x 1 ⊓ (glBlockSpan ρ ε x)ᗮ) :
+    glBlockCasimir ρ ε y ∈ glBlockFiltration ρ ε x 1 ⊓ (glBlockSpan ρ ε x)ᗮ := by
+  refine ⟨glBlockCasimir_mem_glBlockFiltration hy.1, ?_⟩
+  exact (glBlockCasimir_isSymmetric hρ).orthogonalComplement_mem_invtSubmodule
+    (p := glBlockSpan ρ ε x) (fun _ h ↦ by
+      rw [← glBlockFiltration_zero] at h ⊢
+      exact glBlockCasimir_mem_glBlockFiltration h) hy.2
+
+private theorem finite_map_firstLayer {V : Type*} [AddCommGroup V] [Module ℂ V]
+    [Module.Finite ℂ (glBlockSpan ρ ε x)] (D : H →ₗ[ℂ] V) :
+    Module.Finite ℂ ((glBlockFiltration ρ ε x 1 ⊓ (glBlockSpan ρ ε x)ᗮ).map D) := by
+  let W := glBlockFiltration ρ ε x 1 ⊓ (glBlockSpan ρ ε x)ᗮ
+  let _ : Module.Finite ℂ (glBlockFiltration ρ ε x 1) := Module.Finite.iff_fg.mpr
+    (fg_glBlockFiltration_of_fg_span (Module.Finite.iff_fg.mp inferInstance) 1)
+  have hW : Module.Finite ℂ W := Module.Finite.of_injective
+    (Submodule.inclusion (show W ≤ glBlockFiltration ρ ε x 1 from inf_le_left))
+    (Submodule.inclusion_injective _)
+  exact Module.Finite.iff_fg.mpr ((Module.Finite.iff_fg.mp hW).map D)
+
+private theorem injOn_hilbertDetection [(glBlockSpan ρ ε x).HasOrthogonalProjection]
+    (hρ : IsSignatureAdjointOn ρ ε (fun _ _ ↦ True)) (s : ℕ) :
+    Set.InjOn ((glBlockDetectionHilbertCoordinates ρ ε x (s + 1)).toLinearMap.comp
+      (glBlockDetection ρ ε x (s + 1)))
+      (glBlockFiltration ρ ε x (s + 1) ⊓ (glBlockFiltration ρ ε x s)ᗮ : Submodule ℂ H) :=
+  fun _ hu _ hv h ↦
+    injOn_glBlockDetection hρ s hu hv ((glBlockDetectionHilbertCoordinates ρ ε x _).injective h)
+
+private theorem firstLayer_form [FiniteDimensional ℂ (glBlockSpan ρ ε x)]
+    (hρ : IsSignatureAdjointOn ρ ε (fun _ _ ↦ True)) {C δ : ℝ}
+    (hfirst : ∀ (u : H) (c : ℝ), u ∈ glBlockFiltration ρ ε x 1 ⊓ (glBlockSpan ρ ε x)ᗮ →
+      u ≠ 0 → glBlockCasimir ρ ε u = (c : ℂ) • u → C + 4 * (Fintype.card n : ℝ) + δ ≤ c)
+    {y : H} (hy : y ∈ glBlockFiltration ρ ε x 1 ⊓ (glBlockSpan ρ ε x)ᗮ) :
+    let z := glBlockDetectionHilbertCoordinates ρ ε x 1 (glBlockDetection ρ ε x 1 y)
+    (C + 4 * (Fintype.card n : ℝ) + δ) * ‖z‖ ^ 2 ≤
+      RCLike.re ⟪z, (relationCasimirOf (fun a b ↦ ε a = ε b) (spanSlots ρ ε x 1 + dualSlot 0) :
+        Module.End ℂ (SlotArray n (glBlockSpan ρ ε x) 1)) z⟫_ℂ := by
+  intro z
+  let W := glBlockFiltration ρ ε x 1 ⊓ (glBlockSpan ρ ε x)ᗮ
+  let D := (glBlockDetectionHilbertCoordinates ρ ε x 1).toLinearMap.comp (glBlockDetection ρ ε x 1)
+  let U := W.map D
+  let T : Module.End ℂ (SlotArray n (glBlockSpan ρ ε x) 1) :=
+    relationCasimirOf (fun a b ↦ ε a = ε b) (spanSlots ρ ε x 1 + dualSlot 0)
+  have hρK := hρ.mono (r' := fun a b ↦ ε a = ε b) (fun _ _ _ ↦ trivial)
+  have hD (u : H) : D (glBlockCasimir ρ ε u) = T (D u) := by
+    simpa only [Fin.sum_univ_one] using hilbertDetection_glBlockCasimir (x := x) hρK 1 u
+  have hT : ∀ u ∈ U, T u ∈ U := by
+    intro u hu
+    obtain ⟨v, hv, rfl⟩ := Submodule.mem_map.mp hu
+    exact Submodule.mem_map.mpr ⟨_, blockCasimir_mem_first hρK hv, hD v⟩
+  let T₁ : Module.End ℂ U := T.restrict hT
+  have hTs : T.IsSymmetric := by
+    apply relationCasimirOf_isSymmetric
+    intro a b hab u v
+    simp only [Pi.add_apply, LinearMap.add_apply, inner_add_left, inner_add_right]
+    rw [inner_spanSlots hρK 1 a b hab, inner_dualSlot 0 a b]
+  have hts := hTs.restrict_invariant hT
+  let _ : Module.Finite ℂ U := finite_map_firstLayer D
+  let z₁ : U := ⟨z, Submodule.mem_map.mpr ⟨y, hy, rfl⟩⟩
+  -- Transfer spectral bounds from the ambient layer to its finite-dimensional detected image.
+  have heig (u : U) (c : ℝ) (hu : u ≠ 0) (hc : T₁ u = (c : ℂ) • u) :
+      C + 4 * (Fintype.card n : ℝ) + δ ≤ c := by
+    obtain ⟨v, hv, he⟩ := Submodule.mem_map.mp u.property
+    have hv0 : v ≠ 0 := by
+      intro h
+      apply hu
+      apply Subtype.ext
+      rw [← he, h, map_zero]
+      rfl
+    have hinj : Set.InjOn D W := by
+      simpa only [D, W, glBlockFiltration_zero] using injOn_hilbertDetection (x := x) hρ 0
+    apply hfirst v c hv hv0
+    apply hinj (blockCasimir_mem_first hρK hv) (Submodule.smul_mem W _ hv)
+    rw [hD, map_smul, he]
+    exact congrArg Subtype.val hc
+  have hform := hts.le_re_inner_apply_self_of_mem_spanIndices rfl (s := Set.univ)
+    (fun i _ ↦ heig _ _ ((hts.eigenvectorBasis rfl).toBasis.ne_zero i)
+      (hts.apply_eigenvectorBasis rfl i))
+    ((hts.eigenvectorBasis rfl).mem_spanIndices_iff.mpr
+      (fun i hi ↦ (hi (Set.mem_univ i)).elim) :
+      z₁ ∈ (hts.eigenvectorBasis rfl).spanIndices Set.univ)
+  rw [hts z₁ z₁] at hform
+  exact hform
+
+private theorem pair_form_of_detection [FiniteDimensional ℂ (glBlockSpan ρ ε x)]
+    [(glBlockFiltration ρ ε x 1).HasOrthogonalProjection]
+    (hρ : IsSignatureAdjointOn ρ ε (fun _ _ ↦ True)) {C δ : ℝ}
+    (hfirst : ∀ (u : H) (c : ℝ), u ∈ glBlockFiltration ρ ε x 1 ⊓ (glBlockSpan ρ ε x)ᗮ →
+      u ≠ 0 → glBlockCasimir ρ ε u = (c : ℂ) • u → C + 4 * (Fintype.card n : ℝ) + δ ≤ c)
+    {s : ℕ} {y : H} (hy : y ∈ (glBlockFiltration ρ ε x s)ᗮ) (i : Fin (s + 1)) :
+    let z := glBlockDetectionHilbertCoordinates ρ ε x (s + 1) (glBlockDetection ρ ε x (s + 1) y)
+    (C + 4 * (Fintype.card n : ℝ) + δ) * ‖z‖ ^ 2 ≤
+      RCLike.re ⟪z, (relationCasimirOf (fun a b ↦ ε a = ε b)
+        (spanSlots ρ ε x (s + 1) + dualSlot i) :
+        Module.End ℂ (SlotArray n (glBlockSpan ρ ε x) (s + 1))) z⟫_ℂ := by
+  intro z
+  rw [norm_sections i z, mul_sum, inner_sections i z, map_sum]
+  refine sum_le_sum fun w _ ↦ ?_
+  rw [relationCasimirOf_intertwines (fun a b ↦ ε a = ε b)
+    _ (spanSlots ρ ε x 1 + dualSlot 0) (hilbertSection i w) ?_]
+  · obtain ⟨v, hv, hv'⟩ := exists_first_layer_glBlockDetectionSection hρ hy i w
+    have hs : hilbertSection i w z =
+        glBlockDetectionHilbertCoordinates ρ ε x 1 (glBlockDetection ρ ε x 1 v) := by
+      dsimp only [z]
+      rw [hilbertSection_tensors, hv']
+    rw [hs]
+    exact firstLayer_form hρ hfirst hv
+  · intro a b _ u
+    simp only [Pi.add_apply, LinearMap.add_apply, map_add, hilbertSection_span, hilbertSection_slot]
+
+/-- If the compact Casimir is scalar on the cyclic generator and the first orthogonal
+layer has gap `4 * card n + δ` above the generator's eigenvalue `C`, its eigenvalues in
+degree `s + 1` are at least `C + (s + 1) * δ`. -/
+theorem le_glBlockCasimir_eigenvalue_of_mem_orthogonal_layer_of_first
+    [FiniteDimensional ℂ (glBlockSpan ρ ε x)]
+    (hρ : IsSignatureAdjointOn ρ ε (fun _ _ ↦ True)) {C δ θ : ℝ}
+    (hC : glBlockCasimir ρ ε x = (C : ℂ) • x)
+    (hfirst : ∀ (u : H) (c : ℝ), u ∈ glBlockFiltration ρ ε x 1 ⊓ (glBlockSpan ρ ε x)ᗮ →
+      u ≠ 0 → glBlockCasimir ρ ε u = (c : ℂ) • u → C + 4 * (Fintype.card n : ℝ) + δ ≤ c)
+    {s : ℕ} {y : H}
+    (hy : y ∈ glBlockFiltration ρ ε x (s + 1) ⊓ (glBlockFiltration ρ ε x s)ᗮ)
+    (hy0 : y ≠ 0) (hyc : glBlockCasimir ρ ε y = (θ : ℂ) • y) :
+    C + ((s : ℝ) + 1) * δ ≤ θ := by
+  -- Detect the eigenvector, estimate each two-factor section, then sum the slot bounds.
+  let S := glBlockSpan ρ ε x
+  let D := (glBlockDetectionHilbertCoordinates ρ ε x (s + 1)).toLinearMap.comp
+    (glBlockDetection ρ ε x (s + 1))
+  let z := D y
+  let A := spanSlots ρ ε x (s + 1)
+  let B (i : Fin (s + 1)) : n → n → Module.End ℂ (SlotArray n S (s + 1)) := dualSlot i
+  let Bsum (a b : n) := ∑ i, B i a b
+  have hρK := hρ.mono (r' := fun a b ↦ ε a = ε b) (fun _ _ _ ↦ trivial)
+  let _ : Module.Finite ℂ (glBlockFiltration ρ ε x 1) := Module.Finite.iff_fg.mpr
+    (fg_glBlockFiltration_of_fg_span (Module.Finite.iff_fg.mp
+      (inferInstanceAs (Module.Finite ℂ S))) 1)
+  have hz : z ≠ 0 := by
+    intro h
+    apply hy0
+    apply injOn_hilbertDetection hρ s hy (Submodule.zero_mem _)
+    simpa only [map_zero] using h
+  have he : relationCasimirOf (fun a b ↦ ε a = ε b) (A + Bsum) z = (θ : ℂ) • z := by
+    have hh : D (glBlockCasimir ρ ε y) = relationCasimirOf (fun a b ↦ ε a = ε b) (A + Bsum) z :=
+      hilbertDetection_glBlockCasimir (x := x) hρK (s + 1) y
+    rw [hyc, map_smul] at hh
+    exact hh.symm
+  have ha : relationCasimirOf (fun a b ↦ ε a = ε b) A z = (C : ℂ) • z :=
+    relationCasimirOf_spanSlots_eq_smul hC (s + 1) z
+  have hrest : 0 ≤ RCLike.re ⟪z, relationCasimirOf (fun a b ↦ ε a = ε b) Bsum z⟫_ℂ :=
+    re_inner_relationCasimirOf_nonneg _ Bsum (fun a b _ u v ↦ inner_dualSlots_sum a b u v) z
+  have hslot (i : Fin (s + 1)) :
+      RCLike.re ⟪z, relationCasimirOf (fun a b ↦ ε a = ε b) (B i) z⟫_ℂ ≤
+        4 * (Fintype.card n : ℝ) * ‖z‖ ^ 2 :=
+    re_inner_dualSlotCasimir_le i z
+  have hpair (i : Fin (s + 1)) :
+      (C + 4 * (Fintype.card n : ℝ) + δ) * ‖z‖ ^ 2 ≤
+        RCLike.re ⟪z, relationCasimirOf (fun a b ↦ ε a = ε b) (A + B i) z⟫_ℂ :=
+    pair_form_of_detection hρ hfirst hy.2 i
+  simpa only [Fintype.card_fin, Nat.cast_add, Nat.cast_one] using
+    le_eigenvalue_of_relationCasimirOf_slot_bounds
+      (fun a b ↦ ε a = ε b) A B hz he ha hrest hpair hslot
+
+end
+
+end TauCeti
