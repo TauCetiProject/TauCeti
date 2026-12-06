@@ -15,7 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 The function `f(x) = x⁴` on `ℝ` has a degenerate critical point at `0`. This file records the two
 scalar computations shared by its test cases: the gradient `∇f(x) = 4 x³`
 (`TauCeti.gradient_pow_four`), and the explicit solution `t ↦ x₀ (1 + 8 x₀² t)^(-1/2)` of the
-negative gradient equation `x' = -4 x³` (`TauCeti.hasDerivAt_quarticTrajectory`).
+negative gradient equation `x' = -4 x³` (`TauCeti.hasDerivAt_mul_rpow_neg_gradient_pow_four`).
 
 They are used for the polynomial rate of convergence to a degenerate critical point
 (`TauCeti.Geometry.Manifold.Morse.Examples.ExponentialConvergence`) and for the sharpness of the
@@ -33,7 +33,7 @@ theorem gradient_pow_four (x : ℝ) : gradient (fun y : ℝ ↦ y ^ 4) x = 4 * x
 
 /-- The curve `t ↦ x₀ (1 + 8 x₀² t)^(-1/2)` solves the negative gradient equation `x' = -4 x³` of
 `x⁴` where `1 + 8 x₀² t > 0`. -/
-theorem hasDerivAt_quarticTrajectory {x₀ t : ℝ} (ht : 0 < 1 + 8 * x₀ ^ 2 * t) :
+theorem hasDerivAt_mul_rpow_neg_gradient_pow_four {x₀ t : ℝ} (ht : 0 < 1 + 8 * x₀ ^ 2 * t) :
     HasDerivAt (fun s ↦ x₀ * (1 + 8 * x₀ ^ 2 * s) ^ (-(1 / 2 : ℝ)))
       (-gradient (fun y : ℝ ↦ y ^ 4) (x₀ * (1 + 8 * x₀ ^ 2 * t) ^ (-(1 / 2 : ℝ)))) t := by
   have h1 : HasDerivAt (fun s ↦ 1 + 8 * x₀ ^ 2 * s) (8 * x₀ ^ 2) t := by

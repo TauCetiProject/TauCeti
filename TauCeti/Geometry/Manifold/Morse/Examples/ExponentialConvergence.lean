@@ -101,7 +101,7 @@ theorem maximalIntegralCurve_neg_mgradient_pow_four {x₀ t : ℝ} (ht : 0 < 1 +
   have h0 : (0 : ℝ) ∈ Ioo a (max t 0 + 1) :=
     ⟨ha0.trans_le (min_le_right _ _), by linarith [le_max_right t 0]⟩
   simpa using eqOn_maximalIntegralCurve_neg_mgradient_of_hasDerivAt (f := fun y : ℝ ↦ y ^ 4)
-    (contDiff_id.pow 4) h0 (fun s hs ↦ hasDerivAt_quarticTrajectory (hpos s hs.1)) hIoo
+    (contDiff_id.pow 4) h0 (fun s hs ↦ hasDerivAt_mul_rpow_neg_gradient_pow_four (hpos s hs.1)) hIoo
 
 /-- The trajectory of `-grad x⁴` through any `x₀` converges to the critical point `0`. -/
 theorem tendsto_maximalIntegralCurve_neg_mgradient_pow_four (x₀ : ℝ) :
