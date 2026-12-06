@@ -25,7 +25,9 @@ import TauCeti.LinearAlgebra.Matrix.Rank
 In a homological complex of vector spaces, a homology group has dimension at most that of the
 finite-dimensional term it is computed from (`HomologicalComplex.finrank_homology_le_finrank_X`),
 with equality, even for complexes of modules over any ring, when the differentials into and out of
-that degree vanish (`HomologicalComplex.finrank_homology_eq_finrank_X_of_d_eq_zero`). In general,
+that degree vanish (`HomologicalComplex.finrank_homology_eq_finrank_X_of_d_eq_zero`); over a
+division ring, equality holds exactly when they vanish
+(`HomologicalComplex.finrank_homology_eq_finrank_X_iff`). In general,
 the dimension of a finite-dimensional term is the sum of the dimensions of the boundaries, of the
 homology and of the image of the outgoing differential
 (`HomologicalComplex.finrank_X_eq_finrank_range_add_finrank_homology_add`).
@@ -102,6 +104,20 @@ theorem finrank_X_eq_finrank_range_add_finrank_homology_add {k : Type*} [Divisio
   have h₂ := (C.exact_inclusion_moduleCatKerHomologyClass hl hi).finrank_eq_add
     (Submodule.inclusion_injective _) (C.moduleCatKerHomologyClass_surjective hl)
   omega
+
+/-- In a homological complex of vector spaces, the homology in degree `i` has the dimension of the
+finite-dimensional term `C.X i` exactly when the differentials into and out of degree `i`
+vanish. -/
+theorem finrank_homology_eq_finrank_X_iff {k : Type*} [DivisionRing k] {ι : Type*}
+    {c : ComplexShape ι} (C : HomologicalComplex (ModuleCat k) c) (i : ι)
+    [Module.Finite k (C.X i)] :
+    finrank k (C.homology i) = finrank k (C.X i) ↔ C.dTo i = 0 ∧ C.dFrom i = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ C.finrank_homology_eq_finrank_X_of_d_eq_zero i h.1 h.2⟩
+  have hX := C.finrank_X_eq_finrank_range_add_finrank_homology_add rfl rfl (j := i)
+  have h₁ : LinearMap.range (C.d (c.prev i) i).hom = ⊥ := Submodule.finrank_eq_zero.1 (by lia)
+  have h₂ : LinearMap.range (C.d i (c.next i)).hom = ⊥ := Submodule.finrank_eq_zero.1 (by lia)
+  exact ⟨ModuleCat.hom_ext (LinearMap.range_eq_bot.1 h₁),
+    ModuleCat.hom_ext (LinearMap.range_eq_bot.1 h₂)⟩
 
 /-- For a bounded based homological complex of modules over a nontrivial ring, only finitely many
 homology bases are nonempty: homology vanishes in every degree where the complex vanishes. -/

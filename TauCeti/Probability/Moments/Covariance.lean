@@ -113,6 +113,15 @@ theorem covariance_eq_integral_mul_add {Ω : Type*} [MeasurableSpace Ω] {ν : M
   simp only [Pi.mul_apply]
   ring
 
+/-- The variance of a scalar projection is the covariance form evaluated twice in that
+direction, provided the vector has a finite second moment. -/
+theorem variance_map_inner {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [CompleteSpace E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [IsFiniteMeasure μ]
+    (h : MemLp id 2 μ) (w : E) :
+    variance id (μ.map (fun x ↦ ⟪w, x⟫)) = covarianceBilin μ w w := by
+  have hf : Measurable fun x : E ↦ ⟪w, x⟫ := by fun_prop
+  rw [variance_id_map hf.aemeasurable, covarianceBilin_self h]
+
 variable {ι : Type*}
 
 

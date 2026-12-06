@@ -356,9 +356,8 @@ theorem exists_eventually_memLp_and_eLpNorm_floerOperator_preglueComposition_le
   -- the end chart, is at most `C' e^{-κ R}` on the neck, and the structures are bounded there.
   obtain ⟨C', hC'⟩ := ω.exists_eventually_norm_floerOperator_preglueComposition_comp_le q
     (J := Je') (T := max T 2) (T' := -max T 2) hHs hJe hx hxp hκ
-    ((eventually_gt_atTop 0).mono fun s hs t _ ↦ ((hu.contDiffAt
-      (isOpen_thricePuncturedSphereReal.mem_nhds (positiveEndChart_mem_thricePuncturedSphereReal
-        hs))).comp _ (contDiff_positiveEndChart q 1).contDiffAt).differentiableAt one_ne_zero)
+    ((eventually_gt_atTop 0).mono fun s hs t _ ↦ ((contDiffAt_positiveEndChart_of_contDiffOn hu
+      hs).comp _ (contDiff_positiveEndChart q 1).contDiffAt).differentiableAt one_ne_zero)
     hux hdux
     (fun ζ hζ ↦ by
       have h := floerOperator_comp_positiveEndChart_eq_zero_of_le ω (hab ▸ hHa inf) hHs hJbe

@@ -100,6 +100,11 @@ theorem integralNorm_algebraMap (n : ℕ) (a : ℤ_[p]) :
   simp [IsScalarTower.algebraMap_apply ℤ_[p] (padicCyclotomicField p Ω n)
     (padicCyclotomicField p Ω (n + 1)), Algebra.norm_algebraMap, finrank_succ]
 
+/-- The relative norm of `-1` is `(-1) ^ p`, which is `1` for `p = 2`. -/
+@[simp]
+theorem integralNorm_neg_one (n : ℕ) : integralNorm p Ω n (-1) = (-1) ^ p := by
+  simpa using integralNorm_algebraMap p Ω n (-1)
+
 /-- The relative norm `N(ζ (n + 1)) = (-1) ^ (p + 1) * ζ n` on the integers of the tower. -/
 theorem integralNorm_integralRoot (n : ℕ) :
     integralNorm p Ω n (integralRoot p Ω (n + 1)) = (-1) ^ (p + 1) * integralRoot p Ω n := by

@@ -22,6 +22,9 @@ imaginary quadratic order becomes a lattice in `ℂ`.
 
 * `TauCeti.NumberField.exists_re_sq_neg_of_not_isReal`: a complex embedding that is not real takes
   a value whose square has negative real part.
+* `TauCeti.NumberField.exists_im_algebraMap_ne_zero_of_not_isReal`: a nonreal embedding takes a
+  nonreal value on every ring `A` whose fraction field is `K`, for instance on every order of a
+  number field `K`.
 * `TauCeti.NumberField.linearIndependent_real_of_span_rat_eq_top`: a nonreal embedding sends two
   elements spanning `K` over `ℚ` to two `ℝ`-linearly independent complex numbers.
 -/
@@ -53,6 +56,18 @@ theorem exists_re_sq_neg_of_not_isReal {φ : K →+* ℂ} (hφ : ¬ ComplexEmbed
   simp only [map_sub, map_ratCast, sq, Complex.mul_re, Complex.sub_re, Complex.ratCast_re,
     Complex.sub_im, Complex.ratCast_im, sub_zero]
   nlinarith [sq_abs ((φ γ).re - q), sq_abs (φ γ).im]
+
+/-- A nonreal embedding takes a nonreal value on every ring `A` whose fraction field is `K`: if `φ`
+were real on `A`, it would be real on the quotients `a / b` of elements of `A`, which are all of
+`K`. -/
+theorem exists_im_algebraMap_ne_zero_of_not_isReal (A : Type*) [CommRing A] [Algebra A K]
+    [IsFractionRing A K] {φ : K →+* ℂ} (hφ : ¬ ComplexEmbedding.IsReal φ) :
+    ∃ a : A, (φ (algebraMap A K a)).im ≠ 0 := by
+  by_contra! h
+  refine hφ (ComplexEmbedding.isReal_iff.mpr (RingHom.ext fun y ↦ ?_))
+  obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective A y
+  rw [ComplexEmbedding.conjugate_coe_eq, Complex.conj_eq_iff_im]
+  simp [Complex.div_im, h a, h b]
 
 /-- **A `ℚ`-basis of `K` gives an `ℝ`-basis of `ℂ`.** If `σ` is not real and `v₀, v₁` span `K`
 over `ℚ`, then `σ v₀` and `σ v₁` are linearly independent over `ℝ`. -/

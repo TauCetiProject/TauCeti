@@ -307,15 +307,9 @@ theorem exists_degreeClass_mem_Ico_and_classGroupHom_eq (hF : IsFunctionField k 
     {P : Place k F} (hP : ∃ r : R, algebraMap R F r ∉ P.integers)
     (x : Additive (ClassGroup R)) :
     ∃ c, degreeClass hF c ∈ Set.Ico (0 : ℤ) (P.degree : ℤ) ∧ classGroupHom R hF c = x := by
-  obtain ⟨c, hc⟩ := classGroupHom_surjective (R := R) hF x
-  obtain ⟨c', hdeg, hdiff⟩ := exists_degreeClass_mem_Ico_and_sub_mem_zmultiples hF P c
-  have hle : AddSubgroup.zmultiples
-      ((Place.orderSystem hF).divisorClass (WeilDivisor.ofPoint P)) ≤ (classGroupHom R hF).ker :=
-    AddSubgroup.zmultiples_le.mpr (AddMonoidHom.mem_ker.mpr
-      (classGroupHom_divisorClass_ofPoint_of_exists_notMem_integers hF hP))
-  have hzero : classGroupHom R hF (c - c') = 0 := AddMonoidHom.mem_ker.mp (hle hdiff)
-  rw [map_sub, sub_eq_zero] at hzero
-  exact ⟨c', hdeg, hzero.symm.trans hc⟩
+  exact exists_degreeClass_mem_Ico_and_eq_of_surjective_of_map_eq_zero hF
+    (classGroupHom_surjective (R := R) hF)
+    (classGroupHom_divisorClass_ofPoint_of_exists_notMem_integers hF hP) x
 
 variable (R) in
 /-- **With a rational place at infinity, every ideal class of the model comes from a degree-zero

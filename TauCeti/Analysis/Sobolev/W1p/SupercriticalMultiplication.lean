@@ -342,8 +342,7 @@ theorem W1p.mul_add (hp : (finrank ℝ E : ℝ≥0) < p)
     (u v w : W1p mu ⊤ (p : ℝ≥0∞)) :
     W1p.mul hp u (v + w) = W1p.mul hp u v + W1p.mul hp u w := by
   apply W1p.ext_value
-  rw [← W1p.valueL_apply (W1p.mul hp u v + W1p.mul hp u w), map_add,
-    W1p.valueL_apply, W1p.valueL_apply]
+  rw [map_add]
   apply Lp.ext
   have h₀ : W1p.value (W1p.mul hp u (v + w)) =ᵐ[mu.restrict (⊤ : Opens E)]
       fun x => W1p.morreyRepresentative u hp x * W1p.morreyRepresentative (v + w) hp x := by

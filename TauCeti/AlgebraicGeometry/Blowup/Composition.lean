@@ -408,11 +408,7 @@ private theorem exists_fin_clear_chartIdeal {a : R} (ha : a ∈ I)
           Ideal.span (Set.range fun l ↦ algebraMap R _ (a ^ (d - m) * c l)) := by
   let B := I.affineBlowup a (Localization.Away a)
   obtain ⟨n, z, hz⟩ := Submodule.fg_iff_exists_fin_generating_family.mp hJ
-  have hmem (l : Fin n) :
-      ∃ k : ℕ, ∃ y ∈ I ^ k, algebraMap R B a ^ k * z l = algebraMap R B y := by
-    obtain ⟨k, y, hy, hky⟩ := (Ideal.mem_affineBlowup_iff ha).mp (z l).property
-    exact ⟨k, y, hy, Subtype.ext hky⟩
-  choose k y _ hky using hmem
+  choose k y _ hky using fun l ↦ Ideal.exists_pow_mul_eq_algebraMap_affineBlowup ha (z l)
   let m := Finset.univ.sup k
   let c : Fin n → R := fun l ↦ a ^ (m - k l) * y l
   have hc_eq (l : Fin n) : algebraMap R B (c l) = algebraMap R B a ^ m * z l := by

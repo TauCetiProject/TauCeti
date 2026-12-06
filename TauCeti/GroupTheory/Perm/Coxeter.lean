@@ -346,6 +346,15 @@ theorem lengthPowHom_neg_one_permCoxeterSystem (n : ℕ)
       permCoxeterSystem_simple, transposition_eq_swap,
       Equiv.Perm.sign_swap (strand_ne_strandSucc i)]
 
+/-- The parity of Coxeter length gives the sign of a permutation in any coefficient ring. -/
+theorem _root_.Equiv.Perm.neg_one_pow_length_permCoxeterSystem {R : Type*} [Ring R]
+    (w : Equiv.Perm (Fin n)) :
+    (-1 : R) ^ (permCoxeterSystem n).length w = ((Equiv.Perm.sign w : ℤ) : R) := by
+  have h := DFunLike.congr_fun (lengthPowHom_neg_one_permCoxeterSystem n) w
+  simpa only [CoxeterSystem.lengthPowHom_apply, Units.val_pow_eq_pow_val, Units.val_neg,
+    Units.val_one, Int.cast_pow, Int.cast_neg, Int.cast_one] using
+    congrArg (fun u : ℤˣ ↦ ((u : ℤ) : R)) h
+
 /-! ### Coxeter elements -/
 
 /-- A product of adjacent transpositions `s i` with `i < k` preserves the letters `≤ k`. -/

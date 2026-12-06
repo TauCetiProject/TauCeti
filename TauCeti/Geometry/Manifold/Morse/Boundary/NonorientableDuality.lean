@@ -308,7 +308,7 @@ theorem IsMorseSmale.twistedMorseBoundary_neg_signedCochainToSignLocalSystemChai
     rw [dite_eq_left q.property, key, mul_assoc (a (Finsupp.single q 1)), ← Int.cast_mul]
     refine congrArg (_ * ·) (congrArg Int.cast ?_)
     -- What remains is an identity of integers.
-    rw [hp', Nat.choose_succ_succ' (i + 1), Nat.choose_one_right, pow_add]
+    rw [hp', neg_one_pow_add_one_choose_two (i + 1)]
     ring
   · -- No critical point of index `i` is joined to `p`, whose index is not `i + 1`.
     refine Finset.sum_eq_zero fun q _ ↦ ?_

@@ -32,6 +32,8 @@ square. So linear independence of the classes is the **Finset form** of square-c
 * The multiplicative quotient map `TauCeti.squareClassHom` is developed in
   `TauCeti.FieldTheory.SquareClassGroup.Multiplicative`.
 * `TauCeti.squareClass_eq_iff_isSquare_mul`: equality of square classes read as a square product.
+* `TauCeti.isSquare_div_iff_squareClass_eq`: a quotient `x / y` is a square iff `x` and `y` have
+  the same square class.
 * `TauCeti.SquareClassGroup.two_nsmul_eq_zero`: the square-class group is killed by two.
 * `TauCeti.linearIndependent_squareClass_iff`: the classes of `d : ι → Kˣ` are `ZMod 2`-linearly
   independent iff no nonempty subset product is a square.
@@ -114,6 +116,15 @@ theorem squareClass_pow (u : Kˣ) (n : ℕ) : squareClass (u ^ n) = n • square
 /-- Multiplying a unit by a square does not change its square class. -/
 theorem squareClass_sq_mul (w u : Kˣ) : squareClass (w ^ 2 * u) = squareClass u :=
   (squareClass_eq_iff_isSquare_mul _ _).mpr ⟨w * u, by rw [sq]; ac_rfl⟩
+
+/-- **A quotient is a square exactly when numerator and denominator have the same square class.**
+This is equality in the square-class group read on elements of `K` rather than on units. -/
+theorem isSquare_div_iff_squareClass_eq {x y : K} (hx : x ≠ 0) (hy : y ≠ 0) :
+    IsSquare (x / y) ↔ squareClass (Units.mk0 x hx) = squareClass (Units.mk0 y hy) := by
+  have h : Units.mk0 x hx * Units.mk0 y hy = Units.mk0 y hy ^ 2 * Units.mk0 (x / y) (by simp [*]) :=
+    Units.ext <| by simp [sq, mul_assoc, mul_div_cancel₀ x hy, mul_comm x]
+  rw [squareClass_eq_iff_isSquare_mul, ← squareClass_eq_zero_iff, h, squareClass_sq_mul,
+    squareClass_eq_zero_iff, ← Units.isSquare_coe_iff, Units.val_mk0]
 
 /-- A `ZMod 2`-linear combination of square classes is the class of the corresponding subset
 product (the subset where the coefficient is `1`). -/
