@@ -6,19 +6,21 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.GeneratingFunction
-import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.Algebra.Order.Field.GeomSum
+import Mathlib.Algebra.Order.Ring.GeomSum
+import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.MeasureTheory.Integral.Lebesgue.Countable
 
 /-!
 # Endpoint moments of probability-generating functions
 
 The left secants of the probability-generating function of a finite law converge at one to
-its extended first moment. Its second derivatives and its normalized quadratic remainder
-approach the extended second factorial moment and half that moment, respectively.
+its extended first moment. Its normalized quadratic remainder approaches half the extended
+second factorial moment.
 
-The secant and second-derivative arguments adapt the nonnegative coefficient calculations
-in Axiom Math's [first-order Abel theorem][mean] and [second-order Abel converse][second].
+The endpoint arguments adapt the nonnegative coefficient calculations in Axiom Math's
+[first-order Abel theorem][mean] and [second-order Abel converse][second].
 
 [mean]: https://github.com/AxiomMath/BSDTamagawa/blob/5cdbc198a58eea13830614854ab60b7579f78112/BSDTamagawa/Analysis/PGFMean.lean#L42-L145
 [second]: https://github.com/AxiomMath/BSDTamagawa/blob/5cdbc198a58eea13830614854ab60b7579f78112/BSDTamagawa/Analysis/PGFSecondDeriv.lean#L133-L244
@@ -31,84 +33,12 @@ open scoped ENNReal Topology ProbabilityTheory
 
 namespace TauCeti.Probability
 
-private theorem tendsto_lintegral_nat_of_eventually_le {ν : Measure ℕ}
-    {ι : Type*} {l : Filter ι} {f : ι → ℕ → ℝ≥0∞} {g : ℕ → ℝ≥0∞}
-    (hle : ∀ᶠ i in l, ∀ k, f i k ≤ g k)
-    (ht : ∀ k, Tendsto (fun i ↦ f i k) l (𝓝 (g k))) :
-    Tendsto (fun i ↦ ∫⁻ k, f i k ∂ν) l (𝓝 (∫⁻ k, g k ∂ν)) := by
-  simp only [lintegral_countable']
-  refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
-  · rw [tsum_eq_iSup_sum, lt_iSup_iff] at ha
-    obtain ⟨s, hs⟩ := ha
-    have hlim : Tendsto (fun i ↦ ∑ k ∈ s, f i k * ν {k}) l
-        (𝓝 (∑ k ∈ s, g k * ν {k})) := by
-      refine tendsto_finsetSum s fun k _ ↦ ?_
-      by_cases hg : g k = 0
-      · rw [hg, zero_mul]
-        refine tendsto_const_nhds.congr' ?_
-        filter_upwards [hle] with i hi
-        rw [show f i k = 0 from nonpos_iff_eq_zero.mp (hg ▸ hi k), zero_mul]
-      · exact ENNReal.Tendsto.mul_const (ht k) (Or.inl hg)
-    filter_upwards [hlim.eventually (lt_mem_nhds hs)] with i hi
-    exact hi.trans_le (sum_le_tsum s)
-  · filter_upwards [hle] with i hi
-    exact lt_of_le_of_lt (tsum_le_tsum fun k ↦ by gcongr; exact hi k) hb
-
-private theorem tendsto_left_one : Tendsto (fun s : ℝ ↦ s) (𝓝[<] 1) (𝓝 1) :=
-  tendsto_id'.2 nhdsWithin_le_nhds
-
 private theorem eventually_left_one : ∀ᶠ s in 𝓝[<] (1 : ℝ), s ∈ Ico (0 : ℝ) 1 :=
   Ico_mem_nhdsLT zero_lt_one
-
-private theorem secondFactorial_nonneg (k : ℕ) : 0 ≤ (k : ℝ) * (k - 1) := by
-  cases k with
-  | zero => simp
-  | succ k => simp only [Nat.cast_succ, add_sub_cancel_right]; positivity
-
-/-- The nonnegative second derivative of a finite law's PGF tends to its extended second
-factorial moment from the left at one, even when this moment is infinite. -/
-theorem tendsto_ofReal_deriv_deriv_pgf_nhdsLT_one (ν : Measure ℕ) [IsFiniteMeasure ν] :
-    Tendsto (fun s ↦ ENNReal.ofReal (deriv (deriv (pgf id ν)) s)) (𝓝[<] 1)
-      (𝓝 (∫⁻ k, ENNReal.ofReal ((k : ℝ) * (k - 1)) ∂ν)) := by
-  let w (k : ℕ) : ℝ := (k : ℝ) * (k - 1)
-  have hlim : Tendsto (fun s ↦ ∫⁻ k, ENNReal.ofReal (w k * s ^ k) ∂ν) (𝓝[<] 1)
-      (𝓝 (∫⁻ k, ENNReal.ofReal (w k) ∂ν)) := by
-    refine tendsto_lintegral_nat_of_eventually_le ?_ fun k ↦ ?_
-    · filter_upwards [eventually_left_one] with s hs k
-      exact ENNReal.ofReal_le_ofReal (mul_le_of_le_one_right (secondFactorial_nonneg k)
-        (pow_le_one₀ hs.1 hs.2.le))
-    · simpa only [one_pow, mul_one] using ENNReal.tendsto_ofReal
-        ((tendsto_left_one.pow k).const_mul (w k))
-  have hden : Tendsto (fun s ↦ ENNReal.ofReal (s ^ 2)) (𝓝[<] 1) (𝓝 1) := by
-    simpa only [one_pow, ENNReal.ofReal_one] using ENNReal.tendsto_ofReal (tendsto_left_one.pow 2)
-  have hdiv := ENNReal.Tendsto.div hlim (Or.inr one_ne_zero) hden (Or.inl ENNReal.one_ne_top)
-  rw [div_one] at hdiv
-  refine hdiv.congr' ?_
-  filter_upwards [Ioo_mem_nhdsLT (zero_lt_one : (0 : ℝ) < 1)] with s hs
-  have hball : ‖s‖ₑ < (1 : ℝ≥0∞) := by
-    rw [← ofReal_norm, ENNReal.ofReal_lt_one, Real.norm_eq_abs, abs_of_pos hs.1]
-    exact hs.2
-  have hseries := (hasFPowerSeriesOnBall_pgf ν).hasSum_sq_mul_deriv_deriv_ofScalars hball
-  have hterms (k : ℕ) : 0 ≤ w k * ν.real {k} * s ^ k :=
-    mul_nonneg (mul_nonneg (secondFactorial_nonneg k) measureReal_nonneg) (pow_nonneg hs.1.le _)
-  have hval : ENNReal.ofReal (s ^ 2 * deriv (deriv (pgf id ν)) s) =
-      ∫⁻ k, ENNReal.ofReal (w k * s ^ k) ∂ν := by
-    rw [lintegral_countable', ← hseries.tsum_eq,
-      ENNReal.ofReal_tsum_of_nonneg hterms hseries.summable]
-    refine tsum_congr fun k ↦ ?_
-    rw [mul_right_comm, ENNReal.ofReal_mul (mul_nonneg (secondFactorial_nonneg k)
-      (pow_nonneg hs.1.le _)), ofReal_measureReal (measure_ne_top _ _)]
-  rw [← hval, ENNReal.ofReal_mul (sq_nonneg _), mul_comm,
-    ENNReal.mul_div_cancel_right ((ENNReal.ofReal_pos.mpr (pow_pos hs.1 _)).ne')
-      ENNReal.ofReal_ne_top]
 
 private def geometric (s : ℝ) (k : ℕ) : ℝ := ∑ j ∈ range k, s ^ j
 
 private def quadraticGeometric (s : ℝ) (k : ℕ) : ℝ := ∑ j ∈ range k, geometric s j
-
-private theorem geometric_mul_sub (s : ℝ) (k : ℕ) :
-    (1 - s) * geometric s k = 1 - s ^ k := by
-  rw [geometric, mul_comm, geom_sum_mul_neg]
 
 private theorem quadraticGeometric_mul_sq (s : ℝ) (k : ℕ) :
     (1 - s) ^ 2 * quadraticGeometric s k = s ^ k - 1 + k * (1 - s) := by
@@ -116,22 +46,15 @@ private theorem quadraticGeometric_mul_sq (s : ℝ) (k : ℕ) :
   | zero => simp [quadraticGeometric]
   | succ k hk =>
     have he : (1 - s) ^ 2 * geometric s k = (1 - s) * (1 - s ^ k) := by
-      rw [pow_two, mul_assoc, geometric_mul_sub]
+      rw [pow_two, mul_assoc, geometric, mul_neg_geom_sum]
     rw [quadraticGeometric, sum_range_succ, mul_add, ← quadraticGeometric, hk, he,
       Nat.cast_succ, pow_succ s k]
     ring
 
 private theorem geometric_nonneg {s : ℝ} (hs : -1 ≤ s) (k : ℕ) : 0 ≤ geometric s k := by
-  by_cases hn : 0 ≤ s
-  · exact sum_nonneg fun _ _ ↦ pow_nonneg hn _
-  · have hs' : s < 1 := (lt_of_not_ge hn).trans zero_lt_one
-    have hp : s ^ k ≤ 1 := (le_abs_self _).trans (by
-      rw [abs_pow]
-      exact pow_le_one₀ (abs_nonneg _) (abs_le.mpr ⟨hs, hs'.le⟩))
-    have hmul : 0 ≤ (1 - s) * geometric s k := by
-      rw [geometric_mul_sub]
-      exact sub_nonneg.mpr hp
-    exact nonneg_of_mul_nonneg_right hmul (sub_pos.mpr hs')
+  rcases eq_or_ne k 0 with rfl | hk
+  · simp [geometric]
+  · exact le_of_not_gt fun h ↦ by linarith [((geom_sum_neg_iff hk).mp h).2]
 
 private theorem geometric_le {s : ℝ} (hs : |s| ≤ 1) (k : ℕ) :
     geometric s k ≤ k := by
@@ -146,18 +69,16 @@ private theorem quadraticGeometric_nonneg {s : ℝ} (hs : -1 ≤ s) (k : ℕ) :
     0 ≤ quadraticGeometric s k :=
   sum_nonneg fun j _ ↦ geometric_nonneg hs j
 
-private theorem geometric_one (k : ℕ) : geometric 1 k = k := by simp [geometric]
-
 private theorem quadraticGeometric_one (k : ℕ) :
-    quadraticGeometric 1 k = (k : ℝ) * (k - 1) / 2 := by
-  simp only [quadraticGeometric, geometric_one]
-  induction k with
-  | zero => simp
-  | succ k hk => rw [sum_range_succ, hk, Nat.cast_succ]; ring
+    quadraticGeometric 1 k = (k.descFactorial 2 : ℝ) / 2 := by
+  simp only [quadraticGeometric, geometric, one_geom_sum]
+  rw [← Nat.cast_sum, sum_range_id, ← Nat.choose_two_right, Nat.cast_choose_two,
+    Nat.cast_descFactorial_two]
 
 private theorem quadraticGeometric_le {s : ℝ} (hs : |s| ≤ 1) (k : ℕ) :
     quadraticGeometric s k ≤ quadraticGeometric 1 k := by
-  exact sum_le_sum fun j _ ↦ geometric_one j ▸ geometric_le hs j
+  refine sum_le_sum fun j _ ↦ ?_
+  simpa only [geometric, one_geom_sum] using geometric_le hs j
 
 private theorem continuous_geometric (k : ℕ) : Continuous fun s ↦ geometric s k := by
   unfold geometric
@@ -169,8 +90,8 @@ private theorem continuous_quadraticGeometric (k : ℕ) :
 
 private theorem geometric_le_inv_sub {s : ℝ} (hs : s ∈ Ico (0 : ℝ) 1) (k : ℕ) :
     geometric s k ≤ (1 - s)⁻¹ := by
-  rw [← one_div, le_div_iff₀ (sub_pos.mpr hs.2), mul_comm, geometric_mul_sub]
-  exact sub_le_self _ (pow_nonneg hs.1 _)
+  simpa only [geometric, Nat.Ico_zero_eq_range, pow_zero, one_div] using
+    geom_sum_Ico_le_of_lt_one (m := 0) (n := k) hs.1 hs.2
 
 private theorem integrable_geometric (ν : Measure ℕ) [IsFiniteMeasure ν] {s : ℝ}
     (hs : s ∈ Ico (0 : ℝ) 1) : Integrable (geometric s) ν := by
@@ -186,7 +107,7 @@ private theorem integral_geometric_eq_secant (ν : Measure ℕ) [IsFiniteMeasure
     (abs_le.mpr ⟨by linarith [hs.1], hs.2.le⟩)
   apply (eq_div_iff (sub_ne_zero.mpr hs.2.ne')).2
   rw [mul_comm, ← integral_const_mul]
-  simp only [geometric_mul_sub, pgf_def, one_pow, id_eq]
+  simp only [geometric, mul_neg_geom_sum, pgf_def, one_pow, id_eq]
   exact integral_sub (integrable_const _) hp
 
 /-- The nonnegative left secants of the PGF of a finite law converge to its extended mean. -/
@@ -195,11 +116,11 @@ theorem tendsto_ofReal_pgf_secant_nhdsLT_one (ν : Measure ℕ) [IsFiniteMeasure
       (𝓝[<] 1) (𝓝 (∫⁻ k, (k : ℝ≥0∞) ∂ν)) := by
   have hlim : Tendsto (fun s ↦ ∫⁻ k, ENNReal.ofReal (geometric s k) ∂ν) (𝓝[<] 1)
       (𝓝 (∫⁻ k, (k : ℝ≥0∞) ∂ν)) := by
-    refine tendsto_lintegral_nat_of_eventually_le ?_ fun k ↦ ?_
+    refine tendsto_lintegral_countable_of_eventually_le ?_ fun k ↦ ?_
     · filter_upwards [eventually_left_one] with s hs k
       rw [← ENNReal.ofReal_natCast]
       exact ENNReal.ofReal_le_ofReal (geometric_le ((abs_of_nonneg hs.1).trans_le hs.2.le) k)
-    · simpa only [geometric_one, ENNReal.ofReal_natCast] using ENNReal.tendsto_ofReal
+    · simpa only [geometric, one_geom_sum, ENNReal.ofReal_natCast] using ENNReal.tendsto_ofReal
         (((continuous_geometric k).tendsto 1).mono_left nhdsWithin_le_nhds)
   refine hlim.congr' ?_
   filter_upwards [eventually_left_one] with s hs
@@ -262,7 +183,7 @@ private theorem integral_quadraticGeometric_eq {ν : Measure ℕ} [IsFiniteMeasu
 
 /-- The probability-generating function lies above its tangent at one on `[-1, 1]`, when the
 first moment is finite. -/
-theorem pgf_tangent_one_le {ν : Measure ℕ}
+theorem tangent_one_le_pgf {ν : Measure ℕ}
     (hk : Integrable (fun k : ℕ ↦ (k : ℝ)) ν) {s : ℝ} (hs : s ∈ Icc (-1 : ℝ) 1) :
     pgf id ν 1 + (∫ k : ℕ, (k : ℝ) ∂ν) * (s - 1) ≤ pgf id ν s := by
   by_cases hfin : IsFiniteMeasure ν
@@ -296,17 +217,17 @@ theorem tendsto_ofReal_pgf_quadratic_nhdsLT_one {ν : Measure ℕ} [IsFiniteMeas
     (hk : Integrable (fun k : ℕ ↦ (k : ℝ)) ν) :
     Tendsto (fun s ↦ ENNReal.ofReal
       ((pgf id ν s - pgf id ν 1 + (∫ k : ℕ, (k : ℝ) ∂ν) * (1 - s)) / (1 - s) ^ 2))
-      (𝓝[<] 1) (𝓝 ((∫⁻ k, ENNReal.ofReal ((k : ℝ) * (k - 1)) ∂ν) / 2)) := by
+      (𝓝[<] 1) (𝓝 ((∫⁻ k, (k.descFactorial 2 : ℝ≥0∞) ∂ν) / 2)) := by
   have he : (∫⁻ k, ENNReal.ofReal (quadraticGeometric 1 k) ∂ν) =
-      (∫⁻ k, ENNReal.ofReal ((k : ℝ) * (k - 1)) ∂ν) / 2 := by
-    have hm : Measurable (fun k : ℕ ↦ ENNReal.ofReal ((k : ℝ) * (k - 1))) := by fun_prop
+      (∫⁻ k, (k.descFactorial 2 : ℝ≥0∞) ∂ν) / 2 := by
+    have hm : Measurable (fun k : ℕ ↦ (k.descFactorial 2 : ℝ≥0∞)) := measurable_of_countable _
     simp only [quadraticGeometric_one, ENNReal.ofReal_div_of_pos (by norm_num : (0 : ℝ) < 2),
-      ENNReal.ofReal_ofNat]
+      ENNReal.ofReal_ofNat, ENNReal.ofReal_natCast]
     simp only [div_eq_mul_inv, lintegral_mul_const _ hm]
   rw [← he]
   have hlim : Tendsto (fun s ↦ ∫⁻ k, ENNReal.ofReal (quadraticGeometric s k) ∂ν) (𝓝[<] 1)
       (𝓝 (∫⁻ k, ENNReal.ofReal (quadraticGeometric 1 k) ∂ν)) := by
-    refine tendsto_lintegral_nat_of_eventually_le ?_ fun k ↦ ?_
+    refine tendsto_lintegral_countable_of_eventually_le ?_ fun k ↦ ?_
     · filter_upwards [eventually_left_one] with s hs k
       exact ENNReal.ofReal_le_ofReal
         (quadraticGeometric_le ((abs_of_nonneg hs.1).trans_le hs.2.le) k)
