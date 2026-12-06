@@ -25,11 +25,11 @@ is invertible. The clopen fibre of the rank at `n` is the basic open set of an i
 of the exterior algebra of `P` (`TauCeti.projectiveDeterminant`): over the locus where `P` has
 rank `n` it is the top exterior power `⋀ⁿ P`. No decomposition of `Spec R` is chosen. An element
 lies in `det P` exactly when each `eₙ • x` lies in `⋀ⁿ P`
-(`TauCeti.mem_projectiveDeterminant_iff`), and for every finite set `s` of integers containing the
-ranks of `P` the determinant is the product of the pieces `eₙ • ⋀ⁿ P`, `n ∈ s`
+(`TauCeti.mem_projectiveDeterminant_iff`), and for every finite set `s` of natural numbers
+containing the ranks of `P` the determinant is the product of the pieces `eₙ • ⋀ⁿ P`, `n ∈ s`
 (`TauCeti.projectiveDeterminantEquivPi`). Hence it is an invertible module: at each prime exactly
 one piece survives, of rank `binom(n, n) = 1`. When `P` has constant rank `r` the determinant is
-`⋀ʳ P` itself (`TauCeti.projectiveDeterminant_eq_of_rankAtStalk_eq`).
+`⋀ʳ P` itself (`TauCeti.projectiveDeterminant_constantRank`).
 
 The determinant is functorial in isomorphisms, through the map of exterior algebras
 (`TauCeti.projectiveDeterminantCongr`), and it turns direct sums into tensor products: the wedge
@@ -60,7 +60,7 @@ determinant `K₀(R) → Pic(R)` and for determinant lines of perfect complexes.
   `eₙ • x ∈ ⋀ⁿ P` for every `n`.
 * `TauCeti.rankAtStalk_projectiveDeterminant`: the determinant has rank one at every prime, and
   `TauCeti.instInvertibleProjectiveDeterminant` makes it an invertible module.
-* `TauCeti.projectiveDeterminant_eq_of_rankAtStalk_eq`: in constant rank `r`, `det P = ⋀ʳ P`.
+* `TauCeti.projectiveDeterminant_constantRank`: in constant rank `r`, `det P = ⋀ʳ P`.
 * `TauCeti.coe_projectiveDeterminantProdEquiv_tmul`: the direct-sum isomorphism is the wedge
   product.
 
@@ -101,6 +101,12 @@ clopen locus where `P` has rank `n` it is the top exterior power `⋀ⁿ P`. It 
 noncomputable def projectiveDeterminant : Submodule R (ExteriorAlgebra R P) :=
   ⨆ n : ℕ, rankIdempotent R P n • ⋀[R]^n P
 
+variable (R P) in
+/-- The defining equation `det P = ⨆ n, eₙ • ⋀ⁿ P` of the determinant. -/
+theorem projectiveDeterminant_def :
+    projectiveDeterminant R P = ⨆ n : ℕ, rankIdempotent R P n • ⋀[R]^n P :=
+  (rfl)
+
 /-- The piece `eₙ • x` of an element `x` of `⋀ⁿ P` lies in the determinant. -/
 theorem rankIdempotent_smul_mem_projectiveDeterminant {n : ℕ} {x : ExteriorAlgebra R P}
     (hx : x ∈ ⋀[R]^n P) : rankIdempotent R P n • x ∈ projectiveDeterminant R P :=
@@ -128,7 +134,7 @@ theorem mem_projectiveDeterminant_iff {x : ExteriorAlgebra R P} :
 
 /-- **The determinant in constant rank**: if `P` has rank `r` at every prime, its determinant is
 the top exterior power `⋀ʳ P`. -/
-theorem projectiveDeterminant_eq_of_rankAtStalk_eq {r : ℕ}
+theorem projectiveDeterminant_constantRank {r : ℕ}
     (h : ∀ p : PrimeSpectrum R, rankAtStalk (R := R) P p = r) :
     projectiveDeterminant R P = ⋀[R]^r P := by
   have hr : rankIdempotent R P r = 1 := rankIdempotent_eq_one_iff.2 h
@@ -161,6 +167,32 @@ private theorem coe_coe_toPiece (n : ℕ) (x : projectiveDeterminant R P) :
     ((toPiece n x : ⋀[R]^n P) : ExteriorAlgebra R P) = rankIdempotent R P n • (x : _) :=
   (rfl)
 
+/-- An element of the rank piece `eₙ • ⋀ⁿ P` is fixed by `eₙ`. -/
+private theorem rankIdempotent_smul_coe_coe {n : ℕ}
+    (y : ↥(rankIdempotent R P n • (⊤ : Submodule R (⋀[R]^n P)))) :
+    rankIdempotent R P n • ((y : ⋀[R]^n P) : ExteriorAlgebra R P) =
+      ((y : ⋀[R]^n P) : ExteriorAlgebra R P) :=
+  congr(((($((isIdempotentElem_rankIdempotent n).smul_eq_self_of_mem_smul_top y.property) :
+    ⋀[R]^n P)) : ExteriorAlgebra R P))
+
+/-- The sum of a family of rank pieces lies in the determinant. -/
+private theorem sum_mem_projectiveDeterminant {s : Finset ℕ}
+    (y : Π n : s, ↥(rankIdempotent R P n • (⊤ : Submodule R (⋀[R]^n P)))) :
+    ∑ n : s, ((y n : ⋀[R]^n P) : ExteriorAlgebra R P) ∈ projectiveDeterminant R P :=
+  Submodule.sum_mem _ fun n _ ↦ by
+    rw [← rankIdempotent_smul_coe_coe (y n)]
+    exact rankIdempotent_smul_mem_projectiveDeterminant (y n : ⋀[R]^n P).property
+
+/-- The piece at `n` of the sum of a family of rank pieces is its `n`th member. -/
+private theorem rankIdempotent_smul_sum {s : Finset ℕ}
+    (y : Π n : s, ↥(rankIdempotent R P n • (⊤ : Submodule R (⋀[R]^n P)))) (n : s) :
+    rankIdempotent R P n • ∑ m : s, ((y m : ⋀[R]^m P) : ExteriorAlgebra R P) =
+      ((y n : ⋀[R]^n P) : ExteriorAlgebra R P) := by
+  rw [Finset.smul_sum, Finset.sum_eq_single_of_mem n (Finset.mem_univ _) fun m _ hmn ↦ ?_,
+    rankIdempotent_smul_coe_coe]
+  rw [← rankIdempotent_smul_coe_coe (y m), smul_smul,
+    rankIdempotent_mul_rankIdempotent_of_ne (Subtype.coe_injective.ne hmn.symm), zero_smul]
+
 variable (R P) in
 /-- **The rank decomposition of the determinant**: for a finite set `s` containing every rank of
 `P`, the determinant is the product of its pieces `eₙ • ⋀ⁿ P`, `n ∈ s`, via `x ↦ (eₙ • x)ₙ`. -/
@@ -177,19 +209,8 @@ noncomputable def projectiveDeterminantEquivPi (s : Finset ℕ)
     exact Finset.sum_congr rfl fun n _ ↦ by
       simpa [coe_coe_toPiece] using congr(((($hxy n : ⋀[R]^n P)) : ExteriorAlgebra R P))
   -- The preimage of `y` is the sum of its components.
-  have hy (n : s) : rankIdempotent R P n • ((y n : ⋀[R]^n P) : ExteriorAlgebra R P) =
-      ((y n : ⋀[R]^n P) : ExteriorAlgebra R P) := by
-    have := (isIdempotentElem_rankIdempotent (R := R) (P := P) n).smul_eq_self_of_mem_smul_top
-      (y n).property
-    exact congr(((($this : ⋀[R]^n P)) : ExteriorAlgebra R P))
-  refine ⟨⟨∑ n : s, ((y n : ⋀[R]^n P) : ExteriorAlgebra R P), Submodule.sum_mem _ fun n _ ↦ ?_⟩,
-    funext fun n ↦ Subtype.ext (Subtype.ext ?_)⟩
-  · rw [← hy n]
-    exact rankIdempotent_smul_mem_projectiveDeterminant (y n : ⋀[R]^n P).property
-  · simp only [LinearMap.pi_apply, coe_coe_toPiece, Finset.smul_sum]
-    rw [Finset.sum_eq_single_of_mem n (Finset.mem_univ _) fun m _ hmn ↦ ?_, hy n]
-    rw [← hy m, smul_smul,
-      rankIdempotent_mul_rankIdempotent_of_ne (Subtype.coe_injective.ne hmn.symm), zero_smul]
+  exact ⟨⟨_, sum_mem_projectiveDeterminant y⟩,
+    funext fun n ↦ Subtype.ext (Subtype.ext (rankIdempotent_smul_sum y n))⟩
 
 @[simp]
 theorem coe_coe_projectiveDeterminantEquivPi_apply (s : Finset ℕ)
@@ -197,6 +218,17 @@ theorem coe_coe_projectiveDeterminantEquivPi_apply (s : Finset ℕ)
     ((projectiveDeterminantEquivPi R P s hs x n : ⋀[R]^n P) : ExteriorAlgebra R P) =
       rankIdempotent R P n • (x : ExteriorAlgebra R P) :=
   (rfl)
+
+/-- The inverse of the rank decomposition adds up the rank pieces. -/
+@[simp]
+theorem coe_projectiveDeterminantEquivPi_symm_apply (s : Finset ℕ)
+    (hs : Set.range (rankAtStalk (R := R) P) ⊆ s)
+    (y : Π n : s, ↥(rankIdempotent R P n • (⊤ : Submodule R (⋀[R]^n P)))) :
+    ((projectiveDeterminantEquivPi R P s hs).symm y : ExteriorAlgebra R P) =
+      ∑ n : s, ((y n : ⋀[R]^n P) : ExteriorAlgebra R P) :=
+  congrArg Subtype.val <|
+    (LinearEquiv.symm_apply_eq (y := ⟨_, sum_mem_projectiveDeterminant y⟩) _).2 <|
+      funext fun n ↦ Subtype.ext (Subtype.ext (rankIdempotent_smul_sum y n).symm)
 
 instance : Module.Finite R (projectiveDeterminant R P) :=
   .equiv (projectiveDeterminantEquivPi R P _ (range_rankAtStalk_subset_toFinset R P)).symm
@@ -241,7 +273,7 @@ theorem map_mem_projectiveDeterminant (f : P ≃ₗ[R] Q) {x : ExteriorAlgebra R
     ExteriorAlgebra.map (f : P →ₗ[R] Q) x ∈ projectiveDeterminant R Q := by
   rw [mem_projectiveDeterminant_iff] at hx ⊢
   intro n
-  rw [← rankIdempotent_congr f n, ← map_smul,
+  rw [← rankIdempotent_eq_of_equiv f n, ← map_smul,
     ← exteriorPower.coe_map (n := n) (f : P →ₗ[R] Q) ⟨_, hx n⟩]
   exact Submodule.coe_mem _
 
@@ -362,9 +394,9 @@ private theorem wedgeDet_mem (t : projectiveDeterminant R P ⊗[R] projectiveDet
     exact map_inl_mul_map_inr_mem_projectiveDeterminant a.property b.property
   | add t u ht hu => simpa only [map_add] using add_mem ht hu
 
-/-- Over the locus where `P` has rank `i` and `Q` has rank `j`, every element of `⋀ⁱ⁺ʲ (P × Q)` is
-a wedge product of determinants: only the summand `⋀ⁱ P ⊗ ⋀ʲ Q` of the exterior sum formula
-survives there. -/
+/-- Over the locus where `P` has rank `i` and `Q` has rank `j`, the piece `(eᵢ eⱼ) • w` of every
+`w ∈ ⋀ⁱ⁺ʲ (P × Q)` lies in the image of the wedge product `det P ⊗ det Q → ⋀ (P × Q)`: only the
+summand `⋀ⁱ P ⊗ ⋀ʲ Q` of the exterior sum formula survives there. -/
 private theorem rankIdempotent_mul_smul_mem_range_wedgeDet {i j : ℕ}
     {w : ExteriorAlgebra R (P × Q)} (hw : w ∈ ⋀[R]^(i + j) (P × Q)) :
     (rankIdempotent R P i * rankIdempotent R Q j) • w ∈

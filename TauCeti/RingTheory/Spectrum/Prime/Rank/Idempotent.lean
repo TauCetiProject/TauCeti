@@ -36,7 +36,7 @@ at every `k ≠ i + j`, and absorbed by it at `k = i + j`.
   the idempotent lying outside exactly the primes where `P` has rank `n`.
 * `TauCeti.sum_rankIdempotent`, `TauCeti.rankIdempotent_mul_rankIdempotent_of_ne`: the rank
   idempotents form a complete orthogonal family.
-* `TauCeti.rankIdempotent_congr`: isomorphic modules have the same rank idempotents.
+* `TauCeti.rankIdempotent_eq_of_equiv`: isomorphic modules have the same rank idempotents.
 * `TauCeti.rankIdempotent_mul_rankIdempotent_mul_rankIdempotent_prod`: rank is additive on
   products.
 
@@ -81,10 +81,10 @@ theorem eq_rankIdempotent_iff {e : R} (he : IsIdempotentElem e) {n : ℕ} :
       ∀ p : PrimeSpectrum R, e ∉ p.asIdeal ↔ rankAtStalk (R := R) P p = n := by
   have := Module.finitePresentation_of_projective R P
   rw [rankIdempotent, eq_fiberIdempotent_iff _ he, Set.ext_iff]
-  rfl
+  simp only [SetLike.mem_coe, mem_basicOpen, Set.mem_preimage, Set.mem_singleton_iff]
 
 /-- Isomorphic modules have the same rank idempotents. -/
-theorem rankIdempotent_congr (f : P ≃ₗ[R] Q) (n : ℕ) :
+theorem rankIdempotent_eq_of_equiv (f : P ≃ₗ[R] Q) (n : ℕ) :
     rankIdempotent R P n = rankIdempotent R Q n :=
   (eq_rankIdempotent_iff (isIdempotentElem_rankIdempotent n)).2 fun p ↦ by
     rw [rankIdempotent_mem_iff, not_not, congrFun (rankAtStalk_eq_of_equiv f) p]
