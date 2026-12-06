@@ -113,8 +113,7 @@ change `(R ⧸ I) ⊗[R] S`, which is smooth over `R ⧸ I`. -/
 theorem isRegularRing_quotient_map_of_smooth [Algebra.Smooth R S] (I : Ideal R)
     [IsRegularRing (R ⧸ I)] : IsRegularRing (S ⧸ I.map (algebraMap R S)) := by
   have := IsRegularRing.of_smooth (R := R ⧸ I) (S := (R ⧸ I) ⊗[R] S)
-  exact .of_ringEquiv ((Algebra.TensorProduct.quotIdealMapEquivTensorQuot S I).toRingEquiv.trans
-    (Algebra.TensorProduct.comm R S (R ⧸ I)).toRingEquiv).symm
+  exact .of_ringEquiv (Algebra.TensorProduct.quotIdealMapEquivQuotTensor S I).toRingEquiv.symm
 
 /-- A local algebra, essentially of finite type and formally smooth over a regular ring, is a
 regular local ring: it is the localization at a prime of a finitely presented algebra which is
