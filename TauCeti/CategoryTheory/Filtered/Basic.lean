@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Filtered.Basic
+public import Mathlib.Order.Preorder.Chain
 
 /-!
 # Properties holding eventually in a cofiltered category
@@ -18,6 +19,9 @@ conditions is realised along a common morphism
 (`CategoryTheory.IsCofiltered.exists_forall_of_stable`). This is how statements about a
 cofiltered limit, each of which holds at some member of the diagram, are combined at a single
 member.
+
+In the dual direction, a nonempty chain in a preorder is a filtered category
+(`CategoryTheory.isFiltered_of_isChain`).
 -/
 
 public section
@@ -58,3 +62,14 @@ theorem exists_forall_of_stable {α : Type*} [Finite α] {i : I}
   exact ⟨k, g, fun a ↦ hg a (Finset.mem_univ a)⟩
 
 end CategoryTheory.IsCofiltered
+
+namespace CategoryTheory
+
+/-- A nonempty chain in a preorder is a filtered category. -/
+theorem isFiltered_of_isChain {α : Type*} [Preorder α] {c : Set α}
+    (h_chain : IsChain (· ≤ ·) c) (hne : c.Nonempty) : IsFiltered c :=
+  have : IsDirectedOrder c := ⟨h_chain.directed⟩
+  have : Nonempty c := hne.to_subtype
+  inferInstance
+
+end CategoryTheory
