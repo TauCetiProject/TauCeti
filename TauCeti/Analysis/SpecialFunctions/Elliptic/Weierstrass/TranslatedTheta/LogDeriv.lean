@@ -21,18 +21,20 @@ For any period pair `L : PeriodPair`, non-period translate `t ∉ L.lattice`, an
 * `PeriodPair.deriv_logDeriv_translatedTheta_sub_deriv_logDeriv_translatedTheta`: for a second
   point `w` with `w + t ∉ L.lattice`, `(θ' / θ)'(w) - (θ' / θ)'(z) = ℘(z + t) - ℘(w + t)`;
   subtracting the two second logarithmic derivatives cancels `L.sigmaCorrection`.
-* `PeriodPair.logDeriv_translatedTheta_zero_of_two_mul_mem`,
-  `PeriodPair.deriv_translatedTheta_zero_of_two_mul_mem`: at a half-period `2 * t ∈ L.lattice`
-  (`t ∉ L.lattice`), `(θ' / θ)(0) = 0` and `θ'(0) = 0`.
+* `PeriodPair.deriv_translatedTheta_zero_of_two_mul_mem`,
+  `PeriodPair.logDeriv_translatedTheta_zero_of_two_mul_mem`: at a half-period `2 * t ∈ L.lattice`,
+  `θ'(0) = 0` and `(θ' / θ)(0) = 0`, by evenness of `θ`.
 * `PeriodPair.derivative_taylorSeries_logDeriv_translatedTheta`: the Taylor series of `θ' / θ` at
   `0` satisfies `(θ' / θ)' = C (-℘(t) - s₂) - taylorSeries (L.translatedX t) 0`.
 
 ## Provenance
 
-Adapted and generalized from `New.CMLattice.derivative_derivative_negLogTheta` in
-`grh/src/Lib/CM/Integrality/LogTheta.lean` in `grh-lean` (https://github.com/lsernau/grh-lean,
-commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from `CMLattice d` to
-any `PeriodPair`, any `t ∉ L.lattice`, and any pair of evaluation points.
+Adapted and generalized from `New.CMLattice.derivative_derivative_negLogTheta` and
+`New.CMLattice.coeff_two_negLogTheta` in `grh/src/Lib/CM/Integrality/LogTheta.lean` in
+`grh-lean` (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
+Anthropic, PBC), generalized from `CMLattice d` to any `PeriodPair`, any `t ∉ L.lattice`, and any
+pair of evaluation points; the basepoint values, the half-period vanishing (for any half-period
+`t`) and the Taylor-series equation are stated for an arbitrary period pair.
 -/
 
 public section
@@ -96,24 +98,20 @@ theorem logDeriv_translatedTheta_zero {t : ℂ} (ht : t ∉ L.lattice) :
         ↑π / ↑(ZLattice.covolume L.lattice) * conj t := by
   rw [L.logDeriv_translatedTheta ht (by simpa using ht), zero_add, L.logDeriv_reducedSigma ht]
 
-/-- At a half-period `2 * t ∈ Λ` (`t ∉ Λ`), `(θ' / θ)(0) = 0`. -/
-theorem logDeriv_translatedTheta_zero_of_two_mul_mem {t : ℂ} (ht : t ∉ L.lattice)
-    (h2t : 2 * t ∈ L.lattice) : logDeriv (L.translatedTheta t) 0 = 0 := by
-  have hζ : 2 * L.weierstrassZeta t = L.quasiPeriod ⟨2 * t, h2t⟩ := by
-    have h1 := L.weierstrassZeta_add_coe (-t) ⟨2 * t, h2t⟩
-    have hneg : -t + (2 * t : ℂ) = t := by ring
-    rw [hneg, L.weierstrassZeta_neg] at h1
-    linear_combination h1
-  have hleg := L.quasiPeriod_sub_sigmaCorrection_mul ⟨2 * t, h2t⟩
-  rw [L.logDeriv_translatedTheta_zero ht]
-  simp only [map_mul, map_ofNat, Complex.ofReal_div] at hleg
-  linear_combination (hζ + hleg) / 2
+/-- At a half-period `2 * t ∈ Λ`, `deriv (L.translatedTheta t) 0 = 0`, since
+`L.translatedTheta t` is even. -/
+theorem deriv_translatedTheta_zero_of_two_mul_mem {t : ℂ} (h2t : 2 * t ∈ L.lattice) :
+    deriv (L.translatedTheta t) 0 = 0 := by
+  have h : deriv (L.translatedTheta t) 0 = -deriv (L.translatedTheta t) 0 := by
+    conv_lhs => rw [show L.translatedTheta t = fun z ↦ L.translatedTheta t (-z) from
+      funext fun z ↦ (L.translatedTheta_even h2t z).symm]
+    rw [deriv_comp_neg, neg_zero]
+  linear_combination h / 2
 
-/-- At a half-period `2 * t ∈ Λ` (`t ∉ Λ`), `deriv (L.translatedTheta t) 0 = 0`. -/
-theorem deriv_translatedTheta_zero_of_two_mul_mem {t : ℂ} (ht : t ∉ L.lattice)
-    (h2t : 2 * t ∈ L.lattice) : deriv (L.translatedTheta t) 0 = 0 := by
-  have h := L.logDeriv_translatedTheta_zero_of_two_mul_mem ht h2t
-  rwa [logDeriv_apply, L.translatedTheta_zero ht, div_one] at h
+/-- At a half-period `2 * t ∈ Λ`, `(θ' / θ)(0) = 0`. -/
+theorem logDeriv_translatedTheta_zero_of_two_mul_mem {t : ℂ} (h2t : 2 * t ∈ L.lattice) :
+    logDeriv (L.translatedTheta t) 0 = 0 := by
+  rw [logDeriv_apply, L.deriv_translatedTheta_zero_of_two_mul_mem h2t, zero_div]
 
 /-- For `t ∉ Λ`, the second logarithmic derivative of `L.translatedTheta t` at `0` is
 `-℘[L] t - L.sigmaCorrection`. -/
@@ -144,13 +142,6 @@ theorem derivative_taylorSeries_logDeriv_translatedTheta {t : ℂ} (ht : t ∉ L
   have hθ0 : L.translatedTheta t 0 ≠ 0 := by rw [L.translatedTheta_zero ht]; exact one_ne_zero
   have hld_an : AnalyticAt ℂ (logDeriv (L.translatedTheta t)) 0 := by
     simpa only [logDeriv] using hθ_an.deriv.div hθ_an hθ0
-  have hx_an : AnalyticAt ℂ (L.translatedX t) 0 := by
-    have hfun : L.translatedX t = (fun w ↦ ℘[L] (w + t)) - fun _ ↦ ℘[L] t :=
-      funext fun w ↦ L.translatedX_apply t w
-    rw [hfun]
-    have hadd : AnalyticAt ℂ (fun w ↦ w + t) 0 := analyticAt_id.add analyticAt_const
-    exact (AnalyticAt.comp (f := fun w ↦ w + t)
-      (L.analyticOnNhd_weierstrassP (0 + t) (by simpa using ht)) hadd).sub analyticAt_const
   have hopen : IsOpen {w : ℂ | w + t ∉ L.lattice} :=
     L.isClosed_lattice.isOpen_compl.preimage (continuous_id.add continuous_const)
   have hev : deriv (logDeriv (L.translatedTheta t)) =ᶠ[𝓝 0]
@@ -159,7 +150,8 @@ theorem derivative_taylorSeries_logDeriv_translatedTheta {t : ℂ} (ht : t ∉ L
     simp only [Pi.sub_apply, (L.hasDerivAt_logDeriv_translatedTheta ht hw).deriv, translatedX_apply]
     ring
   rw [TauCeti.derivative_taylorSeries hld_an, TauCeti.taylorSeries_congr hev,
-    TauCeti.taylorSeries_sub analyticAt_const hx_an, TauCeti.taylorSeries_const]
+    TauCeti.taylorSeries_sub analyticAt_const
+      (L.analyticAt_translatedX (by simpa using ht)), TauCeti.taylorSeries_const]
 
 /-- For `t ∉ Λ`, the coefficient of `X` in `taylorSeries (logDeriv (L.translatedTheta t)) 0` is
 `-℘[L] t - L.sigmaCorrection`. -/

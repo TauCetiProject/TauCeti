@@ -25,6 +25,7 @@ and proves the differential relation `x'(z) = 2 y(z) + a₁ x(z)` off `z + t ∈
 
 ## Main results
 
+* `PeriodPair.analyticAt_translatedX`: `x` is analytic at every `z` with `z + t ∉ Λ`.
 * `PeriodPair.hasDerivAt_translatedX`, `PeriodPair.deriv_translatedX`: `x'(z) = 2 y(z) + a₁ x(z)`
   for `z + t ∉ Λ`.
 -/
@@ -52,6 +53,12 @@ noncomputable def translatedY (L : PeriodPair) (t a₁ z : ℂ) : ℂ :=
 theorem translatedY_apply (L : PeriodPair) (t a₁ z : ℂ) :
     L.translatedY t a₁ z = (℘'[L] (z + t) - a₁ * L.translatedX t z) / 2 := by
   rfl
+
+/-- For `z + t ∉ Λ`, `x = L.translatedX t` is analytic at `z`. -/
+theorem analyticAt_translatedX (L : PeriodPair) {t z : ℂ} (hzt : z + t ∉ L.lattice) :
+    AnalyticAt ℂ (L.translatedX t) z :=
+  ((L.analyticOnNhd_weierstrassP _ hzt).comp (f := fun w ↦ w + t) (by fun_prop)).sub
+    analyticAt_const
 
 /-- For `z + t ∉ Λ`, `x = L.translatedX t` has derivative `2 y + a₁ x` at `z`. -/
 theorem hasDerivAt_translatedX (L : PeriodPair) {t z : ℂ} (a₁ : ℂ) (hzt : z + t ∉ L.lattice) :
