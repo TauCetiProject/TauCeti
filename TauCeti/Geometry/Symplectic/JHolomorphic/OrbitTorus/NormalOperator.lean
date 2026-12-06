@@ -442,8 +442,8 @@ theorem fderiv_apply_stdComplexLineReal_eq_zero_of_orbitTorusOperator_eq_zero (h
   have hu0 := hu.continuous
   have hf : Continuous fun z : ℝ × ℝ => ‖fderiv ℝ u z stdComplexLineReal‖ ^ 2 +
       ‖J₀ (fderiv ℝ u z stdComplexLineImag) + S z.2 (u z)‖ ^ 2 := by fun_prop
-  have hzero := eqOn_zero_of_setIntegral_rect_eq_zero hℓ hd hf
-      (fun z => by positivity) <| by
+  have hzero := eqOn_zero_of_setIntegral_rect_eq_zero hℓ hd hf.continuousOn
+      (fun z _ => by positivity) <| by
     rw [← setIntegral_norm_sq_orbitTorusOperator hJ₀ hS hScont hu hε₁ hε₂ hs ht]
     simp [hD]
   -- `‖∂s u‖` is periodic in both variables, so it suffices to look at the rectangle.
