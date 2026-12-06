@@ -39,6 +39,8 @@ derived complete modules, so it is killed by a single power `πᵏ`
   to a power of `π`.
 * `TauCeti.IsDerivedComplete.baseChange`: base change of such a module along an algebra which is
   derived complete for `π` is derived complete.
+* `TauCeti.IsDerivedComplete.of_map`: derived completeness of an `S`-module for
+  `I.map (algebraMap W S)` implies derived completeness for `I` as a `W`-module.
 
 ## References
 
@@ -124,6 +126,21 @@ theorem baseChange (hW : IsDerivedComplete (Ideal.span {π}) W)
   · rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, hcomp]
     simp [LinearMap.baseChange_smul, ← map_pow, algebraMap_smul]
   · exact Ideal.span_le.2 <| Set.singleton_subset_iff.2 ⟨k, Ideal.mem_span_singleton_self _⟩
+
+/-- Derived completeness of an `S`-module `M` for `I.map (algebraMap W S)` implies derived
+completeness for `I` as a `W`-module. -/
+theorem of_map {W S M : Type*} [CommRing W] [CommRing S] [Algebra W S]
+    [AddCommGroup M] [Module W M] [Module S M] [IsScalarTower W S M] {I : Ideal W}
+    (h : IsDerivedComplete (I.map (algebraMap W S)) M) :
+    IsDerivedComplete I M := by
+  rw [isDerivedComplete_iff]
+  intro f hf
+  have hmem : algebraMap W S f ∈ I.map (algebraMap W S) := Ideal.mem_map_of_mem _ hf
+  have htel : (telescope M f : (ℕ → M) → (ℕ → M)) =
+      (telescope M (algebraMap W S f) : (ℕ → M) → (ℕ → M)) := by
+    ext x n
+    simp only [telescope_apply, algebraMap_smul]
+  exact htel.symm ▸ h.bijective hmem
 
 end IsDerivedComplete
 
