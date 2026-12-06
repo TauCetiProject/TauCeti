@@ -11,7 +11,10 @@ public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Exp
 public import TauCeti.Analysis.Matrix.OperatorMonotone.Basic
 
 import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.ExpLog.Order
+import TauCeti.Algebra.Algebra.Spectrum
 import TauCeti.Analysis.Matrix.FunctionalCalculus
+import TauCeti.Analysis.Matrix.Order
+import TauCeti.LinearAlgebra.Matrix.Block.Congruence
 import TauCeti.LinearAlgebra.Matrix.Block.Spectrum
 
 /-!
@@ -41,10 +44,11 @@ its explicit `f 0` term and hence the Hansen–Pedersen inequality.
 ## Main results
 
 * `TauCeti.isOperatorConvexOn_iff_isometry`: Davis's isometry criterion.
-* `TauCeti.IsOperatorConvexOn.cfc_sum_conjTranspose_mul_le`: finite Kraus Jensen.
-* `TauCeti.IsOperatorConvexOn.cfc_conjTranspose_mul_le_add_of_contraction`: the contraction
+* `TauCeti.IsOperatorConvexOn.cfc_sum_conjTranspose_mul_mul_le`: finite Kraus Jensen.
+* `IsOperatorConvexOn.cfc_conjTranspose_mul_mul_le_add_of_conjTranspose_mul_self_le_one`: the
   inequality with its correction term.
-* `TauCeti.isOperatorConvexOn_and_apply_zero_nonpos_iff_contraction`: the contraction criterion.
+* `isOperatorConvexOn_and_apply_zero_nonpos_iff_forall_conjTranspose_mul_self_le_one`: the
+  contraction criterion.
 
 ## The argument
 
@@ -80,11 +84,8 @@ variable {m n 𝕜 : Type*} [RCLike 𝕜] [Fintype m] [DecidableEq m] [Fintype n
 /-- The reflection across an isometry is self-adjoint, fixes the isometry,
 and squares to the identity. -/
 private theorem reflection_properties {R : Type*} [Ring R] [StarRing R]
-    {V : Matrix m n R} (hV : Vᴴ * V = 1) :
-    let U : Matrix m m R := 2 • (V * Vᴴ) - 1
+    {V : Matrix m n R} (hV : Vᴴ * V = 1) {U : Matrix m m R} (hU_def : U = 2 • (V * Vᴴ) - 1) :
     Uᴴ = U ∧ U * V = V ∧ U * U = 1 := by
-  dsimp only
-  set U : Matrix m m R := 2 • (V * Vᴴ) - 1 with hU_def
   have hUh : Uᴴ = U := by
     rw [hU_def, conjTranspose_sub, conjTranspose_nsmul, conjTranspose_mul,
       conjTranspose_conjTranspose, conjTranspose_one]
@@ -106,15 +107,13 @@ and the functional calculus of the pinching compresses to the calculus of the co
 private theorem exists_reflected_cfc_compression (f : ℝ → ℝ)
     {A : Matrix m m 𝕜} (hA : A.IsHermitian) {V : Matrix m n 𝕜} (hV : Vᴴ * V = 1) :
     ∃ U ∈ unitary (Matrix m m 𝕜),
-      let B := U * A * star U
-      B.IsHermitian ∧
-        Vᴴ * ((1 / 2 : ℝ) • cfc f A + (1 / 2 : ℝ) • cfc f B) * V = Vᴴ * cfc f A * V ∧
-        Vᴴ * cfc f ((1 / 2 : ℝ) • A + (1 / 2 : ℝ) • B) * V = cfc f (Vᴴ * A * V) := by
+      (U * A * star U).IsHermitian ∧
+        Vᴴ * ((1 / 2 : ℝ) • cfc f A + (1 / 2 : ℝ) • cfc f (U * A * star U)) * V =
+          Vᴴ * cfc f A * V ∧
+        Vᴴ * cfc f ((1 / 2 : ℝ) • A + (1 / 2 : ℝ) • (U * A * star U)) * V =
+          cfc f (Vᴴ * A * V) := by
   set U : Matrix m m 𝕜 := 2 • (V * Vᴴ) - 1 with hU_def
-  obtain ⟨hUh, hUV, hUU⟩ := reflection_properties hV
-  change Uᴴ = U at hUh
-  change U * V = V at hUV
-  change U * U = 1 at hUU
+  obtain ⟨hUh, hUV, hUU⟩ := reflection_properties hV hU_def
   have hVU : Vᴴ * U = Vᴴ := by simpa [hUh] using congrArg conjTranspose hUV
   -- the reflected matrix `B = U A U` and the pinching `C = (A + B) / 2`
   set B := U * A * U with hB_def
@@ -141,18 +140,10 @@ private theorem exists_reflected_cfc_compression (f : ℝ → ℝ)
   have hCcomp : Vᴴ * cfc f C * V = cfc f (Vᴴ * A * V) := by
     rw [Matrix.mul_assoc, hCV, ← Matrix.mul_assoc, hV, Matrix.one_mul]
   refine ⟨U, hU, ?_⟩
-  rw [star_eq_conjTranspose, hUh]
+  rw [star_eq_conjTranspose, hUh, ← hB_def]
   refine ⟨hB, ?_, hCcomp⟩
-  change Vᴴ * ((1 / 2 : ℝ) • cfc f A + (1 / 2 : ℝ) • cfc f B) * V = Vᴴ * cfc f A * V
   simp only [Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul, hBcomp]
   module
-
-omit [DecidableEq m] [Fintype n] [DecidableEq n] in
-/-- Rectangular congruence by a fixed matrix preserves the Loewner order. -/
-private theorem conjTranspose_mul_mul_mono {A B : Matrix m m 𝕜} (h : A ≤ B) (V : Matrix m n 𝕜) :
-    Vᴴ * A * V ≤ Vᴴ * B * V := by
-  simpa only [le_iff, Matrix.mul_sub, Matrix.sub_mul] using
-    (le_iff.mp h).conjTranspose_mul_mul_same V
 
 /-- **Jensen's operator inequality for isometries.** Let `f` be operator concave on a set `S` of
 matrices closed under unitary conjugation, in the sense that `A ↦ cfc f A` is concave on `S`. For
@@ -167,7 +158,7 @@ theorem conjTranspose_mul_cfc_mul_le_cfc_conjTranspose_mul_mul {f : ℝ → ℝ}
   obtain ⟨U, hU, _, hmean, hcalc⟩ := exists_reflected_cfc_compression f hA hV
   have hm := hf.2 hAS (hS A hAS U hU) (by norm_num : (0 : ℝ) ≤ 1 / 2)
     (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (1 / 2 : ℝ) + 1 / 2 = 1)
-  simpa only [hmean, hcalc] using conjTranspose_mul_mul_mono hm V
+  simpa only [hmean, hcalc] using V.conjTranspose_mul_mul_le_conjTranspose_mul_mul hm
 
 -- the C⋆-algebra structure of `Matrix m m ℂ`, needed for `CFC.concaveOn_log`, is scoped
 open scoped Matrix.Norms.L2Operator in
@@ -203,27 +194,18 @@ theorem IsOperatorConvexOn.cfc_conjTranspose_mul_mul_le (hf : IsOperatorConvexOn
     exact hu.trans_subset hAI
   have hm := hf.cfc_one_sub_smul_add_smul_le hA hB hAI hBI
     (t := 1 / 2) (by norm_num)
-  rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num] at hm
-  simpa only [hmean, hcalc] using conjTranspose_mul_mul_mono hm V
-
-omit [DecidableEq m] [DecidableEq n] in
-/-- Compressing a block diagonal matrix by a stacked pair adds the two congruences. -/
-private theorem fromRows_compress_blockDiagonal {A : Matrix m m ℂ} {B : Matrix n n ℂ}
-    {j : Type*} (V : Matrix m j ℂ) (W : Matrix n j ℂ) :
-    (fromRows V W)ᴴ * fromBlocks A 0 0 B * fromRows V W = Vᴴ * A * V + Wᴴ * B * W := by
-  rw [conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromBlocks,
-    fromCols_mul_fromRows]
-  simp
+  have hhalf : (1 : ℝ) - 1 / 2 = 1 / 2 := by norm_num
+  rw [hhalf] at hm
+  simpa only [hmean, hcalc] using V.conjTranspose_mul_mul_le_conjTranspose_mul_mul hm
 
 /-- A real scalar times the identity in both congruence factors scales the matrix by its
 square. -/
 private theorem real_smul_one_compress (r : ℝ) (A : Matrix n n ℂ) :
     (r • (1 : Matrix n n ℂ))ᴴ * A * (r • (1 : Matrix n n ℂ)) = (r * r) • A := by
-  rw [conjTranspose_smul, star_trivial, conjTranspose_one, Matrix.smul_mul, Matrix.one_mul,
-    Matrix.mul_smul, Matrix.mul_one, smul_smul]
+  simp [conjTranspose_smul, smul_smul]
 
-/-- The isometry inequality for all finite complex matrices characterizes operator convexity.
-The matrix predicate only uses spectral containment for the two inputs. -/
+/-- The isometry inequality for finite Hermitian matrices with spectrum in `I` characterizes
+operator convexity on `I`. -/
 theorem isOperatorConvexOn_iff_isometry :
     IsOperatorConvexOn f I ↔
       ∀ {m n : Type} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
@@ -248,66 +230,13 @@ theorem isOperatorConvexOn_iff_isometry :
     rw [spectrum_fromBlocks_zero₂₁]
     exact union_subset hAI hBI
   have H := hi (hA.fromBlocks conjTranspose_zero hB) hs hVW
-  rw [cfc_fromBlocks_zero₁₂_zero₂₁ hA hB f, fromRows_compress_blockDiagonal,
-    fromRows_compress_blockDiagonal, hc, hc] at H
+  rw [cfc_fromBlocks_zero₁₂_zero₂₁ hA hB f, conjTranspose_fromRows_mul_fromBlocks_mul_fromRows,
+    conjTranspose_fromRows_mul_fromBlocks_mul_fromRows, hc, hc] at H
   exact H
-
-private theorem spectrum_blockDiagonal_subset
-    {R S m ι : Type*} [CommSemiring R] [Ring S] [Algebra R S]
-    [Fintype m] [DecidableEq m] [Fintype ι] [DecidableEq ι]
-    (A : ι → Matrix m m S) :
-    spectrum R (blockDiagonal A) ⊆ ⋃ j, spectrum R (A j) := by
-  intro x hx
-  by_contra hn
-  have hu : IsUnit (((x • 1 : ι → Matrix m m S) - A)) := Pi.isUnit_iff.mpr fun j ↦ by
-    change IsUnit (x • (1 : Matrix m m S) - A j)
-    rw [← Algebra.algebraMap_eq_smul_one]
-    exact not_not.mp fun hj ↦ hn (mem_iUnion.2 ⟨j, spectrum.mem_iff.2 hj⟩)
-  have hu' := hu.map (blockDiagonalRingHom m ι S)
-  change IsUnit (blockDiagonal ((x • 1 : ι → Matrix m m S) - A)) at hu'
-  rw [blockDiagonal_sub, blockDiagonal_smul, blockDiagonal_one,
-    ← Algebra.algebraMap_eq_smul_one] at hu'
-  exact spectrum.mem_iff.1 hx hu'
-
-private theorem blockDiagonal_mul_stack {S m n ι : Type*} [NonUnitalNonAssocSemiring S]
-    [Fintype m] [Fintype ι] [DecidableEq ι]
-    (A : ι → Matrix m m S) (K : ι → Matrix m n S) (p : m × ι) (j : n) :
-    (blockDiagonal A * (of fun q j ↦ K q.2 q.1 j : Matrix (m × ι) n S)) p j =
-      (A p.2 * K p.2) p.1 j := by
-  simp only [Matrix.mul_apply, Fintype.sum_prod_type, blockDiagonal_apply, of_apply]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [ite_mul, zero_mul]
-  rw [Finset.sum_eq_single p.2]
-  · simp
-  · intro j' _ hj'
-    simp [hj'.symm]
-  · simp
-
-private theorem stack_conjTranspose_mul_stack {S m n ι : Type*}
-    [AddCommMonoid S] [Mul S] [Star S] [Fintype m] [Fintype ι]
-    (K L : ι → Matrix m n S) :
-    (of fun q j ↦ K q.2 q.1 j : Matrix (m × ι) n S)ᴴ *
-      (of fun q j ↦ L q.2 q.1 j : Matrix (m × ι) n S) = ∑ j, (K j)ᴴ * L j := by
-  ext i j
-  simp only [Matrix.sum_apply, Matrix.mul_apply, conjTranspose_apply, Fintype.sum_prod_type,
-    of_apply]
-  rw [Finset.sum_comm]
-
-private theorem stack_conjTranspose_mul_blockDiagonal_mul_stack
-    {S m n ι : Type*} [NonUnitalSemiring S] [Star S] [Fintype m] [Fintype ι] [DecidableEq ι]
-    (A : ι → Matrix m m S) (K : ι → Matrix m n S) :
-    (of fun q j ↦ K q.2 q.1 j : Matrix (m × ι) n S)ᴴ * blockDiagonal A *
-      (of fun q j ↦ K q.2 q.1 j : Matrix (m × ι) n S) = ∑ j, (K j)ᴴ * A j * K j := by
-  have hblock : blockDiagonal A * (of fun q j ↦ K q.2 q.1 j : Matrix (m × ι) n S) =
-      (of fun q j ↦ (A q.2 * K q.2) q.1 j : Matrix (m × ι) n S) := by
-    ext p j
-    exact blockDiagonal_mul_stack A K p j
-  rw [Matrix.mul_assoc, hblock]
-  simpa only [Matrix.mul_assoc] using stack_conjTranspose_mul_stack K (fun j ↦ A j * K j)
 
 /-- Jensen's inequality for a finite family of rectangular Kraus matrices with
 `∑ j, (K j)ᴴ * K j = 1`. -/
-theorem IsOperatorConvexOn.cfc_sum_conjTranspose_mul_le {f : ℝ → ℝ} {I : Set ℝ}
+theorem IsOperatorConvexOn.cfc_sum_conjTranspose_mul_mul_le {f : ℝ → ℝ} {I : Set ℝ}
     (hf : IsOperatorConvexOn f I) {m n ι : Type*}
     [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n] [Fintype ι]
     {A : ι → Matrix m m ℂ} (hA : ∀ j, (A j).IsHermitian)
@@ -315,23 +244,18 @@ theorem IsOperatorConvexOn.cfc_sum_conjTranspose_mul_le {f : ℝ → ℝ} {I : S
     {K : ι → Matrix m n ℂ} (hK : ∑ j, (K j)ᴴ * K j = 1) :
     cfc f (∑ j, (K j)ᴴ * A j * K j) ≤ ∑ j, (K j)ᴴ * cfc f (A j) * K j := by
   classical
-  let V : Matrix (m × ι) n ℂ := of fun q j ↦ K q.2 q.1 j
-  have hV : Vᴴ * V = 1 := (stack_conjTranspose_mul_stack K K).trans hK
+  have hV : (rowStack K)ᴴ * rowStack K = 1 :=
+    (conjTranspose_rowStack_mul_rowStack K K).trans hK
   have hsub : spectrum ℝ (blockDiagonal A) ⊆ I :=
     (spectrum_blockDiagonal_subset A).trans (iUnion_subset hAI)
   have H := hf.cfc_conjTranspose_mul_mul_le (isHermitian_blockDiagonal_iff.mpr hA) hsub hV
-  dsimp only [V] at H
-  simpa only [cfc_blockDiagonal hA, stack_conjTranspose_mul_blockDiagonal_mul_stack] using H
+  simpa only [cfc_blockDiagonal hA, conjTranspose_rowStack_mul_blockDiagonal_mul_rowStack]
+    using H
 
-private theorem spectrum_zero_subset {R S : Type*} [Semifield R] [Ring S] [Algebra R S] :
-    spectrum R (0 : S) ⊆ ({0} : Set R) := by
-  intro x hx
-  refine mem_singleton_iff.mpr (by_contra fun hn ↦ ?_)
-  rw [spectrum.mem_iff, sub_zero] at hx
-  exact hx ((isUnit_iff_ne_zero.mpr hn).map (algebraMap R S))
-
-/-- The contraction inequality with the explicit contribution of the zero block. -/
-theorem IsOperatorConvexOn.cfc_conjTranspose_mul_le_add_of_contraction
+/-- For an operator-convex function on a spectral set containing zero and a contraction
+`K` with `Kᴴ * K ≤ 1`,
+`cfc f (Kᴴ * A * K) ≤ Kᴴ * cfc f A * K + f 0 • (1 - Kᴴ * K)`. -/
+theorem IsOperatorConvexOn.cfc_conjTranspose_mul_mul_le_add_of_conjTranspose_mul_self_le_one
     {f : ℝ → ℝ} {I : Set ℝ} (hf : IsOperatorConvexOn f I) (h0 : 0 ∈ I)
     {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
     {A : Matrix m m ℂ} (hA : A.IsHermitian) (hAI : spectrum ℝ A ⊆ I)
@@ -345,35 +269,36 @@ theorem IsOperatorConvexOn.cfc_conjTranspose_mul_le_add_of_contraction
     exact CFC.sqrt_mul_sqrt_self _ (sub_nonneg.mpr hK)
   let V : Matrix (m ⊕ n) n ℂ := fromRows K D
   have hV : Vᴴ * V = 1 := by
-    rw [show V = fromRows K D from rfl, conjTranspose_fromRows_eq_fromCols_conjTranspose,
+    simp only [V, conjTranspose_fromRows_eq_fromCols_conjTranspose,
       fromCols_mul_fromRows, hDD]
     abel
   have hBZ : (fromBlocks A 0 0 (0 : Matrix n n ℂ)).IsHermitian :=
     hA.fromBlocks conjTranspose_zero isHermitian_zero
   have hBI : spectrum ℝ (fromBlocks A 0 0 (0 : Matrix n n ℂ)) ⊆ I := by
     rw [spectrum_fromBlocks_zero₂₁]
-    exact union_subset hAI (spectrum_zero_subset.trans (singleton_subset_iff.mpr h0))
+    exact union_subset hAI (spectrum.zero_subset.trans (singleton_subset_iff.mpr h0))
   have H := hf.cfc_conjTranspose_mul_mul_le hBZ hBI hV
   have hzero : Dᴴ * cfc f (0 : Matrix n n ℂ) * D = f 0 • (1 - Kᴴ * K) := by
     rw [cfc_apply_zero, Algebra.algebraMap_eq_smul_one, Matrix.mul_smul, Matrix.mul_one,
       Matrix.smul_mul, hDD]
   dsimp only [V] at H
   simpa only [cfc_fromBlocks_zero₁₂_zero₂₁ hA isHermitian_zero,
-    fromRows_compress_blockDiagonal, Matrix.mul_zero, Matrix.zero_mul, add_zero, hzero] using H
+    conjTranspose_fromRows_mul_fromBlocks_mul_fromRows, Matrix.mul_zero, Matrix.zero_mul, add_zero,
+    hzero] using H
 
 /-- The Hansen–Pedersen inequality for rectangular contractions. -/
-theorem IsOperatorConvexOn.cfc_conjTranspose_mul_le_of_contraction
+theorem IsOperatorConvexOn.cfc_conjTranspose_mul_mul_le_of_conjTranspose_mul_self_le_one
     {f : ℝ → ℝ} {I : Set ℝ} (hf : IsOperatorConvexOn f I) (h0 : 0 ∈ I) (hf0 : f 0 ≤ 0)
     {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
     {A : Matrix m m ℂ} (hA : A.IsHermitian) (hAI : spectrum ℝ A ⊆ I)
     {K : Matrix m n ℂ} (hK : Kᴴ * K ≤ 1) :
     cfc f (Kᴴ * A * K) ≤ Kᴴ * cfc f A * K := by
-  exact (hf.cfc_conjTranspose_mul_le_add_of_contraction h0 hA hAI hK).trans
+  exact (hf.cfc_conjTranspose_mul_mul_le_add_of_conjTranspose_mul_self_le_one h0 hA hAI hK).trans
     (add_le_of_nonpos_right (smul_nonpos_of_nonpos_of_nonneg hf0 (sub_nonneg.mpr hK)))
 
 /-- The contraction inequality for all finite complex matrices characterizes operator
 convexity with `f 0 ≤ 0` on a spectral set containing zero. -/
-theorem isOperatorConvexOn_and_apply_zero_nonpos_iff_contraction
+theorem isOperatorConvexOn_and_apply_zero_nonpos_iff_forall_conjTranspose_mul_self_le_one
     {f : ℝ → ℝ} {I : Set ℝ} (h0 : 0 ∈ I) :
     IsOperatorConvexOn f I ∧ f 0 ≤ 0 ↔
       ∀ {m n : Type} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
@@ -381,13 +306,13 @@ theorem isOperatorConvexOn_and_apply_zero_nonpos_iff_contraction
         ∀ {K : Matrix m n ℂ}, Kᴴ * K ≤ 1 → cfc f (Kᴴ * A * K) ≤ Kᴴ * cfc f A * K := by
   constructor
   · intro ⟨hf, hf0⟩ m n _ _ _ _ A hA hAI K hK
-    exact hf.cfc_conjTranspose_mul_le_of_contraction h0 hf0 hA hAI hK
+    exact hf.cfc_conjTranspose_mul_mul_le_of_conjTranspose_mul_self_le_one h0 hf0 hA hAI hK
   · intro h
     refine ⟨isOperatorConvexOn_iff_isometry.mpr ?_, ?_⟩
     · intro m n _ _ _ _ A hA hAI V hV
       exact h hA hAI hV.le
     · have hAI : spectrum ℝ (0 : Matrix (Fin 1) (Fin 1) ℂ) ⊆ I :=
-        spectrum_zero_subset.trans (singleton_subset_iff.mpr h0)
+        spectrum.zero_subset.trans (singleton_subset_iff.mpr h0)
       have H := h (K := (0 : Matrix (Fin 1) (Fin 1) ℂ)) isHermitian_zero hAI
         (by simp)
       simp only [conjTranspose_zero, Matrix.zero_mul, cfc_apply_zero] at H

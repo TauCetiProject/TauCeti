@@ -34,6 +34,9 @@ consists of roots of a monic annihilating polynomial. In particular every elemen
 finite-dimensional algebra over a field has finite spectrum
 (`spectrum.finite_of_finiteDimensional`).
 
+Over a semifield, the spectrum of zero is contained in the singleton zero even for a trivial
+algebra (`spectrum.zero_subset`).
+
 ## References
 
 * G. K. Pedersen, *Analysis Now*, §4.2, Exercises 11–12, for the scalar character argument.
@@ -94,6 +97,15 @@ theorem IsIntegral.finite_spectrum {𝕜 A : Type*} [Field 𝕜] [Ring A] [Algeb
   exact this
 
 namespace spectrum
+
+/-- Over a semifield, the spectrum of zero is contained in the singleton zero. -/
+theorem zero_subset {R A : Type*} [Semifield R] [Ring A] [Algebra R A] :
+    spectrum R (0 : A) ⊆ ({0} : Set R) := by
+  intro x hx
+  by_contra h
+  have hx0 : x ≠ 0 := fun h0 ↦ h (Set.mem_singleton_iff.mpr h0)
+  rw [mem_iff, sub_zero] at hx
+  exact hx ((isUnit_iff_ne_zero.mpr hx0).map (algebraMap R A))
 
 /-- Over a field, `1 + k a` is invertible exactly when `1 + k x` does not vanish on the spectrum
 of `a`. -/
