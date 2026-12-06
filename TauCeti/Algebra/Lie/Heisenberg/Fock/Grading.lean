@@ -231,36 +231,6 @@ theorem weightPiece_zero_eq_span (b : Module.Basis ι R H) :
     exact (Submodule.span_singleton_le_iff_mem _ _).mpr
       (SetLike.one_mem_graded (weightPiece b)) hp
 
-/-- Creation weight one consists exactly of scalar multiples of the first generator. -/
-theorem weightPiece_singleton_one_eq_span :
-    weightPiece (Module.Basis.singleton PUnit.{1} R) 1 =
-      R ∙ SymmetricAlgebra.ι R (ℕ →₀ R) (Finsupp.single 0 1) := by
-  let E := SymmetricAlgebra.equivMvPolynomial
-    (Finsupp.basisSingleOne : Module.Basis ℕ R (ℕ →₀ R))
-  ext p
-  constructor
-  · intro hp
-    have hp' := (mem_weightPiece_singleton (R := R)).mp hp
-    have he := hp'.eq_monomial_of_unique_weight fun d hd ↦
-      Finsupp.eq_single_zero_of_weight_succ_eq_one hd
-    have hstate : p =
-        (E p).coeff (Finsupp.single 0 1) •
-          SymmetricAlgebra.ι R (ℕ →₀ R) (Finsupp.single 0 1) := by
-      apply E.injective
-      rw [map_smul]
-      have hE := SymmetricAlgebra.equivMvPolynomial_ι_apply
-        (Finsupp.basisSingleOne : Module.Basis ℕ R (ℕ →₀ R)) 0
-      simp only [Finsupp.coe_basisSingleOne] at hE
-      rw [hE]
-      simpa only [← MvPolynomial.C_mul_X_pow_eq_monomial, pow_one,
-        MvPolynomial.smul_eq_C_mul] using he
-    rw [hstate]
-    exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
-  · intro hp
-    exact (Submodule.span_singleton_le_iff_mem _ _).mpr
-      (by simpa only [Module.Basis.singleton_apply] using
-        ι_single_basis_mem_weightPiece (Module.Basis.singleton PUnit.{1} R) 0 PUnit.unit) hp
-
 /-- A creation generator associated to any state of H has its creation weight. -/
 theorem ι_single_mem_weightPiece (b : Module.Basis ι R H) (j : ℕ) (h : H) :
     SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single j h) ∈ weightPiece b (j + 1) := by
@@ -269,33 +239,28 @@ theorem ι_single_mem_weightPiece (b : Module.Basis ι R H) (j : ℕ) (h : H) :
     rw [LinearMap.range_eq_map, ← b.span_eq, Submodule.map_span]
     apply Submodule.span_le.mpr
     rintro _ ⟨x, ⟨i, rfl⟩, rfl⟩
-    change SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single j (b i)) ∈ weightPiece b (j + 1)
-    exact ι_single_basis_mem_weightPiece b j i
+    simpa only [LinearMap.comp_apply, Finsupp.lsingle_apply] using
+      ι_single_basis_mem_weightPiece b j i
   exact hr ⟨h, rfl⟩
 
-private theorem weight_one_exponent {d : (Σ _ : ℕ, ι) →₀ ℕ}
-    (hd : Finsupp.weight (fun i : Σ _ : ℕ, ι ↦ i.1 + 1) d = 1) :
-    ∃ i : ι, d = Finsupp.single ⟨0, i⟩ 1 := by
-  classical
-  let w : (Σ _ : ℕ, ι) → ℕ := fun i ↦ i.1 + 1
-  let : Finsupp.NonTorsionWeight ℕ w := Finsupp.nonTorsionWeight_of ℕ w (by simp [w])
-  have hne : d ≠ 0 := by intro h; simp [h] at hd
-  obtain ⟨i, hi⟩ := Finsupp.ne_iff.mp hne
-  have hw : w i ≤ 1 := hd ▸ Finsupp.le_weight_of_ne_zero' w hi
-  have h0 : i.1 = 0 := by dsimp [w] at hw; omega
-  have hs := Finsupp.weight_sub_single_add (w := w) hi
-  have hz : Finsupp.weight w (d - Finsupp.single i 1) = 0 := by
-    change Finsupp.weight w d = 1 at hd
-    rw [show Finsupp.weight w d = 1 from hd, show w i = 1 by simp [w, h0]] at hs
-    omega
-  have hsub := (Finsupp.weight_eq_zero_iff_eq_zero w).mp hz
-  rcases i with ⟨n, i⟩
-  dsimp at h0
-  subst n
-  refine ⟨i, ?_⟩
-  have he := Finsupp.sub_add_single_one_cancel hi
-  rw [hsub, zero_add] at he
-  exact he.symm
+/-- Inverse polynomial coordinates send a variable to its Fock creation generator. -/
+@[simp] theorem coordinates_symm_X (b : Module.Basis ι R H) (i : Σ _ : ℕ, ι) :
+    (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b)).symm
+      (MvPolynomial.X i) = SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single i.1 (b i.2)) := by
+  simpa only [Finsupp.coe_basis] using
+    SymmetricAlgebra.equivMvPolynomial_symm_X (Finsupp.basis fun _ : ℕ ↦ b) i
+
+/-- Every Fock state is the finite sum of its coordinate monomials. -/
+theorem eq_sum_coordinates_monomial (b : Module.Basis ι R H)
+    (p : HeisenbergFockSpace R H) :
+    p = ∑ d ∈ (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b) p).support,
+      (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b)).symm
+        (MvPolynomial.monomial d
+          ((SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b) p).coeff d)) := by
+  let E := SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b)
+  calc
+    p = E.symm (E p) := (E.symm_apply_apply p).symm
+    _ = _ := by conv_lhs => rw [(E p).as_sum]; rw [map_sum]
 
 /-- The full weight-one space consists exactly of the states h(-1)|0⟩, for arbitrary h. -/
 theorem weightPiece_one_eq_range (b : Module.Basis ι R H) :
@@ -307,18 +272,12 @@ theorem weightPiece_one_eq_range (b : Module.Basis ι R H) :
   apply le_antisymm
   · intro p hp
     have hp' := (mem_weightPiece b).mp hp
-    have hdecomp : p = ∑ d ∈ (E p).support, E.symm (MvPolynomial.monomial d ((E p).coeff d)) := by
-      calc
-        p = E.symm (E p) := (E.symm_apply_apply p).symm
-        _ = _ := by conv_lhs => rw [(E p).as_sum]; rw [map_sum]
-    rw [hdecomp]
+    rw [eq_sum_coordinates_monomial b p]
     apply Submodule.sum_mem
     intro d hd
-    obtain ⟨i, hi⟩ := weight_one_exponent (hp' (MvPolynomial.mem_support_iff.mp hd))
+    obtain ⟨i, hi⟩ := Finsupp.exists_eq_single_of_weight_sigma_succ_eq_one (hp' (MvPolynomial.mem_support_iff.mp hd))
     rw [hi, ← MvPolynomial.C_mul_X_pow_eq_monomial, pow_one, map_mul]
-    have hX := SymmetricAlgebra.equivMvPolynomial_symm_X (Finsupp.basis fun _ : ℕ ↦ b) ⟨0, i⟩
-    simp only [Finsupp.coe_basis] at hX
-    rw [hX]
+    rw [coordinates_symm_X b ⟨0, i⟩]
     refine ⟨(E p).coeff d • b i, ?_⟩
     simp only [← hi]
     have hC : E.symm (MvPolynomial.C ((E p).coeff d)) =

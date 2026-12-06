@@ -20,8 +20,10 @@ the variable attached to a basis vector at index n has weight n + 1. For any sym
 bilinear form, including degenerate and zero forms, the reconstructed fields have the
 corresponding mode degrees. With a finite basis, every weight piece is finitely generated.
 
-The proof follows Fedor Popov's finite-rank construction at revision
-faedf8eb9e3fe275d3ac09e645aac694e496e965, HeisenbergNVertex.YN_gradedField_of_mem:
+The proof follows Fedor Popov's [Lean_VOA](https://github.com/Fedor-Popov/Lean_VOA)
+revision faedf8eb9e3fe275d3ac09e645aac694e496e965, specifically
+VOA/Examples/HeisenbergNFock.lean, VOA/Examples/HeisenbergNVertex.lean and
+VOA/Examples/HeisenbergGrading.lean, including HeisenbergNVertex.YN_gradedField_of_mem:
 first grade the currents, then creation monomials, and finally the finite sum of monomial
 fields. Leonardo Rastelli is credited for informal mathematical contributions in the source
 project. The native Fock construction supplies the arbitrary symmetric bilinear form over
@@ -88,16 +90,14 @@ private theorem annihilation_mem_G (b : Module.Basis ι R H) (B : LinearMap.Bili
       map_one_eq_zero' := by simp
       leibniz' x y := by
         simp [LinearMap.comp_apply, Derivation.leibniz, smul_eq_mul] }
+  have hDapply (x : MvPolynomial (Σ _ : ℕ, ι) R) :
+      D x = E (annihilation B j h (E.symm x)) := rfl
   have hD (i : Σ _ : ℕ, ι) :
       (D (MvPolynomial.X i)).IsWeightedHomogeneous
         (fun i : Σ _ : ℕ, ι ↦ (i.1 : ℤ) + 1) ((i.1 : ℤ) + 1 + (-(j : ℤ) - 1)) := by
     have he : D (MvPolynomial.X i) =
         MvPolynomial.C (((j : R) + 1) * B h ((Finsupp.single i.1 (b i.2)) j)) := by
-      change E (annihilation B j h (E.symm (MvPolynomial.X i))) = _
-      rw [show E.symm (MvPolynomial.X i) =
-        _root_.SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single i.1 (b i.2)) from
-          by simpa only [Finsupp.coe_basis] using
-            equivMvPolynomial_symm_X (Finsupp.basis fun _ : ℕ ↦ b) i]
+      rw [hDapply, coordinates_symm_X b i]
       rw [annihilation_ι, E.commutes, Algebra.algebraMap_eq_smul_one,
         MvPolynomial.smul_eq_C_mul, mul_one]
     rw [he]
@@ -111,9 +111,7 @@ private theorem annihilation_mem_G (b : Module.Basis ι R H) (B : LinearMap.Bili
   have hc := (mem_G b).mp hp
   have hd := hc.derivation (-(j : ℤ) - 1) D hD
   apply (mem_G b).mpr
-  change (E (annihilation B j h p)).IsWeightedHomogeneous _ _
-  change (E (annihilation B j h (E.symm (E p)))).IsWeightedHomogeneous _ _ at hd
-  simpa only [E.symm_apply_apply, sub_eq_add_neg, add_assoc] using hd
+  simpa only [hDapply, E.symm_apply_apply, sub_eq_add_neg, add_assoc] using hd
 
 private theorem hasWeight_bosonField (b : Module.Basis ι R H) (B : LinearMap.BilinForm R H)
     (h : H) : HasWeight (G b) 1 (bosonField B h) := by
@@ -178,8 +176,7 @@ private theorem hasWeight_field_monomial (b : Module.Basis ι R H)
     rw [MvPolynomial.monomial_zero', hC, Algebra.algebraMap_eq_smul_one, map_smul, hfield]
     simpa only [map_zero] using (hasWeight_idField (G b)).smul c
   | single_add i e d _ _ ih =>
-    rw [MvPolynomial.monomial_single_add, map_mul, map_pow, equivMvPolynomial_symm_X]
-    simp only [coordinates, Finsupp.coe_basis]
+    rw [MvPolynomial.monomial_single_add, map_mul, map_pow, coordinates_symm_X b i]
     rw [map_add, Finsupp.weight_single]
     simpa only [nsmul_eq_mul] using hasWeight_field_creation_pow b B hB i e ih
 
@@ -192,12 +189,7 @@ private theorem hasWeight_field_of_mem (b : Module.Basis ι R H)
   have hpZ : (coordinates b p).IsWeightedHomogeneous
       (fun i : Σ _ : ℕ, ι ↦ (i.1 : ℤ) + 1) (w : ℤ) := by
     simpa [Function.comp_def] using hp'.comp_weight (Nat.castAddMonoidHom ℤ)
-  have hdecomp : p = ∑ d ∈ (coordinates b p).support,
-      (coordinates b).symm (MvPolynomial.monomial d ((coordinates b p).coeff d)) := by
-    calc
-      p = (coordinates b).symm (coordinates b p) := ((coordinates b).symm_apply_apply p).symm
-      _ = _ := by conv_lhs => rw [(coordinates b p).as_sum]; rw [map_sum]
-  rw [hdecomp, map_sum]
+  rw [eq_sum_coordinates_monomial b p, map_sum]
   apply Finset.sum_induction
   · intro x y hx hy
     exact hx.add hy
