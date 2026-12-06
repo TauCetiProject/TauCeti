@@ -83,7 +83,9 @@ element `m` of an additive commutative monoid on which `G` acts, fixed by `H`, t
 `q.out • m` over the cosets of `K` is `[H : K]` times the sum over the cosets of `H`.
 `Subgroup.finite_image_mk_of_inv_mul_mem` passes finiteness of the image of a set in `G ⧸ K` to
 `G ⧸ L` when congruence modulo `K` on the set implies congruence modulo `L`.
-`Subgroup.quotientMapOfLE_surjective` says that `G / H → G / K` is onto,
+`Subgroup.quotientMapOfLE_surjective` says that `G / H → G / K` is onto; for normal subgroups it
+is multiplicative (`Subgroup.quotientMapOfLE_mul`) and the right multiplications by `K` act
+transitively on its fibres (`Subgroup.exists_mul_eq_of_quotientMapOfLE_eq`).
 `Subgroup.card_fiber_quotientMapOfLE` counts every fibre of `G / H → G / K` as `[K : H]`, and
 `Subgroup.sum_comp_quotientMapOfLE` sums a function on `G / K` along that map.
 `Subgroup.index_eq_of_equiv`, `Subgroup.ne_zero_of_equiv`, and `Subgroup.finiteIndex_of_equiv`
@@ -245,6 +247,29 @@ coset of `H`. -/
 theorem quotientMapOfLE_surjective {G : Type*} [Group G] {H K : Subgroup G} (hHK : H ≤ K) :
     Function.Surjective (quotientMapOfLE hHK) := fun q ↦
   QuotientGroup.induction_on q fun g ↦ ⟨g, rfl⟩
+
+/-- For normal subgroups `H ≤ K`, the map `G / H → G / K` is multiplicative. -/
+@[to_additive /-- For normal additive subgroups `H ≤ K`, the map `G / H → G / K` is
+additive. -/]
+theorem quotientMapOfLE_mul {G : Type*} [Group G] {H K : Subgroup G} [H.Normal] [K.Normal]
+    (hHK : H ≤ K) (a b : G ⧸ H) :
+    quotientMapOfLE hHK (a * b) = quotientMapOfLE hHK a * quotientMapOfLE hHK b := by
+  induction a using QuotientGroup.induction_on
+  induction b using QuotientGroup.induction_on
+  simp only [← QuotientGroup.mk_mul, quotientMapOfLE_apply_mk]
+
+/-- For a normal subgroup `H ≤ K`, the right multiplications by the elements of `K` act
+transitively on each fibre of the map `G / H → G / K`. -/
+@[to_additive /-- For a normal additive subgroup `H ≤ K`, the right additions of the elements of
+`K` act transitively on each fibre of the map `G / H → G / K`. -/]
+theorem exists_mul_eq_of_quotientMapOfLE_eq {G : Type*} [Group G] {H K : Subgroup G} [H.Normal]
+    (hHK : H ≤ K) {x y : G ⧸ H} (hxy : quotientMapOfLE hHK x = quotientMapOfLE hHK y) :
+    ∃ k : K, x * ((k : G) : G ⧸ H) = y := by
+  induction x using QuotientGroup.induction_on with | H g => ?_
+  induction y using QuotientGroup.induction_on with | H g' => ?_
+  rw [quotientMapOfLE_apply_mk, quotientMapOfLE_apply_mk] at hxy
+  refine ⟨⟨g⁻¹ * g', QuotientGroup.eq.1 hxy⟩, ?_⟩
+  rw [← QuotientGroup.mk_mul, mul_inv_cancel_left]
 
 /-- Each fibre of the map `G / H → G / K`, for `H ≤ K`, has cardinality `[K : H]`.
 No finiteness or normality assumption on either subgroup is needed. -/

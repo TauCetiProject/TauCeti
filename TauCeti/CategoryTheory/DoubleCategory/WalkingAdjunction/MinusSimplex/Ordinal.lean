@@ -40,17 +40,10 @@ map, including maps with empty ordinal boundaries, as an equality of functors. -
 @[simp]
 theorem minusSimplex_comp_minusOrdinal :
     minusSimplex ⋙ minusOrdinal = 𝟭 AugmentedSimplexCategoryᵒᵖ := by
-  have hcopy : minusSimplex =
-      plusSimplex.op ⋙ (dualHom plus plus).leftOp := by
-    symm
-    exact Functor.ext_of_iso minusSimplexCopyIso
-      (fun X ↦ (minusSimplex_obj X).symm) (by simp)
-  have hdual := (homDuality minus minus).counit_eq
-  simp only [homDuality_functor, homDuality_inverse, dualHomInverse_minus_minus] at hdual
-  rw [hcopy, minusOrdinal]
-  -- Normalize exchanged endpoints before reassociating the hom-category functors.
-  erw [Functor.assoc,
-    ← Functor.assoc (dualHom plus plus).leftOp, hdual, Functor.id_comp]
+  rw [minusOrdinal]
+  -- `swap minus = plus` holds definitionally across `dualHom` and `plusOrdinal.op`.
+  erw [← Functor.assoc, minusSimplex_comp_dualHom]
+  -- Uses (F ⋙ G).op = F.op ⋙ G.op and (𝟭 _).op = 𝟭 _.
   exact congrArg Functor.op plusSimplex_comp_plusOrdinal
 
 /-- The strict inverse of negative realization is the concrete ordinal
