@@ -56,6 +56,9 @@ reindexing the three-variable ambient ring as well, along
   the coefficient topology.
 * `MvPowerSeries.subst_rename`: substituting into `rename e p` reindexes the family, i.e. it is
   substituting `g ∘ e` into `p`.
+* `MvPowerSeries.subst_rename_unitSumUnitEquivFinTwo`: substituting `![a, b]` into a
+  `Unit ⊕ Unit`-indexed series reindexed to `Fin 2` agrees with substituting
+  `pairSubstitution a b` into the original series.
 * `MvPowerSeries.coeff_single_rename`: the coefficient of `rename e p` at the single-variable
   monomial `single (e i) n` is the coefficient of `p` at `single i n`, for any exponent `n`.
 * `PowerSeries.coeff_rename`: renaming the variables of `p` along `e : σ ≃ Unit` gives a
@@ -398,6 +401,16 @@ theorem rename_subst (e : τ → υ) [TendstoCofinite e] (p : MvPowerSeries σ R
     rename e (p.subst g) = p.subst (fun i ↦ rename e (g i)) := by
   simpa only [rename_eq_subst, Function.comp_def] using
     (subst_comp_subst_apply hg (HasSubst.X_comp e) p)
+
+/-- Substituting a pair `![a, b]` into a `Unit ⊕ Unit`-indexed series reindexed to `Fin 2` agrees
+with substituting `pairSubstitution a b` into the original series. -/
+theorem subst_rename_unitSumUnitEquivFinTwo (p : MvPowerSeries (Unit ⊕ Unit) R)
+    {a b : MvPowerSeries τ R} (ha : PowerSeries.HasSubst a) (hb : PowerSeries.HasSubst b) :
+    subst ![a, b] (rename unitSumUnitEquivFinTwo p) = subst (pairSubstitution a b) p := by
+  rw [subst_rename unitSumUnitEquivFinTwo _ (hasSubst_finTwo ha hb)]
+  congr 1
+  funext s
+  rcases s with ⟨⟨⟩⟩ | ⟨⟨⟩⟩ <;> simp
 
 /-- Reindexing an associative two-variable series from `Unit ⊕ Unit` to `Fin 2` preserves
 associativity in Mathlib's three-variable convention.
