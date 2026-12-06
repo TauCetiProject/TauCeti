@@ -147,6 +147,14 @@ theorem stripMeasure_restrict_prod_Icc (s : Set ℝ) :
   rw [stripMeasure_eq_prod, ← Measure.prod_restrict, Measure.restrict_restrict measurableSet_Icc,
     inter_self]
 
+/-- The window `[a, b] × [0, 1]` has strip measure `b - a`. -/
+theorem stripMeasure_Icc_prod_Icc (a b : ℝ) :
+    stripMeasure (Icc a b ×ˢ Icc (0 : ℝ) 1) = ENNReal.ofReal (b - a) := by
+  rw [Measure.restrict_apply (measurableSet_Icc.prod measurableSet_Icc),
+    inter_eq_left.2 (prod_mono (subset_univ _) le_rfl), Measure.volume_eq_prod, Measure.prod_prod,
+    Real.volume_Icc, Real.volume_Icc]
+  simp
+
 /-- **A function supported in a window of width `2` has `Lᵖ` norm at most `2 c`.** If `f` vanishes
 almost everywhere on the strip outside the window `[a - 1, a + 1] × [0, 1]`, of area `2`, and is
 bounded by `c` almost everywhere, then its `Lᵖ` norm on the strip is at most `2 c` for every
@@ -156,11 +164,8 @@ theorem eLpNorm_le_of_ae_bound_of_ae_eq_zero_off_window {E : Type*} [NormedAddCo
     (hf0 : ∀ᵐ z ∂stripMeasure, z ∉ Icc (a - 1) (a + 1) ×ˢ Icc (0 : ℝ) 1 → f z = 0)
     (hfc : ∀ᵐ z ∂stripMeasure, ‖f z‖ ≤ c) :
     eLpNorm f p stripMeasure ≤ 2 * ENNReal.ofReal c := by
-  have hN : MeasurableSet (Icc (a - 1) (a + 1) ×ˢ Icc (0 : ℝ) 1) :=
-    measurableSet_Icc.prod measurableSet_Icc
   have hvol : stripMeasure (Icc (a - 1) (a + 1) ×ˢ Icc (0 : ℝ) 1) = 2 := by
-    rw [Measure.restrict_apply hN, inter_eq_left.2 (prod_mono (subset_univ _) le_rfl),
-      Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc, Real.volume_Icc]
+    rw [stripMeasure_Icc_prod_Icc]
     norm_num
   -- The exponent `1 / p` is at most `1`, so `2 ^ (1 / p) ≤ 2`.
   have hexp : p.toReal⁻¹ ≤ 1 := by
