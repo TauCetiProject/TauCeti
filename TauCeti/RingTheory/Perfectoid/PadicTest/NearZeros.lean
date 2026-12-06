@@ -40,6 +40,7 @@ kills `I` with `(PreTilt R p)`-algebra homomorphisms `S♭ ⧸ c.tiltNearZeros I
   `c.TiltRing →ₐ[PreTilt R p] c.TiltRing ⧸ c.tiltNearZeros I` with a `PreTilt R p`-module `M` has
   kernel contained in the near-zero submodule of the tensored tilt kernels.
 * `TauCeti.PadicTest.tiltAlgHomEquiv`, `tiltAlgHomEquiv_apply`,
+  `tiltAlgHom_tiltAlgHomEquiv_symm_apply`,
   `TauCeti.PadicTest.homTiltQuotientTiltNearZerosEquiv`,
   `homTiltQuotientTiltNearZerosEquiv_symm_apply_mk`,
   `tiltAlgHom_homTiltQuotientTiltNearZerosEquiv_apply`: when `R` is integral perfectoid, maps
@@ -151,6 +152,12 @@ theorem tiltAlgHomEquiv_apply [Perfectoid.IsIntegralPerfectoid p R] {d : PadicTe
   exact (congrArg ConcreteCategory.hom (tilt_map c f)).trans
     (CommAlgCat.hom_ofHom (c.tiltAlgHom f))
 
+@[simp]
+theorem tiltAlgHom_tiltAlgHomEquiv_symm_apply [Perfectoid.IsIntegralPerfectoid p R]
+    {d : PadicTest p R} (ψ : c.TiltRing →ₐ[PreTilt R p] d.TiltRing) :
+    c.tiltAlgHom ((c.tiltAlgHomEquiv d).symm ψ) = ψ := by
+  rw [← tiltAlgHomEquiv_apply, Equiv.apply_symm_apply]
+
 /-- When `R` is integral perfectoid, `(PreTilt R p)`-algebra homomorphisms from the perfect
 quotient `c.TiltRing ⧸ c.tiltNearZeros I` into `d.TiltRing` correspond bijectively to morphisms
 of `p`-adic tests `f : c ⟶ d` whose generic-fibre map kills `I`. -/
@@ -160,9 +167,8 @@ noncomputable def homTiltQuotientTiltNearZerosEquiv [Perfectoid.IsIntegralPerfec
       { f : c ⟶ d // I ≤ RingHom.ker (c.genericRingMap f : c.GenericRing →+* d.GenericRing) } :=
   (TauCeti.Ideal.Quotient.liftₐEquiv (PreTilt R p) (c.tiltNearZeros I)).trans <|
     (c.tiltAlgHomEquiv d).symm.subtypeEquiv fun ψ ↦ by
-      have hψ := (c.tiltAlgHomEquiv d).apply_symm_apply ψ
-      rw [tiltAlgHomEquiv_apply] at hψ
-      rw [← c.tiltNearZeros_le_ker_iff I ((c.tiltAlgHomEquiv d).symm ψ), ← coe_tiltAlgHom, hψ]
+      rw [← c.tiltNearZeros_le_ker_iff I ((c.tiltAlgHomEquiv d).symm ψ), ← coe_tiltAlgHom,
+        tiltAlgHom_tiltAlgHomEquiv_symm_apply]
 
 @[simp]
 theorem homTiltQuotientTiltNearZerosEquiv_symm_apply_mk [Perfectoid.IsIntegralPerfectoid p R]
@@ -171,7 +177,9 @@ theorem homTiltQuotientTiltNearZerosEquiv_symm_apply_mk [Perfectoid.IsIntegralPe
     (x : c.TiltRing) :
     (c.homTiltQuotientTiltNearZerosEquiv I d).symm f (Ideal.Quotient.mk (c.tiltNearZeros I) x) =
       c.tiltAlgHom f.val x := by
-  simp [homTiltQuotientTiltNearZerosEquiv]
+  simp only [homTiltQuotientTiltNearZerosEquiv, Equiv.symm_trans_apply,
+    Equiv.subtypeEquiv_symm, Equiv.subtypeEquiv_apply, Equiv.symm_symm,
+    TauCeti.Ideal.Quotient.liftₐEquiv_symm_apply_mk, tiltAlgHomEquiv_apply]
 
 @[simp]
 theorem tiltAlgHom_homTiltQuotientTiltNearZerosEquiv_apply [Perfectoid.IsIntegralPerfectoid p R]
@@ -179,10 +187,8 @@ theorem tiltAlgHom_homTiltQuotientTiltNearZerosEquiv_apply [Perfectoid.IsIntegra
     (φ : (c.TiltRing ⧸ c.tiltNearZeros I) →ₐ[PreTilt R p] d.TiltRing) :
     c.tiltAlgHom (c.homTiltQuotientTiltNearZerosEquiv I d φ).val =
       φ.comp (Ideal.Quotient.mkₐ (PreTilt R p) (c.tiltNearZeros I)) := by
-  have h := (c.tiltAlgHomEquiv d).apply_symm_apply
-    (φ.comp (Ideal.Quotient.mkₐ (PreTilt R p) (c.tiltNearZeros I)))
-  rw [tiltAlgHomEquiv_apply] at h
-  simpa [homTiltQuotientTiltNearZerosEquiv] using h
+  simp only [homTiltQuotientTiltNearZerosEquiv, Equiv.trans_apply, Equiv.subtypeEquiv_apply,
+    TauCeti.Ideal.Quotient.liftₐEquiv_apply, tiltAlgHom_tiltAlgHomEquiv_symm_apply]
 
 end Algebra
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors, Taylor Dupuy, Thomas Tucker, Zhuoran Wang
 -/
 module
 
+public import Mathlib.RingTheory.Congruence.Hom
 public import Mathlib.RingTheory.Ideal.Over
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.Module.SpanRank
@@ -390,12 +391,22 @@ theorem mk_span_singleton_one_sub_self {R : Type*} [CommRing R] (e : R) :
 `A →ₐ[R] B` whose kernel contains `I`. -/
 def liftₐEquiv (R : Type*) {A B : Type*} [CommRing R] [CommRing A] [Algebra R A]
     [Semiring B] [Algebra R B] (I : Ideal A) :
-    (A ⧸ I →ₐ[R] B) ≃ { ψ : A →ₐ[R] B // I ≤ RingHom.ker (ψ : A →+* B) } where
-  toFun φ := ⟨φ.comp (Ideal.Quotient.mkₐ R I), fun y hy ↦ by
-    simp [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem.mpr hy]⟩
-  invFun ψ := Ideal.Quotient.liftₐ I ψ.val fun y hy ↦ ψ.property hy
-  left_inv φ := Ideal.Quotient.algHom_ext R (Ideal.Quotient.liftₐ_comp _ _ _)
-  right_inv ψ := Subtype.ext (Ideal.Quotient.liftₐ_comp _ _ _)
+    (A ⧸ I →ₐ[R] B) ≃ { ψ : A →ₐ[R] B // I ≤ RingHom.ker (ψ : A →+* B) } :=
+  (RingCon.liftₐEquiv (Ideal.Quotient.ringCon I)).symm.trans <|
+    Equiv.subtypeEquivRight fun ψ ↦
+      ⟨fun h x hx ↦ by
+        have hrel : Ideal.Quotient.ringCon I x 0 := by
+          simpa [Ideal.Quotient.ringCon, QuotientAddGroup.con, QuotientAddGroup.leftRel_apply]
+            using I.neg_mem hx
+        simpa [RingHom.mem_ker] using h hrel,
+       fun h x y hxy ↦ by
+        have hyx : -x + y ∈ I := by
+          simpa [Ideal.Quotient.ringCon, QuotientAddGroup.con, QuotientAddGroup.leftRel_apply]
+            using hxy
+        have hsub : x - y ∈ I := by
+          simpa [sub_eq_add_neg, add_comm] using I.neg_mem hyx
+        exact (by rw [← sub_add_cancel x y, map_add, RingHom.mem_ker.mp (h hsub), zero_add] :
+          (ψ : A →+* B) x = (ψ : A →+* B) y)⟩
 
 @[simp]
 theorem liftₐEquiv_apply (R : Type*) {A B : Type*} [CommRing R] [CommRing A] [Algebra R A]
