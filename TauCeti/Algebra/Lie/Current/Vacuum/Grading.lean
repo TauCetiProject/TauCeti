@@ -31,7 +31,6 @@ variable {K L : Type*} [Field K] [LieRing L] [LieAlgebra K L]
 variable (Φ : LinearMap.BilinForm K L) (hΦ : Φ.lieInvariant L) (hΦs : Φ.IsSymm) (a : K)
 
 /-- Natural creation-degree pieces transported through the native vacuum PBW equivalence. -/
-@[expose]
 def vacuumDegreePiece (n : ℕ) : Submodule K (VacuumModule Φ hΦ hΦs a) :=
   (TauCeti.UniversalEnvelopingAlgebra.homogeneousSubmodule (negativeDegreePiece Φ hΦ hΦs) n).map
     (vacuumPBWEquiv Φ hΦ hΦs a).toLinearMap
@@ -40,7 +39,7 @@ def vacuumDegreePiece (n : ℕ) : Submodule K (VacuumModule Φ hΦ hΦs a) :=
 theorem vacuumDegreePiece_def (n : ℕ) :
     vacuumDegreePiece Φ hΦ hΦs a n =
       (TauCeti.UniversalEnvelopingAlgebra.homogeneousSubmodule
-        (negativeDegreePiece Φ hΦ hΦs) n).map (vacuumPBWEquiv Φ hΦ hΦs a).toLinearMap := rfl
+        (negativeDegreePiece Φ hΦ hΦs) n).map (vacuumPBWEquiv Φ hΦ hΦs a).toLinearMap := (rfl)
 
 /-- Vacuum membership is homogeneous membership of the inverse PBW image. -/
 theorem mem_vacuumDegreePiece_iff (n : ℕ) (v : VacuumModule Φ hΦ hΦs a) :

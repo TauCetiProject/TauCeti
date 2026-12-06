@@ -305,17 +305,15 @@ variable (Φ hΦ hΦs)
 local notation "N" => negativeLieSubalgebra Φ hΦ hΦs
 
 /-- The creation-mode embedding with natural index `n` and degree `n+1`. -/
-@[expose]
 def negativeMode (n : ℕ) : L →ₗ[R] N :=
   negativeSingle Φ hΦ hΦs (m := -(n : ℤ) - 1) (by omega)
 
 /-- The natural-indexed embedding is the corresponding signed negative single. -/
 theorem negativeMode_apply (n : ℕ) (x : L) :
     negativeMode Φ hΦ hΦs n x =
-      negativeSingle Φ hΦ hΦs (m := -(n : ℤ) - 1) (by omega) x := rfl
+      negativeSingle Φ hΦ hΦs (m := -(n : ℤ) - 1) (by omega) x := (rfl)
 
 /-- The coefficient at the negative index corresponding to a natural creation mode. -/
-@[expose]
 def negativeModeCoeff (n : ℕ) : N →ₗ[R] L :=
   coeff R L (-(n : ℤ) - 1) ∘ₗ
     (ofTwoCocycle.proj c).toLinearMap ∘ₗ (negativeLieSubalgebra Φ hΦ hΦs).incl.toLinearMap
@@ -323,7 +321,7 @@ def negativeModeCoeff (n : ℕ) : N →ₗ[R] L :=
 /-- Extract a negative mode from the polynomial-current projection. -/
 theorem negativeModeCoeff_apply (n : ℕ) (z : N) :
     negativeModeCoeff Φ hΦ hΦs n z =
-      coeff R L (-(n : ℤ) - 1) ((ofTwoCocycle.proj c) (z : ofTwoCocycle c)) := rfl
+      coeff R L (-(n : ℤ) - 1) ((ofTwoCocycle.proj c) (z : ofTwoCocycle c)) := (rfl)
 
 /-- Coefficients distinguish different negative modes without freeness assumptions. -/
 @[simp]
@@ -336,7 +334,6 @@ theorem negativeModeCoeff_negativeMode (i j : ℕ) (x : L) :
   · simp [h, Ne.symm h]
 
 /-- Recompose a finite family of negative-current modes. -/
-@[expose]
 def negativeRecomposition : (⨁ _ : ℕ, L) →ₗ[R] N :=
   DirectSum.toModule R ℕ N (negativeMode Φ hΦ hΦs)
 
@@ -373,14 +370,13 @@ theorem negativeRecomposition_surjective :
   exact ⟨DirectSum.lof R ℕ (fun _ ↦ L) n x, by simp [negativeRecomposition, negativeMode]⟩
 
 /-- The coefficient decomposition of negative polynomial currents. -/
-@[expose]
 def negativeModeEquiv : (⨁ _ : ℕ, L) ≃ₗ[R] N :=
   LinearEquiv.ofBijective (negativeRecomposition Φ hΦ hΦs)
     ⟨negativeRecomposition_injective Φ hΦ hΦs, negativeRecomposition_surjective Φ hΦ hΦs⟩
 
 /-- The coefficient equivalence applies by finite recomposition. -/
 theorem negativeModeEquiv_apply (x : ⨁ _ : ℕ, L) :
-    negativeModeEquiv Φ hΦ hΦs x = negativeRecomposition Φ hΦ hΦs x := rfl
+    negativeModeEquiv Φ hΦ hΦs x = negativeRecomposition Φ hΦ hΦs x := (rfl)
 
 /-- The coefficient equivalence sends a summand to its negative mode. -/
 @[simp]

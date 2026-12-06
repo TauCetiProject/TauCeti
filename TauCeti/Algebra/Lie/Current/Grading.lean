@@ -37,7 +37,6 @@ local notation "N" => negativeLieSubalgebra Φ hΦ hΦs
 local notation "c" => twoCocycleOfBilinear R L Φ hΦ hΦs
 
 /-- The range of the natural-indexed negative mode. -/
-@[expose]
 def negativeModePiece (n : ℕ) : Submodule R N := LinearMap.range (negativeMode Φ hΦ hΦs n)
 
 /-- Membership in an individual negative mode range. -/
@@ -55,19 +54,18 @@ theorem isInternal_negativeModePiece : DirectSum.IsInternal (negativeModePiece �
   exact (LinearEquiv.ofInjective_apply _ x).symm
 
 /-- The natural degree-zero component is zero; degree `n+1` is mode `-n-1`. -/
-@[expose]
 def negativeDegreePiece : ℕ → Submodule R N
   | 0 => ⊥
   | n + 1 => negativeModePiece Φ hΦ hΦs n
 
 /-- The negative-current degree-zero piece is zero. -/
 @[simp]
-theorem negativeDegreePiece_zero : negativeDegreePiece Φ hΦ hΦs 0 = ⊥ := rfl
+theorem negativeDegreePiece_zero : negativeDegreePiece Φ hΦ hΦs 0 = ⊥ := (rfl)
 
 /-- Positive degree is the corresponding negative-current mode range. -/
 @[simp]
 theorem negativeDegreePiece_succ (n : ℕ) :
-    negativeDegreePiece Φ hΦ hΦs (n + 1) = negativeModePiece Φ hΦ hΦs n := rfl
+    negativeDegreePiece Φ hΦ hΦs (n + 1) = negativeModePiece Φ hΦ hΦs n := (rfl)
 
 /-- Negative currents have an internal natural degree decomposition, with zero piece zero. -/
 theorem isInternal_negativeDegreePiece : DirectSum.IsInternal (negativeDegreePiece Φ hΦ hΦs) :=
@@ -105,7 +103,7 @@ instance gradedBracket_negativeDegreePiece : SetLike.GradedBracket
     | succ i =>
       cases j with
       | zero =>
-        have hy0 : y = 0 := by simpa only [negativeDegreePiece, Submodule.mem_bot] using hy
+        have hy0 : y = 0 := by simpa only [negativeDegreePiece_zero, Submodule.mem_bot] using hy
         subst y
         simpa only [lie_zero] using (Submodule.zero_mem (negativeDegreePiece Φ hΦ hΦs (i + 1 + 0)))
       | succ j =>
