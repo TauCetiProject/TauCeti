@@ -133,12 +133,6 @@ theorem hasMFDerivAt_const_zeroSection_of_mem_criticalPoints
     ContinuousLinearMap.smulRight_zero]
   exact hasMFDerivAt_const _ _
 
-omit [FiniteDimensional ℝ E] in
-/-- `-λ` is a primitive of the canonical symplectic form `ω = -dλ`. -/
-private theorem mextDeriv_neg_liouvilleForm :
-    mextDeriv (-liouvilleForm I M).val = (symplecticForm I M).val := by
-  rw [NegMemClass.coe_neg, mextDeriv_neg, symplecticForm_eq_neg_mextDeriv]
-
 /-- `-λ` pulls back to `0 = d0` along the zero section. -/
 private theorem mpullback_zeroSection_neg_liouvilleForm :
     mpullback I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))

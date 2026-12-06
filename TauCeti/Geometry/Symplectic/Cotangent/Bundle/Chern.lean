@@ -165,8 +165,8 @@ theorem isSymplecticallyAtoroidal_symplecticForm :
     (symplecticForm I M).IsSymplecticallyAtoroidal where
   isNondegenerate := isSymplectic_symplecticForm.isNondegenerate
   vanishesOnTori := by
-    rw [symplecticForm_eq_neg_mextDeriv, ← mextDeriv_neg]
-    exact vanishesOnTori_mextDeriv ((liouvilleForm I M).isSmoothForm.of_le (by simp)).neg
+    rw [← mextDeriv_neg_liouvilleForm]
+    exact vanishesOnTori_mextDeriv ((-liouvilleForm I M).isSmoothForm.of_le (by simp))
   torusChernNumber_eq_zero u := by
     have h := (isSymplectic_symplecticForm (I := I) (M := M)).isNondegenerate
     let G := EuclideanSpace ℂ (Fin (Module.finrank ℝ (E × (E →L[ℝ] ℝ)) / 2))

@@ -117,11 +117,10 @@ the cotangent bundle: `L_Z ω = ω`, for the Euler vector field `Z` of `T*M`. -/
 theorem isLiouvilleVectorField_vectorBundleEulerField :
     IsLiouvilleVectorField (symplecticForm I M).val (vectorBundleEulerField I) := by
   have h := isLiouvilleVectorField_mextDeriv_of_interior_eq
-    ((liouvilleForm I M).isSmoothForm.neg.of_le (by simp))
+    ((-liouvilleForm I M).isSmoothForm.of_le (by simp))
     ((contMDiff_vectorBundleEulerField (m := 1)).mdifferentiable one_ne_zero)
-    (by rw [mextDeriv_neg, ← symplecticForm_eq_neg_mextDeriv,
-      symplecticForm_interior_vectorBundleEulerField])
-  rwa [mextDeriv_neg, ← symplecticForm_eq_neg_mextDeriv] at h
+    (by rw [mextDeriv_neg_liouvilleForm, symplecticForm_interior_vectorBundleEulerField_eq_coe_neg])
+  rwa [mextDeriv_neg_liouvilleForm] at h
 
 /-! ### Diffeomorphisms preserving the Liouville form -/
 
