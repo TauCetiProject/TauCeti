@@ -31,8 +31,7 @@ relation `a * z(x)ᴴ = z(x)` of base change for definite unitary groups.
 * `Polynomial.IsRootQuotient.conj`, `Polynomial.IsRootQuotient.conj_unitary`, and
   `Polynomial.IsRootQuotient.map`: root quotients are carried along conjugation by a unitary
   (including along `SemiconjBy g ν ν'`) and along ring homomorphisms commuting with `star`.
-* `Polynomial.IsRootQuotient.map_eq_aeval_map` and
-  `Polynomial.IsRootQuotient.map_eq_aeval_map_smul`: localizing a root quotient at a place where
+* `Polynomial.IsRootQuotient.map_eq_aeval_map`: localizing a root quotient at a place where
   `ev (star (aeval x z)) = 1` recovers `ev a = aeval (ev x) (z.map φ)`.
 * `Polynomial.IsRootQuotient.of_one_side_eval` and
   `Polynomial.IsRootQuotient.one_add_mul_sub_one_of_one_side_eval`: verifying `IsRootQuotient`
@@ -157,16 +156,6 @@ theorem map_eq_aeval_map {T B : Type*} [CommSemiring T] [Semiring B] [Algebra T 
   have h := congrArg ev (isRootQuotient_iff.mp ha)
   rw [map_mul, hstar, mul_one, map_aeval_eq_aeval_map hφ] at h
   exact h
-
-/-- One-sided localization of a root quotient for a scaled polynomial `e • z`: if `φ e = 1` and
-`ev (star (aeval x (e • z))) = 1`, then `ev a = aeval (ev x) (z.map φ)`. -/
-theorem map_eq_aeval_map_smul {T B : Type*} [CommSemiring T] [Semiring B] [Algebra T B]
-    {φ : R →+* T} {ev : A →+* B} (hφ : (algebraMap T B).comp φ = ev.comp (algebraMap R A))
-    {e : R} (he : φ e = 1) {z : R[X]} {x a : A} (ha : IsRootQuotient (e • z) x a)
-    (hstar : ev (star (aeval x (e • z))) = 1) :
-    ev a = aeval (ev x) (z.map φ) := by
-  rw [ha.map_eq_aeval_map hφ hstar, smul_eq_C_mul, Polynomial.map_mul, Polynomial.map_C, he,
-    map_one, one_mul]
 
 /-- **Componentwise one-sided root-quotient verification.** Suppose `ev : ∀ i, A →+* B i` is
 jointly injective and `T` is disjoint from `conj ⁻¹' T` (`∀ i ∈ T, conj i ∉ T`). If `ev i a`
