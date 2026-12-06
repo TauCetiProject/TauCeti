@@ -51,6 +51,16 @@ compared here with those of `CochainComplex.spectralSequence`.
 The construction applies to every integer `r`; for `r ≤ 0` the almost cycles are the whole
 filtration (`CochainComplex.SubmoduleFiltration.almostCycles_eq_F_of_nonpos`).
 
+The pages are functorial. A chain map `f : K ⟶ L` sending `F^s K` into the filtration `G^s L` of a
+second filtered complex for every `s` sends almost cycles to almost cycles and almost boundaries to
+almost boundaries, so it induces maps `E_r^{s,n}(F) → E_r^{s,n}(G)` on every page
+(`CochainComplex.SubmoduleFiltration.pageMap`), compatibly with identities and composites. These
+maps commute with `d_r` (`CochainComplex.SubmoduleFiltration.pageD_pageMap`); under `pageSuccEquiv`
+the map of pages `r + 1` is the map induced on the cohomology of pages `r`
+(`CochainComplex.SubmoduleFiltration.pageSuccEquiv_pageMap`), and under `pageOneEquiv` the map of
+pages `1` is the map induced on the cohomology of the graded pieces
+(`CochainComplex.SubmoduleFiltration.pageOneEquiv_pageMap`).
+
 ## Main definitions
 
 In the namespace `CochainComplex.SubmoduleFiltration`:
@@ -63,6 +73,7 @@ In the namespace `CochainComplex.SubmoduleFiltration`:
   `TauCeti.BigradedDifferential.homology`.
 * `pageSuccEquiv`: the isomorphism of page `r + 1` with the cohomology of page `r`.
 * `pageOneEquiv`: the isomorphism of page `1` with `E₁ = H(F^s/F^{s+1})`.
+* `pageMap`: the map of pages `r` induced by a filtered map.
 
 ## Main results
 
@@ -70,6 +81,8 @@ In the namespace `CochainComplex.SubmoduleFiltration`:
 * `pageSuccEquiv_mk`: the isomorphism of page `r + 1` with the cohomology of page `r` on
   representatives.
 * `pageOneEquiv_mk`: the isomorphism of page `1` with `E₁` on representatives.
+* `pageD_pageMap`, `pageSuccEquiv_pageMap`, `pageOneEquiv_pageMap`: the maps of pages of a
+  filtered map commute with `d_r`, with `pageSuccEquiv` and with `pageOneEquiv`.
 
 ## References
 
@@ -508,6 +521,119 @@ theorem pageOneEquiv_mk (s : ℤ) (n : ℕ) (x : 𝓕.almostCycles 1 s n) :
   (rfl)
 
 end FirstPage
+
+/-! ### Maps of filtered complexes -/
+
+section Map
+
+variable {K L M : CochainComplex (ModuleCat.{v} R) ℕ} {𝓕 : SubmoduleFiltration K}
+  {𝓖 : SubmoduleFiltration L} {𝓗 : SubmoduleFiltration M} (f : K ⟶ L)
+  (hf : ∀ (s : ℤ) (n : ℕ) {x : K.X n}, x ∈ 𝓕.F s n → (f.f n).hom x ∈ 𝓖.F s n)
+
+include hf in
+/-- A filtered map sends almost cycles to almost cycles. -/
+theorem map_mem_almostCycles {r s : ℤ} {n : ℕ} {x : K.X n} (hx : x ∈ 𝓕.almostCycles r s n) :
+    (f.f n).hom x ∈ 𝓖.almostCycles r s n :=
+  𝓖.mem_almostCycles_iff.2 ⟨hf s n (𝓕.mem_F_of_mem_almostCycles hx), by
+    rw [Hom.comm_apply]
+    exact hf (s + r) (n + 1) (𝓕.d_mem_F_of_mem_almostCycles hx)⟩
+
+include hf in
+/-- A filtered map sends almost boundaries to almost boundaries. -/
+theorem map_mem_almostBoundaries {r s : ℤ} {n : ℕ} {y : K.X n}
+    (hy : y ∈ 𝓕.almostBoundaries r s n) : (f.f n).hom y ∈ 𝓖.almostBoundaries r s n := by
+  cases n with
+  | zero =>
+    rw [almostBoundaries_zero, Submodule.mem_bot] at hy
+    rw [hy, map_zero]
+    exact zero_mem _
+  | succ n =>
+    obtain ⟨x, hx, rfl⟩ := (𝓕.mem_almostBoundaries_succ_iff).1 hy
+    exact (𝓖.mem_almostBoundaries_succ_iff).2
+      ⟨(f.f n).hom x, map_mem_almostCycles f hf hx, Hom.comm_apply f n (n + 1) x⟩
+
+/-- The map of almost cycles `Z_r^{s,n}(F) → Z_r^{s,n}(G)` of a filtered map. -/
+def almostCyclesMap (r s : ℤ) (n : ℕ) : 𝓕.almostCycles r s n →ₗ[R] 𝓖.almostCycles r s n :=
+  (f.f n).hom.restrict fun _ hx ↦ map_mem_almostCycles f hf hx
+
+@[simp]
+theorem coe_almostCyclesMap_apply (r s : ℤ) (n : ℕ) (x : 𝓕.almostCycles r s n) :
+    (almostCyclesMap f hf r s n x : L.X n) = (f.f n).hom x :=
+  (rfl)
+
+/-- **The map of pages** `E_r^{s,n}(F) → E_r^{s,n}(G)` of a chain map `f : K ⟶ L` sending `F^s K`
+into `G^s L` for every `s`, induced by `f` on almost cycles. -/
+def pageMap (r s : ℤ) (n : ℕ) : 𝓕.page r s n →ₗ[R] 𝓖.page r s n :=
+  Submodule.mapQ _ _ (almostCyclesMap f hf r s n) fun x hx ↦ by
+    rw [Submodule.mem_comap, Submodule.coe_subtype] at hx
+    obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.1 hx
+    rw [Submodule.mem_comap, Submodule.mem_comap, Submodule.coe_subtype,
+      coe_almostCyclesMap_apply, ← hab, map_add]
+    exact Submodule.add_mem_sup (map_mem_almostCycles f hf ha) (map_mem_almostBoundaries f hf hb)
+
+/-- The map of pages on classes: the class of the image of a representing almost cycle. -/
+@[simp]
+theorem pageMap_mk (r s : ℤ) (n : ℕ) (x : 𝓕.almostCycles r s n) :
+    pageMap f hf r s n (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk (almostCyclesMap f hf r s n x) :=
+  (rfl)
+
+/-- The identity of a filtered complex induces the identity of its pages. -/
+@[simp]
+theorem pageMap_id (r s : ℤ) (n : ℕ) :
+    pageMap (𝓕 := 𝓕) (𝓖 := 𝓕) (𝟙 K) (fun _ _ _ hx ↦ hx) r s n = LinearMap.id := by
+  ext x
+  rfl
+
+/-- The map of pages of a composite of filtered maps is the composite of their maps of pages. -/
+@[simp]
+theorem pageMap_comp (g : L ⟶ M)
+    (hg : ∀ (s : ℤ) (n : ℕ) {x : L.X n}, x ∈ 𝓖.F s n → (g.f n).hom x ∈ 𝓗.F s n) (r s : ℤ)
+    (n : ℕ) :
+    pageMap (f ≫ g) (fun s n _ hx ↦ hg s n (hf s n hx)) r s n =
+      pageMap g hg r s n ∘ₗ pageMap f hf r s n := by
+  ext x
+  rfl
+
+/-- **The differential `d_r` is natural**: the map of pages of a filtered map commutes with
+`d_r`. -/
+theorem pageD_pageMap (r s s' : ℤ) (hs : s + r = s') (n : ℕ) (x : 𝓕.page r s n) :
+    𝓖.pageD r s s' hs n (pageMap f hf r s n x) =
+      pageMap f hf r s' (n + 1) (𝓕.pageD r s s' hs n x) := by
+  obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
+  exact congrArg Submodule.Quotient.mk (Subtype.ext (Hom.comm_apply f n (n + 1) (x : K.X n)))
+
+/-- **The map of pages `r + 1` is induced by the map of pages `r`**: under the isomorphisms of
+page `r + 1` with the cohomology of page `r` (`CochainComplex.SubmoduleFiltration.pageSuccEquiv`),
+the map of pages `r + 1` of a filtered map is the map it induces on the cohomology of pages `r`. -/
+theorem pageSuccEquiv_pageMap (r s : ℤ) (n : ℕ) (x : 𝓕.page (r + 1) s n) :
+    𝓖.pageSuccEquiv r s n (pageMap f hf (r + 1) s n x) =
+      TauCeti.BigradedDifferential.homologyMap (pageMap f hf r)
+        (fun s s' hs n x ↦ pageD_pageMap f hf r s s' hs n x) s n (𝓕.pageSuccEquiv r s n x) := by
+  obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
+  simp only [Submodule.mkQ_apply, pageMap_mk, pageSuccEquiv_mk,
+    TauCeti.BigradedDifferential.homologyMap_mk]
+  refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
+  rw [TauCeti.BigradedDifferential.coe_cyclesMap_apply, coe_toPageCycles_apply,
+    coe_toPageCycles_apply, pageMap_mk]
+  -- Both sides are the class on page `r` of `f x`, an almost cycle of depth `r + 1`.
+  rfl
+
+/-- **The map of pages `1` is the map of first pages**: under the isomorphisms of page `1` with
+`E₁ = H(F^s/F^{s+1})` (`CochainComplex.SubmoduleFiltration.pageOneEquiv`), the map of pages `1` of
+a filtered map is the map it induces on the cohomology of the graded pieces. -/
+theorem pageOneEquiv_pageMap (s : ℤ) (n : ℕ) (x : 𝓕.page 1 s n) :
+    𝓖.pageOneEquiv s n (pageMap f hf 1 s n x) =
+      (homologyMap (mapQuotient f hf s (s + 1)) n).hom (𝓕.pageOneEquiv s n x) := by
+  obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
+  exact (homologyMap_moduleCatHomologyClass (CochainComplex.next ℕ n) (𝓕.toGr s n) (𝓕.d_toGr s n)
+    (mapQuotient f hf s (s + 1)) (𝓖.toGr s n) (𝓖.d_toGr s n) (almostCyclesMap f hf 1 s n)
+    (fun _ ↦ by
+      -- Both sides are the class of `f x` in `G^s/G^{s+1}`.
+      rw [toGr_apply, toGr_apply, mapQuotient_f_mk]
+      rfl) x).symm
+
+end Map
 
 end SubmoduleFiltration
 
