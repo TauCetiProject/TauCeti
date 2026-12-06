@@ -14,7 +14,6 @@ import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 import TauCeti.Analysis.InnerProductSpace.Complex
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ComplexStructure.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.EndomorphismForm
-import TauCeti.LinearAlgebra.CliffordAlgebra.Bivector.OrthonormalBasis
 
 /-!
 # Taubes's identity `D_{A₀} u₀ = 0` on a manifold
@@ -51,10 +50,11 @@ Leibniz rule of a Clifford-compatible connection alone: along `w`, with `θ = �
   (`CliffordAlgebra.two_smul_bivectorExterior_apply_eq_sum`), the differentiated vector
   identity gives the differentiated eigenvalue equation `c₂(Θ) u + c₂(ω) ψ = -2i ψ`, where `Θ`
   represents `⟪θ ·, ·⟫` and `ψ = ∇_w u`
-  (`TauCeti.SeibergWitten.bivectorExterior_apply_add_bivectorExterior_kahlerForm_apply_eq`).
+  (`bivectorExterior_apply_add_bivectorExterior_kahlerForm_apply_eq` in
+  `TauCeti.AlmostComplexStructure`).
 * **Chirality.** Since `ω` is self-dual, `c₂(ω)` kills `W⁻`, so a solution `ψ` of that equation
   is a positive half-spinor
-  (`TauCeti.SeibergWitten.mem_positiveHalfSpinors_of_bivectorExterior_apply_add_eq`): no parallel
+  (`CliffordAlgebra.mem_positiveHalfSpinors_of_bivectorExterior_apply_add_eq`): no parallel
   chirality element is assumed.
 * **The derivatives of `J` and `ω`.** Since `J² = -1`, `∇ᵀ_w J` anticommutes with `J`
   (`CovariantDerivative.hom_apply_apply_anticomm`), and for a metric `∇ᵀ` the covariant
@@ -82,12 +82,6 @@ unit section on its canonical line, as in
 
 * `TauCeti.SeibergWitten.diracOperator_unitSectionConnection_self_eq_zero`: `D_{A₀} u₀ = 0` at a
   point where `dω = 0`, for the connection adapted to a unit section `u₀` of the canonical line.
-* `TauCeti.SeibergWitten.sum_ι_apply_eq_zero_of_ι_apply_add_ι_apply_eq`: the pointwise algebra in
-  terms of the differentiated vector form of the canonical line.
-* `TauCeti.SeibergWitten.bivectorExterior_apply_add_bivectorExterior_kahlerForm_apply_eq`: the
-  differentiated vector identity gives the differentiated eigenvalue equation.
-* `TauCeti.SeibergWitten.mem_positiveHalfSpinors_of_bivectorExterior_apply_add_eq`: its solutions
-  are positive half-spinors.
 
 ## References
 
@@ -112,110 +106,10 @@ variable {U : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [Fact (fin
   {Q : QuadraticForm ℝ U} {o : Orientation ℝ U (Fin 4)}
   {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℂ W]
   {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
-  (hQ : ∀ v, Q v = -‖v‖ ^ 2)
-
-/-! ### The canonical line in vector form -/
-
-include hQ in
-/-- **The differentiated eigenvalue equation from the vector form of the canonical line.** Let `J`
-be an orthogonal complex structure, `θ` an endomorphism represented by the two-vector `x`, and
-suppose that `c(θ v) u₀ + c(J v) ψ = i c(v) ψ` for every vector `v`, as is the derivative of the
-identity `c(J v) u₀ = i c(v) u₀` along a direction in which `J` has derivative `θ` and `u₀` has
-derivative `ψ`. Then `c₂(x) u₀ + c₂(ω) ψ = -2i ψ`, for the Kähler two-vector `ω` of `J`. -/
-theorem bivectorExterior_apply_add_bivectorExterior_kahlerForm_apply_eq
-    {J : AlmostComplexStructure U} (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) {θ : U →ₗ[ℝ] U}
-    {x : ⋀[ℝ]^2 U} (hx : ∀ a b, ⟪x, ιMulti ℝ 2 ![a, b]⟫ = ⟪θ a, b⟫) {u₀ ψ : W}
-    (hψ : ∀ v, ρ (ι Q (θ v)) u₀ + ρ (ι Q (J v)) ψ = Complex.I • ρ (ι Q v) ψ) :
-    ρ (bivectorExterior Q x) u₀ + ρ (bivectorExterior Q J.kahlerForm) ψ =
-      (-2 * Complex.I) • ψ := by
-  set e := stdOrthonormalBasis ℝ U
-  have hx' := CliffordAlgebra.two_smul_bivectorExterior_apply_eq_sum ρ hQ e hx u₀
-  have hω := CliffordAlgebra.two_smul_bivectorExterior_apply_eq_sum ρ hQ e (A := J.toLinearMap)
-    (fun a b ↦ AlmostComplexStructure.inner_kahlerForm_ιMulti hJ a b) ψ
-  have hc (j) : ρ (ι Q (J.toLinearMap (e j))) ψ =
-      Complex.I • ρ (ι Q (e j)) ψ - ρ (ι Q (θ (e j))) u₀ := by
-    rw [← hψ (e j)]
-    simp
-  have hsq (j) : ρ (ι Q (e j)) (ρ (ι Q (e j)) ψ) = -ψ := by
-    rw [← mul_apply_eq_comp, ← map_mul, CliffordAlgebra.ι_sq_scalar, hQ, e.orthonormal.1 j]
-    simp
-  simp only [hc, map_sub, map_smul, hsq, Finset.sum_sub_distrib, ← hx', smul_neg,
-    Finset.sum_neg_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin] at hω
-  rw [(Fact.out : finrank ℝ U = 4)] at hω
-  refine smul_right_injective W (two_ne_zero (α := ℝ)) ?_
-  simp only [smul_add]
-  rw [hω]
-  module
-
-include hQ in
-/-- **Solutions of the differentiated eigenvalue equation are positive.** If `ω` is self-dual,
-`u₀` is a positive half-spinor and `c₂(x) u₀ + c₂(ω) ψ = -2i ψ`, then `ψ` is a positive
-half-spinor. So the derivatives of a section of the canonical line stay positive, with no parallel
-chirality element assumed. -/
-theorem mem_positiveHalfSpinors_of_bivectorExterior_apply_add_eq (hkl : 2 + 2 = finrank ℝ U)
-    {ω x : ⋀[ℝ]^2 U} (hω : o.hodgeStar hkl ω = ω) {u₀ ψ : W}
-    (hu₀ : u₀ ∈ positiveHalfSpinors o ρ)
-    (h : ρ (bivectorExterior Q x) u₀ + ρ (bivectorExterior Q ω) ψ = (-2 * Complex.I) • ψ) :
-    ψ ∈ positiveHalfSpinors o ρ := by
-  rw [mem_positiveHalfSpinors] at hu₀ ⊢
-  have hΓ := congrArg (ρ (chirality Q o)) h
-  rw [map_add, map_smul, ← mul_apply_eq_comp, ← map_mul,
-    (commute_chirality_bivectorExterior o x).eq, map_mul, mul_apply_eq_comp, hu₀,
-    ← mul_apply_eq_comp, ← map_mul, (commute_chirality_bivectorExterior o ω).eq,
-    bivectorExterior_mul_chirality_of_hodgeStar_eq_self o hQ hkl hω, h] at hΓ
-  exact (smul_right_injective W (by simp : (-2 * Complex.I) ≠ 0) hΓ).symm
-
-/-! ### The Dirac operator of the canonical spinor from the vector form of the canonical line -/
-
-variable [FiniteDimensional ℂ W] {e : OrthonormalBasis (Fin 4) ℝ U} {J₀ : AlmostComplexStructure U}
+  (hQ : ∀ v, Q v = -‖v‖ ^ 2) [FiniteDimensional ℂ W] {e : OrthonormalBasis (Fin 4) ℝ U}
+  {J₀ : AlmostComplexStructure U}
   (hkl : 2 + 2 = finrank ℝ U) (h₀ : J₀ (e 0) = e 1) (h₂ : J₀ (e 2) = e 3)
   (he : e.toBasis.orientation = o)
-
-include hQ hkl h₀ h₂ he in
-/-- **`D_{A₀} u₀ = 0` from the vector form of the canonical line, at a point.** In a positively
-oriented unitary frame `e` of an oriented Euclidean four-space with complex structure `J₀`, let `u₀`
-be a unit positive half-spinor with `c(J₀ v) u₀ = i c(v) u₀` for every `v`, which places it on the
-canonical line. For each direction `v` let `θ v` be an endomorphism anticommuting with `J₀`, the
-derivative of `J₀`, whose bilinear form `⟪θ v ·, ·⟫` is represented by the two-vector `Θ v`, the
-derivative of the Kähler form, and let `ψ v` be orthogonal to the complex line `ℂ u₀` and satisfy
-the derivative `c(θ v a) u₀ + c(J₀ a) (ψ v) = i c(a) (ψ v)` of the canonical-line identity, as do
-the derivatives of `u₀` for the connection adapted to it. If every alternating sum of `Θ`
-vanishes, as it does when the Kähler form is closed, then `∑ₖ c(eₖ) (ψ eₖ) = 0`. -/
-theorem sum_ι_apply_eq_zero_of_ι_apply_add_ι_apply_eq
-    (hρ : ∀ v, LinearMap.adjoint (ρ (ι Q v)) = -ρ (ι Q v))
-    (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2) {u₀ : W}
-    (hu₀ : u₀ ∈ positiveHalfSpinors o ρ) (hu₀₁ : ‖u₀‖ = 1)
-    (hJu₀ : ∀ v, ρ (ι Q (J₀ v)) u₀ = Complex.I • ρ (ι Q v) u₀) {θ : U → U →ₗ[ℝ] U}
-    (hθJ : ∀ v a, θ v (J₀ a) = -J₀ (θ v a)) {Θ : U → ⋀[ℝ]^2 U}
-    (hΘ : ∀ v a b, ⟪Θ v, ιMulti ℝ 2 ![a, b]⟫ = ⟪θ v a, b⟫)
-    (hdΘ : ∀ a b c, twoVectorAlternatingSum Θ a b c = 0) {ψ : U → W}
-    (hψ : ∀ v a, ρ (ι Q (θ v a)) u₀ + ρ (ι Q (J₀ a)) (ψ v) = Complex.I • ρ (ι Q a) (ψ v))
-    (hψu₀ : ∀ v, ⟪u₀, ψ v⟫_ℂ = 0) :
-    ∑ k, ρ (ι Q (e k)) (ψ (e k)) = 0 := by
-  have hJ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂
-  have hω := AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂ hkl he
-  let u₀' : positiveHalfSpinors o ρ := ⟨u₀, hu₀⟩
-  -- `u₀` lies on the canonical line: `c₂(ω) u₀ = -2i u₀`.
-  have hP : cliffordProjection o ρ J₀.kahlerForm u₀' = u₀' := by
-    have h := AlmostComplexStructure.bivectorExterior_apply_eq_smul_of_ι_one_apply_of_ι_three_apply
-      hQ h₀ h₂ (by rw [← h₀]; exact hJu₀ _) (by rw [← h₂]; exact hJu₀ _)
-    rw [cliffordProjection_apply_eq_self_iff]
-    ext
-    rw [coe_cliffordRestriction_apply, Submodule.coe_smul, Submodule.coe_mk, h, smul_smul]
-    congr 1
-    linear_combination (-2 : ℂ) * Complex.I_sq
-  -- Each `ψ v` satisfies the differentiated eigenvalue equation, so it is a positive spinor.
-  have hL (v : U) := bivectorExterior_apply_add_bivectorExterior_kahlerForm_apply_eq hQ hJ
-    (hΘ v) (hψ v)
-  have hpos (v : U) : ψ v ∈ positiveHalfSpinors o ρ :=
-    mem_positiveHalfSpinors_of_bivectorExterior_apply_add_eq hQ hkl hω hu₀ (hL v)
-  refine sum_ι_apply_eq_zero_of_twoVectorAlternatingSum_eq_zero hQ h₀ h₂ hP (θ := Θ)
-    (fun v a b ↦ ?_) hdΘ (u := fun v ↦ ⟨ψ v, hpos v⟩) (fun v ↦ ?_) hL
-  · rw [hΘ, hΘ, hθJ, inner_neg_left, hJ]
-  · rw [cliffordProjection_apply_eq_inner_smul o hQ hkl hω hρ hW hP hu₀₁]
-    ext
-    simp [u₀', hψu₀]
-
 
 /-! ### The identity on a manifold -/
 
