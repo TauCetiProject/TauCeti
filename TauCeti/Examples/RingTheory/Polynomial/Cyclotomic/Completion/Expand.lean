@@ -114,27 +114,22 @@ example {S : Set ℕ} (h4 : 4 ∈ S) (x : CycloCompletion ℤ S) :
   simpa using (evalRoot_algHom_apply h4 aeval_I_cyclotomic_four
     (starRingEnd ℂ).toIntAlgHom x).symm
 
-/-- In the order-two completion `q + 2 = 1 + (q + 1)` is a unit: modulo every index, a power of
-`Φ_2 = q + 1`, the class of `q + 1` is nilpotent. -/
+/-- In the order-two completion `q + 2 = 1 + (q + 1)` is a unit: every index divides a power of
+`Φ_2 = q + 1`, so modulo every index the class of `q + 1` is nilpotent. -/
 private theorem isUnit_fromPoly_X_add_two : IsUnit (fromPoly ℤ {2} (X + 2)) := by
-  have hpow (g : ℤ[X]) (hg : g ∈ cycloIndex ℤ {2}) : ∃ k, g = (X + 1) ^ k := by
-    induction hg using cycloIndex_induction with
-    | one => exact ⟨0, (pow_zero _).symm⟩
-    | gen n hn => exact ⟨1, by rw [Set.mem_singleton_iff.mp hn, cyclotomic_two, pow_one]⟩
-    | mul g₁ g₂ _ _ ih₁ ih₂ =>
-      obtain ⟨k₁, rfl⟩ := ih₁
-      obtain ⟨k₂, rfl⟩ := ih₂
-      exact ⟨k₁ + k₂, (pow_add _ _ _).symm⟩
   refine PolyFamilyLimit.isUnit_iff_forall_isUnit_proj.mpr fun f ↦ ?_
-  obtain ⟨k, hk⟩ := hpow f f.property
+  obtain ⟨k, hk⟩ := exists_dvd_prod_cyclotomic_pow (f := (f : ℤ[X])) (s := {2})
+    (by rw [Finset.coe_singleton]; exact f.property)
+  rw [Finset.prod_singleton, cyclotomic_two] at hk
   have hnil : IsNilpotent (AdjoinRoot.mk (f : ℤ[X]) (X + 1)) :=
-    ⟨k, by rw [← map_pow, ← hk, AdjoinRoot.mk_self]⟩
+    ⟨k, by rw [← map_pow]; exact AdjoinRoot.mk_eq_zero.mpr hk⟩
   have h21 : (X + 2 : ℤ[X]) = 1 + (X + 1) := by ring
   rw [PolyFamilyLimit.proj_fromPoly, h21, map_add, map_one]
   exact hnil.isUnit_one_add
 
 /-- Every ring map from the order-two completion `ℤ[q]^{2}` to `ℤ` sends `q` to `-1`. -/
-theorem eq_neg_one (φ : CycloCompletion ℤ {2} →+* ℤ) : φ (fromPoly ℤ {2} X) = -1 := by
+theorem ringHom_cycloCompletion_two_fromPoly_X_eq_neg_one (φ : CycloCompletion ℤ {2} →+* ℤ) :
+    φ (fromPoly ℤ {2} X) = -1 := by
   have h₁ := Int.isUnit_iff.mp (isUnit_fromPoly_X.map φ)
   have h₂ := Int.isUnit_iff.mp (isUnit_fromPoly_X_add_two.map φ)
   rw [map_add, map_add, map_ofNat, map_ofNat] at h₂
@@ -145,7 +140,8 @@ followed by evaluation at `-1` it would send `q` to `1`. -/
 example : ¬∃ ψ : CycloCompletion ℤ {2} →ₐ[ℤ] CycloCompletion ℤ {2},
     ψ (fromPoly ℤ {2} X) = fromPoly ℤ {2} (X ^ 2) := by
   rintro ⟨ψ, hX⟩
-  have h := eq_neg_one ((evalRoot (Set.mem_singleton 2) (-1 : ℤ) (by simp)).comp ψ).toRingHom
+  have h := ringHom_cycloCompletion_two_fromPoly_X_eq_neg_one
+    ((evalRoot (Set.mem_singleton 2) (-1 : ℤ) (by simp)).comp ψ).toRingHom
   simp [hX] at h
 
 /-- Exponent zero needs order one: `q ↦ 1` does not extend to an endomorphism of the integral
@@ -153,7 +149,8 @@ order-two completion. -/
 example : ¬∃ ψ : CycloCompletion ℤ {2} →ₐ[ℤ] CycloCompletion ℤ {2},
     ψ (fromPoly ℤ {2} X) = fromPoly ℤ {2} (X ^ 0) := by
   rintro ⟨ψ, hX⟩
-  have h := eq_neg_one ((evalRoot (Set.mem_singleton 2) (-1 : ℤ) (by simp)).comp ψ).toRingHom
+  have h := ringHom_cycloCompletion_two_fromPoly_X_eq_neg_one
+    ((evalRoot (Set.mem_singleton 2) (-1 : ℤ) (by simp)).comp ψ).toRingHom
   simp [hX] at h
 
 /-- Order restriction keeps the Taylor expansion of `F` at `q = 1`. -/

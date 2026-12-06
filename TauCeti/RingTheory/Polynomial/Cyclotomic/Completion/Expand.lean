@@ -50,10 +50,11 @@ has no constant term, so the substitution is Mathlib's algebraic `PowerSeries.su
   all algebra maps.
 * `TauCeti.CycloCompletion.proj_expand_of_proj_eq_mk`: the power map at finite level, modulo an
   index `g` dividing `f(q ^ a)`.
-* `TauCeti.CycloCompletion.expand_one`, `TauCeti.CycloCompletion.expand_expand`: the identity and
-  composition laws.
+* `TauCeti.CycloCompletion.expand_one`, `TauCeti.CycloCompletion.expand_comp_expand`,
+  `TauCeti.CycloCompletion.expand_expand`: the identity and composition laws.
 * `TauCeti.CycloCompletion.restrict_expand`, `TauCeti.CycloCompletion.expand_restrict`,
-  `TauCeti.CycloCompletion.map_expand`: compatibility with order restriction and coefficient change.
+  `TauCeti.CycloCompletion.map_comp_expand`, `TauCeti.CycloCompletion.map_expand`: compatibility
+  with order restriction and coefficient change.
 * `TauCeti.CycloCompletion.evalRoot_expand`: the evaluation equation `x(q ^ a)(ζ) = x(ζ ^ a)`.
 * `TauCeti.CycloCompletion.taylorAt_expand`: the Taylor equation.
 
@@ -157,14 +158,23 @@ theorem expand_one (hTS : T ⊆ S) :
   (eq_expand _ (by ext; simp)).symm
 
 /-- The composition law `(q ^ a) ^ b = q ^ (b * a)` of power maps. -/
+theorem expand_comp_expand (h₁ : ∀ m ∈ T, 0 < m → m / m.gcd a ∈ S)
+    (h₂ : ∀ m ∈ U, 0 < m → m / m.gcd b ∈ T) :
+    (expand R b h₂).comp (expand R a h₁) =
+      expand R (b * a) (fun m hm hm₀ ↦ by
+        rw [Nat.gcd_mul_right_div_gcd, ← Nat.div_div_eq_div_mul]
+        exact h₁ _ (h₂ m hm hm₀) (Nat.div_gcd_pos_of_pos_left b hm₀)) :=
+  eq_expand _ (by ext; simp [pow_mul])
+
+/-- The composition law `(q ^ a) ^ b = q ^ (b * a)` of power maps, on elements. -/
+@[simp]
 theorem expand_expand (h₁ : ∀ m ∈ T, 0 < m → m / m.gcd a ∈ S)
     (h₂ : ∀ m ∈ U, 0 < m → m / m.gcd b ∈ T) (x : CycloCompletion R S) :
     expand R b h₂ (expand R a h₁ x) =
       expand R (b * a) (fun m hm hm₀ ↦ by
         rw [Nat.gcd_mul_right_div_gcd, ← Nat.div_div_eq_div_mul]
         exact h₁ _ (h₂ m hm hm₀) (Nat.div_gcd_pos_of_pos_left b hm₀)) x :=
-  AlgHom.congr_fun (eq_expand _ (φ := (expand R b h₂).comp (expand R a h₁))
-    (by ext; simp [pow_mul])) x
+  AlgHom.congr_fun (expand_comp_expand h₁ h₂) x
 
 /-- Restricting the target of the power map to `U ⊆ T` gives the power map into `U`. -/
 @[simp]
@@ -181,16 +191,21 @@ theorem expand_restrict (hUS : U ⊆ S) (h : ∀ m ∈ T, 0 < m → m / m.gcd a 
     expand R a h (restrict R hUS x) = expand R a (fun m hm hm₀ ↦ hUS (h m hm hm₀)) x :=
   AlgHom.congr_fun (eq_expand _ (φ := (expand R a h).comp (restrict R hUS)) (by ext; simp)) x
 
+/-- Power maps commute with coefficient change, as ring homomorphisms. -/
+theorem map_comp_expand {R' : Type*} [CommRing R'] (φ : R →+* R')
+    (h : ∀ m ∈ T, 0 < m → m / m.gcd a ∈ S) :
+    (map φ T).comp (expand R a h : CycloCompletion R S →+* CycloCompletion R T) =
+      (expand R' a h : CycloCompletion R' S →+* CycloCompletion R' T).comp (map φ S) :=
+  ringHom_ext_of_continuous ((continuous_map φ T).comp (continuous_expand h))
+    ((continuous_expand h).comp (continuous_map φ S))
+    (RingHom.ext fun p ↦ by simp [Polynomial.map_expand])
+
 /-- Power maps commute with coefficient change. -/
+@[simp]
 theorem map_expand {R' : Type*} [CommRing R'] (φ : R →+* R')
     (h : ∀ m ∈ T, 0 < m → m / m.gcd a ∈ S) (x : CycloCompletion R S) :
     map φ T (expand R a h x) = expand R' a h (map φ S x) :=
-  RingHom.congr_fun (ringHom_ext_of_continuous
-    (φ₁ := (map φ T).comp (expand R a h : CycloCompletion R S →+* CycloCompletion R T))
-    (φ₂ := (expand R' a h : CycloCompletion R' S →+* CycloCompletion R' T).comp (map φ S))
-    ((continuous_map φ T).comp (continuous_expand h))
-    ((continuous_expand h).comp (continuous_map φ S))
-    (RingHom.ext fun p ↦ by simp [Polynomial.map_expand])) x
+  RingHom.congr_fun (map_comp_expand φ h) x
 
 /-! ### Values and Taylor expansions -/
 
