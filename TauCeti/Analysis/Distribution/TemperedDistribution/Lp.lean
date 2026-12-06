@@ -261,13 +261,14 @@ theorem toTemperedDistribution_eq_toTemperedDistribution_iff {μ : Measure E}
   exact integral_congr_ae (h.mono fun x hx ↦ congrArg (φ x • ·) hx)
 
 /-- On a subsingleton space every `Lᵖ` function is a constant `L^∞` function `g ≡ u 0`, with
-`‖g‖_∞ = C ‖u‖_p` for the constant `C = μ(E) ^ (-1 / p)`. -/
+`‖g‖_∞ ≤ C ‖u‖_p` for a nonnegative constant `C` independent of `u`. -/
 theorem exists_toTemperedDistribution_eq_and_norm_le_of_subsingleton [Subsingleton E]
     {μ : Measure E} [μ.HasTemperateGrowth] {p : ENNReal} [hp : Fact (1 ≤ p)] :
-    ∃ C : ℝ, ∀ f : Lp F p μ, ∃ g : Lp F ⊤ μ, (f : 𝓢'(E, F)) = g ∧ ‖g‖ ≤ C * ‖f‖ := by
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ f : Lp F p μ, ∃ g : Lp F ⊤ μ, (f : 𝓢'(E, F)) = g ∧ ‖g‖ ≤ C * ‖f‖ := by
   have := Measure.HasTemperateGrowth.isFiniteMeasureOnCompacts μ
   have : CompactSpace E := Finite.compactSpace
-  refine ⟨(μ Set.univ ^ (1 / p.toReal)).toReal⁻¹, fun f ↦ ?_⟩
+  refine ⟨(μ Set.univ ^ (1 / p.toReal)).toReal⁻¹, inv_nonneg.2 ENNReal.toReal_nonneg,
+    fun f ↦ ?_⟩
   have hmem : MemLp (f : E → F) ⊤ μ :=
     memLp_top_of_bound (Lp.aestronglyMeasurable f) ‖(f : E → F) 0‖
       (ae_of_all _ fun x ↦ by rw [Subsingleton.elim x 0])

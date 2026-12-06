@@ -61,11 +61,6 @@ noncomputable section
 open MeasureTheory Module TauCeti SchwartzMap
 open scoped ENNReal NNReal SchwartzMap BesselPotentialSpace
 
-/-- An order `s` with `s p > n`, where `n` is the dimension of `E`, is positive. -/
-theorem TauCeti.pos_of_finrank_lt_mul {E : Type*} [AddCommGroup E] [Module ℝ E] {s : ℝ}
-    {p : ℝ≥0} (hsp : (finrank ℝ E : ℝ) < s * p) : 0 < s :=
-  pos_of_mul_pos_left ((Nat.cast_nonneg _).trans_lt hsp) p.coe_nonneg
-
 namespace BesselPotentialSpace
 
 section Scalar

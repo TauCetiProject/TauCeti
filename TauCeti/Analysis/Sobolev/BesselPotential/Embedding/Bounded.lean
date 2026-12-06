@@ -110,11 +110,11 @@ private theorem exists_besselPotential_neg_eq_and_norm_le_of_lt_finrank {δ : �
   rwa [ENNReal.toReal_mul, ← Lp.norm_def] at hgn
 
 /-- **The Bessel potential `J^{-δ}` maps `Lᵖ` into `L^∞` for `δ p > n`.** For `1 < p < ∞` and
-`δ p > n`, where `n` is the dimension of `E`, there is `C` such that for every `f ∈ Lᵖ` the
+`δ p > n`, where `n` is the dimension of `E`, there is `C ≥ 0` such that for every `f ∈ Lᵖ` the
 tempered distribution `J^{-δ} f` is an `L^∞` function `g` with `‖g‖_∞ ≤ C ‖f‖_p`. -/
 theorem exists_besselPotential_neg_eq_and_norm_le_of_finrank_lt_mul {δ : ℝ} {p : ℝ≥0}
     [Fact (1 ≤ (p : ℝ≥0∞))] (hp : 1 < p) (hδp : (finrank ℝ E : ℝ) < δ * p) :
-    ∃ C : ℝ, ∀ f : Lp F p (volume : Measure E), ∃ g : Lp F ∞ (volume : Measure E),
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ f : Lp F p (volume : Measure E), ∃ g : Lp F ∞ (volume : Measure E),
       besselPotential E F (-δ) (f : 𝓢'(E, F)) = g ∧ ‖g‖ ≤ C * ‖f‖ := by
   rcases subsingleton_or_nontrivial E with hE | hE
   · -- In dimension zero `J^{-δ}` is the identity.
@@ -137,7 +137,7 @@ theorem exists_besselPotential_neg_eq_and_norm_le_of_finrank_lt_mul {δ : ℝ} {
     linarith [min_le_right δ (finrank ℝ E), lt_min hnδ hnp]
   obtain ⟨C, hC0, hC⟩ := exists_besselPotential_neg_eq_and_norm_le_of_lt_finrank (F := F) hp
     ((div_pos hn (by linarith)).trans h₁) h₃ ((div_lt_iff₀ (by linarith)).1 h₁)
-  refine ⟨C, fun f ↦ ?_⟩
+  refine ⟨C, hC0, fun f ↦ ?_⟩
   -- First apply the contraction `J^{-(δ - δ')}` of `Lᵖ`, then `J^{-δ'}`.
   obtain ⟨h, hh, -, hhf⟩ := exists_besselPotential_neg_eq_and_norm_le_norm (sub_pos.2 h₂) f
   obtain ⟨g, hg, hgh⟩ := hC h
@@ -151,7 +151,7 @@ theorem MemSobolev.of_add_of_finrank_lt_mul {δ s : ℝ} {p : ℝ≥0} [Fact (1 
     (hp : 1 < p) (hδp : (finrank ℝ E : ℝ) < δ * p) {u : 𝓢'(E, F)}
     (hu : u.MemSobolev (s + δ) p) : u.MemSobolev s ∞ := by
   obtain ⟨f, hf⟩ := hu
-  obtain ⟨C, hC⟩ := exists_besselPotential_neg_eq_and_norm_le_of_finrank_lt_mul (F := F) hp hδp
+  obtain ⟨C, -, hC⟩ := exists_besselPotential_neg_eq_and_norm_le_of_finrank_lt_mul (F := F) hp hδp
   obtain ⟨g, hg, -⟩ := hC f
   refine ⟨g, ?_⟩
   rw [← hg, ← hf, besselPotential_besselPotential_apply, add_neg_cancel_right]
@@ -171,7 +171,7 @@ theorem exists_eLpNorm_top_le {s : ℝ} {p : ℝ≥0} [Fact (1 ≤ (p : ℝ≥0�
     ∃ C : ℝ≥0, ∀ u : 𝓢(E, F), eLpNorm u ∞ volume ≤
       C * eLpNorm (fourierMultiplierCLM F (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) u) p
         volume := by
-  obtain ⟨C, hC⟩ := exists_besselPotential_neg_eq_and_norm_le_of_finrank_lt_mul (F := F) hp hsp
+  obtain ⟨C, -, hC⟩ := exists_besselPotential_neg_eq_and_norm_le_of_finrank_lt_mul (F := F) hp hsp
   refine ⟨C.toNNReal, fun u ↦ ?_⟩
   -- `J^{-s}` sends the `Lᵖ` function `J^s u` back to `u`, so `u` is the `L^∞` function `g`.
   obtain ⟨g, hg, hgn⟩ := hC (toBesselPotentialSpaceCLM s p u).toLp
