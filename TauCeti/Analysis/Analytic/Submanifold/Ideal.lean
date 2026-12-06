@@ -58,14 +58,11 @@ theorem _root_.AnalyticAt.exists_eventuallyEq_sum_coord_smul {f : (Fin n → �
       ∀ᶠ w in 𝓝 w₀, f w = ∑ j : Fin (n - d), w ⟨d + j, by omega⟩ • c j w := by
   -- `P` is the projection onto the subspace of the first `d` coordinates
   set P : (Fin n → 𝕜) →L[𝕜] Fin n → 𝕜 := (firstCoords 𝕜 d n).comp (firstCoords 𝕜 n d) with hP
-  have hPidem : IsIdempotentElem P := by
-    refine ContinuousLinearMap.ext fun w ↦ funext fun i ↦ ?_
-    by_cases hi : i.val < d <;> simp [hP, hi, i.isLt]
   have hPw₀ : P w₀ = w₀ := firstCoords_firstCoords_eq_self_iff.2 hw₀
   have h0P : ∀ᶠ w in 𝓝 w₀, f (P w) = 0 := by
     filter_upwards [(hPw₀ ▸ P.continuous.tendsto w₀).eventually h0] with w hw
     exact hw fun i hi ↦ firstCoords_apply_of_le _ hi
-  obtain ⟨H, hH, hfH⟩ := hf.exists_eventuallyEq_apply_sub_of_isIdempotentElem hPidem hPw₀ h0P
+  obtain ⟨H, hH, hfH⟩ := hf.exists_eventuallyEq_apply_sub_apply hPw₀ h0P
   have hHv (v : Fin n → 𝕜) : AnalyticAt 𝕜 (fun w ↦ H w v) w₀ :=
     ((ContinuousLinearMap.apply 𝕜 F v).analyticAt _).comp hH
   refine ⟨fun j w ↦ H w (Pi.single ⟨d + j, by omega⟩ 1), fun j ↦ hHv _, ?_⟩

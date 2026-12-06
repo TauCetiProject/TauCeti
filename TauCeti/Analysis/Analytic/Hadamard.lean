@@ -8,11 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import TauCeti.Analysis.Analytic.IntervalIntegral
+import TauCeti.Analysis.Calculus.ParametricIntegral.Segment
 import TauCeti.Analysis.Normed.Operator.Prod
-import Mathlib.Analysis.Calculus.ContDiff.Comp
-import Mathlib.Analysis.Calculus.Deriv.Add
-import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 /-!
 # Hadamard's lemma for analytic functions
@@ -30,10 +27,10 @@ Three special cases are used elsewhere:
 * with a trivial variable `x`, a function `f` analytic at `c` satisfies
   `f z - f c = G z (z - c)` near `c`, where `G c` is the derivative of `f` at `c`
   (`AnalyticAt.exists_analyticAt_eventually_sub_eq`);
-* taking for `x` and `y` the components of a vector along the range and the kernel of a continuous
-  projection `P`, a function vanishing on the range of `P` is `H w (w - P w)`
-  (`AnalyticAt.exists_eventuallyEq_apply_sub_of_isIdempotentElem`); this is the form in which the
-  lemma applies to analytic functions vanishing on a coordinate subspace;
+* for a continuous linear endomorphism `P`, a function `f` with `f ∘ P` vanishing is
+  `H w (w - P w)` (`AnalyticAt.exists_eventuallyEq_apply_sub_apply`), applying the lemma to
+  `(x, y) ↦ f (P x + y)`; for a projection `P` onto a coordinate subspace this is the form in which
+  the lemma applies to analytic functions vanishing on that subspace;
 * with a scalar variable `y`, a function vanishing on the hyperplane `y = y₀` is
   `(y - y₀) • H (x, y)` (`AnalyticAt.exists_eventuallyEq_sub_smul`).
 
@@ -50,27 +47,6 @@ open scoped Topology
 
 variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
-
-/-- The fundamental theorem of calculus along a segment: if `f` is `C¹` at every point of the
-segment from `a` to `b`, then `f b - f a` is the integral over `t ∈ [0, 1]` of the derivative of
-`f` at `a + t • (b - a)` in the direction `b - a`. -/
-theorem TauCeti.sub_eq_intervalIntegral_fderiv_apply [NormedSpace ℝ F] {f : E → F} {a b : E}
-    (hf : ∀ t ∈ Icc (0 : ℝ) 1, ContDiffAt 𝕜 1 f (a + (t : 𝕜) • (b - a))) :
-    f b - f a = ∫ t in (0 : ℝ)..1, fderiv 𝕜 f (a + (t : 𝕜) • (b - a)) (b - a) := by
-  have hcont : ContinuousOn (fun t : ℝ ↦ fderiv 𝕜 f (a + (t : 𝕜) • (b - a))) (Icc 0 1) :=
-    fun t ht ↦ (ContinuousAt.comp (f := fun t : ℝ ↦ a + (t : 𝕜) • (b - a))
-      ((hf t ht).fderiv_right (m := 0) (by norm_num)).continuousAt (by fun_prop)).continuousWithinAt
-  -- the fundamental theorem of calculus for `s ↦ f (a + s • (b - a))` on the unit interval
-  have hFTC := intervalIntegral.integral_unitInterval_deriv_eq_sub
-    (f := fun s : 𝕜 ↦ f (a + s • (b - a)))
-    (f' := fun s ↦ fderiv 𝕜 f (a + s • (b - a)) (b - a)) (z₀ := 0) (z₁ := 1)
-    (by simpa [RCLike.real_smul_eq_coe_mul] using
-      hcont.clm_apply (continuousOn_const (c := b - a)))
-    (fun t ht ↦ by
-      simpa [RCLike.real_smul_eq_coe_mul, Function.comp_def] using
-        ((hf t ht).differentiableAt one_ne_zero).hasFDerivAt.comp_hasDerivAt (t : 𝕜)
-          ((HasDerivAt.smul_const (hasDerivAt_id (t : 𝕜)) (b - a)).const_add a))
-  simpa [RCLike.real_smul_eq_coe_mul] using hFTC.symm
 
 /-- **Hadamard's lemma** with a vector variable: a function `G` analytic at `(x₀, y₀)` that
 vanishes on the slice `y = y₀` near `x₀` is `H (x, y) (y - y₀)` near `(x₀, y₀)`, for a map `H`
@@ -148,20 +124,17 @@ theorem AnalyticAt.exists_analyticAt_eventually_sub_eq {f : E → F} {c : E}
   ext v
   simp [hH0, hderiv.fderiv]
 
-/-- **Hadamard's lemma** along a complemented subspace: let `P` be an idempotent continuous linear
-endomorphism and `w₀` a point of its range. A function `f` analytic at `w₀` that vanishes on the
-range of `P` near `w₀` is `H w (w - P w)` near `w₀`, for a map `H` into continuous linear maps which
-is analytic at `w₀`. -/
-theorem AnalyticAt.exists_eventuallyEq_apply_sub_of_isIdempotentElem {f : E → F}
-    {P : E →L[𝕜] E} (hP : IsIdempotentElem P) {w₀ : E} (hf : AnalyticAt 𝕜 f w₀) (hw₀ : P w₀ = w₀)
-    (h0 : ∀ᶠ w in 𝓝 w₀, f (P w) = 0) :
+/-- **Hadamard's lemma** along the range of a continuous linear map: let `P` be a continuous
+linear endomorphism and `w₀` a point fixed by `P`. A function `f` analytic at `w₀` such that
+`f (P w) = 0` for `w` near `w₀` is `H w (w - P w)` near `w₀`, for a map `H` into continuous linear
+maps which is analytic at `w₀`. For an idempotent `P` the hypothesis says that `f` vanishes on
+the range of `P` near `w₀`. -/
+theorem AnalyticAt.exists_eventuallyEq_apply_sub_apply {f : E → F} {P : E →L[𝕜] E} {w₀ : E}
+    (hf : AnalyticAt 𝕜 f w₀) (hw₀ : P w₀ = w₀) (h0 : ∀ᶠ w in 𝓝 w₀, f (P w) = 0) :
     ∃ H : E → E →L[𝕜] F, AnalyticAt 𝕜 H w₀ ∧ ∀ᶠ w in 𝓝 w₀, f w = H w (w - P w) := by
-  have hPP (w : E) : P (P w) = P w := by
-    simpa using congr($hP w)
-  -- `Q` puts the range component in the first variable and the complement in the second
-  set Q : E × E →L[𝕜] E :=
-    P.comp (.fst 𝕜 E E) + (ContinuousLinearMap.id 𝕜 E - P).comp (.snd 𝕜 E E) with hQ
-  have hQapply (p : E × E) : Q p = P p.1 + (p.2 - P p.2) := by
+  -- `Q (x, y) = P x + y`, so `Q (x, 0) = P x` and `Q (w, w - P w) = w`
+  set Q : E × E →L[𝕜] E := P.comp (.fst 𝕜 E E) + ContinuousLinearMap.snd 𝕜 E E with hQ
+  have hQapply (p : E × E) : Q p = P p.1 + p.2 := by
     simp [hQ]
   obtain ⟨H, hH, -, hGH⟩ := AnalyticAt.exists_eventuallyEq_apply_sub (G := f ∘ Q) (x₀ := w₀)
     (y₀ := 0) (hf.comp_of_eq (Q.analyticAt _) (by simp [hQapply, hw₀])) (by simpa [hQapply])
@@ -174,7 +147,7 @@ theorem AnalyticAt.exists_eventuallyEq_apply_sub_of_isIdempotentElem {f : E → 
     simp [hσapply, hw₀]
   refine ⟨H ∘ σ, hH.comp_of_eq (σ.analyticAt _) hσ₀, ?_⟩
   filter_upwards [(hσ₀ ▸ σ.continuous.tendsto w₀).eventually hGH] with w hw
-  simpa [hσapply, hQapply, hPP] using hw
+  simpa [hσapply, hQapply] using hw
 
 /-- **Hadamard's lemma** in a distinguished variable: a function `G` analytic at `(x₀, y₀)` that
 vanishes on the hyperplane `y = y₀` near `x₀` is `(y - y₀) • H (x, y)` near `(x₀, y₀)`, with `H`
