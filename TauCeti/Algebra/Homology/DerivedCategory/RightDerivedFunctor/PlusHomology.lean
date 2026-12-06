@@ -31,7 +31,7 @@ The analogous comparison for the unbounded right derived functor, which needs K-
 resolutions of all complexes, is `CategoryTheory.Functor.rightDerivedFunctorHomologyIso`.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -47,8 +47,11 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [HasInjectiveResolutions C]
 
 variable (C) in
 /-- The injective resolutions of objects, extended by zero to complexes indexed by `ℤ`, as a
-functor to the bounded below homotopy category. -/
-def injectiveResolutionsPlus : C ⥤ HomotopyCategory.Plus C :=
+functor to the bounded below homotopy category.
+
+Its body is exposed because the statements below identify its values with the extended injective
+resolutions by definition. -/
+@[expose] def injectiveResolutionsPlus : C ⥤ HomotopyCategory.Plus C :=
   (HomotopyCategory.plus C).lift
     (injectiveResolutions C ⋙ ComplexShape.embeddingUpNat.extendHomotopyFunctor C)
     (fun X ↦ (HomotopyCategory.plus_quotient_obj_iff _).2
@@ -82,21 +85,22 @@ variable (C) in
 its injective resolution, naturally in `X`, through the quasi-isomorphism `X[0] ⟶ I`. -/
 def singleFunctorPlusIsoInjectiveResolutionsPlusCompQh :
     Plus.singleFunctor C 0 ≅ injectiveResolutionsPlus C ⋙ Plus.Qh :=
-  ((DerivedCategory.TStructure.t (C := C)).plus.fullyFaithfulι.whiskeringRight C).preimageIso
-    (Plus.singleFunctorιIso C 0 ≪≫ singleFunctorIsoInjectiveResolutionsCompQh C ≪≫
-      isoWhiskerRight (injectiveResolutionsPlusCompιIso (C := C)).symm Qh ≪≫
-      isoWhiskerLeft (injectiveResolutionsPlus C) (Plus.QhCompιIsoιCompQh C).symm)
+  -- The target of this isomorphism is by definition
+  -- `(injectiveResolutionsPlus C ⋙ Plus.Qh) ⋙ Plus.ι`: the isomorphisms
+  -- `TauCeti.injectiveResolutionsPlusCompιIso` and `Plus.QhCompιIsoιCompQh` relating them are
+  -- identities.
+  fullyFaithfulCancelRight Plus.ι
+    (Plus.singleFunctorιIso C 0 ≪≫ singleFunctorIsoInjectiveResolutionsCompQh C)
 
 /-- In the derived category, the identification of `X[0]` with its injective resolution in the
 bounded below derived category is `TauCeti.singleFunctorIsoInjectiveResolutionsCompQh`. -/
 lemma singleFunctorPlusIsoInjectiveResolutionsPlusCompQh_hom_app_hom (X : C) :
     ((singleFunctorPlusIsoInjectiveResolutionsPlusCompQh C).hom.app X).hom =
       (singleFunctorIsoInjectiveResolutionsCompQh C).hom.app X := by
-  -- The preimage under the inclusion of `DerivedCategory.Plus C` is the underlying morphism, and
-  -- the other isomorphisms in the definition are identities.
-  change 𝟙 _ ≫ (singleFunctorIsoInjectiveResolutionsCompQh C).hom.app X ≫ Qh.map (𝟙 _) ≫ 𝟙 _ = _
-  rw [CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id]
-  exact Category.comp_id _
+  rw [singleFunctorPlusIsoInjectiveResolutionsPlusCompQh, fullyFaithfulCancelRight_hom_app,
+    ← ObjectProperty.ι_map, Functor.map_preimage]
+  -- The first isomorphism, `Plus.singleFunctorιIso C 0`, is the identity.
+  exact Category.id_comp _
 
 end
 
@@ -125,12 +129,10 @@ def rightDerivedFunctorPlusHomologyIso (n : ℕ) :
       (F.rightDerivedFunctorPlus ⋙ Plus.homologyFunctor D n) ≪≫
     isoWhiskerRight (asIso (whiskerLeft (TauCeti.injectiveResolutionsPlus C)
       F.rightDerivedFunctorPlusUnith)).symm (Plus.homologyFunctor D n) ≪≫
-    isoWhiskerLeft (TauCeti.injectiveResolutionsPlus C ⋙ F.mapHomotopyCategoryPlus)
-      (isoWhiskerRight (Plus.QhCompιIsoιCompQh D) (homologyFunctor D n)) ≪≫
-    isoWhiskerLeft (TauCeti.injectiveResolutionsPlus C)
-      (isoWhiskerRight F.mapHomotopyCategoryPlusCompι (Qh ⋙ homologyFunctor D n)) ≪≫
-    isoWhiskerRight (TauCeti.injectiveResolutionsPlusCompιIso (C := C))
-      (F.mapHomotopyCategory _ ⋙ Qh ⋙ homologyFunctor D n) ≪≫
+    -- The target of the previous isomorphism is by definition the source of this one:
+    -- `Plus.homologyFunctor D n` is `Plus.ι ⋙ homologyFunctor D n`, and the isomorphisms
+    -- `Plus.QhCompιIsoιCompQh`, `mapHomotopyCategoryPlusCompι` and
+    -- `TauCeti.injectiveResolutionsPlusCompιIso` relating the remaining functors are identities.
     F.extendInjectiveResolutionsHomologyIso n
 
 /-- The identification `Hⁿ(RF⁺(X[0])) ≅ RⁿF(X)` is the map induced on `Hⁿ` by `RF⁺` applied to
@@ -146,23 +148,8 @@ lemma rightDerivedFunctorPlusHomologyIso_hom_app (n : ℕ) (X : C) :
           CategoryTheory.inv
             (F.rightDerivedFunctorPlusUnith.app ((TauCeti.injectiveResolutionsPlus C).obj X))) ≫
       (F.extendInjectiveResolutionsHomologyIso n).hom.app X := by
-  -- `Plus.homologyFunctor D n` is `Plus.ι ⋙ homologyFunctor D n` by definition, and the
-  -- isomorphisms between the two composites of inclusions and localizations are identities.
-  change (Plus.homologyFunctor D n).map (F.rightDerivedFunctorPlus.map
-      ((TauCeti.singleFunctorPlusIsoInjectiveResolutionsPlusCompQh C).hom.app X)) ≫
-    (Plus.homologyFunctor D n).map ((asIso (whiskerLeft (TauCeti.injectiveResolutionsPlus C)
-      F.rightDerivedFunctorPlusUnith)).inv.app X) ≫
-    (homologyFunctor D n).map (𝟙 _) ≫ (homologyFunctor D n).map (Qh.map (𝟙 _)) ≫
-    (homologyFunctor D n).map (Qh.map ((F.mapHomotopyCategory _).map (𝟙 _))) ≫
-    (F.extendInjectiveResolutionsHomologyIso n).hom.app X = _
-  have h : (homologyFunctor D n).map (𝟙 _) ≫ (homologyFunctor D n).map (Qh.map (𝟙 _)) ≫
-      (homologyFunctor D n).map (Qh.map
-        ((F.mapHomotopyCategory _).map (𝟙 ((TauCeti.injectiveResolutionsPlus C).obj X).obj))) ≫
-        (F.extendInjectiveResolutionsHomologyIso n).hom.app X =
-      (F.extendInjectiveResolutionsHomologyIso n).hom.app X := by
-    simp only [CategoryTheory.Functor.map_id, Category.id_comp]
-    exact Category.id_comp _
-  rw [asIso_inv, NatIso.isIso_inv_app, Functor.map_comp]
-  exact (congrArg (fun t ↦ _ ≫ _ ≫ t) h).trans (Category.assoc _ _ _).symm
+  simp only [← whiskerLeft_app, ← NatIso.isIso_inv_app, Functor.map_comp]
+  -- The components of the whiskered isomorphisms in the definition evaluate by definition.
+  exact (Category.assoc _ _ _).symm
 
 end CategoryTheory.Functor

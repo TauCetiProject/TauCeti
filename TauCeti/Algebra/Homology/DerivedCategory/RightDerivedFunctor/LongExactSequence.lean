@@ -34,7 +34,10 @@ sequence gives a distinguished triangle of single complexes in `DerivedCategory.
 (`CategoryTheory.ShortComplex.ShortExact.plusSingleTriangle`), the triangulated functor `RF⁺`
 preserves it, and the connecting morphism is that of the long exact cohomology sequence of the
 image triangle
-(`CategoryTheory.Functor.rightDerivedFunctorPlusHomologyIso_hom_app_comp_rightDerivedδ`).
+(`CategoryTheory.Functor.rightDerivedFunctorPlusHomologyIso_hom_app_comp_rightDerivedδ`). The
+connecting morphisms are defined with Mathlib's standard construction of derived categories
+(`HasDerivedCategory.standard`); apart from that comparison lemma, the statements involve no
+derived category.
 
 ## References
 
@@ -49,7 +52,7 @@ noncomputable section
 
 open CategoryTheory DerivedCategory Functor Pretriangulated
 
-universe w w' v v' u u'
+universe v v' u u'
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [EnoughInjectives C]
   {D : Type u'} [Category.{v'} D] [Abelian D] (F : C ⥤ D) [F.Additive]
@@ -58,7 +61,11 @@ namespace CategoryTheory.Functor
 
 section
 
-variable [HasDerivedCategory.{w} C] [HasDerivedCategory.{w'} D]
+/- The connecting morphisms are defined with Mathlib's standard construction of derived
+categories. Only the comparison lemma
+`rightDerivedFunctorPlusHomologyIso_hom_app_comp_rightDerivedδ` mentions derived categories; the
+other statements are about the classical right derived functors alone. -/
+attribute [local instance] HasDerivedCategory.standard
 
 variable {S : ShortComplex C} (hS : S.ShortExact)
 
@@ -83,16 +90,17 @@ private def plusHomologyδ (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) :
     (F.rightDerivedFunctorPlus.mapTriangle.obj hS.plusSingleTriangle) n₀ n₁ (by lia)
 
 /-- The connecting morphism `RⁿF(X₃) ⟶ Rⁿ⁺¹F(X₁)` of the long exact sequence of right derived
-functors attached to a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`. -/
+functors attached to a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0`. It is defined with Mathlib's
+standard construction of derived categories (`HasDerivedCategory.standard`). -/
 def rightDerivedδ (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁ := by lia) :
     (F.rightDerived n₀).obj S.X₃ ⟶ (F.rightDerived n₁).obj S.X₁ :=
   (F.rightDerivedFunctorPlusHomologyIso n₀).inv.app S.X₃ ≫ F.plusHomologyδ hS n₀ n₁ h ≫
     (F.rightDerivedFunctorPlusHomologyIso n₁).hom.app S.X₁
 
-/-- Through the identifications `Hⁿ(RF⁺(X[0])) ≅ RⁿF(X)`, the connecting morphism of the long
-exact sequence of right derived functors is the connecting morphism of the long exact cohomology
-sequence of the distinguished triangle obtained by applying `RF⁺` to the triangle of single
-complexes of the short exact sequence. -/
+/-- Through the identifications `Hⁿ(RF⁺(X[0])) ≅ RⁿF(X)` for Mathlib's standard derived
+categories, the connecting morphism of the long exact sequence of right derived functors is the
+connecting morphism of the long exact cohomology sequence of the distinguished triangle obtained by
+applying `RF⁺` to the triangle of single complexes of the short exact sequence. -/
 @[reassoc]
 lemma rightDerivedFunctorPlusHomologyIso_hom_app_comp_rightDerivedδ (n₀ n₁ : ℕ)
     (h : n₀ + 1 = n₁) :
@@ -114,10 +122,7 @@ lemma rightDerivedδ_comp (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) :
       (F.rightDerivedFunctorPlus.map ((Plus.singleFunctor C 0).map S.f)) = 0 :=
     (Plus.homologyFunctor D 0).homologySequenceδ_comp _
       (F.mapTriangle_obj_plusSingleTriangle_distinguished hS) _ _ _
-  rw [rightDerivedδ, Category.assoc, Category.assoc,
-    ← (F.rightDerivedFunctorPlusHomologyIso n₁).hom.naturality S.f]
-  simp only [Functor.comp_map, reassoc_of% key, Limits.zero_comp,
-    Limits.comp_zero]
+  simp [rightDerivedδ, ← NatTrans.naturality, reassoc_of% key]
 
 /-- The composite `RⁿF(X₂) ⟶ RⁿF(X₃) ⟶ Rⁿ⁺¹F(X₁)` vanishes. -/
 @[reassoc (attr := simp)]
@@ -128,11 +133,8 @@ lemma comp_rightDerivedδ (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) :
         F.plusHomologyδ hS n₀ n₁ h = 0 :=
     (Plus.homologyFunctor D 0).comp_homologySequenceδ _
       (F.mapTriangle_obj_plusSingleTriangle_distinguished hS) _ _ _
-  rw [← cancel_epi ((F.rightDerivedFunctorPlusHomologyIso n₀).hom.app S.X₂),
-    ← (F.rightDerivedFunctorPlusHomologyIso n₀).hom.naturality_assoc S.g, rightDerivedδ,
-    Iso.hom_inv_id_app_assoc]
-  simp only [Functor.comp_map, reassoc_of% key, Limits.zero_comp,
-    Limits.comp_zero]
+  rw [← cancel_epi ((F.rightDerivedFunctorPlusHomologyIso n₀).hom.app S.X₂)]
+  simp [rightDerivedδ, ← NatTrans.naturality_assoc, reassoc_of% key]
 
 /-- Exactness of `RⁿF(X₂) ⟶ RⁿF(X₃) ⟶ Rⁿ⁺¹F(X₁)`. -/
 lemma rightDerived_exact₃ (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) :
@@ -173,25 +175,15 @@ lemma rightDerivedδ_naturality {S₁ S₂ : ShortComplex C} (φ : S₁ ⟶ S₂
     (Plus.homologyFunctor D 0).homologySequenceδ_naturality
       (F.rightDerivedFunctorPlus.mapTriangle.map
         (ShortComplex.ShortExact.liftSingleTriangle.map _ _ h₁ h₂ φ)) _ _ _
-  rw [← cancel_epi ((F.rightDerivedFunctorPlusHomologyIso n₀).hom.app S₁.X₃),
-    ← (F.rightDerivedFunctorPlusHomologyIso n₀).hom.naturality_assoc φ.τ₃, rightDerivedδ,
-    rightDerivedδ, Iso.hom_inv_id_app_assoc, Category.assoc, Iso.hom_inv_id_app_assoc,
-    Category.assoc, ← (F.rightDerivedFunctorPlusHomologyIso n₁).hom.naturality φ.τ₁]
-  simp only [Functor.comp_map, reassoc_of% key]
-
-end
-
-variable {S : ShortComplex C} (hS : S.ShortExact)
+  rw [← cancel_epi ((F.rightDerivedFunctorPlusHomologyIso n₀).hom.app S₁.X₃)]
+  simp [rightDerivedδ, ← NatTrans.naturality_assoc, ← NatTrans.naturality, reassoc_of% key]
 
 include hS in
-/-- Exactness of `RⁿF(X₁) ⟶ RⁿF(X₂) ⟶ RⁿF(X₃)`. The statement involves no derived category; the
-proof uses Mathlib's standard construction of derived categories. -/
+/-- Exactness of `RⁿF(X₁) ⟶ RⁿF(X₂) ⟶ RⁿF(X₃)`. -/
 lemma rightDerived_exact₂ (n : ℕ) :
     (ShortComplex.mk ((F.rightDerived n).map S.f) ((F.rightDerived n).map S.g)
-      (by rw [← Functor.map_comp, S.zero, Functor.map_zero])).Exact := by
-  let := HasDerivedCategory.standard C
-  let := HasDerivedCategory.standard D
-  exact ShortComplex.exact_of_iso
+      (by rw [← Functor.map_comp, S.zero, Functor.map_zero])).Exact :=
+  ShortComplex.exact_of_iso
     (ShortComplex.isoMk ((F.rightDerivedFunctorPlusHomologyIso n).app S.X₁)
       ((F.rightDerivedFunctorPlusHomologyIso n).app S.X₂)
       ((F.rightDerivedFunctorPlusHomologyIso n).app S.X₃)
@@ -199,5 +191,7 @@ lemma rightDerived_exact₂ (n : ℕ) :
       ((F.rightDerivedFunctorPlusHomologyIso n).hom.naturality S.g).symm)
     ((Plus.homologyFunctor D 0).homologySequence_exact₂ _
       (F.mapTriangle_obj_plusSingleTriangle_distinguished hS) n)
+
+end
 
 end CategoryTheory.Functor
