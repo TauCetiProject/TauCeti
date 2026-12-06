@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.IdealFamily
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.IdealFamily.Basic
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Elements
 
 /-!
 # Closed-locus density for families of ideals
 
-Building on `TauCeti.CategoryTheory.Abelian.FunctorCohomology.IdealFamily`, we prove the
+Building on `TauCeti.CategoryTheory.Abelian.FunctorCohomology.IdealFamily.Basic`, we prove the
 cohomological density of the closed locus `I.botLocus` for the quotient `I.zerosCoeff G` of a
 coefficient functor `G` along a family of ideals `I : IdealFamily ι`:
 
