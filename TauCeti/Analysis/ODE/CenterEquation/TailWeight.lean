@@ -186,6 +186,13 @@ theorem id_isBigO_sqrt_tailWeight (hne : ∀ᶠ s in atTop, γ s ≠ 0)
   EventuallyEq.trans_isBigO ((eventually_ge_atTop 0).mono fun _ hs ↦ (Real.sqrt_sq hs).symm)
     ((sq_isBigO_tailWeight hne hγ).sqrt tailWeight_eventually_nonneg)
 
+/-- **A curve whose norm decays at most like `s⁻²` is eventually nonzero.** If
+`s⁻² = O(‖γ s‖)` as `s → ∞`, then `γ s ≠ 0` for all large `s`. -/
+theorem eventually_ne_zero_of_inv_sq_isBigO
+    (hγ : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ s‖) : ∀ᶠ s in atTop, γ s ≠ 0 :=
+  (hγ.eventually_ne_zero ((eventually_gt_atTop 0).mono
+    fun _ hs ↦ inv_ne_zero (pow_ne_zero 2 hs.ne'))).mono fun _ ↦ norm_ne_zero_iff.1
+
 /-- **The square root of the tail weight grows linearly.** If `‖γ s‖ ≍ s⁻²` as `s → ∞`, then
 `σ^{1/2} ≍ s`. -/
 theorem isTheta_sqrt_tailWeight (hγ : (fun s ↦ ‖γ s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹) :
@@ -193,8 +200,7 @@ theorem isTheta_sqrt_tailWeight (hγ : (fun s ↦ ‖γ s‖) =Θ[atTop] fun s :
   refine ⟨IsBigO.trans_eventuallyEq
     ((isTheta_tailWeight hγ).1.sqrt (Eventually.of_forall fun s ↦ sq_nonneg s))
     ((eventually_ge_atTop 0).mono fun _ hs ↦ Real.sqrt_sq hs),
-    id_isBigO_sqrt_tailWeight ((hγ.2.eventually_ne_zero ((eventually_gt_atTop 0).mono
-      fun _ hs ↦ inv_ne_zero (pow_ne_zero 2 hs.ne'))).mono fun _ ↦ norm_ne_zero_iff.1) hγ.1⟩
+    id_isBigO_sqrt_tailWeight (eventually_ne_zero_of_inv_sq_isBigO hγ.2) hγ.1⟩
 
 /-- **Displacements from the degenerate critical point are not in the weighted space.** If
 `‖γ s‖ = O(s⁻²)` as `s → ∞` and `γ` is eventually nonzero, then for every `μ` with
@@ -228,11 +234,8 @@ theorem memLp_sqrt_tailWeight_smul [NormedSpace ℝ E] (hγc : Continuous γ) (h
   refine IsBigO.of_norm_left ?_
   have hn : (fun s ↦ ‖√(tailWeight γ c a s) • γ s‖) =ᶠ[atTop] fun s ↦ √‖γ s‖ := by
     filter_upwards [tailWeight_eventuallyEq_atTop (γ := γ) (c := c) (a := a)] with s hs
-    rw [norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg _), hs, Real.sqrt_inv]
-    rcases (Real.sqrt_nonneg ‖γ s‖).eq_or_lt with h | h
-    · rw [← h, inv_zero, zero_mul]
-    · rw [inv_mul_eq_iff_eq_mul₀ h.ne']
-      exact (Real.mul_self_sqrt (norm_nonneg _)).symm
+    rw [norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg _), hs, Real.sqrt_inv, ← div_eq_inv_mul,
+      Real.div_sqrt]
   refine hn.trans_isBigO
     ((hγ.sqrt (Eventually.of_forall fun s ↦ by positivity)).trans_eventuallyEq ?_)
   filter_upwards [eventually_gt_atTop 0] with s hs
@@ -327,8 +330,7 @@ theorem isBigO_deriv_tailWeight (hγd : ∀ᶠ s in atTop, HasDerivAt γ (γ' s)
     (hγ : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ s‖)
     (hγ' : γ' =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) :
     deriv (tailWeight γ c a) =O[atTop] fun s ↦ s :=
-  have hne : ∀ᶠ s in atTop, γ s ≠ 0 := (hγ.eventually_ne_zero ((eventually_gt_atTop 0).mono
-    fun _ hs ↦ inv_ne_zero (pow_ne_zero 2 hs.ne'))).mono fun _ ↦ norm_ne_zero_iff.1
+  have hne : ∀ᶠ s in atTop, γ s ≠ 0 := eventually_ne_zero_of_inv_sq_isBigO hγ
   ((isBigO_inner_div_norm_pow_three hγ hγ').neg_left).congr'
     ((eventually_hasDerivAt_tailWeight hγd hne).mono fun _ hs ↦ hs.deriv.symm) EventuallyEq.rfl
 
@@ -343,8 +345,7 @@ theorem isBigO_deriv_sqrt_tailWeight (hγd : ∀ᶠ s in atTop, HasDerivAt γ (�
     (hγ : (fun s ↦ ‖γ s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
     (hγ' : γ' =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) :
     deriv (fun s ↦ √(tailWeight γ c a s)) =O[atTop] fun _ ↦ (1 : ℝ) := by
-  have hne : ∀ᶠ s in atTop, γ s ≠ 0 := (hγ.2.eventually_ne_zero ((eventually_gt_atTop 0).mono
-    fun _ hs ↦ inv_ne_zero (pow_ne_zero 2 hs.ne'))).mono fun _ ↦ norm_ne_zero_iff.1
+  have hne : ∀ᶠ s in atTop, γ s ≠ 0 := eventually_ne_zero_of_inv_sq_isBigO hγ.2
   have h₁ := (isBigO_inner_div_norm_pow_three hγ.2 hγ').neg_left
   have h₂ : (fun s ↦ (2 * √(tailWeight γ c a s))⁻¹) =O[atTop] fun s : ℝ ↦ s⁻¹ :=
     ((isTheta_sqrt_tailWeight hγ).const_mul_left two_ne_zero).inv.1
