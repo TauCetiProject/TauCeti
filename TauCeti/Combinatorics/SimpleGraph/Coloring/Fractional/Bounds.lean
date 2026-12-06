@@ -129,7 +129,8 @@ theorem IsVertexTransitive.fractionalChromaticNumber_eq (hG : G.IsVertexTransiti
   have hindep (g : G ≃g G) : G.IsIndepSet ((g⁻¹ • T : Finset V) : Set V) := by
     convert g.toHom.isIndepSet_preimage hT.isIndepSet using 1
     ext x
-    exact hmem g x
+    simpa only [Set.mem_preimage, Finset.mem_coe, SimpleGraph.Embedding.coe_toHom,
+      RelIso.coe_toRelEmbedding] using hmem g x
   have hcover (x : V) : 1 ≤ ∑ g : G ≃g G with x ∈ g⁻¹ • T, c := by
     have hcount := Finset.card_mul_card_filter_smul_mem (G := G ≃g G) T x
     rw [hT.card_eq] at hcount
