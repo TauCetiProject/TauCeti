@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.ComparatorNetwork.Basic
 public import TauCeti.Data.Finset.Inversions
 import Mathlib.Data.Fintype.Fin
 import Mathlib.Order.SuccPred.Nat
+import TauCeti.Data.Fin.Basic
 
 /-!
 # Primitive comparator networks and their exchanges
@@ -174,29 +175,30 @@ end IsPrimitive
 
 /-! ### De Bruijn's criterion -/
 
+/-- A wire `i'` covering the wire `i` is the next wire `i + 1`. -/
+private theorem val_eq_add_one_of_covBy {i i' : Fin n} (h : i ⋖ i') : (i' : ℕ) = i + 1 :=
+  (Nat.covBy_iff_add_one_eq.1 h.coe_fin).symm
+
 /-- The number of ones of `x` on the wires below `j`. -/
 private def onesBelow (x : Fin n → Bool) (j : ℕ) : ℕ :=
-  #{k : Fin n | (k : ℕ) < j ∧ x k = true}
+  #{s ∈ ({k | x k = true} : Finset (Fin n)) | s.val < j}
 
 /-- Passing the wire `k` adds its value to the number of ones. -/
 private theorem onesBelow_succ (x : Fin n → Bool) (k : Fin n) :
     onesBelow x (k + 1) = onesBelow x k + (x k).toNat := by
-  have : univ.filter (fun l : Fin n => (l : ℕ) < k + 1 ∧ x l = true) =
-      univ.filter (fun l : Fin n => (l : ℕ) < k ∧ x l = true) ∪
-        univ.filter (fun l : Fin n => l = k ∧ x l = true) := by
-    ext l
-    simp only [mem_filter, mem_univ, true_and, mem_union, Fin.ext_iff]
-    grind
-  rw [onesBelow, this, card_union_of_disjoint]
-  · cases h : x k <;> simp [onesBelow, h, filter_and, filter_eq']
-  · exact disjoint_filter.2 fun l _ h₁ h₂ => (Fin.ext_iff.1 h₂.1 ▸ h₁.1).false
+  have h : onesBelow x (k + 1) = #{s ∈ ({l | x l = true} : Finset (Fin n)) | s.castSucc < k.succ} :=
+    rfl
+  have h' : onesBelow x k = #{s ∈ ({l | x l = true} : Finset (Fin n)) | s.castSucc < k.castSucc} :=
+    rfl
+  rw [h, h', card_filter_castSucc_lt_succ]
+  cases hk : x k <;> simp [hk]
 
 /-- The number of ones below a wire grows with the wire. -/
 private theorem onesBelow_mono (x : Fin n → Bool) {j j' : ℕ} (h : j ≤ j') :
     onesBelow x j ≤ onesBelow x j' :=
   card_le_card fun l hl => by
     simp only [mem_filter, mem_univ, true_and] at hl ⊢
-    exact ⟨hl.1.trans_le h, hl.2⟩
+    exact ⟨hl.1, hl.2.trans_le h⟩
 
 /-- From the wire `j` to the wire `m` the number of ones grows by at most `m - j`. -/
 private theorem onesBelow_le_add (x : Fin n → Bool) {j m : ℕ} (hjm : j ≤ m) (hm : m ≤ n) :
@@ -226,13 +228,13 @@ private theorem onesBelow_eq_add_of_forall_le (x : Fin n → Bool) {j m : ℕ} (
 /-- A comparator `(i, i')` with `i ⋖ i'` keeps the number of ones below every `j ≠ i'`. -/
 private theorem onesBelow_comparator_of_ne {i i' : Fin n} (hi : i ⋖ i') (x : Fin n → Bool)
     {j : ℕ} (hj : j ≠ i') : onesBelow (comparator (i, i') x) j = onesBelow x j := by
-  have hii' : (i' : ℕ) = i + 1 := (Nat.covBy_iff_add_one_eq.1 (Fin.covBy_iff.1 hi)).symm
+  have hii' := val_eq_add_one_of_covBy hi
   rw [comparator_eq_ite]
   split_ifs
   · rfl
   · refine card_equiv (Equiv.swap i i') fun l => ?_
     simp only [mem_filter, mem_univ, true_and, Function.comp_apply]
-    refine and_congr_left fun _ => ?_
+    refine and_congr_right fun _ => ?_
     -- The swap of `i` and `i'` keeps the set of wires below `j`.
     rcases eq_or_ne l i with rfl | h₁
     · rw [Equiv.swap_apply_left]
@@ -245,7 +247,7 @@ private theorem onesBelow_comparator_of_ne {i i' : Fin n} (hi : i ⋖ i') (x : F
 /-- The number of ones below the wire `i'` after a comparator `(i, i')` with `i ⋖ i'`. -/
 private theorem onesBelow_comparator {i i' : Fin n} (hi : i ⋖ i') (x : Fin n → Bool) :
     onesBelow (comparator (i, i') x) i' = onesBelow x i + (min (x i) (x i')).toNat := by
-  have hii' : (i' : ℕ) = i + 1 := (Nat.covBy_iff_add_one_eq.1 (Fin.covBy_iff.1 hi)).symm
+  have hii' := val_eq_add_one_of_covBy hi
   rw [hii', onesBelow_succ, comparator_mk_apply_fst, onesBelow_comparator_of_ne hi x (by omega)]
 
 /-- A comparator `(i, i')` with `i ⋖ i'` preserves the comparison of the numbers of ones below
@@ -254,7 +256,7 @@ private theorem onesBelow_comparator_le {i i' : Fin n} (hi : i ⋖ i') {x y : Fi
     (h : ∀ j, onesBelow x j ≤ onesBelow y j) (j : ℕ) :
     onesBelow (comparator (i, i') x) j ≤ onesBelow (comparator (i, i') y) j := by
   rcases eq_or_ne j i' with rfl | hj
-  · have hii' : (i' : ℕ) = i + 1 := (Nat.covBy_iff_add_one_eq.1 (Fin.covBy_iff.1 hi)).symm
+  · have hii' := val_eq_add_one_of_covBy hi
     have h₁ := h i
     have h₂ := h (i' + 1)
     rw [onesBelow_succ, onesBelow_succ, hii', onesBelow_succ, onesBelow_succ] at h₂
@@ -296,8 +298,9 @@ private theorem monotone_of_onesBelow_le {y z : Fin n → Bool} (hz : Monotone z
   have hab' : a < b := lt_of_le_of_ne hab (by rintro rfl; simp [ha] at hb)
   cases hzb : z b
   · -- `z` has no one up to the wire `b`, while `y` has one on the wire `a`.
-    have hz0 : onesBelow z (b + 1) = 0 := card_eq_zero.2 <| filter_eq_empty_iff.2 fun l _ hl => by
-      have := Bool.le_iff_imp.1 (hz (show l ≤ b from Fin.le_iff_val_le_val.2 (by omega))) hl.2
+    have hz0 : onesBelow z (b + 1) = 0 := card_eq_zero.2 <| filter_eq_empty_iff.2 fun l hl hlb => by
+      have := Bool.le_iff_imp.1 (hz (show l ≤ b from Fin.le_iff_val_le_val.2 (by omega)))
+        (mem_filter.1 hl).2
       simp [hzb] at this
     have hya := onesBelow_succ y a
     have := onesBelow_mono y (show (a : ℕ) + 1 ≤ b + 1 by omega)
@@ -341,13 +344,10 @@ theorem sorts_iff_monotone_apply_rev {c : ComparatorNetwork n} (hc : c.IsPrimiti
   · rw [apply_comp_of_monotone hf]
     exact hf.comp h
   · rw [hr]
-    have h₁ : onesBelow x j ≤ min n j := by
-      refine (card_le_card fun i hi => ?_).trans_eq Fin.card_filter_val_lt
-      simp only [mem_filter, mem_univ, true_and] at hi ⊢
-      exact hi.1
+    have h₁ : onesBelow x j ≤ j := card_filter_val_lt_le _ j
     have h₂ : onesBelow x j ≤ k := card_le_card fun i hi => by
       simp only [mem_filter, mem_univ, true_and] at hi ⊢
-      exact ⟨i.isLt, hi.2⟩
+      exact ⟨hi.1, i.isLt⟩
     omega
   · rw [hc.onesBelow_apply, hc.onesBelow_apply, hr]
     omega
