@@ -102,27 +102,12 @@ theorem exists_rpow_le_mul_rpow_and_rpow_le_mul_rpow_of_littlewoodPaley_ne_zero 
       _ ≤ ((φ.rIn / 2) ^ s + φ.rOut ^ s) * ((2 : ℝ) ^ j) ^ s := by gcongr
       _ ≤ _ := mul_le_mul_of_nonneg_right (le_add_of_nonneg_left hA0) h2js
 
-/-- At a point `ξ`, only the cutoffs indexed by a finite set of integers can be nonzero, and, after
-discarding the others, that set is one on which every cutoff is nonzero. -/
-private theorem exists_finset_littlewoodPaley_eq_zero (ξ : E) :
-    ∃ t : Finset ℤ, (∀ j ∉ t, φ.littlewoodPaley j ξ = 0) ∧ ∀ j ∈ t, φ.littlewoodPaley j ξ ≠ 0 := by
-  obtain ⟨t, ht⟩ : ∃ t : Finset ℤ, ∀ j ∉ t, φ.littlewoodPaley j ξ = 0 := by
-    rcases eq_or_ne ξ 0 with rfl | hξ
-    · exact ⟨∅, fun j _ ↦ φ.littlewoodPaley_apply_zero j⟩
-    · exact (φ.exists_finset_eventually_littlewoodPaley_eq_zero hξ).imp fun _ h ↦ h.self_of_nhds
-  refine ⟨t.filter fun j ↦ φ.littlewoodPaley j ξ ≠ 0, fun j hj ↦ ?_, fun j hj ↦ ?_⟩
-  · by_cases hjt : j ∈ t
-    · by_contra h
-      exact hj (Finset.mem_filter.2 ⟨hjt, h⟩)
-    · exact ht j hjt
-  · exact (Finset.mem_filter.1 hj).2
-
 /-- At every point only finitely many of the weighted squares `((2^j)^s ψⱼ ξ)²` are nonzero, so
 they are summable. -/
 theorem summable_rpow_mul_littlewoodPaley_sq (s : ℝ) (ξ : E) :
     Summable fun j : ℤ ↦ (((2 : ℝ) ^ j) ^ s * φ.littlewoodPaley j ξ) ^ 2 := by
   obtain ⟨t, ht, -⟩ := φ.exists_finset_littlewoodPaley_eq_zero ξ
-  exact summable_of_ne_finset_zero fun j hj ↦ by rw [ht j hj, mul_zero, sq, zero_mul]
+  exact summable_of_ne_finset_zero (s := t) fun j hj ↦ by rw [ht j hj]; simp
 
 /-- **Upper bound for the power-weighted sum of squares.** There is `C`, depending only on `φ` and
 `s`, such that `∑ⱼ ((2^j)^s ψⱼ ξ)² ≤ C (‖ξ‖^s)²` for every `ξ`. -/
@@ -134,7 +119,7 @@ theorem exists_tsum_rpow_mul_littlewoodPaley_sq_le (s : ℝ) :
   obtain ⟨L, hL⟩ := φ.exists_sum_sq_littlewoodPaley_le
   refine ⟨A ^ 2 * L, by positivity, fun ξ ↦ ?_⟩
   obtain ⟨t, ht, -⟩ := φ.exists_finset_littlewoodPaley_eq_zero ξ
-  rw [tsum_eq_sum fun j hj ↦ by rw [ht j hj, mul_zero, sq, zero_mul]]
+  rw [tsum_eq_sum (s := t) fun j hj ↦ by rw [ht j hj]; simp]
   -- Each nonzero term is at most `A² (‖ξ‖^s)² ψⱼ ξ ²`, and the squares `ψⱼ ξ ²` sum to at most `L`.
   calc ∑ j ∈ t, (((2 : ℝ) ^ j) ^ s * φ.littlewoodPaley j ξ) ^ 2
       ≤ ∑ j ∈ t, A ^ 2 * (‖ξ‖ ^ s) ^ 2 * φ.littlewoodPaley j ξ ^ 2 := by
@@ -161,7 +146,7 @@ theorem exists_rpow_sq_le_mul_tsum_rpow_mul_littlewoodPaley_sq (s : ℝ) :
   obtain ⟨N, hN⟩ := φ.exists_card_filter_littlewoodPaley_ne_zero_le
   refine ⟨B ^ 2 * N, by positivity, fun ξ hξ ↦ ?_⟩
   obtain ⟨t, ht, ht'⟩ := φ.exists_finset_littlewoodPaley_eq_zero ξ
-  rw [tsum_eq_sum fun j hj ↦ by rw [ht j hj, mul_zero, sq, zero_mul]]
+  rw [tsum_eq_sum (s := t) fun j hj ↦ by rw [ht j hj]; simp]
   have hcard : t.card ≤ N := by
     have h := hN t ξ
     rwa [Finset.filter_true_of_mem ht'] at h

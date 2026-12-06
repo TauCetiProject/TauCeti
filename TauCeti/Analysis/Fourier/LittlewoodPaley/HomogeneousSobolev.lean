@@ -99,9 +99,10 @@ theorem tsum_sq_ofReal_rpow_mul_enorm_fourierMultiplierCLM_eq_lintegral (s : ℝ
     rw [hP, mul_pow, TauCeti.eLpNorm_two_sq_eq_lintegral hmeas,
       ← lintegral_const_mul' _ _ (by simp)]
     refine lintegral_congr fun ξ ↦ ?_
-    rw [eNorm_smul, ← ofReal_norm, Complex.norm_real, Real.norm_eq_abs, mul_pow, ← mul_assoc,
-      ← ENNReal.ofReal_pow hw, ← ENNReal.ofReal_pow (abs_nonneg _), ← ENNReal.ofReal_mul
-        (by positivity), sq_abs, ← mul_pow]
+    -- Write both weights as extended norms of reals.
+    rw [eNorm_smul, ← ofReal_norm, Complex.norm_real, ofReal_norm, ← Real.eNorm_of_nonneg hw,
+      ← Real.eNorm_of_nonneg (sq_nonneg _)]
+    simp [mul_pow, mul_assoc]
   simp only [hblock]
   rw [← lintegral_tsum fun j ↦ ?_]
   · refine lintegral_congr fun ξ ↦ ?_
@@ -110,6 +111,17 @@ theorem tsum_sq_ofReal_rpow_mul_enorm_fourierMultiplierCLM_eq_lintegral (s : ℝ
   · exact (ENNReal.measurable_ofReal.comp ((measurable_const.mul
       (φ.contDiff_littlewoodPaley (n := 0) j).continuous.measurable).pow_const 2)).aemeasurable.mul
         ((Lp.aestronglyMeasurable _).eNorm.pow_const 2)
+
+/-- The square root of the square of an extended nonnegative real is itself:
+`ENNReal.pow_rpow_inv_natCast` with the exponent written as the literal `2⁻¹`. -/
+private lemma sq_rpow_inv_two (X : ℝ≥0∞) : (X ^ 2) ^ (2⁻¹ : ℝ) = X := by
+  exact_mod_cast ENNReal.pow_rpow_inv_natCast two_ne_zero X
+
+/-- The square root of `K X`, for `K : ℝ≥0`, is `√K` times the square root of `X`. -/
+private lemma coe_mul_rpow_inv_two (K : ℝ≥0) (X : ℝ≥0∞) :
+    ((K : ℝ≥0∞) * X) ^ (2⁻¹ : ℝ) = NNReal.sqrt K * X ^ (2⁻¹ : ℝ) := by
+  rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.coe_rpow_of_nonneg _ (by norm_num),
+    ← one_div, ← NNReal.sqrt_eq_rpow]
 
 /-- **The Littlewood–Paley form is bounded by the homogeneous Sobolev seminorm.** For every real
 `s` there is `C`, depending only on `φ` and `s`, such that for every `f ∈ L²(V, F)`,
@@ -144,9 +156,7 @@ theorem exists_tsum_sq_rpow_le_mul_eHomogeneousSobolevNorm (s : ℝ) :
   calc _ ≤ (K * Lp.eHomogeneousSobolevNorm f s ^ 2) ^ (2⁻¹ : ℝ) :=
         ENNReal.rpow_le_rpow hsq (by norm_num)
     _ = NNReal.sqrt K * Lp.eHomogeneousSobolevNorm f s := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num), ← ENNReal.rpow_natCast, Nat.cast_ofNat,
-          ENNReal.rpow_rpow_inv two_ne_zero, ← ENNReal.coe_rpow_of_nonneg _ (by norm_num),
-          ← one_div, ← NNReal.sqrt_eq_rpow]
+        rw [coe_mul_rpow_inv_two, sq_rpow_inv_two]
 
 /-- **The homogeneous Sobolev seminorm is bounded by the Littlewood–Paley form.** On a nontrivial
 space, for every real `s` there is `C`, depending only on `φ` and `s`, such that for every
@@ -184,11 +194,8 @@ theorem exists_eHomogeneousSobolevNorm_le_mul_tsum_sq_rpow [Nontrivial V] (s : �
     rw [Real.mul_rpow h2π.le (norm_nonneg ξ), hK, mul_pow, mul_assoc]
     gcongr
     exact hB ξ hξ
-  calc _ = (Lp.eHomogeneousSobolevNorm f s ^ 2) ^ (2⁻¹ : ℝ) := by
-        rw [← ENNReal.rpow_natCast, Nat.cast_ofNat, ENNReal.rpow_rpow_inv two_ne_zero]
+  calc _ = (Lp.eHomogeneousSobolevNorm f s ^ 2) ^ (2⁻¹ : ℝ) := (sq_rpow_inv_two _).symm
     _ ≤ (K * X) ^ (2⁻¹ : ℝ) := ENNReal.rpow_le_rpow hsq (by norm_num)
-    _ = NNReal.sqrt K * X ^ (2⁻¹ : ℝ) := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num),
-          ← ENNReal.coe_rpow_of_nonneg _ (by norm_num), ← one_div, ← NNReal.sqrt_eq_rpow]
+    _ = NNReal.sqrt K * X ^ (2⁻¹ : ℝ) := coe_mul_rpow_inv_two K X
 
 end ContDiffBump
