@@ -25,7 +25,8 @@ module, through public statements only:
   edge in the path on three vertices;
 * two `3`-uniform edges sharing a pair, in the complete `3`-uniform hypergraph on four vertices
   minus one edge: `12` injective homomorphisms against `30` homomorphisms, the other `18`
-  identifying the two vertices outside the shared pair;
+  identifying the two vertices outside the shared pair, and `24` against `48` in the complete
+  host;
 * monotonicity of the counts in the host, and their invariance under relabelling the host.
 -/
 
@@ -163,6 +164,23 @@ example : sharedPairPattern.homDensity missingEdgeHost = 15 / 128 := by
 -- In the complete host every vertex embedding is a homomorphism.
 example : sharedPairPattern.injHomCount (complete 3 (Fin 4)) = 24 := by
   simp [Nat.descFactorial]
+
+/-- In the complete host forty-eight vertex maps are homomorphisms: the twenty-four embeddings and
+twenty-four maps sending `2` and `3` to one vertex outside the image of the shared pair. -/
+theorem homCount_sharedPairPattern_complete :
+    sharedPairPattern.homCount (complete 3 (Fin 4)) = 48 := by
+  have hcomplete :
+      complete 3 (Fin 4) = ⟨{{0, 1, 2}, {0, 1, 3}, {0, 2, 3}, {1, 2, 3}}, by decide⟩ := by
+    ext e
+    rw [mem_edges_complete]
+    revert e
+    decide
+  rw [hcomplete, homCount_def]
+  decide
+
+example : sharedPairPattern.homDensity (complete 3 (Fin 4)) = 3 / 16 := by
+  rw [homDensity_def, homCount_sharedPairPattern_complete]
+  norm_num
 
 /-! ### Monotonicity and relabelling -/
 

@@ -173,9 +173,18 @@ theorem mem_map_edges {f : V ↪ W} {H : UniformHypergraph r V} {e : Finset W} :
   simp [edges_map]
 
 /-- The image of a finset is an edge of the image exactly when the finset is an edge. -/
+@[simp 1100]
 theorem map_mem_map_edges {f : V ↪ W} {H : UniformHypergraph r V} {e : Finset V} :
     e.map f ∈ (H.map f).edges ↔ e ∈ H.edges := by
   simp [edges_map]
+
+/-- A finset is an edge of the relabelling along an equivalence `σ` exactly when its relabelling
+back along `σ.symm` is an edge. -/
+@[simp 1100]
+theorem mem_map_toEmbedding_edges {σ : V ≃ W} {H : UniformHypergraph r V} {e : Finset W} :
+    e ∈ (H.map σ.toEmbedding).edges ↔ e.map σ.symm.toEmbedding ∈ H.edges := by
+  rw [← map_mem_map_edges (f := σ.toEmbedding), Finset.map_map]
+  simp
 
 /-- An embedding does not change the number of edges. -/
 @[simp]
@@ -200,6 +209,13 @@ theorem map_map (f : V ↪ W) (g : W ↪ X) (H : UniformHypergraph r V) :
 theorem map_empty (f : V ↪ W) : (empty r V).map f = empty r W := by
   ext e
   simp [mem_map_edges]
+
+/-- Relabelling the complete hypergraph along an equivalence gives the complete hypergraph. -/
+@[simp]
+theorem map_complete [Fintype V] [Fintype W] (e : V ≃ W) :
+    (complete r V).map e.toEmbedding = complete r W := by
+  ext s
+  simp [mem_edges_complete]
 
 end Map
 
@@ -356,6 +372,7 @@ theorem IsHom.comp [DecidableEq W] {G : UniformHypergraph r W} {g : V → W} (hg
 
 /-- A vertex map is a homomorphism out of the image of `F` along an embedding `g` exactly when its
 composite with `g` is a homomorphism out of `F`. -/
+@[simp]
 theorem isHom_map_left_iff {U' : Type*} {g : U ↪ U'} {f : U' → V} :
     (F.map g).IsHom H f ↔ F.IsHom H (f ∘ g) := by
   classical
