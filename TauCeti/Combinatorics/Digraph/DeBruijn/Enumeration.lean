@@ -57,7 +57,7 @@ theorem card_isEulerianCircuit_eq [Nonempty α] (s : Fin n → α) :
 
 /-- With the starting vertex and the first arrow distinguished, the number of Eulerian
 circuits of the de Bruijn graph is `(k!) ^ (k ^ n)` on a nonempty `k`-letter alphabet. -/
-theorem card_eulerianCircuits [Nonempty α] :
+theorem card_sigma_isEulerianCircuit [Nonempty α] :
     Nat.card (Σ s : Fin n → α, {c : ArrowWalk Hom s s // c.IsEulerianCircuit}) =
       (Fintype.card α).factorial ^ (Fintype.card α ^ n) := by
   classical
