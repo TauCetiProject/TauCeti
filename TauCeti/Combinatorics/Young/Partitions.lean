@@ -20,9 +20,10 @@ diagram back as a partition; these are inverse to each other (`YoungDiagram.equi
 
 This file adds the individual row and column lengths of `YoungDiagram.ofPartition` (column `j` has
 one cell for each part larger than `j`, the first row is the largest part, the nonempty rows
-listed in order are the parts, so sums over the rows are sums over the parts, the first `k` rows
-hold the `k` largest parts, and any `k` rows numbered by parts hold at most as much as the first
-`k`), row- and column-length bounds for the special shapes `Nat.Partition.ones`,
+listed in order are the parts, so sums over the rows are sums over the parts and the rows of a
+partition of `n` have `n` cells in all (`YoungDiagram.sum_fin_rowLen_ofPartition`), the first `k`
+rows hold the `k` largest parts, and any `k` rows numbered by parts hold at most as much as the
+first `k`), row- and column-length bounds for the special shapes `Nat.Partition.ones`,
 `Nat.Partition.indiscrete` and `Nat.Partition.singletonSecondRow`, the parts of
 `YoungDiagram.toPartition`, the injectivity of `YoungDiagram.ofPartition`, and the **shape
 partition** `TauCeti.shapePartition` of a Young diagram, a partition of `μ.card` itself rather
@@ -117,6 +118,13 @@ theorem sum_rowLen_ofPartition {M : Type*} [AddCommMonoid M] {n : ℕ} (ν : n.P
     ∑ i : Fin ν.parts.card, g ((ofPartition ν).rowLen i) = (ν.parts.map g).sum := by
   conv_rhs => rw [← map_univ_rowLen_ofPartition ν, Multiset.map_map]
   rw [Finset.sum_eq_multiset_sum, Function.comp_def]
+
+/-- **The rows of the Young diagram of a partition of `n` have `n` cells in all**, summed over one
+row for each part. -/
+theorem sum_fin_rowLen_ofPartition {n : ℕ} (ν : n.Partition) :
+    ∑ i : Fin ν.parts.card, (ofPartition ν).rowLen i = n := by
+  rw [Fin.sum_univ_eq_sum_range (fun i => (ofPartition ν).rowLen i),
+    ← card_eq_sum_range_rowLen _ (colLen_zero_ofPartition ν).le, card_ofPartition]
 
 /-- **The columns of the Young diagram of a partition**: column `j` has one cell for each part
 larger than `j`. -/
