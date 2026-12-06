@@ -219,20 +219,20 @@ theorem weilDeligneRep_eq_weilDeligneOp {W : Type*} [Group W] [MulSemiringAction
   have hpow : ∀ (k : ℕ) (x : D),
       (((φD ^ k : (Module.End ℕ D)ˣ) : Module.End ℕ D) x : B ⊗[F] V) =
         TensorProduct.map (φ ^ k).toLinearMap LinearMap.id x := by
-    intro k
-    induction k with
-    | zero =>
-      intro x
-      simp only [pow_zero, Units.val_one, one_apply_eq_self]
-      have h1 : (1 : B →ₐ[F] B).toLinearMap = LinearMap.id := rfl
-      rw [h1, TensorProduct.map_id, LinearMap.id_apply]
-    | succ k ih =>
-      intro x
-      rw [pow_succ', Units.val_mul, mul_apply_eq_comp, hφD, ih]
-      have hmul : (φ ^ (k + 1)).toLinearMap = φ.toLinearMap.comp (φ ^ k).toLinearMap := by
-        rw [pow_succ']
-        rfl
-      rw [hmul, ← LinearMap.comp_apply, ← TensorProduct.map_comp, LinearMap.id_comp]
+    have hiter : ∀ (k : ℕ) (x : D),
+        (((φD ^ k : (Module.End ℕ D)ˣ) : Module.End ℕ D) x : B ⊗[F] V) =
+          (TensorProduct.map φ.toLinearMap (LinearMap.id : Module.End F V) ^ k) x := by
+      intro k
+      induction k with
+      | zero => intro x; simp
+      | succ k ih =>
+        intro x
+        rw [pow_succ', Units.val_mul, mul_apply_eq_comp, hφD, ih, pow_succ', mul_apply_eq_comp]
+    intro k x
+    rw [hiter k x, TensorProduct.map_pow, show (LinearMap.id : Module.End F V) = 1 from rfl,
+      one_pow, show (1 : Module.End F V) = LinearMap.id from rfl]
+    exact congrArg (fun f ↦ TensorProduct.map f LinearMap.id (x : B ⊗[F] V))
+      (map_pow AlgHom.toEnd φ k).symm
   ext x
   simp only [weilDeligneRep_apply_coe, weilDeligneOp_apply_coe, hsm, neg_neg, zpow_natCast, hpow]
 

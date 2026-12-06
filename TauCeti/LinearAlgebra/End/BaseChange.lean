@@ -8,8 +8,9 @@ module
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.LinearAlgebra.TensorProduct.Lift
 
-import Mathlib.Algebra.Polynomial.Eval.Coeff
-import Mathlib.LinearAlgebra.TensorProduct.Tower
+import Mathlib.RingTheory.TensorProduct.IsBaseChangeHom
+import TauCeti.Algebra.Polynomial.Eval.Injective
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Extending endomorphisms from a spanning submodule by base change
@@ -56,34 +57,33 @@ noncomputable def liftBaseChangeEnd (D : Submodule E M) (B : Type*) [CommSemirin
     [Module B M] [IsScalarTower E B M]
     (hbij : Function.Bijective (D.subtype.liftBaseChange B)) :
     Module.End E D →ₐ[E] Module.End B M :=
-  ((LinearEquiv.ofBijective (D.subtype.liftBaseChange B) hbij).conjAlgEquiv E).toAlgHom.comp
-    (Module.End.baseChangeHom E B D)
+  let hD := IsBaseChange.iff_liftBaseChange_bijective.2 hbij
+  { toFun := hD.endHom
+    map_one' := hD.endHom_one
+    map_mul' := fun f g ↦ hD.algHom_ext _ _ fun x ↦ by
+      simp only [mul_apply_eq_comp, hD.endHom_comp_apply]
+    map_zero' := hD.algHom_ext _ _ fun x ↦ by simp
+    map_add' := fun f g ↦ hD.algHom_ext _ _ fun x ↦ by simp
+    commutes' := fun e ↦ hD.algHom_ext _ _ fun x ↦ by
+      simp only [hD.endHom_comp_apply, Module.algebraMap_end_apply, map_smul] }
 
 /-- On elements of `D`, `D.liftBaseChangeEnd B hbij T` agrees with `T`. -/
 @[simp]
 theorem liftBaseChangeEnd_apply_coe (D : Submodule E M)
     (hbij : Function.Bijective (D.subtype.liftBaseChange B))
     (T : Module.End E D) (x : D) :
-    D.liftBaseChangeEnd B hbij T x = T x := by
-  let e := LinearEquiv.ofBijective (D.subtype.liftBaseChange B) hbij
-  have hsymm : e.symm (x : M) = 1 ⊗ₜ[E] x := e.injective (by simp [e])
-  have hbc : Module.End.baseChangeHom E B D T (1 ⊗ₜ[E] x) = 1 ⊗ₜ[E] T x :=
-    LinearMap.baseChange_tmul T 1 x
-  rw [liftBaseChangeEnd, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, LinearEquiv.conjAlgEquiv_apply]
-  simp [hsymm, hbc, e]
+    D.liftBaseChangeEnd B hbij T x = T x :=
+  (IsBaseChange.iff_liftBaseChange_bijective.2 hbij).endHom_comp_apply T x
 
 /-- A `B`-linear endomorphism of `M` equals `D.liftBaseChangeEnd B hbij T` iff it agrees with `T`
 on `D`. -/
 theorem eq_liftBaseChangeEnd_iff (D : Submodule E M)
     (hbij : Function.Bijective (D.subtype.liftBaseChange B))
     (T : Module.End E D) (β : Module.End B M) :
-    β = D.liftBaseChangeEnd B hbij T ↔ ∀ x : D, β x = T x := by
-  refine ⟨fun h x ↦ by simp [h], fun h ↦ ?_⟩
-  ext m
-  obtain ⟨y, rfl⟩ := hbij.surjective m
-  induction y using TensorProduct.inductionOn with
-  | tmul b x => simp [h x]
-  | add y₁ y₂ hy₁ hy₂ => simp [hy₁, hy₂]
+    β = D.liftBaseChangeEnd B hbij T ↔ ∀ x : D, β x = T x :=
+  ⟨fun h x ↦ by simp [h], fun h ↦
+    (IsBaseChange.iff_liftBaseChange_bijective.2 hbij).algHom_ext _ _ fun x ↦ by
+      simpa [liftBaseChangeEnd_apply_coe] using h x⟩
 
 /-- The `B`-linear extension homomorphism `D.liftBaseChangeEnd B hbij` is injective. -/
 theorem liftBaseChangeEnd_injective (D : Submodule E M)
@@ -97,11 +97,7 @@ theorem eval₂_liftBaseChangeEnd_eq_zero_iff {R : Type*} [Semiring R] (D : Subm
     (hbij : Function.Bijective (D.subtype.liftBaseChange B))
     (c : R →+* Module.End E D) (T : Module.End E D) (P : Polynomial R) :
     Polynomial.eval₂ ((D.liftBaseChangeEnd B hbij).toRingHom.comp c)
-        (D.liftBaseChangeEnd B hbij T) P = 0 ↔ Polynomial.eval₂ c T P = 0 := by
-  have heval : Polynomial.eval₂ ((D.liftBaseChangeEnd B hbij).toRingHom.comp c)
-      (D.liftBaseChangeEnd B hbij T) P =
-      D.liftBaseChangeEnd B hbij (Polynomial.eval₂ c T P) :=
-    (Polynomial.hom_eval₂ P c (D.liftBaseChangeEnd B hbij).toRingHom T).symm
-  rw [heval, ← map_zero (D.liftBaseChangeEnd B hbij), (D.liftBaseChangeEnd_injective hbij).eq_iff]
+        (D.liftBaseChangeEnd B hbij T) P = 0 ↔ Polynomial.eval₂ c T P = 0 :=
+  Polynomial.eval₂_comp_eq_zero_iff_of_injective (D.liftBaseChangeEnd_injective hbij) c T P
 
 end Submodule
