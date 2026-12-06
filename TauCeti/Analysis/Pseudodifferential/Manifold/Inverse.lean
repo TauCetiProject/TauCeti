@@ -244,10 +244,8 @@ theorem exists_add_sum_sub_sum_eq_sub_sum_sum_integral_smul [NeZero n] [Measurab
         ∀ (h : κ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) k,
           (h k + ∑ l, S k l (h l)) - ∑ l, A k l (h l + ∑ j, S l j (h j)) =
             h k - ∑ l, ∑ i, (∫ y, g k l i y * (h l + ∑ j, S l j (h j)) y ∂μ) • f k l i := by
-  rw [hasSmoothPositiveDensity_iff] at hμ
-  have hμne := fun e he ↦ (hμ e he).imp fun _ h ↦
+  have hμne := fun e he ↦ (hasSmoothPositiveDensity_iff.1 hμ e he).imp fun _ h ↦
     And.intro h.1 (And.intro (fun y hy ↦ (h.2.1 y hy).ne') h.2.2)
-  have hμρ := fun e he ↦ (hμ e he).imp fun _ h ↦ And.intro h.1 h.2.2
   -- The smooth kernels `a k l`, split as `∑ᵢ fᵢ ⊗ gᵢ + a' k l` with `|a' k l| < ε`.
   choose a ha haA using fun k l ↦
     exists_contMDiff_forall_apply_eq_integral_of_mem_smoothingPseudodifferentialOperators hμne
@@ -265,7 +263,7 @@ theorem exists_add_sum_sub_sum_eq_sub_sum_sum_integral_smul [NeZero n] [Measurab
       ((f k l i).contMDiff.comp contMDiff_fst).mul ((g k l i).contMDiff.comp contMDiff_snd))
   -- `1 - A'` has the right inverse `1 + S`, for the integral operators `A'` of the `a' k l`.
   obtain ⟨S, hS, hSA⟩ := exists_forall_mem_smoothingPseudodifferentialOperators_eq_add_sum_comp
-    hμρ ha' (fun k l p ↦ (hfg k l p).le) hε
+    (fun _ he ↦ hμ.exists_contDiffOn_integral_eq he) ha' (fun k l p ↦ (hfg k l p).le) hε
     (fun k l ↦ smoothKernelOperator_apply μ (ha' k l) (.of_compactSpace _))
   refine ⟨S, r, f, g, hS, fun h k ↦ ?_⟩
   -- `A = A' + F`, and `∑ₗ A' k l (w l) = ∑ⱼ S k j (h j)` by `S = A' + A' S`.
@@ -304,7 +302,6 @@ theorem IsClassicalElliptic.mem_classicalPseudodifferentialOperators_of_comp_eq_
   obtain ⟨S, r, f, g, hS, hSR⟩ := exists_add_sum_sub_sum_eq_sub_sum_sum_integral_smul hμ
     (κ := Unit) (A := fun _ _ ↦ LinearMap.id - P ∘ₗ Q₀) fun _ _ ↦ by simpa using neg_mem hPQ₀
   -- The operators `u ↦ (∫ gᵢ u dμ) • Q fᵢ` have order `-∞`, since `Q fᵢ` is a smooth function.
-  rw [hasSmoothPositiveDensity_iff] at hμ
   let B (i : Fin (r () ())) := smoothKernelOperator μ
     (K := fun p ↦ Q (f () () i) p.1 * g () () i p.2)
     (((Q (f () () i)).contMDiff.comp contMDiff_fst).mul ((g () () i).contMDiff.comp contMDiff_snd))
@@ -337,7 +334,7 @@ theorem IsClassicalElliptic.mem_classicalPseudodifferentialOperators_of_comp_eq_
     (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators _
       (Submodule.sum_mem _ fun i _ ↦ comp_mem_smoothingPseudodifferentialOperators_of_left
         (smoothKernelOperator_mem_smoothingPseudodifferentialOperators
-          (fun e he ↦ (hμ e he).imp fun _ h ↦ And.intro h.1 h.2.2) _ _)
+          (fun _ he ↦ hμ.exists_contDiffOn_integral_eq he) _ _)
         (add_mem id_mem_classicalPseudodifferentialOperators
           (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators 0
             (hS () ())))))

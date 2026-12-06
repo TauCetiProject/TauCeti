@@ -137,6 +137,13 @@ theorem kernelComp_sub_right (a b c : C(X × X, 𝕜)) :
   exact integral_sub (Continuous.integrable_of_compactSpace (by fun_prop))
     (Continuous.integrable_of_compactSpace (by fun_prop))
 
+/-- Kernel composition distributes over finite sums in the left kernel. -/
+theorem kernelComp_sum_left {ι : Type*} (t : Finset ι) (a : ι → C(X × X, 𝕜)) (b : C(X × X, 𝕜)) :
+    kernelComp μ (∑ i ∈ t, a i) b = ∑ i ∈ t, kernelComp μ (a i) b := by
+  ext p
+  simp only [kernelComp_apply, ContinuousMap.sum_apply, Finset.sum_mul]
+  exact integral_finsetSum _ fun i _ ↦ Continuous.integrable_of_compactSpace (by fun_prop)
+
 /-- Kernel composition distributes over finite sums in the right kernel. -/
 theorem kernelComp_sum_right {ι : Type*} (a : C(X × X, 𝕜)) (t : Finset ι) (b : ι → C(X × X, 𝕜)) :
     kernelComp μ a (∑ i ∈ t, b i) = ∑ i ∈ t, kernelComp μ a (b i) := by
@@ -234,16 +241,9 @@ theorem exists_eq_add_sum_kernelComp {κ : Type*} [Fintype κ] (a : κ → κ �
   let : MeasurableSpace κ := ⊤
   have : MeasurableSingletonClass κ := ⟨fun _ ↦ trivial⟩
   set ν : Measure (X × κ) := μ.prod Measure.count
-  have hkc : Continuous fun p : (X × κ) × (X × κ) ↦ a p.1.2 p.2.2 (p.1.1, p.2.1) := by
-    refine continuous_iff_continuousAt.2 fun p ↦ ?_
-    have h₁ : ∀ᶠ q in nhds p, q.1.2 = p.1.2 :=
-      continuous_fst.snd.continuousAt.eventually_mem ((isOpen_discrete {p.1.2}).mem_nhds rfl)
-    have h₂ : ∀ᶠ q in nhds p, q.2.2 = p.2.2 :=
-      continuous_snd.snd.continuousAt.eventually_mem ((isOpen_discrete {p.2.2}).mem_nhds rfl)
-    refine ((a p.1.2 p.2.2).continuous.comp
-      (continuous_fst.fst.prodMk continuous_snd.fst)).continuousAt.congr ?_
-    filter_upwards [h₁, h₂] with q hq₁ hq₂
-    simp only [comp_apply, hq₁, hq₂]
+  have hkc : Continuous fun p : (X × κ) × (X × κ) ↦ a p.1.2 p.2.2 (p.1.1, p.2.1) :=
+    ((continuous_prod_of_discrete_right (f := fun q : (X × X) × (κ × κ) ↦ a q.2.1 q.2.2 q.1)).2
+      fun ij ↦ (a ij.1 ij.2).continuous).comp (Homeomorph.prodProdProdComm X κ X κ).continuous
   let k : C((X × κ) × (X × κ), 𝕜) := ⟨_, hkc⟩
   have hk1 : ‖k‖ * ν.real univ < 1 := by
     have hν : ν.real univ = μ.real univ * Fintype.card κ := by
@@ -264,8 +264,8 @@ theorem exists_eq_add_sum_kernelComp {κ : Type*} [Fintype κ] (a : κ → κ �
     simp only [kernelComp_apply, ContinuousMap.comp_apply, ContinuousMap.coe_mk]
   have hadd (b b' : C((X × κ) × (X × κ), 𝕜)) (i j : κ) :
       entry (b + b') i j = entry b i j + entry b' i j :=
-    rfl
-  have hka (i j : κ) : entry k i j = a i j := rfl
+    ContinuousMap.add_comp _ _ _
+  have hka (i j : κ) : entry k i j = a i j := ContinuousMap.ext fun _ ↦ rfl
   refine ⟨entry s, fun i j ↦ ?_, fun i j ↦ ?_⟩
   · conv_lhs => rw [hs₁]
     simp only [hadd, hentry, hka]
