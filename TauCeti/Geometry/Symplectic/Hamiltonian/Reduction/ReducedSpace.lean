@@ -663,8 +663,13 @@ theorem mpullback_mpullback_eq_of_eventually_smul_eq
     hemb.contMDiff.mdifferentiableAt (by simp)
   -- `s₁` and `s₂ ∘ φ` are related by `γ`, so they pull the level form `i^* σ`, which is
   -- `G_c`-invariant and vanishes on the orbit directions, back to the same form at `v₁`.
-  have hβ := SmoothForm.mpullback_eq_of_eventually_smul_eq (I := 𝓘(ℝ, F))
-    (h.mpullback_smul_mpullback_coe_levelSubMulAction hreg hn d hG)
+  have hinv (k : (Lie.coadjointRepresentation ℝ I G).stabilizer c) :
+      TauCeti.mpullback 𝓘(ℝ, Fin n → ℝ) 𝓘(ℝ, Fin n → ℝ) (fun z : h.levelSubMulAction c ↦ k • z)
+        (SmoothForm.mpullback (Subtype.val : h.levelSubMulAction c → M) hemb.contMDiff σ).val =
+        (SmoothForm.mpullback (Subtype.val : h.levelSubMulAction c → M) hemb.contMDiff σ).val := by
+    rw [← SmoothForm.coe_mpullback _ (ContMDiffSMul.contMDiff_const_smul (I := 𝓘(ℝ, F)) k),
+      h.mpullback_smul_mpullback_coe_levelSubMulAction hreg hn d hG k]
+  have hβ := RoughForm.mpullback_eq_of_eventually_smul_eq (I := 𝓘(ℝ, F)) hinv
     (h.mpullback_coe_levelSubMulAction_apply_eq_zero_of_mem_orbitTangent hreg hn d) hγ hs₁
     (f₂ := s₂ ∘ φ) hrel
   rw [SmoothForm.coe_mpullback] at hβ

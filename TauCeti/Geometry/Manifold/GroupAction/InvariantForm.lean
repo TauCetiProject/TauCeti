@@ -33,7 +33,7 @@ An invariant form that moreover vanishes as soon as one of its arguments is an o
 related by a varying group element, `f₂ z = γ z • f₁ z` near `z₀`, then the differential of `f₂` at
 `z₀` is the translate by `γ z₀` of that of `f₁`, up to orbit directions coming from the derivative
 of `γ`. So `f₁` and `f₂` pull such a form back to the same value at `z₀`
-(`TauCeti.SmoothForm.mpullback_eq_of_eventually_smul_eq`). This is what makes the restriction of
+(`TauCeti.RoughForm.mpullback_eq_of_eventually_smul_eq`). This is what makes the restriction of
 a symplectic form to a level of a moment map compatible with the transitions between local slices
 of the level, whose group elements vary from point to point.
 
@@ -53,7 +53,7 @@ of the level, whose group elements vary from point to point.
   of a two-form under the action.
 * `TauCeti.SmoothForm.mpullback_smul_mpullback_of_map_smul`: an equivariant smooth map pulls an
   invariant form back to an invariant form.
-* `TauCeti.SmoothForm.mpullback_eq_of_eventually_smul_eq`: maps related by a varying group element
+* `TauCeti.RoughForm.mpullback_eq_of_eventually_smul_eq`: maps related by a varying group element
   pull an invariant form vanishing on orbit directions back to the same form.
 
 ## References
@@ -151,25 +151,23 @@ a form on `M` that is invariant under every element of `G` and vanishes as soon 
 arguments is an orbit direction. If two maps `f₁, f₂ : P → M` satisfy `f₂ z = γ z • f₁ z` for `z`
 near `z₀`, with `γ : P → G` and `f₁` differentiable at `z₀`, then `f₁` and `f₂` pull `α` back to the
 same form at `z₀`. No differentiability of `f₂` is needed: it follows from the relation. -/
-theorem SmoothForm.mpullback_eq_of_eventually_smul_eq [CompleteSpace E'] {F : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ} {α : SmoothForm I' M F k}
-    (hinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') g) α = α)
+theorem RoughForm.mpullback_eq_of_eventually_smul_eq [CompleteSpace E'] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ} {α : RoughForm I' M F k}
+    (hinv : ∀ g : G, TauCeti.mpullback I' I' (fun x : M ↦ g • x) α = α)
     (hvert : ∀ x (v : Fin k → TangentSpace I' x) j,
-      v j ∈ (InfinitesimalAction.fundamental I G I' M).orbitTangent x → α.val x v = 0)
+      v j ∈ (InfinitesimalAction.fundamental I G I' M).orbitTangent x → α x v = 0)
     {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
     {J : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P]
     {f₁ f₂ : P → M} {γ : P → G} {z₀ : P} (hγ : MDifferentiableAt J I γ z₀)
     (hf₁ : MDifferentiableAt J I' f₁ z₀) (h : ∀ᶠ z in 𝓝 z₀, γ z • f₁ z = f₂ z) :
-    TauCeti.mpullback (F := F) (k := k) J I' f₂ α.val z₀ =
-      TauCeti.mpullback (F := F) (k := k) J I' f₁ α.val z₀ := by
+    TauCeti.mpullback J I' f₂ α z₀ = TauCeti.mpullback J I' f₁ α z₀ := by
   set g := γ z₀
   set y := f₁ z₀
   have hA : MDifferentiableAt (I.prod I') I' (fun p : G × M ↦ p.1 • p.2) (g, y) :=
     (ContMDiffSMul.contMDiff_smul (I := I) (I' := I') (n := ∞)).mdifferentiableAt (by simp)
   -- Replace `f₂` by `z ↦ γ z • f₁ z`, which agrees with it near `z₀`.
   have h' : (fun z ↦ γ z • f₁ z) =ᶠ[𝓝 z₀] f₂ := h
-  rw [← h'.mpullback_eq (I := J) (I' := I') (F := F) (k := k) α.val]
+  rw [← h'.mpullback_eq (I := J) (I' := I') α]
   ext v
   rw [TauCeti.mpullback_apply, TauCeti.mpullback_apply]
   -- By the chain rule, the differential of `z ↦ γ z • f₁ z` is the orbit direction
@@ -184,18 +182,17 @@ theorem SmoothForm.mpullback_eq_of_eventually_smul_eq [CompleteSpace E'] {F : Ty
     -- `(g, y)`, as in `TauCeti.mfderiv_smul_slice_apply`.
     rfl
   -- The orbit directions do not contribute, and the translate is undone by invariance under `g`.
-  calc α.val (g • y) (fun j ↦ mfderiv J I' (fun z ↦ γ z • f₁ z) z₀ (v j))
-      = α.val (g • y) (fun j ↦ mfderiv I' I' (fun x : M ↦ g • x) y (mfderiv J I' f₁ z₀ (v j))) :=
-        (α.val (g • y)).toMultilinearMap.apply_eq_of_mkQ_eq
+  calc α (g • y) (fun j ↦ mfderiv J I' (fun z ↦ γ z • f₁ z) z₀ (v j))
+      = α (g • y) (fun j ↦ mfderiv I' I' (fun x : M ↦ g • x) y (mfderiv J I' f₁ z₀ (v j))) :=
+        (α (g • y)).toMultilinearMap.apply_eq_of_mkQ_eq
           (fun _ ↦ (InfinitesimalAction.fundamental I G I' M).orbitTangent (g • y))
           (fun u j t ht ↦ hvert _ _ j (by simpa using ht)) fun j ↦ by
             refine (Submodule.Quotient.eq _).2 ?_
             rw [hd, add_sub_cancel_right, ← range_mfderiv_smul_const]
             exact LinearMap.mem_range_self _ _
-    _ = (SmoothForm.mpullback (fun x : M ↦ g • x)
-          (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') g) α).val y
-          (fun j ↦ mfderiv J I' f₁ z₀ (v j)) := (SmoothForm.mpullback_apply _ _ _ _ _).symm
-    _ = α.val y (fun j ↦ mfderiv J I' f₁ z₀ (v j)) := by rw [hinv]
+    _ = TauCeti.mpullback I' I' (fun x : M ↦ g • x) α y (fun j ↦ mfderiv J I' f₁ z₀ (v j)) :=
+        (TauCeti.mpullback_apply _ _ _ _).symm
+    _ = α y (fun j ↦ mfderiv J I' f₁ z₀ (v j)) := by rw [hinv]
 
 omit [CompleteSpace E] [T2Space G] [BoundarylessManifold I G] [FiniteDimensional ℝ E']
   [I'.Boundaryless] [T2Space M] in
