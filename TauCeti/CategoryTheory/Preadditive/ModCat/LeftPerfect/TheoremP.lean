@@ -29,7 +29,8 @@ the following conditions are equivalent (`TauCeti.isLeftPerfectCategory_tfae`):
 5. every flat module is projective;
 6. every `ℵ₁`-presentable flat module is projective;
 7. for every object `X`, the principal right ideals at `X` satisfy the descending chain condition;
-8. every sequence `c₀ ⟶ c₁ ⟶ ⋯` of arrows of `C` is factorizable;
+8. every sequence `c₀ ⟶ c₁ ⟶ ⋯` of arrows of `C` eventually factors from its initial stage: for
+   some `n`, the composite `c₀ ⟶ cₙ` factors through `c₀ ⟶ cₘ` for every `m ≥ n`;
 9. no endomorphism ring has an infinite family of nonzero orthogonal idempotents, and every
    nonzero right module `N : ModCat.{v} Cᵒᵖ` has a simple subobject;
 10. every module has equal flat and projective dimensions;
@@ -47,9 +48,11 @@ from covers of semisimple modules
 maximal subobjects (`TauCeti.IsLeftPerfectCategory.exists_isCoatom`,
 `TauCeti.IsLeftPerfectCategory.of_forall_exists_isCoatom`); 2 ⇒ 5 holds because a flat module
 with a projective cover is projective (`TauCeti.ModCat.Flat.projective_of_isEssentialEpi`); 6 ⇒ 7
-applies 6 to Bass modules (`TauCeti.ModCat.wellFoundedLT_principalAt_of_flat_projective`); 7 ⇔ 8
-is `TauCeti.RightMorphismIdeal.wellFoundedLT_principalAt_iff`; and 5 ⇔ 10 ⇔ 11 ⇔ 12 is
-`TauCeti.ModCat.flat_projective_tfae`. This file adds 7 ⇒ 9 and 9 ⇒ 1
+applies 6 to Bass modules (`TauCeti.ModCat.wellFoundedLT_principalAt_of_flat_projective`); 7 ⇒ 8
+takes the initial stage of factorizability
+(`TauCeti.RightMorphismIdeal.wellFoundedLT_principalAt_iff`); 8 ⇒ 7 is
+`TauCeti.RightMorphismIdeal.wellFoundedLT_principalAt_of_forall_exists_comp_eq`; and
+5 ⇔ 10 ⇔ 11 ⇔ 12 is `TauCeti.ModCat.flat_projective_tfae`. This file adds 7 ⇒ 9 and 9 ⇒ 1
 (`TauCeti.IsLeftPerfectCategory.of_forall_exists_simple`), which combines T-nilpotence of `J(C)`
 (`TauCeti.isTNilpotent_jacobsonRadicalIdeal_of_forall_exists_simple`) with semilocality
 (`TauCeti.isSemilocalCategory_of_forall_exists_simple`).
@@ -105,7 +108,8 @@ attribute [local instance] fact_isRegular_aleph_one in
 has a projective cover; every semisimple module has a projective cover; `C` is semilocal and every
 nonzero module has a maximal subobject; every flat module is projective; every `ℵ₁`-presentable
 flat module is projective; principal right ideals satisfy the descending chain condition at every
-object; every sequence of arrows of `C` is factorizable; no endomorphism ring has an infinite
+object; every sequence of arrows of `C` eventually factors from its initial stage; no
+endomorphism ring has an infinite
 family of nonzero orthogonal idempotents and every nonzero right module has a simple subobject;
 flat and projective dimensions agree; small filtered colimits preserve projective dimension `≤ n`
 for every `n`; and small filtered colimits of projective modules are projective. -/
@@ -119,7 +123,10 @@ theorem isLeftPerfectCategory_tfae :
         ∀ M : ModCat.{v} C, M.Flat → IsCardinalPresentable M (Cardinal.aleph.{v} 1) →
           Projective M,
         ∀ X : C, WellFoundedLT {I : RightMorphismIdeal C // I.IsPrincipalAt X},
-        ∀ (c : ℕ → C) (f : ∀ n, c n ⟶ c (n + 1)), (Functor.ofSequence f).IsFactorizable,
+        ∀ (c : ℕ → C) (f : ∀ i, c i ⟶ c (i + 1)), ∃ n : ℕ, ∀ m : ℕ, n ≤ m →
+          ∃ t : (Functor.ofSequence f).obj m ⟶ (Functor.ofSequence f).obj n,
+            (Functor.ofSequence f).map (homOfLE (Nat.zero_le m)) ≫ t =
+              (Functor.ofSequence f).map (homOfLE (Nat.zero_le n)),
         (∀ (X : C) (e : ℕ → End X), OrthogonalIdempotents e → ∃ n, e n = 0) ∧
           ∀ N : ModCat.{v} Cᵒᵖ, ¬ IsZero N → ∃ S : Subobject N, Simple (S : ModCat.{v} Cᵒᵖ),
         ∀ M : ModCat.{v} C, M.flatDimension = projectiveDimension M,
@@ -137,7 +144,12 @@ theorem isLeftPerfectCategory_tfae :
     exact ModCat.Flat.projective_of_isEssentialEpi hq
   tfae_have 5 → 6 := fun h M hM _ ↦ h M hM
   tfae_have 6 → 7 := ModCat.wellFoundedLT_principalAt_of_flat_projective
-  tfae_have 7 ↔ 8 := RightMorphismIdeal.wellFoundedLT_principalAt_iff
+  tfae_have 7 → 8 := fun h c f ↦
+    -- Factorizability from the initial stage `c₀`.
+    have ⟨n, _, hn⟩ := Functor.isFactorizable_iff.1
+      (RightMorphismIdeal.wellFoundedLT_principalAt_iff.1 h c f) 0
+    ⟨n, hn⟩
+  tfae_have 8 → 7 := RightMorphismIdeal.wellFoundedLT_principalAt_of_forall_exists_comp_eq
   tfae_have 7 → 9 := fun h ↦ by
     refine ⟨fun X e he ↦ ?_, ModCat.exists_simple_subobject_of_wellFoundedLT_principalAt h⟩
     -- A family of nonzero orthogonal idempotents of `End X` is finite, and `ℕ` is not.
