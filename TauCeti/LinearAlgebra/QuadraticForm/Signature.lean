@@ -105,6 +105,8 @@ as the positive (negative) index.
 * `LinearMap.BilinForm.card_le_sigPos_toQuadraticMap_of_iIsOrtho` and
   `LinearMap.BilinForm.card_le_sigNeg_toQuadraticMap_of_iIsOrtho`: an orthogonal family of
   vectors of positive (negative) square has at most `sigPos` (`sigNeg`) members.
+* `QuadraticForm.sigNeg_weightedSumSquares_ite_lt`: the Morse normal form
+  `-x₀² - ⋯ - x_{r-1}² + x_r² + ⋯ + x_{r+q-1}²` has negative index of inertia `r`.
 * `LinearMap.BilinForm.sign_det_toMatrix_eq_neg_one_pow_sigNeg`: over a linearly ordered field,
   the Gram determinant of a symmetric nondegenerate form has sign `(-1) ^ sigNeg` in every basis.
 
@@ -653,6 +655,23 @@ theorem sigNeg_eq_finrank_of_injective {N : Type*} [AddCommGroup N] [Module K N]
     rw [QuadraticMap.restrict_apply, _root_.neg_apply]
     linarith
   rw [sigNeg_eq_finrank_of_isCompl_of_negDef Q hcompl hnegA hpos, hfA]
+
+/-- The diagonal form `-x₀² - ⋯ - x_{r-1}² + x_r² + ⋯ + x_{r+q-1}²` on `Fin (r + q) → K`, the
+normal form of a Morse chart of index `r`, has negative index of inertia `r`: its negative definite
+subspaces have dimension at most `r`, and one of dimension `r` exists. -/
+@[simp]
+theorem sigNeg_weightedSumSquares_ite_lt (r q : ℕ) :
+    sigNeg (weightedSumSquares K fun i : Fin (r + q) ↦ if i.val < r then (-1 : K) else 1) = r := by
+  have hset : {i : Fin (r + q) | (if i.val < r then (-1 : K) else 1) < 0} =
+      Set.range (Fin.castAdd q) := by
+    ext i
+    refine Fin.addCases (fun i ↦ by simp) (fun j ↦ ?_) i
+    refine iff_of_false (by simp) fun ⟨k, hk⟩ ↦ ?_
+    have := congrArg Fin.val hk
+    simp only [Fin.val_castAdd, Fin.val_natAdd] at this
+    omega
+  rw [sigNeg_weightedSumSquares, hset, Set.ncard_range_of_injective (Fin.castAdd_injective r q),
+    Nat.card_eq_fintype_card, Fintype.card_fin]
 
 end QuadraticForm
 
