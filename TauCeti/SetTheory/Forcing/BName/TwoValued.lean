@@ -19,9 +19,9 @@ membership of names are equality and membership of the sets they denote. This fi
 atomic agreement to all formulas of set theory.
 
 Every nonempty domain `D` of two-valued names is full, since a supremum in `Prop` is attained
-(`TauCeti.Forcing.BName.isFull_of_nonempty`), and the principal filter of `⊤` is an ultrafilter
-of `Prop`. So Łoś's theorem (`TauCeti.Forcing.BName.FilterQuotient.realize_mk_iff_truth_mem`)
-applies to the quotient of `D`
+(`TauCeti.Forcing.BName.isFull_of_nonempty`), and the principal filter of `⊤`, written
+`Order.PFilter.principal True` throughout, is an ultrafilter of `Prop`. So Łoś's theorem
+(`TauCeti.Forcing.BName.FilterQuotient.realize_mk_iff_truth_mem`) applies to the quotient of `D`
 by this filter, which is the quotient by Boolean equality. Sending the class of a name to the set
 it denotes embeds this quotient into `ZFSet`, with image the sets denoted by the names of `D`.
 Hence the Boolean value of a formula, which is a proposition, holds exactly when the formula is
@@ -71,7 +71,7 @@ universe w
 namespace TauCeti.Forcing
 
 open FirstOrder Language BoundedFormula Set Substructure
-open Order.PFilter (mem_principal_top_Prop isPrime_principal_top_Prop)
+open Order.PFilter (mem_principal_true isPrime_principal_true)
 
 namespace BName
 
@@ -84,22 +84,23 @@ variable (D : Set (BName.{0, w} Prop))
 /-- The quotient of a domain `D` of two-valued names by the ultrafilter `{⊤}`, that is by Boolean
 equality, embeds into the universe of sets: the class of a name is sent to the set it denotes.
 The filter is written `Order.PFilter.principal True`, the simp normal form of
-`Order.PFilter.principal ⊤`, so that `toZFSet_mk` applies as a simp lemma. -/
+`Order.PFilter.principal ⊤`, so that `toZFSet_mk` applies as a simp lemma; the whole file uses
+this form. -/
 def toZFSet : FilterQuotient D (.principal True) ↪[Language.set] ZFSet.{w} where
   toFun := lift (fun x ↦ x.val.toZFSet) fun _ _ h ↦
-    toZFSet_eq_toZFSet_iff.2 (mem_principal_top_Prop.1 h)
+    toZFSet_eq_toZFSet_iff.2 (mem_principal_true.1 h)
   inj' q r := by
     induction q using ind
     induction r using ind
     rw [lift_mk, lift_mk, toZFSet_eq_toZFSet_iff, mk_eq_mk]
-    exact mem_principal_top_Prop.2
+    exact mem_principal_true.2
   map_fun' f := isEmptyElim f
   map_rel' R xs := by
     obtain ⟨xs, rfl⟩ := (mk_surjective (F := .principal True)).comp_left xs
     cases R
     rw [ZFSet.relMap_mem]
     simp only [Function.comp_apply, lift_mk]
-    exact (toZFSet_mem_toZFSet_iff.trans mem_principal_top_Prop.symm).trans (relMap_mk _ xs).symm
+    exact (toZFSet_mem_toZFSet_iff.trans mem_principal_true.symm).trans (relMap_mk _ xs).symm
 
 variable {D}
 
@@ -123,14 +124,14 @@ variable {D : Set (BName.{0, w} Prop)} {α : Type*} {n : ℕ}
 images of the classes of the assigned names under any surjective embedding of the quotient by
 `{⊤}`. -/
 private theorem truth_iff_realize_embedding {M : Type*} [Language.set.Structure M]
-    (hD : D.Nonempty) (f : FilterQuotient D (.principal ⊤) ↪[Language.set] M)
+    (hD : D.Nonempty) (f : FilterQuotient D (.principal True) ↪[Language.set] M)
     (hf : Function.Surjective f) (φ : Language.set.BoundedFormula α n) (v : α → D)
     (xs : Fin n → D) :
     truth D φ v xs ↔ φ.Realize (f ∘ FilterQuotient.mk _ ∘ v) (f ∘ FilterQuotient.mk _ ∘ xs) := by
-  let e : FilterQuotient D (.principal ⊤) ≃[Language.set] M :=
+  let e : FilterQuotient D (.principal True) ≃[Language.set] M :=
     ⟨Equiv.ofBijective f ⟨f.injective, hf⟩, f.map_fun', f.map_rel'⟩
-  refine mem_principal_top_Prop.symm.trans ?_
-  rw [← FilterQuotient.realize_mk_iff_truth_mem (isFull_of_nonempty hD) isPrime_principal_top_Prop]
+  refine mem_principal_true.symm.trans ?_
+  rw [← FilterQuotient.realize_mk_iff_truth_mem (isFull_of_nonempty hD) isPrime_principal_true]
   exact (StrongHomClass.realize_boundedFormula e φ).symm
 
 /-- **The two-valued Boolean value is truth in the sets denoted by the domain.** Over a nonempty
