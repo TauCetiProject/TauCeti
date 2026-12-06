@@ -235,14 +235,27 @@ homeomorphism underlying the isomorphism of analytic Belyi pairs. -/
 theorem toTopBranchedCover_toHomeomorph (e : P.Iso Q) {n : ℕ} (hP : degree P.β = n) :
     (e.toTopBranchedCover hP).toHomeomorph = e.toHomeomorph := (rfl)
 
+end
+
 /-- Isomorphic analytic Belyi pairs have the same ramification partitions over `0`, `1` and `∞`. -/
 theorem ramificationPartitions_eq (e : P.Iso Q) :
     P.ramificationPartitions = Q.ramificationPartitions := by
-  rw [← P.ramificationPartitions_toTopBranchedCover rfl,
-    ← Q.ramificationPartitions_toTopBranchedCover e.degree_eq.symm]
-  exact (e.toTopBranchedCover rfl).ramificationPartitions_eq
-
-end
+  have hmult (x : P.X) : localMultiplicity Q.β (e x) = localMultiplicity P.β x := by
+    have h := (Q.isLocalPowerAt_localMultiplicity (e x)).comp_homeomorph e.toHomeomorph
+    rw [e.coe_toHomeomorph, e.β_comp] at h
+    exact h.unique (P.isLocalPowerAt_localMultiplicity x)
+  have hfiber (y : OnePoint ℂ) :
+      (Q.β.finite_fiber y).toFinset.val.map (localMultiplicity Q.β) =
+        (P.β.finite_fiber y).toFinset.val.map (localMultiplicity P.β) := by
+    have h : (Q.β.finite_fiber y).toFinset =
+        (P.β.finite_fiber y).toFinset.map e.toHomeomorph.toEquiv.toEmbedding := by
+      ext x
+      simp only [Finite.mem_toFinset, mem_preimage, mem_singleton_iff, Finset.mem_map_equiv]
+      change Q.β x = y ↔ P.β (e.symm x) = y
+      rw [e.symm.β_apply]
+    rw [h, Finset.map_val, Multiset.map_map]
+    exact Multiset.map_congr rfl fun x _ ↦ hmult x
+  simp only [ramificationPartitions_def, hfiber]
 
 /-- **Isomorphic analytic Belyi pairs have isomorphic monodromy triples**, whatever the
 numberings of the fibres over `1/2`. -/
