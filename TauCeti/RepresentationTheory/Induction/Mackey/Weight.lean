@@ -14,7 +14,7 @@ import TauCeti.GroupTheory.GroupAction.Orbit.StabilizerWeight
 
 This file specializes the general orbit-weight theorem
 `MonoidHom.exists_sum_eq_of_natCard_comap_map_stabilizer_dvd` (for an arbitrary `K`-action on `X`
-under the sharp divisibility condition `Nat.card (((stabilizer K q).map π).comap ψ) ∣ c`) to
+under the pointwise divisibility condition `Nat.card (((stabilizer K q).map π).comap ψ) ∣ c`) to
 coset spaces `G ⧸ Γ` when `ψ : Δ →* Q` is injective and `c` is divisible by the order of every
 Mackey stabilizer `Γ ∩ g K g⁻¹` (`MonoidHom.exists_sum_eq_of_natCard_mackeySubgroup_dvd`).
 

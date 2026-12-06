@@ -32,7 +32,7 @@ More generally, for an arbitrary (not necessarily finite) group `K` acting on `X
 homomorphisms `π : K →* Q` and `ψ : Δ →* Q` from a finite group `Δ`,
 `MonoidHom.exists_sum_eq_of_natCard_comap_map_stabilizer_dvd` constructs a `Δ`-indexed equivariant
 weight `u : X → Δ → ℕ` summing to `c` over `Δ` and satisfying the `π`/`ψ`-twisted equivariance
-`u (y⁻¹ • x) 1 = u x d` whenever `π y = ψ d⁻¹`, under the sharp divisibility condition
+`u (y⁻¹ • x) 1 = u x d` whenever `π y = ψ d⁻¹`, under the pointwise divisibility condition
 `Nat.card (((stabilizer K x).map π).comap ψ) ∣ c`. This feeds the Higman averaging operator on
 coinduced representations in `TauCeti/RepresentationTheory/Coinduced/Higman.lean`.
 
@@ -44,7 +44,7 @@ coinduced representations in `TauCeti/RepresentationTheory/Coinduced/Higman.lean
   exists if and only if every stabiliser order divides `c`.
 * `MonoidHom.exists_sum_eq_of_natCard_comap_map_stabilizer_dvd`: given homomorphisms `π : K →* Q`
   and `ψ : Δ →* Q` with `Δ` finite and `K` acting on `X`, existence of an equivariant `ℕ`-valued
-  weight `u : X → Δ → ℕ` summing to `c` over `Δ` under the sharp divisibility hypothesis
+  weight `u : X → Δ → ℕ` summing to `c` over `Δ` under the pointwise divisibility hypothesis
   `Nat.card (((stabilizer K q).map π).comap ψ) ∣ c`.
 
 ## Provenance
