@@ -106,6 +106,14 @@ private theorem boostMatrixElement_swap_eq_neg_shift (τ : ℂ) (n : ℝ) (k : �
   rw [hshift] at h
   rw [← h, hneg]
 
+/-- The `₂F₁` of the `tanh²` form at weight `−(n + k)` equals the one at weight `n`, by the
+symmetry of `₂F₁` in its upper parameters. -/
+private theorem ordinaryHypergeometric_neg_shift_eq (τ : ℂ) (n : ℝ) (k : ℕ) (x : ℂ) :
+    ₂F₁ (-(τ - ((-(n + k) : ℝ) : ℂ)) + k) (-(τ + ((-(n + k) : ℝ) : ℂ))) (k + 1 : ℂ) x =
+      ₂F₁ (-(τ - n) + k) (-(τ + n)) (k + 1 : ℂ) x := by
+  rw [TauCeti.ordinaryHypergeometric_symm]
+  congr 1 <;> push_cast <;> ring
+
 /-- Transposition for a natural shift `k`. -/
 private theorem boostMatrixElement_swap_natCast (τ : ℂ) (n : ℝ) (k : ℕ) (t : ℝ) :
     boostMatrixElement τ (n + k) n t * ((Gamma (τ + n + 1))⁻¹ * (Gamma (τ - n + 1))⁻¹) =
@@ -113,12 +121,7 @@ private theorem boostMatrixElement_swap_natCast (τ : ℂ) (n : ℝ) (k : ℕ) (
         ((Gamma (τ + (n + k : ℝ) + 1))⁻¹ * (Gamma (τ - (n + k : ℝ) + 1))⁻¹) := by
   have h₁ := boostMatrixElement_mul_inv_Gamma_sub τ n t k
   have h₂ := boostMatrixElement_mul_inv_Gamma_sub τ (-(n + k)) t k
-  -- the two `₂F₁` agree by the symmetry in the upper parameters
-  have hF : ₂F₁ (-(τ - ((-(n + k) : ℝ) : ℂ)) + k) (-(τ + ((-(n + k) : ℝ) : ℂ))) (k + 1 : ℂ)
-      ((Real.tanh (t / 2) : ℂ) ^ 2) =
-      ₂F₁ (-(τ - n) + k) (-(τ + n)) (k + 1 : ℂ) ((Real.tanh (t / 2) : ℂ) ^ 2) := by
-    rw [TauCeti.ordinaryHypergeometric_symm]
-    congr 1 <;> push_cast <;> ring
+  have hF := ordinaryHypergeometric_neg_shift_eq τ n k ((Real.tanh (t / 2) : ℂ) ^ 2)
   rw [hF] at h₂
   rw [boostMatrixElement_swap_eq_neg_shift]
   have e₁ : τ - ((-(n + k) : ℝ) : ℂ) + 1 = τ + ((n + k : ℝ) : ℂ) + 1 := by push_cast; ring
@@ -191,11 +194,7 @@ private theorem boostMatrixElement_reflect_swap_natCast (τ : ℂ) (n : ℝ) (k 
       TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer,
       ascPochhammer_eval_neg_eq_descPochhammer, descPochhammer_eval_eq_ascPochhammer, hshift]
     ring
-  have hF : ₂F₁ (-(τ - ((-(n + k) : ℝ) : ℂ)) + k) (-(τ + ((-(n + k) : ℝ) : ℂ))) (k + 1 : ℂ)
-      ((Real.tanh (t / 2) : ℂ) ^ 2) =
-      ₂F₁ (-(τ - n) + k) (-(τ + n)) (k + 1 : ℂ) ((Real.tanh (t / 2) : ℂ) ^ 2) := by
-    rw [TauCeti.ordinaryHypergeometric_symm]
-    congr 1 <;> push_cast <;> ring
+  have hF := ordinaryHypergeometric_neg_shift_eq τ n k ((Real.tanh (t / 2) : ℂ) ^ 2)
   have hsign : ((-1 : ℂ) ^ k) ^ 2 = 1 := by rw [← pow_mul, pow_mul', neg_one_sq, one_pow]
   rw [boostMatrixElement_swap_eq_neg_shift,
     boostMatrixElement_add_natCast_eq_ordinaryHypergeometric,
@@ -239,7 +238,9 @@ are real. -/
 @[simp]
 theorem boostMatrixElement_diagonal_im_eq_zero_of_degree_re_eq_neg_half {τ : ℂ}
     (hτ : τ.re = -1 / 2) (n t : ℝ) : (boostMatrixElement τ n n t).im = 0 := by
-  have hconj : conj τ = -τ - 1 := Complex.ext (by simp; linarith) (by simp)
+  have hconj : conj τ = -τ - 1 := Complex.ext
+    (by simp only [conj_re, sub_re, neg_re, one_re]; linarith)
+    (by simp only [conj_im, sub_im, neg_im, one_im, sub_zero])
   have heq := boostMatrixElement_reflect_swap τ n 0 t
   simp only [Int.cast_zero, add_zero, zpow_zero, one_mul] at heq
   apply Complex.conj_eq_iff_im.mp
