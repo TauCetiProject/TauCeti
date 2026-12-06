@@ -100,13 +100,9 @@ theorem exists_isIso_morphismRestrict_of_isFinite [IsIntegral X] [IsIntegral Y] 
   let := hV.isLocalization_basicOpen s
   let := hV'.isLocalization_basicOpen (f.app V s)
   rw [hV.app_basicOpen_eq_away_map f hV' s, ConcreteCategory.coe_comp]
-  refine (ConcreteCategory.bijective_of_isIso _).2.comp fun y ↦ ?_
-  obtain ⟨⟨b, _, n, rfl⟩, rfl⟩ := IsLocalization.mk'_surjective (.powers (f.app V s)) y
+  refine (ConcreteCategory.bijective_of_isIso _).2.comp ?_
+  refine (IsLocalization.Away.map_surjective_iff _ _ (f.app V).hom s).mpr fun b ↦ ?_
   obtain ⟨a, ha⟩ := hs b
-  refine ⟨IsLocalization.mk' _ a (⟨s ^ (n + 1), n + 1, rfl⟩ : Submonoid.powers s), ?_⟩
-  rw [CommRingCat.ofHom_apply, IsLocalization.Away.map, IsLocalization.map_mk',
-    IsLocalization.mk'_eq_iff_eq]
-  simp only [pow_succ, map_mul, map_pow, ← ha]
-  ring
+  exact ⟨a, 1, by simpa using ha.symm⟩
 
 end AlgebraicGeometry.Scheme.Hom
