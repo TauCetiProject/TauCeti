@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import TauCeti.Combinatorics.SimpleGraph.Hashimoto
 public import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Irreducible
+import TauCeti.Combinatorics.SimpleGraph.Degree
 
 /-!
 # Irreducibility of the Hashimoto matrix
@@ -130,6 +131,46 @@ theorem not_transGen_nonBacktrackingDartAdj_symm_of_isRegularOfDegree_two [G.Loc
       ← hiter j a] at hk
     exact (hs _).2 (hinj.iterate j hk)
 
+/-! ### Necessary conditions for irreducibility -/
+
+section
+
+variable [DecidableEq V] {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R] [Nontrivial R]
+
+/-- The Hashimoto matrix of a nonempty `2`-regular graph, such as a cycle, is not irreducible. -/
+theorem not_isIrreducible_hashimotoMatrix_of_isRegularOfDegree_two [G.LocallyFinite] [Nonempty V]
+    (hG : G.IsRegularOfDegree 2) : ¬ (G.hashimotoMatrix R).IsIrreducible := by
+  rw [isIrreducible_hashimotoMatrix_iff_transGen]
+  obtain ⟨v⟩ := ‹Nonempty V›
+  obtain ⟨w, hvw⟩ := G.degree_pos_iff_exists_adj v |>.mp (by rw [hG v]; norm_num)
+  exact fun h => not_transGen_nonBacktrackingDartAdj_symm_of_isRegularOfDegree_two hG
+    ⟨(v, w), hvw⟩ (h _ _)
+
+/-- If the Hashimoto matrix is irreducible, every vertex of positive degree has degree at
+least `2`. -/
+theorem two_le_degree_of_isIrreducible_hashimotoMatrix {v : V} [Fintype (G.neighborSet v)]
+    (hB : (G.hashimotoMatrix R).IsIrreducible) (hv : 0 < G.degree v) : 2 ≤ G.degree v := by
+  obtain ⟨w, hvw⟩ := G.degree_pos_iff_exists_adj v |>.mp hv
+  obtain ⟨c, hc, -⟩ := TransGen.head'_iff.mp <|
+    isIrreducible_hashimotoMatrix_iff_transGen.mp hB ⟨(w, v), hvw.symm⟩ ⟨(v, w), hvw⟩
+  exact exists_nonBacktrackingDartAdj_iff.mp ⟨c, hc⟩
+
+/-- If the Hashimoto matrix of a nonempty graph without isolated vertices is irreducible, the
+graph is connected. -/
+theorem connected_of_isIrreducible_hashimotoMatrix [G.LocallyFinite] [Nonempty V]
+    (hB : (G.hashimotoMatrix R).IsIrreducible) (h : ∀ v, 0 < G.degree v) : G.Connected := by
+  have hdart (v : V) : ∃ d : G.Dart, d.fst = v := by
+    obtain ⟨w, hvw⟩ := G.degree_pos_iff_exists_adj v |>.mp (h v)
+    exact ⟨⟨(v, w), hvw⟩, rfl⟩
+  refine ⟨fun u v => ?_⟩
+  obtain ⟨a, rfl⟩ := hdart u
+  obtain ⟨b, rfl⟩ := hdart v
+  induction (isIrreducible_hashimotoMatrix_iff_transGen.mp hB a b).to_reflTransGen with
+  | refl => rfl
+  | @tail c d _ hcd ih => exact ih.trans (hcd.1 ▸ c.adj.reachable)
+
+end
+
 variable [Fintype V] [DecidableRel G.Adj]
 
 /-- In a preconnected graph of minimum degree `2`, if a nonempty set `W` of darts is closed under
@@ -189,8 +230,7 @@ theorem transGen_nonBacktrackingDartAdj_symm (hc : G.Preconnected) (h2 : ∀ v, 
   by_contra ha
   have hdeg := degree_eq_two_of_closed hc h2 (W := {b | ReflTransGen G.NonBacktrackingDartAdj a b})
     (fun b c hb hbc => hb.tail hbc) (fun b hb hbs => ha ?_) ReflTransGen.refl
-  · have hsum := G.sum_degrees_eq_twice_card_edges
-    simp only [hdeg, sum_const, card_univ, smul_eq_mul] at hsum
+  · have := IsRegularOfDegree.two_mul_card_edgeFinset (G := G) (d := 2) hdeg
     lia
   · obtain h | ⟨c, hac, hc⟩ :=
       (hb.trans (reflTransGen_nonBacktrackingDartAdj_symm_symm.mpr hbs)).cases_head
@@ -208,38 +248,6 @@ theorem isIrreducible_hashimotoMatrix (hc : G.Preconnected) (h2 : ∀ v, 2 ≤ G
   isIrreducible_hashimotoMatrix_iff_transGen.mpr <|
     transGen_nonBacktrackingDartAdj_of_preconnected hc
       (transGen_nonBacktrackingDartAdj_symm hc h2 he)
-
-/-- The Hashimoto matrix of a nonempty `2`-regular graph, such as a cycle, is not irreducible. -/
-theorem not_isIrreducible_hashimotoMatrix_of_isRegularOfDegree_two [Nonempty V]
-    (hG : G.IsRegularOfDegree 2) : ¬ (G.hashimotoMatrix R).IsIrreducible := by
-  rw [isIrreducible_hashimotoMatrix_iff_transGen]
-  obtain ⟨v⟩ := ‹Nonempty V›
-  obtain ⟨w, hvw⟩ := G.degree_pos_iff_exists_adj v |>.mp (by rw [hG v]; norm_num)
-  exact fun h => not_transGen_nonBacktrackingDartAdj_symm_of_isRegularOfDegree_two hG
-    ⟨(v, w), hvw⟩ (h _ _)
-
-/-- If the Hashimoto matrix is irreducible, every vertex of positive degree has degree at
-least `2`. -/
-theorem two_le_degree_of_isIrreducible_hashimotoMatrix (hB : (G.hashimotoMatrix R).IsIrreducible)
-    {v : V} (hv : 0 < G.degree v) : 2 ≤ G.degree v := by
-  obtain ⟨w, hvw⟩ := G.degree_pos_iff_exists_adj v |>.mp hv
-  obtain ⟨c, hc, -⟩ := TransGen.head'_iff.mp <|
-    isIrreducible_hashimotoMatrix_iff_transGen.mp hB ⟨(w, v), hvw.symm⟩ ⟨(v, w), hvw⟩
-  exact exists_nonBacktrackingDartAdj_iff.mp ⟨c, hc⟩
-
-/-- If the Hashimoto matrix of a nonempty graph without isolated vertices is irreducible, the
-graph is connected. -/
-theorem connected_of_isIrreducible_hashimotoMatrix [Nonempty V]
-    (hB : (G.hashimotoMatrix R).IsIrreducible) (h : ∀ v, 0 < G.degree v) : G.Connected := by
-  have hdart (v : V) : ∃ d : G.Dart, d.fst = v := by
-    obtain ⟨w, hvw⟩ := G.degree_pos_iff_exists_adj v |>.mp (h v)
-    exact ⟨⟨(v, w), hvw⟩, rfl⟩
-  refine ⟨fun u v => ?_⟩
-  obtain ⟨a, rfl⟩ := hdart u
-  obtain ⟨b, rfl⟩ := hdart v
-  induction (isIrreducible_hashimotoMatrix_iff_transGen.mp hB a b).to_reflTransGen with
-  | refl => rfl
-  | @tail c d _ hcd ih => exact ih.trans (hcd.1 ▸ c.adj.reachable)
 
 /-- If the Hashimoto matrix of a nonempty graph of minimum degree `2` is irreducible, the graph
 has more edges than vertices. -/
