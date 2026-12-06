@@ -113,10 +113,6 @@ private theorem mem_durfeeTail {μ : YoungDiagram} {d i j : ℕ} {h : (d, d) ∉
     have hi := lt_colLen_zero_of_mem hm
     exact ⟨by omega, mem_iff_lt_rowLen.mp hm⟩
 
-private theorem snd_lt_of_mem_of_width_le {μ : YoungDiagram} {d : ℕ}
-    (hμ : μ.rowLen 0 ≤ d) {i j : ℕ} (h : (i, j) ∈ μ) : j < d :=
-  (mem_iff_lt_rowLen.mp h).trans_le ((μ.rowLen_anti 0 i (Nat.zero_le _)).trans hμ)
-
 private def glueCells (d : ℕ) (a b : YoungDiagram) : Finset (ℕ × ℕ) :=
   (rect d d).cells ∪ (a.cells.map (rightShift d) ∪ b.cells.map (rowShift d))
 
