@@ -78,31 +78,31 @@ representation `Y` of `B` on which `N` acts trivially, `B`-equivariant maps from
 sending `f` to `x ↦ (g ↦ f (pr_N (X g x)))` and `F` to `pr_N x ↦ F x 1`. -/
 noncomputable def toCoinvariantsIndHomEquiv (N : Subgroup B) [N.Normal]
     {X : SmoothRep.{max v w} A G} {Y : SmoothRep.{max v w} A B}
-    (hN : ∀ n : N, Y.obj.ρ n = LinearMap.id) :
+    [Representation.IsTrivial (Y.obj.ρ.comp N.subtype)] :
     ((Rep.res B.subtype X.obj).toCoinvariants N ⟶ Y.obj) ≃ (X ⟶ (indFunctor A B).obj Y) :=
-  (Rep.toCoinvariantsHomEquiv N hN).trans (resIndHomEquiv X Y)
+  (Rep.toCoinvariantsHomEquiv N).trans (resIndHomEquiv X Y)
 
 /-- Forward direction of `toCoinvariantsIndHomEquiv`: `f : (X|_B)_N ⟶ Y` maps to
 `x ↦ (g ↦ f (pr_N (X g x)))`. -/
 @[simp]
 theorem toCoinvariantsIndHomEquiv_apply_hom_hom_apply_val_val (N : Subgroup B) [N.Normal]
     {X : SmoothRep.{max v w} A G} {Y : SmoothRep.{max v w} A B}
-    (hN : ∀ n : N, Y.obj.ρ n = LinearMap.id)
+    [Representation.IsTrivial (Y.obj.ρ.comp N.subtype)]
     (f : (Rep.res B.subtype X.obj).toCoinvariants N ⟶ Y.obj) (x : X.obj) (g : G) :
-    ((toCoinvariantsIndHomEquiv N hN f).hom.hom x).val.val g =
+    ((toCoinvariantsIndHomEquiv N f).hom.hom x).val.val g =
       f.hom (Coinvariants.mk ((Rep.res B.subtype X.obj).ρ.comp N.subtype) (X.obj.ρ g x)) :=
   (resIndHomEquiv_apply_hom_hom_apply_val_val
-    (Rep.toCoinvariantsHomEquiv N hN f) x g).trans
-    (Rep.toCoinvariantsHomEquiv_apply_hom_apply N hN f (X.obj.ρ g x))
+    (Rep.toCoinvariantsHomEquiv N f) x g).trans
+    (Rep.toCoinvariantsHomEquiv_apply_hom_apply N f (X.obj.ρ g x))
 
 /-- Inverse direction of `toCoinvariantsIndHomEquiv`: `F : X ⟶ Ind_B^G Y` maps to
 `pr_N x ↦ F x 1`. -/
 @[simp]
 theorem toCoinvariantsIndHomEquiv_symm_apply_hom_mk (N : Subgroup B) [N.Normal]
     {X : SmoothRep.{max v w} A G} {Y : SmoothRep.{max v w} A B}
-    (hN : ∀ n : N, Y.obj.ρ n = LinearMap.id)
+    [Representation.IsTrivial (Y.obj.ρ.comp N.subtype)]
     (F : X ⟶ (indFunctor A B).obj Y) (x : X.obj) :
-    ((toCoinvariantsIndHomEquiv N hN).symm F).hom
+    ((toCoinvariantsIndHomEquiv N).symm F).hom
         (Coinvariants.mk ((Rep.res B.subtype X.obj).ρ.comp N.subtype) x) =
       (F.hom.hom x).val.val 1 := by
   rw [toCoinvariantsIndHomEquiv, Equiv.symm_trans_apply,
@@ -111,26 +111,22 @@ theorem toCoinvariantsIndHomEquiv_symm_apply_hom_mk (N : Subgroup B) [N.Normal]
 /-- Naturality of `toCoinvariantsIndHomEquiv` in the target representation `Y` of `B`. -/
 theorem toCoinvariantsIndHomEquiv_comp (N : Subgroup B) [N.Normal]
     {X : SmoothRep.{max v w} A G} {Y Y' : SmoothRep.{max v w} A B}
-    (hY : ∀ n : N, Y.obj.ρ n = LinearMap.id) (hY' : ∀ n : N, Y'.obj.ρ n = LinearMap.id)
+    [Representation.IsTrivial (Y.obj.ρ.comp N.subtype)]
+    [Representation.IsTrivial (Y'.obj.ρ.comp N.subtype)]
     (f : (Rep.res B.subtype X.obj).toCoinvariants N ⟶ Y.obj) (g : Y ⟶ Y') :
-    toCoinvariantsIndHomEquiv N hY' (f ≫ g.hom) =
-      toCoinvariantsIndHomEquiv N hY f ≫ (indFunctor A B).map g := by
+    toCoinvariantsIndHomEquiv N (f ≫ g.hom) =
+      toCoinvariantsIndHomEquiv N f ≫ (indFunctor A B).map g := by
   rw [toCoinvariantsIndHomEquiv, toCoinvariantsIndHomEquiv, Equiv.trans_apply, Equiv.trans_apply,
-    Rep.toCoinvariantsHomEquiv_comp N hY hY' f g.hom, resIndHomEquiv_comp]
+    Rep.toCoinvariantsHomEquiv_comp N f g.hom, resIndHomEquiv_comp]
 
-/-- Naturality of `(toCoinvariantsIndHomEquiv).symm` in the source representation `X` of `G`.
-The induced map on `toCoinvariants N` is written via `Rep.resMap (QuotientGroup.mk' N)` using the
-definitional equality
-`Rep.res (QuotientGroup.mk' N) (M.quotientToCoinvariants N) = M.toCoinvariants N`
-(`Rep.resOfQuotientIso` is `Iso.refl _`). -/
+/-- Naturality of `(toCoinvariantsIndHomEquiv).symm` in the source representation `X` of `G`. -/
 theorem toCoinvariantsIndHomEquiv_symm_comp (N : Subgroup B) [N.Normal]
     {X' X : SmoothRep.{max v w} A G} {Y : SmoothRep.{max v w} A B}
-    (hY : ∀ n : N, Y.obj.ρ n = LinearMap.id)
+    [Representation.IsTrivial (Y.obj.ρ.comp N.subtype)]
     (f : X' ⟶ X) (F : X ⟶ (indFunctor A B).obj Y) :
-    (toCoinvariantsIndHomEquiv N hY).symm (f ≫ F) =
-      Rep.resMap (QuotientGroup.mk' N)
-          ((Rep.quotientToCoinvariantsFunctor A N).map (Rep.resMap B.subtype f.hom)) ≫
-        (toCoinvariantsIndHomEquiv N hY).symm F := by
+    (toCoinvariantsIndHomEquiv N).symm (f ≫ F) =
+      Rep.toCoinvariantsMap N (Rep.resMap B.subtype f.hom) ≫
+        (toCoinvariantsIndHomEquiv N).symm F := by
   rw [toCoinvariantsIndHomEquiv, toCoinvariantsIndHomEquiv, Equiv.symm_trans_apply,
     Equiv.symm_trans_apply, resIndHomEquiv_symm_comp, Rep.toCoinvariantsHomEquiv_symm_comp]
 
