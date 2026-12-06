@@ -53,7 +53,9 @@ are specializations of the general minimal coupling form results.
   nondegenerate at `(z, w)` exactly when `ω + (|w|² / 2) dA` is nondegenerate at `z`. For a flat
   connection, `dA = 0`, this is nondegeneracy of `ω`, on the whole normal line.
 * **Regularity.** `ω_N` is `C^n` where `ω` is `C^n` and `A` is `C^(n+1)`
-  (`TauCeti.contDiffAt_normalCouplingForm`, `TauCeti.contDiff_normalCouplingForm`).
+  (`TauCeti.contDiffAt_normalCouplingForm`, `TauCeti.contDiff_normalCouplingForm`), and it is
+  continuous on the disk bundles over a set where `ω` is continuous and `A` is `C¹`
+  (`TauCeti.continuousOn_normalCouplingForm`).
 * **Closedness.** `ω_N` is closed where `ω` is (`TauCeti.extDeriv_normalCouplingForm_eq_zero`),
   being the sum of a pullback of `ω` and an exact form.
 * **Taming.** If `ω` tames the complex structure of the curve and the almost complex structure
@@ -276,6 +278,18 @@ theorem contDiff_normalCouplingForm {n : WithTop ℕ∞} (hω : ContDiff ℝ n �
     (hA : ContDiff ℝ (n + 1) A) : ContDiff ℝ n (normalCouplingForm ω A) :=
   contDiff_iff_contDiffAt.2 fun p ↦
     contDiffAt_normalCouplingForm hω.contDiffAt hA.contDiffAt p.2
+
+/-- The coupling form of a two-form continuous on a set `B` of base points and a connection form
+that is `C¹` at the points of `B` is continuous on `B ×ˢ s` for every set `s` of fibre points. Only
+continuity of `ω` along `B` is needed, since `ω` enters through the pullback `π^* ω`. -/
+theorem continuousOn_normalCouplingForm {B : Set E} (hω : ContinuousOn ω B)
+    (hA : ∀ z ∈ B, ContDiffAt ℝ 1 A z) (s : Set ℂ) :
+    ContinuousOn (normalCouplingForm ω A) (B ×ˢ s) := by
+  refine ContinuousOn.add ?_ fun p hp ↦ ?_
+  · exact (compContinuousLinearMapCLM (ContinuousLinearMap.fst ℝ E ℂ)).continuous.comp_continuousOn
+      (hω.comp continuousOn_fst fun p hp ↦ hp.1)
+  · exact (contDiffAt_extDeriv (contDiffAt_normalCouplingPrimitive (hA p.1 hp.1) p.2) (r := 0)
+      (by simp)).continuousAt.continuousWithinAt
 
 /-- **The coupling form on a pair of vectors.** Where `A` is differentiable,
 
