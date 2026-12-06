@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Basic
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Geometry.Manifold.ContMDiff.LineMap
 import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
@@ -61,8 +62,6 @@ when only the loops `γ i` are known to be contractible.
 * `TauCeti.tendsto_rectangleIntegral_comp_lineMap`: the same for the retracted straight cylinders
   of any map `Φ` into a normed space and any retraction `R`, which lets a caller who needs the
   explicit cylinders, for instance to deform other cylinders into them, control their areas.
-* `TauCeti.contMDiff_comp_lineMap`: these retracted straight cylinders are as smooth as `Φ`, `R`
-  and the two loops.
 * `TauCeti.exists_isCap_of_tendsto`: a `C¹` limit of loops with caps has a cap.
 * `TauCeti.IsWeaklyExact.tendsto_capArea_of_isCap`: for a continuous weakly exact form, the cap
   areas of loops converging in `C¹` to a loop with a cap converge to its cap area.
@@ -134,30 +133,18 @@ private def segmentDerivT (Φ : M → E') (γ x : ℝ → M) (z : ℝ × ℝ) : 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] in
 /-- **Retracted straight cylinders are smooth.** Let `Φ : M → E'` be a `C^n` map into a normed
 space, `R : E' → M` a map which is `C^n` on a set `V`, and `γ`, `x` two `C^n` curves in `M`. If
-the straight cylinder `(s, t) ↦ Φ (γ t) + p(s) (Φ (x t) - Φ (γ t))` from `Φ ∘ γ` to `Φ ∘ x`, with
-the profile `p = Real.smoothTransition`, lies in `V`, then its image under `R` is `C^n`. -/
-theorem contMDiff_comp_lineMap {n : ℕ∞} {Φ : M → E'} {R : E' → M} {V : Set E'}
-    (hΦ : ContMDiff I 𝓘(ℝ, E') n Φ) (hR : ContMDiffOn 𝓘(ℝ, E') I n R V) {γ x : ℝ → M}
-    (hγ : ContMDiff 𝓘(ℝ) I n γ) (hx : ContMDiff 𝓘(ℝ) I n x)
-    (hV : ∀ z : ℝ × ℝ, AffineMap.lineMap (Φ (γ z.2)) (Φ (x z.2)) (smoothTransition z.1) ∈ V) :
-    ContMDiff 𝓘(ℝ, ℝ × ℝ) I n fun z : ℝ × ℝ ↦
-      R (AffineMap.lineMap (Φ (γ z.2)) (Φ (x z.2)) (smoothTransition z.1)) :=
-  hR.comp_contMDiff (contMDiff_iff_contDiff.2 (ContDiff.lineMap
-    ((contMDiff_iff_contDiff.1 (hΦ.comp hγ)).comp contDiff_snd)
-    ((contMDiff_iff_contDiff.1 (hΦ.comp hx)).comp contDiff_snd)
-    (smoothTransition.contDiff.comp contDiff_fst))) hV
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] in
-/-- `TauCeti.contMDiff_comp_lineMap`, for the straight cylinder written with `segmentPoint`. -/
+the straight cylinder from `Φ ∘ γ` to `Φ ∘ x` lies in `V`, then its image under `R` is `C^n`. -/
 private theorem contMDiff_comp_segmentPoint {n : ℕ∞} {Φ : M → E'} {R : E' → M} {V : Set E'}
     (hΦ : ContMDiff I 𝓘(ℝ, E') n Φ) (hR : ContMDiffOn 𝓘(ℝ, E') I n R V) {γ x : ℝ → M}
     (hγ : ContMDiff 𝓘(ℝ) I n γ) (hx : ContMDiff 𝓘(ℝ) I n x)
     (hV : ∀ z, segmentPoint Φ γ x z ∈ V) :
     ContMDiff 𝓘(ℝ, ℝ × ℝ) I n (R ∘ segmentPoint Φ γ x) := by
   rw [comp_segmentPoint]
-  exact contMDiff_comp_lineMap hΦ hR hγ hx fun z ↦ by
-    rw [← segmentPoint_apply]
-    exact hV z
+  refine hR.comp_contMDiff (((hΦ.comp hγ).comp contDiff_snd.contMDiff).lineMap
+    ((hΦ.comp hx).comp contDiff_snd.contMDiff)
+      (smoothTransition.contDiff.comp contDiff_fst).contMDiff) fun z ↦ ?_
+  rw [← segmentPoint_apply]
+  exact hV z
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] in
 /-- The straight cylinder, retracted to `M` by a `C²` map `R` on a set `V` containing it, is a

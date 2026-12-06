@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import TauCeti.Topology.Homotopy.AsymptoticCylinder
 import TauCeti.Topology.Homotopy.RealProd
 import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Geometry.Manifold.ContMDiff.LineMap
 import TauCeti.Analysis.SpecialFunctions.Sigmoid
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Cylinder
 import TauCeti.Geometry.Manifold.TubularNeighborhood.Existence
@@ -398,7 +399,9 @@ private theorem IsTube.contMDiff_comp_lineMap (h : IsTube Φ R V U w g b δ)
     (hw : ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ w) (hg : ContMDiff 𝓘(ℝ) I ∞ g) {b' : ℝ} (hb' : b' ≤ b) :
     ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ fun z : ℝ × ℝ ↦
       R (AffineMap.lineMap (Φ (w (b', z.2))) (Φ (g z.2)) (smoothTransition z.1)) :=
-  TauCeti.contMDiff_comp_lineMap hΦ hR (hw.comp (contDiff_const.prodMk contDiff_id).contMDiff) hg
+  hR.comp_contMDiff (((hΦ.comp hw).comp (contDiff_const.prodMk contDiff_snd).contMDiff).lineMap
+    ((hΦ.comp hg).comp contDiff_snd.contMDiff)
+      (smoothTransition.contDiff.comp contDiff_fst).contMDiff)
     fun z ↦ h.lineMap_mem hb' z.2 (smoothTransition.nonneg z.1) (smoothTransition.le_one z.1)
 
 /-- The last member of the deformation is smooth: below the height `b` it is a smooth map
@@ -409,17 +412,17 @@ private theorem IsTube.contMDiff_tailMap (h : IsTube Φ R V U w g b δ)
     ContMDiff 𝓘(ℝ, ℝ × ℝ) I ∞ (tailMap Φ R w g b 1 1) := by
   intro z
   by_cases hz : z.1 < b
-  · have hin : ContDiff ℝ ∞ fun z : ℝ × ℝ ↦
+  · have hin : ContMDiff 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, E') ∞ fun z : ℝ × ℝ ↦
         AffineMap.lineMap (Φ (w (z.1 + 1 * (tailHeight b z.1 - z.1), z.2))) (Φ (g z.2))
           (1 * smoothTransition (b - 1 - z.1)) :=
-      ContDiff.lineMap (contMDiff_iff_contDiff.1 (hΦ.comp (hw.comp
-          ((contDiff_fst.add (contDiff_const.mul (((contDiff_tailHeight b).comp contDiff_fst).sub
-            contDiff_fst))).prodMk contDiff_snd).contMDiff)))
-        (contMDiff_iff_contDiff.1 ((hΦ.comp hg).comp contDiff_snd.contMDiff))
-        (contDiff_const.mul (smoothTransition.contDiff.comp (contDiff_const.sub contDiff_fst)))
+      ((hΦ.comp hw).comp ((contDiff_fst.add (contDiff_const.mul
+          (((contDiff_tailHeight b).comp contDiff_fst).sub contDiff_fst))).prodMk
+            contDiff_snd).contMDiff).lineMap ((hΦ.comp hg).comp contDiff_snd.contMDiff)
+        (contDiff_const.mul (smoothTransition.contDiff.comp
+          (contDiff_const.sub contDiff_fst))).contMDiff
     refine ((hR.contMDiffAt (h.isOpen.mem_nhds (h.lineMap_tailHeight_mem hz.le
       ⟨zero_le_one, le_rfl⟩ ⟨zero_le_one, le_rfl⟩ z.2))).comp z
-        hin.contMDiff.contMDiffAt).congr_of_eventuallyEq ?_
+        hin.contMDiffAt).congr_of_eventuallyEq ?_
     filter_upwards [(isOpen_lt continuous_fst continuous_const).mem_nhds hz] with z' hz'
     simp only [tailMap, hz'.le, ↓reduceIte, Function.comp_apply]
   · have hbz : b - 1 / 2 < z.1 := by linarith [not_lt.1 hz]
