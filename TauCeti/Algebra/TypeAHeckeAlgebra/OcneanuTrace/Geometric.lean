@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Star.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.OcneanuTrace.Basic
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Star
 public import TauCeti.Algebra.TypeAHeckeAlgebra.WenzlParam.Basic
 import TauCeti.Algebra.Ring.Units
-import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Positive
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
@@ -29,12 +26,6 @@ negative letters with weights `c * Q ^ (r - a)` realizes the parameter `z = -(c 
 (`TauCeti.TypeAHeckeAlgebra.atomicTrace_negGeometric_eq`), and its native and Wenzl projection
 parameters are `a_(-(r + 1))(Q)` and `a_(r + 1)(Q)`.
 
-Every atomic model with nonnegative weights gives a positive trace. For a self-adjoint parameter
-in a star-ordered field the geometric weights are nonnegative, so the Ocneanu trace with projection
-parameter `a_d(Q)` is positive for every integer `d ≠ 0`. These are the discrete positive Markov
-traces of Wenzl's classification at real parameters; the cases `d = 1` and `d = -1` are the index
-and sign characters, and the junk value `a_0(Q) = 0` is the sign character again.
-
 ## Main results
 
 * `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_mul_eigenprojection_geometric`: appending the
@@ -44,8 +35,9 @@ and sign characters, and the junk value `a_0(Q) = 0` is the sign character again
 * `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_mul_eigenprojection_negGeometric` and
   `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_mul_wenzlProjection_negGeometric`: the same for
   the models on negative letters, with the parameters `a_(-(r + 1))(Q)` and `a_(r + 1)(Q)`.
-* `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_star_mul_self_nonneg_of_wenzlParam`: **the
-  Ocneanu trace with projection parameter `a_d(Q)` is positive.**
+* `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_param_geometric` and
+  `TauCeti.InfiniteTypeAHeckeAlgebra.ocneanuTrace_param_negGeometric`: the Markov parameters of
+  the geometric models in terms of their projection parameters.
 
 ## References
 
@@ -64,7 +56,10 @@ namespace InfiniteTypeAHeckeAlgebra
 
 variable {K : Type*} [Field K] {q : Kˣ}
 
-private theorem ocneanuTrace_param_geometric (hQ : 1 + (q : K) ^ 2 ≠ 0) {r : ℕ} {c : K}
+/-- The Markov parameter `z = c * q ^ (2 * r + 1)` of the geometric atomic model on `r + 1` positive
+letters, `c * [r + 1]_Q = 1` with `Q = q ^ 2`, is `q * η - q⁻¹ * (1 - η)` for the projection
+parameter `η = a_(r + 1)(Q)`. -/
+theorem ocneanuTrace_param_geometric (hQ : 1 + (q : K) ^ 2 ≠ 0) {r : ℕ} {c : K}
     (hc : c * ∑ a ∈ range (r + 1), ((q : K) ^ 2) ^ a = 1) :
     c * (q : K) ^ (2 * r + 1) =
       (q : K) * wenzlParam ((r + 1 : ℕ) : ℤ) ((q : K) ^ 2) -
@@ -114,7 +109,10 @@ theorem ocneanuTrace_mul_wenzlProjection_geometric (u : Kˣ) (hu : (u : K) = 1 +
   rw [(isMarkovTrace_ocneanuTrace _).map_mul_wenzlProjection u hu
       (ocneanuTrace_param_geometric (hu ▸ u.ne_zero) hc) hx, hcomp]
 
-private theorem ocneanuTrace_param_negGeometric (hQ : 1 + (q : K) ^ 2 ≠ 0) {r : ℕ} {c : K}
+/-- The Markov parameter `z = -(c * q⁻¹)` of the geometric atomic model on `r + 1` negative
+letters, `c * [r + 1]_Q = 1` with `Q = q ^ 2`, is `q * η - q⁻¹ * (1 - η)` for the projection
+parameter `η = a_(-(r + 1))(Q)`. -/
+theorem ocneanuTrace_param_negGeometric (hQ : 1 + (q : K) ^ 2 ≠ 0) {r : ℕ} {c : K}
     (hc : c * ∑ a ∈ range (r + 1), ((q : K) ^ 2) ^ a = 1) :
     -(c * ↑q⁻¹) =
       (q : K) * wenzlParam (-((r + 1 : ℕ) : ℤ)) ((q : K) ^ 2) -
@@ -161,50 +159,6 @@ theorem ocneanuTrace_mul_wenzlProjection_negGeometric (u : Kˣ) (hu : (u : K) = 
     linear_combination -(wenzlParam_add_wenzlParam_neg hden)
   rw [(isMarkovTrace_ocneanuTrace _).map_mul_wenzlProjection u hu
       (ocneanuTrace_param_negGeometric (hu ▸ u.ne_zero) hc) hx, hcomp]
-
-/-! ### Positivity at the discrete parameters -/
-
-section Positive
-
-variable [StarRing K] [PartialOrder K] [StarOrderedRing K] [hq : Fact (IsSelfAdjoint (q : K))]
-
-/-- **Positivity at the discrete Wenzl parameters.** Let `q` be self-adjoint in a star-ordered
-field, for instance real in `ℝ`, or in `ℂ` with `ComplexOrder`, and let `Q = q ^ 2`. For every
-integer `d`, the Ocneanu trace whose projection parameter `η = (z + q⁻¹) / (q + q⁻¹)` is `a_d(Q)`,
-that is with `z = q * a_d(Q) - q⁻¹ * (1 - a_d(Q))`, is positive for the real-parameter involution.
-For `d > 0` it is realized by the geometric atomic model on `d` positive letters, and for `d < 0`
-by the one on `-d` negative letters. The junk value `a_0(Q) = 0 = a_(-1)(Q)` gives the sign
-character. -/
-theorem ocneanuTrace_star_mul_self_nonneg_of_wenzlParam (d : ℤ) {z : K}
-    (hz : z = q * wenzlParam d ((q : K) ^ 2) - ↑q⁻¹ * (1 - wenzlParam d ((q : K) ^ 2)))
-    (x : InfiniteTypeAHeckeAlgebra K q) :
-    0 ≤ ocneanuTrace K q z (star x * x) := by
-  have hQ : 0 ≤ (q : K) ^ 2 := hq.out.sq_nonneg
-  -- Both `1 + Q` and `[r + 1]_Q = 1 + Q * [r]_Q` are at least `1`, so they are nonzero.
-  have hQ₁ : 1 + (q : K) ^ 2 ≠ 0 := (add_pos_of_pos_of_nonneg zero_lt_one hQ).ne'
-  obtain ⟨r, hd | hd⟩ : ∃ r : ℕ, wenzlParam d ((q : K) ^ 2) =
-      wenzlParam ((r + 1 : ℕ) : ℤ) ((q : K) ^ 2) ∨
-      wenzlParam d ((q : K) ^ 2) = wenzlParam (-((r + 1 : ℕ) : ℤ)) ((q : K) ^ 2) := by
-    obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg d
-    · rcases m with _ | m
-      · exact ⟨0, Or.inr (by simp [wenzlParam_neg_one])⟩
-      · exact ⟨m, Or.inl rfl⟩
-    · rcases m with _ | m
-      · exact ⟨0, Or.inr (by simp [wenzlParam_neg_one])⟩
-      · exact ⟨m, Or.inr rfl⟩
-  all_goals
-    rw [hd] at hz
-    have hS : ∑ a ∈ range (r + 1), ((q : K) ^ 2) ^ a ≠ 0 := by
-      rw [geom_sum_succ, add_comm]
-      exact (add_pos_of_pos_of_nonneg zero_lt_one
-        (mul_nonneg hQ (sum_nonneg fun a _ ↦ pow_nonneg hQ a))).ne'
-    have hc := inv_mul_cancel₀ hS
-  · rw [hz, ← ocneanuTrace_param_geometric hQ₁ hc]
-    exact ocneanuTrace_star_mul_self_nonneg_geometric hc x
-  · rw [hz, ← ocneanuTrace_param_negGeometric hQ₁ hc]
-    exact ocneanuTrace_star_mul_self_nonneg_negGeometric hc x
-
-end Positive
 
 end InfiniteTypeAHeckeAlgebra
 
