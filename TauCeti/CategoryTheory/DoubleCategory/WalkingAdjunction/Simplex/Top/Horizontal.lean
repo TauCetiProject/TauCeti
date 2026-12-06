@@ -40,6 +40,12 @@ open CategoryTheory CategoryTheory.Bicategory Opposite Simplicial
 open TauCeti.SimplexCategory TauCeti.AugmentedSimplexCategory
 open scoped CategoryTheory.Prod
 
+-- Transport an ordinal-side comparison through the strict inverse once for both actions.
+private theorem comp_topSimplex_eq_of_eq_comp_topOrdinal
+    {C : Type*} [Category* C] {F : C ⥤ TopPreserving} {G : C ⥤ (minus ⟶ plus)}
+    (h : F = G ⋙ topOrdinal) : F ⋙ topSimplex = G := by
+  rw [h, Functor.assoc, topOrdinal_comp_topSimplex, Functor.comp_id]
+
 /-! ### Positive-on-right composition via top-preserving ordinal sum -/
 
 /-- Realization carries top-preserving ordinal sum to the full horizontal composition functor
@@ -50,10 +56,10 @@ theorem ordinalSum_comp_topSimplex :
       (plusSimplex.prod topSimplex) ⋙
         CategoryTheory.Prod.swap (plus ⟶ plus) (minus ⟶ plus) ⋙
           Functor.uncurry.obj (precomposing minus plus plus) := by
-  apply topSimplexIso.symm.comp_functor_injective
-  simp only [IsoCat.symm_functor, topSimplexIso_inverse_eq_topOrdinal]
-  rw [Functor.assoc, topSimplex_comp_topOrdinal, Functor.comp_id,
-    Functor.assoc, Functor.assoc, uncurry_precomposing_comp_topOrdinal_plus]
+  apply comp_topSimplex_eq_of_eq_comp_topOrdinal
+  rw [Functor.assoc, Functor.assoc, uncurry_precomposing_comp_topOrdinal_plus]
+  -- The two swaps exchange the product factors twice; product composition is componentwise,
+  -- and the product of identity functors followed by ordinal sum is definitionally ordinal sum.
   exact (congrArg₂ (fun H J ↦ H.prod J ⋙ TopPreserving.ordinalSum)
     plusSimplex_comp_plusOrdinal topSimplex_comp_topOrdinal).symm
 
@@ -126,13 +132,13 @@ theorem topInterval_comp_topSimplex :
       (topSimplex.prod (uncut ⋙ minusSimplex)) ⋙
         CategoryTheory.Prod.swap (minus ⟶ plus) (minus ⟶ minus) ⋙
           Functor.uncurry.obj (precomposing minus minus plus) := by
-  apply topSimplexIso.symm.comp_functor_injective
-  simp only [IsoCat.symm_functor, topSimplexIso_inverse_eq_topOrdinal]
-  rw [Functor.assoc, topSimplex_comp_topOrdinal, Functor.comp_id,
-    Functor.assoc, Functor.assoc, uncurry_precomposing_comp_topOrdinal_eq_topInterval]
+  apply comp_topSimplex_eq_of_eq_comp_topOrdinal
+  rw [Functor.assoc, Functor.assoc, uncurry_precomposing_comp_topOrdinal_eq_topInterval]
   have hcut : (uncut ⋙ minusSimplex) ⋙ (minusOrdinal ⋙ cut) = 𝟭 EndpointPreserving := by
     rw [Functor.assoc, ← Functor.assoc minusSimplex, minusSimplex_comp_minusOrdinal,
       Functor.id_comp, uncut_comp_cut]
+  -- The two swaps cancel, product composition is componentwise, and the product of
+  -- identity functors followed by interval gluing is definitionally interval gluing.
   exact (congrArg₂ (fun H J ↦ H.prod J ⋙ EndpointGluing.topInterval)
     topSimplex_comp_topOrdinal hcut).symm
 
@@ -199,69 +205,30 @@ theorem topInterval_const_right_comp_topSimplex (I : EndpointPreserving) :
 
 /-- Realization carries the dualized opposite bottom-preserving ordinal action to the full
 horizontal composition functor `hom(-,-) × hom(-,+) → hom(-,+)`, reversing its factors. -/
-theorem ordinalSum_op_comp_topSimplex :
+theorem botOrdinalSum_op_comp_topSimplex :
     (topPreservingOpToBotPreserving.rightOp.prod (𝟭 AugmentedSimplexCategoryᵒᵖ) ⋙
       (prodOpEquiv BotPreserving AugmentedSimplexCategory).inverse ⋙
         BotPreserving.ordinalSum.op ⋙ botPreservingToTopPreservingOp.leftOp) ⋙ topSimplex =
       (topSimplex.prod minusSimplex) ⋙
         CategoryTheory.Prod.swap (minus ⟶ plus) (minus ⟶ minus) ⋙
           Functor.uncurry.obj (precomposing minus minus plus) := by
-  apply topSimplexIso.symm.comp_functor_injective
-  simp only [IsoCat.symm_functor, topSimplexIso_inverse_eq_topOrdinal]
-  rw [Functor.assoc, topSimplex_comp_topOrdinal, Functor.comp_id,
-    Functor.assoc, Functor.assoc, uncurry_precomposing_comp_topOrdinal]
-  exact (congrArg₂ (fun H J ↦ H.prod J ⋙
-    (topPreservingOpToBotPreserving.rightOp.prod (𝟭 AugmentedSimplexCategoryᵒᵖ) ⋙
-      (prodOpEquiv BotPreserving AugmentedSimplexCategory).inverse ⋙
-        BotPreserving.ordinalSum.op ⋙ botPreservingToTopPreservingOp.leftOp))
-    topSimplex_comp_topOrdinal minusSimplex_comp_minusOrdinal).symm
-
-/-- Realizing the dualized opposite bottom-preserving ordinal sum gives the realized negative
-path followed by the realized mixed path. -/
-theorem topSimplex_obj_botOrdinalSum_op (X : TopPreserving) (R : AugmentedSimplexCategoryᵒᵖ) :
-    topSimplex.obj (botPreservingToTopPreservingOp.obj
-      (BotPreserving.ordinalSum.obj (topPreservingOpToBotPreserving.obj (op X), R.unop))).unop =
-      minusSimplex.obj R ≫ topSimplex.obj X :=
-  Functor.congr_obj ordinalSum_op_comp_topSimplex (X, R)
-
-/-- Realizing a dualized opposite bottom-preserving ordinal sum of maps is horizontal pasting
-of the realized negative and mixed cells in reversed order, with explicit boundary transports. -/
-@[simp]
-theorem topSimplex_map_botOrdinalSum_op {X Y : TopPreserving} {R S : AugmentedSimplexCategoryᵒᵖ}
-    (α : X ⟶ Y) (β : R ⟶ S) :
-    topSimplex.map (botPreservingToTopPreservingOp.map
-      (BotPreserving.ordinalSum.map (topPreservingOpToBotPreserving.map α.op ×ₘ β.unop))).unop =
-      eqToHom (topSimplex_obj_botOrdinalSum_op X R) ≫
-        (minusSimplex.map β ▷ topSimplex.obj X ≫
-          minusSimplex.obj S ◁ topSimplex.map α) ≫
-            eqToHom (topSimplex_obj_botOrdinalSum_op Y S).symm :=
-  Functor.congr_hom ordinalSum_op_comp_topSimplex (α ×ₘ β)
-
-/-- Realizing the dualized opposite bottom-preserving ordinal sum with a fixed top-preserving
-ordinal is right whiskering of the realized negative cell by the realized mixed path. -/
-theorem topSimplex_map_botOrdinalSum_op_id_left (X : TopPreserving)
-    {R S : AugmentedSimplexCategoryᵒᵖ} (β : R ⟶ S) :
-    topSimplex.map (botPreservingToTopPreservingOp.map
-      (BotPreserving.ordinalSum.map
-        (𝟙 (topPreservingOpToBotPreserving.obj (op X)) ×ₘ β.unop))).unop =
-      eqToHom (topSimplex_obj_botOrdinalSum_op X R) ≫
-        minusSimplex.map β ▷ topSimplex.obj X ≫
-          eqToHom (topSimplex_obj_botOrdinalSum_op X S).symm := by
-  simpa only [op_id, topPreservingOpToBotPreserving.map_id, topSimplex.map_id,
-    Bicategory.whiskerLeft_id, Category.comp_id] using
-    topSimplex_map_botOrdinalSum_op (𝟙 X) β
-
-/-- Realizing the dualized opposite bottom-preserving ordinal sum with a fixed opposite
-augmented ordinal is left whiskering of the realized mixed cell by the realized negative path. -/
-theorem topSimplex_map_botOrdinalSum_op_id_right {X Y : TopPreserving}
-    (α : X ⟶ Y) (R : AugmentedSimplexCategoryᵒᵖ) :
-    topSimplex.map (botPreservingToTopPreservingOp.map
-      (BotPreserving.ordinalSum.map
-        (topPreservingOpToBotPreserving.map α.op ×ₘ 𝟙 R.unop))).unop =
-      eqToHom (topSimplex_obj_botOrdinalSum_op X R) ≫
-        minusSimplex.obj R ◁ topSimplex.map α ≫
-          eqToHom (topSimplex_obj_botOrdinalSum_op Y R).symm := by
-  simpa only [unop_id, minusSimplex.map_id, Bicategory.id_whiskerRight,
-    Category.id_comp] using topSimplex_map_botOrdinalSum_op α (𝟙 R)
+  have hbridge :
+      topPreservingOpToBotPreserving.rightOp.prod (𝟭 AugmentedSimplexCategoryᵒᵖ) ⋙
+          (prodOpEquiv BotPreserving AugmentedSimplexCategory).inverse ⋙
+            BotPreserving.ordinalSum.op ⋙ botPreservingToTopPreservingOp.leftOp =
+        (𝟭 TopPreserving).prod cut ⋙ EndpointGluing.topInterval := by
+    rw [EndpointGluing.ordinalSum_op_comp_botPreservingToTopPreservingOp_leftOp_eq_topInterval]
+    -- The product-op equivalence cancels definitionally, and products compose componentwise.
+    -- Applying `unop` to the duality identity gives its `rightOp`/`leftOp` form.
+    exact congrArg (fun H ↦ H.prod cut ⋙ EndpointGluing.topInterval)
+      (congrArg Functor.unop
+        topPreservingOpToBotPreserving_comp_botPreservingToTopPreservingOp)
+  rw [hbridge, Functor.assoc, topInterval_comp_topSimplex]
+  have hcut : cut ⋙ (uncut ⋙ minusSimplex) = minusSimplex := by
+    rw [← Functor.assoc, cut_comp_uncut, Functor.id_comp]
+  -- Composing the product functors is componentwise, with an identity on the top factor.
+  exact congrArg (fun H ↦ topSimplex.prod H ⋙
+    CategoryTheory.Prod.swap (minus ⟶ plus) (minus ⟶ minus) ⋙
+      Functor.uncurry.obj (precomposing minus minus plus)) hcut
 
 end TauCeti.WalkingAdjunction
