@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Topology.Order.IntermediateValue
 import Mathlib.Topology.Order.Compact
 import TauCeti.Topology.Order.ProjIcc
+import TauCeti.Topology.Separation.InvFunOn
 
 /-!
 # Order consequences of the intermediate value theorem
@@ -353,3 +354,19 @@ theorem exists_mem_closure_inter_closure_Ico_subset [ConditionallyCompleteLinear
   exact hN (a := OrderDual.toDual t) ⟨ht.2, ht.1⟩
 
 end TauCeti
+
+/-- The inverse `invFunOn f (Icc a b)` of a function continuous and strictly increasing on `[a, b]`
+is continuous on `[f a, f b]`. -/
+theorem StrictMonoOn.continuousOn_invFunOn_Icc {α β : Type*} [ConditionallyCompleteLinearOrder α]
+    [DenselyOrdered α] [TopologicalSpace α] [OrderTopology α] [LinearOrder β] [TopologicalSpace β]
+    [OrderTopology β] {f : α → β} {a b : α} (hf : StrictMonoOn f (Icc a b))
+    (hcont : ContinuousOn f (Icc a b)) :
+    ContinuousOn (Function.invFunOn f (Icc a b)) (Icc (f a) (f b)) := by
+  have : Nonempty α := ⟨a⟩
+  rcases le_or_gt a b with hab | hba
+  · have h := hcont.continuousOn_invFunOn_image_of_isCompact isCompact_Icc subset_rfl hf.injOn
+      (by simp)
+    rwa [hcont.image_Icc_of_monotoneOn hab hf.monotoneOn] at h
+  · -- On an empty interval the inverse is constant.
+    refine continuousOn_const.congr fun y _ ↦ Function.invFunOn_neg ?_
+    simp [Icc_eq_empty hba.not_ge]
