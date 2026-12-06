@@ -66,6 +66,13 @@ abbrev yonedaTensorQuotient : ModCat.{w} C ⥤ AddCommGrpCat.{w} where
     obtain ⟨y, rfl⟩ := QuotientAddGroup.mk'_surjective (yonedaTensorSubgroup S F) z
     rfl
 
+/-- The quotient functor sends the class of `y` to the class of its image under `α` at `X`. -/
+@[simp]
+theorem yonedaTensorQuotient_map_mk' {F F' : ModCat.{w} C} (α : F ⟶ F') (y : F.obj.obj (op X)) :
+    (yonedaTensorQuotient S).map α (QuotientAddGroup.mk' (yonedaTensorSubgroup S F) y) =
+      QuotientAddGroup.mk' (yonedaTensorSubgroup S F') (α.hom.app (op X) y) :=
+  rfl
+
 section Comparison
 
 variable [EssentiallySmall.{v} C]

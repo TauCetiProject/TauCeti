@@ -16,6 +16,9 @@ An equivalence `e : α ≃ β` carries `s` onto `t`, in the sense that `e x ∈ 
 The preimage of `{y}` under `e` is `{e.symm y}` (`Equiv.preimage_singleton`). Together with
 `Set.preimage_comp`, this identifies fibres after relabelling the base by an equivalence.
 
+If an equivalence `e` maps `s` onto `t`, its inverse maps `t` into `s`
+(`Equiv.symm_apply_mem_of_image_eq`).
+
 An image equality on a patch restricts to a preimage equality on any smaller patch
 (`Equiv.preimage_inter_of_image_inter`).
 
@@ -49,6 +52,12 @@ theorem preimage_inter_of_image_inter {α β : Type*} (e : α ≃ β)
   · rintro ⟨hxT, hxB⟩
     have hxS : e x ∈ S ∩ U := himage ▸ mem_image_of_mem e ⟨hxT, hB hxB⟩
     exact ⟨hxS.1, hxB⟩
+
+/-- If an equivalence `e` maps `s` onto `t`, then its inverse maps every point of `t` into `s`. -/
+theorem symm_apply_mem_of_image_eq {α β : Type*} {e : α ≃ β} {s : Set α} {t : Set β}
+    (he : e '' s = t) {y : β} (hy : y ∈ t) : e.symm y ∈ s := by
+  rw [← he] at hy
+  exact Set.mem_image_equiv.1 hy
 
 /-- The preimage of a singleton under an equivalence is the singleton of its inverse image. -/
 @[simp]
