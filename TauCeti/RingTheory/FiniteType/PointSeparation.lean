@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.Jacobson.Ring
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.TensorProduct.Maps
 
-import Mathlib.RingTheory.TensorProduct.Quotient
+import TauCeti.RingTheory.TensorProduct.Quotient
 
 /-!
 # Separation by algebraically closed points
@@ -160,14 +160,9 @@ theorem exists_algHom_apply_ne_zero_of_notMem_map_ker [IsAlgClosed k]
     (hk : Function.Surjective (algebraMap R k)) {y : C}
     (hy : y ∉ (RingHom.ker (algebraMap R k)).map (algebraMap R C)) :
     ∃ a : C →ₐ[R] k, a y ≠ 0 := by
-  -- `C ⧸ 𝔪 C ≃ (R ⧸ 𝔪) ⊗[R] C ≃ k ⊗[R] C` sends the class of `y` to `1 ⊗ y`.
-  let e : (R ⧸ RingHom.ker (algebraMap R k)) ≃ₐ[R] k :=
-    Ideal.quotientKerAlgEquivOfSurjective (f := Algebra.ofId R k) hk
-  let g := (Algebra.TensorProduct.quotIdealMapEquivQuotTensor C (RingHom.ker (algebraMap R k))
-    ).restrictScalars R |>.trans (Algebra.TensorProduct.congr e AlgEquiv.refl)
   have hy' : (1 : k) ⊗ₜ[R] y ≠ 0 := fun h ↦ hy <| by
-    rw [← Ideal.Quotient.eq_zero_iff_mem, ← map_eq_zero_iff g g.injective, ← h]
-    simp [g]
+    rw [← Algebra.TensorProduct.ker_includeRight_of_surjective (T := C) hk]
+    exact RingHom.mem_ker.mpr h
   obtain ⟨b, hb⟩ := exists_algHom_apply_ne_zero_of_ne_zero (k := k) (K := k) hy'
   exact ⟨(b.restrictScalars R).comp Algebra.TensorProduct.includeRight, hb⟩
 
