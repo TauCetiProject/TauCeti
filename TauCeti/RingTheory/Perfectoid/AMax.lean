@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import Mathlib.RingTheory.AdjoinRoot
 public import TauCeti.RingTheory.Ideal.AffineBlowup.Basic
 public import TauCeti.RingTheory.Localization.Away.Basic
-public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period
+public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Basic
@@ -26,7 +26,7 @@ where `ξ = TauCeti.Perfectoid.xi p ε`. Its `p`-adic completion is Colmez's per
 (`TauCeti.Perfectoid.BMaxPlus p ε`).
 
 When `ξ` is regular modulo `p` in `W(S)`, `AMaxPre p ε` admits the presentation
-`W(S)[X] ⧸ (p X - ξ) ≃+* W(S)[ξ/p]` (`AMaxPre.adjoinRootEquiv`), obtained directly from
+`W(S)[X] ⧸ (p X - ξ) ≃ₐ[W(S)] W(S)[ξ/p]` (`AMaxPre.adjoinRootEquiv`), obtained directly from
 `Ideal.adjoinRootEquivAffineBlowup`. This yields the universal property `AMax.lift` and Fontaine's
 homomorphisms `AMax.theta : A_max →+* A` and `BMaxPlus.theta : B⁺_max →+* A[1/p]`.
 
@@ -36,13 +36,14 @@ homomorphisms `AMax.theta : A_max →+* A` and `BMaxPlus.theta : B⁺_max →+* 
   `TauCeti.Perfectoid.AMaxPre.coe_xiDivP`, `TauCeti.Perfectoid.AMaxPre.natCast_mul_xiDivP`,
   `TauCeti.Perfectoid.AMaxPre.isSMulRegular_natCast`: the subring `W(S)[ξ/p] ⊆ W(S)[1/p]`, its
   distinguished generator `ξ / p` (`TauCeti.Localization.divBy`), and its `p`-torsion-freeness.
-* `TauCeti.Perfectoid.AMaxPre.adjoinRootEquiv`, `TauCeti.Perfectoid.AMaxPre.adjoinRootEquiv_root`:
-  `W(S)`-algebra presentation `W(S)[X] ⧸ (p X - ξ) ≃ₐ[W(S)] W(S)[ξ/p]` when `ξ` is regular modulo
-  `p` in `W(S)`.
-* `TauCeti.Perfectoid.AMaxPre.frobeniusLocalization_xiDivP`,
+* `TauCeti.Perfectoid.AMaxPre.adjoinRootEquiv`, `TauCeti.Perfectoid.AMaxPre.adjoinRootEquiv_root`,
+  `TauCeti.Perfectoid.AMaxPre.adjoinRootEquiv_symm_xiDivP`: `W(S)`-algebra presentation
+  `W(S)[X] ⧸ (p X - ξ) ≃ₐ[W(S)] W(S)[ξ/p]` when `ξ` is regular modulo `p` in `W(S)`.
+* `TauCeti.Perfectoid.AMaxPre.awayNatCastMap_frobenius_xiDivP_of_eq`,
   `TauCeti.Perfectoid.AMaxPre.frobenius`, `TauCeti.Perfectoid.AMaxPre.coe_frobenius`,
   `TauCeti.Perfectoid.AMaxPre.frobenius_algebraMap`,
-  `TauCeti.Perfectoid.AMaxPre.natCast_mul_frobenius_xiDivP`: canonical Frobenius endomorphism on
+  `TauCeti.Perfectoid.AMaxPre.natCast_mul_frobenius_xiDivP`,
+  `TauCeti.Perfectoid.AMaxPre.frobenius_xiDivP_of_eq`: canonical Frobenius endomorphism on
   `W(S)[ξ/p]` obtained by restricting `Localization.awayNatCastMap p WittVector.frobenius`.
 * `TauCeti.Perfectoid.AMax`, `TauCeti.Perfectoid.AMax.xiDivP`,
   `TauCeti.Perfectoid.AMax.algebraMap_xiDivP`, `TauCeti.Perfectoid.AMax.natCast_mul_xiDivP`,
@@ -118,8 +119,8 @@ theorem isSMulRegular_natCast (ε : S) : IsSMulRegular (AMaxPre p ε) (p : AMaxP
   rw [← map_natCast (algebraMap (WittVector p S) (AMaxPre p ε)) p]
   exact Ideal.isRegular_algebraMap_affineBlowup.left.isSMulRegular
 
-/-- When `ξ` is regular modulo `p` in `W(S)`, `AMaxPre p ε = W(S)[ξ/p]` is canonically isomorphic
-as a `W(S)`-algebra to the affine blowup `W(S)[X] ⧸ (p X - ξ)`. -/
+/-- When `ξ` is regular modulo `p` in `W(S)`, `X ↦ ξ/p` gives a `W(S)`-algebra isomorphism
+`W(S)[X] ⧸ (p X - ξ) ≃ₐ[W(S)] AMaxPre p ε` onto the affine blowup. -/
 noncomputable def adjoinRootEquiv (ε : S)
     (hξ : IsSMulRegular (WittVector p S ⧸ Ideal.span {(p : WittVector p S)}) (xi p ε)) :
     AdjoinRoot (C (p : WittVector p S) * X - C (xi p ε)) ≃ₐ[WittVector p S] AMaxPre p ε :=
@@ -132,9 +133,15 @@ theorem adjoinRootEquiv_root (ε : S)
     adjoinRootEquiv p ε hξ (AdjoinRoot.root _) = xiDivP p ε :=
   Subtype.ext (Ideal.coe_adjoinRootEquivAffineBlowup_root _ _)
 
+@[simp]
+theorem adjoinRootEquiv_symm_xiDivP (ε : S)
+    (hξ : IsSMulRegular (WittVector p S ⧸ Ideal.span {(p : WittVector p S)}) (xi p ε)) :
+    (adjoinRootEquiv p ε hξ).symm (xiDivP p ε) = AdjoinRoot.root _ :=
+  (AlgEquiv.symm_apply_eq _).mpr (adjoinRootEquiv_root p ε hξ).symm
+
 /-- Explicit image of `ξ / p` under `Localization.awayNatCastMap p WittVector.frobenius`, given
 `c ∈ W(S)` with `φ(ξ) - ξ^p = p * c`. -/
-theorem frobeniusLocalization_xiDivP (ε : S) (c : WittVector p S)
+theorem awayNatCastMap_frobenius_xiDivP_of_eq (ε : S) (c : WittVector p S)
     (hc : xiTilde p ε - (xi p ε) ^ p = (p : WittVector p S) * c) :
     Localization.awayNatCastMap p (WittVector.frobenius (p := p) (R := S))
         (xiDivP p ε : Localization.Away (p : WittVector p S)) =
@@ -144,8 +151,6 @@ theorem frobeniusLocalization_xiDivP (ε : S) (c : WittVector p S)
   apply (IsLocalization.Away.algebraMap_isUnit
     (S := Localization.Away (p : WittVector p S)) (p : WittVector p S)).mul_left_cancel
   set f := algebraMap (WittVector p S) (Localization.Away (p : WittVector p S))
-  have hpow : (xi p ε) ^ p = (xi p ε) ^ (p - 1) * xi p ε := by
-    rw [← pow_succ, Nat.sub_add_cancel (Fact.out : p.Prime).one_le]
   calc f (p : WittVector p S) *
         Localization.awayNatCastMap p (WittVector.frobenius (p := p) (R := S))
           (xiDivP p ε : Localization.Away (p : WittVector p S))
@@ -158,7 +163,8 @@ theorem frobeniusLocalization_xiDivP (ε : S) (c : WittVector p S)
     _ = f (p : WittVector p S) *
           (f c + f ((xi p ε) ^ (p - 1)) *
             (xiDivP p ε : Localization.Away (p : WittVector p S))) := by
-        rw [eq_add_of_sub_eq hc, hpow, map_add, map_mul, map_mul, mul_add, coe_xiDivP,
+        rw [eq_add_of_sub_eq hc, ← pow_sub_one_mul (Fact.out : p.Prime).ne_zero (xi p ε),
+          map_add, map_mul, map_mul, mul_add, coe_xiDivP,
           ← TauCeti.Localization.algebraMap_mul_divBy (S := Localization.Away (p : WittVector p S))
             (xi p ε) (p : WittVector p S)]
         ring
@@ -176,7 +182,7 @@ noncomputable def frobenius (ε : S) : AMaxPre p ε →+* AMaxPre p ε :=
     | mem y hy =>
       rcases Set.mem_singleton_iff.mp hy with rfl
       simpa only [Subalgebra.mem_toSubring, ← coe_xiDivP,
-        frobeniusLocalization_xiDivP p ε c hc] using
+        awayNatCastMap_frobenius_xiDivP_of_eq p ε c hc] using
         add_mem (algebraMap_mem (AMaxPre p ε) c)
           (mul_mem (algebraMap_mem (AMaxPre p ε) ((xi p ε) ^ (p - 1))) (xiDivP p ε).property)
     | algebraMap r =>
@@ -206,6 +212,16 @@ theorem natCast_mul_frobenius_xiDivP (ε : S) :
       algebraMap (WittVector p S) (AMaxPre p ε) (xiTilde p ε) := by
   rw [← map_natCast (frobenius p ε) p, ← map_mul, natCast_mul_xiDivP, frobenius_algebraMap,
     ← xiTilde_eq]
+
+/-- Explicit value of `AMaxPre.frobenius` on `ξ / p` given `c ∈ W(S)` with `φ(ξ) - ξ^p = p * c`. -/
+theorem frobenius_xiDivP_of_eq (ε : S) (c : WittVector p S)
+    (hc : xiTilde p ε - (xi p ε) ^ p = (p : WittVector p S) * c) :
+    frobenius p ε (xiDivP p ε) =
+      algebraMap (WittVector p S) (AMaxPre p ε) c +
+        algebraMap (WittVector p S) (AMaxPre p ε) ((xi p ε) ^ (p - 1)) * xiDivP p ε :=
+  Subtype.ext (by
+    simpa only [Subalgebra.coe_add, Subalgebra.coe_mul, Subalgebra.coe_algebraMap, coe_frobenius]
+      using awayNatCastMap_frobenius_xiDivP_of_eq p ε c hc)
 
 end AMaxPre
 
@@ -344,14 +360,8 @@ theorem frobenius_xiDivP_of_eq (ε : S) (c : WittVector p S)
     frobenius p ε (xiDivP p ε) =
       algebraMap (WittVector p S) (AMax p ε) c +
         algebraMap (WittVector p S) (AMax p ε) ((xi p ε) ^ (p - 1)) * xiDivP p ε := by
-  apply isSMulRegular_natCast p ε
-  dsimp only
-  have hpow : (xi p ε) ^ p = (xi p ε) ^ (p - 1) * xi p ε := by
-    rw [← pow_succ, Nat.sub_add_cancel (Fact.out : p.Prime).one_le]
-  rw [smul_eq_mul, smul_eq_mul, natCast_mul_frobenius_xiDivP,
-    eq_add_of_sub_eq hc, hpow, map_add, map_mul, map_mul, map_natCast, mul_add,
-    ← natCast_mul_xiDivP]
-  ring
+  rw [← algebraMap_xiDivP, frobenius_algebraMap_pre, AMaxPre.frobenius_xiDivP_of_eq p ε c hc]
+  simp [IsScalarTower.algebraMap_apply (WittVector p S) (AMaxPre p ε) (AMax p ε)]
 
 /-- Universal property of `A_max`: when `ξ` is regular modulo `p` in `W(S)`, any ring homomorphism
 `f : W(S) →+* R` into a `p`-adically complete ring `R` together with `x : R` satisfying
@@ -379,8 +389,7 @@ theorem lift_xiDivP (ε : S)
     {R : Type*} [CommRing R] [IsAdicComplete (Ideal.span {(p : R)}) R]
     (f : WittVector p S →+* R) (x : R) (hx : f (xi p ε) = (p : R) * x) :
     lift p ε hξ f x hx (xiDivP p ε) = x := by
-  simp [lift, AMaxPre.adjoinRootEquiv, AMaxPre.xiDivP,
-    Ideal.adjoinRootEquivAffineBlowup_symm_divBy]
+  simp [lift]
 
 /-- Fontaine's homomorphism `θ : A_max → A` for a `p`-adically complete ring `A` with `θ(ξ) = 0`,
 extending `WittVector.fontaineTheta A p` with `ξ / p ↦ 0` when `ξ` is regular modulo `p`. -/

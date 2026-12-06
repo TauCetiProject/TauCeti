@@ -7,16 +7,13 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.ShiftedFontaineTheta
 public import TauCeti.RingTheory.Perfectoid.Pair
-public import Mathlib.RingTheory.Regular.RegularSequence
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.RingTheory.Huber.Normed
 public import Mathlib.Topology.Algebra.Valued.NormedValued
 public import Mathlib.Topology.Algebra.Valued.ValuedField
 
 import TauCeti.RingTheory.Huber.ValuedField
-import TauCeti.RingTheory.Regular.PrimePair
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
-import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 import TauCeti.RingTheory.WittVector.Units
 
 /-!
@@ -42,9 +39,8 @@ map sends `τ` to `ζ - 1`, where `ζ` is the sharp of `ε^(1/p)`; this is nonze
   `TauCeti.Perfectoid.not_natCast_dvd_frobeniusEquiv_symm_mu`: for `ε ≠ 1`, `p` divides neither
   `μ` nor `φ^(-1)(μ)`.
 * `TauCeti.Perfectoid.natCast_dvd_xiTilde_sub_xi_pow`,
-  `TauCeti.Perfectoid.xiTilde_mem_span_natCast_xi_pow`,
-  `TauCeti.Perfectoid.isWeaklyRegular_natCast_xi`: `p ∣ xiTilde - ξ ^ p`,
-  `xiTilde ∈ (p, ξ ^ p)`, and weak regularity of `[p, ξ]` on `W(S)`.
+  `TauCeti.Perfectoid.xiTilde_mem_span_natCast_xi_pow`: `p ∣ xiTilde - ξ ^ p` and
+  `xiTilde ∈ (p, ξ ^ p)`.
 * `TauCeti.Perfectoid.map_xi`: base change of `ξ` between perfect rings.
 * `PreTilt.fontaineTheta_iterate_frobeniusEquiv_mu_eq_zero`,
   `PreTilt.fontaineTheta_iterate_frobeniusEquiv_succ_xi`: values of `θ ∘ φ^j` on `μ` and `ξ`.
@@ -191,18 +187,6 @@ theorem xiTilde_mem_span_natCast_xi_pow (ε : S) :
   exact Ideal.add_mem _
     (Ideal.mul_mem_right c _ (Ideal.subset_span (by simp)))
     (Ideal.subset_span (by simp))
-
-/-- If `ξ` is regular modulo `p` in `W(S)`, then `[p, ξ]` is a weakly regular sequence on `W(S)`. -/
-theorem isWeaklyRegular_natCast_xi (ε : S)
-    (hξ : IsSMulRegular (WittVector p S ⧸ Ideal.span {(p : WittVector p S)}) (xi p ε)) :
-    RingTheory.Sequence.IsWeaklyRegular (WittVector p S) [(p : WittVector p S), xi p ε] :=
-  RingTheory.Sequence.isWeaklyRegular_pair_of_dvd_mul_left
-    WittVector.isRegular_natCast.left.isSMulRegular fun x h ↦
-      Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp (hξ (by
-        dsimp only
-        rw [smul_zero, Algebra.smul_def, Ideal.Quotient.algebraMap_eq, ← map_mul,
-          Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
-        exact h)))
 
 end Periods
 
