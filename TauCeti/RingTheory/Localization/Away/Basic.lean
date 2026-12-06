@@ -687,6 +687,19 @@ theorem awayNatCastMap_algebraMap {R S : Type*} [CommSemiring R] [CommSemiring S
       algebraMap S (Localization.Away (n : S)) (f x) :=
   IsLocalization.map_eq _ x
 
+@[simp]
+theorem awayNatCastMap_invSelf {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (n : ℕ) (f : R →+* S) :
+    awayNatCastMap n f (IsLocalization.Away.invSelf (S := Localization.Away (n : R)) (n : R)) =
+      IsLocalization.Away.invSelf (n : S) := by
+  apply (IsLocalization.Away.algebraMap_isUnit
+    (S := Localization.Away (n : S)) (n : S)).mul_left_cancel
+  rw [IsLocalization.Away.mul_invSelf]
+  have h : algebraMap S (Localization.Away (n : S)) (n : S) =
+      awayNatCastMap n f (algebraMap R (Localization.Away (n : R)) (n : R)) := by
+    simp
+  rw [h, ← map_mul, IsLocalization.Away.mul_invSelf, map_one]
+
 theorem awayNatCastMap_mk' {R S : Type*} [CommSemiring R] [CommSemiring S]
     (n : ℕ) (f : R →+* S) (x : R) (y : Submonoid.powers (n : R)) :
     awayNatCastMap n f (IsLocalization.mk' (Localization.Away (n : R)) x y) =
