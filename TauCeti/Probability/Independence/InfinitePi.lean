@@ -27,7 +27,8 @@ moreover almost surely different, so a sample can be used to order the indices i
 For a finite product of σ-finite measures with null singletons, almost every sample has pairwise
 distinct coordinates (`TauCeti.Probability.ae_injective_pi`).
 A product law pushed forward coordinatewise by measurable maps gives the product of the
-pushed-forward marginal laws.
+pushed-forward marginal laws, and independent random variables with a common law keep their joint
+law when they are reindexed along an injective map.
 -/
 
 public section
@@ -48,6 +49,18 @@ theorem HasLaw.infinitePi_map_pi
   HasLaw.fun_comp
     ⟨(measurable_pi_iff.mpr fun i => (hf i).comp (measurable_pi_apply i)).aemeasurable,
       Measure.infinitePi_map_pi μ hf⟩ hX
+
+/-- Reindexing independent random variables with a common law along an injective map of the index
+set does not change their joint law: for instance, a shifted or partly reversed i.i.d. sequence has
+the law of the sequence itself. -/
+theorem iIndepFun.map_fun_comp_eq_map_fun {Ω ι β : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace β] {P : Measure Ω} {X : ι → Ω → β} {μ : Measure β}
+    (hX : ∀ i, Measurable (X i)) (h : iIndepFun X P) (hlaw : ∀ i, HasLaw (X i) μ P)
+    {g : ι → ι} (hg : Function.Injective g) :
+    P.map (fun ω i => X (g i) ω) = P.map (fun ω i => X i ω) := by
+  rw [((h.precomp hg).hasLaw_infinitePi (fun i => hlaw (g i))
+      (measurable_pi_iff.mpr fun i => hX (g i)).aemeasurable).map_eq,
+    (h.hasLaw_infinitePi hlaw (measurable_pi_iff.mpr hX).aemeasurable).map_eq]
 
 end ProbabilityTheory
 
