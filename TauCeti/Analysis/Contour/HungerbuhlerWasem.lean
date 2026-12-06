@@ -58,6 +58,10 @@ any of them bounds.
 * `Contour.PolarPartDecomposition.hasCauchyPV_analyticRemainder_add_residue_sum_of_conditions` —
   the null-homology-free splitting of the principal value into the analytic remainder's contour
   integral and the winding-weighted residue sum, in either parametrization orientation.
+* `Contour.PolarPartDecomposition.hasCauchyPV_analyticRemainder_add_residue_sum_of_eqOn_comp` —
+  the same splitting along a curve that agrees with a monotone or antitone absolutely continuous
+  reparametrization of such an immersion, whose speed may vanish; the per-curve step of the cycle
+  theorem for such curves.
 * `Contour.hungerbuhlerWasem_residueTheorem` — HW Thm 3.3.
 * `Contour.hungerbuhlerWasem_residueTheorem_comp` — HW Thm 3.3 along a monotone or antitone
   absolutely continuous reparametrization of such an immersion, whose speed may vanish.
@@ -71,6 +75,10 @@ any of them bounds.
 * `Contour.hungerbuhlerWasem_residueTheorem_of_simple_poles` — the simple-pole form, with
   conditions (A′) and (B) discharged automatically; the form the argument principle and the
   valence formula need, since a logarithmic derivative has only simple poles.
+* `Contour.hungerbuhlerWasem_residueTheorem_of_isPiecewiseC1On_of_simple_poles` — the simple-pole
+  form for a curve that stops, the conditions holding automatically along its arclength
+  parametrization (`IsPiecewiseC1On.conditionAprime_naturalParameterization_of_simple_poles`,
+  `BoundedVariationOn.conditionB_naturalParameterization_of_simple_poles`).
 * `Contour.hasCauchyPV_half_residue_of_simple_pole` — its `S = {s}`, winding-`½` specialization,
   the simple-pole form of `Contour.hasCauchyPV_half_residue`.
 
@@ -138,9 +146,8 @@ theorem PolarPartDecomposition.hasCauchyPV_analyticRemainder_add_residue_sum_of_
       (fun t ht => hγU t (by rwa [Set.uIcc_comm])) (conditionAprime_comm.mp hA)
       (conditionB_comm.mp hB)
     have h_exists : ∀ s ∈ S, CauchyPVExistsAt γ b a (fun w => (w - s)⁻¹) s := fun s hs =>
-      hγ_imm.symm.cauchyPVExistsAt_inv_sub hba
-        (mem_Ioo_of_closed_of_ne hclosed.symm
-          (fun h => hγa (hclosed ▸ h ▸ Finset.mem_coe.mpr hs)))
+      hγ_imm.symm.cauchyPVExistsAt_inv_sub_of_closed hclosed.symm
+        (fun h => hγa (hclosed ▸ h ▸ Finset.mem_coe.mpr hs))
     have h_val : ((∫ t in b..a, deriv γ t • decomp.analyticRemainder (γ t))
           + 2 * (Real.pi : ℂ) * Complex.I * ∑ s ∈ S, windingNumber γ b a s * residue f s)
         = -((∫ t in a..b, deriv γ t • decomp.analyticRemainder (γ t))
@@ -154,6 +161,71 @@ theorem PolarPartDecomposition.hasCauchyPV_analyticRemainder_add_residue_sum_of_
       ring
     have h := h_core.symm
     rwa [h_val, neg_neg] at h
+
+/-- **The splitting along a reparametrized immersion.** Let `γ` agree on `[[a, b]]` with `Γ ∘ θ`,
+for `θ` absolutely continuous and monotone or antitone on `[[a, b]]` and `Γ` a piecewise-`C¹`
+immersion on `[[θ a, θ b]]` satisfying conditions (A′) and (B) there. For a closed `γ` in `U`
+rooted off the poles, the set-level Cauchy principal value of `f` along `γ` is the contour
+integral of the analytic remainder of the polar decomposition plus
+`2πi · Σ_{s ∈ S} n_s(γ) · Res_s f`, in either orientation of `[a, b]`. The speed of `γ` may
+vanish, also where `γ` meets `S`. For `θ = id` this is
+`PolarPartDecomposition.hasCauchyPV_analyticRemainder_add_residue_sum_of_conditions`. -/
+theorem PolarPartDecomposition.hasCauchyPV_analyticRemainder_add_residue_sum_of_eqOn_comp
+    {f : ℂ → ℂ} {S : Finset ℂ} {U : Set ℂ} (decomp : PolarPartDecomposition f S U)
+    (hU : IsOpen U) (h_ord : ∀ s : S, decomp.order s = meromorphicPolarOrderAt f ↑s)
+    (hSU : (S : Set ℂ) ⊆ U) {γ Γ : ℝ → ℂ} {θ : ℝ → ℝ} {a b : ℝ}
+    (hΓ_imm : IsPwC1ImmersionOn Γ (θ a) (θ b)) (hθ : AbsolutelyContinuousOnInterval θ a b)
+    (horder : MonotoneOn θ (uIcc a b) ∨ AntitoneOn θ (uIcc a b))
+    (hγΓ : EqOn γ (Γ ∘ θ) (uIcc a b)) (hclosed : γ a = γ b) (hγa : γ a ∉ (S : Set ℂ))
+    (hγU : ∀ t ∈ uIcc a b, γ t ∈ U) (hA : ConditionAprime Γ (θ a) (θ b) f S)
+    (hB : ConditionB Γ (θ a) (θ b) f) :
+    HasCauchyPV γ a b f
+      ((∫ t in a..b, deriv γ t • decomp.analyticRemainder (γ t))
+        + 2 * (Real.pi : ℂ) * Complex.I * ∑ s ∈ S, windingNumber γ a b s * residue f s) := by
+  have hΓa : Γ (θ a) = γ a := (hγΓ left_mem_uIcc).symm
+  have hΓb : Γ (θ b) = γ b := (hγΓ right_mem_uIcc).symm
+  wlog hab : a ≤ b generalizing a b
+  · -- Reverse the parametrization: the oriented case on `(b, a)`, negated. The winding numbers
+    -- change sign with it, their principal values existing along `Γ`, hence along `γ`.
+    have hba := (not_le.1 hab).le
+    have horder' : MonotoneOn θ (Icc b a) ∨ AntitoneOn θ (Icc b a) := by rwa [← uIcc_of_ge hba]
+    have hwind (s : ℂ) (hs : s ∈ S) : windingNumber γ a b s = -windingNumber γ b a s :=
+      windingNumber_symm <|
+        ((hΓ_imm.symm.cauchyPVExistsAt_inv_sub_of_closed (by rw [hΓa, hΓb, hclosed])
+          (by rw [hΓb, ← hclosed]; exact fun h ↦ hγa (h ▸ Finset.mem_coe.2 hs))).comp
+          hΓ_imm.symm.isPiecewiseC1On.absolutelyContinuousOnInterval hθ.symm hba
+          horder').congr_curve
+          fun t ht ↦ (hγΓ (by rw [uIcc_comm]; exact uIoo_subset_uIcc_self ht)).symm
+    have h := (this hΓ_imm.symm hθ.symm (by rwa [uIcc_comm]) (by rwa [uIcc_comm]) hclosed.symm
+      (hclosed ▸ hγa) (by rwa [uIcc_comm]) (conditionAprime_comm.1 hA) (conditionB_comm.1 hB)
+      hΓb hΓa hba).symm
+    convert h using 1
+    rw [intervalIntegral.integral_symm a b, Finset.sum_congr rfl fun s hs ↦ by rw [hwind s hs]]
+    simp only [neg_mul, Finset.sum_neg_distrib]
+    ring
+  -- The oriented case: the splitting along `Γ`, carried to `Γ ∘ θ`, then to `γ`.
+  have horder' : MonotoneOn θ (Icc a b) ∨ AntitoneOn θ (Icc a b) := by rwa [← uIcc_of_le hab]
+  have hΓ := hΓ_imm.isPiecewiseC1On.absolutelyContinuousOnInterval
+  have hγΓ' : EqOn (Γ ∘ θ) γ (uIoo a b) := fun t ht ↦ (hγΓ (uIoo_subset_uIcc_self ht)).symm
+  -- `θ` maps `[[a, b]]` onto `[[θ a, θ b]]`, so `Γ` runs in `U`.
+  have hΓU (u : ℝ) (hu : u ∈ uIcc (θ a) (θ b)) : Γ u ∈ U := by
+    obtain ⟨t, ht, rfl⟩ := intermediate_value_uIcc hθ.continuousOn hu
+    simpa only [hγΓ ht, Function.comp_apply] using hγU t ht
+  have h := decomp.hasCauchyPV_analyticRemainder_add_residue_sum_of_conditions hU h_ord hSU
+    hΓ_imm (by rw [hΓa, hΓb, hclosed]) (by rwa [hΓa]) hΓU hA hB
+  -- The remainder is continuous along `Γ`, so its contour integral is invariant under the
+  -- change of parameter.
+  have hint : (∫ t in a..b, deriv γ t • decomp.analyticRemainder (γ t)) =
+      ∫ u in θ a..θ b, deriv Γ u • decomp.analyticRemainder (Γ u) := by
+    rw [← hΓ.integral_deriv_smul_comp hθ hab horder' (by
+      simpa only [Function.comp_apply] using
+        hΓ.intervalIntegrable_deriv_of_finiteDimensional.smul_continuousOn
+          (decomp.analyticRemainder_differentiableOn.continuousOn.comp hΓ.continuousOn hΓU))]
+    exact intervalIntegral.integral_congr_uIoo fun t ht ↦ by
+      rw [hγΓ'.symm.deriv isOpen_Ioo ht, hγΓ (uIoo_subset_uIcc_self ht)]
+  rw [hint, Finset.sum_congr rfl fun s _ ↦ by
+    rw [windingNumber_congr_curve hγΓ'.symm, hΓ.windingNumber_comp hθ hab horder']]
+  exact (h.comp hΓ hθ hab horder').congr_curve hγΓ'
 
 /-- The Hungerbühler–Wasem theorem for `f` meromorphic at every point of `S` in `U`. -/
 private theorem hungerbuhlerWasem_residueTheorem_of_meromorphicAt {f : ℂ → ℂ} {U : Set ℂ}
@@ -439,6 +511,75 @@ theorem hungerbuhlerWasem_residueTheorem_of_simple_poles {f : ℂ → ℂ} {U : 
           · rwa [min_eq_left h]
           · rwa [min_eq_right h, ← hclosed]) h_simple)
     (conditionB_of_simple_poles hU hγU hf h_simple)
+
+/-- Along the arclength parametrization of a curve that stops, as in
+`hungerbuhlerWasem_residueTheorem_of_isPiecewiseC1On`, **condition (A′) is automatic** when every
+prescribed singularity on the curve is at worst a simple pole of `f` and the basepoint is not one
+of them: the parametrization is an immersion
+(`IsPiecewiseC1On.isPwC1ImmersionOn_naturalParameterization`), with the trace of `γ`. -/
+theorem _root_.TauCeti.IsPiecewiseC1On.conditionAprime_naturalParameterization_of_simple_poles
+    {γ : ℝ → ℂ} {a b : ℝ} {f : ℂ → ℂ} {S : Finset ℂ} (hγ : IsPiecewiseC1On γ a b) (hab : a ≤ b)
+    (hZ : {t ∈ Icc a b | deriv γ t = 0}.Finite)
+    (hright : ∀ t ∈ Ico a b, deriv γ t = 0 →
+      ∃ v, Tendsto (fun t ↦ ‖deriv γ t‖⁻¹ • deriv γ t) (𝓝[>] t) (𝓝 v))
+    (hleft : ∀ t ∈ Ioc a b, deriv γ t = 0 →
+      ∃ v, Tendsto (fun t ↦ ‖deriv γ t‖⁻¹ • deriv γ t) (𝓝[<] t) (𝓝 v))
+    (hγa : γ a ∉ (S : Set ℂ))
+    (h_simple : ∀ s ∈ S, s ∈ γ '' Set.uIcc a b →
+      ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s) :
+    ConditionAprime (naturalParameterization γ (Icc a b) a) 0
+      (eVariationOn γ (Icc a b)).toReal f S := by
+  have hBV := hγ.boundedVariationOn_Icc
+  refine conditionAprime_of_simple_poles (hγ.isPwC1ImmersionOn_naturalParameterization hZ hright
+    hleft) (by rwa [min_eq_left ENNReal.toReal_nonneg,
+      hBV.locallyBoundedVariationOn.naturalParameterization_zero (left_mem_Icc.2 hab)]) ?_
+  rwa [uIcc_of_le ENNReal.toReal_nonneg, hBV.image_naturalParameterization_Icc
+    hγ.continuousOn_Icc hab, ← uIcc_of_le hab]
+
+/-- Along the arclength parametrization of a continuous curve `γ` in `U` of bounded variation on
+`[a, b]`, **condition (B) is automatic** for `f` holomorphic on `U ∖ S` when every prescribed
+singularity on the curve is at worst a simple pole: the parametrization has the trace of `γ`. -/
+theorem _root_.BoundedVariationOn.conditionB_naturalParameterization_of_simple_poles
+    {γ : ℝ → ℂ} {a b : ℝ} {f : ℂ → ℂ} {U : Set ℂ} {S : Finset ℂ}
+    (hγ : BoundedVariationOn γ (Icc a b)) (hcont : ContinuousOn γ (Icc a b)) (hab : a ≤ b)
+    (hU : IsOpen U) (hγU : ∀ t ∈ Set.uIcc a b, γ t ∈ U)
+    (hf : DifferentiableOn ℂ f (U \ (S : Set ℂ)))
+    (h_simple : ∀ s ∈ S, s ∈ γ '' Set.uIcc a b →
+      ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s) :
+    ConditionB (naturalParameterization γ (Icc a b) a) 0 (eVariationOn γ (Icc a b)).toReal f := by
+  have himage : naturalParameterization γ (Icc a b) a '' uIcc 0 (eVariationOn γ (Icc a b)).toReal =
+      γ '' uIcc a b := by
+    rw [uIcc_of_le ENNReal.toReal_nonneg, uIcc_of_le hab]
+    exact hγ.image_naturalParameterization_Icc hcont hab
+  refine conditionB_of_simple_poles hU (fun u hu ↦ ?_) hf (himage ▸ h_simple)
+  obtain ⟨t, ht, htu⟩ := himage ▸ mem_image_of_mem _ hu
+  exact htu ▸ hγU t ht
+
+/-- **The generalized residue theorem for simple poles along a curve that stops**: for `γ` as in
+`hungerbuhlerWasem_residueTheorem_of_isPiecewiseC1On`, when every prescribed singularity on the
+curve is at worst a simple pole of `f`, conditions (A′) and (B) hold automatically along the
+arclength parametrization, and the principal value is the winding-weighted residue sum with no
+regularity hypotheses beyond the one-sided limits of the unit tangent where `γ` stops. -/
+theorem hungerbuhlerWasem_residueTheorem_of_isPiecewiseC1On_of_simple_poles {f : ℂ → ℂ}
+    {U : Set ℂ} (hU : IsOpen U) (S : Finset ℂ) (γ : ℝ → ℂ) {a b : ℝ} (hab : a ≤ b)
+    (hγ : IsPiecewiseC1On γ a b) (hZ : {t ∈ Icc a b | deriv γ t = 0}.Finite)
+    (hright : ∀ t ∈ Ico a b, deriv γ t = 0 →
+      ∃ v, Tendsto (fun t ↦ ‖deriv γ t‖⁻¹ • deriv γ t) (𝓝[>] t) (𝓝 v))
+    (hleft : ∀ t ∈ Ioc a b, deriv γ t = 0 →
+      ∃ v, Tendsto (fun t ↦ ‖deriv γ t‖⁻¹ • deriv γ t) (𝓝[<] t) (𝓝 v))
+    (hclosed : γ a = γ b) (hγa : γ a ∉ (S : Set ℂ)) (hγU : ∀ t ∈ Set.uIcc a b, γ t ∈ U)
+    (hf : DifferentiableOn ℂ f (U \ (S : Set ℂ)))
+    (hmero : ∀ s ∈ S, s ∈ γ '' Set.uIcc a b → MeromorphicAt f s)
+    (hnull : IsNullHomologous γ a b U)
+    (h_simple : ∀ s ∈ S, s ∈ γ '' Set.uIcc a b →
+      ((-1 : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s) :
+    HasCauchyPV γ a b f
+      (2 * (Real.pi : ℂ) * Complex.I * (∑ s ∈ S, windingNumber γ a b s * residue f s)) :=
+  hungerbuhlerWasem_residueTheorem_of_isPiecewiseC1On hU S γ hab hγ hZ hright hleft hclosed hγa
+    hγU hf hmero hnull
+    (hγ.conditionAprime_naturalParameterization_of_simple_poles hab hZ hright hleft hγa h_simple)
+    (hγ.boundedVariationOn_Icc.conditionB_naturalParameterization_of_simple_poles
+      hγ.continuousOn_Icc hab hU hγU hf h_simple)
 
 /-- **The half-residue theorem at a simple pole**: the `S = {s}`, winding-`½` specialization of
 `hungerbuhlerWasem_residueTheorem_of_simple_poles`, with conditions (A′) and (B) discharged
