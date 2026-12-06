@@ -362,6 +362,14 @@ theorem genericRingMap_comp {d e : PadicTest p R} (f : c.ProdRing →ₐ[R] d.Pr
   simp only [RingHom.comp_apply, RingHom.coe_coe, genericRingMap_algebraMap, AlgHom.comp_apply]
 
 omit [Fact ¬IsUnit (p : R)] in
+/-- Functoriality of `PadicTest.genericRingMap` as a `RingHomCompTriple` instance. -/
+instance ringHomCompTriple_genericRingMap {d e : PadicTest p R} (f : c ⟶ d) (g : d ⟶ e) :
+    RingHomCompTriple (genericRingMap (c := c) f).toRingHom
+      (genericRingMap (c := d) g).toRingHom
+      (genericRingMap (c := c) (f ≫ g)).toRingHom :=
+  ⟨by simp [PadicTest.comp_def, AlgHom.comp_toRingHom]⟩
+
+omit [Fact ¬IsUnit (p : R)] in
 /-- The generic-ring functor from `p`-adic tests to commutative `R`-algebras, sending a
 test to its generic ring `S[1/p]` and a map of tests to the induced map of localizations. -/
 @[expose]
