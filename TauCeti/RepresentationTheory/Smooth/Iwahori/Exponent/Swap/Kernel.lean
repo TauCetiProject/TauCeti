@@ -14,7 +14,6 @@ public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Parahoric.Conj
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
 import TauCeti.RepresentationTheory.GL.Invariants
 import TauCeti.RepresentationTheory.Smooth.Exponent.UOperator
 import TauCeti.RepresentationTheory.Smooth.Iwahori.Exponent.Action
