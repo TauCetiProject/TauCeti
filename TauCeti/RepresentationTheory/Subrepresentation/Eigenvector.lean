@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
+import TauCeti.RepresentationTheory.LinearCharacter.Extension
 
 /-!
 # Common eigenvectors and semisimplicity
@@ -23,7 +24,7 @@ irreducible subrepresentations are lines
 An irreducible representation with a nonzero common eigenvector is a line, since the line through
 it is a nonzero subrepresentation. It suffices that the vector is an eigenvector of a set of
 generators: the elements of a monoid having a given vector as an eigenvector form a submonoid, and
-in a group the inverse of an element having it as an eigenvector has it as one too.
+in a group they form the subgroup `Representation.eigenSubgroup`.
 
 ## Main definitions
 
@@ -118,27 +119,17 @@ theorem IsIrreducible.finrank_eq_one_of_mclosure_eq_top {ρ : Representation k G
   exact h.finrank_eq_one_of_forall_exists_apply_eq_smul hv0 fun g ↦
     (Submonoid.closure_le (S := M)).2 hv (hS ▸ Submonoid.mem_top g)
 
-open scoped Pointwise in
 /-- **An irreducible representation in which the group generators have a common eigenvector is a
 line.** If a nonzero vector `v` is an eigenvector of `ρ s` for every `s` in a set `S` generating
-the group `H`, it is one of `ρ s⁻¹ = (ρ s)⁻¹` too, and `S ∪ S⁻¹` generates `H` as a monoid
-(`Representation.IsIrreducible.finrank_eq_one_of_mclosure_eq_top`). -/
+the group `H`, the subgroup `ρ.eigenSubgroup v` contains `S`, hence is everything
+(`Representation.IsIrreducible.finrank_eq_one_of_forall_exists_apply_eq_smul`). -/
 theorem IsIrreducible.finrank_eq_one_of_closure_eq_top {H : Type*} [Group H]
     {ρ : Representation k H V} (h : ρ.IsIrreducible) {S : Set H} (hS : Subgroup.closure S = ⊤)
     {v : V} (hv0 : v ≠ 0) (hv : ∀ s ∈ S, ∃ c : k, ρ s v = c • v) : finrank k V = 1 := by
-  refine h.finrank_eq_one_of_mclosure_eq_top (S := S ∪ S⁻¹) ?_ hv0 ?_
-  · rw [← Subgroup.closure_toSubmonoid, hS, Subgroup.top_toSubmonoid]
-  rintro s (hs | hs)
-  · exact hv s hs
-  -- `v` is an eigenvector of `ρ s⁻¹`, hence of its inverse `ρ s`
-  obtain ⟨c, hc⟩ := hv s⁻¹ hs
-  have h1 : c • ρ s v = v := by
-    rw [← map_smul, ← hc, ρ.self_inv_apply]
-  have hc0 : c ≠ 0 := by
-    rintro rfl
-    rw [zero_smul] at h1
-    exact hv0 h1.symm
-  exact ⟨c⁻¹, (eq_inv_smul_iff₀ hc0).2 h1⟩
+  have hle : Subgroup.closure S ≤ ρ.eigenSubgroup v :=
+    (Subgroup.closure_le _).2 fun s hs ↦ ρ.mem_eigenSubgroup_iff_exists_smul.2 (hv s hs)
+  exact h.finrank_eq_one_of_forall_exists_apply_eq_smul hv0 fun g ↦
+    ρ.mem_eigenSubgroup_iff_exists_smul.1 (hle (hS ▸ Subgroup.mem_top g))
 
 /-- **A representation spanned by common eigenvectors is semisimple**: it is the sum of the lines
 through them, which are irreducible subrepresentations. -/
