@@ -270,7 +270,8 @@ theorem invariantWeilDivisor_apply_of_notMem_range (a : Φ.Ray → ℤ)
     Φ.invariantWeilDivisor R a x = 0 := by
   simpa [invariantWeilDivisor] using Finsupp.mapDomain_of_notMem_range _ _ hx
 
-/-- The invariant Weil divisor of the indicator of a ray `ρ` is the prime divisor `D_ρ`. -/
+/-- The ray coefficient function `Pi.single ρ n` maps to the Weil divisor `n D_ρ`.
+For `n = 1`, this is the prime divisor `D_ρ`. -/
 @[simp]
 theorem invariantWeilDivisor_pi_single (ρ : Φ.Ray) (n : ℤ) :
     Φ.invariantWeilDivisor R (Pi.single ρ n) = Finsupp.single (Φ.rayGenericPoint R ρ) n := by
