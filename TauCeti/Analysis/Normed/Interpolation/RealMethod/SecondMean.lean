@@ -7,7 +7,6 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Basic
-import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 /-!
@@ -298,39 +297,9 @@ theorem meanENormSnd_indicator {s : Set ℝ} (hs : MeasurableSet s) (u : ℝ →
   congr 1 with t
   by_cases ht : t ∈ s <;> simp [ht]
 
-/-- For `1 ≤ p₀`, a strongly measurable intersection-valued function with finite first weighted
-norm is Bochner integrable in `X₀` on every interval `[a, b]` with `0 < a`, since the weight
-`t ^ (-θ)` is bounded away from zero there. -/
-theorem integrableOn_interFst_Icc (hp₀ : 1 ≤ p₀) (hu : AEStronglyMeasurable u multHaar)
-    (h₀ : C.meanENormFst θ p₀ u < ⊤) {a : ℝ} (ha : 0 < a) (b : ℝ) :
-    IntegrableOn (fun t ↦ C.interFst (u t)) (Icc a b) multHaar := by
-  have : IsFiniteMeasure (multHaar.restrict (Icc a b)) :=
-    isFiniteMeasure_restrict.2 (multHaar_Icc_lt_top ha b).ne
-  have hg : MemLp (fun t ↦ t ^ (-θ) * ‖C.interFst (u t)‖) p₀ multHaar :=
-    memLp_iff.2 (by rwa [meanENormFst_def] at h₀)
-  refine (((hg.restrict _).integrable hp₀).const_mul (max (a ^ θ) (b ^ θ))).mono'
-    (C.interFst.continuous.comp_aestronglyMeasurable hu).restrict ?_
-  filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht
-  exact Real.le_max_rpow_mul_rpow_neg_mul ha ht θ (norm_nonneg _)
-
-/-- For `1 ≤ p₁`, a strongly measurable intersection-valued function with finite second weighted
-norm is Bochner integrable in `X₁` on every interval `[a, b]` with `0 < a`, since the weight
-`t ^ (1 - θ)` is bounded away from zero there. -/
-theorem integrableOn_interSnd_Icc (hp₁ : 1 ≤ p₁) (hu : AEStronglyMeasurable u multHaar)
-    (h₁ : C.meanENormSnd θ p₁ u < ⊤) {a : ℝ} (ha : 0 < a) (b : ℝ) :
-    IntegrableOn (fun t ↦ C.interSnd (u t)) (Icc a b) multHaar := by
-  have : IsFiniteMeasure (multHaar.restrict (Icc a b)) :=
-    isFiniteMeasure_restrict.2 (multHaar_Icc_lt_top ha b).ne
-  have hg : MemLp (fun t ↦ t ^ (1 - θ) * ‖C.interSnd (u t)‖) p₁ multHaar :=
-    memLp_iff.2 (by rwa [meanENormSnd_def] at h₁)
-  refine (((hg.restrict _).integrable hp₁).const_mul (max (a ^ (θ - 1)) (b ^ (θ - 1)))).mono'
-    (C.interSnd.continuous.comp_aestronglyMeasurable hu).restrict ?_
-  filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht
-  simpa only [neg_sub] using Real.le_max_rpow_mul_rpow_neg_mul ha ht (θ - 1) (norm_nonneg _)
-
 /-- For a finite exponent `p₀`, the first weighted norm of the part of `u` outside
 `[1 / (n + 1), n + 1]` tends to zero as `n → ∞`. -/
-theorem tendsto_meanENormFst_indicator_compl_Icc (hp₀ : p₀ ≠ ⊤)
+private theorem tendsto_meanENormFst_indicator_compl_Icc (hp₀ : p₀ ≠ ⊤)
     (h₀ : C.meanENormFst θ p₀ u < ⊤) :
     Tendsto (fun n : ℕ ↦ C.meanENormFst θ p₀
       ((Icc ((n : ℝ) + 1)⁻¹ ((n : ℝ) + 1))ᶜ.indicator u)) atTop (𝓝 0) := by
@@ -343,7 +312,7 @@ theorem tendsto_meanENormFst_indicator_compl_Icc (hp₀ : p₀ ≠ ⊤)
 
 /-- For a finite exponent `p₁`, the second weighted norm of the part of `u` outside
 `[1 / (n + 1), n + 1]` tends to zero as `n → ∞`. -/
-theorem tendsto_meanENormSnd_indicator_compl_Icc (hp₁ : p₁ ≠ ⊤)
+private theorem tendsto_meanENormSnd_indicator_compl_Icc (hp₁ : p₁ ≠ ⊤)
     (h₁ : C.meanENormSnd θ p₁ u < ⊤) :
     Tendsto (fun n : ℕ ↦ C.meanENormSnd θ p₁
       ((Icc ((n : ℝ) + 1)⁻¹ ((n : ℝ) + 1))ᶜ.indicator u)) atTop (𝓝 0) := by
@@ -776,8 +745,12 @@ theorem exists_secondMean_sub_fstToSum_interFst_lt [CompleteSpace X₀] [Complet
     (gt_mem_nhds hε)).exists
   have hpos : (0 : ℝ) < ((n : ℝ) + 1)⁻¹ := by positivity
   obtain ⟨v, hv⟩ := exists_fstToSum_interFst_eq_integral
-    (integrableOn_interFst_Icc hp₀ hu.aestronglyMeasurable h₀ hpos _)
-    (integrableOn_interSnd_Icc hp₁ hu.aestronglyMeasurable h₁ hpos _)
+    (integrableOn_Icc_multHaar_of_memLp_rpow_mul_norm hp₀
+      (C.interFst.continuous.comp_aestronglyMeasurable hu.aestronglyMeasurable)
+      (memLp_iff.2 (by rwa [meanENormFst_def] at h₀)) hpos _)
+    (integrableOn_Icc_multHaar_of_memLp_rpow_mul_norm hp₁
+      (C.interSnd.continuous.comp_aestronglyMeasurable hu.aestronglyMeasurable)
+      (memLp_iff.2 (by rwa [meanENormSnd_def] at h₁)) hpos _)
   exact ⟨v, hv ▸ hn⟩
 
 end Density
