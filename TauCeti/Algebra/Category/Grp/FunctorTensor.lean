@@ -168,6 +168,9 @@ lemma assoc_naturality {K' : C ⥤ AddCommGrpCat.{w}} (α : M ⟶ M') (β : N �
         ((objectwiseTensor C).obj M').map (((objectwiseTensor C).map β).app K ≫
           ((objectwiseTensor C).obj N').map γ) :=
   hom_ext₃ fun c m n k ↦ by
+    -- `simp` rejects applications to `m ⊗ₜ n ⊗ₜ k` under `implicit` transparency because
+    -- `objectwiseTensor` is semireducible; `repeat first | rw [...]` normalizes order-independently
+    -- at default transparency.
     repeat first
       | rw [NatTrans.comp_app]
       | rw [ConcreteCategory.comp_apply]

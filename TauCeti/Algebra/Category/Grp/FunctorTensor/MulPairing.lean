@@ -51,6 +51,8 @@ local notation "U" => forget₂ RingCat AddCommGrpCat
 noncomputable def mulPairing (Φ : C ⥤ RingCat.{w}) :
     ((T).obj (Φ ⋙ U)).obj (Φ ⋙ U) ⟶ Φ ⋙ U where
   app c := AddCommGrpCat.ofHom (LinearMap.mul' ℤ (Φ.obj c)).toAddMonoidHom
+  -- Both sides evaluate on `a ⊗ₜ b` via `TensorProduct.map_tmul`, `LinearMap.mul'_apply`, and
+  -- `forget₂ RingCat AddCommGrpCat` to `Φ.map f a * Φ.map f b` and `Φ.map f (a * b)`.
   naturality _ _ f := AddCommGrpCat.tensor_hom_ext fun (a b : Φ.obj _) ↦
     (map_mul (Φ.map f).hom a b).symm
 
@@ -67,6 +69,9 @@ lemma mulPairing_naturality {Φ Ψ : C ⥤ RingCat.{w}} (η : Φ ⟶ Ψ) :
       ((T).obj (Ψ ⋙ U)).map (Functor.whiskerRight η U) ≫ Ψ.mulPairing =
       Φ.mulPairing ≫ Functor.whiskerRight η U :=
   objectwiseTensor.hom_ext fun c (a b : Φ.obj c) ↦ by
+    -- `simp` rejects applications to `a ⊗ₜ b` under `implicit` transparency because
+    -- `objectwiseTensor` is semireducible; `repeat first | rw [...]` normalizes
+    -- order-independently.
     repeat first
       | rw [NatTrans.comp_app]
       | rw [ConcreteCategory.comp_apply]
