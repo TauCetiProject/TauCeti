@@ -365,16 +365,17 @@ theorem injective_coprodMapIncl (f : E →L[𝕜] E) {p₁ p₂ : Submodule 𝕜
   set u := (mapIncl p₁ q₁ s : Completion (E ⊗[𝕜] F))
   set v := (mapIncl p₂ q₂ t : Completion (E ⊗[𝕜] F))
   have huv : u + v = 0 := by rwa [coprodMapIncl_apply] at h
-  -- `f ⊗ 1` acts by `α` on `u` and by `β` on `v = -u`.
+  -- `f ⊗ 1` acts by `α` on `u` and by `β` on `v`.
+  have hfu : mapLCompletion f (ContinuousLinearMap.id 𝕜 F) u = α • u := by
+    simpa only [mul_one] using mapLCompletion_coe_mapIncl (g := ContinuousLinearMap.id 𝕜 F)
+      (fun x hx ↦ Module.End.mem_eigenspace_iff.1 (hp₁ hx)) (β := 1) (fun y _ ↦ by simp) s
+  have hfv : mapLCompletion f (ContinuousLinearMap.id 𝕜 F) v = β • v := by
+    simpa only [mul_one] using mapLCompletion_coe_mapIncl (g := ContinuousLinearMap.id 𝕜 F)
+      (fun x hx ↦ Module.End.mem_eigenspace_iff.1 (hp₂ hx)) (β := 1) (fun y _ ↦ by simp) t
   have hfuv : α • u + β • v = 0 := by
-    have := congrArg (mapLCompletion f (ContinuousLinearMap.id 𝕜 F)) huv
-    rwa [_root_.map_add,
-      mapLCompletion_coe_mapIncl (fun x hx ↦ Module.End.mem_eigenspace_iff.1 (hp₁ hx)) (β := 1)
-        (fun y _ ↦ by simp),
-      mapLCompletion_coe_mapIncl (fun x hx ↦ Module.End.mem_eigenspace_iff.1 (hp₂ hx)) (β := 1)
-        (fun y _ ↦ by simp), _root_.map_zero, mul_one, mul_one] at this
-  rw [eq_neg_of_add_eq_zero_right huv, smul_neg, ← sub_eq_add_neg, ← sub_smul] at hfuv
-  have hu : u = 0 := (smul_eq_zero.1 hfuv).resolve_left (sub_ne_zero.2 hαβ)
+    rw [← hfu, ← hfv, ← _root_.map_add, huv, _root_.map_zero]
+  have hαβu : (α - β) • u = 0 := by linear_combination (norm := module) hfuv - β • huv
+  have hu : u = 0 := (smul_eq_zero.1 hαβu).resolve_left (sub_ne_zero.2 hαβ)
   have hv : v = 0 := by rwa [hu, zero_add] at huv
   exact Prod.ext
     ((Completion.toComplₗᵢ.comp (mapInclIsometry p₁ q₁)).isometry.injective (by simpa [u] using hu))

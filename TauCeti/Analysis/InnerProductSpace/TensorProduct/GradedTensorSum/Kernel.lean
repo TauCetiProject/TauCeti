@@ -178,9 +178,9 @@ private def kerEvenIncl :=
       (by norm_num))
 
 private theorem injective_kerEvenIncl :
-    Function.Injective (kerEvenIncl hΓ hΓ2 hΓb (c := c) (mu := mu) (Γ' := Γ')) := fun _ _ h ↦
-  injective_coprodMapIncl Γ (by norm_num : (1 : 𝕜) ≠ -1) inf_le_right inf_le_right
-    (congrArg Subtype.val h)
+    Function.Injective (kerEvenIncl hΓ hΓ2 hΓb (c := c) (mu := mu) (Γ' := Γ')) := by
+  rw [← LinearMap.ker_eq_bot, kerEvenIncl, LinearMap.ker_codRestrict, LinearMap.ker_eq_bot]
+  exact injective_coprodMapIncl Γ (by norm_num : (1 : 𝕜) ≠ -1) inf_le_right inf_le_right
 
 /-- The inclusion of `((ker S)₋ ⊗ (ker T)₊) × ((ker S)₊ ⊗ (ker T)₋)` into the odd part of
 `ker D`. -/
@@ -191,9 +191,9 @@ private def kerOddIncl :=
       (β₂ := -1) (by norm_num) (by norm_num))
 
 private theorem injective_kerOddIncl :
-    Function.Injective (kerOddIncl hΓ hΓ2 hΓb (c := c) (mu := mu) (Γ' := Γ')) := fun _ _ h ↦
-  injective_coprodMapIncl Γ (by norm_num : (-1 : 𝕜) ≠ 1) inf_le_right inf_le_right
-    (congrArg Subtype.val h)
+    Function.Injective (kerOddIncl hΓ hΓ2 hΓb (c := c) (mu := mu) (Γ' := Γ')) := by
+  rw [← LinearMap.ker_eq_bot, kerOddIncl, LinearMap.ker_codRestrict, LinearMap.ker_eq_bot]
+  exact injective_coprodMapIncl Γ (by norm_num : (-1 : 𝕜) ≠ 1) inf_le_right inf_le_right
 
 variable (hΓ'2 : Γ' * Γ' = 1) (hΓ'c : ∀ j l, ⟪c l, Γ' (c j)⟫_𝕜 ≠ 0 → mu l = -mu j)
   [FiniteDimensional 𝕜 (b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker]
@@ -313,14 +313,6 @@ section HermitianDilation
 
 variable {V₀ V₁ W₀ W₁ : Type*} [NormedAddCommGroup V₀] [InnerProductSpace 𝕜 V₀] [CompleteSpace V₀]
   [NormedAddCommGroup V₁] [InnerProductSpace 𝕜 V₁] [CompleteSpace V₁]
-
-omit [CompleteSpace V₁] in
-/-- `ker A` and `ker A†` are finite-dimensional when the kernel of the Hermitian dilation is. -/
-private theorem finiteDimensional_ker_and_ker_adjoint {A : V₀ →ₗ.[𝕜] V₁}
-    [FiniteDimensional 𝕜 A.hermitianDilation.ker] :
-    FiniteDimensional 𝕜 A.ker ∧ FiniteDimensional 𝕜 A†.ker :=
-  ⟨A.kerHermitianDilationEvenEquiv.symm.finiteDimensional,
-    A.kerHermitianDilationOddEquiv.symm.finiteDimensional⟩
 
 section Diagonal
 
@@ -471,8 +463,10 @@ theorem finrank_ker_gradedTensorSum_inf_eigenspace_one_of_hermitianDilation :
           ((ContinuousLinearMap.id 𝕜 W₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 W₁)) :
             End 𝕜 (Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)))) 1) =
       finrank 𝕜 A.ker * finrank 𝕜 B.ker + finrank 𝕜 A†.ker * finrank 𝕜 B†.ker := by
-  obtain ⟨_, _⟩ := finiteDimensional_ker_and_ker_adjoint (A := A)
-  obtain ⟨_, _⟩ := finiteDimensional_ker_and_ker_adjoint (A := B)
+  have := A.finiteDimensional_ker_of_hermitianDilation
+  have := A.finiteDimensional_ker_adjoint_of_hermitianDilation
+  have := B.finiteDimensional_ker_of_hermitianDilation
+  have := B.finiteDimensional_ker_adjoint_of_hermitianDilation
   rw [← (gradedTensorSumKerEvenEquivOfHermitianDilation hA hAd hB hBd hb hc).finrank_eq,
     finrank_prod, finrank_tensorProduct, finrank_tensorProduct]
 
@@ -486,8 +480,10 @@ theorem finrank_ker_gradedTensorSum_inf_eigenspace_neg_one_of_hermitianDilation 
           ((ContinuousLinearMap.id 𝕜 W₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 W₁)) :
             End 𝕜 (Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)))) (-1)) =
       finrank 𝕜 A†.ker * finrank 𝕜 B.ker + finrank 𝕜 A.ker * finrank 𝕜 B†.ker := by
-  obtain ⟨_, _⟩ := finiteDimensional_ker_and_ker_adjoint (A := A)
-  obtain ⟨_, _⟩ := finiteDimensional_ker_and_ker_adjoint (A := B)
+  have := A.finiteDimensional_ker_of_hermitianDilation
+  have := A.finiteDimensional_ker_adjoint_of_hermitianDilation
+  have := B.finiteDimensional_ker_of_hermitianDilation
+  have := B.finiteDimensional_ker_adjoint_of_hermitianDilation
   rw [← (gradedTensorSumKerOddEquivOfHermitianDilation hA hAd hB hBd hb hc).finrank_eq,
     finrank_prod, finrank_tensorProduct, finrank_tensorProduct]
 

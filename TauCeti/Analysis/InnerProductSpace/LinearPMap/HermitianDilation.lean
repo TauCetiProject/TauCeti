@@ -62,7 +62,9 @@ For bounded operators between finite-dimensional spaces the same block matrix is
   `LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero`: so `Γ` only connects eigenvectors of
   `D_T` with opposite eigenvalues.
 * `LinearPMap.kerHermitianDilationEvenEquiv`, `LinearPMap.kerHermitianDilationOddEquiv`: the even
-  and odd parts of `ker D_T` are `ker T` and `ker T†`;
+  and odd parts of `ker D_T` are `ker T` and `ker T†`, so these are finite-dimensional when
+  `ker D_T` is (`LinearPMap.finiteDimensional_ker_of_hermitianDilation`,
+  `LinearPMap.finiteDimensional_ker_adjoint_of_hermitianDilation`);
   `LinearPMap.finrank_ker_hermitianDilation_inf_eigenspace_one` and
   `LinearPMap.finrank_ker_hermitianDilation_inf_eigenspace_neg_one`: so the difference of their
   dimensions is the index of `T` when `T` has closed range.
@@ -466,6 +468,18 @@ theorem coe_kerHermitianDilationOddEquiv_apply (y : T†.ker) :
   rw [kerHermitianDilationOddEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
     Submodule.coe_equivMapOfInjective_apply]
   simp
+
+omit [CompleteSpace F] in
+/-- `ker T` is finite-dimensional when the kernel of the Hermitian dilation is. -/
+theorem finiteDimensional_ker_of_hermitianDilation [FiniteDimensional 𝕜 T.hermitianDilation.ker] :
+    FiniteDimensional 𝕜 T.ker :=
+  T.kerHermitianDilationEvenEquiv.symm.finiteDimensional
+
+omit [CompleteSpace F] in
+/-- `ker T†` is finite-dimensional when the kernel of the Hermitian dilation is. -/
+theorem finiteDimensional_ker_adjoint_of_hermitianDilation
+    [FiniteDimensional 𝕜 T.hermitianDilation.ker] : FiniteDimensional 𝕜 T†.ker :=
+  T.kerHermitianDilationOddEquiv.symm.finiteDimensional
 
 omit [CompleteSpace F] in
 /-- The even part of the kernel of the Hermitian dilation has the dimension of `ker T`. -/
