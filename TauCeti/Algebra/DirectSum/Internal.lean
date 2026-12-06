@@ -951,7 +951,7 @@ at `0`, and closed under addition holds on all of `M`. -/
 @[elab_as_elim]
 theorem DirectSum.IsInternal.induction {R M ι : Type*} [Semiring R] [AddCommMonoid M]
     [Module R M] [DecidableEq ι] {V : ι → Submodule R M} (hV : DirectSum.IsInternal V)
-    {p : M → Prop} (mem : ∀ i, ∀ v ∈ V i, p v) (zero : p 0)
-    (add : ∀ x y, p x → p y → p (x + y)) (x : M) : p x :=
-  Submodule.iSup_induction V (motive := p) (hV.submodule_iSup_eq_top ▸ Submodule.mem_top)
+    {motive : M → Prop} (mem : ∀ i, ∀ v ∈ V i, motive v) (zero : motive 0)
+    (add : ∀ x y, motive x → motive y → motive (x + y)) (x : M) : motive x :=
+  Submodule.iSup_induction V (motive := motive) (hV.submodule_iSup_eq_top ▸ Submodule.mem_top)
     mem zero add
