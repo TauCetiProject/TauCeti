@@ -32,6 +32,8 @@ Marcinkiewicz). This file records its elementary arithmetic.
 * `TauCeti.exists_inv_eq_of_mem_Ioo`: conversely, every `s` strictly between `s₀` and `s₁` is
   interpolated with some `0 < θ < 1`.
 * `TauCeti.eq_top_iff_of_inv_eq`: for `0 < θ < 1`, `s = ∞` exactly when `s₀ = s₁ = ∞`.
+* `TauCeti.mem_Icc_and_ne_top_of_inv_eq`: for `s₀ ≤ s₁`, `s₀ < ∞` and `0 < θ < 1`, `s` lies in
+  `[s₀, s₁]` and is finite.
 * `TauCeti.one_le_of_inv_eq`: interpolating exponents in `[1, ∞]` stays in `[1, ∞]`.
 * `TauCeti.inv_conjExponent_eq_of_inv_eq`: the conjugate exponents interpolate in the same way.
 * `TauCeti.exists_slope_of_inv_eq`: for `0 < θ < 1`, the exponents `(1 - t) / s₀ + t / s₁` along
@@ -165,6 +167,14 @@ theorem eq_top_iff_of_inv_eq (hθ : θ ∈ Set.Ioo (0 : ℝ) 1)
     s = ∞ ↔ s₀ = ∞ ∧ s₁ = ∞ := by
   rw [← ENNReal.inv_eq_zero, hs]
   simp [hθ.1.not_ge, hθ.2.not_ge]
+
+/-- For `s₀ ≤ s₁` with `s₀` finite and `0 < θ < 1`, the interpolated exponent
+`1 / s = (1 - θ) / s₀ + θ / s₁` lies in `[s₀, s₁]` and is finite. -/
+theorem mem_Icc_and_ne_top_of_inv_eq (h : s₀ ≤ s₁) (hs₀ : s₀ ≠ ∞) (hθ : θ ∈ Set.Ioo (0 : ℝ) 1)
+    (hs : s⁻¹ = ENNReal.ofReal (1 - θ) * s₀⁻¹ + ENNReal.ofReal θ * s₁⁻¹) :
+    s ∈ Set.Icc s₀ s₁ ∧ s ≠ ∞ :=
+  ⟨Set.uIcc_of_le h ▸ mem_uIcc_of_inv_eq (Set.Ioo_subset_Icc_self hθ) hs,
+    fun h' => hs₀ ((eq_top_iff_of_inv_eq hθ hs).1 h').1⟩
 
 /-- Interpolating between exponents in `[1, ∞]` gives an exponent in `[1, ∞]`. -/
 theorem one_le_of_inv_eq (hs₀ : 1 ≤ s₀) (hs₁ : 1 ≤ s₁) (hθ : θ ∈ Set.Icc (0 : ℝ) 1)
