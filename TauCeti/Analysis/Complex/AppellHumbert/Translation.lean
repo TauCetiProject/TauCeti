@@ -257,8 +257,8 @@ theorem riemannChar_zsmul_apply (n : ℤ) (a : V) (l : L) :
 /-- If `n • a ∈ L`, then every value of the Riemann character at `a` is an `n`-th root of unity. -/
 theorem riemannChar_apply_pow_eq_one_of_nsmul_mem {n : ℕ} {a : V} (ha : n • a ∈ L) (l : L) :
     D.riemannChar a l ^ n = 1 := by
-  rw [← AddChar.map_nsmul_eq_pow, ← natCast_zsmul, ← D.riemannChar_zsmul_apply, natCast_zsmul,
-    D.riemannChar_eq_one_of_mem ha, _root_.one_apply]
+  rw [← AddChar.map_nsmul_eq_pow]
+  simpa [D.riemannChar_eq_one_of_mem ha] using (D.riemannChar_zsmul_apply n a l).symm
 
 /-- The Riemann character of `n • D` at `a` is the Riemann character of `D` at `n • a`. -/
 @[simp]
@@ -469,16 +469,13 @@ theorem twistedTranslate_add_two_mul_nsmul_of_mem_thetaSpace (hf : f ∈ D.theta
     rw [D.semichar_apply_nsmul, pow_mul, hχ, one_pow]
   have hphase : exp ((π : ℂ) * I * (D.riemannForm u m : ℂ)) = 1 := by
     have hE : D.riemannForm u m = 2 * D.riemannForm (N • u) l := by
-      have hmR : (m : V) = (2 * N : ℝ) • (l : V) := by
-        simp [hm, ← Nat.cast_smul_eq_nsmul ℝ]
-      have hNuR : N • u = (N : ℝ) • u := (Nat.cast_smul_eq_nsmul ℝ N u).symm
-      rw [hmR, hNuR, map_smul, map_smul, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul]
+      simp [hm, ← Nat.cast_smul_eq_nsmul ℝ, map_smul]
       ring
     obtain ⟨k, hk⟩ := D.exists_riemannForm_eq_intCast ⟨N • u, hNu⟩ l
     rw [hE, hk, Complex.exp_eq_one_iff]
     exact ⟨k, by push_cast; ring⟩
-  rw [← hm, twistedTranslate_add_eq_smul_of_mem_thetaSpace hf u m, hphase, hsem,
-    Circle.coe_one, mul_one, one_smul]
+  rw [← hm, twistedTranslate_add_eq_smul_of_mem_thetaSpace hf u m]
+  simp [hphase, hsem]
 
 /-- If the semicharacter of `D` has square `1`, `f ∈ D.thetaSpace`, and `n • u ∈ L` (`n : ℤ`),
 then the integer dilation `z ↦ D.twistedTranslate u f (n • z)` is a theta function of
@@ -503,12 +500,11 @@ theorem twistedTranslate_comp_zsmul_mem_thetaSpace (hf : f ∈ D.thetaSpace)
     have hD : D.form (n • v) (n • w) = (n : ℂ) ^ 2 * D.form v w := by
       have hv : n • v = (n : ℝ) • v := (Int.cast_smul_eq_zsmul ℝ n v).symm
       have hw : n • w = (n : ℂ) • w := (Int.cast_smul_eq_zsmul ℂ n w).symm
-      rw [hv, hw, map_smul, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
-        Complex.real_smul]
-      push_cast
+      simp [hv, hw, map_smul]
       ring
     have hsq : ((n.natAbs ^ 2 : ℕ) : ℂ) = (n : ℂ) ^ 2 := by
-      rw [Nat.cast_pow, ← Int.cast_natCast, ← Int.cast_pow, Int.natAbs_sq, Int.cast_pow]
+      rw [← Int.cast_pow, ← Int.natAbs_sq]
+      norm_cast
     simp only [form_nsmul, Dtu, form_add_ofAddChar, FunLike.coe_smul, Pi.smul_apply, hD]
     simp only [nsmul_eq_mul, hsq]
   have hrcu : D.riemannChar u (n • l) = 1 := by

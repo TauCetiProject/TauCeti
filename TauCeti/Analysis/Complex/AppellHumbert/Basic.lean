@@ -495,10 +495,7 @@ theorem semichar_apply_nsmul (n : ℕ) (l : L) : D.semichar (n • l) = D.semich
   induction n with
   | zero => simp
   | succ k ih =>
-    have hk : ((k • l : L) : V) = (k : ℝ) • (l : V) := by
-      simp [Nat.cast_smul_eq_nsmul]
-    rw [succ_nsmul, D.semichar_add_eq_circleExp_mul, hk, map_smul, LinearMap.smul_apply,
-      D.riemannForm_self, smul_zero, mul_zero, Circle.exp_zero, one_mul, ih, pow_succ]
+    simp [succ_nsmul, D.semichar_add_eq_circleExp_mul, ← Nat.cast_smul_eq_nsmul ℝ, ih, pow_succ]
 
 /-- The semicharacter at `n • l` (`n : ℤ`) is `D.semichar l ^ n`. -/
 @[simp]
@@ -511,13 +508,14 @@ theorem semichar_apply_zsmul (n : ℤ) (l : L) : D.semichar (n • l) = D.semich
 integer `n`. -/
 theorem semichar_apply_zsmul_eq_pow_natAbs_sq {l : L} (hsq : D.semichar l ^ 2 = 1) (n : ℤ) :
     D.semichar (n • l) = D.semichar l ^ (n.natAbs ^ 2) := by
-  rw [D.semichar_apply_zsmul]
-  have hpar : Even (((n.natAbs ^ 2 : ℕ) : ℤ) - n) := by
-    rw [Nat.cast_pow, Int.natAbs_sq]
+  -- `n.natAbs ^ 2 = n ^ 2` and `n` have the same parity, and `D.semichar l` has order dividing
+  -- `2`, so only the parity of the exponent matters.
+  obtain ⟨r, hr⟩ : Even (((n.natAbs ^ 2 : ℕ) : ℤ) - n) := by
+    push_cast [Int.natAbs_sq]
     exact Int.even_sub.mpr (by simp [Int.even_pow])
-  obtain ⟨r, hr⟩ := hpar
-  have heq : ((n.natAbs ^ 2 : ℕ) : ℤ) = n + 2 * r := by linarith
-  rw [← zpow_natCast, heq, zpow_add, zpow_mul, zpow_two, ← sq, hsq, one_zpow, mul_one]
+  rw [D.semichar_apply_zsmul, ← zpow_natCast, show ((n.natAbs ^ 2 : ℕ) : ℤ) = n + 2 * r by linarith,
+    zpow_add, zpow_mul]
+  simp [hsq]
 
 /-- **The Riemann form is integral on `L`**: for `l, m ∈ L`, `E (l, m)` is an integer. Comparing
 `χ (l + m)` with `χ (m + l)` gives `exp (2πi E (l, m)) = 1`. -/
