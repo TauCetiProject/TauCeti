@@ -14,7 +14,7 @@ public import TauCeti.NumberTheory.Modular.CosetTriple
 public import TauCeti.NumberTheory.Modular.Invariants
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Projective.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Wohlfahrt
-import TauCeti.Data.Multiset.Replicate
+import TauCeti.GroupTheory.GroupAction.Orbit.CycleType
 import TauCeti.GroupTheory.Perm.Partition
 import TauCeti.NumberTheory.LcmUpto
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Obstructions
@@ -36,8 +36,9 @@ numbering and is a conjugacy invariant. For `Γ ≤ SL(2, ℤ)` the strict level
 level of its image in `PSL(2, ℤ)` or twice it, with equality when `-1 ∈ Γ`. The image of `Γ(N)`
 has general level `N`, although for `N ≥ 3` it does not contain `-1`.
 
-For a normal subgroup `Γ'`, a power `σinf ^ m` fixing one coset fixes them all, so every cusp of
-`Γ'` has width the general level, and the cusps number `n / N`. In particular the `n` cosets of the
+For a normal subgroup `Γ'`, `σinf` is the left-regular image of `T` in the quotient group
+`PSL(2, ℤ) ⧸ Γ'`, so all its cycles have the same length, the general level: every cusp of `Γ'`
+has width the general level `N`, and the cusps number `n / N`. In particular the `n` cosets of the
 image of `Γ(N)` fall into `n / N` cusps, each of width `N`.
 
 The general level is the modulus of Wohlfahrt's theorem for the full preimage: `±Γ'` is a
@@ -227,31 +228,31 @@ section Normal
 
 variable [Γ'.Normal]
 
-/-- **Every cusp of a normal subgroup has width the general level**: for normal `Γ'`, every cycle
-of `σinf` has length `generalLevel Γ' e`. -/
-theorem minimalPeriod_permT_eq_generalLevel_of_normal (i : Fin n) :
-    Function.minimalPeriod (permT Γ' e) i = generalLevel Γ' e := by
-  refine Nat.dvd_right_iff_eq.mp fun j ↦ ?_
-  -- `σinf ^ j` fixes the coset of `g` exactly when `g⁻¹ Tʲ g ∈ Γ'`, that is when `Tʲ ∈ Γ'`
-  have hfix (g : PSL(2, ℤ)) : (permT Γ' e ^ j) (e g) = e g ↔ (T : PSL(2, ℤ)) ^ j ∈ Γ' := by
-    rw [permT_pow_apply_eq_iff, mul_assoc, ‹Γ'.Normal›.mem_comm_iff, mul_inv_cancel_right]
+/-- For normal `Γ'`, `σinf` is the left-regular image of `T` in the quotient group
+`PSL(2, ℤ) ⧸ Γ'`. -/
+private theorem permT_eq_permutationRepresentation_of_normal :
+    permT Γ' e = permutationRepresentation e ((T : PSL(2, ℤ)) : PSL(2, ℤ) ⧸ Γ') := by
+  ext i
   obtain ⟨q, rfl⟩ := e.surjective i
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-  rw [← Function.isPeriodicPt_iff_minimalPeriod_dvd, generalLevel_def,
-    orderOf_dvd_iff_pow_eq_one, Function.IsPeriodicPt, Function.IsFixedPt, Perm.iterate_eq_pow,
-    hfix, Perm.ext_iff, e.surjective.forall, QuotientGroup.mk_surjective.forall]
-  simp only [Perm.one_apply, hfix]
-  exact ⟨fun h _ ↦ h, fun h ↦ h 1⟩
+  simp [permT, permutationRepresentation_apply, MulAction.Quotient.smul_mk]
 
 /-- **The cusp widths of a normal subgroup**: `n / N` cusps, each of width the general level `N`. -/
 theorem cuspWidths_eq_replicate_of_normal :
     cuspWidths Γ' e = Multiset.replicate (n / generalLevel Γ' e) (generalLevel Γ' e) := by
-  have h : ∀ w ∈ cuspWidths Γ' e, w = generalLevel Γ' e := by
-    intro w hw
-    obtain ⟨i, rfl⟩ := Perm.mem_fullCycleType_iff.mp ((cuspWidths_def Γ' e) ▸ hw)
-    exact minimalPeriod_permT_eq_generalLevel_of_normal Γ' e i
-  rw [Multiset.eq_replicate_sum_div_of_forall_eq h
-    fun h0 ↦ (pos_of_mem_cuspWidths Γ' e h0).ne rfl, sum_cuspWidths]
+  rw [cuspWidths_def, generalLevel_def, permT_eq_permutationRepresentation_of_normal,
+    fullCycleType_permutationRepresentation, Fintype.card_fin,
+    orderOf_injective _ (permutationRepresentation_injective e)]
+
+/-- **Every cusp of a normal subgroup has width the general level**: for normal `Γ'`, every cycle
+of `σinf` has length `generalLevel Γ' e`. -/
+theorem minimalPeriod_permT_eq_generalLevel_of_normal (i : Fin n) :
+    Function.minimalPeriod (permT Γ' e) i = generalLevel Γ' e := by
+  have h : Function.minimalPeriod (permT Γ' e) i ∈ cuspWidths Γ' e := by
+    rw [cuspWidths_def]
+    exact Perm.mem_fullCycleType_iff.mpr ⟨i, rfl⟩
+  rw [cuspWidths_eq_replicate_of_normal] at h
+  exact Multiset.eq_of_mem_replicate h
 
 /-- A normal subgroup of index `n` and general level `N` has `n / N` cusps: `N ε∞ = n`. -/
 theorem generalLevel_mul_cuspCount_of_normal : generalLevel Γ' e * cuspCount Γ' e = n := by

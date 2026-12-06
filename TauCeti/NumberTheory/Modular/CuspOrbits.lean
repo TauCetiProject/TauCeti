@@ -27,7 +27,8 @@ The coset `g Γ'` is sent to the cusp orbit of `g⁻¹ • ∞`
 surjective, and two cosets have the same image exactly when they lie in one orbit of the powers of
 `T`: if `h g'⁻¹ • ∞ = g⁻¹ • ∞` with `h ∈ ±Γ'`, then `g h g'⁻¹` fixes `∞`, so it is `±Tʲ`, and
 `g' Γ' = T⁻ʲ g Γ'`. The orbits of the powers of `T` on the cosets are the cycles of `σinf`, so
-the cycles of `σinf` are in bijection with the cusp orbits.
+the cycles of `σinf` are in bijection with the cusp orbits
+(`TauCeti.ModularGroup.cyclesEquivCuspOrbit`).
 
 For the image `Gamma0Projective N` of `Γ₀(N)` this makes the cusp widths explicit. The cycle of
 `σinf` through the coset of `σ⁻¹` is the cusp `σ ∞ = a / c`, of width `N / gcd(N, c²)`, and two
@@ -41,15 +42,19 @@ a divisor of `N` and `u` a unit modulo `gcd(g, N / g)` (`TauCeti.gamma0CuspLabel
   a power of `T` carries one to the other.
 * `TauCeti.ModularGroup.cuspOrbitOfCoset_eq_iff`: two cosets have the same cusp orbit exactly
   when a power of `T` carries one to the other.
+* `TauCeti.ModularGroup.cyclesEquivCuspOrbit`: the cycles of `σinf` are in bijection with the
+  cusp orbits of the image of `±Γ'` in `PSL(2, ℝ)`.
 * `TauCeti.ModularGroup.cuspCount_eq_card_cuspOrbit`: the number of cusps is the number of cusp
   orbits of the image of `±Γ'` in `PSL(2, ℝ)`.
 * `TauCeti.ModularGroup.cuspCount_eq_card_cuspOrbits`: the number of cusps is the number of
   Mathlib's cusp orbits of the image of `±Γ'` in `GL(2, ℝ)`.
-* `TauCeti.ModularGroup.minimalPeriod_permT_Gamma0Projective`: for `Gamma0Projective N`, the
-  cycle of `σinf` through the coset of `σ⁻¹` has length `N / gcd(N, c²)`, for `c` the lower-left
-  entry of `σ`.
+* `TauCeti.ModularGroup.minimalPeriod_permT_Gamma0Projective_eq_cuspWidthGamma0`: for
+  `Gamma0Projective N`, the cycle of `σinf` through the coset of `σ⁻¹` has length
+  `N / gcd(N, c²)`, for `c` the lower-left entry of `σ`.
 * `TauCeti.ModularGroup.sameCycle_permT_Gamma0Projective_iff`: two cosets of `Gamma0Projective N`
   lie in one cycle of `σinf` exactly when their cusps have the same label.
+* `TauCeti.ModularGroup.cyclesEquivGamma0CuspLabel`: the cycles of `σinf` on the cosets of
+  `Gamma0Projective N` are in bijection with the cusp labels.
 * `TauCeti.ModularGroup.cuspWidths_Gamma0Projective`: the cusp widths of `Gamma0Projective N` are
   `φ(gcd(g, N / g))` copies of `N / (g · gcd(g, N / g))` for each divisor `g` of `N`.
 * `TauCeti.ModularGroup.cuspWidths_Gamma0Projective_of_prime`: `Gamma0Projective p` has cusp
@@ -150,6 +155,25 @@ theorem cuspOrbitOfCoset_surjective : Function.Surjective (cuspOrbitOfCoset Γ')
   (Γ'.liftSL.cuspOrbitOfSL2Z_surjective C).elim fun γ hγ ↦
     ⟨((γ⁻¹ : SL(2, ℤ)) : PSL(2, ℤ)), by rw [cuspOrbitOfCoset_mk, inv_inv, hγ]⟩
 
+/-- **The cycles of `σinf` are the cusp orbits**: the cycle of `σinf` through the coset numbered
+`i` goes to the cusp orbit of that coset (`TauCeti.ModularGroup.cyclesEquivCuspOrbit_mk`). -/
+noncomputable def cyclesEquivCuspOrbit (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n) :
+    Quotient (Perm.SameCycle.setoid (permT Γ' e)) ≃ (Γ'.liftSL.map sl2zToPSL2R).CuspOrbit :=
+  (Quotient.congrRight fun i i' ↦ by
+      rw [Setoid.ker_def, Function.comp_apply, Function.comp_apply, cuspOrbitOfCoset_eq_iff,
+        ← sameCycle_permT_iff, e.apply_symm_apply, e.apply_symm_apply]
+      -- the relation of `Equiv.Perm.SameCycle.setoid` is `Equiv.Perm.SameCycle` by definition
+      exact Iff.rfl).trans
+    (Setoid.quotientKerEquivOfSurjective _
+      ((cuspOrbitOfCoset_surjective Γ').comp e.symm.surjective))
+
+/-- The cycle of `σinf` through the coset numbered `i` goes to the cusp orbit of that coset. -/
+@[simp]
+theorem cyclesEquivCuspOrbit_mk (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n) (i : Fin n) :
+    cyclesEquivCuspOrbit Γ' e (Quotient.mk _ i) = cuspOrbitOfCoset Γ' (e.symm i) := by
+  rw [cyclesEquivCuspOrbit]
+  rfl
+
 omit [Γ'.FiniteIndex]
 
 /-- **The cusps are the cusp orbits.** The number of cusps of `Γ'`, the number of cycles of
@@ -158,13 +182,7 @@ theorem cuspCount_eq_card_cuspOrbit (e : PSL(2, ℤ) ⧸ Γ' ≃ Fin n) :
     cuspCount Γ' e = Nat.card (Γ'.liftSL.map sl2zToPSL2R).CuspOrbit := by
   have : Finite (PSL(2, ℤ) ⧸ Γ') := .of_equiv _ e.symm
   have : Γ'.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
-  rw [cuspCount_def, orbitCount_def, ← Nat.card_congr (Setoid.quotientKerEquivOfSurjective _
-    ((cuspOrbitOfCoset_surjective Γ').comp e.symm.surjective))]
-  refine Nat.card_congr (Quotient.congrRight fun i i' ↦ ?_)
-  rw [Setoid.ker_def, Function.comp_apply, Function.comp_apply, cuspOrbitOfCoset_eq_iff,
-    ← sameCycle_permT_iff, e.apply_symm_apply, e.apply_symm_apply]
-  -- the relation of `Equiv.Perm.SameCycle.setoid` is `Equiv.Perm.SameCycle` by definition
-  exact Iff.rfl
+  rw [cuspCount_def, orbitCount_def, Nat.card_congr (cyclesEquivCuspOrbit Γ' e)]
 
 /-- **The cusps are Mathlib's cusp orbits.** The number of cusps of `Γ'`, the number of cycles of
 `σinf`, is the number of cusp orbits `CuspOrbits` of the image of `±Γ'` in `GL(2, ℝ)`. -/
@@ -185,7 +203,7 @@ variable {N : ℕ} [NeZero N] (e : PSL(2, ℤ) ⧸ Gamma0Projective N ≃ Fin n)
 /-- **The width of the cusp `σ ∞` of `Gamma0Projective N`.** The cycle of `σinf` through the
 coset of `σ⁻¹` has length `cuspWidthGamma0 N σ = N / gcd(N, c²)`, for `c` the lower-left entry of
 `σ`. -/
-theorem minimalPeriod_permT_Gamma0Projective (σ : SL(2, ℤ)) :
+theorem minimalPeriod_permT_Gamma0Projective_eq_cuspWidthGamma0 (σ : SL(2, ℤ)) :
     Function.minimalPeriod (permT _ e) (e ((σ⁻¹ : SL(2, ℤ)) : PSL(2, ℤ))) =
       cuspWidthGamma0 N σ := by
   refine Nat.dvd_right_iff_eq.mp fun j ↦ ?_
@@ -208,6 +226,31 @@ theorem sameCycle_permT_Gamma0Projective_iff (γ γ' : SL(2, ℤ)) :
     gamma0CuspLabel_eq_iff, Subgroup.cuspOrbitOfSL2Z_eq_iff, Subgroup.cuspOrbitOfSL2Z_eq_iff,
     liftSL_Gamma0Projective]
 
+/-- **The cycles of `σinf` on the cosets of `Gamma0Projective N` are the cusp labels**: the
+cycle through the coset of `γ` goes to the label of the cusp `γ⁻¹ ∞` of `Γ₀(N)`
+(`TauCeti.ModularGroup.cyclesEquivGamma0CuspLabel_mk`). -/
+noncomputable def cyclesEquivGamma0CuspLabel :
+    Quotient (Perm.SameCycle.setoid (permT _ e)) ≃
+      Σ g : N.divisors, (ZMod (Nat.gcd g (N / g)))ˣ :=
+  (cyclesEquivCuspOrbit _ e).trans <|
+    (Equiv.cast (by rw [liftSL_Gamma0Projective])).trans (gamma0CuspOrbitEquiv N)
+
+/-- The cycle of `σinf` through the coset of `γ` goes to the label of the cusp `γ⁻¹ ∞`. -/
+@[simp]
+theorem cyclesEquivGamma0CuspLabel_mk (γ : SL(2, ℤ)) :
+    cyclesEquivGamma0CuspLabel e (Quotient.mk _ (e (γ : PSL(2, ℤ)))) = gamma0CuspLabel N γ⁻¹ := by
+  -- the cusp orbit of the lift of `Gamma0Projective N` is carried to that of `Γ₀(N)` along
+  -- `liftSL_Gamma0Projective`
+  have h (H : Subgroup SL(2, ℤ)) [H.FiniteIndex] (hH : H = CongruenceSubgroup.Gamma0 N)
+      (h' : (H.map sl2zToPSL2R).CuspOrbit =
+        ((CongruenceSubgroup.Gamma0 N).map sl2zToPSL2R).CuspOrbit) :
+      cast h' (H.cuspOrbitOfSL2Z γ⁻¹) = (CongruenceSubgroup.Gamma0 N).cuspOrbitOfSL2Z γ⁻¹ := by
+    subst hH
+    rfl
+  simp only [cyclesEquivGamma0CuspLabel, Equiv.trans_apply, cyclesEquivCuspOrbit_mk,
+    e.symm_apply_apply, cuspOrbitOfCoset_mk, Equiv.cast_apply, h _ (liftSL_Gamma0Projective N),
+    gamma0CuspOrbitEquiv_cuspOrbitOfSL2Z]
+
 /-- **The cusp widths of `Gamma0Projective N`**: for each divisor `g` of `N` there are
 `φ(gcd(g, N / g))` cusps, of width `N / (g · gcd(g, N / g))`. -/
 theorem cuspWidths_Gamma0Projective :
@@ -215,31 +258,7 @@ theorem cuspWidths_Gamma0Projective :
       Multiset.replicate (Nat.totient (Nat.gcd g (N / g))) (N / (g * Nat.gcd g (N / g))) := by
   have (g : N.divisors) : NeZero (Nat.gcd g (N / g)) :=
     ⟨Nat.gcd_ne_zero_left (Nat.pos_of_mem_divisors g.property).ne'⟩
-  -- a representative in `SL(2, ℤ)` of the coset numbered `i`
-  let r : Fin n → SL(2, ℤ) := fun i ↦ Quotient.out (Quotient.out (e.symm i))
-  have hr (i : Fin n) : e ((r i : PSL(2, ℤ)) : PSL(2, ℤ) ⧸ Gamma0Projective N) = i := by
-    simp [r]
-  -- the cycle of `σinf` through `i` is labelled by the cusp `(r i)⁻¹ ∞`
-  let q : Fin n → Σ g : N.divisors, (ZMod (Nat.gcd g (N / g)))ˣ :=
-    fun i ↦ gamma0CuspLabel N (r i)⁻¹
-  have hm (i i' : Fin n) : (permT _ e).SameCycle i i' ↔ q i = q i' := by
-    conv_lhs => rw [← hr i, ← hr i']
-    exact sameCycle_permT_Gamma0Projective_iff e _ _
-  have hq : Function.Surjective q := fun x ↦ by
-    obtain ⟨γ, rfl⟩ := gamma0CuspLabel_surjective x
-    have h := (sameCycle_permT_Gamma0Projective_iff e
-      (r (e ((γ⁻¹ : SL(2, ℤ)) : PSL(2, ℤ)))) γ⁻¹).mp (by rw [hr])
-    rw [inv_inv] at h
-    exact ⟨_, h⟩
-  let c : Quotient (Perm.SameCycle.setoid (permT _ e)) ≃
-      Σ g : N.divisors, (ZMod (Nat.gcd g (N / g)))ˣ :=
-    Equiv.ofBijective (Quotient.lift q fun i i' h ↦ (hm i i').mp h)
-      ⟨fun x y hxy ↦ by
-        induction x using Quotient.inductionOn
-        induction y using Quotient.inductionOn
-        exact Quotient.sound ((hm _ _).mpr hxy),
-       fun x ↦ (hq x).elim fun i hi ↦ ⟨Quotient.mk _ i, hi⟩⟩
-  rw [cuspWidths_def, Perm.fullCycleType_eq_map_univ _ c
+  rw [cuspWidths_def, Perm.fullCycleType_eq_map_univ _ (cyclesEquivGamma0CuspLabel e)
     (f := fun x ↦ N / (x.1 * Nat.gcd x.1 (N / x.1))),
     ← Multiset.sum_map_singleton (Multiset.map _ _), Multiset.map_map, Finset.sum_map_val]
   · -- the multiset is a sum over the labels, grouped by their divisor
@@ -248,10 +267,11 @@ theorem cuspWidths_Gamma0Projective :
     simp only [Function.comp_apply, Finset.sum_const, Finset.card_univ,
       ZMod.card_units_eq_totient, Multiset.nsmul_singleton]
   intro i
-  -- `c` sends the class of `i` to its label `q i`, by construction
-  have hc : c (Quotient.mk _ i) = gamma0CuspLabel N (r i)⁻¹ := rfl
-  rw [hc, coe_gamma0CuspLabel_fst, ← cuspWidthGamma0_eq_div_mul_gcd,
-    ← minimalPeriod_permT_Gamma0Projective, inv_inv, hr]
+  obtain ⟨q, rfl⟩ := e.surjective i
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+  obtain ⟨γ, rfl⟩ := QuotientGroup.mk_surjective g
+  rw [cyclesEquivGamma0CuspLabel_mk, coe_gamma0CuspLabel_fst, ← cuspWidthGamma0_eq_div_mul_gcd,
+    ← minimalPeriod_permT_Gamma0Projective_eq_cuspWidthGamma0, inv_inv]
 
 /-- `Gamma0Projective p` has two cusps for a prime `p`, `∞` of width `1` and `0` of width `p`. -/
 @[simp]
