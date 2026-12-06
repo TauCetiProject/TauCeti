@@ -418,9 +418,7 @@ theorem ContinuousLinearMap.exists_holderWith_iteratedFDeriv_abs_apply_rpow_iff
     TauCeti.contDiff_abs_rpow_of_lt (lt_add_of_pos_right (k : ℝ) (by positivity))
   rw [← TauCeti.exists_holderWith_iteratedFDeriv_abs_rpow_iff k (γ := β) hα0 hα1]
   obtain ⟨v, hv⟩ : ∃ v, ℓ v = 1 := by
-    obtain ⟨x, hx⟩ : ∃ x, ℓ x ≠ 0 := by
-      by_contra! h
-      exact hℓ (ContinuousLinearMap.ext h)
+    obtain ⟨x, hx⟩ := ℓ.exists_ne_zero hℓ
     exact ⟨(ℓ x)⁻¹ • x, by rw [map_smul, smul_eq_mul, inv_mul_cancel₀ hx]⟩
   -- `s t = t • v` is a linear section of `ℓ`, so `|ℓ (s t)| ^ (k + α) = |t| ^ (k + α)`.
   let s : ℝ →L[ℝ] E := (ContinuousLinearMap.id ℝ ℝ).smulRight v
