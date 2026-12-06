@@ -96,6 +96,7 @@ private theorem adjMatrix_johnsonGraph_two_sq [Fintype α] (hm : 2 < Fintype.car
   -- Two distinct `2`-subsets meet in `0` or `1` points, and `T(m)` is the block graph for `1`.
   have hq (s t : {s : Finset α | s.card = 2}) (h : s ≠ t) :
       #{p | inc p s ∧ inc p t} = 1 ∨ #{p | inc p s ∧ inc p t} = 0 := by
+    -- `Set.powersetCard α 2` is by definition the vertex type `{s : Finset α | s.card = 2}`.
     have := Set.powersetCard.card_inter_lt_of_ne h
     rw [hinter]
     omega
