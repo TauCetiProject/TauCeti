@@ -160,7 +160,7 @@ theorem _root_.Real.abs_convErr_goldenRatio (n : ℕ) :
 
 /-- Consecutive absolute errors of the golden ratio differ by the factor `φ`:
 `|eₙ| = φ * |eₙ₊₁|`. -/
-theorem _root_.Real.abs_convErr_goldenRatio_succ (n : ℕ) :
+theorem _root_.Real.abs_convErr_goldenRatio_eq_goldenRatio_mul (n : ℕ) :
     |Real.convErr φ n| = φ * |Real.convErr φ (n + 1)| := by
   have h : φ * -ψ = 1 := by linarith [goldenRatio_mul_goldenConj]
   rw [Real.abs_convErr_goldenRatio, Real.abs_convErr_goldenRatio, pow_succ' _ (n + 1),

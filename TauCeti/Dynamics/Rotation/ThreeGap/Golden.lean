@@ -68,7 +68,8 @@ theorem gaps_goldenRatio_le_sq_mul (N : ℕ) :
     simp only [Real.convDen_goldenRatio] at hup ⊢
     omega
   have hsub := gaps_toFinset_subset_of_convDen_lt hlo hup
-  rw [hm, Nat.cast_zero, zero_mul, sub_zero, Real.abs_convErr_goldenRatio_succ k] at hsub
+  rw [hm, Nat.cast_zero, zero_mul, sub_zero,
+    Real.abs_convErr_goldenRatio_eq_goldenRatio_mul k] at hsub
   have hs' := hsub (Multiset.mem_toFinset.2 hs)
   have ht' := hsub (Multiset.mem_toFinset.2 ht)
   set e := |Real.convErr φ (k + 1)|
