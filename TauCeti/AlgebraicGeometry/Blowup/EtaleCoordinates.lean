@@ -62,11 +62,6 @@ local notation "C" => (Ideal.affineBlowup J (x p) M)
 def coordinateBlowupChartMap : Spec (.of C) ⟶ Spec (.of Poly) :=
   Spec.map (CommRingCat.ofHom (coordinateBlowupChartHom (R := R) s p A).toRingHom)
 
-theorem coordinateBlowupChartMap_def :
-    coordinateBlowupChartMap (R := R) s p A =
-      Spec.map (CommRingCat.ofHom (coordinateBlowupChartHom (R := R) s p A).toRingHom) := by
-  rfl
-
 /-- The coordinate square of the chart is cartesian whenever the chosen denominator remains
 regular in the tensor product of the original polynomial blowup chart with `A`. -/
 theorem isPullback_coordinateBlowupChartMap
@@ -76,7 +71,7 @@ theorem isPullback_coordinateBlowupChartMap
       (Spec.map (CommRingCat.ofHom (algebraMap A C)))
       (Spec.map (CommRingCat.ofHom (coordinateBlowupSubst (R := R) s p).toRingHom))
       (Spec.map (CommRingCat.ofHom (algebraMap Poly A))) := by
-  rw [coordinateBlowupChartMap_def]
+  rw [coordinateBlowupChartMap]
   apply isPullback_SpecMap_of_isPushout
   let e := coordinateBlowupEquiv (R := R) s p L
   let E : A ⊗[Poly] B ≃ₐ[A] C := Ideal.affineBlowupTensorEquiv I (X p) hreg

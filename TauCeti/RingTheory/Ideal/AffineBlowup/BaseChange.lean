@@ -47,8 +47,8 @@ private theorem map_affineBlowup_le_span :
   refine mem_span_singleton'.mpr ⟨⟨divBy (algebraMap R A r) (algebraMap R A a),
     divBy_mem_affineBlowup hr'⟩, ?_⟩
   rw [IsScalarTower.algebraMap_apply R A C, IsScalarTower.algebraMap_apply R A C]
-  apply Subtype.ext
-  exact (mul_comm _ _).trans (algebraMap_mul_divBy (S := T) _ _)
+  rw [mul_comm]
+  exact algebraMap_mul_algHom_divBy (AlgHom.id A C) hr'
 
 /-- The canonical map between blowup charts induced by an extension of the base ring. -/
 def affineBlowupMap : B →ₐ[R] C :=
@@ -66,9 +66,8 @@ theorem affineBlowupMap_divBy {r : R} (hr : r ∈ I) :
     (affineBlowupMap (A := A) (S := S) (T := T) I a) hr
   rw [IsScalarTower.algebraMap_apply R A C, IsScalarTower.algebraMap_apply R A C] at hm
   apply (isRegular_algebraMap_affineBlowup (I := J) (a := algebraMap R A a) (S := T)).left
-  refine hm.trans ?_
-  apply Subtype.ext
-  exact (algebraMap_mul_divBy (S := T) _ _).symm
+  exact hm.trans (algebraMap_mul_algHom_divBy (AlgHom.id A C)
+    (Ideal.mem_map_of_mem (algebraMap R A) hr)).symm
 
 /-- The natural comparison from the base-changed ring of a blowup chart to the corresponding
 chart of the base-changed centre. -/
@@ -109,8 +108,7 @@ def affineBlowupTensorEquiv
     have hb : g (affineBlowupMap (T := T) I a b) = (1 : A) ⊗ₜ[R] b := by
       simpa only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, includeRight_apply] using
         DFunLike.congr_fun hg b
-    rw [hb, algebraMap_apply, tmul_mul_tmul, mul_one, one_mul, Algebra.algebraMap_self,
-      RingHom.id_apply]
+    simp [hb, tmul_mul_tmul]
 
 @[simp]
 theorem affineBlowupTensorEquiv_apply
@@ -119,23 +117,26 @@ theorem affineBlowupTensorEquiv_apply
       affineBlowupTensorHom (A := A) (S := S) (T := T) I a x := by
   simp only [affineBlowupTensorEquiv, AlgEquiv.ofAlgHom_apply]
 
+/-- The inverse base-change comparison sends the fraction of an extended generator to the
+original chart fraction included in the tensor product. -/
+@[simp]
+theorem affineBlowupTensorEquiv_symm_divBy
+    (hreg : IsLeftRegular (algebraMap A (A ⊗[R] B) (algebraMap R A a)))
+    {r : R} (hr : r ∈ I) :
+    (affineBlowupTensorEquiv (A := A) (S := S) (T := T) I a hreg).symm
+      ⟨divBy (algebraMap R A r) (algebraMap R A a),
+        divBy_mem_affineBlowup (Ideal.mem_map_of_mem (algebraMap R A) hr)⟩ =
+      (1 : A) ⊗ₜ[R] (⟨divBy r a, divBy_mem_affineBlowup hr⟩ : B) := by
+  rw [AlgEquiv.symm_apply_eq]
+  simp [hr]
+
 /-- Under flat base change the chart denominator remains regular in the tensor product of the
 affine blowup algebra. -/
 theorem isLeftRegular_algebraMap_tensorProduct_affineBlowup [Module.Flat R A] :
     IsLeftRegular (algebraMap A (A ⊗[R] B) (algebraMap R A a)) := by
-  let m : B →ₗ[R] B := (LinearMap.mulLeft B (algebraMap R B a)).restrictScalars R
-  have hm : Function.Injective m := isRegular_algebraMap_affineBlowup.left
-  have h : m.lTensor A = (LinearMap.mulLeft (A ⊗[R] B)
-      (algebraMap A (A ⊗[R] B) (algebraMap R A a))).restrictScalars R := by
-    apply TensorProduct.ext'
-    intro x b
-    dsimp only [m]
-    rw [LinearMap.lTensor_tmul, LinearMap.restrictScalars_apply, LinearMap.mulLeft_apply,
-      LinearMap.restrictScalars_apply, LinearMap.mulLeft_apply,
-      Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply,
-      tmul_one_eq_one_tmul, tmul_mul_tmul, one_mul]
-  have hi := Module.Flat.lTensor_preserves_injective_linearMap (M := A) m hm
-  rw [h] at hi
-  exact hi
+  rw [isLeftRegular_iff, isSMulRegular_algebraMap_iff]
+  have hreg : IsSMulRegular B a := (isSMulRegular_algebraMap_iff B).mp
+    isRegular_algebraMap_affineBlowup.left.isSMulRegular
+  exact hreg.of_flat_of_isBaseChange (TensorProduct.isBaseChange R B A)
 
 end Ideal

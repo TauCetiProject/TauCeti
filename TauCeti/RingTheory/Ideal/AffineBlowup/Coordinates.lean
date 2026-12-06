@@ -69,8 +69,8 @@ theorem affineBlowupCoordinate_mul_pivot {i : σ} (hi : i ∈ s) (hip : i ≠ p)
     affineBlowupCoordinate x s p I hx S i * affineBlowupCoordinate x s p I hx S p =
       algebraMap A _ (x i) := by
   rw [affineBlowupCoordinate_of_mem x s p I hx S hi hip, affineBlowupCoordinate_pivot]
-  apply Subtype.ext
-  exact (mul_comm _ _).trans (algebraMap_mul_divBy (S := S) (x i) (x p))
+  rw [mul_comm]
+  exact Ideal.algebraMap_mul_algHom_divBy (AlgHom.id A (I.affineBlowup (x p) S)) (hx i hi)
 
 end Coordinates
 
@@ -220,6 +220,14 @@ theorem coordinateBlowupEquiv_X (i : σ) :
       affineBlowupCoordinate (X : σ → P) s p I
         (fun i hi => Ideal.subset_span ⟨i, hi, rfl⟩) S i := by
   rw [coordinateBlowupEquiv_apply, aeval_X]
+
+/-- The inverse polynomial chart equivalence sends each chart coordinate to its variable. -/
+@[simp]
+theorem coordinateBlowupEquiv_symm_coordinate (i : σ) :
+    (coordinateBlowupEquiv (R := R) s p S).symm
+      (affineBlowupCoordinate (X : σ → P) s p I
+        (fun j hj => Ideal.subset_span ⟨j, hj, rfl⟩) S i) = X i := by
+  rw [AlgEquiv.symm_apply_eq, coordinateBlowupEquiv_X]
 
 @[simp]
 theorem coordinateBlowupEquiv_subst (f : P) :
