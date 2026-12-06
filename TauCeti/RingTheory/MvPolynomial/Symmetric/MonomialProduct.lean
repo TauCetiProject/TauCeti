@@ -82,8 +82,9 @@ private theorem card_filter_antidiagonal_embDomain {σ τ : Type*} [DecidableEq 
         p.1.support.val.map p.1 = μ.parts ∧ p.2.support.val.map p.2 = ν.parts} := by
   have hshape (α : σ →₀ ℕ) :
       (α.embDomain f).support.val.map (α.embDomain f) = α.support.val.map α := by
-    rw [Finsupp.support_embDomain, Finset.map_val, Multiset.map_map]
-    exact Multiset.map_congr rfl fun a _ => Finsupp.embDomain_apply_self f α a
+    rw [Finsupp.embDomain_eq_mapDomain]
+    simpa only [TauCeti.weightPartition_parts] using
+      congrArg Nat.Partition.parts (TauCeti.weightPartition_mapDomain f.injective α rfl)
   rw [← Finsupp.image_prodMap_embDomain_antidiagonal, Finset.filter_image,
     Finset.card_image_of_injective _
       ((Finsupp.embDomain_injective f).prodMap (Finsupp.embDomain_injective f))]
@@ -144,13 +145,10 @@ theorem msymmMulCoeff_eq_card {σ : Type*} [Finite σ] [DecidableEq σ] (μ : m.
 factors of each splitting. -/
 theorem msymmMulCoeff_comm (μ : m.Partition) (ν : n.Partition) (κ : k.Partition) :
     msymmMulCoeff μ ν κ = msymmMulCoeff ν μ κ := by
-  rw [msymmMulCoeff, msymmMulCoeff]
-  refine Finset.card_nbij' Prod.swap Prod.swap (fun p hp => ?_) (fun p hp => ?_)
-    (fun _ _ => rfl) (fun _ _ => rfl)
-  all_goals
-    simp only [Finset.coe_filter, Set.mem_ofPred_eq, Finset.mem_antidiagonal, Prod.fst_swap,
-      Prod.snd_swap] at hp ⊢
-    exact ⟨by rw [add_comm, hp.1], hp.2.2, hp.2.1⟩
+  rw [msymmMulCoeff, msymmMulCoeff, card_filter, card_filter,
+    Finsupp.sum_antidiagonal_swap _ fun α β =>
+      if α.support.val.map α = μ.parts ∧ β.support.val.map β = ν.parts then 1 else 0]
+  simp only [and_comm]
 
 /-- **The structure constant `a^κ_{μν}` vanishes unless `κ` is a partition of `m + n`**: the shapes
 of the two factors determine their degrees. -/
@@ -189,18 +187,8 @@ sum running over all partitions `κ` of `m + n`, with the structure constants
 nothing, their monomial symmetric polynomial vanishing there. -/
 theorem msymm_mul_msymm [DecidableEq σ] (μ : m.Partition) (ν : n.Partition) :
     msymm σ R μ * msymm σ R ν =
-      ∑ κ : (m + n).Partition, (μ.msymmMulCoeff ν κ : R) • msymm σ R κ := by
-  ext e
-  rw [coeff_sum]
-  simp only [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul]
-  by_cases he : e.degree = m + n
-  · rw [coeff_msymm_mul_msymm μ ν he, Finset.sum_eq_single (TauCeti.weightPartition e he)]
-    · rw [TauCeti.coeff_msymm R _ he, ite_eq_left rfl, mul_one]
-    · exact fun κ _ hne => by
-        rw [TauCeti.coeff_msymm R κ he, ite_eq_right fun hw => hne hw.symm, mul_zero]
-    · exact fun hmem => absurd (Finset.mem_univ _) hmem
-  · rw [((TauCeti.isHomogeneous_msymm R μ).mul (TauCeti.isHomogeneous_msymm R ν)).coeff_eq_zero he]
-    exact (Finset.sum_eq_zero fun κ _ => by
-      rw [TauCeti.coeff_msymm_eq_zero_of_degree_ne R κ he, mul_zero]).symm
+      ∑ κ : (m + n).Partition, (μ.msymmMulCoeff ν κ : R) • msymm σ R κ :=
+  eq_sum_smul_msymm_of_coeff ((isHomogeneous_msymm R μ).mul (isHomogeneous_msymm R ν)) _
+    fun _ he => coeff_msymm_mul_msymm μ ν he
 
 end TauCeti

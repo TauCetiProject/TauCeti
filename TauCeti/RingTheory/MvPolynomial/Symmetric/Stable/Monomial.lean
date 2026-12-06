@@ -59,7 +59,7 @@ monomial coordinates of `m_μ m_ν`.
 * `TauCeti.stableSymmetricMul_stableMsymm_stableMsymm`,
   `TauCeti.SymmetricFunction.of_stableMsymm_mul_of_stableMsymm`: **the product rule**
   `m_μ m_ν = ∑_κ a^κ_{μν} m_κ`, in degree `m + n` and in `Λ_R`.
-* `TauCeti.stableMsymmBasis_repr_stableSymmetricMul_stableMsymm`,
+* `TauCeti.stableMsymmBasis_repr_stableSymmetricMul_stableMsymm_stableMsymm`,
   `TauCeti.SymmetricFunction.monomialBasis_repr_of_stableMsymm_mul_of_stableMsymm`: the monomial
   coordinates of `m_μ m_ν` are the structure constants `a^κ_{μν}`.
 
@@ -221,8 +221,8 @@ theorem stableMsymmBasis_repr_stableSymmetricMap {S : Type*} [CommRing S] (f : R
 /-- **The monomial coordinates of a product of two monomial symmetric functions are the structure
 constants**: the coordinate of `m_μ m_ν` at a partition `κ` of `m + n` is `a^κ_{μν}`. -/
 @[simp]
-theorem stableMsymmBasis_repr_stableSymmetricMul_stableMsymm {m : ℕ} (μ : m.Partition)
-    (ν : n.Partition) (κ : (m + n).Partition) :
+theorem stableMsymmBasis_repr_stableSymmetricMul_stableMsymm_stableMsymm {m : ℕ}
+    (μ : m.Partition) (ν : n.Partition) (κ : (m + n).Partition) :
     (stableMsymmBasis R (m + n)).repr
         (stableSymmetricMul R m n (stableMsymm R μ) (stableMsymm R ν)) κ =
       μ.msymmMulCoeff ν κ := by
@@ -291,7 +291,7 @@ theorem monomialBasis_repr_of_stableMsymm_mul_of_stableMsymm {m : ℕ} (μ : m.P
   by_cases hk : m + n = k
   · subst hk
     rw [DirectSum.of_eq_same, gMul_mul_stableSymmetricSubmodule,
-      stableMsymmBasis_repr_stableSymmetricMul_stableMsymm]
+      stableMsymmBasis_repr_stableSymmetricMul_stableMsymm_stableMsymm]
   · rw [DirectSum.of_eq_of_ne _ _ _ (Ne.symm hk), map_zero, Finsupp.zero_apply,
       Nat.Partition.msymmMulCoeff_eq_zero_of_ne μ ν κ (Ne.symm hk), Nat.cast_zero]
 
