@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Fredholm.ContinuousFamily
 public import TauCeti.Analysis.Normed.Operator.Compact.RieszTheory
 
 import Mathlib.Analysis.RCLike.Lemmas
-import Mathlib.Topology.Algebra.Module.Equiv.Prod
+import TauCeti.Analysis.Fredholm.FiniteRank
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Normed.Operator.ClosedRange
 import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
@@ -357,43 +357,8 @@ theorem IsFredholm.exists_isInvertible_sub_isCompactOperator_of_index_eq_zero
     {T : E →L[𝕜] F} (hT : T.IsFredholm) (hind : T.index = 0) :
     ∃ C : E →L[𝕜] F, C.IsInvertible ∧ IsCompactOperator (C - T) := by
   let _i := IsRCLikeNormedField.rclike 𝕜
-  -- The Fredholm package isolates the only missing block: kernel to cokernel.
-  obtain ⟨pkg⟩ := hT.nonempty_fredholmPackage
-  let := pkg.decDom.finite_X₀
-  let := pkg.decCodom.finite_X₀
-  have hcoker : Module.finrank 𝕜 (F ⧸ pkg.decCodom.X₁) =
-      Module.finrank 𝕜 pkg.decCodom.X₀ :=
-    (pkg.decCodom.X₁.quotientEquivOfIsTopCompl pkg.decCodom.X₀
-      pkg.decCodom.isTopCompl).toLinearEquiv.finrank_eq
-  have hdim : Module.finrank 𝕜 pkg.decDom.X₀ = Module.finrank 𝕜 pkg.decCodom.X₀ := by
-    rw [ContinuousLinearMap.index_def, LinearMap.index_eq_finrank_sub,
-      pkg.ker_eq, pkg.range_eq, hcoker] at hind
-    omega
-  let e₀ : pkg.decDom.X₀ ≃L[𝕜] pkg.decCodom.X₀ :=
-    ContinuousLinearEquiv.ofFinrankEq hdim
-  -- Complete the diagonal operator with an isomorphism of the finite missing blocks.
-  let dE : (pkg.decDom.X₁ × pkg.decDom.X₀) ≃L[𝕜] E :=
-    pkg.decDom.X₁.prodEquivOfIsTopCompl pkg.decDom.X₀ pkg.decDom.isTopCompl
-  let dF : (pkg.decCodom.X₁ × pkg.decCodom.X₀) ≃L[𝕜] F :=
-    pkg.decCodom.X₁.prodEquivOfIsTopCompl pkg.decCodom.X₀ pkg.decCodom.isTopCompl
-  let C : E ≃L[𝕜] F := dE.symm.trans ((pkg.equiv.prodCongr e₀).trans dF)
-  let P₀ : E →L[𝕜] pkg.decDom.X₀ :=
-    pkg.decDom.X₀.projectionOntoL pkg.decDom.X₁ pkg.decDom.isTopCompl.symm
-  let K : E →L[𝕜] F := pkg.decCodom.X₀.subtypeL.comp (e₀.toContinuousLinearMap.comp P₀)
-  have hK : IsCompactOperator K := by
-    exact (isCompactOperator_of_locallyCompactSpace_rng
-      (pkg.decCodom.X₀.subtypeL.comp e₀.toContinuousLinearMap)).comp_clm P₀
-  have hCT : (C : E →L[𝕜] F) - T = K := by
-    ext x
-    have hTx : T x = (pkg.equiv (pkg.decDom.proj x) : F) :=
-      DFunLike.congr_fun pkg.eq_equiv x
-    simp only [sub_apply, hTx, C, dE, dF,
-      ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.trans_apply,
-      Submodule.prodEquivOfIsTopCompl_symm_apply, ContinuousLinearEquiv.prodCongr_apply,
-      Submodule.prodEquivOfIsTopCompl_apply]
-    simp [K, P₀, FredholmDecomposition.proj]
-  refine ⟨C, ⟨C, rfl⟩, ?_⟩
-  rwa [hCT]
+  obtain ⟨C, hC, hK⟩ := hT.exists_isInvertible_sub_hasFiniteRange_of_index_eq_zero hind
+  exact ⟨C, hC, hK.isCompactOperator⟩
 
 /-- An affine compact perturbation gives a norm-continuous path through Fredholm operators. -/
 theorem IsFredholm.joinedIn_of_isCompactOperator_sub
