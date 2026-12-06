@@ -20,7 +20,8 @@ chosen unimodular rows on the projective line functor `TauCeti.projLine` assembl
 `g ⋙ CommRingCat.additiveUnits`, representing the line bundle `𝒪(1)`.
 
 When every ring `g.obj c` has `ℕ`-divisible unit group, composing the `Ext¹` class of
-`projLine.cocycle g` with the Kummer class `CategoryTheory.Functor.kummerClass g` yields the first
+`projLine.cocycle g` with the Kummer class
+`CategoryTheory.Functor.kummerClass (g ⋙ CommRingCat.additiveUnits)` yields the first
 Chern class `TauCeti.projLine.firstChernClass g ∈ Ext²(ℤ[g ⋙ ℙ¹], 𝕋)`.
 
 This file proves restriction naturality of `projLine.cocycle` and `projLine.firstChernClass` along
@@ -125,7 +126,7 @@ variable {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
 /-- The first Chern class `η ∈ Ext²(ℤ[g ⋙ ℙ¹], 𝕋)` of `𝒪(1)` along a functor
 `g : C ⥤ CommRingCat.{w}` whose unit groups are `ℕ`-divisible: the Yoneda product
 of the `𝒪(1)` 1-cocycle extension class in `Ext¹(ℤ[g ⋙ ℙ¹], G_m)` with the Kummer class
-`CategoryTheory.Functor.kummerClass g ∈ Ext¹(G_m, 𝕋)`. -/
+`CategoryTheory.Functor.kummerClass (g ⋙ CommRingCat.additiveUnits) ∈ Ext¹(G_m, 𝕋)`. -/
 noncomputable def firstChernClass (g : C ⥤ CommRingCat.{w})
     [∀ c, DivisibleBy ((g ⋙ CommRingCat.additiveUnits).obj c) ℕ]
     [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] :
