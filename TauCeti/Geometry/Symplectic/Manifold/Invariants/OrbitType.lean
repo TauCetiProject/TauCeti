@@ -13,20 +13,20 @@ import TauCeti.Geometry.Manifold.GroupAction.Slice.OrbitType
 # Orbit-type pieces of proper symplectic actions are symplectic submanifolds
 
 Let a finite-dimensional real Lie group `G` act smoothly and properly on a manifold `M` with a
-nondegenerate two-form `σ`, for instance a symplectic form, and let `H` be a subgroup of `G`. The
-points of `M` whose stabilizer is exactly `H` form the orbit-type piece
-`M_H = {y | G_y = H}`. It lies in the fixed set `M^H` of `H`, and it is open there
-(`ProperSMul.isOpen_preimage_setOf_stabilizer_eq`): near a point with stabilizer `H`, the
-stabilizers are conjugate to subgroups of `H`, and a compact subgroup of a Lie group is not
+nondegenerate two-form `σ`, for instance a symplectic form, and let `K` be a subgroup of `G`. The
+points of `M` whose stabilizer is exactly `K` form the orbit-type piece
+`M_K = {y | G_y = K}`. It lies in the fixed set `M^K` of `K`, and it is open there
+(`ProperSMul.isOpen_preimage_setOf_stabilizer_eq`): near a point with stabilizer `K`, the
+stabilizers are conjugate to subgroups of `K`, and a compact subgroup of a Lie group is not
 conjugate to a proper subgroup of itself.
 
-Suppose that `H` acts by isometries of a Riemannian metric on `M` and preserves `σ`; for a compact
-`H`, such as a stabilizer of the proper action, averaging any metric gives such a metric
-(`TauCeti.exists_contMDiffRiemannianMetric_inner_mfderiv`). The fixed set `M^H` is then a union of
+Suppose that `K` acts by isometries of a Riemannian metric on `M` and preserves `σ`; for a compact
+`K`, such as a stabilizer of the proper action, averaging any metric gives such a metric
+(`TauCeti.exists_contMDiffRiemannianMetric_inner_mfderiv`). The fixed set `M^K` is then a union of
 embedded submanifolds, one for each dimension `d` of the space of fixed tangent vectors, on each of
 which `σ` restricts to a nondegenerate form
 (`IsNondegenerate.exists_isSymplecticSubmanifoldEmbedding_of_subset_fixedPointsOfFinrank`), and
-`M_H`, being open in `M^H`, inherits this structure: its points at which the fixed tangent
+`M_K`, being open in `M^K`, inherits this structure: its points at which the fixed tangent
 subspace has dimension `d` form an embedded submanifold of `M` whose tangent spaces are the fixed
 tangent subspaces and whose inclusion is a symplectic submanifold embedding, so that `σ` restricts
 to a nondegenerate form on it
@@ -39,9 +39,10 @@ are obtained by reduction.
 ## Main results
 
 * `IsNondegenerate.exists_isSymplecticSubmanifoldEmbedding_setOf_stabilizer_eq`, in the namespace
-  `TauCeti.SmoothTwoForm`: the points of a proper action with stabilizer `H` and fixed tangent
+  `TauCeti.SmoothTwoForm`: the points of a proper action with stabilizer `K` and fixed tangent
   subspace of dimension `d` form an embedded submanifold on which `σ` restricts to a nondegenerate
-  form, symplectic when `σ` is.
+  form (symplectic when `σ` is, by
+  `IsNondegenerate.IsSymplecticSubmanifoldEmbedding.isSymplectic_mpullback`).
 
 ## References
 

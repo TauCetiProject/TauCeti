@@ -23,13 +23,13 @@ decomposition of `M` by orbit types rests.
   neighbourhood `U` such that the stabilizer of every point of `U` is conjugate to a subgroup of
   the stabilizer `G_x`: each orbit through `U` meets the set of points `y` with `G_y ≤ G_x`
   (`ProperSMul.exists_isOpen_forall_exists_stabilizer_smul_le`).
-* **Points of a given stabilizer are open in its fixed set.** If `G_x = H`, then every point `y`
-  near `x` fixed by `H` has stabilizer exactly `H`
-  (`ProperSMul.eventually_stabilizer_eq_of_le`). So the set `M_H = {y | G_y = H}` is open in the
-  fixed-point set `M^H` of `H` (`ProperSMul.isOpen_preimage_setOf_stabilizer_eq`).
+* **Points of a given stabilizer are open in its fixed set.** If `G_x = K`, then every point `y`
+  near `x` fixed by `K` has stabilizer exactly `K`
+  (`ProperSMul.eventually_stabilizer_eq_of_le`). So the set `M_K = {y | G_y = K}` is open in the
+  fixed-point set `M^K` of `K` (`ProperSMul.isOpen_preimage_setOf_stabilizer_eq`).
 
-The sets `M_H`, and the orbit-type sets `M_(H) = G • M_H` of the points whose stabilizer is
-conjugate to `H`, are the pieces of the orbit-type decomposition of `M` and of the stratification
+The sets `M_K`, and the orbit-type sets `M_(K) = G • M_K` of the points whose stabilizer is
+conjugate to `K`, are the pieces of the orbit-type decomposition of `M` and of the stratification
 of the orbit space `M ⧸ G`; for a Hamiltonian action the strata of the singular reduced spaces are
 built from their intersections with the levels of the moment map.
 
@@ -47,10 +47,10 @@ they are equal in `G ×_K W`, which forces `h ∈ K`. Hence `G_(ι v) ≤ K`
 (`TauCeti.BalancedProduct.stabilizer_eq_map_subtype_stabilizer`), and every `y ∈ U` is a
 translate `g • ι v`.
 
-For the second statement, let `y` be near `x` with `H ≤ G_y`, where `H = G_x`. By the first, some
-`g` has `g G_y g⁻¹ = G_(g • y) ≤ H`, so `g H g⁻¹ ≤ H`. A compact subgroup of a Lie group containing
+For the second statement, let `y` be near `x` with `K ≤ G_y`, where `K = G_x`. By the first, some
+`g` has `g G_y g⁻¹ = G_(g • y) ≤ K`, so `g K g⁻¹ ≤ K`. A compact subgroup of a Lie group containing
 a conjugate of itself equals that conjugate (`TauCeti.Lie.map_conj_eq_of_map_conj_le`), so
-`g H g⁻¹ = H`, and then `g G_y g⁻¹ ≤ g H g⁻¹` gives `G_y ≤ H`.
+`g K g⁻¹ = K`, and then `g G_y g⁻¹ ≤ g K g⁻¹` gives `G_y ≤ K`.
 
 ## Main results
 
@@ -59,8 +59,8 @@ a conjugate of itself equals that conjugate (`TauCeti.Lie.map_conj_eq_of_map_con
 * `ProperSMul.eventually_exists_stabilizer_smul_le`: the same as an eventual statement at `x`.
 * `ProperSMul.eventually_stabilizer_eq_of_le`: near `x`, a point fixed by `G_x` has stabilizer
   `G_x`.
-* `ProperSMul.isOpen_preimage_setOf_stabilizer_eq`: the points with stabilizer `H` form an open
-  subset of the fixed-point set of `H`.
+* `ProperSMul.isOpen_preimage_setOf_stabilizer_eq`: the points with stabilizer `K` form an open
+  subset of the fixed-point set of `K`.
 
 ## References
 
@@ -176,8 +176,8 @@ theorem _root_.ProperSMul.eventually_stabilizer_eq_of_le (x : M) :
 
 include I I' in
 /-- **The points with a given stabilizer are open in its fixed set.** For a proper smooth action
-of a finite-dimensional real Lie group and a subgroup `H`, the points whose stabilizer is exactly
-`H` form an open subset of the set of points fixed by `H`. -/
+of a finite-dimensional real Lie group and a subgroup `K`, the points whose stabilizer is exactly
+`K` form an open subset of the set of points fixed by `K`. -/
 theorem _root_.ProperSMul.isOpen_preimage_setOf_stabilizer_eq (K : Subgroup G) :
     IsOpen ((↑) ⁻¹' {y : M | stabilizer G y = K} : Set (fixedPoints K M)) := by
   rw [isOpen_iff_mem_nhds]

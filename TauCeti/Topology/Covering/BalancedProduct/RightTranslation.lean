@@ -481,8 +481,9 @@ theorem stabilizer_eq_map_subtype_stabilizer {W : Set Z}
       rw [liftRightTranslation_mk, liftRightTranslation_mk, mem_stabilizer_iff.mp hh, one_smul])
     obtain ⟨k, hk, hkz⟩ := mk_eq_mk_iff.mp heq
     rw [Subgroup.RightTranslation.smul_toRightTranslation, one_mul] at hk
-    refine ⟨k⁻¹, ?_, by rw [← K.toRightTranslation.injective hk]; rfl⟩
-    rw [SetLike.mem_coe, mem_stabilizer_iff, inv_smul_eq_iff, hkz]
+    refine ⟨k⁻¹, ?_, ?_⟩
+    · rw [SetLike.mem_coe, mem_stabilizer_iff, inv_smul_eq_iff, hkz]
+    · rw [← K.toRightTranslation.injective hk, Subgroup.coe_subtype, Subgroup.coe_inv]
   · rintro ⟨k, hk, rfl⟩
     rw [mem_stabilizer_iff, Subgroup.coe_subtype, ← map_smulₛₗ ι k z, mem_stabilizer_iff.mp hk]
 

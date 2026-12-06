@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Lie.Subgroup.CartanChart
 public import TauCeti.Geometry.Lie.Subgroup.LieAlgebra
 
 import TauCeti.Geometry.Lie.Subgroup.IdentityComponent
+import TauCeti.Topology.Algebra.Group.Conjugacy
 import TauCeti.Topology.Algebra.Group.Compact.Endomorphism
 
 /-!
@@ -23,8 +24,8 @@ conjugating the translations by integers by the dilation `x ↦ 2 x` gives the t
 integers.
 
 This is the group-theoretic input of the orbit-type theory of proper actions: there the stabilizers
-of nearby points are conjugate to subgroups of a given compact stabilizer `H`, and this lemma shows
-that a nearby point fixed by all of `H` has stabilizer exactly `H`.
+of nearby points are conjugate to subgroups of a given compact stabilizer `K`, and this lemma shows
+that a nearby point fixed by all of `K` has stabilizer exactly `K`.
 
 **Proof.** Write `K' = g K g⁻¹ ≤ K`. Its Lie algebra is the image of that of `K` under `Ad g`
 (`TauCeti.Lie.lieSubalgebraOfSubgroup_map_conj`), so it has the same dimension, and being contained
@@ -63,20 +64,14 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 
 include I in
 /-- **A conjugate contained in a closed subgroup is open in it.** If `K` is a closed subgroup of a
-finite-dimensional real Lie group and `g K g⁻¹ ≤ K`, then `g K g⁻¹` is an open subgroup of `K`: its
-Lie algebra is the image of that of `K` under `Ad g`, of the same dimension, so the two Lie algebras
-agree. -/
+finite-dimensional real Lie group and `g K g⁻¹ ≤ K`, then `g K g⁻¹` is an open subgroup of `K`. -/
 theorem isOpen_subgroupOf_map_conj_of_map_conj_le {K : Subgroup G} (hK : IsClosed (K : Set G))
     (g : G) (hle : K.map (MulAut.conj g).toMonoidHom ≤ K) :
     IsOpen ((K.map (MulAut.conj g).toMonoidHom).subgroupOf K : Set K) := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  set K' := K.map (MulAut.conj g).toMonoidHom with hK'_def
-  have hK'c : IsClosed (K' : Set G) := by
-    rw [hK'_def, Subgroup.map_equiv_eq_comap_symm', Subgroup.coe_comap]
-    have hcont : Continuous fun x : G ↦ g⁻¹ * x * g := by fun_prop
-    refine hK.preimage (hcont.congr fun x ↦ ?_)
-    simp [MulAut.conj_symm_apply]
+  set K' := K.map (MulAut.conj g).toMonoidHom
+  have hK'c : IsClosed (K' : Set G) := Subgroup.isClosed_map_conj hK g
   -- The Lie algebra of `K'` is the image of that of `K` under `Ad g`, so it is that of `K`.
   have hfin : Module.finrank ℝ (lieSubalgebraOfSubgroup (I := I) K') =
       Module.finrank ℝ (lieSubalgebraOfSubgroup (I := I) K) :=
