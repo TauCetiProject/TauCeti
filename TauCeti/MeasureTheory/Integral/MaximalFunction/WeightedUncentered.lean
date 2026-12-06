@@ -101,9 +101,8 @@ private theorem withDensity_eq_zero_or_absolutelyContinuous [OpensMeasurableSpac
       setLIntegral_univ, hw]
   · push Not at hzero
     right
-    intro s hs
-    rw [withDensity_apply_eq_zero' (measurable_uncenteredMaximalFunction μ w).aemeasurable] at hs
-    simpa [hzero] using hs
+    exact withDensity_absolutelyContinuous' (measurable_uncenteredMaximalFunction μ w).aemeasurable
+      (.of_forall hzero)
 
 /-- **The weighted `L^∞` bound for the uncentred maximal function**, with constant `1`: for every
 weight `w`, the essential supremum of `M_u f` with respect to `μ.withDensity w` is at most that of
