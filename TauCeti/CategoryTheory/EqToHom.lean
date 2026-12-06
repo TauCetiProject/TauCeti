@@ -176,7 +176,7 @@ theorem unop_heq {C : Type*} [Quiver C] {X₁ X₂ Y₁ Y₂ : Cᵒᵖ}
 
 open scoped CategoryTheory.Prod in
 /-- Products of morphisms preserve heterogeneous equality across equal endpoints. -/
-theorem prod_heq {C D : Type*} [Category* C] [Category* D]
+theorem prod_heq {C D : Type*} [CategoryStruct C] [CategoryStruct D]
     {X₁ X₂ : C} {Y₁ Y₂ : D} {X₁' X₂' : C} {Y₁' Y₂' : D}
     {f₁ : X₁ ⟶ X₁'} {g₁ : Y₁ ⟶ Y₁'} {f₂ : X₂ ⟶ X₂'} {g₂ : Y₂ ⟶ Y₂'}
     (hX : X₁ = X₂) (hY : Y₁ = Y₂) (hX' : X₁' = X₂') (hY' : Y₁' = Y₂')
