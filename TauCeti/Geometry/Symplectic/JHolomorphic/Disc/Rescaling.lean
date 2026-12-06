@@ -695,8 +695,11 @@ theorem exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_
   -- For each `p`, `Q_p` is bounded by `η`, so it has Beltrami discs, which rescale back.
   have hQη := fun p (hp : p ∈ closedBall p₀ r) ↦
     fderiv_bounds_mono hη'η (hQt p hp).2.2.1 (hQt p hp).2.2.2.1
+  have hV := fun p (hp : p ∈ closedBall p₀ r) ↦ And.intro
+    (hdisc _ (hQt p hp).1 (hQt p hp).2.1 (hQη p hp).1 (hQη p hp).2)
+    (hjet _ (hQt p hp).1 (hQt p hp).2.1 (hQη p hp).1 (hQη p hp).2)
   have hres := fun p (hp : p ∈ closedBall p₀ r) ξ (hξ : ‖ξ‖ ≤ 1) ↦
-    have hv := (hdisc _ (hQt p hp).1 (hQt p hp).2.1 (hQη p hp).1 (hQη p hp).2).1 ξ hξ
+    have hv := (hV p hp).1.1 ξ hξ
     rescaled_disc ht hv.1 hv.2.1 hv.2.2.1 hv.2.2.2.1 hv.2.2.2.2 (hQt p hp).2.2.2.2
   refine ⟨r, hr, t / 2, by positivity, C * (1 + L), by positivity, fun p ξ z ↦ t • V
     (fun x ↦ -cayleyCoord (ContinuousLinearMap.lsmul ℝ ℂ I) (J p (t • x))) ξ (t⁻¹ • z),
@@ -715,11 +718,9 @@ theorem exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_
       ← (hu z hz).2.1] at h
     exact h.trans hCη
   · -- `Q_p` takes conjugate-linear values, so its discs are rotation equivariant.
-    have hrot := (hdisc _ (hQt p hp).1 (hQt p hp).2.1 (hQη p hp).1 (hQη p hp).2).2
-      fun x hx v ↦ neg_cayleyCoord_apply_I_smul ((hQt p hp).2.2.2.2 x hx).1 v
+    have hrot := (hV p hp).1.2 fun x hx ↦ neg_cayleyCoord_apply_I_smul ((hQt p hp).2.2.2.2 x hx).1
     simp only [hrot ξ hξ c hc, mul_smul_comm]
-  · obtain ⟨-, -, -, hu⟩ := hres p hp ξ hξ
-    obtain ⟨-, -, -, hu'⟩ := hres p' hp' ξ' hξ'
+  · obtain ⟨⟨-, -, -, hu⟩, -, -, -, hu'⟩ := And.intro (hres p hp ξ hξ) (hres p' hp' ξ' hξ')
     -- `Q_p`, `Q_p'` differ by `L ‖p - p'‖` in `C¹`, so the discs by `C (‖ξ - ξ'‖ + L ‖p - p'‖)`.
     obtain ⟨hQ₀, hQ₁⟩ := hQsub p hp p' hp'
     obtain ⟨h₀, h₁⟩ := hlip _ _ (hQt p hp).1 (hQt p' hp').1 (hQt p hp).2.1 (hQt p' hp').2.1
@@ -731,8 +732,7 @@ theorem exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_
     simp only [← smul_sub, norm_smul, Real.norm_of_nonneg ht.le]
     exact (mul_le_of_le_one_left (norm_nonneg _) ht1).trans (h₀.trans hb)
   · rw [((hres p hp ξ hξ).2.2.2 z hz).2.1, ((hres p hp ξ' hξ').2.2.2 z hz).2.1]
-    exact hjet _ (hQt p hp).1 (hQt p hp).2.1 (hQη p hp).1 (hQη p hp).2 ξ ξ' hξ hξ' _
-      ((hres p hp ξ hξ).2.2.2 z hz).1
+    exact (hV p hp).2 ξ ξ' hξ hξ' _ ((hres p hp ξ hξ).2.2.2 z hz).1
 
 /-- The discs `v_ξ` of the Beltrami equation `\bar∂v = Q(v) ∂v` for the rescaled Beltrami
 coefficient `Q(x) = -cayleyCoord i (J (t x))` of a structure `J`, rescaled back to
