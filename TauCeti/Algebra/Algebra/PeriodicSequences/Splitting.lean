@@ -10,12 +10,13 @@ public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import TauCeti.Algebra.Algebra.PeriodicSequences
 
 import Mathlib.Data.Nat.Periodic
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Splitting and tensor exactness for periodic sequences
 
 For a commutative semiring `R` and an `R`-algebra `S`, evaluating a periodic sequence at `0`
-(`TauCeti.periodicSequences.evalZero`) is an `R`-linear retraction of `const R S`, and for every
+(`TauCeti.periodicSequences.evalAt R S 0`) is an `R`-linear retraction of `const R S`, and for every
 `R`-module `M` the fixed points of `σ ⊗ M` on `periodicSequences R S ⊗[R] M` are precisely the
 range of `const ⊗ M` (`TauCeti.periodicSequences.rTensor_shift_eq_self_iff`, with no ring or
 torsion assumption on `S` and no flatness assumption on `M`). The proof uses the residue-class
@@ -29,14 +30,13 @@ additive monoid (`IsAddTorsion S`) — in particular whenever `(p : S) = 0` for 
 
 When `R` is a commutative ring and `S` is a ring, `const ⊗ M` and `(σ - 1) ⊗ M` are exact at
 `periodicSequences R S ⊗[R] M` for every `R`-module `M`. When in addition `IsAddTorsion S`,
-`evalZero` and `partialSums` split the short exact sequence
+`evalAt R S 0` and `partialSums` split the short exact sequence
 `0 → S → periodicSequences R S →^{σ - 1} periodicSequences R S → 0` over `R`, making
 `(σ - 1) ⊗ M` surjective as well.
 
 ## Main definitions
 
-* `TauCeti.periodicSequences.evalAt`, `TauCeti.periodicSequences.evalZero`: `R`-linear evaluation
-  at `k : ℕ` and at `0` on `periodicSequences R S`.
+* `TauCeti.periodicSequences.evalAt`: `R`-linear evaluation at `k : ℕ` on `periodicSequences R S`.
 * `TauCeti.periodicSequences.periodicIndicator`: for `j : Fin N`, the `R`-linear
   embedding `s ↦ (k ↦ if k % N = j then s else 0)` of `S` into `periodicSequences R S`.
 * `TauCeti.periodicSequences.periodProj`: for `N > 0`, the `R`-linear projection onto
@@ -47,10 +47,9 @@ When `R` is a commutative ring and `S` is a ring, `const ⊗ M` and `(σ - 1) �
 
 ## Main results
 
-* `TauCeti.periodicSequences.evalAt_zero`, `TauCeti.periodicSequences.evalAt_comp_const`,
-  `TauCeti.periodicSequences.evalAt_comp_shift`, `TauCeti.periodicSequences.evalZero_apply`,
-  `TauCeti.periodicSequences.evalZero_comp_const`: evaluation at `0`, compatibility with `const`
-  and `shift`, and `evalZero ∘ const = id`.
+* `TauCeti.periodicSequences.evalAt_apply`, `TauCeti.periodicSequences.evalAt_comp_const`,
+  `TauCeti.periodicSequences.evalAt_comp_shift`: coordinate evaluation and compatibility with
+  `const` and `shift`.
 * `TauCeti.periodicSequences.periodicIndicator_apply_val`,
   `TauCeti.periodicSequences.sum_periodicIndicator`,
   `TauCeti.periodicSequences.periodProj_apply_val`,
@@ -69,7 +68,7 @@ When `R` is a commutative ring and `S` is a ring, `const ⊗ M` and `(σ - 1) �
 * `TauCeti.periodicSequences.partialSums_apply_val`,
   `TauCeti.periodicSequences.shift_sub_id_comp_const`,
   `TauCeti.periodicSequences.shift_sub_id_comp_partialSums`,
-  `TauCeti.periodicSequences.const_comp_evalZero_add_partialSums_comp_shift_sub_id`:
+  `TauCeti.periodicSequences.const_comp_evalAt_zero_add_partialSums_comp_shift_sub_id`:
   the `R`-linear splitting identities for `const` and `σ - 1`.
 * `TauCeti.periodicSequences.rTensor_shift_sub_id_surjective`,
   `TauCeti.periodicSequences.rTensor_exact_const_shift_sub_id`:
@@ -82,7 +81,7 @@ When `R` is a commutative ring and `S` is a ring, `const ⊗ M` and `(σ - 1) �
   72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), file
   `src/Lib/PadicComparison/ToricTower.lean` (`New.Variety.periodicSeq.koszulExact_shift`).
   Generalized from `O♭`-algebras (characteristic `p`) to arbitrary `R`-algebras `S` (with
-  `[CommSemiring R] [Semiring S]` for `evalZero`, `periodicIndicator`, `periodProj`, `partialSums`,
+  `[CommSemiring R] [Semiring S]` for `evalAt`, `periodicIndicator`, `periodProj`, `partialSums`,
   `rTensor_const_injective`, and `rTensor_shift_eq_self_iff`, and `IsAddTorsion S` required only
   for `partialSums` and surjectivity of `(σ - 1) ⊗ M`) and arbitrary universes.
 -/
@@ -118,28 +117,12 @@ theorem evalAt_comp_shift (k : ℕ) :
   ext f
   simp
 
-/-- Evaluation at `0` on `periodicSequences R S`, as an `R`-linear map. -/
-def evalZero : periodicSequences R S →ₗ[R] S :=
-  evalAt R S 0
-
-@[simp]
-theorem evalAt_zero : evalAt R S 0 = evalZero R S := by rfl
-
-@[simp]
-theorem evalZero_apply (f : periodicSequences R S) : evalZero R S f = f.val 0 := by rfl
-
-/-- Evaluating a constant sequence at `0` recovers the constant (`evalZero ∘ const = id`). -/
-@[simp]
-theorem evalZero_comp_const :
-    (evalZero R S).comp (const R S).toLinearMap = LinearMap.id :=
-  evalAt_comp_const R S 0
-
 /-- Tensoring the constant-sequence inclusion with any `R`-module `M` on the right is injective,
-since `evalZero` provides an `R`-linear retraction. -/
+since `evalAt R S 0` provides an `R`-linear retraction. -/
 theorem rTensor_const_injective (M : Type*) [AddCommMonoid M] [Module R M] :
     Function.Injective ((const R S).toLinearMap.rTensor M) := by
-  refine Function.LeftInverse.injective (g := (evalZero R S).rTensor M) fun x ↦ ?_
-  rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, evalZero_comp_const, LinearMap.rTensor_id,
+  refine Function.LeftInverse.injective (g := (evalAt R S 0).rTensor M) fun x ↦ ?_
+  rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, evalAt_comp_const, LinearMap.rTensor_id,
     LinearMap.id_apply]
 
 /-- For `j : Fin N`, the `R`-linear embedding of `S` into `periodicSequences R S` supported on
@@ -232,17 +215,11 @@ theorem exists_rTensor_periodProj_eq_self (M : Type*) [AddCommMonoid M] [Module 
 theorem rTensor_evalAt_eq_of_rTensor_shift_eq_self (M : Type*) [AddCommMonoid M] [Module R M]
     {x : TensorProduct R (periodicSequences R S) M}
     (hx : (shift R S).toLinearMap.rTensor M x = x) (k : ℕ) :
-    (evalAt R S k).rTensor M x = (evalZero R S).rTensor M x := by
+    (evalAt R S k).rTensor M x = (evalAt R S 0).rTensor M x := by
   induction k with
   | zero => rfl
   | succ k ih =>
     rw [← evalAt_comp_shift, LinearMap.rTensor_comp, LinearMap.comp_apply, hx, ih]
-
-private theorem rTensor_sum {R : Type*} [CommSemiring R] {P Q M : Type*}
-    [AddCommMonoid P] [AddCommMonoid Q] [AddCommMonoid M]
-    [Module R P] [Module R Q] [Module R M] {ι : Type*} (s : Finset ι) (f : ι → P →ₗ[R] Q) :
-    (∑ j ∈ s, f j).rTensor M = ∑ j ∈ s, (f j).rTensor M := by
-  simp only [← LinearMap.coe_rTensorHom, map_sum]
 
 /-- The fixed points of `σ ⊗ M` on `periodicSequences R S ⊗[R] M` are precisely the range of
 `const ⊗ M`, for every `R`-module `M`. -/
@@ -253,16 +230,16 @@ theorem rTensor_shift_eq_self_iff (M : Type*) [AddCommMonoid M] [Module R M]
   constructor
   · intro hx
     obtain ⟨N, hN, hfix⟩ := exists_rTensor_periodProj_eq_self R S M x
-    refine ⟨(evalZero R S).rTensor M x, ?_⟩
+    refine ⟨(evalAt R S 0).rTensor M x, ?_⟩
     calc
-      ((const R S).toLinearMap.rTensor M) ((evalZero R S).rTensor M x)
+      ((const R S).toLinearMap.rTensor M) ((evalAt R S 0).rTensor M x)
           = (∑ j : Fin N, (periodicIndicator R S N j).rTensor M)
-              ((evalZero R S).rTensor M x) := by
-            rw [← sum_periodicIndicator R S N hN, rTensor_sum]
+              ((evalAt R S 0).rTensor M x) := by
+            rw [← sum_periodicIndicator R S N hN, LinearMap.rTensor_sum]
       _ = ∑ j : Fin N, ((periodicIndicator R S N j).comp (evalAt R S j.val)).rTensor M x := by
             simp [LinearMap.rTensor_comp, rTensor_evalAt_eq_of_rTensor_shift_eq_self R S M hx]
       _ = (periodProj R S N).rTensor M x := by
-            rw [periodProj, rTensor_sum, LinearMap.sum_apply]
+            rw [periodProj, LinearMap.rTensor_sum, LinearMap.sum_apply]
       _ = x := hfix N hN dvd_rfl
   · rintro ⟨y, rfl⟩
     have hsc : (shift R S).toLinearMap.comp (const R S).toLinearMap = (const R S).toLinearMap := by
@@ -306,9 +283,9 @@ theorem shift_sub_id_comp_partialSums (hS : IsAddTorsion S) :
   ext f k
   simp [sum_range_succ]
 
-/-- The `R`-linear splitting identity `const ∘ evalZero + partialSums ∘ (σ - 1) = id`. -/
-theorem const_comp_evalZero_add_partialSums_comp_shift_sub_id (hS : IsAddTorsion S) :
-    (const R S).toLinearMap.comp (evalZero R S) +
+/-- The `R`-linear splitting identity `const ∘ evalAt 0 + partialSums ∘ (σ - 1) = id`. -/
+theorem const_comp_evalAt_zero_add_partialSums_comp_shift_sub_id (hS : IsAddTorsion S) :
+    (const R S).toLinearMap.comp (evalAt R S 0) +
       (partialSums R S hS).comp ((shift R S).toLinearMap - LinearMap.id) = LinearMap.id := by
   ext f k
   simp [← sum_sub_distrib, sum_range_sub]
@@ -333,16 +310,8 @@ by `const` and `σ - 1` is exact for every `R`-module `M`. -/
 theorem rTensor_exact_const_shift_sub_id :
     Function.Exact ((const R S).toLinearMap.rTensor M)
       (((shift R S).toLinearMap - LinearMap.id).rTensor M) := fun x ↦ by
-  have hsub : (((shift R S).toLinearMap - LinearMap.id).rTensor M) x =
-      (shift R S).toLinearMap.rTensor M x - x := by
-    induction x using TensorProduct.inductionOn with
-    | tmul f m =>
-      rw [LinearMap.rTensor_tmul, LinearMap.rTensor_tmul, LinearMap.sub_apply, LinearMap.id_apply,
-        TensorProduct.sub_tmul]
-    | add y z hy hz =>
-      rw [map_add, map_add, hy, hz]
-      abel
-  rw [hsub, sub_eq_zero]
+  rw [LinearMap.rTensor_def, TensorProduct.map_sub_left_apply, ← LinearMap.rTensor_def,
+    ← LinearMap.rTensor_def, LinearMap.rTensor_id, LinearMap.id_apply, sub_eq_zero]
   exact (rTensor_shift_eq_self_iff R S M x).trans LinearMap.mem_range
 
 end Tensor
