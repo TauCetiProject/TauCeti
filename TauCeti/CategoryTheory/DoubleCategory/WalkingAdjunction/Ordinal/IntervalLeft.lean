@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal.BotLeft
+public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal.IntervalAction
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal.Negative
 public import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving.Gluing
 public import TauCeti.AlgebraicTopology.SimplexCategory.CutDuality
@@ -46,24 +47,9 @@ open TauCeti.AugmentedSimplexCategory TauCeti.SimplexCategory
 open _root_.AugmentedSimplexCategory _root_.SimplexCategory
 open scoped CategoryTheory.Prod
 
-/-- Concatenating a mixed path with a negative endopath gives the endpoint gluing of
-the negative cut ordinal on the left and the mixed ordinal on the right. -/
-theorem botOrdinal_obj_comp_minus (r : plus ⟶ minus) (p : minus ⟶ minus) :
-    botOrdinal.obj (r ≫ p) =
-      EndpointGluing.intervalBot.obj (cut.obj (minusOrdinal.obj p), botOrdinal.obj r) := by
-  apply WideSubcategory.ext
-  ext
-  rw [botOrdinal_obj_eq, botOrdinal_obj_eq]
-  simp only [EndpointGluing.intervalBot_obj, BotPreserving.mk, cut_obj, SimplexCategory.len_mk,
-    card_minusOrdinal_obj]
-  have hr := length_mod_two_of_ne (by rintro ⟨⟩) r
-  have hp := length_mod_two_self p
-  erw [length_comp]
-  omega
-
 private lemma hobj_f (p : minus ⟶ minus) :
     (botOrdinal.obj (f ≫ p)).obj = (cut.obj (minusOrdinal.obj p)).obj := by
-  have h := congrArg WideSubcategory.obj (botOrdinal_obj_comp_minus f p)
+  have h := congrArg WideSubcategory.obj (botOrdinal_obj_comp_negative f p)
   simpa [botOrdinal_obj_f] using h
 
 private lemma whisker_assoc_heq {a b c d : WalkingAdjunction}
@@ -588,7 +574,7 @@ private theorem precomp_f_comp_botOrdinal :
     MorphismProperty.eq_top_of_walkingAdjunction_generators W
       botOrdinal_map_whiskerLeft_f_unit botOrdinal_map_whiskerLeft_f_counit
   refine CategoryTheory.Functor.ext
-    (fun p ↦ (botOrdinal_obj_comp_minus f p).trans (by rw [botOrdinal_obj_f]; rfl))
+    (fun p ↦ (botOrdinal_obj_comp_negative f p).trans (by rw [botOrdinal_obj_f]; rfl))
     fun p q α ↦ ?_
   have hα : W α := hW.symm ▸ trivial
   dsimp only [W] at hα
@@ -657,9 +643,9 @@ theorem precomp_comp_botOrdinal_minus (r : plus ⟶ minus) :
 of the negative cut map and the identity of the mixed ordinal. -/
 theorem botOrdinal_map_whiskerLeft_minus (r : plus ⟶ minus) {p q : minus ⟶ minus} (α : p ⟶ q) :
     botOrdinal.map (r ◁ α) =
-      eqToHom (botOrdinal_obj_comp_minus r p) ≫
+      eqToHom (botOrdinal_obj_comp_negative r p) ≫
         EndpointGluing.intervalBot.map (cut.map (minusOrdinal.map α), 𝟙 (botOrdinal.obj r)) ≫
-          eqToHom (botOrdinal_obj_comp_minus r q).symm :=
+          eqToHom (botOrdinal_obj_comp_negative r q).symm :=
   Functor.congr_hom (precomp_comp_botOrdinal_minus r) α
 
 end TauCeti.WalkingAdjunction
