@@ -33,7 +33,7 @@ namespace TauCeti
 open Complex MeasureTheory
 open scoped Real InnerProductSpace
 
-local instance : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
+local instance planeWaveTwoPiPos : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
 
 /-- Bessel's integral for a plane wave of complex frequency `R` in direction `φ`, paired
 with the positive Fourier character of order `n` against Haar probability measure. -/
