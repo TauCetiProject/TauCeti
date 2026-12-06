@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.AppellHumbert.Positive
 public import TauCeti.Analysis.Complex.AppellHumbert.Translation
 import TauCeti.Algebra.Module.ZLattice.ComapIndex
 import TauCeti.Analysis.Complex.AppellHumbert.Translation.CharacterSum
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 
 /-!
 # Complex tori with a Hermitian action
@@ -99,9 +100,9 @@ convention `E_B (u, v) = Im (B (u, v) - B (v, u)) / 2π = -E (u, v)`, the canoni
   `TauCeti.IsHermitianAction.pullbackForm` is adapted from the private `isHermitianAction_pullForm`
   (file `src/Lib/Shimura/GoodReduction/MultiplicativeNorm.lean`) at the same commit (Apache 2.0,
   Copyright 2026 Anthropic, PBC), with `c ≠ 0` in a domain finite over `ℤ` replaced by the
-  injectivity of `F c`. `TauCeti.IsHermitianAction.normalizedTranslate_comp_equiv` is adapted
-  from `New.ThetaTori.IsHermitianAction.normShift_comp_inverse_eq` in the same file and commit,
-  with an explicit equivalence `e : V ≃L[ℂ] V` representing `F (star c)`.
+  injectivity of `F c`. `TauCeti.IsHermitianAction.normalizedTranslate_map_star_comp_symm` is
+  adapted from `New.ThetaTori.IsHermitianAction.normShift_comp_inverse_eq` in the same file and
+  commit, with an explicit equivalence `e : V ≃L[ℂ] V` representing `F (star c)`.
 * C. Birkenhake, H. Lange, *Complex Abelian Varieties*, 2nd ed., Grundlehren 302, Springer, 2004,
   Chapters 2 and 3 (factors of automorphy, canonical factors).
 -/
@@ -382,12 +383,6 @@ end IsHermitianAction
 
 section CommRing
 
-/-- The operators `F r` and `F s` commute when `F` is a ring homomorphism out of a commutative
-semiring. -/
-theorem map_apply_map_comm {S : Type*} [CommSemiring S] (F : S →+* (V →L[ℂ] V)) (r s : S)
-    (x : V) : F r (F s x) = F s (F r x) := by
-  simpa only [mul_apply_eq_comp] using DFunLike.congr_fun ((Commute.all r s).map F).eq x
-
 namespace IsHermitianAction
 
 variable {S : Type*} [CommRing S] [StarRing S] {F : S →+* (V →L[ℂ] V)} {B : V →L[ℝ] V →L[ℂ] ℂ}
@@ -405,18 +400,18 @@ theorem pullbackForm (h : IsHermitianAction L F B β) {c : S} (hc : Function.Inj
   exists_riemannForm_eq_intCast hl hm := by
     simpa using h.exists_riemannForm_eq_intCast (h.map_mem c hl) (h.map_mem c hm)
   apply_map a u v := by
-    simp only [ContinuousLinearMap.pullbackForm_apply, map_apply_map_comm F c, h.apply_map]
+    simp only [ContinuousLinearMap.pullbackForm_apply, F.map_apply_map_comm c, h.apply_map]
   star_eq := h.star_eq
 
 /-- Translating `f ∘ F c ∘ e⁻¹` by `F (star c) w` (where `e` represents `F (star c)`) gives the
 translate of `f` by `F c w`, composed with `F c ∘ e⁻¹`. -/
-theorem normalizedTranslate_comp_equiv (h : IsHermitianAction L F B β) {c : S} {e : V ≃L[ℂ] V}
-    (he : ∀ x, e x = F (star c) x) (w : V) (f : V → ℂ) :
+theorem normalizedTranslate_map_star_comp_symm (h : IsHermitianAction L F B β) {c : S}
+    {e : V ≃L[ℂ] V} (he : ∀ x, e x = F (star c) x) (w : V) (f : V → ℂ) :
     h.appellHumbertData.normalizedTranslate (F β) (F (star c) w) (f ∘ F c ∘ e.symm) =
       h.appellHumbertData.normalizedTranslate (F β) (F c w) f ∘ F c ∘ e.symm := by
   have he_symm (x : V) : e.symm (F (star c) x) = x := by rw [← he, e.symm_apply_apply]
   have hB (u v : V) : B (F (star c) u) (F (star c) v) = B (F c u) (F c v) := by
-    rw [h.apply_map, h.apply_map, star_star, map_apply_map_comm F c (star c)]
+    rw [h.apply_map, h.apply_map, star_star, F.map_apply_map_comm c (star c)]
   have hE (u v : V) : h.appellHumbertData.riemannForm (F (star c) u) (F (star c) v) =
       h.appellHumbertData.riemannForm (F c u) (F c v) := by
     simp [riemannForm_appellHumbertData_apply, hB]
@@ -427,7 +422,7 @@ theorem normalizedTranslate_comp_equiv (h : IsHermitianAction L F B β) {c : S} 
     conv_lhs => rw [← e.apply_symm_apply z, he]; exact hB w (e.symm z)
   have hEβ : h.appellHumbertData.riemannForm (F (star c) w) (F β (F (star c) w)) =
       h.appellHumbertData.riemannForm (F c w) (F β (F c w)) := by
-    rw [map_apply_map_comm F β (star c), map_apply_map_comm F β c, hE]
+    rw [F.map_apply_map_comm β (star c), F.map_apply_map_comm β c, hE]
   simp only [AppellHumbertData.normalizedTranslate_apply, Pi.smul_apply, smul_eq_mul,
     AppellHumbertData.twistedTranslate_apply, form_appellHumbertData, Function.comp_apply,
     hadd, hBz, hB w w, hEβ]

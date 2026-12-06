@@ -93,7 +93,7 @@ theorem averagedPullback_mem_thetaSpace {c : R} {e : V ≃L[ℂ] V}
   · let _ : Fintype (M ⧸ L.submoduleOf M) := Fintype.ofFinite _
     have hpull_fixed (l : V) (hl : l ∈ L) :
         N (F (star c) l) (t ∘ F c ∘ e.symm) = t ∘ F c ∘ e.symm := by
-      rw [h.normalizedTranslate_comp_equiv he l t,
+      rw [h.normalizedTranslate_map_star_comp_symm he l t,
         (h.mem_thetaSpace_appellHumbertData_iff.mp ht).2 ⟨F c l, h.map_mem c hl⟩]
     have hdiff : Differentiable ℂ (h.averagedPullback c e t) := by
       rw [averagedPullback_apply]
@@ -139,7 +139,7 @@ theorem averagedPullback_normalizedTranslate_of_mem_dualSubmodule
       _ = N (F (star c) a) (h.averagedPullback c e t) := by
             rw [averagedPullback_apply, averagedPullback_apply, map_sum]
             exact Finset.sum_congr rfl fun z _ ↦ by
-              rw [← h.normalizedTranslate_comp_equiv he a t, hcomm_term]
+              rw [← h.normalizedTranslate_map_star_comp_symm he a t, hcomm_term]
       _ = N a (h.averagedPullback c e t) :=
             h.normalizedTranslate_eq_of_sub_mem_of_mem_thetaSpace ha hstar_a
               (h.averagedPullback_mem_thetaSpace he ht)
