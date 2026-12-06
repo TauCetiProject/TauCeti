@@ -162,7 +162,8 @@ private theorem range_le_ker_lsum :
   rw [A.range_modeDerivation]
   refine Submodule.span_le.mpr ?_
   rintro _ ⟨a, m, rfl⟩
-  rw [LinearMap.mem_ker, map_add, map_smul, Finsupp.lsum_single, Finsupp.lsum_single]
+  apply (LinearMap.mem_ker (f := Finsupp.lsum R f)).mpr
+  rw [map_add, map_smul, Finsupp.lsum_single, Finsupp.lsum_single]
   exact hf a m
 
 include f hf in
