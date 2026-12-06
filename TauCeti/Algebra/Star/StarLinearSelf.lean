@@ -93,8 +93,8 @@ theorem equivSelf_symm_apply (a x : E) : (equivSelf E).symm a x = a * star x := 
   rw [apply_eq_mul_star, ← equivSelf_apply, LinearEquiv.apply_symm_apply]
 
 /-- **The composite of two conjugate-linear self-maps** is the linear map of multiplication by
-`f(1) · conj (g(1))`, the value of the Hermitian form `⟨f, g⟩`. In particular `f_a ∘ f_a` is
-multiplication by `a · conj a` (`TauCeti.StarLinearSelf.equivSelf_symm_comp_equivSelf_symm`). -/
+`f(1) · conj (g(1))`. In particular `f_a ∘ f_a` is multiplication by `a · conj a`
+(`TauCeti.StarLinearSelf.equivSelf_symm_comp_equivSelf_symm`). -/
 theorem comp_eq_smul_id (f g : E →ₗ⋆[E] E) :
     (f.comp g : E →ₗ[E] E) = (f 1 * star (g 1)) • LinearMap.id :=
   LinearMap.ext_ring <| by simp [apply_eq_mul_star f (g 1)]

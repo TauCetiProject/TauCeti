@@ -21,8 +21,8 @@ over `K` (`TauCeti.StarLinearSelf.equivSelf`). With the rational quadratic form
 `Q₀(f_a) = Tr_{K⁺/ℚ}(a · conj a)` (`TauCeti.StarLinearSelf.normForm`), whose polar form is
 `[f_a, f_b]₀ = Tr_{K/ℚ}(a · conj b)` (`TauCeti.StarLinearSelf.traceForm`), it is the standard
 quadratic CM line of Andreatta, Goren, Howard and Madapusi Pera: a positive definite rational
-quadratic space of dimension `[K : ℚ]`, with the integral lattice `{f_a | a ∈ 𝓞 K}` on which `Q₀`
-and `[·, ·]₀` take integer values.
+quadratic space, with the integral lattice `{f_a | a ∈ 𝓞 K}` on which `Q₀` and `[·, ·]₀` take
+integer values.
 
 Its Hodge line is metrized by the squared norm `‖z‖² = |[z, conj z]₀|`, where `[·, ·]₀` is extended
 complex-bilinearly to the complexification and `z ↦ conj z` is the complex conjugation fixing the
@@ -128,7 +128,8 @@ variable (K) in
 /-- **The squared Hodge norm** `‖z‖² = |[z, conj z]₀|` on the complexification of the real quadratic
 space `ℝ ⊗[ℚ] V₀`, where `[·, ·]₀` is the trace form extended complex-bilinearly and `z ↦ conj z` is
 complex conjugation of the scalars. The absolute value is redundant: `[z, conj z]₀` is a positive
-real number for `z ≠ 0` (`TauCeti.StarLinearSelf.ofReal_hodgeNormSq`). -/
+real number for `z ≠ 0` (`TauCeti.StarLinearSelf.baseChange_tmulConj_pos`), so it equals the
+squared Hodge norm (`TauCeti.StarLinearSelf.ofReal_hodgeNormSq`). -/
 def hodgeNormSq (z : ℂ ⊗[ℝ] (ℝ ⊗[ℚ] (K →ₗ⋆[K] K))) : ℝ :=
   ‖BilinForm.baseChange ℂ (BilinForm.baseChange ℝ (traceForm K)) z (tmulConj _ z)‖
 
