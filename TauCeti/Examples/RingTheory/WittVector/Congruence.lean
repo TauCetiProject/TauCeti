@@ -27,37 +27,34 @@ open WittVector
 -- congruence `w₁ ≡ w₀` modulo `4`.
 example : ¬ ((2 : ℕ) : TruncatedWittVector 2 2 ℤ) ∣
     TruncatedWittVector.teichmuller 2 2 (-1 : ℤ) + 1 := by
-  rw [← TruncatedWittVector.wittVector_truncate_teichmuller, ← map_one (truncate 2), ← map_add,
-    natCast_dvd_truncate_iff_dvd_ghostComponent (mem_nonZeroDivisors_of_ne_zero (by norm_num))
-      (RingHom.id ℤ) fun a ↦ dvd_sub_comm.1 (Int.prime_dvd_pow_self_sub Nat.prime_two a)]
+  rw [TruncatedWittVector.natCast_dvd_iff_dvd_ghostComponent
+    (mem_nonZeroDivisors_of_ne_zero (by norm_num)) (RingHom.id ℤ)
+    fun a ↦ dvd_sub_comm.1 (Int.prime_dvd_pow_self_sub Nat.prime_two a)]
   rintro ⟨-, h⟩
-  have h₀ := h 0 (by norm_num)
-  norm_num [ghostComponent_teichmuller] at h₀
+  norm_num [← TruncatedWittVector.wittVector_truncate_teichmuller, ghostComponent_teichmuller] at h
 
 -- For `p = 2`, `V(1) ≡ [-2]` modulo `2` in `W_2(ℤ)`: the ghost components `2, -2` of
--- `V(1) - [-2]` are even and satisfy `w₁ ≡ w₀` modulo `4`.
+-- `V(1) - [-2]` are even and satisfy `w₁ ≡ w₀` modulo `4`. The ghost components are computed
+-- through the Witt vectors `V(1)` and `[-2]` that these elements truncate.
 example : ((2 : ℕ) : TruncatedWittVector 2 2 ℤ) ∣
     TruncatedWittVector.verschiebung 1 1 - TruncatedWittVector.teichmuller 2 2 (-2 : ℤ) := by
-  rw [← map_one (truncate 1), TruncatedWittVector.verschiebung_wittVector_truncate,
-    ← TruncatedWittVector.wittVector_truncate_teichmuller, ← map_sub,
-    natCast_dvd_truncate_iff_dvd_ghostComponent (mem_nonZeroDivisors_of_ne_zero (by norm_num))
-      (RingHom.id ℤ) fun a ↦ dvd_sub_comm.1 (Int.prime_dvd_pow_self_sub Nat.prime_two a)]
-  refine ⟨?_, fun k hk ↦ ?_⟩
-  · norm_num [ghostComponent_teichmuller, ghostComponent_zero_verschiebung]
-  · obtain rfl : k = 0 := by omega
-    norm_num [ghostComponent_teichmuller, ghostComponent_zero_verschiebung,
-      ghostComponent_verschiebung]
+  rw [TruncatedWittVector.natCast_dvd_iff_dvd_ghostComponent
+    (mem_nonZeroDivisors_of_ne_zero (by norm_num)) (RingHom.id ℤ)
+    fun a ↦ dvd_sub_comm.1 (Int.prime_dvd_pow_self_sub Nat.prime_two a),
+    ← map_one (truncate 1), TruncatedWittVector.verschiebung_wittVector_truncate]
+  norm_num [← TruncatedWittVector.wittVector_truncate_teichmuller, ghostComponent_teichmuller,
+    ghostComponent_zero_verschiebung, ghostComponent_verschiebung]
 
 -- For `p = 2`, `V(1) ≢ [-2]` modulo `2` in `W_3(ℤ)`: the ghost components `2, -2, -14` of
 -- `V(1) - [-2]` fail the congruence `w₂ ≡ w₁` modulo `8`.
 example : ¬ ((2 : ℕ) : TruncatedWittVector 2 3 ℤ) ∣
     TruncatedWittVector.verschiebung 2 1 - TruncatedWittVector.teichmuller 2 3 (-2 : ℤ) := by
-  rw [← map_one (truncate 2), TruncatedWittVector.verschiebung_wittVector_truncate,
-    ← TruncatedWittVector.wittVector_truncate_teichmuller, ← map_sub,
-    natCast_dvd_truncate_iff_dvd_ghostComponent (mem_nonZeroDivisors_of_ne_zero (by norm_num))
-      (RingHom.id ℤ) fun a ↦ dvd_sub_comm.1 (Int.prime_dvd_pow_self_sub Nat.prime_two a)]
+  rw [TruncatedWittVector.natCast_dvd_iff_dvd_ghostComponent
+    (mem_nonZeroDivisors_of_ne_zero (by norm_num)) (RingHom.id ℤ)
+    fun a ↦ dvd_sub_comm.1 (Int.prime_dvd_pow_self_sub Nat.prime_two a),
+    ← map_one (truncate 2), TruncatedWittVector.verschiebung_wittVector_truncate]
   rintro ⟨-, h⟩
-  have h₁ := h 1 (by norm_num)
-  norm_num [ghostComponent_teichmuller, ghostComponent_verschiebung] at h₁
+  norm_num [← TruncatedWittVector.wittVector_truncate_teichmuller, ghostComponent_teichmuller,
+    ghostComponent_verschiebung] at h
 
 end TauCeti.Examples

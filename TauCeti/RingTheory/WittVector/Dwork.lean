@@ -26,9 +26,8 @@ When `p` is a nonzerodivisor of `R`, divisibility by `p` in `W(R)` can be read o
 components: `x ∈ p W(R)` exactly when every ghost component `w_k(x)` is divisible by `p` and the
 quotients `w_k(x) / p` again form a ghost sequence. Through Dwork's criterion this says that
 `p ∣ w_0(x)` and `w_(k+1)(x) ≡ σ(w_k(x))` modulo `p ^ (k + 2)` for every `k`. For `W_(n+1)(R)` the
-same holds with `k < n`; as every element of `W_(n+1)(R)` is a truncation of a Witt vector, the
-finite length criterion is stated for truncations. That a multiple of `p` satisfies these
-conditions holds over every ring.
+same holds for its ghost components `w_0, …, w_n`, with `k < n`. That a multiple of `p` satisfies
+these conditions holds over every ring.
 
 Divisibility by `p` is not detected by the ghost components without the hypothesis on `p`: over
 `R = 𝔽_p[t] / (t ^ 2)` the element `V(t) = (0, t)` of `W_2(R)` has both ghost components zero, but
@@ -40,8 +39,9 @@ Divisibility by `p` is not detected by the ghost components without the hypothes
   length `n`.
 * `WittVector.natCast_dvd_iff_dvd_ghostComponent`: divisibility by `p` in `W(R)` through the ghost
   components, whose forward implication is `WittVector.dvd_ghostComponent_of_natCast_dvd`.
-* `WittVector.natCast_dvd_truncate_iff_dvd_ghostComponent`: divisibility by `p` in `W_(n+1)(R)`,
-  whose forward implication is `WittVector.dvd_ghostComponent_of_natCast_dvd_truncate`.
+* `TruncatedWittVector.natCast_dvd_iff_dvd_ghostComponent`: divisibility by `p` in `W_(n+1)(R)`
+  through its ghost components, whose forward implication is
+  `TruncatedWittVector.dvd_ghostComponent_of_natCast_dvd`.
 
 ## References
 
@@ -147,47 +147,52 @@ theorem natCast_dvd_iff_dvd_ghostComponent (hp : (p : R) ∈ R⁰) (σ : R →+*
   refine ⟨z, TauCeti.WittVector.ghostMap_injective hp (funext fun k ↦ ?_)⟩
   simp [ghostMap_apply, hy]
 
+end WittVector
+
+namespace TruncatedWittVector
+
+variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R] {n : ℕ}
+
 /-- **The ghost components of a multiple of `p` in `W_(n+1)(R)`.** Let `σ` be a ring endomorphism of
-`R` lifting the `p`-th power map modulo `p`. If the truncation of a Witt vector `x` to length
-`n + 1` is divisible by `p`, then `p` divides the zeroth ghost component of `x` and
-`w_(k+1)(x) ≡ σ(w_k(x))` modulo `p ^ (k + 2)` for every `k < n`. Unlike the converse
-(`WittVector.natCast_dvd_truncate_iff_dvd_ghostComponent`), this needs no hypothesis on `p`. -/
-theorem dvd_ghostComponent_of_natCast_dvd_truncate (σ : R →+* R)
-    (hσ : ∀ a, (p : R) ∣ σ a - a ^ p) {n : ℕ} {x : 𝕎 R}
-    (hx : (p : TruncatedWittVector p (n + 1) R) ∣ truncate (n + 1) x) :
-    (p : R) ∣ ghostComponent 0 x ∧
-      ∀ k < n, (p : R) ^ (k + 2) ∣ ghostComponent (k + 1) x - σ (ghostComponent k x) := by
-  obtain ⟨z, hz⟩ := hx
-  obtain ⟨z, rfl⟩ := truncate_surjective p (n + 1) R z
-  -- Up to `n`, the ghost components of `x` are those of `p z`.
-  have hxz : ∀ k ≤ n, ghostComponent k x = ghostComponent k ((p : 𝕎 R) * z) := fun k hk ↦ by
-    simpa only [map_mul, map_natCast, TruncatedWittVector.ghostComponent_wittVector_truncate]
-      using congrArg (TruncatedWittVector.ghostComponent ⟨k, by omega⟩) hz
-  obtain ⟨h₀, h⟩ := dvd_ghostComponent_of_natCast_dvd σ hσ (dvd_mul_right (p : 𝕎 R) z)
-  refine ⟨by rwa [hxz 0 (Nat.zero_le n)], fun k hk ↦ ?_⟩
-  rw [hxz (k + 1) hk, hxz k hk.le]
-  exact h k
+`R` lifting the `p`-th power map modulo `p`. If `x ∈ W_(n+1)(R)` is divisible by `p`, then `p`
+divides its zeroth ghost component and `w_(k+1)(x) ≡ σ(w_k(x))` modulo `p ^ (k + 2)` for every
+`k < n`. Unlike the converse (`TruncatedWittVector.natCast_dvd_iff_dvd_ghostComponent`), this needs
+no hypothesis on `p`. -/
+theorem dvd_ghostComponent_of_natCast_dvd (σ : R →+* R) (hσ : ∀ a, (p : R) ∣ σ a - a ^ p)
+    {x : TruncatedWittVector p (n + 1) R} (hx : (p : TruncatedWittVector p (n + 1) R) ∣ x) :
+    (p : R) ∣ ghostComponent 0 x ∧ ∀ k : Fin n,
+      (p : R) ^ ((k : ℕ) + 2) ∣ ghostComponent k.succ x - σ (ghostComponent k.castSucc x) := by
+  obtain ⟨z, rfl⟩ := hx
+  obtain ⟨z, rfl⟩ := WittVector.truncate_surjective p (n + 1) R z
+  have h := WittVector.dvd_ghostComponent_of_natCast_dvd σ hσ
+    (dvd_mul_right (p : WittVector p R) z)
+  simp only [map_mul, map_natCast, ghostComponent_wittVector_truncate, Fin.val_zero, Fin.val_succ,
+    Fin.val_castSucc] at h ⊢
+  exact ⟨h.1, fun k ↦ h.2 k⟩
 
 /-- **Divisibility by `p` in Witt vectors of length `n + 1`.** Let `p` be a nonzerodivisor of `R`
-and `σ` a ring endomorphism of `R` lifting the `p`-th power map modulo `p`. The truncation of a
-Witt vector `x` to length `n + 1` is divisible by `p` if and only if `p` divides the zeroth ghost
-component of `x` and `w_(k+1)(x) ≡ σ(w_k(x))` modulo `p ^ (k + 2)` for every `k < n`. Every element
-of `W_(n+1)(R)` is such a truncation (`WittVector.truncate_surjective`). -/
-theorem natCast_dvd_truncate_iff_dvd_ghostComponent (hp : (p : R) ∈ R⁰) (σ : R →+* R)
-    (hσ : ∀ a, (p : R) ∣ σ a - a ^ p) {n : ℕ} (x : 𝕎 R) :
-    (p : TruncatedWittVector p (n + 1) R) ∣ truncate (n + 1) x ↔ (p : R) ∣ ghostComponent 0 x ∧
-      ∀ k < n, (p : R) ^ (k + 2) ∣ ghostComponent (k + 1) x - σ (ghostComponent k x) := by
-  refine ⟨dvd_ghostComponent_of_natCast_dvd_truncate σ hσ, fun ⟨h₀, h⟩ ↦ ?_⟩
-  have hdvd := natCast_dvd_of_pow_dvd_sub_map (p := p) σ (w := fun k ↦ ghostComponent k x) h₀ h
+and `σ` a ring endomorphism of `R` lifting the `p`-th power map modulo `p`. An element `x` of
+`W_(n+1)(R)` is divisible by `p` if and only if `p` divides its zeroth ghost component and
+`w_(k+1)(x) ≡ σ(w_k(x))` modulo `p ^ (k + 2)` for every `k < n`. -/
+theorem natCast_dvd_iff_dvd_ghostComponent (hp : (p : R) ∈ R⁰) (σ : R →+* R)
+    (hσ : ∀ a, (p : R) ∣ σ a - a ^ p) (x : TruncatedWittVector p (n + 1) R) :
+    (p : TruncatedWittVector p (n + 1) R) ∣ x ↔ (p : R) ∣ ghostComponent 0 x ∧ ∀ k : Fin n,
+      (p : R) ^ ((k : ℕ) + 2) ∣ ghostComponent k.succ x - σ (ghostComponent k.castSucc x) := by
+  refine ⟨dvd_ghostComponent_of_natCast_dvd σ hσ, fun ⟨h₀, h⟩ ↦ ?_⟩
+  -- Lift `x` to a Witt vector, whose ghost components form a sequence indexed by `ℕ`.
+  obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p (n + 1) R x
+  simp only [ghostComponent_wittVector_truncate, Fin.val_zero, Fin.val_succ, Fin.val_castSucc]
+    at h₀ h
+  have hdvd := WittVector.natCast_dvd_of_pow_dvd_sub_map (p := p) σ
+    (w := fun k ↦ WittVector.ghostComponent k x) h₀ fun k hk ↦ h ⟨k, hk⟩
   -- Choose the quotients by `p` up to `n`, and junk values beyond.
   choose y hy using fun k ↦ (em (k ≤ n)).elim
     (fun hk ↦ (hdvd k hk).imp fun c hc _ ↦ hc) fun hk ↦ ⟨0, fun h ↦ absurd h hk⟩
-  obtain ⟨z, hz⟩ := (TruncatedWittVector.exists_ghostComponent_eq_iff σ hσ (n := n + 1) y).2
-    fun k hk ↦ by
-      simpa only [hy (k + 1) (by omega), hy k (by omega), map_mul, map_natCast, ← mul_sub,
-        pow_succ', dvd_cancel_left_mem_nonZeroDivisors hp] using h k (by omega)
-  refine ⟨z, TruncatedWittVector.ghostComponents_injective hp (funext fun i ↦ ?_)⟩
-  simp only [map_mul, map_natCast, TruncatedWittVector.ghostComponent_wittVector_truncate, hz,
+  obtain ⟨z, hz⟩ := (exists_ghostComponent_eq_iff σ hσ (n := n + 1) y).2 fun k hk ↦ by
+    simpa only [hy (k + 1) (by omega), hy k (by omega), map_mul, map_natCast, ← mul_sub,
+      pow_succ', dvd_cancel_left_mem_nonZeroDivisors hp] using h ⟨k, by omega⟩
+  refine ⟨z, ghostComponents_injective hp (funext fun i ↦ ?_)⟩
+  simp only [map_mul, map_natCast, ghostComponent_wittVector_truncate, hz,
     hy _ (Nat.le_of_lt_succ i.isLt)]
 
-end WittVector
+end TruncatedWittVector
