@@ -137,9 +137,10 @@ private theorem hasWeight_bosonField (k : R) :
       TauCeti.HeisenbergFockSpace.modeOperator_neg_natCast_sub_one_apply]
     apply mem_G.mpr
     rw [map_mul]
-    rw [by simpa only [Finsupp.coe_basisSingleOne] using
-      SymmetricAlgebra.equivMvPolynomial_ι_apply
-        (Finsupp.basisSingleOne : Module.Basis ℕ R (ℕ →₀ R)) j]
+    have hE := SymmetricAlgebra.equivMvPolynomial_ι_apply
+      (Finsupp.basisSingleOne : Module.Basis ℕ R (ℕ →₀ R)) j
+    simp only [Finsupp.coe_basisSingleOne] at hE
+    rw [hE]
     convert (MvPolynomial.isWeightedHomogeneous_X (R := R)
       (fun i : ℕ ↦ (i : ℤ) + 1) j).mul hp' using 1
     omega
