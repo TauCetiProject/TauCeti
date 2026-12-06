@@ -177,12 +177,10 @@ theorem exists_units_smul_equivalent_of_odd_finrank (Q : QuadraticForm K V) (hQ 
     ⟨_, (squareClass_toMul_out _).symm⟩
   refine ⟨u * v, (equivalent_iff_discr_eq_of_finite _
     ((nondegenerate_smul_iff (u * v).isUnit Q).mpr hQ) hR hdim).mpr ?_⟩
-  obtain ⟨k, hk⟩ := hodd
-  -- `(2k + 1) • [uv] + [u] = [v]`, because every square class has order dividing two.
-  have h2 (g : SquareClassGroup K) : (2 : ℕ) • g = 0 := ZModModule.char_nsmul_eq_zero 2 g
-  rw [formClass_smul (u * v) Q hQ, RegularFormClass.discr_mk_rankOne_mul, rank_formClass, hk, hu,
-    hv, add_nsmul, mul_nsmul', h2, zero_add, one_nsmul, squareClass_mul, add_comm,
-    ← add_assoc, ← two_nsmul, h2, zero_add]
+  -- `[uv] + [u] = [v]`, because every square class has order dividing two.
+  rw [formClass_smul (u * v) Q hQ,
+    RegularFormClass.discr_mk_rankOne_mul_of_odd _ (by rwa [rank_formClass]), hu, hv,
+    squareClass_mul, add_right_comm, ZModModule.add_self, zero_add]
 
 /-- **Forms of odd rank over a finite field are similar**: if `Q` and `R` are quadratic forms on
 spaces of the same finite dimension over a finite field in which two is invertible, whose radicals

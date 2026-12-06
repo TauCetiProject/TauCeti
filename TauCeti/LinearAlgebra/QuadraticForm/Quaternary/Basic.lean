@@ -79,12 +79,7 @@ theorem exists_isTotallyIsotropic_finrank_eq_two_iff_wittIndex_eq_two
       (formClass Q hQ).wittIndex = 2 := by
   have hle := (formClass Q hQ).two_mul_wittIndex_le_rank
   rw [rank_formClass, hV] at hle
-  constructor
-  · rintro ⟨U, hU, hU2⟩
-    have := hU.finrank_le_wittIndex hQ
-    omega
-  · intro h
-    obtain ⟨U, -, hU, hUrank⟩ := isTotallyIsotropic_bot.exists_le_finrank_eq_wittIndex hQ
-    exact ⟨U, hU, hUrank.trans h⟩
+  rw [hQ.exists_isTotallyIsotropic_finrank_eq_iff_le_wittIndex]
+  omega
 
 end QuadraticMap.Nondegenerate

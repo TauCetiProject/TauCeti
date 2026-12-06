@@ -148,9 +148,7 @@ theorem exists_units_smul_equivalent_iff_of_finrank_eq_four {Q₁ : QuadraticFor
           ∃ U : Submodule K W, Q₂.IsTotallyIsotropic U ∧ finrank K U = 2) := by
   constructor
   · rintro ⟨c, h⟩
-    refine ⟨?_, h.exists_isTotallyIsotropic_finrank_eq_iff_of_smul 2⟩
-    rw [← radical_smul c.isUnit Q₁]
-    exact h.rank_radical_eq
+    exact ⟨h.finrank_radical_eq_of_smul, h.exists_isTotallyIsotropic_finrank_eq_iff_of_smul 2⟩
   rintro ⟨hrad, hiso⟩
   rcases Nat.le_one_iff_eq_zero_or_eq_one.mp h₁ with h0 | h1
   · -- Both forms are regular, and regular quaternary forms are similar exactly when isometric.
@@ -158,9 +156,8 @@ theorem exists_units_smul_equivalent_iff_of_finrank_eq_four {Q₁ : QuadraticFor
       rwa [nondegenerate_iff_radical_eq_bot, ← Submodule.finrank_eq_zero]
     have hQ₂ : Q₂.Nondegenerate := by
       rwa [nondegenerate_iff_radical_eq_bot, ← Submodule.finrank_eq_zero, ← hrad]
-    refine ⟨1, ?_⟩
-    rw [Units.val_one, one_smul]
-    exact (equivalent_iff_exists_isTotallyIsotropic_finrank_eq_two_iff hQ₁ hQ₂ hV hW).mpr hiso
+    exact ((equivalent_iff_exists_isTotallyIsotropic_finrank_eq_two_iff hQ₁ hQ₂ hV hW).mpr
+      hiso).exists_units_smul_equivalent
   · -- Both forms have a radical line, and their regular parts are ternary.
     exact exists_units_smul_equivalent_of_finrank_radical_eq Q₁ Q₂ (hV.trans hW.symm) hrad
       (by rw [hV, h1]; decide)
@@ -180,7 +177,7 @@ theorem exists_units_smul_equivalent_zero_prod_iff {U : Type*} [AddCommGroup U] 
   have hdim : finrank K (K × U) = 4 := by rw [finrank_prod, finrank_self, hU]
   constructor
   · rintro ⟨c, h⟩
-    rw [← radical_smul c.isUnit Q, h.rank_radical_eq, hrad]
+    rw [h.finrank_radical_eq_of_smul, hrad]
   · intro h
     exact exists_units_smul_equivalent_of_finrank_radical_eq Q _ (hV.trans hdim.symm)
       (h.trans hrad.symm) (by rw [hV, h]; decide)
@@ -203,15 +200,11 @@ theorem exists_units_smul_equivalent_hyperbolicPlane_prod_self_iff {Q : Quadrati
       RegularFormClass.wittIndex_zero]
   constructor
   · rintro ⟨c, h⟩
-    refine ⟨?_, (h.exists_isTotallyIsotropic_finrank_eq_iff_of_smul 2).mpr hiso⟩
-    obtain ⟨e⟩ := h
-    rw [← nondegenerate_smul_iff c.isUnit Q]
-    exact e.symm.nondegenerate_iff.mp hHH
+    exact ⟨h.nondegenerate_iff_of_smul.mpr hHH,
+      (h.exists_isTotallyIsotropic_finrank_eq_iff_of_smul 2).mpr hiso⟩
   · rintro ⟨hQ, hU⟩
-    refine ⟨1, ?_⟩
-    rw [Units.val_one, one_smul]
-    exact (equivalent_iff_exists_isTotallyIsotropic_finrank_eq_two_iff hQ hHH hV hdim).mpr
-      (iff_of_true hU hiso)
+    exact ((equivalent_iff_exists_isTotallyIsotropic_finrank_eq_two_iff hQ hHH hV hdim).mpr
+      (iff_of_true hU hiso)).exists_units_smul_equivalent
 
 /-- **The non-split smooth quadric.** Let `A` be an anisotropic binary form over a finite field in
 which two is invertible. A quaternary form is similar to the sum of a hyperbolic plane and `A`
@@ -233,15 +226,10 @@ theorem exists_units_smul_equivalent_hyperbolicPlane_prod_iff {U : Type*} [AddCo
     decide
   constructor
   · rintro ⟨c, h⟩
-    refine ⟨?_, fun hQ ↦ hiso ((h.exists_isTotallyIsotropic_finrank_eq_iff_of_smul 2).mp
-      hQ)⟩
-    obtain ⟨e⟩ := h
-    rw [← nondegenerate_smul_iff c.isUnit Q]
-    exact e.symm.nondegenerate_iff.mp hHA
+    exact ⟨h.nondegenerate_iff_of_smul.mpr hHA,
+      fun hQ ↦ hiso ((h.exists_isTotallyIsotropic_finrank_eq_iff_of_smul 2).mp hQ)⟩
   · rintro ⟨hQ, hU⟩
-    refine ⟨1, ?_⟩
-    rw [Units.val_one, one_smul]
-    exact (equivalent_iff_exists_isTotallyIsotropic_finrank_eq_two_iff hQ hHA hV hdim).mpr
-      (iff_of_false hU hiso)
+    exact ((equivalent_iff_exists_isTotallyIsotropic_finrank_eq_two_iff hQ hHA hV hdim).mpr
+      (iff_of_false hU hiso)).exists_units_smul_equivalent
 
 end QuadraticForm
