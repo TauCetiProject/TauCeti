@@ -23,13 +23,17 @@ action on pure tensors is computed by `CategoryTheory.objectwiseTensor.obj_obj_m
 `CategoryTheory.objectwiseTensor.map_app_app_tmul`, and it commutes with restriction along a
 functor `φ : C' ⥤ C` (`CategoryTheory.objectwiseTensor.comp_obj_obj`,
 `CategoryTheory.objectwiseTensor.obj_comp_whiskeringLeft` and
-`CategoryTheory.objectwiseTensor.flip_obj_comp_whiskeringLeft`). Given a compatible family of global
+`CategoryTheory.objectwiseTensor.flip_obj_comp_whiskeringLeft`). It carries natural associativity
+and symmetry isomorphisms (`CategoryTheory.objectwiseTensor.assoc`,
+`CategoryTheory.objectwiseTensor.comm`) together with triple-tensor extensionality
+(`CategoryTheory.objectwiseTensor.hom_ext₃`). Given a compatible family of global
 sections `ε c ∈ T.obj c`, `CategoryTheory.tensorSectionNatTrans` gives the natural transformation
 `S ↦ (s ↦ s ⊗ₜ[ℤ] ε c)` from `𝟭` to `(objectwiseTensor C).flip.obj T`.
 
 A functor *has flat values* (`CategoryTheory.Functor.HasFlatValues`) if all its values are flat
-`ℤ`-modules, that is, torsion-free abelian groups. This is stable under restriction and passage to
-subfunctors (`CategoryTheory.Functor.HasFlatValues.of_mono`); tensoring with such a functor, on
+`ℤ`-modules, that is, torsion-free abelian groups. This is stable under restriction, passage to
+subfunctors (`CategoryTheory.Functor.HasFlatValues.of_mono`), and objectwise tensor products
+(`CategoryTheory.objectwiseTensor.instHasFlatValues`); tensoring with such a functor, on
 either side, is exact, and objectwise tensoring on the left with any functor preserves short exact
 sequences whose quotient has flat values (`CategoryTheory.objectwiseTensor.shortExact_map_obj`).
 
