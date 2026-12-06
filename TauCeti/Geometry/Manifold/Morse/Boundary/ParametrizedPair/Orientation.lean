@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedDigonHomotopy
+public import TauCeti.Geometry.Manifold.Morse.Stable.ParametricFrame
 public import TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Manifold
 public import TauCeti.LinearAlgebra.Orientation.ParameterKernel
 
@@ -47,7 +48,10 @@ kernel has dimension `ind p - ind q + 1`
 followed by `op`, together with `oq`, induces an orientation of `ker C`, subspace first
 (`Orientation.shortExactLeft`). This is the orientation of the parametrized intersection at `z`
 (`TauCeti.IsAdaptedPseudoGradient.parametrizedPairIntersectionOrientation`). It reverses when either
-of `op` and `oq` does, and it does not depend on the Morse charts.
+of `op` and `oq` does, and it does not depend on the Morse charts. When `(λ, y) ↦ Φ λ y` is of class
+`C¹`, the comparison maps vary continuously with the point
+(`TauCeti.IsAdaptedPseudoGradient.continuousWithinAt_parametrizedPairComparison`), which makes the
+orientation locally constant along the parametrized intersection.
 
 When `ind p = ind q`, the parametrized intersection is one-dimensional. At a point `z = (λ, y)`
 where the restriction `v ↦ C (0, v)` of the comparison map to `Vp` is already an isomorphism, as at
@@ -73,6 +77,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   of the parametrized intersection.
 * `finrank_ker_parametrizedPairComparison_add`, `finrank_ker_parametrizedPairComparison`: where it
   is onto, the kernel of the comparison map has dimension `ind p - ind q + 1`.
+* `continuousWithinAt_parametrizedPairComparison`, `continuousOn_parametrizedPairComparison`: for
+  `(λ, y) ↦ Φ λ y` of class `C¹`, the comparison maps vary continuously along the set of pairs
+  `(λ, y)` with `y ∈ W^u_{X₀}(p)` and `Φ λ y ∈ W^s_{X₁}(q)`, so the orientations are locally
+  constant along it.
 * `shortExact_parametrizedPairIntersectionOrientation`,
   `parametrizedPairIntersectionOrientation_eq_iff`: the orientation is the unique one inducing the
   orientation `[ℝ][op]` with the subspace first.
@@ -99,7 +107,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 public section
 
-open Function Set
+open Filter Function Set Topology
 open scoped ContDiff Manifold
 
 namespace TauCeti
@@ -166,6 +174,67 @@ theorem finrank_ker_parametrizedPairComparison {k : ℕ}
       (LinearMap.ker (hX₀.parametrizedPairComparison hX₁ φp φq Φ z).toLinearMap) = k := by
   have := finrank_ker_parametrizedPairComparison_add hC
   omega
+
+/-! ### Continuity of the comparison maps -/
+
+/-- **The comparison maps vary continuously.** For `(λ, y) ↦ Φ λ y` of class `C¹`, the comparison
+map at `z` is continuous at every point `z₀` of the set of pairs `(λ, y)` with `y ∈ W^u_{X₀}(p)` and
+`Φ λ y ∈ W^s_{X₁}(q)`, within that set, as a function of `z` with values in the fixed space of
+linear maps from `ℝ × Vp` to `Vq`. No index or transversality condition is needed, and the
+parameter `λ` is unrestricted. -/
+theorem continuousWithinAt_parametrizedPairComparison
+    (hφp : ∀ y ∈ φp.toChart.source,
+      φp.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φp.toChart y (X₀ y)) =
+        fun i ↦ -(φp.weight i * φp.coord (φp.toChart y) i))
+    (hφq : ∀ y ∈ φq.toChart.source,
+      φq.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φq.toChart y (X₁ y)) =
+        fun i ↦ -(φq.weight i * φq.coord (φq.toChart y) i))
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry Φ))
+    {z₀ : ℝ × M}
+    (hz₀ : z₀ ∈ univ ×ˢ hX₀.flow.unstableSet p ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet q) :
+    ContinuousWithinAt (hX₀.parametrizedPairComparison hX₁ φp φq Φ)
+      (univ ×ˢ hX₀.flow.unstableSet p ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet q) z₀ := by
+  -- Near `Φ z₀` on `W^s_{X₁}(q)`, the normal coordinates are, at one time `T` of linear forward
+  -- flow, `e^{-T}` times the coordinates of negative weight of the derivative of
+  -- `g = φq ∘ Φ¹_T`, and the derivative of `g ∘ Φ` on the parameter direction and the unstable
+  -- frame is continuous along `ℝ × W^u_{X₀}(p)`.
+  obtain ⟨T, hT⟩ := hX₁.exists_eventually_mem_linearForwardTimes hφq hz₀.2
+  have hg (w : M) (hw : T ∈ hX₁.linearForwardTimes φq w) :
+      ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, E) 1 (φq.toChart ∘ hX₁.flow T) w :=
+    (hX₁.contMDiffAt_toChart_comp_flow ((hX₁.mem_linearForwardTimes φq).1 hw).1).of_le
+      (by norm_cast)
+  have hCh : ContinuousWithinAt
+      (fun z ↦ (Real.exp (-T) • LinearMap.toContinuousLinearMap φq.negativeCoord).comp
+        ((mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) ((φq.toChart ∘ hX₁.flow T) ∘ uncurry Φ) z).comp
+          ((ContinuousLinearMap.id ℝ ℝ).prodMap (hX₀.unstableFrame φp z.2))))
+      (univ ×ˢ hX₀.flow.unstableSet p ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet q) z₀ :=
+    continuousWithinAt_const.clm_comp
+      ((continuousWithinAt_mvfderiv_comp_prodMap_unstableFrame hφp hf₀
+        ((hg _ (hT.self_of_nhds hz₀.2)).comp z₀ (hΦ z₀)) hz₀.1.2).mono fun _ hz ↦ hz.1.2)
+  refine hCh.congr_of_eventuallyEq_of_mem ?_ hz₀
+  filter_upwards [nhdsWithin_le_nhds (hΦ.continuous.continuousAt.eventually hT),
+    self_mem_nhdsWithin] with z hzT hz
+  have hzT' : T ∈ hX₁.linearForwardTimes φq (Φ z.1 z.2) := hzT hz.2
+  refine ContinuousLinearMap.ext fun w ↦ ?_
+  rw [parametrizedPairComparison_apply, stableNormal_eq_comp_mvfderiv hφq hzT']
+  simp only [ContinuousLinearMap.comp_apply]
+  exact congrArg (Real.exp (-T) • LinearMap.toContinuousLinearMap φq.negativeCoord)
+    (mvfderiv_comp_apply z ((hg _ hzT').mdifferentiableAt one_ne_zero)
+      ((hΦ z).mdifferentiableAt one_ne_zero) _).symm
+
+/-- **The comparison maps vary continuously** on the whole set of pairs `(λ, y)` with
+`y ∈ W^u_{X₀}(p)` and `Φ λ y ∈ W^s_{X₁}(q)`, for `(λ, y) ↦ Φ λ y` of class `C¹`. -/
+theorem continuousOn_parametrizedPairComparison
+    (hφp : ∀ y ∈ φp.toChart.source,
+      φp.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φp.toChart y (X₀ y)) =
+        fun i ↦ -(φp.weight i * φp.coord (φp.toChart y) i))
+    (hφq : ∀ y ∈ φq.toChart.source,
+      φq.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φq.toChart y (X₁ y)) =
+        fun i ↦ -(φq.weight i * φq.coord (φq.toChart y) i))
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry Φ)) :
+    ContinuousOn (hX₀.parametrizedPairComparison hX₁ φp φq Φ)
+      (univ ×ˢ hX₀.flow.unstableSet p ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet q) :=
+  fun _ hz ↦ continuousWithinAt_parametrizedPairComparison hφp hφq hf₀ hΦ hz
 
 /-! ### The orientation of the parametrized intersection -/
 

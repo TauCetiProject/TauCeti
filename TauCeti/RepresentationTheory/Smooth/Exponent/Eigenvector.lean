@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dual.Defs
 public import TauCeti.RepresentationTheory.Smooth.Exponent.UOperator
 
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Exists
+import TauCeti.RepresentationTheory.Smooth.UOperator.Adjoint
 
 /-!
 # Joint `U`-operator eigenvectors from nonvanishing exponents
@@ -25,7 +27,7 @@ joint `ξ`-eigenvector from any finite-dimensional `U_T`-stable subspace `S ≤ 
 * Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
   `cf8d57980d503952316f62ee86a46790e7d60e8c`, Apache 2.0, Copyright 2026 Anthropic, PBC),
   `src/Lib/LocalGL/Iwahori/SortedExponents.lean`
-  (`New.exists_sorted_isIwahoriEigen_of_diagGL_smul`).
+  (`New.exists_sorted_isIwahoriEigen_of_diagGL_smul`, `New.IsIwahoriEigen.exists_isExponent`).
 -/
 
 public section
@@ -85,5 +87,105 @@ theorem IsExponent.exists_uOperator_eigenvector_of_subrepresentation
       congrArg Subtype.val (hy_eig t)⟩
 
 end SmoothExponent
+
+section DualExponent
+
+open Module
+
+section CommRing
+
+variable {K G V : Type*} [CommRing K] [StarRing K]
+  [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+  [AddCommGroup V] [Module K V]
+  {ρ : Representation K G V} [IsSmooth ρ]
+  {C : Subgroup G} [CompactSpace C] {hC : TauCeti.HasUnitProOrder K C}
+
+/-- If `w ∈ V^C` and `B w` restricted to `V^C` is a joint eigenvector of the dual operators
+`(U_t)*` (`t ∈ T`) with character `ξ`, then `B w` is an exponent for `ξ` (requiring only
+`C`-invariance of `B`). -/
+theorem isExponent_of_dualMap_invariantsUOperator
+    {T : Submonoid G} {ξ : T →* K}
+    {B : V →ₗ⋆[K] V →ₗ[K] K} (hB_inv : ∀ (c : C) (x y : V), B (ρ c x) (ρ c y) = B x y)
+    {w : invariants (ρ.comp C.subtype)}
+    (hw_eig : ∀ t : T,
+      (ρ.invariantsUOperator C hC t).dualMap
+        (B.domRestrict₁₂ (invariants (ρ.comp C.subtype)) (invariants (ρ.comp C.subtype)) w) =
+      ξ t • B.domRestrict₁₂ (invariants (ρ.comp C.subtype)) (invariants (ρ.comp C.subtype)) w) :
+    IsExponent ρ C hC T ξ (B w) := by
+  rw [isExponent_iff]
+  intro t v
+  have h1 := LinearMap.congr_fun (hw_eig t) ⟨_, smoothAverage_apply_mem_invariants _ hC v⟩
+  have hsa₁ := isSelfAdjoint_smoothAverage (ρ.comp C.subtype) hC B hB_inv
+    (ρ t (smoothAverage (ρ.comp C.subtype) hC v)) w
+  have hsa₂ := isSelfAdjoint_smoothAverage (ρ.comp C.subtype) hC B hB_inv v w
+  simp only [LinearMap.dualMap_apply, LinearMap.domRestrict₁₂_apply,
+    coe_invariantsUOperator_apply, uOperator_apply, LinearMap.smul_apply, smul_eq_mul] at h1
+  simp only [LinearMap.flip_apply,
+    smoothAverage_apply_of_mem_invariants _ hC w.property] at hsa₁ hsa₂
+  calc
+    B w (ρ t (smoothAverage (ρ.comp C.subtype) hC v))
+        = B w (smoothAverage (ρ.comp C.subtype) hC
+            (ρ t (smoothAverage (ρ.comp C.subtype) hC v))) := hsa₁.symm
+    _ = ξ t * B w (smoothAverage (ρ.comp C.subtype) hC v) := h1
+    _ = ξ t • B w v := by rw [hsa₂, smul_eq_mul]
+
+end CommRing
+
+variable {K G V : Type*} [Field K] [StarRing K]
+  [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+  [AddCommGroup V] [Module K V]
+  {ρ : Representation K G V} [IsSmooth ρ]
+  {C : Subgroup G} [CompactSpace C] {hC : TauCeti.HasUnitProOrder K C}
+  {T : Submonoid G} {ξ : T →* K}
+
+/-- Let `B : V →ₗ⋆[K] V →ₗ[K] K` be a `ρ`-invariant sesquilinear form on a smooth representation
+`ρ` over a `⋆`-field `K`, anisotropic on `W ∩ V^C`, and suppose the operators `U_t` (`t ∈ T`)
+commute on `V^C`. If `W` is a subrepresentation with finite-dimensional `C`-invariants containing a
+nonzero `y` with `U_t y = ξ t • y` for all `t ∈ T` (which in particular forces `y ∈ V^C` at
+`t = 1`), then there is `w ∈ W ∩ V^C` with `B w w ≠ 0` such that `B w` is an exponent for `ξ`. -/
+theorem exists_isExponent_of_uOperator_eigenvector
+    {W : Subrepresentation ρ}
+    [Module.Finite K (W.toSubmodule.submoduleOf (invariants (ρ.comp C.subtype)))]
+    {B : V →ₗ⋆[K] V →ₗ[K] K} (hB_inv : ∀ g x y, B (ρ g x) (ρ g y) = B x y)
+    (hB_aniso : ∀ z ∈ W, z ∈ invariants (ρ.comp C.subtype) → z ≠ 0 → B z z ≠ 0)
+    (hcomm : ∀ s t : T, Commute (ρ.invariantsUOperator C hC s) (ρ.invariantsUOperator C hC t))
+    {y : V} (hyW : y ∈ W) (hy₀ : y ≠ 0)
+    (hy_eig : ∀ t : T, ρ.uOperator C hC t y = ξ t • y) :
+    ∃ w ∈ W, w ∈ invariants (ρ.comp C.subtype) ∧ B w w ≠ 0 ∧ IsExponent ρ C hC T ξ (B w) := by
+  have hy_inv : y ∈ invariants (ρ.comp C.subtype) := by
+    have h1 : ρ.uOperator C hC 1 y = y := by simpa using hy_eig 1
+    rw [← h1]
+    exact ρ.uOperator_apply_mem_invariants C hC 1 y
+  let Inv : Submodule K V := invariants (ρ.comp C.subtype)
+  let S : Submodule K (Dual K Inv) :=
+    (W.toSubmodule.submoduleOf Inv).map (B.domRestrict₁₂ Inv Inv)
+  have hstable (t : T) : ∀ φ ∈ S, (ρ.invariantsUOperator C hC t).dualMap φ ∈ S :=
+    fun _ hφ ↦ dualMap_invariantsUOperator_mem_map_domRestrict₁₂ hB_inv t hφ
+  have hdual_comm (s t : T) (φ : Dual K Inv) (_ : φ ∈ S) :
+      (ρ.invariantsUOperator C hC s).dualMap ((ρ.invariantsUOperator C hC t).dualMap φ) =
+        (ρ.invariantsUOperator C hC t).dualMap ((ρ.invariantsUOperator C hC s).dualMap φ) := by
+    ext z
+    simp only [LinearMap.dualMap_apply]
+    exact congrArg φ (LinearMap.congr_fun (hcomm t s).eq z)
+  let ev : Dual K Inv →ₗ[K] K := LinearMap.applyₗ ⟨y, hy_inv⟩
+  have hy_sub : (⟨y, hy_inv⟩ : Inv) ∈ W.toSubmodule.submoduleOf Inv :=
+    (W.mem_toSubmodule_submoduleOf_iff).mpr hyW
+  have hev_ne : ∃ φ ∈ S, ev φ ≠ 0 :=
+    ⟨B.domRestrict₁₂ Inv Inv ⟨y, hy_inv⟩, ⟨⟨y, hy_inv⟩, hy_sub, rfl⟩,
+      by simpa [ev, LinearMap.domRestrict₁₂_apply] using hB_aniso y hyW hy_inv hy₀⟩
+  have hev_eig (t : T) (φ : Dual K Inv) (_ : φ ∈ S) :
+      ev ((ρ.invariantsUOperator C hC t).dualMap φ) = ξ t • ev φ := by
+    have hU : ρ.invariantsUOperator C hC t ⟨y, hy_inv⟩ = ξ t • ⟨y, hy_inv⟩ :=
+      Subtype.ext (by simpa [coe_invariantsUOperator_apply] using hy_eig t)
+    simp only [ev, LinearMap.applyₗ_apply_apply, LinearMap.dualMap_apply, hU, map_smul]
+  obtain ⟨_, ⟨w, hwW, rfl⟩, hw₀, hw_eig⟩ :=
+    TauCeti.exists_mem_ne_zero_forall_apply_eq_smul_of_linearMap
+      hstable hdual_comm hev_ne hev_eig
+  have hw_mem : (w : V) ∈ W := (W.mem_toSubmodule_submoduleOf_iff).mp hwW
+  have hw_ne : (w : V) ≠ 0 := fun h ↦ hw₀ (by ext z; simp [LinearMap.domRestrict₁₂_apply, h])
+  exact ⟨w, hw_mem, w.property, hB_aniso w hw_mem w.property hw_ne,
+    isExponent_of_dualMap_invariantsUOperator (fun c ↦ hB_inv c.val) hw_eig⟩
+
+end DualExponent
 
 end Representation

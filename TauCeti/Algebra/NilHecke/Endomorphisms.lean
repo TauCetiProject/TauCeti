@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.NilHecke.Basis
+public import TauCeti.Algebra.NilHecke.Scalars
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Pairing
+public import Mathlib.Algebra.Central.End
+public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 /-!
@@ -15,7 +18,10 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 Over every commutative ring `R`, the polynomial representation identifies the nilHecke algebra
 `NHₙ` with the algebra of `Λ`-linear endomorphisms of `R[x₁, …, xₙ]`, where `Λ` is the
 symmetric polynomials. Since the polynomial ring is free of rank `n!` over `Λ` on the Artin
-monomials, `NHₙ` is a matrix algebra of size `n!` over `Λ`.
+monomials, `NHₙ` is a matrix algebra of size `n!` over `Λ`. Both identifications are
+`Λ`-linear, with `Λ` acting on `NHₙ` through the dots. Consequently `NHₙ` is free of rank
+`(n!)²` over `Λ`, and its centre is exactly `Λ`: the centre of the endomorphism algebra of a
+free module over a commutative ring consists of the scalars.
 
 Injectivity is the faithfulness of the polynomial representation. For surjectivity, let `bₐ`
 be the Artin monomials and `bᵃ` the basis dual to them for the perfect pairing
@@ -30,12 +36,18 @@ be the Artin monomials and `bᵃ` the basis dual to them for the perfect pairing
 * `TauCeti.NilHeckeAlgebra.polynomialRepresentationAlgEquiv`: `NHₙ ≃ End_Λ(R[x₁, …, xₙ])`.
 * `TauCeti.NilHeckeAlgebra.matrixAlgEquiv`: `NHₙ` is the algebra of square matrices over `Λ`
   indexed by the `n!` Artin exponents.
+* `TauCeti.NilHeckeAlgebra.instIsCentralSymmetricSubalgebra`: the centre of `NHₙ` is `Λ`, as an
+  `Algebra.IsCentral` instance.
+* `TauCeti.NilHeckeAlgebra.center_eq_map_symmetricSubalgebra`: the central elements of `NHₙ`
+  are exactly the symmetric polynomials in the dots.
+* `TauCeti.NilHeckeAlgebra.finrank_symmetricSubalgebra`: over a nonzero ring, `NHₙ` is free
+  of rank `(n!)²` over `Λ`.
 
 ## References
 
 * M. Khovanov and A. Lauda, *A diagrammatic approach to categorification of quantum groups I*,
   §2.2 (the nilHecke algebra as the endomorphism algebra of polynomials over symmetric
-  polynomials).
+  polynomials, and its centre).
 -/
 
 public section
@@ -71,19 +83,21 @@ theorem polynomialRepresentation_bijective :
 variable (R n)
 
 /-- **The nilHecke algebra is the endomorphism algebra of polynomials over symmetric
-polynomials**: the polynomial representation as an algebra isomorphism
-`NHₙ ≃ End_Λ(R[x₁, …, xₙ])`. -/
-def polynomialRepresentationAlgEquiv : NilHeckeAlgebra R n ≃ₐ[R]
+polynomials**: the polynomial representation as an isomorphism of `Λ`-algebras
+`NHₙ ≃ End_Λ(R[x₁, …, xₙ])`, with `Λ` acting on `NHₙ` through the dots. -/
+def polynomialRepresentationAlgEquiv : NilHeckeAlgebra R n ≃ₐ[symmetricSubalgebra (Fin n) R]
     Module.End (symmetricSubalgebra (Fin n) R) (MvPolynomial (Fin n) R) :=
-  AlgEquiv.ofBijective (polynomialRepresentation R n) polynomialRepresentation_bijective
+  AlgEquiv.ofBijective
+    { (polynomialRepresentation R n).toRingHom with
+      commutes' := polynomialRepresentation_algebraMap R n }
+    polynomialRepresentation_bijective
 
 /-- **The nilHecke algebra is a matrix algebra over symmetric polynomials**, of size the number
 `n!` of Artin exponents (`TauCeti.card_artinExponent`): a nilHecke element is sent to the matrix
 of its polynomial operator in the Artin monomial basis. -/
-def matrixAlgEquiv : NilHeckeAlgebra R n ≃ₐ[R]
+def matrixAlgEquiv : NilHeckeAlgebra R n ≃ₐ[symmetricSubalgebra (Fin n) R]
     Matrix (ArtinExponent n) (ArtinExponent n) (symmetricSubalgebra (Fin n) R) :=
-  (polynomialRepresentationAlgEquiv R n).trans
-    ((LinearMap.toMatrixAlgEquiv (artinMonomialBasis R n)).restrictScalars R)
+  (polynomialRepresentationAlgEquiv R n).trans (LinearMap.toMatrixAlgEquiv (artinMonomialBasis R n))
 
 variable {R n}
 
@@ -101,5 +115,44 @@ theorem matrixAlgEquiv_apply (a : NilHeckeAlgebra R n) :
       LinearMap.toMatrix (artinMonomialBasis R n) (artinMonomialBasis R n)
         (polynomialRepresentation R n a) :=
   (rfl)
+
+variable (R n)
+
+/-- **The centre of the nilHecke algebra is the symmetric polynomials**: `NHₙ` is a central
+algebra over `Λ`, over every commutative ring. -/
+instance instIsCentralSymmetricSubalgebra :
+    Algebra.IsCentral (symmetricSubalgebra (Fin n) R) (NilHeckeAlgebra R n) :=
+  .of_algEquiv _ _ _ (polynomialRepresentationAlgEquiv R n).symm
+
+/-- The nilHecke algebra is a free module over symmetric polynomials. -/
+instance : Module.Free (symmetricSubalgebra (Fin n) R) (NilHeckeAlgebra R n) :=
+  .of_equiv (polynomialRepresentationAlgEquiv R n).toLinearEquiv.symm
+
+/-- The nilHecke algebra is a finite module over symmetric polynomials. -/
+instance : Module.Finite (symmetricSubalgebra (Fin n) R) (NilHeckeAlgebra R n) :=
+  .equiv (polynomialRepresentationAlgEquiv R n).toLinearEquiv.symm
+
+/-- The central elements of the nilHecke algebra are exactly the symmetric polynomials in the
+dots. -/
+theorem center_eq_map_symmetricSubalgebra :
+    Subalgebra.center R (NilHeckeAlgebra R n) =
+      (symmetricSubalgebra (Fin n) R).map (polynomialMap R n) := by
+  ext a
+  refine ⟨fun ha ↦ ?_, ?_⟩
+  · have ha' : a ∈ Subalgebra.center (symmetricSubalgebra (Fin n) R) (NilHeckeAlgebra R n) :=
+      Subalgebra.mem_center_iff.mpr (Subalgebra.mem_center_iff.mp ha)
+    rw [Algebra.IsCentral.center_eq_bot, Algebra.mem_bot] at ha'
+    obtain ⟨p, rfl⟩ := ha'
+    exact ⟨p, p.property, by simp⟩
+  · rintro ⟨p, hp, rfl⟩
+    exact polynomialMap_mem_center hp
+
+/-- **The rank of the nilHecke algebra over symmetric polynomials** is `(n!)²`, over every
+nonzero commutative ring. -/
+@[simp]
+theorem finrank_symmetricSubalgebra [Nontrivial R] :
+    Module.finrank (symmetricSubalgebra (Fin n) R) (NilHeckeAlgebra R n) = n.factorial ^ 2 := by
+  rw [(polynomialRepresentationAlgEquiv R n).toLinearEquiv.finrank_eq, Module.finrank_linearMap,
+    finrank_symmetricSubalgebra_mvPolynomial, Nat.card_fin, sq]
 
 end TauCeti.NilHeckeAlgebra

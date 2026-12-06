@@ -42,7 +42,8 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {E V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] [NormedAddCommGroup V]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] [TopologicalSpace V]
+  [ESeminormedAddMonoid V]
 
 /-- **Smallness of a superlevel set of the maximal function.** If `4ⁿ ∫ h ≤ s K`, `n` the
 dimension, for `s` and `K` finite and nonzero, then the set where the maximal function `M h`

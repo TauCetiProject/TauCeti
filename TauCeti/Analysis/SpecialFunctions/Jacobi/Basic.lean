@@ -31,7 +31,8 @@ gives the evenness `φ_{-λ} = φ_λ` in the spectral parameter (`Complex.jacobi
 alongside the evenness `φ_λ(-t) = φ_λ(t)` in the radius (`Complex.jacobiFunction_neg`), the trivial
 spherical functions `φ_{±iρ} ≡ 1` when `α + 1` is not a pole of `Γ`
 (`Complex.jacobiFunction_I_mul_rho`, `Complex.jacobiFunction_neg_I_mul_rho`), and holomorphy in `λ`
-(`Complex.differentiable_jacobiFunction`).
+(`Complex.differentiable_jacobiFunction`). For fixed `α` and `β`, the function is jointly
+continuous in the spectral parameter and radius (`Complex.continuous_jacobiFunction`).
 -/
 
 public section
@@ -163,5 +164,37 @@ theorem differentiable_jacobiFunction (α β : ℂ) (t : ℝ) :
       ((differentiable_id.const_mul I).const_add _ |>.div_const 2)
       (differentiable_const _ |>.sub ((differentiable_id.const_mul I).const_sub _ |>.div_const 2))
       (differentiable_const _) (differentiable_const _) fun _ => hw).const_mul _)
+
+/-- For fixed complex parameters `α` and `β`, the Jacobi function is jointly continuous in
+the complex spectral parameter and the real radius. -/
+theorem continuous_jacobiFunction (α β : ℂ) :
+    Continuous fun p : ℂ × ℝ => jacobiFunction α β p.1 p.2 := by
+  let a (p : ℂ × ℝ) : ℂ := (α + β + 1 + I * p.1) / 2
+  let b (p : ℂ × ℝ) : ℂ := α + 1 - (α + β + 1 - I * p.1) / 2
+  let z (p : ℂ × ℝ) : ℂ := -(Real.sinh p.2 : ℂ) ^ 2
+  let w (p : ℂ × ℝ) : ℂ := z p / (z p - 1)
+  have ha : Continuous a := by dsimp [a]; fun_prop
+  have hb : Continuous b := by dsimp [b]; fun_prop
+  have hz : Continuous z := by dsimp [z]; fun_prop
+  have hRe (p : ℂ × ℝ) : (z p).re < 1 / 2 := re_neg_ofReal_sinh_sq_lt_one_half p.2
+  have hw : Continuous w := hz.div (hz.sub continuous_const) fun p => by
+    refine sub_ne_zero.mpr fun heq => ?_
+    have h := hRe p
+    norm_num [heq] at h
+  have hpow : Continuous fun p => (1 - z p) ^ (-a p) :=
+    (continuous_const.sub hz).cpow ha.neg fun p => by
+      apply mem_slitPlane_iff.mpr ∘ Or.inl
+      simp only [Pi.sub_apply, sub_re, one_re]
+      linarith [hRe p]
+  have hargs : Continuous fun p => (a p, b p, α + 1, w p) :=
+    ha.prodMk (hb.prodMk (continuous_const.prodMk hw))
+  have hGauss : Continuous fun p => regularizedGaussHGFun (a p) (b p) (α + 1) (w p) := by
+    refine continuous_iff_continuousAt.mpr fun p => ?_
+    have hp : ‖w p‖ < 1 := norm_div_sub_one_lt_one_of_re_lt_half (hRe p)
+    have h := (analyticAt_uncurry_regularizedGaussHGFun
+      (p := (a p, b p, α + 1, w p)) hp).continuousAt
+    exact h.comp (f := fun q => (a q, b q, α + 1, w q)) (hargs.continuousAt (x := p))
+  simp only [jacobiFunction_def]
+  exact hpow.mul ((continuous_const (y := Gamma (α + 1))).mul hGauss)
 
 end Complex
