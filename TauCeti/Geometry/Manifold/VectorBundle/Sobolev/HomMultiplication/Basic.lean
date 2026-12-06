@@ -14,7 +14,7 @@ public import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.LinearAlgebra.Multilinear.Basis
 
 /-!
-# Products of Sobolev sections of a real hom bundle with sections
+# Products of Sobolev sections of real hom and multilinear bundles with sections
 
 Let `A` be a finite bundle atlas of a real vector bundle `V₁` over a manifold modelled on a real
 inner product space `E`, and `V₂` a real vector bundle such that the closures of the chart domains
@@ -24,6 +24,13 @@ bundle `x ↦ V₁ x →L[ℝ] V₂ x` on Sobolev sections `ξ` of `V₁` as a b
 `TauCeti.SectionChartData.bilinOfAeEq`: whichever exponents and orders the factors have, the
 analytic input is only that `x ↦ φ x (s x)` represents a Sobolev section of `V₂` whenever `φ` and
 `s` represent the factors.
+
+It also contains the chartwise coordinate expansion for the action `x ↦ α x (fun l ↦ ξ l x)` of
+sections `α` of the bundle `x ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)` of
+continuous multilinear maps on families of sections `ξ l` of `V₁`, read in the charts of
+`TauCeti.FiniteBundleAtlas.continuousMultilinearMap`: the coordinates of the reading of the
+product are constant-coefficient combinations of products of one coordinate of the reading of `α`
+with one coordinate of the reading of each `ξ l`.
 
 ## Main results
 
@@ -52,7 +59,9 @@ The surface case with `p > 2` is `TauCeti.SobolevSection.homMulSuccL`, the case 
 dimension is `TauCeti.SobolevSection.homMulOfFinrankLtL`, and the action of `W^{k,∞}` coefficients
 on `W^{k,p}` sections is `TauCeti.SobolevSection.homMulTopL`. For essentially bounded factors in
 `W^{k,p}` the Moser product estimate is
-`TauCeti.SobolevSection.exists_represents_apply_and_norm_le_of_ae_bound`.
+`TauCeti.SobolevSection.exists_represents_apply_and_norm_le_of_ae_bound`, and its form for
+multilinear coefficient maps is
+`TauCeti.SobolevSection.exists_represents_multilinear_apply_and_norm_le_of_ae_bound`.
 -/
 
 public section

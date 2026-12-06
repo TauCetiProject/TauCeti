@@ -362,12 +362,6 @@ theorem exists_value_ae_eq_mul_and_norm_le_of_ae_bound (hp : 1 < p) (hp' : p ≠
     (((hψ.norm.const_mul R).add (hφ.norm.mul_const S)).const_mul C)
     fun n ↦ hC _ _ (hφR n) (hψS n)⟩
 
-/-- If `Ω` is null, every element of `W^{k,p}(Ω)` has norm zero. -/
-private theorem norm_eq_zero_of_restrict_eq_zero {k : ℕ} {Ω : Opens E}
-    (h0 : mu.restrict (Ω : Set E) = 0) (y : Wkp mu Ω p k) : ‖y‖ = 0 :=
-  norm_eq_zero.2 (ext k (Lp.ext (ae_iff.2
-    (measure_mono_null (Set.subset_univ _) (Measure.measure_univ_eq_zero.2 h0)))))
-
 /-- **Interior Moser estimate in `W^{k,p}(Ω)`.** Let `1 < p < ∞`, let `Ω` be open and let `Q` be
 open with compact closure inside `Ω`. There is a constant `C ≥ 0` such that for all
 `u, v ∈ W^{k,p}(Ω)` with `|u| ≤ R` and `|v| ≤ S` almost everywhere on `Ω`, the pointwise product of

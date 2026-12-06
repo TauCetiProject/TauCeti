@@ -113,6 +113,35 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
   (A : FiniteBundleAtlas E M F₁ V₁)
   (h : ∀ i, closure (A.dom i) ⊆ (trivializationAt F₂ V₂ (A.center i)).baseSet)
 
+open Module in
+/-- **A bounded coordinate of a reading.** If `φ` represents a `W^{k,p}` section `σ` of a bundle
+with finite bundle atlas `B`, and the reading of `φ` in chart `i` is bounded by `R` almost
+everywhere on an open set `U` inside the chart image, then coordinate `j` of that reading is almost
+everywhere on `U` the value of an element of `W^{k,p}(U)` of norm at most `‖σ‖`, bounded almost
+everywhere by `R` times the norm of the coordinate map `(finBasis ℝ F).equivFunL`. -/
+private theorem exists_value_ae_eq_repr_coord_and_ae_le {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [FiniteDimensional ℝ F] {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+    [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+    [FiberBundle F V] [VectorBundle ℝ F V] {B : FiniteBundleAtlas E M F V}
+    {σ : SobolevSection B μ p k} {φ : ∀ x, V x} (hφ : σ.Represents φ) (i : Fin B.n)
+    {U : Opens E} (hU : U ≤ B.image i) {R : ℝ}
+    (hR : ∀ᵐ z ∂μ.restrict (U : Set E), ‖B.coord i φ z‖ ≤ R) (j : Fin (finrank ℝ F)) :
+    ∃ a : Wkp μ U p k, (Wkp.value k a : E → ℝ) =ᵐ[μ.restrict (U : Set E)]
+        (fun y ↦ (finBasis ℝ F).repr (B.coord i φ y) j) ∧
+      (∀ᵐ z ∂μ.restrict (U : Set E), ‖Wkp.value k a z‖ ≤
+        ‖((finBasis ℝ F).equivFunL : F →L[ℝ] Fin (finrank ℝ F) → ℝ)‖ * R) ∧
+      ‖a‖ ≤ ‖σ‖ := by
+  have ha : (Wkp.value k (Wkp.restrictL hU k ((σ : B.sectionChartData.SobolevData μ p k) i j)) :
+      E → ℝ) =ᵐ[μ.restrict (U : Set E)] fun y ↦ (finBasis ℝ F).repr (B.coord i φ y) j :=
+    (Wkp.value_restrictL_ae hU k _).trans (ae_restrict_of_ae_restrict_of_subset
+      (SetLike.coe_subset_coe.2 hU) (SectionChartData.value_ae_eq_repr_coord (hφ i) j))
+  refine ⟨_, ha, ?_,
+    (Wkp.norm_restrictL_le hU k _).trans (SectionChartData.norm_component_le σ i j)⟩
+  filter_upwards [ha, hR] with z hz hzR
+  rw [hz, ← Basis.equivFun_apply]
+  exact (norm_le_pi_norm _ j).trans ((((finBasis ℝ F).equivFunL :
+    F →L[ℝ] Fin (finrank ℝ F) → ℝ).le_opNorm _).trans (by gcongr))
+
 /-- **The Moser estimate in one chart.** In chart `i`, on an open set `Q` with compact closure in
 the chart image, each product of a coordinate of the reading of `φ` with a coordinate of the
 reading of `s` is the value of an element of `W^{k,p}(Q)` of norm at most
@@ -134,49 +163,29 @@ private theorem exists_value_ae_eq_mul_repr_coord_and_norm_le (hp : 1 < p) (hp' 
   obtain ⟨C, hC0, hC⟩ :=
     Wkp.exists_value_ae_eq_mul_and_norm_le_of_isCompact_closure_of_ae_bound (mu := μ) hp hp' k
       hQc hQ
-  -- The coordinate maps of the two model fibres, whose norms bound the coordinates.
-  let e₁ : (F₁ →L[ℝ] F₂) →L[ℝ] Fin (finrank ℝ (F₁ →L[ℝ] F₂)) → ℝ :=
-    (finBasis ℝ (F₁ →L[ℝ] F₂)).equivFunL
-  let e₂ : F₁ →L[ℝ] Fin (finrank ℝ F₁) → ℝ := (finBasis ℝ F₁).equivFunL
-  set c₁ := ‖e₁‖
-  set c₂ := ‖e₂‖
-  refine ⟨C * max c₁ c₂, by positivity, fun α ξ φ s R S hR hS hφ hs hφR hsS al ↦ ?_⟩
+  -- The norms of the coordinate maps of the two model fibres bound the coordinates.
+  set c₁ := ‖((finBasis ℝ (F₁ →L[ℝ] F₂)).equivFunL :
+    (F₁ →L[ℝ] F₂) →L[ℝ] Fin (finrank ℝ (F₁ →L[ℝ] F₂)) → ℝ)‖
+  set c₂ := ‖((finBasis ℝ F₁).equivFunL : F₁ →L[ℝ] Fin (finrank ℝ F₁) → ℝ)‖
+  set c := max c₁ c₂
+  refine ⟨C * c, by positivity, fun α ξ φ s R S hR hS hφ hs hφR hsS al ↦ ?_⟩
   have hle : A.image i ≤ (A.hom (𝕜 := ℝ) h).image i := (image_hom (𝕜 := ℝ) (h := h) i).ge
-  -- The coordinates of the readings of `φ` and `s`, as elements of `W^{k,p}` of the chart image.
-  let a : Wkp μ (A.image i) p k :=
-    Wkp.restrictL hle k ((α : (A.hom (𝕜 := ℝ) h).sectionChartData.SobolevData μ p k) i al.1)
-  let b : Wkp μ (A.image i) p k := (ξ : A.sectionChartData.SobolevData μ p k) i al.2
-  have ha : (Wkp.value k a : E → ℝ) =ᵐ[μ.restrict (A.image i)]
-      fun y ↦ (finBasis ℝ (F₁ →L[ℝ] F₂)).repr ((A.hom (𝕜 := ℝ) h).coord i φ y) al.1 :=
-    (Wkp.value_restrictL_ae hle k _).trans (ae_restrict_of_ae_restrict_of_subset
-      (SetLike.coe_subset_coe.2 hle) (SectionChartData.value_ae_eq_repr_coord (hφ i) al.1))
-  have hb : (Wkp.value k b : E → ℝ) =ᵐ[μ.restrict (A.image i)]
-      fun y ↦ (finBasis ℝ F₁).repr (A.coord i s y) al.2 :=
-    SectionChartData.value_ae_eq_repr_coord (hs i) al.2
-  -- Their essential bounds.
-  have haR : ∀ᵐ z ∂μ.restrict (A.image i), ‖Wkp.value k a z‖ ≤ c₁ * R := by
-    filter_upwards [ha, hφR] with z hz hzR
-    rw [hz, ← Basis.equivFun_apply]
-    exact (norm_le_pi_norm _ al.1).trans ((e₁.le_opNorm _).trans (by gcongr))
-  have hbS : ∀ᵐ z ∂μ.restrict (A.image i), ‖Wkp.value k b z‖ ≤ c₂ * S := by
-    filter_upwards [hb, hsS] with z hz hzS
-    rw [hz, ← Basis.equivFun_apply]
-    exact (norm_le_pi_norm _ al.2).trans ((e₂.le_opNorm _).trans (by gcongr))
+  -- The coordinates of the readings of `φ` and `s`, as bounded elements of `W^{k,p}` of the chart
+  -- image.
+  obtain ⟨a, ha, haR, hav⟩ := exists_value_ae_eq_repr_coord_and_ae_le hφ i hle hφR al.1
+  obtain ⟨b, hb, hbS, hbv⟩ := exists_value_ae_eq_repr_coord_and_ae_le hs i le_rfl hsS al.2
   obtain ⟨w, hw, hwn⟩ := hC a b haR hbS
   have hQi : (Q : Set E) ⊆ A.image i := subset_closure.trans hQ
   refine ⟨w, hw.trans ?_, hwn.trans ?_⟩
   · filter_upwards [ae_restrict_of_ae_restrict_of_subset hQi ha,
       ae_restrict_of_ae_restrict_of_subset hQi hb] with y h₁ h₂
     rw [h₁, h₂]
-  · have hav : ‖a‖ ≤ ‖α‖ := (Wkp.norm_restrictL_le hle k _).trans
-      (SectionChartData.norm_component_le α i al.1)
-    have hbv : ‖b‖ ≤ ‖ξ‖ := SectionChartData.norm_component_le ξ i al.2
-    calc C * (c₁ * R * ‖b‖ + ‖a‖ * (c₂ * S))
-        ≤ C * (max c₁ c₂ * R * ‖ξ‖ + ‖α‖ * (max c₁ c₂ * S)) := by
+  · calc C * (c₁ * R * ‖b‖ + ‖a‖ * (c₂ * S))
+        ≤ C * (c * R * ‖ξ‖ + ‖α‖ * (c * S)) := by
           gcongr
           · exact le_max_left _ _
           · exact le_max_right _ _
-      _ = C * max c₁ c₂ * (R * ‖ξ‖ + ‖α‖ * S) := by ring
+      _ = C * c * (R * ‖ξ‖ + ‖α‖ * S) := by ring
 
 /-- If the chart images of a finite bundle atlas are empty, every Sobolev section vanishes. -/
 private theorem norm_eq_zero_of_forall_image_eq_empty {F : Type*} [NormedAddCommGroup F]
@@ -225,6 +234,46 @@ private theorem exists_represents_apply_and_norm_le_of_image_eq_empty
       (fun i ↦ (congrArg SetLike.coe (image_hom (𝕜 := ℝ) (h := h) i)).trans (hempty i)) α]
   simp
 
+omit [NormedSpace ℝ F₁] [FiniteDimensional ℝ F₁] [∀ x, AddCommGroup (V₁ x)] [∀ x, Module ℝ (V₁ x)]
+  [VectorBundle ℝ F₁ V₁] [∀ x, IsTopologicalAddGroup (V₂ x)] [∀ x, ContinuousSMul ℝ (V₂ x)] in
+/-- **Gluing the chartwise bounds.** Let `Q i` be open sets with closure inside the chart images
+of `A`, and `C₀` a constant such that a section of `V₂` whose coordinates on every `Q i` are values
+of elements of `W^{k,p}(Q i)` of norm at most `B` represents a `W^{k,p}` section of norm at most
+`C₀ B` (as provided by
+`TauCeti.SobolevSection.exists_forall_exists_represents_and_norm_le`). Suppose that on every open
+set `U` inside chart image `i`, the coordinates of the reading of `g` are values of elements of
+`W^{k,p}(U)` of norm at most `K ∑ al, ‖u al‖` once the functions `f i al` are the values of
+`u al ∈ W^{k,p}(U)`, and that on `Q i` each `f i al` is the value of an element of norm at most
+`C i X`. Then `g` represents a `W^{k,p}` section of `V₂` of norm at most
+`C₀ (K (card κ ∑ i, C i)) X`. -/
+private theorem exists_represents_and_norm_le_of_forall_coord {κ : Type*} [Fintype κ]
+    {Q : Fin A.n → Opens E} (hQi : ∀ i, closure (Q i : Set E) ⊆ A.image i) {C₀ : ℝ}
+    (hC₀ : ∀ (s : ∀ x, V₂ x) (B : ℝ), (∀ (i : Fin A.n) (m : Fin (finrank ℝ F₂)),
+        ∃ u : Wkp μ (Q i) p k, (Wkp.value k u : E → ℝ) =ᵐ[μ.restrict (Q i : Set E)]
+          (fun y ↦ (finBasis ℝ F₂).repr ((A.ofBaseSet h).coord i s y) m) ∧ ‖u‖ ≤ B) →
+      ∃ w : SobolevSection (A.ofBaseSet h) μ p k, w.Represents s ∧ ‖w‖ ≤ C₀ * B)
+    {g : ∀ x, V₂ x} {f : Fin A.n → κ → E → ℝ} {K : ℝ} (hK0 : 0 ≤ K)
+    (hK : ∀ (i : Fin A.n) {U : Opens E}, (U : Set E) ⊆ A.image i → ∀ u : κ → Wkp μ U p k,
+      (∀ al, (Wkp.value k (u al) : E → ℝ) =ᵐ[μ.restrict (U : Set E)] f i al) →
+      ∀ m : Fin (finrank ℝ F₂), ∃ v : Wkp μ U p k,
+        (Wkp.value k v : E → ℝ) =ᵐ[μ.restrict (U : Set E)]
+          (fun y ↦ (finBasis ℝ F₂).repr ((A.ofBaseSet h).coord i g y) m) ∧
+        ‖v‖ ≤ K * ∑ al, ‖u al‖)
+    {C : Fin A.n → ℝ} (hC0 : ∀ i, 0 ≤ C i) {X : ℝ} (hX : 0 ≤ X)
+    (hC : ∀ i al, ∃ u : Wkp μ (Q i) p k,
+      (Wkp.value k u : E → ℝ) =ᵐ[μ.restrict (Q i : Set E)] f i al ∧ ‖u‖ ≤ C i * X) :
+    ∃ w : SobolevSection (A.ofBaseSet h) μ p k, w.Represents g ∧
+      ‖w‖ ≤ C₀ * (K * (Fintype.card κ * ∑ i, C i)) * X := by
+  obtain ⟨w, hw, hwn⟩ := hC₀ g (K * (Fintype.card κ * ((∑ i, C i) * X))) fun i m ↦ by
+    choose u hu hun using hC i
+    obtain ⟨v, hv, hvn⟩ := hK i (subset_closure.trans (hQi i)) u hu m
+    refine ⟨v, hv, hvn.trans (mul_le_mul_of_nonneg_left ?_ hK0)⟩
+    calc ∑ al, ‖u al‖ ≤ ∑ _al, (∑ i, C i) * X := Finset.sum_le_sum fun al _ ↦ (hun al).trans
+          (mul_le_mul_of_nonneg_right (Finset.single_le_sum (fun i _ ↦ hC0 i)
+            (Finset.mem_univ i)) hX)
+      _ = Fintype.card κ * ((∑ i, C i) * X) := by simp
+  exact ⟨w, hw, hwn.trans_eq (by ring)⟩
+
 variable [IsManifold 𝓘(ℝ, E) ∞ M] [ContMDiffVectorBundle ∞ F₂ V₂ 𝓘(ℝ, E)]
 
 variable (μ k) in
@@ -265,15 +314,8 @@ theorem exists_represents_apply_and_norm_le_of_ae_bound [T2Space M] (hp : 1 < p)
   -- In every chart, the coordinates of the product reading on `Q i` obey the Moser bound.
   set X := R * ‖ξ‖ + ‖α‖ * S
   have hX : 0 ≤ X := by positivity
-  obtain ⟨w, hw, hwn⟩ := hC₀ (fun x ↦ φ x (s x)) (K * (N * ((∑ i, C i) * X))) fun i m ↦ by
-    choose u hu hun using hC i α ξ hR hS hφ hs (hφR i) (hsS i)
-    obtain ⟨v, hv, hvn⟩ := hK (subset_closure.trans (hQi i)) u hu m
-    refine ⟨v, hv, hvn.trans (mul_le_mul_of_nonneg_left ?_ hK0)⟩
-    calc ∑ al, ‖u al‖ ≤ ∑ _al, (∑ i, C i) * X := Finset.sum_le_sum fun al _ ↦ (hun al).trans
-          (mul_le_mul_of_nonneg_right (Finset.single_le_sum (fun i _ ↦ hC0 i)
-            (Finset.mem_univ i)) hX)
-      _ = N * ((∑ i, C i) * X) := by simp [N]
-  exact ⟨w, hw, hwn.trans_eq (by ring)⟩
+  exact exists_represents_and_norm_le_of_forall_coord A h hQi hC₀ hK0 (fun _ _ hU ↦ hK hU) hC0 hX
+    fun i ↦ hC i α ξ hR hS hφ hs (hφR i) (hsS i)
 
 /-!
 ### Multilinear coefficient maps
@@ -346,45 +388,30 @@ private theorem exists_value_ae_eq_mul_prod_repr_coord_and_norm_le (hp : 1 < p) 
   obtain ⟨C, hC0, hC⟩ :=
     Wkp.exists_value_ae_eq_prod_and_norm_le_of_isCompact_closure_of_ae_bound (mu := μ) hp hp' k
       hQc hQ (Finset.univ_nonempty (α := Option ι))
-  -- The coordinate maps of the two model fibres, whose norms bound the coordinates.
-  let e₁ : ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂ →L[ℝ]
-      Fin (finrank ℝ (ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂)) → ℝ :=
-    (finBasis ℝ (ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂)).equivFunL
-  let e₂ : F₁ →L[ℝ] Fin (finrank ℝ F₁) → ℝ := (finBasis ℝ F₁).equivFunL
-  set c := max (max ‖e₁‖ ‖e₂‖) 1
+  -- The norms of the coordinate maps of the two model fibres bound the coordinates.
+  set c₁ := ‖((finBasis ℝ (ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂)).equivFunL :
+    ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂ →L[ℝ]
+      Fin (finrank ℝ (ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂)) → ℝ)‖
+  set c₂ := ‖((finBasis ℝ F₁).equivFunL : F₁ →L[ℝ] Fin (finrank ℝ F₁) → ℝ)‖
+  set c := max (max c₁ c₂) 1
   have hc1 : 1 ≤ c := le_max_right _ _
-  have hce₁ : ‖e₁‖ ≤ c := (le_max_left _ _).trans (le_max_left _ _)
-  have hce₂ : ‖e₂‖ ≤ c := (le_max_right _ _).trans (le_max_left _ _)
+  have hce₁ : c₁ ≤ c := (le_max_left _ _).trans (le_max_left _ _)
+  have hce₂ : c₂ ≤ c := (le_max_right _ _).trans (le_max_left _ _)
   refine ⟨C * c ^ (Fintype.card ι + 1), by positivity,
     fun α ξ φ s R S hR hS hφ hs hφR hsS al ↦ ?_⟩
   have hle : A.image i ≤ (A.continuousMultilinearMap ℝ ι h).image i :=
     (image_continuousMultilinearMap i).ge
-  -- The coordinates of the readings of `φ` and the `s l`, as elements of `W^{k,p}` of the chart
-  -- image.
-  let a : Wkp μ (A.image i) p k := Wkp.restrictL hle k
-    ((α : (A.continuousMultilinearMap ℝ ι h).sectionChartData.SobolevData μ p k) i al.1)
-  let b (l : ι) : Wkp μ (A.image i) p k :=
-    (ξ l : A.sectionChartData.SobolevData μ p k) i (al.2 l)
-  have ha : (Wkp.value k a : E → ℝ) =ᵐ[μ.restrict (A.image i)] fun y ↦
-      (finBasis ℝ (ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂)).repr
-        ((A.continuousMultilinearMap ℝ ι h).coord i φ y) al.1 :=
-    (Wkp.value_restrictL_ae hle k _).trans (ae_restrict_of_ae_restrict_of_subset
-      (SetLike.coe_subset_coe.2 hle) (SectionChartData.value_ae_eq_repr_coord (hφ i) al.1))
-  have hb (l : ι) : (Wkp.value k (b l) : E → ℝ) =ᵐ[μ.restrict (A.image i)]
-      fun y ↦ (finBasis ℝ F₁).repr (A.coord i (s l) y) (al.2 l) :=
-    SectionChartData.value_ae_eq_repr_coord (hs l i) (al.2 l)
-  -- Their essential bounds.
-  have haR : ∀ᵐ z ∂μ.restrict (A.image i), ‖Wkp.value k a z‖ ≤ c * R := by
-    filter_upwards [ha, hφR] with z hz hzR
-    rw [hz, ← Basis.equivFun_apply]
-    exact (norm_le_pi_norm _ al.1).trans ((e₁.le_opNorm _).trans (by gcongr))
-  have hbS (l : ι) : ∀ᵐ z ∂μ.restrict (A.image i), ‖Wkp.value k (b l) z‖ ≤ c * S l := by
-    filter_upwards [hb l, hsS l] with z hz hzS
-    rw [hz, ← Basis.equivFun_apply]
-    exact (norm_le_pi_norm _ (al.2 l)).trans ((e₂.le_opNorm _).trans (by gcongr))
+  -- The coordinates of the readings of `φ` and the `s l`, as bounded elements of `W^{k,p}` of the
+  -- chart image.
+  obtain ⟨a, ha, haR, hav⟩ := exists_value_ae_eq_repr_coord_and_ae_le hφ i hle hφR al.1
+  choose b hb hbS hbv using fun l ↦
+    exists_value_ae_eq_repr_coord_and_ae_le (hs l) i le_rfl (hsS l) (al.2 l)
   -- The product of the coordinate of `φ` with those of the `s l`, indexed by `Option ι`.
   obtain ⟨w, hw, hwn⟩ := hC (fun o ↦ o.elim a b) (R := fun o ↦ o.elim (c * R) fun l ↦ c * S l)
-    (by rintro (_ | l) -; exacts [haR, hbS l])
+    (by
+      rintro (_ | l) -
+      exacts [haR.mono fun z hz ↦ hz.trans (mul_le_mul_of_nonneg_right hce₁ hR),
+        (hbS l).mono fun z hz ↦ hz.trans (mul_le_mul_of_nonneg_right hce₂ (hS l))])
   have hQi : (Q : Set E) ⊆ A.image i := subset_closure.trans hQ
   refine ⟨w, hw.trans ?_, hwn.trans ?_⟩
   · filter_upwards [ae_restrict_of_ae_restrict_of_subset hQi ha,
@@ -392,9 +419,8 @@ private theorem exists_value_ae_eq_mul_prod_repr_coord_and_norm_le (hp : 1 < p) 
     simp [Fintype.prod_option, h₁, h₂]
   rw [Fintype.sum_mul_prod_erase_option, mul_assoc]
   simp only [Option.elim_none, Option.elim_some]
-  exact mul_le_mul_of_nonneg_left (add_mul_prod_add_mul_sum_le hc1 hR hS (norm_nonneg a)
-    ((Wkp.norm_restrictL_le hle k _).trans (SectionChartData.norm_component_le α i al.1))
-    (fun l ↦ norm_nonneg (b l)) fun l ↦ SectionChartData.norm_component_le (ξ l) i (al.2 l)) hC0
+  exact mul_le_mul_of_nonneg_left (add_mul_prod_add_mul_sum_le hc1 hR hS (norm_nonneg a) hav
+    (fun l ↦ norm_nonneg (b l)) hbv) hC0
 
 open Module in
 variable (μ k) in
@@ -454,15 +480,8 @@ theorem exists_represents_multilinear_apply_and_norm_le_of_ae_bound [T2Space M] 
     have : 0 ≤ ∑ l, ‖ξ l‖ * ∏ l' ∈ Finset.univ.erase l, S l' :=
       Finset.sum_nonneg fun l _ ↦ mul_nonneg (norm_nonneg _) (Finset.prod_nonneg fun _ _ ↦ hS0 _)
     positivity
-  obtain ⟨w, hw, hwn⟩ := hC₀ (fun x ↦ φ x fun l ↦ s l x) (K * (N * ((∑ i, C i) * X))) fun i m ↦ by
-    choose u hu hun using hC i α ξ hR hS0 hφ hs (hφR i) fun l ↦ hsS l i
-    obtain ⟨v, hv, hvn⟩ := hK (subset_closure.trans (hQi i)) u hu m
-    refine ⟨v, hv, hvn.trans (mul_le_mul_of_nonneg_left ?_ hK0)⟩
-    calc ∑ al, ‖u al‖ ≤ ∑ _al, (∑ i, C i) * X := Finset.sum_le_sum fun al _ ↦ (hun al).trans
-          (mul_le_mul_of_nonneg_right (Finset.single_le_sum (fun i _ ↦ hC0 i)
-            (Finset.mem_univ i)) hX)
-      _ = N * ((∑ i, C i) * X) := by simp [N]
-  exact ⟨w, hw, hwn.trans_eq (by ring)⟩
+  exact exists_represents_and_norm_le_of_forall_coord A h hQi hC₀ hK0 (fun _ _ hU ↦ hK hU) hC0 hX
+    fun i ↦ hC i α ξ hR hS0 hφ hs (hφR i) fun l ↦ hsS l i
 
 end Multilinear
 
