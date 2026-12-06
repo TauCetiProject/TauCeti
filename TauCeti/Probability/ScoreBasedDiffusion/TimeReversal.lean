@@ -110,8 +110,7 @@ theorem continuous_reverseGenerator {μ₀ : Measure (EuclideanSpace ℝ ι)} [I
   exact (((continuous_id.const_smul (-a)).add (hscore.const_smul G)).inner
     (hf.continuous_gradient two_ne_zero)).add (hf.continuous_laplacian.const_mul (G / 2))
 
-/-- If `f` has compact support, then `reverseGenerator μ₀ c s a G f` has compact support contained
-in `tsupport f`. -/
+/-- If `f` has compact support, then `reverseGenerator μ₀ c s a G f` also has compact support. -/
 theorem hasCompactSupport_reverseGenerator (μ₀ : Measure (EuclideanSpace ℝ ι)) (c s a G : ℝ)
     {f : EuclideanSpace ℝ ι → ℝ} (hfc : HasCompactSupport f) :
     HasCompactSupport (reverseGenerator μ₀ c s a G f) := by
