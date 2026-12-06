@@ -12,12 +12,12 @@ import TauCeti.Geometry.Lie.FundamentalVectorField.FixedTangentSubspace
 import TauCeti.Geometry.Lie.FundamentalVectorField.Linearization
 import TauCeti.Geometry.Lie.Subgroup.Commutative
 import TauCeti.Geometry.Manifold.Riemannian.Invariant
-import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.ConvexHull
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Critical
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Hessian
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Level
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Vertex
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Index
+import TauCeti.LinearAlgebra.Dual.Codimension
 
 /-!
 # Preimages of faces of a moment polytope are symplectic submanifolds
@@ -52,12 +52,14 @@ at all points of the connected component, and it is computed at two points of it
 
 * **At a fixed point over a vertex of `F_s`, `dim V_p ≤ 2 (dim G - #s)`.** Every face contains a
   vertex of `Δ` (`TauCeti.Toric.exists_mem_extremePoints_activeSet_subset`), the image of a fixed
-  point `p` of `G`. In a weight chart at `p` the weights `αₖ` form a basis of `𝔤*`
+  point `p` of `G` (`TauCeti.SmoothTwoForm.IsMomentMap.exists_forall_smul_eq_and_mem_facetFace`).
+  In a weight chart at `p` the weights `αₖ` form a basis of `𝔤*`
   (`TauCeti.bijective_pi_of_mfderiv_eq`). For a generic `ξ ∈ W_s` the
   vectors fixed by `T_s` are fixed by the closure of `exp (ℝ ξ)`, hence lie in the null space of the
   Hessian of `μ^ξ` at `p`, of dimension twice the number of weights vanishing on `ξ`, that is, on
   all of `W_s`. As `W_s` has dimension `#s` and embeds in the coordinates of the other weights,
-  at most `dim G - #s` weights vanish on it.
+  at most `dim G - #s` weights vanish on it
+  (`Module.Dual.finrank_add_ncard_setOf_forall_eq_zero_le`).
 * **At a point over the relative interior of `F_s`, `2 (dim G - #s) ≤ dim V_y`.** The isotropy
   algebra of such a point `y` is `W_s`, so its orbit tangent space `𝔤 · y` has dimension
   `dim G - #s`. The fundamental vector fields of the commutative group `G` are fixed by `T_s`, so
@@ -68,10 +70,6 @@ at all points of the connected component, and it is computed at two points of it
 
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 
-* `exists_forall_smul_eq_and_mem_facetFace`: every nonempty face contains the image of a fixed
-  point of `G`.
-* `exists_activeSet_eq`: every nonempty face `F_s` contains the image of a point lying on exactly
-  the facets in `s`.
 * `finrank_fixedTangentSubspace_of_mem_facetFace`: over `F_s`, the tangent vectors fixed by the
   subtorus `T_s` form a space of dimension `2 (dim G - #s)`.
 * `exists_isSymplecticSubmanifoldEmbedding_preimage_facetFace`: the preimage of a nonempty face
@@ -111,133 +109,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {ι N : Type*} [Finite ι] [AddCommGroup N] {i : N →+ E} {u : ι → N} {c : ι → ℝ} {s : Set ι}
   {K : Subgroup G}
 
-/-! ### Points over a face -/
-
-omit [I.Boundaryless] [PreconnectedSpace M] [FaithfulSMul G M] [Finite ι] in
-/-- **Every face contains the image of a fixed point.** Let a compact commutative Lie group `G`
-act smoothly on a compact connected manifold without boundary, preserving a nondegenerate two-form
-`σ`, with moment map `μ`. If the moment polytope is a compact facet polyhedron, then every nonempty
-face `F_s` contains `μ(p)` for a fixed point `p` of `G`. -/
-theorem exists_forall_smul_eq_and_mem_facetFace
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
-    (hσ : σ.IsNondegenerate) (hc : IsCompact (Toric.facetPolyhedron i u c))
-    (hΔ : Toric.facetPolyhedron i u c =
-      convexHull ℝ (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)))
-    (hs : (Toric.facetFace i u c s).Nonempty) :
-    ∃ p : M, (∀ g : G, g • p = p) ∧
-      (LinearMap.toContinuousLinearMap (μ p) : StrongDual ℝ E) ∈ Toric.facetFace i u c s := by
-  set f : M → StrongDual ℝ E := fun y ↦ LinearMap.toContinuousLinearMap (μ y)
-  set L : Module.Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] StrongDual ℝ E :=
-    (LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] StrongDual ℝ E).toLinearMap
-  -- The polytope is the convex hull of the images of the fixed points, so its vertices are such
-  -- images; and the face `F_s` contains a vertex.
-  have hconv : convexHull ℝ (range f) = convexHull ℝ (f '' MulAction.fixedPoints G M) := by
-    rw [show range f = L '' range μ from range_comp L μ, ← LinearMap.image_convexHull,
-      h.convexHull_range_eq_convexHull_image_fixedPoints hσ, LinearMap.image_convexHull,
-      image_image]
-    rfl
-  obtain ⟨y, hy⟩ := hs
-  rw [Toric.facetFace_def] at hy
-  obtain ⟨v, hv, hsub⟩ := Toric.exists_mem_extremePoints_activeSet_subset hc hy.1
-  have hvs : v ∈ Toric.facetFace i u c s := by
-    rw [Toric.facetFace_def]
-    exact ⟨extremePoints_subset hv, hy.2.trans hsub⟩
-  rw [hΔ, hconv] at hv
-  obtain ⟨p, hp, rfl⟩ := extremePoints_convexHull_subset hv
-  exact ⟨p, hp, hvs⟩
-
-omit [T2Space G] [IsTopologicalGroup G] [PreconnectedSpace G] [FaithfulSMul G M] in
-/-- **Every face contains the image of a point lying on exactly its facets.** Let a compact
-commutative Lie group `G` act smoothly on a compact connected symplectic manifold without boundary,
-preserving `σ`, with moment map `μ`. If the moment polytope is the Delzant polytope of a facet
-presentation in an integral lattice, then every nonempty face `F_s` contains `μ(y)` for a point `y`
-whose image lies on exactly the facets in `s`, that is, in the relative interior of `F_s`. -/
-theorem exists_activeSet_eq
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
-    (hσ : σ.IsSymplectic)
-    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
-      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
-    (hi : Toric.IsIntegralLattice i) (hD : Toric.IsDelzant i u c)
-    (hΔ : Toric.facetPolyhedron i u c =
-      convexHull ℝ (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)))
-    (hs : (Toric.facetFace i u c s).Nonempty) :
-    ∃ y : M, activeSet (Toric.facetPairing i u) c
-      (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E) = s := by
-  obtain ⟨x, hx, hxs⟩ := hD.exists_activeSet_eq hi hs
-  obtain ⟨y, rfl⟩ := (h.convex_range_toContinuousLinearMap hσ hG).convexHull_eq.subset (hΔ ▸ hx)
-  exact ⟨y, hxs⟩
-
 /-! ### The dimension of the fixed tangent subspaces over a face -/
-
-omit [I.Boundaryless] [IsTopologicalGroup G] [CompactSpace G] [PreconnectedSpace G]
-  [TopologicalSpace M] [T2Space M] [CompactSpace M] [PreconnectedSpace M] [FaithfulSMul G M] in
-/-- A point is fixed by a subgroup `K` consisting of the exponentials of the elements of a
-subspace `W` exactly when it is fixed by `exp ξ` for every `ξ ∈ W`. -/
-private theorem mem_fixedPoints_iff_of_coe_eq {W : Submodule ℝ E}
-    (hK : (K : Set G) = mulInvariantExp (I := I) (G := G) '' (W : Set E)) {y : M} :
-    y ∈ MulAction.fixedPoints K M ↔ ∀ ξ ∈ W, mulInvariantExp (I := I) (G := G) ξ • y = y := by
-  refine ⟨fun hy ξ hξ ↦ ?_, fun hy ⟨g, hg⟩ ↦ ?_⟩
-  · have hmem : mulInvariantExp (I := I) (G := G) ξ ∈ K := by
-      rw [← SetLike.mem_coe, hK]
-      exact mem_image_of_mem _ hξ
-    exact hy ⟨_, hmem⟩
-  · rw [← SetLike.mem_coe, hK] at hg
-    obtain ⟨ξ, hξ, rfl⟩ := hg
-    exact hy ξ hξ
-
-omit [I.Boundaryless] [IsTopologicalGroup G] [CompactSpace G] [PreconnectedSpace G]
-  [FiniteDimensional ℝ E'] [IsManifold 𝓘(ℝ, E') ∞ M] [T2Space M] [CompactSpace M]
-  [PreconnectedSpace M] [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M] [FaithfulSMul G M] in
-/-- At a point fixed by a subgroup `K` consisting of the exponentials of the elements of a
-subspace `W`, a tangent vector is fixed by `K` exactly when it is fixed by the differential of
-`exp ξ` for every `ξ ∈ W`. -/
-private theorem mem_fixedTangentSubspace_iff_of_coe_eq {W : Submodule ℝ E}
-    (hK : (K : Set G) = mulInvariantExp (I := I) (G := G) '' (W : Set E)) {y : M}
-    (hy : y ∈ MulAction.fixedPoints K M) {v : TangentSpace 𝓘(ℝ, E') y} :
-    v ∈ fixedTangentSubspace 𝓘(ℝ, E') K y ↔ ∀ ξ ∈ W,
-      mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') (mulInvariantExp (I := I) (G := G) ξ • ·) y v = v := by
-  rw [mem_fixedTangentSubspace_iff_of_mem_fixedPoints hy]
-  refine ⟨fun hv ξ hξ ↦ ?_, fun hv ⟨g, hg⟩ ↦ ?_⟩
-  · have hmem : mulInvariantExp (I := I) (G := G) ξ ∈ K := by
-      rw [← SetLike.mem_coe, hK]
-      exact mem_image_of_mem _ hξ
-    exact hv ⟨_, hmem⟩
-  · rw [← SetLike.mem_coe, hK] at hg
-    obtain ⟨ξ, hξ, rfl⟩ := hg
-    exact hv ξ hξ
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [LieGroup I ∞ G] [T2Space G] [IsTopologicalGroup G]
-  [CompactSpace G] [PreconnectedSpace G] [FiniteDimensional ℝ E'] [IsManifold 𝓘(ℝ, E') ∞ M]
-  [T2Space M] [CompactSpace M] [PreconnectedSpace M] [ContMDiffSMul I 𝓘(ℝ, E') ∞ G M]
-  [FaithfulSMul G M] in
-/-- If the functionals `α₁, …, αₙ` are the coordinates of a linear isomorphism `𝔤 ≃ ℝⁿ`, then at
-most `n - #s` of them vanish on the span of the normals of the facets cutting out a nonempty face
-`F_s` of a Delzant polytope: the others embed that span, of dimension `#s`. -/
-private theorem ncard_setOf_forall_eq_zero_add_ncard_le (hi : Toric.IsIntegralLattice i)
-    (hD : Toric.IsDelzant i u c) (hs : (Toric.facetFace i u c s).Nonempty) {n : ℕ}
-    (α : Fin n → StrongDual ℝ E)
-    (hbij : Function.Bijective
-      (LinearMap.pi fun k ↦ (α k).toLinearMap : GroupLieAlgebra I G →ₗ[ℝ] Fin n → ℝ)) :
-    s.ncard + {k | ∀ η ∈ Submodule.span ℝ ((fun j ↦ i (u j)) '' s), α k η = 0}.ncard ≤ n := by
-  classical
-  set W : Submodule ℝ E := Submodule.span ℝ ((fun j ↦ i (u j)) '' s)
-  set S₀ : Set (Fin n) := {k | ∀ η ∈ W, α k η = 0}
-  -- The weights outside `S₀` embed `W`.
-  set B : W →ₗ[ℝ] ↥S₀ᶜ → ℝ :=
-    (LinearMap.pi fun k : ↥S₀ᶜ ↦ ((α k).toLinearMap : E →ₗ[ℝ] ℝ)) ∘ₗ W.subtype
-  have hB : Function.Injective B := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    rintro ⟨η, hη⟩ h0
-    refine Subtype.ext (hbij.1 (funext fun k ↦ ?_))
-    by_cases hk : k ∈ S₀
-    · exact (hk η hη).trans (map_zero (α k)).symm
-    · exact (congrFun h0 ⟨k, hk⟩).trans (map_zero (α k)).symm
-  have hle := LinearMap.finrank_le_finrank_of_injective hB
-  rw [Module.finrank_fintype_fun_eq_card, hD.finrank_span_image_of_nonempty hi hs,
-    Fintype.card_eq_nat_card, Nat.card_coe_set_eq] at hle
-  have hsum := ncard_add_ncard_compl S₀
-  rw [Nat.card_eq_fintype_card, Fintype.card_fin] at hsum
-  omega
 
 omit [PreconnectedSpace G] [CompactSpace M] in
 /-- **The upper bound at a vertex.** At a fixed point `p` of `G` over a nonempty face `F_s`, the
@@ -275,7 +147,11 @@ private theorem finrank_fixedTangentSubspace_le_of_forall_smul_eq
     refine ⟨fun hk ↦ ?_, fun hk ↦ hk ξ hξW⟩
     by_contra hk'
     exact hξ ⟨k, hk'⟩ hk
-  have hcount : s.ncard + S₀.ncard ≤ n := ncard_setOf_forall_eq_zero_add_ncard_le hi hD hs α hbij
+  -- At most `n - #s` weights vanish on `W`, which has dimension `#s`.
+  have hcount : s.ncard + S₀.ncard ≤ n := by
+    have := Module.Dual.finrank_add_ncard_setOf_forall_eq_zero_le
+      (L := fun k ↦ (α k).toLinearMap) hbij.1 W
+    rwa [hD.finrank_span_image_of_nonempty hi hs, Fintype.card_fin] at this
   -- The vectors fixed by `T_s` are fixed by the closure of `exp (ℝ ξ)`, so they lie in the null
   -- space of the Hessian of `μ^ξ` at the critical point `p`.
   have hfξ (y : M) (hy : y ∈ chart.source) : μ y ξ = μ p ξ + weightMomentMap α (chart y) ξ :=
@@ -290,7 +166,7 @@ private theorem finrank_fixedTangentSubspace_le_of_forall_smul_eq
     refine (forall_mem_closedOneParameterSubgroup_mfderiv_smul_apply_eq_iff (fun t ↦ hp _) v).2
       fun t ↦ ?_
     have hpK : p ∈ MulAction.fixedPoints K M := fun g ↦ hp g
-    exact (mem_fixedTangentSubspace_iff_of_coe_eq hK hpK).1 hv _ (W.smul_mem t hξW)
+    exact (mem_fixedTangentSubspace_iff_of_coe_eq_image hK hpK).1 hv _ (W.smul_mem t hξW)
   calc finrank ℝ (fixedTangentSubspace 𝓘(ℝ, E') K p)
       ≤ finrank ℝ (criticalHessian 𝓘(ℝ, E') (fun y ↦ μ y ξ) p).ker := Submodule.finrank_mono hle
     _ = 2 * S₀.ncard := by
@@ -318,7 +194,7 @@ private theorem preimage_facetFace_eq_connectedComponentIn_fixedPoints
   rw [h.preimage_facetFace_eq_connectedComponentIn hσ hG hdim hi hD hΔ hp]
   congr 1
   ext z
-  exact (mem_fixedPoints_iff_of_coe_eq hK).symm
+  exact (mem_fixedPoints_iff_of_coe_eq_image hK).symm
 
 omit [I.Boundaryless] [PreconnectedSpace G] in
 /-- **The lower bound over the relative interior.** At a point `y` whose image lies on exactly
@@ -348,9 +224,10 @@ private theorem two_mul_le_finrank_fixedTangentSubspace
   set V := fixedTangentSubspace 𝓘(ℝ, E') K y
   have hyΔ : (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E) ∈
       Toric.facetPolyhedron i u c := hΔ ▸ subset_convexHull ℝ _ (mem_range_self y)
-  have hyK : y ∈ MulAction.fixedPoints K M := (mem_fixedPoints_iff_of_coe_eq hK).2 fun ξ hξ ↦
-    h.mulInvariantExp_smul_eq_of_mem_facetFace hσ hG hdim.le hΔ
-      (hy ▸ Toric.mem_facetFace_activeSet hyΔ) hξ
+  have hyK : y ∈ MulAction.fixedPoints K M :=
+    (mem_fixedPoints_iff_of_coe_eq_image hK).2 fun ξ hξ ↦
+      h.mulInvariantExp_smul_eq_of_mem_facetFace hσ hG hdim.le hΔ
+        (hy ▸ Toric.mem_facetFace_activeSet hyΔ) hξ
   -- The orbit tangent space `𝔤 · y` lies in `V`, since `G` is commutative.
   have hO : a.orbitTangent y ≤ V := fun v hv ↦ by
     obtain ⟨Z, rfl⟩ := (a.mem_orbitTangent_iff y).1 hv
@@ -480,6 +357,7 @@ theorem exists_isSymplecticSubmanifoldEmbedding_preimage_facetFace
   rw [hZ]
   refine ⟨C, hman, hemb, fun y v ↦ ?_⟩
   rw [hrange y]
-  exact mem_fixedTangentSubspace_iff_of_coe_eq hK (connectedComponentIn_subset _ _ y.property)
+  exact mem_fixedTangentSubspace_iff_of_coe_eq_image hK
+    (connectedComponentIn_subset _ _ y.property)
 
 end TauCeti.SmoothTwoForm.IsMomentMap
