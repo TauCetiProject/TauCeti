@@ -21,9 +21,8 @@ bideterminant basis of `dualWeylModule R N (fun s => ν.rowLen s)` to a basis in
 `BoundedSSYT N μ`, whose elements are `Δ ^ d * bideterminant R μ (hμ.trans hN) (ssytFilling T)`
 (`TauCeti.DualWeylModule.fullColumnsBasis`), where `Δ` is the leading `N × N` minor.
 
-Combining this reindexing with
-`TauCeti.DualWeylModule.mem_addSubgroup_of_forall_coeff_sum_smul_bideterminant_mem` gives the
-determinant-shifted additive-subgroup integrality property: if an additive subgroup `A ≤ R`
+Combining this reindexing with `AddSubgroup.mem_of_forall_coeff_sum_smul_bideterminant_mem` gives
+the determinant-shifted additive-subgroup integrality property: if an additive subgroup `A ≤ R`
 contains all polynomial coefficients of
 `∑ T, x T • (Δ ^ d * bideterminant R μ (hμ.trans hN) (ssytFilling T))`, then `A` contains every
 scalar `x T`.
@@ -38,9 +37,9 @@ scalar `x T`.
 
 * `TauCeti.DualWeylModule.coe_fullColumnsBasis`: the basis vector at `T` is
   `mvPolynomialMinor R id (Fin.castLE hN) ^ d * bideterminant R μ (hμ.trans hN) (ssytFilling T)`.
-* `TauCeti.DualWeylModule.mem_addSubgroup_of_forall_coeff_sum_smul_pow_mul_bideterminant_mem`: if
-  an additive subgroup `A ≤ R` contains all coefficients of `∑ T, x T • (Δ ^ d * b_T)` when
-  `μ.colLen 0 ≤ N ≤ n`, it contains all `x T`.
+* `AddSubgroup.mem_of_forall_coeff_sum_smul_pow_mul_bideterminant_mem`: if an additive subgroup
+  `A ≤ R` contains all coefficients of `∑ T, x T • (Δ ^ d * b_T)` when `μ.colLen 0 ≤ N ≤ n`, it
+  contains all `x T`.
 
 ## References
 
@@ -87,9 +86,9 @@ end FullColumnsBasis
 commutative ring `R`, if `μ.colLen 0 ≤ N ≤ n` and an additive subgroup `A ≤ R` contains every
 polynomial coefficient of `∑ T, x T • (Δ ^ d * bideterminant R μ (hμ.trans hN) (ssytFilling T))`,
 then `A` contains every scalar `x T`. -/
-theorem mem_addSubgroup_of_forall_coeff_sum_smul_pow_mul_bideterminant_mem {R : Type*} [CommRing R]
-    (A : AddSubgroup R) {N n d : ℕ} {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ N) (hN : N ≤ n)
-    {x : BoundedSSYT N μ → R}
+theorem _root_.AddSubgroup.mem_of_forall_coeff_sum_smul_pow_mul_bideterminant_mem {R : Type*}
+    [CommRing R] (A : AddSubgroup R) {N n d : ℕ} {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ N)
+    (hN : N ≤ n) {x : BoundedSSYT N μ → R}
     (hx : ∀ m, (∑ T : BoundedSSYT N μ,
       x T • (mvPolynomialMinor R id (Fin.castLE hN) ^ d *
         bideterminant R μ (hμ.trans hN) (ssytFilling T))).coeff m ∈ A)
@@ -112,7 +111,6 @@ theorem mem_addSubgroup_of_forall_coeff_sum_smul_pow_mul_bideterminant_mem {R : 
       exact Fintype.sum_equiv e _ _ fun _ => rfl
     rw [hEq]
     exact hx m
-  simpa [e] using
-    mem_addSubgroup_of_forall_coeff_sum_smul_bideterminant_mem A (hν.trans hN) hx' (e.symm T)
+  simpa [e] using A.mem_of_forall_coeff_sum_smul_bideterminant_mem (hν.trans hN) hx' (e.symm T)
 
 end TauCeti.DualWeylModule

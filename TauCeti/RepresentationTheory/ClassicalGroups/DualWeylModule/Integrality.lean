@@ -26,15 +26,15 @@ dual functionals on monomial coefficients
 Consequently, over any commutative ring `R`, if an additive subgroup `A : AddSubgroup R` contains
 all polynomial coefficients of `∑ T, x T • bideterminant R μ hμ (ssytFilling T)`, then `A`
 contains every scalar `x T`
-(`TauCeti.DualWeylModule.mem_addSubgroup_of_forall_coeff_sum_smul_bideterminant_mem`).
+(`AddSubgroup.mem_of_forall_coeff_sum_smul_bideterminant_mem`).
 
 ## Main results
 
 * `TauCeti.DualWeylModule.exists_int_dual_coeffs_bideterminant`: existence of a finite set of
   monomials and integer dual coefficients recovering the coordinates of any `ℤ`-linear combination
   of standard bideterminants.
-* `TauCeti.DualWeylModule.mem_addSubgroup_of_forall_coeff_sum_smul_bideterminant_mem`: if an
-  additive subgroup `A ≤ R` contains all coefficients of `∑ T, x T • b_T`, it contains all `x T`.
+* `AddSubgroup.mem_of_forall_coeff_sum_smul_bideterminant_mem`: if an additive subgroup `A ≤ R`
+  contains all coefficients of `∑ T, x T • b_T`, it contains all `x T`.
 
 ## References
 
@@ -102,7 +102,7 @@ theorem exists_int_dual_coeffs_bideterminant (N : ℕ) {n : ℕ} (μ : YoungDiag
 /-- **Additive-subgroup integrality for the standard bideterminants.** Over any commutative ring
 `R`, if an additive subgroup `A ≤ R` contains every polynomial coefficient of
 `∑ T, x T • bideterminant R μ hμ (ssytFilling T)`, then `A` contains every scalar `x T`. -/
-theorem mem_addSubgroup_of_forall_coeff_sum_smul_bideterminant_mem {R : Type*} [CommRing R]
+theorem _root_.AddSubgroup.mem_of_forall_coeff_sum_smul_bideterminant_mem {R : Type*} [CommRing R]
     (A : AddSubgroup R) {N n : ℕ} {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n)
     {x : BoundedSSYT N μ → R}
     (hx : ∀ m, (∑ T : BoundedSSYT N μ, x T • bideterminant R μ hμ (ssytFilling T)).coeff m ∈ A)
