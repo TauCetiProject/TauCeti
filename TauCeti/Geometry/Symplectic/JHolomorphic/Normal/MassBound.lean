@@ -17,9 +17,10 @@ coordinates, and let `ω` be a two-form on the base taming the complex structure
 connection form `A` on the normal line, the coupling form `Ω_K = K π^* ω + dλ`
 (`TauCeti.normalCouplingForm (K • ω) A`) tames the normal linearization `J_N` of `J` along `C` on
 every disk bundle over a compact set of base points, for all large `K`
-(`TauCeti.exists_forall_div_two_mul_norm_sq_le_normalCouplingForm`). It is closed, so its pairing
-with a closed current of compact support in the disk bundle is topological: `K m area(C)` for a
-current of transverse flux `m`.
+(`TauCeti.exists_forall_div_two_mul_norm_sq_le_normalCouplingForm`). When `ω` is closed and `A` is
+`C²`, it is closed (`TauCeti.extDeriv_normalCouplingForm_eq_zero`), so its pairing with a closed
+current of compact support in the disk bundle is topological: `K m area(C)` for a current of
+transverse flux `m`. The theorems of this file do not assume closedness.
 
 The estimates of `TauCeti.Geometry.Symplectic.JHolomorphic.Normal.ConeDefect` compare the cone
 defects for the normal dilations `δ_a^* J` and for `J_N`, and bound the mass of a field of
@@ -36,7 +37,7 @@ bound comes from the continuity of the coupling form on the compact disk bundle
 
 With it, the cone defect for `J_N` is at most `1 + O(a)` times the cone defect for `δ_a^* J` plus
 `O(a)` times the mass, for all small `a ≠ 0`, with no taming field in the hypotheses
-(`TauCeti.exists_eventually_integral_infDist_complexLineCone_le_normalCouplingForm`). And
+(`TauCeti.exists_eventually_integral_infDist_complexLineCone_le_of_forall_mul_norm_sq_le`). And
 the mass is bounded by the pairing with the coupling form and the cone defect for `δ_a^* J`:
 
 `(c₀ / 2) ∫ ‖ξ‖ ≤ K₁ ∫ ⟪Ω, ξ⟫ + C ∫ dist(ξ, cone(δ_a^* J))`
@@ -44,15 +45,16 @@ the mass is bounded by the pairing with the coupling form and the cone defect fo
 for all small `a ≠ 0` and every field `ξ` of two-vectors, with constants independent of `a` and
 `ξ` (`TauCeti.`
 `exists_eventually_div_two_mul_integral_norm_le_mul_integral_inner_normalCouplingForm`).
-For the dilated curvature currents of a Seiberg–Witten solution near `C` the pairing with `Ω` is
-the topological quantity above, so their mass is bounded by it once their cone defect is small.
+When `Ω` is closed, the pairing with it of the dilated curvature currents of a Seiberg–Witten
+solution near `C` is the topological quantity above, so their mass is bounded by it once their
+cone defect is small.
 
 ## Main results
 
 * `TauCeti.exists_forall_mul_norm_sq_le_inner_normalCouplingForm`: the coupling form, read as a
   field of two-vectors through `e`, tames the normal linearization with a positive constant and is
   bounded.
-* `TauCeti.exists_eventually_integral_infDist_complexLineCone_le_normalCouplingForm`: the
+* `TauCeti.exists_eventually_integral_infDist_complexLineCone_le_of_forall_mul_norm_sq_le`: the
   cone defect for the normal linearization through that for the normal dilations.
 * `TauCeti.exists_eventually_div_two_mul_integral_norm_le_mul_integral_inner_normalCouplingForm`:
   mass control by the pairing with the coupling form and the cone defect for the normal dilations.
@@ -155,8 +157,8 @@ private theorem continuousOn_apply_zero_and_fderiv_apply_zero (hU : IsOpen U)
   ⟨hJ.continuousOn.comp (by fun_prop) hBU,
     (hJ.continuousOn_fderiv_of_isOpen hU one_le_two).comp (by fun_prop) hBU⟩
 
-/-- **The cone defect for the normal linearization through that for the normal dilations, with
-the coupling form as taming form.** Let `J` be `C²` on an open set `U` with the zero section
+/-- **The cone defect for the normal linearization through that for the normal dilations, for a
+taming form on the base.** Let `J` be `C²` on an open set `U` with the zero section
 `J`-holomorphic where it meets `U`, and let `B` be a compact set of base points with `(z, 0) ∈ U`,
 along which `J(z, 0)` acts by `i` on the normal fibre and a continuous two-form `ω` tames the
 structure of the zero section, `ω(v, j(z) v) ≥ m |v|²` with `m > 0`. Let the points `φ x` lie
@@ -168,7 +170,7 @@ small `a ≠ 0` and every field `ξ` of two-vectors,
 
 This is `TauCeti.exists_eventually_integral_infDist_complexLineCone_le` without a taming field
 among the hypotheses. -/
-theorem exists_eventually_integral_infDist_complexLineCone_le_normalCouplingForm
+theorem exists_eventually_integral_infDist_complexLineCone_le_of_forall_mul_norm_sq_le
     (hU : IsOpen U) (hJ : ContDiffOn ℝ 2 J U)
     (hJ₀ : ∀ z, (z, 0) ∈ U → ∀ v, (J (z, 0) (v, 0)).2 = 0) (hB : IsCompact B)
     (hBU : ∀ z ∈ B, (z, 0) ∈ U) (hω : ContinuousOn ω B) (hm : 0 < m)
@@ -194,7 +196,7 @@ theorem exists_eventually_integral_infDist_complexLineCone_le_normalCouplingForm
 
 /-- **Mass control by the coupling form and the cone defect for the normal dilations.** Under the
 hypotheses of
-`TauCeti.exists_eventually_integral_infDist_complexLineCone_le_normalCouplingForm`, and for a
+`TauCeti.exists_eventually_integral_infDist_complexLineCone_le_of_forall_mul_norm_sq_le`, and for a
 connection form `A` that is `C¹` along `B`, for every large `K` let `Ω x` be the two-vector
 representing the coupling form `K π^* ω + dλ` at `φ x`, read through `e`. Then there are constants
 `c₀ > 0`, `K₁ ≥ 0` and `C` such that for all small `a ≠ 0` and every field `ξ` of two-vectors,
