@@ -245,14 +245,6 @@ theorem _root_.Module.Basis.heisenberg_ι_single_mem_weightPiece
       ι_single_basis_mem_weightPiece b j i
   exact hr ⟨h, rfl⟩
 
-/-- Inverse polynomial coordinates send a variable to its Fock creation generator. -/
-@[simp] theorem _root_.Module.Basis.heisenberg_coordinates_symm_X
-    (b : Module.Basis ι R H) (i : Σ _ : ℕ, ι) :
-    (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b)).symm
-      (MvPolynomial.X i) = SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single i.1 (b i.2)) := by
-  simpa only [Finsupp.coe_basis] using
-    SymmetricAlgebra.equivMvPolynomial_symm_X (Finsupp.basis fun _ : ℕ ↦ b) i
-
 /-- The full weight-one space consists exactly of the states h(-1)|0⟩, for arbitrary h. -/
 theorem _root_.Module.Basis.heisenberg_weightPiece_one_eq_range (b : Module.Basis ι R H) :
     weightPiece b 1 = LinearMap.range (SymmetricAlgebra.ι R (ℕ →₀ H) ∘ₗ Finsupp.lsingle 0) := by
@@ -278,7 +270,7 @@ theorem _root_.Module.Basis.heisenberg_weightPiece_one_eq_range (b : Module.Basi
         dsimp at h0
         subst n
         rw [hi, ← MvPolynomial.C_mul_X_pow_eq_monomial, pow_one, map_mul,
-          Module.Basis.heisenberg_coordinates_symm_X b ⟨0, i⟩]
+          SymmetricAlgebra.equivMvPolynomial_symm_X, Finsupp.coe_basis]
         refine ⟨c • b i, ?_⟩
         have hC : E.symm (MvPolynomial.C c) = algebraMap R (HeisenbergFockSpace R H) c :=
           E.symm.commutes c
@@ -297,7 +289,8 @@ theorem _root_.Module.Basis.heisenberg_map_mem_weightPiece {H' κ : Type*}
   let Φ := (SymmetricAlgebra.map R (Finsupp.mapRange.linearMap f)).comp E.symm.toAlgHom
   have hvars (i : Σ _ : ℕ, ι) : Φ (MvPolynomial.X i) ∈ weightPiece b' (i.1 + 1) := by
     simpa only [Φ, E, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
-      Module.Basis.heisenberg_coordinates_symm_X, SymmetricAlgebra.map_apply_ι,
+      SymmetricAlgebra.equivMvPolynomial_symm_X, Finsupp.coe_basis,
+      SymmetricAlgebra.map_apply_ι,
       Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_single] using
       Module.Basis.heisenberg_ι_single_mem_weightPiece b' i.1 (f (b i.2))
   have h := ((mem_weightPiece b).mp hp).aeval_mem (𝒜 := weightPiece b') hvars
@@ -379,7 +372,7 @@ theorem _root_.Module.Basis.heisenberg_annihilation_mem_signedWeightPiece
         (fun i : Σ _ : ℕ, ι ↦ (i.1 : ℤ) + 1) ((i.1 : ℤ) + 1 + (-(j : ℤ) - 1)) := by
     have he : D (MvPolynomial.X i) =
         MvPolynomial.C (((j : R) + 1) * B h ((Finsupp.single i.1 (b i.2)) j)) := by
-      rw [hDapply, Module.Basis.heisenberg_coordinates_symm_X b i]
+      rw [hDapply, SymmetricAlgebra.equivMvPolynomial_symm_X, Finsupp.coe_basis]
       rw [annihilation_ι, E.commutes, Algebra.algebraMap_eq_smul_one,
         MvPolynomial.smul_eq_C_mul, mul_one]
     rw [he]

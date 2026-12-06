@@ -110,7 +110,7 @@ private theorem hasWeight_field_monomial (b : Module.Basis ι R H)
     simpa only [map_zero] using (hasWeight_idField (b.heisenbergSignedWeightPiece)).smul c
   | single_add i e d _ _ ih =>
     rw [MvPolynomial.monomial_single_add, map_mul, map_pow,
-      Module.Basis.heisenberg_coordinates_symm_X b i]
+      SymmetricAlgebra.equivMvPolynomial_symm_X, Finsupp.coe_basis]
     rw [map_add, Finsupp.weight_single]
     simpa only [nsmul_eq_mul] using hasWeight_field_creation_pow b B hB i e ih
 
