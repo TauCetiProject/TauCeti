@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.NumberField.ComplexConjugation.AlgebraicClosu
 import TauCeti.Algebra.Field.Subfield.Basic
 import TauCeti.Algebra.Group.Subgroup.Normalizer
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
-import TauCeti.NumberTheory.NumberField.Embeddings
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!
@@ -79,8 +78,6 @@ on the restriction of `τ` to `E_K`, and satisfies `2 • m(τ) = w` when `K` ha
   the closure is not needed.
 * `TauCeti.NumberField.apply_eq_apply_of_eqOn_maximalRealOrCMSubfield` and
   `TauCeti.NumberField.two_nsmul_eq_of_forall_not_isCMField`: the Artin–Weil factorization.
-* `TauCeti.NumberField.eq_of_forall_add_apply_comp_eq`: the constant conjugate sums of a function
-  on embeddings for two automorphisms of an algebraically closed field agree.
 
 ## References
 
@@ -615,28 +612,5 @@ theorem two_nsmul_eq_of_forall_not_isCMField [AddRightCancelMonoid A]
   rw [two_nsmul, ← hm c hc τ, this]
 
 end ArtinWeil
-
-section ConjugateSum
-
-variable [NumberField K] {Ω : Type*} [Field Ω] [CharZero Ω] [IsAlgClosed Ω]
-  {A : Type*} [AddCommMonoid A] [HasUniqueDiv A] {m : (K →+* Ω) → A}
-
-/-- **Constant conjugate sums agree.** If `m(c ∘ τ) + m(τ) = a` and `m(c' ∘ τ) + m(τ) = b` for
-all embeddings `τ : K →+* Ω` and two automorphisms `c, c'` of `Ω`, then `a = b`: both `[K : ℚ] • a`
-and `[K : ℚ] • b` equal twice the total sum `∑_τ m(τ)`. -/
-theorem eq_of_forall_add_apply_comp_eq {c c' : Gal(Ω/ℚ)} {a b : A}
-    (ha : ∀ τ, m ((c : Ω →+* Ω).comp τ) + m τ = a)
-    (hb : ∀ τ, m ((c' : Ω →+* Ω).comp τ) + m τ = b) : a = b := by
-  have hsum (g : Gal(Ω/ℚ)) : ∑ τ : K →+* Ω, m ((g : Ω →+* Ω).comp τ) = ∑ τ, m τ :=
-    Fintype.sum_bijective _ ((g : Ω →+* Ω).comp_left_bijective (K := K)) _ m fun _ ↦ rfl
-  have h2 (g : Gal(Ω/ℚ)) (e : A) (he : ∀ τ, m ((g : Ω →+* Ω).comp τ) + m τ = e) :
-      Fintype.card (K →+* Ω) • e = 2 • ∑ τ, m τ := by
-    rw [← Finset.card_univ, ← Finset.sum_const, ← Finset.sum_congr rfl fun τ _ ↦ he τ,
-      Finset.sum_add_distrib, hsum, two_nsmul]
-  refine nsmul_right_injective ?_ ((h2 c a ha).trans (h2 c' b hb).symm)
-  rw [Embeddings.card]
-  exact Module.finrank_pos.ne'
-
-end ConjugateSum
 
 end TauCeti.NumberField

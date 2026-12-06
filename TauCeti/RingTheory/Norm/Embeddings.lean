@@ -13,7 +13,7 @@ import TauCeti.Algebra.GroupWithZero.Basic
 
 For a finite separable extension `L / K` and an embedding `σ : K →+* E` into an algebraically
 closed field, `σ (N_{L/K} x)` is the product of `τ x` over the embeddings `τ : L →+* E` that
-restrict to `σ` (`Algebra.apply_norm_eq_finprod_comp_algebraMap_eq`). There are finitely many
+restrict to `σ` (`RingHom.apply_norm_eq_finprod_comp_algebraMap_eq`). There are finitely many
 such `τ`, although there may be infinitely many embeddings `L →+* E`. This is Mathlib's
 `Algebra.norm_eq_prod_embeddings` with the `K`-algebra structure on `E` given by `σ`, stated for
 ring embeddings; it computes norm pullbacks of monomials in the embeddings.
@@ -29,7 +29,7 @@ in lsernau/grh-lean, `grh/src/New/Derivatives/Field/ChosenPlaces.lean` (`72fead1
 
 public section
 
-namespace Algebra
+namespace RingHom
 
 /-- **The image of a norm under an embedding is the product of the embeddings above it**: for a
 finite separable `L / K` and `σ : K →+* E` with `E` algebraically closed,
@@ -51,6 +51,10 @@ theorem apply_norm_eq_finprod_comp_algebraMap_eq {K L E : Type*} [Field K] [Fiel
       left_inv _ := rfl
       right_inv _ := rfl }
   exact finprod_comp_equiv e (f := fun τ ↦ τ.val x)
+
+end RingHom
+
+namespace Algebra
 
 /-- A weighted product of conjugates of an `n`-th root of unity, with all exponents congruent
 modulo `n`, is the corresponding power of the relative norm. -/

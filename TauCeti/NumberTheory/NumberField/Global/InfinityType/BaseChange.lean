@@ -223,19 +223,20 @@ theorem toContinuous_baseChange (n : AlgebraicInfinityType K) :
       · rw [ContinuousInfinityType.baseChange_complexAngularFrequency_of_conjugate_comp_eq _ _ hv'
           h₂, toContinuous_complexAngularFrequency, h₁, h₂, neg_sub]
 
-/-- **The monomial of a norm pullback** is the monomial below evaluated at the relative norm:
+/-- **The monomial of a norm pullback** is the monomial below composed with the relative norm:
 `∏_{τ : L → ℂ} τ(x) ^ n(τ|_K) = ∏_{σ : K → ℂ} σ(N_{L/K} x) ^ n(σ)`. -/
+@[simp]
 theorem embeddingCharacter_baseChange [NumberField K] [NumberField L]
-    (n : AlgebraicInfinityType K) (x : Lˣ) :
-    (baseChange L n).embeddingCharacter x =
-      n.embeddingCharacter (Units.map (Algebra.norm K : L →* K) x) := by
+    (n : AlgebraicInfinityType K) :
+    (baseChange L n).embeddingCharacter =
+      n.embeddingCharacter.comp (Units.map (Algebra.norm K : L →* K)) := by
   classical
-  ext
+  ext x
   -- Group the embeddings of `L` by their restrictions to `K`.
-  rw [coe_embeddingCharacter_apply, coe_embeddingCharacter_apply,
+  rw [MonoidHom.comp_apply, coe_embeddingCharacter_apply, coe_embeddingCharacter_apply,
     ← Finset.prod_fiberwise Finset.univ fun τ : L →+* ℂ ↦ τ.comp (algebraMap K L)]
   refine Finset.prod_congr rfl fun σ _ ↦ ?_
-  rw [Units.coe_map, Algebra.apply_norm_eq_finprod_comp_algebraMap_eq σ,
+  rw [Units.coe_map, σ.apply_norm_eq_finprod_comp_algebraMap_eq,
     finprod_cond_eq_prod_of_cond_iff _ fun _ ↦ Finset.mem_filter_univ _ |>.symm, ← Finset.prod_zpow]
   refine Finset.prod_congr rfl fun τ hτ ↦ ?_
   rw [baseChange_apply, (Finset.mem_filter.mp hτ).2]

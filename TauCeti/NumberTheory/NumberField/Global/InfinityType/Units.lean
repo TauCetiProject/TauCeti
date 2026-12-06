@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.NumberField.Units.Basic
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealOrCMSubfield
 public import TauCeti.NumberTheory.NumberField.Global.InfinityType.BaseChange
 
 import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
+import TauCeti.Algebra.BigOperators.Perm
 import TauCeti.NumberTheory.NumberField.Embeddings
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 
 /-!
 # Infinity types trivial on a finite-index group of units
@@ -22,8 +21,8 @@ classification** of the types whose monomial is trivial on a finite-index subgro
 of `K`: they are exactly the norm pullbacks of types `μ₀` of the largest totally real or CM
 subfield `E_K` (`TauCeti.NumberField.maximalRealOrCMSubfield K`) whose conjugate sums
 `μ₀(σ) + μ₀(conj ∘ σ)` do not depend on `σ`. When `K` has no CM subfield, they are exactly the
-constant types. The infinity type of an algebraic Hecke character is trivial on a finite-index
-group of units
+constant types. If an algebraic infinity type agrees with the archimedean type of a Hecke
+character on the identity component, its monomial is trivial on a finite-index group of units
 (`TauCeti.GlobalNumberFields.HeckeCharacter.finiteIndex_embeddingCharacter_units_ker`), so it has
 this form.
 
@@ -36,6 +35,8 @@ All in the namespace `TauCeti.GlobalNumberFields.AlgebraicInfinityType`:
 * `exists_forall_add_apply_comp_eq_of_finiteIndex`: a type trivial on a finite-index group of
   units has a constant conjugate sum for every complex conjugation of an algebraically closed
   field.
+* `apply_eq_apply_of_finiteIndex_of_eqOn`: such a type takes the same value at two embeddings
+  that agree on `E_K`.
 * `finiteIndex_embeddingCharacter_units_ker_baseChange`: norm pullbacks from totally real or CM
   subfields of types with constant conjugate sum are trivial on a finite-index group of units.
 * `finiteIndex_embeddingCharacter_units_ker_iff`: **Weil's classification**, the types trivial
@@ -60,17 +61,21 @@ The forward direction has three steps.
   of unity in `Ω`. Its image under any other embedding `ι : Ω →+* ℂ` is still a root of unity, so
   it has absolute value one. The first step for `ι` then gives
   `μ(ι₀ ∘ c ∘ τ) + μ(ι₀ ∘ τ) = w` for the complex conjugation `c` of `ι`, with the same `w` for
-  all `c` by summing over `τ` (`TauCeti.NumberField.eq_of_forall_add_apply_comp_eq`).
+  all `c` by summing over `τ` (`Equiv.Perm.eq_of_forall_apply_add_eq`).
 * *Artin–Weil factorization.* For `Ω` an algebraic closure of `ℚ`, this relation for every
-  complex conjugation makes `μ` depend only on the restriction of `σ` to `E_K`, and makes it
-  constant if `K` has no CM subfield
+  complex conjugation makes `μ` depend only on the restriction of `σ` to `E_K`
   (`TauCeti.NumberField.apply_eq_apply_of_eqOn_maximalRealOrCMSubfield`).
+
+When `K` has no CM subfield, `E_K` is totally real, so a constant conjugate sum on `E_K` means
+that the type on `E_K`, and hence its norm pullback, is constant.
 
 Conversely, let `F` be totally real or CM, with complex conjugation `s` (the identity when `F` is
 totally real), and `μ₀` a type of `F` with constant conjugate sum `w`. Its monomial `χ`
-satisfies `χ(u) χ(s u) = N(u) ^ w = ± 1`, while `u / s(u)` is a root of unity, so `χ(u)` has
-order dividing `4` times the number of roots of unity in `F`. Pulling back along the norm, the
-same holds for the pullback of `μ₀` to any `K ⊇ F`.
+satisfies `χ(u) χ(s u) = N(u) ^ w = ± 1`. The unit `u / s(u)` has absolute value one at every
+place, so it is a root of unity by Kronecker's theorem (Mathlib's
+`NumberField.Units.mem_torsion`). Hence `χ(u)` has order dividing `4` times the number of roots
+of unity in `F`. Pulling back along the norm, the same holds for the pullback of `μ₀` to any
+`K ⊇ F`.
 
 ## References
 
@@ -178,8 +183,7 @@ theorem forall_norm_embeddingCharacter_units_eq_one_iff (μ : AlgebraicInfinityT
     · have := hker ((unitLattice_span_eq_top K).symm ▸ Submodule.mem_top :
         (Pi.single ⟨mk σ, hσ⟩ 1 : logSpace K) ∈
           Submodule.span ℝ (unitLattice K : Set (logSpace K)))
-      simp only [LinearMap.mem_ker, Fintype.linearCombination_apply, Pi.single_apply, smul_eq_mul,
-        ite_mul, one_mul, zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, f, c] at this
+      simp only [LinearMap.mem_ker, f, Fintype.linearCombination_apply_single, one_smul, c] at this
       exact_mod_cast sub_eq_zero.mp this
   · rintro ⟨w, hw⟩ u
     have := two_mul_log_norm_embeddingCharacter μ (Units.map (algebraMap (𝓞 K) K).toMonoidHom u)
@@ -189,17 +193,24 @@ theorem forall_norm_embeddingCharacter_units_eq_one_iff (μ : AlgebraicInfinityT
       MonoidHom.coe_ofClass, sum_mult_mul_log, mul_zero] at this ⊢
     exact Real.eq_one_of_pos_of_log_eq_zero (norm_pos_iff.mpr (Units.ne_zero _)) (by linarith)
 
+/-- The embedding monomial of a unit, raised to the index of the kernel of the monomial on units,
+is one. -/
+private theorem embeddingCharacter_units_pow_index_eq_one (μ : AlgebraicInfinityType K)
+    (u : (𝓞 K)ˣ) :
+    (μ.embeddingCharacter (Units.map (algebraMap (𝓞 K) K).toMonoidHom u) : ℂ) ^
+      (μ.embeddingCharacter.comp (Units.map (algebraMap (𝓞 K) K).toMonoidHom)).ker.index = 1 := by
+  set f := μ.embeddingCharacter.comp (Units.map (algebraMap (𝓞 K) K).toMonoidHom)
+  simpa [f] using congrArg Units.val (MonoidHom.mem_ker.mp (f.ker.pow_index_mem u))
+
 /-- An infinity type trivial on a finite-index subgroup of units has embedding monomial of
 absolute value one on every unit. -/
 theorem norm_embeddingCharacter_units_eq_one_of_finiteIndex (μ : AlgebraicInfinityType K)
     (hμ : (μ.embeddingCharacter.comp
       (Units.map (algebraMap (𝓞 K) K).toMonoidHom)).ker.FiniteIndex)
     (u : (𝓞 K)ˣ) :
-    ‖(μ.embeddingCharacter (Units.map (algebraMap (𝓞 K) K).toMonoidHom u) : ℂ)‖ = 1 := by
-  set f := μ.embeddingCharacter.comp (Units.map (algebraMap (𝓞 K) K).toMonoidHom)
-  refine Complex.norm_eq_one_of_pow_eq_one (n := f.ker.index) ?_
-    Subgroup.FiniteIndex.index_ne_zero
-  simpa [f] using congrArg Units.val (MonoidHom.mem_ker.mp (f.ker.pow_index_mem u))
+    ‖(μ.embeddingCharacter (Units.map (algebraMap (𝓞 K) K).toMonoidHom u) : ℂ)‖ = 1 :=
+  Complex.norm_eq_one_of_pow_eq_one (embeddingCharacter_units_pow_index_eq_one μ u)
+    (Subgroup.finiteIndex_iff.mp hμ)
 
 /-! ### Every complex conjugation -/
 
@@ -242,12 +253,11 @@ theorem exists_forall_add_apply_comp_eq_of_finiteIndex [IsAlgClosed Ω]
       funext σ
       exact congrArg μ
         (Equiv.ofBijective_apply_symm_apply _ (ι₀.comp_left_bijective (K := K)) σ).symm
-    have h1 := MonoidHom.mem_ker.mp (f.ker.pow_index_mem u)
     have h2 :=
       coe_embeddingCharacter_comp_symm ι₀ m (Units.map (algebraMap (𝓞 K) K).toMonoidHom u)
     rw [← hμ'] at h2
     rw [map_pow, map_one, ← h2]
-    simpa [f] using congrArg Units.val h1
+    exact embeddingCharacter_units_pow_index_eq_one μ u
   -- Each complex conjugation `c`, conjugation for `ι`, has a constant conjugate sum.
   have hconst (c : Gal(Ω/ℚ)) (hc : c ∈ complexConjugations Ω) :
       ∃ w : ℤ, ∀ τ, m ((c : Ω →+* Ω).comp τ) + m τ = w := by
@@ -269,13 +279,17 @@ theorem exists_forall_add_apply_comp_eq_of_finiteIndex [IsAlgClosed Ω]
   obtain ⟨w, hw⟩ := hconst c₀ hc₀
   refine ⟨w, fun c hc τ ↦ ?_⟩
   obtain ⟨w', hw'⟩ := hconst c hc
-  exact (hw' τ).trans (eq_of_forall_add_apply_comp_eq hw' hw)
+  have : Nonempty (K →+* Ω) := ⟨τ⟩
+  exact (hw' τ).trans <| Equiv.Perm.eq_of_forall_apply_add_eq (f := m)
+    (σ := Equiv.ofBijective _ ((c : Ω →+* Ω).comp_left_bijective (K := K)))
+    (τ := Equiv.ofBijective _ ((c₀ : Ω →+* Ω).comp_left_bijective (K := K))) hw' hw
 
 end Galois
 
-/-- A type trivial on a finite-index group of units depends only on the restriction of an
-embedding to `E_K`. -/
-private theorem apply_eq_apply_of_finiteIndex_of_eqOn (μ : AlgebraicInfinityType K)
+/-- **A type trivial on a finite-index group of units depends only on the restriction to `E_K`.**
+If the embeddings `σ` and `σ'` agree on the largest totally real or CM subfield `E_K`, then
+`μ(σ) = μ(σ')`. -/
+theorem apply_eq_apply_of_finiteIndex_of_eqOn (μ : AlgebraicInfinityType K)
     (hμ : (μ.embeddingCharacter.comp
       (Units.map (algebraMap (𝓞 K) K).toMonoidHom)).ker.FiniteIndex)
     {σ σ' : K →+* ℂ} (h : ∀ x ∈ maximalRealOrCMSubfield K, σ x = σ' x) : μ σ = μ σ' := by
@@ -343,16 +357,14 @@ private theorem embeddingCharacter_units_pow_eq_one (μ₀ : AlgebraicInfinityTy
       embeddingCharacter_mul_embeddingCharacter_map_eq μ₀ hw s hs, ← zpow_natCast, ← zpow_mul',
       zpow_mul, zpow_natCast]
     exact (congrArg (· ^ w) hN2).trans (one_zpow w)
+  -- The image of `(u / s(u)) ^ torsionOrder F = 1` under `χ ∘ ι`.
   have htors' : (χ (ι u) * (χ (ι su))⁻¹) ^ torsionOrder F = 1 := by
-    rw [← map_inv, ← map_mul, ← map_inv, ← map_mul, ← map_pow, ← map_pow,
-      pow_torsionOrder_eq_one F htors, map_one, map_one]
-  calc χ (ι u) ^ (4 * torsionOrder F)
-      = ((χ (ι u) * χ (ι su)) ^ 2) ^ torsionOrder F *
-          ((χ (ι u) * (χ (ι su))⁻¹) ^ torsionOrder F) ^ 2 := by
-        simp only [mul_pow, inv_pow, ← pow_mul, mul_comm 2 (torsionOrder F), mul_mul_mul_comm,
-          mul_inv_cancel, mul_one, ← pow_add]
-        ring_nf
-    _ = 1 := by rw [hnorm, htors', one_pow, one_pow, one_mul]
+    simpa using congrArg (χ.comp ι) (pow_torsionOrder_eq_one F htors)
+  -- `χ(u) ^ 2 = (χ(u) χ(s u)) (χ(u) / χ(s u))`.
+  have hsq : χ (ι u) ^ 2 = (χ (ι u) * χ (ι su)) * (χ (ι u) * (χ (ι su))⁻¹) := by
+    rw [mul_mul_mul_comm, mul_inv_cancel, mul_one, sq]
+  rw [show 4 * torsionOrder F = 2 * (2 * torsionOrder F) by ring, pow_mul, hsq, mul_pow, pow_mul,
+    pow_mul', hnorm, htors', one_pow, one_pow, one_mul]
 
 /-- **Hecke types are trivial on a finite-index group of units.** Let `F` be a totally real or
 CM subfield of `K`, and `μ₀` an infinity type of `F` with `μ₀(σ) + μ₀(conj ∘ σ)` independent of
@@ -429,19 +441,18 @@ theorem finiteIndex_embeddingCharacter_units_ker_iff_of_forall_not_isCMField
       (Units.map (algebraMap (𝓞 K) K).toMonoidHom)).ker.FiniteIndex ↔
       ∃ a : ℤ, μ = fun _ ↦ a := by
   refine ⟨fun hμ ↦ ?_, ?_⟩
-  · -- Transport `μ` to an algebraic closure of `ℚ`, where `2 μ = w` by Artin–Weil.
-    let ι : AlgebraicClosure ℚ →+* ℂ :=
-      (IsAlgClosed.lift : AlgebraicClosure ℚ →ₐ[ℚ] ℂ).toRingHom
-    obtain ⟨w, hw⟩ := exists_forall_add_apply_comp_eq_of_finiteIndex μ hμ ι
-    have h := two_nsmul_eq_of_forall_not_isCMField (m := fun τ ↦ μ (ι.comp τ)) hK hw
+  · obtain ⟨μ₀, ⟨w, hw⟩, rfl⟩ := (finiteIndex_embeddingCharacter_units_ker_iff μ).mp hμ
+    -- Without CM subfields `E_K` is totally real, so conjugation fixes its embeddings.
+    have hE : IsTotallyReal (maximalRealOrCMSubfield K) :=
+      (isTotallyReal_or_isCMField_maximalRealOrCMSubfield K).resolve_right (hK _)
+    have h2 (σ₀ : maximalRealOrCMSubfield K →+* ℂ) : μ₀ σ₀ + μ₀ σ₀ = w := by
+      simpa only [ComplexEmbedding.isReal_iff.mp
+        (isReal_mk_iff.mp (IsTotallyReal.isReal (mk σ₀)))] using hw σ₀
     obtain ⟨v⟩ := (inferInstance : Nonempty (InfinitePlace K))
-    refine ⟨μ v.embedding, funext fun σ ↦ ?_⟩
-    obtain ⟨τ, rfl⟩ := (ι.comp_left_bijective (K := K)).2 σ
-    obtain ⟨τ', hτ'⟩ := (ι.comp_left_bijective (K := K)).2 v.embedding
-    have := (h τ).trans (h τ').symm
-    dsimp only at this hτ' ⊢
-    rw [two_nsmul, two_nsmul] at this
-    rw [← hτ']
+    refine ⟨μ₀ (v.embedding.comp (algebraMap _ K)), funext fun σ ↦ ?_⟩
+    have := h2 (σ.comp (algebraMap _ K))
+    have := h2 (v.embedding.comp (algebraMap _ K))
+    rw [baseChange_apply]
     omega
   · rintro ⟨a, rfl⟩
     refine (finiteIndex_embeddingCharacter_units_ker_iff _).mpr

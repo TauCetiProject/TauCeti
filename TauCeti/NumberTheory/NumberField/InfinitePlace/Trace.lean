@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.RingTheory.Trace.Basic
 import TauCeti.LinearAlgebra.Trace.RestrictScalars
+import TauCeti.NumberTheory.NumberField.Embeddings
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Norm
 
 /-!
@@ -27,8 +28,6 @@ the norm with its sign, `N_{K/ℚ} x = ∏_w τ_w x` over the real embeddings `�
 ## Main results
 
 * `TauCeti.NumberField.algebraMap_trace_eq_sum_embeddings`: `Tr_{K/ℚ} x = ∑_φ φ x` over the complex
-  embeddings `φ`.
-* `TauCeti.NumberField.algebraMap_norm_eq_prod_embeddings`: `N_{K/ℚ} x = ∏_φ φ x` over the complex
   embeddings `φ`.
 * `TauCeti.NumberField.sum_re_embeddings_eq_trace`: `∑_σ Re (σ x) = Tr_{K/ℚ} x`, over the complex
   embeddings `σ`.
@@ -69,13 +68,6 @@ theorem sum_re_embeddings_eq_trace (x : K) :
   have h := congr(Complex.re $(algebraMap_trace_eq_sum_embeddings x))
   rw [Complex.re_sum, eq_ratCast, Complex.ratCast_re] at h
   exact h.symm
-
-/-- The norm of a number field over `ℚ` is the product of its images under the complex
-embeddings. -/
-theorem algebraMap_norm_eq_prod_embeddings (x : K) :
-    algebraMap ℚ ℂ (Algebra.norm ℚ x) = ∏ φ : K →+* ℂ, φ x := by
-  rw [Algebra.norm_eq_prod_embeddings ℚ ℂ x]
-  exact (Fintype.prod_equiv (RingHom.equivRatAlgHom K ℂ) _ _ fun _ ↦ rfl).symm
 
 namespace InfinitePlace
 
