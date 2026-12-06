@@ -8,8 +8,8 @@ module
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Tensor.Product
 import TauCeti.LinearAlgebra.Matrix.Gram.Basic
+import TauCeti.LinearAlgebra.Matrix.Kronecker.TensorCoordinates
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
-import TauCeti.LinearAlgebra.Span.PiProd
 
 /-!
 # Multi-place Gram matrices and Weyl kernels for dual Weyl modules
@@ -182,12 +182,9 @@ theorem span_prod_evalVector_eq_top [IsDomain R] [Infinite R] {n : Φ → ℕ}
         x : ∀ τ : Φ, Matrix (Fin (N τ)) (Fin (n τ)) R ↦
         algebraMap R (FractionRing R) ∘ fun T : ∀ τ : Φ, BoundedSSYT (N τ) (μ τ) ↦
           ∏ τ : Φ, evalVector (μ τ) (hμ τ) (x τ) (T τ)) = ⊤ := by
-  rw [eq_top_iff, ← Submodule.span_setOf_pi_prod_eq_top fun τ ↦
-    span_range_algebraMap_evalVector_eq_top (R := R) (N := N τ) (μ := μ τ) (hμ τ),
-    Submodule.span_le]
-  rintro _ ⟨v, hv, rfl⟩
-  choose x hx using hv
-  exact Submodule.subset_span ⟨x, by ext T; simp only [Function.comp_apply, map_prod, ← hx]⟩
+  simpa only [Function.comp_def, map_prod] using span_range_prod_coordinates_eq_top
+    (fun τ x ↦ algebraMap R (FractionRing R) ∘ evalVector (μ τ) (hμ τ) x)
+    fun τ ↦ span_range_algebraMap_evalVector_eq_top (R := R) (N := N τ) (μ := μ τ) (hμ τ)
 
 /-- **Uniqueness of the multi-place Gram matrix.** Over an infinite integral domain, for instance
 `ℤ`, `prodGramMatrix R N μ` is the unique matrix `A` satisfying
