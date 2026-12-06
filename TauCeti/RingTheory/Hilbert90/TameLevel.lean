@@ -155,6 +155,13 @@ theorem IsTameAtLevel.quotientMap {σ : R →+* R} {p : ℕ} {m : R} (h_tame : I
       fun y ↦ by simpa [Ideal.mem_comap] using h_triv (Ideal.Quotient.mk I y)
     exact Ideal.mem_comap.mp h_mem
 
+/-- A ring homomorphism `ev : R →+* K` semiconjugating `τ` to `σ` also semiconjugates `τ ^ i` to
+`σ ^ i` for every `i : ℕ`. -/
+theorem _root_.Function.Semiconj.ringHom_pow_apply {K : Type*} [Semiring K]
+    {τ : R →+* R} {ev : R →+* K} {σ : K →+* K} (h : Function.Semiconj ev τ σ) (i : ℕ) (x : R) :
+    ev ((τ ^ i) x) = (σ ^ i) (ev x) := by
+  simpa only [RingHom.coe_pow] using (h.iterate_right i).eq x
+
 /-- Tameness at level `0` yields a local element of `σ`-trace `1` along any semiconjugate ring
 homomorphism `ev : R →+* K`. -/
 theorem IsTameAtLevel.exists_sum_range_pow_apply_eq_one_of_semiconj {K : Type*} [Semiring K]
@@ -163,10 +170,8 @@ theorem IsTameAtLevel.exists_sum_range_pow_apply_eq_one_of_semiconj {K : Type*} 
     ∃ c : R, ∑ i ∈ range p, (σ ^ i) (ev c) = 1 := by
   obtain ⟨c, hc⟩ := h_tame.exists_dvd_sum_range_pow_sub_one
   have hc1 : ∑ i ∈ range p, (τ ^ i) c = 1 := sub_eq_zero.mp (zero_dvd_iff.mp hc)
-  have hpow (i : ℕ) : ev ((τ ^ i) c) = (σ ^ i) (ev c) := by
-    simpa only [RingHom.coe_pow] using (h.iterate_right i).eq c
   refine ⟨c, ?_⟩
-  simpa only [map_sum, map_one, hpow] using congrArg ev hc1
+  simpa only [map_sum, map_one, h.ringHom_pow_apply] using congrArg ev hc1
 
 /-- **Galois descent at a prime away from the level.** If `σ` is tame at level `m`, `τ` is a
 `σ`-semilinear map on an `R`-module `V` of period `p`, and `P` is a prime ideal with `m ∉ P`, then
