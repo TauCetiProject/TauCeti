@@ -43,6 +43,14 @@ along the filter `atBot ×ˢ ⊤`.
   (`Function.Periodic.exists_periodic_iff_of_tendsto_atBot`): translations act freely, and the
   stabilizer of the action of `ℝ × ℝ / ℤ` is finite.
 
+Along `(1, 0)` the periods at `u` are the periods of `u` in its first coordinate `s`
+(`TauCeti.mem_periods_translationFlow_fst_iff`). A map which is periodic in `s` with period `T > 0`
+and depends on `s` is therefore a periodic trajectory of this flow
+(`ContinuousMap.translationTrajectory`), to which the theory of closed orbits of flows applies:
+its periods in `s` are the multiples of its minimal period, and `T` is its multiplicity times the
+minimal period (`ContinuousMap.multiplicity_mul_minimalPeriod_translationTrajectory`). For a
+seamed Floer cylinder this separates a closed formal flow line from the simple one it covers.
+
 These are the topological facts about stabilizers used in the dimension count for autonomous Floer
 cylinders: away from the time-invariant cylinders, the translation and rotation action has finite
 stabilizers. Only continuity is used; no equation is involved.
@@ -50,6 +58,8 @@ stabilizers. Only continuity is used; no equation is involved.
 ## Main definitions
 
 * `TauCeti.translationFlow v`: the flow on `C(G, X)` translating the domain along `v`.
+* `ContinuousMap.translationTrajectory`: a map of the plane, periodic and nonconstant in its first
+  coordinate, as a periodic trajectory of the translation flow along `(1, 0)`.
 
 ## Main results
 
@@ -64,6 +74,10 @@ stabilizers. Only continuity is used; no equation is involved.
   of a cylinder which is not time-invariant are `(1 / n) ℤ`.
 * `Function.Periodic.exists_periodic_iff_of_tendsto_atBot`: the periods of a cylinder with a
   constant end which is not time-invariant are `{0} × (1 / n) ℤ`.
+* `TauCeti.mem_periods_translationFlow_fst_iff`: the periods along `(1, 0)` are the periods in the
+  first coordinate.
+* `ContinuousMap.multiplicity_mul_minimalPeriod_translationTrajectory`: the period in the first
+  coordinate is the multiplicity times the minimal period.
 
 ## References
 
@@ -224,3 +238,72 @@ theorem exists_periodic_iff_of_tendsto_atBot [T2Space X] (h₁ : Periodic u (0, 
   · rwa [← hP, mem_periods_translationFlow, hc₂ c hc₁] at hc₂'
 
 end Function.Periodic
+
+/-! ### Periods in the first coordinate of the plane -/
+
+namespace TauCeti
+
+section FirstCoordinate
+
+variable {Y : Type*} [TopologicalSpace Y] {u : C(ℝ × ℝ, Y)} {c T : ℝ}
+
+/-- The periods of the translation flow along `(1, 0)` at a map `u` of the plane are the periods of
+`u` in its first coordinate. -/
+theorem mem_periods_translationFlow_fst_iff :
+    c ∈ (translationFlow ((1, 0) : ℝ × ℝ)).periods u ↔ ∀ s t, u (s + c, t) = u (s, t) := by
+  rw [mem_periods_translationFlow, Periodic, Prod.forall]
+  simp
+
+/-- The minimal period of the translation flow along `(1, 0)` at `u` is a period of `u` in its
+first coordinate. -/
+theorem apply_add_minimalPeriod_translationFlow_fst :
+    ∀ s t, u (s + (translationFlow ((1, 0) : ℝ × ℝ)).minimalPeriod u, t) = u (s, t) :=
+  mem_periods_translationFlow_fst_iff.1 ((Flow.mem_periods _).2 (Flow.apply_minimalPeriod _ u))
+
+end FirstCoordinate
+
+end TauCeti
+
+namespace ContinuousMap
+
+open TauCeti
+
+variable {Y : Type*} [TopologicalSpace Y] {T : ℝ}
+
+/-- **A map of the plane periodic in the first coordinate as a periodic trajectory.** A continuous
+map `u` of the plane that is periodic in its first coordinate `s` with period `T > 0`, and depends
+on `s`, is a periodic trajectory of the translation flow along `(1, 0)`, with return time `T`. For
+a seamed Floer cylinder this is a closed formal flow line. -/
+def translationTrajectory (u : C(ℝ × ℝ, Y)) (hT : 0 < T)
+    (hper : ∀ s t, u (s + T, t) = u (s, t)) (hne : ∃ s t, u (s, t) ≠ u (0, t)) :
+    Flow.PeriodicTrajectory (translationFlow (X := Y) ((1, 0) : ℝ × ℝ)) where
+  point := u
+  period := T
+  period_pos := hT
+  apply_period := (Flow.mem_periods _).1 (mem_periods_translationFlow_fst_iff.2 hper)
+  exists_apply_ne := by
+    obtain ⟨s, t, h⟩ := hne
+    exact ⟨s, fun hs ↦ h (by simpa using congrArg (fun w : C(ℝ × ℝ, Y) ↦ w (0, t)) hs)⟩
+
+@[simp]
+theorem point_translationTrajectory (u : C(ℝ × ℝ, Y)) (hT : 0 < T)
+    (hper : ∀ s t, u (s + T, t) = u (s, t)) (hne : ∃ s t, u (s, t) ≠ u (0, t)) :
+    (u.translationTrajectory hT hper hne).point = u :=
+  (rfl)
+
+@[simp]
+theorem period_translationTrajectory (u : C(ℝ × ℝ, Y)) (hT : 0 < T)
+    (hper : ∀ s t, u (s + T, t) = u (s, t)) (hne : ∃ s t, u (s, t) ≠ u (0, t)) :
+    (u.translationTrajectory hT hper hne).period = T :=
+  (rfl)
+
+/-- The period `T` of `u` in its first coordinate is the multiplicity of its closed orbit under
+the translation flow times the minimal period. -/
+theorem multiplicity_mul_minimalPeriod_translationTrajectory [T1Space Y] (u : C(ℝ × ℝ, Y))
+    (hT : 0 < T) (hper : ∀ s t, u (s + T, t) = u (s, t)) (hne : ∃ s t, u (s, t) ≠ u (0, t)) :
+    ((Flow.ClosedOrbit.mk (u.translationTrajectory hT hper hne)).multiplicity : ℝ) *
+      (translationFlow ((1, 0) : ℝ × ℝ)).minimalPeriod u = T := by
+  simpa using
+    (Flow.ClosedOrbit.mk (u.translationTrajectory hT hper hne)).multiplicity_mul_minimalPeriod
+
+end ContinuousMap

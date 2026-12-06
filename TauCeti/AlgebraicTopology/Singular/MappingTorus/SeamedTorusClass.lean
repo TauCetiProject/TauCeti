@@ -76,6 +76,8 @@ torus class, since `(t, s) ↦ (t, -s)` reverses the orientation:
   out.
 * `TauCeti.SeamedPath.exists_torusClassHom_eq_singularHomologyMap`: every torus class is the class
   of a torus swept out by a circle of seamed paths.
+* `TauCeti.SeamedPath.torusClassHom_ofMul_mk_eq_zsmul_of_apply_add`: traversing a periodic seamed
+  map `n` times multiplies its torus class by `n`.
 * `TauCeti.SeamedPath.torusWangSign_smul_wangδ_torusClassHom_ofMul_mk`: the mapping-torus boundary
   of the torus class of a loop of seamed paths is the class of its loop of start points.
 * `TauCeti.SeamedPath.torusClassHom_symm_ofMul_map_symmHomeomorph`: reversing time in a loop of
@@ -164,6 +166,37 @@ theorem exists_torusClassHom_eq_singularHomologyMap {γ : SeamedPath φ}
   obtain ⟨ℓ, hℓ⟩ := GenLoop.exists_unitAddCircle_apply_eq p
   exact ⟨ℓ, (hℓ 0).trans (GenLoop.boundary p _ ⟨0, Or.inl rfl⟩),
     torusClassHom_ofMul_mk_eq_singularHomologyMap φ p ℓ hℓ⟩
+
+/-- **Traversing a periodic seamed map `n` times multiplies its torus class by `n`.** Let
+`u : ℝ × ℝ → F` be continuous with the seam relation `u (s, t + 1) = φ (u (s, t))` and periodic in
+`s` with period `T`. Let `p` be the loop of seamed paths `u (T s, ·)` and `q` the loop
+`u (n T s, ·)`, both at `γ`, for an integer `n`. Then the torus class of `q` is `n` times that of
+`p`: the circle of seamed paths tracing `q` is the circle tracing `p` composed with the `n`-fold
+cover `θ ↦ n • θ` of `ℝ / ℤ`, which multiplies the class of the parameter torus by `n`. -/
+theorem torusClassHom_ofMul_mk_eq_zsmul_of_apply_add {γ : SeamedPath φ} {u : ℝ × ℝ → F}
+    (hu : Continuous u) (hseam : ∀ s t, u (s, t + 1) = φ (u (s, t))) {T : ℝ}
+    (hper : ∀ s t, u (s + T, t) = u (s, t)) (n : ℤ) {p q : Ω^ (Fin 1) (SeamedPath φ) γ}
+    (hp : ∀ s t : unitInterval, (p fun _ ↦ s).val t = u (T * s, t))
+    (hq : ∀ s t : unitInterval, (q fun _ ↦ s).val t = u (n * T * s, t)) :
+    torusClassHom φ γ (Additive.ofMul ⟦q⟧) = n • torusClassHom φ γ (Additive.ofMul ⟦p⟧) := by
+  obtain ⟨ℓ, hℓ⟩ := exists_unitAddCircle_apply_eq_of_apply_add hu hseam hper
+  let μ : C(UnitAddCircle, UnitAddCircle) := ⟨fun θ ↦ n • θ, continuous_zsmul n⟩
+  have hp' : ∀ t : unitInterval, ℓ (t : ℝ) = p (fun _ ↦ t) := fun t ↦
+    ext fun s ↦ (hℓ t s).trans (hp t s).symm
+  -- The circle `ℓ ∘ μ` traces `q`, since `n • [t] = [n t]` in `ℝ / ℤ`.
+  have hq' : ∀ t : unitInterval, (ℓ.comp μ) (t : ℝ) = q (fun _ ↦ t) := fun t ↦ ext fun s ↦ by
+    rw [ContinuousMap.comp_apply, hq, show μ (t : ℝ) = ((n * t : ℝ) : UnitAddCircle) by
+      rw [← zsmul_eq_mul, AddCircle.coe_zsmul]; rfl, hℓ, mul_left_comm, mul_assoc]
+  -- Its swept torus is the swept torus of `ℓ` after winding the loop coordinate `n` times.
+  have hswept : (sectionFamily φ (ℓ.comp μ)).comp ContinuousMap.prodSwap =
+      ((sectionFamily φ ℓ).comp ContinuousMap.prodSwap).comp
+        ((ContinuousMap.id UnitAddCircle).prodMap μ) := by
+    ext ⟨t, s⟩
+    simp
+  rw [torusClassHom_ofMul_mk_eq_singularHomologyMap φ q _ hq', hswept,
+    ContinuousMap.singularHomologyMap_comp,
+    singularHomologyMap_prodMap_id_zsmul_addCircleProdFundamentalClass, map_zsmul]
+  exact congrArg (n • ·) (torusClassHom_ofMul_mk_eq_singularHomologyMap φ p ℓ hp').symm
 
 /-- **The mapping-torus boundary of the torus class of a loop of seamed paths** is the class of its
 loop of start points. For a loop `p` of `φ`-seamed paths at `γ`, parametrized by the circle as
