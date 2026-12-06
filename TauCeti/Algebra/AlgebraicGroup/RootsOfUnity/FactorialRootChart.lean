@@ -142,8 +142,8 @@ character map of `eₙ(a hᵛ)`, where `v ∈ [0, n)` represents `k`. -/
 theorem ratCharacter_ofRootChart_smul_root_pow (n : ℕ) [NeZero n] (k : ZMod n) (a : A) :
     ratCharacter A (ofRootChart A 1 n (a • AdjoinRoot.root _ ^ k.val)) =
       MonoidAlgebra.single (Multiplicative.ofAdd (ZMod.toRatAddCircle n k)) a := by
-  rw [ratCharacter_ofRootChart, map_smul, RootsOfUnityGroup.rootChartRatCharacter_root_pow,
-    ZMod.toRatAddCircle_apply, MonoidAlgebra.smul_single, smul_eq_mul, mul_one]
+  rw [ratCharacter_ofRootChart, map_smul, RootsOfUnityGroup.rootChartRatCharacter_root_pow]
+  simp [ZMod.toRatAddCircle_apply, MonoidAlgebra.smul_single]
 
 /-- The character map `C_A(1) → A[ℚ/ℤ]` is surjective, for every commutative ring `A`: every
 element of `ℚ/ℤ` is `k/n` for some `n ≠ 0` and `k ∈ ℤ/n`, and `a e_[k/n]` is the image of an
@@ -214,9 +214,8 @@ theorem antipodeAlgHom_comp_ratCharacter :
   algHom_ext fun i => by
     -- Both sides are inverse to `F(hᵢ) = e_[1/(i + 1)!]`.
     refine inv_unique (x := ratCharacter A (root A 1 i)) ?_ ?_
-    · rw [AlgHom.comp_apply, HopfAlgebra.antipodeAlgHom_apply, ratCharacter_root,
-        MonoidAlgebra.antipode_single, HopfAlgebra.antipode_one, MonoidAlgebra.single_mul_single,
-        mul_inv_cancel, one_mul, ← MonoidAlgebra.one_def]
+    · simp [MonoidAlgebra.antipode_single, MonoidAlgebra.single_mul_single,
+        ← MonoidAlgebra.one_def]
     · rw [AlgHom.comp_apply, ← map_mul, root_mul_antipode_root, map_one]
 
 /-- The character map intertwines the antipodes, elementwise: `S(F x) = F(S_A x)`. -/
