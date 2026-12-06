@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Circulant
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+import TauCeti.LinearAlgebra.Matrix.Circulant
 
 /-!
 # The determinant of the identity plus the cyclic shift
@@ -26,7 +27,6 @@ unimodular.
 
 ## Main results
 
-* `Matrix.one_add_circulant_single_one_apply`: the entries of the identity plus the cyclic shift.
 * `Matrix.even_det_one_add_circulant_single_one`: the determinant of the identity plus the cyclic
   shift is even.
 * `Matrix.det_one_add_circulant_single_one_ne_zero`: in odd size, the identity plus the cyclic
@@ -39,14 +39,6 @@ namespace Matrix
 
 variable {m : ℕ} [NeZero m]
 
-/-- The entries of the identity plus the cyclic shift: the entry in row `i` and column `j` counts
-how many of `i = j` and `i = j + 1` hold. -/
-theorem one_add_circulant_single_one_apply (i j : Fin m) :
-    (1 + circulant (Pi.single 1 1) : Matrix (Fin m) (Fin m) ℤ) i j =
-      (if i = j then 1 else 0) + if i = j + 1 then 1 else 0 := by
-  simp only [Matrix.add_apply, Matrix.one_apply, circulant_apply, Pi.single_apply,
-    sub_eq_iff_eq_add']
-
 /-- **The identity plus the cyclic shift has even determinant**: every column has two entries
 `1`, or a single entry `2` when `m = 1`. -/
 theorem even_det_one_add_circulant_single_one :
@@ -55,7 +47,7 @@ theorem even_det_one_add_circulant_single_one :
     RingHom.map_det]
   refine exists_vecMul_eq_zero_iff.1 ⟨1, one_ne_zero, funext fun j ↦ ?_⟩
   have hcol : ∑ i, (1 + circulant (Pi.single 1 1) : Matrix (Fin m) (Fin m) ℤ) i j = 2 := by
-    simp only [one_add_circulant_single_one_apply, Finset.sum_add_distrib, Finset.sum_ite_eq',
+    simp only [one_add_circulant_single_apply, Finset.sum_add_distrib, Finset.sum_ite_eq',
       Finset.mem_univ, ↓reduceIte]
     norm_num
   simp only [vecMul, dotProduct, Pi.one_apply, one_mul, RingHom.mapMatrix_apply, map_apply,
@@ -71,7 +63,7 @@ theorem det_one_add_circulant_single_one_ne_zero (hm : Odd m) :
   obtain ⟨v, hv₀, hv⟩ := exists_mulVec_eq_zero_iff.2 h₀
   have step (j : Fin m) : v (j + 1) = -v j := by
     have := congrFun hv (j + 1)
-    simp only [mulVec, dotProduct, one_add_circulant_single_one_apply, add_mul, ite_mul, one_mul,
+    simp only [mulVec, dotProduct, one_add_circulant_single_apply, add_mul, ite_mul, one_mul,
       zero_mul, add_left_inj, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ,
       ↓reduceIte, Pi.zero_apply] at this
     linarith

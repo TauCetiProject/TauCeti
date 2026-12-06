@@ -10,6 +10,7 @@ public import Mathlib.Combinatorics.SimpleGraph.IncMatrix
 public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
 import TauCeti.Combinatorics.SimpleGraph.Bipartite
 import TauCeti.Combinatorics.SimpleGraph.CycleGraph
+import TauCeti.LinearAlgebra.Matrix.Circulant
 import TauCeti.LinearAlgebra.Matrix.Determinant.OneAddCyclicShift
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
 
@@ -91,7 +92,7 @@ theorem isTotallyUnimodular_incMatrix_iff :
       1 + circulant (Pi.single 1 1) := by
     ext i j
     have hadj : G.Adj (φ j) (φ (j + 1)) := φ.toHom.map_adj (TauCeti.cycleGraph_adj_add_one hn₂ j)
-    rw [submatrix_apply, incMatrix_apply', one_add_circulant_single_one_apply]
+    rw [submatrix_apply, incMatrix_apply', one_add_circulant_single_apply]
     have hφ (a b : Fin n) : φ a = φ b ↔ a = b := φ.injective.eq_iff
     simp only [mk'_mem_incidenceSet_iff, hφ, hadj, true_and]
     by_cases h₁ : i = j <;> by_cases h₂ : i = j + 1 <;> simp_all
