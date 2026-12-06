@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.Point
 import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Square
-import TauCeti.LinearAlgebra.Basis.SpanExtension
+import TauCeti.LinearAlgebra.Basis.SpanExtend
 import Mathlib.RingTheory.Etale.Kaehler
 
 /-!

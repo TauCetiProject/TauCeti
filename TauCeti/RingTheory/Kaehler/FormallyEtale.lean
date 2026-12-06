@@ -64,7 +64,7 @@ the common zero locus `T ⧸ (aᵢ)` of such elements is then étale over `R`
   étale over the polynomial ring on those elements;
 * `Module.Basis.etale_quotient_span_range`: the common zero locus of such elements is étale over
   the base.
-* `TauCeti.exists_etale_comp_aeval_of_linearIndependent_residueField`: the Jacobian criterion at a
+* `Ideal.exists_etale_comp_aeval_of_linearIndependent_residueField`: the Jacobian criterion at a
   prime `q` of a finitely presented algebra `A`, formally smooth at `q`: if the differentials of
   `a₁, …, aₙ ∈ A` reduce to a basis of the fibre of the differentials at `q`, then
   `R[Xᵢ] → A`, `Xᵢ ↦ aᵢ`, is étale after inverting some element outside `q`.
@@ -77,7 +77,7 @@ the common zero locus `T ⧸ (aᵢ)` of such elements is then étale over `R`
 * The QPainleve project (<https://github.com/q-painleve-lean/QPainleve>, Apache-2.0), file
   `QPainleve/AlgebraicGeometry/Curves/Node/Transverse.lean`, whose two-variable étale coordinate
   map on a smooth surface is adapted in
-  `TauCeti.exists_etale_comp_aeval_of_linearIndependent_residueField`.
+  `Ideal.exists_etale_comp_aeval_of_linearIndependent_residueField`.
 -/
 
 public section
@@ -280,7 +280,7 @@ theorem etale_quotient_span_range {A W : Type*} [CommRing A] [CommRing W] [Algeb
 
 end Module.Basis
 
-namespace TauCeti
+namespace Ideal
 
 open KaehlerDifferential MvPolynomial IsLocalRing
 
@@ -295,10 +295,10 @@ elements `aᵢ ∈ A` reduce to a basis of the fibre `κ(q) ⊗ Ω[L⁄R]`, then
 theorem exists_etale_comp_aeval_of_linearIndependent_residueField [Algebra.FinitePresentation R A]
     (q : Ideal A) [q.IsPrime] [IsLocalization.AtPrime L q] [IsLocalRing L]
     [Algebra.FormallySmooth R L] {ι : Type*} [Finite ι] (a : ι → A)
-    (hli : LinearIndependent (ResidueField L)
-      fun i ↦ (1 : ResidueField L) ⊗ₜ[L] D R L (algebraMap A L (a i)))
-    (hspan : Submodule.span (ResidueField L)
-      (Set.range fun i ↦ (1 : ResidueField L) ⊗ₜ[L] D R L (algebraMap A L (a i))) = ⊤) :
+    (hli : LinearIndependent (IsLocalRing.ResidueField L)
+      fun i ↦ (1 : IsLocalRing.ResidueField L) ⊗ₜ[L] D R L (algebraMap A L (a i)))
+    (hspan : Submodule.span (IsLocalRing.ResidueField L)
+      (Set.range fun i ↦ (1 : IsLocalRing.ResidueField L) ⊗ₜ[L] D R L (algebraMap A L (a i))) = ⊤) :
     ∃ d ∉ q, ∀ (e : A) (S : Type*) [CommRing S] [Algebra A S] [IsLocalization.Away (d * e) S],
       ((algebraMap A S).comp (aeval (R := R) a).toRingHom).Etale := by
   let P := MvPolynomial ι R
@@ -316,8 +316,8 @@ theorem exists_etale_comp_aeval_of_linearIndependent_residueField [Algebra.Finit
     (fun i ↦ D R L (algebraMap A L (a i))) hli hspan
     (Module.Flat.rTensor_preserves_injective_linearMap _ Subtype.val_injective)
   -- Hence `L` is formally étale over `P`, that is `A` is étale over `P` at `q`.
-  have : Algebra.FormallyEtale P L := formallyEtale_of_bijective_mapBaseChange
-    (bijective_mapBaseChange_of_basis (mvPolynomialBasis R ι) b fun i ↦ by
+  have : Algebra.FormallyEtale P L := TauCeti.formallyEtale_of_bijective_mapBaseChange
+    (TauCeti.bijective_mapBaseChange_of_basis (mvPolynomialBasis R ι) b fun i ↦ by
       rw [mvPolynomialBasis_apply, map_D, hb]
       exact congrArg (D R L ∘ algebraMap A L) (aeval_X a i))
   have : Algebra.IsEtaleAt P q := .of_equiv
@@ -337,4 +337,4 @@ theorem exists_etale_comp_aeval_of_linearIndependent_residueField [Algebra.Finit
     (Localization.Away (d * e)) S).restrictScalars P)
   exact RingHom.etale_algebraMap.mpr this
 
-end TauCeti
+end Ideal

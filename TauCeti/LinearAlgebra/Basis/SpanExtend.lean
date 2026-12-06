@@ -29,6 +29,8 @@ More generally, in any (possibly infinite-dimensional) space `V`, a finite-dimen
   family `y : ι → V` to a `Module.Basis (ι ⊕ Fin n') K V` using vectors from a spanning set `S`.
 * `LinearIndependent.exists_sumElim_mem_of_span_eq_top`: unpacks the extended family
   `Sum.elim y z` with linear independence, spanning property, and `finrank` identity.
+* `LinearIndependent.exists_castLE_eq_of_span_eq_top`: extends a `Fin r` family to a basis over
+  `Fin n` keeping the first `r` vectors in order.
 * `LinearIndependent.exists_basis_sumElim_of_span_eq`: submodule version completing an independent
   family in a finite-dimensional `W = Submodule.span K S` to a `Module.Basis (ι ⊕ Fin n') K W`.
 * `LinearIndependent.exists_sumElim_mem_of_span_eq`: unpacked submodule version for `Sum.elim y z`.
@@ -99,6 +101,23 @@ theorem exists_sumElim_mem_of_span_eq_top {S : Set V} {y : ι → V} (hy : Linea
     | inl i => exact hbl i
     | inr j => exact hbr j
   exact ⟨n', z, hz, hb ▸ b.linearIndependent, hb ▸ b.span_eq, hrank⟩
+
+/-- A linearly independent family `v` of `r` vectors in a finite-dimensional space extends to a
+basis `w` indexed by `Fin n`, for some `n ≥ r`, whose first `r` vectors are those of `v` and whose
+other vectors lie in a given spanning set `s`. -/
+theorem exists_castLE_eq_of_span_eq_top {s : Set V} (hs : Submodule.span K s = ⊤)
+    {r : ℕ} {v : Fin r → V} (hv : LinearIndependent K v) :
+    ∃ (n : ℕ) (h : r ≤ n) (w : Fin n → V), (∀ i, w (Fin.castLE h i) = v i) ∧
+      (∀ j : Fin n, r ≤ (j : ℕ) → w j ∈ s) ∧ LinearIndependent K w ∧
+        Submodule.span K (Set.range w) = ⊤ := by
+  obtain ⟨n', z, b, hz, hbl, hbr, -⟩ := hv.exists_basis_sumElim_of_span_eq_top hs
+  let w := b.reindex finSumFinEquiv
+  refine ⟨r + n', Nat.le_add_right _ _, w, fun i ↦ ?_, fun j ↦ ?_,
+    w.linearIndependent, w.span_eq⟩
+  · have hi : Fin.castLE (Nat.le_add_right r n') i = Fin.castAdd n' i := rfl
+    simpa [w, hi, Module.Basis.reindex_apply] using hbl i
+  · refine Fin.addCases (fun i hi ↦ (i.isLt.not_ge hi).elim) (fun i _ ↦ ?_) j
+    simpa [w, Module.Basis.reindex_apply, hbr] using hz i
 
 end Top
 

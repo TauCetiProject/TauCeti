@@ -42,7 +42,7 @@ The ideal of `D`, not merely its support, is the product of the boundary coordin
 * [The Stacks Project, Lemma 29.37.15 (02GU)](https://stacks.math.columbia.edu/tag/02GU): on a
   scheme smooth over the base, étale coordinates from functions whose differentials form a basis
   of the fibre of the differentials at a point; its ring-level form is
-  `TauCeti.exists_etale_comp_aeval_of_linearIndependent_residueField`.
+  `Ideal.exists_etale_comp_aeval_of_linearIndependent_residueField`.
 -/
 
 public section

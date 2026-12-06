@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Ideal.Cotangent
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.RingTheory.Smooth.Basic
 import Mathlib.RingTheory.FiniteType
+import TauCeti.RingTheory.Ideal.Cotangent.Localization
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Kaehler.Conormal
 import TauCeti.RingTheory.Kaehler.FormallyEtale
@@ -31,7 +32,7 @@ The local equations `fᵢ` are completed to elements `a₀, …, a_{n-1}` whose 
 basis of the fibre of `Ω[L⁄K]` at the closed point
 (`KaehlerDifferential.exists_castLE_eq_and_basis_tmul_D`), which makes the coordinate map étale
 near `q` by the Jacobian criterion
-(`TauCeti.exists_etale_comp_aeval_of_linearIndependent_residueField`). This is the algebraic
+(`Ideal.exists_etale_comp_aeval_of_linearIndependent_residueField`). This is the algebraic
 content of the passage from strict normal crossings, defined by regular parameters, to étale
 coordinate charts.
 
@@ -41,7 +42,7 @@ coordinate charts.
   for a scheme smooth over the base at a point, a morphism to affine space given by functions
   whose differentials form a basis of the fibre of the differentials at that point is étale
   there. Its ring-level form, with `A_q` formally smooth, is
-  `TauCeti.exists_etale_comp_aeval_of_linearIndependent_residueField`.
+  `Ideal.exists_etale_comp_aeval_of_linearIndependent_residueField`.
 * [The Stacks Project, Definition 41.21.1 (0BI9)](https://stacks.math.columbia.edu/tag/0BI9) and
   [Lemma 41.21.2 (0BIA)](https://stacks.math.columbia.edu/tag/0BIA): strict normal crossings
   divisors through regular parameters.
@@ -58,35 +59,6 @@ namespace TauCeti.SmoothPair
 
 variable {K A L : Type*} [Field K] [CommRing A] [Algebra K A] [CommRing L] [Algebra A L]
   [Algebra K L] [IsScalarTower K A L] [IsLocalRing L]
-
-omit [Field K] [Algebra K A] [Algebra K L] [IsScalarTower K A L] in
-/-- Local equations, given up to units by elements of `A`: an element of the localization `L` of
-`A` at `q` is a unit multiple of the image of an element of `A`. -/
-private theorem exists_lift_toCotangent (q : Ideal A) [q.IsPrime]
-    [IsLocalization.AtPrime L q] {r : ℕ} (f : Fin r → maximalIdeal L)
-    (hli : LinearIndependent (ResidueField L) fun i ↦ (maximalIdeal L).toCotangent (f i)) :
-    ∃ (b : Fin r → A) (hb : ∀ i, algebraMap A L (b i) ∈ maximalIdeal L),
-      LinearIndependent (ResidueField L)
-        (fun i ↦ (maximalIdeal L).toCotangent ⟨algebraMap A L (b i), hb i⟩) ∧
-      ∃ u : L, IsUnit u ∧ algebraMap A L (∏ i, b i) = (∏ i, (f i : L)) * u := by
-  choose b s hbs using fun i ↦ IsLocalization.exists_mk'_eq q.primeCompl (f i : L)
-  have hu (i : Fin r) : IsUnit (algebraMap A L (s i)) := IsLocalization.map_units L (s i)
-  have hb (i : Fin r) : algebraMap A L (b i) = (f i : L) * algebraMap A L (s i) := by
-    rw [← hbs i, IsLocalization.mk'_spec]
-  have hbm (i : Fin r) : algebraMap A L (b i) ∈ maximalIdeal L :=
-    hb i ▸ Ideal.mul_mem_right _ _ (f i).property
-  refine ⟨b, hbm, ?_, ∏ i, algebraMap A L (s i), IsUnit.prod_univ_iff.mpr hu, ?_⟩
-  · -- The classes of the `bᵢ` are unit multiples of those of the `fᵢ`.
-    let w (i : Fin r) : (ResidueField L)ˣ := (hu i).unit.map (residue L)
-    convert hli.units_smul w using 1
-    ext i
-    have : (⟨algebraMap A L (b i), hbm i⟩ : maximalIdeal L) = algebraMap A L (s i) • f i :=
-      Subtype.ext <| (hb i).trans <| by rw [Submodule.coe_smul, smul_eq_mul, mul_comm]
-    rw [this, map_smul, Pi.smul_apply', Units.smul_def]
-    simp only [w, Units.coe_map, IsUnit.unit_spec, MonoidHom.coe_ofClass]
-    rw [← ResidueField.algebraMap_eq]
-    exact (algebraMap_smul (ResidueField L) _ _).symm
-  · rw [map_prod, Finset.prod_congr rfl fun i _ ↦ hb i, Finset.prod_mul_distrib]
 
 /-- **Algebraic normal crossings charts from local equations.** Let `A` be a finitely generated
 algebra over a field `K`, `q` a prime of `A`, and `L = A_q`, formally smooth over `K` with residue
@@ -109,11 +81,11 @@ theorem exists_algebraicChart_of_linearIndependent_toCotangent [Algebra.FiniteTy
   have : Algebra.EssFiniteType K L := .comp K A L
   -- Replace the local equations by images of elements `bᵢ` of `A`, and complete these to
   -- coordinates whose differentials form a basis of the fibre of `Ω[L⁄K]`.
-  obtain ⟨b, hbm, hbli, u, hu, hbu⟩ := exists_lift_toCotangent q f hli
+  obtain ⟨b, hbm, hbli, u, hu, hbu⟩ := q.exists_lift_linearIndependent_toCotangent f hli
   obtain ⟨n, hrn, a, ha, hali, haspan⟩ :=
     exists_castLE_eq_and_basis_tmul_D (R := K) q.primeCompl b hbm hbli
   obtain ⟨d, hd, het⟩ :=
-    exists_etale_comp_aeval_of_linearIndependent_residueField q a hali haspan
+    q.exists_etale_comp_aeval_of_linearIndependent_residueField a hali haspan
   -- Spread the local equation `g = ∏ bᵢ` of `I` from `L` to a basic open neighbourhood.
   set g := ∏ i, b i
   have hIg : I.map (algebraMap A L) = Ideal.span {algebraMap A L g} := by
