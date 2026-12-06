@@ -48,6 +48,8 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
   `⇑u =ᵐ[μ] g` and `⇑v =ᵐ[μ] h`, then `⇑(u + v) =ᵐ[μ] g + h`, and similarly for `-` and `•`.
 * `MeasureTheory.Lp.coeFn_finsetSum_smul_toLp`: the finite linear combination
   `∑ i ∈ s, c i • (hf i).toLp (f i)` is almost everywhere `fun x ↦ ∑ i ∈ s, c i • f i x`.
+* `MeasureTheory.Lp.eLpNorm_smul_add_smul_coeFn`: the `Lᵖ` seminorm of
+  `fun x ↦ a • u x + b • v x` is the extended norm of `a • u + b • v`.
 * `MeasureTheory.Lp.norm_sum_smul_eq_toReal_eLpNorm`: the norm of `∑ i ∈ s, c i • g i` in `Lᵖ` is
   the `Lᵖ` seminorm of the pointwise linear combination.
 * `MeasureTheory.Lp.coeFn_sub_ae_eq_zero_iff`: `⇑(u - v)` vanishes almost everywhere on `s`
@@ -148,6 +150,13 @@ theorem coeFn_neg_ae_eq_of_ae_eq (hu : ⇑u =ᵐ[μ] g) : ⇑(-u) =ᵐ[μ] -g :=
 theorem coeFn_smul_ae_eq_of_ae_eq [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] (c : 𝕜)
     (hu : ⇑u =ᵐ[μ] g) : ⇑(c • u) =ᵐ[μ] c • g :=
   (coeFn_smul c u).trans (hu.const_smul c)
+
+/-- The `Lᵖ` seminorm of the pointwise combination `fun x ↦ a • u x + b • v x` is the extended
+norm of `a • u + b • v` in `Lᵖ`. -/
+theorem eLpNorm_smul_add_smul_coeFn [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] (a b : 𝕜)
+    (u v : Lp E p μ) : eLpNorm (fun x ↦ a • u x + b • v x) p μ = ‖a • u + b • v‖ₑ := by
+  rw [eNorm_def]
+  exact eLpNorm_congr_ae (coeFn_add_ae_eq_of_ae_eq (coeFn_smul _ _) (coeFn_smul _ _)).symm
 
 /-- A finite linear combination `∑ i ∈ s, c i • (hf i).toLp (f i)` of `Lp` classes is almost
 everywhere the pointwise linear combination `fun x ↦ ∑ i ∈ s, c i • f i x`. -/

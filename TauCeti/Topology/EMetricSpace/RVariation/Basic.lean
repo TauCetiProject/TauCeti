@@ -8,8 +8,12 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import Mathlib.Topology.MetricSpace.Holder
+public import Mathlib.Analysis.Normed.Group.AddTorsor
 
 import Mathlib.Analysis.MeanInequalitiesPow
+import Mathlib.Analysis.MeanInequalities
+import Mathlib.Topology.Algebra.Monoid
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 
 /-!
 # The `r`-variation of a function
@@ -55,6 +59,9 @@ The definition, its name and the antitonicity in `r` follow Mathlib PR #38055
   total variation.
 * `TauCeti.rEVariationOn_inv_le_of_holderOnWith`: an `α`-Hölder path with constant `C` on
   `[a, b]`, `α > 0`, has `1/α`-variation at most `C (b - a) ^ α`.
+* `TauCeti.rEVariationOn_le_of_tendsto`: a common variation bound passes to pointwise limits.
+* `TauCeti.rEVariationOn.sub_le`: for finite `p ≥ 1`, the `p`-variation of a difference is
+  bounded by the sum of the two variations.
 
 ## Implementation notes
 
@@ -180,7 +187,49 @@ theorem rEVariationOn_le_eVariationOn {r : ℝ≥0∞} (hr : 1 ≤ r) (f : α �
 end WeakPseudoEMetricSpace
 
 open Set
+open Filter Topology
 open scoped NNReal
+
+/-- A bound on variation passes to a pointwise limit. In particular, bounded families of
+paths cannot acquire larger variation in the limit. -/
+theorem rEVariationOn_le_of_tendsto {α E ι : Type*} [LinearOrder α] [PseudoEMetricSpace E]
+    {l : Filter ι} [NeBot l] {r : ℝ≥0∞} (hr : r ≠ 0) (hr' : r ≠ ⊤)
+    {f : ι → α → E} {g : α → E} {s : Set α} {C : ℝ≥0∞}
+    (hlim : ∀ x ∈ s, Tendsto (fun i ↦ f i x) l (𝓝 (g x)))
+    (hbound : ∀ᶠ i in l, rEVariationOn r (f i) s ≤ C) : rEVariationOn r g s ≤ C := by
+  rw [rEVariationOn_le_iff hr hr']
+  intro n u hu hus
+  have hsum := tendsto_finsetSum (Finset.range n) fun j _ ↦
+    ((hlim _ (hus (j + 1))).edist (hlim _ (hus j))).ennrpow_const r.toReal
+  apply le_of_tendsto (hsum.ennrpow_const r.toReal⁻¹)
+  filter_upwards [hbound] with i hi
+  exact (rEVariationOn.sum_le hr hr' (f i) n hu hus).trans hi
+
+/-- The variation of the difference of two paths is at most the sum of their variations,
+for every finite exponent at least one. -/
+theorem rEVariationOn.sub_le {α E : Type*} [LinearOrder α] [SeminormedAddCommGroup E]
+    {p : ℝ≥0} (hp : 1 ≤ p) (f g : α → E) (s : Set α) :
+    rEVariationOn (p : ℝ≥0∞) (fun x ↦ f x - g x) s ≤
+      rEVariationOn (p : ℝ≥0∞) f s + rEVariationOn (p : ℝ≥0∞) g s := by
+  have hp' : (1 : ℝ) ≤ p := hp
+  have hp0 : (0 : ℝ) < p := lt_of_lt_of_le zero_lt_one hp'
+  have hr : (p : ℝ≥0∞) ≠ 0 := by exact_mod_cast hp0.ne'
+  rw [rEVariationOn_le_iff hr ENNReal.coe_ne_top]
+  intro n u hu hus
+  simp only [ENNReal.coe_toReal]
+  calc (∑ i ∈ Finset.range n, edist (f (u (i + 1)) - g (u (i + 1)))
+          (f (u i) - g (u i)) ^ (p : ℝ)) ^ (p : ℝ)⁻¹
+      ≤ (∑ i ∈ Finset.range n, (edist (f (u (i + 1))) (f (u i)) +
+          edist (g (u (i + 1))) (g (u i))) ^ (p : ℝ)) ^ (p : ℝ)⁻¹ := by
+        gcongr with i _
+        exact edist_vsub_vsub_le (f (u (i + 1))) (g (u (i + 1))) (f (u i)) (g (u i))
+    _ ≤ (∑ i ∈ Finset.range n, edist (f (u (i + 1))) (f (u i)) ^ (p : ℝ)) ^ (p : ℝ)⁻¹ +
+        (∑ i ∈ Finset.range n, edist (g (u (i + 1))) (g (u i)) ^ (p : ℝ)) ^ (p : ℝ)⁻¹ := by
+      simpa only [one_div] using ENNReal.Lp_add_le (Finset.range n)
+        (fun i ↦ edist (f (u (i + 1))) (f (u i)))
+        (fun i ↦ edist (g (u (i + 1))) (g (u i))) hp'
+    _ ≤ _ := add_le_add (rEVariationOn.sum_le hr ENNReal.coe_ne_top f n hu hus)
+      (rEVariationOn.sum_le hr ENNReal.coe_ne_top g n hu hus)
 
 /-- **Hölder paths have finite variation.** An `α`-Hölder path `X` with constant `C` on `[a, b]`,
 `α > 0`, has `1/α`-variation on `[a, b]` at most `C (b - a) ^ α`. -/
