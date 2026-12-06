@@ -223,7 +223,7 @@ theorem isFiniteLerayHirsch_of_shortExact_right {S : ShortComplex C} (hS : S.Sho
   · exact e₃.finite
 
 /-- The objects satisfying `IsFiniteLerayHirsch Φ θ` form a closed class. -/
-theorem isClosedClass_isFiniteLerayHirsch :
+instance isClosedClass_isFiniteLerayHirsch :
     ObjectProperty.IsClosedClass (IsFiniteLerayHirsch Φ θ) where
   prop_of_isZero {X} hX := by
     have := TotalExt.subsingleton_of_isZero_left (Y := L) hX
