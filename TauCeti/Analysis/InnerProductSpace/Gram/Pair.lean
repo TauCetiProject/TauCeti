@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import TauCeti.Analysis.InnerProductSpace.Gram.ChangeOfFamily
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
 
 /-!
 # Gram determinants of pairs
@@ -153,3 +154,25 @@ theorem sq_sub_inner_sq_smul_add_smul (a b c d : ℝ) (q p : V) :
 end Seminormed
 
 end TauCeti
+
+namespace InnerProductSpace
+
+variable {𝕜 H : Type*} [RCLike 𝕜] [SeminormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+
+/-- **Robertson–Schrödinger uncertainty.** For any two vectors `x`, `y` in a real or complex
+inner-product space, `(re ⟪x, y⟫_𝕜)² + (im ⟪x, y⟫_𝕜)² ≤ ‖x‖² ‖y‖²`. -/
+theorem sq_re_inner_add_sq_im_inner_le (x y : H) :
+    RCLike.re ⟪x, y⟫_𝕜 ^ 2 + RCLike.im ⟪x, y⟫_𝕜 ^ 2 ≤ ‖x‖ ^ 2 * ‖y‖ ^ 2 := by
+  have h := (Matrix.posSemidef_gram 𝕜 ![x, y]).re_det_nonneg
+  rw [Matrix.re_det_gram_fin_two_eq_norm_sq_sub] at h
+  linarith
+
+/-- Saturation of the Robertson–Schrödinger inequality:
+`(re ⟪x, y⟫_𝕜)² + (im ⟪x, y⟫_𝕜)² = ‖x‖² ‖y‖²` iff `‖⟪x, y⟫_𝕜‖ = ‖x‖ * ‖y‖`. -/
+theorem sq_re_inner_add_sq_im_inner_eq_iff (x y : H) :
+    RCLike.re ⟪x, y⟫_𝕜 ^ 2 + RCLike.im ⟪x, y⟫_𝕜 ^ 2 = ‖x‖ ^ 2 * ‖y‖ ^ 2 ↔
+      ‖⟪x, y⟫_𝕜‖ = ‖x‖ * ‖y‖ := by
+  rw [← Matrix.re_det_gram_fin_two_eq_zero_iff (𝕜 := 𝕜),
+    Matrix.re_det_gram_fin_two_eq_norm_sq_sub, sub_eq_zero, eq_comm]
+
+end InnerProductSpace
