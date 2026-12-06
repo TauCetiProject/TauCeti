@@ -19,9 +19,11 @@ public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import Mathlib.RingTheory.Etale.Field
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
+import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Invertible
 import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Pullback
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Colimits
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteType
 import TauCeti.RingTheory.Kaehler.BaseChange
 
 /-!
@@ -34,7 +36,8 @@ compatible affine opens `V ⊆ Y` and `U ⊆ f⁻¹(V)` are the relative Kähler
 arbitrary base change `R → S` (`cotangentCokernelBaseChangeIso`).
 
 Whenever `cokernel (cotangentMap R f)` is of finite type (in particular whenever `Ω_{X/R}` is of
-finite type), its zeroth Fitting ideal sheaf is the **ramification ideal sheaf**
+finite type, or whenever `f` is locally of finite type, `isFiniteType_cokernel_cotangentMap`),
+its zeroth Fitting ideal sheaf is the **ramification ideal sheaf**
 `ramificationIdealSheaf R f ⊆ 𝒪_X`. It restricts on compatible affine opens to
 `Fitt₀(Ω[Γ(X, U)⁄Γ(Y, V)])` (`ramificationIdealSheaf_ideal_eq_fittingIdeal_kaehlerDifferential`)
 and commutes with arbitrary base change `R → S` (`comap_ramificationIdealSheaf`). When `Ω_{X/R}`
@@ -55,6 +58,16 @@ function-field extension is formally smooth and whose target has nontrivial rati
 
 The Euler-characteristic degree specialization for proper integral curves over a field lives in
 `TauCeti.AlgebraicGeometry.Curves.Degree.RiemannHurwitz`.
+
+On an affine chart `j : Spec B ⟶ X` whose composite with `f` factors through
+`Spec B ⟶ Spec Γ(Y, V)` for an affine open `V ⊆ Y`, the pullback of the ramification ideal sheaf
+along `j` is the ideal sheaf of `Fitt₀(Ω[B⁄Γ(Y, V)])`
+(`comap_ramificationIdealSheaf_eq_ofIdealTop_fittingIdeal`). In particular the pullback along an
+open immersion `j : Z ⟶ X` is the unit ideal when `j ≫ f` is an open immersion
+(`comap_ramificationIdealSheaf_eq_top_of_isOpenImmersion_comp`).
+This affine coordinate comparison is adapted from [QPainleve (Apache-2.0)][QPainleve].
+
+[QPainleve]: https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Modules/Differentials/Ramification.lean
 
 ## References
 
@@ -163,6 +176,22 @@ theorem cotangentCokernelSectionsEquiv_symm_π_d (R : Type u) [CommRing R] {X Y 
       KaehlerDifferential.D Γ(Y, V) Γ(X, U) a := by
   let : Algebra Γ(Y, V) Γ(X, U) := (f.appLE V.val U.val hUV).hom.toAlgebra
   exact (LinearEquiv.symm_apply_eq _).mpr (cotangentCokernelSectionsEquiv_D R f V U hUV a).symm
+
+/-- If `f` is locally of finite type, `cokernel (cotangentMap R f)` is of finite type: over
+compatible affine opens its sections are the relative Kähler differentials of a finite type
+algebra. In particular the ramification ideal sheaf of `f` is defined. -/
+instance isFiniteType_cokernel_cotangentMap (R : Type u) [CommRing R] {X Y : Scheme.{u}}
+    [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))] (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
+    [LocallyOfFiniteType f] : (cokernel (cotangentMap R f)).IsFiniteType := by
+  refine Scheme.Modules.isFiniteType_of_forall_exists_finite_sections _ fun x ↦ ?_
+  obtain ⟨V, hV, hfxV, -⟩ :=
+    exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top (f x))
+  obtain ⟨U, hU, hxU, hUV⟩ := exists_isAffineOpen_mem_and_subset (f.mem_preimage.mpr hfxV)
+  let : Algebra Γ(Y, V) Γ(X, U) := (f.appLE V U hUV).hom.toAlgebra
+  have : Algebra.FiniteType Γ(Y, V) Γ(X, U) :=
+    HasRingHomProperty.appLE @LocallyOfFiniteType f ‹_› ⟨V, hV⟩ ⟨U, hU⟩ hUV
+  exact ⟨U, hU, hxU, Module.Finite.equiv
+    (cotangentCokernelSectionsEquiv R f ⟨V, hV⟩ ⟨U, hU⟩ hUV)⟩
 
 section BaseChange
 
@@ -276,6 +305,113 @@ theorem ramificationIdealSheaf_ideal_eq_fittingIdeal_kaehlerDifferential
   exact (TauCeti.fittingIdeal_congr (cotangentCokernelSectionsEquiv R f V U hUV) 0).symm
 
 end FixedBase
+
+open Scheme.IdealSheafData in
+/-- On a specified affine chart `Spec B` mapping into an affine open `V` of the target, the
+ramification ideal is the zeroth Fitting ideal of the relative differentials of `B` over
+`Γ(Y, V)`, transported to the global sections of `Spec B`. -/
+theorem comap_ramificationIdealSheaf_eq_ofIdealTop_fittingIdeal
+    (R : Type u) [CommRing R] {X Y : Scheme.{u}} [X.Over (Spec (.of R))]
+    [Y.Over (Spec (.of R))] (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
+    [(cokernel (cotangentMap R f)).IsFiniteType]
+    (V : Y.affineOpens) {B : Type u} [CommRing B] [Algebra Γ(Y, V) B]
+    [Module.Finite B Ω[B⁄Γ(Y, V)]]
+    (j : Spec (.of B) ⟶ X) [IsOpenImmersion j]
+    (hj : j ≫ f = Spec.map (CommRingCat.ofHom (algebraMap Γ(Y, V) B)) ≫ V.property.fromSpec) :
+    (ramificationIdealSheaf R f).comap j =
+      ofIdealTop ((fittingIdeal B Ω[B⁄Γ(Y, V)] 0).map (Scheme.ΓSpecIso (.of B)).inv.hom) := by
+  let U : X.affineOpens := ⟨j ''ᵁ ⊤, (isAffineOpen_top _).image_of_isOpenImmersion j⟩
+  have ej : ⊤ ≤ j ⁻¹ᵁ U.val := (j.preimage_image_eq _).ge
+  have hpre := V.property.fromSpec_preimage_self
+  have ev : ⊤ ≤ (j ≫ f) ⁻¹ᵁ V.val := by
+    rw [hj, Scheme.Hom.comp_preimage, hpre, Scheme.Hom.preimage_top]
+  have e : U.val ≤ f ⁻¹ᵁ V.val := by
+    rintro x ⟨y, -, rfl⟩
+    exact ev (TopologicalSpace.Opens.mem_top y)
+  let : Algebra Γ(Y, V) Γ(X, U) := (f.appLE V.val U.val e).hom.toAlgebra
+  have := Scheme.Modules.finite_sections_of_isAffineOpen (cokernel (cotangentMap R f))
+    U.val U.property
+  have hf : Module.Finite Γ(X, U) Ω[Γ(X, U)⁄Γ(Y, V)] :=
+    Module.Finite.equiv (cotangentCokernelSectionsEquiv R f V U e).symm
+  let g := (j.appIso ⊤) ≪≫ Scheme.ΓSpecIso (.of B)
+  have hcomp : f.appLE V.val U.val e ≫ g.hom =
+      CommRingCat.ofHom (algebraMap Γ(Y, V) B) := by
+    have hv : V.property.fromSpec.appLE V.val ⊤ hpre.ge ≫
+        (Scheme.ΓSpecIso Γ(Y, V)).hom = 𝟙 _ := by
+      rw [V.property.fromSpec_appLE_self, Iso.inv_hom_id]
+    have hnat := Scheme.Hom.appLE_ΓSpecIso_hom_naturality V.property.fromSpec
+      (CommRingCat.ofHom (algebraMap Γ(Y, V) B)) hj hpre.ge ev
+    rw [hv, Category.id_comp] at hnat
+    simpa only [g, Iso.trans_hom, ← Category.assoc, j.appIso_hom', ←
+      Scheme.Hom.appLE_comp_appLE j f V.val U.val ⊤ e ej] using hnat
+  have hcomm (x : Γ(Y, V)) :
+      g.commRingCatIsoToRingEquiv (algebraMap Γ(Y, V) Γ(X, U) x) = algebraMap Γ(Y, V) B x :=
+    DFunLike.congr_fun (congrArg CommRingCat.Hom.hom hcomp) x
+  let a : Γ(X, U) ≃ₐ[Γ(Y, V)] B := AlgEquiv.ofCommutes g.commRingCatIsoToRingEquiv hcomm
+  apply Scheme.IdealSheafData.ext_of_isAffine
+  rw [ideal_comap_of_le _ j U ⟨⊤, isAffineOpen_top _⟩ ej,
+    ramificationIdealSheaf_ideal_eq_fittingIdeal_kaehlerDifferential R f V U e]
+  have ha := fittingIdeal_kaehlerDifferential_eq_map_algEquiv a 0
+  have hmap : (a : Γ(X, U) →+* B) = (Scheme.ΓSpecIso (.of B)).hom.hom.comp
+      (j.appLE U.val ⊤ ej).hom := by
+    rw [← CommRingCat.hom_comp, ← j.appIso_hom']
+    ext x
+    rw [RingHom.coe_coe, AlgEquiv.ofCommutes_apply _ hcomm, ← RingEquiv.coe_toRingHom,
+      Iso.commRingCatIsoToRingEquiv_toRingHom, Iso.trans_hom]
+  rw [← Ideal.map_coe a, hmap, ← Ideal.map_map] at ha
+  have hcancel := congrArg CommRingCat.Hom.hom (Scheme.ΓSpecIso (.of B)).hom_inv_id
+  simp only [CommRingCat.hom_comp, CommRingCat.hom_id] at hcancel
+  simp only [ofIdealTop_ideal, homOfLE_refl, op_id, (Spec (.of B)).presheaf.map_id,
+    ha, Ideal.map_map, ← RingHom.comp_assoc, hcancel, CommRingCat.hom_id, RingHom.id_comp]
+
+open Scheme.IdealSheafData in
+/-- On an affine chart where the composite is an open immersion, the relative differentials
+vanish, so the ramification ideal restricts to the unit ideal. -/
+private theorem comap_ramificationIdealSheaf_eq_top_of_isOpenImmersion_comp_spec
+    (R : Type u) [CommRing R] {X Y : Scheme.{u}} [X.Over (Spec (.of R))]
+    [Y.Over (Spec (.of R))] (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
+    [(cokernel (cotangentMap R f)).IsFiniteType] {B : Type u} [CommRing B]
+    (j : Spec (.of B) ⟶ X) [IsOpenImmersion j] [IsOpenImmersion (j ≫ f)] :
+    (ramificationIdealSheaf R f).comap j = ⊤ := by
+  let g := j ≫ f
+  let V : Y.affineOpens := ⟨g ''ᵁ ⊤, (isAffineOpen_top _).image_of_isOpenImmersion g⟩
+  let i := (g.appIso ⊤) ≪≫ Scheme.ΓSpecIso (.of B)
+  let : Algebra Γ(Y, V) B := i.hom.hom.toAlgebra
+  have hi : Function.Surjective (algebraMap Γ(Y, V) B) :=
+    (ConcreteCategory.bijective_of_isIso i.hom).surjective
+  have : Algebra.FormallyUnramified Γ(Y, V) B :=
+    .of_surjective (Algebra.ofId _ _) hi
+  have hV := IsAffineOpen.SpecMap_appLE_fromSpec g V.property (isAffineOpen_top _)
+    (g.preimage_image_eq ⊤).ge
+  rw [← g.appIso_hom', IsAffineOpen.fromSpec_top, Scheme.isoSpec_Spec_inv] at hV
+  have hg : g = Spec.map (CommRingCat.ofHom (algebraMap Γ(Y, V) B)) ≫ V.property.fromSpec := by
+    rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, Iso.trans_hom,
+      Spec.map_comp, Category.assoc, hV]
+    simp
+  rw [comap_ramificationIdealSheaf_eq_ofIdealTop_fittingIdeal R f V j hg,
+    (fittingIdeal_zero_eq_top_iff).mpr inferInstance, Ideal.map_top]
+  exact (equivOfIsAffine (X := Spec (.of B))).symm.toOrderIso.map_top
+
+open Scheme.IdealSheafData in
+/-- The ramification ideal is the unit ideal on an open subscheme of the source on which the
+morphism restricts to an open immersion. -/
+@[simp]
+theorem comap_ramificationIdealSheaf_eq_top_of_isOpenImmersion_comp
+    (R : Type u) [CommRing R] {X Y : Scheme.{u}} [X.Over (Spec (.of R))]
+    [Y.Over (Spec (.of R))] (f : X ⟶ Y) [f.IsOver (Spec (.of R))]
+    [(cokernel (cotangentMap R f)).IsFiniteType] {Z : Scheme.{u}}
+    (j : Z ⟶ X) [IsOpenImmersion j] [IsOpenImmersion (j ≫ f)] :
+    (ramificationIdealSheaf R f).comap j = ⊤ := by
+  rw [comap_eq_top_iff, eq_top_iff]
+  intro z _
+  obtain ⟨V, hV, hzV, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top z)
+  obtain ⟨w, rfl⟩ : z ∈ Set.range hV.fromSpec := hV.range_fromSpec.symm ▸ hzV
+  have : IsOpenImmersion ((hV.fromSpec ≫ j) ≫ f) := by
+    rw [Category.assoc]
+    infer_instance
+  have h := comap_ramificationIdealSheaf_eq_top_of_isOpenImmersion_comp_spec R f (hV.fromSpec ≫ j)
+  rw [comap_eq_top_iff, Scheme.Hom.comp_preimage] at h
+  exact hV.fromSpec.mem_preimage.mp (h.ge (TopologicalSpace.Opens.mem_top w))
 
 /-- **Base-change invariance of the ramification ideal sheaf.** Under any ring map `R → S`, when
 `cokernel (cotangentMap R f)` is of finite type, pulling back `ramificationIdealSheaf R f` along

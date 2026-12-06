@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Regularity
+public import TauCeti.Geometry.Symplectic.Floer.Compactness.Sphere
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Concentration
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
 import TauCeti.Topology.Separation.Basic
@@ -45,15 +46,21 @@ namespace). The Hamiltonian vector fields of the family are bounded over compact
 parameters and domain points off the punctures, since the family is smooth there. The upper bound
 of the area by the mass is `TauCeti.le_ofReal_of_tendsto_setIntegral_ball`, applied on that disc.
 
-The bubbles are planes. Extending them to spheres of `M` needs the removal of their singularity at
-infinity for manifold targets, and the iteration to sphere trees, the Floer cylinders breaking off
-along the ends and the long-neck ends `L → ∞` are not treated here.
+The bubbles are planes. When `ω` is closed, each of them extends, by the removal of its singularity
+at infinity, to a smooth map of the Riemann sphere, pseudoholomorphic for the frozen structure,
+whose class in `π₂(M)` has symplectic area between the quantum `κ(τ₀, z)` and the mass `m z` lost at
+its bubbling point (`exists_pos_forall_exists_sphereIntegral_mem_Icc_associativityPerturbation`, in
+the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). The iteration to sphere trees, the Floer
+cylinders breaking off along the ends and the long-neck ends `L → ∞` are not treated here.
 
 ## Main results
 
 * `exists_pos_forall_exists_rescale_lintegral_eval₂_le_associativityPerturbation`, in the namespace
   `TauCeti.SmoothTwoForm.IsNondegenerate`: Gromov–Floer compactness along the associativity family
   in a closed manifold, with a bubble at every bubbling point.
+* `exists_pos_forall_exists_sphereIntegral_mem_Icc_associativityPerturbation`, in the same
+  namespace: when `ω` is closed, every bubbling point of the associativity family carries a
+  pseudoholomorphic sphere whose class has area between the quantum and the mass lost there.
 
 ## References
 
@@ -69,7 +76,7 @@ public section
 
 open Complex Filter Function MeasureTheory Metric Set Topology TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
-open scoped Manifold Real
+open scoped Manifold Real TauCeti.ComplexManifold
 open TauCeti.Complex (realChart)
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
@@ -133,8 +140,8 @@ frozen structure `J_τ(z, ·)`, `τ ∈ C`, `z` off the punctures of `τ`, is a 
 structure. There are a threshold `δ > 0` and quanta `κ(τ, z) > 0` for such `τ` and `z` with the
 following property. Let `uₖ` be smooth maps from the plane minus the punctures of the configuration
 at `τₖ ∈ C` into `M`, solving the Floer equation for `K_{τₖ}` and `J_{τₖ}` there, with integrable
-energy and area densities, whose loops along the ends converge pointwise and whose topological
-energy is at most `A`. Writing `Sₖ` for the plane minus the punctures of `τₖ`, there are a
+area density, whose loops along the ends converge pointwise and whose topological energy is at
+most `A`. Writing `Sₖ` for the plane minus the punctures of `τₖ`, there are a
 subsequence `φ`, a limit `τ₀ ∈ C` of the parameters `τ_{φ n}`, a finite set `Z ⊆ S₀` off the
 punctures of `τ₀`, a map `v` and masses `m` such that, along `φ`,
 
@@ -173,12 +180,6 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_associativityPertu
             zero.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x k i t))) →
       (∀ k (t : ℝ), Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xout k t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-          (fun z x ↦ associativityPerturbation H Hout G G' L (τ k) (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ associativityPerturbation H Hout G G' L (τ k) (equivRealProdCLM.symm z) x
-            Complex.I) (u k))
-        {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-          associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i}) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ))
@@ -306,9 +307,16 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_associativityPertu
       dsimp only
       rw [dite_eq_left h]
       exact hκ _ h,
-    fun τ u x xout A hτC hu hfl hx hxout hE hA hAtop ↦ ?_⟩
+    fun τ u x xout A hτC hu hfl hx hxout hA hAtop ↦ ?_⟩
+  -- The energy density of each solution is nonnegative, so it is integrable.
+  have hE (k : ℕ) :=
+    hω.integrableOn_floerEnergyDensity_associativityPerturbation_of_isComplexLinearMap hH
+      (fun i ↦ (hHs i).of_le (by norm_num)) hHout (hHouts.of_le (by norm_num)) hG
+      (hGs.of_le (by norm_num)) hG' (hG's.of_le (by norm_num)) hL (τ k) hB hBout hBG hBG'
+      ((hu k).of_le (by norm_num)) (hA k) (fun y hy ↦ hJt (τ k, y) (hCW _ (hτC k) y hy) hy _)
+      (hfl k)
   obtain ⟨φ, hφ, τ₀, hτ₀, hτφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
-    hmE⟩ := hacc hτC hu hfl hx hxout hE hA hAtop
+    hmE⟩ := hacc hτC hu hfl hx hxout hA hAtop
   refine ⟨φ, hφ, τ₀, hτ₀, hτφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
     hmE, fun z hz ↦ ?_⟩
   have hq : (τ₀, z).1 ∈ C ∧ (τ₀, z) ∈ S := ⟨hτ₀, hZ hz⟩
@@ -357,6 +365,128 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_associativityPertu
   refine (hρ.comp ((tendsto_add_atTop_nat N).comp hψ.tendsto_atTop)).congr fun n ↦ ?_
   simp only [comp_apply]
   rw [inter_eq_left.2 ((ball_subset_ball hρR.2.le).trans (hball (ψ n)))]
+
+/-- **Gromov–Floer compactness along the associativity family in a closed manifold, with a
+pseudoholomorphic sphere at every bubbling point.** Under the hypotheses of
+`exists_pos_forall_exists_rescale_lintegral_eval₂_le_associativityPerturbation`, and if moreover
+`ω` is closed, the conclusions of that theorem hold, and every bubbling point `z ∈ Z` carries a
+smooth map `b` of the Riemann sphere, pseudoholomorphic for a smooth almost complex structure `J₀`
+equal to the frozen structure `J_{τ₀}(z, ·)`, to which the solutions rescaled at points `c'ₙ → z`
+by factors `εₙ → 0` converge locally uniformly through `e` on the plane, read in the real
+coordinates `y = (Re ζ, Im ζ)`; the symplectic area `ω(B)` of its class `B = b_*[S²] ∈ π₂(M, b ∞)`
+lies between the quantum `κ(τ₀, z)` and the mass `m z` lost at `z`. In particular `B` has positive
+area. -/
+theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_associativityPerturbation [T2Space M]
+    (hωc : ω.IsClosed) :
+    ∃ δ > 0, ∃ κ : ℝ × (ℝ × ℝ) → ℝ,
+      (∀ τ ∈ C, ∀ z ∈ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i}, 0 < κ (τ, z)) ∧
+      ∀ ⦃τ : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃x : ℕ → Fin 3 → ℝ → M⦄
+      ⦃xout : ℕ → ℝ → M⦄ ⦃A : ℝ⦄, (∀ k, τ k ∈ C) →
+      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) {z : ℝ × ℝ | ∀ i,
+        equivRealProdCLM.symm z ≠ associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i}) →
+      (∀ k, ∀ z ∈ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
+          associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i},
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (τ k) z (u k z))
+          (ω.perturbedMFDeriv
+            (fun z x ↦ associativityPerturbation H Hout G G' L (τ k) (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ associativityPerturbation H Hout G G' L (τ k) (equivRealProdCLM.symm z) x
+              Complex.I) (u k) z).toLinearMap) →
+      (∀ k i (t : ℝ), Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
+        (associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i +
+          associativityScale (Real.exp (-(2 * π * L)) / 4) (τ k) i *
+            zero.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x k i t))) →
+      (∀ k (t : ℝ), Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
+        (inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (xout k t))) →
+      (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ))
+        {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
+          associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i}) →
+      (∀ k, (∫ z in {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
+            associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ k) i},
+          (SmoothBundleForm.eval₂ ω (u k z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+          ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x k i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout k t)) ≤
+        A) →
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ τ₀ ∈ C, Tendsto (fun n ↦ τ (φ n)) atTop (𝓝 τ₀) ∧
+        ∃ (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (m : ℝ × ℝ → ℝ),
+        ↑Z ⊆ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
+          associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i} ∧
+        (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩
+            {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
+              associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ (φ n)) i},
+          ω.floerEnergyDensity
+            (fun z x ↦ associativityPerturbation H Hout G G' L (τ (φ n))
+              (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ associativityPerturbation H Hout G G' L (τ (φ n))
+              (equivRealProdCLM.symm z) x Complex.I) (u (φ n)) y) ∧
+        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v ({z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
+          associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i} \ ↑Z) ∧
+        TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop
+          ({z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
+            associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i} \ ↑Z) ∧
+        (∀ z ∈ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
+            associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i} \ ↑Z,
+          Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z))) ∧
+        (∀ α, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u (φ n)))
+          (fderiv ℝ (extChartAt I α ∘ v)) atTop
+          (({z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
+            associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i} \ ↑Z) ∩
+            v ⁻¹' (extChartAt I α).source)) ∧
+        (∀ y ∈ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
+            associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i} \ ↑Z,
+          IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J τ₀ y (v y))
+            (ω.perturbedMFDeriv
+              (fun z x ↦ associativityPerturbation H Hout G G' L τ₀ (equivRealProdCLM.symm z) x 1)
+              (fun z x ↦ associativityPerturbation H Hout G G' L τ₀ (equivRealProdCLM.symm z) x
+                Complex.I) v y).toLinearMap) ∧
+        IntegrableOn (ω.floerEnergyDensity
+          (fun z x ↦ associativityPerturbation H Hout G G' L τ₀ (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ associativityPerturbation H Hout G G' L τ₀ (equivRealProdCLM.symm z) x
+            Complex.I) v)
+          ({z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
+            associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i} \ ↑Z) ∧
+        (∀ z ∈ Z, δ ≤ m z) ∧
+        (∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε ∩
+            {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
+              associativityCenter (Real.exp (-(2 * π * L)) / 4) (τ (φ n)) i},
+            ω.floerEnergyDensity
+              (fun z x ↦ associativityPerturbation H Hout G G' L (τ (φ n))
+                (equivRealProdCLM.symm z) x 1)
+              (fun z x ↦ associativityPerturbation H Hout G G' L (τ (φ n))
+                (equivRealProdCLM.symm z) x Complex.I) (u (φ n)) y) atTop
+          (𝓝 (m z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity
+            (fun z x ↦ associativityPerturbation H Hout G G' L τ₀ (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ associativityPerturbation H Hout G G' L τ₀ (equivRealProdCLM.symm z) x
+              Complex.I) v y))) ∧
+        (∫ y in {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
+            associativityCenter (Real.exp (-(2 * π * L)) / 4) τ₀ i} \ ↑Z, ω.floerEnergyDensity
+          (fun z x ↦ associativityPerturbation H Hout G G' L τ₀ (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ associativityPerturbation H Hout G G' L τ₀ (equivRealProdCLM.symm z) x
+            Complex.I) v y) + ∑ z ∈ Z, m z ≤ A + (∑ i, B i + Bout + 2 * (BG + BG')) ∧
+        ∀ z ∈ Z, ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (b : OnePoint ℂ → M)
+          (J₀ : SmoothAlmostComplexStructure I M), StrictMono ψ ∧
+          (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z) ∧ Tendsto ε atTop (𝓝 0) ∧
+          TendstoLocallyUniformly (fun n y ↦ e (u (φ (ψ n)) (c' n + ε n • y)))
+            (fun y ↦ e (b (equivRealProdCLM.symm y : ℂ))) atTop ∧
+          (∀ x v, J τ₀ z x v = J₀ x v) ∧ ∃ hb : ContMDiff 𝓘(ℝ, ℂ) I (⊤ : ℕ∞) b,
+          IsPseudoholomorphic (SmoothAlmostComplexStructure.ofComplexManifold ℂ (OnePoint ℂ)) J₀ b ∧
+          sphereIntegral ω.val (b OnePoint.infty)
+            (HomotopyGroup.map ⟨b, hb.continuous⟩ rfl ⟦riemannSphereSquare⟧) ∈
+            Icc (κ (τ₀, z)) (m z) := by
+  obtain ⟨δ, hδ, κ, hκ, hacc⟩ :=
+    exists_pos_forall_exists_rescale_lintegral_eval₂_le_associativityPerturbation hω hH hHs hHout
+      hHouts hG hGs hG' hG's hB hBout hBG hBG' hL hC hW hCW hJ hJt hJc hJ₀ hJe hJe' he he_inj
+  refine ⟨δ, hδ, κ, hκ, fun τ u x xout A hτC hu hfl hx hxout hA hAtop ↦ ?_⟩
+  obtain ⟨φ, hφ, τ₀, hτ₀, hτφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
+    hmE, hbub⟩ := hacc hτC hu hfl hx hxout hA hAtop
+  -- Each bubble is holomorphic for a frozen structure, a smooth structure tamed by `ω`.
+  exact ⟨φ, hφ, τ₀, hτ₀, hτφ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
+    hmE, fun z hz ↦
+      hω.exists_rescale_sphereIntegral_mem_Icc_of_exists_rescale_lintegral_eval₂_le hωc
+        (hJt (τ₀, z) (hCW τ₀ hτ₀ z (hZ hz)) (hZ hz)) (hJ₀ τ₀ hτ₀ z (hZ hz)) he he_inj
+        (hκ τ₀ hτ₀ z (hZ hz)) (u := fun n ↦ u (φ n)) (by simp) (hbub z hz)⟩
 
 end
 

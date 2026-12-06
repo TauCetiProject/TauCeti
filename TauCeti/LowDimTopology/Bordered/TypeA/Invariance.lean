@@ -69,6 +69,9 @@ tensor products `M ⊗ N` over the ring of idempotents.
 
 ## Main results
 
+* `TauCeti.UngradedAInfinityRightModuleHom.IsStrictlyUnital.mem_typeABoxTensor_cone_iff`: for a
+  strictly unital morphism, a row vector of its mapping cone lies in the box tensor product over
+  the idempotents exactly when its two components do.
 * `TauCeti.TypeDStructure.typeABoxMapOfHom_mem_typeABoxTensor`: a strictly unital morphism of
   strictly unital modules induces a map `M ⊗ N → M' ⊗ N`.
 * `TauCeti.TypeDStructure.typeABoxHomotopy_mem_typeABoxTensor`: a strictly unital homotopy between
@@ -106,25 +109,17 @@ variable {R A M M' : Type*} [CommRing R] [Ring A] [Algebra R A] [AddCommGroup M]
 /-! ### The box tensor product over the idempotents -/
 
 omit [DecidableEq X] in
-/-- A row vector `x ↦ (φ x, 0)` of the mapping cone of a strictly unital morphism is fixed by the
-idempotents when `φ` is: the cone acts on it by `(m₂(φ x, ι s), f₂(φ x, ι s)) = (φ x, 0)`. -/
-private theorem mk_zero_mem_typeABoxTensor_cone {f : UngradedAInfinityRightModuleHom Mm Mm'}
-    (hf : f.IsStrictlyUnital ι) {φ : X → M} (hφ : φ ∈ N.typeABoxTensor Mm) :
-    (fun x => (φ x, 0)) ∈ N.typeABoxTensor f.cone := mem_typeABoxTensor_iff.2 fun x => by
+/-- **The box tensor product of the mapping cone of a strictly unital morphism.** A row vector of
+the mapping cone of `f` is fixed by the idempotents exactly when its first and second components
+are: the cone acts by `(m, m') ↦ (m₂(m, ι s), m'₂(m', ι s) + f₂(m, ι s))`, and `f₂(·, ι s) = 0`. -/
+theorem _root_.TauCeti.UngradedAInfinityRightModuleHom.IsStrictlyUnital.mem_typeABoxTensor_cone_iff
+    {f : UngradedAInfinityRightModuleHom Mm Mm'} (hf : f.IsStrictlyUnital ι) {ψ : X → M × M'} :
+    ψ ∈ N.typeABoxTensor f.cone ↔
+      (fun x => (ψ x).1) ∈ N.typeABoxTensor Mm ∧ (fun x => (ψ x).2) ∈ N.typeABoxTensor Mm' := by
+  simp only [mem_typeABoxTensor_iff, ← forall_and]
+  refine forall_congr' fun x => ?_
   rw [UngradedAInfinityRightModuleHom.cone_act_apply, hf.map_eq_zero (i := 0) rfl,
-    mem_typeABoxTensor_iff.1 hφ x]
-  simp
-
-omit [DecidableEq X] in
-/-- The second components of a row vector of the mapping cone of a strictly unital morphism fixed
-by the idempotents are fixed by the idempotents: the cone acts on second components by `m'₂`,
-since `f₂(·, ι s) = 0`. -/
-private theorem snd_mem_typeABoxTensor_cone {f : UngradedAInfinityRightModuleHom Mm Mm'}
-    (hf : f.IsStrictlyUnital ι) {ψ : X → M × M'} (hψ : ψ ∈ N.typeABoxTensor f.cone) :
-    (fun x => (ψ x).2) ∈ N.typeABoxTensor Mm' := mem_typeABoxTensor_iff.2 fun x => by
-  have h := congrArg Prod.snd (mem_typeABoxTensor_iff.1 hψ x)
-  rwa [UngradedAInfinityRightModuleHom.cone_act_apply, hf.map_eq_zero (i := 0) rfl,
-    LinearMap.zero_apply, add_zero] at h
+    LinearMap.zero_apply, add_zero, Prod.ext_iff]
 
 /-- **A strictly unital morphism induces a map of box tensor products over the idempotents.**
 Over a ring of characteristic two, let `M` and `M'` be strictly unital, the idempotents cycles,
@@ -135,9 +130,9 @@ theorem typeABoxMapOfHom_mem_typeABoxTensor [CharP R 2] (hMm : Mm.IsStrictlyUnit
     (hφ : φ ∈ N.typeABoxTensor Mm) : N.typeABoxMapOfHom f φ ∈ N.typeABoxTensor Mm' :=
   mem_typeABoxTensor_iff.2 fun z => by
     rw [typeABoxMapOfHom_apply]
-    exact mem_typeABoxTensor_iff.1 (snd_mem_typeABoxTensor_cone hf
+    exact mem_typeABoxTensor_iff.1 (hf.mem_typeABoxTensor_cone_iff.1
       (typeABoxDifferential_mem_typeABoxTensor (hf.cone hMm hMm') hι
-        (mk_zero_mem_typeABoxTensor_cone hf hφ))) z
+        (hf.mem_typeABoxTensor_cone_iff.2 ⟨hφ, zero_mem _⟩))).2 z
 
 /-- **A strictly unital homotopy induces a map of box tensor products over the idempotents.**
 Over a ring of characteristic two, let `M` and `M'` be strictly unital, the idempotents cycles,
@@ -152,8 +147,9 @@ theorem typeABoxHomotopy_mem_typeABoxTensor [CharP R 2] (hMm : Mm.IsStrictlyUnit
   mem_typeABoxTensor_iff.2 fun z => by
     rw [typeABoxHomotopy_apply]
     -- `T_H` is the `M'`-component of the map induced by `(id, h)` into the cone of `f + g`.
-    exact mem_typeABoxTensor_iff.1 (snd_mem_typeABoxTensor_cone (hf.add hg)
-      (typeABoxMapOfHom_mem_typeABoxTensor hMm ((hf.add hg).cone hMm hMm') hι hH.toConeHom hφ)) z
+    exact mem_typeABoxTensor_iff.1 ((hf.add hg).mem_typeABoxTensor_cone_iff.1
+      (typeABoxMapOfHom_mem_typeABoxTensor hMm ((hf.add hg).cone hMm hMm') hι hH.toConeHom
+        hφ)).2 z
 
 /-! ### Homotopy invariance -/
 

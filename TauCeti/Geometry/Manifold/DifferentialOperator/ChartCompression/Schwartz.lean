@@ -110,15 +110,9 @@ theorem mulLeft_ofReal_cutoffPullback_one_complexCutoffPullback_eq_complexCutoff
     (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; 𝓘(ℝ, ℂ), ℂ⟯) :
     LinearMap.mulLeft ℂ (ContMDiffMap.ofReal (e.cutoffPullback he τ 1))
       (e.complexCutoffPullback he χ₁ f) = e.complexCutoffPullback he τ f := by
+  rw [← complexCutoffPullback_one_mul_complexCutoffPullback_of_tsupport_subset he hχ₁ f]
   ext p
-  by_cases hp : p ∈ e.source
-  · simp only [LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply,
-      ContMDiffMap.ofReal_apply, cutoffPullback_one_apply_of_mem he _ hp,
-      complexCutoffPullback_apply_of_mem he _ _ hp]
-    by_cases hτ : τ (e p) = 0
-    · simp [hτ]
-    · rw [hχ₁ _ (subset_tsupport _ hτ), one_smul, Complex.real_smul]
-  · simp [complexCutoffPullback_apply_of_notMem he _ _ hp]
+  simp [complexCutoffPullback_one_apply]
 
 /-- **Multiplying by a cutoff read through a chart.** Multiplying a function `g` on `M` by a
 cutoff `τ` in the chart `e`, read on `M` as `τ ∘ e` extended by `0`, is pushing `g` forward to the
