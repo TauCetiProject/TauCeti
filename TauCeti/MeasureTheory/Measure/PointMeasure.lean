@@ -21,9 +21,12 @@ excludes them.
 
 The count `TauCeti.PointMeasure.count ξ A : ℕ∞` of a point measure on a set is its mass read as
 an extended natural number, infinite counts included; cast back to `ℝ≥0∞` it is the mass
-(`TauCeti.PointMeasure.coe_count`). On a nonempty standard Borel space with a σ-compact topology,
-every point measure is the sum `∑_{n < κ} δ_{x n}` of the Dirac measures at the first `κ` terms of
-a sequence (`TauCeti.PointMeasure.exists_eq_sum_dirac`).
+(`TauCeti.PointMeasure.coe_count`). Falling factorials of counts on disjoint windows count
+ordered tuples of points without repetition, a point of mass `m` counting as `m` separate
+points; their products are the factorial count moments
+(`TauCeti.PointMeasure.factorialCountMoment`). On a nonempty standard Borel space with a
+σ-compact topology, every point measure is the sum `∑_{n < κ} δ_{x n}` of the Dirac measures at
+the first `κ` terms of a sequence (`TauCeti.PointMeasure.exists_eq_sum_dirac`).
 
 A marked point measure on `S × E` is an integer-valued measure whose projection to `S` is finite
 on compact sets; its ground measure is a point measure on `S`
@@ -35,6 +38,8 @@ finite measures are additive.
 
 * `TauCeti.PointMeasure S`: locally finite integer-valued measures on `S`.
 * `TauCeti.PointMeasure.count`: the count of a point measure on a set, in `ℕ∞`.
+* `TauCeti.PointMeasure.factorialCountMoment`: the product `∏ⱼ ξ(Bⱼ)^{(nⱼ)}` of falling
+  factorials of counts, the integrand of the factorial moments of a point process.
 * `TauCeti.PointMeasure.IsSimple`: no point carries mass larger than one.
 * `TauCeti.MarkedPointMeasure S E`: integer-valued measures on `S × E` with locally finite
   projection to `S`.
@@ -54,7 +59,7 @@ finite measures are additive.
 
 * Olav Kallenberg, *Random Measures, Theory and Applications*, Springer, 2017, Lemma 1.6.
 * Günter Last and Mathew Penrose, *Lectures on the Poisson Process*, Cambridge University
-  Press, 2018, Definition 6.6 and Corollary 6.5.
+  Press, 2018, Definition 6.6, Corollary 6.5 and (4.6)–(4.7).
 -/
 
 public section
@@ -62,7 +67,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set
-open scoped ENNReal
+open scoped ENNReal Finset
 
 namespace TauCeti
 
@@ -345,6 +350,79 @@ theorem measurable_iff_count {Ω : Type*} [MeasurableSpace Ω] {N : Ω → Point
   have hcoe : Measurable (fun ω ↦ ((N ω).count A : ℝ≥0∞)) :=
     (Measurable.of_discrete (f := ENat.toENNReal)).comp (h A hA)
   simpa only [coe_count] using hcoe
+
+/-! ### Factorial count moments -/
+
+/-- The factorial count moment `∏ⱼ ξ(Bⱼ)^{(nⱼ)}` of an assignment `c` of the indices `i : ι` to
+the windows `B j`, where `nⱼ` is the number of indices assigned to `B j` and `a^{(k)}` is the
+falling factorial `a (a - 1) ⋯ (a - k + 1)`. For disjoint windows it counts the ordered tuples
+of points of `ξ` whose `i`th point lies in `B (c i)`, where a point of mass `m` is counted as `m`
+separate points and no separate point is used twice; for simple `ξ` these are the tuples of
+distinct points. A window with infinitely many points has its count read as `0` (the junk
+value of `ENat.toNat ⊤`), so its factor is `0` whenever some index is assigned to it and `1`
+otherwise; on relatively compact windows every count is finite
+(`TauCeti.PointMeasure.count_lt_top`). -/
+def factorialCountMoment (ξ : PointMeasure S) {ι κ : Type*} [Fintype ι] [Fintype κ]
+    [DecidableEq κ] (B : κ → Set S) (c : ι → κ) : ℝ≥0∞ :=
+  ∏ j, ((ξ.count (B j)).toNat.descFactorial #{i | c i = j} : ℝ≥0∞)
+
+section FactorialCountMoment
+
+variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
+
+theorem factorialCountMoment_def (ξ : PointMeasure S) (B : κ → Set S) (c : ι → κ) :
+    ξ.factorialCountMoment B c =
+      ∏ j, ((ξ.count (B j)).toNat.descFactorial #{i | c i = j} : ℝ≥0∞) :=
+  (rfl)
+
+/-- The factorial count moment on measurable windows is a measurable function of the point
+measure. -/
+@[fun_prop]
+theorem measurable_factorialCountMoment {B : κ → Set S} (hB : ∀ j, MeasurableSet (B j))
+    (c : ι → κ) : Measurable fun ξ : PointMeasure S ↦ ξ.factorialCountMoment B c := by
+  simp only [factorialCountMoment_def]
+  exact Finset.measurable_prod _ fun j _ ↦
+    (Measurable.of_discrete (f := fun a : ℕ∞ ↦ (a.toNat.descFactorial #{i | c i = j} : ℝ≥0∞))).comp
+      (measurable_count (hB j))
+
+/-- With no indices the factorial count moment is the empty product. -/
+@[simp]
+theorem factorialCountMoment_of_isEmpty [IsEmpty ι] (ξ : PointMeasure S) (B : κ → Set S)
+    (c : ι → κ) : ξ.factorialCountMoment B c = 1 := by
+  simp [factorialCountMoment_def]
+
+/-- With a single index the factorial count moment is the count of its window. -/
+@[simp]
+theorem factorialCountMoment_of_unique [Unique ι] (ξ : PointMeasure S) (B : κ → Set S)
+    (c : ι → κ) : ξ.factorialCountMoment B c = (ξ.count (B (c default))).toNat := by
+  rw [factorialCountMoment_def, Fintype.prod_eq_single (c default) fun j hj ↦ ?_]
+  · have : #{i | c i = c default} = 1 :=
+      Finset.card_eq_one.2 ⟨default, by ext i; simp [Unique.eq_default i]⟩
+    rw [this, Nat.descFactorial_one]
+  · have : #{i | c i = j} = 0 :=
+      Finset.card_eq_zero.2 <| Finset.filter_eq_empty_iff.2 fun i _ hi ↦
+        hj (hi ▸ congrArg c (Unique.eq_default i))
+    rw [this, Nat.descFactorial_zero, Nat.cast_one]
+
+/-- The factorial count moment vanishes when the disjoint windows together hold fewer points,
+counted with multiplicity, than there are indices: some window `B j` then holds fewer points than
+the indices assigned to it, and its falling factorial is `0`. -/
+theorem factorialCountMoment_eq_zero_of_count_iUnion_lt (ξ : PointMeasure S) {B : κ → Set S}
+    (hd : Pairwise (Function.onFun Disjoint B)) (hB : ∀ j, MeasurableSet (B j)) (c : ι → κ)
+    (h : ξ.count (⋃ j, B j) < Fintype.card ι) : ξ.factorialCountMoment B c = 0 := by
+  by_contra hne
+  rw [factorialCountMoment_def, ← ne_eq, Finset.prod_ne_zero_iff] at hne
+  have hle (j : κ) : #{i | c i = j} ≤ (ξ.count (B j)).toNat := by
+    simpa [Nat.descFactorial_eq_zero_iff_lt] using hne j (Finset.mem_univ j)
+  rw [count_iUnion ξ hd hB, tsum_fintype] at h
+  refine h.not_ge ?_
+  calc (Fintype.card ι : ℕ∞) = ∑ j, (#{i | c i = j} : ℕ∞) := by
+        rw [← Finset.card_univ, Finset.card_eq_sum_card_fiberwise fun i _ ↦ Finset.mem_univ (c i)]
+        simp only [Nat.cast_sum]
+    _ ≤ ∑ j, ξ.count (B j) := Finset.sum_le_sum fun j _ ↦
+        (Nat.cast_le.2 (hle j)).trans (ENat.natCast_toNat_le_self _)
+
+end FactorialCountMoment
 
 /-! ### Simple point measures -/
 
