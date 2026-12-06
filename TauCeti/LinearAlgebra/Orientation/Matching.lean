@@ -113,7 +113,7 @@ def kerMatchingMapEquiv (a : U →ₗ[R] V) (b : S →ₗ[R] V) :
     obtain ⟨h₁, h₂⟩ := (mem_ker_matchingMap_iff a b x.val).1 x.property
     simp [h₁, h₂]⟩
   invFun y := ⟨(y.val.1, a y.val.1, -y.val.2), by
-    have hy : a y.val.1 + b y.val.2 = 0 := y.property
+    have hy : a y.val.1 + b y.val.2 = 0 := by simpa only [mem_ker, coprod_apply] using y.property
     rw [mem_ker_matchingMap_iff, map_neg, eq_neg_iff_add_eq_zero]
     exact ⟨rfl, hy⟩⟩
   map_add' _ _ := Subtype.ext (Prod.ext rfl (neg_add _ _))
