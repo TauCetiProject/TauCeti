@@ -45,7 +45,10 @@ This file constructs that weight and proves its basic estimates. The **tail weig
   locally Lipschitz (`TauCeti.locallyLipschitz_tailWeight`).
 * Under the fold estimate `‖γ‖ ≍ s⁻²` it grows like `s²` (`TauCeti.isTheta_tailWeight`), so
   `σ ≍ (1 + s)²` at `+∞`, and its square root grows like `s` (`TauCeti.isTheta_sqrt_tailWeight`);
-  the lower bound `s⁻² = O(‖γ‖)` alone gives `σ = O(s²)` (`TauCeti.isBigO_tailWeight`).
+  the lower bound `s⁻² = O(‖γ‖)` alone gives `σ = O(s²)` (`TauCeti.isBigO_tailWeight`), and the
+  upper bound `‖γ‖ = O(s⁻²)` alone gives `s² = O(σ)` and `s = O(σ^{1/2})`
+  (`TauCeti.sq_isBigO_tailWeight`, `TauCeti.id_isBigO_sqrt_tailWeight`). Off the two ends the
+  weight is described by `TauCeti.tailWeight_def`.
 * Its derivative on the tail is `-⟪γ, γ'⟫ / ‖γ‖³` (`TauCeti.eventually_hasDerivAt_tailWeight`),
   which is `O(s)` when moreover `γ' = O(s⁻³)` (`TauCeti.isBigO_inner_div_norm_pow_three`,
   `TauCeti.isBigO_deriv_tailWeight`). The derivative of `σ^{1/2}`
@@ -103,6 +106,13 @@ end, `σ ≍ (1 + s)²`; the constant `c` is the weight at the nondegenerate end
 def tailWeight (γ : ℝ → E) (c a : ℝ) (s : ℝ) : ℝ :=
   (1 - Real.smoothTransition (s - a)) * c + Real.smoothTransition (s - a) * ‖γ s‖⁻¹
 
+/-- The tail weight, unfolded: `(1 - χ(s - a)) c + χ(s - a) ‖γ s‖⁻¹` for the smooth transition
+function `χ`. This describes it on the interpolation interval `(a, a + 1)` too. -/
+theorem tailWeight_def :
+    tailWeight γ c a s =
+      (1 - Real.smoothTransition (s - a)) * c + Real.smoothTransition (s - a) * ‖γ s‖⁻¹ :=
+  (rfl)
+
 /-- The tail weight is the constant `c` on `(-∞, a]`. -/
 @[simp] theorem tailWeight_of_le (h : s ≤ a) : tailWeight γ c a s = c := by
   simp [tailWeight, Real.smoothTransition.zero_of_nonpos (sub_nonpos.2 h)]
@@ -159,16 +169,18 @@ theorem isTheta_tailWeight (hγ : (fun s ↦ ‖γ s‖) =Θ[atTop] fun s : ℝ 
     tailWeight γ c a =Θ[atTop] fun s ↦ s ^ 2 := by
   simpa only [inv_inv] using tailWeight_eventuallyEq_atTop.trans_isTheta hγ.inv
 
-/-- If `‖γ s‖ = O(s⁻²)` as `s → ∞` and `γ` is eventually nonzero, then `s² = O(σ)`. -/
-private theorem sq_isBigO_tailWeight (hne : ∀ᶠ s in atTop, γ s ≠ 0)
+/-- **The tail weight grows at least quadratically.** If `‖γ s‖ = O(s⁻²)` as `s → ∞` and `γ` is
+eventually nonzero, then `s² = O(σ)`. -/
+theorem sq_isBigO_tailWeight (hne : ∀ᶠ s in atTop, γ s ≠ 0)
     (hγ : (fun s ↦ ‖γ s‖) =O[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹) :
     (fun s : ℝ ↦ s ^ 2) =O[atTop] tailWeight γ c a := by
   have h := hγ.inv_rev (hne.mono fun s hs h ↦ absurd (norm_eq_zero.1 h) hs)
   simp only [inv_inv] at h
   exact h.trans_eventuallyEq tailWeight_eventuallyEq_atTop.symm
 
-/-- If `‖γ s‖ = O(s⁻²)` as `s → ∞` and `γ` is eventually nonzero, then `s = O(σ^{1/2})`. -/
-private theorem isBigO_sqrt_tailWeight (hne : ∀ᶠ s in atTop, γ s ≠ 0)
+/-- **The square root of the tail weight grows at least linearly.** If `‖γ s‖ = O(s⁻²)` as
+`s → ∞` and `γ` is eventually nonzero, then `s = O(σ^{1/2})`. -/
+theorem id_isBigO_sqrt_tailWeight (hne : ∀ᶠ s in atTop, γ s ≠ 0)
     (hγ : (fun s ↦ ‖γ s‖) =O[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹) :
     (fun s : ℝ ↦ s) =O[atTop] fun s ↦ √(tailWeight γ c a s) :=
   EventuallyEq.trans_isBigO ((eventually_ge_atTop 0).mono fun _ hs ↦ (Real.sqrt_sq hs).symm)
@@ -181,7 +193,7 @@ theorem isTheta_sqrt_tailWeight (hγ : (fun s ↦ ‖γ s‖) =Θ[atTop] fun s :
   refine ⟨IsBigO.trans_eventuallyEq
     ((isTheta_tailWeight hγ).1.sqrt (Eventually.of_forall fun s ↦ sq_nonneg s))
     ((eventually_ge_atTop 0).mono fun _ hs ↦ Real.sqrt_sq hs),
-    isBigO_sqrt_tailWeight ((hγ.2.eventually_ne_zero ((eventually_gt_atTop 0).mono
+    id_isBigO_sqrt_tailWeight ((hγ.2.eventually_ne_zero ((eventually_gt_atTop 0).mono
       fun _ hs ↦ inv_ne_zero (pow_ne_zero 2 hs.ne'))).mono fun _ ↦ norm_ne_zero_iff.1) hγ.1⟩
 
 /-- **Displacements from the degenerate critical point are not in the weighted space.** If
@@ -195,7 +207,7 @@ theorem not_memLp_sqrt_tailWeight_smul [NormedSpace ℝ E] (hne : ∀ᶠ s in at
     (s₀ : ℝ) :
     ¬MemLp (fun s ↦ √(tailWeight γ c a s) • μ s) q (volume.restrict (Ioi s₀)) := by
   refine IsBigO.not_memLp_Ioi_of_isBigO_one (IsBigO.of_norm_right ?_) hq hq'
-  refine ((isBigO_sqrt_tailWeight (c := c) (a := a) hne hγ).mul hμ).congr' ?_
+  refine ((id_isBigO_sqrt_tailWeight (c := c) (a := a) hne hγ).mul hμ).congr' ?_
     (Eventually.of_forall fun s ↦ ?_)
   · filter_upwards [eventually_gt_atTop 0] with s hs
     exact mul_inv_cancel₀ hs.ne'
@@ -212,7 +224,7 @@ theorem memLp_sqrt_tailWeight_smul [NormedSpace ℝ E] (hγc : Continuous γ) (h
   have hq₁ : 1 < q.toReal := by
     simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hq').2 hq
   refine ((continuous_tailWeight hγc hne).sqrt.smul hγc).continuousOn.memLp_Ioi_of_isBigO_rpow
-    (r := -1) ?_ (zero_lt_one.trans hq).ne' hq' (by linarith)
+    (r := -1) ?_ (by linarith)
   refine IsBigO.of_norm_left ?_
   have hn : (fun s ↦ ‖√(tailWeight γ c a s) • γ s‖) =ᶠ[atTop] fun s ↦ √‖γ s‖ := by
     filter_upwards [tailWeight_eventuallyEq_atTop (γ := γ) (c := c) (a := a)] with s hs
@@ -239,7 +251,7 @@ theorem memLp_tailWeight_smul_of_isBigO [NormedSpace ℝ E] (hγc : Continuous �
   have hq₁ : 1 < q.toReal := by
     simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hq').2 hq
   refine ((continuous_tailWeight hγc hne).smul hγ'c).continuousOn.memLp_Ioi_of_isBigO_rpow
-    (r := -1) ?_ (zero_lt_one.trans hq).ne' hq' (by linarith)
+    (r := -1) ?_ (by linarith)
   refine ((isBigO_tailWeight hγ).smul hγ').trans_eventuallyEq ?_
   filter_upwards [eventually_gt_atTop 0] with s hs
   rw [smul_eq_mul, Real.rpow_neg_one]
@@ -277,8 +289,10 @@ theorem eventually_hasDerivAt_tailWeight (hγ : ∀ᶠ s in atTop, HasDerivAt γ
   · exact (eventually_gt_nhds ha).mono fun r hr ↦ tailWeight_of_add_one_le hr.le
   · field_simp
 
-/-- **The derivative of the tail weight grows at most linearly.** If `s⁻² = O(‖γ s‖)` and
-`γ' = O(s⁻³)` as `s → ∞`, then the derivative `-⟪γ, γ'⟫ / ‖γ‖³` of `‖γ‖⁻¹` is `O(s)`. -/
+/-- **A bound for `⟪γ, γ'⟫ / ‖γ‖³`.** If `s⁻² = O(‖γ s‖)` and `γ' = O(s⁻³)` as `s → ∞`, then
+`⟪γ, γ'⟫ / ‖γ‖³ = O(s)`. Here `γ'` is any function; when it is the derivative of `γ` and `γ` does
+not vanish, this expression is, up to sign, the derivative of `‖γ‖⁻¹`
+(`TauCeti.eventually_hasDerivAt_tailWeight`). -/
 theorem isBigO_inner_div_norm_pow_three (hγ : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ s‖)
     (hγ' : γ' =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) :
     (fun s ↦ ⟪γ s, γ' s⟫ / ‖γ s‖ ^ 3) =O[atTop] fun s ↦ s := by

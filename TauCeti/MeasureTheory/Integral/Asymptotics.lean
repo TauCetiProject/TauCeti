@@ -38,9 +38,9 @@ tails `τ ↦ (τ - u)^i h(τ)` on `(s, ∞)`, `s > 0`, whenever `i + 1 < b`
 A locally integrable exponential weight with sufficient logarithmic growth is integrable on `ℝ`
 (`TauCeti.integrable_one_add_abs_rpow_mul_exp_neg_of_log_growth`).
 
-For `0 < p < ∞`, a function continuous on `[a, ∞)` with `f(t) = O(t^r)` at `+∞` lies in `Lᵖ` on
-`(a, ∞)` whenever `r p < -1` (`ContinuousOn.memLp_Ioi_of_isBigO_rpow`), while a function bounded
-below by a positive constant at `+∞` lies in no such `Lᵖ`
+A function continuous on `[a, ∞)` with `f(t) = O(t^r)` at `+∞` lies in `Lᵖ` on `(a, ∞)`
+whenever `r p < -1` (`ContinuousOn.memLp_Ioi_of_isBigO_rpow`), while for `0 < p < ∞` a function
+bounded below by a positive constant at `+∞` lies in no such `Lᵖ`
 (`Asymptotics.IsBigO.not_memLp_Ioi_of_isBigO_one`).
 -/
 
@@ -152,12 +152,14 @@ theorem integrableOn_Ioi_sub_pow_smul {E : Type*} [NormedAddCommGroup E] [Normed
     filter_upwards [eventually_gt_atTop 0] with τ hτ
     rw [smul_eq_mul, sub_eq_add_neg, Real.rpow_add hτ, Real.rpow_natCast]
 
-/-- For `0 < p < ∞`, a function continuous on `[a, ∞)` with `f(t) = O(t^r)` at `+∞` lies in `Lᵖ`
-on `(a, ∞)` whenever `r p < -1`. -/
+/-- A function continuous on `[a, ∞)` with `f(t) = O(t^r)` at `+∞` lies in `Lᵖ` on `(a, ∞)`
+whenever `r p < -1`. This condition forces `0 < p < ∞`, since `p.toReal = 0` otherwise. -/
 theorem _root_.ContinuousOn.memLp_Ioi_of_isBigO_rpow {E : Type*} [NormedAddCommGroup E]
     {f : ℝ → E} {a r : ℝ} {p : ℝ≥0∞} (hf : ContinuousOn f (Ici a))
-    (hO : f =O[atTop] fun t ↦ t ^ r) (hp0 : p ≠ 0) (hp : p ≠ ∞) (hrp : r * p.toReal < -1) :
+    (hO : f =O[atTop] fun t ↦ t ^ r) (hrp : r * p.toReal < -1) :
     MemLp f p (volume.restrict (Ioi a)) := by
+  have hp0 : p ≠ 0 := by rintro rfl; simp at hrp; linarith
+  have hp : p ≠ ∞ := by rintro rfl; simp at hrp; linarith
   refine (integrable_norm_rpow_iff
     ((hf.mono Ioi_subset_Ici_self).aestronglyMeasurable measurableSet_Ioi) hp0 hp).1 ?_
   refine (LocallyIntegrableOn.integrableOn_of_isBigO_atTop (g := fun t ↦ t ^ (r * p.toReal))
