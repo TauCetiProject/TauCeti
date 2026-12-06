@@ -595,9 +595,11 @@ theorem
     hsum, ?_, ?_⟩
   -- Each limit is a `C¹` Floer pair of pants of finite energy on the whole of `S`, with data
   -- cylindrical on its ends, so it breaks off an orbit at each end.
-  · exact exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation hω
-      hHb (fun r ↦ (hHbs r).of_le (by norm_num)) hJe he he_inj hde hJc hv hvfl hint
-  · exact exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation hω
-      hHa (fun r ↦ (hHas r).of_le (by norm_num)) hJ'e he he_inj hde hJ'c hv' hvfl' hint'
+  · exact fun r ↦
+      exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation hω r
+        (hHb r) ((hHbs r).of_le (by norm_num)) (hJe r) he he_inj hde hJc hv hvfl hint
+  · exact fun r ↦
+      exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation hω r
+        (hHa r) ((hHas r).of_le (by norm_num)) (hJ'e r) he he_inj hde hJ'c hv' hvfl' hint'
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

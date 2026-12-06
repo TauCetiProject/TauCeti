@@ -52,7 +52,7 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
   solution on `S` minus a finite set breaks off an orbit at each end.
 * `exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation`: a
   finite-energy Floer pair of pants on the whole of `S`, in a closed manifold, for the pair-of-pants
-  perturbation and structures cylindrical on the ends, breaks off an orbit at each end.
+  perturbation, breaks off an orbit at each end where the data are cylindrical.
 
 ## References
 
@@ -280,17 +280,17 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finse
 
 /-- **A finite-energy Floer pair of pants breaks off an orbit at each end.** A `C¹` Floer pair of
 pants `v` on the whole of `S = ℂ ∖ {0, 1}`, in a closed manifold `M`, for the pair-of-pants
-perturbation of a `1`-periodic `C¹` Hamiltonian `H` and structures `J(z, x)` which are uniformly
-tame with respect to `e` over compact subsets of `S` and cylindrical beyond `T₀` on every end, with
-integrable energy density over `S`, breaks off a `1`-periodic orbit of `H r` at the end `r`: this is
-the case of no exceptional points of
+perturbation of Hamiltonians `H` and structures `J(z, x)` which are uniformly tame with respect to
+`e` over compact subsets of `S`, with integrable energy density over `S`, breaks off a `1`-periodic
+orbit of `H r` at an end `r` where `H r` is `1`-periodic and `C¹` and the structures are
+cylindrical beyond `T₀`: this is the case of no exceptional points of
 `exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finset`. -/
 theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation
-    [CompactSpace M] (hω : ω.IsNondegenerate) (hH : ∀ r, Periodic (H r) 1)
-    (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r)))
+    [CompactSpace M] (hω : ω.IsNondegenerate) (r : Puncture) (hH : Periodic (H r) 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r)))
     {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    {Jr : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJe : ∀ r s t x, T₀ ≤ s → J (endChart r (r.endSign * s, t)) x = Jr r t x)
+    {Jr : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJe : ∀ s t x, T₀ ≤ s → J (endChart r (r.endSign * s, t)) x = Jr t x)
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
     (hde : ∀ p, Injective (mvfderiv I e p))
     (hJc : ∀ C, IsCompact C → C ⊆ thricePuncturedSphereReal → ∃ c > 0, ∀ z ∈ C, ∀ x v,
@@ -304,20 +304,20 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPa
     (hint : IntegrableOn (ω.floerEnergyDensity
       (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
       (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) v)
-      thricePuncturedSphereReal) (r : Puncture) :
+      thricePuncturedSphereReal) :
     ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H r t)) 1,
       ∃ R : ℕ → ℝ, Tendsto R atTop atTop ∧
         TendstoUniformly (fun n t ↦ e (v (endChart r (r.endSign * R n, t)))) (e ∘ y) atTop ∧
         ∀ t, Tendsto (fun n ↦ v (endChart r (r.endSign * R n, t))) atTop (𝓝 (y t)) := by
   -- Beyond the height `max T₀ 2` of the end `r` the data are cylindrical.
-  obtain ⟨c, hc, hJr⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_endChart hJc (hJe r)
+  obtain ⟨c, hc, hJr⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_endChart hJc hJe
   obtain ⟨y, hy, -, h⟩ :=
     hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finset
       (K := pairOfPantsPerturbation H) (T₀ := max T₀ 2) (Z := ∅) r
       (fun w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm
-        ((le_max_right T₀ 2).trans hw) x) (hH r) (hHs r) he isCompact_univ he_inj.injOn
+        ((le_max_right T₀ 2).trans hw) x) hH hHs he isCompact_univ he_inj.injOn
       (fun x _ ↦ hde x) (by simpa using hv) (fun _ _ ↦ mem_univ _)
-      (fun s t x hs ↦ hJe r s t x ((le_max_left T₀ 2).trans hs)) hc (fun t x _ v ↦ hJr t x v)
+      (fun s t x hs ↦ hJe s t x ((le_max_left T₀ 2).trans hs)) hc (fun t x _ v ↦ hJr t x v)
       (by simpa using hvfl) (by simpa using hint.lintegral_lt_top.ne)
   exact ⟨y, hy, h⟩
 
