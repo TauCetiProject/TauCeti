@@ -273,6 +273,15 @@ theorem isLoopCylinder_comp_prodMap {w : ℝ × ℝ → M} (hwc : ContMDiff 𝓘
   apply_zero t := by simp
   apply_one t := by simp
 
+/-- **Every loop of a cylinder with one capped loop has a cap.** If `w` is a `C²` map, `1`-periodic
+in its second coordinate, and its loop `w (s₀, ·)` has a cap, then every loop `w (s, ·)` has a
+cap: the cylinder of `TauCeti.isLoopCylinder_comp_prodMap` joins `w (s, ·)` to `w (s₀, ·)`. -/
+theorem exists_isCap_slice_of_isCap {w : ℝ × ℝ → M} (hwc : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 w)
+    (hper : ∀ z : ℝ × ℝ, w (z.1, z.2 + 1) = w z) {s₀ : ℝ}
+    (hcap : ∃ u, IsCap I u fun t ↦ w (s₀, t)) (s : ℝ) : ∃ u, IsCap I u fun t ↦ w (s, t) := by
+  obtain ⟨u, x, hu⟩ := hcap
+  exact ⟨_, ((isLoopCylinder_comp_prodMap hwc hper s s₀).trans hu).isCap⟩
+
 open Real in
 /-- **Every disc is a cap of its boundary loop.** For a `C²` map `u` of the plane, the map
 `(s, t) ↦ u ((1 - s) cos 2πt, (1 - s) sin 2πt)`, which runs over the closed unit disc in polar

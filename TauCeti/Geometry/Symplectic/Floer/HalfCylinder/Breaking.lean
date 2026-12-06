@@ -77,45 +77,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {e : M → F}
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- **A translate of a Floer half-cylinder is a Floer half-cylinder.** Let `u` be a map of period
-one in `t` solving the Floer equation for `H_t dt` and `J_t` on the half-cylinder `s ≥ b`, with
-integrable energy density over the half-strip `[b, ∞) × [0, 1)` and energy at most `E₀` there.
-Then its translate `w ↦ u(w + (R, 0))` solves the same equation on the half-cylinder `s ≥ b - R`,
-with integrable energy density over `[b - R, ∞) × [0, 1)` and energy at most `E₀` there. -/
-private theorem floer_and_integrableOn_and_setIntegral_le_comp_add {u : ℝ × ℝ → M} {b R E₀ : ℝ}
-    (hfl : ∀ z, b ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u z))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) u z).toLinearMap)
-    (hint : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u) (Ici b ×ˢ Ico 0 1))
-    (hE : ∫ z in Ici b ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z ≤ E₀) :
-    (∀ z, b - R ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-        (J z.2 (u (z + (R, 0))))
-        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u (w + (R, 0))) z).toLinearMap) ∧
-      IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) fun w ↦ u (w + (R, 0)))
-        (Ici (b - R) ×ˢ Ico 0 1) ∧
-      ∫ z in Ici (b - R) ×ˢ Ico 0 1,
-        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (fun w ↦ u (w + (R, 0))) z ≤ E₀ := by
-  -- The translation by `(R, 0)` preserves Lebesgue measure and carries the half-strip
-  -- `[b - R, ∞) × [0, 1)` onto `[b, ∞) × [0, 1)`.
-  have hmp : MeasurePreserving (· + ((R, 0) : ℝ × ℝ)) volume volume :=
-    (measurePreserving_add_right volume R).prod (measurePreserving_add_right volume 0)
-  have hpre : (· + ((R, 0) : ℝ × ℝ)) ⁻¹' (Ici b ×ˢ Ico 0 1) = Ici (b - R) ×ˢ Ico 0 1 := by
-    ext ⟨s, t⟩
-    simp
-  have hρ : (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) fun w ↦ u (w + (R, 0))) =
-      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u ∘ (· + ((R, 0) : ℝ × ℝ)) :=
-    funext (ω.floerEnergyDensity_cylindrical_comp_add_right H u R)
-  refine ⟨fun z hz ↦ ?_, ?_, ?_⟩
-  · -- The data take the same value at `z` and at `z + (R, 0)`.
-    have ht : (z + ((R, 0) : ℝ × ℝ)).2 = z.2 := by simp
-    have h := hfl (z + (R, 0)) (by simp only [Prod.fst_add]; linarith)
-    rw [ht] at h
-    exact SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_add_right ω rfl (by simp) h
-  · rw [hρ, ← hpre]
-    exact (hmp.integrableOn_comp_preimage (measurableEmbedding_addRight _)).2 hint
-  · rw [hρ, ← hpre]
-    exact (hmp.setIntegral_preimage_emb (measurableEmbedding_addRight _) _ _).trans_le hE
-
 /-- **The translates of Floer half-cylinders in a closed manifold converge in `C¹` to a Floer
 cylinder of finite energy.** Let `ω` be a nondegenerate two-form on a compact boundaryless manifold
 `M`, `H` a `C³` Hamiltonian of period one in time and `J_t` almost complex structures on the
@@ -185,8 +146,9 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_add_Ic
   refine ⟨δ, hδ, fun b u R E₀ hR hu hper hfl hint hE ↦ ?_⟩
   -- The translates solve the equation on the half-cylinders `s ≥ b - Rₖ`, which exhaust the
   -- cylinder, with energy at most `E₀` over the half-strips.
-  have hend (k : ℕ) := floer_and_integrableOn_and_setIntegral_le_comp_add (R := R k) (hfl k)
-    (hint k) (hE k)
+  have hend (k : ℕ) := preimage_add_const_Ici (R k) b ▸
+    ω.isComplexLinearMap_and_integrableOn_and_setIntegral_le_comp_add_right (R := R k) (hfl k)
+      (hint k) (hE k)
   have hσ : Tendsto (fun k ↦ b - R k) atTop atBot := tendsto_atBot_add_const_left _ b
     (tendsto_neg_atTop_atBot.comp hR) |>.congr fun k ↦ (sub_eq_add_neg _ _).symm
   obtain ⟨φ, Z, v, m, hφ, hZ, hcard, hconc, -, hvC1, hvper, hconv, hpt, hdconv, hvfl, hvint, hδm,
