@@ -13,7 +13,7 @@ public import TauCeti.CategoryTheory.Elements.TautologicalSection
 # Unit-ideal point loci and Zariski locality for families of ideals
 
 For `X : C ⥤ Type w`, `ι : C ⥤ CommRingCat`, and `I : IdealFamily (Functor.Elements.π X ⋙ ι)`, we
-define `IdealFamily.topPoints` (the open subfunctor of points where `I = ⊤`) and
+define `IdealFamily.topPoints` (the subfunctor of points where `I = ⊤`) and
 `IdealFamily.pullbackSection` (pulling `I` back along a section `q : (g ⋙ X).sections`), and prove
 the Zariski-locality comparison criterion
 `IdealFamily.isZariskiLocallyTop_preimage_topLocus_inf_sup`
@@ -89,6 +89,8 @@ theorem topLocus_pullbackSection {C' : Type u'} [Category.{v'} C'] (g : C' ⥤ C
   rw [(I.pullbackSection g q).mem_topLocus_iff p, pullbackSection_ideal,
     Subfunctor.preimage_obj, Set.mem_preimage, Subfunctor.mem_whiskerLeft_obj_iff,
     mem_topPoints_iff]
+  -- Unfolds `Functor.sectionsEquivHom` and `TypeCat.ofHom`, under which
+  -- `(((g ⋙ X).sectionsEquivHom PUnit.{w + 1}) q).app c' p` is definitionally `q.val c'`.
   rfl
 
 end TopPoints
@@ -129,10 +131,9 @@ theorem isZariskiLocallyTop_preimage_topLocus_pullbackSection_inf_sup
       ∃ (d' : C') (f : c' ⟶ d'), RingHom.ker ((g ⋙ ι).map f).hom = m)
     {J : IdealFamily (g ⋙ ι)} {s s' : (g ⋙ X).sections}
     (hagree : ∀ c' : C', J.ideal c' = ⊥ → s.val c' = s'.val c') :
-    let L := I.pullbackSection g s
-    let L' := I.pullbackSection g s'
-    ((L'.topLocus.{w} ⊓ (L.topLocus.{w} ⊔ J.topLocus.{w})).preimage
-      L'.topLocus.{w}.ι).IsZariskiLocallyTop (g ⋙ ι) :=
+    (((I.pullbackSection g s').topLocus.{w} ⊓
+      ((I.pullbackSection g s).topLocus.{w} ⊔ J.topLocus.{w})).preimage
+      (I.pullbackSection g s').topLocus.{w}.ι).IsZariskiLocallyTop (g ⋙ ι) :=
   isZariskiLocallyTop_preimage_topLocus_inf_sup hmax fun c' hc' ↦ by
     rw [pullbackSection_ideal, pullbackSection_ideal, hagree c' hc']
 
