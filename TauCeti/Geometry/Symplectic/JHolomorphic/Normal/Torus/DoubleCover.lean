@@ -264,6 +264,25 @@ private theorem add_apply_eq_of_eq {β : Type*} {f' : ℂ ⧸ Λ' → β} {f : �
     (QuotientAddGroup.eq_zero_iff (ω₀ : ℂ)).2 ω₀.property, zero_add]
 
 omit [DiscreteTopology Λ] [DiscreteTopology Λ'] in
+/-- A map on `ℂ ⧸ Λ'` lifting to the same function on `ℂ` as a map on `ℂ ⧸ Λ` is its pullback
+along the cover `ℂ ⧸ Λ' → ℂ ⧸ Λ`. -/
+private theorem apply_eq_apply_quotientMapOfLE {β : Type*} (hΛ : Λ' ≤ Λ) {f' : ℂ ⧸ Λ' → β}
+    {f : ℂ ⧸ Λ → β} (hf : ∀ z : ℂ, f' z = f z) (x : ℂ ⧸ Λ') :
+    f' x = f (AddSubgroup.quotientMapOfLE hΛ x) := by
+  induction x using QuotientAddGroup.induction_on with | H z => ?_
+  rw [AddSubgroup.quotientMapOfLE_apply_mk]
+  exact hf z
+
+omit [DiscreteTopology Λ] in
+/-- If `c` and `c'` lift the sign characters `χ` and `χ'`, then `c + c'` lifts `χ + χ'`. -/
+private theorem cexp_add_apply_eq_uzpow {c c' : ℂ →L[ℝ] ℝ} {χ χ' : Λ →+ ZMod 2}
+    (hc : ∀ g : Λ, cexp (2 * π * I * c (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
+    (hc' : ∀ g : Λ, cexp (2 * π * I * c' (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ' g : ℤˣ) : ℂ))
+    (g : Λ) : cexp (2 * π * I * (c + c') (Λ.subtype g)) = (((-1 : ℤˣ) ^ (χ + χ') g : ℤˣ) : ℂ) := by
+  simp only [add_apply, Complex.ofReal_add, mul_add, Complex.exp_add, hc, hc',
+    AddMonoidHom.add_apply, uzpow_add, Units.val_mul, Int.cast_mul]
+
+omit [DiscreteTopology Λ] [DiscreteTopology Λ'] in
 /-- The vectors of `Λ` in the kernel of `ι` lie in `Λ' = ker ι`. -/
 private theorem mem_of_apply_eq_zero {ι : Λ →+ ZMod 2} (hΛ' : Λ' = ι.ker.map Λ.subtype) {g : Λ}
     (hg : ι g = 0) : (g : ℂ) ∈ Λ' :=
@@ -333,14 +352,8 @@ private theorem torusDeckDetLineSign_eq_of_quotientMapOfLE (hΛ : Λ' ≤ Λ) {a
     fun x x' h ↦ by rw [Diffeomorph.constVAdd_apply, vadd_eq_add]; exact hfib x x' h
   have hF := range_torusZeroOneCoverL_eq_eigenspace (h := hΛ) (A := A) (A' := A') (p := p)
     (k := 0) (by simpa [hq0] using hqa 0) fun x hx ↦ by simpa using hfib 0 x (hq0.trans hx.symm)
-  have hqν (x : ℂ ⧸ Λ') : ν' x = ν (AddSubgroup.quotientMapOfLE hΛ x) := by
-    induction x using QuotientAddGroup.induction_on with | H z => ?_
-    rw [AddSubgroup.quotientMapOfLE_apply_mk]
-    exact hν'_eq z
-  have hqμ (x : ℂ ⧸ Λ') : μ' x = μ (AddSubgroup.quotientMapOfLE hΛ x) := by
-    induction x using QuotientAddGroup.induction_on with | H z => ?_
-    rw [AddSubgroup.quotientMapOfLE_apply_mk]
-    exact hμ'_eq z
+  have hqν := apply_eq_apply_quotientMapOfLE hΛ hν'_eq
+  have hqμ := apply_eq_apply_quotientMapOfLE hΛ hμ'_eq
   -- The two sides are those of the abstract statement, by `torusCanonicalDetLineOrientation_def`
   -- and the definitions of `torusDeckDetLineSign` and of the sign of the invariant part.
   rw [torusDeckDetLineSign_def, IsComplexLinearMap.restrictEigenspaceOneDetLineSign_def]
@@ -480,13 +493,7 @@ theorem detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestric
   have hμc : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ fun x ↦ μ x * torusLinearPhase Λ (-2 • c) hc₂ x :=
     contDiff_mul.comp_contMDiff (hμ.prodMk_space (contMDiff_torusLinearPhase hc₂))
   -- A lift of `χ + ι`.
-  have hcd (g : Λ) : cexp (2 * π * I * (c + signCharacterLift ι) (Λ.subtype g)) =
-      (((-1 : ℤˣ) ^ (χ + ι) g : ℤˣ) : ℂ) := by
-    rw [AddMonoidHom.add_apply, uzpow_add, Units.val_mul, Int.cast_mul, ← hc g,
-      ← cexp_signCharacterLift ι g, ← Complex.exp_add]
-    congr 1
-    simp only [add_apply, Complex.ofReal_add]
-    ring
+  have hcd := cexp_add_apply_eq_uzpow hc (cexp_signCharacterLift ι)
   rw [detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker A A' hνc hμc hν' hμ' hΛ' hι
     hν'_eq (fun z ↦ by rw [hμ'_eq, torusLinearPhase_mk]) hp hp_top]
   congr 1

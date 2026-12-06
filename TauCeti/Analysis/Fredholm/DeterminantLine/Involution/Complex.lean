@@ -446,6 +446,14 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_mul_of_ant
     hA.detLineSign_canonicalDetLineOrientation_eq_mul hσE hσF hJE hJF hAF hK hAσ hBσ,
     hA.detLineSign_canonicalDetLineOrientation_restrictEigenspace_neg_one_eq hσE hσF hJE hJF hAF
       hK hAσ hBσ hA' hA'F hK' hA'σ hB'σ hg hg' hgJ hg'J hAg hBg]
+/-- A continuous linear map whose range is a complete subspace has closed range. -/
+private theorem isClosed_range_of_range_eq {G₀ G : Type*} [NormedAddCommGroup G₀]
+    [NormedSpace ℝ G₀] [NormedAddCommGroup G] [NormedSpace ℝ G] {T : G₀ →L[ℝ] G}
+    {S : Submodule ℝ G} [CompleteSpace S] (h : LinearMap.range (T : G₀ →ₗ[ℝ] G) = S) :
+    IsClosed (Set.range T) := by
+  rw [← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range, h]
+  exact (completeSpace_coe_iff_isComplete.1 inferInstance).isClosed
+
 /-- **The sign on the `1`-eigenspaces as the sign of a conjugate operator.** Let `A` be a Fredholm
 operator intertwining the almost complex structures `J` and `J'`, and `B` an operator with `B - A`
 compact, both intertwining the involutions `σE` and `σF`, which commute with `J` and `J'`. Let
@@ -476,16 +484,10 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigen
         (hK.restrictEigenspace_sub hAσ hBσ 1)).detLineSign =
       (hA₀.canonicalDetLineOrientation hA₀F hK₀).detLineSign := by
   -- `P` and `Q` are isomorphisms onto their ranges, the `1`-eigenspaces, which are closed.
-  have hPc : IsClosed (Set.range P) := by
-    change IsClosed (LinearMap.range (P : E₀ →ₗ[ℝ] E) : Set E)
-    rw [hPr]
-    exact (completeSpace_coe_iff_isComplete.1 inferInstance).isClosed
-  have hQc : IsClosed (Set.range Q) := by
-    change IsClosed (LinearMap.range (Q : F₀ →ₗ[ℝ] F) : Set F)
-    rw [hQr]
-    exact (completeSpace_coe_iff_isComplete.1 inferInstance).isClosed
-  let e₁ := (P.equivRange hP hPc).trans (ContinuousLinearEquiv.ofEq _ _ hPr)
-  let e₂ := (Q.equivRange hQ hQc).trans (ContinuousLinearEquiv.ofEq _ _ hQr)
+  let e₁ := (P.equivRange hP (isClosed_range_of_range_eq hPr)).trans
+    (ContinuousLinearEquiv.ofEq _ _ hPr)
+  let e₂ := (Q.equivRange hQ (isClosed_range_of_range_eq hQr)).trans
+    (ContinuousLinearEquiv.ofEq _ _ hQr)
   -- `equivRange` is the corestriction of `P` to its range and `ofEq` the identity on elements,
   -- both by definition.
   have he₁ (x : E₀) : (e₁ x : E) = P x := rfl
