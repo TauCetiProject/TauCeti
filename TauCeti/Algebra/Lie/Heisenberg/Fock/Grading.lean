@@ -239,7 +239,7 @@ theorem ι_single_mem_weightPiece (b : Module.Basis ι R H) (j : ℕ) (h : H) :
     rw [LinearMap.range_eq_map, ← b.span_eq, Submodule.map_span]
     apply Submodule.span_le.mpr
     rintro _ ⟨x, ⟨i, rfl⟩, rfl⟩
-    simpa only [LinearMap.comp_apply, Finsupp.lsingle_apply] using
+    simpa only [SetLike.mem_coe, LinearMap.comp_apply, Finsupp.lsingle_apply] using
       ι_single_basis_mem_weightPiece b j i
   exact hr ⟨h, rfl⟩
 
@@ -275,7 +275,8 @@ theorem weightPiece_one_eq_range (b : Module.Basis ι R H) :
     rw [eq_sum_coordinates_monomial b p]
     apply Submodule.sum_mem
     intro d hd
-    obtain ⟨i, hi⟩ := Finsupp.exists_eq_single_of_weight_sigma_succ_eq_one (hp' (MvPolynomial.mem_support_iff.mp hd))
+    obtain ⟨i, hi⟩ := Finsupp.exists_eq_single_of_weight_sigma_succ_eq_one
+      (hp' (MvPolynomial.mem_support_iff.mp hd))
     rw [hi, ← MvPolynomial.C_mul_X_pow_eq_monomial, pow_one, map_mul]
     rw [coordinates_symm_X b ⟨0, i⟩]
     refine ⟨(E p).coeff d • b i, ?_⟩
