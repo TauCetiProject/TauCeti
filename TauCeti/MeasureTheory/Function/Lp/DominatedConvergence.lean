@@ -33,6 +33,8 @@ The results on `Lᵖ` seminorms over sets only need a topology and an extended n
 ## Main declarations
 
 * `TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto`: the convergence `eLpNorm (f n - g) q m → 0`.
+* `TauCeti.tendsto_eLpNorm_smul_sub_of_tendsto_one`: multipliers bounded by one and tending to one
+  almost everywhere converge to the identity on `Lᵠ`, `‖m i • f - f‖_q → 0`.
 * `TauCeti.tendsto_toLp_of_ae_tendsto_of_norm_le`: if `uₙ → u` almost everywhere with
   `‖uₙ‖ ≤ ‖u‖`, then the `Lp` classes of `uₙ` converge to any representative of `u`.
 * `TauCeti.tendsto_eLpNorm_restrict_of_ae_eventually_notMem`: for a finite exponent, the `Lᵖ`
@@ -99,6 +101,28 @@ theorem tendsto_eLpNorm_sub_of_ae_tendsto {α ι F G : Type*} [MeasurableSpace �
         simpa [hr] using (hx.sub (tendsto_const_nhds (x := g x))).eNorm.ennrpow_const q.toReal)
   simpa only [ENNReal.zero_rpow_of_pos (one_div_pos.2 hr)] using
     hlint.ennrpow_const (1 / q.toReal)
+
+/-- **Dominated convergence for bounded multipliers.** If the multipliers `m i` are bounded by one
+and tend to one almost everywhere, then `m i • f → f` in `Lᵠ` for every `f ∈ Lᵠ` with `q < ∞`. -/
+theorem tendsto_eLpNorm_smul_sub_of_tendsto_one {α ι 𝕜 X : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X] {l : Filter ι}
+    [l.IsCountablyGenerated] {q : ℝ≥0∞} (hq : q ≠ ∞) {m : ι → α → 𝕜}
+    (hm : ∀ i, AEStronglyMeasurable (m i) μ) (hm₁ : ∀ i x, ‖m i x‖ ≤ 1)
+    (hlim : ∀ᵐ x ∂μ, Tendsto (fun i ↦ m i x) l (𝓝 1)) {f : α → X} (hf : MemLp f q μ) :
+    Tendsto (fun i ↦ eLpNorm (m i • f - f) q μ) l (𝓝 0) := by
+  refine tendsto_eLpNorm_sub_of_ae_tendsto hq
+    (Eventually.of_forall fun i ↦ (hm i).smul hf.aestronglyMeasurable) hf (C := 2)
+    (Eventually.of_forall fun i ↦ ae_of_all _ fun x ↦ ?_)
+    (hlim.mono fun x hx ↦ by simpa using hx.smul_const (f x))
+  have hm' : ‖m i x‖ₑ ≤ 1 := by
+    rw [← ofReal_norm]
+    exact ENNReal.ofReal_le_one.2 (hm₁ i x)
+  calc ‖(m i • f) x - f x‖ₑ ≤ ‖m i x • f x‖ₑ + ‖f x‖ₑ := eNorm_sub_le
+    _ ≤ ‖f x‖ₑ + ‖f x‖ₑ := by
+        gcongr
+        rw [eNorm_smul]
+        exact mul_le_of_le_one_left' hm'
+    _ = (2 : ℝ≥0) * ‖f x‖ₑ := by rw [ENNReal.coe_ofNat, two_mul]
 
 /-- **Dominated convergence in `Lp`.** For a finite exponent `p ≥ 1`, if `uₙ → u` almost
 everywhere with `‖uₙ‖ ≤ ‖u‖` almost everywhere, and `v ∈ Lp` is a representative of `u`, then the

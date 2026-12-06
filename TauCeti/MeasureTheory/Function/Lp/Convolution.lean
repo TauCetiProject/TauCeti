@@ -102,7 +102,8 @@ is in `TauCeti.MeasureTheory.Integral.Dilation`.
   kernel `k`, the averages `∫ y, k_ε(y) • f(· - y) dμ(y)` converge to `(∫ k) • f` in `Lᵖ`.
 * `TauCeti.tendsto_addConvolutionL_comp_inv_smul`: for an integrable real or complex kernel,
   `k_ε ⋆ f → (∫ k) • f` in `Lᵖ` as `ε → 0⁺`, where `k_ε ⋆ f` is `MeasureTheory.Lp.addConvolutionL`
-  at the `L¹` class of `k_ε`, and
+  at the `L¹` class of `k_ε`; `TauCeti.tendsto_eLpNorm_convolution_comp_inv_smul_sub` is the same
+  convergence for the pointwise convolutions of representatives, and
   `MeasureTheory.Integrable.norm_addConvolutionL_comp_inv_smul_apply_le` is Young's bound
   `‖k_ε ⋆ f‖_p ≤ (∫ ‖k‖) ‖f‖_p`, uniformly in `ε`, for every `1 ≤ p ≤ ∞`.
 * `TauCeti.tendsto_convolutionLp_comp_inv_smul`: the same convergence for a real kernel and the
@@ -649,6 +650,20 @@ theorem tendsto_addConvolutionL_comp_inv_smul [CompleteSpace V] (hp : p ≠ ∞)
       (𝓝[>] 0) (𝓝 ((∫ y, k y ∂μ) • f)) :=
   (tendsto_integral_comp_inv_smul_smul_translateLp hp hk f).congr fun _ ↦
     (addConvolutionL_toL1_eq_integral_smul_translateLp hp _ f).symm
+
+/-- **Dilations of an integrable kernel form an approximate identity**, read on functions: for an
+integrable real or complex kernel `k`, `1 ≤ p < ∞` and `f ∈ Lᵖ`, the convolutions of `f` with the
+dilations `k_ε(y) = ε⁻ᵈ k(ε⁻¹ • y)` converge to `(∫ k) • f` in `Lᵖ` as `ε → 0⁺`. This is
+`TauCeti.tendsto_addConvolutionL_comp_inv_smul` for the representatives of the `Lᵖ` classes. -/
+theorem tendsto_eLpNorm_convolution_comp_inv_smul_sub [CompleteSpace V] (hp : p ≠ ∞) {k : E → 𝕜}
+    (hk : Integrable k μ) {f : E → V} (hf : MemLp f p μ) :
+    Tendsto (fun ε : ℝ ↦ eLpNorm ((fun y ↦ (ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)) ⋆[lsmul 𝕜 𝕜, μ] f -
+        (∫ y, k y ∂μ) • f) p μ) (𝓝[>] 0) (𝓝 0) := by
+  refine ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1
+    (tendsto_addConvolutionL_comp_inv_smul hp hk (hf.toLp f))).congr fun ε ↦ eLpNorm_congr_ae ?_
+  filter_upwards [Lp.coeFn_addConvolutionL_toL1_toLp (hk.inv_pow_finrank_smul_comp_inv_smul ε) hf,
+    Lp.coeFn_smul (∫ y, k y ∂μ) (hf.toLp f), hf.coeFn_toLp] with x h₁ h₂ h₃
+  simp only [Pi.sub_apply, Pi.smul_apply, h₁, h₂, h₃]
 
 end Dilation
 
