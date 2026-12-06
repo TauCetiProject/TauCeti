@@ -27,6 +27,8 @@ pair `TauCeti.Huber.Pair.tilt`, so that its kernel is an ideal of `W(P.tilt.plus
 * `TauCeti.Huber.Pair.tiltTheta_unique`: `θ` is the only ring homomorphism with this property.
 * `TauCeti.Huber.Pair.surjective_tiltTheta`: `θ` is surjective when Frobenius is surjective on
   `B⁺ ⧸ p`.
+* `TauCeti.Huber.Pair.Hom.tiltTheta_map`: naturality, `θ_C ∘ W(f♭) = f ∘ θ_B` for a morphism
+  `f : (B, B⁺) → (C, C⁺)` of Huber pairs.
 
 ## References
 
@@ -88,5 +90,26 @@ theorem surjective_tiltTheta (hF : ∀ x : P.plus, ∃ y, (p : P.plus) ∣ x - y
     Function.Surjective (P.tiltTheta p) :=
   (uniformTilt.surjective_theta _ hF).comp
     (WittVector.map_surjective _ (RingEquiv.subringCongr P.tilt_plus).surjective)
+
+variable {P} {C : Type*} [CommRing C] [UniformSpace C] [IsUniformAddGroup C] [IsTopologicalRing C]
+  [IsTateRing C] [CompleteSpace C] [T2Space C] [IsUniform C]
+  [Fact (IsTopologicallyNilpotent (p : C))] [IsTateRing (uniformTilt p C)] [Nontrivial C]
+  {Q : Pair C}
+
+/-- **Naturality of Fontaine's map of a Huber pair**: for a morphism of Huber pairs
+`f : (B, B⁺) → (C, C⁺)` with tilt `f♭ : (B♭, B♭⁺) → (C♭, C♭⁺)`, `θ_C ∘ W(f♭) = f ∘ θ_B` on
+`W(B♭⁺)`. -/
+theorem Hom.tiltTheta_map (f : Hom P Q) (w : WittVector p (P.tilt (p := p)).plus) :
+    (Q.tiltTheta p (WittVector.map ((f.tilt (p := p)).toRingHom.restrict _ _
+      (f.tilt (p := p)).map_mem_plus) w) : C) =
+      f.toRingHom (P.tiltTheta p w) := by
+  have hw : WittVector.map (RingEquiv.subringCongr Q.tilt_plus).toRingHom
+      (WittVector.map ((f.tilt (p := p)).toRingHom.restrict _ _ (f.tilt (p := p)).map_mem_plus) w) =
+      WittVector.map ((uniformTilt.map f.toRingHom f.continuous_toRingHom).restrict _ _
+        fun _ hy ↦ uniformTilt.map_mem_plusSubring _ _ f.map_mem_plus hy)
+        (WittVector.map (RingEquiv.subringCongr P.tilt_plus).toRingHom w) :=
+    WittVector.ext fun n ↦ Subtype.ext <| by simp [WittVector.map_coeff]
+  rw [tiltTheta_def, tiltTheta_def, RingHom.comp_apply, RingHom.comp_apply, hw]
+  exact uniformTilt.theta_map _ _ _ _ f.map_mem_plus _
 
 end TauCeti.Huber.Pair
