@@ -63,10 +63,13 @@ For `N = 0` the only power is `a⁰ = 1`, which is nonzero because pulling back 
 
 ## Main results
 
+* `TauCeti.RealProjectiveSpace.ModTwoCohomology.eq_zero_of_lt`: `Hᵈ(RPᴺ; 𝔽₂) = 0` for `N < d`.
 * `TauCeti.RealProjectiveSpace.span_singleton_eq_top_iff`: for `N ≥ 1`, `a` spans `H¹(RPᴺ; 𝔽₂)`
   exactly when `a ≠ 0`.
 * `TauCeti.RealProjectiveSpace.of_one_pow_ne_zero`: `aᵈ ≠ 0` for `d ≤ N`.
 * `TauCeti.RealProjectiveSpace.of_one_pow_eq_zero_iff`: `aᵈ = 0` exactly when `N < d`.
+* `TauCeti.RealProjectiveSpace.span_singularCohomologyPow_eq_top`: the cup power `aᵈ`
+  (`TopCat.singularCohomologyPow`) spans `Hᵈ(RPᴺ; 𝔽₂)` for `d ≤ N`.
 * `TauCeti.RealProjectiveSpace.singularCohomologyAlgEquiv`:
   `𝔽₂[X] / (X ^ (N + 1)) ≃ₐ[𝔽₂] H*(RPᴺ; 𝔽₂)`, sending `X` to `a`.
 
@@ -99,7 +102,7 @@ abbrev ModTwoCohomology (N d : ℕ) : Type :=
 /-- The cohomology `Hᵈ(RPᴺ; 𝔽₂)` vanishes above the dimension `N`. The unit `𝟙_` of
 `ModuleCat (ZMod 2)` is by definition `ModuleCat.of (ZMod 2) (ZMod 2)`, the coefficient ring of
 `TauCeti.RealProjectiveSpace.subsingleton_singularCohomology_of_lt`. -/
-private theorem ModTwoCohomology.eq_zero_of_lt {d : ℕ} (hd : N < d) (x : ModTwoCohomology N d) :
+theorem ModTwoCohomology.eq_zero_of_lt {d : ℕ} (hd : N < d) (x : ModTwoCohomology N d) :
     x = 0 :=
   (subsingleton_singularCohomology_of_lt (k := ZMod 2) (.inl (by decide)) _ hd).elim x 0
 
@@ -222,7 +225,9 @@ private theorem of_one_pow_self_ne_zero_of_odd :
       of_one_pow_ne_zero_of_inclusion (M + 1) (of_one_pow_ne_zero_of_inclusion M
         (of_one_pow_self_ne_zero_of_odd hM ha₀))
     -- Duality pairs the nonzero class `aᴹ` with a class of degree two, a multiple of `a²`.
-    obtain ⟨z, hz⟩ := exists_singularCup_ne_zero_of_odd hN rfl (of_one_pow_apply_ne_zero hpow)
+    obtain ⟨z, hz⟩ := exists_singularCup_ne_zero_of_odd hN rfl
+      (y := TopCat.singularCohomologyPow a M (mul_one M)) (fun h0 ↦
+        hpow (by rw [← TopCat.of_singularCohomologyPow a M (mul_one M), h0, map_zero]))
     have hsq : (TopCat.of (RealProjectiveSpace (M + 2))).singularCup (ZMod 2) (λ_ _).inv
         (λ_ _).hom 1 1 2 rfl a a ≠ 0 :=
       fun h0 ↦ ha ((singularCup_self_eq_zero_iff (by omega)).1 h0)
@@ -235,12 +240,12 @@ private theorem of_one_pow_self_ne_zero_of_odd :
     -- So `aᴹ ⌣ (c • a²) = c • a^(M + 2)` is nonzero.
     have hprod : DirectSum.of (ModTwoCohomology (M + 2)) (M + 2)
         ((TopCat.of (RealProjectiveSpace (M + 2))).singularCup (ZMod 2) (λ_ _).inv (λ_ _).hom
-          M 2 (M + 2) rfl ((DirectSum.of (ModTwoCohomology (M + 2)) 1 a ^ M) M)
+          M 2 (M + 2) rfl (TopCat.singularCohomologyPow a M (mul_one M))
           (c • (TopCat.of (RealProjectiveSpace (M + 2))).singularCup (ZMod 2) (λ_ _).inv
             (λ_ _).hom 1 1 2 rfl a a)) =
         c • DirectSum.of (ModTwoCohomology (M + 2)) 1 a ^ (M + 2) := by
-      rw [← TopCat.of_mul_of_singularCohomology, ← of_one_pow_eq_of_apply, DirectSum.of_smul, hx2,
-        mul_smul_comm, ← pow_add]
+      rw [← TopCat.of_mul_of_singularCohomology, TopCat.of_singularCohomologyPow, DirectSum.of_smul,
+        hx2, mul_smul_comm, ← pow_add]
     intro h0
     rw [h0, smul_zero] at hprod
     exact hz ((DirectSum.of_injective (M + 2)).eq_iff.1 (hprod.trans (map_zero _).symm))
@@ -300,6 +305,20 @@ theorem of_one_pow_eq_zero_iff
     {a : ModTwoCohomology N 1} (ha : Submodule.span (ZMod 2) {a} = ⊤) {d : ℕ} :
     DirectSum.of (ModTwoCohomology N) 1 a ^ d = 0 ↔ N < d :=
   ⟨fun h ↦ not_le.1 fun hd ↦ of_one_pow_ne_zero ha hd h, of_one_pow_eq_zero a⟩
+
+/-- On `RPᴺ`, the cup powers `aᵈ` of a class `a` spanning `H¹(RPᴺ; 𝔽₂)` are nonzero for `d ≤ N`. -/
+theorem singularCohomologyPow_ne_zero {a : ModTwoCohomology N 1}
+    (ha : Submodule.span (ZMod 2) {a} = ⊤) {d : ℕ} (hd : d ≤ N) :
+    TopCat.singularCohomologyPow a d (mul_one d) ≠ 0 := fun h ↦
+  of_one_pow_ne_zero ha hd (by rw [← TopCat.of_singularCohomologyPow a d (mul_one d), h, map_zero])
+
+/-- On `RPᴺ`, the cup power `aᵈ` of a class `a` spanning `H¹(RPᴺ; 𝔽₂)` spans `Hᵈ(RPᴺ; 𝔽₂)` for
+`d ≤ N`. -/
+theorem span_singularCohomologyPow_eq_top {a : ModTwoCohomology N 1}
+    (ha : Submodule.span (ZMod 2) {a} = ⊤) {d : ℕ} (hd : d ≤ N) :
+    Submodule.span (ZMod 2) {TopCat.singularCohomologyPow a d (mul_one d)} = ⊤ :=
+  (span_singleton_eq_top_iff_ne_zero_of_finrank_eq_one (finrank_modTwoCohomology hd) _).2
+    (singularCohomologyPow_ne_zero ha hd)
 
 /-! ### The cohomology ring -/
 
