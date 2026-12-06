@@ -120,16 +120,16 @@ theorem adjointComp_spectralIntegral (P : ProjValMeasure X H)
       (P.spectralIntegral_apply_spectralIntegral_apply
         (continuous_star.measurable.comp hf) hf ⟨x, hx₁⟩ hm)
 
-/-- Bounded symbols `r` and `g` with `f * r = g` give graph points of the full
-unbounded spectral integral: `(r(P) x, g(P) x) ∈ graph(f(P))`. -/
-theorem integral_mem_graph_spectralIntegral_of_mul_eq (P : ProjValMeasure X H)
+/-- Bounded symbols `r` and `g` with `f * r = g` almost everywhere for `P.diag x` give
+graph points of the full spectral integral: `(r(P) x, g(P) x) ∈ graph(f(P))`. -/
+theorem integral_mem_graph_spectralIntegral_of_ae_mul_eq (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) (r g : BoundedBorelFunction X)
-    (hfg : ∀ t, f t * r t = g t) (x : H) :
+    (x : H) (hfg : f * ⇑r =ᵐ[P.diag x] ⇑g) :
     (P.integral r x, P.integral g x) ∈ (P.spectralIntegral f hf).graph := by
   have hr : x ∈ (P.spectralIntegral r r.measurable).domain :=
     P.mem_spectralIntegral_domain_of_ae_eq_boundedBorelFunction (g := r) r.measurable
       (Eventually.of_forall fun _ ↦ rfl)
-  have hprod : f * ⇑r =ᵐ[P.diag x] g := Eventually.of_forall hfg
+  have hprod : f * ⇑r =ᵐ[P.diag x] g := hfg
   have hx : x ∈ (P.spectralIntegral (f * ⇑r) (hf.mul r.measurable)).domain :=
     P.mem_spectralIntegral_domain_of_ae_eq_boundedBorelFunction
       (hf.mul r.measurable) hprod

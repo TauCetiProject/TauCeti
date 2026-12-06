@@ -53,8 +53,8 @@ theorem _root_.IsSelfAdjoint.eq_spectralPVM_of_coordinate {A : H →ₗ.[ℂ] H}
       exact hz.ne' hi
     field_simp [hd]
     ring
-  have hp := P.integral_mem_graph_spectralIntegral_of_mul_eq
-    Complex.continuous_ofReal.measurable r g hfg x
+  have hp := P.integral_mem_graph_spectralIntegral_of_ae_mul_eq
+    Complex.continuous_ofReal.measurable r g x (Eventually.of_forall hfg)
   rw [hcoord] at hp
   have hm := mem_domain_of_mem_graph hp
   have hv : A ⟨P.integral r x, hm⟩ = z • P.integral r x - x := by
