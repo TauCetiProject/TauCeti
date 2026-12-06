@@ -40,7 +40,7 @@ theorem denseRange_toGraphSpace_adjointComp (T : E →ₗ.[𝕜] F) (hT : T.IsCl
     (hd : Dense (T.domain : Set E)) :
     DenseRange (fun x : T.adjointComp.domain ↦
       T.toGraphSpace ⟨x, T.adjointComp_domain_le x.property⟩) := by
-  letI : CompleteSpace T.graphSpace := hT.completeSpace_graphSpace
+  let : CompleteSpace T.graphSpace := hT.completeSpace_graphSpace
   let J : T.adjointComp.domain →ₗ[𝕜] T.graphSpace :=
     T.toGraphSpace.toLinearMap.comp (Submodule.inclusion T.adjointComp_domain_le)
   change Dense (J.range : Set T.graphSpace)
@@ -50,10 +50,13 @@ theorem denseRange_toGraphSpace_adjointComp (T : E →ₗ.[𝕜] F) (hT : T.IsCl
   let u : T.domain := T.toGraphSpace.symm g
   have hgu : g = T.toGraphSpace u := (T.toGraphSpace.apply_symm_apply g).symm
   obtain ⟨x, hx⟩ := T.surjective_add_adjointComp hT hd (u : E)
+  change (x : E) + T.adjointComp x = (u : E) at hx
   have hinner : ⟪J x, g⟫_𝕜 = 0 := hg (J x) (LinearMap.mem_range_self J x)
   change ⟪T.toGraphSpace ⟨x, T.adjointComp_domain_le x.property⟩, g⟫_𝕜 = 0 at hinner
   rw [hgu, T.inner_toGraphSpace, ← inner_adjointComp (T := T) hd x u.property,
-    ← inner_add_left, hx] at hinner
+    ← inner_add_left] at hinner
+  change ⟪(x : E) + T.adjointComp x, (u : E)⟫_𝕜 = 0 at hinner
+  rw [hx] at hinner
   have hu : u = 0 := Subtype.ext (inner_self_eq_zero.mp hinner)
   rw [hgu, hu, map_zero]
 
