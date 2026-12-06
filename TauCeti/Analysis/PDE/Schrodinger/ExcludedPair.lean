@@ -108,17 +108,12 @@ private theorem memLp_gaussianAt (a : E) : MemLp (gaussianAt a) 2 := by
 /-- The Fourier transform of `exp(-π ‖x - a‖²)` is `exp(-2πi⟪a, ξ⟫) exp(-π ‖ξ‖²)`. -/
 private theorem fourier_gaussianAt (a ξ : E) :
     𝓕 (gaussianAt a) ξ = cexp (-(2 * π * I * ⟪a, ξ⟫)) * cexp (-π * ‖ξ‖ ^ 2) := by
-  have h0 := fourier_gaussian_innerProductSpace pi_re_pos ξ
-  rw [div_self (ofReal_ne_zero.2 pi_ne_zero), one_cpow, one_mul] at h0
-  unfold gaussianAt
-  rw [fourier_comp_sub_const (fun x : E ↦ cexp (-π * ‖x‖ ^ 2)), h0, Circle.smul_def,
+  rw [gaussianAt_eq, fourier_comp_sub_const, ← SchwartzMap.fourier_coe,
+    SchwartzMap.fourier_gaussian_pi, SchwartzMap.gaussian_apply, Circle.smul_def,
     Real.fourierChar_apply, smul_eq_mul]
-  congr 1
-  · congr 1
-    push_cast
-    ring
-  · congr 1
-    field_simp [ofReal_ne_zero.2 pi_ne_zero]
+  congr 2
+  push_cast
+  ring
 
 /-- The class in `L²` of the Gaussian centred at `a`. -/
 private def gaussianLp (a : E) : Lp ℂ 2 (volume : Measure E) :=
@@ -160,9 +155,8 @@ private theorem pairingKernel_zero (hE : finrank ℝ E = 2) {σ : ℝ} (hσ : 0 
     pairingKernel σ τ (0 : E) = ((2 + σ : ℝ) - 4 * π * τ * I)⁻¹ := by
   have h := GaussianFourier.integral_cexp_neg_mul_sq_norm (V := E) (re_pi_mul_pos hσ τ)
   simp only [pairingKernel, inner_zero_left, ofReal_zero, mul_zero, add_zero]
-  rw [h, hE]
-  norm_num
-  rw [div_mul_eq_div_div, div_self (ofReal_ne_zero.2 pi_ne_zero), one_div]
+  rw [h, hE, Nat.cast_ofNat, div_self two_ne_zero, cpow_one, div_mul_eq_div_div,
+    div_self (ofReal_ne_zero.2 pi_ne_zero), one_div]
 
 /-- The pairing of a Schrödinger evolution of a translated Gaussian with another translated
 Gaussian. -/
@@ -257,10 +251,6 @@ private theorem norm_pairingKernel_le (τ : ℝ) (z : E) : ‖pairingKernel 0 τ
   refine Real.rpow_le_one (by positivity) ?_ (by positivity)
   rw [div_le_one (by positivity)]
   nlinarith [pi_pos]
-
-private theorem inner_gaussianLp (a b : E) :
-    ⟪gaussianLp a, gaussianLp b⟫_ℂ = pairingKernel 0 0 (a - b) := by
-  simpa [schrodingerPropagator_def] using inner_schrodingerPropagator_gaussianLp 0 a b
 
 /-- The Gaussian centred at `a` is the translate of the one centred at `0`. -/
 private theorem gaussianLp_eq_vadd (a : E) :
@@ -369,8 +359,11 @@ private theorem sum_stepTaken {N : ℕ} {s : ℝ} (hs : 0 ≤ s) (hsN : s < N) :
 private theorem sq_stepTaken_sub {N : ℕ} (j : Fin N) {s t : ℝ} (hst : s ≤ t) :
     (stepTaken j s - stepTaken j t) ^ 2 = stepTaken j t - stepTaken j s := by
   unfold stepTaken
-  split_ifs with h₁ h₂ h₂ <;> norm_num
-  linarith
+  split_ifs with h₁ h₂ h₂
+  · norm_num
+  · exact absurd (h₁.trans hst) h₂
+  · norm_num
+  · norm_num
 
 /-- The squared length `∑ⱼ (cⱼ(s) - cⱼ(t))²` of the displacement between two times of `[0, N)`
 differs from `|t - s|` by less than one. -/
@@ -406,9 +399,9 @@ private theorem one_div_le_re_inv {σ τ : ℝ} (hσ : 0 ≤ σ) (h : |(σ - |τ
   have hA' : A ≤ 2 * π * (|τ| + 2) := by nlinarith
   have hre : (((A : ℝ) : ℂ) - 4 * π * τ * I)⁻¹.re = A / (A ^ 2 + (4 * π * τ) ^ 2) := by
     rw [inv_re, normSq_apply]
-    simp only [sub_re, sub_im, ofReal_re, ofReal_im, mul_re, mul_im, I_re, I_im]
-    norm_num
-    ring_nf
+    simp only [sub_re, sub_im, ofReal_re, ofReal_im, mul_re, mul_im, I_re, I_im, re_ofNat,
+      im_ofNat]
+    ring
   rw [hre, div_le_div_iff₀ (by positivity) (by positivity)]
   have hsq : (4 * π * τ) ^ 2 = 16 * π ^ 2 * |τ| ^ 2 := by rw [sq_abs]; ring
   rw [hsq]
@@ -440,6 +433,15 @@ private theorem integrable_pairingKernel_walk {N : ℕ} {μ : Measure (ℝ × �
     ((continuous_pairingKernel.measurable.comp (h3.prodMk (h1.sub h2))).aestronglyMeasurable)
     (ae_of_all _ fun _ ↦ norm_pairingKernel_le _ _)
 
+private theorem integrable_pairingKernel_displacementVariance {N : ℕ} {μ : Measure (ℝ × ℝ)}
+    [IsFiniteMeasure μ] :
+    Integrable (fun p ↦ pairingKernel (2 * π * displacementVariance (N := N) p) (p.2 - p.1)
+      (0 : E)) μ := by
+  refine (integrable_pairingKernel_walk (E := E) (N := N) (μ := μ)).integral_prod_right.congr
+    (ae_of_all _ fun p ↦ ?_)
+  simp only [Function.uncurry_apply_pair, walk_sub_walk, integral_pairingKernel_sum_smul,
+    displacementVariance]
+
 /-- The mean over the random walk of the double integral of the pairing kernel. -/
 private theorem integral_re_integral_pairingKernel_walk {N : ℕ} {μ : Measure (ℝ × ℝ)}
     [IsFiniteMeasure μ] :
@@ -447,22 +449,31 @@ private theorem integral_re_integral_pairingKernel_walk {N : ℕ} {μ : Measure 
         ∂(Measure.pi fun _ : Fin N ↦ stdGaussian E) =
       ∫ p, re (pairingKernel (2 * π * displacementVariance (N := N) p) (p.2 - p.1) (0 : E)) ∂μ := by
   have hint := integrable_pairingKernel_walk (E := E) (N := N) (μ := μ)
-  have hswap := integral_integral_swap hint
-  simp_rw [walk_sub_walk, integral_pairingKernel_sum_smul] at hswap
-  have h1 := integral_re (𝕜 := ℂ) hint.integral_prod_left
-  have h2 := integral_re (𝕜 := ℂ) hint.integral_prod_right
-  simp only [RCLike.re_to_complex, Function.uncurry_apply_pair] at h1 h2
-  simp_rw [walk_sub_walk, integral_pairingKernel_sum_smul] at h2
-  rw [h1]
-  simp_rw [walk_sub_walk]
-  rw [hswap, ← h2]
-  simp only [displacementVariance]
+  calc ∫ y, re (∫ p, pairingKernel 0 (p.2 - p.1) (walk y p.1 - walk y p.2) ∂μ)
+        ∂(Measure.pi fun _ : Fin N ↦ stdGaussian E)
+      = re (∫ y, ∫ p, pairingKernel 0 (p.2 - p.1) (walk y p.1 - walk y p.2) ∂μ
+          ∂(Measure.pi fun _ : Fin N ↦ stdGaussian E)) :=
+        integral_re (𝕜 := ℂ) hint.integral_prod_left
+    _ = re (∫ p, ∫ y, pairingKernel 0 (p.2 - p.1) (walk y p.1 - walk y p.2)
+          ∂(Measure.pi fun _ : Fin N ↦ stdGaussian E) ∂μ) := by
+        rw [integral_integral_swap hint]
+    _ = re (∫ p, pairingKernel (2 * π * displacementVariance (N := N) p) (p.2 - p.1) (0 : E)
+          ∂μ) := by
+        simp only [walk_sub_walk, integral_pairingKernel_sum_smul, displacementVariance]
+    _ = _ := (integral_re (𝕜 := ℂ) integrable_pairingKernel_displacementVariance).symm
 
 /-! ### The logarithmic divergence -/
 
 private theorem continuous_one_div_abs_sub_add_two :
     Continuous fun p : ℝ × ℝ ↦ 1 / (|p.2 - p.1| + 2) :=
   continuous_const.div (by fun_prop) fun p ↦ by positivity
+
+private theorem integrable_one_div_abs_sub_add_two {μ : Measure (ℝ × ℝ)} [IsFiniteMeasure μ] :
+    Integrable (fun p : ℝ × ℝ ↦ 1 / (|p.2 - p.1| + 2)) μ := by
+  refine Integrable.mono' (integrable_const (1 : ℝ))
+    continuous_one_div_abs_sub_add_two.aestronglyMeasurable (ae_of_all _ fun p ↦ ?_)
+  rw [Real.norm_of_nonneg (by positivity), div_le_one (by positivity)]
+  linarith [abs_nonneg (p.2 - p.1)]
 
 private theorem log_le_setIntegral_one_div_abs_sub_add_two {N : ℕ} {s : ℝ}
     (hs : s ∈ Set.Ico (0 : ℝ) N) :
@@ -487,11 +498,8 @@ private theorem le_integral_one_div_abs_sub_add_two (N : ℕ) :
     N / 2 * Real.log (N / 4 + 1) ≤ ∫ p, 1 / (|p.2 - p.1| + 2) ∂
       ((volume.restrict (Set.Ico (0 : ℝ) N)).prod (volume.restrict (Set.Ico (0 : ℝ) N))) := by
   have hf : Integrable (fun p : ℝ × ℝ ↦ 1 / (|p.2 - p.1| + 2))
-      ((volume.restrict (Set.Ico (0 : ℝ) N)).prod (volume.restrict (Set.Ico (0 : ℝ) N))) := by
-    refine Integrable.mono' (integrable_const (1 : ℝ))
-      continuous_one_div_abs_sub_add_two.aestronglyMeasurable (ae_of_all _ fun p ↦ ?_)
-    rw [Real.norm_of_nonneg (by positivity), div_le_one (by positivity)]
-    linarith [abs_nonneg (p.2 - p.1)]
+      ((volume.restrict (Set.Ico (0 : ℝ) N)).prod (volume.restrict (Set.Ico (0 : ℝ) N))) :=
+    integrable_one_div_abs_sub_add_two
   have hin : IntegrableOn (fun s ↦ ∫ t in Set.Ico (0 : ℝ) N, 1 / (|t - s| + 2))
       (Set.Ico (0 : ℝ) N) := hf.integral_prod_left
   have hN : (0 : ℝ) ≤ N := Nat.cast_nonneg N
@@ -511,15 +519,6 @@ private theorem le_integral_one_div_abs_sub_add_two (N : ℕ) :
 
 /-! ### Assembly -/
 
-private theorem integrable_pairingKernel_displacementVariance {N : ℕ} {μ : Measure (ℝ × ℝ)}
-    [IsFiniteMeasure μ] :
-    Integrable (fun p ↦ pairingKernel (2 * π * displacementVariance (N := N) p) (p.2 - p.1)
-      (0 : E)) μ := by
-  refine (integrable_pairingKernel_walk (E := E) (N := N) (μ := μ)).integral_prod_right.congr
-    (ae_of_all _ fun p ↦ ?_)
-  simp only [Function.uncurry_apply_pair, walk_sub_walk, integral_pairingKernel_sum_smul,
-    displacementVariance]
-
 /-- The mean over the walk of `‖∫ S(-s) F(s) ds‖²` grows like `N log N`. -/
 private theorem le_integral_norm_integral_schrodingerPropagator_walkForcing_sq
     (hE : finrank ℝ E = 2) (N : ℕ) :
@@ -532,14 +531,8 @@ private theorem le_integral_norm_integral_schrodingerPropagator_walkForcing_sq
   refine (mul_le_mul_of_nonneg_left (le_integral_one_div_abs_sub_add_two N)
     (by positivity)).trans ?_
   rw [← integral_const_mul]
-  refine integral_mono_ae ?_ (integrable_pairingKernel_displacementVariance.re) ?_
-  · refine Integrable.mono' (integrable_const (1 / (40 * π ^ 2) : ℝ))
-      (continuous_const.mul continuous_one_div_abs_sub_add_two).aestronglyMeasurable
-      (ae_of_all _ fun p ↦ ?_)
-    rw [Real.norm_of_nonneg (by positivity)]
-    refine mul_le_of_le_one_right (by positivity) ?_
-    rw [div_le_one (by positivity)]
-    linarith [abs_nonneg (p.2 - p.1)]
+  refine integral_mono_ae (integrable_one_div_abs_sub_add_two.const_mul _)
+    integrable_pairingKernel_displacementVariance.re ?_
   rw [Measure.prod_restrict]
   filter_upwards [ae_restrict_mem (measurableSet_Ico.prod measurableSet_Ico)] with p hp
   rw [pairingKernel_zero hE (by unfold displacementVariance; positivity), one_div_mul_one_div]
