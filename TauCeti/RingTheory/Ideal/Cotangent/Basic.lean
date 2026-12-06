@@ -154,78 +154,6 @@ theorem finite_cotangent_ker [IsNoetherianRing A] (f : A →ₐ[R] S) (hf : Func
 
 end
 
-section KerSquareMul
-
-variable {A R B : Type*} [CommRing A] [CommRing R] [CommRing B] [Algebra A R] [Algebra A B]
-
-section Mul
-
-variable (θ : R →ₐ[A] B) (hθ : Function.Surjective θ) (μ : R) (hμ : θ μ = 0)
-
-/-- For surjective `θ : R →ₐ[A] B` and `μ ∈ ker θ`, the map `B →+ R ⧸ (ker θ)²`, `θ x ↦ ⟦μ * x⟧`. -/
-noncomputable def kerSquareMul : B →+ R ⧸ RingHom.ker (θ : R →+* B) ^ 2 :=
-  θ.toAddMonoidHom.liftOfSurjective hθ
-    ⟨(Ideal.Quotient.mkₐ A (RingHom.ker (θ : R →+* B) ^ 2)).toAddMonoidHom.comp
-      (AddMonoidHom.mulLeft μ), fun _ hx ↦ by
-      rw [AddMonoidHom.mem_ker]
-      exact Ideal.Quotient.eq_zero_iff_mem.mpr
-        (pow_two (RingHom.ker (θ : R →+* B)) ▸ Ideal.mul_mem_mul (RingHom.mem_ker.mpr hμ)
-          (RingHom.mem_ker.mpr hx))⟩
-
-@[simp]
-theorem kerSquareMul_apply (x : R) :
-    θ.kerSquareMul hθ μ hμ (θ x) = Ideal.Quotient.mk _ (μ * x) :=
-  AddMonoidHom.liftOfRightInverse_comp_apply ..
-
--- Cannot be `@[simp]` for the same reason as `AlgHom.kerSquareLift_mk`: `RingHom.ker θ.toRingHom`
--- in the type of `AlgHom.kerSquareLift` simplifies via `AlgHom.toRingHom_eq_coe`, failing `simpNF`.
-/-- The image of `kerSquareMul` lies in the kernel of `AlgHom.kerSquareLift`. -/
-theorem kerSquareLift_kerSquareMul (t : B) :
-    θ.kerSquareLift (θ.kerSquareMul hθ μ hμ t) = 0 := by
-  obtain ⟨x, rfl⟩ := hθ t
-  rw [kerSquareMul_apply]
-  exact (AlgHom.kerSquareLift_mk θ (μ * x)).trans (by rw [map_mul, hμ, zero_mul])
-
-/-- Multiplication in `R ⧸ (ker θ)²` acts on `kerSquareMul` through `AlgHom.kerSquareLift`. -/
-@[simp]
-theorem mul_kerSquareMul (b : R ⧸ RingHom.ker (θ : R →+* B) ^ 2) (t : B) :
-    b * θ.kerSquareMul hθ μ hμ t = θ.kerSquareMul hθ μ hμ (θ.kerSquareLift b * t) := by
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective b
-  obtain ⟨y, rfl⟩ := hθ t
-  have hx : θ.kerSquareLift (Ideal.Quotient.mk (RingHom.ker (θ : R →+* B) ^ 2) x) = θ x :=
-    AlgHom.kerSquareLift_mk θ x
-  rw [hx, ← map_mul, kerSquareMul_apply, kerSquareMul_apply, ← map_mul, mul_left_comm]
-
-end Mul
-
-/-- If `ker θ = (ξ)`, then `θ` annihilates every multiple `ξ * τ`. -/
-theorem map_mul_eq_zero_of_ker_eq_span {θ : R →ₐ[A] B} {ξ : R}
-    (hker : RingHom.ker θ = Ideal.span {ξ}) (τ : R) : θ (ξ * τ) = 0 := by
-  rw [map_mul, RingHom.mem_ker.mp (hker.symm ▸ Ideal.mem_span_singleton_self ξ), zero_mul]
-
-/-- When `ker θ = (ξ)` with `ξ` regular, `ξ * x` and `ξ * y` have the same image in
-`R ⧸ (ker θ)²` if and only if `θ x = θ y`. -/
-theorem mk_mul_eq_mk_mul_iff {θ : R →ₐ[A] B} {ξ : R}
-    (hker : RingHom.ker θ = Ideal.span {ξ}) (hξ : IsRegular ξ) (x y : R) :
-    Ideal.Quotient.mk (RingHom.ker (θ : R →+* B) ^ 2) (ξ * x) =
-      Ideal.Quotient.mk _ (ξ * y) ↔ θ x = θ y := by
-  have hsub : Ideal.Quotient.mk (RingHom.ker (θ : R →+* B) ^ 2) (ξ * x) =
-      Ideal.Quotient.mk _ (ξ * y) ↔ ξ ∣ x - y := by
-    rw [Ideal.Quotient.eq, RingHom.ker_coe_toRingHom, hker, Ideal.span_singleton_pow,
-      Ideal.mem_span_singleton, pow_two, ← mul_sub, hξ.left.dvd_cancel_left]
-  rw [hsub, ← Ideal.mem_span_singleton, ← hker, RingHom.mem_ker, map_sub, sub_eq_zero]
-
-/-- When `ker θ = (ξ)` with `ξ` regular, `kerSquareMul` for `ξ * τ` sends `a` to the class of
-`ξ * y` if and only if `θ τ * a = θ y`. -/
-theorem kerSquareMul_eq_mk_mul_iff {θ : R →ₐ[A] B} (hθ : Function.Surjective θ) {ξ τ : R}
-    (hker : RingHom.ker θ = Ideal.span {ξ}) (hξ : IsRegular ξ) (y : R) (a : B) :
-    θ.kerSquareMul hθ (ξ * τ) (θ.map_mul_eq_zero_of_ker_eq_span hker τ) a =
-      Ideal.Quotient.mk _ (ξ * y) ↔ θ τ * a = θ y := by
-  obtain ⟨x, rfl⟩ := hθ a
-  rw [kerSquareMul_apply, mul_assoc, mk_mul_eq_mk_mul_iff hker hξ, map_mul]
-
-end KerSquareMul
-
 end AlgHom
 
 namespace RingHom
@@ -243,9 +171,11 @@ variable (π : B →+* T) (hπ : Function.Surjective π) (hsq : RingHom.ker π ^
 additive map `T →+ B` sending `π x ↦ μ * x`. -/
 noncomputable def squareZeroMul : T →+ B :=
   π.toAddMonoidHom.liftOfSurjective hπ
-    ⟨AddMonoidHom.mulLeft μ, fun _ hx ↦ Ideal.mem_bot.mp <|
-      hsq ▸ pow_two (RingHom.ker π) ▸
-        Ideal.mul_mem_mul (RingHom.mem_ker.mpr hμ) (RingHom.mem_ker.mpr hx)⟩
+    ⟨AddMonoidHom.mulLeft μ, fun x hx ↦ by
+      rw [AddMonoidHom.mem_ker] at hx
+      rw [AddMonoidHom.mem_ker, AddMonoidHom.coe_mulLeft]
+      have h := Ideal.mul_mem_mul (RingHom.mem_ker.mpr hμ) ((RingHom.mem_ker (f := π)).mpr hx)
+      rwa [← pow_two, hsq, Ideal.mem_bot] at h⟩
 
 @[simp]
 theorem squareZeroMul_apply (x : B) :
@@ -280,3 +210,80 @@ theorem squareZeroMul_eq_of_eq_mul (π : B →+* T) (hπ : Function.Surjective �
 end SquareZeroMul
 
 end RingHom
+
+namespace AlgHom
+
+section KerSquareMul
+
+variable {A R B : Type*} [CommRing A] [CommRing R] [CommRing B] [Algebra A R] [Algebra A B]
+
+section Mul
+
+variable (θ : R →ₐ[A] B) (hθ : Function.Surjective θ) (μ : R) (hμ : θ μ = 0)
+
+/-- For surjective `θ : R →ₐ[A] B` and `μ ∈ ker θ`, the map `B →+ R ⧸ (ker θ)²`, `θ x ↦ ⟦μ * x⟧`. -/
+noncomputable def kerSquareMul : B →+ R ⧸ RingHom.ker (θ : R →+* B) ^ 2 :=
+  θ.kerSquareLift.toRingHom.squareZeroMul
+    (fun b ↦ let ⟨x, hx⟩ := hθ b; ⟨Ideal.Quotient.mk _ x, (AlgHom.kerSquareLift_mk θ x).trans hx⟩)
+    (by
+      rw [eq_bot_iff, pow_two (RingHom.ker θ.kerSquareLift.toRingHom), Ideal.mul_le]
+      intro a ha b hb
+      obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective a
+      obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective b
+      have ha' : θ x = 0 := (AlgHom.kerSquareLift_mk θ x).symm.trans (RingHom.mem_ker.mp ha)
+      have hb' : θ y = 0 := (AlgHom.kerSquareLift_mk θ y).symm.trans (RingHom.mem_ker.mp hb)
+      rw [Ideal.mem_bot, ← map_mul, Ideal.Quotient.eq_zero_iff_mem, pow_two]
+      exact Ideal.mul_mem_mul (RingHom.mem_ker.mpr ha') (RingHom.mem_ker.mpr hb'))
+    (Ideal.Quotient.mk _ μ)
+    ((AlgHom.kerSquareLift_mk θ μ).trans hμ)
+
+@[simp]
+theorem kerSquareMul_apply (x : R) :
+    θ.kerSquareMul hθ μ hμ (θ x) = Ideal.Quotient.mk _ (μ * x) := by
+  rw [← AlgHom.kerSquareLift_mk θ x]
+  exact (RingHom.squareZeroMul_apply _ _ _ _ _ (Ideal.Quotient.mk _ x)).trans (map_mul _ μ x).symm
+
+-- Cannot be `@[simp]` for the same reason as `AlgHom.kerSquareLift_mk`: `RingHom.ker θ.toRingHom`
+-- in the type of `AlgHom.kerSquareLift` simplifies via `AlgHom.toRingHom_eq_coe`, failing `simpNF`.
+/-- The image of `kerSquareMul` lies in the kernel of `AlgHom.kerSquareLift`. -/
+theorem kerSquareLift_kerSquareMul (t : B) :
+    θ.kerSquareLift (θ.kerSquareMul hθ μ hμ t) = 0 :=
+  RingHom.map_squareZeroMul _ _ _ _ _ t
+
+/-- Multiplication in `R ⧸ (ker θ)²` acts on `kerSquareMul` through `AlgHom.kerSquareLift`. -/
+@[simp]
+theorem mul_kerSquareMul (b : R ⧸ RingHom.ker (θ : R →+* B) ^ 2) (t : B) :
+    b * θ.kerSquareMul hθ μ hμ t = θ.kerSquareMul hθ μ hμ (θ.kerSquareLift b * t) :=
+  RingHom.mul_squareZeroMul _ _ _ _ _ b t
+
+end Mul
+
+/-- If `ker θ = (ξ)`, then `θ` annihilates every multiple `ξ * τ`. -/
+theorem map_mul_eq_zero_of_ker_eq_span {θ : R →ₐ[A] B} {ξ : R}
+    (hker : RingHom.ker θ = Ideal.span {ξ}) (τ : R) : θ (ξ * τ) = 0 := by
+  rw [map_mul, RingHom.mem_ker.mp (hker.symm ▸ Ideal.mem_span_singleton_self ξ), zero_mul]
+
+/-- When `ker θ = (ξ)` with `ξ` regular, `ξ * x` and `ξ * y` have the same image in
+`R ⧸ (ker θ)²` if and only if `θ x = θ y`. -/
+theorem mk_mul_eq_mk_mul_iff {θ : R →ₐ[A] B} {ξ : R}
+    (hker : RingHom.ker θ = Ideal.span {ξ}) (hξ : IsRegular ξ) (x y : R) :
+    Ideal.Quotient.mk (RingHom.ker (θ : R →+* B) ^ 2) (ξ * x) =
+      Ideal.Quotient.mk _ (ξ * y) ↔ θ x = θ y := by
+  have hsub : Ideal.Quotient.mk (RingHom.ker (θ : R →+* B) ^ 2) (ξ * x) =
+      Ideal.Quotient.mk _ (ξ * y) ↔ ξ ∣ x - y := by
+    rw [Ideal.Quotient.eq, RingHom.ker_coe_toRingHom, hker, Ideal.span_singleton_pow,
+      Ideal.mem_span_singleton, pow_two, ← mul_sub, hξ.left.dvd_cancel_left]
+  rw [hsub, ← Ideal.mem_span_singleton, ← hker, RingHom.mem_ker, map_sub, sub_eq_zero]
+
+/-- When `ker θ = (ξ)` with `ξ` regular, `kerSquareMul` for `ξ * τ` sends `a` to the class of
+`ξ * y` if and only if `θ τ * a = θ y`. -/
+theorem kerSquareMul_eq_mk_mul_iff {θ : R →ₐ[A] B} (hθ : Function.Surjective θ) {ξ τ : R}
+    (hker : RingHom.ker θ = Ideal.span {ξ}) (hξ : IsRegular ξ) (y : R) (a : B) :
+    θ.kerSquareMul hθ (ξ * τ) (θ.map_mul_eq_zero_of_ker_eq_span hker τ) a =
+      Ideal.Quotient.mk _ (ξ * y) ↔ θ τ * a = θ y := by
+  obtain ⟨x, rfl⟩ := hθ a
+  rw [kerSquareMul_apply, mul_assoc, mk_mul_eq_mk_mul_iff hker hξ, map_mul]
+
+end KerSquareMul
+
+end AlgHom
