@@ -222,17 +222,6 @@ theorem toContinuousMap_smoothSingularSubcomplexHomotopy_h_app {n : ℕ} (σ : S
     ← smoothSingularSubcomplexHomotopy_h_ι hf hg H hF hFH, NatTrans.comp_app,
     ConcreteCategory.comp_apply, Subfunctor.ι_app, TypeCat.ofHom_apply]
 
-/-- Two maps of simplicial sets into a smooth singular subcomplex are equal if they send every
-`n`-simplex to smooth simplices agreeing on `Δⁿ`. -/
-theorem smoothSingularSubcomplex_hom_ext {X : SSet.{u}}
-    {a b : X ⟶ (smoothSingularSubcomplex J N : SSet.{u})}
-    (h : ∀ (n : ℕ) (x : X _⦋n⦌) (y : fullSimplex n),
-      SmoothSimplex.toContinuousMap (a.app _ x) y = SmoothSimplex.toContinuousMap (b.app _ x) y) :
-    a = b := by
-  ext ⟨k⟩ x
-  induction k using SimplexCategory.rec with | _ n => ?_
-  exact congrArg Subtype.val (SmoothSimplex.ext (h n x))
-
 /-- **Naturality of the smooth prism.** Postcomposing a smooth homotopy `F` with a smooth map `φ`
 postcomposes the induced simplicial homotopy of smooth singular subcomplexes with the map of smooth
 singular subcomplexes induced by `φ`. -/

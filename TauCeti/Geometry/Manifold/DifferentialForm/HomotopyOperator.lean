@@ -666,17 +666,6 @@ theorem mextDeriv_homotopyOperator [IsManifold I 2 M] [CompleteSpace F]
   rw [← mextDeriv_homotopyOperator_add_homotopyOperator_mextDeriv hφ x, hclosed,
     homotopyOperator_zero, Pi.zero_apply, add_zero]
 
-/-- The slice at time `c` of the pullback of a form `θ` along a differentiable map
-`Φ : M × [0, 1] → N` is the pullback of `θ` along the map `Φ (·, c)` at that time. -/
-theorem mpullback_slice_mpullback {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
-    [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
-    [ChartedSpace H' N] {Φ : M × Icc (0 : ℝ) 1 → N} (hΦ : MDifferentiable (I.prod (𝓡∂ 1)) I' Φ)
-    {m : ℕ} (θ : RoughForm I' N F m) (c : Icc (0 : ℝ) 1) :
-    mpullback I (I.prod (𝓡∂ 1)) (fun x ↦ (x, c)) (mpullback (I.prod (𝓡∂ 1)) I' Φ θ) =
-      mpullback I I' (fun x ↦ Φ (x, c)) θ :=
-  -- `fun x ↦ Φ (x, c)` is `Φ ∘ fun x ↦ (x, c)` by definition of composition.
-  (mpullback_comp (mdifferentiable_id.prodMk mdifferentiable_const) hΦ θ).symm
-
 /-- **The homotopy formula.** Let `Φ : M × [0, 1] → N` be a `C²` map, a homotopy from
 `Φ (·, 0)` to `Φ (·, 1)`, between `C²` manifolds possibly with boundary or corners. For a `C¹`
 form `θ` on `N` with values in a Banach space, the operator `θ ↦ h (Φ^* θ)` is a cochain homotopy
@@ -786,12 +775,6 @@ theorem mextDeriv_homotopyOperator_homotopyOperator [IsManifold I 2 M] [Complete
   rw [hdL, homotopyOperator_sub hφ₁ hφ₀] at key
   rw [Pi.sub_apply, Pi.sub_apply, Pi.sub_apply, ← key, Pi.sub_apply]
   abel
-
-/-- The map `(x, t) ↦ (t, x)` from the cylinder `M × [x₀, x₁]` to `ℝ × M` is smooth. Composing a
-homotopy `F : ℝ × M → N` with it gives its restriction `Φ (x, t) = F (t, x)` to the cylinder. -/
-theorem contMDiff_subtypeVal_snd_prodMk_fst {n : WithTop ℕ∞} {x₀ x₁ : ℝ} [Fact (x₀ < x₁)] :
-    ContMDiff (I.prod (𝓡∂ 1)) (𝓘(ℝ).prod I) n fun p : M × Icc x₀ x₁ ↦ ((p.2 : ℝ), p.1) :=
-  (contMDiff_subtypeVal_Icc.comp contMDiff_snd).prodMk contMDiff_fst
 
 /-! ### The homotopy operator on smooth forms -/
 

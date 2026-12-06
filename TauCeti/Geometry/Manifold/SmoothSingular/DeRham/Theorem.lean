@@ -14,7 +14,7 @@ import TauCeti.AlgebraicTopology.Cohomology.Additivity.Basic
 import TauCeti.AlgebraicTopology.Cohomology.Point
 import TauCeti.Geometry.Manifold.ContMDiff.Contraction
 import TauCeti.Geometry.Manifold.DeRham.DisjointUnion
-import TauCeti.Geometry.Manifold.DifferentialForm.HomotopyOperator
+import TauCeti.Geometry.Manifold.Instances.Icc
 import TauCeti.Geometry.Manifold.Topology
 
 /-!
