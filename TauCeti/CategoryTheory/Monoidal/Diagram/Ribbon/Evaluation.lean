@@ -664,8 +664,12 @@ theorem ribbonEval_closeRight (I : S.couponSignature.Interpretation C) (c : S.Co
   have hmiddle (g : I.obj c ⟶ I.obj c) :
       g ⊗ₘ 𝟙 (I.obj c)ᘁ = g ▷ (I.obj c)ᘁ := by
     rw [MonoidalCategory.tensorHom_def, MonoidalCategory.whiskerLeft_id, Category.comp_id]
-  rw [hmiddle] at hm
-  exact hm.trans (rightTrace_def _).symm
+  have hscalar := congrArg
+    (fun k : I.obj c ⊗ (I.obj c)ᘁ ⟶ I.obj c ⊗ (I.obj c)ᘁ =>
+      η_ (I.obj c) (I.obj c)ᘁ ≫ k ≫
+        @ExactPairing.evaluation C _ _ (I.obj c)ᘁ (I.obj c)
+          (pivotalExactPairing (I.obj c))) (hmiddle (F.map f'))
+  exact hm.trans (hscalar.trans (rightTrace_def _).symm)
 
 omit [PivotalCategory C] in
 /-- The ribbon specialization uses the induced pivotal structure and preserves dual twists. -/
