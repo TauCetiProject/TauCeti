@@ -9,12 +9,13 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.Analysis.InnerProductSpace.Gram.Pair
 
 /-!
-# Robertson–Schrödinger uncertainty from the pair Gram defect
+# Robertson–Schrödinger uncertainty from the pair Gram determinant
 
-For two vectors `x`, `y` of a complex inner product space, expressing the pair Gram defect
-`TauCeti.gramDefect ℂ x y = ‖x‖² ‖y‖² - ‖⟪x, y⟫_ℂ‖²` in terms of the real and imaginary parts of
-`⟪x, y⟫_ℂ` yields the quadratic Robertson–Schrödinger uncertainty inequality and its linear
-consequence `|Im ⟪x, y⟫_ℂ| ≤ ‖x‖ ‖y‖`.
+For any two vectors `x`, `y` in a real or complex inner-product space, expanding `‖⟪x, y⟫_𝕜‖²`
+into `(re ⟪x, y⟫_𝕜)² + (im ⟪x, y⟫_𝕜)²` expresses the real part of `(Matrix.gram 𝕜 ![x, y]).det`
+as `‖x‖² ‖y‖² - ((re ⟪x, y⟫_𝕜)² + (im ⟪x, y⟫_𝕜)²)`. Nonnegativity of that Gram determinant
+gives the Robertson–Schrödinger inequality `(re ⟪x, y⟫_𝕜)² + (im ⟪x, y⟫_𝕜)² ≤ ‖x‖² ‖y‖²`, and
+saturation holds iff the real part of the Gram determinant vanishes.
 
 Adapted from `naype888-cloud/nava-robertson-schrodinger` (`D1_CauchyGramInequality` and
 `D2_Robertson`).
@@ -22,81 +23,36 @@ Adapted from `naype888-cloud/nava-robertson-schrodinger` (`D1_CauchyGramInequali
 
 public section
 
-noncomputable section
-
 namespace InnerProductSpace
 
 open scoped InnerProductSpace
 
 universe u
 
-variable {H : Type u} [SeminormedAddCommGroup H]
+variable {𝕜 : Type*} {H : Type u} [RCLike 𝕜] [SeminormedAddCommGroup H] [InnerProductSpace 𝕜 H]
 
-/-- The squared norm of a fluctuation vector. -/
-def varianceC (x : H) : ℝ := ‖x‖ ^ 2
+/-- The real part of the `2 × 2` Gram determinant of `(x, y)` equals
+`‖x‖² ‖y‖² - ((re ⟪x, y⟫_𝕜)² + (im ⟪x, y⟫_𝕜)²)`. -/
+theorem re_det_gram_fin_two_eq_norm_sq_sub (x y : H) :
+    RCLike.re (Matrix.gram 𝕜 ![x, y]).det =
+      ‖x‖ ^ 2 * ‖y‖ ^ 2 - (RCLike.re ⟪x, y⟫_𝕜 ^ 2 + RCLike.im ⟪x, y⟫_𝕜 ^ 2) := by
+  rw [Matrix.re_det_gram_fin_two, RCLike.norm_sq_eq_def]
+  ring
 
-@[simp]
-theorem varianceC_eq (x : H) : varianceC x = ‖x‖ ^ 2 := by
-  unfold varianceC
-  rfl
+/-- **Robertson–Schrödinger uncertainty.** For any two vectors `x`, `y` in a real or complex
+inner-product space, `(re ⟪x, y⟫_𝕜)² + (im ⟪x, y⟫_𝕜)² ≤ ‖x‖² ‖y‖²`. -/
+theorem sq_re_inner_add_sq_im_inner_le (x y : H) :
+    RCLike.re ⟪x, y⟫_𝕜 ^ 2 + RCLike.im ⟪x, y⟫_𝕜 ^ 2 ≤ ‖x‖ ^ 2 * ‖y‖ ^ 2 := by
+  have h := Matrix.re_det_gram_fin_two_nonneg (𝕜 := 𝕜) x y
+  rw [re_det_gram_fin_two_eq_norm_sq_sub] at h
+  linarith
 
-variable [InnerProductSpace ℂ H]
-
-/-- The real part of the inner product of two fluctuation vectors (covariance coordinate). -/
-def covarianceC (x y : H) : ℝ := (⟪x, y⟫_ℂ).re
-
-@[simp]
-theorem covarianceC_eq (x y : H) : covarianceC x y = (⟪x, y⟫_ℂ).re := by
-  unfold covarianceC
-  rfl
-
-/-- Twice the imaginary part of the inner product (commutator coordinate for operator
-fluctuations). -/
-def commutatorCoordinateC (x y : H) : ℝ := 2 * (⟪x, y⟫_ℂ).im
-
-@[simp]
-theorem commutatorCoordinateC_eq (x y : H) : commutatorCoordinateC x y = 2 * (⟪x, y⟫_ℂ).im := by
-  unfold commutatorCoordinateC
-  rfl
-
-/-- **Robertson–Schrödinger uncertainty.** Positivity of the Gram defect in real and imaginary
-coordinates: `cov² + (comm / 2)² ≤ varianceC x * varianceC y`. -/
-theorem robertsonSchrodinger (x y : H) :
-    covarianceC x y ^ 2 + (commutatorCoordinateC x y / 2) ^ 2 ≤
-      varianceC x * varianceC y := by
-  have hgram : 0 ≤ TauCeti.gramDefect ℂ x y := TauCeti.gramDefect_nonneg (𝕜 := ℂ) x y
-  have hnorm : ‖⟪x, y⟫_ℂ‖ ^ 2 = (⟪x, y⟫_ℂ).re ^ 2 + (⟪x, y⟫_ℂ).im ^ 2 := by
-    rw [Complex.sq_norm, Complex.normSq_apply]
-    ring
-  rw [TauCeti.gramDefect_def, sub_nonneg, hnorm] at hgram
-  simpa [covarianceC, commutatorCoordinateC, varianceC] using hgram
-
-/-- **Linear Robertson uncertainty**: `|Im ⟪x, y⟫_ℂ| ≤ ‖x‖ ‖y‖`. -/
-theorem abs_im_inner_le_norm_mul_norm (x y : H) :
-    |(⟪x, y⟫_ℂ).im| ≤ ‖x‖ * ‖y‖ :=
-  (Complex.abs_im_le_norm ⟪x, y⟫_ℂ).trans (norm_inner_le_norm x y)
-
-/-- Abstract Robertson–Schrödinger saturation. -/
-def RSSaturated (x y : H) : Prop :=
-  covarianceC x y ^ 2 + (commutatorCoordinateC x y / 2) ^ 2 =
-    varianceC x * varianceC y
-
-@[simp]
-theorem rsSaturated_iff (x y : H) :
-    RSSaturated x y ↔
-      covarianceC x y ^ 2 + (commutatorCoordinateC x y / 2) ^ 2 =
-        varianceC x * varianceC y := by
-  unfold RSSaturated
-  rfl
-
-/-- Robertson–Schrödinger is saturated iff the Gram defect vanishes. -/
-theorem robertsonSchrodinger_saturated_iff_gram_zero (x y : H) :
-    RSSaturated x y ↔ TauCeti.gramDefect ℂ x y = 0 := by
-  have hnorm : ‖⟪x, y⟫_ℂ‖ ^ 2 = (⟪x, y⟫_ℂ).re ^ 2 + (⟪x, y⟫_ℂ).im ^ 2 := by
-    rw [Complex.sq_norm, Complex.normSq_apply]
-    ring
-  simp only [RSSaturated, TauCeti.gramDefect_def, covarianceC, commutatorCoordinateC, varianceC]
-  rw [hnorm]
-  constructor <;> intro h <;> linarith
+/-- Saturation of the Robertson–Schrödinger inequality:
+`(re ⟪x, y⟫_𝕜)² + (im ⟪x, y⟫_𝕜)² = ‖x‖² ‖y‖²` iff the real part of the pair Gram determinant
+vanishes. -/
+theorem sq_re_inner_add_sq_im_inner_eq_iff (x y : H) :
+    RCLike.re ⟪x, y⟫_𝕜 ^ 2 + RCLike.im ⟪x, y⟫_𝕜 ^ 2 = ‖x‖ ^ 2 * ‖y‖ ^ 2 ↔
+      RCLike.re (Matrix.gram 𝕜 ![x, y]).det = 0 := by
+  rw [re_det_gram_fin_two_eq_norm_sq_sub, sub_eq_zero, eq_comm]
 
 end InnerProductSpace

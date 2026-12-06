@@ -28,6 +28,11 @@ determinant `‖u‖² ‖v‖² - ⟪u, v⟫²` of a pair is also differentiate
 A bilinear form `B = c ⟪·, ·⟫` has `(B(u, u) B(v, v) - B(u, v)²) / det Gram(u, v) = c²` on
 linearly independent pairs
 (`TauCeti.apply_self_mul_apply_self_sub_sq_div_det_gram_of_eq_mul_inner`).
+
+Over any `RCLike` scalar field `𝕜`, the real part of `(Matrix.gram 𝕜 ![u, v]).det` is
+`‖u‖² ‖v‖² - ‖⟪u, v⟫_𝕜‖²` (`Matrix.re_det_gram_fin_two`), which is nonnegative and vanishes iff
+Cauchy–Schwarz is saturated (adapted from `naype888-cloud/nava-robertson-schrodinger`,
+`D1_CauchyGramInequality`).
 -/
 
 public section
@@ -62,6 +67,48 @@ theorem real_det_gram_fin_two {E : Type*} [SeminormedAddCommGroup E] [InnerProdu
     (u v : E) :
     (gram ℝ ![u, v]).det = inner ℝ u u * inner ℝ v v - inner ℝ u v ^ 2 := by
   rw [det_gram_fin_two, real_inner_comm v u, pow_two]
+
+section RCLike
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- The Gram determinant of a pair in a real or complex inner-product space equals
+`‖u‖² ‖v‖² - ‖⟪u, v⟫_𝕜‖²` coerced into `𝕜`. -/
+theorem rclike_det_gram_fin_two (u v : E) :
+    (gram 𝕜 ![u, v]).det = ((‖u‖ ^ 2 * ‖v‖ ^ 2 - ‖⟪u, v⟫_𝕜‖ ^ 2 : ℝ) : 𝕜) := by
+  rw [det_gram_fin_two, inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K,
+    ← inner_conj_symm v u, mul_comm (⟪u, v⟫_𝕜), RCLike.conj_mul]
+  push_cast
+  ring
+
+/-- The real part of the Gram determinant of a pair in a real or complex inner-product space is
+`‖u‖² ‖v‖² - ‖⟪u, v⟫_𝕜‖²`. -/
+theorem re_det_gram_fin_two (u v : E) :
+    RCLike.re (gram 𝕜 ![u, v]).det = ‖u‖ ^ 2 * ‖v‖ ^ 2 - ‖⟪u, v⟫_𝕜‖ ^ 2 := by
+  rw [rclike_det_gram_fin_two, RCLike.ofReal_re]
+
+/-- **Cauchy–Schwarz as nonnegativity of the pair Gram determinant.** The real part of
+`(Matrix.gram 𝕜 ![u, v]).det` is nonnegative. -/
+theorem re_det_gram_fin_two_nonneg (u v : E) :
+    0 ≤ RCLike.re (gram 𝕜 ![u, v]).det := by
+  rw [re_det_gram_fin_two, sub_nonneg]
+  have hsq : ‖⟪u, v⟫_𝕜‖ ^ 2 ≤ (‖u‖ * ‖v‖) ^ 2 :=
+    pow_le_pow_left₀ (norm_nonneg _) (norm_inner_le_norm u v) 2
+  simpa [mul_pow] using hsq
+
+/-- Cauchy–Schwarz is saturated iff the real part of the pair Gram determinant vanishes. -/
+theorem re_det_gram_fin_two_eq_zero_iff (u v : E) :
+    RCLike.re (gram 𝕜 ![u, v]).det = 0 ↔ ‖⟪u, v⟫_𝕜‖ = ‖u‖ * ‖v‖ := by
+  rw [re_det_gram_fin_two, sub_eq_zero]
+  have hi : 0 ≤ ‖⟪u, v⟫_𝕜‖ := norm_nonneg _
+  have hp : 0 ≤ ‖u‖ * ‖v‖ := mul_nonneg (norm_nonneg _) (norm_nonneg _)
+  constructor
+  · intro h
+    nlinarith [hi, hp, norm_inner_le_norm (𝕜 := 𝕜) u v]
+  · intro heq
+    rw [heq, mul_pow]
+
+end RCLike
 
 end Matrix
 
@@ -111,44 +158,5 @@ theorem sq_sub_inner_sq_smul_add_smul (a b c d : ℝ) (q p : V) :
   ring
 
 end Seminormed
-
-section RCLike
-
-variable {𝕜 V : Type*} [RCLike 𝕜] [SeminormedAddCommGroup V] [InnerProductSpace 𝕜 V]
-
-/-- The Gram defect `‖u‖² ‖v‖² - ‖⟪u, v⟫_𝕜‖²` of two vectors in a real or complex
-inner-product space. -/
-noncomputable def gramDefect (𝕜 : Type*) {V : Type*} [RCLike 𝕜] [SeminormedAddCommGroup V]
-    [InnerProductSpace 𝕜 V] (u v : V) : ℝ :=
-  ‖u‖ ^ 2 * ‖v‖ ^ 2 - ‖⟪u, v⟫_𝕜‖ ^ 2
-
-@[simp]
-theorem gramDefect_def (u v : V) :
-    gramDefect 𝕜 u v = ‖u‖ ^ 2 * ‖v‖ ^ 2 - ‖⟪u, v⟫_𝕜‖ ^ 2 := by
-  unfold gramDefect
-  rfl
-
-/-- **Cauchy–Schwarz as a Gram defect.** The Gram defect of any pair is nonnegative. -/
-theorem gramDefect_nonneg (u v : V) : 0 ≤ gramDefect 𝕜 u v := by
-  rw [gramDefect_def]
-  apply sub_nonneg.mpr
-  have h := norm_inner_le_norm (𝕜 := 𝕜) u v
-  have hsq : ‖⟪u, v⟫_𝕜‖ ^ 2 ≤ (‖u‖ * ‖v‖) ^ 2 :=
-    pow_le_pow_left₀ (norm_nonneg _) h 2
-  simpa [mul_pow] using hsq
-
-/-- Cauchy–Schwarz is saturated iff the Gram defect vanishes. -/
-theorem gramDefect_eq_zero_iff (u v : V) :
-    gramDefect 𝕜 u v = 0 ↔ ‖⟪u, v⟫_𝕜‖ = ‖u‖ * ‖v‖ := by
-  rw [gramDefect_def, sub_eq_zero]
-  have hi : 0 ≤ ‖⟪u, v⟫_𝕜‖ := norm_nonneg _
-  have hp : 0 ≤ ‖u‖ * ‖v‖ := mul_nonneg (norm_nonneg _) (norm_nonneg _)
-  constructor
-  · intro h
-    nlinarith [hi, hp, norm_inner_le_norm (𝕜 := 𝕜) u v]
-  · intro heq
-    rw [heq, mul_pow]
-
-end RCLike
 
 end TauCeti
