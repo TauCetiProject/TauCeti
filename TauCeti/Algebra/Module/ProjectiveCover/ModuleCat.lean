@@ -115,7 +115,7 @@ theorem hasProjectiveCover_iff_exists_isProjectiveCover [Small.{v} R] (M : Modul
   rw [hasProjectiveCover_iff]
   refine ⟨fun ⟨_, π, hP, hπ⟩ ↦ ?_, fun ⟨P, hP⟩ ↦ ?_⟩
   · exact (isProjectiveCover_iff_projective_and_isEssentialEpi.2 ⟨hP, hπ⟩)
-      |>.exists_isProjectiveCover_comp_subtype fun x ↦ ⟨Finsupp.single x 1, by simp⟩
+      |>.exists_isProjectiveCover_comp_subtype (Finsupp.linearCombination_id_surjective R M)
   · -- The covering submodule lives in a larger universe; move the cover inside a projective
     -- presentation of `M` in `ModuleCat.{v} R`.
     have : Module.Projective R ↥(Projective.over M) :=

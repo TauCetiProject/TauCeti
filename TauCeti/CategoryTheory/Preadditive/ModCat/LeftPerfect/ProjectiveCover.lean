@@ -185,6 +185,6 @@ theorem IsLeftPerfectRing.exists_isProjectiveCover {A : Type u} [Ring A] [IsLeft
   have hM := IsProjectiveCover.comp (P := P) hP (g := u.toLinearMap) u.surjective
     (by simp)
   exact IsProjectiveCover.exists_isProjectiveCover_comp_subtype (P := P) hM
-    fun x ↦ ⟨Finsupp.single x 1, by simp⟩
+    (Finsupp.linearCombination_id_surjective A M)
 
 end TauCeti
