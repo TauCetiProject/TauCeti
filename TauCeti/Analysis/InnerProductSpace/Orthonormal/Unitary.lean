@@ -50,8 +50,9 @@ Lagrangian planes.
 
 * `ContinuousAlternatingMap.opNorm_le_iff_le_unitary`: a nonnegative `C` bounds the comass of a
   complex-linear form exactly when it bounds the norms of its values on unitary frames.
-* `ContinuousAlternatingMap.norm_apply_lt_of_inner_ne_zero`: on a frame of vectors of norm at most
-  one which is not unitary, a complex-linear form stays strictly below a positive bound on its
+* `ContinuousAlternatingMap.norm_apply_lt_of_inner_ne_zero`: on a frame `v` of vectors of norm at
+  most one with `⟪J vᵢ, vⱼ⟫ ≠ 0` for some `i` and `j` (in particular on any orthonormal frame
+  which is not unitary), a complex-linear form stays strictly below a positive bound on its
   comass.
 * `ContinuousAlternatingMap.norm_apply_eq_iff_forall_inner_eq_zero`: a complex-linear form of
   modulus `C > 0` on the unitary frames has modulus `C` on an orthonormal frame exactly when the
@@ -178,8 +179,8 @@ theorem norm_apply_lt_of_inner_ne_zero (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w�
   -- `‖u‖² = ‖vⱼ‖² - 2c² + c²‖vᵢ‖² ≤ 1 - c² < 1`.
   have hlt : ‖u‖ < 1 := by
     have hnorm : ‖u‖ ^ 2 = ‖v j‖ ^ 2 - 2 * c ^ 2 + c ^ 2 * ‖v i‖ ^ 2 := by
-      rw [norm_sub_sq_real, norm_smul, J.norm_apply hJ, real_inner_smul_right, real_inner_comm,
-        ← hc, Real.norm_eq_abs, mul_pow, sq_abs]
+      simp only [u, norm_sub_sq_real, norm_smul, J.norm_apply hJ, real_inner_smul_right,
+        real_inner_comm (J (v i)), ← hc, Real.norm_eq_abs, mul_pow, sq_abs]
       ring
     have hc2 : 0 < c ^ 2 := lt_of_le_of_ne (sq_nonneg c) (Ne.symm (pow_ne_zero 2 hij))
     have hvi : ‖v i‖ ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg _) (hv i)

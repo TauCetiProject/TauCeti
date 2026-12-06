@@ -41,7 +41,7 @@ Lagrangians of phase `θ`. Integrability of `J` and closedness of the Kähler fo
 
 On an orthonormal frame, `‖Ω_x v‖ = 1` holds exactly when the frame is unitary
 (`TauCeti.IsNormalizedHolomorphicVolumeForm.norm_apply_eq_one_iff`), since a complex-linear form
-stays strictly below its comass on orthonormal frames which are not unitary
+stays strictly below any positive bound on its comass on orthonormal frames which are not unitary
 (`ContinuousAlternatingMap.norm_apply_lt_of_inner_ne_zero`). Hence an orthonormal frame is
 calibrated by `Re (e^(-iθ) Ω)` exactly when it spans a Lagrangian plane, `Im (e^(-iθ) Ω)`
 vanishes on it, and `Re (e^(-iθ) Ω)` is positive on it. For an oriented immersion `f` of an
@@ -389,8 +389,7 @@ theorem isCalibratedImmersion_specialLagrangianForm_iff [NeZero n]
         Finset.sum_const_zero]
     · funext x
       ext c
-      rw [mpullback_apply, hdet x c, (hframe x).2.1, mul_zero, Pi.zero_apply,
-        FunLike.coe_zero, Pi.zero_apply]
+      simp [mpullback_apply, hdet x c, (hframe x).2.1]
     · have hval' := hval x
       rw [Function.comp_def] at hval' ⊢
       rw [hdet x c, hval', mul_one]
@@ -399,8 +398,7 @@ theorem isCalibratedImmersion_specialLagrangianForm_iff [NeZero n]
     refine (isCalibratedImmersion_iff_forall_orthonormal_basis g _ f hf hinj o).2
       fun x b hb horth ↦ (hΩ.specialLagrangianForm_apply_eq_one_iff hJ θ (f x) horth).2
         ⟨fun i j ↦ hlag x (b i) (b j), ?_, hpos x b hb⟩
-    have h := congrArg (fun φ : RoughForm I' N ℝ n ↦ φ x b) him
-    rwa [mpullback_apply, Pi.zero_apply, FunLike.coe_zero, Pi.zero_apply] at h
+    simpa [mpullback_apply] using congrArg (fun φ : RoughForm I' N ℝ n ↦ φ x b) him
 
 end Immersion
 
