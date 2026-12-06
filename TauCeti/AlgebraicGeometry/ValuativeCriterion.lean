@@ -29,9 +29,9 @@ ring maps out of the chart rings, as in the proof that the projective line is un
 In the other direction, let `f : X ⟶ Y` be universally closed and locally of finite type, with `Y`
 integral. A dominant section over the generic point gives a dominant section over an open
 neighbourhood of each point `y` whose local ring is a valuation ring. The proof uses the existence
-part of the criterion over `Spec 𝒪_{Y,y}` and then spreads out the lift. For a modification this
-shows that it is an isomorphism near every such point, for instance near every codimension-one
-point of a normal Noetherian target.
+part of the criterion over `Spec 𝒪_{Y,y}` and then spreads out the lift. For a modification with
+reduced source and integral target, this gives an isomorphism near every such point, including
+every codimension-one point when the target is normal and locally Noetherian.
 
 ## Main results
 

@@ -22,8 +22,9 @@ isomorphism over none of its open neighbourhoods.
 
 Over its iso locus a morphism induces isomorphisms of stalks, so it is quasi-finite at every point
 lying over it. Conversely, a separated morphism with reduced source is an isomorphism over every
-open over which it has a section with dense range; this is how one shows that a birational proper
-morphism is an isomorphism near a point once it has a section near that point.
+open over which it has a section with dense range. In particular, a proper birational morphism
+with reduced source is an isomorphism near a point if it has a section with dense range over an
+open neighbourhood of that point.
 
 ## Main definitions
 
