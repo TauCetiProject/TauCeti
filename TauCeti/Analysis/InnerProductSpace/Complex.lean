@@ -70,6 +70,9 @@ a finite Parseval frame `(vᵢ)` for the real inner product, such as a real orth
 * `TauCeti.apply_apply_eq_neg_of_isometry`: such an endomorphism squares to `-1`.
 * `TauCeti.sum_extendRCLike_innerₗ_smul_eq`: a Parseval frame `y = ∑ᵢ ⟪vᵢ, y⟫ vᵢ` for the real
   inner product gives `∑ᵢ ⟪vᵢ, y⟫_ℂ vᵢ = 2 y` for the complex pairings.
+* `TauCeti.abs_im_inner_le_norm_mul` and `TauCeti.abs_im_inner_eq_norm_mul_iff`: imaginary-part
+  Cauchy–Schwarz inequality `|Im ⟪u, v⟫_ℂ| ≤ ‖u‖ * ‖v‖` and its imaginary-proportionality equality
+  criterion.
 -/
 
 public section
@@ -334,18 +337,8 @@ theorem abs_im_inner_eq_norm_mul_iff {E : Type*} [NormedAddCommGroup E] [InnerPr
         rw [norm_inner_symm, mul_comm]
         exact le_antisymm (norm_inner_le_norm u v) (h ▸ Complex.abs_im_le_norm ⟪u, v⟫_ℂ)
       have hlin := ((norm_inner_eq_norm_tfae (𝕜 := ℂ) v u).out 1 2).mp hcs
-      have hre : (⟪u, v⟫_ℂ).re = 0 := by
-        have hsq : (⟪u, v⟫_ℂ).re ^ 2 + (⟪u, v⟫_ℂ).im ^ 2 = ‖⟪u, v⟫_ℂ‖ ^ 2 := by
-          rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
-          ring
-        have him2 : (⟪u, v⟫_ℂ).im ^ 2 = ‖u‖ ^ 2 * ‖v‖ ^ 2 := by
-          calc (⟪u, v⟫_ℂ).im ^ 2 = |(⟪u, v⟫_ℂ).im| ^ 2 := (sq_abs _).symm
-            _ = (‖u‖ * ‖v‖) ^ 2 := by rw [h]
-            _ = ‖u‖ ^ 2 * ‖v‖ ^ 2 := by ring
-        have hcs2 : ‖⟪u, v⟫_ℂ‖ ^ 2 = ‖u‖ ^ 2 * ‖v‖ ^ 2 := by
-          rw [norm_inner_symm] at hcs
-          rw [hcs, mul_comm, mul_pow]
-        exact sq_eq_zero_iff.mp (by nlinarith [hsq, him2, hcs2])
+      have hre : (⟪u, v⟫_ℂ).re = 0 :=
+        Complex.abs_im_eq_norm.mp (by rw [h, norm_inner_symm, mul_comm, ← hcs])
       refine ⟨-(⟪u, v⟫_ℂ).im / ‖v‖ ^ 2, ?_⟩
       have huv : ⟪u, v⟫_ℂ = Complex.I * ((⟪u, v⟫_ℂ).im : ℂ) := by
         apply Complex.ext <;> simp [hre]
