@@ -7,9 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Basis
 
-import Mathlib.Algebra.Module.Projective
-import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.RingTheory.Int.Basic
+import TauCeti.Algebra.Module.Torsion.FreeQuotient
 
 /-!
 # Integer dual functionals and additive-subgroup integrality for bideterminants
@@ -17,8 +16,9 @@ import Mathlib.RingTheory.Int.Basic
 Because `dualWeylModule ℤ N l` is saturated in `MvPolynomial (Fin N × Fin n) ℤ`
 (`TauCeti.DualWeylModule.isTorsionFree_quotient_dualWeylModule`), restricting to the finite union
 of supports of the standard bideterminants produces a saturated submodule of a finite free
-`ℤ`-module, hence a direct summand. Composing the resulting linear projection with the standard
-basis coordinates yields finite integer dual functionals on monomial coefficients
+`ℤ`-module, hence a direct summand (`TauCeti.exists_linearProj_of_isTorsionFree_quotient`).
+Composing the resulting linear projection with the standard basis coordinates yields finite integer
+dual functionals on monomial coefficients
 (`TauCeti.DualWeylModule.exists_int_dual_coeffs_bideterminant`).
 
 Consequently, over any commutative ring `R`, if an additive subgroup `A : AddSubgroup R` contains
@@ -66,38 +66,31 @@ theorem exists_int_dual_coeffs_bideterminant (N : ℕ) {n : ℕ} (μ : YoungDiag
     Fintype.linearCombination ℤ fun m : S => (monomial m.val 1 : MvPolynomial (Fin N × Fin n) ℤ)
   let D := dualWeylModule ℤ N fun s : Fin n => μ.rowLen s
   let P : Submodule ℤ (S → ℤ) := D.comap ι
-  -- 2. Transfer torsion-freeness from `ℤ[x] ⧸ D` to `(S → ℤ) ⧸ P` and split the quotient.
-  have hPker : LinearMap.ker (D.mkQ.comp ι) = P := by
-    rw [LinearMap.ker_comp, Submodule.ker_mkQ]
-  let g := P.liftQ (D.mkQ.comp ι) hPker.ge
+  -- 2. Pull back torsion-freeness from `ℤ[x] ⧸ D` to `(S → ℤ) ⧸ P` and obtain a linear projection.
   have : Module.IsTorsionFree ℤ (MvPolynomial (Fin N × Fin n) ℤ ⧸ D) :=
     isTorsionFree_quotient_dualWeylModule N _
-  have htf : Module.IsTorsionFree ℤ ((S → ℤ) ⧸ P) :=
-    (LinearMap.ker_eq_bot.mp (P.ker_liftQ_eq_bot' _ hPker.symm)).moduleIsTorsionFree g (map_smul g)
-  have : Module.Free ℤ ((S → ℤ) ⧸ P) := Module.free_of_finite_type_torsion_free'
-  obtain ⟨s, hs⟩ := LinearMap.exists_rightInverse_of_surjective P.mkQ (Submodule.range_mkQ P)
-  -- 3. Project `(S → ℤ)` onto `D` and read off standard-basis coordinates.
-  let proj : (S → ℤ) →ₗ[ℤ] D :=
-    (ι.comp (LinearMap.id - s.comp P.mkQ)).codRestrict D fun v =>
-      (Submodule.Quotient.mk_eq_zero P).mp <| by
-        simp [← Submodule.mkQ_apply, ← LinearMap.comp_apply P.mkQ, LinearMap.congr_fun hs]
-  let Ψ : (S → ℤ) →ₗ[ℤ] (BoundedSSYT N μ →₀ ℤ) := (standardBasis ℤ N hμ).repr.toLinearMap.comp proj
+  have : Module.IsTorsionFree ℤ ((S → ℤ) ⧸ P) := isTorsionFree_quotient_comap ι D
+  obtain ⟨p, hp⟩ := exists_linearProj_of_isTorsionFree_quotient P
+  -- 3. Compose the projection with `ι` and the standard-basis coordinates.
+  let Ψ : (S → ℤ) →ₗ[ℤ] (BoundedSSYT N μ →₀ ℤ) :=
+    (standardBasis ℤ N hμ).repr.toLinearMap.comp ((ι.restrict (fun _ hv => hv)).comp p)
   refine ⟨S, fun T m => if hm : m ∈ S then Ψ (Pi.single ⟨m, hm⟩ 1) T else 0, fun T U => ?_⟩
   let vU : S → ℤ := fun m => (bideterminant ℤ μ hμ (ssytFilling U)).coeff m.val
   have hιvU : ι vU = (standardBasis ℤ N hμ U : MvPolynomial (Fin N × Fin n) ℤ) := by
-    rw [coe_standardBasis]
+    rw [coe_standardBasis, Fintype.linearCombination_apply]
+    simp_rw [smul_monomial, smul_eq_mul, mul_one, vU]
+    rw [Finset.sum_coe_sort S
+      (fun m => monomial m ((bideterminant ℤ μ hμ (ssytFilling U)).coeff m))]
     conv_rhs => rw [(bideterminant ℤ μ hμ (ssytFilling U)).as_sum]
-    have h1 : ι vU = ∑ m ∈ S, monomial m ((bideterminant ℤ μ hμ (ssytFilling U)).coeff m) := by
-      simpa [ι, Fintype.linearCombination_apply, smul_monomial, vU] using Finset.sum_attach S
-        (fun m => monomial m ((bideterminant ℤ μ hμ (ssytFilling U)).coeff m))
-    exact h1.trans (Finset.sum_subset (Finset.subset_biUnion_of_mem _ (Finset.mem_univ U))
+    exact (Finset.sum_subset (Finset.subset_biUnion_of_mem _ (Finset.mem_univ U))
       fun m _ hm => by rw [notMem_support_iff.mp hm, map_zero]).symm
   have hΨvU : Ψ vU = Finsupp.single U 1 := by
     have hmem : vU ∈ P := by rw [Submodule.mem_comap, hιvU]; exact (standardBasis ℤ N hμ U).property
-    have hp : proj vU = standardBasis ℤ N hμ U :=
-      Subtype.ext (by simp [proj, (Submodule.Quotient.mk_eq_zero P).mpr hmem, hιvU])
-    simp [Ψ, hp]
-  have hT := congrArg (Finsupp.applyAddHom T) ((pi_eq_sum_univ' vU) ▸ hΨvU)
+    have hcod : ι.restrict (fun _ hv => hv) (p vU) = standardBasis ℤ N hμ U :=
+      Subtype.ext (by rw [hp vU hmem]; exact hιvU)
+    simp [Ψ, hcod]
+  rw [pi_eq_sum_univ' vU, map_sum] at hΨvU
+  have hT := congrArg (Finsupp.applyAddHom T) hΨvU
   simp only [map_sum, map_smul, Finsupp.applyAddHom_apply, Finsupp.smul_apply, smul_eq_mul,
     Finsupp.single_apply, eq_comm (a := U)] at hT
   exact (Finset.sum_attach S _).symm.trans <| (Finset.sum_congr rfl fun m _ => by
