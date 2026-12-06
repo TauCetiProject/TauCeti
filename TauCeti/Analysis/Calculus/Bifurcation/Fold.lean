@@ -21,6 +21,7 @@ import TauCeti.Analysis.Normed.Operator.Bordered
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.LinearAlgebra.LinearMap.Bordered
 import TauCeti.Topology.Algebra.Module.BilinearForm
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Topology.MetricSpace.Pseudo.Prod
 
 /-!
@@ -517,8 +518,7 @@ theorem exists_curve_apply_eq_zero (hdim : finrank ℝ F = finrank ℝ E)
     injective_fderiv_prod (hf.differentiableAt two_ne_zero) hker hφ ha hℓ
   exact exists_curve_of_isInvertible hf h0
     (ContinuousLinearMap.apply_eq_zero_of_ker_eq_span_singleton hker) hℓ
-    ⟨(LinearMap.linearEquivOfInjective D.toLinearMap hinj hdim').toContinuousLinearEquiv,
-      ContinuousLinearMap.ext fun _ ↦ by simp [D]⟩
+    ((ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq hdim').2 hinj)
 
 end Family
 
