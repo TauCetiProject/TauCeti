@@ -257,7 +257,7 @@ theorem summable_norm_appellF2Coeff_one_iff {x : ℂ} :
       ‖appellF2Coeff 1 1 1 1 1 q.1 q.2 * x ^ q.1 * x ^ q.2‖, two_mul, add_pow']
     refine Finset.sum_congr rfl fun q hq => ?_
     rw [Finset.mem_antidiagonal] at hq
-    rw [appellF2Coeff_one, norm_mul, norm_mul, norm_natCast, norm_pow, norm_pow, nsmul_eq_mul, hq]
+    simp only [appellF2Coeff_one, norm_mul, norm_natCast, norm_pow, nsmul_eq_mul, hq]
     ring
   simp only [hterm] at hk
   have ht := summable_geometric_iff_norm_lt_one.mp hk
