@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.DerivedCategory.RightDerivedFunctorPlus
 public import TauCeti.Algebra.Homology.DerivedCategory.Plus.SingleTriangle
-public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Homology
+public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.PlusHomology
 public import TauCeti.CategoryTheory.Abelian.RightDerived
 
 /-!
@@ -29,24 +28,13 @@ natural in morphisms of short exact sequences
 
 The construction goes through Mathlib's bounded below right derived functor
 `F.rightDerivedFunctorPlus : DerivedCategory.Plus C ⥤ DerivedCategory.Plus D`, which needs only
-enough injectives. Its cohomology on an object placed in degree `0` is the classical right
-derived functor, naturally in the object:
-`Hⁿ(RF⁺(X[0])) ≅ RⁿF(X)` (`CategoryTheory.Functor.rightDerivedFunctorPlusHomologyIso`). For this,
-the injective resolutions of objects, extended by zero to complexes indexed by `ℤ`, form a functor
-to the bounded below homotopy category; after localization it is identified with the single
-functor through the quasi-isomorphisms `X[0] ⟶ I`, and the comparison map `F(I) ⟶ RF⁺(I)` is an
-isomorphism on it because the terms of `I` are injective. A short exact sequence gives a
-distinguished triangle of single complexes in `DerivedCategory.Plus C`
-(`CategoryTheory.ShortComplex.ShortExact.plusSingleTriangle`), the triangulated functor
-`RF⁺` preserves it, and the connecting morphism is that of the long exact cohomology sequence of
-the image triangle
+enough injectives, and whose cohomology on an object placed in degree `0` is the classical right
+derived functor (`CategoryTheory.Functor.rightDerivedFunctorPlusHomologyIso`). A short exact
+sequence gives a distinguished triangle of single complexes in `DerivedCategory.Plus C`
+(`CategoryTheory.ShortComplex.ShortExact.plusSingleTriangle`), the triangulated functor `RF⁺`
+preserves it, and the connecting morphism is that of the long exact cohomology sequence of the
+image triangle
 (`CategoryTheory.Functor.rightDerivedFunctorPlusHomologyIso_hom_app_comp_rightDerivedδ`).
-
-The analogous comparison for the unbounded right derived functor, which needs K-injective
-resolutions of all complexes, is `CategoryTheory.Functor.rightDerivedFunctorHomologyIso`; this file
-reuses its natural quasi-isomorphisms `X[0] ⟶ I` into injective resolutions
-(`TauCeti.singleToInjectiveResolutions`) and its identification of the cohomology of `F(I)` with
-`RⁿF(X)` (`CategoryTheory.Functor.extendInjectiveResolutionsHomologyIso`).
 
 ## References
 
@@ -64,72 +52,13 @@ open CategoryTheory DerivedCategory Functor Pretriangulated
 universe w w' v v' u u'
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [EnoughInjectives C]
-
-namespace TauCeti
-
-variable (C) in
-/-- The injective resolutions of objects, extended by zero to complexes indexed by `ℤ`, as a
-functor to the bounded below homotopy category. -/
-private def injectiveResolutionsPlus : C ⥤ HomotopyCategory.Plus C :=
-  (HomotopyCategory.plus C).lift
-    (injectiveResolutions C ⋙ ComplexShape.embeddingUpNat.extendHomotopyFunctor C)
-    (fun X ↦ (HomotopyCategory.plus_quotient_obj_iff _).2
-      ⟨0, inferInstanceAs ((injectiveResolution X).cochainComplex.IsStrictlyGE 0)⟩)
-
-/-- The functor `TauCeti.injectiveResolutionsPlus C` is induced by the injective resolutions,
-extended by zero to complexes indexed by `ℤ`. -/
-private def injectiveResolutionsPlusCompιIso :
-    injectiveResolutionsPlus C ⋙ HomotopyCategory.Plus.ι C ≅
-      injectiveResolutions C ⋙ ComplexShape.embeddingUpNat.extendHomotopyFunctor C :=
-  ObjectProperty.liftCompιIso _ _ _
-
-private instance (X : C) (n : ℤ) : Injective (((injectiveResolutionsPlus C).obj X).obj.as.X n) :=
-  inferInstanceAs (Injective ((injectiveResolution X).cochainComplex.X n))
-
-variable [HasDerivedCategory.{w} C]
-
-variable (C) in
-/-- In the bounded below derived category, an object `X` placed in degree `0` is identified with
-its injective resolution, naturally in `X`, through the quasi-isomorphism `X[0] ⟶ I`. -/
-private def singleFunctorPlusIsoInjectiveResolutionsPlusCompQh :
-    Plus.singleFunctor C 0 ≅ injectiveResolutionsPlus C ⋙ Plus.Qh :=
-  ((DerivedCategory.TStructure.t (C := C)).plus.fullyFaithfulι.whiskeringRight C).preimageIso
-    (Plus.singleFunctorιIso C 0 ≪≫ singleFunctorIsoCompQ C 0 ≪≫
-      isoWhiskerLeft _ (quotientCompQhIso C).symm ≪≫
-      asIso (whiskerRight singleToInjectiveResolutions Qh) ≪≫
-      isoWhiskerRight (injectiveResolutionsPlusCompιIso (C := C)).symm Qh ≪≫
-      isoWhiskerLeft (injectiveResolutionsPlus C) (Plus.QhCompιIsoιCompQh C).symm)
-
-end TauCeti
+  {D : Type u'} [Category.{v'} D] [Abelian D] (F : C ⥤ D) [F.Additive]
 
 namespace CategoryTheory.Functor
 
-variable [HasDerivedCategory.{w} C] {D : Type u'} [Category.{v'} D] [Abelian D]
-  [HasDerivedCategory.{w'} D] (F : C ⥤ D) [F.Additive]
+section
 
-private instance : IsIso (whiskerLeft (TauCeti.injectiveResolutionsPlus C)
-    F.rightDerivedFunctorPlusUnith) :=
-  have (X : C) : IsIso ((whiskerLeft (TauCeti.injectiveResolutionsPlus C)
-      F.rightDerivedFunctorPlusUnith).app X) :=
-    inferInstanceAs (IsIso (F.rightDerivedFunctorPlusUnith.app _))
-  NatIso.isIso_of_isIso_app _
-
-/-- The cohomology of the bounded below right derived functor `RF⁺` on an object `X` placed in
-degree `0` is the classical right derived functor: `Hⁿ(RF⁺(X[0])) ≅ RⁿF(X)`, naturally in `X`. -/
-def rightDerivedFunctorPlusHomologyIso (n : ℕ) :
-    Plus.singleFunctor C 0 ⋙ F.rightDerivedFunctorPlus ⋙ Plus.homologyFunctor D n ≅
-      F.rightDerived n :=
-  isoWhiskerRight (TauCeti.singleFunctorPlusIsoInjectiveResolutionsPlusCompQh C)
-      (F.rightDerivedFunctorPlus ⋙ Plus.homologyFunctor D n) ≪≫
-    isoWhiskerRight (asIso (whiskerLeft (TauCeti.injectiveResolutionsPlus C)
-      F.rightDerivedFunctorPlusUnith)).symm (Plus.homologyFunctor D n) ≪≫
-    isoWhiskerLeft (TauCeti.injectiveResolutionsPlus C ⋙ F.mapHomotopyCategoryPlus)
-      (isoWhiskerRight (Plus.QhCompιIsoιCompQh D) (homologyFunctor D n)) ≪≫
-    isoWhiskerLeft (TauCeti.injectiveResolutionsPlus C)
-      (isoWhiskerRight F.mapHomotopyCategoryPlusCompι (Qh ⋙ homologyFunctor D n)) ≪≫
-    isoWhiskerRight (TauCeti.injectiveResolutionsPlusCompιIso (C := C))
-      (F.mapHomotopyCategory _ ⋙ Qh ⋙ homologyFunctor D n) ≪≫
-    F.extendInjectiveResolutionsHomologyIso n
+variable [HasDerivedCategory.{w} C] [HasDerivedCategory.{w'} D]
 
 variable {S : ShortComplex C} (hS : S.ShortExact)
 
@@ -139,7 +68,13 @@ private lemma mapTriangle_obj_plusSingleTriangle_distinguished :
 
 /-- The connecting morphism of the long exact cohomology sequence of the image under `RF⁺` of the
 triangle of single complexes of a short exact sequence, with source and target written as values
-of `Plus.singleFunctor C 0 ⋙ F.rightDerivedFunctorPlus ⋙ Plus.homologyFunctor D n`. -/
+of `Plus.singleFunctor C 0 ⋙ F.rightDerivedFunctorPlus ⋙ Plus.homologyFunctor D n`.
+
+This typechecks because Mathlib's shift sequence on `Plus.homologyFunctor D 0` is that of
+`Plus.ι ⋙ DerivedCategory.homologyFunctor D 0`, whose `n`th shift is by definition
+`Plus.ι ⋙ DerivedCategory.homologyFunctor D n`, that is `Plus.homologyFunctor D n`. The lemmas
+below use this definitional equality to read the exactness and naturality statements of
+`Functor.homologySequenceδ` in terms of `Plus.homologyFunctor D n`. -/
 private def plusHomologyδ (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) :
     (Plus.singleFunctor C 0 ⋙ F.rightDerivedFunctorPlus ⋙ Plus.homologyFunctor D n₀).obj S.X₃ ⟶
       (Plus.singleFunctor C 0 ⋙ F.rightDerivedFunctorPlus ⋙ Plus.homologyFunctor D n₁).obj
@@ -199,20 +134,6 @@ lemma comp_rightDerivedδ (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) :
   simp only [Functor.comp_map, reassoc_of% key, Limits.zero_comp,
     Limits.comp_zero]
 
-include hS in
-/-- Exactness of `RⁿF(X₁) ⟶ RⁿF(X₂) ⟶ RⁿF(X₃)`. -/
-lemma rightDerived_exact₂ (n : ℕ) :
-    (ShortComplex.mk ((F.rightDerived n).map S.f) ((F.rightDerived n).map S.g)
-      (by rw [← Functor.map_comp, S.zero, Functor.map_zero])).Exact :=
-  ShortComplex.exact_of_iso
-    (ShortComplex.isoMk ((F.rightDerivedFunctorPlusHomologyIso n).app S.X₁)
-      ((F.rightDerivedFunctorPlusHomologyIso n).app S.X₂)
-      ((F.rightDerivedFunctorPlusHomologyIso n).app S.X₃)
-      ((F.rightDerivedFunctorPlusHomologyIso n).hom.naturality S.f).symm
-      ((F.rightDerivedFunctorPlusHomologyIso n).hom.naturality S.g).symm)
-    ((Plus.homologyFunctor D 0).homologySequence_exact₂ _
-      (F.mapTriangle_obj_plusSingleTriangle_distinguished hS) n)
-
 /-- Exactness of `RⁿF(X₂) ⟶ RⁿF(X₃) ⟶ Rⁿ⁺¹F(X₁)`. -/
 lemma rightDerived_exact₃ (n₀ n₁ : ℕ) (h : n₀ + 1 = n₁) :
     (ShortComplex.mk _ _ (F.comp_rightDerivedδ hS n₀ n₁ h)).Exact :=
@@ -251,11 +172,32 @@ lemma rightDerivedδ_naturality {S₁ S₂ : ShortComplex C} (φ : S₁ ⟶ S₂
         (F.rightDerivedFunctorPlus.map ((Plus.singleFunctor C 0).map φ.τ₁)) :=
     (Plus.homologyFunctor D 0).homologySequenceδ_naturality
       (F.rightDerivedFunctorPlus.mapTriangle.map
-        (ShortComplex.ShortExact.plusSingleTriangle.map h₁ h₂ φ)) _ _ _
+        (ShortComplex.ShortExact.liftSingleTriangle.map _ _ h₁ h₂ φ)) _ _ _
   rw [← cancel_epi ((F.rightDerivedFunctorPlusHomologyIso n₀).hom.app S₁.X₃),
     ← (F.rightDerivedFunctorPlusHomologyIso n₀).hom.naturality_assoc φ.τ₃, rightDerivedδ,
     rightDerivedδ, Iso.hom_inv_id_app_assoc, Category.assoc, Iso.hom_inv_id_app_assoc,
     Category.assoc, ← (F.rightDerivedFunctorPlusHomologyIso n₁).hom.naturality φ.τ₁]
   simp only [Functor.comp_map, reassoc_of% key]
+
+end
+
+variable {S : ShortComplex C} (hS : S.ShortExact)
+
+include hS in
+/-- Exactness of `RⁿF(X₁) ⟶ RⁿF(X₂) ⟶ RⁿF(X₃)`. The statement involves no derived category; the
+proof uses Mathlib's standard construction of derived categories. -/
+lemma rightDerived_exact₂ (n : ℕ) :
+    (ShortComplex.mk ((F.rightDerived n).map S.f) ((F.rightDerived n).map S.g)
+      (by rw [← Functor.map_comp, S.zero, Functor.map_zero])).Exact := by
+  let := HasDerivedCategory.standard C
+  let := HasDerivedCategory.standard D
+  exact ShortComplex.exact_of_iso
+    (ShortComplex.isoMk ((F.rightDerivedFunctorPlusHomologyIso n).app S.X₁)
+      ((F.rightDerivedFunctorPlusHomologyIso n).app S.X₂)
+      ((F.rightDerivedFunctorPlusHomologyIso n).app S.X₃)
+      ((F.rightDerivedFunctorPlusHomologyIso n).hom.naturality S.f).symm
+      ((F.rightDerivedFunctorPlusHomologyIso n).hom.naturality S.g).symm)
+    ((Plus.homologyFunctor D 0).homologySequence_exact₂ _
+      (F.mapTriangle_obj_plusSingleTriangle_distinguished hS) n)
 
 end CategoryTheory.Functor
