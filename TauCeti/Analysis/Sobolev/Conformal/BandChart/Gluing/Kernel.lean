@@ -143,10 +143,7 @@ theorem endPreglue_apply (Tr : CylinderSobolev.H1 V →L[ℝ] ConformalSobolev.H
     (k : (ConformalSobolev.H1 V U ρ × S₁) × (CylinderSobolev.H1 V × S₂)) :
     endPreglue Tr R k = (k.1.1 + Tr (cutoffL 2 hβ hβB hβ'B
       (translate 2 (CylinderSobolev.testSection V) (-(2 * R)) k.2.1)), (k.1.2, k.2.2)) := by
-  refine Prod.ext ?_ rfl
-  simp only [endPreglue]
-  rw [cutoffL_congr (contDiff_slowCutoff R) hβ _ _ hβB hβ'B]
-  rfl
+  simp [endPreglue, cutoffL_congr (contDiff_slowCutoff R) hβ _ _ hβB hβ'B]
 
 /-- **The gluing map of the stabilized kernels at an end.** Let `A₁ (ξ, σ) = D ξ + ι₁ σ` and
 `A₂ (ξ, σ) = D_N ξ + ι₂ σ` be the stabilized operators on `U` and on the cylinder, with
