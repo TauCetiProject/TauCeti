@@ -65,7 +65,9 @@ variable {Color : Type u}
 
 /-- The formal rigid object of a port, without identifying two right duals. -/
 @[expose] def object (p : RibbonPort Color) : RigidObject Color :=
-  if p.isDual then (RigidObject.of p.color).rightDual else .of p.color
+  match p.isDual with
+  | true => (RigidObject.of p.color).rightDual
+  | false => RigidObject.of p.color
 
 end RibbonPort
 
@@ -122,14 +124,14 @@ variable {S : RibbonSignature}
 end Generator
 
 /-- The user's word-typed coupons as an existing native duality signature. -/
-@[expose] def couponSignature (S : RibbonSignature) : DualitySignature where
+@[expose, reducible] def couponSignature (S : RibbonSignature) : DualitySignature where
   Obj := S.Color
   Coupon := S.Coupon
   src g := S.wordObject (S.source g)
   tgt g := S.wordObject (S.target g)
 
 /-- The augmented signature for the existing free rigid category. -/
-@[expose] def toDualitySignature (S : RibbonSignature) : DualitySignature where
+@[expose, reducible] def toDualitySignature (S : RibbonSignature) : DualitySignature where
   Obj := S.Color
   Coupon := S.Generator
   src := Generator.sourceObject
@@ -185,42 +187,50 @@ def pivotal (S : RibbonSignature) (positive : Bool) (c : S.Color) :
 -- tensor and dual objects; the cup and its pivotal coupon are not changed.
 def cup (S : RibbonSignature) : (p : RibbonPort S.Color) → S.Term [] [p, p.flip]
   | ⟨c, false⟩ => by
-      let X : S.toDualitySignature.FreeRigid := DualitySignature.FreeRigid.of c
-      dsimp only [Term, wordObject, RibbonPort.object, RibbonPort.flip]
-      simpa only [DualitySignature.FreeRigid.mk_unit, DualitySignature.FreeRigid.mk_tensor,
-        DualitySignature.FreeRigid.mk_rightDual, Bool.not_false,
-        Bool.false_eq_true, ↓reduceIte] using η_ X Xᘁ
+      let X : S.toDualitySignature.FreeRigid := ⟨RigidObject.of c⟩
+      dsimp only [Term, wordObject, RibbonPort.object, RibbonPort.flip,
+        Bool.not_false, Bool.not_true]
+      dsimp only [DualitySignature.FreeRigid.mk_unit, DualitySignature.FreeRigid.mk_tensor,
+        DualitySignature.FreeRigid.mk_rightDual]
+      exact η_ X Xᘁ
   | ⟨c, true⟩ => by
-      let X : S.toDualitySignature.FreeRigid := DualitySignature.FreeRigid.of c
+      let X : S.toDualitySignature.FreeRigid := ⟨RigidObject.of c⟩
       let D : S.toDualitySignature.FreeRigid := Xᘁ
       let DD : S.toDualitySignature.FreeRigid := Dᘁ
       have hpivot : DD ⟶ X := by
-        simpa only [Generator.sourceObject, Generator.targetObject,
-          DualitySignature.FreeRigid.mk_rightDual] using S.pivotal false c
-      dsimp only [Term, wordObject, RibbonPort.object, RibbonPort.flip]
-      simpa only [DualitySignature.FreeRigid.mk_unit, DualitySignature.FreeRigid.mk_tensor,
-        DualitySignature.FreeRigid.mk_rightDual, Bool.not_true,
-        Bool.false_eq_true, ↓reduceIte] using η_ D DD ≫ D ◁ hpivot
+        have h := S.pivotal false c
+        dsimp only [Generator.sourceObject, Generator.targetObject,
+          DualitySignature.FreeRigid.mk_rightDual] at h
+        exact h
+      dsimp only [Term, wordObject, RibbonPort.object, RibbonPort.flip,
+        Bool.not_false, Bool.not_true]
+      dsimp only [DualitySignature.FreeRigid.mk_unit, DualitySignature.FreeRigid.mk_tensor,
+        DualitySignature.FreeRigid.mk_rightDual]
+      exact η_ D DD ≫ D ◁ hpivot
 
 /-- The cap on an oriented port; the forward cap carries a forward pivotal comparison. -/
 def cap (S : RibbonSignature) : (p : RibbonPort S.Color) → S.Term [p, p.flip] []
   | ⟨c, false⟩ => by
-      let X : S.toDualitySignature.FreeRigid := DualitySignature.FreeRigid.of c
+      let X : S.toDualitySignature.FreeRigid := ⟨RigidObject.of c⟩
       let D : S.toDualitySignature.FreeRigid := Xᘁ
       let DD : S.toDualitySignature.FreeRigid := Dᘁ
       have hpivot : X ⟶ DD := by
-        simpa only [Generator.sourceObject, Generator.targetObject,
-          DualitySignature.FreeRigid.mk_rightDual] using S.pivotal true c
-      dsimp only [Term, wordObject, RibbonPort.object, RibbonPort.flip]
-      simpa only [DualitySignature.FreeRigid.mk_unit, DualitySignature.FreeRigid.mk_tensor,
-        DualitySignature.FreeRigid.mk_rightDual, Bool.not_false,
-        Bool.false_eq_true, ↓reduceIte] using hpivot ▷ D ≫ ε_ D DD
+        have h := S.pivotal true c
+        dsimp only [Generator.sourceObject, Generator.targetObject,
+          DualitySignature.FreeRigid.mk_rightDual] at h
+        exact h
+      dsimp only [Term, wordObject, RibbonPort.object, RibbonPort.flip,
+        Bool.not_false, Bool.not_true]
+      dsimp only [DualitySignature.FreeRigid.mk_unit, DualitySignature.FreeRigid.mk_tensor,
+        DualitySignature.FreeRigid.mk_rightDual]
+      exact hpivot ▷ D ≫ ε_ D DD
   | ⟨c, true⟩ => by
-      let X : S.toDualitySignature.FreeRigid := DualitySignature.FreeRigid.of c
-      dsimp only [Term, wordObject, RibbonPort.object, RibbonPort.flip]
-      simpa only [DualitySignature.FreeRigid.mk_unit, DualitySignature.FreeRigid.mk_tensor,
-        DualitySignature.FreeRigid.mk_rightDual, Bool.not_true,
-        Bool.false_eq_true, ↓reduceIte] using ε_ X Xᘁ
+      let X : S.toDualitySignature.FreeRigid := ⟨RigidObject.of c⟩
+      dsimp only [Term, wordObject, RibbonPort.object, RibbonPort.flip,
+        Bool.not_false, Bool.not_true]
+      dsimp only [DualitySignature.FreeRigid.mk_unit, DualitySignature.FreeRigid.mk_tensor,
+        DualitySignature.FreeRigid.mk_rightDual]
+      exact ε_ X Xᘁ
 
 /-- Close a whole source endomorphism with the forward cup and cap; no target value is used. -/
 def closeRight (S : RibbonSignature) (c : S.Color)
@@ -233,39 +243,42 @@ def closeRight (S : RibbonSignature) (c : S.Color)
 /-- The forward snake made from the forward cup and backward cap, with its actual unitors. -/
 def snakeForward (S : RibbonSignature) (c : S.Color) :
     S.Term [RibbonPort.forward c] [RibbonPort.forward c] := by
-  let X : S.toDualitySignature.FreeRigid := DualitySignature.FreeRigid.of c
+  let X : S.toDualitySignature.FreeRigid := ⟨RigidObject.of c⟩
   have hcup : 𝟙_ S.toDualitySignature.FreeRigid ⟶ X ⊗ Xᘁ := by
-    simpa only [Term, wordObject, RibbonPort.forward, RibbonPort.flip, RibbonPort.object,
+    have h := S.cup (RibbonPort.forward c)
+    dsimp only [Term, wordObject, RibbonPort.forward, RibbonPort.flip, RibbonPort.object,
       DualitySignature.FreeRigid.mk_unit, DualitySignature.FreeRigid.mk_tensor,
-      DualitySignature.FreeRigid.mk_rightDual, Bool.not_false,
-      Bool.false_eq_true, ↓reduceIte] using S.cup (RibbonPort.forward c)
+      DualitySignature.FreeRigid.mk_rightDual, Bool.not_false, Bool.not_true] at h
+    exact h
   have hcap : Xᘁ ⊗ X ⟶ 𝟙_ S.toDualitySignature.FreeRigid := by
-    simpa only [Term, wordObject, RibbonPort.backward, RibbonPort.flip, RibbonPort.object,
+    have h := S.cap (RibbonPort.backward c)
+    dsimp only [Term, wordObject, RibbonPort.backward, RibbonPort.flip, RibbonPort.object,
       DualitySignature.FreeRigid.mk_unit, DualitySignature.FreeRigid.mk_tensor,
-      DualitySignature.FreeRigid.mk_rightDual, Bool.not_true,
-      Bool.false_eq_true, ↓reduceIte] using S.cap (RibbonPort.backward c)
+      DualitySignature.FreeRigid.mk_rightDual, Bool.not_false, Bool.not_true] at h
+    exact h
   dsimp only [Term, wordObject, RibbonPort.forward, RibbonPort.object]
-  simp only [Bool.false_eq_true, ↓reduceIte]
   exact (λ_ X).inv ≫ hcup ▷ X ≫ (α_ X Xᘁ X).hom ≫ X ◁ hcap ≫ (ρ_ X).hom
 
 /-- The backward snake uses both formal pivotal coupons; no source inverse relation is imposed. -/
 def snakeBackward (S : RibbonSignature) (c : S.Color) :
     S.Term [RibbonPort.backward c] [RibbonPort.backward c] := by
-  let X : S.toDualitySignature.FreeRigid := DualitySignature.FreeRigid.of c
+  let X : S.toDualitySignature.FreeRigid := ⟨RigidObject.of c⟩
   let D : S.toDualitySignature.FreeRigid := Xᘁ
   have hcup : 𝟙_ S.toDualitySignature.FreeRigid ⟶ D ⊗ X := by
-    simpa only [Term, wordObject, RibbonPort.backward, RibbonPort.flip, RibbonPort.object,
+    have h := S.cup (RibbonPort.backward c)
+    dsimp only [Term, wordObject, RibbonPort.backward, RibbonPort.flip, RibbonPort.object,
       DualitySignature.FreeRigid.mk_unit, DualitySignature.FreeRigid.mk_tensor,
-      DualitySignature.FreeRigid.mk_rightDual, Bool.not_true,
-      Bool.false_eq_true, ↓reduceIte] using S.cup (RibbonPort.backward c)
+      DualitySignature.FreeRigid.mk_rightDual, Bool.not_false, Bool.not_true] at h
+    exact h
   have hcap : X ⊗ D ⟶ 𝟙_ S.toDualitySignature.FreeRigid := by
-    simpa only [Term, wordObject, RibbonPort.forward, RibbonPort.flip, RibbonPort.object,
+    have h := S.cap (RibbonPort.forward c)
+    dsimp only [Term, wordObject, RibbonPort.forward, RibbonPort.flip, RibbonPort.object,
       DualitySignature.FreeRigid.mk_unit, DualitySignature.FreeRigid.mk_tensor,
-      DualitySignature.FreeRigid.mk_rightDual, Bool.not_false,
-      Bool.false_eq_true, ↓reduceIte] using S.cap (RibbonPort.forward c)
+      DualitySignature.FreeRigid.mk_rightDual, Bool.not_false, Bool.not_true] at h
+    exact h
   dsimp only [Term, wordObject, RibbonPort.backward, RibbonPort.object]
-  simpa only [DualitySignature.FreeRigid.mk_rightDual, ↓reduceIte] using
-    (λ_ D).inv ≫ hcup ▷ D ≫ (α_ D X D).hom ≫ D ◁ hcap ≫ (ρ_ D).hom
+  dsimp only [DualitySignature.FreeRigid.mk_rightDual]
+  exact (λ_ D).inv ≫ hcup ▷ D ≫ (α_ D X D).hom ≫ D ◁ hcap ≫ (ρ_ D).hom
 
 end
 
@@ -316,11 +329,9 @@ instance (I : S.couponSignature.Interpretation C) : I.ribbonEvaluation.Monoidal 
 /-- User coupons evaluate to their specified actual morphisms. -/
 @[simp] theorem ribbonEval_coupon (I : S.couponSignature.Interpretation C) (g : S.Coupon) :
     I.ribbonEval (S.coupon g) = I.coupon g := by
-  dsimp only [ribbonEval, ribbonEvaluation, RibbonSignature.coupon]
-  simpa only [ribbonGeneratorMap] using
-    DualitySignature.FreeRigid.lift_map_coupon (S := S.toDualitySignature)
-      (fun c : S.toDualitySignature.Obj => I.obj c) I.ribbonGeneratorMap
-      (RibbonSignature.Generator.coupon g)
+  exact DualitySignature.FreeRigid.lift_map_coupon (S := S.toDualitySignature)
+    (fun c : S.toDualitySignature.Obj => I.obj c) I.ribbonGeneratorMap
+    (RibbonSignature.Generator.coupon g)
 
 /-- Both crossing signs preserve the typed endpoints, using the inverse of the reversed braid. -/
 @[simp] theorem ribbonEval_cross (I : S.couponSignature.Interpretation C) (positive : Bool)
@@ -366,7 +377,8 @@ theorem ribbonEval_twist_inverse (I : S.couponSignature.Interpretation C) (p : R
   rw [Functor.map_comp]
   change I.ribbonEval (S.twist true p) ≫ I.ribbonEval (S.twist false p) = _
   rw [I.ribbonEval_twist, I.ribbonEval_twist]
-  simpa only [RibbonSignature.wordObject, Iso.app_hom, Iso.app_inv, Functor.id_obj] using
+  simpa only [RibbonSignature.wordObject, Iso.app_hom, Iso.app_inv, Functor.id_obj,
+    Bool.false_eq_true, ↓reduceIte] using
     (BalancedCategory.twist.app (RigidObject.eval
       (fun c : S.toDualitySignature.Obj => I.obj c) p.object)).hom_inv_id
 
@@ -374,22 +386,20 @@ theorem ribbonEval_twist_inverse (I : S.couponSignature.Interpretation C) (p : R
 @[simp] theorem ribbonEval_cup_forward (I : S.couponSignature.Interpretation C) (c : S.Color) :
     I.ribbonEval (S.cup (RibbonPort.forward c)) = (by
       dsimp only [RibbonSignature.wordObject, RibbonPort.forward,
-        RibbonPort.object, RibbonPort.flip]
-      simp only [Bool.not_false, Bool.false_eq_true, ↓reduceIte]
+        RibbonPort.object, RibbonPort.flip, Bool.not_false, Bool.not_true]
       dsimp only [RigidObject.eval]
       exact η_ (I.obj c) (I.obj c)ᘁ) := by
   dsimp only [id]
   simp only [ribbonEval, ribbonEvaluation, RibbonSignature.cup, RibbonPort.forward,
     DualitySignature.FreeRigid.lift_map_coevaluation_rightDual,
-    DualitySignature.FreeRigid.lift_obj_of]
+    DualitySignature.FreeRigid.lift_obj, RigidObject.eval_of]
 
 /-- The backward cup is the coevaluation of the actual pivotal pairing. -/
 @[simp] theorem ribbonEval_cup_backward (I : S.couponSignature.Interpretation C) (c : S.Color) :
     I.ribbonEval (S.cup (RibbonPort.backward c)) =
       (by
       dsimp only [RibbonSignature.wordObject, RibbonPort.backward,
-        RibbonPort.object, RibbonPort.flip]
-      simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+        RibbonPort.object, RibbonPort.flip, Bool.not_false, Bool.not_true]
       dsimp only [RigidObject.eval]
       exact @coevaluation C _ _ (I.obj c)ᘁ (I.obj c) (pivotalExactPairing (I.obj c))) := by
   dsimp only [id]
@@ -399,15 +409,15 @@ theorem ribbonEval_twist_inverse (I : S.couponSignature.Interpretation C) (p : R
     DualitySignature.FreeRigid.lift_map_coevaluation_rightDual,
     DualitySignature.FreeRigid.lift_map_whiskerLeft,
     DualitySignature.FreeRigid.lift_map_coupon, ribbonGeneratorMap,
-    DualitySignature.FreeRigid.lift_obj_rightDual, DualitySignature.FreeRigid.lift_obj_of]
+    DualitySignature.FreeRigid.lift_obj_rightDual, DualitySignature.FreeRigid.lift_obj,
+    RigidObject.eval_of]
 
 /-- The forward cap is the evaluation of the actual pivotal pairing. -/
 @[simp] theorem ribbonEval_cap_forward (I : S.couponSignature.Interpretation C) (c : S.Color) :
     I.ribbonEval (S.cap (RibbonPort.forward c)) =
       (by
       dsimp only [RibbonSignature.wordObject, RibbonPort.forward,
-        RibbonPort.object, RibbonPort.flip]
-      simp only [Bool.not_false, Bool.false_eq_true, ↓reduceIte]
+        RibbonPort.object, RibbonPort.flip, Bool.not_false, Bool.not_true]
       dsimp only [RigidObject.eval]
       exact @ExactPairing.evaluation C _ _ (I.obj c)ᘁ (I.obj c)
         (pivotalExactPairing (I.obj c))) := by
@@ -418,31 +428,29 @@ theorem ribbonEval_twist_inverse (I : S.couponSignature.Interpretation C) (p : R
     DualitySignature.FreeRigid.lift_map_whiskerRight,
     DualitySignature.FreeRigid.lift_map_evaluation_rightDual,
     DualitySignature.FreeRigid.lift_map_coupon, ribbonGeneratorMap,
-    DualitySignature.FreeRigid.lift_obj_rightDual, DualitySignature.FreeRigid.lift_obj_of]
+    DualitySignature.FreeRigid.lift_obj_rightDual, DualitySignature.FreeRigid.lift_obj,
+    RigidObject.eval_of]
 
 /-- The backward cap is the chosen right evaluation. -/
 @[simp] theorem ribbonEval_cap_backward (I : S.couponSignature.Interpretation C) (c : S.Color) :
     I.ribbonEval (S.cap (RibbonPort.backward c)) = (by
       dsimp only [RibbonSignature.wordObject, RibbonPort.backward,
-        RibbonPort.object, RibbonPort.flip]
-      simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+        RibbonPort.object, RibbonPort.flip, Bool.not_false, Bool.not_true]
       dsimp only [RigidObject.eval]
       exact ε_ (I.obj c) (I.obj c)ᘁ) := by
   dsimp only [id]
   simp only [ribbonEval, ribbonEvaluation, RibbonSignature.cap, RibbonPort.backward,
     DualitySignature.FreeRigid.lift_map_evaluation_rightDual,
-    DualitySignature.FreeRigid.lift_obj_of]
+    DualitySignature.FreeRigid.lift_obj, RigidObject.eval_of]
 
 /-- The actual forward snake evaluates to the identity, by the chosen right exact pairing. -/
 -- Normalize target word computations before forming the typed categorical identity.
 theorem ribbonEval_snakeForward (I : S.couponSignature.Interpretation C) (c : S.Color) :
     I.ribbonEval (S.snakeForward c) = (by
       dsimp only [RibbonSignature.wordObject, RibbonPort.forward, RibbonPort.object]
-      simp only [Bool.false_eq_true, ↓reduceIte]
       dsimp only [RigidObject.eval]
       exact 𝟙 (I.obj c)) := by
   dsimp only [RibbonSignature.wordObject, RibbonPort.forward, RibbonPort.object, id]
-  simp only [Bool.false_eq_true, ↓reduceIte]
   dsimp only [RigidObject.eval]
   have hcup := I.ribbonEval_cup_forward c
   have hcap := I.ribbonEval_cap_backward c
@@ -453,7 +461,7 @@ theorem ribbonEval_snakeForward (I : S.couponSignature.Interpretation C) (c : S.
     DualitySignature.FreeRigid.lift_map_associator_hom,
     DualitySignature.FreeRigid.lift_map_whiskerLeft,
     DualitySignature.FreeRigid.lift_map_rightUnitor_hom,
-    DualitySignature.FreeRigid.lift_obj_of, hcup, hcap]
+    DualitySignature.FreeRigid.lift_obj, RigidObject.eval_of, hcup, hcap]
   simpa only [Category.assoc, Iso.inv_hom_id_assoc, Iso.inv_hom_id] using
     congrArg (fun k => (λ_ (I.obj c)).inv ≫ k ≫ (ρ_ (I.obj c)).hom)
       (ExactPairing.evaluation_coevaluation (I.obj c) (I.obj c)ᘁ)
@@ -463,11 +471,9 @@ theorem ribbonEval_snakeForward (I : S.couponSignature.Interpretation C) (c : S.
 theorem ribbonEval_snakeBackward (I : S.couponSignature.Interpretation C) (c : S.Color) :
     I.ribbonEval (S.snakeBackward c) = (by
       dsimp only [RibbonSignature.wordObject, RibbonPort.backward, RibbonPort.object]
-      simp only [↓reduceIte]
       dsimp only [RigidObject.eval]
       exact 𝟙 ((I.obj c)ᘁ)) := by
   dsimp only [RibbonSignature.wordObject, RibbonPort.backward, RibbonPort.object, id]
-  simp only [↓reduceIte]
   dsimp only [RigidObject.eval]
   have hcup := I.ribbonEval_cup_backward c
   have hcap := I.ribbonEval_cap_forward c
@@ -479,7 +485,7 @@ theorem ribbonEval_snakeBackward (I : S.couponSignature.Interpretation C) (c : S
     DualitySignature.FreeRigid.lift_map_whiskerLeft,
     DualitySignature.FreeRigid.lift_map_rightUnitor_hom,
     DualitySignature.FreeRigid.lift_obj_rightDual,
-    DualitySignature.FreeRigid.lift_obj_of, hcup, hcap]
+    DualitySignature.FreeRigid.lift_obj, RigidObject.eval_of, hcup, hcap]
   simpa only [Category.assoc, Iso.inv_hom_id_assoc, Iso.inv_hom_id] using
     congrArg (fun k => (λ_ (I.obj c)ᘁ).inv ≫ k ≫ (ρ_ (I.obj c)ᘁ).hom)
       (@ExactPairing.evaluation_coevaluation C _ _ (I.obj c)ᘁ (I.obj c)
@@ -520,7 +526,6 @@ theorem ribbonEval_closeRight (I : S.couponSignature.Interpretation C) (c : S.Co
     MonoidalCategory.whiskerLeft_id] at htensor
   dsimp only [ribbonEval, ribbonEvaluation, RibbonSignature.wordObject, RibbonPort.forward,
     RibbonPort.backward, RibbonPort.object, id]
-  simp only [Bool.false_eq_true, ↓reduceIte]
   dsimp only [RigidObject.eval]
   rw [rightTrace_def]
   simp only [RibbonSignature.closeRight, Functor.map_comp, hcup, htensor, hcap]
@@ -532,9 +537,9 @@ theorem ribbonEval_twist_rightDual [RibbonCategory C]
     letI : PivotalCategory C := pivotalOfBalanced C
     I.ribbonEval (S.twist true (RibbonPort.backward c)) =
       (by
-        simpa only [RibbonSignature.wordObject, RibbonPort.forward, RibbonPort.backward,
-          RibbonPort.object, RigidObject.eval, Bool.false_eq_true, ↓reduceIte] using
-          (I.ribbonEval (S.twist true (RibbonPort.forward c)))ᘁ) := by
+        dsimp only [RibbonSignature.wordObject, RibbonPort.forward, RibbonPort.backward,
+          RibbonPort.object, RigidObject.eval]
+        exact (I.ribbonEval (S.twist true (RibbonPort.forward c)))ᘁ) := by
   let : PivotalCategory C := pivotalOfBalanced C
   rw [I.ribbonEval_twist, I.ribbonEval_twist]
   change BalancedCategory.twist.hom.app (I.obj c)ᘁ =
