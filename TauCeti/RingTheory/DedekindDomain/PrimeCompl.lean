@@ -5,29 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.RingTheory.ClassGroup.Basic
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
+import TauCeti.RingTheory.ClassGroup.HeightOneSpectrum
 
 /-!
 # Prime-complement intersections and torsion ideal classes in Dedekind domains
 
 Let `R` be a Dedekind domain and `w : IsDedekindDomain.HeightOneSpectrum R` a nonzero prime ideal.
-We characterize when the ideal class `[w]` in `ClassGroup R` has finite order in terms of elements
-vanishing solely at `w`, and deduce that subsets of `HeightOneSpectrum R` are separated by the
-intersections of their prime complements `⨅ u (_ : P u), u.asIdeal.primeCompl`.
+Using the characterization of torsion classes in `ClassGroup R` via elements vanishing solely at
+`w` (`TauCeti.RingTheory.ClassGroup.HeightOneSpectrum`), we show that subsets of
+`HeightOneSpectrum R` are separated by the intersections of their prime complements
+`⨅ u (_ : P u), u.asIdeal.primeCompl`.
 
 ## Main results
 
-* `TauCeti.HeightOneSpectrum.isOfFinOrder_classGroupMk0_iff_exists_pow_isPrincipal`: `[w]` has
-  finite order in `ClassGroup R` iff some positive power `w.asIdeal ^ n` is principal.
-* `TauCeti.HeightOneSpectrum.exists_ne_zero_mem_iff_eq_of_isOfFinOrder`: if `[w]` has finite
-  order in `ClassGroup R`, there is a nonzero `y : R` belonging to `u.asIdeal` iff `u = w`.
-* `TauCeti.HeightOneSpectrum.isOfFinOrder_classGroupMk0_iff_exists_mem_iff_eq`: `[w]` has finite
-  order in `ClassGroup R` iff there exists a nonzero `y : R` belonging to `u.asIdeal` iff `u = w`.
-* `TauCeti.HeightOneSpectrum.exists_ne_zero_mem_iff_mem_finset`: for any finite set `S` of
-  height-one primes whose classes have finite order, there is a nonzero `y : R` belonging to
-  `u.asIdeal` iff `u ∈ S`.
 * `TauCeti.HeightOneSpectrum.disjoint_iInf_primeCompl_iff_of_isOfFinOrder` and
   `TauCeti.HeightOneSpectrum.iInf_primeCompl_le_primeCompl_iff_of_isOfFinOrder`: when `[w]` has
   finite order, `⨅ u (_ : P u), u.asIdeal.primeCompl` is disjoint from `w.asIdeal` (equivalently,
@@ -53,72 +45,9 @@ open scoped nonZeroDivisors
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R]
 
-/-- The class of a height-one prime `w` in `ClassGroup R` has finite order if and only if some
-positive power of `w.asIdeal` is principal. -/
-theorem isOfFinOrder_classGroupMk0_iff_exists_pow_isPrincipal (w : HeightOneSpectrum R) :
-    IsOfFinOrder (ClassGroup.mk0 ⟨w.asIdeal, mem_nonZeroDivisors_of_ne_zero w.ne_bot⟩) ↔
-      ∃ n : ℕ, 0 < n ∧ (w.asIdeal ^ n).IsPrincipal := by
-  rw [isOfFinOrder_iff_pow_eq_one]
-  refine exists_congr fun n ↦ and_congr_right fun _ ↦ ?_
-  rw [← map_pow, ClassGroup.mk0_eq_one_iff]
-  rfl
-
-/-- If the ideal class of `w` has finite order in `ClassGroup R`, there is a nonzero element of `R`
-lying in `w.asIdeal` and in no other height-one prime ideal. -/
-theorem exists_ne_zero_mem_iff_eq_of_isOfFinOrder {w : HeightOneSpectrum R}
-    (hw : IsOfFinOrder (ClassGroup.mk0 ⟨w.asIdeal, mem_nonZeroDivisors_of_ne_zero w.ne_bot⟩)) :
-    ∃ y : R, y ≠ 0 ∧ ∀ u : HeightOneSpectrum R, y ∈ u.asIdeal ↔ u = w := by
-  obtain ⟨n, hn, ⟨y, hy⟩⟩ :=
-    (isOfFinOrder_classGroupMk0_iff_exists_pow_isPrincipal w).mp hw
-  refine ⟨y, fun hy0 ↦ pow_ne_zero n w.ne_bot (by simp [hy, hy0]), fun u ↦ ?_⟩
-  rw [← Submodule.span_singleton_le_iff_mem, ← hy]
-  refine ⟨fun hle ↦ HeightOneSpectrum.ext
-    (w.isMaximal.eq_of_le u.isPrime.ne_top (u.isPrime.le_of_pow_le hle)).symm,
-    fun h ↦ h ▸ Ideal.pow_le_self hn.ne'⟩
-
-/-- The class of a height-one prime `w` has finite order in `ClassGroup R` if and only if there is a
-nonzero element of `R` belonging to `w.asIdeal` and to no other height-one prime ideal. -/
-theorem isOfFinOrder_classGroupMk0_iff_exists_mem_iff_eq (w : HeightOneSpectrum R) :
-    IsOfFinOrder (ClassGroup.mk0 ⟨w.asIdeal, mem_nonZeroDivisors_of_ne_zero w.ne_bot⟩) ↔
-      ∃ y : R, y ≠ 0 ∧ ∀ u : HeightOneSpectrum R, y ∈ u.asIdeal ↔ u = w := by
-  refine ⟨exists_ne_zero_mem_iff_eq_of_isOfFinOrder, ?_⟩
-  rintro ⟨y, hy0, hy⟩
-  rw [isOfFinOrder_classGroupMk0_iff_exists_pow_isPrincipal]
-  have hI : Ideal.span {y} ≠ ⊥ := mt Ideal.span_singleton_eq_bot.mp hy0
-  have hfac :
-      ∀ p ∈ UniqueFactorizationMonoid.normalizedFactors (Ideal.span {y}), p = w.asIdeal := by
-    intro p hp
-    have hprime := UniqueFactorizationMonoid.prime_of_normalized_factor p hp
-    have hp_prime : p.IsPrime := Ideal.isPrime_of_prime hprime
-    have hp_ne_bot : p ≠ ⊥ := hprime.ne_zero
-    have hy_mem : y ∈ p :=
-      (Ideal.span_singleton_le_iff_mem p).mp
-        (Ideal.dvd_iff_le.mp (UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors hp))
-    exact congrArg HeightOneSpectrum.asIdeal ((hy ⟨p, hp_prime, hp_ne_bot⟩).mp hy_mem)
-  set n := (UniqueFactorizationMonoid.normalizedFactors (Ideal.span {y})).card
-  have hpow : Ideal.span {y} = w.asIdeal ^ n := by
-    rw [← Ideal.prod_normalizedFactors_eq_self hI,
-      Multiset.eq_replicate_card.mpr hfac, Multiset.prod_replicate]
-  refine ⟨n, Nat.pos_of_ne_zero fun hn ↦ ?_, ⟨y, hpow.symm⟩⟩
-  rw [hn, pow_zero, Ideal.one_eq_top] at hpow
-  exact w.isPrime.ne_top
-    (eq_top_iff.mpr (hpow ▸ (Ideal.span_singleton_le_iff_mem w.asIdeal).mpr ((hy w).mpr rfl)))
-
-/-- For any finite set `S` of height-one primes whose classes have finite order in `ClassGroup R`,
-there is a nonzero element of `R` belonging to `u.asIdeal` if and only if `u ∈ S`. -/
-theorem exists_ne_zero_mem_iff_mem_finset {S : Finset (HeightOneSpectrum R)}
-    (hS : ∀ w ∈ S,
-      IsOfFinOrder (ClassGroup.mk0 ⟨w.asIdeal, mem_nonZeroDivisors_of_ne_zero w.ne_bot⟩)) :
-    ∃ y : R, y ≠ 0 ∧ ∀ u : HeightOneSpectrum R, y ∈ u.asIdeal ↔ u ∈ S := by
-  classical
-  choose f hf0 hf using fun w : S ↦ exists_ne_zero_mem_iff_eq_of_isOfFinOrder (hS w w.property)
-  refine ⟨∏ w ∈ S.attach, f w, Finset.prod_ne_zero_iff.mpr fun w _ ↦ hf0 w, fun u ↦ ?_⟩
-  rw [u.isPrime.prod_mem_iff]
-  simp only [Finset.mem_attach, true_and, Subtype.exists, hf]
-  exact ⟨fun ⟨_, hw, huw⟩ ↦ huw ▸ hw, fun hu ↦ ⟨u, hu, rfl⟩⟩
-
 /-- When `[w]` has finite order in `ClassGroup R`, the submonoid of elements lying outside every
 prime satisfying `P` is contained in `w.asIdeal.primeCompl` if and only if `P w` holds. -/
+@[simp]
 theorem iInf_primeCompl_le_primeCompl_iff_of_isOfFinOrder {P : HeightOneSpectrum R → Prop}
     {w : HeightOneSpectrum R}
     (hw : IsOfFinOrder (ClassGroup.mk0 ⟨w.asIdeal, mem_nonZeroDivisors_of_ne_zero w.ne_bot⟩)) :
@@ -126,7 +55,7 @@ theorem iInf_primeCompl_le_primeCompl_iff_of_isOfFinOrder {P : HeightOneSpectrum
       w.asIdeal.primeCompl ↔ P w := by
   refine ⟨fun hle ↦ ?_, fun hPw ↦ iInf₂_le w hPw⟩
   by_contra hPw
-  obtain ⟨y, -, hy⟩ := exists_ne_zero_mem_iff_eq_of_isOfFinOrder hw
+  obtain ⟨y, -, hy⟩ := HeightOneSpectrum.exists_ne_zero_mem_iff_eq_of_isOfFinOrder hw
   have hy_mem :
       y ∈ (⨅ (u : HeightOneSpectrum R) (_ : P u), u.asIdeal.primeCompl : Submonoid R) := by
     simp only [Submonoid.mem_iInf, Ideal.mem_primeCompl_iff]
@@ -135,16 +64,18 @@ theorem iInf_primeCompl_le_primeCompl_iff_of_isOfFinOrder {P : HeightOneSpectrum
 
 /-- When `[w]` has finite order in `ClassGroup R`, the submonoid of elements lying outside every
 prime satisfying `P` is disjoint from `w.asIdeal` if and only if `P w` holds. -/
+@[simp]
 theorem disjoint_iInf_primeCompl_iff_of_isOfFinOrder {P : HeightOneSpectrum R → Prop}
     {w : HeightOneSpectrum R}
     (hw : IsOfFinOrder (ClassGroup.mk0 ⟨w.asIdeal, mem_nonZeroDivisors_of_ne_zero w.ne_bot⟩)) :
     Disjoint (⨅ (u : HeightOneSpectrum R) (_ : P u), u.asIdeal.primeCompl : Submonoid R).carrier
         (w.asIdeal : Set R) ↔ P w := by
-  rw [Set.disjoint_left, ← iInf_primeCompl_le_primeCompl_iff_of_isOfFinOrder (P := P) hw]
-  rfl
+  simp only [Set.disjoint_left, ← iInf_primeCompl_le_primeCompl_iff_of_isOfFinOrder (P := P) hw,
+    le_iff_mem_imp_mem, Submonoid.mem_carrier, SetLike.mem_coe, Ideal.mem_primeCompl_iff]
 
 /-- In a Dedekind domain with finite class group, the submonoid of elements lying outside every
 prime satisfying `P` is disjoint from `w.asIdeal` if and only if `P w` holds. -/
+@[simp]
 theorem disjoint_iInf_primeCompl_iff [Finite (ClassGroup R)]
     (P : HeightOneSpectrum R → Prop) (w : HeightOneSpectrum R) :
     Disjoint (⨅ (u : HeightOneSpectrum R) (_ : P u), u.asIdeal.primeCompl : Submonoid R).carrier
@@ -153,6 +84,7 @@ theorem disjoint_iInf_primeCompl_iff [Finite (ClassGroup R)]
 
 /-- When every height-one prime class has finite order in `ClassGroup R`, inclusion of
 prime-complement intersections reverses inclusion of the defining predicates. -/
+@[simp]
 theorem iInf_primeCompl_le_iInf_primeCompl_iff
     (hfin : ∀ w : HeightOneSpectrum R,
       IsOfFinOrder (ClassGroup.mk0 ⟨w.asIdeal, mem_nonZeroDivisors_of_ne_zero w.ne_bot⟩))
@@ -171,8 +103,7 @@ theorem iInf_primeCompl_injective
       (⨅ u ∈ S, u.asIdeal.primeCompl : Submonoid R) := by
   intro S T hST
   ext w
-  constructor
-  · exact (iInf_primeCompl_le_iInf_primeCompl_iff hfin).mp hST.ge w
-  · exact (iInf_primeCompl_le_iInf_primeCompl_iff hfin).mp hST.le w
+  exact ⟨fun hw ↦ (iInf_primeCompl_le_iInf_primeCompl_iff hfin).mp hST.ge w hw,
+    fun hw ↦ (iInf_primeCompl_le_iInf_primeCompl_iff hfin).mp hST.le w hw⟩
 
 end TauCeti.HeightOneSpectrum

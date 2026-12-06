@@ -132,4 +132,63 @@ lemma _root_.ClassGroup.exists_finset_superset_closure_classGroupMk_image_eq_top
   · exact top_unique (hgen ▸ Subgroup.closure_mono (Set.image_mono fun v hv ↦ by simp [hv]))
   · simp [hv]
 
+/-- If the ideal class of `w` has finite order in `ClassGroup R`, there is a nonzero element of `R`
+lying in `w.asIdeal` and in no other height-one prime ideal. -/
+theorem _root_.IsDedekindDomain.HeightOneSpectrum.exists_ne_zero_mem_iff_eq_of_isOfFinOrder
+    {w : HeightOneSpectrum R}
+    (hw : IsOfFinOrder (ClassGroup.mk0 ⟨w.asIdeal, mem_nonZeroDivisors_of_ne_zero w.ne_bot⟩)) :
+    ∃ y : R, y ≠ 0 ∧ ∀ u : HeightOneSpectrum R, y ∈ u.asIdeal ↔ u = w := by
+  obtain ⟨n, hn, ⟨y, hy⟩⟩ :=
+    (ClassGroup.isOfFinOrder_mk0_iff_exists_pow_isPrincipal
+      (mem_nonZeroDivisors_of_ne_zero w.ne_bot)).mp hw
+  refine ⟨y, fun hy0 ↦ pow_ne_zero n w.ne_bot (by simp [hy, hy0]), fun u ↦ ?_⟩
+  rw [← Submodule.span_singleton_le_iff_mem, ← hy]
+  refine ⟨fun hle ↦ HeightOneSpectrum.ext
+    (w.isMaximal.eq_of_le u.isPrime.ne_top (u.isPrime.le_of_pow_le hle)).symm,
+    fun h ↦ h ▸ Ideal.pow_le_self hn.ne'⟩
+
+/-- The class of a height-one prime `w` has finite order in `ClassGroup R` if and only if there is a
+nonzero element of `R` belonging to `w.asIdeal` and to no other height-one prime ideal. -/
+theorem _root_.IsDedekindDomain.HeightOneSpectrum.isOfFinOrder_classGroupMk0_iff_exists_mem_iff_eq
+    (w : HeightOneSpectrum R) :
+    IsOfFinOrder (ClassGroup.mk0 ⟨w.asIdeal, mem_nonZeroDivisors_of_ne_zero w.ne_bot⟩) ↔
+      ∃ y : R, y ≠ 0 ∧ ∀ u : HeightOneSpectrum R, y ∈ u.asIdeal ↔ u = w := by
+  refine ⟨HeightOneSpectrum.exists_ne_zero_mem_iff_eq_of_isOfFinOrder, ?_⟩
+  rintro ⟨y, hy0, hy⟩
+  rw [ClassGroup.isOfFinOrder_mk0_iff_exists_pow_isPrincipal]
+  have hI : Ideal.span {y} ≠ ⊥ := mt Ideal.span_singleton_eq_bot.mp hy0
+  have hfac :
+      ∀ p ∈ UniqueFactorizationMonoid.normalizedFactors (Ideal.span {y}), p = w.asIdeal := by
+    intro p hp
+    have hprime := UniqueFactorizationMonoid.prime_of_normalized_factor p hp
+    have hp_prime : p.IsPrime := Ideal.isPrime_of_prime hprime
+    have hp_ne_bot : p ≠ ⊥ := hprime.ne_zero
+    have hy_mem : y ∈ p :=
+      (Ideal.span_singleton_le_iff_mem p).mp
+        (Ideal.dvd_iff_le.mp (UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors hp))
+    exact congrArg HeightOneSpectrum.asIdeal ((hy ⟨p, hp_prime, hp_ne_bot⟩).mp hy_mem)
+  obtain ⟨n, hn⟩ :=
+    UniqueFactorizationMonoid.exists_associated_prime_pow_of_unique_normalized_factor
+      (fun hp ↦ hfac _ hp) hI
+  have hpow : Ideal.span {y} = w.asIdeal ^ n := (associated_iff_eq.mp hn).symm
+  refine ⟨n, Nat.pos_of_ne_zero fun hn0 ↦ ?_, ⟨y, hpow.symm⟩⟩
+  rw [hn0, pow_zero, Ideal.one_eq_top] at hpow
+  exact w.isPrime.ne_top
+    (eq_top_iff.mpr (hpow ▸ (Ideal.span_singleton_le_iff_mem w.asIdeal).mpr ((hy w).mpr rfl)))
+
+/-- For any finite set `S` of height-one primes whose classes have finite order in `ClassGroup R`,
+there is a nonzero element of `R` belonging to `u.asIdeal` if and only if `u ∈ S`. -/
+theorem _root_.IsDedekindDomain.HeightOneSpectrum.exists_ne_zero_mem_iff_mem_finset
+    {S : Finset (HeightOneSpectrum R)}
+    (hS : ∀ w ∈ S,
+      IsOfFinOrder (ClassGroup.mk0 ⟨w.asIdeal, mem_nonZeroDivisors_of_ne_zero w.ne_bot⟩)) :
+    ∃ y : R, y ≠ 0 ∧ ∀ u : HeightOneSpectrum R, y ∈ u.asIdeal ↔ u ∈ S := by
+  classical
+  choose f hf0 hf using fun w : S ↦
+    HeightOneSpectrum.exists_ne_zero_mem_iff_eq_of_isOfFinOrder (hS w w.property)
+  refine ⟨∏ w ∈ S.attach, f w, Finset.prod_ne_zero_iff.mpr fun w _ ↦ hf0 w, fun u ↦ ?_⟩
+  rw [u.isPrime.prod_mem_iff]
+  simp only [Finset.mem_attach, true_and, Subtype.exists, hf]
+  exact ⟨fun ⟨_, hw, huw⟩ ↦ huw ▸ hw, fun hu ↦ ⟨u, hu, rfl⟩⟩
+
 end
