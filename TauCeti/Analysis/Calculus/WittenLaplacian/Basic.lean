@@ -141,6 +141,20 @@ theorem euclideanWittenCodifferential_zero_apply (f : (ι → ℝ) → ℝ) (φ 
   simp only [euclideanWittenCodifferential_apply, zero_mul, zero_smul, add_zero, map_neg,
     Finset.sum_neg_distrib]
 
+/-- The Witten differential of the zero form is zero. -/
+@[simp]
+theorem euclideanWittenExtDeriv_zero_right (f : (ι → ℝ) → ℝ) (t : ℝ) :
+    euclideanWittenExtDeriv f t (0 : (ι → ℝ) → Finset ι → ℝ) = 0 := by
+  funext x
+  simp [euclideanWittenExtDeriv_apply]
+
+/-- The Witten codifferential of the zero form is zero. -/
+@[simp]
+theorem euclideanWittenCodifferential_zero_right (f : (ι → ℝ) → ℝ) (t : ℝ) :
+    euclideanWittenCodifferential f t (0 : (ι → ℝ) → Finset ι → ℝ) = 0 := by
+  funext x
+  simp [euclideanWittenCodifferential_apply]
+
 theorem euclideanWittenExtDeriv_add_apply (f : (ι → ℝ) → ℝ) (t : ℝ) {φ ψ : (ι → ℝ) → Finset ι → ℝ}
     {x : ι → ℝ} (hφ : DifferentiableAt ℝ φ x) (hψ : DifferentiableAt ℝ ψ x) :
     euclideanWittenExtDeriv f t (φ + ψ) x =

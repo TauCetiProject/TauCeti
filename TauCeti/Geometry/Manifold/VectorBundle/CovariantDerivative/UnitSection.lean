@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Cliffor
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.ScalarOneForm
+import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
 
@@ -38,6 +39,8 @@ multiplication on an irreducible module. The construction has the following prop
   (`CovariantDerivative.inner_unitSectionConnection_apply_self_apply_eq_zero`); for a metric `∇`
   and `u` of constant length `1` near `x`, also `∇'_v u ⊥ u`
   (`CovariantDerivative.inner_unitSectionConnection_apply_self_eq_zero`).
+* **Rescaling.** Multiplying `u` by a function `g` multiplies its phase form by `g²`, where `J` is
+  skew-adjoint (`CovariantDerivative.phaseForm_smul`), since `∇ (g u) - g ∇u` is a multiple of `u`.
 * **Independence of `∇`.** Twisting `∇` by any scalar one-form `φ ⊗ J` before adapting it to `u`
   does not change the result
   (`CovariantDerivative.unitSectionConnection_addOneForm_smulRightOneForm`). So all connections
@@ -107,6 +110,21 @@ def phaseForm (x : M) : TangentSpace I x →L[ℝ] ℝ :=
 theorem phaseForm_apply (x : M) (v : TangentSpace I x) :
     cov.phaseForm J u x v = inner ℝ (J x (u x)) (cov u x v) := by
   simp [phaseForm]
+
+/-- **The phase form of a rescaled section.** If `J` is skew-adjoint at `x`, multiplying `u` by a
+function `g` differentiable at `x` multiplies the phase form there by `g x ^ 2`. -/
+theorem phaseForm_smul {g : M → ℝ} {x : M}
+    (hJ : ∀ a b : V x, inner ℝ (J x a) b = -inner ℝ a (J x b)) (hg : MDiffAt g x)
+    (hu : MDiffAt (T% u) x) :
+    cov.phaseForm J (g • u) x = g x ^ 2 • cov.phaseForm J u x := by
+  -- The derivative of `g` contributes a multiple of `u`, which is orthogonal to `J u`.
+  have hJu : inner ℝ (J x (u x)) (u x) = 0 := TauCeti.inner_apply_self_eq_zero_of_skew hJ (u x)
+  ext v
+  rw [phaseForm_apply, cov.isCovariantDerivativeOnUniv.leibniz hu hg]
+  simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply, inner_add_right,
+    inner_smul_right]
+  rw [Pi.smul_apply', map_smul, real_inner_smul_left, real_inner_smul_left, hJu, phaseForm_apply]
+  ring
 
 /-- The **connection adapted to a section** `u`: the twist `∇'_v σ = ∇_v σ - θ(v) J σ` of `∇` by
 the phase form `θ` of `u` (`CovariantDerivative.phaseForm`). Wherever `‖J u‖ = 1`,
@@ -213,8 +231,7 @@ theorem inner_unitSectionConnection_apply_self_eq_zero [FiniteDimensional ℝ F]
   have h₀ : inner ℝ (cov u x v) (u x) = 0 :=
     hcov.inner_apply_self_eq_zero_of_eventuallyEq_const hu (c := 1)
       (hu₁.mono fun y hy ↦ by simp [hy]) v
-  have hJu : inner ℝ (J x (u x)) (u x) = 0 := by
-    linarith [hJ (u x) (u x), real_inner_comm (u x) (J x (u x))]
+  have hJu : inner ℝ (J x (u x)) (u x) = 0 := TauCeti.inner_apply_self_eq_zero_of_skew hJ (u x)
   rw [unitSectionConnection_apply, inner_sub_left, inner_smul_left, h₀, hJu]
   simp
 
