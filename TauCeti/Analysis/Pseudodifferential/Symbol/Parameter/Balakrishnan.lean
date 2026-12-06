@@ -65,11 +65,18 @@ replaced by `Op(b(-t))`:
 on Schwartz functions at each point
 (`TauCeti.ParameterSymbol.quantizeSchwartzValue_balakrishnanIntegral`) and, for `b` vanishing at
 the positions outside a compact set, as a Bochner integral of operators `H^s → H^{s - m'}` for
-`m - 2 σ + 2 < m' ≤ 0` (`TauCeti.ParameterSymbol.quantizeSobolev_balakrishnanIntegral`). These are
+`m - 2 σ + 2 < m' ≤ 0` (`TauCeti.ParameterSymbol.quantizeSobolev_balakrishnanIntegral`), whose
+integrand is integrable in operator norm
+(`TauCeti.ParameterSymbol.integrableOn_rpow_smul_quantizeSobolev_toSymbol`). These are
 cases of `TauCeti.ParameterSymbol.quantizeSchwartzValue_contourIntegral` and
-`TauCeti.ParameterSymbol.quantizeSobolev_contourIntegral`. The comparison of these operators with
-the spectral power of an operator, which needs the resolvent `(A + t)⁻¹` to be the quantization
-`Op(b(-t))` up to remainders decaying in `t`, is not made here.
+`TauCeti.ParameterSymbol.quantizeSobolev_contourIntegral`. The formula survives composing with fixed
+operators on both sides and adding up finitely many such terms
+(`TauCeti.ParameterSymbol.sum_comp_quantizeSobolev_balakrishnanIntegral_comp`), as for chart
+quantizations on a manifold. Multiplying `b` by a smooth function of the position multiplies
+`B_σ(b)` by the same function
+(`TauCeti.ParameterSymbol.coefficient_balakrishnanIntegral_ofSpatial_smul_comp`). The comparison
+of these operators with the spectral power of an operator, which needs the resolvent `(A + t)⁻¹` to
+be the quantization `Op(b(-t))` up to remainders decaying in `t`, is not made here.
 For the shifted Laplacian `s - Δ`, `s > 0`, the integral of its resolvent symbol is the Fourier
 multiplier `(s + ‖ξ‖²) ^ (-σ)`
 (`TauCeti.ParameterSymbol.coefficient_balakrishnanIntegral_inverse_shiftedLaplacian`); the
@@ -105,6 +112,8 @@ principal symbol `σ(A) ^ (-σ)`
 * `TauCeti.ParameterSymbol.quantizeSchwartzValue_balakrishnanIntegral`,
   `TauCeti.ParameterSymbol.quantizeSobolev_balakrishnanIntegral`: its quantization is the
   Balakrishnan integral of the quantizations, on Schwartz functions and on Sobolev spaces.
+* `TauCeti.ParameterSymbol.sum_comp_quantizeSobolev_balakrishnanIntegral_comp`: the same between
+  fixed operators, summed over finitely many symbols.
 * `TauCeti.ParameterSymbol.coefficient_balakrishnanIntegral_eq_rpow`: the integral of a left
   inverse of `A + t` along the axis is `A ^ (-σ)`.
 * `TauCeti.ParameterSymbol.coefficient_balakrishnanIntegral_inverse`: the integral of the inverse
@@ -184,19 +193,25 @@ private theorem exists_norm_indicator_rpow_le (σ : ℝ) :
   · rw [indicator_of_notMem (notMem_Ioi.2 ht), norm_zero, one_mul]
     positivity
 
+/-- The weight `t ^ (-σ)` on `t > 0` along the path `t ↦ -|t|` is the function
+`t ↦ t ^ (-σ) • f(-t)` on `t > 0`, extended by `0`. -/
+private theorem indicator_rpow_smul_neg_abs {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    (σ : ℝ) (f : ℂ → E) :
+    (fun t : ℝ ↦ (Ioi 0).indicator (fun t : ℝ ↦ ((t ^ (-σ) : ℝ) : ℂ)) t • f (-((|t| : ℝ) : ℂ))) =
+      (Ioi 0).indicator fun t : ℝ ↦ t ^ (-σ) • f (-(t : ℂ)) := by
+  funext t
+  rcases lt_or_ge 0 t with ht | ht
+  · rw [indicator_of_mem (mem_Ioi.2 ht), indicator_of_mem (mem_Ioi.2 ht), abs_of_pos ht,
+      Complex.coe_smul]
+  · rw [indicator_of_notMem (notMem_Ioi.2 ht), indicator_of_notMem (notMem_Ioi.2 ht), zero_smul]
+
 /-- The integral against the weight `t ^ (-σ)` on `t > 0` along the path `t ↦ -|t|` is the
 integral over `t > 0` along `t ↦ -t`. -/
 private theorem integral_indicator_rpow_smul_neg_abs {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℂ E] (σ : ℝ) (f : ℂ → E) :
     ∫ t : ℝ, (Ioi 0).indicator (fun t : ℝ ↦ ((t ^ (-σ) : ℝ) : ℂ)) t • f (-((|t| : ℝ) : ℂ)) =
       ∫ t in Ioi (0 : ℝ), t ^ (-σ) • f (-(t : ℂ)) := by
-  rw [← integral_indicator measurableSet_Ioi]
-  refine integral_congr_ae (.of_forall fun t ↦ ?_)
-  dsimp only
-  rcases lt_or_ge 0 t with ht | ht
-  · rw [indicator_of_mem (mem_Ioi.2 ht), indicator_of_mem (mem_Ioi.2 ht), abs_of_pos ht,
-      Complex.coe_smul]
-  · rw [indicator_of_notMem (notMem_Ioi.2 ht), indicator_of_notMem (notMem_Ioi.2 ht), zero_smul]
+  rw [indicator_rpow_smul_neg_abs, integral_indicator measurableSet_Ioi]
 
 variable (hΛ : ∀ t : ℝ, t ≤ 0 → (t : ℂ) ∈ Λ) (hσ : σ < 1)
 
@@ -291,6 +306,22 @@ theorem balakrishnanIntegral_inclusion {m' : ℝ} (h : m ≤ m') (hm' : m' - 2 *
     simp only [coefficient_balakrishnanIntegral, coefficient_inclusion,
       Symbol.coefficient_inclusion]
 
+open scoped ContDiff in
+/-- Multiplying a parameter-dependent symbol by a smooth function `g` of the position multiplies
+its Balakrishnan integral by `g`. -/
+theorem coefficient_balakrishnanIntegral_ofSpatial_smul_comp (hm : m - 2 * σ + 2 < 0)
+    {g : CoordinateSpace n → ℝ} (hg : ContDiff ℝ ∞ g) (b : ParameterSymbol n Λ V W m)
+    (p : CoordinateSpace n × CoordinateSpace n) :
+    (((ofSpatial (fun x ↦ g x • ContinuousLinearMap.id ℂ W) (hg.smul contDiff_const)).comp
+        b).balakrishnanIntegral hΛ hσ (by linarith)).coefficient p =
+      g p.1 • (b.balakrishnanIntegral hΛ hσ hm).coefficient p := by
+  obtain ⟨x, ξ⟩ := p
+  simp only [coefficient_balakrishnanIntegral]
+  rw [smul_comm, ← integral_smul (g x)]
+  refine congrArg _ (setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_)
+  have hmem : -(t : ℂ) ∈ Λ := by simpa using hΛ (-t) (by linarith)
+  simp [hmem, smul_comm (g x)]
+
 end Integral
 
 /-! ### Quantization -/
@@ -341,6 +372,25 @@ end Schwartz
 variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
   [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSpace W] {m' : ℝ}
 
+include hΛ hσ in
+/-- **The quantized Balakrishnan integrand is integrable.** Let `b` vanish at the positions
+outside a compact set `K`, and let `m - 2 σ + 2 < m' ≤ 0`. The operators
+`t ^ (-σ) Op(b(-t)) : H^s → H^{s - m'}` are integrable in operator norm on `t > 0`. -/
+theorem integrableOn_rpow_smul_quantizeSobolev_toSymbol (b : ParameterSymbol n Λ V W m)
+    (hm' : m - 2 * σ + 2 < m') (hm'0 : m' ≤ 0) (K : TopologicalSpace.Compacts (CoordinateSpace n))
+    (hb : ∀ x ∉ K, ∀ ξ z, b.coefficient ((x, ξ), z) = 0) (s : ℝ) :
+    IntegrableOn (fun t : ℝ ↦ t ^ (-σ) •
+      (Symbol.inclusion (m' := m') (by linarith) (b.toSymbol (-(t : ℂ)))).quantizeSobolev
+        ((b.hasCompactSpatialSupport_toSymbol _ K.isCompact fun x hx ξ ↦ hb x hx ξ _).inclusion
+          (by linarith)) s) (Ioi 0) := by
+  rw [← integrable_indicator_iff measurableSet_Ioi, ← indicator_rpow_smul_neg_abs σ fun z ↦
+    (Symbol.inclusion (m' := m') (by linarith) (b.toSymbol z)).quantizeSobolev
+      ((b.hasCompactSpatialSupport_toSymbol _ K.isCompact fun x hx ξ ↦ hb x hx ξ _).inclusion
+        (by linarith)) s]
+  exact b.integrable_smul_quantizeSobolev_toSymbol (σ := -σ) continuous_neg_abs (neg_abs_mem hΛ)
+    (aestronglyMeasurable_indicator_rpow σ) exists_one_add_abs_le_neg_abs
+    (exists_norm_indicator_rpow_le σ) (by linarith) (by linarith) hm'0 K hb s
+
 /-- **Quantization of a Balakrishnan integral, on Sobolev spaces.** Let `b` vanish at the positions
 outside a compact set `K`, and let `m - 2 σ + 2 < m' ≤ 0`. As bounded operators
 `H^s → H^{s - m'}`, the quantization of the Balakrishnan integral `B_σ(b)` of `b` is
@@ -384,6 +434,56 @@ theorem quantizeSobolev_balakrishnanIntegral (b : ParameterSymbol n Λ V W m)
             ((b.hasCompactSpatialSupport_toSymbol _ K.isCompact fun x hx ξ ↦ hb x hx ξ _).inclusion
               (by linarith)) s,
         Complex.coe_smul]
+
+
+/-- **Balakrishnan's formula between fixed operators.** Let `bᵢ` be finitely many
+parameter-dependent symbols vanishing at the positions outside compact sets `Kᵢ`, let
+`m - 2 σ + 2 < m' ≤ 0`, and let `Pᵢ : H^{s - m'} → Y` and `Rᵢ : X → H^s` be bounded operators.
+Then
+
+`∑ᵢ Pᵢ Op(B_σ(bᵢ)) Rᵢ = (sin (π σ) / π) ∫₀^∞ t ^ (-σ) ∑ᵢ Pᵢ Op(bᵢ(-t)) Rᵢ dt`,
+
+a Bochner integral of operators `X → Y`. For chart quantizations on a manifold, `Rᵢ` reads in the
+`i`-th chart and `Pᵢ` pulls back from it. -/
+theorem sum_comp_quantizeSobolev_balakrishnanIntegral_comp {ι X Y : Type*} [Fintype ι]
+    [NormedAddCommGroup X] [NormedSpace ℂ X] [NormedAddCommGroup Y] [NormedSpace ℂ Y]
+    [CompleteSpace Y] (b : ι → ParameterSymbol n Λ V W m) (hm' : m - 2 * σ + 2 < m')
+    (hm'0 : m' ≤ 0) (K : ι → TopologicalSpace.Compacts (CoordinateSpace n))
+    (hb : ∀ i, ∀ x ∉ K i, ∀ ξ z, (b i).coefficient ((x, ξ), z) = 0) (s : ℝ)
+    (P : ι → BesselPotentialSpace (CoordinateSpace n) W (s - m') 2 →L[ℂ] Y)
+    (R : ι → X →L[ℂ] BesselPotentialSpace (CoordinateSpace n) V s 2) :
+    ∑ i, P i ∘L (Symbol.inclusion hm'.le ((b i).balakrishnanIntegral hΛ hσ hm)).quantizeSobolev
+        (((b i).hasCompactSpatialSupport_balakrishnanIntegral hΛ hσ hm (K i).isCompact
+          (hb i)).inclusion hm'.le) s ∘L R i =
+      (Real.sin (Real.pi * σ) / Real.pi) • ∫ t in Ioi (0 : ℝ), t ^ (-σ) •
+        ∑ i, P i ∘L (Symbol.inclusion (m' := m') (by linarith)
+          ((b i).toSymbol (-(t : ℂ)))).quantizeSobolev (((b i).hasCompactSpatialSupport_toSymbol _
+            (K i).isCompact fun x hx ξ ↦ hb i x hx ξ _).inclusion (by linarith)) s ∘L R i := by
+  -- `Fᵢ(t) = t ^ (-σ) Op(bᵢ(-t))` is integrable, and `Lᵢ : T ↦ Pᵢ T Rᵢ` is a continuous linear map
+  -- of operators, so it passes under the integral.
+  set F : ι → ℝ → BesselPotentialSpace (CoordinateSpace n) V s 2 →L[ℂ]
+      BesselPotentialSpace (CoordinateSpace n) W (s - m') 2 :=
+    fun i t ↦ t ^ (-σ) •
+      (Symbol.inclusion (m' := m') (by linarith) ((b i).toSymbol (-(t : ℂ)))).quantizeSobolev
+        (((b i).hasCompactSpatialSupport_toSymbol _ (K i).isCompact
+          fun x hx ξ ↦ hb i x hx ξ _).inclusion (by linarith)) s with hF
+  set L : ι → (BesselPotentialSpace (CoordinateSpace n) V s 2 →L[ℂ]
+      BesselPotentialSpace (CoordinateSpace n) W (s - m') 2) →L[ℂ] X →L[ℂ] Y := fun i ↦
+    ContinuousLinearMap.compL ℂ X _ Y (P i) ∘L (ContinuousLinearMap.compL ℂ X _ _).flip (R i)
+    with hL
+  have hint (i : ι) : Integrable (F i) (volume.restrict (Ioi 0)) :=
+    (b i).integrableOn_rpow_smul_quantizeSobolev_toSymbol hΛ hσ hm' hm'0 (K i) (hb i) s
+  have hLF (i : ι) (t : ℝ) : L i (F i t) = t ^ (-σ) • (P i ∘L
+      (Symbol.inclusion (m' := m') (by linarith) ((b i).toSymbol (-(t : ℂ)))).quantizeSobolev
+        (((b i).hasCompactSpatialSupport_toSymbol _ (K i).isCompact
+          fun x hx ξ ↦ hb i x hx ξ _).inclusion (by linarith)) s ∘L R i) := by
+    simp [hL, hF]
+  simp_rw [Finset.smul_sum, ← hLF]
+  rw [integral_finsetSum _ fun i _ ↦ (L i).integrable_comp (hint i), Finset.smul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [(L i).integral_comp_comm (hint i),
+    quantizeSobolev_balakrishnanIntegral hΛ hσ hm (b i) hm' hm'0 (K i) (hb i)]
+  simp [hL, hF, ContinuousLinearMap.smul_comp]
 
 end Quantization
 
