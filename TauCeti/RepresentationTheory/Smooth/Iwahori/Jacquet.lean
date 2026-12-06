@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RepresentationTheory.Coinvariants
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Basic
+public import TauCeti.RepresentationTheory.Jacquet
 public import TauCeti.RepresentationTheory.Smooth.Iwahori.UOperatorBijective
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Localization
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.DiagonalConjugation
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 
@@ -31,8 +29,6 @@ representation `ρ_𝒩 = ρ.jacquetRep` on `V_𝒩`.
 
 ## Main definitions
 
-* `Representation.jacquetRep`: the diagonal torus representation `ρ_𝒩` on the unnormalised Jacquet
-  module `Coinvariants (ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype)`.
 * `Representation.iwahoriInvariantsToJacquetInvariants`: the restriction of `pr_𝒩` to a linear map
   from `V^{I₁}` into `(V_𝒩)^{𝒯₁}`.
 * `Representation.iwahoriInvariantsEquivJacquetInvariants`: the `R`-linear equivalence
@@ -41,7 +37,6 @@ representation `ρ_𝒩 = ρ.jacquetRep` on `V_𝒩`.
 
 ## Main results
 
-* `Representation.jacquetRep_apply_mk`: `ρ.jacquetRep t (pr_𝒩 v) = pr_𝒩 (ρ (diagGL t) v)`.
 * `Representation.coinvariantsMk_uOperator_iwahoriOne`: `pr_𝒩 (U_t x) = ρ_𝒩 t (pr_𝒩 x)` for
   `x ∈ V^{I₁}` and every dominant `t`.
 * `Representation.coinvariantsMk_doubleCosetOperator_diagGL`: `pr_𝒩` intertwines the double-coset
@@ -73,53 +68,6 @@ public section
 open Matrix
 
 namespace Representation
-
-section JacquetRep
-
-variable {R K m V : Type*} [CommRing R] [CommRing K] [Fintype m] [LinearOrder m]
-  [AddCommGroup V] [Module R V]
-
-/-- The diagonal torus representation `ρ_𝒩` on the unnormalised Jacquet module
-`V_𝒩 = Coinvariants (ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype)`. -/
-noncomputable def jacquetRep (ρ : Representation R (GL m K) V) :
-    Representation R (m → Kˣ)
-      (Coinvariants (ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype)) where
-  toFun t :=
-    Coinvariants.lift (ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype)
-      ((Coinvariants.mk (ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype)).comp
-        (ρ (TauCeti.diagGL t))) fun u ↦ by
-      ext v
-      have hconj : (TauCeti.UpperUnitriangularGroup.diagGLConj t u : GL m K) =
-          TauCeti.diagGL t * u.val * (TauCeti.diagGL t)⁻¹ :=
-        TauCeti.UpperUnitriangularGroup.coe_diagGLConj_apply t u
-      have hmul : TauCeti.diagGL t * u.val =
-          (TauCeti.UpperUnitriangularGroup.diagGLConj t u).val * TauCeti.diagGL t := by
-        rw [hconj]; group
-      have hv : ρ (TauCeti.diagGL t) (ρ u.val v) =
-          ρ (TauCeti.UpperUnitriangularGroup.diagGLConj t u).val (ρ (TauCeti.diagGL t) v) := by
-        rw [← mul_apply_eq_comp, ← map_mul, hmul, map_mul, mul_apply_eq_comp]
-      simpa only [LinearMap.comp_apply, MonoidHom.comp_apply, Subgroup.coe_subtype, hv] using
-        Coinvariants.mk_self_apply (ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype)
-          (TauCeti.UpperUnitriangularGroup.diagGLConj t u) (ρ (TauCeti.diagGL t) v)
-  map_one' := by
-    refine LinearMap.ext fun y ↦ ?_
-    obtain ⟨v, rfl⟩ := Coinvariants.mk_surjective _ y
-    simp [Coinvariants.lift_mk, Module.End.one_eq_id]
-  map_mul' t₁ t₂ := by
-    refine LinearMap.ext fun y ↦ ?_
-    obtain ⟨v, rfl⟩ := Coinvariants.mk_surjective _ y
-    simp [Coinvariants.lift_mk, map_mul, mul_apply_eq_comp]
-
-/-- The diagonal torus action `ρ_𝒩` on a class `pr_𝒩 v` in the unnormalised Jacquet module is
-`pr_𝒩 (ρ (diagGL t) v)`. -/
-@[simp]
-theorem jacquetRep_apply_mk (ρ : Representation R (GL m K) V) (t : m → Kˣ) (v : V) :
-    ρ.jacquetRep t (Coinvariants.mk (ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype) v) =
-      Coinvariants.mk (ρ.comp (TauCeti.upperUnitriangularGroup m K).subtype)
-        (ρ (TauCeti.diagGL t) v) := by
-  simp [jacquetRep]
-
-end JacquetRep
 
 section Intertwining
 

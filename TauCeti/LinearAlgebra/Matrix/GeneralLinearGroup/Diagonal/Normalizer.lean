@@ -592,7 +592,7 @@ shift-diagonal matrices
 `(permutationGL (Equiv.addRight (-a))⁻¹ * diagGL s_{-a})` and
 `(permutationGL (Equiv.addRight a)⁻¹ * diagGL s_a)` equals `diagGL (fun _ ↦ ϖ⁻¹)`. -/
 theorem permutationGL_addRight_neg_inv_mul_diagGL_mul_permutationGL_addRight_inv_mul_diagGL
-    {k : Type*} [CommRing k] {N : ℕ} [NeZero N] (ϖ : kˣ) {a : Fin N} (ha : a ≠ 0) :
+    {k : Type*} [Semiring k] {N : ℕ} [NeZero N] (ϖ : kˣ) {a : Fin N} (ha : a ≠ 0) :
     (permutationGL (Equiv.addRight (-a))⁻¹ *
         diagGL (fun i : Fin N ↦ if (-a : Fin N) ≤ i then ϖ⁻¹ else 1)) *
       (permutationGL (Equiv.addRight a)⁻¹ *
