@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
-import Mathlib.Geometry.Manifold.ContMDiff.Constructions
+import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Trivialization
 
 /-!
@@ -38,10 +38,8 @@ are those of `M`. -/
 theorem tangentCoordChange_sumInl (x y z : M) :
     tangentCoordChange I (Sum.inl x : M ⊕ M') (Sum.inl y) (Sum.inl z) =
       tangentCoordChange I x y z := by
-  simp only [tangentCoordChange_def, extChartAt_inl_apply]
-  congr 1
-  ext w
-  simp [ChartedSpace.sum_chartAt_inl, Sum.inl_injective.extend_apply]
+  simp only [tangentCoordChange_def, Function.comp_def, extChartAt_symm_sumInl,
+    extChartAt_inl_apply]
 
 /-- The tangent coordinate changes of a disjoint union `M ⊕ M'` between charts at points of `M'`
 are those of `M'`. -/
@@ -49,10 +47,8 @@ are those of `M'`. -/
 theorem tangentCoordChange_sumInr (x y z : M') :
     tangentCoordChange I (Sum.inr x : M ⊕ M') (Sum.inr y) (Sum.inr z) =
       tangentCoordChange I x y z := by
-  simp only [tangentCoordChange_def, extChartAt_inr_apply]
-  congr 1
-  ext w
-  simp [ChartedSpace.sum_chartAt_inr, Sum.inr_injective.extend_apply]
+  simp only [tangentCoordChange_def, Function.comp_def, extChartAt_symm_sumInr,
+    extChartAt_inr_apply]
 
 /-- The inverse of the canonical tangent-bundle trivialization of `M ⊕ M'` at a point `x` of `M`
 is the inverse trivialization of `M` at `x`. Both sides vanish outside the domain of the chart
