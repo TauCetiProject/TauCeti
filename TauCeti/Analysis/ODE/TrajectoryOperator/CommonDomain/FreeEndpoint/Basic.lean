@@ -303,7 +303,7 @@ theorem ae_eq_zero_of_hasWeakLineDerivOn_of_memLp_exp_mul_smul {B : D →L[ℝ] 
   exact h0.resolve_left (Real.exp_pos _).ne'
 
 /-- **The kernel of the extended operator of a constant coefficient.** Let `B` be a constant
-coefficient and adjoin free endpoint variables `K 0, K 1 ⊆ ker B` through cutoffs `χ 0` and
+coefficient and adjoin free endpoint variables `K 0` and `K 1 ⊆ ker B` through cutoffs `χ 0` and
 `χ 1 = 1 - χ 0`. Suppose that the weight `exp w` grows at both ends faster than `exp (c s)`, in the
 sense that `c s - w s` is bounded above, that `exp (c s) χ 0` lies in `Lᵖ` while `exp (w s) χ 0`
 does not, as for a cutoff `χ 0` equal to `1` near `-∞` and `0` near `+∞`, a decay weight of slopes
@@ -313,7 +313,7 @@ injective. Then the kernel of the extended operator consists exactly of the cons
 theorem coprod_endTailL_eq_zero_iff_of_injective_domainTrajectoryOperator_sub_smul
     {B : D →L[ℝ] H} {χ : Fin 2 → ℝ → ℝ} {K : Fin 2 → Submodule ℝ D}
     [∀ i, FiniteDimensional ℝ (K i)] (hw : ContDiff ℝ 1 w) (hχ : ∀ i, ContDiff ℝ 1 (χ i))
-    (hsum : ∀ s, χ 0 s + χ 1 s = 1) (hK : ∀ i, K i ≤ B.ker) {AL : Lp (D →L[ℝ] H) ∞ μ⊤}
+    (hsum : ∀ s, χ 0 s + χ 1 s = 1) (hK : K 1 ≤ B.ker) {AL : Lp (D →L[ℝ] H) ∞ μ⊤}
     (hAL : AL =ᵐ[μ⊤] fun s ↦ B - deriv w s • ι)
     (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) ι (fun _ ↦ B) v) p) {c : ℝ}
     (hinj : Function.Injective
@@ -328,7 +328,7 @@ theorem coprod_endTailL_eq_zero_iff_of_injective_domainTrajectoryOperator_sub_sm
   · -- The constant solutions lie in the kernel.
     rw [hξ, ContinuousLinearMap.coprod_apply, map_zero, zero_add]
     refine endTailL_eq_zero_of_sum_eq_one hmem (fun i ↦ (hχ i).differentiable one_ne_zero)
-      (fun s ↦ by rw [Fin.sum_univ_two, hsum]) (hK 1 (v 1).property) fun i ↦ ?_
+      (fun s ↦ by rw [Fin.sum_univ_two, hsum]) (hK (v 1).property) fun i ↦ ?_
     fin_cases i
     · exact hv
     · rfl
@@ -347,7 +347,7 @@ theorem coprod_endTailL_eq_zero_iff_of_injective_domainTrajectoryOperator_sub_sm
     refine (h.sub (hasWeakLineDerivOn_const (ι (v 1)))).congr_ae (.of_forall fun s ↦ ?_)
       |>.congr_ae_deriv (.of_forall fun s ↦ ?_)
     · simp only [Pi.sub_apply, hu, map_add, add_sub_cancel_right]
-    · have hBv : B (v 1) = 0 := hK 1 (v 1).property
+    · have hBv : B (v 1) = 0 := hK (v 1).property
       simp only [Pi.sub_apply, hu, map_add, hBv, add_zero, sub_zero]
   -- The rescaling `exp (c s) • Y` lies in `Lᵖ(ℝ, D)`, so `Y` vanishes.
   have hmemζ := memLp_exp_mul_smul_exp_neg_smul_add_smul hw.continuous hbdd (hχc.restrict _)
@@ -444,8 +444,8 @@ theorem coprod_endTailL_eq_zero_iff_of_forall_isInvertible_sub_smul
   obtain ⟨m, hm⟩ := exists_forall_mul_sub_le_of_tendsto_deriv hw.continuous (.of_forall hd)
     (.of_forall hd) hbot htop (c := 0) (by linarith) hδ
   rw [coprod_endTailL_eq_zero_iff_of_injective_domainTrajectoryOperator_sub_smul hw hχ hsum
-    (fun _ ↦ le_rfl) hAL hmem (bijective_domainTrajectoryOperator hSymm' hc).1 ⟨M, hM⟩
-    (memLp_exp_mul_mul_of_eventually_eq (half_pos hδ) (hχ 0).continuous hχbot hχtop)
+    le_rfl hAL hmem (bijective_domainTrajectoryOperator hSymm' hc).1 ⟨M, hM⟩
+    (memLp_exp_mul_mul_of_eventually_eq (half_pos hδ) (hχ 0).continuous hχbot hχtop 2)
     (not_memLp_exp_mul_of_eventually_eq_one two_ne_zero ENNReal.ofNat_ne_top (m := -m)
       (.of_forall fun s ↦ by linarith [hm s]) hχbot)]
   exact Iff.rfl.and Subtype.ext_iff.symm
@@ -460,7 +460,12 @@ theorem finrank_ker_coprod_endTailL_eq_finrank_ker :
   -- The constant solutions `v₀ ↦ (0, (v₀, v₀))`.
   let L : B.ker →ₗ[ℝ] WeakDerivStep volume ⊤ 2 (ι.compLpL 2 μ⊤) × (Fin 2 → B.ker) :=
     LinearMap.prod 0 (LinearMap.pi fun _ ↦ LinearMap.id)
-  have hL : Function.Injective L := fun v v' h ↦ congrFun (congrArg Prod.snd h) 0
+  have hLapply (v₀ : B.ker) : L v₀ = (0, fun _ ↦ v₀) := by
+    ext i
+    · simp [L]
+    · simp [L, LinearMap.pi_apply]
+  have hL : Function.Injective L := fun v v' h ↦ by
+    simpa only [hLapply, Prod.mk.injEq, true_and, funext_iff, forall_const] using h
   have hker : ((familyDomainTrajectoryOperator (p := 2) ι AL).coprod
       (endTailL w χ ι (fun _ ↦ B) hmem)).ker = LinearMap.range L := by
     ext ⟨ξ, v⟩
@@ -468,13 +473,13 @@ theorem finrank_ker_coprod_endTailL_eq_finrank_ker :
       coprod_endTailL_eq_zero_iff_of_forall_isInvertible_sub_smul hSymm hδ hgap hw hbot htop hAL hχ
         hsum hχbot hχtop hmem]
     refine ⟨fun ⟨hξ, hv⟩ ↦ ⟨v 0, ?_⟩, fun ⟨v₀, h⟩ ↦ ?_⟩
-    · refine Prod.ext hξ.symm (funext fun i ↦ ?_)
+    · rw [hLapply]
+      refine Prod.ext hξ.symm (funext fun i ↦ ?_)
       fin_cases i
       · rfl
       · exact hv
-    · obtain ⟨h1, h2⟩ := Prod.ext_iff.1 h
-      have hv : v = fun _ ↦ v₀ := h2.symm
-      exact ⟨h1.symm, by rw [hv]⟩
+    · obtain ⟨h1, h2⟩ := Prod.mk_inj.1 ((hLapply v₀).symm.trans h)
+      exact ⟨h1.symm, by rw [← h2]⟩
   rw [hker, LinearMap.finrank_range_of_inj hL]
 
 /-- **The extended operator at a degenerate end is onto.** Under the hypotheses of
