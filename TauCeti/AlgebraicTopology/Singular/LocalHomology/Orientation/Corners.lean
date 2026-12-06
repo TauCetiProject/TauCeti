@@ -179,7 +179,6 @@ theorem orientationLocalSystem_map (d : ℕ) {x y : FundamentalGroupoid M} (γ :
 /-- A generator `o` of a fibre of the orientation local system of `M`, viewed as a local
 orientation of the interior at the interior point attached to the fibre by the interior
 equivalence of fundamental groupoids. -/
-@[expose]
 def _root_.TauCeti.LocalOrientation.ofOrientationLocalSystem {d : ℕ}
     {x : FundamentalGroupoid M} {o : (I.orientationLocalSystem M d).obj x}
     (ho : Submodule.span ℤ {o} = ⊤) :
@@ -194,7 +193,8 @@ theorem _root_.TauCeti.LocalOrientation.ofOrientationLocalSystem_val {d : ℕ}
     {x : FundamentalGroupoid M} {o : (I.orientationLocalSystem M d).obj x}
     (ho : Submodule.span ℤ {o} = ⊤) :
     (LocalOrientation.ofOrientationLocalSystem ho).val = o :=
-  rfl
+  -- The body of `ofOrientationLocalSystem` is not exposed, so this is not an exported rfl-lemma.
+  (rfl)
 
 /-- **Every fibre has a generator.** For `d = dim E`, every fibre of the orientation local
 system of `M` has a generator. -/
