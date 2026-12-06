@@ -288,17 +288,8 @@ private theorem glgIncidence_mulVec_one [DecidableRel H.Adj] :
       nsmul_eq_mul]
     push_cast
     ring
-  · obtain ⟨x, i⟩ := q
-    simp only [mulVec, dotProduct, mul_one, Fintype.sum_sum_type, glgIncidence_inr_inl,
-      sum_const_zero, glgIncidence_inr_inr, zero_add, Sum.elim_inr]
-    rw [Fintype.sum_eq_add ⟨x, i, true⟩ ⟨x, i, false⟩ (by simp) fun p hp ↦ ?_]
-    · simp
-    · obtain ⟨y, j, c⟩ := p
-      refine ite_eq_right_iff.2 fun ⟨h₁, h₂⟩ ↦ ?_
-      dsimp only at h₁ h₂
-      subst h₁
-      obtain rfl : i = j := Fin.ext h₂
-      cases c <;> simp at hp
+  · -- at each vertex and petal index, the two petal edges contribute `1` and `-1`
+    simp [mulVec, dotProduct, Fintype.sum_sum_type, Fintype.sum_sigma, Fintype.sum_prod_type]
 
 /-- The degree of a vertex `u` of `L(H; a)` plus `2` is the sum, over the ends of `u` in the petal
 multigraph, of the row sums of the signed incidence matrix. -/

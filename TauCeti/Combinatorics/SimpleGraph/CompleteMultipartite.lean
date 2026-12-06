@@ -22,7 +22,8 @@ cocktail party graph `CP(m)` is the case `a = 2`.
 
 ## Main definitions
 
-* `SimpleGraph.cocktailPartyGraph m`: the cocktail party graph `CP(m) = K_{m × 2}`.
+* `SimpleGraph.cocktailPartyGraph m`: the cocktail party graph `CP(m) = K_{m × 2}`, equal to
+  `completeEquipartiteGraph m 2` by `SimpleGraph.cocktailPartyGraph_def`.
 
 ## Main results
 
@@ -44,6 +45,10 @@ equipartite graph with `m` parts of size `2`: two vertices are adjacent unless t
 same of the `m` pairs. -/
 abbrev cocktailPartyGraph (m : ℕ) : SimpleGraph (Fin m × Fin 2) :=
   completeEquipartiteGraph m 2
+
+/-- The cocktail party graph `CP(m)` is the complete equipartite graph `K_{m × 2}`. -/
+theorem cocktailPartyGraph_def (m : ℕ) : cocktailPartyGraph m = completeEquipartiteGraph m 2 :=
+  (rfl)
 
 end SimpleGraph
 
