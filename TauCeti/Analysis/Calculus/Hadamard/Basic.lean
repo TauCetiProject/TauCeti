@@ -18,7 +18,8 @@ basepoint. It is the analytic input for identifying point derivations on a finit
 smooth manifold with tangent vectors.
 
 The factor `hadamardFactor f x y`, the averaged derivative of `f` along the segment from `x` to
-`y`, depends smoothly on `x` and `y` jointly. Since `hadamardFactor f x x` is the derivative of `f`
+`y`, depends smoothly on `x` and `y` jointly, and also on a parameter when `f` does
+(`ContDiff.contDiff_hadamardFactor_param`). Since `hadamardFactor f x x` is the derivative of `f`
 at `x`, it is invertible for all `x` and `y` near a point where the derivative of `f` is
 invertible (`ContDiff.exists_mem_nhds_isUnit_hadamardFactor`), and it stays within `C` of a linear
 map `A` when the derivative of `f` does along the segment (`norm_hadamardFactor_sub_le`).
@@ -188,20 +189,39 @@ theorem ContDiff.contDiff_hadamardFactor (f : E → F)
     (x : E) : ContDiff ℝ ∞ (hadamardFactor f x) := by
   simpa using ContDiff.contDiff_hadamardFactor_of_succ (⊤ : ℕ∞) f (by simpa using hf) x
 
+/-- If a family of maps `f p` is `n + 1` times continuously differentiable jointly in the parameter
+`p` and the variable, its Hadamard factors are `n` times continuously differentiable in the
+parameter, the basepoint and the endpoint jointly. -/
+theorem ContDiff.contDiff_hadamardFactor_param_of_succ {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] (n : ℕ∞) {f : P → E → F}
+    (hf : ContDiff ℝ (n + 1) fun q : P × E ↦ f q.1 q.2) :
+    ContDiff ℝ n (fun q : P × E × E ↦ hadamardFactor (f q.1) q.2.1 q.2.2) := by
+  have hd : ContDiff ℝ n (fun s : (P × E) × E ↦ fderiv ℝ (f s.1.1) (s.1.2 + s.2)) :=
+    ContDiff.fderiv (f := fun s : (P × E) × E ↦ f s.1.1)
+      (hf.comp (by fun_prop : ContDiff ℝ (n + 1) fun r : ((P × E) × E) × E ↦ (r.1.1.1, r.2)))
+      (by fun_prop : ContDiff ℝ n fun s : (P × E) × E ↦ s.1.2 + s.2) le_rfl
+  have h := (hd.contDiff_segmentAverage_param (w := fun _ ↦ (1 : ℝ))
+      intervalIntegrable_const 0).comp
+    (by fun_prop : ContDiff ℝ n fun q : P × E × E ↦ ((q.1, q.2.1), q.2.2 - q.2.1))
+  convert h using 1
+  funext q
+  simp [hadamardFactor, segmentAverage]
+
+/-- For a family of maps `f p` smooth jointly in the parameter `p` and the variable, the averaged
+derivatives in Hadamard's factorization depend smoothly on the parameter, the basepoint and the
+endpoint jointly. -/
+theorem ContDiff.contDiff_hadamardFactor_param {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] {f : P → E → F} (hf : ContDiff ℝ ∞ fun q : P × E ↦ f q.1 q.2) :
+    ContDiff ℝ ∞ (fun q : P × E × E ↦ hadamardFactor (f q.1) q.2.1 q.2.2) := by
+  simpa using ContDiff.contDiff_hadamardFactor_param_of_succ (⊤ : ℕ∞) (by simpa using hf)
+
 /-- If `f` is `n + 1` times continuously differentiable, its Hadamard factor is `n` times
 continuously differentiable in the basepoint and the endpoint jointly. -/
 theorem ContDiff.contDiff_hadamardFactor_uncurry_of_succ
     (n : ℕ∞) (f : E → F) (hf : ContDiff ℝ (n + 1) f) :
-    ContDiff ℝ n (fun p : E × E ↦ hadamardFactor f p.1 p.2) := by
-  have hd : ContDiff ℝ n (fun q : E × E ↦ fderiv ℝ f (q.1 + q.2)) :=
-    (hf.fderiv_right (m := n) (by norm_num)).comp (contDiff_fst.add contDiff_snd)
-  have h := (hd.contDiff_segmentAverage_param (w := fun _ ↦ (1 : ℝ))
-      intervalIntegrable_const 0).comp
-    (contDiff_fst.prodMk (contDiff_snd.sub contDiff_fst) :
-      ContDiff ℝ n (fun p : E × E ↦ (p.1, p.2 - p.1)))
-  convert h using 1
-  funext p
-  simp [hadamardFactor, segmentAverage]
+    ContDiff ℝ n (fun p : E × E ↦ hadamardFactor f p.1 p.2) :=
+  (ContDiff.contDiff_hadamardFactor_param_of_succ n (f := fun _ : Unit ↦ f)
+    (hf.comp contDiff_snd)).comp (contDiff_const (c := ()) |>.prodMk contDiff_id)
 
 /-- For a smooth function, the averaged derivative in Hadamard's factorization depends smoothly on
 the basepoint and the endpoint jointly. -/
