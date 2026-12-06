@@ -83,11 +83,9 @@ element `m` of an additive commutative monoid on which `G` acts, fixed by `H`, t
 `q.out • m` over the cosets of `K` is `[H : K]` times the sum over the cosets of `H`.
 `Subgroup.finite_image_mk_of_inv_mul_mem` passes finiteness of the image of a set in `G ⧸ K` to
 `G ⧸ L` when congruence modulo `K` on the set implies congruence modulo `L`.
-`Subgroup.quotientMapOfLE_surjective` says that `G / H → G / K` is onto; in a commutative group,
-translations by the classes of the elements of `K` preserve its fibres
-(`Subgroup.quotientMapOfLE_coe_mul`) and act transitively on them
-(`Subgroup.exists_coe_mul_eq_of_quotientMapOfLE_eq`), and each fibre lies in `{x, g₀ x}` when
-every element of `K` lies in `H` or in `g₀ H` (`Subgroup.eq_or_eq_mul_of_quotientMapOfLE_eq`);
+`Subgroup.quotientMapOfLE_surjective` says that `G / H → G / K` is onto; for normal subgroups it
+is multiplicative (`Subgroup.quotientMapOfLE_mul`) and the right multiplications by `K` act
+transitively on its fibres (`Subgroup.exists_mul_eq_of_quotientMapOfLE_eq`).
 `Subgroup.card_fiber_quotientMapOfLE` counts every fibre of `G / H → G / K` as `[K : H]`, and
 `Subgroup.sum_comp_quotientMapOfLE` sums a function on `G / K` along that map.
 `Subgroup.index_eq_of_equiv`, `Subgroup.ne_zero_of_equiv`, and `Subgroup.finiteIndex_of_equiv`
@@ -250,46 +248,28 @@ theorem quotientMapOfLE_surjective {G : Type*} [Group G] {H K : Subgroup G} (hHK
     Function.Surjective (quotientMapOfLE hHK) := fun q ↦
   QuotientGroup.induction_on q fun g ↦ ⟨g, rfl⟩
 
-/-- **Translations by `K` act transitively on the fibres of `G / H → G / K`.** In a commutative
-group, for `H ≤ K`, two cosets of `H` with the same image in `G / K` differ by the class of an
-element of `K`. -/
-@[to_additive /-- **Translations by `K` act transitively on the fibres of `G / H → G / K`.** In an
-additive commutative group, for `H ≤ K`, two cosets of `H` with the same image in `G / K` differ by
-the class of an element of `K`. -/]
-theorem exists_coe_mul_eq_of_quotientMapOfLE_eq {G : Type*} [CommGroup G] {H K : Subgroup G}
-    (hHK : H ≤ K) {x x' : G ⧸ H} (hx : quotientMapOfLE hHK x = quotientMapOfLE hHK x') :
-    ∃ k : K, ((k : G) : G ⧸ H) * x = x' := by
-  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
-  obtain ⟨g', rfl⟩ := QuotientGroup.mk_surjective x'
-  rw [quotientMapOfLE_apply_mk, quotientMapOfLE_apply_mk, QuotientGroup.eq] at hx
-  exact ⟨⟨g⁻¹ * g', hx⟩, by rw [← QuotientGroup.mk_mul]; exact congrArg _ (by simp)⟩
+/-- For normal subgroups `H ≤ K`, the map `G / H → G / K` is multiplicative. -/
+@[to_additive /-- For normal additive subgroups `H ≤ K`, the map `G / H → G / K` is
+additive. -/]
+theorem quotientMapOfLE_mul {G : Type*} [Group G] {H K : Subgroup G} [H.Normal] [K.Normal]
+    (hHK : H ≤ K) (a b : G ⧸ H) :
+    quotientMapOfLE hHK (a * b) = quotientMapOfLE hHK a * quotientMapOfLE hHK b := by
+  induction a using QuotientGroup.induction_on
+  induction b using QuotientGroup.induction_on
+  simp only [← QuotientGroup.mk_mul, quotientMapOfLE_apply_mk]
 
-/-- **Translations by `K` preserve the fibres of `G / H → G / K`**: in a commutative group, for
-`H ≤ K`, translating a coset of `H` by the class of an element of `K` does not change its image. -/
-@[to_additive (attr := simp) /-- **Translations by `K` preserve the fibres of `G / H → G / K`**:
-in an additive commutative group, for `H ≤ K`, translating a coset of `H` by the class of an
-element of `K` does not change its image. -/]
-theorem quotientMapOfLE_coe_mul {G : Type*} [CommGroup G] {H K : Subgroup G} (hHK : H ≤ K)
-    (k : K) (x : G ⧸ H) :
-    quotientMapOfLE hHK (((k : G) : G ⧸ H) * x) = quotientMapOfLE hHK x := by
-  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
-  rw [← QuotientGroup.mk_mul, quotientMapOfLE_apply_mk, quotientMapOfLE_apply_mk,
-    QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff (k : G)).2 k.property, one_mul]
-
-/-- **The fibres of an index-two tower.** In a commutative group, if `H ≤ K` and every element of
-`K` lies in `H` or in `g₀ H`, the fibre of `G / H → G / K` through `x` is contained in
-`{x, g₀ x}`. -/
-@[to_additive /-- **The fibres of an index-two tower.** In an additive commutative group, if
-`H ≤ K` and every element of `K` lies in `H` or in `g₀ + H`, the fibre of `G / H → G / K` through
-`x` is contained in `{x, g₀ + x}`. -/]
-theorem eq_or_eq_mul_of_quotientMapOfLE_eq {G : Type*} [CommGroup G] {H K : Subgroup G}
-    (hHK : H ≤ K) {g₀ : G} (hg₀ : ∀ g ∈ K, g ∈ H ∨ g / g₀ ∈ H) {x x' : G ⧸ H}
-    (hx : quotientMapOfLE hHK x = quotientMapOfLE hHK x') :
-    x' = x ∨ x' = (g₀ : G ⧸ H) * x := by
-  obtain ⟨k, rfl⟩ := exists_coe_mul_eq_of_quotientMapOfLE_eq hHK hx
-  rcases hg₀ k k.property with hk | hk
-  · exact Or.inl (by rw [(QuotientGroup.eq_one_iff (k : G)).2 hk, one_mul])
-  · exact Or.inr (by rw [QuotientGroup.eq_iff_div_mem.2 hk])
+/-- For a normal subgroup `H ≤ K`, the right multiplications by the elements of `K` act
+transitively on each fibre of the map `G / H → G / K`. -/
+@[to_additive /-- For a normal additive subgroup `H ≤ K`, the right additions of the elements of
+`K` act transitively on each fibre of the map `G / H → G / K`. -/]
+theorem exists_mul_eq_of_quotientMapOfLE_eq {G : Type*} [Group G] {H K : Subgroup G} [H.Normal]
+    (hHK : H ≤ K) {x y : G ⧸ H} (hxy : quotientMapOfLE hHK x = quotientMapOfLE hHK y) :
+    ∃ k : K, x * ((k : G) : G ⧸ H) = y := by
+  induction x using QuotientGroup.induction_on with | H g => ?_
+  induction y using QuotientGroup.induction_on with | H g' => ?_
+  rw [quotientMapOfLE_apply_mk, quotientMapOfLE_apply_mk] at hxy
+  refine ⟨⟨g⁻¹ * g', QuotientGroup.eq.1 hxy⟩, ?_⟩
+  rw [← QuotientGroup.mk_mul, mul_inv_cancel_left]
 
 /-- Each fibre of the map `G / H → G / K`, for `H ≤ K`, has cardinality `[K : H]`.
 No finiteness or normality assumption on either subgroup is needed. -/

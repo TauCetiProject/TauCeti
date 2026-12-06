@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Annulus.Gradient
 public import TauCeti.Geometry.Symplectic.Annulus.TwistBand
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import TauCeti.Data.ZMod.Two
+import TauCeti.Geometry.Symplectic.Annulus.Block.AreaPreserving
 
 /-!
 # Examples: the cyclic action of a chain of two shears
@@ -68,6 +69,12 @@ boundary circles, moves the lower one by `-1/8` and the upper one by `+1/8`, and
   at once (`TauCeti.Examples.Annulus.stripGeneratingSource_shearChainGradientCurve_snd_lt_zero`,
   `TauCeti.Examples.Annulus.one_lt_stripGeneratingSource_shearChainGradientCurve_snd`): both
   boundary circles of the band belong to the exit set of the block.
+* **Two fixed points.** The two shears preserve area, twist with opposite signs and move the lower
+  and upper boundary lines by `-1/8` and `1/8`, so the fixed-point count for chains of
+  area-preserving twist maps,
+  `TauCeti.exists_periodic_prodMap_coe_ne_and_snd_mem_Ioo_of_det_eq_one`, applies: the chain has two
+  periodic chains whose initial points are distinct points of the open annulus (the example at the
+  end of the file).
 
 ## References
 
@@ -541,5 +548,49 @@ theorem one_lt_stripGeneratingSource_shearChainGradientCurve_snd {q : ZMod 2 →
   rw [hq] at h
   have : 1 < Real.exp (2 * t / 3) := Real.one_lt_exp_iff.2 (by positivity)
   linarith
+
+/-! ### Two fixed points from the boundary displacements -/
+
+/-- **The chain has two interior fixed points.** The two shears preserve area, twist negatively and
+positively, and move the lower boundary line by `-1/8` and the upper one by `1/8`, so
+`TauCeti.exists_periodic_prodMap_coe_ne_and_snd_mem_Ioo_of_det_eq_one` gives two periodic chains
+whose initial points are distinct points of the open annulus. -/
+example : ∃ z z' : ZMod 2 → ℝ × ℝ,
+    (∀ k, (z k).2 ∈ Icc (0 : ℝ) 1 ∧ shearChain k (z k) = z (k + 1)) ∧
+    (∀ k, (z' k).2 ∈ Icc (0 : ℝ) 1 ∧ shearChain k (z' k) = z' (k + 1)) ∧
+    (z 0).2 ∈ Ioo (0 : ℝ) 1 ∧ (z' 0).2 ∈ Ioo (0 : ℝ) 1 ∧
+    Prod.map ((↑) : ℝ → AddCircle (1 : ℝ)) id (z 0) ≠ Prod.map (↑) id (z' 0) := by
+  have hF (k : ℕ) (q : ℝ × ℝ) := hasFDerivAt_affineShear (if (k : ZMod 2) = 0 then -1 / 8 else 0)
+    (if (k : ZMod 2) = 0 then -3 / 4 else 1) q
+  simp only [← shearChain_eq_affineShear] at hF
+  simpa only [ZMod.natCast_zmod_val] using
+    exists_periodic_prodMap_coe_ne_and_snd_mem_Ioo_of_det_eq_one
+    (F := fun k ↦ shearChain k) (J := univ) (P := {1}) (n := 2) isOpen_univ ordConnected_univ
+    (subset_univ _) (fun k _ q _ ↦ by rw [shearChain_eq_affineShear]; fun_prop)
+    (fun k _ q _ ↦ by rw [shearChain_eq_affineShear]; ext <;> simp; ring)
+    (fun k _ q _ ↦ by rw [shearChain_eq_affineShear]; exact det_fderiv_affineShear _ _ q)
+    (fun k _ hkP q _ ↦ by
+      rw [(hF k q).fderiv]
+      simp_all)
+    (fun k hk hkP q _ ↦ by
+      rw [(hF k q).fderiv]
+      interval_cases k
+      · norm_num
+      · simp at hkP)
+    (fun k ↦ by fin_cases k <;> decide)
+    (fun k _ t _ x y hxy ↦ by
+      rw [shearChain_eq_affineShear] at *
+      simpa using hxy)
+    (fun k _ p hp ↦ by rwa [shearChain_eq_affineShear])
+    (fun k _ p _ p' _ h ↦ by
+      rw [shearChain_eq_affineShear] at h
+      obtain ⟨h₁, h₂⟩ := Prod.mk.inj h
+      rw [h₂] at h₁
+      exact Prod.ext (by linarith) h₂)
+    (fun k _ x ↦ by rw [shearChain_eq_affineShear]) (fun k _ x ↦ by rw [shearChain_eq_affineShear])
+    (fun x ↦ by norm_num [stripClosingDefect_def, stripBrokenOrbitEnd_succ, Fin.init_def])
+    (fun x ↦ by
+      norm_num [stripClosingDefect_def, stripBrokenOrbitEnd_succ, Fin.init_def]
+      linarith)
 
 end TauCeti.Examples.Annulus

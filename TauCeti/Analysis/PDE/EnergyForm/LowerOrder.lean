@@ -351,7 +351,7 @@ def lowerOrderL (hb : MemLp b ⊤ (mu.restrict Omega)) (hc : MemLp c ⊤ (mu.res
           (memLp_lowerOrder hb hc u).coeFn_toLp, (memLp_lowerOrder hb hc v).coeFn_toLp,
           W1p.value_add_ae u v, Lp.coeFn_add (W1p.gradient u) (W1p.gradient v)]
           with x h1 h2 h3 h4 h5 h6
-        rw [h1, h2, Pi.add_apply, h3, h4, h5, W1p.gradient_add, h6]
+        rw [h1, h2, Pi.add_apply, h3, h4, h5, map_add, h6]
         simp only [Pi.add_apply, inner_add_right]
         ring
       map_smul' r u := by
@@ -360,7 +360,7 @@ def lowerOrderL (hb : MemLp b ⊤ (mu.restrict Omega)) (hc : MemLp c ⊤ (mu.res
           Lp.coeFn_smul r ((memLp_lowerOrder hb hc u).toLp _),
           (memLp_lowerOrder hb hc u).coeFn_toLp,
           W1p.value_smul_ae r u, Lp.coeFn_smul r (W1p.gradient u)] with x h1 h2 h3 h4 h5
-        rw [h1, RingHom.id_apply, h2, Pi.smul_apply, h3, h4, W1p.gradient_smul, h5]
+        rw [h1, RingHom.id_apply, h2, Pi.smul_apply, h3, h4, map_smul, h5]
         simp only [Pi.smul_apply, smul_eq_mul, inner_smul_right]
         ring }
     (((eLpNorm b ⊤ (mu.restrict Omega)).toReal + (eLpNorm c ⊤ (mu.restrict Omega)).toReal) *
