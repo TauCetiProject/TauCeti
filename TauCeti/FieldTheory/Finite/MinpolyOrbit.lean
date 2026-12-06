@@ -55,6 +55,9 @@ polynomial be irreducible.
   `P(0) ≠ 0` is a `(q ^ deg P - 1)`-th root of unity.
 * `TauCeti.FiniteField.isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq`: an element of order
   `q ^ r - 1` for `r > 0` is integral over the base field with minimal polynomial of degree `r`.
+* `TauCeti.FiniteField.exists_pow_eq_add_algebraMap_of_orderOf_eq`: if `x` has order `q ^ r - 1`
+  with `r > 1`, every translate `x + c` with `c` in the base field is a power `x ^ i` with
+  `i < q ^ r - 1`.
 * `TauCeti.FiniteField.aroots_eq_map_pow_card_pow`: the roots of an irreducible `P` with
   multiplicity are `x ^ q ^ i`, `i < deg P`.
 * `TauCeti.FiniteField.aroots_pow_eq_map_pow_card_pow`: the roots of `P ^ j` with multiplicity are
