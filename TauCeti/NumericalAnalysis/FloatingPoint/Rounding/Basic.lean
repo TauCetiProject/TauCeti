@@ -39,6 +39,7 @@ onto a nearest point of the finite set `F.numbers`, with an arbitrary tie rule; 
 * `IsRounding.down_neg`, `IsRounding.up_neg`: `RD (-x) = -RU x` and `RU (-x) = -RD x`.
 * `IsRounding.faithful`: `RD x ≤ x ≤ RU x`, and every rounding function takes the value
   `RD x` or `RU x`.
+* `IsRounding.down_eq_up_iff`: `RD x = RU x` exactly when `x` is a number of the format.
 
 ## References
 
@@ -417,6 +418,15 @@ theorem faithful (h : F.IsRounding mode rnd) {rd ru : ℝ → EReal} (hd : F.IsR
       rcases le_total 0 x with hx | hx
       · exact Or.inl (h.towardZero_eq_down hd hx)
       · exact Or.inr (h.towardZero_eq_up hu hx)
+
+/-- **Exactness of the directed roundings.** For every real `z`, `RD z = RU z` exactly when `z`
+is a number of the format. -/
+theorem down_eq_up_iff {rd ru : ℝ → EReal} (hd : F.IsRounding .down rd)
+    (hu : F.IsRounding .up ru) (z : ℝ) : rd z = ru z ↔ z ∈ F.numbers := by
+  refine ⟨fun h ↦ ?_, fun hz ↦ by rw [hd.eq_coe_of_mem hz, hu.eq_coe_of_mem hz]⟩
+  -- `RD z ≤ z ≤ RU z = RD z` forces `RD z = z`, an extended number
+  have hz : rd z = (z : EReal) := (hd.down_le z).antisymm (h ▸ hu.le_up z)
+  simpa only [hz, coe_mem_extendedNumbers_iff] using hd.mem_extendedNumbers z
 
 end IsRounding
 
