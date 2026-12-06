@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Polynomial.Laguerre.Basic
 import Mathlib.Analysis.SpecialFunctions.Exponential
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import TauCeti.Analysis.Analytic.OfScalars
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Exponential.MulPow
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.GeneratingFunction
 import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Orthonormal
@@ -40,8 +41,9 @@ displacement operator `exp (α a† - conj α a)` of the harmonic oscillator, `a
 
 The proof integrates the generating function
 `G_t(u) = ∑ₙ ψₙ(u) tⁿ / √n! = π^{-1/4} exp (-u²/2 + √2 t u - t²/2)`
-(`TauCeti.hasSum_hermiteFunction_mul_pow`) in both slots. The Gaussian integral
-`∫ e^{i(z + yu)} G_s(u) G_t(u + x) du` equals `e^{i(z - xy/2)} e^{-A/2} exp (st + αs - (conj α) t)`.
+(`TauCeti.coherentState`, `TauCeti.hasSum_hermiteFunction_mul_pow`) in both slots. The Gaussian
+integral `∫ e^{i(z + yu)} G_s(u) G_t(u + x) du` equals
+`e^{i(z - xy/2)} e^{-A/2} exp (st + αs - (conj α) t)`.
 Termwise integration (`TauCeti.hasSum_integral_mul_hermiteFunction_mul_pow`) and uniqueness of
 power-series coefficients (`TauCeti.eq_of_forall_hasSum_mul_pow`), first in `t` and then in `s`,
 identify `E_{mn}` with `(m! n!)^{1/2}` times the coefficient of `sᵐ tⁿ`, a finite sum
@@ -114,20 +116,13 @@ theorem hermiteMatrixElement_eq_sum (m n : ℕ) (x y z : ℝ) :
   set α : ℂ := (-x + y * I) / Real.sqrt 2
   set β : ℂ := (x + y * I) / Real.sqrt 2
   have hαβ : α * β = -(((x ^ 2 + y ^ 2) / 2 : ℝ) : ℂ) := by
-    have h2 : (Real.sqrt 2 : ℂ) ^ 2 = 2 := by
-      rw [← ofReal_pow, Real.sq_sqrt (by norm_num)]
-      norm_num
-    have h20 : (Real.sqrt 2 : ℂ) ≠ 0 := ofReal_ne_zero.2 (by positivity)
+    have h20 := Complex.ofReal_sqrt_ne_zero two_pos
     simp only [α, β]
     field_simp
     push_cast
-    linear_combination ((x : ℂ) ^ 2 + y ^ 2) / 2 * h2 + (y : ℂ) ^ 2 * I_sq
-  have hm : (Real.sqrt (m ! : ℝ) : ℂ) ≠ 0 :=
-    ofReal_ne_zero.2 (Real.sqrt_pos.2 (by positivity)).ne'
-  have hn : (Real.sqrt (n ! : ℝ) : ℂ) ≠ 0 :=
-    ofReal_ne_zero.2 (Real.sqrt_pos.2 (by positivity)).ne'
-  have hsq (k : ℕ) : ((k ! : ℕ) : ℂ) = Real.sqrt (k ! : ℝ) * Real.sqrt (k ! : ℝ) := by
-    rw [← ofReal_mul, Real.mul_self_sqrt (by positivity), ofReal_natCast]
+    linear_combination ((x : ℂ) ^ 2 + y ^ 2) / 2 * Complex.sq_ofReal_sqrt_two + (y : ℂ) ^ 2 * I_sq
+  have hm : (Real.sqrt (m ! : ℝ) : ℂ) ≠ 0 := Complex.ofReal_sqrt_ne_zero (by positivity)
+  have hn : (Real.sqrt (n ! : ℝ) : ℂ) ≠ 0 := Complex.ofReal_sqrt_ne_zero (by positivity)
   rcases le_or_gt n m with h | h
   · -- the terms with `n < j` vanish on the right
     have hsub := Finset.sum_subset
@@ -141,7 +136,8 @@ theorem hermiteMatrixElement_eq_sum (m n : ℕ) (x y z : ℝ) :
     rw [Finset.mul_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j hj ↦ ?_
     have hjn : j ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
-    rw [Nat.cast_choose ℂ hjn, Nat.cast_choose ℂ (hjn.trans h), hsq m, hsq n,
+    rw [Nat.cast_choose ℂ hjn, Nat.cast_choose ℂ (hjn.trans h),
+      ← Complex.ofReal_sqrt_natCast_mul_self m !, ← Complex.ofReal_sqrt_natCast_mul_self n !,
       show m - j = (m - n) + (n - j) by omega, pow_add, ← hαβ, mul_pow]
     field_simp
     simp only [α]
@@ -157,11 +153,6 @@ theorem hermiteMatrixElement_eq_sum (m n : ℕ) (x y z : ℝ) :
     simp only [β]
     ring
 
-/-- The generating function `G_t(u) = π^{-1/4} exp (-u²/2 + √2 t u - t²/2) = ∑ₙ ψₙ(u) tⁿ / √n!` of
-the Hermite functions. -/
-private noncomputable def coherentState (t : ℂ) (u : ℝ) : ℂ :=
-  cexp (-(u : ℂ) ^ 2 / 2 + Real.sqrt 2 * t * u - t ^ 2 / 2) / Real.sqrt (Real.sqrt Real.pi)
-
 /-- The Gaussian integral `∫ e^{i(z + yu)} G_s(u) G_t(u + x) du`, which generates the Hermite matrix
 elements in both indices. -/
 private theorem integral_cexp_mul_coherentState_mul_coherentState (s t : ℂ) (x y z : ℝ) :
@@ -175,7 +166,7 @@ private theorem integral_cexp_mul_coherentState_mul_coherentState (s t : ℂ) (x
       cexp (-1 * (u : ℂ) ^ 2 + (Real.sqrt 2 * (s + t) + y * I - x) * u +
         (z * I - x ^ 2 / 2 + Real.sqrt 2 * t * x - s ^ 2 / 2 - t ^ 2 / 2)) /
         Real.sqrt Real.pi := by
-    simp only [coherentState]
+    simp only [coherentState_def]
     rw [← hpi]
     field_simp
     rw [← Complex.exp_add, ← Complex.exp_add]
@@ -187,12 +178,7 @@ private theorem integral_cexp_mul_coherentState_mul_coherentState (s t : ℂ) (x
   have hsq : (Real.pi : ℂ) ^ (1 / 2 : ℂ) = Real.sqrt Real.pi := by
     rw [Real.sqrt_eq_rpow, ofReal_cpow Real.pi_pos.le]
     norm_num
-  have h2 : (Real.sqrt 2 : ℂ) ^ 2 = 2 := by
-    rw [← ofReal_pow, Real.sq_sqrt (by norm_num)]
-    norm_num
-  have h20 : (Real.sqrt 2 : ℂ) ≠ 0 := by
-    rw [ofReal_ne_zero]
-    positivity
+  have h20 := Complex.ofReal_sqrt_ne_zero two_pos
   have hpi0 : (Real.sqrt Real.pi : ℂ) ≠ 0 := by
     rw [ofReal_ne_zero]
     exact (Real.sqrt_pos.2 Real.pi_pos).ne'
@@ -202,35 +188,9 @@ private theorem integral_cexp_mul_coherentState_mul_coherentState (s t : ℂ) (x
   field_simp
   push_cast
   linear_combination
-    (2 * (Real.sqrt 2 : ℂ) * (s + t) ^ 2 + 8 * x * t + 4 * (s + t) * (I * y - x)) * h2
+    (2 * (Real.sqrt 2 : ℂ) * (s + t) ^ 2 + 8 * x * t + 4 * (s + t) * (I * y - x)) *
+      Complex.sq_ofReal_sqrt_two
     + 2 * (Real.sqrt 2 : ℂ) * y ^ 2 * I_sq
-
-/-- The generating function is square-integrable. -/
-private theorem memLp_two_coherentState (t : ℂ) : MemLp (coherentState t) 2 := by
-  have hc : Continuous (coherentState t) := by unfold coherentState; fun_prop
-  refine (memLp_two_iff_integrable_sq_norm hc.aestronglyMeasurable).2 ?_
-  refine ((integrable_cexp_quadratic (b := 1) (by simp) (2 * Real.sqrt 2 * t)
-    (-t ^ 2)).norm.div_const (Real.sqrt Real.pi)).congr (Filter.Eventually.of_forall fun u ↦ ?_)
-  have hpi : Real.sqrt (Real.sqrt Real.pi) ^ 2 = Real.sqrt Real.pi :=
-    Real.sq_sqrt (Real.sqrt_nonneg _)
-  simp only [coherentState, norm_div, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _),
-    Complex.norm_exp, div_pow, hpi, ← Real.exp_natCast_mul]
-  congr 2
-  simp [pow_two]
-  ring
-
-/-- The Schrödinger operators `f ↦ (u ↦ e^{i(z + yu)} f(u + x))` preserve `L²`. -/
-private theorem memLp_two_cexp_mul_comp_add {g : ℝ → ℂ} (hg : MemLp g 2) (x y z : ℝ) :
-    MemLp (fun u : ℝ ↦ cexp (↑(z + y * u) * I) * g (u + x)) 2 := by
-  have heq : (fun u : ℝ ↦ cexp (↑(z + y * u) * I) * g (u + x)) =
-      fun u : ℝ ↦ cexp (z * I) * (cexp (I * y * u) * g (u + x)) := by
-    funext u
-    rw [← mul_assoc, ← Complex.exp_add]
-    push_cast
-    ring_nf
-  rw [heq]
-  exact ((hg.comp_measurePreserving (measurePreserving_add_right volume x)).cexp_I_mul_ofReal_mul
-    y).const_mul _
 
 /-- The integral of `G_s` against `U(x, y, z) ψₙ`, obtained by comparing the coefficients of `tⁿ` in
 the Gaussian integral. -/
@@ -242,7 +202,7 @@ private theorem integral_cexp_mul_hermiteFunction_mul_coherentState (n : ℕ) (x
   set K := cexp (↑(z - x * y / 2) * I) * ↑(Real.exp (-((x ^ 2 + y ^ 2) / 2) / 2))
   set α : ℂ := (-x + y * I) / Real.sqrt 2
   set β : ℂ := (x + y * I) / Real.sqrt 2
-  have hq := memLp_two_cexp_mul_comp_add (memLp_two_coherentState s) (-x) y (z - y * x)
+  have hq := (memLp_two_coherentState s).cexp_ofReal_mul_I_mul_comp_add_right (-x) y (z - y * x)
   have h1 : ∫ u : ℝ, cexp (↑(z + y * u) * I) * hermiteFunction n (u + x) * coherentState s u =
       ∫ v : ℝ, cexp (↑(z - y * x + y * v) * I) * coherentState s (v + -x) *
         hermiteFunction n v := by
@@ -269,14 +229,11 @@ private theorem integral_cexp_mul_hermiteFunction_mul_coherentState (n : ℕ) (x
     (b := fun k : ℕ ↦ K * cexp (α * s) * ((β + s) ^ k / k !))
     (f := fun t ↦ K * cexp (s * t + α * s + β * t)) (fun t ↦ ?_) (fun t ↦ ?_)
   · have h := congr_fun hcoeff n
-    have hn : (Real.sqrt (n ! : ℝ) : ℂ) ≠ 0 :=
-      ofReal_ne_zero.2 (Real.sqrt_pos.2 (by positivity)).ne'
-    rw [h1, ← h, div_mul_cancel₀ _ hn]
+    rw [h1, ← h, div_mul_cancel₀ _ (Complex.ofReal_sqrt_ne_zero (by positivity))]
   · rw [← h2]
     convert hasSum_integral_mul_hermiteFunction_mul_pow hq t using 1
-    · funext k
-      ring
-    · simp only [coherentState]
+    funext k
+    ring
   · have h := (NormedSpace.expSeries_div_hasSum_exp ((β + s) * t)).mul_left (K * cexp (α * s))
     rw [← Complex.exp_eq_exp_ℂ] at h
     convert h using 1
@@ -299,7 +256,7 @@ private theorem integral_cexp_mul_hermiteFunction_mul_hermiteFunction (m n : ℕ
   set β : ℂ := (x + y * I) / Real.sqrt 2
   set c : ℕ → ℂ := fun k ↦ ∑ j ∈ Finset.range (k + 1),
     (n.choose j : ℂ) * β ^ (n - j) * (α ^ (k - j) / (k - j)!) with hc
-  have hf := memLp_two_cexp_mul_comp_add (memLp_two_hermiteFunction n).ofReal x y z
+  have hf := (memLp_two_hermiteFunction n).ofReal.cexp_ofReal_mul_I_mul_comp_add_right x y z
   -- Compare the coefficients of `sᵐ` in the two expansions of `∫ (U ψₙ) G_s`.
   have hcoeff := eq_of_forall_hasSum_mul_pow
     (a := fun k : ℕ ↦ (∫ u : ℝ, cexp (↑(z + y * u) * I) * hermiteFunction n (u + x) *
@@ -308,25 +265,19 @@ private theorem integral_cexp_mul_hermiteFunction_mul_hermiteFunction (m n : ℕ
     (f := fun s ↦ ∫ u : ℝ, cexp (↑(z + y * u) * I) * hermiteFunction n (u + x) * coherentState s u)
     (fun s ↦ ?_) (fun s ↦ ?_)
   · have h := congr_fun hcoeff m
-    have hm : (Real.sqrt (m ! : ℝ) : ℂ) ≠ 0 :=
-      ofReal_ne_zero.2 (Real.sqrt_pos.2 (by positivity)).ne'
-    have hn : (Real.sqrt (n ! : ℝ) : ℂ) ≠ 0 :=
-      ofReal_ne_zero.2 (Real.sqrt_pos.2 (by positivity)).ne'
-    have hnn : (n ! : ℂ) = Real.sqrt (n ! : ℝ) * Real.sqrt (n ! : ℝ) := by
-      rw [← ofReal_mul, Real.mul_self_sqrt (by positivity), ofReal_natCast]
-    rw [div_eq_iff hm] at h
+    have hn : (Real.sqrt (n ! : ℝ) : ℂ) ≠ 0 := Complex.ofReal_sqrt_ne_zero (by positivity)
+    rw [div_eq_iff (Complex.ofReal_sqrt_ne_zero (by positivity))] at h
     have hsq : (Real.sqrt (n ! : ℝ) : ℂ) / (Real.sqrt (n ! : ℝ) * Real.sqrt (n ! : ℝ)) =
         1 / Real.sqrt (n ! : ℝ) := by
       field_simp
-    rw [h, hnn, hsq, hc]
+    rw [h, ← Complex.ofReal_sqrt_natCast_mul_self n !, hsq, hc]
     ring
   · convert hasSum_integral_mul_hermiteFunction_mul_pow hf s using 1
     -- `hasSum_integral_mul_hermiteFunction_mul_pow` applies the function of `hf` to `u`; the
-    -- remaining differences are this beta redex and the unfolding of `coherentState`.
-    · funext k
-      rw [div_mul_eq_mul_div, mul_div_assoc]
-      rfl
-    · rfl
+    -- remaining difference is this beta redex.
+    funext k
+    rw [div_mul_eq_mul_div, mul_div_assoc]
+    rfl
   · have h := (hasSum_add_pow_mul_exp n β α s).mul_left (K * (Real.sqrt (n ! : ℝ) / n !))
     rw [← Complex.exp_eq_exp_ℂ] at h
     convert h using 1
@@ -350,7 +301,7 @@ theorem hermiteMatrixElement_eq_integral (m n : ℕ) (x y z : ℝ) :
 between unit vectors. -/
 theorem norm_hermiteMatrixElement_le_one (m n : ℕ) (x y z : ℝ) :
     ‖hermiteMatrixElement m n x y z‖ ≤ 1 := by
-  have hf := memLp_two_cexp_mul_comp_add (memLp_two_hermiteFunction n).ofReal x y z
+  have hf := (memLp_two_hermiteFunction n).ofReal.cexp_ofReal_mul_I_mul_comp_add_right x y z
   have hone : ∫ u : ℝ, ‖cexp (↑(z + y * u) * I) * (hermiteFunction n (u + x) : ℂ)‖ ^ 2 = 1 := by
     simp only [norm_mul, norm_exp_ofReal_mul_I, one_mul, Complex.norm_real, Real.norm_eq_abs,
       sq_abs]
@@ -377,20 +328,17 @@ theorem norm_laguerre_le (m n : ℕ) (hnm : n ≤ m) (A : ℝ) (hA : 0 ≤ A) :
   have hx2 : Real.sqrt (2 * A) ^ 2 = 2 * A := Real.sq_sqrt (by positivity)
   have hA2 : (Real.sqrt (2 * A) ^ 2 + 0 ^ 2) / 2 = A := by rw [hx2]; ring
   have hα : ‖(-(Real.sqrt (2 * A) : ℂ) + ((0 : ℝ) : ℂ) * I) / Real.sqrt 2‖ = Real.sqrt A := by
-    rw [ofReal_zero, zero_mul, add_zero, norm_div, norm_neg, Complex.norm_real, Complex.norm_real,
-      Real.norm_of_nonneg (Real.sqrt_nonneg _), Real.norm_of_nonneg (Real.sqrt_nonneg _),
-      Real.sqrt_mul zero_le_two, mul_div_cancel_left₀ _ (by positivity)]
+    simp [Real.sqrt_mul zero_le_two]
   have hL : (laguerre ((m : ℂ) - n) n).eval ((A : ℝ) : ℂ) =
       (((laguerre ((m : ℝ) - n) n).eval A : ℝ) : ℂ) := by
     have h := Polynomial.eval₂_at_apply (p := laguerre ((m : ℝ) - n) n) Complex.ofRealHom A
     rw [← Polynomial.eval_map, map_laguerre] at h
     simpa using h
   have hpow : Real.sqrt A ^ (m - n) = A ^ (((m : ℝ) - n) / 2) := by
-    rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hA, Nat.cast_sub hnm]
+    simp only [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hA, Nat.cast_sub hnm]
     ring_nf
-  rw [hermiteMatrixElement_of_le hnm, hA2, hL, norm_mul, norm_mul, norm_mul, norm_mul,
-    norm_pow, hα, hpow, norm_exp_ofReal_mul_I, Complex.norm_real, Complex.norm_real,
-    Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le,
+  simp only [hermiteMatrixElement_of_le hnm, hA2, hL, norm_mul, norm_pow, hα, hpow,
+    norm_exp_ofReal_mul_I, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le,
     Real.norm_of_nonneg (Real.sqrt_nonneg _)] at h
   linarith
 
