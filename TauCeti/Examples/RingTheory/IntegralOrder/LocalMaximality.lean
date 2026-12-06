@@ -30,7 +30,7 @@ theorem not_isMaximalAt_two_adjoinRoot_X_pow_three :
   have : Module.Finite ℤ (AdjoinRoot (X ^ 3 : ℤ[X])) := (monic_X_pow 3).finite_adjoinRoot
   rw [isMaximalAt_iff_integralClosure_eq_bot, eq_bot_iff]
   intro h
-  let r := AdjoinRoot.root (X ^ 3 : ℤ[X])
+  set r := AdjoinRoot.root (X ^ 3 : ℤ[X]) with hr_def
   -- the element `x² / 2` of `ℤ[x]/(x³)[1/2]`
   let y : Localization.Away (algebraMap ℤ (AdjoinRoot (X ^ 3 : ℤ[X])) 2) :=
     IsLocalization.mk' _ (r ^ 2)
@@ -50,13 +50,10 @@ theorem not_isMaximalAt_two_adjoinRoot_X_pow_three :
     (Submonoid.powers (algebraMap ℤ (AdjoinRoot (X ^ 3 : ℤ[X])) 2))
     (Localization.Away (algebraMap ℤ (AdjoinRoot (X ^ 3 : ℤ[X])) 2))).1 ha
   obtain ⟨q, rfl⟩ := AdjoinRoot.mk_surjective a
-  -- write the power of `2` in `hn` as the image of `2 ^ n : ℤ`
-  simp only [← map_pow] at hn
   have hdvd : (X ^ 3 : ℤ[X]) ∣ C (2 ^ n) * (q * C 2) - C (2 ^ n) * X ^ 2 := by
-    rw [← AdjoinRoot.mk_eq_zero, map_sub, sub_eq_zero, map_mul, map_mul, map_mul, AdjoinRoot.mk_C,
-      AdjoinRoot.mk_C, map_pow (AdjoinRoot.mk _) X, AdjoinRoot.mk_X, ← AdjoinRoot.algebraMap_eq]
-    -- `hn` is this equation, with `AdjoinRoot.root` written as `r`
-    exact hn
+    rw [← AdjoinRoot.mk_eq_zero, map_sub, sub_eq_zero]
+    simpa only [map_mul, map_pow, AdjoinRoot.mk_C, AdjoinRoot.mk_X, AdjoinRoot.algebraMap_eq,
+      hr_def] using hn
   have h2 := (X_pow_dvd_iff.1 hdvd) 2 (by norm_num)
   simp only [coeff_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow_self] at h2
   have h1 : q.coeff 2 * 2 = 1 := mul_left_cancel₀ (pow_ne_zero n two_ne_zero) (by linarith)
