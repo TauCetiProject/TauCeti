@@ -186,6 +186,8 @@ theorem withIndex_map_mod_single {ι : Type u} [Fintype ι] [LinearOrder ι]
 @[expose] def sqZeroExt : HodgePair k ⥤ _root_.CommAlgCat.{u} k where
   obj X := _root_.CommAlgCat.sqZeroExt X.baseAlg (X.Index → X.baseAlg)
   map f := _root_.CommAlgCat.ofHom (f.alg.hom.trivSqZeroExtMapAlgHom f.mod)
+  -- Intended definitional equalities: `(𝟙 X).alg.hom = AlgHom.id`, `(𝟙 X).mod = LinearMap.id`,
+  -- `(f ≫ g).alg.hom = g.alg.hom.comp f.alg.hom`, and `(f ≫ g).mod = g.mod.comp f.mod`.
   map_id _ := _root_.CommAlgCat.hom_ext (AlgHom.trivSqZeroExtMapAlgHom_id (k := k))
   map_comp f g := _root_.CommAlgCat.hom_ext
     (AlgHom.trivSqZeroExtMapAlgHom_comp f.alg.hom g.alg.hom g.mod f.mod)

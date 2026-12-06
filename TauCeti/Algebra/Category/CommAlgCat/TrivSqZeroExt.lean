@@ -144,7 +144,11 @@ lemma sqZeroExtMapₛₗ_fst (φ : A ⟶ A') (g : M →ₛₗ[φ.hom.toRingHom] 
 lemma sqZeroExtInl_mapₛₗ (φ : A ⟶ A') (g : M →ₛₗ[φ.hom.toRingHom] M') :
     sqZeroExtInl A M ≫ sqZeroExtMapₛₗ φ g = φ ≫ sqZeroExtInl A' M' :=
   CommAlgCat.hom_ext <| AlgHom.ext fun a ↦ by
-    simpa [sqZeroExtMapₛₗ] using g.trivSqZeroExtMapRingHom_inl a
+    simp only [CommAlgCat.hom_comp, AlgHom.comp_apply, sqZeroExtInl, CommAlgCat.hom_ofHom]
+    rw [sqZeroExtMapₛₗ_apply]
+    ext
+    · simp
+    · simp only [snd_add, snd_inl, snd_inr, zero_add, inlAlgHom_apply, map_zero]
 
 /-- `sqZeroExtMapₛₗ` commutes with the morphisms induced by compatible linear maps. -/
 lemma sqZeroExtMap_comp_mapₛₗ (φ : A ⟶ A') {f : M →ₗ[A] N} {f' : M' →ₗ[A'] N'}
@@ -154,16 +158,24 @@ lemma sqZeroExtMap_comp_mapₛₗ (φ : A ⟶ A') {f : M →ₗ[A] N} {f' : M' �
       sqZeroExtMapₛₗ φ g ≫ sqZeroExtMap f' :=
   CommAlgCat.hom_ext <| AlgHom.ext fun z ↦ by
     simp only [CommAlgCat.hom_comp, AlgHom.comp_apply, sqZeroExtMap, CommAlgCat.hom_ofHom]
+    -- `sqZeroExtMapₛₗ_apply` is applied via `rw` because `(map f) z` has type `TrivSqZeroExt A N`
+    -- rather than `sqZeroExt A N`.
     rw [sqZeroExtMapₛₗ_apply, sqZeroExtMapₛₗ_apply]
-    simp only [AlgHom.coe_restrictScalars', fst_map, snd_map, map_add, map_inl, map_inr, h]
+    ext
+    · simp
+    · simp only [snd_add, snd_inl, snd_inr, zero_add, AlgHom.coe_restrictScalars', snd_map]
+      exact h _
 
 /-- `sqZeroExtMapₛₗ` along the identities is the identity. -/
+-- Uses the intended definitional equalities `(𝟙 A).hom = AlgHom.id R A` and `CommAlgCat.hom_ofHom`.
 @[simp]
 lemma sqZeroExtMapₛₗ_id :
     sqZeroExtMapₛₗ (𝟙 A) (LinearMap.id : M →ₗ[A] M) = 𝟙 _ :=
   CommAlgCat.hom_ext AlgHom.trivSqZeroExtMapAlgHom_id
 
 /-- `sqZeroExtMapₛₗ` is compatible with composition. -/
+-- Uses the intended definitional equalities `(φ ≫ ψ).hom = ψ.hom.comp φ.hom` and
+-- `CommAlgCat.hom_ofHom`.
 @[simp]
 lemma sqZeroExtMapₛₗ_comp (φ : A ⟶ A') (ψ : A' ⟶ A'') (g : M →ₛₗ[φ.hom.toRingHom] M')
     (g' : M' →ₛₗ[ψ.hom.toRingHom] M'') :

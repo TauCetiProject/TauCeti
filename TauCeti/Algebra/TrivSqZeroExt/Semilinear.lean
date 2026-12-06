@@ -168,7 +168,11 @@ def trivSqZeroExtMapRingEquiv {a : R →+* S} {a' : S →+* R}
 
 @[simp] theorem trivSqZeroExtMapRingEquiv_symm {a : R →+* S} {a' : S →+* R}
     [RingHomInvPair a a'] [RingHomInvPair a' a] (f : M ≃ₛₗ[a] N) :
-    f.trivSqZeroExtMapRingEquiv.symm = f.symm.trivSqZeroExtMapRingEquiv := by rfl
+    f.trivSqZeroExtMapRingEquiv.symm = f.symm.trivSqZeroExtMapRingEquiv :=
+  -- `RingEquiv.symm` swaps `toFun`/`invFun`, which are definitionally `f.trivSqZeroExtMapRingHom`
+  -- and `f.symm.trivSqZeroExtMapRingHom`, matching `f.symm.trivSqZeroExtMapRingEquiv` via
+  -- `LinearEquiv.symm_symm`.
+  by rfl
 
 @[simp] theorem trivSqZeroExtMapRingEquiv_refl :
     (LinearEquiv.refl R M).trivSqZeroExtMapRingEquiv = RingEquiv.refl (tsze R M) :=
@@ -235,8 +239,8 @@ def trivSqZeroExtMapAlgHom (a : A →ₐ[k] B) (f : M →ₛₗ[a.toRingHom] N) 
 theorem trivSqZeroExtMapAlgHom_apply (a : A →ₐ[k] B) (f : M →ₛₗ[a.toRingHom] N)
     (x : tsze A M) : a.trivSqZeroExtMapAlgHom f x = inl (a x.fst) + inr (f x.snd) :=
   TrivSqZeroExt.ext
-    (by rw [fst_trivSqZeroExtMapAlgHom, fst_add, fst_inl, fst_inr, add_zero])
-    (by rw [snd_trivSqZeroExtMapAlgHom, snd_add, snd_inl, snd_inr, zero_add])
+    (by rw [fst_trivSqZeroExtMapAlgHom]; simp)
+    (by rw [snd_trivSqZeroExtMapAlgHom]; simp)
 
 @[simp] theorem trivSqZeroExtMapAlgHom_id :
     (AlgHom.id k A).trivSqZeroExtMapAlgHom (LinearMap.id : M →ₗ[A] M) =
@@ -248,9 +252,8 @@ theorem trivSqZeroExtMapAlgHom_apply (a : A →ₐ[k] B) (f : M →ₛₗ[a.toRi
     (b.comp a).trivSqZeroExtMapAlgHom (g.comp f) =
       (b.trivSqZeroExtMapAlgHom g).comp (a.trivSqZeroExtMapAlgHom f) :=
   AlgHom.toRingHom_injective <| by
-    rw [toRingHom_trivSqZeroExtMapAlgHom, AlgHom.comp_toRingHom,
-      toRingHom_trivSqZeroExtMapAlgHom, toRingHom_trivSqZeroExtMapAlgHom]
-    exact LinearMap.trivSqZeroExtMapRingHom_comp g f
+    rw [toRingHom_trivSqZeroExtMapAlgHom]
+    simpa [AlgHom.comp_toRingHom] using LinearMap.trivSqZeroExtMapRingHom_comp g f
 
 @[simp] theorem fstHom_comp_trivSqZeroExtMapAlgHom (a : A →ₐ[k] B) (f : M →ₛₗ[a.toRingHom] N) :
     (TrivSqZeroExt.fstHom k B N).comp (a.trivSqZeroExtMapAlgHom f) =
