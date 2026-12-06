@@ -145,7 +145,8 @@ private theorem exists_isContactForm_eq_inv_mul (hD : IsContactDistribution I �
     have hv (v : TangentSpace I (i q)) : α.val (i' q) ![v] = c * σ q v := by
       rw [hi'q]
       refine (SmoothForm.degreeOneEquiv_apply_apply_vec α ⟨i q, hiW' q⟩ v).symm.trans ?_
-      rw [hce]; rfl
+      rw [hce]
+      exact (smul_apply (σ q) c v).trans (smul_eq_mul c _)
     have hk : k q = c⁻¹ := eq_inv_of_mul_eq_one_right
       ((hv _).symm.trans (SmoothForm.apply_reebVectorField_of_isContactFormAt (hα q)))
     exact ⟨hk ▸ inv_pos.2 hc, fun v ↦ by rw [hk, inv_inv]; exact hv v⟩
@@ -177,45 +178,6 @@ variable {E E' F H H' G M N Q : Type*}
   [TopologicalSpace N] [ChartedSpace G N] [IsManifold K ∞ N] [T2Space N] [SecondCountableTopology N]
   [TopologicalSpace Q] [ChartedSpace H' Q] [IsManifold J ∞ Q] [Nonempty Q]
   {D : Π x : M, Submodule ℝ (TangentSpace I x)} {D' : Π y : N, Submodule ℝ (TangentSpace K y)}
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [FiniteDimensional ℝ F] [I.Boundaryless]
-  [J.Boundaryless] [K.Boundaryless] [T2Space M] [SecondCountableTopology M] [T2Space N]
-  [SecondCountableTopology N] [IsManifold J ∞ Q] [Nonempty Q] in
-/-- A field of linear maps `C q : T_(i q) M → T_(j q) N`, smooth on the bundle pulled back along
-`i`, stays smooth when `i` and `j` are read as maps `i'` and `j'` into open subsets `W` and `W'`. -/
-private theorem contMDiff_pullback_codRestrict {W : Opens M} {W' : Opens N}
-    (i : SmoothEmbedding J I ∞ Q M) (i' : SmoothEmbedding J I ∞ Q W) (hi' : Subtype.val ∘ i' = i)
-    {j : Q → N} {j' : Q → W'} (hj' : Subtype.val ∘ j' = j)
-    {C : ∀ q, TangentSpace I (i q) →L[ℝ] TangentSpace K (j q)}
-    (hC : ContMDiff (J.prod 𝓘(ℝ, E)) (K.prod 𝓘(ℝ, F)) ∞
-      (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦
-        (⟨j p.proj, C p.proj p.snd⟩ : TangentBundle K N))) :
-    ContMDiff (J.prod 𝓘(ℝ, E)) (K.prod 𝓘(ℝ, F)) ∞
-      (fun p : TotalSpace E ((i' : Q → W) *ᵖ (TangentSpace I)) ↦
-        (⟨j' p.proj, C p.proj p.snd⟩ : TangentBundle K W')) := by
-  -- The identity of the common fibres, from the bundle pulled back along `i'` to that along `i`.
-  have hid : ContMDiff (J.prod 𝓘(ℝ, E)) (J.prod 𝓘(ℝ, E)) ∞
-      (fun p : TotalSpace E ((i' : Q → W) *ᵖ (TangentSpace I)) ↦
-        (⟨p.proj, p.snd⟩ : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)))) := by
-    refine (Bundle.Pullback.contMDiff_iff i i.contMDiff).2 ⟨contMDiff_proj _, fun p ↦ ?_⟩
-    have h := Manifold.contMDiffAt_tangentBundle_opens_iff.1
-      (Bundle.Pullback.contMDiff_lift (F := E) (E := TangentSpace I) i' i'.contMDiff p)
-    have he : (fun p : TotalSpace E ((i' : Q → W) *ᵖ (TangentSpace I)) ↦
-        (⟨(i' p.proj : M), p.snd⟩ : TangentBundle I M)) =
-        fun p ↦ (⟨i p.proj, p.snd⟩ : TangentBundle I M) := funext fun p ↦ by
-      rw [← congrFun hi' p.proj, Function.comp_apply]
-    rw [he] at h
-    exact h
-  have he : (fun p : TotalSpace E ((i' : Q → W) *ᵖ (TangentSpace I)) ↦
-      (⟨(j' p.proj : N), C p.proj p.snd⟩ : TangentBundle K N)) =
-      (fun p : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I)) ↦
-        (⟨j p.proj, C p.proj p.snd⟩ : TangentBundle K N)) ∘
-        fun p ↦ (⟨p.proj, p.snd⟩ : TotalSpace E ((i : Q → M) *ᵖ (TangentSpace I))) :=
-    funext fun p ↦ by rw [Function.comp_apply, ← congrFun hj' p.proj, Function.comp_apply]
-  intro p
-  refine Manifold.contMDiffAt_tangentBundle_opens_iff.2 ?_
-  rw [he]
-  exact (hC.comp hid) p
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [FiniteDimensional ℝ F] [I.Boundaryless]
   [J.Boundaryless] [K.Boundaryless] [T2Space M] [SecondCountableTopology M] [T2Space N]
@@ -357,7 +319,7 @@ theorem exists_partialDiffeomorph_comp_eq_comap_mfderiv_of_isHorizontalMap
     exists_partialDiffeomorph_comp_eq_mpullback_eq_smul_of_isHorizontalMap i' j' hi'α hj'β hα hβ
       hdim ((hc.mul hk).div₀ hk' fun q ↦ (hk'₀ q).ne')
       (fun q ↦ div_pos (mul_pos (hc₀ q) (hk₀ q)) (hk'₀ q))
-      (contMDiff_pullback_codRestrict i i' hi' hj' hC) hCL' hCω'
+      (Manifold.contMDiff_pullback_codRestrict i.contMDiff i'.contMDiff hi' hj' hC) hCL' hCω'
   exact exists_partialDiffeomorph_of_opens hi' hj' hαD hβD hk₀ hk'₀ hαk hβk φ₀ hsrc hφi hφ
 
 end SmoothEmbedding
