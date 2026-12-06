@@ -53,6 +53,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
 
+omit [I.Boundaryless] [LindelofSpace M] in
 /-- **Expansion of a dual-density test in a cut-off frame.** Where the cutoff `ψ` of a cut-off frame
 `eⱼ = ψ t⁻¹ bⱼ` with dual frame `εʲ = ψ bⱼ* ∘ t` is `1`, a dual-density test `τ` of `V` is
 `∑ⱼ τ(eⱼ) εʲ`. -/

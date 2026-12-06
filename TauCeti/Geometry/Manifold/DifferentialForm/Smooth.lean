@@ -618,6 +618,14 @@ theorem IsSmoothForm.of_le [IsManifold I 1 M] {m n : WithTop ℕ∞} {φ : Rough
     (hφ : IsSmoothForm I n φ) (hmn : m ≤ n) : IsSmoothForm I m φ :=
   (isSmoothForm_def m φ).mpr (hφ.contMDiff.of_le hmn)
 
+/-- Transporting a rough form along an equality of degrees preserves its regularity. -/
+theorem RoughForm.isSmoothForm_cast_iff [IsManifold I 1 M] {m n : ℕ} (h : m = n)
+    {r : WithTop ℕ∞} {φ : RoughForm I M F m} :
+    IsSmoothForm I r (LinearEquiv.cast (R := ℝ) (M := fun q ↦ RoughForm I M F q) h φ) ↔
+      IsSmoothForm I r φ := by
+  subst h
+  rfl
+
 /-- Multiplying a `C^n` form by a continuous scalar function gives a continuous (`C^0`) form. -/
 theorem IsSmoothForm.fun_smul_of_continuous [IsManifold I 1 M] {n : WithTop ℕ∞}
     {φ : RoughForm I M F k} (hφ : IsSmoothForm I n φ) {f : M → ℝ} (hf : Continuous f) :

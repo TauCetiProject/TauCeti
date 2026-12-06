@@ -6,18 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Gaussian.Canonical
+public import TauCeti.Probability.Distributions.Gaussian.Conditional.Basic
 public import Mathlib.Probability.Independence.Conditional
 public import Mathlib.Probability.HasLaw
 
 import Mathlib.Probability.ConditionalExpectation
 import Mathlib.Probability.Distributions.Gaussian.Fernique
-import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Independence
 import TauCeti.Probability.Independence.Conditional
 import TauCeti.Probability.Independence.Pi
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Inverse
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
+import TauCeti.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.SchurComplement
 
 /-!
 # Conditioning a Gaussian vector through its precision matrix
@@ -37,6 +39,10 @@ For a single coordinate this gives the conditional mean
 independent given the others exactly when `Q_{ij} = 0`.
 
 ## Main results
+
+* `Matrix.gaussianCondCov_inv`, `EuclideanSpace.gaussianCondMean_inv` and
+  `EuclideanSpace.gaussianCondKernel_inv`: conditioning in terms of the precision blocks for
+  vectors indexed by a sum type.
 
 * `TauCeti.Probability.precisionResidual` and `TauCeti.Probability.precisionCondMean`: the
   precision residual of a block and the conditional mean of the block given the other
@@ -64,7 +70,7 @@ The route follows `MSSS/Lattice/GaussianMarkov.lean` of
 ## References
 
 * H. Rue and L. Held, *Gaussian Markov Random Fields: Theory and Applications*, Chapman &
-  Hall/CRC, 2005, Theorems 2.2 and 2.3, pp. 21–22.
+  Hall/CRC, 2005, Theorems 2.2 and 2.3, pp. 21–22, and Theorem 2.5, (2.15), p. 26.
 -/
 
 public section
@@ -73,6 +79,60 @@ noncomputable section
 
 open MeasureTheory ProbabilityTheory Finset
 open scoped Matrix
+
+section SumBlocks
+
+variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
+
+namespace Matrix
+
+variable {Q : Matrix (ι ⊕ κ) (ι ⊕ κ) ℝ}
+
+/-- **The conditional covariance at an inverse precision.** For a positive definite `Q`, the
+Schur complement of the covariance `Q⁻¹` along its `κ`-block is `(Q_{ιι})⁻¹`. -/
+theorem gaussianCondCov_inv (hQ : Q.PosDef) :
+    (Q⁻¹).gaussianCondCov = (Q.toBlocks₁₁)⁻¹ := by
+  have h := inv_toBlocks₁₁_nonsing_inv hQ.inv.det_pos.ne'.isUnit hQ.inv.isUnit_det_toBlocks₂₂
+  rw [nonsing_inv_nonsing_inv _ hQ.det_pos.ne'.isUnit] at h
+  rw [gaussianCondCov_of_posDef (hQ.inv.submatrix Sum.inr_injective), h]
+  simp only [toBlocks₁₁_eq_submatrix, toBlocks₁₂_eq_submatrix, toBlocks₂₁_eq_submatrix,
+    toBlocks₂₂_eq_submatrix]
+
+end Matrix
+
+namespace EuclideanSpace
+
+variable {Q : Matrix (ι ⊕ κ) (ι ⊕ κ) ℝ}
+
+/-- **The conditional mean at an inverse precision.** For a positive definite `Q`, the regression
+mean of the `ι`-block given the `κ`-block under the covariance `Q⁻¹` is
+`m_ι - (Q_{ιι})⁻¹ Q_{ικ} (x_κ - m_κ)`. -/
+theorem gaussianCondMean_inv (m : EuclideanSpace ℝ (ι ⊕ κ)) (hQ : Q.PosDef)
+    (x₂ : EuclideanSpace ℝ κ) :
+    m.gaussianCondMean Q⁻¹ x₂ = (EuclideanSpace.sumEquivProd m).1 -
+      ((Q.toBlocks₁₁)⁻¹ * Q.toBlocks₁₂).toEuclideanLin
+        (x₂ - (EuclideanSpace.sumEquivProd m).2) := by
+  have h := Matrix.toBlocks₁₂_mul_inv_toBlocks₂₂ hQ.inv.det_pos.ne'.isUnit
+    hQ.inv.isUnit_det_toBlocks₂₂
+  rw [Matrix.nonsing_inv_nonsing_inv _ hQ.det_pos.ne'.isUnit] at h
+  simp only [gaussianCondMean_of_posDef m (hQ.inv.submatrix Sum.inr_injective),
+    ← Matrix.toBlocks₁₂_eq_submatrix, ← Matrix.toBlocks₂₂_eq_submatrix, h, map_neg,
+    LinearMap.neg_apply, sub_eq_add_neg]
+
+/-- **The conditional Gaussian kernel at an inverse precision.** For a positive definite `Q`, the
+conditional law of the `ι`-block given `x₂` under `N(m, Q⁻¹)` is
+`N(m_ι - (Q_{ιι})⁻¹ Q_{ικ} (x₂ - m_κ), (Q_{ιι})⁻¹)`. -/
+theorem gaussianCondKernel_inv (m : EuclideanSpace ℝ (ι ⊕ κ)) (hQ : Q.PosDef)
+    (x₂ : EuclideanSpace ℝ κ) :
+    m.gaussianCondKernel Q⁻¹ x₂ = multivariateGaussian
+      ((EuclideanSpace.sumEquivProd m).1 -
+        ((Q.toBlocks₁₁)⁻¹ * Q.toBlocks₁₂).toEuclideanLin (x₂ - (EuclideanSpace.sumEquivProd m).2))
+      (Q.toBlocks₁₁)⁻¹ := by
+  rw [gaussianCondKernel_apply, gaussianCondMean_inv m hQ, Matrix.gaussianCondCov_inv hQ]
+
+end EuclideanSpace
+
+end SumBlocks
 
 namespace TauCeti.Probability
 
@@ -327,12 +387,9 @@ theorem condIndepFun_gaussianLaw_restrict_iff {κ τ : Type*} (μ : ι → ℝ) 
   -- Only the selected sets of coordinates `range p ⊆ A` and `range q ⊆ A` matter.
   have hiff := condIndepFun_gaussianLaw_restrict_subset_iff μ hQ A (Set.range p) (Set.range q)
   simp only [Subtype.forall, Set.forall_mem_range] at hiff
-  -- `CondIndepFun` is by definition `Kernel.IndepFun` for the conditional expectation kernel.
-  have hsel := Kernel.indepFun_select_select_iff_range
-    (K := condExpKernel (gaussianLaw μ Q⁻¹)
-      (MeasurableSpace.comap ((univ \ A).restrict (π := fun _ ↦ ℝ)) inferInstance))
-    (μ := (gaussianLaw μ Q⁻¹).trim (Finset.measurable_restrict _).comap_le)
-    (fun (x : ι → ℝ) (a : A) ↦ x a) p q
+  have hsel := condIndepFun_select_select_iff_range
+    (Finset.measurable_restrict (X := fun _ : ι ↦ ℝ) (univ \ A)).comap_le
+    (μ := gaussianLaw μ Q⁻¹) (fun (x : ι → ℝ) (a : A) ↦ x a) p q
   exact ⟨fun h ↦ hiff.1 (hsel.1 h), fun h ↦ hsel.2 (hiff.2 h)⟩
 
 /-- **Conditional independence of two coordinates of a block.** For `x ~ N(μ, Q⁻¹)` with `Q`

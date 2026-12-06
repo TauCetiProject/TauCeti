@@ -93,6 +93,10 @@ a DG algebra in characteristic two they forget to morphisms of this kind
 
 ## Main results
 
+* `TauCeti.UngradedAInfinityRightModuleHom.map_zero_comp_act_zero`: `f₁` is a chain map for `m₁`
+  and `m'₁`, over a ring of characteristic two.
+* `TauCeti.UngradedAInfinityRightModuleHom.cone_act_zero_eq_mappingCone`: the differential `m₁` of
+  the mapping cone of `f` is the mapping cone of `f₁`.
 * `TauCeti.UngradedAInfinityRightModuleHom.comp_map_apply`: the components of a composite.
 * `TauCeti.UngradedAInfinityRightModuleHom.comp_id`,
   `TauCeti.UngradedAInfinityRightModuleHom.id_comp` and
@@ -149,6 +153,26 @@ namespace UngradedAInfinityRightModuleHom
 
 variable {Mm : UngradedAInfinityRightModule d M} {Mm' : UngradedAInfinityRightModule d M'}
   (f : UngradedAInfinityRightModuleHom Mm Mm')
+
+/-- **`f₁` is a chain map for `m₁` and `m'₁`.** Over a ring of characteristic two this is the
+relation of length zero, `f₁ (m₁ m) + m'₁ (f₁ m) = 0`. -/
+theorem map_zero_act_zero [CharP R 2] (a b : Fin 0 → A) (m : M) :
+    f.map 0 a (Mm.act 0 b m) = Mm'.act 0 a (f.map 0 b m) := by
+  have h := f.stasheff 0 a m
+  rw [Fin.sum_univ_one, Fin.sum_univ_one] at h
+  simp only [ungradedStasheffDiff_apply, Fin.sum_univ_zero, ungradedStasheffMul_zero_apply,
+    add_zero] at h
+  convert (add_eq_zero_iff_eq_of_charTwo R).mp h using 2
+  · exact congrArg (f.map 0) (Subsingleton.elim _ _)
+  · exact congrArg (fun c => Mm.act 0 c m) (Subsingleton.elim _ _)
+  · exact congrArg (Mm'.act 0) (Subsingleton.elim _ _)
+  · exact congrArg (fun c => f.map 0 c m) (Subsingleton.elim _ _)
+
+/-- `f₁` is a chain map for `m₁` and `m'₁`, as an identity of linear maps, so it induces a map on
+the homologies of `m₁` and `m'₁`. -/
+theorem map_zero_comp_act_zero [CharP R 2] (a b : Fin 0 → A) :
+    f.map 0 a ∘ₗ Mm.act 0 b = Mm'.act 0 a ∘ₗ f.map 0 b :=
+  LinearMap.ext (f.map_zero_act_zero a b)
 
 /-! ### The mapping cone -/
 
@@ -220,6 +244,14 @@ theorem cone_act_apply (n : ℕ) (a : Fin n → A) (p : M × M') :
 theorem cone_act_eq_zero {n : ℕ} (h : Mm.act n = 0) (h' : Mm'.act n = 0) (hf : f.map n = 0) :
     f.cone.act n = 0 :=
   MultilinearMap.ext fun a => LinearMap.ext fun p => by simp [h, h', hf]
+
+/-- **The differential `m₁` of the mapping cone is the mapping cone of `f₁`.** Over a ring of
+characteristic two, `(m, m') ↦ (m₁ m, m'₁ m' + f₁ m)` is `LinearMap.mappingCone`, whose sign is
+invisible. So the cone has acyclic `m₁` exactly when `f₁` induces a bijection on the homologies
+of `m₁` and `m'₁` (`LinearMap.ker_le_range_mappingCone_iff`). -/
+theorem cone_act_zero_eq_mappingCone [CharP R 2] (a : Fin 0 → A) :
+    f.cone.act 0 a = LinearMap.mappingCone (Mm.act 0 a) (Mm'.act 0 a) (f.map 0 a) :=
+  LinearMap.ext fun p => by simp [neg_eq_self_of_charTwo R, add_comm]
 
 /-- **The matrix module of the mapping cone.** On row vectors `ψ : X → M × M'`, the operations of
 the matrix module of the cone have first component the operations of the matrix module of `M` on

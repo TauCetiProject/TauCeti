@@ -48,6 +48,9 @@ in the second series comes out too, after exchanging it with the first series
   product of Novikov series.
 * `TauCeti.NovikovSeries.convolutionₗ_smul_left`, `TauCeti.NovikovSeries.convolutionₗ_smul_right`:
   the convolution is bilinear for the action of the Novikov ring.
+* `TauCeti.NovikovSeries.convolutionₗ_assoc`, `TauCeti.NovikovSeries.convolutionₗ_flip`:
+  associativity of iterated convolutions along compatible bilinear maps, and, over a commutative
+  exponent monoid, convolution along the flipped map.
 -/
 
 public section
@@ -189,6 +192,35 @@ theorem convolutionₗ_smul_right [AddCommMonoid H] {N : H →+ ℝ} (c : Noviko
   exact (convolution_assoc _ _ _ _ (fun x r y => by simp) v c w).symm
 
 end NovikovScalars
+
+section Associativity
+
+variable {R H : Type*} [CommSemiring R] {V₁ V₂ V₃ W W' U : Type*} [AddCommMonoid V₁]
+  [Module R V₁] [AddCommMonoid V₂] [Module R V₂] [AddCommMonoid V₃] [Module R V₃]
+  [AddCommMonoid W] [Module R W] [AddCommMonoid W'] [Module R W'] [AddCommMonoid U] [Module R U]
+
+/-- **Associativity of bilinear convolution.** Convolving along `β₁` and then `β` agrees with
+convolving along `β₂` and then `β'` whenever `β (β₁ x y) z = β' x (β₂ y z)`. -/
+theorem convolutionₗ_assoc [AddMonoid H] {N : H →+ ℝ} (β₁ : V₁ →ₗ[R] V₂ →ₗ[R] W)
+    (β : W →ₗ[R] V₃ →ₗ[R] U) (β₂ : V₂ →ₗ[R] V₃ →ₗ[R] W') (β' : V₁ →ₗ[R] W' →ₗ[R] U)
+    (hβ : ∀ x y z, β (β₁ x y) z = β' x (β₂ y z)) (a : NovikovSeries V₁ H N)
+    (b : NovikovSeries V₂ H N) (c : NovikovSeries V₃ H N) :
+    convolutionₗ β (convolutionₗ β₁ a b) c = convolutionₗ β' a (convolutionₗ β₂ b c) := by
+  simp only [convolutionₗ_apply]
+  exact convolution_assoc _ _ _ _ (fun x y z => by simpa using hβ x y z) a b c
+
+/-- **Convolution along the flipped bilinear map.** Over a commutative exponent monoid, convolving
+`w` and `v` along `β.flip` is convolving `v` and `w` along `β`. -/
+theorem convolutionₗ_flip [AddCommMonoid H] {N : H →+ ℝ} (β : V₁ →ₗ[R] V₂ →ₗ[R] U)
+    (v : NovikovSeries V₁ H N) (w : NovikovSeries V₂ H N) :
+    convolutionₗ β.flip w v = convolutionₗ β v w := by
+  have hβ : LinearMap.toAddMonoidHom'.comp β.flip.toAddMonoidHom =
+      (LinearMap.toAddMonoidHom'.comp β.toAddMonoidHom).flip := by
+    ext y x
+    simp
+  rw [convolutionₗ_apply, convolutionₗ_apply, hβ, convolution_flip]
+
+end Associativity
 
 end NovikovSeries
 

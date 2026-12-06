@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Field.Subfield.Basic
 public import Mathlib.RingTheory.AlgebraicIndependent.Basic
 import Mathlib.Algebra.CharP.Algebra
+import Mathlib.FieldTheory.FinTrdeg
+import Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra
 import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 
 /-!
@@ -22,6 +24,8 @@ generated fields. This file defines `TauCeti.kroneckerDimension`, gives its gene
 specializations, and proves invariance under field isomorphisms in
 `RingEquiv.lift_kroneckerDimension_eq` and `RingEquiv.kroneckerDimension_eq` using
 monotonicity of transcendence degree over prime subfields (`RingHom.lift_trdeg_bot_le`).
+`TauCeti.kroneckerDimension_lt_aleph0_of_fg` shows that a field with `Field.FG` has
+Kronecker dimension strictly below `Cardinal.aleph0`.
 
 ## References
 
@@ -61,6 +65,19 @@ prime subfield. -/
     (h : ringChar K ≠ 0) :
     kroneckerDimension K = Algebra.trdeg ↥(⊥ : Subfield K) K := by
   simp only [kroneckerDimension_def, ite_eq_right h, add_zero]
+
+/-- The Kronecker dimension of a finitely generated field `K` is strictly less than
+`Cardinal.aleph0`, so it is a natural-number cardinal. -/
+theorem kroneckerDimension_lt_aleph0_of_fg (K : Type*) [Field K] [Field.FG K] :
+    kroneckerDimension K < Cardinal.aleph0 := by
+  have : Algebra.EssFiniteType (⊥ : Subfield K) K :=
+    Field.fg_iff_essFiniteType.mp inferInstance
+  have htrdeg : Algebra.trdeg ↥(⊥ : Subfield K) K < Cardinal.aleph0 :=
+    trdeg_lt_aleph0 _ _
+  by_cases h : ringChar K = 0
+  · rw [kroneckerDimension_of_ringChar_eq_zero h]
+    exact Cardinal.add_lt_aleph0 htrdeg Cardinal.one_lt_aleph0
+  · rwa [kroneckerDimension_of_ringChar_ne_zero h]
 
 end TauCeti
 

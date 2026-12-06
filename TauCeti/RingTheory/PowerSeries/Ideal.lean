@@ -38,6 +38,9 @@ computation describes `I.map C` by its coefficients and shows that it is prime w
 Reducing to finitely generated subideals, `X` is a nonzerodivisor modulo `I.map C` for every
 ideal `I`.
 
+Finally, the ideals `(X ^ n)` intersect in `0`, so a series is determined by its images in the
+truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
+
 ## Main results
 
 * `PowerSeries.ker_constantCoeff`, `PowerSeries.ker_constantCoeffAlgHom`,
@@ -55,6 +58,8 @@ ideal `I`.
   maximal ideal has no nonzero torsion on `R⟦X⟧ ⧸ (ϖ ^ m)` for a prime `ϖ` of a local domain.
 * `PowerSeries.sq_map_eq_zero_of_coeff_mem`: a series with coefficients in `J` squares to zero
   after mapping along a ring homomorphism whose kernel contains `J * J`.
+* `PowerSeries.iInf_span_X_pow_eq_bot`, `PowerSeries.eq_of_forall_mk_span_X_pow_eq`: the ideals
+  `(X ^ n)` intersect in `0`, so a series is determined by its images in all `R⟦X⟧ ⧸ (X ^ n)`.
 -/
 
 public section
@@ -191,5 +196,25 @@ theorem sq_map_eq_zero_of_coeff_mem {A B : Type*} [Semiring A] [Semiring B] (φ 
   ext n
   rw [sq, ← map_mul, coeff_map, map_zero, ← RingHom.mem_ker]
   exact hJ (coeff_mul_mem_ideal_mul_ideal_of_coeff_mem_ideal' hf hf n)
+
+section XPow
+
+variable {R : Type*}
+
+/-- The ideals `(X ^ n)` of `R⟦X⟧` intersect in `0`. -/
+theorem iInf_span_X_pow_eq_bot [CommSemiring R] : ⨅ n : ℕ, Ideal.span {(X : R⟦X⟧) ^ n} = ⊥ := by
+  refine eq_bot_iff.2 fun f hf => (Submodule.mem_bot _).2 (ext fun m => ?_)
+  rw [map_zero]
+  exact X_pow_dvd_iff.1 (Ideal.mem_span_singleton.1 (Ideal.mem_iInf.1 hf (m + 1))) m m.lt_succ_self
+
+/-- A power series is determined by its images in all the quotients `R⟦X⟧ ⧸ (X ^ n)`. -/
+theorem eq_of_forall_mk_span_X_pow_eq [CommRing R] {p q : R⟦X⟧}
+    (h : ∀ n, Ideal.Quotient.mk (Ideal.span {(X : R⟦X⟧) ^ n}) p =
+      Ideal.Quotient.mk (Ideal.span {(X : R⟦X⟧) ^ n}) q) : p = q := by
+  have hmem : p - q ∈ ⨅ n : ℕ, Ideal.span {(X : R⟦X⟧) ^ n} :=
+    Ideal.mem_iInf.2 fun n => Ideal.Quotient.eq.1 (h n)
+  rwa [iInf_span_X_pow_eq_bot, Submodule.mem_bot, sub_eq_zero] at hmem
+
+end XPow
 
 end PowerSeries

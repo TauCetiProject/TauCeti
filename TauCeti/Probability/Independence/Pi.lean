@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
+public import Mathlib.Probability.Independence.Conditional
 import Mathlib.Probability.Independence.Process.Basic
 
 /-!
@@ -117,6 +118,28 @@ theorem Kernel.indepFun_select_select_iff_range {α' Ω' β' γ κ τ : Type*}
   rw [Kernel.indepFun_select_iff_range p]
   exact ⟨fun h ↦ ((Kernel.indepFun_select_iff_range q).1 h.symm).symm,
     fun h ↦ ((Kernel.indepFun_select_iff_range q).2 h.symm).symm⟩
+
+/-- Independence of two coordinate selections depends only on their ranges. -/
+theorem indepFun_select_select_iff_range {Ω' β' γ κ τ : Type*}
+    {_ : MeasurableSpace Ω'} [MeasurableSpace γ] {μ : Measure Ω'}
+    (F : Ω' → β' → γ) (p : κ → β') (q : τ → β') :
+    IndepFun (fun ω k ↦ F ω (p k)) (fun ω t ↦ F ω (q t)) μ ↔
+      IndepFun (fun ω (c : Set.range p) ↦ F ω c) (fun ω (c : Set.range q) ↦ F ω c) μ := by
+  simpa only [IndepFun] using
+    Kernel.indepFun_select_select_iff_range (K := Kernel.const Unit μ)
+      (μ := Measure.dirac ()) F p q
+
+/-- Conditional independence of two coordinate selections depends only on their ranges. -/
+theorem condIndepFun_select_select_iff_range {Ω' β' γ κ τ : Type*}
+    {m' mΩ : MeasurableSpace Ω'} [StandardBorelSpace Ω'] [MeasurableSpace γ]
+    (hm' : m' ≤ mΩ) {μ : Measure Ω'} [IsFiniteMeasure μ]
+    (F : Ω' → β' → γ) (p : κ → β') (q : τ → β') :
+    CondIndepFun m' hm' (fun ω k ↦ F ω (p k)) (fun ω t ↦ F ω (q t)) μ ↔
+      CondIndepFun m' hm' (fun ω (c : Set.range p) ↦ F ω c)
+        (fun ω (c : Set.range q) ↦ F ω c) μ := by
+  simpa only [CondIndepFun] using
+    Kernel.indepFun_select_select_iff_range (K := condExpKernel μ m')
+      (μ := μ.trim hm') F p q
 
 /-- **Laws of linear combinations of independent variables.** If the variables indexed by `s` are
 independent with laws `μ i`, then `∑ i ∈ s, a i * X i` has the image of the product law

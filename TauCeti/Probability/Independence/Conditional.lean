@@ -656,6 +656,8 @@ theorem CondIndepFun.congr {Ω δ δ' : Type*} {m' mΩ : MeasurableSpace Ω}
     [MeasurableSpace δ] [MeasurableSpace δ'] {f f' : Ω → δ} {g g' : Ω → δ'}
     (h : CondIndepFun m' hm' f g μ) (hf : f =ᵐ[μ] f') (hg : g =ᵐ[μ] g') :
     CondIndepFun m' hm' f' g' μ := by
+  -- Conditional independence is kernel independence for `condExpKernel` and the trimmed measure.
+  simp only [CondIndepFun] at h ⊢
   refine Kernel.IndepFun.congr' h ?_ ?_ <;>
   · apply Measure.ae_ae_of_ae_comp
     rwa [condExpKernel_comp_trim]

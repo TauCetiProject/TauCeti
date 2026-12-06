@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Topology.Algebra.Order.Field
+import Mathlib.Topology.Order.Compact
 
 /-!
 # Linear growth from a convergent derivative
@@ -22,10 +23,13 @@ form of l'Hôpital's rule with denominator `x`, which Mathlib's `HasDerivAt.lhop
 (a `0 / 0` statement) does not cover. The local counterpart at a point, integrating a little-o
 bound on the derivative, is Mathlib's `Convex.isLittleO_pow_succ_real`.
 
-In particular a function which converges at `+∞` and whose derivative converges there has
-derivative tending to `0` (`TauCeti.eq_zero_of_tendsto_of_tendsto_deriv`). For a solution of an
-autonomous equation `x' = F x` with continuous `F`, this says that a limit of the solution at `+∞`
-or at `-∞` is a zero of `F` (`TauCeti.apply_eq_zero_of_tendsto_atTop_of_hasDerivAt`,
+In particular a real function whose derivative tends to a positive limit at `+∞` tends to `+∞`
+(`TauCeti.tendsto_atTop_atTop_of_tendsto_deriv`); if its derivative also tends to a negative limit
+at `-∞`, it is bounded below (`TauCeti.bddBelow_range_of_tendsto_deriv`). A function which
+converges at `+∞` and whose derivative converges there has derivative tending to `0`
+(`TauCeti.eq_zero_of_tendsto_of_tendsto_deriv`). For a solution of an autonomous equation
+`x' = F x` with continuous `F`, this says that a limit of the solution at `+∞` or at `-∞` is a zero
+of `F` (`TauCeti.apply_eq_zero_of_tendsto_atTop_of_hasDerivAt`,
 `TauCeti.apply_eq_zero_of_tendsto_atBot_of_hasDerivAt`).
 
 More generally, the comparison form of the `∞ / ∞` rule holds for any real denominator: if
@@ -121,6 +125,35 @@ theorem tendsto_inv_smul_atTop_of_tendsto_deriv {c : E}
     Tendsto (fun x ↦ x⁻¹ • (f x - x • c) + c) atTop (𝓝 c)).congr' ?_
   filter_upwards [eventually_gt_atTop 0] with x hx
   simp [smul_sub, smul_smul, inv_mul_cancel₀ hx.ne']
+
+/-- **A derivative with a positive limit makes the function tend to `+∞`.** If the derivative of a
+real function `g` tends to `c > 0` at `+∞`, then `g` tends to `+∞`. -/
+theorem tendsto_atTop_atTop_of_tendsto_deriv {g g' : ℝ → ℝ} {c : ℝ} (hc : 0 < c)
+    (hg : ∀ᶠ x in atTop, HasDerivAt g (g' x) x) (hg' : Tendsto g' atTop (𝓝 c)) :
+    Tendsto g atTop atTop := by
+  -- `g x = x * (x⁻¹ * g x)`, where `x⁻¹ * g x` tends to `c`.
+  refine (tendsto_id.atTop_mul_pos hc
+    (by simpa using tendsto_inv_smul_atTop_of_tendsto_deriv hg hg')).congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with x hx
+  simp [mul_inv_cancel_left₀ hx]
+
+/-- **A derivative with limits of opposite signs bounds the function below.** If the derivative of
+a real function `g` tends to `a < 0` at `-∞` and to `b > 0` at `+∞`, then `g` tends to `+∞` at both
+ends, so it is bounded below. -/
+theorem bddBelow_range_of_tendsto_deriv {g g' : ℝ → ℝ} {a b : ℝ} (ha : a < 0) (hb : 0 < b)
+    (hg : ∀ x, HasDerivAt g (g' x) x) (hbot : Tendsto g' atBot (𝓝 a))
+    (htop : Tendsto g' atTop (𝓝 b)) : BddBelow (range g) := by
+  have hneg : Tendsto (fun x ↦ g (-x)) atTop atTop :=
+    tendsto_atTop_atTop_of_tendsto_deriv (neg_pos.2 ha)
+      (.of_forall fun x ↦ by simpa [Function.comp_def] using (hg (-x)).scomp x (hasDerivAt_neg x))
+      (hbot.comp tendsto_neg_atTop_atBot).neg
+  have hcocompact : Tendsto g (cocompact ℝ) atTop := by
+    rw [cocompact_eq_atBot_atTop]
+    exact (by simpa [Function.comp_def] using hneg.comp tendsto_neg_atBot_atTop :
+      Tendsto g atBot atTop).sup (tendsto_atTop_atTop_of_tendsto_deriv hb (.of_forall hg) htop)
+  obtain ⟨x, hx⟩ :=
+    (continuous_iff_continuousAt.2 fun x ↦ (hg x).continuousAt).exists_forall_le hcocompact
+  exact ⟨g x, by rintro _ ⟨y, rfl⟩; exact hx y⟩
 
 /-- **A convergent function has derivative tending to `0`, if the derivative converges.** If `f`
 converges at `+∞` and its derivative tends to `c`, then `c = 0`: otherwise `f` would grow like

@@ -47,6 +47,9 @@ at `f x`.
 * `OpenPartialHomeomorph.mfderiv_symm_apply_mfderiv_apply`,
   `OpenPartialHomeomorph.mfderiv_apply_mfderiv_symm_apply`: where an open partial homeomorphism
   and its inverse are differentiable, their differentials are mutually inverse.
+* `OpenPartialHomeomorph.mfderiv_symm_apply_of_hasMFDerivAt_id`: if an open partial homeomorphism
+  into its model space has the identity as differential at a point sent to `0`, so does its inverse
+  at `0`.
 * `OpenPartialHomeomorph.mvfderiv_eq_fderiv_symm_trans_comp`: for open partial homeomorphisms
   `ψ₁`, `ψ₂` into normed spaces, the differential of `ψ₂` is that of `ψ₁` followed by the
   derivative of the transition `ψ₂ ∘ ψ₁⁻¹`.
@@ -155,6 +158,21 @@ theorem mfderiv_apply_mfderiv_symm_apply (Φ : OpenPartialHomeomorph M N) {y : N
     (hΦs : MDifferentiableAt J I Φ.symm y) (v : TangentSpace J y) :
     mfderiv I J Φ (Φ.symm y) (mfderiv J I Φ.symm y v) = v :=
   Φ.symm.mfderiv_symm_apply_mfderiv_apply hy hΦs hΦ v
+
+/-- If an open partial homeomorphism `e` from `M` into its model space sends `x` to `0` with the
+identity as differential there, and its inverse is differentiable at `0`, then the inverse also has
+the identity as differential at `0`. -/
+theorem mfderiv_symm_apply_of_hasMFDerivAt_id (e : OpenPartialHomeomorph M E) {x : M}
+    (hx : x ∈ e.source) (hex : e x = 0) (hes : MDifferentiableAt 𝓘(𝕜, E) I e.symm 0)
+    (he : HasMFDerivAt I 𝓘(𝕜, E) e x (ContinuousLinearMap.id 𝕜 E)) (w : E) :
+    mfderiv 𝓘(𝕜, E) I e.symm 0 w = w := by
+  have h0 : (0 : E) ∈ e.target := hex ▸ e.map_source hx
+  have hsymm0 : e.symm 0 = x := by rw [← hex, e.left_inv hx]
+  have hed : MDifferentiableAt I 𝓘(𝕜, E) e (e.symm 0) := hsymm0 ▸ he.mdifferentiableAt
+  have h₁ (v : E) : mfderiv I 𝓘(𝕜, E) e (e.symm 0) v = v := by
+    rw [hsymm0, he.mfderiv]
+    rfl
+  exact (h₁ _).symm.trans (e.mfderiv_apply_mfderiv_symm_apply h0 hed hes w)
 
 section Transition
 

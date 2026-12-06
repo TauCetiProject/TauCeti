@@ -196,7 +196,7 @@ theorem UniformlyEllipticOn.norm_gradient_sub_le_of_sub_mem_w1p0Submodule [Decid
   rw [norm_zero, zero_add] at hest
   have h1 : ‖W1p.gradient (w₁ - w)‖ ≤
       ‖W1p.gradient ((w₁ + (f - f₁)) - w)‖ + ‖W1p.gradient (f - f₁)‖ := by
-    rw [show w₁ - w = ((w₁ + (f - f₁)) - w) - (f - f₁) by abel, W1p.gradient_sub]
+    rw [show w₁ - w = ((w₁ + (f - f₁)) - w) - (f - f₁) by abel, map_sub W1p.gradient]
     exact norm_sub_le _ _
   have h2 : ‖W1p.gradient ((w₁ + (f - f₁)) - w)‖ ≤ Lam / lam * ‖W1p.gradient (f - f₁)‖ := by
     rw [div_mul_eq_mul_div, le_div_iff₀ hlam, mul_comm]

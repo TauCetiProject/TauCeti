@@ -146,6 +146,18 @@ theorem botPreservingToTopPreservingOp_map_σ {n : ℕ} (i : Fin (n + 1)) :
     rw [BotPreserving.σ_hom]
     exact Fin.galoisConnection_predAbove_castSucc_succAbove i
 
+/-- Applying `topPreservingOpToBotPreserving` and then `botPreservingToTopPreservingOp`
+recovers a top-preserving morphism. -/
+@[simp]
+theorem botPreservingToTopPreservingOp_map_topPreservingOpToBotPreserving_map_unop
+    {x y : TopPreserving} (f : x ⟶ y) :
+    (botPreservingToTopPreservingOp.map (topPreservingOpToBotPreserving.map f.op)).unop = f :=
+  TopPreserving.hom_ext' <| by
+    simp only [botPreservingToTopPreservingOp_map_toOrderHom,
+      topPreservingOpToBotPreserving_map_toOrderHom, Quiver.Hom.unop_op]
+    exact OrderHom.rightAdjoint_leftAdjoint f.hom.toOrderHom
+      (TopPreserving.hom_toOrderHom_last f)
+
 /-- `topPreservingOpToBotPreserving` and `botPreservingToTopPreservingOp` are strict
 left/right inverses on `Δ_⊤ᵒᵖ`. -/
 @[simp]
@@ -153,12 +165,8 @@ theorem topPreservingOpToBotPreserving_comp_botPreservingToTopPreservingOp :
     topPreservingOpToBotPreserving ⋙ botPreservingToTopPreservingOp =
       𝟭 TopPreservingᵒᵖ :=
   CategoryTheory.Functor.hext (fun _ ↦ rfl) fun _ _ f ↦ heq_of_eq <|
-    Quiver.Hom.unop_inj <| TopPreserving.hom_ext' <| by
-      simp only [Functor.comp_map, Functor.id_map,
-        botPreservingToTopPreservingOp_map_toOrderHom,
-        topPreservingOpToBotPreserving_map_toOrderHom]
-      exact OrderHom.rightAdjoint_leftAdjoint f.unop.hom.toOrderHom
-        (TopPreserving.hom_toOrderHom_last f.unop)
+    Quiver.Hom.unop_inj <|
+      botPreservingToTopPreservingOp_map_topPreservingOpToBotPreserving_map_unop f.unop
 
 /-- `botPreservingToTopPreservingOp` and `topPreservingOpToBotPreserving` are strict
 left/right inverses on `Δ_⊥`. -/
