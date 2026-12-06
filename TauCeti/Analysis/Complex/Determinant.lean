@@ -29,12 +29,6 @@ Complex conjugation reverses orientation: as a real-linear map it has determinan
 (`ContinuousLinearMap.det_conjCLE_comp`). Together with the previous formula this gives the
 Jacobian `-‖c‖ ^ 2` of an antiholomorphic map `z ↦ conj (f z)` with `f' z = c`.
 
-A real-linear map `A` of the plane commuting with multiplication by `i` is multiplication by
-`A 1`, so its determinant is `‖A 1‖ ^ 2`
-(`ContinuousLinearMap.det_eq_norm_sq_of_apply_I_smul`). This is the form in which the derivatives
-of holomorphic charts of a Riemann surface, read on its tangent planes `ℂ`, are seen to preserve
-orientation.
-
 A two-form on the plane is a multiple of the oriented area `Im (conj v * v')`, by a positive factor
 exactly when it is positive on the frame `(1, i)`, for instance when it tames multiplication by
 `i`. So a real-linear map `T` of nonnegative determinant keeps such a form nonnegative on the
@@ -61,16 +55,6 @@ negates the determinant. -/
 theorem det_conjCLE_comp (A : ℂ →L[ℝ] ℂ) :
     ((Complex.conjCLE : ℂ →L[ℝ] ℂ).comp A).det = -A.det := by
   simp [det]
-
-/-- **A real-linear map of the plane commuting with `i` is a complex dilation-rotation.** If
-`A (i v) = i A v` for every `v`, then `A` is multiplication by `A 1`, of determinant
-`‖A 1‖ ^ 2`. -/
-theorem det_eq_norm_sq_of_apply_I_smul (A : ℂ →L[ℝ] ℂ)
-    (hA : ∀ v, A (Complex.I • v) = Complex.I • A v) : A.det = ‖A 1‖ ^ 2 := by
-  have hI : A Complex.I = Complex.I * A 1 := by simpa using hA 1
-  rw [det, LinearMap.det_complex, coe_coe, hI, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
-  simp only [Complex.mul_re, Complex.mul_im, Complex.I_re, Complex.I_im]
-  ring
 
 end ContinuousLinearMap
 

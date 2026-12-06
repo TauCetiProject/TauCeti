@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Complex.Orientation
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
 public import TauCeti.Geometry.Symplectic.Manifold.Nijenhuis
-import TauCeti.Analysis.Complex.Determinant
+import TauCeti.LinearAlgebra.Complex.Determinant
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
@@ -591,16 +591,18 @@ theorem SmoothAlmostComplexStructure.extend_I_smul_eventuallyEq (x : M)
 
 /-- **Holomorphic maps preserve orientation.** The real derivative of a map between Riemann
 surfaces which is holomorphic at `x`, read on the tangent planes `ℂ`, commutes with multiplication
-by `i`, so has nonnegative determinant. -/
+by `i`, so is a complex-linear map and has nonnegative determinant. -/
 theorem _root_.MDifferentiableAt.det_mfderiv_nonneg {M M' : Type*} [TopologicalSpace M]
     [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M] [TopologicalSpace M'] [ChartedSpace ℂ M']
     [IsManifold 𝓘(ℂ) ∞ M'] {f : M → M'} {x : M} (hf : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) f x) :
     0 ≤ (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x : ℂ →L[ℝ] ℂ).det := by
-  refine le_of_le_of_eq (by positivity)
-    (ContinuousLinearMap.det_eq_norm_sq_of_apply_I_smul _ fun v ↦ ?_).symm
-  have h := hf.mfderiv_ofComplexManifold_apply v
-  simp only [toEndomorphism_ofComplexManifold_apply] at h
-  exact h.trans (toEndomorphism_ofComplexManifold_apply _ _)
+  set A : ℂ →L[ℝ] ℂ := mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) f x
+  have hI (v : ℂ) : A (Complex.I • v) = Complex.I • A v := by
+    have h := hf.mfderiv_ofComplexManifold_apply v
+    simp only [toEndomorphism_ofComplexManifold_apply] at h
+    exact h.trans (toEndomorphism_ofComplexManifold_apply _ _)
+  have h := LinearMap.det_restrictScalars_nonneg (A.complexOfMapISmul hI : ℂ →ₗ[ℂ] ℂ)
+  rwa [← ContinuousLinearMap.coe_restrictScalars, A.restrictScalars_complexOfMapISmul hI] at h
 
 /-- **Jacobians on a Riemann surface are read in charts.** Let `f` be a self-map of a Riemann
 surface which, near a point `w` of the chart at `x₀`, reads through the chart as a plane map `φ`

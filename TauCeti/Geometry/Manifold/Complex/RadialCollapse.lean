@@ -9,7 +9,7 @@ public import Mathlib.Geometry.Manifold.Instances.Icc
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.Diffeomorph.Extend
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
-import TauCeti.Analysis.Complex.Determinant
+import TauCeti.Geometry.Symplectic.Manifold.Surface
 import TauCeti.Analysis.InnerProductSpace.Radial.Rescale
 import TauCeti.Topology.Algebra.Module.Determinant
 
@@ -56,14 +56,13 @@ derivative at `w` has nonnegative determinant
 the chart it is the identity near `w` (`TauCeti.det_mfderiv_chartExtend_nonneg`). A real-linear
 map of nonnegative determinant between tangent planes of a Riemann surface keeps nonnegative every
 two-form taming the complex structure on the images of positively oriented pairs
-(`TauCeti.SmoothTwoForm.Tames.eval₂_map_nonneg_of_det_nonneg`).
+(`TauCeti.SmoothTwoForm.Tames.eval₂_map_nonneg_of_det_nonneg`, in
+`TauCeti.Geometry.Symplectic.Manifold.Surface`).
 
 ## Main results
 
 * `TauCeti.det_mfderiv_chartExtend_nonneg`: the extension through a chart of a compactly
   supported plane map of nonnegative Jacobian has nonnegative Jacobian.
-* `TauCeti.SmoothTwoForm.Tames.eval₂_map_nonneg_of_det_nonneg`: a map of nonnegative determinant
-  between tangent planes keeps a taming two-form nonnegative on positively oriented pairs.
 * `TauCeti.exists_contMDiff_family_collapse_disc`: the radial collapse of a coordinate disc and
   its radial interpolation with the identity.
 
@@ -120,25 +119,6 @@ theorem det_mfderiv_chartExtend_nonneg [T2Space N] {g : ℂ → ℂ} {x₀ : N} 
       exact chartExtend_eq_self hg' hx
     rw [((hasMFDerivAt_id w).congr_of_eventuallyEq_abuse hid).mfderiv]
     exact le_of_le_of_eq zero_le_one ContinuousLinearMap.det_id.symm
-
-/-- **Maps of nonnegative Jacobian and taming forms.** Let `σ` be a two-form taming the complex
-structure of a Riemann surface. A real-linear map `T` between tangent planes `T_x N` and `T_y N`,
-both the plane `ℂ`, of nonnegative determinant sends every pair `(v, v')` with
-`σ_x(v, v') > 0` to a pair with `σ_y(T v, T v') ≥ 0`. -/
-theorem SmoothTwoForm.Tames.eval₂_map_nonneg_of_det_nonneg {σ : SmoothTwoForm 𝓘(ℝ, ℂ) N}
-    (hσ : σ.Tames (ofComplexManifold ℂ N)) {x y : N} {T : ℂ →L[ℝ] ℂ} (hT : 0 ≤ T.det)
-    {v v' : TangentSpace 𝓘(ℝ, ℂ) x} (h : 0 < σ.eval₂ x v v') :
-    0 ≤ σ.eval₂ y (T v) (T v') := by
-  -- Taming, read on the tangent planes `ℂ`, where the complex structure is multiplication by `i`.
-  have hJ' (z : N) (u : ℂ) (hu : u ≠ 0) : 0 < σ.val z ![u, Complex.I • u] := by
-    have h := SmoothTwoForm.tames_iff.1 hσ z u hu
-    simp only [toEndomorphism_ofComplexManifold_apply] at h
-    exact h.trans_eq (SmoothBundleForm.eval₂_apply σ z u _)
-  have hJ (z : N) : 0 < σ.val z ![(1 : ℂ), Complex.I] := by
-    simpa only [smul_eq_mul, mul_one] using hJ' z 1 one_ne_zero
-  exact (ContinuousAlternatingMap.apply_map_nonneg_of_det_nonneg _ _ (hJ x) (hJ y).le hT
-    (h.trans_eq (SmoothBundleForm.eval₂_apply σ x v v'))).trans_eq
-      (SmoothBundleForm.eval₂_apply σ y _ _).symm
 
 /-! ### The radial collapse of a coordinate disc -/
 
