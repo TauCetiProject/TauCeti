@@ -15,6 +15,7 @@ import TauCeti.Analysis.Calculus.FDeriv.NormalSegment
 import TauCeti.Analysis.Calculus.IteratedFDeriv.SliceLimit
 import TauCeti.Analysis.Calculus.MeanValue.Quadratic
 import TauCeti.Topology.UniformSpace.HeineCantor
+import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 
 /-!
 # Normal rescaling of an almost complex structure along a pseudoholomorphic curve
@@ -58,7 +59,9 @@ tubular map defined on a disk bundle. This file proves:
   (`TauCeti.tendstoUniformlyOn_iteratedFDeriv_normalDilation_of_isOpen`;
   `TauCeti.tendstoUniformlyOn_normalDilation_of_isOpen` for the fields themselves when `J` is
   `C¹`, and `TauCeti.tendstoUniformlyOn_iteratedFDeriv_normalDilation`,
-  `TauCeti.tendstoUniformlyOn_normalDilation` for globally defined fields). The proof writes
+  `TauCeti.tendstoUniformlyOn_normalDilation` for globally defined fields), so those derivatives
+  are bounded on `K` uniformly in small `a`
+  (`TauCeti.exists_eventually_forall_norm_iteratedFDeriv_normalDilation_le`). The proof writes
   `δ_a^* J` through Hadamard's lemma as a field depending smoothly on `(a, z, W)` jointly,
   including `a = 0`, where its value is `J_N`. It is smooth on the open set
   `TauCeti.normalSegmentDomain Ω` of parameters whose normal segments from `(z, 0)` to `(z, a W)`
@@ -755,6 +758,26 @@ theorem tendstoUniformlyOn_normalDilation (hJ : ContDiff ℝ 1 J)
     TendstoUniformlyOn (normalDilation J) (normalLinearization J) (𝓝[≠] 0) K :=
   tendstoUniformlyOn_normalDilation_of_isOpen isOpen_univ hJ.contDiffOn (fun z _ ↦ hJ₀ z) hK
     fun _ _ ↦ mem_univ _
+
+/-- **The normal dilations of `J` have uniformly bounded derivatives.** Let `J` be `Cⁿ` on an open
+set `Ω`, with `i + 1 ≤ n`, and let the zero section be `J`-holomorphic where it meets `Ω`. For every
+compact set `K` with `(z, 0) ∈ Ω` for `(z, W) ∈ K`, the `i`-th derivatives of `δ_a^* J` are bounded
+on `K` uniformly in `a` near `0`, `a ≠ 0`. -/
+theorem exists_eventually_forall_norm_iteratedFDeriv_normalDilation_le {Ω K : Set (E × N)}
+    {n : WithTop ℕ∞} {i : ℕ} (hΩ : IsOpen Ω) (hJ : ContDiffOn ℝ n J Ω)
+    (hJ₀ : ∀ z, (z, 0) ∈ Ω → ∀ v, (J (z, 0) (v, 0)).2 = 0) (hi : (i + 1 : WithTop ℕ∞) ≤ n)
+    (hK : IsCompact K) (hKΩ : ∀ p ∈ K, (p.1, 0) ∈ Ω) :
+    ∃ M, ∀ᶠ a in 𝓝[≠] 0, ∀ p ∈ K, ‖iteratedFDeriv ℝ i (normalDilation J a) p‖ ≤ M := by
+  -- The limit `J_N` is `Cⁱ` on an open set containing `K`, so its `i`-th derivative is continuous
+  -- on `K`, and the derivatives of the dilations converge to it uniformly on `K`.
+  have hO : IsOpen {p : E × N | (p.1, 0) ∈ Ω} :=
+    hΩ.preimage (continuous_fst.prodMk continuous_const)
+  have hcont : ContinuousOn (iteratedFDeriv ℝ i (normalLinearization J)) K :=
+    (((contDiffOn_normalLinearization (m := i) hΩ hJ hi).continuousOn_iteratedFDerivWithin
+      le_rfl hO.uniqueDiffOn).congr fun _ hp ↦ (iteratedFDerivWithin_of_isOpen i hO hp).symm).mono
+        hKΩ
+  exact hK.exists_eventually_forall_norm_le_of_tendstoUniformlyOn hcont continuous_snd
+    (tendstoUniformlyOn_iteratedFDeriv_normalDilation_of_isOpen hΩ hJ hJ₀ hi hK hKΩ)
 
 /-! ### The rate of convergence in `Cᵏ` -/
 
