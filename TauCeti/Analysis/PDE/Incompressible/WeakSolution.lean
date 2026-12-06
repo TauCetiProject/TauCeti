@@ -405,19 +405,22 @@ theorem congr_ae (h : IsNavierStokesWeakSolution ν f u₀ a b u) (hab : a < b)
 
 end IsNavierStokesWeakSolution
 
-/-- The energy inequality from the initial time only sees a function of time almost everywhere. -/
-private theorem energy_le_congr {v : ℝ → SolenoidalW1p E 2 μ}
+/-- **The energy inequality only sees a function of time almost everywhere.** If `u = v` almost
+everywhere on `(a, b)` and `a ≤ s`, then the energy inequality on `(s, b)` from time `s` with
+initial energy `e` holds for `v` whenever it holds for `u`. -/
+theorem ae_energy_le_congr {v : ℝ → SolenoidalW1p E 2 μ} {s e : ℝ} (hs : a ≤ s)
     (huv : u =ᵐ[volume.restrict (Ioo a b)] v)
-    (h : ∀ᵐ t ∂volume.restrict (Ioo a b),
-      ‖toLpL E 2 μ (u t)‖ ^ 2 + 2 * ν * ∫ s in a..t, gradientForm μ (u s) (u s) ≤
-        ‖u₀‖ ^ 2 + 2 * ∫ s in a..t, ⟪f s, (toLpL E 2 μ (u s) : Lp E 2 μ)⟫_ℝ) :
-    ∀ᵐ t ∂volume.restrict (Ioo a b),
-      ‖toLpL E 2 μ (v t)‖ ^ 2 + 2 * ν * ∫ s in a..t, gradientForm μ (v s) (v s) ≤
-        ‖u₀‖ ^ 2 + 2 * ∫ s in a..t, ⟪f s, (toLpL E 2 μ (v s) : Lp E 2 μ)⟫_ℝ := by
-  filter_upwards [h, huv, ae_restrict_mem measurableSet_Ioo] with t ht htv htI
-  rwa [htv, intervalIntegral_congr_of_ae_eq huv (fun _ x ↦ gradientForm μ x x) le_rfl htI.1.le
+    (h : ∀ᵐ t ∂volume.restrict (Ioo s b),
+      ‖toLpL E 2 μ (u t)‖ ^ 2 + 2 * ν * ∫ r in s..t, gradientForm μ (u r) (u r) ≤
+        e + 2 * ∫ r in s..t, ⟪f r, (toLpL E 2 μ (u r) : Lp E 2 μ)⟫_ℝ) :
+    ∀ᵐ t ∂volume.restrict (Ioo s b),
+      ‖toLpL E 2 μ (v t)‖ ^ 2 + 2 * ν * ∫ r in s..t, gradientForm μ (v r) (v r) ≤
+        e + 2 * ∫ r in s..t, ⟪f r, (toLpL E 2 μ (v r) : Lp E 2 μ)⟫_ℝ := by
+  filter_upwards [h, ae_restrict_of_ae_restrict_of_subset (Ioo_subset_Ioo_left hs) huv,
+    ae_restrict_mem measurableSet_Ioo] with t ht htv htI
+  rwa [htv, intervalIntegral_congr_of_ae_eq huv (fun _ x ↦ gradientForm μ x x) hs htI.1.le
     htI.2.le, intervalIntegral_congr_of_ae_eq huv
-    (fun r x ↦ ⟪f r, (toLpL E 2 μ x : Lp E 2 μ)⟫_ℝ) le_rfl htI.1.le htI.2.le] at ht
+    (fun r x ↦ ⟪f r, (toLpL E 2 μ x : Lp E 2 μ)⟫_ℝ) hs htI.1.le htI.2.le] at ht
 
 namespace IsLerayHopfSolution
 
@@ -434,7 +437,7 @@ theorem congr_ae (h : IsLerayHopfSolution ν f u₀ a b u) (hab : a < b)
     {v : ℝ → SolenoidalW1p E 2 μ} (huv : u =ᵐ[volume.restrict (Ioo a b)] v) :
     IsLerayHopfSolution ν f u₀ a b v where
   toIsNavierStokesWeakSolution := h.toIsNavierStokesWeakSolution.congr_ae hab huv
-  energy_le := energy_le_congr huv h.energy_le
+  energy_le := ae_energy_le_congr le_rfl huv h.energy_le
 
 /-- The pairing of the force with a Leray–Hopf solution is integrable in time. -/
 private theorem integrableOn_inner (h : IsLerayHopfSolution ν f u₀ a b u)
