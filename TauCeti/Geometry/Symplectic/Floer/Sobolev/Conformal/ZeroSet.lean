@@ -107,13 +107,14 @@ derivatives of `w` and the Hamiltonian vector fields scaled by `r^(-1/2)`, holds
 Floer equation does, with the frame components `a`, `b` of the increment scaled by `√r`. -/
 private theorem inv_sqrt_smul_floer_eq_zero_iff {r : ℝ} (hr : 0 < r) (A : V →L[ℝ] V)
     (ws wt a b xs xt : V) :
-    (√r)⁻¹ • ws + a - (√r)⁻¹ • xs + A ((√r)⁻¹ • wt + b - (√r)⁻¹ • xt) = 0 ↔
+    (√r)⁻¹ • ws + a + A ((√r)⁻¹ • wt + b) + (√r)⁻¹ • (-xs - A xt) = 0 ↔
       ws + √r • a - xs + A (wt + √r • b - xt) = 0 := by
   have hs : √r ≠ 0 := (Real.sqrt_pos.2 hr).ne'
-  have h : (√r)⁻¹ • ws + a - (√r)⁻¹ • xs + A ((√r)⁻¹ • wt + b - (√r)⁻¹ • xt) =
+  have h : (√r)⁻¹ • ws + a + A ((√r)⁻¹ • wt + b) + (√r)⁻¹ • (-xs - A xt) =
       (√r)⁻¹ • (ws + √r • a - xs + A (wt + √r • b - xt)) := by
-    simp only [map_add, map_sub, map_smul, smul_add, smul_sub, smul_smul, inv_mul_cancel₀ hs,
-      one_smul]
+    simp only [map_add, map_sub, map_smul, smul_add, smul_sub, smul_neg, smul_smul,
+      inv_mul_cancel₀ hs, one_smul]
+    abel
   rw [h, smul_eq_zero, or_iff_right (inv_ne_zero hs)]
 
 variable {μ : Measure (ℝ × ℝ)} {X : Submodule ℝ (Lp (V × V × V) p μ)} {U : Set (ℝ × ℝ)}
@@ -151,8 +152,10 @@ theorem floerConformalSection_eq_zero_iff
   rw [← zero_add (ω.floerConformalSection ρ e J Ks Kt w x),
     add_floerConformalSection_eq_zero_iff he hU hJc hGc hρ hw hwB hJC hJL hGL hc x]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩ <;> filter_upwards [h, hρpos] with z hz hz'
-  · exact (inv_sqrt_smul_floer_eq_zero_iff hz' _ _ _ _ _ _ _).1 hz
-  · exact (inv_sqrt_smul_floer_eq_zero_iff hz' _ _ _ _ _ _ _).2 hz
+  · rw [floerConformalZerothOrder_def, floerZerothOrder_def] at hz
+    exact (inv_sqrt_smul_floer_eq_zero_iff hz' _ _ _ _ _ _ _).1 hz
+  · rw [floerConformalZerothOrder_def, floerZerothOrder_def]
+    exact (inv_sqrt_smul_floer_eq_zero_iff hz' _ _ _ _ _ _ _).2 hz
 
 end Zeros
 
