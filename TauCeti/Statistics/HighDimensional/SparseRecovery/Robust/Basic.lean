@@ -1,0 +1,340 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Statistics.HighDimensional.SparseRecovery.Robust.At
+public import TauCeti.Analysis.Matrix.RestrictedIsometry
+import TauCeti.Analysis.InnerProductSpace.Euclidean.DecreasingBlocks
+
+/-!
+# The robust nullspace property and stable sparse recovery
+
+A matrix `A` has the `ℓ²`-robust nullspace property of order `s` with constants `ρ` and `τ` when
+`‖v_S‖ ≤ ρ ‖v_{Sᶜ}‖₁ / √s + τ ‖A v‖` for every vector `v` and every set `S` of at most `s`
+coordinates (Foucart–Rauhut, Def 4.21). Under this property of order `s > 0` with `0 ≤ ρ < 1` and
+`τ ≥ 0`, every feasible `ℓ¹` minimizer `β♯` on the set `{b | ‖A b - y‖ ≤ η}` recovers every `β` with
+`‖A β - y‖ ≤ η` up to `‖β♯ - β‖₁ ≤ C σₛ(β)₁ + D √s η` and `‖β♯ - β‖ ≤ C σₛ(β)₁ / √s + D η`,
+with `C = 2 (1 + ρ)² / (1 - ρ)` and `D = 2 (3 + ρ) τ / (1 - ρ)` (Foucart–Rauhut, Thm 4.22 with
+the constants of Thm 4.25).
+
+The restricted isometry property of order `2s` with constant `δ < 4/√41` gives the robust
+nullspace property (Foucart–Rauhut, Thm 6.13). The proof refines the block argument of
+`Matrix.HasRIP.hasRestrictedNullspace`: the coordinates of `v` are sorted by decreasing absolute
+value and cut into blocks `B₀, B₁, …` of `s` coordinates;
+`EuclideanSpace.sum_norm_toLp_indicator_succ_le_add` bounds `∑ₖ ‖v_{Bₖ₊₁}‖` by
+`‖v_{B₀ᶜ}‖₁ / √s + ‖v_{B₀}‖ / 4`, and `Matrix.HasRIP.mul_norm_le_of_sum_norm_le` turns this into a
+bound on `‖v_{B₀}‖`.
+
+## Main definitions
+
+* `Matrix.HasRobustNullspace A s ρ τ`: the `ℓ²`-robust nullspace property.
+
+## Main results
+
+* `Matrix.HasRIP.hasRobustNullspace`: restricted isometry of order `2s` with constant `δ` and
+  `δ < 4 √(1 - δ²)` gives the robust nullspace property with
+  `ρ = 4δ / (4 √(1 - δ²) - δ)` and `τ = 4 √(1 + δ) / (4 √(1 - δ²) - δ)`.
+* `Matrix.hasRobustNullspace_of_rip`: for `δ < 4/√41` the constants can be chosen with
+  `0 < ρ < 1` and `τ > 0`, depending only on `δ`.
+* `Matrix.HasRobustNullspace.restrictedL1Norm_sub_le`, `Matrix.HasRobustNullspace.norm_le`: the
+  `ℓ¹` and `ℓ²` error bounds implied by the robust nullspace property.
+* `Matrix.stable_recovery`: stable recovery under the robust nullspace property.
+* `Matrix.stable_recovery_of_rip`: stable recovery under restricted isometry of order `2s` with
+  constant `δ < 4/√41`.
+
+## References
+
+* S. Foucart and H. Rauhut, *A Mathematical Introduction to Compressive Sensing*, Birkhäuser,
+  2013, Def 4.21, Thm 4.22 and Thm 4.25 (pp. 87–89), Thm 6.12 and Thm 6.13 (p. 144).
+
+The proofs are adapted from the lean-CKSD project (<https://github.com/bjbraams/lean-CKSD>),
+file `CKSD/Nonparametric/SparseRecovery/Robust.lean` (`HasRobustNullspaceProperty`,
+`hasRobustNullspaceProperty_of_hasRestrictedIsometry`,
+`restrictedL1Norm_sub_le_of_hasRobustNullspaceProperty`, `norm_le_of_hasRobustNullspaceProperty`
+and `exists_basisPursuit_error_bound`), restated for matrices on arbitrary finite index types,
+with explicit constants and the constants `C` and `D` of Foucart–Rauhut, Thm 4.25.
+-/
+
+public section
+
+noncomputable section
+
+open Finset EuclideanSpace
+open scoped RealInnerProductSpace
+
+namespace Matrix
+
+variable {m ι : Type*} [Fintype m] [Fintype ι] [DecidableEq ι]
+
+/-! ### The robust nullspace property -/
+
+/-- The `ℓ²`-robust nullspace property of order `s` with constants `ρ` and `τ`
+(Foucart–Rauhut, Def 4.21): `‖v_S‖ ≤ ρ ‖v_{Sᶜ}‖₁ / √s + τ ‖A v‖` for every `v` and every set
+`S` of at most `s` coordinates. It is used for `s ≥ 1`; at `s = 0` the term `/ √0` is the junk
+value `0`. -/
+def HasRobustNullspace (A : Matrix m ι ℝ) (s : ℕ) (ρ τ : ℝ) : Prop :=
+  ∀ (v : EuclideanSpace ℝ ι) (S : Finset ι), #S ≤ s →
+    √(∑ j ∈ S, v j ^ 2) ≤ ρ * v.restrictedL1Norm Sᶜ / √(s : ℝ) + τ * ‖toEuclideanLin A v‖
+
+/-- The robust nullspace property bounds `‖v_S‖` for every `v` and every `S` with `|S| ≤ s`. -/
+theorem hasRobustNullspace_def (A : Matrix m ι ℝ) (s : ℕ) (ρ τ : ℝ) :
+    A.HasRobustNullspace s ρ τ ↔ ∀ (v : EuclideanSpace ℝ ι) (S : Finset ι), #S ≤ s →
+      √(∑ j ∈ S, v j ^ 2) ≤ ρ * v.restrictedL1Norm Sᶜ / √(s : ℝ) + τ * ‖toEuclideanLin A v‖ :=
+  Iff.rfl
+
+namespace HasRobustNullspace
+
+variable {A : Matrix m ι ℝ} {s : ℕ} {ρ τ : ℝ}
+
+/-- The robust nullspace property passes to larger constants. -/
+theorem mono (hA : A.HasRobustNullspace s ρ τ) {ρ' τ' : ℝ} (hρ : ρ ≤ ρ') (hτ : τ ≤ τ') :
+    A.HasRobustNullspace s ρ' τ' := by
+  intro v S hS
+  refine (hA v S hS).trans (add_le_add ?_ ?_)
+  · gcongr
+    exact v.restrictedL1Norm_nonneg _
+  · gcongr
+
+/-- The `ℓ¹` form of the robust nullspace property: for `s > 0` and `|S| ≤ s`,
+`‖v_S‖₁ ≤ ρ ‖v_{Sᶜ}‖₁ + τ √s ‖A v‖`. -/
+theorem hasRobustNullspaceAt (hA : A.HasRobustNullspace s ρ τ) (hs : 0 < s)
+    {S : Finset ι} (hS : #S ≤ s) : A.HasRobustNullspaceAt S ρ (τ * √(s : ℝ)) := by
+  refine (hasRobustNullspaceAt_def A S ρ _).2 fun v ↦ ?_
+  have h := v.restrictedL1Norm_le_sqrt_card_mul_norm_toLp_indicator S
+  rw [← Real.sqrt_sq (norm_nonneg _), norm_sq_toLp_indicator] at h
+  calc v.restrictedL1Norm S ≤ √(s : ℝ) * √(∑ j ∈ S, v j ^ 2) := by
+        refine h.trans ?_
+        gcongr
+    _ ≤ √(s : ℝ) * (ρ * v.restrictedL1Norm Sᶜ / √(s : ℝ) + τ * ‖toEuclideanLin A v‖) := by
+        gcongr
+        exact hA v S hS
+    _ = _ := by field_simp
+
+end HasRobustNullspace
+
+namespace HasRIP
+
+variable {A : Matrix m ι ℝ} {s : ℕ} {δ : ℝ}
+
+/-- **Restricted isometry gives the robust nullspace property** (Foucart–Rauhut, Thm 6.13). If
+`A` has the restricted isometry property of order `2s` with constant `δ` and
+`δ < 4 √(1 - δ²)` (for `δ ≥ 0`, that is, `δ < 4/√17`), then `A` has the `ℓ²`-robust nullspace
+property of order `s` with `ρ = 4δ / (4 √(1 - δ²) - δ)` and `τ = 4 √(1 + δ) / (4 √(1 - δ²) - δ)`. -/
+theorem hasRobustNullspace (hA : A.HasRIP (2 * s) δ) (hδ : δ < 4 * √(1 - δ ^ 2)) :
+    A.HasRobustNullspace s (4 * δ / (4 * √(1 - δ ^ 2) - δ))
+      (4 * √(1 + δ) / (4 * √(1 - δ ^ 2) - δ)) := by
+  intro v S hS
+  have hden : 0 < 4 * √(1 - δ ^ 2) - δ := by linarith
+  rcases Nat.eq_zero_or_pos s with rfl | hs
+  · obtain rfl : S = ∅ := card_eq_zero.1 (Nat.le_zero.1 hS)
+    simp only [sum_empty, Real.sqrt_zero, CharP.cast_eq_zero, div_zero, zero_add]
+    exact mul_nonneg (div_nonneg (by positivity) hden.le) (norm_nonneg _)
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · simp [Finset.eq_empty_of_isEmpty S, Subsingleton.elim v 0]
+  have hδ0 : 0 ≤ δ := hA.nonneg (by omega)
+  obtain ⟨ℓ, hcmp, hcard, hfull, hℓ⟩ := v.exists_decreasing_blocks hs
+  set u : ℕ → EuclideanSpace ℝ ι := fun k ↦
+    WithLp.toLp 2 (((({j | ℓ j = k} : Finset ι)) : Set ι).indicator (WithLp.ofLp v)) with hu_def
+  have hdecomp : u 0 + ∑ k ∈ range (Fintype.card ι), u (k + 1) = v := by
+    rw [add_comm, ← sum_range_succ']
+    exact v.sum_toLp_indicator_fiber fun j ↦ (hℓ j).trans (Nat.lt_succ_self _)
+  have hA' : A.HasRIP (s + s) δ := two_mul s ▸ hA
+  have hmain := hA'.mul_norm_le_of_sum_norm_le hδ0
+    (by simpa only [hu_def] using (v.hammingNorm_toLp_indicator_le _).trans (hcard 0))
+    (fun k _ ↦ by
+      simpa only [hu_def] using (v.hammingNorm_toLp_indicator_le _).trans (hcard (k + 1)))
+    (fun k _ ↦ v.inner_toLp_indicator_toLp_indicator_of_disjoint v
+      (disjoint_filter.2 fun j _ h0 h1 ↦ by omega))
+    (v.sum_norm_toLp_indicator_succ_le_add hs hcmp hfull (Fintype.card ι))
+  rw [hdecomp] at hmain
+  -- `‖v_S‖₁ ≤ ‖v_{B₀}‖₁` and `‖v_S‖ ≤ ‖v_{B₀}‖`: the leading block carries the largest
+  -- coordinates.
+  have h1 := v.restrictedL1Norm_le_restrictedL1Norm_block_zero hcmp (hfull 0) hS
+  have h2 := restrictedL1Norm_le_restrictedL1Norm_block_zero
+    (WithLp.toLp 2 fun j ↦ v j ^ 2 : EuclideanSpace ℝ ι) (s := s) (ℓ := ℓ)
+    (fun i j h ↦ by simpa [sq_le_sq] using hcmp i j h) (hfull 0) hS
+  simp only [restrictedL1Norm_def, abs_sq] at h2
+  have h3 : √(∑ j ∈ S, v j ^ 2) ≤ ‖u 0‖ := by
+    rw [← Real.sqrt_sq (norm_nonneg (u 0)), hu_def, norm_sq_toLp_indicator]
+    exact Real.sqrt_le_sqrt h2
+  have hsplit := v.restrictedL1Norm_add_restrictedL1Norm_compl S
+  refine h3.trans (le_of_mul_le_mul_left ?_ hden)
+  calc (4 * √(1 - δ ^ 2) - δ) * ‖u 0‖ ≤ 4 * δ * (v.restrictedL1Norm Sᶜ / √(s : ℝ)) +
+        4 * √(1 + δ) * ‖toEuclideanLin A v‖ := by
+        refine hmain.trans ?_
+        gcongr
+        linarith
+    _ = _ := by field_simp
+
+end HasRIP
+
+/-- **Foucart–Rauhut, Thm 6.13.** For `δ < 4/√41` there are constants `0 < ρ < 1` and `τ > 0`,
+depending only on `δ`, such that every matrix with the restricted isometry property of order
+`2s` and constant `δ` has the `ℓ²`-robust nullspace property of order `s` with
+constants `ρ` and `τ`. -/
+theorem hasRobustNullspace_of_rip {δ : ℝ} (hδ : δ < 4 / √41) :
+    ∃ ρ τ : ℝ, 0 < ρ ∧ ρ < 1 ∧ 0 < τ ∧
+      ∀ (n p s : ℕ) (A : Matrix (Fin n) (Fin p) ℝ), HasRIP A (2 * s) δ →
+        HasRobustNullspace A s ρ τ := by
+  -- Apply `Matrix.HasRIP.hasRobustNullspace` at `d = max δ 0`, where `5 d < 4 √(1 - d²)`.
+  set d := max δ 0
+  have hd0 : 0 ≤ d := le_max_right _ _
+  have hd : d * √41 < 4 := (lt_div_iff₀ (by positivity)).1 (max_lt hδ (by positivity))
+  have h41 : √41 ^ 2 = 41 := Real.sq_sqrt (by norm_num)
+  have hd2 : 41 * d ^ 2 < 16 := by
+    have := pow_lt_pow_left₀ hd (by positivity) two_ne_zero
+    rw [mul_pow, h41] at this
+    linarith
+  have hR2 : √(1 - d ^ 2) ^ 2 = 1 - d ^ 2 := Real.sq_sqrt (by nlinarith)
+  have h5 : 5 * d < 4 * √(1 - d ^ 2) := by nlinarith [Real.sqrt_nonneg (1 - d ^ 2)]
+  have hden : 0 < 4 * √(1 - d ^ 2) - d := by linarith
+  refine ⟨max (4 * d / (4 * √(1 - d ^ 2) - d)) (1 / 2), 4 * √(1 + d) / (4 * √(1 - d ^ 2) - d),
+    lt_max_of_lt_right (by norm_num), max_lt ((div_lt_one hden).2 (by linarith)) (by norm_num),
+    div_pos (mul_pos four_pos (Real.sqrt_pos.2 (by linarith))) hden, fun n p s A hA ↦ ?_⟩
+  exact ((hA.mono le_rfl (le_max_left δ 0)).hasRobustNullspace (by linarith)).mono
+    (le_max_left _ _) le_rfl
+
+/-! ### Stable recovery -/
+
+namespace HasRobustNullspace
+
+variable {A : Matrix m ι ℝ} {s : ℕ} {ρ τ : ℝ}
+
+/-- **The `ℓ¹` error bound** (Foucart–Rauhut, proof of Thm 4.25). Under the
+`ℓ²`-robust nullspace property of order `s > 0` with `-1 ≤ ρ < 1`, every `b` with
+`‖b‖₁ ≤ ‖β‖₁` satisfies `‖b - β‖₁ ≤ 2 (1 + ρ) / (1 - ρ) σₛ(β)₁ + 2 τ / (1 - ρ) √s ‖A (b - β)‖`. -/
+theorem restrictedL1Norm_sub_le (hA : A.HasRobustNullspace s ρ τ) (hs : 0 < s) (hρ1 : -1 ≤ ρ)
+    (hρ : ρ < 1) {β b : EuclideanSpace ℝ ι}
+    (hb : b.restrictedL1Norm univ ≤ β.restrictedL1Norm univ) :
+    (b - β).restrictedL1Norm univ ≤ 2 * (1 + ρ) / (1 - ρ) * β.bestSparseL1Error s +
+      2 * τ / (1 - ρ) * √(s : ℝ) * ‖toEuclideanLin A (b - β)‖ := by
+  obtain ⟨S, hS, hσ⟩ := β.exists_restrictedL1Norm_compl_eq_bestSparseL1Error s
+  have hcmp := (hasRobustNullspaceAt_iff hρ1 hρ).1 (hA.hasRobustNullspaceAt hs hS) β b
+  have hcoef : 0 ≤ (1 + ρ) / (1 - ρ) := div_nonneg (by linarith) (by linarith)
+  refine hcmp.trans ?_
+  calc
+    _ ≤ (1 + ρ) / (1 - ρ) * (2 * β.restrictedL1Norm Sᶜ) +
+        2 * (τ * √(s : ℝ)) / (1 - ρ) * ‖toEuclideanLin A (b - β)‖ :=
+      add_le_add (mul_le_mul_of_nonneg_left (by linarith) hcoef) le_rfl
+    _ = _ := by rw [hσ]; ring
+
+/-- **The `ℓ²` error bound** (Foucart–Rauhut, proof of Thm 4.22). Under the `ℓ²`-robust nullspace
+property of order `s > 0` with `ρ ≥ 0`, `‖v‖ ≤ (1 + ρ) / √s ‖v‖₁ + τ ‖A v‖` for every `v`. -/
+theorem norm_le (hA : A.HasRobustNullspace s ρ τ) (hs : 0 < s) (hρ : 0 ≤ ρ)
+    (v : EuclideanSpace ℝ ι) :
+    ‖v‖ ≤ (1 + ρ) / √(s : ℝ) * v.restrictedL1Norm univ + τ * ‖toEuclideanLin A v‖ := by
+  set L := v.restrictedL1Norm univ
+  have hs' : (0 : ℝ) < s := Nat.cast_pos.2 hs
+  have hq : 0 < √(s : ℝ) := Real.sqrt_pos.2 hs'
+  -- A set `S` of `min s N` largest coordinates of `|v|`.
+  obtain ⟨S, hS, hmax⟩ := v.exists_card_eq_and_forall_abs_le (min_le_right s (Fintype.card ι))
+  have hSs : #S ≤ s := hS ▸ min_le_left _ _
+  -- Outside `S`, `s |vⱼ| ≤ ‖v‖₁`.
+  have hpt (j : ι) (hj : j ∉ S) : |v j| ≤ L / s := by
+    have hSs' : #S = s := by
+      have := card_lt_univ_of_notMem hj
+      omega
+    rw [le_div_iff₀' hs', ← hSs', ← nsmul_eq_mul]
+    exact (card_nsmul_le_sum S _ _ fun i hi ↦ hmax i hi j hj).trans
+      ((v.restrictedL1Norm_def S).symm.trans_le (v.restrictedL1Norm_mono (subset_univ S)))
+  have htail : ∑ j ∈ Sᶜ, v j ^ 2 ≤ (L / √(s : ℝ)) ^ 2 := by
+    rw [div_pow, Real.sq_sqrt hs'.le]
+    calc ∑ j ∈ Sᶜ, v j ^ 2 ≤ ∑ j ∈ Sᶜ, L / s * |v j| := sum_le_sum fun j hj ↦ by
+          rw [← sq_abs, sq]
+          exact mul_le_mul_of_nonneg_right (hpt j (mem_compl.1 hj)) (abs_nonneg _)
+      _ = L / s * v.restrictedL1Norm Sᶜ := by rw [← mul_sum, restrictedL1Norm_def]
+      _ ≤ L / s * L := mul_le_mul_of_nonneg_left (v.restrictedL1Norm_mono (subset_univ _))
+          (div_nonneg (v.restrictedL1Norm_nonneg _) hs'.le)
+      _ = L ^ 2 / s := by ring
+  have hhead : √(∑ j ∈ S, v j ^ 2) ≤ ρ / √(s : ℝ) * L + τ * ‖toEuclideanLin A v‖ := by
+    refine (hA v S hSs).trans ?_
+    rw [mul_div_right_comm]
+    gcongr
+    exact v.restrictedL1Norm_mono (subset_univ _)
+  have ha := (Real.sqrt_nonneg _).trans hhead
+  have hb : 0 ≤ L / √(s : ℝ) := div_nonneg (v.restrictedL1Norm_nonneg _) hq.le
+  have hhead2 := (Real.sqrt_le_iff.1 hhead).2
+  have hnorm : ‖v‖ ^ 2 = ∑ j ∈ S, v j ^ 2 + ∑ j ∈ Sᶜ, v j ^ 2 := by
+    rw [sum_add_sum_compl, EuclideanSpace.real_norm_sq_eq]
+  have e : (1 + ρ) / √(s : ℝ) * L + τ * ‖toEuclideanLin A v‖ =
+      (ρ / √(s : ℝ) * L + τ * ‖toEuclideanLin A v‖) + L / √(s : ℝ) := by ring
+  rw [e]
+  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (add_nonneg ha hb) two_ne_zero).1 ?_
+  nlinarith [mul_nonneg ha hb]
+
+end HasRobustNullspace
+
+/-- **Stable recovery** (Foucart–Rauhut, Thm 4.22 with the constants of Thm 4.25). Under the
+`ℓ²`-robust nullspace property of order `s > 0` with `0 ≤ ρ < 1` and `τ ≥ 0`, let
+`‖A β - y‖ ≤ η`, and let `β♯` be feasible, `‖A β♯ - y‖ ≤ η`, and minimize the `ℓ¹` norm on the
+feasible set. Then `‖β♯ - β‖₁ ≤ C σₛ(β)₁ + D √s η` and `‖β♯ - β‖ ≤ C σₛ(β)₁ / √s + D η`, with
+`C = 2 (1 + ρ)² / (1 - ρ)` and `D = 2 (3 + ρ) τ / (1 - ρ)`. -/
+theorem stable_recovery {s : ℕ} (hs : 0 < s) {A : Matrix m ι ℝ} {ρ τ : ℝ} (hρ0 : 0 ≤ ρ)
+    (hρ : ρ < 1) (hτ : 0 ≤ τ) (hA : A.HasRobustNullspace s ρ τ) (β : EuclideanSpace ℝ ι)
+    (y : EuclideanSpace ℝ m) {η : ℝ} (hβ : ‖toEuclideanLin A β - y‖ ≤ η)
+    {βs : EuclideanSpace ℝ ι} (hβs : ‖toEuclideanLin A βs - y‖ ≤ η)
+    (hmin : IsMinOn (fun b : EuclideanSpace ℝ ι ↦ b.restrictedL1Norm univ)
+      {b | ‖toEuclideanLin A b - y‖ ≤ η} βs) :
+    (βs - β).restrictedL1Norm univ ≤
+        2 * (1 + ρ) ^ 2 / (1 - ρ) * β.bestSparseL1Error s +
+          2 * (3 + ρ) * τ / (1 - ρ) * √(s : ℝ) * η ∧
+      ‖βs - β‖ ≤ 2 * (1 + ρ) ^ 2 / (1 - ρ) * β.bestSparseL1Error s / √(s : ℝ) +
+          2 * (3 + ρ) * τ / (1 - ρ) * η := by
+  have hη : 0 ≤ η := (norm_nonneg _).trans hβ
+  have hq : 0 < √(s : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 hs)
+  have hσ := β.bestSparseL1Error_nonneg s
+  have hAv : ‖toEuclideanLin A (βs - β)‖ ≤ 2 * η := by
+    rw [map_sub, show toEuclideanLin A βs - toEuclideanLin A β =
+      (toEuclideanLin A βs - y) - (toEuclideanLin A β - y) by abel]
+    linarith [norm_sub_le (toEuclideanLin A βs - y) (toEuclideanLin A β - y)]
+  -- The `ℓ¹` bound with `C₁ = 2 (1 + ρ) / (1 - ρ)` and `D₁ = 4 τ / (1 - ρ)`.
+  have hl1 : (βs - β).restrictedL1Norm univ ≤
+      2 * (1 + ρ) / (1 - ρ) * β.bestSparseL1Error s + 4 * τ / (1 - ρ) * √(s : ℝ) * η := by
+    have h := restrictedL1Norm_sub_le_of_hasRobustNullspaceAt (by linarith) hρ
+      (mul_nonneg hτ hq.le) (fun S hS ↦ hA.hasRobustNullspaceAt hs hS) β y hβ hβs hmin
+    rw [← neg_sub, restrictedL1Norm_neg] at h
+    convert h using 1
+    ring
+  refine ⟨hl1.trans ?_, ?_⟩
+  · rw [← sub_nonneg]
+    have e : 2 * (1 + ρ) ^ 2 / (1 - ρ) * β.bestSparseL1Error s +
+        2 * (3 + ρ) * τ / (1 - ρ) * √(s : ℝ) * η -
+        (2 * (1 + ρ) / (1 - ρ) * β.bestSparseL1Error s + 4 * τ / (1 - ρ) * √(s : ℝ) * η) =
+        2 * (1 + ρ) * (ρ * β.bestSparseL1Error s + τ * √(s : ℝ) * η) / (1 - ρ) := by
+      field_simp
+      ring
+    rw [e]
+    have := mul_nonneg hρ0 hσ
+    have := mul_nonneg (mul_nonneg hτ hq.le) hη
+    positivity
+  · calc ‖βs - β‖ ≤ (1 + ρ) / √(s : ℝ) * (βs - β).restrictedL1Norm univ +
+          τ * ‖toEuclideanLin A (βs - β)‖ := hA.norm_le hs hρ0 _
+      _ ≤ (1 + ρ) / √(s : ℝ) * (2 * (1 + ρ) / (1 - ρ) * β.bestSparseL1Error s +
+          4 * τ / (1 - ρ) * √(s : ℝ) * η) + τ * (2 * η) := by gcongr
+      _ = _ := by
+        field_simp
+        ring
+
+/-- **Foucart–Rauhut, Thm 6.12.** For `δ < 4/√41` there are constants `C, D > 0`, depending only
+on `δ`, such that for every matrix with the restricted isometry property of order `2s` and
+constant `δ`, `s > 0`, the two bounds of `Matrix.stable_recovery` hold. -/
+theorem stable_recovery_of_rip {δ : ℝ} (hδ : δ < 4 / √41) :
+    ∃ C D : ℝ, 0 < C ∧ 0 < D ∧
+      ∀ (n p s : ℕ) (A : Matrix (Fin n) (Fin p) ℝ), 0 < s → HasRIP A (2 * s) δ →
+        ∀ (β : EuclideanSpace ℝ (Fin p)) (y : EuclideanSpace ℝ (Fin n)) (η : ℝ),
+          ‖toEuclideanLin A β - y‖ ≤ η →
+          ∀ βs, ‖toEuclideanLin A βs - y‖ ≤ η →
+            IsMinOn (fun b : EuclideanSpace ℝ (Fin p) ↦ b.restrictedL1Norm univ)
+              {b | ‖toEuclideanLin A b - y‖ ≤ η} βs →
+            (βs - β).restrictedL1Norm univ ≤
+                C * β.bestSparseL1Error s + D * √(s : ℝ) * η ∧
+              ‖βs - β‖ ≤ C * β.bestSparseL1Error s / √(s : ℝ) + D * η := by
+  obtain ⟨ρ, τ, hρ0, hρ1, hτ, h⟩ := hasRobustNullspace_of_rip hδ
+  exact ⟨2 * (1 + ρ) ^ 2 / (1 - ρ), 2 * (3 + ρ) * τ / (1 - ρ), by positivity, by positivity,
+    fun n p s A hs hA β y η hβ βs hβs hmin ↦
+      stable_recovery hs hρ0.le hρ1 hτ.le (h n p s A hA) β y hβ hβs hmin⟩
+
+end Matrix

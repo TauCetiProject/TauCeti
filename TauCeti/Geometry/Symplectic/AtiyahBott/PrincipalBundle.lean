@@ -33,7 +33,15 @@ This file defines, for a principal bundle that need not be trivial:
   (`TauCeti.PrincipalBundle.atiyahBottForm_isAlt`), and for a symmetric nondegenerate `κ` it is
   weakly nondegenerate (`TauCeti.PrincipalBundle.atiyahBottForm_nondegenerate`), by the
   nondegeneracy of the integrated pairing of tensorial forms
-  (`TauCeti.PrincipalBundle.exists_integralTopForm_adPairing_ne_zero`).
+  (`TauCeti.PrincipalBundle.exists_integralTopForm_adPairing_ne_zero`). For a connection form
+  `A₀`, the one-form `θ_A(b) = ½ Ω(A - A₀, b)` on the affine space of connection forms
+  (`TauCeti.PrincipalBundle.atiyahBottPrimitive`) changes along the line `A + t a` with
+  derivative `½ Ω(a, b)`. So for a symmetric `κ` its directional derivatives along constant
+  directions satisfy `∂_a θ(b) - ∂_b θ(a) = Ω(a, b)` at every connection form
+  (`TauCeti.PrincipalBundle.deriv_atiyahBottPrimitive_add_smul_sub_deriv`). This identity is the
+  formula `Ω = dθ` evaluated on constant vector fields, the informal content of `Ω` being exact
+  and hence closed; no exterior derivative on the affine space of connections is formalised here,
+  so only this identity is stated.
 * **The curvature moment map** `⟨μ(A), ξ⟩ = ∫_Σ κ(F_A, ξ)`
   (`TauCeti.PrincipalBundle.atiyahBottMoment`), for a connection form `A` with curvature `F_A`, a
   tensorial two-form (`TauCeti.PrincipalBundle.IsConnectionForm.isAdTensorialForm_gaugeCurvature`).
@@ -56,12 +64,14 @@ curvature of `Φ_u^* A` is `Φ_u^* F_A`, and the pairing `κ(F_A, ξ)` on the ba
 group acting on its Lie algebra by `u · ξ = Φ_{u⁻¹}^* ξ`.
 
 **The moment map equation.** The infinitesimal generator of `ξ` at `A` is `ξ_A = -d_A ξ`, a
-tensorial one-form (`TauCeti.PrincipalBundle.adCovariantDeriv`). Along a line of connections,
-`F_(A + t b) = F_A + t d_A b + (t² / 2) [b ∧ b]` (`TauCeti.PrincipalBundle.adCurvature_add_smul`),
-and the covariant Leibniz rule on the total space (`TauCeti.wedgeWith_gaugeCovariantExtDeriv`)
-descends to `κ(d_A b, ξ) = d κ(b, ξ) + κ(ξ_A ∧ b)` on `Σ`
-(`TauCeti.PrincipalBundle.adPairing_adCovariantExtDeriv`), whose exact term integrates to zero by
-Stokes' theorem on the closed surface. Hence
+tensorial one-form (`TauCeti.PrincipalBundle.adCovariantDeriv`): along the gauge transformations
+`exp(t ξ)` acting on the left, `A` moves with velocity `-d_A ξ` at `t = 0`
+(`TauCeti.PrincipalBundle.hasDerivAt_mpullback_gaugeMap_inv_mulInvariantExp_smul`). Along a line of
+connections, `F_(A + t b) = F_A + t d_A b + (t² / 2) [b ∧ b]`
+(`TauCeti.PrincipalBundle.adCurvature_add_smul`), and the covariant Leibniz rule on the total space
+(`TauCeti.wedgeWith_gaugeCovariantExtDeriv`) descends to `κ(d_A b, ξ) = d κ(b, ξ) + κ(ξ_A ∧ b)`
+on `Σ` (`TauCeti.PrincipalBundle.adPairing_adCovariantExtDeriv`), whose exact term integrates to
+zero by Stokes' theorem on the closed surface. Hence
 `⟨μ(A + t b), ξ⟩ = ⟨μ(A), ξ⟩ + t Ω(ξ_A, b) + (t² / 2) ∫_Σ κ([b ∧ b], ξ)`
 (`TauCeti.PrincipalBundle.atiyahBottMoment_add_smul`), and the derivative at `t = 0` is the moment
 map equation `ι_(ξ_A) Ω = dμ_ξ` in directional form
@@ -77,6 +87,8 @@ The same constructions for the trivial bundle, written directly with `𝔤`-valu
 ## Main definitions
 
 * `TauCeti.PrincipalBundle.atiyahBottForm hκ o`: the Atiyah–Bott form on the tensorial one-forms.
+* `TauCeti.PrincipalBundle.atiyahBottPrimitive hκ o hA₀ hA`: the primitive
+  `b ↦ ½ Ω(A - A₀, b)` of the Atiyah–Bott form at a connection form `A`, based at `A₀`.
 * `TauCeti.PrincipalBundle.atiyahBottMoment hκ o hβ hA`: the curvature pairing
   `ξ ↦ ∫_Σ κ(F_A, ξ)` of a connection form `A`.
 
@@ -86,6 +98,8 @@ The same constructions for the trivial bundle, written directly with `𝔤`-valu
   alternating.
 * `TauCeti.PrincipalBundle.atiyahBottForm_nondegenerate`: for a symmetric nondegenerate `κ` it
   is weakly nondegenerate.
+* `TauCeti.PrincipalBundle.deriv_atiyahBottPrimitive_add_smul_sub_deriv`: for a symmetric `κ`,
+  `Ω(a, b) = ∂_a θ(b) - ∂_b θ(a)` for the primitive `θ`, along constant directions.
 * `TauCeti.PrincipalBundle.atiyahBottForm_gaugePullback`: gauge transformations preserve it.
 * `TauCeti.PrincipalBundle.atiyahBottMoment_gaugePullback`: the curvature moment map is gauge
   equivariant.
@@ -180,6 +194,74 @@ theorem atiyahBottForm_nondegenerate [T2Space B] (hκs : ∀ u v, κ u v = κ v 
     exact hb (by rwa [LinearEquiv.cast_refl_apply])
   refine ⟨hleft, fun b hb ↦ hleft b fun a ↦ ?_⟩
   rw [atiyahBottForm_swap hκ o hκs, hb, neg_zero]
+
+/-! ### A primitive of the Atiyah–Bott form -/
+
+section Primitive
+
+variable {A₀ A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+
+/-- The **primitive of the Atiyah–Bott form** based at a connection form `A₀`: the one-form
+`θ_A(b) = ½ Ω(A - A₀, b)` on the affine space of connection forms. For a symmetric `κ` its
+directional derivatives satisfy `∂_a θ(b) - ∂_b θ(a) = Ω(a, b)`
+(`TauCeti.PrincipalBundle.deriv_atiyahBottPrimitive_add_smul_sub_deriv`). -/
+def atiyahBottPrimitive (hA₀ : IsConnectionForm A₀) (hA : IsConnectionForm A) :
+    adTensorialForms G P IB IG 1 →ₗ[ℝ] ℝ :=
+  (2 : ℝ)⁻¹ • atiyahBottForm hκ o ⟨A - A₀, mem_adTensorialForms.2 (hA.isAdTensorialForm_sub hA₀)⟩
+
+theorem atiyahBottPrimitive_apply (hA₀ : IsConnectionForm A₀) (hA : IsConnectionForm A)
+    (b : adTensorialForms G P IB IG 1) :
+    atiyahBottPrimitive hκ o hA₀ hA b = (2 : ℝ)⁻¹ *
+      atiyahBottForm hκ o ⟨A - A₀, mem_adTensorialForms.2 (hA.isAdTensorialForm_sub hA₀)⟩ b :=
+  (rfl)
+
+/-- **The primitive along a line of connections**: `θ_(A + t a)(b) = θ_A(b) + (t / 2) Ω(a, b)`. -/
+theorem atiyahBottPrimitive_add_smul (hA₀ : IsConnectionForm A₀) (hA : IsConnectionForm A)
+    (a b : adTensorialForms G P IB IG 1) (t : ℝ) :
+    atiyahBottPrimitive hκ o hA₀
+        (hA.add_isAdTensorialForm ((mem_adTensorialForms.1 a.property).smul t)) b =
+      atiyahBottPrimitive hκ o hA₀ hA b + t / 2 * atiyahBottForm hκ o a b := by
+  have h : (⟨A + t • (a : SmoothForm _ _ EG 1) - A₀, mem_adTensorialForms.2
+      ((hA.add_isAdTensorialForm ((mem_adTensorialForms.1 a.property).smul t)).isAdTensorialForm_sub
+        hA₀)⟩ : adTensorialForms G P IB IG 1) =
+      ⟨A - A₀, mem_adTensorialForms.2 (hA.isAdTensorialForm_sub hA₀)⟩ + t • a :=
+    Subtype.ext (by rw [Submodule.coe_add, Submodule.coe_smul]; exact add_sub_right_comm _ _ _)
+  rw [atiyahBottPrimitive_apply, atiyahBottPrimitive_apply, h, map_add, map_smul,
+    LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
+  ring
+
+/-- Along the line `A + t a`, the primitive `θ_(A + t a)(b)` has derivative `½ Ω(a, b)`. -/
+theorem hasDerivAt_atiyahBottPrimitive_add_smul (hA₀ : IsConnectionForm A₀)
+    (hA : IsConnectionForm A) (a b : adTensorialForms G P IB IG 1) (t₀ : ℝ) :
+    HasDerivAt (fun t : ℝ ↦ atiyahBottPrimitive hκ o hA₀
+        (hA.add_isAdTensorialForm ((mem_adTensorialForms.1 a.property).smul t)) b)
+      ((2 : ℝ)⁻¹ * atiyahBottForm hκ o a b) t₀ := by
+  simp_rw [atiyahBottPrimitive_add_smul hκ o hA₀ hA a b]
+  convert ((hasDerivAt_id t₀).mul_const ((2 : ℝ)⁻¹ * atiyahBottForm hκ o a b)).const_add
+    (atiyahBottPrimitive hκ o hA₀ hA b) using 1
+  · funext t
+    simp only [id]
+    ring
+  · ring
+
+/-- **The Atiyah–Bott form as a derivative of its primitive**: for a symmetric `κ` and the
+primitive `θ` based at any connection form, `∂_a θ(b) - ∂_b θ(a) = Ω(a, b)` at every connection
+form `A`, where `∂_a` is the derivative at `t = 0` along the line `A + t a`. This is the formula
+`Ω = dθ` evaluated on the constant vector fields `a` and `b`; no exterior derivative on the affine
+space of connections is formalised here. -/
+theorem deriv_atiyahBottPrimitive_add_smul_sub_deriv (hκs : ∀ u v, κ u v = κ v u)
+    (hA₀ : IsConnectionForm A₀) (hA : IsConnectionForm A) (a b : adTensorialForms G P IB IG 1) :
+    deriv (fun t : ℝ ↦ atiyahBottPrimitive hκ o hA₀
+        (hA.add_isAdTensorialForm ((mem_adTensorialForms.1 a.property).smul t)) b) 0 -
+      deriv (fun t : ℝ ↦ atiyahBottPrimitive hκ o hA₀
+        (hA.add_isAdTensorialForm ((mem_adTensorialForms.1 b.property).smul t)) a) 0 =
+      atiyahBottForm hκ o a b := by
+  rw [(hasDerivAt_atiyahBottPrimitive_add_smul hκ o hA₀ hA a b 0).deriv,
+    (hasDerivAt_atiyahBottPrimitive_add_smul hκ o hA₀ hA b a 0).deriv,
+    atiyahBottForm_swap hκ o hκs b a]
+  ring
+
+end Primitive
 
 /-! ### The curvature moment map -/
 
