@@ -50,7 +50,9 @@ the average of the operators
 (`TauCeti.ClassicalAmplitude.quantizeSchwartzValue_leftSymbol_integral`), with principal symbol
 the average of the restrictions of the leading terms to the diagonal
 (`TauCeti.ClassicalAmplitude.coefficient_principal_leftSymbol_integral`). On the diagonal,
-`g(x, x, p) = ψ(x)` and `M(x, x, p) = (Dκ_p(x)*)⁻¹`.
+`g(x, x, p) = ψ(x)` and `M(x, x, p) = (Dκ_p(x)*)⁻¹`, so these leading terms are the pullbacks of
+the principal symbol of `a`
+(`TauCeti.ClassicalSymbol.coefficient_term_zero_compAmplitudeFamily_self`).
 
 ## References
 
@@ -140,13 +142,9 @@ theorem ClassicalSymbol.exists_integral_quantizeSchwartzValue_comp_eq
     fun x ξ ↦ ?_, fun u v huv x ↦ ?_⟩
   · -- On the diagonal `g(x, x, p) = ψ(x)` and `M(x, x, p) = (Dκ_p(x)*)⁻¹`.
     rw [ClassicalAmplitude.coefficient_principal_leftSymbol_integral, ← integral_smul]
-    refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
-    simp only [hc_def, ClassicalSymbol.coefficient_term_compAmplitudeFamily,
-      ← ClassicalSymbol.coefficient_principal]
-    exact smul_apply_eq_of_diagonal_eq (κ := κ (ι y)) (g := fun w ↦ g (w, ι y))
-      (M := fun w ↦ M (w, ι y)) a.principal.coefficient
-      (fun z hz ξ ↦ a.coefficient_principal_eq_zero_of_forall (haK z hz) ξ)
-      (hg₁ _ ⟨y, rfl⟩) (hM₁ _ ⟨y, rfl⟩) x ξ
+    exact integral_congr_ae (ae_of_all _ fun y ↦
+      a.coefficient_term_zero_compAmplitudeFamily_self haK hκ hM hg hgc hgM (hg₁ _ ⟨y, rfl⟩)
+        (hM₁ _ ⟨y, rfl⟩) x ξ)
   · rw [ClassicalAmplitude.quantizeSchwartzValue_leftSymbol_integral ν c hjets htjets hbound hsupp]
     refine integral_congr_ae (ae_of_all _ fun y ↦ ?_)
     dsimp only
