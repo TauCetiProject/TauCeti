@@ -725,6 +725,9 @@ theorem quotientToCoinvariantsHomEquiv_symm_comp {X' X : Rep k G} (Z : Rep k (G 
   dsimp only [Rep.resFunctor]
   rw [resMap_quotientToCoinvariantsHomEquiv_symm, resMap_quotientToCoinvariantsFunctor_map,
     resMap_quotientToCoinvariantsHomEquiv_symm, toCoinvariantsHomEquiv_symm_comp]
+  -- Both sides are `toCoinvariantsMap S f ≫ (toCoinvariantsHomEquiv S).symm g`; the intermediate
+  -- object `Rep.res (QuotientGroup.mk' S) (X.quotientToCoinvariants S)` is definitionally
+  -- `X.toCoinvariants S` (`Rep.resOfQuotientIso` is `Iso.refl _`).
   rfl
 
 variable (k) in
