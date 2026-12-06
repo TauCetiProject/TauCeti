@@ -35,10 +35,10 @@ specialization of `GC⁻`, the simply blocked grid homology `G-hat` for a knot g
 * **Knot grids.** For a knot grid the bigraded dimensions are the coefficients of the bigraded
   Poincaré series of `G-hat`, so they are invariant under grid moves, whatever the blocked columns.
   The hat homology of `H`, which also sets the remaining variables to `0`, has in bidegree `p` the
-  binomial sum `∑ₖ (n - 1).choose k · dim_(p + (k, k))` of these dimensions: it is the homology at
-  the simply blocked values tensored with `V ^ (n - 1)`, for the two-dimensional `V` with
-  generators in bidegrees `(0, 0)` and `(-1, -1)`. For a grid diagram of the unknot the homology at
-  the simply blocked values is one-dimensional, in bidegree `(0, 0)`.
+  binomial sum `∑ₖ (n - 1).choose k · dim_(p + (k, k))` of these dimensions: the bigraded
+  dimensions of the homology at the simply blocked values tensored with `V ^ (n - 1)`, for the
+  two-dimensional `V` with generators in bidegrees `(0, 0)` and `(-1, -1)`. For a grid diagram of
+  the unknot the homology at the simply blocked values is one-dimensional, in bidegree `(0, 0)`.
 
 As for the ungraded comparison, the statements are combinatorial: the differentials count index-one
 domains. That each empty rectangle carries exactly one holomorphic disk is analytic and is not
@@ -60,9 +60,11 @@ formalized here.
 * `TauCeti.GridDiagram.IsKnot.finrank_simplyBlockedHomologyGrading_piece_eq_coeff` and
   `IsKnot.finrank_simplyBlockedHomologyGrading_piece_eq_of_movesTo`: for knot grids the bigraded
   dimensions are those of `G-hat`, and they are grid-move invariants.
-* `TauCeti.GridDiagram.IsKnot.finrank_hatHomologyGrading_piece_eq_sum`: the bigraded factor
-  `V ^ (n - 1)` between the hat homology and the homology at the simply blocked values.
-* `IsKnot.finrank_simplyBlockedHomologyGrading_piece_zero_of_toGridLink_eq_unknot` and
+* `TauCeti.GridDiagram.IsKnot.finrank_hatHomologyGrading_piece_eq_sum`: the bigraded dimension
+  count of the factor `V ^ (n - 1)` between the hat homology and the homology at the simply blocked
+  values.
+* `IsKnot.finrank_simplyBlockedHomologyGrading_piece_of_toGridLink_eq_unknot`, with its two cases
+  `IsKnot.finrank_simplyBlockedHomologyGrading_piece_zero_of_toGridLink_eq_unknot` and
   `IsKnot.finrank_simplyBlockedHomologyGrading_piece_eq_zero_of_toGridLink_eq_unknot`: for the
   unknot the homology is one copy of `𝔽₂` in bidegree `(0, 0)`.
 
@@ -280,12 +282,13 @@ theorem finrank_simplyBlockedHomologyGrading_piece_eq_of_movesTo (hG : G.IsKnot)
     finrank_simplyBlockedHomologyGrading_piece_eq_coeff,
     bigradedSimplyBlockedHomologyPoincareSeries_eq_of_movesTo hG i i' (ZMod 2) h]
 
-/-- **The bigraded factor `V ^ (n - 1)` of the hat homology of a knot grid.** For a knot grid
+/-- **The bigraded dimensions of the hat homology of a knot grid.** For a knot grid
 diagram of size `n` and any blocked column `i`, the piece of bidegree `p` of the hat homology of
 its Heegaard diagram has the dimension `∑ₖ (n - 1).choose k · dim_(p + (k, k))`, where
 `dim_q` is the dimension of the piece of bidegree `q` of the homology at the simply blocked
-values: the hat homology is the homology at the simply blocked values tensored with `V ^ (n - 1)`,
-for the two-dimensional `V` with generators in bidegrees `(0, 0)` and `(-1, -1)`. -/
+values. This is the dimension count of the homology at the simply blocked values tensored with
+`V ^ (n - 1)`, for the two-dimensional `V` with generators in bidegrees `(0, 0)` and `(-1, -1)`; no
+such isomorphism is constructed here. -/
 theorem finrank_hatHomologyGrading_piece_eq_sum (hG : G.IsKnot) (i : Fin n) (p : ℤ × ℤ) :
     finrank (ZMod 2) (hG.toOddComponentGridDiagram.hatHomologyGrading.piece p) =
       ∑ k ∈ Finset.range n, (n - 1).choose k * finrank (ZMod 2)
@@ -297,21 +300,29 @@ theorem finrank_hatHomologyGrading_piece_eq_sum (hG : G.IsKnot) (i : Fin n) (p :
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [finrank_simplyBlockedHomologyGrading_piece_eq_coeff]
 
+/-- **The bigraded homology at the simply blocked values of the unknot.** For a grid diagram of
+the unknot and any blocked column, the piece of bidegree `p` of the homology at the simply blocked
+values of its Heegaard diagram has dimension `1` if `p = (0, 0)` and `0` otherwise. -/
+theorem finrank_simplyBlockedHomologyGrading_piece_of_toGridLink_eq_unknot (hG : G.IsKnot)
+    (h : G.toGridLink = GridLink.unknot) (i : Fin n) (p : ℤ × ℤ) :
+    finrank (ZMod 2) ((hG.toOddComponentGridDiagram.simplyBlockedHomologyGrading i).piece p) =
+      if p = 0 then 1 else 0 := by
+  rw [finrank_simplyBlockedHomologyGrading_piece_eq_of_movesTo hG
+      (movesTo_twoByTwo_of_toGridLink_eq_unknot h) i 0,
+    finrank_simplyBlockedHomologyGrading_piece_eq_coeff,
+    bigradedSimplyBlockedHomologyPoincareSeries_twoByTwo, AddMonoidAlgebra.one_def,
+    AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
+
 /-- **The homology at the simply blocked values of the unknot is one-dimensional in bidegree
 `(0, 0)`.** For a grid diagram of the unknot and any blocked column, the homology at the simply
-blocked values of its Heegaard diagram is one-dimensional in bidegree `(0, 0)`, the hat knot Floer
-homology of the unknot. -/
+blocked values of its Heegaard diagram is one-dimensional in bidegree `(0, 0)`, matching the hat
+knot Floer homology of the unknot. -/
 theorem finrank_simplyBlockedHomologyGrading_piece_zero_of_toGridLink_eq_unknot (hG : G.IsKnot)
     (h : G.toGridLink = GridLink.unknot) (i : Fin n) :
     finrank (ZMod 2) ((hG.toOddComponentGridDiagram.simplyBlockedHomologyGrading i).piece 0) =
       1 := by
-  -- A grid diagram of the unknot is related by grid moves to the `2 × 2` grid diagram.
-  have hm : G.MovesTo twoByTwo := (toGridLink_eq_iff_movesTo G).1
-    (h.trans ((toGridLink_unknot 0).symm.trans (congrArg toGridLink unknot_zero)))
-  rw [finrank_simplyBlockedHomologyGrading_piece_eq_of_movesTo hG hm i 0,
-    finrank_simplyBlockedHomologyGrading_piece_eq_coeff,
-    bigradedSimplyBlockedHomologyPoincareSeries_twoByTwo, AddMonoidAlgebra.one_def,
-    AddMonoidAlgebra.coeff_single, Finsupp.single_eq_same]
+  simp [finrank_simplyBlockedHomologyGrading_piece_of_toGridLink_eq_unknot hG h]
 
 /-- For a grid diagram of the unknot and any blocked column, the homology at the simply blocked
 values of its Heegaard diagram vanishes outside bidegree `(0, 0)`. -/
@@ -319,13 +330,7 @@ theorem finrank_simplyBlockedHomologyGrading_piece_eq_zero_of_toGridLink_eq_unkn
     (hG : G.IsKnot) (h : G.toGridLink = GridLink.unknot) (i : Fin n) {p : ℤ × ℤ} (hp : p ≠ 0) :
     finrank (ZMod 2) ((hG.toOddComponentGridDiagram.simplyBlockedHomologyGrading i).piece p) =
       0 := by
-  -- A grid diagram of the unknot is related by grid moves to the `2 × 2` grid diagram.
-  have hm : G.MovesTo twoByTwo := (toGridLink_eq_iff_movesTo G).1
-    (h.trans ((toGridLink_unknot 0).symm.trans (congrArg toGridLink unknot_zero)))
-  rw [finrank_simplyBlockedHomologyGrading_piece_eq_of_movesTo hG hm i 0,
-    finrank_simplyBlockedHomologyGrading_piece_eq_coeff,
-    bigradedSimplyBlockedHomologyPoincareSeries_twoByTwo, AddMonoidAlgebra.one_def,
-    AddMonoidAlgebra.coeff_single, Finsupp.single_eq_of_ne hp]
+  simp [finrank_simplyBlockedHomologyGrading_piece_of_toGridLink_eq_unknot hG h, hp]
 
 end GridDiagram.IsKnot
 

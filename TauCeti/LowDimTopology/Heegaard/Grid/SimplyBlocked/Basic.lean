@@ -393,6 +393,19 @@ theorem simplyBlockedValuesHomologyEquiv_mk
   rw [simplyBlockedValuesHomologyEquiv_apply,
     aevalFullDifferentialHomologyEquivOneVariableSpecializationHomology_mk]
 
+/-- The inverse identification over `𝔽₂` sends the class in `G-hat` of a cycle `z` of grid states
+to the class of the chain of generators of `z`. -/
+@[simp]
+theorem simplyBlockedValuesHomologyEquiv_symm_homologyClass
+    (z : LinearMap.ker ((G.simplyBlockedComplex (ZMod 2) i).d () ()).hom) :
+    (G.simplyBlockedValuesHomologyEquiv i).symm
+        (G.oneVariableSpecializationHomologyClass (ZMod 2) i z) =
+      Submodule.Quotient.mk ⟨ι (G.simplyBlockedChainEquiv (ZMod 2) i z),
+        LinearMap.map_mem_ker_of_comp_eq _
+          (G.aevalFullDifferential_simplyBlockedValues_comp_domLCongr i).symm
+          ((G.mem_ker_simplyBlockedComplex_d_iff (ZMod 2) i z).1 z.property)⟩ :=
+  G.aevalFullDifferentialHomologyEquivOneVariableSpecializationHomology_symm_homologyClass i z
+
 /-- **The homology at the simply blocked values has the dimension of the one-variable
 specialization of `GC⁻`.** Over `𝔽₂`, the homology of the full differential of the Heegaard
 diagram of a grid diagram at the simply blocked values has the dimension of the homology of the
