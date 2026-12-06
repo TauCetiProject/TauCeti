@@ -5,13 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.Modular.TranslationDomain
 public import TauCeti.NumberTheory.ModularForms.DiamondOperators
 public import TauCeti.NumberTheory.ModularForms.Petersson.FiniteIndex
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Analysis.Complex.UpperHalfPlane.Measure
-import TauCeti.MeasureTheory.Group.FundamentalDomain
-import TauCeti.NumberTheory.Modular.Stabilizer
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.EpsteinZeta
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.RealAnalytic
@@ -69,7 +68,8 @@ open scoped MatrixGroups ModularForm NNReal ENNReal Pointwise
 
 namespace CuspForm
 
-open TauCeti.ModularGroup (unitVerticalStrip isFundamentalDomain_unitVerticalStrip)
+open TauCeti.ModularGroup (unitVerticalStrip mem_unitVerticalStrip measurableSet_unitVerticalStrip
+  isFundamentalDomain_unitVerticalStrip)
 open TauCeti.CongruenceSubgroup (Gamma0Projective zpowers_T_le_Gamma0Projective)
 
 private abbrev G0QuotSL (N : ℕ) := SL(2, ℤ) ⧸ (CongruenceSubgroup.Gamma0 N).withCenter
@@ -82,6 +82,16 @@ private theorem weight_nonneg {N : ℕ} {k : ℤ}
     (f : CuspForm ((CongruenceSubgroup.Gamma1 N).map (mapGL ℝ)) k) (τ : ℍ) :
     0 ≤ weight f τ :=
   mul_nonneg (sq_nonneg _) (zpow_nonneg τ.im_pos.le k)
+
+private theorem weight_mul_realAnalyticEisenstein_nonneg {N : ℕ} {k : ℤ}
+    (f : CuspForm ((CongruenceSubgroup.Gamma1 N).map (mapGL ℝ)) k) (s : ℝ) (τ : ℍ) :
+    0 ≤ weight f τ * realAnalyticEisenstein N τ s :=
+  mul_nonneg (weight_nonneg f τ) (realAnalyticEisenstein_nonneg N τ s)
+
+private theorem weight_mul_im_rpow_nonneg {N : ℕ} {k : ℤ}
+    (f : CuspForm ((CongruenceSubgroup.Gamma1 N).map (mapGL ℝ)) k) (s : ℝ) (τ : ℍ) :
+    0 ≤ weight f τ * τ.im ^ s :=
+  mul_nonneg (weight_nonneg f τ) (rpow_nonneg τ.im_pos.le s)
 
 private theorem continuous_weight {N : ℕ} {k : ℤ}
     (f : CuspForm ((CongruenceSubgroup.Gamma1 N).map (mapGL ℝ)) k) : Continuous (weight f) :=
@@ -118,10 +128,8 @@ private theorem setLIntegral_unitVerticalStrip_eq_iterated {N : ℕ} {k : ℤ}
   have hmp : MeasurePreserving UpperHalfPlane.coe (volume.comap UpperHalfPlane.coe)
       (volume.restrict (.range UpperHalfPlane.coe)) :=
     ⟨UpperHalfPlane.measurable_coe, by rw [UpperHalfPlane.measurableEmbedding_coe.map_comap]⟩
-  have hstrip : MeasurableSet unitVerticalStrip :=
-    UpperHalfPlane.continuous_re.measurable measurableSet_Ico
   rw [UpperHalfPlane.volume_def,
-    setLIntegral_withDensity_eq_setLIntegral_mul _ hd_meas hF_meas hstrip]
+    setLIntegral_withDensity_eq_setLIntegral_mul _ hd_meas hF_meas measurableSet_unitVerticalStrip]
   simp_rw [Pi.mul_apply, show ∀ τ : ℍ,
       (((1 / NNReal.mk τ.im τ.im_pos.le : ℝ≥0) ^ 2 : ℝ≥0) : ℝ≥0∞) *
         ENNReal.ofReal (weight f τ * τ.im ^ s) = G τ from fun τ ↦ by
@@ -136,7 +144,9 @@ private theorem setLIntegral_unitVerticalStrip_eq_iterated {N : ℕ} {k : ℤ}
     Set.inter_eq_self_of_subset_left (Set.image_subset_range _ _),
     show UpperHalfPlane.coe '' unitVerticalStrip =
         Complex.measurableEquivRealProd ⁻¹' (Set.Ico (0 : ℝ) 1 ×ˢ Set.Ioi (0 : ℝ)) by
-      ext w; exact ⟨fun ⟨τ, hτ, h⟩ ↦ h ▸ ⟨hτ, τ.im_pos⟩, fun ⟨hre, him⟩ ↦ ⟨⟨w, him⟩, hre, rfl⟩⟩]
+      ext w
+      exact ⟨fun ⟨τ, hτ, h⟩ ↦ h ▸ ⟨mem_unitVerticalStrip.mp hτ, τ.im_pos⟩,
+        fun ⟨hre, him⟩ ↦ ⟨⟨w, him⟩, mem_unitVerticalStrip.mpr hre, rfl⟩⟩]
   have hcomp := Complex.volume_preserving_equiv_real_prod.setLIntegral_comp_preimage_emb
     Complex.measurableEquivRealProd.measurableEmbedding
     (fun p : ℝ × ℝ ↦ G (Complex.measurableEquivRealProd.symm p))
@@ -394,7 +404,7 @@ private theorem integrableOn_fd_mul_realAnalyticEisenstein {N : ℕ} [NeZero N] 
   refine IntegrableOn.of_bound ModularGroup.volume_fd_lt_top
     (measurable_weight_mul_eisenstein f γ s).aestronglyMeasurable.restrict (M / (s - 1)) ?_
   filter_upwards [ae_restrict_mem isClosed_fd.measurableSet] with τ hτ
-  rw [Real.norm_of_nonneg (mul_nonneg (weight_nonneg f _) (realAnalyticEisenstein_nonneg N _ s)),
+  rw [Real.norm_of_nonneg (weight_mul_realAnalyticEisenstein_nonneg f s _),
     le_div_iff₀ (sub_pos.mpr hs1), mul_comm]
   exact hM hs1 hs2 τ hτ
 
@@ -418,7 +428,7 @@ private theorem tendsto_sub_one_mul_setIntegral_fd {N : ℕ} [NeZero N] {k : ℤ
       (by filter_upwards [Ioc_mem_nhdsGT one_lt_two] with s ⟨hs1, hs2⟩
           filter_upwards [ae_restrict_mem isClosed_fd.measurableSet] with τ hτ
           rw [Real.norm_of_nonneg (mul_nonneg (sub_nonneg.mpr hs1.le)
-            (mul_nonneg (weight_nonneg f _) (realAnalyticEisenstein_nonneg N _ s)))]
+            (weight_mul_realAnalyticEisenstein_nonneg f s _))]
           exact hM hs1 hs2 τ hτ)
       (integrable_const M)
       (ae_of_all _ fun τ ↦ by
@@ -442,21 +452,21 @@ private theorem integrableOn_re_Ico_and_eq_sum_fd {N : ℕ} [NeZero N] {k : ℤ}
     rw [setLIntegral_re_Ico_eq_sum_fd hf hs1]
     simp_rw [← fun r : G0QuotSL N ↦ ofReal_integral_eq_lintegral_ofReal
       (integrableOn_fd_mul_realAnalyticEisenstein f r.out⁻¹ hs1 hs2)
-      (ae_of_all _ fun _ ↦ mul_nonneg (weight_nonneg f _) (realAnalyticEisenstein_nonneg N _ s))]
+      (ae_of_all _ fun _ ↦ weight_mul_realAnalyticEisenstein_nonneg f s _)]
     rw [← ENNReal.ofReal_sum_of_nonneg fun r _ ↦ setIntegral_nonneg isClosed_fd.measurableSet
-      fun _ _ ↦ mul_nonneg (weight_nonneg f _) (realAnalyticEisenstein_nonneg N _ s)]
-  have hnn (τ : ℍ) : 0 ≤ weight f τ * τ.im ^ s :=
-    mul_nonneg (weight_nonneg f τ) (rpow_nonneg τ.im_pos.le s)
+      fun _ _ ↦ weight_mul_realAnalyticEisenstein_nonneg f s _]
   have hstrip_int : IntegrableOn (fun τ : ℍ ↦ weight f τ * τ.im ^ s) unitVerticalStrip volume :=
     ⟨((continuous_weight f).mul (UpperHalfPlane.continuous_im.rpow continuous_const
       fun τ ↦ Or.inl τ.im_pos.ne')).aestronglyMeasurable, by
-      rw [HasFiniteIntegral, lintegral_congr fun τ ↦ Real.eNorm_eq_ofReal (hnn τ), hsum_eq]
+      rw [HasFiniteIntegral,
+        lintegral_congr fun τ ↦ Real.eNorm_eq_ofReal (weight_mul_im_rpow_nonneg f s τ), hsum_eq]
       exact ENNReal.ofReal_lt_top⟩
   refine ⟨hstrip_int, (ENNReal.ofReal_eq_ofReal_iff
-    (setIntegral_nonneg (UpperHalfPlane.continuous_re.measurable measurableSet_Ico) fun τ _ ↦ hnn τ)
+    (setIntegral_nonneg measurableSet_unitVerticalStrip fun τ _ ↦ weight_mul_im_rpow_nonneg f s τ)
     (Finset.sum_nonneg fun _ _ ↦ setIntegral_nonneg isClosed_fd.measurableSet fun _ _ ↦
-      mul_nonneg (weight_nonneg f _) (realAnalyticEisenstein_nonneg N _ s))).mp ?_⟩
-  rw [ofReal_integral_eq_lintegral_ofReal hstrip_int (ae_of_all _ hnn), hsum_eq]
+      weight_mul_realAnalyticEisenstein_nonneg f s _)).mp ?_⟩
+  rw [ofReal_integral_eq_lintegral_ofReal hstrip_int (ae_of_all _ (weight_mul_im_rpow_nonneg f s)),
+    hsum_eq]
 
 /-! ### Index bridge from `Γ₀(N)` cosets to `peterssonInnerCosets` -/
 
@@ -549,7 +559,7 @@ theorem tendsto_sub_one_mul_setIntegral_norm_sq_mul_im {N : ℕ} [NeZero N] {k :
     (hf : f ∈ TauCeti.cuspFormCharSpace k χ) :
     Tendsto
       (fun s : ℝ ↦ (s - 1) *
-        ∫ τ in UpperHalfPlane.re ⁻¹' Set.Ico (0 : ℝ) 1, ‖f τ‖ ^ 2 * τ.im ^ k * τ.im ^ s)
+        ∫ τ in unitVerticalStrip, ‖f τ‖ ^ 2 * τ.im ^ k * τ.im ^ s)
       (𝓝[>] 1)
       (𝓝 (3 / (π * ((CongruenceSubgroup.Gamma1 N).withCenter.index : ℝ)) *
         (CuspForm.peterssonInnerCosets f f).re)) := by
@@ -584,17 +594,15 @@ theorem inv_index_mul_peterssonInnerCosets_self_eq_of_norm_qExpansion_coeff_eq
       fun s : ℝ ↦ (s - 1) * ∫ τ in unitVerticalStrip, weight g τ * τ.im ^ s := by
     filter_upwards [Ioc_mem_nhdsGT one_lt_two] with s ⟨hs1, hs2⟩
     congr 1
-    have hnn {M : ℕ} (h : CuspForm ((CongruenceSubgroup.Gamma1 M).map (mapGL ℝ)) k) (τ : ℍ) :
-        0 ≤ weight h τ * τ.im ^ s := mul_nonneg (weight_nonneg h τ) (rpow_nonneg τ.im_pos.le s)
     refine (ENNReal.ofReal_eq_ofReal_iff
-      (setIntegral_nonneg (UpperHalfPlane.continuous_re.measurable measurableSet_Ico)
-        fun τ _ ↦ hnn f τ)
-      (setIntegral_nonneg (UpperHalfPlane.continuous_re.measurable measurableSet_Ico)
-        fun τ _ ↦ hnn g τ)).mp ?_
+      (setIntegral_nonneg measurableSet_unitVerticalStrip
+        fun τ _ ↦ weight_mul_im_rpow_nonneg f s τ)
+      (setIntegral_nonneg measurableSet_unitVerticalStrip
+        fun τ _ ↦ weight_mul_im_rpow_nonneg g s τ)).mp ?_
     rw [ofReal_integral_eq_lintegral_ofReal (integrableOn_re_Ico_and_eq_sum_fd hf hs1 hs2).1
-        (ae_of_all _ (hnn f)),
+        (ae_of_all _ (weight_mul_im_rpow_nonneg f s)),
       ofReal_integral_eq_lintegral_ofReal (integrableOn_re_Ico_and_eq_sum_fd hg hs1 hs2).1
-        (ae_of_all _ (hnn g)),
+        (ae_of_all _ (weight_mul_im_rpow_nonneg g s)),
       setLIntegral_re_Ico_eq_parseval f s, setLIntegral_re_Ico_eq_parseval g s]
     simp_rw [hcoeff]
   have hlim_eq := tendsto_nhds_unique

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 public import TauCeti.NumberTheory.Modular.Orbits
@@ -13,6 +12,7 @@ public import TauCeti.NumberTheory.Modular.Orbits
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 public import TauCeti.NumberTheory.ModularForms.ProperlyDiscontinuous
 import Mathlib.Analysis.Complex.UpperHalfPlane.FixedPoints
+import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
 
 /-!
 # Orders of the point stabilisers of the modular group
@@ -77,7 +77,11 @@ positive-determinant matrix fixing a point as elliptic.
   `TauCeti.ModularGroup.eq_one_of_mem_zpowers_T_of_smul_eq_self` and
   `TauCeti.ModularGroup.coe_mem_zpowers_T_of_apply_one_zero_eq_zero`: the translations `Tⁿ` of
   `PSL(2, ℤ)` act by `z ↦ z + n` and fix no point unless trivial, and they are the classes of the
-  integral matrices with vanishing lower-left entry.
+  integral matrices with vanishing lower-left entry, by
+  `TauCeti.ModularGroup.apply_one_zero_eq_zero_of_coe_mem_zpowers_T`.
+* `TauCeti.ModularGroup.isFundamentalDomain_unitVerticalStrip` in
+  `TauCeti.NumberTheory.Modular.TranslationDomain` gives a fundamental domain for these
+  translations.
 
 ## References
 
@@ -432,34 +436,13 @@ theorem coe_mem_zpowers_T_of_apply_one_zero_eq_zero {γ : SL(2, ℤ)} (hγ : γ 
   refine Subgroup.mem_zpowers_iff.mpr ⟨n, eq_of_smul_eq_smul fun z : ℍ ↦ ?_⟩
   rw [coe_T_zpow_smul, UpperHalfPlane.pslMk_smul, hn, modular_T_zpow_smul]
 
-open MeasureTheory
-open scoped Pointwise
-
-/-- The half-open vertical strip `0 ≤ Re τ < 1` in the upper half-plane. -/
-abbrev unitVerticalStrip : Set ℍ := UpperHalfPlane.re ⁻¹' Set.Ico (0 : ℝ) 1
-
-/-- The half-open vertical strip is a fundamental domain for the group of integer translations. -/
-theorem isFundamentalDomain_unitVerticalStrip :
-    IsFundamentalDomain (Subgroup.zpowers (T : PSL(2, ℤ))) unitVerticalStrip volume := by
-  refine MeasureTheory.IsFundamentalDomain.mk''
-    (UpperHalfPlane.continuous_re.measurable measurableSet_Ico).nullMeasurableSet
-    (ae_of_all _ fun τ ↦ ?_) (fun g hg ↦ ?_)
-    fun g ↦ (measurePreserving_smul (g : PSL(2, ℤ)) volume).quasiMeasurePreserving
-  · refine ⟨⟨(T : PSL(2, ℤ)) ^ (-⌊τ.re⌋), Subgroup.zpow_mem_zpowers ..⟩, ?_⟩
-    simp only [unitVerticalStrip, Set.mem_preimage, Subgroup.smul_def]
-    rw [ModularGroup.coe_T_zpow_smul, vadd_re, Int.cast_neg, neg_add_eq_sub]
-    exact ⟨Int.fract_nonneg τ.re, Int.fract_lt_one τ.re⟩
-  · obtain ⟨n, hn⟩ := g.property
-    have hn0 : n ≠ 0 := by
-      rintro rfl
-      exact hg (Subtype.ext (by simpa using hn.symm))
-    refine Disjoint.aedisjoint (Set.disjoint_left.mpr ?_)
-    rintro _ ⟨τ, hτ, rfl⟩ hw
-    simp only [unitVerticalStrip, Set.mem_preimage, Subgroup.smul_def] at hw
-    rw [← hn, ModularGroup.coe_T_zpow_smul, vadd_re] at hw
-    have h1 : (-1 : ℤ) < n := by exact_mod_cast (by linarith [hτ.2, hw.1] : (-1 : ℝ) < n)
-    have h2 : n < 1 := by exact_mod_cast (by linarith [hτ.1, hw.2] : (n : ℝ) < 1)
-    omega
+/-- Every lift of a projective translation has vanishing lower-left entry. -/
+theorem apply_one_zero_eq_zero_of_coe_mem_zpowers_T {γ : SL(2, ℤ)}
+    (hγ : (γ : PSL(2, ℤ)) ∈ Subgroup.zpowers (T : PSL(2, ℤ))) : γ 1 0 = 0 := by
+  obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp hγ
+  rw [← QuotientGroup.mk_zpow] at hn
+  rcases Matrix.ProjectiveSpecialLinearGroup.mk_eq_mk_iff.mp hn with rfl | rfl <;>
+    simp [coe_T_zpow]
 
 end ModularGroup
 

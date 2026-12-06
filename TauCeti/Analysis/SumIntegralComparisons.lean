@@ -37,6 +37,9 @@ interval integrable between any two points of `[c, ∞)` (`AntitoneOn.intervalIn
 Euler's constant `γ` and the first Stieltjes constant arise in this way from `f x = 1 / x` and
 `f x = log x / x`, once the terms with `n ≤ a` and the integral over `[1, a]` are added back.
 
+For `b > 0` and `s > 1/2`, summing `((t + a)² + b²)^(-s)` over integer samples differs from
+integrating it over the real line by at most `2 b^(-2s)`.
+
 The proofs use Mathlib's integral test (`AntitoneOn.summable_of_integrableOn_Ioi_zero`,
 `AntitoneOn.tsum_add_one_le_integral`, and `AntitoneOn.integral_le_tsum`) after dilation,
 and the finite comparisons `AntitoneOn.sum_le_integral`, `AntitoneOn.integral_le_sum`,
@@ -376,8 +379,8 @@ theorem MonotoneOn.abs_sum_range_sub_integral_le {f : ℝ → ℝ} {x₀ : ℝ} 
     sub_neg_eq_add, neg_add_eq_sub] at h
 
 open Real in
-/-- Sampling a translated Cauchy kernel at the integers approximates its full-line integral
-with error at most twice the kernel's maximum. -/
+/-- For `s > 1/2`, the integer sum of the `s`-th power of the translated Cauchy kernel
+`t ↦ ((t + a)² + b²)⁻¹` differs from its full-line integral by at most `2 b^(-2s)`. -/
 theorem TauCeti.abs_tsum_int_add_sq_add_sq_rpow_neg_sub_integral_le (a : ℝ) {b s : ℝ}
     (hb : 0 < b) (hs : 1 / 2 < s) :
     |(∑' n : ℤ, (((n : ℝ) + a) ^ 2 + b ^ 2) ^ (-s)) - ∫ t : ℝ, ((t + a) ^ 2 + b ^ 2) ^ (-s)| ≤

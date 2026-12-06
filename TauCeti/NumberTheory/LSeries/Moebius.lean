@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.LSeries.Convergence
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 import Mathlib.NumberTheory.EulerProduct.DirichletLSeries
 import Mathlib.NumberTheory.LSeries.Dirichlet
+import TauCeti.NumberTheory.ArithmeticFunction.Moebius
 import TauCeti.NumberTheory.LSeries.Convergence
 import TauCeti.NumberTheory.LSeries.EulerProduct
 import TauCeti.NumberTheory.LSeries.Positivity
@@ -27,6 +28,9 @@ The argument is adapted from `zeta_alt` and its Möbius-square Euler-product sta
 [Arend Mellendijk and the PNT+ contributors, Prime Number Theorem and More][PNT].
 Specializing to real `σ > 1`
 gives the real identity `∑ |μ(n)| n^(-σ) = ζ(σ)/ζ(2σ)`.
+
+For a positive integer `N`, `TauCeti.tsum_coprime_nat_rpow_eq` expresses the real zeta series
+restricted to indices coprime to `N` by a finite Möbius sum times the unrestricted series.
 
 Comparing it termwise with `1/L(χ,s) = ∑ χ(n) μ(n) n^(-s)` gives, for every Dirichlet character
 `χ`, the lower bound `ζ(2σ)/ζ(σ) ≤ |L(χ,s)|` for `σ = Re s > 1`. For `ζ` itself this is
@@ -131,6 +135,36 @@ theorem riemannZeta_eq_mul_LSeries_moebius_sq {s : ℂ} (hs : 1 < s.re) :
         _root_.LSeries (fun n ↦ (ArithmeticFunction.moebius n : ℂ) ^ 2) s) := by
     simpa only [hfactor] using hprod
   exact (riemannZeta_eulerProduct_hasProd hs).unique H
+
+/-- Removing multiples of the primes dividing `N` from the real zeta series multiplies
+its sum by the finite Möbius divisor sum. -/
+theorem tsum_coprime_nat_rpow_eq {N : ℕ} (hN : N ≠ 0) {s : ℝ} (hs : 1 < s) :
+    (∑' m : {m : ℕ // 0 < m ∧ m.Coprime N}, (m.val : ℝ) ^ (-s)) =
+      (∑ r ∈ N.divisors, (μ r : ℝ) * (r : ℝ) ^ (-s)) * ∑' n : ℕ, (n : ℝ) ^ (-s) := by
+  have hsum : Summable fun m : ℕ ↦ (m : ℝ) ^ (-s) := Real.summable_nat_rpow.mpr (by linarith)
+  rw [show (∑' m : {m : ℕ // 0 < m ∧ m.Coprime N}, (m.val : ℝ) ^ (-s)) =
+      ∑' m : ℕ, (if IsCoprime (N : ℤ) (m : ℤ) then (1 : ℝ) else 0) * (m : ℝ) ^ (-s) by
+    rw [← tsum_subtype_eq_of_support_subset (s := {m : ℕ | 0 < m ∧ m.Coprime N})]
+    · exact tsum_congr fun m ↦ by simp [Nat.isCoprime_iff_coprime.mpr m.property.2.symm]
+    · intro m hm; simp only [Function.mem_support, ne_eq] at hm
+      exact ⟨Nat.pos_of_ne_zero fun h ↦ by
+          subst h; simp [Real.zero_rpow (by linarith : -s ≠ 0)] at hm,
+        (Nat.isCoprime_iff_coprime.mp (by by_contra hc; simp [hc] at hm)).symm⟩]
+  simp_rw [← ArithmeticFunction.sum_moebius_divisors_ite_dvd hN, Finset.sum_mul]
+  rw [Summable.tsum_finsetSum fun (r : ℕ) _ ↦
+    ((hsum.indicator {m | (r : ℤ) ∣ (m : ℤ)}).mul_left (μ r : ℝ)).congr fun n ↦ by
+      by_cases h : (r : ℤ) ∣ (n : ℤ) <;> simp [h]]
+  refine Finset.sum_congr rfl fun r hr ↦ ?_
+  let e : ℕ ≃ ({m : ℕ | (r : ℤ) ∣ (m : ℤ)} : Set ℕ) :=
+    ⟨fun k ↦ ⟨r * k, by exact_mod_cast dvd_mul_right r k⟩, fun m ↦ m.val / r,
+      fun k ↦ Nat.mul_div_cancel_left k (Nat.pos_of_mem_divisors hr),
+      fun m ↦ Subtype.ext (Nat.mul_div_cancel' (Int.natCast_dvd_natCast.mp m.property))⟩
+  rw [← tsum_subtype_eq_of_support_subset (s := {m : ℕ | (r : ℤ) ∣ (m : ℤ)})
+    (fun m hm ↦ by by_contra hnd; exact hm (by simp [show ¬ ((r : ℤ) ∣ (m : ℤ)) from hnd])),
+    ← e.tsum_eq, ← tsum_mul_left]
+  exact tsum_congr fun k ↦ by
+    simp only [e, Equiv.coe_fn_mk, dvd_mul_right, ↓reduceIte, Nat.cast_mul,
+      Real.mul_rpow (Nat.cast_nonneg r) (Nat.cast_nonneg k), mul_assoc]
 
 end TauCeti
 

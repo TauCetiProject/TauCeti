@@ -102,10 +102,8 @@ theorem exists_dvd_mul_sub_mul_add_mul_of_gcd_dvd {n : ℤ} {g m : ℕ} {c c₁ 
   rw [hn]
   linear_combination (g : ℤ) * hw + g * w * he - g ^ 2 * Nat.gcdA g m * w * huv
 
-end TauCeti.Int
-
 /-- Proportional coprime integer pairs agree up to simultaneous negation. -/
-theorem Int.eq_or_eq_neg_of_isCoprime_mul_eq {c₁ d₁ c₂ d₂ : ℤ}
+theorem eq_or_eq_neg_of_isCoprime_mul_eq {c₁ d₁ c₂ d₂ : ℤ}
     (h1 : IsCoprime c₁ d₁) (h2 : IsCoprime c₂ d₂) (heq : c₁ * d₂ = d₁ * c₂) :
     (c₂ = c₁ ∧ d₂ = d₁) ∨ (c₂ = -c₁ ∧ d₂ = -d₁) := by
   obtain ⟨a₁, b₁, hab1⟩ := h1
@@ -117,3 +115,5 @@ theorem Int.eq_or_eq_neg_of_isCoprime_mul_eq {c₁ d₁ c₂ d₂ : ℤ}
   rcases Int.mul_eq_one_iff_eq_one_or_neg_one.mp hvu with ⟨_, hu⟩ | ⟨_, hu⟩
   · exact Or.inl ⟨by linear_combination -hc + c₁ * hu, by linear_combination -hd + d₁ * hu⟩
   · exact Or.inr ⟨by linear_combination -hc + c₁ * hu, by linear_combination -hd + d₁ * hu⟩
+
+end TauCeti.Int

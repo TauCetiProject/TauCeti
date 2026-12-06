@@ -376,49 +376,6 @@ theorem conductor_dirichletLift_atkinLehnerTransform (f : Newform N k) (h : Q �
   rw [hg, hf, DirichletCharacter.conductor_mul_of_coprime hcop_inv,
     DirichletCharacter.conductor_mul_of_coprime hcop, DirichletCharacter.conductor_inv]
 
-/-- At a good prime power `p^r` (`p ∤ N`), Atkin–Lehner transport scales `a_{p^r}(f)` by
-`χ_Q(p)⁻ʳ`, by induction on the Hecke prime-power recurrence. -/
-private theorem qExpansion_coeff_prime_pow_atkinLehnerTransform (f : Newform N k) (h : Q ∥ N)
-    {p : ℕ} (hp : p.Prime) (hpN : p.Coprime N) (r : ℕ) :
-    (qExpansion 1 (f.atkinLehnerTransform h).toCuspForm).coeff (p ^ r) =
-      ((f.χ (h.unitsEquivProd.symm
-        (ZMod.unitOfCoprime p (hpN.coprime_dvd_right h.dvd), 1)) : ℂ)⁻¹) ^ r *
-        (qExpansion 1 f.toCuspForm).coeff (p ^ r) := by
-  let g := f.atkinLehnerTransform h
-  let u : (ZMod N)ˣ :=
-    h.unitsEquivProd.symm (ZMod.unitOfCoprime p (hpN.coprime_dvd_right h.dvd), 1)
-  let ζ : ℂ := (f.χ u : ℂ)⁻¹
-  have hχg : g.dirichletLift p = ζ ^ 2 * f.dirichletLift p := by
-    let up : (ZMod N)ˣ := ZMod.unitOfCoprime p hpN
-    have hrel : h.unitsInvPart up = u⁻¹ ^ 2 * up := by
-      apply h.unitsEquivProd.injective
-      refine Prod.ext ?_ ?_
-      · simp [u, up, ZMod.unitsMap_unitOfCoprime, sq, mul_assoc]
-      · simp [u, up]
-    rw [g.dirichletLift_apply_of_coprime hpN, f.dirichletLift_apply_of_coprime hpN]
-    -- Name the same unit modulo N on both sides of the character identity.
-    change (g.χ up : ℂ) = ζ ^ 2 * (f.χ up : ℂ)
-    rw [χ_atkinLehnerTransform, MonoidHom.comp_apply]
-    -- Evaluating the monoid hom underlying the CRT involution gives its action on units.
-    change (f.χ (h.unitsInvPart up) : ℂ) = ζ ^ 2 * (f.χ up : ℂ)
-    rw [hrel, map_mul, map_pow, map_inv]
-    simp [ζ]
-  induction r using Nat.twoStepInduction with
-  | zero =>
-    simp
-  | one =>
-    simpa only [pow_one] using f.qExpansion_coeff_prime_atkinLehnerTransform h hp hpN
-  | more r ih0 ih1 =>
-    have hfg := g.toEigenform.qExpansion_coeff_prime_pow_add_two
-      g.toEigenform_qExpansion_coeff_one hp r
-    have hff := f.toEigenform.qExpansion_coeff_prime_pow_add_two
-      f.toEigenform_qExpansion_coeff_one hp r
-    simp only [toEigenform_toCuspForm, toEigenform_χ, ← dirichletLift_def] at hfg hff
-    have h1 : (qExpansion 1 g.toCuspForm).coeff p = ζ * (qExpansion 1 f.toCuspForm).coeff p :=
-      f.qExpansion_coeff_prime_atkinLehnerTransform h hp hpN
-    rw [hfg, hff, h1, ih0, ih1, hχg]
-    ring
-
 /-- At a bad prime `p ∣ N`, Atkin–Lehner transport preserves `|a_p(f)|`, by Li's bad-prime
 classification and conductor preservation. -/
 private theorem norm_qExpansion_coeff_prime_atkinLehnerTransform_of_dvd (f : Newform N k)

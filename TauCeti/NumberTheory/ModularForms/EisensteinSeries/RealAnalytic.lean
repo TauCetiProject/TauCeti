@@ -15,6 +15,7 @@ import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 import Mathlib.NumberTheory.Modular
 import TauCeti.Data.Int.GCD
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
+import TauCeti.NumberTheory.LSeries.Moebius
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 import TauCeti.NumberTheory.Modular.Stabilizer
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
@@ -68,12 +69,6 @@ namespace TauCeti.EisensteinSeries
 
 /-! ### The projective parabolic subgroup `⟨T⟩` and `realAnalyticEisenstein` -/
 
-/-- A lift of a projective translation has vanishing lower-left entry. -/
-private theorem apply_one_zero_eq_zero_of_coe_mem_zpowers_T {γ : SL(2, ℤ)}
-    (hγ : (γ : PSL(2, ℤ)) ∈ Subgroup.zpowers (T : PSL(2, ℤ))) : γ 1 0 = 0 := by
-  simpa using CongruenceSubgroup.mem_Gamma0_iff_dvd.mp
-    ((mem_Gamma0Projective_mk 0 γ).mp (zpowers_T_le_Gamma0Projective 0 hγ))
-
 /-- The summand `q ↦ (Im (q⁻¹ • z)) ^ s` of the level-`N` real-analytic Eisenstein series,
 canonically descended to `Gamma0Projective N ⧸ ⟨T⟩`. -/
 def realAnalyticEisensteinSummand (N : ℕ) (z : ℍ) (s : ℝ) :
@@ -125,9 +120,7 @@ theorem realAnalyticEisenstein_smul (N : ℕ) {γ : SL(2, ℤ)}
   refine tsum_congr fun q ↦ ?_
   induction q using QuotientGroup.induction_on with
   | H g =>
-    -- The coset action sends the representative `g` to `g₀ * g`.
-    change realAnalyticEisensteinSummand N (γ • z) s (QuotientGroup.mk (g₀ * g)) =
-      realAnalyticEisensteinSummand N z s (QuotientGroup.mk g)
+    simp only [MulAction.toPerm_apply, MulAction.Quotient.smul_mk, smul_eq_mul]
     simp only [realAnalyticEisensteinSummand_mk, Subgroup.coe_mul, mul_inv_rev, mul_smul, g₀]
     rw [← UpperHalfPlane.pslMk_smul, inv_smul_smul]
 
@@ -172,12 +165,6 @@ private theorem eq_of_sgn_mul_eq {b c : Bool} {u v : ℤ} (hne : (u, v) ≠ 0)
 
 private theorem coprimeBottomRow_ne_zero {N : ℕ} (p : CoprimeBottomRow N) : p.val ≠ 0 := fun h ↦
   not_isUnit_zero (isCoprime_zero_left.mp (h ▸ p.property.2))
-
-private theorem mul_inv_apply_one_zero (γ₁ γ₂ : SL(2, ℤ)) :
-    (γ₁ * γ₂⁻¹) 1 0 = γ₁ 1 0 * γ₂ 1 1 - γ₁ 1 1 * γ₂ 1 0 := by
-  rw [Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_two, SL2_inv_expl]
-  simp
-  ring
 
 private def gamma0CosetRep (N : ℕ) (q : G0Quot N) : SL(2, ℤ) :=
   (((q.out : Gamma0Projective N) : PSL(2, ℤ))⁻¹).out
@@ -229,7 +216,7 @@ private def boolProdQuotEquivCoprimeBottomRow (N : ℕ) :
     let q : G0Quot N := QuotientGroup.mk ⟨(γ : PSL(2, ℤ))⁻¹, (Gamma0Projective N).inv_mem
       ((mem_Gamma0Projective_mk N γ).mpr (CongruenceSubgroup.mem_Gamma0_iff_dvd.mpr p.property.1))⟩
     have hc0 : (gamma0CosetRep N q * γ⁻¹) 1 0 = 0 := by
-      apply apply_one_zero_eq_zero_of_coe_mem_zpowers_T
+      apply ModularGroup.apply_one_zero_eq_zero_of_coe_mem_zpowers_T
       rw [QuotientGroup.mk_mul, QuotientGroup.mk_inv, gamma0CosetRep_mk]
       exact Subgroup.mem_subgroupOf.mp (QuotientGroup.eq.mp (Quotient.out_eq q))
     have hmul : gamma0CosetRep N q 1 0 * p.val.2 = gamma0CosetRep N q 1 1 * p.val.1 := by
@@ -242,6 +229,9 @@ private def boolProdQuotEquivCoprimeBottomRow (N : ℕ) :
     · exact ⟨(true, q), Subtype.ext (Prod.ext (by simp [boolProdQuotToBottomRow, sgn, hc])
         (by simp [boolProdQuotToBottomRow, sgn, hd]))⟩
 
+@[simp] private theorem boolProdQuotEquivCoprimeBottomRow_apply (N : ℕ) (x : Bool × G0Quot N) :
+    boolProdQuotEquivCoprimeBottomRow N x = boolProdQuotToBottomRow N x := rfl
+
 private theorem realAnalyticEisensteinSummand_eq_coprimeBottomRow (N : ℕ) (z : ℍ) (s : ℝ)
     (b : Bool) (q : G0Quot N) :
     epTerm z s (boolProdQuotEquivCoprimeBottomRow N (b, q)).val =
@@ -250,9 +240,7 @@ private theorem realAnalyticEisensteinSummand_eq_coprimeBottomRow (N : ℕ) (z :
   have hrow : (((boolProdQuotEquivCoprimeBottomRow N (b, q)).val.1 : ℂ) * z +
       (boolProdQuotEquivCoprimeBottomRow N (b, q)).val.2) =
       (sgn b : ℂ) * ((γ 1 0 : ℂ) * z + γ 1 1) := by
-    -- The equivalence acts by the signed bottom-row map on representatives.
-    change (((boolProdQuotToBottomRow N (b, q)).val.1 : ℂ) * z +
-      (boolProdQuotToBottomRow N (b, q)).val.2) = _
+    simp only [boolProdQuotEquivCoprimeBottomRow_apply]
     cases b <;> simp [boolProdQuotToBottomRow, sgn, γ]
     ring
   rw [epTerm, hrow, norm_mul, show ‖(sgn b : ℂ)‖ = 1 by cases b <;> simp [sgn], one_mul,
@@ -309,8 +297,10 @@ theorem realAnalyticEisenstein_one_le_epsteinZeta (z : ℍ) {s : ℝ} (hs : 1 < 
       ((z.hasSum_epsteinZeta_div hs).summable)
   linarith [realAnalyticEisenstein_nonneg 1 z s]
 
-private def natScaleH (k : ℕ) (z : ℍ) : ℍ :=
-  if hk : 0 < k then ⟨(k : ℂ) * z, by simp [mul_im, Nat.cast_pos.mpr hk, z.im_pos]⟩ else z
+private def divisorRatio {N : ℕ} (r : N.divisors) : {x : ℝ // 0 < x} :=
+  ⟨((N / r.val : ℕ) : ℝ), Nat.cast_pos.mpr <| Nat.div_pos
+    (Nat.le_of_dvd (Nat.pos_of_ne_zero (Nat.ne_zero_of_mem_divisors r.property))
+      (Nat.dvd_of_mem_divisors r.property)) (Nat.pos_of_mem_divisors r.property)⟩
 
 private def coprimeMulEquivBottomRow (N : ℕ) :
     {m : ℕ // 0 < m ∧ m.Coprime N} × CoprimeBottomRow N ≃
@@ -357,13 +347,13 @@ private def coprimeMulEquivBottomRow (N : ℕ) :
   right_inv p := Subtype.ext (Prod.ext
     (Int.mul_ediv_cancel' (Int.gcd_dvd_left ..)) (Int.mul_ediv_cancel' (Int.gcd_dvd_right ..)))
 
-private theorem tsum_sublattice_eq_epsteinZeta {N r : ℕ} (hN : N ≠ 0) (hr : r ∈ N.divisors)
+private theorem tsum_sublattice_eq_epsteinZeta {N r : ℕ} (hr : r ∈ N.divisors)
     (z : ℍ) {s : ℝ} (hs : 1 < s) :
     (∑' p : ℤ × ℤ, if p = 0 then 0 else if (N : ℤ) ∣ p.1 ∧ (r : ℤ) ∣ p.2 then epTerm z s p else 0) =
-      ((N * r : ℕ) : ℝ) ^ (-s) * epsteinZeta (natScaleH (N / r) z) s := by
+      ((N * r : ℕ) : ℝ) ^ (-s) * epsteinZeta (divisorRatio ⟨r, hr⟩ • z) s := by
+  have hN := Nat.ne_zero_of_mem_divisors hr
   have hr0 : 0 < r := Nat.pos_of_mem_divisors hr
   have hrdvd : r ∣ N := Nat.dvd_of_mem_divisors hr
-  have hNr0 : 0 < N / r := Nat.div_pos (Nat.le_of_dvd (Nat.pos_of_ne_zero hN) hrdvd) hr0
   let e : ℤ × ℤ ≃ ({p : ℤ × ℤ | (N : ℤ) ∣ p.1 ∧ (r : ℤ) ∣ p.2} : Set (ℤ × ℤ)) :=
     ⟨fun q ↦ ⟨((N : ℤ) * q.1, (r : ℤ) * q.2), dvd_mul_right _ _, dvd_mul_right _ _⟩,
       fun p ↦ (p.val.1 / N, p.val.2 / r),
@@ -375,7 +365,7 @@ private theorem tsum_sublattice_eq_epsteinZeta {N r : ℕ} (hN : N ≠ 0) (hr : 
     (fun p hp ↦ by
       simp only [Function.mem_support, ne_eq] at hp
       by_contra hnd; exact hp (by simp [show ¬ ((N : ℤ) ∣ p.1 ∧ (r : ℤ) ∣ p.2) from hnd])),
-    ← e.tsum_eq, ← ((natScaleH (N / r) z).hasSum_epsteinZeta_div hs).tsum_eq, ← tsum_mul_left]
+    ← e.tsum_eq, ← ((divisorRatio ⟨r, hr⟩ • z).hasSum_epsteinZeta_div hs).tsum_eq, ← tsum_mul_left]
   refine tsum_congr fun q ↦ ?_
   by_cases hq : q = 0
   · subst hq; simp [e]
@@ -385,27 +375,30 @@ private theorem tsum_sublattice_eq_epsteinZeta {N r : ℕ} (hN : N ≠ 0) (hr : 
     simp only [e, Equiv.coe_fn_mk, hne, hq, ↓reduceIte, dvd_mul_right, and_self, epTerm]
     have hN_eq : (N : ℂ) = (r : ℂ) * ((N / r : ℕ) : ℂ) := by
       exact_mod_cast (Nat.mul_div_cancel' hrdvd).symm
-    have hcoe : (natScaleH (N / r) z : ℂ) = ((N / r : ℕ) : ℂ) * z := by simp [natScaleH, hNr0]
-    have him : (natScaleH (N / r) z).im = ((N / r : ℕ) : ℝ) * z.im := by
-      simp [natScaleH, hNr0, mul_im]
     rw [show (((N : ℤ) * q.1 : ℤ) : ℂ) * z + ((r : ℤ) * q.2 : ℤ) =
-        (r : ℂ) * ((q.1 : ℂ) * natScaleH (N / r) z + q.2) by rw [hcoe]; push_cast; rw [hN_eq]; ring,
+        (r : ℂ) * ((q.1 : ℂ) * ↑(divisorRatio ⟨r, hr⟩ • z) + q.2) by
+          simp only [coe_pos_real_smul, Complex.real_smul, divisorRatio]
+          push_cast
+          rw [hN_eq]
+          ring,
       norm_mul, Complex.norm_natCast, mul_rpow (Nat.cast_nonneg r) (norm_nonneg _),
-      him, mul_rpow (Nat.cast_nonneg _) z.im_pos.le]
+      pos_real_im, mul_rpow (divisorRatio ⟨r, hr⟩).property.le z.im_pos.le]
     have hfac : ((N * r : ℕ) : ℝ) ^ (-s) * ((N / r : ℕ) : ℝ) ^ s = ((r : ℝ) ^ (2 * s))⁻¹ := by
+      have hpos : 0 < ((N / r : ℕ) : ℝ) := (divisorRatio ⟨r, hr⟩).property
       rw [show (N * r : ℕ) = (N / r) * (r * r) by
             conv_lhs => rw [← Nat.mul_div_cancel' hrdvd]
             ring,
         Nat.cast_mul, Nat.cast_mul, mul_rpow (Nat.cast_nonneg _) (by positivity),
         mul_rpow (Nat.cast_nonneg r) (Nat.cast_nonneg r), mul_right_comm,
-        ← rpow_add (Nat.cast_pos.mpr hNr0), neg_add_cancel, rpow_zero, one_mul,
+        ← rpow_add hpos, neg_add_cancel, rpow_zero, one_mul,
         ← rpow_add (Nat.cast_pos.mpr hr0), show -s + -s = -(2 * s) by ring,
         rpow_neg (Nat.cast_nonneg r)]
-    calc z.im ^ s / ((r : ℝ) ^ (2 * s) * ‖(q.1 : ℂ) * ↑(natScaleH (N / r) z) + ↑q.2‖ ^ (2 * s))
+    calc z.im ^ s / ((r : ℝ) ^ (2 * s) *
+          ‖(q.1 : ℂ) * ↑(divisorRatio ⟨r, hr⟩ • z) + ↑q.2‖ ^ (2 * s))
         = ((r : ℝ) ^ (2 * s))⁻¹ *
-            (z.im ^ s / ‖(q.1 : ℂ) * ↑(natScaleH (N / r) z) + ↑q.2‖ ^ (2 * s)) := by ring
+            (z.im ^ s / ‖(q.1 : ℂ) * ↑(divisorRatio ⟨r, hr⟩ • z) + ↑q.2‖ ^ (2 * s)) := by ring
       _ = ((N * r : ℕ) : ℝ) ^ (-s) * (((N / r : ℕ) : ℝ) ^ s * z.im ^ s /
-            ‖(q.1 : ℂ) * ↑(natScaleH (N / r) z) + ↑q.2‖ ^ (2 * s)) := by rw [← hfac]; ring
+            ‖(q.1 : ℂ) * ↑(divisorRatio ⟨r, hr⟩ • z) + ↑q.2‖ ^ (2 * s)) := by rw [← hfac]; ring
 
 private theorem epTerm_coprimeMulEquivBottomRow {N : ℕ} (z : ℍ) (s : ℝ)
     (x : {m : ℕ // 0 < m ∧ m.Coprime N} × CoprimeBottomRow N) :
@@ -422,8 +415,8 @@ private theorem epTerm_coprimeMulEquivBottomRow {N : ℕ} (z : ℍ) (s : ℝ)
 private theorem two_mul_moebius_mul_realAnalyticEisenstein {N : ℕ} (hN : N ≠ 0) (z : ℍ)
     {s : ℝ} (hs : 1 < s) :
     2 * (moebSum N (-(2 * s)) * (∑' n : ℕ, (n : ℝ) ^ (-(2 * s)))) * realAnalyticEisenstein N z s =
-      ∑ r ∈ N.divisors, (μ r : ℝ) * ((N * r : ℕ) : ℝ) ^ (-s) *
-        epsteinZeta (natScaleH (N / r) z) s := by
+      ∑ r ∈ N.divisors.attach, (μ r.val : ℝ) * ((N * r.val : ℕ) : ℝ) ^ (-s) *
+        epsteinZeta (divisorRatio r • z) s := by
   -- Separate the common positive factor from the primitive bottom row.
   have hsum_m : Summable fun m : {m : ℕ // 0 < m ∧ m.Coprime N} ↦ (m.val : ℝ) ^ (-(2 * s)) :=
     (Real.summable_nat_rpow.mpr (by linarith)).subtype _
@@ -463,8 +456,10 @@ private theorem two_mul_moebius_mul_realAnalyticEisenstein {N : ℕ} (hN : N ≠
     (((z.hasSum_epsteinZeta_div hs).summable.indicator
       {p | (N : ℤ) ∣ p.1 ∧ (r : ℤ) ∣ p.2}).mul_left (μ r : ℝ)).congr fun p ↦ by
         by_cases hp : p = 0 <;> simp [Set.indicator_apply, hp, epTerm]]
-  exact Finset.sum_congr rfl fun r hr ↦ by
-    rw [tsum_mul_left, tsum_sublattice_eq_epsteinZeta hN hr z hs, mul_assoc]
+  rw [← Finset.sum_attach N.divisors (fun r ↦ ∑' p : ℤ × ℤ, (μ r : ℝ) *
+    (if p = 0 then 0 else if (N : ℤ) ∣ p.1 ∧ (r : ℤ) ∣ p.2 then epTerm z s p else 0))]
+  exact Finset.sum_congr rfl fun r _ ↦ by
+    rw [tsum_mul_left, tsum_sublattice_eq_epsteinZeta r.property z hs, mul_assoc]
 
 private theorem moebius_ratio_eq_inv_Gamma0_index {N : ℕ} (hN : N ≠ 0) :
     0 < moebSum N (-2) ∧
@@ -472,12 +467,12 @@ private theorem moebius_ratio_eq_inv_Gamma0_index {N : ℕ} (hN : N ≠ 0) :
         ((CongruenceSubgroup.Gamma0 N).index : ℝ)⁻¹ := by
   have hsum1 : (∑ r ∈ N.divisors, (μ r : ℝ) * ((N * r : ℕ) : ℝ) ^ (-(1 : ℝ))) =
       (N : ℝ)⁻¹ * ∏ p ∈ N.primeFactors, (1 - (p : ℝ)⁻¹) := by
-    have h1 := moebius_divisor_sum_inv_pow (K := ℝ) hN 1
+    have h1 := sum_moebius_divisors_mul_inv_pow_eq_prod_one_sub (K := ℝ) hN 1
     simp only [pow_one] at h1
     rw [← h1, Finset.mul_sum]
     exact Finset.sum_congr rfl fun r _ ↦ by rw [rpow_neg_one, Nat.cast_mul, mul_inv_rev]; ring
   have hsum2 : moebSum N (-2) = ∏ p ∈ N.primeFactors, (1 - ((p : ℝ) ^ 2)⁻¹) := by
-    rw [← moebius_divisor_sum_inv_pow hN 2]
+    rw [← sum_moebius_divisors_mul_inv_pow_eq_prod_one_sub hN 2]
     exact Finset.sum_congr rfl fun r _ ↦ by rw [rpow_neg (Nat.cast_nonneg r), rpow_two]
   have hpos (k : ℕ) (hk : 1 ≤ k) : 0 < ∏ p ∈ N.primeFactors, (1 - ((p : ℝ) ^ k)⁻¹) :=
     Finset.prod_pos fun p hp ↦ by
@@ -514,21 +509,24 @@ theorem tendsto_sub_one_mul_realAnalyticEisenstein (N : ℕ) [NeZero N] (z : ℍ
         (tendsto_const_rpow_mul_nhdsGT_one
           (Nat.cast_ne_zero.mpr (Nat.pos_of_mem_divisors hr).ne') (-2))).mul
       (tendsto_tsum_nat_rpow_neg_two_mul.mono_left nhdsWithin_le_nhds))
-  have hnum_tendsto : Tendsto (fun s : ℝ ↦ (s - 1) * ∑ r ∈ N.divisors,
-      (μ r : ℝ) * ((N * r : ℕ) : ℝ) ^ (-s) * epsteinZeta (natScaleH (N / r) z) s)
+  have hnum_tendsto : Tendsto (fun s : ℝ ↦ (s - 1) * ∑ r ∈ N.divisors.attach,
+      (μ r.val : ℝ) * ((N * r.val : ℕ) : ℝ) ^ (-s) * epsteinZeta (divisorRatio r • z) s)
       (𝓝[>] 1) (𝓝 (B * π)) := by
-    rw [show (fun s : ℝ ↦ (s - 1) * ∑ r ∈ N.divisors, (μ r : ℝ) * ((N * r : ℕ) : ℝ) ^ (-s) *
-          epsteinZeta (natScaleH (N / r) z) s) = fun s : ℝ ↦ ∑ r ∈ N.divisors,
-        ((μ r : ℝ) * ((N * r : ℕ) : ℝ) ^ (-s)) *
-          ((s - 1) * epsteinZeta (natScaleH (N / r) z) s) by
+    rw [show (fun s : ℝ ↦ (s - 1) * ∑ r ∈ N.divisors.attach,
+        (μ r.val : ℝ) * ((N * r.val : ℕ) : ℝ) ^ (-s) *
+          epsteinZeta (divisorRatio r • z) s) = fun s : ℝ ↦ ∑ r ∈ N.divisors.attach,
+        ((μ r.val : ℝ) * ((N * r.val : ℕ) : ℝ) ^ (-s)) *
+          ((s - 1) * epsteinZeta (divisorRatio r • z) s) by
       ext s; rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun r _ ↦ by ring,
-      show B * π = ∑ r ∈ N.divisors, ((μ r : ℝ) * ((N * r : ℕ) : ℝ) ^ (-(1 : ℝ))) * π from
-        Finset.sum_mul ..]
-    refine tendsto_finsetSum _ fun r hr ↦ ?_
+      show B * π = ∑ r ∈ N.divisors.attach,
+          ((μ r.val : ℝ) * ((N * r.val : ℕ) : ℝ) ^ (-(1 : ℝ))) * π by
+        rw [← Finset.sum_mul, Finset.sum_attach N.divisors
+          (fun r ↦ (μ r : ℝ) * ((N * r : ℕ) : ℝ) ^ (-(1 : ℝ)))]]
+    refine tendsto_finsetSum _ fun r _ ↦ ?_
     have hpow := tendsto_const_rpow_mul_nhdsGT_one
-      (Nat.cast_ne_zero.mpr (mul_ne_zero hN (Nat.pos_of_mem_divisors hr).ne')) (-1)
+      (Nat.cast_ne_zero.mpr (mul_ne_zero hN (Nat.pos_of_mem_divisors r.property).ne')) (-1)
     simpa only [neg_one_mul] using (tendsto_const_nhds.mul hpow).mul
-      (tendsto_sub_one_mul_epsteinZeta (natScaleH (N / r) z))
+      (tendsto_sub_one_mul_epsteinZeta (divisorRatio r • z))
   have hD_pos : 0 < 2 * (A * (π ^ 2 / 6)) := by positivity
   have hdiv := hnum_tendsto.div hD_tendsto hD_pos.ne'
   rw [show (B * π) / (2 * (A * (π ^ 2 / 6))) =
