@@ -56,11 +56,6 @@ and for it the complexification `D'_ℂ` of `D'` is a formal adjoint of `D_ℂ`,
 (`TauCeti.IsSectionClassicalElliptic.isCompl_range_ker_of_isFormalAdjoint`) then gives the real one
 by taking real parts.
 
-## Main definitions
-
-* `IsContMDiffRiemannianBundle.contMDiffRiemannianMetric`: the inner products of the fibres of a
-  smooth Riemannian bundle, as a smooth Riemannian metric.
-
 ## Main results
 
 * `TauCeti.IsSectionElliptic.isCompl_range_ker_of_isFormalAdjoint`: `Γ(W) = D Γ(V) ⊕ ker D'` on
@@ -88,42 +83,6 @@ noncomputable section
 open Bundle MeasureTheory ContMDiffSection
 open scoped ContDiff Manifold TensorProduct RealInnerProductSpace TauCeti.Complexification
 
-/-! ### The metric of a smooth Riemannian bundle -/
-
-namespace IsContMDiffRiemannianBundle
-
-variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] {HB : Type*} [TopologicalSpace HB]
-  (IB : ModelWithCorners ℝ EB HB) (n : ℕ∞ω) {B : Type*} [TopologicalSpace B] [ChartedSpace HB B]
-  (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F] (V : B → Type*)
-  [TopologicalSpace (TotalSpace F V)] [∀ x, NormedAddCommGroup (V x)]
-  [∀ x, InnerProductSpace ℝ (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
-  [IsContMDiffRiemannianBundle IB n F V]
-
-/-- The inner products of the fibres of a `C^n` Riemannian bundle, as a `C^n` Riemannian metric.
-Unlike `Bundle.ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle`, it takes the inner
-products from the inner product spaces of the fibres, not from a `RiemannianBundle` instance. -/
-def contMDiffRiemannianMetric : ContMDiffRiemannianMetric IB n F V :=
-  let h := IsContMDiffRiemannianBundle.exists_contMDiff (IB := IB) (n := n) (F := F) (E := V)
-  { inner := h.choose
-    symm := fun x v w ↦ by rw [← h.choose_spec.2, ← h.choose_spec.2, real_inner_comm]
-    pos := fun x v hv ↦ by rw [← h.choose_spec.2]; exact real_inner_self_pos.2 hv
-    isVonNBounded := fun x ↦ (NormedSpace.isVonNBounded_iff ℝ).2 <|
-      (Metric.isBounded_ball (x := (0 : V x)) (r := 1)).subset fun v hv ↦ by
-        rw [Set.mem_ofPred_eq, ← h.choose_spec.2, real_inner_self_eq_norm_sq] at hv
-        rw [mem_ball_zero_iff]
-        nlinarith [norm_nonneg v]
-    contMDiff := h.choose_spec.1 }
-
-/-- The metric `IsContMDiffRiemannianBundle.contMDiffRiemannianMetric` is the inner product of the
-fibres. -/
-@[simp]
-theorem contMDiffRiemannianMetric_inner (x : B) (v w : V x) :
-    (contMDiffRiemannianMetric IB n F V).inner x v w = ⟪v, w⟫ :=
-  ((IsContMDiffRiemannianBundle.exists_contMDiff (IB := IB) (n := n) (F := F)
-    (E := V)).choose_spec.2 x v w).symm
-
-end IsContMDiffRiemannianBundle
-
 namespace TauCeti
 
 /-! ### The kernel -/
@@ -149,16 +108,11 @@ smooth solutions of `D u = 0` for a real elliptic differential operator `D : Γ(
 finite-dimensional real vector space. -/
 theorem IsSectionElliptic.finiteDimensional_ker
     (hD : D ∈ differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; G, W⟯ k)
-    (hDe : IsSectionElliptic ⟨D, hD⟩) : FiniteDimensional ℝ (LinearMap.ker D) := by
-  have := ((isSectionClassicalElliptic_complexifyLinearMap_iff hD).2
-    hDe).finiteDimensional_ker_restrictScalars
-    (complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators hD)
-  -- `s ↦ 1 ⊗ s` embeds `ker D` into `ker D_ℂ`.
-  refine Module.Finite.of_injective ((oneTmulLinearMap I₀ F ∞ V).restrict
-    (q := (LinearMap.ker (complexifyLinearMap D)).restrictScalars ℝ) fun s hs ↦ ?_) ?_
-  · simp [complexifyLinearMap_oneTmulLinearMap, LinearMap.mem_ker.1 hs]
-  · intro s t hst
-    simpa using congrArg (realPartLinearMap I₀ F ∞ V ∘ Subtype.val) hst
+    (hDe : IsSectionElliptic ⟨D, hD⟩) : FiniteDimensional ℝ (LinearMap.ker D) :=
+  finiteDimensional_ker_of_complexifyLinearMap <|
+    ((isSectionClassicalElliptic_complexifyLinearMap_iff hD).2
+      hDe).finiteDimensional_ker_restrictScalars
+      (complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators hD)
 
 end Kernel
 
@@ -201,31 +155,25 @@ private theorem isCompl_and_finiteDimensional_complexifyLinearMap
     (V := W)
   -- Install the complexified metrics on the fibres of `ℂ ⊗ V` and `ℂ ⊗ W`, keeping their
   -- topologies and their real and complex module structures.
-  let g := IsContMDiffRiemannianBundle.contMDiffRiemannianMetric I₀ ∞ F V
-  let g' := IsContMDiffRiemannianBundle.contMDiffRiemannianMetric I₀ ∞ G W
+  let g := ContMDiffRiemannianMetric.ofInnerProductSpace I₀ ∞ F V
+  let g' := ContMDiffRiemannianMetric.ofInnerProductSpace I₀ ∞ G W
   let : ∀ x, NormedAddCommGroup (ℂ ⊗[ℝ] V x) := g.complexificationNormedAddCommGroup
   let : ∀ x, NormedAddCommGroup (ℂ ⊗[ℝ] W x) := g'.complexificationNormedAddCommGroup
-  let : ∀ x, InnerProductSpace ℝ (ℂ ⊗[ℝ] V x) := fun x ↦
-    .ofCoreOfTopology (g.complexification.toRiemannianMetric.toCore x)
-      (g.complexification.toRiemannianMetric.continuousAt x)
-      (g.complexification.toRiemannianMetric.isVonNBounded x)
-  let : ∀ x, InnerProductSpace ℝ (ℂ ⊗[ℝ] W x) := fun x ↦
-    .ofCoreOfTopology (g'.complexification.toRiemannianMetric.toCore x)
-      (g'.complexification.toRiemannianMetric.continuousAt x)
-      (g'.complexification.toRiemannianMetric.isVonNBounded x)
-  have hV (x : M) (v w : ℂ ⊗[ℝ] V x) : ⟪v, w⟫ = g.complexification.inner x v w := rfl
-  have hW (x : M) (v w : ℂ ⊗[ℝ] W x) : ⟪v, w⟫ = g'.complexification.inner x v w := rfl
-  have : IsContMDiffRiemannianBundle I₀ ∞ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) :=
-    ⟨⟨g.complexification.inner, g.complexification.contMDiff, hV⟩⟩
-  have : IsContMDiffRiemannianBundle I₀ ∞ (Complexification G) (fun x ↦ ℂ ⊗[ℝ] W x) :=
-    ⟨⟨g'.complexification.inner, g'.complexification.contMDiff, hW⟩⟩
+  let : ∀ x, InnerProductSpace ℝ (ℂ ⊗[ℝ] V x) := g.complexificationRealInnerProductSpace
+  let : ∀ x, InnerProductSpace ℝ (ℂ ⊗[ℝ] W x) := g'.complexificationRealInnerProductSpace
+  have hV (x : M) (v w : ℂ ⊗[ℝ] V x) : ⟪v, w⟫ = g.complexification.inner x v w :=
+    g.complexificationRealInnerProductSpace_inner x v w
+  have hW (x : M) (v w : ℂ ⊗[ℝ] W x) : ⟪v, w⟫ = g'.complexification.inner x v w :=
+    g'.complexificationRealInnerProductSpace_inner x v w
+  have := g.isContMDiffRiemannianBundle_complexification
+  have := g'.isContMDiffRiemannianBundle_complexification
   -- `D'_ℂ` is a formal adjoint of `D_ℂ`: both act on real and imaginary parts separately.
   have hadj : ((complexifyLinearMap D).restrictScalars ℝ).IsFormalAdjoint
       ((complexifyLinearMap D').restrictScalars ℝ) μ := by
     refine LinearMap.isFormalAdjoint_iff.2 fun s t _ ↦ ?_
     simp only [LinearMap.restrictScalars_apply, hV, hW,
       Bundle.ContMDiffRiemannianMetric.complexification_inner, g, g',
-      IsContMDiffRiemannianBundle.contMDiffRiemannianMetric_inner, ← realPartLinearMap_apply,
+      ContMDiffRiemannianMetric.ofInnerProductSpace_inner, ← realPartLinearMap_apply,
       ← imaginaryPartLinearMap_apply, realPartLinearMap_complexifyLinearMap,
       imaginaryPartLinearMap_complexifyLinearMap]
     -- Every smooth section over the compact `M` has compact support.
@@ -239,10 +187,10 @@ private theorem isCompl_and_finiteDimensional_complexifyLinearMap
         (integrable_inner (.inr (hK' (D' (imaginaryPartLinearMap I₀ G ∞ W t))))),
       hDD'.integral_inner_eq (.inr (hK _)), hDD'.integral_inner_eq (.inr (hK _))]
   -- The complexified metrics are invariant under multiplication by `i`.
-  have hE (x : M) (v w : ℂ ⊗[ℝ] V x) : ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫ :=
-    g.complexification_inner_smul_I x v w
-  have hF (x : M) (v w : ℂ ⊗[ℝ] W x) : ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫ :=
-    g'.complexification_inner_smul_I x v w
+  have hE (x : M) (v w : ℂ ⊗[ℝ] V x) : ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫ := by
+    rw [hV, hV, g.complexification_inner_smul_I]
+  have hF (x : M) (v w : ℂ ⊗[ℝ] W x) : ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫ := by
+    rw [hW, hW, g'.complexification_inner_smul_I]
   have hPe := (isSectionClassicalElliptic_complexifyLinearMap_iff hD).2 hDe
   have hP := complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators hD
   exact ⟨hPe.isCompl_range_ker_of_isFormalAdjoint hμ hE hF hP hadj,
@@ -321,14 +269,8 @@ theorem finiteDimensional_ker_of_isFormalAdjoint
     (hDe : IsSectionElliptic ⟨D, hD⟩) (hDD' : D.IsFormalAdjoint D' μ) :
     FiniteDimensional ℝ (LinearMap.ker D') := by
   have hfin := (isCompl_and_finiteDimensional_complexifyLinearMap hμ hD hDe hDD').2
-  have : FiniteDimensional ℝ ((LinearMap.ker (complexifyLinearMap D')).restrictScalars ℝ) :=
-    .of_fg (Module.Finite.iff_fg.1 hfin).restrictScalars
-  -- `s ↦ 1 ⊗ s` embeds `ker D'` into `ker D'_ℂ`.
-  refine Module.Finite.of_injective ((oneTmulLinearMap I₀ G ∞ W).restrict
-    (q := (LinearMap.ker (complexifyLinearMap D')).restrictScalars ℝ) fun s hs ↦ ?_) ?_
-  · simp [complexifyLinearMap_oneTmulLinearMap, LinearMap.mem_ker.1 hs]
-  · intro s t hst
-    simpa using congrArg (realPartLinearMap I₀ G ∞ W ∘ Subtype.val) hst
+  exact finiteDimensional_ker_of_complexifyLinearMap
+    (.of_fg (Module.Finite.iff_fg.1 hfin).restrictScalars)
 
 /-- **The kernel of the formal adjoint has the dimension of the cokernel.** Under the hypotheses of
 `TauCeti.IsSectionElliptic.isCompl_range_ker_of_isFormalAdjoint`, the smooth solutions of
