@@ -89,7 +89,7 @@ theorem lt_colLen_zero_of_mem {μ : YoungDiagram} {i j : ℕ} (h : (i, j) ∈ μ
   mem_iff_lt_colLen.mp (μ.up_left_mem le_rfl (Nat.zero_le j) h)
 
 /-- If the first row has length at most `d`, every cell has column index less than `d`. -/
-theorem snd_lt_of_mem_of_width_le {μ : YoungDiagram} {d : ℕ}
+theorem snd_lt_of_mem_of_rowLen_zero_le {μ : YoungDiagram} {d : ℕ}
     (hμ : μ.rowLen 0 ≤ d) {i j : ℕ} (h : (i, j) ∈ μ) : j < d :=
   (mem_iff_lt_rowLen.mp h).trans_le ((μ.rowLen_anti 0 i (Nat.zero_le _)).trans hμ)
 
