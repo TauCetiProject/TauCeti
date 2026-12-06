@@ -216,7 +216,6 @@ theorem coe_morseBrokenTrajectorySpaceNegHomeomorph_symm_apply {x y : M}
 /-- **Reading backwards preserves the boundary.** A broken trajectory of `X` from `x` to `y` is
 unbroken exactly when its backward reading, a broken trajectory of `-X` from `y` to `x`, is
 unbroken (`TauCeti.IsAdaptedPseudoGradient.mem_morseTrajectoryRecords_neg`). -/
-@[simp]
 theorem morseBrokenTrajectorySpaceNegHomeomorph_mem_morseBrokenTrajectorySpaceBoundary {x y : M}
     {w : hX.morseBrokenTrajectorySpace c x y} :
     hX.morseBrokenTrajectorySpaceNegHomeomorph hf c x y w ∈
