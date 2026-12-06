@@ -58,15 +58,6 @@ variable {a : ℂ} {f : ℂ → ℂ}
 
 /-! ### Ladder operators of Weber's equation -/
 
-/-- A constant multiple of a solution of Weber's equation (DLMF 12.2.2) solves it too. No
-differentiability of `f` is needed. -/
-theorem weber_ode_const_mul (hode : ∀ z, deriv^[2] f z = (z ^ 2 / 4 + a) * f z) (c z : ℂ) :
-    deriv^[2] (fun w => c * f w) z = (z ^ 2 / 4 + a) * (c * f z) := by
-  have h := hode z
-  simp only [Function.iterate_succ_apply', Function.iterate_zero_apply] at h ⊢
-  simp only [deriv_const_mul_field', h]
-  ring
-
 /-- If `f′` is differentiable at `z` and Weber's equation `f′′(z) = (z²/4 + a) f(z)`
 (DLMF 12.2.2) holds at `z`, then `f′` has derivative `(z²/4 + a) f(z)` at `z`. -/
 theorem hasDerivAt_deriv_of_weber_ode {z : ℂ} (hf' : DifferentiableAt ℂ (deriv f) z)
