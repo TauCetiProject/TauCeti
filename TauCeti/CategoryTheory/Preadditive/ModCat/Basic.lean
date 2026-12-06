@@ -119,6 +119,19 @@ theorem exists_ne_zero_of_not_isZero (M : ModCat.{w} C) (hM : ¬ IsZero M) :
   ext X x
   simp [hzero X x]
 
+/-- Morphisms of modules are added componentwise. -/
+@[simp]
+theorem add_hom_app {M N : ModCat.{w} C} (f g : M ⟶ N) (X : Cᵒᵖ) :
+    (f + g).hom.app X = f.hom.app X + g.hom.app X := by
+  rw [← ObjectProperty.ι_map, Functor.map_add, NatTrans.app_add, ObjectProperty.ι_map,
+    ObjectProperty.ι_map]
+
+/-- Integer multiples of morphisms of modules are computed componentwise. -/
+@[simp]
+theorem zsmul_hom_app {M N : ModCat.{w} C} (n : ℤ) (f : M ⟶ N) (X : Cᵒᵖ) :
+    (n • f).hom.app X = n • f.hom.app X := by
+  rw [← ObjectProperty.ι_map, Functor.map_zsmul, NatTrans.app_zsmul, ObjectProperty.ι_map]
+
 /-- **The Yoneda lemma for modules.** Evaluation at `𝟙 X` identifies the morphisms from the
 representable module `Hom(-, X)` to a module `M` with the elements of `M` at `X`. -/
 def yonedaHomEquiv {X : C} {M : ModCat.{v} C} :
