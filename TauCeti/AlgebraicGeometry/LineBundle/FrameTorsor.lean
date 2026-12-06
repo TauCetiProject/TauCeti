@@ -566,9 +566,16 @@ theorem exists_invertibleSheaf_nonempty_iso_frameTorsor :
       (Over.homMk a.left (by simp)) rfl rfl).symm
   rw [hc] at key
   have hφ (k : {T : Over S // Nonempty (P.sheaf.obj.obj (op T))}) :
-      (frameSheafObjEquiv (hJ := hJ) N k.val (φ k)).hom = (e.inv.hom k).hom :=
-    (congrArg Iso.hom (Equiv.apply_symm_apply _ _)).trans
-      (congrArg InducedCategory.Hom.hom (Pseudofunctor.DescentData.isoApp_inv e k))
+      (frameSheafObjEquiv (hJ := hJ) N k.val (φ k)).hom = (e.inv.hom k).hom := by
+    refine (congrArg Iso.hom (Equiv.apply_symm_apply _ _)).trans ?_
+    rw [Iso.symm_hom]
+    -- The goal is now `(ι.mapIso (isoApp e k)).inv = (e.inv.hom k).hom`, whose left side is
+    -- `(isoApp e k).inv.hom` by `Functor.mapIso_inv` and `ObjectProperty.ι_map` (both `rfl`).
+    -- These cannot be rewritten with `rw`: the type of `e` applies `toDescentData` to objects of
+    -- `QuasicoherentSheaf S`, which are objects of `qcohPseudofunctor.obj ⟨op S⟩` only after
+    -- unfolding, so the rewritten target is not type-correct at the transparency `rw` checks.
+    -- We therefore close it with `isoApp_inv`, up to these definitional unfoldings.
+    exact congrArg InducedCategory.Hom.hom (Pseudofunctor.DescentData.isoApp_inv e k)
   -- Multiplication by the unit and by its inverse cancel, whatever the module is written as.
   have hcancel {A B : Z.left.Modules} (g : A ⟶ B) :
       globalSectionsSmul A ↑(torsorUnit P b a)⁻¹ ≫ globalSectionsSmul A ↑(torsorUnit P b a) ≫ g =
