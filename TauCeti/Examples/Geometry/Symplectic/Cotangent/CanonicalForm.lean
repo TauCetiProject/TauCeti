@@ -212,9 +212,10 @@ theorem not_isHamiltonianVectorField_two_smul_symplecticForm_momentum :
   rw [eval₂_two_smul_symplecticForm_partialQ_partialP, mvfderiv_momentum_partialP] at h₁
   norm_num at h₁
 
-/-- **The chart identity singles out the canonical form.** The symplectic form `2 dq ∧ dp` is not
-the linear form `TauCeti.strongDualCotangentSymplecticForm` in every preferred chart of `T*ℝ`,
-unlike the canonical form (`TauCeti.CotangentBundle.inChartAt_symplecticForm_apply`). -/
+/-- **`2 dq ∧ dp` fails the chart identity of the canonical form.** The symplectic form
+`2 dq ∧ dp` is not the linear form `TauCeti.strongDualCotangentSymplecticForm` in every preferred
+chart of `T*ℝ`, unlike the canonical form
+(`TauCeti.CotangentBundle.inChartAt_symplecticForm_apply`). -/
 theorem not_forall_inChartAt_two_smul_symplecticForm_apply :
     ¬ ∀ (z₀ : CotangentBundle 𝓘(ℝ) ℝ) (w : ℝ × (ℝ →L[ℝ] ℝ)),
       w ∈ (extChartAt (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) z₀).target →
