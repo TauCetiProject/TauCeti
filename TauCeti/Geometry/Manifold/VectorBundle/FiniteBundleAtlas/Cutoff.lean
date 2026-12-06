@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Section.TestFunction
 
@@ -25,10 +26,17 @@ base sets of the trivializations. This file provides two families of them.
   smooth function `χ` supported in the base set and equal to `1` on the chart domain
   (`TauCeti.FiniteBundleAtlas.exists_cutoff_eq_one`).
 
+For a complex vector bundle over a manifold modelled on `ℝⁿ`, where the smooth function `ρ` equals
+`1` the reading `ψ · (ρ ℓ(t s) ∘ e⁻¹)` of a section `s` in a chart of `A` is `ψ` times `ℓ` of the
+chart coordinates of `s`
+(`TauCeti.FiniteBundleAtlas.cutoffPushforwardSchwartz_cutoffFrameCoeff_apply`).
+
 ## Main results
 
 * `TauCeti.FiniteBundleAtlas.exists_cutoffs`: cutoffs adding up to `1`, from a partition of unity.
 * `TauCeti.FiniteBundleAtlas.exists_cutoff_eq_one`: a cutoff equal to `1` on a chart image.
+* `TauCeti.FiniteBundleAtlas.cutoffPushforwardSchwartz_cutoffFrameCoeff_apply`: a cut-off chart
+  reading of a section, where the cutoff on the base equals `1`.
 -/
 
 public section
@@ -96,6 +104,35 @@ theorem exists_cutoff_eq_one (i : Fin A.n) :
   refine ⟨φ, ⟨θ, hθ⟩, fun y hy ↦ ?_, hθs.trans inter_subset_right, h1⟩
   obtain ⟨x, hx, rfl⟩ := A.mem_image.1 hy
   exact (hφ x (A.dom_subset_chart_source i hx)).trans (h1 x hx)
+
+end FiniteBundleAtlas
+
+/-! ### Cut-off chart readings of sections -/
+
+namespace FiniteBundleAtlas
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, AddCommGroup (E x)]
+  [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
+  [VectorBundle ℝ V E] [VectorBundle ℂ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  (A : FiniteBundleAtlas (CoordinateSpace n) M V E)
+
+/-- Where the smooth function `ρ` equals `1`, the reading `ψ · (ρ ℓ(t s) ∘ e⁻¹)` of a section `s`
+in chart `i` of `A` is `ψ` times `ℓ` of the chart coordinates of `s`. -/
+theorem cutoffPushforwardSchwartz_cutoffFrameCoeff_apply (i : Fin A.n)
+    (ψ : 𝓓(⟨(A.chart i).target, (A.chart i).open_target⟩, ℝ))
+    {ρ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯} (hρ : tsupport ρ ⊆ (A.triv i).baseSet)
+    (ℓ : V →L[ℂ] ℂ) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) {y : CoordinateSpace n}
+    (hy : ρ ((A.chart i).symm y) = 1) :
+    (A.chart i).cutoffPushforwardSchwartz (IsManifold.chart_mem_maximalAtlas _) ψ
+        ((A.triv i).cutoffFrameCoeff ρ hρ ℓ u) y = ψ y • ℓ (A.coord i u y) := by
+  have hb : (A.chart i).symm y ∈ (A.triv i).baseSet :=
+    hρ (subset_tsupport _ (by rw [Function.mem_support, hy]; exact one_ne_zero))
+  rw [OpenPartialHomeomorph.cutoffPushforwardSchwartz_apply,
+    Bundle.Trivialization.cutoffFrameCoeff_apply, hy, one_smul,
+    Bundle.Trivialization.continuousLinearMapAt_apply_of_mem ℂ _ hb, coord_def]
 
 end FiniteBundleAtlas
 

@@ -47,6 +47,9 @@ algebraic operators with the classical differential operators of analysis.
   operators of order at most `m` are exactly the coordinate expressions of order `m`.
 * `Module.Basis.coordinateOperator_eq_zero_iff`: the coefficients of a coordinate expression of
   order `m` are unique.
+* `TauCeti.coordinateCoeff_apply_eq_of_forall_apply_eq`: the coefficients at a point only depend
+  on the values of the operator at that point, which lets the coordinate expressions of an
+  operator on a manifold in different chart compressions be glued.
 * `TauCeti.tsupport_coordinateOperator_apply_subset`: coordinate expressions do not enlarge
   supports. For general differential operators on a manifold this is
   `TauCeti.tsupport_differentialOperators_apply_subset`.
@@ -135,6 +138,21 @@ theorem coordinateOperator_eq_zero_iff {m : ℕ} {c : (ι → ℕ) → C^∞⟮�
     ContMDiffMap.eq_zero_of_forall_mem_ker_evalAlgHom_smul_top
 
 end Module.Basis
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The coordinate coefficients `TauCeti.coordinateCoeff u D` of an operator `D` on `C^∞(E)` at a
+point `z` only depend on the values of `D` at `z`. -/
+theorem coordinateCoeff_apply_eq_of_forall_apply_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (u : ι → C^∞⟮𝓘(ℝ, E), E; ℝ⟯) {D D' : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, E), E; ℝ⟯} {z : E}
+    (h : ∀ g, D g z = D' g z) (α : ι → ℕ) :
+    coordinateCoeff u D α z = coordinateCoeff u D' α z := by
+  simp only [coordinateCoeff_def, ContMDiffMap.coe_smul, ContMDiffMap.coe_sum, Pi.smul_apply,
+    Finset.sum_apply, smul_eq_mul, ContMDiffMap.coe_mul, Pi.mul_apply, h]
+
+end TauCeti
 
 /-! ### Differential operators do not enlarge supports -/
 
