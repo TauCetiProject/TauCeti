@@ -155,8 +155,7 @@ theorem map_zmod_prod_eq_map_zmod_prod_iff {ι : Type*} {s : Finset ι} {m : ι 
   simp only [key]
   refine ⟨fun h i hi ↦ (Nat.cast_dvd_cast (Finset.dvd_prod_of_mem m hi)).trans h, fun h ↦ ?_⟩
   push_cast
-  exact Finset.prod_dvd_of_coprime (fun i hi j hj hij ↦
-    (Nat.isCoprime_iff_coprime.mpr (hm hi hj hij)).map (Int.castRingHom ℤ[X])) h
+  exact Finset.prod_dvd_of_coprime (fun i hi j hj hij ↦ (hm hi hj hij).cast) h
 
 /-- **Bounded reconstruction from several reductions.** If every coefficient of the integer
 polynomials `P` and `Q` has absolute value at most `B`, and `P` and `Q` have the same reduction
