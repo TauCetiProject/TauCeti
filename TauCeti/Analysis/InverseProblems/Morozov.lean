@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InverseProblems.Tikhonov
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.Minimal
 
 /-!
 # Morozov's discrepancy principle
@@ -22,8 +23,9 @@ satisfies `α (‖y‖ - δ) ≤ ‖K‖² δ`.
 For an exact solution `x†` and data `yᵟ` with `‖yᵟ - K x†‖ ≤ δ`, the element `x†` itself has
 discrepancy at most `δ`, so the minimum norm solution `x` has `‖x‖ ≤ ‖x†‖`. This gives the
 error estimate `‖x - x†‖² ≤ 2 ‖x - x†‖ ‖x† - K* w‖ + 4 δ ‖w‖` for every `w`; for `x† = K* z` the
-error is at most `2 √(‖z‖ δ)`, and for `x†` orthogonal to the kernel of `K`, which is the closure
-of the range of `K*`, the error tends to `0` with `δ`, uniformly over the data.
+error is at most `2 √(‖z‖ δ)`. For `x†` in the orthogonal complement of the kernel of `K`, which
+is the closure of the range of `K*` (`(ker K)ᗮ = closure (range K*)`), the error tends to `0` with
+`δ`, uniformly over the data.
 
 ## Main definitions
 
@@ -34,7 +36,7 @@ of the range of `K*`, the error tends to `0` with `δ`, uniformly over the data.
 
 * `TauCeti.existsUnique_isMinNormDiscrepancySolution`: existence and uniqueness, and the
   solution is `0` exactly when `‖y‖ ≤ δ`.
-* `TauCeti.IsMinNormDiscrepancySolution.eq`: uniqueness.
+* `TauCeti.IsMinNormDiscrepancySolution.unique`: uniqueness.
 * `TauCeti.isMinNormDiscrepancySolution_tikhonov`: a Tikhonov solution with residual `δ` is the
   minimum norm solution with discrepancy `δ`.
 * `TauCeti.exists_morozov_parameter`: Morozov's discrepancy principle.
@@ -83,15 +85,16 @@ theorem isMinNormDiscrepancySolution_zero_iff {y : Y} {δ : ℝ} :
 
 end Normed
 
-variable {𝕜 X Y : Type*} [RCLike 𝕜]
-  [NormedAddCommGroup X] [InnerProductSpace 𝕜 X] [NormedAddCommGroup Y] [InnerProductSpace 𝕜 Y]
+section Uniqueness
 
-/-- **Uniqueness of the minimum norm solution with discrepancy `δ`.** The admissible set is
-convex, so the midpoint of two minimum norm solutions is admissible, and the parallelogram law
-forces them to be equal. -/
-theorem IsMinNormDiscrepancySolution.eq {K : X →L[𝕜] Y} {y : Y} {δ : ℝ} {x₁ x₂ : X}
+variable {𝕜 X Y : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup X] [InnerProductSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+
+/-- **Uniqueness of the minimum norm solution with discrepancy `δ`.** -/
+theorem IsMinNormDiscrepancySolution.unique {K : X →L[𝕜] Y} {y : Y} {δ : ℝ} {x₁ x₂ : X}
     (h₁ : IsMinNormDiscrepancySolution K y δ x₁) (h₂ : IsMinNormDiscrepancySolution K y δ x₂) :
     x₁ = x₂ := by
+  -- The midpoint of `x₁` and `x₂` is admissible, so the parallelogram law forces `x₁ = x₂`.
   have hn : ‖x₁‖ = ‖x₂‖ := (h₁.2 x₂ h₂.1).antisymm (h₂.2 x₁ h₁.1)
   have hmid : ‖K ((2 : 𝕜)⁻¹ • (x₁ + x₂)) - y‖ ≤ δ := by
     have he : K ((2 : 𝕜)⁻¹ • (x₁ + x₂)) - y = (2 : 𝕜)⁻¹ • ((K x₁ - y) + (K x₂ - y)) := by
@@ -106,57 +109,47 @@ theorem IsMinNormDiscrepancySolution.eq {K : X →L[𝕜] Y} {y : Y} {δ : ℝ} 
     nlinarith [norm_nonneg x₁, norm_nonneg (x₁ + x₂)]
   exact sub_eq_zero.1 (norm_eq_zero.1 (by nlinarith [norm_nonneg (x₁ - x₂)]))
 
-variable [CompleteSpace X] (K : X →L[𝕜] Y)
-
 /-- **Existence and uniqueness of the minimum norm solution with discrepancy `δ`**: if some
 element has discrepancy at most `δ`, there is exactly one minimum norm solution, and it is `0`
-exactly when `‖y‖ ≤ δ`. It is the element of least norm of the nonempty closed convex set
-`{x | ‖K x - y‖ ≤ δ}`. -/
-theorem existsUnique_isMinNormDiscrepancySolution {y : Y} {δ : ℝ}
-    (hne : ∃ x, ‖K x - y‖ ≤ δ) :
+exactly when `‖y‖ ≤ δ`. -/
+theorem existsUnique_isMinNormDiscrepancySolution [CompleteSpace X] (K : X →L[𝕜] Y) {y : Y}
+    {δ : ℝ} (hne : ∃ x, ‖K x - y‖ ≤ δ) :
     (∃! x, IsMinNormDiscrepancySolution K y δ x) ∧
       (IsMinNormDiscrepancySolution K y δ 0 ↔ ‖y‖ ≤ δ) := by
   refine ⟨?_, isMinNormDiscrepancySolution_zero_iff K⟩
-  let : InnerProductSpace ℝ X := InnerProductSpace.rclikeToReal 𝕜 X
-  set S : Set X := {x | ‖K x - y‖ ≤ δ}
-  have hS : IsClosed S := isClosed_le (by fun_prop) continuous_const
-  have hconv : Convex ℝ S := by
-    intro x₁ h₁ x₂ h₂ a b ha hb hab
-    -- The real scalar action on `X` is the restriction of the `𝕜`-action.
-    have he : K (a • x₁ + b • x₂) - y = (a : 𝕜) • (K x₁ - y) + (b : 𝕜) • (K x₂ - y) := by
-      change K ((a : 𝕜) • x₁ + (b : 𝕜) • x₂) - y = _
-      obtain rfl : b = 1 - a := by linarith
-      simp only [map_add, map_smul, RCLike.ofReal_sub, RCLike.ofReal_one]
-      module
-    simp only [S, Set.mem_ofPred_eq] at h₁ h₂ ⊢
-    rw [he]
-    refine (norm_add_le _ _).trans ?_
-    rw [norm_smul, norm_smul, RCLike.norm_ofReal, RCLike.norm_ofReal, abs_of_nonneg ha,
-      abs_of_nonneg hb]
-    have hδ : δ = a * δ + b * δ := by rw [← add_mul, hab, one_mul]
-    nlinarith [mul_le_mul_of_nonneg_left h₁ ha, mul_le_mul_of_nonneg_left h₂ hb]
+  -- The solution is the element of least norm of the nonempty closed set `K ⁻¹' closedBall y δ`,
+  -- which is convex for the real scalar actions restricted from `𝕜`.
+  let : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
+  have : IsScalarTower ℝ 𝕜 X := IsScalarTower.restrictScalars ℝ 𝕜 X
+  let : NormedSpace ℝ Y := NormedSpace.restrictScalars ℝ 𝕜 Y
+  have : IsScalarTower ℝ 𝕜 Y := IsScalarTower.restrictScalars ℝ 𝕜 Y
+  have hmem {x : X} : x ∈ K ⁻¹' Metric.closedBall y δ ↔ ‖K x - y‖ ≤ δ := by
+    rw [Set.mem_preimage, Metric.mem_closedBall, dist_eq_norm]
   obtain ⟨x₀, hx₀⟩ := hne
-  obtain ⟨x, hx, hmin⟩ := exists_norm_eq_iInf_of_complete_convex ⟨x₀, hx₀⟩ hS.isComplete hconv 0
-  have hsol : IsMinNormDiscrepancySolution K y δ x := by
-    refine ⟨hx, fun z hz ↦ ?_⟩
-    have := ciInf_le ⟨0, Set.forall_mem_range.2 fun w : S ↦ norm_nonneg (0 - (w : X))⟩
-      (⟨z, hz⟩ : S)
-    simp only [zero_sub, norm_neg] at this hmin
-    exact hmin ▸ this
-  exact ⟨x, hsol, fun x' hx' ↦ hx'.eq hsol⟩
+  obtain ⟨x, hx, hmin⟩ := exists_mem_forall_norm_le_of_isComplete_convex 𝕜
+    ⟨x₀, hmem.2 hx₀⟩ (Metric.isClosed_closedBall.preimage K.continuous).isComplete
+    ((convex_closedBall y δ).linear_preimage ((K : X →ₗ[𝕜] Y).restrictScalars ℝ))
+  have hsol : IsMinNormDiscrepancySolution K y δ x :=
+    ⟨hmem.1 hx, fun z hz ↦ hmin z (hmem.2 hz)⟩
+  exact ⟨x, hsol, fun x' hx' ↦ hx'.unique hsol⟩
 
-variable [CompleteSpace Y]
+end Uniqueness
 
-/-- For `α ≥ 0`, the Tikhonov solution whose residual `‖K R_α y - y‖` equals `δ` is the minimum
-norm solution with discrepancy `δ`: the Tikhonov functional `‖K v - y‖² + α ‖v‖²` is least at
-`R_α y`. For `α = 0` and invertible `K* K`, the only element with discrepancy `δ` is `R_0 y`. -/
+variable {𝕜 X Y : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup X] [InnerProductSpace 𝕜 X] [CompleteSpace X]
+  [NormedAddCommGroup Y] [InnerProductSpace 𝕜 Y] [CompleteSpace Y] (K : X →L[𝕜] Y)
+
+/-- For `α ≥ 0`, the Tikhonov solution `R_α y` whose residual `‖K R_α y - y‖` equals `δ` is the
+minimum norm solution with discrepancy `δ`. -/
 theorem isMinNormDiscrepancySolution_tikhonov {α : ℝ} (hα : 0 ≤ α) {y : Y} {δ : ℝ}
     (hres : ‖K (tikhonov K α y) - y‖ = δ) :
     IsMinNormDiscrepancySolution K y δ (tikhonov K α y) := by
   refine ⟨hres.le, fun z hz ↦ ?_⟩
+  -- If `α I + K* K` is not invertible, then `R_α y = 0`.
   by_cases hA : IsUnit ((α : 𝕜) • (1 : X →L[𝕜] X) + adjoint K ∘L K)
   swap
   · simp [tikhonov_def, Ring.inverse_non_unit _ hA]
+  -- Otherwise the Tikhonov functional `‖K v - y‖² + α ‖v‖²` is least at `R_α y`.
   have hx := smul_tikhonov_add_adjoint_apply K hA y
   have h := K.norm_sub_sq_add_mul_norm_sq_eq hx z
   rw [hres] at h
@@ -174,15 +167,16 @@ theorem isMinNormDiscrepancySolution_tikhonov {α : ℝ} (hα : 0 ≤ α) {y : Y
 
 /-- **Morozov's discrepancy principle**: for dense range and `‖y‖ > δ > 0`, the minimum norm
 solution with discrepancy `δ` is the Tikhonov solution for a parameter `α > 0` with residual
-exactly `δ`, and `α (‖y‖ - δ) ≤ ‖K‖² δ`. The residual `α ↦ ‖K R_α y - y‖` is continuous; it is
-below `δ` for small `α` by dense range and above `δ` for large `α`. -/
+exactly `δ`, and `α (‖y‖ - δ) ≤ ‖K‖² δ`. -/
 theorem exists_morozov_parameter (hK : DenseRange K) {y : Y} {δ : ℝ} (hδ : 0 < δ)
     (hy : δ < ‖y‖) {x : X} (hx : IsMinNormDiscrepancySolution K y δ x) :
     ∃ α > 0, x = tikhonov K α y ∧ ‖K x - y‖ = δ ∧ α * (‖y‖ - δ) ≤ ‖K‖ ^ 2 * δ := by
+  -- The residual `d α` is continuous, at most `δ` for a small `α₀` and at least `δ` for a large
+  -- `β`, so it equals `δ` in between.
   set d : ℝ → ℝ := fun α ↦ ‖K (tikhonov K α y) - y‖
   have hd : ContinuousOn d (Set.Ioi 0) :=
-    ((K.continuous.comp_continuousOn (continuousOn_tikhonov_apply K y)).sub
-      continuousOn_const).norm
+    ((K.continuous.comp_continuousOn
+      ((continuousOn_tikhonov K).clm_apply continuousOn_const)).sub continuousOn_const).norm
   -- A parameter `α₀` with residual at most `δ`, from a point `z` with `‖K z - y‖ < δ`.
   obtain ⟨_, ⟨z, rfl⟩, hz⟩ := Metric.mem_closure_iff.1 (hK y) δ hδ
   rw [dist_comm, dist_eq_norm] at hz
@@ -207,33 +201,19 @@ theorem exists_morozov_parameter (hK : DenseRange K) {y : Y} {δ : ℝ} (hδ : 0
   obtain ⟨α, hαI, hdα⟩ := intermediate_value_Icc (le_max_left _ _)
     (hd.mono fun a ha ↦ hα₀.trans_le ha.1) ⟨hdα₀, hdβ⟩
   have hα : 0 < α := hα₀.trans_le hαI.1
-  have hxα : x = tikhonov K α y := hx.eq (isMinNormDiscrepancySolution_tikhonov K hα.le hdα)
+  have hres : ‖K (tikhonov K α y) - y‖ = δ := hdα
+  have hxα : x = tikhonov K α y := hx.unique (isMinNormDiscrepancySolution_tikhonov K hα.le hres)
   subst hxα
-  refine ⟨α, hα, rfl, hdα, ?_⟩
-  -- The parameter bound, from `α R_α y = K* (y - K R_α y)` and `‖y‖ - δ ≤ ‖K‖ ‖R_α y‖`.
-  have hA := K.isPositive_adjoint_comp_self.isUnit_smul_one_add hα
-  have hnormal : (α : 𝕜) • tikhonov K α y = adjoint K (y - K (tikhonov K α y)) := by
-    rw [map_sub, ← smul_tikhonov_add_adjoint_apply K hA y, add_sub_cancel_right]
-  have hop := (adjoint K).le_opNorm (y - K (tikhonov K α y))
-  rw [← hnormal, norm_smul, RCLike.norm_ofReal, abs_of_pos hα, LinearIsometryEquiv.norm_map,
-    norm_sub_rev] at hop
-  have hlow : ‖y‖ - δ ≤ ‖K‖ * ‖tikhonov K α y‖ := by
-    have := norm_sub_norm_le y (K (tikhonov K α y))
-    rw [norm_sub_rev] at this
-    linarith [K.le_opNorm (tikhonov K α y), hdα]
-  calc α * (‖y‖ - δ) ≤ ‖K‖ * (α * ‖tikhonov K α y‖) := by
-        nlinarith [mul_le_mul_of_nonneg_left hlow hα.le]
-    _ ≤ ‖K‖ * (‖K‖ * δ) := mul_le_mul_of_nonneg_left (hdα ▸ hop) (norm_nonneg _)
-    _ = ‖K‖ ^ 2 * δ := by ring
-
+  refine ⟨α, hα, rfl, hres, ?_⟩
+  simpa only [hres] using mul_sub_norm_tikhonov_sub_le K α y
 
 /-- **The error estimate of the discrepancy principle.** If `x†` has discrepancy at most `δ` for
 the data `yᵟ`, the minimum norm solution `x` with discrepancy `δ` satisfies
-`‖x - x†‖² ≤ 2 ‖x - x†‖ ‖x† - K* w‖ + 4 δ ‖w‖` for every `w`. It comes from `‖x‖ ≤ ‖x†‖`, which
-gives `‖x - x†‖² ≤ 2 re ⟪x† - x, x†⟫`, and from `‖K x† - K x‖ ≤ 2 δ`. -/
+`‖x - x†‖² ≤ 2 ‖x - x†‖ ‖x† - K* w‖ + 4 δ ‖w‖` for every `w`. -/
 theorem IsMinNormDiscrepancySolution.norm_sub_sq_le {K : X →L[𝕜] Y} {xd : X} {δ : ℝ} {yδ : Y}
     (hyδ : ‖yδ - K xd‖ ≤ δ) {x : X} (hx : IsMinNormDiscrepancySolution K yδ δ x) (w : Y) :
     ‖x - xd‖ ^ 2 ≤ 2 * ‖x - xd‖ * ‖xd - adjoint K w‖ + 4 * δ * ‖w‖ := by
+  -- `‖x‖ ≤ ‖x†‖` gives `‖x - x†‖² ≤ 2 re ⟪x† - x, x†⟫`, and `‖K x† - K x‖ ≤ 2 δ`.
   have hn : ‖x‖ ^ 2 ≤ ‖xd‖ ^ 2 :=
     pow_le_pow_left₀ (norm_nonneg _) (hx.2 xd (by rwa [norm_sub_rev])) 2
   have h1 : ‖x - xd‖ ^ 2 ≤ 2 * RCLike.re ⟪xd - x, xd⟫_𝕜 := by
@@ -268,13 +248,14 @@ theorem norm_sub_le_of_isMinNormDiscrepancySolution {xd : X} {z : Y} (hz : xd = 
 
 /-- **Regularity of the discrepancy principle**: the minimum norm solutions with discrepancy `δ`
 for data `yᵟ` with `‖yᵟ - K x†‖ ≤ δ` converge to `x†`, uniformly over the data, when `x†` is
-orthogonal to the kernel. Such `x†` lies in the closure of the range of `K*`, so it is close to
-some `K* w`, and the error estimate applies. -/
+orthogonal to the kernel. -/
 theorem tendsto_isMinNormDiscrepancySolution {xd : X}
     (hxd : xd ∈ (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ) :
     ∀ ε > 0, ∃ δ₀ > 0, ∀ δ, 0 < δ → δ < δ₀ → ∀ (yδ : Y) (x : X), ‖yδ - K xd‖ ≤ δ →
       IsMinNormDiscrepancySolution K yδ δ x → ‖x - xd‖ < ε := by
   intro ε hε
+  -- `x†` lies in the closure of the range of `K*`, so it is close to some `K* w`, and the error
+  -- estimate applies.
   rw [K.orthogonal_ker, ← SetLike.mem_coe, Submodule.topologicalClosure_coe,
     Metric.mem_closure_iff] at hxd
   set η := ε ^ 2 / (8 * (‖xd‖ + 1))
