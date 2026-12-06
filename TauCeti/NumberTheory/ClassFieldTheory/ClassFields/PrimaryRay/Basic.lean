@@ -141,7 +141,7 @@ theorem finrank_primaryRayClassField_one_primaryRayClassField (𝔪 : Modulus K)
   exact finrank_primaryRayClassField_primaryRayClassField (Modulus.one_dvd 𝔪) p
 
 /-- The degree above the primary ray field is prime to `p`. -/
-theorem not_dvd_finrank_over_primaryRayClassField (𝔪 : Modulus K) {p : ℕ} (hp : p.Prime)
+theorem not_dvd_finrank_primaryRayClassField_rayClassField (𝔪 : Modulus K) {p : ℕ} (hp : p.Prime)
     [Algebra (primaryRayClassField 𝔪 p) (rayClassField 𝔪)]
     [IsScalarTower K (primaryRayClassField 𝔪 p) (rayClassField 𝔪)] :
     ¬ p ∣ Module.finrank (primaryRayClassField 𝔪 p) (rayClassField 𝔪) := by

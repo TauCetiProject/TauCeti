@@ -34,7 +34,7 @@ This file reads the relative Galois theory of `rayClassField 𝔫 / rayClassFiel
   `residueUnitsQuotientEquivKerRayClassToClassGroup` gives the residue-unit quotient presentation
   `residueUnitsQuotientArtinEquiv` of `Gal(rayClassField 𝔪 / hilbertClassField K)`.
   At a prime modulus this group is cyclic
-  (`isCyclic_rayClassField_over_hilbertClassField`).
+  (`isCyclic_hilbertClassField_rayClassField`).
 * Consequently `[rayClassField 𝔫 : rayClassField 𝔪] = #(classMap h).ker`
   (`finrank_rayClassField_rayClassField`), `[rayClassField 𝔪 : hilbertClassField K]` satisfies the
   relative ray class degree formula (`finrank_hilbertClassField_rayClassField_mul_index`),
@@ -202,7 +202,7 @@ theorem residueUnitsQuotientArtinEquiv_mk_apply {𝔪 : Modulus K} (h : 𝔪.inf
 
 /-- The ray extension of a purely finite prime modulus over the Hilbert class field is cyclic.
 This follows from reciprocity on the quotient of the cyclic residue-unit group by global units. -/
-theorem isCyclic_rayClassField_over_hilbertClassField {𝔪 : Modulus K}
+theorem isCyclic_hilbertClassField_rayClassField {𝔪 : Modulus K}
     (hprime : 𝔪.finitePart.IsPrime) (hempty : 𝔪.infinitePart = ∅)
     [Algebra (hilbertClassField K) (rayClassField 𝔪)]
     [IsScalarTower K (hilbertClassField K) (rayClassField 𝔪)] :

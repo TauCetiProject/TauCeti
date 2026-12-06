@@ -72,10 +72,9 @@ private theorem not_dvd_card_ker_primaryRayRestriction (hp : p.Prime) :
   rw [MonoidHom.comap_ker] at hd
   rw [AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom K
     (primaryRayClassField 𝔪 p) (rayClassField 𝔪) |>.symm,
-    ← Subgroup.map_top, Subgroup.card_map_of_injective
-      (AlgEquiv.restrictScalarsHom_injective K), Subgroup.card_top,
-    IsGalois.card_aut_eq_finrank] at hd
-  exact fun h ↦ not_dvd_finrank_over_primaryRayClassField 𝔪 hp
+    TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup,
+    TauCeti.natCard_embeddingSubgroup] at hd
+  exact fun h ↦ not_dvd_finrank_primaryRayClassField_rayClassField 𝔪 hp
     (h.trans (by simpa only [primaryRayRestriction] using hd))
 
 /-- The image of restriction has order equal to the `p`-part of the relative ray degree. -/
@@ -99,7 +98,7 @@ end Restriction
 
 /-- For a purely finite prime modulus, the relative primary ray Galois group is cyclic.
 This holds for every compatible algebra structure on the relative extension. -/
-theorem isCyclic_primaryRayClassField_over_primaryRayClassField_one {𝔪 : Modulus K}
+theorem isCyclic_primaryRayClassField_one_primaryRayClassField {𝔪 : Modulus K}
     (hprime : 𝔪.finitePart.IsPrime) (hempty : 𝔪.infinitePart = ∅) {p : ℕ}
     [Algebra (primaryRayClassField (Modulus.one K) p) (primaryRayClassField 𝔪 p)]
     [IsScalarTower K (primaryRayClassField (Modulus.one K) p) (primaryRayClassField 𝔪 p)] :
@@ -142,11 +141,10 @@ theorem isCyclic_primaryRayClassField_over_primaryRayClassField_one {𝔪 : Modu
     rw [hx, σ.commutes]
   have hcard : Nat.card f.range = Nat.card s.range := by
     rw [card_range_primaryRayRestriction 𝔪 hp,
-      ← Subgroup.map_top, Subgroup.card_map_of_injective
-        (AlgEquiv.restrictScalarsHom_injective K), Subgroup.card_top,
-      IsGalois.card_aut_eq_finrank, finrank_primaryRayClassField_one_primaryRayClassField]
+      TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup,
+      TauCeti.natCard_embeddingSubgroup, finrank_primaryRayClassField_one_primaryRayClassField]
   have heq := Subgroup.eq_of_le_of_card_ge hle hcard.ge
-  have : IsCyclic Gal(E/H) := isCyclic_rayClassField_over_hilbertClassField hprime hempty
+  have : IsCyclic Gal(E/H) := isCyclic_hilbertClassField_rayClassField hprime hempty
   have : IsCyclic s.range := heq ▸ isCyclic_of_surjective f.rangeRestrict f.rangeRestrict_surjective
   exact (MonoidHom.ofInjective (AlgEquiv.restrictScalarsHom_injective K
     (S := Q) (A := P))).isCyclic.mpr inferInstance
