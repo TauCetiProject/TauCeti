@@ -10,6 +10,8 @@ public import TauCeti.Dynamics.PeriodicPts.PeriodDoubling
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Bifurcation.TwistSign
 public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Weight
 
+import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
+
 /-!
 # Period doubling of orbit tori
 
@@ -22,8 +24,10 @@ count of embedded tori is invariant under the bifurcations of a generic path. In
 doubling* the sign of the character `ι` reverses and a torus in twice the class appears, and the
 count is unchanged when the new torus carries the signs of the double cover defined by `ι`
 (`TauCeti.configurationCount_insert_eq_insert_insert_of_eq_torusWeight_coverTwistSign`, which
-takes these signs as hypotheses). This file derives them for orbit tori from the dynamics of the
-return maps, by Taubes's finite-dimensional reduction to the fixed points of the plane maps.
+takes these signs as hypotheses). This file derives them for orbit tori from the fixed-point index
+of the plane return maps, assuming the finite-dimensional reduction that identifies the tori near
+the bifurcation with those fixed points (not formalized here): the weights of the tori are
+hypotheses, required to be the labels that the return maps prescribe.
 
 Along a homotopy `φ_τ` of plane maps undergoing a period doubling
 (`ContinuousMap.Homotopy.IsPeriodDoubling`), a fixed point `p₀` of `φ₀` with return map `P₀`
@@ -41,7 +45,7 @@ appears, with return map `Q = D₂ D₁` the derivative of `φ₁²` at `q`. The
   because the sign characters of the double cover that are restrictions are nontrivial on `S¹`.
   The condition on `det (1 + Q)` is not implied by the index; it holds close to the bifurcation,
   since `Q` is then close to `P²` for a return map `P` with eigenvalue `-1`, and
-  `det (1 + P²) = 4` (`TauCeti.eventually_zero_lt_det_one_add_of_det_one_add_eq_zero`).
+  `det (1 + P²) = 4` (`TauCeti.eventually_det_one_add_pos_of_det_one_add_eq_zero`).
 
 Together, the weighted count is unchanged when the torus of `p₀` is replaced by the tori of `p₁` and
 of `{q, φ₁ q}`, all with the labels that their return maps prescribe
@@ -60,7 +64,7 @@ operators of the orbit tori is a separate comparison.
   through the eigenvalue `-1`.
 * `TauCeti.torusWeight_coverTwistSign_ker_orbitTorusTwistSign`: the weight of the double cover of
   an orbit torus defined by the character nontrivial on the orbit only.
-* `TauCeti.eventually_zero_lt_det_one_add_of_det_one_add_eq_zero`: `det (1 + Q) > 0` for `Q` close
+* `TauCeti.eventually_det_one_add_pos_of_det_one_add_eq_zero`: `det (1 + Q) > 0` for `Q` close
   to `P²`, when `det P = 1` and `P` has eigenvalue `-1`.
 * `TauCeti.configurationCount_insert_eq_insert_insert_of_isPeriodDoubling`: invariance of the
   count under the period doubling of an orbit torus.
@@ -141,7 +145,7 @@ end Signs
 /-- **The return map of an orbit of period two near a period doubling** has `det (1 + Q) > 0`:
 if `P` has determinant one and eigenvalue `-1`, so that `det (1 + P) = 0`, then
 `det (1 + P²) = (trace P)² = 4`, and `det (1 + Q) > 0` for every `Q` close to `P²`. -/
-theorem eventually_zero_lt_det_one_add_of_det_one_add_eq_zero
+theorem eventually_det_one_add_pos_of_det_one_add_eq_zero
     {P : Matrix (Fin 2) (Fin 2) ℝ} (hdet : P.det = 1) (hP : (1 + P).det = 0) :
     ∀ᶠ Q in 𝓝 (P ^ 2), 0 < (1 + Q).det := by
   have htr : P.trace = -2 := by
@@ -197,15 +201,15 @@ theorem configurationCount_insert_eq_insert_insert_of_isPeriodDoubling
   set ι₀ := prodIntAddMonoidHomEquiv (ZMod 2) (0, 1)
   have hι₀ : ι₀ ≠ 0 := fun h ↦ by simpa [ι₀] using DFunLike.congr_fun h (0, 1)
   -- The signs of the return maps, from the fixed-point index.
-  have h₁ := hΦ.sign_det_one_sub_eq hP₀ hP₁ hP₀' hP₁'
   have h₂ := hΦ.sign_det_one_add_eq_neg hP₀ hP₁ hD₁ hD₂ hP₀' hP₁' hD
   have h₃ := hΦ.sign_det_one_sub_comp_eq hP₀ hP₁ hD₁ hD₂ hP₀' hP₁' hD
-  rw [ContinuousLinearMap.det_one_sub_comp_self] at hP₀'
+  rw [ContinuousLinearMap.det_one_sub_comp_self] at hP₀' hP₁'
+  have h₁ := hΦ.sign_det_one_sub_eq hP₀ hP₁ (left_ne_zero_of_mul hP₀') (left_ne_zero_of_mul hP₁')
   -- Read the determinants and the weights through the matrices of the maps.
-  simp only [ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_sub,
+  simp only [← ContinuousLinearMap.det_toMatrix', ContinuousLinearMap.toLinearMap_sub,
     ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_one,
-    ContinuousLinearMap.toLinearMap_comp, ← LinearMap.det_toMatrix', map_sub, map_add,
-    LinearMap.toMatrix'_one, LinearMap.toMatrix'_comp] at h₁ h₂ h₃ hD' hP₀' hwd
+    ContinuousLinearMap.toLinearMap_comp, map_sub, map_add, LinearMap.toMatrix'_one,
+    LinearMap.toMatrix'_comp] at h₁ h₂ h₃ hD' hP₀' hwd
   rw [← sq] at h₃
   -- The torus of `p₀` is nondegenerate, since `det (1 - P₀) det (1 + P₀) ≠ 0`.
   have ht := (forall_orbitTorusTwistSign_ne_zero_iff _).2 (mul_ne_zero_iff.1 hP₀')

@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Basic
 public import TauCeti.Topology.Algebra.Module.Determinant
 
+import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
+
 /-!
 # The signs of the fixed points at a period doubling
 
@@ -53,7 +55,6 @@ labels of its orbit torus in a period doubling, which
 
 ## Main results
 
-* `ContinuousLinearMap.det_one_sub_comp_self`: `det (1 - f ∘L f) = det (1 - f) * det (1 + f)`.
 * `ContinuousMap.Homotopy.IsPeriodDoubling.setOf_apply_left`,
   `ContinuousMap.Homotopy.IsPeriodDoubling.setOf_apply_right`: the fixed points of `φ₀` and `φ₁`
   in `U` are `p₀` and `p₁`.
@@ -78,21 +79,6 @@ labels of its orbit torus in a period doubling, which
 public section
 
 open Set TopologicalSpace
-
-namespace ContinuousLinearMap
-
-variable {R M : Type*} [CommRing R] [TopologicalSpace M] [AddCommGroup M] [IsTopologicalAddGroup M]
-  [Module R M]
-
-/-- The determinant of `1 - f ∘L f` is `det (1 - f) * det (1 + f)`, by the factorization
-`1 - f ∘L f = (1 - f) ∘L (1 + f)`. -/
-theorem det_one_sub_comp_self (f : M →L[R] M) :
-    (1 - f ∘L f).det = (1 - f).det * (1 + f).det := by
-  rw [← det_comp, ← mul_def, ← mul_def]
-  congr 1
-  noncomm_ring
-
-end ContinuousLinearMap
 
 namespace ContinuousMap.Homotopy
 
@@ -183,33 +169,12 @@ namespace IsPeriodDoubling
 variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {φ₀ φ₁ : C(E, E)} {H : φ₀.Homotopy φ₁} {U : Opens E} {p₀ p₁ q : E}
 
-/-- The inclusion of `U` into `E`, as a continuous map on the subtype of the open set `U` (unlike
-`ContinuousMap.subtypeVal`, whose source is the subtype of the set `↑U`, so that its simp lemma
-does not apply to points of `U`). -/
-private def incl (U : Opens E) : C(U, E) :=
-  ⟨Subtype.val, continuous_subtypeVal⟩
-
-omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
-@[simp]
-private theorem incl_apply (z : U) : incl U z = z :=
-  (rfl)
-
 /-- The sign arithmetic of a period doubling: if `a b = a b' + 2 c` for nonzero signs, then
 `b' = -b` and `c = a b`. -/
 private theorem signType_aux : ∀ a b b' c : SignType, a ≠ 0 → b ≠ 0 → b' ≠ 0 → c ≠ 0 →
     ((a * b : SignType) : ℤ) = ((a * b' : SignType) : ℤ) + 2 * (c : ℤ) → b' = -b ∧ c = a * b := by
   intro a b b' c
   cases a <;> cases b <;> cases b' <;> cases c <;> decide
-
-/-- The local index of `φ²` at a fixed point `x` with `φ x = y` and `φ y = x` is
-`sign det (1 - B A)`, for derivatives `A` of `φ` at `x` and `B` at `y`. -/
-private theorem localFixedPointIndex_comp_eq {φ : C(E, E)} {x : U} {y : E} (hx : φ x = y)
-    (hy : φ y = x) {A B : E →L[ℝ] E} (hA : HasFDerivAt φ A x) (hB : HasFDerivAt φ B y)
-    (hdet : (1 - B ∘L A).det ≠ 0) :
-    ((φ.comp φ).comp (incl U)).localFixedPointIndex x = SignType.sign (1 - B ∘L A).det := by
-  refine ContinuousMap.localFixedPointIndex_eq_sign_det (φ := φ ∘ φ) ?_ (.of_forall fun _ ↦ rfl)
-    ((hx ▸ hB).comp (x : E) hA) hdet
-  rw [ContinuousMap.comp_apply, ContinuousMap.comp_apply, incl_apply, hx, hy]
 
 /-- **The index identity at a period doubling.** The signs of the fixed points of the second
 iterates satisfy `sign det (1 - P₀²) = sign det (1 - P₁²) + 2 sign det (1 - B A)`, where `P₀` and
@@ -224,14 +189,14 @@ theorem sign_det_one_sub_comp_self_eq_add_two_mul (hH : H.IsPeriodDoubling U p�
   classical
   obtain ⟨hqU, hφqU⟩ := hH.mem_orbit
   obtain ⟨hp₁q, hp₁φq⟩ := hH.ne_and_ne
-  let G := (H.comp H).compContinuousMap (incl U)
+  let G := (H.comp H).compContinuousMap U.subtypeVal
   have hG := ContinuousMap.fixedPointIndex_eq_of_homotopy G hH.isCompact
   -- At `τ = 0` the only fixed point is `p₀`.
-  have h₀ : {z | (φ₀.comp φ₀).comp (incl U) z = z} = {⟨p₀, hH.mem_left⟩} := by
+  have h₀ : {z | (φ₀.comp φ₀).comp U.subtypeVal z = z} = {⟨p₀, hH.mem_left⟩} := by
     ext z
     simpa [Subtype.ext_iff] using Set.ext_iff.1 hH.setOf_left z
   -- At `τ = 1` the fixed points are `p₁`, `q` and `φ₁ q`.
-  have h₁ : {z | (φ₁.comp φ₁).comp (incl U) z = z} =
+  have h₁ : {z | (φ₁.comp φ₁).comp U.subtypeVal z = z} =
       ↑({⟨p₁, hH.mem_right⟩, ⟨q, hqU⟩, ⟨φ₁ q, hφqU⟩} : Finset U) := by
     ext z
     simpa [Subtype.ext_iff] using Set.ext_iff.1 hH.setOf_right z
@@ -242,45 +207,44 @@ theorem sign_det_one_sub_comp_self_eq_add_two_mul (hH : H.IsPeriodDoubling U p�
     Finset.sum_pair (by simpa [Subtype.ext_iff] using hH.apply_ne.symm)] at hG
   -- The local indices, by the chain rule at each fixed point.
   have hBA' : (1 - A ∘L B).det ≠ 0 := by rwa [ContinuousLinearMap.det_one_sub_comp_comm]
-  rw [localFixedPointIndex_comp_eq (x := ⟨p₀, _⟩) hH.apply_left hH.apply_left hP₀
+  rw [localFixedPointIndex_comp_self_eq_sign_det (x := ⟨p₀, _⟩) hH.apply_left hH.apply_left hP₀
       (hH.apply_left.symm ▸ hP₀) hP₀',
-    localFixedPointIndex_comp_eq (x := ⟨p₁, _⟩) hH.apply_right hH.apply_right hP₁
+    localFixedPointIndex_comp_self_eq_sign_det (x := ⟨p₁, _⟩) hH.apply_right hH.apply_right hP₁
       (hH.apply_right.symm ▸ hP₁) hP₁',
-    localFixedPointIndex_comp_eq (x := ⟨q, _⟩) rfl hH.apply_apply hA hB hBA,
-    localFixedPointIndex_comp_eq (x := ⟨φ₁ q, _⟩) hH.apply_apply rfl hB
+    localFixedPointIndex_comp_self_eq_sign_det (x := ⟨q, _⟩) rfl hH.apply_apply hA hB hBA,
+    localFixedPointIndex_comp_self_eq_sign_det (x := ⟨φ₁ q, _⟩) hH.apply_apply rfl hB
       (hH.apply_apply.symm ▸ hA) hBA', ContinuousLinearMap.det_one_sub_comp_comm A B] at hG
   rw [hG]
   ring
 
 /-- **The fixed point keeps the sign of `det (1 - P)`** at a period doubling: the derivatives `P₀`
-and `P₁` of `φ₀` and `φ₁` at their fixed points `p₀` and `p₁`, with `1 - P₀²` and `1 - P₁²`
+and `P₁` of `φ₀` and `φ₁` at their fixed points `p₀` and `p₁`, with `1 - P₀` and `1 - P₁`
 invertible, have `sign det (1 - P₁) = sign det (1 - P₀)`. -/
 theorem sign_det_one_sub_eq (hH : H.IsPeriodDoubling U p₀ p₁ q) {P₀ P₁ : E →L[ℝ] E}
-    (hP₀ : HasFDerivAt φ₀ P₀ p₀) (hP₁ : HasFDerivAt φ₁ P₁ p₁) (hP₀' : (1 - P₀ ∘L P₀).det ≠ 0)
-    (hP₁' : (1 - P₁ ∘L P₁).det ≠ 0) :
+    (hP₀ : HasFDerivAt φ₀ P₀ p₀) (hP₁ : HasFDerivAt φ₁ P₁ p₁) (hP₀' : (1 - P₀).det ≠ 0)
+    (hP₁' : (1 - P₁).det ≠ 0) :
     SignType.sign (1 - P₁).det = SignType.sign (1 - P₀).det := by
-  rw [ContinuousLinearMap.det_one_sub_comp_self] at hP₀' hP₁'
-  let G := H.compContinuousMap (incl U)
+  let G := H.compContinuousMap U.subtypeVal
   -- A fixed point of `φ_τ` is a fixed point of `φ_τ²`, so the fixed set of `G` is compact.
   have hG : IsCompact {p : unitInterval × U | G p = p.2} := by
     refine hH.isCompact.of_isClosed_subset
       (isClosed_eq G.continuous (continuous_subtypeVal.comp continuous_snd)) fun p hp ↦ ?_
-    simp only [Set.mem_ofPred_eq, G, compContinuousMap_apply, incl_apply] at hp ⊢
+    simp only [Set.mem_ofPred_eq, G, compContinuousMap_apply, Opens.subtypeVal_apply] at hp ⊢
     rw [hp, hp]
   have h := ContinuousMap.fixedPointIndex_eq_of_homotopy G hG
   -- The only fixed points are `p₀` at `τ = 0` and `p₁` at `τ = 1`.
-  have h₀ : {z | φ₀.comp (incl U) z = z} = {⟨p₀, hH.mem_left⟩} := by
+  have h₀ : {z | φ₀.comp U.subtypeVal z = z} = {⟨p₀, hH.mem_left⟩} := by
     ext z
     simpa [Subtype.ext_iff] using Set.ext_iff.1 hH.setOf_apply_left z
-  have h₁ : {z | φ₁.comp (incl U) z = z} = {⟨p₁, hH.mem_right⟩} := by
+  have h₁ : {z | φ₁.comp U.subtypeVal z = z} = {⟨p₁, hH.mem_right⟩} := by
     ext z
     simpa [Subtype.ext_iff] using Set.ext_iff.1 hH.setOf_apply_right z
   rw [ContinuousMap.fixedPointIndex_eq_localFixedPointIndex _ h₀,
     ContinuousMap.fixedPointIndex_eq_localFixedPointIndex _ h₁,
     ContinuousMap.localFixedPointIndex_eq_sign_det (φ := φ₀) hH.apply_left
-      (.of_forall fun _ ↦ rfl) hP₀ (left_ne_zero_of_mul hP₀'),
+      (.of_forall fun _ ↦ rfl) hP₀ hP₀',
     ContinuousMap.localFixedPointIndex_eq_sign_det (φ := φ₁) hH.apply_right
-      (.of_forall fun _ ↦ rfl) hP₁ (left_ne_zero_of_mul hP₁')] at h
+      (.of_forall fun _ ↦ rfl) hP₁ hP₁'] at h
   -- Signs are determined by their values in `ℤ`.
   exact (by decide : ∀ a b : SignType, (a : ℤ) = b → a = b) _ _ h.symm
 
@@ -293,8 +257,8 @@ private theorem sign_det_aux (hH : H.IsPeriodDoubling U p₀ p₁ q) {P₀ P₁ 
       SignType.sign (1 - B ∘L A).det =
         SignType.sign (1 - P₀).det * SignType.sign (1 + P₀).det := by
   have h := hH.sign_det_one_sub_comp_self_eq_add_two_mul hP₀ hP₁ hA hB hP₀' hP₁' hBA
-  have ha := hH.sign_det_one_sub_eq hP₀ hP₁ hP₀' hP₁'
   rw [ContinuousLinearMap.det_one_sub_comp_self] at hP₀' hP₁'
+  have ha := hH.sign_det_one_sub_eq hP₀ hP₁ (left_ne_zero_of_mul hP₀') (left_ne_zero_of_mul hP₁')
   simp only [ContinuousLinearMap.det_one_sub_comp_self, sign_mul, ha] at h
   exact signType_aux _ _ _ _ (sign_ne_zero.2 (left_ne_zero_of_mul hP₀'))
     (sign_ne_zero.2 (right_ne_zero_of_mul hP₀')) (sign_ne_zero.2 (right_ne_zero_of_mul hP₁'))

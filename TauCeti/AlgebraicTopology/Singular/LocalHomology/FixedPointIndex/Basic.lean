@@ -85,6 +85,8 @@ opposite signs, one degenerate fixed point or none.
   fixed set is not compact.
 * `ContinuousMap.localFixedPointIndex f x`: the local fixed-point index of `f` at `x`, which is
   `0` when `x` is not a fixed point or not an isolated one.
+* `TopologicalSpace.Opens.subtypeVal U`: the inclusion `U → X` of an open set, as a continuous
+  map; composing a self-map of `E` with it gives the map `U → E` whose index is taken.
 
 ## Main results
 
@@ -94,6 +96,9 @@ opposite signs, one degenerate fixed point or none.
   compact fixed set and meeting it in disjoint parts.
 * `ContinuousMap.localFixedPointIndex_eq_sign_det`: the local index at a nondegenerate fixed point
   is `sign det (1 - f')`.
+* `ContinuousMap.localFixedPointIndex_comp_self_eq_sign_det`: the local index of `φ ∘ φ` at a point
+  `x` of an orbit `{x, y}` of period two is `sign det (1 - B A)`, for the derivatives `A` and `B`
+  of `φ` at `x` and `y`.
 * `ContinuousMap.fixedPointIndex_eq_sum_localFixedPointIndex`,
   `ContinuousMap.fixedPointIndex_eq_sum_sign_det`: the index is the sum of the local indices over a
   finite fixed set.
@@ -136,6 +141,22 @@ private def fixedPointOrientation : HomologicalOrientation E E (finrank ℝ E) :
   Classical.choice (HomologicalOrientation.nonempty_of_simplyConnectedSpace (M := E) rfl)
 
 end TauCeti
+
+namespace TopologicalSpace.Opens
+
+variable {X : Type*} [TopologicalSpace X]
+
+/-- The inclusion of an open set `U` into `X`, as a continuous map on the subtype of `U`. Unlike
+`ContinuousMap.subtypeVal`, whose source is the subtype of the set `↑U`, its simp lemma
+`TopologicalSpace.Opens.subtypeVal_apply` applies to points of `U`. -/
+@[expose] def subtypeVal (U : Opens X) : C(U, X) :=
+  ⟨Subtype.val, continuous_subtypeVal⟩
+
+@[simp]
+theorem subtypeVal_apply (U : Opens X) (z : U) : U.subtypeVal z = z :=
+  rfl
+
+end TopologicalSpace.Opens
 
 namespace ContinuousMap
 
@@ -245,6 +266,17 @@ theorem localFixedPointIndex_eq_sign_det {f : C(U, E)} {x : U} (hx : f x = x) {�
     IsOpenEmbedding.id (f := f.displacement) (φ := fun z ↦ z - φ z)
     (hφ.mono fun z hz ↦ by simp [hz]) ((hasFDerivAt_id (x : E)).sub hd) hdet
   rwa [HomologicalOrientation.comap_id] at h
+
+/-- **The local index of the second iterate on an orbit of period two**: if `φ x = y` and `φ y = x`
+for a point `x` of `U`, and `φ` has derivatives `A` at `x` and `B` at `y` with `1 - B A`
+invertible, then the local index of `φ ∘ φ` on `U` at `x` is `sign det (1 - B A)`. -/
+theorem localFixedPointIndex_comp_self_eq_sign_det {φ : C(E, E)} {x : U} {y : E} (hx : φ x = y)
+    (hy : φ y = x) {A B : E →L[ℝ] E} (hA : HasFDerivAt φ A x) (hB : HasFDerivAt φ B y)
+    (hdet : (1 - B ∘L A).det ≠ 0) :
+    ((φ.comp φ).comp U.subtypeVal).localFixedPointIndex x = SignType.sign (1 - B ∘L A).det := by
+  refine localFixedPointIndex_eq_sign_det (φ := φ ∘ φ) ?_ (.of_forall fun _ ↦ rfl)
+    ((hx ▸ hB).comp (x : E) hA) hdet
+  rw [comp_apply, comp_apply, Opens.subtypeVal_apply, hx, hy]
 
 /-- The fixed-point index vanishes when the fixed set is not compact. -/
 theorem fixedPointIndex_of_not_isCompact (f : C(U, E)) (h : ¬IsCompact {z | f z = z}) :

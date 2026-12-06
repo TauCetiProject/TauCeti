@@ -15,10 +15,14 @@ For endomorphisms `P` and `Q` of a module with `Q ∘ₗ P = id`, the endomorphi
 nonzero exactly when `det (id - P)` is, over every commutative ring. For instance, the condition
 `det (1 - φ_*) ≠ 0` on the map induced by a homeomorphism `φ` is the same for `φ` and `φ⁻¹`.
 
+For the second iterate of any endomorphism `f`, the factorization `1 - f ∘ₗ f = (1 - f) ∘ₗ (1 + f)`
+gives `det (1 - f ∘ₗ f) = det (1 - f) * det (1 + f)`.
+
 ## Main results
 
 * `LinearMap.det_id_sub_ne_zero_iff_of_comp_eq_id`: if `Q ∘ₗ P = id`, then `det (id - Q) ≠ 0`
   exactly when `det (id - P) ≠ 0`.
+* `LinearMap.det_one_sub_comp_self`: `det (1 - f ∘ₗ f) = det (1 - f) * det (1 + f)`.
 -/
 
 public section
@@ -37,5 +41,11 @@ theorem det_id_sub_ne_zero_iff_of_comp_eq_id {P Q : M →ₗ[R] M} (hQP : Q ∘�
   have hunit : IsUnit (-Q).det :=
     .of_mul_eq_one _ (by rw [← det_comp, neg_comp, comp_neg, neg_neg, hQP, det_id])
   rw [hsplit, det_comp, ne_eq, ne_eq, hunit.mul_right_eq_zero]
+
+/-- The determinant of `1 - f ∘ₗ f` is `det (1 - f) * det (1 + f)`, by the factorization
+`1 - f ∘ₗ f = (1 - f) ∘ₗ (1 + f)`. -/
+theorem det_one_sub_comp_self (f : M →ₗ[R] M) :
+    (1 - f ∘ₗ f).det = (1 - f).det * (1 + f).det := by
+  rw [← Module.End.mul_eq_comp, ← map_mul, mul_add, mul_one, sub_mul, one_mul, sub_add_sub_cancel]
 
 end LinearMap
