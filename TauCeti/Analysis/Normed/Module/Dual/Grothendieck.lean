@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 import Mathlib.Analysis.Normed.Operator.Banach
-import TauCeti.Analysis.Normed.Operator.Extend
-import TauCeti.Analysis.Normed.Operator.RingOpNorm.OpenMapping
+import TauCeti.Analysis.Normed.Module.Dual.Adjoint
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
@@ -18,8 +17,7 @@ A normed space is Grothendieck if every sequence in its continuous dual that con
 weak-star topology also converges in the weak topology to the same limit. The property is
 equivalent to the corresponding assertion for null sequences. Reflexive spaces have the property.
 It passes to continuous linear retracts, including topologically complemented submodules. Over
-`ℝ` or `ℂ`, it also passes to open quotients and images of
-surjective bounded linear maps between Banach spaces over `ℝ` or `ℂ`.
+`ℝ` or `ℂ`, it also passes to open quotients and surjective images of Banach spaces.
 
 ## References
 
@@ -75,8 +73,10 @@ theorem isGrothendieck_iff_forall_eval_tendsto_zero :
   · intro h u hu φ
     simpa using h u 0 (by simpa using hu) φ
   · intro h u u₀ hu φ
-    have hsub := h (fun n ↦ u n - u₀) (fun x ↦ by simpa using (hu x).sub_const (u₀ x)) φ
-    simpa using hsub.add_const (φ u₀)
+    apply tendsto_sub_nhds_zero_iff.mp
+    simpa only [map_sub] using h (fun n ↦ u n - u₀)
+      (fun x ↦ by
+        simpa only [sub_apply] using tendsto_sub_nhds_zero_iff.mpr (hu x)) φ
 
 /-- Reflexive spaces are Grothendieck. This uses the bidual evaluation argument from
 `GM.IsReflexive.isGrothendieck` in van den Bosch's formalization. -/
@@ -87,18 +87,28 @@ theorem isGrothendieck_of_surjective_inclusionInDoubleDual
   obtain ⟨x, rfl⟩ := h φ
   simpa only [NormedSpace.dual_def] using hu x
 
+/-- The Grothendieck property passes along a continuous linear map whose bidual is
+surjective. -/
+theorem IsGrothendieck.of_surjective_bidual (hE : IsGrothendieck 𝕜 E) (T : E →L[𝕜] F)
+    (hT : Function.Surjective (ContinuousLinearMap.precomp 𝕜 (T.precomp 𝕜) :
+      StrongDual 𝕜 (StrongDual 𝕜 E) →L[𝕜] StrongDual 𝕜 (StrongDual 𝕜 F))) :
+    IsGrothendieck 𝕜 F := by
+  rw [isGrothendieck_iff_forall_eval_tendsto] at hE ⊢
+  intro u u₀ hu φ
+  obtain ⟨ψ, rfl⟩ := hT φ
+  simpa only [ContinuousLinearMap.precomp_apply, ContinuousLinearMap.comp_apply] using
+    hE (fun n ↦ (u n).comp T) (u₀.comp T) (fun x ↦ hu (T x)) ψ
+
 /-- A continuous linear retract of a Grothendieck space is Grothendieck.
 Adapted from `GM.IsGrothendieck.of_retract` in van den Bosch's formalization. -/
 theorem IsGrothendieck.of_retract (hE : IsGrothendieck 𝕜 E) (P : E →L[𝕜] F) (J : F →L[𝕜] E)
     (hPJ : Function.LeftInverse P J) : IsGrothendieck 𝕜 F := by
-  rw [isGrothendieck_iff_forall_eval_tendsto] at hE ⊢
-  intro u u₀ hu φ
-  have h := hE (fun n ↦ (u n).comp P) (u₀.comp P)
-    (fun x ↦ by simpa only [ContinuousLinearMap.comp_apply] using hu (P x))
-    (φ.comp (J.precomp 𝕜))
-  have heval (v : StrongDual 𝕜 F) : (v.comp P).comp J = v :=
-    ContinuousLinearMap.ext fun x ↦ by simp only [ContinuousLinearMap.comp_apply, hPJ x]
-  simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.precomp_apply, heval] using h
+  refine hE.of_surjective_bidual P fun φ ↦ ⟨φ.comp (J.precomp 𝕜), ?_⟩
+  ext v
+  simp only [ContinuousLinearMap.precomp_apply, ContinuousLinearMap.comp_apply]
+  congr 1
+  ext x
+  simp only [ContinuousLinearMap.comp_apply, hPJ x]
 
 /-- The Grothendieck property passes to topologically complemented submodules, i.e. those
 admitting a continuous linear projection. -/
@@ -110,37 +120,16 @@ theorem IsGrothendieck.of_closedComplemented (hE : IsGrothendieck 𝕜 E) {p : S
 
 /-- The Grothendieck property passes to open continuous linear quotients over `ℝ` or `ℂ`.
 Adapted from `GM.IsGrothendieck.of_surjective` in van den Bosch's formalization. -/
-theorem IsGrothendieck.of_isOpenQuotientMap {𝕂 X Y : Type*} [RCLike 𝕂]
-    [NormedAddCommGroup X] [NormedSpace 𝕂 X] [NormedAddCommGroup Y] [NormedSpace 𝕂 Y]
+theorem IsGrothendieck.of_isOpenQuotientMap {𝕂 X Y : Type*}
+    [NontriviallyNormedField 𝕂] [IsRCLikeNormedField 𝕂]
+    [SeminormedAddCommGroup X] [NormedSpace 𝕂 X] [NormedAddCommGroup Y] [NormedSpace 𝕂 Y]
     (hX : IsGrothendieck 𝕂 X) (T : X →L[𝕂] Y) (hT : IsOpenQuotientMap T) :
-    IsGrothendieck 𝕂 Y := by
-  rw [isGrothendieck_iff_forall_eval_tendsto] at hX ⊢
-  intro u u₀ hu φ
-  let A : StrongDual 𝕂 Y →L[𝕂] StrongDual 𝕂 X := T.precomp 𝕂
-  obtain ⟨C, hC, hpre⟩ := T.toLinearMap.exists_preimage_norm_le_of_isOpenMap hT.isOpenMap
-  have hbound (v : StrongDual 𝕂 Y) : ‖v‖ ≤ C * ‖A v‖ := by
-    refine v.opNorm_le_bound (mul_nonneg hC.le (norm_nonneg _)) fun y ↦ ?_
-    obtain ⟨x, rfl, hx⟩ := hpre y
-    calc
-      ‖v (T x)‖ = ‖A v x‖ := by simp only [A, ContinuousLinearMap.precomp_apply,
-        ContinuousLinearMap.comp_apply]
-      _ ≤ ‖A v‖ * ‖x‖ := (A v).le_opNorm x
-      _ ≤ C * ‖A v‖ * ‖T x‖ := by
-        rw [mul_comm C, mul_assoc]
-        exact mul_le_mul_of_nonneg_left hx (norm_nonneg _)
-  have hφ (v : StrongDual 𝕂 Y) : ‖φ v‖ ≤ (‖φ‖ * C) * ‖A v‖ := by
-    rw [mul_assoc]
-    exact (φ.le_opNorm v).trans (mul_le_mul_of_nonneg_left (hbound v) (norm_nonneg _))
-  obtain ⟨ψ, hψ, -⟩ := φ.toLinearMap.exists_comp_eq_of_norm_le A.toLinearMap
-    (C := ‖φ‖ * C) (mul_nonneg (norm_nonneg φ) hC.le) hφ
-  have heval (v : StrongDual 𝕂 Y) : ψ (v.comp T) = φ v := by
-    simpa only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe, A,
-      ContinuousLinearMap.precomp_apply] using LinearMap.congr_fun hψ v
-  simpa only [heval] using hX (fun n ↦ (u n).comp T) (u₀.comp T)
-    (fun x ↦ by simpa only [ContinuousLinearMap.comp_apply] using hu (T x)) ψ
+    IsGrothendieck 𝕂 Y :=
+  hX.of_surjective_bidual T (T.surjective_precomp_precomp_of_isOpenQuotientMap hT)
 
 /-- The Grothendieck property passes to surjective bounded linear images between Banach spaces. -/
-theorem IsGrothendieck.of_surjective {𝕂 X Y : Type*} [RCLike 𝕂]
+theorem IsGrothendieck.of_surjective {𝕂 X Y : Type*}
+    [NontriviallyNormedField 𝕂] [IsRCLikeNormedField 𝕂]
     [NormedAddCommGroup X] [NormedSpace 𝕂 X] [CompleteSpace X]
     [NormedAddCommGroup Y] [NormedSpace 𝕂 Y] [CompleteSpace Y]
     (hX : IsGrothendieck 𝕂 X) (T : X →L[𝕂] Y) (hT : Function.Surjective T) :
