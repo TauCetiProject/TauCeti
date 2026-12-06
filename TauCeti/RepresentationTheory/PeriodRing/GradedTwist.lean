@@ -165,8 +165,9 @@ theorem forall_twistedDirectSumRep_eq_iff
     simp [← DirectSum.lof_eq_of F, twistedTensorRep_tmul, Units.smul_def,
       ← TensorProduct.smul_tmul']
 
-/-- The `K`-span of the weight-`h` vectors (`twistedDirectSumRep χ V g w = (χ g ^ (-h) : Fˣ) • w`)
-in `⨁ a : ℤ, K ⊗[F] V a` equals the `h`-th summand. -/
+/-- Under the Tate–Sen invariants hypotheses (`K ^ G ⊆ F` and `K(r) ^ G = 0` for `r ≠ 0`), the
+`K`-span of the weight-`h` vectors (`twistedDirectSumRep χ V g w = (χ g ^ (-h) : Fˣ) • w`) in
+`⨁ a : ℤ, K ⊗[F] V a` equals the `h`-th summand. -/
 theorem span_twistedDirectSumRep_weight_eq_range_lof
     (hinv0 : ∀ c : K, (∀ g : G, g • c = c) → c ∈ Set.range (algebraMap F K))
     (hinv : ∀ r : ℤ, r ≠ 0 → ∀ c : K, (∀ g : G, (χ g ^ r : Fˣ) • g • c = c) → c = 0) (h : ℤ) :
@@ -175,20 +176,22 @@ theorem span_twistedDirectSumRep_weight_eq_range_lof
       LinearMap.range (DirectSum.lof K ℤ (fun a ↦ K ⊗[F] V a) h) := by
   refine le_antisymm (Submodule.span_le.mpr fun w hw ↦ ?_) ?_
   · obtain ⟨v, rfl⟩ := (forall_twistedDirectSumRep_eq_iff χ V hinv0 hinv h w).mp hw
-    exact ⟨(1 : K) ⊗ₜ[F] v, rfl⟩
+    exact ⟨(1 : K) ⊗ₜ[F] v, DirectSum.lof_eq_of K _ _ _ _⟩
   · rintro _ ⟨t, rfl⟩
     induction t using TensorProduct.inductionOn with
     | tmul c v =>
       have hmem : DirectSum.lof K ℤ (fun a ↦ K ⊗[F] V a) h ((1 : K) ⊗ₜ[F] v) ∈
           Submodule.span K {w : ⨁ a : ℤ, K ⊗[F] V a |
             ∀ g : G, twistedDirectSumRep χ V g w = (χ g ^ (-h) : Fˣ) • w} :=
-        Submodule.subset_span ((forall_twistedDirectSumRep_eq_iff χ V hinv0 hinv h _).mpr ⟨v, rfl⟩)
+        Submodule.subset_span ((forall_twistedDirectSumRep_eq_iff χ V hinv0 hinv h _).mpr
+          ⟨v, DirectSum.lof_eq_of K _ _ _ _⟩)
       simpa only [← map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one] using
         Submodule.smul_mem _ c hmem
     | add t₁ t₂ h₁ h₂ =>
       rw [map_add]; exact Submodule.add_mem _ h₁ h₂
 
-/-- If `V h` is a subsingleton, then every weight-`h` vector in `⨁ a : ℤ, K ⊗[F] V a` is zero. -/
+/-- Under the Tate–Sen invariants hypotheses (`K ^ G ⊆ F` and `K(r) ^ G = 0` for `r ≠ 0`), if `V h`
+is a subsingleton, then every weight-`h` vector in `⨁ a : ℤ, K ⊗[F] V a` is zero. -/
 theorem eq_zero_of_forall_twistedDirectSumRep_eq_of_subsingleton
     (hinv0 : ∀ c : K, (∀ g : G, g • c = c) → c ∈ Set.range (algebraMap F K))
     (hinv : ∀ r : ℤ, r ≠ 0 → ∀ c : K, (∀ g : G, (χ g ^ r : Fˣ) • g • c = c) → c = 0)
