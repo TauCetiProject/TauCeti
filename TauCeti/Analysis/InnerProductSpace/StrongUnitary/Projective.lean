@@ -61,7 +61,6 @@ structure, by Mathlib's `QuotientGroup.borelSpace`, once `U(H)_s` carries its Bo
 
 ## Main definitions
 
-* `TauCeti.StrongUnitary.scalarHom`: the scalar unitaries `𝕋 →* U(H)_s`.
 * `TauCeti.ProjectiveUnitary H`: the projective unitary group `PU(H) = U(H)_s ⧸ 𝕋`.
 * `TauCeti.ProjectiveUnitary.localSectionDomain ξ`: the open set `W_ξ`.
 * `TauCeti.ProjectiveUnitary.localSection ξ`: the local section `s_ξ`.
@@ -96,44 +95,6 @@ namespace TauCeti
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
-namespace StrongUnitary
-
-/-! ### The scalar circle -/
-
-/-- The scalar unitaries `z • 1`, for `z` in the circle `𝕋`, as a group morphism into the strong
-unitary group. -/
-def scalarHom : Circle →* StrongUnitary ℂ H :=
-  MonoidHom.smulOneHom
-
-@[simp]
-theorem scalarHom_apply (z : Circle) (ξ : H) : scalarHom z ξ = (z : ℂ) • ξ := by
-  simp [scalarHom, circle_smul_apply]
-
-/-- Multiplying by a scalar unitary is the scalar action of the circle. -/
-@[simp]
-theorem scalarHom_mul (z : Circle) (u : StrongUnitary ℂ H) : scalarHom z * u = z • u :=
-  smul_one_mul z u
-
-/-- The scalar unitaries are central. -/
-theorem commute_scalarHom (z : Circle) (u : StrongUnitary ℂ H) : Commute (scalarHom z) u :=
-  (smul_one_mul z u).trans (mul_smul_one z u).symm
-
-@[fun_prop]
-theorem continuous_scalarHom : Continuous (scalarHom (H := H)) :=
-  continuous_id.smul continuous_const
-
-/-- The scalar circle is a closed subgroup of the strong unitary group. -/
-instance isClosed_range_scalarHom :
-    IsClosed ((scalarHom (H := H)).range : Set (StrongUnitary ℂ H)) :=
-  (isCompact_range continuous_scalarHom).isClosed
-
-instance normal_range_scalarHom : (scalarHom (H := H)).range.Normal :=
-  Subgroup.normal_of_le_center <| by
-    rintro _ ⟨z, rfl⟩
-    exact Subgroup.mem_center_iff.2 fun g => (commute_scalarHom z g).eq.symm
-
-end StrongUnitary
-
 /-! ### The projective unitary group -/
 
 variable (H) in
@@ -150,7 +111,7 @@ open StrongUnitary
 a phase. -/
 theorem mk_eq_mk_iff {u v : StrongUnitary ℂ H} :
     (u : ProjectiveUnitary H) = v ↔ ∃ z : Circle, v = z • u := by
-  simp [QuotientGroup.eq, scalarHom, inv_mul_eq_iff_eq_mul, eq_comm]
+  simp [QuotientGroup.eq, inv_mul_eq_iff_eq_mul, ← (commute_scalarHom _ u).eq, eq_comm]
 
 /-- A phase does not change the class in the projective unitary group. -/
 @[simp]
