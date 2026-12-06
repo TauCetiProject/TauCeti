@@ -29,7 +29,7 @@ valuation `-1` for `B_k`. The Eisenstein multiplier `-2k/B_k` therefore has valu
   agree over `ℚ_[p]`.
 * `TauCeti.ModularForm.map_toZMod_eisensteinQExpansionPadic`: the integral series
   reduces to `1` when the multiplier has norm less than one.
-* `ModularForm.eisenstein_weight_shift_qExpansion`: let `f` be a modular form on a subgroup `Γ`
+* `ModularForm.qExpansion_mul_restrict_E`: let `f` be a modular form on a subgroup `Γ`
   of the image of `SL(2, ℝ)`, with `Γ.HasDetPlusMinusOne`, `cuspFunction 1 f` analytic at zero,
   and compatible rational and integral expansions `S` and `T`. For even `k ≥ 3` with multiplier
   of `p`-adic norm less than one, multiplying `f` by the restricted level-one Eisenstein series
@@ -210,7 +210,7 @@ variable {p : ℕ} [Fact p.Prime]
 open TauCeti.ModularForm in
 /-- Multiplication by a level-one Eisenstein series with trivial residue expansion raises
 the weight and preserves the reduction of any compatible integral expansion. -/
-theorem eisenstein_weight_shift_qExpansion
+theorem qExpansion_mul_restrict_E
     {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.HasDetPlusMinusOne]
     {w : ℤ} (f : ModularForm Γ w) (hΓ : Γ ≤ (Matrix.SpecialLinearGroup.mapGL ℝ).range)
     (hf₀ : AnalyticAt ℂ (cuspFunction 1 f) 0)
