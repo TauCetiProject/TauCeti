@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Contour.Curve.Rectangle
 import Mathlib.Analysis.Complex.Basic
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 
 /-!
 # Integrating along the boundary of a symmetric rectangle
@@ -46,12 +45,6 @@ private theorem mem_frontier_right {a b T t : ℝ} (ht : t ∈ [[0, T]]) :
   rw [frontier_rectangle]
   right
   simpa [mem_reProdIm] using ht
-
-private theorem half_add_mem_uIcc (a b : ℝ) : (a + b) / 2 ∈ [[a, b]] := by
-  rw [mem_uIcc]
-  rcases le_total a b with hab | hba
-  · exact Or.inl ⟨by linarith, by linarith⟩
-  · exact Or.inr ⟨by linarith, by linarith⟩
 
 private theorem integral_bottom_eq_zero {f : ℂ → ℂ} {a b : ℝ}
     (hreal : (∫ x in a..b, f (x : ℂ)).im = 0)
@@ -103,7 +96,9 @@ theorem integral_rectBoundary_eq_two_mul_I_im_of_reflect {f : ℂ → ℂ} {a b 
         ∫ x in ((a + b) / 2)..b, f (x + T * I)).im) := by
   have htop : ContinuousOn (fun x : ℝ ↦ f (x + T * I)) [[a, b]] :=
     hf.comp (by fun_prop) fun _ hx ↦ mem_frontier_horizontal hx
-  have hm := half_add_mem_uIcc a b
+  have hm : (a + b) / 2 ∈ [[a, b]] := by
+    simpa [segment_eq_uIcc, midpoint_eq_smul_add, invOf_eq_inv, smul_eq_mul, div_eq_mul_inv,
+      mul_comm] using midpoint_mem_segment (𝕜 := ℝ) a b
   have hleft := (htop.mono (uIcc_subset_uIcc_left hm)).intervalIntegrable (μ := volume)
   have hright := (htop.mono (uIcc_subset_uIcc_right hm)).intervalIntegrable (μ := volume)
   have hsplit := intervalIntegral.integral_add_adjacent_intervals hleft hright

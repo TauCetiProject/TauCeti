@@ -10,11 +10,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.Counting.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.RiemannVonMangoldt.Argument
 import TauCeti.Analysis.Contour.Curve.SymmetricRectangle
-import TauCeti.Analysis.Meromorphic.Order
 import TauCeti.NumberTheory.LFunctions.Zeros.Divisor
-import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
-import Mathlib.NumberTheory.LSeries.Nonvanishing
 
 /-!
 # The Riemann–von Mangoldt counting contour
@@ -37,31 +33,6 @@ open Complex ComplexConjugate Filter MeasureTheory Set
 open scoped Real Topology Interval
 
 namespace TauCeti.LFunctions
-
-/-- The entire completion vanishes exactly at the zeta zeros of positive real part. -/
-theorem zetaEntireCompletion_eq_zero_iff {s : ℂ} :
-    zetaEntireCompletion s = 0 ↔ riemannZeta s = 0 ∧ 0 < s.re := by
-  have ha : AnalyticOnNhd ℂ zetaEntireCompletion univ :=
-    fun z _ ↦ differentiable_zetaEntireCompletion.analyticAt z
-  have htop := ha.meromorphicOrderAt_ne_top_of_exists_ne_zero isConnected_univ
-    ⟨0, mem_univ 0, by simp⟩ (mem_univ s)
-  rw [← ha.meromorphicOn.zero_lt_divisor_iff_of_analyticAt (ha s (mem_univ s)) (mem_univ s) htop,
-    zero_lt_divisor_zetaEntireCompletion_iff, zero_lt_divisor_completedRiemannZeta_iff_mem_Ioo]
-  exact and_congr_right fun hz ↦
-    ⟨fun h ↦ h.1, fun h ↦ ⟨h, lt_of_not_ge fun h₁ ↦ riemannZeta_ne_zero_of_one_le_re h₁ hz⟩⟩
-
-/-- The entire completion of the Riemann zeta function does not vanish on the real axis. -/
-theorem zetaEntireCompletion_ofReal_ne_zero (x : ℝ) : zetaEntireCompletion x ≠ 0 := by
-  intro hx
-  have h := re_mem_Ioo_of_zetaEntireCompletion_eq_zero hx
-  have hz := (zetaEntireCompletion_eq_zero_iff.mp hx).1
-  open scoped ComplexOrder in
-  exact (ne_of_lt (riemannZeta_lt_zero (by simpa using h.1) (by simpa using h.2))) hz
-
-private theorem zetaEntireCompletion_ne_zero_of_im_eq_zero {s : ℂ} (hs : s.im = 0) :
-    zetaEntireCompletion s ≠ 0 := by
-  have he : s = (s.re : ℂ) := by apply Complex.ext <;> simp [hs]
-  exact he ▸ zetaEntireCompletion_ofReal_ne_zero s.re
 
 private theorem zetaEntireCompletion_ne_zero_of_half_strip {T : ℝ}
     (hT : ∀ σ ∈ Ico (1 / 2 : ℝ) 1, riemannZeta (σ + T * I) ≠ 0)
@@ -111,8 +82,9 @@ is the native one-sided zero count. No exclusion of zeros on the top edge is nee
 theorem zeroCount_zetaEntireCompletion_counting_rectangle {T : ℝ} (hT : 0 ≤ T) :
     zeroCount zetaEntireCompletion univ (Rectangle (-1 : ℂ) (2 + T * I)) =
       riemannZetaData.zeroCountingFunction T := by
-  let R := Rectangle (-1 : ℂ) (2 + T * I)
-  let S := (Icc 0 1 ×ℂ Ioc 0 T)
+  rw [AnalyticLFunctionData.zeroCountingFunction_def]
+  set R := Rectangle (-1 : ℂ) (2 + T * I)
+  set S := Icc 0 1 ×ℂ Ioc 0 T
   have hre : (-1 : ℂ).re ≤ (2 + T * I : ℂ).re := by norm_num
   have him : (-1 : ℂ).im ≤ (2 + T * I : ℂ).im := by simpa using hT
   have hsub : S ⊆ R := by
@@ -132,8 +104,6 @@ theorem zeroCount_zetaEntireCompletion_counting_rectangle {T : ℝ} (hT : 0 ≤ 
       exact zetaEntireCompletion_ne_zero_of_im_eq_zero he.symm
         (zetaEntireCompletion_eq_zero_iff.mpr ⟨hζ, hconf.1⟩))
     exact ⟨⟨hconf.1.le, hconf.2.le⟩, ⟨hsp, hsim.2⟩⟩
-  rw [AnalyticLFunctionData.zeroCountingFunction_def]
-  change zeroCount zetaEntireCompletion univ R = zeroCount riemannZetaData.completed univ S
   rw [← riemannZetaData_hasMeromorphicContinuation.zeroCount_entireCompletion,
     riemannZetaData_entireCompletion, ← zeroCount_inter_eq_self hzero,
     inter_eq_right.mpr hsub]
@@ -165,57 +135,6 @@ private theorem continuousOn_logDeriv_zetaEntireCompletion_frontier {T : ℝ}
   intro z hz
   exact ((differentiable_zetaEntireCompletion.analyticAt z).logDeriv
     (zetaEntireCompletion_ne_zero_on_counting_frontier hT z hz)).continuousAt.continuousWithinAt
-
-private theorem integral_zetaSPath_first_edge (T : ℝ) (f : ℂ → ℂ) :
-    (∫ t in (0 : ℝ)..1, deriv (riemannZetaSPath T) t • f (riemannZetaSPath T t)) =
-      I • ∫ y in (0 : ℝ)..T, f (2 + y * I) := by
-  have he : (∫ t in (0 : ℝ)..1, deriv (riemannZetaSPath T) t • f (riemannZetaSPath T t)) =
-      ∫ t in (0 : ℝ)..1, I • (T • f (2 + (T * t : ℝ) * I)) := by
-    apply intervalIntegral.integral_congr_uIoo
-    rw [uIoo_of_lt zero_lt_one]
-    intro t ht
-    have htlt := ht.2
-    change deriv (riemannZetaSPath T) t • f (riemannZetaSPath T t) =
-      I • (T • f (2 + (T * t : ℝ) * I))
-    rw [deriv_riemannZetaSPath_of_lt_one htlt, riemannZetaSPath_of_le_one htlt.le]
-    push_cast
-    simp only [smul_eq_mul, Complex.real_smul]
-    ring_nf
-  rw [he]
-  simp only [intervalIntegral.integral_smul,
-    intervalIntegral.smul_integral_comp_mul_left (fun y : ℝ ↦ f (2 + y * I)) T]
-  simp
-
-private theorem integral_zetaSPath_second_edge (T : ℝ) (f : ℂ → ℂ) :
-    (∫ t in (1 : ℝ)..2, deriv (riemannZetaSPath T) t • f (riemannZetaSPath T t)) =
-      -(∫ x in (1 / 2 : ℝ)..2, f (x + T * I)) := by
-  have he : (∫ t in (1 : ℝ)..2, deriv (riemannZetaSPath T) t • f (riemannZetaSPath T t)) =
-      ∫ t in (1 : ℝ)..2, (-3 / 2 : ℝ) • f (((-3 / 2) * t + 7 / 2 : ℝ) + T * I) := by
-    apply intervalIntegral.integral_congr_uIoo
-    rw [uIoo_of_lt one_lt_two]
-    intro t ht
-    change deriv (riemannZetaSPath T) t • f (riemannZetaSPath T t) =
-      (-3 / 2 : ℝ) • f (((-3 / 2) * t + 7 / 2 : ℝ) + T * I)
-    rw [deriv_riemannZetaSPath_of_one_lt ht.1, riemannZetaSPath_of_one_le ht.1.le]
-    simp only [smul_eq_mul, Complex.real_smul]
-    push_cast
-    ring_nf
-  rw [he, intervalIntegral.integral_smul,
-    intervalIntegral.smul_integral_comp_mul_add (fun x : ℝ ↦ f (x + T * I)) (-3 / 2) (7 / 2)]
-  norm_num
-  exact intervalIntegral.integral_symm _ _
-
-/-- The integral along the path defining `S(T)` splits into its coordinate integrals. -/
-theorem integral_riemannZetaSPath_eq_vertical_sub_horizontal {f : ℂ → ℂ} {T : ℝ}
-    (hf : IntervalIntegrable (fun t ↦ deriv (riemannZetaSPath T) t •
-      f (riemannZetaSPath T t)) volume 0 2) :
-    (∫ t in (0 : ℝ)..2, deriv (riemannZetaSPath T) t • f (riemannZetaSPath T t)) =
-      I • (∫ y in (0 : ℝ)..T, f (2 + y * I)) - ∫ x in (1 / 2 : ℝ)..2, f (x + T * I) := by
-  have hmid : (1 : ℝ) ∈ [[0, 2]] := by norm_num
-  have hfirst := hf.mono_set (uIcc_subset_uIcc_left hmid)
-  have hsecond := hf.mono_set (uIcc_subset_uIcc_right hmid)
-  rw [← intervalIntegral.integral_add_adjacent_intervals hfirst hsecond,
-    integral_zetaSPath_first_edge, integral_zetaSPath_second_edge, sub_eq_add_neg]
 
 private theorem riemannZetaSPath_mem_counting_frontier {T t : ℝ} (ht : t ∈ Icc (0 : ℝ) 3) :
     riemannZetaSPath T t ∈ frontier (Rectangle (-1 : ℂ) (2 + T * I)) := by
