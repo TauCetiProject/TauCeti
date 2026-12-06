@@ -65,6 +65,7 @@ private theorem continuous_scaledWeightedNormSq_right (v : ι → ℂ) :
   simp only [funext (scaledWeightedNormSq_def W v)]
   fun_prop
 
+@[simp]
 theorem scaledWeightedNormSq_zero (v : ι → ℂ) : scaledWeightedNormSq W v 0 = 0 := by
   refine Finset.sum_eq_zero fun i _ ↦ ?_
   rcases eq_or_ne (W i) 0 with h | h <;> simp [h]
@@ -158,6 +159,7 @@ theorem weightedSphereScale_pos (hW : ∀ i, W i ≠ 0) (hb : 0 < b) (v : {v : �
     0 < weightedSphereScale hW hb v :=
   (existsUnique_pos_scaledWeightedNormSq_eq hW hb v.property).exists.choose_spec.1
 
+@[simp]
 theorem scaledWeightedNormSq_weightedSphereScale (hW : ∀ i, W i ≠ 0) (hb : 0 < b)
     (v : {v : ι → ℂ // v ≠ 0}) : scaledWeightedNormSq W v (weightedSphereScale hW hb v) = b :=
   (existsUnique_pos_scaledWeightedNormSq_eq hW hb v.property).exists.choose_spec.2
