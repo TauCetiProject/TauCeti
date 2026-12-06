@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Distribution.Sobolev
 public import Mathlib.Analysis.Distribution.Support
 public import TauCeti.Analysis.Fourier.LittlewoodPaley.BesselPotential
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Distribution.TemperedDistribution.LittlewoodPaley
 import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import TauCeti.MeasureTheory.Function.Lp.Star
@@ -181,8 +182,7 @@ private theorem enorm_inner_sum_sum_besselBlock_le (φ : ContDiffBump (0 : V)) (
           (∑' k, ‖besselBlock φ s k g x‖ₑ ^ 2) ^ (2⁻¹ : ℝ) := by
   rw [inner_sum_sum_besselBlock_eq, Finset.sum_mul]
   refine (eNorm_sum_le _ _).trans (Finset.sum_le_sum fun e _ ↦ ?_)
-  rw [eNorm_mul, eNorm_eq_nnNorm, Complex.nnNorm_real, ← eNorm_eq_nnNorm,
-    Real.eNorm_of_nonneg (by positivity)]
+  rw [eNorm_mul, Complex.eNorm_of_nonneg (by positivity)]
   gcongr
   refine (enorm_sum_inner_le_lintegral_sum_enorm_sq_rpow_mul _
     (fun j ↦ besselBlock φ s (j + L - 1 - e) g) _).trans (lintegral_mono fun x ↦ ?_)
@@ -242,8 +242,7 @@ private theorem exists_besselPotential_sum_eq_and_eLpNorm_le (φ : ContDiffBump 
         ‖(((((2 : ℝ) ^ j) ^ s : ℝ) : ℂ) • h j) x‖ₑ =
           ENNReal.ofReal (((2 : ℝ) ^ j) ^ s) * ‖h j x‖ₑ := by
       filter_upwards [Lp.coeFn_smul ((((2 : ℝ) ^ j) ^ s : ℝ) : ℂ) (h j)] with x hx
-      rw [hx, Pi.smul_apply, eNorm_smul, eNorm_eq_nnNorm, Complex.nnNorm_real, ← eNorm_eq_nnNorm,
-        Real.eNorm_of_nonneg (by positivity)]
+      rw [hx, Pi.smul_apply, eNorm_smul, Complex.eNorm_of_nonneg (by positivity)]
     filter_upwards [ae_all_iff.2 hu] with x hx
     simp only [hx]
 
