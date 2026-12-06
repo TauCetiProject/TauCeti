@@ -26,9 +26,10 @@ and, for a real parameter `ε`, the function
 
 `f = -(|z₀|² - |z₂|²) / (|z₀|² + |z₁|² + |z₂|²) - ε (|a|² - |b|²) / (|a|² + |b|²)`
 
-is invariant. For `0 < ε`, up to normalization and sign conventions, it is expected to be a moment
-map of this action for the restriction to `B` of the Kähler form `pr₁^* ω_FS + ε pr₂^* ω_FS` of
-`ℂP² × ℂP¹`; that identification is not proved here and plays no role below.
+is invariant. It is the moment map of this action for the restriction to `B` of the form
+`2π (pr₁^* ω_FS + ε pr₂^* ω_FS)` of `ℂP² × ℂP¹`, which is Kähler for `0 < ε`; that identification
+is made in `TauCeti.Geometry.Manifold.Morse.Examples.BlownUpPlane.MomentMap` and plays no role
+below.
 
 This file works in homogeneous coordinates: `B` is the set `TauCeti.blownUpPlane` of pairs of
 nonzero vectors `(z, w) ∈ ℂ³ × ℂ²` with `z₀ w₁ = z₂ w₀`, which is invariant under independent
