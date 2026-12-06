@@ -52,7 +52,10 @@ flag-lowering hypotheses of `TauCeti.IsUnitaryPosition.trace_eq` and
   <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
   (Apache 2.0, Copyright 2026 Anthropic, PBC): the `LowersFlag` closure lemmas, the
   Neumann-series inverse proof `TauCeti.LowersFlag.inv_sub_one`, and `TauCeti.positionGroup` are
-  adapted from `New.DiscreteSeries.LowersFlag.inv` and `New.DiscreteSeries.positionGroup` in
+  adapted from `New.DiscreteSeries.LowersFlag.inv` and `New.DiscreteSeries.positionGroup`,
+  and `TauCeti.lowersFlag_conj_fromBlocksInl_sub_one` and
+  `TauCeti.inducesModFlag_conj_fromBlocksInl_sub_one` are adapted from
+  `lowersFlag_conj_inl_sub_one` and `inducesOn_conj_inl_sub_one`, all in
   `src/New/Appendix/DiscreteSeries/PositionGroup.lean`.
 -/
 
