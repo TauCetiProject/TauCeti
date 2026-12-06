@@ -8,9 +8,6 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.Matrix.IterativeMethods.Richardson
 public import TauCeti.Analysis.Matrix.IterativeMethods.TwoGrid
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
-import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
-import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
 # The smoothing and approximation properties and two-grid convergence
@@ -140,31 +137,8 @@ theorem hasSmoothingProperty_richardson (hA : ∀ ℓ, (H.A (ℓ + 1)).PosSemide
   nonneg ν := (richardsonEta_pos ν).le
   tendsto := tendsto_richardsonEta
   norm_mul_smoother_pow_le ν ℓ := by
-    set A := H.A (ℓ + 1)
-    rcases eq_or_ne ‖A‖ 0 with h0 | h0
-    · simp [norm_eq_zero.1 h0]
-    -- With `X = ‖A‖⁻¹ A`, `0 ≤ X ≤ I`, `A = ‖A‖ X` and `S = I - X`.
-    set X : Matrix _ _ 𝕜 := ‖A‖⁻¹ • A
-    have hS : H.smoother (ℓ + 1) = 1 - X := by
-      rw [smoother_def, hN, Matrix.smul_mul, Matrix.one_mul]
-    have hAX : A = ‖A‖ • X := by rw [smul_inv_smul₀ h0]
-    have hX0 : X.PosSemidef := (hA ℓ).smul (inv_nonneg.2 (norm_nonneg _))
-    have hX1 : (1 - X).PosSemidef := by
-      have hle : (‖A‖ • (1 : Matrix _ _ 𝕜) - A).PosSemidef :=
-        ((hA ℓ).isHermitian.posSemidef_smul_one_sub_iff ‖A‖).2 fun i ↦
-          (Real.le_norm_self _).trans ((hA ℓ).isHermitian.norm_eigenvalues₀_le_l2_opNorm i)
-      have h1X : 1 - X = ‖A‖⁻¹ • (‖A‖ • (1 : Matrix _ _ 𝕜) - A) := by
-        rw [smul_sub, inv_smul_smul₀ h0]
-      rw [h1X]
-      exact hle.smul (inv_nonneg.2 (norm_nonneg _))
-    let : NormedAlgebra ℝ (Matrix (Fin (H.size (ℓ + 1))) (Fin (H.size (ℓ + 1))) 𝕜) :=
-      Matrix.l2OpNormedAlgebraReal
-    calc ‖A * H.smoother (ℓ + 1) ^ ν‖ = ‖A‖ * ‖X * (1 - X) ^ ν‖ := by
-          rw [hS]
-          nth_rw 1 [hAX]
-          rw [Matrix.smul_mul, norm_smul, norm_norm]
-      _ ≤ ‖A‖ * richardsonEta ν := by gcongr; exact hX0.norm_mul_one_sub_pow_le hX1 ν
-      _ = richardsonEta ν * ‖A‖ := mul_comm _ _
+    rw [smoother_def, hN, Matrix.smul_mul, Matrix.one_mul]
+    exact (hA ℓ).norm_mul_one_sub_inv_norm_smul_pow_le ν
 
 end LevelHierarchy
 
