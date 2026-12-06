@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.IsIso
+public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import TauCeti.AlgebraicGeometry.Restrict
 import Mathlib.AlgebraicGeometry.PullbackCarrier
+import TauCeti.AlgebraicGeometry.Morphisms.Separated
 
 /-!
 # The iso locus and centre of a morphism of schemes
@@ -19,6 +21,12 @@ so there is a largest open `f.isoLocus` of `Y` over which `f` is an isomorphism:
 opens `U` with `f ∣_ U` an isomorphism. Its closed complement `f.centre` is the set of points of
 `Y` over which `f` fails to be an isomorphism: a point lies in it exactly when `f` is an
 isomorphism over none of its open neighbourhoods.
+
+Over its iso locus a morphism induces isomorphisms of stalks, so it is quasi-finite at every point
+lying over it. Conversely, a separated morphism with reduced source is an isomorphism over every
+open over which it has a section with dense range. In particular, a proper birational morphism
+with reduced source is an isomorphism near a point if it has a section with dense range over an
+open neighbourhood of that point.
 
 ## Main definitions
 
@@ -48,6 +56,11 @@ isomorphism over none of its open neighbourhoods.
 * `AlgebraicGeometry.Scheme.Hom.centre_comp`: the centre of a composite `f ≫ g` is the centre of
   `g` together with the image of the centre of `f`, for `f` surjective onto a reduced scheme and
   `g` separated and universally closed.
+* `AlgebraicGeometry.Scheme.Hom.isIso_stalkMap_of_mem_isoLocus` and
+  `AlgebraicGeometry.Scheme.Hom.quasiFiniteAt_of_mem_isoLocus`: over the iso locus, `f` induces
+  isomorphisms of stalks and is quasi-finite.
+* `AlgebraicGeometry.Scheme.Hom.le_isoLocus_of_isDominant_of_comp_eq_ι`: a separated morphism with
+  reduced source is an isomorphism over an open over which it has a section with dense range.
 
 ## References
 
@@ -57,6 +70,7 @@ isomorphism over none of its open neighbourhoods.
   [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
   The base-change comparison and the cartesian-square criterion adapt
   `QPainleve/AlgebraicGeometry/Morphisms/Pullback/IsoLocus.lean` from the same project.
+  The stalk and section criteria adapt `QPainleve/AlgebraicGeometry/Morphisms/IsoLocus.lean`.
 * `AlgebraicGeometry.Scheme.Hom.centre_comp` adapts `centre_comp` of
   [`QPainleve/AlgebraicGeometry/Morphisms/IsoLocus.lean`](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Morphisms/IsoLocus.lean)
   (Apache-2.0).
@@ -234,5 +248,33 @@ theorem centre_comp {Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) [Surjective f] 
     refine (f ≫ g).mem_isoLocus_iff.mpr ⟨U, ⟨hz, hImage⟩, ?_⟩
     rw [morphismRestrict_comp]
     exact IsIso.comp_isIso' (f.le_isoLocus_iff.mp hV) (g.le_isoLocus_iff.mp inf_le_left)
+
+/-- The stalk maps of `f` at the points lying over its iso locus are isomorphisms. -/
+theorem isIso_stalkMap_of_mem_isoLocus (f : X ⟶ Y) {x : X} (hx : f x ∈ f.isoLocus) :
+    IsIso (f.stalkMap x) :=
+  ((MorphismProperty.isomorphisms CommRingCat).arrow_mk_iso_iff
+    (morphismRestrictStalkMap f f.isoLocus ⟨x, hx⟩)).mp
+    (((isIso_iff_isIso_stalkMap (f ∣_ f.isoLocus)).mp inferInstance).2 _)
+
+/-- A morphism is quasi-finite at the points lying over its iso locus. -/
+theorem quasiFiniteAt_of_mem_isoLocus (f : X ⟶ Y) {x : X} (hx : f x ∈ f.isoLocus) :
+    f.QuasiFiniteAt x :=
+  have := f.isIso_stalkMap_of_mem_isoLocus hx
+  RingHom.QuasiFinite.of_finite <| RingHom.Finite.of_surjective _
+    (ConcreteCategory.bijective_of_isIso (f.stalkMap x)).2
+
+/-- **A dense section over an open lies in the iso locus.** If a separated morphism `f` with
+reduced source has, over an open `U` of its target, a section `s` with dense range, then `f` is an
+isomorphism over `U`. -/
+theorem le_isoLocus_of_isDominant_of_comp_eq_ι (f : X ⟶ Y) [IsReduced X] [IsSeparated f]
+    {U : Y.Opens} (s : U.toScheme ⟶ X) [IsDominant s] (hs : s ≫ f = U.ι) :
+    U ≤ f.isoLocus := by
+  let H := (isPullback_morphismRestrict f U).flip
+  -- `s` factors through `f ⁻¹ᵁ U` as a section `t` of `f ∣_ U`, again with dense range.
+  let t := H.lift s (𝟙 U.toScheme) (by simpa using hs)
+  have ht : t ≫ (f ⁻¹ᵁ U).ι = s := H.lift_fst _ _ _
+  have : IsDominant (t ≫ (f ⁻¹ᵁ U).ι) := ht ▸ ‹IsDominant s›
+  have : IsDominant t := IsDominant.of_comp_of_isOpenImmersion t (f ⁻¹ᵁ U).ι
+  exact f.le_isoLocus_iff.mpr (isIso_of_isDominant_of_comp_eq_id (s := t) (H.lift_snd _ _ _))
 
 end AlgebraicGeometry.Scheme.Hom
