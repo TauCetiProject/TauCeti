@@ -16,11 +16,11 @@ import TauCeti.Topology.MetricSpace.Arclength.Basic
 
 Let `γ` be a piecewise `C¹` curve in the plane on `[a, b]` with `deriv γ t = 0` for only finitely
 many `t ∈ [a, b]`. Such `t` include every point where `γ` is not differentiable, such as a corner,
-and possibly `a` or `b`, since there `deriv γ` is `0` by convention. If at each such `t` the unit
-tangent `‖γ'‖⁻¹ • γ'` has a limit from the right if `t < b`, and from the left if `a < t`, then the
-arclength parametrization of `γ` is a piecewise `C¹` immersion
-(`IsPiecewiseC1On.isPwC1ImmersionOn_naturalParameterization`): it is continuous on the length
-interval (`ContinuousOn.continuousOn_naturalParameterization`), and on every nondegenerate
+since there `deriv γ` is `0` by convention; `a` and `b` are among them exactly when `deriv γ`
+vanishes there. If at each such `t` the unit tangent `‖γ'‖⁻¹ • γ'` has a limit from the right if
+`t < b`, and from the left if `a < t`, then the arclength parametrization of `γ` is a piecewise `C¹`
+immersion (`IsPiecewiseC1On.isPwC1ImmersionOn_naturalParameterization`): it is continuous on the
+length interval (`ContinuousOn.continuousOn_naturalParameterization`), and on every nondegenerate
 closed piece off a finite set of breakpoints it is `C¹` with speed one
 (`IsPiecewiseC1On.exists_breakpoints_naturalParameterization`).
 -/

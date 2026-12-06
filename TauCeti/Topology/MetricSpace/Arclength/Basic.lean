@@ -23,8 +23,9 @@ an increasing homeomorphism between the original parameter interval and the leng
 This includes injective arcs and simple closed curves.
 On its length interval, the factor is Mathlib's `naturalParameterization`, which is therefore
 continuous there (`ContinuousOn.continuousOn_naturalParameterization`). Where every point of a
-set `T` is the cumulative variation of a point of `t ⊆ s`, the natural parameterization is the
-curve composed with the inverse of cumulative variation on `t`
+set `T` is the cumulative variation of a point of `t ⊆ s`, the natural parameterization is, on `T`,
+the curve composed with `Function.invFunOn` of cumulative variation on `t`, which picks for each
+point of `T` a preimage in `t`; cumulative variation need not be injective on `t`
 (`LocallyBoundedVariationOn.eqOn_naturalParameterization_comp_invFunOn`).
 
 We use Mathlib's `variationOnFromTo`, its continuity criterion, and the exact variation formula
@@ -69,8 +70,10 @@ theorem LocallyBoundedVariationOn.naturalParameterization_zero {α E : Type*}
   simpa only [variationOnFromTo.self] using hf.naturalParameterization_variationOnFromTo ha ha
 
 /-- Where every point of `T` is the cumulative variation from `a ∈ s` of a point of `t ⊆ s`, the
-natural parameterization of a curve of locally bounded variation on `s` is the curve composed with
-the inverse `Function.invFunOn` of cumulative variation on `t`. -/
+natural parameterization of a curve of locally bounded variation on `s` is, on `T`, the curve
+composed with `Function.invFunOn` of cumulative variation on `t`, which picks for each point of `T`
+a preimage in `t`. Cumulative variation need not be injective on `t`: on a pause of the curve the
+chosen preimage may differ from the original parameter, but the curve takes the same value there. -/
 theorem LocallyBoundedVariationOn.eqOn_naturalParameterization_comp_invFunOn {α E : Type*}
     [LinearOrder α] [Nonempty α] [TopologicalSpace E] [WeakEMetricSpace E] {f : α → E}
     {s t : Set α} (hf : LocallyBoundedVariationOn f s) {a : α} (ha : a ∈ s) (hts : t ⊆ s)
@@ -189,7 +192,8 @@ theorem _root_.ContinuousOn.continuousOn_naturalParameterization
     exact hg.continuousOn.congr (h.1.eqOn_naturalParameterization hcont h.2 hfactor).symm
   have hL : (eVariationOn γ (Icc a b)).toReal = 0 := by
     rcases not_and_or.1 h with hγ | hba
-    · rw [not_ne_iff.1 hγ, ENNReal.toReal_top]
+    · rw [BoundedVariationOn, not_ne_iff] at hγ
+      rw [hγ, ENNReal.toReal_top]
     · rw [eVariationOn.subsingleton γ (by simp [Icc_eq_empty hba]), ENNReal.toReal_zero]
   rw [hL, Icc_self]
   exact continuousOn_singleton _ _

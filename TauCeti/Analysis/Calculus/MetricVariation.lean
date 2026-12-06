@@ -88,9 +88,8 @@ theorem _root_.LocallyBoundedVariationOn.variationOnFromTo_eq_add_integral
     (hC : ContDiffOn ℝ 1 γ (Icc c d)) {x : ℝ} (hx : x ∈ Icc c d) :
     variationOnFromTo γ s a x =
       variationOnFromTo γ s a c + ∫ r in c..x, ‖derivWithin γ (Icc c d) r‖ := by
-  have hc : c ∈ s := hcd (left_mem_Icc.2 (hx.1.trans hx.2))
-  rw [← variationOnFromTo.add hγ ha hc (hcd hx), variationOnFromTo.eq_of_le _ _ hx.1,
-    inter_eq_right.2 ((Icc_subset_Icc_right hx.2).trans hcd)]
+  rw [hγ.variationOnFromTo_eq_add_toReal_eVariationOn_Icc ha
+    ((Icc_subset_Icc_right hx.2).trans hcd) hx.1]
   congr 1
   rcases eq_or_lt_of_le (hx.1.trans hx.2) with hcd' | hcd'
   · obtain rfl : x = c := le_antisymm (hcd' ▸ hx.2) hx.1

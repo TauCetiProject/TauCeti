@@ -18,16 +18,17 @@ import TauCeti.Topology.MetricSpace.Arclength.Basic
 
 Let `γ` be piecewise `C¹` on `[a, b]`, with values in a real normed space, with `deriv γ t = 0` for
 only finitely many `t ∈ [a, b]`. Such `t` include every point where `γ` is not differentiable, such
-as a corner, and possibly `a` or `b`, since there `deriv γ` is `0` by convention. At each such `t`
-let the unit tangent `‖γ'‖⁻¹ • γ'` have a limit from the right if `t < b`, and from the left if
-`a < t`. Then its natural parameterization `naturalParameterization γ (Icc a b) a` is piecewise
-`C¹` on the length interval (`IsPiecewiseC1On.isPiecewiseC1On_naturalParameterization`), with speed
-one: off a finite set of breakpoints, on every nondegenerate closed piece with no breakpoint inside,
-it is `C¹` and its derivative within the piece has norm one
+as a corner, since there `deriv γ` is `0` by convention; `a` and `b` are among them exactly when
+`deriv γ` vanishes there. At each such `t` let the unit tangent `‖γ'‖⁻¹ • γ'` have a limit from the
+right if `t < b`, and from the left if `a < t`. Then its natural parameterization
+`naturalParameterization γ (Icc a b) a` is piecewise `C¹` on the length interval
+(`IsPiecewiseC1On.isPiecewiseC1On_naturalParameterization`), with speed one: off a finite set of
+breakpoints, on every nondegenerate closed piece with no breakpoint inside, it is `C¹` and its
+derivative within the piece has norm one
 (`IsPiecewiseC1On.exists_breakpoints_naturalParameterization`). Since `γ` is its natural
 parameterization composed with its cumulative variation on `[a, b]`
-(`LocallyBoundedVariationOn.naturalParameterization_variationOnFromTo`), a curve that stops, such
-as `t ↦ t³` at `0`, is thus a piecewise `C¹` curve with speed one composed with a monotone change of
+(`LocallyBoundedVariationOn.naturalParameterization_variationOnFromTo`), a curve that stops, such as
+`t ↦ t³` at `0`, is thus a piecewise `C¹` curve with speed one composed with a monotone change of
 parameter.
 
 The proof works on the pieces of `[a, b]` between consecutive breakpoints and zeros of `deriv γ`,

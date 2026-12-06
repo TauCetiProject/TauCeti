@@ -40,11 +40,12 @@ it agrees with the continuous within-interval derivative away from the two endpo
 `ContDiffOn.union_Icc_of_derivWithin_eq` glues `C¹` smoothness across an interior point when the
 two one-sided within-interval derivatives agree there. At the ends of a nondegenerate closed
 interval, the derivative of a `C¹` function tends from inside to the within-interval derivative
-(`ContDiffOn.tendsto_deriv_nhdsGT`, `ContDiffOn.tendsto_deriv_nhdsLT`), and so does its unit tangent
-`‖f'‖⁻¹ • f'` where that derivative is non-zero (`ContDiffOn.tendsto_unitTangent_nhdsGT`,
-`ContDiffOn.tendsto_unitTangent_nhdsLT`). Where the derivative vanishes nowhere inside, the unit
-tangent extended by one-sided limits at the ends (`TauCeti.extendIoo`) is continuous on the closed
-interval (`ContDiffOn.continuousOn_extendIoo_unitTangent`) and has norm one
+(`ContDiffOn.tendsto_deriv_nhdsGT`, `ContDiffOn.tendsto_deriv_nhdsLT`). Where that derivative is
+non-zero, the unit tangent `‖f'‖⁻¹ • f'` tends from inside to the normalized within-interval
+derivative (`ContDiffOn.tendsto_unitTangent_nhdsGT`, `ContDiffOn.tendsto_unitTangent_nhdsLT`).
+Where the derivative vanishes nowhere inside, the unit tangent extended by one-sided limits at the
+ends (`TauCeti.extendIoo`) is continuous on the closed interval
+(`ContDiffOn.continuousOn_extendIoo_unitTangent`) and has norm one
 (`TauCeti.norm_extendIoo_unitTangent`).
 
 ## `C²` extension from a closed interval

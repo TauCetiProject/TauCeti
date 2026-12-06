@@ -19,28 +19,31 @@ import TauCeti.Topology.Order.IntermediateValue
 # The arclength parametrization on a `C¹` piece
 
 Let `γ` be of locally bounded variation on a set `s ⊆ ℝ`, with values in a real normed space, and
-`C¹` on a piece `[c, d] ⊆ s`, `c < d`, inside which its derivative vanishes nowhere. Write
-`θ = variationOnFromTo γ s a` for its cumulative variation from a basepoint `a ∈ s` and
+write `θ = variationOnFromTo γ s a` for its cumulative variation from a basepoint `a ∈ s` and
 `Γ = naturalParameterization γ s a` for its arclength parametrization.
 
 ## Main results
 
-* `LocallyBoundedVariationOn.hasDerivAt_naturalParameterization`: at `θ t`, for `t` inside the
-  piece, `Γ` has the unit tangent `‖γ' t‖⁻¹ • γ' t` as derivative.
-* `LocallyBoundedVariationOn.hasDerivWithinAt_naturalParameterization`: if the unit tangent has
-  limits `v` at `c` from the right and `w` at `d` from the left, then at `θ t`, for `t ∈ [c, d]`,
-  `Γ` has as derivative within `[θ c, θ d]` the unit tangent at `t` extended to the ends by `v` and
-  `w` (`TauCeti.extendIoo`): `v` at `θ c` and `w` at `θ d`. This holds for `c = d` too, the
-  interval `[θ c, θ d]` being then a point.
-* `LocallyBoundedVariationOn.contDiffOn_naturalParameterization`: under the same limits, `Γ` is
-  `C¹` on `[θ c, θ d]`, and its derivative within `[θ c, θ d]` has norm one.
+* `LocallyBoundedVariationOn.hasDerivAt_naturalParameterization`: at `θ t`, for `t` an interior
+  point of `s` at which `γ` is `C¹` with non-zero derivative, `Γ` has the unit tangent
+  `‖γ' t‖⁻¹ • γ' t` as derivative.
+* `LocallyBoundedVariationOn.hasDerivWithinAt_naturalParameterization`: let `γ` be `C¹` on a piece
+  `[c, d] ⊆ s` inside which its derivative vanishes nowhere, with unit tangent tending to `v` at
+  `c` from the right and to `w` at `d` from the left. Then at `θ t`, for `t ∈ [c, d]`, `Γ` has as
+  derivative within `[θ c, θ d]` the unit tangent at `t` extended to the ends by `v` and `w`
+  (`TauCeti.extendIoo`). For `c < d` this is `v` at `θ c` and `w` at `θ d`; for `c = d` the
+  extension takes the value `v`, and within the point `[θ c, θ c]` every vector is a derivative.
+* `LocallyBoundedVariationOn.contDiffOn_naturalParameterization`: on such a piece with `c < d`,
+  `Γ` is `C¹` on `[θ c, θ d]`, and its derivative within `[θ c, θ d]` has norm one.
 
-On the piece `θ` is continuous (`LocallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc`) and
-strictly increasing (`LocallyBoundedVariationOn.strictMonoOn_variationOnFromTo_of_deriv_ne_zero`),
-with a continuous inverse `ψ` (`StrictMonoOn.continuousOn_invFunOn_Icc`), and `Γ = γ ∘ ψ` on
+On such a piece `θ` is continuous (`LocallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc`)
+and strictly increasing
+(`LocallyBoundedVariationOn.strictMonoOn_variationOnFromTo_of_deriv_ne_zero`), with a continuous
+inverse `ψ` (`StrictMonoOn.continuousOn_invFunOn_Icc`), and `Γ = γ ∘ ψ` on
 `[θ c, θ d]` (`LocallyBoundedVariationOn.eqOn_naturalParameterization_comp_invFunOn`). The
 derivative of `Γ` there is the unit tangent read through `ψ`, extended to the ends by its limits
-(`ContDiffOn.continuousOn_extendIoo_unitTangent`).
+(`ContDiffOn.continuousOn_extendIoo_unitTangent`). At a point where the derivative of `γ` is
+non-zero, it is non-zero on a closed interval around the point, which is such a piece.
 -/
 
 public section
@@ -68,55 +71,52 @@ private theorem strictMonoOn_surjOn_continuousOn_invFunOn (hγ : LocallyBoundedV
   have hθmono := hγ.strictMonoOn_variationOnFromTo_of_deriv_ne_zero ha hcd hne
   exact ⟨hθmono, intermediate_value_Icc hlt.le hθcont, hθmono.continuousOn_invFunOn_Icc hθcont⟩
 
-/-- Inside `[σ₀, σ₁]`, where the arclength parametrization is `γ ∘ ψ` for a right inverse `ψ` of
-the cumulative variation, at a point `σ` where `ψ` is continuous and lands inside a `C¹` piece at a
-point where the derivative of `γ` is non-zero, the arclength parametrization has as derivative the
-unit tangent at `ψ σ`. -/
-private theorem hasDerivAt_naturalParameterization_of_eqOn (hγ : LocallyBoundedVariationOn γ s)
-    (ha : a ∈ s) (hcd : Icc c d ⊆ s) (hC : ContDiffOn ℝ 1 γ (Icc c d)) {ψ : ℝ → ℝ}
-    {σ₀ σ₁ σ : ℝ} (hΓψ : EqOn (naturalParameterization γ s a) (γ ∘ ψ) (Icc σ₀ σ₁))
-    (hθψ : ∀ r ∈ Icc σ₀ σ₁, variationOnFromTo γ s a (ψ r) = r) (hσ : σ ∈ Ioo σ₀ σ₁)
-    (hψσ : ψ σ ∈ Ioo c d) (hψc : ContinuousAt ψ σ) (hne : deriv γ (ψ σ) ≠ 0) :
-    HasDerivAt (naturalParameterization γ s a) (‖deriv γ (ψ σ)‖⁻¹ • deriv γ (ψ σ)) σ := by
-  have hmem : Icc σ₀ σ₁ ∈ 𝓝 σ := Icc_mem_nhds hσ.1 hσ.2
-  have hψ' := (hγ.hasDerivAt_variationOnFromTo ha hcd hC hψσ).of_local_left_inverse hψc
-    (norm_ne_zero_iff.2 hne) (eventually_of_mem hmem hθψ)
-  have hγ' : HasDerivAt γ (deriv γ (ψ σ)) (ψ σ) :=
-    ((hC.differentiableOn one_ne_zero).differentiableAt (Icc_mem_nhds hψσ.1 hψσ.2)).hasDerivAt
-  exact (hγ'.scomp σ hψ').congr_of_eventuallyEq (eventually_of_mem hmem hΓψ)
-
-/-- **The derivative of the arclength parametrization inside a `C¹` piece.** Let `γ` be of locally
-bounded variation on `s` and `C¹` on a piece `[c, d] ⊆ s` inside which its derivative vanishes
-nowhere. Then at the cumulative variation `θ t` from a basepoint `a ∈ s` of a point `t` inside the
-piece, the arclength parametrization of `γ` has the unit tangent `‖γ' t‖⁻¹ • γ' t` as
-derivative. -/
+/-- **The derivative of the arclength parametrization at a regular point.** Let `γ` be of locally
+bounded variation on `s`, and `C¹` at an interior point `t` of `s` with `γ' t ≠ 0`. Then at the
+cumulative variation `θ t` from a basepoint `a ∈ s`, the arclength parametrization of `γ` has the
+unit tangent `‖γ' t‖⁻¹ • γ' t` as derivative. -/
 theorem _root_.LocallyBoundedVariationOn.hasDerivAt_naturalParameterization
-    (hγ : LocallyBoundedVariationOn γ s) (ha : a ∈ s) (hcd : Icc c d ⊆ s)
-    (hC : ContDiffOn ℝ 1 γ (Icc c d)) (hne : ∀ t ∈ Ioo c d, deriv γ t ≠ 0) {t : ℝ}
-    (ht : t ∈ Ioo c d) :
+    (hγ : LocallyBoundedVariationOn γ s) (ha : a ∈ s) {t : ℝ} (hs : s ∈ 𝓝 t)
+    (hC : ContDiffAt ℝ 1 γ t) (hne : deriv γ t ≠ 0) :
     HasDerivAt (naturalParameterization γ s a) (‖deriv γ t‖⁻¹ • deriv γ t)
       (variationOnFromTo γ s a t) := by
+  -- A closed interval `[c, d]` around `t` in `s` on which `γ` is `C¹` with non-zero derivative.
+  obtain ⟨u, hu, htu, hCu⟩ := hC.contDiffOn' le_rfl (by simp)
+  rw [insert_eq_of_mem (mem_univ t), univ_inter] at hCu
+  have hdc := (hCu.continuousOn_deriv_of_isOpen hu le_rfl).continuousAt (hu.mem_nhds htu)
+  obtain ⟨c, d, -, hcdt, hsub⟩ := exists_Icc_mem_subset_of_mem_nhds
+    (inter_mem (inter_mem hs (hu.mem_nhds htu)) (hdc.eventually_ne hne))
+  have ht : t ∈ Ioo c d := by simpa only [interior_Icc] using mem_interior_iff_mem_nhds.2 hcdt
+  have hcd : Icc c d ⊆ s := fun x hx ↦ (hsub hx).1.1
+  have hC' : ContDiffOn ℝ 1 γ (Icc c d) := hCu.mono fun x hx ↦ (hsub hx).1.2
+  obtain ⟨hθmono, hsurj, hψcont⟩ := strictMonoOn_surjOn_continuousOn_invFunOn hγ ha hcd hC'
+    (fun x hx ↦ (hsub (Ioo_subset_Icc_self hx)).2) (ht.1.trans ht.2)
   set θ := variationOnFromTo γ s a
-  have hlt : c < d := ht.1.trans ht.2
-  obtain ⟨hθmono, hsurj, hψcont⟩ :=
-    strictMonoOn_surjOn_continuousOn_invFunOn hγ ha hcd hC hne hlt
+  set ψ := Function.invFunOn θ (Icc c d)
   have htI := Ioo_subset_Icc_self ht
-  have hψθ := hθmono.injOn.leftInvOn_invFunOn htI
-  have hσ : θ t ∈ Ioo (θ c) (θ d) :=
-    ⟨hθmono (left_mem_Icc.2 hlt.le) htI ht.1, hθmono htI (right_mem_Icc.2 hlt.le) ht.2⟩
-  have h := hasDerivAt_naturalParameterization_of_eqOn hγ ha hcd hC
-    (hγ.eqOn_naturalParameterization_comp_invFunOn ha hcd hsurj)
-    (fun r hr ↦ hsurj.rightInvOn_invFunOn hr) hσ (by rwa [hψθ])
-    (hψcont.continuousAt (Icc_mem_nhds hσ.1 hσ.2)) (by rw [hψθ]; exact hne t ht)
-  rwa [hψθ] at h
+  have hψθ : ψ (θ t) = t := hθmono.injOn.leftInvOn_invFunOn htI
+  have hmem : Icc (θ c) (θ d) ∈ 𝓝 (θ t) :=
+    Icc_mem_nhds (hθmono (left_mem_Icc.2 (htI.1.trans htI.2)) htI ht.1)
+      (hθmono htI (right_mem_Icc.2 (htI.1.trans htI.2)) ht.2)
+  -- The inverse `ψ` of `θ` on `[c, d]` has derivative `‖γ' t‖⁻¹` at `θ t`.
+  have hψ' : HasDerivAt ψ ‖deriv γ t‖⁻¹ (θ t) :=
+    HasDerivAt.of_local_left_inverse (hψcont.continuousAt hmem)
+      (by rw [hψθ]; exact hγ.hasDerivAt_variationOnFromTo ha hcd hC' ht)
+      (norm_ne_zero_iff.2 hne) (eventually_of_mem hmem fun r hr ↦ hsurj.rightInvOn_invFunOn hr)
+  have hγ' : HasDerivAt γ (deriv γ t) (ψ (θ t)) := by
+    rw [hψθ]
+    exact hC.differentiableAt_one.hasDerivAt
+  exact (hγ'.scomp (θ t) hψ').congr_of_eventuallyEq
+    (eventually_of_mem hmem (hγ.eqOn_naturalParameterization_comp_invFunOn ha hcd hsurj))
 
 /-- **The derivative of the arclength parametrization on a closed `C¹` piece.** Let `γ` be of
 locally bounded variation on `s` and `C¹` on a piece `[c, d] ⊆ s` inside which its derivative
 vanishes nowhere, and let its unit tangent `‖γ'‖⁻¹ • γ'` tend to `v` at `c` from the right and to
 `w` at `d` from the left. Then at the cumulative variation `θ t` from a basepoint `a ∈ s` of a point
 `t ∈ [c, d]`, the arclength parametrization of `γ` has as derivative within `[θ c, θ d]` the unit
-tangent at `t` extended to the ends by `v` and `w` (`TauCeti.extendIoo`): `v` at `θ c` and `w` at
-`θ d`. For `c = d` the interval `[θ c, θ d]` is a point, within which every derivative holds. -/
+tangent at `t` extended to the ends by `v` and `w` (`TauCeti.extendIoo`). For `c < d` this is `v`
+at `θ c` and `w` at `θ d`. For `c = d` the extension takes the value `v`, and within the point
+`[θ c, θ c]` every vector is a derivative. -/
 theorem _root_.LocallyBoundedVariationOn.hasDerivWithinAt_naturalParameterization
     (hγ : LocallyBoundedVariationOn γ s) (ha : a ∈ s) (hcd : Icc c d ⊆ s)
     (hC : ContDiffOn ℝ 1 γ (Icc c d)) (hne : ∀ t ∈ Ioo c d, deriv γ t ≠ 0)
@@ -143,10 +143,12 @@ theorem _root_.LocallyBoundedVariationOn.hasDerivWithinAt_naturalParameterizatio
   have hψIoo := hsurj.mapsTo_invFunOn_Ioo
   have hderiv (σ : ℝ) (hσ : σ ∈ Ioo (θ c) (θ d)) :
       HasDerivAt (naturalParameterization γ s a) ((U ∘ ψ) σ) σ := by
-    rw [Function.comp_apply, hU, extendIoo_apply_of_mem_Ioo (hψIoo hσ)]
-    exact hasDerivAt_naturalParameterization_of_eqOn hγ ha hcd hC hΓψ
-      (fun r hr ↦ hsurj.rightInvOn_invFunOn hr) hσ (hψIoo hσ)
-      (hψcont.continuousAt (Icc_mem_nhds hσ.1 hσ.2)) (hne _ (hψIoo hσ))
+    have hψσ := hψIoo hσ
+    have h := hγ.hasDerivAt_naturalParameterization ha
+      (mem_of_superset (Icc_mem_nhds hψσ.1 hψσ.2) hcd) (hC.contDiffAt (Icc_mem_nhds hψσ.1 hψσ.2))
+      (hne _ hψσ)
+    rw [hsurj.rightInvOn_invFunOn (Ioo_subset_Icc_self hσ)] at h
+    rwa [Function.comp_apply, hU, extendIoo_apply_of_mem_Ioo hψσ]
   have h := hasDerivWithinAt_Icc_of_continuousOn ((hC.continuousOn.comp hψcont hψmem).congr hΓψ)
     ((hC.continuousOn_extendIoo_unitTangent le_rfl hne hv hw).comp hψcont hψmem) hderiv
     (x := θ t) ⟨hθmono.monotoneOn (left_mem_Icc.2 hlt.le) ht ht.1,
