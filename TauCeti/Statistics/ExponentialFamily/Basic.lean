@@ -27,7 +27,9 @@ for integrable observables the former is a zero mean. The log partition function
 natural parameter space (`TauCeti.convexOn_logPartition`), by Hölder's inequality for the weights
 `exp (a ⟪η, T x⟫) = (exp ⟪η, T x⟫) ^ a`. In a minimal family it is strictly midpoint convex
 (`TauCeti.IsMinimalExponentialFamily.logPartition_midpoint_lt`), by the equality case of the
-Cauchy–Schwarz inequality.
+Cauchy–Schwarz inequality. For a real statistic, integrals under the law are reference integrals
+divided by the moment-generating function, and off the interior of the natural parameter space the
+family vanishes at parameters arbitrarily close by.
 
 ## References
 
@@ -271,6 +273,31 @@ theorem convexOn_logPartition (ν : Measure X) (T : X → E) :
   have hlog := log_le_log (integral_exp_pos hc) key
   rw [log_mul (by positivity) (by positivity), log_rpow hηpos, log_rpow hζpos] at hlog
   simpa only [logPartition_def, smul_eq_mul] using hlog
+
+/-- For a real statistic, the integral of a real observable under an exponential-family measure
+is its weighted reference integral divided by the moment-generating function. -/
+theorem integral_exponentialFamilyMeasure_eq_div_mgf (T : X → ℝ) (η : ℝ) (g : X → ℝ) :
+    ∫ x, g x ∂exponentialFamilyMeasure ν T η = (∫ x, g x * exp (η * T x) ∂ν) / mgf T ν η := by
+  rw [integral_exponentialFamilyMeasure_eq_div, mgf]
+  simp only [Real.inner_apply, mul_comm (exp _)]
+
+open Filter Topology in
+/-- Off the interior of the natural parameter space, a real exponential family vanishes at
+parameters arbitrarily close to the given one: the natural parameter space is an interval, and the
+exponential family is the zero measure outside it. -/
+theorem frequently_exponentialFamilyMeasure_eq_zero {T : X → ℝ} {η₀ : ℝ}
+    (h : η₀ ∉ interior (naturalParameterSpace ν T)) :
+    ∃ᶠ η in 𝓝[≠] η₀, exponentialFamilyMeasure ν T η = 0 := by
+  refine Frequently.mono ?_ fun η (hη : η ∉ naturalParameterSpace ν T) ↦ by
+    rw [mem_naturalParameterSpace] at hη
+    rw [exponentialFamilyMeasure_def, tilted_of_not_integrable hη]
+  by_contra hS
+  simp only [not_frequently, not_not] at hS
+  refine h ?_
+  obtain ⟨a, haS, ha⟩ := ((hS.filter_mono (nhdsLT_le_nhdsNE η₀)).and self_mem_nhdsWithin).exists
+  obtain ⟨b, hbS, hb⟩ := ((hS.filter_mono (nhdsGT_le_nhdsNE η₀)).and self_mem_nhdsWithin).exists
+  exact mem_interior_iff_mem_nhds.2 (mem_of_superset (Icc_mem_nhds ha hb)
+    ((convex_iff_ordConnected.1 (convex_naturalParameterSpace ν T)).out haS hbS))
 
 section Map
 

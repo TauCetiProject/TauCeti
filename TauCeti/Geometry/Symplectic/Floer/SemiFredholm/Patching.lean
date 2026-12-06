@@ -59,8 +59,12 @@ that is positive on `S`.
   a chart `φ` with complex-linear derivative `a' + i b'` and a cutoff `f` with
   `f ∘ φ = ψ((s - a) / (b - a))`, the derivative of `f` at `φ ζ` is `β' (a', b') / (a'² + b'²)`, so
   the error of the cutoff at `φ ζ` is `-(β' / det dφ) η'(ζ)` for `η` read in the chart.
+* `TauCeti.SymplecticForm.lintegral_mul_norm_floerLinearizationAdjoint_fun_smul_sub_sq_le`: for such
+  a chart `φ`, injective on the neck `[a, b] × [0, 1)` with `0 < ρ ≤ det dφ` there, and a cutoff `f`
+  whose derivative vanishes off the image of the neck, the lintegral of `ρ ‖e‖²` for the error `e`
+  is at most `(M / (b - a))²` times the `L²` norm of `η` read in `φ` over the neck.
 * `integral_mul_norm_floerLinearizationAdjoint_fun_smul_sq_le_of_lintegral_le`, in the namespace
-  `TauCeti.SymplecticForm`: for a `C²` cutoff `0 ≤ f ≤ 1` on `S`, `g = f` or `g = 1 - f`, and a
+  `TauCeti.SymplecticForm`: for a `C¹` cutoff `0 ≤ f ≤ 1` on `S`, `g = f` or `g = 1 - f`, and a
   bound `E` on the lintegral of `ρ ‖e‖²` for the error `e`,
   `∫ ρ ‖D_u^* (g η)‖² ≤ 2 ∫ ρ ‖D_u^* η‖² + 2 E`.
 * `TauCeti.SymplecticForm.mul_integral_mul_norm_floerLinearizationAdjoint_sq_le_of_le`: if
@@ -393,10 +397,87 @@ theorem floerLinearizationAdjoint_fun_smul_sub_of_comp_eq_smoothTransition (ω :
     h₁, h₂, covectorPullback_eq_add, stdComplexLineReal_eq]
   module
 
-/-- **The weighted `L²` norm of the formal adjoint on a cut piece.** Let `f` be `C²` on an open
+/-- **The error of a cutoff along the neck of a chart, integrated.** Let `ψ` be a `C²` chart which
+is injective on the neck `[a, b] × [0, 1)` and maps it into a set `S`, holomorphic there with
+Jacobian `det dψ` at least `ρ ∘ ψ > 0` for a weight `ρ`. Let `f` be differentiable on `S`, equal
+to `β((s - a) / (b - a))` read in `ψ` for the smooth transition function `β`, and with derivative
+zero on `S` off the image of the neck. Then for a `C¹` covector field `η` with support in `S`, the
+`ρ`-weighted square norm of `D^*(f η) - f D^* η` is at most `(M / (b - a))²` times the `L²` norm
+of `η` read in `ψ` (`TauCeti.Floer.covectorPullback`) over the neck, for the supremum `M` of the
+derivative of the smooth transition function.
+
+The error only lives on the image of the neck, where it is the derivative of the cutoff times `η`
+read in `ψ` (`floerLinearizationAdjoint_fun_smul_sub_of_comp_eq_smoothTransition`); one Jacobian of
+`ψ` goes into the change of variables, and `ρ ≤ det dψ` absorbs the other. -/
+theorem lintegral_mul_norm_floerLinearizationAdjoint_fun_smul_sub_sq_le (ω : SymplecticForm V)
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ} {w : ℝ × ℝ → V} {S : Set (ℝ × ℝ)}
+    (hJ : ∀ z ∈ S, ContDiffAt ℝ 1 (Function.uncurry J) (z, w z))
+    (hw : ∀ z ∈ S, ContDiffAt ℝ 1 w z) {ρ : ℝ × ℝ → ℝ} {ψ : ℝ × ℝ → ℝ × ℝ} {a b : ℝ}
+    (hab : a < b) (hψ : ContDiff ℝ 2 ψ) (hψi : InjOn ψ (Icc a b ×ˢ Ico 0 1))
+    (hψS : ∀ ζ ∈ Icc a b ×ˢ Ico (0 : ℝ) 1, ψ ζ ∈ S)
+    (hψJ : ∀ ζ ∈ Icc a b ×ˢ Ico (0 : ℝ) 1, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (AlmostComplexStructure.product ℝ) (fderiv ℝ ψ ζ : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ))
+    (hρ : ∀ ζ ∈ Icc a b ×ˢ Ico (0 : ℝ) 1, 0 < ρ (ψ ζ))
+    (hψρ : ∀ ζ ∈ Icc a b ×ˢ Ico (0 : ℝ) 1, ρ (ψ ζ) ≤ (fderiv ℝ ψ ζ).det)
+    {f : ℝ × ℝ → ℝ} (hf : ∀ z ∈ S, DifferentiableAt ℝ f z)
+    (hfψ : f ∘ ψ = fun ζ ↦ Real.smoothTransition ((ζ.1 - a) / (b - a)))
+    (hf0 : ∀ z ∈ S, z ∉ ψ '' (Icc a b ×ˢ Ico 0 1) → fderiv ℝ f z = 0)
+    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 1 η) (hηS : tsupport η ⊆ S) :
+    ∫⁻ z, ENNReal.ofReal (ρ z *
+        ‖ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ f z • η z) z -
+          f z • ω.floerLinearizationAdjoint J Ks Kt w η z‖ ^ 2) ≤
+      ENNReal.ofReal (((⨆ s, deriv Real.smoothTransition s) / (b - a)) ^ 2 *
+        ∫ ζ in Icc a b ×ˢ Ico (0 : ℝ) 1, ‖covectorPullback ψ J w η ζ‖ ^ 2) := by
+  have hJw (z : ℝ × ℝ) (hz : z ∈ S) : DifferentiableAt ℝ (fun z ↦ J z (w z)) z :=
+    ((hJ z hz).comp₂ contDiffAt_id (hw z hz)).differentiableAt one_ne_zero
+  have hψ' : Differentiable ℝ ψ := (hψ.of_le one_le_two).differentiable one_ne_zero
+  have hψd (ζ : ℝ × ℝ) (hζ : ζ ∈ Icc a b ×ˢ Ico (0 : ℝ) 1) : 0 < (fderiv ℝ ψ ζ).det :=
+    (hρ ζ hζ).trans_le (hψρ ζ hζ)
+  -- The error vanishes off the image of the neck `[a, b] × [0, 1)` under `ψ`.
+  have hsupp : Function.support (fun z ↦ ENNReal.ofReal (ρ z *
+      ‖ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ f z • η z) z -
+        f z • ω.floerLinearizationAdjoint J Ks Kt w η z‖ ^ 2)) ⊆ ψ '' (Icc a b ×ˢ Ico 0 1) := by
+    intro z hz
+    by_contra hz'
+    refine hz ?_
+    suffices h : ω.floerLinearizationAdjoint J Ks Kt w (fun z ↦ f z • η z) z -
+        f z • ω.floerLinearizationAdjoint J Ks Kt w η z = 0 by
+      simp [h]
+    by_cases hzη : z ∈ tsupport η
+    · have hzS := hηS hzη
+      rw [floerLinearizationAdjoint_fun_smul (hf z hzS) (hη.differentiable one_ne_zero z)
+        (hJw z hzS), hf0 z hzS hz']
+      simp
+    · rw [floerLinearizationAdjoint_of_notMem_tsupport
+        (fun h ↦ hzη (tsupport_smul_subset_right _ _ h)),
+        floerLinearizationAdjoint_of_notMem_tsupport hzη, smul_zero, sub_zero]
+  -- `η` read in `ψ` is continuous, so its square norm is integrable over the neck.
+  have hη' : Continuous (covectorPullback ψ J w η) :=
+    (contDiff_covectorPullback (n := 1) hψ hJ hw hη hηS).continuous
+  have hint : IntegrableOn (fun ζ ↦ ‖covectorPullback ψ J w η ζ‖ ^ 2)
+      (Icc a b ×ˢ Ico (0 : ℝ) 1) :=
+    ((hη'.norm.pow 2).continuousOn.integrableOn_compact
+      (isCompact_Icc.prod isCompact_Icc)).mono_set (prod_mono subset_rfl Ico_subset_Icc_self)
+  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
+  rw [← setLIntegral_eq_of_support_subset hsupp,
+    lintegral_image_eq_lintegral_abs_det_fderiv_mul volume
+      (measurableSet_Icc.prod measurableSet_Ico)
+      (fun ζ _ ↦ (hψ' ζ).hasFDerivAt.hasFDerivWithinAt) hψi,
+    ← integral_const_mul, ofReal_integral_eq_lintegral_ofReal (hint.const_mul _)
+      (ae_of_all _ fun _ ↦ by positivity)]
+  refine setLIntegral_mono' (measurableSet_Icc.prod measurableSet_Ico) fun ζ hζ ↦ ?_
+  rw [← ENNReal.ofReal_mul (abs_nonneg _), abs_of_pos (hψd ζ hζ),
+    floerLinearizationAdjoint_fun_smul_sub_of_comp_eq_smoothTransition ω
+      (hψ' ζ) (hf _ (hψS ζ hζ)) hfψ (hψJ ζ hζ) (hψd ζ hζ).ne'
+      (hη.differentiable one_ne_zero _) (hJw _ (hψS ζ hζ))]
+  refine ENNReal.ofReal_le_ofReal ?_
+  exact Real.smoothTransition.mul_mul_norm_neg_inv_mul_deriv_smul_sq_le hab (hψd ζ hζ) (hψρ ζ hζ)
+    (covectorPullback ψ J w η ζ)
+
+/-- **The weighted `L²` norm of the formal adjoint on a cut piece.** Let `f` be `C¹` on an open
 set `S` with `0 ≤ f ≤ 1` there, let `g = f` or `g = 1 - f`, and let `ρ ≥ 0` be continuous on `S`.
 If the lintegral of `ρ ‖e‖²` for the error `e = D^* (f η) - f D^* η` of the cutoff is at most
-`E ≥ 0`, then a `C²` covector field `η` with compact support in `S` satisfies
+`E ≥ 0`, then a `C¹` covector field `η` with compact support in `S` satisfies
 `∫ ρ ‖D^* (g η)‖² ≤ 2 ∫ ρ ‖D^* η‖² + 2 E`. -/
 theorem integral_mul_norm_floerLinearizationAdjoint_fun_smul_sq_le_of_lintegral_le
     (ω : SymplecticForm V) {J : ℝ × ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ × ℝ → V → ℝ}
@@ -405,21 +486,21 @@ theorem integral_mul_norm_floerLinearizationAdjoint_fun_smul_sq_le_of_lintegral_
     (hKs : ∀ z ∈ S, ContDiffAt ℝ 2 (Function.uncurry Ks) (z, u z))
     (hKt : ∀ z ∈ S, ContDiffAt ℝ 2 (Function.uncurry Kt) (z, u z))
     (hu : ∀ z ∈ S, ContDiffAt ℝ 1 u z) {ρ : ℝ × ℝ → ℝ} (hρc : ContinuousOn ρ S)
-    (hρ : ∀ z, 0 ≤ ρ z) {f g : ℝ × ℝ → ℝ} (hf : ContDiffOn ℝ 2 f S)
+    (hρ : ∀ z, 0 ≤ ρ z) {f g : ℝ × ℝ → ℝ} (hf : ContDiffOn ℝ 1 f S)
     (hf01 : ∀ z ∈ S, f z ∈ Icc 0 1) (hg : g = f ∨ g = fun z ↦ 1 - f z)
-    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 2 η) (hηc : HasCompactSupport η)
+    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hη : ContDiff ℝ 1 η) (hηc : HasCompactSupport η)
     (hηS : tsupport η ⊆ S) {E : ℝ} (hE0 : 0 ≤ E)
     (hE : ∫⁻ z, ENNReal.ofReal (ρ z *
         ‖ω.floerLinearizationAdjoint J Ks Kt u (fun z ↦ f z • η z) z -
           f z • ω.floerLinearizationAdjoint J Ks Kt u η z‖ ^ 2) ≤ ENNReal.ofReal E) :
     ∫ z, ρ z * ‖ω.floerLinearizationAdjoint J Ks Kt u (fun z ↦ g z • η z) z‖ ^ 2 ≤
       2 * (∫ z, ρ z * ‖ω.floerLinearizationAdjoint J Ks Kt u η z‖ ^ 2) + 2 * E := by
-  have hg2 : ContDiffOn ℝ 2 g S := by
+  have hg1 : ContDiffOn ℝ 1 g S := by
     rcases hg with rfl | rfl
     exacts [hf, contDiffOn_const.sub hf]
-  have hθ : ContDiff ℝ 2 fun z ↦ g z • η z :=
-    (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right hg2 hη.contDiffOn hS hηS
-  have hfη : ContDiff ℝ 2 fun z ↦ f z • η z :=
+  have hθ : ContDiff ℝ 1 fun z ↦ g z • η z :=
+    (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right hg1 hη.contDiffOn hS hηS
+  have hfη : ContDiff ℝ 1 fun z ↦ f z • η z :=
     (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right hf hη.contDiffOn hS hηS
   -- Pointwise, the adjoint on `g η` is at most that on `η` plus the error; off the support of
   -- `η` it vanishes.
@@ -431,7 +512,7 @@ theorem integral_mul_norm_floerLinearizationAdjoint_fun_smul_sq_le_of_lintegral_
     by_cases hz : z ∈ tsupport η
     · have hzS := hηS hz
       exact ω.norm_floerLinearizationAdjoint_fun_smul_le_add_of_mem_Icc
-        (hη.differentiable two_ne_zero z) (hfη.differentiable two_ne_zero z)
+        (hη.differentiable one_ne_zero z) (hfη.differentiable one_ne_zero z)
         (((hJ z hzS).comp₂ contDiffAt_id (hu z hzS)).differentiableAt one_ne_zero) (hf01 z hzS)
         hg
     · rw [floerLinearizationAdjoint_of_notMem_tsupport
@@ -440,8 +521,7 @@ theorem integral_mul_norm_floerLinearizationAdjoint_fun_smul_sq_le_of_lintegral_
   have hint (θ : ℝ × ℝ → V →L[ℝ] ℝ) (hθ1 : ContDiff ℝ 1 θ) (hθη : tsupport θ ⊆ tsupport η) :=
     ω.integrable_mul_norm_floerLinearizationAdjoint_sq hS hJ hKs hKt hu hρc hθ1 hθη hηc hηS
   exact integral_le_mul_add_mul_of_lintegral_ofReal_le zero_le_two zero_le_two
-    (hint _ (hθ.of_le one_le_two) (tsupport_smul_subset_right _ _))
-    (hint _ (hη.of_le one_le_two) subset_rfl)
+    (hint _ hθ (tsupport_smul_subset_right _ _)) (hint _ hη subset_rfl)
     (fun z ↦ mul_nonneg (hρ z) (sq_nonneg _)) (fun z ↦ mul_nonneg (hρ z) (sq_nonneg _))
     (fun z ↦ (mul_le_mul_of_nonneg_left
       ((pow_le_pow_left₀ (norm_nonneg _) (hpt z) 2).trans add_sq_le) (hρ z)).trans_eq (by ring))

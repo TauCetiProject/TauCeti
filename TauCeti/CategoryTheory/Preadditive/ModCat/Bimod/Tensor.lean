@@ -121,6 +121,84 @@ instance (M : Bimod.{w} D C) : PreservesColimitsOfSize.{w, w} (tensorLeft M) :=
   ModCat.preservesColimitsOfSize_of_evaluation _ fun d ↦
     preservesColimits_of_natIso (tensorLeftCompEvaluationIso M d).symm
 
+/-- A morphism of bimodules induces a natural transformation between tensoring with them, which
+acts on the first factor of each pure tensor. -/
+def tensorLeftMap {M M' : Bimod.{w} D C} (m : M ⟶ M') : tensorLeft M ⟶ tensorLeft M' where
+  app F := ObjectProperty.homMk
+    (whiskerRight ((LinearTensor.curryLeft D Cᵒᵖ AddCommGrpCat).map m).hom
+      (ModCat.tensor.flip.obj F))
+  naturality F F' f := by
+    apply ObjectProperty.hom_ext
+    apply NatTrans.ext
+    funext d
+    exact ((ModCat.tensor.flip.map f).naturality
+      (((LinearTensor.curryLeft D Cᵒᵖ AddCommGrpCat).map m).hom.app d)).symm
+
+/-- The transformation induced by a bimodule morphism applies it to the first factor of a pure
+tensor. -/
+@[simp]
+theorem tensorLeftMap_app_hom_app_tmul {M M' : Bimod.{w} D C} (m : M ⟶ M') (F : ModCat.{w} C)
+    (d : Dᵒᵖ) (c : C) (x : M.eval d.unop c) (y : F.obj.obj (op c)) :
+    ((tensorLeftMap m).app F).hom.app d (ModCat.tmul (G := M.sliceRight d.unop) c x y) =
+      ModCat.tmul (G := M'.sliceRight d.unop) c (m.hom.app (op ⟨d.unop, op c⟩) x) y :=
+  ModCat.tensor_map_app_tmul ((LinearBimod.sliceRightFunctor d.unop).map m) F c x y
+
+/-- Two transformations out of `tensorLeft M` agree if they agree on all pure tensors. -/
+theorem tensorLeft_hom_ext {M : Bimod.{w} D C} {G : ModCat.{w} C ⥤ ModCat.{w} D}
+    {α β : tensorLeft M ⟶ G}
+    (h : ∀ (F : ModCat.{w} C) (d : Dᵒᵖ) (c : C) (x : M.eval d.unop c) (y : F.obj.obj (op c)),
+      (α.app F).hom.app d (ModCat.tmul (G := M.sliceRight d.unop) c x y) =
+        (β.app F).hom.app d (ModCat.tmul (G := M.sliceRight d.unop) c x y)) :
+    α = β := by
+  apply NatTrans.ext
+  funext F
+  apply ObjectProperty.hom_ext
+  apply NatTrans.ext
+  funext d
+  exact ModCat.tensorObj_hom_ext (h F d)
+
+@[simp]
+theorem tensorLeftMap_id (M : Bimod.{w} D C) : tensorLeftMap (𝟙 M) = 𝟙 (tensorLeft M) := by
+  apply NatTrans.ext
+  funext F
+  apply ObjectProperty.hom_ext
+  exact whiskerRight_id' (ModCat.tensor.flip.obj F)
+
+@[simp, reassoc]
+theorem tensorLeftMap_comp {M M' M'' : Bimod.{w} D C} (m : M ⟶ M') (m' : M' ⟶ M'') :
+    tensorLeftMap (m ≫ m') = tensorLeftMap m ≫ tensorLeftMap m' := by
+  apply NatTrans.ext
+  funext F
+  apply ObjectProperty.hom_ext
+  exact whiskerRight_comp ((LinearTensor.curryLeft D Cᵒᵖ AddCommGrpCat).map m).hom
+    ((LinearTensor.curryLeft D Cᵒᵖ AddCommGrpCat).map m').hom (ModCat.tensor.flip.obj F)
+
+/-- An isomorphism of bimodules induces an isomorphism between tensoring with them. -/
+@[expose, simps]
+def tensorLeftMapIso {M M' : Bimod.{w} D C} (e : M ≅ M') : tensorLeft M ≅ tensorLeft M' where
+  hom := tensorLeftMap e.hom
+  inv := tensorLeftMap e.inv
+  hom_inv_id := by rw [← tensorLeftMap_comp, e.hom_inv_id, tensorLeftMap_id]
+  inv_hom_id := by rw [← tensorLeftMap_comp, e.inv_hom_id, tensorLeftMap_id]
+
+/-- Tensoring with a bimodule, functorial in the bimodule. -/
+-- Expose the construction so that its value at `M` is `tensorLeft M` on the nose, which the
+-- statement of `tensoringLeft_map` needs.
+@[expose]
+def tensoringLeft : Bimod.{w} D C ⥤ ModCat.{w} C ⥤ ModCat.{w} D where
+  obj := tensorLeft
+  map := tensorLeftMap
+  map_id := tensorLeftMap_id
+  map_comp := tensorLeftMap_comp
+
+@[simp]
+theorem tensoringLeft_obj (M : Bimod.{w} D C) : tensoringLeft.obj M = tensorLeft M := (rfl)
+
+@[simp]
+theorem tensoringLeft_map {M M' : Bimod.{w} D C} (m : M ⟶ M') :
+    tensoringLeft.map m = tensorLeftMap m :=
+  (rfl)
+
 /-- A bimodule morphism induces a natural transformation between functors of left slices. -/
 private def leftSlicesMap {N N' : Bimod.{w} C E} (n : N ⟶ N') :
     leftSlices N ⟶ leftSlices N' where
@@ -416,6 +494,33 @@ theorem tensor_obj_obj_map_tmul (M : Bimod.{w} D C) (N : Bimod.{w} C E)
   rw [tmul_eq]
   exact (congrArg ((ModCat.tensor.map α).app (N.sliceLeft e') ≫
     eqToHom (tensor_eval M N d e').symm) h₁).trans (congrArg _ h₂)
+
+/-- On a pure tensor, the right `E`-action on `(M ⊗_C N)(d, -)` acts on the second factor. -/
+-- Not a simp lemma: the simp lemma `LinearBimod.sliceRight_obj_map` already unfolds the
+-- left-hand side.
+theorem tensor_sliceRight_map_tmul (M : Bimod.{w} D C) (N : Bimod.{w} C E) (d : D) (c : C)
+    {e e' : E} (g : e ⟶ e') (x : M.eval d c) (y : N.eval c e) :
+    (((tensor.obj M).obj N).sliceRight d).obj.map g.op.op (tmul M N d c e x y) =
+      tmul M N d c e' x ((N.sliceRight c).obj.map g.op.op y) := by
+  refine (tensor_obj_obj_map_tmul M N (𝟙 d) c g x y).trans ?_
+  rw [LinearTensor.tmul_id_id, op_id, CategoryTheory.Functor.map_id, CategoryTheory.id_apply]
+  -- The two sides now agree by `LinearBimod.sliceRight_obj_map`, but the carrier of `y` is
+  -- `N.eval c e` on one side and the value of the right slice on the other, so `rw` cannot
+  -- apply that `rfl`-lemma and the sides are identified by unfolding.
+  rfl
+
+/-- On a pure tensor, the left `D`-action on `(M ⊗_C N)(-, e)` acts on the first factor. -/
+-- Not a simp lemma: the simp lemma `LinearBimod.sliceLeft_obj_map` already unfolds the
+-- left-hand side.
+theorem tensor_sliceLeft_map_tmul (M : Bimod.{w} D C) (N : Bimod.{w} C E) {d d' : Dᵒᵖ}
+    (f : d ⟶ d') (c : C) (e : E) (x : M.eval d.unop c) (y : N.eval c e) :
+    (((tensor.obj M).obj N).sliceLeft e).obj.map f (tmul M N d.unop c e x y) =
+      tmul M N d'.unop c e ((M.sliceLeft c).obj.map f x) y := by
+  refine (tensor_obj_obj_map_tmul M N f.unop c (𝟙 e) x y).trans ?_
+  rw [op_id, LinearTensor.tmul_id_id, op_id, CategoryTheory.Functor.map_id, CategoryTheory.id_apply]
+  -- As above, the sides agree by the `rfl`-lemma `LinearBimod.sliceLeft_obj_map` up to the
+  -- carrier of `x`, so they are identified by unfolding.
+  rfl
 
 /-- Homomorphisms from an evaluated tensor product are determined by pure tensors. -/
 @[ext]
