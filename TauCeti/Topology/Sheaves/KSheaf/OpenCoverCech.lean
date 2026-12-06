@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HomologyFunctorAccessible
 public import TauCeti.Topology.Separation.Regular
+public import TauCeti.Topology.Sets.Compacts
 public import TauCeti.Topology.Sheaves.Cech.Cofinal
 public import TauCeti.Topology.Sheaves.KSheaf.Cech
 public import TauCeti.Topology.Sheaves.KSheaf.OfPresheaf
@@ -127,16 +128,6 @@ theorem refinement_comp {U V W : OpenNhdsFamily K} (h : U ≤ V) (h' : V ≤ W) 
 
 end OpenNhdsFamily
 
-/-- A finite product of compact sets lies in the product of open sets containing them: both are
-the intersections of their factors. -/
-theorem coe_piObj_subset_piObj [CompactSpace X] [T2Space X] {J : Type*} [Finite J]
-    {K : J → Compacts X} {U : J → Opens X} (h : ∀ j, (K j : Set X) ⊆ U j) :
-    ((∏ᶜ K : Compacts X) : Set X) ⊆ (∏ᶜ U : Opens X) := by
-  intro x hx
-  let W : Opens X := ⟨⋂ j, (U j : Set X), isOpen_iInter_of_finite fun j ↦ (U j).isOpen⟩
-  have hW : W ≤ ∏ᶜ U := leOfHom (Pi.lift fun j ↦ homOfLE (Set.iInter_subset _ j))
-  exact hW (Set.mem_iInter.2 fun j ↦ h j (leOfHom (Pi.π K j) hx))
-
 /-- Every open neighbourhood of a finite product `K (a 0) ∩ ⋯ ∩ K (a n)` of members of a compact
 family contains the product `U (a 0) ∩ ⋯ ∩ U (a n)` of the members of some open neighbourhood `U`
 of the family. -/
@@ -144,12 +135,9 @@ theorem OpenNhdsFamily.exists_piObj_le [CompactSpace X] [T2Space X] {ι : Type*}
     {K : ι → Compacts X} {J : Type*} [Finite J] (a : J → ι) {W : Opens X}
     (hW : ((∏ᶜ fun j ↦ K (a j) : Compacts X) : Set X) ⊆ W) :
     ∃ U : OpenNhdsFamily K, (∏ᶜ fun j ↦ U.opens (a j)) ≤ W := by
-  -- the intersection of the `K (a j)` is a compact set contained in their product
-  let L : Compacts X := ⟨⋂ j, (K (a j) : Set X),
-    (isClosed_iInter fun j ↦ (K (a j)).isCompact.isClosed).isCompact⟩
-  have hL : L ≤ ∏ᶜ fun j ↦ K (a j) := leOfHom (Pi.lift fun j ↦ homOfLE (Set.iInter_subset _ j))
+  rw [Compacts.coe_piObj] at hW
   obtain ⟨O, hO, hKO, hOW⟩ := exists_isOpen_subset_iInter_subset
-    (fun j ↦ (K (a j)).isCompact.isClosed) W.isOpen fun x hx ↦ hW (hL hx)
+    (fun j ↦ (K (a j)).isCompact.isClosed) W.isOpen hW
   -- the neighbourhood of `K i` is the intersection of the `O j` with `a j = i`
   refine ⟨⟨fun i ↦ ⟨⋂ j, ⋂ (_ : a j = i), O j,
     isOpen_iInter_of_finite fun j ↦ isOpen_iInter_of_finite fun _ ↦ hO j⟩,
@@ -180,13 +168,15 @@ variable {X : TopCat.{u}} [CompactSpace X] [T2Space X] {A : Type u'} [Category.{
 private def cechKGermX (U : ι → Opens X) (h : ∀ i, (K i : Set X) ⊆ U i) (n : ℕ) :
     ((cechComplexFunctor U).obj P).X n ⟶ ((cechComplexFunctor K).obj P.toKPresheaf).X n :=
   (cechXIso U P n).hom ≫ Limits.Pi.map (fun a : Fin (n + 1) → ι ↦
-    P.kGerm _ _ (coe_piObj_subset_piObj fun j ↦ h (a j))) ≫ (cechXIso K P.toKPresheaf n).inv
+    P.kGerm _ _ (Compacts.coe_piObj_subset_piObj fun j ↦ h (a j))) ≫
+      (cechXIso K P.toKPresheaf n).inv
 
 @[reassoc]
 private lemma cechKGermX_π (U : ι → Opens X) (h : ∀ i, (K i : Set X) ⊆ U i) (n : ℕ)
     (a : Fin (n + 1) → ι) :
     cechKGermX P K U h n ≫ (cechXIso K P.toKPresheaf n).hom ≫ Pi.π _ a =
-      (cechXIso U P n).hom ≫ Pi.π _ a ≫ P.kGerm _ _ (coe_piObj_subset_piObj fun j ↦ h (a j)) := by
+      (cechXIso U P n).hom ≫ Pi.π _ a ≫
+        P.kGerm _ _ (Compacts.coe_piObj_subset_piObj fun j ↦ h (a j)) := by
   simp [cechKGermX]
 
 /-- The map from the Čech complex of a presheaf `P` for a family of opens `U` to the Čech complex
@@ -215,7 +205,8 @@ def cechKGerm (U : ι → Opens X) (h : ∀ i, (K i : Set X) ⊆ U i) :
 theorem cechKGerm_f_comp_cechXIso_hom_π (U : ι → Opens X) (h : ∀ i, (K i : Set X) ⊆ U i) (n : ℕ)
     (a : Fin (n + 1) → ι) :
     (cechKGerm P K U h).f n ≫ (cechXIso K P.toKPresheaf n).hom ≫ Pi.π _ a =
-      (cechXIso U P n).hom ≫ Pi.π _ a ≫ P.kGerm _ _ (coe_piObj_subset_piObj fun j ↦ h (a j)) :=
+      (cechXIso U P n).hom ≫ Pi.π _ a ≫
+        P.kGerm _ _ (Compacts.coe_piObj_subset_piObj fun j ↦ h (a j)) :=
   cechKGermX_π P K U h n a
 
 /-- `cechKGerm` commutes with the maps induced by refinements: for a refinement `φ` of the compact
@@ -287,7 +278,7 @@ variable {X : TopCat.{u}} [CompactSpace X] [T2Space X] {A : Type u'} [Category.{
 neighbourhood `U` of the family `K`. -/
 private def nhdsPiObjObj (n : ℕ) (a : Fin (n + 1) → ι) (U : OpenNhdsFamily K) :
     ↥(∏ᶜ fun j ↦ K (a j) : Compacts X).openNhds :=
-  ⟨∏ᶜ fun j ↦ U.opens (a j), coe_piObj_subset_piObj fun j ↦ U.subset_opens (a j)⟩
+  ⟨∏ᶜ fun j ↦ U.opens (a j), Compacts.coe_piObj_subset_piObj fun j ↦ U.subset_opens (a j)⟩
 
 /-- `nhdsPiObjObj` as a functor to the opposite of the open neighbourhoods. -/
 private def nhdsPiObj (n : ℕ) (a : Fin (n + 1) → ι) :
@@ -637,6 +628,7 @@ noncomputable def compactCoverCechCohomologyIso :
 neighbourhood `U` of a finite compact cover `K`: taking germs along `K`, then the structure map of
 the compact-cover Čech cohomology and the isomorphism, is the map to the open-cover Čech
 cohomology. -/
+@[reassoc]
 theorem homologyMap_cechKGerm_comp_compactCoverCechCohomologyIso_hom (K : FiniteCompactCover X)
     (U : OpenNhdsFamily K.compacts) :
     HomologicalComplex.homologyMap (P.cechKGerm K.compacts U.opens U.subset_opens) n ≫
@@ -647,6 +639,7 @@ theorem homologyMap_cechKGerm_comp_compactCoverCechCohomologyIso_hom (K : Finite
 
 /-- The inverse of `compactCoverCechCohomologyIso` sends the image of the Čech cohomology of an
 open neighbourhood `U` of a finite compact cover `K` to the classes of the germs along `K`. -/
+@[reassoc]
 theorem toCechCohomology_comp_compactCoverCechCohomologyIso_inv (K : FiniteCompactCover X)
     (U : OpenNhdsFamily K.compacts) :
     (toCechCohomology A n U.opens (U.isOpenCover K.iUnion_eq_univ)).app P ≫
