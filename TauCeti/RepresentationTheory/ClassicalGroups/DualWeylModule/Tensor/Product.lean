@@ -24,6 +24,8 @@ change), and intertwining `ι * S(g) = Λ(g) * ι` with multi-place Schur matric
 
 ## Main definitions
 
+* `TauCeti.DualWeylModule.prodEvalVector`: entrywise product of the one-place evaluation vectors
+  `evalVector (μ τ) (hμ τ) (x τ)`.
 * `TauCeti.DualWeylModule.prodTensorEmbedding`: Kronecker product of the one-place tensor
   embeddings `tensorEmbedding R (N τ) (μ τ)`.
 * `TauCeti.DualWeylModule.prodTensorCompound`: Kronecker product of the one-place tensor
@@ -41,8 +43,10 @@ change), and intertwining `ι * S(g) = Λ(g) * ι` with multi-place Schur matric
   `TauCeti.DualWeylModule.prodTensorEmbedding_mulVec_injective`: the semistandard rows of
   `prodTensorEmbedding` form the identity matrix, giving a canonical left inverse and injectivity
   of `prodTensorEmbedding` on vectors.
-* `TauCeti.DualWeylModule.prodTensorEmbedding_mulVec_evalVector_apply`: action of
-  `prodTensorEmbedding` on product evaluation vectors.
+* `TauCeti.DualWeylModule.prodEvalVector_def`, `TauCeti.DualWeylModule.prodEvalVector_apply`,
+  `TauCeti.DualWeylModule.prodEvalVector_map`, and
+  `TauCeti.DualWeylModule.prodTensorEmbedding_mulVec_evalVector_apply`: defining formula, entry
+  formula, base change, and action of `prodTensorEmbedding` on product evaluation vectors.
 * `TauCeti.DualWeylModule.prodTensorCompound_def`,
   `TauCeti.DualWeylModule.prodTensorCompound_apply`,
   `TauCeti.DualWeylModule.prodTensorCompound_map`,
@@ -147,6 +151,39 @@ theorem prodTensorEmbedding_mulVec_injective [DecidableEq Φ] (μ : Φ → Young
     Function.Injective (prodTensorEmbedding R N μ).mulVec :=
   (leftInverse_comp_ofBoundedSSYT_prodTensorEmbedding_mulVec μ).injective
 
+/-- The **product evaluation vector** of a family of matrices `x` with `n τ ≥ (μ τ).colLen 0`
+columns: the entrywise product over `τ` of the one-place evaluation vectors
+`evalVector (μ τ) (hμ τ) (x τ)`. -/
+noncomputable def prodEvalVector {n : Φ → ℕ} (μ : Φ → YoungDiagram)
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ) (x : ∀ τ : Φ, Matrix (Fin (N τ)) (Fin (n τ)) R) :
+    (∀ τ : Φ, BoundedSSYT (N τ) (μ τ)) → R :=
+  fun T ↦ ∏ τ : Φ, evalVector (μ τ) (hμ τ) (x τ) (T τ)
+
+/-- Defining formula for `prodEvalVector`. -/
+theorem prodEvalVector_def {n : Φ → ℕ} (μ : Φ → YoungDiagram)
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ) (x : ∀ τ : Φ, Matrix (Fin (N τ)) (Fin (n τ)) R) :
+    prodEvalVector μ hμ x = fun T ↦ ∏ τ : Φ, evalVector (μ τ) (hμ τ) (x τ) (T τ) :=
+  (rfl)
+
+/-- Entry formula for `prodEvalVector`. -/
+@[simp]
+theorem prodEvalVector_apply {n : Φ → ℕ} (μ : Φ → YoungDiagram)
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ) (x : ∀ τ : Φ, Matrix (Fin (N τ)) (Fin (n τ)) R)
+    (T : ∀ τ : Φ, BoundedSSYT (N τ) (μ τ)) :
+    prodEvalVector μ hμ x T = ∏ τ : Φ, evalVector (μ τ) (hμ τ) (x τ) (T τ) :=
+  (rfl)
+
+/-- **Base change of product evaluation vectors.** The product evaluation vector of the image of
+`x` under a homomorphism of commutative rings `φ : R →+* S` is the image of the product evaluation
+vector of `x`. -/
+@[simp]
+theorem prodEvalVector_map {S : Type*} [CommRing S] {n : Φ → ℕ} (μ : Φ → YoungDiagram)
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ) (φ : R →+* S)
+    (x : ∀ τ : Φ, Matrix (Fin (N τ)) (Fin (n τ)) R) :
+    prodEvalVector μ hμ (fun τ ↦ (x τ).map φ) = φ ∘ prodEvalVector μ hμ x := by
+  funext T
+  simp only [Function.comp_apply, prodEvalVector_apply, evalVector_map, map_prod]
+
 /-- Action of `prodTensorEmbedding` on a product evaluation vector: the `S`-entry is the product
 over `τ` of the evaluated bideterminants of `(S τ).filling` at `x τ`, whenever each `μ τ` has at
 most `n τ` rows. -/
@@ -154,10 +191,10 @@ theorem prodTensorEmbedding_mulVec_evalVector_apply [DecidableEq Φ] {n : Φ →
     (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
     (x : ∀ τ : Φ, Matrix (Fin (N τ)) (Fin (n τ)) R)
     (S : ∀ τ : Φ, ColumnStrictFilling (N τ) (μ τ)) :
-    (prodTensorEmbedding R N μ *ᵥ fun T ↦ ∏ τ : Φ, evalVector (μ τ) (hμ τ) (x τ) (T τ)) S =
+    (prodTensorEmbedding R N μ *ᵥ prodEvalVector μ hμ x) S =
       ∏ τ : Φ, MvPolynomial.eval (fun p ↦ x τ p.1 p.2)
         (bideterminant R (μ τ) (hμ τ) (S τ).filling) := by
-  rw [prodTensorEmbedding_def, kroneckerPi_mulVec_prod]
+  rw [prodTensorEmbedding_def, prodEvalVector_def, kroneckerPi_mulVec_prod]
   exact Finset.prod_congr rfl fun τ _ ↦ tensorEmbedding_mulVec_evalVector_apply (hμ τ) (x τ) (S τ)
 
 /-- The multi-place tensor compound `Λ(g)`, defined as the Kronecker product of the one-place

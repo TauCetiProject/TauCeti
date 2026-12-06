@@ -167,37 +167,35 @@ theorem prodWeylKernel_eq_dotProduct_prodGramMatrix_mulVec [DecidableEq Φ] {n :
     (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
     (x y : ∀ τ : Φ, Matrix (Fin (N τ)) (Fin (n τ)) R) :
     prodWeylKernel μ hμ x y =
-      (fun T ↦ ∏ τ : Φ, evalVector (μ τ) (hμ τ) (x τ) (T τ)) ⬝ᵥ
-        (prodGramMatrix R N μ *ᵥ fun T ↦ ∏ τ : Φ, evalVector (μ τ) (hμ τ) (y τ) (T τ)) := by
-  rw [prodGramMatrix, prod_dotProduct_kroneckerPi_mulVec_prod, prodWeylKernel]
+      prodEvalVector μ hμ x ⬝ᵥ (prodGramMatrix R N μ *ᵥ prodEvalVector μ hμ y) := by
+  rw [prodGramMatrix, prodEvalVector_def, prodEvalVector_def,
+    prod_dotProduct_kroneckerPi_mulVec_prod, prodWeylKernel]
   exact Finset.prod_congr rfl fun τ _ ↦
     weylKernel_eq_dotProduct_gramMatrix_mulVec (hμ τ) (x τ) (y τ)
 
 /-- Over the fraction field of an infinite integral domain `R`, the images of the product evaluation
-vectors `fun T ↦ ∏ τ, evalVector (μ τ) (hμ τ) (x τ) (T τ)` span
-`(∀ τ, BoundedSSYT (N τ) (μ τ)) → FractionRing R`, whenever each `μ τ` has at most `n τ` rows. -/
+vectors `prodEvalVector μ hμ x` span `(∀ τ, BoundedSSYT (N τ) (μ τ)) → FractionRing R`, whenever
+each `μ τ` has at most `n τ` rows. -/
 theorem span_prod_evalVector_eq_top [IsDomain R] [Infinite R] {n : Φ → ℕ}
     (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ) :
     Submodule.span (FractionRing R) (Set.range fun
         x : ∀ τ : Φ, Matrix (Fin (N τ)) (Fin (n τ)) R ↦
-        algebraMap R (FractionRing R) ∘ fun T : ∀ τ : Φ, BoundedSSYT (N τ) (μ τ) ↦
-          ∏ τ : Φ, evalVector (μ τ) (hμ τ) (x τ) (T τ)) = ⊤ := by
-  simpa only [Function.comp_def, map_prod] using span_range_prod_coordinates_eq_top
-    (fun τ x ↦ algebraMap R (FractionRing R) ∘ evalVector (μ τ) (hμ τ) x)
-    fun τ ↦ span_range_algebraMap_evalVector_eq_top (R := R) (N := N τ) (μ := μ τ) (hμ τ)
+        algebraMap R (FractionRing R) ∘ prodEvalVector μ hμ x) = ⊤ := by
+  simpa only [prodEvalVector_def, Function.comp_def, map_prod] using
+    span_range_prod_coordinates_eq_top
+      (fun τ x ↦ algebraMap R (FractionRing R) ∘ evalVector (μ τ) (hμ τ) x)
+      fun τ ↦ span_range_algebraMap_evalVector_eq_top (R := R) (N := N τ) (μ := μ τ) (hμ τ)
 
 /-- **Uniqueness of the multi-place Gram matrix.** Over an infinite integral domain, for instance
 `ℤ`, `prodGramMatrix R N μ` is the unique matrix `A` satisfying
-`prodWeylKernel μ hμ x y = ev_x ⬝ᵥ (A *ᵥ ev_y)` for all families of matrices `x, y`, whenever each
-`μ τ` has at most `n τ` rows. -/
+`prodWeylKernel μ hμ x y = prodEvalVector μ hμ x ⬝ᵥ (A *ᵥ prodEvalVector μ hμ y)` for all families
+of matrices `x, y`, whenever each `μ τ` has at most `n τ` rows. -/
 theorem prodGramMatrix_eq_iff [DecidableEq Φ] [IsDomain R] [Infinite R] {n : Φ → ℕ}
     (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
     {A : Matrix (∀ τ : Φ, BoundedSSYT (N τ) (μ τ)) (∀ τ : Φ, BoundedSSYT (N τ) (μ τ)) R} :
     prodGramMatrix R N μ = A ↔
       ∀ x y : ∀ τ : Φ, Matrix (Fin (N τ)) (Fin (n τ)) R,
-        prodWeylKernel μ hμ x y =
-          (fun T ↦ ∏ τ : Φ, evalVector (μ τ) (hμ τ) (x τ) (T τ)) ⬝ᵥ
-            (A *ᵥ fun T ↦ ∏ τ : Φ, evalVector (μ τ) (hμ τ) (y τ) (T τ)) := by
+        prodWeylKernel μ hμ x y = prodEvalVector μ hμ x ⬝ᵥ (A *ᵥ prodEvalVector μ hμ y) := by
   refine ⟨fun h x y ↦ h ▸ prodWeylKernel_eq_dotProduct_prodGramMatrix_mulVec μ hμ x y, fun h ↦ ?_⟩
   exact Matrix.eq_of_dotProduct_mulVec_eq_of_span_range_comp (IsFractionRing.injective R _)
     (span_prod_evalVector_eq_top μ hμ) fun x y ↦ by

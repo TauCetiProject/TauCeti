@@ -54,7 +54,7 @@ and that of its transpose `gᵀ` are adjoint, `⟨v, S(g) *ᵥ w⟩ = ⟨S(gᵀ)
 * `TauCeti.DualWeylModule.weylKernel_eq_dotProduct_gramMatrix_mulVec`,
   `TauCeti.DualWeylModule.span_range_algebraMap_evalVector_eq_top`, and
   `TauCeti.DualWeylModule.gramMatrix_eq_iff`: the Gram matrix expands the Weyl kernel, evaluation
-  vectors span the dual Weyl module over the fraction field, and the Gram matrix is the only matrix
+  vectors span the Weyl module over the fraction field, and the Gram matrix is the only matrix
   that expands the Weyl kernel over an infinite integral domain.
 * `TauCeti.DualWeylModule.gramMatrix_map`: the Gram matrix is integral.
 * `TauCeti.DualWeylModule.isSymm_gramMatrix` and `TauCeti.DualWeylModule.transpose_gramMatrix`:
