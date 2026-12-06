@@ -64,7 +64,7 @@ pullbacks, which lie in the cones `Γ₁ ⊠ ∅` and `∅ ⊠ Γ₂`
 (`TauCeti.BundleDistribution.covectorPullback_fstWithLp_subset_tensorCone`,
 `TauCeti.BundleDistribution.covectorPullback_sndWithLp_subset_tensorCone`), and from the bound for
 products, since the sums of covectors of these two cones lie in `Γ₁ ⊠ Γ₂`
-(`TauCeti.BundleDistribution.productCone_tensorCone_subset`).
+(`TauCeti.BundleDistribution.productCone_tensorCone_empty_right_tensorCone_empty_left_subset`).
 
 ## Main declarations
 
@@ -170,9 +170,10 @@ theorem noOppositeCovectors_bundlePullback_fstWithLp_sndWithLp (S : BundleDistri
           (comp_mfderiv_fstWithLp_ne_zero_of_mem_waveFrontSet S))
       (T.bundlePullback (sndWithLp I M J N)
           (comp_mfderiv_sndWithLp_ne_zero_of_mem_waveFrontSet T)) :=
-  noOppositeCovectors_iff.2 fun _ _ hξ hη ↦ neg_notMem_tensorCone_of_mem_tensorCone
-    (waveFrontSet_bundlePullback_fstWithLp_subset S hξ)
-    (waveFrontSet_bundlePullback_sndWithLp_subset T hη)
+  noOppositeCovectors_iff.2 fun _ _ hξ hη ↦
+    neg_notMem_tensorCone_empty_left_of_mem_tensorCone_empty_right
+      (waveFrontSet_bundlePullback_fstWithLp_subset S hξ)
+      (waveFrontSet_bundlePullback_sndWithLp_subset T hη)
 
 variable (S : BundleDistribution I M F V) (T : BundleDistribution J N F' W)
 
@@ -348,7 +349,8 @@ theorem waveFrontSet_bundleTensorProduct_subset :
       tensorCone (BundleTest.waveFrontSet I S) (BundleTest.waveFrontSet J T) :=
   (waveFrontSet_bundleProduct_subset_productCone _
     (waveFrontSet_bundlePullback_fstWithLp_subset S)
-    (waveFrontSet_bundlePullback_sndWithLp_subset T)).trans productCone_tensorCone_subset
+    (waveFrontSet_bundlePullback_sndWithLp_subset T)).trans
+    productCone_tensorCone_empty_right_tensorCone_empty_left_subset
 
 variable {S T} in
 /-- **The wave front set of an external tensor product in a fixed cone.** If `WF(S) ⊆ Γ₁` and

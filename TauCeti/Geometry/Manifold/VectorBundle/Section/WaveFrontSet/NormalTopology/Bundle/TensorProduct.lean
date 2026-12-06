@@ -46,13 +46,14 @@ the spaces of the pulled-back cones
 `TauCeti.BundleDistribution.covectorPullback_sndWithLp_subset_tensorCone`). These are closed cones
 of nonzero covectors (`TauCeti.BundleDistribution.isOpen_diff_tensorCone`) with no covector of the
 first opposite to one of the second
-(`TauCeti.BundleDistribution.neg_notMem_tensorCone_of_mem_tensorCone`), so the product is
-separately continuous and hypocontinuous on them
+(`TauCeti.BundleDistribution.neg_notMem_tensorCone_empty_left_of_mem_tensorCone_empty_right`),
+so the product is separately continuous and hypocontinuous on them
 (`TauCeti.BundleDistribution.BundleWaveFrontSpace.continuous_bundleProductRightCLM`,
 `TauCeti.BundleDistribution.BundleWaveFrontSpace.continuous_bundleProductLeftCLM`), with values in
 the space of the cone `(Γ₁ ⊠ ∅) + (∅ ⊠ Γ₂)`, which lies in `Γ₁ ⊠ Γ₂`
-(`TauCeti.BundleDistribution.productCone_tensorCone_subset`). Composing with continuous linear
-maps on either side preserves continuity for the topology of bounded convergence.
+(`TauCeti.BundleDistribution.productCone_tensorCone_empty_right_tensorCone_empty_left_subset`).
+Composing with continuous linear maps on either side preserves continuity for the topology of
+bounded convergence.
 
 ## Main declarations
 
@@ -184,12 +185,12 @@ covector of `Γ₁` at `x`, and whose restriction to `T_y N` is `0` or a covecto
 def bundleTensorProductRightCLM (v : BundleWaveFrontSpace F' W Γ₂) :
     BundleWaveFrontSpace F V Γ₁ →L[ℝ]
       BundleWaveFrontSpace (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) (tensorCone Γ₁ Γ₂) :=
-  inclusionCLM productCone_tensorCone_subset ∘L
+  inclusionCLM productCone_tensorCone_empty_right_tensorCone_empty_left_subset ∘L
     bundleProductRightCLM (isOpen_diff_tensorCone_empty_right hΓ₁)
       (smul_mem_tensorCone_empty_right hcone₁) (fun _ hp ↦ ne_zero_of_mem_tensorCone hp)
       (isOpen_diff_tensorCone_empty_left hΓ₂) (smul_mem_tensorCone_empty_left hcone₂)
       (fun _ hp ↦ ne_zero_of_mem_tensorCone hp)
-      (fun _ hp ↦ neg_notMem_tensorCone_of_mem_tensorCone hp)
+      (fun _ hp ↦ neg_notMem_tensorCone_empty_left_of_mem_tensorCone_empty_right hp)
       (sndPullbackCLM hΓ₂ hcone₂ hΓ₂0 v) ∘L
     fstPullbackCLM hΓ₁ hcone₁ hΓ₁0
 
@@ -219,12 +220,12 @@ include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 in
 def bundleTensorProductLeftCLM (u : BundleWaveFrontSpace F V Γ₁) :
     BundleWaveFrontSpace F' W Γ₂ →L[ℝ]
       BundleWaveFrontSpace (ProjectiveTensor ℝ F F') (ExternalTensor ℝ V W) (tensorCone Γ₁ Γ₂) :=
-  inclusionCLM productCone_tensorCone_subset ∘L
+  inclusionCLM productCone_tensorCone_empty_right_tensorCone_empty_left_subset ∘L
     bundleProductLeftCLM (isOpen_diff_tensorCone_empty_right hΓ₁)
       (smul_mem_tensorCone_empty_right hcone₁) (fun _ hp ↦ ne_zero_of_mem_tensorCone hp)
       (isOpen_diff_tensorCone_empty_left hΓ₂) (smul_mem_tensorCone_empty_left hcone₂)
       (fun _ hp ↦ ne_zero_of_mem_tensorCone hp)
-      (fun _ hp ↦ neg_notMem_tensorCone_of_mem_tensorCone hp)
+      (fun _ hp ↦ neg_notMem_tensorCone_empty_left_of_mem_tensorCone_empty_right hp)
       (fstPullbackCLM hΓ₁ hcone₁ hΓ₁0 u) ∘L
     sndPullbackCLM hΓ₂ hcone₂ hΓ₂0
 
@@ -268,7 +269,9 @@ theorem continuous_bundleTensorProductRightCLM :
       hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0) :=
   -- The map is `v ↦ ι ∘ ((1 ⊗ v) ·) ∘ π₁^*`, the hypocontinuous product with the continuous
   -- pullback of `v`, composed on both sides with fixed continuous linear maps.
-  (ContinuousLinearMap.postcomp _ (inclusionCLM productCone_tensorCone_subset)).continuous.comp
+  (ContinuousLinearMap.postcomp _
+      (inclusionCLM
+        productCone_tensorCone_empty_right_tensorCone_empty_left_subset)).continuous.comp
     ((ContinuousLinearMap.precomp _ (fstPullbackCLM hΓ₁ hcone₁ hΓ₁0)).continuous.comp
       ((continuous_bundleProductRightCLM (F := F) (F' := F')
           (V := ContinuousMap.ofClass (fstWithLp I M J N) *ᵖ V)
@@ -276,7 +279,7 @@ theorem continuous_bundleTensorProductRightCLM :
           (isOpen_diff_tensorCone_empty_right hΓ₁) (smul_mem_tensorCone_empty_right hcone₁)
           (fun _ hp ↦ ne_zero_of_mem_tensorCone hp) (isOpen_diff_tensorCone_empty_left hΓ₂)
           (smul_mem_tensorCone_empty_left hcone₂) (fun _ hp ↦ ne_zero_of_mem_tensorCone hp)
-          (fun _ hp ↦ neg_notMem_tensorCone_of_mem_tensorCone hp)).comp
+          (fun _ hp ↦ neg_notMem_tensorCone_empty_left_of_mem_tensorCone_empty_right hp)).comp
         (sndPullbackCLM hΓ₂ hcone₂ hΓ₂0).continuous))
 
 include hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 in
@@ -292,7 +295,9 @@ theorem continuous_bundleTensorProductLeftCLM :
     Continuous (bundleTensorProductLeftCLM (F := F) (V := V) (F' := F') (W := W)
       hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0) :=
   -- The map is `u ↦ ι ∘ ((u ⊗ 1) ·) ∘ π₂^*`, as for the second factor.
-  (ContinuousLinearMap.postcomp _ (inclusionCLM productCone_tensorCone_subset)).continuous.comp
+  (ContinuousLinearMap.postcomp _
+      (inclusionCLM
+        productCone_tensorCone_empty_right_tensorCone_empty_left_subset)).continuous.comp
     ((ContinuousLinearMap.precomp _ (sndPullbackCLM hΓ₂ hcone₂ hΓ₂0)).continuous.comp
       ((continuous_bundleProductLeftCLM (F := F) (F' := F')
           (V := ContinuousMap.ofClass (fstWithLp I M J N) *ᵖ V)
@@ -300,7 +305,7 @@ theorem continuous_bundleTensorProductLeftCLM :
           (isOpen_diff_tensorCone_empty_right hΓ₁) (smul_mem_tensorCone_empty_right hcone₁)
           (fun _ hp ↦ ne_zero_of_mem_tensorCone hp) (isOpen_diff_tensorCone_empty_left hΓ₂)
           (smul_mem_tensorCone_empty_left hcone₂) (fun _ hp ↦ ne_zero_of_mem_tensorCone hp)
-          (fun _ hp ↦ neg_notMem_tensorCone_of_mem_tensorCone hp)).comp
+          (fun _ hp ↦ neg_notMem_tensorCone_empty_left_of_mem_tensorCone_empty_right hp)).comp
         (fstPullbackCLM hΓ₁ hcone₁ hΓ₁0).continuous))
 
 end TauCeti.BundleDistribution.BundleWaveFrontSpace

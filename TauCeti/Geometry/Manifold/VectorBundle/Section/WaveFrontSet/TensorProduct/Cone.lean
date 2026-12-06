@@ -54,10 +54,11 @@ The cones of the pullbacks `S ⊗ 1` and `1 ⊗ T` along the projections `π₁ 
 `∅ ⊠ Γ₂`. In particular no nonzero covector is conormal to a projection, so every distribution
 pulls back along it (`TauCeti.BundleDistribution.comp_mfderiv_fstWithLp_ne_zero`). No covector of
 `Γ₁ ⊠ ∅` is opposite to one of `∅ ⊠ Γ₂`
-(`TauCeti.BundleDistribution.neg_notMem_tensorCone_of_mem_tensorCone`), so `S ⊗ 1` and `1 ⊗ T` can
-be multiplied (`TauCeti.BundleDistribution.noOppositeCovectors_pullback_fstWithLp_sndWithLp`), and
-the sums of their covectors lie in `Γ₁ ⊠ Γ₂`
-(`TauCeti.BundleDistribution.productCone_tensorCone_subset`).
+(`TauCeti.BundleDistribution.neg_notMem_tensorCone_empty_left_of_mem_tensorCone_empty_right`),
+so `S ⊗ 1` and `1 ⊗ T` can be multiplied
+(`TauCeti.BundleDistribution.noOppositeCovectors_pullback_fstWithLp_sndWithLp`), and the sums of
+their covectors lie in `Γ₁ ⊠ Γ₂`
+(`TauCeti.BundleDistribution.productCone_tensorCone_empty_right_tensorCone_empty_left_subset`).
 
 ## Main declarations
 
@@ -73,7 +74,8 @@ the sums of their covectors lie in `Γ₁ ⊠ Γ₂`
   the wave front set of the tensor product, with the fixed cone `Γ₁ ⊠ Γ₂`.
 * `TauCeti.BundleDistribution.covectorPullback_fstWithLp_subset_tensorCone`,
   `TauCeti.BundleDistribution.covectorPullback_sndWithLp_subset_tensorCone`: the cones of the
-  pullbacks along the projections, and `TauCeti.BundleDistribution.productCone_tensorCone_subset`:
+  pullbacks along the projections, and
+  `TauCeti.BundleDistribution.productCone_tensorCone_empty_right_tensorCone_empty_left_subset`:
   the sums of their covectors.
 * `TauCeti.BundleDistribution.noOppositeCovectors_pullback_fstWithLp_sndWithLp`: the pullbacks
   `u ⊗ 1` and `1 ⊗ v` of scalar distributions can be multiplied.
@@ -217,7 +219,8 @@ theorem comp_mfderiv_sndWithLp_ne_zero (hΓ₂0 : ∀ p ∈ Γ₂, p.snd ≠ 0) 
 /-- No covector of the cone `Γ₁ ⊠ ∅` is opposite to a covector of the cone `∅ ⊠ Γ₂`: a covector of
 the first vanishes on `T_y N`, the opposite of one of the second on `T_x M`, so a covector of both
 would vanish. -/
-theorem neg_notMem_tensorCone_of_mem_tensorCone {p : CotangentBundle (I.prodWithLp J) (M × N)}
+theorem neg_notMem_tensorCone_empty_left_of_mem_tensorCone_empty_right
+    {p : CotangentBundle (I.prodWithLp J) (M × N)}
     (hp : p ∈ tensorCone Γ₁ (∅ : Set (CotangentBundle J N))) :
     TotalSpace.mk p.proj (-p.snd) ∉ tensorCone (∅ : Set (CotangentBundle I M)) Γ₂ := by
   intro hn
@@ -233,7 +236,7 @@ theorem neg_notMem_tensorCone_of_mem_tensorCone {p : CotangentBundle (I.prodWith
 /-- **Sums of covectors of the cones of `S ⊗ 1` and `1 ⊗ T`.** The sums `ξ + η` of covectors `ξ`
 of `Γ₁ ⊠ ∅` or `0` and `η` of `∅ ⊠ Γ₂` or `0` at the same point, when nonzero, lie in
 `Γ₁ ⊠ Γ₂`. -/
-theorem productCone_tensorCone_subset :
+theorem productCone_tensorCone_empty_right_tensorCone_empty_left_subset :
     productCone (tensorCone Γ₁ (∅ : Set (CotangentBundle J N)))
       (tensorCone (∅ : Set (CotangentBundle I M)) Γ₂) ⊆ tensorCone Γ₁ Γ₂ := by
   intro p hp
@@ -436,10 +439,11 @@ theorem noOppositeCovectors_pullback_fstWithLp_sndWithLp
         (comp_mfderiv_fstWithLp_ne_zero_of_mem_waveFrontSet u))
       (v.pullback (sndWithLp I M J N)
         (comp_mfderiv_sndWithLp_ne_zero_of_mem_waveFrontSet v)) :=
-  noOppositeCovectors_iff.2 fun _ _ hξ hη ↦ neg_notMem_tensorCone_of_mem_tensorCone
-    (covectorPullback_fstWithLp_subset_tensorCone (fun _ hp ↦
-      (BundleTest.mem_waveFrontSet_iff.1 hp).1) (waveFrontSet_pullback_subset _ hξ))
-    (covectorPullback_sndWithLp_subset_tensorCone (fun _ hp ↦
-      (BundleTest.mem_waveFrontSet_iff.1 hp).1) (waveFrontSet_pullback_subset _ hη))
+  noOppositeCovectors_iff.2 fun _ _ hξ hη ↦
+    neg_notMem_tensorCone_empty_left_of_mem_tensorCone_empty_right
+      (covectorPullback_fstWithLp_subset_tensorCone (fun _ hp ↦
+        (BundleTest.mem_waveFrontSet_iff.1 hp).1) (waveFrontSet_pullback_subset _ hξ))
+      (covectorPullback_sndWithLp_subset_tensorCone (fun _ hp ↦
+        (BundleTest.mem_waveFrontSet_iff.1 hp).1) (waveFrontSet_pullback_subset _ hη))
 
 end TauCeti.BundleDistribution
