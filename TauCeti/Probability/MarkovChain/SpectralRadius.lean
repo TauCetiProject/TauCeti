@@ -101,9 +101,9 @@ private theorem mem_spectrum_of_mulVec_sub_eq_smul {z : ℂ} {v : S → ℂ} (hz
   refine Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.2
     ⟨v - fun _ ↦ c, fun h ↦ hv ?_, funext fun x ↦ ?_⟩
   · -- A constant `v` is killed by `P - Π`, so it vanishes.
-    rw [sub_eq_zero.1 h, hP, integral_const, probReal_univ, one_smul, sub_self, eq_comm,
-      smul_eq_zero] at hzv
-    exact (sub_eq_zero.1 h).trans (hzv.resolve_left hz)
+    rw [sub_eq_zero.1 h, hP] at hzv
+    rw [sub_eq_zero.1 h]
+    simpa [hz, eq_comm] using hzv
   · have h := congrFun hzv x
     simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul] at h
     rw [Matrix.mulVec_sub, hP]
@@ -118,9 +118,9 @@ private theorem zero_mem_spectrum_sub :
   have : Nonempty S := nonempty_of_isProbabilityMeasure π
   refine Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.2
     ⟨fun _ ↦ 1, Function.ne_iff.2 ⟨Classical.arbitrary S, one_ne_zero⟩, ?_⟩
-  rw [Matrix.sub_mulVec, Measure.stationaryMatrix_map_mulVec, integral_const, probReal_univ,
-    one_smul, zero_smul,
-    Matrix.map_mulVec_const_of_mem_rowStochastic κ.transitionMatrix_mem_rowStochastic, sub_self]
+  rw [Matrix.sub_mulVec, Measure.stationaryMatrix_map_mulVec,
+    Matrix.map_mulVec_const_of_mem_rowStochastic κ.transitionMatrix_mem_rowStochastic]
+  simp
 
 omit [IsIrreducible Measure.count κ] in
 /-- An eigenvalue `z ≠ 1` of `P` is an eigenvalue of `P - Π`: for `z ≠ 0`, shifting an eigenvector
@@ -181,7 +181,8 @@ theorem spectrum_transitionMatrix_sub_stationaryMatrix :
         rw [map_add, map_sub, map_one, RingHom.mapMatrix_apply, RingHom.mapMatrix_apply]
         abel
       refine hv (Matrix.mulVec_injective_iff_isUnit.2 hunit ?_)
-      rw [hmap, Matrix.mulVec_zero, Matrix.sub_mulVec, Matrix.one_mulVec, hzv, one_smul, sub_self]
+      rw [hmap, Matrix.sub_mulVec 1 _ v, hzv]
+      simp
     exact ⟨mem_spectrum_of_mulVec_sub_eq_smul hz hv hzv, hz1⟩
   · obtain ⟨v, hv, hzv⟩ := Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.1 h
     exact mem_spectrum_sub_of_mulVec_eq_smul hz1 hv hzv
@@ -229,10 +230,7 @@ theorem tvToStationary_eq_linfty_opNorm_div_two (κ : Kernel S S) [IsFiniteKerne
   refine le_antisymm (tvToStationary_le_iff.2 fun x ↦ ?_) ?_
   · rw [hrow]
     gcongr
-    have h := Finset.le_sup (f := fun i ↦ ∑ j, ‖(κ.transitionMatrix ^ t - π.stationaryMatrix) i j‖₊)
-      (Finset.mem_univ x)
-    rw [← Matrix.linfty_opNNNorm_def, ← NNReal.coe_le_coe, NNReal.coe_sum] at h
-    simpa only [coe_nnNorm] using h
+    exact Matrix.sum_norm_le_linfty_opNorm _ x
   · rw [div_le_iff₀ two_pos]
     refine Matrix.linfty_opNorm_le_of_sum_norm_le (mul_nonneg tvToStationary_nonneg zero_le_two)
       fun x ↦ ?_

@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Kernel.Lazy
 public import TauCeti.Probability.Kernel.Reachability
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+import TauCeti.LinearAlgebra.Matrix.OfReal
 import TauCeti.LinearAlgebra.Matrix.Stochastic
 
 /-!
@@ -120,12 +121,11 @@ theorem transitionMatrix_map_mulVec_eq_self_iff {v : S → ℂ} :
   constructor
   · intro hv
     -- The real and imaginary parts are fixed by the real transition matrix.
+    rw [Complex.coe_algebraMap] at hv
     have hre : κ.transitionMatrix *ᵥ (fun y ↦ (v y).re) = fun y ↦ (v y).re := by
-      funext x
-      simpa [Matrix.mulVec, dotProduct, Complex.re_sum] using congrArg Complex.re (congrFun hv x)
+      rw [Matrix.mulVec_re, hv]
     have him : κ.transitionMatrix *ᵥ (fun y ↦ (v y).im) = fun y ↦ (v y).im := by
-      funext x
-      simpa [Matrix.mulVec, dotProduct, Complex.im_sum] using congrArg Complex.im (congrFun hv x)
+      rw [Matrix.mulVec_im, hv]
     obtain ⟨a, ha⟩ := transitionMatrix_mulVec_eq_self_iff.1 hre
     obtain ⟨b, hb⟩ := transitionMatrix_mulVec_eq_self_iff.1 him
     exact ⟨⟨a, b⟩, funext fun x ↦ Complex.ext (congrFun ha x) (congrFun hb x)⟩
