@@ -44,7 +44,7 @@ target point, and a Lipschitz constant `N` of the derivative `G'` of the zeroth-
   every zero in that ball is a regular zero.
 * **Solutions in jet form.** With `c` representing `ρ^(-1/2) F(w)`, the zeros of `c + S` are the
   `ξ` for which `w + ξ` solves the Floer equation in jet form, read in the orthonormal frame
-  (`TauCeti.SymplecticForm.add_floerConformalSection_eq_zero_iff_ae_floerConformal`):
+  (`TauCeti.SymplecticForm.add_floerConformalSection_eq_zero_iff`):
   `ρ^(-1/2) ∂s w + ξ_s + J(w + ξ) (ρ^(-1/2) ∂t w + ξ_t) + ρ^(-1/2) G(w + ξ) = 0` almost everywhere,
   with `∂s w`, `∂t w` the pointwise derivative `fderiv ℝ w` and `ξ_s`, `ξ_t` the orthonormal jet
   components of `ξ`. Without any integrability of the defect, these are the `ξ` at which the
@@ -104,7 +104,7 @@ satisfy `2 ‖Q‖² Λ ‖c‖ < 1`, where `Λ = ‖e‖ (2 K + M B + N)` with 
 `c + S` has a zero `x` in the range of `Q` with `‖x‖ ≤ 2 ‖Q‖ ‖c‖`, for the conformal Floer section
 `S` around `w`. For `c` representing `ρ^(-1/2) F(w)`, such a zero is a solution of the Floer
 equation in jet form near `w`
-(`TauCeti.SymplecticForm.add_floerConformalSection_eq_zero_iff_ae_floerConformal`). -/
+(`TauCeti.SymplecticForm.add_floerConformalSection_eq_zero_iff`). -/
 theorem exists_mem_range_norm_le_add_floerConformalSection_eq_zero (hρ : HasBoundedGeometry U ρ)
     (hp : 2 < p) (hpt : p ≠ ∞) (hJc : ContinuousOn (uncurry J) (U ×ˢ univ))
     (hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ univ))
@@ -258,7 +258,7 @@ theorem exists_mem_range_norm_le_ae_floerConformal_add (hρ : HasBoundedGeometry
     (by rwa [Lp.norm_toLp])
   -- The zero of `ρ^(-1/2) F(w) + S ξ` is the Floer equation for `w + ξ` in jet form.
   exact ⟨ξ, hξQ, by rwa [Lp.norm_toLp] at hξn,
-    (add_floerConformalSection_eq_zero_iff_ae_floerConformal (fst_ae_eq_continuousValue hρ hp hpt)
+    (add_floerConformalSection_eq_zero_iff (fst_ae_eq_continuousValue hρ hp hpt)
       (ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet) hJc hGc hρ.isWeight.aemeasurable hw hwB
       hJC hJL hGL hF.coeFn_toLp ξ).1 hξc⟩
 
@@ -371,7 +371,7 @@ theorem exists_norm_sub_le_ae_floerConformal_add_and_sub_apply_eq (hρ : HasBoun
     (fst_ae_eq_continuousValue hρ hp hpt) (ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet)
     hJc hGc hJ'c hG'c hw (aestronglyMeasurable_inv_sqrt_smul_fderiv hρ.isWeight.aemeasurable w _)
     hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hQ (c := hF.toLp) hk hkκ hκr (by rwa [Lp.norm_toLp])
-  exact ⟨ξ, hξk, (add_floerConformalSection_eq_zero_iff_ae_floerConformal
+  exact ⟨ξ, hξk, (add_floerConformalSection_eq_zero_iff
     (fst_ae_eq_continuousValue hρ hp hpt) (ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet) hJc
     hGc hρ.isWeight.aemeasurable hw hwB hJC hJL hGL hF.coeFn_toLp ξ).1
       (by rwa [floerConformalSection_def]), hξ⟩
