@@ -88,7 +88,8 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
   acts by a skew-adjoint operator, whose quadratic form has zero real part;
 * `Matrix.UnitaryGroup.toLinearIsometryEquiv` — the group isomorphism from the unitary group to
   the linear isometry group of Euclidean space, acting as the matrix does
-  (`Matrix.UnitaryGroup.toLinearIsometryEquiv_apply`); it preserves determinants
+  (`Matrix.UnitaryGroup.toLinearIsometryEquiv_apply`), so a unitary matrix preserves the
+  Euclidean norm (`Matrix.UnitaryGroup.norm_toEuclideanLin`); it preserves determinants
   (`Matrix.UnitaryGroup.det_toLinearIsometryEquiv`) and is continuous for the operator-norm
   topology (`Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv`), and its action on the unit
   sphere is jointly continuous
@@ -572,6 +573,12 @@ theorem UnitaryGroup.toLinearIsometryEquiv_apply (A : unitaryGroup ι 𝕜)
     (x : EuclideanSpace 𝕜 ι) :
     UnitaryGroup.toLinearIsometryEquiv A x = WithLp.toLp 2 ((A : Matrix ι ι 𝕜) *ᵥ x.ofLp) :=
   (rfl)
+
+/-- A unitary matrix preserves the Euclidean norm. -/
+@[simp]
+theorem UnitaryGroup.norm_toEuclideanLin (A : unitaryGroup ι 𝕜) (v : EuclideanSpace 𝕜 ι) :
+    ‖(A : Matrix ι ι 𝕜).toEuclideanLin v‖ = ‖v‖ :=
+  (toLinearIsometryEquiv A).norm_map v
 
 namespace UnitaryGroup
 
