@@ -173,8 +173,12 @@ theorem pow_apply_coe_eq_tensorMap_pow (D : Submodule E (B ⊗[F] V)) (φ : B �
     | succ n ih =>
       intro y
       rw [pow_succ', Units.val_mul, mul_apply_eq_comp, hφD, ih, pow_succ', mul_apply_eq_comp]
-  rw [hiter k x, TensorProduct.map_pow, ← Module.End.one_eq_id, one_pow, Module.End.one_eq_id,
-    ← AlgHom.toEnd_apply, ← map_pow AlgHom.toEnd, AlgHom.toEnd_apply]
+  have hmap : TensorProduct.map φ.toLinearMap (LinearMap.id : Module.End F V) ^ k =
+      TensorProduct.map (φ ^ k).toLinearMap LinearMap.id := by
+    rw [TensorProduct.map_pow]
+    ext b v
+    simp [pow_apply_eq_iterate]
+  rw [hiter k x, hmap]
 
 /-- When `φ : B →ₐ[F] B` is a Frobenius endomorphism commuting with a group `W` whose action
 `φ ⊗ 1` restricts to a unit `φD : (Module.End ℕ D)ˣ` (without requiring `φ` to be invertible on
