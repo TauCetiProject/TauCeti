@@ -292,8 +292,7 @@ theorem isTorsionFree_quotient_dualWeylModule (R : Type*) [CommRing R]
       · simp
       · have hpm := congr_arg (fun q ↦ (q.coeff p).coeff m) h
         simp [Polynomial.coeff_C_of_ne_zero hp, smul_eq_C_mul, coeff_C_mul] at hpm
-        rw [Polynomial.coeff_C_of_ne_zero hp, AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
-        exact hk.left (hpm.trans (mul_zero k).symm)
+        simpa [Polynomial.coeff_C_of_ne_zero hp] using hk.left (hpm.trans (mul_zero k).symm)
 
 end Map
 
