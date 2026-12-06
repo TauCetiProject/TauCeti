@@ -100,6 +100,7 @@ theorem re_eq_self_of_nonneg {z : K} (hz : 0 ≤ z) : (re z : K) = z :=
 
 /-- A scalar has real part equal to its norm exactly when it is nonnegative: the `RCLike`
 counterpart of `Complex.re_eq_norm`. -/
+@[simp]
 theorem re_eq_norm {z : K} : re z = ‖z‖ ↔ 0 ≤ z := by
   refine ⟨fun h => ?_, fun hz => (congrArg re (norm_of_nonneg' hz)).symm.trans (ofReal_re _)⟩
   rw [norm_le_re_iff_eq_norm.1 h.ge]
