@@ -98,7 +98,7 @@ private theorem le_card_roots_separating {S : Set ℝ} (hS : ∀ᵐ x ∂μ, x �
   have hq0 : q ≠ 0 := (monic_prod_of_monic _ _ fun x _ => monic_X_sub_C x).ne_zero
   have hPq : P * q ≠ 0 := mul_ne_zero (monic_ne_zero μ n) hq0
   have horth : pairing μ P q = 0 := pairing_monic_eq_zero hμ.integrable_pow
-    (hμ.natCast_le_encard_support n) (by rwa [natDegree_finsetProd_X_sub_C_eq_card])
+    (by rwa [natDegree_finsetProd_X_sub_C_eq_card])
   -- `P * q` has constant sign on `S`: its roots of odd multiplicity do not separate `S`
   have hsign : (∀ t ∈ S, 0 ≤ (P * q).eval t) ∨ ∀ t ∈ S, (P * q).eval t ≤ 0 := by
     refine nonneg_or_nonpos_on_of_odd_rootMultiplicity fun x hx => ?_
