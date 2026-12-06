@@ -273,33 +273,6 @@ theorem externalTensor_ofSmooth_ofSmooth (s : Cₛ^∞⟮I; F, V⟯) (t : Cₛ^�
       ⟨1, fun s ↦ (norm_externalTensorRight_le cov₁ cov₂ s).trans_eq (one_mul _).symm⟩ s]
   exact externalTensorRight_ofSmooth cov₁ cov₂ s t
 
-/-- `inner_toLp_externalTensor`, with the inner products written through `innerSL`, in which
-form `fun_prop` proves the continuity needed to pass from smooth sections to `H¹`. -/
-private theorem innerSL_toLp_externalTensor (u u' : cov₁.SobolevH1) (v v' : cov₂.SobolevH1) :
-    innerSL ℝ (toLp _ (externalTensor cov₁ cov₂ u v)) (toLp _ (externalTensor cov₁ cov₂ u' v')) =
-      innerSL ℝ (toLp cov₁ u) (toLp cov₁ u') * innerSL ℝ (toLp cov₂ v) (toLp cov₂ v') := by
-  induction u using induction_on with
-  | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
-  | h s =>
-  induction u' using induction_on with
-  | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
-  | h s' =>
-  induction v using induction_on with
-  | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
-  | h t =>
-  induction v' using induction_on with
-  | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
-  | h t' =>
-    simp only [externalTensor_ofSmooth_ofSmooth]
-    exact inner_toLp_ofSmooth_externalTensor cov₁ cov₂ s s' t t'
-
-/-- **The `L²` inner product of external tensor products of `H¹` sections** is the product of the
-`L²` inner products of the factors: `⟪[u ⊗ v], [u' ⊗ v']⟫ = ⟪[u], [u']⟫ ⟪[v], [v']⟫`. -/
-theorem inner_toLp_externalTensor (u u' : cov₁.SobolevH1) (v v' : cov₂.SobolevH1) :
-    ⟪toLp _ (externalTensor cov₁ cov₂ u v), toLp _ (externalTensor cov₁ cov₂ u' v')⟫_ℝ =
-      ⟪toLp cov₁ u, toLp cov₁ u'⟫_ℝ * ⟪toLp cov₂ v, toLp cov₂ v'⟫_ℝ :=
-  innerSL_toLp_externalTensor cov₁ cov₂ u u' v v'
-
 /-- **The value in `L²` of an external tensor product of `H¹` sections** is the pointwise tensor
 `(x, y) ↦ [u] x ⊗ [v] y` of the values of the factors (`TauCeti.LpSection.prodTmul`), transported
 from the product of the Riemannian volumes to the Riemannian volume of `M × N` along
@@ -341,6 +314,19 @@ theorem toLp_externalTensor_ae_eq (u : cov₁.SobolevH1) (v : cov₂.SobolevH1) 
   simp only [LpSection.coeFn_castₗᵢ]
   rw [Filter.Eventually, ae_riemannianVolume_prod]
   exact LpSection.coeFn_prodTmul _ _
+
+/-- **The `L²` inner product of external tensor products of `H¹` sections** is the product of the
+`L²` inner products of the factors: `⟪[u ⊗ v], [u' ⊗ v']⟫ = ⟪[u], [u']⟫ ⟪[v], [v']⟫`. -/
+theorem inner_toLp_externalTensor (u u' : cov₁.SobolevH1) (v v' : cov₂.SobolevH1) :
+    ⟪toLp _ (externalTensor cov₁ cov₂ u v), toLp _ (externalTensor cov₁ cov₂ u' v')⟫_ℝ =
+      ⟪toLp cov₁ u, toLp cov₁ u'⟫_ℝ * ⟪toLp cov₂ v, toLp cov₂ v'⟫_ℝ := by
+  rw [toLp_externalTensor, toLp_externalTensor, ← LpSection.inner_prodTmul]
+  -- The two `L²` spaces are named so that their inner product structures are found by instance
+  -- search before the transport is unified with the goal.
+  exact LinearIsometryEquiv.inner_map_map (𝕜 := ℝ) (E := LpSection ℝ (ProjectiveTensor ℝ F G)
+    (ExternalTensor ℝ V W) 2 ((riemannianVolume I M).prod (riemannianVolume J N)))
+    (E' := LpSection ℝ (ProjectiveTensor ℝ F G)
+    (ExternalTensor ℝ V W) 2 (riemannianVolume (I.prod J) (M × N))) _ _ _
 
 /-- `energyForm_externalTensor`, with the inner products written through `innerSL`. -/
 private theorem energyForm_externalTensor_innerSL (u u' : cov₁.SobolevH1) (v v' : cov₂.SobolevH1) :
