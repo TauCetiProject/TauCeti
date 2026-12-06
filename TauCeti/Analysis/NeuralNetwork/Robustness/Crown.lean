@@ -143,12 +143,6 @@ theorem crownBound_fst_dotProduct_add_snd_eq (hl : 0 ≤ l)
 
 variable [DecidableEq o] {i : o}
 
-omit [LinearOrder 𝕜] in
-/-- The specification `e i - e j` picks out the gap `y i - y j` of the output `y`. -/
-private theorem single_sub_single_dotProduct (i j : o) (y : o → 𝕜) :
-    (Pi.single i 1 - Pi.single j 1) ⬝ᵥ y = y i - y j := by
-  rw [sub_dotProduct, single_one_dotProduct, single_one_dotProduct]
-
 /-- **CROWN certificate.** Suppose that the pre-activations `W₁ *ᵥ x + b₁` of the inputs `x ∈ S`
 lie between `l` and `u`. If for every other class `j` the CROWN lower bound of the gap
 `f x i - f x j`, with the specification `e i - e j` and the lower slopes `α j`, is positive on
@@ -164,8 +158,9 @@ theorem certifiedOn_of_crownBound {W₁ : Matrix m n ℝ} {b₁ : m → ℝ} {W�
         (crownBound W₁ b₁ W₂ b₂ (Pi.single i 1 - Pi.single j 1) l u (α j)).2) :
     CertifiedOn (fun x => W₂ *ᵥ (fun p => max 0 ((W₁ *ᵥ x + b₁) p)) + b₂) S i := by
   refine certifiedOn_iff.2 fun x hx j hj => sub_pos.1 ?_
-  rw [← single_sub_single_dotProduct]
-  exact (h j hj x hx).trans_le (crownBound_fst_dotProduct_add_snd_le (hα j) (hS x hx))
+  have h' := crownBound_fst_dotProduct_add_snd_le (b₂ := b₂) (hα j) (hS x hx)
+  rw [sub_dotProduct, single_one_dotProduct, single_one_dotProduct] at h'
+  exact (h j hj x hx).trans_le h'
 
 /-- **CROWN certificate on an `ℓ∞` ball.** Suppose that the pre-activations `W₁ *ᵥ x + b₁` of the
 inputs `x` in the box `Set.Icc (x₀ - ε) (x₀ + ε)` lie between `l` and `u`. If for every other
@@ -184,19 +179,9 @@ theorem certifiedOn_Icc_of_crownBound {W₁ : Matrix m n ℝ} {b₁ : m → ℝ}
     CertifiedOn (fun x => W₂ *ᵥ (fun p => max 0 ((W₁ *ᵥ x + b₁) p)) + b₂)
       (Icc (x₀ - Function.const n ε) (x₀ + Function.const n ε)) i := by
   refine certifiedOn_of_crownBound hα hS fun j hj x hx => (h j hj).trans_le ?_
-  -- For a negative radius the box is empty unless there are no input coordinates, in which case
-  -- both sides agree; otherwise the least value on the box bounds the slope term.
-  rcases lt_or_ge ε 0 with hε | hε
-  · rcases isEmpty_or_nonempty n with hn | ⟨⟨q⟩⟩
-    · simp [dotProduct]
-    · have h₁ := hx.1 q
-      have h₂ := hx.2 q
-      simp only [Pi.sub_apply, Pi.add_apply, Function.const_apply] at h₁ h₂
-      linarith
-  · have h' := (isLeast_dotProduct_image_Icc
-      (crownBound W₁ b₁ W₂ b₂ (Pi.single i 1 - Pi.single j 1) l u (α j)).1 x₀ hε).2
-      ⟨x, hx, rfl⟩
-    linarith
+  have h' := mem_lowerBounds_dotProduct_image_Icc
+    (crownBound W₁ b₁ W₂ b₂ (Pi.single i 1 - Pi.single j 1) l u (α j)).1 x₀ ε ⟨x, hx, rfl⟩
+  linarith
 
 /-! ### Examples -/
 

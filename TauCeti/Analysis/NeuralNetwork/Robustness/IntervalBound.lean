@@ -47,9 +47,10 @@ strictly larger.
 * `TauCeti.mulVec_add_mem_ibpAffine`: the soundness of these bounds.
 * `TauCeti.isLeast_ibpAffine_fst`, `TauCeti.isGreatest_ibpAffine_snd`: their coordinatewise
   exactness on a nonempty box.
-* `TauCeti.isLeast_dotProduct_image_Icc`: the least value `v ⬝ᵥ x₀ - ε * ∑ q, |v q|` of a linear
-  functional `x ↦ v ⬝ᵥ x` on the box `Set.Icc (x₀ - ε) (x₀ + ε)`, the closed `ℓ∞` ball of radius
-  `ε ≥ 0` about `x₀`.
+* `TauCeti.mem_lowerBounds_dotProduct_image_Icc`, `TauCeti.isLeast_dotProduct_image_Icc`: the
+  lower bound `v ⬝ᵥ x₀ - ε * ∑ q, |v q|` of a linear functional `x ↦ v ⬝ᵥ x` on the box
+  `Set.Icc (x₀ - ε) (x₀ + ε)`, and for `ε ≥ 0`, when the box is the closed `ℓ∞` ball of radius
+  `ε` about `x₀`, its least value.
 * `TauCeti.Neuromanifold.MLPSpec.ibpBounds`: the interval bounds of every prefix of a multilayer
   perceptron, by the recursion of `TauCeti.Neuromanifold.MLPSpec.evalPrefix`.
 * `TauCeti.Neuromanifold.MLPSpec.evalPrefix_mem_ibpBounds`,
@@ -213,6 +214,27 @@ theorem ibpAffine_fst_sub_ibpAffine_snd_le (hlu : l ≤ u) (i j : m) :
       fun q => mul_nonneg (inv_nonneg.2 zero_le_two) (sub_nonneg.2 (hlu q))
   rw [ibpAffine_fst, ibpAffine_fst, ibpAffine_snd, of_sub_mulVec_add_sub]
   simp only [Pi.add_apply, Pi.sub_apply]
+  linarith
+
+/-- On the box `Set.Icc (x₀ - ε) (x₀ + ε)`, the linear functional `x ↦ v ⬝ᵥ x` is at least
+`v ⬝ᵥ x₀ - ε * ∑ q, |v q|`, for every `ε`. For `0 ≤ ε` this is its least value
+(`TauCeti.isLeast_dotProduct_image_Icc`); for `ε < 0` the box is empty unless `n` is. -/
+theorem mem_lowerBounds_dotProduct_image_Icc (v x₀ : n → 𝕜) (ε : 𝕜) :
+    v ⬝ᵥ x₀ - ε * ∑ q, |v q| ∈
+      lowerBounds ((v ⬝ᵥ ·) '' Icc (x₀ - Function.const n ε) (x₀ + Function.const n ε)) := by
+  rintro _ ⟨x, hx, rfl⟩
+  -- Each coordinate moves by at most `ε`, so each term moves by at most `ε * |v q|`.
+  have h (q : n) : -(ε * |v q|) ≤ v q * (x q - x₀ q) := by
+    have h₁ := hx.1 q
+    have h₂ := hx.2 q
+    simp only [Pi.sub_apply, Pi.add_apply, Function.const_apply] at h₁ h₂
+    have hq : |x q - x₀ q| ≤ ε := abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
+    calc -(ε * |v q|) ≤ -(|v q| * |x q - x₀ q|) := by
+          nlinarith [abs_nonneg (v q)]
+      _ ≤ v q * (x q - x₀ q) := by rw [← abs_mul]; exact neg_abs_le _
+  have hsum := Finset.sum_le_sum fun q (_ : q ∈ Finset.univ) => h q
+  simp only [Finset.sum_neg_distrib, mul_sub, Finset.sum_sub_distrib, ← Finset.mul_sum] at hsum
+  simp only [dotProduct]
   linarith
 
 /-- **The least value of a linear functional on an `ℓ∞` ball.** On the box
