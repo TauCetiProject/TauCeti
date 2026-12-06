@@ -22,11 +22,12 @@ homogeneous, and, over a densely normed field, it satisfies `χ(T(A)) ≤ χ(T) 
 and is submultiplicative under composition.
 
 For an endomorphism `T`, `T.ballNoncompactnessRadius` is
-`r_χ(T) = inf_{n ≥ 1} χ(T ^ n) ^ (1 / n)`. By Fekete's lemma for submultiplicative sequences it is
-also the limit of `χ(T ^ n) ^ (1 / n)`. It is homogeneous, unchanged by adding a compact operator,
-and, on a complex Banach space, at most the spectral radius by Gelfand's formula. In an
-infinite-dimensional space over a complete densely normed field, closed balls have measure equal to
-their radius by Riesz's lemma, so the identity has `χ = r_χ = 1`.
+`r_χ(T) = inf_{n ≥ 1} χ(T ^ n) ^ (1 / n)`. It is homogeneous. Over a densely normed field, Fekete's
+lemma for submultiplicative sequences makes it also the limit of `χ(T ^ n) ^ (1 / n)`, and it is
+unchanged by adding a compact operator. On a complex Banach space it is at most the spectral
+radius by Gelfand's formula. In an infinite-dimensional space over a complete densely normed field,
+closed balls have measure equal to their radius by Riesz's lemma, so the identity has
+`χ = r_χ = 1`.
 
 These quantities enter Hennion's bound for the essential spectral radius of quasi-compact
 operators.
@@ -210,7 +211,8 @@ theorem ballMeasureNoncompactness_image_le_of_lt_nnNorm (T : E →L[𝕜] F) {A 
         rw [(hN.image T).ballMeasureNoncompactness_eq_zero, zero_add,
           Set.ballMeasureNoncompactness_smul, ballMeasureNoncompactness_def]
 
-/-- The noncompactness radius `r_χ(T) = inf_{n ≥ 1} χ(T ^ n) ^ (1 / n)` of an endomorphism; by
+/-- The noncompactness radius `r_χ(T) = inf_{n ≥ 1} χ(T ^ n) ^ (1 / n)` of an endomorphism; over
+a densely normed field, by
 `ballMeasureNoncompactness_pow_rpow_inv_tendsto_nhds_ballNoncompactnessRadius`
 it is also the limit of `χ(T ^ n) ^ (1 / n)`. -/
 noncomputable def ballNoncompactnessRadius (T : E →L[𝕜] E) : ℝ≥0∞ :=
