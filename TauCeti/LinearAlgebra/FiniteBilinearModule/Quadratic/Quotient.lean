@@ -84,16 +84,15 @@ reduces to the `Submodule` quotient and maps out of it are definable. -/
     (A.le_radical_of_toIntSubmodule_le_quadraticRadical hK)
   quadratic := A.quadratic.lift K.toIntSubmodule hK
   polar_eq_pairing' x y := by
-    unfold FiniteBilinearModule.quotientOfLeRadical
     induction x using Submodule.Quotient.induction_on with | H x =>
     induction y using Submodule.Quotient.induction_on with | H y =>
-    change QuadraticMap.polar (A.quadratic.lift K.toIntSubmodule hK)
-        (Submodule.Quotient.mk x) (Submodule.Quotient.mk y) =
-      A.toFiniteBilinearModule.quotientOfLeRadicalBilin K
-        (A.le_radical_of_toIntSubmodule_le_quadraticRadical hK)
-        (Submodule.Quotient.mk x) (Submodule.Quotient.mk y)
-    rw [QuadraticMap.polar_lift_mk, A.toFiniteBilinearModule.quotientOfLeRadicalBilin_mk,
-      A.polar_eq_pairing]
+    calc
+      _ = QuadraticMap.polar A.quadratic x y := A.quadratic.polar_lift_mk hK x y
+      _ = A.toFiniteBilinearModule.pairing x y := A.polar_eq_pairing x y
+      _ = _ := by
+        simpa only [FiniteBilinearModule.quotientOfLeRadicalMk_apply] using
+          (A.toFiniteBilinearModule.quotientOfLeRadical_pairing_mk K
+            (A.le_radical_of_toIntSubmodule_le_quadraticRadical hK) x y).symm
 
 /-- The quotient map onto a quadratic quotient by a subgroup of the quadratic radical. -/
 noncomputable def quotientOfLeQuadraticRadicalMk (K : AddSubgroup A)
@@ -399,15 +398,10 @@ private theorem orthogonalQuotientAddEquiv_mk (f : Isometry A B)
       B.orthogonalQuotientMk K (f.isIsotropic_of_map_eq hH h)
         ⟨_, f.toFiniteBilinearModule.map_mem_orthogonalComplement_of_map_eq
           (by simpa only [toFiniteBilinearModule_toAddEquiv] using h) x.property⟩ := by
-  have hb : H.map f.toFiniteBilinearModule.toAddEquiv = K := by
-    simpa only [toFiniteBilinearModule_toAddEquiv] using h
-  unfold orthogonalQuotientAddEquiv
-  rw [AddEquiv.trans_apply, AddEquiv.trans_apply,
-    orthogonalQuotientUnderlyingEquiv_orthogonalQuotientMk]
-  change (B.orthogonalQuotientUnderlyingEquiv K _).symm
-    ((f.toFiniteBilinearModule.orthogonalQuotientEquiv hb)
-      (A.toFiniteBilinearModule.orthogonalQuotientMk H x)) = _
-  rw [FiniteBilinearModule.Isometry.orthogonalQuotientEquiv_orthogonalQuotientMk,
+  rw [orthogonalQuotientAddEquiv, AddEquiv.trans_apply, AddEquiv.trans_apply,
+    orthogonalQuotientUnderlyingEquiv_orthogonalQuotientMk,
+    FiniteBilinearModule.Isometry.coe_toAddEquiv,
+    FiniteBilinearModule.Isometry.orthogonalQuotientEquiv_orthogonalQuotientMk,
     orthogonalQuotientUnderlyingEquiv_symm_orthogonalQuotientMk]
 
 /-- **Transport of an orthogonal quotient along an isometry.** An isometry `f : A ≅ B` of finite
@@ -421,12 +415,11 @@ noncomputable def orthogonalQuotientEquiv (f : Isometry A B) {H : AddSubgroup A}
   map_app' q := by
     induction q using orthogonalQuotient_induction_on with
     | mk x =>
-      change (B.orthogonalQuotient K _).quadratic
-        (f.orthogonalQuotientAddEquiv hH h (A.orthogonalQuotientMk H hH x)) = _
-      rw [orthogonalQuotientAddEquiv_mk, B.orthogonalQuotient_quadratic_mk,
+      rw [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap, AddEquiv.coe_toIntLinearEquiv,
+        orthogonalQuotientAddEquiv_mk, B.orthogonalQuotient_quadratic_mk,
         A.orthogonalQuotient_quadratic_mk]
-      change B.quadratic (f.toFiniteBilinearModule.toAddEquiv x.val) = _
-      rw [toFiniteBilinearModule_toAddEquiv]
+      rw [Subtype.coe_mk, ← FiniteBilinearModule.Isometry.coe_toAddEquiv,
+        toFiniteBilinearModule_toAddEquiv]
       exact f.map_app x.val
 
 /-- **The representative formula for a transported orthogonal quotient.** The transported
@@ -443,8 +436,8 @@ theorem orthogonalQuotientEquiv_orthogonalQuotientMk (f : Isometry A B)
           rw [toFiniteBilinearModule_toAddEquiv, h] at hc
           rw [← hc]
           exact ⟨x.val, x.property, rfl⟩⟩ := by
-  change f.orthogonalQuotientAddEquiv hH h (A.orthogonalQuotientMk H hH x) = _
-  rw [orthogonalQuotientAddEquiv_mk]
+  rw [← QuadraticMap.IsometryEquiv.coe_toLinearEquiv, orthogonalQuotientEquiv]
+  rw [AddEquiv.coe_toIntLinearEquiv, orthogonalQuotientAddEquiv_mk]
   apply congrArg (B.orthogonalQuotientMk K _)
   exact Subtype.ext (congrArg (fun e : A ≃+ B => e x.val) f.toFiniteBilinearModule_toAddEquiv)
 
