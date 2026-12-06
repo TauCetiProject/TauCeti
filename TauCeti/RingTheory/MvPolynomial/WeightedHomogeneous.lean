@@ -611,6 +611,54 @@ theorem iInf_support_weight_mul (w : σ → ℝ≥0∞) (P Q : MvPolynomial σ R
 
 end SupportWeight
 
+attribute [local instance] weightedGradedAlgebra in
+/-- For weights in a cancellative additive monoid, the weighted homogeneous component of weight
+`n + d` of a product `p * q` with `q` weighted homogeneous of weight `d` is the component of weight
+`n` of `p` times `q`. -/
+theorem IsWeightedHomogeneous.weightedHomogeneousComponent_add_mul_right {M : Type*}
+    [AddCancelCommMonoid M] {w : σ → M} {p q : MvPolynomial σ R} {d : M}
+    (hq : q.IsWeightedHomogeneous w d) (n : M) :
+    weightedHomogeneousComponent w (n + d) (p * q) = weightedHomogeneousComponent w n p * q := by
+  classical
+  rw [← coe_decompose_weightedHomogeneousSubmodule, ← coe_decompose_weightedHomogeneousSubmodule]
+  exact DirectSum.coe_decompose_mul_add_of_right_mem _ hq
+
+section ConstantWeight
+
+/-! ### A common integer weight
+
+When every variable has the same nonzero integer weight `c`, weighted homogeneity of weight `c * m`
+is homogeneity of degree `m`, and no nonzero polynomial has a weight outside `c • ℕ`. -/
+
+/-- For a common nonzero integer weight `c`, weighted homogeneity of weight `c * m` is
+homogeneity of degree `m`. -/
+theorem isWeightedHomogeneous_const_mul_iff {c : ℤ} (hc : c ≠ 0) {p : MvPolynomial σ R}
+    (m : ℕ) : p.IsWeightedHomogeneous (fun _ ↦ c) (c * m) ↔ p.IsHomogeneous m := by
+  simp only [IsHomogeneous, IsWeightedHomogeneous, Finsupp.weight_const, nsmul_eq_mul,
+    mul_comm _ c, mul_right_inj' hc, Nat.cast_inj, Pi.one_def, smul_eq_mul, mul_one]
+
+/-- For a common integer weight `c`, a polynomial weighted homogeneous of a weight `d` that is not
+`c` times a natural number vanishes. -/
+theorem IsWeightedHomogeneous.eq_zero_of_forall_const_mul_ne {c d : ℤ} {p : MvPolynomial σ R}
+    (hp : p.IsWeightedHomogeneous (fun _ ↦ c) d) (hd : ∀ m : ℕ, c * m ≠ d) : p = 0 := by
+  ext m
+  by_contra hm
+  exact hd m.degree (by simpa [nsmul_eq_mul, mul_comm] using hp hm)
+
+/-- For a common nonzero integer weight `c`, the polynomials of weight `c * m` are the
+homogeneous polynomials of degree `m`. -/
+theorem weightedHomogeneousSubmodule_const_mul {c : ℤ} (hc : c ≠ 0) (m : ℕ) :
+    weightedHomogeneousSubmodule R (fun _ : σ ↦ c) (c * m) = homogeneousSubmodule σ R m := by
+  ext p
+  simp [isWeightedHomogeneous_const_mul_iff hc]
+
+/-- For a common integer weight `c`, the polynomials of a weight `d` outside `c • ℕ` vanish. -/
+theorem weightedHomogeneousSubmodule_const_eq_bot {c d : ℤ} (hd : ∀ m : ℕ, c * m ≠ d) :
+    weightedHomogeneousSubmodule R (fun _ : σ ↦ c) d = ⊥ :=
+  (Submodule.eq_bot_iff _).2 fun _ hp ↦ IsWeightedHomogeneous.eq_zero_of_forall_const_mul_ne hp hd
+
+end ConstantWeight
+
 section Component
 
 variable {M : Type*} [AddCommMonoid M] [PartialOrder M] [CanonicallyOrderedAdd M] [Sub M]

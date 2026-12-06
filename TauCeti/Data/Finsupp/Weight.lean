@@ -327,6 +327,12 @@ theorem weight_add_const {R : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
   simp [weight_apply, degree_apply, Finsupp.sum, smul_add, Finset.sum_add_distrib,
     Finset.sum_smul]
 
+/-- If every coordinate has weight `m`, the weight of `w` is `degree w • m`. -/
+@[simp]
+theorem weight_const {R : Type*} [Semiring R] [AddCommMonoid M] [Module R M] (m : M)
+    (w : σ →₀ R) : weight (fun _ : σ ↦ m) w = w.degree • m := by
+  simp [weight_apply, degree_apply, Finsupp.sum, Finset.sum_smul]
+
 /-- The weight of `u` for the weights `w` is the linear combination `∑ i, u i • w i`. This holds by
 definition: Mathlib defines `weight w` as `linearCombination R w` viewed as an additive map. -/
 theorem weight_eq_linearCombination {R : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
