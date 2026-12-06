@@ -17,6 +17,7 @@ Weber's equation and its oscillatory form.
 
 ## Main results
 
+* `Complex.sqrt_two_mul_exp_pi_mul_I_div_four`: `√2 exp (π i / 4) = 1 + i`;
 * `Complex.exp_pi_mul_I_div_four_sq`, `Complex.exp_neg_pi_mul_I_div_four_sq`:
   `exp (±π i / 4) ^ 2 = ±i`;
 * `Complex.exp_pi_mul_I_div_four_pow_four`, `Complex.exp_neg_pi_mul_I_div_four_pow_four`:
@@ -44,6 +45,15 @@ public section
 open scoped Real
 
 namespace Complex
+
+/-- The eighth-root phase in quadratic Gauss sums: `√2 e^{πi/4} = 1 + i`. -/
+theorem sqrt_two_mul_exp_pi_mul_I_div_four : (√2 : ℂ) * cexp (π * I / 4) = 1 + I := by
+  have harg : (π : ℂ) * I / 4 = (π / 4 : ℝ) * I := by push_cast; ring
+  have h2 : (√2 : ℂ) ^ 2 = 2 := by
+    rw [← ofReal_pow, Real.sq_sqrt zero_le_two, ofReal_ofNat]
+  rw [harg, exp_mul_I, ← ofReal_cos, ← ofReal_sin, Real.cos_pi_div_four, Real.sin_pi_div_four]
+  push_cast
+  linear_combination (1 + I) / 2 * h2
 
 /-- `(e^{πi/4})² = i`. -/
 theorem exp_pi_mul_I_div_four_sq : cexp (π * I / 4) ^ 2 = I := by

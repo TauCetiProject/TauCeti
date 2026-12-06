@@ -37,6 +37,9 @@ axis (`TauCeti.inter_setOf_im_nonneg_induction`). A function continuous on `Ω �
 zero on `Ω ∩ ℝ` is uniformly small near the axis on compact sets
 (`TauCeti.exists_forall_norm_lt_of_im_lt`).
 
+Composing with `TauCeti.tendsto_add_I_div_nhdsGT_zero` transfers limits as `im τ → ∞` to
+real parameters approaching zero from above, for example in theta-function cusp calculations.
+
 The non-real complex numbers are dense (`Complex.dense_setOf_im_ne_zero`).
 
 Vertical approaches `t ↦ x ± t * I` along `𝓝[>] 0` map into the open upper and lower half-plane
@@ -85,6 +88,19 @@ theorem IsOpen.isLocallyClosed_inter_setOfPred_le_im {Ω : Set ℂ} (hΩ : IsOpe
   hΩ.isLocallyClosed.inter (Complex.isClosed_setOfPred_le_im a).isLocallyClosed
 
 namespace TauCeti
+
+open Complex Filter
+
+/-- As `Y → 0⁺`, the point `w + i / (cY)` tends to `i∞`, for `c > 0`. -/
+theorem tendsto_add_I_div_nhdsGT_zero (w : ℂ) {c : ℝ} (hc : 0 < c) :
+    Tendsto (fun Y : ℝ ↦ w + I / (c * Y)) (𝓝[>] 0) (comap im atTop) := by
+  refine tendsto_comap_iff.2 ?_
+  have : (fun Y : ℝ ↦ (w + I / (c * Y)).im) = fun Y ↦ w.im + c⁻¹ * Y⁻¹ := by
+    ext Y
+    simp only [← ofReal_mul, add_im, div_ofReal_im, I_im, one_div, mul_inv]
+  rw [Function.comp_def, this]
+  exact tendsto_atTop_add_const_left _ _
+    (tendsto_inv_nhdsGT_zero.const_mul_atTop (inv_pos.2 hc))
 
 /-- A closed half-plane `{z : ℂ | a ≤ z.im}` is a neighbourhood of each point of the open
 half-plane `{z | a < z.im}`. -/

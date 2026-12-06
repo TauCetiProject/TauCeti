@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.ThetaSeries.Asymptotics
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
+import TauCeti.Analysis.Complex.ReImTopology
 
 /-!
 # The reciprocity law for Gauss sums of an even lattice
@@ -98,30 +99,14 @@ private theorem tendsto_S_smul_recipPoint (a c : ℕ) [NeZero a] [NeZero c] :
   have ha : (0 : ℝ) < a := Nat.cast_pos.mpr (Nat.pos_of_ne_zero (NeZero.ne a))
   have hc : (0 : ℝ) < c := Nat.cast_pos.mpr (Nat.pos_of_ne_zero (NeZero.ne c))
   rw [tendsto_comap_iff, UpperHalfPlane.atImInfty, tendsto_comap_iff]
-  refine (tendsto_inv_nhdsGT_zero.const_mul_atTop (by positivity : 0 < (a : ℝ) ^ 2 / c ^ 2)).congr'
-    ?_
+  refine (tendsto_comap_iff.1 (TauCeti.tendsto_add_I_div_nhdsGT_zero (-((a : ℂ) / c))
+    (by positivity : 0 < (c : ℝ) ^ 2 / a ^ 2))).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
-  rw [Function.comp_apply, Function.comp_apply, ModularGroup.S_smul_S_smul, UpperHalfPlane.im,
-    coe_recipPoint ht, recipPoint_eq]
-  simp only [add_im, ofReal_im, mul_im, I_re, zero_mul, I_im, ofReal_re, one_mul, zero_add]
+  simp only [Function.comp_apply, ModularGroup.S_smul_S_smul, UpperHalfPlane.im]
+  rw [coe_recipPoint ht]
+  congr 1
+  push_cast
   field_simp
-
-omit hL in
-/-- With `z = a/c + i t` and `w = -a/c + i a² / (c² t)`: `-1/z = -c/a - 1/w` and
-`t (-1/z) = (i a / c) (-1/w)`. Both follow from `t w = (i a / c) z`. -/
-private theorem neg_inv_eq {a c t : ℂ} (ha : a ≠ 0) (hc : c ≠ 0) (ht : t ≠ 0)
-    (hq : a + I * c * t ≠ 0) :
-    -(a / c + I * t)⁻¹ = -c / a + -(-(a / c) + I * (a ^ 2 / (c ^ 2 * t)))⁻¹ ∧
-      t * -(a / c + I * t)⁻¹ = I * a / c * -(-(a / c) + I * (a ^ 2 / (c ^ 2 * t)))⁻¹ := by
-  have hz : a / c + I * t = (a + I * c * t) / c := by field_simp
-  have hw : -(a / c) + I * (a ^ 2 / (c ^ 2 * t)) = I * a / (c ^ 2 * t) * (a + I * c * t) := by
-    field_simp
-    linear_combination (-c * t) * I_sq
-  rw [hz, hw]
-  constructor
-  · field_simp
-    linear_combination (c * t) * I_sq
-  · field_simp
 
 omit hL in
 /-- The point `-1/(a/c + i t)` is `-c/a + ε` with `ε = S • w`, and
@@ -137,7 +122,7 @@ private theorem S_smul_ofComplex_eq {a c : ℕ} [NeZero a] [NeZero c] {t : ℝ} 
   -- `a + i c t` has real part `a ≠ 0`.
   have hq : (a : ℂ) + I * c * t ≠ 0 := fun h ↦ ha <| by
     simpa using congrArg re h
-  obtain ⟨h₁, h₂⟩ := neg_inv_eq ha hc (ofReal_ne_zero.mpr ht.ne') hq
+  obtain ⟨h₁, h₂⟩ := Complex.neg_inv_div_add_I_mul ha hc (ofReal_ne_zero.mpr ht.ne') hq
   have hS (z : ℍ) : ((ModularGroup.S • z : ℍ) : ℂ) = -(z : ℂ)⁻¹ := by
     rw [modular_S_smul, UpperHalfPlane.coe_mk, inv_neg]
   refine ⟨?_, ?_⟩
