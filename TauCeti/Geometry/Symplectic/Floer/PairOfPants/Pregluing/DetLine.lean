@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Linearization
+public import TauCeti.Analysis.Sobolev.JetOperator.DetLine
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.DetLine
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing
@@ -59,8 +60,6 @@ moduli space, and orientations of pieces that are not regular, are not treated h
 
 ## Main definitions
 
-* `TauCeti.detLineJetOperatorCompEquiv`: the determinant line of the operator of a coefficient
-  field `N` is that of the operator of `G ∘ N`, for an invertible field `G` of maps.
 * `TauCeti.SymplecticForm.preglueEndDetLineEquiv`: the gluing isomorphism
   `det D_u ⊗ det D_v ≃ det D_{w_R}` along the pre-glued pair of pants.
 
@@ -86,39 +85,6 @@ open Set Function Filter Topology MeasureTheory TauCeti.ThricePuncturedSphere
 open scoped ENNReal NNReal TensorProduct
 
 namespace TauCeti
-
-section JetOperator
-
-variable {V W U X : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-  [NormedAddCommGroup W] [NormedSpace ℝ W] [NormedAddCommGroup U] [NormedSpace ℝ U]
-  [NormedAddCommGroup X] [NormedSpace ℝ X] {p : ℝ≥0∞} [Fact (1 ≤ p)] {μ : Measure (ℝ × ℝ)}
-  {G : ℝ × ℝ → W →L[ℝ] U} {G' : ℝ × ℝ → U →L[ℝ] W} {N : ℝ × ℝ → V × V × V →L[ℝ] W}
-
-/-- **The determinant line after an invertible field of maps.** If the essentially bounded field
-`G` of maps has essentially bounded pointwise two-sided inverses `G'`, then on a space of jets
-mapped in by `ι` the operator of the composite field `G ∘ N` is the operator of `N` followed by the
-invertible multiplication by `G`. This is the transport of determinant lines
-(`LinearMap.detLineCongr`) along that commuting square: it is the identity on the common kernel and
-the map induced by the multiplication on cokernels. -/
-noncomputable def detLineJetOperatorCompEquiv (hG : MemLp G ∞ μ) (hG' : MemLp G' ∞ μ)
-    (hN : MemLp N ∞ μ) (hGG' : ∀ᵐ z ∂μ, (G z).comp (G' z) = ContinuousLinearMap.id ℝ U)
-    (hG'G : ∀ᵐ z ∂μ, (G' z).comp (G z) = ContinuousLinearMap.id ℝ W)
-    (ι : X →L[ℝ] Lp (V × V × V) p μ) :
-    (((jetOperator p μ N).comp ι : X →L[ℝ] Lp W p μ) : X →ₗ[ℝ] Lp W p μ).detLine ≃ₗ[ℝ]
-      (((jetOperator p μ fun z ↦ (G z).comp (N z)).comp ι : X →L[ℝ] Lp U p μ) :
-        X →ₗ[ℝ] Lp U p μ).detLine :=
-  LinearMap.detLineCongr _ (LinearEquiv.refl ℝ X)
-    (LinearEquiv.ofLinearMap
-      (Lp.operatorMultiplication p (hG.toLp G) : Lp W p μ →ₗ[ℝ] Lp U p μ)
-      (Lp.operatorMultiplication p (hG'.toLp G'))
-      (congrArg ContinuousLinearMap.toLinearMap
-        (Lp.operatorMultiplication_comp_operatorMultiplication_eq_id_of_comp_eq_id hG' hG hGG'))
-      (congrArg ContinuousLinearMap.toLinearMap
-        (Lp.operatorMultiplication_comp_operatorMultiplication_eq_id_of_comp_eq_id hG hG' hG'G)))
-    (LinearMap.ext fun ξ ↦
-      congrArg (fun T ↦ T (ι ξ)) (jetOperator_comp_eq_operatorMultiplication_comp hG hN))
-
-end JetOperator
 
 namespace Floer
 
