@@ -26,9 +26,12 @@ Writing `[i] = θ ^ q ^ i - θ`, we prove `ℓ_0 = D_0 = 1`, the recursions
 `ℓ_{d+1} = ℓ_d * (θ - θ ^ q ^ (d + 1))` and `D_{d+1} = [d + 1] * D_d ^ q`, and the product
 formula `D_d = ∏_{i=1}^d [i] ^ q ^ (d - i)`. In particular `ℓ_1 = θ - θ ^ q = -D_1`.
 The polynomial `D_d` is monic and `ℓ_d` has leading coefficient `(-1) ^ d`, so neither
-vanishes. Their degrees are `deg ℓ_d = q (q ^ d - 1) / (q - 1)` and `deg D_d = d q ^ d`; for the
-valuation at infinity of `K = F(θ)`, normalised by `v_∞(θ) = -1`, this says
-`|ℓ_d|_∞ = q ^ (q (q ^ d - 1) / (q - 1))` and `|D_d|_∞ = q ^ (d q ^ d)`.
+vanishes. Their degrees are `deg ℓ_d = q (q ^ d - 1) / (q - 1)` and `deg D_d = d q ^ d`. Mathlib's
+multiplicative valuation at infinity `RatFunc.inftyValuation` of `K = F(θ)` sends a nonzero
+polynomial `p` to `WithZero.exp (natDegree p)` in `ℤᵐ⁰`, so `v_∞(θ) = exp 1`, and this says
+`v_∞(ℓ_d) = exp (q (q ^ d - 1) / (q - 1))` and `v_∞(D_d) = exp (d q ^ d)`. Identifying `exp 1`
+with `q`, these are the absolute values `|ℓ_d|_∞ = q ^ (q (q ^ d - 1) / (q - 1))` and
+`|D_d|_∞ = q ^ (d q ^ d)`.
 
 The definitions only use the number `q = Nat.card F`, so they are stated over any commutative
 ring `F`; the degree computations need `F` finite and nontrivial, and the recursion for `D_d`,
@@ -207,14 +210,16 @@ theorem carlitzExpDenominator_eq_prod_pow (d : ℕ) :
 
 variable [DecidableEq (RatFunc F)]
 
-/-- The valuation of `ℓ_d` at infinity: `|ℓ_d|_∞ = q ^ (q (q ^ d - 1) / (q - 1))`. -/
+/-- The valuation of `ℓ_d` at infinity: `v_∞(ℓ_d) = exp (q (q ^ d - 1) / (q - 1))` in `ℤᵐ⁰`,
+which corresponds to the absolute value `|ℓ_d|_∞ = q ^ (q (q ^ d - 1) / (q - 1))`. -/
 theorem inftyValuation_carlitzDenominator (d : ℕ) :
     RatFunc.inftyValuation F (algebraMap F[X] (RatFunc F) (carlitzDenominator F d)) =
       WithZero.exp ((Nat.card F * (Nat.card F ^ d - 1) / (Nat.card F - 1) : ℕ) : ℤ) := by
   rw [RatFunc.inftyValuation_apply, RatFunc.inftyValuation.polynomial F
     (carlitzDenominator_ne_zero F d), natDegree_carlitzDenominator]
 
-/-- The valuation of `D_d` at infinity: `|D_d|_∞ = q ^ (d q ^ d)`. -/
+/-- The valuation of `D_d` at infinity: `v_∞(D_d) = exp (d q ^ d)` in `ℤᵐ⁰`, which corresponds
+to the absolute value `|D_d|_∞ = q ^ (d q ^ d)`. -/
 theorem inftyValuation_carlitzExpDenominator (d : ℕ) :
     RatFunc.inftyValuation F (algebraMap F[X] (RatFunc F) (carlitzExpDenominator F d)) =
       WithZero.exp ((d * Nat.card F ^ d : ℕ) : ℤ) := by
