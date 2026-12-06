@@ -7,9 +7,10 @@ module
 
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Defs
 public import TauCeti.Algebra.Module.ZLattice.Complex
-public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
+public import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Series
 import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Transform
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Covolume
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 
 /-!
@@ -57,6 +58,7 @@ quadratic exponential correction used to construct the reduced sigma function in
 * `PeriodPair.quasiPeriod_sub_sigmaCorrection_mul`: `η(l) - s₂ l = (π/A) conj(l)`.
 * `PeriodPair.eq_sigmaCorrection_iff`: uniqueness of the correction coefficient.
 * `PeriodPair.sigmaCorrection_eq_of_lattice_eq`: independence from the lattice generators.
+* `PeriodPair.sigmaCorrection_smul`: `s₂(c • Λ) = c⁻² s₂(Λ)` for `c ∈ ℂˣ`.
 
 ## References
 
@@ -262,5 +264,24 @@ theorem sigmaCorrection_eq_of_lattice_eq {L L' : PeriodPair} (h : L.lattice = L'
   refine (L.eq_sigmaCorrection_iff _).mpr fun l ↦ ?_
   rw [quasiPeriod_eq_of_lattice_eq h l]
   simpa only [h] using L'.quasiPeriod_sub_sigmaCorrection_mul ⟨l, h ▸ l.property⟩
+
+/-- Rescaling the lattice by `c ∈ ℂˣ` scales the sigma correction by `c⁻²`. -/
+@[simp]
+theorem sigmaCorrection_smul (c : ℂˣ) :
+    (c • L).sigmaCorrection = (c : ℂ)⁻¹ ^ 2 * L.sigmaCorrection := by
+  apply Eq.symm
+  refine ((c • L).eq_sigmaCorrection_iff _).mpr fun l ↦ ?_
+  set l' := (L.latticeSMulEquiv c).symm l
+  have hl : l = L.latticeSMulEquiv c l' := ((L.latticeSMulEquiv c).apply_symm_apply l).symm
+  have hcov_pos : (ZLattice.covolume L.lattice MeasureTheory.volume : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.mpr (ZLattice.covolume_pos L.lattice MeasureTheory.volume).ne'
+  have hc : (c : ℂ) ≠ 0 := c.ne_zero
+  have hconj : conj (c : ℂ) ≠ 0 := (map_ne_zero (starRingEnd ℂ)).mpr hc
+  rw [hl, quasiPeriod_smul, coe_latticeSMulEquiv, map_mul, covolume_lattice_smul]
+  have hL := L.quasiPeriod_sub_sigmaCorrection_mul l'
+  push_cast at hL ⊢
+  rw [← Complex.mul_conj']
+  field_simp [hc, hconj, hcov_pos] at hL ⊢
+  linear_combination hL
 
 end PeriodPair

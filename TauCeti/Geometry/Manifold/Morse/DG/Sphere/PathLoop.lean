@@ -53,7 +53,9 @@ homologous to `a x` for some scalar `a`
 What the hypothesis asks is that `a` be a unit. This compares the evaluated fundamental cycle of the
 trajectory space `L(v, -v) ≅ Sⁿ⁻¹` with the attaching cycle of the top cell: when `θ` is homotopic
 to the identity and `S` represents a fundamental class, both represent, up to sign, the Hurewicz
-image of the adjoint of a map `Sⁿ → Sⁿ` of degree one. That comparison is not made here.
+image of the adjoint of a map `Sⁿ → Sⁿ` of degree one. The comparison is made in
+`TauCeti.Geometry.Manifold.Morse.DG.Sphere.AttachingCoefficient`, where `a` is shown to be a unit
+(`TauCeti.IsAdaptedPseudoGradient.isUnit_of_barraudCorneaCocycle_m_eq_smul_add`).
 
 ## Main results
 

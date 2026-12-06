@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Matrix.Order
 public import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.Analysis.Matrix.GramFactorization
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # The Hadamard pairing of matrices over `RCLike` fields
@@ -45,10 +46,8 @@ theorem hadamardPairing_def {ι : Type*} [Fintype ι] (G K : Matrix ι ι 𝕜) 
 /-- The pairing of two positive semidefinite matrices with a nonnegative weight is nonnegative. -/
 theorem hadamardPairing_nonneg {ι : Type*} [Fintype ι] {G K : Matrix ι ι 𝕜} {w : ℝ}
     (hG : G.PosSemidef) (hK : K.PosSemidef) (hw : 0 ≤ w) : 0 ≤ hadamardPairing G K w := by
-  classical
-  apply div_nonneg _ hw
-  simpa [hadamardPairing, dotProduct, Matrix.mulVec] using
-    (hK.hadamard hG).re_dotProduct_nonneg (fun _ => 1)
+  rw [hadamardPairing_def]
+  exact div_nonneg (RCLike.nonneg_iff.mp (hK.sum_sum_mul_nonneg hG)).1 hw
 
 /-- The pairing is monotone in the Loewner order of its second matrix. -/
 theorem hadamardPairing_mono {ι : Type*} [Fintype ι] {G K J : Matrix ι ι 𝕜} {w : ℝ}

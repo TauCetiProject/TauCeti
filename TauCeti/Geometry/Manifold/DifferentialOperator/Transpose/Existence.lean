@@ -104,12 +104,7 @@ private theorem glue_apply (g : C^∞⟮I, M; ℝ⟯) (y : M) :
 private theorem glue_mem_differentialOperators {m : ℕ}
     (hTm : ∀ i, T i ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ m) :
     glue ρ T hT ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ m := by
-  have hsep := ContMDiffMap.eq_zero_of_forall_mem_ker_evalAlgHom_smul_top (I := I) (M := M)
-    (𝕜 := ℝ) (n := ∞)
-  refine (mem_differentialOperators_iff_forall_apply_mem_smul_top
-    (fun x : M ↦ (ContMDiffMap.evalAlgHom x : C^∞⟮I, M; ℝ⟯ →ₐ[ℝ] ℝ)) hsep).2 fun x g hg ↦ ?_
-  rw [smul_eq_mul, Ideal.mul_top, ker_evalAlgHom_eq_smoothVanishingIdeal] at hg ⊢
-  refine mem_smoothVanishingIdeal_iff.2 ?_
+  refine mem_differentialOperators_iff_forall_apply_eq_zero.2 fun x g hg ↦ ?_
   rw [glue_apply]
   exact finsum_eq_zero_of_forall_eq_zero fun i ↦
     differentialOperators_apply_eq_zero_of_mem_smoothVanishingIdeal_pow (hTm i)

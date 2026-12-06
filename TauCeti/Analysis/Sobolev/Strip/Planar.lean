@@ -224,10 +224,10 @@ noncomputable def planarW1pL (ℓ : V →L[ℝ] ℝ) :
     { toFun x := TauCeti.W1p.mk (planarValueL F₀ F₁ p ℓ x) (planarGradientL F₀ F₁ p ℓ x)
         (hasWeakFDerivOn_planar ℓ x)
       map_add' x y := TauCeti.W1p.ext_value <| by
-        rw [TauCeti.W1p.value_add, TauCeti.W1p.value_mk, TauCeti.W1p.value_mk,
+        rw [map_add TauCeti.W1p.value, TauCeti.W1p.value_mk, TauCeti.W1p.value_mk,
           TauCeti.W1p.value_mk, map_add]
       map_smul' c x := TauCeti.W1p.ext_value <| by
-        rw [TauCeti.W1p.value_smul, TauCeti.W1p.value_mk, TauCeti.W1p.value_mk, map_smul,
+        rw [map_smul TauCeti.W1p.value, TauCeti.W1p.value_mk, TauCeti.W1p.value_mk, map_smul,
           RingHom.id_apply] }
     (3 * ‖ℓ‖) fun x ↦ by
       refine (TauCeti.W1p.norm_le_norm_value_add_norm_gradient _).trans ?_
