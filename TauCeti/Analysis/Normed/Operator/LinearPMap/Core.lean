@@ -5,10 +5,8 @@ Authors: Jin Guu
 -/
 module
 
-public import TauCeti.Analysis.Normed.Operator.LinearPMap.Relative.Core
-public import Mathlib.Analysis.Normed.Group.Uniform
-public import Mathlib.Topology.MetricSpace.Cauchy
-public import Mathlib.Topology.NhdsWithin
+public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
+import Mathlib.Analysis.Normed.Group.Uniform
 
 /-!
 # Norm equality on graph-dense restrictions and cores
@@ -25,13 +23,17 @@ multiplication is required for this graph-density statement. The target spaces m
 If the action norms agree on `D`, `D` is graph-dense for both maps, both graphs are closed
 and both targets complete,
 the two original domains are equal and the action norms agree there. A shared core
-is a special case of these graph-density hypotheses.
+supplies the two graph-density hypotheses; closedness and completeness remain
+separate hypotheses for this two-way application.
 
 ## Main results
 
 * `LinearPMap.exists_mem_domain_norm_eq_of_graph_subset_closure`: original-domain admission
   and norm equality from a graph-dense restriction.
 * `LinearPMap.HasCore.exists_mem_domain_norm_eq`: the corresponding core statement.
+* `LinearPMap.domain_eq_and_norm_eq_of_graph_subset_closure`: two graph-dense restrictions
+  give equality of the original domains and action norms for closed maps with complete targets.
+* `LinearPMap.HasCore.domain_eq_and_norm_eq`: the shared-core form of this comparison.
 
 -/
 
@@ -51,7 +53,7 @@ variable {R E F G : Type*} [Ring R]
 /-- Equal action norms on a graph-dense restriction contained in both domains extend
 to the original domain of the first map when the second graph is closed and its target complete. -/
 theorem exists_mem_domain_norm_eq_of_graph_subset_closure
-    {A : E →ₗ.[R] F} {B : E →ₗ.[R] G} {D : Submodule R E}
+    (A : E →ₗ.[R] F) {B : E →ₗ.[R] G} {D : Submodule R E}
     (hDA : D ≤ A.domain) (hBD : D ≤ B.domain)
     (hD : (A.graph : Set (E × F)) ⊆
       _root_.closure ((A.domRestrict D).graph : Set (E × F)))
@@ -63,7 +65,7 @@ theorem exists_mem_domain_norm_eq_of_graph_subset_closure
   let L := 𝓝[S] ((x : E), A x)
   have : NeBot L := mem_closure_iff_nhdsWithin_neBot.mp (hD (A.mem_graph x))
   let M := Filter.comap (Subtype.val : S → E × F) L
-  have : NeBot M := comap_coe_neBot_of_le_principal (show L ≤ 𝓟 S from inf_le_right)
+  have : NeBot M := comap_coe_neBot_of_le_principal (le_principal_iff.mpr self_mem_nhdsWithin)
   have hlim : Tendsto (Subtype.val : S → E × F) M (𝓝 ((x : E), A x)) :=
     tendsto_comap.mono_right nhdsWithin_le_nhds
   choose u hu₁ hu₂ using fun s : S ↦ (A.domRestrict D).mem_graph_iff.mp s.property
@@ -77,10 +79,10 @@ theorem exists_mem_domain_norm_eq_of_graph_subset_closure
     have h := hnorm ⟨(u s : E) - u t, D.sub_mem (u s).property.1 (u t).property.1⟩
     have hBsub : w s - w t =
         ⟨(u s : E) - u t, hBD (D.sub_mem (u s).property.1 (u t).property.1)⟩ :=
-      Subtype.ext rfl
+      Subtype.ext (Submodule.coe_sub ..)
     have hAsub : z s - z t =
         ⟨(u s : E) - u t, hDA (D.sub_mem (u s).property.1 (u t).property.1)⟩ :=
-      Subtype.ext rfl
+      Subtype.ext (Submodule.coe_sub ..)
     simpa only [dist_eq_norm, ← B.map_sub, ← A.map_sub, hBsub, hAsub] using h
   have hC : Cauchy (Filter.map (fun s ↦ B (w s)) M) := by
     apply cauchy_map_iff'.mpr
@@ -88,18 +90,35 @@ theorem exists_mem_domain_norm_eq_of_graph_subset_closure
     have h := tendsto_uniformity_iff_dist_tendsto_zero.mp (cauchy_map_iff'.mp hsnd.cauchy_map)
     exact h.congr fun p ↦ (hdist p.1 p.2).symm
   obtain ⟨y, hy⟩ := cauchy_map_iff_exists_tendsto.mp hC
-  have hgraph := hB.mem_of_tendsto (hfst.prodMk_nhds hy)
-    (Filter.Eventually.of_forall fun s ↦ B.mem_graph (w s))
-  obtain ⟨v, hv₁, hv₂⟩ := B.mem_graph_iff.mp hgraph
-  have hx : (x : E) ∈ B.domain := mem_domain_of_mem_graph hgraph
-  have hvalue : B ⟨x, hx⟩ = y := by
-    have hv : v = ⟨x, hx⟩ := Subtype.ext hv₁
-    exact hv ▸ hv₂
+  obtain ⟨hx, hvalue⟩ := LinearPMap.IsClosed.mem_domain_of_tendsto hB
+    (fun s ↦ (w s).property) hfst hy
   have hnorm_lim : Tendsto (fun s ↦ ‖B (w s)‖) M (𝓝 ‖A x‖) :=
     hsnd.norm.congr fun s ↦ (hnorm ⟨u s, (u s).property.1⟩).symm
   refine ⟨hx, ?_⟩
   rw [hvalue]
   exact tendsto_nhds_unique hy.norm hnorm_lim
+
+/-- Equal norms on a restriction graph-dense for both closed maps identify their entire
+original domains and action norms when both targets are complete. -/
+theorem domain_eq_and_norm_eq_of_graph_subset_closure [CompleteSpace F]
+    (A : E →ₗ.[R] F) {B : E →ₗ.[R] G} {D : Submodule R E}
+    (hDA : D ≤ A.domain) (hDB : D ≤ B.domain)
+    (hD_A : (A.graph : Set (E × F)) ⊆
+      _root_.closure ((A.domRestrict D).graph : Set (E × F)))
+    (hD_B : (B.graph : Set (E × G)) ⊆
+      _root_.closure ((B.domRestrict D).graph : Set (E × G)))
+    (hA : _root_.IsClosed (A.graph : Set (E × F)))
+    (hB : _root_.IsClosed (B.graph : Set (E × G)))
+    (hnorm : ∀ u : D, ‖B ⟨u, hDB u.property⟩‖ = ‖A ⟨u, hDA u.property⟩‖) :
+    A.domain = B.domain ∧ ∀ (x : E) (hx : x ∈ A.domain) (hy : x ∈ B.domain),
+      ‖A ⟨x, hx⟩‖ = ‖B ⟨x, hy⟩‖ := by
+  have hAB := A.exists_mem_domain_norm_eq_of_graph_subset_closure hDA hDB hD_A hB hnorm
+  have hBA := B.exists_mem_domain_norm_eq_of_graph_subset_closure hDB hDA hD_B hA
+    (fun u ↦ (hnorm u).symm)
+  refine ⟨le_antisymm (fun x hx ↦ (hAB ⟨x, hx⟩).choose)
+    (fun x hx ↦ (hBA ⟨x, hx⟩).choose), ?_⟩
+  intro x hx hy
+  exact (hAB ⟨x, hx⟩).choose_spec.symm
 
 end GraphDensity
 
@@ -117,8 +136,21 @@ theorem HasCore.exists_mem_domain_norm_eq {A : E →ₗ.[R] F} {B : E →ₗ.[R]
     (hnorm : ∀ (u : A.domain) (hu : (u : E) ∈ D),
       ‖B ⟨u, hBD hu⟩‖ = ‖A u‖) (x : A.domain) :
     ∃ hx : (x : E) ∈ B.domain, ‖B ⟨x, hx⟩‖ = ‖A x‖ :=
-  exists_mem_domain_norm_eq_of_graph_subset_closure hD.le_domain hBD
+  A.exists_mem_domain_norm_eq_of_graph_subset_closure hD.le_domain hBD
     (hD.graph_subset_of_isClosed isClosed_closure subset_closure) hB
     (fun u ↦ hnorm ⟨u, hD.le_domain u.property⟩ u.property) x
+
+/-- A shared core with equal action norms identifies the original domains and norms of
+two closed maps with complete targets. The cores supply the two graph-density hypotheses. -/
+theorem HasCore.domain_eq_and_norm_eq [CompleteSpace F] [ContinuousSMul R G]
+    {A : E →ₗ.[R] F} {B : E →ₗ.[R] G} {D : Submodule R E}
+    (hDA : A.HasCore D) (hDB : B.HasCore D) (hA : A.IsClosed) (hB : B.IsClosed)
+    (hnorm : ∀ u : D, ‖B ⟨u, hDB.le_domain u.property⟩‖ =
+      ‖A ⟨u, hDA.le_domain u.property⟩‖) :
+    A.domain = B.domain ∧ ∀ (x : E) (hx : x ∈ A.domain) (hy : x ∈ B.domain),
+      ‖A ⟨x, hx⟩‖ = ‖B ⟨x, hy⟩‖ :=
+  A.domain_eq_and_norm_eq_of_graph_subset_closure hDA.le_domain hDB.le_domain
+    (hDA.graph_subset_of_isClosed isClosed_closure subset_closure)
+    (hDB.graph_subset_of_isClosed isClosed_closure subset_closure) hA hB hnorm
 
 end LinearPMap

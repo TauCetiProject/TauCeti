@@ -40,6 +40,8 @@ and scalar multiplication.
 * `LinearPMap.IsRelativelyBounded.norm_sub_apply_le`: the relative bound for a difference.
 * `LinearPMap.IsRelativelyBounded.tendsto_apply`: an `A`-bounded `V` is continuous for the graph
   norm of `A`.
+* `LinearPMap.IsRelativelyBounded.cauchySeq_apply`: Cauchy vectors and images under `A`
+  have Cauchy images under an `A`-bounded `V`, without a core or completeness assumption.
 * `LinearPMap.IsRelativelyBounded.add`, `.sub`, `.neg`, `.smul`: the linear calculus.
 * `LinearPMap.IsRelativelyBounded.isRelativelyBounded_self_add`: for `A`-bound `b < 1`, `A` is
   `(A + V)`-bounded.
@@ -110,6 +112,30 @@ theorem norm_sub_apply_le (h : V.IsRelativelyBounded A a b) (x y : A.domain) :
     Subtype.ext (Submodule.coe_sub ..).symm
   rw [← map_sub, ← map_sub, hxy, ← Submodule.coe_sub]
   exact h.norm_apply_le (x - y)
+
+open Filter Topology in
+/-- An `A`-bounded partial map sends a sequence whose vectors and `A`-images are Cauchy
+to a Cauchy sequence. No core, graph density or completeness is required. -/
+theorem cauchySeq_apply (h : V.IsRelativelyBounded A a b) (z : ℕ → A.domain)
+    (hz : CauchySeq (fun n ↦ (z n : E))) (hAz : CauchySeq (fun n ↦ A (z n))) :
+    CauchySeq (fun n ↦ V ⟨z n, h.domain_le (z n).property⟩) := by
+  obtain ⟨c, hc0, hc, hclim⟩ := cauchySeq_iff_le_tendsto_0.mp hz
+  obtain ⟨d, hd0, hd, hdlim⟩ := cauchySeq_iff_le_tendsto_0.mp hAz
+  refine cauchySeq_iff_le_tendsto_0.mpr ⟨fun n ↦ |a| * c n + |b| * d n,
+    fun n ↦ add_nonneg (mul_nonneg (abs_nonneg a) (hc0 n))
+      (mul_nonneg (abs_nonneg b) (hd0 n)), ?_, ?_⟩
+  · intro n m N hn hm
+    calc
+      _ ≤ a * dist (z n : E) (z m : E) + b * dist (A (z n)) (A (z m)) := by
+        simpa only [dist_eq_norm] using h.norm_sub_apply_le (z n) (z m)
+      _ ≤ |a| * dist (z n : E) (z m : E) + |b| * dist (A (z n)) (A (z m)) :=
+        add_le_add (mul_le_mul_of_nonneg_right (le_abs_self a) dist_nonneg)
+          (mul_le_mul_of_nonneg_right (le_abs_self b) dist_nonneg)
+      _ ≤ |a| * c N + |b| * d N := by
+        gcongr
+        · exact hc n m N hn hm
+        · exact hd n m N hn hm
+  · simpa using (hclim.const_mul |a|).add (hdlim.const_mul |b|)
 
 open Filter Topology in
 /-- An `A`-bounded partial linear map is continuous for the graph norm of `A`: if `u n → x` and

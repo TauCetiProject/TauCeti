@@ -25,7 +25,8 @@ whole graph, `LinearPMap.HasCore.graph_subset_of_isClosed`. When the product of 
 is a Fréchet–Urysohn space, every
 vector of the domain is approached from the core together with its image,
 `LinearPMap.HasCore.exists_seq_tendsto`. The same approximation follows directly from graph
-density without a core or closedness assumption,
+density, with the same Fréchet–Urysohn product hypothesis and without a core
+or closedness assumption,
 `LinearPMap.exists_seq_tendsto_of_graph_subset_closure`. For a closed partial map
 this characterises cores: a submodule of its domain is a core exactly when the closure of
 the graph of the restriction contains the whole graph,
@@ -53,9 +54,10 @@ variable {R E F : Type*} [Ring R]
   [FrechetUrysohnSpace (E × F)]
 
 /-- Graph density of a restriction approximates every original-domain vector together
-with its image, without closedness or closability of the original operator. -/
+with its image when the source–target product is Fréchet–Urysohn, without closedness
+or closability of the original operator. -/
 theorem exists_seq_tendsto_of_graph_subset_closure
-    {A : E →ₗ.[R] F} {S : Submodule R E}
+    (A : E →ₗ.[R] F) {S : Submodule R E}
     (hS : (A.graph : Set (E × F)) ⊆
       _root_.closure ((A.domRestrict S).graph : Set (E × F))) (x : A.domain) :
     ∃ z : ℕ → A.domain, (∀ n, (z n : E) ∈ S) ∧ Tendsto (fun n ↦ (z n : E)) atTop (𝓝 x) ∧
@@ -68,14 +70,16 @@ theorem exists_seq_tendsto_of_graph_subset_closure
 
 end GraphDensity
 
-variable {R E F : Type*} [CommRing R]
+section ClosedGraphLimits
+
+variable {R E F : Type*} [Ring R]
 variable [AddCommGroup E] [AddCommGroup F] [Module R E] [Module R F]
 variable [TopologicalSpace E] [TopologicalSpace F]
 
 /-- A closed partial map contains the limit of a domain-valued net whose images
 converge; its value at the limit is the limit of the images. -/
 theorem IsClosed.mem_domain_of_tendsto
-    {A : E →ₗ.[R] F} (hA : A.IsClosed)
+    {A : E →ₗ.[R] F} (hA : _root_.IsClosed (A.graph : Set (E × F)))
     {ι : Type*} {l : Filter ι} [NeBot l] {u : ι → E} {x : E} {y : F}
     (hu : ∀ i, u i ∈ A.domain)
     (hlim : Tendsto u l (𝓝 x))
@@ -84,6 +88,12 @@ theorem IsClosed.mem_domain_of_tendsto
   have h := hA.mem_of_tendsto (hlim.prodMk_nhds hAlim)
     (.of_forall fun i => A.mem_graph ⟨u i, hu i⟩)
   exact ⟨mem_domain_of_mem_graph h, ((image_iff _).2 h).symm⟩
+
+end ClosedGraphLimits
+
+variable {R E F : Type*} [CommRing R]
+variable [AddCommGroup E] [AddCommGroup F] [Module R E] [Module R F]
+variable [TopologicalSpace E] [TopologicalSpace F]
 
 /-- **The sequential closed-graph criterion.** On first-countable spaces, a partial map `A` is
 closed if and only if, whenever domain vectors `u n` converge to `x` and their images `A (u n)`
@@ -129,7 +139,7 @@ theorem HasCore.exists_seq_tendsto [FrechetUrysohnSpace (E × F)]
     {A : E →ₗ.[R] F} {S : Submodule R E} (hS : A.HasCore S) (x : A.domain) :
     ∃ z : ℕ → A.domain, (∀ n, (z n : E) ∈ S) ∧ Tendsto (fun n ↦ (z n : E)) atTop (𝓝 x) ∧
       Tendsto (fun n ↦ A (z n)) atTop (𝓝 (A x)) := by
-  exact exists_seq_tendsto_of_graph_subset_closure
+  exact A.exists_seq_tendsto_of_graph_subset_closure
     (hS.graph_subset_of_isClosed isClosed_closure subset_closure) x
 
 /-- A submodule `S` of the domain of a closed partial map `A` is a core for `A` if and only if the
