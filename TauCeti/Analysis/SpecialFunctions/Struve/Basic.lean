@@ -449,33 +449,30 @@ surviving power of `z` is positive. For every other `ν ≠ −1` with `Re ν �
 theorem struveL_zero_right {ν : ℂ} (hν : ν + 1 ≠ 0) : struveL ν 0 = 0 := by
   rw [struveL_def, zero_div, zero_cpow hν, zero_mul]
 
-/-- At order `−1` the factor `(z/2)^{ν+1}` is `1`, and both Struve functions take at `0` the value
-`(Γ(3/2) Γ(1/2))⁻¹ = 2/π` of the core. -/
-private theorem cpow_zero_mul_regularizedHGFun_zero :
-    ((0 : ℂ) / 2) ^ ((-1 : ℂ) + 1) * regularizedHGFun {1} {3 / 2, (-1 : ℂ) + 3 / 2} 0 =
-      2 / π := by
+/-- The value at `0` of the common hypergeometric core of the order `−1` Struve functions. -/
+private theorem regularizedHGFun_three_halves_one_half_zero :
+    regularizedHGFun {1} {3 / 2, 1 / 2} 0 = 2 / π := by
   have hπ : ((√π : ℝ) : ℂ) ^ 2 = π := by exact_mod_cast Real.sq_sqrt Real.pi_pos.le
   have h32 : Gamma (3 / 2) = √π / 2 := by
-    have h := Gamma_natCast_add_one_add_half 0
-    norm_num at h
-    exact h
+    convert Gamma_natCast_add_one_add_half 0 using 2 <;> norm_num
   have hΓ : Gamma (3 / 2) * Gamma (1 / 2) = π / 2 := by
     rw [h32, Gamma_one_half_eq_sqrt, ← hπ]
     ring
-  norm_num [regularizedHGFun_zero, regularizedHGFunCoeff_one_pair]
-  rw [← mul_inv, hΓ, inv_div]
+  norm_num [regularizedHGFun_zero, regularizedHGFunCoeff_one_pair, ← mul_inv, hΓ, inv_div]
 
 /-- At order `−1`, where `struveH_zero_right` does not apply, `𝐇₋₁(0) = 2/π`; this is the
 constant term of its power series and the limit of `𝐇₋₁(z)` as `z → 0`, since `𝐇₋₁` is entire. -/
 theorem struveH_neg_one_zero_right : struveH (-1) 0 = 2 / π := by
-  rw [struveH_def, ← cpow_zero_mul_regularizedHGFun_zero]
-  norm_num
+  rw [struveH_def]
+  norm_num only [zero_div, cpow_zero, one_mul, zero_pow, neg_zero,
+    regularizedHGFun_three_halves_one_half_zero]
 
 /-- At order `−1`, where `struveL_zero_right` does not apply, `𝐋₋₁(0) = 2/π`; this is the limit
 of `𝐋₋₁(z)` as `z → 0`, since `𝐋₋₁` is entire. -/
 theorem struveL_neg_one_zero_right : struveL (-1) 0 = 2 / π := by
-  rw [struveL_def, ← cpow_zero_mul_regularizedHGFun_zero]
-  norm_num
+  rw [struveL_def]
+  norm_num only [zero_div, cpow_zero, one_mul, zero_pow,
+    regularizedHGFun_three_halves_one_half_zero]
 
 /-! ### The rotation `z ↦ iz` and reality -/
 
