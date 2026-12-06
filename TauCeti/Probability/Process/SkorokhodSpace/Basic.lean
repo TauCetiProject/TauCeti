@@ -28,7 +28,7 @@ structure Cadlag (E : Type*) [TopologicalSpace E] where
   /-- The underlying function on the half-line. -/
   toFun : ℝ≥0 → E
   /-- The underlying function is right-continuous and has left limits. -/
-  isCadlag : IsCadlag toFun
+  isCadlag' : IsCadlag toFun
 
 namespace Cadlag
 
@@ -41,6 +41,17 @@ instance [TopologicalSpace E] : FunLike (Cadlag E) ℝ≥0 E where
     cases x
     cases y
     congr
+
+/-- A path built with `Cadlag.mk` coerces to the function supplied to the constructor. -/
+@[simp] theorem coe_mk [TopologicalSpace E] (f : ℝ≥0 → E) (hf : IsCadlag f) :
+    ⇑(Cadlag.mk f hf) = f := rfl
+
+/-- The `toFun` projection agrees with the function coercion. -/
+@[simp] theorem toFun_eq_coe [TopologicalSpace E] (x : Cadlag E) : x.toFun = ⇑x := rfl
+
+/-- The function underlying a bundled càdlàg path satisfies `IsCadlag`. -/
+protected theorem isCadlag [TopologicalSpace E] (x : Cadlag E) : IsCadlag ⇑x :=
+  x.isCadlag'
 
 /-- Two càdlàg paths are equal when they agree at every time. -/
 @[ext] theorem ext [TopologicalSpace E] {x y : Cadlag E} (h : ∀ t, x t = y t) : x = y :=
@@ -64,7 +75,8 @@ theorem jumpSize_eq_dist [PseudoMetricSpace E] (x : Cadlag E) (t : ℝ≥0) :
   rfl
 
 /-- The jump size of a càdlàg path is nonnegative. -/
-theorem jumpSize_nonneg [PseudoMetricSpace E] (x : Cadlag E) (t : ℝ≥0) : 0 ≤ x.jumpSize t := by
+@[simp] theorem jumpSize_nonneg [PseudoMetricSpace E] (x : Cadlag E) (t : ℝ≥0) :
+    0 ≤ x.jumpSize t := by
   rw [jumpSize_eq_dist]
   exact dist_nonneg
 
