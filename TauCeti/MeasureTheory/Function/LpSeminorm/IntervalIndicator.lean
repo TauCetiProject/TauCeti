@@ -90,8 +90,9 @@ theorem eLpNorm_inv_smul_indicator_Ioo_comp_add_sub (c : F) (t : ℝ) :
       ‖c‖ₑ * ENNReal.ofReal (2 * min |t| (b - a) / |t|) := by
   refine (eLpNorm_const_smul t⁻¹ (fun x => (Ioo a b).indicator (fun _ => c) (x + t) -
       (Ioo a b).indicator (fun _ => c) x) 1 volume).trans ?_
-  rw [eLpNorm_indicator_Ioo_comp_add_sub, mul_left_comm, ← ofReal_norm t⁻¹,
-    ← ENNReal.ofReal_mul (norm_nonneg _), norm_inv, Real.norm_eq_abs, inv_mul_eq_div]
+  simp only [eLpNorm_indicator_Ioo_comp_add_sub, ← ofReal_norm, ← ENNReal.ofReal_mul, norm_nonneg,
+    norm_inv, Real.norm_eq_abs, inv_nonneg, abs_nonneg]
+  ring_nf
 
 /-- **The difference quotients of an interval indicator are bounded in `L¹`.** The function `f`
 equal to `c` on `(a, b)` and to `0` elsewhere satisfies `‖t⁻¹ • (f (· + t) - f)‖_{L¹} ≤ 2 ‖c‖` for

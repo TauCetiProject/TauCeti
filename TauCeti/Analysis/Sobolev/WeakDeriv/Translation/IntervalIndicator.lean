@@ -88,17 +88,13 @@ theorem not_hasWeakLineDerivOn_indicator_Ioo {Ω : Opens ℝ} (hab : a < b) {c :
     (hΩ : a ∈ Ω ∨ b ∈ Ω) (g : ℝ → F) :
     ¬HasWeakLineDerivOn volume Ω ((Ioo a b).indicator fun _ => c) g 1 := by
   intro h
-  rcases hΩ with ha | hb
-  · refine hc.symm (h.eq_of_ae_eq_const_of_mem ha (sub_pos.2 hab)
-      (ae_restrict_of_forall_mem measurableSet_Ioo fun x hx => ?_)
-      (ae_restrict_of_forall_mem measurableSet_Ioo fun x hx => ?_))
-    · exact indicator_of_notMem (s := Ioo a b) (fun hx' => by linarith [hx.2, hx'.1]) _
-    · exact indicator_of_mem (s := Ioo a b) ⟨hx.1, by linarith [hx.2]⟩ _
-  · refine hc (h.eq_of_ae_eq_const_of_mem hb (sub_pos.2 hab)
-      (ae_restrict_of_forall_mem measurableSet_Ioo fun x hx => ?_)
-      (ae_restrict_of_forall_mem measurableSet_Ioo fun x hx => ?_))
-    · exact indicator_of_mem (s := Ioo a b) ⟨by linarith [hx.1], hx.2⟩ _
-    · exact indicator_of_notMem (s := Ioo a b) (fun hx' => by linarith [hx.1, hx'.2]) _
+  refine hΩ.elim
+    (fun he => hc.symm (h.eq_of_ae_eq_const_of_mem he (sub_pos.2 hab) (y₀ := 0) (y₁ := c) ?_ ?_))
+    (fun he => hc (h.eq_of_ae_eq_const_of_mem he (sub_pos.2 hab) (y₀ := c) (y₁ := 0) ?_ ?_))
+  -- The indicator is constant on each side of the endpoint, with value `0` outside `(a, b)`.
+  all_goals
+    refine ae_restrict_of_forall_mem measurableSet_Ioo fun x hx => ?_
+    grind [indicator_apply]
 
 /-- **Bounded difference quotients do not give a weak derivative in `L¹`.** For every nonzero
 real normed space `F` there is `f ∈ L¹(ℝ; F)` with `‖t⁻¹ • (f (· + t) - f)‖_{L¹} ≤ 2` for every
