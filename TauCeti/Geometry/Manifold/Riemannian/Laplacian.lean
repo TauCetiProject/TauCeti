@@ -16,11 +16,14 @@ public import TauCeti.Topology.Algebra.Module.Trace
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Christoffel.Basic
+public import TauCeti.Geometry.Manifold.VectorField.Constant
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.InnerProductSpace.BilinearForm.End
 import TauCeti.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.Algebra.Order.Chebyshev
+import TauCeti.Analysis.InnerProductSpace.SquaredDistance
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
@@ -51,9 +54,10 @@ hypotheses. The operator laws include the Leibniz rule and the chain rule
 `Δ (log f) = Δ f / f - |grad f|² / f²`. On a finite-dimensional normed space whose metric is a
 field of bilinear forms `g`, the Hessian in linear coordinates is `D²f(u, v) - Df(Γ(u, v))` with
 `Γ` the Christoffel symbols of `g`. On a finite-dimensional inner-product space, the operator
-agrees with Mathlib's flat Laplacian, and the Hessian of the squared norm is twice the inner
-product. The Hessian conventions follow Lee, *Introduction to
-Riemannian Manifolds*, Chapter 3.
+agrees with Mathlib's flat Laplacian, constant vector fields have divergence `0`, the Hessian of
+the squared norm is twice the inner product, that of the quadratic form `x ↦ ⟪A x, x⟫` of a
+symmetric `A` is `2 ⟪A v, w⟫`, and the Hessian of a linear functional vanishes. The Hessian
+conventions follow Lee, *Introduction to Riemannian Manifolds*, Chapter 3.
 
 The Laplace–Beltrami locality lemmas are adapted from Giada Franz's locality helper.
 The operator depends only on the germ of the function: locally equal functions have equal
@@ -305,6 +309,22 @@ theorem hessian_apply_eq_mvfderiv_sub [IsManifold I 2 M]
     ((CovariantDerivative.leviCivitaConnection I M W) x (V x))
   rw [I.hessian_eq_inner_leviCivitaConnection_mgradient]
   linarith
+
+/-- The scalar Hessian may use any Levi-Civita connection for the installed metric. -/
+theorem hessian_apply_eq_mvfderiv_sub_of_isLeviCivitaConnection
+    [IsManifold I 2 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+    {cov : CovariantDerivative I E (TangentSpace I : M → Type _)}
+    (hcov : cov.IsLeviCivitaConnection) {f : M → ℝ} {x : M}
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) (a : TangentSpace I x)
+    (Y : Π y : M, TangentSpace I y) (hY : MDiffAt (T% Y) x) :
+    hessian I f x a (Y x) =
+      mvfderiv I (fun y ↦ mvfderiv I f y (Y y)) x a -
+        mvfderiv I f x (cov Y x a) := by
+  have hc := CovariantDerivative.IsLeviCivitaConnection.uniqueness I hcov
+    (CovariantDerivative.isLeviCivitaConnection_leviCivitaConnection I) hY a
+  rw [hc]
+  exact hessian_apply_eq_mvfderiv_sub x hf (fun _ ↦ a) Y hY
 
 /-- The Hessian of a twice continuously differentiable function is symmetric for the
 Levi–Civita connection. -/
@@ -1067,7 +1087,8 @@ theorem hessian_model_space_eq_fderiv_sub_christoffelSecondKind
     funext z
     simp only [mvfderiv_eq_fderiv, ContinuousLinearMap.coe_comp, Function.comp_apply, C]
     -- `NormedSpace.fromTangentSpace z` is `tangentSpaceCastModel 𝓘(ℝ, F) z` by definition.
-    simp [NormedSpace.fromTangentSpace]
+    simp only [NormedSpace.fromTangentSpace, ContinuousLinearEquiv.coe_coe,
+      ContinuousLinearEquiv.apply_symm_apply]
   -- The Levi-Civita derivative of the constant field `C v` in the direction `u` is `Γ(u, v)`.
   have hΓ := leviCivitaConnection_model_space_eq_fderiv_add_christoffelSecondKind
     (V := C v) (x := x) hg (differentiableAt_const v) u
@@ -1126,6 +1147,23 @@ theorem divergence_eq_trace_fderiv_model_space
   rw [hA]
   exact (LinearMap.trace_conj' _ e.toLinearEquiv).symm
 
+/-- On a finite-dimensional real inner-product space with its standard metric, a constant vector
+field has divergence `0`. -/
+theorem divergence_constVectorFieldSection_model_space
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    {n : ℕ∞ω} (v x : F) :
+    let _ : RiemannianBundle (fun y : F ↦ TangentSpace (modelWithCornersSelf ℝ F) y) :=
+      ⟨(riemannianMetricVectorSpace F).toRiemannianMetric⟩
+    divergence (modelWithCornersSelf ℝ F) (constVectorFieldSection n v) x = 0 := by
+  intro _
+  -- Each tangent space of `F` is `F` itself, so the field is the constant map `v`.
+  have hV : (constVectorFieldSection n v : ∀ y : F, TangentSpace (modelWithCornersSelf ℝ F) y) =
+      fun _ ↦ v :=
+    funext fun y ↦
+      (constVectorFieldSection_apply v y).trans (NormedSpace.fromTangentSpace_symm_apply y v)
+  rw [hV, divergence_eq_trace_fderiv_model_space (differentiableAt_const v)]
+  simp
+
 /-- On a finite-dimensional real inner-product space with its standard metric, the Riemannian
 Hessian is the second Fréchet derivative. -/
 theorem hessian_eq_iteratedFDeriv_model_space
@@ -1182,6 +1220,27 @@ theorem hessian_eq_iteratedFDeriv_model_space
         _ = _ := (iteratedFDeriv_two_apply f x
           ![NormedSpace.fromTangentSpace x v, NormedSpace.fromTangentSpace x w]).symm
 
+/-- In the standard flat metric, the Hessian of `x ↦ ⟪A x, x⟫` for a symmetric `A` is
+`2 ⟪A v, w⟫`. -/
+theorem _root_.LinearMap.IsSymmetric.hessian_inner_apply_self_model_space
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    {A : F →L[ℝ] F} (hA : (A : F →ₗ[ℝ] F).IsSymmetric) (x : F)
+    (v w : TangentSpace (modelWithCornersSelf ℝ F) x) :
+    hessian (modelWithCornersSelf ℝ F) (fun y : F ↦ inner ℝ (A y) y) x v w =
+      2 * inner ℝ (A (NormedSpace.fromTangentSpace x v)) (NormedSpace.fromTangentSpace x w) := by
+  have hgrad : ∇ (fun y : F ↦ inner ℝ (A y) y) = ⇑((2 : ℝ) • A) :=
+    funext fun y ↦ (hA.hasGradientAt_inner_apply_self y).gradient
+  have hd : fderiv ℝ (fun y : F ↦ inner ℝ (A y) y) = ⇑((2 : ℝ) • (innerSL ℝ).comp A) := by
+    funext y
+    rw [(hA.hasGradientAt_inner_apply_self y).hasFDerivAt.fderiv]
+    ext v
+    simp
+  rw [hessian_eq_iteratedFDeriv_model_space
+      (by rw [hgrad]; exact ContinuousLinearMap.differentiableAt _),
+    iteratedFDeriv_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one, hd,
+    ContinuousLinearMap.fderiv]
+  simp
+
 /-- In the standard flat metric, the Hessian of `x ↦ ‖P x‖²` for the orthogonal projection `P`
 onto `K` is `2 ⟪P v, w⟫`. -/
 theorem _root_.Submodule.hessian_norm_sq_starProjection
@@ -1190,19 +1249,8 @@ theorem _root_.Submodule.hessian_norm_sq_starProjection
     hessian (modelWithCornersSelf ℝ F) (fun y : F ↦ ‖K.starProjection y‖ ^ (2 : ℕ)) x v w =
       2 * inner ℝ (K.starProjection (NormedSpace.fromTangentSpace x v))
         (NormedSpace.fromTangentSpace x w) := by
-  have hgrad : ∇ (fun y : F ↦ ‖K.starProjection y‖ ^ (2 : ℕ)) = ⇑((2 : ℝ) • K.starProjection) :=
-    funext fun y ↦ (K.hasGradientAt_norm_sq_starProjection y).gradient
-  have hd : fderiv ℝ (fun y : F ↦ ‖K.starProjection y‖ ^ (2 : ℕ)) =
-      ⇑((2 : ℝ) • (innerSL ℝ).comp K.starProjection) := by
-    funext y
-    rw [(K.hasFDerivAt_norm_sq_starProjection y).fderiv]
-    ext v
-    simp
-  rw [hessian_eq_iteratedFDeriv_model_space
-      (by rw [hgrad]; exact ContinuousLinearMap.differentiableAt _),
-    iteratedFDeriv_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one, hd,
-    ContinuousLinearMap.fderiv]
-  simp
+  rw [funext K.norm_sq_starProjection_eq_inner]
+  exact K.starProjection_isSymmetric.hessian_inner_apply_self_model_space x v w
 
 /-- On a finite-dimensional real inner-product space with its standard metric, the Riemannian
 Hessian of the squared norm is twice the inner product. -/
@@ -1213,6 +1261,36 @@ theorem hessian_norm_sq_model_space
       2 * inner ℝ (NormedSpace.fromTangentSpace x v) (NormedSpace.fromTangentSpace x w) := by
   simpa [Submodule.starProjection_top] using
     (⊤ : Submodule ℝ F).hessian_norm_sq_starProjection x v w
+
+/-- On a finite-dimensional real inner-product space with its standard metric, the Riemannian
+Hessian of a continuous linear functional vanishes. With `TauCeti.Manifold.hessian_add_const`,
+so does that of an affine function `y ↦ ℓ y + b`. -/
+@[simp]
+theorem hessian_continuousLinearMap_model_space
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    (ℓ : F →L[ℝ] ℝ) (x : F) (v w : TangentSpace 𝓘(ℝ, F) x) :
+    hessian 𝓘(ℝ, F) ℓ x v w = 0 := by
+  have hgrad : ∇ (ℓ : F → ℝ) = fun _ ↦ (InnerProductSpace.toDual ℝ F).symm ℓ :=
+    funext fun y ↦ ℓ.hasFDerivAt.hasGradientAt.gradient
+  have hd : fderiv ℝ (ℓ : F → ℝ) = fun _ ↦ ℓ := funext fun _ ↦ ℓ.fderiv
+  rw [hessian_eq_iteratedFDeriv_model_space (by rw [hgrad]; exact differentiableAt_const _),
+    iteratedFDeriv_two_apply, hd]
+  simp
+
+/-- In the standard flat metric, the Hessian of the squared distance to `c` is twice the inner
+product. -/
+theorem hessian_norm_sub_sq_model_space
+    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+    (c x : F) (v w : TangentSpace (modelWithCornersSelf ℝ F) x) :
+    hessian (modelWithCornersSelf ℝ F) (fun y : F ↦ ‖y - c‖ ^ (2 : ℕ)) x v w =
+      2 * inner ℝ (NormedSpace.fromTangentSpace x v) (NormedSpace.fromTangentSpace x w) := by
+  have hgrad : ∇ (fun y : F ↦ ‖y - c‖ ^ (2 : ℕ)) = fun y ↦ (2 : ℝ) • (y - c) :=
+    funext (gradient_norm_sq_sub c)
+  rw [hessian_eq_iteratedFDeriv_model_space (by rw [hgrad]; fun_prop), iteratedFDeriv_two_apply]
+  have hid : fderiv ℝ (id : F → F) = fun _ ↦ ContinuousLinearMap.id ℝ F :=
+    funext fun _ ↦ fderiv_id
+  simpa [hid] using fderiv_fderiv_norm_sq_sub_comp_apply (i := id) (a := c) (x := x)
+    contDiffAt_id (NormedSpace.fromTangentSpace x v) (NormedSpace.fromTangentSpace x w)
 
 /-- At a point `x` where `∇ f` is differentiable, the Laplace–Beltrami operator of the standard
 Riemannian metric equals Mathlib's flat Laplacian `Δ f`. This fixes the sign convention as

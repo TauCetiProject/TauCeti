@@ -11,6 +11,8 @@ public import TauCeti.Geometry.Hodge.Tate.Basic
 public import TauCeti.Geometry.Symplectic.AlmostComplex
 public import TauCeti.LinearAlgebra.Complex.Conjugation
 
+import TauCeti.Algebra.DirectSum.Internal
+
 /-!
 # The Weil operator of a pure Hodge structure
 
@@ -237,7 +239,7 @@ theorem weilOperator_comap {W' : Type*} [AddCommGroup W'] [Module ℂ W'] {ω' :
       e.symm.toLinearMap ∘ₗ hs.weilOperator ∘ₗ e.toLinearMap := by
   symm
   refine (hs.comap e he).weilOperator_unique _ fun p x hx ↦ ?_
-  simp only [comap_piece, Submodule.mem_comap, LinearEquiv.coe_coe] at hx
+  simp only [comap_piece, Submodule.mem_comap, LinearEquiv.coe_toLinearMap] at hx
   simpa using congrArg e.symm (hs.weilOperator_apply_of_mem hx)
 
 /-- In weight one the Weil operator acts on `H^{1,0}` by `i`. Together with the next lemma this
@@ -258,9 +260,9 @@ is what lets the Hermitian form `Q(C u, conj v)` be assembled from the scalars `
 @[simp]
 theorem conj_weilOperator (hs : HodgeStructureOn W ω n) (x : W) :
     ω.toEquiv (hs.weilOperator x) = hs.weilOperator (ω.toEquiv x) := by
-  refine hs.piece_induction_on
-    (motive := fun w ↦ ω.toEquiv (hs.weilOperator w) = hs.weilOperator (ω.toEquiv w)) x
-    (fun p y hy ↦ ?_) fun y z hy hz ↦ by simp [map_add, hy, hz]
+  refine DirectSum.IsInternal.induction hs.isInternal_piece
+    (motive := fun w ↦ ω.toEquiv (hs.weilOperator w) = hs.weilOperator (ω.toEquiv w))
+    (fun p y hy ↦ ?_) (by simp) (fun y z hy hz ↦ by simp [map_add, hy, hz]) x
   have hconj : ω.toEquiv y ∈ hs.piece (n - p) := by
     rw [← hs.conj_piece p]
     exact ⟨y, hy, rfl⟩
@@ -439,9 +441,9 @@ Hodge component, on which both operators are the same scalar. -/
 @[simp]
 theorem commutes_weilOperator (f : Hom source target) (x : W₁) :
     f (source.weilOperator x) = target.weilOperator (f x) := by
-  refine source.piece_induction_on
-    (motive := fun w ↦ f (source.weilOperator w) = target.weilOperator (f w)) x
-    (fun p y hy ↦ ?_) fun y z hy hz ↦ by simp [map_add, hy, hz]
+  refine DirectSum.IsInternal.induction source.isInternal_piece
+    (motive := fun w ↦ f (source.weilOperator w) = target.weilOperator (f w))
+    (fun p y hy ↦ ?_) (by simp) (fun y z hy hz ↦ by simp [map_add, hy, hz]) x
   rw [source.weilOperator_apply_of_mem hy, map_smul,
     target.weilOperator_apply_of_mem (f.map_mem_piece p hy)]
 

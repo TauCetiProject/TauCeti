@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ProperSpace
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Corner
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ConstantSpeed
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Distance
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Reparametrization
 import Mathlib.Analysis.Normed.Module.Ray
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Topology.MetricSpace.Length
@@ -215,6 +217,45 @@ theorem exists_riemannianExp_eq_and_norm_eq_dist (ha : expDomain I M p = univ) (
     ∃ v : TangentSpace I p, riemannianExp I M p v = q ∧ ‖v‖ = dist p q :=
   exists_riemannianExp_eq_and_norm_eq_dist_of_ball_subset_expDomain (ha ▸ subset_univ _)
     (lt_add_one (dist p q))
+
+/-- Any two points of a complete Riemannian manifold are joined over `[a,b]` by a geodesic
+with constant speed equal to their distance divided by `b - a`. The geodesic extends to all
+real times. -/
+theorem exists_isGeodesicCurve_norm_curveVelocity_eq_dist_div [CompleteSpace M]
+    {a b : ℝ} (hab : a < b) (p q : M) :
+    ∃ γ : ℝ → M, IsGeodesicCurve I γ ∧ ContMDiff 𝓘(ℝ) I 2 γ ∧ γ a = p ∧ γ b = q ∧
+      ∀ t, ‖curveVelocity I γ t‖ = dist p q / (b - a) := by
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := E)
+    (V := fun x : M ↦ TangentSpace I x)
+  have hdom := expDomain_eq_univ_of_completeSpace (I := I) p
+  obtain ⟨v, hv, hnorm⟩ := exists_riemannianExp_eq_and_norm_eq_dist hdom q
+  have hinter : geodesicInterval I M p v = univ := by
+    rw [geodesicInterval_eq_preimage_expDomain, hdom, preimage_univ]
+  let η := maximalGeodesic I M p v
+  have hη : IsGeodesicCurve I η :=
+    isGeodesicCurveOn_univ.mp
+      (isGeodesicCurveOnFrom_maximalGeodesic_univ p v).isGeodesicCurveOn
+  let z (t : ℝ) := (t - a) / (b - a)
+  have hz : ContMDiff 𝓘(ℝ) 𝓘(ℝ) 2 z :=
+    (contDiff_id.sub contDiff_const).div_const _ |>.contMDiff
+  have hz_eq : z = fun t : ℝ ↦ (b - a)⁻¹ * t + -(a / (b - a)) := by
+    funext t
+    simp only [z, div_eq_inv_mul]
+    ring
+  have hγ : IsGeodesicCurve I (η ∘ z) := by
+    rw [hz_eq]
+    exact hη.comp_affine _ _
+  have hηdiff := (isGeodesicCurveOn_univ.mpr hη).contMDiffOn
+  have hη₂ : ContMDiff 𝓘(ℝ) I 2 η := contMDiffOn_univ.mp hηdiff
+  have hd := sub_pos.mpr hab
+  refine ⟨η ∘ z, hγ, hη₂.comp hz, ?_, ?_, fun t ↦ ?_⟩
+  · simp only [Function.comp_apply, z, sub_self, zero_div, η, maximalGeodesic_zero]
+  · simp only [Function.comp_apply, z, div_self hd.ne', η, ← riemannianExp_def, hv]
+  have hzd : HasDerivAt z (b - a)⁻¹ t := by
+    simpa only [z, id_eq, one_div] using ((hasDerivAt_id' t).sub_const a).div_const (b - a)
+  rw [curveVelocity_comp hzd (hη₂.mdifferentiable (by norm_num) (z t)),
+    norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hd,
+    norm_curveVelocity_maximalGeodesic (hinter ▸ mem_univ (z t)), hnorm, div_eq_inv_mul]
 
 /-- **Exponential images of tangent balls are metric balls.**  If the exponential map at `p` is
 defined on the open tangent ball of radius `R`, it maps that ball onto the open metric ball of

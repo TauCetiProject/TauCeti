@@ -10,6 +10,8 @@ public import TauCeti.Analysis.PDE.Regularity.Harnack
 public import TauCeti.Analysis.PDE.Regularity.HigherIntegrability
 public import TauCeti.Analysis.PDE.Regularity.HolderContinuity
 public import TauCeti.Analysis.PDE.Regularity.Inhomogeneous
+import TauCeti.Analysis.PDE.Regularity.LocalBoundedness.Basic
+import TauCeti.Analysis.PDE.Regularity.LowerOrder
 import TauCeti.MeasureTheory.Measure.Restrict.Chain
 
 /-!
@@ -132,6 +134,7 @@ theorem exists_ae_value_le_add_mul_rpow_mul_sqrt_setIntegral_of_isUniformlyEllip
     exists_ae_value_le_add_mul_rpow_mul_sqrt_setIntegral (mu := mu) (lam := 1) (Lam := ratio)
   refine ⟨D, hD, fun {lam Lam Omega a u k x₀ R} h hratio ha hu hR hball => ?_⟩
   obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_nonpos hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
   exact hbound h' ha' hu' hR hball
 
 /-- **Local boundedness of weak solutions (De Giorgi).** Fix a bound `ratio` for the ellipticity
@@ -159,6 +162,7 @@ theorem exists_ae_abs_value_le_mul_rpow_mul_sqrt_setIntegral_of_isUniformlyEllip
     exists_ae_abs_value_le_mul_rpow_mul_sqrt_setIntegral (mu := mu) (lam := 1) (Lam := ratio)
   refine ⟨D, hD, fun {lam Lam Omega a u x₀ R} h hratio ha hu hR hball => ?_⟩
   obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_eq_zero hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
   exact hbound h' ha' hu' hR hball
 
 /-- **De Giorgi's theorem on a ball.** Fix a bound `ratio` for the ellipticity ratio. There are
@@ -192,6 +196,7 @@ theorem exists_holderOnWith_preciseRepresentative_of_isUniformlyEllipticAE (rati
   · simp [ball_eq_empty.2 hr]
   obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_eq_zero
     (Omega := ⟨ball x₀ (2 * r), isOpen_ball⟩) hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
   -- The closed `r / 2`-thickening of `B(x₀, r)` lies in `B(x₀, 2r)`.
   have hthick : cthickening (r / 2) (ball x₀ r) ⊆ ball x₀ (2 * r) :=
     (cthickening_subset_of_subset _ ball_subset_closedBall).trans
@@ -237,6 +242,7 @@ theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_value_of_isUniformlyEllipticAE
     (lam := 1) (Lam := ratio) hs hsn
   refine ⟨C, hC, fun {lam Lam Omega a u x₀ r} h hratio ha hu hu0 hball => ?_⟩
   obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_nonneg hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
   exact hweak h' ha' hu' hu0 hball
 
 /-- **Moser's Harnack inequality on a ball.** Fix a bound `ratio` for the ellipticity ratio.
@@ -279,6 +285,7 @@ theorem exists_ae_ae_value_le_mul_value_of_isUniformlyEllipticAE (ratio : ℝ) :
   · simp [ball_eq_empty.2 hr]
   obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_eq_zero
     (Omega := ⟨ball x₀ (4 * r), isOpen_ball⟩) hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
   have : 0 < √(Fintype.card ι : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 Fintype.card_pos)
   have hρ : 0 < r / (8 * √(Fintype.card ι : ℝ)) := by positivity
   refine ae_ae_le_pow_mul_of_forall_mem_closedBall hC₀.le hρ ?_ fun z hz => ?_
@@ -328,6 +335,7 @@ theorem exists_setLAverage_enorm_gradient_rpow_le_divergence_of_isUniformlyEllip
   refine ⟨C, fun {Omega a lam Lam F u x₀ R} h hratio ha hF hu hball => ?_⟩
   obtain ⟨a', h', ha', hu'⟩ :=
     h.exists_uniformlyEllipticOn_energyFormH1_eq_divergence hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
   have key := hC h' (le_of_eq (mul_one ratio).symm) ha' (hF.const_smul lam⁻¹) hu' hball
   -- The datum `λ⁻¹ F` of the normalized equation has `‖λ⁻¹ F‖ / 1 = ‖F‖ / λ`.
   have hF' : ∀ x, ‖(lam⁻¹ • F) x‖ₑ / ENNReal.ofReal 1 = ‖F x‖ₑ / ENNReal.ofReal lam := fun x => by
@@ -360,6 +368,7 @@ theorem exists_memLp_gradient_ball_divergence_of_isUniformlyEllipticAE [Nonempty
   intro Omega a lam Lam F u x₀ R h hratio ha hF hu hball hFp
   obtain ⟨a', h', ha', hu'⟩ :=
     h.exists_uniformlyEllipticOn_energyFormH1_eq_divergence hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
   exact hM ratio ε hε hεle h' (le_of_eq (mul_one ratio).symm) ha' (hF.const_smul lam⁻¹) hu' hball
     (hFp.const_smul lam⁻¹)
 
@@ -400,6 +409,7 @@ theorem exists_ae_abs_value_le_mul_add_of_memLp_add_divergence_of_isUniformlyEll
   refine ⟨D, hD, fun {lam Lam Omega a f F u x₀ R} h hratio ha hf hF hu hR hball => ?_⟩
   obtain ⟨a', h', ha', hu'⟩ :=
     h.exists_uniformlyEllipticOn_energyFormH1_eq_add_divergence hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
   refine (hbound h' ha' (hf.const_smul lam⁻¹) (hF.const_smul lam⁻¹) hu' hR hball).mono
     fun x hx => hx.trans_eq ?_
   -- The normalized data `λ⁻¹ f` and `λ⁻¹ F` have norms `‖f‖ / λ` and `‖F‖ / λ`.
@@ -449,6 +459,7 @@ theorem exists_holderOnWith_preciseRepresentative_of_memLp_add_divergence_of_isU
   refine ⟨α, C, hα, hα1, hC, fun {lam Lam Omega a f F u K R} h hratio ha hf hF hu hR hRK => ?_⟩
   obtain ⟨a', h', ha', hu'⟩ :=
     h.exists_uniformlyEllipticOn_energyFormH1_eq_add_divergence hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
   have key := hhol h' ha' (hf.const_smul lam⁻¹) (hF.const_smul lam⁻¹) hu' hR hRK
   -- The normalized data `λ⁻¹ f` and `λ⁻¹ F` have norms `‖f‖ / λ` and `‖F‖ / λ`.
   simp only [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, norm_inv,

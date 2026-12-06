@@ -340,7 +340,8 @@ def curryHom {Y Z T : CompactlyGenerated.{u, w}} (f : Y ⊗ Z ⟶ T) : Z ⟶ (ih
     { toFun := f
       prop := fun S q ↦ f.hom.hom.continuous.comp <|
         (q.toCompactlyGenerated.{u}.comp
-          ((counitHomeomorph.{u, u} (TopCat.of S)).symm : C(S, _))).continuous.congr fun _ ↦ rfl }
+          (counitHomeomorph.{u, u} (TopCat.of S)).symm.toContinuousMap).continuous.congr
+            fun _ ↦ rfl }
   adj.{u, w}.homEquiv Z (TopCat.of (ContinuousMapGeneratedBy (fun K : CompHaus.{u} ↦ K) Y T))
     (TopCat.ofHom (ContinuousMapGeneratedBy.curryEquiv f₀).toContinuousMap)
 

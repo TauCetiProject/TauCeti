@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.FreeModule.PID
 public import Mathlib.LinearAlgebra.Matrix.Basis
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import TauCeti.Algebra.Module.Submodule.Quotient
+import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
@@ -34,10 +36,26 @@ vanishing of the others (`Module.Basis.mem_span_range_smul_comp_iff`). A Smith n
 `Module.Basis.SmithNormalForm N ι n` in Mathlib's sense presents `N` in this way
 (`Module.Basis.SmithNormalForm.eq_span_range_smul`).
 
+**Cokernels.** For `Z = M`, a Smith normal form of `N` with diagonal coefficients `a j` gives
+`M ⧸ N ≃ (Π j, R ⧸ (a j)) × W` (`Module.Basis.SmithNormalForm.quotientEquiv`), with no assumption
+that `N` has full rank. Over a domain the coefficients are nonzero, so the cyclic factors are
+torsion while `W` is torsion-free, and the torsion submodule of `M ⧸ N` is `Π j, R ⧸ (a j)`
+(`Module.Basis.SmithNormalForm.torsionQuotientEquiv`). Over `ℤ` it has `∏ j, |a j|` elements
+(`Module.Basis.SmithNormalForm.natCard_torsion_quotient`). This computes the torsion of the
+cokernel of an endomorphism of a free module of finite rank which need not be injective, for
+instance of `1 - φ_*` on the homology of the fibre of a mapping torus.
+
 ## Main definitions
 
 * `Module.Basis.equivPiProdOfMem`: the splitting `Z ≃ (κ → R) × (Z ⊓ W)`.
 * `Module.Basis.quotientSpanSMulEquivOfMem`: the subquotient `Z ⧸ B ≃ (Π j, R ⧸ (a j)) × (Z ⊓ W)`.
+* `Module.Basis.SmithNormalForm.quotientEquiv`: the cokernel `M ⧸ N ≃ (Π j, R ⧸ (a j)) × W`.
+* `Module.Basis.SmithNormalForm.torsionQuotientEquiv`: its torsion, `Π j, R ⧸ (a j)`.
+
+## Main results
+
+* `Module.Basis.SmithNormalForm.natCard_torsion_quotient`: the order of the torsion of `M ⧸ N` is
+  that of `Π j, R ⧸ (a j)`.
 
 ## References
 
@@ -292,5 +310,125 @@ theorem a_ne_zero [Nontrivial R] (snf : Basis.SmithNormalForm N ι n) (j : Fin n
   intro h
   apply snf.bN.ne_zero j
   rw [← Subtype.coe_inj, snf.snf, h, zero_smul, ZeroMemClass.coe_zero]
+
+/-- Under the identification of `M` with `⊤`, a submodule in Smith normal form corresponds to the
+span of the rescaled selected basis vectors, pulled back to `⊤`. -/
+private theorem map_topEquiv_symm_eq (snf : Basis.SmithNormalForm N ι n) :
+    N.map (topEquiv : (⊤ : Submodule R M) ≃ₗ[R] M).symm.toLinearMap =
+      (span R (Set.range fun j ↦ snf.a j • snf.bM (snf.f j))).comap
+        (⊤ : Submodule R M).subtype := by
+  rw [map_equiv_eq_comap_symm, LinearEquiv.symm_symm, ← snf.eq_span_range_smul]
+  exact congrArg (comap · N) (LinearMap.ext fun x ↦ by simp)
+
+/-- **The quotient by a submodule in Smith normal form.** If `N` has a Smith normal form with
+diagonal coefficients `a j` along the selected basis vectors `bM (f j)` of `M`, then `M ⧸ N` is
+the product of the cyclic modules `R ⧸ (a j)` and of the span of the unselected basis vectors. -/
+noncomputable def quotientEquiv (snf : Basis.SmithNormalForm N ι n) :
+    (M ⧸ N) ≃ₗ[R] (∀ j, R ⧸ Ideal.span ({snf.a j} : Set R)) ×
+      span R (snf.bM '' (Set.range snf.f)ᶜ) :=
+  (Quotient.equiv N _ topEquiv.symm snf.map_topEquiv_symm_eq).trans <|
+    (snf.bM.quotientSpanSMulEquivOfMem snf.f (Z := ⊤) (fun _ ↦ mem_top) snf.a).trans <|
+      (LinearEquiv.refl R _).prodCongr (LinearEquiv.ofEq _ _ (top_inf_eq _))
+
+/-- The cyclic coordinates of the class of `x` under `quotientEquiv` are the classes of the
+coordinates of `x` along the selected basis vectors. -/
+@[simp]
+theorem quotientEquiv_mk_fst (snf : Basis.SmithNormalForm N ι n) (x : M) (j : Fin n) :
+    (snf.quotientEquiv (Submodule.Quotient.mk x)).1 j =
+      Ideal.Quotient.mk _ (snf.bM.repr x (snf.f j)) := by
+  simp [quotientEquiv]
+
+/-- The free component of the class of `x` under `quotientEquiv` is the remainder of `x` off the
+selected basis vectors. -/
+@[simp]
+theorem coe_quotientEquiv_mk_snd (snf : Basis.SmithNormalForm N ι n) (x : M) :
+    ((snf.quotientEquiv (Submodule.Quotient.mk x)).2 : M) =
+      x - ∑ j, snf.bM.repr x (snf.f j) • snf.bM (snf.f j) := by
+  simp [quotientEquiv]
+
+/-- The inverse of `quotientEquiv` sends the classes of coordinates `c j` and a vector `w` off the
+selected basis vectors to the class of `∑ j, c j • bM (f j) + w`. -/
+@[simp]
+theorem quotientEquiv_symm_apply (snf : Basis.SmithNormalForm N ι n) (c : Fin n → R)
+    (w : span R (snf.bM '' (Set.range snf.f)ᶜ)) :
+    snf.quotientEquiv.symm (fun j ↦ Ideal.Quotient.mk _ (c j), w) =
+      Submodule.Quotient.mk (∑ j, c j • snf.bM (snf.f j) + w) := by
+  -- a vector off the selected basis vectors has no coordinates along them
+  have h0 : ∀ j, snf.bM.repr w (snf.f j) = 0 := fun j ↦
+    Finsupp.notMem_support_iff.1 fun h ↦ (snf.bM.mem_span_image.1 w.property) h ⟨j, rfl⟩
+  have hc : ∀ j, snf.bM.repr (∑ j', c j' • snf.bM (snf.f j') + w) (snf.f j) = c j := fun j ↦ by
+    classical
+    simp [h0, Finsupp.single_apply, snf.f.injective.eq_iff]
+  rw [LinearEquiv.symm_apply_eq]
+  ext j
+  · rw [quotientEquiv_mk_fst, hc]
+  · simp_rw [coe_quotientEquiv_mk_snd, hc, add_sub_cancel_left]
+
+/-- A class whose free part under `quotientEquiv` vanishes is the image of its cyclic part. -/
+private theorem quotientEquiv_symm_fst_zero_of_snd_eq_zero
+    (snf : Basis.SmithNormalForm N ι n) {q : M ⧸ N} (hq : (snf.quotientEquiv q).2 = 0) :
+    snf.quotientEquiv.symm ((snf.quotientEquiv q).1, 0) = q := by
+  rw [← hq, Prod.mk.eta, LinearEquiv.symm_apply_apply]
+
+/-- The inclusion of the cyclic factors of `quotientEquiv` into `M ⧸ N`. -/
+private noncomputable def cyclicInclusion (snf : Basis.SmithNormalForm N ι n) :
+    (∀ j, R ⧸ Ideal.span ({snf.a j} : Set R)) →ₗ[R] M ⧸ N :=
+  snf.quotientEquiv.symm.toLinearMap ∘ₗ LinearMap.inl R _ _
+
+private theorem injective_cyclicInclusion (snf : Basis.SmithNormalForm N ι n) :
+    Function.Injective snf.cyclicInclusion :=
+  snf.quotientEquiv.symm.injective.comp LinearMap.inl_injective
+
+/-- Every torsion class of `M ⧸ N` comes from the cyclic factors: its free part is a torsion
+element of a submodule of the free module `M`, hence zero. -/
+private theorem torsion_le_range_cyclicInclusion (snf : Basis.SmithNormalForm N ι n) :
+    torsion R (M ⧸ N) ≤ LinearMap.range snf.cyclicInclusion := by
+  have := snf.bM.isTorsionFree
+  exact fun q hq ↦ ⟨_, snf.quotientEquiv_symm_fst_zero_of_snd_eq_zero <| LinearMap.torsion_le_ker
+    ((LinearMap.snd R _ _) ∘ₗ snf.quotientEquiv.toLinearMap) hq⟩
+
+variable [IsDomain R]
+
+/-- The product of the cyclic modules `R ⧸ (a j)` of a Smith normal form over a domain is a
+torsion module. -/
+private theorem isTorsion_pi (snf : Basis.SmithNormalForm N ι n) :
+    Module.IsTorsion R (∀ j, R ⧸ Ideal.span ({snf.a j} : Set R)) :=
+  Module.IsTorsion.pi fun j ↦ Ideal.isTorsion_quotient_of_mem (Ideal.mem_span_singleton_self _)
+    (mem_nonZeroDivisors_of_ne_zero (snf.a_ne_zero j))
+
+/-- **The torsion of the quotient by a submodule in Smith normal form.** Over a domain, if `N` has
+a Smith normal form with diagonal coefficients `a j`, then the torsion submodule of `M ⧸ N` is the
+product of the cyclic modules `R ⧸ (a j)`: the free part of `quotientEquiv` is torsion-free. -/
+noncomputable def torsionQuotientEquiv (snf : Basis.SmithNormalForm N ι n) :
+    torsion R (M ⧸ N) ≃ₗ[R] ∀ j, R ⧸ Ideal.span ({snf.a j} : Set R) :=
+  ((snf.cyclicInclusion.torsionEquivOfInjective snf.injective_cyclicInclusion
+    snf.torsion_le_range_cyclicInclusion).symm.trans
+    (LinearEquiv.ofEq _ _ ((isTorsion'_iff_torsion'_eq_top _).mp snf.isTorsion_pi))).trans
+    topEquiv
+
+/-- The inverse of `torsionQuotientEquiv` is the inverse of `quotientEquiv` on the cyclic
+factors. -/
+@[simp]
+theorem coe_torsionQuotientEquiv_symm_apply (snf : Basis.SmithNormalForm N ι n)
+    (c : ∀ j, R ⧸ Ideal.span ({snf.a j} : Set R)) :
+    (snf.torsionQuotientEquiv.symm c : M ⧸ N) = snf.quotientEquiv.symm (c, 0) := by
+  simp [torsionQuotientEquiv, cyclicInclusion]
+
+/-- `torsionQuotientEquiv` is the cyclic part of `quotientEquiv`: with `quotientEquiv_mk_fst`, it
+sends the class of `x` to the classes of the coordinates of `x` along the selected basis
+vectors. -/
+@[simp]
+theorem torsionQuotientEquiv_apply (snf : Basis.SmithNormalForm N ι n) (q : torsion R (M ⧸ N))
+    (j : Fin n) : snf.torsionQuotientEquiv q j = (snf.quotientEquiv q).1 j := by
+  obtain ⟨c, rfl⟩ := snf.torsionQuotientEquiv.symm.surjective q
+  rw [LinearEquiv.apply_symm_apply, coe_torsionQuotientEquiv_symm_apply,
+    LinearEquiv.apply_symm_apply]
+
+/-- **The order of the torsion of a cokernel.** If `N` has a Smith normal form with diagonal
+coefficients `a j`, the torsion submodule of `M ⧸ N` has as many elements as `∏ j, R ⧸ (a j)`.
+Over `ℤ` this is `∏ j, |a j|`. -/
+theorem natCard_torsion_quotient (snf : Basis.SmithNormalForm N ι n) :
+    Nat.card (torsion R (M ⧸ N)) = ∏ j, Nat.card (R ⧸ Ideal.span ({snf.a j} : Set R)) := by
+  rw [Nat.card_congr snf.torsionQuotientEquiv.toEquiv, Nat.card_pi]
 
 end Module.Basis.SmithNormalForm

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.ExistsCompatible
 public import TauCeti.Geometry.Symplectic.Lagrangian.Manifold
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # Maps with symplectic tangent images
@@ -50,6 +51,8 @@ predicate applies to embedded and immersed submanifolds alike, through any param
 * `TauCeti.SmoothTwoForm.IsNondegenerate.isNondegenerate_mpullback_iff`: a smooth map pulls `σ`
   back to a nondegenerate form exactly when its differentials are injective and its tangent images
   are symplectic.
+* `TauCeti.SmoothTwoForm.injective_mfderiv_of_isNondegenerate_mpullback`: a smooth map pulling any
+  two-form back to a nondegenerate form has injective differentials.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.HasSymplecticTangentImages.isSymplectic_mpullback`: such a
   map pulls a symplectic form back to a symplectic form.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.hasSymplecticTangentImages_comp_diffeomorph_iff` and
@@ -118,6 +121,18 @@ theorem hasSymplecticTangentImages_iff :
     LinearMap.mem_range, forall_exists_index, forall_apply_eq_imp_iff,
     SymplecticForm.mem_orthogonal_iff', symplecticFormAt_apply, ContinuousLinearMap.coe_coe]
 
+/-- A smooth map pulling a two-form `σ` back to a nondegenerate form has injective differentials:
+a tangent vector killed by the differential pairs to zero with every tangent vector. This needs no
+nondegeneracy of `σ` itself. -/
+theorem _root_.TauCeti.SmoothTwoForm.injective_mfderiv_of_isNondegenerate_mpullback
+    [IsManifold J ∞ N] (hf : ContMDiff J I ∞ f)
+    (h : SmoothTwoForm.IsNondegenerate (SmoothForm.mpullback f hf σ)) (x : N) :
+    Function.Injective (mfderiv J I f x) := by
+  refine (injective_iff_map_eq_zero _).2 fun v hv ↦
+    isNondegenerate_iff_separatingLeft.1 h x v fun w ↦ ?_
+  rw [SmoothForm.eval₂_mpullback, hv, ← SmoothForm.bilinFormAt_apply, map_zero,
+    LinearMap.zero_apply]
+
 /-- **Symplectic tangent images and the pulled-back form.** A smooth map pulls `σ` back to a
 nondegenerate form exactly when its differentials are injective and its tangent images are
 symplectic. In particular an immersion has symplectic tangent images exactly when the pulled-back
@@ -125,14 +140,13 @@ form is nondegenerate. -/
 theorem isNondegenerate_mpullback_iff [IsManifold J ∞ N] (hf : ContMDiff J I ∞ f) :
     SmoothTwoForm.IsNondegenerate (SmoothForm.mpullback f hf σ) ↔
       hσ.HasSymplecticTangentImages J f ∧ ∀ x, Function.Injective (mfderiv J I f x) := by
-  simp only [isNondegenerate_iff_separatingLeft, hasSymplecticTangentImages_iff,
-    SmoothForm.eval₂_mpullback, ← forall_and]
-  refine forall_congr' fun x ↦ ⟨fun h ↦ ⟨fun v hv ↦ ?_, ?_⟩,
-    fun ⟨hs, hinj⟩ v hv ↦ (injective_iff_map_eq_zero _).1 hinj v (hs v hv)⟩
-  · rw [h v hv, map_zero]
-  · -- A vector killed by the differential pairs to zero with everything, so it is zero.
-    refine (injective_iff_map_eq_zero _).2 fun v hv ↦ h v fun w ↦ ?_
-    rw [hv, ← SmoothForm.bilinFormAt_apply, map_zero, LinearMap.zero_apply]
+  refine ⟨fun h ↦ ⟨hasSymplecticTangentImages_iff.2 fun x v hv ↦ ?_,
+      injective_mfderiv_of_isNondegenerate_mpullback hf h⟩,
+    fun ⟨hs, hinj⟩ ↦ isNondegenerate_iff_separatingLeft.2 fun x v hv ↦
+      (injective_iff_map_eq_zero _).1 (hinj x) v (hasSymplecticTangentImages_iff.1 hs x v
+        fun w ↦ (SmoothForm.eval₂_mpullback f hf σ x v w).symm.trans (hv w))⟩
+  rw [isNondegenerate_iff_separatingLeft.1 h x v
+    fun w ↦ (SmoothForm.eval₂_mpullback f hf σ x v w).trans (hv w), map_zero]
 
 /-- A smooth map with injective differentials and symplectic tangent images pulls a symplectic form
 back to a symplectic form. -/
@@ -162,7 +176,8 @@ variable {E'' H'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [Topol
 does not change whether a map has symplectic tangent images. -/
 theorem hasSymplecticTangentImages_comp_diffeomorph_iff (φ : P ≃ₘ^n⟮K, J⟯ N) (hn : n ≠ 0) :
     hσ.HasSymplecticTangentImages K (f ∘ φ) ↔ hσ.HasSymplecticTangentImages J f := by
-  simp only [HasSymplecticTangentImages, φ.range_mfderiv_comp_diffeomorph hn, Function.comp_apply]
+  simp only [HasSymplecticTangentImages,
+    fun x ↦ (φ.isLocalDiffeomorph x).range_mfderiv_comp (I' := I) (g := f) hn, Function.comp_apply]
   refine ⟨fun h y ↦ ?_, fun h x ↦ h (φ x)⟩
   obtain ⟨x, rfl⟩ := φ.surjective y
   exact h x

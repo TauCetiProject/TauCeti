@@ -14,7 +14,8 @@ A function `f : S → X` into a normed space is weakly integrable (`TauCeti.Weak
 `s ↦ x' (f s)` is integrable for every continuous linear functional `x'` on `X`. No measurability
 of `f` itself is required. Bochner-integrable functions are weakly integrable
 (`MeasureTheory.Integrable.weaklyIntegrable`), and weak integrability is preserved by sums,
-scalar multiples, almost-everywhere equality, restriction of the measure and bounded linear maps.
+scalar multiples, multiplication by essentially bounded scalar functions,
+almost-everywhere equality, restriction of the measure and bounded linear maps.
 
 The weak, Dunford and weak-star set integrals of weakly integrable functions are developed in
 `TauCeti.MeasureTheory.Integral.WeakIntegral`.
@@ -34,6 +35,7 @@ The predicate and its basic API continue
 public section
 
 open MeasureTheory
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -85,6 +87,14 @@ theorem WeaklyIntegrable.add (hf : WeaklyIntegrable 𝕜 f μ) (hg : WeaklyInteg
 theorem WeaklyIntegrable.const_smul (hf : WeaklyIntegrable 𝕜 f μ) (c : 𝕜) :
     WeaklyIntegrable 𝕜 (c • f) μ :=
   fun x' ↦ by simpa using (hf x').const_mul c
+
+/-- Multiplying a weakly integrable function by an essentially bounded scalar function keeps it
+weakly integrable. -/
+theorem WeaklyIntegrable.smul_of_top_right (hf : WeaklyIntegrable 𝕜 f μ) {φ : S → 𝕜}
+    (hφ : MemLp φ ∞ μ) : WeaklyIntegrable 𝕜 (φ • f) μ :=
+  fun x' ↦ by
+    simp only [Pi.smul_apply', map_smul, smul_eq_mul]
+    exact (hf x').mul_of_top_right hφ
 
 /-- A weakly integrable function is weakly integrable for every restriction of the measure. -/
 theorem WeaklyIntegrable.restrict (hf : WeaklyIntegrable 𝕜 f μ) (A : Set S) :

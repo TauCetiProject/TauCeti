@@ -73,6 +73,9 @@ When the charts agree, the reversal set of `𝔬` and `𝔬.reverse S` is `S`
   keeps the integral boundary.
 * `TauCeti.MorseOrientation.mem_reversalSet_iff_xor`: reversal sets compose by symmetric
   difference.
+* `TauCeti.MorseOrientation.augmentationSign_reversalSet` and
+  `TauCeti.MorseOrientation.signedMorseAugmentation_eq_comp_signReversal`: the augmentation signs
+  and the augmentation for two choices of orientation data.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeff_reversalSet`: the boundary
   coefficients for two choices of orientation data.
 * `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeff_eq_zero_iff_eq_zero`: whether a
@@ -216,6 +219,56 @@ theorem transport_reverse_reversalSet [DecidablePred (· ∈ 𝔬.reversalSet �
   · exact mem_reversalSet_iff
   · rfl
 
+/-! ### The augmentation -/
+
+variable (𝔬 𝔬') in
+/-- **Transporting orientation data keeps the augmentation signs.** -/
+@[simp]
+theorem augmentationSign_transport (q : criticalPoints 𝓘(ℝ, E) f) :
+    (𝔬.transport 𝔬').augmentationSign q = 𝔬.augmentationSign q := by
+  by_cases hq : manifoldMorseIndex 𝓘(ℝ, E) f q = 0
+  · have : IsEmpty (Fin (manifoldMorseIndex 𝓘(ℝ, E) f q)) := by rw [hq]; infer_instance
+    rw [augmentationSign_of_morseIndex_eq_zero _ hq, augmentationSign_of_morseIndex_eq_zero _ hq]
+    -- The transported data have the charts of `𝔬'` and the orientations of `𝔬` carried along
+    -- the changes of negative coordinates, by definition (`transport_chart`,
+    -- `transport_orientation`). Carrying the basis of the chart of `𝔬` along with them keeps the
+    -- sign; and with an empty index type every basis has the positive orientation, so the sign
+    -- does not depend on the basis.
+    exact congrArg Units.val <| (Orientation.signBasis_eq_of_orientation_eq _
+      ((Module.finBasisOfFinrankEq ℝ _ (𝔬.chart q).finrank_negativeWeight_fun).map
+        ((𝔬.chart q).negativeChange (𝔬'.chart q)))
+      (Module.finBasisOfFinrankEq ℝ _ (𝔬'.chart q).finrank_negativeWeight_fun)
+      (by rw [Module.Basis.orientation_isEmpty, Module.Basis.orientation_isEmpty])).trans
+        (Orientation.signBasis_map _ _ _)
+  · simp [hq]
+
+variable (𝔬 𝔬') in
+/-- **Changing the orientation data changes the augmentation signs** at the critical points of the
+reversal set. -/
+theorem augmentationSign_reversalSet [DecidablePred (· ∈ 𝔬.reversalSet 𝔬')]
+    (q : criticalPoints 𝓘(ℝ, E) f) :
+    𝔬'.augmentationSign q = (if q ∈ 𝔬.reversalSet 𝔬' then -1 else 1) * 𝔬.augmentationSign q := by
+  conv_lhs => rw [← transport_reverse_reversalSet 𝔬 𝔬']
+  rw [augmentationSign_reverse, augmentationSign_transport]
+
+variable (𝔬 𝔬') in
+/-- **Transporting orientation data keeps the augmentation.** -/
+@[simp]
+theorem signedMorseAugmentation_transport (R : Type*) [Ring R] :
+    (𝔬.transport 𝔬').signedMorseAugmentation R = 𝔬.signedMorseAugmentation R :=
+  Finsupp.lhom_ext fun q a ↦ by
+    rw [signedMorseAugmentation_single, signedMorseAugmentation_single, augmentationSign_transport]
+
+variable (𝔬 𝔬') in
+/-- **Changing the orientation data composes the augmentation with the sign reversal** of the
+chains on the reversal set. -/
+theorem signedMorseAugmentation_eq_comp_signReversal (R : Type*) [Ring R]
+    [DecidablePred (· ∈ 𝔬.reversalSet 𝔬')] :
+    𝔬'.signedMorseAugmentation R =
+      𝔬.signedMorseAugmentation R ∘ₗ (Finsupp.signReversal R (𝔬.reversalSet 𝔬')).toLinearMap := by
+  conv_lhs => rw [← transport_reverse_reversalSet 𝔬 𝔬']
+  rw [signedMorseAugmentation_reverse, signedMorseAugmentation_transport]
+
 variable [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M]
 
 /-- **Reversal sets compose by symmetric difference.** For three choices of orientation data, a
@@ -326,7 +379,7 @@ theorem signedMorseBoundary_eq_signReversal_comp (R : Type*) [Ring R]
       (Finsupp.signReversal R (𝔬.reversalSet 𝔬')).toLinearMap ∘ₗ hX.signedMorseBoundary 𝔬 hf R ∘ₗ
         (Finsupp.signReversal R (𝔬.reversalSet 𝔬')).toLinearMap :=
   Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     rw [Finsupp.signReversal_single, Finsupp.signReversal_apply, signedMorseBoundary_single_apply,
       signedMorseBoundary_single_apply, signedMorseBoundaryCoeff_reversalSet 𝔬 𝔬' hf]
     split_ifs <;> simp
@@ -343,7 +396,7 @@ theorem signedMorseBoundaryAt_eq_signReversal_comp (R : Type*) [Ring R]
         hX.signedMorseBoundaryAt 𝔬 hf R n ∘ₗ
           (Finsupp.signReversal R {p | ↑p ∈ 𝔬.reversalSet 𝔬'}).toLinearMap :=
   Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     rw [Finsupp.signReversal_single, Finsupp.signReversal_apply, signedMorseBoundaryAt_single_apply,
       signedMorseBoundaryAt_single_apply, signedMorseBoundaryCoeff_reversalSet 𝔬 𝔬' hf]
     split_ifs <;> simp_all
@@ -361,7 +414,7 @@ theorem signedMorseBoundary_comp_signedMorseBoundary_eq_zero_iff_eq_zero (R : Ty
     LinearMap.ext fun c ↦ by
       rw [LinearEquiv.conjRingEquiv_apply_apply, Finsupp.signReversal_symm,
         signedMorseBoundary_eq_signReversal_comp 𝔬 𝔬' hf, LinearMap.comp_apply,
-        LinearMap.comp_apply, LinearEquiv.coe_coe]
+        LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
   rw [h, ← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp, ← map_mul,
     map_eq_zero_iff _ (RingEquiv.injective _)]
 
@@ -402,7 +455,7 @@ noncomputable def signedMorseComplexIso [DecidablePred (· ∈ 𝔬.reversalSet 
     change hX.signedMorseBoundaryAt 𝔬' hf R n (Finsupp.signReversal R _ c) =
       Finsupp.signReversal R _ (hX.signedMorseBoundaryAt 𝔬 hf R n c)
     rw [signedMorseBoundaryAt_eq_signReversal_comp 𝔬 𝔬' hf R n, LinearMap.comp_apply,
-      LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.coe_coe,
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
       Finsupp.signReversal_signReversal]
 
 variable [DecidablePred (· ∈ 𝔬.reversalSet 𝔬')]

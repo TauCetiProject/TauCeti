@@ -118,7 +118,8 @@ theorem coeff_sum_monomial_mul_expand {R : Type*} [CommRing R] [Fintype σ] [Dec
       simp only [Finsupp.coe_tsub, Finsupp.coe_add, Finsupp.coe_smul,
         Finsupp.coe_equivFunOnFinite_symm, Pi.sub_apply, Pi.add_apply, Pi.smul_apply,
         Function.comp_apply, smul_eq_mul] at hle' ⊢
-      exact Nat.not_dvd_mul_add_sub (ν i).isLt (ν' i).isLt (fun h ↦ hi (Fin.ext h.symm)) hle'
+      exact mt (Nat.dvd_mul_add_sub_iff_eq (ν i).isLt (ν' i).isLt hle').1
+        fun h ↦ hi (Fin.ext h.symm)
     · rfl
   · simp
 

@@ -53,6 +53,9 @@ isomorphism (`TauCeti.NormalCrystal.StrictIso.componentIso`): components transpo
 * `TauCeti.NormalCrystal.sigmaComponentsIso`: a normal crystal is strictly isomorphic to the
   direct sum of its connected components.
 
+In the category of normal crystals this says that a crystal is the coproduct of its components
+(`TauCeti.NormalCrystalCat.isColimitComponentCofan`).
+
 ## References
 
 * M. Kashiwara, *On crystal bases*, CMS Conf. Proc. 16 (1995), §7.
@@ -381,14 +384,6 @@ end Iso
 section Decomposition
 
 variable (c : NormalCrystal P b B)
-
-/-- Every element lies in exactly one connected component: the strict morphism out of the direct
-sum of the components induced by their inclusions is bijective. -/
-theorem bijective_sigmaElim_componentHom :
-    Function.Bijective (StrictHom.sigmaElim c.componentHom) := by
-  convert c.graph.verticesEquivSigmaConnectedComponent.symm.bijective
-  ext ⟨C, x⟩
-  exact StrictHom.sigmaElim_apply (c := c.component) x c.componentHom
 
 /-- **A normal crystal is the direct sum of its connected components.** Its underlying bijection is
 Mathlib's partition `SimpleGraph.verticesEquivSigmaConnectedComponent` of the vertices. -/

@@ -11,17 +11,17 @@ public import TauCeti.MeasureTheory.Function.PolynomialMemLp
 import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 
 /-!
-# Integrability and `L²` membership of polynomials against a Gaussian measure
+# Integrability and `Lᵖ` membership of polynomials against a Gaussian measure
 
 This file collects the family-agnostic facts that a real polynomial, evaluated pointwise, is
-integrable and square-integrable against a real Gaussian measure `gaussianReal μ v`, together with
-the companion statement that a polynomial times a Gaussian *envelope* `exp (-(x - μ)²/(2v))` is
+integrable and in every finite `Lᵖ` against a real Gaussian measure `gaussianReal μ v`, together
+with the companion statement that a polynomial times a Gaussian *envelope* `exp (-(x - μ)²/(2v))` is
 Lebesgue-integrable and that a Gaussian weight has finite exponential moments. These hold for
 **any** `q : ℝ[X]` and feed the Hermite-specific `L²` membership in
 `TauCeti.Probability.Distributions.Gaussian.Hermite.MemLp` and the Hermite-function integrability
 in `TauCeti.Analysis.SpecialFunctions.Hermite.Function.MemLp`.
 
-The `L²` argument factors through the family-agnostic `memLp_eval_of_forall_integrable_pow`
+The `Lᵖ` argument factors through the family-agnostic `memLp_eval_of_forall_integrable_pow`
 (`TauCeti.MeasureTheory.Function.PolynomialMemLp`), which holds for any reference measure on `ℝ`
 all of whose polynomial moments are finite.  The Gaussian instance supplies that moment hypothesis
 `∀ k, Integrable (x ↦ xᵏ)` from Mathlib's `memLp_id_gaussianReal'` (all moments of a real Gaussian
@@ -92,10 +92,11 @@ theorem integrable_pow_gaussianReal (μ : ℝ) (v : ℝ≥0) (n : ℕ) :
   rw [← integrable_norm_iff (continuous_pow n).aestronglyMeasurable]
   simpa only [norm_pow] using h
 
-/-- A real polynomial is square-integrable against every real Gaussian measure. -/
-theorem memLp_two_eval_gaussianReal (μ : ℝ) (v : ℝ≥0) (q : ℝ[X]) :
-    MemLp (fun x : ℝ => q.eval x) 2 (gaussianReal μ v) :=
-  memLp_eval_of_forall_integrable_pow (fun x _ _ => norm_pow x _) ENNReal.ofNat_ne_top
+/-- A real polynomial has finite moments of every finite order against every real Gaussian
+measure: it lies in `Lᵖ(gaussianReal μ v)` for every `p ≠ ∞`. -/
+theorem memLp_eval_gaussianReal (μ : ℝ) (v : ℝ≥0) (q : ℝ[X]) {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    MemLp (fun x : ℝ => q.eval x) p (gaussianReal μ v) :=
+  memLp_eval_of_forall_integrable_pow (fun x _ _ => norm_pow x _) hp
     (integrable_pow_gaussianReal μ v) q
 
 /-! ## Polynomial times a Gaussian envelope -/

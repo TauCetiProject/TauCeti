@@ -8,12 +8,14 @@ module
 public import Mathlib.NumberTheory.ModularForms.OrderAtInfty
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Width
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Scaled.Transformation
+public import TauCeti.NumberTheory.ModularForms.Order.AtCusp
 import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.Complex.UpperHalfPlane.QExpansion.Order
 import TauCeti.Analysis.Complex.UpperHalfPlane.Sqrt
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
+import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 /-!
 # Eta quotients: transformation under `Γ₀(N)` and orders at the cusps
@@ -86,8 +88,12 @@ Newman, Gordon–Hughes and Ligozat, whose cusp conditions are the orders above.
 * `TauCeti.ModularForm.natCast_div_gcd_mul_etaQuotientOrder`: `w L` equals Ligozat's expression.
 * `TauCeti.ModularForm.etaQuotient_slash_apply_cuspWidthGamma0_vadd`: `f ∣[k] σ` is multiplied by
   `e(w L)` under `τ ↦ τ + w`.
-* `TauCeti.ModularForm.etaQuotient_slash_qExpansion_order`: when `w L = n` is a natural number,
-  the `q`-expansion of `f ∣[k] σ` in `q_w` vanishes to order exactly `n`.
+* `TauCeti.ModularForm.etaQuotient_slash_qExpansion_order`: when `m w L = n` is a natural
+  number, the `q`-expansion of `f ∣[k] σ` at width `m w` has order exactly `n`.
+* `TauCeti.ModularForm.orderAtCusp_etaQuotient_slash`: `TauCeti.orderAtCusp` equals `w L`
+  when the leading exponent in the doubled-width parameter is a natural number.
+* `TauCeti.ModularForm.orderAtCusp_etaQuotient_slash_of_dvd`: Ligozat’s divisor-sum formula
+  for `TauCeti.orderAtCusp` when the cusp denominator divides `N`.
 * `TauCeti.ModularForm.etaQuotientOrder_gcd`: `L` depends on `c` only through `gcd(N, c)`, so
   `TauCeti.ModularForm.forall_etaQuotientOrder_iff` reduces a condition at every cusp to the
   divisors of `N`.
@@ -563,35 +569,90 @@ theorem etaQuotient_slash_apply_cuspWidthGamma0_vadd (N : ℕ) (r : ℕ → ℤ)
   rw [h, h, hq, he]
   field_simp
 
-/-- **The order of an eta quotient in the local parameter of a cusp.** For integral `k` with
-`∑_δ r δ = 2 k`, let `w` be the width of the cusp `σ ∞` of `Γ₀(N)`. If `w L = n` is a natural
-number, where `L = etaQuotientOrder N r c`, then `etaQuotient N r ∣[k] σ` has period `w`
-(`etaQuotient_slash_apply_cuspWidthGamma0_vadd`), and its `q`-expansion in the local parameter
-`e(τ / w)` vanishes to order exactly `n`. For a cusp with
-denominator `d ∣ N`, `w L` is Ligozat's expression of `natCast_div_gcd_mul_etaQuotientOrder`. -/
-theorem etaQuotient_slash_qExpansion_order (N : ℕ) [NeZero N] (r : ℕ → ℤ) {k : ℤ}
-    (hk : ∑ δ ∈ N.divisors, r δ = 2 * k) (σ : SL(2, ℤ)) {n : ℕ}
-    (hn : (cuspWidthGamma0 N σ : ℚ) * etaQuotientOrder N r (σ 1 0) = n) :
-    (UpperHalfPlane.qExpansion (cuspWidthGamma0 N σ)
+/-- Translating by `j` cusp widths multiplies the slashed eta quotient by the corresponding
+power of its one-width translation factor. -/
+theorem etaQuotient_slash_apply_natCast_mul_cuspWidthGamma0_vadd (N : ℕ) (r : ℕ → ℤ)
+    {k : ℤ} (hk : ∑ δ ∈ N.divisors, r δ = 2 * k) (σ : SL(2, ℤ)) (j : ℕ) (τ : ℍ) :
+    ((fun τ : ℍ ↦ etaQuotient N r τ) ∣[k] σ) (((j : ℝ) * cuspWidthGamma0 N σ) +ᵥ τ) =
+      cexp (j * (2 * π * I * (cuspWidthGamma0 N σ * etaQuotientOrder N r (σ 1 0)))) *
+        ((fun τ : ℍ ↦ etaQuotient N r τ) ∣[k] σ) τ := by
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    simp only [Nat.cast_succ, add_mul, one_mul, exp_add]
+    rw [add_comm, add_vadd, etaQuotient_slash_apply_cuspWidthGamma0_vadd N r hk σ,
+      ih, mul_left_comm]
+    exact (mul_assoc _ _ _).symm
+
+/-- **The order of an eta quotient in a local parameter at a cusp.** For integral `k` with
+`∑_δ r δ = 2 k`, let `w` be the width of the cusp `σ ∞` of `Γ₀(N)`. If `m w L = n` is a
+natural number, where `L = etaQuotientOrder N r c`, then the `q`-expansion of
+`etaQuotient N r ∣[k] σ` at width `m w` has order exactly `n`. For `m w > 0`,
+the local parameter is `e(τ / (m w))`. -/
+theorem etaQuotient_slash_qExpansion_order (N : ℕ) (r : ℕ → ℤ) {k : ℤ}
+    (hk : ∑ δ ∈ N.divisors, r δ = 2 * k) (σ : SL(2, ℤ)) {m n : ℕ}
+    (hn : (m : ℚ) * cuspWidthGamma0 N σ * etaQuotientOrder N r (σ 1 0) = n) :
+    (UpperHalfPlane.qExpansion ((m : ℝ) * cuspWidthGamma0 N σ)
       ((fun τ : ℍ ↦ etaQuotient N r τ) ∣[k] σ)).order = n := by
-  have hw : (0 : ℝ) < cuspWidthGamma0 N σ := by exact_mod_cast cuspWidthGamma0_pos N σ
+  have hw₀ : (0 : ℝ) ≤ (m : ℝ) * cuspWidthGamma0 N σ := by positivity
+  rcases hw₀.eq_or_lt with hw | hw
+  · have hwQ : (m : ℚ) * cuspWidthGamma0 N σ = 0 := by exact_mod_cast hw.symm
+    have hn₀ : n = 0 := by simpa only [hwQ, zero_mul, eq_comm, Nat.cast_eq_zero] using hn
+    rw [hn₀, ← hw, Nat.cast_zero, TauCeti.UpperHalfPlane.qExpansion_of_nonpos le_rfl]
+    apply UpperHalfPlane.qExpansion_order_eq_zero_of_cuspFunction_ne_zero
+    rw [UpperHalfPlane.cuspFunction_const, etaQuotient_slash_eq N r hk σ]
+    exact div_ne_zero (etaQuotient_ne_zero N r (σ • UpperHalfPlane.ofComplex 0).im_pos)
+      (zpow_ne_zero (∑ δ ∈ N.divisors, r δ) (sqrt_denom_ne_zero σ (UpperHalfPlane.ofComplex 0)))
   have hper : Function.Periodic
       (((fun τ : ℍ ↦ etaQuotient N r τ) ∣[k] σ) ∘ UpperHalfPlane.ofComplex)
-      (cuspWidthGamma0 N σ) := by
+      (↑((m : ℝ) * cuspWidthGamma0 N σ) : ℂ) := by
     refine UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ ?_
-    rw [etaQuotient_slash_apply_cuspWidthGamma0_vadd N r hk σ τ]
-    have : ((cuspWidthGamma0 N σ * etaQuotientOrder N r (σ 1 0) : ℚ) : ℂ) = n := by
+    have hphase : (m : ℂ) * cuspWidthGamma0 N σ * etaQuotientOrder N r (σ 1 0) = n := by
       exact_mod_cast hn
-    push_cast at this
-    rw [this, mul_comm (2 * (π : ℂ) * I), exp_nat_mul_two_pi_mul_I, one_mul]
-  have hL : (etaQuotientOrder N r (σ 1 0) : ℝ) = n / cuspWidthGamma0 N σ := by
-    rw [eq_div_iff hw.ne', mul_comm]
-    exact_mod_cast hn
+    have hz : (m : ℂ) * (2 * π * I * (cuspWidthGamma0 N σ * etaQuotientOrder N r (σ 1 0))) =
+        n * (2 * π * I) := by
+      linear_combination (2 * π * I) * hphase
+    rw [etaQuotient_slash_apply_natCast_mul_cuspWidthGamma0_vadd N r hk σ, hz,
+      exp_nat_mul_two_pi_mul_I, one_mul]
+  have hL : (etaQuotientOrder N r (σ 1 0) : ℝ) = n / ((m : ℝ) * cuspWidthGamma0 N σ) :=
+    (eq_div_iff hw.ne').mpr (by rw [mul_comm]; exact_mod_cast hn)
   refine TauCeti.qExpansion_order_eq_of_orderAtInfty_eq hw hper
     (by rw [ModularForm.SL_slash]; exact (mdifferentiable_etaQuotient N r).slash k _)
     ((isBoundedAtImInfty_etaQuotient_slash_iff N r hk σ).mpr ?_)
     (by rw [orderAtInfty_etaQuotient_slash N r hk σ, hL])
   exact_mod_cast hL ▸ div_nonneg n.cast_nonneg hw.le
+
+/-- At any cusp `σ ∞`, if the leading exponent of the weight-`k` slashed eta quotient in the
+doubled-width parameter is natural, `TauCeti.orderAtCusp` is the cusp width times
+`etaQuotientOrder`. -/
+theorem orderAtCusp_etaQuotient_slash (N : ℕ) (r : ℕ → ℤ) {k : ℤ}
+    (hk : ∑ δ ∈ N.divisors, r δ = 2 * k) (σ : SL(2, ℤ)) {n : ℕ}
+    (hn : 2 * (cuspWidthGamma0 N σ : ℚ) * etaQuotientOrder N r (σ 1 0) = n) :
+    TauCeti.orderAtCusp (cuspWidthGamma0 N σ) ((fun τ : ℍ ↦ etaQuotient N r τ) ∣[k] σ) =
+      (cuspWidthGamma0 N σ : ℚ) * etaQuotientOrder N r (σ 1 0) := by
+  have hq : (UpperHalfPlane.qExpansion (2 * cuspWidthGamma0 N σ)
+      ((fun τ : ℍ ↦ etaQuotient N r τ) ∣[k] σ)).order = n := by
+    simpa only [Nat.cast_ofNat] using etaQuotient_slash_qExpansion_order N r hk σ (m := 2) hn
+  have hc : TauCeti.qExpansionOrderAtCusp (2 * cuspWidthGamma0 N σ)
+      ((fun τ : ℍ ↦ etaQuotient N r τ) ∣[k] σ) = n := by
+    rw [TauCeti.qExpansionOrderAtCusp_def, hq, ENat.toNat_natCast]
+  rw [TauCeti.orderAtCusp_def, hc, Int.cast_natCast, ← hn]
+  ring
+
+/-- **Ligozat’s formula for `TauCeti.orderAtCusp`.** If the cusp denominator divides `N` and
+the weight-`k` slashed eta quotient has natural leading exponent in the doubled-width parameter,
+the cusp order equals Ligozat’s divisor sum (Rouse–Webb, §1). -/
+theorem orderAtCusp_etaQuotient_slash_of_dvd (N : ℕ) (r : ℕ → ℤ) {k : ℤ}
+    (hk : ∑ δ ∈ N.divisors, r δ = 2 * k) (σ : SL(2, ℤ))
+    (hd : (σ 1 0).natAbs ∣ N) {n : ℕ}
+    (hn : 2 * (cuspWidthGamma0 N σ : ℚ) * etaQuotientOrder N r (σ 1 0) = n) :
+    TauCeti.orderAtCusp (cuspWidthGamma0 N σ) ((fun τ : ℍ ↦ etaQuotient N r τ) ∣[k] σ) =
+      N / 24 * ∑ δ ∈ N.divisors, (Nat.gcd (σ 1 0).natAbs δ ^ 2 * r δ : ℚ) /
+        (Nat.gcd (σ 1 0).natAbs (N / (σ 1 0).natAbs) * (σ 1 0).natAbs * δ) := by
+  have hL : etaQuotientOrder N r (↑(σ 1 0).natAbs : ℤ) = etaQuotientOrder N r (σ 1 0) := by
+    simpa only [Nat.gcd_eq_right hd] using etaQuotientOrder_gcd N r (σ 1 0)
+  rw [orderAtCusp_etaQuotient_slash N r hk σ hn, cuspWidthGamma0_def, ← hL]
+  exact natCast_div_gcd_mul_etaQuotientOrder N r hd
 
 /-! ### The transformation under `Γ₀(N)` -/
 

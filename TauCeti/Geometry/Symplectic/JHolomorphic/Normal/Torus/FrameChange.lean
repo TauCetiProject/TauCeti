@@ -8,7 +8,11 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Transport
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Operator
 public import TauCeti.Geometry.Manifold.VectorBundle.Trivial
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Complex
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Complex
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Density
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Quotient
 
 /-!
@@ -41,7 +45,10 @@ So `w` lies in the kernel of the realization of `D'` exactly when `e w` lies in 
 (`TauCeti.comap_ker_torusCauchyRiemannSobolevL`), and multiplication by `e` carries the range of
 the realization of `D'` onto that of `D` (`TauCeti.map_range_torusCauchyRiemannSobolevL`). As the
 formula for `μ'` shows, the change of trivialization keeps complex-linear operators complex
-linear: `μ' = 0` exactly when `μ = 0`.
+linear: `μ' = 0` exactly when `μ = 0`. Both isomorphisms commute with multiplication by `i`
+(`TauCeti.torusFrameSobolevEquiv_almostComplexStructure`,
+`TauCeti.torusFrameZeroOneEquiv_almostComplexStructure`), since multiplication by `e` is complex
+linear.
 
 **Phase frames of a sign character.** A twisted normal operator of `C`, acting on maps twisted by
 a sign character `χ : Λ → ZMod 2`, is turned into an operator on `C` by the phase frame
@@ -49,8 +56,10 @@ a sign character `χ : Λ → ZMod 2`, is turned into an operator on `C` by the 
 (`TauCeti.phaseKernelEquiv`): its coefficients become `ν + π i (c 1 + i c i)` and `μ e_(-2c)`.
 The lift `c` is not unique. For two lifts `c` and `c'`, the phase `e_(c' - c)` is `Λ`-periodic, so
 it descends to a smooth function `TauCeti.torusLinearPhase` of modulus one on `C`, and the two
-periodic operators differ by the change of trivialization by it. Hence their realizations are
-conjugate (`TauCeti.torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv_torusLinearPhase`): the
+periodic operators differ by the change of trivialization by it
+(`TauCeti.eq_add_dbarFunction_torusLinearPhase_div`, `TauCeti.eq_mul_conj_torusLinearPhase_div`).
+Hence their realizations are conjugate
+(`TauCeti.torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv_torusLinearPhase`): the
 realization of the twisted operator on the torus does not depend on the lift of its sign character,
 up to these isomorphisms.
 
@@ -70,6 +79,11 @@ up to these isomorphisms.
   trivializations are conjugate.
 * `TauCeti.comap_ker_torusCauchyRiemannSobolevL`, `TauCeti.map_range_torusCauchyRiemannSobolevL`:
   the change of trivialization on kernels and ranges.
+* `TauCeti.torusFrameSobolevEquiv_almostComplexStructure`,
+  `TauCeti.torusFrameZeroOneEquiv_almostComplexStructure`: the change of trivialization is complex
+  linear on Sobolev sections and on `(0,1)`-forms.
+* `TauCeti.torusLinearPhase_add_eq_neg`: the phase of a real linear form changes sign under
+  translation by a half period.
 * `TauCeti.torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv_torusLinearPhase`: the phase
   frames of two lifts of a sign character give conjugate realizations.
 
@@ -307,6 +321,32 @@ theorem chartValueL_torusFrameZeroOneEquiv_symm_ae_coord (he : ContMDiff 𝓘(�
   -- rewriting with it is blocked by the dependent type of the Sobolev section.
   exact h
 
+variable {A p} in
+/-- **Changes of trivialization are complex linear on Sobolev sections.** Multiplication by `e`
+on `W^{1,p}` (`TauCeti.torusFrameSobolevEquiv`) commutes with multiplication by `i`: it is induced
+by the complex bundle isomorphism `TauCeti.torusFrameEquiv`
+(`TauCeti.SobolevSection.bundleEquivL_almostComplexStructure`). -/
+theorem torusFrameSobolevEquiv_almostComplexStructure (he : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ e)
+    (he₀ : ∀ x, e x ≠ 0) (w : SobolevSection A volume p 1) :
+    torusFrameSobolevEquiv A p he he₀ (SobolevSection.almostComplexStructure A volume p 1 w) =
+      SobolevSection.almostComplexStructure A volume p 1 (torusFrameSobolevEquiv A p he he₀ w) :=
+  SobolevSection.bundleEquivL_almostComplexStructure volume p 1 (contMDiff_torusFrameEquiv he he₀)
+    A (A.closure_dom_subset_baseSet_trivial ℂ) w
+
+variable {A p} in
+/-- **Changes of trivialization are complex linear on `(0,1)`-forms.** Multiplication by `e` on
+`Lᵖ(ℂ ⧸ Λ, Λ^{0,1})` (`TauCeti.torusFrameZeroOneEquiv`) commutes with multiplication by `i`: it is
+induced by the complex bundle isomorphism `TauCeti.torusFrameEquiv`
+(`TauCeti.zeroOneTransportEquivL_almostComplexStructure`). -/
+theorem torusFrameZeroOneEquiv_almostComplexStructure (he : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ e)
+    (he₀ : ∀ x, e x ≠ 0) (w : zeroOneSobolevSections A volume p 0) :
+    torusFrameZeroOneEquiv A p he he₀
+        (zeroOneSobolevSections.almostComplexStructure A volume p 0 w) =
+      zeroOneSobolevSections.almostComplexStructure A volume p 0
+        (torusFrameZeroOneEquiv A p he he₀ w) :=
+  zeroOneTransportEquivL_almostComplexStructure volume p 0 (contMDiff_torusFrameEquiv he he₀) A
+    (A.closure_dom_subset_baseSet_trivial ℂ) w
+
 end Frame
 
 /-! ### Conjugate realizations -/
@@ -421,7 +461,7 @@ the phase `z ↦ exp (2π i d z)` (`TauCeti.linearPhase`) is `Λ`-periodic; this
 induces on `ℂ ⧸ Λ`. -/
 def torusLinearPhase (hd : ∀ g : Λ, cexp (2 * π * I * d g) = 1) : ℂ ⧸ Λ → ℂ :=
   signTwistedZeroEquivQuotientFun ℝ Λ ⟨linearPhase d, linearPhase_mem_signTwisted d (χ := 0)
-    fun g ↦ by simpa [hilbertSign_zero] using hd g⟩
+    fun g ↦ by simpa [uzpow_zero] using hd g⟩
 
 omit [DiscreteTopology Λ] in
 @[simp]
@@ -435,6 +475,25 @@ theorem torusLinearPhase_ne_zero (hd : ∀ g : Λ, cexp (2 * π * I * d g) = 1) 
   obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
   rw [torusLinearPhase_mk]
   exact linearPhase_ne_zero d z
+
+omit [DiscreteTopology Λ] in
+/-- **Translating the phase of a real linear form.** On `ℂ ⧸ Λ`, translating the phase
+`e_d (z) = exp (2π i d z)` by the class of `z₀` multiplies it by `e_d (z₀)`. -/
+theorem torusLinearPhase_mk_add (hd : ∀ g : Λ, cexp (2 * π * I * d g) = 1)
+    (z₀ : ℂ) (x : ℂ ⧸ Λ) :
+    torusLinearPhase Λ d hd ((z₀ : ℂ ⧸ Λ) + x) = linearPhase d z₀ * torusLinearPhase Λ d hd x := by
+  obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
+  rw [← QuotientAddGroup.mk_add, torusLinearPhase_mk, torusLinearPhase_mk, linearPhase_add]
+
+omit [DiscreteTopology Λ] in
+/-- **The phase of a real linear form is anti-invariant under a half period.** If
+`exp (2π i d z₀) = -1`, the phase `e_d` on `ℂ ⧸ Λ` changes sign under translation by the class of
+`z₀`. On the double cover `ℂ ⧸ ker ι` of a torus, this is the phase frame of a lift `d` of `ι`
+under the deck translation. -/
+theorem torusLinearPhase_add_eq_neg (hd : ∀ g : Λ, cexp (2 * π * I * d g) = 1)
+    {z₀ : ℂ} (hz₀ : cexp (2 * π * I * d z₀) = -1) (x : ℂ ⧸ Λ) :
+    torusLinearPhase Λ d hd ((z₀ : ℂ ⧸ Λ) + x) = -torusLinearPhase Λ d hd x := by
+  rw [torusLinearPhase_mk_add, linearPhase_apply, hz₀, neg_one_mul]
 
 theorem contMDiff_torusLinearPhase (hd : ∀ g : Λ, cexp (2 * π * I * d g) = 1) :
     ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (torusLinearPhase Λ d hd) := by
@@ -458,8 +517,8 @@ omit [DiscreteTopology Λ] in
 /-- Two lifts `c` and `c'` of the same sign character differ by a real linear form `c' - c` whose
 phase is `Λ`-periodic. -/
 theorem cexp_sub_eq_one_of_signTwisted {χ : Λ →+ ZMod 2} {c c' : ℂ →L[ℝ] ℝ}
-    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ))
-    (hc' : ∀ g, cexp (2 * π * I * c' (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ))
+    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
+    (hc' : ∀ g, cexp (2 * π * I * c' (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
     (g : Λ) : cexp (2 * π * I * (c' - c) g) = 1 := by
   have h₀ : cexp (2 * π * I * c (Λ.subtype g)) ≠ 0 := Complex.exp_ne_zero _
   have h : cexp (2 * π * I * (c' - c) g) * cexp (2 * π * I * c (Λ.subtype g)) =
@@ -477,6 +536,43 @@ variable {ν μ ν' μ' : ℂ ⧸ Λ → ℂ}
   (hν's : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν') (hμ's : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ')
   {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
+variable {χ : Λ →+ ZMod 2} {c c' : ℂ →L[ℝ] ℝ}
+  (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
+  (hc' : ∀ g, cexp (2 * π * I * c' (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
+  {ν₀ μ₀ : ℂ → ℂ}
+
+include hc hc' in
+/-- **The first-order coefficients of two phase frames.** If `ν = ν₀ + π i (c 1 + i c i)` and
+`ν' = ν₀ + π i (c' 1 + i c' i)` for lifts `c` and `c'` of the same sign character, then `ν'` is
+obtained from `ν` by the change of trivialization by the periodic phase `e_(c' - c)`:
+`ν' = ν + ∂bar e_(c' - c) / e_(c' - c)`. -/
+theorem eq_add_dbarFunction_torusLinearPhase_div
+    (hν₀ : ∀ z : ℂ, ν z = ν₀ z + π * I * (c 1 + I * c I))
+    (hν₀' : ∀ z : ℂ, ν' z = ν₀ z + π * I * (c' 1 + I * c' I)) (x : ℂ ⧸ Λ) :
+    ν' x = ν x + (ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction
+      (torusLinearPhase Λ (c' - c) (cexp_sub_eq_one_of_signTwisted hc hc')) x (1 : ℂ) /
+        torusLinearPhase Λ (c' - c) (cexp_sub_eq_one_of_signTwisted hc hc') x := by
+  obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
+  rw [dbarFunction_torusLinearPhase,
+    mul_div_cancel_right₀ _ (torusLinearPhase_ne_zero (cexp_sub_eq_one_of_signTwisted hc hc') _),
+    hν₀, hν₀']
+  simp only [sub_apply, ofReal_sub]
+  ring
+
+include hc hc' in
+omit [DiscreteTopology Λ] in
+/-- **The conjugate-linear coefficients of two phase frames.** If `μ = μ₀ e_(-2c)` and
+`μ' = μ₀ e_(-2c')` for lifts `c` and `c'` of the same sign character, then `μ'` is obtained from
+`μ` by the change of trivialization by the periodic phase `e_(c' - c)`:
+`μ' = μ conj e_(c' - c) / e_(c' - c)`. -/
+theorem eq_mul_conj_torusLinearPhase_div (hμ₀ : ∀ z : ℂ, μ z = μ₀ z * linearPhase (-2 • c) z)
+    (hμ₀' : ∀ z : ℂ, μ' z = μ₀ z * linearPhase (-2 • c') z) (x : ℂ ⧸ Λ) :
+    μ' x = μ x * conj (torusLinearPhase Λ (c' - c) (cexp_sub_eq_one_of_signTwisted hc hc') x) /
+      torusLinearPhase Λ (c' - c) (cexp_sub_eq_one_of_signTwisted hc hc') x := by
+  obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
+  rw [torusLinearPhase_mk, mul_div_assoc, conj_linearPhase_div, hμ₀, hμ₀', mul_assoc,
+    ← linearPhase_add_left, smul_sub, add_sub_cancel]
+
 /-- **The realization of a twisted operator does not depend on the lift of its sign character.**
 Let `c` and `c'` be real linear forms lifting the same sign character `χ`, so that
 `exp (2π i c ω) = exp (2π i c' ω) = (-1) ^ χ ω` on `Λ`, and let the coefficients `ν, μ` and
@@ -485,10 +581,7 @@ Let `c` and `c'` be real linear forms lifting the same sign character `χ`, so t
 `ν' = ν₀ + π i (c' 1 + i c' i)`, `μ' = μ₀ e_(-2c')` on `ℂ`. Then multiplication by the periodic
 phase `e_(c' - c)` (`TauCeti.torusLinearPhase`) intertwines the realizations, for `1 ≤ p < ∞`. -/
 theorem torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv_torusLinearPhase
-    {χ : Λ →+ ZMod 2} {c c' : ℂ →L[ℝ] ℝ}
-    (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ))
-    (hc' : ∀ g, cexp (2 * π * I * c' (Λ.subtype g)) = ((hilbertSign (χ g) : ℤ) : ℂ))
-    {ν₀ μ₀ : ℂ → ℂ} (hν₀ : ∀ z : ℂ, ν z = ν₀ z + π * I * (c 1 + I * c I))
+    (hν₀ : ∀ z : ℂ, ν z = ν₀ z + π * I * (c 1 + I * c I))
     (hμ₀ : ∀ z : ℂ, μ z = μ₀ z * linearPhase (-2 • c) z)
     (hν₀' : ∀ z : ℂ, ν' z = ν₀ z + π * I * (c' 1 + I * c' I))
     (hμ₀' : ∀ z : ℂ, μ' z = μ₀ z * linearPhase (-2 • c') z) (hp : p ≠ ⊤) :
@@ -501,21 +594,10 @@ theorem torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv_torusLinearPhase
           (contMDiff_torusLinearPhase (cexp_sub_eq_one_of_signTwisted hc hc'))
           (torusLinearPhase_ne_zero (cexp_sub_eq_one_of_signTwisted hc hc')) :
           zeroOneSobolevSections A volume p 0 →L[ℝ] _).comp
-        (torusCauchyRiemannSobolevL A hν's hμ's p) := by
-  set hd := cexp_sub_eq_one_of_signTwisted hc hc'
-  refine torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv A hν hμ hν's hμ's _ _
-    (fun x ↦ ?_) (fun x ↦ ?_) hp <;> obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
-  · rw [dbarFunction_torusLinearPhase, mul_div_cancel_right₀ _ (torusLinearPhase_ne_zero hd _),
-      hν₀, hν₀']
-    simp only [sub_apply, ofReal_sub]
-    ring
-  · rw [torusLinearPhase_mk, mul_div_assoc, conj_linearPhase_div, hμ₀, hμ₀', mul_assoc]
-    congr 1
-    simp only [linearPhase_apply, ← Complex.exp_add]
-    congr 1
-    simp only [smul_apply, sub_apply]
-    push_cast
-    ring
+        (torusCauchyRiemannSobolevL A hν's hμ's p) :=
+  torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv A hν hμ hν's hμ's _ _
+    (eq_add_dbarFunction_torusLinearPhase_div hc hc' hν₀ hν₀')
+    (eq_mul_conj_torusLinearPhase_div hc hc' hμ₀ hμ₀') hp
 
 end Phase
 

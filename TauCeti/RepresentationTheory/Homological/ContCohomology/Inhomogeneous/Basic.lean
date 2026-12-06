@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Resolution.Evaluation
-public import TauCeti.Topology.Algebra.Monoid
+import TauCeti.Topology.Constructions.Pi
 
 /-!
 # The complex of continuous inhomogeneous cochains
@@ -78,7 +78,7 @@ noncomputable def continuousInhomogeneousCochainsD
       continuous_toFun := by
         have h₀ : Continuous fun g : Fin (n + 1) → G ↦ (g 0, f (Fin.tail g)) := by fun_prop
         exact (hX.comp h₀).add <| continuous_finsetSum _ fun j _ ↦
-          (f.continuous.comp (continuous_id.finContractNth j)).const_smul
+          (f.continuous.comp (continuous_id.finContractNth continuous_mul j)).const_smul
             ((-1 : ℤ) ^ ((j : ℕ) + 1)) }
   map_add' f f' := by
     ext g

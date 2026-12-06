@@ -50,6 +50,13 @@ induce an equivalence of fibre products `(p, q) ↦ (φ p, ψ q)`
 * `TauCeti.PrincipalBundle.FiberProd.continuous_iff`: a map into the total space is continuous
   exactly when its two components are.
 * `TauCeti.PrincipalBundle.FiberProd.division_mk`: the division map is componentwise.
+* `TauCeti.PrincipalBundle.FiberProd.division_mk_eq_prod_division`,
+  `TauCeti.PrincipalBundle.FiberProd.mk_eq_mk_iff_division_mem_ker` and
+  `TauCeti.PrincipalBundle.FiberProd.mk_surjective_of_surjective`: for maps `φ : R → P` and
+  `ψ : R → Q` from a principal `K`-bundle, equivariant along `ρ : K →* G` and `χ : K →* H`, the
+  pair `r ↦ (φ r, ψ r)` carries divisions to their images under `(ρ, χ) : K →* G × H`; so it
+  identifies two points exactly when their division lies in the kernel of `(ρ, χ)`, and it is
+  onto every fibre when `(ρ, χ)` is onto.
 
 ## References
 
@@ -240,6 +247,54 @@ instance instPrincipalBundle [PrincipalBundle G P] [PrincipalBundle H Q] :
 theorem division_mk [PrincipalBundle G P] [PrincipalBundle H Q] (p p' : P b) (q q' : Q b) :
     division (G × H) (mk p q) (mk p' q') = (division G p p', division H q q') :=
   division_eq_iff.2 (by rw [op_smul_mk, smul_division, smul_division])
+
+section Pair
+
+variable {G H} [PrincipalBundle G P] [PrincipalBundle H Q] {K : Type*} [Group K] {R : B → Type*}
+  [∀ b, MulAction Kᵐᵒᵖ (R b)] {ρ : K →* G} {χ : K →* H} {φ : ∀ b, R b → P b}
+  {ψ : ∀ b, R b → Q b}
+
+/-- **A pair of equivariant maps is onto the fibres of the fibre product** when the pair of
+homomorphisms `(ρ, χ) : K →* G × H` is onto: if `φ : R → P` is equivariant along `ρ : K →* G` and
+`ψ : R → Q` along `χ : K →* H`, every point `(p, q)` over `b` is `(φ r, ψ r)` for some `r` over
+`b`. -/
+theorem mk_surjective_of_surjective [Nonempty (R b)]
+    (hφ : ∀ b (r : R b) (k : K), φ b (op k • r) = op (ρ k) • φ b r)
+    (hψ : ∀ b (r : R b) (k : K), ψ b (op k • r) = op (χ k) • ψ b r)
+    (hsurj : Function.Surjective (ρ.prod χ)) :
+    Function.Surjective fun r : R b ↦ mk (φ b r) (ψ b r) := by
+  intro z
+  obtain ⟨r⟩ := ‹Nonempty (R b)›
+  obtain ⟨k, hk⟩ := hsurj (division (G × H) (mk (φ b r) (ψ b r)) z)
+  refine ⟨op k • r, ?_⟩
+  dsimp only
+  rw [hφ, hψ, ← op_smul_mk, ← MonoidHom.prod_apply, hk, smul_division]
+
+variable [TopologicalSpace K] [TopologicalSpace (TotalSpace K R)] [∀ b, TopologicalSpace (R b)]
+  [FiberBundle K R] [PrincipalBundle K R]
+
+/-- **The division map of a pair of equivariant maps.** If `φ : R → P` is equivariant along
+`ρ : K →* G` and `ψ : R → Q` along `χ : K →* H`, the element of `G × H` carrying
+`(φ r, ψ r)` to `(φ r', ψ r')` is the image under `(ρ, χ)` of the element of `K` carrying `r`
+to `r'`. -/
+theorem division_mk_eq_prod_division (hφ : ∀ b (r : R b) (k : K), φ b (op k • r) = op (ρ k) • φ b r)
+    (hψ : ∀ b (r : R b) (k : K), ψ b (op k • r) = op (χ k) • ψ b r) (r r' : R b) :
+    division (G × H) (mk (φ b r) (ψ b r)) (mk (φ b r') (ψ b r')) =
+      ρ.prod χ (division K r r') := by
+  obtain ⟨k, rfl⟩ : ∃ k : K, op k • r = r' := ⟨division K r r', smul_division r r'⟩
+  simp [hφ, hψ, division_mk]
+
+/-- **Fibres of a pair of equivariant maps.** If `φ : R → P` is equivariant along `ρ : K →* G`
+and `ψ : R → Q` along `χ : K →* H`, two points `r` and `r'` of a fibre of `R` have the same image
+`(φ r, ψ r) = (φ r', ψ r')` exactly when the element of `K` carrying `r` to `r'` lies in the
+kernel of `(ρ, χ) : K →* G × H`. -/
+theorem mk_eq_mk_iff_division_mem_ker
+    (hφ : ∀ b (r : R b) (k : K), φ b (op k • r) = op (ρ k) • φ b r)
+    (hψ : ∀ b (r : R b) (k : K), ψ b (op k • r) = op (χ k) • ψ b r) (r r' : R b) :
+    mk (φ b r) (ψ b r) = mk (φ b r') (ψ b r') ↔ division K r r' ∈ (ρ.prod χ).ker := by
+  rw [MonoidHom.mem_ker, ← division_mk_eq_prod_division hφ hψ, division_eq_iff, op_one, one_smul]
+
+end Pair
 
 end Bundle
 

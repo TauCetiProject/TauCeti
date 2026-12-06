@@ -88,7 +88,7 @@ theorem LinearMap.exists_comp_eq_comp_subtype_comap_range {R M N V : Type*} [Sem
   have he (c : C) : (e c : N) = f c := by simp [e]
   -- The lift is `e⁻¹` after the corestriction `ι.submoduleComap (range f)` of `ι` to `range f`.
   refine ⟨C.subtype ∘ₗ e.symm.toLinearMap ∘ₗ ι.submoduleComap (range f), ext fun φ ↦ ?_⟩
-  simp only [comp_apply, LinearEquiv.coe_coe, Submodule.subtype_apply]
+  simp only [comp_apply, LinearEquiv.coe_toLinearMap, Submodule.subtype_apply]
   calc f (e.symm (ι.submoduleComap (range f) φ))
       = (e (e.symm (ι.submoduleComap (range f) φ)) : N) := (he _).symm
     _ = ι φ := by rw [e.apply_symm_apply, submoduleComap_apply_coe]

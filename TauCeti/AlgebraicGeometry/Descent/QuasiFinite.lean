@@ -53,9 +53,10 @@ theorem exists_isQuasiAffine_baseChange_hom_isIso_saturation [IsAffine S] [IsAff
     [Flat p] [Surjective p] [UniversallyOpen p] [IsSeparated X.hom]
     [LocallyOfFiniteType X.hom] [LocallyQuasiFinite X.hom] (U : X.left.affineOpens) :
     ∃ X₀ : Over S, X₀.left.IsQuasiAffine ∧
-      ∃ f : Hom (baseChange p X₀) (D.restrict (D.saturation U.val)
-        (D.isStable_saturation U.val)), IsIso f.hom :=
-  D.exists_isQuasiAffine_baseChange_hom_isIso_restrict (D.saturation U.val)
-    (D.isStable_saturation U.val) (D.isCompact_saturation U.val U.property.isCompact)
+      ∃ f : Hom (baseChange p X₀) (D.restrict (D.saturation D.isOpenMap_act U.val)
+        (isStable_saturation D.isOpenMap_act U.val)), IsIso f.hom :=
+  D.exists_isQuasiAffine_baseChange_hom_isIso_restrict (D.saturation D.isOpenMap_act U.val)
+    (isStable_saturation D.isOpenMap_act U.val)
+    (isCompact_saturation D.isOpenMap_act U.val U.property.isCompact)
 
 end TauCeti.DescentDatum

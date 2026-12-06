@@ -54,8 +54,6 @@ dilation to itself or to its inverse either is a dilation or exchanges `0` and `
 * `TauCeti.UpperHalfPlane.boundaryLeftHalfPlane g`: the open arc of ideal points to the left of
   `geodesicLine g`, with `coe_mem_boundaryLeftHalfPlane_iff` and
   `infty_mem_boundaryLeftHalfPlane_iff`.
-* `TauCeti.UpperHalfPlane.exists_smul_zero_eq_and_smul_infty_eq`: every ordered pair of distinct
-  ideal points are the endpoints of a geodesic line.
 * `TauCeti.UpperHalfPlane.exists_geodesicLine_zero_eq_and_smul_infty_eq`: a geodesic line from any
   point of `ℍ` to any ideal point.
 * `TauCeti.UpperHalfPlane.dilation_smul_eq_self_iff`: a nontrivial dilation fixes exactly the
@@ -377,19 +375,6 @@ theorem re_geodesicLine_lt {g : PSL(2, ℝ)} {e₀ e₁ : ℝ}
 
 /-! ### Existence and uniqueness from the endpoints -/
 
-/-- Every ordered pair of distinct ideal points are the backward and forward endpoints of a
-geodesic line. -/
-theorem exists_smul_zero_eq_and_smul_infty_eq {ξ η : OnePoint ℝ} (h : ξ ≠ η) :
-    ∃ g : PSL(2, ℝ), g • ((0 : ℝ) : OnePoint ℝ) = ξ ∧ g • (∞ : OnePoint ℝ) = η := by
-  obtain ⟨k, hk⟩ := MulAction.exists_smul_eq PSL(2, ℝ) (∞ : OnePoint ℝ) η
-  have hne : k⁻¹ • ξ ≠ ∞ := by
-    rw [ne_eq, inv_smul_eq_iff, hk]
-    exact h
-  obtain ⟨x, hx⟩ := OnePoint.ne_infty_iff_exists.1 hne
-  refine ⟨k * upperRightHom x, ?_, ?_⟩
-  · rw [mul_smul, upperRightHom_smul_coe, zero_add, hx, smul_inv_smul]
-  · rw [mul_smul, upperRightHom_smul_infty, hk]
-
 /-- An element of `PSL(2, ℝ)` fixing the ideal points `0` and `∞` is a dilation. -/
 theorem exists_eq_dilation_of_smul_zero_of_smul_infty {k : PSL(2, ℝ)}
     (h₀ : k • ((0 : ℝ) : OnePoint ℝ) = ((0 : ℝ) : OnePoint ℝ)) (h₁ : k • (∞ : OnePoint ℝ) = ∞) :
@@ -476,7 +461,7 @@ theorem exists_eq_conj_dilation_of_two_lt_abs_trace {A : SL(2, ℝ)}
       (A : PSL(2, ℝ)) = g * ((dilation s : SL(2, ℝ)) : PSL(2, ℝ)) * g⁻¹ := by
   obtain ⟨ξ, η, hne, hξ, hη⟩ :=
     Matrix.ProjectiveSpecialLinearGroup.exists_ne_smul_eq_self_of_two_lt_abs_trace h
-  obtain ⟨g, rfl, rfl⟩ := exists_smul_zero_eq_and_smul_infty_eq hne
+  obtain ⟨g, rfl, rfl⟩ := OnePoint.exists_psl_smul_zero_infty_eq hne
   obtain ⟨s, hs⟩ := exists_eq_conj_dilation_of_smul_eq_self hξ hη
   refine ⟨g, s, ?_, hs⟩
   rintro rfl
@@ -494,7 +479,8 @@ theorem exists_geodesicLine_zero_eq_and_smul_infty_eq (z : ℍ) (ξ : OnePoint �
       apply UpperHalfPlane.coe_injective
       rw [UpperHalfPlane.coe_vadd, coe_dilation_smul, Real.exp_log w.im_pos, UpperHalfPlane.coe_I]
       apply Complex.ext <;> simp
-    rw [geodesicLine_zero, mul_smul, mul_smul, UpperHalfPlane.pslMk_smul, upperRightHom_smul, hw,
+    rw [geodesicLine_zero, mul_smul, mul_smul, UpperHalfPlane.pslMk_smul,
+        TauCeti.UpperHalfPlane.upperRightHom_smul, hw,
       smul_inv_smul]
   · rw [mul_smul, mul_smul, dilation_smul_infty, upperRightHom_smul_infty, hk]
 
@@ -538,7 +524,8 @@ theorem toPoint_smul_infty (A : ℍ) : toPoint A • (∞ : OnePoint ℝ) = ∞ 
   -- `toPoint A` is the translation by `Re A` after the dilation by `Im A`, by faithfulness
   have h : toPoint A = upperRightHom A.re * ↑(dilation (Real.log A.im)) := by
     refine FaithfulSMul.eq_of_smul_eq_smul fun z ↦ UpperHalfPlane.coe_injective ?_
-    rw [coe_toPoint_smul, mul_smul, UpperHalfPlane.pslMk_smul, upperRightHom_smul,
+    rw [coe_toPoint_smul, mul_smul, UpperHalfPlane.pslMk_smul,
+        TauCeti.UpperHalfPlane.upperRightHom_smul,
       UpperHalfPlane.coe_vadd, coe_dilation_smul, Real.exp_log A.im_pos, add_comm]
   rw [h, mul_smul, dilation_smul_infty, upperRightHom_smul_infty]
 

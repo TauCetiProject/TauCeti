@@ -112,9 +112,10 @@ theorem toAdd_exponentSum_congr (σ : X ≃ Y) (y : freeProP p X) :
       continuous_toFun := continuous_ofAdd.comp
         (continuous_pi fun y ↦ (continuous_apply (σ.symm y)).comp continuous_toAdd) }
   have hΨ : ∀ u, Ψ u = ofAdd (u.toAdd ∘ σ.symm) := fun u ↦ rfl
-  have h : (exponentSum p Y).comp (congr (p := p) σ : freeProP p X →ₜ* freeProP p Y) =
+  have h : (exponentSum p Y).comp (congr (p := p) σ).toContinuousMonoidHom =
       Ψ.comp (exponentSum p X) := hom_ext fun x ↦ by
-    simp only [ContinuousMonoidHom.coe_comp, Function.comp_apply, ContinuousMonoidHom.coe_coe,
+    simp only [ContinuousMonoidHom.coe_comp, Function.comp_apply,
+      ContinuousMulEquiv.coe_toContinuousMonoidHom,
       congr_of, exponentSum_of]
     rw [hΨ, toAdd_ofAdd]
     refine congrArg ofAdd (funext fun y ↦ ?_)
@@ -250,9 +251,10 @@ theorem toAdd_exponentSum_transvection [DecidableEq X] (y : freeProP p X) :
           (continuous_single x).comp h₁
         exact continuous_ofAdd.comp (continuous_toAdd.add h₂) }
   have hΨ : ∀ u, Ψ u = ofAdd (u.toAdd + Pi.single x (a * u.toAdd x₀)) := fun u ↦ rfl
-  have h : (exponentSum p X).comp (transvection x₀ x hx a : freeProP p X →ₜ* freeProP p X) =
+  have h : (exponentSum p X).comp (transvection x₀ x hx a).toContinuousMonoidHom =
       Ψ.comp (exponentSum p X) := hom_ext fun x' ↦ by
-    simp only [ContinuousMonoidHom.coe_comp, Function.comp_apply, ContinuousMonoidHom.coe_coe,
+    simp only [ContinuousMonoidHom.coe_comp, Function.comp_apply,
+      ContinuousMulEquiv.coe_toContinuousMonoidHom,
       exponentSum_of]
     rw [hΨ, toAdd_ofAdd]
     by_cases hx' : x' = x₀
@@ -375,10 +377,11 @@ at `x₀` of the exponent vector by `u` and leaves the other coordinates unchang
 theorem toAdd_exponentSum_dilation [DecidableEq X] (y : freeProP p X) :
     (exponentSum p X (dilation x₀ u y)).toAdd =
       Function.update (exponentSum p X y).toAdd x₀ (u * (exponentSum p X y).toAdd x₀) := by
-  have h : (exponentSum p X).comp (dilation x₀ u : freeProP p X →ₜ* freeProP p X) =
+  have h : (exponentSum p X).comp (dilation x₀ u).toContinuousMonoidHom =
       (ContinuousMonoidHom.scaleCoord x₀ (u : ℤ_[p])).comp (exponentSum p X) :=
     hom_ext fun x ↦ by
-      simp only [ContinuousMonoidHom.coe_comp, Function.comp_apply, ContinuousMonoidHom.coe_coe,
+      simp only [ContinuousMonoidHom.coe_comp, Function.comp_apply,
+      ContinuousMulEquiv.coe_toContinuousMonoidHom,
         exponentSum_of]
       by_cases hx : x = x₀
       · subst hx
@@ -392,7 +395,8 @@ theorem toAdd_exponentSum_dilation [DecidableEq X] (y : freeProP p X) :
         by_cases hk : k = x₀ <;> by_cases hk' : k = x <;>
           simp [ContinuousMonoidHom.toAdd_scaleCoord_apply, hk, hk', hx, Ne.symm hx]
   have h' := congrArg Multiplicative.toAdd (DFunLike.congr_fun h y)
-  simpa only [ContinuousMonoidHom.coe_comp, Function.comp_apply, ContinuousMonoidHom.coe_coe,
+  simpa only [ContinuousMonoidHom.coe_comp, Function.comp_apply,
+      ContinuousMulEquiv.coe_toContinuousMonoidHom,
     ContinuousMonoidHom.toAdd_scaleCoord] using h'
 
 end Dilation
@@ -444,8 +448,8 @@ theorem symplecticTransvection_freeProPGen_one :
   have e : T₂ ((isProP_freeProP p (Fin n)).padicPow (of ⟨3, hn3⟩) c) =
       (isProP_freeProP p (Fin n)).padicPow (T₂ (of ⟨3, hn3⟩)) c :=
     (isProP_freeProP p (Fin n)).map_padicPow (isProP_freeProP p (Fin n))
-      (T₂ : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).toMonoidHom
-      (by exact (T₂ : freeProP p (Fin n) →ₜ* freeProP p (Fin n)).continuous) (of ⟨3, hn3⟩) c
+      T₂.toContinuousMonoidHom.toMonoidHom
+      (by exact T₂.toContinuousMonoidHom.continuous) (of ⟨3, hn3⟩) c
   rw [e, hT₂, transvection_of_of_ne _ _ (Fin.ne_of_val_ne (by norm_num))]
 
 /-- The symplectic transvection pair sends `x₃` to `x₃ x₁^{-c}`. -/

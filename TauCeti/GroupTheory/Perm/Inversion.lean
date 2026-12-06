@@ -13,6 +13,7 @@ public import TauCeti.Data.Finset.Inversions
 public import TauCeti.GroupTheory.Perm.Fin
 
 import TauCeti.Data.Fin.Basic
+import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 
 /-!
 # Signs of permutations, inversions, and signed-sum reindexing

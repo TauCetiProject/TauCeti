@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import Mathlib.RepresentationTheory.Intertwining
 import TauCeti.Algebra.MonoidAlgebra.CosetBasis
-import TauCeti.Algebra.MonoidAlgebra.ProjectiveTrace
+import TauCeti.Algebra.MonoidAlgebra.Projective.Trace
 import TauCeti.NumberTheory.Padics.GroupAlgebra.Projective
 import TauCeti.NumberTheory.Padics.GroupAlgebra.Reduction
 import TauCeti.RepresentationTheory.AsModule

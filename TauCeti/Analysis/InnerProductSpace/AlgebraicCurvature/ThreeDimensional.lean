@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Cone
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Reaction.Basic
 import Mathlib.Analysis.InnerProductSpace.Trace
@@ -63,6 +64,12 @@ All in the namespace `TauCeti.FourTensor`:
   `forall_inner_curvatureEndomorphism_add_inner_pos_iff_forall_ricci_pos_of_antisymm`:
   2-nonnegativity and 2-positivity of the curvature operator in terms of the Ricci contraction.
 * `twoNonnegCurvatureOperatorCone_eq_nonnegRicciCone`: the two cones agree.
+* `IsAlgebraicCurvature.scalar_eq_sectionalFinThree`: the scalar contraction is twice the
+  sum of the three cyclic sectional curvatures.
+* `IsAlgebraicCurvature.sectionalFinThree_reactionTensor_of_ricci_diagonal` and
+  `IsAlgebraicCurvature.ricci_reactionTensor_apply_eq_zero_of_ricci_diagonal_finThree`:
+  the reaction on a Ricci-diagonal basis preserves that diagonality and has cyclic sectional
+  components `2 (λ² + μν)`.
 * `IsAlgebraicCurvature.ricci_reactionTensor_apply_self_of_ricci_apply_self_eq_zero` and
   `IsAlgebraicCurvature.ricci_reactionTensor_apply_self_nonneg_of_ricci_apply_self_eq_zero`:
   Hamilton's formula and inequality for the reaction term at a null vector of the Ricci
@@ -304,5 +311,169 @@ theorem IsAlgebraicCurvature.ricci_reactionTensor_apply_self_nonneg_of_ricci_app
   rw [ricci_apply_self_eq_norm_sq_mul _ e, ← hb,
     hr.ricci_reactionTensor_apply_self_of_ricci_apply_self_eq_zero b hb₀]
   positivity
+
+/-! ### The reaction in a Ricci-diagonal basis -/
+
+omit [FiniteDimensional ℝ V] in
+/-- Continuous linear evaluation on the cyclic coordinate plane opposite basis index `i`. -/
+def sectionalFinThreeCLM (e : OrthonormalBasis (Fin 3) ℝ V) (i : Fin 3) :
+    FourTensor V →L[ℝ] ℝ :=
+  ContinuousMultilinearMap.apply ℝ (fun _ : Fin 4 ↦ V) ℝ
+    ![e (i + 1), e (i + 2), e (i + 1), e (i + 2)]
+
+omit [FiniteDimensional ℝ V] in
+/-- The sectional curvature of the cyclic coordinate plane opposite basis index `i`. -/
+def sectionalFinThree (r : FourTensor V) (e : OrthonormalBasis (Fin 3) ℝ V)
+    (i : Fin 3) : ℝ :=
+  sectionalFinThreeCLM e i r
+
+omit [FiniteDimensional ℝ V] in
+/-- Applying the continuous linear evaluation gives the cyclic sectional curvature. -/
+@[simp] theorem sectionalFinThreeCLM_apply (e : OrthonormalBasis (Fin 3) ℝ V) (i : Fin 3)
+    (r : FourTensor V) : sectionalFinThreeCLM e i r = r.sectionalFinThree e i :=
+  (rfl)
+
+omit [FiniteDimensional ℝ V] in
+/-- Cyclic sectional evaluation sends the zero tensor to zero. -/
+@[simp] theorem sectionalFinThree_zero (e : OrthonormalBasis (Fin 3) ℝ V) (i : Fin 3) :
+    (0 : FourTensor V).sectionalFinThree e i = 0 :=
+  (sectionalFinThreeCLM e i).map_zero
+
+omit [FiniteDimensional ℝ V] in
+/-- Cyclic sectional evaluation preserves addition. -/
+@[simp] theorem sectionalFinThree_add (r s : FourTensor V)
+    (e : OrthonormalBasis (Fin 3) ℝ V) (i : Fin 3) :
+    (r + s).sectionalFinThree e i = r.sectionalFinThree e i + s.sectionalFinThree e i :=
+  (sectionalFinThreeCLM e i).map_add r s
+
+omit [FiniteDimensional ℝ V] in
+/-- Cyclic sectional evaluation preserves negation. -/
+@[simp] theorem sectionalFinThree_neg (r : FourTensor V)
+    (e : OrthonormalBasis (Fin 3) ℝ V) (i : Fin 3) :
+    (-r).sectionalFinThree e i = -r.sectionalFinThree e i :=
+  (sectionalFinThreeCLM e i).map_neg r
+
+omit [FiniteDimensional ℝ V] in
+/-- Cyclic sectional evaluation preserves subtraction. -/
+@[simp] theorem sectionalFinThree_sub (r s : FourTensor V)
+    (e : OrthonormalBasis (Fin 3) ℝ V) (i : Fin 3) :
+    (r - s).sectionalFinThree e i = r.sectionalFinThree e i - s.sectionalFinThree e i :=
+  (sectionalFinThreeCLM e i).map_sub r s
+
+omit [FiniteDimensional ℝ V] in
+/-- Cyclic sectional evaluation commutes with real scalar multiplication. -/
+@[simp] theorem sectionalFinThree_smul (a : ℝ) (r : FourTensor V)
+    (e : OrthonormalBasis (Fin 3) ℝ V) (i : Fin 3) :
+    (a • r).sectionalFinThree e i = a * r.sectionalFinThree e i :=
+  (sectionalFinThreeCLM e i).map_smul a r
+
+omit [FiniteDimensional ℝ V] in
+/-- Evaluate the cyclic coordinate sectional curvature on the two basis vectors. -/
+theorem sectionalFinThree_apply (r : FourTensor V) (e : OrthonormalBasis (Fin 3) ℝ V)
+    (i : Fin 3) :
+    r.sectionalFinThree e i = r ![e (i + 1), e (i + 2), e (i + 1), e (i + 2)] :=
+  (rfl)
+
+omit [FiniteDimensional ℝ V] in
+/-- The cyclic sectional curvature is continuous along a continuous family of tensors. -/
+theorem continuousOn_sectionalFinThree {X : Type*} [TopologicalSpace X] {s : Set X}
+    {R : X → FourTensor V} (hR : ContinuousOn R s)
+    (e : OrthonormalBasis (Fin 3) ℝ V) (i : Fin 3) :
+    ContinuousOn (fun t ↦ (R t).sectionalFinThree e i) s :=
+  (sectionalFinThreeCLM e i).continuous.comp_continuousOn hR
+
+omit [FiniteDimensional ℝ V] in
+/-- The within-set derivative of the cyclic sectional curvature evaluates the tensor derivative
+on the same coordinate plane. -/
+theorem hasDerivWithinAt_sectionalFinThree {R : ℝ → FourTensor V} {R' : FourTensor V}
+    {s : Set ℝ} {t : ℝ} (hR : HasDerivWithinAt R R' s t)
+    (e : OrthonormalBasis (Fin 3) ℝ V) (i : Fin 3) :
+    HasDerivWithinAt (fun q ↦ (R q).sectionalFinThree e i) (R'.sectionalFinThree e i) s t :=
+  (sectionalFinThreeCLM e i).hasFDerivAt.comp_hasDerivWithinAt t hR
+
+/-- Each diagonal Ricci entry in an orthonormal basis of dimension three is the sum of
+its two incident sectional curvatures. -/
+theorem IsAlgebraicCurvature.ricci_apply_self_finThree {r : FourTensor V}
+    (hr : IsAlgebraicCurvature r) (e : OrthonormalBasis (Fin 3) ℝ V) (i : Fin 3) :
+    ricci r (e i) (e i) = r.sectionalFinThree e (i + 1) + r.sectionalFinThree e (i + 2) := by
+  rw [ricci_apply_orthonormalBasis e]
+  fin_cases i <;>
+    simp [sectionalFinThree_apply, Fin.sum_univ_three, hr.isBivectorSymmetric.self_first,
+      hr.swap_first_last (e 1) (e 0) (e 1) (e 0),
+      hr.swap_first_last (e 0) (e 2) (e 0) (e 2),
+      hr.swap_first_last (e 2) (e 1) (e 2) (e 1), add_comm]
+
+/-- The scalar contraction in a three-dimensional orthonormal basis is twice the sum of
+the three cyclic sectional curvatures. -/
+theorem IsAlgebraicCurvature.scalar_eq_sectionalFinThree {r : FourTensor V}
+    (hr : IsAlgebraicCurvature r) (e : OrthonormalBasis (Fin 3) ℝ V) :
+    scalar r = 2 * (r.sectionalFinThree e 0 + r.sectionalFinThree e 1 +
+      r.sectionalFinThree e 2) := by
+  rw [scalar_apply, LinearMap.BilinMap.metricTrace_eq_sum _ e]
+  simp_rw [hr.ricci_apply_self_finThree e]
+  have hsum (i : Fin 3) : (∑ j, r.sectionalFinThree e (j + i)) =
+      ∑ j, r.sectionalFinThree e j :=
+    Equiv.sum_comp (Equiv.addRight i) (r.sectionalFinThree e)
+  rw [Finset.sum_add_distrib, hsum 1, hsum 2, ← two_mul, Fin.sum_univ_three]
+
+/-- In a three-dimensional Ricci-diagonal orthonormal basis, the reaction of the sectional
+curvature of each coordinate plane is twice its square plus twice the product of the other
+two sectional curvatures. -/
+theorem IsAlgebraicCurvature.sectionalFinThree_reactionTensor_of_ricci_diagonal
+    {r : FourTensor V} (hr : IsAlgebraicCurvature r) (e : OrthonormalBasis (Fin 3) ℝ V)
+    (hdiag : ∀ i j : Fin 3, i ≠ j → ricci r (e i) (e j) = 0) (i : Fin 3) :
+    (FourTensor.reactionTensor r).sectionalFinThree e i =
+      2 * (r.sectionalFinThree e i ^ 2 +
+        r.sectionalFinThree e (i + 1) * r.sectionalFinThree e (i + 2)) := by
+  have h := hr.reactionTensor.isBivectorSymmetric
+    |>.inner_curvatureEndomorphism_ιMulti_two_add_one_add_two e i i
+  rw [hr.reactionTensor.isBivectorSymmetric.inner_curvatureEndomorphism_ιMulti,
+    e.inner_eq_ite, ite_eq_left rfl, mul_one,
+    hr.scalar_reactionTensor_of_ricci_diagonal e hdiag, mul_div_cancel_left₀ _ two_ne_zero,
+    hr.ricci_reactionTensor_of_ricci_diagonal e hdiag] at h
+  simp_rw [hr.ricci_apply_self_finThree e] at h
+  rw [sectionalFinThree_apply, h]
+  fin_cases i <;>
+    simp [sectionalFinThree_apply, Fin.sum_univ_three, hr.isBivectorSymmetric.self_first,
+      hr.swap_first_last (e 1) (e 0) (e 1) (e 0),
+      hr.swap_first_last (e 0) (e 2) (e 0) (e 2),
+      hr.swap_first_last (e 2) (e 1) (e 2) (e 1)] <;> ring
+
+private theorem mixed_sectional_eq_zero_of_ricci_diagonal {r : FourTensor V}
+    (hr : IsAlgebraicCurvature r) (e : OrthonormalBasis (Fin 3) ℝ V)
+    (hdiag : ∀ i j : Fin 3, i ≠ j → ricci r (e i) (e j) = 0)
+    (p i j : Fin 3) (hij : i ≠ j) : r ![e p, e i, e p, e j] = 0 := by
+  rcases eq_or_ne p i with rfl | hpi
+  · exact hr.isBivectorSymmetric.self_first _ _ _
+  rcases eq_or_ne p j with rfl | hpj
+  · exact hr.isBivectorSymmetric.self_last _ _ _
+  have hcross (i j : Fin 3) (hij : i ≠ j) :
+      r ![e (i + 1), e (i + 2), e (j + 1), e (j + 2)] = 0 := by
+    have h := hr.isBivectorSymmetric.inner_curvatureEndomorphism_ιMulti_two_add_one_add_two e i j
+    rw [hr.isBivectorSymmetric.inner_curvatureEndomorphism_ιMulti, e.inner_eq_ite,
+      ite_eq_right hij, hdiag i j hij, mul_zero, sub_zero] at h
+    exact h
+  -- For distinct indices exactly one of the two pairs reverses its cyclic orientation.
+  have halign : r ![e p, e i, e p, e j] =
+      -r ![e (j + 1), e (j + 2), e (i + 1), e (i + 2)] := by
+    fin_cases p <;> fin_cases i <;> fin_cases j <;>
+      first
+      | exact (hpi rfl).elim
+      | exact (hpj rfl).elim
+      | exact (hij rfl).elim
+      | exact hr.antisymm_first ..
+      | exact hr.antisymm_last ..
+  rw [halign, hcross j i hij.symm, neg_zero]
+
+/-- A diagonal Ricci contraction in a three-dimensional orthonormal basis remains diagonal
+under the reaction polynomial. -/
+theorem IsAlgebraicCurvature.ricci_reactionTensor_apply_eq_zero_of_ricci_diagonal_finThree
+    {r : FourTensor V} (hr : IsAlgebraicCurvature r) (e : OrthonormalBasis (Fin 3) ℝ V)
+    (hdiag : ∀ i j : Fin 3, i ≠ j → ricci r (e i) (e j) = 0)
+    (i j : Fin 3) (hij : i ≠ j) :
+    ricci (FourTensor.reactionTensor r) (e i) (e j) = 0 := by
+  rw [hr.ricci_reactionTensor_of_ricci_diagonal e hdiag]
+  simp only [mixed_sectional_eq_zero_of_ricci_diagonal hr e hdiag _ i j hij,
+    mul_zero, Finset.sum_const_zero]
 
 end TauCeti.FourTensor

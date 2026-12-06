@@ -9,6 +9,7 @@ public import Mathlib.Data.Int.Interval
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.Minor
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
@@ -38,11 +39,14 @@ the decreasing values of `w`, then `b` maps the coordinates of every `S_t` into 
 `m_w(b x) = m_w(b) · m_w(x)` when `b` is block upper triangular for increasing `w`
 (`Matrix.BlockTriangular.principalMinorProd_mul_left`). If `b` is triangular for an injective
 ranking of the indices, then `m_w(b) = ∏_a b_aa ^ w_a`
-(`Matrix.BlockTriangular.principalMinorProd_eq_prod_zpow`).
+(`Matrix.BlockTriangular.principalMinorProd_eq_diagChar`).
 
 ## Main definitions
 
 * `Matrix.principalMinorProd g w`: the product of principal minors of weight `w`.
+* `Matrix.diagChar w b`: the diagonal character of a weight, `∏ a, b a a ^ w a`; by
+  `Matrix.BlockTriangular.principalMinorProd_eq_diagChar` it is the value of `m_w` on a matrix
+  triangular for an injective ranking with nonzero diagonal entries.
 
 ## Main results
 
@@ -54,7 +58,7 @@ ranking of the indices, then `m_w(b) = ∏_a b_aa ^ w_a`
   `Matrix.BlockTriangular.principalMinorProd_mul_left`: equivariance under block triangular
   matrices.
 * `Matrix.principalMinorProd_eq_prod_zpow_of_principalMinor_eq_prod`,
-  `Matrix.principalMinorProd_diagonal`, `Matrix.BlockTriangular.principalMinorProd_eq_prod_zpow`:
+  `Matrix.principalMinorProd_diagonal`, `Matrix.BlockTriangular.principalMinorProd_eq_diagChar`:
   the value `∏_a d_a ^ w_a` on matrices whose principal minors are the products of the nonzero
   numbers `d_a`, such as diagonal and triangular matrices.
 * `Matrix.principalMinorProd_zero`, `Matrix.principalMinorProd_one`,
@@ -62,6 +66,10 @@ ranking of the indices, then `m_w(b) = ∏_a b_aa ^ w_a`
   `Matrix.principalMinorProd_transpose`, `Matrix.principalMinorProd_map`: the weight zero, the
   identity matrix, constant weights (`m_k(g) = det(g)^k`), scalar multiples, transposition and
   field homomorphisms.
+* `Matrix.principalMinorProd_eq_one_of_eq_one_of_ne_zero`,
+  `Matrix.principalMinorProd_mul_of_eq_one_of_ne_zero`: an invertible matrix equal to the
+  identity on all nonzero-weight rows has `m_w(x) = 1`, and if it is also block triangular for `w`,
+  left multiplication by `x` preserves `m_w`.
 
 ## References
 
@@ -69,8 +77,13 @@ ranking of the indices, then `m_w(b) = ∏_a b_aa ^ w_a`
   253–311.
 * The shorter formal proof of the Riemann hypothesis for Dirichlet `L`-functions,
   <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
-  (Apache 2.0): the definition here follows `New.weightMinors` in
-  `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`.
+  (Apache 2.0, Copyright 2026 Anthropic, PBC): the definition here follows `New.weightMinors`,
+  `Matrix.diagChar` follows `New.diagChar` in `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`,
+  and `Matrix.principalMinorProd_eq_one_of_eq_one_of_ne_zero` /
+  `Matrix.principalMinorProd_mul_of_eq_one_of_ne_zero` are adapted from
+  `New.DiscreteSeries.principalMinor_eq_ite_det` and
+  `New.DiscreteSeries.weightMinors_mul_eq_of_zero_weight_block` in
+  `src/New/Appendix/DiscreteSeries/Localization.lean`.
 -/
 
 public section
@@ -210,11 +223,51 @@ theorem principalMinorProd_diagonal {d : ι → K} (hd : ∀ a, d a ≠ 0) (w : 
     (diagonal d).principalMinorProd w = ∏ a, d a ^ w a :=
   principalMinorProd_eq_prod_zpow_of_principalMinor_eq_prod hd (principalMinor_diagonal d) w
 
+section DiagChar
+
+variable {L : Type*} [DivisionCommMonoid L]
+
+omit [DecidableEq ι] in
+/-- The **diagonal character** of a weight `w : ι → ℤ` at a square matrix `b`: the
+product over `i` of the diagonal entries `b i i` raised to the powers `w i`. For a general
+matrix `b` this is only the product of the diagonal powers — in particular it is not
+multiplicative in `b`. It becomes a transformation factor under the hypotheses of
+`TauCeti.IsKDominant.principalMinorProd_mul_right`: for a `K`-dominant weight `w`, an
+injective ordering `o`, and a matrix `b` block diagonal for `ε` and triangular for `o` with
+nonzero diagonal entries, `m_w (x * b) = m_w x * diagChar w b`. -/
+noncomputable def diagChar (w : ι → ℤ) (b : Matrix ι ι L) : L := ∏ i : ι, b i i ^ w i
+
+omit [DecidableEq ι] in
+/-- Definitional unfolding of `Matrix.diagChar`. -/
+theorem diagChar_def (w : ι → ℤ) (b : Matrix ι ι L) :
+    diagChar w b = ∏ i : ι, b i i ^ w i := (rfl)
+
+omit [DecidableEq ι] in
+/-- The diagonal character of the zero weight is `1`. -/
+@[simp]
+theorem diagChar_zero (b : Matrix ι ι L) : diagChar (0 : ι → ℤ) b = 1 := by
+  simp [diagChar]
+
+end DiagChar
+
+section DiagCharOne
+
+variable {L : Type*} [DivisionCommMonoid L] [Zero L]
+
+/-- The diagonal character of the identity matrix is `1`. (The `Zero L` hypothesis is
+what the identity matrix itself is built from: its off-diagonal entries are `0`.) -/
+@[simp]
+theorem diagChar_one (w : ι → ℤ) : diagChar w (1 : Matrix ι ι L) = 1 := by
+  simp [diagChar]
+
+end DiagCharOne
+
 /-- The product of principal minors of weight `w` of a matrix that is triangular for an injective
-ranking of the indices, with nonzero diagonal entries, is `∏_a b_aa ^ w_a`. -/
-theorem BlockTriangular.principalMinorProd_eq_prod_zpow {α : Type*} [LinearOrder α]
+ranking of the indices, with nonzero diagonal entries, is the diagonal character
+`Matrix.diagChar w b`. -/
+theorem BlockTriangular.principalMinorProd_eq_diagChar {α : Type*} [LinearOrder α]
     {b : Matrix ι ι K} {o : ι → α} (hb : b.BlockTriangular o) (ho : Function.Injective o)
-    (hd : ∀ a, b a a ≠ 0) (w : ι → ℤ) : b.principalMinorProd w = ∏ a, b a a ^ w a :=
+    (hd : ∀ a, b a a ≠ 0) (w : ι → ℤ) : b.principalMinorProd w = diagChar w b :=
   principalMinorProd_eq_prod_zpow_of_principalMinor_eq_prod hd (hb.principalMinor_eq_prod_diag ho) w
 
 /-- For singular `g` and a nonzero weight, the window of `Matrix.principalMinorProd` contains
@@ -234,7 +287,7 @@ theorem principalMinorProd_const (g : Matrix ι ι K) (k : ℤ) :
     rcases eq_or_ne k 0 with rfl | hk
     · exact (principalMinorProd_zero g).trans (zpow_zero _).symm
     obtain ⟨a⟩ : Nonempty ι := not_isEmpty_iff.mp fun _ ↦ one_ne_zero (det_isEmpty.symm.trans hg)
-    rw [principalMinorProd_eq_zero_of_det_eq_zero hg (a := a) hk, hg, zero_zpow k hk]
+    rw [principalMinorProd_eq_zero_of_det_eq_zero hg (a := a) hk, hg, _root_.zero_zpow k hk]
   rw [principalMinorProd_eq_prod_Ioc hg (N := k.natAbs) fun _ ↦ le_rfl,
     ← prod_Ioc_ite_div_ite_eq_zpow hg le_rfl]
   refine prod_congr rfl fun t _ ↦ ?_
@@ -249,5 +302,72 @@ theorem principalMinorProd_smul {c : K} (hc : c ≠ 0) (g : Matrix ι ι K) (w :
     (c • g).principalMinorProd w = c ^ (∑ a, w a) * g.principalMinorProd w := by
   rw [smul_eq_diagonal_mul, (blockTriangular_diagonal _).principalMinorProd_mul_left,
     principalMinorProd_diagonal fun _ ↦ hc, prod_zpow_eq_zpow_sum_of_isUnit _ hc.isUnit]
+
+/-- An invertible matrix that agrees with the identity on every row `i` with `w i ≠ 0` has
+`m_w(x) = 1`: its superlevel principal minor on `{a | t ≤ w a}` is `det x` for `t ≤ 0` and `1`
+for `t > 0`. -/
+theorem principalMinorProd_eq_one_of_eq_one_of_ne_zero {x : Matrix ι ι K} (hx_det : x.det ≠ 0)
+    {w : ι → ℤ} (hx : ∀ i j : ι, w i ≠ 0 → x i j = (1 : Matrix ι ι K) i j) :
+    x.principalMinorProd w = 1 := by
+  rw [principalMinorProd_def]
+  refine prod_eq_one fun t _ ↦ ?_
+  set s : Finset ι := univ.filter fun a ↦ t ≤ w a
+  have hs : ∀ i, w i = 0 → (i ∈ s ↔ t ≤ 0) := fun i hi ↦ by simp [s, hi]
+  clear_value s
+  by_cases ht : t ≤ 0
+  · have hcol : ∀ k ∉ Set.range (Function.Embedding.subtype (· ∈ s)), ∀ i,
+        xᵀ i k = (1 : Matrix ι ι K) i k := fun k hk i ↦ by
+      rw [← transpose_one, transpose_apply, transpose_apply]
+      exact hx k i fun h0 ↦ hk ⟨⟨k, (hs k h0).2 ht⟩, rfl⟩
+    rw [ite_eq_left ht, div_eq_one_iff_eq hx_det, ← det_transpose,
+      det_eq_det_submatrix_of_col_eq_one xᵀ _ hcol, principalMinor_def, ← transpose_submatrix,
+      det_transpose, Function.Embedding.coe_subtype]
+  · rw [ite_eq_right ht, div_one]
+    have h1 : x.submatrix (Subtype.val : s → ι) (Subtype.val : s → ι) = 1 := by
+      ext ⟨i, hi⟩ ⟨j, hj⟩
+      simp [hx i j fun h0 ↦ ht ((hs i h0).1 hi), Matrix.one_apply, Subtype.ext_iff]
+    rw [principalMinor_def, h1, det_one]
+
+/-- Left multiplication by an invertible matrix `x` that is block triangular for `w` and agrees
+with the identity on all nonzero-weight rows preserves `m_w`. -/
+theorem principalMinorProd_mul_of_eq_one_of_ne_zero {x : Matrix ι ι K} (hx_det : x.det ≠ 0)
+    {w : ι → ℤ} (hx_tri : x.BlockTriangular w)
+    (hx : ∀ i j : ι, w i ≠ 0 → x i j = (1 : Matrix ι ι K) i j) (y : Matrix ι ι K) :
+    (x * y).principalMinorProd w = y.principalMinorProd w := by
+  rw [hx_tri.principalMinorProd_mul_left, principalMinorProd_eq_one_of_eq_one_of_ne_zero hx_det hx,
+    one_mul]
+
+section DiagCharAdd
+
+variable {L : Type*} [CommGroupWithZero L]
+
+omit [DecidableEq ι] in
+/-- The diagonal character is additive in the weight, at a matrix with nonzero diagonal
+entries: the `ℤ`-powers of each diagonal entry multiply. (The nonvanishing is needed:
+for a zero diagonal entry and weights `1, -1` the two sides are `0 ^ 0 = 1` and
+`0 ^ 1 * 0 ^ (-1) = 0`.) -/
+theorem diagChar_add {w w' : ι → ℤ} {b : Matrix ι ι L} (hd : ∀ i, b i i ≠ 0) :
+    diagChar (w + w') b = diagChar w b * diagChar w' b := by
+  simp only [diagChar_def, Pi.add_apply, ← Finset.prod_mul_distrib]
+  exact Finset.prod_congr rfl fun i _ ↦ zpow_add₀ (hd i) _ _
+
+end DiagCharAdd
+
+section DiagCharMul
+
+variable {L : Type*} [Semifield L]
+
+omit [DecidableEq ι] in
+/-- The diagonal character is multiplicative on triangular products: for `b, c` block
+triangular for an injective ranking `o`, the diagonal entries of `b * c` are the products
+of the diagonal entries, so the transformation factors multiply. -/
+theorem BlockTriangular.diagChar_mul {α : Type*} [LinearOrder α] {b c : Matrix ι ι L}
+    {o : ι → α} (hb : b.BlockTriangular o) (hc : c.BlockTriangular o)
+    (ho : Function.Injective o) (w : ι → ℤ) :
+    diagChar w (b * c) = diagChar w b * diagChar w c := by
+  simp only [diagChar_def, ← Finset.prod_mul_distrib, ← mul_zpow]
+  exact Finset.prod_congr rfl fun i _ ↦ by rw [hb.mul_apply_self hc ho i]
+
+end DiagCharMul
 
 end Matrix

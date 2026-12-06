@@ -45,7 +45,10 @@ Conversely, for all `1 ≤ p, q ≤ ∞`, properly supported scalar operators of
 `B^{s + m}_{p,q}` locally to `B^s_{p,q}`
 (`Distribution.memBesov_cutoffTempered_quantizeDistribution`), and even point by point: if `T` is
 `B^s_{p,q}` near `x`, then `Op(a) T` is `B^{s - m}_{p,q}` near `x`
-(`TauCeti.Symbol.isLocallyMemBesovAt_quantizeDistribution`), since `Op(a)` is pseudolocal. The same
+(`TauCeti.Symbol.isLocallyMemBesovAt_quantizeDistribution`), since `Op(a)` is pseudolocal. For a
+system this holds entry by entry: if every component of `T` is `B^s_{p,q}` near `x`, then so is
+every component of `Op(a) T` at the order `s - m`
+(`TauCeti.Symbol.isLocallyMemBesovAt_mapCLM_quantizeDistribution`). The same
 holds for the transpose `φ ↦ T (Re (Op(a) φ))`
 (`TauCeti.Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isLocallyMemBesovAt`),
 which is how operators between bundles over a manifold act on distributional sections.
@@ -62,7 +65,8 @@ For `p = q = ∞` these are the local mapping and regularity theorems on the Hö
 for properly supported elliptic systems of integer order acting on distributions, through the
 local identification `Distribution.isLocallyMemBesovAt_iff_isLocallyCkHolderAt`. Conversely,
 `Op(a)` maps `C^{l,α}` locally to `C^{k,α}`, point by point: if `T` is `C^{l,α}` near `x`, then
-`Op(a) T` is `C^{k,α}` near `x` (`Distribution.isLocallyCkHolderAt_quantizeDistribution`).
+`Op(a) T` is `C^{k,α}` near `x` (`Distribution.isLocallyCkHolderAt_quantizeDistribution`, and
+for systems `Distribution.isLocallyCkHolderAt_mapCLM_quantizeDistribution`).
 
 ## The argument
 
@@ -251,28 +255,16 @@ order `m` and kernel supported within distance `R` of the diagonal, and the dist
 assumed: `Op(a)` is pseudolocal (`TauCeti.Symbol.singularSupport_quantizeDistribution_subset`). -/
 theorem Symbol.isLocallyMemBesovAt_quantizeDistribution {a : Symbol n ℂ ℂ m}
     (ha : a.HasNearDiagonalKernel R) (h : T.IsLocallyMemBesovAt φ s p q x) :
-    (quantizeDistribution ha T).IsLocallyMemBesovAt φ (s - m) p q x := by
-  obtain ⟨χ, V, hV, hxV, hV1, hχs⟩ := TestFunction.exists_eqOn_one_tsupport_subset (n := ⊤)
-    (𝕜 := ℂ) (Ω := ⊤) ((Distribution.isOpen_setOf_isLocallyMemBesovAt φ s p q T).mem_nhds h) trivial
-  set D := toDistribution ⊤ (T.cutoffTempered χ)
-  -- The cut-off `χ T` lies in `B^s_{p,q}`, so `Op(a) (χ T)` is `B^{s - m}_{p,q}` near `x`.
-  have hD (y : CoordinateSpace n) : D.IsLocallyMemBesovAt φ (s - m + m) p q y := by
-    rw [sub_add_cancel]
-    exact (Distribution.memBesov_cutoffTempered_of_forall_isLocallyMemBesovAt fun z hz ↦ hχs hz
-      ).isLocallyMemBesovAt_toDistribution trivial
-  obtain ⟨ψ, hψ1, -⟩ := TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤)
-    (Ω := (⊤ : Opens (CoordinateSpace n))) (isCompact_singleton (x := x)) isOpen_univ
-    (subset_univ _) (by simp)
-  rw [nhdsSet_singleton] at hψ1
-  have hOpD := Distribution.isLocallyMemBesovAt_iff_exists_memBesov_cutoffTempered.2
-    ⟨ψ, hψ1, Distribution.memBesov_cutoffTempered_quantizeDistribution ha fun y _ ↦ hD y⟩
-  -- `T - χ T` vanishes near `x`, so `Op(a) (T - χ T)` is smooth near `x`.
-  have hxs : x ∉ (quantizeDistribution ha (T - D)).singularSupport := fun hx ↦
-    ((T.isVanishingOn_sub_toDistribution_cutoffTempered fun y hy ↦ hV1 hy).disjoint_dsupport
-      hV).ne_of_mem hxV ((T - D).singularSupport_subset_dsupport
-        (singularSupport_quantizeDistribution_subset ha _ hx)) rfl
-  rw [← add_sub_cancel D T, map_add]
-  exact hOpD.add (Distribution.isLocallyMemBesovAt_of_notMem_singularSupport trivial hxs)
+    (quantizeDistribution ha T).IsLocallyMemBesovAt φ (s - m) p q x :=
+  quantizeDistribution_of_forall_cutoffTempered ha (fun _ _ ↦ .add)
+    (fun _ ↦ Distribution.isLocallyMemBesovAt_of_notMem_singularSupport trivial)
+    (Distribution.isOpen_setOf_isLocallyMemBesovAt φ s p q T) h fun χ hχ ↦
+      -- The cut-off `χ T` lies in `B^s_{p,q}`, so `Op(a) (χ T)` is `B^{s - m}_{p,q}` everywhere.
+      Distribution.isLocallyMemBesovAt_iff.2 ⟨univ, Filter.univ_mem, fun _ _ ↦ trivial, fun _ _ ↦
+        Distribution.memBesov_cutoffTempered_quantizeDistribution ha fun _ _ ↦ by
+          rw [sub_add_cancel]
+          exact (Distribution.memBesov_cutoffTempered_of_forall_isLocallyMemBesovAt
+            fun _ hz ↦ hχ hz).isLocallyMemBesovAt_toDistribution trivial⟩
 
 /-- **The transpose of a properly supported operator shifts local Besov regularity.** Let `T` be a
 distribution on `ℝⁿ` and `a` a scalar symbol of order `m` whose quantization has kernel supported
@@ -290,10 +282,11 @@ theorem Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isLocallyMe
       ∀ (φ : ContDiffBump (0 : CoordinateSpace n)) (s : ℝ) (p q : ℝ≥0∞) [Fact (1 ≤ p)]
         [Fact (1 ≤ q)] (x : CoordinateSpace n), T.IsLocallyMemBesovAt φ s p q x →
           D.IsLocallyMemBesovAt φ (s - m) p q x :=
-  ⟨_, smul_add_apply_eq_re_quantizeTestFunctionCLM ha T, fun _ _ _ _ _ _ _ h ↦
-    ((isLocallyMemBesovAt_quantizeDistribution _ h).add
-      (Distribution.isLocallyMemBesovAt_conj_iff.2 (isLocallyMemBesovAt_quantizeDistribution _
-        (Distribution.isLocallyMemBesovAt_conj_iff.2 h)))).smul _⟩
+  let ⟨D, hD, h⟩ := exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_imp ha T
+  ⟨D, hD, fun φ s p q _ _ x hT ↦ h (P := (·.IsLocallyMemBesovAt φ s p q x))
+    (Q := (·.IsLocallyMemBesovAt φ (s - m) p q x)) (isLocallyMemBesovAt_quantizeDistribution ·)
+    Distribution.isLocallyMemBesovAt_conj_iff.2 Distribution.isLocallyMemBesovAt_conj_iff.2 .add
+    (fun c _ h ↦ h.smul c) hT⟩
 
 variable {k l : ℕ} {α : ℝ≥0}
 
@@ -325,6 +318,24 @@ section Vector
 variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
   [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ W]
   {T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)}
+
+/-- **Properly supported systems shift local Besov regularity at each point.** Let `a` be a symbol
+of order `m` with values in `V →L[ℂ] W`, for finite-dimensional complex inner product spaces `V`
+and `W`, whose quantization has kernel supported within distance `R` of the diagonal. If every
+component `ℓ ∘ T` of a `V`-valued distribution `T` is `B^s_{p,q}` near `x`, then every component
+`ℓ ∘ Op(a) T` of `Op(a) T` is `B^{s - m}_{p,q}` near `x`. For `p = q = ∞` this is the order shift
+on the Hölder–Zygmund scale. -/
+theorem Symbol.isLocallyMemBesovAt_mapCLM_quantizeDistribution {a : Symbol n V W m}
+    (ha : a.HasNearDiagonalKernel R)
+    (h : ∀ ℓ : V →L[ℂ] ℂ,
+      (Distribution.mapCLM (ℓ.restrictScalars ℝ) T).IsLocallyMemBesovAt φ s p q x)
+    (ℓ : W →L[ℂ] ℂ) :
+    (Distribution.mapCLM (ℓ.restrictScalars ℝ)
+      (quantizeDistribution ha T)).IsLocallyMemBesovAt φ (s - m) p q x := by
+  -- Each component of `Op(a) T` is a sum of scalar operators applied to components of `T`.
+  rw [mapCLM_quantizeDistribution_eq_sum ha (Module.finBasis ℂ V) ℓ]
+  exact Distribution.IsLocallyMemBesovAt.sum (mem_univ x) fun j _ ↦
+    isLocallyMemBesovAt_quantizeDistribution _ (h _)
 
 /-- **Local Besov regularity for systems elliptic above a radius.** If the matrix-valued symbol `a`
 is elliptic above some radius and `Op(a)` has kernel supported within distance `R` of the diagonal,
@@ -399,6 +410,25 @@ theorem isLocallyCkHolderAt_quantizeDistribution (ha : a.HasNearDiagonalKernel R
     (h : T.IsLocallyCkHolderAt l α x) :
     (quantizeDistribution ha T).IsLocallyCkHolderAt k α x := by
   have hB := Symbol.isLocallyMemBesovAt_quantizeDistribution ha (h.isLocallyMemBesovAt default)
+  rw [← hkl, add_right_comm, add_sub_cancel_right] at hB
+  exact hB.isLocallyCkHolderAt hα0 hα1
+
+/-- **Properly supported systems map `C^{l,α}` locally to `C^{k,α}`.** Let `a` be a symbol of order
+`m` with values in `V →L[ℂ] W`, for finite-dimensional complex inner product spaces `V` and `W`,
+whose quantization has kernel supported within distance `R` of the diagonal, and let `0 < α < 1`
+and `k + m = l` for natural numbers `k` and `l`. If every component `ℓ ∘ T` of a `V`-valued
+distribution `T` is a `C^{l,α}` function near `x`, then every component `ℓ ∘ Op(a) T` of `Op(a) T`
+is a `C^{k,α}` function near `x`. -/
+theorem isLocallyCkHolderAt_mapCLM_quantizeDistribution {V W : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℂ V] [FiniteDimensional ℂ V] [NormedAddCommGroup W] [InnerProductSpace ℂ W]
+    [FiniteDimensional ℂ W] {a : Symbol n V W m} (ha : a.HasNearDiagonalKernel R) {k l : ℕ}
+    {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1) (hkl : (k : ℝ) + m = l)
+    {T : 𝓓'((⊤ : Opens (CoordinateSpace n)), V)} {x : CoordinateSpace n}
+    (h : ∀ ℓ : V →L[ℂ] ℂ, (mapCLM (ℓ.restrictScalars ℝ) T).IsLocallyCkHolderAt l α x)
+    (ℓ : W →L[ℂ] ℂ) :
+    (mapCLM (ℓ.restrictScalars ℝ) (quantizeDistribution ha T)).IsLocallyCkHolderAt k α x := by
+  have hB := Symbol.isLocallyMemBesovAt_mapCLM_quantizeDistribution ha
+    (fun ℓ' ↦ (h ℓ').isLocallyMemBesovAt default) ℓ (p := ∞) (q := ∞)
   rw [← hkl, add_right_comm, add_sub_cancel_right] at hB
   exact hB.isLocallyCkHolderAt hα0 hα1
 

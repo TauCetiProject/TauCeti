@@ -87,7 +87,7 @@ theorem isSemisimpleRepresentation_of_continuous (ρ : Representation 𝕜 G V)
   let q : Subrepresentation ρ :=
     { toSubmodule := (he.orthogonalSubrepresentation S).toSubmodule.comap (T' : V →ₗ[𝕜] _)
       apply_mem_toSubmodule g v hv := by
-        simp only [Submodule.mem_comap, LinearEquiv.coe_coe] at hv ⊢
+        simp only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap] at hv ⊢
         rw [← hT']
         exact (he.orthogonalSubrepresentation S).apply_mem_toSubmodule g hv }
   refine ⟨q, Subrepresentation.isCompl_toSubmodule.mp ?_⟩

@@ -465,6 +465,13 @@ theorem conleyZehnderIndex_trans {A B C : GLSymplectic n ℝ} (γ₁ : Path A B)
   rw [conleyZehnderIndex, Path.map_trans, Matrix.UnitaryGroup.maslovIndex_trans, conleyZehnderIndex,
     conleyZehnderIndex, neg_add]
 
+/-- Casting a path along equalities of its endpoints does not change its Conley–Zehnder index. -/
+@[simp]
+theorem conleyZehnderIndex_cast {A B A' B' : GLSymplectic n ℝ} (γ : Path A B) (hA : A' = A)
+    (hB : B' = B) : conleyZehnderIndex (γ.cast hA hB) = conleyZehnderIndex γ := by
+  subst hA hB
+  rw [Path.cast_rfl_rfl]
+
 /-- Reversing a path negates its Conley–Zehnder index. -/
 @[simp]
 theorem conleyZehnderIndex_symm {A B : GLSymplectic n ℝ} (γ : Path A B) :

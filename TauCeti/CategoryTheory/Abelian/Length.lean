@@ -9,8 +9,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.Data.ENat.Monoid
 public import TauCeti.CategoryTheory.Subobject.Length
-import Mathlib.CategoryTheory.Abelian.Exact
-import TauCeti.CategoryTheory.Abelian.SubquotientPresentation
+import TauCeti.Algebra.Homology.ShortComplex.SubquotientPresentation
 import TauCeti.CategoryTheory.Abelian.Subobject.Modular
 import TauCeti.Order.ModularLattice.Basic
 
@@ -41,10 +40,11 @@ uses.
 
 ## Implementation notes
 
-For a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` with `a` the subobject of `X₂` represented by
-`X₁ ⟶ X₂`, the subobjects of `X₁` are the subobjects of `X₂` below `a`
-(`CategoryTheory.Subobject.subobjectOrderIso`) and, by the correspondence theorem, those of `X₃`
-are the subobjects of `X₂` above `a` (`TauCeti.SubquotientPresentation.orderIso`). Additivity is
+For a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` with `a` the kernel of `X₂ ⟶ X₃`, the
+subobjects of `X₁` are the subobjects of `X₂` below `a`
+(`CategoryTheory.ShortComplex.ShortExact.subobjectIicOrderIso`) and, by the correspondence
+theorem, those of `X₃` are the subobjects of `X₂` above `a`
+(`CategoryTheory.ShortComplex.ShortExact.subobjectIciOrderIso`). Additivity is
 then the additivity of Krull dimension in the modular lattice `Subobject X₂`
 (`Order.krullDim_eq_krullDim_Iic_add_krullDim_Ici`). Images are Mathlib's
 `CategoryTheory.Limits.image`, with `Limits.factorThruImage f` an epimorphism and
@@ -74,22 +74,11 @@ variable [Abelian C] {X Y : C}
 `length X₂ = length X₁ + length X₃`. -/
 theorem length_eq_add_of_shortExact {S : ShortComplex C} (hS : S.ShortExact) :
     length S.X₂ = length S.X₁ + length S.X₃ := by
-  have := hS.mono_f
-  have := hS.epi_g
-  have hker : kernelSubobject S.g = Subobject.mk S.f := by
-    rw [← imageSubobject_mono]
-    exact (S.exact_iff_image_eq_kernel.1 hS.exact).symm
-  -- `X₃` is presented inside `X₂` by the subobjects `mk S.f ≤ ⊤`, with projection `S.g`.
-  let P := TauCeti.SubquotientPresentation.ofEpi (le_top : Subobject.mk S.f ≤ ⊤)
-    ((⊤ : Subobject S.X₂).arrow ≫ S.g)
-    (by rw [← Subobject.pullback_bot, Subobject.pullback_comp, Subobject.pullback_bot, hker])
   refine WithBot.coe_injective ?_
   rw [WithBot.coe_add, coe_length, coe_length, coe_length,
-    Order.krullDim_eq_krullDim_Iic_add_krullDim_Ici (Subobject.mk S.f),
-    Order.krullDim_eq_of_orderIso ((Subobject.mapIsoToOrderIso
-      (Subobject.underlyingIso S.f).symm).trans (Subobject.subobjectOrderIso _)),
-    Order.krullDim_eq_of_orderIso (P.orderIso.trans (Set.orderIsoOfEq _ _ Set.Icc_top))]
-  rfl
+    Order.krullDim_eq_krullDim_Iic_add_krullDim_Ici (kernelSubobject S.g),
+    Order.krullDim_eq_of_orderIso hS.subobjectIicOrderIso,
+    Order.krullDim_eq_of_orderIso hS.subobjectIciOrderIso]
 
 /-- The target of a monomorphism is as long as its source plus its cokernel. -/
 theorem length_eq_add_length_cokernel (f : X ⟶ Y) [Mono f] :

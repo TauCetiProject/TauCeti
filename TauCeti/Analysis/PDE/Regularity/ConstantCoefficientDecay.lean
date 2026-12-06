@@ -17,7 +17,9 @@ import TauCeti.Analysis.Sobolev.W1p.Restriction
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.InnerProduct
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # Decay estimates for elliptic equations with constant coefficients
@@ -89,6 +91,8 @@ classically, whose gradient is the weak gradient almost everywhere
   exponent `n + 2`.
 * `TauCeti.PDE.setIntegral_ball_norm_gradient_sq_le_of_forall_energyFormH1_eq_zero`: decay of the
   `L²` mass of the weak gradient of a weak solution in `H¹(Ω)`, with exponent `n`.
+* `TauCeti.PDE.setAverage_ball_norm_gradient_sq_le_of_forall_energyFormH1_eq_zero`: the same decay
+  of the `L²` mass in averaged form, `⨍_{B_ρ} ‖∇u‖² ≤ C ⨍_{B_R} ‖∇u‖²` for `ρ ≤ R`.
 * `TauCeti.PDE.setIntegral_ball_norm_gradient_sub_setAverage_sq_le_of_forall_energyFormH1_eq_zero`:
   decay of the `L²` mean oscillation of the weak gradient of a weak solution in `H¹(Ω)`, with
   exponent `n + 2`.
@@ -298,6 +302,40 @@ theorem setIntegral_ball_norm_gradient_sq_le_of_forall_energyFormH1_eq_zero (hla
     integral_congr_ae (hgrad.mono fun x hx => by rw [hx])]
   exact setIntegral_ball_norm_gradient_sq_le_of_sum_smul_fderiv_fderiv_eq_zero hlam hA hA' hg hLg
     hint hρ hρR
+
+/-- **The weak gradient's `L²` averages for constant coefficients.** Let `A` be a square matrix
+with `λ ‖ξ‖² ≤ ξᵀ A ξ ≤ Λ ‖ξ‖²` and `0 < λ`, and let `u ∈ H¹(Ω)` be a weak solution of
+`-div(A ∇u) = 0` on an open set `Ω ⊆ ℝⁿ`. If `ball x₀ R ⊆ Ω`, then for every `0 < ρ ≤ R`,
+
+`⨍_{ball x₀ ρ} ‖∇u‖² ≤ 2ⁿ (Λ / λ)^(n / 2) ⨍_{ball x₀ R} ‖∇u‖²`.
+
+So the averages of `‖∇u‖²` over the balls about a point are bounded by a fixed multiple of the
+average over the largest one, with a constant depending only on `n` and `Λ / λ`. -/
+theorem setAverage_ball_norm_gradient_sq_le_of_forall_energyFormH1_eq_zero (hlam : 0 < lam)
+    (hA : ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ A.toQuadraticForm' ξ)
+    (hA' : ∀ ξ : EuclideanSpace ℝ ι, A.toQuadraticForm' ξ ≤ Lam * ‖ξ‖ ^ 2)
+    {u : W1p volume Omega 2}
+    (hu : ∀ v : W1p0 volume Omega 2,
+      energyFormH1 (fun _ => A) 0 0 u (v : W1p volume Omega 2) = 0)
+    (hball : ball x₀ R ⊆ Omega) (hρ : 0 < ρ) (hρR : ρ ≤ R) :
+    ⨍ x in ball x₀ ρ, ‖W1p.gradient u x‖ ^ 2 ≤
+      2 ^ Fintype.card ι * √(Lam / lam) ^ Fintype.card ι *
+        ⨍ x in ball x₀ R, ‖W1p.gradient u x‖ ^ 2 := by
+  have hR : 0 < R := hρ.trans_le hρR
+  have h := setIntegral_ball_norm_gradient_sq_le_of_forall_energyFormH1_eq_zero hlam hA hA' hu
+    hball hρ.le hρR
+  have hvol := volume.addHaar_real_ball_div_addHaar_real_ball x₀ x₀ hR hρ
+  rw [finrank_euclideanSpace] at hvol
+  have hmρ : 0 < volume.real (ball x₀ ρ) := measureReal_ball_pos volume x₀ hρ
+  have hmR : 0 < volume.real (ball x₀ R) := measureReal_ball_pos volume x₀ hR
+  rw [setAverage_eq, setAverage_eq, smul_eq_mul, smul_eq_mul]
+  calc (volume.real (ball x₀ ρ))⁻¹ * ∫ x in ball x₀ ρ, ‖W1p.gradient u x‖ ^ 2
+      ≤ (volume.real (ball x₀ ρ))⁻¹ * (2 ^ Fintype.card ι * √(Lam / lam) ^ Fintype.card ι *
+          (ρ / R) ^ Fintype.card ι * ∫ x in ball x₀ R, ‖W1p.gradient u x‖ ^ 2) := by gcongr
+    _ = 2 ^ Fintype.card ι * √(Lam / lam) ^ Fintype.card ι *
+          ((volume.real (ball x₀ R))⁻¹ * ∫ x in ball x₀ R, ‖W1p.gradient u x‖ ^ 2) := by
+        rw [← hvol]
+        field_simp
 
 /-- **Decay of the weak gradient's `L²` mean oscillation for constant coefficients.** Let `A` be
 a square matrix with `λ ‖ξ‖² ≤ ξᵀ A ξ ≤ Λ ‖ξ‖²` and `0 < λ`, and let `u ∈ H¹(Ω)` be a weak solution

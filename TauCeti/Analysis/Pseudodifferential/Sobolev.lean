@@ -15,7 +15,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
 import TauCeti.Analysis.Fourier.Continuous
-import TauCeti.Analysis.Fourier.Parametric
+import TauCeti.Analysis.Fourier.Parametric.Basic
 import TauCeti.Analysis.Pseudodifferential.FourierSchur
 import TauCeti.Analysis.Pseudodifferential.SchwartzMapping
 import TauCeti.Analysis.Sobolev.BesselPotential.Extension

@@ -61,6 +61,11 @@ theorem tensorSquareMap_tmul (A : Subalgebra R H) (x y : A) :
     tensorSquareMap K A (x ⊗ₜ y) = (x : H) ⊗ₜ[K] (y : H) := by
   simp [tensorSquareMap]
 
+/-- For `x, y ∈ A`, the tensor `x ⊗ y` lies in the image of `A ⊗[R] A` in `H ⊗[K] H`. -/
+theorem tmul_mem_range_tensorSquareMap {A : Subalgebra R H} {x y : H} (hx : x ∈ A) (hy : y ∈ A) :
+    x ⊗ₜ[K] y ∈ (tensorSquareMap K A).range :=
+  ⟨⟨x, hx⟩ ⊗ₜ ⟨y, hy⟩, tensorSquareMap_tmul A _ _⟩
+
 /-- An `R`-subalgebra `A` of an algebra `H` over a localization `K` of `R` at a submonoid `M`
 which spans `H` over `K` has `H` as its localization at `M`: the inclusion `A → H` is the base
 change of `A` to `K`. -/

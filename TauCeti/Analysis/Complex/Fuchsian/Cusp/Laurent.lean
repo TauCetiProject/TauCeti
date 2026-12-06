@@ -241,14 +241,10 @@ theorem laurentQExpansion_coeff_unique (D : Γ.CuspDatum) (k : ℤ) (f : ℍ →
       simp only [n]
       omega
     rw [← hn, laurentQExpansion_coeff_natCast_sub, twistedQExpansion_def]
-    -- Keep the generic Fuchsian layer independent of the modular-forms layer containing the
-    -- raw-function variant; Mathlib's theorem instead accepts this continuous-map wrapper.
-    let F : C(ℍ, ℂ) := ⟨fun z ↦ cuspTwist D k f (D.scaling⁻¹ • z),
-      (mdifferentiable_inv_smul D (cuspTwist D k f)
-        (mdifferentiable_cuspTwist D k f hhol)).continuous⟩
-    refine UpperHalfPlane.qExpansion_coeff_unique F
+    let F : ℍ → ℂ := fun z ↦ cuspTwist D k f (D.scaling⁻¹ • z)
+    refine UpperHalfPlane.qExpansion_coeff_unique (f := F)
       (c := fun m ↦ c ((m : ℤ) - k)) D.width_pos ?_ ?_ n
-    · simpa only [F, ContinuousMap.coe_mk, twistedExtension_def, cuspExtension_def] using
+    · simpa only [F, twistedExtension_def, cuspExtension_def] using
         analyticAt_twistedExtension_zero D k f hf
           (.of_forall fun z ↦ hhol (D.scaling⁻¹ • z)) hbound
     · intro z
@@ -256,7 +252,7 @@ theorem laurentQExpansion_coeff_unique (D : Γ.CuspDatum) (k : ℤ) (f : ℍ →
       rw [coordinate_inv_smul] at hsum'
       have hreindexed := (hasSum_int_iff_natCast_sub fun j hj ↦ by
         rw [hc j hj, zero_mul]).mp hsum'
-      simp only [F, ContinuousMap.coe_mk]
+      simp only [F]
       rw [cuspTwist_inv_smul D k f z]
       simp only [smul_eq_mul]
       exact (hasSum_mul_zpow_natCast_sub_iff

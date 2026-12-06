@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.HalfInteger
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Transformation
 import TauCeti.RingTheory.Polynomial.Pochhammer
@@ -44,6 +44,8 @@ DLMF 12.4.3–12.4.6, for all complex `a` and `z`.
   with the factor `e^{z²/4}`.
 * `TauCeti.parabolicCylinderEven_zero_right`, `TauCeti.parabolicCylinderOdd_zero_right`:
   `u₁(a, 0) = 1` and `u₂(a, 0) = 0`.
+* `TauCeti.parabolicCylinderEven_neg_right`, `TauCeti.parabolicCylinderOdd_neg_right`: the
+  parities `u₁(a, −z) = u₁(a, z)` and `u₂(a, −z) = −u₂(a, z)`.
 * `TauCeti.parabolicCylinderEven_neg_one_half`, `TauCeti.parabolicCylinderOdd_neg_three_halves`,
   `TauCeti.parabolicCylinderEven_inv_two`: `u₁(−½, z) = e^{−z²/4}`, `u₂(−3/2, z) = z e^{−z²/4}`
   and `u₁(½, z) = e^{z²/4}`.
@@ -194,6 +196,18 @@ theorem parabolicCylinderEven_zero_right (a : ℂ) : parabolicCylinderEven a 0 =
 @[simp]
 theorem parabolicCylinderOdd_zero_right (a : ℂ) : parabolicCylinderOdd a 0 = 0 := by
   simp [parabolicCylinderOdd_def]
+
+/-- The even solution is even in `z`: `u₁(a, −z) = u₁(a, z)`. -/
+@[simp]
+theorem parabolicCylinderEven_neg_right (a z : ℂ) :
+    parabolicCylinderEven a (-z) = parabolicCylinderEven a z := by
+  simp only [parabolicCylinderEven_def, neg_sq]
+
+/-- The odd solution is odd in `z`: `u₂(a, −z) = −u₂(a, z)`. -/
+@[simp]
+theorem parabolicCylinderOdd_neg_right (a z : ℂ) :
+    parabolicCylinderOdd a (-z) = -parabolicCylinderOdd a z := by
+  simp only [parabolicCylinderOdd_def, neg_sq, neg_mul]
 
 /-- At `a = −½` the series DLMF 12.4.3 terminates: `u₁(−½, z) = e^{−z²/4}`. -/
 @[simp]

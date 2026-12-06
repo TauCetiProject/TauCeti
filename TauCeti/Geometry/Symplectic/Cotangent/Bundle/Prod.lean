@@ -137,7 +137,7 @@ theorem mpullback_prodDiffeomorph_liouvilleForm :
   apply Subtype.ext
   funext z
   ext v
-  rw [map_add, SmoothForm.add_toRoughForm, Pi.add_apply, ContinuousAlternatingMap.add_apply]
+  rw [map_add, SmoothForm.add_toRoughForm, Pi.add_apply, _root_.add_apply]
   simp only [SmoothForm.mpullback_apply, liouvilleForm_apply]
   exact (congrArg₂ (· + ·) (congrArg _ (mfderiv_proj_fst_prodDiffeomorph z (v 0)))
     (congrArg _ (mfderiv_proj_snd_prodDiffeomorph z (v 0)))).trans

@@ -14,6 +14,7 @@ import Mathlib.Analysis.Normed.Operator.NormedSpace
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 
 /-!
 # Precomposition by a map with dominated pushforward
@@ -165,14 +166,13 @@ theorem _root_.ContinuousLinearMap.eLpNorm_comp_le {𝕜 𝕜₂ E F : Type*} [N
   · exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p (A.continuous.comp_aestronglyMeasurable hu)
       (.of_forall fun x => A.le_opENorm (u x))
   by_cases hA : ‖A‖ₑ = 0
-  · -- Each `A (u x)` has norm zero, so is inseparable from `0`: the constant function `0`
-    -- approximates `A ∘ u`, which is thus strongly measurable with `eLpNorm` zero.
+  · -- Each `A (u x)` has norm zero, so is inseparable from `0`: `A ∘ u` is thus a.e. strongly
+    -- measurable, like the constant function `0`, with `eLpNorm` zero.
     have h0 (x : α) : ‖A (u x)‖ₑ = 0 := by simpa [hA] using A.le_opENorm (u x)
-    have hm : StronglyMeasurable fun x => A (u x) := ⟨fun _ => 0, fun x => by
-      have : ‖A (u x)‖ = 0 := by simpa [eNorm_eq_nnNorm, ← NNReal.coe_eq_zero] using h0 x
-      rw [(inseparable_zero_iff_norm.2 this).nhds_eq]
-      exact tendsto_const_nhds⟩
-    simp [eLpNorm_zero_of_ae_eNorm_zero' hm.aestronglyMeasurable (.of_forall h0)]
+    have hm : AEStronglyMeasurable (fun x => A (u x)) μ :=
+      aestronglyMeasurable_const.congr_inseparable (.of_forall fun x ↦ (inseparable_zero_iff_norm.2
+        (by simpa [eNorm_eq_nnNorm, ← NNReal.coe_eq_zero] using h0 x)).symm)
+    simp [eLpNorm_zero_of_ae_eNorm_zero' hm (.of_forall h0)]
   rw [eLpNorm_of_not_aestronglyMeasurable hu, ENNReal.mul_top hA]
   exact le_top
 

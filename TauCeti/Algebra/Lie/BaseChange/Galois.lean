@@ -80,7 +80,9 @@ theorem existsUnique_baseChange_eq_iff_forall_map_mem
       ∀ σ : E ≃ₐ[K] E, ∀ x ∈ N, TensorProduct.map σ.toLinearMap LinearMap.id x ∈ N := by
   constructor
   · rintro ⟨N₀, rfl, -⟩ σ x hx
-    exact (N₀ : Submodule K M).map_mem_baseChange σ.toLinearMap hx
+    have h := (N₀ : Submodule K M).map_mem_baseChange σ.toLinearMap LinearMap.id hx
+    rw [Submodule.map_id] at h
+    exact h
   · intro hN
     have hdesc : (descend N).baseChange E = N := by
       rw [← toSubmodule_inj, coe_baseChange]

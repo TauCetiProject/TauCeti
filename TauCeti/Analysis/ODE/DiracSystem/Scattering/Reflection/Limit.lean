@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.LocallyUniform
 
 /-!
 # The Dirac reflection limit
@@ -20,7 +21,9 @@ For a square-integrable potential on the positive half-line the limiting reflect
 the absolutely convergent integral of the phased potential divided by the square of the
 scattering function `a(s,z)`.
 The finite reflection ratios converge uniformly when the imaginary part stays above a positive
-constant. This yields a holomorphic reflection limit in the open upper half-plane.
+constant. This yields a holomorphic reflection limit in the open upper half-plane. For a
+potential vanishing after a time `t ≥ 0`, the reflection limit is the reflection ratio at time `t`
+throughout the closed upper half-plane, and so it is continuous there.
 
 ## References
 
@@ -90,6 +93,30 @@ theorem diracScatteringRhoLimit_zero_potential (z : ℂ) :
     diracScatteringRhoLimit 0 z = 0 := by
   simp [diracScatteringRhoLimit_def]
 
+/-- If the potential vanishes almost everywhere after time `t ≥ 0`, then in the closed upper
+half-plane the infinite-time reflection ratio is the reflection ratio at time `t`. -/
+theorem diracScatteringRhoLimit_eq_diracScatteringRho_of_ae_eq_zero
+    (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t) (hz : 0 ≤ z.im)
+    (h0 : ∀ᵐ u ∂volume.restrict (Ioi t), q u = 0) :
+    diracScatteringRhoLimit q z = diracScatteringRho q t z := by
+  set f : ℝ → ℂ := fun u ↦ q u * exp (2 * I * (u * z)) / diracScatteringA q u z ^ 2 with hf
+  have hzero : f =ᵐ[volume.restrict (Ioi t)] 0 := by
+    filter_upwards [h0] with u hu
+    simp [hf, hu]
+  have hIoi : IntegrableOn f (Ioi t) := (integrable_zero _ _ _).congr hzero.symm
+  have hIoc : IntervalIntegrable f volume 0 t :=
+    intervalIntegrable_mul_cexp_div_diracScatteringA_sq hq ht hz
+  rw [diracScatteringRhoLimit_def, ← intervalIntegral.integral_interval_add_Ioi' hIoc hIoi,
+    integral_eq_zero_of_ae hzero, add_zero, diracScatteringRho_eq_integral hq ht hz]
+
+/-- If `q` is integrable on `[0, t]` and vanishes almost everywhere after `t ≥ 0`, then the
+infinite-time reflection ratio is continuous on the closed upper half-plane. -/
+theorem continuousOn_diracScatteringRhoLimit_of_ae_eq_zero (hq : IntegrableOn q (Icc 0 t))
+    (ht : 0 ≤ t) (h0 : ∀ᵐ u ∂volume.restrict (Ioi t), q u = 0) :
+    ContinuousOn (diracScatteringRhoLimit q) {z | 0 ≤ z.im} :=
+  (continuousOn_diracScatteringRho hq ht).congr fun _ hz ↦
+    diracScatteringRhoLimit_eq_diracScatteringRho_of_ae_eq_zero hq ht hz h0
+
 /-- At each point in the upper half-plane, the time truncations tend to the infinite reflection
 ratio. -/
 theorem tendsto_diracScatteringRho (hq : MemLp q 2 (volume.restrict (Ici 0)))
@@ -142,16 +169,9 @@ theorem tendstoUniformlyOn_diracScatteringRho (hq : MemLp q 2 (volume.restrict (
 half-plane. -/
 theorem tendstoLocallyUniformlyOn_diracScatteringRho (hq : MemLp q 2 (volume.restrict (Ici 0))) :
     TendstoLocallyUniformlyOn (fun t z ↦ diracScatteringRho q t z) (diracScatteringRhoLimit q)
-      atTop {z | 0 < z.im} := by
-  apply tendstoLocallyUniformlyOn_of_forall_exists_nhds
-  intro z hz
-  let η := z.im / 2
-  have hη : 0 < η := half_pos (show 0 < z.im from hz)
-  have hηz : η < z.im := half_lt_self (show 0 < z.im from hz)
-  refine ⟨{w | η ≤ w.im}, mem_nhdsWithin_of_mem_nhds ?_,
-    tendstoUniformlyOn_diracScatteringRho hq hη⟩
-  exact mem_of_superset ((isOpen_lt continuous_const continuous_im).mem_nhds hηz)
-    (fun _ hw ↦ le_of_lt hw)
+      atTop {z | 0 < z.im} :=
+  tendstoLocallyUniformlyOn_of_forall_tendstoUniformlyOn_le_im fun _ hη ↦
+    tendstoUniformlyOn_diracScatteringRho hq hη
 
 /-- The infinite-time reflection coefficient is holomorphic on the open upper half-plane. -/
 theorem differentiableOn_diracScatteringRhoLimit (hq : MemLp q 2 (volume.restrict (Ici 0))) :

@@ -19,7 +19,10 @@ homology of the singular chain complexes with coefficients in `k`. This form of 
 lets one use linearity to track multiplicities of parametrized products of cycles.
 
 The construction uses `TopCat.singularHomologyCross` and its naturality, without choosing
-cycle representatives or another shuffle map.
+cycle representatives or another shuffle map. Its graded commutativity
+(`TopCat.singularHomologyCross_comp_map_leftUnitor_comp_map_braiding`) reads: the swap
+`A × B → B × A` sends `a × b` to `(-1)^(p q) b × a`
+(`TopCat.singularHomologyMap_prodSwap_singularHomologyCrossBilinear`).
 
 The projections of `X × Y` kill cross products with a class of positive degree in the other
 factor: `pr₂_* (a × b) = 0` when `a` has positive degree
@@ -117,6 +120,28 @@ theorem singularHomologyCrossBilinear_naturality_right {A B B' : Type w} [Topolo
         (ContinuousMap.singularHomologyMap k q g b) := by
   simpa only [hom_id, hom_ofHom, ContinuousMap.singularHomologyMap_id] using
     singularHomologyCrossBilinear_naturality k (𝟙 (of A)) (ofHom g) p q n h a b
+
+/-- **Graded commutativity of the bilinear cross product**: the swap `A × B → B × A` sends the
+cross product `a × b` of `a ∈ Hₚ(A; k)` and `b ∈ H_q(B; k)` to `(-1)^(p q) b × a`. -/
+@[simp]
+theorem singularHomologyMap_prodSwap_singularHomologyCrossBilinear {A B : Type w}
+    [TopologicalSpace A] [TopologicalSpace B] (p q n : ℕ) (h : p + q = n)
+    (a : ((singularChains k).obj (of A)).homology p)
+    (b : ((singularChains k).obj (of B)).homology q) :
+    ContinuousMap.singularHomologyMap k n (ContinuousMap.prodSwap : C(A × B, B × A))
+        (singularHomologyCrossBilinear k (of A) (of B) p q n h a b) =
+      ((-1 : ℤ) ^ (p * q)) •
+        singularHomologyCrossBilinear k (of B) (of A) q p n (by omega) b a := by
+  -- the swap is the braiding of the cartesian monoidal structure of `TopCat`
+  have hβ : (β_ (of A) (of B)).hom = ofHom (ContinuousMap.prodSwap : C(A × B, B × A)) := rfl
+  have hswap := ConcreteCategory.congr_hom
+    (singularHomologyCross_comp_map_leftUnitor_comp_map_braiding (C := ModuleCat.{w} k)
+      (of A) (of B) p q n h) (a ⊗ₜ b)
+  rw [hβ] at hswap
+  simp only [ModuleCat.hom_zsmul] at hswap
+  rw [singularHomologyCrossBilinear_apply, singularHomologyCrossBilinear_apply,
+    ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map]
+  exact hswap
 
 /-- **The second projection kills cross products with positive-degree classes.** For
 `a ∈ Hₚ(A; k)` with `p ≠ 0` and any `b ∈ H_q(B; k)`, the image of `a × b` under the projection

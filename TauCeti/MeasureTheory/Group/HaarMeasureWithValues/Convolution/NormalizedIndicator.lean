@@ -18,8 +18,9 @@ left and right subgroup invariance, respectively. For nested subgroups the large
 idempotent absorbs the smaller one on either side.
 
 `TauCeti.HeckeAlgebra.normalizedIndicator_eq_smul` expresses the idempotent as a scalar
-multiple of `LocallyConstant.compactOpenIndicator`. The product in `TauCeti.HeckeAlgebra`
-is `TauCeti.HaarMeasureWithValues.convolution`.
+multiple of `LocallyConstant.compactOpenIndicator`, and
+`TauCeti.HeckeAlgebra.integral_normalizedIndicator` says that it has integral one. The product
+in `TauCeti.HeckeAlgebra` is `TauCeti.HaarMeasureWithValues.convolution`.
 `TauCeti.HeckeAlgebra.mem_corner_normalizedIndicator_iff` characterizes membership in
 `Subsemigroup.corner` for this idempotent. The corner `e_U * H * e_U` consists of the
 `U`-bi-invariant functions, which form the finite-level Hecke algebra at `U`.
@@ -91,6 +92,15 @@ theorem normalizedIndicator_eq_smul [T2Space G] {μ : HaarMeasureWithValues A G}
     OpenSubgroup.coe_toCompactOpens]
   exact (Set.smul_indicator_one_apply (U : Set G) (↑h.unit⁻¹ : A) x).symm
 
+/-- The normalized indicator has integral one. -/
+@[simp]
+theorem integral_normalizedIndicator [T2Space G] {μ : HaarMeasureWithValues A G}
+    {U : OpenSubgroup G} {hU : IsCompact (U : Set G)}
+    (h : IsUnit (μ (U.toCompactOpens hU))) :
+    μ.integral (normalizedIndicator μ U hU h).toCompactlySupported = 1 := by
+  rw [normalizedIndicator_eq_smul, toCompactlySupported_smul, map_smul]
+  simp
+
 end Indicator
 
 variable [IsTopologicalGroup G] [T2Space G] {μ : HaarMeasureWithValues A G}
@@ -136,7 +146,7 @@ theorem normalizedIndicator_mul_eq_iff (f : HeckeAlgebra μ) :
           compactOpenIndicator_of_mem (OpenSubgroup.mem_toCompactOpens.2 hy)]
       · rw [Set.indicator_of_notMem hy, zero_mul,
           compactOpenIndicator_of_notMem (mt OpenSubgroup.mem_toCompactOpens.1 hy)]
-    rw [hSlice, HaarMeasureWithValues.integral_compactOpenIndicator, smul_eq_mul]
+    rw [hSlice, CompactOpensAddContent.integral_compactOpenIndicator, smul_eq_mul]
     exact (congrArg (· * _) h.unit_spec.symm).trans (Units.mul_inv_cancel_left h.unit _)
 
 /-- Right multiplication by the normalized indicator fixes precisely the right invariant
@@ -190,7 +200,7 @@ theorem mul_normalizedIndicator_eq_iff (f : HeckeAlgebra μ) :
           hValue, mul_comm]
       · rw [Set.indicator_of_notMem (s := (U : Set G)) (mt hInv.mp hy'), mul_zero,
           compactOpenIndicator_of_notMem (mt hy.mp hy')]
-    rw [hSlice, HaarMeasureWithValues.integral_compactOpenIndicator, μ.apply_smul, smul_eq_mul]
+    rw [hSlice, CompactOpensAddContent.integral_compactOpenIndicator, μ.apply_smul, smul_eq_mul]
     exact (congrArg (· * _) h.unit_spec.symm).trans (Units.mul_inv_cancel_left h.unit _)
 
 /-- For `W ≤ U`, the normalized indicators satisfy `e_U * e_W = e_U`. -/

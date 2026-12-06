@@ -128,7 +128,7 @@ theorem valence_dualGraph (i : ι) :
     (dualGraph g m).valence i = (Sigma.mk i ⁻¹' flagPointSet d).ncard := by
   let e := Equiv.prodCongr (Equiv.refl Flag) finTwoEquiv
   rw [flagPointSet_eq_range, ← e.surjective.range_comp,
-    ncard_preimage_sigmaMk_range ((flagPoint_injective d).comp e.injective),
+    ncard_preimage_sigmaMk_range ((flagPoint_injective d).comp e.injective).injOn,
     DualGraph.valence_def, ← ncard_coe_finset]
   simp only [Finset.coe_filter, Finset.mem_univ, true_and]
   congr 1
@@ -138,7 +138,7 @@ theorem valence_dualGraph (i : ι) :
 /-- **The number of markings of a vertex counts the marks on its component.** -/
 theorem numMarkings_dualGraph [Fintype L] (i : ι) :
     (dualGraph g m).numMarkings i = (Sigma.mk i ⁻¹' range m.point).ncard := by
-  rw [ncard_preimage_sigmaMk_range m.point_injective, DualGraph.numMarkings_def,
+  rw [ncard_preimage_sigmaMk_range m.point_injective.injOn, DualGraph.numMarkings_def,
     ← ncard_coe_finset]
   simp only [Finset.coe_filter, Finset.mem_univ, true_and]
 

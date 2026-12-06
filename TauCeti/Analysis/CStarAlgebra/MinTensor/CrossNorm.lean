@@ -196,9 +196,9 @@ theorem one_le_norm_apply_tmul_of_injective [PartialOrder A] [StarOrderedRing A]
     exact mul_le_mul (norm_cfc_cutoffDiv_le ht0 a) (norm_cfc_cutoffDiv_le ht0 b)
       (norm_nonneg _) (inv_nonneg.2 ht0.le)
   -- `w₁ = Ψ (f(a) ⊗ f(b))` satisfies `w₁ = w₁ w₂`, so `w₁ = 0`.
-  have hw₁ := eq_zero_of_eq_mul_of_norm_lt_one (w₁ := Ψ (cfc (bump s) a ⊗ₜ cfc (bump s) b))
-    (by rw [← map_mul, Algebra.TensorProduct.tmul_mul_tmul, cfc_bump_mul_cfc_cutoff hts hs1 a,
-      cfc_bump_mul_cfc_cutoff hts hs1 b]) hw₂
+  have hw₁ := (left_eq_mul_iff_of_norm_lt_one (w₁ := Ψ (cfc (bump s) a ⊗ₜ cfc (bump s) b))
+    hw₂).1 (by rw [← map_mul, Algebra.TensorProduct.tmul_mul_tmul,
+      cfc_bump_mul_cfc_cutoff hts hs1 a, cfc_bump_mul_cfc_cutoff hts hs1 b])
   exact tmul_ne_zero (cfc_bump_ne_zero hs1 a hsa ha_mem)
     (cfc_bump_ne_zero hs1 b hsb hb_mem) (hΨ (hw₁.trans (map_zero Ψ).symm))
 

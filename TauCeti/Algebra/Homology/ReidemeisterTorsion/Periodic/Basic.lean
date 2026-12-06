@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Homology.Periodic.ModuleCat
 public import TauCeti.Algebra.Homology.Periodic.Shift
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Basic
 import TauCeti.Algebra.Homology.ShortComplex.Splitting
+import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # The torsion of a based two-periodic complex over a field
@@ -45,7 +46,11 @@ The normalization is that of the `ℤ`-graded torsion
 `d₁ = 0` has torsion the determinant of `d₀` (`HomologicalComplex.parityTorsion_of_d_one_zero`),
 and the zero complex has torsion `1` (`HomologicalComplex.parityTorsion_eq_one`). A complex
 that is not acyclic has torsion `0`, and the torsion of an acyclic complex is nonzero
-(`HomologicalComplex.parityTorsion_eq_zero_iff`).
+(`HomologicalComplex.parityTorsion_eq_zero_iff`). In particular the torsion is `0` when the even and
+odd bases have different sizes (`HomologicalComplex.parityTorsion_eq_zero_of_ne`). Acyclicity
+only depends on dimensions: two based complexes with bases of the same lengths, whose boundaries
+`B₀` and `B₁` have the same total dimension, are acyclic together
+(`HomologicalComplex.acyclic_iff_of_finrank_range_add_eq`).
 
 Replacing the bases `c i` by `c' i` multiplies the torsion by `[c'₀ / c₀] · [c'₁ / c₁]⁻¹`, where
 `[c'ᵢ / cᵢ]` is the determinant of `c' i` with respect to `c i`
@@ -102,6 +107,10 @@ torsion of a closed manifold.
   brackets for any boundary bases and lifts.
 * `HomologicalComplex.parityTorsion_eq_zero_iff`: the torsion vanishes exactly when the complex is
   not acyclic.
+* `HomologicalComplex.parityTorsion_eq_zero_of_ne`: the torsion vanishes when the even and odd
+  bases have different sizes.
+* `HomologicalComplex.acyclic_iff_of_finrank_range_add_eq`: two based complexes with bases of the
+  same lengths, whose boundaries have the same total dimension, are acyclic together.
 * `HomologicalComplex.parityTorsion_eq_mul_det`: the change of the torsion under a change of the
   bases.
 * `HomologicalComplex.parityTorsion_reindex`, `HomologicalComplex.parityTorsion_unitsSMul`: the
@@ -215,7 +224,41 @@ acyclic. -/
 theorem parityTorsion_eq_zero_iff : C.parityTorsion c = 0 ↔ ¬C.Acyclic :=
   ⟨fun h₀ h ↦ parityTorsion_ne_zero h h₀, parityTorsion_of_not_acyclic C c⟩
 
+/-- A based two-periodic complex whose even and odd bases have different sizes is not acyclic,
+since the two terms of an acyclic complex have the same dimension
+(`HomologicalComplex.finrank_X_zero_eq_finrank_X_one_of_acyclic`), so its torsion is `0`. -/
+theorem parityTorsion_eq_zero_of_ne (h : n 0 ≠ n 1) : C.parityTorsion c = 0 :=
+  parityTorsion_of_not_acyclic C c fun hC ↦ h <| by
+    have := Module.Finite.of_basis (c 0)
+    simpa [Module.finrank_eq_card_basis (c 0), Module.finrank_eq_card_basis (c 1)] using
+      finrank_X_zero_eq_finrank_X_one_of_acyclic hC
+
 end Torsion
+
+section Acyclic
+
+variable {D : HomologicalComplex (ModuleCat F) (ComplexShape.up (ZMod 2))}
+
+/-- Two based two-periodic complexes, with bases of the same lengths, whose boundaries in the two
+degrees have the same total dimension are acyclic together. -/
+theorem acyclic_iff_of_finrank_range_add_eq (c : ∀ i, Basis (Fin (n i)) F (C.X i))
+    (e : ∀ i, Basis (Fin (n i)) F (D.X i))
+    (hd : finrank F (LinearMap.range (D.d 1 0).hom) + finrank F (LinearMap.range (D.d 0 1).hom) =
+      finrank F (LinearMap.range (C.d 1 0).hom) + finrank F (LinearMap.range (C.d 0 1).hom)) :
+    D.Acyclic ↔ C.Acyclic := by
+  have : ∀ i, Module.Finite F (C.X i) := fun i ↦ .of_basis (c i)
+  have : ∀ i, Module.Finite F (D.X i) := fun i ↦ .of_basis (e i)
+  have hX (i) : finrank F (D.X i) = finrank F (C.X i) :=
+    (finrank_eq_card_basis (e i)).trans (finrank_eq_card_basis (c i)).symm
+  have h₀ : D.ExactAt 0 ↔ C.ExactAt 0 :=
+    exactAt_iff_of_finrank_range_add_eq prev_zmod_two_zero next_zmod_two_zero (hX 0) hd
+  have h₁ : D.ExactAt 1 ↔ C.ExactAt 1 :=
+    exactAt_iff_of_finrank_range_add_eq prev_zmod_two_one next_zmod_two_one (hX 1) (by omega)
+  refine forall_congr' fun j ↦ ?_
+  fin_cases j
+  exacts [h₀, h₁]
+
+end Acyclic
 
 section BasisChange
 
@@ -250,10 +293,7 @@ theorem parityTorsion_reindex (σ : ∀ i, Equiv.Perm (Fin (n i))) :
     C.parityTorsion (fun i ↦ (c i).reindex (σ i)) =
       C.parityTorsion c *
         (((Equiv.Perm.sign (σ 0) : ℤ) : F) * ((Equiv.Perm.sign (σ 1) : ℤ) : F)) := by
-  have hdet (i : ZMod 2) : (c i).det ((c i).reindex (σ i)) = ((Equiv.Perm.sign (σ i) : ℤ) : F) := by
-    rw [Basis.coe_reindex, AlternatingMap.map_perm, Basis.det_self, Equiv.Perm.sign_symm]
-    rcases Int.units_eq_one_or (Equiv.Perm.sign (σ i)) with hσ | hσ <;> simp [hσ]
-  rw [parityTorsion_eq_mul_det c, hdet, hdet]
+  rw [parityTorsion_eq_mul_det c, Basis.det_reindex_self, Basis.det_reindex_self]
   rcases Int.units_eq_one_or (Equiv.Perm.sign (σ 1)) with hσ | hσ <;> simp [hσ]
 
 /-- Rescaling the vectors of the bases `c i` of `C` by units `w i l` multiplies the torsion by
@@ -296,7 +336,7 @@ theorem map_parityTorsion
   let b (i j : ZMod 2) := boundaryBasisSemilinearMap φ (hd i j) (chosenBoundaryBasis C c i j)
   have hs (i j : ZMod 2) (l) :
       (D.d i j).hom ((c i).semilinearMap φ (e i) (chosenBoundaryLift C c i j l)) = b i j l := by
-    rw [coe_boundaryBasisSemilinearMap, Basis.semilinearMap_comp_apply_of_toMatrix_eq (hd i j),
+    rw [coe_boundaryBasisSemilinearMap, LinearMap.toMatrix_eq_map_toMatrix_iff.1 (hd i j),
       chosenBoundaryLift_spec]
   rw [parityTorsion_eq h (chosenBoundaryBasis C c 1 0) (chosenBoundaryBasis C c 0 1) _
       (chosenBoundaryLift_spec C c 0 1) _ (chosenBoundaryLift_spec C c 1 0),

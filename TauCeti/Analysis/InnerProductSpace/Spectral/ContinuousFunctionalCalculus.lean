@@ -40,8 +40,8 @@ The real functional calculus on `H →L[𝕜] H` is taken as an assumption, as i
 stability results. Mathlib provides both over `ℂ`, and
 `TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus` provides them over `ℝ`.
 
-Sets `Ω` meeting the spectrum at most in `0` come from the spectral gap of a self-adjoint operator
-with closed range (`IsSelfAdjoint.exists_pos_spectrum_inter_Ioo_subset_of_isClosed_range`).
+Sets `Ω` meeting the spectrum at most in `0` come from the spectral gap of a normal operator
+with closed range (`IsStarNormal.exists_pos_spectrum_inter_ball_subset_of_isClosed_range`).
 
 ## Main results
 

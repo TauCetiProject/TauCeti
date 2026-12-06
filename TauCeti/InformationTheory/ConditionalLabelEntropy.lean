@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Probability.Kernel.CondDistrib
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+import TauCeti.Analysis.SpecialFunctions.Log.MulLog
 import TauCeti.Probability.Kernel.CondDistrib
+import TauCeti.Probability.Kernel.Sub
 
 /-!
 # Conditional entropy of standard-Borel labels
@@ -27,6 +30,12 @@ conditional probability given `b x` is integrated over `x`.
 
 * `TauCeti.atomInformation_zero`, `TauCeti.atomInformation_one`, `TauCeti.atomInformation_half`:
   the values `∞`, `0` and `log 2`.
+* `TauCeti.atomInformation_mul`: information is additive on products of probabilities.
+* `TauCeti.continuous_atomInformation_ofReal`: `p ↦ -log p` (with value `∞` for `p ≤ 0`) is
+  continuous from `ℝ` to `ℝ≥0∞`.
+* `TauCeti.ofReal_mul_atomInformation_ofReal`: `p * I(p) = negMulLog p` for `p ≥ 0`.
+* `TauCeti.toReal_atomInformation_measure`: on a probability space, the real part of
+  `I(μ s)` is `-log μ(s)`.
 * `TauCeti.conditionalLabelEntropy_eq_of_ae_eq`: the value is unchanged when the conditional
   distribution is replaced by a kernel agreeing with it almost everywhere for the law of `b`.
 * `TauCeti.conditionalLabelEntropy_comp_self`, `TauCeti.conditionalLabelEntropy_self`: a
@@ -83,11 +92,79 @@ theorem atomInformation_eq_top_iff {p : ℝ≥0∞} : atomInformation p = ∞ �
   by_contra h0
   simp [atomInformation_of_ne_zero h0] at h
 
+/-- The information of a positive real probability `p` is `-log p`. -/
+theorem atomInformation_ofReal_of_pos {p : ℝ} (hp : 0 < p) :
+    atomInformation (ENNReal.ofReal p) = ENNReal.ofReal (-log p) := by
+  rw [atomInformation_of_ne_zero (ENNReal.ofReal_pos.2 hp).ne', ENNReal.toReal_ofReal hp.le]
+
+/-- The information of a nonpositive real probability is `∞`. -/
+theorem atomInformation_ofReal_of_nonpos {p : ℝ} (hp : p ≤ 0) :
+    atomInformation (ENNReal.ofReal p) = ∞ := by
+  rw [ENNReal.ofReal_of_nonpos hp, atomInformation_zero]
+
+/-- **Information is additive.** The information of the product of two probabilities is the sum
+of their informations; both sides are `∞` when either probability is zero. -/
+theorem atomInformation_mul {p q : ℝ≥0∞} (hp : p ≤ 1) (hq : q ≤ 1) :
+    atomInformation (p * q) = atomInformation p + atomInformation q := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · simp
+  rcases eq_or_ne q 0 with rfl | hq0
+  · simp
+  have hp' : 0 < p.toReal := ENNReal.toReal_pos hp0 (ne_top_of_le_ne_top ENNReal.one_ne_top hp)
+  have hq' : 0 < q.toReal := ENNReal.toReal_pos hq0 (ne_top_of_le_ne_top ENNReal.one_ne_top hq)
+  have hp1 : p.toReal ≤ 1 := ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using hp)
+  have hq1 : q.toReal ≤ 1 := ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using hq)
+  rw [atomInformation_of_ne_zero (mul_ne_zero hp0 hq0), atomInformation_of_ne_zero hp0,
+    atomInformation_of_ne_zero hq0, ENNReal.toReal_mul, log_mul hp'.ne' hq'.ne', neg_add,
+    ENNReal.ofReal_add (neg_nonneg.2 (log_nonpos hp'.le hp1))
+      (neg_nonneg.2 (log_nonpos hq'.le hq1))]
+
 /-- The information `atomInformation` is a measurable function of the probability. -/
 @[fun_prop]
 theorem measurable_atomInformation : Measurable atomInformation :=
   Measurable.ite (measurableSet_singleton 0) measurable_const
     (ENNReal.measurable_ofReal.comp (measurable_log.comp ENNReal.measurable_toReal).neg)
+
+open Filter Topology in
+/-- The information `-log p` of a real probability `p`, with value `∞` for `p ≤ 0`, is continuous
+from `ℝ` to `ℝ≥0∞`. -/
+theorem continuous_atomInformation_ofReal :
+    Continuous fun p : ℝ ↦ atomInformation (ENNReal.ofReal p) := by
+  refine continuous_iff_continuousAt.2 fun p ↦ ?_
+  rcases lt_or_ge 0 p with hp | hp
+  · have hev : (fun q : ℝ ↦ ENNReal.ofReal (-log q)) =ᶠ[𝓝 p]
+        fun q ↦ atomInformation (ENNReal.ofReal q) :=
+      (lt_mem_nhds hp).mono fun q hq ↦ (atomInformation_ofReal_of_pos hq).symm
+    refine ContinuousAt.congr ?_ hev
+    exact ENNReal.continuous_ofReal.continuousAt.comp
+      (continuousAt_log hp.ne').neg
+  · rw [ContinuousAt, atomInformation_ofReal_of_nonpos hp, ENNReal.tendsto_nhds_top_iff_nat]
+    intro n
+    filter_upwards [gt_mem_nhds (hp.trans_lt (exp_pos (-(n : ℝ))))] with q hq
+    rcases le_or_gt q 0 with hq0 | hq0
+    · rw [atomInformation_ofReal_of_nonpos hq0]
+      exact ENNReal.natCast_lt_top n
+    · rw [atomInformation_ofReal_of_pos hq0, ← ENNReal.ofReal_natCast,
+        ENNReal.ofReal_lt_ofReal_iff_of_nonneg (Nat.cast_nonneg n)]
+      rw [← log_lt_iff_lt_exp hq0] at hq
+      linarith
+
+/-- For `p ≥ 0`, `p` times the information of `p` is `negMulLog p`. -/
+theorem ofReal_mul_atomInformation_ofReal {p : ℝ} (hp : 0 ≤ p) :
+    ENNReal.ofReal p * atomInformation (ENNReal.ofReal p) = ENNReal.ofReal (negMulLog p) := by
+  rcases hp.eq_or_lt with rfl | hp
+  · simp
+  rw [atomInformation_ofReal_of_pos hp, Real.ofReal_negMulLog hp.le]
+
+/-- On a probability space, the real part of the information `atomInformation (μ s)` is
+`-log μ(s)`, also for `μ s = 0`, where both sides are `0`. -/
+theorem toReal_atomInformation_measure {X : Type*} {mX : MeasurableSpace X} {μ : Measure X}
+    [IsProbabilityMeasure μ] (s : Set X) :
+    (atomInformation (μ s)).toReal = -log (μ.real s) := by
+  by_cases h : μ s = 0
+  · simp [h, Measure.real]
+  rw [atomInformation_of_ne_zero h]
+  exact ENNReal.toReal_ofReal (neg_nonneg.2 (log_nonpos measureReal_nonneg measureReal_le_one))
 
 variable {X Y Z : Type*} {mX : MeasurableSpace X} [MeasurableSpace Y] [StandardBorelSpace Y]
   [Nonempty Y] [MeasurableSpace Z] {μ : Measure X} [IsFiniteMeasure μ]
@@ -102,6 +179,15 @@ noncomputable def conditionalLabelEntropy (μ : Measure X) [IsFiniteMeasure μ] 
 theorem conditionalLabelEntropy_def (a : X → Y) (b : X → Z) :
     conditionalLabelEntropy μ a b = ∫⁻ x, atomInformation (condDistrib a b μ (b x) {a x}) ∂μ :=
   (rfl)
+
+/-- The information of the atom `{a x}` under the conditional distribution of `a` given `b = b x`,
+the integrand of `conditionalLabelEntropy`, is almost everywhere measurable in `x`. -/
+theorem aemeasurable_atomInformation_condDistrib {a : X → Y} {b : X → Z}
+    (ha : AEMeasurable a μ) (hb : AEMeasurable b μ) :
+    AEMeasurable (fun x ↦ atomInformation (condDistrib a b μ (b x) {a x})) μ := by
+  simpa only [Kernel.comap_apply, Function.comp_def] using (measurable_atomInformation.comp
+    (((condDistrib a b μ).comap Prod.fst measurable_fst).measurable_apply_singleton
+      measurable_snd)).comp_aemeasurable (hb.prodMk ha)
 
 /-- **Independence of the kernel.** Replacing the conditional distribution by a kernel that agrees
 with it almost everywhere for the law of `b` does not change the conditional entropy. -/

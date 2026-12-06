@@ -59,7 +59,7 @@ theorem mem_tensorFiltration_iff_of_basis {F : ℕ → Submodule R M}
     ((Finsupp.lapply i).comp (equivFinsuppOfBasisLeft b).toLinearMap)
   have hP : ∀ s, s ∈ P ↔
       ∀ i, equivFinsuppOfBasisLeft b s i ∈ if deg i ≤ n then G (n - deg i) else ⊥ := fun s ↦ by
-    simp only [P, mem_iInf, mem_comap, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [P, mem_iInf, mem_comap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       Finsupp.lapply_apply]
   rw [← hP]
   refine ⟨fun ht ↦ tensorFiltration_le_iff.mpr ?_ ht, fun ht ↦ ?_⟩

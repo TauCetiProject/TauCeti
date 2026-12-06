@@ -213,6 +213,6 @@ theorem quadraticZigzagRelationsBasis_repr (f : quadraticZigzagRelations k G)
     simp
   have h := congrArg (fun m => m f p) hmap
   simpa only [LinearMap.comp_apply, Submodule.subtype_apply, relationCoordinates_apply,
-    LinearEquiv.coe_coe] using h.symm
+    LinearEquiv.coe_toLinearMap] using h.symm
 
 end TauCeti

@@ -53,7 +53,7 @@ theorem eq_or_eq_top_of_le_of_notMem_imp_mem_doubleCoset (B P : Subgroup G) (w :
     (hBP : B ≤ P) : P = B ∨ P = ⊤ := by
   refine or_iff_not_imp_left.mpr fun hPB ↦ ?_
   obtain ⟨g, hgP, hgB⟩ : ∃ g ∈ P, g ∉ B :=
-    IsConcreteLE.not_le_iff_exists.mp fun hle ↦ hPB (le_antisymm hle hBP)
+    not_le_iff_exists_mem_notMem.mp fun hle ↦ hPB (le_antisymm hle hBP)
   obtain ⟨x, hx, y, hy, rfl⟩ := DoubleCoset.mem_doubleCoset.mp (hcell hgB)
   have hwP : w ∈ P := by
     simpa [mul_assoc] using mul_mem (mul_mem (inv_mem (hBP hx)) hgP) (inv_mem (hBP hy))

@@ -60,21 +60,21 @@ namespace TauCeti
 /-- The `m`-th twisted Fourier coefficient of `s : ℂ → ℂ` with real shift `α`, defined as the
 `m`-th Fourier coefficient on `[0, 1]` of the untwisted restriction `t ↦ exp (-2πiαt) * s t`. -/
 noncomputable def twistedFourierCoeff (α : ℝ) (s : ℂ → ℂ) (m : ℤ) : ℂ :=
-  fourierCoeffOn zero_lt_one (fun t : ℝ => cexp (-2 * π * I * α * t) * s t) m
+  AddCircle.fourierCoeffOn zero_lt_one (fun t : ℝ => cexp (-2 * π * I * α * t) * s t) m
 
 /-- Unfolding `twistedFourierCoeff` in terms of `fourierCoeffOn`. -/
 theorem twistedFourierCoeff_def (α : ℝ) (s : ℂ → ℂ) (m : ℤ) :
     twistedFourierCoeff α s m =
-      fourierCoeffOn zero_lt_one (fun t : ℝ => cexp (-2 * π * I * α * t) * s t) m :=
+      AddCircle.fourierCoeffOn zero_lt_one (fun t : ℝ => cexp (-2 * π * I * α * t) * s t) m :=
   (rfl)
 
 /-- Explicit integral formula `∫ t in 0..1, exp (-2πi(m + α)t) * s t` for `twistedFourierCoeff`. -/
 theorem twistedFourierCoeff_eq_integral (α : ℝ) (s : ℂ → ℂ) (m : ℤ) :
     twistedFourierCoeff α s m = ∫ t in (0 : ℝ)..1, cexp (-2 * π * I * (m + α) * t) * s t := by
-  rw [twistedFourierCoeff_def, fourierCoeffOn_eq_integral]
+  rw [twistedFourierCoeff_def, AddCircle.fourierCoeffOn_eq_integral]
   simp only [sub_zero, div_one, one_smul]
   refine intervalIntegral.integral_congr fun t _ => ?_
-  simp only [smul_eq_mul, fourier_coe_apply, ← mul_assoc, ← Complex.exp_add]
+  simp only [smul_eq_mul, AddCircle.fourier_coe_apply, ← mul_assoc, ← Complex.exp_add]
   congr 2
   push_cast
   ring
@@ -103,7 +103,7 @@ theorem twistedFourierCoeff_smul (α : ℝ) (c : ℂ) (s : ℂ → ℂ) (m : ℤ
     ext t
     simp only [Pi.smul_apply, smul_eq_mul]
     ring
-  rw [twistedFourierCoeff_def, hfun, fourierCoeffOn.const_smul, smul_eq_mul,
+  rw [twistedFourierCoeff_def, hfun, AddCircle.fourierCoeffOn_const_smul, smul_eq_mul,
     ← twistedFourierCoeff_def]
 
 /-- `twistedFourierCoeff` is additive on functions interval-integrable on `[0, 1]`. -/
@@ -214,7 +214,7 @@ theorem eq_zero_of_twistedFourierCoeff_eq_zero {α : ℝ} {s : ℂ → ℂ} (hs 
   have hf0 : EqOn f 0 (Icc (0 : ℝ) 1) :=
     eqOn_Icc_of_fourierCoeffOn_eq zero_lt_one hf_cont.continuousOn continuousOn_const fun m => by
       dsimp only [f]
-      rw [← twistedFourierCoeff_def, h0, fourierCoeffOn_eq_integral]
+      rw [← twistedFourierCoeff_def, h0, AddCircle.fourierCoeffOn_eq_integral]
       simp
   have hmem : (1 / 2 : ℝ) ∈ closure (Ioo (1 / 2 : ℝ) 1) := by
     rw [closure_Ioo (by norm_num)]

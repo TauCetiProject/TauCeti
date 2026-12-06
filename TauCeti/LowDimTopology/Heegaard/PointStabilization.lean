@@ -78,6 +78,10 @@ complementary classes of `H₂(Y; ℤ)` are not singled out here.
   point-stabilization domains of all basepoints but one are linearly independent.
 * `TauCeti.HeegaardRegionSystem.pointStabilizationDomain_addBasepoint_inr`: for an added
   basepoint it is the difference of the two crescents.
+* `TauCeti.HeegaardRegionSystem.sameAlphaComponent_addBasepoint_lens_iff`,
+  `TauCeti.HeegaardRegionSystem.sameAlphaComponent_addBasepoint_inl_iff` and their `Σ - β`
+  counterparts: after adding a basepoint, the component of the lens is the disc bounded by the
+  new circle, and two old regions share a component exactly when they did before.
 
 ## References
 
@@ -155,6 +159,16 @@ theorem pointStabilizationDomain_def (z : Basepoint) :
 @[simp]
 theorem pointStabilizationDomain_swap (z : Basepoint) :
     H.swap.pointStabilizationDomain z = -H.pointStabilizationDomain z := by
+  simp [pointStabilizationDomain_def]
+
+/-- **The point-stabilization domains of a subfamily of the basepoints.** Keeping only the
+basepoints `ι i` of a diagram, by moving its basepoints along the identity relabelling of the
+regions, does not change the point-stabilization domains of the kept basepoints. -/
+@[simp]
+theorem pointStabilizationDomain_mapRegion_id {Basepoint' : Type*} (ι : Basepoint' → Basepoint)
+    (i : Basepoint') :
+    (H.mapRegion Function.surjective_id (H.basepoint ∘ ι)).pointStabilizationDomain i =
+      H.pointStabilizationDomain (ι i) := by
   simp [pointStabilizationDomain_def]
 
 /-- The `α`-boundary of a point-stabilization domain is a combination of whole `α`-curves. -/
@@ -326,7 +340,7 @@ variable (r₀ : Region)
 /-- After adding a basepoint in the lens inside a small `α`-circle and a small `β`-circle, the
 component of `Σ - α` of the lens is the disc bounded by the `α`-circle: the lens and the
 `α`-crescent. -/
-private theorem sameAlphaComponent_addBasepoint_lens_iff {r : Region ⊕ Fin 3} :
+theorem sameAlphaComponent_addBasepoint_lens_iff {r : Region ⊕ Fin 3} :
     (H.addBasepoint r₀).SameAlphaComponent r (Sum.inr 2) ↔ r = Sum.inr 0 ∨ r = Sum.inr 2 := by
   refine ⟨fun h => ?_, ?_⟩
   · refine (h.apply_eq (f := fun r => r = Sum.inr 0 ∨ r = Sum.inr 2) fun p => ?_).mpr (.inr rfl)
@@ -339,7 +353,7 @@ private theorem sameAlphaComponent_addBasepoint_lens_iff {r : Region ⊕ Fin 3} 
 
 /-- After adding a basepoint, the component of `Σ - β` of the lens is the disc bounded by the
 `β`-circle: the lens and the `β`-crescent. -/
-private theorem sameBetaComponent_addBasepoint_lens_iff {r : Region ⊕ Fin 3} :
+theorem sameBetaComponent_addBasepoint_lens_iff {r : Region ⊕ Fin 3} :
     (H.addBasepoint r₀).SameBetaComponent r (Sum.inr 2) ↔ r = Sum.inr 1 ∨ r = Sum.inr 2 := by
   refine ⟨fun h => ?_, ?_⟩
   · refine (h.apply_eq (f := fun r => r = Sum.inr 1 ∨ r = Sum.inr 2) fun p => ?_).mpr (.inr rfl)
@@ -349,6 +363,46 @@ private theorem sameBetaComponent_addBasepoint_lens_iff {r : Region ⊕ Fin 3} :
   · rintro (rfl | rfl)
     · simpa using ((H.addBasepoint r₀).sameBetaComponent_alphaLeft_alphaRight (Sum.inr 1)).symm
     · rfl
+
+/-- After adding a basepoint, two old regions lie in a common component of `Σ - α` exactly when
+they did before. The new `β`-arcs only join the lens to the `α`-crescent and the `β`-crescent to
+the remainder of `r₀`. -/
+@[simp]
+theorem sameAlphaComponent_addBasepoint_inl_iff {r r' : Region} :
+    (H.addBasepoint r₀).SameAlphaComponent (Sum.inl r) (Sum.inl r') ↔
+      H.SameAlphaComponent r r' := by
+  refine ⟨fun h => ?_, fun h => h.map fun p => ?_⟩
+  · -- Send an old region to its old component, the `β`-crescent to the component of `r₀`, and
+    -- the lens and the `α`-crescent to `∅`; this is constant across every `β`-arc.
+    have key := h.apply_eq (f := Sum.elim (fun s => {t | H.SameAlphaComponent s t})
+      ![∅, {t | H.SameAlphaComponent r₀ t}, ∅]) fun p => ?_
+    · exact (Set.ext_iff.mp key r').mpr (SameAlphaComponent.refl (H := H) r')
+    · rcases p with p | k
+      · ext t
+        simpa using ⟨(H.sameAlphaComponent_betaLeft_betaRight p).symm.trans,
+          (H.sameAlphaComponent_betaLeft_betaRight p).trans⟩
+      · fin_cases k <;> simp
+  · simpa using (H.addBasepoint r₀).sameAlphaComponent_betaLeft_betaRight (Sum.inl p)
+
+/-- After adding a basepoint, two old regions lie in a common component of `Σ - β` exactly when
+they did before. The new `α`-arcs only join the lens to the `β`-crescent and the `α`-crescent to
+the remainder of `r₀`. -/
+@[simp]
+theorem sameBetaComponent_addBasepoint_inl_iff {r r' : Region} :
+    (H.addBasepoint r₀).SameBetaComponent (Sum.inl r) (Sum.inl r') ↔
+      H.SameBetaComponent r r' := by
+  refine ⟨fun h => ?_, fun h => h.map fun p => ?_⟩
+  · -- Send an old region to its old component, the `α`-crescent to the component of `r₀`, and
+    -- the lens and the `β`-crescent to `∅`; this is constant across every `α`-arc.
+    have key := h.apply_eq (f := Sum.elim (fun s => {t | H.SameBetaComponent s t})
+      ![{t | H.SameBetaComponent r₀ t}, ∅, ∅]) fun p => ?_
+    · exact (Set.ext_iff.mp key r').mpr (SameBetaComponent.refl (H := H) r')
+    · rcases p with p | k
+      · ext t
+        simpa using ⟨(H.sameBetaComponent_alphaLeft_alphaRight p).symm.trans,
+          (H.sameBetaComponent_alphaLeft_alphaRight p).trans⟩
+      · fin_cases k <;> simp
+  · simpa using (H.addBasepoint r₀).sameBetaComponent_alphaLeft_alphaRight (Sum.inl p)
 
 open scoped Classical in
 /-- After adding a basepoint, the domain of the component of `Σ - α` of the lens is the sum of the

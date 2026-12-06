@@ -10,6 +10,7 @@ import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.RingTheory.Localization.Defs
 import TauCeti.RingTheory.Localization.FractionRing
 import TauCeti.RingTheory.Localization.TensorProduct
+import TauCeti.RingTheory.TensorProduct.BaseChange.Algebra
 
 /-!
 # The fraction field of a tensor product of fields
@@ -368,8 +369,8 @@ noncomputable def fractionRingTensorCongr (e : A ≃ₐ[k] B) (K Q₁ Q₂ : Typ
     [Algebra (B ⊗[k] K) Q₂] [Algebra K Q₂]
     [IsScalarTower K (B ⊗[k] K) Q₂] [IsFractionRing (B ⊗[k] K) Q₂] : Q₁ ≃ₐ[K] Q₂ :=
   let congrK : A ⊗[k] K ≃ₐ[K] B ⊗[k] K :=
-    { Algebra.TensorProduct.congr e (AlgEquiv.refl : K ≃ₐ[k] K) with
-      commutes' := fun c ↦ by simp [Algebra.TensorProduct.right_algebraMap_apply] }
+    .ofCommutes (Algebra.TensorProduct.congr e (AlgEquiv.refl : K ≃ₐ[k] K)).toRingEquiv
+      fun c ↦ by simp [Algebra.TensorProduct.right_algebraMap_apply]
   IsFractionRing.algEquivOfAlgEquiv congrK
 
 section Basic
@@ -534,36 +535,20 @@ section BaseLocalization
 variable {k A F K : Type*} [CommRing k] [CommRing A] [CommRing F] [CommRing K]
   [Algebra k A] [Algebra k F] [Algebra A F] [IsScalarTower k A F] [Algebra k K]
 
-/-- The `A ⊗[k] K`-algebra structure on `F ⊗[k] K` induced by `algebraMap A F ⊗ id`. -/
-@[instance_reducible]
-private noncomputable def baseTensorAlgebra : Algebra (A ⊗[k] K) (F ⊗[k] K) :=
-  (Algebra.TensorProduct.map (IsScalarTower.toAlgHom k A F) (AlgHom.id k K)).toRingHom.toAlgebra
-
-attribute [local instance] baseTensorAlgebra
-
-private theorem algebraMap_baseTensorAlgebra_eq :
-    algebraMap (A ⊗[k] K) (F ⊗[k] K) =
-      (Algebra.TensorProduct.map (IsScalarTower.toAlgHom k A F) (AlgHom.id k K)).toRingHom :=
-  rfl
-
-/-- `F ⊗[k] K` is the localization of `A ⊗[k] K` at the image of `nonZeroDivisors A`. -/
-private theorem isLocalization_baseTensorAlgebra [IsFractionRing A F] :
-    IsLocalization (Algebra.algebraMapSubmonoid (A ⊗[k] K) (nonZeroDivisors A)) (F ⊗[k] K) :=
-  IsLocalization.tensorProduct_tensorProduct_of_algebraMap_eq k K (nonZeroDivisors A) F
-    algebraMap_baseTensorAlgebra_eq
+attribute [local instance] baseChangeTensorAlgebra
 
 variable {Q : Type*} [CommRing Q] [Algebra (A ⊗[k] K) Q] [Algebra (F ⊗[k] K) Q]
 
 /-- Elementwise compatibility on pure tensors implies `algebraMap (A ⊗[k] K) Q` factors through
 `F ⊗[k] K`. -/
-private theorem algebraMap_eq_comp_baseTensorAlgebra
+private theorem algebraMap_eq_comp_baseChangeTensorAlgebra
     (hmap : ∀ (a : A) (c : K),
       algebraMap (A ⊗[k] K) Q (a ⊗ₜ c) = algebraMap (F ⊗[k] K) Q (algebraMap A F a ⊗ₜ c)) :
     algebraMap (A ⊗[k] K) Q =
       (algebraMap (F ⊗[k] K) Q).comp (algebraMap (A ⊗[k] K) (F ⊗[k] K)) :=
   Algebra.TensorProduct.ringHom_ext
-    (RingHom.ext fun a ↦ by simpa [algebraMap_baseTensorAlgebra_eq] using hmap a 1)
-    (RingHom.ext fun c ↦ by simpa [algebraMap_baseTensorAlgebra_eq] using hmap 1 c)
+    (RingHom.ext fun a ↦ by simpa using hmap a 1)
+    (RingHom.ext fun c ↦ by simpa using hmap 1 c)
 
 variable [IsFractionRing A F]
 
@@ -578,15 +563,17 @@ theorem isFractionRing_base_tensorProduct_of_isFractionRing_tensorProduct
     (hmap : ∀ (a : A) (c : K),
       algebraMap (A ⊗[k] K) Q (a ⊗ₜ c) = algebraMap (F ⊗[k] K) Q (algebraMap A F a ⊗ₜ c)) :
     IsFractionRing (A ⊗[k] K) Q := by
-  have hcomp := algebraMap_eq_comp_baseTensorAlgebra hmap
+  have hcomp := algebraMap_eq_comp_baseChangeTensorAlgebra hmap
   -- `A ⊗[k] K → F ⊗[k] K` is injective by flatness of `K`, so `A ⊗[k] K` embeds into `Q`.
-  have hρ : Function.Injective (algebraMap (A ⊗[k] K) (F ⊗[k] K)) :=
-    Module.Flat.rTensor_preserves_injective_linearMap (IsScalarTower.toAlgHom k A F).toLinearMap
-      (_root_.IsFractionRing.injective A F)
+  have hρ : Function.Injective (algebraMap (A ⊗[k] K) (F ⊗[k] K)) := by
+    rw [algebraMap_baseChangeTensorAlgebra]
+    exact Module.Flat.rTensor_preserves_injective_linearMap
+      (IsScalarTower.toAlgHom k A F).toLinearMap (_root_.IsFractionRing.injective A F)
   have hinj : Function.Injective (algebraMap (A ⊗[k] K) Q) :=
     hcomp ▸ (_root_.IsFractionRing.injective (F ⊗[k] K) Q).comp hρ
   have : NoZeroDivisors (A ⊗[k] K) := hinj.noZeroDivisors _ (map_zero _) (map_mul _)
-  have := isLocalization_baseTensorAlgebra (k := k) (A := A) (F := F) (K := K)
+  have := IsLocalization.tensorProduct_tensorProduct_of_algebraMap_eq k K (nonZeroDivisors A) F
+    algebraMap_baseChangeTensorAlgebra
   have : IsScalarTower (A ⊗[k] K) (F ⊗[k] K) Q := .of_algebraMap_eq fun x ↦ congr($hcomp x)
   exact IsFractionRing.of_isLocalization_of_isFractionRing
     (Algebra.algebraMapSubmonoid (A ⊗[k] K) (nonZeroDivisors A)) (F ⊗[k] K) Q
@@ -601,8 +588,9 @@ theorem isFractionRing_tensorProduct_of_isFractionRing_base_tensorProduct
     (hmap : ∀ (a : A) (c : K),
       algebraMap (A ⊗[k] K) Q (a ⊗ₜ c) = algebraMap (F ⊗[k] K) Q (algebraMap A F a ⊗ₜ c)) :
     IsFractionRing (F ⊗[k] K) Q := by
-  have hcomp := algebraMap_eq_comp_baseTensorAlgebra hmap
-  have := isLocalization_baseTensorAlgebra (k := k) (A := A) (F := F) (K := K)
+  have hcomp := algebraMap_eq_comp_baseChangeTensorAlgebra hmap
+  have := IsLocalization.tensorProduct_tensorProduct_of_algebraMap_eq k K (nonZeroDivisors A) F
+    algebraMap_baseChangeTensorAlgebra
   have : IsScalarTower (A ⊗[k] K) (F ⊗[k] K) Q := .of_algebraMap_eq fun x ↦ congr($hcomp x)
   exact _root_.IsFractionRing.isFractionRing_of_isDomain_of_isLocalization
     (Algebra.algebraMapSubmonoid (A ⊗[k] K) (nonZeroDivisors A)) (F ⊗[k] K) Q

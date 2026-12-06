@@ -25,7 +25,7 @@ and preserves its defining idempotent and ideal.
   the kernel point of the convolution product.
 * `map_connectedComponentIdempotent_augmentationPoint_eq_one_of_mem`: a point in the identity
   component evaluates its component idempotent to one.
-* `map_rightTranslationAlgEquiv_connectedComponentIdeal_eq_self`: translation by an
+* `map_rightTranslationAlgAut_connectedComponentIdeal_eq_self`: translation by an
   identity-component point fixes its defining ideal.
 
 ## References
@@ -56,9 +56,9 @@ theorem rightTranslationHomeomorph_kernelPoint
   -- `Spec (CommRingCat.of H)` has `PrimeSpectrum H` as its reducible carrier; expose that carrier
   -- and the algebra-hom composition before applying the kernel-point API.
   change PrimeSpectrum.comap
-      ((rightTranslationAlgEquiv h).toAlgHom : H →+* H)
+      ((rightTranslationAlgAut h).toAlgHom : H →+* H)
         (AlgHom.kernelPoint g.ofConv) = _
-  rw [AlgHom.comap_kernelPoint, rightTranslationAlgEquiv_toAlgHom]
+  rw [AlgHom.comap_kernelPoint, rightTranslationAlgAut_toAlgHom]
   congr 1
   exact congrArg WithConv.ofConv (toConv_comp_rightTranslationAlgHom g h)
 
@@ -81,7 +81,7 @@ theorem rightTranslationHomeomorph_image_connectedComponent_augmentationPoint_eq
       connectedComponent (Bialgebra.augmentationPoint k H) := by
   rw [rightTranslationHomeomorph_image_connectedComponent,
     rightTranslationHomeomorph_apply, AlgEquiv.toRingEquiv_toRingHom,
-    comap_rightTranslationAlgEquiv_augmentationPoint]
+    comap_rightTranslationAlgAut_augmentationPoint]
   exact (connectedComponent_eq hg).symm
 
 variable [LocallyConnectedSpace (PrimeSpectrum H)]
@@ -140,30 +140,30 @@ private theorem connectedComponentIdeal_kernelPoint_eq_augmentationPoint
 /-- The inverse coordinate-algebra automorphism of translation by an identity-component point
 fixes the idempotent selecting the identity component. -/
 @[simp]
-theorem rightTranslationAlgEquiv_symm_connectedComponentIdempotent_eq_self
+theorem rightTranslationAlgAut_symm_connectedComponentIdempotent_eq_self
     (g : WithConv (H →ₐ[k] k))
     (hg : AlgHom.kernelPoint g.ofConv ∈
       connectedComponent (Bialgebra.augmentationPoint k H)) :
-    (rightTranslationAlgEquiv g).symm
+    (rightTranslationAlgAut g).symm
         (PrimeSpectrum.connectedComponentIdempotent (Bialgebra.augmentationPoint k H)) =
       PrimeSpectrum.connectedComponentIdempotent (Bialgebra.augmentationPoint k H) := by
   have he : PrimeSpectrum.comap
-      ((rightTranslationAlgEquiv g).toRingEquiv : H →+* H)
+      ((rightTranslationAlgAut g).toRingEquiv : H →+* H)
         (Bialgebra.augmentationPoint k H) =
       AlgHom.kernelPoint g.ofConv :=
-    comap_rightTranslationAlgEquiv_augmentationPoint g
+    comap_rightTranslationAlgAut_augmentationPoint g
   calc
-    (rightTranslationAlgEquiv g).symm
+    (rightTranslationAlgAut g).symm
         (PrimeSpectrum.connectedComponentIdempotent (Bialgebra.augmentationPoint k H)) =
       PrimeSpectrum.connectedComponentIdempotent
         (PrimeSpectrum.comap
-          (((rightTranslationAlgEquiv g).symm.toRingEquiv).symm : H →+* H)
+          (((rightTranslationAlgAut g).symm.toRingEquiv).symm : H →+* H)
             (Bialgebra.augmentationPoint k H)) :=
       PrimeSpectrum.map_connectedComponentIdempotent
-        (rightTranslationAlgEquiv g).symm.toRingEquiv (Bialgebra.augmentationPoint k H)
+        (rightTranslationAlgAut g).symm.toRingEquiv (Bialgebra.augmentationPoint k H)
     _ = PrimeSpectrum.connectedComponentIdempotent
         (PrimeSpectrum.comap
-          ((rightTranslationAlgEquiv g).toRingEquiv : H →+* H)
+          ((rightTranslationAlgAut g).toRingEquiv : H →+* H)
             (Bialgebra.augmentationPoint k H)) := by
       rw [AlgEquiv.symm_toRingEquiv, RingEquiv.symm_symm]
     _ = PrimeSpectrum.connectedComponentIdempotent (AlgHom.kernelPoint g.ofConv) :=
@@ -171,31 +171,31 @@ theorem rightTranslationAlgEquiv_symm_connectedComponentIdempotent_eq_self
     _ = PrimeSpectrum.connectedComponentIdempotent (Bialgebra.augmentationPoint k H) :=
       connectedComponentIdempotent_kernelPoint_eq_augmentationPoint g hg
 
-/-- The coordinate-algebra automorphism of translation by an identity-component point fixes the
-idempotent selecting the identity component. -/
+/-- Translation by an identity-component point fixes the idempotent selecting the identity
+component. -/
 @[simp]
-theorem rightTranslationAlgEquiv_connectedComponentIdempotent_eq_self
+theorem rightTranslationAlgHom_connectedComponentIdempotent_eq_self
     (g : WithConv (H →ₐ[k] k))
     (hg : AlgHom.kernelPoint g.ofConv ∈
       connectedComponent (Bialgebra.augmentationPoint k H)) :
-    rightTranslationAlgEquiv g
+    rightTranslationAlgHom g
         (PrimeSpectrum.connectedComponentIdempotent (Bialgebra.augmentationPoint k H)) =
       PrimeSpectrum.connectedComponentIdempotent (Bialgebra.augmentationPoint k H) := by
-  have h := congrArg (rightTranslationAlgEquiv g)
-    (rightTranslationAlgEquiv_symm_connectedComponentIdempotent_eq_self g hg)
+  have h := congrArg (rightTranslationAlgAut g)
+    (rightTranslationAlgAut_symm_connectedComponentIdempotent_eq_self g hg)
   simpa using h.symm
 
 /-- Translation by a point in the identity component fixes the ideal cutting out that
 component. -/
 @[simp]
-theorem map_rightTranslationAlgEquiv_connectedComponentIdeal_eq_self
+theorem map_rightTranslationAlgAut_connectedComponentIdeal_eq_self
     (g : WithConv (H →ₐ[k] k))
     (hg : AlgHom.kernelPoint g.ofConv ∈
       connectedComponent (Bialgebra.augmentationPoint k H)) :
-    Ideal.map (rightTranslationAlgEquiv g)
+    Ideal.map (rightTranslationAlgAut g)
         (PrimeSpectrum.connectedComponentIdeal (Bialgebra.augmentationPoint k H)) =
       PrimeSpectrum.connectedComponentIdeal (Bialgebra.augmentationPoint k H) := by
-  let φ : H ≃+* H := (rightTranslationAlgEquiv g).toRingEquiv
+  let φ : H ≃+* H := (rightTranslationAlgAut g).toRingEquiv
   let p : PrimeSpectrum H := AlgHom.kernelPoint g.ofConv
   let e : PrimeSpectrum H := Bialgebra.augmentationPoint k H
   let I : Ideal H := PrimeSpectrum.connectedComponentIdeal e
@@ -204,10 +204,10 @@ theorem map_rightTranslationAlgEquiv_connectedComponentIdeal_eq_self
   change Ideal.map φ I = I
   have he : PrimeSpectrum.comap (φ : H →+* H) e = p := by
     change PrimeSpectrum.comap
-        ((rightTranslationAlgEquiv g).toRingEquiv : H →+* H)
+        ((rightTranslationAlgAut g).toRingEquiv : H →+* H)
           (Bialgebra.augmentationPoint k H) =
       AlgHom.kernelPoint g.ofConv
-    exact comap_rightTranslationAlgEquiv_augmentationPoint g
+    exact comap_rightTranslationAlgAut_augmentationPoint g
   have hp : PrimeSpectrum.connectedComponentIdeal p = I := by
     change PrimeSpectrum.connectedComponentIdeal (AlgHom.kernelPoint g.ofConv) =
       PrimeSpectrum.connectedComponentIdeal (Bialgebra.augmentationPoint k H)
@@ -232,24 +232,25 @@ theorem map_rightTranslationAlgEquiv_connectedComponentIdeal_eq_self
 /-- Membership in the identity-component ideal is invariant under translation by a point of the
 identity component. -/
 @[simp]
-theorem rightTranslationAlgEquiv_mem_connectedComponentIdeal_iff
+theorem rightTranslationAlgHom_mem_connectedComponentIdeal_iff
     (g : WithConv (H →ₐ[k] k))
     (hg : AlgHom.kernelPoint g.ofConv ∈
       connectedComponent (Bialgebra.augmentationPoint k H)) {x : H} :
-    rightTranslationAlgEquiv g x ∈
+    rightTranslationAlgHom g x ∈
         PrimeSpectrum.connectedComponentIdeal (Bialgebra.augmentationPoint k H) ↔
       x ∈ PrimeSpectrum.connectedComponentIdeal (Bialgebra.augmentationPoint k H) := by
-  have hmap := map_rightTranslationAlgEquiv_connectedComponentIdeal_eq_self g hg
+  rw [← coe_rightTranslationAlgAut]
+  have hmap := map_rightTranslationAlgAut_connectedComponentIdeal_eq_self g hg
   calc
-    rightTranslationAlgEquiv g x ∈
+    rightTranslationAlgAut g x ∈
           PrimeSpectrum.connectedComponentIdeal (Bialgebra.augmentationPoint k H) ↔
-        rightTranslationAlgEquiv g x ∈
-          Ideal.map (rightTranslationAlgEquiv g)
+        rightTranslationAlgAut g x ∈
+          Ideal.map (rightTranslationAlgAut g)
             (PrimeSpectrum.connectedComponentIdeal (Bialgebra.augmentationPoint k H)) := by
       rw [hmap]
     _ ↔ x ∈ PrimeSpectrum.connectedComponentIdeal (Bialgebra.augmentationPoint k H) :=
       Ideal.apply_mem_of_equiv_iff
         (I := PrimeSpectrum.connectedComponentIdeal (Bialgebra.augmentationPoint k H))
-        (f := (rightTranslationAlgEquiv g).toRingEquiv) (x := x)
+        (f := (rightTranslationAlgAut g).toRingEquiv) (x := x)
 
 end TauCeti.HopfAlgebra
