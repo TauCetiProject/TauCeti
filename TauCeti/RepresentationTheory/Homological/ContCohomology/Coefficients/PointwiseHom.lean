@@ -7,20 +7,21 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Graded.Basic
 public import TauCeti.Topology.Algebra.GroupAction.InternalHom.Pointwise
+public import TauCeti.LinearAlgebra.BilinearMap.IntLinear
 
 /-!
 # The pointwise `Hom` as a coefficient object of continuous cohomology
 
 For discrete `G`-modules `M` and `N`, `TauCeti.PointwiseHom G M N` is the group of additive maps
 `M → N` with the topology of pointwise convergence and the conjugation action
-`(g • f)(m) = g • f(g⁻¹ • m)`. Unless `M` is finitely generated this topology is not discrete, so
-`Hom_pt(M, N)` does not enter continuous cohomology through `TauCeti.ofDiscreteModule`. This file
-makes it an object `TauCeti.PointwiseHom.topRep G M N` of `TopRep ℤ G`, functorial in `N` along
-equivariant additive maps, and packages evaluation `Hom_pt(M, N) × M → N` as a coefficient pairing
-`TauCeti.PointwiseHom.evalTopPairing`, jointly continuous because `M` is discrete. Cup products
-formed with it are those of `Hom_pt`-valued cochains with `M`-valued cochains; the class of the
-splitting torsor of a short exact sequence lives in `H¹(G, Hom_pt(C, A))`, and the connecting map of
-the sequence is the cup product with it.
+`(g • f)(m) = g • f(g⁻¹ • m)`. Without finite generation of `M` this topology need not be
+discrete, so `Hom_pt(M, N)` cannot in general enter continuous cohomology through
+`TauCeti.ofDiscreteModule`. This file makes it an object `TauCeti.PointwiseHom.topRep G M N` of
+`TopRep ℤ G`, functorial in `N` along equivariant additive maps, and packages evaluation
+`Hom_pt(M, N) × M → N` as a coefficient pairing `TauCeti.PointwiseHom.evalTopPairing`, jointly
+continuous because `M` is discrete. Cup products formed with it are those of `Hom_pt`-valued
+cochains with `M`-valued cochains; the class of the splitting torsor of a short exact sequence lives
+in `H¹(G, Hom_pt(C, A))`, and the connecting map of the sequence is the cup product with it.
 
 The body of `TauCeti.PointwiseHom.topRep` is exposed, as is that of `TauCeti.ofDiscreteModule`: a
 homogeneous cochain with values in `topRep G M N` has values in the carrier `(topRep G M N).V`,
@@ -54,7 +55,7 @@ namespace PointwiseHom
 
 section TopRep
 
-variable (G : Type u) [Group G] (M : Type v) [AddCommGroup M] [DistribMulAction G M]
+variable (G : Type u) [Group G] (M : Type v) [AddMonoid M] [DistribMulAction G M]
   (N : Type w) [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N] [DistribMulAction G N]
 
 /-- The conjugation action `(g • f)(m) = g • f(g⁻¹ • m)` on the pointwise `Hom`, as a continuous
@@ -128,20 +129,22 @@ variable (G : Type u) [Group G] (M : Type v) [AddCommGroup M] [TopologicalSpace 
 of topological representations. It is jointly continuous because `M` is discrete. -/
 def evalTopPairing :
     TopPairing (topRep G M N) (ofDiscreteModule ℤ G M) (ofDiscreteModule ℤ G N) where
-  bil := LinearMap.mk₂ (M := PointwiseHom G M N) (Nₗ := M) (Pₗ := N) ℤ (fun f m => f m)
-    (fun f f' m => add_apply f f' m)
-    (fun r f m => zsmul_apply r f m) (fun f m m' => map_add f m m') (fun r f m => map_zsmul f r m)
-  cont := continuous_eval (F := PointwiseHom G M N)
+  bil := (evalPairing (G := G) (M := M) (N := N)).toIntLinearMap₂
+  cont := (continuous_eval (F := PointwiseHom G M N)).congr fun p =>
+    ((AddMonoidHom.toIntLinearMap₂_apply _ _ _).trans (evalPairing_apply p.1 p.2)).symm
   -- the operators of `topRep` and `ofDiscreteModule` are the actions `g • ·`
   equivariant g (f : PointwiseHom G M N) (m : M) := calc
-    (g • f) (g • m) = evalPairing (g • f) (g • m) := (evalPairing_apply _ _).symm
+    evalPairing.toIntLinearMap₂ (g • f) (g • m) = evalPairing (g • f) (g • m) :=
+        AddMonoidHom.toIntLinearMap₂_apply _ _ _
     _ = g • evalPairing f m := evalPairing_equivariant g f m
-    _ = g • f m := congrArg (g • ·) (evalPairing_apply f m)
+    _ = g • evalPairing.toIntLinearMap₂ f m :=
+        congrArg (g • ·) (AddMonoidHom.toIntLinearMap₂_apply _ _ _).symm
 
 /-- The evaluation pairing evaluates. -/
 @[simp]
 theorem evalTopPairing_bil_apply (f : PointwiseHom G M N) (m : M) :
-    (evalTopPairing G M N).bil f m = f m := (rfl)
+    (evalTopPairing G M N).bil f m = f m :=
+  (AddMonoidHom.toIntLinearMap₂_apply _ _ _).trans (evalPairing_apply f m)
 
 variable {G M N} {N' : Type v} [AddCommGroup N'] [TopologicalSpace N'] [DiscreteTopology N']
   [DistribMulAction G N']

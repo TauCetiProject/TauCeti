@@ -305,7 +305,7 @@ namespace PointwiseHom
 
 section Postcomp
 
-variable {G M N N' : Type*} [AddCommGroup M] [AddCommGroup N] [TopologicalSpace N]
+variable {G M N N' : Type*} [AddMonoid M] [AddCommGroup N] [TopologicalSpace N]
   [DiscreteTopology N] [AddCommGroup N'] [TopologicalSpace N']
 
 /-- Postcomposition `φ ↦ f ∘ φ` with an additive map `f : N → N'`, as a continuous `ℤ`-linear map
