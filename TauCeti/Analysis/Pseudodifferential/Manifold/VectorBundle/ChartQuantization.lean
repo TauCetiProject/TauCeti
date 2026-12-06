@@ -358,14 +358,15 @@ theorem sectionChartQuantization_eq_zero {s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpa
     ContMDiffSection.coe_zero, Pi.zero_apply]
 
 /-- The chart quantization only depends on its input on the image of the support of `ψ` under
-the inverse of the chart: inputs agreeing there have the same image. -/
-theorem sectionChartQuantization_apply_congr {s s' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-    (h : ∀ p ∈ e.symm '' tsupport ψ, s p = s' p) :
+the inverse of the chart: inputs agreeing there have the same image. The hypothesis is `Set.EqOn`
+unfolded, since sections are dependent functions. -/
+theorem sectionChartQuantization_apply_eq_of_eqOn {s s' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (h : ∀ ⦃p⦄, p ∈ e.symm '' tsupport ψ → s p = s' p) :
     e.sectionChartQuantization he t t' φ ψ hφ hψ a s =
       e.sectionChartQuantization he t t' φ ψ hφ hψ a s' := by
   rw [← sub_eq_zero, ← map_sub]
   exact sectionChartQuantization_eq_zero he t t' φ ψ hφ hψ a fun p hp ↦ by
-    rw [ContMDiffSection.coe_sub, Pi.sub_apply, h p hp, sub_self]
+    rw [ContMDiffSection.coe_sub, Pi.sub_apply, h hp, sub_self]
 
 /-- A cutoff `ρ` equal to `1` on the support of `φ`, read on `M` through the chart, leaves the chart
 quantization unchanged: its output is supported in `e⁻¹(supp φ)`. -/

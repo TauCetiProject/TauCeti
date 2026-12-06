@@ -432,7 +432,7 @@ private theorem smul_comp_sub_comp_smul_eq (φ ψ : 𝓓(⟨e.target, e.open_tar
   -- The chart quantization in `e'` only reads its input on `e'⁻¹(supp τ)`, where `τ₀ = 1`, and
   -- its output lies in `e'⁻¹(supp ρ)`, where `ρ₀ = 1`.
   have hin (w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) : C' (T₀ • w) = C' w := by
-    refine e'.sectionChartQuantization_apply_congr he' t₂ t₂' ρ τ _ _ a' ?_
+    refine e'.sectionChartQuantization_apply_eq_of_eqOn he' t₂ t₂' ρ τ _ _ a' ?_
     rintro _ ⟨z, hz, rfl⟩
     have hz' := τ.tsupport_subset hz
     rw [ContMDiffSection.smul_apply_of_normedAlgebra,
