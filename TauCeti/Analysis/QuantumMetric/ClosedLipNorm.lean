@@ -47,15 +47,26 @@ theorem IsClosedLipNorm.isLipNorm {L : ExtendedLipschitzSeminorm e} (h : L.IsClo
     L.IsLipNorm :=
   (L.isClosedLipNorm_iff_isLipNorm_and_lowerSemicontinuous.mp h).1
 
+/-- A closed Lip-norm is lower semicontinuous in the norm topology. -/
+theorem IsClosedLipNorm.lowerSemicontinuous {L : ExtendedLipschitzSeminorm e}
+    (h : L.IsClosedLipNorm) : LowerSemicontinuous ⇑L :=
+  (L.isClosedLipNorm_iff_isLipNorm_and_lowerSemicontinuous.mp h).2
+
+/-- A lower semicontinuous Lip-norm is a closed Lip-norm. -/
+theorem IsClosedLipNorm.of_isLipNorm_of_lowerSemicontinuous {L : ExtendedLipschitzSeminorm e}
+    (hL : L.IsLipNorm) (h : LowerSemicontinuous ⇑L) : L.IsClosedLipNorm :=
+  L.isClosedLipNorm_iff_isLipNorm_and_lowerSemicontinuous.mpr ⟨hL, h⟩
+
 /-- Every sublevel set of a closed Lip-norm is norm-closed. -/
 theorem IsClosedLipNorm.isClosed_setOf_le {L : ExtendedLipschitzSeminorm e} (h : L.IsClosedLipNorm)
     (r : ℝ≥0∞) : IsClosed {a | L a ≤ r} :=
-  (L.isClosedLipNorm_iff.mp h).2 r
+  h.lowerSemicontinuous.isClosed_preimage r
 
 /-- A Lip-norm with norm-closed sublevel sets is a closed Lip-norm. -/
 theorem IsClosedLipNorm.of_isLipNorm {L : ExtendedLipschitzSeminorm e} (hL : L.IsLipNorm)
     (h : ∀ r : ℝ≥0∞, IsClosed {a | L a ≤ r}) : L.IsClosedLipNorm :=
-  L.isClosedLipNorm_iff.mpr ⟨hL, h⟩
+  IsClosedLipNorm.of_isLipNorm_of_lowerSemicontinuous hL
+    (lowerSemicontinuous_iff_isClosed_preimage.mpr h)
 
 /-- The quotient unit sublevel of a closed Lip-norm is compact if the quotient by the
 scalar line is complete, in particular when the original space is complete. -/
