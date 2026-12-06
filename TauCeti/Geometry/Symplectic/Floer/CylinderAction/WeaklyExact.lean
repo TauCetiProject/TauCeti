@@ -43,6 +43,10 @@ the **energy identity**
 monotonicity behind the action filtration of the Floer complex on symplectically aspherical
 targets.
 
+Without any convergence of the loops, the action along a Floer cylinder of finite energy, one loop
+of which has a cap, is antitone in `s` and bounded, so it has limits at both ends
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_tendsto_contractibleLoopAction_atBot_and_atTop`).
+
 ## Main results
 
 In the namespace `TauCeti.SmoothTwoForm`:
@@ -54,6 +58,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 * `IsNondegenerate.contractibleLoopAction_sub_nonneg_and_setLIntegral_eq`: over a rectangle
   `[a, b] × [0, 1]`, the energy is the nonnegative drop of the action, also as a Lebesgue
   integral.
+* `IsNondegenerate.exists_tendsto_contractibleLoopAction_atBot_and_atTop`: along a Floer
+  cylinder of finite energy, one loop of which has a cap, the action has limits at both ends.
 
 ## References
 
@@ -78,21 +84,22 @@ variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
   {H : ℝ → M → ℝ} {u : ℝ × ℝ → M}
 
 omit [I.Boundaryless] [T2Space M] in
-/-- **The energy of a Floer cylinder over a rectangle, as a Lebesgue integral.** Along a solution
-of the Floer equation for almost complex structures tamed by `ω` whose loop at `s = b` has a cap,
-the Floer energy over `[a, b] × [0, 1]`, for `a ≤ b`, is the drop
+/-- **The energy of a Floer cylinder over a rectangle, as a Lebesgue integral.** Let `u` be a `C²`
+map of period one in `t` whose loop at `s = b` has a cap, solving the Floer equation on
+`[a, b] × [0, 1]`, for `a ≤ b`, for almost complex structures tamed by `ω` there. Then the Floer
+energy over `[a, b] × [0, 1]` is the drop
 `A_H(u(a, ·)) - A_H(u(b, ·))` of the contractible action. So this drop is nonnegative, and it is
 also the Lebesgue integral of the energy density. -/
 theorem IsNondegenerate.contractibleLoopAction_sub_nonneg_and_setLIntegral_eq
     (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
     (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u)
     (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z)
-    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
-    (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
-    (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))) {a b : ℝ}
+    (hJ : ∀ z ∈ Icc a b ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ Icc a b ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
       J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
         ω.hamiltonianVectorField (H z.2) (u z)) = 0)
-    {a b : ℝ} (hab : a ≤ b) (hcap : ∃ w, IsCap I w fun t ↦ u (b, t)) :
+    (hab : a ≤ b) (hcap : ∃ w, IsCap I w fun t ↦ u (b, t)) :
     0 ≤ contractibleLoopAction ω.val H (fun t ↦ u (a, t)) -
         contractibleLoopAction ω.val H (fun t ↦ u (b, t)) ∧
       ∫⁻ z in Icc a b ×ˢ Icc 0 1,
@@ -101,11 +108,9 @@ theorem IsNondegenerate.contractibleLoopAction_sub_nonneg_and_setLIntegral_eq
           contractibleLoopAction ω.val H (fun t ↦ u (b, t))) := by
   rw [← hω.integral_floerEnergyDensity_eq_contractibleLoopAction_sub hωe hH hu hper hab
     hcap.choose_spec]
-  have hsub : Icc a b ×ˢ Icc (0 : ℝ) 1 ⊆ (univ : Set ℝ) ×ˢ Icc 0 1 :=
-    prod_mono (subset_univ _) le_rfl
   have hnonneg : ∀ z ∈ Icc a b ×ˢ Icc (0 : ℝ) 1,
       0 ≤ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z :=
-    fun z hz ↦ hω.floerEnergyDensity_zero_left_nonneg (hJ z (hsub hz)) (hfloer z (hsub hz))
+    fun z hz ↦ hω.floerEnergyDensity_zero_left_nonneg (hJ z hz) (hfloer z hz)
   refine ⟨setIntegral_nonneg (measurableSet_Icc.prod measurableSet_Icc) hnonneg, ?_⟩
   exact (ofReal_integral_eq_lintegral_ofReal
     ((hω.continuous_floerEnergyDensity_zero_left
@@ -182,7 +187,8 @@ theorem IsNondegenerate.contractibleLoopAction_le_of_tendsto
   refine le_of_tendsto_of_tendsto' (htop.comp hn) (hbot.comp (tendsto_neg_atTop_atBot.comp hn))
     fun n ↦ ?_
   exact sub_nonneg.1
-    (hω.contractibleLoopAction_sub_nonneg_and_setLIntegral_eq hωe hH hu hper J hJ hfloer
+    (hω.contractibleLoopAction_sub_nonneg_and_setLIntegral_eq hωe hH hu hper J
+      (fun z hz ↦ hJ z ⟨mem_univ _, hz.2⟩) (fun z hz ↦ hfloer z ⟨mem_univ _, hz.2⟩)
       (neg_le_self n.cast_nonneg) (hcap n)).1
 
 /-- **The energy identity of a Floer cylinder for a weakly exact form.** Under the hypotheses of
@@ -222,8 +228,58 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_eq_contractibleLoopAction_s
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
       ENNReal.ofReal (-A n - -A (-n)) := by
     rw [neg_sub_neg]
-    exact (hω.contractibleLoopAction_sub_nonneg_and_setLIntegral_eq hωe hH hu hper J hJ hfloer
+    exact (hω.contractibleLoopAction_sub_nonneg_and_setLIntegral_eq hωe hH hu hper J
+      (fun z hz ↦ hJ z ⟨mem_univ _, hz.2⟩) (fun z hz ↦ hfloer z ⟨mem_univ _, hz.2⟩)
       (neg_le_self n.cast_nonneg) (hcap n)).2
   rw [setLIntegral_univ_prod_eq_ofReal_of_tendsto hE hbot.neg htop.neg, neg_sub_neg]
+
+omit [I.Boundaryless] [T2Space M] in
+/-- **The action along a finite-energy Floer cylinder has limits at both ends.** Let `ω` be a
+nondegenerate weakly exact two-form, `H` a jointly `C¹` Hamiltonian, and `u` a `C²` map of period
+one in `t` solving the Floer equation on `ℝ × [0, 1]` for almost complex structures tamed by `ω`,
+with integrable energy density over the strip `ℝ × [0, 1)`, one loop of which has a cap. Then the
+actions of the loops `u(s, ·)` converge as `s → -∞` and as `s → ∞`: they are antitone in `s`, and
+their drop over any rectangle is the energy there, at most the total energy. -/
+theorem IsNondegenerate.exists_tendsto_contractibleLoopAction_atBot_and_atTop
+    (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
+    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u)
+    (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z)
+    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (H z.2) (u z)) = 0)
+    (hint : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) u)
+      (univ ×ˢ Ico 0 1))
+    (hcap : ∃ s w, IsCap I w fun t ↦ u (s, t)) :
+    ∃ L₀ L₁, Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)) atBot (𝓝 L₀) ∧
+      Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)) atTop (𝓝 L₁) := by
+  set A : ℝ → ℝ := fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)
+  set ρ : ℝ × ℝ → ℝ := ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u
+  -- Over `[a, b] × [0, 1]` the energy is the nonnegative drop `A a - A b` of the action.
+  have hdrop {a b : ℝ} (hab : a ≤ b) := hω.contractibleLoopAction_sub_nonneg_and_setLIntegral_eq
+    hωe hH hu hper J (fun z hz ↦ hJ z ⟨mem_univ _, hz.2⟩)
+    (fun z hz ↦ hfloer z ⟨mem_univ _, hz.2⟩) hab (exists_isCap_of_exists_isCap hu hper hcap b)
+  have hanti : Antitone A := fun a b hab ↦ sub_nonneg.1 (hdrop hab).1
+  -- The total energy is finite, so the drop of the action is bounded.
+  have hsets : ((univ : Set ℝ) ×ˢ Ico (0 : ℝ) 1 : Set (ℝ × ℝ)) =ᵐ[volume] univ ×ˢ Icc 0 1 := by
+    rw [Measure.volume_eq_prod]
+    exact Measure.set_prod_ae_eq Filter.EventuallyEqSet.rfl Ico_ae_eq_Icc
+  have hfin : ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1, ENNReal.ofReal (ρ z) ≠ ⊤ :=
+    (hint.congr_set_ae hsets.symm).lintegral_lt_top.ne
+  set T := (∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1, ENNReal.ofReal (ρ z)).toReal
+  have hle {a b : ℝ} (hab : a ≤ b) : A a - A b ≤ T :=
+    (ENNReal.ofReal_le_iff_le_toReal hfin).1 <| (hdrop hab).2 ▸
+      lintegral_mono_set (prod_mono (subset_univ _) le_rfl)
+  have htot : 0 ≤ T := ENNReal.toReal_nonneg
+  refine ⟨_, _, tendsto_atBot_ciSup hanti ⟨A 0 + T, ?_⟩, tendsto_atTop_ciInf hanti ⟨A 0 - T, ?_⟩⟩
+  · rintro _ ⟨s, rfl⟩
+    rcases le_total s 0 with hs | hs
+    · linarith [hle hs]
+    · linarith [hanti hs]
+  · rintro _ ⟨s, rfl⟩
+    rcases le_total 0 s with hs | hs
+    · linarith [hle hs]
+    · linarith [hanti hs]
 
 end TauCeti.SmoothTwoForm
