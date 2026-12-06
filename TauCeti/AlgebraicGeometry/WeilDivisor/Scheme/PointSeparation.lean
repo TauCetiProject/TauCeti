@@ -101,8 +101,7 @@ lemma abelJacobiPicZero_injective_of_residueDegree_eq_one {x₀ : CodimensionOne
     Function.Injective fun x : {x : CodimensionOnePoint X //
       (X ↘ Spec (.of k)).residueDegree x = 1} ↦ abelJacobiPicZero k hx₀ x.val := by
   intro x y hxy
-  have hk := X.isIntegrallyClosedIn_functionField_of_residueDegree_eq_one (k := k) hx₀
-  apply injective_toLineBundleClass_pointDifference k hk hg x₀
+  apply injective_toLineBundleClass_pointDifference k hg x₀
   apply Additive.ofMul.injective
   rw [← coe_abelJacobiPicZero_of_residueDegree_eq_one k hx₀ x.property,
     ← coe_abelJacobiPicZero_of_residueDegree_eq_one k hx₀ y.property]
