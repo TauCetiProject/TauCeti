@@ -130,7 +130,7 @@ theorem eq_range_orbitTorus_of_mem_embeddedCurveConfigurations (hσc : σ.IsClos
     (hS : S ∈ l.support) {q : UnitAddCircle × SmoothMappingTorus φ} (hq : q ∈ S) {t : ℝ} {x : M}
     (hqx : q.2 = mk φ t x) :
     S = range (orbitTorus φ (isPeriodicPt_minimalPeriod φ x)) := by
-  obtain ⟨himg, -, hsum⟩ := mem_embeddedCurveConfigurations.1 hl
+  obtain ⟨himg, -, -⟩ := mem_embeddedCurveConfigurations.1 hl
   obtain ⟨ε, hε, hper⟩ :=
     exists_forall_closedFormHomologyPeriod_homologyClass_eq_mul_integralTopForm (J := J)
   have hεε : (ε : ℝ) * ε = 1 := by rcases hε with rfl | rfl <;> norm_num
@@ -151,18 +151,17 @@ theorem eq_range_orbitTorus_of_mem_embeddedCurveConfigurations (hσc : σ.IsClos
         (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
         (mpullback 𝓘(ℝ, ℂ) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) C.toFun (verticalForm hσ hσc).val.val) := by
     rw [hf, embeddedCurveClass_range, hper, ← mul_assoc, hεε, one_mul]
-  have hnn : ∀ T ∈ l.support, 0 ≤ (l T : ℝ) * f (embeddedCurveClass J T) := fun T hT ↦ by
-    obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 (himg T hT)
-    exact mul_nonneg (Nat.cast_nonneg _)
-      ((hfC C).symm ▸ integralTopForm_verticalForm_nonneg hσc hJs hJV hJtame C)
-  -- These areas, weighted by the multiplicities, add up to `ε` times the vertical period of `A`.
-  have h0 : ∑ T ∈ l.support, (l T : ℝ) * f (embeddedCurveClass J T) = 0 := by
-    have hA' : f A = 0 := by rw [hf, hA, mul_zero]
-    rw [← hsum, map_sum] at hA'
-    simpa only [map_nsmul, nsmul_eq_mul] using hA'
+  have hnonneg : ∀ T ∈ {S | IsEmbeddedPseudoholomorphicImage J S},
+      0 ≤ f (embeddedCurveClass J T) := fun T hT ↦ by
+    obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hT
+    exact (hfC C).symm ▸ integralTopForm_verticalForm_nonneg hσc hJs hJV hJtame C
+  -- These areas, weighted by the multiplicities, add up to `ε` times the vertical period of `A`,
+  -- which is zero, so each of them vanishes.
+  have hA' : f A = 0 := by rw [hf, hA, mul_zero]
   have hfS : f (embeddedCurveClass J S) = 0 :=
-    (mul_eq_zero.1 ((Finset.sum_eq_zero_iff_of_nonneg hnn).1 h0 S hS)).resolve_left
-      (Nat.cast_ne_zero.2 (Finsupp.mem_support_iff.1 hS))
+    le_antisymm ((area_le_of_mem_compatibleConfigurations hnonneg
+      (embeddedCurveConfigurations_def (J := J) A ▸ hl) hS).trans_eq hA')
+      (hnonneg S (himg S hS))
   -- An embedded curve is an immersion, so a component of zero vertical area fills an orbit torus.
   obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 (himg S hS)
   obtain ⟨c, rfl⟩ := hq
