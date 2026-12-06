@@ -125,6 +125,7 @@ theorem support_inclusion (a : NovikovSeries R H N) : (inclusion hN a).support =
   ext
   rw [mem_support, mem_support, coeff_inclusion]
 
+/-- The inclusion of Novikov completions is injective. -/
 theorem inclusion_injective : Injective (inclusion hN : NovikovSeries R H N → _) :=
   fun _ _ hab => coeff_injective (by simpa using congrArg coeff hab)
 
@@ -140,6 +141,8 @@ theorem inclusion_ofAddMonoidAlgebra (x : AddMonoidAlgebra R H) :
     inclusion hN (ofAddMonoidAlgebra x : NovikovSeries R H N) = ofAddMonoidAlgebra x :=
   coeff_injective (by rw [coeff_inclusion, coeff_ofAddMonoidAlgebra, coeff_ofAddMonoidAlgebra])
 
+/-- The inclusion composed with the group-ring embedding for `N` is the group-ring embedding for
+`N'`. -/
 theorem inclusion_comp_ofAddMonoidAlgebra :
     (inclusion hN).comp (ofAddMonoidAlgebra : AddMonoidAlgebra R H →+* NovikovSeries R H N) =
       ofAddMonoidAlgebra :=

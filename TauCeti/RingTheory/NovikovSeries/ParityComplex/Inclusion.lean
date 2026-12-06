@@ -211,7 +211,7 @@ theorem parityComplexTorsion_map_inclusion_mem_iff (m' : PrimeSpectrum Q') :
     map_inclusion_parityComplexTorsion ψ hN hg hψ hD hDD]
 
 /-- **Torsion classes are compared through the smaller completion.** In the total rings of
-fractions, two index-graded matrices `D₁` and `D₂` over the completion for `N` have the same parity
+fractions, two index-graded matrices `D` and `D₂` over the completion for `N` have the same parity
 torsion class over the completion for `N'` exactly when they have the same parity torsion class over
 the completion for `N`. For `N = 0` this compares the completed classes of two group-ring complexes
 through their group-ring classes: the inclusion introduces no new identification by signed deck
