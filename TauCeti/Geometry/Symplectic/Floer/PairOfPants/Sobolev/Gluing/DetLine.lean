@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Gluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.ExactSequence
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.Index
-import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
 # The determinant line of a cylinder operator glued into an end of a pair-of-pants operator
@@ -252,7 +252,7 @@ theorem exists_pos_endGluingDetLineEquiv_apply_eq_smul {q : Puncture} {R : ℝ}
     (fun Q hQ ↦ endGluingKerMap M N hQ)
     (fun Q Q' hQ hQ' a b hab ↦ LinearMap.ext (endGluingKerMap_smul_add_smul M N hQ hQ' hab))
     hQ hQ' (hC Q hQ hQC) (hC Q' hQ' hQ'C) fun s hs ↦
-      hC _ _ (opNorm_one_sub_smul_add_smul_le hQC hQ'C hs)
+      hC _ _ (norm_one_sub_smul_add_smul_le (x := Q) (y := Q') hQC hQ'C hs)
 
 variable [CompleteSpace W] in
 /-- **For long necks the glued orientation at an end does not depend on the right inverse.** Let

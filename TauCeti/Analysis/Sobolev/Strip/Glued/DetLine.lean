@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Gluing
 public import TauCeti.Analysis.Sobolev.Strip.Glued.GluingMap
-import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.Sobolev.Strip.Glued.Kernel
 
 /-!
@@ -250,7 +250,7 @@ theorem exists_pos_gluingDetLineEquiv_apply_eq_smul
     (fun Q hQ ↦ gluingKerMap hQ)
     (fun Q Q' hQ hQ' a b hab ↦ LinearMap.ext (gluingKerMap_smul_add_smul hQ hQ' hab))
     hQ hQ' (hC Q hQ hQC) (hC Q' hQ' hQ'C) fun s hs ↦
-      hC _ _ (opNorm_one_sub_smul_add_smul_le hQC hQ'C hs)
+      hC _ _ (norm_one_sub_smul_add_smul_le (x := Q) (y := Q') hQC hQ'C hs)
 
 variable [CompleteSpace W] in
 /-- **For long necks the glued orientation does not depend on the right inverse.** Let `D₁` and
