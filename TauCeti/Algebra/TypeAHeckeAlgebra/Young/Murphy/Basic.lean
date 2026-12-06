@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.TwoSidedIdeal.Operations
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.PermutationModule
 
 /-!
@@ -25,10 +24,12 @@ notation, where `d(t)` stands for the permutation carrying `t` to `t^μ`, this i
 `m_st = T_(d(s))* x_μ T_(d(t))`. These are not the Jucys–Murphy elements
 `TauCeti.InfiniteTypeAHeckeAlgebra.jucysMurphy`.
 
-Murphy's theorem, which is not proved here, says that for standard tableaux `s` and `t`, with `μ`
-running over the partitions of `n`, the `m_st` form a cellular basis of the Hecke algebra, whose
-cell modules are the Specht modules. This file proves the properties of the `m_st` that hold for
-all row-standard pairs and on which that cellular structure rests:
+Murphy's theorem says that for standard tableaux `s` and `t`, with `μ` running over the
+partitions of `n`, the `m_st` form a cellular basis of the Hecke algebra, whose cell modules are
+the Specht modules. That they form an `R`-basis is proved in
+`TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy.Basis`, by the straightening of
+`TauCeti.Algebra.TypeAHeckeAlgebra.Young.Straightening`. This file proves the properties of the
+`m_st` that hold for all row-standard pairs and on which that structure rests:
 
 * `m_st` is the product of the Dipper–James basis vector `m_s = T_(d(s)) x_μ` of the Young
   permutation module `H x_μ` with `T_(d(t)⁻¹)`, and the reversal exchanges `s` and `t`;
