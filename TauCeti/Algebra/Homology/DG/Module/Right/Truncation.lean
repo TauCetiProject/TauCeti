@@ -190,12 +190,6 @@ private theorem decompose_mem_truncCarrier {m : ℤ} {S : Submodule R M} {x : M}
   rw [mem_truncCarrier_iff_of_mem (SetLike.coe_mem _)]
   exact ⟨hx.1 q, fun hq ↦ hq ▸ hx.2⟩
 
-/-- The coboundaries of `M` are cycles. -/
-private theorem range_differential_le_ker :
-    LinearMap.range M.differential ≤ LinearMap.ker M.differential := by
-  rintro _ ⟨y, rfl⟩
-  exact M.isDGRightModule.sq_zero y
-
 /-- `truncCarrier M m S` is stable under the differential when `S` lies between the coboundaries
 and the cycles. -/
 private theorem differential_mem_truncCarrier {m : ℤ} {S : Submodule R M}
@@ -242,14 +236,19 @@ private def truncSubmodule (m : ℤ) (S : Submodule R M)
 variable (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥)
 include h𝒜
 
+/-- Over a nonpositively graded algebra, an element of positive degree acts by zero. -/
+private theorem op_smul_eq_zero_of_pos {e : ℤ} {a : A} (ha : a ∈ 𝒜 e) (he : 0 < e) (y : M) :
+    op a • y = 0 := by
+  rw [h𝒜 e he, Submodule.mem_bot] at ha
+  rw [ha, op_zero, zero_smul]
+
 /-- A homogeneous algebra element acting on a homogeneous element of `τ^{≤ m}` gives an element
 of `τ^{≤ m}`. -/
 private theorem op_smul_mem_truncCarrier_ker_of_mem {m e p : ℤ} {a : A} (ha : a ∈ 𝒜 e) {y : M}
     (hy : y ∈ M.grading p) (hyτ : y ∈ truncCarrier M m (LinearMap.ker M.differential)) :
     op a • y ∈ truncCarrier M m (LinearMap.ker M.differential) := by
   rcases lt_or_ge 0 e with he | he
-  · rw [h𝒜 e he, Submodule.mem_bot] at ha
-    rw [ha, op_zero, zero_smul]
+  · rw [op_smul_eq_zero_of_pos h𝒜 ha he]
     exact zero_mem _
   rw [mem_truncCarrier_iff_of_mem hy] at hyτ
   rw [mem_truncCarrier_iff_of_mem (op_smul_mem_of_mem_graded ha hy)]
@@ -258,11 +257,9 @@ private theorem op_smul_mem_truncCarrier_ker_of_mem {m e p : ℤ} {a : A} (ha : 
   · rcases lt_or_eq_of_le he with he | rfl
     · exact ⟨fun h ↦ absurd h (by omega), fun h ↦ absurd h (by omega)⟩
     · refine ⟨fun h ↦ absurd h (by omega), fun _ ↦ ?_⟩
-      have hda : d a = 0 := by
-        have := h.map_mem ha
-        rwa [zero_add, h𝒜 1 one_pos, Submodule.mem_bot] at this
-      rw [LinearMap.mem_ker, M.isDGRightModule.leibniz_of_map_eq_zero y hda,
-        LinearMap.mem_ker.1 (hyτ.2 rfl), smul_zero]
+      rw [LinearMap.mem_ker, M.isDGRightModule.leibniz_of_map_eq_zero y
+        (h.map_eq_zero_of_mem_of_eq_bot ha (h𝒜 _ one_pos)), LinearMap.mem_ker.1 (hyτ.2 rfl),
+        smul_zero]
   · rw [hyτ.1 hpm, smul_zero]
     exact ⟨fun _ ↦ rfl, fun _ ↦ zero_mem _⟩
 
@@ -310,7 +307,7 @@ theorem isHomogeneous_truncLESubmodule (m : ℤ) :
 /-- The differential of an element of `τ^{≤ m} M` lies in `τ^{≤ m} M`. -/
 theorem differential_mem_truncLESubmodule {m : ℤ} {x : M} (hx : x ∈ M.truncLESubmodule h𝒜 m) :
     M.differential x ∈ M.truncLESubmodule h𝒜 m :=
-  differential_mem_truncCarrier (range_differential_le_ker (M := M)) le_rfl hx
+  differential_mem_truncCarrier M.isDGRightModule.range_le_ker le_rfl hx
 
 /-- The truncations increase with the truncation degree. -/
 theorem truncLESubmodule_mono : Monotone (M.truncLESubmodule h𝒜) := by
@@ -654,8 +651,7 @@ private theorem op_smul_mem_truncCarrier_range_of_mem (h𝒜 : ∀ n, 0 < n → 
     (hyK : y ∈ truncCarrier M m (LinearMap.range M.differential)) :
     op a • y ∈ truncCarrier M m (LinearMap.range M.differential) := by
   rcases lt_or_ge 0 e with he | he
-  · rw [h𝒜 e he, Submodule.mem_bot] at ha
-    rw [ha, op_zero, zero_smul]
+  · rw [op_smul_eq_zero_of_pos h𝒜 ha he]
     exact zero_mem _
   rw [mem_truncCarrier_iff_of_mem hy] at hyK
   rw [mem_truncCarrier_iff_of_mem (op_smul_mem_of_mem_graded ha hy)]
@@ -667,10 +663,8 @@ private theorem op_smul_mem_truncCarrier_range_of_mem (h𝒜 : ∀ n, 0 < n → 
   obtain rfl : e = 0 := by omega
   obtain rfl : p = m := by omega
   obtain ⟨z, -, rfl⟩ := M.isDGRightModule.exists_mem_and_map_eq_of_mem_range hy (hyK.2 rfl)
-  have hda : d a = 0 := by
-    have := h.map_mem ha
-    rwa [zero_add, h𝒜 1 one_pos, Submodule.mem_bot] at this
-  exact ⟨op a • z, M.isDGRightModule.leibniz_of_map_eq_zero z hda⟩
+  exact ⟨op a • z, M.isDGRightModule.leibniz_of_map_eq_zero z
+    (h.map_eq_zero_of_mem_of_eq_bot ha (h𝒜 _ one_pos))⟩
 
 variable (M) in
 /-- The kernel of the quotient truncation `τ^{≥ m} M` of a DG right module over a nonpositively
@@ -713,7 +707,7 @@ theorem isHomogeneous_truncGEKer (m : ℤ) : (M.truncGEKer h𝒜 m).IsHomogeneou
 /-- The differential of an element of the kernel of `τ^{≥ m} M` lies in it. -/
 theorem differential_mem_truncGEKer {m : ℤ} {x : M} (hx : x ∈ M.truncGEKer h𝒜 m) :
     M.differential x ∈ M.truncGEKer h𝒜 m :=
-  differential_mem_truncCarrier le_rfl (range_differential_le_ker (M := M)) hx
+  differential_mem_truncCarrier le_rfl M.isDGRightModule.range_le_ker hx
 
 /-- The kernels of the quotient truncations increase with the truncation degree. -/
 theorem truncGEKer_mono : Monotone (M.truncGEKer h𝒜) := by
@@ -887,6 +881,14 @@ theorem truncGE_hom_ext {N : DGRightModuleCat.{uR, uA, uM} h} {m : ℤ}
     obtain ⟨x, rfl⟩ := πTruncGE_surjective m y
     rw [← comp_apply, hfg, comp_apply]
 
+/-- The linear map underlying `truncGEDesc` sends the image of an element of `M` to its image. -/
+private theorem liftQ_comp_truncGEEquiv_πTruncGE {N : DGRightModuleCat.{uR, uA, uM} h} {m : ℤ}
+    (f : M ⟶ N) (hf : ∀ x ∈ M.truncGEKer h𝒜 m, f x = 0) (x : M) :
+    ((M.truncGEKer h𝒜 m).liftQ f.toLinearMap (fun x hx ↦ LinearMap.mem_ker.2 (hf x hx)) ∘ₗ
+      (truncGEEquiv M h𝒜 m).toLinearMap) (M.πTruncGE h𝒜 m x) = f.toLinearMap x := by
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, truncGEEquiv_πTruncGE,
+    Submodule.liftQ_apply]
+
 variable (M h𝒜) in
 /-- The morphism `τ^{≥ m} M ⟶ N` induced by a morphism `M ⟶ N` which kills the kernel of the
 quotient truncation. -/
@@ -897,13 +899,11 @@ noncomputable def truncGEDesc {N : DGRightModuleCat.{uR, uA, uM} h} {m : ℤ} (f
       (truncGEEquiv M h𝒜 m).toLinearMap
   map_mem' hy := by
     obtain ⟨x, hx, rfl⟩ := mem_truncGE_grading_iff.1 hy
-    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, truncGEEquiv_πTruncGE,
-      Submodule.liftQ_apply]
+    rw [liftQ_comp_truncGEEquiv_πTruncGE f hf]
     exact f.map_mem' hx
   map_d' y := by
     obtain ⟨x, rfl⟩ := πTruncGE_surjective m y
-    rw [map_d, LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      truncGEEquiv_πTruncGE, truncGEEquiv_πTruncGE, Submodule.liftQ_apply, Submodule.liftQ_apply]
+    rw [map_d, liftQ_comp_truncGEEquiv_πTruncGE f hf, liftQ_comp_truncGEEquiv_πTruncGE f hf]
     exact f.map_d' x
 
 /-- The morphism induced on `τ^{≥ m} M` sends the image of an element of `M` to its image. -/
@@ -911,8 +911,7 @@ noncomputable def truncGEDesc {N : DGRightModuleCat.{uR, uA, uM} h} {m : ℤ} (f
 theorem truncGEDesc_πTruncGE {N : DGRightModuleCat.{uR, uA, uM} h} {m : ℤ} (f : M ⟶ N)
     (hf : ∀ x ∈ M.truncGEKer h𝒜 m, f x = 0) (x : M) :
     M.truncGEDesc h𝒜 f hf (M.πTruncGE h𝒜 m x) = f x :=
-  (congrArg ((M.truncGEKer h𝒜 m).liftQ f.toLinearMap fun x hx ↦ LinearMap.mem_ker.2 (hf x hx))
-    (truncGEEquiv_πTruncGE x)).trans (Submodule.liftQ_apply _ _ x)
+  liftQ_comp_truncGEEquiv_πTruncGE f hf x
 
 /-- **The universal property of the quotient truncation**: the morphism induced on `τ^{≥ m} M`
 composes with the projection `M ⟶ τ^{≥ m} M` to the original morphism. -/
