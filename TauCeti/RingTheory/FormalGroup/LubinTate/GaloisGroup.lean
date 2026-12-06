@@ -121,22 +121,24 @@ omit ht ht' in
 /-- An `O`-algebra homomorphism `ψ` commutes with `[a]_f`: `ψ([a]_f(s)) = [a]_f(ψ(s))`. -/
 private theorem map_aevalRoot_act {B C : Type*} [CommRing B] [Algebra O B] [CommRing C]
     [Algebra O C] (ψ : B →ₐ[O] C) {s : B} (hs : aeval s (f.comp^[m] X) = 0)
-    (hs' : aeval (ψ s) (f.comp^[m] X) = 0) (a : O) :
+    (a : O) :
     ψ ((hf.isDistinguishedAt_iterate m).aevalRoot hs
         ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries) =
-      (hf.isDistinguishedAt_iterate m).aevalRoot hs'
+      (hf.isDistinguishedAt_iterate m).aevalRoot (s := ψ s)
+        (by rw [aeval_algHom_apply ψ, hs, map_zero])
         ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries :=
-  (hf.isDistinguishedAt_iterate m).map_aevalRoot hs ψ hs' _
+  (hf.isDistinguishedAt_iterate m).map_aevalRoot hs ψ _
 
 omit ht ht' in
 /-- An automorphism `σ` of `K(t)/K` commutes with `[a]_f`: `σ([a]_f(s)) = [a]_f(σ(s))`. -/
 private theorem algEquiv_apply_aevalRoot_act (σ : Gal(K⟮t⟯/K)) {s : K⟮t⟯}
-    (hs : aeval s (f.comp^[m] X) = 0) (hs' : aeval (σ s) (f.comp^[m] X) = 0) (a : O) :
+    (hs : aeval s (f.comp^[m] X) = 0) (a : O) :
     σ ((hf.isDistinguishedAt_iterate m).aevalRoot hs
         ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries) =
-      (hf.isDistinguishedAt_iterate m).aevalRoot hs'
+      (hf.isDistinguishedAt_iterate m).aevalRoot (s := σ s)
+        (by rw [aeval_algEquiv_apply, hs, map_zero])
         ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries :=
-  map_aevalRoot_act hπ hf (σ.toAlgHom.restrictScalars O) hs hs' a
+  map_aevalRoot_act hπ hf (σ.toAlgHom.restrictScalars O) hs a
 
 omit ht ht' in
 /-- The value of `[a]_f` at a root depends only on the root, not on the proof that it is one. -/
@@ -157,7 +159,7 @@ private theorem coe_aevalRoot_act_gen (a : O) :
         (hf.isDistinguishedAt_iterate m).aevalRoot ht
           ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries :=
   (map_aevalRoot_act hπ hf (K⟮t⟯.val.restrictScalars O) (aeval_gen_iterate_eq_zero K ht)
-    (by simpa using ht) a).trans (aevalRoot_act_congr hπ hf _ ht (AdjoinSimple.coe_gen K t) a)
+    a).trans (aevalRoot_act_congr hπ hf _ ht (AdjoinSimple.coe_gen K t) a)
 
 omit [IsDomain O] [IsDiscreteValuationRing O] [IsAdicComplete (maximalIdeal O) O] hπ hf ht' in
 /-- The image of the generator under an automorphism is a root of the iterate. -/
@@ -191,7 +193,7 @@ private theorem apply_eq_aevalRoot_act (σ : Gal(K⟮t⟯/K)) {a : O}
   obtain ⟨b, rfl⟩ := exists_aevalRoot_formalModule_act_eq hπ hf hgen
     (aeval_gen_iterate_ne_zero K ht') hs
   have hσ := aeval_algEquiv_gen_iterate_eq_zero K ht σ
-  rw [algEquiv_apply_aevalRoot_act K hπ hf σ hgen hσ b,
+  rw [algEquiv_apply_aevalRoot_act K hπ hf σ hgen b,
     aevalRoot_act_congr hπ hf hσ (aeval_aevalRoot_formalModule_act hπ hf hgen a) ha.symm,
     ← aevalRoot_formalModule_act_mul hπ hf, mul_comm, aevalRoot_formalModule_act_mul hπ hf]
 

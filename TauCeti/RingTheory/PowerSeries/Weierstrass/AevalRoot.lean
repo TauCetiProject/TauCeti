@@ -122,8 +122,10 @@ theorem eq_aevalRoot {φ : A⟦X⟧ →ₐ[A] B} (hφX : φ PowerSeries.X = s) :
 /-- An `A`-algebra homomorphism `ψ : B →ₐ[A] C` commutes with evaluation at a root of `g`: the
 image of the value of `φ` at `s` is the value of `φ` at the root `ψ s`. -/
 theorem map_aevalRoot {C : Type*} [CommRing C] [Algebra A C] (ψ : B →ₐ[A] C)
-    (hs' : aeval (ψ s) g = 0) (φ : A⟦X⟧) : ψ (H.aevalRoot hs φ) = H.aevalRoot hs' φ := by
-  have h := H.eq_aevalRoot hs' (φ := ψ.comp (H.aevalRoot hs))
+    (φ : A⟦X⟧) : ψ (H.aevalRoot hs φ) =
+      H.aevalRoot (s := ψ s) (by rw [aeval_algHom_apply ψ, hs, map_zero]) φ := by
+  have h := H.eq_aevalRoot (by rw [aeval_algHom_apply ψ, hs, map_zero])
+    (φ := ψ.comp (H.aevalRoot hs))
     (by rw [AlgHom.comp_apply, aevalRoot_X])
   exact DFunLike.congr_fun h φ
 
