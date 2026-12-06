@@ -487,6 +487,40 @@ def frameGram : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) R :=
 
 end FrameGram
 
+/-- On columns orthogonal to the standard Bessel frame `(e₀, …, e_{ϱ-1}, z)`, the split
+form reduces to the ordinary Gram form of their positive middle coordinates, even when
+`N` is zero or is not self-adjoint.
+
+Adapted from `New.RealPlace.gram_definiteCols_mul_eq` in
+`grh/src/New/Spanning/RemainingTerms/OneRealPlace.lean` of
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean) (revision `72fead1`). -/
+theorem conjTranspose_mul_splitGram_mul_of_besselFrame_orthogonal
+    {R : Type*} [Ring R] [StarAddMonoid R] {ϱ : ℕ} {k m : Type*} [Fintype k] [DecidableEq k]
+    {N : R} (D : Matrix (BesselIndex ϱ k) m R)
+    (hD : (splitGram ϱ (middleGram N) * D).submatrix besselFrame id = 0) :
+    let X := D.submatrix (fun i : k ↦ Sum.inr (Sum.inl (Sum.inl i))) id
+    Dᴴ * splitGram ϱ (middleGram N) * D = Xᴴ * X := by
+  intro X
+  let A := D.toRows₁
+  let Z := D.toRows₂.toRows₁.toRows₂
+  let Y := D.toRows₂.toRows₂
+  let M : Matrix Unit Unit R := of fun _ _ ↦ -N
+  have hrows : D = fromRows A (fromRows (fromRows X Z) Y) := by
+    change D = fromRows D.toRows₁
+      (fromRows (fromRows D.toRows₂.toRows₁.toRows₁ D.toRows₂.toRows₁.toRows₂) D.toRows₂.toRows₂)
+    simp
+  have hJD : splitGram ϱ (middleGram N) * D = fromRows Y (fromRows (fromRows X (M * Z)) A) := by
+    rw [hrows, splitGram_eq_fromBlocks, middleGram]
+    simp [fromBlocks_mul_fromRows, fromCols_mul_fromRows, M]
+  have hY : Y = 0 := by
+    ext a j
+    simpa [hJD] using congrFun (congrFun hD a.castSucc) j
+  have hZ : M * Z = 0 := by
+    ext ⟨⟩ j
+    simpa [hJD, BesselIndex.z] using congrFun (congrFun hD (Fin.last ϱ)) j
+  rw [Matrix.mul_assoc, hJD, hrows, hY, hZ]
+  simp [conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromRows]
+
 end Matrix
 
 namespace TauCeti
