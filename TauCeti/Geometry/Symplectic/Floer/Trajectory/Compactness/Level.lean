@@ -196,43 +196,6 @@ open MeasureTheory
 variable {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [CompactSpace M] {e : M → F'}
   {u : ℕ → ℝ × ℝ → M} {E₀ : ℝ}
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [CompactSpace M] in
-/-- The translates `(s, t) ↦ u_k(s + σ_k, t)` of smooth Floer cylinders of energy at most `E₀`
-are smooth Floer cylinders of period one in `t` and of energy at most `E₀`. -/
-private theorem contMDiff_and_floer_comp_add (σ : ℕ → ℝ)
-    (hu : ∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k)) (hper : ∀ k s t, u k (s, t + 1) = u k (s, t))
-    (hfl : ∀ k z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u k z))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (u k) z).toLinearMap)
-    (hint : ∀ k, IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (u k))
-      (univ ×ˢ Ico 0 1))
-    (hE : ∀ k, ∫ z in univ ×ˢ Ico 0 1,
-      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (u k) z ≤ E₀) (k : ℕ) :
-    ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (fun z ↦ u k (z + (σ k, 0))) ∧
-      (∀ s t, u k ((s, t + 1) + (σ k, 0)) = u k ((s, t) + (σ k, 0))) ∧
-      (∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u k (z + (σ k, 0))))
-        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (fun z ↦ u k (z + (σ k, 0)))
-          z).toLinearMap) ∧
-      IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2)
-        (fun z ↦ u k (z + (σ k, 0)))) (univ ×ˢ Ico 0 1) ∧
-      ∫ z in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2)
-        (fun z ↦ u k (z + (σ k, 0))) z ≤ E₀ := by
-  have hτ : MeasurePreserving (· + ((σ k, 0) : ℝ × ℝ)) volume volume :=
-    (measurePreserving_add_right volume (σ k)).prod (measurePreserving_add_right volume 0)
-  have hS : (· + ((σ k, 0) : ℝ × ℝ)) ⁻¹' (univ ×ˢ Ico (0 : ℝ) 1) = univ ×ˢ Ico 0 1 := by
-    ext z; simp
-  have hdens : ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (fun z ↦ u k (z + (σ k, 0))) =
-      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ H z.2) (u k) ∘ (· + (σ k, 0)) :=
-    funext (ω.floerEnergyDensity_cylindrical_comp_add_right H (u k) (σ k))
-  refine ⟨(hu k).comp (contDiff_id.add contDiff_const).contMDiff, fun s t ↦ ?_, fun z ↦ ?_, ?_, ?_⟩
-  · simpa using hper k (s + σ k) t
-  · have h := hfl k (z + (σ k, 0))
-    rw [show (z + ((σ k, 0) : ℝ × ℝ)).2 = z.2 by simp] at h
-    exact ω.isComplexLinearMap_perturbedMFDeriv_comp_add_right rfl (by simp) h
-  · rw [hdens, ← hS]
-    exact (hτ.integrableOn_comp_preimage (measurableEmbedding_addRight _)).2 (hint k)
-  · rw [hdens, ← hS]
-    exact (hτ.setIntegral_preimage_emb (measurableEmbedding_addRight _) _ _).trans_le (hE k)
-
 omit [T2Space M] in
 /-- **Floer cylinders normalized at a regular action value converge to a level.** Let `ω` be a
 nondegenerate weakly exact two-form on a closed manifold `M` (`TauCeti.IsWeaklyExact`), as for the
@@ -285,11 +248,18 @@ theorem IsNondegenerate.exists_subseq_tendstoLocallyUniformly_comp_add_of_contra
       (∃ w, IsCap I w fun t ↦ v (0, t)) ∧
       contractibleLoopAction ω.val H (fun t ↦ v (0, t)) = a ∧ ∃ s t, v (s, t) ≠ v (0, t) := by
   have : T2Space M := .of_injective_continuous he_inj he.continuous
-  choose hu' hper' hfl' hint' hE' using
-    contMDiff_and_floer_comp_add σ hu hper hfl hint hE
+  -- The translates are smooth Floer cylinders of period one in `t` and energy at most `E₀`.
+  have hu' (k : ℕ) : ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) fun z ↦ u k (z + (σ k, 0)) :=
+    (hu k).comp (contDiff_id.add contDiff_const).contMDiff
+  have hper' (k : ℕ) (s t : ℝ) : u k ((s, t + 1) + (σ k, 0)) = u k ((s, t) + (σ k, 0)) := by
+    simpa using hper k (s + σ k) t
+  have hend (k : ℕ) :=
+    ω.isComplexLinearMap_and_integrableOn_and_setIntegral_le_comp_add_right (S := univ)
+      (R := σ k) (fun z _ ↦ hfl k z) (hint k) (hE k)
   obtain ⟨φ, v, hφ, -, hv, hvper, hconv, -, hd, hvfl, hvint, hvE⟩ :=
     hω.exists_tendstoLocallyUniformly_comp_subseq_cylindrical_of_isWeaklyExact hW hH hHper hJ
-      hJper hJt hJ₀ he he_inj hu' hper' hfl' hint' hE'
+      hJper hJt hJ₀ he he_inj hu' hper' (fun k z ↦ (hend k).1 z trivial) (fun k ↦ (hend k).2.1)
+      fun k ↦ (hend k).2.2
   -- The `C¹` limit is `C²` by elliptic regularity.
   have hv2 : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 v := by
     have hreg (α : M) :=
