@@ -55,6 +55,11 @@ vectors `X → M` (`TauCeti.UngradedAInfinityBimodule.matrix`).
   `A∞` relations of a left module.
 * `TauCeti.UngradedAInfinityBimodule.twistedLeftModule_act`: the operations of the module over
   `Bᵐᵒᵖ` are the twisted operations on the reversed, unopposed inputs.
+* `TauCeti.UngradedAInfinityBimodule.IsStrictlyUnital.twistedLeftAct_eq_zero`: for a strictly
+  unital bimodule, the twisted operations with at least two left inputs vanish on a left unit.
+* `TauCeti.UngradedAInfinityBimodule.IsStrictlyUnital.act_zero_one_matrix_twistedLeftAct_apply`:
+  twisting the matrix bimodule of a strictly unital bimodule preserves the summands of the right
+  units.
 
 ## References
 
@@ -255,6 +260,65 @@ theorem twistedLeftModule_act (hβ : dA β + β * β = 0) {U : Set A} (hβU : β
   rw [twistedLeftModule, UngradedAInfinityRightModule.ofLeft_act]
 
 end Twisted
+
+/-! ### Strict units -/
+
+section StrictUnit
+
+variable {S T : Type*} {ιB : S → B} {ιA : T → A} {Mm}
+
+/-- **Twisted operations of a strictly unital bimodule vanish on a left unit.** If `M` is strictly
+unital, the twisted operation `m^β_{i+1}` with `i ≥ 2` vanishes as soon as one of its left inputs
+is some `ιB s`. -/
+theorem IsStrictlyUnital.twistedLeftAct_eq_zero (hMm : Mm.IsStrictlyUnital ιB ιA) (β : A) {i : ℕ}
+    (hi : 2 ≤ i) {b : Fin i → B} {l : Fin i} {s : S} (hl : b l = ιB s) :
+    Mm.twistedLeftAct β i b = 0 := by
+  -- Every operation `m_{i,1,n}` with `i ≥ 2` vanishes on the left unit.
+  rw [twistedLeftAct_def]
+  by_cases hfin : (Function.support fun n =>
+      ungradedBimoduleLeftFamily Mm.act n (fun _ => β) i).Finite
+  · rw [finsum_eq_sum _ hfin, _root_.sum_apply]
+    refine sum_eq_zero fun n _ => ?_
+    rw [ungradedBimoduleLeftFamily_apply, hMm.act_eq_zero_of_left (by omega) _ hl]
+  · rw [finsum_of_infinite_support hfin, _root_.zero_apply]
+
+variable (X : Type*) [Fintype X] [DecidableEq X]
+
+/-- **Twisting the matrix bimodule preserves the summands of the right units.** For a strictly
+unital bimodule over a ring of characteristic two, let the unit `ιA t` be a cycle and a right unit
+for the column `z` of the matrix `β`, `β y z * ιA t = β y z`. If `m_{0,1,1}(φ z, ιA t) = φ z`, then
+also the `z`-component of every twisted operation `m^β_{i+1}(b, φ)` of the matrix bimodule is fixed
+by `m_{0,1,1}(·, ιA t)`. -/
+theorem IsStrictlyUnital.act_zero_one_matrix_twistedLeftAct_apply [CharP R 2]
+    (hMm : Mm.IsStrictlyUnital ιB ιA) {t : T} (ht : dA (ιA t) = 0) {β : Matrix X X A} {z : X}
+    (hβ : ∀ y, β y z * ιA t = β y z) {i : ℕ} (b : Fin i → B) {φ : X → M}
+    (hφ : Mm.act 0 1 Fin.elim0 (fun _ => ιA t) (φ z) = φ z) :
+    Mm.act 0 1 Fin.elim0 (fun _ => ιA t) ((Mm.matrix X).twistedLeftAct β i b φ z) =
+      (Mm.matrix X).twistedLeftAct β i b φ z := by
+  -- The terms without right inputs commute with `m_{0,1,1}(·, ιA t)` by `act_zero_one_act_zero`,
+  -- and along every path ending at `z` the others are fixed by it by `act_zero_one_act`.
+  rw [twistedLeftAct_def]
+  by_cases hfin : (Function.support fun n =>
+      ungradedBimoduleLeftFamily (Mm.matrix X).act n (fun _ => β) i).Finite
+  · rw [finsum_eq_sum _ hfin, _root_.sum_apply, LinearMap.sum_apply, Finset.sum_apply, map_sum]
+    refine Finset.sum_congr rfl fun n _ => ?_
+    rw [ungradedBimoduleLeftFamily_apply, matrix_act, matrixAct_apply, map_sum]
+    refine Finset.sum_congr rfl fun x _ => ?_
+    split_ifs with hx
+    · cases n with
+      | zero =>
+        rw [Fin.last_zero] at hx
+        subst hx
+        rw [hMm.act_zero_one_act_zero ht, hφ]
+      | succ n =>
+        have h := hβ (x (Fin.last n).castSucc)
+        rw [← hx, ← Fin.succ_last] at h
+        rw [hMm.act_zero_one_act ht, h, Function.update_eq_self]
+    · exact map_zero _
+  · rw [finsum_of_infinite_support hfin, _root_.zero_apply, LinearMap.zero_apply, Pi.zero_apply,
+      map_zero]
+
+end StrictUnit
 
 end UngradedAInfinityBimodule
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.LocalSymbol.Basic
 import TauCeti.Algebra.GroupWithZero.Indicator
+import TauCeti.Analysis.Calculus.CoordinateDeriv.Locality
 
 /-!
 # Composition and derivatives of symbols on an open set of positions
