@@ -24,7 +24,8 @@ and `l = 1` shows that the coefficients of the two Rogers–Ramanujan series
 two, and those with gaps at least two and all parts at least `2`.
 
 Removing the smallest part `l + 1`, or lowering every part by one, gives the two recursions
-behind the product formula; the closed form follows by induction on the number of parts.
+behind the closed form `X ^ (k² + l k) / (X; X)_k`, which follows by induction on the number of
+parts.
 
 ## Main definitions
 
