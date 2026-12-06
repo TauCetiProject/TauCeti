@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Basic
 import Mathlib.Analysis.Calculus.DerivativeTest
 import TauCeti.Analysis.Normed.Module.Prod
 import TauCeti.Geometry.Manifold.Boundary.LocalModels
+import TauCeti.Geometry.Manifold.IsManifold.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Comp
 import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Chart
 
@@ -283,9 +284,8 @@ theorem exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet
   obtain ⟨-, hzu, hzs⟩ := mem_parametrizedPairSlice.1 hz
   -- Read `ℝ × M` as a manifold modelled on the vector space `ℝ × E`, as the cutting lemma
   -- `exists_isSliceChart_inter_preimage_of_span_mtangentConeAt_sup_ker_eq_top` needs.
-  let _ : ChartedSpace (ℝ × E) (ℝ × M) := prodChartedSpace ℝ ℝ E M
-  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := by
-    rw [modelWithCornersSelf_prod]; exact (inferInstance : IsManifold (𝓘(ℝ).prod 𝓘(ℝ, E)) 1 (ℝ × M))
+  let _ := chartedSpaceProd ℝ E ℝ M
+  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := isManifold_chartedSpaceProd
   obtain ⟨L₁, q₁, hzq₁, hq₁, hs₁⟩ := exists_isSliceChart_univ_prod_unstableSet hX₀ hf₀ hzu
   rw [← modelWithCornersSelf_prod] at hq₁
   -- Near `Φ z`, `W^s(b)` is the zero set of the normal coordinates `P ∘ ψ` of a slice chart `ψ`.
@@ -376,9 +376,8 @@ theorem span_mtangentConeAt_univ_prod_unstableSet_inter_preimage_stableSet
     exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet hX₀ hf₀ hΦ hz htr
   -- Read `ℝ × M` as a manifold modelled on the vector space `ℝ × E`, as
   -- `IsSliceChart.finrank_span_mtangentConeAt` needs.
-  let _ : ChartedSpace (ℝ × E) (ℝ × M) := prodChartedSpace ℝ ℝ E M
-  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := by
-    rw [modelWithCornersSelf_prod]; exact (inferInstance : IsManifold (𝓘(ℝ).prod 𝓘(ℝ, E)) 1 (ℝ × M))
+  let _ := chartedSpaceProd ℝ E ℝ M
+  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := isManifold_chartedSpaceProd
   rw [← modelWithCornersSelf_prod] at hq
   have hdim := hs.finrank_span_mtangentConeAt one_ne_zero hq
     (Submodule.isClosed_of_finiteDimensional _) hzq hzA
@@ -479,7 +478,7 @@ private theorem contMDiffAt_and_injective_mfderiv_symm {q : OpenPartialHomeomorp
   refine ⟨h₁, ?_⟩
   -- Read `ℝ × M` as a manifold modelled on the vector space `ℝ × E`, where
   -- `isInvertible_mfderiv_chart_symm` applies.
-  let _ : ChartedSpace (ℝ × E) (ℝ × M) := prodChartedSpace ℝ ℝ E M
+  let _ := chartedSpaceProd ℝ E ℝ M
   rw [← modelWithCornersSelf_prod] at hq ⊢
   exact (isInvertible_mfderiv_chart_symm hq hx).injective
 

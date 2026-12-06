@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Boundary.OrientingCoordinates
 public import TauCeti.Geometry.Manifold.Morse.Boundary.ParametrizedPair.Orientation
 import TauCeti.Analysis.Normed.Module.Orientation.KernelLine
+import TauCeti.Geometry.Manifold.IsManifold.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.TangentCone.Curve
 
@@ -185,6 +186,20 @@ private theorem finrank_parametrizedPairTangent_eq_one
     (h.map_sup_span_mtangentConeAt_eq_top hz)
   omega
 
+omit hφp hφq in
+/-- Where the comparison map is onto, its kernel line has a basis positive for the orientation of
+the parametrized intersection. -/
+private theorem exists_basis_orientation_eq
+    (op : Orientation ℝ ({i // φp.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₀ p)))
+    (oq : Orientation ℝ ({i // φq.weight i < 0} → ℝ) (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₁ q)))
+    (hk : 1 + manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 1 + manifoldMorseIndex 𝓘(ℝ, E) f₁ q) {z : ℝ × M}
+    (hC : Surjective (hX₀.parametrizedPairComparison hX₁ φp φq Φ z)) :
+    ∃ b : Basis (Fin 1) ℝ
+        (LinearMap.ker (hX₀.parametrizedPairComparison hX₁ φp φq Φ z).toLinearMap),
+      b.orientation = hX₀.parametrizedPairIntersectionOrientation hX₁ φp φq Φ op oq hk z hC :=
+  ⟨_, Orientation.someBasis_orientation _
+    (by rw [Fintype.card_fin, finrank_ker_parametrizedPairComparison hC hk])⟩
+
 /-- The unstable frame carries the kernel of the comparison map into the tangent space of the set
 of pairs `(λ, y)` with `y ∈ W^u_{X₀}(p)` and `Φ λ y ∈ W^s_{X₁}(q)`. -/
 private theorem mem_span_mtangentConeAt_of_mem_ker (h : IsParametrizedMorseSmalePair hX₀ hX₁ Φ)
@@ -224,15 +239,16 @@ theorem eventually_lt_iff_lt_of_mvfderiv_pos (h : IsParametrizedMorseSmalePair h
   obtain ⟨r, hzr, hr, hs⟩ := exists_isSliceChart_univ_prod_unstableSet_inter_preimage_stableSet
     hX₀ hf₀ hΦ hz (h.map_sup_span_mtangentConeAt_eq_top hz)
   have hτ := mem_span_mtangentConeAt_of_mem_ker hφp hφq h hf₀ hΦ hz hv
+  -- `hgv` and `hg'v` read on the tangent vector `(v.1, F v.2)`: `(L.comp (id.prodMap F)) v` unfolds
+  -- to `L (v.1, F v.2)`, and the tangent space of `ℝ × M` at `z` is `ℝ × E` by definition.
   have hgv' : 0 < mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) g z
       ((v.1, (hX₀.unstableFrame φp z.2 v.2 : E)) : ℝ × E) := hgv
   have hg'v' : 0 < mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) g' z
       ((v.1, (hX₀.unstableFrame φp z.2 v.2 : E)) : ℝ × E) := hg'v
   -- Read `ℝ × M` as a manifold modelled on the vector space `ℝ × E`, as the slice-chart lemmas of
   -- curves need.
-  let _ : ChartedSpace (ℝ × E) (ℝ × M) := prodChartedSpace ℝ ℝ E M
-  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := by
-    rw [modelWithCornersSelf_prod]; exact (inferInstance : IsManifold (𝓘(ℝ).prod 𝓘(ℝ, E)) 1 (ℝ × M))
+  let _ := chartedSpaceProd ℝ E ℝ M
+  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := isManifold_chartedSpaceProd
   rw [← modelWithCornersSelf_prod] at hr hg hg' hτ hgv' hg'v'
   exact hs.eventually_lt_iff_lt_of_mvfderiv_pos one_ne_zero hr
     (finrank_parametrizedPairTangent_eq_one h hf₀ hk hz) hzr ⟨⟨mem_univ _, hzu⟩, hzs⟩ hg hg' hτ
@@ -273,13 +289,7 @@ theorem eventually_lt_iff_mul_fst_lt (h : IsParametrizedMorseSmalePair hX₀ hX�
       LinearMap.inr ℝ ℝ ({i // φp.weight i < 0} → ℝ)) : ℝ)
   have hC := Surjective.of_comp (f := (hX₀.parametrizedPairComparison hX₁ φp φq Φ z).toLinearMap)
     hL.2
-  have hcard : Fintype.card (Fin 1) =
-      finrank ℝ (LinearMap.ker (hX₀.parametrizedPairComparison hX₁ φp φq Φ z).toLinearMap) := by
-    rw [Fintype.card_fin, finrank_ker_parametrizedPairComparison hC (congrArg (1 + ·) hpq)]
-  set b := (hX₀.parametrizedPairIntersectionOrientation hX₁ φp φq Φ op oq
-    (congrArg (1 + ·) hpq) z hC).someBasis hcard
-  have hb := Orientation.someBasis_orientation (hX₀.parametrizedPairIntersectionOrientation hX₁ φp
-    φq Φ op oq (congrArg (1 + ·) hpq) z hC) hcard
+  obtain ⟨b, hb⟩ := exists_basis_orientation_eq op oq (congrArg (1 + ·) hpq) hC
   -- The function `ε λ` increases along the positive vector `b 0`: its parameter component has the
   -- sign `ε`.
   have hε : 0 < ε * (b 0 : ℝ × ({i // φp.weight i < 0} → ℝ)).1 :=
@@ -325,11 +335,7 @@ private theorem exists_orientingCoordinate (h : IsParametrizedMorseSmalePair hX�
     hX₀ hf₀ hΦ hx (h.map_sup_span_mtangentConeAt_eq_top hx)
   have hC₀ := surjective_parametrizedPairComparison hφp hφq h hf₀ hx
   -- A positive vector `b₀ 0` of the kernel at `x`, and its image `τ` tangent to the intersection.
-  set b₀ := (hX₀.parametrizedPairIntersectionOrientation hX₁ φp φq Φ op oq hk x hC₀).someBasis
-    (by rw [Fintype.card_fin, finrank_ker_parametrizedPairComparison hC₀ hk])
-  have hb₀ : b₀.orientation =
-      hX₀.parametrizedPairIntersectionOrientation hX₁ φp φq Φ op oq hk x hC₀ :=
-    Orientation.someBasis_orientation _ _
+  obtain ⟨b₀, hb₀⟩ := exists_basis_orientation_eq op oq hk hC₀
   have hτ := mem_span_mtangentConeAt_of_mem_ker hφp hφq h hf₀ hΦ hx (b₀ 0).property
   have hτ0 : (((b₀ 0 : ℝ × ({i // φp.weight i < 0} → ℝ)).1,
       (hX₀.unstableFrame φp x.2 (b₀ 0 : ℝ × ({i // φp.weight i < 0} → ℝ)).2 : E)) : ℝ × E) ≠ 0 := by
@@ -341,9 +347,8 @@ private theorem exists_orientingCoordinate (h : IsParametrizedMorseSmalePair hX�
       (Prod.ext h₁ h₂ : (b₀ 0 : ℝ × ({i // φp.weight i < 0} → ℝ)) = 0))
   -- Read `ℝ × M` as a manifold modelled on the vector space `ℝ × E`, as the slice-chart lemmas of
   -- curves need.
-  let _ : ChartedSpace (ℝ × E) (ℝ × M) := prodChartedSpace ℝ ℝ E M
-  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := by
-    rw [modelWithCornersSelf_prod]; exact (inferInstance : IsManifold (𝓘(ℝ).prod 𝓘(ℝ, E)) 1 (ℝ × M))
+  let _ := chartedSpaceProd ℝ E ℝ M
+  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := isManifold_chartedSpaceProd
   have hr' := hr
   rw [← modelWithCornersSelf_prod] at hr' hτ
   obtain ⟨ℓ, hinj, hpos⟩ := hs.exists_injOn_comp_mvfderiv_pos one_ne_zero hr'
@@ -391,9 +396,8 @@ theorem exists_isOrientingCoordinates (h : IsParametrizedMorseSmalePair hX₀ hX
     exists_orientingCoordinate hφp hφq h hf₀ hΦ op oq hk x.property
   -- Read `ℝ × M` as a manifold modelled on the vector space `ℝ × E`, as the slice-chart lemmas of
   -- curves need.
-  let _ : ChartedSpace (ℝ × E) (ℝ × M) := prodChartedSpace ℝ ℝ E M
-  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := by
-    rw [modelWithCornersSelf_prod]; exact (inferInstance : IsManifold (𝓘(ℝ).prod 𝓘(ℝ, E)) 1 (ℝ × M))
+  let _ := chartedSpaceProd ℝ E ℝ M
+  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := isManifold_chartedSpaceProd
   have hr' (x : P) : r x ∈ IsManifold.maximalAtlas 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := by
     have := hr x
     rwa [← modelWithCornersSelf_prod] at this
@@ -417,12 +421,7 @@ theorem exists_isOrientingCoordinates (h : IsParametrizedMorseSmalePair hX₀ hX
     exact ⟨q', hq, hzq, _, hs, finrank_parametrizedPairTangent_eq_one h hf₀ hk hz⟩
   · -- Every coordinate defined at `z` increases along a positive vector of the kernel at `z`.
     have hC := surjective_parametrizedPairComparison hφp hφq h hf₀ hz
-    have hcard : Fintype.card (Fin 1) =
-        finrank ℝ (LinearMap.ker (hX₀.parametrizedPairComparison hX₁ φp φq Φ z).toLinearMap) := by
-      rw [Fintype.card_fin, finrank_ker_parametrizedPairComparison hC hk]
-    set b := (hX₀.parametrizedPairIntersectionOrientation hX₁ φp φq Φ op oq hk z hC).someBasis hcard
-    have hb := Orientation.someBasis_orientation
-      (hX₀.parametrizedPairIntersectionOrientation hX₁ φp φq Φ op oq hk z hC) hcard
+    obtain ⟨b, hb⟩ := exists_basis_orientation_eq op oq hk hC
     have hτ := mem_span_mtangentConeAt_of_mem_ker hφp hφq h hf₀ hΦ hz (b 0).property
     rw [← modelWithCornersSelf_prod] at hτ
     refine ⟨_, hτ, fun x hzx ↦ ?_⟩

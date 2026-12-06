@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Frame
-import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Geometry.Manifold.IsManifold.Prod
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 
 /-!
@@ -59,8 +60,23 @@ variable {hX : IsAdaptedPseudoGradient f X} {φ : MorseChart E f x}
 include hφ
 
 omit hφ in
-/-- A function `G` on `ℝ × M` which, read in the chart `(λ, u) ↦ (λ, e⁻¹ u)` with
-`e = φ ∘ Φ_{-T}`, is differentiable at `(λ, e y)`, is differentiable at `(λ, y)`. -/
+/-- For a time `T` of linear backward flow of `y`, the chart `e = φ ∘ Φ_{-T}` is defined at `y` and
+belongs to the `C¹` maximal atlas of `M`. -/
+private theorem mem_source_and_mem_maximalAtlas {y : M} {T : ℝ}
+    (hT : T ∈ hX.linearBackwardTimes φ y) :
+    y ∈ ((hX.flowDiffeomorph (-T)).toHomeomorph.transOpenPartialHomeomorph φ.toChart).source ∧
+      (hX.flowDiffeomorph (-T)).toHomeomorph.transOpenPartialHomeomorph φ.toChart ∈
+        IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M :=
+  ⟨by simpa using ((hX.mem_linearBackwardTimes φ).1 hT).1,
+    IsManifold.maximalAtlas_subset_of_le (by norm_cast)
+      ((hX.flowDiffeomorph (-T)).transOpenPartialHomeomorph_mem_maximalAtlas le_rfl
+        φ.mem_maximalAtlas)⟩
+
+omit hφ in
+/-- A function `G` on `ℝ × M` which, read in the product chart `(λ, u) ↦ (λ, e u)` with
+`e = φ ∘ Φ_{-T}`, is differentiable at `(λ, e y)`, is differentiable at `(λ, y)`. This is
+`TauCeti.mdifferentiableAt_of_differentiableAt_comp_symm` for that chart, with `ℝ × M` read as a
+manifold modelled on the vector space `ℝ × E`. -/
 private theorem mdifferentiableAt_of_differentiableAt_comp_prodMap_symm {F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F] {G : ℝ × M → F} {l : ℝ} {y : M} {T : ℝ}
     (hT : T ∈ hX.linearBackwardTimes φ y)
@@ -69,20 +85,16 @@ private theorem mdifferentiableAt_of_differentiableAt_comp_prodMap_symm {F : Typ
       (l, (hX.flowDiffeomorph (-T)).toHomeomorph.transOpenPartialHomeomorph φ.toChart y)) :
     MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, F) G (l, y) := by
   set e := (hX.flowDiffeomorph (-T)).toHomeomorph.transOpenPartialHomeomorph φ.toChart
-  have hye : y ∈ e.source := by simpa [e] using ((hX.mem_linearBackwardTimes φ).1 hT).1
-  have he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M :=
-    IsManifold.maximalAtlas_subset_of_le (by norm_cast)
-      ((hX.flowDiffeomorph (-T)).transOpenPartialHomeomorph_mem_maximalAtlas le_rfl
-        φ.mem_maximalAtlas)
-  have hP : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, ℝ × E)
-      (fun w : ℝ × M ↦ (w.1, e w.2)) (l, y) :=
-    mdifferentiableAt_fst.prodMk_space
-      (((contMDiffAt_of_mem_maximalAtlas he hye).mdifferentiableAt one_ne_zero).comp (l, y)
-        mdifferentiableAt_snd)
-  -- Near `(l, y)`, `G` is its reading in the chart composed with `(λ, y) ↦ (λ, e y)`.
-  refine ((mdifferentiableAt_iff_differentiableAt.2 hG).comp (l, y) hP).congr_of_eventuallyEq ?_
-  filter_upwards [continuousAt_snd.preimage_mem_nhds (e.open_source.mem_nhds hye)] with w hw
-  simp [e.left_inv hw]
+  obtain ⟨hye, he⟩ := mem_source_and_mem_maximalAtlas hT
+  let _ := chartedSpaceProd ℝ E ℝ M
+  have : IsManifold 𝓘(ℝ, ℝ × E) 1 (ℝ × M) := isManifold_chartedSpaceProd
+  have hr := IsManifold.mem_maximalAtlas_prod
+    (by simpa using IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ)) (n := 1) (0 : ℝ)) he
+  rw [← modelWithCornersSelf_prod] at hr
+  have h := mdifferentiableAt_of_differentiableAt_comp_symm hr (w := (l, e y))
+    ⟨mem_univ _, e.map_source hye⟩ hG
+  rwa [modelWithCornersSelf_prod, show ((OpenPartialHomeomorph.refl ℝ).prod e).symm (l, e y) =
+    (l, y) from Prod.ext rfl (e.left_inv hye)] at h
 
 /-- **The unstable frame along a family, read in a chart.** Let `z = (λ, y)` be a point of
 `ℝ × M` and `T` a time of linear backward flow of `y`, so that `e = φ ∘ Φ_{-T}` is a chart at `y`,
@@ -107,7 +119,7 @@ theorem mvfderiv_comp_prodMap_unstableFrame_eq {F : Type*} [NormedAddCommGroup F
   set G' := fun w : ℝ × E ↦ G (w.1, e.symm w.2)
   obtain ⟨l, y⟩ := z
   dsimp only at hT hG ⊢
-  have hye : y ∈ e.source := by simpa [e] using ((hX.mem_linearBackwardTimes φ).1 hT).1
+  have hye := (mem_source_and_mem_maximalAtlas hT).1
   have hey : e y = φ.toChart (hX.flow (-T) y) := by simp [e]
   rw [← hey] at hG ⊢
   have hGz := mdifferentiableAt_of_differentiableAt_comp_prodMap_symm hT hG
@@ -120,9 +132,8 @@ theorem mvfderiv_comp_prodMap_unstableFrame_eq {F : Type*} [NormedAddCommGroup F
     have h := hG.hasFDerivAt.comp (e y) (hasFDerivAt_prodMk_right (𝕜 := ℝ) l (e y))
     exact h.fderiv
   -- The derivative in the parameter direction: `G (·, y) = G' (·, e y)`.
-  have h₁ : (fun l' : ℝ ↦ G (l', y)) = fun l' ↦ G' (l', e y) := by
-    funext l'
-    simp [G', e.left_inv hye]
+  have h₁ : (fun l' : ℝ ↦ G (l', y)) = fun l' ↦ G' (l', e y) :=
+    funext fun l' ↦ by simp [G', e.left_inv hye]
   -- The derivative along the frame, by the unparametrized formula for `G (l, ·)`.
   have h₂ : (fun y' : M ↦ G (l, y')) ∘ e.symm = fun u ↦ G' (l, u) := rfl
   have hfr := mvfderiv_comp_unstableFrame_eq hφ hT (by
@@ -171,11 +182,7 @@ theorem continuousWithinAt_mvfderiv_comp_prodMap_unstableFrame (hf : IsMorse �
   set e := (hX.flowDiffeomorph (-T)).toHomeomorph.transOpenPartialHomeomorph φ.toChart
   have hecoe (y : M) : e y = φ.toChart (hX.flow (-T) y) := by simp [e]
   have hT₀ := hT.self_of_nhds hz₀
-  have hy₀e : z₀.2 ∈ e.source := by simpa [e] using ((hX.mem_linearBackwardTimes φ).1 hT₀).1
-  have he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M :=
-    IsManifold.maximalAtlas_subset_of_le (by norm_cast)
-      ((hX.flowDiffeomorph (-T)).transOpenPartialHomeomorph_mem_maximalAtlas le_rfl
-        φ.mem_maximalAtlas)
+  obtain ⟨hy₀e, he⟩ := mem_source_and_mem_maximalAtlas hT₀
   -- In the chart `(λ, y) ↦ (λ, e y)`, with `e = φ ∘ Φ_{-T}`, the function `G` is `C¹` near
   -- `(λ₀, e y₀)`.
   set G' := fun w : ℝ × E ↦ G (w.1, e.symm w.2)
