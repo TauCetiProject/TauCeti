@@ -36,7 +36,8 @@ Quantifier elimination passes to larger theories (`Theory.HasQuantifierEliminati
 (`Theory.isQFEquivalent_relabel_equiv_iff`). Since the finite types of free variables suffice,
 quantifier elimination does not depend on the universe of the free-variable types
 (`Theory.hasQuantifierElimination_univ_iff`); this lets it be applied to sentences and to
-formulas in `Fin n`, whatever universe it was stated in.
+formulas in `Fin n`, whatever universe it was stated in. Quantifier elimination also persists after
+naming constants (`Theory.HasQuantifierElimination.onTheory_lhomWithConstants`).
 -/
 
 public section
@@ -261,6 +262,25 @@ private theorem hasQuantifierElimination_of_univ (h : HasQuantifierElimination.{
 theorem hasQuantifierElimination_univ_iff :
     HasQuantifierElimination.{w} T ↔ HasQuantifierElimination.{w'} T :=
   ⟨hasQuantifierElimination_of_univ, hasQuantifierElimination_of_univ⟩
+
+/-- Quantifier elimination persists after naming constants: if `T` eliminates quantifiers, so does
+its image in the language `L[[γ]]`. -/
+theorem HasQuantifierElimination.onTheory_lhomWithConstants (h : HasQuantifierElimination.{w} T)
+    (γ : Type*) :
+    HasQuantifierElimination.{w} ((L.lhomWithConstants γ).onTheory T) := by
+  refine (hasQuantifierElimination_iff _).2 fun {α} φ => ?_
+  obtain ⟨ψ, hψ, hφψ⟩ := (HasQuantifierElimination.isQFEquivalent
+    (hasQuantifierElimination_univ_iff.1 h)
+    (BoundedFormula.constantsVarsEquiv φ)).exists_representative
+  refine .of_isQF (BoundedFormula.isQF_constantsVarsEquiv_symm_iff.2 hψ) fun M v xs => ?_
+  -- `M` is an `L[[γ]]`-structure; its reduct to `L` is a model of `T`, and the constants of `γ`
+  -- are read off as the extra free variables of `constantsVarsEquiv φ`.
+  let : L.Structure M := (L.lhomWithConstants γ).reduct M
+  have : M ⊨ T := (LHom.onTheory_model _ _).1 M.is_model
+  rw [BoundedFormula.realize_iff, ← BoundedFormula.realize_constantsVarsEquiv,
+    ← BoundedFormula.realize_constantsVarsEquiv (φ := BoundedFormula.constantsVarsEquiv.symm ψ),
+    BoundedFormula.constantsVarsEquiv.apply_symm_apply]
+  exact hφψ.realize_bd_iff
 
 end Invariance
 

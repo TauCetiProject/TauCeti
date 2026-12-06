@@ -27,10 +27,11 @@ standard consequences.
   substructures, for instance when one structure embeds into every model
   (`FirstOrder.Language.Theory.HasQuantifierElimination.isComplete`,
   `FirstOrder.Language.Theory.HasQuantifierElimination.isComplete_of_embedding`).
-* Parameters: quantifier elimination persists after naming constants
-  (`FirstOrder.Language.Theory.HasQuantifierElimination.onTheory_lhomWithConstants`), so in a model
-  of `T` every formula with parameters is equivalent to a quantifier-free formula with the same
-  parameters (`FirstOrder.Language.Theory.HasQuantifierElimination.exists_isQF_realize_iff`).
+* Parameters: since quantifier elimination persists after naming constants
+  (`FirstOrder.Language.Theory.HasQuantifierElimination.onTheory_lhomWithConstants`, in the base
+  file), in a model of `T` every formula with parameters is equivalent to a quantifier-free formula
+  with the same parameters
+  (`FirstOrder.Language.Theory.HasQuantifierElimination.exists_isQF_realize_iff`).
   Parameters from a set `A ⊆ M` are the case of the constants `L[[A]]` naming themselves.
 
 That embeddings between models are elementary is the statement that a theory with quantifier
@@ -118,23 +119,6 @@ theorem isComplete_of_embedding (h : HasQuantifierElimination.{w} T) (hsat : T.I
   obtain ⟨f⟩ := hA M
   obtain ⟨g⟩ := hA N
   exact h.elementarilyEquivalent f g
-
-/-- Quantifier elimination persists after naming constants: if `T` eliminates quantifiers, so does
-its image in the language `L[[γ]]`. -/
-theorem onTheory_lhomWithConstants (h : HasQuantifierElimination.{w} T) (γ : Type*) :
-    HasQuantifierElimination.{w} ((L.lhomWithConstants γ).onTheory T) := by
-  refine (hasQuantifierElimination_iff _).2 fun {α} φ => ?_
-  obtain ⟨ψ, hψ, hφψ⟩ := ((hasQuantifierElimination_univ_iff.1 h).isQFEquivalent
-    (BoundedFormula.constantsVarsEquiv φ)).exists_representative
-  refine .of_isQF (BoundedFormula.isQF_constantsVarsEquiv_symm_iff.2 hψ) fun M v xs => ?_
-  -- `M` is an `L[[γ]]`-structure; its reduct to `L` is a model of `T`, and the constants of `γ`
-  -- are read off as the extra free variables of `constantsVarsEquiv φ`.
-  let : L.Structure M := (L.lhomWithConstants γ).reduct M
-  have : M ⊨ T := (LHom.onTheory_model _ _).1 M.is_model
-  rw [BoundedFormula.realize_iff, ← BoundedFormula.realize_constantsVarsEquiv,
-    ← BoundedFormula.realize_constantsVarsEquiv (φ := BoundedFormula.constantsVarsEquiv.symm ψ),
-    BoundedFormula.constantsVarsEquiv.apply_symm_apply]
-  exact hφψ.realize_bd_iff
 
 /-- In a model of a theory with quantifier elimination, every formula with parameters, named by
 the constants of `L[[γ]]`, is equivalent to a quantifier-free formula with the same
