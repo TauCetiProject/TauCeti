@@ -90,10 +90,14 @@ theorem exists_algebraicChart_of_linearIndependent_toCotangent [Algebra.FiniteTy
   set g := ∏ i, b i
   have hIg : I.map (algebraMap A L) = Ideal.span {algebraMap A L g} := by
     rw [hI, hbu, Ideal.span_singleton_mul_right_unit hu]
-  obtain ⟨t, ht, htI⟩ := Ideal.exists_notMem_smul_le_span_singleton_of_map_le (P := q) L
-    (IsNoetherian.noetherian I) hIg.le
   obtain ⟨s, hs, hsg⟩ := (IsLocalization.algebraMap_mem_map_algebraMap_iff q.primeCompl
     (S := L) (I := I) (x := g)).mp (hIg ▸ Ideal.mem_span_singleton_self _)
+  have hsL : IsUnit (algebraMap A L s) :=
+    IsLocalization.map_units (M := q.primeCompl) L ⟨s, hs⟩
+  have hIsg : I.map (algebraMap A L) ≤ Ideal.span {algebraMap A L (s * g)} := by
+    rw [map_mul, Ideal.span_singleton_mul_left_unit hsL, hIg]
+  obtain ⟨t, ht, htI⟩ := Ideal.exists_notMem_smul_le_span_singleton_of_map_le (P := q) L
+    (IsNoetherian.noetherian I) hIsg
   have hts : t * s ∉ q := fun h ↦ (‹q.IsPrime›.mem_or_mem h).elim ht hs
   refine ⟨d * (t * s), fun h ↦ (‹q.IsPrime›.mem_or_mem h).elim hd hts, fun S _ _ _ ↦ ?_⟩
   have hunit : IsUnit (algebraMap A S (t * s)) :=
@@ -101,17 +105,11 @@ theorem exists_algebraicChart_of_linearIndependent_toCotangent [Algebra.FiniteTy
       (by simpa using IsLocalization.Away.algebraMap_isUnit (S := S) (d * (t * s)))
   have hsu : IsUnit (algebraMap A S s) :=
     isUnit_of_mul_isUnit_right (x := algebraMap A S t) (by simpa using hunit)
+  have htu : IsUnit (algebraMap A S t) :=
+    isUnit_of_mul_isUnit_left (y := algebraMap A S s) (by simpa using hunit)
   have hIS : I.map (algebraMap A S) = Ideal.span {algebraMap A S g} := by
-    rw [Ideal.map_eq_span_singleton_of_isUnit (algebraMap A S) hsg ?_ hunit, map_mul,
+    rw [Ideal.map_eq_span_singleton_of_isUnit (algebraMap A S) hsg htI htu, map_mul,
       Ideal.span_singleton_mul_left_unit hsu]
-    intro x hx
-    obtain ⟨y, hy, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hx
-    obtain ⟨c, hc⟩ := Ideal.mem_span_singleton'.mp
-      (htI (Submodule.smul_mem_pointwise_smul y t I hy))
-    refine Ideal.mem_span_singleton'.mpr ⟨c, ?_⟩
-    rw [smul_eq_mul] at hc ⊢
-    rw [mul_comm s g, ← mul_assoc, hc]
-    ring
   refine ⟨⟨n, r, hrn, (algebraMap A S).comp (aeval (R := K) a).toRingHom, ?_, het (t * s) S, ?_⟩,
     rfl⟩
   · ext c
