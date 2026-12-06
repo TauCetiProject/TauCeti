@@ -35,8 +35,6 @@ semistandard tableaux of the same shape.
 
 * `TauCeti.coeff_prod_hsymm`: the coefficient of `x^e` in `h_{r₁} ⋯ h_{r_k}` counts the matrices of
   natural numbers with row sums `r` and column sums `e`.
-* `TauCeti.hsymmPart_eq_prod_hsymm_rowLen`: `h_μ` is the product of the `h_{μᵢ}` over the rows of
-  the Young diagram of `μ`.
 * `Nat.Partition.natMatrixCount_eq_sum_kostkaNumber_mul`: `N_{μν} = ∑_ξ K_{ξμ} K_{ξν}`.
 * `TauCeti.hsymmPart_eq_sum_natMatrixCount_smul_msymm`: **`h_μ = ∑_ν N_{μν} m_ν`**.
 * `TauCeti.coeff_hsymmPart_eq_natMatrixCount`: the coefficient of `h_μ` at any monomial `x^e` of
@@ -74,20 +72,6 @@ theorem coeff_prod_hsymm {ι : Type*} [Fintype ι] [DecidableEq ι] (r : ι → 
   rw [coeff_prod_X_pow, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
   refine if_congr ?_ rfl rfl
   simp [Finsupp.ext_iff, eq_comm]
-
-/-- **`h_μ` as a product over rows**: the product of the complete homogeneous symmetric
-polynomials of the parts of `μ` is the product of the `h_{μᵢ}` over the rows of the Young diagram
-of `μ`, one row for each part. -/
-theorem hsymmPart_eq_prod_hsymm_rowLen (μ : n.Partition) :
-    hsymmPart σ R μ = ∏ i : Fin μ.parts.card, hsymm σ R ((ofPartition μ).rowLen i) := by
-  set l := (ofPartition μ).rowLens with hl
-  have hlen : l.length = μ.parts.card := by
-    rw [hl, YoungDiagram.length_rowLens, YoungDiagram.colLen_zero_ofPartition]
-  rw [← Fintype.prod_equiv (finCongr hlen) (fun i => hsymm σ R l[i.val]) _ fun i => by
-    rw [finCongr_apply, Fin.val_cast, ← YoungDiagram.getD_rowLens]
-    exact congrArg (hsymm σ R) (List.getD_eq_getElem _ _ _).symm]
-  rw [Fin.prod_univ_fun_getElem, hsymmPart, hl, YoungDiagram.rowLens_ofPartition_eq_sort_parts,
-    ← Multiset.prod_coe, ← Multiset.map_coe, Multiset.sort_eq]
 
 /-- The coefficient of `h_μ` at the monomial `x^ν` whose exponents are the parts of `ν`, in the
 alphabet with one letter per part of `ν`, is `N_{μν}`. -/

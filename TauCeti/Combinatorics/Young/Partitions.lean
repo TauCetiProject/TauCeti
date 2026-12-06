@@ -18,7 +18,8 @@ parts of a partition, and `YoungDiagram.toPartition`, which reads the row length
 diagram back as a partition; these are inverse to each other (`YoungDiagram.equivPartition`).
 
 This file adds the individual row and column lengths of `YoungDiagram.ofPartition` (column `j`
-has one cell for each part larger than `j`, and the first row is the largest part), row- and
+has one cell for each part larger than `j`, and the first row is the largest part) and their sum
+over one row for each part (`YoungDiagram.sum_fin_rowLen_ofPartition`), row- and
 column-length bounds for the special shapes `Nat.Partition.ones`, `Nat.Partition.indiscrete` and
 `Nat.Partition.singletonSecondRow`, the parts of `YoungDiagram.toPartition`, the injectivity of
 `YoungDiagram.ofPartition`, and the **shape partition** `TauCeti.shapePartition` of a Young
@@ -56,6 +57,13 @@ normal form through `YoungDiagram.colLen_ofPartition` and `Nat.Partition.filter_
 theorem colLen_zero_ofPartition {n : ℕ} (ν : n.Partition) :
     (ofPartition ν).colLen 0 = ν.parts.card := by
   rw [← length_rowLens, rowLens_ofPartition_eq_sort_parts, Multiset.length_sort]
+
+/-- **The rows of the Young diagram of a partition of `n` have `n` cells in all**, summed over one
+row for each part. -/
+theorem sum_fin_rowLen_ofPartition {n : ℕ} (ν : n.Partition) :
+    ∑ i : Fin ν.parts.card, (ofPartition ν).rowLen i = n := by
+  rw [Fin.sum_univ_eq_sum_range (fun i => (ofPartition ν).rowLen i),
+    ← card_eq_sum_range_rowLen _ (colLen_zero_ofPartition ν).le, card_ofPartition]
 
 /-- **The columns of the Young diagram of a partition**: column `j` has one cell for each part
 larger than `j`. -/

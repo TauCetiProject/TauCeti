@@ -102,9 +102,7 @@ theorem natMatrixCount_pos (μ ν : n.Partition) : 0 < natMatrixCount μ ν := b
       (Finsupp.equivFunOnFinite.symm fun i : Fin ξ.parts.card => (ofPartition ξ).rowLen i).sum
         (fun _ r => r) = n := by
     rw [Finsupp.sum_fintype _ _ fun _ => rfl, Finsupp.coe_equivFunOnFinite_symm,
-      Fin.sum_univ_eq_sum_range (fun i => (ofPartition ξ).rowLen i),
-      ← YoungDiagram.card_eq_sum_range_rowLen _ (YoungDiagram.colLen_zero_ofPartition ξ).le,
-      YoungDiagram.card_ofPartition]
+      YoungDiagram.sum_fin_rowLen_ofPartition]
   -- A coupling of the two margins, read as a matrix, has the required row and column sums.
   obtain ⟨w, -, -, hrow, hcol⟩ := Finsupp.exists_nonneg_isChain_mapDomain _ _
     _root_.zero_le _root_.zero_le ((hsum μ).trans (hsum ν).symm)
