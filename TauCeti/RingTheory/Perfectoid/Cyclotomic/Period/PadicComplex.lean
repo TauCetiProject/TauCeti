@@ -21,6 +21,8 @@ With the `W(PreTilt 𝓞_ℂ_[p] p)`-algebra structure given by Fontaine's map `
 
 ## Main results
 
+* `TauCeti.Perfectoid.IsPeriodRingPair.isAdicComplete_span_p_padicComplexInt`: `𝓞_ℂ_[p]` is
+  `p`-adically complete and separated.
 * `TauCeti.Perfectoid.IsPeriodRingPair.exists_padicComplex`: the concrete `(𝓞_ℂ_[p], ℂ_[p])`
   period ring pair witness for every prime `p`.
 
@@ -36,23 +38,26 @@ public section
 
 namespace TauCeti.Perfectoid.IsPeriodRingPair
 
-/-- The concrete `(𝓞_ℂ_[p], ℂ_[p])` period ring pair witness: for every prime `p`, there exists a
-primitive root system `ε` in `PreTilt 𝓞_ℂ_[p] p` such that `(𝓞_ℂ_[p], ℂ_[p])`, equipped with
-Fontaine's map `WittVector.fontaineTheta 𝓞_ℂ_[p] p`, satisfies `IsPeriodRingPair`. -/
-theorem exists_padicComplex (p : ℕ) [Fact p.Prime] :
-    have : IsAdicComplete (Ideal.span {(p : 𝓞_ℂ_[p])}) 𝓞_ℂ_[p] :=
-      (PadicComplexInt.integers_normedFieldValuation p).isAdicComplete_span_singleton
-        (PadicComplex.norm_p_lt_one p)
-    let : Algebra (WittVector p (PreTilt 𝓞_ℂ_[p] p)) 𝓞_ℂ_[p] :=
-      (WittVector.fontaineTheta 𝓞_ℂ_[p] p).toAlgebra
+/-- `𝓞_ℂ_[p]` is `p`-adically complete and separated. -/
+instance isAdicComplete_span_p_padicComplexInt (p : ℕ) [Fact p.Prime] :
+    IsAdicComplete (Ideal.span {(p : 𝓞_ℂ_[p])}) 𝓞_ℂ_[p] :=
+  (PadicComplexInt.integers_normedFieldValuation p).isAdicComplete_span_singleton
+    (PadicComplex.norm_p_lt_one p)
+
+/-- The concrete `(𝓞_ℂ_[p], ℂ_[p])` period ring pair witness: for every prime `p`, when
+`𝓞_ℂ_[p]` is equipped with Fontaine's map `WittVector.fontaineTheta 𝓞_ℂ_[p] p`, there exists
+`ε : PreTilt 𝓞_ℂ_[p] p` such that `(𝓞_ℂ_[p], ℂ_[p])` satisfies `IsPeriodRingPair`. -/
+theorem exists_padicComplex (p : ℕ) [Fact p.Prime]
+    [Algebra (WittVector p (PreTilt 𝓞_ℂ_[p] p)) 𝓞_ℂ_[p]]
+    (hθ : algebraMap (WittVector p (PreTilt 𝓞_ℂ_[p] p)) 𝓞_ℂ_[p] =
+      WittVector.fontaineTheta 𝓞_ℂ_[p] p) :
     ∃ ε : PreTilt 𝓞_ℂ_[p] p, IsPeriodRingPair ε 𝓞_ℂ_[p] ℂ_[p] := by
-  intro _ _
   have : IsIntegrallyClosed 𝓞_ℂ_[p] :=
     (PadicComplexInt.integers_normedFieldValuation p).isIntegrallyClosed
   have : TauCeti.IsAbsolutelyIntegrallyClosed 𝓞_ℂ_[p] :=
     .of_isIntegrallyClosed_of_isAlgClosed ℂ_[p]
   obtain ⟨ε, hε⟩ := PreTilt.exists_isPrimitiveRootSystem (A := 𝓞_ℂ_[p]) (p := p)
-  exact ⟨ε, of_fontaineTheta (RingHom.algebraMap_toAlgebra _) ε
-    hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm ℂ_[p] Subtype.val_injective⟩
+  exact ⟨ε, of_fontaineTheta hθ ε hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm
+    ℂ_[p] Subtype.val_injective⟩
 
 end TauCeti.Perfectoid.IsPeriodRingPair
