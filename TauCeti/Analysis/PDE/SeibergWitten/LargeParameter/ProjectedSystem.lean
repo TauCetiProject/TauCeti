@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Pairing
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Projected
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.Hom
+import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 /-!
@@ -87,20 +88,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (covT : _root_.CovariantDerivative I E (TangentSpace I : M → Type _))
   {P : Π x : M, V x →L[ℝ] V x} {φ β ρ : Π x : M, V x} {r K c₁ c₂ : ℝ}
 
-omit [TopologicalSpace M] in
-/-- A self-adjoint idempotent endomorphism of a real inner product space has norm at most one.
-Mathlib's `IsStarProjection.norm_le` needs the space to be complete. -/
-private theorem norm_apply_le_of_inner_apply {W : Type*} [NormedAddCommGroup W]
-    [InnerProductSpace ℝ W] {Q : W →L[ℝ] W} (hadj : ∀ a b, ⟪Q a, b⟫ = ⟪a, Q b⟫)
-    (hQQ : ∀ a, Q (Q a) = Q a) (w : W) : ‖Q w‖ ≤ ‖w‖ := by
-  have h : ‖Q w‖ ^ 2 ≤ ‖w‖ * ‖Q w‖ := by
-    rw [← real_inner_self_eq_norm_sq, hadj, hQQ]
-    exact real_inner_le_norm _ _
-  rcases (norm_nonneg (Q w)).eq_or_lt with h0 | hpos
-  · rw [← h0]
-    exact norm_nonneg w
-  · exact le_of_mul_le_mul_right (by nlinarith) hpos
-
 omit [FiniteDimensional ℝ E] [T2Space M] [ContMDiffCovariantDerivative cov ∞] in
 /-- The covariant derivative of `P` along a unit vector `eᵢ` has norm at most that of `∇P`. -/
 private theorem norm_hom_apply_apply_le (x : M) {ι : Type*} [Fintype ι]
@@ -114,16 +101,26 @@ private theorem norm_hom_apply_apply_le (x : M) {ι : Type*} [Fintype ι]
 
 omit [FiniteDimensional ℝ E] [T2Space M] [ContMDiffCovariantDerivative cov ∞] in
 /-- The covariant derivatives of `P` along the vectors `eᵢ` of an orthonormal basis, applied to
-vectors `wᵢ` of norm at most `B` and summed, have norm at most `n |∇P| B`. -/
+vectors `wᵢ` of norm at most `B` and summed, have norm at most `n c B` when `|∇P| ≤ c`. -/
 private theorem norm_sum_hom_apply_le (x : M) {ι : Type*} [Fintype ι]
-    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) {w : ι → V x} {B : ℝ}
-    (hw : ∀ i, ‖w i‖ ≤ B) :
-    ‖∑ i, cov.hom cov P x (b i) (w i)‖ ≤ Fintype.card ι * (‖cov.hom cov P x‖ * B) := by
-  refine (norm_sum_le _ _).trans ((Finset.sum_le_sum
-    (g := fun _ ↦ ‖cov.hom cov P x‖ * B) fun i _ ↦ ?_).trans ?_)
+    (b : OrthonormalBasis ι ℝ (TangentSpace I x)) {c : ℝ} (hc : ‖cov.hom cov P x‖ ≤ c)
+    {w : ι → V x} {B : ℝ} (hw : ∀ i, ‖w i‖ ≤ B) :
+    ‖∑ i, cov.hom cov P x (b i) (w i)‖ ≤ Fintype.card ι * (c * B) := by
+  refine (norm_sum_le _ _).trans ((Finset.sum_le_sum (g := fun _ ↦ c * B) fun i _ ↦ ?_).trans ?_)
   · exact (norm_hom_apply_apply_le x b i (w i)).trans
-      (mul_le_mul_of_nonneg_left (hw i) (ContinuousLinearMap.opNorm_nonneg _))
+      (mul_le_mul hc (hw i) (norm_nonneg _) ((ContinuousLinearMap.opNorm_nonneg _).trans hc))
   · rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+
+/-- The arithmetic shared by the two remainder bounds: five terms bounded through `|∇P| ≤ c₁`,
+`|∇*∇P| ≤ c₂` and `|ρ| ≤ K |χ|` sum to at most `(2 n c₁ + 2 n c₁² + c₂ + K) (S + p + q)`. -/
+private theorem remainder_le {n c₁ c₂ K S p q y₁ y₂ y₃ y₄ y₅ : ℝ} (hn : 0 ≤ n) (hc₁ : 0 ≤ c₁)
+    (hc₂ : 0 ≤ c₂) (hK : 0 ≤ K) (hS : 0 ≤ S) (hp : 0 ≤ p) (hq : 0 ≤ q)
+    (h₁ : y₁ ≤ c₂ * q) (h₂ : y₂ ≤ n * (c₁ * S)) (h₃ : y₃ ≤ n * (c₁ * (c₁ * q)))
+    (h₄ : y₄ ≤ K * (p + q)) (h₅ : y₅ ≤ n * (c₁ * (c₁ * p))) :
+    y₁ + 2 * y₂ + 2 * y₃ + y₄ + y₅ ≤ (2 * n * c₁ + 2 * n * c₁ ^ 2 + c₂ + K) * (S + p + q) := by
+  have h : 0 ≤ 2 * n * c₁ * (p + q) + n * c₁ ^ 2 * (2 * S + p) + (c₂ + K) * S + c₂ * p := by
+    positivity
+  linarith
 
 variable (hP : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
     (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)))
@@ -218,44 +215,34 @@ theorem norm_roughLaplacian_projected_sub_smul_le_canonical (x : M) :
         (√((cov.projected P).innerCovariantDerivative β β x) + ‖φ x‖ + ‖β x‖) := by
   have := ContMDiffCovariantDerivative.projected cov hP
   set b := stdOrthonormalBasis ℝ (TangentSpace I x)
-  set S := √((cov.projected P).innerCovariantDerivative β β x)
+  have hp : (P x : V x →ₗ[ℝ] V x).IsSymmetricProjection := ⟨LinearMap.ext (hPP x), hPadj x⟩
   have hc₁ : 0 ≤ c₁ := (ContinuousLinearMap.opNorm_nonneg _).trans (hP₁ x)
   have hc₂ : 0 ≤ c₂ := (ContinuousLinearMap.opNorm_nonneg _).trans (hP₂ x)
   have hn : (Fintype.card (Fin (finrank ℝ (TangentSpace I x))) : ℝ) = finrank ℝ E := by
     rw [Fintype.card_fin, TauCeti.finrank_tangentSpace]
   -- Each term of the remainder is bounded through `|∇P| ≤ c₁`, `|∇*∇P| ≤ c₂` and `|ρ| ≤ K |χ|`.
-  have hh (v : V x) {B : ℝ} (hv : ‖v‖ ≤ B) (i) : ‖cov.hom cov P x (b i) v‖ ≤ c₁ * B :=
-    (norm_hom_apply_apply_le x b i v).trans (mul_le_mul (hP₁ x) hv (norm_nonneg _) hc₁)
-  have h₁ := norm_sum_hom_apply_le (cov := cov) (P := P) x b (B := S) fun i ↦
+  have hh (v : V x) (i) : ‖cov.hom cov P x (b i) v‖ ≤ c₁ * ‖v‖ :=
+    (norm_hom_apply_apply_le x b i v).trans (by gcongr; exact hP₁ x)
+  have h₁ := norm_sum_hom_apply_le x b (hP₁ x) fun i ↦
     (cov.projected P).norm_apply_orthonormalBasis_le_sqrt_innerCovariantDerivative β x b i
-  have h₂ := norm_sum_hom_apply_le (cov := cov) (P := P) x b (B := c₁ * ‖β x‖) (hh (β x) le_rfl)
-  have h₃ := norm_sum_hom_apply_le (cov := cov) (P := P) x b (B := c₁ * ‖φ x‖) (hh (φ x) le_rfl)
+  have h₂ := norm_sum_hom_apply_le x b (hP₁ x) fun i ↦ hh (β x) i
+  have h₃ := norm_sum_hom_apply_le x b (hP₁ x) fun i ↦ hh (φ x) i
+  rw [hn] at h₁ h₂ h₃
   have h₃' : ‖∑ i, P x (cov.hom cov P x (b i) (cov.hom cov P x (b i) (φ x)))‖ ≤
-      Fintype.card (Fin (finrank ℝ (TangentSpace I x))) * (‖cov.hom cov P x‖ * (c₁ * ‖φ x‖)) := by
+      finrank ℝ E * (c₁ * (c₁ * ‖φ x‖)) := by
     rw [← map_sum]
-    exact (norm_apply_le_of_inner_apply (hPadj x) (hPP x) _).trans h₃
+    exact (hp.norm_apply_le _).trans h₃
   have h₄ : ‖(cov.hom cov).roughLaplacian covT P x (β x)‖ ≤ c₂ * ‖β x‖ :=
     (ContinuousLinearMap.le_opNorm _ _).trans (by gcongr; exact hP₂ x)
   have h₅ : ‖P x (ρ x)‖ ≤ K * (‖φ x‖ + ‖β x‖) :=
-    (norm_apply_le_of_inner_apply (hPadj x) (hPP x) _).trans
-      ((hρ x).trans (mul_le_mul_of_nonneg_left (norm_add_le _ _) hK))
+    (hp.norm_apply_le _).trans ((hρ x).trans (mul_le_mul_of_nonneg_left (norm_add_le _ _) hK))
   rw [roughLaplacian_projected_sub_smul_eq covT hP hPadj hPP hφ hβ hPφ hPβ heq]
   refine (norm_sub_le_of_le (norm_sub_le_of_le (norm_add_le_of_le (norm_sub_le_of_le
     le_rfl (le_of_eq (norm_smul (2 : ℝ) _))) (le_of_eq (norm_smul (2 : ℝ) _))) le_rfl)
     le_rfl).trans ?_
   rw [Real.norm_two]
-  rw [hn] at h₁ h₂ h₃'
-  have hS : 0 ≤ S := Real.sqrt_nonneg _
-  have hn0 : (0 : ℝ) ≤ finrank ℝ E := Nat.cast_nonneg _
-  nlinarith [mul_le_mul_of_nonneg_left (hP₁ x) (mul_nonneg hn0 hS),
-    mul_le_mul_of_nonneg_left (hP₁ x) (mul_nonneg (mul_nonneg hn0 hc₁) (norm_nonneg (β x))),
-    mul_le_mul_of_nonneg_left (hP₁ x) (mul_nonneg (mul_nonneg hn0 hc₁) (norm_nonneg (φ x))),
-    mul_nonneg (mul_nonneg hn0 hc₁) hS, mul_nonneg (mul_nonneg hn0 (sq_nonneg c₁))
-    (norm_nonneg (φ x)), mul_nonneg (mul_nonneg hn0 (sq_nonneg c₁)) (norm_nonneg (β x)),
-    mul_nonneg hc₂ hS, mul_nonneg hc₂ (norm_nonneg (φ x)), mul_nonneg hK hS,
-    mul_nonneg (mul_nonneg hn0 hc₁) (norm_nonneg (φ x)),
-    mul_nonneg (mul_nonneg hn0 hc₁) (norm_nonneg (β x)),
-    mul_nonneg (mul_nonneg hn0 (sq_nonneg c₁)) hS]
+  exact remainder_le (Nat.cast_nonneg _) hc₁ hc₂ hK (Real.sqrt_nonneg _) (norm_nonneg _)
+    (norm_nonneg _) h₄ h₁ h₂ h₅ h₃'
 
 /-- **The equation of the complementary component.** Under the hypotheses of
 `TauCeti.SeibergWitten.norm_roughLaplacian_projected_sub_smul_le_canonical`, the remainder
@@ -268,46 +255,36 @@ theorem norm_roughLaplacian_projected_add_smul_le_complement (x : M) :
         (√((cov.projected P).innerCovariantDerivative φ φ x) + ‖φ x‖ + ‖β x‖) := by
   have := ContMDiffCovariantDerivative.projected cov hP
   set b := stdOrthonormalBasis ℝ (TangentSpace I x)
-  set S := √((cov.projected P).innerCovariantDerivative φ φ x)
+  have hp : (P x : V x →ₗ[ℝ] V x).IsSymmetricProjection := ⟨LinearMap.ext (hPP x), hPadj x⟩
   have hc₁ : 0 ≤ c₁ := (ContinuousLinearMap.opNorm_nonneg _).trans (hP₁ x)
   have hc₂ : 0 ≤ c₂ := (ContinuousLinearMap.opNorm_nonneg _).trans (hP₂ x)
   have hn : (Fintype.card (Fin (finrank ℝ (TangentSpace I x))) : ℝ) = finrank ℝ E := by
     rw [Fintype.card_fin, TauCeti.finrank_tangentSpace]
-  -- `1 - P` is also a self-adjoint idempotent.
-  have hQ (w : V x) : ‖w - P x w‖ ≤ ‖w‖ := by
-    simpa using norm_apply_le_of_inner_apply (Q := ContinuousLinearMap.id ℝ (V x) - P x)
-      (fun a b ↦ by simp [inner_sub_left, inner_sub_right, hPadj]) (fun a ↦ by simp [hPP]) w
-  have hh (v : V x) {B : ℝ} (hv : ‖v‖ ≤ B) (i) : ‖cov.hom cov P x (b i) v‖ ≤ c₁ * B :=
-    (norm_hom_apply_apply_le x b i v).trans (mul_le_mul (hP₁ x) hv (norm_nonneg _) hc₁)
-  have h₁ := norm_sum_hom_apply_le (cov := cov) (P := P) x b (B := S) fun i ↦
+  -- Each term of the remainder is bounded through `|∇P| ≤ c₁`, `|∇*∇P| ≤ c₂` and `|ρ| ≤ K |χ|`.
+  have hh (v : V x) (i) : ‖cov.hom cov P x (b i) v‖ ≤ c₁ * ‖v‖ :=
+    (norm_hom_apply_apply_le x b i v).trans (by gcongr; exact hP₁ x)
+  have h₁ := norm_sum_hom_apply_le x b (hP₁ x) fun i ↦
     (cov.projected P).norm_apply_orthonormalBasis_le_sqrt_innerCovariantDerivative φ x b i
-  have h₂ := norm_sum_hom_apply_le (cov := cov) (P := P) x b (B := c₁ * ‖φ x‖) (hh (φ x) le_rfl)
-  have h₃ := norm_sum_hom_apply_le (cov := cov) (P := P) x b (B := c₁ * ‖β x‖) (hh (β x) le_rfl)
+  have h₂ := norm_sum_hom_apply_le x b (hP₁ x) fun i ↦ hh (φ x) i
+  have h₃ := norm_sum_hom_apply_le x b (hP₁ x) fun i ↦ hh (β x) i
+  rw [hn] at h₁ h₂ h₃
   have h₃' : ‖∑ i, (cov.hom cov P x (b i) (cov.hom cov P x (b i) (β x)) -
       P x (cov.hom cov P x (b i) (cov.hom cov P x (b i) (β x))))‖ ≤
-      Fintype.card (Fin (finrank ℝ (TangentSpace I x))) * (‖cov.hom cov P x‖ * (c₁ * ‖β x‖)) := by
+      finrank ℝ E * (c₁ * (c₁ * ‖β x‖)) := by
     rw [Finset.sum_sub_distrib, ← map_sum]
-    exact (hQ _).trans h₃
+    exact (hp.norm_sub_apply_le _).trans h₃
   have h₄ : ‖(cov.hom cov).roughLaplacian covT P x (φ x)‖ ≤ c₂ * ‖φ x‖ :=
     (ContinuousLinearMap.le_opNorm _ _).trans (by gcongr; exact hP₂ x)
-  have h₅ : ‖ρ x - P x (ρ x)‖ ≤ K * (‖φ x‖ + ‖β x‖) :=
-    (hQ _).trans ((hρ x).trans (mul_le_mul_of_nonneg_left (norm_add_le _ _) hK))
+  have h₅ : ‖ρ x - P x (ρ x)‖ ≤ K * (‖β x‖ + ‖φ x‖) :=
+    (hp.norm_sub_apply_le _).trans ((hρ x).trans
+      (mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans_eq (add_comm _ _)) hK))
   rw [roughLaplacian_projected_add_smul_eq covT hP hPadj hPP hφ hβ hPφ hPβ heq]
   refine (norm_sub_le_of_le (norm_sub_le_of_le (norm_add_le_of_le (norm_add_le_of_le
     (le_of_eq (norm_neg _)) (le_of_eq (norm_smul (2 : ℝ) _))) (le_of_eq (norm_smul (2 : ℝ) _)))
     le_rfl) le_rfl).trans ?_
   rw [Real.norm_two]
-  rw [hn] at h₁ h₂ h₃'
-  have hS : 0 ≤ S := Real.sqrt_nonneg _
-  have hn0 : (0 : ℝ) ≤ finrank ℝ E := Nat.cast_nonneg _
-  nlinarith [mul_le_mul_of_nonneg_left (hP₁ x) (mul_nonneg hn0 hS),
-    mul_le_mul_of_nonneg_left (hP₁ x) (mul_nonneg (mul_nonneg hn0 hc₁) (norm_nonneg (β x))),
-    mul_le_mul_of_nonneg_left (hP₁ x) (mul_nonneg (mul_nonneg hn0 hc₁) (norm_nonneg (φ x))),
-    mul_nonneg (mul_nonneg hn0 hc₁) hS, mul_nonneg (mul_nonneg hn0 (sq_nonneg c₁))
-    (norm_nonneg (φ x)), mul_nonneg (mul_nonneg hn0 (sq_nonneg c₁)) (norm_nonneg (β x)),
-    mul_nonneg hc₂ hS, mul_nonneg hc₂ (norm_nonneg (β x)), mul_nonneg hK hS,
-    mul_nonneg (mul_nonneg hn0 hc₁) (norm_nonneg (φ x)),
-    mul_nonneg (mul_nonneg hn0 hc₁) (norm_nonneg (β x)),
-    mul_nonneg (mul_nonneg hn0 (sq_nonneg c₁)) hS]
+  refine (remainder_le (Nat.cast_nonneg _) hc₁ hc₂ hK (Real.sqrt_nonneg _) (norm_nonneg _)
+    (norm_nonneg _) h₄ h₁ h₂ h₅ h₃').trans_eq ?_
+  ring
 
 end TauCeti.SeibergWitten
