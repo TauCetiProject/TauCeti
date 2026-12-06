@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.LinearAlgebra.BilinearForm.CausalCharacter
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Basic
 import Mathlib.Analysis.Convex.PathConnected
+import TauCeti.LinearAlgebra.BilinearForm.HodgeIndex
 import TauCeti.LinearAlgebra.QuadraticForm.LightCone
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
@@ -338,21 +339,12 @@ time cone of `u` (`LinearMap.BilinForm.IsLorentzian.mem_closure_timeCone_iff`). 
 theorem apply_nonpos_of_apply_neg_of_apply_neg (hb : b.IsLorentzian) (hu : b.IsTimelike u)
     (hv : b v v ≤ 0) (hw : b w w ≤ 0) (huv : b u v < 0) (huw : b u w < 0) : b v w ≤ 0 := by
   rw [isTimelike_iff] at hu
-  have hw' : b.IsCausal w := isCausal_iff.mpr ⟨hw, by rintro rfl; simp at huw⟩
-  -- For `ε > 0`, `v + ε • u` is timelike in the time cone of `u`, so `w` pairs negatively with it.
-  have hε (ε : ℝ) (hε : 0 < ε) : b v w + ε * b u w < 0 := by
-    have h := (hb.apply_neg_iff_apply_neg hw' (isTimelike_iff.mpr hu) (z := v + ε • u)
-      (isTimelike_iff.mpr ?_) ?_).mp (by rwa [hb.isSymm.eq])
-    · simpa [hb.isSymm.eq w v, hb.isSymm.eq w u] using h
-    · simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
-        hb.isSymm.eq v u]
-      nlinarith [mul_neg_of_pos_of_neg hε huv, mul_neg_of_pos_of_neg (mul_pos hε hε) hu]
-    · simp only [map_add, map_smul, smul_eq_mul]
-      nlinarith
-  by_contra! h
-  have := hε (b v w / -b u w) (div_pos h (neg_pos.mpr huw))
-  rw [div_mul_eq_mul_div, div_neg, mul_div_cancel_right₀ _ huw.ne] at this
-  linarith
+  have hneg (d : V) (hd : (-b) d u = 0) : (-b) d d ≤ 0 := by
+    have hud : b u d = 0 := by simpa [hb.isSymm.eq d u] using hd
+    simpa using hb.apply_self_nonneg_of_apply_eq_zero hu hud
+  simpa using apply_nonneg_of_apply_self_nonneg (B := -b) hb.isSymm.neg (h := u)
+    (by simpa using hu) hneg (by simpa using hv) (by simpa using hw)
+    (by simpa [hb.isSymm.eq v u] using huv.le) (by simpa [hb.isSymm.eq w u] using huw.le)
 
 /-- **Orthogonal causal vectors in the closure of one time cone.** For a Lorentzian form, a
 timelike `u` and vectors `v`, `w` with `b v v ≤ 0`, `b w w ≤ 0`, `b u v < 0` and `b u w < 0`,
