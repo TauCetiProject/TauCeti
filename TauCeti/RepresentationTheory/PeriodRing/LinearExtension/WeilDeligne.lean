@@ -61,6 +61,36 @@ public section
 open Module TensorProduct
 open scoped TensorProduct
 
+namespace Submodule
+
+/-- When `φ ⊗ 1` restricts to `φD : (Module.End ℕ D)ˣ` on an `E`-submodule `D ⊆ B ⊗[F] V`, every
+natural power `φD ^ k` acts on `D` as `(φ ^ k) ⊗ 1`. -/
+theorem pow_apply_coe_eq_tensorMap_pow {F B E V : Type*} [CommSemiring F] [CommSemiring B]
+    [Algebra F B] [AddCommMonoid V] [Module F V] [CommSemiring E] [Algebra E B]
+    [SMulCommClass F E B] (D : Submodule E (B ⊗[F] V)) (φ : B →ₐ[F] B) (φD : (Module.End ℕ D)ˣ)
+    (hφD : ∀ x : D,
+      ((φD : Module.End ℕ D) x : B ⊗[F] V) = TensorProduct.map φ.toLinearMap LinearMap.id x)
+    (k : ℕ) (x : D) :
+    (((φD ^ k : (Module.End ℕ D)ˣ) : Module.End ℕ D) x : B ⊗[F] V) =
+      TensorProduct.map (φ ^ k).toLinearMap LinearMap.id x := by
+  have hiter : ∀ (n : ℕ) (y : D),
+      (((φD ^ n : (Module.End ℕ D)ˣ) : Module.End ℕ D) y : B ⊗[F] V) =
+        (TensorProduct.map φ.toLinearMap (LinearMap.id : Module.End F V) ^ n) y := by
+    intro n
+    induction n with
+    | zero => intro y; simp
+    | succ n ih =>
+      intro y
+      rw [pow_succ', Units.val_mul, mul_apply_eq_comp, hφD, ih, pow_succ', mul_apply_eq_comp]
+  have hmap : TensorProduct.map φ.toLinearMap (LinearMap.id : Module.End F V) ^ k =
+      TensorProduct.map (φ ^ k).toLinearMap LinearMap.id := by
+    rw [TensorProduct.map_pow]
+    ext b v
+    simp [pow_apply_eq_iterate]
+  rw [hiter k x, hmap]
+
+end Submodule
+
 namespace Representation
 
 section WeilDeligneOp
@@ -155,31 +185,6 @@ theorem commute_toHomUnits_periodActionRestrictHom {W : Type*} [Group W] [MulSem
       periodActionRestrictHom_apply_coe, hφD]
     exact (ρ.tensorMap_comp_periodAction_eq B φ w (hφ w) x).symm
 
-/-- When `φ ⊗ 1` restricts to `φD : (Module.End ℕ D)ˣ`, every natural power `φD ^ k` acts on `D`
-as `(φ ^ k) ⊗ 1`. -/
-theorem pow_apply_coe_eq_tensorMap_pow (D : Submodule E (B ⊗[F] V)) (φ : B →ₐ[F] B)
-    (φD : (Module.End ℕ D)ˣ)
-    (hφD : ∀ x : D,
-      ((φD : Module.End ℕ D) x : B ⊗[F] V) = TensorProduct.map φ.toLinearMap LinearMap.id x)
-    (k : ℕ) (x : D) :
-    (((φD ^ k : (Module.End ℕ D)ˣ) : Module.End ℕ D) x : B ⊗[F] V) =
-      TensorProduct.map (φ ^ k).toLinearMap LinearMap.id x := by
-  have hiter : ∀ (n : ℕ) (y : D),
-      (((φD ^ n : (Module.End ℕ D)ˣ) : Module.End ℕ D) y : B ⊗[F] V) =
-        (TensorProduct.map φ.toLinearMap (LinearMap.id : Module.End F V) ^ n) y := by
-    intro n
-    induction n with
-    | zero => intro y; simp
-    | succ n ih =>
-      intro y
-      rw [pow_succ', Units.val_mul, mul_apply_eq_comp, hφD, ih, pow_succ', mul_apply_eq_comp]
-  have hmap : TensorProduct.map φ.toLinearMap (LinearMap.id : Module.End F V) ^ k =
-      TensorProduct.map (φ ^ k).toLinearMap LinearMap.id := by
-    rw [TensorProduct.map_pow]
-    ext b v
-    simp [pow_apply_eq_iterate]
-  rw [hiter k x, hmap]
-
 /-- When `φ : B →ₐ[F] B` is a Frobenius endomorphism commuting with a group `W` whose action
 `φ ⊗ 1` restricts to a unit `φD : (Module.End ℕ D)ˣ` (without requiring `φ` to be invertible on
 `B`), and `W` preserves `D`, Fontaine's recipe `w ↦ w̄ ∘ φD ^ (-(deg w).toAdd)` defines an
@@ -257,7 +262,7 @@ theorem weilDeligneRep_eq_weilDeligneOp {W : Type*} [Group W] [MulSemiringAction
     ρ.weilDeligneRep B D φ φD deg hφ hφD hW hE s = ρ.weilDeligneOp B D (φ ^ m) s hEs hDs := by
   ext x
   simp only [weilDeligneRep_apply_coe, weilDeligneOp_apply_coe, hsm, neg_neg, zpow_natCast,
-    pow_apply_coe_eq_tensorMap_pow B D φ φD hφD]
+    D.pow_apply_coe_eq_tensorMap_pow φ φD hφD]
 
 end WeilDeligneOp
 
