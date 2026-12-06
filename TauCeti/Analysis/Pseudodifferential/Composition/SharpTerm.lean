@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Comp
+import TauCeti.Analysis.Calculus.CoordinateDeriv.Locality
 
 /-!
 # Formal terms of symbol composition

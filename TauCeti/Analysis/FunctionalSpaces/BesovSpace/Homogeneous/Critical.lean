@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.Bernstein
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Basic
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Reconstruction
 
 /-!
 # The critical homogeneous Besov space `\dot B^{n/2}_{2,1}` lies in `L^∞`

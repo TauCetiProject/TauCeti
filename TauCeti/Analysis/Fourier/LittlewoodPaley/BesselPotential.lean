@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.LittlewoodPaley
 public import TauCeti.MeasureTheory.Function.Lp.SquareFunction
 import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Enlarged
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Reconstruction
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.MeasureTheory.Function.Lp.Star
 

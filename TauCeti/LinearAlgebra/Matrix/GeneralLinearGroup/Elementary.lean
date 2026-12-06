@@ -81,8 +81,12 @@ pairs of coordinates, carries every vector to a multiple of a standard basis vec
 * `Function.Embedding.extendGL_transvectionUnit`,
   `Function.Embedding.map_extendGL_elementarySubgroup_le`: extension by the identity along an
   embedding of index types sends elementary matrices to elementary matrices.
+* `Function.Embedding.extendGL_permutationGL_swap`: extension by the identity along an embedding
+  sends a transposition matrix to the transposition matrix of the image indices.
 * `Function.Embedding.extendGL_inl`, `Function.Embedding.extendGL_inr`: extension by the identity
   along the inclusions into `m ⊕ k` is the upper left and the lower right corner embedding.
+* `TauCeti.coe_extendGL_succEmb_mulVec`: the lower inclusion `g ↦ diag(1, g)` acts on column
+  vectors through their last coordinates.
 * `TauCeti.map_elementarySubgroup_le_elementarySubgroup`,
   `TauCeti.map_elementarySubgroup_le_elementarySubgroup_inr`: the upper left and lower right
   corner embeddings into `GL (m ⊕ k) A` preserve elementary matrices.
@@ -442,6 +446,23 @@ theorem coe_extendGL_apply_of_notMem_right (u : GL n A) (i : m) {j : m} (hj : j 
       Equiv.Set.sumCompl_symm_apply_of_mem hi, ne_of_mem_of_not_mem hi hj]
   · exact coe_extendGL_apply_of_notMem_left u hi j
 
+/-- The lower inclusion `g ↦ diag(1, g)` acts on `Aⁿ⁺¹` through the last `n` coordinates and
+fixes the first one. -/
+theorem _root_.TauCeti.coe_extendGL_succEmb_mulVec {n : ℕ} (g : GL (Fin n) A)
+    (w : Fin (n + 1) → A) :
+    ((Fin.succEmb n).extendGL A g : Matrix (Fin (n + 1)) (Fin (n + 1)) A) *ᵥ w =
+      Fin.cons (w 0) ((g : Matrix (Fin n) (Fin n) A) *ᵥ Fin.tail w) := by
+  have h₀ : (0 : Fin (n + 1)) ∉ Set.range (Fin.succEmb n) := by simp
+  funext i
+  cases i using Fin.cases with
+  | zero =>
+    simp [Matrix.mulVec, dotProduct, coe_extendGL_apply_of_notMem_left g h₀, Matrix.one_apply]
+  | succ i =>
+    have := coe_extendGL_apply_apply (e := Fin.succEmb n) g i
+    simp only [Fin.coe_succEmb] at this
+    simp [Matrix.mulVec, dotProduct, Fin.sum_univ_succ, this, Fin.tail,
+      coe_extendGL_apply_of_notMem_right g _ h₀]
+
 /-- Characterization of `e.extendGL A u` by its entries: an invertible matrix `v` is the extension
 of `u` exactly when its entries at `(e i, e j)` are those of `u` and its entries in every other
 row or column are those of the identity matrix. -/
@@ -481,6 +502,23 @@ theorem extendGL_transvectionUnit {i j : n} (hij : i ≠ j) (a : A) :
   · simp [coe_transvectionUnit_eq_one_add_single, Matrix.single_apply, Matrix.one_apply]
   · have : ¬(e i = p ∧ e j = q) := fun h ↦ hpq.elim (· ⟨i, h.1⟩) (· ⟨j, h.2⟩)
     simp [coe_transvectionUnit_eq_one_add_single, this]
+
+/-- Extension by the identity along an embedding `e` sends the permutation matrix of the
+transposition of `i` and `j` to that of the transposition of `e i` and `e j`. -/
+@[simp]
+theorem extendGL_permutationGL_swap (i j : n) :
+    e.extendGL A (permutationGL (Equiv.swap i j)) = permutationGL (Equiv.swap (e i) (e j)) := by
+  refine extendGL_apply_eq_iff.2 ⟨fun p q ↦ ?_, fun p q h ↦ ?_⟩
+  · simp only [permutationGL_coe, Equiv.swap_inv, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply,
+      Equiv.toPEquiv_apply, Option.mem_def, Option.some.injEq, e.swap_apply, e.injective.eq_iff]
+  · -- Outside the range of `e`, the transposition of `e i` and `e j` acts as the identity.
+    have key : Equiv.swap (e i) (e j) p = q ↔ p = q := by
+      rcases h with hp | hq
+      · rw [Equiv.swap_apply_of_ne_of_ne (fun h ↦ hp ⟨i, h.symm⟩) (fun h ↦ hp ⟨j, h.symm⟩)]
+      · rw [Equiv.swap_apply_eq_iff, Equiv.swap_apply_of_ne_of_ne (fun h ↦ hq ⟨i, h.symm⟩)
+          (fun h ↦ hq ⟨j, h.symm⟩), eq_comm]
+    simp only [permutationGL_coe, Equiv.swap_inv, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply,
+      Equiv.toPEquiv_apply, Option.mem_def, Option.some.injEq, key, Matrix.one_apply]
 
 variable (e A) in
 /-- Extension by the identity along an embedding of index types maps the elementary subgroup into
