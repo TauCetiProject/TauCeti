@@ -23,9 +23,9 @@ which is finite over `A`, and let `φ : A →ₐ[O] k` be a character with value
 change along `O → k` makes every `a : A` act on `k ⊗[O] L`. This file shows that `φ` has a
 nonzero joint eigenvector there, that is a nonzero `v` with `a • v = φ a • v` for every `a`,
 exactly when `φ` vanishes on the annihilator of `L`, that is when the kernel of `φ` lies in the
-support of `L`. When `O` is Noetherian and `L` is finite over `O`, the criterion holds for any
-commutative `O`-algebra `A`, which need not be finite over `O`: it passes to the faithful quotient
-`A ⧸ Ann_A L`, which is finite over `O`.
+support of `L`. When `L` is a Noetherian `O`-module, for instance a finite module over a
+Noetherian ring, the criterion holds for any commutative `O`-algebra `A`, which need not be finite
+over `O`: it passes to the faithful quotient `A ⧸ Ann_A L`, which is finite over `O`.
 
 The typical case is a Hecke algebra `A` acting on a lattice `L` over a coefficient ring `O`, with
 `k` the residue field of `O`. A residual character `φ` then occurs in the reduction `k ⊗[O] L`
@@ -57,9 +57,9 @@ of `k ⊗[O] L`, and the socle of an Artinian module provides the eigenvector.
   fraction field of `V` occurs on `L` after base change, and clearing denominators along the
   localization `V ⊗[O] L → k ⊗[O] L` gives a nonzero integral eigenvector. This is the occurrence
   step of the Deligne–Serre eigenvalue lifting lemma.
-* `AlgHom.exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le_of_isNoetherianRing`: the
-  occurrence criterion for an algebra `A` which need not be finite over `O`, when `O` is
-  Noetherian and `L` is finite over `O`, by passing to the faithful quotient `A ⧸ Ann_A L`.
+* `AlgHom.exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le_of_isNoetherian`: the
+  occurrence criterion for an algebra `A` which need not be finite over `O`, when `L` is a
+  Noetherian `O`-module, by passing to the faithful quotient `A ⧸ Ann_A L`.
 
 ## References
 
@@ -209,13 +209,14 @@ theorem exists_ne_zero_forall_baseChange_lsmul_apply_eq_smul [Module.Flat O L] [
 
 end Finite
 
-/-- **Occurrence of characters of an algebra which need not be finite.** Let `O` be a Noetherian
-ring and `L` a finite `O`-module on which a commutative `O`-algebra `A` acts. Every character
-`φ : A →ₐ[O] k` to a field which vanishes on the annihilator of `L` has a nonzero joint
-eigenvector `v` in `k ⊗[O] L`. Here `A` need not be finite over `O`, as for a polynomial algebra
-on Hecke operators: its image `A ⧸ Ann_A L` in `End_O L` is. -/
-theorem exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le_of_isNoetherianRing
-    [IsNoetherianRing O] [Module.Finite O L] (φ : A →ₐ[O] k)
+/-- **Occurrence of characters of an algebra which need not be finite.** Let `L` be a Noetherian
+`O`-module, for instance a finite module over a Noetherian ring, on which a commutative
+`O`-algebra `A` acts. Every character `φ : A →ₐ[O] k` to a field which vanishes on the
+annihilator of `L` has a nonzero joint eigenvector `v` in `k ⊗[O] L`. Here `A` need not be finite
+over `O`, as for a polynomial algebra on Hecke operators: its image `A ⧸ Ann_A L` in `End_O L`
+is. -/
+theorem exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le_of_isNoetherian
+    [IsNoetherian O L] (φ : A →ₐ[O] k)
     (h : Module.annihilator A L ≤ RingHom.ker φ) :
     ∃ v : k ⊗[O] L, v ≠ 0 ∧ ∀ a : A, (Algebra.lsmul O O L a).baseChange k v = φ a • v := by
   -- The quotient `A ⧸ Ann_A L` acts faithfully on `L` and is Noetherian over `O`.

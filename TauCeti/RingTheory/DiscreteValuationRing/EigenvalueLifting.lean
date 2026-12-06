@@ -191,7 +191,7 @@ theorem exists_valuationSubring_lift_of_annihilator_le (φ : A →ₐ[O] Residue
       ∃ (ψ : A →ₐ[O] V) (n : V ⊗[O] M), n ≠ 0 ∧
         ∀ a, (Algebra.lsmul O O M a).baseChange V n = ψ a • n ∧ residue V (ψ a) = j (φ a) := by
   obtain ⟨v, hv, hφ⟩ :=
-    φ.exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le_of_isNoetherianRing h
+    φ.exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le_of_isNoetherian h
   exact φ.exists_valuationSubring_lift_of_baseChange_eq_smul K hv hφ
 
 end EigenvalueDescent
