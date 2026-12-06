@@ -33,7 +33,8 @@ its deck involution: its fibre over `x` is the group of integer functions `f` on
 orientations of `TₓM` with `f (-ω) = -f ω`
 (`TauCeti.VectorBundleOrientationCover.signLocalSystem`,
 `TauCeti.VectorBundleOrientationCover.signLocalSystem_def`). Here it is read on the projection of
-the cover as a morphism of topological spaces (`TauCeti.Manifold.OrientationCover.projHom`).
+the cover as a morphism of topological spaces (`TauCeti.Manifold.OrientationCover.projHom`,
+`TauCeti.Manifold.OrientationCover.signLocalSystem_eq_signLocalSystem_projHom`).
 
 Through the identification of the singular homology of `M'` with the homology of `M` twisted by
 the permutation local system `ℤ[π⁻¹ x]` of `π`, reading a function on a fibre as the formal sum of
@@ -148,6 +149,16 @@ variable (E M) in
 covering map. -/
 theorem isCoveringMap_projHom : IsCoveringMap (projHom (E := E) M) :=
   isCoveringMap_proj 𝓘(ℝ, E) M
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+variable (E M) in
+/-- The orientation local system `o(TM)` of the tangent bundle is the sign local system of the
+covering map `projHom` with respect to the deck involution. -/
+theorem signLocalSystem_eq_signLocalSystem_projHom (R : Type*) [Ring R] :
+    VectorBundleOrientationCover.signLocalSystem E (TangentSpace 𝓘(ℝ, E) : M → Type) R
+        (Fintype.card_fin _) =
+      (isCoveringMap_projHom E M).signLocalSystem R _ VectorBundleOrientationCover.proj_comp_deck :=
+  rfl
 
 omit [T2Space M] in
 variable (M) in

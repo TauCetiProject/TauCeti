@@ -20,9 +20,9 @@ class (`TauCeti.CotangentBundle.nonempty_singularHomology_codiscPair_linearEquiv
 
 The untwisted integral top homology `H₂(ℝP²; ℤ)` vanishes, since `ℝP²` is not orientable. So
 `H₄(D*ℝP², S*ℝP²; ℤ)` is not isomorphic to `H₂(ℝP²; ℤ)`
-(`nonempty_codiscPair_iso_singularHomology_iff_nonempty_homologicalOrientation`, in the namespace
-`TauCeti.CotangentBundle`): the Thom isomorphism of `T*ℝP²` with integral coefficients needs the
-twist by the orientation local system.
+(`nonempty_singularHomology_codiscPair_iso_singularHomology_iff_nonempty_homologicalOrientation`,
+in the namespace `TauCeti.CotangentBundle`): the Thom isomorphism of `T*ℝP²` with integral
+coefficients needs the twist by the orientation local system.
 
 ## References
 
@@ -53,6 +53,6 @@ example : IsEmpty ((codiscPair 𝓘(ℝ, Fin 2 → ℝ) (ℙ ℝ (Fin 3 → ℝ)
   have := RealProjectiveSpace.isEmpty_homologicalOrientation_projectivization_of_even
     (N := 2) even_two two_ne_zero
   rw [← not_nonempty_iff,
-    nonempty_codiscPair_iso_singularHomology_iff_nonempty_homologicalOrientation
+    nonempty_singularHomology_codiscPair_iso_singularHomology_iff_nonempty_homologicalOrientation
       (Module.finrank_fin_fun ℝ (n := 1 + 1))]
   exact not_nonempty_iff.2 inferInstance

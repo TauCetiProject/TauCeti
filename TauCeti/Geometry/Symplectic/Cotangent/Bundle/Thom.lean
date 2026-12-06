@@ -90,8 +90,8 @@ whether or not `M` is orientable
 (`TauCeti.CotangentBundle.nonempty_singularHomology_codiscPair_linearEquiv_int`). The untwisted
 integral top homology `Hₙ₊₁(M; ℤ)` is `ℤ` or `0` according as `M` has a homological orientation
 or not, so `H₂ₙ₊₂(D*M, S*M; ℤ) ≅ Hₙ₊₁(M; ℤ)` holds exactly when `M` has one
-(`nonempty_codiscPair_iso_singularHomology_iff_nonempty_homologicalOrientation`, in the namespace
-`TauCeti.CotangentBundle`).
+(`nonempty_singularHomology_codiscPair_iso_singularHomology_iff_nonempty_homologicalOrientation`,
+in the namespace `TauCeti.CotangentBundle`).
 
 ## Main definitions
 
@@ -122,8 +122,8 @@ or not, so `H₂ₙ₊₂(D*M, S*M; ℤ) ≅ Hₙ₊₁(M; ℤ)` holds exactly w
   isomorphism of the codisc bundle with coefficients in a local system on `M`.
 * `TauCeti.CotangentBundle.nonempty_singularHomology_codiscPair_linearEquiv_int`: the top relative
   homology of `(D*M, S*M)` is `ℤ` for a compact connected `M`, orientable or not.
-* `nonempty_codiscPair_iso_singularHomology_iff_nonempty_homologicalOrientation`, in the
-  namespace `TauCeti.CotangentBundle`: it is isomorphic to the untwisted top homology of `M`
+* `nonempty_singularHomology_codiscPair_iso_singularHomology_iff_nonempty_homologicalOrientation`,
+  in the namespace `TauCeti.CotangentBundle`: it is isomorphic to the untwisted top homology of `M`
   exactly when `M` has a homological orientation.
 
 ## References
@@ -463,13 +463,14 @@ theorem nonempty_singularHomology_codiscPair_linearEquiv_int {n : ℕ} (hE : fin
       ModuleCat.{0} ℤ) ≃ₗ[ℤ] ℤ) := by
   obtain ⟨e⟩ := nonempty_singularHomology_codiscPair_iso_twistedHomology (I := 𝓘(ℝ, E)) (M := M)
     ((Fintype.card_fin _).trans ContinuousLinearMap.dual_finrank_eq.symm) ℤ (n + 1)
-  -- The degree `finrank ℝ E + (n + 1)` of the cotangent statement is `n + 1 + (n + 1)`, and the
-  -- orientation local system of `T*M` is that of `TM`. The latter is by definition the sign local
-  -- system of the orientation cover `projHom`, in which `[M]_or` lives, so the composite below
-  -- typechecks without a further comparison.
+  -- The degree `finrank ℝ E + (n + 1)` of the cotangent statement is `n + 1 + (n + 1)`, the
+  -- orientation local system of `T*M` is that of `TM`, and the latter is the sign local system
+  -- of the orientation cover `projHom`, in which `[M]_or` lives.
   let f := eqToIso (by rw [hE]) ≪≫ e ≪≫ HomologicalComplex.homologyMapIso
     (LocalCoefficientSystem.twistedChainComplexCoefficientIso
-      (signLocalSystemIso 𝓘(ℝ, E) ℤ (Fintype.card_fin _)).symm) (n + 1)
+      ((signLocalSystemIso 𝓘(ℝ, E) ℤ (Fintype.card_fin _)).symm ≪≫
+        eqToIso (Manifold.OrientationCover.signLocalSystem_eq_signLocalSystem_projHom E M ℤ)))
+      (n + 1)
   exact ⟨f.toLinearEquiv.trans (Manifold.OrientationCover.twistedFundamentalClassEquiv M hE).symm⟩
 
 /-- **The untwisted top-degree Thom isomorphism of the codisc bundle detects orientability.** For a
@@ -480,8 +481,9 @@ orientation. The first group is always `ℤ`
 is `ℤ` when `M` has a homological orientation and `0` otherwise, as for the real projective plane,
 so that the Thom isomorphism with integral coefficients needs the twist by the orientation local
 system there. -/
-theorem nonempty_codiscPair_iso_singularHomology_iff_nonempty_homologicalOrientation {n : ℕ}
-    (hE : finrank ℝ E = n + 1) :
+theorem
+    nonempty_singularHomology_codiscPair_iso_singularHomology_iff_nonempty_homologicalOrientation
+    {n : ℕ} (hE : finrank ℝ E = n + 1) :
     Nonempty ((codiscPair 𝓘(ℝ, E) M).singularHomology (ModuleCat.of ℤ ℤ) (n + 1 + (n + 1)) ≅
         ((singularHomologyFunctor (ModuleCat.{0} ℤ) (n + 1)).obj (ModuleCat.of ℤ ℤ)).obj
           (TopCat.of M)) ↔
