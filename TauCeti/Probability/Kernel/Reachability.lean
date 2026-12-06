@@ -225,4 +225,12 @@ theorem Invariant.apply_singleton_pos
     0 < π {x} :=
   hπ.apply_singleton_pos_of_ne_zero (IsProbabilityMeasure.ne_zero π) x
 
+/-- Under counting-measure irreducibility, every nonzero finite invariant measure gives every
+singleton positive real mass. -/
+theorem Invariant.measureReal_singleton_pos
+    [IsIrreducible Measure.count κ] {μ : Measure S} [IsFiniteMeasure μ] [NeZero μ]
+    (hμ : κ.Invariant μ) (x : S) :
+    0 < μ.real {x} :=
+  ENNReal.toReal_pos (hμ.apply_singleton_pos_of_ne_zero (NeZero.ne μ) x).ne' (measure_ne_top _ _)
+
 end ProbabilityTheory.Kernel

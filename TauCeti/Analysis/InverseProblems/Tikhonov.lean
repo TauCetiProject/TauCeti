@@ -1,0 +1,226 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.InverseProblems.SingularSystem
+import TauCeti.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.InnerProductSpace.Positive.Basic
+
+/-!
+# Tikhonov regularization
+
+For a bounded operator `K : X →L[𝕜] Y` between Hilbert spaces and a parameter `α`, the
+*Tikhonov operator* is `R_α = (α I + K* K)⁻¹ K*`, with the inverse taken as `Ring.inverse`,
+which is `0` on a noninvertible operator. For `α > 0` the operator `α I + K* K` is coercive and
+hence invertible (`ContinuousLinearMap.IsPositive.isUnit_smul_one_add`), `x_α = R_α y`
+is the unique solution of the regularized normal equation `α x + K* K x = K* y`, and it is the
+unique minimizer of the Tikhonov functional `‖K x - y‖² + α ‖x‖²`. The operator norm of `R_α`
+is at most `‖K‖ / α` and at most `1 / (2 √α)`. In a singular system `(σ, e, g)` of `K` the
+Tikhonov operator filters the coefficients: `R_α y = ∑ σᵢ / (α + σᵢ²) ⟪gᵢ, y⟫ eᵢ`.
+
+## Main definitions
+
+* `TauCeti.tikhonov`: the Tikhonov operator `R_α`.
+
+## Main statements
+
+* `TauCeti.tikhonov_spec`: the normal equation and the variational characterization of `R_α y`.
+* `TauCeti.norm_tikhonov_le`: `‖R_α‖ ≤ ‖K‖ / α` and `‖R_α‖ ≤ 1 / (2 √α)`.
+* `TauCeti.IsSingularSystem.hasSum_tikhonov`: the Tikhonov filter in a singular system.
+* `ContinuousLinearMap.norm_sub_sq_add_mul_norm_sq_eq`: the Tikhonov functional around a
+  solution of the normal equation `α x + K* K x = K* y`.
+
+## References
+
+* R. Kress, *Linear Integral Equations*, 3rd ed., Springer, 2014: Theorem 15.23, p. 315,
+  Theorems 16.4 and 16.5, p. 325.
+* H. W. Engl, M. Hanke, A. Neubauer, *Regularization of Inverse Problems*, Kluwer, 1996: (5.2)
+  and Theorem 5.1, p. 117.
+
+The variational characterization and the bound `1 / (2 √α)` are adapted, from real to `RCLike`
+scalars, from `NASC/Regularization/LinearInverseProblems.lean` (`tikhonov_normal_inner`,
+`norm_le_of_tikhonov_normal`, `tikhonov_objective_eq_add_error`,
+`exists_tikhonov_normal_solve`) of the project https://github.com/bjbraams/lean-NASC.
+-/
+
+public section
+
+open ContinuousLinearMap
+open scoped InnerProductSpace
+
+variable {𝕜 X Y : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup X] [InnerProductSpace 𝕜 X] [CompleteSpace X]
+  [NormedAddCommGroup Y] [InnerProductSpace 𝕜 Y] [CompleteSpace Y]
+
+namespace ContinuousLinearMap
+
+variable (K : X →L[𝕜] Y)
+
+/-- The real part of the form of `α I + K* K`: `re ⟪α x + K* K x, w⟫ = α re ⟪x, w⟫ + re ⟪K x, K w⟫`
+for real `α`. -/
+theorem re_inner_smul_add_adjoint_apply (α : ℝ) (x w : X) :
+    RCLike.re ⟪(α : 𝕜) • x + adjoint K (K x), w⟫_𝕜 =
+      α * RCLike.re ⟪x, w⟫_𝕜 + RCLike.re ⟪K x, K w⟫_𝕜 := by
+  simp [inner_add_left, inner_smul_left, adjoint_inner_left]
+
+/-- **The Tikhonov functional around a solution of the normal equation.** If
+`α x + K* K x = K* y`, then for every `v` the functional `‖K v - y‖² + α ‖v‖²` exceeds its value at
+`x` by `‖K (v - x)‖² + α ‖v - x‖²`. -/
+theorem norm_sub_sq_add_mul_norm_sq_eq {α : ℝ} {x : X} {y : Y}
+    (h : (α : 𝕜) • x + adjoint K (K x) = adjoint K y) (v : X) :
+    ‖K v - y‖ ^ 2 + α * ‖v‖ ^ 2 =
+      (‖K x - y‖ ^ 2 + α * ‖x‖ ^ 2) + (‖K (v - x)‖ ^ 2 + α * ‖v - x‖ ^ 2) := by
+  have hcross : RCLike.re ⟪K x - y, K (v - x)⟫_𝕜 + α * RCLike.re ⟪x, v - x⟫_𝕜 = 0 := by
+    have := K.re_inner_smul_add_adjoint_apply α x (v - x)
+    rw [h, adjoint_inner_left] at this
+    rw [inner_sub_left, map_sub]
+    linarith
+  have hn := norm_add_sq (𝕜 := 𝕜) x (v - x)
+  have hKn := norm_add_sq (𝕜 := 𝕜) (K x - y) (K (v - x))
+  have hKv : K x - y + K (v - x) = K v - y := by rw [map_sub]; abel
+  rw [add_sub_cancel] at hn
+  rw [hKv] at hKn
+  rw [hn, hKn]
+  linear_combination 2 * hcross
+
+/-- Testing the normal equation `α x + K* K x = K* y` against `x` gives
+`α ‖x‖² + ‖K x‖² = re ⟪y, K x⟫`. -/
+theorem mul_norm_sq_add_norm_sq_eq_re_inner {α : ℝ} {x : X} {y : Y}
+    (h : (α : 𝕜) • x + adjoint K (K x) = adjoint K y) :
+    α * ‖x‖ ^ 2 + ‖K x‖ ^ 2 = RCLike.re ⟪y, K x⟫_𝕜 := by
+  have := K.re_inner_smul_add_adjoint_apply α x x
+  rwa [h, adjoint_inner_left, inner_self_eq_norm_sq, inner_self_eq_norm_sq, eq_comm] at this
+
+end ContinuousLinearMap
+
+namespace TauCeti
+
+/-- The **Tikhonov operator** `R_α = (α I + K* K)⁻¹ K*`. The inverse is `Ring.inverse`, which is
+`0` on a noninvertible operator; for `α > 0` the operator `α I + K* K` is invertible. -/
+noncomputable def tikhonov (K : X →L[𝕜] Y) (α : ℝ) : Y →L[𝕜] X :=
+  Ring.inverse ((α : 𝕜) • (1 : X →L[𝕜] X) + adjoint K ∘L K) ∘L adjoint K
+
+variable (K : X →L[𝕜] Y)
+
+/-- The defining formula of `TauCeti.tikhonov`. -/
+theorem tikhonov_def (α : ℝ) :
+    tikhonov K α = Ring.inverse ((α : 𝕜) • (1 : X →L[𝕜] X) + adjoint K ∘L K) ∘L adjoint K :=
+  (rfl)
+
+/-- The Tikhonov operator of the zero operator is `0`. -/
+@[simp]
+theorem tikhonov_zero_left (α : ℝ) : tikhonov (0 : X →L[𝕜] Y) α = 0 := by
+  simp [tikhonov_def]
+
+/-- **The regularized normal equation**: when `α I + K* K` is invertible, `x_α = R_α y`
+satisfies `α x_α + K* K x_α = K* y`. -/
+theorem smul_tikhonov_add_adjoint_apply {α : ℝ}
+    (hA : IsUnit ((α : 𝕜) • (1 : X →L[𝕜] X) + adjoint K ∘L K)) (y : Y) :
+    (α : 𝕜) • tikhonov K α y + adjoint K (K (tikhonov K α y)) = adjoint K y := by
+  have h := congrArg (· (adjoint K y))
+    (Ring.mul_inverse_cancel _ hA)
+  simpa only [tikhonov_def, mul_apply_eq_comp, add_apply, smul_apply, one_apply_eq_self,
+    comp_apply] using h
+
+/-- When `α I + K* K` is invertible, every solution of the regularized normal equation
+`α x + K* K x = K* y` is `R_α y`. -/
+theorem eq_tikhonov_of_smul_add_adjoint_apply_eq {α : ℝ}
+    (hA : IsUnit ((α : 𝕜) • (1 : X →L[𝕜] X) + adjoint K ∘L K)) {x : X} {y : Y}
+    (h : (α : 𝕜) • x + adjoint K (K x) = adjoint K y) : x = tikhonov K α y := by
+  have h' := congrArg (· x)
+    (Ring.inverse_mul_cancel _ hA)
+  simp only [mul_apply_eq_comp, add_apply, smul_apply, one_apply_eq_self, comp_apply, h] at h'
+  rw [tikhonov_def, comp_apply, h']
+
+/-- The Tikhonov solution is orthogonal to the kernel of `K`, for every real `α` (when
+`α I + K* K` is not invertible, `R_α = 0`). -/
+theorem tikhonov_apply_mem_orthogonal_ker (α : ℝ) (y : Y) :
+    tikhonov K α y ∈ (LinearMap.ker (K : X →ₗ[𝕜] Y))ᗮ := by
+  by_cases hA : IsUnit ((α : 𝕜) • (1 : X →L[𝕜] X) + adjoint K ∘L K)
+  swap
+  · simp [tikhonov_def, Ring.inverse_non_unit _ hA]
+  have hx := smul_tikhonov_add_adjoint_apply K hA y
+  rw [Submodule.mem_orthogonal]
+  intro z hz
+  have hKz : K z = 0 := by simpa using LinearMap.mem_ker.1 hz
+  -- Testing the normal equation against `z ∈ ker K` gives `α ⟪z, R_α y⟫ = 0`.
+  have hin := congrArg (⟪z, ·⟫_𝕜) hx
+  simp only [inner_add_right, inner_smul_right, adjoint_inner_right, hKz, inner_zero_left,
+    add_zero, mul_eq_zero] at hin
+  rcases hin with h0 | h0
+  · -- For `α = 0`, invertibility of `K* K` forces `z = 0`.
+    have hz0 : z = 0 := by
+      have hz' : (α : 𝕜) • z + adjoint K (K z) = adjoint K (0 : Y) := by
+        simp [h0, hKz]
+      simpa only [map_zero] using eq_tikhonov_of_smul_add_adjoint_apply_eq K hA hz'
+    simp [hz0]
+  · exact h0
+
+/-- **The variational characterization of Tikhonov regularization.** For `α > 0`, the operator
+`α I + K* K` is invertible, `R_α y` solves the regularized normal equation `α x + K* K x = K* y`
+and is its only solution, and `R_α y` is the unique minimizer of the Tikhonov functional
+`‖K x - y‖² + α ‖x‖²`. -/
+theorem tikhonov_spec {α : ℝ} (hα : 0 < α) (y : Y) :
+    IsUnit ((α : 𝕜) • (1 : X →L[𝕜] X) + adjoint K ∘L K) ∧
+    (α : 𝕜) • tikhonov K α y + adjoint K (K (tikhonov K α y)) = adjoint K y ∧
+    (∀ x, (α : 𝕜) • x + adjoint K (K x) = adjoint K y → x = tikhonov K α y) ∧
+    ∀ x, x ≠ tikhonov K α y →
+      ‖K (tikhonov K α y) - y‖ ^ 2 + α * ‖tikhonov K α y‖ ^ 2 < ‖K x - y‖ ^ 2 + α * ‖x‖ ^ 2 := by
+  have hA := K.isPositive_adjoint_comp_self.isUnit_smul_one_add hα
+  refine ⟨hA, smul_tikhonov_add_adjoint_apply K hA y,
+    fun x hx ↦ eq_tikhonov_of_smul_add_adjoint_apply_eq K hA hx, fun x hx ↦ ?_⟩
+  rw [K.norm_sub_sq_add_mul_norm_sq_eq (smul_tikhonov_add_adjoint_apply K hA y) x]
+  have : 0 < ‖x - tikhonov K α y‖ := norm_pos_iff.2 (sub_ne_zero.2 hx)
+  have : 0 < α * ‖x - tikhonov K α y‖ ^ 2 := by positivity
+  linarith [sq_nonneg ‖K (x - tikhonov K α y)‖]
+
+/-- **Norm bounds for the Tikhonov operator.** For `α > 0`, `‖R_α‖ ≤ ‖K‖ / α` and
+`‖R_α‖ ≤ 1 / (2 √α)`; the second bound does not depend on `K`. -/
+theorem norm_tikhonov_le {α : ℝ} (hα : 0 < α) :
+    ‖tikhonov K α‖ ≤ ‖K‖ / α ∧ ‖tikhonov K α‖ ≤ 1 / (2 * Real.sqrt α) := by
+  have hA := K.isPositive_adjoint_comp_self.isUnit_smul_one_add hα
+  -- Both bounds come from `α ‖x‖² + ‖K x‖² = re ⟪y, K x⟫ ≤ ‖y‖ ‖K x‖` for `x = R_α y`.
+  have key (y : Y) : α * ‖tikhonov K α y‖ ^ 2 + ‖K (tikhonov K α y)‖ ^ 2 ≤
+      ‖y‖ * ‖K (tikhonov K α y)‖ :=
+    (K.mul_norm_sq_add_norm_sq_eq_re_inner (smul_tikhonov_add_adjoint_apply K hA y)).le.trans
+      ((RCLike.re_le_norm _).trans (norm_inner_le_norm _ _))
+  constructor
+  · refine opNorm_le_bound _ (div_nonneg (norm_nonneg K) hα.le) fun y ↦ ?_
+    have hKx := mul_le_mul_of_nonneg_left (K.le_opNorm (tikhonov K α y)) (norm_nonneg y)
+    have h1 : ‖tikhonov K α y‖ * α * ‖tikhonov K α y‖ ≤ ‖K‖ * ‖y‖ * ‖tikhonov K α y‖ := by
+      nlinarith [key y, sq_nonneg ‖K (tikhonov K α y)‖]
+    rw [div_mul_eq_mul_div, le_div_iff₀ hα]
+    rcases (norm_nonneg (tikhonov K α y)).eq_or_lt with h0 | h0
+    · rw [← h0, zero_mul]
+      positivity
+    · exact le_of_mul_le_mul_right h1 h0
+  · refine opNorm_le_bound _ (by positivity) fun y ↦ ?_
+    have hsq : 4 * α * ‖tikhonov K α y‖ ^ 2 ≤ ‖y‖ ^ 2 := by
+      nlinarith [key y, sq_nonneg (‖K (tikhonov K α y)‖ - ‖y‖ / 2)]
+    rw [div_mul_eq_mul_div, one_mul, le_div_iff₀ (by positivity)]
+    refine (pow_le_pow_iff_left₀ (by positivity) (norm_nonneg y) two_ne_zero).1 ?_
+    rw [mul_pow, mul_pow, Real.sq_sqrt hα.le]
+    linarith
+
+/-- **The Tikhonov filter.** In a singular system `(σ, e, g)` of `K` and for `α > 0`,
+`R_α y = ∑ σᵢ / (α + σᵢ²) ⟪gᵢ, y⟫ eᵢ`. -/
+theorem IsSingularSystem.hasSum_tikhonov {ι : Type*} {K : X →L[𝕜] Y} {σ : ι → ℝ} {e : ι → X}
+    {g : ι → Y} (h : IsSingularSystem K σ e g) {α : ℝ} (hα : 0 < α) (y : Y) :
+    HasSum (fun i ↦ (((σ i / (α + σ i ^ 2) : ℝ) : 𝕜) * ⟪g i, y⟫_𝕜) • e i) (tikhonov K α y) := by
+  have hx := smul_tikhonov_add_adjoint_apply K
+    (K.isPositive_adjoint_comp_self.isUnit_smul_one_add hα) y
+  refine (h.hasSum_inner_smul (tikhonov_apply_mem_orthogonal_ker K α y)).congr_fun fun i ↦ ?_
+  -- The coefficients satisfy `(α + σᵢ²) ⟪eᵢ, x⟫ = σᵢ ⟪gᵢ, y⟫`.
+  have hi := congrArg (⟪e i, ·⟫_𝕜) hx
+  simp only [inner_add_right, inner_smul_right, h.inner_e_adjoint_apply, h.inner_g_apply] at hi
+  have hpos : 0 < α + σ i ^ 2 := by positivity
+  have hne : ((α + σ i ^ 2 : ℝ) : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.2 hpos.ne'
+  congr 1
+  push_cast at hne ⊢
+  field_simp
+  linear_combination -hi
+
+end TauCeti
