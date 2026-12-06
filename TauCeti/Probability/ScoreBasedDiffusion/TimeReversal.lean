@@ -9,10 +9,10 @@ public import TauCeti.Probability.ScoreBasedDiffusion.FokkerPlanck
 public import TauCeti.Probability.ScoreBasedDiffusion.TwoTimeLaw
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.ParametricIntegral
-import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 import TauCeti.Analysis.PDE.HeatKernel.ApproximateIdentity
 import TauCeti.Analysis.PDE.HeatKernel.Derivatives
 import TauCeti.Analysis.PDE.HeatKernel.HeatEquation
@@ -253,51 +253,6 @@ private theorem hasFDerivAt_backwardExp {c₂ s₂ M : ℝ} {g : EuclideanSpace 
   ring
 
 /-! ### Uniform bounds on compact neighborhoods -/
-
-private theorem exists_bound_smoothedDensity_Ioc (μ₀ : Measure (EuclideanSpace ℝ ι))
-    [IsFiniteMeasure μ₀] {s₀ : ℝ} (hs₀ : s₀ ≠ 0) :
-    ∃ Cp Cgrad Clap, 0 ≤ Cp ∧ 0 ≤ Cgrad ∧ 0 ≤ Clap ∧
-      ∀ {c s : ℝ}, (s₀ ^ 2 / 2) / 2 < s ^ 2 / 2 → s ^ 2 / 2 ≤ 2 * (s₀ ^ 2 / 2) →
-        ∀ x : EuclideanSpace ℝ ι,
-          |smoothedDensity μ₀ c s x| ≤ Cp ∧
-          ‖∇ (smoothedDensity μ₀ c s) x‖ ≤ Cgrad ∧
-          |Δ (smoothedDensity μ₀ c s) x| ≤ Clap := by
-  have ht₀ : 0 < s₀ ^ 2 / 2 := by positivity
-  obtain ⟨B₁, hB₁, h1⟩ :=
-    exists_norm_iteratedFDeriv_heatKernel_le_Ioc (E := EuclideanSpace ℝ ι) ht₀ 1
-  obtain ⟨B₂, hB₂, h2⟩ :=
-    exists_norm_iteratedFDeriv_heatKernel_le_Ioc (E := EuclideanSpace ℝ ι) ht₀ 2
-  set M₀ := μ₀.real Set.univ
-  set B₀ := (4 * π * (s₀ ^ 2 / 4)) ^ (-(Fintype.card ι : ℝ) / 2)
-  set d := (Fintype.card ι : ℝ)
-  refine ⟨B₀ * M₀, B₁ * M₀, d * B₂ * M₀, by positivity, by positivity, by positivity,
-    fun {c s} hs1 hs2 x ↦ ?_⟩
-  have hsp : s ≠ 0 := fun h ↦ by rw [h, zero_pow two_ne_zero] at hs1; linarith
-  have htv : 0 < s ^ 2 / 2 := by positivity
-  have hp : |smoothedDensity μ₀ c s x| ≤ B₀ * M₀ := by
-    rw [smoothedDensity_eq_integral_heatKernel hsp, abs_of_nonneg (integral_nonneg fun _ ↦
-      (heatKernel_pos htv _).le)]
-    calc ∫ z, heatKernel (s ^ 2 / 2) (x - c • z) ∂μ₀
-        ≤ ∫ _, B₀ ∂μ₀ := integral_mono (integrable_heatKernel_comp htv (by fun_prop))
-            (integrable_const B₀) fun z ↦ (heatKernel_le htv _).trans (by
-              simpa only [finrank_euclideanSpace] using
-                Real.rpow_le_rpow_of_nonpos (by positivity) (by nlinarith [pi_pos, hs1])
-                  (div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (Nat.cast_nonneg _))
-                    (by positivity)))
-      _ = B₀ * M₀ := by simp [M₀, mul_comm]
-  have hg : ‖∇ (smoothedDensity μ₀ c s) x‖ ≤ B₁ * M₀ := by
-    rw [gradient, LinearIsometryEquiv.norm_map, fderiv_smoothedDensity hsp]
-    simpa [M₀, mul_comm] using norm_integral_le_of_norm_le_const (μ := μ₀) (.of_forall fun z ↦ by
-      simpa only [norm_iteratedFDeriv_one] using h1 (s ^ 2 / 2) hs1 hs2 (x - c • z))
-  have hΔ : |Δ (smoothedDensity μ₀ c s) x| ≤ d * B₂ * M₀ := by
-    rw [laplacian_smoothedDensity hsp, ← Real.norm_eq_abs]
-    have hpt : ∀ z : EuclideanSpace ℝ ι,
-        ‖Δ (heatKernel (s ^ 2 / 2) : EuclideanSpace ℝ ι → ℝ) (x - c • z)‖ ≤ d * B₂ := fun z ↦ by
-      refine (norm_laplacian_le_norm_iteratedFDeriv_two _ _).trans ?_
-      rw [finrank_euclideanSpace]
-      exact mul_le_mul_of_nonneg_left (h2 (s ^ 2 / 2) hs1 hs2 (x - c • z)) (by positivity)
-    simpa [M₀, mul_comm] using norm_integral_le_of_norm_le_const (μ := μ₀) (.of_forall hpt)
-  exact ⟨hp, hg, hΔ⟩
 
 omit [DecidableEq ι] in
 private theorem exists_bound_backwardExp_Ioc {c₂ s₂ M : ℝ} {g : EuclideanSpace ℝ ι → ℝ}
@@ -801,8 +756,9 @@ differentiable parameter paths `c, s : ℝ → ℝ` at `r` with `c r ≠ 0`, `s 
 `(c₂ / c r) ^ 2 * s r ^ 2 < s₂ ^ 2`. For any `C²` compactly supported `f` and almost everywhere
 bounded `g`, the expectation `u ↦ ∫ f(z₁) g(z₂) d(twoTimeLaw μ₀ (c u) (s u) c₂ s₂)(z)` has
 derivative at `r` equal to `-∫ (reverseGenerator μ₀ (c r) (s r) a G f)(z₁) g(z₂)` under the
-two-time law at `r`, where `a = c' / c r` and `G = 2 * (s r * s' - s r ^ 2 * c' / c r)` (when `g`
-is not strongly measurable, both sides vanish). -/
+two-time law at `r`, where `a = c' / c r` and `G = 2 * (s r * s' - s r ^ 2 * c' / c r)`.
+If `g` fails to be almost everywhere strongly measurable with respect to volume, both integrals
+vanish. -/
 theorem hasDerivAt_integral_twoTimeLaw {μ₀ : Measure (EuclideanSpace ℝ ι)} [IsFiniteMeasure μ₀]
     {c s : ℝ → ℝ} {c' s' r c₂ s₂ M : ℝ}
     (hc : HasDerivAt c c' r) (hs : HasDerivAt s s' r)
@@ -870,32 +826,19 @@ private theorem trace_fderiv_reverseFlux {μ₀ : Measure (EuclideanSpace ℝ ι
       ((-a) • (p y • ContinuousLinearMap.id ℝ _ + (fderiv ℝ p y).smulRight y)) y :=
     (((hp.differentiable (by simp) y).hasFDerivAt.smul (hasFDerivAt_id y)).congr_fderiv
       (by simp [add_comm])).const_smul (-a)
-  have hdp := ((hp.fderiv_right (m := 1) (by simp)).differentiable (by simp) y).hasFDerivAt
-  let dual := (toDual ℝ (EuclideanSpace ℝ ι)).symm.toContinuousLinearEquiv
-  have hd2 : HasFDerivAt (fun z ↦ G • ∇ p z)
-      (G • dual.toContinuousLinearMap.comp (fderiv ℝ (fderiv ℝ p) y)) y := by
-    rw [gradient_eq_toDual_symm_comp_fderiv]
-    exact (dual.hasFDerivAt.comp y hdp).const_smul G
-  rw [hfl]
-  set b := stdOrthonormalBasis ℝ (EuclideanSpace ℝ ι)
-  rw [_root_.LinearMap.trace_eq_sum_inner _ b]
-  have hΔ := laplacian_eq_sum_fderiv_fderiv_orthonormalBasis b p y
-  have hgrad : ⟪y, ∇ p y⟫_ℝ = ∑ i, fderiv ℝ p y (b i) * ⟪b i, y⟫_ℝ :=
-    (real_inner_comm _ _).trans (b.sum_fderiv_mul_inner p y y).symm
-  have hterm (i : Fin (Module.finrank ℝ (EuclideanSpace ℝ ι))) :
-      ⟪b i, (fderiv ℝ (fun z ↦ (-a) • (p z • z) + G • ∇ p z) y).toLinearMap (b i)⟫_ℝ =
-        (-a) * (p y + fderiv ℝ p y (b i) * ⟪b i, y⟫_ℝ) +
-          G * fderiv ℝ (fderiv ℝ p) y (b i) (b i) := by
-    rw [ContinuousLinearMap.coe_coe, fderiv_fun_add hd1.differentiableAt hd2.differentiableAt,
-      hd1.fderiv, hd2.fderiv]
-    have hdu : ⟪b i, (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι)).symm
-        (fderiv ℝ (fderiv ℝ p) y (b i))⟫_ℝ = fderiv ℝ (fderiv ℝ p) y (b i) (b i) := by
-      rw [real_inner_comm, InnerProductSpace.toDual_symm_apply]
-    simp [inner_add_right, real_inner_smul_right, inner_self_eq_norm_sq_to_K, b.norm_eq_one,
-      dual, hdu, mul_add]
-  simp_rw [hterm]
-  rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, Finset.sum_add_distrib,
-    Finset.sum_const, Finset.card_fin, nsmul_eq_mul, ← hΔ, ← hgrad, finrank_euclideanSpace]
+  have hd2 : HasFDerivAt (fun z ↦ G • ∇ p z) (G • fderiv ℝ (∇ p) y) y :=
+    ((hp.gradient_right (m := 1) (by simp)).differentiable one_ne_zero y).hasFDerivAt.const_smul G
+  have hΔ : Δ p y = LinearMap.trace ℝ _ (fderiv ℝ (∇ p) y).toLinearMap := by
+    rw [laplacian_eq_trace_iteratedGradientChain_one, iteratedGradientChain_succ,
+      iteratedGradientChain_zero]
+  have hrank : ((fderiv ℝ p y).smulRight y).toLinearMap =
+      (fderiv ℝ p y).toLinearMap.smulRight y := rfl
+  have hgrad : fderiv ℝ p y y = ⟪y, ∇ p y⟫_ℝ := by
+    rw [real_inner_comm, inner_gradient_left]
+  rw [hfl, fderiv_fun_add hd1.differentiableAt hd2.differentiableAt, hd1.fderiv, hd2.fderiv]
+  simp only [toLinearMap_add, toLinearMap_smul, coe_id, hrank, map_add, map_smul,
+    LinearMap.trace_id, LinearMap.trace_smulRight, ← hΔ, ContinuousLinearMap.coe_coe, hgrad,
+    finrank_euclideanSpace, smul_eq_mul, mul_comm (p y)]
 
 /-- **Classical reverse-time Fokker–Planck equation in divergence form.** When `c` and `s` satisfy
 the forward path hypotheses at `r := T - u`, the time-reversed density

@@ -36,13 +36,8 @@ the score's Fréchet derivative.
 
 ## Main results
 
-* `TauCeti.Probability.bind_gaussianKernel_eq_withDensity_smoothedDensity`: the law of the data at
-  a level `(c, s)` with `s ≠ 0` has Lebesgue density `smoothedDensity μ₀ c s`.
 * `TauCeti.Probability.fst_twoTimeLaw` and `TauCeti.Probability.snd_twoTimeLaw`: the two marginals
   of `twoTimeLaw`.
-* `TauCeti.Probability.smoothedDensity_bind_gaussianKernel` and
-  `TauCeti.Probability.noisyScore_bind_gaussianKernel`: semigroup consistency of smoothed densities
-  and scores between two levels.
 * `TauCeti.Probability.backwardKernel_apply`: Bayes' formula for the Lebesgue density of
   `backwardKernel`.
 * `TauCeti.Probability.isMarkovKernel_backwardKernel` and
@@ -70,65 +65,6 @@ open scoped ENNReal
 namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-! ### Smoothed density of a Gaussian kernel pushforward -/
-
-/-- The law of the data at a level `(c, s)` with `s ≠ 0` has Lebesgue density
-`smoothedDensity μ₀ c s`. -/
-theorem bind_gaussianKernel_eq_withDensity_smoothedDensity
-    {μ₀ : Measure (EuclideanSpace ℝ ι)} [IsFiniteMeasure μ₀] {c s : ℝ} (hs : s ≠ 0) :
-    μ₀.bind (gaussianKernel c (s ^ 2)) =
-      volume.withDensity fun y ↦ ENNReal.ofReal (smoothedDensity μ₀ c s y) := by
-  have h : (gaussianKernel c (s ^ 2) :
-      EuclideanSpace ℝ ι → Measure (EuclideanSpace ℝ ι)) =
-      fun x ↦ multivariateGaussian (c • x) (s ^ 2 • 1) := by
-    funext x
-    exact gaussianKernel_apply c (s ^ 2) x
-  rw [h, bind_multivariateGaussian_eq_withDensity_smoothedDensity hs]
-
-/-- Semigroup consistency of the smoothed density between two levels: applying the transition
-kernel to the first-level law recovers the smoothed density at the second level. -/
-theorem smoothedDensity_bind_gaussianKernel
-    {μ₀ : Measure (EuclideanSpace ℝ ι)} [IsFiniteMeasure μ₀]
-    {c₁ s₁ c₂ s₂ : ℝ} (hc₁ : c₁ ≠ 0) (hv : (c₂ / c₁) ^ 2 * s₁ ^ 2 < s₂ ^ 2) :
-    smoothedDensity (μ₀.bind (gaussianKernel c₁ (s₁ ^ 2)))
-        (c₂ / c₁) √(s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2) =
-      smoothedDensity μ₀ c₂ s₂ := by
-  set v := s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2
-  have hvpos : 0 < v := sub_pos.2 hv
-  have hsq : √v ≠ 0 := (Real.sqrt_pos.2 hvpos).ne'
-  have hs₂ : s₂ ≠ 0 := by
-    intro h0
-    have hnn : 0 ≤ (c₂ / c₁) ^ 2 * s₁ ^ 2 := by positivity
-    rw [h0, zero_pow two_ne_zero] at hv
-    linarith
-  have hwd : volume.withDensity (fun y ↦ ENNReal.ofReal
-        (smoothedDensity (μ₀.bind (gaussianKernel c₁ (s₁ ^ 2))) (c₂ / c₁) √v y)) =
-      volume.withDensity (fun y ↦ ENNReal.ofReal (smoothedDensity μ₀ c₂ s₂ y)) := by
-    rw [← bind_gaussianKernel_eq_withDensity_smoothedDensity hsq, Real.sq_sqrt hvpos.le,
-      bind_gaussianKernel_div μ₀ hc₁ hv.le,
-      bind_gaussianKernel_eq_withDensity_smoothedDensity hs₂]
-  have hae : (fun y ↦ ENNReal.ofReal
-        (smoothedDensity (μ₀.bind (gaussianKernel c₁ (s₁ ^ 2))) (c₂ / c₁) √v y)) =ᵐ[volume]
-      fun y ↦ ENNReal.ofReal (smoothedDensity μ₀ c₂ s₂ y) :=
-    (withDensity_eq_iff_of_sigmaFinite (by fun_prop) (by fun_prop)).1 hwd
-  have hae' : smoothedDensity (μ₀.bind (gaussianKernel c₁ (s₁ ^ 2))) (c₂ / c₁) √v =ᵐ[volume]
-      smoothedDensity μ₀ c₂ s₂ :=
-    hae.mono fun y hy ↦ (ENNReal.ofReal_eq_ofReal_iff (smoothedDensity_nonneg _ _ _ _)
-      (smoothedDensity_nonneg _ _ _ _)).1 hy
-  exact (Continuous.ae_eq_iff_eq volume (contDiff_smoothedDensity hsq).continuous
-    (contDiff_smoothedDensity hs₂).continuous).1 hae'
-
-/-- Semigroup consistency of the score between two levels: the score of the first-level law under
-the transition kernel is the score of `μ₀` at the second level. -/
-theorem noisyScore_bind_gaussianKernel
-    {μ₀ : Measure (EuclideanSpace ℝ ι)} [IsFiniteMeasure μ₀]
-    {c₁ s₁ c₂ s₂ : ℝ} (hc₁ : c₁ ≠ 0) (hv : (c₂ / c₁) ^ 2 * s₁ ^ 2 < s₂ ^ 2) :
-    noisyScore (μ₀.bind (gaussianKernel c₁ (s₁ ^ 2)))
-        (c₂ / c₁) √(s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2) =
-      noisyScore μ₀ c₂ s₂ := by
-  funext y
-  rw [noisyScore_apply, noisyScore_apply, smoothedDensity_bind_gaussianKernel hc₁ hv]
 
 /-! ### Two-time law -/
 
@@ -179,30 +115,21 @@ is absolutely continuous with respect to Lebesgue measure on the product space. 
 theorem twoTimeLaw_absolutelyContinuous_volume {μ₀ : Measure (EuclideanSpace ℝ ι)}
     {c₁ s₁ c₂ s₂ : ℝ} (hs₁ : s₁ ≠ 0) (hv : (c₂ / c₁) ^ 2 * s₁ ^ 2 < s₂ ^ 2) :
     twoTimeLaw μ₀ c₁ s₁ c₂ s₂ ≪ volume := by
-  by_cases hsf : SFinite (μ₀.bind (gaussianKernel c₁ (s₁ ^ 2)))
-  swap
-  · rw [twoTimeLaw, Measure.compProd_of_not_sfinite _ _ hsf]
-    exact Measure.AbsolutelyContinuous.zero _
   have hf : μ₀.bind (gaussianKernel c₁ (s₁ ^ 2)) ≪ volume := by
-    refine Measure.AbsolutelyContinuous.mk fun t ht hvol ↦ ?_
-    rw [Measure.bind_apply ht (Kernel.aemeasurable _)]
-    refine (lintegral_eq_zero_iff (Kernel.measurable_coe _ ht)).2 (.of_forall fun x ↦ ?_)
-    dsimp only
-    rw [gaussianKernel_apply,
-      multivariateGaussian_smul_one_eq_withDensity_sub (sq_pos_of_ne_zero hs₁)]
-    exact withDensity_absolutelyContinuous _ _ hvol
-  refine Measure.AbsolutelyContinuous.mk fun s hs hvol ↦ ?_
-  rw [twoTimeLaw, Measure.compProd_apply hs,
-    lintegral_eq_zero_iff (Kernel.measurable_kernel_prodMk_left hs)]
-  have hslice : ∀ᵐ x ∂volume, volume (Prod.mk x ⁻¹' s) = 0 :=
-    (Measure.measure_prod_null (μ := (volume : Measure (EuclideanSpace ℝ ι)))
-      (ν := (volume : Measure (EuclideanSpace ℝ ι))) hs).1 hvol
-  have hslice' : ∀ᵐ x ∂(μ₀.bind (gaussianKernel c₁ (s₁ ^ 2))),
-      volume (Prod.mk x ⁻¹' s) = 0 := hf hslice
-  refine hslice'.mono fun x hx ↦ ?_
-  dsimp only
-  rw [gaussianKernel_apply, multivariateGaussian_smul_one_eq_withDensity_sub (sub_pos.2 hv)]
-  exact withDensity_absolutelyContinuous _ _ hx
+    have hcomp := Measure.AbsolutelyContinuous.comp_left μ₀
+      (κ := gaussianKernel c₁ (s₁ ^ 2)) (η := Kernel.const _ volume) (.of_forall fun x ↦ by
+        rw [Kernel.const_apply, gaussianKernel_apply]
+        exact multivariateGaussian_absolutelyContinuous
+          (Matrix.PosDef.one.smul (sq_pos_of_ne_zero hs₁)) _)
+    have hconst : (Kernel.const (EuclideanSpace ℝ ι) volume :
+        EuclideanSpace ℝ ι → Measure (EuclideanSpace ℝ ι)) = fun _ ↦ volume :=
+      funext (Kernel.const_apply _)
+    rw [hconst, Measure.bind_const] at hcomp
+    exact hcomp.trans Measure.smul_absolutelyContinuous
+  rw [twoTimeLaw, Measure.volume_eq_prod, ← Measure.compProd_const]
+  refine hf.compProd (.of_forall fun x ↦ ?_)
+  rw [Kernel.const_apply, gaussianKernel_apply]
+  exact multivariateGaussian_absolutelyContinuous (Matrix.PosDef.one.smul (sub_pos.2 hv)) _
 
 /-- For a nonzero finite data measure, Lebesgue measure is absolutely continuous with respect to the
 two-time law when the first noise level is nonzero and the transition variance is positive. -/
@@ -211,26 +138,14 @@ theorem volume_absolutelyContinuous_twoTimeLaw {μ₀ : Measure (EuclideanSpace 
     (hv : (c₂ / c₁) ^ 2 * s₁ ^ 2 < s₂ ^ 2) :
     (volume : Measure (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)) ≪
       twoTimeLaw μ₀ c₁ s₁ c₂ s₂ := by
-  refine Measure.AbsolutelyContinuous.mk fun s hs hzero ↦ ?_
-  rw [twoTimeLaw_def, Measure.compProd_apply hs,
-    bind_gaussianKernel_eq_withDensity_smoothedDensity hs₁,
-    lintegral_eq_zero_iff (Kernel.measurable_kernel_prodMk_left hs)] at hzero
-  rw [Filter.EventuallyEq, ae_withDensity_iff (by fun_prop)] at hzero
-  simp only [Pi.zero_apply] at hzero
-  have hvpos : 0 < s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2 := sub_pos.2 hv
-  have hslice : ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ ι)), volume (Prod.mk x ⁻¹' s) = 0 := by
-    refine hzero.mono fun x hx ↦ ?_
-    have hkx := hx (ENNReal.ofReal_ne_zero_iff.2 (smoothedDensity_pos hs₁ x))
-    rw [gaussianKernel_apply, multivariateGaussian_smul_one_eq_withDensity_sub hvpos,
-      withDensity_apply_eq_zero (by fun_prop)] at hkx
-    have hpos : {y : EuclideanSpace ℝ ι |
-        0 < multivariateGaussianPDFReal 0 ((s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2) • 1)
-          (y - (c₂ / c₁) • x)} = Set.univ :=
-      Set.eq_univ_iff_forall.2 fun _ ↦
-        multivariateGaussianPDFReal_pos (Matrix.PosDef.one.smul hvpos).det_pos _ _
-    simpa [hpos] using hkx
-  exact (Measure.measure_prod_null (μ := (volume : Measure (EuclideanSpace ℝ ι)))
-    (ν := (volume : Measure (EuclideanSpace ℝ ι))) hs).2 hslice
+  have hf : volume ≪ μ₀.bind (gaussianKernel c₁ (s₁ ^ 2)) := by
+    rw [bind_gaussianKernel_eq_withDensity_smoothedDensity hs₁]
+    exact withDensity_absolutelyContinuous' (by fun_prop)
+      (.of_forall fun x ↦ ENNReal.ofReal_ne_zero_iff.2 (smoothedDensity_pos hs₁ x))
+  rw [twoTimeLaw, Measure.volume_eq_prod, ← Measure.compProd_const]
+  refine hf.compProd (.of_forall fun x ↦ ?_)
+  rw [Kernel.const_apply, gaussianKernel_apply]
+  exact multivariateGaussian_absolutelyContinuous' (Matrix.PosDef.one.smul (sub_pos.2 hv)) _
 
 /-- Disintegration of the integral of a product `f z.1 * g z.2` against the two-time law into a
 Lebesgue integral against the smoothed density at the first level. -/
