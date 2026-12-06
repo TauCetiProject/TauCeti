@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.Plus.SingleTriangle
-public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.PlusHomology
+public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Homology
 public import TauCeti.CategoryTheory.Abelian.RightDerived
 
 /-!
