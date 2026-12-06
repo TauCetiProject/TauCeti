@@ -260,4 +260,9 @@ theorem trivSqZeroExtMapAlgHom_apply (a : A →ₐ[k] B) (f : M →ₛₗ[a.toRi
       a.comp (TrivSqZeroExt.fstHom k A M) :=
   AlgHom.ext fun x ↦ fst_trivSqZeroExtMapAlgHom a f x
 
+@[simp] theorem trivSqZeroExtMapAlgHom_comp_inlAlgHom (a : A →ₐ[k] B) (f : M →ₛₗ[a.toRingHom] N) :
+    (a.trivSqZeroExtMapAlgHom f).comp (TrivSqZeroExt.inlAlgHom k A M) =
+      (TrivSqZeroExt.inlAlgHom k B N).comp a :=
+  AlgHom.ext fun x ↦ f.trivSqZeroExtMapRingHom_inl x
+
 end AlgHom

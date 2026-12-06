@@ -66,10 +66,9 @@ theorem dualNumberMap_comp (f : A →ₐ[R] B) (g : B →ₐ[R] C) :
 theorem dualNumberMap_eq_trivSqZeroExtMapAlgHom {A' B' : Type*} [CommSemiring A'] [CommSemiring B']
     [Algebra R A'] [Algebra R B'] (f : A' →ₐ[R] B') :
     f.dualNumberMap = f.trivSqZeroExtMapAlgHom f.toRingHom.toSemilinearMap :=
-  AlgHom.ext fun z ↦ TrivSqZeroExt.ext
-    ((dualNumberMap_fst f z).trans (f.fst_trivSqZeroExtMapAlgHom _ z).symm)
-    ((dualNumberMap_snd f z).trans
-      (f.snd_trivSqZeroExtMapAlgHom f.toRingHom.toSemilinearMap z).symm)
+  AlgHom.ext fun _ ↦ by
+    ext <;> (rw [AlgHom.trivSqZeroExtMapAlgHom_apply]; simp)
+    rfl
 
 end AlgHom
 

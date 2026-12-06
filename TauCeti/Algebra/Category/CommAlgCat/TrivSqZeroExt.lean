@@ -143,12 +143,7 @@ lemma sqZeroExtMapₛₗ_fst (φ : A ⟶ A') (g : M →ₛₗ[φ.hom.toRingHom] 
 @[simp]
 lemma sqZeroExtInl_mapₛₗ (φ : A ⟶ A') (g : M →ₛₗ[φ.hom.toRingHom] M') :
     sqZeroExtInl A M ≫ sqZeroExtMapₛₗ φ g = φ ≫ sqZeroExtInl A' M' :=
-  CommAlgCat.hom_ext <| AlgHom.ext fun a ↦ by
-    simp only [CommAlgCat.hom_comp, AlgHom.comp_apply, sqZeroExtInl, CommAlgCat.hom_ofHom]
-    rw [sqZeroExtMapₛₗ_apply]
-    ext
-    · simp
-    · simp only [snd_add, snd_inl, snd_inr, zero_add, inlAlgHom_apply, map_zero]
+  CommAlgCat.hom_ext (AlgHom.trivSqZeroExtMapAlgHom_comp_inlAlgHom φ.hom g)
 
 /-- `sqZeroExtMapₛₗ` commutes with the morphisms induced by compatible linear maps. -/
 lemma sqZeroExtMap_comp_mapₛₗ (φ : A ⟶ A') {f : M →ₗ[A] N} {f' : M' →ₗ[A'] N'}
@@ -163,8 +158,7 @@ lemma sqZeroExtMap_comp_mapₛₗ (φ : A ⟶ A') {f : M →ₗ[A] N} {f' : M' �
     rw [sqZeroExtMapₛₗ_apply, sqZeroExtMapₛₗ_apply]
     ext
     · simp
-    · simp only [snd_add, snd_inl, snd_inr, zero_add, AlgHom.coe_restrictScalars', snd_map]
-      exact h _
+    · simpa using h _
 
 /-- `sqZeroExtMapₛₗ` along the identities is the identity. -/
 -- Uses the intended definitional equalities `(𝟙 A).hom = AlgHom.id R A` and `CommAlgCat.hom_ofHom`.
@@ -234,6 +228,7 @@ lemma sqZeroExtMap_smul_dualNumberBaseChange (φ : A ⟶ A') (c : A) :
     sqZeroExtMap (c • LinearMap.id : A →ₗ[A] A) ≫ dualNumberBaseChange φ =
       dualNumberBaseChange φ ≫ sqZeroExtMap (φ c • LinearMap.id : A' →ₗ[A'] A') := by
   rw [dualNumberBaseChange_eq_sqZeroExtMapₛₗ]
+  -- Uses definitional equalities `(c • LinearMap.id) m = c * m` and `toSemilinearMap x = φ.hom x`.
   exact sqZeroExtMap_comp_mapₛₗ φ _ _ fun m ↦ map_mul φ.hom c m
 
 /-- Base change commutes with the first projection `A[ε₁, ε₂] → A[ε]`. -/
@@ -257,6 +252,8 @@ lemma sqZeroExtMap_fold_dualNumberBaseChange (φ : A ⟶ A') :
       dualNumber₂BaseChange φ ≫
         sqZeroExtMap (LinearMap.coprod LinearMap.id LinearMap.id : A' × A' →ₗ[A'] A') := by
   rw [dualNumberBaseChange_eq_sqZeroExtMapₛₗ]
+  -- Uses definitional equalities `LinearMap.coprod id id m = m.1 + m.2` and
+  -- `toSemilinearMap x = φ.hom x`.
   exact sqZeroExtMap_comp_mapₛₗ φ _ _ fun m ↦ map_add φ.hom m.1 m.2
 
 variable (R) in
