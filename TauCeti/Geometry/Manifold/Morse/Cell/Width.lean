@@ -437,6 +437,12 @@ private theorem coe_morseAnnulusMap_eq (i : ι) (s : I) (θ : TopCat.diskBoundar
 variable (R : C({x | f x ≤ c + ε}, {x | f x ≤ c + ε * (d : ℝ) ^ 2}))
   (hR : ∀ x : {x | f x ≤ c + ε}, f x ≤ c + ε * (d : ℝ) ^ 2 → (R x : M) = x)
 
+include hR in
+/-- The retraction `R` fixes the points of `M_{c+εd²}`. -/
+private theorem retraction_apply_of_le (x : {x | f x ≤ c + ε}) (y : M)
+    (hy : f y ≤ c + ε * (d : ℝ) ^ 2) (hxy : (x : M) = y) : R x = ⟨y, hy⟩ :=
+  Subtype.ext ((hR x (hxy ▸ hy)).trans hxy)
+
 omit r hr in
 /-- A left inverse of the comparison map at width `εd²` sends a point of the lower sublevel
 `M_{c-εd²}` to that point of the attachment. -/
@@ -491,10 +497,8 @@ private theorem widthChangeInverse_sublevelInclusion
       morseCellAttachmentIncl φ k hk hε hdisc hf x := by
   have hx₁ : f x ≤ c - ε * (d : ℝ) ^ 2 := x.property.trans (sub_le_sub_mul_sq hε d)
   have hx₂ : f x ≤ c + ε * (d : ℝ) ^ 2 := x.property.trans (sub_le_add_mul_sq hε d)
-  have hRx : R (sublevelInclusion f (c - ε) (c + ε) (by linarith) x) = ⟨x, hx₂⟩ :=
-    Subtype.ext ((hR _ (by rw [coe_sublevelInclusion_apply]; exact hx₂)).trans
-      (coe_sublevelInclusion_apply _ _ _))
-  rw [widthChangeInverse, ContinuousMap.comp_apply, ContinuousMap.comp_apply, hRx,
+  rw [widthChangeInverse, ContinuousMap.comp_apply, ContinuousMap.comp_apply,
+    retraction_apply_of_le d R hR _ x hx₂ (coe_sublevelInclusion_apply _ _ _),
     leftInverse_apply_of_le φ k hk hε hdisc hf d g hg x hx₁ hx₂]
   refine (widthChangeMap_morseCellAttachmentIncl φ k hk hε hdisc hf d r hr _).trans ?_
   congr 1
@@ -522,15 +526,20 @@ private theorem widthChangeInverse_morseCellAttachmentCell_of_norm_le (hd : 0 < 
     rw [← hcoe]
     exact ((φ i).apply_morseCellMap_le (hdisc i) (hf i) (hk i)
       (mem_closedBall_zero_iff.1 w.down.property)).trans (by nlinarith [mul_sq_nonneg hε d])
-  have hRw : R (morseCellComparison φ k hk hε hdisc hf
-      (morseCellAttachmentCell φ k hk hε hdisc hf i w)) = ⟨_, hle⟩ := by
-    refine Subtype.ext ((hR _ ?_).trans ?_)
-    · rw [coe_morseCellComparison_morseCellAttachmentCell, hcoe]
-      exact hle
-    · rw [coe_morseCellComparison_morseCellAttachmentCell, hcoe]
-  rw [widthChangeInverse, ContinuousMap.comp_apply, ContinuousMap.comp_apply, hRw,
+  rw [widthChangeInverse, ContinuousMap.comp_apply, ContinuousMap.comp_apply,
+    retraction_apply_of_le d R hR _ _ hle
+      (by rw [coe_morseCellComparison_morseCellAttachmentCell, hcoe]),
     leftInverse_apply_morseCellMap φ k hk hε hdisc hf d g hg i y hle]
   exact widthChangeMap_morseCellAttachmentCell φ k hk hε hdisc hf d r hr i y
+
+include hε hdisc hf in
+/-- A point `w` of the `i`-th cell with `d ≤ ‖w‖` lies in the lower sublevel `M_{c-εd²}`. -/
+private theorem apply_morseCellMap_le_sub_mul_sq (i : ι) {w : TopCat.disk.{u} (k i)}
+    (hw : (d : ℝ) ≤ ‖w.down.val‖) :
+    f ((φ i).morseCellMap (hk i) ε w.down) ≤ c - ε * (d : ℝ) ^ 2 := by
+  rw [(φ i).apply_morseCellMap_eq_sub_mul_norm_sq (hdisc i) (hf i) (hk i) hε
+    (mem_closedBall_zero_iff.1 w.down.property)]
+  nlinarith [pow_le_pow_left₀ d.property.1 hw 2]
 
 include hR in
 /-- On the image of a point `w` of the `i`-th cell with `d ≤ ‖w‖`, `g₀` is the retraction `r` of
@@ -543,24 +552,13 @@ private theorem widthChangeInverse_morseCellAttachmentCell_of_le_norm
     (hw : (d : ℝ) ≤ ‖w.down.val‖) :
     widthChangeInverse φ k hk hε hdisc hf d r hr R g
         (morseCellComparison φ k hk hε hdisc hf (morseCellAttachmentCell φ k hk hε hdisc hf i w)) =
-      morseCellAttachmentIncl φ k hk hε hdisc hf (r ⟨(φ i).morseCellMap (hk i) ε w.down, by
-        simp only [mem_ofPred_eq]
-        rw [(φ i).apply_morseCellMap_eq_sub_mul_norm_sq (hdisc i) (hf i) (hk i) hε
-          (mem_closedBall_zero_iff.1 w.down.property)]
-        nlinarith [pow_le_pow_left₀ d.property.1 hw 2]⟩) := by
-  have hlo : f ((φ i).morseCellMap (hk i) ε w.down) ≤ c - ε * (d : ℝ) ^ 2 := by
-    rw [(φ i).apply_morseCellMap_eq_sub_mul_norm_sq (hdisc i) (hf i) (hk i) hε
-      (mem_closedBall_zero_iff.1 w.down.property)]
-    nlinarith [pow_le_pow_left₀ d.property.1 hw 2]
+      morseCellAttachmentIncl φ k hk hε hdisc hf
+        (r ⟨_, apply_morseCellMap_le_sub_mul_sq φ k hk hε hdisc hf d i hw⟩) := by
+  have hlo := apply_morseCellMap_le_sub_mul_sq φ k hk hε hdisc hf d i hw
   have hle : f ((φ i).morseCellMap (hk i) ε w.down) ≤ c + ε * (d : ℝ) ^ 2 :=
     hlo.trans (by nlinarith [mul_sq_nonneg hε d])
-  have hRw : R (morseCellComparison φ k hk hε hdisc hf
-      (morseCellAttachmentCell φ k hk hε hdisc hf i w)) = ⟨_, hle⟩ := by
-    refine Subtype.ext ((hR _ ?_).trans ?_)
-    · rw [coe_morseCellComparison_morseCellAttachmentCell]
-      exact hle
-    · rw [coe_morseCellComparison_morseCellAttachmentCell]
-  rw [widthChangeInverse, ContinuousMap.comp_apply, ContinuousMap.comp_apply, hRw,
+  rw [widthChangeInverse, ContinuousMap.comp_apply, ContinuousMap.comp_apply,
+    retraction_apply_of_le d R hR _ _ hle (coe_morseCellComparison_morseCellAttachmentCell ..),
     leftInverse_apply_of_le φ k hk hε hdisc hf d g hg _ hlo hle]
   exact widthChangeMap_morseCellAttachmentIncl φ k hk hε hdisc hf d r hr _
 
@@ -685,11 +683,11 @@ characteristic map of the cell. -/
 private def stageTwoMap (i : ι) :
     C(I × TopCat.disk.{u} (k i), morseCellAttachment φ k hk hε hdisc hf) :=
   (morseCellAttachmentCell φ k hk hε hdisc hf i).hom.comp
-    (TopCat.clampMap (k i) (half_pos hd₀) (by linarith))
+    (TopCat.clampMap (k i) (half_pos hd₀) ((half_le_self hd₀.le).trans d.property.2))
 
 private theorem stageTwoMap_diskBoundaryInclusion (i : ι) (t : I)
     (θ : TopCat.diskBoundary.{u} (k i)) :
-    stageTwoMap φ k hk hε hdisc hf d hd₀ hd₁ i (t, TopCat.diskBoundaryInclusion (k i) θ) =
+    stageTwoMap φ k hk hε hdisc hf d hd₀ i (t, TopCat.diskBoundaryInclusion (k i) θ) =
       ((morseCellAttachmentIncl φ k hk hε hdisc hf).hom.comp ContinuousMap.snd)
         (t, (φ i).morseAttachingMap (hk i) hε (hdisc i) (hf i) θ) := by
   rw [stageTwoMap, ContinuousMap.comp_apply, TopCat.clampMap_diskBoundaryInclusion]
@@ -802,7 +800,7 @@ private theorem stageOneMap_zero
 /-- The first stage ends where the second begins. -/
 private theorem stageOneMap_one (i : ι) (w : TopCat.disk.{u} (k i)) :
     stageOneMap φ k hk hε hdisc hf d r hr hd₀ hd₁ i (1, w) =
-      stageTwoMap φ k hk hε hdisc hf d hd₀ hd₁ i (0, w) := by
+      stageTwoMap φ k hk hε hdisc hf d hd₀ i (0, w) := by
   rcases le_total ‖w.down.val‖ ((d : ℝ) / 2) with hw | hw
   · rw [stageOneMap_of_norm_le (hw := hw), stageTwoMap, ContinuousMap.comp_apply]
     refine congrArg _ (ULift.ext (Subtype.ext ?_))
@@ -830,8 +828,8 @@ private def stageTwoHomotopy :
     C(I × morseCellAttachment φ k hk hε hdisc hf, morseCellAttachment φ k hk hε hdisc hf) :=
   morseCellAttachmentProdDesc φ k hk hdisc hf hε
     ((morseCellAttachmentIncl φ k hk hε hdisc hf).hom.comp ContinuousMap.snd)
-    (stageTwoMap φ k hk hε hdisc hf d hd₀ hd₁)
-    (stageTwoMap_diskBoundaryInclusion φ k hk hε hdisc hf d hd₀ hd₁)
+    (stageTwoMap φ k hk hε hdisc hf d hd₀)
+    (stageTwoMap_diskBoundaryInclusion φ k hk hε hdisc hf d hd₀)
 
 private theorem stageOneHomotopy_morseCellAttachmentIncl (t : I) (x : {x | f x ≤ c - ε}) :
     stageOneHomotopy φ k hk hε hdisc hf d r hr hd₀ hd₁
@@ -842,7 +840,7 @@ private theorem stageOneHomotopy_morseCellAttachmentIncl (t : I) (x : {x | f x �
 
 omit r hr in
 private theorem stageTwoHomotopy_morseCellAttachmentIncl (t : I) (x : {x | f x ≤ c - ε}) :
-    stageTwoHomotopy φ k hk hε hdisc hf d hd₀ hd₁
+    stageTwoHomotopy φ k hk hε hdisc hf d hd₀
         (t, morseCellAttachmentIncl φ k hk hε hdisc hf x) =
       morseCellAttachmentIncl φ k hk hε hdisc hf x := by
   rw [stageTwoHomotopy, morseCellAttachmentProdDesc_morseCellAttachmentIncl]
@@ -869,7 +867,7 @@ private theorem stageOneHomotopy_zero
 /-- The first stage ends where the second begins. -/
 private theorem stageOneHomotopy_one :
     (stageOneHomotopy φ k hk hε hdisc hf d r hr hd₀ hd₁).curry 1 =
-      (stageTwoHomotopy φ k hk hε hdisc hf d hd₀ hd₁).curry 0 := by
+      (stageTwoHomotopy φ k hk hε hdisc hf d hd₀).curry 0 := by
   refine morseCellAttachment_continuousMap_ext φ k hk hdisc hf hε (fun x ↦ ?_) fun i w ↦ ?_
   · rw [ContinuousMap.curry_apply, ContinuousMap.curry_apply,
       stageOneHomotopy_morseCellAttachmentIncl, stageTwoHomotopy_morseCellAttachmentIncl]
@@ -881,7 +879,7 @@ private theorem stageOneHomotopy_one :
 omit r hr in
 /-- The second stage ends at the identity. -/
 private theorem stageTwoHomotopy_one :
-    (stageTwoHomotopy φ k hk hε hdisc hf d hd₀ hd₁).curry 1 = ContinuousMap.id _ := by
+    (stageTwoHomotopy φ k hk hε hdisc hf d hd₀).curry 1 = ContinuousMap.id _ := by
   refine morseCellAttachment_continuousMap_ext φ k hk hdisc hf hε (fun x ↦ ?_) fun i w ↦ ?_
   · rw [ContinuousMap.curry_apply, stageTwoHomotopy_morseCellAttachmentIncl]
     rfl
@@ -911,7 +909,7 @@ private theorem homotopicRel_widthChangeInverse_comp_morseCellComparison
     (stageOneHomotopy_one φ k hk hε hdisc hf d r hr hd₀ hd₁)).trans
     ((morseCellAttachmentHomotopyRel φ k hk hdisc hf hε _ univ fun t x _ ↦ by
       rw [stageTwoHomotopy_morseCellAttachmentIncl, stageTwoHomotopy_morseCellAttachmentIncl]).cast
-    rfl (stageTwoHomotopy_one φ k hk hε hdisc hf d hd₀ hd₁))⟩
+    rfl (stageTwoHomotopy_one φ k hk hε hdisc hf d hd₀))⟩
 
 variable (F : C(I × {x | f x ≤ c - ε * (d : ℝ) ^ 2}, {x | f x ≤ c - ε * (d : ℝ) ^ 2}))
   (hF₀ : ∀ x, (F (0, x) : M) = r x) (hF₁ : ∀ x, F (1, x) = x)
@@ -1184,7 +1182,7 @@ private theorem homotopicRel_morseCellComparison_comp_widthChangeInverse
   -- Each point `x` of the lower sublevel is fixed by `R` and lies in `M_{c-εd²}`.
   have hRx (x : {x | f x ≤ c + ε}) (hx : f x ≤ c - ε) :
       R x = ⟨x, hx.trans (sub_le_add_mul_sq hε d)⟩ :=
-    Subtype.ext (hR x (hx.trans (sub_le_add_mul_sq hε d)))
+    retraction_apply_of_le d R hR x x _ rfl
   have h₁ := ContinuousMap.HomotopicRel.precomp
     (homotopicRel_morseCellComparison_comp_widthChangeMap φ k hk hε hdisc hf d r hr F hF₀ hF₁ hFS)
     (g.comp R)
@@ -1277,22 +1275,22 @@ theorem exists_morseCellAttachment_homotopyEquiv [Finite ι] (hfs : ContMDiff I�
   obtain ⟨d, hd₀, hd₁, hball⟩ := exists_closedBall_sqrt_two_mul_mul_sq_subset ψ k hε hdisc
   have hεd : 0 < ε * (d : ℝ) ^ 2 := by positivity
   have hle := mul_sq_le hε.le d
+  have hcompact_sub {s t : ℝ} (hs : c - ε ≤ s) (ht : t ≤ c + ε) : IsCompact (f ⁻¹' Icc s t) :=
+    hcompact.of_isClosed_subset (isClosed_Icc.preimage hfs.continuous)
+      (preimage_mono (Icc_subset_Icc hs ht))
   -- Milnor's cell attachment theorem at the width `εd²`.
   obtain ⟨g, hg, ⟨G⟩⟩ := exists_morseCellAttachment_deformation hfs ψ hψ k hk hεd hball hf
-    (hcompact.of_isClosed_subset (isClosed_Icc.preimage hfs.continuous)
-      (preimage_mono (Icc_subset_Icc (by linarith) (by linarith))))
+    (hcompact_sub (by linarith) (by linarith))
     ((inter_subset_inter_right _ (preimage_mono (Icc_subset_Icc (by linarith)
       (by linarith)))).trans hcrit)
   -- Retractions across the two critical-free bands `f⁻¹[c - ε, c - εd²]` and
   -- `f⁻¹[c + εd², c + ε]`.
   obtain ⟨r, hr, ⟨F⟩⟩ := exists_sublevelDeformation hfs (sub_le_sub_mul_sq hε.le d)
-    (hcompact.of_isClosed_subset (isClosed_Icc.preimage hfs.continuous)
-      (preimage_mono (Icc_subset_Icc le_rfl (by linarith))))
+    (hcompact_sub le_rfl (by linarith))
     fun x ha hb ↦ mfderiv_ne_zero_of_apply_ne hf hcrit ha (hb.trans (by linarith))
       (by intro h; linarith)
   obtain ⟨R, hR, ⟨G'⟩⟩ := exists_sublevelDeformation hfs (add_mul_sq_le_add hε.le d)
-    (hcompact.of_isClosed_subset (isClosed_Icc.preimage hfs.continuous)
-      (preimage_mono (Icc_subset_Icc (by linarith) le_rfl)))
+    (hcompact_sub (by linarith) le_rfl)
     fun x ha hb ↦ mfderiv_ne_zero_of_apply_ne hf hcrit (by linarith) hb (by intro h; linarith)
   have hr' := coe_apply_of_leftInverse_sublevelInclusion hr
   have hR' := coe_apply_of_leftInverse_sublevelInclusion hR

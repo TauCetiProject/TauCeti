@@ -162,6 +162,7 @@ theorem morseAttachingMap_comp_morseCellAttachmentIncl (hε : 0 ≤ ε) (i : ι)
 
 /-- The pointwise form of `TauCeti.morseAttachingMap_comp_morseCellAttachmentIncl`: the attaching
 point of `θ` is the boundary point `θ` of the cell. -/
+@[simp]
 theorem morseCellAttachmentIncl_morseAttachingMap (hε : 0 ≤ ε) (i : ι)
     (θ : TopCat.diskBoundary.{u} (k i)) :
     morseCellAttachmentIncl φ k hk hε hdisc hf
@@ -292,6 +293,15 @@ def morseCellAttachmentHomotopyRel (H : C(I × morseCellAttachment φ k hk hε h
   prop' := by
     rintro t _ ⟨x, hx, rfl⟩
     exact hS t x hx
+
+/-- The underlying map of `TauCeti.morseCellAttachmentHomotopyRel` is the given map. -/
+@[simp]
+theorem coe_morseCellAttachmentHomotopyRel (H : C(I × morseCellAttachment φ k hk hε hdisc hf, Y))
+    (S : Set {x | f x ≤ c - ε})
+    (hS : ∀ t, ∀ x ∈ S, H (t, morseCellAttachmentIncl φ k hk hε hdisc hf x) =
+      H (0, morseCellAttachmentIncl φ k hk hε hdisc hf x)) :
+    ⇑(morseCellAttachmentHomotopyRel φ k hk hdisc hf hε H S hS) = H :=
+  (rfl)
 
 end ProdDesc
 
@@ -453,6 +463,7 @@ theorem coe_morseCellComparison_morseCellAttachmentIncl (hε : 0 ≤ ε) (x : {x
   exact coe_sublevelInclusion_apply f _ x
 
 /-- The comparison map sends a point of the lower sublevel to that point of `M_{c+ε}`. -/
+@[simp]
 theorem morseCellComparison_morseCellAttachmentIncl (hε : 0 ≤ ε) (x : {x | f x ≤ c - ε}) :
     morseCellComparison φ k hk hε hdisc hf (morseCellAttachmentIncl φ k hk hε hdisc hf x) =
       sublevelInclusion f (c - ε) (c + ε) (by linarith) x :=

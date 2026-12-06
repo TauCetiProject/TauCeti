@@ -110,12 +110,14 @@ def clampMap (n : ℕ) {a : ℝ} (ha : 0 < a) (ha₁ : a ≤ 1) :
         fun q ↦ (lt_max_of_lt_left (add_pos_of_pos_of_nonneg ha
           (mul_nonneg (by linarith) q.1.property.1))).ne').smul hn⟩
 
+@[simp]
 theorem coe_clampMap_down {a : ℝ} (ha : 0 < a) (ha₁ : a ≤ 1) (q : I × TopCat.disk.{u} n) :
     ((clampMap n ha ha₁ q).down : EuclideanSpace ℝ (Fin n)) =
       (max (a + (1 - a) * q.1) ‖q.2.down.val‖)⁻¹ • q.2.down.val :=
   (rfl)
 
 /-- At time `1` the clamp map is the identity. -/
+@[simp]
 theorem clampMap_one {a : ℝ} (ha : 0 < a) (ha₁ : a ≤ 1) (w : TopCat.disk.{u} n) :
     clampMap n ha ha₁ (1, w) = w := by
   refine ULift.ext (Subtype.ext ?_)
@@ -123,6 +125,7 @@ theorem clampMap_one {a : ℝ} (ha : 0 < a) (ha₁ : a ≤ 1) (w : TopCat.disk.{
     max_eq_left (mem_closedBall_zero_iff.1 w.down.property), inv_one, one_smul]
 
 /-- The clamp map fixes the boundary sphere. -/
+@[simp]
 theorem clampMap_diskBoundaryInclusion {a : ℝ} (ha : 0 < a) (ha₁ : a ≤ 1) (t : I)
     (θ : TopCat.diskBoundary.{u} n) :
     clampMap n ha ha₁ (t, TopCat.diskBoundaryInclusion n θ) = TopCat.diskBoundaryInclusion n θ := by

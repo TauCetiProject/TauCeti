@@ -458,11 +458,8 @@ theorem exists_fiberHomotopyEquiv_fiberwiseCellComparison_morseFamilyAttachingMa
     exists_morseCellAttachment_deformation hfs φ hφ k hk hε hballφ hfφ hcompact hcrit
   -- The band `f⁻¹[c - ε, c)` has no critical points, since those of `f⁻¹[c - ε, c + ε]` lie in the
   -- charts `φ i`, where they lie on the level `c`.
-  have hreg (x : M) (h₁ : c - ε ≤ f x) (h₂ : f x < c) : mfderiv Iₘ 𝓘(ℝ) f x ≠ 0 := fun h0 ↦ by
-    obtain ⟨i, hi⟩ := mem_iUnion.1
-      (hcrit ⟨mem_criticalPoints_iff_mfderiv_eq_zero.2 h0, h₁, by linarith⟩)
-    exact (φ i).mfderiv_ne_zero_of_mem_source_of_ne_level (by simp) (hfφ i)
-      (hfs.mdifferentiableAt (by simp)) hi h₂.ne h0
+  have hreg (x : M) (h₁ : c - ε ≤ f x) (h₂ : f x < c) : mfderiv Iₘ 𝓘(ℝ) f x ≠ 0 :=
+    mfderiv_ne_zero_of_apply_ne hfφ hcrit h₁ (by linarith) h₂.ne
   -- Milnor's comparison over `P` of the cells of the constant family `φ` with those of `ψ`: linear
   -- isometries `e i p` of the discs and homotopies `K i : χφ i ≃ χ i ∘ e i` of characteristic maps.
   obtain ⟨e, -, he, K, hK⟩ :=

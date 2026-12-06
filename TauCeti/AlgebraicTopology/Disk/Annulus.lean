@@ -198,6 +198,7 @@ def ballScale (k : ℕ) {ρ : ℝ} (hρ : 0 < ρ) :
     calc ρ⁻¹ * ‖v.val‖ ≤ ρ⁻¹ * ρ := mul_le_mul_of_nonneg_left h (inv_nonneg.2 hρ.le)
       _ = 1 := inv_mul_cancel₀ hρ.ne'⟩, by fun_prop⟩
 
+@[simp]
 theorem coe_ballScale_down {ρ : ℝ} (hρ : 0 < ρ) (v : closedBall (0 : EuclideanSpace ℝ (Fin k)) ρ) :
     ((ballScale k hρ v).down : EuclideanSpace ℝ (Fin k)) = ρ⁻¹ • v.val :=
   (rfl)
