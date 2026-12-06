@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import TauCeti.RingTheory.Polynomial.Monic.Irreducible
 import TauCeti.FieldTheory.Finite.Irreducible
-import TauCeti.FieldTheory.Finite.Polynomial
+import TauCeti.FieldTheory.Finite.Polynomial.Basic
 import TauCeti.NumberTheory.Divisors
 import TauCeti.RingTheory.Polynomial.Factors
 

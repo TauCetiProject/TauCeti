@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Degree.Basic
 import TauCeti.Analysis.Real.Inequalities
 import TauCeti.Data.Nat.Cast.Basic
-import TauCeti.FieldTheory.Finite.Polynomial
+import TauCeti.FieldTheory.Finite.Polynomial.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 
 /-!

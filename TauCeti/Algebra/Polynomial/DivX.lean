@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
+import TauCeti.Algebra.Polynomial.AlgebraMap
+import TauCeti.Algebra.Polynomial.RingDivision
 public import Mathlib.Algebra.Polynomial.Inductions
 public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.Polynomial.Derivative
@@ -186,5 +189,14 @@ theorem mul_eval₂_divX_pow (f : R →+* S) (p : R[X]) (a : ℕ) (y : S) :
   rw [mul_eval₂_divX, eval₂_pow, ← map_pow, ← constantCoeff_apply, map_pow, constantCoeff_apply]
 
 end Eval₂
+
+/-- A root `x` of a polynomial `p : R[X]` whose constant term `p.coeff 0` is a unit is a unit. -/
+theorem isUnit_of_aeval_eq_zero_of_isUnit_coeff_zero {R K : Type*} [CommRing R] [Ring K]
+    [Algebra R K] {p : R[X]} (hp0 : IsUnit (p.coeff 0)) {x : K} (hx : aeval x p = 0) :
+    IsUnit x := by
+  have hcop : IsCoprime p X := by
+    simpa using ((isCoprime_X_sub_C_iff_isUnit_eval p (a := 0)).mpr
+      (by rwa [← coeff_zero_eq_eval_zero])).symm
+  simpa using isUnit_aeval_of_isCoprime hx hcop
 
 end Polynomial

@@ -7,7 +7,8 @@ module
 
 public import Mathlib.FieldTheory.Finite.Extension
 public import Mathlib.FieldTheory.Minpoly.Field
-public import TauCeti.FieldTheory.Finite.FrobeniusFixed
+public import TauCeti.Algebra.Polynomial.DivX
+import TauCeti.FieldTheory.Finite.FrobeniusFixed
 import Mathlib.Data.Nat.ModEq
 
 /-!
@@ -150,28 +151,32 @@ section RootOfUnity
 
 omit [Fintype k]
 
-variable [Finite k] [Ring K] [Algebra k K] (hP : Irreducible P) {x : K} (hx : aeval x P = 0)
+/-- If a unit `x` in a monoid satisfies `x ^ m = x`, then `x ^ (m - 1) = 1`. -/
+theorem _root_.IsUnit.pow_sub_one_eq_one_of_pow_eq_self {M : Type*} [Monoid M] {x : M}
+    (hu : IsUnit x) {m : ℕ} (h : x ^ m = x) : x ^ (m - 1) = 1 := by
+  rcases m with _ | m
+  · simp
+  · exact hu.mul_right_cancel (by simpa [pow_succ] using h)
 
-include hP hx
+variable [Ring K] [Algebra k K] [Finite k]
 
 /-- If moreover `P(0) ≠ 0`, the root `x` is a `(q ^ d - 1)`-th root of unity, `d = deg P`. -/
-theorem _root_.Irreducible.pow_card_pow_natDegree_sub_one_eq_one (hP0 : P.coeff 0 ≠ 0) :
+theorem _root_.Irreducible.pow_card_pow_natDegree_sub_one_eq_one (hP : Irreducible P) {x : K}
+    (hx : aeval x P = 0) (hP0 : P.coeff 0 ≠ 0) :
     x ^ (Nat.card k ^ P.natDegree - 1) = 1 := by
   nontriviality K
   have := Fintype.ofFinite k
-  -- `x · (P / X)(x) = -P(0)` is a unit, and `x` commutes with `(P / X)(x)`, so `x` is a unit
-  -- and may be cancelled from `x ^ q ^ d = x`.
-  have h_split : x * aeval x P.divX + algebraMap k K (P.coeff 0) = 0 := by
-    have h := congrArg (aeval x) (X_mul_divX_add P)
-    rwa [map_add, map_mul, aeval_X, aeval_C, hx] at h
-  have h_comm : Commute x (aeval x P.divX) := by
-    simpa using (commute_X P.divX).map (aeval x)
-  have hu : IsUnit x := (h_comm.isUnit_mul_iff.1
-    (by rw [eq_neg_of_add_eq_zero_left h_split]; exact ((isUnit_iff_ne_zero.2 hP0).map _).neg)).1
-  have h_pos : 0 < Nat.card k ^ P.natDegree := pow_pos Nat.card_pos _
-  refine hu.mul_right_cancel ?_
-  rw [one_mul, ← pow_succ, Nat.sub_add_cancel h_pos, Nat.card_eq_fintype_card,
-    (pow_card_pow_eq_self_iff hP hx).2 dvd_rfl]
+  exact (isUnit_of_aeval_eq_zero_of_isUnit_coeff_zero (isUnit_iff_ne_zero.mpr hP0) hx)
+    |>.pow_sub_one_eq_one_of_pow_eq_self <| by
+    rw [Nat.card_eq_fintype_card]; exact (pow_card_pow_eq_self_iff hP hx).2 dvd_rfl
+
+/-- An integral element `x` in a domain `k`-algebra over a finite field `k` with `q` elements
+satisfies `x ^ q ^ n = x` if and only if `(minpoly k x).natDegree ∣ n`. -/
+theorem _root_.IsIntegral.pow_natCard_pow_eq_self_iff_natDegree_minpoly_dvd [IsDomain K] {x : K}
+    (hx : IsIntegral k x) {n : ℕ} : x ^ Nat.card k ^ n = x ↔ (minpoly k x).natDegree ∣ n := by
+  have := Fintype.ofFinite k
+  rw [Nat.card_eq_fintype_card]
+  exact pow_card_pow_eq_self_iff (minpoly.irreducible hx) (minpoly.aeval k x)
 
 end RootOfUnity
 
