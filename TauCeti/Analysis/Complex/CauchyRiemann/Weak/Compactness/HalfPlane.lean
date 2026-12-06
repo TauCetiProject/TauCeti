@@ -257,27 +257,6 @@ theorem exists_eLpNormWkp_le_of_isWeakCauchyRiemannOn_halfPlane {p : ℝ≥0∞}
 
 /-! ### Compactness -/
 
-omit [FiniteDimensional ℝ V] in
-/-- Bounds in `Lᵖ` for weak derivatives on the upper halves of the open sets with compact closure
-in `Ω` give such bounds in `Lᵠ` for every `q ≤ p`, since these upper halves have finite measure. -/
-private theorem exists_forall_eLpNorm_upperHalf_le_of_le {p q : ℝ≥0∞} (hqp : q ≤ p)
-    {Ω : Opens ℂ} {u : ℕ → ℂ → V}
-    (hd : ∀ W : Opens ℂ, IsCompact (closure (W : Set ℂ)) → closure (W : Set ℂ) ⊆ Ω →
-      ∃ c : ℝ≥0, ∀ n, ∃ D, HasWeakFDerivOn volume W.upperHalf (u n) D ∧
-        eLpNorm D p (volume.restrict W.upperHalf) ≤ c)
-    (W : Opens ℂ) (hWc : IsCompact (closure (W : Set ℂ))) (hWΩ : closure (W : Set ℂ) ⊆ Ω) :
-    ∃ c : ℝ≥0, ∀ n, ∃ D, HasWeakFDerivOn volume W.upperHalf (u n) D ∧
-      eLpNorm D q (volume.restrict W.upperHalf) ≤ c := by
-  have : IsFiniteMeasure (volume.restrict (W.upperHalf : Set ℂ)) := isFiniteMeasure_restrict.2
-    ((measure_mono ((Opens.coe_upperHalf_subset W).trans
-      (inter_subset_left.trans subset_closure))).trans_lt hWc.measure_lt_top).ne
-  obtain ⟨c, hc⟩ := hd W hWc hWΩ
-  obtain ⟨c', hc'⟩ := exists_eLpNorm_le_mul_eLpNorm_of_le
-    (μ := volume.restrict (W.upperHalf : Set ℂ)) (E := ℂ →L[ℝ] V) hqp
-  refine ⟨c' * c, fun n => ?_⟩
-  obtain ⟨D, hD, hDc⟩ := hc n
-  exact ⟨D, hD, (hc' D).trans (by push_cast; gcongr)⟩
-
 /-- A weak solution up to a totally real boundary for finite `p > 2` and data of class `C^ℓ`
 agrees on `Ω ∩ {0 ≤ im}` with a map of class `C^ℓ` on an open neighbourhood of `Ω ∩ {0 ≤ im}`. -/
 private theorem exists_contDiffOn_eqOn_of_isWeakCauchyRiemannOn_halfPlane {p : ℝ≥0∞} (hp : 2 < p)
@@ -406,7 +385,10 @@ theorem exists_subseq_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_halfPla
         (exists_eLpNormWkp_le_of_isWeakCauchyRiemannOn_halfPlane hq2 ENNReal.coe_ne_top hR hJ hη
           (fun _ => exists_forall_norm_iteratedFDeriv_le_of_tendstoLocallyUniformly hJ hJt)
           (fun _ => exists_forall_norm_iteratedFDeriv_le_of_tendstoLocallyUniformly hη hηt) hJ2
-          huq huR hJR hK (exists_forall_eLpNorm_upperHalf_le_of_le hqp hd) hWc hWΩ).elim
+          huq huR hJR hK (fun W hWc hWΩ => (hd W hWc hWΩ).elim fun _ =>
+            exists_forall_hasWeakFDerivOn_eLpNorm_le_of_le hqp <| measure_ne_top_of_subset
+              ((Opens.coe_upperHalf_subset W).trans (inter_subset_left.trans subset_closure))
+              hWc.measure_lt_top.ne) hWc hWΩ).elim
           fun _ hM => b.exists_forall_wkp_repr_le i fun n =>
             (eLpNormWkp_mono_set (Opens.coe_upperHalf_subset W)).trans (hM n)
   -- Each `u n` agrees on `H` with a map of class `C^ℓ` on an open neighbourhood of `H`.

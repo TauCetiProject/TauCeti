@@ -261,6 +261,21 @@ theorem exists_eLpNorm_le_of_ae_norm_le {E : Type*} [NormedAddCommGroup E] {p : 
   simpa [Measure.restrict_apply_univ] using eLpNorm_le_of_ae_bound (p := p) hf hfr
 
 omit [FiniteDimensional ℝ V] in
+/-- On an open set `W` of finite measure, a bound in `Lᵖ(W)` for weak derivatives of the `u n`
+gives one in `Lᵠ(W)` for every `q ≤ p`. -/
+theorem exists_forall_hasWeakFDerivOn_eLpNorm_le_of_le {p q : ℝ≥0∞} (hqp : q ≤ p) {W : Opens ℂ}
+    (hW : volume (W : Set ℂ) ≠ ∞) {u : ℕ → ℂ → V} {c : ℝ≥0}
+    (hc : ∀ n, ∃ D, HasWeakFDerivOn volume W (u n) D ∧ eLpNorm D p (volume.restrict W) ≤ c) :
+    ∃ c' : ℝ≥0, ∀ n, ∃ D, HasWeakFDerivOn volume W (u n) D ∧
+      eLpNorm D q (volume.restrict W) ≤ c' := by
+  have : IsFiniteMeasure (volume.restrict (W : Set ℂ)) := isFiniteMeasure_restrict.2 hW
+  obtain ⟨c', hc'⟩ := exists_eLpNorm_le_mul_eLpNorm_of_le
+    (μ := volume.restrict (W : Set ℂ)) (E := ℂ →L[ℝ] V) hqp
+  refine ⟨c' * c, fun n => ?_⟩
+  obtain ⟨D, hD, hDc⟩ := hc n
+  exact ⟨D, hD, (hc' D).trans (by push_cast; gcongr)⟩
+
+omit [FiniteDimensional ℝ V] in
 /-- The base of the uniform estimates: images of compact sets in one compact set and bounds for
 the weak derivatives in `Lᵖ` give bounds in `W^{1,p}(U)` for `U` with compact closure in `Ω`. -/
 private theorem exists_eLpNormWkp_one_le {p : ℝ≥0∞} {u : ℕ → ℂ → V}
@@ -425,15 +440,9 @@ theorem exists_subseq_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn {p : �
   -- coordinates of a basis, they are bounds in the spaces `Wkp`.
   have hdq (W : Opens ℂ) (hWc : IsCompact (closure (W : Set ℂ)))
       (hWΩ : closure (W : Set ℂ) ⊆ Ω) : ∃ c : ℝ≥0, ∀ n, ∃ D, HasWeakFDerivOn volume W (u n) D ∧
-        eLpNorm D (min p 3) (volume.restrict W) ≤ c := by
-    obtain ⟨c, hc⟩ := hd W hWc hWΩ
-    have : IsFiniteMeasure (volume.restrict (W : Set ℂ)) := isFiniteMeasure_restrict.2
+        eLpNorm D (min p 3) (volume.restrict W) ≤ c :=
+    (hd W hWc hWΩ).elim fun _ => exists_forall_hasWeakFDerivOn_eLpNorm_le_of_le (min_le_left p 3)
       ((measure_mono subset_closure).trans_lt hWc.measure_lt_top).ne
-    obtain ⟨c', hc'⟩ := MeasureTheory.exists_eLpNorm_le_mul_eLpNorm_of_le
-      (μ := volume.restrict (W : Set ℂ)) (E := ℂ →L[ℝ] V) (min_le_left p 3)
-    refine ⟨c' * c, fun n => ?_⟩
-    obtain ⟨D, hD, hDc⟩ := hc n
-    exact ⟨D, hD, (hc' D).trans (by push_cast; gcongr)⟩
   obtain ⟨φ, v, hφ, hv, hconv⟩ := exists_subseq_tendstoLocallyUniformlyOn_iteratedFDeriv hq hq'
     hJ hη (fun _ => exists_forall_norm_iteratedFDeriv_le_of_tendstoLocallyUniformly hJ hJt)
     (fun _ => exists_forall_norm_iteratedFDeriv_le_of_tendstoLocallyUniformly hη hηt) hJ2
