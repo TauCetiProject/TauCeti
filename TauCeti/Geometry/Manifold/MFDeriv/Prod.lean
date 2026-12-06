@@ -571,8 +571,8 @@ theorem mfderiv_extChartAt_symm_prod_model_space_apply [IsManifold I 1 M] [I.Bou
     mfderiv 𝓘(𝕜, E × E') (I.prod 𝓘(𝕜, E')) (extChartAt (I.prod 𝓘(𝕜, E')) (x, w)).symm z v =
       (mfderiv 𝓘(𝕜, E) I (extChartAt I x).symm z.1 v.1, v.2) := by
   have hz' : z ∈ (extChartAt (I.prod 𝓘(𝕜, E')) (x, w)).target := by
-    rw [extChartAt_prod_target]
-    exact ⟨hz, by simp⟩
+    rw [extChartAt_prod_modelSpace_target]
+    exact ⟨hz, mem_univ _⟩
   rw [mfderiv_extChartAt_symm_prod_apply hz', extChartAt_model_space_eq_id,
     PartialEquiv.refl_symm, PartialEquiv.refl_coe, mfderiv_id]
   -- The second factor is the identity of `TangentSpace 𝓘(𝕜, E') z.2`, which is `E'` only up to

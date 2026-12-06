@@ -147,9 +147,9 @@ private theorem fiberFlux_extChartAt_symm (T : RoughForm (I.prod 𝓘(ℝ, ℂ))
   -- lemma is applied with `erw`.
   erw [mpullback_apply_pair, mfderiv_extChartAt_symm_prod_model_space_apply x₀ 0 (z := (a, w)) ha,
     mfderiv_extChartAt_symm_prod_model_space_apply x₀ 0 (z := (a, w)) ha,
-    (mfderiv 𝓘(ℝ, E) I (extChartAt I x₀).symm a).map_zero, extChartAt_prod_symm_apply]
-  -- The inverse chart of `ℂ` is the identity, and the frame vectors are tangent vectors of
-  -- `M × ℂ` only up to unfolding, so both sides agree by `rfl`.
+    (mfderiv 𝓘(ℝ, E) I (extChartAt I x₀).symm a).map_zero, extChartAt_prod_modelSpace_symm_apply]
+  -- The frame vectors are tangent vectors of `M × ℂ` only up to unfolding, so both sides agree
+  -- by `rfl`.
   rfl
 
 /-- In the chart `(extChartAt I x₀).symm × id` of `M × ℂ`, the coefficient of `T ∧ π^*θ` on the
@@ -277,8 +277,8 @@ theorem integralTopForm_wedge_mpullback_fst_of_tsupport_subset_chart
       chartAt_self_eq, OpenPartialHomeomorph.refl_source, mem_univ, and_true] using hθx hp.2
   -- The product chart has target `target × ℂ`, with the product Haar measure.
   have htarget : (extChartAt (I.prod 𝓘(ℝ, ℂ)) (x₀, (0 : ℂ))).target =
-      (extChartAt I x₀).target ×ˢ univ := by
-    rw [extChartAt_prod_target, extChartAt_model_space_eq_id, PartialEquiv.refl_target]
+      (extChartAt I x₀).target ×ˢ univ :=
+    extChartAt_prod_modelSpace_target _
   have hmeas : B.addHaar = b.addHaar.prod (volume : Measure ℂ) := by
     simp only [B, Module.Basis.addHaar_reindex, Module.Basis.prod_addHaar,
       Complex.addHaar_basisOneI]
@@ -313,8 +313,8 @@ theorem SmoothForm.IsClosed.fiberFlux_eq_fiberFlux [PreconnectedSpace M]
   -- fibres, so it is constant over a ball around `e x₀`.
   refine ((IsLocallyConstant.iff_eventually_eq _).2 fun x₀ ↦ ?_).apply_eq_of_preconnectedSpace x y
   have hP : (extChartAt (I.prod 𝓘(ℝ, ℂ)) (x₀, (0 : ℂ))).target =
-      (extChartAt I x₀).target ×ˢ univ := by
-    rw [extChartAt_prod_target, extChartAt_model_space_eq_id, PartialEquiv.refl_target]
+      (extChartAt I x₀).target ×ˢ univ :=
+    extChartAt_prod_modelSpace_target _
   -- Over the fibre point `w`, the form read in the product chart vanishes with `T`.
   have hSK (a : E) (w : ℂ) (hw : w ∉ K) : TauCeti.mpullback 𝓘(ℝ, E × ℂ) (I.prod 𝓘(ℝ, ℂ))
       (extChartAt (I.prod 𝓘(ℝ, ℂ)) (x₀, (0 : ℂ))).symm T.val (a, w) = 0 := by
