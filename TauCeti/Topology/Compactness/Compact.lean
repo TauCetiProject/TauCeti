@@ -61,6 +61,11 @@ disjoint sets is compact (`IsCompact.inter_of_subset_iUnion`); so is the preimag
 set under each member of a family of open embeddings whose ranges form such a cover
 (`IsCompact.preimage_of_subset_iUnion_range`).
 
+If a map `G` has an inverse `Φ` continuous on a compact set `A`, with values in `W`, the part of `W`
+that `G` sends into `A` is the compact image `Φ '' A`, even when `G` is not continuous
+(`IsCompact.inter_preimage_of_continuousOn_inverse`). This reads compact subsets of a coordinate
+ball back on a manifold through the inverse chart.
+
 A continuous map from a compact space to a T1 space preserves nonempty downward directed
 intersections of closed sets (`Continuous.image_iInter_of_isClosed`).
 -/
@@ -375,6 +380,21 @@ theorem _root_.IsCompact.inter_preimage {Y : Type*} [TopologicalSpace Y] {C : Se
   have : CompactSpace C := isCompact_iff_compactSpace.1 hC
   rw [← Subtype.image_preimage_coe]
   exact (hK.preimage hΦ.domRestrict).isCompact.image continuous_subtypeVal
+
+/-- Let `A` be compact and `Φ` continuous on `A` with values in `W`, and let `G` and `Φ` be inverse
+to each other, `G ∘ Φ = id` on `A` and `Φ ∘ G = id` on `W ∩ G ⁻¹' A`. Then the part of `W` that
+`G` maps into `A` is compact, since it is the image `Φ '' A`. `G` itself need not be continuous. -/
+theorem _root_.IsCompact.inter_preimage_of_continuousOn_inverse {Y : Type*} [TopologicalSpace Y]
+    {G : X → Y} {W : Set X} {Φ : Y → X} {A : Set Y} (hA : IsCompact A)
+    (hΦ : ContinuousOn Φ A) (hΦW : MapsTo Φ A W) (hGΦ : ∀ v ∈ A, G (Φ v) = v)
+    (hΦG : ∀ x ∈ W, G x ∈ A → Φ (G x) = x) : IsCompact (W ∩ G ⁻¹' A) := by
+  have heq : W ∩ G ⁻¹' A = Φ '' A := by
+    ext x
+    refine ⟨fun hx ↦ ⟨G x, hx.2, hΦG x hx.1 hx.2⟩, ?_⟩
+    rintro ⟨v, hv, rfl⟩
+    exact ⟨hΦW hv, by simpa only [mem_preimage, hGΦ v hv] using hv⟩
+  rw [heq]
+  exact hA.image_of_continuousOn hΦ
 
 /-- If the preimage of `K` under a continuous map is compact, so is the preimage of every closed
 `K' ⊆ K`. -/

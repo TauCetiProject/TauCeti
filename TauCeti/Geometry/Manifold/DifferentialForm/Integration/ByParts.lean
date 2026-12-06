@@ -1,0 +1,106 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.BoundarylessStokes
+public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Basic
+import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
+import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
+import TauCeti.Geometry.Manifold.DifferentialForm.Support
+import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
+import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
+
+/-!
+# Integration by parts for `C¹` forms on a boundaryless manifold
+
+On an oriented boundaryless manifold of dimension `j + (k + 1)`, a `C¹` real `j`-form `η` and a
+compactly supported `C¹` real `k`-form `ψ` satisfy
+
+`∫ η ∧ dψ = (-1) ^ (j + 1) ∫ dη ∧ ψ`
+
+(`TauCeti.integralTopForm_wedge_mextDeriv`). The form `η` need not be compactly supported. This is
+Stokes' theorem `∫ d (η ∧ ψ) = 0` for the compactly supported `C¹` form `η ∧ ψ`
+(`TauCeti.integralTopForm_mextDeriv_eq_zero`), expanded by the Leibniz rule
+`d (η ∧ ψ) = dη ∧ ψ + (-1) ^ j η ∧ dψ` (`TauCeti.mextDeriv_wedge`). The top form `dη ∧ ψ` has degree
+`j + 1 + k`, so its integral is taken against the orientation reindexed along
+`j + (k + 1) = j + 1 + k`.
+
+The smooth case, written with the transported form `dη ∧ ψ`, is
+`TauCeti.integralTopForm_cast_mextDerivₗ_wedge`, which is derived from this lemma. The statement
+here asks only for `C¹` forms, which is the regularity at which the boundary of the current of a
+form is computed (`TauCeti.Manifold.Orientation.boundaryCLM_formCurrent`).
+
+## References
+
+* John M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Theorem 16.11 (Stokes' theorem) and
+  Proposition 14.23 (the Leibniz rule for the wedge product).
+-/
+
+public section
+
+noncomputable section
+
+open Set
+open scoped Manifold ContDiff
+
+namespace TauCeti
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
+  {j k : ℕ}
+
+variable [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [SigmaCompactSpace M]
+  [BoundarylessManifold I M]
+
+/-- **Integration by parts for `C¹` forms.** On an oriented boundaryless manifold of dimension
+`j + (k + 1)`, a `C¹` `j`-form `η` and a compactly supported `C¹` `k`-form `ψ` satisfy
+`∫ η ∧ dψ = (-1) ^ (j + 1) ∫ dη ∧ ψ`, the second integral being taken against the orientation
+reindexed to the degree `j + 1 + k` of `dη ∧ ψ`. -/
+theorem integralTopForm_wedge_mextDeriv (o : Manifold.Orientation I M (Fin (j + (k + 1))))
+    {η : RoughForm I M ℝ j} {ψ : RoughForm I M ℝ k} (hη : IsSmoothForm I 1 η)
+    (hψ : IsSmoothForm I 1 ψ) (hcψ : IsCompact (_root_.tsupport (α := E [⋀^Fin k]→L[ℝ] ℝ) ψ)) :
+    integralTopForm o (η.wedge (mextDeriv ψ)) = (-1 : ℝ) ^ (j + 1) *
+      integralTopForm (o.reindex (finCongr (show j + (k + 1) = j + 1 + k by omega)))
+        ((mextDeriv η).wedge ψ) := by
+  have h₁ : j + 1 + k = j + (k + 1) := by omega
+  -- The two terms of the Leibniz rule for `d (η ∧ ψ)`, in degree `j + (k + 1)`.
+  set A : RoughForm I M ℝ (j + (k + 1)) :=
+    LinearEquiv.cast (R := ℝ) (M := fun q ↦ RoughForm I M ℝ q) h₁ ((mextDeriv η).wedge ψ)
+  set B : RoughForm I M ℝ (j + (k + 1)) := η.wedge (mextDeriv ψ) with hBdef
+  have hA : IsSmoothForm I 0 A :=
+    (RoughForm.isSmoothForm_cast_iff h₁).2 (hη.continuous_mextDeriv.wedge (hψ.of_le (by simp)))
+  have hcA : IsCompact (_root_.tsupport (α := E [⋀^Fin (j + (k + 1))]→L[ℝ] ℝ) A) := by
+    refine hcψ.of_isClosed_subset (isClosed_tsupport _) ?_
+    rw [RoughForm.tsupport_cast h₁, RoughForm.wedge_def]
+    exact RoughForm.tsupport_wedgeWith_subset_right _ _ _
+  have hcB : IsCompact (_root_.tsupport (α := E [⋀^Fin (j + (k + 1))]→L[ℝ] ℝ)
+      ((-1 : ℝ) ^ j • B)) := by
+    refine hcψ.of_isClosed_subset (isClosed_tsupport _)
+      ((RoughForm.tsupport_smul_subset _ B).trans (subset_trans ?_
+        (RoughForm.tsupport_mextDeriv_subset ψ)))
+    rw [hBdef, RoughForm.wedge_def]
+    exact RoughForm.tsupport_wedgeWith_subset_right _ _ _
+  -- The Leibniz rule `d (η ∧ ψ) = dη ∧ ψ + (-1) ^ j η ∧ dψ`.
+  have hL : mextDeriv (η.wedge ψ) = A + (-1 : ℝ) ^ j • B := by
+    funext x
+    ext v
+    rw [mextDeriv_wedge (((isSmoothForm_def _ _).1 hη).mdifferentiableAt (by simp))
+      (((isSmoothForm_def _ _).1 hψ).mdifferentiableAt (by simp)) v, Pi.add_apply,
+      Pi.smul_apply, add_apply, smul_apply, RoughForm.cast_apply, Fin.cast_refl,
+      Function.comp_id]
+  -- Stokes' theorem for the compactly supported `C¹` form `η ∧ ψ`.
+  have hS : integralTopForm o (mextDeriv (η.wedge ψ)) = 0 :=
+    integralTopForm_mextDeriv_eq_zero (n := j + k) o (hη.wedge hψ)
+      (hcψ.of_isClosed_subset (isClosed_tsupport _) (by
+        rw [RoughForm.wedge_def]
+        exact RoughForm.tsupport_wedgeWith_subset_right _ _ _))
+  rw [hL, integralTopForm_add o hA (((hη.of_le (by simp)).wedge
+      hψ.continuous_mextDeriv).smul _) hcA hcB, integralTopForm_smul,
+    ← integralTopForm_reindex_finCongr h₁.symm] at hS
+  have hsq : ((-1 : ℝ) ^ j) ^ 2 = 1 := by rw [← pow_mul, mul_comm, pow_mul]; simp
+  linear_combination (-1 : ℝ) ^ j * hS - integralTopForm o B * hsq
+
+end TauCeti

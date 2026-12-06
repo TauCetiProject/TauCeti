@@ -13,15 +13,16 @@ import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Quotient
 import TauCeti.RepresentationTheory.Rep.Subrepresentation
+import TauCeti.RepresentationTheory.Stabilizer
+import TauCeti.LinearAlgebra.Charpoly.Inverse
 
 /-!
-# Purity of representations under subquotients, extensions, direct sums and duals
+# Purity of representations under subquotients, extensions, direct sums, duals and tensor products
 
 Let `ρ` be a finite-dimensional representation of a group `G` over a field `E`, with inertia
 subgroups `I v`, Frobenius elements `F v` and residue sizes `q v` at the places `v` of an index
 type, as in `Representation.IsPureOutside`. This file shows how purity outside a set `T` of places
-behaves under the linear algebra operations that do not change the eigenvalues of Frobenius beyond
-inverting them.
+behaves under the basic operations of linear algebra.
 
 * **Subquotients and extensions.** For a short exact sequence `0 → σ → ρ → τ → 0` of
   representations, `ρ` is pure of weight `w` outside `T` exactly when `ρ` is unramified outside
@@ -33,12 +34,18 @@ inverting them.
 * **Direct sums.** A direct sum is pure of weight `w` exactly when both summands are.
 * **Duals.** The contragredient of a representation pure of weight `w` is pure of weight `-w`,
   since geometric Frobenius acts on the dual with the inverse eigenvalues.
+* **Tensor products.** A tensor product of representations pure of weights `w` and `w'` is pure of
+  weight `w + w'`, since the Frobenius eigenvalues on `σ ⊗ τ` are the products of those on `σ`
+  and on `τ`. The same holds for `ι`-purity. There is no converse: a tensor product with a
+  representation of rank zero has rank zero, so it is pure of every weight.
 
-Integral characteristic polynomials behave differently. They are preserved by direct sums, but a
-subrepresentation of a representation with integral characteristic polynomials need not have them:
-on the sum of the lines on which Frobenius acts by `√2` and by `-√2`, Frobenius has characteristic
-polynomial `X² - 2`, but on the first line `X - √2`, which is not rational. The file closes with
-this example.
+Integral characteristic polynomials behave differently. They are preserved by direct sums and
+tensor products, since the characteristic polynomial of Frobenius on `σ ⊗ τ` is determined by
+those on `σ` and `τ` (`LinearMap.charpoly_tensorProduct_mem_lifts`). But a subrepresentation of a
+representation with integral characteristic polynomials need not have them: on the sum of the
+lines on which Frobenius acts by `√2` and by `-√2`, Frobenius has characteristic polynomial
+`X² - 2`, but on the first line `X - √2`, which is not rational. The file closes with this
+example.
 
 ## Main results
 
@@ -60,8 +67,11 @@ this example.
   `Representation.isIotaPureOutside_iff_subrepresentation_quotient`,
   `Representation.isIotaPureOutside_prod_iff`, `Representation.isIotaPureOutside_dual_iff`: the
   same statements for `ι`-purity.
-* `Representation.HasIntegralCharpolyOutside.prod`: integral characteristic polynomials are
-  preserved by direct sums.
+* `Representation.IsPureOutside.tprod`, `Representation.IsIotaPureOutside.tprod`: weights add
+  under tensor products.
+* `Representation.HasIntegralCharpolyOutside.prod`,
+  `Representation.HasIntegralCharpolyOutside.tprod`: integral characteristic polynomials are
+  preserved by direct sums and tensor products.
 
 ## References
 
@@ -102,6 +112,12 @@ theorem IsUnramifiedOutside.of_surjective (h : ρ.IsUnramifiedOutside I T)
 theorem isUnramifiedOutside_prod_iff :
     (ρ.prod σ).IsUnramifiedOutside I T ↔ ρ.IsUnramifiedOutside I T ∧ σ.IsUnramifiedOutside I T := by
   simp only [isUnramifiedOutside_iff_le_ker, ker_prod, le_inf_iff, ← forall_and]
+
+/-- A tensor product of representations unramified outside `T` is unramified outside `T`. -/
+theorem IsUnramifiedOutside.tprod (hρ : ρ.IsUnramifiedOutside I T)
+    (hσ : σ.IsUnramifiedOutside I T) : (ρ.tprod σ).IsUnramifiedOutside I T := by
+  rw [isUnramifiedOutside_iff_le_ker] at hρ hσ ⊢
+  exact fun v hv ↦ (le_inf (hρ v hv) (hσ v hv)).trans (ker_inf_ker_le_ker_tprod ρ σ)
 
 end IsUnramifiedOutside
 
@@ -208,6 +224,16 @@ theorem isPureOutside_dual_iff :
 theorem IsPureOutside.dual (h : ρ.IsPureOutside I F q T w) : ρ.dual.IsPureOutside I F q T (-w) :=
   isPureOutside_dual_iff.mpr (by rwa [neg_neg])
 
+/-- A tensor product of representations pure of weights `w` and `w'` outside `T` is pure of weight
+`w + w'` outside `T`: the Frobenius eigenvalues on `σ ⊗ τ` are the products of those on `σ` and
+on `τ`. -/
+theorem IsPureOutside.tprod {w' : ℤ} (hσ : σ.IsPureOutside I F q T w)
+    (hτ : τ.IsPureOutside I F q T w') : (σ.tprod τ).IsPureOutside I F q T (w + w') := by
+  rw [isPureOutside_iff_isPure] at hσ hτ ⊢
+  exact ⟨hσ.1.tprod hτ.1, fun v hv ↦ by
+    rw [tprod_apply]
+    exact (hσ.2 v hv).tensorProduct (hτ.2 v hv)⟩
+
 end IsPureOutside
 
 /-! ### `ι`-purity of a real weight -/
@@ -311,6 +337,35 @@ theorem IsIotaPureOutside.dual (h : ρ.IsIotaPureOutside ι I F q T r) :
     ρ.dual.IsIotaPureOutside ι I F q T (-r) :=
   isIotaPureOutside_dual_iff.mpr (by rwa [neg_neg])
 
+/-- A tensor product of representations `ι`-pure of weights `r` and `r'` outside `T` is `ι`-pure
+of weight `r + r'` outside `T`. -/
+theorem IsIotaPureOutside.tprod {r' : ℝ} (hσ : σ.IsIotaPureOutside ι I F q T r)
+    (hτ : τ.IsIotaPureOutside ι I F q T r') :
+    (σ.tprod τ).IsIotaPureOutside ι I F q T (r + r') := by
+  let _ := ι.toAlgebra
+  refine ⟨hσ.isUnramifiedOutside.tprod hτ.isUnramifiedOutside, fun v hv z hz ↦ ?_⟩
+  rw [← RingHom.algebraMap_toAlgebra ι, ← aroots_def, tprod_apply,
+    LinearMap.aroots_charpoly_tensorProduct (IsAlgClosed.splits _) (IsAlgClosed.splits _),
+    Multiset.mem_map] at hz
+  obtain ⟨⟨α, β⟩, hαβ, rfl⟩ := hz
+  rw [Multiset.mem_product] at hαβ
+  have hα0 : α ≠ 0 := fun h ↦ LinearMap.zero_notMem_aroots_charpoly
+    ((Group.isUnit (F v)).map σ) ℂ (h ▸ hαβ.1)
+  have hβ0 : β ≠ 0 := fun h ↦ LinearMap.zero_notMem_aroots_charpoly
+    ((Group.isUnit (F v)).map τ) ℂ (h ▸ hαβ.2)
+  rw [aroots_def, aroots_def, RingHom.algebraMap_toAlgebra] at hαβ
+  have hα := hσ.norm_eq v hv α hαβ.1
+  have hβ := hτ.norm_eq v hv β hαβ.2
+  rw [norm_mul, hα, hβ, add_div]
+  rcases (Nat.cast_nonneg (α := ℝ) (q v)).eq_or_lt with h0 | hpos
+  · -- At residue size `0` both weights vanish, since the roots are nonzero.
+    have hr (s : ℝ) {x : ℂ} (hx : x ≠ 0) (hxs : ‖x‖ = (q v : ℝ) ^ (s / 2)) : s / 2 = 0 := by
+      by_contra hs
+      rw [← h0, Real.zero_rpow hs] at hxs
+      exact hx (norm_eq_zero.mp hxs)
+    rw [hr r hα0 hα, hr r' hβ0 hβ, add_zero, Real.rpow_zero, mul_one]
+  · exact (Real.rpow_add hpos _ _).symm
+
 end IsIotaPureOutside
 
 /-! ### Integral characteristic polynomials -/
@@ -326,6 +381,18 @@ theorem HasIntegralCharpolyOutside.prod {R W₁ W₂ : Type*} [CommRing R] [AddC
     fun v hv ↦ by
       rw [charpoly_prod_apply]
       exact mul_mem (h₁.charpoly_mem_lifts v hv) (h₂.charpoly_mem_lifts v hv)⟩
+
+/-- A tensor product of representations with integral characteristic polynomials outside `T` has
+integral characteristic polynomials outside `T`. -/
+theorem HasIntegralCharpolyOutside.tprod {R W₁ W₂ : Type*} [CommRing R] [AddCommGroup W₁]
+    [Module R W₁] [Module.Free R W₁] [Module.Finite R W₁] [AddCommGroup W₂] [Module R W₂]
+    [Module.Free R W₂] [Module.Finite R W₂] {σ₁ : Representation R G W₁}
+    {σ₂ : Representation R G W₂} (h₁ : σ₁.HasIntegralCharpolyOutside I F T)
+    (h₂ : σ₂.HasIntegralCharpolyOutside I F T) : (σ₁.tprod σ₂).HasIntegralCharpolyOutside I F T :=
+  ⟨h₁.isUnramifiedOutside.tprod h₂.isUnramifiedOutside, fun v hv ↦ by
+    rw [tprod_apply]
+    exact LinearMap.charpoly_tensorProduct_mem_lifts (h₁.charpoly_mem_lifts v hv)
+      (h₂.charpoly_mem_lifts v hv)⟩
 
 /-! ### Examples
 
