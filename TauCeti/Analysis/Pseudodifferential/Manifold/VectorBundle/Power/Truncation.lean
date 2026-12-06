@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Truncation
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FiniteRank
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
 
@@ -25,13 +26,21 @@ by `TauCeti.IsSectionClassicalElliptic.exists_hilbertBasis_toLp_eq`. Its spectra
 `Π_Λ = B.projection {k | λₖ ≤ Λ}`
 
 onto the eigensections with eigenvalues at most `Λ`. This file shows that it is a finite-rank
-operator whose range is spanned by smooth eigensections, and that it approximates the identity
-from `H^{s m}(M; E)` to `L²(E, μ)` at the rate `Λ^{-s}`:
+operator whose range is spanned by smooth eigensections, that it has a smooth kernel, and that it
+approximates the identity from `H^{s m}(M; E)` to `L²(E, μ)` at the rate `Λ^{-s}`:
 
 * **Finite rank.** Only finitely many eigenvalues `λₖ` are at most `Λ`, and
   `Π_Λ f = ∑_{λₖ ≤ Λ} ⟪uₖ, f⟫ uₖ` (`TauCeti.exists_finset_projection_setOf_le_apply_eq_sum`).
-  Informally, `Π_Λ` is then the integral operator with the smooth kernel
-  `∑_{λₖ ≤ Λ} uₖ(x) ⟪uₖ(y), ·⟫`; this integral representation is not formalised here.
+* **Smooth kernels.** If the Hermitian metric of `E` is smooth, then on smooth sections `Π_Λ`
+  agrees in `L²` with an operator of order `-∞`
+  (`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_projection`). More
+  generally, so does `T Π_Λ` for every linear map `T` from `L²(E, μ)` to `L²(F, μ)` sending the
+  eigensections `uₖ` with `λₖ ≤ Λ` to smooth sections `wₖ`
+  (`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection`).
+  The operator constructed is `s ↦ ∑_{λₖ ≤ Λ} (∫ ⟪uₖ, s⟫ dμ) • wₖ`, which has order `-∞` with
+  the smooth kernel `∑_{λₖ ≤ Λ} wₖ(x) ⟪uₖ(y), ·⟫` by
+  `TauCeti.mem_sectionSmoothingPseudodifferentialOperators_of_forall_apply_eq_sum_integral_smul`;
+  the statements record only its existence.
 * **The tail estimate.** For every real `s ≥ 0` there is a constant `C`, independent of `Λ`, with
 
   `‖x - Π_Λ x‖_{L²} ≤ C Λ^{-s} ‖x‖_{H^{s m}}` for all `Λ > 0` and `x ∈ H^{s m}(M; E)`
@@ -54,6 +63,9 @@ functions.
 
 * `TauCeti.exists_finset_projection_setOf_le_apply_eq_sum`: `Π_Λ` is a finite sum of rank-one
   projections onto smooth eigensections.
+* `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection`,
+  `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_projection`: `T Π_Λ` and
+  `Π_Λ` are given on smooth sections by operators of order `-∞`.
 * `TauCeti.IsSectionClassicalElliptic.exists_norm_sub_projection_apply_le`: the tail estimate
   from `H^{s m}(M; E)` to `L²(E, μ)`.
 * `TauCeti.IsSectionClassicalElliptic.exists_norm_comp_sub_comp_projection_comp_le`: the
@@ -141,6 +153,71 @@ theorem exists_finset_projection_setOf_le_apply_eq_sum
     (fun k ↦ (hev k).elim fun hk hAk ↦
       LinearPMap.nonneg_of_apply_eq_smul hpos (u := ⟨B k, hk⟩) (B.orthonormal.ne_zero k) hAk) Λ
   exact ⟨S, hS, fun f ↦ (hsum f).trans (Finset.sum_congr rfl fun k _ ↦ by rw [(hB k).1])⟩
+
+/-! ### Smooth kernels of truncated operators -/
+
+section SmoothKernel
+
+variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] {F : M → Type*}
+  [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)] [∀ x, NormedSpace ℂ (F x)]
+  [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm W F]
+
+include h hpos hB in
+/-- **Truncated operators have smooth kernels.** On a compact manifold, let `P : Γ(E) → Γ(E)` be a
+classical pseudodifferential operator of order `m ≥ 0` whose realization in `L²(E, μ)` has compact
+resolvent and a nonnegative quadratic form, let `B` be a Hilbert basis of `L²(E, μ)` consisting of
+the classes of smooth eigensections `uₖ`, `P uₖ = λₖ uₖ`, and let the Hermitian metric of `E` be
+smooth. Let `T : L²(E, μ) → L²(F, μ)` be a linear map sending each `uₖ` with `λₖ ≤ Λ` to the class
+of a smooth section `wₖ` of `F`. Then `T ∘ Π_Λ`, where `Π_Λ = B.projection {k | λₖ ≤ Λ}`, is given
+on smooth sections by an operator `Q` of order `-∞`: `[Q s] = T (Π_Λ [s])`. -/
+theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (T : LpSection ℂ V E 2 μ →ₗ[ℂ] LpSection ℂ W F 2 μ) (Λ : ℝ)
+    (hT : ∀ k, lam k ≤ Λ → ∃ w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯,
+      T (ContMDiffSection.toLp 2 μ (u k)) = ContMDiffSection.toLp 2 μ w) :
+    ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯,
+      Q ∈ sectionSmoothingPseudodifferentialOperators ∧ ∀ s,
+        ContMDiffSection.toLp 2 μ (Q s) =
+          T (B.projection {k | lam k ≤ Λ} (ContMDiffSection.toLp 2 μ s)) := by
+  obtain ⟨S, hS, hsum⟩ := exists_finset_projection_setOf_le_apply_eq_sum h hpos hB hP Λ
+  choose! w hw using hT
+  -- The finite-rank operator `s ↦ ∑_{k ∈ S} ⟪uₖ, s⟫_{L²} wₖ` on smooth sections.
+  let Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ :=
+    ∑ k ∈ S, ((innerₛₗ ℂ (ContMDiffSection.toLp 2 μ (u k))).comp
+      (ContMDiffSection.toLp 2 μ)).smulRight (w k)
+  have hQ (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+      Q s = ∑ k ∈ S, (∫ y, ⟪u k y, s y⟫_ℂ ∂μ) • w k := by
+    simp [Q, ContMDiffSection.inner_toLp]
+  refine ⟨Q, mem_sectionSmoothingPseudodifferentialOperators_of_forall_apply_eq_sum_integral_smul
+    (fun e he ↦ (hasSmoothPositiveDensity_iff.1 hμ e he).imp fun _ hρ ↦ ⟨hρ.1, hρ.2.2⟩) hE
+    (fun k _ ↦ (u k).isClosed_tsupport.isCompact) (fun k _ ↦ (w k).isClosed_tsupport.isCompact) hQ,
+    fun s ↦ ?_⟩
+  rw [hsum, map_sum, hQ, map_sum]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  rw [map_smul, map_smul, hw k ((hS k).1 hk), ContMDiffSection.inner_toLp]
+
+include h hpos hB in
+/-- **The spectral truncation has a smooth kernel.** On a compact manifold, let `P : Γ(E) → Γ(E)`
+be a classical pseudodifferential operator of order `m ≥ 0` whose realization in `L²(E, μ)` has
+compact resolvent and a nonnegative quadratic form, let `B` be a Hilbert basis of `L²(E, μ)`
+consisting of the classes of smooth eigensections `uₖ`, `P uₖ = λₖ uₖ`, and let the Hermitian
+metric of `E` be smooth. Then the truncation `Π_Λ = B.projection {k | λₖ ≤ Λ}` is given on smooth
+sections by an operator `Q` of order `-∞`: `[Q s] = Π_Λ [s]`. -/
+theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_projection
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E) (Λ : ℝ) :
+    ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+      Q ∈ sectionSmoothingPseudodifferentialOperators ∧ ∀ s,
+        ContMDiffSection.toLp 2 μ (Q s) =
+          B.projection {k | lam k ≤ Λ} (ContMDiffSection.toLp 2 μ s) :=
+  exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection h hpos hB hP hE
+    LinearMap.id Λ fun k _ ↦ ⟨u k, rfl⟩
+
+end SmoothKernel
 
 variable (hker : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
     hm).ker = ⊥)
