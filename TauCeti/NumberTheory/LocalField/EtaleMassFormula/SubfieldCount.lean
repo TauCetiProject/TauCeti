@@ -286,12 +286,9 @@ private def subtypeEquivSubtypeUnramifiedExtension {f : ℕ} (hf : f ≠ 0) (e :
         (∀ x : unramifiedExtension K (SeparableClosure K) f,
           algebraMap (unramifiedExtension K (SeparableClosure K) f) (SeparableClosure K) x ∈ L) ∧
           Module.finrank K L = f * e ∧ L.inertiaDegree = f} :=
-  Equiv.subtypeEquivRight fun L ↦ ⟨fun h ↦ ⟨fun x ↦ by
-    have : Module.Finite K L := by
-      by_contra h'
-      rw [← inertiaDegree_eq_zero_iff] at h'
-      omega
-    exact L.unramifiedExtension_inertiaDegree_le (h.2 ▸ x.property), h⟩, And.right⟩
+  Equiv.subtypeEquivRight fun L ↦
+    ⟨fun h ↦ ⟨fun x ↦ L.unramifiedExtension_le_of_inertiaDegree_eq hf h.2 x.property, h⟩,
+      And.right⟩
 
 /-- **The subfield count by residue degree** ([Bhargava 2007, §2]): for `f ≥ 1`, the
 subextensions `L` of `SeparableClosure K` of degree `f * e` and residue degree `f` satisfy
@@ -316,34 +313,6 @@ theorem tsum_inertiaDegree_eq {f : ℕ} (hf : f ≠ 0) (e : ℕ) :
   rw [← h]
   exact (subtypeEquivSubtypeUnramifiedExtension hf e).tsum_eq
     (fun L ↦ 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.val.discriminantExponent)
-
-/-- **Finitely many subextensions of a given degree and residue degree**: for `f ≥ 1` and `e`
-nonzero in `K`, `SeparableClosure K` has only finitely many subextensions of degree `f * e` and
-residue degree `f`. They are the totally ramified extensions of degree `e` of the unramified
-extension `K_f` of degree `f`, and `σ_{K_f}(e)` is finite because `e` is nonzero in `K_f`. -/
-theorem finite_setOf_finrank_eq_and_inertiaDegree_eq {f e : ℕ} (hf : f ≠ 0) (he : (e : K) ≠ 0) :
-    {L : IntermediateField K (SeparableClosure K) |
-      Module.finrank K L = f * e ∧ L.inertiaDegree = f}.Finite := by
-  set U := unramifiedExtension K (SeparableClosure K) f
-  let _ := finiteIntermediateFieldValuativeRel K (SeparableClosure K) U
-  let _ := finiteIntermediateFieldTopology K (SeparableClosure K) U
-  have := finiteIntermediateField_isNonarchimedeanLocalField K (SeparableClosure K) U
-  have := finiteIntermediateField_valuativeExtension K (SeparableClosure K) U
-  have : IsUnramified K U := isUnramified_unramifiedExtension
-  have hUr : Module.finrank K U = f := finrank_unramifiedExtension hf
-  have hUf : inertiaDegree K U = f := by rw [IsUnramified.inertiaDegree_eq_finrank, hUr]
-  have heU : (e : U) ≠ 0 := by
-    rwa [← map_natCast (algebraMap K U), map_ne_zero]
-  have : Finite (totallyRamifiedOfDegree U e) :=
-    ((tsum_one_div_natCard_residueField_pow_wildExponent_ne_top_iff_finite heU).1
-      (by rw [tsum_one_div_natCard_residueField_pow_wildExponent]; exact ENNReal.natCast_ne_top e))
-      |>.to_subtype
-  have := isSepClosure_tower_top K U (SeparableClosure K)
-  let Φ := IsSepClosure.equiv U (SeparableClosure U) (SeparableClosure K)
-  rw [← Set.finite_coe_iff]
-  exact Finite.of_equiv _ ((subtypeEquivSubtypeUnramifiedExtension hf e).trans
-    ((Equiv.subtypeEquivRight fun L ↦ by rw [hUr, hUf]).trans
-      (subtypeEquivTotallyRamifiedOfDegree U Φ e))).symm
 
 /-! ### Counting subextensions by their unramified part -/
 
@@ -371,17 +340,35 @@ theorem encard_setOf_finrank_eq_mul_and_inertiaDegree_eq (F : Type*) [Field F] [
     hf ▸ ι.fieldRange_eq_unramifiedExtension
   have := isSepClosure_tower_top K F (SeparableClosure K)
   let Φ := IsSepClosure.equiv F (SeparableClosure F) (SeparableClosure K)
-  refine Set.encard_congr <| (Equiv.subtypeEquivRight fun L ↦ ?_).trans
-    (subtypeEquivTotallyRamifiedOfDegree F Φ e)
-  rw [hf]
-  refine ⟨fun h ↦ ⟨fun x ↦ ?_, h⟩, And.right⟩
-  have : Module.Finite K L := by
-    by_contra h'
-    rw [← inertiaDegree_eq_zero_iff] at h'
-    exact hf0 (h.2.symm.trans h')
-  refine L.unramifiedExtension_inertiaDegree_le ?_
-  rw [h.2, ← hι]
-  exact ⟨x, rfl⟩
+  refine Set.encard_congr <| (subtypeEquivSubtypeUnramifiedExtension hf0 e).trans <|
+    (Equiv.subtypeEquivRight fun L ↦ ?_).trans (subtypeEquivTotallyRamifiedOfDegree F Φ e)
+  rw [hf, ← hι]
+  refine and_congr_left' ⟨fun h x ↦ h ⟨ι x, x, rfl⟩, ?_⟩
+  rintro h ⟨_, x, rfl⟩
+  exact h x
+
+/-- **Finitely many subextensions of a given degree and residue degree**: for `f ≥ 1` and `e`
+nonzero in `K`, `SeparableClosure K` has only finitely many subextensions of degree `f * e` and
+residue degree `f`. They are the totally ramified extensions of degree `e` of the unramified
+extension `K_f` of degree `f`, and `σ_{K_f}(e)` is finite because `e` is nonzero in `K_f`. -/
+theorem finite_setOf_finrank_eq_and_inertiaDegree_eq {f e : ℕ} (hf : f ≠ 0) (he : (e : K) ≠ 0) :
+    {L : IntermediateField K (SeparableClosure K) |
+      Module.finrank K L = f * e ∧ L.inertiaDegree = f}.Finite := by
+  set U := unramifiedExtension K (SeparableClosure K) f
+  let _ := finiteIntermediateFieldValuativeRel K (SeparableClosure K) U
+  let _ := finiteIntermediateFieldTopology K (SeparableClosure K) U
+  have := finiteIntermediateField_isNonarchimedeanLocalField K (SeparableClosure K) U
+  have := finiteIntermediateField_valuativeExtension K (SeparableClosure K) U
+  have : IsUnramified K U := isUnramified_unramifiedExtension
+  have hUr : Module.finrank K U = f := finrank_unramifiedExtension hf
+  have heU : (e : U) ≠ 0 := by
+    rwa [← map_natCast (algebraMap K U), map_ne_zero]
+  have hfin : (totallyRamifiedOfDegree U e).Finite :=
+    (tsum_one_div_natCard_residueField_pow_wildExponent_ne_top_iff_finite heU).1
+      (by rw [tsum_one_div_natCard_residueField_pow_wildExponent]; exact ENNReal.natCast_ne_top e)
+  have h := encard_setOf_finrank_eq_mul_and_inertiaDegree_eq (K := K) U e
+  rw [hUr] at h
+  exact Set.encard_ne_top_iff.1 (h ▸ hfin.encard_lt_top.ne)
 
 /-- **Subextensions of given degree, sorted by residue degree.** For `n ≥ 1`, the number of
 subextensions of `SeparableClosure K` of degree `n` is the sum, over the divisors `f` of `n`, of the
