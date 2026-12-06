@@ -13,14 +13,16 @@ import Mathlib.Topology.MetricSpace.Contracting
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.Exponent
+import TauCeti.MeasureTheory.Function.LpSeminorm.Subsingleton
 
 /-!
 # Meyers' `W^{1,p}` estimates on domains where the Laplace problem is regular
 
 Let `Ω ⊆ ℝⁿ` be open of finite measure, and suppose that the Dirichlet problem for the Laplacian
-is regular in `W^{1,s}_0(Ω)` for some `s ≥ 2`: there is `K` such that every `w ∈ H¹₀(Ω)` solving
-`-Δw = -div G` weakly with `G ∈ Lˢ(Ω; ℝⁿ)` has the gradient of an element of `W^{1,s}_0(Ω)`, with
-`‖∇w‖_s ≤ K ‖G‖_s`. This holds for instance on bounded `C¹` domains, for every finite `s`
+is regular in `W^{1,s}_0(Ω)` for some `s ≥ 2` (`TauCeti.PDE.LaplaceRegular`): there is `K` such
+that every `w ∈ H¹₀(Ω)` solving `-Δw = -div G` weakly with `G ∈ Lˢ(Ω; ℝⁿ)` has the gradient of an
+element of `W^{1,s}_0(Ω)`, with `‖∇w‖_s ≤ K ‖G‖_s`. This holds for instance on bounded `C¹`
+domains, for every finite `s`
 (`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_continuousWithinAt_of_contDiff_graph` with
 `a = 1`, and `TauCeti.W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_diff`).
 Let `a` be measurable and uniformly elliptic on `Ω` with constants `λ, Λ`,
@@ -30,23 +32,25 @@ not necessarily symmetric. This file proves Meyers' Theorem 1 in this setting: f
 `(2 K) ^ θ √(1 - (λ / Λ)²) < 1`,
 
 and their conjugates `p`, the Dirichlet problem for `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` is well posed in
-`W^{1,p}_0(Ω)` and in `W^{1,q}`, with `‖∇u‖ ≤ C ‖F‖` for the explicit constant
+`W^{1,p}_0(Ω)`, with `‖∇u‖_p ≤ C ‖F‖_p`, and its `H¹₀(Ω)` solution for `F ∈ L^q(Ω; ℝⁿ)` has
+`∇u ∈ L^q(Ω)` with `‖∇u‖_q ≤ C ‖F‖_q`, for the explicit constant
 `C = (λ / Λ²) (2 K) ^ θ / (1 - (2 K) ^ θ √(1 - (λ / Λ)²))`. Since `(2 K) ^ θ → 1` as `θ → 0`, the
 condition holds for all exponents close enough to `2`, and the range shrinks to `{2}` as the
 ellipticity ratio `Λ / λ` tends to infinity.
 
 * **Above `2`.** Every `v ∈ H¹₀(Ω)` with `a(v, w) = ∫_Ω ⟪G, ∇w⟫` for every `w ∈ H¹₀(Ω)` and
   `G ∈ L^q(Ω; ℝⁿ)` has `∇v ∈ L^q(Ω)` and `‖∇v‖_q ≤ C ‖G‖_q`
-  (`TauCeti.PDE.memLp_gradient_and_eLpNorm_le_of_regular_laplacian`). Only the bound
-  `‖∇w‖_s ≤ K ‖G‖_s` on the Laplace solutions is needed here.
+  (`TauCeti.PDE.memLp_gradient_and_eLpNorm_le_of_laplaceGradientBound`). Only the bound
+  `‖∇w‖_s ≤ K ‖G‖_s` on the Laplace solutions is needed here
+  (`TauCeti.PDE.LaplaceGradientBound`).
 * **The test functions.** Every `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)` has the gradient of an element of
   `W^{1,q}_0(Ω)`, so a function solves the equation against all such `v` exactly when it solves it
-  against `W^{1,q}_0(Ω)` (`TauCeti.PDE.forall_energyFormIntegral_eq_iff_of_regular_laplacian`).
+  against `W^{1,q}_0(Ω)` (`TauCeti.PDE.forall_energyFormIntegral_eq_iff_of_laplaceRegular`).
 * **Below `2`.** Every `u ∈ W^{1,p}_0(Ω)` with `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every
   `v ∈ W^{1,q}_0(Ω)` has `‖∇u‖_p ≤ C ‖F‖_p`
-  (`TauCeti.PDE.eLpNorm_gradient_le_of_regular_laplacian`), and for every `F ∈ Lᵖ(Ω; ℝⁿ)` there is
+  (`TauCeti.PDE.eLpNorm_gradient_le_of_laplaceRegular`), and for every `F ∈ Lᵖ(Ω; ℝⁿ)` there is
   exactly one such `u`
-  (`TauCeti.PDE.existsUnique_forall_energyFormIntegral_eq_divergence_of_regular_laplacian`).
+  (`TauCeti.PDE.existsUnique_forall_energyFormIntegral_eq_divergence_of_laplaceRegular`).
 
 ## The argument
 
@@ -91,6 +95,55 @@ namespace TauCeti.PDE
 
 variable {ι : Type*} [Fintype ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
   {Omega : Opens (EuclideanSpace ℝ ι)}
+
+/-! ### Regularity of the Laplace problem -/
+
+variable (mu Omega) in
+/-- **The `Lˢ` gradient bound for the Laplace problem on `Ω`,** with constant `K`: whenever
+`w ∈ H¹₀(Ω)` solves `-Δw = -div G` weakly, that is `∫_Ω ⟪∇w, ∇v⟫ = ∫_Ω ⟪G, ∇v⟫` for every
+`v ∈ H¹₀(Ω)`, with `G ∈ Lˢ(Ω; ℝⁿ)`, then `‖∇w‖_s ≤ K ‖G‖_s`. -/
+def LaplaceGradientBound (s : ℝ≥0∞) (K : ℝ≥0) : Prop :=
+  ∀ (w : W1p0 mu Omega 2) (G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι),
+    MemLp G s (mu.restrict Omega) →
+    (∀ v : W1p0 mu Omega 2, ∫ x in Omega,
+        ⟪W1p.gradient (w : W1p mu Omega 2) x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu =
+      ∫ x in Omega, ⟪G x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu) →
+    eLpNorm (W1p.gradient (w : W1p mu Omega 2)) s (mu.restrict Omega) ≤
+      K * eLpNorm G s (mu.restrict Omega)
+
+variable (mu Omega) in
+/-- **Regularity of the Laplace problem on `Ω` in `W^{1,s}_0(Ω)`,** with constant `K`: whenever
+`w ∈ H¹₀(Ω)` solves `-Δw = -div G` weakly, that is `∫_Ω ⟪∇w, ∇v⟫ = ∫_Ω ⟪G, ∇v⟫` for every
+`v ∈ H¹₀(Ω)`, with `G ∈ Lˢ(Ω; ℝⁿ)`, then `w` has the gradient of an element of `W^{1,s}_0(Ω)` and
+`‖∇w‖_s ≤ K ‖G‖_s`. It implies the gradient bound `TauCeti.PDE.LaplaceGradientBound`
+(`TauCeti.PDE.LaplaceRegular.laplaceGradientBound`). -/
+def LaplaceRegular (s : ℝ≥0∞) [Fact (1 ≤ s)] (K : ℝ≥0) : Prop :=
+  ∀ (w : W1p0 mu Omega 2) (G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι),
+    MemLp G s (mu.restrict Omega) →
+    (∀ v : W1p0 mu Omega 2, ∫ x in Omega,
+        ⟪W1p.gradient (w : W1p mu Omega 2) x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu =
+      ∫ x in Omega, ⟪G x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu) →
+    (∃ w' : W1p0 mu Omega s, W1p.gradient (w' : W1p mu Omega s) =ᵐ[mu.restrict Omega]
+        W1p.gradient (w : W1p mu Omega 2)) ∧
+      eLpNorm (W1p.gradient (w : W1p mu Omega 2)) s (mu.restrict Omega) ≤
+        K * eLpNorm G s (mu.restrict Omega)
+
+/-- Regularity of the Laplace problem in `W^{1,s}_0(Ω)` gives the `Lˢ` gradient bound. -/
+theorem LaplaceRegular.laplaceGradientBound {s : ℝ≥0∞} [Fact (1 ≤ s)] {K : ℝ≥0}
+    (h : LaplaceRegular mu Omega s K) : LaplaceGradientBound mu Omega s K :=
+  fun w G hG hw => (h w G hG hw).2
+
+/-- The exponent `1 / q = (1 - θ) / 2 + θ / s`, for `s ≥ 2` and `0 < θ < 1`, lies in `[2, s]` and
+is finite. -/
+private theorem two_le_and_le_and_ne_top_of_inv_eq {s : ℝ≥0∞} (hs : 2 ≤ s) {θ : ℝ}
+    (hθ : θ ∈ Ioo (0 : ℝ) 1) {q : ℝ≥0∞}
+    (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * 2⁻¹ + ENNReal.ofReal θ * s⁻¹) :
+    2 ≤ q ∧ q ≤ s ∧ q ≠ ∞ := by
+  have hqs := mem_uIcc_of_inv_eq (Ioo_subset_Icc_self hθ) hq
+  exact ⟨le_trans (le_min le_rfl hs) hqs.1, hqs.2.trans (max_le hs le_rfl),
+    fun h => ENNReal.ofNat_ne_top ((eq_top_iff_of_inv_eq hθ hq).1 h).1⟩
+
+/-! ### The projection onto the gradients -/
 
 variable (mu Omega) in
 /-- The closure in `L²(Ω; ℝⁿ)` of the gradients of `H¹₀(Ω)`. -/
@@ -142,11 +195,6 @@ private theorem starProjection_gradientRange_eq {f : Lp (EuclideanSpace ℝ ι) 
 
 variable [DecidableEq ι]
 
-private theorem matrixBilinearForm_one_apply_eq_inner (η ξ : EuclideanSpace ℝ ι) :
-    matrixBilinearForm (1 : Matrix ι ι ℝ) η ξ = ⟪ξ, η⟫_ℝ := by
-  rw [matrixBilinearForm_one_apply, real_inner_comm]
-  exact ((EuclideanSpace.inner_eq_star_dotProduct _ _).trans (dotProduct_comm _ _)).symm
-
 omit [DecidableEq ι] in
 /-- Every `f ∈ L²(Ω; ℝⁿ)` is sent by the projection onto the closure of the gradients to the
 gradient of the `H¹₀(Ω)` solution of `-Δw = -div f`. -/
@@ -174,13 +222,7 @@ omit [DecidableEq ι] in
 closure of the gradients is bounded in the `Lˢ` norm. -/
 private theorem eLpNorm_starProjection_gradientRange_le [Nonempty ι] (hfin : mu Omega ≠ ∞)
     {s : ℝ≥0∞} {K : ℝ≥0}
-    (hLap : ∀ (w : W1p0 mu Omega 2) (G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι),
-      MemLp G s (mu.restrict Omega) →
-      (∀ v : W1p0 mu Omega 2, ∫ x in Omega,
-          ⟪W1p.gradient (w : W1p mu Omega 2) x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu =
-        ∫ x in Omega, ⟪G x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu) →
-      eLpNorm (W1p.gradient (w : W1p mu Omega 2)) s (mu.restrict Omega) ≤
-        K * eLpNorm G s (mu.restrict Omega))
+    (hLap : LaplaceGradientBound mu Omega s K)
     (f : Lp (EuclideanSpace ℝ ι) 2 (mu.restrict Omega)) (hf : MemLp f s (mu.restrict Omega)) :
     eLpNorm ((gradientRange mu Omega).starProjection f) s (mu.restrict Omega) ≤
       K * eLpNorm f s (mu.restrict Omega) := by
@@ -194,13 +236,7 @@ omit [DecidableEq ι] in
 the `L^q` norm, for `1 / q = (1 - θ) / 2 + θ / s`. -/
 private theorem eLpNorm_starProjection_gradientRange_le_rpow [Nonempty ι] (hfin : mu Omega ≠ ∞)
     {s : ℝ≥0∞} (hs : 2 ≤ s) {K : ℝ≥0}
-    (hLap : ∀ (w : W1p0 mu Omega 2) (G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι),
-      MemLp G s (mu.restrict Omega) →
-      (∀ v : W1p0 mu Omega 2, ∫ x in Omega,
-          ⟪W1p.gradient (w : W1p mu Omega 2) x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu =
-        ∫ x in Omega, ⟪G x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu) →
-      eLpNorm (W1p.gradient (w : W1p mu Omega 2)) s (mu.restrict Omega) ≤
-        K * eLpNorm G s (mu.restrict Omega))
+    (hLap : LaplaceGradientBound mu Omega s K)
     {θ : ℝ} (hθ : θ ∈ Ioo (0 : ℝ) 1) {q : ℝ≥0∞}
     (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * 2⁻¹ + ENNReal.ofReal θ * s⁻¹) {κ : ℝ≥0}
     (hκ : (κ : ℝ) = (2 * K) ^ θ)
@@ -216,45 +252,6 @@ private theorem eLpNorm_starProjection_gradientRange_le_rpow [Nonempty ι] (hfin
   rw [ENNReal.coe_nnreal_eq, hκ]
   refine ENNReal.ofReal_le_ofReal (mul_le_of_le_one_left (by positivity) ?_)
   exact Real.rpow_le_one (norm_nonneg _) (Submodule.starProjection_norm_le _) (by linarith [hθ.2])
-
-/-! ### The coefficient operator -/
-
-private theorem inner_toEuclideanCLM_eq_matrixBilinearForm (A : Matrix ι ι ℝ)
-    (η ξ : EuclideanSpace ℝ ι) :
-    ⟪η, Matrix.toEuclideanCLM (𝕜 := ℝ) A ξ⟫_ℝ = matrixBilinearForm A η ξ := by
-  rw [Matrix.inner_toEuclideanCLM, matrixBilinearForm_apply]
-
-/-- **The pointwise contraction.** For a matrix with `λ ‖ξ‖² ≤ a(ξ, ξ)` and form norm at most `Λ`,
-the map `ξ ↦ ξ - (λ / Λ²) a ξ` has norm at most `√(1 - (λ / Λ)²)`. -/
-private theorem norm_sub_smul_toEuclideanCLM_le {A : Matrix ι ι ℝ} {lam Lam : ℝ} (hlam : 0 < lam)
-    (hlamLam : lam ≤ Lam) (hlow : ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ matrixBilinearForm A ξ ξ)
-    (hA : ‖matrixBilinearForm A‖ ≤ Lam) (ξ : EuclideanSpace ℝ ι) :
-    ‖ξ - (lam / Lam ^ 2) • Matrix.toEuclideanCLM (𝕜 := ℝ) A ξ‖ ≤
-      √(1 - (lam / Lam) ^ 2) * ‖ξ‖ := by
-  have hLam : 0 < Lam := hlam.trans_le hlamLam
-  set y := Matrix.toEuclideanCLM (𝕜 := ℝ) A ξ
-  have h1 := hlow ξ
-  rw [← inner_toEuclideanCLM_eq_matrixBilinearForm] at h1
-  have h2 := (norm_toEuclideanCLM_apply_le A ξ).trans
-    (mul_le_mul_of_nonneg_right hA (norm_nonneg ξ))
-  rw [← Real.sqrt_sq (norm_nonneg ξ), ← Real.sqrt_mul (by
-      rw [sub_nonneg, div_pow, div_le_one (by positivity)]
-      exact pow_le_pow_left₀ hlam.le hlamLam 2),
-    ← Real.sqrt_sq (norm_nonneg (ξ - _))]
-  refine Real.sqrt_le_sqrt ?_
-  rw [norm_sub_sq_real, real_inner_smul_right, norm_smul, Real.norm_eq_abs,
-    abs_of_nonneg (by positivity)]
-  have h3 : ‖y‖ ^ 2 ≤ Lam ^ 2 * ‖ξ‖ ^ 2 := by
-    rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) h2 2
-  calc ‖ξ‖ ^ 2 - 2 * (lam / Lam ^ 2 * ⟪ξ, y⟫_ℝ) + (lam / Lam ^ 2 * ‖y‖) ^ 2
-      ≤ ‖ξ‖ ^ 2 - 2 * (lam / Lam ^ 2 * (lam * ‖ξ‖ ^ 2)) +
-          (lam / Lam ^ 2) ^ 2 * (Lam ^ 2 * ‖ξ‖ ^ 2) := by
-        rw [mul_pow]
-        gcongr
-    _ = (1 - (lam / Lam) ^ 2) * ‖ξ‖ ^ 2 := by
-        field_simp
-        ring
-
 
 /-! ### The contraction field -/
 
@@ -366,8 +363,8 @@ private theorem gradient_eq_starProjection_contractField_add
       (memLp_contractField h ha (Lp.memLp g)).coeFn_toLp, Lp.coeFn_smul (lam / Lam ^ 2) (hG.toLp G),
       Lp.coeFn_smul (lam / Lam ^ 2) (hA.toLp _ - hG.toLp G), Lp.coeFn_sub (hA.toLp _) (hG.toLp G),
       hA.coeFn_toLp, hG.coeFn_toLp] with x h1 h2 h3 h4 h5 h6 h7 h8
-    rw [h1, Pi.sub_apply, h2, Pi.sub_apply, h3, h4, Pi.smul_apply, h8, h5, Pi.smul_apply, h6,
-      Pi.sub_apply, h7, h8, contractField, smul_sub]
+    simp only [h1, h2, h3, h4, h5, h6, h7, h8, Pi.sub_apply, Pi.smul_apply]
+    rw [contractField, smul_sub]
     abel
   have hperp : P ((lam / Lam ^ 2) • (hA.toLp _ - hG.toLp G)) = 0 := by
     refine Submodule.eq_starProjection_of_mem_of_inner_eq_zero
@@ -425,7 +422,7 @@ private theorem contractFieldL_apply
     (ha : AEStronglyMeasurable a (mu.restrict Omega))
     (u : Lp (EuclideanSpace ℝ ι) 2 (mu.restrict Omega)) :
     contractFieldL h ha u = (memLp_contractField h ha (Lp.memLp u)).toLp _ :=
-  (rfl)
+  LinearMap.mkContinuous_apply _ _ _ u
 
 omit [mu.IsAddHaarMeasure] in
 private theorem coeFn_contractFieldL
@@ -456,7 +453,7 @@ private theorem eLpNorm_apply_contractFieldL_le
       eLpNorm (T f) q (mu.restrict Omega) ≤ κ * eLpNorm f q (mu.restrict Omega))
     (f : Lp (EuclideanSpace ℝ ι) 2 (mu.restrict Omega)) (hf : MemLp f q (mu.restrict Omega)) :
     eLpNorm (T (contractFieldL h ha f)) q (mu.restrict Omega) ≤
-      (κ * ⟨√(1 - (lam / Lam) ^ 2), Real.sqrt_nonneg _⟩ : ℝ≥0) *
+      ↑(κ * (√(1 - (lam / Lam) ^ 2)).toNNReal) *
         eLpNorm f q (mu.restrict Omega) := by
   have hM := eLpNorm_contractField_le (lam := lam) (Lam := Lam) h ha hf.aestronglyMeasurable q
   rw [← eLpNorm_congr_ae (coeFn_contractFieldL h ha f)] at hM
@@ -464,10 +461,7 @@ private theorem eLpNorm_apply_contractFieldL_le
   calc (κ : ℝ≥0∞) * eLpNorm (contractFieldL h ha f) q (mu.restrict Omega)
       ≤ κ * (ENNReal.ofReal √(1 - (lam / Lam) ^ 2) * eLpNorm f q (mu.restrict Omega)) := by
         gcongr
-    _ = _ := by
-      -- The two proofs of `0 ≤ √(1 - (λ / Λ)²)` agree by proof irrelevance.
-      rw [ENNReal.ofReal_eq_coe_nnreal (Real.sqrt_nonneg _), ← mul_assoc, ← ENNReal.coe_mul]
-      rfl
+    _ = _ := by rw [ENNReal.coe_mul, mul_assoc, ENNReal.ofReal]
 
 omit [mu.IsAddHaarMeasure] in
 /-- For an `L²` contraction `T`, the equation `g = T (M g) + c` has at most one solution in `L²`:
@@ -519,13 +513,13 @@ private theorem memLp_and_eLpNorm_le_of_eq_apply_contractFieldL_add
   have hμ : IsFiniteMeasure (mu.restrict (Omega : Set (EuclideanSpace ℝ ι))) :=
     isFiniteMeasure_restrict.2 hfin
   -- The contraction `u ↦ A u + c` on `L^q`, for `A = T ∘ M` read on `L^q`, and its fixed point.
-  set Kq : ℝ≥0 := κ * ⟨√(1 - (lam / Lam) ^ 2), Real.sqrt_nonneg _⟩ with hKqdef
+  set Kq : ℝ≥0 := κ * (√(1 - (lam / Lam) ^ 2)).toNNReal with hKqdef
   have hA := eLpNorm_apply_contractFieldL_le h ha hTq
   let Aq := (T ∘L contractFieldL h ha).restrictExponent hq2 hA
   let Φ : Lp (EuclideanSpace ℝ ι) q (mu.restrict Omega) →
       Lp (EuclideanSpace ℝ ι) q (mu.restrict Omega) := fun u => Aq u + hc.toLp c
-  have hKq : (Kq : ℝ) = κ * √(1 - (lam / Lam) ^ 2) :=
-    hKqdef ▸ (NNReal.coe_mul _ _).trans (congrArg _ (NNReal.coe_mk _ _))
+  have hKq : (Kq : ℝ) = κ * √(1 - (lam / Lam) ^ 2) := by
+    rw [hKqdef, NNReal.coe_mul, Real.coe_toNNReal _ (Real.sqrt_nonneg _)]
   have hΦ : ContractingWith Kq Φ := by
     refine ⟨by rw [← NNReal.coe_lt_coe, hKq]; exact hκ, LipschitzWith.of_dist_le_mul fun u u' => ?_⟩
     rw [dist_eq_norm, dist_eq_norm, add_sub_add_right_eq_sub, ← map_sub]
@@ -558,35 +552,21 @@ end Field
 
 /-! ### Meyers' estimate above `2` -/
 
-omit [DecidableEq ι] [mu.IsAddHaarMeasure] in
-/-- In dimension zero every vector field vanishes, so the estimates are trivial there. -/
-private theorem eLpNorm_eq_zero_of_isEmpty [IsEmpty ι] {ν : Measure (EuclideanSpace ℝ ι)}
-    (f : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) (r : ℝ≥0∞) : eLpNorm f r ν = 0 := by
-  have : Subsingleton (EuclideanSpace ℝ ι) := (EuclideanSpace.equiv ι ℝ).toEquiv.subsingleton
-  rw [show f = 0 from funext fun _ => Subsingleton.elim _ _, eLpNorm_zero]
-
 /-- **Meyers' global estimate above `2` on a domain where the Laplace problem is regular.** Let
-`Ω` have finite measure and suppose that the Dirichlet problem for the Laplacian is regular in
-`W^{1,s}` for some `s ≥ 2`, with constant `K`: whenever `w ∈ H¹₀(Ω)` solves `-Δw = -div G` weakly,
-`∫_Ω ⟪∇w, ∇v⟫ = ∫_Ω ⟪G, ∇v⟫` for every `v ∈ H¹₀(Ω)`, with `G ∈ Lˢ(Ω; ℝⁿ)`, then
-`‖∇w‖_s ≤ K ‖G‖_s`. Let `a` be measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, not
-necessarily symmetric, let `0 < θ < 1` and `1 / q = (1 - θ) / 2 + θ / s`, and suppose that
-`(2 K) ^ θ √(1 - (λ / Λ)²) < 1`. Then every `v ∈ H¹₀(Ω)` with `a(v, w) = ∫_Ω ⟪G, ∇w⟫` for every
-`w ∈ H¹₀(Ω)` and `G ∈ L^q(Ω; ℝⁿ)` has `∇v ∈ L^q(Ω)`, with
+`Ω` have finite measure and suppose that the Laplace problem on `Ω` has the `Lˢ` gradient bound
+`‖∇w‖_s ≤ K ‖G‖_s` for some `s ≥ 2` (`TauCeti.PDE.LaplaceGradientBound`). Let `a` be measurable
+and uniformly elliptic on `Ω` with constants `λ, Λ`, not necessarily symmetric, let `0 < θ < 1`
+and `1 / q = (1 - θ) / 2 + θ / s`, and suppose that `(2 K) ^ θ √(1 - (λ / Λ)²) < 1`. Then every
+`v ∈ H¹₀(Ω)` with `a(v, w) = ∫_Ω ⟪G, ∇w⟫` for every `w ∈ H¹₀(Ω)` and `G ∈ L^q(Ω; ℝⁿ)` has
+`∇v ∈ L^q(Ω)`, with
 
 `‖∇v‖_q ≤ (λ / Λ²) (2 K) ^ θ / (1 - (2 K) ^ θ √(1 - (λ / Λ)²)) ‖G‖_q`.
 
 The smallness condition holds for every `θ` close enough to `0`, that is for every `q > 2` close
 enough to `2`, and the admissible range shrinks to `q = 2` as `Λ / λ → ∞`. -/
-theorem memLp_gradient_and_eLpNorm_le_of_regular_laplacian (hfin : mu Omega ≠ ∞) {s : ℝ≥0∞}
+theorem memLp_gradient_and_eLpNorm_le_of_laplaceGradientBound (hfin : mu Omega ≠ ∞) {s : ℝ≥0∞}
     (hs : 2 ≤ s) {K : ℝ≥0}
-    (hLap : ∀ (w : W1p0 mu Omega 2) (G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι),
-      MemLp G s (mu.restrict Omega) →
-      (∀ v : W1p0 mu Omega 2, ∫ x in Omega,
-          ⟪W1p.gradient (w : W1p mu Omega 2) x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu =
-        ∫ x in Omega, ⟪G x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu) →
-      eLpNorm (W1p.gradient (w : W1p mu Omega 2)) s (mu.restrict Omega) ≤
-        K * eLpNorm G s (mu.restrict Omega))
+    (hLap : LaplaceGradientBound mu Omega s K)
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega)) {θ : ℝ} (hθ : θ ∈ Ioo (0 : ℝ) 1)
@@ -600,10 +580,10 @@ theorem memLp_gradient_and_eLpNorm_le_of_regular_laplacian (hfin : mu Omega ≠ 
         ENNReal.ofReal (lam / Lam ^ 2 * (2 * K) ^ θ /
           (1 - (2 * K) ^ θ * √(1 - (lam / Lam) ^ 2))) * eLpNorm G q (mu.restrict Omega) := by
   rcases isEmpty_or_nonempty ι with hι | hι
-  · simp only [MemLp, eLpNorm_eq_zero_of_isEmpty, ENNReal.zero_lt_top, zero_le, and_self]
+  · simp only [MemLp, eLpNorm_of_subsingleton_codomain, ENNReal.zero_lt_top, zero_le, and_self]
   have hμ : IsFiniteMeasure (mu.restrict (Omega : Set (EuclideanSpace ℝ ι))) :=
     isFiniteMeasure_restrict.2 hfin
-  have hq2 : 2 ≤ q := le_trans (le_min le_rfl hs) (mem_uIcc_of_inv_eq (Ioo_subset_Icc_self hθ) hq).1
+  have hq2 : 2 ≤ q := (two_le_and_le_and_ne_top_of_inv_eq hs hθ hq).1
   have hG2 : MemLp G 2 (mu.restrict Omega) := hG.mono_exponent hq2
   set P := (gradientRange mu Omega).starProjection
   -- By interpolation, `P` is bounded by `κ = (2 K) ^ θ` in the `L^q` norm.
@@ -647,18 +627,12 @@ theorem memLp_gradient_and_eLpNorm_le_of_regular_laplacian (hfin : mu Omega ≠ 
 /-! ### Meyers' estimate below `2` -/
 
 /-- **The estimate below `2` against `H¹₀(Ω)` test functions.** Under the hypotheses of
-`TauCeti.PDE.memLp_gradient_and_eLpNorm_le_of_regular_laplacian`, every `u ∈ W^{1,p}_0(Ω)` with
+`TauCeti.PDE.memLp_gradient_and_eLpNorm_le_of_laplaceGradientBound`, every `u ∈ W^{1,p}_0(Ω)` with
 `∫_Ω ⟪∇v, a ∇u⟫ = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)` satisfies Meyers'
 estimate, by duality from the estimate above `2` for the transposed coefficients. -/
-private theorem eLpNorm_gradient_le_of_regular_laplacian_of_forall_memLp_gradient
+private theorem eLpNorm_gradient_le_of_laplaceGradientBound_of_forall_memLp_gradient
     (hfin : mu Omega ≠ ∞) {s : ℝ≥0∞} (hs : 2 ≤ s) {K : ℝ≥0}
-    (hLap : ∀ (w : W1p0 mu Omega 2) (G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι),
-      MemLp G s (mu.restrict Omega) →
-      (∀ v : W1p0 mu Omega 2, ∫ x in Omega,
-          ⟪W1p.gradient (w : W1p mu Omega 2) x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu =
-        ∫ x in Omega, ⟪G x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu) →
-      eLpNorm (W1p.gradient (w : W1p mu Omega 2)) s (mu.restrict Omega) ≤
-        K * eLpNorm G s (mu.restrict Omega))
+    (hLap : LaplaceGradientBound mu Omega s K)
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega)) {θ : ℝ} (hθ : θ ∈ Ioo (0 : ℝ) 1)
@@ -675,7 +649,7 @@ private theorem eLpNorm_gradient_le_of_regular_laplacian_of_forall_memLp_gradien
       ENNReal.ofReal (lam / Lam ^ 2 * (2 * K) ^ θ /
         (1 - (2 * K) ^ θ * √(1 - (lam / Lam) ^ 2))) * eLpNorm F p (mu.restrict Omega) := by
   rcases isEmpty_or_nonempty ι with hι | hι
-  · simp only [eLpNorm_eq_zero_of_isEmpty, zero_le]
+  · simp only [eLpNorm_of_subsingleton_codomain, zero_le]
   refine eLpNorm_gradient_le_of_forall_eLpNorm_gradient_le_transpose h ha hfin
     (fun v g _ hgq hv => ?_) hu
   -- The adjoint problem `-∂ⱼ(aⁱʲ ∂ᵢv) = ∂ᵢgⁱ` is the problem for `aᵀ` with datum `-g`.
@@ -683,28 +657,9 @@ private theorem eLpNorm_gradient_le_of_regular_laplacian_of_forall_memLp_gradien
       (w : W1p mu Omega 2) =
         ∫ x in Omega, ⟪(-g) x, W1p.gradient (w : W1p mu Omega 2) x⟫_ℝ ∂mu := by
     simp only [hv w, Pi.neg_apply, inner_neg_left, integral_neg]
-  have h' := memLp_gradient_and_eLpNorm_le_of_regular_laplacian hfin hs hLap h.transpose
+  have h' := memLp_gradient_and_eLpNorm_le_of_laplaceGradientBound hfin hs hLap h.transpose
     (continuous_id.matrix_transpose.comp_aestronglyMeasurable ha) hθ hq hsmall hgq.neg hv'
   rwa [eLpNorm_neg] at h'
-
-omit [DecidableEq ι] in
-/-- The gradients of `W^{1,q}_0(Ω)` form a closed subspace of `L^q(Ω; ℝⁿ)` when `Ω` has finite
-measure: by the Poincaré inequality, gradients converging in `L^q` come from functions converging
-in `W^{1,q}_0(Ω)`. -/
-private theorem isClosed_gradient_w1p0Submodule [Nonempty ι] (hfin : mu Omega ≠ ∞) {q : ℝ≥0∞}
-    [Fact (1 ≤ q)] (hq : q ≠ ∞) :
-    IsClosed ((((w1p0Submodule mu Omega q).toSubmodule.map
-      (W1p.gradient (mu := mu) (Omega := Omega) (p := q)).toLinearMap :
-        Submodule ℝ (Lp (EuclideanSpace ℝ ι) q (mu.restrict Omega)))) :
-          Set (Lp (EuclideanSpace ℝ ι) q (mu.restrict Omega))) := by
-  refine isClosed_of_closure_subset fun g hg => ?_
-  obtain ⟨g', hg', hlim⟩ := mem_closure_iff_seq_limit.1 hg
-  choose u hu hug using hg'
-  simp only [ContinuousLinearMap.coe_coe] at hug
-  obtain ⟨v, hv, hlimv⟩ := W1p.exists_mem_w1p0Submodule_tendsto_of_cauchySeq_gradient hq hfin hu
-    (by simpa only [hug] using hlim.cauchySeq)
-  refine ⟨v, hv, tendsto_nhds_unique ((W1p.gradient.continuous.tendsto v).comp hlimv) ?_⟩
-  simpa only [Function.comp_def, hug] using hlim
 
 omit [DecidableEq ι] in
 /-- **The projection lands in the gradients of `W^{1,q}_0(Ω)`.** Suppose that the `H¹₀(Ω)`
@@ -716,15 +671,7 @@ measure, which lie in `Lˢ ⊆ L^q`, and passes to `L^q` limits: the projection 
 and the gradients of `W^{1,q}_0(Ω)` are closed. -/
 private theorem exists_gradient_ae_eq_starProjection_gradientRange [Nonempty ι]
     (hfin : mu Omega ≠ ∞) {s : ℝ≥0∞} [Fact (1 ≤ s)] (hs : 2 ≤ s) {K : ℝ≥0}
-    (hLap : ∀ (w : W1p0 mu Omega 2) (G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι),
-      MemLp G s (mu.restrict Omega) →
-      (∀ v : W1p0 mu Omega 2, ∫ x in Omega,
-          ⟪W1p.gradient (w : W1p mu Omega 2) x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu =
-        ∫ x in Omega, ⟪G x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu) →
-      (∃ w' : W1p0 mu Omega s, W1p.gradient (w' : W1p mu Omega s) =ᵐ[mu.restrict Omega]
-          W1p.gradient (w : W1p mu Omega 2)) ∧
-        eLpNorm (W1p.gradient (w : W1p mu Omega 2)) s (mu.restrict Omega) ≤
-          K * eLpNorm G s (mu.restrict Omega))
+    (hLap : LaplaceRegular mu Omega s K)
     {θ : ℝ} (hθ : θ ∈ Ioo (0 : ℝ) 1) {q : ℝ≥0∞} [Fact (1 ≤ q)]
     (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * 2⁻¹ + ENNReal.ofReal θ * s⁻¹)
     (f : Lp (EuclideanSpace ℝ ι) 2 (mu.restrict Omega)) (hf : MemLp f q (mu.restrict Omega)) :
@@ -732,15 +679,10 @@ private theorem exists_gradient_ae_eq_starProjection_gradientRange [Nonempty ι]
       (gradientRange mu Omega).starProjection f := by
   have hμ : IsFiniteMeasure (mu.restrict (Omega : Set (EuclideanSpace ℝ ι))) :=
     isFiniteMeasure_restrict.2 hfin
-  have hqs := mem_uIcc_of_inv_eq (Ioo_subset_Icc_self hθ) hq
-  have hq2 : 2 ≤ q := le_trans (le_min le_rfl hs) hqs.1
-  have hqs' : q ≤ s := hqs.2.trans (max_le hs le_rfl)
-  have hqtop : q ≠ ∞ := by
-    refine ENNReal.inv_ne_zero.1 (hq ▸ (lt_of_lt_of_le ?_ le_self_add).ne')
-    exact ENNReal.mul_pos (ENNReal.ofReal_pos.2 (by linarith [hθ.2])).ne' (by simp)
+  obtain ⟨hq2, hqs', hqtop⟩ := two_le_and_le_and_ne_top_of_inv_eq hs hθ hq
   set P := (gradientRange mu Omega).starProjection
   have hPq := eLpNorm_starProjection_gradientRange_le_rpow hfin hs
-    (fun w G hG hw => (hLap w G hG hw).2) hθ hq (κ := ⟨(2 * K) ^ θ, by positivity⟩)
+    hLap.laplaceGradientBound hθ hq (κ := ⟨(2 * K) ^ θ, by positivity⟩)
     (NNReal.coe_mk _ _)
   set V := (w1p0Submodule mu Omega q).toSubmodule.map
     (W1p.gradient (mu := mu) (Omega := Omega) (p := q)).toLinearMap
@@ -748,7 +690,7 @@ private theorem exists_gradient_ae_eq_starProjection_gradientRange [Nonempty ι]
   have key : ∀ g, P.restrictExponent hq2 hPq g ∈ V := by
     refine Lp.induction hqtop (fun g => P.restrictExponent hq2 hPq g ∈ V) (fun c t ht hμt => ?_)
       (fun g g' _ _ _ hg hg' => by rw [map_add]; exact V.add_mem hg hg')
-      ((isClosed_gradient_w1p0Submodule hfin hqtop).preimage (ContinuousLinearMap.continuous _))
+      ((W1p.isClosed_gradient_w1p0Submodule hqtop hfin).preimage (ContinuousLinearMap.continuous _))
     -- For an indicator datum the Laplace solution lies in `W^{1,s}_0(Ω) ⊆ W^{1,q}_0(Ω)`.
     obtain ⟨w, hw, hPw⟩ := exists_starProjection_gradientRange_eq hfin
       (indicatorConstLp 2 ht hμt.ne c)
@@ -765,37 +707,26 @@ private theorem exists_gradient_ae_eq_starProjection_gradientRange [Nonempty ι]
   obtain ⟨w, hw, hwP⟩ := key (hf.toLp f)
   rw [ContinuousLinearMap.coe_coe] at hwP
   refine ⟨⟨w, hw⟩, ?_⟩
-  change ⇑(W1p.gradient w) =ᵐ[mu.restrict Omega] _
-  rw [hwP]
+  rw [Subtype.coe_mk, hwP]
   exact (P.coeFn_restrictExponent_ae_eq hq2 hPq f _ hf.coeFn_toLp.symm).symm
 
 
 omit [DecidableEq ι] in
 /-- **The `W^{1,q}_0(Ω)` test class on a domain where the Laplace problem is regular.** Let `Ω`
 have finite measure, and suppose that the Dirichlet problem for the Laplacian is regular in
-`W^{1,s}_0(Ω)` for some `s ≥ 2`, with constant `K`: whenever `w ∈ H¹₀(Ω)` solves `-Δw = -div G`
-weakly with `G ∈ Lˢ(Ω; ℝⁿ)`, `w` has the gradient of an element of `W^{1,s}_0(Ω)` and
-`‖∇w‖_s ≤ K ‖G‖_s`. Let `0 < θ < 1` and `1 / q = (1 - θ) / 2 + θ / s`. A function `u ∈ W^{1,p}(Ω)`
-satisfies `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)` exactly when it satisfies
-`∫_Ω ⟪∇v, a ∇u⟫ = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)`: every such `v` has the
-gradient of an element of `W^{1,q}_0(Ω)`, by interpolation between `L²` and `Lˢ`.
+`W^{1,s}_0(Ω)` for some `s ≥ 2`, with constant `K` (`TauCeti.PDE.LaplaceRegular`). Let
+`0 < θ < 1` and `1 / q = (1 - θ) / 2 + θ / s`. A function `u ∈ W^{1,p}(Ω)` satisfies
+`a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)` exactly when it satisfies
+`∫_Ω ⟪∇v, a ∇u⟫ = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)`.
 
 Regularity of the Laplace problem in `W^{1,s}_0(Ω)`, rather than only the bound on `∇w`, is needed
 here. On the punctured disc `B(0, 1) \ {0}` of `ℝ²`, `H¹₀(Ω)` is `H¹₀` of the disc, so the bound
 on `∇w` holds; but a smooth function compactly supported in `B(0, 1)` with value `1` at `0` lies
 in `H¹₀(Ω)` with `∇v ∈ L^q` for every `q`, and not in `W^{1,q}_0(Ω)` for `q > 2`, and the two test
 classes differ. -/
-theorem forall_energyFormIntegral_eq_iff_of_regular_laplacian [Nonempty ι] (hfin : mu Omega ≠ ∞)
+theorem forall_energyFormIntegral_eq_iff_of_laplaceRegular [Nonempty ι] (hfin : mu Omega ≠ ∞)
     {s : ℝ≥0∞} [Fact (1 ≤ s)] (hs : 2 ≤ s) {K : ℝ≥0}
-    (hLap : ∀ (w : W1p0 mu Omega 2) (G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι),
-      MemLp G s (mu.restrict Omega) →
-      (∀ v : W1p0 mu Omega 2, ∫ x in Omega,
-          ⟪W1p.gradient (w : W1p mu Omega 2) x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu =
-        ∫ x in Omega, ⟪G x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu) →
-      (∃ w' : W1p0 mu Omega s, W1p.gradient (w' : W1p mu Omega s) =ᵐ[mu.restrict Omega]
-          W1p.gradient (w : W1p mu Omega 2)) ∧
-        eLpNorm (W1p.gradient (w : W1p mu Omega 2)) s (mu.restrict Omega) ≤
-          K * eLpNorm G s (mu.restrict Omega))
+    (hLap : LaplaceRegular mu Omega s K)
     {θ : ℝ} (hθ : θ ∈ Ioo (0 : ℝ) 1) {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
     (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * 2⁻¹ + ENNReal.ofReal θ * s⁻¹)
     (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ) (F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι)
@@ -806,63 +737,30 @@ theorem forall_energyFormIntegral_eq_iff_of_regular_laplacian [Nonempty ι] (hfi
       ∀ v : W1p0 mu Omega 2, MemLp (W1p.gradient (v : W1p mu Omega 2)) q (mu.restrict Omega) →
         ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient (v : W1p mu Omega 2) x)
           (W1p.gradient u x) ∂mu =
-            -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu := by
-  have hμ : IsFiniteMeasure (mu.restrict (Omega : Set (EuclideanSpace ℝ ι))) :=
-    isFiniteMeasure_restrict.2 hfin
-  have hq2 : 2 ≤ q := le_trans (le_min le_rfl hs) (mem_uIcc_of_inv_eq (Ioo_subset_Icc_self hθ) hq).1
-  -- Two test functions with the same gradient give the same equation.
-  have key {r t : ℝ≥0∞} [Fact (1 ≤ r)] [Fact (1 ≤ t)] (v : W1p mu Omega r) (w : W1p mu Omega t)
-      (hvw : W1p.gradient v =ᵐ[mu.restrict Omega] W1p.gradient w)
-      (hw : ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient w x) (W1p.gradient u x) ∂mu =
-        -∫ x in Omega, ⟪F x, W1p.gradient w x⟫_ℝ ∂mu) :
-      ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient v x) (W1p.gradient u x) ∂mu =
-        -∫ x in Omega, ⟪F x, W1p.gradient v x⟫_ℝ ∂mu := by
-    have h1 : ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient v x) (W1p.gradient u x) ∂mu =
-        ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient w x) (W1p.gradient u x) ∂mu :=
-      integral_congr_ae (hvw.mono fun x hx => by simp only [hx])
-    have h2 : ∫ x in Omega, ⟪F x, W1p.gradient v x⟫_ℝ ∂mu =
-        ∫ x in Omega, ⟪F x, W1p.gradient w x⟫_ℝ ∂mu :=
-      integral_congr_ae (hvw.mono fun x hx => by simp only [hx])
-    rw [h1, h2, hw]
-  simp only [energyFormIntegral_jetField_eq_setIntegral]
-  refine ⟨fun hu v hvq => ?_, fun hu v => ?_⟩
-  · -- `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)` has the gradient `P ∇v` of an element of `W^{1,q}_0(Ω)`.
-    obtain ⟨w, hw⟩ := exists_gradient_ae_eq_starProjection_gradientRange hfin hs hLap hθ hq _ hvq
-    rw [Submodule.starProjection_eq_self_iff.2 (gradient_mem_gradientRange v)] at hw
-    exact key _ _ hw.symm (hu w)
-  · -- `v ∈ W^{1,q}_0(Ω)` lies in `H¹₀(Ω)`, with the same gradient.
-    have hv2 := hu ⟨_, W1p.ofExponentLE_mem_w1p0Submodule hq2 v.property⟩
-      (by rw [W1p.coeFn_gradient_ofExponentLE]; exact Lp.memLp _)
-    exact key _ (W1p.ofExponentLE hq2 (v : W1p mu Omega q))
-      (by rw [W1p.coeFn_gradient_ofExponentLE]) hv2
+            -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu :=
+  forall_energyFormIntegral_eq_iff_of_forall_exists_gradient_ae_eq hfin
+    (two_le_and_le_and_ne_top_of_inv_eq hs hθ hq).1 (fun v hvq => by
+      -- `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)` has the gradient `P ∇v` of an element of `W^{1,q}_0(Ω)`,
+      -- by interpolation between `L²` and `Lˢ`.
+      obtain ⟨w, hw⟩ := exists_gradient_ae_eq_starProjection_gradientRange hfin hs hLap hθ hq _ hvq
+      rw [Submodule.starProjection_eq_self_iff.2 (gradient_mem_gradientRange v)] at hw
+      exact ⟨w, hw⟩) a F u
 
 /-- **Meyers' global estimate below `2` on a domain where the Laplace problem is regular.** Let
 `Ω` have finite measure, and suppose that the Dirichlet problem for the Laplacian is regular in
-`W^{1,s}_0(Ω)` for some `s ≥ 2`, with constant `K`: whenever `w ∈ H¹₀(Ω)` solves `-Δw = -div G`
-weakly with `G ∈ Lˢ(Ω; ℝⁿ)`, `w` has the gradient of an element of `W^{1,s}_0(Ω)` and
-`‖∇w‖_s ≤ K ‖G‖_s`. Let `a` be measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, not
-necessarily symmetric, let `0 < θ < 1`, `1 / q = (1 - θ) / 2 + θ / s`, let `p` be the conjugate
-exponent of `q`, and suppose that `(2 K) ^ θ √(1 - (λ / Λ)²) < 1`. Then every `u ∈ W^{1,p}_0(Ω)`
+`W^{1,s}_0(Ω)` for some `s ≥ 2`, with constant `K` (`TauCeti.PDE.LaplaceRegular`). Let `a` be
+measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, not necessarily symmetric, let
+`0 < θ < 1`, `1 / q = (1 - θ) / 2 + θ / s`, let `p` be the conjugate exponent of `q`, and suppose
+that `(2 K) ^ θ √(1 - (λ / Λ)²) < 1`. Then every `u ∈ W^{1,p}_0(Ω)`
 solving `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in the sense that `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every
 `v ∈ W^{1,q}_0(Ω)` satisfies
 
 `‖∇u‖_p ≤ (λ / Λ²) (2 K) ^ θ / (1 - (2 K) ^ θ √(1 - (λ / Λ)²)) ‖F‖_p`.
 
-This is the a priori estimate of the `W^{1,p}` theory of the Dirichlet problem below `2`, by
-duality from the estimate above `2` for the transposed coefficients
-(`TauCeti.PDE.memLp_gradient_and_eLpNorm_le_of_regular_laplacian`), with the test class of
-`TauCeti.PDE.forall_energyFormIntegral_eq_iff_of_regular_laplacian`. -/
-theorem eLpNorm_gradient_le_of_regular_laplacian (hfin : mu Omega ≠ ∞) {s : ℝ≥0∞} [Fact (1 ≤ s)]
+This is the a priori estimate of the `W^{1,p}` theory of the Dirichlet problem below `2`. -/
+theorem eLpNorm_gradient_le_of_laplaceRegular (hfin : mu Omega ≠ ∞) {s : ℝ≥0∞} [Fact (1 ≤ s)]
     (hs : 2 ≤ s) {K : ℝ≥0}
-    (hLap : ∀ (w : W1p0 mu Omega 2) (G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι),
-      MemLp G s (mu.restrict Omega) →
-      (∀ v : W1p0 mu Omega 2, ∫ x in Omega,
-          ⟪W1p.gradient (w : W1p mu Omega 2) x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu =
-        ∫ x in Omega, ⟪G x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu) →
-      (∃ w' : W1p0 mu Omega s, W1p.gradient (w' : W1p mu Omega s) =ᵐ[mu.restrict Omega]
-          W1p.gradient (w : W1p mu Omega 2)) ∧
-        eLpNorm (W1p.gradient (w : W1p mu Omega 2)) s (mu.restrict Omega) ≤
-          K * eLpNorm G s (mu.restrict Omega))
+    (hLap : LaplaceRegular mu Omega s K)
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega)) {θ : ℝ} (hθ : θ ∈ Ioo (0 : ℝ) 1)
@@ -877,28 +775,22 @@ theorem eLpNorm_gradient_le_of_regular_laplacian (hfin : mu Omega ≠ ∞) {s : 
       ENNReal.ofReal (lam / Lam ^ 2 * (2 * K) ^ θ /
         (1 - (2 * K) ^ θ * √(1 - (lam / Lam) ^ 2))) * eLpNorm F p (mu.restrict Omega) := by
   rcases isEmpty_or_nonempty ι with hι | hι
-  · simp only [eLpNorm_eq_zero_of_isEmpty, zero_le]
-  exact eLpNorm_gradient_le_of_regular_laplacian_of_forall_memLp_gradient hfin hs
-    (fun w G hG hw => (hLap w G hG hw).2) h ha hθ hq hsmall
-    ((forall_energyFormIntegral_eq_iff_of_regular_laplacian hfin hs hLap hθ hq a F _).1 hu)
+  · simp only [eLpNorm_of_subsingleton_codomain, zero_le]
+  -- By duality from the estimate above `2` for the transposed coefficients, in the test class of
+  -- `TauCeti.PDE.forall_energyFormIntegral_eq_iff_of_laplaceRegular`.
+  exact eLpNorm_gradient_le_of_laplaceGradientBound_of_forall_memLp_gradient hfin hs
+    hLap.laplaceGradientBound h ha hθ hq hsmall
+    ((forall_energyFormIntegral_eq_iff_of_laplaceRegular hfin hs hLap hθ hq a F _).1 hu)
 
 /-- **The `W^{1,p}` Dirichlet problem below `2` on a domain where the Laplace problem is
-regular.** Under the hypotheses of `TauCeti.PDE.eLpNorm_gradient_le_of_regular_laplacian`, for
+regular.** Under the hypotheses of `TauCeti.PDE.eLpNorm_gradient_le_of_laplaceRegular`, for
 every `F ∈ Lᵖ(Ω; ℝⁿ)`, which need not be square integrable, the Dirichlet problem
 `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in `Ω`, `u = 0` on `∂Ω` has exactly one solution `u ∈ W^{1,p}_0(Ω)` in the
 sense that `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)`; its gradient obeys the estimate
-of `TauCeti.PDE.eLpNorm_gradient_le_of_regular_laplacian`. This is Meyers' Theorem 1 below `2`. -/
-theorem existsUnique_forall_energyFormIntegral_eq_divergence_of_regular_laplacian [Nonempty ι]
+of `TauCeti.PDE.eLpNorm_gradient_le_of_laplaceRegular`. This is Meyers' Theorem 1 below `2`. -/
+theorem existsUnique_forall_energyFormIntegral_eq_divergence_of_laplaceRegular [Nonempty ι]
     (hfin : mu Omega ≠ ∞) {s : ℝ≥0∞} [Fact (1 ≤ s)] (hs : 2 ≤ s) {K : ℝ≥0}
-    (hLap : ∀ (w : W1p0 mu Omega 2) (G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι),
-      MemLp G s (mu.restrict Omega) →
-      (∀ v : W1p0 mu Omega 2, ∫ x in Omega,
-          ⟪W1p.gradient (w : W1p mu Omega 2) x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu =
-        ∫ x in Omega, ⟪G x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu) →
-      (∃ w' : W1p0 mu Omega s, W1p.gradient (w' : W1p mu Omega s) =ᵐ[mu.restrict Omega]
-          W1p.gradient (w : W1p mu Omega 2)) ∧
-        eLpNorm (W1p.gradient (w : W1p mu Omega 2)) s (mu.restrict Omega) ≤
-          K * eLpNorm G s (mu.restrict Omega))
+    (hLap : LaplaceRegular mu Omega s K)
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
     (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ha : AEStronglyMeasurable a (mu.restrict Omega)) {θ : ℝ} (hθ : θ ∈ Ioo (0 : ℝ) 1)
@@ -909,13 +801,12 @@ theorem existsUnique_forall_energyFormIntegral_eq_divergence_of_regular_laplacia
     ∃! u : W1p0 mu Omega p, ∀ v : W1p0 mu Omega q, energyFormIntegral (mu.restrict Omega) a 0 0
         (jetField (u : W1p mu Omega p)) (jetField (v : W1p mu Omega q)) =
       -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega q) x⟫_ℝ ∂mu := by
-  have hq2 : 2 ≤ q := le_trans (le_min le_rfl hs) (mem_uIcc_of_inv_eq (Ioo_subset_Icc_self hθ) hq).1
-  have hLap₀ := fun w G hG hw => (hLap w G hG hw).2
+  have hq2 : 2 ≤ q := (two_le_and_le_and_ne_top_of_inv_eq hs hθ hq).1
   refine (existsUnique_congr fun u =>
-    forall_energyFormIntegral_eq_iff_of_regular_laplacian hfin hs hLap hθ hq a F _).2 ?_
+    forall_energyFormIntegral_eq_iff_of_laplaceRegular hfin hs hLap hθ hq a F _).2 ?_
   exact existsUnique_forall_setIntegral_matrixBilinearForm_eq_of_eLpNorm_gradient_le
     (ENNReal.HolderConjugate.le_two hq2) hfin h ha ENNReal.ofReal_ne_top
-    (fun _ _ hu => eLpNorm_gradient_le_of_regular_laplacian_of_forall_memLp_gradient hfin hs hLap₀
-      h ha hθ hq hsmall hu) hF
+    (fun _ _ hu => eLpNorm_gradient_le_of_laplaceGradientBound_of_forall_memLp_gradient hfin hs
+      hLap.laplaceGradientBound h ha hθ hq hsmall hu) hF
 
 end TauCeti.PDE

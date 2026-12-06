@@ -50,6 +50,8 @@ in `TauCeti.Analysis.PDE.Ellipticity.Basic`.
   `TauCeti.PDE.norm_matrixBilinearForm_sub_eq_norm_toEuclideanCLM_sub` is its form for differences.
 * `TauCeti.PDE.norm_toEuclideanCLM_apply_le`: the operator norm of the attached bilinear form
   bounds the action of the matrix on Euclidean space.
+* `TauCeti.PDE.norm_sub_smul_toEuclideanCLM_le`: for a coercive matrix `A` with constants
+  `λ, Λ`, the map `ξ ↦ ξ - (λ / Λ²) A ξ` is a contraction, of norm at most `√(1 - (λ / Λ)²)`.
 * `TauCeti.PDE.abs_sum_mul_apply_single_mul_apply_single_le`: a bilinear upper bound controls
   the pairing of the matrix with the coordinates of two continuous linear functionals.
 * `TauCeti.PDE.sum_inner_mul_matrixBilinearForm`: expansion of the first argument in the
@@ -311,6 +313,47 @@ lemma norm_matrixBilinearForm_sub_eq_norm_toEuclideanCLM_sub [DecidableEq n]
       ‖toEuclideanCLM (n := n) (𝕜 := ℝ) A - toEuclideanCLM (n := n) (𝕜 := ℝ) B‖ := by
   rw [← matrixBilinearForm_sub, ← map_sub, norm_matrixBilinearForm_eq_norm_toEuclideanCLM]
 
+open scoped InnerProductSpace in
+/-- The matrix bilinear form pairs its first argument with the action of the matrix on the second:
+`ηᵀ A ξ = ⟪η, A ξ⟫`. -/
+lemma inner_toEuclideanCLM_eq_matrixBilinearForm [DecidableEq n] (A : Matrix n n ℝ)
+    (η ξ : EuclideanSpace ℝ n) :
+    ⟪η, toEuclideanCLM (n := n) (𝕜 := ℝ) A ξ⟫_ℝ = matrixBilinearForm A η ξ := by
+  rw [inner_toEuclideanCLM, matrixBilinearForm_apply]
+
+open scoped InnerProductSpace in
+/-- **The pointwise contraction of a coercive matrix.** If `λ ‖ξ‖² ≤ ξᵀ A ξ` for every `ξ` and the
+bilinear form of `A` has norm at most `Λ`, with `0 < λ ≤ Λ`, then `ξ ↦ ξ - (λ / Λ²) A ξ` has norm
+at most `√(1 - (λ / Λ)²) < 1`. -/
+theorem norm_sub_smul_toEuclideanCLM_le [DecidableEq n] {A : Matrix n n ℝ} {lam Lam : ℝ}
+    (hlam : 0 < lam) (hlamLam : lam ≤ Lam) (hlow : ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ matrixBilinearForm A ξ ξ)
+    (hA : ‖matrixBilinearForm A‖ ≤ Lam) (ξ : EuclideanSpace ℝ n) :
+    ‖ξ - (lam / Lam ^ 2) • toEuclideanCLM (n := n) (𝕜 := ℝ) A ξ‖ ≤
+      √(1 - (lam / Lam) ^ 2) * ‖ξ‖ := by
+  have hLam : 0 < Lam := hlam.trans_le hlamLam
+  set y := toEuclideanCLM (n := n) (𝕜 := ℝ) A ξ
+  have h1 := hlow ξ
+  rw [← inner_toEuclideanCLM_eq_matrixBilinearForm] at h1
+  have h2 := (norm_toEuclideanCLM_apply_le A ξ).trans
+    (mul_le_mul_of_nonneg_right hA (norm_nonneg ξ))
+  rw [← Real.sqrt_sq (norm_nonneg ξ), ← Real.sqrt_mul (by
+      rw [sub_nonneg, div_pow, div_le_one (by positivity)]
+      exact pow_le_pow_left₀ hlam.le hlamLam 2),
+    ← Real.sqrt_sq (norm_nonneg (ξ - _))]
+  refine Real.sqrt_le_sqrt ?_
+  rw [norm_sub_sq_real, real_inner_smul_right, norm_smul, Real.norm_eq_abs,
+    abs_of_nonneg (by positivity)]
+  have h3 : ‖y‖ ^ 2 ≤ Lam ^ 2 * ‖ξ‖ ^ 2 := by
+    rw [← mul_pow]; exact pow_le_pow_left₀ (norm_nonneg _) h2 2
+  calc ‖ξ‖ ^ 2 - 2 * (lam / Lam ^ 2 * ⟪ξ, y⟫_ℝ) + (lam / Lam ^ 2 * ‖y‖) ^ 2
+      ≤ ‖ξ‖ ^ 2 - 2 * (lam / Lam ^ 2 * (lam * ‖ξ‖ ^ 2)) +
+          (lam / Lam ^ 2) ^ 2 * (Lam ^ 2 * ‖ξ‖ ^ 2) := by
+        rw [mul_pow]
+        gcongr
+    _ = (1 - (lam / Lam) ^ 2) * ‖ξ‖ ^ 2 := by
+        field_simp
+        ring
+
 /-- A pointwise bilinear upper bound gives a radius-restricted estimate for the bundled
 matrix bilinear form. -/
 lemma matrixBilinearForm_apply_norm_le_of_upper_bound {A : Matrix n n ℝ} {Lam R S : ℝ}
@@ -456,6 +499,14 @@ theorem le_of_mul_norm_sq_le_toQuadraticForm'_le [Nonempty n] {A : Matrix n n �
 lemma matrixBilinearForm_one_apply (η ξ : EuclideanSpace ℝ n) :
     matrixBilinearForm (1 : Matrix n n ℝ) η ξ = η ⬝ᵥ ξ := by
   rw [matrixBilinearForm_apply, one_mulVec]
+
+open scoped InnerProductSpace in
+/-- The matrix bilinear form associated to the identity matrix is the inner product: `η ⬝ᵥ ξ` is
+`⟪ξ, η⟫`. -/
+lemma matrixBilinearForm_one_apply_eq_inner (η ξ : EuclideanSpace ℝ n) :
+    matrixBilinearForm (1 : Matrix n n ℝ) η ξ = ⟪ξ, η⟫_ℝ := by
+  rw [matrixBilinearForm_one_apply, real_inner_comm]
+  exact ((EuclideanSpace.inner_eq_star_dotProduct _ _).trans (dotProduct_comm _ _)).symm
 
 /-- The scalar identity matrix has quadratic form `c ‖ξ‖²`. -/
 lemma toQuadraticForm'_smul_one (c : ℝ) (ξ : EuclideanSpace ℝ n) :

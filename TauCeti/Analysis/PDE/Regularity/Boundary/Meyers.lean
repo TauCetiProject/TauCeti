@@ -135,6 +135,9 @@ This density argument holds for any such estimate on square integrable data and 
 * `TauCeti.PDE.existsUnique_forall_setIntegral_matrixBilinearForm_eq_of_eLpNorm_gradient_le`:
   existence and uniqueness of weak solutions in `W^{1,p}_0(Ω)`, tested against every `v ∈ H¹₀(Ω)`
   with `∇v ∈ L^q(Ω)`, from any estimate below `2` in that solution class.
+* `TauCeti.PDE.forall_energyFormIntegral_eq_iff_of_forall_exists_gradient_ae_eq`: the solutions
+  tested against `W^{1,q}_0(Ω)` are those tested against every `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)`,
+  when every such `v` has the gradient of an element of `W^{1,q}_0(Ω)`.
 * `TauCeti.PDE.exists_existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence`: existence
   of a weak solution in `W^{1,p}_0(Ω)` below `2`, unique among the solutions tested against every
   `v ∈ H¹₀(Ω)` with `∇v ∈ L^{2+ε}(Ω)`.
@@ -769,11 +772,7 @@ private theorem exists_forall_setIntegral_matrixBilinearForm_eq_of_stability [No
 Hölder conjugate, let `Ω` have finite measure, and let `a` be measurable and uniformly elliptic on
 `Ω`. Suppose that every `u ∈ W^{1,p}_0(Ω)` with `∫_Ω ⟪∇v, a ∇u⟫ = -∫_Ω ⟪F, ∇v⟫` for every
 `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)` satisfies `‖∇u‖_{Lᵖ(Ω)} ≤ D ‖F‖_{Lᵖ(Ω)}`, with `D < ∞`. Then for
-every `F ∈ Lᵖ(Ω; ℝⁿ)` there is exactly one such `u`.
-
-With the Poincaré inequality the estimate bounds `u` in `W^{1,p}_0(Ω)`; the solution is the limit
-of the `H¹₀(Ω)` solutions for simple data approximating `F`, and two solutions differ by a solution
-with datum `0`, which vanishes by the estimate. -/
+every `F ∈ Lᵖ(Ω; ℝⁿ)` there is exactly one such `u`. -/
 theorem existsUnique_forall_setIntegral_matrixBilinearForm_eq_of_eLpNorm_gradient_le
     [Nonempty ι] {p q : ℝ≥0∞} [Fact (1 ≤ p)] [p.HolderConjugate q] (hp2 : p ≤ 2)
     {Omega : Opens (EuclideanSpace ℝ ι)} (hfin : mu Omega ≠ ∞)
@@ -799,7 +798,9 @@ theorem existsUnique_forall_setIntegral_matrixBilinearForm_eq_of_eLpNorm_gradien
     (ENNReal.one_lt_two.trans_le h2).ne'
   obtain ⟨P, hPw⟩ :=
     W1p.exists_forall_enorm_le_mul_enorm_gradient_of_measure_ne_top (mu := mu) hp hfin
-  -- The estimate and the Poincaré inequality bound every solution by its datum.
+  -- The estimate and the Poincaré inequality bound every solution by its datum. The solution is
+  -- the limit of the `H¹₀(Ω)` solutions for simple data approximating `F`, and two solutions
+  -- differ by a solution with datum `0`, which vanishes by the estimate.
   have hstab (F' : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) (w : W1p0 mu Omega p)
       (hw : IsWeakSolution a F' q w) :
       ‖(w : W1p mu Omega p)‖ₑ ≤ P * D * eLpNorm F' p (mu.restrict Omega) := by
@@ -810,6 +811,54 @@ theorem existsUnique_forall_setIntegral_matrixBilinearForm_eq_of_eLpNorm_gradien
   obtain ⟨u, hu⟩ := exists_forall_setIntegral_matrixBilinearForm_eq_of_stability hp hp2 h ha hfin
     (ENNReal.mul_ne_top ENNReal.coe_ne_top hD) hstab hF
   exact ⟨u, hu, fun w hw => eq_of_forall_setIntegral_matrixBilinearForm_eq h ha hstab hF hw hu⟩
+
+omit [DecidableEq ι] in
+/-- **The `W^{1,q}_0(Ω)` test class.** Let `Ω` have finite measure and `2 ≤ q`, and suppose that
+every `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)` has the gradient of an element of `W^{1,q}_0(Ω)`. A function
+`u ∈ W^{1,p}(Ω)` satisfies `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,q}_0(Ω)` exactly when it
+satisfies `∫_Ω ⟪∇v, a ∇u⟫ = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)` with `∇v ∈ L^q(Ω)`. Below the
+exponent `2`, the first is the weak formulation in which solutions are constructed by density, the
+second the one in which the duality argument estimates them. -/
+theorem forall_energyFormIntegral_eq_iff_of_forall_exists_gradient_ae_eq
+    {Omega : Opens (EuclideanSpace ℝ ι)} (hfin : mu Omega ≠ ∞) {p q : ℝ≥0∞} [Fact (1 ≤ p)]
+    [Fact (1 ≤ q)] (h2q : 2 ≤ q)
+    (hW : ∀ v : W1p0 mu Omega 2, MemLp (W1p.gradient (v : W1p mu Omega 2)) q (mu.restrict Omega) →
+      ∃ w : W1p0 mu Omega q, W1p.gradient (w : W1p mu Omega q) =ᵐ[mu.restrict Omega]
+        W1p.gradient (v : W1p mu Omega 2))
+    (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ) (F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι)
+    (u : W1p mu Omega p) :
+    (∀ v : W1p0 mu Omega q, energyFormIntegral (mu.restrict Omega) a 0 0 (jetField u)
+        (jetField (v : W1p mu Omega q)) =
+          -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega q) x⟫_ℝ ∂mu) ↔
+      ∀ v : W1p0 mu Omega 2, MemLp (W1p.gradient (v : W1p mu Omega 2)) q (mu.restrict Omega) →
+        ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient (v : W1p mu Omega 2) x)
+          (W1p.gradient u x) ∂mu =
+            -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu := by
+  have : IsFiniteMeasure (mu.restrict (Omega : Set (EuclideanSpace ℝ ι))) :=
+    isFiniteMeasure_restrict.2 hfin
+  -- Two test functions with the same gradient give the same equation.
+  have key {r t : ℝ≥0∞} [Fact (1 ≤ r)] [Fact (1 ≤ t)] (v : W1p mu Omega r) (w : W1p mu Omega t)
+      (hvw : W1p.gradient v =ᵐ[mu.restrict Omega] W1p.gradient w)
+      (hw : ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient w x) (W1p.gradient u x) ∂mu =
+        -∫ x in Omega, ⟪F x, W1p.gradient w x⟫_ℝ ∂mu) :
+      ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient v x) (W1p.gradient u x) ∂mu =
+        -∫ x in Omega, ⟪F x, W1p.gradient v x⟫_ℝ ∂mu := by
+    have h1 : ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient v x) (W1p.gradient u x) ∂mu =
+        ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient w x) (W1p.gradient u x) ∂mu :=
+      integral_congr_ae (hvw.mono fun x hx => by simp only [hx])
+    have h2 : ∫ x in Omega, ⟪F x, W1p.gradient v x⟫_ℝ ∂mu =
+        ∫ x in Omega, ⟪F x, W1p.gradient w x⟫_ℝ ∂mu :=
+      integral_congr_ae (hvw.mono fun x hx => by simp only [hx])
+    rw [h1, h2, hw]
+  simp only [energyFormIntegral_jetField_eq_setIntegral]
+  refine ⟨fun hu v hvq => ?_, fun hu v => ?_⟩
+  · obtain ⟨w, hw⟩ := hW v hvq
+    exact key _ _ hw.symm (hu w)
+  · -- `v ∈ W^{1,q}_0(Ω)` lies in `H¹₀(Ω)`, with the same gradient.
+    have hv2 := hu ⟨_, W1p.ofExponentLE_mem_w1p0Submodule h2q v.property⟩
+      (by rw [W1p.coeFn_gradient_ofExponentLE]; exact Lp.memLp _)
+    exact key _ (W1p.ofExponentLE h2q (v : W1p mu Omega q))
+      (by rw [W1p.coeFn_gradient_ofExponentLE]) hv2
 
 end BelowTwo
 

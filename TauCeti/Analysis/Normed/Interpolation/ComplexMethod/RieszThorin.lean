@@ -254,7 +254,7 @@ private theorem compLpL_complexificationReCLM_smul (c : ℂ)
       (c.im • (complexificationImCLM X).compLpL p μ f),
     Lp.coeFn_smul c.re ((complexificationReCLM X).compLpL p μ f),
     Lp.coeFn_smul c.im ((complexificationImCLM X).compLpL p μ f)] with x h1 h2 h3 h4 h5 h6 h7
-  rw [h1, h5, Pi.sub_apply, h6, h7, Pi.smul_apply, Pi.smul_apply, h2, h3, h4, Pi.smul_apply]
+  simp only [h1, h2, h3, h4, h5, h6, h7, Pi.sub_apply, Pi.smul_apply]
   simp [Complexification.smul_re]
 
 /-- The imaginary part of `c • f` is `c.re • im f + c.im • re f`. -/
@@ -271,7 +271,7 @@ private theorem compLpL_complexificationImCLM_smul (c : ℂ)
       (c.im • (complexificationReCLM X).compLpL p μ f),
     Lp.coeFn_smul c.re ((complexificationImCLM X).compLpL p μ f),
     Lp.coeFn_smul c.im ((complexificationReCLM X).compLpL p μ f)] with x h1 h2 h3 h4 h5 h6 h7
-  rw [h1, h5, Pi.add_apply, h6, h7, Pi.smul_apply, Pi.smul_apply, h2, h3, h4, Pi.smul_apply]
+  simp only [h1, h2, h3, h4, h5, h6, h7, Pi.add_apply, Pi.smul_apply]
   simp [Complexification.smul_im, add_comm]
 
 private theorem norm_compLpL_complexificationReCLM_le
@@ -368,16 +368,20 @@ private def complexifyLp (T : Lp X p μ →L[ℝ] Lp X q ν) :
         linear_combination (norm := module) Complex.I_mul_I • (-(c.im : ℂ) • B) }
     (2 * ‖T‖) (norm_complexifyLp_aux_le T)
 
+private theorem complexifyLp_apply (T : Lp X p μ →L[ℝ] Lp X q ν)
+    (f : Lp (WithLp 2 (Complexification X)) p μ) :
+    complexifyLp T f = (complexificationOfRealₗᵢ X).toContinuousLinearMap.compLpL q ν
+        (T ((complexificationReCLM X).compLpL p μ f)) +
+      Complex.I • (complexificationOfRealₗᵢ X).toContinuousLinearMap.compLpL q ν
+        (T ((complexificationImCLM X).compLpL p μ f)) :=
+  LinearMap.mkContinuous_apply _ _ _ f
+
 private theorem coeFn_complexifyLp (T : Lp X p μ →L[ℝ] Lp X q ν)
     (f : Lp (WithLp 2 (Complexification X)) p μ) :
     ⇑(complexifyLp T f) =ᵐ[ν] fun x =>
       complexificationOfRealₗᵢ X (T ((complexificationReCLM X).compLpL p μ f) x) +
         Complex.I • complexificationOfRealₗᵢ X (T ((complexificationImCLM X).compLpL p μ f) x) := by
-  have h : complexifyLp T f = (complexificationOfRealₗᵢ X).toContinuousLinearMap.compLpL q ν
-        (T ((complexificationReCLM X).compLpL p μ f)) +
-      Complex.I • (complexificationOfRealₗᵢ X).toContinuousLinearMap.compLpL q ν
-        (T ((complexificationImCLM X).compLpL p μ f)) := (rfl)
-  rw [h]
+  rw [complexifyLp_apply]
   filter_upwards [Lp.coeFn_add ((complexificationOfRealₗᵢ X).toContinuousLinearMap.compLpL q ν
       (T ((complexificationReCLM X).compLpL p μ f)))
       (Complex.I • (complexificationOfRealₗᵢ X).toContinuousLinearMap.compLpL q ν
@@ -388,8 +392,7 @@ private theorem coeFn_complexifyLp (T : Lp X p μ →L[ℝ] Lp X q ν)
       (T ((complexificationReCLM X).compLpL p μ f)),
     (complexificationOfRealₗᵢ X).toContinuousLinearMap.coeFn_compLpL (μ := ν) (p := q)
       (T ((complexificationImCLM X).compLpL p μ f))] with x h1 h2 h3 h4
-  rw [h1, Pi.add_apply, h2, Pi.smul_apply, h3, h4]
-  rfl
+  rw [h1, Pi.add_apply, h2, Pi.smul_apply, h3, h4, LinearIsometry.coe_toContinuousLinearMap]
 
 /-- On `L²` the complexification has the same norm bound as the real operator, because
 `‖T_ℂ f‖² = ‖T (re f)‖² + ‖T (im f)‖²` and `‖f‖² = ‖re f‖² + ‖im f‖²`. -/
@@ -423,10 +426,6 @@ private theorem norm_complexifyLp_apply_le (T : Lp X 2 μ →L[ℝ] Lp X 2 ν)
   rw [hT, mul_pow, hf, mul_add, ← mul_pow, ← mul_pow]
   exact add_le_add (pow_le_pow_left₀ (norm_nonneg _) (T.le_opNorm _) 2)
     (pow_le_pow_left₀ (norm_nonneg _) (T.le_opNorm _) 2)
-
-private theorem norm_complexifyLp_apply_le_two_mul (T : Lp X p μ →L[ℝ] Lp X q ν)
-    (f : Lp (WithLp 2 (Complexification X)) p μ) : ‖complexifyLp T f‖ ≤ 2 * ‖T‖ * ‖f‖ :=
-  norm_complexifyLp_aux_le T f
 
 /-- Complexification preserves the agreement of two operators on common elements. -/
 private theorem coeFn_complexifyLp_ae_eq {p₁ q₁ : ℝ≥0∞} [Fact (1 ≤ p₁)] [Fact (1 ≤ q₁)]
@@ -465,9 +464,8 @@ agree on common elements, and let `0 < θ < 1`, `1 / p = (1 - θ) / 2 + θ / p�
 
 `‖T₀ f‖_q ≤ ‖T₀‖ ^ (1 - θ) (2 ‖T₁‖) ^ θ ‖f‖_p`.
 
-The factor `2` at the second endpoint is the cost of complexifying `T₁`; the first endpoint is a
-Hilbert space, where complexification costs nothing. So the constant tends to `‖T₀‖` as `θ → 0`,
-which is what perturbation arguments around an `L²` contraction need. -/
+The constant tends to `‖T₀‖` as `θ → 0`, as perturbation arguments around an `L²` contraction
+need. -/
 theorem memLp_and_eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm [CompleteSpace X] [SigmaFinite ν]
     (T₀ : Lp X 2 μ →L[ℝ] Lp X 2 ν) (T₁ : Lp X p₁ μ →L[ℝ] Lp X q₁ ν)
     (h : ∀ (f₀ : Lp X 2 μ) (f₁ : Lp X p₁ μ), ⇑f₀ =ᵐ[μ] ⇑f₁ → ⇑(T₀ f₀) =ᵐ[ν] ⇑(T₁ f₁))
@@ -481,6 +479,8 @@ theorem memLp_and_eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm [CompleteSpace X] [
   have hq1 : Fact (1 ≤ q) := ⟨one_le_of_inv_eq one_le_two Fact.out (Ioo_subset_Icc_self hθ) hq⟩
   have hp_top : p ≠ ∞ := fun h => ENNReal.ofNat_ne_top ((eq_top_iff_of_inv_eq hθ hp).1 h).1
   have hq_top : q ≠ ∞ := fun h => ENNReal.ofNat_ne_top ((eq_top_iff_of_inv_eq hθ hq).1 h).1
+  -- The factor `2` at the second endpoint is the cost of complexifying `T₁`; the first endpoint is
+  -- a Hilbert space, where complexification costs nothing.
   -- The Riesz–Thorin operator `R` of the complexifications `A` and `B` of `T₀` and `T₁`. The
   -- complexifications are named first, so that elaboration fixes the exponents `2, p₁, q₁`.
   let A := complexifyLp T₀
@@ -509,8 +509,8 @@ theorem memLp_and_eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm [CompleteSpace X] [
   refine ⟨hmem, ?_⟩
   have hnorm : ‖R (hfc.toLp _)‖ ≤ ‖T₀‖ ^ (1 - θ) * (2 * ‖T₁‖) ^ θ * ‖hfc.toLp _‖ :=
     CompatibleCouple.norm_lebesgueMap_le A B hc hθ hp hp_top hq hq_top (norm_nonneg T₀)
-      (by positivity) (norm_complexifyLp_apply_le T₀) (norm_complexifyLp_apply_le_two_mul T₁)
-      (hfc.toLp _)
+      (by positivity) (norm_complexifyLp_apply_le T₀)
+      (fun f => by rw [complexifyLp_apply]; exact norm_complexifyLp_aux_le T₁ f) (hfc.toLp _)
   have h1 : eLpNorm (T₀ f) q ν = ‖R (hfc.toLp _)‖ₑ := by
     rw [Lp.eNorm_def, eLpNorm_congr_ae hR,
       eLpNorm_complexificationOfReal_comp (Lp.aestronglyMeasurable (T₀ f))]
