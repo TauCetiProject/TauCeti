@@ -19,8 +19,8 @@ compact space of extended separation matrices by this ordered partition, recorde
 `TauCeti.separationStratum b` consists of the extended separation matrices with
 `D i j = ⊤ ↔ b j < b i`.
 
-* **Every matrix lies in a stratum.** An extended separation matrix lies in the stratum of the
-  map counting, for each index, the indices it is infinitely far ahead of
+* **Every matrix lies in a stratum.** For finite `S`, an extended separation matrix lies in the
+  stratum of the map counting, for each index, the indices it is infinitely far ahead of
   (`TauCeti.IsSeparationMatrix.mem_separationStratum_ncard`), and two strata are equal or disjoint
   (`TauCeti.separationStratum_eq_separationStratum_iff`). The stratum of a constant map is the
   open stratum of the separation matrices themselves (`TauCeti.separationStratum_const`).
@@ -57,8 +57,8 @@ fibre of `b` contributes a point).
 
 ## Main results
 
-* `TauCeti.IsSeparationMatrix.mem_separationStratum_ncard`: every extended separation matrix lies
-  in a stratum.
+* `TauCeti.IsSeparationMatrix.mem_separationStratum_ncard`: for finite `S`, every extended
+  separation matrix lies in a stratum.
 * `TauCeti.closure_separationStratum`: the closure of a stratum.
 * `TauCeti.separationStratum_subset_closure_separationStratum_iff`: the frontier condition.
 
@@ -125,8 +125,8 @@ namespace IsSeparationMatrix
 variable {D : S → S → EReal} (hD : IsSeparationMatrix D)
 include hD
 
-/-- **Every extended separation matrix lies in a stratum**: that of the map counting, for each
-index, the indices it is infinitely far ahead of. -/
+/-- **For finite `S`, every extended separation matrix lies in a stratum**: that of the map
+counting, for each index, the indices it is infinitely far ahead of. -/
 theorem mem_separationStratum_ncard [Finite S] :
     D ∈ separationStratum fun i ↦ {k | D i k = ⊤}.ncard := by
   refine ⟨hD, fun i j ↦ ⟨hD.ncard_lt_of_apply_eq_top, fun h ↦ ?_⟩⟩
