@@ -10,6 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.MeasureTheory.Function.LpSpace.DomAct.Continuous
 import Mathlib.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
+import TauCeti.Analysis.SpecialFunctions.Integrals.OneDivAbsSubAdd
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.MeasureTheory.Integral.Kernel.Pairing
@@ -181,17 +182,6 @@ private theorem integrable_cexp_pairingKernel (τ : ℝ) (z : E) :
       cexp (-(π * ((2 + 0 : ℝ) - 4 * π * τ * I)) * ‖ξ‖ ^ 2 + 2 * π * I * ⟪z, ξ⟫) :=
   GaussianFourier.integrable_cexp_neg_mul_sq_norm_add (re_pi_mul_pos le_rfl τ) _ z
 
-/-- The characteristic function of the standard Gaussian at `(2πc) ξ`. -/
-private theorem integral_cexp_inner_stdGaussian (c : ℝ) (ξ : E) :
-    ∫ y, cexp (⟪y, (2 * π * c) • ξ⟫ * I) ∂(stdGaussian E) =
-      cexp (-(2 * π ^ 2 * c ^ 2 * ‖ξ‖ ^ 2)) := by
-  have h : ‖(2 * π * c) • ξ‖ ^ 2 = (2 * π * c) ^ 2 * ‖ξ‖ ^ 2 := by
-    rw [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
-  rw [← charFun_apply, charFun_stdGaussian, ← ofReal_pow, h]
-  congr 1
-  push_cast
-  ring
-
 /-- Averaging the pairing kernel over the displacement `∑ⱼ cⱼ yⱼ` of independent standard Gaussian
 steps `yⱼ` replaces `σ = 0` by `σ = 2π ∑ⱼ cⱼ²`. -/
 private theorem integral_pairingKernel_sum_smul {N : ℕ} (τ : ℝ) (c : Fin N → ℝ) :
@@ -220,9 +210,16 @@ private theorem integral_pairingKernel_sum_smul {N : ℕ} (τ : ℝ) (c : Fin N 
   rw [integral_integral_swap hint]
   congr 1
   funext ξ
+  have hchar : ∀ j, ∫ y, cexp (⟪y, (2 * π * c j) • ξ⟫ * I) ∂(stdGaussian E) =
+      cexp (-(2 * π ^ 2 * c j ^ 2 * ‖ξ‖ ^ 2)) := fun j ↦ by
+    rw [← charFun_apply, charFun_stdGaussian, ← ofReal_pow, norm_smul, mul_pow,
+      Real.norm_eq_abs, sq_abs]
+    congr 1
+    push_cast
+    ring
   simp only [hsplit, integral_const_mul]
   rw [integral_fintype_prod_eq_prod (fun j y ↦ cexp (⟪y, (2 * π * c j) • ξ⟫ * I))]
-  simp only [integral_cexp_inner_stdGaussian, ← Complex.exp_sum, ← Complex.exp_add,
+  simp only [hchar, ← Complex.exp_sum, ← Complex.exp_add,
     inner_zero_left, ofReal_zero, mul_zero, add_zero, b]
   congr 1
   push_cast
@@ -462,61 +459,6 @@ private theorem integral_re_integral_pairingKernel_walk {N : ℕ} {μ : Measure 
         simp only [walk_sub_walk, integral_pairingKernel_sum_smul, displacementVariance]
     _ = _ := (integral_re (𝕜 := ℂ) integrable_pairingKernel_displacementVariance).symm
 
-/-! ### The logarithmic divergence -/
-
-private theorem continuous_one_div_abs_sub_add_two :
-    Continuous fun p : ℝ × ℝ ↦ 1 / (|p.2 - p.1| + 2) :=
-  continuous_const.div (by fun_prop) fun p ↦ by positivity
-
-private theorem integrable_one_div_abs_sub_add_two {μ : Measure (ℝ × ℝ)} [IsFiniteMeasure μ] :
-    Integrable (fun p : ℝ × ℝ ↦ 1 / (|p.2 - p.1| + 2)) μ := by
-  refine Integrable.mono' (integrable_const (1 : ℝ))
-    continuous_one_div_abs_sub_add_two.aestronglyMeasurable (ae_of_all _ fun p ↦ ?_)
-  rw [Real.norm_of_nonneg (by positivity), div_le_one (by positivity)]
-  linarith [abs_nonneg (p.2 - p.1)]
-
-private theorem log_le_setIntegral_one_div_abs_sub_add_two {N : ℕ} {s : ℝ}
-    (hs : s ∈ Set.Ico (0 : ℝ) N) :
-    Real.log ((s + 2) / 2) ≤ ∫ t in Set.Ico (0 : ℝ) N, 1 / (|t - s| + 2) := by
-  have hc : Continuous fun t : ℝ ↦ 1 / (|t - s| + 2) :=
-    continuous_one_div_abs_sub_add_two.comp (continuous_const.prodMk continuous_id)
-  calc Real.log ((s + 2) / 2) = ∫ t in (0 : ℝ)..s, 1 / ((s + 2) - t) := by
-        rw [intervalIntegral.integral_comp_sub_left (fun x ↦ 1 / x),
-          integral_one_div_of_pos (by linarith [hs.1]) (by linarith [hs.1])]
-        ring_nf
-    _ = ∫ t in Set.Ioc 0 s, 1 / (|t - s| + 2) := by
-        rw [intervalIntegral.integral_of_le hs.1]
-        refine setIntegral_congr_fun measurableSet_Ioc fun t ht ↦ ?_
-        rw [abs_of_nonpos (by linarith [ht.2])]
-        ring_nf
-    _ ≤ _ := setIntegral_mono_set (hc.integrableOn_Icc.mono_set Set.Ico_subset_Icc_self)
-        (ae_of_all _ fun t ↦ by positivity)
-        (Filter.Eventually.of_forall fun t ht ↦ ⟨ht.1.le, ht.2.trans_lt hs.2⟩)
-
-/-- `∫∫_{[0, N)²} (|t - s| + 2)⁻¹ ≥ (N / 2) log (N / 4 + 1)`. -/
-private theorem le_integral_one_div_abs_sub_add_two (N : ℕ) :
-    N / 2 * Real.log (N / 4 + 1) ≤ ∫ p, 1 / (|p.2 - p.1| + 2) ∂
-      ((volume.restrict (Set.Ico (0 : ℝ) N)).prod (volume.restrict (Set.Ico (0 : ℝ) N))) := by
-  have hf : Integrable (fun p : ℝ × ℝ ↦ 1 / (|p.2 - p.1| + 2))
-      ((volume.restrict (Set.Ico (0 : ℝ) N)).prod (volume.restrict (Set.Ico (0 : ℝ) N))) :=
-    integrable_one_div_abs_sub_add_two
-  have hin : IntegrableOn (fun s ↦ ∫ t in Set.Ico (0 : ℝ) N, 1 / (|t - s| + 2))
-      (Set.Ico (0 : ℝ) N) := hf.integral_prod_left
-  have hN : (0 : ℝ) ≤ N := Nat.cast_nonneg N
-  rw [integral_prod _ hf]
-  calc (N : ℝ) / 2 * Real.log (N / 4 + 1) =
-        ∫ _ in Set.Ico ((N : ℝ) / 2) N, Real.log ((N / 2 + 2) / 2) := by
-        rw [setIntegral_const, Real.volume_real_Ico_of_le (by linarith [hN]), smul_eq_mul]
-        ring_nf
-    _ ≤ ∫ s in Set.Ico ((N : ℝ) / 2) N, ∫ t in Set.Ico (0 : ℝ) N, 1 / (|t - s| + 2) :=
-        setIntegral_mono_on (integrableOn_const (by simp) (by simp))
-          (hin.mono_set (Set.Ico_subset_Ico_left (by linarith [hN]))) measurableSet_Ico
-          fun s hs ↦ (Real.log_le_log (by positivity) (by linarith [hs.1, hN])).trans
-            (log_le_setIntegral_one_div_abs_sub_add_two ⟨by linarith [hs.1, hN], hs.2⟩)
-    _ ≤ _ := setIntegral_mono_set hin
-        (ae_of_all _ fun s ↦ integral_nonneg fun t ↦ by positivity)
-        (Filter.Eventually.of_forall (Set.Ico_subset_Ico_left (by linarith [hN])))
-
 /-! ### Assembly -/
 
 /-- The mean over the walk of `‖∫ S(-s) F(s) ds‖²` grows like `N log N`. -/
@@ -527,11 +469,12 @@ private theorem le_integral_norm_integral_schrodingerPropagator_walkForcing_sq
         ∂(Measure.pi fun _ : Fin N ↦ stdGaussian E) := by
   simp_rw [norm_integral_schrodingerPropagator_walkForcing_sq,
     integral_re_integral_pairingKernel_walk]
+  have hlog := mul_log_le_integral_one_div_abs_sub_add two_pos (Nat.cast_nonneg N)
+  rw [show (N : ℝ) / (2 * 2) + 1 = N / 4 + 1 by norm_num] at hlog
   rw [div_eq_mul_one_div, mul_comm]
-  refine (mul_le_mul_of_nonneg_left (le_integral_one_div_abs_sub_add_two N)
-    (by positivity)).trans ?_
+  refine (mul_le_mul_of_nonneg_left hlog (by positivity)).trans ?_
   rw [← integral_const_mul]
-  refine integral_mono_ae (integrable_one_div_abs_sub_add_two.const_mul _)
+  refine integral_mono_ae ((integrable_one_div_abs_sub_add two_pos).const_mul _)
     integrable_pairingKernel_displacementVariance.re ?_
   rw [Measure.prod_restrict]
   filter_upwards [ae_restrict_mem (measurableSet_Ico.prod measurableSet_Ico)] with p hp
@@ -558,6 +501,19 @@ private theorem exists_lt_norm_integral_schrodingerPropagator_walkForcing_sq
   rw [integral_const, probReal_univ, one_smul, div_le_iff₀ (by positivity)] at hle
   nlinarith [pi_pos]
 
+/-- For every `C` some walk forcing has `‖∫ S(-s) F(s) ds‖ₑ > C √N`. -/
+private theorem exists_lt_enorm_integral_schrodingerPropagator_walkForcing
+    (hE : finrank ℝ E = 2) (C : ℝ≥0) :
+    ∃ (N : ℕ) (y : Fin N → E),
+      C * ENNReal.ofReal √N < ‖∫ s, schrodingerPropagator ℂ (-s) (walkForcing y s)‖ₑ := by
+  obtain ⟨N, y, h⟩ := exists_lt_norm_integral_schrodingerPropagator_walkForcing_sq hE
+    ((C : ℝ) ^ 2)
+  refine ⟨N, y, ?_⟩
+  rw [← ofReal_norm, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (by positivity),
+    ENNReal.ofReal_lt_ofReal_iff_of_nonneg (by positivity)]
+  refine lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) ?_
+  rwa [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)]
+
 /-- The Gaussian forcing has mixed norm `‖F‖_{L²_t L¹_x} = √N`. -/
 private theorem eLpNorm_walkForcing {N : ℕ} (y : Fin N → E) :
     eLpNorm (fun s ↦ eLpNorm (walkForcing y s) 1 volume) 2 volume = ENNReal.ofReal √N := by
@@ -582,14 +538,6 @@ private theorem eLpNorm_walkForcing {N : ℕ} (y : Fin N → E) :
 
 /-! ### The failure of the estimates -/
 
-/-- A bound `‖x‖ₑ ≤ C √N` squares to `‖x‖² ≤ C² N`. -/
-private theorem sq_norm_le_of_enorm_le {F : Type*} [SeminormedAddCommGroup F] {x : F} {C : ℝ≥0}
-    {N : ℕ} (h : ‖x‖ₑ ≤ C * ENNReal.ofReal √N) : ‖x‖ ^ 2 ≤ (C : ℝ) ^ 2 * N := by
-  rw [← ofReal_norm, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (by positivity),
-    ENNReal.ofReal_le_ofReal_iff (by positivity)] at h
-  have h2 := pow_le_pow_left₀ (norm_nonneg _) h 2
-  rwa [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)] at h2
-
 /-- **The dual Strichartz estimate fails at the excluded pair `(2, ∞)` in dimension two.** On a
 two-dimensional space there is no constant `C` such that for every almost everywhere strongly
 measurable `F : ℝ → L²(E)`,
@@ -601,11 +549,10 @@ theorem not_exists_enorm_integral_schrodingerPropagator_neg_le_of_finrank_eq_two
       ‖∫ s, schrodingerPropagator ℂ (-s) (F s)‖ₑ ≤
         C * eLpNorm (fun s ↦ eLpNorm (F s) 1 volume) 2 volume := by
   rintro ⟨C, hC⟩
-  obtain ⟨N, y, hlt⟩ := exists_lt_norm_integral_schrodingerPropagator_walkForcing_sq hE
-    ((C : ℝ) ^ 2)
+  obtain ⟨N, y, hlt⟩ := exists_lt_enorm_integral_schrodingerPropagator_walkForcing hE C
   have h := hC (walkForcing y) (aestronglyMeasurable_walkForcing y)
   rw [eLpNorm_walkForcing] at h
-  linarith [sq_norm_le_of_enorm_le h]
+  exact not_le.2 hlt h
 
 /-- **The Strichartz estimate fails at the excluded pair `(2, ∞)` in dimension two**, in weak
 form. On a two-dimensional space there is no constant `C` such that for every `f ∈ L²(E)` and
@@ -622,8 +569,7 @@ theorem not_exists_enorm_integral_inner_schrodingerPropagator_le_of_finrank_eq_t
       ‖∫ t, ⟪schrodingerPropagator ℂ t f, G t⟫_ℂ‖ₑ ≤
         C * ‖f‖ₑ * eLpNorm (fun t ↦ eLpNorm (G t) 1 volume) 2 volume := by
   rintro ⟨C, hC⟩
-  obtain ⟨N, y, hlt⟩ := exists_lt_norm_integral_schrodingerPropagator_walkForcing_sq hE
-    ((C : ℝ) ^ 2)
+  obtain ⟨N, y, hlt⟩ := exists_lt_enorm_integral_schrodingerPropagator_walkForcing hE C
   set f := ∫ s, schrodingerPropagator ℂ (-s) (walkForcing y s)
   have hint := integrable_schrodingerPropagator_walkForcing y
   have hpair : ∫ t, ⟪schrodingerPropagator ℂ t f, walkForcing y t⟫_ℂ = ⟪f, f⟫_ℂ := by
@@ -636,10 +582,7 @@ theorem not_exists_enorm_integral_inner_schrodingerPropagator_le_of_finrank_eq_t
   have h := hC f (walkForcing y) (aestronglyMeasurable_walkForcing y) hint
   rw [hpair, eLpNorm_walkForcing, inner_self_eq_norm_sq_to_K, eNorm_pow, ← ofReal_norm,
     RCLike.norm_ofReal, abs_norm, ofReal_norm, sq, mul_right_comm] at h
-  have hf : ‖f‖ₑ ≠ 0 := eNorm_ne_zero.2 fun h0 ↦ by
-    rw [h0, norm_zero] at hlt
-    have hCN : (0 : ℝ) ≤ (C : ℝ) ^ 2 * N := by positivity
-    linarith
-  linarith [sq_norm_le_of_enorm_le ((ENNReal.mul_le_mul_iff_left hf eNorm_ne_top).1 h)]
+  have hf : ‖f‖ₑ ≠ 0 := (zero_le.trans_lt hlt).ne'
+  exact not_le.2 hlt ((ENNReal.mul_le_mul_iff_left hf eNorm_ne_top).1 h)
 
 end TauCeti
