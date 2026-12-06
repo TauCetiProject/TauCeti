@@ -64,6 +64,8 @@ def HeckeRing.GLn.padicValuationSubring (p : ℕ) [Fact p.Prime] : ValuationSubr
   mem_or_inv_mem' := fun x ↦ by
     rcases le_total ‖x‖ 1 with h | h
     · exact Or.inl h
+    -- Membership in the carrier is the norm bound by definition; the `show`
+    -- restates it so that `norm_inv` can be rewritten.
     · exact Or.inr (show ‖x⁻¹‖ ≤ 1 by rw [norm_inv]; exact inv_le_one_of_one_le₀ h)
 
 /-- An element of `ℚ_[p]` lies in `padicValuationSubring p` exactly when its norm
@@ -71,12 +73,6 @@ is at most `1`. -/
 theorem HeckeRing.GLn.mem_padicValuationSubring {p : ℕ} [Fact p.Prime] {x : ℚ_[p]} :
     x ∈ padicValuationSubring p ↔ ‖x‖ ≤ 1 :=
   ⟨fun h ↦ h, fun h ↦ h⟩
-
-/-- The algebra map from `padicValuationSubring p` to `ℚ_[p]` is the inclusion. -/
-theorem HeckeRing.GLn.algebraMap_padicValuationSubring_apply {p : ℕ} [Fact p.Prime]
-    (x : ↥(padicValuationSubring p)) :
-    algebraMap ↥(padicValuationSubring p) ℚ_[p] x = (x : ℚ_[p]) :=
-  rfl
 
 /-- The subgroup `GL n ℤ_[p]` of `GL n ℚ_[p]`, packaged as an open subgroup. -/
 noncomputable def HeckeRing.GLn.padicOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
@@ -129,44 +125,31 @@ theorem HeckeRing.GLn.map_algebraMap_padicValuationSubring_mem {n : Type u} [Fin
   rw [← HeckeRing.GLn.glPadicInt_eq_integralGL, TauCeti.GLPadicInt.mem_iff_inv]
   constructor
   · intro i j
-    rw [GeneralLinearGroup.map_apply, algebraMap_padicValuationSubring_apply]
+    rw [GeneralLinearGroup.map_apply, ValuationSubring.algebraMap_apply]
     exact mem_padicValuationSubring.mp (γ.val i j).property
   · intro i j
-    rw [← map_inv, GeneralLinearGroup.map_apply, algebraMap_padicValuationSubring_apply]
+    rw [← map_inv, GeneralLinearGroup.map_apply, ValuationSubring.algebraMap_apply]
     exact mem_padicValuationSubring.mp ((γ⁻¹).val i j).property
 
 /-- **Gelfand's double-coset condition for `GL_n(ℚ_[p])` over `ℤ_[p]`.** For every
 `g ∈ GL n ℚ_[p]`, `inverseTranspose g⁻¹` lies in the double coset
-`integralGL ℤ_[p] ℚ_[p] n * g * integralGL ℤ_[p] ℚ_[p] n`. -/
+`integralGL ℤ_[p] ℚ_[p] n * g * integralGL ℤ_[p] ℚ_[p] n`. This is the
+double-coset condition over `padicValuationSubring p`, with the integral factors
+transported to `integralGL ℤ_[p] ℚ_[p] n` by
+`HeckeRing.GLn.map_algebraMap_padicValuationSubring_mem`. -/
 theorem HeckeRing.GLn.exists_inverseTranspose_inv_mem_doubleCoset_padic
     {n : Type u} [Fintype n] [DecidableEq n] (p : ℕ) [Fact p.Prime] (g : GL n ℚ_[p]) :
     ∃ a ∈ integralGL ℤ_[p] ℚ_[p] n, ∃ b ∈ integralGL ℤ_[p] ℚ_[p] n,
       GeneralLinearGroup.inverseTranspose g⁻¹ = a * g * b := by
-  obtain ⟨k₀, l₀, d, h_smith⟩ := (padicValuationSubring p).exists_mul_diagonal_mul g.val
-  set k : GL n ℚ_[p] :=
-    GeneralLinearGroup.map (algebraMap ↥(padicValuationSubring p) ℚ_[p]) k₀
-  set l : GL n ℚ_[p] :=
-    GeneralLinearGroup.map (algebraMap ↥(padicValuationSubring p) ℚ_[p]) l₀
-  have hk : k ∈ integralGL ℤ_[p] ℚ_[p] n := map_algebraMap_padicValuationSubring_mem p k₀
-  have hl : l ∈ integralGL ℤ_[p] ℚ_[p] n := map_algebraMap_padicValuationSubring_mem p l₀
-  obtain ⟨m, hm, h⟩ : ∃ m ∈ integralGL ℤ_[p] ℚ_[p] n,
-      GeneralLinearGroup.inverseTranspose g⁻¹ =
-        GeneralLinearGroup.inverseTranspose m * g * m := by
-    refine ⟨l⁻¹ * (transposeMulEquiv n k).unop,
-      Subgroup.mul_mem _ (Subgroup.inv_mem _ hl) (transposeMulEquiv_mem_integralGL hk),
-      Units.ext ?_⟩
-    simp only [map_mul, unop_transposeMulEquiv_eq_inverseTranspose_inv,
-      inverseTranspose_inverseTranspose, Units.val_mul, coe_inverseTranspose, inv_inv,
-      h_smith, transpose_mul, diagonal_transpose, Matrix.mul_assoc]
-    have hcancel : (k⁻¹).val * (k.val * (diagonal d * (l.val * ((l⁻¹).val * k.valᵀ)))) =
-        diagonal d * k.valᵀ := by
-      calc (k⁻¹).val * (k.val * (diagonal d * (l.val * ((l⁻¹).val * k.valᵀ))))
-          = ((k⁻¹).val * k.val) * (diagonal d * ((l.val * (l⁻¹).val) * k.valᵀ)) := by
-            simp only [Matrix.mul_assoc]
-        _ = diagonal d * k.valᵀ := by simp
-    rw [hcancel]
-  exact ⟨GeneralLinearGroup.inverseTranspose m, inverseTranspose_mem_integralGL_iff.2 hm,
-    m, hm, h⟩
+  obtain ⟨a, ha, b, hb, h⟩ :=
+    (padicValuationSubring p).exists_inverseTranspose_inv_mem_doubleCoset g
+  obtain ⟨γa, hγa⟩ := ha
+  obtain ⟨γb, hγb⟩ := hb
+  refine ⟨a, ?_, b, ?_, h⟩
+  · rw [← hγa]
+    exact map_algebraMap_padicValuationSubring_mem p γa
+  · rw [← hγb]
+    exact map_algebraMap_padicValuationSubring_mem p γb
 
 /-- The adjoint `f*` of a Hecke function for `(GL n ℚ_[p], integralGL ℤ_[p] ℚ_[p] n)`
 over `ℂ` is again a Hecke function. -/
@@ -197,6 +180,39 @@ theorem Subgroup.IsHeckeFunction.heckeOp_adjoint_heckeStar_integralGL_padic
   exact hf.heckeOp_adjoint GeneralLinearGroup.inverseTranspose
     (HeckeRing.GLn.exists_inverseTranspose_inv_mem_doubleCoset_padic p) B hv hv' hB
 
+/-- **Adjointness of convolution operators at a compact open level.** Let `U` be a
+compact open subgroup of a Hausdorff topological group `G`, `π` a smooth
+representation of `G` over `ℂ`, `B` a `π`-invariant sesquilinear form on its
+space, conjugate-linear in the first variable, and `f` a Hecke function at the
+level of the subgroup underlying `U`. Suppose an automorphism `τ` of `G` sends
+every `g⁻¹` into the double coset of `g` at that level. For a `ℂ`-valued Haar
+measure `μ` with `μ(U) = 1` and `U`-fixed vectors `v, v'`, the integrated action
+of the test function of the dual function `g ↦ conj (f g⁻¹)` is the adjoint of
+the integrated action of the test function of `f`:
+`B (π(f) v) v' = B v (π(f*) v')`. -/
+theorem Subgroup.IsHeckeFunction.heckeOp_adjoint_integratedAction_of_doubleCoset
+    {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [T2Space G]
+    [ContinuousConstSMul G G] (U : OpenSubgroup G) (hU : IsCompact (U : Set G))
+    (μ : TauCeti.HaarMeasureWithValues ℂ G) (hμ : μ (U.toCompactOpens hU) = 1)
+    (τ : G ≃* G)
+    (hτg : ∀ g : G, ∃ a ∈ (U : Subgroup G), ∃ b ∈ (U : Subgroup G), τ g⁻¹ = a * g * b)
+    {V : Type*} [AddCommMonoid V] [Module ℂ V]
+    {f : G → ℂ} (hf : ((U : Subgroup G)).IsHeckeFunction f)
+    {π : Representation ℂ G V} [π.IsSmooth]
+    (B : V →ₛₗ[starRingEnd ℂ] V →ₗ[ℂ] ℂ) {v v' : V}
+    (hv : ∀ u ∈ U, π u v = v) (hv' : ∀ u ∈ U, π u v' = v')
+    (hB : ∀ (g : G) (x y : V), B (π g x) (π g y) = B x y) :
+    B (μ.integratedAction π
+        (Subgroup.HeckeFunctionAlgebra.toCompactlySupported U hU ⟨f, hf⟩) v) v' =
+      B v (μ.integratedAction π
+        (Subgroup.HeckeFunctionAlgebra.toCompactlySupported U hU
+          ⟨fun g ↦ (starRingEnd ℂ) (f g⁻¹), hf.dual (starRingEnd ℂ) τ hτg⟩) v') := by
+  rw [Subgroup.HeckeFunctionAlgebra.integratedAction_toCompactlySupported_of_volume_one
+      U hU μ hμ π ⟨f, hf⟩ hv,
+    Subgroup.HeckeFunctionAlgebra.integratedAction_toCompactlySupported_of_volume_one
+      U hU μ hμ π ⟨fun g ↦ (starRingEnd ℂ) (f g⁻¹), hf.dual (starRingEnd ℂ) τ hτg⟩ hv']
+  exact hf.heckeOp_adjoint τ hτg B hv hv' hB
+
 /-- **Adjointness of convolution operators over `ℚ_[p]`.** Let `π` be a smooth
 representation of `GL n ℚ_[p]` over `ℂ`, `B` a `π`-invariant sesquilinear form on
 its space, conjugate-linear in the first variable, `f` a Hecke function for
@@ -225,6 +241,21 @@ theorem Subgroup.IsHeckeFunction.heckeOp_adjoint_integratedAction_padic
         (Subgroup.HeckeFunctionAlgebra.toCompactlySupported (padicOpenSubgroup (n := n) p)
           (isCompact_padicOpenSubgroup p)
           (padicHeckeFunction p (hf.heckeStar_integralGL_padic p))) v') := by
+  have hfU : ((padicOpenSubgroup (n := n) p : Subgroup (GL n ℚ_[p]))).IsHeckeFunction f := by
+    rw [coe_padicOpenSubgroup]
+    exact hf
+  have hτg : ∀ g : GL n ℚ_[p],
+      ∃ a ∈ (padicOpenSubgroup (n := n) p : Subgroup (GL n ℚ_[p])),
+        ∃ b ∈ (padicOpenSubgroup (n := n) p : Subgroup (GL n ℚ_[p])),
+        GeneralLinearGroup.inverseTranspose g⁻¹ = a * g * b := by
+    intro g
+    obtain ⟨a, ha, b, hb, h⟩ :=
+      HeckeRing.GLn.exists_inverseTranspose_inv_mem_doubleCoset_padic p g
+    refine ⟨a, ?_, b, ?_, h⟩
+    · rw [coe_padicOpenSubgroup]
+      exact ha
+    · rw [coe_padicOpenSubgroup]
+      exact hb
   have hvU : ∀ u ∈ padicOpenSubgroup (n := n) p, π u v = v := by
     intro u hu
     apply hv u
@@ -235,22 +266,24 @@ theorem Subgroup.IsHeckeFunction.heckeOp_adjoint_integratedAction_padic
     apply hv' u
     rw [← coe_padicOpenSubgroup]
     exact hu
-  rw [Subgroup.HeckeFunctionAlgebra.integratedAction_toCompactlySupported_of_volume_one
-      (padicOpenSubgroup (n := n) p) (isCompact_padicOpenSubgroup p) μ hμ π
-      (padicHeckeFunction p hf) hvU,
-    Subgroup.HeckeFunctionAlgebra.integratedAction_toCompactlySupported_of_volume_one
-      (padicOpenSubgroup (n := n) p) (isCompact_padicOpenSubgroup p) μ hμ π
-      (padicHeckeFunction p (hf.heckeStar_integralGL_padic p)) hvU']
-  have key : ∀ (K : Subgroup (GL n ℚ_[p])) (_hK : K = integralGL ℤ_[p] ℚ_[p] n)
-      (F : K.HeckeFunctionAlgebra ℂ) (_hF : ⇑F = f)
-      (F' : K.HeckeFunctionAlgebra ℂ) (_hF' : ⇑F' = HeckeRing.GLn.heckeStar f),
-      B (π.heckeOp K ⇑F v) v' = B v (π.heckeOp K ⇑F' v') := by
-    intro K hK F hF F' hF'
-    subst hK
-    rw [hF, hF']
-    exact hf.heckeOp_adjoint_heckeStar_integralGL_padic p B hv hv' hB
-  exact key _ (coe_padicOpenSubgroup p) _ (coe_padicHeckeFunction p hf) _
-    (coe_padicHeckeFunction p (hf.heckeStar_integralGL_padic p))
+  have hfId : padicHeckeFunction p hf =
+      (⟨f, hfU⟩ :
+        ((padicOpenSubgroup (n := n) p : Subgroup (GL n ℚ_[p]))).HeckeFunctionAlgebra
+          ℂ) := by
+    ext g
+    simp only [Subgroup.HeckeFunctionAlgebra.coe_mk]
+  have hstar : padicHeckeFunction p (hf.heckeStar_integralGL_padic p) =
+      (⟨fun g ↦ (starRingEnd ℂ) (f g⁻¹), hfU.dual (starRingEnd ℂ)
+        GeneralLinearGroup.inverseTranspose hτg⟩ :
+        ((padicOpenSubgroup (n := n) p : Subgroup (GL n ℚ_[p]))).HeckeFunctionAlgebra
+          ℂ) := by
+    ext g
+    simp only [Subgroup.HeckeFunctionAlgebra.coe_mk,
+      HeckeRing.GLn.heckeStar_apply, starRingEnd_apply]
+  rw [hfId, hstar]
+  exact hfU.heckeOp_adjoint_integratedAction_of_doubleCoset
+    (padicOpenSubgroup (n := n) p) (isCompact_padicOpenSubgroup p) μ hμ
+    GeneralLinearGroup.inverseTranspose hτg B hvU hvU' hB
 
 /-- **Adjointness of convolution operators over `ℚ_[p]`, normalised measure.** The
 adjoint formula of
