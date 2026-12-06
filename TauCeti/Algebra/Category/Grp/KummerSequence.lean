@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
 public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 public import Mathlib.Data.Rat.Defs
+public import Mathlib.GroupTheory.Divisible
 public import TauCeti.Algebra.Category.Grp.FunctorTensor
 public import TauCeti.Algebra.Category.Ring.Units
 public import TauCeti.Algebra.Homology.Ext.Basic
@@ -19,6 +20,7 @@ import Mathlib.Algebra.Order.Ring.Opposite
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 import Mathlib.Data.Rat.Cast.Defs
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.Algebra.Homology.ShortComplex.Basic
 import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
 import TauCeti.GroupTheory.Divisible.Rat
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed.Units
@@ -389,41 +391,32 @@ section KummerClass
 
 open CategoryTheory.Abelian
 
-/-- The `X₁` component of an `eqToHom` morphism of short complexes is `eqToHom`. -/
-@[simp]
-theorem _root_.CategoryTheory.ShortComplex.eqToHom_τ₁ {𝒜 : Type*} [Category* 𝒜]
-    [Limits.HasZeroMorphisms 𝒜] {S₁ S₂ : ShortComplex 𝒜} (h : S₁ = S₂) :
-    (eqToHom h).τ₁ = eqToHom (congrArg ShortComplex.X₁ h) := by
-  subst h; simp
-
-/-- The `X₃` component of an `eqToHom` morphism of short complexes is `eqToHom`. -/
-@[simp]
-theorem _root_.CategoryTheory.ShortComplex.eqToHom_τ₃ {𝒜 : Type*} [Category* 𝒜]
-    [Limits.HasZeroMorphisms 𝒜] {S₁ S₂ : ShortComplex 𝒜} (h : S₁ = S₂) :
-    (eqToHom h).τ₃ = eqToHom (congrArg ShortComplex.X₃ h) := by
-  subst h; simp
-
 /-- The Kummer extension class `k ∈ Ext¹(g ⋙ G_m, 𝕋)` of the Kummer short exact sequence
-`0 → 𝕋 → Hom(ℚ, G_m) → G_m → 0` for a functor `g : C ⥤ CommRingCat` taking values in absolutely
-integrally closed rings. -/
+`0 → 𝕋 → Hom(ℚ, G_m) → G_m → 0` for a functor `g : C ⥤ CommRingCat` whose unit groups are
+`ℕ`-divisible. -/
 noncomputable def kummerClass (g : C ⥤ CommRingCat.{w})
-    [∀ c, TauCeti.IsAbsolutelyIntegrallyClosed (g.obj c)]
+    [∀ c, DivisibleBy (_root_.Additive ((g.obj c : Type w)ˣ)) ℕ]
     [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] :
     Ext.{t} (g ⋙ CommRingCat.additiveUnits)
       (g ⋙ CommRingCat.additiveUnits).tateFunctor 1 :=
   (Ext.mk₀ (eqToHom (tateShortComplex_X₃ (g ⋙ CommRingCat.additiveUnits)).symm)).comp
-    ((kummerShortComplex_shortExact g).extClass.comp
+    ((((tateShortComplex_shortExact_iff (g ⋙ CommRingCat.additiveUnits)).mpr fun c n hn x ↦
+        ⟨DivisibleBy.div (A := _root_.Additive ((g.obj c : Type w)ˣ)) x n,
+          DivisibleBy.div_cancel (A := _root_.Additive ((g.obj c : Type w)ˣ)) x hn⟩)).extClass.comp
       (Ext.mk₀ (eqToHom (tateShortComplex_X₁ (g ⋙ CommRingCat.additiveUnits))))
       (add_zero 1))
     (zero_add 1)
 
 /-- Defining equation of `CategoryTheory.Functor.kummerClass`. -/
 theorem kummerClass_def (g : C ⥤ CommRingCat.{w})
-    [∀ c, TauCeti.IsAbsolutelyIntegrallyClosed (g.obj c)]
+    [∀ c, DivisibleBy (_root_.Additive ((g.obj c : Type w)ˣ)) ℕ]
     [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] :
     kummerClass.{t} g =
       (Ext.mk₀ (eqToHom (tateShortComplex_X₃ (g ⋙ CommRingCat.additiveUnits)).symm)).comp
-        ((kummerShortComplex_shortExact g).extClass.comp
+        ((((tateShortComplex_shortExact_iff (g ⋙ CommRingCat.additiveUnits)).mpr fun c n hn x ↦
+            ⟨DivisibleBy.div (A := _root_.Additive ((g.obj c : Type w)ˣ)) x n,
+              DivisibleBy.div_cancel
+                (A := _root_.Additive ((g.obj c : Type w)ˣ)) x hn⟩)).extClass.comp
           (Ext.mk₀ (eqToHom (tateShortComplex_X₁ (g ⋙ CommRingCat.additiveUnits))))
           (add_zero 1))
         (zero_add 1) := by
@@ -432,21 +425,28 @@ theorem kummerClass_def (g : C ⥤ CommRingCat.{w})
 /-- Restricting `Functor.kummerClass g` along `φ : C' ⥤ C` yields `Functor.kummerClass (φ ⋙ g)`. -/
 theorem mapExactFunctor_kummerClass_whiskeringLeft {C' : Type*} [Category* C']
     (φ : C' ⥤ C) (g : C ⥤ CommRingCat.{w})
-    [hg : ∀ c, TauCeti.IsAbsolutelyIntegrallyClosed (g.obj c)]
+    [hg : ∀ c, DivisibleBy (_root_.Additive ((g.obj c : Type w)ˣ)) ℕ]
     [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
     [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})] :
-    letI : ∀ c, TauCeti.IsAbsolutelyIntegrallyClosed ((φ ⋙ g).obj c) := fun c ↦ hg (φ.obj c)
+    letI : ∀ c, DivisibleBy (_root_.Additive (((φ ⋙ g).obj c : Type w)ˣ)) ℕ := fun c ↦ hg (φ.obj c)
     (kummerClass.{t} g).mapExactFunctor
         ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ) =
       kummerClass.{t'} (φ ⋙ g) := by
-  let _ : ∀ c, TauCeti.IsAbsolutelyIntegrallyClosed ((φ ⋙ g).obj c) := fun c ↦ hg (φ.obj c)
+  let _ : ∀ c, DivisibleBy (_root_.Additive (((φ ⋙ g).obj c : Type w)ˣ)) ℕ := fun c ↦ hg (φ.obj c)
   let W := (Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ
   let G := g ⋙ CommRingCat.additiveUnits
   let G' := (φ ⋙ g) ⋙ CommRingCat.additiveUnits
   have hS : W.mapShortComplex.obj G.tateShortComplex = G'.tateShortComplex :=
     mapShortComplex_whiskeringLeft_tateShortComplex φ G
-  have hnat := ((kummerShortComplex_shortExact g).map_of_exact W).extClass_naturality
-    (kummerShortComplex_shortExact (φ ⋙ g)) (eqToHom hS)
+  have hse : G.tateShortComplex.ShortExact :=
+    (tateShortComplex_shortExact_iff G).mpr fun c n hn x ↦
+      ⟨DivisibleBy.div (A := _root_.Additive ((g.obj c : Type w)ˣ)) x n,
+        DivisibleBy.div_cancel (A := _root_.Additive ((g.obj c : Type w)ˣ)) x hn⟩
+  have hse' : G'.tateShortComplex.ShortExact :=
+    (tateShortComplex_shortExact_iff G').mpr fun c n hn x ↦
+      ⟨DivisibleBy.div (A := _root_.Additive (((φ ⋙ g).obj c : Type w)ˣ)) x n,
+        DivisibleBy.div_cancel (A := _root_.Additive (((φ ⋙ g).obj c : Type w)ˣ)) x hn⟩
+  have hnat := (hse.map_of_exact W).extClass_naturality hse' (eqToHom hS)
   have h₁ : (Ext.mk₀ (eqToHom hS).τ₁).comp
       (Ext.mk₀ (eqToHom ((tateShortComplex_X₁ G').trans
         (tateFunctor_whiskerLeft φ G).symm))) (zero_add 0) =
