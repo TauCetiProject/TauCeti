@@ -37,7 +37,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
 /-- The inverse chart map `(extChartAt I p).symm ∘ (coordEquiv E).symm`. -/
-@[expose] def chartInvMap (p : M) (y : EuclideanSpace ℝ (Fin (finrank ℝ E))) : M :=
+def chartInvMap (p : M) (y : EuclideanSpace ℝ (Fin (finrank ℝ E))) : M :=
   (extChartAt I p).symm ((coordEquiv E).symm y)
 
 /-- Unfolding lemma for `chartInvMap`. -/
@@ -49,7 +49,7 @@ theorem chartInvMap_apply (p : M) (y : EuclideanSpace ℝ (Fin (finrank ℝ E)))
 /-- The open subset of `(extChartAt I p).source` corresponding to an open coordinate set `Ω`. It
 is an open neighbourhood of `p` whenever `coordEquiv E (extChartAt I p p) ∈ Ω`
 (`mem_chartSet_self`). -/
-@[expose] def chartSet (p : M) (Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))) : Set M :=
+def chartSet (p : M) (Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))) : Set M :=
   (extChartAt I p).source ∩ extChartAt I p ⁻¹' ((coordEquiv E).symm '' (Ω : Set _))
 
 /-- A point `x` lies in `chartSet p Ω` if and only if it belongs to `(extChartAt I p).source`
@@ -69,6 +69,11 @@ theorem coordEquiv_extChartAt_chartInvMap {p : M} {y : EuclideanSpace ℝ (Fin (
     (hy : (coordEquiv E).symm y ∈ (extChartAt I p).target) :
     coordEquiv E (extChartAt I p (chartInvMap (I := I) p y)) = y := by
   rw [chartInvMap_apply, (extChartAt I p).right_inv hy, (coordEquiv E).apply_symm_apply]
+
+/-- The inverse chart returns a point of the chart source from its Euclidean coordinates. -/
+theorem chartInvMap_coordEquiv_extChartAt {p x : M} (hx : x ∈ (extChartAt I p).source) :
+    chartInvMap (I := I) p (coordEquiv E (extChartAt I p x)) = x := by
+  rw [chartInvMap_apply, (coordEquiv E).symm_apply_apply, (extChartAt I p).left_inv hx]
 
 /-- The inverse chart carries each point of an open coordinate set into its chart set. -/
 theorem chartInvMap_mem_chartSet {p : M} {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
@@ -108,6 +113,12 @@ theorem mapsTo_chartInvMap_baseSet [IsManifold I 1 M] (p : M)
   fun y hy ↦ by
     rw [TangentBundle.trivializationAt_baseSet, ← extChartAt_source (I := I)]
     exact (extChartAt I p).map_target (hs hy)
+
+/-- The inverse chart is continuous on any set of coordinates mapped into the chart target. -/
+theorem continuousOn_chartInvMap (p : M) {s : Set (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
+    (hs : MapsTo (coordEquiv E).symm s (extChartAt I p).target) :
+    ContinuousOn (chartInvMap (I := I) p) s :=
+  (continuousOn_extChartAt_symm p).comp (coordEquiv E).symm.continuous.continuousOn hs
 
 /-- The inverse chart map `chartInvMap p` is smooth on any set mapped into the chart target. -/
 theorem contMDiffOn_chartInvMap [IsManifold I ∞ M] (p : M)

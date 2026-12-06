@@ -110,16 +110,15 @@ private theorem gradient_comp_coordEquiv_apply [I.Boundaryless] [IsManifold I �
       mvfderiv I u (chartInvMap (I := I) p y)
         (chartLocalFrame (I := I) p k (chartInvMap (I := I) p y)) := by
   have hx_src : chartInvMap (I := I) p y ∈ (chartAt H p).source := by
-    rw [← extChartAt_source (I := I)]
+    rw [← extChartAt_source (I := I), chartInvMap_apply]
     exact (extChartAt I p).map_target hy
-  have hz_eq : extChartAt I p (chartInvMap (I := I) p y) = (coordEquiv E).symm y :=
-    (extChartAt I p).right_inv hy
+  have hz_eq : extChartAt I p (chartInvMap (I := I) p y) = (coordEquiv E).symm y := by
+    rw [chartInvMap_apply, (extChartAt I p).right_inv hy]
   have hcoord : ∇ (fun w ↦ u (chartInvMap (I := I) p w)) y k =
       ⟪∇ ((u ∘ (extChartAt I p).symm) ∘ (coordEquiv E).symm) y,
         EuclideanSpace.single k (1 : ℝ)⟫_ℝ := by
     rw [EuclideanSpace.inner_single_right, one_mul, conj_trivial]
-    -- `chartInvMap p` is `(extChartAt I p).symm ∘ (coordEquiv E).symm` by definition.
-    rfl
+    simp only [chartInvMap_apply, Function.comp_def]
   rw [hcoord, gradient, InnerProductSpace.toDual_symm_apply,
     ContinuousLinearEquiv.comp_right_fderiv, ContinuousLinearMap.comp_apply,
     ContinuousLinearEquiv.coe_coe, coordEquiv_symm_single, ← hz_eq, chartLocalFrame_def,
@@ -139,7 +138,7 @@ private theorem inner_mgradient_eq_matrixBilinearForm [I.Boundaryless] [IsManifo
         (∇ (fun z ↦ v (chartInvMap (I := I) p z)) y)
         (∇ (fun z ↦ u (chartInvMap (I := I) p z)) y) := by
   have hx_src : chartInvMap (I := I) p y ∈ (chartAt H p).source := by
-    rw [← extChartAt_source (I := I)]
+    rw [← extChartAt_source (I := I), chartInvMap_apply]
     exact (extChartAt I p).map_target hy
   rw [real_inner_comm, inner_mgradient, mgradient_def,
     rieszDual_eq_sum_chartLocalFrame (I := I) p hx_src, map_sum]
@@ -187,7 +186,7 @@ private theorem continuousOn_chartMatrix (p : M)
   refine (continuousOn_chartVolumeDensity_chartInvMap p hKt).smul
     (continuousOn_pi.2 fun i ↦ continuousOn_pi.2 fun j ↦ ?_)
   exact (contMDiffOn_chartInvGramMatrix_entry (I := I) (n := 0) p i j).continuousOn.comp
-    ((continuousOn_extChartAt_symm p).comp (coordEquiv E).symm.continuous.continuousOn hKt)
+    (continuousOn_chartInvMap p hKt)
     (mapsTo_chartInvMap_baseSet p hKt)
 
 omit [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
@@ -304,11 +303,11 @@ private theorem exists_contMDiff_of_testFunction [I.Boundaryless] [T2Space M] (p
   have hΦ_coe (x : M) : Φ x = Φ₀ x := congrFun (ContMDiffMap.coeFn_mk Φ₀ hΦ₀) x
   have hΦ_ψ (y : EuclideanSpace ℝ (Fin (finrank ℝ E))) (hy : y ∈ Ω) :
       Φ (chartInvMap (I := I) p y) = φ y := by
-    rw [hΦ_coe, chartInvMap, hΦ₀eq _ (hΩt hy)]
+    rw [hΦ_coe, chartInvMap_apply, hΦ₀eq _ (hΩt hy)]
   have hΦ_U : tsupport (Φ : M → ℝ) ⊆ chartSet (I := I) p Ω := by
     refine hΦ₀supp.trans ?_
     rintro _ ⟨_, ⟨y, hy, rfl⟩, rfl⟩
-    exact chartInvMap_mem_chartSet hΩt (hφΩ hy)
+    simpa only [chartInvMap_apply] using chartInvMap_mem_chartSet hΩt (hφΩ hy)
   refine ⟨Φ, dirichletForm_eq_energyFormH1_of_eq p hΩt hcoeff T hTg φ Φ hΦ_ψ hΦ_U, fun f ↦ ?_⟩
   have hf_supp : ∀ x, x ∉ chartSet (I := I) p Ω → f x * Φ x = 0 := fun x hxU ↦ by
     rw [image_eq_zero_of_notMem_tsupport fun h ↦ hxU (hΦ_U h), mul_zero]
@@ -394,8 +393,9 @@ theorem exists_isChartPDEData [I.Boundaryless] [T2Space M] (p : M) :
   have ha_meas : AEStronglyMeasurable (chartMatrix (I := I) p) (volume.restrict (Ω : Set _)) :=
     (ha_cont.mono hΩK).aestronglyMeasurable Ω.isOpen.measurableSet
   have hTg : ∀ u : C^∞⟮I, M; ℝ⟯, W1p.gradient ((W1p.restrictL hΩΩ₀).comp T₀ (ofSmooth u))
-      =ᵐ[volume.restrict (Ω : Set _)] ∇ (fun y ↦ u (chartInvMap (I := I) p y)) := fun u ↦
-    (W1p.gradient_restrictL_ae hΩΩ₀ (T₀ (ofSmooth u))).trans
+      =ᵐ[volume.restrict (Ω : Set _)] ∇ (fun y ↦ u (chartInvMap (I := I) p y)) := fun u ↦ by
+    simp only [chartInvMap_apply]
+    exact (W1p.gradient_restrictL_ae hΩΩ₀ (T₀ (ofSmooth u))).trans
       (ae_restrict_of_ae_restrict_of_subset hΩΩ₀ (hT₀s u).2)
   -- The coefficients of the energy form are bounded.
   have hcoeff : MemLp (fun y ↦ PDE.energyIntegrand (chartMatrix (I := I) p y) 0 0) ⊤
@@ -406,8 +406,10 @@ theorem exists_isChartPDEData [I.Boundaryless] [T2Space M] (p : M) :
   exact ⟨Ω, (W1p.restrictL hΩΩ₀).comp T₀,
     ⟨mem_ball_self hδ, hΩt, hρ_contK.mono hΩK, ⟨_, hm_pos, fun y hy ↦ hρ_min (hΩK hy)⟩,
       ⟨_, fun y hy ↦ hρ_max (hΩK hy)⟩, ⟨lam, Lam, hell⟩, ha_meas, hcoeff,
-      fun w ↦ (W1p.value_restrictL_ae hΩΩ₀ (T₀ w)).trans
-        (ae_restrict_of_ae_restrict_of_subset hΩΩ₀ (hT₀v w)), hTg,
+      fun w ↦ by
+        simp only [chartInvMap_apply]
+        exact (W1p.value_restrictL_ae hΩΩ₀ (T₀ w)).trans
+          (ae_restrict_of_ae_restrict_of_subset hΩΩ₀ (hT₀v w)), hTg,
       exists_contMDiff_of_testFunction p hΩt hcoeff ((W1p.restrictL hΩΩ₀).comp T₀) hTg⟩⟩
 
 /-- The coordinate reading `ρ (f ∘ ψ)` of a function `f ∈ Lʳ(M)` lies in `Lʳ` of the coordinate
@@ -420,11 +422,12 @@ theorem IsChartPDEData.memLp_chartWeighted {p : M}
   obtain ⟨m, hm, hρ_min⟩ := d.exists_pos_le_density
   obtain ⟨Mρ, hρ_max⟩ := d.exists_norm_density_le
   have hf_coord := memLp_comp_chartInvMap p d.mapsTo_target hm hρ_min hf
+  rw [chartWeighted_eq]
   exact hf_coord.of_le_mul
     ((d.continuousOn_density.aestronglyMeasurable Ω.isOpen.measurableSet).mul
       hf_coord.aestronglyMeasurable)
     ((ae_restrict_mem Ω.isOpen.measurableSet).mono fun y hy ↦ by
-      rw [chartWeighted, norm_mul]
+      rw [norm_mul]
       exact mul_le_mul_of_nonneg_right (hρ_max y hy) (norm_nonneg _))
 
 /-- On an open set `U` inside the coordinate domain of the chart data `d`, the value of the
@@ -469,7 +472,7 @@ private theorem IsChartPDEData.exists_norm_chartWeighted_le {p : M}
   obtain ⟨Mρ, hρ_max⟩ := d.exists_norm_density_le
   obtain ⟨CV, hCV⟩ := (isCompact_range hV).isBounded.exists_norm_le
   refine ⟨Mρ * CV, fun y hy ↦ ?_⟩
-  rw [chartWeighted, norm_mul]
+  rw [chartWeighted_apply, norm_mul]
   exact mul_le_mul (hρ_max y hy) (hCV _ (mem_range_self _)) (norm_nonneg _)
     ((norm_nonneg _).trans (hρ_max y hy))
 

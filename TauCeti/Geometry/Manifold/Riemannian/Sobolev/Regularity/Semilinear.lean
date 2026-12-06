@@ -150,8 +150,7 @@ private theorem contMDiff_and_eq_ofSmooth_of_dirichletForm_eq_semilinear (hE : f
     have hcoord := d.contDiffOn_comp_chartInvMap_of_dirichletForm_eq hE hA hC hΦ hu_cont hwu hw
     refine ((contMDiffOn_comp_coordEquiv_extChartAt p hcoord).congr fun x hx ↦ ?_).contMDiffAt
       ((isOpen_chartSet p Ω).mem_nhds (mem_chartSet_self p d.mem_domain))
-    rw [chartInvMap_apply, (coordEquiv E).symm_apply_apply,
-      (extChartAt I p).left_inv (chartSet_subset_source p Ω hx)]
+    rw [chartInvMap_coordEquiv_extChartAt (chartSet_subset_source p Ω hx)]
   have hcl := eq_ofSmooth_and_neg_laplaceBeltrami_eq_of_dirichletForm_eq (u := ⟨u, hu_smooth⟩)
     ((hA.continuous.mul (hΦ.continuous.comp hu_cont)).add hC.continuous) hwu hw
   exact ⟨hu_smooth, hcl.1, hcl.2⟩
