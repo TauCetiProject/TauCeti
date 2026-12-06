@@ -718,7 +718,7 @@ private theorem IsTube.area_transportAlong_tailMap (h : IsTube Φ R V U w g b δ
       h.tailMap_one_one_max]
     rfl
   rw [hG, RawCap.transportAlong_reparamTime,
-    RawCap.area_transportAlong_of_forall_apply_eq hφ hdφ _ hf hfp 
+    RawCap.area_transportAlong_of_forall_apply_eq hφ hdφ _ hf hfp
       (fun _ _ ↦ loopHomotopyOfRealProd_apply ..) hc₀ hc₁ D,
     hf_def, rectangleIntegral_comp_prodMap_affine (hφ.of_le (by simp)) (hW.of_le (by simp))]
 
