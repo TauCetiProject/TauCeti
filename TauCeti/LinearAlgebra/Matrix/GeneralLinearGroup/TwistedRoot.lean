@@ -43,6 +43,8 @@ evaluation at `γ`, which is defined since `γ ^ N = 1`.
 
 * `TauCeti.exists_isTwistedRoot_glMapMulAut`: a twisted root function exists for `σ`, and it can
   be chosen with `ρ γ ∈ Algebra.adjoin L {γ}` for every `γ`.
+* `TauCeti.fixedSubgroupGlMapMulAutEquiv`: when `σ : G` has fixed field `k₀`, the entrywise map
+  identifies `GL n k₀` with the fixed subgroup of `glMapMulAut n L G σ`.
 
 ## References
 

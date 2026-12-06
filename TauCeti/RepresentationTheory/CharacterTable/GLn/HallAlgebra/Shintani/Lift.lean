@@ -62,7 +62,7 @@ of `E_m` descends simultaneously to `F` over `k` and to `F'` over `k'`.
   `TauCeti.HallAlgebra.LiftsTo.neg_one_pow_smul_rankPart_pointwiseMul_moebius_mul_constOne`:
   closure properties of Shintani lifts under differences, induction products, pointwise products,
   and the Möbius inverse `μ = 𝟙⁻¹`.
-* `TauCeti.HallAlgebra.LiftsTo.toClassFunction_mem_characterSpan`: a lift along the trivial
+* `TauCeti.HallAlgebra.LiftsTo.toClassFunction_mem_span_character`: a lift along the trivial
   extension `k' = k` restricts to a `Z`-linear combination of characters of `GL_n(k)`.
 
 ## References
@@ -212,7 +212,7 @@ theorem LiftsTo.hasCommonLift (h : LiftsTo Z F F') (n : Type*) [Fintype n] [Deci
 
 /-- If `F` lifts to `G` along the trivial extension `k' = k`, then `F.toClassFunction n` is a
 `Z`-linear combination of characters of `GL_n(k)`. -/
-theorem LiftsTo.toClassFunction_mem_characterSpan (h : LiftsTo Z F G) :
+theorem LiftsTo.toClassFunction_mem_span_character (h : LiftsTo Z F G) :
     (F.toClassFunction n).val ∈
       Submodule.span Z (Set.range (FDRep.character : FDRep ℂ (GL n k) → _)) := by
   obtain ⟨Φ, hΦ, hF, -⟩ := h.hasCommonLift n
@@ -320,7 +320,8 @@ theorem DescendsTo.indClassFun_parabolic [Finite k₀] {ι : Type*} [Fintype ι]
   have hord : orderOf (MulAction.toPermHom (k' ≃ₐ[k] k') k' σ) = orderOf σ :=
     orderOf_injective _ (fun _ _ h ↦ AlgEquiv.ext fun x ↦ by simpa using Equiv.congr_fun h x) σ
   obtain ⟨ρ, hρ, hρ_adj⟩ := exists_isTwistedRoot_glMapMulAut (n := n) σ hord
-  have hσ' : Set.range (algebraMap k₀ k') = Function.fixedPoints (σ • ·) := hσ
+  have hσ' : Set.range (algebraMap k₀ k') = Function.fixedPoints (σ • ·) := by
+    simpa only [AlgEquiv.smul_def] using hσ
   let e : GL n k₀ ≃* fixedSubgroup (glMapMulAut n k' (k' ≃ₐ[k] k') σ).toMonoidHom :=
     fixedSubgroupGlMapMulAutEquiv (n := n) (G := k' ≃ₐ[k] k') hσ'
   have he (g : GL n k₀) : (e g : GL n k') = g.map (algebraMap k₀ k') :=

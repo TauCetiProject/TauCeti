@@ -33,6 +33,11 @@ The case of one block indexed by `N` followed by `j` blocks indexed by `T`
 `#GL N R · #GL T R ^ j · #R ^ e`, where `e = #N · j · #T + (j.choose 2) · #T²`.
 These are the block sizes of the level groups of a chain of theta lifts.
 
+When a group `G` acts on `R` by ring automorphisms, `TauCeti.glMapMulAut` preserves
+`blockTriangularGroup R b`, giving the semidirect parabolic subgroup
+`TauCeti.semidirectBlockTriangularGroup` inside `GL n R ⋊ G` and its diagonal-block projections
+`TauCeti.semidirectDiagBlock`, used for parabolic induction in Shintani descent.
+
 ## Main declarations
 
 * `TauCeti.BlockTriangularGroup.diagBlocks`: the homomorphism to the product of the general
@@ -48,6 +53,9 @@ These are the block sizes of the level groups of a chain of theta lifts.
   subgroup viewed inside the block triangular group.
 * `TauCeti.natCard_unitriangularSubgroup`: the order of the block upper unitriangular subgroup.
 * `TauCeti.natCard_blockTriangularGroup_sum`: the order for the blocks `N, T, …, T`.
+* `TauCeti.semidirectBlockTriangularGroup` and `TauCeti.semidirectDiagBlock`: the parabolic
+  subgroup `blockTriangularGroup R b ⋊ G` of `GL n R ⋊ G` and its Levi projection to each
+  diagonal block, used for induction in Shintani descent.
 
 ## References
 
@@ -401,21 +409,24 @@ open SemidirectProduct
 variable {n R G α : Type*} [Fintype n] [DecidableEq n] [CommRing R] [Group G]
   [MulSemiringAction G R] [LinearOrder α]
 
+/-- The entrywise action `glMapMulAut n R G g` preserves `blockTriangularGroup R b`. -/
+theorem glMapMulAut_mem_blockTriangularGroup (b : n → α) (g : G) {x : GL n R}
+    (hx : x ∈ blockTriangularGroup R b) :
+    glMapMulAut n R G g x ∈ blockTriangularGroup R b :=
+  mem_blockTriangularGroup_iff.mpr fun _ _ hij ↦ by
+    rw [coe_glMapMulAut_apply, mem_blockTriangularGroup_iff.mp hx hij, smul_zero]
+
 /-- The parabolic subgroup `blockTriangularGroup R b ⋊ G` of `GL n R ⋊[glMapMulAut n R G] G`. -/
 def semidirectBlockTriangularGroup (b : n → α) :
     Subgroup (GL n R ⋊[glMapMulAut n R G] G) where
   carrier := {s | s.left ∈ blockTriangularGroup R b}
   mul_mem' {x y} hx hy := by
     rw [Set.mem_ofPred_eq, mul_left]
-    refine (blockTriangularGroup R b).mul_mem hx (mem_blockTriangularGroup_iff.mpr ?_)
-    intro i j hij
-    rw [coe_glMapMulAut_apply, mem_blockTriangularGroup_iff.mp hy hij, smul_zero]
+    exact (blockTriangularGroup R b).mul_mem hx (glMapMulAut_mem_blockTriangularGroup b x.right hy)
   one_mem' := (blockTriangularGroup R b).one_mem
   inv_mem' {x} hx := by
-    rw [Set.mem_ofPred_eq, inv_left, mem_blockTriangularGroup_iff]
-    intro i j hij
-    rw [coe_glMapMulAut_apply,
-      mem_blockTriangularGroup_iff.mp ((blockTriangularGroup R b).inv_mem hx) hij, smul_zero]
+    rw [Set.mem_ofPred_eq, inv_left]
+    exact glMapMulAut_mem_blockTriangularGroup b x.right⁻¹ ((blockTriangularGroup R b).inv_mem hx)
 
 /-- Membership criterion for `semidirectBlockTriangularGroup`. -/
 @[simp]
@@ -432,9 +443,7 @@ def semidirectDiagBlock (b : n → α) (a : α) :
   MonoidHom.mk'
     (fun s ↦ ⟨BlockTriangularGroup.diagBlock b a ⟨s.val.left, s.property⟩, s.val.right⟩)
     fun x y ↦ SemidirectProduct.ext (by
-      have hy' : glMapMulAut n R G x.val.right y.val.left ∈ blockTriangularGroup R b :=
-        mem_blockTriangularGroup_iff.mpr fun i j hij ↦ by
-          rw [coe_glMapMulAut_apply, mem_blockTriangularGroup_iff.mp y.property hij, smul_zero]
+      have hy' := glMapMulAut_mem_blockTriangularGroup b x.val.right y.property
       have hblock :
           (glMapMulAut n R G x.val.right y.val.left : Matrix n n R).toSquareBlock b a =
           (glMapMulAut {i // b i = a} R G x.val.right
