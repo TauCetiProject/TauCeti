@@ -486,7 +486,7 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_associativityPerturbatio
     hmE, fun z hz ↦
       hω.exists_rescale_sphereIntegral_mem_Icc_of_exists_rescale_lintegral_eval₂_le hωc
         (hJt (τ₀, z) (hCW τ₀ hτ₀ z (hZ hz)) (hZ hz)) (hJ₀ τ₀ hτ₀ z (hZ hz)) he he_inj
-        (hκ τ₀ hτ₀ z (hZ hz)) (u := fun n ↦ u (φ n)) (hbub z hz)⟩
+        (hκ τ₀ hτ₀ z (hZ hz)) (u := fun n ↦ u (φ n)) (by simp) (hbub z hz)⟩
 
 end
 

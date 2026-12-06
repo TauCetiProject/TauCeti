@@ -359,6 +359,6 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_off_finset_exchange
     hmE, fun z hz ↦
       hω.exists_rescale_sphereIntegral_mem_Icc_of_exists_rescale_lintegral_eval₂_le hωc
         (hJt (c₀, z) (hCW ⟨hc₀, hZ hz⟩) (hZ hz)) (hJ₀ c₀ hc₀ z (hZ hz)) he he_inj
-        (hκ c₀ hc₀ z (hZ hz)) (u := fun n ↦ u (φ n)) (hbub z hz)⟩
+        (hκ c₀ hc₀ z (hZ hz)) (u := fun n ↦ u (φ n)) (by simp) (hbub z hz)⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

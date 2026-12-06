@@ -365,7 +365,7 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_subseq_off_finset_of_rec
     hint_v, hδm, hm, hmE, fun z hz ↦
       hω.exists_rescale_sphereIntegral_mem_Icc_of_exists_rescale_lintegral_eval₂_le hωc
         (hJt (p₀, z) (hCW ⟨hp₀, hZ hz⟩)) (hJ₀ p₀ hp₀ z (hZ hz)) he he_inj
-        (hκ p₀ hp₀ z (hZ hz)) (u := fun n ↦ u (φ n)) (hbub z hz)⟩
+        (hκ p₀ hp₀ z (hZ hz)) (u := fun n ↦ u (φ n)) (by simp) (hbub z hz)⟩
 
 /-- **Gromov–Floer compactness for families of Floer pairs of pants cylindrical in the fixed end
 charts, with a bubble at every bubbling point.** The case of an output end that is not recentred

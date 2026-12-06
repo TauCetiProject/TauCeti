@@ -362,22 +362,22 @@ Hausdorff manifold `M`, and let `J'` be almost complex structures on the tangent
 tamed by `ω`, that agree with some smooth almost complex structure, such as the frozen structure of
 a Floer equation at a bubbling point `z`. Suppose that maps `uₙ : ℝ × ℝ → M` rescaled at points
 `c'ₙ → z` by factors `εₙ → 0`, along a subsequence `ψ`, converge locally uniformly through an
-injective `C¹` map `e : M → F` to a smooth plane `w` solving `∂ₜw = J'(w) ∂ₛw` whose area lies
-between `κ > 0` and `m`, as the bubble theorems of Gromov–Floer compactness provide. Then the same
-rescaled maps converge to a smooth map `b` of the Riemann sphere, pseudoholomorphic for a smooth
-structure `J₀` agreeing with `J'`, and the symplectic area of the class `b_*[S²] ∈ π₂(M, b ∞)` lies
-in `[κ, m]`. -/
+injective `C¹` map `e : M → F` to a plane `w` of class `Cᵏ` for some `k ≠ 0`, solving
+`∂ₜw = J'(w) ∂ₛw`, whose area lies between `κ > 0` and `m`, as the bubble theorems of Gromov–Floer
+compactness provide (with `k = ∞`). Then the same rescaled maps converge to a smooth map `b` of
+the Riemann sphere, pseudoholomorphic for a smooth structure `J₀` agreeing with `J'`, and the
+symplectic area of the class `b_*[S²] ∈ π₂(M, b ∞)` lies in `[κ, m]`. -/
 theorem IsNondegenerate.exists_rescale_sphereIntegral_mem_Icc_of_exists_rescale_lintegral_eval₂_le
     [T2Space M] (hω : ω.IsNondegenerate) (hωc : ω.IsClosed)
     {J' : (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hJ' : ∀ x, (hω.symplecticFormAt x).Tames (J' x))
     (hJ₀ : ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J' x v = J₀ x v) {e : M → F}
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) {κ m : ℝ} (hκ : 0 < κ)
-    {u : ℕ → ℝ × ℝ → M} {z : ℝ × ℝ}
+    {u : ℕ → ℝ × ℝ → M} {z : ℝ × ℝ} {k : WithTop ℕ∞} (hk : k ≠ 0)
     (h : ∃ (ψ : ℕ → ℕ) (c' : ℕ → ℝ × ℝ) (ε : ℕ → ℝ) (w : ℝ × ℝ → M), StrictMono ψ ∧
       (∀ n, 0 < ε n) ∧ Tendsto c' atTop (𝓝 z) ∧ Tendsto ε atTop (𝓝 0) ∧
       TendstoLocallyUniformly (fun n y ↦ e (u (ψ n) (c' n + ε n • y))) (e ∘ w) atTop ∧
-      ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) w ∧
+      ContMDiff 𝓘(ℝ, ℝ × ℝ) I k w ∧
       (∀ y, mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag =
         J' (w y) (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)) ∧
       ENNReal.ofReal κ ≤ ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (w y)
@@ -399,7 +399,7 @@ theorem IsNondegenerate.exists_rescale_sphereIntegral_mem_Icc_of_exists_rescale_
   obtain ⟨J₀, hJ'J₀⟩ := hJ₀
   obtain ⟨b, hbconv, hb, hbhol, hbS⟩ :=
     hω.exists_tendstoLocallyUniformly_sphereIntegral_mem_Icc_of_forall_eq hωc hJ' hJ'J₀ he he_inj
-      (hw.of_le (by simp)) hhol hκ hκw hwm hwconv
+      (hw.of_le (ENat.one_le_iff_ne_zero_withTop.mpr hk)) hhol hκ hκw hwm hwconv
   exact ⟨ψ, c', ε, b, J₀, hψ, hε, hc', hε0, hbconv, hJ'J₀, hb, hbhol, hbS⟩
 
 end TauCeti.SmoothTwoForm
