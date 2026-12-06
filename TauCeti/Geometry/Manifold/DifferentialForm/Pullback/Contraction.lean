@@ -361,8 +361,7 @@ theorem inCoordinates_contractionAlongMap (p : M → M') (V : (x : M) → Tangen
 
 /-- **Regularity of contraction along a map**, at a point. If `ω` is `C^m` at `p x`, `p` is `C^n`
 at `x` with `m + 1 ≤ n`, and the section `V` of `p^*TM'` is `C^m` at `x` as a map into the tangent
-bundle, then the contraction `C_(p,V) ω` is `C^m` at `x`. The proof adapts that of
-`ContMDiffWithinAt.mpullbackWithin_form`, inserting the coordinates of `V` into the first slot. -/
+bundle, then the contraction `C_(p,V) ω` is `C^m` at `x`. -/
 theorem _root_.ContMDiffAt.contractionAlongMap_form {m n : WithTop ℕ∞} {p : M → M'}
     {V : (x : M) → TangentSpace I' (p x)} {ω : RoughForm I' M' F (k + 1)} {x : M}
     (hω : ContMDiffAt I' (I'.prod 𝓘(ℝ, E' [⋀^Fin (k + 1)]→L[ℝ] F)) m
@@ -372,6 +371,8 @@ theorem _root_.ContMDiffAt.contractionAlongMap_form {m n : WithTop ℕ∞} {p : 
     ContMDiffAt I (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) m
       (fun y ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F) y (contractionAlongMap I I' p V ω y))
       x := by
+  -- This adapts the proof of `ContMDiffWithinAt.mpullbackWithin_form`, inserting the coordinates
+  -- of `V` into the first slot.
   have hpm : ContMDiffAt I I' m p x :=
     hp.of_le ((le_add_of_nonneg_right zero_le_one).trans hmn)
   -- The coordinates of `ω ∘ p`, of `V` and of `dp` are `C^m` at `x`.
