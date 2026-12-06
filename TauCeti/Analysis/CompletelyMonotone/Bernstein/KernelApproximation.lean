@@ -128,9 +128,7 @@ lemma bernsteinKernel_tendsto (x p : ℝ) :
   refine ⟨{n : ℕ | n ≥ Nat.ceil (x * p) + 2}, mem_atTop _, ?_⟩
   intro n hn
   simp only [Set.mem_ofPred_eq] at hn
-  simp only [bernsteinKernel, hg_def]
-  have hn1 : ¬(n ≤ 1) := by omega
-  simp only [hn1, ite_false]
+  simp only [hg_def, bernsteinKernel_of_two_le (by omega : 2 ≤ n)]
   have hn1_pos : (0 : ℝ) < ↑(n - 1) := Nat.cast_pos.mpr (by omega)
   have hn1_ge : x * p ≤ ↑(n - 1) := by
     calc x * p ≤ ↑(Nat.ceil (x * p)) := Nat.le_ceil _

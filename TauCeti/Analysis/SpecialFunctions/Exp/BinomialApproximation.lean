@@ -33,10 +33,15 @@ theorem exp_neg_mul_sub_one_sub_pow_le {u : ℝ} (hu : 0 ≤ u) (hu₁ : u < 1) 
   have ha : (m : ℝ) * (-u) ≤ 0 :=
     mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg m) (neg_nonpos.2 hu)
   have hba := mul_le_mul_of_nonneg_left hlog (Nat.cast_nonneg m)
-  have h := (le_abs_self _).trans (abs_exp_sub_exp_le ha (hba.trans ha))
-  rw [exp_zero, one_mul, abs_of_nonneg (sub_nonneg.2 hba), exp_natCast_mul m (log _),
-    exp_log hpos, ← mul_sub] at h
-  simpa only [mul_neg, mul_div_assoc, ← mul_assoc] using
-    h.trans (mul_le_mul_of_nonneg_left hgap (Nat.cast_nonneg m))
+  calc
+    exp (-(m * u)) - (1 - u) ^ m = exp (m * (-u)) - exp (m * log (1 - u)) := by
+      rw [mul_neg, exp_natCast_mul m (log _), exp_log hpos]
+    _ ≤ m * (-u - log (1 - u)) := by
+      rw [mul_sub]
+      simpa only [exp_zero, one_mul, abs_of_nonneg (sub_nonneg.mpr hba)] using
+        (le_abs_self _).trans (abs_exp_sub_exp_le ha (hba.trans ha))
+    _ ≤ m * u ^ 2 / (1 - u) := by
+      rw [mul_div_assoc]
+      exact mul_le_mul_of_nonneg_left hgap (Nat.cast_nonneg m)
 
 end Real
