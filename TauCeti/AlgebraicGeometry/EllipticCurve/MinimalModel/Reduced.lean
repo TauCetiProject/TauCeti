@@ -68,6 +68,8 @@ and `3`.
   `WeierstrassCurve.abs_u_eq_one_iff_isGlobalMinimal`: the same statements for the scaling factor
   `u` of a change of variables carrying an integral equation to a globally minimal one:
   `1 ≤ |u|`, with equality exactly when the equation is globally minimal.
+* `WeierstrassCurve.exists_intCast_eq_u_of_isGlobalMinimal_smul`: that scaling factor `u` is an
+  integer.
 
 ## References
 
@@ -353,6 +355,33 @@ theorem one_le_abs_u_of_isGlobalMinimal_smul (E : WeierstrassCurve ℚ) [E.IsEll
     mul_le_iff_le_one_left (abs_pos.mpr E.isUnit_Δ.ne_zero)] at hΔ
   simpa [abs_pow, pow_le_one_iff_of_nonneg, one_le_pow_iff_of_nonneg, inv_le_one₀, D.u.ne_zero]
     using hΔ
+
+/-- **An integral equation is scaled up from a global minimal one by an integer**: if `E` has
+integer coefficients and `D • E` is globally minimal, then the scaling factor `u` of `D` is an
+integer, since `u¹² = ±Δ(E) / Δ_min` and the minimal discriminant divides `Δ(E)`. -/
+theorem exists_intCast_eq_u_of_isGlobalMinimal_smul (E : WeierstrassCurve ℚ) [E.IsElliptic]
+    [IsIntegral ℤ E] {D : VariableChange ℚ} (hD : IsGlobalMinimal ℤ (D • E)) :
+    ∃ n : ℤ, (n : ℚ) = D.u := by
+  obtain ⟨m, d, hm, hd, hI⟩ := exists_int_Δ_reducedMinimalModel E
+  have hdvd := minimalDiscriminantIdeal_dvd_span (O := ℤ) hd
+  rw [hI, Ideal.span_singleton_dvd_span_singleton_iff_dvd] at hdvd
+  obtain ⟨k, rfl⟩ := hdvd
+  have hm0 : (m : ℚ) ≠ 0 := fun h0 ↦
+    (reducedMinimalModel E).isUnit_Δ.ne_zero (by simpa [h0] using hm.symm)
+  -- `|m| = |Δ(D • E)| = |u|⁻¹² |m| |k|`, so `u¹² = |k|` is an integer.
+  have hpow : (D.u : ℚ) ^ 12 = |(k : ℚ)| := by
+    have habs := abs_Δ_reducedMinimalModel_eq_of_isGlobalMinimal_smul E hD
+    rw [← hm, variableChange_Δ, ← hd] at habs
+    simp only [algebraMap_int_eq, eq_intCast, Int.cast_mul, abs_mul, abs_pow,
+      Units.val_inv_eq_inv_val, abs_inv] at habs
+    rw [inv_pow, eq_inv_mul_iff_mul_eq₀ (by simp), mul_comm,
+      mul_right_inj' (abs_ne_zero.mpr hm0)] at habs
+    rw [← Even.pow_abs ⟨6, rfl⟩, habs]
+  -- A rational number whose twelfth power is an integer is an integer.
+  refine ⟨(D.u : ℚ).num, Rat.intCast_num_of_den_eq_one ?_⟩
+  have hden := Rat.den_pow (D.u : ℚ) 12
+  rw [hpow, ← Int.cast_abs, Rat.den_intCast] at hden
+  exact (pow_eq_one_iff.mp hden.symm).resolve_right (by norm_num)
 
 /-- **An integral equation is globally minimal exactly when it differs from a global minimal one
 by `u = ±1`**: if `E` has integer coefficients and `D • E` is globally minimal, then `E` is
