@@ -28,6 +28,11 @@ these steps and their inverses: subdividing an edge inside its incident triangle
 subdivision followed by a split of each incident face, and the diagonal flip is the inverse of a
 split followed by a split along the other diagonal.
 
+The definitions follow the pattern of `PreAbstractSimplicialComplex.IsStellarMove` and
+`PreAbstractSimplicialComplex.StellarEquivalent` in
+`TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Stellar.Equivalence`, which generate an
+equivalence of simplicial complexes from stellar moves in the same way.
+
 ## Main definitions
 
 * `TauCeti.SurfaceModel.Move`: one surface model is obtained from another by an
@@ -38,8 +43,8 @@ split followed by a split along the other diagonal.
 ## Main results
 
 * `TauCeti.SurfaceModel.Move.symm`: the inverse of a move is a move.
-* `TauCeti.SurfaceModel.MoveEquivalent.induction`,
-  `TauCeti.SurfaceModel.MoveEquivalent.induction_on`: the eliminators of move equivalence.
+* `TauCeti.SurfaceModel.MoveEquivalent.induction_on`: a property of single moves that is
+  transitive holds for move equivalent models.
 * `TauCeti.SurfaceModel.MoveEquivalent.eulerChar_eq`: move equivalent models have
   the same Euler characteristic.
 * `TauCeti.SurfaceModel.MoveEquivalent.isOrientable_iff`: they are orientable together.
@@ -134,38 +139,28 @@ theorem trans (h : MoveEquivalent S T) (h' : MoveEquivalent T U) :
     MoveEquivalent S U :=
   Relation.EqvGen.trans _ _ _ h h'
 
-/-- Dependent eliminator for `MoveEquivalent`, supplying the intermediate equivalence witnesses in
-the symmetric and transitive steps. -/
-@[elab_as_elim]
-protected theorem induction {motive : ∀ A B : SurfaceModel.{u, v, w}, MoveEquivalent A B → Prop}
-    (h : MoveEquivalent S T)
-    (rel : ∀ A B (hm : Move A B), motive A B hm.moveEquivalent)
-    (refl : ∀ A, motive A A (.refl A))
-    (symm : ∀ A B (hAB : MoveEquivalent A B), motive A B hAB → motive B A hAB.symm)
-    (trans : ∀ A B C (hAB : MoveEquivalent A B) (hBC : MoveEquivalent B C),
-      motive A B hAB → motive B C hBC → motive A C (hAB.trans hBC)) :
-    motive S T h :=
-  Relation.EqvGen.rec rel refl symm trans h
-
 /-- To prove a property of move equivalent surface models, it suffices to prove it for a single
-move and show that it is reflexive, symmetric and transitive. -/
+move and show that it is transitive. Reflexivity and symmetry need not be assumed: the identity
+isomorphism is a move, and the inverse of a move is a move. -/
 theorem induction_on (h : MoveEquivalent S T)
     {P : SurfaceModel.{u, v, w} → SurfaceModel.{u, v, w} → Prop}
-    (rel : ∀ A B, Move A B → P A B) (refl : ∀ A, P A A) (symm : ∀ A B, P A B → P B A)
-    (trans : ∀ A B C, P A B → P B C → P A C) : P S T :=
-  h.induction (motive := fun A B _ => P A B) rel refl (fun A B _ => symm A B)
-    (fun A B C _ _ => trans A B C)
+    (rel : ∀ A B, Move A B → P A B) (trans : ∀ A B C, P A B → P B C → P A C) : P S T := by
+  suffices H : P S T ∧ P T S from H.1
+  induction h with
+  | rel A B hm => exact ⟨rel A B hm, rel B A hm.symm⟩
+  | refl A => exact ⟨rel A A (.iso (.refl _)), rel A A (.iso (.refl _))⟩
+  | symm A B _ ih => exact ih.symm
+  | trans A B C _ _ ih₁ ih₂ => exact ⟨trans A B C ih₁.1 ih₂.1, trans C B A ih₂.2 ih₁.2⟩
 
 /-- Move equivalent surface models have the same Euler characteristic. -/
 theorem eulerChar_eq (h : MoveEquivalent S T) : T.eulerChar = S.eulerChar :=
   h.induction_on (P := fun A B => B.eulerChar = A.eulerChar) (fun _ _ hm => hm.eulerChar_eq)
-    (fun _ => rfl) (fun _ _ ih => ih.symm) fun _ _ _ ih₁ ih₂ => ih₂.trans ih₁
+    fun _ _ _ ih₁ ih₂ => ih₂.trans ih₁
 
 /-- Move equivalent surface models are orientable together. -/
 theorem isOrientable_iff (h : MoveEquivalent S T) : T.IsOrientable ↔ S.IsOrientable :=
   h.induction_on (P := fun A B => B.IsOrientable ↔ A.IsOrientable)
-    (fun _ _ hm => hm.isOrientable_iff) (fun _ => Iff.rfl) (fun _ _ ih => ih.symm)
-    fun _ _ _ ih₁ ih₂ => ih₂.trans ih₁
+    (fun _ _ hm => hm.isOrientable_iff) fun _ _ _ ih₁ ih₂ => ih₂.trans ih₁
 
 end MoveEquivalent
 
