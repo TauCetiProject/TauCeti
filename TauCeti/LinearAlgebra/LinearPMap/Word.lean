@@ -269,9 +269,10 @@ theorem wordPMap_cons (S : I → E →ₗ.[R] E) (i : I) (w : List I) :
   apply applyWord_cons_eq_some_iff.mpr
   refine ⟨(wordPMap S w).domRestrict (wordDomain S (i :: w)) ⟨x, hy⟩,
     ?_, wordPMap_cons_apply_mem S i w ⟨x, hy⟩, rfl⟩
-  rw [domRestrict_apply (f := wordPMap S w)
-    (x := ⟨x, hy⟩) (y := ⟨x, hy.2⟩) rfl]
-  exact applyWord_eq_some_wordPMap S w ⟨x, hy.2⟩
+  have hvalue : (wordPMap S w).domRestrict (wordDomain S (i :: w)) ⟨x, hy⟩ =
+      wordPMap S w ⟨x, hy.2⟩ :=
+    domRestrict_apply (f := wordPMap S w) (x := ⟨x, hy⟩) (y := ⟨x, hy.2⟩) rfl
+  exact (applyWord_eq_some_wordPMap S w ⟨x, hy.2⟩).trans (congrArg some hvalue.symm)
 
 /-- A common invariant submodule contained in all generator domains admits every
 word, and the word value remains in that submodule. -/
