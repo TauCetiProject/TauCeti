@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.SetTheory.ZFC.Ordinal
+public import TauCeti.ModelTheory.SetTheory.DeltaZero
 public import TauCeti.ModelTheory.SetTheory.ZFC
 
 /-!
@@ -23,11 +24,19 @@ since membership is well-founded, and a transitive set satisfies Extensionality;
 satisfies the Empty Set Axiom exactly when the empty set belongs to it. The remaining axioms
 depend on closure properties of the set.
 
+A set embeds into the universe of sets as a structure. When the set is transitive, the universe is
+an end extension of it, so `Δ₀` formulas are absolute: such a formula holds in a transitive set
+exactly when it holds in the universe at the same elements.
+
 ## Main declarations
 
 * `ZFSet.instStructureSet`: the universe of sets as a structure for the language of set theory.
 * `ZFSet.instStructureCoe`: a set `M` as a structure for the language of set theory, with the
   inherited membership.
+* `ZFSet.subtypeEmbedding`: a set embeds into the universe of sets.
+* `FirstOrder.Language.BoundedFormula.IsDeltaZero.realize_val_comp`,
+  `FirstOrder.Language.BoundedFormula.IsDeltaZero.formula_realize_val_comp`: `Δ₀` formulas are
+  absolute between a transitive set and the universe of sets.
 * `ZFSet.exists_selector`: a set of nonempty pairwise disjoint sets has a selector.
 * `ZFSet.model_zfc`: the universe of sets is a model of ZFC.
 * `ZFSet.realize_foundation_coe`: every set satisfies Foundation.
@@ -112,6 +121,18 @@ theorem relMap_mem_coe {M : ZFSet.{u}} (x : Fin 2 → M) :
     RelMap Language.mem x ↔ (x 0 : ZFSet.{u}) ∈ (x 1 : ZFSet.{u}) :=
   Iff.rfl
 
+/-- A set `M`, with the inherited membership, embeds into the universe of sets as a structure. -/
+def subtypeEmbedding (M : ZFSet.{u}) : M ↪[Language.set] ZFSet.{u} where
+  toFun := Subtype.val
+  inj' := Subtype.val_injective
+  map_rel' := by
+    rintro _ ⟨⟩ x
+    rfl
+
+@[simp]
+theorem coe_subtypeEmbedding (M : ZFSet.{u}) : ⇑M.subtypeEmbedding = Subtype.val :=
+  (rfl)
+
 /-- Every set satisfies Foundation, since membership is well-founded. -/
 @[simp high]
 theorem realize_foundation_coe (M : ZFSet.{u}) : M ⊨ set.foundation :=
@@ -161,3 +182,29 @@ theorem IsTransitive.realize_emptySet_iff {M : ZFSet.{u}} (hM : M.IsTransitive) 
   exact ((eq_empty x).2 fun z hz ↦ hx ⟨z, hM.mem_trans hz x.prop⟩ (by simpa using hz)).symm
 
 end ZFSet
+
+namespace FirstOrder.Language.BoundedFormula
+
+open ZFSet
+
+variable {M : ZFSet.{u}} {α : Type*} {n : ℕ} {φ : Language.set.BoundedFormula α n}
+
+/-- **Absoluteness of `Δ₀` formulas for transitive sets.** A `Δ₀` formula holds in a transitive
+set `M`, with the inherited membership, exactly when it holds in the universe of sets at the same
+elements. Applied to two transitive sets `M ⊆ N`, this shows that `Δ₀` formulas are absolute
+between `M` and `N`. -/
+theorem IsDeltaZero.realize_val_comp (hφ : φ.IsDeltaZero) (hM : M.IsTransitive) {v : α → M}
+    {xs : Fin n → M} :
+    φ.Realize (Subtype.val ∘ v) (Subtype.val ∘ xs) ↔ φ.Realize v xs :=
+  hφ.realize_embedding M.subtypeEmbedding fun x y hy ↦ ⟨⟨y, hM.mem_trans hy x.prop⟩, rfl⟩
+
+/-- **Absoluteness of `Δ₀` formulas for transitive sets.** A `Δ₀` formula with no bound variables
+holds in a transitive set `M`, with the inherited membership, exactly when it holds in the universe
+of sets at the same elements. -/
+theorem IsDeltaZero.formula_realize_val_comp {φ : Language.set.Formula α} (hφ : φ.IsDeltaZero)
+    (hM : M.IsTransitive) {v : α → M} :
+    φ.Realize (Subtype.val ∘ v) ↔ φ.Realize v := by
+  rw [Formula.Realize, Formula.Realize, ← hφ.realize_val_comp hM]
+  exact Iff.of_eq (congrArg _ (Subsingleton.elim _ _))
+
+end FirstOrder.Language.BoundedFormula
