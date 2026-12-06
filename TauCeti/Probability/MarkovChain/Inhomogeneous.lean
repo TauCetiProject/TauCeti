@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Kernel.Composition.Inhomogeneous
 public import TauCeti.Probability.MarkovChain.Mixing
-public import TauCeti.Probability.MarkovChain.ChainPath
 
 /-!
 # Dobrushin bounds for time-inhomogeneous chains
@@ -16,30 +15,11 @@ Products of time-dependent Markov kernels on a finite state space have nonincrea
 Dobrushin coefficients as the ending time increases. Splitting an interval bounds its
 coefficient by the product of the coefficients of its two pieces. These estimates allow
 contraction to be established on blocks of transitions rather than on individual steps.
-
-The product from time zero also gives the existing `TauCeti.Probability.chainMarginal` law.
 -/
 
 public section
 
 open MeasureTheory ProbabilityTheory
-
-namespace MeasureTheory.Measure
-
-open TauCeti
-
-variable {S : Type*} [MeasurableSpace S]
-
-/-- The time-`n` marginal is obtained by applying the transition product to the initial law. -/
-theorem chainMarginal_eq_inhomProd_comp (μ : Measure S) (P : ℕ → Kernel S S) (n : ℕ) :
-    TauCeti.Probability.chainMarginal μ P n = inhomProd P 0 n ∘ₘ μ := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [TauCeti.Probability.chainMarginal_succ, ih, inhomProd_succ, Nat.zero_add,
-      Measure.comp_assoc]
-
-end MeasureTheory.Measure
 
 namespace TauCeti
 

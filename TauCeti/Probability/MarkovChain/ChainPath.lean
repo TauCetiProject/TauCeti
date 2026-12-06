@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.Kernel.Composition.Inhomogeneous
 public import TauCeti.Probability.Process.MarkovChain
 
 /-!
@@ -15,7 +16,8 @@ state at time `n + 1`, `chainPath μ P T` is the law of the path through time `T
 `μ`. The construction uses Mathlib's `ProbabilityTheory.Kernel.partialTraj`, as does the
 Gaussian noising chain in `TauCeti.Probability.DenoisingDiffusion.ForwardChain`.
 
-The coordinate laws are the recursively defined `chainMarginal μ P t`. Restricting the path
+The coordinate laws are the recursively defined `chainMarginal μ P t`, obtained by applying
+the transition product `TauCeti.inhomProd P 0 t` to the initial law. Restricting the path
 to a shorter horizon preserves its law, and the law of consecutive coordinates is the
 composition-product of the current marginal and the next transition kernel. These identities
 provide the forward joint laws needed for Bayes reversal. Constant transition families agree
@@ -55,6 +57,29 @@ theorem chainMarginal_zero (μ : Measure E) (P : ℕ → Kernel E E) :
 /-- The marginal at the next time is the current marginal acted on by the next kernel. -/
 theorem chainMarginal_succ (μ : Measure E) (P : ℕ → Kernel E E) (t : ℕ) :
     chainMarginal μ P (t + 1) = P t ∘ₘ chainMarginal μ P t := (rfl)
+
+end TauCeti.Probability
+
+namespace MeasureTheory.Measure
+
+open TauCeti
+
+variable {S : Type*} [MeasurableSpace S]
+
+/-- The time-`n` marginal is obtained by applying the transition product to the initial law. -/
+theorem chainMarginal_eq_inhomProd_comp (μ : Measure S) (P : ℕ → Kernel S S) (n : ℕ) :
+    TauCeti.Probability.chainMarginal μ P n = inhomProd P 0 n ∘ₘ μ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [TauCeti.Probability.chainMarginal_succ, ih, inhomProd_succ, Nat.zero_add,
+      Measure.comp_assoc]
+
+end MeasureTheory.Measure
+
+namespace TauCeti.Probability
+
+variable {E : Type*} [MeasurableSpace E]
 
 /-- At horizon zero the entire path consists of the initial state. -/
 @[simp]
