@@ -53,6 +53,7 @@ variable {R E F : Type*} [CommRing R] [TopologicalSpace R]
   [SeminormedAddCommGroup F] [Module R F] [ContinuousSMul R F]
   {A V : E →ₗ.[R] F} {a b : ℝ}
 
+omit [TopologicalSpace R] [ContinuousSMul R E] [ContinuousSMul R F] in
 private theorem cauchySeq_apply_of_core_bound
     {G : Type*} [SeminormedAddCommGroup G] [Module R G]
     {B : E →ₗ.[R] G} {D : Submodule R E} (hBD : D ≤ B.domain)
@@ -105,8 +106,9 @@ theorem HasCore.isRelativelyBounded_of_le
     have hlim : Tendsto (fun n ↦ a * ‖(z n : E)‖ + b * ‖A (z n)‖) atTop
         (𝓝 (a * ‖(x : E)‖ + b * ‖A x‖)) :=
       (hfst.norm.const_mul a).add (hsnd.norm.const_mul b)
-    exact ⟨hx, by rw [hvalue]; exact le_of_tendsto_of_tendsto' hy.norm hlim
-      (fun n ↦ hbound (z n) (hzD n))⟩
+    refine ⟨hx, ?_⟩
+    rw [hvalue]
+    exact le_of_tendsto_of_tendsto' hy.norm hlim (fun n ↦ hbound (z n) (hzD n))
   refine ⟨fun x hx ↦ (hadmit ⟨x, hx⟩).choose, fun x ↦ ?_⟩
   exact (hadmit x).choose_spec
 
