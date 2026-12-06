@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.SimpleGraph.StronglyRegular
 public import TauCeti.Combinatorics.SimpleGraph.Johnson
 import Mathlib.Tactic.Module
 import TauCeti.Combinatorics.Design.StronglyRegular
+import TauCeti.Data.Set.PowersetCard
 
 /-!
 # Triangular graphs are strongly regular
@@ -95,7 +96,7 @@ private theorem adjMatrix_johnsonGraph_two_sq [Fintype α] (hm : 2 < Fintype.car
   -- Two distinct `2`-subsets meet in `0` or `1` points, and `T(m)` is the block graph for `1`.
   have hq (s t : {s : Finset α | s.card = 2}) (h : s ≠ t) :
       #{p | inc p s ∧ inc p t} = 1 ∨ #{p | inc p s ∧ inc p t} = 0 := by
-    have := card_inter_lt_of_ne h
+    have := Set.powersetCard.card_inter_lt_of_ne h
     rw [hinter]
     omega
   have hA : (Design.blockGraph inc 1).adjMatrix ℤ = (johnsonGraph α 2).adjMatrix ℤ := by
