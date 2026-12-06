@@ -320,11 +320,9 @@ theorem exists_collapse_closedBall [FiniteDimensional ℝ E] (c : E) {δ R : ℝ
       add_zero]
   · have h : x - c ∉ ball (0 : E) R := by rwa [mem_ball_zero_iff, ← mem_ball_iff_norm]
     simp only [hρ1 h, id, add_sub_cancel]
-  · have h := hρU r (mem_ball_zero_iff.2 (mem_ball_iff_norm.1 hx))
-    rwa [mem_ball_zero_iff, ← add_sub_cancel_left c (ρ (x - c)), ← mem_ball_iff_norm] at h
-  · have h := hρB r (mem_closedBall_zero_iff.2 (mem_closedBall_iff_norm.1 hx))
-    rwa [mem_closedBall_zero_iff, ← add_sub_cancel_left c (ρ (x - c)),
-      ← mem_closedBall_iff_norm] at h
+  · simpa [mem_ball_iff_norm] using hρU r (mem_ball_zero_iff.2 (mem_ball_iff_norm.1 hx))
+  · simpa [mem_closedBall_iff_norm] using
+      hρB r (mem_closedBall_zero_iff.2 (mem_closedBall_iff_norm.1 hx))
   · rw [fderiv_const_add, fderiv_comp_sub]
     exact hρdet _
 
