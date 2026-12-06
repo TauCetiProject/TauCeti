@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 public import Mathlib.Topology.UniformSpace.UniformConvergenceTopology
 public import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Prod
+public import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 import Mathlib.Analysis.Asymptotics.Completion
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.MeanValue
@@ -23,6 +24,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Strip
 import TauCeti.Analysis.Normed.Operator.Prod
+import TauCeti.Analysis.ODE.Regularity
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.CauchySchwarz
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
@@ -131,7 +133,11 @@ from two `C¹` maps to every point `u + μ (u' - u)` of the segment between them
 every continuous vector field that agrees with `X` along `x`
 (`TauCeti.tendstoUniformlyOn_sliceDefect_of_apply_eq`). The defect also tends to zero when the loops
 of `u` converge uniformly to a solution `x` and the derivatives of `u` to the derivative of the map
-`(s, t) ↦ x(t)` (`TauCeti.tendstoUniformlyOn_sliceDefect_of_fderiv`). These are the asymptotics
+`(s, t) ↦ x(t)` (`TauCeti.tendstoUniformlyOn_sliceDefect_of_fderiv`), and it vanishes far along
+an end where `u` agrees near every point with the map `(s, t) ↦ x(t)`
+(`TauCeti.tendstoUniformly_and_sliceDefect_of_eventuallyEq`), as the interpolating cylinder
+`TauCeti.loopInterpolation x x'` between two solutions does at both ends
+(`TauCeti.tendstoUniformlyOn_loopInterpolation`). These are the asymptotics
 along which the linearized Floer operator is deformed. The defect at a point only depends on the
 germ of the map there (`Filter.EventuallyEq.sliceDefect_eq`), so the defect condition read through
 a continuous chart also passes to every map that agrees with `u` near the far part of the end
@@ -203,6 +209,26 @@ theorem tendstoUniformly_and_sliceDefect_of_eventuallyEq {l : Filter ℝ} {x : �
       (hu.mono fun _ hs t _ ↦ (hs t).eq_of_nhds.symm),
     tendstoUniformlyOn_univ.1 <| (tendstoUniformlyOn_const 0 l univ).congr
       (hu.mono fun _ hs t _ ↦ (sliceDefect_eq_zero_of_eventuallyEq (hx t) (hs t)).symm)⟩
+
+/-- The interpolating cylinder from `x` to `x'` has loops converging uniformly to `x` at `-∞` and
+to `x'` at `+∞`, with slice defects for the vector fields of `x` and `x'` tending uniformly to
+zero there. -/
+theorem tendstoUniformlyOn_loopInterpolation {X' : ℝ → V → V} {x x' : ℝ → V}
+    (hx : ∀ t, HasDerivAt x (X t (x t)) t) (hx' : ∀ t, HasDerivAt x' (X' t (x' t)) t) :
+    (TendstoUniformlyOn (fun s t ↦ loopInterpolation x x' (s, t)) x atBot (Icc 0 1) ∧
+      TendstoUniformlyOn (fun s t ↦ sliceDefect X (loopInterpolation x x') (s, t)) 0 atBot
+        (Icc 0 1)) ∧
+    (TendstoUniformlyOn (fun s t ↦ loopInterpolation x x' (s, t)) x' atTop (Icc 0 1) ∧
+      TendstoUniformlyOn (fun s t ↦ sliceDefect X' (loopInterpolation x x') (s, t)) 0 atTop
+        (Icc 0 1)) :=
+  have hbot := tendstoUniformly_and_sliceDefect_of_eventuallyEq (u := loopInterpolation x x') hx
+    ((eventually_lt_atBot 0).mono fun s hs t ↦
+      eventuallyEq_loopInterpolation_of_fst_neg x x' (z := (s, t)) hs)
+  have htop := tendstoUniformly_and_sliceDefect_of_eventuallyEq (u := loopInterpolation x x') hx'
+    ((eventually_gt_atTop 1).mono fun s hs t ↦
+      eventuallyEq_loopInterpolation_of_one_lt_fst x x' (z := (s, t)) hs)
+  ⟨⟨hbot.1.tendstoUniformlyOn, hbot.2.tendstoUniformlyOn⟩,
+    ⟨htop.1.tendstoUniformlyOn, htop.2.tendstoUniformlyOn⟩⟩
 
 /-- If a map `v` agrees with `u` near the image under a continuous map `φ` of every point
 `(s, t)` with `s > a`, then the slice defects of `v ∘ φ` tend uniformly to zero on a set of times as
@@ -1093,11 +1119,7 @@ theorem exists_pos_forall_eq_of_forall_dist_lt (hK : IsCompact K) (hX : Continuo
   -- Periodic solutions are `C¹` loops with vanishing defect, so a subsequence of the `x n`
   -- converges uniformly to a periodic solution `z` in `K`.
   have hderiv (n : ℕ) : deriv (x n) = fun t ↦ X t (x n t) := funext fun t ↦ (hx n t).deriv
-  have hC1 (n : ℕ) : ContDiff ℝ 1 (x n) := by
-    refine contDiff_one_iff_deriv.2 ⟨fun t ↦ (hx n t).differentiableAt, ?_⟩
-    rw [hderiv]
-    exact hX.comp (continuous_id.prodMk
-      (continuous_iff_continuousAt.2 fun t ↦ (hx n t).continuousAt))
+  have hC1 (n : ℕ) : ContDiff ℝ 1 (x n) := contDiff_one_of_hasDerivAt hX (hx n)
   obtain ⟨ψ, hψ, z, hzper, hz, hzK, hxz⟩ :=
     exists_periodic_hasDerivAt_tendstoUniformly_of_tendsto_integral_deriv_sub hC1 hxper hK hxK hX
       hXper (by simp [hderiv])
@@ -1273,9 +1295,8 @@ theorem tendstoUniformlyOn_sliceDefect_of_fderiv (hX : Continuous (uncurry X))
     (hdux : TendstoUniformlyOn (fun s t ↦ fderiv ℝ u (s, t))
       (fun t ↦ (fderiv ℝ x t).comp (ContinuousLinearMap.snd ℝ ℝ ℝ)) l (Icc 0 1)) :
     TendstoUniformlyOn (fun s t ↦ sliceDefect X u (s, t)) 0 l (Icc 0 1) := by
-  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
-  have hx₁ : ContDiff ℝ 1 x := contDiff_one_iff_deriv.2 ⟨fun t ↦ (hx t).differentiableAt,
-    by rw [funext fun t ↦ (hx t).deriv]; exact hX.comp (continuous_id.prodMk hxc)⟩
+  have hx₁ : ContDiff ℝ 1 x := contDiff_one_of_hasDerivAt hX hx
+  have hxc : Continuous x := hx₁.continuous
   have h := isCompact_Icc.tendstoUniformlyOn_comp_prodMk_of_continuous
     (P := fun q : ℝ × V × (ℝ × ℝ →L[ℝ] V) ↦ q.2.2 (0, 1) - X q.1 q.2.1)
     ((continuous_snd.snd.clm_apply continuous_const).sub

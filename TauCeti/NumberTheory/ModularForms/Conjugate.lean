@@ -159,6 +159,10 @@ theorem Gamma1_map_le_conjAct_inv_J (N : ℕ) :
   rw [mem_conjAct_inv_J_iff, J_mul_mapGL_mul_J]
   exact ⟨_, conjJ_mem_Gamma1 hγ, rfl⟩
 
+/-- Conjugation by `J` preserves the full modular group. -/
+theorem SL_le_conjAct_inv_J : 𝒮ℒ ≤ ConjAct.toConjAct J⁻¹ • 𝒮ℒ := by
+  simpa only [Gamma1_one_map_eq_SL] using Gamma1_map_le_conjAct_inv_J 1
+
 end Congruence
 
 /-! ### Nebentypus -/

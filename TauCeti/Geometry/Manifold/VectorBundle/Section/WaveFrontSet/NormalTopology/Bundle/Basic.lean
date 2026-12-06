@@ -51,6 +51,10 @@ bundle maps `A : V → W` act continuously
 * `TauCeti.BundleDistribution.BundleWaveFrontSpace.continuous_iff`,
   `TauCeti.BundleDistribution.BundleWaveFrontSpace.tendsto_nhds_iff`: continuity and convergence
   are those of the contractions.
+* `TauCeti.BundleDistribution.BundleWaveFrontSpace.isInducing_contractCLM`,
+  `TauCeti.BundleDistribution.BundleWaveFrontSpace.continuous_clm_iff`: the contractions jointly
+  induce the normal topology, so continuity into continuous linear maps with values in
+  `𝓓'_Γ(M; V)` is that of their compositions with the contractions.
 * `TauCeti.BundleDistribution.BundleWaveFrontSpace.inclusionCLM`: the inclusion
   `𝓓'_Γ(M; V) → 𝓓'_Γ'(M; V)` for `Γ ⊆ Γ'`.
 * `TauCeti.BundleDistribution.BundleWaveFrontSpace.mapCLM`: smooth bundle maps act continuously.
@@ -236,6 +240,30 @@ theorem tendsto_nhds_iff {ι : Type*} {l : Filter ι} {f : ι → BundleWaveFron
 instance : IsTopologicalAddGroup (BundleWaveFrontSpace F V Γ) :=
   isTopologicalAddGroup_iInf fun _ ↦ isTopologicalAddGroup_iInf fun hε ↦
     isTopologicalAddGroup_induced (contractₗ (Γ := Γ) hε)
+
+variable (F V Γ) in
+/-- The normal topology of `𝓓'_Γ(M; V)` is induced by the contractions with all the smooth sections
+of `V*`, jointly. -/
+theorem isInducing_contractCLM :
+    Topology.IsInducing fun (u : BundleWaveFrontSpace F V Γ)
+      (ε : {ε : ∀ x, V x →L[ℝ] Trivial M ℝ x // ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
+        (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x))}) ↦
+      contractCLM ε.property u := by
+  refine ⟨?_⟩
+  simp only [instTopologicalSpace, Pi.topologicalSpace, induced_iInf, induced_compose,
+    iInf_subtype, coe_contractCLM, Function.comp_def]
+
+/-- **Continuity into continuous linear maps with values in `𝓓'_Γ(M; V)`**, for the topology of
+uniform convergence on bounded sets, is continuity of their compositions with all the contractions
+with smooth sections of `V*`, into the continuous linear maps with values in `𝓓'_Γ(M)`. -/
+theorem continuous_clm_iff {D X : Type*} [AddCommGroup D] [Module ℝ D] [TopologicalSpace D]
+    [TopologicalSpace X] {Φ : X → D →L[ℝ] BundleWaveFrontSpace F V Γ} :
+    Continuous Φ ↔ ∀ (ε : ∀ x, V x →L[ℝ] Trivial M ℝ x)
+      (hε : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
+        (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x (ε x))),
+      Continuous fun a ↦ (contractCLM hε).comp (Φ a) :=
+  (ContinuousLinearMap.continuous_iff_forall_continuous_comp
+    (isInducing_contractCLM F V Γ)).trans Subtype.forall
 
 /-- A distributional section is determined by its contractions, so `𝓓'_Γ(M; V)` is Hausdorff. -/
 instance [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] :

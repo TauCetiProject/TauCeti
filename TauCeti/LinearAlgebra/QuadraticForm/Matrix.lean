@@ -7,10 +7,15 @@ module
 
 public import Mathlib.LinearAlgebra.QuadraticForm.Basis
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
+public import Mathlib.LinearAlgebra.Matrix.Hermitian
+public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
+public import Mathlib.LinearAlgebra.UnitaryGroup
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.Alternating.ModIdeal
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Standard
 
 /-!
 # Full polarization and the matrix of a quadratic form
@@ -60,6 +65,15 @@ holds in characteristic two, where `q` is not determined by its polar form.
   `Q (x + A⁻¹ y) = Q x + x ⬝ᵥ y + Q (A⁻¹ y)` for `A` the Gram matrix of the polar form of `Q`.
 * `QuadraticMap.det_toMatrix'_polarBilin_smul_proj_zero_zero`: the one-variable form `x ↦ a x₀²`
   has polar determinant `2a`.
+* `QuadraticMap.toMatrix'_polarBilin_weightedSumSquares` and
+  `QuadraticMap.det_toMatrix'_polarBilin_weightedSumSquares`: the diagonal form `∑ aᵢ xᵢ²` has
+  polar Gram matrix `diagonal (2 a)`, of determinant `∏ 2 aᵢ`.
+* `QuadraticMap.toMatrix'_polarBilin_comp_mulVecLin`: the polar Gram matrix of `Q ∘ M` is
+  `Mᵀ A M`, for any rectangular matrix `M`.
+* `QuadraticMap.isHermitian_toMatrix'_polarBilin`: the polar Gram matrix is symmetric.
+* `QuadraticMap.isometryEquivCompMulVecLin`: for an orthogonal matrix `U`, the change of variables
+  `x ↦ U x` as an isometric equivalence `Q ∘ U ≃ Q`, with inverse `x ↦ Uᵀ x`.
+* `QuadraticMap.polar_eq_dotProduct_toMatrix'_mulVec`: `B_Q (x, y) = x ⬝ᵥ A y`.
 -/
 
 public section
@@ -287,6 +301,88 @@ theorem det_toMatrix'_polarBilin_smul_proj_zero_zero (a : R) :
   ring
 
 end OneVariable
+
+section GramMatrix
+
+variable {ι R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
+
+/-- The Gram matrix of the polar form of the diagonal form `∑ aᵢ xᵢ²` is `diagonal (2 a)`. -/
+@[simp]
+theorem toMatrix'_polarBilin_weightedSumSquares (a : ι → R) :
+    LinearMap.BilinForm.toMatrix' (polarBilin (weightedSumSquares R a)) =
+      Matrix.diagonal fun i ↦ 2 * a i := by
+  rw [TauCeti.QuadraticForm.polarBilin_weightedSumSquares, map_nsmul]
+  -- `LinearMap.BilinForm.toMatrix'` is `LinearMap.toMatrix₂' R` by definition.
+  rw [show LinearMap.BilinForm.toMatrix' (Matrix.toLinearMap₂' R (Matrix.diagonal a)) =
+    Matrix.diagonal a from LinearMap.toMatrix'_toLinearMap₂' _, two_nsmul, Matrix.diagonal_add]
+  simp only [two_mul]
+
+/-- The Gram matrix of the polar form of `∑ aᵢ xᵢ²` has determinant `∏ 2 aᵢ`. -/
+theorem det_toMatrix'_polarBilin_weightedSumSquares (a : ι → R) :
+    (LinearMap.BilinForm.toMatrix' (polarBilin (weightedSumSquares R a))).det = ∏ i, 2 * a i := by
+  rw [toMatrix'_polarBilin_weightedSumSquares, Matrix.det_diagonal]
+
+/-- The Gram matrix of the polar form of `Q ∘ M` is `Mᵀ A M`, for `A` that of `Q`. -/
+theorem toMatrix'_polarBilin_comp_mulVecLin {κ : Type*} [Fintype κ] [DecidableEq κ]
+    (Q : QuadraticMap R (ι → R) R) (M : Matrix ι κ R) :
+    LinearMap.BilinForm.toMatrix' (polarBilin (Q.comp M.mulVecLin)) =
+      Mᵀ * LinearMap.BilinForm.toMatrix' (polarBilin Q) * M := by
+  rw [polarBilin_comp, ← LinearMap.BilinForm.comp, LinearMap.BilinForm.toMatrix'_comp,
+    Matrix.toMatrix'_mulVecLin]
+
+/-- The polar form of `Q` evaluated through its Gram matrix: `B_Q (x, y) = x ⬝ᵥ A y`. -/
+theorem polar_eq_dotProduct_toMatrix'_mulVec (Q : QuadraticMap R (ι → R) R) (x y : ι → R) :
+    polar Q x y = x ⬝ᵥ (LinearMap.BilinForm.toMatrix' (polarBilin Q) *ᵥ y) := by
+  rw [← polarBilin_apply_apply, ← Matrix.toBilin'_apply', Matrix.toBilin'_toMatrix']
+
+/-- The Gram matrix of the polar form of a quadratic form is symmetric, hence Hermitian for a
+trivial star operation. -/
+theorem isHermitian_toMatrix'_polarBilin [StarRing R] [TrivialStar R]
+    (Q : QuadraticMap R (ι → R) R) :
+    (LinearMap.BilinForm.toMatrix' (polarBilin Q)).IsHermitian :=
+  Matrix.isHermitian_iff_isSymm.mpr
+    (LinearMap.BilinForm.isSymm_toMatrix'_iff_isSymm.mpr (isSymm_polarBilin Q))
+
+end GramMatrix
+
+section OrthogonalChange
+
+variable {ι R N : Type*} [Fintype ι] [DecidableEq ι] [CommRing R] [AddCommGroup N] [Module R N]
+
+/-- For an orthogonal matrix `U`, the change of variables `x ↦ U x` is an isometric equivalence
+from `Q ∘ U` to `Q`; its inverse is `x ↦ Uᵀ x`. -/
+def isometryEquivCompMulVecLin (Q : QuadraticMap R (ι → R) N) {U : Matrix ι ι R}
+    (hU : U ∈ Matrix.orthogonalGroup ι R) : (Q.comp U.mulVecLin).IsometryEquiv Q :=
+  -- `Matrix.orthogonalGroup` is the unitary group for the trivial star `starRingOfComm`.
+  letI := starRingOfComm (R := R)
+  (Q.isometryEquivOfCompLinearEquiv (Matrix.UnitaryGroup.toLinearEquiv ⟨U, hU⟩)).symm
+
+/-- The isometry `isometryEquivCompMulVecLin Q hU` acts by `x ↦ U x`. -/
+@[simp]
+theorem isometryEquivCompMulVecLin_apply (Q : QuadraticMap R (ι → R) N) {U : Matrix ι ι R}
+    (hU : U ∈ Matrix.orthogonalGroup ι R) (x : ι → R) :
+    isometryEquivCompMulVecLin Q hU x = U *ᵥ x :=
+  -- The forward map is `Matrix.UnitaryGroup.toLinearEquiv ⟨U, hU⟩`, which is `Matrix.toLin' U`,
+  -- and `Matrix.toLin' U x` is `U *ᵥ x`, all by definition. The parentheses keep this an
+  -- ordinary proof inside this module, where the body of the definition is visible.
+  (rfl)
+
+/-- The inverse of the isometry `isometryEquivCompMulVecLin Q hU` acts by `x ↦ Uᵀ x`. -/
+@[simp]
+theorem isometryEquivCompMulVecLin_symm_apply (Q : QuadraticMap R (ι → R) N) {U : Matrix ι ι R}
+    (hU : U ∈ Matrix.orthogonalGroup ι R) (x : ι → R) :
+    (isometryEquivCompMulVecLin Q hU).symm x = Uᵀ *ᵥ x :=
+  -- The inverse map is `Matrix.toLin'` of the unitary-group inverse `star U`, which for the
+  -- trivial star `starRingOfComm` is `Uᵀ`, all by definition, as for
+  -- `isometryEquivCompMulVecLin_apply`.
+  (rfl)
+
+/-- For an orthogonal matrix `U`, the quadratic maps `Q ∘ U` and `Q` are equivalent. -/
+theorem equivalent_comp_mulVecLin (Q : QuadraticMap R (ι → R) N) {U : Matrix ι ι R}
+    (hU : U ∈ Matrix.orthogonalGroup ι R) : (Q.comp U.mulVecLin).Equivalent Q :=
+  ⟨isometryEquivCompMulVecLin Q hU⟩
+
+end OrthogonalChange
 
 open LinearMap.BilinForm Matrix
 

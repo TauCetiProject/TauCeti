@@ -92,7 +92,7 @@ theorem jacobsonRadicalIdeal_pow_three_eq_bot_and_sq_ne_bot_zmod (p : ℕ) [Fact
     jacobsonRadicalIdeal (FGModuleCat.{0} (ZMod (p ^ 2))) ^ 3 = ⊥ ∧
       jacobsonRadicalIdeal (FGModuleCat.{0} (ZMod (p ^ 2))) ^ 2 ≠ ⊥ :=
   jacobsonRadicalIdeal_pow_three_eq_bot_and_sq_ne_bot (ZMod.maximalIdeal_prime_pow_eq_span p 2)
-    (by rw [← sq]; exact ZMod.natCast_pow_eq_zero_of_le p le_rfl)
+    (ZMod.natCast_mul_self_eq_zero p)
     (ZMod.natCast_self_pow_ne_zero (Fact.out : p.Prime).one_lt one_lt_two)
 
 end TauCeti

@@ -177,7 +177,7 @@ def gramForm : (ι → E) →ₛₗ[((complexConj E).restrictScalars ℚ).toRing
 Not `@[simp]`: `simp` rewrites `star` on `E` to `complexConj E`
 (`NumberField.IsCMField.star_eq_complexConj`), so the left-hand side is not in simp
 normal form and the `simpNF` linter rejects the attribute. -/
-theorem gramForm_star (x y : ι → E) : star (V.gramForm x y) = V.gramForm y x := by
+theorem star_gramForm (x y : ι → E) : star (V.gramForm x y) = V.gramForm y x := by
   simpa only [gramForm_apply] using V.isHermitian_gram.star_dotProduct_mulVec_comm x y
 
 /-- The Hermitian dual over the ring of integers of an `𝓞 E`-submodule `L` of `E^n`, with respect

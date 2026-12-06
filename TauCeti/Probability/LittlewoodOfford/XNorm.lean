@@ -46,6 +46,8 @@ when `x` has `κ`-controlled second moment: `|Re z| ≤ κ² ‖z‖ₓ` wheneve
 * `TauCeti.Probability.xNorm_neg`, `TauCeti.Probability.xNorm_add_le` and
   `TauCeti.Probability.xNorm_le_half`: `‖-w‖ₓ = ‖w‖ₓ`, `‖z + w‖ₓ ≤ ‖z‖ₓ + ‖w‖ₓ` and
   `0 ≤ ‖w‖ₓ ≤ 1/2`.
+* `TauCeti.Probability.xNorm_sum_le` and `TauCeti.Probability.xNorm_zsmul_le`:
+  `‖∑ᵢ wᵢ‖ₓ ≤ ∑ᵢ ‖wᵢ‖ₓ` and `‖n • w‖ₓ ≤ |n| ‖w‖ₓ` for a finite measure.
 * `TauCeti.Probability.continuous_xNorm`: for a finite measure, `w ↦ ‖w‖ₓ` is continuous.
 * `TauCeti.Probability.HasControlledSecondMoment.abs_re_le_mul_xNorm`: if `ν` has
   `κ`-controlled second moment and `‖z‖ ≤ (4 κ)⁻¹`, then `|Re z| ≤ κ² ‖z‖ₓ`.
@@ -160,6 +162,20 @@ theorem xNorm_add_le (ν : Measure ℂ) [IsFiniteMeasure ν] (z w : ℂ) :
     fun p ↦ ?_).trans (eLpNorm_add_le one_le_two)
   rw [norm_norm, add_mul, add_re, AddCircle.coe_add]
   exact norm_add_le _ _
+
+/-- The x-norm of a finite sum is at most the sum of the x-norms. -/
+theorem xNorm_sum_le (ν : Measure ℂ) [IsFiniteMeasure ν] {α : Type*} (s : Finset α)
+    (f : α → ℂ) : xNorm ν (∑ i ∈ s, f i) ≤ ∑ i ∈ s, xNorm ν (f i) :=
+  Finset.le_sum_of_subadditive (xNorm ν) (xNorm_zero ν).le (xNorm_add_le ν) s f
+
+/-- The x-norm of an integer multiple: `‖n • w‖ₓ ≤ |n| ‖w‖ₓ`. -/
+theorem xNorm_zsmul_le (ν : Measure ℂ) [IsFiniteMeasure ν] (n : ℤ) (w : ℂ) :
+    xNorm ν (n • w) ≤ |n| * xNorm ν w := by
+  have hnat (k : ℕ) : xNorm ν (k • w) ≤ k * xNorm ν w := by
+    simpa using xNorm_sum_le ν (Finset.range k) fun _ ↦ w
+  rcases Int.natAbs_eq n with hn | hn <;> rw [hn]
+  · simpa using hnat n.natAbs
+  · simpa using hnat n.natAbs
 
 /-- **The characteristic function and the x-norm** (Tao–Vu, Lemma 5.2). For a probability
 measure `ν` on `ℂ`, `f(w) = ‖charFun ν (2 π conj w)‖²`, the squared modulus of `E e(Re(w x))`,

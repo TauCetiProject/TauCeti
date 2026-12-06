@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.BaseChange.CentralPoint
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Central.BaseChange
 
 /-!
 # Base change of the center of an affine group scheme

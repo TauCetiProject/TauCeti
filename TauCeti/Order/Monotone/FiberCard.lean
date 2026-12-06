@@ -38,6 +38,9 @@ Transporting the linear order along an injective map `e : ι → β` into a line
   `Function.Injective.existsUnique_antivary_card_fiber`: existence and uniqueness of maps
   `b : ι → κ` monovarying or antivarying with an injective `e : ι → β` and having prescribed fiber
   cardinalities.
+* `Fintype.exists_monovary_card_fiber`: existence of a map `b : n → ι` monovarying with an
+  arbitrary (not necessarily injective) score map `e : n → α` and having prescribed fiber
+  cardinalities.
 
 ## Provenance
 
@@ -158,3 +161,26 @@ theorem existsUnique_antivary_card_fiber {ι β κ : Type*} [Fintype ι] [Linear
   simpa only [hiff] using TauCeti.existsUnique_antitone_card_fiber (ι := ι) (κ := κ) hm
 
 end Function.Injective
+
+namespace Fintype
+
+/-- For any function `e : n → α` from a finite type into a linear order `α`, and prescribed fiber
+sizes `m : ι → ℕ` summing to `Fintype.card n`, there exists a map `b : n → ι` with `Monovary e b`
+whose fiber over each `a : ι` has cardinality `#{i : n | b i = a} = m a`. -/
+theorem exists_monovary_card_fiber {n α ι : Type*} [Fintype n] [LinearOrder α]
+    [Fintype ι] [LinearOrder ι] (e : n → α) {m : ι → ℕ}
+    (hm : ∑ a : ι, m a = Fintype.card n) :
+    ∃ b : n → ι, Monovary e b ∧ ∀ a : ι, #{i : n | b i = a} = m a := by
+  let f : Fin (Fintype.card n) ≃ n := (Fintype.equivFin n).symm
+  let g : Fin (Fintype.card n) ≃ n := (Tuple.sort (e ∘ f)).trans f
+  have hg : Monotone (e ∘ g) := Tuple.monotone_sort (e ∘ f)
+  obtain ⟨b₀, hb₀, hcard⟩ :=
+    (TauCeti.existsUnique_monotone_card_fiber (ι := Fin (Fintype.card n))
+      (by simpa using hm)).exists
+  refine ⟨b₀ ∘ g.symm, ?_, fun a ↦ ?_⟩
+  · simpa [Function.comp_def] using (hg.monovary hb₀).comp_right g.symm
+  · exact (Fintype.card_subtype _).symm.trans
+      ((Fintype.card_congr (Equiv.subtypeEquiv g.symm fun _ ↦ Iff.rfl)).trans
+        ((Fintype.card_subtype _).trans (hcard a)))
+
+end Fintype

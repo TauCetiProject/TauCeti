@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.FDeriv.Analytic
 public import Mathlib.Analysis.Matrix.Normed
+public import TauCeti.Analysis.Normed.Module.Alternating.TopDegree
 public import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 public import TauCeti.Topology.Algebra.Module.Trace
 import TauCeti.Analysis.Matrix.Normed
@@ -46,6 +47,8 @@ The normed structure on matrices is Mathlib's `L∞` operator norm, available th
 * `ContinuousLinearMap.contDiff_det`: the determinant of a continuous linear endomorphism
   of a normed space is smooth over a complete field (it is the constant `1` in infinite
   dimension).
+* `ContinuousLinearMap.contDiff_coordDet`: the determinant `ContinuousLinearMap.coordDet` of an
+  operator between finite-dimensional spaces of equal rank is smooth in the operator.
 * `ContinuousLinearMap.hasFDerivAt_det_one`, `ContinuousLinearMap.hasFDerivAt_det_of_comp_eq_one`:
   Jacobi's formula for the determinant of continuous endomorphisms of a finite-dimensional space.
 * `ContDiff.det_fderiv`: the Jacobian determinant of a smooth family of maps is smooth, with one
@@ -244,6 +247,17 @@ theorem contDiff_det {r : ℕ∞ω} :
   have h := Matrix.contDiff_det (r := r).comp (toMatrixCLM (Module.finBasis 𝕜 E)).contDiff
   convert h using 2 with f
   exact (det_toMatrixCLM _ f).symm
+
+omit [FiniteDimensional 𝕜 E] in
+/-- The coordinate determinant `ContinuousLinearMap.coordDet` of operators `F₁ → F'` is a
+polynomial in their matrix entries, hence smooth. -/
+theorem contDiff_coordDet {F₁ F' : Type*} [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁]
+    [FiniteDimensional 𝕜 F₁] [NormedAddCommGroup F'] [NormedSpace 𝕜 F'] [FiniteDimensional 𝕜 F']
+    {r : ℕ∞ω} (h : Module.finrank 𝕜 F₁ = Module.finrank 𝕜 F') :
+    ContDiff 𝕜 r fun A : F₁ →L[𝕜] F' ↦ A.coordDet h := by
+  simp_rw [coordDet_eq_continuousDet]
+  exact (Module.finBasis 𝕜 F').continuousDet.toContinuousMultilinearMap.contDiff.comp
+    (pi fun j ↦ apply 𝕜 F' (Module.finBasis 𝕜 F₁ (Fin.cast h.symm j))).contDiff
 
 /-- **Jacobi's formula at the identity.** The derivative of `f ↦ det f` at `1` is the trace. -/
 theorem hasFDerivAt_det_one :

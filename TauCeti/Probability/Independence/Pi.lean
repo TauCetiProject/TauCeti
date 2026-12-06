@@ -26,9 +26,14 @@ Conversely, whenever a measurable equivalence `e : E ≃ᵐ (∀ i, α i)` over 
 pushes a measure `μ` forward to a product of probability measures `Measure.pi ν`, having law `μ`
 is equivalent to the `e`-coordinates being mutually independent with marginal laws `ν i`.
 
+In the same way, a linear combination `∑ i ∈ s, a i * X i` of independent variables over a
+finite set `s` has the image of the product of the marginal laws under the linear form
+`z ↦ ∑ i, a i * z i`.
+
 ## Main results
 
 * `ProbabilityTheory.iIndepFun.indepFun_pi_of_indepFun`
+* `ProbabilityTheory.iIndepFun.hasLaw_sum_mul`
 * `TauCeti.Probability.hasLaw_iff_iIndepFun_of_map_eq_pi`
 -/
 
@@ -77,6 +82,25 @@ theorem iIndepFun.indepFun_pi_of_indepFun {X : ι → Ω → α} {Y : ι → Ω 
     (fun i ↦ hY i) (h.precomp Subtype.val_injective) fun i ↦ hXY i
   exact hK.comp (φ := fun x (i : I) ↦ x ⟨i, Finset.mem_union_left J i.property⟩)
     (ψ := fun y (j : J) ↦ y ⟨j, Finset.mem_union_right I j.property⟩) (by fun_prop) (by fun_prop)
+
+/-- **Laws of linear combinations of independent variables.** If the variables indexed by `s` are
+independent with laws `μ i`, then `∑ i ∈ s, a i * X i` has the image of the product law
+`Measure.pi fun i : s ↦ μ i` under `z ↦ ∑ i : s, a i * z i`. -/
+theorem iIndepFun.hasLaw_sum_mul {R : Type*} [Semiring R] [MeasurableSpace R] [MeasurableMul R]
+    [MeasurableAdd₂ R] {X : ι → Ω → R} {μ : ι → Measure R} {s : Finset ι}
+    (hInd : iIndepFun (s.restrict X) P) (hLaw : ∀ i ∈ s, HasLaw (X i) (μ i) P) (a : ι → R) :
+    HasLaw (fun ω ↦ ∑ i ∈ s, a i * X i ω)
+      ((Measure.pi fun i : s ↦ μ i).map fun z ↦ ∑ i : s, a i * z i) P := by
+  have hpi : HasLaw (fun ω (i : s) ↦ X i ω) (Measure.pi fun i : s ↦ μ i) P :=
+    hInd.hasLaw_pi fun i ↦ hLaw i i.property
+  -- Summing over the subtype of `s` is summing over `s`.
+  have hsum : (fun ω ↦ ∑ i ∈ s, a i * X i ω) =
+      (fun z : s → R ↦ ∑ i : s, a i * z i) ∘ fun ω (i : s) ↦ X i ω := by
+    funext ω
+    exact (Finset.sum_coe_sort s fun i ↦ a i * X i ω).symm
+  rw [hsum]
+  have hmeas : Measurable fun z : s → R ↦ ∑ i : s, a i * z i := by fun_prop
+  exact (hasLaw_map hmeas.aemeasurable).comp hpi
 
 end ProbabilityTheory
 

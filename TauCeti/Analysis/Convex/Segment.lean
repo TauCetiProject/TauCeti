@@ -83,6 +83,8 @@ an affine parametrization with a segment whose terminal endpoint is removed.
 * `TauCeti.mem_segment_zero_left_iff_real_inner_eq_norm_mul_and_norm_le` and
   `TauCeti.zero_mem_segment_iff_real_inner_eq_neg_norm_mul` — the two criteria in a real inner
   product space.
+* `TauCeti.norm_sub_inner_smul_pos_of_notMem_segment` — a point `x` off `[0, y]` with
+  `⟪x, y⟫ ∈ [0, 1]` differs from `⟪x, y⟫ • y`; for unit `y`, it lies off the line through `y`.
 * `TauCeti.add_smul_mem_segment` — a point `p + t • v` with `t` between `t₀` and `t₁` lies on
   the segment from `p + t₀ • v` to `p + t₁ • v`.
 * `TauCeti.image_add_smul_Ico` — the affine image of `Ico 0 D` is a segment with its terminal
@@ -468,6 +470,16 @@ theorem zero_mem_segment_iff_real_inner_eq_neg_norm_mul :
     (0 : F) ∈ [x -[ℝ] y] ↔ ⟪x, y⟫ = -(‖x‖ * ‖y‖) := by
   rw [mem_segment_iff_sameRay, zero_sub, sub_zero, sameRay_neg_swap, sameRay_iff_norm_smul_eq,
     eq_comm, ← inner_eq_norm_mul_iff_real, inner_neg_right, norm_neg, neg_eq_iff_eq_neg]
+
+/-- A point `x` off the segment `[0, y]` whose coefficient `⟪x, y⟫` lies in `[0, 1]` differs from
+`⟪x, y⟫ • y`, which would otherwise be a point of the segment, so `‖x - ⟪x, y⟫ • y‖ > 0`. For a
+unit vector `y` this is the positive distance from `x` to the line through `y`. -/
+theorem norm_sub_inner_smul_pos_of_notMem_segment (hxs : x ∉ [(0 : F) -[ℝ] y])
+    (h0 : 0 ≤ ⟪x, y⟫) (h1 : ⟪x, y⟫ ≤ 1) : 0 < ‖x - ⟪x, y⟫ • y‖ := by
+  refine (norm_nonneg _).lt_of_ne fun h ↦ hxs ?_
+  rw [eq_comm, norm_eq_zero, sub_eq_zero] at h
+  rw [h, segment_zero_left_eq_image ℝ y]
+  exact ⟨_, ⟨h0, h1⟩, rfl⟩
 
 end InnerProduct
 

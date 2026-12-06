@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
+public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.Geometry.Manifold.ContMDiff.Groupoid
 public import TauCeti.Topology.FiberBundle.Trivial
 
@@ -64,6 +65,8 @@ right action is constant on the fibres, because each fibre is a single orbit.
 
 * `TauCeti.ManifoldTotalSpace.isManifold`: the total space of a `C^n` fibre bundle is a `C^n`
   manifold modelled on `IB.prod IF`.
+* `TauCeti.ManifoldTotalSpace.apply_eq_of_isLocallyConstant_of_proj_eq`: over a preconnected
+  base, a locally constant function on the total space that is constant on the fibres is constant.
 * `TauCeti.ManifoldTotalSpace.contMDiffWithinAt_iff` and `contMDiffAt_iff`: maps into the total
   space are `C^n` exactly when their projection and their fibre coordinate are.
 * `TauCeti.ManifoldTotalSpace.extChartAt_proj_extChartAt_symm`: in preferred charts, the projection
@@ -254,6 +257,25 @@ variable (F E) in
 /-- For a nonempty model fibre, the projection of the charted total space is surjective. -/
 theorem proj_surjective [Nonempty F] : Function.Surjective (proj F E) :=
   (FiberBundle.surjective_proj F E).comp (homeomorph F E).symm.surjective
+
+/-- **A locally constant function on the total space that is constant on the fibres is constant**,
+over a preconnected base and for a nonempty model fibre. It is the pullback of a function on the
+base, whose level sets are the images of its level sets on the total space, hence open because the
+projection is an open map. -/
+theorem apply_eq_of_isLocallyConstant_of_proj_eq [Nonempty F] [PreconnectedSpace B] {α : Type*}
+    {f : ManifoldTotalSpace F E → α} (hf : IsLocallyConstant f)
+    (hfib : ∀ x y, proj F E x = proj F E y → f x = f y) (x y : ManifoldTotalSpace F E) :
+    f x = f y := by
+  have hsurj := proj_surjective F E
+  have hπ : IsOpenMap (proj F E) :=
+    (FiberBundle.isOpenMap_proj F E).comp (homeomorph F E).symm.isOpenMap
+  set g := f ∘ Function.surjInv hsurj
+  have hfg : f = g ∘ proj F E :=
+    funext fun x ↦ hfib _ _ (Function.surjInv_eq hsurj _).symm
+  have hg : IsLocallyConstant g := fun s ↦ by
+    rw [← hsurj.image_preimage (g ⁻¹' s), ← Set.preimage_comp, ← hfg]
+    exact hπ _ (hf s)
+  rw [hfg, Function.comp_apply, Function.comp_apply, hg.apply_eq_of_preconnectedSpace]
 
 section FiberwiseMap
 

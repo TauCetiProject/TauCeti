@@ -47,6 +47,8 @@ then Mathlib's algebraic flip `LinearMap.flip` applies to it.
   unit continuous linear endomorphism and its inverse undo each other pointwise.
 * `ContinuousLinearMap.mul_self_eq_neg_one_iff_comp_eq_neg_id`: `A * A = -1` in the ring of
   continuous linear endomorphisms is `A ∘ A = -id`.
+* `ContinuousLinearMap.involutive_of_mul_self_eq_one`: a continuous linear endomorphism `f` with
+  `f * f = 1` is involutive.
 * `ContinuousLinearMap.ker_equiv_comp_comp_symm`: the kernel of a conjugate `e ∘ T ∘ f⁻¹` by
   continuous linear equivalences is the image of the kernel of `T` under `f`.
 * `LinearMap.flip_coeLMₛₗ_comp_apply`: evaluation of the algebraic flip of such a family `μ`,
@@ -129,6 +131,11 @@ theorem mul_self_eq_neg_one_iff_comp_eq_neg_id {R M : Type*} [Ring R] [Topologic
     [AddCommGroup M] [Module R M] [IsTopologicalAddGroup M] {A : M →L[R] M} :
     A * A = -1 ↔ A.comp A = -ContinuousLinearMap.id R M := by
   rw [mul_def, one_def]
+
+/-- A continuous linear endomorphism `f` with `f * f = 1` is involutive. -/
+theorem involutive_of_mul_self_eq_one {f : M₁ →L[R₁] M₁} (h : f * f = 1) :
+    Function.Involutive f :=
+  fun x ↦ by rw [← mul_apply_eq_comp, h, one_apply_eq_self]
 
 /-- The kernel of a conjugate `e ∘ T ∘ f⁻¹` by continuous linear equivalences `e` and `f` is the
 image of the kernel of `T` under `f`. -/

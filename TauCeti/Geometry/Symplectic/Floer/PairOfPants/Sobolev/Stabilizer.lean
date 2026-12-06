@@ -127,15 +127,16 @@ first-order operator `D'` on `S` whose coefficient field `M'` is bounded by `B`,
 `M` where the height `s` on the end `q` is below `R`, and, read along `φ'_q`, is within `δ` of the
 translate `N(s - 2R, t)` where `s ≥ R`, almost everywhere, the stabilized operator
 `(ξ, σ₁, σ₂) ↦ D' ξ + j_R (σ₁, σ₂)` with the glued stabilizer
-`j_R (σ₁, σ₂) = σ₁ + σ₂(· - 2R, ·)` (`TauCeti.Floer.endGluedStabilizer`) has a bounded linear
-right inverse of norm at most `C`. -/
+`j_R (σ₁, σ₂) = σ₁ + σ₂(· - 2R, ·)` (`TauCeti.ConformalBandChart.endGluedStabilizer`) has a
+bounded linear right inverse of norm at most `C`. -/
 theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isFredholm
     (q : Puncture) {M : ℝ × ℝ → V × V × V →L[ℝ] W}
     (hM : MemLp M ∞ (volume.restrict thricePuncturedSphereReal))
     {N : ℝ × ℝ → V × V × V →L[ℝ] W} (hN : MemLp N ∞ stripMeasure)
     {G : ℝ → V × V × V →L[ℝ] W}
     (hMG : TendstoUniformlyOn (fun s t ↦ (M (positiveEndChart q (s, t))).comp
-      (endTransferCoeff q (fun _ ↦ 1) (s, t))) G atTop (Icc 0 1))
+      ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) (s, t))) G atTop
+        (Icc 0 1))
     (hNG : TendstoUniformlyOn (Function.curry N) G atBot (Icc 0 1))
     (hD : ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
       (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).IsFredholm)
@@ -163,13 +164,14 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isF
           (∀ᵐ z ∂(volume.restrict thricePuncturedSphereReal),
             (positiveEndCoord q z).1 < R → ‖M' z - M z‖ ≤ δ) →
           (∀ᵐ ζ ∂stripMeasure, R ≤ ζ.1 →
-            ‖(M' (positiveEndChart q ζ)).comp (endTransferCoeff q (fun _ ↦ 1) ζ) -
+            ‖(M' (positiveEndChart q ζ)).comp
+                ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ) -
               N (ζ.1 - 2 * R, ζ.2)‖ ≤ δ) →
           ∃ Q : Lp W 2 (volume.restrict thricePuncturedSphereReal) →L[ℝ]
               ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight × (S₁ × S₂),
             (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
               (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
-                (endGluedStabilizer q S₁.subtypeL S₂.subtypeL R)).comp Q =
+                ((positiveEndBandChart q).endGluedStabilizer S₁.subtypeL S₂.subtypeL R)).comp Q =
               ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C := by
   obtain ⟨S₁, hc₁, hS₁, ⟨T₁, hT₁⟩, Q₁, hQ₁⟩ :=
     hD.exists_isTopCompl_forall_ae_eq_zero_pairOfPants ENNReal.ofNat_ne_top

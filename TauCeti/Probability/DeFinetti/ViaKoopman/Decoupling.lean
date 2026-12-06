@@ -11,7 +11,7 @@ public import TauCeti.Probability.Process.PathLaw.InvariantConditionalLaw
 import Mathlib.Dynamics.BirkhoffSum.Average
 import TauCeti.Probability.Process.BlockAverage.Basic
 import TauCeti.Probability.Ergodic.PointwiseErgodic
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # Displacing the last coordinate of a block

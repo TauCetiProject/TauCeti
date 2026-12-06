@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.MFDeriv.Variation
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Analysis.Calculus.ContDiff.Differentiable
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
@@ -42,7 +43,7 @@ formula with its endpoint boundary term**
 (`TauCeti.hasDerivAt_lagrangianAction_of_contDiffAt_two`). For a variation with fixed endpoints
 (`TauCeti.Manifold.IsFixedEndpointVariation`, in the normed space `E`) the variation field vanishes
 at `a` and `b`, so only the integral of the Euler–Lagrange expression `∂_q L - p'` remains
-(`TauCeti.Manifold.IsFixedEndpointVariation.hasDerivAt_lagrangianAction`).
+(`TauCeti.Manifold.IsFixedEndpointVariation.hasDerivAt_lagrangianAction_modelSpace`).
 
 A curve is a **stationary point of the action** among `C^n` variations
 (`TauCeti.IsActionStationary`) when it is `C^n` on `[a, b]` and the action of every `C^n`
@@ -56,7 +57,11 @@ on the open interval between `a` and `b` (`TauCeti.isActionStationary_iff_eulerL
 forward direction tests the first variation formula against the variations
 `q + s ψ e`, with `ψ` a smooth function supported in the open interval and `e ∈ E`, and applies the
 fundamental lemma of the calculus of variations
-(`IsOpen.ae_eq_zero_of_integral_contDiff_smul_eq_zero`). The Euler–Lagrange equations are stated
+(`IsOpen.ae_eq_zero_of_integral_contDiff_smul_eq_zero`), in the form
+`TauCeti.eulerLagrange_of_forall_integral_smul_eq_zero`: if all these tested integrals vanish, the
+Euler–Lagrange equations hold. The manifold version, with the chart variations of a curve in a
+manifold as tests, is `TauCeti.Geometry.Symplectic.Hamiltonian.LagrangianAction.Manifold`. The
+Euler–Lagrange equations are stated
 in the form of the hypothesis of Noether's theorem `TauCeti.hasDerivAt_noetherCharge`, with the
 velocity `deriv q`, so stationary curves feed it directly.
 
@@ -81,8 +86,12 @@ regularity of the curve as a field, follows the Riemannian first variation of en
 * `TauCeti.hasDerivAt_lagrangianAction`: the derivative of the action along a variation.
 * `TauCeti.hasDerivAt_lagrangianAction_of_contDiffAt_two`: the first variation formula with the
   endpoint boundary term.
-* `TauCeti.Manifold.IsFixedEndpointVariation.hasDerivAt_lagrangianAction`: the first variation
-  formula for a variation with fixed endpoints.
+* `TauCeti.Manifold.IsFixedEndpointVariation.hasDerivAt_lagrangianAction_modelSpace`: the first
+  variation formula for a variation with fixed endpoints in the model space `E`.
+* `TauCeti.eventually_continuousOn_lagrangian_add_smul`: continuity of the action density along
+  the displaced curves `q + s φ e` for `s` near `0`.
+* `TauCeti.eulerLagrange_of_forall_integral_smul_eq_zero`: the Euler–Lagrange equations from the
+  vanishing of the tested first variations.
 * `TauCeti.isActionStationary_iff_eulerLagrange`: Hamilton's principle of stationary action.
 
 ## References
@@ -334,7 +343,7 @@ theorem hasDerivAt_lagrangianAction_of_contDiffAt_two
 of `q = Q 0` with fixed endpoints between `a` and `b`, along which `L` is `C²`, the derivative at
 `s = 0` of the action of `Q s` is the integral of the Euler–Lagrange expression
 `∂_q L(t, q, q') - d/dt ∂_v L(t, q, q')` against the variation field `η(t) = ∂_s Q(0, t)`. -/
-theorem Manifold.IsFixedEndpointVariation.hasDerivAt_lagrangianAction
+theorem Manifold.IsFixedEndpointVariation.hasDerivAt_lagrangianAction_modelSpace
     (hQ : Manifold.IsFixedEndpointVariation 𝓘(ℝ, E) 2 Q a b)
     (hL : ∀ t ∈ uIcc a b, ContDiffAt ℝ 2 (uncurry L) (t, (Q 0 t, deriv (Q 0) t))) :
     HasDerivAt (fun s ↦ lagrangianAction L (Q s) a b)
@@ -348,6 +357,68 @@ theorem Manifold.IsFixedEndpointVariation.hasDerivAt_lagrangianAction
   have hb : (fun s ↦ Q s b) =ᶠ[𝓝 0] fun _ ↦ Q 0 b := hQ.eventually_apply_right
   rw [ha.deriv_eq, hb.deriv_eq]
   simp
+
+/-- **The first variation along `q + s ψ e`.** Let `q` be `C²` at every point of `[a, b]`, let `L`
+be jointly `C²` along `q`, and let `ψ` be a `C²` function vanishing at `a` and `b`. Then the action
+of the curves `q + s ψ e` between `a` and `b` has derivative at `s = 0` the integral of `ψ` against
+the Euler–Lagrange expression `∂_q L(t, q, q') - d/dt ∂_v L(t, q, q')` in the direction `e`. These
+are the test variations of Hamilton's principle. -/
+theorem hasDerivAt_lagrangianAction_add_smul {q : ℝ → E} (hq : ∀ t ∈ uIcc a b, ContDiffAt ℝ 2 q t)
+    (hL : ∀ t ∈ uIcc a b, ContDiffAt ℝ 2 (uncurry L) (t, (q t, deriv q t))) {ψ : ℝ → ℝ}
+    (hψ : ContDiff ℝ 2 ψ) (ha : ψ a = 0) (hb : ψ b = 0) (e : E) :
+    HasDerivAt (fun s ↦ lagrangianAction L (fun t ↦ q t + (s * ψ t) • e) a b)
+      (∫ t in a..b, ψ t • (fderiv ℝ (fun y ↦ L t (y, deriv q t)) (q t) -
+        deriv (fun r ↦ fderiv ℝ (fun u ↦ L r (q r, u)) (deriv q r)) t) e) 0 := by
+  set Q : ℝ → ℝ → E := fun s t ↦ q t + (s * ψ t) • e with hQ
+  have hQ0 : Q 0 = q := funext fun t ↦ by simp [hQ]
+  have hvar : Manifold.IsFixedEndpointVariation 𝓘(ℝ, E) 2 Q a b :=
+    ⟨fun t ht ↦ contMDiffAt_iff_contDiffAt.mpr (((hq t ht).comp (0, t) contDiffAt_snd).add
+        ((contDiffAt_fst.mul (hψ.contDiffAt.comp (0, t) contDiffAt_snd)).smul contDiffAt_const)),
+      .of_forall fun s ↦ by simp [hQ, ha], .of_forall fun s ↦ by simp [hQ, hb]⟩
+  have hform := hvar.hasDerivAt_lagrangianAction_modelSpace (L := L) (by rw [hQ0]; exact hL)
+  rw [hQ0] at hform
+  refine hform.congr_deriv (intervalIntegral.integral_congr fun t _ ↦ ?_)
+  have hη : deriv (fun s ↦ Q s t) 0 = ψ t • e := by
+    simpa [hQ] using ((((hasDerivAt_id' (0 : ℝ)).mul_const (ψ t)).smul_const e).const_add
+      (q t)).deriv
+  simp only [hη, map_smul]
+
+/-- If `L` is jointly `C²` at `(t, q t, q' t)` for every `t` in a compact set `K` along which `q`
+is `C¹`, then for a `C¹` profile `φ`, a direction `e` and `s` near `0`, the action density
+`t ↦ L(t, Q t, Q' t)` of the displaced curve `Q = q + (s φ) • e` is continuous on `K`. -/
+theorem eventually_continuousOn_lagrangian_add_smul {q : ℝ → E} {K : Set ℝ} (hK : IsCompact K)
+    (hq : ∀ t ∈ K, ContDiffAt ℝ 1 q t)
+    (hL : ∀ t ∈ K, ContDiffAt ℝ 2 (uncurry L) (t, (q t, deriv q t))) {φ : ℝ → ℝ}
+    (hφ : ContDiff ℝ 1 φ) (e : E) :
+    ∀ᶠ s in 𝓝 (0 : ℝ), ContinuousOn
+      (fun t ↦ L t (q t + (s * φ t) • e, deriv (fun r ↦ q r + (s * φ r) • e) t)) K := by
+  -- For `s` near `0`, `L` is `C²` at the displaced velocities along `K`, by compactness.
+  have hev : ∀ᶠ s in 𝓝 (0 : ℝ), ∀ t ∈ K, ContDiffAt ℝ 2 (uncurry L)
+      (t, (q t + (s * φ t) • e, deriv q t + (s * deriv φ t) • e)) :=
+    hK.eventually_forall_of_forall_eventually fun t ht ↦ by
+      have hd : ContinuousAt (deriv q) t := (hq t ht).continuousAt_deriv one_ne_zero
+      have hcont : ContinuousAt (fun z : ℝ × ℝ ↦ (z.2, (q z.2 + (z.1 * φ z.2) • e,
+          deriv q z.2 + (z.1 * deriv φ z.2) • e))) (0, t) :=
+        continuousAt_snd.prodMk ((((hq t ht).continuousAt.comp continuousAt_snd).add
+          ((continuousAt_fst.mul (hφ.continuous.continuousAt.comp continuousAt_snd)).smul
+            continuousAt_const)).prodMk
+          ((ContinuousAt.comp (x := ((0 : ℝ), t)) hd continuousAt_snd).add
+          ((continuousAt_fst.mul ((hφ.continuous_deriv le_rfl).continuousAt.comp
+            continuousAt_snd)).smul continuousAt_const)))
+      exact hcont.eventually (p := fun p ↦ ContDiffAt ℝ 2 (uncurry L) p)
+        (by simpa using (hL t ht).eventually (by simp))
+  filter_upwards [hev] with s hs t ht
+  set Q : ℝ → E := fun r ↦ q r + (s * φ r) • e
+  have hQs : ContDiffAt ℝ 1 Q t :=
+    (hq t ht).add ((contDiffAt_const.mul hφ.contDiffAt).smul contDiffAt_const)
+  have hdQ : ContinuousAt (deriv Q) t := hQs.continuousAt_deriv one_ne_zero
+  have hQd : deriv Q t = deriv q t + (s * deriv φ t) • e :=
+    (((hq t ht).differentiableAt one_ne_zero).hasDerivAt.add
+      (((hφ.differentiable one_ne_zero t).hasDerivAt.const_mul s).smul_const e)).deriv
+  have hLt := (hs t ht).continuousAt
+  rw [← hQd] at hLt
+  exact (ContinuousAt.comp (f := fun r ↦ (r, (Q r, deriv Q r))) (x := t) hLt
+    (continuousAt_id.prodMk (hQs.continuousAt.prodMk hdQ))).continuousWithinAt
 
 /-! ### Hamilton's principle of stationary action -/
 
@@ -378,27 +449,75 @@ private theorem integral_smul_eulerLagrange_eq_zero (h : IsActionStationary n L 
       deriv (fun r ↦ fderiv ℝ (fun u ↦ L r (q r, u)) (deriv q r)) t) e = 0 := by
   have hψ0 : ∀ x ∉ uIoo a b, ψ x = 0 := fun x hx ↦
     image_eq_zero_of_notMem_tsupport fun h ↦ hx (hψU h)
-  obtain ⟨Q, hQ⟩ : ∃ Q : ℝ → ℝ → E, Q = fun s t ↦ q t + s • (ψ t • e) := ⟨_, rfl⟩
+  obtain ⟨Q, hQ⟩ : ∃ Q : ℝ → ℝ → E, Q = fun s t ↦ q t + (s * ψ t) • e := ⟨_, rfl⟩
   have hQ0 : Q 0 = q := by
     rw [hQ]
     funext t
     simp
-  have hη : ∀ t, deriv (fun s ↦ Q s t) 0 = ψ t • e := fun t ↦ by
-    simp only [hQ]
-    simpa using (((hasDerivAt_id' (0 : ℝ)).smul_const (ψ t • e)).const_add (q t)).deriv
   have hvar : Manifold.IsFixedEndpointVariation 𝓘(ℝ, E) n Q a b := by
     refine ⟨fun t ht ↦ contMDiffAt_iff_contDiffAt.mpr ?_, .of_forall fun s ↦ ?_,
       .of_forall fun s ↦ ?_⟩
     · rw [hQ]
-      exact ((h.contDiffAt t ht).comp (0, t) contDiffAt_snd).add (contDiffAt_fst.smul
-        (((hψ.of_le hn').contDiffAt.comp (0, t) contDiffAt_snd).smul contDiffAt_const))
+      exact ((h.contDiffAt t ht).comp (0, t) contDiffAt_snd).add ((contDiffAt_fst.mul
+        ((hψ.of_le hn').contDiffAt.comp (0, t) contDiffAt_snd)).smul contDiffAt_const)
     · simp [hQ, hψ0 a left_notMem_uIoo]
     · simp [hQ, hψ0 b right_notMem_uIoo]
-  have hform := (hvar.of_le hn).hasDerivAt_lagrangianAction (L := L) (by rw [hQ0]; exact hL)
-  rw [hQ0] at hform
-  simp only [hη] at hform
-  rw [← hform.unique (h.hasDerivAt hQ0 hvar)]
-  exact intervalIntegral.integral_congr fun t _ ↦ by simp
+  have hform := hasDerivAt_lagrangianAction_add_smul (fun t ht ↦ (h.contDiffAt t ht).of_le hn) hL
+    (hψ.of_le (by simp)) (hψ0 a left_notMem_uIoo) (hψ0 b right_notMem_uIoo) e
+  subst hQ
+  exact hform.unique (h.hasDerivAt hQ0 hvar)
+
+/-- **The fundamental lemma for the Euler–Lagrange expression.** Let `q` be `C²` at every point of
+`[a, b]` and let `L` be jointly `C²` along `q`. If, for every smooth `ψ` supported in the open
+interval between `a` and `b` and every direction `e`, the Euler–Lagrange expression of `q` in the
+direction `e` integrates to zero against `ψ`, then `q` solves the Euler–Lagrange equations
+`d/dt ∂_v L(t, q, q') = ∂_q L(t, q, q')` at every time strictly between `a` and `b`. These are the
+integrals produced by the first variation formula along the variations `q + s ψ e`, and by their
+chart versions on a manifold. -/
+theorem eulerLagrange_of_forall_integral_smul_eq_zero (hq : ∀ t ∈ uIcc a b, ContDiffAt ℝ 2 q t)
+    (hL : ∀ t ∈ uIcc a b, ContDiffAt ℝ 2 (uncurry L) (t, (q t, deriv q t)))
+    (h : ∀ ψ : ℝ → ℝ, ContDiff ℝ ∞ ψ → tsupport ψ ⊆ uIoo a b → ∀ e : E,
+      ∫ t in a..b, ψ t • (fderiv ℝ (fun y ↦ L t (y, deriv q t)) (q t) -
+        deriv (fun r ↦ fderiv ℝ (fun u ↦ L r (q r, u)) (deriv q r)) t) e = 0) :
+    ∀ t ∈ uIoo a b, HasDerivAt (fun s ↦ fderiv ℝ (fun u ↦ L s (q s, u)) (deriv q s))
+      (fderiv ℝ (fun y ↦ L t (y, deriv q t)) (q t)) t := by
+  have hp : ∀ t ∈ uIcc a b,
+      ContDiffAt ℝ 1 (fun r ↦ fderiv ℝ (fun u ↦ L r (q r, u)) (deriv q r)) t :=
+    fun t ht ↦ contDiffAt_momentum (hq t ht) (hL t ht)
+  intro t₀ ht₀
+  -- It suffices that the Euler–Lagrange expression vanishes at `t₀` in every direction `e`.
+  suffices hres : ∀ e : E, (fderiv ℝ (fun y ↦ L t₀ (y, deriv q t₀)) (q t₀) -
+      deriv (fun r ↦ fderiv ℝ (fun u ↦ L r (q r, u)) (deriv q r)) t₀) e = 0 by
+    refine ((hp t₀ (uIoo_subset_uIcc_self ht₀)).differentiableAt
+      one_ne_zero).hasDerivAt.congr_deriv ?_
+    exact (sub_eq_zero.mp (ContinuousLinearMap.ext hres)).symm
+  intro e
+  obtain ⟨g, hg⟩ : ∃ g : ℝ → ℝ, g = fun t ↦ (fderiv ℝ (fun y ↦ L t (y, deriv q t)) (q t) -
+      deriv (fun r ↦ fderiv ℝ (fun u ↦ L r (q r, u)) (deriv q r)) t) e := ⟨_, rfl⟩
+  have hgcont : ContinuousOn g (uIoo a b) := fun t ht ↦ by
+    have ht' := uIoo_subset_uIcc_self ht
+    rw [hg]
+    exact (((continuousAt_force ((hq t ht').of_le one_le_two) ((hL t ht').of_le one_le_two)).sub
+      ((hp t ht').derivWithin (m := 0) (by norm_num)).continuousAt).clm_apply
+        continuousAt_const).continuousWithinAt
+  -- The integrals of `g` against test functions on the open interval vanish.
+  have htest : ∀ ψ : ℝ → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ uIoo a b →
+      ∫ x, ψ x • g x = 0 := by
+    intro ψ hψ _ hψU
+    have h₁ : ∫ x in a..b, ψ x • g x = 0 := by
+      rw [hg]
+      exact h ψ hψ hψU e
+    have h₂ := intervalIntegral.abs_integral_eq_abs_integral_uIoc (fun x ↦ ψ x • g x)
+      (a := a) (b := b) (μ := volume)
+    rw [h₁, abs_zero, eq_comm, abs_eq_zero] at h₂
+    rw [← setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ ?_, h₂]
+    rw [image_eq_zero_of_notMem_tsupport fun h ↦ hx (Ioo_subset_Ioc_self (hψU h)), zero_smul]
+  -- By the fundamental lemma of the calculus of variations, `g` vanishes on the open interval.
+  have hae := (isOpen_Ioo : IsOpen (uIoo a b)).ae_eq_zero_of_integral_contDiff_smul_eq_zero
+    (hgcont.locallyIntegrableOn measurableSet_Ioo) htest
+  have hEq := Measure.eqOn_open_of_ae_eq (f := g) (g := 0)
+    ((ae_restrict_iff' measurableSet_Ioo).mpr hae) isOpen_Ioo hgcont continuousOn_const ht₀
+  simpa [hg] using hEq
 
 /-- **Hamilton's principle of stationary action.** For `2 ≤ n ≤ ∞`, let `q` be `C^n` at every
 point of `[a, b]` and let `L` be jointly `C²` along `q`. Then `q` is a stationary point of the
@@ -412,48 +531,13 @@ theorem isActionStationary_iff_eulerLagrange (hn : 2 ≤ n) (hn' : n ≤ ∞)
       HasDerivAt (fun s ↦ fderiv ℝ (fun u ↦ L s (q s, u)) (deriv q s))
         (fderiv ℝ (fun y ↦ L t (y, deriv q t)) (q t)) t := by
   have hq₂ : ∀ t ∈ uIcc a b, ContDiffAt ℝ 2 q t := fun t ht ↦ (hq t ht).of_le hn
-  have hp : ∀ t ∈ uIcc a b,
-      ContDiffAt ℝ 1 (fun r ↦ fderiv ℝ (fun u ↦ L r (q r, u)) (deriv q r)) t :=
-    fun t ht ↦ contDiffAt_momentum (hq₂ t ht) (hL t ht)
   constructor
-  · intro h t₀ ht₀
-    -- It suffices that the Euler–Lagrange expression vanishes at `t₀` in every direction `e`.
-    suffices hres : ∀ e : E, (fderiv ℝ (fun y ↦ L t₀ (y, deriv q t₀)) (q t₀) -
-        deriv (fun r ↦ fderiv ℝ (fun u ↦ L r (q r, u)) (deriv q r)) t₀) e = 0 by
-      refine ((hp t₀ (uIoo_subset_uIcc_self ht₀)).differentiableAt
-        one_ne_zero).hasDerivAt.congr_deriv ?_
-      exact (sub_eq_zero.mp (ContinuousLinearMap.ext hres)).symm
-    intro e
-    obtain ⟨g, hg⟩ : ∃ g : ℝ → ℝ, g = fun t ↦ (fderiv ℝ (fun y ↦ L t (y, deriv q t)) (q t) -
-        deriv (fun r ↦ fderiv ℝ (fun u ↦ L r (q r, u)) (deriv q r)) t) e := ⟨_, rfl⟩
-    have hgcont : ContinuousOn g (uIoo a b) := fun t ht ↦ by
-      have ht' := uIoo_subset_uIcc_self ht
-      rw [hg]
-      exact (((continuousAt_force ((hq₂ t ht').of_le one_le_two) ((hL t ht').of_le one_le_two)).sub
-        ((hp t ht').derivWithin (m := 0) (by norm_num)).continuousAt).clm_apply
-          continuousAt_const).continuousWithinAt
-    -- The integrals of `g` against test functions on the open interval vanish.
-    have htest : ∀ ψ : ℝ → ℝ, ContDiff ℝ ∞ ψ → HasCompactSupport ψ → tsupport ψ ⊆ uIoo a b →
-        ∫ x, ψ x • g x = 0 := by
-      intro ψ hψ _ hψU
-      have h₁ : ∫ x in a..b, ψ x • g x = 0 := by
-        rw [hg]
-        exact integral_smul_eulerLagrange_eq_zero h hn hn' hL hψ hψU e
-      have h₂ := intervalIntegral.abs_integral_eq_abs_integral_uIoc (fun x ↦ ψ x • g x)
-        (a := a) (b := b) (μ := volume)
-      rw [h₁, abs_zero, eq_comm, abs_eq_zero] at h₂
-      rw [← setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ ?_, h₂]
-      rw [image_eq_zero_of_notMem_tsupport fun h ↦ hx (Ioo_subset_Ioc_self (hψU h)), zero_smul]
-    -- By the fundamental lemma of the calculus of variations, `g` vanishes on the open interval.
-    have hae := (isOpen_Ioo : IsOpen (uIoo a b)).ae_eq_zero_of_integral_contDiff_smul_eq_zero
-      (hgcont.locallyIntegrableOn measurableSet_Ioo) htest
-    have hEq := Measure.eqOn_open_of_ae_eq (f := g) (g := 0)
-      ((ae_restrict_iff' measurableSet_Ioo).mpr hae) isOpen_Ioo hgcont continuousOn_const ht₀
-    simpa [hg] using hEq
+  · exact fun h ↦ eulerLagrange_of_forall_integral_smul_eq_zero hq₂ hL
+      fun ψ hψ hψU e ↦ integral_smul_eulerLagrange_eq_zero h hn hn' hL hψ hψU e
   · intro hEL
     refine ⟨hq, fun {Q} hQ0 hQ ↦ ?_⟩
     subst hQ0
-    refine ((hQ.of_le hn).hasDerivAt_lagrangianAction hL).congr_deriv ?_
+    refine ((hQ.of_le hn).hasDerivAt_lagrangianAction_modelSpace hL).congr_deriv ?_
     refine intervalIntegral.integral_zero_ae ?_
     filter_upwards [(Ioo_ae_eq_Ioc (μ := volume) (a := a ⊓ b) (b := a ⊔ b)).mem_iff] with t ht htI
     rw [(hEL t (ht.mpr htI)).deriv, sub_self, zero_apply]

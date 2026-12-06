@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.BasicOpen
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Functor
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Pullback
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -24,9 +25,16 @@ is a base change along the map of functions `Γ(D₊(a), 𝒪) → Γ(D₊(f a),
 `n = 0` this is the base change of homogeneous localizations
 `HomogeneousLocalization.Away.baseChangeEquiv`; the argument here works with the description of
 the sections over `D₊(a)` as fractions `r / aᵏ` (`exists_eq_const_basicOpen`) and of their
-vanishing (`const_eq_zero_iff`). It is the affine input for comparing `(Proj.map f)^* 𝒪(n)` with
-`𝒪(n)`, and hence for the compatibility of the relative `Proj` with base change on twisting
-sheaves.
+vanishing (`const_eq_zero_iff`).
+
+Since the sections of the pullback `(Proj.map f)^* 𝒪(n)` over the affine open `D₊(f a)` are also
+the base change of `Γ(D₊(a), 𝒪(n))`, the comparison `(Proj.map f)^* 𝒪(n) ⟶ 𝒪(n)`
+(`AlgebraicGeometry.Proj.pullbackTwistingSheafMap`) is bijective over every `D₊(f a)`, hence an
+isomorphism, when `f` exhibits `B` as the base change `S ⊗[R] A`
+(`AlgebraicGeometry.Proj.isIso_pullbackTwistingSheafMap_of_isBaseChange`). Unlike
+`AlgebraicGeometry.Proj.isIso_pullbackTwistingSheafMap`, this needs no element of degree one:
+`𝒪(n)` need not be invertible. It is the affine input for the compatibility of the relative
+`Proj` with base change on twisting sheaves.
 
 The proof puts an element of `Γ(D₊(f a), 𝒪) ⊗ Γ(D₊(a), 𝒪(n))` over a common denominator `aᵏ`,
 with numerator in `S ⊗[R] 𝒜ⱼ`. Injectivity then reduces to the injectivity of `S ⊗[R] 𝒜ⱼ → ℬⱼ`.
@@ -35,6 +43,8 @@ with numerator in `S ⊗[R] 𝒜ⱼ`. Injectivity then reduces to the injectivit
 
 * `AlgebraicGeometry.Proj.twistingSheaf.isBaseChange_comap_basicOpen`: on standard opens, pulling
   back sections of `𝒪(n)` along a degreewise base change is a base change.
+* `AlgebraicGeometry.Proj.isIso_pullbackTwistingSheafMap_of_isBaseChange`: along a base change
+  of graded rings, the twisting sheaves pull back to the twisting sheaves.
 
 ## References
 
@@ -315,3 +325,84 @@ theorem isBaseChange_comap_basicOpen (hbc : ∀ j, IsBaseChange S (φ j)) :
     exact const_ext (by rw [ht])
 
 end AlgebraicGeometry.Proj.twistingSheaf
+
+namespace AlgebraicGeometry.Proj
+
+universe u
+
+variable {R S : Type*} {A B : Type u} [CommRing R] [CommRing S] [Algebra R S]
+  [CommRing A] [Algebra R A] [CommRing B] [Algebra R B] [Algebra S B] [IsScalarTower R S B]
+  {𝒜 : ℕ → Submodule R A} [GradedAlgebra 𝒜] {ℬ : ℕ → Submodule S B} [GradedAlgebra ℬ]
+  (f : 𝒜 →+*ᵍ ℬ) (hf : HomogeneousIdeal.irrelevant ℬ ≤ (HomogeneousIdeal.irrelevant 𝒜).map f)
+
+/-- Over the preimage `D₊(f a)` of a standard open `D₊(a)`, `a` homogeneous of positive degree,
+the comparison of twisting sheaves along a degreewise base change is bijective on sections: both
+`Γ(D₊(f a), (Proj.map f)^* 𝒪(n))` and `Γ(D₊(f a), 𝒪(n))` are base changes of `Γ(D₊(a), 𝒪(n))`. -/
+private theorem bijective_pullbackTwistingSheafMap_app_basicOpen_of_isBaseChange
+    (φ : ∀ j, 𝒜 j →ₗ[R] ℬ j) (hφ : ∀ j x, (φ j x : B) = f x) (hbc : ∀ j, IsBaseChange S (φ j))
+    {a : A} {d : ℕ} (ha : a ∈ 𝒜 d) (hd : 0 < d) (n : ℤ) :
+    Function.Bijective ((pullbackTwistingSheafMap f hf n).app (map f hf ⁻¹ᵁ basicOpen 𝒜 a)) := by
+  -- both modules over `D₊(f a)` are modules over `Γ(D₊(a), 𝒪)` through `Proj.map f`
+  let := ((map f hf).appLE (basicOpen 𝒜 a) (basicOpen ℬ (f a))
+    (map_preimage_basicOpen f hf a).ge).hom.toAlgebra
+  let := Module.compHom Γ(twistingSheaf ℬ n, basicOpen ℬ (f a))
+    (algebraMap Γ(Proj 𝒜, basicOpen 𝒜 a) Γ(Proj ℬ, basicOpen ℬ (f a)))
+  have : IsScalarTower Γ(Proj 𝒜, basicOpen 𝒜 a) Γ(Proj ℬ, basicOpen ℬ (f a))
+      Γ(twistingSheaf ℬ n, basicOpen ℬ (f a)) := .of_algebraMap_smul fun _ _ ↦ rfl
+  let := Module.compHom Γ((Scheme.Modules.pullback (map f hf)).obj (twistingSheaf 𝒜 n),
+      basicOpen ℬ (f a))
+    (algebraMap Γ(Proj 𝒜, basicOpen 𝒜 a) Γ(Proj ℬ, basicOpen ℬ (f a)))
+  have : IsScalarTower Γ(Proj 𝒜, basicOpen 𝒜 a) Γ(Proj ℬ, basicOpen ℬ (f a))
+      Γ((Scheme.Modules.pullback (map f hf)).obj (twistingSheaf 𝒜 n), basicOpen ℬ (f a)) :=
+    .of_algebraMap_smul fun _ _ ↦ rfl
+  let ψ : Γ(twistingSheaf 𝒜 n, basicOpen 𝒜 a) →ₗ[Γ(Proj 𝒜, basicOpen 𝒜 a)]
+      Γ(twistingSheaf ℬ n, basicOpen ℬ (f a)) :=
+    { toFun := twistingSheaf.comap f hf (fun _ hy ↦ (map_preimage_basicOpen f hf a).ge hy)
+      map_add' := map_add _
+      map_smul' := twistingSheaf.comap_smul f hf _ }
+  let χ : Γ(twistingSheaf 𝒜 n, basicOpen 𝒜 a) →ₗ[Γ(Proj 𝒜, basicOpen 𝒜 a)]
+      Γ((Scheme.Modules.pullback (map f hf)).obj (twistingSheaf 𝒜 n), basicOpen ℬ (f a)) :=
+    { toFun := (map f hf).pullbackSectionsLE _ _ _ (map_preimage_basicOpen f hf a).ge
+      map_add' := map_add _
+      map_smul' r s := ((map f hf).pullbackSectionsLE _ _ _ _).map_smulₛₗ r s }
+  have hψ := twistingSheaf.isBaseChange_comap_basicOpen f hf φ hφ ha hd n (fun _ ↦ rfl) ψ
+    (fun _ ↦ rfl) hbc
+  have hχ := (map f hf).isBaseChange_pullbackSectionsLE (twistingSheaf 𝒜 n)
+    (isAffineOpen_basicOpen 𝒜 a ha hd) (isAffineOpen_basicOpen ℬ (f a) (Graded.map_mem f ha) hd)
+    (map_preimage_basicOpen f hf a).ge (fun _ ↦ rfl) χ (fun _ ↦ rfl)
+  -- the comparison sends the pullback of a section `s` to `f(s)`
+  rw [← Scheme.Modules.Hom.coe_appₗ]
+  exact hχ.bijective_of_comp_eq hψ
+    ((pullbackTwistingSheafMap f hf n).appₗ (basicOpen ℬ (f a))) fun s ↦
+      (Scheme.Modules.Hom.appₗ_apply _ _ _).trans <|
+        (congrArg ((pullbackTwistingSheafMap f hf n).app _)
+          ((map f hf).pullbackSectionsLE_self _ _ s)).trans
+        (pullbackTwistingSheafMap_app_pullbackSections f hf n _ s)
+
+/-- **Twisting sheaves pull back to twisting sheaves along a base change.** If a graded ring
+homomorphism `f : 𝒜 →+*ᵍ ℬ` over the coefficient extension `R → S` exhibits `B` as the base change
+`S ⊗[R] A`, then the comparison `(Proj.map f)^* 𝒪_{Proj 𝒜}(n) ⟶ 𝒪_{Proj ℬ}(n)` is an isomorphism
+for every `n : ℤ`. No element of degree one is needed. -/
+@[stacks 01N2]
+theorem isIso_pullbackTwistingSheafMap_of_isBaseChange
+    (hfR : ∀ r : R, f (algebraMap R A r) = algebraMap R B r)
+    (hbc : IsBaseChange S ({ toRingHom := f.toRingHom, commutes' := hfR } : A →ₐ[R] B).toLinearMap)
+    (n : ℤ) : IsIso (pullbackTwistingSheafMap f hf n) := by
+  -- the restrictions of `f` to the graded pieces
+  let φ (j : ℕ) : 𝒜 j →ₗ[R] ℬ j :=
+    { toFun x := ⟨f (x : A), Graded.map_mem f x.property⟩
+      map_add' x y := Subtype.ext (map_add f (x : A) y)
+      map_smul' r x := Subtype.ext (by simp [Algebra.smul_def, hfR]) }
+  have hcover : ⨆ i : Σ d : ℕ+, 𝒜 d, basicOpen 𝒜 (i.2 : A) = ⊤ :=
+    top_unique fun x _ ↦ TopologicalSpace.Opens.mem_iSup.mpr ⟨(affineOpenCover 𝒜).idx x, by
+      have h : x ∈ (awayι 𝒜 _ _ _).opensRange := (affineOpenCover 𝒜).covers x
+      exact (opensRange_awayι 𝒜 _ _ _).le h⟩
+  refine (pullbackTwistingSheafMap f hf n).isIso_of_bijective_app
+    (U := fun i : Σ d : ℕ+, 𝒜 d ↦ map f hf ⁻¹ᵁ basicOpen 𝒜 (i.2 : A))
+    (fun i ↦ isAffineOpen_basicOpen ℬ (f i.2) (Graded.map_mem f i.2.property) i.1.pos)
+    (by rw [← Scheme.Hom.preimage_iSup, hcover, Scheme.Hom.preimage_top])
+    fun i ↦ bijective_pullbackTwistingSheafMap_app_basicOpen_of_isBaseChange f hf φ
+      (fun _ _ ↦ rfl) (fun _ ↦ TauCeti.GradedAlgebra.isBaseChange_component hbc _ fun _ ↦ rfl)
+      i.2.property i.1.pos n
+
+end AlgebraicGeometry.Proj

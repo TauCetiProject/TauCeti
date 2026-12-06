@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.Embedding.MapExtend
 public import TauCeti.Algebra.Homology.OrderedCech.IntervalDiagram.ExactAt
-public import TauCeti.Topology.Sheaves.KSheaf.Pure
+public import TauCeti.Topology.Sheaves.KSheaf.Pure.Basic
 public import TauCeti.Topology.Sheaves.KSheaf.Total
 import Mathlib.Data.Fintype.Order
 

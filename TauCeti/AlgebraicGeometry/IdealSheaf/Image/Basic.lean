@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
 public import TauCeti.AlgebraicGeometry.Modules.Localization
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.AlgebraicGeometry.Modules.Sections
@@ -298,3 +298,18 @@ theorem imageIdealSheaf_eq_top_iff
 end
 
 end AlgebraicGeometry.Scheme.Modules.Hom
+
+namespace AlgebraicGeometry.Scheme.IdealSheafData
+
+/-- The image ideal of an ideal sheaf's inclusion into the structure sheaf is itself. -/
+@[simp]
+theorem imageIdealSheaf_sheafι {X : Scheme.{u}} (I : X.IdealSheafData) :
+    I.sheafι.imageIdealSheaf = I := by
+  ext U : 2
+  -- The image ideal's carrier is the range on sections. Comparing carriers lets
+  -- `range_sheafι_app` identify the sheaf-unit and scheme-module presentations directly.
+  apply SetLike.coe_injective
+  exact (I.range_sheafι_app U.val).trans
+    (congrArg (fun J : Ideal Γ(X, U.val) ↦ (J : Set Γ(X, U.val))) (I.sections_eq_ideal U))
+
+end AlgebraicGeometry.Scheme.IdealSheafData

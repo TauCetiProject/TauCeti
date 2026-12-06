@@ -140,6 +140,20 @@ lemma d_B_add_B_d_of_eq (M : MixedComplex C) {i j j' k : ℤ} (hj : j = i - 1)
   subst hj hj' hk
   exact M.d_B_add_B_d _
 
+/-- Transporting along an equality of indices commutes with `B`, on the source. -/
+@[reassoc (attr := simp)]
+lemma XIsoOfEq_hom_comp_B (M : MixedComplex C) {i j : ℤ} (h : i = j) (k : ℤ) :
+    (M.complex.XIsoOfEq h).hom ≫ M.B j k = M.B i k := by
+  subst h
+  simp
+
+/-- Transporting along an equality of indices commutes with `B`, on the target. -/
+@[reassoc (attr := simp)]
+lemma B_comp_XIsoOfEq_hom (M : MixedComplex C) (i : ℤ) {j k : ℤ} (h : j = k) :
+    M.B i j ≫ (M.complex.XIsoOfEq h).hom = M.B i k := by
+  subst h
+  simp
+
 section QuasiIso
 
 variable (C) [CategoryWithHomology C]

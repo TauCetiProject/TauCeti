@@ -8,10 +8,12 @@ module
 public import Mathlib.Algebra.DirectSum.Algebra
 public import Mathlib.LinearAlgebra.Quotient.Bilinear
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+public import Mathlib.RingTheory.Localization.Defs
 public import TauCeti.RingTheory.GradedAlgebra.DirectSum
 public import TauCeti.RingTheory.Ideal.Maps
 public import TauCeti.RingTheory.Ideal.Operations
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.MvPolynomial.Tower
 
 /-!
@@ -51,6 +53,8 @@ homogeneous polynomial of degree `ν` to the degree-`ν` class of its value at `
 * `Ideal.AssociatedGraded.mk_mul_mk`: the product rule `[x]_m * [y]_n = [x * y]_(m + n)`.
 * `Ideal.AssociatedGraded.mem_pow_of_mul_mem_pow_add`: when `gr_I R` has no zero divisors,
   cancelling a factor of exact `I`-adic degree `d` lowers an order bound by `d`.
+* `Ideal.comap_map_pow_eq_of_isLocalization`: in the same setting, ideal powers are unchanged
+  by extension and contraction along a localization at denominators outside the ideal.
 * `Ideal.AssociatedGraded.ker_algebraMap`: the kernel of `R → gr_I R` is `I`, so
   `R ⧸ I → gr_I R` is injective (`Ideal.AssociatedGraded.algebraMap_quotient_injective`).
 * `Ideal.AssociatedGraded.map_id` and `Ideal.AssociatedGraded.map_comp`: functoriality.
@@ -69,6 +73,10 @@ homogeneous polynomial of degree `ν` to the degree-`ν` class of its value at `
 * The quotient grading is adapted from [QPainleve's associated graded ring](
   https://github.com/q-painleve-lean/QPainleve/blob/4699729cb2fef744c02c7a4af1414badd4ad43cb/QPainleve/RingTheory/Ideal/AssociatedGraded.lean)
   (Yuma Mizuno, Apache-2.0).
+* The power contraction argument is adapted from [Axiom Math's `MMP`](
+  https://github.com/AxiomMath/MMP/blob/53e5ba1a99cff54a19cae10b910942ef991710e2/MMP/RingTheory/RegularLocalRing/SymbolicPower.lean#L93-L169),
+  which formalizes the regular-local centre case in J. Kollár, *Lectures on Resolution of
+  Singularities*, §3.47–3.60.
 
 ## Implementation notes
 
@@ -519,6 +527,19 @@ theorem coe_decompose_grade (x : I.AssociatedGraded) (n : ℕ) :
   exact DirectSum.coe_decompose_summand (R := R) x n
 
 end AssociatedGraded
+
+variable (I) in
+/-- An ideal power is unchanged by extension and contraction at denominators outside the ideal,
+provided its associated graded ring has no zero divisors. -/
+theorem comap_map_pow_eq_of_isLocalization [NoZeroDivisors I.AssociatedGraded]
+    {M : Submonoid R} {S : Type*} [CommSemiring S] [Algebra R S] [IsLocalization M S]
+    (hM : ∀ a ∈ M, a ∉ I) (n : ℕ) :
+    ((I ^ n).map (algebraMap R S)).comap (algebraMap R S) = I ^ n := by
+  refine le_antisymm (fun x hx ↦ ?_) le_comap_map
+  obtain ⟨a, ha, hax⟩ :=
+    (IsLocalization.algebraMap_mem_map_algebraMap_iff M S (I ^ n) x).mp hx
+  exact AssociatedGraded.mem_pow_of_mul_mem_pow_add (d := 0)
+    (by simp) (by simpa using hM a ha) (by simpa using hax)
 
 private noncomputable def powZeroEquiv (I : Ideal R) : ↥(I ^ 0) ≃ₗ[R] R :=
   (LinearEquiv.ofEq _ _ ((pow_zero I).trans one_eq_top)).trans Submodule.topEquiv

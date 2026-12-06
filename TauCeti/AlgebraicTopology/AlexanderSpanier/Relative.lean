@@ -117,6 +117,16 @@ lemma relativeCochainComplexι_comp_restriction :
     relativeCochainComplexι R M A ≫ restriction R M A = 0 :=
   kernel.condition _
 
+/-- Elementwise form of `relativeCochainComplexι_comp_restriction`: a relative cochain, viewed as
+an absolute cochain, restricts to zero on `A`. -/
+@[simp]
+lemma restriction_f_relativeCochainComplexι_f_apply (n : ℕ)
+    (c : (relativeCochainComplex R M A).X n) :
+    ((restriction R M A).f n).hom (((relativeCochainComplexι R M A).f n).hom c) = 0 := by
+  rw [← ModuleCat.comp_apply, ← HomologicalComplex.comp_f,
+    relativeCochainComplexι_comp_restriction]
+  simp
+
 /-- The short complex of cochain complexes `C^*(X, A; M) ⟶ C^*(X; M) ⟶ C^*(A; M)`. -/
 abbrev shortComplex : ShortComplex (CochainComplex (ModuleCat.{max u v} R) ℕ) :=
   ShortComplex.mk _ _ (relativeCochainComplexι_comp_restriction R M A)

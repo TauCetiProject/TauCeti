@@ -314,9 +314,8 @@ theorem eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le {ε₀ ε₁ : Typ
     (h : ∀ᵐ x ∂μ, ‖g x‖ₑ ≤ C * ‖g₀ x‖ₑ ^ (1 - θ) * ‖g₁ x‖ₑ ^ θ) :
     eLpNorm g p μ ≤ C * eLpNorm g₀ p₀ μ ^ (1 - θ) * eLpNorm g₁ p₁ μ ^ θ := by
   have hmul (a b : ℝ≥0∞) : (C * a) ^ (1 - θ) * (C * b) ^ θ = C * a ^ (1 - θ) * b ^ θ := by
-    rw [ENNReal.mul_rpow_of_nonneg _ _ (sub_nonneg.2 hθ.2), ENNReal.mul_rpow_of_nonneg _ _ hθ.1,
-      mul_mul_mul_comm, mul_comm ((C : ℝ≥0∞) ^ _), ENNReal.rpow_mul_rpow_one_sub _ hθ.1 hθ.2,
-      mul_assoc]
+    rw [mul_comm (C : ℝ≥0∞) a, mul_comm (C : ℝ≥0∞) b,
+      ENNReal.mul_rpow_one_sub_mul_mul_rpow hθ.1 hθ.2, mul_comm, mul_assoc]
   -- Apply Hölder's inequality to the scaled norms `C ‖g₀‖` and `C ‖g₁‖`.
   have hC₀ := (hg₀.eNorm.const_mul (C : ℝ≥0∞)).aestronglyMeasurable
   have hC₁ := (hg₁.eNorm.const_mul (C : ℝ≥0∞)).aestronglyMeasurable

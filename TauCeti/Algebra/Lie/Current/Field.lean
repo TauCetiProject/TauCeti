@@ -141,6 +141,20 @@ theorem exists_forall_ncoeff_currentField_apply_eq_zero (m : M) :
     ∃ N : ℤ, ∀ x : L, ∀ n, N ≤ n → ((currentField σ hσ x)[[n]]) m = 0 := by
   simpa using exists_forall_apply_single_tmul_eq_zero σ hσ m
 
+/-- For a smooth action, annihilation by every nonnegative mode implies annihilation
+by every formal current of nonnegative order, using a finite truncation. -/
+theorem apply_eq_zero_of_forall_ncoeff_currentField_apply_eq_zero (v : M)
+    (hv : ∀ (x : L) (n : ℤ), 0 ≤ n → ((currentField σ hσ x)[[n]]) v = 0)
+    {u : currentAlgebra R L} (hu : u ∈ orderSubmodule R L 0) : σ u v = 0 := by
+  obtain ⟨N, hN⟩ := isSmooth_iff.1 hσ v
+  have htail := hN _ (sub_ofLoop_trunc_mem_orderSubmodule R L N u)
+  rw [map_sub, LinearMap.sub_apply, sub_eq_zero] at htail
+  rw [htail]
+  exact apply_apply_eq_zero_of_ofLoop_mem_orderSubmodule
+    (ρ := σ ∘ₗ (ofLoop R L).toLinearMap) (N := 0)
+    (fun n hn x ↦ by simpa [ncoeff_currentField] using hv x n hn)
+    (ofLoop_trunc_mem_orderSubmodule R L N hu)
+
 end Field
 
 section Commutator

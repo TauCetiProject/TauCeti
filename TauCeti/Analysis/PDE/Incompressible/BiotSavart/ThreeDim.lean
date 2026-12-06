@@ -74,17 +74,13 @@ theorem HasWeakFDerivOn.ae_eq_integral_euclideanCrossProduct {u ω : ℝ³ → �
       euclideanCrossProduct (ω x) v) :
     u =ᵐ[volume] fun x ↦ (4 * Real.pi)⁻¹ •
       ∫ y, (‖x - y‖ ^ 3)⁻¹ • euclideanCrossProduct (ω y) (x - y) := by
-  -- The cross product as a continuous linear map into the operators.
-  let T : ℝ³ →L[ℝ] ℝ³ →L[ℝ] ℝ³ := LinearMap.toContinuousLinearMap
-    (LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ euclideanCrossProduct)
-  have hT (w v : ℝ³) : T w v = euclideanCrossProduct w v := by
-    simp only [T, LinearMap.coe_toContinuousLinearMap', LinearMap.comp_apply,
-      LinearEquiv.coe_toLinearMap]
-  have hae : (fun x ↦ T (ω x)) =ᵐ[volume] fun x ↦ U x - ContinuousLinearMap.adjoint (U x) := by
+  have hae : (fun x ↦ euclideanCrossProductCLM (ω x)) =ᵐ[volume]
+      fun x ↦ U x - ContinuousLinearMap.adjoint (U x) := by
     filter_upwards [hUω] with x hx
     ext1 v
-    rw [hx v, hT]
-  have h := hU.ae_eq_convolution_divergenceKernel hu hp hp' hup ((T.integrable_comp hω).congr hae)
+    rw [hx v, euclideanCrossProductCLM_apply]
+  have h := hU.ae_eq_convolution_divergenceKernel hu hp hp' hup
+    ((euclideanCrossProductCLM.integrable_comp hω).congr hae)
   refine h.trans (ae_of_all _ fun x ↦ ?_)
   dsimp only
   rw [convolution_def, ← integral_smul]

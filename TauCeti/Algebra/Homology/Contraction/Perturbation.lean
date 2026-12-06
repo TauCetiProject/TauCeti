@@ -73,11 +73,13 @@ Crainic's `1 - δ h` and `+ h X i`.
   `proj` versions) say that the perturbation data are maps of right comodules, respectively odd
   maps of left comodules, whenever `δ`, `h`, `i` and `p` are.
 * `TauCeti.LinearSpecialContraction.isHomogeneous_perturbationSeries`,
-  `TauCeti.LinearSpecialContraction.isHomogeneous_perturb_incl` and
-  `TauCeti.LinearSpecialContraction.isHomogeneous_perturb_proj`: for `δ` of degree `q`, `h` of
+  `TauCeti.LinearSpecialContraction.isHomogeneous_perturb_incl`,
+  `TauCeti.LinearSpecialContraction.isHomogeneous_perturb_proj` and
+  `TauCeti.LinearSpecialContraction.isHomogeneous_perturb_homotopy`: for `δ` of degree `q`, `h` of
   degree `-q` and `δ h` locally nilpotent, `X` has degree `q`; then `i'` and `p'` have degree
-  zero when `i` and `p` do.  `TauCeti.LinearSpecialContraction.isHomogeneous_perturbedDifferential`
-  gives the degree `q` of `dN + p X i` when `dN` has degree `q`.
+  zero when `i` and `p` do, and `h'` has degree `-q`.
+  `TauCeti.LinearSpecialContraction.isHomogeneous_perturbedDifferential` gives the
+  degree `q` of `dN + p X i` when `dN` has degree `q`.
 
 ## References
 
@@ -488,6 +490,16 @@ theorem isHomogeneous_perturb_proj :
   rw [add_zero, neg_add_cancel] at hpXh
   rw [perturb_proj]
   exact hproj.sub hpXh
+
+include hh hX in
+/-- If the homotopy has degree `-q` and the perturbation operator has degree `q`, the perturbed
+homotopy has degree `-q`. -/
+theorem isHomogeneous_perturb_homotopy :
+    LinearMap.IsHomogeneous (c.perturb δ hsq hU).homotopy 𝒜 𝒜 (-q) := by
+  have hhXh := hh.comp (hX.comp hh)
+  rw [neg_add_cancel, zero_add] at hhXh
+  rw [perturb_homotopy]
+  exact hh.sub hhXh
 
 include hincl hproj hX in
 /-- If the perturbation operator has degree `q`, the perturbed differential of the retract has

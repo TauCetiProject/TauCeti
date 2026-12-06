@@ -136,6 +136,18 @@ theorem forgetBot_map_toOrderHom {X Y : BotPreserving} (f : X ⟶ Y) :
     toOrderHom (forgetBot.map f) = f.hom.toOrderHom :=
   toOrderHom_inclusion_map f.hom
 
+/-- Forgetting bottom preservation sends a restricted coface to the shifted simplex coface. -/
+@[simp]
+theorem forgetBot_map_δ {n : ℕ} (i : Fin (n + 1)) :
+    forgetBot.map (BotPreserving.δ i) = inclusion.map (SimplexCategory.δ i.succ) :=
+  congrArg inclusion.map (BotPreserving.δ_hom i)
+
+/-- Forgetting bottom preservation sends a restricted codegeneracy to the simplex codegeneracy. -/
+@[simp]
+theorem forgetBot_map_σ {n : ℕ} (i : Fin (n + 1)) :
+    forgetBot.map (BotPreserving.σ i) = inclusion.map (SimplexCategory.σ i) :=
+  congrArg inclusion.map (BotPreserving.σ_hom i)
+
 /-- Adjoining and then forgetting a bottom vertex shifts a coface by one. -/
 theorem adjoinBot_forgetBot_map_δ {n : ℕ} (i : Fin (n + 2)) :
     (adjoinBot ⋙ forgetBot).map (X := .of ⦋n⦌) (Y := .of ⦋n + 1⦌)

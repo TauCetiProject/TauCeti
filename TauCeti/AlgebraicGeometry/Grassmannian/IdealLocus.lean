@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import TauCeti.AlgebraicGeometry.Grassmannian.BaseChange
+public import TauCeti.AlgebraicGeometry.Grassmannian.Congr
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
@@ -62,6 +63,9 @@ determined by their inverse images along morphisms from affine schemes, which cl
   `G(k, M)` via pullbacks to the standard charts.
 * `Module.Grassmannian.schemeIdealLocus_le_ker_toSchemeHom_iff`: **the universal property**; the
   morphism classifying `N` factors through the closed subscheme exactly when `I N = ⊥`.
+* `Module.Grassmannian.comap_schemeIsoOfLinearEquiv_hom_schemeIdealLocus`: transport of the
+  closed subschemes cut out by ideals of points along the isomorphism `G(k, M) ≅ G(k, M')` induced
+  by a linear equivalence.
 * `IsBaseChange.comap_grassmannianSchemeHom_schemeIdealLocus` and
   `IsBaseChange.isPullback_grassmannianSchemeHom_schemeIdealLocus`: base change of the closed
   subschemes cut out by ideals of points, along a base change of modules `M → M'`;
@@ -203,7 +207,7 @@ noncomputable def schemeIdealLocusHomEquiv (A : Type u) [CommRing A] [Algebra R 
     rw [← schemeIdealLocus_le_ker_toSchemeHom_iff I hI, toSchemeHom_schemeHomEquiv_symm_apply]
     exact (ker_subschemeι _).ge.trans (Scheme.Hom.le_ker_comp _ _)⟩
   left_inv N := Subtype.ext <| toSchemeHom_injective <| by
-    simp [toSchemeHom_schemeHomEquiv_symm_apply]
+    simp
   right_inv h := Subtype.ext <| (cancel_mono (schemeIdealLocus I hI).subschemeι).1 <| by
     simp [toSchemeHom_schemeHomEquiv_symm_apply]
 
@@ -226,6 +230,28 @@ theorem toSchemeHom_schemeIdealLocusHomEquiv_symm_apply {A : Type u} [CommRing A
     toSchemeHom ((schemeIdealLocusHomEquiv I hI A).symm h).val =
       h.val ≫ (schemeIdealLocus I hI).subschemeι :=
   toSchemeHom_schemeHomEquiv_symm_apply _
+
+/-- **Transport of a closed subscheme cut out by ideals of points along a linear equivalence.**
+For `e : M ≃ₗ[R] M'` and a base-change-compatible ideal `I'` of points of `G(k, M')`, the inverse
+image along the isomorphism `G(k, M) ≅ G(k, M')` induced by `e` of the closed subscheme cut out by
+`I'` is the closed subscheme cut out by `I'` of the transported points. -/
+theorem comap_schemeIsoOfLinearEquiv_hom_schemeIdealLocus {M' : Type u} [AddCommGroup M']
+    [Module R M'] (e : M ≃ₗ[R] M')
+    (I' : ∀ {A : Type u} [CommRing A] [Algebra R A], G(k, A ⊗[R] M'; A) → Ideal A)
+    (hI' : ∀ {A B : Type u} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
+      (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M'; A)), I' (map f N) = Ideal.map f (I' N)) :
+    (schemeIdealLocus I' hI').comap (schemeIsoOfLinearEquiv k e).hom =
+      schemeIdealLocus (fun {A} _ _ N ↦ I' ((e.baseChange R A M M').grassmannianCongr N))
+        (fun f N ↦ by rw [← map_grassmannianCongr_baseChange, hI']) := by
+  -- compare the pullbacks along every morphism from an affine scheme, which classifies a point
+  have key (B : CommRingCat.{u}) (a : Spec B ⟶ scheme R M k) :
+      ((schemeIdealLocus I' hI').comap (schemeIsoOfLinearEquiv k e).hom).comap a =
+        (schemeIdealLocus (fun {A} _ _ N ↦ I' ((e.baseChange R A M M').grassmannianCongr N))
+          (fun f N ↦ by rw [← map_grassmannianCongr_baseChange, hI'])).comap a := by
+    refine affinePoint_induction (R₀ := R) (fun A _ _ _ _ N ↦ ?_) a
+    rw [← comap_comp, toSchemeHom_comp_schemeIsoOfLinearEquiv_hom,
+      comap_toSchemeHom_schemeIdealLocus, comap_toSchemeHom_schemeIdealLocus]
+  exact ext_of_comap_openCover (scheme R M k).affineCover fun i ↦ key _ _
 
 end Module.Grassmannian
 

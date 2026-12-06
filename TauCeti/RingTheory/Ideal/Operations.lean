@@ -967,3 +967,14 @@ theorem Ideal.IsPrime.pow_add_pow_notMem {R : Type*} [Ring R] {P : Ideal R}
   intro h
   exact hb (hP.mem_of_pow_mem n
     ((Ideal.add_mem_iff_right P (Ideal.pow_mem_of_mem P ha m hm)).mp h))
+
+/-- An additive homomorphism `φ : P →+ Q` annihilating `r • u a` for every `r ∈ I` and `a : A`
+vanishes on `I • Submodule.span R (Set.range u)`. -/
+theorem AddMonoidHom.map_eq_zero_of_mem_ideal_smul_span_range {R A P Q : Type*}
+    [CommSemiring R] [AddCommMonoid P] [Module R P] [AddCommMonoid Q]
+    (φ : P →+ Q) (I : Ideal R) (u : A → P) (hφ : ∀ r ∈ I, ∀ a, φ (r • u a) = 0) {x : P}
+    (hx : x ∈ I • Submodule.span R (Set.range u)) :
+    φ x = 0 := by
+  obtain ⟨s, hc, rfl⟩ := (Submodule.mem_ideal_smul_span_iff_exists_sum I u x).mp hx
+  rw [Finsupp.sum, map_sum]
+  exact Finset.sum_eq_zero fun a _ ↦ hφ _ (hc a) a

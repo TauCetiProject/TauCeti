@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain.GraphSpace
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Family
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2
 public import TauCeti.MeasureTheory.Function.LpSection.Action
 public import TauCeti.RepresentationTheory.Continuous.EquivariantIndex
@@ -66,6 +67,16 @@ commutes with the actions: the action of `G` maps smooth sections of `E` to smoo
   principal symbols are joined by a straight-line homotopy of elliptic symbols have the same
   equivariant index (`TauCeti.sectionChartSobolevEquivariantIndex_eq_of_segment`), which is the
   equivariant form of (6.2) of Atiyah and Singer for straight-line homotopies.
+* **Homotopy invariance.** More generally the equivariant index is locally constant along every
+  family of equivariant elliptic operators whose principal symbols depend continuously on the
+  parameter, with no continuity of the operators themselves assumed
+  (`isLocallyConstant_sectionChartSobolevEquivariantIndex_of_sectionClassicalPrincipalSymbol_eq`
+  in `TauCeti`): near each parameter the straight-line homotopy between the principal symbols stays
+  elliptic (`TauCeti.eventually_forall_bijective_smul_add_smul_of_isCompact`), so the segment case
+  applies. Unlike the case without group action
+  (`isLocallyConstant_index_sectionChartSobolevExtension_of_sectionClassicalPrincipalSymbol_eq` in
+  `TauCeti`), the operators cannot be replaced by a continuous quantization of their symbols, which
+  need not be equivariant; the segment argument only compares the given equivariant operators.
 
 ## Main definitions
 
@@ -91,6 +102,9 @@ commutes with the actions: the action of `G` maps smooth sections of `E` to smoo
   `TauCeti.sectionChartSobolevEquivariantIndex_eq_of_segment`: the equivariant index is locally
   constant along continuous families, in particular along straight-line homotopies of elliptic
   principal symbols.
+* `isLocallyConstant_sectionChartSobolevEquivariantIndex_of_sectionClassicalPrincipalSymbol_eq` in
+  `TauCeti`: the equivariant index is locally constant along families of equivariant elliptic
+  operators with continuously varying principal symbols.
 
 ## References
 
@@ -527,6 +541,57 @@ theorem sectionChartSobolevEquivariantIndex_eq_of_segment
     φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG hA hAe hΦ hAG hcE hcF
     (by simp_rw [hext]; fun_prop)).apply_eq_of_preconnectedSpace 0 1
   convert hconst using 2 <;> simp [A]
+
+/-- **The equivariant index is locally constant along continuous families of elliptic symbols.**
+Let a compact group act as in `TauCeti.sectionChartSobolevEquivariantIndex_eq_of_sub_mem`, and let
+`y ↦ A y` be a family of equivariant elliptic classical pseudodifferential operators
+`Γ(E) → Γ(F)` of order `m ≥ 0` whose principal symbols `a y` depend continuously on `y`: their
+readings in all trivializations, read in every chart of the maximal atlas and localized by every
+cutoff, are continuous in `y` as homogeneous symbols. Then the equivariant index of `A y` is a
+locally constant function of `y`; in particular it is constant along such a family over a
+preconnected space, for instance a homotopy of elliptic principal symbols over `[0, 1]`
+(`IsLocallyConstant.apply_eq_of_preconnectedSpace`). No continuity of `y ↦ A y` is assumed. This is
+the equivariant form of (6.2) of Atiyah and Singer. -/
+theorem isLocallyConstant_sectionChartSobolevEquivariantIndex_of_sectionClassicalPrincipalSymbol_eq
+    {X : Type*} [TopologicalSpace X] {a : X → sectionHomogeneousCotangentSymbols n V E W F m}
+    (ha : ∀ (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
+      (ψ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ₀ : tsupport ψ₀ ⊆ t₀.baseSet) (v : V)
+      (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀']
+      (χ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ₀ : tsupport χ₀ ⊆ t₀'.baseSet)
+      (ℓ : W →L[ℂ] ℂ) (e₀ : OpenPartialHomeomorph M (CoordinateSpace n))
+      (he₀ : e₀ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+      (θ₀ : 𝓓(⟨e₀.target, e₀.open_target⟩, ℝ)),
+      Continuous fun y ↦ e₀.chartHomogeneousSymbol he₀ θ₀
+        (mem_sectionHomogeneousCotangentSymbols_iff.1 (a y).property t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀
+          ℓ))
+    {A : X → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hA : ∀ y, A y ∈ sectionClassicalPseudodifferentialOperators m)
+    (hAe : ∀ y, IsSectionClassicalElliptic m (A y))
+    (hAa : ∀ y, sectionClassicalPrincipalSymbol m (A y) = a y)
+    (hΦ : ∀ (g : G) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      ∃ v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ∀ y, v y = Φ g y (u (g⁻¹ • y)))
+    (hAG : ∀ y (g : G) (u v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
+      (∀ x, v x = Φ g x (u (g⁻¹ • x))) → ∀ x, A y v x = Ψ g x (A y u (g⁻¹ • x)))
+    (hcE : ∀ f, Continuous fun g ↦ Φ.lpSectionRepresentation hμG 2 g f)
+    (hcF : ∀ f, Continuous fun g ↦ Ψ.lpSectionRepresentation hμG 2 g f) :
+    IsLocallyConstant fun y ↦
+      sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
+        hμG (hA y) (hAe y) hΦ (hAG y) hcE hcF := by
+  refine (IsLocallyConstant.iff_eventually_eq _).2 fun y₀ ↦ ?_
+  -- For `y` near `y₀`, the straight-line homotopy from `σ_m(A y₀)` to `σ_m(A y)` is elliptic.
+  have h₀ (x : M) (_ : x ∈ Set.univ) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ)
+      (hξ : ξ ≠ 0) : Function.Bijective
+        ((a y₀ : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x)
+          x ξ) := by
+    rw [← hAa]
+    exact isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1 (hAe y₀) x) ξ hξ
+  filter_upwards [eventually_forall_bijective_smul_add_smul_of_isCompact ha isCompact_univ h₀]
+    with y hy
+  refine (sectionChartSobolevEquivariantIndex_eq_of_segment hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ
+    b' hφ hχφ hm Φ Ψ hμG (hA y₀) (hAe y₀) (hA y) (hAe y) hΦ (hAG y₀) (hAG y) hcE hcF
+    fun τ hτ x ξ hξ ↦ ?_).symm
+  rw [hAa, hAa]
+  exact hy τ hτ x (Set.mem_univ x) ξ hξ
 
 end Invariance
 

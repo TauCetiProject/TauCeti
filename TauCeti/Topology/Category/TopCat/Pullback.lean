@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.Category.TopCat.Limits.Pullbacks
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
+public import Mathlib.Topology.Homotopy.TopCat.Basic
+public import Mathlib.Topology.Path
 public import TauCeti.Topology.Category.TopCat.Fiber
 
 /-!
@@ -25,11 +27,12 @@ same fibres as `p`: its fibre over `b'` is the fibre of `p` over `g b'`
 (`TopCat.Hom.fiberPullbackFstIso_hom_naturality`). The square underlying the pullback commutes as a
 square of continuous maps (`TopCat.comp_pullbackSnd_eq_comp_pullbackFst`).
 The inclusion `e ↦ (k, e)` of a fibre of `p` into the base change along `g` at a point `k` over
-it is `TopCat.Hom.pullbackFiberι`. A map of fibrations over a map of bases, with a compatible map
-of parameter spaces, induces a map of base changes (`CategoryTheory.CommSq.pullbackMapOfCompEq`),
-which is the map of fibres on these fibre inclusions
-(`CategoryTheory.CommSq.pullbackFiberι_comp_pullbackMapOfCompEq`); for the identity of the
-parameter space and of the base it is `TopCat.pullbackMapOfCompEq`
+it is `TopCat.Hom.pullbackFiberι`; along a path in `K` on which `g` is constant, the fibre
+inclusions at its end points are homotopic (`TopCat.Hom.pullbackFiberιHomotopy`). A map of
+fibrations over a map of bases, with a compatible map of parameter spaces, induces a map of base
+changes (`CategoryTheory.CommSq.pullbackMapOfCompEq`), which is the map of fibres on these fibre
+inclusions (`CategoryTheory.CommSq.pullbackFiberι_comp_pullbackMapOfCompEq`); for the identity of
+the parameter space and of the base it is `TopCat.pullbackMapOfCompEq`
 (`CategoryTheory.CommSq.pullbackMapOfCompEq_id_eq_topCatPullbackMapOfCompEq`).
 -/
 
@@ -196,6 +199,17 @@ lemma pullbackFiberι_comp_pullbackSnd {K : TopCat.{u}} (p : E ⟶ B) (g : K ⟶
   ext e
   rw [ConcreteCategory.comp_apply, fiberι_apply, TopCat.pullbackSnd_apply,
     coe_pullbackFiberι_apply]
+
+/-- If `γ` is a path from `k₀` to `k₁` in `K` which `g` maps to the point `b`, the inclusions of the
+fibre over `b` into the base change of `p` along `g`, at `k₀` and at `k₁`, are homotopic through the
+fibre inclusions at the points of `γ`. -/
+def pullbackFiberιHomotopy {K : TopCat.{u}} (p : E ⟶ B) (g : K ⟶ B) {k₀ k₁ : K} {b : B}
+    (γ : Path k₀ k₁) (hγ : ∀ t, g (γ t) = b) (h₀ : g k₀ = b) (h₁ : g k₁ = b) :
+    TopCat.Homotopy (p.pullbackFiberι g h₀) (p.pullbackFiberι g h₁) where
+  toFun x := ⟨(γ x.1, x.2.val), (hγ _).trans (x.2.property : p x.2.val = b).symm⟩
+  continuous_toFun := by fun_prop
+  map_zero_left x := Subtype.ext (by rw [coe_pullbackFiberι_apply]; simp)
+  map_one_left x := Subtype.ext (by rw [coe_pullbackFiberι_apply]; simp)
 
 /-- The inclusion of the fibre of `p` over `g k` into the base change of `p` along `g`, at `k`, is
 the inclusion of the fibre of the base change over `k`, read through

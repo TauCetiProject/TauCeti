@@ -86,6 +86,8 @@ it shows that a scalar action which can be moved across `M ⊗[R] N` can also be
   the first two factors.
 * `TensorProduct.CompatibleSMul.tensorProduct`: `K`-balanced and `R`-balanced tensors agreeing in
   `M ⊗[R] N` agree in `M ⊗[R] (N ⊗[K] P)`.
+* `TensorProduct.equivOfCompatibleSMul_tmul` and `TensorProduct.equivOfCompatibleSMul_symm_tmul`:
+  evaluating `TensorProduct.equivOfCompatibleSMul` and its inverse on pure tensors.
 * `TensorProduct.map_sum_left` and `TensorProduct.map_sum_right`: the tensor product of linear maps
   is additive in each factor over finite sums.
 * `TensorProduct.map_sub_left` and `TensorProduct.map_sub_right`, with their applied forms
@@ -706,6 +708,27 @@ instance CompatibleSMul.tensorProduct [CompatibleSMul R K M N] :
       exact congrArg (LinearMap.lTensor M (((TensorProduct.mk K N P).flip p).restrictScalars R))
         (TensorProduct.smul_tmul (R := R) k m n)
 
+section
+
+variable (R) (A S : Type*) (M N) [CommSemiring A] [Module A M] [Module A N]
+  [SMulCommClass R A M] [CommSemiring S] [Module S M] [SMulCommClass R S M]
+  [SMulCommClass A S M] [CompatibleSMul R A M N] [CompatibleSMul A R M N]
+
+/-- Evaluating `TensorProduct.equivOfCompatibleSMul` on a pure tensor preserves the factors. -/
+@[simp]
+theorem equivOfCompatibleSMul_tmul (m : M) (n : N) :
+    equivOfCompatibleSMul R A S M N (m ⊗ₜ[A] n) = m ⊗ₜ[R] n :=
+  rfl
+
+/-- Evaluating `(TensorProduct.equivOfCompatibleSMul _ _ _ _ _).symm` on a pure tensor preserves
+the factors. -/
+@[simp]
+theorem equivOfCompatibleSMul_symm_tmul (m : M) (n : N) :
+    (equivOfCompatibleSMul R A S M N).symm (m ⊗ₜ[R] n) = m ⊗ₜ[A] n :=
+  rfl
+
+end
+
 end CompatibleSMul
 
 /-- The tensor product of linear maps is additive in its left factor, over a finite sum. -/
@@ -779,3 +802,23 @@ theorem map_sub_right_apply [AddCommGroup P] [Module R P] [AddCommGroup Q] [Modu
   rw [map_sub_right, LinearMap.sub_apply]
 
 end TensorProduct
+
+namespace LinearMap
+
+/-- Tensoring on the right commutes with finite sums of linear maps. -/
+@[simp]
+theorem rTensor_sum {R P Q M ι : Type*} [CommSemiring R] [AddCommMonoid P] [AddCommMonoid Q]
+    [AddCommMonoid M] [Module R P] [Module R Q] [Module R M] (s : Finset ι)
+    (f : ι → P →ₗ[R] Q) :
+    (∑ j ∈ s, f j).rTensor M = ∑ j ∈ s, (f j).rTensor M := by
+  simp only [← coe_rTensorHom, map_sum]
+
+/-- Tensoring on the left commutes with finite sums of linear maps. -/
+@[simp]
+theorem lTensor_sum {R P Q M ι : Type*} [CommSemiring R] [AddCommMonoid P] [AddCommMonoid Q]
+    [AddCommMonoid M] [Module R P] [Module R Q] [Module R M] (s : Finset ι)
+    (f : ι → P →ₗ[R] Q) :
+    (∑ j ∈ s, f j).lTensor M = ∑ j ∈ s, (f j).lTensor M := by
+  simp only [← coe_lTensorHom, map_sum]
+
+end LinearMap

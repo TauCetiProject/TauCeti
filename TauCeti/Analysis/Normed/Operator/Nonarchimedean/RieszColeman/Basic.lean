@@ -43,7 +43,9 @@ second (`ContinuousLinearMap.IsSpectralProjection.equivKer`). Such a projection 
 `ContinuousLinearMap.IsRieszColemanProjection.eq_zero_of_one`,
 `ContinuousLinearMap.isRieszColemanProjection_one_zero`), and scaling `Q` by a unit of `R` leaves
 the predicate unchanged (`ContinuousLinearMap.IsRieszColemanProjection.C_mul`,
-`ContinuousLinearMap.isRieszColemanProjection_C_mul_iff`).
+`ContinuousLinearMap.isRieszColemanProjection_C_mul_iff`). Over a domain, a divisor of `Q` of the
+same degree therefore has the same Riesz–Coleman projection
+(`ContinuousLinearMap.IsRieszColemanProjection.eq_of_dvd_of_natDegree_le`).
 
 When the leading coefficient of `Q` is a unit, the constant term of `Q*` is `Q.leadingCoeff`, so
 dividing `Q* - Q*(0)` by `X` expresses `E = u * ((-lc(Q)⁻¹) • (Q*.divX)(u) * E)`, and
@@ -230,6 +232,18 @@ theorem isRieszColemanProjection_C_mul_iff {u E : M →L[R] M} {Q : R[X]} {c : R
 namespace IsRieszColemanProjection
 
 variable {u E : M →L[R] M} {Q : R[X]}
+
+/-- **A divisor of full degree has the same Riesz–Coleman projection.** Over a domain, if the
+leading coefficient of `Q` is a unit and `g ∣ Q` has degree at least that of `Q`, then `Q` is a
+unit scalar multiple of `g`, so every Riesz–Coleman projection of `u` for `g` is the one for
+`Q`. -/
+theorem eq_of_dvd_of_natDegree_le [IsDomain R] {g : R[X]} {E' : M →L[R] M}
+    (hE : IsRieszColemanProjection u Q E) (hE' : IsRieszColemanProjection u g E')
+    (hQ : IsUnit Q.leadingCoeff) (hgQ : g ∣ Q) (hdeg : Q.natDegree ≤ g.natDegree) : E' = E := by
+  obtain ⟨c, rfl⟩ := associated_of_dvd_of_natDegree_le_of_leadingCoeff hgQ hdeg hQ.dvd
+  obtain ⟨a, ha, hca⟩ := Polynomial.isUnit_iff.mp c.isUnit
+  rw [← hca, mul_comm, isRieszColemanProjection_C_mul_iff ha] at hE
+  exact hE'.toIsSpectralProjection.unique hE.toIsSpectralProjection
 
 /-- **Monotonicity in the polynomial.** If the leading coefficient of `Q` is a unit and `Q ∣ Q'`,
 then the range `ker Q*(u)` of a Riesz–Coleman projection of `u` for `Q` lies in the range

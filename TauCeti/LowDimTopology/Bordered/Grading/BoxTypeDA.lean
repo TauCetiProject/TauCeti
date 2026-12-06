@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Bordered.Grading.TypeA
-public import TauCeti.LowDimTopology.Bordered.Grading.TypeDA
+public import TauCeti.LowDimTopology.Bordered.Grading.TypeA.Basic
+public import TauCeti.LowDimTopology.Bordered.Grading.TypeDA.Basic
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDA
 import TauCeti.Algebra.Group.Action.Pow
 
@@ -21,11 +21,12 @@ graded type `DA` bimodule `P` are graded: the `A∞` module `M ⊠ P` of a grade
 `M` over `B` (`TauCeti.TypeDAStructure.typeABoxModule`), and the type `DA` bimodule `P ⊠ Q` of
 `P` with a graded type `DA` bimodule `Q = ^A Q_C` (`TauCeti.TypeDAStructure.boxTypeDA`). Together
 with the gradings of `M ⊠ N` and `P ⊠ N` for type `D` structures `N`
-(`TauCeti.LowDimTopology.Bordered.Grading.TypeA`, `TauCeti.LowDimTopology.Bordered.Grading.TypeDA`),
-these grade the pairings of bordered invariants along any chain of type `DA` bimodules.
+(`TauCeti.LowDimTopology.Bordered.Grading.TypeA.Basic`,
+`TauCeti.LowDimTopology.Bordered.Grading.TypeDA.Basic`), these grade the pairings of bordered
+invariants along any chain of type `DA` bimodules.
 
-The conventions are those of `TauCeti.LowDimTopology.Bordered.Grading.TypeA` for `M` and of
-`TauCeti.LowDimTopology.Bordered.Grading.TypeDA` for `P` and `Q`: the module `M` is graded by
+The conventions are those of `TauCeti.LowDimTopology.Bordered.Grading.TypeA.Basic` for `M` and of
+`TauCeti.LowDimTopology.Bordered.Grading.TypeDA.Basic` for `P` and `Q`: the module `M` is graded by
 `Mg : S → Submodule R M` over a left `G_B`-set `S`, on which the right action is written through
 inverses, `s · h = h⁻¹ • s`; the generators of `P` are graded by `gr : Y → U` into a set with a left
 `G_B` action and a right `G_A` action written as a left action of `G_Aᵐᵒᵖ`, `u · g = op g • u`;

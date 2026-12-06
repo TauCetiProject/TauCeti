@@ -134,6 +134,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.rpow_le_of_le_rpow_mul_rpow`: `X ≤ (Z X ^ a) ^ s` gives `X ^ b ≤ Z` for a finite `X`
   when `s⁻¹ = b + a` and `b, s > 0`.
 * `ENNReal.rpow_mul_rpow_one_sub`: `x ^ p * x ^ (1 - p) = x` for `p ∈ [0, 1]`.
+* `ENNReal.mul_rpow_one_sub_mul_mul_rpow`:
+  `(a * c) ^ (1 - θ) * (b * c) ^ θ = a ^ (1 - θ) * b ^ θ * c` for `θ ∈ [0, 1]`.
 * `ENNReal.zero_rpow_mul_zero_rpow_one_sub`: `0 ^ α * 0 ^ (1 - α) = 0` for every real `α`.
 * `ENNReal.mul_rpow_of_ne_zero_of_ne_top`: `(c * r) ^ z = c ^ z * r ^ z` for `r ≠ 0, ∞`.
 * `ENNReal.rpow_mul_rpow_one_sub_rpow_inv_mul_rpow`:
@@ -152,6 +154,7 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.ofReal_rpow_mul_ofReal_rpow`: `ofReal a ^ p * ofReal b ^ q = ofReal (a ^ p * b ^ q)`
   for nonnegative `a`, `b`, `p`, `q`.
 * `ENNReal.ofReal_rpow_add`: `ofReal (r ^ (a + b)) = ofReal (r ^ a) * ofReal (r ^ b)` for `0 < r`.
+* `ENNReal.ofReal_rpow_sub_one`: `ofReal (x ^ (a - 1)) = ofReal (x ^ a) * (ofReal x)⁻¹` for `0 < x`.
 * `ENNReal.ofReal_eq_ofReal_rpow_mul_ofReal_rpow`:
   `ofReal x = ofReal (x ^ a) * ofReal (x ^ (1 - a))` for `0 < x`.
 * `ENNReal.ofReal_rpow_le`: `ofReal (x ^ p) ≤ ofReal x ^ p` for `0 ≤ x` and any real `p`.
@@ -273,6 +276,13 @@ theorem rpow_le_of_le_rpow_mul_rpow {X Z : ℝ≥0∞} {a b s : ℝ} (hb : 0 < b
 theorem rpow_mul_rpow_one_sub (x : ℝ≥0∞) {p : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1) :
     x ^ p * x ^ (1 - p) = x := by
   rw [← rpow_add_of_nonneg _ _ hp₀ (sub_nonneg.2 hp₁), add_sub_cancel, rpow_one]
+
+/-- For `0 ≤ θ ≤ 1`, the powers `1 - θ` and `θ` of `a * c` and `b * c` multiply to
+`a ^ (1 - θ) * b ^ θ * c`: the common factor `c` is recombined from its two powers. -/
+theorem mul_rpow_one_sub_mul_mul_rpow {θ : ℝ} (hθ₀ : 0 ≤ θ) (hθ₁ : θ ≤ 1) (a b c : ℝ≥0∞) :
+    (a * c) ^ (1 - θ) * (b * c) ^ θ = a ^ (1 - θ) * b ^ θ * c := by
+  rw [mul_rpow_of_nonneg _ _ (sub_nonneg.2 hθ₁), mul_rpow_of_nonneg _ _ hθ₀, mul_mul_mul_comm,
+    mul_comm (c ^ (1 - θ)), rpow_mul_rpow_one_sub c hθ₀ hθ₁]
 
 /-- For every real `α`, `0 ^ α * 0 ^ (1 - α) = 0` in `ℝ≥0∞`: one of the two exponents is
 positive. -/
@@ -452,6 +462,13 @@ powers. -/
 theorem ofReal_rpow_add {r : ℝ} (hr : 0 < r) (a b : ℝ) :
     ENNReal.ofReal (r ^ (a + b)) = ENNReal.ofReal (r ^ a) * ENNReal.ofReal (r ^ b) := by
   rw [← ofReal_mul (by positivity), Real.rpow_add hr]
+
+/-- For a positive real base, `ENNReal.ofReal (x ^ (a - 1)) = ofReal (x ^ a) * (ofReal x)⁻¹` for
+every real exponent `a`. -/
+theorem ofReal_rpow_sub_one {x : ℝ} (hx : 0 < x) (a : ℝ) :
+    ENNReal.ofReal (x ^ (a - 1)) = ENNReal.ofReal (x ^ a) * (ENNReal.ofReal x)⁻¹ := by
+  rw [← ofReal_inv_of_pos hx, ← ofReal_mul (by positivity), Real.rpow_sub_one hx.ne',
+    div_eq_mul_inv]
 
 /-- For a positive real base, `ENNReal.ofReal x = ofReal (x ^ a) * ofReal (x ^ (1 - a))` for every
 real exponent `a`. -/

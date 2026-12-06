@@ -14,7 +14,10 @@ Let `X` be a space homeomorphic to the realization `|K|` of a simplicial complex
 many faces, and `k` a field. The **Lefschetz fixed point theorem** says that a continuous map
 `φ : X → X` without fixed points has Lefschetz number `L(φ) = 0`
 (`ContinuousMap.lefschetzNumber_eq_zero_of_forall_apply_ne`); equivalently, a self-map of `X` with
-`L(φ) ≠ 0` has a fixed point (`ContinuousMap.exists_apply_eq_of_lefschetzNumber_ne_zero`).
+`L(φ) ≠ 0` has a fixed point (`ContinuousMap.exists_apply_eq_of_lefschetzNumber_ne_zero`). In
+particular, if `X` also has finite CW type and nonzero Euler characteristic, every map homotopic to
+the identity has a fixed point, since its Lefschetz number is `χ(X)`
+(`ContinuousMap.exists_apply_eq_of_homotopic_id`).
 
 The Lefschetz number is the alternating trace of the chain endomorphism `T = a_# ∘ Sd^r` of the
 ordered simplicial chains of `K`, for a simplicial approximation `a : sd^r K → K` of `φ ∘ b_r`
@@ -41,6 +44,8 @@ map to which the previous criterion applies.
   space homeomorphic to a finite polyhedron has Lefschetz number zero.
 * `ContinuousMap.exists_apply_eq_of_lefschetzNumber_ne_zero`: a self-map of such a space with
   nonzero Lefschetz number has a fixed point.
+* `ContinuousMap.exists_apply_eq_of_homotopic_id`: on such a space with nonzero Euler
+  characteristic, every map homotopic to the identity has a fixed point.
 
 ## References
 
@@ -188,5 +193,16 @@ theorem exists_apply_eq_of_lefschetzNumber_ne_zero (hfin : K.faces.Finite)
     (e : Realization K ≃ₜ X) {φ : C(X, X)} (h : φ.lefschetzNumber k ≠ 0) : ∃ x, φ x = x := by
   by_contra! hφ
   exact h (lefschetzNumber_eq_zero_of_forall_apply_ne k hfin e hφ)
+
+/-- Let `X` be a space of finite CW type with nonzero Euler characteristic that is homeomorphic to
+the realization of a simplicial complex with finitely many faces. Then every continuous self-map
+of `X` homotopic to the identity has a fixed point. -/
+theorem exists_apply_eq_of_homotopic_id [FiniteCWType X] (hfin : K.faces.Finite)
+    (e : Realization K ≃ₜ X) {φ : C(X, X)} (hφ : φ.Homotopic (ContinuousMap.id X))
+    (hχ : eulerChar X ≠ 0) : ∃ x, φ x = x := by
+  -- Over `ℚ`, the Lefschetz number of `φ` is that of the identity, the Euler characteristic.
+  refine exists_apply_eq_of_lefschetzNumber_ne_zero (ULift.{u} ℚ) hfin e fun h ↦ hχ ?_
+  rw [lefschetzNumber_eq_of_homotopic hφ, lefschetzNumber_id] at h
+  exact_mod_cast congrArg ULift.down h
 
 end ContinuousMap

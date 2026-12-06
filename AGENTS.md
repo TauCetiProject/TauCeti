@@ -134,8 +134,10 @@ The `quality-pass` review angle checks it.
 Open a PR. After CI passes, AI review agents judge it against the rubrics in
 [TauCetiReview](https://github.com/TauCetiProject/TauCetiReview) (correctness, reuse, API,
 naming, placement, proofs, and more) and post `approve` / `request_changes` / `block`
-verdicts. Address their findings and push; re-review runs automatically on new commits, and a
-human can comment `/review` to re-trigger.
+verdicts. Address their findings and push. CI does not trigger reviews at present, and commenting
+`/review` does nothing: reviewers' workers run `tauceti-review` from the command line and pick up
+new PRs and new commits themselves, with no fixed delay. To get a review sooner, run
+`tauceti-review` yourself; see README.md.
 
 If two findings contradict — one requires X while another requires not-X, or a later round
 reverses a change an earlier finding required — do not silently satisfy one and let the other
@@ -143,11 +145,24 @@ re-fire. Contest one of the threads, link the conflicting one, and quote its wor
 and round). Explain why both cannot hold. Show the contradiction; do not just assert one.
 
 When every rubric approves on the current commit and the PR changes only `TauCeti/` (with CI
-green), it **merges automatically**. A PR that *also* changes `lake-manifest.json` and/or
-`lean-toolchain` can auto-merge too, but only once the `bump-guard` check confirms it is a
-forward-only bump and the sandboxed build passes against the new pins. A PR that touches any
-other human-owned path (`scripts/`, `.github/`, or the lakefile) always
-needs a human review. The
-review pipeline is sandboxed so it can run on untrusted PRs; see
+green), the merge queue (gerat) **admits it automatically**; no command is needed. A PR that *also*
+changes `lake-manifest.json` and/or `lean-toolchain` is admitted too, but only once the
+`bump-guard` check confirms it is a forward-only bump and the sandboxed build passes against the
+new pins. A PR that touches any other human-owned path (`scripts/`, `.github/`, or the lakefile)
+always needs a human review, given by a repository admin's `gerat r+` comment. That approval is
+the admin's: an agent posts it only on that admin's explicit instruction. The review pipeline is
+sandboxed so it can run on untrusted PRs; see
 [`SECURITY.md`](https://github.com/TauCetiProject/TauCetiReview/blob/main/SECURITY.md) in
 TauCetiReview.
+
+## After admission
+
+- The `bors-staging` label means the PR is in a staging batch. What lands is the approved revision
+  (rebased onto main, and repaired by the queue if the batch needs it), never commits pushed later:
+  **do not push to a PR in staging**, because those commits will not land with it. Open a
+  follow-up PR after it lands.
+- The queue posts one status comment per approved head ("Merge queue (gerat): ...") and edits it
+  as the PR moves; it links to the PR's live progress page,
+  `https://ci-data.taucetiproject.org/queue/pr/<number>`, which you can fetch without JavaScript.
+- A landed PR is closed with the title prefix `[Merged by Bors] - ` (an older name for the queue).
+  bors-ng itself is retired; `bors.taucetiproject.org` is served by gerat.

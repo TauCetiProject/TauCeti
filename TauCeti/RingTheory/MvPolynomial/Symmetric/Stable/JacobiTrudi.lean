@@ -60,9 +60,9 @@ linear involution `TauCeti.stableOmega R n` permuting the Schur basis by partiti
   `TauCeti.SymmetricFunction.lmap_stableOmega`: `ω` acts degree by degree as `TauCeti.stableOmega`.
 * `TauCeti.stableOmega_stableSchur`, `TauCeti.stableOmega_stableEsymm`,
   `TauCeti.stableOmega_stableHsymm`, `TauCeti.stableOmega_stablePsum`,
-  `TauCeti.stableOmega_stableSymmetricMul`, `TauCeti.stableSymmetricMap_stableOmega`: the action of
-  `TauCeti.stableOmega` on the standard families, on homogeneous products, and under change of
-  coefficients.
+  `TauCeti.stableOmega_stablePsumPart`, `TauCeti.stableOmega_stableSymmetricMul`,
+  `TauCeti.stableSymmetricMap_stableOmega`: the action of `TauCeti.stableOmega` on the standard
+  families, on homogeneous products, and under change of coefficients.
 
 ## References
 
@@ -416,6 +416,14 @@ theorem stableOmega_stablePsum {n : ℕ} (hn : n ≠ 0) :
     stableOmega R n (stablePsum R hn) = (-1 : R) ^ (n + 1) • stablePsum R hn := by
   refine DirectSum.of_injective (β := fun k => stableSymmetricSubmodule R k) n ?_
   rw [← SymmetricFunction.omega_of, SymmetricFunction.omega_of_stablePsum R hn]
+  simp [← DirectSum.lof_eq_of R, Algebra.smul_def]
+
+/-- **`stableOmega` sends `p_μ` to `(-1)^(n - ℓ(μ)) • p_μ`** for a partition `μ` of `n`. -/
+@[simp]
+theorem stableOmega_stablePsumPart {n : ℕ} (μ : n.Partition) :
+    stableOmega R n (stablePsumPart R μ) = (-1 : R) ^ (n - μ.parts.card) • stablePsumPart R μ := by
+  refine DirectSum.of_injective (β := fun k => stableSymmetricSubmodule R k) n ?_
+  rw [← SymmetricFunction.omega_of, SymmetricFunction.omega_of_stablePsumPart]
   simp [← DirectSum.lof_eq_of R, Algebra.smul_def]
 
 /-- **`stableOmega` is multiplicative across degrees**: on a product of homogeneous symmetric

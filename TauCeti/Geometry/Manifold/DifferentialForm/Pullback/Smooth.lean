@@ -481,6 +481,12 @@ theorem mpullback_id :
   apply Subtype.ext
   simp only [coe_mpullback, LinearMap.id_apply, TauCeti.mpullback_id]
 
+/-- Pullback by the identity diffeomorphism leaves every form unchanged. -/
+theorem mpullback_refl (φ : SmoothForm I M F k) :
+    mpullback (Diffeomorph.refl I M ∞) (Diffeomorph.refl I M ∞).contMDiff φ = φ :=
+  -- The identity diffeomorphism is the identity map, whose pullback is the identity.
+  LinearMap.congr_fun mpullback_id φ
+
 variable {E'' H'' M'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
   [TopologicalSpace H''] [TopologicalSpace M''] [ChartedSpace H'' M'']
   {I'' : ModelWithCorners ℝ E'' H''} [IsManifold I'' 1 M'']

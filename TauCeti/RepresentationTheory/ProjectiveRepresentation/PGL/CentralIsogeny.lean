@@ -26,7 +26,10 @@ For a group `G` and a homomorphism `q : G →* PGL_ι(R)`, the obstruction to li
 along `q` (`TauCeti.detLiftObstruction`, an instance of `GroupExtension.liftObstruction`). It
 vanishes exactly when `q` lifts (`TauCeti.detLiftObstruction_eq_zero_iff`), and two lifts differ by
 multiplication by a unique homomorphism `G →* μ_D`
-(`TauCeti.existsUnique_monoidHom_of_lifts_detSubgroupToPGL`).
+(`TauCeti.existsUnique_monoidHom_of_lifts_detSubgroupToPGL`). The class is natural under
+pullback: for `f : G' →* G`, `o_D(q ∘ f)` is the image of `o_D(q)` under the map
+`H²(G, μ_D) → H²(G', μ_D)` induced by `f` and the identity of `μ_D`
+(`TauCeti.detLiftObstruction_comp`).
 In rank one `PGL` is trivial and the obstruction vanishes
 (`TauCeti.detLiftObstruction_eq_zero_of_card_eq_one`).
 
@@ -37,6 +40,7 @@ In rank one `PGL` is trivial and the obstruction vanishes
 ## Main results
 
 * `TauCeti.detLiftObstruction_eq_zero_iff`: **`o_D(q)` vanishes exactly when `q` lifts to `G_D`.**
+* `TauCeti.detLiftObstruction_comp`: **naturality of `o_D` under pullback.**
 * `TauCeti.detLiftObstruction_eq_zero_of_card_eq_one`: in rank one `o_D(q)` vanishes.
 
 ## References
@@ -78,6 +82,15 @@ theorem detLiftObstruction_eq_zero_iff :
       ∃ ρ : G →* detSubgroup ι D, (detSubgroupToPGL ι D).comp ρ = q := by
   rw [detLiftObstruction_def, GroupExtension.liftObstruction_eq_zero_iff,
     detSubgroupExtension_rightHom]
+
+/-- **Naturality of `o_D` under pullback.** For `f : G' →* G`, the obstruction `o_D(q ∘ f)` is the
+image of `o_D(q)` under the map `H²(G, μ_D) → H²(G', μ_D)` induced by `f` and the identity of
+`μ_D` (`TauCeti.Rep.resOfMulDistribMulActionHom`). -/
+theorem detLiftObstruction_comp {G' : Type} [Group G'] (f : G' →* G) :
+    detLiftObstruction ι D (q.comp f) =
+      groupCohomology.map f (Rep.resOfMulDistribMulActionHom f fun _ _ => rfl) 2
+        (detLiftObstruction ι D q) :=
+  (detSubgroupExtension ι D).liftObstruction_comp q f (range_detSubgroupExtension_inl_le_center ι D)
 
 /-- **In rank one the obstruction vanishes.** -/
 theorem detLiftObstruction_eq_zero_of_card_eq_one (h : Fintype.card ι = 1) :

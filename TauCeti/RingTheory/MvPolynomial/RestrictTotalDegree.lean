@@ -46,8 +46,13 @@ the monomials may be replaced by products `∏ᵢ Sₖᵢ(Xᵢ)` of the members 
   degree at most two without constant and linear terms is a quadratic form.
 * `MvPolynomial.restrictTotalDegree_eq_span`: the monomials of degree at most `m` span the
   polynomials of total degree at most `m`.
+* `MvPolynomial.map_aeval_restrictTotalDegree_eq_span`: the values at a point of the polynomials of
+  total degree at most `m` are spanned by the values of these monomials.
 * `MvPolynomial.basisRestrictTotalDegree`: the monomial basis of the polynomials of total degree
   at most `m`, whose coordinates are the coefficients.
+* `MvPolynomial.aeval_eq_sum_coeff_smul_prod_of_mem_restrictTotalDegree`: the value at a point of
+  a polynomial of total degree at most `m` is the combination of the monomial values with its
+  coefficients.
 * `MvPolynomial.map_restrictTotalDegree_uniqueAlgEquiv`,
   `MvPolynomial.restrictTotalDegreeEquivDegreeLT`: in one variable, `uniqueAlgEquiv` identifies
   `restrictTotalDegree σ R d` with `Polynomial.degreeLT R (d + 1)`.
@@ -147,6 +152,18 @@ theorem restrictTotalDegree_eq_span (m : ℕ) :
       Submodule.span R ((monomial · 1) '' {s : σ →₀ ℕ | s.degree ≤ m}) := by
   rw [restrictTotalDegree_eq_restrictSupport, restrictSupport_eq_span]
 
+/-- The values at `x` of the polynomials of total degree at most `m` are spanned by the values
+`∏ⱼ xⱼ ^ sⱼ` of the monomials of degree at most `m`. -/
+theorem map_aeval_restrictTotalDegree_eq_span {A : Type*} [CommSemiring A] [Algebra R A]
+    (x : σ → A) (m : ℕ) :
+    (restrictTotalDegree σ R m).map (aeval x).toLinearMap =
+      Submodule.span R (Set.range fun s : {s : σ →₀ ℕ // s.degree ≤ m} ↦
+        (s : σ →₀ ℕ).prod fun j e ↦ x j ^ e) := by
+  rw [restrictTotalDegree_eq_span, Submodule.map_span, ← Set.image_comp]
+  congr 1
+  ext y
+  simp [aeval_monomial]
+
 variable (σ R) in
 /-- The monomial basis of the polynomials of total degree at most `m`, indexed by exponents of
 degree at most `m`. -/
@@ -169,6 +186,17 @@ theorem coe_basisRestrictTotalDegree (m : ℕ) (s : {s : σ →₀ ℕ // s.degr
   -- As in `basisRestrictTotalDegree`, the index `s` is read as an element of the set
   -- `{t | t.degree ≤ m}` that indexes `basisRestrictSupport`; the two subtypes agree by definition.
   exact basisRestrictSupport_apply_coe (s := {t : σ →₀ ℕ | t.degree ≤ m}) s
+
+/-- The value at `x` of a polynomial `p` of total degree at most `m` is the combination of the
+values `∏ⱼ xⱼ ^ sⱼ` of the monomials of degree at most `m` with the coefficients of `p`. -/
+theorem aeval_eq_sum_coeff_smul_prod_of_mem_restrictTotalDegree [Fintype σ] [DecidableEq σ]
+    {A : Type*} [CommSemiring A] [Algebra R A] (x : σ → A) {m : ℕ} {p : MvPolynomial σ R}
+    (hp : p ∈ restrictTotalDegree σ R m) :
+    aeval x p =
+      ∑ s : {s : σ →₀ ℕ // s.degree ≤ m}, p.coeff s • (s : σ →₀ ℕ).prod fun j e ↦ x j ^ e := by
+  have h := congrArg (fun q : restrictTotalDegree σ R m ↦ aeval x (q : MvPolynomial σ R))
+    ((basisRestrictTotalDegree σ R m).sum_repr ⟨p, hp⟩)
+  simpa [aeval_monomial, Algebra.smul_def] using h.symm
 
 private theorem setOf_degree_le_eq_lt [Unique σ] (d : ℕ) :
     {μ : σ →₀ ℕ | μ.degree ≤ d} = {μ : σ →₀ ℕ | μ default < d + 1} := by

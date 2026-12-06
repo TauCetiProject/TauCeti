@@ -50,6 +50,8 @@ exponential characteristic of `R`.
   exponential characteristic of the ring.
 * `AdicCompletion.isLocalHom_algebraMap_of_le_jacobson`: the canonical map `R → R̂` is a local
   homomorphism whenever `I ≤ Ring.jacobson R`.
+* `AdicCompletion.algebraMap_surjective_iff`, `AdicCompletion.algebraMap_surjective`: the
+  canonical map `R → R̂` is surjective if and only if `R` is `I`-adically precomplete.
 
 ## References
 
@@ -182,6 +184,54 @@ theorem ringHom_ext {T : Type*} [CommRing T] {J : Ideal T} [IsHausdorff J T] (fg
     add_sub_add_right_eq_sub]
   exact sub_mem (Ideal.map_mem_pow_of_le_comap g hg hy) (Ideal.map_mem_pow_of_le_comap h hh hy)
 
+/-- Any ring homomorphism `φ : R →+* T` into a `J`-adically complete ring `T` with `I.map φ ≤ J`
+extends to a ring homomorphism `AdicCompletion I R →+* T`. -/
+noncomputable def liftOfComplete {T : Type*} [CommRing T] {J : Ideal T} [IsAdicComplete J T]
+    (φ : R →+* T) (hφ : I.map φ ≤ J) : AdicCompletion I R →+* T := by
+  letI : Algebra ℤ R := Ring.toIntAlgebra _
+  letI : Algebra ℤ T := Ring.toIntAlgebra _
+  exact (ofAlgEquiv J).symm.toAlgHom.toRingHom.comp
+    (mapₐ φ.toIntAlgHom (Ideal.map_le_iff_le_comap.mp hφ)).toRingHom
+
+/-- `liftOfComplete` extends `φ` along `AdicCompletion.of I R`. -/
+@[simp]
+theorem liftOfComplete_of {T : Type*} [CommRing T] {J : Ideal T} [IsAdicComplete J T]
+    (φ : R →+* T) (hφ : I.map φ ≤ J) (r : R) :
+    liftOfComplete φ hφ (of I R r) = φ r := by
+  let : Algebra ℤ R := Ring.toIntAlgebra _
+  let : Algebra ℤ T := Ring.toIntAlgebra _
+  simp only [liftOfComplete, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    AlgEquiv.coe_toAlgHom]
+  rw [mapₐ_of, ofAlgEquiv_symm_of, RingHom.toIntAlgHom_apply]
+
+/-- `liftOfComplete` extends `φ` along `algebraMap R (AdicCompletion I R)`. -/
+@[simp]
+theorem liftOfComplete_algebraMap {T : Type*} [CommRing T] {J : Ideal T} [IsAdicComplete J T]
+    (φ : R →+* T) (hφ : I.map φ ≤ J) (r : R) :
+    liftOfComplete φ hφ (algebraMap R (AdicCompletion I R) r) = φ r :=
+  liftOfComplete_of φ hφ r
+
+/-- `liftOfComplete` maps the extended ideal `I R̂` into `J`. -/
+theorem map_le_comap_liftOfComplete {T : Type*} [CommRing T] {J : Ideal T} [IsAdicComplete J T]
+    (φ : R →+* T) (hφ : I.map φ ≤ J) :
+    I.map (algebraMap R (AdicCompletion I R)) ≤ J.comap (liftOfComplete φ hφ) := by
+  rw [Ideal.map_le_iff_le_comap]
+  intro r hr
+  simp only [Ideal.mem_comap, liftOfComplete_algebraMap]
+  exact hφ (Ideal.mem_map_of_mem φ hr)
+
+/-- Uniqueness of `liftOfComplete`: for finitely generated `I`, any ring homomorphism
+`g : AdicCompletion I R →+* T` carrying `I R̂` into `J` and extending `φ` equals
+`liftOfComplete φ hφ`. -/
+theorem liftOfComplete_unique {T : Type*} [CommRing T] {J : Ideal T} [IsAdicComplete J T]
+    (fg : I.FG) (φ : R →+* T) (hφ : I.map φ ≤ J) {g : AdicCompletion I R →+* T}
+    (hg : I.map (algebraMap R (AdicCompletion I R)) ≤ J.comap g)
+    (hcomp : g.comp (algebraMap R (AdicCompletion I R)) = φ) :
+    g = liftOfComplete φ hφ :=
+  ringHom_ext fg hg (map_le_comap_liftOfComplete φ hφ) (by
+    ext r
+    simp [← hcomp])
+
 /-- For a finitely generated ideal `I`, the map `R ⧸ I ^ n → R̂ ⧸ (I R̂) ^ n` induced by the
 canonical map `R → R̂` is bijective: `R` and its `I`-adic completion have the same reductions. -/
 theorem quotientMap_algebraMap_bijective (fg : I.FG) (n : ℕ)
@@ -231,5 +281,18 @@ theorem isLocalHom_algebraMap_of_le_jacobson (hI : I ≤ Ring.jacobson R) :
   refine ⟨fun x hx ↦ isUnit_of_map_unit (Ideal.Quotient.mk I) x ?_⟩
   rw [← evalOneₐ_comp_algebraMap_eq_mk]
   exact hx.map (evalOneₐ I).toRingHom
+
+/-- The canonical ring homomorphism `algebraMap R (AdicCompletion I R)` is surjective if and only
+if `R` is `I`-adically precomplete. -/
+theorem algebraMap_surjective_iff (I : Ideal R) :
+    Function.Surjective (algebraMap R (AdicCompletion I R)) ↔ IsPrecomplete I R := by
+  simpa only [Function.Surjective, algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
+    using of_surjective_iff (I := I) (M := R)
+
+/-- For an `I`-adically precomplete commutative ring `R`, the canonical ring homomorphism
+`algebraMap R (AdicCompletion I R)` is surjective. -/
+theorem algebraMap_surjective (I : Ideal R) [IsPrecomplete I R] :
+    Function.Surjective (algebraMap R (AdicCompletion I R)) :=
+  (algebraMap_surjective_iff I).mpr ‹_›
 
 end AdicCompletion

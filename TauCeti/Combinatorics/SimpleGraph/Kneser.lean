@@ -27,6 +27,7 @@ bound by the colourability defect. This file sets up the graphs and their basic 
 
 * `TauCeti.kneserGraphOf 𝓕`: the Kneser graph of a family `𝓕 : Set (Finset α)`.
 * `TauCeti.kneserGraph α k`: the Kneser graph of the `k`-element subsets of `α`.
+* `TauCeti.petersenGraph`: the Petersen graph `KG(5, 2)`.
 * `TauCeti.kneserGraphOneIso α`: `KG(α, 1)` is isomorphic to the complete graph on `α`.
 * `Function.Embedding.kneserGraphOfEmbedding`: an injection `f : α ↪ β` that sends each member
   of `𝓕` into `𝓖` induces an embedding of `kneserGraphOf 𝓕` into `kneserGraphOf 𝓖`.
@@ -208,6 +209,11 @@ theorem singleton_kneserGraphOneIso_apply (A : {s : Finset α | s.card = 1}) :
     congrArg Subtype.val ((kneserGraphOneIso α).symm_apply_apply A)
 
 end KneserGraph
+
+/-- The Petersen graph `KG(5, 2)`: the `2`-element subsets of `Fin 5`, two of them adjacent when
+they are disjoint. -/
+abbrev petersenGraph : SimpleGraph {s : Finset (Fin 5) | s.card = 2} :=
+  kneserGraph (Fin 5) 2
 
 end TauCeti
 

@@ -12,6 +12,7 @@ import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.Normed.Operator.NNNorm
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Topology.Bornology.Basic
 
 /-!
 # Boundedness and diameter of filled hulls
@@ -250,8 +251,7 @@ theorem compl_filledHull_eq_connectedComponentIn (h : 1 < Module.rank ℝ E) (hK
 /-- A bounded set does not fill a nontrivial real normed space: some point lies outside its filled
 hull. -/
 theorem nonempty_compl_filledHull [Nontrivial E] (hK : IsBounded K) : (filledHull K)ᶜ.Nonempty :=
-  nonempty_compl.mpr fun h =>
-    NormedSpace.unbounded_univ ℝ E (h ▸ isBounded_filledHull.mpr hK)
+  (isBounded_filledHull.mpr hK).nonempty_compl
 
 /-- The complement of the filled hull of a bounded set is connected in a real normed space of
 dimension at least two. -/

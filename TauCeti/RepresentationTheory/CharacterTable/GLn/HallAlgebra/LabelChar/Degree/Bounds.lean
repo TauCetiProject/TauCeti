@@ -135,7 +135,7 @@ theorem toClassFunction_labelChar_one_im (T : MulChar K ℂ) {c : k[X]}
     (hsplits : (c.map (algebraMap k K)).Splits) {n : Type*} [Fintype n] [DecidableEq n] :
     (((labelChar T c).toClassFunction n).val 1).im = 0 := by
   by_cases hc : c = 0
-  · simp [hc, toClassFunction_apply]
+  · simp [hc]
   · by_cases hn : Fintype.card n = c.natDegree
     · rw [toClassFunction_labelChar_one_eq_ofReal T hc hsplits hn, Complex.ofReal_im]
     · rw [toClassFunction_apply, labelChar_eq_zero_of_dim_ne]

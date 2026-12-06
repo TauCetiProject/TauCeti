@@ -74,6 +74,15 @@ theorem entropy_const_of_isProbabilityMeasure {α : Type*} [MeasurableSpace α]
     entropy μ (fun _ ↦ c) = 0 := by
   simp [entropy_const, probReal_univ]
 
+/-- Every function on a subsingleton probability space has zero entropy. -/
+@[simp]
+theorem entropy_eq_zero_of_subsingleton {α : Type*} [MeasurableSpace α] [Subsingleton α]
+    (μ : Measure α) [IsProbabilityMeasure μ] (g : α → ℝ) :
+    entropy μ g = 0 := by
+  obtain ⟨a⟩ := nonempty_of_isProbabilityMeasure μ
+  have hg : g = fun _ ↦ g a := funext fun x ↦ congrArg g (Subsingleton.elim x a)
+  rw [hg, entropy_const_of_isProbabilityMeasure]
+
 @[simp]
 theorem entropy_dirac {α : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
     (a : α) (g : α → ℝ) : entropy (dirac a) g = 0 := by
@@ -109,6 +118,21 @@ theorem entropy_const_mul {α : Type*} [MeasurableSpace α] (μ : Measure α) (c
   rw [entropy_def, entropy_def, hlog_integral, hmass]
   have h := Real.mul_log_mul c (∫ x, g x ∂μ)
   linear_combination -h
+
+/-- On a finite measure space, an a.e. strongly measurable real function is integrable if its
+`x log x` transform is integrable. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.integrable_of_integrable_mul_log {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P] {f : Ω → ℝ}
+    (hf : AEStronglyMeasurable f P)
+    (hlog : Integrable (fun x ↦ f x * Real.log (f x)) P) : Integrable f P := by
+  refine ((integrable_const (1 : ℝ)).add hlog.norm).mono' hf ?_
+  filter_upwards with x
+  simp only [Pi.add_apply, Real.norm_eq_abs]
+  have hbound := Real.self_sub_one_le_mul_log (abs_nonneg (f x))
+  rw [Real.log_abs] at hbound
+  rw [abs_mul]
+  linarith only [hbound,
+    mul_le_mul_of_nonneg_left (le_abs_self (Real.log (f x))) (abs_nonneg (f x))]
 
 /-- Functional entropy is nonnegative under a probability measure for an a.e. nonnegative
 function, when the function and its `x log x` transform are integrable. -/

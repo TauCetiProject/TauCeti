@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Basic
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.RestrictScalars
 public import TauCeti.Geometry.Manifold.Instances.Projectivization
 public import TauCeti.Topology.ComplexProjectiveSpace.Projectivization
+import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
+import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Basic
 
 /-!
 # The two models of complex projective space are biholomorphic
@@ -40,6 +42,8 @@ index `k` both the homeomorphism and its inverse are the identity of `Fin n → 
 * `TauCeti.ComplexProjectiveSpace.contMDiff_homeomorphProjectivization`,
   `TauCeti.ComplexProjectiveSpace.contMDiff_homeomorphProjectivization_symm`: the homeomorphism
   and its inverse are holomorphic, of every order of smoothness `r`.
+* `TauCeti.ComplexProjectiveSpace.contMDiff_homeomorphProjectivization_symm_real`: the inverse is
+  smooth for the underlying real manifolds.
 * `TauCeti.ComplexProjectiveSpace.diffeomorphProjectivization`: the homeomorphism as a `C^r`
   diffeomorphism of complex manifolds, for every `r`.
 * `TauCeti.ComplexProjectiveSpace.isLocalDiffeomorph_homeomorphProjectivization`: the homeomorphism
@@ -133,6 +137,14 @@ theorem contMDiff_homeomorphProjectivization_symm (r : ℕ∞ω) :
     (Filter.eventually_of_mem (hopen.mem_nhds hy)
       fun _ hz ↦ (homeomorphProjectivization_symm_eq_affineParam_comp hz).trans
         (affineChart_symm_apply k _).symm)
+
+variable (n) in
+/-- The inverse `ℙ ℂ (Fin (n + 1) → ℂ) → CPⁿ` of the biholomorphism between the two models is
+smooth for the underlying real manifolds, both modelled on `𝓘(ℝ, Fin n → ℂ)`. -/
+theorem contMDiff_homeomorphProjectivization_symm_real (r : ℕ∞ω) :
+    ContMDiff 𝓘(ℝ, Fin n → ℂ) 𝓘(ℝ, Fin n → ℂ) r (homeomorphProjectivization n).symm := by
+  simpa only [modelWithCornersSelf_restrictScalars] using
+    (contMDiff_homeomorphProjectivization_symm (n := n) r).restrictScalars ℝ
 
 variable (n) in
 /-- **The two models of complex projective space are biholomorphic.** The homeomorphism

@@ -37,8 +37,12 @@ This file proves that every weak solution agrees almost everywhere on `Ω` with 
 where `α ∈ (0, 1]` and `C` depend only on `Ω`, `λ`, `Λ`, `r` and `q`
 (`Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_quasilinear`). In particular the estimate
 does not depend on `A` beyond its ellipticity constants, and it holds for every weak solution,
-whether or not the problem has only one. Weak solutions exist in every dimension, so the problem
-has a weak solution with such a Hölder representative, in the `Set.IsLipschitzDomain` namespace
+whether or not the problem has only one. The supremum of `|u|` obeys the same bound, so `u` agrees
+almost everywhere with an element of the Hölder space `C^{0,α}(Ω)` whose norm is at most
+`C (‖f‖_{Lʳ(Ω)} / λ + ‖F‖_{L^q(Ω)} / λ + K₀ + K₁)`
+(`Set.IsLipschitzDomain.exists_ae_eq_extend_and_norm_le_quasilinear`). Weak solutions exist in
+every dimension, so the problem has a weak solution with such a Hölder representative, in the
+`Set.IsLipschitzDomain` namespace
 (`exists_sub_mem_w1p0Submodule_forall_energyFormH1_quasilinear_eq_and_holderOnWith`). Such a
 function extends uniquely to a Hölder function on the closure of `Ω`. A coefficient that is
 uniformly elliptic on `closure Ω`, and on each bounded range of `s` Hölder in `x` and Lipschitz in
@@ -181,6 +185,58 @@ theorem exists_le_and_ae_eq_and_holderOnWith_quasilinear {ι : Type*} [Fintype �
     (by exact_mod_cast (show (1 : ℝ) < r by linarith)) (by linarith) (by push_cast; linarith)
     (by push_cast; linarith)
   exact ⟨r, α, C, hrq.le, hα, hα1, hC, H⟩
+
+/-- **The global `C^{0,α}` estimate for weak solutions of quasilinear Dirichlet problems.** Let
+`Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain, let `r > 1` with `r > n/2`, and let `q > 2` with
+`q > n`. There are `α ∈ (0, 1]` and `C > 0`, depending only on `Ω`, `λ`, `Λ`, `r`, `q` and the
+normalization of the additive Haar measure `mu`, such that the following holds. Let `A`, `f`, `F`,
+`u`, `g` and `G` be as in `Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_quasilinear`, so
+that `u ∈ H¹(Ω)` is a weak solution of `-div (A(x, u) ∇u) = f + div F` with `u - g ∈ H¹₀(Ω)`, and
+the value `G` of `g` is bounded by `K₀` and `K₁`-Lipschitz on `Ω`. Then `u` agrees almost
+everywhere on `Ω` with an element `v` of the Hölder space `C^{0,α}(Ω)` with
+
+`‖v‖_{C^{0,α}(Ω)} ≤ C (‖f‖_{Lʳ(Ω)} / λ + ‖F‖_{L^q(Ω)} / λ + K₀ + K₁)`,
+
+a bound on the supremum of `|v|` as well as on its `α`-Hölder seminorm. It does not depend on `A`
+beyond its ellipticity constants, and it holds for every weak solution. -/
+theorem exists_ae_eq_extend_and_norm_le_quasilinear {ι : Type*} [Fintype ι] [DecidableEq ι]
+    [Nonempty ι] {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure]
+    {Omega : Opens (EuclideanSpace ℝ ι)}
+    (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
+    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) {lam Lam : ℝ} {r q : ℝ≥0}
+    (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) (hq : 2 < (q : ℝ))
+    (hqn : (Fintype.card ι : ℝ) < q) :
+    ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ (α : ℝ) ≤ 1 ∧ 0 < C ∧
+      ∀ {A : EuclideanSpace ℝ ι → ℝ → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
+        {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u g : W1p mu Omega 2}
+        {G : EuclideanSpace ℝ ι → ℝ} {K₀ K₁ : ℝ≥0},
+        (∀ s, UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) (fun x => A x s) lam Lam) →
+        (∀ s, AEStronglyMeasurable (fun x => A x s) (mu.restrict Omega)) →
+        (∀ᵐ x ∂mu.restrict Omega, Continuous (A x)) →
+        MemLp f r (mu.restrict Omega) →
+        MemLp F q (mu.restrict Omega) →
+        u - g ∈ w1p0Submodule mu Omega 2 →
+        (∀ φ : W1p0 mu Omega 2,
+          energyFormH1 (fun x => A x (W1p.value u x)) 0 0 u (φ : W1p mu Omega 2) =
+            ∫ x in Omega, f x * W1p.value (φ : W1p mu Omega 2) x ∂mu -
+              ∫ x in Omega, ⟪F x, W1p.gradient (φ : W1p mu Omega 2) x⟫ ∂mu) →
+        W1p.value g =ᵐ[mu.restrict Omega] G →
+        LipschitzOnWith K₁ G (Omega : Set (EuclideanSpace ℝ ι)) →
+        (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), |G x| ≤ K₀) →
+        ∃ v : CkHolderSpaceOn 0 α Omega ℝ, W1p.value u =ᵐ[mu.restrict Omega] v.extend ∧
+          ‖v‖ ≤ C * ((eLpNorm f r (mu.restrict Omega)).toReal / lam +
+            (eLpNorm F q (mu.restrict Omega)).toReal / lam + K₀ + K₁) := by
+  obtain ⟨α₀, hα₀, hlin⟩ :=
+    hΩ.exists_ae_eq_extend_and_norm_le_add_divergence (mu := mu) hb (lam := lam) (Lam := Lam)
+  obtain ⟨α, hα, hαα₀, hαr, hαq⟩ := exists_pos_lt_and_lt_two_sub_div_and_lt_one_sub_div hα₀
+    (Nat.cast_nonneg (Fintype.card ι)) hrn hqn
+  obtain ⟨C, hC, hlin⟩ := hlin hr hrn hq hqn hα hαα₀ hαr hαq
+  refine ⟨α, C, hα, hαq.le.trans (sub_le_self _ (by positivity)), hC,
+    fun hA hAm hAc hf hF hug hu hgG hG hG0 => ?_⟩
+  -- The coefficient frozen at `u` is measurable and uniformly elliptic with the constants `λ, Λ`.
+  exact hlin (UniformlyEllipticOn.apply_of_forall hA _)
+    ((Lp.aestronglyMeasurable _).apply_of_forall_of_continuousAt hAm
+      (hAc.mono fun _ hx => hx.continuousAt)) hf hF hug hu hgG hG hG0
 
 /-- **Existence of Hölder continuous weak solutions of quasilinear Dirichlet problems.** Let
 `Ω ⊆ ℝⁿ⁺¹` be a bounded Lipschitz domain, let `r > 1` with `r > (n + 1)/2`, and let `q > 2` with

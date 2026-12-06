@@ -210,7 +210,7 @@ theorem pullback_diagonalWithLp_tensorProduct_eq_product (h : NoOppositeCovector
   have hE := Measure.coe_addHaarScalarFactor_ne_zero (Module.finBasis ℝ E).addHaar volume
   have hW := Measure.coe_addHaarScalarFactor_ne_zero
     (Module.finBasis ℝ (WithLp 2 (E × E))).addHaar volume
-  rw [Complex.coe_smul (E := 𝓓'(_, ℂ)), smul_smul]
+  rw [Complex.coe_smul (E := 𝓓'(_, ℂ)), smul_smul, tensorProductScale_def]
   congr 1
   field_simp
 

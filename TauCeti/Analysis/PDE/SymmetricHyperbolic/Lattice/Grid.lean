@@ -14,6 +14,7 @@ public import Mathlib.Basic.Real.Basic
 public import TauCeti.GroupTheory.NoncommPiCoprod
 import Mathlib.Algebra.Group.Equiv.Basic
 import Mathlib.Data.Int.Interval
+import Mathlib.Data.Matrix.Basic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.Ring
@@ -466,7 +467,26 @@ theorem fwdQuotFunPow_add_single (h : ℝ) (α : Fin n → ℕ) (i : Fin n) (w :
       funext j
       simp
 
+/-- Iterated forward difference quotients commute with a linear map applied pointwise. -/
+theorem fwdQuotFunPow_linearMap_comp {M' : Type*} [AddCommGroup M'] [Module ℝ M']
+    (L : M →ₗ[ℝ] M') (h : ℝ) (α : Fin n → ℕ) (w : (Fin n → ℤ) → M) :
+    fwdQuotFunPow h α (L ∘ w) = L ∘ fwdQuotFunPow h α w := by
+  classical
+  induction α using multiIndex_induction_add_single with
+  | zero => simp
+  | add_single α i ih =>
+    rw [fwdQuotFunPow_add_single, fwdQuotFunPow_add_single, ih]
+    funext j
+    simp
+
 end FunPow
+
+/-- An entry of an iterated forward difference quotient of a matrix-valued lattice function is the
+difference quotient of that entry. -/
+@[simp] theorem fwdQuotFunPow_apply_apply {m o : Type*} (h : ℝ) (α : Fin n → ℕ)
+    (a : (Fin n → ℤ) → Matrix m o ℝ) (j : Fin n → ℤ) (p : m) (q : o) :
+    fwdQuotFunPow h α a j p q = fwdQuotFunPow h α (fun j ↦ a j p q) j :=
+  (congrFun (fwdQuotFunPow_linearMap_comp (Matrix.entryLinearMap ℝ ℝ p q) h α a) j).symm
 
 /-- The iterated quotient of a finitely supported state agrees with that of its underlying lattice
 function. -/

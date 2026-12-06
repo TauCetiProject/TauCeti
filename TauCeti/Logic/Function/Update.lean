@@ -40,6 +40,8 @@ Applying an involution at one coordinate of a dependent function is itself an in
   pair with the same image under `Function.update id b a`, up to reversal.
 * `Function.comp_update_id_eq_self_iff`: a map factors through `Function.update id b a` if and
   only if it assigns the same value to `a` and `b`.
+* `Function.update_apply_of_heq`: at a point equal to `a`, `Function.update f a v` takes the value
+  equal to `v` up to the equality of the points.
 * `Function.Embedding.update_id_comp_eq_update_id_comp_iff`: two embeddings have the same
   composite with `Function.update id b a` exactly when they agree up to `Equiv.swap a b`.
 -/
@@ -139,6 +141,14 @@ theorem update_id_swap_apply (x : α) :
 theorem comp_update_id_eq_self_iff {β : Sort*} {x : α → β} :
     x ∘ update id b a = x ↔ x a = x b := by
   rw [comp_update, comp_id, update_eq_self_iff]
+
+/-- At a point `b` equal to `a`, the dependent function `update f a v` takes the value `w` that
+equals `v` up to the equality `a = b` of the points. This is the `HEq` form of `update_self`, for
+families whose values at `a` and `b` lie in types that are only propositionally equal. -/
+theorem update_apply_of_heq {β : α → Sort*} (f : ∀ x, β x) (h : a = b) {v : β a} {w : β b}
+    (hvw : v ≍ w) : update f a v b = w := by
+  subst h
+  rw [update_self, eq_of_heq hvw]
 
 end Function
 

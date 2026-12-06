@@ -18,6 +18,8 @@ import TauCeti.MeasureTheory.Measure.Prod
 
 Small pieces of product-measure theory with no `L²` or inner-product content.
 
+* `MeasureTheory.lintegral_prod_mul_le` bounds the lower integral of a separated product
+  of finite-valued nonnegative factors without assuming measurability.
 * `TauCeti.ae_of_ae_fst` / `TauCeti.ae_of_ae_snd` transfer an a.e. statement about one factor to the
   product measure, along `Measure.quasiMeasurePreserving_fst` / `_snd`.
 * `TauCeti.integral_integral_eq_integral_prod` is Fubini's theorem `∫ x, ∫ y, F (x, y) ∂ν ∂μ =
@@ -111,7 +113,26 @@ public section
 
 namespace MeasureTheory
 
-open scoped ENNReal
+open scoped ENNReal NNReal
+
+/-- The lower integral of a separated product of two `ℝ≥0`-valued factors is at most
+ the product of their lower integrals, without assuming the factors are measurable. -/
+theorem lintegral_prod_mul_le {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+    (μ : Measure X) (ν : Measure Y) [SFinite μ] [SFinite ν] (f : X → ℝ≥0) (g : Y → ℝ≥0) :
+    ∫⁻ z, (f z.1 : ℝ≥0∞) * (g z.2 : ℝ≥0∞) ∂μ.prod ν ≤
+      (∫⁻ x, (f x : ℝ≥0∞) ∂μ) * ∫⁻ y, (g y : ℝ≥0∞) ∂ν := by
+  by_cases hf : (∫⁻ x, (f x : ℝ≥0∞) ∂μ) = 0
+  · rw [← lintegral_prod_swap (fun z : X × Y => (f z.1 : ℝ≥0∞) * (g z.2 : ℝ≥0∞)),
+      hf, zero_mul]
+    refine (lintegral_prod_le _).trans ?_
+    simp only [Prod.swap_prod_mk, lintegral_mul_const' _ (fun x => (f x : ℝ≥0∞))
+      ENNReal.coe_ne_top, hf, zero_mul, lintegral_zero, le_refl]
+  · by_cases hg : (∫⁻ y, (g y : ℝ≥0∞) ∂ν) = ∞
+    · simp [hg, hf]
+    · refine (lintegral_prod_le _).trans ?_
+      rw [← lintegral_mul_const' _ _ hg]
+      exact lintegral_mono fun x =>
+        (lintegral_const_mul' (f x) (fun y => (g y : ℝ≥0∞)) ENNReal.coe_ne_top).le
 
 /-- Averaging a nonnegative test over a family of maps leaves its integral unchanged if the maps
 are measure preserving for almost every parameter under the averaging probability measure. -/

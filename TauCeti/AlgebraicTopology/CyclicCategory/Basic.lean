@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.AddConstMap.Basic
 public import Mathlib.AlgebraicTopology.SimplicialObject.Basic
 public import Mathlib.CategoryTheory.Quotient
+public import Mathlib.Data.ZMod.Defs
 public import Mathlib.GroupTheory.OrderOfElement
+import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -42,6 +44,10 @@ relation `τ_n ∘ d_0 = d_n` with the coface maps (`TauCeti.ParacyclicCategory.
 * `TauCeti.ParacyclicCategory.toCyclic`: the quotient functor `Λ_∞ ⥤ Λ`, full.
 * `TauCeti.CyclicCategory.fromSimplex`: the faithful inclusion `Δ ⥤ Λ`.
 * `TauCeti.ParacyclicCategory.τ`, `TauCeti.CyclicCategory.τ`: the cyclic operator.
+* `TauCeti.ParacyclicCategory.τZPow`: the integer powers `x ↦ x - j` of the cyclic operator of
+  `Λ_∞`.
+* `TauCeti.CyclicCategory.τZModPow`: the powers `τ_m ^ k` of the cyclic operator of `Λ`, for
+  `k : ℤ/(m + 1)`.
 * `TauCeti.ConnesCyclicObject C`: the cyclic objects `Λᵒᵖ ⥤ C` of a category `C`, with
   `TauCeti.ConnesCyclicObject.toSimplicial` restricting along `Δ ⥤ Λ` and
   `TauCeti.ConnesCyclicObject.whiskering` postcomposing with a functor. The operator presentation
@@ -99,6 +105,21 @@ instance : FunLike (a ⟶ b) ℤ ℤ where
 instance : AddConstMapClass (a ⟶ b) ℤ ℤ ((a.len : ℤ) + 1) ((b.len : ℤ) + 1) where
   map_add_const f := f.toAddConstMap.map_add_const'
 
+/-- A morphism of `Λ_∞` is monotone as a map `ℤ → ℤ`. -/
+lemma Hom.monotone_coe {a b : ParacyclicCategory} (f : a ⟶ b) : Monotone f :=
+  f.monotone
+
+/-- A morphism `[m] ⟶ [n]` sends `x + k (m + 1)` to `f x + k (n + 1)`. -/
+lemma map_add_mul_len {a b : ParacyclicCategory} (f : a ⟶ b) (x k : ℤ) :
+    f (x + k * ((a.len : ℤ) + 1)) = f x + k * ((b.len : ℤ) + 1) := by
+  rw [← smul_eq_mul k, AddConstMapClass.map_add_zsmul, smul_eq_mul]
+
+/-- `map_add_mul_len` for a morphism `[m] ⟶ [n]` written with `mk m` and `mk n`, with the periods
+stated as `m + 1` and `n + 1`. -/
+lemma map_add_mul_mk {m n : ℕ} (f : mk m ⟶ mk n) (x q : ℤ) :
+    f (x + q * ((m : ℤ) + 1)) = f x + q * ((n : ℤ) + 1) :=
+  map_add_mul_len f x q
+
 @[ext]
 lemma hom_ext {f g : a ⟶ b} (h : ∀ x, f x = g x) : f = g :=
   DFunLike.ext _ _ h
@@ -120,8 +141,7 @@ private lemma exists_eq_add_mul (m : ℕ) (x : ℤ) :
 lemma hom_ext_of_le {f g : a ⟶ b} (h : ∀ r : ℕ, r ≤ a.len → f r = g r) : f = g := by
   ext x
   obtain ⟨r, q, h0, h1, rfl⟩ := exists_eq_add_mul a.len x
-  rw [← smul_eq_mul q, AddConstMapClass.map_add_zsmul, AddConstMapClass.map_add_zsmul,
-    ← Int.toNat_of_nonneg h0, h _ (by omega)]
+  rw [map_add_mul_len, map_add_mul_len, ← Int.toNat_of_nonneg h0, h _ (by omega)]
 
 /-- The map `ℤ →+c[m + 1, n + 1] ℤ` underlying `ofFin m n g`: it sends `r + q (m + 1)` to
 `g r + q (n + 1)` for `0 ≤ r ≤ m`. -/
@@ -182,8 +202,7 @@ lemma ofFin_apply_add_mul (m n : ℕ) (g : Fin (m + 1) → ℤ) (hg : Monotone g
     (hlast : g (Fin.last m) ≤ g 0 + ((n : ℤ) + 1)) (r : Fin (m + 1)) (q : ℤ) :
     ofFin m n g hg hlast ((r : ℤ) + q * ((m : ℤ) + 1)) = g r + q * ((n : ℤ) + 1) := by
   have hr : ((r : ℕ) : ℤ) < (m : ℤ) + 1 := by have := r.isLt; omega
-  rw [ofFin_apply_eq, ← smul_eq_mul q, AddConstMapClass.map_add_zsmul,
-    ofFinFun_of_lt _ _ _ (by omega) hr, smul_eq_mul]
+  rw [map_add_mul_len, ofFin_apply_eq, ofFinFun_of_lt _ _ _ (by omega) hr]
   congr 2
   ext
   simp
@@ -264,24 +283,6 @@ def τ (n : ℕ) : mk n ⟶ mk n where
 @[simp]
 lemma τ_apply (n : ℕ) (x : ℤ) : τ n x = x - 1 := rfl
 
-/-- The inverse `x ↦ x + 1` of the cyclic operator. -/
-private def τInv (n : ℕ) : mk n ⟶ mk n where
-  toAddConstMap := ⟨fun x ↦ x + 1, fun x ↦ add_right_comm x _ 1⟩
-  monotone _ _ h := by simpa using h
-
-private lemma τ_comp_τInv (n : ℕ) : τ n ≫ τInv n = 𝟙 _ := by
-  ext x; exact sub_add_cancel x 1
-
-/-- The cyclic operator is an isomorphism of `Λ_∞`, with inverse `x ↦ x + 1`. -/
-instance (n : ℕ) : IsIso (τ n) :=
-  ⟨⟨τInv n, τ_comp_τInv n, by ext x; exact add_sub_cancel_right x 1⟩⟩
-
-/-- The inverse of the cyclic operator is `x ↦ x + 1`. -/
-@[simp]
-lemma inv_τ_apply (n : ℕ) (x : ℤ) : inv (τ n) x = x + 1 := by
-  rw [IsIso.inv_eq_of_hom_inv_id (τ_comp_τInv n)]
-  rfl
-
 /-- The `k`-th power of `τ_n` in the monoid `End [n]` is `x ↦ x - k`. -/
 @[simp]
 lemma τ_pow_apply (n k : ℕ) (x : ℤ) :
@@ -299,6 +300,51 @@ lemma τ_pow_injective (n : ℕ) : Function.Injective fun k : ℕ ↦ (End.of (�
   have := congrArg (fun f : End (mk n) ↦ f.asHom 0) h
   simp only [τ_pow_apply] at this
   omega
+
+/-- The integer power `τ_n ^ j : [n] ⟶ [n]` of the cyclic operator, `x ↦ x - j`. -/
+def τZPow (n : ℕ) (j : ℤ) : mk n ⟶ mk n where
+  toAddConstMap := ⟨fun x ↦ x - j, fun x ↦ add_sub_right_comm x _ j⟩
+  monotone _ _ h := by simpa using h
+
+@[simp]
+lemma τZPow_apply (n : ℕ) (j x : ℤ) : τZPow n j x = x - j := (rfl)
+
+@[simp]
+lemma τZPow_zero (n : ℕ) : τZPow n 0 = 𝟙 _ := by
+  ext x
+  simp
+
+lemma τZPow_add (n : ℕ) (i j : ℤ) : τZPow n (i + j) = τZPow n i ≫ τZPow n j := by
+  ext x
+  simp only [τZPow_apply, comp_apply]
+  ring
+
+@[simp]
+lemma τZPow_one (n : ℕ) : τZPow n 1 = τ n := (rfl)
+
+/-- For `k : ℕ`, `τZPow n k` is the `k`-th power of `τ_n` in the monoid `End [n]`. -/
+lemma τZPow_natCast (n k : ℕ) : τZPow n k = ((End.of (τ n)) ^ k).asHom := by
+  ext x
+  simp
+
+/-- The integer powers of the cyclic operator are isomorphisms. -/
+instance (n : ℕ) (j : ℤ) : IsIso (τZPow n j) :=
+  ⟨⟨τZPow n (-j), by rw [← τZPow_add, add_neg_cancel, τZPow_zero],
+    by rw [← τZPow_add, neg_add_cancel, τZPow_zero]⟩⟩
+
+/-- The inverse of `τ_n ^ j` is `τ_n ^ (-j)`. -/
+@[simp]
+lemma inv_τZPow (n : ℕ) (j : ℤ) : inv (τZPow n j) = τZPow n (-j) :=
+  IsIso.inv_eq_of_hom_inv_id (by rw [← τZPow_add, add_neg_cancel, τZPow_zero])
+
+/-- The cyclic operator is an isomorphism of `Λ_∞`, with inverse `x ↦ x + 1`. -/
+instance (n : ℕ) : IsIso (τ n) :=
+  inferInstanceAs (IsIso (τZPow n 1))
+
+/-- The inverse of the cyclic operator is `x ↦ x + 1`. -/
+@[simp]
+lemma inv_τ_apply (n : ℕ) (x : ℤ) : inv (τ n) x = x + 1 := by
+  simp only [← τZPow_one, inv_τZPow, τZPow_apply, sub_neg_eq_add]
 
 /-- **`τ_n ∘ d_0 = d_n`.** The cyclic operator turns the first coface map into the last one. -/
 lemma δ_zero_comp_τ (n : ℕ) :
@@ -335,7 +381,7 @@ instance : Congruence homRel where
       trans := fun ⟨k, h⟩ ⟨l, h'⟩ ↦ ⟨k + l, fun x ↦ by rw [h', h]; ring⟩ }
   comp_left _ := fun ⟨k, h⟩ ↦ ⟨k, fun x ↦ by rw [comp_apply, comp_apply, h]⟩
   comp_right _ := fun ⟨k, h⟩ ↦ ⟨k, fun x ↦ by
-    rw [comp_apply, comp_apply, h, ← smul_eq_mul k, AddConstMapClass.map_add_zsmul, smul_eq_mul]⟩
+    rw [comp_apply, comp_apply, h, map_add_mul_len]⟩
 
 end ParacyclicCategory
 
@@ -484,6 +530,58 @@ lemma orderOf_τ (n : ℕ) : orderOf (End.of (τ n)) = n + 1 :=
     ⟨τ_pow_len_succ n, fun k hk hk0 h ↦ by
       have := Nat.le_of_dvd hk0 ((τ_pow_eq_one_iff n k).1 h)
       omega⟩
+
+/-- The power `τ_m ^ k` of the cyclic operator of `Λ`, for `k : ℤ/(m + 1)`. -/
+def τZModPow (m : ℕ) (k : ZMod (m + 1)) : mk m ⟶ mk m :=
+  ((End.of (τ m)) ^ k.val).asHom
+
+/-- The image in `Λ` of `τ_m ^ j` is `τ_m ^ (j mod (m + 1))`. -/
+@[simp]
+lemma _root_.TauCeti.ParacyclicCategory.toCyclic_map_τZPow (m : ℕ) (j : ℤ) :
+    ParacyclicCategory.toCyclic.map (ParacyclicCategory.τZPow m j) = τZModPow m j := by
+  rw [τZModPow, τ_pow_asHom, ← ParacyclicCategory.τZPow_natCast,
+    ParacyclicCategory.toCyclic_map_eq_iff]
+  refine ⟨j / ((m : ℤ) + 1), fun x ↦ ?_⟩
+  have h1 : (((j : ZMod (m + 1)).val : ℕ) : ℤ) = j % ((m : ℤ) + 1) := by
+    exact_mod_cast ZMod.val_intCast (n := m + 1) j
+  have h2 := Int.emod_add_ediv_mul j ((m : ℤ) + 1)
+  simp only [ParacyclicCategory.τZPow_apply]
+  linarith
+
+/-- For `k : ℕ`, `τZModPow m k` is the `k`-th power of `τ_m` in the monoid `End [m]`. -/
+lemma τZModPow_natCast (m k : ℕ) : τZModPow m k = ((End.of (τ m)) ^ k).asHom := by
+  rw [← Int.cast_natCast, ← ParacyclicCategory.toCyclic_map_τZPow,
+    ParacyclicCategory.τZPow_natCast, τ_pow_asHom]
+
+@[simp]
+lemma τZModPow_zero (m : ℕ) : τZModPow m 0 = 𝟙 _ := by
+  rw [τZModPow, ZMod.val_zero, pow_zero, End.one_asHom]
+
+lemma τZModPow_add (m : ℕ) (k l : ZMod (m + 1)) :
+    τZModPow m (k + l) = τZModPow m k ≫ τZModPow m l := by
+  obtain ⟨i, rfl⟩ := ZMod.intCast_surjective k
+  obtain ⟨j, rfl⟩ := ZMod.intCast_surjective l
+  rw [← Int.cast_add, ← ParacyclicCategory.toCyclic_map_τZPow,
+    ← ParacyclicCategory.toCyclic_map_τZPow, ← ParacyclicCategory.toCyclic_map_τZPow,
+    ParacyclicCategory.τZPow_add, Functor.map_comp]
+  -- The two sides differ only in the implicit objects of `≫`: `toCyclic.obj (mk m)` on the left
+  -- and `CyclicCategory.mk m` on the right, equal by unfolding `CyclicCategory.mk`.
+  rfl
+
+@[simp]
+lemma τZModPow_one (m : ℕ) : τZModPow m 1 = τ m := by
+  rw [← Int.cast_one, ← ParacyclicCategory.toCyclic_map_τZPow, ParacyclicCategory.τZPow_one,
+    ParacyclicCategory.toCyclic_map_τ]
+
+/-- The powers `τ_m ^ k`, `k : ℤ/(m + 1)`, are automorphisms of `[m]` in `Λ`. -/
+instance (m : ℕ) (k : ZMod (m + 1)) : IsIso (τZModPow m k) :=
+  ⟨⟨τZModPow m (-k), by rw [← τZModPow_add, add_neg_cancel, τZModPow_zero],
+    by rw [← τZModPow_add, neg_add_cancel, τZModPow_zero]⟩⟩
+
+/-- The inverse of `τ_m ^ k` is `τ_m ^ (-k)`. -/
+@[simp]
+lemma inv_τZModPow (m : ℕ) (k : ZMod (m + 1)) : inv (τZModPow m k) = τZModPow m (-k) :=
+  IsIso.inv_eq_of_hom_inv_id (by rw [← τZModPow_add, add_neg_cancel, τZModPow_zero])
 
 end CyclicCategory
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Products
 public import TauCeti.AlgebraicTopology.Cellular.Lacunary
 public import TauCeti.Geometry.Manifold.Morse.CWModel.Proper
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 
 /-!
 # The lacunary principle for the homology of a Morse function

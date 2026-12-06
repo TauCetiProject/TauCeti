@@ -516,6 +516,15 @@ theorem coe_codifferential (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 +
     (codifferential o hkl β : SmoothForm I M ℝ k) = SmoothForm.codifferential o hkl β :=
   (rfl)
 
+/-- On a compact manifold, the codifferential of a smooth form, viewed as a compactly supported
+form, is its codifferential as a smooth form. -/
+@[simp]
+theorem codifferential_ofCompactSpace [CompactSpace M] (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + l = m) (β : SmoothForm I M ℝ (k + 1)) :
+    codifferential o hkl (ofCompactSpace I M (k + 1) β) =
+      ofCompactSpace I M k (SmoothForm.codifferential o hkl β) :=
+  Subtype.ext (by simp)
+
 /-- The Hodge Laplacian of compactly supported smooth forms, which does not enlarge supports. -/
 def hodgeLaplacian (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) :
     compactlySupportedForms I M k →ₗ[ℝ] compactlySupportedForms I M k :=

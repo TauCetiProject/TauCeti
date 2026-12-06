@@ -64,4 +64,18 @@ lemma sectionEvaluation_unitHomEquivTop
   exact (M.unitHomEquiv.symm_apply_eq.mp
     (SheafOfModules.unitHomEquiv_symm_freeHomEquiv_apply φ i)).symm
 
+/-- Composing the evaluation of a family of sections with a morphism evaluates the image
+sections. -/
+@[reassoc]
+lemma sectionEvaluation_comp {N : X.Modules} (s : ι → Γ(M, ⊤)) (p : M ⟶ N) :
+    M.sectionEvaluation s ≫ p = N.sectionEvaluation fun i ↦ p.app ⊤ (s i) := by
+  conv_lhs => rw [← N.sectionEvaluation_unitHomEquivTop (M.sectionEvaluation s ≫ p)]
+  congr 1
+  funext i
+  calc N.unitHomEquivTop (SheafOfModules.ιFree i ≫ M.sectionEvaluation s ≫ p)
+      = p.app ⊤ (M.unitHomEquivTop (SheafOfModules.ιFree i ≫ M.sectionEvaluation s)) :=
+        (congrArg N.unitHomEquivTop (Category.assoc _ _ _).symm).trans
+          (unitHomEquivTop_comp M _ p)
+    _ = p.app ⊤ (s i) := by rw [ιFree_sectionEvaluation, Equiv.apply_symm_apply]
+
 end AlgebraicGeometry.Scheme.Modules

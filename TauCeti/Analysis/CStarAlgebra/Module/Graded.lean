@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Star.Grading.Basic
 public import TauCeti.Analysis.CStarAlgebra.Module.Adjointable.Compact
 public import TauCeti.Analysis.CStarAlgebra.Module.Self
+public import TauCeti.Analysis.CStarAlgebra.Module.Unitary
 public import TauCeti.LinearAlgebra.Eigenspace.Separation
 public import TauCeti.RingTheory.Idempotents.SquareRootOne
 
@@ -50,6 +51,12 @@ which the representation of a Kasparov cycle is graded and its operator is odd.
   `operatorGrading_rankOne` (`S θ_{x,y} S = θ_{S x, S y}`) with the parity of rank-one operators
   of homogeneous vectors, and `operatorGrading_mem_compactOperator` and
   `operatorGrading_mem_compactOperator_iff` (the grading preserves the module-compact operators).
+* `TauCeti.CStarModuleGrading.map`: the grading `U S U⁻¹` transported along a module unitary
+  `U : E → F`, with `map_neg`, `map_trivial`, `even_map` and `odd_map`, and `operatorGrading_map`
+  (conjugation by `U` intertwines the gradings of the adjointable operators).
+* `TauCeti.CStarModuleGrading.ofSelfAdjointUnitary`: the grading `x ↦ u x` of a module over the
+  trivially graded `A` by a self-adjoint unitary adjointable operator `u`, whose grading of the
+  adjointable operators is the inner grading by `u` (`operatorGrading_ofSelfAdjointUnitary`).
 
 ## References
 
@@ -503,6 +510,132 @@ theorem operatorGrading_mem_compactOperator {T : AdjointableMap A E E}
     S.operatorGrading_mem_compactOperator⟩
 
 end Operator
+
+/-! ### Transport along module unitaries -/
+
+section Map
+
+variable {A : Type*} [NonUnitalRing A] [StarRing A] [Module ℂ A] [StarModule ℂ A]
+  [PartialOrder A] [Norm A] {γ : StarGrading A} {E F G : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
+  [NormedAddCommGroup G] [NormedSpace ℂ G] [SMul A G] [CStarModule A G]
+
+/-- The grading `x ↦ U (S (U⁻¹ x))` of `F` transported from a grading `S` of `E` along a module
+unitary `U : E → F`. -/
+noncomputable def map (U : CStarModuleUnitary A E F) (S : CStarModuleGrading γ E) :
+    CStarModuleGrading γ F where
+  toLinearMap := U.toLinearIsometryEquiv.toLinearEquiv.toLinearMap ∘ₗ S.toLinearMap ∘ₗ
+    U.symm.toLinearIsometryEquiv.toLinearEquiv.toLinearMap
+  apply_apply' x := by simp
+  map_smul_coeff' a x := by simp
+  inner_map_map' x y := by simp
+
+@[simp]
+theorem map_apply (U : CStarModuleUnitary A E F) (S : CStarModuleGrading γ E) (x : F) :
+    S.map U x = U (S (U.symm x)) := (rfl)
+
+@[simp]
+theorem map_refl (S : CStarModuleGrading γ E) : S.map (.refl A E) = S :=
+  ext fun _ ↦ by simp
+
+theorem map_map (U : CStarModuleUnitary A E F) (V : CStarModuleUnitary A F G)
+    (S : CStarModuleGrading γ E) : (S.map U).map V = S.map (U.trans V) :=
+  ext fun _ ↦ by simp [CStarModuleUnitary.symm_trans]
+
+/-- Transporting the opposite grading gives the opposite of the transported grading. -/
+@[simp]
+theorem map_neg (U : CStarModuleUnitary A E F) (S : CStarModuleGrading γ E) :
+    (-S).map U = -S.map U :=
+  ext fun _ ↦ by simp
+
+/-- Transporting the trivial grading gives the trivial grading. -/
+@[simp]
+theorem map_trivial (U : CStarModuleUnitary A E F) : (trivial A E).map U = trivial A F :=
+  ext fun _ ↦ by simp
+
+/-- The even vectors of the transported grading are the images under `U` of the even vectors. -/
+theorem even_map (U : CStarModuleUnitary A E F) (S : CStarModuleGrading γ E) :
+    (S.map U).even = S.even.map U.toLinearIsometryEquiv.toLinearEquiv.toLinearMap := by
+  ext x
+  simp [Submodule.mem_map_equiv, ← U.eq_symm_apply]
+
+/-- The odd vectors of the transported grading are the images under `U` of the odd vectors. -/
+theorem odd_map (U : CStarModuleUnitary A E F) (S : CStarModuleGrading γ E) :
+    (S.map U).odd = S.odd.map U.toLinearIsometryEquiv.toLinearEquiv.toLinearMap := by
+  ext x
+  simp [Submodule.mem_map_equiv, ← U.eq_symm_apply]
+
+end Map
+
+section MapOperator
+
+variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+  {γ : StarGrading A} {E F : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E]
+  [NormedAddCommGroup F] [NormedSpace ℂ F] [SMul A F] [CStarModule A F]
+
+/-- Conjugation by a module unitary intertwines the gradings of the adjointable operators induced
+by a grading and by its transport. -/
+@[simp]
+theorem operatorGrading_map (U : CStarModuleUnitary A E F) (S : CStarModuleGrading γ E)
+    (T : AdjointableMap A E E) :
+    (S.map U).operatorGrading (U.conjStarAlgEquiv T) =
+      U.conjStarAlgEquiv (S.operatorGrading T) :=
+  AdjointableMap.ext fun _ ↦ by simp
+
+/-- Conjugation by a module unitary carries the even operators of a grading to the even operators
+of its transport. -/
+theorem conjStarAlgEquiv_mem_even_operatorGrading_map_iff (U : CStarModuleUnitary A E F)
+    (S : CStarModuleGrading γ E) {T : AdjointableMap A E E} :
+    U.conjStarAlgEquiv T ∈ (S.map U).operatorGrading.even ↔ T ∈ S.operatorGrading.even := by
+  simp only [StarGrading.mem_even, operatorGrading_map, EmbeddingLike.apply_eq_iff_eq]
+
+/-- Conjugation by a module unitary carries the odd operators of a grading to the odd operators
+of its transport. -/
+theorem conjStarAlgEquiv_mem_odd_operatorGrading_map_iff (U : CStarModuleUnitary A E F)
+    (S : CStarModuleGrading γ E) {T : AdjointableMap A E E} :
+    U.conjStarAlgEquiv T ∈ (S.map U).operatorGrading.odd ↔ T ∈ S.operatorGrading.odd := by
+  simp only [StarGrading.mem_odd, operatorGrading_map, ← _root_.map_neg,
+    EmbeddingLike.apply_eq_iff_eq]
+
+end MapOperator
+
+/-! ### Gradings by self-adjoint unitaries -/
+
+section SelfAdjointUnitary
+
+variable {A E : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A]
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [SMul A E] [CStarModule A E]
+
+/-- The grading `x ↦ u x` of a Hilbert C⋆-module `E` over the trivially graded `A` given by a
+self-adjoint unitary adjointable operator `u`. -/
+noncomputable def ofSelfAdjointUnitary (u : unitary (AdjointableMap A E E))
+    (hu : IsSelfAdjoint (u : AdjointableMap A E E)) :
+    CStarModuleGrading (StarGrading.trivial A) E where
+  toLinearMap := (u : AdjointableMap A E E).toContinuousLinearMap.toLinearMap
+  apply_apply' x := by
+    simpa using DFunLike.congr_fun (Unitary.coe_mul_self_of_isSelfAdjoint u hu) x
+  map_smul_coeff' a x := by simp [AdjointableMap.map_smul_coeff]
+  inner_map_map' x y := by
+    simpa using (AdjointableMap.mem_unitary_iff.mp u.property).2 x y
+
+@[simp]
+theorem ofSelfAdjointUnitary_apply (u : unitary (AdjointableMap A E E))
+    (hu : IsSelfAdjoint (u : AdjointableMap A E E)) (x : E) :
+    ofSelfAdjointUnitary u hu x = (u : AdjointableMap A E E) x :=
+  (rfl)
+
+/-- The grading of the adjointable operators induced by the grading of a self-adjoint unitary `u`
+is the inner grading of `L(E)` by `u`. -/
+@[simp]
+theorem operatorGrading_ofSelfAdjointUnitary [StarOrderedRing A]
+    (u : unitary (AdjointableMap A E E)) (hu : IsSelfAdjoint (u : AdjointableMap A E E)) :
+    (ofSelfAdjointUnitary u hu).operatorGrading = StarGrading.ofSelfAdjointUnitary u hu :=
+  StarGrading.ext fun T ↦ AdjointableMap.ext fun x ↦ by
+    simp [StarGrading.ofSelfAdjointUnitary_apply]
+
+end SelfAdjointUnitary
 
 end CStarModuleGrading
 

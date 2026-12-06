@@ -45,6 +45,8 @@ factors `1 - x ^ dᵢ` is `(1 - x) ^ #s` times the product of the `x`-integers `
   `∑_{i < n} x ^ i = 0 ↔ x ^ n = 1`.
 * `TauCeti.pow_eq_one_of_geom_sum_eq_zero`: in any ring, `∑_{i < n} x ^ i = 0` implies
   `x ^ n = 1`; in particular a root of `T² + T + 1` is a cube root of unity.
+* `TauCeti.sq_add_add_one_eq_zero_of_pow_three_eq_one`: conversely, without zero divisors a cube
+  root of unity other than `1` is a root of `T² + T + 1`.
 * `TauCeti.prod_geom_sum_ne_zero_iff`: a product of `x`-integers is nonzero exactly when no index
   `d` has `x ^ d = 1`.
 * `TauCeti.prod_one_sub_pow`: `∏_{i ∈ s} (1 - x ^ dᵢ) = (1 - x) ^ #s ∏_{i ∈ s} [dᵢ]_x` in any
@@ -183,6 +185,13 @@ theorem pow_three_eq_one_of_sq_add_add_one_eq_zero {R : Type*} [Ring R] {x : R}
   pow_eq_one_of_geom_sum_eq_zero <| by
     rw [Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_one, pow_zero, pow_one, ← h]
     abel
+
+/-- In a ring without zero divisors, a cube root of unity `x ≠ 1` is a root of `T² + T + 1`. -/
+theorem sq_add_add_one_eq_zero_of_pow_three_eq_one {R : Type*} [Ring R] [NoZeroDivisors R] {x : R}
+    (h : x ^ 3 = 1) (hx : x ≠ 1) : x ^ 2 + x + 1 = 0 := by
+  rw [← (geom_sum_eq_zero_iff_pow_eq_one hx 3).mpr h, Finset.sum_range_succ, Finset.sum_range_succ,
+    Finset.sum_range_one, pow_zero, pow_one]
+  abel
 
 /-- In a commutative ring without zero divisors and for `x ≠ 1`, a product of `x`-integers
 `∏_{d ∈ s} ∑_{i < d} x ^ i` is nonzero exactly when `x ^ d ≠ 1` for every `d ∈ s`. -/

@@ -55,6 +55,9 @@ Interval integrals of elementary functions in closed form or as series, continui
 * `TauCeti.integral_lt_abs_inv_sq`: `∫ t in {t | T < |t|}, (t²)⁻¹ = 2 / T` for `T ≥ 0`.
 * `TauCeti.integral_inv_add_abs`: `∫ t in -T..T, (σ + |t|)⁻¹ = 2 log (1 + T / σ)` for `T ≥ 0`
   and `0 ∉ [[σ, σ + T]]`.
+* `TauCeti.intervalIntegrable_inv_add_abs_sub`, `TauCeti.integral_inv_add_abs_sub`:
+  `∫ t in a..b, (r + |t - z|)⁻¹ = log ((r + (z - a)) / r) + log ((r + (b - z)) / r)` for `r > 0`
+  and `a ≤ z ≤ b`.
 * `TauCeti.norm_integral_le_of_ae_norm_le_mul_sub_rpow`: an integral over `[0, t' - h]` of a
   function bounded by `A h (t' - s)^((α - 4)/2)` is at most `2 / (2 - α) A h^(α/2)` for `α < 2`.
 * `TauCeti.integrable_one_div_sqrt_one_sub_sq` and `TauCeti.integral_one_div_sqrt_one_sub_sq`:
@@ -939,6 +942,37 @@ theorem integral_inv_add_abs {σ T : ℝ} (hσ : (0 : ℝ) ∉ uIcc σ (σ + T))
     (hc.intervalIntegrable.mono_set (uIcc_subset_uIcc left_mem_uIcc h0))
     (hc.intervalIntegrable.mono_set (uIcc_subset_uIcc h0 right_mem_uIcc)), hneg, hpos]
   ring
+
+/-- For `r > 0` the function `t ↦ (r + |t - z|)⁻¹` is interval integrable on every interval. -/
+theorem intervalIntegrable_inv_add_abs_sub {r : ℝ} (hr : 0 < r) (z a b : ℝ) :
+    IntervalIntegrable (fun t ↦ (r + |t - z|)⁻¹) MeasureTheory.volume a b :=
+  (Continuous.inv₀ (by fun_prop) fun t ↦ by positivity).intervalIntegrable _ _
+
+open Set in
+/-- For `r > 0` and `a ≤ z ≤ b`, the integral of `(r + |t - z|)⁻¹` over `[a, b]`, split at `z`,
+is `log ((r + (z - a)) / r) + log ((r + (b - z)) / r)`. -/
+theorem integral_inv_add_abs_sub {r z a b : ℝ} (hr : 0 < r) (ha : a ≤ z) (hb : z ≤ b) :
+    ∫ t in a..b, (r + |t - z|)⁻¹ =
+      Real.log ((r + (z - a)) / r) + Real.log ((r + (b - z)) / r) := by
+  have hi := intervalIntegrable_inv_add_abs_sub hr z
+  rw [← intervalIntegral.integral_add_adjacent_intervals (b := z) (hi a z) (hi z b)]
+  -- Below `z` the integrand is `(r + (z - t))⁻¹`, above it `(r + (t - z))⁻¹`; substituting
+  -- `s = r + (z - t)`, respectively `s = r + (t - z)`, gives integrals of `s⁻¹`.
+  have h₁ : ∫ t in a..z, (r + |t - z|)⁻¹ = ∫ s in r..r + (z - a), s⁻¹ := by
+    rw [intervalIntegral.integral_congr (g := fun t ↦ (r + (z - t))⁻¹) fun t ht ↦ by
+      rw [uIcc_of_le ha] at ht
+      simp [abs_of_nonpos (sub_nonpos.2 ht.2)]]
+    rw [intervalIntegral.integral_comp_sub_left (fun s ↦ (r + s)⁻¹),
+      intervalIntegral.integral_comp_add_left (fun s ↦ s⁻¹)]
+    simp
+  have h₂ : ∫ t in z..b, (r + |t - z|)⁻¹ = ∫ s in r..r + (b - z), s⁻¹ := by
+    rw [intervalIntegral.integral_congr (g := fun t ↦ (r + (t - z))⁻¹) fun t ht ↦ by
+      rw [uIcc_of_le hb] at ht
+      simp [abs_of_nonneg (sub_nonneg.2 ht.1)]]
+    rw [intervalIntegral.integral_comp_sub_right (fun s ↦ (r + s)⁻¹),
+      intervalIntegral.integral_comp_add_left (fun s ↦ s⁻¹)]
+    simp
+  rw [h₁, h₂, integral_inv_of_pos hr (by linarith), integral_inv_of_pos hr (by linarith)]
 
 open Real Set in
 /-- The integral of `(t - c)⁻¹` over any interval avoiding `c` is `log |b - c| - log |a - c|`. -/

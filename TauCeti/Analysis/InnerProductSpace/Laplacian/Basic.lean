@@ -109,6 +109,7 @@ statement `tsupport_laplacian_subset` that `Δ f` vanishes wherever `f` vanishes
   `Δ (Dⁿ f) = Dⁿ (Δ f)`.
 * `TauCeti.laplacian_norm_sq`: `Δ (fun x => ‖x‖ ^ 2) x = 2 * dim E`, the Laplacian of the
   squared norm.
+* `TauCeti.laplacian_norm_sub_sq`: its translate, `Δ (fun x => ‖x - c‖ ^ 2) x = 2 * dim E`.
 * `ContDiffAt.laplacian_comp_norm_sq`: the Laplacian of a radial function `x ↦ ρ (‖x‖ ^ 2)` is
   `4 ‖x‖² ρ'' (‖x‖²) + 2 (dim E) ρ' (‖x‖²)`.
 * `ContDiffAt.laplacian_mul_comp_norm_sq`: the Laplacian of a product `h(x) ρ (‖x‖²)` of a scalar
@@ -517,6 +518,14 @@ theorem laplacian_norm_sq (x : E) :
     Δ (fun y : E => ‖y‖ ^ 2) x = 2 * (Module.finrank ℝ E : ℝ) := by
   rw [laplacian_eq_traceL, fderiv_fderiv_norm_sq, map_nsmul, traceL_innerSL, nsmul_eq_mul,
     Nat.cast_ofNat]
+
+/-- The Laplacian of the squared distance to a point `c` is twice the dimension, by translation
+invariance of `TauCeti.laplacian_norm_sq`. -/
+@[simp]
+theorem laplacian_norm_sub_sq (c x : E) :
+    Δ (fun y : E => ‖y - c‖ ^ 2) x = 2 * (Module.finrank ℝ E : ℝ) := by
+  simp only [sub_eq_add_neg]
+  rw [congrFun (laplacian_comp_add_right (fun y : E => ‖y‖ ^ 2) (-c)) x, laplacian_norm_sq]
 
 open Gradient in
 /-- **The Leibniz rule for the Laplacian.** For scalar functions twice differentiable at `x`,

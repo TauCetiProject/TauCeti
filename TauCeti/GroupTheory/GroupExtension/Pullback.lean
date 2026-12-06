@@ -24,6 +24,8 @@ into the question whether an extension of `G` splits. If `S` is central, so is i
   `G × E`.
 * `GroupExtension.pullback S q`: the pulled-back extension `1 → N → G ×_Q E → G → 1`.
 * `GroupExtension.pullbackSnd S q`: the projection of the fibre product to `E`, covering `q`.
+* `GroupExtension.pullbackSectionComap`: a section of the pullback along `q`, read along
+  `f : G' →* G`, as a section of the pullback along `q.comp f`.
 
 ## Main results
 
@@ -136,6 +138,30 @@ theorem coe_pullbackSplittingEquiv_apply (s : (S.pullback q).Splitting) (g : G) 
 theorem coe_pullbackSplittingEquiv_symm_apply (ℓ : {ℓ : G →* E // S.rightHom.comp ℓ = q}) (g : G) :
     ((S.pullbackSplittingEquiv q).symm ℓ g : G × E) = (g, ℓ.val g) :=
   (rfl)
+
+section Comap
+
+variable {G' : Type*} [Group G'] (f : G' →* G)
+
+/-- A section of the pullback of `S` along `q`, read at `f g'`, as a section of the pullback of
+`S` along `q.comp f`. -/
+def pullbackSectionComap (σ : (S.pullback q).Section) : (S.pullback (q.comp f)).Section where
+  toFun g := ⟨(g, S.pullbackSnd q (σ (f g))), by
+    rw [mem_pullbackSubgroup, MonoidHom.comp_apply, ← MonoidHom.comp_apply S.rightHom,
+      rightHom_comp_pullbackSnd, MonoidHom.comp_apply, σ.rightHom_section]⟩
+  rightInverse_rightHom _ := S.pullback_rightHom_apply _ _
+
+@[simp]
+theorem coe_pullbackSectionComap_apply (σ : (S.pullback q).Section) (g : G') :
+    (S.pullbackSectionComap q f σ g : G' × E) = (g, S.pullbackSnd q (σ (f g))) :=
+  (rfl)
+
+/-- `GroupExtension.pullbackSectionComap` sends a normalized section to a normalized section. -/
+theorem pullbackSectionComap_apply_one {σ : (S.pullback q).Section} (hσ : σ 1 = 1) :
+    S.pullbackSectionComap q f σ 1 = 1 :=
+  Subtype.ext (Prod.ext (by simp) (by simp [hσ]))
+
+end Comap
 
 /-- **The pullback splits exactly when `q` lifts through `S`.** -/
 theorem nonempty_splitting_pullback_iff :

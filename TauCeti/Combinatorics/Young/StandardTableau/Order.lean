@@ -46,6 +46,7 @@ distinct tabloids, and that is how
 * `TauCeti.StandardYoungTableau.strictMono_toTableau`: the labelling is strictly monotone for the
   product order on cells.
 * `TauCeti.StandardYoungTableau.initialDiagram`: the Young diagram filled by labels below a cutoff.
+* `TauCeti.StandardYoungTableau.initialDiagram_le`: an initial diagram lies inside the shape.
 * `TauCeti.StandardYoungTableau.card_initialDiagram`: the initial diagram at cutoff `i` has `i.val`
   cells.
 * `TauCeti.StandardYoungTableau.isAddable_initialDiagram`: the cutoff cell is addable to its initial
@@ -200,6 +201,18 @@ theorem mem_initialDiagram {T : StandardYoungTableau μ} {i : Fin μ.card} {c : 
     have h : T c = j := apply_eq_of_coe_eq T j (c := c) rfl
     have hlt : T.toTableau c < i := by rwa [toTableau_apply, h]
     exact ⟨c.property, hlt⟩
+
+/-- A cell lies in the initial diagram exactly when it is a cell of the shape whose label is
+below the cutoff. -/
+theorem mem_initialDiagram_iff_exists_lt {T : StandardYoungTableau μ} {i : Fin μ.card}
+    {c : ℕ × ℕ} : c ∈ T.initialDiagram i ↔ ∃ hc : c ∈ μ, T ⟨c, hc⟩ < i := by
+  rw [initialDiagram, YoungDiagram.mem_strictSublevel]
+  simp only [YoungDiagram.mem_cells, toTableau_apply]
+
+/-- Every initial diagram of a standard tableau is contained in its final shape. -/
+theorem initialDiagram_le (T : StandardYoungTableau μ) (i : Fin μ.card) :
+    T.initialDiagram i ≤ μ :=
+  fun _ hc => (mem_initialDiagram_iff_exists_lt.mp hc).1
 
 /-- Each label below the cutoff accounts for one cell of the initial diagram. -/
 @[simp]

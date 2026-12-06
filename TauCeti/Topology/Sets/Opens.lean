@@ -5,6 +5,7 @@ Authors: Chris Birkbeck
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Lattice
 public import Mathlib.Topology.Bases
 public import Mathlib.Topology.Clopen
 public import Mathlib.Topology.Compactness.SigmaCompact
@@ -43,6 +44,7 @@ indexed by.
   empty space.
 * `TopologicalSpace.Opens.eq_bot_of_not_nonempty` : an open set with no points is the empty open
   set.
+* `TopologicalSpace.Opens.isEmpty_bot` : the empty open set has no points.
 * `TauCeti.TopologicalSpace.Opens.isClopen_of_pairwiseDisjoint_iSup_eq_top` : every member of a
   pairwise-disjoint open cover is clopen.
 * `TopologicalSpace.Opens.isCompl_comap_iff` : the preimages of two open sets under a continuous
@@ -58,6 +60,8 @@ indexed by.
 * `IsCompact.preimage_val_of_pairwise_disjoint` : a compact set covered by open sets meeting it in
   pairwise disjoint sets has compact preimage in each of them.
 * `TopologicalSpace.Opens.IsBasis.insert_bot` : adjoining `⊥` to a basis gives a basis.
+* `TopologicalSpace.Opens.coe_piObj` : a finite categorical product of open sets is their
+  intersection.
 -/
 
 public section
@@ -151,6 +155,10 @@ theorem isEmpty_of_iSup_eq_top {ι : Sort*} [IsEmpty ι] {U : ι → Opens X}
 theorem eq_bot_of_not_nonempty {U : Opens X} (h : ¬ Nonempty U) : U = ⊥ :=
   (not_nonempty_iff_eq_bot U).mp fun hne ↦ h (Set.nonempty_coe_sort.mpr hne)
 
+/-- The empty open set has no points. -/
+instance isEmpty_bot : IsEmpty (⊥ : Opens X) :=
+  ⟨fun x ↦ x.property⟩
+
 /-- Every member of a pairwise-disjoint open cover is clopen, without a finiteness assumption
 on the indexing type. -/
 theorem _root_.TauCeti.TopologicalSpace.Opens.isClopen_of_pairwiseDisjoint_iSup_eq_top
@@ -196,6 +204,15 @@ instance instLocallyCompactSpace [LocallyCompactSpace X] (U : Opens X) : Locally
 /-- The open subset `⊤` of a σ-compact space is σ-compact, being a closed subspace. -/
 instance sigmaCompactSpace_top [SigmaCompactSpace X] : SigmaCompactSpace (⊤ : Opens X) :=
   IsClosed.sigmaCompactSpace (by simp)
+
+open CategoryTheory Limits in
+/-- A finite product of open sets, in the category of open sets, is their intersection. -/
+@[simp, norm_cast]
+theorem coe_piObj {J : Type*} [Finite J] (U : J → Opens X) :
+    ((∏ᶜ U : Opens X) : Set X) = ⋂ j, (U j : Set X) := by
+  let W : Opens X := ⟨⋂ j, (U j : Set X), isOpen_iInter_of_finite fun j ↦ (U j).isOpen⟩
+  exact (Set.subset_iInter fun j ↦ leOfHom (Pi.π U j)).antisymm
+    (leOfHom (Pi.lift fun j ↦ homOfLE (Set.iInter_subset _ j) : W ⟶ ∏ᶜ U))
 
 end TopologicalSpace.Opens
 

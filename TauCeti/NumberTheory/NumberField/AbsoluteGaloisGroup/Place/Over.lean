@@ -34,7 +34,9 @@ so `A ∩ K` is the valuation ring of `v`; every `v` has a
 place of `Ω` above it (`IsDedekindDomain.HeightOneSpectrum.exists_liesOver`); a
 valuation subring whose valuation is nontrivial on `K` lies over some `v`
 (`ValuationSubring.exists_liesOver`); translating a place by an automorphism fixing `K`
-keeps it over the same `v` (`ValuationSubring.LiesOver.smul_algEquiv`); and a place
+keeps it over the same `v` (`ValuationSubring.LiesOver.smul_algEquiv`); the centre of a
+place over `v` on the integral closure of `𝓞 K` in `Ω` contracts to `v`
+(`ValuationSubring.LiesOver.under_centerIdeal_integralClosure`); and a place
 over a prime of an extension field `L` lies over the prime of `K` below it
 (`ValuationSubring.LiesOver.under`).
 
@@ -44,7 +46,7 @@ What is *not* in this file: the transitivity of the Galois action on the places 
 Galois extensions is `Ideal.ncard_primesOver_mul_ramificationIdxIn_mul_inertiaDegIn`; the
 prime induced by an embedding into a `p`-adic field, with its extension to completions, is
 `RingHom.padicPrime` and `RingHom.adicCompletionExtension` in
-`TauCeti/NumberTheory/NumberField/FinitePlace/PadicEmbedding.lean`; the
+`TauCeti/NumberTheory/NumberField/FinitePlace/Padic/Embedding.lean`; the
 finiteness of the ramification set (an open subgroup contains almost all inertia
 groups) needs the profinite topology and open subgroups of the Galois group.
 
@@ -124,6 +126,13 @@ theorem LiesOver.smul_algEquiv (h : A.LiesOver v) (g : Ω ≃ₐ[K] Ω) :
     (g • A).LiesOver v :=
   h.smul_of_forall_smul_algebraMap fun x ↦ by
     rw [AlgEquiv.smul_def, IsScalarTower.algebraMap_apply (𝓞 K) K Ω, g.commutes]
+
+/-- The centre of a place `A` above `v`, on the integral closure of `𝓞 K` in `Ω`, lies over
+`v`: its contraction to `𝓞 K` is `v`. -/
+theorem LiesOver.under_centerIdeal_integralClosure (h : A.LiesOver v) :
+    (A.valuation.centerIdeal (integralClosure (𝓞 K) Ω)
+      A.valuation_algebraMap_integralClosure_le_one).under (𝓞 K) = v.asIdeal :=
+  (A.isCenteredAt_centerIdeal _).under.unique h
 
 section Tower
 

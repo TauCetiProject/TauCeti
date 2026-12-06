@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.NovikovSeries.BaseChange
+public import TauCeti.RingTheory.NovikovSeries.Functoriality
 public import TauCeti.RingTheory.NovikovSeries.Multiplication
 public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.Algebra.BigOperators.GroupWithZero.Action
@@ -19,7 +20,9 @@ Let `H` be an additive monoid with a period homomorphism `N : H →+ ℝ`, and l
 convolution `TauCeti.NovikovSeries.convolution` of Novikov series with coefficients in `V` and `W`
 along the underlying biadditive map of `β` is `R`-bilinear. This file bundles it as the bilinear
 map `TauCeti.NovikovSeries.convolutionₗ β`, with coefficients
-`(convolutionₗ β v w).coeff h = ∑_(u + u' = h) β (v.coeff u) (w.coeff u')`.
+`(convolutionₗ β v w).coeff h = ∑_(u + u' = h) β (v.coeff u) (w.coeff u')`. Pushing Novikov series
+forward along a period-rescaling homomorphism of exponents is natural for it
+(`TauCeti.NovikovSeries.map_convolutionₗ`).
 
 Along the multiplication of `R` it is the product of Novikov series
 (`TauCeti.NovikovSeries.convolutionₗ_mul`). Along the tensor product `V → W → V ⊗ W` it is the
@@ -48,6 +51,11 @@ in the second series comes out too, after exchanging it with the first series
   product of Novikov series.
 * `TauCeti.NovikovSeries.convolutionₗ_smul_left`, `TauCeti.NovikovSeries.convolutionₗ_smul_right`:
   the convolution is bilinear for the action of the Novikov ring.
+* `TauCeti.NovikovSeries.convolutionₗ_assoc`, `TauCeti.NovikovSeries.convolutionₗ_flip`:
+  associativity of iterated convolutions along compatible bilinear maps, and, over a commutative
+  exponent monoid, convolution along the flipped map.
+* `TauCeti.NovikovSeries.map_convolutionₗ`: pushforward along a period-rescaling homomorphism of
+  exponents is natural for convolution along bilinear maps intertwined by the coefficient maps.
 -/
 
 public section
@@ -189,6 +197,55 @@ theorem convolutionₗ_smul_right [AddCommMonoid H] {N : H →+ ℝ} (c : Noviko
   exact (convolution_assoc _ _ _ _ (fun x r y => by simp) v c w).symm
 
 end NovikovScalars
+
+section Associativity
+
+variable {R H : Type*} [CommSemiring R] {V₁ V₂ V₃ W W' U : Type*} [AddCommMonoid V₁]
+  [Module R V₁] [AddCommMonoid V₂] [Module R V₂] [AddCommMonoid V₃] [Module R V₃]
+  [AddCommMonoid W] [Module R W] [AddCommMonoid W'] [Module R W'] [AddCommMonoid U] [Module R U]
+
+/-- **Associativity of bilinear convolution.** Convolving along `β₁` and then `β` agrees with
+convolving along `β₂` and then `β'` whenever `β (β₁ x y) z = β' x (β₂ y z)`. -/
+theorem convolutionₗ_assoc [AddMonoid H] {N : H →+ ℝ} (β₁ : V₁ →ₗ[R] V₂ →ₗ[R] W)
+    (β : W →ₗ[R] V₃ →ₗ[R] U) (β₂ : V₂ →ₗ[R] V₃ →ₗ[R] W') (β' : V₁ →ₗ[R] W' →ₗ[R] U)
+    (hβ : ∀ x y z, β (β₁ x y) z = β' x (β₂ y z)) (a : NovikovSeries V₁ H N)
+    (b : NovikovSeries V₂ H N) (c : NovikovSeries V₃ H N) :
+    convolutionₗ β (convolutionₗ β₁ a b) c = convolutionₗ β' a (convolutionₗ β₂ b c) := by
+  simp only [convolutionₗ_apply]
+  exact convolution_assoc _ _ _ _ (fun x y z => by simpa using hβ x y z) a b c
+
+/-- **Convolution along the flipped bilinear map.** Over a commutative exponent monoid, convolving
+`w` and `v` along `β.flip` is convolving `v` and `w` along `β`. -/
+theorem convolutionₗ_flip [AddCommMonoid H] {N : H →+ ℝ} (β : V₁ →ₗ[R] V₂ →ₗ[R] U)
+    (v : NovikovSeries V₁ H N) (w : NovikovSeries V₂ H N) :
+    convolutionₗ β.flip w v = convolutionₗ β v w := by
+  have hβ : LinearMap.toAddMonoidHom'.comp β.flip.toAddMonoidHom =
+      (LinearMap.toAddMonoidHom'.comp β.toAddMonoidHom).flip := by
+    ext y x
+    simp
+  rw [convolutionₗ_apply, convolutionₗ_apply, hβ, convolution_flip]
+
+end Associativity
+
+section Map
+
+variable {R H H' : Type*} [CommSemiring R] [AddZeroClass H] [AddZeroClass H'] {N : H →+ ℝ}
+  {N' : H' →+ ℝ} {V W U V' W' U' : Type*} [AddCommMonoid V] [Module R V] [AddCommMonoid W]
+  [Module R W] [AddCommMonoid U] [Module R U] [AddCommMonoid V'] [Module R V'] [AddCommMonoid W']
+  [Module R W'] [AddCommMonoid U'] [Module R U']
+
+/-- **Pushforward is natural for bilinear convolution.** If the coefficient maps `ρ`, `σ` and `τ`
+intertwine the bilinear maps, `τ (β x y) = β' (ρ x) (σ y)`, then pushing a convolution forward
+along a period-rescaling exponent homomorphism `φ` is the convolution of the pushforwards. -/
+theorem map_convolutionₗ (φ : H →+ H') (hφ : ∃ c > 0, ∀ h, N' (φ h) = c * N h)
+    {β : V →ₗ[R] W →ₗ[R] U} {β' : V' →ₗ[R] W' →ₗ[R] U'} {ρ : V →+ V'} {σ : W →+ W'}
+    {τ : U →+ U'} (hβ : ∀ x y, τ (β x y) = β' (ρ x) (σ y)) (v : NovikovSeries V H N)
+    (w : NovikovSeries W H N) :
+    map τ φ hφ (convolutionₗ β v w) = convolutionₗ β' (map ρ φ hφ v) (map σ φ hφ w) := by
+  rw [convolutionₗ_apply, convolutionₗ_apply]
+  exact map_convolution φ hφ (fun x y => by simpa using hβ x y) v w
+
+end Map
 
 end NovikovSeries
 

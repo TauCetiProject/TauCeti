@@ -19,6 +19,16 @@ import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 `Complex.regularizedGaussHGFun_pfaff` transfers this identity to the Gauss series using
 analyticity in its parameters.
 `Complex.mellinBarnesRegularizedGaussHGFun_eq_pfaff` continues the identity to the left half-plane.
+
+The right side `(1 - z)^(-a) 𝐅(a, c - b; c; z / (z - 1))` is holomorphic on the half-plane
+`re z < 1/2` (`Complex.analyticOnNhd_one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one`), so it
+continues `𝐅(a, b; c; ·)` there, for all parameters and without excluding Gamma poles.
+`Complex.regularizedGaussHGFun_pfaff_of_re_lt_half` gives Pfaff’s transformation at complex
+arguments of the disc in that half-plane, so near each such argument the right side agrees with
+`𝐅(a, b; c; ·)` (`Complex.one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one_eventuallyEq`). On
+the half-plane the continuation is symmetric in `a` and `b`
+(`Complex.one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one_comm`) and solves Gauss’s
+hypergeometric equation (`Complex.one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one_ode`).
 -/
 
 public section
@@ -100,6 +110,22 @@ theorem regularizedGaussHGFun_pfaff (a b c : ℂ) {z : ℝ} (hz : ‖z‖ < 1)
       eulerIntegral_pfaff a p.1 p.2 (abs_lt.mp (Real.norm_eq_abs z ▸ hz)).2)
   exact congrFun heq (b, c)
 
+/-- The right side of Pfaff’s transformation, `(1 - z)^(-a) 𝐅(a, b; c; z / (z - 1))`, is analytic
+on the half-plane `re z < 1/2`, which `z ↦ z / (z - 1)` maps into the open unit disc. -/
+theorem analyticOnNhd_one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one (a b c : ℂ) :
+    AnalyticOnNhd ℂ (fun z : ℂ => (1 - z) ^ (-a) * regularizedGaussHGFun a b c (z / (z - 1)))
+      {z | z.re < 1 / 2} := by
+  intro z (hz : z.re < 1 / 2)
+  have hne : z - 1 ≠ 0 := fun h => by
+    have := congrArg re h
+    rw [sub_re, one_re, zero_re] at this
+    linarith
+  have hp : 1 - z ∈ slitPlane := .inl (by rw [sub_re, one_re]; linarith)
+  exact ((analyticAt_const.sub analyticAt_id).cpow analyticAt_const hp).mul
+    (analyticAt_const.regularizedGaussHGFun analyticAt_const analyticAt_const
+      (analyticAt_id.div (analyticAt_id.sub analyticAt_const) hne)
+      (norm_div_sub_one_lt_one_of_re_lt_half hz))
+
 /-- Pfaff’s transformation (DLMF 15.8.1) for the regularized Barnes continuation in the
 left half-plane, away from the upper-parameter Gamma poles. -/
 theorem mellinBarnesRegularizedGaussHGFun_eq_pfaff {a b : ℂ} (c : ℂ) {z : ℂ}
@@ -113,16 +139,10 @@ theorem mellinBarnesRegularizedGaussHGFun_eq_pfaff {a b : ℂ} (c : ℂ) {z : �
     fun w hw => analyticAt_const.mellinBarnesRegularizedGaussHGFun
       analyticAt_const analyticAt_const analyticAt_id ha hb (hslit hw)
   have hG : DifferentiableOn ℂ (fun w : ℂ => (1 - w) ^ (-a) *
-      regularizedGaussHGFun a (c - b) c (w / (w - 1))) U := by
-    intro w (hw : w.re < 0)
-    have hne : w ≠ 1 := by rintro rfl; norm_num at hw
-    have hp : 1 - w ∈ slitPlane := .inl (by rw [sub_re, one_re]; linarith)
-    have hnorm := norm_div_sub_one_lt_one_of_re_lt_half (z := w) (by linarith)
-    have hbase : DifferentiableAt ℂ (fun x : ℂ => 1 - x) w := by fun_prop
-    exact (hbase.cpow_const hp).differentiableWithinAt.mul
-      ((analyticAt_const.regularizedGaussHGFun analyticAt_const analyticAt_const
-        (analyticAt_id.div (analyticAt_id.sub analyticAt_const) (sub_ne_zero.mpr hne))
-        hnorm).differentiableAt.differentiableWithinAt)
+      regularizedGaussHGFun a (c - b) c (w / (w - 1))) U :=
+    ((analyticOnNhd_one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one a (c - b) c).mono
+      (show U ⊆ {w | w.re < 1 / 2} from fun w (hw : w.re < 0) => show w.re < 1 / 2 by
+        linarith)).differentiableOn
   refine hF.differentiableOn.eqOn_of_frequently_ofReal_eq hG
     (isOpen_lt continuous_re continuous_const) (convex_halfSpace_re_lt 0).isPreconnected
     (t₀ := (-1 / 2 : ℝ)) (by norm_num [U]) ?_ hz
@@ -130,12 +150,93 @@ theorem mellinBarnesRegularizedGaussHGFun_eq_pfaff {a b : ℂ} (c : ℂ) {z : �
     Ioo_mem_nhds (by norm_num) (by norm_num)
   refine (eventually_nhdsWithin_of_eventually_nhds (hI.mono fun x hx => ?_)).frequently
   have hx₁ : ‖x‖ < 1 := by rw [Real.norm_eq_abs, abs_of_neg hx.2]; linarith [hx.1]
-  have hwC := norm_div_sub_one_lt_one_of_re_lt_half (z := (x : ℂ))
-    (by rw [ofReal_re]; linarith [hx.2])
-  have hw : ‖x / (x - 1)‖ < 1 := by
-    simpa only [← ofReal_one, ← ofReal_sub, ← ofReal_div, norm_real] using hwC
+  have hw := Real.norm_div_sub_one_lt_one_of_lt_half (by linarith [hx.2] : x < 1 / 2)
   rw [← regularizedGaussHGFun_eq_mellinBarnesRegularizedGaussHGFun c ha hb
     (by simpa only [norm_real] using hx₁) (hslit (by rw [ofReal_re]; exact hx.2))]
   exact regularizedGaussHGFun_pfaff a b c hx₁ hw
+
+/-- Pfaff’s transformation (DLMF 15.8.1) for the regularized Gauss series at a complex argument
+of the open unit disc with `re z < 1/2`, where `z / (z - 1)` lies in the disc as well. -/
+theorem regularizedGaussHGFun_pfaff_of_re_lt_half (a b c : ℂ) {z : ℂ} (hz : ‖z‖ < 1)
+    (hre : z.re < 1 / 2) :
+    regularizedGaussHGFun a b c z =
+      (1 - z) ^ (-a) * regularizedGaussHGFun a (c - b) c (z / (z - 1)) := by
+  let Ω : Set ℂ := Metric.ball 0 1 ∩ {w | w.re < 1 / 2}
+  have hΩ : IsOpen Ω := Metric.isOpen_ball.inter (isOpen_lt continuous_re continuous_const)
+  have hconn : IsPreconnected Ω :=
+    ((convex_ball (0 : ℂ) 1).inter (convex_halfSpace_re_lt _)).isPreconnected
+  -- Both sides are holomorphic on `Ω` and agree on the real points of `Ω` near `0`.
+  refine ((analyticOnNhd_regularizedGaussHGFun a b c).mono inter_subset_left).differentiableOn
+    |>.eqOn_of_frequently_ofReal_eq
+      ((analyticOnNhd_one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one a (c - b) c).mono
+        inter_subset_right).differentiableOn
+      hΩ hconn (t₀ := 0) (by norm_num [Ω]) ?_ ⟨mem_ball_zero_iff.mpr hz, hre⟩
+  have hI : ∀ᶠ x : ℝ in 𝓝 0, x ∈ Ioo (-1 / 2 : ℝ) (1 / 2) :=
+    Ioo_mem_nhds (by norm_num) (by norm_num)
+  refine (eventually_nhdsWithin_of_eventually_nhds (hI.mono fun x hx => ?_)).frequently
+  have hx₁ : ‖x‖ < 1 := by
+    rw [Real.norm_eq_abs, abs_lt]
+    constructor <;> linarith [hx.1, hx.2]
+  exact regularizedGaussHGFun_pfaff a b c hx₁ (Real.norm_div_sub_one_lt_one_of_lt_half hx.2)
+
+/-- Near each point `z` of the open unit disc with `re z < 1/2`, the right side of Pfaff’s
+transformation, `(1 - w)^(-a) 𝐅(a, c - b; c; w / (w - 1))`, agrees with `𝐅(a, b; c; w)`. -/
+theorem one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one_eventuallyEq (a b c : ℂ) {z : ℂ}
+    (hz : ‖z‖ < 1) (hre : z.re < 1 / 2) :
+    (fun w : ℂ => (1 - w) ^ (-a) * regularizedGaussHGFun a (c - b) c (w / (w - 1))) =ᶠ[𝓝 z]
+      regularizedGaussHGFun a b c := by
+  filter_upwards [(Metric.isOpen_ball.inter (isOpen_lt continuous_re continuous_const)).mem_nhds
+    (show z ∈ Metric.ball 0 1 ∩ {w : ℂ | w.re < 1 / 2} from ⟨mem_ball_zero_iff.mpr hz, hre⟩)]
+    with w hw
+  exact (regularizedGaussHGFun_pfaff_of_re_lt_half a b c (mem_ball_zero_iff.mp hw.1) hw.2).symm
+
+/-- The two forms of Pfaff’s transformation agree on the half-plane `re z < 1/2`:
+`(1 - z)^(-a) 𝐅(a, c - b; c; z / (z - 1)) = (1 - z)^(-b) 𝐅(b, c - a; c; z / (z - 1))`.
+Both continue `𝐅(a, b; c; z)`, which is symmetric in `a` and `b`, from the unit disc. -/
+theorem one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one_comm (a b c : ℂ) {z : ℂ}
+    (hz : z.re < 1 / 2) :
+    (1 - z) ^ (-a) * regularizedGaussHGFun a (c - b) c (z / (z - 1)) =
+      (1 - z) ^ (-b) * regularizedGaussHGFun b (c - a) c (z / (z - 1)) := by
+  refine (analyticOnNhd_one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one a (c - b) c)
+    |>.eqOn_of_preconnected_of_eventuallyEq
+      (analyticOnNhd_one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one b (c - a) c)
+      (convex_halfSpace_re_lt _).isPreconnected (z₀ := 0) (by norm_num) ?_ hz
+  filter_upwards [one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one_eventuallyEq a b c
+      (z := 0) (by norm_num) (by norm_num),
+    one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one_eventuallyEq b a c
+      (z := 0) (by norm_num) (by norm_num)] with w hab hba
+  rw [hab, hba, regularizedGaussHGFun_symm]
+
+/-- **Gauss’s hypergeometric equation** (DLMF 15.10.1) for the continuation given by Pfaff’s
+transformation: on the half-plane `re z < 1/2`, `w(z) = (1 - z)^(-a) 𝐅(a, c - b; c; z / (z - 1))`
+satisfies `z (1 - z) w''(z) + (c - (a + b + 1) z) w'(z) - a b w(z) = 0`, for all complex `a`, `b`,
+`c`. -/
+theorem one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one_ode (a b c : ℂ) {z : ℂ}
+    (hz : z.re < 1 / 2) :
+    z * (1 - z) * deriv^[2]
+        (fun w : ℂ => (1 - w) ^ (-a) * regularizedGaussHGFun a (c - b) c (w / (w - 1))) z +
+      (c - (a + b + 1) * z) *
+        deriv (fun w : ℂ => (1 - w) ^ (-a) * regularizedGaussHGFun a (c - b) c (w / (w - 1))) z -
+      a * b * ((1 - z) ^ (-a) * regularizedGaussHGFun a (c - b) c (z / (z - 1))) = 0 := by
+  set U := fun w : ℂ => (1 - w) ^ (-a) * regularizedGaussHGFun a (c - b) c (w / (w - 1))
+  have hU := analyticOnNhd_one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one a (c - b) c
+  -- The left side is holomorphic on the half-plane, and vanishes near `0`, where `U` is the
+  -- Gauss series.
+  have hE : AnalyticOnNhd ℂ (fun w => w * (1 - w) * deriv^[2] U w +
+      (c - (a + b + 1) * w) * deriv U w - a * b * U w) {w | w.re < 1 / 2} :=
+    ((analyticOnNhd_id.mul (analyticOnNhd_const.sub analyticOnNhd_id)).mul
+      (hU.iterated_deriv 2)).add ((analyticOnNhd_const.sub
+        (analyticOnNhd_const.mul analyticOnNhd_id)).mul hU.deriv) |>.sub
+      (analyticOnNhd_const.mul hU)
+  refine hE.eqOn_zero_of_preconnected_of_eventuallyEq_zero
+    (convex_halfSpace_re_lt _).isPreconnected (z₀ := 0) (by norm_num) ?_ hz
+  filter_upwards [(one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one_eventuallyEq a b c
+      (z := 0) (by norm_num) (by norm_num)).eventuallyEq_nhds,
+    Metric.ball_mem_nhds (0 : ℂ) one_pos] with w (hev : U =ᶠ[𝓝 w] _) hw
+  have h2 : deriv^[2] U w = deriv^[2] (regularizedGaussHGFun a b c) w := by
+    simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id]
+    exact hev.deriv.deriv_eq
+  simpa only [Pi.zero_apply, h2, hev.deriv_eq, hev.eq_of_nhds] using
+    regularizedGaussHGFun_ode a b c (mem_ball_zero_iff.mp hw)
 
 end Complex
