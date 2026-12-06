@@ -122,6 +122,31 @@ private theorem remainder_le {n c₁ c₂ K S p q y₁ y₂ y₃ y₄ y₅ : ℝ
     positivity
   linarith
 
+/-- The bounds shared by the two remainders on the terms that involve neither `P` nor `ρ`, for
+`|∇P| ≤ c₁` and `|∇*∇P| ≤ c₂`: `σ` is the component whose projected derivative `∇ᴾσ` enters the
+remainder, and `τ` the other one. -/
+private theorem norm_remainder_terms_le (x : M) (σ τ : Π x : M, V x)
+    (hP₁ : ‖cov.hom cov P x‖ ≤ c₁) (hP₂ : ‖(cov.hom cov).roughLaplacian covT P x‖ ≤ c₂) :
+    letI b := stdOrthonormalBasis ℝ (TangentSpace I x)
+    ‖(cov.hom cov).roughLaplacian covT P x (σ x)‖ ≤ c₂ * ‖σ x‖ ∧
+      ‖∑ i, cov.hom cov P x (b i) (cov.projected P σ x (b i))‖ ≤
+        finrank ℝ E * (c₁ * √((cov.projected P).innerCovariantDerivative σ σ x)) ∧
+      ‖∑ i, cov.hom cov P x (b i) (cov.hom cov P x (b i) (σ x))‖ ≤
+        finrank ℝ E * (c₁ * (c₁ * ‖σ x‖)) ∧
+      ‖∑ i, cov.hom cov P x (b i) (cov.hom cov P x (b i) (τ x))‖ ≤
+        finrank ℝ E * (c₁ * (c₁ * ‖τ x‖)) := by
+  set b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  have hn : (Fintype.card (Fin (finrank ℝ (TangentSpace I x))) : ℝ) = finrank ℝ E := by
+    rw [Fintype.card_fin, TauCeti.finrank_tangentSpace]
+  have hh (v : V x) (i) : ‖cov.hom cov P x (b i) v‖ ≤ c₁ * ‖v‖ :=
+    (norm_hom_apply_apply_le x b i v).trans (by gcongr)
+  have h₁ := norm_sum_hom_apply_le x b hP₁ fun i ↦
+    (cov.projected P).norm_apply_orthonormalBasis_le_sqrt_innerCovariantDerivative σ x b i
+  have h₂ := norm_sum_hom_apply_le x b hP₁ fun i ↦ hh (σ x) i
+  have h₃ := norm_sum_hom_apply_le x b hP₁ fun i ↦ hh (τ x) i
+  rw [hn] at h₁ h₂ h₃
+  exact ⟨(ContinuousLinearMap.le_opNorm _ _).trans (by gcongr), h₁, h₂, h₃⟩
+
 variable (hP : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] F)) ∞
     (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)))
   (hPadj : ∀ x u v, ⟪P x u, v⟫ = ⟪u, P x v⟫) (hPP : ∀ x u, P x (P x u) = P x u)
@@ -218,22 +243,12 @@ theorem norm_roughLaplacian_projected_sub_smul_le_canonical (x : M) :
   have hp : (P x : V x →ₗ[ℝ] V x).IsSymmetricProjection := ⟨LinearMap.ext (hPP x), hPadj x⟩
   have hc₁ : 0 ≤ c₁ := (ContinuousLinearMap.opNorm_nonneg _).trans (hP₁ x)
   have hc₂ : 0 ≤ c₂ := (ContinuousLinearMap.opNorm_nonneg _).trans (hP₂ x)
-  have hn : (Fintype.card (Fin (finrank ℝ (TangentSpace I x))) : ℝ) = finrank ℝ E := by
-    rw [Fintype.card_fin, TauCeti.finrank_tangentSpace]
   -- Each term of the remainder is bounded through `|∇P| ≤ c₁`, `|∇*∇P| ≤ c₂` and `|ρ| ≤ K |χ|`.
-  have hh (v : V x) (i) : ‖cov.hom cov P x (b i) v‖ ≤ c₁ * ‖v‖ :=
-    (norm_hom_apply_apply_le x b i v).trans (by gcongr; exact hP₁ x)
-  have h₁ := norm_sum_hom_apply_le x b (hP₁ x) fun i ↦
-    (cov.projected P).norm_apply_orthonormalBasis_le_sqrt_innerCovariantDerivative β x b i
-  have h₂ := norm_sum_hom_apply_le x b (hP₁ x) fun i ↦ hh (β x) i
-  have h₃ := norm_sum_hom_apply_le x b (hP₁ x) fun i ↦ hh (φ x) i
-  rw [hn] at h₁ h₂ h₃
+  obtain ⟨h₄, h₁, h₂, h₃⟩ := norm_remainder_terms_le covT x β φ (hP₁ x) (hP₂ x)
   have h₃' : ‖∑ i, P x (cov.hom cov P x (b i) (cov.hom cov P x (b i) (φ x)))‖ ≤
       finrank ℝ E * (c₁ * (c₁ * ‖φ x‖)) := by
     rw [← map_sum]
     exact (hp.norm_apply_le _).trans h₃
-  have h₄ : ‖(cov.hom cov).roughLaplacian covT P x (β x)‖ ≤ c₂ * ‖β x‖ :=
-    (ContinuousLinearMap.le_opNorm _ _).trans (by gcongr; exact hP₂ x)
   have h₅ : ‖P x (ρ x)‖ ≤ K * (‖φ x‖ + ‖β x‖) :=
     (hp.norm_apply_le _).trans ((hρ x).trans (mul_le_mul_of_nonneg_left (norm_add_le _ _) hK))
   rw [roughLaplacian_projected_sub_smul_eq covT hP hPadj hPP hφ hβ hPφ hPβ heq]
@@ -258,23 +273,13 @@ theorem norm_roughLaplacian_projected_add_smul_le_complement (x : M) :
   have hp : (P x : V x →ₗ[ℝ] V x).IsSymmetricProjection := ⟨LinearMap.ext (hPP x), hPadj x⟩
   have hc₁ : 0 ≤ c₁ := (ContinuousLinearMap.opNorm_nonneg _).trans (hP₁ x)
   have hc₂ : 0 ≤ c₂ := (ContinuousLinearMap.opNorm_nonneg _).trans (hP₂ x)
-  have hn : (Fintype.card (Fin (finrank ℝ (TangentSpace I x))) : ℝ) = finrank ℝ E := by
-    rw [Fintype.card_fin, TauCeti.finrank_tangentSpace]
   -- Each term of the remainder is bounded through `|∇P| ≤ c₁`, `|∇*∇P| ≤ c₂` and `|ρ| ≤ K |χ|`.
-  have hh (v : V x) (i) : ‖cov.hom cov P x (b i) v‖ ≤ c₁ * ‖v‖ :=
-    (norm_hom_apply_apply_le x b i v).trans (by gcongr; exact hP₁ x)
-  have h₁ := norm_sum_hom_apply_le x b (hP₁ x) fun i ↦
-    (cov.projected P).norm_apply_orthonormalBasis_le_sqrt_innerCovariantDerivative φ x b i
-  have h₂ := norm_sum_hom_apply_le x b (hP₁ x) fun i ↦ hh (φ x) i
-  have h₃ := norm_sum_hom_apply_le x b (hP₁ x) fun i ↦ hh (β x) i
-  rw [hn] at h₁ h₂ h₃
+  obtain ⟨h₄, h₁, h₂, h₃⟩ := norm_remainder_terms_le covT x φ β (hP₁ x) (hP₂ x)
   have h₃' : ‖∑ i, (cov.hom cov P x (b i) (cov.hom cov P x (b i) (β x)) -
       P x (cov.hom cov P x (b i) (cov.hom cov P x (b i) (β x))))‖ ≤
       finrank ℝ E * (c₁ * (c₁ * ‖β x‖)) := by
     rw [Finset.sum_sub_distrib, ← map_sum]
     exact (hp.norm_sub_apply_le _).trans h₃
-  have h₄ : ‖(cov.hom cov).roughLaplacian covT P x (φ x)‖ ≤ c₂ * ‖φ x‖ :=
-    (ContinuousLinearMap.le_opNorm _ _).trans (by gcongr; exact hP₂ x)
   have h₅ : ‖ρ x - P x (ρ x)‖ ≤ K * (‖β x‖ + ‖φ x‖) :=
     (hp.norm_sub_apply_le _).trans ((hρ x).trans
       (mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans_eq (add_comm _ _)) hK))

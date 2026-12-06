@@ -135,21 +135,6 @@ theorem projected_apply (σ : Π x : M, V x) (x : M) (v : TangentSpace I x) :
   rw [projected, addOneForm_apply, add_apply, projectedForm_apply]
   abel
 
-/-- The covariant derivative of the complementary field `1 - P` is `-∇P`. -/
-private theorem hom_one_sub (x : M) : cov.hom cov (1 - P) x = -cov.hom cov P x := by
-  have h1 : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y
-      ((1 : Π x : M, V x →L[ℝ] V x) y)) x :=
-    (TauCeti.contMDiff_id_endomorphism (n := ∞)).mdifferentiableAt (by simp)
-  by_cases hP : MDiffAt
-      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)) x
-  · rw [(cov.hom cov).isCovariantDerivativeOnUniv.sub h1 hP, Pi.one_def,
-      show cov.hom cov (fun _ ↦ 1) x = 0 from hom_id cov x, zero_sub]
-  · have hQ : ¬ MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y
-        ((1 - P) y)) x := fun hQ ↦ hP (by
-      simpa using mdifferentiableAt_sub_section h1 hQ)
-    rw [hom_eq_zero_of_not_mdifferentiableAt cov cov hP,
-      hom_eq_zero_of_not_mdifferentiableAt cov cov hQ, neg_zero]
-
 /-- The projected connections of `P` and of the complementary field `1 - P` agree. -/
 theorem projected_one_sub : cov.projected (1 - P) = cov.projected P := by
   rw [projected, projected]
