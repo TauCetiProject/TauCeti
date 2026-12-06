@@ -52,9 +52,31 @@ theorem minusOrdinal_obj_mixed_comp (p : minus ⟶ plus) (r : plus ⟶ minus) :
   rw [minusOrdinal_obj, swapPath_comp]
   -- Exchanging the named endpoints exposes the positive mixed composite.
   erw [plusOrdinal_obj_mixed_comp, topOrdinal_obj_swapPath]
-  -- Taking the left adjoint of the top ordinal recovers the bottom ordinal
-  -- of the exchanged path, with the same underlying vertices.
-  rfl
+  rw [topPreservingOpToBotPreserving_obj_topOrdinal_obj]
+
+/-- Postcomposition by a mixed path into the negative hom-category agrees
+with the opposite endpoint-gluing action after finite-order adjoint duality. -/
+theorem postcomp_comp_minusOrdinal_mixed (r : plus ⟶ minus) :
+    postcomp minus r ⋙ minusOrdinal =
+      topOrdinal ⋙ topPreservingOpToBotPreserving.rightOp ⋙
+        (((Functor.const BotPreserving).obj
+          (botPreservingToTopPreservingOp.obj (botOrdinal.obj r)).unop).prod' (𝟭 _) ⋙
+            EndpointGluing.functor ⋙ AugmentedSimplexCategory.inclusion).op := by
+  -- Unfold the negative interpretation and associate at the cell-reversal functor;
+  -- the swapped endpoint wrappers prevent rewriting with Functor.assoc directly.
+  change (postcomp minus r ⋙ dualHom minus minus) ⋙ plusOrdinal.op = _
+  rw [postcomp_comp_dualHom (a := minus) r]
+  -- Opposite preserves functor composition definitionally.
+  change dualHom minus plus ⋙ (postcomp plus (swapPath r) ⋙ plusOrdinal).op = _
+  -- Reduce swap plus and swap minus to match the positive mixed hom-categories.
+  erw [postcomp_comp_plusOrdinal_mixed (swapPath r)]
+  rw [topOrdinal_obj_swapPath]
+  -- Regroup the opposite composite at botOrdinal to use the duality identity.
+  change (dualHom minus plus ⋙ botOrdinal.op) ⋙
+    (((Functor.const BotPreserving).obj
+      (botPreservingToTopPreservingOp.obj (botOrdinal.obj r)).unop).prod' (𝟭 _) ⋙
+        EndpointGluing.functor ⋙ AugmentedSimplexCategory.inclusion).op = _
+  rw [← topOrdinal_comp_topPreservingOpToBotPreserving, Functor.assoc]
 
 /-- Right whiskering a top-preserving mixed cell by a positive-to-negative
 path glues its left adjoint to the fixed dual top ordinal, then takes opposites. -/
@@ -65,35 +87,7 @@ theorem minusOrdinal_map_whiskerRight_mixed {p q : minus ⟶ plus}
         (AugmentedSimplexCategory.inclusion.map (EndpointGluing.functor.map
           (𝟙 (botPreservingToTopPreservingOp.obj (botOrdinal.obj r)).unop,
             topPreservingOpToBotPreserving.map (topOrdinal.map α).op))).op ≫
-          eqToHom (minusOrdinal_obj_mixed_comp q r).symm := by
-  apply Quiver.Hom.unop_inj
-  simp only [unop_comp, eqToHom_unop, Quiver.Hom.unop_op, minusOrdinal_map]
-  rw [dualCell_whiskerRight]
-  -- The exchanged endpoints reduce to plus and minus before functoriality applies.
-  erw [Functor.map_comp, Functor.map_comp, eqToHom_map, eqToHom_map,
-    plusOrdinal_map_whiskerRight_mixed]
-  apply eq_of_heq
-  -- The gluing maps agree; only their equality-transport boundaries differ.
-  simp only [Category.assoc]
-  erw [eqToHom_comp_heq_iff, comp_eqToHom_heq_iff,
-    eqToHom_comp_heq_iff, comp_eqToHom_heq_iff, heq_eqToHom_comp_iff,
-    heq_comp_eqToHom_iff]
-  rw [topPreservingOpToBotPreserving_map_topOrdinal_map]
-  exact congr_arg_heq
-    (fun X : TopPreserving ↦ AugmentedSimplexCategory.inclusion.map
-      (EndpointGluing.functor.map (𝟙 X ×ₘ botOrdinal.map (dualCell α))))
-    (topOrdinal_obj_swapPath r)
-
-/-- Postcomposition by a mixed path into the negative hom-category agrees
-with the opposite endpoint-gluing action after finite-order adjoint duality. -/
-theorem postcomp_comp_minusOrdinal_mixed (r : plus ⟶ minus) :
-    postcomp minus r ⋙ minusOrdinal =
-      topOrdinal ⋙ topPreservingOpToBotPreserving.rightOp ⋙
-        (((Functor.const BotPreserving).obj
-          (botPreservingToTopPreservingOp.obj (botOrdinal.obj r)).unop).prod' (𝟭 _) ⋙
-            EndpointGluing.functor ⋙ AugmentedSimplexCategory.inclusion).op := by
-  refine CategoryTheory.Functor.ext (fun p ↦ minusOrdinal_obj_mixed_comp p r) ?_
-  intro p q α
-  exact minusOrdinal_map_whiskerRight_mixed α r
+          eqToHom (minusOrdinal_obj_mixed_comp q r).symm :=
+  Functor.congr_hom (postcomp_comp_minusOrdinal_mixed r) α
 
 end TauCeti.WalkingAdjunction
