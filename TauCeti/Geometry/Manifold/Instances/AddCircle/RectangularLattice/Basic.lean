@@ -41,6 +41,8 @@ are local diffeomorphisms; along them the isomorphism is the real-linear identif
 * `TauCeti.rectangularLatticeQuotientAddEquiv_mk`,
   `TauCeti.rectangularLatticeQuotientAddEquiv_symm_mk`: the isomorphism and its inverse on
   representatives.
+* `TauCeti.hasMFDerivAt_rectangularLatticeQuotientAddEquiv`: its derivative at every point is
+  `z ↦ (Re z, Im z)`.
 
 ## References
 
@@ -226,5 +228,27 @@ theorem coe_rectangularLatticeQuotientDiffeomorph_symm (n : ℕ∞ω) :
     ⇑(rectangularLatticeQuotientDiffeomorph p q n).symm =
       (rectangularLatticeQuotientAddEquiv p q).symm :=
   (rfl)
+
+/-- **The derivative of `ℂ ⧸ (pℤ + qiℤ) ≃ ℝ / pℤ × ℝ / qℤ`.** Read in the charts of the quotient
+and of the product of circles, whose tangent spaces are `ℂ` and `ℝ × ℝ`, the isomorphism
+`[z] ↦ ([Re z], [Im z])` has derivative the identification `z ↦ (Re z, Im z)` at every point. -/
+theorem hasMFDerivAt_rectangularLatticeQuotientAddEquiv (z : ℂ) :
+    HasMFDerivAt 𝓘(ℝ, ℂ) (𝓘(ℝ).prod 𝓘(ℝ)) (rectangularLatticeQuotientAddEquiv p q)
+      (z : ℂ ⧸ rectangularLattice p q) (Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ) := by
+  have hΦ := ((rectangularLatticeQuotientDiffeomorph p q 1).mdifferentiable one_ne_zero
+    (z : ℂ ⧸ rectangularLattice p q)).hasMFDerivAt
+  rw [coe_rectangularLatticeQuotientDiffeomorph] at hΦ
+  -- Along the covering map `ℂ → ℂ ⧸ Λ`, whose derivative is the identity, the isomorphism is the
+  -- composite of `z ↦ (Re z, Im z)` with the covering map of the torus, whose derivative is the
+  -- identity as well.
+  have h₁ := hΦ.comp z ((rectangularLattice p q).hasMFDerivAt_quotientMk (𝕜 := ℝ) z)
+  rw [rectangularLatticeQuotientAddEquiv_comp_mk] at h₁
+  have h₂ := (AddCircle.hasMFDerivAt_prodMap_coe p q (Complex.equivRealProdCLM z)).comp z
+    (Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ).hasMFDerivAt
+  have hd : mfderiv 𝓘(ℝ, ℂ) (𝓘(ℝ).prod 𝓘(ℝ)) (rectangularLatticeQuotientAddEquiv p q)
+      (z : ℂ ⧸ rectangularLattice p q) = (Complex.equivRealProdCLM : ℂ →L[ℝ] ℝ × ℝ) := by
+    ext v
+    exact congr($(h₁.mfderiv.symm.trans h₂.mfderiv) v)
+  rwa [hd] at hΦ
 
 end TauCeti

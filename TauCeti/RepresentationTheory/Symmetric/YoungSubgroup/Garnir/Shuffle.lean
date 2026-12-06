@@ -20,6 +20,10 @@ the algebraic shuffle sum, with no repeated internal belt permutations.
 The inverse in the transport is essential: the algebraic sum uses representatives for right
 cosets of the row subgroup, whereas the relabeling action on tableaux uses left cosets.
 
+For every cell `(i, j)`, the Young conjugator of `t` factors as `r₀ y⁻¹` with `y` a minimal row
+shuffle of the row-reading Garnir belt and `r₀` minimal for the belt parabolic subgroup. This is
+the factorization along which the Hecke Garnir relation straightens a Dipper–James vector.
+
 ## References
 
 * G. E. Murphy, *The representations of Hecke algebras of type A*, J. Algebra 173 (1995),
@@ -36,32 +40,20 @@ open YoungTableau StandardYoungTableau
 
 variable {μ : YoungDiagram}
 
-private theorem rowYoungConjugator_conj_inv_smul (t : RowStandardTableau μ)
-    (w : Equiv.Perm (Fin μ.card)) :
-    (rowYoungConjugator t.toTableau * w⁻¹ * (rowYoungConjugator t.toTableau)⁻¹) • t =
-      (rowYoungConjugator t.toTableau * w⁻¹) • rowSuperstandard μ := by
-  calc
-    _ = (rowYoungConjugator t.toTableau * w⁻¹ *
-        (rowYoungConjugator t.toTableau)⁻¹) •
-        (rowYoungConjugator t.toTableau • rowSuperstandard μ) :=
-      congrArg _ t.rowYoungConjugator_smul_rowSuperstandard.symm
-    _ = _ := by simp only [← mul_smul, inv_mul_cancel_right]
-
-private theorem rowGarnir_conj_inv_fix (t : RowStandardTableau μ) {i j : ℕ}
-    (hc : (i + 1, j) ∈ μ) {w : Equiv.Perm (Fin μ.card)}
-    (hw : w ∈ (permCoxeterSystem μ.card).parabolic (rowGarnirParabolicSet μ i j))
-    (k : Fin μ.card) (hk : k ∉ t.toTableau.rowGarnirBelt i j) :
-    (rowYoungConjugator t.toTableau * w⁻¹ * (rowYoungConjugator t.toTableau)⁻¹) k = k := by
-  have hmem : k ∈ t.toTableau.rowGarnirBelt i j ↔
-      (rowYoungConjugator t.toTableau)⁻¹ k ∈
-        (StandardYoungTableau.rowSuperstandard μ).toTableau.rowGarnirBelt i j := by
-    conv_lhs => rw [← relabel_rowYoungConjugator_rowSuperstandard t.toTableau]
-    simp only [mem_rowGarnirBelt, rowIndex_relabel, colIndex_relabel]
-  have hfix := (mem_parabolic_rowGarnirParabolicSet_iff hc w⁻¹).mp (inv_mem hw)
-    ((rowYoungConjugator t.toTableau)⁻¹ k) (fun h => hk (hmem.mpr h))
-  simp only [Equiv.Perm.mul_apply]
-  rw [hfix]
-  exact (rowYoungConjugator t.toTableau).apply_symm_apply k
+/-- The Young conjugator of `t` factors through a minimal row shuffle of any row-reading Garnir
+belt: `d(t) = r₀ y⁻¹`, where `y` is a belt permutation with no left row descent and `r₀ = d(t) y`
+is minimal in its coset of the belt parabolic subgroup. No column inversion is needed. -/
+theorem exists_garnir_shuffle_isMinimalCosetRep_mul (t : RowStandardTableau μ) (i j : ℕ) :
+    ∃ y ∈ (permCoxeterSystem μ.card).parabolic (rowGarnirParabolicSet μ i j),
+      (∀ k ∈ youngParabolicSet (shapePartition μ),
+        ¬ (permCoxeterSystem μ.card).IsLeftDescent y k) ∧
+      (permCoxeterSystem μ.card).IsMinimalCosetRep (rowGarnirParabolicSet μ i j)
+        (rowYoungConjugator t.toTableau * y) := by
+  obtain ⟨y, hyB, hy, hmin⟩ := t.isMinimalCosetRep_rowYoungConjugator
+    |>.exists_isMinimalCosetRep_inv_isMinimalCosetRep_mul _ (rowGarnirParabolicSet μ i j)
+  refine ⟨y, hyB, fun k hk hdesc => ?_, hmin⟩
+  exact (permCoxeterSystem μ.card).isMinimalCosetRep_iff.mp hy k hk
+    ((permCoxeterSystem μ.card).isRightDescent_inv_iff.mpr hdesc)
 
 /-- Every nonidentity minimal shuffle of an inverted Garnir belt strictly decreases the row
 word after transport to the tableau and row sorting. These are precisely the indices of the
@@ -75,10 +67,12 @@ theorem toLex_rowIndex_rowYoungConjugator_smul_inv_lt (t : RowStandardTableau μ
       ¬ (permCoxeterSystem μ.card).IsLeftDescent w k) (hw : w ≠ 1) :
     toLex (rowIndex ((rowYoungConjugator t.toTableau * w⁻¹) • rowSuperstandard μ).toTableau) <
       toLex (rowIndex t.toTableau) := by
-  rw [← t.rowYoungConjugator_conj_inv_smul]
-  exact t.toLex_rowIndex_smul_lt hc hinv (t.rowGarnir_conj_inv_fix hc hwb)
+  rw [← t.rowYoungConjugator_conj_smul]
+  exact t.toLex_rowIndex_smul_lt hc hinv
+    (t.toTableau.rowYoungConjugator_conj_apply_eq_self_of_notMem_rowGarnirBelt hc
+      (inv_mem hwb))
     (fun h => hw ((t.rowYoungConjugator_smul_inv_eq_self_iff hwr).mp
-      ((t.rowYoungConjugator_conj_inv_smul w).symm.trans h)))
+      ((t.rowYoungConjugator_conj_smul _).symm.trans h)))
 
 /-- Row Garnir induction using only the minimal representatives that occur in the parabolic
 shuffle sum. At a column inversion, only its nonidentity shuffles are needed. -/
@@ -95,9 +89,10 @@ theorem garnir_shuffle_induction {P : RowStandardTableau μ → Prop}
     (t : RowStandardTableau μ) : P t := by
   refine garnir_induction hstd (fun t i j hc hinv ih => ?_) t
   refine hstep t i j hc hinv fun w hw hne => ?_
-  rw [← t.rowYoungConjugator_conj_inv_smul]
-  exact ih _ (t.rowGarnir_conj_inv_fix hc w.property)
+  rw [← t.rowYoungConjugator_conj_smul]
+  exact ih _ (t.toTableau.rowYoungConjugator_conj_apply_eq_self_of_notMem_rowGarnirBelt hc
+      (inv_mem w.property))
     (fun h => hne ((t.rowYoungConjugator_smul_inv_eq_self_iff hw).mp
-      ((t.rowYoungConjugator_conj_inv_smul w).symm.trans h)))
+      ((t.rowYoungConjugator_conj_smul _).symm.trans h)))
 
 end TauCeti.RowStandardTableau

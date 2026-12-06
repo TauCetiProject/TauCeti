@@ -58,9 +58,13 @@ These are related to the other differentials as follows.
   the instances `isShortExactDifferential_mapRange_toLaurent_mkQ
   signedInfinityDifferential_mapRange_toLaurent signedPlusDifferential_mk h` and
   `isShortExactDifferential_X_smul_mapRange_constantCoeff
-  (mapRange_constantCoeff_signedMinusDifferential hfin) h` of the results of
-  `TauCeti.LowDimTopology.Heegaard.Flavor.ExactSequence`, which hold for any coefficients. These
-  results also give the transfers of `∂ ∘ ∂ = 0` here.
+  (mapRange_constantCoeff_signedMinusDifferential hfin) h`, and so is
+  `0 → CF̂ → CF⁺ --U--> CF⁺ → 0`: it is `isShortExactDifferential_hatToPlus_X_smul
+  signedInfinityDifferential_mapRange_toLaurent signedPlusDifferential_mk
+  (mapRange_constantCoeff_signedMinusDifferential hfin) h`. These are
+  results of `TauCeti.LowDimTopology.Heegaard.Flavor.ExactSequence`, which hold for any
+  coefficients, and they also give the transfers of `∂ ∘ ∂ = 0` here. The long exact sequences of
+  their homologies are in `TauCeti.LowDimTopology.Heegaard.Flavor.Signed.LongExactSequence`.
 
 As for the signed hat differential, domains are counted in place of holomorphic disks, and no sign
 `ε` for which the signed minus differential squares to zero is constructed here: on a genuine
@@ -92,6 +96,11 @@ of the counts as hypotheses where they need them.
   sequences `0 → CF⁻ → CF^∞ → CF⁺ → 0` and `0 → CF⁻ --U--> CF⁻ → CF̂ → 0` over `ℤ`.
 * `TauCeti.HeegaardRegionSystem.signedInfinityDifferential_comp_self_eq_zero_iff`: `∂ ∘ ∂ = 0` on
   `CF^∞` exactly when it holds on `CF⁻`.
+* `TauCeti.HeegaardRegionSystem.mapRange_linearMap_comp_signedMinusDifferential`,
+  `TauCeti.HeegaardRegionSystem.mkQ_comp_signedInfinityDifferential`,
+  `TauCeti.HeegaardRegionSystem.hatToPlus_comp_signedHatDifferential` and
+  `TauCeti.HeegaardRegionSystem.reduceU_comp_signedMinusDifferential`: the maps of the three short
+  exact sequences are chain maps for the signed differentials.
 
 ## References
 
@@ -430,6 +439,53 @@ theorem signedHatDifferential_comp_self_eq_zero (hfin : ∀ x y, (H.minusDomains
     (mapRange_constantCoeff_signedMinusDifferential hfin) h
 
 end SquareZero
+
+/-! ### The maps of the short exact sequences are chain maps -/
+
+section ChainMaps
+
+variable (H ε χ) in
+/-- The inclusion `CF⁻ → CF^∞` of the chains with polynomial coefficients is a chain map: it
+intertwines the signed minus differential with the signed infinity differential. -/
+theorem mapRange_linearMap_comp_signedMinusDifferential :
+    Finsupp.mapRange.linearMap (Algebra.linearMap ℤ[X] ℤ[T;T⁻¹]) ∘ₗ
+        H.signedMinusDifferential ε χ =
+      (H.signedInfinityDifferential ε χ).restrictScalars ℤ[X] ∘ₗ
+        Finsupp.mapRange.linearMap (Algebra.linearMap ℤ[X] ℤ[T;T⁻¹]) :=
+  mapRange_linearMap_comp signedInfinityDifferential_mapRange_toLaurent
+
+variable (H ε χ) in
+/-- The quotient map `CF^∞ → CF⁺` is a chain map: it intertwines the signed infinity differential
+with the signed plus differential. -/
+theorem mkQ_comp_signedInfinityDifferential :
+    (H.minusLattice ℤ).mkQ ∘ₗ (H.signedInfinityDifferential ε χ).restrictScalars ℤ[X] =
+      H.signedPlusDifferential ε χ ∘ₗ (H.minusLattice ℤ).mkQ :=
+  mkQ_comp signedPlusDifferential_mk
+
+/-- When the signed minus differential squares to zero, so does the signed infinity differential
+viewed as a `ℤ[X]`-linear map. -/
+theorem restrictScalars_signedInfinityDifferential_comp_self_eq_zero
+    (h : H.signedMinusDifferential ε χ ∘ₗ H.signedMinusDifferential ε χ = 0) :
+    (H.signedInfinityDifferential ε χ).restrictScalars ℤ[X] ∘ₗ
+        (H.signedInfinityDifferential ε χ).restrictScalars ℤ[X] = 0 :=
+  restrictScalars_comp_self_eq_zero_of_apply_mapRange_toLaurent
+    signedInfinityDifferential_mapRange_toLaurent h
+
+/-- The inclusion of `CF̂` into `CF⁺` is a chain map for the signed differentials, as a composition
+of `ℤ`-linear maps. -/
+theorem hatToPlus_comp_signedHatDifferential (hfin : ∀ x y, (H.minusDomains χ x y).Finite) :
+    H.hatToPlus ∘ₗ H.signedHatDifferential ε χ =
+      (H.signedPlusDifferential ε χ).restrictScalars ℤ ∘ₗ H.hatToPlus :=
+  hatToPlus_comp signedInfinityDifferential_mapRange_toLaurent signedPlusDifferential_mk
+    (mapRange_constantCoeff_signedMinusDifferential hfin)
+
+/-- Setting `U = 0` is a chain map from `CF⁻` to `CF̂` for the signed differentials when the counts
+are finite, as a composition of semilinear maps. -/
+theorem reduceU_comp_signedMinusDifferential (hfin : ∀ x y, (H.minusDomains χ x y).Finite) :
+    H.reduceU ∘ₛₗ H.signedMinusDifferential ε χ = H.signedHatDifferential ε χ ∘ₛₗ H.reduceU :=
+  reduceU_comp (mapRange_constantCoeff_signedMinusDifferential hfin)
+
+end ChainMaps
 
 end HeegaardRegionSystem
 
