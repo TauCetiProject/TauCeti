@@ -55,7 +55,8 @@ Landherr's theorem for hermitian forms over `K`
 
 ## Provenance
 
-The second statement follows `New.exists_sq_add_sq_quadraticAlgebra` in grh-lean
+`NumberField.IsCMField.exists_sq_add_sq_add_mul_eq_of_isPrimitiveRoot` follows
+`New.exists_sq_add_sq_quadraticAlgebra` in grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `src/Lib/Adelic/Landherr.lean`, where the units are prescribed at places of `K` and the conclusion
 is a norm from a quadratic algebra over `F[X] / (X² - (q p - B²))`; here the units are prescribed at
