@@ -381,6 +381,8 @@ theorem mem_orthogonalComplement_map_iff (f : Isometry A B) {H : AddSubgroup A} 
   have h := f.toFiniteBilinearModule.map_orthogonalComplement (H := H)
   rw [toFiniteBilinearModule_toAddEquiv] at h
   rw [← h]
+  -- In the mapped subgroup, the coercion of `f.toAddEquiv` unfolds to its `toAddMonoidHom`,
+  -- which is the homomorphism in `AddSubgroup.mem_map_equiv`.
   exact AddSubgroup.mem_map_equiv (f := f.toAddEquiv)
     (K := A.toFiniteBilinearModule.orthogonalComplement H) (x := y)
 
