@@ -12,8 +12,8 @@ import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import TauCeti.Analysis.Sobolev.Trace.Continuous
 import TauCeti.Analysis.Sobolev.Trace.IntegrationByParts
 import TauCeti.Analysis.Sobolev.W1p.AddHaar
-import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Analysis.Sobolev.W1p.Extension
+import TauCeti.Analysis.Sobolev.W1p.Localization
 import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
@@ -143,107 +143,51 @@ private theorem eq_zero_of_halfSpace_continuous {E' : Type*} [MeasurableSpace E'
 variable {E : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [BorelSpace E]
 
-omit [MeasurableSpace E] [FiniteDimensional ℝ E] [BorelSpace E] in
-/-- Rigid change of coordinates sending `(t, z')` to `y + (t • e + z')`, so `x₁ = ⟪e, g x - y⟫`. -/
-private def flatBoundaryEquiv (y e : E) (he : ‖e‖ = 1) :
-    WithLp 2 (ℝ × (ℝ ∙ e)ᗮ) ≃ᵃⁱ[ℝ] E :=
-  (lineOrthogonalIsometry e he).toAffineIsometryEquiv.trans (AffineIsometryEquiv.constVAdd ℝ E y)
-
-omit [MeasurableSpace E] [FiniteDimensional ℝ E] [BorelSpace E] in
-private theorem flatBoundaryEquiv_apply (y e : E) (he : ‖e‖ = 1)
-    (x : WithLp 2 (ℝ × (ℝ ∙ e)ᗮ)) :
-    flatBoundaryEquiv y e he x = y + lineOrthogonalIsometry e he x :=
-  rfl
-
-omit [MeasurableSpace E] [FiniteDimensional ℝ E] [BorelSpace E] in
-private theorem flatBoundaryEquiv_zero (y e : E) (he : ‖e‖ = 1) :
-    flatBoundaryEquiv y e he 0 = y := by
-  simp [flatBoundaryEquiv]
-
-omit [MeasurableSpace E] [FiniteDimensional ℝ E] [BorelSpace E] in
-private theorem inner_flatBoundaryEquiv_sub (y e : E) (he : ‖e‖ = 1)
-    (x : WithLp 2 (ℝ × (ℝ ∙ e)ᗮ)) :
-    ⟪e, flatBoundaryEquiv y e he x - y⟫_ℝ = x.fst := by
-  rw [flatBoundaryEquiv_apply, add_sub_cancel_left]
-  calc
-    ⟪e, lineOrthogonalIsometry e he x⟫_ℝ
-        = ((lineOrthogonalIsometry e he).symm (lineOrthogonalIsometry e he x)).fst :=
-          (lineOrthogonalIsometry_symm_fst e he _).symm
-    _ = x.fst := by simp
-
-/-- Cut off `u₁ ∈ W^{1,1}(B(y, δ))` by `χ` and extend by zero to `⊤`. -/
-private def flatBoundaryCutExt {y : E} {δ : ℝ}
-    (u₁ : W1p volume ⟨ball y δ, isOpen_ball⟩ 1)
-    {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ) {M : ℝ} (hM0 : 0 ≤ M) (hχM : ∀ z, |χ z| ≤ M)
-    (hgradM : ∀ z, ‖∇ χ z‖ ≤ M) (hχc : HasCompactSupport χ) (hχts : tsupport χ ⊆ ball y δ) :
-    W1p volume (⊤ : Opens E) 1 :=
-  (W1p0.extendByZeroL le_top
-    ⟨W1p.contDiffSMul χ hχ hM0 (fun z _ => hχM z) (fun z _ => hgradM z) u₁,
-      W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport ENNReal.one_ne_top
-        hχ hM0 (fun z _ => hχM z) (fun z _ => hgradM z) hχc hχts u₁⟩ :
-    W1p volume ⊤ 1)
-
-private theorem value_flatBoundaryCutExt_ae {y : E} {δ : ℝ}
-    (u₁ : W1p volume ⟨ball y δ, isOpen_ball⟩ 1)
-    {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ) {M : ℝ} (hM0 : 0 ≤ M) (hχM : ∀ z, |χ z| ≤ M)
-    (hgradM : ∀ z, ‖∇ χ z‖ ≤ M) (hχc : HasCompactSupport χ) (hχts : tsupport χ ⊆ ball y δ) :
-    ∀ᵐ z ∂(volume : Measure E),
-      W1p.value (flatBoundaryCutExt u₁ hχ hM0 hχM hgradM hχc hχts) z =
-        (ball y δ).indicator (fun z => χ z * W1p.value u₁ z) z := by
-  have hB_ae : ∀ᵐ z ∂(volume : Measure E),
-      z ∈ ball y δ →
-        W1p.value (W1p.contDiffSMul χ hχ hM0 (fun z _ => hχM z) (fun z _ => hgradM z) u₁) z =
-          χ z * W1p.value u₁ z :=
-    (ae_restrict_iff' isOpen_ball.measurableSet).1 (W1p.value_contDiffSMul_ae hχ hM0 _ _ u₁)
-  have hw_ind := W1p0.value_extendByZeroL_top_ae
-    (⟨W1p.contDiffSMul χ hχ hM0 (fun z _ => hχM z) (fun z _ => hgradM z) u₁,
-      W1p.contDiffSMul_mem_w1p0Submodule_of_hasCompactSupport ENNReal.one_ne_top
-        hχ hM0 (fun z _ => hχM z) (fun z _ => hgradM z) hχc hχts u₁⟩ :
-      W1p0 volume ⟨ball y δ, isOpen_ball⟩ 1)
-  filter_upwards [hw_ind, hB_ae] with z hz hB
-  rw [flatBoundaryCutExt, hz]
-  by_cases hzB : z ∈ ball y δ
-  · rw [indicator_of_mem (by rwa [Opens.coe_mk]), hB hzB, indicator_of_mem hzB]
-  · rw [indicator_of_notMem (by rwa [Opens.coe_mk]), indicator_of_notMem hzB]
-
 /-- Cut off `u₁ ∈ W^{1,1}(B(y, δ))` by `χ`, extend by zero, and pull back to `ℝ × (ℝ ∙ e)ᗮ`. -/
 private def flatBoundaryPullback {y e : E} (he : ‖e‖ = 1) {δ : ℝ}
     (u₁ : W1p volume ⟨ball y δ, isOpen_ball⟩ 1)
     {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ) {M : ℝ} (hM0 : 0 ≤ M) (hχM : ∀ z, |χ z| ≤ M)
-    (hgradM : ∀ z, ‖∇ χ z‖ ≤ M) (hχc : HasCompactSupport χ) (hχts : tsupport χ ⊆ ball y δ) :
+    (hgradM : ∀ z, ‖∇ χ z‖ ≤ M) (hχts : tsupport χ ⊆ ball y δ) :
     W1p volume (⊤ : Opens (WithLp 2 (ℝ × (ℝ ∙ e)ᗮ))) 1 :=
-  W1p.compAffineIsometryEquivL (flatBoundaryEquiv y e he) (U := ⊤) (by simp)
-    (flatBoundaryCutExt u₁ hχ hM0 hχM hgradM hχc hχts)
+  W1p.compAffineIsometryEquivL (lineOrthogonalAffineIsometry y e he) (U := ⊤) (by simp)
+    (W1p.localizeL (le_top : (⟨ball y δ, isOpen_ball⟩ : Opens E) ≤ ⊤) χ hχ hM0
+      (fun z _ => hχM z) (fun z _ => hgradM z) (fun _ hx => hχts hx.2) u₁)
 
 private theorem value_flatBoundaryPullback_ae {y e : E} (he : ‖e‖ = 1) {δ : ℝ}
     (u₁ : W1p volume ⟨ball y δ, isOpen_ball⟩ 1)
     {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ) {M : ℝ} (hM0 : 0 ≤ M) (hχM : ∀ z, |χ z| ≤ M)
-    (hgradM : ∀ z, ‖∇ χ z‖ ≤ M) (hχc : HasCompactSupport χ) (hχts : tsupport χ ⊆ ball y δ) :
+    (hgradM : ∀ z, ‖∇ χ z‖ ≤ M) (hχts : tsupport χ ⊆ ball y δ) :
     ∀ᵐ x ∂(volume : Measure (WithLp 2 (ℝ × (ℝ ∙ e)ᗮ))),
-      W1p.value (flatBoundaryPullback he u₁ hχ hM0 hχM hgradM hχc hχts) x =
-        (ball y δ).indicator (fun z => χ z * W1p.value u₁ z) (flatBoundaryEquiv y e he x) := by
-  have hval : (W1p.value (flatBoundaryPullback he u₁ hχ hM0 hχM hgradM hχc hχts) :
+      W1p.value (flatBoundaryPullback he u₁ hχ hM0 hχM hgradM hχts) x =
+        (ball y δ).indicator (fun z => χ z * W1p.value u₁ z)
+          (lineOrthogonalAffineIsometry y e he x) := by
+  let uLoc := W1p.localizeL (le_top : (⟨ball y δ, isOpen_ball⟩ : Opens E) ≤ ⊤) χ hχ hM0
+    (fun z _ => hχM z) (fun z _ => hgradM z) (fun _ hx => hχts hx.2) u₁
+  have hval : (W1p.value (flatBoundaryPullback he u₁ hχ hM0 hχM hgradM hχts) :
       WithLp 2 (ℝ × (ℝ ∙ e)ᗮ) → ℝ) =ᵐ[volume]
-        fun x => W1p.value (flatBoundaryCutExt u₁ hχ hM0 hχM hgradM hχc hχts)
-          (flatBoundaryEquiv y e he x) := by
-    rw [flatBoundaryPullback]
-    have hcomp := W1p.value_compAffineIsometryEquivL_ae (flatBoundaryEquiv y e he) (U := ⊤)
-      (by simp) (flatBoundaryCutExt u₁ hχ hM0 hχM hgradM hχc hχts)
-    simpa only [Opens.coe_top, Measure.restrict_univ] using hcomp
-  have hcut := (flatBoundaryEquiv y e he).measurePreserving.quasiMeasurePreserving.ae
-    (value_flatBoundaryCutExt_ae u₁ hχ hM0 hχM hgradM hχc hχts)
+        fun x => W1p.value uLoc (lineOrthogonalAffineIsometry y e he x) := by
+    have hcomp := W1p.value_compAffineIsometryEquivL_ae (lineOrthogonalAffineIsometry y e he)
+      (U := ⊤) (by simp) uLoc
+    simpa only [flatBoundaryPullback, Opens.coe_top, Measure.restrict_univ] using hcomp
+  have hloc : (W1p.value uLoc : E → ℝ) =ᵐ[volume]
+      (ball y δ).indicator (fun z => χ z * W1p.value u₁ z) := by
+    simpa only [uLoc, Opens.coe_top, Measure.restrict_univ, Opens.coe_mk, smul_eq_mul] using
+      W1p.value_localizeL_ae (le_top : (⟨ball y δ, isOpen_ball⟩ : Opens E) ≤ ⊤) hχ hM0
+        (fun z _ => hχM z) (fun z _ => hgradM z) (fun _ hx => hχts hx.2) u₁
+  have hcut := (lineOrthogonalAffineIsometry y e he).measurePreserving.quasiMeasurePreserving.ae
+    hloc
   filter_upwards [hval, hcut] with x h1 h2
   exact h1.trans h2
 
 private theorem flatBoundaryPullback_neg_ae {y e : E} (he : ‖e‖ = 1) {δ : ℝ}
     (u₁ : W1p volume ⟨ball y δ, isOpen_ball⟩ 1)
     {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ) {M : ℝ} (hM0 : 0 ≤ M) (hχM : ∀ z, |χ z| ≤ M)
-    (hgradM : ∀ z, ‖∇ χ z‖ ≤ M) (hχc : HasCompactSupport χ) (hχts : tsupport χ ⊆ ball y δ)
+    (hgradM : ∀ z, ‖∇ χ z‖ ≤ M) (hχts : tsupport χ ⊆ ball y δ)
     (hu0 : W1p.value u₁ =ᵐ[volume.restrict (ball y δ ∩ {z | ⟪e, z - y⟫_ℝ < 0})] 0) :
-    W1p.value (flatBoundaryPullback he u₁ hχ hM0 hχM hgradM hχc hχts)
+    W1p.value (flatBoundaryPullback he u₁ hχ hM0 hχM hgradM hχts)
       =ᵐ[volume.restrict {x : WithLp 2 (ℝ × (ℝ ∙ e)ᗮ) | x.fst < 0}] 0 := by
-  let g := flatBoundaryEquiv y e he
-  have hval := value_flatBoundaryPullback_ae he u₁ hχ hM0 hχM hgradM hχc hχts
+  let g := lineOrthogonalAffineIsometry y e he
+  have hval := value_flatBoundaryPullback_ae he u₁ hχ hM0 hχM hgradM hχts
   have hu0_ae : ∀ᵐ z ∂(volume : Measure E),
       z ∈ ball y δ ∩ {z | ⟪e, z - y⟫_ℝ < 0} → W1p.value u₁ z = 0 :=
     (ae_restrict_iff'
@@ -257,7 +201,7 @@ private theorem flatBoundaryPullback_neg_ae {y e : E} (he : ‖e‖ = 1) {δ : �
   by_cases hgB : g x ∈ ball y δ
   · have hinner : ⟪e, g x - y⟫_ℝ < 0 := by
       dsimp only [g]
-      rw [inner_flatBoundaryEquiv_sub]
+      rw [inner_lineOrthogonalAffineIsometry_sub]
       exact hx
     rw [indicator_of_mem hgB, h2 ⟨hgB, hinner⟩, mul_zero, Pi.zero_apply]
   · rw [indicator_of_notMem hgB, Pi.zero_apply]
@@ -265,16 +209,16 @@ private theorem flatBoundaryPullback_neg_ae {y e : E} (he : ‖e‖ = 1) {δ : �
 private theorem flatBoundaryPullback_pos_ae {y e : E} (he : ‖e‖ = 1) {δ : ℝ}
     (u₁ : W1p volume ⟨ball y δ, isOpen_ball⟩ 1)
     {χ f : E → ℝ} (hχ : ContDiff ℝ ∞ χ) {M : ℝ} (hM0 : 0 ≤ M) (hχM : ∀ z, |χ z| ≤ M)
-    (hgradM : ∀ z, ‖∇ χ z‖ ≤ M) (hχc : HasCompactSupport χ) (hχts : tsupport χ ⊆ ball y δ)
+    (hgradM : ∀ z, ‖∇ χ z‖ ≤ M) (hχts : tsupport χ ⊆ ball y δ)
     (huf : W1p.value u₁ =ᵐ[volume.restrict (ball y δ ∩ {z | 0 < ⟪e, z - y⟫_ℝ})] f) :
     W1p.value
         (W1p.restrictL (U := normalHalfSpace 0) le_top
-          (flatBoundaryPullback he u₁ hχ hM0 hχM hgradM hχc hχts))
+          (flatBoundaryPullback he u₁ hχ hM0 hχM hgradM hχts))
       =ᵐ[volume.restrict (normalHalfSpace (E := (ℝ ∙ e)ᗮ) 0)]
-        (fun z => χ z * f z) ∘ flatBoundaryEquiv y e he := by
-  let g := flatBoundaryEquiv y e he
-  let w' := flatBoundaryPullback he u₁ hχ hM0 hχM hgradM hχc hχts
-  have hval := value_flatBoundaryPullback_ae he u₁ hχ hM0 hχM hgradM hχc hχts
+        (fun z => χ z * f z) ∘ lineOrthogonalAffineIsometry y e he := by
+  let g := lineOrthogonalAffineIsometry y e he
+  let w' := flatBoundaryPullback he u₁ hχ hM0 hχM hgradM hχts
+  have hval := value_flatBoundaryPullback_ae he u₁ hχ hM0 hχM hgradM hχts
   have huf_ae : ∀ᵐ z ∂(volume : Measure E),
       z ∈ ball y δ ∩ {z | 0 < ⟪e, z - y⟫_ℝ} → W1p.value u₁ z = f z :=
     (ae_restrict_iff'
@@ -288,7 +232,7 @@ private theorem flatBoundaryPullback_pos_ae {y e : E} (he : ‖e‖ = 1) {δ : �
   by_cases hgB : g x ∈ ball y δ
   · have hinner : 0 < ⟪e, g x - y⟫_ℝ := by
       dsimp only [g]
-      rw [inner_flatBoundaryEquiv_sub]
+      rw [inner_lineOrthogonalAffineIsometry_sub]
       exact (mem_normalHalfSpace 0 x).1 hx
     rw [indicator_of_mem hgB, h2 ⟨hgB, hinner⟩]
   · have hχ0 : χ (g x) = 0 := image_eq_zero_of_notMem_tsupport fun h => hgB (hχts h)
@@ -302,14 +246,14 @@ private theorem eq_zero_of_volume_one {y e : E} (he : ‖e‖ = 1) {δ : ℝ} (h
     (hu0 : W1p.value u₁ =ᵐ[volume.restrict (ball y δ ∩ {z | ⟪e, z - y⟫_ℝ < 0})] 0)
     (huf : W1p.value u₁ =ᵐ[volume.restrict (ball y δ ∩ {z | 0 < ⟪e, z - y⟫_ℝ})] f) :
     f y = 0 := by
-  obtain ⟨χ, M, hχ, -, hχ_one, hχc, hχts, hM0, hχM, hgradM⟩ :=
+  obtain ⟨χ, M, hχ, -, hχ_one, -, hχts, hM0, hχM, hgradM⟩ :=
     (isCompact_singleton (x := y)).exists_contDiff_cutoff_with_bounds isOpen_ball
       (singleton_subset_iff.2 (mem_ball_self hδ))
-  let w' := flatBoundaryPullback he u₁ hχ hM0 hχM hgradM hχc hχts
-  let g := flatBoundaryEquiv y e he
+  let w' := flatBoundaryPullback he u₁ hχ hM0 hχM hgradM hχts
+  let g := lineOrthogonalAffineIsometry y e he
   let gFun : E → ℝ := fun z => χ z * f z
-  have hw_neg := flatBoundaryPullback_neg_ae he u₁ hχ hM0 hχM hgradM hχc hχts hu0
-  have hw_pos := flatBoundaryPullback_pos_ae he u₁ hχ hM0 hχM hgradM hχc hχts huf
+  have hw_neg := flatBoundaryPullback_neg_ae he u₁ hχ hM0 hχM hgradM hχts hu0
+  have hw_pos := flatBoundaryPullback_pos_ae he u₁ hχ hM0 hχM hgradM hχts huf
   have hgFun_cont : ContinuousOn gFun {z | 0 ≤ ⟪e, z - y⟫_ℝ} := by
     have hsmul := (contDiffOn_zero (𝕜 := ℝ)).1 <| contDiffOn_smul_of_tsupport_subset
       ((contDiffOn_zero (𝕜 := ℝ)).2 hχ.continuous.continuousOn)
@@ -317,7 +261,7 @@ private theorem eq_zero_of_volume_one {y e : E} (he : ‖e‖ = 1) {δ : ℝ} (h
     simpa only [smul_eq_mul] using hsmul
   have hgFun : ContinuousOn (gFun ∘ g) {x : WithLp 2 (ℝ × (ℝ ∙ e)ᗮ) | 0 ≤ x.fst} := by
     refine hgFun_cont.comp g.continuous.continuousOn fun x hx => ?_
-    rw [mem_ofPred_eq, inner_flatBoundaryEquiv_sub]
+    rw [mem_ofPred_eq, inner_lineOrthogonalAffineIsometry_sub]
     exact hx
   have h0 := eq_zero_of_halfSpace_continuous w' hw_neg hgFun hw_pos 0
   have hχy : χ y = 1 := interior_subset (hχ_one rfl)
@@ -325,7 +269,7 @@ private theorem eq_zero_of_volume_one {y e : E} (he : ‖e‖ = 1) {δ : ℝ} (h
     have hzero : (WithLp.toLp 2 (0, (0 : (ℝ ∙ e)ᗮ)) : WithLp 2 (ℝ × (ℝ ∙ e)ᗮ)) = 0 := by
       rw [Prod.mk_zero_zero, WithLp.toLp_zero]
     dsimp only [g]
-    rw [hzero, flatBoundaryEquiv_zero]
+    rw [hzero, lineOrthogonalAffineIsometry_zero]
   dsimp only [Function.comp_apply, gFun] at h0
   rw [hg0, hχy, one_mul] at h0
   exact h0

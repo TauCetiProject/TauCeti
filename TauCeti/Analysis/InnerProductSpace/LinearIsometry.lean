@@ -10,6 +10,7 @@ public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import Mathlib.Analysis.Normed.Module.Span
+public import Mathlib.Analysis.Normed.Affine.Isometry
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import TauCeti.Analysis.Normed.Operator.LinearIsometry
 
@@ -47,6 +48,8 @@ diffeomorphisms.
 * `TauCeti.orthogonalLineIsometry` and `TauCeti.orthogonalLineEquiv`: orthogonal line coordinates.
 * `TauCeti.lineOrthogonalIsometry`: isometric orthogonal line coordinates with the factors swapped,
   the scalar line first.
+* `TauCeti.lineOrthogonalAffineIsometry`: affine orthogonal line coordinates centered at a
+  basepoint `y`, sending `(t, z') ↦ y + (t • e + z')`.
 * `TauCeti.prodEuclideanIsometry`: a linear isometry of the `L²` product `ℝ × E` onto the Euclidean
   space of dimension `dim E + 1`.
 * `LinearIsometry.orthogonalLeftInverse`: the contractive left inverse obtained by orthogonal
@@ -487,6 +490,38 @@ theorem lineOrthogonalIsometry_symm_fst (e : E) (he : ‖e‖ = 1) (x : E) :
   generalize (lineOrthogonalIsometry e he).symm x = z
   obtain ⟨⟨t, y⟩⟩ := z
   rw [lineOrthogonalIsometry_apply, add_comm, inner_add_smul e he, WithLp.toLp_fst]
+
+/-- Affine orthogonal line coordinates centered at `y` along a unit vector `e`:
+`(t, z') ↦ y + (t • e + z')`, so the first coordinate is `⟪e, g x - y⟫`. -/
+def lineOrthogonalAffineIsometry (y e : E) (he : ‖e‖ = 1) :
+    WithLp 2 (ℝ × (ℝ ∙ e)ᗮ) ≃ᵃⁱ[ℝ] E :=
+  (lineOrthogonalIsometry e he).toAffineIsometryEquiv.trans (AffineIsometryEquiv.constVAdd ℝ E y)
+
+/-- Evaluating `TauCeti.lineOrthogonalAffineIsometry` translates `TauCeti.lineOrthogonalIsometry`
+by the basepoint `y`. -/
+theorem lineOrthogonalAffineIsometry_apply (y e : E) (he : ‖e‖ = 1)
+    (x : WithLp 2 (ℝ × (ℝ ∙ e)ᗮ)) :
+    lineOrthogonalAffineIsometry y e he x = y + lineOrthogonalIsometry e he x := by
+  simp [lineOrthogonalAffineIsometry]
+
+/-- `TauCeti.lineOrthogonalAffineIsometry` sends `0` to the basepoint `y`. -/
+@[simp]
+theorem lineOrthogonalAffineIsometry_zero (y e : E) (he : ‖e‖ = 1) :
+    lineOrthogonalAffineIsometry y e he 0 = y := by
+  simp [lineOrthogonalAffineIsometry]
+
+/-- The inner product of `e` with `lineOrthogonalAffineIsometry y e he x - y` recovers the
+longitudinal coordinate `x.fst`. -/
+@[simp]
+theorem inner_lineOrthogonalAffineIsometry_sub (y e : E) (he : ‖e‖ = 1)
+    (x : WithLp 2 (ℝ × (ℝ ∙ e)ᗮ)) :
+    ⟪e, lineOrthogonalAffineIsometry y e he x - y⟫ = x.fst := by
+  rw [lineOrthogonalAffineIsometry_apply, add_sub_cancel_left]
+  calc
+    ⟪e, lineOrthogonalIsometry e he x⟫
+        = ((lineOrthogonalIsometry e he).symm (lineOrthogonalIsometry e he x)).fst :=
+          (lineOrthogonalIsometry_symm_fst e he _).symm
+    _ = x.fst := by simp
 
 /-- A unit vector in dimension `n + 1` admits orthogonal coordinates with Euclidean
 transverse factor and with height along the given vector as the last coordinate. -/
