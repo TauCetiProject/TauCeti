@@ -221,8 +221,7 @@ private theorem convex_image_and_isPreconnected_connectedComponentIn (hφ : IsPr
   have hKW : K ⊆ φ ⁻¹' W := connectedComponentIn_subset _ x₀
   have : ConnectedSpace K := isConnected_iff_connectedSpace.mp
     (isConnected_connectedComponentIn_iff.mpr hx₀)
-  have hfW : ∀ k : K, (φ ∘ Subtype.val) k ∈ W := fun k ↦ hKW k.property
-  have hproper := hφ.codRestrict_connectedComponentIn hfW
+  have hproper := hφ.codRestrict_connectedComponentIn W x₀
   -- Convexity charts inside `φ⁻¹(W)` are preconnected, so those meeting `K` lie in `K`.
   have hloc' : ∀ k : K, ∃ U, k ∈ U ∧ IsConvexChart (φ ∘ Subtype.val) U := by
     intro k

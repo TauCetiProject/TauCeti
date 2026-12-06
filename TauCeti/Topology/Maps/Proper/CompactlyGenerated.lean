@@ -47,11 +47,13 @@ open Set in
 /-- A proper map `f` restricted to a connected component `K` of the preimage `f⁻¹(s)` of a set `s`
 is proper as a map into `s`. -/
 theorem IsProperMap.codRestrict_connectedComponentIn {X Y : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] [T2Space Y] {f : X → Y} (hf : IsProperMap f) {s : Set Y}
-    [CompactlyCoherentSpace s] {x₀ : X}
-    (hs : ∀ k : connectedComponentIn (f ⁻¹' s) x₀, (f ∘ Subtype.val) k ∈ s) :
-    IsProperMap (s.codRestrict (f ∘ Subtype.val) hs) := by
+    [TopologicalSpace Y] [T2Space Y] {f : X → Y} (hf : IsProperMap f) (s : Set Y)
+    [CompactlyCoherentSpace s] (x₀ : X) :
+    IsProperMap (s.codRestrict (f ∘ Subtype.val : connectedComponentIn (f ⁻¹' s) x₀ → Y)
+      fun k ↦ connectedComponentIn_subset (f ⁻¹' s) x₀ k.property) := by
   set K := connectedComponentIn (f ⁻¹' s) x₀
+  have hs : ∀ k : K, (f ∘ Subtype.val) k ∈ s :=
+    fun k ↦ connectedComponentIn_subset (f ⁻¹' s) x₀ k.property
   refine isProperMap_iff_isCompact_preimage.mpr ⟨(hf.continuous.comp
     continuous_subtypeVal).codRestrict hs, fun C hC ↦ ?_⟩
   rw [Topology.IsEmbedding.subtypeVal.isCompact_iff]

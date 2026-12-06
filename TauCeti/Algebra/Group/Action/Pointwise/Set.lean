@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Group.Pointwise.Set.Scalar
 /-!
 # Images of saturations under invariant maps
 
-For a group `G` acting on `X`, the saturation of a set `A ⊆ X` is `(univ : Set G) • A`, the union
+For a monoid `G` acting on `X`, the saturation of a set `A ⊆ X` is `(univ : Set G) • A`, the union
 of the orbits of its points. A map that is invariant under the action is constant on orbits, so it
 cannot tell a set from its saturation.
 
@@ -28,7 +28,7 @@ open scoped Pointwise
 namespace Set
 
 /-- The image of the saturation `G • A` under an invariant map is the image of `A`. -/
-theorem image_univ_smul_of_forall_apply_smul_eq {G X Z : Type*} [Group G] [MulAction G X]
+theorem image_univ_smul_of_forall_apply_smul_eq {G X Z : Type*} [Monoid G] [MulAction G X]
     {φ : X → Z} (hφ : ∀ (g : G) x, φ (g • x) = φ x) (A : Set X) :
     φ '' ((univ : Set G) • A) = φ '' A := by
   refine subset_antisymm ?_ (image_mono fun a ha ↦ ⟨1, mem_univ _, a, ha, one_smul G a⟩)
