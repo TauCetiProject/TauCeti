@@ -40,6 +40,9 @@ the determinant formula `ζ(u) = det(1 - u B)⁻¹`.
 * `SimpleGraph.hashimotoMatrix_add_dartSymmMatrix`: `B + J = Tᵀ S` for the dart start, end and
   reversal matrices `S`, `T`, `J`, the form in which Bass's three-term determinant formula
   (`SimpleGraph.bass_determinant_formula_of_add_dartSymmMatrix_eq`) applies to `B`.
+* `SimpleGraph.closedNonBacktrackingCount_pos_iff`: positivity detects a walk at positive lengths
+  when the dart type is finite.
+* `SimpleGraph.IsAcyclic.closedNonBacktrackingCount_eq_zero`: positive counts vanish in a forest.
 * `SimpleGraph.hashimotoMatrix_pow_apply`: the entry `(Bᵏ) a b` is the number of sequences of darts
   `a = d₀, d₁, …, d_k = b` in which each dart ends where the next starts and is not followed by its
   reverse.
@@ -88,6 +91,42 @@ theorem closedNonBacktrackingCount_zero (G : SimpleGraph V) :
         · rfl
         · simp at hp
       right_inv _ := rfl }
+
+/-- At positive lengths the walk count is nonzero exactly when a closed
+non-backtracking walk of that length exists. Finiteness of darts suffices. -/
+theorem closedNonBacktrackingCount_pos_iff (G : SimpleGraph V) [Finite G.Dart]
+    {m : ℕ} (hm : 0 < m) :
+    0 < G.closedNonBacktrackingCount m ↔
+      ∃ (u : V) (p : G.Walk u u), p.length = m ∧ p.IsNonBacktrackingCycle := by
+  let : Finite {l : List G.Dart // l.length = m} := (List.finite_length_eq G.Dart m).to_subtype
+  have hfinite : Finite {c : Σ u : V, G.Walk u u //
+      c.2.length = m ∧ c.2.IsNonBacktrackingCycle} := by
+    refine Finite.of_injective
+      (fun p => (⟨p.val.2.darts, p.val.2.length_darts.trans p.property.1⟩ :
+        {l : List G.Dart // l.length = m})) ?_
+    rintro ⟨⟨u, p⟩, hp⟩ ⟨⟨v, q⟩, hq⟩ he
+    have hd : p.darts = q.darts := congrArg Subtype.val he
+    have hp' : ¬p.Nil := p.not_nil_iff_lt_length.mpr (hp.1.symm ▸ hm)
+    have hq' : ¬q.Nil := q.not_nil_iff_lt_length.mpr (hq.1.symm ▸ hm)
+    have hh : p.firstDart hp' = q.firstDart hq' := by
+      rw [Walk.firstDart_eq_head_darts, Walk.firstDart_eq_head_darts, ← Option.some_inj,
+        ← List.head?_eq_some_head, ← List.head?_eq_some_head, hd]
+    have huv : u = v := by simpa using congrArg (fun d => d.toProd.1) hh
+    subst v
+    exact Subtype.ext (congrArg (Sigma.mk u) (Walk.darts_injective hd))
+  rw [closedNonBacktrackingCount, Nat.card_pos_iff]
+  simp only [nonempty_subtype, Sigma.exists, hfinite, and_true]
+
+/-- Every positive-length count of a forest is zero. -/
+theorem IsAcyclic.closedNonBacktrackingCount_eq_zero {G : SimpleGraph V} (hG : G.IsAcyclic)
+    {m : ℕ} (hm : 0 < m) : G.closedNonBacktrackingCount m = 0 := by
+  have hEmpty : IsEmpty {c : Σ u : V, G.Walk u u // c.2.length = m ∧ c.2.IsNonBacktrackingCycle} :=
+    ⟨by
+      rintro ⟨⟨u, p⟩, hlen, hp⟩
+      have hpath := (hG.isPath_iff_isChain_darts p).mpr (p.isNonBacktrackingCycle_iff.mp hp).1
+      have hnil := Walk.isPath_iff_nil.mp hpath
+      exact (Nat.ne_of_gt hm) (hlen.symm.trans (Walk.length_eq_zero_iff.mpr hnil))⟩
+  exact @Nat.card_of_isEmpty _ hEmpty
 
 variable [DecidableEq V] (R : Type*) (G)
 

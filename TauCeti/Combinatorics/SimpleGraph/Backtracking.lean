@@ -39,6 +39,7 @@ of a graph and by the traces of the powers of its Hashimoto matrix.
   when it does not backtrack.
 * `SimpleGraph.Walk.isNonBacktrackingCycle_iff`: a closed walk is a non-backtracking cycle exactly
   when it does not backtrack and its first dart is not the reverse of its last one.
+* `SimpleGraph.Walk.IsCycle.isNonBacktrackingCycle`: every simple cycle is non-backtracking.
 * `SimpleGraph.Walk.isNonBacktrackingCycle_iff_chain`: equivalently, its darts form a chain as a
   cycle (`Cycle.Chain`).
 
@@ -166,6 +167,24 @@ theorem isNonBacktrackingCycle_iff_isChain {u : V} (p : G.Walk u u) :
   rw [IsNonBacktrackingCycle, List.isChain_iff_forall_rel_of_append_cons_cons] at h
   rw [List.isChain_iff_forall_rel_of_append_cons_cons] at hadj ⊢
   exact fun _ _ _ _ hl => ⟨hadj hl, h hl⟩
+
+/-- A simple cycle does not backtrack, including at the closing step. -/
+theorem IsCycle.isNonBacktrackingCycle {u : V} {p : G.Walk u u} (h : p.IsCycle) :
+    p.IsNonBacktrackingCycle := by
+  refine p.isNonBacktrackingCycle_iff.mpr ⟨h.isTrail.isChain_ne_symm_darts, fun hp he => ?_⟩
+  have hedge : p.edges.head (edges_eq_nil.not.mpr hp) =
+      p.edges.getLast (edges_eq_nil.not.mpr hp) := by
+    simpa only [Dart.edge_symm, edge_firstDart, edge_lastDart, head_edges_eq_mk_start_snd,
+      getLast_edges_eq_mk_penultimate_end] using congrArg Dart.edge he
+  have hlen : 3 ≤ p.edges.length := p.length_edges ▸ h.three_le_length
+  obtain ⟨e, l, hedges⟩ := List.exists_cons_of_ne_nil (edges_eq_nil.not.mpr hp)
+  have hl : l ≠ [] := by
+    intro he
+    simp [hedges, he] at hlen
+  have hnodup := h.isTrail.edges_nodup
+  rw [hedges, List.nodup_cons] at hnodup
+  have heq : e = l.getLast hl := by simpa [hedges, hl] using hedge
+  exact hnodup.1 (heq ▸ List.getLast_mem hl)
 
 end Walk
 
