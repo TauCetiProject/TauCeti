@@ -226,11 +226,24 @@ theorem isIdempotentElem_e (i : Fin n → I) : IsIdempotentElem (e (P := P) i) :
 theorem sum_e : ∑ i : Fin n → I, e (P := P) i = 1 := by
   simpa using mkAlgHom_rel (Rel.sum_idempotents (P := P))
 
+/-- Two elements agreeing after right multiplication by every sequence idempotent are equal. -/
+theorem eq_of_forall_mul_e_eq {a b : QuiverHeckeAlgebra P n} (h : ∀ i, a * e i = b * e i) :
+    a = b := by
+  rw [← mul_one a, ← mul_one b, ← sum_e, Finset.mul_sum, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ => h i
+
 /-- Dots commute with sequence idempotents. -/
 theorem commute_y_e (r : Fin n) (i : Fin n → I) :
     Commute (y (P := P) r) (e i) := by
   simpa [commute_iff_eq]
     using mkAlgHom_rel (Rel.dot_idempotent (P := P) r i)
+
+/-- A dot power on `e(i)` splits off one dot on `e(i)`, since `e(i)` is an idempotent commuting
+with the dots. -/
+theorem y_pow_succ_mul_e (r : Fin n) (m : ℕ) (i : Fin n → I) :
+    y (P := P) r ^ (m + 1) * e i = y r ^ m * e i * (y r * e i) := by
+  rw [(commute_y_e r i).symm.mul_mul_mul_comm, ← pow_succ]
+  simp
 
 /-- Sequence idempotents commute with polynomials in a dot. -/
 theorem commute_e_aeval_y (i : Fin n → I) (r : Fin n) (p : Polynomial k) :
@@ -352,6 +365,80 @@ theorem psi_mul_y_succ_mul_psi_mul_e_of_eq (r : Fin (n - 1)) {i : Fin n → I}
       rw [hy, add_mul, mul_assoc, ← hs]
       simp only [mul_assoc]
     _ = psi r * e i := by rw [psi_mul_psi_mul_e_of_eq r h, mul_zero, zero_add]
+
+section Diagonal
+
+/-- The diagonal element `∑ᵢ f(i) e(i)` attached to a function on colour sequences. -/
+def diagonal (f : (Fin n → I) → k) : QuiverHeckeAlgebra P n :=
+  ∑ i, f i • e i
+
+/-- The diagonal element is the sum of the sequence idempotents weighted by `f`. -/
+theorem diagonal_def (f : (Fin n → I) → k) : diagonal (P := P) f = ∑ i, f i • e i :=
+  (rfl)
+
+@[simp]
+theorem diagonal_mul_e (f : (Fin n → I) → k) (i : Fin n → I) :
+    diagonal (P := P) f * e i = f i • e i := by
+  simp [diagonal, Finset.sum_mul]
+
+@[simp]
+theorem e_mul_diagonal (f : (Fin n → I) → k) (i : Fin n → I) :
+    e i * diagonal (P := P) f = f i • e i := by
+  simp [diagonal, Finset.mul_sum]
+
+/-- The diagonal element of the constant function `1` is the identity. -/
+@[simp]
+theorem diagonal_one : diagonal (P := P) (n := n) 1 = 1 := by
+  simp [diagonal, sum_e]
+
+/-- The diagonal element is additive in its weights. -/
+theorem diagonal_add (f g : (Fin n → I) → k) :
+    diagonal (P := P) (f + g) = diagonal f + diagonal g := by
+  simp [diagonal, add_smul, Finset.sum_add_distrib]
+
+/-- The diagonal element commutes with scalar multiplication of its weights. -/
+theorem diagonal_smul (c : k) (f : (Fin n → I) → k) :
+    diagonal (P := P) (c • f) = c • diagonal f := by
+  simp [diagonal, Finset.smul_sum, smul_smul]
+
+/-- The diagonal element is multiplicative in its weights. -/
+theorem diagonal_mul_diagonal (f g : (Fin n → I) → k) :
+    diagonal (P := P) f * diagonal g = diagonal (f * g) := by
+  refine eq_of_forall_mul_e_eq fun i => ?_
+  rw [mul_assoc, diagonal_mul_e, mul_smul_comm, diagonal_mul_e, diagonal_mul_e, smul_smul,
+    Pi.mul_apply, mul_comm]
+
+theorem commute_diagonal_e (f : (Fin n → I) → k) (i : Fin n → I) :
+    Commute (diagonal (P := P) f) (e i) := by
+  rw [commute_iff_eq, diagonal_mul_e, e_mul_diagonal]
+
+theorem commute_diagonal_y (f : (Fin n → I) → k) (r : Fin n) :
+    Commute (diagonal (P := P) f) (y r) :=
+  Commute.sum_left _ _ _ fun i _ => ((commute_y_e r i).symm).smul_left _
+
+theorem commute_diagonal_diagonal (f g : (Fin n → I) → k) :
+    Commute (diagonal (P := P) f) (diagonal g) :=
+  Commute.sum_right _ _ _ fun i _ => (commute_diagonal_e f i).smul_right _
+
+/-- Diagonal elements move past a crossing by permuting the two colours it crosses. -/
+theorem diagonal_mul_psi (f : (Fin n → I) → k) (r : Fin (n - 1)) :
+    diagonal (P := P) f * psi r =
+      psi r * diagonal (fun i => f (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩)) := by
+  refine eq_of_forall_mul_e_eq fun i => ?_
+  rw [mul_assoc, psi_mul_e, ← mul_assoc, diagonal_mul_e, mul_assoc, diagonal_mul_e,
+    smul_mul_assoc, mul_smul_comm, psi_mul_e]
+
+theorem diagonal_mul_psi_assoc (f : (Fin n → I) → k) (r : Fin (n - 1))
+    (z : QuiverHeckeAlgebra P n) :
+    diagonal f * (psi r * z) =
+      psi r * (diagonal (fun i => f (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩)) * z) := by
+  rw [← mul_assoc, diagonal_mul_psi, mul_assoc]
+
+theorem diagonal_mul_y_assoc (f : (Fin n → I) → k) (r : Fin n) (z : QuiverHeckeAlgebra P n) :
+    diagonal f * (y r * z) = y r * (diagonal f * z) := by
+  rw [← mul_assoc, (commute_diagonal_y f r).eq, mul_assoc]
+
+end Diagonal
 
 section UniversalProperty
 

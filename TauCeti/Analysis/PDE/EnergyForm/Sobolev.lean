@@ -618,6 +618,21 @@ theorem energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0 {a : EuclideanSpace ℝ
   simp only [Pi.neg_apply, inner_neg_left, integral_neg]
   ring
 
+open scoped Gradient in
+/-- The case `f = 0` of `TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0`: an equation
+`B(u, φ) = -∫_Ω ⟨F, ∇φ⟩` tested against `H¹₀(Ω)` holds for test functions in the form
+`B(u, φ) = ∫_Ω ⟨-F, ∇φ⟩`. -/
+theorem energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0_eq_neg_integral
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {c : EuclideanSpace ℝ ι → ℝ} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {u : W1p mu Omega 2}
+    (hu : ∀ φ : W1p0 mu Omega 2, energyFormH1 a b c u (φ : W1p mu Omega 2) =
+      -∫ x in Omega, ⟪F x, W1p.gradient (φ : W1p mu Omega 2) x⟫_ℝ ∂mu) (φ : 𝓓(Omega, ℝ)) :
+    energyFormH1 a b c u (W1p.ofTestFunctionₗ mu Omega 2 φ) =
+      ∫ x in Omega, ⟪(-F) x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
+  simpa using energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0 (f := 0)
+    (fun w => by simpa using hu w) φ
+
 /-- The Sobolev energy form vanishes at zero in its left argument. -/
 @[simp]
 theorem energyFormH1_zero_left (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ)

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.CompleteSublattice
 public import Mathlib.Topology.Algebra.Module.ClosedSubmodule
+public import TauCeti.Analysis.VonNeumannAlgebra.Factor
 public import TauCeti.Analysis.VonNeumannAlgebra.Lattice
 import Mathlib.Algebra.Order.Star.Projection
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
@@ -46,6 +47,8 @@ in `M` that commutes with every member of `M`.
 * `VonNeumannAlgebra.IsCentralProjection`,
   `VonNeumannAlgebra.isCentralProjection_iff_forall_commute`: star projections in the center,
   characterized by commutation with every member of `M`.
+* `VonNeumannAlgebra.IsFactor.isCentralProjection_iff`: the central projections of a factor are
+  `0` and `1`.
 * `VonNeumannAlgebra.isCentralProjection_iff_exists_projection`: the correspondence with bundled
   projections of `M ⊓ M.commutant`.
 * `VonNeumannAlgebra.starProjection_iInf_mem`,
@@ -135,6 +138,20 @@ theorem isCentralProjection_iff_forall_commute (M : VonNeumannAlgebra H) (z : H 
     M.IsCentralProjection z ↔ IsStarProjection z ∧ z ∈ M ∧ ∀ x ∈ M, Commute z x :=
   ⟨fun hz ↦ ⟨hz.isStarProjection, hz.mem, fun _ hx ↦ hz.commute hx⟩,
     fun ⟨hz, hzM, h⟩ ↦ ⟨hz, hzM, mem_commutant_iff.2 fun x hx ↦ (h x hx).symm.eq⟩⟩
+
+/-- The only central projections of a factor are `0` and `1`. -/
+theorem IsFactor.isCentralProjection_iff {M : VonNeumannAlgebra H} (hM : M.IsFactor)
+    {z : H →L[ℂ] H} : M.IsCentralProjection z ↔ z = 0 ∨ z = 1 := by
+  refine ⟨fun hz ↦ ?_, ?_⟩
+  · obtain ⟨c, rfl⟩ := hM.exists_eq_smul_one hz.mem hz.mem_commutant
+    have h := hz.isStarProjection.isIdempotentElem.eq
+    rw [smul_mul_smul_comm, mul_one] at h
+    rcases IsIdempotentElem.iff_eq_zero_or_one.1 (smul_left_injective ℂ hM.one_ne_zero h) with
+      rfl | rfl
+    · exact Or.inl (zero_smul ℂ _)
+    · exact Or.inr (one_smul ℂ _)
+  · rintro (rfl | rfl)
+    exacts [M.isCentralProjection_zero, M.isCentralProjection_one]
 
 /-! ### Invariant closed subspaces and orthogonal projections in `M` -/
 

@@ -15,7 +15,9 @@ public import Mathlib.Data.Int.Cast.Lemmas
 Coefficient maps preserve the Laurent variable and map constant Laurent polynomials through the
 coefficient homomorphism. The lemmas `LaurentPolynomial.mapAlgHom_C` and
 `LaurentPolynomial.mapAlgHom_T` record these identities for algebra homomorphisms, and
-`LaurentPolynomial.mapRingHom_C` and `LaurentPolynomial.mapRingHom_T` for ring homomorphisms.
+`LaurentPolynomial.mapRingHom_C` and `LaurentPolynomial.mapRingHom_T` for ring homomorphisms;
+ring homomorphisms also commute with the inversion `T ↦ T⁻¹`
+(`LaurentPolynomial.mapRingHom_invert`).
 
 Mathlib's `LaurentPolynomial.eval₂` substitutes a unit of a *commutative* semiring into a Laurent
 polynomial.  The Laurent coefficient ring of graded `K`-theory has to act on abelian groups, so it
@@ -122,6 +124,13 @@ theorem mapRingHom_comp_C (f : A →+* B) :
 theorem mapRingHom_T (f : A →+* B) (n : ℤ) :
     AddMonoidAlgebra.mapRingHom ℤ f (T n) = T n := by
   simp only [T, AddMonoidAlgebra.mapRingHom_single, map_one]
+
+/-- A map of Laurent coefficient rings commutes with the inversion `T ↦ T⁻¹`. -/
+@[simp]
+theorem mapRingHom_invert {A B : Type*} [CommSemiring A] [CommSemiring B] (f : A →+* B)
+    (p : A[T;T⁻¹]) :
+    AddMonoidAlgebra.mapRingHom ℤ f (invert p) = invert (AddMonoidAlgebra.mapRingHom ℤ f p) :=
+  LaurentPolynomial.ext_iff.mpr fun n ↦ by simp [invert_apply, AddMonoidAlgebra.coeff_mapRingHom]
 
 /-- The Laurent monomial of a finite sum of exponents is the product of the monomials. -/
 theorem T_sum {ι : Type*} (s : Finset ι) (f : ι → ℤ) :
