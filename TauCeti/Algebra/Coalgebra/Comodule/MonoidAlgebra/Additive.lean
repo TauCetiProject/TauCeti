@@ -87,6 +87,29 @@ theorem mem_addWeightSpace {i : ι} {v : V} :
       coact (R := R) (C := AddMonoidAlgebra R ι) v = v ⊗ₜ[R] AddMonoidAlgebra.single i (1 : R) :=
   Iff.rfl
 
+omit [Comodule R (AddMonoidAlgebra R ι) V] in
+/-- Tensoring `AddMonoidAlgebra.coalgEquivMonoidAlgebra` with the identity of `V` is the
+equivalence `TensorProduct.congr (LinearEquiv.refl R V) _`. -/
+private theorem map_id_coalgEquivMonoidAlgebra :
+    TensorProduct.map (LinearMap.id (M := V))
+        (AddMonoidAlgebra.coalgEquivMonoidAlgebra R ι).toCoalgHom.toLinearMap =
+      (TensorProduct.congr (LinearEquiv.refl R V)
+        (AddMonoidAlgebra.coalgEquivMonoidAlgebra R ι).toLinearEquiv).toLinearMap := by
+  rw [TensorProduct.toLinearMap_congr, LinearEquiv.refl_toLinearMap,
+    CoalgEquiv.toLinearEquiv_toLinearMap, CoalgHom.toLinearMap_eq_ofClass]
+
+omit [Comodule R (AddMonoidAlgebra R ι) V] in
+/-- Tensoring the inverse of `AddMonoidAlgebra.coalgEquivMonoidAlgebra` with the identity of `V`
+is the inverse of `TensorProduct.congr (LinearEquiv.refl R V) _`. -/
+private theorem map_id_coalgEquivMonoidAlgebra_symm :
+    TensorProduct.map (LinearMap.id (M := V))
+        (AddMonoidAlgebra.coalgEquivMonoidAlgebra R ι).symm.toCoalgHom.toLinearMap =
+      (TensorProduct.congr (LinearEquiv.refl R V)
+        (AddMonoidAlgebra.coalgEquivMonoidAlgebra R ι).toLinearEquiv).symm.toLinearMap := by
+  rw [TensorProduct.congr_symm, TensorProduct.toLinearMap_congr, LinearEquiv.refl_symm,
+    LinearEquiv.refl_toLinearMap, ← CoalgEquiv.symm_toLinearEquiv,
+    CoalgEquiv.toLinearEquiv_toLinearMap, CoalgHom.toLinearMap_eq_ofClass]
+
 /-- Corestricting along `AddMonoidAlgebra.coalgEquivMonoidAlgebra` keeps the weight submodules:
 the weight submodules over `R[ι]` are those of the corresponding comodule over
 `MonoidAlgebra R ι`. -/
@@ -97,14 +120,10 @@ theorem weightSpace_corestrict_coalgEquivMonoidAlgebra (i : ι) :
   let : Comodule R (MonoidAlgebra R ι) V :=
     Corestrict (AddMonoidAlgebra.coalgEquivMonoidAlgebra R ι).toCoalgHom
   ext v
-  have hinj : Function.Injective (TensorProduct.map LinearMap.id
-      (AddMonoidAlgebra.coalgEquivMonoidAlgebra R ι).toLinearMap : V ⊗[R] AddMonoidAlgebra R ι →
-        V ⊗[R] MonoidAlgebra R ι) :=
-    (TensorProduct.congr (LinearEquiv.refl R V)
-      (AddMonoidAlgebra.coalgEquivMonoidAlgebra R ι).toLinearEquiv).injective
   rw [mem_weightSpace, mem_addWeightSpace, corestrict_coact_apply,
-    ← AddMonoidAlgebra.coalgEquivMonoidAlgebra_single (R := R) i 1]
-  exact hinj.eq_iff' (by simp)
+    ← AddMonoidAlgebra.coalgEquivMonoidAlgebra_single (R := R) i 1, map_id_coalgEquivMonoidAlgebra]
+  exact (TensorProduct.congr (LinearEquiv.refl R V)
+    (AddMonoidAlgebra.coalgEquivMonoidAlgebra R ι).toLinearEquiv).injective.eq_iff' (by simp)
 
 variable (R ι V)
 
@@ -157,7 +176,7 @@ theorem coact_addMonoidAlgebraComodule_of_mem (hA : IsInternal A) {i : ι} {v : 
 /-- The comodule of an internal direct sum is corestricted from the multiplicative one. -/
 private theorem coact_addMonoidAlgebraComodule (hA : IsInternal A) (v : V) :
     hA.addMonoidAlgebraComodule.coact v = TensorProduct.map LinearMap.id
-      (AddMonoidAlgebra.coalgEquivMonoidAlgebra R ι).symm.toLinearMap
+      (AddMonoidAlgebra.coalgEquivMonoidAlgebra R ι).symm.toCoalgHom.toLinearMap
         (hA.monoidAlgebraComodule.coact v) :=
   (rfl)
 
@@ -166,10 +185,12 @@ multiplicative comodule of the same decomposition. -/
 private theorem corestrict_addMonoidAlgebraComodule (hA : IsInternal A) :
     (letI := hA.addMonoidAlgebraComodule;
       Corestrict (AddMonoidAlgebra.coalgEquivMonoidAlgebra R ι).toCoalgHom) =
-      hA.monoidAlgebraComodule :=
-  -- `TensorProduct.congr` applies `TensorProduct.map` to the underlying linear maps.
-  Comodule.ext <| LinearMap.ext fun _ ↦ (TensorProduct.congr (LinearEquiv.refl R V)
-    (AddMonoidAlgebra.coalgEquivMonoidAlgebra R ι).toLinearEquiv).apply_symm_apply _
+      hA.monoidAlgebraComodule := by
+  let := hA.addMonoidAlgebraComodule
+  ext v
+  rw [corestrict_coact_apply, coact_addMonoidAlgebraComodule, map_id_coalgEquivMonoidAlgebra,
+    map_id_coalgEquivMonoidAlgebra_symm]
+  exact LinearEquiv.apply_symm_apply _ _
 
 /-- The weight submodules of the comodule of an internal direct sum are its summands. -/
 @[simp]
@@ -194,10 +215,9 @@ theorem addMonoidAlgebraComodule_unique (hA : IsInternal A)
       (Corestrict (AddMonoidAlgebra.coalgEquivMonoidAlgebra R ι).toCoalgHom)
       fun i v ↦ by simp [hc i v v.property]
   ext v
-  rw [coact_addMonoidAlgebraComodule, ← hmul, corestrict_coact_apply]
-  -- `TensorProduct.congr` applies `TensorProduct.map` to the underlying linear maps.
-  exact ((TensorProduct.congr (LinearEquiv.refl R V)
-    (AddMonoidAlgebra.coalgEquivMonoidAlgebra R ι).toLinearEquiv).symm_apply_apply _).symm
+  rw [coact_addMonoidAlgebraComodule, ← hmul, corestrict_coact_apply,
+    map_id_coalgEquivMonoidAlgebra, map_id_coalgEquivMonoidAlgebra_symm]
+  exact (LinearEquiv.symm_apply_apply _ _).symm
 
 end DirectSum.IsInternal
 

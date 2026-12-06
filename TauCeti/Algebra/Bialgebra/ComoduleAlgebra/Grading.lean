@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.Bialgebra.MonoidAlgebra
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Additive
-public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Generator
 
 /-!
 # Comodule algebras over an additive monoid algebra are graded algebras
@@ -29,12 +28,12 @@ module (`TauCeti.Comodule.addMonoidAlgebraEquiv`). This file adds the multiplica
   (`TauCeti.GradedAlgebra.relativeHopfModuleEquiv`).
 
 For `ι = ℤ`, `R[ℤ]` is the Laurent polynomial ring `R[T;T⁻¹]`, the coordinate Hopf algebra of the
-multiplicative group `𝔾_m`. An action of `𝔾_m` on `Spec A` is then the same as a `ℤ`-grading of
-`A`, with `A_d` the functions `a` satisfying `a(t · x) = tᵈ a(x)`, and a `𝔾_m`-equivariant
-structure on the quasi-coherent sheaf of an `A`-module `M` is the same as a grading of `M`
-compatible with that of `A`. For `M = A` and a connected spectrum, each such grading has a
-homogeneous invertible generator (`TauCeti.GradedAlgebra.exists_isUnit_coact_eq_of_connected`), so
-the equivariant structure is a twist of the structure sheaf by a character.
+multiplicative group `𝔾_m`. In the standard dictionary, which is not formalized here, a comodule
+algebra over `R[ℤ]` is an action of `𝔾_m` on `Spec A`, with `A_d` the functions `a` satisfying
+`a(t · x) = tᵈ a(x)`, and relative Hopf modules model `𝔾_m`-equivariant quasi-coherent sheaves on
+`Spec A`. The results here are the algebraic statements: comodule algebras are gradings, and
+relative Hopf modules are compatible gradings. The consequence for `M = A` over a connected
+spectrum is in `TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Grading.Connected`.
 
 ## Main definitions
 
@@ -53,15 +52,10 @@ the equivariant structure is a twist of the structure sheaf by a character.
   multiplicative and unital iff its weight submodules form a graded monoid.
 * `TauCeti.Comodule.isRelativeHopfModule_iff_gradedSMul`: an `A`-module with a coaction of
   `R[ι]` is a relative Hopf module iff its weight submodules are compatible with those of `A`.
-* `TauCeti.GradedAlgebra.exists_isUnit_coact_eq_of_connected`: over a `ℤ`-graded commutative ring
-  with connected spectrum, every relative Hopf module structure on `A` itself has a unit of
-  some weight.
 
 ## References
 
 * J. C. Jantzen, *Representations of Algebraic Groups*, I.2.11.
-* D. Mumford, J. Fogarty, F. Kirwan, *Geometric Invariant Theory*, 3rd ed., Chapter 1, §3
-  (linearisations of line bundles).
 * S. Montgomery, *Hopf Algebras and Their Actions on Rings*, CBMS Regional Conference Series in
   Mathematics 82, AMS, 1993, §4.1 and §8.5.
 -/
@@ -200,6 +194,16 @@ theorem coe_addMonoidAlgebraEquiv_apply (c : ComoduleAlgebra R (AddMonoidAlgebra
       letI := c; Comodule.addWeightSpace R ι A := by
   simp [addMonoidAlgebraEquiv]
 
+/-- The comodule underlying the comodule algebra attached to a grading is the comodule of the
+grading. -/
+@[simp]
+theorem toComodule_addMonoidAlgebraEquiv_symm_apply
+    (𝒜 : {𝒜 : ι → Submodule R A // DirectSum.IsInternal 𝒜 ∧ SetLike.GradedMonoid 𝒜}) :
+    ((addMonoidAlgebraEquiv R ι A).symm 𝒜).toComodule = 𝒜.property.1.addMonoidAlgebraComodule := by
+  rw [addMonoidAlgebraEquiv, Equiv.symm_trans_apply, Equiv.symm_trans_apply,
+    ComoduleAlgebra.toComoduleEquiv_symm_apply, IsRightComoduleAlgebra.toComoduleAlgebra_toComodule]
+  simp [Equiv.subtypeEquiv_symm]
+
 end ComoduleAlgebra
 
 namespace GradedAlgebra
@@ -225,6 +229,14 @@ theorem toComodule_comoduleAlgebra :
       (DirectSum.Decomposition.isInternal 𝒜).addMonoidAlgebraComodule :=
   IsRightComoduleAlgebra.toComoduleAlgebra_toComodule _
 
+/-- The comodule algebra attached to the grading of a graded algebra by
+`TauCeti.ComoduleAlgebra.addMonoidAlgebraEquiv` is `TauCeti.GradedAlgebra.comoduleAlgebra`. -/
+theorem addMonoidAlgebraEquiv_symm_eq_comoduleAlgebra :
+    (ComoduleAlgebra.addMonoidAlgebraEquiv R ι A).symm
+        ⟨𝒜, DirectSum.Decomposition.isInternal 𝒜, inferInstance⟩ = comoduleAlgebra 𝒜 :=
+  ComoduleAlgebra.ext <| by
+    rw [ComoduleAlgebra.toComodule_addMonoidAlgebraEquiv_symm_apply, toComodule_comoduleAlgebra]
+
 /-- The coaction of a homogeneous element of degree `i` is `a ↦ a ⊗ single i 1`.
 Supply the degree explicitly when rewriting: the coaction of zero does not determine it. -/
 theorem coact_comoduleAlgebra_of_mem {i : ι} {a : A} (ha : a ∈ 𝒜 i) :
@@ -247,8 +259,9 @@ variable (M : Type*) [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower 
 /-- **Relative Hopf modules over a graded algebra are compatibly graded modules.** Over the
 comodule algebra of a graded algebra `(A, 𝒜)`, relative Hopf module structures on the `A`-module
 `M` correspond, by taking weight submodules, to the internal gradings `ℳ` of `M` with
-`𝒜 i • ℳ j ⊆ ℳ (i + j)`. For `ι = ℤ` and `M = A`, the `𝔾_m`-equivariant structures on the
-structure sheaf of `Spec A` are the gradings of the `A`-module `A` compatible with `𝒜`. -/
+`𝒜 i • ℳ j ⊆ ℳ (i + j)`. For `ι = ℤ` and `M = A`, the relative Hopf module structures on `A`
+(the algebraic counterpart of `𝔾_m`-equivariant structures on the structure sheaf of `Spec A`)
+are the gradings of the `A`-module `A` compatible with `𝒜`. -/
 noncomputable def relativeHopfModuleEquiv :
     {c : Comodule R (AddMonoidAlgebra R ι) M //
       letI := comoduleAlgebra 𝒜; letI := c; IsRelativeHopfModule R (AddMonoidAlgebra R ι) A M} ≃
@@ -274,31 +287,6 @@ theorem coe_relativeHopfModuleEquiv_symm_apply
     ((relativeHopfModuleEquiv 𝒜 M).symm ℳ : Comodule R (AddMonoidAlgebra R ι) M) =
       ℳ.property.1.addMonoidAlgebraComodule := by
   simp [relativeHopfModuleEquiv]
-
-section Connected
-
-variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A] (𝒜 : ℤ → Submodule R A)
-  [GradedAlgebra 𝒜] [PreconnectedSpace (PrimeSpectrum A)]
-
-/-- **On a connected spectrum, a relative Hopf module structure on `A` has a homogeneous unit.**
-Over a `ℤ`-graded commutative ring `(A, 𝒜)` with connected prime spectrum, every relative Hopf
-module structure on the `A`-module `A`, over the comodule algebra of `𝒜`, has a unit `u` of some
-weight `d`; multiplication by `u` then identifies it with the shift of `𝒜` by `-d`
-(`TauCeti.eq_map_mulLeft_of_isUnit_mem`). Geometrically, a `𝔾_m`-equivariant structure on the
-structure sheaf of a connected `Spec A` is a twist by a character. -/
-theorem exists_isUnit_coact_eq_of_connected (c : Comodule R (AddMonoidAlgebra R ℤ) A)
-    (hc : letI := comoduleAlgebra 𝒜; letI := c;
-      IsRelativeHopfModule R (AddMonoidAlgebra R ℤ) A A) :
-    ∃ d : ℤ, ∃ u : A, IsUnit u ∧ c.coact u = u ⊗ₜ[R] AddMonoidAlgebra.single d 1 := by
-  have hℳ := (relativeHopfModuleEquiv 𝒜 A ⟨c, hc⟩).property
-  rw [coe_relativeHopfModuleEquiv_apply] at hℳ
-  obtain ⟨hint, hsmul⟩ := hℳ
-  let := c
-  let := hint.chooseDecomposition
-  obtain ⟨d, u, hu, hmem⟩ := exists_isUnit_mem_of_connected 𝒜 (Comodule.addWeightSpace R ℤ A)
-  exact ⟨d, u, hu, Comodule.mem_addWeightSpace.mp hmem⟩
-
-end Connected
 
 end GradedAlgebra
 
