@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Topology.VectorBundle.Orientation.SectionIndex.CauchyRiemann
 import TauCeti.AlgebraicTopology.Cohomology.FundamentalClass
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.Linear
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Linear
 import TauCeti.Analysis.Complex.Determinant
 
@@ -29,8 +28,10 @@ the values `r = η(1)` of the `(0,1)`-form `η` satisfy `‖∂r‖ ≤ C ‖r�
 (`TauCeti.FiniteBundleAtlas.`
 `norm_complexLinearPartL_fderiv_coord_apply_one_le_of_mem_kerFormalAdjoint`).
 For a metric connection these elements represent the cokernel of `D`, so bounding their zeros is
-the cokernel half of the vanishing theorem for real Cauchy–Riemann operators on line bundles
-(McDuff–Salamon, Theorem C.1.10 (iii)).
+the zero-count input to the cokernel half of the vanishing theorem for real Cauchy–Riemann
+operators on line bundles (McDuff–Salamon, Theorem C.1.10 (iii)). That half also needs the
+`E`-valued `(0,1)`-forms realised as an oriented plane bundle with Euler number
+`c₁(E)[Σ] + χ(Σ)`, which this file does not construct.
 
 **Reduction to the Cauchy–Riemann case.** The reading of `s` in the chart `conj ∘ φ` is
 `y ↦ f (conj y)`, and `\bar∂ (f ∘ conj) (y) = ∂f(conj y) ∘ conj`
@@ -39,8 +40,10 @@ inequality `‖\bar∂ g‖ ≤ K ‖g‖` of
 `TauCeti.Topology.VectorBundle.Orientation.SectionIndex.CauchyRiemann`.
 Conjugation reverses the orientations of `ℂ` (`Orientation.map_conjCLE_eq_neg`), so the chart
 `conj ∘ φ` is compatible with the same orientations of `E` as `φ` once the orientation of `M` is
-reversed. The zero count there bounds the number of zeros by the Euler number for `-[M]`, which is
-`-⟨e(E), [M]⟩` (`TauCeti.HomologicalOrientation.evalFundamentalClass_neg`). Hence:
+reversed (`OpenPartialHomeomorph.localHomologyMap_localOrientationEquiv_symm_neg`,
+`OpenPartialHomeomorph.localHomologyMap_transHomeomorph_continuousLinearEquiv`). The zero count
+there bounds the number of zeros by the Euler number for `-[M]`, which is `-⟨e(E), [M]⟩`
+(`TauCeti.HomologicalOrientation.evalFundamentalClass_neg`). Hence:
 
 * **The zero count.** On a compact surface, a section with finitely many zeros, satisfying the
   inequality in oriented coordinates at each of them, has at most `-⟨e(E), [M]⟩` zeros
@@ -70,22 +73,31 @@ open Bundle CategoryTheory Complex ComplexConjugate Filter Module Set Topology
 
 namespace TauCeti
 
-/-- The hypotheses on a reading `f` solving `‖∂f‖ ≤ K ‖f‖` on `Ω` pass to the reading
-`y ↦ f (conj y)` on `conj ⁻¹' Ω`, which solves `‖\bar∂ g‖ ≤ K' ‖g‖` with `K' y = K (conj y)`. -/
-private theorem conj_reading {f : ℂ → ℂ} {Ω : Set ℂ} (hΩ : IsOpen Ω)
-    (hf : ContDiffOn ℝ 1 f Ω) {K : ℂ → ℝ} (hK : ∀ y ∈ Ω, ∃ B, ∀ᶠ w in 𝓝 y, K w ≤ B)
+section ConjReading
+
+variable {f : ℂ → ℂ} {Ω : Set ℂ} {K : ℂ → ℝ}
+
+/-- A `C¹` reading `f` on `Ω` gives the `C¹` reading `y ↦ f (conj y)` on `conj ⁻¹' Ω`. -/
+private theorem contDiffOn_comp_conj (hf : ContDiffOn ℝ 1 f Ω) :
+    ContDiffOn ℝ 1 (fun y ↦ f (conj y)) (conj ⁻¹' Ω) :=
+  hf.comp (conjCLE : ℂ ≃L[ℝ] ℂ).contDiff.contDiffOn fun _ hy ↦ hy
+
+/-- A locally bounded `K` on `Ω` gives the locally bounded `y ↦ K (conj y)` on `conj ⁻¹' Ω`. -/
+private theorem exists_eventually_comp_conj_le (hK : ∀ y ∈ Ω, ∃ B, ∀ᶠ w in 𝓝 y, K w ≤ B) :
+    ∀ y ∈ conj ⁻¹' Ω, ∃ B, ∀ᶠ w in 𝓝 y, K (conj w) ≤ B := fun y hy ↦
+  (hK _ hy).imp fun _ hB ↦ (continuous_conj.tendsto y).eventually hB
+
+/-- A reading `f` solving `‖∂f‖ ≤ K ‖f‖` on `Ω` gives the reading `g y = f (conj y)`, which solves
+`‖\bar∂ g‖ ≤ K' ‖g‖` on `conj ⁻¹' Ω` with `K' y = K (conj y)`. -/
+private theorem norm_conjWirtingerDeriv_comp_conj_le
     (hfK : ∀ y ∈ Ω, ‖wirtingerDeriv f y‖ ≤ K y * ‖f y‖) :
-    IsOpen (conj ⁻¹' Ω) ∧ ContDiffOn ℝ 1 (fun y ↦ f (conj y)) (conj ⁻¹' Ω) ∧
-      (∀ y ∈ conj ⁻¹' Ω, ∃ B, ∀ᶠ w in 𝓝 y, K (conj w) ≤ B) ∧
-      ∀ y ∈ conj ⁻¹' Ω, ‖conjWirtingerDeriv (fun y ↦ f (conj y)) y‖ ≤
-        K (conj y) * ‖f (conj y)‖ := by
-  refine ⟨hΩ.preimage continuous_conj, ?_, fun y hy ↦ ?_, fun y hy ↦ ?_⟩
-  · exact hf.comp (conjCLE : ℂ ≃L[ℝ] ℂ).contDiff.contDiffOn fun y hy ↦ hy
-  · obtain ⟨B, hB⟩ := hK _ hy
-    exact ⟨B, (continuous_conj.tendsto y).eventually hB⟩
-  · refine (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ ?_).trans (hfK _ hy)
-    rw [conjWirtingerDeriv_comp_conj_apply, ← Complex.norm_conj v]
-    exact (wirtingerDeriv f (conj y)).le_opNorm _
+    ∀ y ∈ conj ⁻¹' Ω, ‖conjWirtingerDeriv (fun y ↦ f (conj y)) y‖ ≤
+      K (conj y) * ‖f (conj y)‖ := fun y hy ↦ by
+  refine (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ ?_).trans (hfK _ hy)
+  rw [conjWirtingerDeriv_comp_conj_apply, ← Complex.norm_conj v]
+  exact (wirtingerDeriv f (conj y)).le_opNorm _
+
+end ConjReading
 
 section Finite
 
@@ -113,81 +125,14 @@ theorem finite_setOf_section_eq_zero_of_norm_wirtingerDeriv_le
     (hne : ∃ x, s x ≠ 0) : {x | s x = 0}.Finite :=
   finite_setOf_section_eq_zero_of_norm_conjWirtingerDeriv_le
     (fun z ↦ (φ z).transHomeomorph (conjCLE : ℂ ≃L[ℝ] ℂ).toHomeomorph) e hzφ hze
-    (fun z ↦ conj ⁻¹' Ω z) (fun z ↦ (conj_reading (hΩ z) (hf z) (hK z) (hfK z)).1)
-    (fun z ↦ by simpa using hzΩ z) (fun z ↦ (conj_reading (hΩ z) (hf z) (hK z) (hfK z)).2.1)
-    (fun z y ↦ K z (conj y)) (fun z ↦ (conj_reading (hΩ z) (hf z) (hK z) (hfK z)).2.2.1)
-    (fun z ↦ (conj_reading (hΩ z) (hf z) (hK z) (hfK z)).2.2.2) hne
+    (fun z ↦ conj ⁻¹' Ω z) (fun z ↦ (hΩ z).preimage continuous_conj)
+    (fun z ↦ by simpa using hzΩ z) (fun z ↦ contDiffOn_comp_conj (hf z))
+    (fun z y ↦ K z (conj y)) (fun z ↦ exists_eventually_comp_conj_le (hK z))
+    (fun z ↦ norm_conjWirtingerDeriv_comp_conj_le (hfK z)) hne
 
 end Finite
 
 variable {M : Type} [TopologicalSpace M] [T2Space M] [ChartedSpace ℂ M]
-
-/-- Composing a chart `φ` with complex conjugation and reversing the orientation `oM` of `M`
-preserves the compatibility of the chart with an orientation `ω` of `ℂ` at `z`: the local homology
-map of `x ↦ conj (φ x) - conj (φ z)` carries the local orientation of `-oM` at `z` to the local
-orientation selected by `ω`, when that of `x ↦ φ x - φ z` carries the local orientation of `oM`
-there. Both changes reverse orientations. -/
-private theorem localHomologyMap_transHomeomorph_conj (oM : HomologicalOrientation M ℂ (1 + 1))
-    (φ : OpenPartialHomeomorph M ℂ) {z : M} (hzφ : z ∈ φ.source)
-    (ω : Orientation ℝ ℂ (Fin (1 + 1))) (hF : finrank ℝ ℂ = 1 + 1)
-    (hφ : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
-        (⟨fun x : φ.source ↦ φ x - φ z, φ.continuousOn.domRestrict.sub continuous_const⟩ :
-          C(φ.source, ℂ)) (S := {⟨z, hzφ⟩}) (T := {0})
-        (by
-          rintro x hx
-          exact Subtype.ext (φ.injOn x.property hzφ (sub_eq_zero.1 hx))) (1 + 1)
-        ((φ.open_source.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hzφ⟩
-          (1 + 1)).symm (oM z)).val =
-      (ω.localOrientation hF).val) :
-    let φ' := φ.transHomeomorph (conjCLE : ℂ ≃L[ℝ] ℂ).toHomeomorph
-    ∀ hzφ' : z ∈ φ'.source, localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
-        (⟨fun x : φ'.source ↦ φ' x - φ' z, φ'.continuousOn.domRestrict.sub continuous_const⟩ :
-          C(φ'.source, ℂ)) (S := {⟨z, hzφ'⟩}) (T := {0})
-        (by
-          rintro x hx
-          exact Subtype.ext (φ'.injOn x.property hzφ' (sub_eq_zero.1 hx))) (1 + 1)
-        ((φ'.open_source.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hzφ'⟩
-          (1 + 1)).symm ((-oM) z)).val =
-      (ω.localOrientation hF).val := by
-  intro φ' hzφ'
-  let c : C(ℂ, ℂ) := ContinuousMap.ofClass ((conjCLE : ℂ ≃L[ℝ] ℂ) : ℂ →L[ℝ] ℂ)
-  have hj : (⟨fun x : φ'.source ↦ φ' x - φ' z, φ'.continuousOn.domRestrict.sub continuous_const⟩ :
-      C(φ'.source, ℂ)) = c.comp ⟨fun x : φ.source ↦ φ x - φ z,
-        φ.continuousOn.domRestrict.sub continuous_const⟩ := by
-    ext x
-    -- `φ' x = conj (φ x)`, and `c` is conjugation, so this is additivity of conjugation.
-    exact (map_sub (starRingEnd ℂ) _ _).symm
-  have hc : (c : ℂ → ℂ) ⁻¹' {0} ⊆ {0} := fun w hw ↦ by
-    simpa [c] using hw
-  have hcomp := localHomologyMap_comp (ModuleCat.of ℤ (ULift.{0} ℤ))
-    (⟨fun x : φ.source ↦ φ x - φ z, φ.continuousOn.domRestrict.sub continuous_const⟩ :
-      C(φ.source, ℂ)) c (S := {⟨z, hzφ⟩}) (T := {0}) (W := {0})
-    (by
-      rintro x hx
-      exact Subtype.ext (φ.injOn x.property hzφ (sub_eq_zero.1 hx))) hc (1 + 1)
-  -- The map of `-oM` through `x ↦ φ x - φ z` is `-ω`, and conjugation carries `-ω` to `ω`.
-  have key : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) c hc (1 + 1)
-      (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ))
-        (⟨fun x : φ.source ↦ φ x - φ z, φ.continuousOn.domRestrict.sub continuous_const⟩ :
-          C(φ.source, ℂ)) (S := {⟨z, hzφ⟩}) (T := {0})
-        (by
-          rintro x hx
-          exact Subtype.ext (φ.injOn x.property hzφ (sub_eq_zero.1 hx))) (1 + 1)
-        ((φ.open_source.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hzφ⟩
-          (1 + 1)).symm ((-oM) z)).val) = (ω.localOrientation hF).val := by
-    have hE := φ.open_source.isOpenEmbedding_subtypeVal.localOrientationEquiv_neg ⟨z, hzφ⟩
-      ((φ.open_source.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hzφ⟩ (1 + 1)).symm
-        (oM z))
-    rw [Equiv.apply_symm_apply, ← Equiv.eq_symm_apply] at hE
-    rw [HomologicalOrientation.neg_apply, ← hE, LocalOrientation.coe_neg, map_neg, hφ, map_neg,
-      ← ContinuousLinearEquiv.singularHomologyMap_complZeroPairIso_hom_eq_localHomologyMap,
-      ← LocalOrientation.coe_map, ← Orientation.localOrientation_map _ _ hF hF,
-      Orientation.map_conjCLE_eq_neg _ (by simp), Orientation.localOrientation_neg,
-      LocalOrientation.coe_neg, neg_neg]
-  rw [← ConcreteCategory.comp_apply, hcomp] at key
-  simp only [hj]
-  -- The sources of `φ'` and `φ` agree by definition, so `key` is the goal.
-  exact key
 
 namespace VectorBundleOrientation
 
@@ -212,8 +157,7 @@ chart `φ z` and a linear trivialization `e z`, oriented compatibly with `E` and
 `TauCeti.VectorBundleOrientation.sectionIndex_eq_analyticOrderNatAt`, in which `s`, read as
 `f y = (e z (s ((φ z)⁻¹ y))).2`, is of class `C¹` on an open set `Ω z ∋ φ z z` and satisfies
 `‖∂f‖ ≤ K z ‖f‖` there, for a locally bounded `K z`. Then the number of zeros of `s` is at most
-minus the Euler class of `E` evaluated on the fundamental class of `M`: each zero has negative
-local index. -/
+minus the Euler class of `E` evaluated on the fundamental class of `M`. -/
 theorem ncard_le_neg_evalFundamentalClass_eulerClass_of_norm_wirtingerDeriv_le
     (hZ : {x | s x = 0}.Finite) (hze : ∀ z, s z = 0 → z ∈ (e z).baseSet)
     (ho : ∀ z, s z = 0 → ∀ᶠ x in 𝓝 z, ∀ hx : x ∈ (e z).baseSet,
@@ -240,12 +184,19 @@ theorem ncard_le_neg_evalFundamentalClass_eulerClass_of_norm_wirtingerDeriv_le
   have h := o.ncard_le_evalFundamentalClass_eulerClass_of_norm_conjWirtingerDeriv_le hF (-oM) hs
     (fun z ↦ (φ z).transHomeomorph (conjCLE : ℂ ≃L[ℝ] ℂ).toHomeomorph) e ω hzφ
     (fun z ↦ conj ⁻¹' Ω z) (fun z y ↦ K z (conj y)) hZ hze ho
-    (fun z hz ↦ localHomologyMap_transHomeomorph_conj oM (φ z) (hzφ z hz) (ω z) hF (hφ z hz) _)
-    (fun z hz ↦ (conj_reading (hΩ z hz) (hf z hz) (hK z hz) (hfK z hz)).1)
+    -- `φ z` is compatible with `-oM` and `-ω z`, and conjugation carries `-ω z` to `ω z`.
+    (fun z hz ↦ by
+      have h := (φ z).localHomologyMap_transHomeomorph_continuousLinearEquiv (hzφ z hz) conjCLE
+        _ _ hF hF ((φ z).localHomologyMap_localOrientationEquiv_symm_neg (hzφ z hz) _ _ hF
+          (hφ z hz)) (hzφ z hz)
+      exact h.trans (by
+        rw [Orientation.map_conjCLE_eq_neg _ (by simp), Orientation.localOrientation_neg,
+          Orientation.localOrientation_neg, neg_neg]))
+    (fun z hz ↦ (hΩ z hz).preimage continuous_conj)
     (fun z hz ↦ by simpa using hzΩ z hz)
-    (fun z hz ↦ (conj_reading (hΩ z hz) (hf z hz) (hK z hz) (hfK z hz)).2.1)
-    (fun z hz ↦ (conj_reading (hΩ z hz) (hf z hz) (hK z hz) (hfK z hz)).2.2.1)
-    (fun z hz ↦ (conj_reading (hΩ z hz) (hf z hz) (hK z hz) (hfK z hz)).2.2.2)
+    (fun z hz ↦ contDiffOn_comp_conj (hf z hz))
+    (fun z hz ↦ exists_eventually_comp_conj_le (hK z hz))
+    (fun z hz ↦ norm_conjWirtingerDeriv_comp_conj_le (hfK z hz))
   rwa [HomologicalOrientation.evalFundamentalClass_neg, LinearMap.neg_apply, ULift.neg_down] at h
 
 include hs in
@@ -328,12 +279,18 @@ theorem eq_zero_of_neg_evalFundamentalClass_eulerClass_lt_ncard_of_norm_wirtinge
   refine o.eq_zero_of_evalFundamentalClass_eulerClass_lt_ncard hF (-oM) hs
     (fun z ↦ (φ z).transHomeomorph (conjCLE : ℂ ≃L[ℝ] ℂ).toHomeomorph) e ω hzφ
     (fun z ↦ conj ⁻¹' Ω z) (fun z y ↦ K z (conj y)) hze ho
-    (fun z ↦ localHomologyMap_transHomeomorph_conj oM (φ z) (hzφ z) (ω z) hF (hφ z) _)
-    (fun z ↦ (conj_reading (hΩ z) (hf z) (hK z) (hfK z)).1)
+    -- `φ z` is compatible with `-oM` and `-ω z`, and conjugation carries `-ω z` to `ω z`.
+    (fun z ↦ by
+      have h := (φ z).localHomologyMap_transHomeomorph_continuousLinearEquiv (hzφ z) conjCLE _ _ hF
+        hF ((φ z).localHomologyMap_localOrientationEquiv_symm_neg (hzφ z) _ _ hF (hφ z)) (hzφ z)
+      exact h.trans (by
+        rw [Orientation.map_conjCLE_eq_neg _ (by simp), Orientation.localOrientation_neg,
+          Orientation.localOrientation_neg, neg_neg]))
+    (fun z ↦ (hΩ z).preimage continuous_conj)
     (fun z ↦ by simpa using hzΩ z)
-    (fun z ↦ (conj_reading (hΩ z) (hf z) (hK z) (hfK z)).2.1)
-    (fun z ↦ (conj_reading (hΩ z) (hf z) (hK z) (hfK z)).2.2.1)
-    (fun z ↦ (conj_reading (hΩ z) (hf z) (hK z) (hfK z)).2.2.2) hS ?_ x
+    (fun z ↦ contDiffOn_comp_conj (hf z))
+    (fun z ↦ exists_eventually_comp_conj_le (hK z))
+    (fun z ↦ norm_conjWirtingerDeriv_comp_conj_le (hfK z)) hS ?_ x
   rwa [HomologicalOrientation.evalFundamentalClass_neg, LinearMap.neg_apply, ULift.neg_down]
 
 include hs in

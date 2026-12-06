@@ -792,20 +792,15 @@ theorem conjWirtingerDeriv_comp_conj_apply (f : ℂ → W) (y v : ℂ) :
     conjWirtingerDeriv (fun x ↦ f (conj x)) y v = wirtingerDeriv f (conj y) (conj v) := by
   have hcomp : (fun x ↦ f (conj x)) = f ∘ (conjCLE : ℂ ≃L[ℝ] ℂ) := funext fun x ↦ by simp
   rw [conjWirtingerDeriv_apply, wirtingerDeriv_apply, hcomp, conjCLE.comp_right_fderiv]
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, conjCLE_apply,
-    smul_eq_mul, map_mul, conj_I]
-  rw [neg_mul, map_neg, smul_neg, sub_eq_add_neg]
+  simp [map_mul, sub_eq_add_neg]
 
 /-- Precomposing `f : ℂ → W` with complex conjugation turns its complex-linear Wirtinger derivative
 into its conjugate Wirtinger derivative at the conjugate point:
 `∂(f ∘ conj)(y) v = \bar∂f(conj y)(conj v)`. -/
 theorem wirtingerDeriv_comp_conj_apply (f : ℂ → W) (y v : ℂ) :
     wirtingerDeriv (fun x ↦ f (conj x)) y v = conjWirtingerDeriv f (conj y) (conj v) := by
-  have hcomp : (fun x ↦ f (conj x)) = f ∘ (conjCLE : ℂ ≃L[ℝ] ℂ) := funext fun x ↦ by simp
-  rw [wirtingerDeriv_apply, conjWirtingerDeriv_apply, hcomp, conjCLE.comp_right_fderiv]
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe, conjCLE_apply,
-    smul_eq_mul, map_mul, conj_I]
-  rw [neg_mul, map_neg, smul_neg, sub_neg_eq_add]
+  simpa only [conj_conj] using
+    (conjWirtingerDeriv_comp_conj_apply (fun x ↦ f (conj x)) (conj y) (conj v)).symm
 
 /-- In one variable the real differential is the sum of its `dz` and `dbar z` terms.
 This identity also holds for the totalized derivative, without a differentiability assumption. -/

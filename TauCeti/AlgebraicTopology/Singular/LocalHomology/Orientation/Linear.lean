@@ -83,6 +83,11 @@ on the identification used.
 * `OpenPartialHomeomorph.localHomologyMap_chart_localOrientationOfOrientedChart`: an oriented
   chart, centred at a point and followed by a continuous linear equivalence `L`, carries the local
   orientation it selects to the local orientation selected by the transported orientation.
+* `OpenPartialHomeomorph.localHomologyMap_transHomeomorph_continuousLinearEquiv`,
+  `OpenPartialHomeomorph.localHomologyMap_localOrientationEquiv_symm_neg`: if the centred chart
+  `x ↦ φ x - φ z` carries a local orientation `o` of `M` at `z` to the local orientation selected
+  by `ω`, then `φ` followed by `L` carries `o` to the one selected by `ω.map L`, and `φ` carries
+  `-o` to the one selected by `-ω`.
 
 ## References
 
@@ -594,5 +599,101 @@ theorem _root_.OpenPartialHomeomorph.localHomologyMap_chart_localOrientationOfOr
   rw [hcomp, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, hA, hB, hC]
 
 end Chart
+
+section ChartTransport
+
+variable {M F G : Type w} [TopologicalSpace M] [T1Space M] [NormedAddCommGroup F]
+  [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G] {n : ℕ}
+
+/-- **Composing a chart with a linear equivalence transports the orientation it is compatible
+with.** Let `φ` be a chart of `M` with values in `F`, `o` a local orientation of `M` at `z`, and
+`ω` an orientation of `F`, such that the centred chart `x ↦ φ x - φ z` on the source of `φ` carries
+`o`, read in the source through excision, to the local orientation of `F` at the origin selected by
+`ω`. Then for a continuous linear equivalence `L : F ≃L[ℝ] G`, the centred chart of `φ` followed by
+`L` carries `o` to the local orientation selected by the transported orientation `ω.map L`. -/
+theorem _root_.OpenPartialHomeomorph.localHomologyMap_transHomeomorph_continuousLinearEquiv
+    (φ : OpenPartialHomeomorph M F) {z : M} (hz : z ∈ φ.source) (L : F ≃L[ℝ] G)
+    (o : LocalOrientation M z (n + 1)) (ω : Orientation ℝ F (Fin (n + 1)))
+    (hF : finrank ℝ F = n + 1) (hG : finrank ℝ G = n + 1)
+    (hφ : localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ))
+        (⟨fun x : φ.source ↦ φ x - φ z, φ.continuousOn.domRestrict.sub continuous_const⟩ :
+          C(φ.source, F)) (S := {⟨z, hz⟩}) (T := {0})
+        (by
+          rintro x hx
+          exact Subtype.ext (φ.injOn x.property hz (sub_eq_zero.1 hx))) (n + 1)
+        ((φ.open_source.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hz⟩
+          (n + 1)).symm o).val =
+      (ω.localOrientation hF).val)
+    (hz' : z ∈ (φ.transHomeomorph L.toHomeomorph).source) :
+    localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ))
+        (⟨fun x : (φ.transHomeomorph L.toHomeomorph).source ↦
+            φ.transHomeomorph L.toHomeomorph x - φ.transHomeomorph L.toHomeomorph z,
+          (φ.transHomeomorph L.toHomeomorph).continuousOn.domRestrict.sub continuous_const⟩ :
+          C((φ.transHomeomorph L.toHomeomorph).source, G)) (S := {⟨z, hz'⟩}) (T := {0})
+        (by
+          rintro x hx
+          exact Subtype.ext ((φ.transHomeomorph L.toHomeomorph).injOn x.property hz'
+            (sub_eq_zero.1 hx))) (n + 1)
+        (((φ.transHomeomorph L.toHomeomorph).open_source.isOpenEmbedding_subtypeVal
+          |>.localOrientationEquiv ⟨z, hz'⟩ (n + 1)).symm o).val =
+      ((ω.map _ L.toLinearEquiv).localOrientation hG).val := by
+  let Lc : C(F, G) := ContinuousMap.ofClass (L : F →L[ℝ] G)
+  have hL : Lc ⁻¹' {0} ⊆ {0} := fun y hy ↦ by simpa [Lc] using hy
+  have hcomp := localHomologyMap_comp (ModuleCat.of ℤ (ULift.{w} ℤ))
+    (⟨fun x : φ.source ↦ φ x - φ z, φ.continuousOn.domRestrict.sub continuous_const⟩ :
+      C(φ.source, F)) Lc (S := {⟨z, hz⟩}) (T := {0}) (W := {0})
+    (by
+          rintro x hx
+          exact Subtype.ext (φ.injOn x.property hz (sub_eq_zero.1 hx))) hL (n + 1)
+  have key := congrArg (localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ)) Lc hL (n + 1)) hφ
+  rw [← ConcreteCategory.comp_apply, hcomp,
+    ← ContinuousLinearEquiv.singularHomologyMap_complZeroPairIso_hom_eq_localHomologyMap,
+    ← LocalOrientation.coe_map, ← Orientation.localOrientation_map _ _ hF hG] at key
+  have hj : (⟨fun x : (φ.transHomeomorph L.toHomeomorph).source ↦
+        φ.transHomeomorph L.toHomeomorph x - φ.transHomeomorph L.toHomeomorph z,
+      (φ.transHomeomorph L.toHomeomorph).continuousOn.domRestrict.sub continuous_const⟩ :
+        C((φ.transHomeomorph L.toHomeomorph).source, G)) =
+      Lc.comp ⟨fun x : φ.source ↦ φ x - φ z, φ.continuousOn.domRestrict.sub continuous_const⟩ := by
+    ext x
+    exact (map_sub L _ _).symm
+  simp only [hj]
+  -- The sources of `φ.transHomeomorph L` and `φ` agree by definition, so `key` is the goal.
+  exact key
+
+/-- **Reversing both orientations preserves the compatibility of a chart.** If the centred chart
+`x ↦ φ x - φ z` on the source of `φ` carries the local orientation `o` of `M` at `z`, read in the
+source through excision, to the local orientation of `F` at the origin selected by `ω`, then it
+carries `-o` to the local orientation selected by `-ω`. -/
+theorem _root_.OpenPartialHomeomorph.localHomologyMap_localOrientationEquiv_symm_neg
+    (φ : OpenPartialHomeomorph M F) {z : M} (hz : z ∈ φ.source)
+    (o : LocalOrientation M z (n + 1)) (ω : Orientation ℝ F (Fin (n + 1)))
+    (hF : finrank ℝ F = n + 1)
+    (hφ : localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ))
+        (⟨fun x : φ.source ↦ φ x - φ z, φ.continuousOn.domRestrict.sub continuous_const⟩ :
+          C(φ.source, F)) (S := {⟨z, hz⟩}) (T := {0})
+        (by
+          rintro x hx
+          exact Subtype.ext (φ.injOn x.property hz (sub_eq_zero.1 hx))) (n + 1)
+        ((φ.open_source.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hz⟩
+          (n + 1)).symm o).val =
+      (ω.localOrientation hF).val) :
+    localHomologyMap (ModuleCat.of ℤ (ULift.{w} ℤ))
+        (⟨fun x : φ.source ↦ φ x - φ z, φ.continuousOn.domRestrict.sub continuous_const⟩ :
+          C(φ.source, F)) (S := {⟨z, hz⟩}) (T := {0})
+        (by
+          rintro x hx
+          exact Subtype.ext (φ.injOn x.property hz (sub_eq_zero.1 hx))) (n + 1)
+        ((φ.open_source.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hz⟩
+          (n + 1)).symm (-o)).val =
+      ((-ω).localOrientation hF).val := by
+  have h : (φ.open_source.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hz⟩
+      (n + 1)).symm (-o) =
+      -(φ.open_source.isOpenEmbedding_subtypeVal.localOrientationEquiv ⟨z, hz⟩ (n + 1)).symm o := by
+    rw [Equiv.symm_apply_eq, Topology.IsOpenEmbedding.localOrientationEquiv_neg,
+      Equiv.apply_symm_apply]
+  rw [h, LocalOrientation.coe_neg, map_neg, hφ, Orientation.localOrientation_neg,
+    LocalOrientation.coe_neg]
+
+end ChartTransport
 
 end TauCeti
