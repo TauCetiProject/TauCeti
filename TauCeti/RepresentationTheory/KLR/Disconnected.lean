@@ -363,6 +363,11 @@ corresponding to the scalar matrix `y_r`. -/
 def pairDot (i j : I) (r : Fin 2) : QuiverHeckeAlgebra P 2 :=
   y r * e ![i, j] + y r.rev * e ![j, i]
 
+/-- The defining formula `pairDot r = y_r e(ij) + y_(r.rev) e(ji)`. -/
+theorem pairDot_def (i j : I) (r : Fin 2) :
+    pairDot P i j r = y r * e ![i, j] + y r.rev * e ![j, i] :=
+  (rfl)
+
 private theorem pairDot_mul_unitR (r a b : Fin 2) :
     pairDot P i j r * unitR P hij a b = unitR P hij a b * pairDot P i j r := by
   have hne := vec_ne hij
