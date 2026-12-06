@@ -118,17 +118,45 @@ instance instChartedSpace : ChartedSpace (EuclideanHalfSpace (n + 1)) (HalfSpace
   ((EuclideanHalfSpace.isOpenEmbedding_interiorEmbedding n).toOpenPartialHomeomorph
     (EuclideanHalfSpace.interiorEmbedding n)).chartedSpaceComp (by simp) M
 
+/-- The half-space atlas consists of the charts of `M` followed by `interiorEmbedding n`. -/
+theorem atlas_eq :
+    atlas (EuclideanHalfSpace (n + 1)) (HalfSpaceModel n M) =
+      (· ≫ₕ (EuclideanHalfSpace.isOpenEmbedding_interiorEmbedding n).toOpenPartialHomeomorph
+        (EuclideanHalfSpace.interiorEmbedding n)) '' atlas (EuclideanSpace ℝ (Fin (n + 1))) M :=
+  OpenPartialHomeomorph.atlas_chartedSpaceComp _ _ M
+
+/-- The preferred half-space chart at `x` is the preferred chart of `M` at `x` followed by
+`interiorEmbedding n`. -/
+theorem chartAt_eq (x : HalfSpaceModel n M) :
+    chartAt (EuclideanHalfSpace (n + 1)) x =
+      chartAt (EuclideanSpace ℝ (Fin (n + 1))) ((homeomorph n M).symm x) ≫ₕ
+        (EuclideanHalfSpace.isOpenEmbedding_interiorEmbedding n).toOpenPartialHomeomorph
+          (EuclideanHalfSpace.interiorEmbedding n) :=
+  OpenPartialHomeomorph.chartAt_chartedSpaceComp _ _ ((homeomorph n M).symm x)
+
 /-- The preferred half-space chart at `x` applies the preferred chart of `M` at `x` and then
 `interiorEmbedding n`. -/
+@[simp]
 theorem chartAt_apply (x y : HalfSpaceModel n M) :
     chartAt (EuclideanHalfSpace (n + 1)) x y =
       EuclideanHalfSpace.interiorEmbedding n
         (chartAt (EuclideanSpace ℝ (Fin (n + 1))) ((homeomorph n M).symm x)
-          ((homeomorph n M).symm y)) := by
-  have h := ((EuclideanHalfSpace.isOpenEmbedding_interiorEmbedding n).toOpenPartialHomeomorph
-    (EuclideanHalfSpace.interiorEmbedding n)).chartAt_chartedSpaceComp (by simp)
-    ((homeomorph n M).symm x)
-  exact congrArg (· ((homeomorph n M).symm y)) h
+          ((homeomorph n M).symm y)) :=
+  congrArg (· ((homeomorph n M).symm y)) (chartAt_eq x)
+
+/-- The inverse of the preferred half-space chart at `x` undoes `interiorEmbedding n` and then the
+preferred chart of `M` at `x`. -/
+@[simp]
+theorem chartAt_symm_apply (x : HalfSpaceModel n M) (v : EuclideanSpace ℝ (Fin (n + 1))) :
+    (chartAt (EuclideanHalfSpace (n + 1)) x).symm (EuclideanHalfSpace.interiorEmbedding n v) =
+      homeomorph n M
+        ((chartAt (EuclideanSpace ℝ (Fin (n + 1))) ((homeomorph n M).symm x)).symm v) := by
+  -- `chartAt_eq` changes the domain of the chart from `HalfSpaceModel n M` to `M`, so it cannot be
+  -- rewritten under `symm`; apply both sides, as charts on `M`, to the point instead.
+  refine (congrArg (fun e : OpenPartialHomeomorph M (EuclideanHalfSpace (n + 1)) ↦
+    e.symm (EuclideanHalfSpace.interiorEmbedding n v)) (chartAt_eq x)).trans ?_
+  rw [OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm, OpenPartialHomeomorph.coe_trans,
+    comp_apply, IsOpenEmbedding.toOpenPartialHomeomorph_left_inv, homeomorph_apply]
 
 variable {k : ℕ∞ω}
 
@@ -145,7 +173,7 @@ instance instBoundarylessManifold :
     BoundarylessManifold (𝓡∂ (n + 1)) (HalfSpaceModel n M) where
   isInteriorPoint' x := by
     simpa [ModelWithCorners.IsInteriorPoint, interior_range_modelWithCornersEuclideanHalfSpace,
-      chartAt_apply, EuclideanHalfSpace.interiorEmbedding_coe_apply_zero] using Real.exp_pos _
+      EuclideanHalfSpace.interiorEmbedding_coe_apply_zero] using Real.exp_pos _
 
 variable (n M k) in
 /-- The identity of `M` as a `C^k` diffeomorphism from the original atlas, modelled on `ℝⁿ⁺¹`,
@@ -162,6 +190,10 @@ def diffeomorph :
 @[simp]
 theorem coe_diffeomorph :
     ⇑(diffeomorph n M k) = homeomorph n M :=
+  -- `diffeomorph n M k` is the inverse of `chartedSpaceCompDiffeomorph`, whose coercion is `id`,
+  -- and `homeomorph n M` is `Homeomorph.refl M`, whose coercion is `id` too. The two agree once
+  -- `diffeomorph`, `homeomorph` and the type synonym `HalfSpaceModel n M = M` are unfolded;
+  -- `simp` cannot do this, since the instances `instChartedSpace` and `chartedSpaceComp` differ.
   ((EuclideanHalfSpace.isOpenEmbedding_interiorEmbedding n).toOpenPartialHomeomorph
     (EuclideanHalfSpace.interiorEmbedding n)).coe_chartedSpaceCompDiffeomorph_symm (by simp)
     (EuclideanHalfSpace.contMDiff_interiorEmbedding n)
@@ -171,6 +203,9 @@ theorem coe_diffeomorph :
 @[simp]
 theorem coe_diffeomorph_symm :
     ⇑(diffeomorph n M k).symm = (homeomorph n M).symm :=
+  -- As for `coe_diffeomorph`: `(diffeomorph n M k).symm` is `chartedSpaceCompDiffeomorph` by
+  -- `Diffeomorph.symm_symm`, which holds by definition, and both coercions are `id` once
+  -- `diffeomorph`, `homeomorph` and `HalfSpaceModel n M = M` are unfolded.
   ((EuclideanHalfSpace.isOpenEmbedding_interiorEmbedding n).toOpenPartialHomeomorph
     (EuclideanHalfSpace.interiorEmbedding n)).coe_chartedSpaceCompDiffeomorph (by simp)
     (EuclideanHalfSpace.contMDiff_interiorEmbedding n)
