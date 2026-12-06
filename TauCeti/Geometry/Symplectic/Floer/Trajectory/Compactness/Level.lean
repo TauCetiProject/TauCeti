@@ -48,14 +48,14 @@ of the loop is the regular value, this gives a nonstationary level of the sequen
   `g` of period one in `t` does not depend on `s`, then `t ↦ g(0, t)` is a one-periodic orbit of
   `X_H` (`TauCeti.SmoothTwoForm.mem_periodicSolutions_of_forall_apply_eq`): `∂ₛ g = 0`, so the
   Floer equation `∂ₛ g + J (∂ₜ g - X_H(g)) = 0` gives `∂ₜ g = X_H(g)`.
-* **The loops converge in `C¹`.** The hypotheses give the convergence of the points `u_k(0, t)`
-  with the velocities `∂ₜ u_k(0, t)` in the tangent bundle, jointly as `k → ∞` and `t → t₀`
-  (`TauCeti.tendsto_tangentBundle_curveVelocity_of_tendstoLocallyUniformly`). This is the
-  convergence along which the actions of loops converge
+* **The loops converge in `C¹`.** At any height `s`, the hypotheses give the convergence of the
+  points `u_k(s, t)` with the velocities `∂ₜ u_k(s, t)` in the tangent bundle, jointly as `k → ∞`
+  and `t → t₀` (`TauCeti.tendsto_tangentBundle_curveVelocity_of_tendstoLocallyUniformly`). This is
+  the convergence along which the actions of loops converge
   (`TauCeti.IsWeaklyExact.tendsto_contractibleLoopAction_of_isCap`) and their caps pass to the limit
   (`TauCeti.exists_isCap_of_tendsto`).
-  So the limit loop `g(0, ·)` has a cap and the actions of the loops at `s = 0` tend to its action
-  (in the namespace `TauCeti.SmoothTwoForm`,
+  So if the loops `u_k(s, ·)` have caps, then the limit loop `g(s, ·)` has a cap and the actions of
+  the loops `u_k(s, ·)` tend to its action (in the namespace `TauCeti.SmoothTwoForm`,
   `exists_isCap_and_tendsto_contractibleLoopAction_of_tendstoLocallyUniformly`).
 * **The level is not stationary.** If the limit `g` were stationary, the loop `x = g(0, ·)` would be
   a one-periodic orbit with a cap, and the actions of the loops at `s = 0` would tend to its action,
@@ -135,37 +135,37 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
 
 /-- **Actions of loops converging in `C¹`.** Let `ω` be a weakly exact two-form on a compact
 boundaryless manifold `M` and `H` a continuous Hamiltonian. Let `u_k` be `C²` maps of period one
-in `t` whose loops `t ↦ u_k(0, t)` have caps, converging to a `C²` map `g` of period one in `t` in
-the form given by the compactness theorem: locally uniformly after an injective continuous map `e`
-of `M` into a Hausdorff uniform space, with their derivatives converging locally uniformly in every
-extended chart. Then the loop `t ↦ g(0, t)` has a cap, and the actions of the loops of `u_k` at
-`s = 0` tend to its action. -/
+in `t` whose loops `t ↦ u_k(s, t)` at a height `s` have caps, converging to a `C²` map `g` of
+period one in `t` in the form given by the compactness theorem: locally uniformly after an injective
+continuous map `e` of `M` into a Hausdorff uniform space, with their derivatives converging locally
+uniformly in every extended chart. Then the loop `t ↦ g(s, t)` has a cap, and the actions of the
+loops of `u_k` at height `s` tend to its action. -/
 theorem exists_isCap_and_tendsto_contractibleLoopAction_of_tendstoLocallyUniformly
     [CompactSpace M] (hωe : IsWeaklyExact ω.val) (hH : Continuous (uncurry H)) {e : M → F}
     (he : Continuous e) (he_inj : Injective e) {u : ℕ → ℝ × ℝ → M}
     (hu : ∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 (u k)) (hper : ∀ k s t, u k (s, t + 1) = u k (s, t))
-    (hcap : ∀ k, ∃ w, IsCap I w fun t ↦ u k (0, t)) (hg : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 g)
+    {s : ℝ} (hcap : ∀ k, ∃ w, IsCap I w fun t ↦ u k (s, t)) (hg : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 g)
     (hgper : ∀ s t, g (s, t + 1) = g (s, t))
     (hconv : TendstoLocallyUniformly (fun k ↦ e ∘ u k) (e ∘ g) atTop)
     (hd : ∀ α, TendstoLocallyUniformlyOn (fun k ↦ fderiv ℝ (extChartAt I α ∘ u k))
       (fderiv ℝ (extChartAt I α ∘ g)) atTop (g ⁻¹' (extChartAt I α).source)) :
-    (∃ w, IsCap I w fun t ↦ g (0, t)) ∧
-      Tendsto (fun k ↦ contractibleLoopAction ω.val H fun t ↦ u k (0, t)) atTop
-        (𝓝 (contractibleLoopAction ω.val H fun t ↦ g (0, t))) := by
+    (∃ w, IsCap I w fun t ↦ g (s, t)) ∧
+      Tendsto (fun k ↦ contractibleLoopAction ω.val H fun t ↦ u k (s, t)) atTop
+        (𝓝 (contractibleLoopAction ω.val H fun t ↦ g (s, t))) := by
   have hloop : ∀ {P : ℝ × ℝ → M}, ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 P →
-      ContMDiff 𝓘(ℝ) I 2 fun t ↦ P (0, t) :=
+      ContMDiff 𝓘(ℝ) I 2 fun t ↦ P (s, t) :=
     fun hP ↦ hP.comp (contDiff_const.prodMk contDiff_id).contMDiff
-  have hγ : ∀ᶠ k in atTop, ContMDiff 𝓘(ℝ) I 2 (fun t ↦ u k (0, t)) ∧
-      Periodic (fun t ↦ u k (0, t)) 1 :=
-    .of_forall fun k ↦ ⟨hloop (hu k), fun t ↦ hper k 0 t⟩
-  -- The loops at `s = 0` converge in `C¹` to the loop `g(0, ·)`.
+  have hγ : ∀ᶠ k in atTop, ContMDiff 𝓘(ℝ) I 2 (fun t ↦ u k (s, t)) ∧
+      Periodic (fun t ↦ u k (s, t)) 1 :=
+    .of_forall fun k ↦ ⟨hloop (hu k), fun t ↦ hper k s t⟩
+  -- The loops at height `s` converge in `C¹` to the loop `g(s, ·)`.
   have hlim : ∀ t ∈ Icc (0 : ℝ) 1, Tendsto (fun p : ℕ × ℝ ↦
-      (⟨u p.1 (0, p.2), Manifold.curveVelocity I (fun τ ↦ u p.1 (0, τ)) p.2⟩ : TangentBundle I M))
-      (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨g (0, t), Manifold.curveVelocity I (fun τ ↦ g (0, τ)) t⟩) :=
+      (⟨u p.1 (s, p.2), Manifold.curveVelocity I (fun τ ↦ u p.1 (s, τ)) p.2⟩ : TangentBundle I M))
+      (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨g (s, t), Manifold.curveVelocity I (fun τ ↦ g (s, τ)) t⟩) :=
     fun t _ ↦ (tendsto_tangentBundle_curveVelocity_of_tendstoLocallyUniformly he he_inj
-      (fun k ↦ (hu k).mdifferentiable two_ne_zero) (hg.of_le one_le_two) hconv hd 0 t).mono_left
+      (fun k ↦ (hu k).mdifferentiable two_ne_zero) (hg.of_le one_le_two) hconv hd s t).mono_left
         (prod_mono le_rfl nhdsWithin_le_nhds)
-  obtain ⟨w, hw⟩ := exists_isCap_of_tendsto (hloop hg) (fun t ↦ hgper 0 t) hγ hlim
+  obtain ⟨w, hw⟩ := exists_isCap_of_tendsto (hloop hg) (fun t ↦ hgper s t) hγ hlim
     (.of_forall hcap)
   exact ⟨⟨w, hw⟩, hωe.tendsto_contractibleLoopAction_of_isCap
     (ω.isSmoothForm.of_le (by simp)) hH hw hγ hlim⟩
