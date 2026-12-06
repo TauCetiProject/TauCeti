@@ -262,6 +262,23 @@ theorem comp_self_eq_zero_iff_of_comp_eq (f : M ≃ₛₗ[σ] N) {d : M →ₗ[R
   rw [(f.eq_conjRingEquiv_apply_iff d).mpr hf.symm, ← Module.End.mul_eq_comp, ← map_mul,
     EmbeddingLike.map_eq_zero_iff, Module.End.mul_eq_comp]
 
+/-- The `n`th iterate of conjugation fixes an endomorphism precisely when it commutes
+with the `n`th iterate of the semilinear equivalence. -/
+theorem conjRingEquiv_iterate_eq_self_iff {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    {σ τ : R →+* R} [RingHomInvPair σ τ] [RingHomInvPair τ σ] (e : M ≃ₛₗ[σ] M)
+    (n : ℕ) (f : Module.End R M) : e.conjRingEquiv^[n] f = f ↔ Function.Commute f (e^[n]) := by
+  have heval : Function.Semiconj (fun p : Module.End R M × M ↦ p.1 p.2)
+      (Prod.map e.conjRingEquiv e) e := fun p ↦ by simp
+  have h (x : M) : (e.conjRingEquiv^[n] f) (e^[n] x) = e^[n] (f x) := by
+    simpa only [Prod.map_iterate, Prod.map_apply] using heval.iterate_right n (f, x)
+  constructor
+  · intro hf x
+    simpa only [hf] using h x
+  · intro hf
+    ext y
+    obtain ⟨x, rfl⟩ := e.surjective.iterate n y
+    exact (h x).trans (hf x).symm
+
 end ConjRingEquiv
 
 section Conj
@@ -269,6 +286,10 @@ section Conj
 variable {R S M N : Type*} [CommSemiring R] [CommSemiring S] [AddCommMonoid M] [AddCommMonoid N]
   [Module R M] [Module S N] {σ : R →+* S} {σ' : S →+* R} [RingHomInvPair σ σ']
   [RingHomInvPair σ' σ]
+
+/-- Semilinear conjugation and ring conjugation have the same underlying function. -/
+theorem coe_conj_eq_conjRingEquiv (e : M ≃ₛₗ[σ] N) :
+    (e.conj : Module.End R M → Module.End S N) = e.conjRingEquiv := (rfl)
 
 /-- Conjugation by a semilinear equivalence commutes with powers. -/
 @[simp]

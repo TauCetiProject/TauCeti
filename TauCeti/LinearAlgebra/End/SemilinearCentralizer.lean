@@ -6,11 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Subalgebra.Centralizer
+public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.LinearAlgebra.Dimension.Finite
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
+public import Mathlib.RingTheory.TensorProduct.Basic
+public import TauCeti.Algebra.Module.LinearMap.Iterate
 public import TauCeti.LinearAlgebra.LinearIndependent.Semilinear
+import Mathlib.FieldTheory.Fixed
+import Mathlib.LinearAlgebra.TensorProduct.Associator
+import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import TauCeti.Algebra.Algebra.Equiv
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.Algebra.Module.LinearMap.CompHom
+import TauCeti.Algebra.TensorProduct.BaseChange
+import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.RepresentationTheory.GaloisDescent.Cyclic
 
 /-!
 # The centralizer of a semilinear map
@@ -30,6 +41,13 @@ finiteness of `E` over `F` nor finiteness of the order of `σ`. Its proof shows 
 `Z(φ)` that are linearly independent over `F` stay linearly independent over `E` in
 `Module.End E V` (`linearIndependent_of_semilinearCentralizer`).
 
+Suppose the scalar automorphism has finite order `e`, `φ` is bijective, and the image of the
+coefficient semiring `F` in `E` is the fixed field. Extending scalars to `E` identifies
+`Z(φ)` with the ordinary centralizer of the linear iterate `φᵉ`
+(`semilinearCentralizerBaseChangeEquiv`). When `F` is a field, their cardinal ranks agree
+for arbitrary `V` (`rank_semilinearCentralizer_eq_rank_centralizer_iterate`).
+The finrank equality follows by applying `Cardinal.toNat`.
+
 For a finite isocrystal `D`, `TauCeti.FiniteIsocrystal.mem_range_endRingHom` describes the same
 endomorphisms as the image of the endomorphism ring of `D`.
 
@@ -37,9 +55,18 @@ endomorphisms as the image of the endomorphism ring of `D`.
 
 * `TauCeti.semilinearCentralizer F σ hσ φ`: the `F`-subalgebra of `Module.End E V` of
   endomorphisms commuting with the `σ`-semilinear map `φ`.
+* `TauCeti.semilinearCentralizerBaseChangeEquiv`: scalar extension identifies the centralizer
+  with that of the linear iterate for a finite-order twist and a bijective semilinear map.
 
 ## Main results
 
+* `TauCeti.mem_centralizer_linearIterate_iff_conj_iterate`: the centralizer of a linear iterate
+  consists of the endomorphisms fixed by the same iterate of conjugation.
+* `TauCeti.semilinearCentralizer_liftBaseChange_injective`: injectivity of the scalar-extension
+  map into endomorphisms for a surjective semilinear map.
+* `TauCeti.rank_semilinearCentralizer_eq_rank_centralizer_iterate` and
+  `TauCeti.finrank_semilinearCentralizer_eq_finrank_centralizer_iterate`: cardinal rank over
+  the fixed field agrees with rank over the ambient field, with finrank as a corollary.
 * `TauCeti.semilinearCentralizer_id`: for `σ = id` it is the centralizer of `φ`.
 * `TauCeti.mulLeft_mem_semilinearCentralizer_iff`: for `φ = σ` on `E`, multiplication by `a`
   lies in `Z(σ)` exactly when `σ a = a`.
@@ -91,6 +118,15 @@ variable {σ : E →+* E} {hσ : ∀ a : F, σ (algebraMap F E a) = algebraMap F
 theorem mem_semilinearCentralizer_iff {f : Module.End E V} :
     f ∈ semilinearCentralizer F σ hσ φ ↔ ∀ v, f (φ v) = φ (f v) :=
   Iff.rfl
+
+/-- Restricting coefficients along a tower of fixed scalars preserves the subalgebra
+of endomorphisms commuting with the semilinear map. -/
+theorem semilinearCentralizer_restrictScalars (K : Type*) [CommSemiring K] [Algebra F K]
+    [Algebra K E] [Module K V] [IsScalarTower K E V]
+    [IsScalarTower F K (Module.End E V)] (hK : ∀ a : K, σ (algebraMap K E a) = algebraMap K E a) :
+    (semilinearCentralizer K σ hK φ).restrictScalars F = semilinearCentralizer F σ hσ φ := by
+  ext f
+  exact (mem_semilinearCentralizer_iff (F := K) (hσ := hK)).trans mem_semilinearCentralizer_iff.symm
 
 /-- Membership in `Z(φ)` as an equality of `σ`-semilinear maps: `f ∘ φ = φ ∘ f`. -/
 theorem mem_semilinearCentralizer_iff_comp {f : Module.End E V} :
@@ -183,5 +219,211 @@ theorem finrank_semilinearCentralizer_le [FiniteDimensional E V]
   Module.finrank_le_of_rank_le (rank_semilinearCentralizer_le hfix hφ)
 
 end Dimension
+
+section Iterate
+
+open Function
+
+variable {F E V : Type*} [CommSemiring F] [CommSemiring E] [Algebra F E]
+  [AddCommMonoid V] [Module E V] [Module F V] [IsScalarTower F E V]
+
+/-- Endomorphisms commuting with a semilinear map commute with each linear iterate. -/
+theorem semilinearCentralizer_le_centralizer_iterate {σ : E →+* E}
+    (hσ : ∀ a : F, σ (algebraMap F E a) = algebraMap F E a) (φ : V →ₛₗ[σ] V)
+    {n : ℕ} (hn : (σ : E → E)^[n] = id) :
+    semilinearCentralizer F σ hσ φ ≤
+      (Subalgebra.centralizer E {φ.linearIterate hn}).restrictScalars F := by
+  intro f hf
+  rw [Subalgebra.mem_restrictScalars, Subalgebra.mem_centralizer_iff, Set.forall_mem_singleton]
+  have h : Function.Commute f φ := mem_semilinearCentralizer_iff.mp hf
+  apply LinearMap.ext
+  intro v
+  simpa only [mul_apply_eq_comp, LinearMap.linearIterate_apply] using
+    (h.iterate_right n v).symm
+
+/-- An endomorphism centralizes a linear iterate of a semilinear equivalence exactly when
+the corresponding iterate of conjugation fixes it. -/
+theorem mem_centralizer_linearIterate_iff_conj_iterate {R M : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] {σ τ : R →+* R} [RingHomInvPair σ τ] [RingHomInvPair τ σ]
+    (e : M ≃ₛₗ[σ] M) {n : ℕ} (hn : (σ : R → R)^[n] = id) (f : Module.End R M) :
+    f ∈ Subalgebra.centralizer R {e.toLinearMap.linearIterate hn} ↔ e.conj^[n] f = f := by
+  rw [e.coe_conj_eq_conjRingEquiv, e.conjRingEquiv_iterate_eq_self_iff,
+    Subalgebra.mem_centralizer_iff, Set.forall_mem_singleton]
+  simp only [LinearMap.ext_iff, mul_apply_eq_comp, LinearMap.linearIterate_apply]
+  exact forall_congr' fun _ ↦ eq_comm
+
+end Iterate
+
+section ScalarExtension
+
+open Function TensorProduct
+
+variable {F E V : Type*} [CommSemiring F] [Field E] [Algebra F E] [AddCommMonoid V]
+  [Module E V] [Module F V] [IsScalarTower F E V]
+  {σ : E →+* E} {hσ : ∀ a : F, σ (algebraMap F E a) = algebraMap F E a} {φ : V →ₛₗ[σ] V}
+
+/-- The scalar-extension map from the semilinear centralizer into endomorphisms is injective
+when the semilinear map is surjective and the coefficient semiring maps onto the fixed subfield. -/
+theorem semilinearCentralizer_liftBaseChange_injective
+    (hfix : ∀ a : E, σ a = a → a ∈ Set.range (algebraMap F E))
+    (hφ : Function.Surjective φ) :
+    Function.Injective
+      ((semilinearCentralizer F σ hσ φ).toSubmodule.subtype.liftBaseChange E) := by
+  let := Module.addCommMonoidToAddCommGroup E (M := V)
+  let K := FixedBy.subfield E σ
+  let q : F →+* K := (algebraMap F E).codRestrict K hσ
+  let : Algebra F K := q.toAlgebra
+  have : IsScalarTower F K E := IsScalarTower.of_algebraMap_eq' rfl
+  have hK (a : K) : σ ((algebraMap K E) a) = (algebraMap K E) a := a.property
+  have : IsScalarTower F K (Module.End E V) := IsScalarTower.of_algebraMap_smul fun a f ↦
+    algebraMap_smul E a f
+  let D := semilinearCentralizer K _ hK φ
+  rw [← semilinearCentralizer_restrictScalars (hσ := hσ) K hK]
+  have hq : Function.Surjective q := by
+    intro a
+    obtain ⟨x, hx⟩ := hfix a a.property
+    exact ⟨x, Subtype.ext hx⟩
+  apply (LinearMap.injective_liftBaseChange_restrictScalars_iff
+    (F := F) (E := E) D.toSubmodule.subtype hq).mpr
+  let := Module.addCommMonoidToAddCommGroup K (M := D)
+  let b := Module.Free.chooseBasis K D
+  apply (LinearMap.liftBaseChange_injective_iff _ b).mpr
+  exact linearIndependent_of_semilinearCentralizer (f := b)
+    (fun x hx ↦ ⟨⟨x, hx⟩, rfl⟩) hφ b.linearIndependent
+
+end ScalarExtension
+
+local notation "iterateCentralizer(" E "," σ "," φ ")" => Subalgebra.centralizer E
+  {LinearMap.linearIterate (LinearEquiv.toLinearMap φ) (n := orderOf σ)
+    (AlgEquiv.iterate_orderOf_eq_id σ)}
+
+section FiniteOrder
+
+open Function
+open scoped TensorProduct
+
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
+
+variable {F E V : Type*} [CommSemiring F] [Field E] [Algebra F E]
+  [AddCommMonoid V] [Module E V]
+  (σ : E ≃ₐ[F] E) (φ : V ≃ₛₗ[(σ.toRingEquiv : E →+* E)] V)
+
+local notation "Cφ" => iterateCentralizer(E, σ, φ)
+
+private theorem span_fixed_conj_eq_top (hσ : IsOfFinOrder σ) :
+    Submodule.span E {f : Cφ | φ.conj (f : Module.End E V) = f} = ⊤ := by
+  have centralizes := mem_centralizer_linearIterate_iff_conj_iterate φ σ.iterate_orderOf_eq_id
+  have hstable (f : Module.End E V) (hf : f ∈ Cφ) : φ.conj f ∈ Cφ := by
+    apply (centralizes _).mpr
+    rw [← Function.Commute.self_iterate φ.conj (orderOf σ) f,
+      (centralizes f).mp hf]
+  let ψ := φ.conj.toLinearMap.restrict (p := (Cφ).toSubmodule) (q := (Cφ).toSubmodule) hstable
+  have hres : Function.Semiconj Subtype.val ψ φ.conj := fun f ↦
+    LinearMap.coe_restrict_apply hstable f
+  have hp (f : Cφ) : ψ^[orderOf σ] f = f :=
+    Subtype.ext (((hres.iterate_right _) f).trans
+      ((centralizes f).mp f.property))
+  have hfin : IsOfFinOrder σ.toRingEquiv := orderOf_pos_iff.mp (by
+    simpa only [AlgEquiv.orderOf_toRingEquiv] using orderOf_pos_iff.mpr hσ)
+  have h := GaloisDescent.span_fixed_eq_top_of_iterate_eq_id σ.toRingEquiv hfin ψ (by
+    intro f
+    rw [AlgEquiv.orderOf_toRingEquiv]
+    exact hp f)
+  have fixed_eq : {f : Cφ | φ.conj (f : Module.End E V) = f} = {f : Cφ | ψ f = f} := by
+    ext f
+    simp only [Set.mem_ofPred_eq, Subtype.ext_iff, hres f]
+  rwa [fixed_eq]
+
+variable [Module F V] [IsScalarTower F E V]
+
+local notation "Zφ" => semilinearCentralizer F (σ : E →+* E) σ.commutes φ.toLinearMap
+
+local notation "hιφ" => semilinearCentralizer_le_centralizer_iterate (F := F) σ.commutes
+  φ.toLinearMap (σ.iterate_orderOf_eq_id)
+
+local notation "ιφ" => Subalgebra.inclusion hιφ
+
+/-- The scalar extension of the inclusion of semilinear centralizers is bijective when the
+coefficient image contains the fixed field and the twist has finite order. -/
+theorem bijective_liftEquiv_semilinearCentralizer_inclusion (hσ : IsOfFinOrder σ)
+    (hfix : ∀ a : E, σ a = a → a ∈ Set.range (algebraMap F E)) :
+    Function.Bijective (AlgHom.liftEquiv F E Zφ Cφ ιφ) := by
+  let i : Zφ →ₐ[F] Cφ := ιφ
+  rw [← AlgHom.coe_toLinearMap (AlgHom.liftEquiv F E Zφ Cφ i), AlgHom.liftEquiv_toLinearMap]
+  constructor
+  · have he : (Cφ).toSubmodule.subtype.comp (i.toLinearMap.liftBaseChange E) =
+        (Zφ).toSubmodule.subtype.liftBaseChange E := by
+      rw [LinearMap.comp_liftBaseChange]
+      exact congrArg (LinearMap.liftBaseChange E)
+        (congrArg AlgHom.toLinearMap (Subalgebra.val_comp_inclusion _))
+    have hi : Injective ((Cφ).toSubmodule.subtype.comp (i.toLinearMap.liftBaseChange E)) := by
+      rw [he]
+      exact semilinearCentralizer_liftBaseChange_injective (hσ := σ.commutes) hfix φ.surjective
+    intro x y hxy
+    apply hi
+    exact congrArg Subtype.val hxy
+  · rw [← LinearMap.range_eq_top, LinearMap.range_liftBaseChange]
+    refine eq_top_iff.mpr (span_fixed_conj_eq_top σ φ hσ ▸ Submodule.span_mono ?_)
+    intro f hf
+    have h₁ : φ.conj^[1] (f : Module.End E V) = f := by
+      simpa only [Set.mem_ofPred_eq, Function.iterate_one] using hf
+    exact ⟨⟨f, (φ.conjRingEquiv_iterate_eq_self_iff 1 f).mp h₁⟩, rfl⟩
+
+/-- For a bijective semilinear map with finite-order twist, scalar extension from any
+commutative semiring whose image is the fixed field identifies the semilinear centralizer
+with the centralizer of the linear iterate, as algebras over the larger field. -/
+noncomputable def semilinearCentralizerBaseChangeEquiv (hσ : IsOfFinOrder σ)
+    (hfix : ∀ a : E, σ a = a → a ∈ Set.range (algebraMap F E)) : (E ⊗[F] Zφ) ≃ₐ[E] Cφ :=
+  AlgEquiv.ofBijective (AlgHom.liftEquiv F E Zφ Cφ ιφ)
+    (bijective_liftEquiv_semilinearCentralizer_inclusion σ φ hσ hfix)
+
+/-- The forward map is the canonical scalar extension of the inclusion of centralizers. -/
+theorem semilinearCentralizerBaseChangeEquiv_toAlgHom (hσ : IsOfFinOrder σ)
+    (hfix : ∀ a : E, σ a = a → a ∈ Set.range (algebraMap F E)) :
+    (semilinearCentralizerBaseChangeEquiv σ φ hσ hfix).toAlgHom =
+      AlgHom.liftEquiv F E Zφ Cφ ιφ :=
+  AlgEquiv.toAlgHom_ofBijective _ _
+
+/-- The base-change comparison sends a pure tensor to the scaled centralizer element. -/
+@[simp↓] theorem semilinearCentralizerBaseChangeEquiv_tmul (hσ : IsOfFinOrder σ)
+    (hfix : ∀ a : E, σ a = a → a ∈ Set.range (algebraMap F E)) (a : E) (f : Zφ) :
+    semilinearCentralizerBaseChangeEquiv σ φ hσ hfix (a ⊗ₜ[F] f) =
+      ⟨a • (f : Module.End E V), (Cφ).smul_mem (hιφ f.property) a⟩ := by
+  rw [← AlgEquiv.toAlgHom_apply, semilinearCentralizerBaseChangeEquiv_toAlgHom]
+  let i : Zφ →ₐ[F] Cφ := ιφ
+  refine (AlgHom.liftEquiv_tmul i a f).trans (Subtype.ext ?_)
+  rw [Subalgebra.coe_smul]
+  exact congrArg (a • ·) (Subalgebra.coe_inclusion hιφ f)
+
+end FiniteOrder
+
+section Finrank
+
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
+
+variable {F E V : Type*} [Field F] [Field E] [Algebra F E]
+  [AddCommMonoid V] [Module E V] [Module F V] [IsScalarTower F E V]
+  (σ : E ≃ₐ[F] E) (φ : V ≃ₛₗ[(σ.toRingEquiv : E →+* E)] V)
+
+/-- The cardinal dimension over the fixed field of the semilinear centralizer equals the dimension
+over the ambient field of the centralizer of the order-th iterate (Lawrence–Venkatesh 2.1). -/
+theorem rank_semilinearCentralizer_eq_rank_centralizer_iterate (hσ : IsOfFinOrder σ)
+    (hfix : ∀ a : E, σ a = a → a ∈ Set.range (algebraMap F E)) :
+    Module.rank F (semilinearCentralizer F (σ : E →+* E) σ.commutes φ.toLinearMap) =
+      Module.rank E (iterateCentralizer(E, σ, φ)) := by
+  let := Module.addCommMonoidToAddCommGroup F
+    (M := semilinearCentralizer F (σ : E →+* E) σ.commutes φ.toLinearMap)
+  simpa only [Module.rank_baseChange, Cardinal.lift_lift, Cardinal.lift_inj, Cardinal.lift_id] using
+    (semilinearCentralizerBaseChangeEquiv σ φ hσ hfix).toLinearEquiv.lift_rank_eq
+
+/-- The dimension over the fixed field of the semilinear centralizer equals the dimension
+over the ambient field of the centralizer of the order-th iterate (Lawrence–Venkatesh 2.1). -/
+theorem finrank_semilinearCentralizer_eq_finrank_centralizer_iterate (hσ : IsOfFinOrder σ)
+    (hfix : ∀ a : E, σ a = a → a ∈ Set.range (algebraMap F E)) :
+    Module.finrank F (semilinearCentralizer F (σ : E →+* E) σ.commutes φ.toLinearMap) =
+      Module.finrank E (iterateCentralizer(E, σ, φ)) := by
+  simp only [Module.finrank, rank_semilinearCentralizer_eq_rank_centralizer_iterate σ φ hσ hfix]
+
+end Finrank
 
 end TauCeti
