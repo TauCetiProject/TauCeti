@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Data.Nat.Factorial.DoubleFactorial
+import Mathlib.Algebra.Order.Ring.Pow
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -71,26 +72,18 @@ theorem choose_two_mul_mul_doubleFactorial_le (l m : ℕ) :
 
 /-- `(2n - 1)‼ ≤ n ^ n`. -/
 theorem doubleFactorial_two_mul_sub_one_le_pow (n : ℕ) : (2 * n - 1)‼ ≤ n ^ n := by
-  -- `n ^ k (n + k) ≤ (n + 1) ^ k n`, so that `2 n ^ n ≤ (n + 1) ^ n`.
-  have key (n k : ℕ) : n ^ k * (n + k) ≤ (n + 1) ^ k * n := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      calc n ^ (k + 1) * (n + (k + 1)) = n ^ k * (n * (n + k + 1)) := by ring
-        _ ≤ n ^ k * ((n + k) * (n + 1)) := Nat.mul_le_mul_left _ (by nlinarith)
-        _ = n ^ k * (n + k) * (n + 1) := by ring
-        _ ≤ (n + 1) ^ k * n * (n + 1) := by gcongr
-        _ = (n + 1) ^ (k + 1) * n := by ring
   induction n with
   | zero => simp
   | succ n ih =>
     rw [show 2 * (n + 1) - 1 = 2 * n + 1 by omega, doubleFactorial_add_one]
-    have hkey : n ^ n * (2 * n) ≤ (n + 1) ^ n * n := by simpa [two_mul] using key n n
     rcases n with _ | n
     · simp
+    -- Bernoulli's inequality gives `2 (n + 1) ^ (n + 1) ≤ (n + 2) ^ (n + 1)`.
     have htwo : 2 * (n + 1) ^ (n + 1) ≤ (n + 1 + 1) ^ (n + 1) := by
-      refine Nat.le_of_mul_le_mul_right (c := n + 1) ?_ (Nat.succ_pos n)
-      linarith
+      have := pow_add_mul_le_add_pow_of_sq_nonneg (a := n + 1) (b := 1) (Nat.zero_le _)
+        (Nat.zero_le _) (Nat.zero_le _) (Nat.zero_le _) (n + 1)
+      rw [Nat.add_sub_cancel, mul_one, Nat.cast_id] at this
+      linarith [_root_.pow_succ' (n + 1) n]
     calc (2 * (n + 1) + 1) * (2 * (n + 1) - 1)‼ ≤ (2 * (n + 1) + 1) * (n + 1) ^ (n + 1) := by
           gcongr
       _ ≤ (n + 1 + 1) * (2 * (n + 1) ^ (n + 1)) := by nlinarith [Nat.zero_le ((n + 1) ^ (n + 1))]

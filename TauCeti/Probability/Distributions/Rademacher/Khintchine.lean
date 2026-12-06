@@ -10,10 +10,11 @@ public import Mathlib.Data.Nat.Factorial.DoubleFactorial
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 import Mathlib.Analysis.InnerProductSpace.PiL2
-import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Probability.Independence.Integration
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Data.Nat.Factorial.DoubleFactorial
+import TauCeti.MeasureTheory.Integral.SumSqPow
+import TauCeti.Probability.Distributions.Rademacher.Norm
 
 /-!
 # Khintchine's inequality for even moments
@@ -35,7 +36,9 @@ and `C(2m, 2l) (2(m - l) - 1)‼ ≤ (2m - 1)‼ C(m, l)` (`Nat.choose_two_mul_m
 turns the bounds for `S` into the bound for `ε a + S`. For vectors, write the sum in coordinates
 `Xₖ` along an orthonormal basis of the span of the `zᵢ`. Each coordinate is a real Rademacher
 sum, and `‖∑ i ∈ s, εᵢ • zᵢ‖ ^ 2 = ∑ k, Xₖ ^ 2`. The convexity of `t ↦ t ^ m`, applied with weights
-proportional to the coordinate variances, combines the coordinatewise bounds.
+proportional to the coordinate variances, combines the coordinatewise bounds
+(`TauCeti.integral_sum_sq_pow_le`). The integrands are integrable by
+`Finset.integrable_norm_sum_smul_rademacher_pow`.
 
 ## Main declarations
 
@@ -60,20 +63,15 @@ namespace TauCeti.Probability
 
 variable {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {ε : ι → Ω → ℝ}
 
-/-- Every power of a finite real combination of Rademacher signs is integrable: the combination
-is almost surely bounded by `∑ i ∈ s, |a i|`. -/
+/-- Every power of a finite real combination of Rademacher signs is integrable: the real case of
+`Finset.integrable_norm_sum_smul_rademacher_pow`. -/
 private theorem integrable_sum_mul_pow [IsFiniteMeasure μ]
     (hlaw : ∀ i, HasLaw (ε i) rademacherMeasure μ) (s : Finset ι) (a : ι → ℝ) (n : ℕ) :
-    Integrable (fun ω ↦ (∑ i ∈ s, ε i ω * a i) ^ n) μ := by
-  refine Integrable.of_bound (C := (∑ i ∈ s, |a i|) ^ n)
+    Integrable (fun ω ↦ (∑ i ∈ s, ε i ω * a i) ^ n) μ :=
+  (s.integrable_norm_sum_smul_rademacher_pow a (fun i _ ↦ hlaw i) n).mono'
     ((Finset.aemeasurable_fun_sum s fun i _ ↦
-      (hlaw i).aemeasurable.mul_const (a i)).pow_const n).aestronglyMeasurable ?_
-  filter_upwards [(Filter.eventually_all_finset s).2 fun i _ ↦
-    (hlaw i).ae_norm_eq_one_of_rademacherMeasure] with ω hω
-  rw [norm_pow]
-  gcongr
-  refine (norm_sum_le _ _).trans (le_of_eq (sum_congr rfl fun i hi ↦ ?_))
-  rw [norm_mul, hω i hi, one_mul, Real.norm_eq_abs]
+      (hlaw i).aemeasurable.mul_const (a i)).pow_const n).aestronglyMeasurable
+    (ae_of_all _ fun ω ↦ by simp [norm_pow])
 
 /-- A sign outside `s` is independent of a real combination of the signs in `s`. -/
 private theorem indepFun_sum_mul (hindep : iIndepFun ε μ)
@@ -143,52 +141,6 @@ private theorem integral_sum_mul_pow_le [IsProbabilityMeasure μ] (hindep : iInd
     simp_rw [sum_insert hj]
     exact integral_mul_add_pow_le (hlaw j) (indepFun_sum_mul hindep hlaw hj a)
       (integrable_sum_mul_pow hlaw s a) (sum_nonneg fun _ _ ↦ sq_nonneg _) (fun l _ ↦ ih l) (a j)
-
-/-- Bounds `𝔼 Xₖ ^ (2m) ≤ C Aₖ ^ m` on real random variables combine into
-`𝔼 (∑ k, Xₖ ^ 2) ^ m ≤ C (∑ k, Aₖ) ^ m`, provided `Xₖ` vanishes whenever `Aₖ` does. This is
-Jensen's inequality for `t ↦ t ^ m` with weights `Aₖ / ∑ k, Aₖ`. -/
-private theorem integral_sum_sq_pow_le {κ : Type*} [Fintype κ]
-    {X : κ → Ω → ℝ} {A : κ → ℝ} {C : ℝ} {m : ℕ} (hm : m ≠ 0) (hA : ∀ k, 0 ≤ A k)
-    (hX : ∀ k, A k = 0 → ∀ ω, X k ω = 0) (hint : ∀ k, Integrable (fun ω ↦ X k ω ^ (2 * m)) μ)
-    (hmom : ∀ k, ∫ ω, X k ω ^ (2 * m) ∂μ ≤ C * A k ^ m) :
-    ∫ ω, (∑ k, X k ω ^ 2) ^ m ∂μ ≤ C * (∑ k, A k) ^ m := by
-  set T := ∑ k, A k
-  rcases (sum_nonneg fun k _ ↦ hA k : 0 ≤ T).eq_or_lt with hT | hT
-  · have hA0 (k : κ) : A k = 0 :=
-      (sum_eq_zero_iff_of_nonneg fun k _ ↦ hA k).1 hT.symm k (mem_univ k)
-    rw [show T = 0 from hT.symm]
-    simp [hX _ (hA0 _), zero_pow hm]
-  have hT0 : T ≠ 0 := hT.ne'
-  -- The terms with `A k = 0` vanish on both sides, so they need no special treatment below.
-  have hw (k : κ) (ω : Ω) : A k / T * (T / A k * X k ω ^ 2) = X k ω ^ 2 := by
-    rcases (hA k).eq_or_lt with h | h
-    · simp [hX k h.symm]
-    · field_simp
-  have hpt (ω : Ω) :
-      (∑ k, X k ω ^ 2) ^ m ≤ ∑ k, A k / T * ((T / A k) ^ m * X k ω ^ (2 * m)) := by
-    have := Real.pow_arith_mean_le_arith_mean_pow univ (fun k ↦ A k / T)
-      (fun k ↦ T / A k * X k ω ^ 2) (fun k _ ↦ div_nonneg (hA k) hT.le)
-      (by rw [← sum_div, div_self hT0]) (fun k _ ↦ by have := hA k; positivity) m
-    simpa only [hw, mul_pow, pow_mul] using this
-  calc ∫ ω, (∑ k, X k ω ^ 2) ^ m ∂μ
-      ≤ ∫ ω, ∑ k, A k / T * ((T / A k) ^ m * X k ω ^ (2 * m)) ∂μ :=
-        integral_mono_of_nonneg (ae_of_all _ fun ω ↦ by positivity)
-          (integrable_finsetSum _ fun k _ ↦ ((hint k).const_mul _).const_mul _) (ae_of_all _ hpt)
-    _ = ∑ k, A k / T * ((T / A k) ^ m * ∫ ω, X k ω ^ (2 * m) ∂μ) := by
-        rw [integral_finsetSum _ fun k _ ↦ ((hint k).const_mul _).const_mul _]
-        simp only [integral_const_mul]
-    _ ≤ ∑ k, A k / T * ((T / A k) ^ m * (C * A k ^ m)) := by
-        gcongr with k
-        · exact div_nonneg (hA k) hT.le
-        · exact pow_nonneg (div_nonneg hT.le (hA k)) m
-        · exact hmom k
-    _ = ∑ k, A k / T * (C * T ^ m) := by
-        refine sum_congr rfl fun k _ ↦ ?_
-        rcases (hA k).eq_or_lt with h | h
-        · simp [← h]
-        · rw [div_pow]
-          field_simp
-    _ = C * T ^ m := by rw [← sum_mul, ← sum_div, div_self hT0, one_mul]
 
 /-- **Khintchine's inequality** for even moments, with the Gaussian constant `(2m - 1)‼`: for
 independent signs `ε i` with law `rademacherMeasure` and vectors `z i` of a real inner product
