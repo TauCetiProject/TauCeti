@@ -21,8 +21,11 @@ This file defines `ω_k = TauCeti.unitBallVolume k`, the volume of the unit ball
 (`TauCeti.volume_ball_eq_unitBallVolume_mul`, `TauCeti.volume_closedBall_eq_unitBallVolume_mul`).
 The vectors `v : ι → EuclideanSpace ℝ κ` with `∑ i, ‖v i‖ ^ 2 ≤ R ^ 2` form a ball of
 radius `R` in dimension `card ι * card κ` (`TauCeti.volume_sum_norm_sq_le`).
-It records `ω_0 = 1`, `ω_1 = 2` and `ω_2 = π` (`TauCeti.unitBallVolume_zero`,
-`TauCeti.unitBallVolume_one`, `TauCeti.unitBallVolume_two`),
+It records `ω_0 = 1`, `ω_1 = 2`, `ω_2 = π` and `ω_3 = 4π/3` (`TauCeti.unitBallVolume_zero`,
+`TauCeti.unitBallVolume_one`, `TauCeti.unitBallVolume_two`, `TauCeti.unitBallVolume_three`),
+the even-dimensional values `ω_{2k} = π ^ k / k!` (`TauCeti.unitBallVolume_two_mul`), among them
+`ω_4`, `ω_8` and `ω_24`, the real value `ω_k = √π ^ k / Γ(k / 2 + 1)`
+(`TauCeti.unitBallVolume_toReal`),
 and that a disc of radius `r ≥ 0` in the plane has area `r ^ 2 π`
 (`EuclideanSpace.volume_ball_fin_two_eq_ofReal`).
 The duplication formula for `Real.Gamma` evaluates the factorial-weighted real volume
@@ -144,6 +147,46 @@ theorem unitBallVolume_two : unitBallVolume 2 = ENNReal.ofReal Real.pi := by
   rw [unitBallVolume_def, EuclideanSpace.volume_ball_fin_two, ENNReal.ofReal_one, one_pow,
     one_mul]
 
+/-- `ω_3 = 4π/3`: the unit ball of `ℝ ^ 3` has volume `4π/3`. -/
+@[simp]
+theorem unitBallVolume_three : unitBallVolume 3 = ENNReal.ofReal (Real.pi * 4 / 3) := by
+  rw [unitBallVolume_def, EuclideanSpace.volume_ball_fin_three, ENNReal.ofReal_one, one_pow,
+    one_mul]
+
+/-- In even dimension, `ω_{2k} = π ^ k / k!`. -/
+theorem unitBallVolume_two_mul (k : ℕ) :
+    unitBallVolume (2 * k) = ENNReal.ofReal (Real.pi ^ k / k.factorial) := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · simp
+  have : Nonempty (Fin (2 * k)) := ⟨⟨0, by omega⟩⟩
+  rw [unitBallVolume_def, InnerProductSpace.volume_ball_of_dim_even (finrank_euclideanSpace_fin),
+    ENNReal.ofReal_one, one_pow, one_mul]
+
+/-- `ω_4 = π² / 2`. -/
+@[simp]
+theorem unitBallVolume_four : unitBallVolume 4 = ENNReal.ofReal (Real.pi ^ 2 / 2) := by
+  rw [show 4 = 2 * 2 from rfl, unitBallVolume_two_mul]
+  norm_num [Nat.factorial]
+
+/-- `ω_8 = π⁴ / 24`, the volume entering the density of `E₈`. -/
+@[simp]
+theorem unitBallVolume_eight : unitBallVolume 8 = ENNReal.ofReal (Real.pi ^ 4 / 24) := by
+  rw [show 8 = 2 * 4 from rfl, unitBallVolume_two_mul]
+  norm_num [Nat.factorial]
+
+/-- `ω_24 = π¹² / 12!`, the volume entering the density of the Leech lattice. -/
+@[simp]
+theorem unitBallVolume_twentyFour :
+    unitBallVolume 24 = ENNReal.ofReal (Real.pi ^ 12 / (12).factorial) := by
+  rw [show 24 = 2 * 12 from rfl, unitBallVolume_two_mul]
+
+/-- The real value of `ω_k` is `√π ^ k / Γ(k / 2 + 1)`. -/
+theorem unitBallVolume_toReal (k : ℕ) :
+    (unitBallVolume k).toReal = Real.sqrt Real.pi ^ k / Real.Gamma (k / 2 + 1) := by
+  simpa only [unitBallVolume_def, MeasureTheory.measureReal_def, finrank_euclideanSpace,
+    Fintype.card_fin, Real.pow_sqrt_eq_rpow Real.pi_pos.le] using
+    (volume_real_unitBall (V := EuclideanSpace ℝ (Fin k)))
+
 /-- The factorial-weighted real unit ball volume `n! ω_n` is positive in every dimension. -/
 theorem factorial_mul_unitBallVolume_toReal_pos (n : ℕ) :
     0 < (n.factorial : ℝ) * (unitBallVolume n).toReal :=
@@ -167,11 +210,7 @@ theorem factorial_mul_unitBallVolume_toReal_eq (n : ℕ) :
   have hgamma : Real.Gamma ((n : ℝ) / 2 + 1) ≠ 0 :=
     (Real.Gamma_pos_of_pos (by positivity)).ne'
   have hsqrt : Real.sqrt Real.pi ≠ 0 := by positivity
-  have hvol : (unitBallVolume n).toReal = Real.sqrt Real.pi ^ n / Real.Gamma (n / 2 + 1) := by
-    simpa only [unitBallVolume_def, MeasureTheory.measureReal_def, finrank_euclideanSpace,
-      Fintype.card_fin, Real.pow_sqrt_eq_rpow Real.pi_pos.le] using
-      (volume_real_unitBall (V := EuclideanSpace ℝ (Fin n)))
-  rw [hvol, mul_pow]
+  rw [unitBallVolume_toReal, mul_pow]
   field_simp [htwo, hgamma, hsqrt] at hdup ⊢; linear_combination -hdup
 
 end TauCeti
