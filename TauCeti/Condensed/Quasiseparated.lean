@@ -16,11 +16,12 @@ This file proves two properties of quasiseparated condensed sets from Paškūnas
 on top of the profinite criteria of `TauCeti.Condensed.Quasicompact`.
 
 * A filtered colimit of quasiseparated condensed sets along monomorphisms is quasiseparated
-  (`CondensedSet.isQuasiseparated_of_isColimit`). Two inputs enter: a morphism from a compact
-  Hausdorff space to a filtered colimit of condensed sets factors through some stage
-  (`CondensedSet.exists_comp_ι_app_eq_of_isColimit`), because filtered colimits of condensed sets
-  are computed sectionwise; and along monomorphic transition maps the stages are subobjects of the
-  colimit (`CondensedSet.mono_ι_app_of_isColimit`), over which fibre products do not change.
+  (`CondensedSet.isQuasiseparated_of_isColimit`). Two inputs from `TauCeti.Condensed.Colimits`
+  enter: a morphism from a compact Hausdorff space to a filtered colimit of condensed sets factors
+  through some stage (`CondensedSet.exists_comp_ι_app_eq_of_isColimit`), because filtered colimits
+  of condensed sets are computed sectionwise; and along monomorphic transition maps the stages are
+  subobjects of the colimit (`CondensedSet.mono_ι_app_of_isColimit`), over which fibre products do
+  not change.
 * A morphism from a compact Hausdorff space `S` to a quasiseparated condensed set is determined by
   its values on the points of `S` (`CondensedSet.hom_ext_of_isQuasiseparated`). For two such
   morphisms `f` and `g`, the fibre product `S ×_X S` of `f` and `g` is quasicompact, so a profinite
@@ -57,42 +58,13 @@ variable {J : Type (u + 1)} [SmallCategory J] [IsFiltered J] {F : J ⥤ Condense
 
 include hc
 
-/-- A morphism from the condensed set of a compact Hausdorff space to a filtered colimit of
-condensed sets factors through one of the stages. -/
-theorem exists_comp_ι_app_eq_of_isColimit {S : CompHaus.{u}} (f : S.toCondensed ⟶ c.pt) :
-    ∃ (j : J) (f' : S.toCondensed ⟶ F.obj j), f' ≫ c.ι.app j = f := by
-  let K := coherentTopology CompHaus.{u}
-  -- The section of the colimit over `S` given by `f` comes from a section of some stage, since
-  -- evaluation at `S` preserves filtered colimits.
-  obtain ⟨j, x, hx⟩ := Types.jointly_surjective_of_isColimit
-    (isColimitOfPreserves (sheafToPresheaf _ _ ⋙ (evaluation _ _).obj (op S)) hc)
-    (K.uliftYonedaEquiv.{u + 1} f)
-  refine ⟨j, K.uliftYonedaEquiv.{u + 1}.symm x, K.uliftYonedaEquiv.{u + 1}.injective ?_⟩
-  -- `uliftYonedaEquiv_comp` holds by `rfl`; it is applied as a term because `rw` cannot see
-  -- `S.toCondensed` as the lifted representable sheaf.
-  exact (K.uliftYonedaEquiv_comp _ _).trans
-    ((congrArg ((c.ι.app j).hom.app (op S)) (Equiv.apply_symm_apply _ x)).trans hx)
-
-/-- In a filtered colimit of condensed sets whose transition maps are monomorphisms, the maps from
-the stages to the colimit are monomorphisms. -/
-theorem mono_ι_app_of_isColimit (hF : ∀ ⦃i j : J⦄ (f : i ⟶ j), Mono (F.map f)) (j : J) :
-    Mono (c.ι.app j) := by
-  -- Injectivity is checked sectionwise, where the colimit is a filtered colimit of sets.
-  have (S : CompHausᵒᵖ) : Mono ((c.ι.app j).hom.app S) := by
-    refine (mono_iff_injective _).2 fun x y h ↦ ?_
-    obtain ⟨k, f, hk⟩ := (Types.FilteredColimit.isColimit_eq_iff'
-      (isColimitOfPreserves (sheafToPresheaf _ _ ⋙ (evaluation _ _).obj S) hc) x y).1 h
-    have := hF f
-    exact Sheaf.injective_app_of_mono (F.map f) S hk
-  have : Mono (c.ι.app j).hom := NatTrans.mono_of_mono_app _
-  exact (sheafToPresheaf _ _).mono_of_mono_map this
-
 /-- A filtered colimit of quasiseparated condensed sets along monomorphisms is quasiseparated. -/
 theorem isQuasiseparated_of_isColimit (hF : ∀ ⦃i j : J⦄ (f : i ⟶ j), Mono (F.map f))
     (hq : ∀ j, IsQuasiseparated (F.obj j)) : IsQuasiseparated c.pt := by
   rw [isQuasiseparated_iff_isQuasicompact_pullback]
   intro S T f g
-  -- Factor both maps through a common stage `k`.
+  -- Factor both maps through a common stage `k`. The condensed set of a profinite set is by
+  -- definition that of its underlying compact Hausdorff space, so the factorisation applies.
   obtain ⟨i, f', rfl⟩ := exists_comp_ι_app_eq_of_isColimit hc (S := profiniteToCompHaus.obj S) f
   obtain ⟨j, g', rfl⟩ := exists_comp_ι_app_eq_of_isColimit hc (S := profiniteToCompHaus.obj T) g
   let k := IsFiltered.max i j
@@ -140,24 +112,24 @@ theorem hom_ext_of_isQuasiseparated {X : CondensedSet.{u}} (hX : IsQuasiseparate
   have hsurj : Function.Surjective (e ≫ a) := by
     intro s
     let x : CompHaus.of PUnit.{u + 1} ⟶ S := CompHausLike.ofHom _ (ContinuousMap.const _ s)
+    -- The condensed set of the extremally disconnected point is by definition that of the compact
+    -- Hausdorff point, so maps out of it are images of continuous maps out of the point.
     let y : (Stonean.of PUnit.{u + 1}).toCondensed ⟶ pullback f g :=
       pullback.lift (compHausToCondensed.map x) (compHausToCondensed.map x) (h x)
     obtain ⟨t', ht⟩ := Projective.factors y p
     let t : CompHaus.of PUnit.{u + 1} ⟶ T' := compHausToCondensed.preimage t'
     replace ht : compHausToCondensed.map t ≫ p = y :=
       (congrArg (· ≫ p) (compHausToCondensed.map_preimage t')).trans ht
-    have hta : t ≫ a = x := compHausToCondensed.map_injective (by
-      rw [Functor.map_comp, Functor.map_preimage, ← Category.assoc, ht]
-      exact pullback.lift_fst _ _ _)
-    have htb : t ≫ b = x := compHausToCondensed.map_injective (by
-      rw [Functor.map_comp, Functor.map_preimage, ← Category.assoc, ht]
-      exact pullback.lift_snd _ _ _)
-    -- The point `t` of `T` lies in `E` and maps to `s`.
-    have hta' : a (t PUnit.unit) = s :=
-      (ConcreteCategory.comp_apply t a _).symm.trans (ConcreteCategory.congr_hom hta _)
-    have htb' : b (t PUnit.unit) = s :=
-      (ConcreteCategory.comp_apply t b _).symm.trans (ConcreteCategory.congr_hom htb _)
-    exact ⟨⟨t PUnit.unit, hta'.trans htb'.symm⟩, hta'⟩
+    -- Both projections send the point `t` of `T` to `s`, so it lies in `E` and maps to `s`.
+    have hts (q : pullback f g ⟶ S.toCondensed) (hq : y ≫ q = compHausToCondensed.map x) :
+        compHausToCondensed.preimage (p ≫ q) (t PUnit.unit) = s := by
+      have htq : t ≫ compHausToCondensed.preimage (p ≫ q) = x :=
+        compHausToCondensed.map_injective (by
+          rw [Functor.map_comp, Functor.map_preimage, ← Category.assoc, ht]
+          exact hq)
+      exact (ConcreteCategory.comp_apply t _ _).symm.trans (ConcreteCategory.congr_hom htq _)
+    have hta : a (t PUnit.unit) = s := hts _ (pullback.lift_fst _ _ _)
+    exact ⟨⟨t PUnit.unit, hta.trans (hts _ (pullback.lift_snd _ _ _)).symm⟩, hta⟩
   have : Epi (e ≫ a) := (CompHaus.epi_iff_surjective _).2 hsurj
   rw [← cancel_epi (compHausToCondensed.map (e ≫ a))]
   have hab : e ≫ a = e ≫ b := by
