@@ -189,9 +189,7 @@ theorem isDeterminantal_dirac_mul_conj {P : Measure Ω} [IsProbabilityMeasure P]
       simp_rw [hcount]
       rw [← lintegral_map ((measurable_one.indicator (hB _))) hU, hlaw,
         lintegral_indicator_one (hB _), withDensity_apply _ (hB _)]
-      refine setLIntegral_congr_fun (hB _) fun y _ ↦ ?_
-      rw [RCLike.mul_conj, ← RCLike.ofReal_pow, RCLike.ofReal_re,
-        ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+      exact setLIntegral_congr_fun (hB _) fun y _ ↦ by simp [RCLike.mul_conj]
     | n + 2, c =>
       -- Two or more indices: a single point gives no pairs of distinct points, and the rank-one
       -- kernel matrices of order at least two are singular.
