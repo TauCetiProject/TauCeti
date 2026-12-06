@@ -40,6 +40,8 @@ sections.
 * `ContinuousLinearMap.IsDensityTranspose.unique`: a density transpose is unique.
 * `ContinuousLinearMap.IsDensityTranspose.densityTranspose_eq_iff`: the defining identity
   characterizes the density transpose.
+* `ContinuousLinearMap.IsDensityTranspose.comp`, `ContinuousLinearMap.densityTranspose_comp`:
+  density transposition reverses composition.
 
 ## References
 
@@ -125,6 +127,28 @@ theorem integralDensity_densityTranspose_apply (hA : ∃ B, A.IsDensityTranspose
       integralDensity fun x ↦ φ x (A t x) :=
   hA.choose_spec.isDensityTranspose_densityTranspose φ t
 
+section Comp
+
+variable {E'' H'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [FiniteDimensional ℝ E'']
+  [TopologicalSpace H''] {K : ModelWithCorners ℝ E'' H''} {L : Type*} [TopologicalSpace L]
+  [ChartedSpace H'' L] [IsManifold K ∞ L]
+  {F'' : Type*} [NormedAddCommGroup F''] [NormedSpace ℝ F'']
+  {U : L → Type*} [∀ z, AddCommGroup (U z)] [∀ z, Module ℝ (U z)] [∀ z, TopologicalSpace (U z)]
+  [TopologicalSpace (TotalSpace F'' U)] [FiberBundle F'' U] [VectorBundle ℝ F'' U]
+  [ContMDiffVectorBundle ∞ F'' U K]
+  {R : BundleTest I F V →L[ℝ] BundleTest K F'' U}
+  {S : DualDensityTest K L F'' U →L[ℝ] DualDensityTest I M F V}
+
+/-- **Density transposition reverses composition.** If `B` is a density transpose of `A` and `S`
+one of `R`, then `B ∘ S` is a density transpose of `R ∘ A`. Unlike
+`LinearMap.IsDensityTranspose.comp`, no support condition is needed, since the pairings of
+bundle tests with dual-density tests are always defined. -/
+theorem IsDensityTranspose.comp (hR : R.IsDensityTranspose S) (hA : A.IsDensityTranspose B) :
+    (R ∘L A).IsDensityTranspose (B ∘L S) := fun φ t ↦
+  (hA (S φ) t).trans (hR φ (A t))
+
+end Comp
+
 end
 
 section Uniqueness
@@ -169,6 +193,23 @@ theorem IsDensityTranspose.densityTranspose_eq_iff (h : A.IsDensityTranspose B) 
     A.densityTranspose = B₁ ↔ A.IsDensityTranspose B₁ := by
   rw [h.densityTranspose_eq]
   exact ⟨fun h' ↦ h' ▸ h, h.unique⟩
+
+variable {E'' H'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [FiniteDimensional ℝ E'']
+  [TopologicalSpace H''] {K : ModelWithCorners ℝ E'' H''} {L : Type*} [TopologicalSpace L]
+  [ChartedSpace H'' L] [IsManifold K ∞ L]
+  {F'' : Type*} [NormedAddCommGroup F''] [NormedSpace ℝ F'']
+  {U : L → Type*} [∀ z, AddCommGroup (U z)] [∀ z, Module ℝ (U z)] [∀ z, TopologicalSpace (U z)]
+  [TopologicalSpace (TotalSpace F'' U)] [FiberBundle F'' U] [VectorBundle ℝ F'' U]
+  [ContMDiffVectorBundle ∞ F'' U K] {R : BundleTest I F V →L[ℝ] BundleTest K F'' U}
+
+/-- **Density transposition reverses composition.** If `A : Γ_c(W) → Γ_c(V)` and
+`R : Γ_c(V) → Γ_c(U)` have density transposes, then the density transpose of `R ∘ A` is
+`Aᵗ ∘ Rᵗ`. -/
+theorem densityTranspose_comp (hR : ∃ S, R.IsDensityTranspose S)
+    (hA : ∃ B, A.IsDensityTranspose B) :
+    (R ∘L A).densityTranspose = A.densityTranspose ∘L R.densityTranspose :=
+  (hR.choose_spec.isDensityTranspose_densityTranspose.comp
+    hA.choose_spec.isDensityTranspose_densityTranspose).densityTranspose_eq
 
 end Uniqueness
 
