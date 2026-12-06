@@ -31,7 +31,8 @@ closure of `d*` (`TauCeti.L2Form.mem_hodgeLaplacian_domain`).
 On an oriented boundaryless manifold:
 
 * `Δ` is self-adjoint (`TauCeti.L2Form.isSelfAdjoint_hodgeLaplacian`) and nonnegative
-  (`TauCeti.L2Form.inner_hodgeLaplacian_self_nonneg`);
+  (`TauCeti.L2Form.inner_hodgeLaplacian_self_nonneg`), so `-1` lies in its resolvent set
+  (`TauCeti.L2Form.neg_one_mem_resolventSet_hodgeLaplacian`);
 * its kernel is the `L²` harmonic space of weakly closed and weakly coclosed forms
   (`TauCeti.L2Form.ker_hodgeLaplacian`);
 * it extends the Hodge Laplacian `d*d + dd*` of compactly supported smooth forms
@@ -127,6 +128,18 @@ theorem inner_hodgeLaplacian_self_nonneg (o : Manifold.Orientation I M (Fin m))
     (dense_domain_weakExtDeriv o hkl) u
   rw [RCLike.re_to_real] at h
   exact (add_nonneg (sq_nonneg _) (sq_nonneg _)).trans_eq h.symm
+
+/-- **`1 + Δ` is invertible**: since the Hodge Laplacian on `L²` forms is self-adjoint and
+nonnegative, `-1` lies in its resolvent set, on an oriented boundaryless Riemannian manifold. -/
+theorem neg_one_mem_resolventSet_hodgeLaplacian (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + 1 + l = m) : (-1 : ℝ) ∈ (hodgeLaplacian o hkl).resolventSet := by
+  have h0 (x : (hodgeLaplacian o hkl).domain) :
+      (0 : ℝ) * ‖(x : L2Form I M (k + 1))‖ ^ 2 ≤
+        RCLike.re ⟪hodgeLaplacian o hkl x, (x : L2Form I M (k + 1))⟫_ℝ := by
+    rw [zero_mul, RCLike.re_to_real]
+    exact inner_hodgeLaplacian_self_nonneg o hkl x
+  simpa using (isSelfAdjoint_hodgeLaplacian o hkl).ofReal_mem_resolventSet_of_lt h0
+    (show (-1 : ℝ) < 0 by norm_num)
 
 /-- **The kernel of the Hodge Laplacian on `L²` forms is the `L²` harmonic space** of weakly
 closed and weakly coclosed forms, on an oriented boundaryless Riemannian manifold. -/

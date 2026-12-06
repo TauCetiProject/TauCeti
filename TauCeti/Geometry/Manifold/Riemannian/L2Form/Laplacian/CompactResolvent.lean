@@ -97,17 +97,6 @@ section Resolvent
 
 variable {m l : ℕ} (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin m))
 
-/-- Since the Hodge Laplacian is self-adjoint and nonnegative, `-1` lies in its resolvent set. -/
-private theorem neg_one_mem_resolventSet_hodgeLaplacian (hkl : k + 1 + 1 + l = m) :
-    (-1 : ℝ) ∈ (hodgeLaplacian o hkl).resolventSet := by
-  have h0 (x : (hodgeLaplacian o hkl).domain) :
-      (0 : ℝ) * ‖(x : L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1))‖ ^ 2 ≤
-        RCLike.re ⟪hodgeLaplacian o hkl x, (x : L2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1))⟫_ℝ := by
-    rw [zero_mul, RCLike.re_to_real]
-    exact inner_hodgeLaplacian_self_nonneg o hkl x
-  simpa using (isSelfAdjoint_hodgeLaplacian o hkl).ofReal_mem_resolventSet_of_lt h0
-    (show (-1 : ℝ) < 0 by norm_num)
-
 /-- **The domain of the Hodge Laplacian on `L²` forms lies in `H²`.** For a square chart partition
 of the bundle of `(k + 1)`-forms, the functional `β ↦ ⟪u, β⟫` of a form `u` in the domain of the
 Hodge Laplacian is `H²` with respect to the partition. -/
