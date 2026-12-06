@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Pullback
 import TauCeti.AlgebraicGeometry.IdealSheaf.Restriction
 import TauCeti.AlgebraicGeometry.IdealSheaf.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.Sequence
+import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteType
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.FiniteType
 
@@ -128,7 +129,7 @@ theorem exists_idealSheafData_fg_support_eq {X : Scheme.{u}}
     ∃ I : X.IdealSheafData, (∀ U : X.affineOpens, (I.ideal U).FG) ∧ I.support = Z := by
   let K := vanishingIdeal Z
   let V : X.Opens := Z.compl
-  have hK : K.support = Z := SetLike.coe_injective (coe_support_vanishingIdeal _)
+  have hK : K.support = Z := support_vanishingIdeal Z
   have : CompactSpace V.toScheme := isCompact_iff_compactSpace.mp hZ
   have hKV : K.comap V.ι = ⊤ := by
     apply (comap_eq_top_iff _ _).2

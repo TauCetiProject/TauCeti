@@ -305,10 +305,11 @@ namespace AlgebraicGeometry.Scheme.IdealSheafData
 @[simp]
 theorem imageIdealSheaf_sheafι {X : Scheme.{u}} (I : X.IdealSheafData) :
     I.sheafι.imageIdealSheaf = I := by
-  ext U s
-  -- The inclusion targets the sheaf unit, while sections use its scheme-module presentation.
-  erw [Modules.Hom.imageIdealSheaf_ideal, Modules.Hom.mem_imageIdeal,
-    ← Set.mem_range, range_sheafι_app, SetLike.mem_coe, sections_eq_ideal]
-  rfl
+  ext U : 2
+  -- The image ideal's carrier is the range on sections. Comparing carriers lets
+  -- `range_sheafι_app` identify the sheaf-unit and scheme-module presentations directly.
+  apply SetLike.coe_injective
+  exact (I.range_sheafι_app U.val).trans
+    (congrArg (fun J : Ideal Γ(X, U.val) ↦ (J : Set Γ(X, U.val))) (I.sections_eq_ideal U))
 
 end AlgebraicGeometry.Scheme.IdealSheafData
