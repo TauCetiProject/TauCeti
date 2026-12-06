@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.MeasureTheory.Function.Lp.DominatedSeries
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # Positive operators on `L∞` and countable partitions
@@ -99,9 +100,9 @@ theorem IsPositiveOnLp.ae_sum_norm_apply_linftyIndicator_le [Countable ι]
   calc ∑ i ∈ s, ‖T (linftyIndicator μ 𝕜 (A i) (hA i)) t‖
       = re (∑ i ∈ s, T (linftyIndicator μ 𝕜 (A i) (hA i)) t) := by
         rw [map_sum]
-        exact Finset.sum_congr rfl fun i _ => by simpa using congrArg re (norm_of_nonneg' (h₁ i))
+        exact Finset.sum_congr rfl fun i _ => (re_eq_norm.2 (h₁ i)).symm
     _ ≤ re (T (linftyIndicator μ 𝕜 U hU) t) := re_le_re (h₂ s)
-    _ = ‖T (linftyIndicator μ 𝕜 U hU) t‖ := by simpa using (congrArg re (norm_of_nonneg' hU₀)).symm
+    _ = ‖T (linftyIndicator μ 𝕜 U hU) t‖ := re_eq_norm.2 hU₀
 
 /-- **The candidate image of a countably valued function under a positive operator.** Let
 `T : L∞(μ) → L^q(ν)` be positive, let `Aᵢ` be pairwise disjoint measurable sets and let `xᵢ` be
@@ -163,8 +164,8 @@ theorem IsPositiveOnLp.ae_hasSum_apply_linftyIndicator [Countable ι] [SigmaFini
         (ae_restrict_of_ae hreG) (ae_restrict_of_ae hσ))
     obtain ⟨w, hwint, hwT⟩ := hw E hEm hE
     have h₁ : HasSum (fun i => ∫ t in E, re (h i t) ∂ν) (∫ t in E, ∑' i, re (h i t) ∂ν) :=
-      hasSum_integral_of_ae_hasSum (fun i => (hre_meas i).restrict)
-        (hHE hE).norm (ae_restrict_of_ae hreG)
+      hasSum_integral_of_dominated_partialSums (fun i => (hre_meas i).restrict) (hHE hE).norm
+        (fun s => ae_restrict_of_ae (hreG.mono fun t ht => (norm_sum_le _ _).trans (ht s)))
         (ae_restrict_of_ae hσ)
     have h₂ : HasSum (fun i => ∫ t in E, re (h i t) ∂ν) (∫ t in E, re (H t) ∂ν) := by
       rw [integral_re (hHE hE), hwT,
@@ -175,11 +176,9 @@ theorem IsPositiveOnLp.ae_hasSum_apply_linftyIndicator [Countable ι] [SigmaFini
     exact h₂.unique h₁
   filter_upwards [hpos, hσ, hσH] with t ⟨h₁, h₂⟩ ht htH
   have hH₀ : 0 ≤ H t := by simpa using h₂ ∅
-  have ofReal_re_eq {z : 𝕜} (hz : 0 ≤ z) : (re z : 𝕜) = z :=
-    re_eq_self_of_im_eq_zero (nonneg_iff.1 hz).2
   have hh : (fun i => h i t) = fun i => ((re (h i t) : ℝ) : 𝕜) :=
-    funext fun i => (ofReal_re_eq (h₁ i)).symm
-  rw [← ofReal_re_eq hH₀, htH, hh]
+    funext fun i => (re_eq_self_of_nonneg (h₁ i)).symm
+  rw [← re_eq_self_of_nonneg hH₀, htH, hh]
   exact (hasSum_ofReal 𝕜).2 ht
 
 /-- **Positive operators with a preadjoint are countably additive on partitions.** Let

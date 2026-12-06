@@ -7,8 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # Series dominated pointwise by an `Lᵖ` function
@@ -38,8 +38,6 @@ scalar `L∞` is applied termwise to a countably valued vector function.
 * `MeasureTheory.eLpNorm_le_of_ae_hasSum`: the bound `‖F‖ₚ ≤ ‖G‖ₚ`.
 * `MeasureTheory.memLp_of_ae_hasSum`: the sum lies in `Lᵖ`.
 * `MeasureTheory.tendsto_eLpNorm_sum_sub_of_ae_hasSum`: convergence in `Lᵖ` for `p ≠ ∞`.
-* `MeasureTheory.hasSum_integral_of_ae_hasSum`: the integral of the sum is the sum of the integrals
-  when `G` is integrable.
 * `MeasureTheory.hasSum_integral_apply_of_ae_hasSum`: convergence of the paired integrals.
 * `MeasureTheory.Lp.exists_ae_hasSum_of_forall_sum_norm_le`: existence of the sum in `Lᵖ`.
 * `MeasureTheory.Lp.exists_ae_hasSum_smul_of_forall_sum_norm_le`: the series `∑ᵢ gᵢ ⊗ vᵢ`, with
@@ -114,23 +112,6 @@ theorem tendsto_eLpNorm_sum_sub_of_ae_hasSum [Countable ι] (hp : p ≠ ∞)
     _ ≤ ‖G x‖ₑ + ‖G x‖ₑ := add_le_add hsum hlim
     _ = (2 : ℝ≥0) * ‖G x‖ₑ := by rw [ENNReal.coe_ofNat, two_mul]
 
-/-- **Integrals of a dominated series.** If the partial sums of norms of a countable family of
-almost everywhere strongly measurable functions are bounded by an integrable `G`, the integrals of
-the functions have sum the integral of the almost everywhere sum `F`. -/
-theorem hasSum_integral_of_ae_hasSum [NormedSpace ℝ E] [Countable ι]
-    (hf : ∀ i, AEStronglyMeasurable (f i) μ) (hG : Integrable G μ)
-    (hfG : ∀ᵐ x ∂μ, ∀ s : Finset ι, ∑ i ∈ s, ‖f i x‖ ≤ G x)
-    (hF : ∀ᵐ x ∂μ, HasSum (fun i => f i x) (F x)) :
-    HasSum (fun i => ∫ x, f i x ∂μ) (∫ x, F x ∂μ) := by
-  have hnorm : ∀ᵐ x ∂μ, HasSum (fun i => ‖f i x‖) (∑' i, ‖f i x‖) :=
-    ae_hasSum_tsum_of_forall_sum_norm_le (f := fun i x => ‖f i x‖) (by simpa only [norm_norm])
-  refine hasSum_integral_of_dominated_convergence (fun i x => ‖f i x‖) hf
-    (fun i => .of_forall fun x => le_rfl) (hnorm.mono fun _ hx => hx.summable)
-    (hG.mono' (aestronglyMeasurable_of_ae_hasSum (fun i => (hf i).norm) hnorm) ?_) hF
-  filter_upwards [hfG, hnorm] with x hx hxn
-  rw [Real.norm_of_nonneg (tsum_nonneg fun i => norm_nonneg _)]
-  exact hxn.tsum_eq ▸ le_of_tendsto' hxn fun s => hx s
-
 /-- **Paired integrals of a dominated series.** Let the partial sums of norms of a countable
 family `fᵢ` be bounded by `G`, with almost everywhere sum `F`. For every almost everywhere strongly
 measurable field `φ` of continuous linear maps such that `‖φ‖ G` is integrable, the integrals
@@ -142,12 +123,12 @@ theorem hasSum_integral_apply_of_ae_hasSum {𝕜 Z : Type*} [NontriviallyNormedF
     (hF : ∀ᵐ x ∂μ, HasSum (fun i => f i x) (F x)) {φ : α → E →L[𝕜] Z}
     (hφ : AEStronglyMeasurable φ μ) (hφG : Integrable (fun x => ‖φ x‖ * G x) μ) :
     HasSum (fun i => ∫ x, φ x (f i x) ∂μ) (∫ x, φ x (F x) ∂μ) := by
-  refine hasSum_integral_of_ae_hasSum
+  refine TauCeti.hasSum_integral_of_dominated_partialSums
     (fun i => (ContinuousLinearMap.id 𝕜 (E →L[𝕜] Z)).aestronglyMeasurable_comp₂ hφ (hf i)) hφG
-    ?_ (hF.mono fun x hx => (φ x).hasSum hx)
-  filter_upwards [hfG] with x hx s
-  calc ∑ i ∈ s, ‖φ x (f i x)‖ ≤ ∑ i ∈ s, ‖φ x‖ * ‖f i x‖ :=
-        Finset.sum_le_sum fun i _ => (φ x).le_opNorm _
+    (fun s => ?_) (hF.mono fun x hx => (φ x).hasSum hx)
+  filter_upwards [hfG] with x hx
+  calc ‖∑ i ∈ s, φ x (f i x)‖ ≤ ∑ i ∈ s, ‖φ x (f i x)‖ := norm_sum_le _ _
+    _ ≤ ∑ i ∈ s, ‖φ x‖ * ‖f i x‖ := Finset.sum_le_sum fun i _ => (φ x).le_opNorm _
     _ ≤ ‖φ x‖ * G x := by
         rw [← Finset.mul_sum]
         exact mul_le_mul_of_nonneg_left (hx s) (norm_nonneg _)
