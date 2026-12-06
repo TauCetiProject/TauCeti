@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Characteristi
 public import TauCeti.AlgebraicTopology.Cellular.LocalCoefficients.Edge.Incidence
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.TwistedBaseChain
 public import TauCeti.AlgebraicTopology.Singular.Cubical.LocalCoefficients.Relative.Representative
-import TauCeti.Algebra.Homology.ChainComplex.HomologyZero
 import TauCeti.AlgebraicTopology.Singular.Cubical.LocalCoefficients.Zero.Comparison
 import TauCeti.CategoryTheory.ConcreteCategory.Basic
 
