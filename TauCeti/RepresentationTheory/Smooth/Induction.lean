@@ -71,15 +71,6 @@ variable {A G V : Type*} [Semiring A] [Group G] [AddCommMonoid V] [Module A V]
 
 section Surjective
 
-/-- A vector `v` fixed by `H ∩ K` has the same translate `σ h v` for all `h ∈ H` in a fixed coset
-`g * K`. -/
-private theorem apply_eq_apply_of_inv_mul_mem {K : Subgroup G} {v : V}
-    (hK : ∀ h : H, (h : G) ∈ K → σ h v = v) {g : G} {h₁ h₂ : H} (h₁g : (h₁ : G)⁻¹ * g ∈ K)
-    (h₂g : (h₂ : G)⁻¹ * g ∈ K) : σ h₁ v = σ h₂ v := by
-  have hmem : ((h₂⁻¹ * h₁ : H) : G) ∈ K := by
-    simpa [mul_assoc] using K.mul_mem h₂g (K.inv_mem h₁g)
-  rw [← mul_inv_cancel_left h₂ h₁, map_mul, mul_apply_eq_comp, hK _ hmem]
-
 variable [TopologicalSpace G] [NonarchimedeanGroup G]
 
 /-- **Evaluation at `1` on smooth coinduction is surjective onto the smooth vectors.** If `G` is
