@@ -15,9 +15,9 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Borel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Mirabolic
 -- `Subgroup.projectiveIndex` occurs in the statements below.
 public import TauCeti.NumberTheory.ModularForms.ArithmeticSubgroups
--- The indices of `Γ₀(N)` and `Γ₁(N)` in `SL(2, ℤ)`, and strong approximation for `SL₂`.
 -- `Matrix.GeneralLinearGroup.map_neg`: reduction commutes with negation.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+-- The indices of `Γ₀(N)` and `Γ₁(N)` in `SL(2, ℤ)`, and strong approximation for `SL₂`.
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 
 /-!
