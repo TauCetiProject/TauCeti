@@ -69,7 +69,7 @@ open scoped ENNReal NNReal
 
 namespace TauCeti.Probability
 
-variable (n : ℕ) [NeZero n] [MeasurableSpace (ZMod n)] [MeasurableSingletonClass (ZMod n)]
+variable (n : ℕ) [NeZero n]
 
 /-- The nearest-neighbour walk on the `n`-cycle `ZMod n`: from `x` it steps to `x + 1` with
 probability `p` and to `x - 1` with probability `1 - p`. -/
@@ -247,7 +247,7 @@ private theorem gapPotential_add_one_add_gapPotential_sub_one {x y : ZMod n} (hx
     zify [(by omega : k - 1 ≤ k + 1), (by omega : k ≤ k + 1), hk0]
     ring
 
-omit [NeZero n] [MeasurableSpace (ZMod n)] [MeasurableSingletonClass (ZMod n)] in
+omit [NeZero n] in
 /-- The potential vanishes when the walkers have met. -/
 @[simp]
 private theorem gapPotential_self (x : ZMod n) : gapPotential (x, x) = 0 := by
