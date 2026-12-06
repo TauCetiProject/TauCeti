@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Topology.LocallyConstant.Distribution.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Smooth.LocallyConstant
-import TauCeti.Topology.Spectral.Prespectral
 
 /-!
 # Smooth locally constant distributions
@@ -40,8 +39,7 @@ theorem mem_smoothPart_iff_exists_compactOpen (μ : LocallyConstantDistribution 
   simp only [mem_smoothPart_compactOpenIdeal_iff, compactOpen_charFn_smul_eq_iff]
 
 /-- On a Hausdorff space with a basis of compact opens, the smooth distributions are exactly
-those supported on a compact set. In particular this applies to locally profinite spaces,
-using `PrespectralSpace.of_locallyCompactSpace_of_zeroDimensionalSpace`. -/
+those supported on a compact set. In particular this applies to locally profinite spaces. -/
 theorem mem_smoothPart_iff_exists_isCompact [PrespectralSpace X]
     (μ : LocallyConstantDistribution R X M) :
     μ ∈ smoothPart (compactOpenIdeal X R) (LocallyConstantDistribution R X M) ↔

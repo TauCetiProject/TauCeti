@@ -77,6 +77,14 @@ theorem equivLinearMap_symm_apply (μ : compactlySupported R X R →ₗ[R] M)
     (f : compactlySupported R X R) : (equivLinearMap R X M).symm μ f = μ f := (rfl)
 
 @[simp]
+theorem zero_apply (f : compactlySupported R X R) :
+    (0 : LocallyConstantDistribution R X M) f = 0 := (rfl)
+
+@[simp]
+theorem add_apply (μ ν : LocallyConstantDistribution R X M)
+    (f : compactlySupported R X R) : (μ + ν) f = μ f + ν f := (rfl)
+
+@[simp]
 theorem smul_scalar_apply (r : R) (μ : LocallyConstantDistribution R X M)
     (f : compactlySupported R X R) : (r • μ) f = r • μ f := (rfl)
 
@@ -102,9 +110,8 @@ instance : Module (LocallyConstant X R) (LocallyConstantDistribution R X M) wher
 @[simp]
 theorem smul_apply (μ : LocallyConstantDistribution R X M) (φ : LocallyConstant X R)
     (f : compactlySupported R X R) :
-    (φ • μ) f =
-      μ ⟨φ * f, mem_compactlySupported.2 (mem_compactlySupported.1 f.property).mul_left⟩ :=
-  (rfl)
+    (φ • μ) f = μ (compactlySupported.smulLocallyConstant f φ) := by
+  exact congrArg μ (compactlySupported.ext fun x => by simp [mul_comm])
 
 instance : SMulCommClass R (LocallyConstant X R) (LocallyConstantDistribution R X M) where
   smul_comm r φ μ := ext fun f => by
@@ -114,7 +121,7 @@ instance : IsScalarTower R (LocallyConstant X R) (LocallyConstantDistribution R 
   smul_assoc r φ μ := ext fun f => by
     simp only [smul_apply, smul_scalar_apply]
     rw [← map_smul]
-    exact congrArg μ (compactlySupported.ext fun x => by simp)
+    exact congrArg μ (compactlySupported.ext fun x => by simp [mul_left_comm, mul_comm])
 
 variable (R M) in
 /-- The submodule of distributions vanishing on all test functions that vanish on `K`.
@@ -136,20 +143,12 @@ theorem mem_supportedOn_iff (μ : LocallyConstantDistribution R X M) (K : Set X)
 theorem isSupportedOn_iff (μ : LocallyConstantDistribution R X M) (K : Set X) :
     μ.IsSupportedOn K ↔ ∀ f : compactlySupported R X R,
       (∀ x ∈ K, (f : LocallyConstant X R) x = 0) → μ f = 0 := by
-  simp only [IsSupportedOn, supportedOn, Submodule.mem_comap, LinearMap.mem_ker,
-    LinearMap.ext_iff, LinearMap.domRestrict'_apply, LinearEquiv.coe_toLinearMap,
-    equivLinearMap_apply, LinearMap.zero_apply, Subtype.forall]
-  simp [mem_compactlySupportedIn]
+  simp [IsSupportedOn, supportedOn, LinearMap.ext_iff, mem_compactlySupportedIn]
 
 /-- Enlarging the supporting set preserves the support condition. -/
 theorem IsSupportedOn.mono {μ : LocallyConstantDistribution R X M} {K L : Set X}
     (hμ : μ.IsSupportedOn K) (hKL : K ⊆ L) : μ.IsSupportedOn L :=
   (isSupportedOn_iff _ _).2 fun f hf => (isSupportedOn_iff _ _).1 hμ f fun x hx => hf x (hKL hx)
-
-/-- The zero distribution is supported on every set. -/
-@[simp]
-theorem isSupportedOn_zero (K : Set X) : (0 : LocallyConstantDistribution R X M).IsSupportedOn K :=
-  (supportedOn R M K).zero_mem
 
 /-- Every distribution is supported on the whole space. -/
 @[simp]
@@ -167,12 +166,7 @@ theorem isSupportedOn_empty_iff (μ : LocallyConstantDistribution R X M) :
   · intro h
     exact LinearMap.ext fun f => (isSupportedOn_iff _ _).1 h f (by simp)
   · rintro rfl
-    exact isSupportedOn_zero _
-
-/-- The sum of distributions supported on `K` is supported on `K`. -/
-theorem IsSupportedOn.add {μ ν : LocallyConstantDistribution R X M} {K : Set X}
-    (hμ : μ.IsSupportedOn K) (hν : ν.IsSupportedOn K) : (μ + ν).IsSupportedOn K :=
-  (supportedOn R M K).add_mem hμ hν
+    exact (supportedOn R M ∅).zero_mem
 
 /-- Multiplication by a locally constant function preserves support. -/
 theorem IsSupportedOn.smul {μ : LocallyConstantDistribution R X M} {K : Set X}
@@ -182,26 +176,27 @@ theorem IsSupportedOn.smul {μ : LocallyConstantDistribution R X M} {K : Set X}
   rw [smul_apply]
   exact hμ _ fun x hx => by simp [hf x hx]
 
-/-- Multiplication by a coefficient scalar preserves support. -/
-theorem IsSupportedOn.smul_scalar {μ : LocallyConstantDistribution R X M} {K : Set X}
-    (hμ : μ.IsSupportedOn K) (r : R) : (r • μ).IsSupportedOn K :=
-  (supportedOn R M K).smul_mem r hμ
+variable (R) in
+/-- The Dirac distribution at `x`, given by evaluation of test functions at `x`. -/
+def dirac (x : X) : LocallyConstantDistribution R X R :=
+  (equivLinearMap R X R).symm (compactlySupported.evalₗ R R x)
+
+@[simp]
+theorem dirac_apply (x : X) (f : compactlySupported R X R) :
+    dirac R x f = (f : LocallyConstant X R) x := by
+  simp [dirac, compactlySupported.evalₗ_apply]
 
 /-- The locally constant action on a Dirac distribution is evaluation of the scalar. -/
 @[simp]
-theorem smul_evalₗ (φ : LocallyConstant X R) (x : X) :
-    φ • ((equivLinearMap R X R).symm (compactlySupported.evalₗ R R x)) =
-      φ x • ((equivLinearMap R X R).symm (compactlySupported.evalₗ R R x)) := by
-  apply ext
-  intro f
-  simp [smul_apply, compactlySupported.evalₗ_apply]
+theorem smul_dirac (φ : LocallyConstant X R) (x : X) :
+    φ • dirac R x = φ x • dirac R x := by
+  ext f
+  simp [smul_apply, mul_comm]
 
-/-- The Dirac distribution, given by evaluation on test functions, is supported at its point. -/
-theorem isSupportedOn_evalₗ (x : X) :
-    IsSupportedOn ((equivLinearMap R X R).symm (compactlySupported.evalₗ R R x)) {x} :=
+/-- The Dirac distribution is supported at its point. -/
+theorem isSupportedOn_dirac (x : X) : (dirac R x).IsSupportedOn {x} :=
   (isSupportedOn_iff _ _).2 fun _ hf => by
-    simpa only [equivLinearMap_symm_apply, compactlySupported.evalₗ_apply] using
-      hf x (Set.mem_singleton x)
+    simpa only [dirac_apply] using hf x (Set.mem_singleton x)
 
 end Semiring
 
@@ -212,15 +207,13 @@ variable [CommRing R] [AddCommGroup M] [Module R M]
 instance : AddCommGroup (LocallyConstantDistribution R X M) :=
   inferInstanceAs (AddCommGroup (compactlySupported R X R →ₗ[R] M))
 
-/-- Negation preserves support. -/
-theorem IsSupportedOn.neg {μ : LocallyConstantDistribution R X M} {K : Set X}
-    (hμ : μ.IsSupportedOn K) : (-μ).IsSupportedOn K :=
-  (supportedOn R M K).neg_mem hμ
+@[simp]
+theorem neg_apply (μ : LocallyConstantDistribution R X M) (f : compactlySupported R X R) :
+    (-μ) f = -μ f := (rfl)
 
-/-- Subtraction of distributions supported on `K` preserves support. -/
-theorem IsSupportedOn.sub {μ ν : LocallyConstantDistribution R X M} {K : Set X}
-    (hμ : μ.IsSupportedOn K) (hν : ν.IsSupportedOn K) : (μ - ν).IsSupportedOn K :=
-  (supportedOn R M K).sub_mem hμ hν
+@[simp]
+theorem sub_apply (μ ν : LocallyConstantDistribution R X M)
+    (f : compactlySupported R X R) : (μ - ν) f = μ f - ν f := (rfl)
 
 /-- A supported distribution depends only on the values of a test function on its supporting
 set. -/
@@ -254,11 +247,8 @@ theorem charFn_smul_eq_iff (μ : LocallyConstantDistribution R X M) {K : Set X}
     apply ext
     intro f
     rw [smul_apply]
-    let g : compactlySupported R X R :=
-      ⟨charFn R hK * f, mem_compactlySupported.2 (mem_compactlySupported.1 f.property).mul_left⟩
-    let g' : compactlySupported R X R :=
-      ⟨charFn R hK.compl * f,
-        mem_compactlySupported.2 (mem_compactlySupported.1 f.property).mul_left⟩
+    let g := compactlySupported.smulLocallyConstant f (charFn R hK)
+    let g' := compactlySupported.smulLocallyConstant f (charFn R hK.compl)
     have hz : μ g' = 0 := h g' fun x hx => by simp [g', coe_charFn, hx]
     have hsum : g + g' = f := compactlySupported.ext fun x => by
       by_cases hx : x ∈ K <;> simp [g, g', coe_charFn, hx]
