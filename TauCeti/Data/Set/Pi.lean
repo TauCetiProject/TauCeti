@@ -19,6 +19,8 @@ have the same box over `s`.
 * `Set.mem_pi_singleton_comm`: `y` agrees with `x` on `s` exactly when `x` agrees with `y` on `s`.
 * `Set.pi_singleton_eq_of_mem`: if `y` agrees with `x` on `s`, the boxes of `x` and `y` over `s`
   coincide.
+* `Set.pi_compl_singleton_eq_pair`: for a Boolean family `x`, the families that agree with `x`
+  off a site `i` are the two updates of `x` at `i`.
 -/
 
 public section
@@ -37,5 +39,14 @@ agreeing with `x` on `s`. -/
 theorem pi_singleton_eq_of_mem (h : y ∈ s.pi fun i ↦ {x i}) :
     (s.pi fun i ↦ {y i}) = s.pi fun i ↦ {x i} :=
   pi_congr rfl fun i hi ↦ by rw [mem_singleton_iff.1 (h i hi)]
+
+/-- The Boolean families that agree with `x` off the site `i` are the two families obtained from
+`x` by setting its value at `i`. -/
+theorem pi_compl_singleton_eq_pair [DecidableEq ι] (x : ι → Bool) (i : ι) :
+    (({i}ᶜ : Set ι).pi fun j ↦ {x j}) =
+      {Function.update x i false, Function.update x i true} := by
+  ext y
+  simp only [mem_pi, mem_compl_iff, mem_singleton_iff, mem_insert_iff, Function.eq_update_iff]
+  cases y i <;> simp
 
 end Set

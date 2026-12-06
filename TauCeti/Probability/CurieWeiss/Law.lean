@@ -14,6 +14,7 @@ public import TauCeti.Probability.Distributions.Gibbs.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Analysis.SpecialFunctions.BinaryEntropy
 import TauCeti.Data.Fintype.BoolFun
+import TauCeti.Data.Set.Pi
 
 /-!
 # The Curie–Weiss law
@@ -61,7 +62,7 @@ probabilities are computed.
 * `TauCeti.CurieWeiss.measureReal_cond_spin_eq_one`: the heat-bath formula. Conditionally on the
   spins off a site `i`, the spin at `i` is `+1` with probability `(1 + tanh (β m'ᵢ + h)) / 2`,
   where `m'ᵢ = (1 / N) ∑_{j ≠ i} σⱼ`. The conditioning event is the one used by the Glauber
-  dynamics `TauCeti.glauber`.
+  dynamics `MeasureTheory.Measure.glauber`.
 
 The coupling `-β / (2 N)` puts the phase transition at `β = 1`. The diagonal terms `σᵢ² = 1`
 contribute the constant `β / 2` to `-energy`, which cancels in the law. Summing instead over
@@ -375,35 +376,6 @@ theorem integral_magnetization_curieWeiss_zero (N : ℕ) (β : ℝ) :
 
 /-! ### The heat-bath formula -/
 
-/-- The total spin of the configuration `x` with the spin at `i` set by `b`. -/
-private theorem sum_spin_update (x : Fin N → Bool) (i : Fin N) (b : Bool) :
-    ∑ j, spin (Function.update x i b) j = spin (fun _ ↦ b) i + ∑ j ∈ univ.erase i, spin x j := by
-  rw [← add_sum_erase _ _ (mem_univ i)]
-  congr 1
-  · simp [spin_def]
-  · exact sum_congr rfl fun j hj ↦ by
-      simp [spin_def, Function.update_of_ne (ne_of_mem_erase hj)]
-
-/-- The configurations that agree with `x` off the site `i` are the two configurations obtained by
-setting the spin at `i`. -/
-private theorem pi_compl_singleton_eq_pair (x : Fin N → Bool) (i : Fin N) :
-    (({i}ᶜ : Set (Fin N)).pi fun j ↦ {x j}) =
-      {Function.update x i false, Function.update x i true} := by
-  ext y
-  simp only [Set.mem_pi, Set.mem_compl_iff, Set.mem_singleton_iff, Set.mem_insert_iff]
-  constructor
-  · intro hy
-    have hy' : y = Function.update x i (y i) := by
-      ext j
-      by_cases hj : j = i
-      · subst hj
-        simp
-      · simp [Function.update_of_ne hj, hy j hj]
-    cases hyi : y i
-    · exact Or.inl (hyi ▸ hy')
-    · exact Or.inr (hyi ▸ hy')
-  · rintro (rfl | rfl) j hj <;> simp [Function.update_of_ne hj]
-
 /-- **The heat-bath formula**: conditionally on the spins off a site `i` agreeing with those of
 `x`, the spin at `i` is `+1` with probability `(1 + tanh (β m'ᵢ + h)) / 2`, where
 `m'ᵢ = (1 / N) ∑_{j ≠ i} spin x j`. The diagonal term `σᵢ² = 1` of the energy does not depend on
@@ -420,7 +392,7 @@ theorem measureReal_cond_spin_eq_one (β h : ℝ) (x : Fin N → Bool) (i : Fin 
     simpa using congr_fun h i
   have hinter : (({i}ᶜ : Set (Fin N)).pi fun j ↦ {x j}) ∩ {y | spin y i = 1} =
       {Function.update x i false} := by
-    rw [pi_compl_singleton_eq_pair]
+    rw [Set.pi_compl_singleton_eq_pair]
     ext y
     simp only [Set.mem_inter_iff, Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_ofPred_eq,
       spin_eq_one_iff]
@@ -449,7 +421,7 @@ theorem measureReal_cond_spin_eq_one (β h : ℝ) (x : Fin N → Bool) (i : Fin 
     field_simp
     ring
   rw [measureReal_def, cond_apply (by measurability), ENNReal.toReal_mul, ENNReal.toReal_inv,
-    ← measureReal_def, ← measureReal_def, hinter, pi_compl_singleton_eq_pair, hpair,
+    ← measureReal_def, ← measureReal_def, hinter, Set.pi_compl_singleton_eq_pair, hpair,
     curieWeiss_real_singleton, curieWeiss_real_singleton, hplus, hminus, tanh_eq]
   have hZ := (partitionFunction_pos N β h).ne'
   have hA : A ≠ 0 := (exp_pos _).ne'

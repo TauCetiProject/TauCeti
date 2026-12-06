@@ -162,6 +162,16 @@ theorem sum_spin_eq_card_sub_two_mul_card [Fintype ι] (x : ι → Bool) :
   simp only [spin_eq_one_sub_two_mul_bit, sum_sub_distrib, ← mul_sum, bit_def, sum_boole]
   simp
 
+/-- The total spin of the configuration `x` with the spin at `i` set to `b` is the spin
+`spin (fun _ ↦ b) i` of `b` plus the total spin of `x` off `i`. -/
+theorem sum_spin_update [Fintype ι] [DecidableEq ι] (x : ι → Bool) (i : ι) (b : Bool) :
+    ∑ j, spin (Function.update x i b) j = spin (fun _ ↦ b) i + ∑ j ∈ univ.erase i, spin x j := by
+  rw [← add_sum_erase _ _ (mem_univ i)]
+  congr 1
+  · simp [spin_def]
+  · exact sum_congr rfl fun j hj ↦ by
+      simp [spin_def, Function.update_of_ne (ne_of_mem_erase hj)]
+
 @[simp]
 theorem bit_not (x : ι → Bool) (i : ι) : bit (fun j ↦ !x j) i = 1 - bit x i := by
   cases h : x i <;> norm_num [h]

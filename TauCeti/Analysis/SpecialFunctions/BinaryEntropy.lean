@@ -31,6 +31,10 @@ in the thermodynamic limit of mean-field spin models.
 
 * `TauCeti.choose_le_exp_mul_binEntropy`: `C(n, k) ≤ exp (n H(k / n))`.
 * `TauCeti.exp_mul_binEntropy_div_le_choose`: `exp (n H(k / n)) / (n + 1) ≤ C(n, k)`.
+* `TauCeti.pow_mul_one_sub_pow_eq_exp_neg_mul_binEntropy`: for `p = k / n` with `k ≤ n`,
+  `p ^ k (1 - p) ^ (n - k) = exp (-n H(p))`.
+* `TauCeti.binomial_le_binomial_self`: for `p = k / n` with `k ≤ n`, the binomial probability
+  `p ^ j (1 - p) ^ (n - j) C(n, j)` is largest at `j = k`.
 
 ## References
 
@@ -44,15 +48,19 @@ open Finset Real
 
 namespace TauCeti
 
-/-- With `p = k / n` for `0 < k < n`, the binomial probability of `k` successes in `n` trials of
+/-- With `p = k / n` for `k ≤ n`, the binomial probability of `k` successes in `n` trials of
 success probability `p`, without its binomial coefficient, is `exp (-n H(p))`. -/
-private theorem pow_mul_one_sub_pow_eq_exp {n k : ℕ} (hk0 : 0 < k) (hkn : k < n) :
+theorem pow_mul_one_sub_pow_eq_exp_neg_mul_binEntropy {n k : ℕ} (hkn : k ≤ n) :
     ((k : ℝ) / n) ^ k * (1 - (k : ℝ) / n) ^ (n - k) = exp (-(n * binEntropy ((k : ℝ) / n))) := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk0
+  · simp
+  rcases hkn.lt_or_eq with hkn | rfl
+  swap
+  · have hk' : (k : ℝ) ≠ 0 := by positivity
+    simp [div_self hk']
   have hn : (0 : ℝ) < n := by exact_mod_cast hk0.trans hkn
   have hp : (0 : ℝ) < k / n := by positivity
-  have hq : (0 : ℝ) < 1 - k / n := by
-    rw [sub_pos, div_lt_one hn]
-    exact_mod_cast hkn
+  have hq : (0 : ℝ) < 1 - k / n := sub_pos.2 ((div_lt_one hn).2 (by exact_mod_cast hkn))
   have hH : -(n * binEntropy ((k : ℝ) / n)) =
       k * log ((k : ℝ) / n) + ((n - k : ℕ) : ℝ) * log (1 - (k : ℝ) / n) := by
     rw [binEntropy_eq_negMulLog_add_negMulLog_one_sub, negMulLog_def, Nat.cast_sub hkn.le]
@@ -70,30 +78,17 @@ private theorem sum_binomial_eq_one (n k : ℕ) :
 `0`. -/
 theorem choose_le_exp_mul_binEntropy (n k : ℕ) :
     (n.choose k : ℝ) ≤ exp (n * binEntropy ((k : ℝ) / n)) := by
-  rcases lt_or_ge n k with hnk | hk
+  rcases lt_or_ge n k with hnk | hkn
   · rw [Nat.choose_eq_zero_of_lt hnk, Nat.cast_zero]
     exact (exp_pos _).le
-  rcases Nat.eq_zero_or_pos k with rfl | hk0
-  · simp
-  rcases hk.lt_or_eq with hkn | rfl
-  · have hn : (0 : ℝ) < n := by exact_mod_cast hk0.trans hkn
-    have hq : (0 : ℝ) ≤ 1 - k / n := by
-      rw [sub_nonneg, div_le_one hn]
-      exact_mod_cast hkn.le
-    -- the binomial probability of `k` is at most `1`
-    have hterm : ((k : ℝ) / n) ^ k * (1 - (k : ℝ) / n) ^ (n - k) * n.choose k ≤ 1 := by
-      have h := single_le_sum (s := range (n + 1)) (f := fun j ↦ ((k : ℝ) / n) ^ j *
-        (1 - (k : ℝ) / n) ^ (n - j) * (n.choose j : ℝ)) (fun j _ ↦ by positivity)
-        (mem_range.2 (by omega : k < n + 1))
-      rwa [sum_binomial_eq_one] at h
-    rw [pow_mul_one_sub_pow_eq_exp hk0 hkn] at hterm
-    calc (n.choose k : ℝ) = exp (n * binEntropy ((k : ℝ) / n)) *
-          (exp (-(n * binEntropy ((k : ℝ) / n))) * n.choose k) := by
-          rw [← mul_assoc, ← exp_add, add_neg_cancel, exp_zero, one_mul]
-      _ ≤ exp (n * binEntropy ((k : ℝ) / n)) * 1 := by gcongr
-      _ = exp (n * binEntropy ((k : ℝ) / n)) := mul_one _
-  · have hk' : (k : ℝ) ≠ 0 := by positivity
-    simp [div_self hk']
+  have hq : (0 : ℝ) ≤ 1 - k / n :=
+    sub_nonneg.2 (div_le_one_of_le₀ (by exact_mod_cast hkn) n.cast_nonneg)
+  -- the binomial probability `exp (-n H(k / n)) C(n, k)` of `k` is at most `1`
+  have h := single_le_sum (s := range (n + 1)) (f := fun j ↦ ((k : ℝ) / n) ^ j *
+    (1 - (k : ℝ) / n) ^ (n - j) * (n.choose j : ℝ)) (fun j _ ↦ by positivity)
+    (mem_range.2 (Nat.lt_succ_of_le hkn))
+  rwa [sum_binomial_eq_one, pow_mul_one_sub_pow_eq_exp_neg_mul_binEntropy hkn, exp_neg,
+    inv_mul_le_iff₀ (exp_pos _), mul_one] at h
 
 /-- Consecutive binomial probabilities: with `q = 1 - p`,
 `b_{j+1} (j + 1) q = b_j (n - j) p`, where `b_j = p ^ j q ^ (n - j) C(n, j)`. -/
@@ -125,16 +120,27 @@ private theorem binomial_succ_le {n j : ℕ} {p : ℝ} (hp : 0 ≤ p) (hq : 0 < 
   rw [binomial_succ_mul p hj]
   exact mul_le_mul_of_nonneg_left h (by positivity)
 
-/-- **The mode of the binomial law**: with success probability `p = k / n` for `0 < k < n`, the
-probability of `k` successes is the largest of the binomial probabilities. -/
-private theorem binomial_le_binomial_self {n k j : ℕ} (hk0 : 0 < k) (hkn : k < n) (hj : j ≤ n) :
+/-- **The mode of the binomial law**: with success probability `p = k / n` for `k ≤ n`, the
+probability `p ^ k (1 - p) ^ (n - k) C(n, k)` of `k` successes is the largest of the binomial
+probabilities. -/
+theorem binomial_le_binomial_self {n k : ℕ} (j : ℕ) (hkn : k ≤ n) :
     ((k : ℝ) / n) ^ j * (1 - (k : ℝ) / n) ^ (n - j) * n.choose j ≤
       ((k : ℝ) / n) ^ k * (1 - (k : ℝ) / n) ^ (n - k) * n.choose k := by
-  have hn : (0 : ℝ) < n := by exact_mod_cast hk0.trans hkn
+  rcases hkn.lt_or_eq with hkn | rfl
+  swap
+  · -- at `p = 1` only the term of `k = n` is nonzero
+    rcases lt_trichotomy j k with hjk | rfl | hkj
+    · have hk' : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+      simp [div_self hk', zero_pow (Nat.sub_ne_zero_of_lt hjk)]
+    · exact le_rfl
+    · have h : (0 : ℝ) ≤ ((k : ℝ) / k) ^ k := by positivity
+      simpa [Nat.choose_eq_zero_of_lt hkj] using h
+  have hn : (0 : ℝ) < n := by exact_mod_cast (Nat.zero_le k).trans_lt hkn
   have hp : (0 : ℝ) ≤ k / n := by positivity
-  have hq : (0 : ℝ) < 1 - k / n := by
-    rw [sub_pos, div_lt_one hn]
-    exact_mod_cast hkn
+  have hq : (0 : ℝ) < 1 - k / n := sub_pos.2 ((div_lt_one hn).2 (by exact_mod_cast hkn))
+  rcases lt_or_ge n j with hnj | hj
+  · rw [Nat.choose_eq_zero_of_lt hnj, Nat.cast_zero, mul_zero]
+    positivity
   rcases le_total j k with hjk | hkj
   · -- climb from `j` to `k`
     have key (d : ℕ) (hd : d ≤ k) : ((k : ℝ) / n) ^ (k - d) * (1 - (k : ℝ) / n) ^ (n - (k - d)) *
@@ -168,34 +174,19 @@ private theorem binomial_le_binomial_self {n k j : ℕ} (hk0 : 0 < k) (hkn : k <
 /-- **Lower binomial–entropy bound**: `exp (n H(k / n)) / (n + 1) ≤ C(n, k)` for `k ≤ n`. -/
 theorem exp_mul_binEntropy_div_le_choose {n k : ℕ} (hk : k ≤ n) :
     exp (n * binEntropy ((k : ℝ) / n)) / (n + 1) ≤ n.choose k := by
-  have hn1 : (0 : ℝ) < n + 1 := by positivity
-  rcases Nat.eq_zero_or_pos k with rfl | hk0
-  · rw [Nat.cast_zero, zero_div, binEntropy_zero, mul_zero, exp_zero, Nat.choose_zero_right,
-      Nat.cast_one, div_le_one hn1]
-    linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
-  rcases hk.lt_or_eq with hkn | rfl
-  swap
-  · have hk' : (k : ℝ) ≠ 0 := by positivity
-    rw [div_self hk', binEntropy_one, mul_zero, exp_zero, Nat.choose_self, Nat.cast_one,
-      div_le_one hn1]
-    linarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)]
   -- the `n + 1` binomial probabilities sum to `1`, and the one of `k` is the largest
   have hsum : 1 ≤ (n + 1) * (exp (-(n * binEntropy ((k : ℝ) / n))) * n.choose k) := by
-    rw [← pow_mul_one_sub_pow_eq_exp hk0 hkn]
+    rw [← pow_mul_one_sub_pow_eq_exp_neg_mul_binEntropy hk]
     calc (1 : ℝ) = _ := (sum_binomial_eq_one n k).symm
       _ ≤ ∑ _j ∈ range (n + 1), ((k : ℝ) / n) ^ k * (1 - (k : ℝ) / n) ^ (n - k) * n.choose k :=
-          sum_le_sum fun j hj ↦
-            binomial_le_binomial_self hk0 hkn (Nat.lt_succ_iff.mp (mem_range.mp hj))
+          sum_le_sum fun j _ ↦ binomial_le_binomial_self j hk
       _ = _ := by simp
-  have he : exp (n * binEntropy ((k : ℝ) / n)) * exp (-(n * binEntropy ((k : ℝ) / n))) = 1 := by
-    rw [← exp_add, add_neg_cancel, exp_zero]
-  rw [div_le_iff₀ hn1]
-  calc exp (n * binEntropy ((k : ℝ) / n))
-      ≤ exp (n * binEntropy ((k : ℝ) / n)) *
+  calc exp (n * binEntropy ((k : ℝ) / n)) / (n + 1)
+      ≤ exp (n * binEntropy ((k : ℝ) / n)) / (n + 1) *
           ((n + 1) * (exp (-(n * binEntropy ((k : ℝ) / n))) * n.choose k)) :=
-        le_mul_of_one_le_right (exp_pos _).le hsum
-    _ = n.choose k * (n + 1) * (exp (n * binEntropy ((k : ℝ) / n)) *
-          exp (-(n * binEntropy ((k : ℝ) / n)))) := by ring
-    _ = n.choose k * (n + 1) := by rw [he, mul_one]
+        le_mul_of_one_le_right (by positivity) hsum
+    _ = n.choose k := by
+        rw [exp_neg]
+        field_simp
 
 end TauCeti
