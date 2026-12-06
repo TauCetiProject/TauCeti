@@ -233,19 +233,14 @@ section OfRootChart
 
 /-- For `n ∣ (i + 1)!` and `i ≤ j`, the powers `uᵢ ^ ((i + 1)! / n)` and `uⱼ ^ ((j + 1)! / n)`
 agree: both are the image of the root of `A[t]/(tⁿ - f)`. -/
-private theorem root_pow_factorial_div_of_le {n i j : ℕ} [NeZero n] (hn : n ∣ (i + 1)!)
+private theorem root_pow_factorial_div_of_le {n i j : ℕ} (hn : n ∣ (i + 1)!)
     (hij : i ≤ j) : root A f j ^ ((j + 1)! / n) = root A f i ^ ((i + 1)! / n) := by
-  obtain ⟨a, ha⟩ := hn
-  obtain ⟨b, hb⟩ := Nat.factorial_dvd_factorial (Nat.succ_le_succ hij)
-  rw [← root_pow_factorial_div hij, ← pow_mul]
-  congr 1
-  have hna : 0 < n * a := ha ▸ Nat.factorial_pos _
-  rw [hb, ha, Nat.mul_div_cancel_left b hna, Nat.mul_div_cancel_left a (NeZero.pos n),
-    Nat.mul_assoc, Nat.mul_div_cancel_left _ (NeZero.pos n), Nat.mul_comm]
+  rw [← root_pow_factorial_div hij, ← pow_mul,
+    Nat.div_mul_div (Nat.factorial_dvd_factorial (Nat.succ_le_succ hij)) hn]
 
 /-- For `n ∣ (i + 1)!` and `n ∣ (j + 1)!`, the powers `uᵢ ^ ((i + 1)! / n)` and
 `uⱼ ^ ((j + 1)! / n)` agree. -/
-private theorem root_pow_factorial_div_eq {n i j : ℕ} [NeZero n] (hi : n ∣ (i + 1)!)
+private theorem root_pow_factorial_div_eq {n i j : ℕ} (hi : n ∣ (i + 1)!)
     (hj : n ∣ (j + 1)!) : root A f i ^ ((i + 1)! / n) = root A f j ^ ((j + 1)! / n) := by
   rcases le_total i j with hij | hji
   · exact (root_pow_factorial_div_of_le hi hij).symm

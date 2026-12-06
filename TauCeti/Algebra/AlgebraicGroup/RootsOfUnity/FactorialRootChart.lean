@@ -138,10 +138,8 @@ character map of `eₙ(a hᵛ)`, where `v ∈ [0, n)` represents `k`. -/
 theorem ratCharacter_ofRootChart_smul_root_pow (n : ℕ) [NeZero n] (k : ZMod n) (a : A) :
     ratCharacter A (ofRootChart A 1 n (a • AdjoinRoot.root _ ^ k.val)) =
       MonoidAlgebra.single (Multiplicative.ofAdd (ZMod.toRatAddCircle n k)) a := by
-  rw [ratCharacter_ofRootChart, ← RootsOfUnityGroup.rootChartEquiv_symm_single,
-    RootsOfUnityGroup.rootChartRatCharacter_apply, AlgEquiv.apply_symm_apply,
-    MonoidAlgebra.mapDomainAlgHom_apply, MonoidAlgebra.mapDomain_single,
-    AddMonoidHom.coe_toMultiplicative, Function.comp_apply, Function.comp_apply, toAdd_ofAdd]
+  rw [ratCharacter_ofRootChart, map_smul, RootsOfUnityGroup.rootChartRatCharacter_root_pow,
+    ZMod.toRatAddCircle_apply, MonoidAlgebra.smul_single, smul_eq_mul, mul_one]
 
 /-- The character map `C_A(1) → A[ℚ/ℤ]` is surjective, for every commutative ring `A`: every
 element of `ℚ/ℤ` is `k/n` for some `n ≠ 0` and `k ∈ ℤ/n`, and `a e_[k/n]` is the image of an
@@ -185,6 +183,7 @@ and `k ∈ ℤ/n`, it sends `a e_[k/n]` to `eₙ(a hᵛ)`, where `eₙ : A[h]/(h
 extension of the `n`th chart and `v ∈ [0, n)` represents `k`. Every element of `ℚ/ℤ` has this form
 (`ZMod.exists_toRatAddCircle_eq`), for instance a rational `q` with `n = q.den` and
 `k = q.num mod q.den`. -/
+@[simp]
 theorem ratCharacterEquiv_symm_single (n : ℕ) [NeZero n] (k : ZMod n) (a : A) :
     (ratCharacterEquiv A).symm
         (MonoidAlgebra.single (Multiplicative.ofAdd (ZMod.toRatAddCircle n k)) a) =
