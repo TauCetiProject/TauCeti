@@ -81,6 +81,14 @@ theorem rowLen_zero_ofPartition {n : ℕ} (ν : n.Partition) :
     ← not_le, Multiset.sup_le]
   simp
 
+/-- A partition has all parts at most `d` exactly when its Young diagram's first row has
+length at most `d`. -/
+theorem _root_.Nat.Partition.mem_restricted_le_iff_rowLen_zero_ofPartition_le {n d : ℕ}
+    (ν : n.Partition) :
+    ν ∈ Nat.Partition.restricted n (· ≤ d) ↔ (ofPartition ν).rowLen 0 ≤ d := by
+  rw [rowLen_zero_ofPartition, Multiset.sup_le]
+  simp only [Nat.Partition.restricted, Finset.mem_filter, Finset.mem_univ, true_and]
+
 /-- The Young diagram construction is injective on partitions of a fixed size. -/
 theorem ofPartition_injective {n : ℕ} : Function.Injective (ofPartition (n := n)) :=
   fun _ _ h => equivPartition.symm.injective (Subtype.ext h)

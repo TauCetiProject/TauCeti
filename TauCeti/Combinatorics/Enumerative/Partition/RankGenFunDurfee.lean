@@ -78,11 +78,6 @@ private theorem erase_durfeePartitionData (z : DurfeeDiagramData) :
   simp only [eraseDurfeePartitionData, durfeePartitionData, ofPartition_toPartition,
     eraseDurfeeDiagramData]
 
-private theorem mem_restricted_durfee_iff {n d : ℕ} (a : n.Partition) :
-    a ∈ restricted n (· ≤ d) ↔ (ofPartition a).rowLen 0 ≤ d := by
-  rw [rowLen_zero_ofPartition]
-  simp only [restricted, mem_filter, mem_univ, true_and, Multiset.sup_le]
-
 private def durfeePartitionIndex (n : ℕ) : Finset DurfeePartitionData :=
   ((range (n + 1)).filter (fun d => d ^ 2 ≤ n)).sigma fun d =>
     (antidiagonal (n - d ^ 2)).sigma fun k =>
@@ -94,7 +89,7 @@ private theorem mem_durfeePartitionIndex {n : ℕ} {z : DurfeePartitionData} :
         (ofPartition z.2.2.1).rowLen 0 ≤ z.1 ∧ (ofPartition z.2.2.2).rowLen 0 ≤ z.1 := by
   rcases z with ⟨d, ⟨⟨k, l⟩, a, b⟩⟩
   simp only [durfeePartitionIndex, mem_sigma, mem_filter, mem_range, mem_antidiagonal,
-    mem_product, mem_restricted_durfee_iff]
+    mem_product, mem_restricted_le_iff_rowLen_zero_ofPartition_le]
   have hd : d ≤ d ^ 2 := Nat.le_self_pow (n := 2) (by decide) d
   omega
 

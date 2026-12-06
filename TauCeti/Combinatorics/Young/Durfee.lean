@@ -271,6 +271,12 @@ private theorem durfeeDissection_symm_apply (p : DurfeeDiagramData) :
 theorem durfeeDissection_fst (μ : YoungDiagram) : (durfeeDissection μ).1 = μ.durfeeSize := by
   rw [durfeeDissection_apply, durfeeSplit_fst]
 
+/-- The Durfee size of the reconstructed diagram is the supplied square size. -/
+@[simp]
+theorem durfeeSize_durfeeDissection_symm (p : DurfeeDiagramData) :
+    (durfeeDissection.symm p).durfeeSize = p.1 := by
+  rw [durfeeDissection_symm_apply, durfeeSize_glue]
+
 /-- A cell of the transposed right part corresponds to a cell to the right of the square. -/
 @[simp]
 theorem mem_durfeeDissection_right_iff (μ : YoungDiagram) (i j : ℕ) :
