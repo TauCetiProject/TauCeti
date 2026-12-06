@@ -153,30 +153,29 @@ groups: `t ↦ t ^ p ^ m` in multiplicative notation. It is injective since `ℤ
 characteristic zero, surjective by `mem_padicIntLevel_iff`, and a homeomorphism since `ℤ_[p]` is
 compact. -/
 noncomputable def padicIntLevelEquiv : Multiplicative ℤ_[p] ≃ₜ* padicIntLevel p m :=
-  let μ : Multiplicative ℤ_[p] →* padicIntLevel p m :=
-    (powMonoidHom (p ^ m)).codRestrict (padicIntLevel p m).toSubgroup fun t ↦
-      (mem_padicIntLevel_iff p m).mpr ⟨t.toAdd, by simp [toAdd_pow, nsmul_eq_mul]⟩
-  have hμ : Function.Bijective μ := by
+  ContinuousMulEquiv.ofBijectiveOfCompact
+    ((powMonoidHom (p ^ m)).codRestrict (padicIntLevel p m).toSubgroup fun t ↦
+      (mem_padicIntLevel_iff p m).mpr ⟨t.toAdd, by simp [toAdd_pow, nsmul_eq_mul]⟩)
+    ((continuous_pow (p ^ m)).subtype_mk _) <| by
     have hp : (p : ℤ_[p]) ^ m ≠ 0 :=
       pow_ne_zero _ (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
     refine ⟨fun s t hst ↦ ?_, fun y ↦ ?_⟩
     · have := congrArg (fun z : padicIntLevel p m ↦ (z : Multiplicative ℤ_[p]).toAdd) hst
-      simp only [μ, MonoidHom.codRestrict_apply, powMonoidHom_apply, toAdd_pow, nsmul_eq_mul,
+      simp only [MonoidHom.codRestrict_apply, powMonoidHom_apply, toAdd_pow, nsmul_eq_mul,
         Nat.cast_pow] at this
       exact Multiplicative.toAdd.injective (mul_left_cancel₀ hp this)
     · obtain ⟨c, hc⟩ := (mem_padicIntLevel_iff p m).mp y.property
       refine ⟨Multiplicative.ofAdd c, Subtype.ext ?_⟩
-      simp [μ, ← ofAdd_nsmul, nsmul_eq_mul, ← hc]
-  have hμc : Continuous μ := (continuous_pow (p ^ m)).subtype_mk _
-  ContinuousMulEquiv.mk (MulEquiv.ofBijective μ hμ) hμc
-    (hμc.continuous_symm_of_equiv_compact_to_t2 (f := (MulEquiv.ofBijective μ hμ).toEquiv))
+      simp [← ofAdd_nsmul, nsmul_eq_mul, ← hc]
 
 /-- The identification `ℤ_p ≃ p ^ m ℤ_p` is `t ↦ t ^ p ^ m`, that is multiplication by `p ^ m`. -/
 @[simp]
 theorem coe_padicIntLevelEquiv_apply (t : Multiplicative ℤ_[p]) :
-    (padicIntLevelEquiv p m t : Multiplicative ℤ_[p]) = t ^ p ^ m := by
-  unfold padicIntLevelEquiv
-  rfl
+    (padicIntLevelEquiv p m t : Multiplicative ℤ_[p]) = t ^ p ^ m :=
+  -- `simp` cannot use `coe_ofBijectiveOfCompact` here: the codomain of the restricted power map
+  -- is the subgroup `(padicIntLevel p m).toSubgroup`, which matches `padicIntLevel p m` only up to
+  -- unfolding instances.
+  congrArg Subtype.val (congrFun (ContinuousMulEquiv.coe_ofBijectiveOfCompact _ _ _) t)
 
 end Level
 
