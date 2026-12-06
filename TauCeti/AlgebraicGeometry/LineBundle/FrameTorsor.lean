@@ -576,12 +576,6 @@ theorem exists_invertibleSheaf_nonempty_iso_frameTorsor :
     -- unfolding, so the rewritten target is not type-correct at the transparency `rw` checks.
     -- We therefore close it with `isoApp_inv`, up to these definitional unfoldings.
     exact congrArg InducedCategory.Hom.hom (Pseudofunctor.DescentData.isoApp_inv e k)
-  -- Multiplication by the unit and by its inverse cancel, whatever the module is written as.
-  have hcancel {A B : Z.left.Modules} (g : A ⟶ B) :
-      globalSectionsSmul A ↑(torsorUnit P b a)⁻¹ ≫ globalSectionsSmul A ↑(torsorUnit P b a) ≫ g =
-        g := by
-    rw [← Category.assoc, ← globalSectionsSmul_mul, Units.mul_inv, globalSectionsSmul_one,
-      Category.id_comp]
   calc P.sdiv _ _ = GmGrpObjEquiv Z (torsorUnit P b a) := by
         rw [torsorUnit, MulEquiv.apply_symm_apply]
     _ = _ := by
@@ -589,7 +583,7 @@ theorem exists_invertibleSheaf_nonempty_iso_frameTorsor :
         ((frameSheafObjEquiv (hJ := hJ) N Z).injective (Iso.ext ?_))
       rw [frameSheafObjEquiv_GmGrpObjEquiv_smul, Iso.trans_hom, asIso_hom,
         frameSheafObjEquiv_map_hom, frameSheafObjEquiv_map_hom, hφ, hφ, key]
-      exact hcancel _
+      exact globalSectionsSmul_units_inv_comp_assoc _ _ _
 
 end Surjective
 

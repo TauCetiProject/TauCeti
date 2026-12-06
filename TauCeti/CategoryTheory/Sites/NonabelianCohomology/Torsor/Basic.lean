@@ -482,10 +482,9 @@ lemma hom_ext_of_coversTop {P Q : Torsor G} {f g : P ⟶ Q} {I : Type*} {Y : I �
     rw [f.map_smul, g.map_smul, NatTrans.naturality_apply f.hom.hom,
       NatTrans.naturality_apply g.hom.hom, h]
   ext U x
-  refine (((isSheaf_iff_isSheaf_of_type J _).1 Q.sheaf.property).isSeparated _
-    (hY U.unop)).ext fun V a ⟨i, ⟨b⟩⟩ ↦ ?_
-  exact ((NatTrans.naturality_apply f.hom.hom a.op x).symm.trans (key i b _)).trans
-    (NatTrans.naturality_apply g.hom.hom a.op x)
+  exact hY.ext_of_sheaf Q.sheaf fun V a i b ↦
+    ((NatTrans.naturality_apply f.hom.hom a.op x).symm.trans (key i b _)).trans
+      (NatTrans.naturality_apply g.hom.hom a.op x)
 
 section Glue
 
