@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ModularForms.Petersson.FiniteIndex
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.MeasureTheory.Group.FundamentalDomain
+import TauCeti.NumberTheory.Modular.Stabilizer
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.RealAnalytic
 
@@ -96,27 +97,23 @@ private theorem continuous_weight_smul {N : ℕ} {k : ℤ}
 /-! ### The vertical strip `{0 ≤ Re τ < 1}` and Parseval's identity -/
 
 private theorem isFundamentalDomain_re_Ico_zero_one :
-    MeasureTheory.IsFundamentalDomain pslTSubgroup vStrip volume := by
+    MeasureTheory.IsFundamentalDomain (Subgroup.zpowers (T : PSL(2, ℤ))) vStrip volume := by
   refine MeasureTheory.IsFundamentalDomain.mk''
     (UpperHalfPlane.continuous_re.measurable measurableSet_Ico).nullMeasurableSet
     (ae_of_all _ fun τ ↦ ?_) (fun g hg ↦ ?_)
     fun g ↦ (measurePreserving_smul (g : PSL(2, ℤ)) volume).quasiMeasurePreserving
-  · refine ⟨⟨((ModularGroup.T ^ (-⌊τ.re⌋) : SL(2, ℤ)) : PSL(2, ℤ)),
-      (mem_pslTSubgroup_mk_iff _).mpr (by simp [ModularGroup.coe_T_zpow])⟩, ?_⟩
-    change (((ModularGroup.T ^ (-⌊τ.re⌋) : SL(2, ℤ)) : PSL(2, ℤ)) • τ).re ∈ Set.Ico (0 : ℝ) 1
-    rw [UpperHalfPlane.pslMk_smul, ModularGroup.re_T_zpow_smul, Int.cast_neg, ← sub_eq_add_neg]
+  · refine ⟨⟨(T : PSL(2, ℤ)) ^ (-⌊τ.re⌋), Subgroup.zpow_mem_zpowers ..⟩, ?_⟩
+    change (((T : PSL(2, ℤ)) ^ (-⌊τ.re⌋)) • τ).re ∈ Set.Ico (0 : ℝ) 1
+    rw [ModularGroup.coe_T_zpow_smul, vadd_re, Int.cast_neg, neg_add_eq_sub]
     exact ⟨Int.fract_nonneg τ.re, Int.fract_lt_one τ.re⟩
-  · obtain ⟨γ, hγ⟩ := QuotientGroup.mk_surjective (g : PSL(2, ℤ))
-    obtain ⟨n, hn⟩ := ModularGroup.exists_eq_T_zpow_of_c_eq_zero
-      ((mem_pslTSubgroup_mk_iff γ).mp (by rw [hγ]; exact g.property))
-    have hsmul (τ : ℍ) : (g : PSL(2, ℤ)) • τ = ModularGroup.T ^ n • τ := by
-      rw [← hγ, UpperHalfPlane.pslMk_smul, hn τ]
+  · obtain ⟨n, hn⟩ := g.property
     have hn0 : n ≠ 0 := by
-      rintro rfl; exact hg (Subtype.ext (eq_of_smul_eq_smul fun τ : ℍ ↦ by simp [hsmul τ]))
+      rintro rfl
+      exact hg (Subtype.ext (by simpa using hn.symm))
     refine Disjoint.aedisjoint (Set.disjoint_left.mpr ?_)
     rintro _ ⟨τ, hτ, rfl⟩ hw
     change ((g : PSL(2, ℤ)) • τ).re ∈ Set.Ico (0 : ℝ) 1 at hw
-    rw [hsmul τ, ModularGroup.re_T_zpow_smul] at hw
+    rw [← hn, ModularGroup.coe_T_zpow_smul, vadd_re] at hw
     have h1 : (-1 : ℤ) < n := by exact_mod_cast (by linarith [hτ.2, hw.1] : (-1 : ℝ) < n)
     have h2 : n < 1 := by exact_mod_cast (by linarith [hτ.1, hw.2] : (n : ℝ) < 1)
     omega
@@ -290,23 +287,24 @@ private theorem setLIntegral_re_Ico_eq_sum_fd {N : ℕ} [NeZero N] {k : ℤ}
       ∑ r : G0QuotSL N, ∫⁻ τ in fd,
         ENNReal.ofReal (weight f (r.out⁻¹ • τ) * realAnalyticEisenstein N (r.out⁻¹ • τ) s) := by
   let Γ₀P := TauCeti.CongruenceSubgroup.Gamma0Projective N
-  let H := pslTSubgroup.subgroupOf Γ₀P
+  let H := (Subgroup.zpowers (T : PSL(2, ℤ))).subgroupOf Γ₀P
   let D₀ : Set ℍ := ⋃ r : G0QuotSL N, r.out⁻¹ • (fdo : Set ℍ)
   have hD₀ : IsFundamentalDomain Γ₀P D₀ volume := isFundamentalDomain_Gamma0_iUnion_fdo N
   have : MeasurableConstSMul Γ₀P ℍ := ⟨fun g ↦ measurable_const_smul (g : PSL(2, ℤ))⟩
   have : SMulInvariantMeasure Γ₀P ℍ volume :=
     ⟨fun g ↦ SMulInvariantMeasure.measure_preimage_smul (g : PSL(2, ℤ))⟩
-  have hU : MeasureTheory.IsFundamentalDomain pslTSubgroup
+  have hU : MeasureTheory.IsFundamentalDomain (Subgroup.zpowers (T : PSL(2, ℤ)))
       (⋃ q : Γ₀P ⧸ H, ((q.out : Γ₀P))⁻¹ • D₀) volume := by
     have h := isFundamentalDomain_subgroupOf_iff.1 (hD₀.subgroup_iUnion_out_inv_smul H)
-    rwa [inf_eq_left.mpr (pslTSubgroup_le_Gamma0Projective N)] at h
+    rwa [inf_eq_left.mpr (zpowers_T_le_Gamma0Projective N)] at h
   have hD₀_open : IsOpen D₀ := isOpen_iUnion fun r ↦
     (Homeomorph.smul (mapGL ℝ r.out⁻¹)).isOpenMap _ isOpen_fdo
   rw [isFundamentalDomain_re_Ico_zero_one.setLIntegral_eq hU _ fun g τ ↦ by
       change ENNReal.ofReal (weight f ((g : PSL(2, ℤ)) • τ) * ((g : PSL(2, ℤ)) • τ).im ^ s) = _
       rw [weight_psl_smul_of_mem_cuspFormCharSpace hf
-        ⟨g, pslTSubgroup_le_Gamma0Projective N g.property⟩ τ,
-        im_smul_eq_of_mem_pslTSubgroup g.property τ]]
+        ⟨g, zpowers_T_le_Gamma0Projective N g.property⟩ τ]
+      obtain ⟨n, hn⟩ := g.property
+      rw [← hn, ModularGroup.coe_T_zpow_smul, vadd_im]]
   have hmeas_q : ∀ q : Γ₀P ⧸ H, NullMeasurableSet (((q.out : Γ₀P))⁻¹ • D₀) volume := fun q ↦
     hD₀.nullMeasurableSet_smul ((q.out : Γ₀P)⁻¹)
   have hdisj_q : Pairwise fun q₁ q₂ : Γ₀P ⧸ H ↦
