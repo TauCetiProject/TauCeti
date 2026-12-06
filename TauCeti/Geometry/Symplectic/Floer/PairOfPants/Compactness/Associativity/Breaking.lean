@@ -38,9 +38,9 @@ may also escape along the ends, where Floer cylinders break off. This file finds
   the half-cylinder and its data do not. Read at heights `Rₖ → ∞`, the translated ends
   `uₖ(c τₖ i + a τₖ i φ₀(z + Rₖ))` converge, off the translates `Z + (0, n)` of a finite set `Z`,
   to a Floer cylinder of `H_i` and `J_i(t)` of energy at most the energy bound
-  (`exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_realChart_associativity`),
+  (`exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_realChart_associativityPerturbation`),
   which runs between two orbits of `H_i` when they are nondegenerate
-  (`exists_pos_forall_exists_mem_periodicSolutions_off_translates_realChart_associativity`).
+  (`exists_pos_forall_exists_mem_periodicSolutions_realChart_associativityPerturbation`).
 * **The output end.** The family is `Hout(t) dt` beyond the height `2` of the output end, read
   through `φ_∞` (`TauCeti.Floer.associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two`),
   and the punctures lie in the disc of radius `2 e^{2π}`, which the part `s > 1` of the output end
@@ -48,9 +48,9 @@ may also escape along the ends, where Floer cylinders break off. This file finds
   end, each `uₖ` is a Floer half-cylinder of the reversed Hamiltonian `-Hout(-t)` and of the
   structures `J_∞(-t)`. The translated ends `uₖ(φ_∞(-(z + (Rₖ, 0))))` converge to a Floer cylinder
   of `-Hout(-t)` and `J_∞(-t)`
-  (`exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_endChart_associativity`),
+  (`exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_endChart_associativityPerturbation`),
   which runs between two orbits of `-Hout(-t)` when they are nondegenerate
-  (`exists_pos_forall_exists_mem_periodicSolutions_off_translates_endChart_associativity`).
+  (`exists_pos_forall_exists_mem_periodicSolutions_endChart_associativityPerturbation`).
 
 All results are in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`, and are instances of the
 breaking of Floer half-cylinders, `TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Breaking`. The
@@ -203,7 +203,7 @@ translates `Z + (0, n)` of `Z`,
   on the open set of points of `G` at which `v` lies in the source of the chart at `α`;
 * `v` solves the Floer equation `∂ₛv + J_i(t, v) (∂ₜv - X_{H_i}(v)) = 0` on `G`;
 * the energy density of `v` is integrable over the strip, with integral at most `E₀`. -/
-theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_realChart_associativity
+theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_realChart_associativityPerturbation
     [I.Boundaryless] [CompactSpace M] (hω : ω.IsNondegenerate) {i : Fin 3}
     (hH : Periodic (H i) 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H i)))
     (hL : 2 < L) {C : Set ℝ}
@@ -279,7 +279,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_realCh
 
 /-- **The translated input ends of solutions of the associativity family converge to a Floer
 cylinder between two orbits.** Under the hypotheses of
-`exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_realChart_associativity`, let
+`exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_realChart_associativityPerturbation`, let
 moreover `H_i` be `C⁴`, the end structures `J_i(t)` be `C³` in the charts of `M`, `e` have
 injective differential into a finite-dimensional space, and let every one-periodic orbit of `H_i`
 be nondegenerate. There is a threshold `δ > 0` with the following property. Let `τₖ ∈ C` be
@@ -293,7 +293,7 @@ integral at most `E₀`, such that the translated input ends
 `Z`, locally uniformly after applying `e`, and the loops of `v` converge uniformly after applying
 `e`, and pointwise in `M`, to a one-periodic orbit `x₋` of `H_i` as `s → -∞` and to a one-periodic
 orbit `x₊` of `H_i` as `s → ∞`. -/
-theorem exists_pos_forall_exists_mem_periodicSolutions_off_translates_realChart_associativity
+theorem exists_pos_forall_exists_mem_periodicSolutions_realChart_associativityPerturbation
     [I.Boundaryless] [CompactSpace M] [FiniteDimensional ℝ F] (hω : ω.IsNondegenerate)
     {i : Fin 3} (hH : Periodic (H i) 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (H i))) (hL : 2 < L) {C : Set ℝ}
@@ -469,7 +469,7 @@ along `φ`, writing `G` for the complement of the translates `Z + (0, n)` of `Z`
 
 Reflected back, `w ↦ v(-w)` is a Floer cylinder of `Hout` and `J_∞(t)`
 (`TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_neg_iff`). -/
-theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_endChart_associativity
+theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_endChart_associativityPerturbation
     [I.Boundaryless] [CompactSpace M] (hω : ω.IsNondegenerate) (hHout : Periodic Hout 1)
     (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry Hout)) (hL : 2 < L) {C : Set ℝ}
     {J : ℝ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {T₀ : ℝ}
@@ -536,7 +536,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_endCha
 
 /-- **The translated output ends of solutions of the associativity family converge to a Floer
 cylinder between two orbits.** Under the hypotheses of
-`exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_endChart_associativity`, let
+`exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_endChart_associativityPerturbation`, let
 moreover `Hout` be `C⁴`, the end structures `J_∞(t)` be `C³` in the charts of `M`, `e` have
 injective differential into a finite-dimensional space, and let every one-periodic orbit of the
 reversed Hamiltonian `-Hout(-t)` be nondegenerate. There is a threshold `δ > 0` with the following
@@ -551,7 +551,7 @@ after applying `e`, and the loops of `v` converge uniformly after applying `e`, 
 `M`, to a one-periodic orbit `x₋` of `-Hout(-t)` as `s → -∞` and to a one-periodic orbit `x₊` of
 `-Hout(-t)` as `s → ∞`. Run backwards, these are orbits of `Hout`
 (`TauCeti.SmoothTwoForm.comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff`). -/
-theorem exists_pos_forall_exists_mem_periodicSolutions_off_translates_endChart_associativity
+theorem exists_pos_forall_exists_mem_periodicSolutions_endChart_associativityPerturbation
     [I.Boundaryless] [CompactSpace M] [FiniteDimensional ℝ F] (hω : ω.IsNondegenerate)
     (hHout : Periodic Hout 1) (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry Hout))
     (hL : 2 < L) {C : Set ℝ}
