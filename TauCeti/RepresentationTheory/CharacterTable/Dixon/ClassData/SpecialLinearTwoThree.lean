@@ -93,7 +93,8 @@ theorem card_classFinset_specialLinearTwoThreeClassData
 @[simp]
 theorem card_classes_specialLinearTwoThreeClassData :
     specialLinearTwoThreeClassData.classes.map Finset.card = [1, 1, 6, 4, 4, 4, 4] := by
-  decide
+  rw [ClassData.classes_eq_map_image]
+  decide +kernel
 
 /-- **The structure constants of `SL(2, 3)`.**  This is the entire group-specific input to the
 Dixon--Schneider computation. -/
@@ -120,6 +121,7 @@ theorem structureConstantTable_specialLinearTwoThreeClassData :
         [[0, 0, 0, 0, 0, 0, 1], [0, 0, 0, 0, 1, 0, 0], [0, 0, 0, 0, 3, 0, 3],
           [0, 4, 2, 0, 0, 0, 0], [0, 0, 0, 3, 0, 1, 0], [4, 0, 2, 0, 0, 0, 0],
           [0, 0, 0, 1, 0, 3, 0]]] := by
+  rw [ClassData.structureConstantTable_eq_ofClasses, ClassData.classes_eq_map_image]
   decide +kernel
 
 private theorem rep_pow_twelve :

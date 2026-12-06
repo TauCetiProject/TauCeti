@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RayClassField
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.PurelyFinite
+public import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.NumberField.Global.RayClass.ClassNumber
 
 /-!
@@ -71,6 +72,23 @@ theorem restrictNormalHom_rayClassArtinEquiv {𝔪 𝔫 : Modulus K} (h : 𝔪 �
   rw [rayClassArtinEquiv_apply, rayClassArtinEquiv_apply]
   exact restrictNormalHom_rayClassArtinMap (rayClassField 𝔪) h
     (isAdmissibleModulus_rayClassField 𝔪) (isAdmissibleModulus_rayClassField 𝔫) x
+
+/-- **Restriction between ray class fields along their inclusion is the transition map**: for
+`h : 𝔪 ∣ 𝔫`, restricting `rayClassArtinEquiv 𝔫 x` along the inclusion
+`rayClassField 𝔪 ≤ rayClassField 𝔫` gives `rayClassArtinEquiv 𝔪 (classMap h x)`. This is
+`restrictNormalHom_rayClassArtinEquiv` without a chosen scalar tower. -/
+theorem restrictNormalHom_inclusion_rayClassArtinEquiv {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫)
+    (x : RayClassGroup 𝔫) :
+    (IntermediateField.inclusion (rayClassField_mono h)).restrictNormalHom
+        (rayClassArtinEquiv 𝔫 x) =
+      rayClassArtinEquiv 𝔪 (classMap h x) := by
+  -- Make the inclusion the algebra map of a scalar tower, whose `IsScalarTower.toAlgHom` is the
+  -- inclusion itself.
+  let := (IntermediateField.inclusion (rayClassField_mono h)).toAlgebra
+  have : IsScalarTower K (rayClassField 𝔪) (rayClassField 𝔫) :=
+    IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
+  rw [← restrictNormalHom_rayClassArtinEquiv h, ← AlgHom.restrictNormalHom_toAlgHom]
+  rfl
 
 /-- **Restriction from a ray class field to the Hilbert class field** sends the Artin symbol of a
 ray class `x` to the Hilbert-class Artin symbol of its ordinary ideal class
