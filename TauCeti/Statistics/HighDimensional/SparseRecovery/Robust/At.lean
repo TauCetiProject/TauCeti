@@ -98,19 +98,11 @@ theorem hasRobustNullspaceAt_iff {A : Matrix m ι ℝ} {S : Finset ι} {ρ τ : 
     rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, le_div_iff₀ hden]
     nlinarith
   · intro h v
-    set xS : EuclideanSpace ℝ ι := WithLp.toLp 2 ((S : Set ι).indicator (WithLp.ofLp v))
-    set xSc : EuclideanSpace ℝ ι := WithLp.toLp 2
-      (((Sᶜ : Finset ι) : Set ι).indicator (WithLp.ofLp v))
-    have hsplit : xSc - -xS = v := by
-      ext j
-      by_cases hj : j ∈ S <;> simp [xS, xSc, hj]
-    have hcmp := h (-xS) xSc
-    rw [hsplit, div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div,
-      le_div_iff₀ hden] at hcmp
-    have hSS : Sᶜ ∩ S = ∅ := by ext; simp
-    simp only [xS, xSc, restrictedL1Norm_neg, restrictedL1Norm_toLp_indicator, univ_inter,
-      hSS, restrictedL1Norm_empty, mul_zero, add_zero,
-      ← v.restrictedL1Norm_add_restrictedL1Norm_compl S] at hcmp
+    obtain ⟨x, z, hsplit, hx, hz, hxSc⟩ := v.exists_sub_eq_and_restrictedL1Norm_eq S
+    have hcmp := h x z
+    rw [hsplit, hx, hz, hxSc, mul_zero, add_zero, div_mul_eq_mul_div,
+      div_mul_eq_mul_div, ← add_div, le_div_iff₀ hden] at hcmp
+    rw [← v.restrictedL1Norm_add_restrictedL1Norm_compl S] at hcmp
     linarith
 
 /-- Robust recovery in ℓ¹ (Foucart–Rauhut, Theorem 4.19). If the robust null space property
