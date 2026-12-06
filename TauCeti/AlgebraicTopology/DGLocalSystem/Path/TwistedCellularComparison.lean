@@ -602,6 +602,9 @@ theorem twistedCellularDifferential_zero_twistedCellularChainGroupIso_inv_ι (x 
     rw [twistedCubicalSingularHomologyIso_hom_homologyπ_characteristicCube,
       restrictSystem_map_characteristicCubeCenterPath_cubeCoefficient,
       Nat.choose_eq_zero_of_lt (by norm_num), pow_zero, one_smul]
+    -- The two sides differ only in how the fibres of the restriction of `L` are written: as fibres
+    -- of `L` at points of `X` on the left, of its pullback at points of `C` on the right, and in
+    -- whether the degree is written `1` or `0 + 1`.
     rfl
   have h₁ := elementwise_of% ((skeletonPair C (0 + 1))
     |>.twistedCubicalHomologyδ_comp_homologyMap_twistedCubicalToSingularMap
