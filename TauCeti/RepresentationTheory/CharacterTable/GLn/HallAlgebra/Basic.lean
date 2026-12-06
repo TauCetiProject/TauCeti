@@ -363,6 +363,13 @@ theorem extendByZero_ofEnd_mulVecLin {n : Type*} [Fintype n] [DecidableEq n]
   rw [← Matrix.toLin'_apply', ← toClassFunction_apply (extendByZero n Y) g,
     toClassFunction_extendByZero]
 
+/-- Evaluating `extendByZero (Fin n) Y` on the similarity class `⟨n, ConjClasses.mk g⟩` of
+`g : GL (Fin n) k` gives `Y g`. -/
+@[simp]
+theorem extendByZero_mk {n : ℕ} (Y : ClassFunction ℂ (GL (Fin n) k)) (g : GL (Fin n) k) :
+    extendByZero (Fin n) Y ⟨n, ConjClasses.mk (g : Matrix (Fin n) (Fin n) k)⟩ = Y.val g := by
+  rw [← ofEnd_mulVecLin, extendByZero_ofEnd_mulVecLin]
+
 /-- `extendByZero n Y` is supported in rank `Fintype.card n`. -/
 @[simp]
 theorem rankPart_extendByZero {n : Type*} [Fintype n] [DecidableEq n]
