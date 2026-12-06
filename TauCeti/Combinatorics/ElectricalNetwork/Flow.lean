@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Energy
+import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Algebra.BigOperators.Ring.Finset
 
 /-!
 # Unit flows and Thomson's principle
@@ -54,16 +56,6 @@ structure IsUnitFlow (a z : V) (θ : V → V → ℝ) : Prop where
 
 variable {N} {a z : V} {θ : V → V → ℝ}
 
-/-- The total divergence of a unit flow vanishes. -/
-private theorem IsUnitFlow.sum_sum (hθ : N.IsUnitFlow a z θ) : ∑ x, ∑ y, θ x y = 0 := by
-  have h : ∑ x, ∑ y, θ x y = -(∑ x, ∑ y, θ x y) := by
-    calc
-      ∑ x, ∑ y, θ x y = ∑ y, ∑ x, θ x y := sum_comm
-      _ = ∑ y, ∑ x, -θ y x :=
-        sum_congr rfl fun y _ => sum_congr rfl fun x _ => hθ.antisymm x y
-      _ = -(∑ y, ∑ x, θ y x) := by simp
-  linarith
-
 /-- A unit flow cannot have coincident terminals. -/
 theorem IsUnitFlow.ne (hθ : N.IsUnitFlow a z θ) : a ≠ z := by
   classical
@@ -73,7 +65,10 @@ theorem IsUnitFlow.ne (hθ : N.IsUnitFlow a z θ) : a ≠ z := by
     · intro x _ hxa
       exact hθ.node x (by simp [← haz, hxa])
     · simp
-  linarith [hθ.sum_sum]
+  have ht := univ.sum_sum_eq_zero_of_diag
+    (fun x _ => CharZero.eq_neg_self_iff.mp (hθ.antisymm x x))
+    (fun x _ y _ _ => by rw [hθ.antisymm x y, neg_add_cancel])
+  linarith
 
 /-- One unit of current enters the sink of a unit flow. -/
 theorem IsUnitFlow.sum_eq_neg_one (hθ : N.IsUnitFlow a z θ) : ∑ y, θ z y = -1 := by
@@ -84,8 +79,20 @@ theorem IsUnitFlow.sum_eq_neg_one (hθ : N.IsUnitFlow a z θ) : ∑ y, θ z y = 
       exact hθ.node x (by simp_all)
     · simp [hθ.ne]
   have ht := sum_erase_add univ (fun x => ∑ y, θ x y) (mem_univ z)
-  rw [h, hθ.sum_sum] at ht
+  have htotal := univ.sum_sum_eq_zero_of_diag
+    (fun x _ => CharZero.eq_neg_self_iff.mp (hθ.antisymm x x))
+    (fun x _ y _ _ => by rw [hθ.antisymm x y, neg_add_cancel])
+  rw [h, htotal] at ht
   linarith
+
+/-- Negating a unit flow reverses its source and sink. -/
+theorem IsUnitFlow.neg (hθ : N.IsUnitFlow a z θ) : N.IsUnitFlow z a (-θ) where
+  antisymm x y := by simpa only [Pi.neg_apply, neg_neg] using congrArg Neg.neg (hθ.antisymm x y)
+  support x y hc := by simp only [Pi.neg_apply, hθ.support x y hc, neg_zero]
+  node x hx := by
+    simpa only [Pi.neg_apply, sum_neg_distrib, neg_zero] using
+      congrArg Neg.neg (hθ.node x (by simpa only [Set.pair_comm] using hx))
+  strength := by simp only [Pi.neg_apply, sum_neg_distrib, hθ.sum_eq_neg_one, neg_neg]
 
 /-- Pairing a potential with the divergence of a unit flow gives its voltage drop. -/
 theorem IsUnitFlow.sum_mul_sum (hθ : N.IsUnitFlow a z θ) (f : V → ℝ) :
@@ -104,15 +111,12 @@ theorem IsUnitFlow.sum_mul_sum (hθ : N.IsUnitFlow a z θ) (f : V → ℝ) :
 is the voltage drop between the terminals. -/
 theorem IsUnitFlow.sum_mul_sub (hθ : N.IsUnitFlow a z θ) (f : V → ℝ) :
     ∑ x, ∑ y, θ x y * (f x - f y) = 2 * (f a - f z) := by
-  have hswap : ∑ x, ∑ y, θ x y * f y = -(∑ x, f x * ∑ y, θ x y) := by
-    calc
-      ∑ x, ∑ y, θ x y * f y = ∑ y, ∑ x, θ x y * f y := sum_comm
-      _ = ∑ y, ∑ x, -θ y x * f y := by
-        exact sum_congr rfl fun y _ => sum_congr rfl fun x _ => by rw [hθ.antisymm x y]
-      _ = -(∑ y, f y * ∑ x, θ y x) := by simp [mul_sum, mul_comm]
-  simp only [mul_sub, sum_sub_distrib, ← sum_mul] at hswap ⊢
-  rw [hswap]
-  simp only [mul_comm, hθ.sum_mul_sum]
+  have hleft : ∑ x, ∑ y, θ x y * f x = ∑ x, f x * ∑ y, θ x y := by
+    exact sum_congr rfl fun x _ => by rw [← sum_mul, mul_comm]
+  have hswap := univ.sum_sum_mul_eq_neg_sum_mul_sum_of_antisymm
+    (fun x _ y _ => hθ.antisymm x y) f
+  simp only [mul_sub, sum_sub_distrib]
+  rw [hleft, hswap, hθ.sum_mul_sum]
   ring
 
 variable (N)
@@ -135,6 +139,11 @@ theorem flowEnergy_nonneg (θ : V → V → ℝ) : 0 ≤ N.flowEnergy θ :=
 @[simp]
 theorem flowEnergy_zero : N.flowEnergy 0 = 0 := by
   simp [flowEnergy_def]
+
+/-- Negating a flow preserves its energy. -/
+@[simp]
+theorem flowEnergy_neg (θ : V → V → ℝ) : N.flowEnergy (-θ) = N.flowEnergy θ := by
+  simp only [flowEnergy_def, Pi.neg_apply, neg_sq]
 
 /-- A flow supported on the conductances has zero energy exactly when it vanishes. No
 antisymmetry or divergence condition is required. -/
