@@ -36,11 +36,11 @@ vertices `v = u₀ ≤ u₁ ≤ ⋯ ≤ uₖ ≤ w` crossing `k + 1` successive 
 (`TauCeti.ChainHyperbox.compositeArrow`). The compression of `H` along `i`
 (`TauCeti.ChainHyperbox.compress`) is the hyperbox of size `d` with `d i` replaced by `1`, whose
 vertices at the layers `0` and `1` in direction `i` are those of `H` at the layers `0` and `m`. Its
-arrows within these two layers are those of `H`, and its arrows from the layer `0` to the layer `1`
-are the composites across all `m` layers; in one dimension it is the single composite
-`D_{m-1,m} ∘ ⋯ ∘ D_{0,1}`. Composites of arrows that anticommute with the vertex differentials
-commute with them when there is an even number of them, so over a general ring the arrows within
-the far layer are multiplied by the sign `(-1)^(m - 1)`
+arrows within the layer `0` are those of `H`, its arrows within the layer `1` are those of `H`
+within the layer `m` multiplied by the sign `(-1)^(m - 1)`, and its arrows from the layer `0` to
+the layer `1` are the composites across all `m` layers; in one dimension it is the single composite
+`D_{m-1,m} ∘ ⋯ ∘ D_{0,1}`. The sign appears because composites of arrows that anticommute with the
+vertex differentials commute with them when there is an even number of them
 (`TauCeti.ChainHyperbox.arrow_compress_of_eq_one`). Over a ring of characteristic two this sign is
 `1`, and the compression is that of Manolescu and Ozsváth, who work over `𝔽₂`.
 
@@ -372,8 +372,8 @@ variable {R : Type*} {C : (ι → ℕ) → Type*} [Semiring R] [∀ v, AddCommGr
 /-- **The compression identity.** Let `v ≤ w` be vertices of the box with `w ≤ v + 1` in every
 direction other than `i`, and `w i = v i + k + 1`. Then the composites across the `k + 1` layers
 from `v` to `w` satisfy
-`∑_u P_{u,w} ∘ D_{v,u} + (-1)^k ∑_u D_{u,w} ∘ P_{v,u} = 0`.
-For `k = 0` this is the hyperbox relation on the unit cube from `v` to `w`. -/
+`∑_u P_{u,w} ∘ D_{v,u} + (-1)^k ∑_u D_{u,w} ∘ P_{v,u} = 0`, where `P = H.compositeArrow i k`
+and `D = H.arrow`. For `k = 0` this is the hyperbox relation on the unit cube from `v` to `w`. -/
 theorem sum_compositeArrow_arrow_add_zsmul_sum_arrow_compositeArrow (k : ℕ)
     {v w : ι → ℕ} (hvw : v ≤ w) (hw : ∀ j, j ≠ i → w j ≤ v j + 1) (hwd : w ≤ d)
     (hk : w i = v i + k + 1) (x : C v) :
@@ -492,6 +492,31 @@ private theorem update_mul_le_of_le_update_one {w : ι → ℕ} (h : w ≤ Funct
   update_le_iff.2 ⟨by simpa using Nat.mul_le_mul_right (d i) (by simpa using h i : w i ≤ 1),
     fun j hj ↦ by simpa [hj] using h j⟩
 
+omit [Fintype ι] in
+private theorem le_of_update_mul_le (hi : 0 < d i) {v w : ι → ℕ}
+    (h : Function.update v i (v i * d i) ≤ Function.update w i (w i * d i)) : v ≤ w := by
+  obtain ⟨h₁, h₂⟩ := update_le_update_iff.1 h
+  rw [← Function.update_eq_self i v, ← Function.update_eq_self i w]
+  exact update_le_update_iff.2 ⟨Nat.le_of_mul_le_mul_right h₁ hi, h₂⟩
+
+omit [Fintype ι] in
+private theorem le_add_one_of_update_mul_le (hi : 0 < d i) {v w : ι → ℕ}
+    (h : Function.update w i (w i * d i) ≤ Function.update v i (v i * d i) + 1) :
+    w ≤ v + 1 := by
+  obtain ⟨h₁, h₂⟩ := update_le_iff.1 h
+  rw [← Function.update_eq_self i (v + 1)]
+  refine le_update_iff.2 ⟨?_, fun j hj ↦ by simpa [hj] using h₂ j hj⟩
+  have h₁ : w i * d i ≤ v i * d i + 1 := by simpa using h₁
+  have : w i < v i + 2 := Nat.lt_of_mul_lt_mul_right (a := d i) (by rw [add_mul]; omega)
+  simp only [Pi.add_apply, Pi.one_apply]
+  omega
+
+omit [Fintype ι] in
+private theorem le_update_one_of_update_mul_le (hi : 0 < d i) {w : ι → ℕ}
+    (h : Function.update w i (w i * d i) ≤ d) : w ≤ Function.update d i 1 := by
+  obtain ⟨h₁, h₂⟩ := update_le_iff.1 h
+  exact le_update_iff.2 ⟨Nat.le_of_mul_le_mul_right (by rwa [one_mul]) hi, h₂⟩
+
 /-- Summing over the lattice points between `v` and `w` the values of a function at their
 stretches by `d i` in direction `i` is summing it over the lattice points between the stretches of
 `v` and `w`, if it vanishes at the points whose `i`-th coordinate is not a multiple of `d i`. -/
@@ -506,25 +531,14 @@ private theorem sum_Icc_update_mul {M : Type*} [AddCommMonoid M] (hi : 0 < d i) 
       exact mem_Icc.2 ⟨update_mul_le_update_mul (mem_Icc.1 hu').1,
         update_mul_le_update_mul (mem_Icc.1 hu').2⟩
     · obtain ⟨hvu, huw⟩ := mem_Icc.1 hu
-      refine mem_image.2 ⟨Function.update u i (u i / d i), mem_Icc.2 ⟨fun j ↦ ?_, fun j ↦ ?_⟩, ?_⟩
-      · by_cases hj : j = i
-        · subst hj
-          simpa [Nat.le_div_iff_mul_le hi] using hvu j
-        · simpa [Function.update_of_ne hj] using hvu j
-      · by_cases hj : j = i
-        · subst hj
-          have := huw j
-          simp only [Function.update_self] at this ⊢
-          exact Nat.div_le_of_le_mul (by rw [mul_comm]; exact this)
-        · simpa [Function.update_of_ne hj] using huw j
-      · rw [Function.update_self, Function.update_idem, Nat.div_mul_cancel hdvd,
-          Function.update_eq_self]
-  · funext j
-    have := congrFun h j
-    by_cases hj : j = i
-    · subst hj
-      simpa [hi.ne'] using this
-    · simpa [Function.update_of_ne hj] using this
+      obtain ⟨hvu₁, hvu₂⟩ := update_le_iff.1 hvu
+      obtain ⟨huw₁, huw₂⟩ := le_update_iff.1 huw
+      refine mem_image.2 ⟨Function.update u i (u i / d i), mem_Icc.2
+        ⟨le_update_iff.2 ⟨(Nat.le_div_iff_mul_le hi).2 hvu₁, hvu₂⟩,
+          update_le_iff.2 ⟨Nat.div_le_of_le_mul (by rwa [mul_comm]), huw₂⟩⟩, ?_⟩
+      rw [Function.update_self, Function.update_idem, Nat.div_mul_cancel hdvd,
+        Function.update_eq_self]
+  · exact le_antisymm (le_of_update_mul_le hi h.le) (le_of_update_mul_le hi h.ge)
 
 variable (i) in
 /-- **The compression of a hyperbox along the direction `i`**, for `d i > 0`: the hyperbox of size
@@ -572,37 +586,6 @@ private theorem arrow_compress_of_le (hi : 0 < d i) {v w : ι → ℕ} (hvw : v 
     (H.compress i hi).arrow v w = H.compressArrow i (Function.update v i (v i * d i))
       (Function.update w i (w i * d i)) := by
   simp only [compress, hvw, hwv, hwd, and_self, ↓reduceIte]
-
-omit [Fintype ι] in
-private theorem le_of_update_mul_le (hi : 0 < d i) {v w : ι → ℕ}
-    (h : Function.update v i (v i * d i) ≤ Function.update w i (w i * d i)) : v ≤ w := fun j ↦ by
-  by_cases hj : j = i
-  · subst hj
-    exact Nat.le_of_mul_le_mul_right (by simpa using h j) hi
-  · simpa [Function.update_of_ne hj] using h j
-
-omit [Fintype ι] in
-private theorem le_add_one_of_update_mul_le (hi : 0 < d i) {v w : ι → ℕ}
-    (h : Function.update w i (w i * d i) ≤ Function.update v i (v i * d i) + 1) :
-    w ≤ v + 1 := fun j ↦ by
-  by_cases hj : j = i
-  · subst hj
-    have h₁ : w j * d j ≤ v j * d j + 1 := by simpa using h j
-    by_contra h₂
-    have h₃ : (v j + 2) * d j ≤ w j * d j := Nat.mul_le_mul_right _ (by
-      simp only [Pi.add_apply, Pi.one_apply, not_le] at h₂
-      omega)
-    rw [add_mul] at h₃
-    omega
-  · simpa [Function.update_of_ne hj] using h j
-
-omit [Fintype ι] in
-private theorem le_update_one_of_update_mul_le (hi : 0 < d i) {w : ι → ℕ}
-    (h : Function.update w i (w i * d i) ≤ d) : w ≤ Function.update d i 1 := fun j ↦ by
-  by_cases hj : j = i
-  · subst hj
-    simpa using Nat.le_of_mul_le_mul_right (by simpa using h j : w j * d j ≤ 1 * d j) hi
-  · simpa [Function.update_of_ne hj] using h j
 
 /-- The arrows of the compression along `i` within the layer `0` are those of `H`. -/
 theorem arrow_compress_of_eq_zero (hi : 0 < d i) {v w : ι → ℕ} (hw : w i = 0) :
