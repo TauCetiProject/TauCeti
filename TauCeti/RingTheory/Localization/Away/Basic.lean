@@ -733,17 +733,18 @@ namespace RingHom
 
 /-- If `θA : A →+* R₀` is surjective, `R` is the localization of `R₀` away from `θA p`, `h p` is a
 unit in `B`, and `θB ∘ h = algebraMap R₀ R ∘ θA`, then `θB` is surjective. -/
-theorem surjective_of_surjective_of_isLocalizationAway {A B R₀ R : Type*} [CommRing A] [CommRing B]
-    [CommRing R₀] [CommRing R] [Algebra R₀ R] (h : A →+* B) (θA : A →+* R₀) (θB : B →+* R) {p : A}
-    [IsLocalization.Away (θA p) R] (hθ : ∀ a : A, θB (h a) = algebraMap R₀ R (θA a))
-    (hsurj : Function.Surjective θA) (hp : IsUnit (h p)) : Function.Surjective θB := by
+theorem surjective_of_surjective_of_isLocalizationAway {A B R₀ R : Type*} [CommSemiring A]
+    [CommSemiring B] [CommSemiring R₀] [CommSemiring R] [Algebra R₀ R] (θB : B →+* R)
+    (h : A →+* B) (θA : A →+* R₀) {p : A} [IsLocalization.Away (θA p) R]
+    (hθ : ∀ a : A, θB (h a) = algebraMap R₀ R (θA a)) (hsurj : Function.Surjective θA)
+    (hp : IsUnit (h p)) : Function.Surjective θB := by
   intro r
   obtain ⟨⟨r₀, _, n, rfl⟩, hr⟩ := IsLocalization.surj (Submonoid.powers (θA p)) r
   obtain ⟨a, rfl⟩ := hsurj r₀
   refine ⟨h a * ((hp.unit⁻¹ : Bˣ) : B) ^ n,
     ((IsLocalization.Away.algebraMap_isUnit (θA p)).pow n).mul_right_cancel ?_⟩
   have hr' : r * algebraMap R₀ R (θA p) ^ n = algebraMap R₀ R (θA a) := by simpa using hr
-  have hinv : ((hp.unit⁻¹ : Bˣ) : B) * h p = 1 := hp.val_inv_mul
-  rw [hr', ← hθ p, ← map_pow, ← map_mul, mul_assoc, ← mul_pow, hinv, one_pow, mul_one, hθ a]
+  rw [hr', ← hθ p, ← hθ a, ← map_pow, ← map_mul]
+  simp [mul_assoc, ← mul_pow, hp.val_inv_mul]
 
 end RingHom

@@ -105,7 +105,7 @@ end TauCeti
 namespace RingHom
 
 /-- If `h ξ` is regular and `h ξ ∣ h a → ξ ∣ a`, then `h ξ ^ n ∣ h a → ξ ^ n ∣ a` for all `n`. -/
-theorem pow_dvd_of_map_pow_dvd {A B : Type*} [CommRing A] [CommRing B] (h : A →+* B) {ξ : A}
+theorem pow_dvd_of_map_pow_dvd {A B : Type*} [CommSemiring A] [CommSemiring B] (h : A →+* B) {ξ : A}
     (hreg : IsRegular (h ξ)) (h1 : ∀ a : A, h ξ ∣ h a → ξ ∣ a) :
     ∀ {n : ℕ} {a : A}, h ξ ^ n ∣ h a → ξ ^ n ∣ a
   | 0, _, _ => by simp

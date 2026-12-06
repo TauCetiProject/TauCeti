@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Divisibility.Prod
 public import Mathlib.RingTheory.AdicCompletion.Functoriality
+import Mathlib.RingTheory.Multiplicity
 import TauCeti.LinearAlgebra.SModEq.Basic
 
 /-!
@@ -46,7 +47,8 @@ element or a Cauchy sequence of `A j` may be placed in the `j`-th coordinate.
 * `TauCeti.exists_forall_pow_dvd_sub`: the special case of a principal ideal `(π)`, stated with
   divisibility by `π ^ m`.
 * `TauCeti.eq_zero_of_forall_pow_dvd`: over a Hausdorff ring, a coordinate family divisible by every
-  power of `π` vanishes; `IsHausdorff.eq_zero_of_forall_pow_dvd` is the case of a single element.
+  power of `π` vanishes; `IsHausdorff.eq_zero_of_forall_pow_dvd` is the case of a single element,
+  and `RingHom.eq_zero_of_forall_pow_dvd_of_approx` lifts it along a `p`-denominator-clearing map.
 * `TauCeti.sModEq_span_singleton_pow_iff`: congruence modulo `(π) ^ n` is divisibility by `π ^ n`.
 * `TauCeti.sModEq_span_singleton_pow_pi_iff`: in a product of rings, congruence modulo `(π) ^ n`
   is coordinatewise congruence modulo `(π i) ^ n`.
@@ -163,6 +165,28 @@ theorem _root_.IsHausdorff.eq_zero_of_forall_pow_dvd (π : R) [IsHausdorff (Idea
   congrFun (TauCeti.eq_zero_of_forall_pow_dvd (ι := Unit) π (x := fun _ ↦ x) fun m _ ↦ hx m) ()
 
 end TauCeti
+
+/-- Over a `(p)`-adically Hausdorff ring `A₀`, if `ι p` is a unit in `B`, every element of `B`
+clears denominators by a power of `ι p` into `A₀`, powers of `ι x` descend along `ι`, and every
+element of `A₀` divisible by all powers of `x` is divisible by `p`, then any element of `B`
+divisible by every power of `ι x` vanishes. -/
+theorem RingHom.eq_zero_of_forall_pow_dvd_of_approx {A₀ B : Type*} [CommRing A₀] [CommSemiring B]
+    (ι : A₀ →+* B) {p x : A₀} [IsHausdorff (Ideal.span {p}) A₀] (hp : IsUnit (ι p))
+    (hclear : ∀ y : B, ∃ (n : ℕ) (b : A₀), ι p ^ n * y = ι b)
+    (hsep : ∀ c : A₀, (∀ m : ℕ, x ^ m ∣ c) → p ∣ c)
+    (hdesc : ∀ (m : ℕ) (c : A₀), ι x ^ m ∣ ι c → x ^ m ∣ c) {y : B}
+    (hy : ∀ m : ℕ, ι x ^ m ∣ y) : y = 0 := by
+  by_contra hne
+  obtain ⟨n, b, hb⟩ := hclear y
+  have hbne : b ≠ 0 := by
+    rintro rfl; exact hne ((hp.pow n).mul_right_eq_zero.mp (by simpa using hb))
+  have hfin : FiniteMultiplicity p b := by
+    by_contra hnf
+    exact hbne (IsHausdorff.eq_zero_of_forall_pow_dvd p (FiniteMultiplicity.not_iff_forall.mp hnf))
+  obtain ⟨c, hc, hpc⟩ := hfin.exists_eq_pow_mul_and_not_dvd
+  refine hpc (hsep c fun m ↦ hdesc m c ((hp.pow (multiplicity p b)).dvd_mul_left.mp ?_))
+  rw [← map_pow ι p, ← map_mul, ← hc, ← hb]
+  exact (hy m).mul_left _
 
 section PrincipalPi
 
