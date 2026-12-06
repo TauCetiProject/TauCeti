@@ -52,7 +52,7 @@ def rescaleAlgEquiv (hP : P.rescale μ κ = P') :
     CyclotomicQuiverHeckeAlgebra P' n Λ ≃ₐ[k] CyclotomicQuiverHeckeAlgebra P n Λ :=
   AlgEquiv.ofAlgHom (lift (mkAlgHom.comp (rescaleAlgHom μ κ hP)) (rescale_cyclotomic hP))
     (lift (mkAlgHom.comp (rescaleAlgHom (fun i => (μ i)⁻¹) (fun i j h => (κ i j h)⁻¹)
-        (by rw [← hP, Parameters.rescale_rescale_inv])))
+        (Parameters.rescale_inv_of_rescale_eq hP)))
       (rescale_cyclotomic _))
     (hom_ext (AlgHom.ext fun a => by simp))
     (hom_ext (AlgHom.ext fun a => by simp))
@@ -70,7 +70,7 @@ theorem rescaleAlgEquiv_mkAlgHom (a : QuiverHeckeAlgebra P' n) :
 theorem rescaleAlgEquiv_symm :
     (rescaleAlgEquiv (n := n) (Λ := Λ) hP).symm =
       rescaleAlgEquiv (μ := fun i => (μ i)⁻¹) (κ := fun i j h => (κ i j h)⁻¹)
-        (by rw [← hP, Parameters.rescale_rescale_inv]) := by
+        (Parameters.rescale_inv_of_rescale_eq hP) := by
   refine AlgEquiv.coe_toAlgHom_injective (hom_ext (AlgHom.ext fun a => ?_))
   simp [AlgEquiv.symm_apply_eq]
 

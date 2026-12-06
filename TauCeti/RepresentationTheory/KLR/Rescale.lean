@@ -327,7 +327,7 @@ rescaling by the inverse units. -/
 def rescaleAlgEquiv : QuiverHeckeAlgebra P' n ≃ₐ[k] QuiverHeckeAlgebra P n :=
   AlgEquiv.ofAlgHom (rescaleAlgHom μ κ hP)
     (rescaleAlgHom (fun i => (μ i)⁻¹) (fun i j h => (κ i j h)⁻¹)
-      (by rw [← hP, Parameters.rescale_rescale_inv]))
+      (Parameters.rescale_inv_of_rescale_eq hP))
     (by rw [rescaleAlgHom_comp]; simp)
     (by rw [rescaleAlgHom_comp]; simp)
 
@@ -347,21 +347,21 @@ theorem coe_rescaleAlgEquiv :
 theorem rescaleAlgEquiv_symm :
     (rescaleAlgEquiv (n := n) hP).symm =
       rescaleAlgEquiv (μ := fun i => (μ i)⁻¹) (κ := fun i j h => (κ i j h)⁻¹)
-        (by rw [← hP, Parameters.rescale_rescale_inv]) :=
+        (Parameters.rescale_inv_of_rescale_eq hP) :=
   AlgEquiv.ext fun _ => (rfl)
 
 /-- Rescaling undoes the rescaling by the inverse units. -/
 @[simp]
 theorem rescaleAlgHom_rescaleAlgHom_inv (a : QuiverHeckeAlgebra P n) :
     rescaleAlgHom μ κ hP (rescaleAlgHom (fun i => (μ i)⁻¹) (fun i j h => (κ i j h)⁻¹)
-      (by rw [← hP, Parameters.rescale_rescale_inv]) a) = a :=
+      (Parameters.rescale_inv_of_rescale_eq hP) a) = a :=
   (rescaleAlgEquiv hP).apply_symm_apply a
 
 /-- Rescaling by the inverse units undoes the rescaling. -/
 @[simp]
 theorem rescaleAlgHom_inv_rescaleAlgHom (a : QuiverHeckeAlgebra P' n) :
     rescaleAlgHom (fun i => (μ i)⁻¹) (fun i j h => (κ i j h)⁻¹)
-      (by rw [← hP, Parameters.rescale_rescale_inv]) (rescaleAlgHom μ κ hP a) = a :=
+      (Parameters.rescale_inv_of_rescale_eq hP) (rescaleAlgHom μ κ hP a) = a :=
   (rescaleAlgEquiv hP).symm_apply_apply a
 
 end Rescale

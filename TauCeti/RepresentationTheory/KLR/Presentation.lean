@@ -287,6 +287,28 @@ theorem e_mul_diagonal (f : (Fin n → I) → k) (i : Fin n → I) :
     e i * diagonal (P := P) f = f i • e i := by
   simp [diagonal, Finset.mul_sum]
 
+/-- The diagonal element of the constant function `1` is the identity. -/
+@[simp]
+theorem diagonal_one : diagonal (P := P) (n := n) 1 = 1 := by
+  simp [diagonal, sum_e]
+
+/-- The diagonal element is additive in its weights. -/
+theorem diagonal_add (f g : (Fin n → I) → k) :
+    diagonal (P := P) (f + g) = diagonal f + diagonal g := by
+  simp [diagonal, add_smul, Finset.sum_add_distrib]
+
+/-- The diagonal element commutes with scalar multiplication of its weights. -/
+theorem diagonal_smul (c : k) (f : (Fin n → I) → k) :
+    diagonal (P := P) (c • f) = c • diagonal f := by
+  simp [diagonal, Finset.smul_sum, smul_smul]
+
+/-- The diagonal element is multiplicative in its weights. -/
+theorem diagonal_mul_diagonal (f g : (Fin n → I) → k) :
+    diagonal (P := P) f * diagonal g = diagonal (f * g) := by
+  refine eq_of_forall_mul_e_eq fun i => ?_
+  rw [mul_assoc, diagonal_mul_e, mul_smul_comm, diagonal_mul_e, diagonal_mul_e, smul_smul,
+    Pi.mul_apply, mul_comm]
+
 theorem commute_diagonal_e (f : (Fin n → I) → k) (i : Fin n → I) :
     Commute (diagonal (P := P) f) (e i) := by
   rw [commute_iff_eq, diagonal_mul_e, e_mul_diagonal]
