@@ -17,7 +17,6 @@ import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.RingTheory.MvPowerSeries.Derivative
-import TauCeti.RingTheory.MvPowerSeries.LowestJet
 import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.MvPowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Basic
