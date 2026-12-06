@@ -22,14 +22,16 @@ Real hyperbolic space `ℍⁿ` is the upper sheet of `[x, x] = 1` in `Fin (n + 1
 pp. 394–395). The group `SO₀(n, 1)` is the subgroup of `SL(n + 1, ℝ)` of the
 matrices that preserve the Lorentz form and map `ℍⁿ` onto itself; its rotation subgroup
 `K` is the stabilizer of the base point `o = e₀`; and `d(x, y) = arcosh [x, y]` is the
-hyperbolic distance.
+hyperbolic distance for `x, y ∈ ℍⁿ`.
 
-Everything is transported from the coordinate-free objects on `ℝ × EuclideanSpace ℝ (Fin n)`
-along the coordinates `x ↦ (x₀, (x₁, …, xₙ))` (`TauCeti.RealHyperbolic.coordEquiv`): the Lorentz
-form is the negative of `TauCeti.minkowskiForm`, and `ℍⁿ` is the preimage of
+The form and hyperboloid are transported from the coordinate-free objects on
+`ℝ × EuclideanSpace ℝ (Fin n)` along the coordinates `x ↦ (x₀, (x₁, …, xₙ))`
+(`TauCeti.RealHyperbolic.coordEquiv`): the Lorentz form is the negative of `TauCeti.minkowskiForm`,
+and `ℍⁿ` is the preimage of
 `TauCeti.hyperboloid`, to which `TauCeti.RealHyperbolic.hyperboloidEquiv` identifies it.
 `SO₀(n, 1)` is the intersection of the isometry group of the Lorentz form with the stabilizer of
-`ℍⁿ`, and it acts on `ℍⁿ`.
+`ℍⁿ`, and it acts on `ℍⁿ`. The distance formula and matrix group are constructed from
+this transported form and hyperboloid.
 
 ## Main definitions and results
 
@@ -187,8 +189,8 @@ noncomputable def hyperboloid (n : ℕ) : Set (Fin (n + 1) → ℝ) :=
 theorem mem_hyperboloid_iff_mem_hyperboloid {n : ℕ} {x : Fin (n + 1) → ℝ} :
     x ∈ hyperboloid n ↔
       (x 0, WithLp.toLp 2 fun i : Fin n ↦ x i.succ) ∈
-        TauCeti.hyperboloid (EuclideanSpace ℝ (Fin n)) :=
-  Iff.rfl
+        TauCeti.hyperboloid (EuclideanSpace ℝ (Fin n)) := by
+  rw [hyperboloid, Set.mem_preimage, coordEquiv_apply]
 
 /-- Membership in `ℍⁿ`. -/
 theorem mem_hyperboloid {n : ℕ} {x : Fin (n + 1) → ℝ} :
@@ -249,9 +251,10 @@ theorem mem_hyperboloid_iff_lorentz_pos {n : ℕ} {x y : Fin (n + 1) → ℝ}
     (hx : x ∈ hyperboloid n) : y ∈ hyperboloid n ↔ lorentz y y = 1 ∧ 0 < lorentz x y := by
   rw [hyperboloid, Set.mem_preimage, mem_hyperboloid_iff_neg_minkowskiForm_pos
     (Set.mem_preimage.mp hx), lorentz_self_eq_minkowskiNormSq]
-  rfl
+  simp only [lorentz, coordEquiv_apply]
 
-/-- The hyperbolic distance `d(x, y) = arcosh [x, y]`. -/
+/-- The ambient formula `d(x, y) = arcosh [x, y]`, interpreted as hyperbolic distance when
+`x, y ∈ ℍⁿ`. -/
 noncomputable def hyperbolicDist {n : ℕ} (x y : Fin (n + 1) → ℝ) : ℝ := Real.arcosh (lorentz x y)
 
 /-- The defining formula of `hyperbolicDist`. -/
@@ -259,18 +262,18 @@ theorem hyperbolicDist_def {n : ℕ} (x y : Fin (n + 1) → ℝ) :
     hyperbolicDist x y = Real.arcosh (lorentz x y) := by
   rw [hyperbolicDist]
 
-/-- The hyperbolic distance is symmetric. -/
+/-- The ambient distance formula is symmetric. -/
 theorem hyperbolicDist_comm {n : ℕ} (x y : Fin (n + 1) → ℝ) :
     hyperbolicDist x y = hyperbolicDist y x := by
   rw [hyperbolicDist_def, hyperbolicDist_def, lorentz_comm]
 
-/-- The distance from the base point is `d(o, x) = arcosh x₀`. -/
+/-- The ambient distance formula at the base point is `d(o, x) = arcosh x₀`. -/
 @[simp]
 theorem hyperbolicDist_basePoint_left {n : ℕ} (x : Fin (n + 1) → ℝ) :
     hyperbolicDist (basePoint n) x = Real.arcosh (x 0) := by
   rw [hyperbolicDist_def, lorentz_basePoint_left]
 
-/-- The distance to the base point is `d(x, o) = arcosh x₀`. -/
+/-- The ambient distance formula at the base point is `d(x, o) = arcosh x₀`. -/
 @[simp]
 theorem hyperbolicDist_basePoint_right {n : ℕ} (x : Fin (n + 1) → ℝ) :
     hyperbolicDist x (basePoint n) = Real.arcosh (x 0) := by
@@ -489,14 +492,14 @@ instance (n : ℕ) : MulAction.IsPretransitive (lorentzGroup n) (hyperboloid n) 
     obtain ⟨g, hg⟩ := exists_orbitMap_eq n x.property
     exact ⟨g, Subtype.ext (by rw [coe_smul_hyperboloid, ← orbitMap_def, hg])⟩
 
-/-- **Invariance of the distance**: `d(g x, g y) = d(x, y)` for `g ∈ SO₀(n, 1)`. -/
+/-- **Invariance of the ambient distance formula**: `d(g x, g y) = d(x, y)` for `g ∈ SO₀(n, 1)`. -/
 @[simp]
 theorem hyperbolicDist_mulVec (n : ℕ) (g : lorentzGroup n) (x y : Fin (n + 1) → ℝ) :
     hyperbolicDist ((g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ x)
       ((g : Matrix.SpecialLinearGroup (Fin (n + 1)) ℝ).val *ᵥ y) = hyperbolicDist x y := by
   rw [hyperbolicDist_def, hyperbolicDist_def, lorentz_mulVec]
 
-/-- **Invariance of the distance** for the action `g • x`: `d(g x, g y) = d(x, y)`. -/
+/-- **Invariance of the ambient distance formula** for the action: `d(g • x, g • y) = d(x, y)`. -/
 @[simp]
 theorem hyperbolicDist_smul (n : ℕ) (g : lorentzGroup n) (x y : Fin (n + 1) → ℝ) :
     hyperbolicDist (g • x) (g • y) = hyperbolicDist x y := by

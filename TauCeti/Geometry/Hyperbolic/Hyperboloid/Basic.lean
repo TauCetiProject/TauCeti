@@ -193,6 +193,14 @@ theorem Hyperboloid.lorentzForm_self_eq_neg_one (p : hyperboloid E) :
     lorentzForm (p : ℝ × E) p = -1 := by
   rw [lorentzForm_self, (mem_hyperboloid.mp p.property).2]
 
+/-- A vector on the unit hyperboloid has Minkowski square `-1`. -/
+theorem Hyperboloid.minkowskiForm_self_eq_neg_one (hv : v ∈ hyperboloid E) :
+    minkowskiForm E v v = -1 := by
+  rw [minkowskiForm_apply_self]
+  have h := (mem_hyperboloid.mp hv).2
+  rw [minkowskiNormSq_def] at h
+  linarith
+
 /-- The negative Minkowski pairing of points of the upper hyperboloid is positive. -/
 theorem Hyperboloid.neg_minkowskiForm_pos (hv : v ∈ hyperboloid E)
     (hw : w ∈ hyperboloid E) : 0 < -minkowskiForm E v w := by
@@ -203,7 +211,8 @@ theorem Hyperboloid.neg_minkowskiForm_pos (hv : v ∈ hyperboloid E)
     mul_lt_mul'' hvc hwc (norm_nonneg _) (norm_nonneg _)]
 
 /-- A vector is on the upper hyperboloid exactly when it has Minkowski square norm `1` and
-negative Minkowski pairing with a given point of the upper hyperboloid. -/
+strictly negative Minkowski pairing with a given point of the upper hyperboloid, equivalently
+`0 < -minkowskiForm E v w`. -/
 theorem mem_hyperboloid_iff_neg_minkowskiForm_pos (hv : v ∈ hyperboloid E) :
     w ∈ hyperboloid E ↔ minkowskiNormSq w = 1 ∧ 0 < -minkowskiForm E v w := by
   refine ⟨fun hw ↦ ⟨hw.2, Hyperboloid.neg_minkowskiForm_pos hv hw⟩,
@@ -225,29 +234,16 @@ variable [FiniteDimensional ℝ E]
 /-- Points of the upper hyperboloid satisfy the reverse Cauchy–Schwarz inequality. -/
 theorem Hyperboloid.one_le_neg_minkowskiForm (hv : v ∈ hyperboloid E)
     (hw : w ∈ hyperboloid E) : 1 ≤ -minkowskiForm E v w := by
-  have hvv : minkowskiForm E v v = -1 := by
-    rw [← toBilinForm_lorentzForm, ContinuousLinearMap.toBilinForm_apply]
-    exact Hyperboloid.lorentzForm_self_eq_neg_one ⟨v, hv⟩
-  have hww : minkowskiForm E w w = -1 := by
-    rw [← toBilinForm_lorentzForm, ContinuousLinearMap.toBilinForm_apply]
-    exact Hyperboloid.lorentzForm_self_eq_neg_one ⟨w, hw⟩
-  -- Reverse Cauchy–Schwarz bounds the square; positivity selects the positive root.
-  have h := isLorentzian_minkowskiForm.apply_mul_apply_le_sq
-    (hvv.trans_le (by norm_num)) w
-  rw [hvv, hww] at h
-  rw [← abs_of_pos (Hyperboloid.neg_minkowskiForm_pos hv hw),
-    ← one_le_sq_iff_one_le_abs, neg_sq]
-  linarith
+  simpa [Hyperboloid.minkowskiForm_self_eq_neg_one hv,
+    Hyperboloid.minkowskiForm_self_eq_neg_one hw] using
+    isLorentzian_minkowskiForm.sqrt_mul_sqrt_le_neg_apply
+      (neg_pos.mp (Hyperboloid.neg_minkowskiForm_pos hv hw)).le
 
 /-- On the upper hyperboloid, the negative Minkowski pairing is `1` exactly at equal points. -/
 theorem Hyperboloid.neg_minkowskiForm_eq_one_iff (hv : v ∈ hyperboloid E)
     (hw : w ∈ hyperboloid E) : -minkowskiForm E v w = 1 ↔ v = w := by
-  have hvv : minkowskiForm E v v = -1 := by
-    rw [← toBilinForm_lorentzForm, ContinuousLinearMap.toBilinForm_apply]
-    exact Hyperboloid.lorentzForm_self_eq_neg_one ⟨v, hv⟩
-  have hww : minkowskiForm E w w = -1 := by
-    rw [← toBilinForm_lorentzForm, ContinuousLinearMap.toBilinForm_apply]
-    exact Hyperboloid.lorentzForm_self_eq_neg_one ⟨w, hw⟩
+  have hvv := Hyperboloid.minkowskiForm_self_eq_neg_one hv
+  have hww := Hyperboloid.minkowskiForm_self_eq_neg_one hw
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [← h, hvv]; norm_num⟩
   -- Equality forces `w = c • v`, and the pairing then forces `c = 1`.
   have hvw : minkowskiForm E v w = -1 := by linarith
