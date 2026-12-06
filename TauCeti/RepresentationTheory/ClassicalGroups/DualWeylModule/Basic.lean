@@ -592,6 +592,47 @@ theorem eval_bideterminant_filling {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n)
         (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ))).det := by
   simp [bideterminant_filling, ← coe_aeval_eq_eval]
 
+/-- The monomial exponent contributed by a tuple `s` of column permutations in the permutation
+expansion of `bideterminant R μ hμ T`. -/
+noncomputable def bideterminantExponent (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n)
+    (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N)
+    (s : ∀ j : Fin (μ.rowLen 0), Equiv.Perm (Fin (μ.colLen j))) : Fin N × Fin n →₀ ℕ :=
+  ∑ j : Fin (μ.rowLen 0), ∑ a : Fin (μ.colLen j),
+    Finsupp.single (T (s j a) j (YoungDiagram.mem_iff_lt_colLen.mpr (s j a).isLt),
+      Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ) a) 1
+
+/-- The sign contributed by a tuple `s` of column permutations in the permutation expansion of
+`bideterminant R μ hμ T`. -/
+def bideterminantSign (μ : YoungDiagram)
+    (s : ∀ j : Fin (μ.rowLen 0), Equiv.Perm (Fin (μ.colLen j))) : ℤˣ :=
+  ∏ j : Fin (μ.rowLen 0), (s j).sign
+
+/-- Every monomial in the permutation expansion of a bideterminant of shape `μ` has total degree
+`μ.card`. -/
+theorem degree_bideterminantExponent (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n)
+    (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N)
+    (s : ∀ j : Fin (μ.rowLen 0), Equiv.Perm (Fin (μ.colLen j))) :
+    (bideterminantExponent μ hμ T s).degree = μ.card := by
+  have hcard : ∑ j : Fin (μ.rowLen 0), μ.colLen j = μ.card := by
+    simpa [Fin.sum_univ_eq_sum_range] using
+      (YoungDiagram.card_eq_sum_range_rowLen μ.transpose le_rfl).symm
+  simp [bideterminantExponent, hcard]
+
+/-- Expanding each column minor over permutations expresses a bideterminant as a sum of signed
+monomials indexed by tuples of column permutations. -/
+theorem bideterminant_eq_sum_monomial (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n)
+    (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) :
+    bideterminant R μ hμ T =
+      ∑ s : ∀ j : Fin (μ.rowLen 0), Equiv.Perm (Fin (μ.colLen j)),
+        monomial (bideterminantExponent μ hμ T s) ((bideterminantSign μ s : ℤ) : R) := by
+  simp only [bideterminant_eq_prod_univ, columnMinor_def,
+    Matrix.mvPolynomialMinor_eq_det_submatrix, Matrix.det_apply, Finset.prod_univ_sum,
+    Fintype.piFinset_univ, Matrix.submatrix_apply, Matrix.mvPolynomialX_apply,
+    MvPolynomial.X, ← MvPolynomial.monomial_sum_one, MvPolynomial.smul_monomial]
+  refine Finset.sum_congr rfl fun s _ ↦ ?_
+  rw [← MvPolynomial.monomial_sum_prod]
+  simp [bideterminantExponent, bideterminantSign, Units.smul_def]
+
 end Minor
 
 end DualWeylModule
