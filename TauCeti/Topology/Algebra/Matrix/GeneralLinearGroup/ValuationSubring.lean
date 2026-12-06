@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 
 import Mathlib.Topology.Algebra.Valued.ValuedField
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ValuationSubring
+import TauCeti.Order.Filter.Pi
 
 /-!
 # `GL_n` of the valuation subring of a valued field
@@ -157,30 +158,33 @@ theorem exists_forall_valuation_sub_one_lt_mem_of_mem_nhds_one {K Γ₀ m : Type
       simpa [zero_add] using Filter.inter_mem hW₁ hW₂'
     exact (continuous_id.add continuous_const : Continuous fun B : Matrix m m K ↦ B + 1)
       |>.continuousAt.preimage_mem_nhds h1
-  rw [nhds_pi] at hW0
-  obtain ⟨_, _, t₁, ht₁, hsub⟩ := Filter.mem_pi.mp hW0
-  have hmem (i : m) : ∃ s : m → Set K, (∀ j, s j ∈ nhds (0 : K)) ∧ Set.univ.pi s ⊆ t₁ i := by
-    have ht₁i := ht₁ i; rw [nhds_pi] at ht₁i
-    obtain ⟨w, _, s, hs, hsub'⟩ := Filter.mem_pi.mp ht₁i
-    exact ⟨s, hs, fun v hv ↦ hsub' fun j _ ↦ hv j (Set.mem_univ j)⟩
-  choose s hs hs_sub using hmem
-  have hentry (p : m × m) : ∃ γ : Γ₀ˣ, ∀ x : K, Valued.v x < γ → x ∈ s p.1 p.2 := by
-    obtain ⟨γ, hγ⟩ := Valued.mem_nhds_zero.mp (hs p.1 p.2)
-    let e : (Valued.v (R := K)).ValueGroup₀ →*₀ Γ₀ :=
-      MonoidWithZeroHom.ValueGroup₀.embedding (f := (Valued.v (R := K) : K →*₀ Γ₀))
-    refine ⟨Units.map e.toMonoidHom γ, fun x hx ↦ hγ ?_⟩
-    exact (Valuation.restrict_lt_iff_lt_embedding (Valued.v (R := K))).mpr (by simpa [e] using hx)
-  choose γ hγ using hentry
-  have hbox : ∃ γ₀ : Γ₀ˣ, ∀ B : Matrix m m K, (∀ i j, Valued.v (B i j) < γ₀) →
-      B + 1 ∈ W₁ ∧ B + 1 ∈ MulOpposite.op ⁻¹' W₂ := by
-    by_cases hne : (Finset.univ : Finset (m × m)).Nonempty
-    · obtain ⟨p₀, _, hp₀⟩ := Finset.exists_min_image Finset.univ (fun p ↦ (γ p : Γ₀)) hne
-      exact ⟨γ p₀, fun B hB ↦ hsub (a := B) fun i _ ↦ hs_sub i fun j _ ↦
-        hγ (i, j) (B i j) (lt_of_lt_of_le (hB i j) (hp₀ (i, j) (Finset.mem_univ _)))⟩
-    · exact ⟨1, fun B _ ↦ hsub (a := B) fun i _ ↦ False.elim (hne ⟨(i, i), Finset.mem_univ _⟩)⟩
-  obtain ⟨γ₀, hγ₀⟩ := hbox
-  refine ⟨γ₀, fun g hg₁ hg₂ ↦ hSU (h12 ⟨?_, ?_⟩)⟩
-  · simpa [sub_add_cancel] using (hγ₀ ((g : Matrix m m K) - 1) hg₁).left
-  · simpa [sub_add_cancel] using (hγ₀ (((g⁻¹ : GL m K) : Matrix m m K) - 1) hg₂).right
+  have hbasis : (nhds (0 : m → m → K)).HasBasis (fun _ : (Valued.v (R := K)).ValueGroup₀ˣ ↦ True)
+      fun γ ↦ Set.univ.pi fun _ : m ↦ Set.univ.pi fun _ : m ↦
+        {x : K | (Valued.v (R := K)).restrict x < ↑γ} := by
+    have hb₁ : (nhds (0 : m → K)).HasBasis (fun _ : (Valued.v (R := K)).ValueGroup₀ˣ ↦ True)
+        fun γ ↦ Set.univ.pi fun _ : m ↦ {x : K | (Valued.v (R := K)).restrict x < ↑γ} := by
+      simpa only [nhds_pi, Pi.zero_apply] using
+        (Valued.hasBasis_nhds_zero K Γ₀).pi_self_of_finite (ι := m)
+    simpa only [nhds_pi, Pi.zero_apply] using hb₁.pi_self_of_finite (ι := m)
+  obtain ⟨γ, _, hγ⟩ := hbasis.mem_iff.mp hW0
+  let e : (Valued.v (R := K)).ValueGroup₀ →*₀ Γ₀ :=
+    MonoidWithZeroHom.ValueGroup₀.embedding (f := (Valued.v (R := K) : K →*₀ Γ₀))
+  refine ⟨Units.map e.toMonoidHom γ, fun g hg₁ hg₂ ↦ hSU (h12 ⟨?_, ?_⟩)⟩
+  · have hmem : (fun i j ↦ (g : Matrix m m K) i j - (1 : Matrix m m K) i j) ∈
+        Set.univ.pi fun _ : m ↦ Set.univ.pi fun _ : m ↦
+          {x : K | (Valued.v (R := K)).restrict x < ↑γ} :=
+      fun i _ j _ ↦ (Valuation.restrict_lt_iff_lt_embedding (Valued.v (R := K))).mpr
+        (by simpa [e] using hg₁ i j)
+    have hadd : Matrix.of (fun i j ↦ (g : Matrix m m K) i j - (1 : Matrix m m K) i j) + 1 =
+        (g : Matrix m m K) := by ext i j; simp
+    simpa [hadd] using (hγ hmem).left
+  · have hmem : (fun i j ↦ ((g⁻¹ : GL m K) : Matrix m m K) i j - (1 : Matrix m m K) i j) ∈
+        Set.univ.pi fun _ : m ↦ Set.univ.pi fun _ : m ↦
+          {x : K | (Valued.v (R := K)).restrict x < ↑γ} :=
+      fun i _ j _ ↦ (Valuation.restrict_lt_iff_lt_embedding (Valued.v (R := K))).mpr
+        (by simpa [e] using hg₂ i j)
+    have hadd : Matrix.of (fun i j ↦ ((g⁻¹ : GL m K) : Matrix m m K) i j - (1 : Matrix m m K) i j) +
+        1 = ((g⁻¹ : GL m K) : Matrix m m K) := by ext i j; simp
+    simpa only [Units.embedProduct_apply, Set.mem_preimage, hadd] using (hγ hmem).right
 
 end TauCeti

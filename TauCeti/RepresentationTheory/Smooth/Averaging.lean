@@ -62,6 +62,8 @@ Bernstein's notes onto `V^U`.
   invertible pro-order, `e_K e_H = e_H e_K = e_K`.
 * `Representation.smoothAverage_eq_averageMap`: for a finite group of invertible order (with any
   topology for which `σ` is smooth), `e_K` is Mathlib's `Representation.averageMap`.
+* `Representation.smoothAverage_apply_of_mem_normalizer`: elements of `Subgroup.normalizer C`
+  commute with `e_C`.
 
 ## References
 
@@ -374,5 +376,32 @@ theorem smoothAverage_eq_averageMap [Fintype K] [TopologicalSpace K] [Separately
   refine (Fintype.sum_bijective _ QuotientGroup.quotientBot.symm.bijective _ _ fun g ↦ ?_).symm
   rw [QuotientGroup.quotientBot_symm_apply]
   exact σ.apply_eq_apply_of_quotientGroup_mk_eq hbot (QuotientGroup.out_eq' _).symm
+
+/-- If `g` normalises a compact subgroup `C`, then `ρ g` commutes with `smoothAverage` over `C`. -/
+theorem smoothAverage_apply_of_mem_normalizer {G A V : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [CommRing A] [AddCommGroup V] [Module A V]
+    (ρ : Representation A G V) [IsSmooth ρ] {C : Subgroup G} [CompactSpace C]
+    (hC : TauCeti.HasUnitProOrder A C) {g : G} (hg : g ∈ Subgroup.normalizer (C : Set G)) (v : V) :
+    Representation.smoothAverage (σ := ρ.comp C.subtype) hC (ρ g v) =
+      ρ g (Representation.smoothAverage (σ := ρ.comp C.subtype) hC v) := by
+  let σ : Representation A C V := ρ.comp C.subtype
+  have h1 : σ.smoothAverage hC (ρ g (σ.smoothAverage hC v)) = σ.smoothAverage hC (ρ g v) :=
+    σ.map_smoothAverage_of_forall_apply_eq hC ((σ.smoothAverage hC).comp (ρ g)) fun c ↦ by
+      have hc' : g * c.val * g⁻¹ ∈ C := (Subgroup.mem_normalizer_iff.mp hg c.val).mp c.prop
+      have hmul : g * c.val = (g * c.val * g⁻¹) * g := by group
+      have hact : ρ g (σ c v) = σ ⟨_, hc'⟩ (ρ g v) := by
+        calc ρ g (σ c v) = ρ (g * c.val) v := by simp [σ, map_mul]
+          _ = ρ ((g * c.val * g⁻¹) * g) v := congrArg (ρ · v) hmul
+          _ = σ ⟨_, hc'⟩ (ρ g v) := by simp [σ, map_mul]
+      rw [LinearMap.comp_apply, hact, σ.smoothAverage_apply_apply hC ⟨_, hc'⟩ (ρ g v)]
+      rfl
+  have h2 : ρ g (σ.smoothAverage hC v) ∈ invariants σ := fun c ↦ by
+    have hc' : g⁻¹ * c.val * g ∈ C := (Subgroup.mem_normalizer_iff''.mp hg c.val).mp c.prop
+    have hmul : c.val * g = g * (g⁻¹ * c.val * g) := by group
+    have hfix : ρ (g⁻¹ * c.val * g) (σ.smoothAverage hC v) = σ.smoothAverage hC v :=
+      σ.smoothAverage_apply_mem_invariants hC v ⟨_, hc'⟩
+    simp only [σ, MonoidHom.comp_apply, Subgroup.coe_subtype]
+    rw [← mul_apply_eq_comp, ← map_mul, hmul, map_mul, mul_apply_eq_comp, hfix]
+  exact h1.symm.trans (σ.smoothAverage_apply_of_mem_invariants hC h2)
 
 end Representation

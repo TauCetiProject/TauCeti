@@ -14,7 +14,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Diagon
 /-!
 # The unnormalised Jacquet module of a `GL_m`-representation
 
-For a commutative ring `K`, a finite linearly ordered index type `m`, and an `R`-linear
+For a ring `K`, a finite linearly ordered index type `m`, and an `R`-linear
 representation `ρ` of `GL_m(K)` on an `R`-module `V`, the unnormalised Jacquet module is the
 coinvariants module `V_𝒩 = Coinvariants (ρ.comp 𝒩.subtype)` for the upper-unitriangular subgroup
 `𝒩 = TauCeti.upperUnitriangularGroup m K`. Since the diagonal torus `𝒯 = m → Kˣ` (embedded via
@@ -43,7 +43,7 @@ open Matrix
 
 namespace Representation
 
-variable {R K m V : Type*} [CommRing R] [CommRing K] [Fintype m] [LinearOrder m]
+variable {R K m V : Type*} [CommRing R] [Ring K] [Fintype m] [LinearOrder m]
   [AddCommGroup V] [Module R V]
 
 /-- The diagonal torus representation `ρ_𝒩` on the unnormalised Jacquet module

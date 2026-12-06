@@ -74,7 +74,7 @@ section Intertwining
 variable {R K Γ₀ m V : Type*} [CommRing R] [Field K] [LinearOrderedCommGroupWithZero Γ₀]
   [Valued K Γ₀] [Fintype m] [LinearOrder m] [AddCommGroup V] [Module R V]
 
-private theorem coinvariantsMk_apply_of_eq_mul_mul {R K m V : Type*} [CommRing R] [CommRing K]
+private theorem coinvariantsMk_apply_of_eq_mul_mul {R K m V : Type*} [CommRing R] [Ring K]
     [Fintype m] [LinearOrder m] [AddCommGroup V] [Module R V] (ρ : Representation R (GL m K) V)
     {g u d l : GL m K} (hu : u ∈ TauCeti.upperUnitriangularGroup m K) (hfac : g = u * d * l)
     {v : V} (hl : ρ l v = v) :

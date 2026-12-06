@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 
 import TauCeti.RepresentationTheory.Iwahori.Basic
-import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 
