@@ -132,11 +132,13 @@ theorem single_mem_rayChartIdeal_iff (ρ : ToricRay σ) (m : dualSemigroup hi σ
     AddSubmonoid.single_mem_faceIdeal_iff _ (addSaturated_rayCharacterFace hi hσ ρ),
     mem_rayCharacterFace, (apply_primitiveGenerator_nonneg hi hσ ρ m).lt_iff_ne', ne_eq]
 
-private theorem rayChartIdeal_le_iff (ρ : ToricRay σ) (I : Ideal (affineChartRing R hi σ)) :
+/-- An ideal contains the ray ideal exactly when it contains every coefficient-one monomial
+whose character is positive at the primitive generator of the ray. -/
+theorem rayChartIdeal_le_iff (ρ : ToricRay σ) (I : Ideal (affineChartRing R hi σ)) :
     rayChartIdeal hi hσ R ρ ≤ I ↔
       ∀ m : dualSemigroup hi σ, 0 < m.val (primitiveGenerator hi hσ ρ) → single m 1 ∈ I := by
-  rw [rayChartIdeal, AddSubmonoid.faceIdeal_def, Ideal.span_le, Set.image_subset_iff]
-  simp only [Set.subset_def, Set.mem_compl_iff, SetLike.mem_coe, mem_rayCharacterFace]
+  rw [rayChartIdeal, AddSubmonoid.faceIdeal_le_iff]
+  simp only [mem_rayCharacterFace]
   exact forall_congr' fun m ↦
     imp_congr_left (apply_primitiveGenerator_nonneg hi hσ ρ m).lt_iff_ne'.symm
 

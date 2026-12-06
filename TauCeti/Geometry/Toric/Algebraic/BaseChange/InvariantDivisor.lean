@@ -197,27 +197,22 @@ theorem exists_rayGenericPoint_eq_of_notMem_range_affineChartι_bot
   obtain ⟨σ, y, hy⟩ := Φ.exists_affineChartι_apply_eq R x.val
   have hσ := Φ.isToricCone σ.property
   have hface : (⊥ : PointedCone ℝ V).IsFaceOf σ.val := hσ.salient.bot_isFaceOf
-  obtain ⟨m, hm⟩ := hσ.rational.exists_isLocalization_away_faceAffineChartRingMap R Φ.lattice hface
-  let := (faceAffineChartRingMap R Φ.lattice hface).toRingHom.toAlgebra
-  -- The prime of `y` contains `χ ^ m`, since otherwise `y` comes from the torus chart.
-  have hmy : single m (1 : R) ∈ y.asIdeal := by
+  obtain ⟨m, hm, heq⟩ := hσ.rational.exists_mem_dualSemigroup_inf_ker_eq Φ.lattice hface
+  let χ : dualSemigroup Φ.lattice σ := ⟨m, hm⟩
+  have hτ := PointedCone.isFaceOf_inf_ker ((mem_dualSemigroup Φ.lattice m).mp hm)
+  have hbot : (⟨_, Φ.mem_of_isFaceOf σ.property hτ⟩ : Φ.cones) = ⟨⊥, h₀⟩ := Subtype.ext heq
+  -- The prime of `y` contains the monomial, since otherwise `y` comes from the torus chart.
+  have hmy : single χ (1 : R) ∈ y.asIdeal := by
     by_contra hmy
-    have hyr : y ∈ Set.range (PrimeSpectrum.comap (algebraMap (affineChartRing R Φ.lattice σ)
-        (affineChartRing R Φ.lattice ⊥))) := by
-      rw [PrimeSpectrum.localization_away_comap_range _ (single m (1 : R))]
-      exact hmy
-    have hy' : y ∈ Set.range (faceAffineChartMap R Φ.lattice hface) := by
-      rw [RingHom.algebraMap_toAlgebra] at hyr
-      obtain ⟨z, hz⟩ := hyr
-      rw [faceAffineChartMap_def]
-      exact ⟨z, (Spec.map_apply
-        (CommRingCat.ofHom (faceAffineChartRingMap R Φ.lattice hface).toRingHom) z).trans hz⟩
-    obtain ⟨z', rfl⟩ := hy'
-    refine hx ⟨z', ?_⟩
-    rw [← hy, ← Φ.faceAffineChartMap_comp_affineChartι R (τ := ⟨⊥, h₀⟩) hface,
-      Scheme.Hom.comp_apply]
+    have hy' : y ∈ Set.range (faceAffineChartMap R Φ.lattice hτ) := by
+      rw [range_faceAffineChartMap R Φ.lattice hσ.fg χ]
+      exact (PrimeSpectrum.mem_basicOpen _ _).mpr hmy
+    obtain ⟨z, rfl⟩ := hy'
+    apply hx
+    rw [← hbot]
+    exact ⟨z, by rw [← hy, ← Φ.faceAffineChartMap_comp_affineChartι R hτ, Scheme.Hom.comp_apply]⟩
   have := y.isPrime
-  obtain ⟨r, hr⟩ := exists_rayChartIdeal_le_of_single_mem Φ.lattice hσ R y.asIdeal m hmy
+  obtain ⟨r, hr⟩ := exists_rayChartIdeal_le_of_single_mem Φ.lattice hσ R y.asIdeal χ hmy
   let ρ := Ray.ofToricRay Φ σ r
   have hρσ : ρ.toCone ≤ σ := Ray.toCone_ofToricRay_le Φ σ r
   have hr' : ρ.toToricRay Φ σ hρσ = r := ToricRay.toPointedCone_injective
