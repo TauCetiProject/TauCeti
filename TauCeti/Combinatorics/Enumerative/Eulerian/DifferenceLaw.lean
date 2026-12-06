@@ -319,7 +319,8 @@ theorem sum_Ioo_sq_mul_eulerianDifferenceLaw {n : ℕ} (hn : 2 ≤ n) :
     ring
   have h2 : ∑ q ∈ range n, y q ^ 2 * α q = (n + 1) / 3 := by
     rw [hαsum, div_eq_iff hfact]
-    linear_combination (1 / 3) * three_mul_sum_range_sq_mul_eulerianNumber (R := ℝ) hn
+    linear_combination
+      (1 / 3) * three_mul_sum_range_two_mul_sub_sub_one_sq_mul_eulerianNumber (R := ℝ) hn
   -- The second moment of `q - r = (y q - y r) / 2` under `α ⊗ α` is half the variance of `y`.
   have hexpand : ∑ q ∈ range n, ∑ r ∈ range n, (((q : ℤ) - r : ℤ) : ℝ) ^ 2 * (α q * α r) =
       (1 / 4 : ℝ) * ∑ q ∈ range n, ∑ r ∈ range n,

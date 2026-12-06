@@ -28,7 +28,8 @@ which is the input to the estimates on the central mass of that difference.
 * `TauCeti.sum_range_mul_eulerianNumber_succ` — a sum against row `n + 1` rewritten as a sum
   against row `n`, by the recurrence for `A(n + 1, q + 1)`.
 * `TauCeti.two_mul_sum_range_mul_eulerianNumber` — the mean of the descent number.
-* `TauCeti.three_mul_sum_range_sq_mul_eulerianNumber` — the variance of the descent number.
+* `TauCeti.three_mul_sum_range_two_mul_sub_sub_one_sq_mul_eulerianNumber` — the variance of the
+  descent number.
 
 ## Implementation notes
 
@@ -143,7 +144,7 @@ theorem two_mul_sum_range_mul_eulerianNumber {n : ℕ} (hn : 0 < n) :
 /-- The variance of the descent number: for `n ≥ 2`,
 `3 ∑_{q < n} (2q - (n - 1))² A(n, q) = n! (n + 1)`, that is, the descent number of a uniformly
 random permutation of `Fin n` has variance `(n + 1) / 12`. -/
-theorem three_mul_sum_range_sq_mul_eulerianNumber {n : ℕ} (hn : 2 ≤ n) :
+theorem three_mul_sum_range_two_mul_sub_sub_one_sq_mul_eulerianNumber {n : ℕ} (hn : 2 ≤ n) :
     3 * ∑ q ∈ range n, (2 * q - (n - 1) : R) ^ 2 * eulerianNumber n q =
       n.factorial * (n + 1) := by
   have hpos : 0 < n := by omega
