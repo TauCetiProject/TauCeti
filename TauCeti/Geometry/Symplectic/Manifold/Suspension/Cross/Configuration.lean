@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Basic
-public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.Cycle
+public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Cross.Class
 import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Area
 
 /-!
