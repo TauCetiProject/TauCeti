@@ -110,8 +110,8 @@ chart, as in Morse theory, are identified with the zeros of `mvfderiv`.
     `ContinuousAt.symmL_fderiv_extChartAt_comp_apply`: chart-coordinate derivatives and compact-set
     bounds for maps out of or into a manifold.
   - `TauCeti.tendsto_tangentBundle_mfderiv_of_tendsto_fderiv_extChartAt_comp`: convergence of
-    `mfderiv` in the tangent bundle follows from convergence of the coordinate derivatives in one
-    chart.
+    `mfderiv` in the tangent bundle, at fixed or moving points, follows from convergence of the
+    coordinate derivatives in one chart.
   - `HasMFDerivAt.hasFDerivWithinAt_of_mem_source`,
     `ContinuousAt.fderivWithin_extChartAt_comp_extChartAt_symm`,
     `ContinuousAt.fderivWithin_extChartAt_comp_extChartAt_symm_eq_zero_iff`, and
@@ -982,29 +982,31 @@ namespace TauCeti
 
 open Filter in
 /-- **Convergence of derivatives in the tangent bundle from their coordinate expressions.** Let
-maps `Q i` from a normed space converge at `z` to `Q₀ z`, where `Q₀` is continuous at `z` with
-`Q₀ z` in the source of the chart at `α`, and the `Q i` are eventually continuous at `z`. If the
-derivatives at `z` of the coordinate expressions `extChartAt I α ∘ Q i`, applied to `v`, converge
-to that of `extChartAt I α ∘ Q₀`, then the tangent vectors `mfderiv (Q i) z v` converge to
-`mfderiv Q₀ z v` in the tangent bundle. -/
+maps `Q i` from a normed space, evaluated at points `z i`, converge to `Q₀ z₀`, where `Q₀` is
+continuous at `z₀` with `Q₀ z₀` in the source of the chart at `α`, and each `Q i` is eventually
+continuous at `z i`. If the derivatives at `z i` of the coordinate expressions
+`extChartAt I α ∘ Q i`, applied to `v`, converge to that of `extChartAt I α ∘ Q₀` at `z₀`, then the
+tangent vectors `mfderiv (Q i) (z i) v` converge to `mfderiv Q₀ z₀ v` in the tangent bundle. The
+evaluation point may be fixed, `z i = z₀`, or move with the index. -/
 theorem tendsto_tangentBundle_mfderiv_of_tendsto_fderiv_extChartAt_comp {ι : Type*}
-    {l : Filter ι} {Q : ι → F → M} {Q₀ : F → M} {z : F} {α : M} (hQ₀ : ContinuousAt Q₀ z)
-    (hz : Q₀ z ∈ (extChartAt I α).source) (hQ : ∀ᶠ i in l, ContinuousAt (Q i) z)
-    (hpt : Tendsto (fun i ↦ Q i z) l (𝓝 (Q₀ z))) (v : F)
-    (hd : Tendsto (fun i ↦ fderiv 𝕜 (extChartAt I α ∘ Q i) z v) l
-      (𝓝 (fderiv 𝕜 (extChartAt I α ∘ Q₀) z v))) :
-    Tendsto (fun i ↦ (⟨Q i z, mfderiv 𝓘(𝕜, F) I (Q i) z v⟩ : TangentBundle I M)) l
-      (𝓝 ⟨Q₀ z, mfderiv 𝓘(𝕜, F) I Q₀ z v⟩) := by
+    {l : Filter ι} {Q : ι → F → M} {Q₀ : F → M} {z : ι → F} {z₀ : F} {α : M}
+    (hQ₀ : ContinuousAt Q₀ z₀) (hz : Q₀ z₀ ∈ (extChartAt I α).source)
+    (hQ : ∀ᶠ i in l, ContinuousAt (Q i) (z i))
+    (hpt : Tendsto (fun i ↦ Q i (z i)) l (𝓝 (Q₀ z₀))) (v : F)
+    (hd : Tendsto (fun i ↦ fderiv 𝕜 (extChartAt I α ∘ Q i) (z i) v) l
+      (𝓝 (fderiv 𝕜 (extChartAt I α ∘ Q₀) z₀ v))) :
+    Tendsto (fun i ↦ (⟨Q i (z i), mfderiv 𝓘(𝕜, F) I (Q i) (z i) v⟩ : TangentBundle I M)) l
+      (𝓝 ⟨Q₀ z₀, mfderiv 𝓘(𝕜, F) I Q₀ z₀ v⟩) := by
   set T := trivializationAt E (TangentSpace I) α
   have hT {x : M} (hx : x ∈ (extChartAt I α).source) : x ∈ T.baseSet := by
     rwa [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I]
   -- In the tangent coordinates of the chart at `α`, `mfderiv` is the coordinate derivative.
-  have hcoord {P : F → M} (hP : ContinuousAt P z) (hPz : P z ∈ (extChartAt I α).source) :
-      T.continuousLinearMapAt 𝕜 (P z) (mfderiv 𝓘(𝕜, F) I P z v) =
-        fderiv 𝕜 (extChartAt I α ∘ P) z v := by
-    rw [← hP.symmL_fderiv_extChartAt_comp_apply hPz,
-      Bundle.Trivialization.continuousLinearMapAt_symmL _ (hT hPz)]
-  have hsrc : ∀ᶠ i in l, Q i z ∈ (extChartAt I α).source :=
+  have hcoord {P : F → M} {w : F} (hP : ContinuousAt P w) (hPw : P w ∈ (extChartAt I α).source) :
+      T.continuousLinearMapAt 𝕜 (P w) (mfderiv 𝓘(𝕜, F) I P w v) =
+        fderiv 𝕜 (extChartAt I α ∘ P) w v := by
+    rw [← hP.symmL_fderiv_extChartAt_comp_apply hPw,
+      Bundle.Trivialization.continuousLinearMapAt_symmL _ (hT hPw)]
+  have hsrc : ∀ᶠ i in l, Q i (z i) ∈ (extChartAt I α).source :=
     hpt (extChartAt_source_mem_nhds' hz)
   refine (T.tendsto_mk_nhds_mk_iff 𝕜 (hT hz)).2 ⟨hpt, ?_⟩
   rw [hcoord hQ₀ hz]
