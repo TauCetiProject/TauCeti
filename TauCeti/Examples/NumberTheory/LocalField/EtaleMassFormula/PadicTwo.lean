@@ -22,6 +22,11 @@ the explicit quadratic extensions of `ℚ_2`, independently of the general mass 
   `TauCeti.totallyRamifiedOfDegree_two_eq_padicTwo`, of residue degree `1`
   (`TauCeti.setOf_finrank_eq_two_padicTwo`, `TauCeti.encard_setOf_finrank_eq_two_padicTwo`).
   Only `ℚ_4` has residue degree `2`.
+* Sorted by residue degree `f`, they are counted by Krasner's `∑_{f e = 2} #σ_{K_f}(e)`
+  (`TauCeti.encard_setOf_finrank_eq_sum_divisors`,
+  `TauCeti.encard_setOf_finrank_eq_mul_and_inertiaDegree_eq`,
+  `TauCeti.encard_setOf_finrank_eq_mul_and_inertiaDegree_eq_unramifiedExtension`): six totally
+  ramified fields over `ℚ_2` and the single member `ℚ_4` of `σ_{ℚ_4}(1)`.
 * Their discriminant weights sum to `1 + 2 · 2⁻² + 4 · 2⁻³ = 2`: `ℚ_4` has `d = 0`, and a
   ramified quadratic field has `d = c + 1`, where the wild exponents `c` are those of
   `TauCeti.tsum_one_div_pow_wildExponent_two_padicTwo`
@@ -98,6 +103,21 @@ example : {L : IntermediateField ℚ_[2] (SeparableClosure ℚ_[2]) |
     rwa [hL] at h
   · rintro rfl
     exact ⟨finrank_unramifiedExtension two_ne_zero, inertiaDegree_unramifiedExtension two_ne_zero⟩
+
+/-- **Krasner's count by residue degree in degree two over `ℚ_2`**: sorting the quadratic
+extensions by residue degree `f` and counting them as `#σ_{K_f}(2 / f)` gives `6 + 1 = 7`, the six
+members of `σ_{ℚ_2}(2)` and the single member `K_2` of `σ_{K_2}(1)`. -/
+example : {L : IntermediateField ℚ_[2] (SeparableClosure ℚ_[2]) |
+    Module.finrank ℚ_[2] L = 2}.encard = 7 := by
+  have : IsUnramified ℚ_[2] ℚ_[2] := isUnramified_of_finrank_eq_one (Module.finrank_self ℚ_[2])
+  have h₁ := encard_setOf_finrank_eq_mul_and_inertiaDegree_eq (K := ℚ_[2]) ℚ_[2] 2
+  rw [Module.finrank_self, one_mul, encard_totallyRamifiedOfDegree_two_padicTwo] at h₁
+  have h₂ := encard_setOf_finrank_eq_mul_and_inertiaDegree_eq_unramifiedExtension (K := ℚ_[2])
+    two_ne_zero 1
+  simp only [mul_one, totallyRamifiedOfDegree_one, Set.encard_singleton] at h₂
+  rw [encard_setOf_finrank_eq_sum_divisors two_ne_zero, Nat.Prime.divisors Nat.prime_two,
+    Finset.sum_pair (by decide), h₁, h₂]
+  norm_num
 
 /-- **The transitive mass in degree two over `ℚ_2`**, from the fields:
 `∑_{[L : ℚ_2] = 2} 2 ^ (-d(L)) = 1 + 2 · 2⁻² + 4 · 2⁻³ = 2`. -/
