@@ -37,6 +37,10 @@ tails `τ ↦ (τ - u)^i h(τ)` on `(s, ∞)`, `s > 0`, whenever `i + 1 < b`
 
 A locally integrable exponential weight with sufficient logarithmic growth is integrable on `ℝ`
 (`TauCeti.integrable_one_add_abs_rpow_mul_exp_neg_of_log_growth`).
+
+For `0 < p < ∞`, a function continuous on `[a, ∞)` with `f(t) = O(t^r)` at `+∞` lies in `Lᵖ` on
+`(a, ∞)` whenever `r p < -1` (`TauCeti.memLp_Ioi_of_isBigO_rpow`), while a function bounded below
+by a positive constant at `+∞` lies in no such `Lᵖ` (`TauCeti.not_memLp_Ioi_of_isBigO_one`).
 -/
 
 public section
@@ -75,7 +79,7 @@ end MeasureTheory
 namespace TauCeti
 
 open Asymptotics Filter MeasureTheory Set
-open scoped Topology
+open scoped Topology ENNReal
 
 /-- A locally integrable weighted factor with sufficient logarithmic growth is integrable,
 including when the exponential coefficient is zero. -/
@@ -146,5 +150,44 @@ theorem integrableOn_Ioi_sub_pow_smul {E : Type*} [NormedAddCommGroup E] [Normed
     refine (hlin.smul hO).congr' (Eventually.of_forall fun _ ↦ rfl) ?_
     filter_upwards [eventually_gt_atTop 0] with τ hτ
     rw [smul_eq_mul, sub_eq_add_neg, Real.rpow_add hτ, Real.rpow_natCast]
+
+/-- For `0 < p < ∞`, a function continuous on `[a, ∞)` with `f(t) = O(t^r)` at `+∞` lies in `Lᵖ`
+on `(a, ∞)` whenever `r p < -1`. -/
+theorem memLp_Ioi_of_isBigO_rpow {E : Type*} [NormedAddCommGroup E] {f : ℝ → E} {a r : ℝ}
+    {p : ℝ≥0∞} (hf : ContinuousOn f (Ici a)) (hO : f =O[atTop] fun t ↦ t ^ r) (hp0 : p ≠ 0)
+    (hp : p ≠ ∞) (hrp : r * p.toReal < -1) : MemLp f p (volume.restrict (Ioi a)) := by
+  refine (integrable_norm_rpow_iff
+    ((hf.mono Ioi_subset_Ici_self).aestronglyMeasurable measurableSet_Ioi) hp0 hp).1 ?_
+  refine (LocallyIntegrableOn.integrableOn_of_isBigO_atTop (g := fun t ↦ t ^ (r * p.toReal))
+    ?_ ?_ (integrableAtFilter_rpow_atTop_iff.mpr hrp)).mono_set Ioi_subset_Ici_self
+  · exact (hf.norm.rpow_const fun _ _ ↦ Or.inr ENNReal.toReal_nonneg).locallyIntegrableOn
+      measurableSet_Ici
+  · refine (hO.norm_left.rpow ENNReal.toReal_nonneg ?_).congr' (Eventually.of_forall fun _ ↦ rfl) ?_
+    · filter_upwards [eventually_ge_atTop 0] with t ht using Real.rpow_nonneg ht r
+    · filter_upwards [eventually_ge_atTop 0] with t ht using (Real.rpow_mul ht r _).symm
+
+/-- For `0 < p < ∞`, a function bounded below by a positive constant at `+∞`, in the sense that
+`1 = O(f)`, does not lie in `Lᵖ` on any half-line `(a, ∞)`. -/
+theorem not_memLp_Ioi_of_isBigO_one {E : Type*} [NormedAddCommGroup E] {f : ℝ → E} {a : ℝ}
+    {p : ℝ≥0∞} (hO : (fun _ ↦ (1 : ℝ)) =O[atTop] f) (hp0 : p ≠ 0) (hp : p ≠ ∞) :
+    ¬MemLp f p (volume.restrict (Ioi a)) := by
+  intro hf
+  obtain ⟨C, hC⟩ := hO.bound
+  obtain ⟨R, hR⟩ := eventually_atTop.1 hC
+  have hCpos : 0 < C := by
+    by_contra hC0
+    have h := hR R le_rfl
+    rw [norm_one] at h
+    nlinarith [mul_nonpos_of_nonpos_of_nonneg (not_lt.1 hC0) (norm_nonneg (f R))]
+  have hε : (C⁻¹).toNNReal ≠ 0 := (Real.toNNReal_pos.2 (inv_pos.2 hCpos)).ne'
+  have hsub : Ioi (max a R) ⊆ {x | (C⁻¹).toNNReal ≤ ‖f x‖₊} ∩ Ioi a := fun t ht ↦ by
+    refine ⟨?_, (le_max_left a R).trans_lt ht⟩
+    have h := hR t ((le_max_right a R).trans ht.le)
+    rw [norm_one] at h
+    rw [mem_ofPred_eq, Real.toNNReal_le_iff_le_coe, coe_nnNorm, inv_eq_one_div, div_le_iff₀ hCpos]
+    linarith
+  refine (hf.meas_ge_lt_top hp0 hp hε).ne (top_unique ?_)
+  rw [Measure.restrict_apply' measurableSet_Ioi, ← Real.volume_Ioi (a := max a R)]
+  exact measure_mono hsub
 
 end TauCeti
