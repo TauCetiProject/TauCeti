@@ -44,10 +44,10 @@ coherent sign system `s₀` on the domains avoiding `z` and a sign `ε` in place
 is a coherent sign system through the basepoint (`CoherentSigns.extend`), restricting to `s₀` and
 giving the surface the sign `ε`. Hence:
 
-* every coherent sign system on the domains avoiding the basepoint extends through it
-  (`CoherentSigns.restrict_surjective`), uniquely if the whole surface is to have the sign `1`:
-  restriction identifies the systems giving the surface the sign `1` with the coherent sign systems
-  on the domains avoiding the basepoint (`CoherentSigns.kerSurfaceSignEquiv`);
+* every coherent sign system on the domains avoiding the basepoint extends through it, uniquely
+  if the whole surface is to have the sign `1`: restriction identifies the systems giving the
+  surface the sign `1` with the coherent sign systems on the domains avoiding the basepoint
+  (`CoherentSigns.kerSurfaceSignEquiv`);
 * a coherent sign system through the basepoint is a gauge transformation exactly when the
   characters of its restriction are trivial and it gives the surface the sign `1`
   (`CoherentSigns.mem_range_coboundary_unpointed_iff`);
@@ -64,8 +64,10 @@ giving the surface the sign `ε`. Hence:
 The hat differential counts only domains avoiding the basepoints, so a coherent sign system
 through the basepoints changes the signed hat coefficients as its restriction does
 (`TauCeti.HeegaardRegionSystem.signedHatCoefficient_mul_sign_restrict`). Diagrams with several
-basepoints, where the whole surface is replaced by the components of `Σ - α`, are not treated
-here.
+basepoints, where the whole surface is replaced by the components of `Σ - α`, are treated in
+`TauCeti.LowDimTopology.Heegaard.CoherentSigns.Multipointed`; that every coherent sign system on
+the domains avoiding the basepoints extends through them is proved there
+(`TauCeti.HeegaardRegionSystem.CoherentSigns.restrict_surjective`).
 
 ## Main definitions
 
@@ -80,8 +82,6 @@ here.
 
 * `TauCeti.HeegaardRegionSystem.CoherentSigns.sign_eq_sign_restrict_mul_zpow`: with a single
   basepoint, the sign of a domain from the restriction and the sign of the surface.
-* `TauCeti.HeegaardRegionSystem.CoherentSigns.restrict_surjective`: every coherent sign system on
-  the domains avoiding the basepoint extends through it.
 * `TauCeti.HeegaardRegionSystem.CoherentSigns.kerSurfaceSignEquiv`: the systems giving the
   surface the sign `1` are the coherent sign systems on the domains avoiding the basepoint.
 * `TauCeti.HeegaardRegionSystem.CoherentSigns.mem_range_coboundary_unpointed_iff`: the gauge
@@ -284,18 +284,6 @@ sign `ε` at every generator. -/
 theorem surfaceSign_extend (p : H.CoherentSigns × ℤˣ) :
     surfaceSign (extend z p) = fun _ => p.2 :=
   funext fun x => by rw [surfaceSign_apply, sign_extend_self_one]
-
-/-- In a diagram with at most one basepoint, every coherent sign system on the domains avoiding the
-basepoint is the restriction of a coherent sign system through the basepoint. -/
-theorem restrict_surjective : Function.Surjective (restrict (H := H)) := by
-  rcases isEmpty_or_nonempty Basepoint with hB | ⟨⟨z⟩⟩
-  · -- Without a basepoint every domain avoids the basepoints.
-    refine fun s₀ => ⟨⟨s₀.sign, fun hD _ hE _ =>
-      s₀.sign_add (H.isDomainBetween_unpointed.mp hD) isEmptyElim
-        (H.isDomainBetween_unpointed.mp hE) isEmptyElim,
-      fun h => s₀.sign_eq_one fun h' => h ⟨H.isDomainBetween_unpointed.mpr h'.1, isEmptyElim⟩⟩, ?_⟩
-    exact ext_of_forall fun x y D _ hz => sign_restrict_of_forall_apply_basepoint_eq_zero _ hz
-  · exact fun s₀ => ⟨extend z (s₀, 1), restrict_extend z _⟩
 
 /-- **Normalized coherent sign systems.** In a diagram with a single basepoint `z`, restriction
 identifies the coherent sign systems through the basepoint giving the whole surface the sign `1`
