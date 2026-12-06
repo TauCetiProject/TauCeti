@@ -115,6 +115,25 @@ theorem exists_eLpNorm_oseenDuhamel_le (hq : 2 < q)
     funext (oseenDuhamel_def _ ν u v)]
   exact h
 
+/-- **The Duhamel integral converges in the Prodi–Serrin class.** Let `2 < q < ∞` and
+`2/q + d/r = 1`, where `d` is the dimension of `E`, and let `ν > 0`. For `u, v ∈ L^q(0, T; Lʳ)`,
+the integral `∫₀ᵗ e^{ν(t-s)Δ} ℙ div (u ⊗ v)(s) ds` defining `TauCeti.oseenDuhamel` converges in
+`Lʳ` at almost every time `t ∈ (0, T)`. -/
+theorem ae_intervalIntegrable_oseenConvolutionL (hq : 2 < q)
+    (hqr : 2 / (q : ℝ) + finrank ℝ E / r.toReal = 1) (hν : 0 < ν)
+    {u v : ℝ → Lp E r (volume : Measure E)} (hu : MemLp u q (volume.restrict (Ioo 0 T)))
+    (hv : MemLp v q (volume.restrict (Ioo 0 T))) :
+    ∀ᵐ t ∂volume.restrict (Ioo 0 T), IntervalIntegrable
+      (fun s ↦ oseenConvolutionL (ENNReal.HolderTriple.le r r p) (ν * (t - s))
+        (tensorLpL p (u s) (v s))) volume 0 t := by
+  obtain ⟨C, -, hb⟩ := exists_norm_oseenConvolutionL_tensorLpL_le E p r hqr
+  exact ae_intervalIntegrable_clm_apply_bilin (X := Lp E r (volume : Measure E))
+    (Y := Lp (E →L[ℝ] E) p (volume : Measure E)) (B := tensorLpL p)
+    (S := fun t ↦ oseenConvolutionL (ENNReal.HolderTriple.le r r p) (ν * t))
+    (P₁ := .id ℝ _) (P₂ := .id ℝ _) hq
+    (continuousOn_oseenConvolutionL_mul_apply _ (ne_top_of_two_div_add_div_eq_one hq hqr) hν)
+    (fun t ht x y ↦ hb hν t ht.1 x y) hu hv
+
 /-- **Uniqueness in the Prodi–Serrin class.** Let `2 < q < ∞` and `2/q + d/r = 1`, where `d` is the
 dimension of `E`, and let `ν > 0`. Two mild solutions at almost every time in `(0, T)` that have the
 same initial datum and belong to `L^q(0, T; Lʳ)` agree at almost every time. The datum may be in any

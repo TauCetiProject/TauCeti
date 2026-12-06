@@ -56,6 +56,9 @@ used.
   weak derivative `U` on `Ω`, `∫ Δφ • u = -∫ U (∇φ)` for every test function `φ` on `Ω`, and
   `TauCeti.HasWeakFDerivOn.integral_laplacian_smul_eq_neg_integral_inner`, its form
   `∫ Δφ • u = -∫ ⟪∇φ, g⟫` for a scalar `u` with weak gradient `g`.
+* `TauCeti.HasWeakFDerivOn.integral_laplacian_smul_eq_integral_smul_sum`: if moreover each
+  derivative `U (b i)` along an orthonormal basis `b` has a weak derivative `g i` along `b i`, then
+  `∫ Δφ • u = ∫ φ • ∑ i, g i`: the distributional Laplacian of `u` is `∑ i, g i`.
 -/
 
 public section
@@ -336,6 +339,39 @@ theorem HasWeakFDerivOn.integral_laplacian_smul_eq_neg_integral_apply_gradient
         beta_reduce
         conv_rhs => rw [← b.sum_repr' (∇ (φ : E → ℝ) x)]
         simp only [map_sum, map_smul, ← toDual_gradient, toDual_apply_apply, real_inner_comm (b _)]
+
+omit [CompleteSpace F] [μ.IsAddHaarMeasure] [BorelSpace E] in
+/-- **The Laplacian from second weak derivatives.** Let `u` have weak derivative `U` on `Ω` and let
+`b` be an orthonormal basis. If, for each `i`, the derivative `U (b i)` of `u` along `b i` has a
+weak derivative `g i` along `b i` on `Ω`, then `∫ Δφ • u ∂μ = ∫ φ • ∑ i, g i ∂μ` for every test
+function `φ` on `Ω`. For an additive Haar measure, the distributional Laplacian of `u` is
+`∑ i, g i`. -/
+theorem HasWeakFDerivOn.integral_laplacian_smul_eq_integral_smul_sum [OpensMeasurableSpace E]
+    {U : E → E →L[ℝ] F} (h : HasWeakFDerivOn μ Ω u U) {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ E) {g : ι → E → F}
+    (hg : ∀ i, HasWeakLineDerivOn μ Ω (fun x ↦ U x (b i)) (g i) (b i)) (φ : 𝓓(Ω, ℝ)) :
+    ∫ x, Δ (φ : E → ℝ) x • u x ∂μ = ∫ x, (φ : E → ℝ) x • ∑ i, g i x ∂μ := by
+  have hline : ∀ y v, lineDeriv ℝ (φ : E → ℝ) y v = fderiv ℝ (φ : E → ℝ) y v := fun y v ↦
+    (φ.contDiff.differentiable (by simp) y).lineDeriv_eq_fderiv
+  have hint : ∀ i, Integrable (fun x ↦ fderiv ℝ (φ : E → ℝ) x (b i) • U x (b i)) μ := by
+    intro i
+    have := TestFunction.integrable_smul (TestFunction.lineDerivCLM ℝ (b i) φ : 𝓓(Ω, ℝ))
+      (h.hasWeakLineDerivOn (b i)).locallyIntegrableOn_deriv
+    rw [TestFunction.coe_lineDerivCLM _ le_top] at this
+    simpa only [hline] using this
+  -- Expand `∇φ` in the basis: `U (∇φ) = ∑ i, ∂ᵢφ • U (b i)`.
+  have hU : ∀ x, U x (∇ (φ : E → ℝ) x) = ∑ i, fderiv ℝ (φ : E → ℝ) x (b i) • U x (b i) := by
+    intro x
+    conv_lhs => rw [← b.sum_repr' (∇ (φ : E → ℝ) x)]
+    simp only [map_sum, map_smul, ← toDual_gradient, toDual_apply_apply, real_inner_comm (b _)]
+  simp_rw [h.integral_laplacian_smul_eq_neg_integral_apply_gradient φ, hU, Finset.smul_sum]
+  rw [integral_finsetSum _ fun i _ ↦ hint i, integral_finsetSum _ fun i _ ↦
+    TestFunction.integrable_smul φ (hg i).locallyIntegrableOn_deriv, ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  -- In each direction, `∫ ∂ᵢφ • U (b i) = -∫ φ • g i`.
+  have e := (hg i).integral_lineDeriv_smul_eq_neg_integral_smul φ
+  simp only [hline] at e
+  rw [e, neg_neg]
 
 omit [μ.IsAddHaarMeasure] [BorelSpace E] in
 /-- **The Laplacian identity for a weak gradient relative to `μ`.** If `u` has weak gradient
