@@ -13,8 +13,8 @@ public import TauCeti.Analysis.Calculus.WittenLaplacian.Quadratic
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Calculus.CoordinatePlane
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Pi
+import TauCeti.Data.Fintype.Lattice
 import TauCeti.LinearAlgebra.ExtendByZero
-import TauCeti.Topology.MetricSpace.Pseudo.Pi
 
 /-!
 # The Witten integration map on a coordinate plane
@@ -320,29 +320,9 @@ private theorem exp_neg_sum_le_of_add_extendByZero_notMem_ball {ρ c : ℝ} (ht 
         = ‖extend ((↑) : (Finset.univ.filter fun i ↦ a i < 0) → ι) y 0‖ :=
           congrArg (‖·‖) (funext fun j ↦ by rw [ExtendByZero.linearMap_apply])
       _ ≤ ‖y‖ := (Pi.norm_extend_le _ y 0).trans (max_le le_rfl (by simp))
-  have hS : t * c * ρ ^ 2 ≤ ∑ i : (Finset.univ.filter fun i ↦ a i < 0), t * |a i| * y i ^ 2 := by
-    simpa [sq_abs] using mul_sq_le_sum_mul_dist_sq_of_notMem_ball
-      (w := fun i : (Finset.univ.filter fun i ↦ a i < 0) ↦ t * |a i|) (c := t * c) hρ.le
-      (fun i ↦ by positivity)
-      (fun i ↦ mul_le_mul_of_nonneg_left (hc i (Finset.mem_filter.1 i.property).2) ht.le) hy0
-  have hhalf : ∑ i : (Finset.univ.filter fun i ↦ a i < 0), t * |a i| / 2 * y i ^ 2 =
-      (∑ i : (Finset.univ.filter fun i ↦ a i < 0), t * |a i| * y i ^ 2) / 2 := by
-    rw [Finset.sum_div]
-    exact Finset.sum_congr rfl fun i _ ↦ by ring
-  rw [← Real.exp_add, Real.exp_le_exp, hhalf]
-  linarith
-
-omit [LinearOrder ι] in
-/-- Halving the rates multiplies each one-dimensional Gaussian integral by `√2`. -/
-private theorem prod_sqrt_pi_div_div_two (a : ι → ℝ) (t : ℝ) :
-    ∏ i ∈ Finset.univ.filter (fun i ↦ a i < 0), √(π / (t * |a i| / 2)) =
-      √2 ^ (Finset.univ.filter fun i ↦ a i < 0).card *
-        ∏ i ∈ Finset.univ.filter (fun i ↦ a i < 0), √(π / (t * |a i|)) := by
-  rw [← Finset.prod_const, ← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun i _ ↦ ?_
-  rw [← Real.sqrt_mul zero_le_two]
-  congr 1
-  ring
+  exact exp_neg_sum_mul_sq_le_of_notMem_ball
+    (w := fun i : (Finset.univ.filter fun i ↦ a i < 0) ↦ t * |a i|) hρ.le (fun i ↦ by positivity)
+    (fun i ↦ mul_le_mul_of_nonneg_left (hc i (Finset.mem_filter.1 i.property).2) ht.le) hy0
 
 /-- Where `θ ≠ 0` the function `f` is the model, so on the descending plane the weighted cut-off
 ground state is `θ` times the weighted ground state of the model. -/
@@ -404,8 +384,8 @@ theorem abs_euclideanWittenIntegral_smul_diagonalQuadraticWittenEigenform_zero_s
       ∫ y : s₀ → ℝ, Real.exp (-(t * c * ρ ^ 2) / 2) *
         (C * Real.exp (-∑ i : s₀, t * |a i| / 2 * y i ^ 2)) := by
     rw [integral_const_mul, integral_const_mul,
-      integral_exp_neg_sum_mul_sq (fun i : s₀ ↦ t * |a i| / 2),
-      Finset.prod_coe_sort s₀ fun i ↦ √(π / (t * |a i| / 2)), prod_sqrt_pi_div_div_two]
+      integral_exp_neg_sum_div_two_mul_sq (fun i : s₀ ↦ t * |a i|), Fintype.card_coe,
+      Finset.prod_coe_sort s₀ fun i ↦ √(π / (t * |a i|))]
     ring
   rw [euclideanWittenIntegral_def, integral_congr_ae (Eventually.of_forall
       (exp_mul_smul_diagonalQuadraticWittenEigenform_zero_add_extendByZero ht.le hf)), hG₂, hG,
@@ -425,20 +405,6 @@ theorem abs_euclideanWittenIntegral_smul_diagonalQuadraticWittenEigenform_zero_s
         exact mul_le_mul_of_nonneg_left
           (exp_neg_sum_le_of_add_extendByZero_notMem_ball ht hρ hc hy) hC
 
-omit [Fintype ι] [LinearOrder ι] in
-/-- There is a positive lower bound `c` for the moduli `|aᵢ|` of the negative `aᵢ`: the least of
-them, or `1` if there are none. -/
-private theorem exists_pos_le_abs_of_neg [Finite ι] (a : ι → ℝ) :
-    ∃ c > 0, ∀ i, a i < 0 → c ≤ |a i| := by
-  have := Fintype.ofFinite ι
-  obtain hs | hs := (Finset.univ.filter fun i ↦ a i < 0).eq_empty_or_nonempty
-  · refine ⟨1, one_pos, fun i hi ↦ ?_⟩
-    rw [Finset.filter_eq_empty_iff] at hs
-    exact absurd hi (hs (Finset.mem_univ i))
-  · obtain ⟨j, hj, hmin⟩ := Finset.exists_min_image _ (fun i ↦ |a i|) hs
-    exact ⟨|a j|, abs_pos.2 (Finset.mem_filter.1 hj).2.ne,
-      fun i hi ↦ hmin i (by simpa using hi)⟩
-
 /-- **The integration map does not degenerate on the quasimodes.** Under the hypotheses of
 `TauCeti.abs_euclideanWittenIntegral_smul_diagonalQuadraticWittenEigenform_zero_sub_le`, the ratio
 of the integration map of the cut-off ground state `θ Ψ_{0,s₀}(· - p)` to the integral
@@ -453,7 +419,7 @@ theorem tendsto_euclideanWittenIntegral_smul_diagonalQuadraticWittenEigenform_ze
       (Real.exp (t * b) / √(√π) ^ Fintype.card ι *
         ∏ i ∈ Finset.univ.filter (fun i ↦ a i < 0), √(π / (t * |a i|)))) atTop (𝓝 1) := by
   -- A positive lower bound `c` for the `|aᵢ|` along the descending directions.
-  obtain ⟨c, hc, hca'⟩ := exists_pos_le_abs_of_neg a
+  obtain ⟨c, hc, hca⟩ := Finite.exists_pos_forall_le_of_pos fun i ↦ |a i|
   have hlim : Tendsto (fun t : ℝ ↦ √2 ^ (Finset.univ.filter fun i ↦ a i < 0).card *
       Real.exp (-(t * c * ρ ^ 2) / 2)) atTop (𝓝 0) := by
     have h : Tendsto (fun t : ℝ ↦ -(t * c * ρ ^ 2) / 2) atTop atBot :=
@@ -469,7 +435,7 @@ theorem tendsto_euclideanWittenIntegral_smul_diagonalQuadraticWittenEigenform_ze
   rw [Real.norm_eq_abs, ← div_self hG.ne', ← sub_div, abs_div, abs_of_pos hG,
     div_le_iff₀ hG]
   exact abs_euclideanWittenIntegral_smul_diagonalQuadraticWittenEigenform_zero_sub_le ht hρ hθ
-    hθ1 hθb hf hca'
+    hθ1 hθb hf fun i hi ↦ hca i (abs_pos.2 hi.ne)
 
 end GroundState
 
