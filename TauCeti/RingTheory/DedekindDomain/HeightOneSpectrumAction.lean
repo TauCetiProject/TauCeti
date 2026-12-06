@@ -35,7 +35,9 @@ Mathlib's pointwise action on ideals and on valuation subrings, and records its 
 * `IsDedekindDomain.HeightOneSpectrum.stabilizer_eq_stabilizer_asIdeal`: stabilizers.
 * `IsDedekindDomain.HeightOneSpectrum.under_smul`: contraction is invariant.
 * `IsDedekindDomain.HeightOneSpectrum.mem_orbit_iff_under_asIdeal_eq`,
-  `IsDedekindDomain.HeightOneSpectrum.mem_orbit_iff_under_eq`: orbits are the fibres of
+  `IsDedekindDomain.HeightOneSpectrum.setOf_under_asIdeal_eq_orbit`,
+  `IsDedekindDomain.HeightOneSpectrum.mem_orbit_iff_under_eq`,
+  `IsDedekindDomain.HeightOneSpectrum.setOf_under_eq_orbit`: orbits are the fibres of
   contraction.
 
 ## References
@@ -139,6 +141,13 @@ theorem mem_orbit_iff_under_eq [Finite G] [SMulCommClass G A R] [Algebra.IsInvar
     w' ∈ MulAction.orbit G w ↔ w'.under A = w.under A := by
   rw [mem_orbit_iff_under_asIdeal_eq (A := A), HeightOneSpectrum.ext_iff, under_asIdeal,
     under_asIdeal]
+
+/-- For a finite group `G` acting on a domain `R` with invariants `A`, the `HeightOneSpectrum.under`
+contraction fibre of `w` is its `G`-orbit. -/
+theorem setOf_under_eq_orbit [Finite G] [SMulCommClass G A R] [Algebra.IsInvariant A R G]
+    (w : HeightOneSpectrum R) :
+    {w' : HeightOneSpectrum R | w'.under A = w.under A} = MulAction.orbit G w :=
+  Set.ext fun _ ↦ (mem_orbit_iff_under_eq (A := A) (G := G)).symm
 
 end IsDomain
 

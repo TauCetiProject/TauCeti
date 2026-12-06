@@ -136,16 +136,18 @@ theorem smul_eq_self_iff_forall_eq_of_under_eq (hprime : (Nat.card G).Prime) {σ
 theorem natCard_setOf_under_eq_eq_card_of_smul_ne (hprime : (Nat.card G).Prime) {σ : G}
     {w : HeightOneSpectrum R} (hw : σ • w ≠ w) :
     Nat.card {w' : HeightOneSpectrum R | w'.under A = w.under A} = Nat.card G := by
-  simpa only [HeightOneSpectrum.ext_iff, under_asIdeal] using
-    natCard_setOf_under_asIdeal_eq_eq_card_of_smul_ne (A := A) hprime hw
+  have : Finite G := Nat.finite_of_card_ne_zero hprime.ne_zero
+  rw [setOf_under_eq_orbit (A := A) (G := G)]
+  exact MulAction.natCard_orbit_eq_card_of_prime_card_of_smul_ne hprime hw
 
 /-- Domain counterpart of `natCard_setOf_under_asIdeal_eq_one_or_eq_card` for `under A`. -/
 theorem natCard_setOf_under_eq_one_or_eq_card (hprime : (Nat.card G).Prime)
     (w : HeightOneSpectrum R) :
     Nat.card {w' : HeightOneSpectrum R | w'.under A = w.under A} = 1 ∨
       Nat.card {w' : HeightOneSpectrum R | w'.under A = w.under A} = Nat.card G := by
-  simpa only [HeightOneSpectrum.ext_iff, under_asIdeal] using
-    natCard_setOf_under_asIdeal_eq_one_or_eq_card (A := A) hprime w
+  have : Finite G := Nat.finite_of_card_ne_zero hprime.ne_zero
+  rw [setOf_under_eq_orbit (A := A) (G := G)]
+  exact MulAction.natCard_orbit_eq_one_or_eq_card_of_prime_card hprime w
 
 end IsDomain
 

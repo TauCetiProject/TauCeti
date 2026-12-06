@@ -55,22 +55,22 @@ theorem exists_pow_smul_eq_of_powers_eq_top_of_mem_orbit [Finite G] {σ : G}
   obtain ⟨n, rfl⟩ : τ ∈ Submonoid.powers σ := hσ ▸ Submonoid.mem_top τ
   exact ⟨n % Nat.card G, Nat.mod_lt n Nat.card_pos, by rw [pow_mod_natCard]⟩
 
-/-- Orbit induction along a generator `σ` with `Submonoid.powers σ = ⊤` for a finite group `G`
-acting on `X`. -/
+/-- Orbit induction along a generator `σ` with `Submonoid.powers σ = ⊤` for a group `G` acting on
+`X`. -/
 @[elab_as_elim]
-theorem induction_on_orbit_of_powers_eq_top [Finite G] {σ : G} (hσ : Submonoid.powers σ = ⊤)
+theorem induction_on_orbit_of_powers_eq_top {σ : G} (hσ : Submonoid.powers σ = ⊤)
     {motive : X → Prop} {x : X} (y : X) (hy : y ∈ orbit G x) (hx : motive x)
     (h_smul : ∀ u ∈ orbit G x, motive u → motive (σ • u)) : motive y := by
-  obtain ⟨k, -, rfl⟩ := exists_pow_smul_eq_of_powers_eq_top_of_mem_orbit hσ hy
-  clear hy
-  induction k with
+  obtain ⟨τ, rfl⟩ := hy
+  obtain ⟨n, rfl⟩ : τ ∈ Submonoid.powers σ := hσ ▸ Submonoid.mem_top τ
+  induction n with
   | zero => simpa using hx
-  | succ k ih =>
-    simpa [pow_succ', mul_smul] using h_smul (σ ^ k • x) (mem_orbit x (σ ^ k)) ih
+  | succ n ih =>
+    simpa [pow_succ', mul_smul] using h_smul (σ ^ n • x) (mem_orbit x (σ ^ n)) ih
 
-/-- In a finite group `G` acting on `X`, a generator `σ` with `Submonoid.powers σ = ⊤` fixes `x`
-iff `orbit G x = {x}`. -/
-theorem smul_eq_self_iff_orbit_eq_singleton_of_powers_eq_top [Finite G] {σ : G}
+/-- In a group `G` acting on `X`, a generator `σ` with `Submonoid.powers σ = ⊤` fixes `x` iff
+`orbit G x = {x}`. -/
+theorem smul_eq_self_iff_orbit_eq_singleton_of_powers_eq_top {σ : G}
     (hσ : Submonoid.powers σ = ⊤) {x : X} :
     σ • x = x ↔ orbit G x = {x} := by
   refine ⟨fun hfix ↦ Set.ext fun y ↦
@@ -95,7 +95,6 @@ theorem induction_on_orbit_of_prime_card (hprime : (Nat.card G).Prime) {σ : G} 
     {motive : X → Prop} {x : X} (y : X) (hy : y ∈ orbit G x) (hx : motive x)
     (h_smul : ∀ u ∈ orbit G x, motive u → motive (σ • u)) : motive y := by
   have : Fact (Nat.card G).Prime := ⟨hprime⟩
-  have : Finite G := Nat.finite_of_card_ne_zero hprime.ne_zero
   exact induction_on_orbit_of_powers_eq_top
     (powers_eq_top_of_prime_card rfl hσ) y hy hx h_smul
 
@@ -105,7 +104,6 @@ theorem smul_eq_self_iff_orbit_eq_singleton_of_prime_card (hprime : (Nat.card G)
     (hσ : σ ≠ 1) {x : X} :
     σ • x = x ↔ orbit G x = {x} := by
   have : Fact (Nat.card G).Prime := ⟨hprime⟩
-  have : Finite G := Nat.finite_of_card_ne_zero hprime.ne_zero
   exact smul_eq_self_iff_orbit_eq_singleton_of_powers_eq_top
     (powers_eq_top_of_prime_card rfl hσ)
 
