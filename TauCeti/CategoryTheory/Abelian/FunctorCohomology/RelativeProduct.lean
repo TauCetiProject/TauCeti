@@ -96,35 +96,31 @@ private lemma free_tmul_eq {X Y : C ⥤ Type w} {c : C} {x₁ x₂ : X.obj c} {y
 
 namespace Functor
 
+private noncomputable def freeProdToTensorGen (X Y : C ⥤ Type w) (c : C) (p : (X ⨯ Y).obj c) :
+    (((T).obj (X ⋙ AddCommGrpCat.free)).obj (Y ⋙ AddCommGrpCat.free)).obj c :=
+  FreeAddCommGroup.of ((prod.fst : X ⨯ Y ⟶ X).app c p) ⊗ₜ[ℤ]
+    FreeAddCommGroup.of ((prod.snd : X ⨯ Y ⟶ Y).app c p)
+
 /-- For functors `X, Y : C ⥤ Type w`, the natural morphism `ℤ[X × Y] ⟶ ℤ[X] ⊗ ℤ[Y]` sending
 `[p]` to `[fst p] ⊗ [snd p]`. -/
 noncomputable def freeProdToTensor (X Y : C ⥤ Type w) :
     (X ⨯ Y) ⋙ AddCommGrpCat.free ⟶
       ((T).obj (X ⋙ AddCommGrpCat.free)).obj (Y ⋙ AddCommGrpCat.free) where
-  app c := AddCommGrpCat.ofHom <| FreeAddCommGroup.lift fun p ↦
-    FreeAddCommGroup.of ((prod.fst : X ⨯ Y ⟶ X).app c p) ⊗ₜ[ℤ]
-      FreeAddCommGroup.of ((prod.snd : X ⨯ Y ⟶ Y).app c p)
-  naturality c₁ c₂ f := AddCommGrpCat.free_hom_ext fun p ↦ by
-    rw [AddCommGrpCat.freeMk_eq_of]
-    -- `FreeAddCommGroup (X.obj c)` vs `↑((X ⋙ AddCommGrpCat.free).obj c)` prevents `simp`
-    -- from rewriting `free_comp_apply` under `implicit` transparency.
+  app c := AddCommGrpCat.freeDesc (freeProdToTensorGen X Y c)
+  naturality _ _ f := AddCommGrpCat.freeDesc_naturality (freeProdToTensorGen X Y) f fun p ↦ by
     have h₁ := NatTrans.naturality_apply (prod.fst : X ⨯ Y ⟶ X) f p
     have h₂ := NatTrans.naturality_apply (prod.snd : X ⨯ Y ⟶ Y) f p
-    refine (free_comp_apply _ _ p).trans ?_
-    rw [comp_free_map_of]
-    refine (FreeAddCommGroup.lift_apply_of _ _).trans ?_
-    refine (free_tmul_eq h₁ h₂).trans ?_
-    symm
-    refine (free_comp_apply _ _ p).trans ((congrArg _ (FreeAddCommGroup.lift_apply_of _ p)).trans
+    exact (free_tmul_eq h₁ h₂).trans <|
       ((objectwiseTensor.obj_obj_map_tmul _ _ f _ _).trans
-        (congrArg₂ (· ⊗ₜ[ℤ] ·) (comp_free_map_of X f _) (comp_free_map_of Y f _))))
+        (congrArg₂ (· ⊗ₜ[ℤ] ·) (comp_free_map_of X f _) (comp_free_map_of Y f _))).symm
 
 @[simp]
 lemma freeProdToTensor_app_of (X Y : C ⥤ Type w) (c : C) (p : (X ⨯ Y).obj c) :
     (freeProdToTensor X Y).app c (FreeAddCommGroup.of p) =
       FreeAddCommGroup.of ((prod.fst : X ⨯ Y ⟶ X).app c p) ⊗ₜ[ℤ]
-        FreeAddCommGroup.of ((prod.snd : X ⨯ Y ⟶ Y).app c p) :=
-  FreeAddCommGroup.lift_apply_of _ p
+        FreeAddCommGroup.of ((prod.snd : X ⨯ Y ⟶ Y).app c p) := by
+  rw [← AddCommGrpCat.freeMk_eq_of]
+  exact AddCommGrpCat.freeDesc_apply (freeProdToTensorGen X Y c) p
 
 /-- `freeProdToTensor` is natural in both factors. -/
 @[reassoc]
@@ -134,24 +130,20 @@ lemma freeProdToTensor_naturality {X X' Y Y' : C ⥤ Type w} (f : X ⟶ X') (g :
         ((T).map (Functor.whiskerRight f AddCommGrpCat.free)).app (Y ⋙ AddCommGrpCat.free) ≫
         ((T).obj (X' ⋙ AddCommGrpCat.free)).map (Functor.whiskerRight g AddCommGrpCat.free) := by
   ext c : 2
-  refine AddCommGrpCat.free_hom_ext fun p ↦ ?_
-  rw [AddCommGrpCat.freeMk_eq_of]
+  dsimp only [NatTrans.comp_app, Functor.whiskerRight_app, freeProdToTensor]
+  rw [AddCommGrpCat.free_map_comp_freeDesc, AddCommGrpCat.freeDesc_comp]
+  refine congrArg AddCommGrpCat.freeDesc (funext fun p ↦ ?_)
   have h₁ : (prod.fst : X' ⨯ Y' ⟶ X').app c ((Limits.prod.map f g).app c p) =
       f.app c ((prod.fst : X ⨯ Y ⟶ X).app c p) :=
     ConcreteCategory.congr_hom (congr_app (Limits.prod.map_fst f g) c) p
   have h₂ : (prod.snd : X' ⨯ Y' ⟶ Y').app c ((Limits.prod.map f g).app c p) =
       g.app c ((prod.snd : X ⨯ Y ⟶ Y).app c p) :=
     ConcreteCategory.congr_hom (congr_app (Limits.prod.map_snd f g) c) p
-  simp only [NatTrans.comp_app]
-  -- `FreeAddCommGroup (X.obj c)` vs `↑((X ⋙ AddCommGrpCat.free).obj c)` blocks `simp` here.
-  refine (free_comp_apply _ _ p).trans ?_
-  rw [whiskerRight_free_app_of, freeProdToTensor_app_of]
-  refine (congrArg₂ (· ⊗ₜ[ℤ] ·) (congrArg FreeAddCommGroup.of h₁)
-    (congrArg FreeAddCommGroup.of h₂)).trans ?_
-  symm
-  rw [free_comp_apply, ConcreteCategory.comp_apply, freeProdToTensor_app_of]
-  exact (tensor_map_app_tmul _ _ c _ _).trans
-    (congrArg₂ (· ⊗ₜ[ℤ] ·) (whiskerRight_free_app_of f c _) (whiskerRight_free_app_of g c _))
+  refine (free_tmul_eq h₁ h₂).trans ?_
+  exact ((ConcreteCategory.comp_apply _ _ _).trans <|
+    (tensor_map_app_tmul _ _ c _ _).trans
+      (congrArg₂ (· ⊗ₜ[ℤ] ·) (whiskerRight_free_app_of f c _)
+        (whiskerRight_free_app_of g c _))).symm
 
 private noncomputable def freeProdToTensorAddEquiv (X Y : C ⥤ Type w) (c : C) :
     FreeAddCommGroup (X.obj c × Y.obj c) ≃+
