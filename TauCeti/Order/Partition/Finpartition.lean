@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Setoid.Partition
 public import Mathlib.Order.Partition.Finpartition
 public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Order.GroupWithZero.Basic
 public import Mathlib.Data.Fintype.Prod
 import Mathlib.Algebra.BigOperators.Field
@@ -15,6 +16,7 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Combinatorics.SimpleGraph.Regularity.Equitabilise
+import Mathlib.Data.Set.Card
 import Mathlib.Data.Set.Finite.Range
 
 /-!
@@ -65,7 +67,10 @@ inverse equivalence; and the partition of `α × β` into the fibres of the firs
 (`Finpartition.ofSetoid_ker_fst_parts`). For a finite partition of a set `u`, the parts are
 nonempty and cover `u` (`Finpartition.sUnion_parts`), every point of `u` lies in exactly one part
 (`Finpartition.existsUnique_mem_set`), and under refinement each coarse part is the union of the
-fine parts inside it (`Finpartition.eq_sUnion_of_le`).
+fine parts inside it (`Finpartition.eq_sUnion_of_le`). A subset meeting every part in at most half
+of its elements maps injectively into its complement within the parts
+(`Finpartition.exists_injOn_mem_notMem`), and parts of even size admit a subset meeting each of
+them in exactly half (`Finpartition.exists_two_mul_card_inter_eq`).
 -/
 
 public section
@@ -767,6 +772,62 @@ theorem parts_restrict_erase_of_singleton_mem {i : α} (hi : {i} ∈ P.parts) :
       exact ⟨hCi, hC⟩
   · rintro ⟨hBi', hB⟩
     exact ⟨P.ne_bot hB, B, hB, hBi hB hBi'⟩
+
+/-- If every part of `P` meets `X ⊆ s` in at most half of its elements, some map sends `X`
+injectively into its complement and keeps every element of `X` in its part. -/
+theorem exists_injOn_mem_notMem {X : Finset α} (hXs : X ⊆ s)
+    (hX : ∀ A ∈ P.parts, 2 * #(A ∩ X) ≤ #A) :
+    ∃ σ : α → α, Set.InjOn σ X ∧ (∀ v ∈ X, σ v ∉ X) ∧
+      ∀ A ∈ P.parts, ∀ v ∈ A, v ∈ X → σ v ∈ A := by
+  -- In each part, `A ∩ X` embeds into `A \ X`.
+  have hcell (A : Finset α) : ∃ g : α → α, A ∈ P.parts →
+      Set.InjOn g ↑(A ∩ X) ∧ Set.MapsTo g ↑(A ∩ X) ↑(A \ X) := by
+    by_cases hA : A ∈ P.parts
+    · have : Nonempty α := ⟨(P.nonempty_of_mem_parts hA).choose⟩
+      have hle : (↑(A ∩ X) : Set α).encard ≤ (↑(A \ X) : Set α).encard := by
+        have := card_inter_add_card_sdiff A X
+        have := hX A hA
+        rw [Set.encard_coe_eq_coe_finsetCard, Set.encard_coe_eq_coe_finsetCard]
+        exact_mod_cast (by omega : #(A ∩ X) ≤ #(A \ X))
+      obtain ⟨g, hmaps, hinj⟩ := (finite_toSet _).exists_injOn_of_encard_le hle
+      exact ⟨g, fun _ ↦ ⟨hinj, hmaps⟩⟩
+    · exact ⟨id, fun h ↦ (hA h).elim⟩
+  choose g hg using hcell
+  have hmaps {v : α} (hv : v ∈ X) : g (P.part v) v ∈ P.part v \ X :=
+    (hg _ (P.part_mem.2 (hXs hv))).2 (mem_coe.2 (mem_inter.2 ⟨P.mem_part (hXs hv), hv⟩))
+  refine ⟨fun v ↦ g (P.part v) v, fun u hu v hv huv ↦ ?_, fun v hv ↦ (mem_sdiff.1 (hmaps hv)).2,
+    fun A hA v hvA hvX ↦ ?_⟩
+  · -- Equal images lie in a common part, so `u` and `v` share a part.
+    have hpart : P.part u = P.part v := calc
+      P.part u = P.part (g (P.part u) u) :=
+        (P.part_eq_of_mem (P.part_mem.2 (hXs hu)) (mem_sdiff.1 (hmaps hu)).1).symm
+      _ = P.part (g (P.part v) v) := congrArg P.part huv
+      _ = P.part v := P.part_eq_of_mem (P.part_mem.2 (hXs hv)) (mem_sdiff.1 (hmaps hv)).1
+    simp only [hpart] at huv
+    exact (hg _ (P.part_mem.2 (hXs hv))).1
+      (mem_coe.2 (mem_inter.2 ⟨hpart ▸ P.mem_part (hXs hu), hu⟩))
+      (mem_coe.2 (mem_inter.2 ⟨P.mem_part (hXs hv), hv⟩)) huv
+  · simpa only [P.part_eq_of_mem hA hvA] using (mem_sdiff.1 (hmaps hvX)).1
+
+/-- If every part of `P` has an even number of elements, some subset of `s` meets every part in
+exactly half of its elements. -/
+theorem exists_two_mul_card_inter_eq (h : ∀ A ∈ P.parts, Even #A) :
+    ∃ X ⊆ s, ∀ A ∈ P.parts, 2 * #(A ∩ X) = #A := by
+  have hhalf (A : Finset α) : ∃ B ⊆ A, A ∈ P.parts → 2 * #B = #A := by
+    by_cases hA : A ∈ P.parts
+    · obtain ⟨B, hBA, hB⟩ := exists_subset_card_eq (Nat.div_le_self #A 2)
+      exact ⟨B, hBA, fun _ ↦ by rw [hB]; exact Nat.two_mul_div_two_of_even (h A hA)⟩
+    · exact ⟨∅, empty_subset _, fun h ↦ (hA h).elim⟩
+  choose B hBA hB using hhalf
+  refine ⟨P.parts.biUnion B, biUnion_subset.2 fun A hA ↦ (hBA A).trans (P.le hA),
+    fun A hA ↦ ?_⟩
+  -- An element of `A` lies in the half `B A'` of its own part only.
+  have : A ∩ P.parts.biUnion B = B A := by
+    ext v
+    simp only [mem_inter, mem_biUnion]
+    refine ⟨fun ⟨hvA, A', hA', hv⟩ ↦ ?_, fun hv ↦ ⟨hBA A hv, A, hA, hv⟩⟩
+    rwa [P.eq_of_mem_parts hA hA' hvA (hBA A' hv)]
+  rw [this, hB A hA]
 
 end FinsetRefinement
 

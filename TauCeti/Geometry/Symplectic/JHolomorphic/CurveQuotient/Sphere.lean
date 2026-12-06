@@ -7,11 +7,14 @@ module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.GenusZero
 public import TauCeti.Analysis.Complex.RiemannSurface.Genus
+public import TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.Normalization
 public import TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.RiemannSurface
 public import TauCeti.Geometry.Symplectic.JHolomorphic.SomewhereInjective
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
 import TauCeti.Analysis.Complex.RiemannSurface.Ramification
+import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
+import TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.Pseudoholomorphic
 
 /-!
 # Simple spheres and the degree of the coincident-branch quotient
@@ -22,28 +25,20 @@ In McDuff–Salamon's construction of the simple curve underlying `u` (Propositi
 factors as `u = v ∘ π` through the quotient map `π : S → S / Γ` by the closure `Γ` of the
 coincident-branch relation, a finite holomorphic map of some degree `d ≥ 1`
 (`TauCeti.CoincidentBranchQuotient.finiteHolomorphicMap`,
-`TauCeti.CoincidentBranchQuotient.degree_mk`). This file shows that `d = 1` exactly when `u` is
-somewhere injective, and identifies `S / Γ` with the Riemann sphere when `S` is a sphere, so that
-for spheres both conditions are also equivalent to simplicity in the sense of
-`TauCeti.IsSimpleSphere`: `u` factors through no holomorphic self-map of the sphere of degree
-greater than one.
+`TauCeti.CoincidentBranchQuotient.degree_mk`), and `d = 1` exactly when `u` is somewhere
+injective (`TauCeti.CoincidentBranchQuotient.isSomewhereInjective_iff_degree_mk_eq_one`, in
+`TauCeti.Geometry.Symplectic.JHolomorphic.CurveQuotient.Normalization`). This file identifies
+`S / Γ` with the Riemann sphere when `S` is a sphere, so that for spheres both conditions are also
+equivalent to simplicity in the sense of `TauCeti.IsSimpleSphere`: `u` factors through no
+holomorphic self-map of the sphere of degree greater than one.
 
-* **Degree one.** `u` is somewhere injective exactly when `π` is injective
-  (`TauCeti.CoincidentBranchQuotient.isSomewhereInjective_iff_mk_injective`), exactly when `π` has
-  degree one (`TauCeti.CoincidentBranchQuotient.isSomewhereInjective_iff_degree_mk_eq_one`). A
-  somewhere injective map factors only through covers of degree one
-  (`TauCeti.IsSomewhereInjective.degree_eq_one`), and a cover of degree one is a biholomorphism.
-  Conversely, if `π` is injective, the coincident branches of `u` at a point off the preimage
-  `B = u⁻¹(u(Crit u))` of the critical values, which form the fibre of `π` through it, reduce to
-  the point itself, so `u` has an injective point
-  (`TauCeti.isSomewhereInjective_iff_forall_ncard_setOf_germFactorsThrough_eq_one`).
 * **The genus.** The genus of `S / Γ` is at most that of `S`
   (`TauCeti.CoincidentBranchQuotient.genus_le`), by the Riemann–Hurwitz formula for `π`. So if `S`
   has genus zero, `S / Γ` is biholomorphic to the Riemann sphere
   (`TauCeti.CoincidentBranchQuotient.nonempty_diffeomorph_onePoint_of_genus_eq_zero`).
 * **Spheres.** For a sphere `u : OnePoint ℂ → N`, transporting `π` through a biholomorphism
   `S / Γ ≃ OnePoint ℂ` gives a factorization `u = v ∘ φ` through a holomorphic self-map `φ` of the
-  sphere of degree `d` whose fibres are those of `π`
+  sphere of degree `d` whose fibres are those of `π`, with a smooth pseudoholomorphic sphere `v`
   (`TauCeti.CoincidentBranchQuotient.exists_finiteHolomorphicMap_comp_eq`). Hence `u` is a simple
   sphere exactly when `d = 1`
   (`TauCeti.CoincidentBranchQuotient.isSimpleSphere_iff_degree_mk_eq_one`), exactly when `u` is
@@ -54,18 +49,17 @@ greater than one.
   (`TauCeti.IsSimpleSphere.countable_setOf_not_isInjectivePoint`).
 * **The factor is simple.** The factor `v` is itself a simple sphere, and `φ` has local
   multiplicity `e_z` at `z` and degree the number of coincident branches at a point off `B`
-  (`TauCeti.exists_finiteHolomorphicMap_eq_comp_and_isSimpleSphere`). If `v = w ∘ χ` for a finite
-  holomorphic map `χ : S² → S²`, then `u = w ∘ (χ ∘ φ)`. At unramified points, two points with the
-  same image under `χ ∘ φ` carry coincident branches of `u`
-  (`TauCeti.RiemannSurface.germFactorsThrough_comp_iff`), so they are related by `Γ` and have the
-  same image under `φ`. A generic fibre of `χ ∘ φ`, with `deg χ · deg φ` points, then lies in one
-  fibre of `φ`, with at most `deg φ` points, so `deg χ = 1`.
+  (`TauCeti.exists_finiteHolomorphicMap_eq_comp_and_isSimpleSphere`). This is the sphere case of
+  the normalization of a closed curve: the curve on `S² / Γ` is somewhere injective
+  (`TauCeti.CoincidentBranchQuotient.isSomewhereInjective_curve`), and so is its reading `v`
+  through a biholomorphism with the sphere, which is therefore simple
+  (`TauCeti.IsSomewhereInjective.isSimpleSphere`).
 
-The factor `v` is continuous and simple in the sense of `TauCeti.IsSimpleSphere`, which asks no
-regularity. The descended curve on `S² / Γ` is pseudoholomorphic on the complement of the image of
-`B` (`TauCeti.CoincidentBranchQuotient.isPseudoholomorphic_curve_comp_subtypeVal`); the smoothness
-and pseudoholomorphy of `v` on the whole sphere, which need the removal of its singularities at the
-finitely many points of `φ(B)`, are not treated here.
+The factor `v` is simple in the sense of `TauCeti.IsSimpleSphere`, which asks no regularity, and
+it is moreover smooth and pseudoholomorphic on the whole sphere: it is the curve on `S² / Γ`
+(`TauCeti.CoincidentBranchQuotient.contMDiff_curve`,
+`TauCeti.CoincidentBranchQuotient.isPseudoholomorphic_curve`) read through a biholomorphism
+`S² ≃ S² / Γ`.
 
 ## References
 
@@ -94,81 +88,6 @@ section General
 variable {S : Type*} [TopologicalSpace S] [ChartedSpace ℂ S] [IsManifold 𝓘(ℂ) ∞ S]
   [CompactSpace S] [PreconnectedSpace S] [T2Space S] {u : S → N}
 
-omit [CompactSpace S] [PreconnectedSpace S] [T2Space S] [T2Space N] in
-/-- A `C¹` pseudoholomorphic map is `C²`, by elliptic regularity. -/
-private theorem contMDiff_two (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
-    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) : ContMDiff 𝓘(ℝ, ℂ) I 2 u :=
-  (hJu.contMDiff hu).of_le (WithTop.coe_le_coe.2 le_top)
-
-/-! ### Somewhere injectivity and the degree of `π` -/
-
-/-- **A somewhere injective curve has a quotient map of degree one.** -/
-private theorem degree_mk_eq_one_of_isSomewhereInjective (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
-    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
-    (h : IsSomewhereInjective 𝓘(ℝ, ℂ) I u) :
-    letI := chartedSpace hu hJu hne
-    degree (mk I u) = 1 := by
-  -- `S` is nonempty since `u` takes two values, so it is connected.
-  have : ConnectedSpace S := { toNonempty := ⟨hne.choose⟩ }
-  let := chartedSpace hu hJu hne
-  have := isManifold hu hJu hne 1
-  have := t2Space (contMDiff_two hu hJu) hJu hne
-  have hcomp : curve I hu.continuous ∘ finiteHolomorphicMap hu hJu hne = u := by
-    rw [coe_finiteHolomorphicMap, curve_comp_mk]
-  have hd := IsSomewhereInjective.degree_eq_one (by rwa [hcomp])
-    (by rw [hcomp]; exact hu)
-  rwa [coe_finiteHolomorphicMap] at hd
-
-/-- **A quotient map of degree one is injective.** -/
-private theorem mk_injective_of_degree_mk_eq_one (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
-    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
-    (h : letI := chartedSpace hu hJu hne; degree (mk I u) = 1) :
-    Injective (mk I u) := by
-  -- `S` is nonempty since `u` takes two values, so it is connected.
-  have : ConnectedSpace S := { toNonempty := ⟨hne.choose⟩ }
-  let := chartedSpace hu hJu hne
-  have := isManifold hu hJu hne 1
-  have := t2Space (contMDiff_two hu hJu) hJu hne
-  have hinj := (degree_eq_one_iff_injective (finiteHolomorphicMap hu hJu hne)).1 <| by
-    rwa [coe_finiteHolomorphicMap]
-  rwa [coe_finiteHolomorphicMap] at hinj
-
-/-- **A curve with an injective quotient map is somewhere injective**: the coincident branches of
-`u` at a point off `B`, which form the fibre of `π` through it, reduce to the point itself. -/
-private theorem isSomewhereInjective_of_mk_injective (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
-    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
-    (h : Injective (mk I u)) : IsSomewhereInjective 𝓘(ℝ, ℂ) I u := by
-  -- `S` is nonempty since `u` takes two values, so it is connected.
-  have : ConnectedSpace S := { toNonempty := ⟨hne.choose⟩ }
-  have hu₂ := contMDiff_two hu hJu
-  refine (isSomewhereInjective_iff_forall_ncard_setOf_germFactorsThrough_eq_one hu₂ hJu hne).2
-    fun z hz ↦ ?_
-  rw [← preimage_mk_singleton_mk_of_notMem hu₂ hJu hne hz, ← image_singleton, h.preimage_image,
-    ncard_singleton]
-
-/-- **A closed curve is somewhere injective exactly when its quotient map is injective.** A
-nonconstant `C¹` pseudoholomorphic map `u` from a compact connected Hausdorff Riemann
-surface into a Hausdorff almost complex manifold has an injective point if and only if the quotient
-map `π : S → S / Γ` by the closure of its coincident-branch relation is injective. -/
-theorem isSomewhereInjective_iff_mk_injective (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
-    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
-    IsSomewhereInjective 𝓘(ℝ, ℂ) I u ↔ Injective (mk I u) :=
-  ⟨fun h ↦ mk_injective_of_degree_mk_eq_one hu hJu hne
-      (degree_mk_eq_one_of_isSomewhereInjective hu hJu hne h),
-    isSomewhereInjective_of_mk_injective hu hJu hne⟩
-
-/-- **A closed curve is somewhere injective exactly when its quotient map has degree one.** A
-nonconstant `C¹` pseudoholomorphic map `u` from a compact connected Hausdorff Riemann surface into a
-Hausdorff almost complex manifold has an injective point if and only if the quotient map
-`π : S → S / Γ` by the closure of its coincident-branch relation, a finite holomorphic map for the
-atlas of branch charts `TauCeti.CoincidentBranchQuotient.chartedSpace`, has degree one. -/
-theorem isSomewhereInjective_iff_degree_mk_eq_one (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
-    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
-    letI := chartedSpace hu hJu hne
-    IsSomewhereInjective 𝓘(ℝ, ℂ) I u ↔ degree (mk I u) = 1 :=
-  ⟨degree_mk_eq_one_of_isSomewhereInjective hu hJu hne, fun h ↦
-    isSomewhereInjective_of_mk_injective hu hJu hne (mk_injective_of_degree_mk_eq_one hu hJu hne h)⟩
-
 /-! ### The genus of the quotient -/
 
 /-- **The quotient by the coincident branches has genus at most that of the source.** For a
@@ -179,11 +98,11 @@ theorem genus_le (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
     letI := chartedSpace hu hJu hne
     haveI := isManifold hu hJu hne 1
-    haveI := t2Space ((hJu.contMDiff hu).of_le (WithTop.coe_le_coe.2 le_top)) hJu hne
+    haveI := t2Space (hJu.contMDiff_two hu) hJu hne
     genus (CoincidentBranchQuotient I u) ≤ genus S := by
   let := chartedSpace hu hJu hne
   have := isManifold hu hJu hne 1
-  have := t2Space (contMDiff_two hu hJu) hJu hne
+  have := t2Space (hJu.contMDiff_two hu) hJu hne
   have : PreconnectedSpace (CoincidentBranchQuotient I u) :=
     mk_surjective.denseRange.preconnectedSpace continuous_mk
   exact (finiteHolomorphicMap hu hJu hne).genus_le_genus
@@ -206,7 +125,7 @@ theorem nonempty_diffeomorph_onePoint_of_genus_eq_zero {S : Type} [TopologicalSp
   have : ConnectedSpace S := { toNonempty := ⟨hne.choose⟩ }
   let := chartedSpace hu hJu hne
   have := isManifold hu hJu hne 1
-  have := t2Space (contMDiff_two hu hJu) hJu hne
+  have := t2Space (hJu.contMDiff_two hu) hJu hne
   have h := genus_le hu hJu hne
   rw [hS, Nat.le_zero, ← analyticGenus_eq_genus] at h
   exact analyticGenus_eq_zero_iff_nonempty_diffeomorph_onePoint.1 h
@@ -228,20 +147,47 @@ theorem nonempty_diffeomorph_onePoint (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     Nonempty (CoincidentBranchQuotient I u ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ OnePoint ℂ) :=
   nonempty_diffeomorph_onePoint_of_genus_eq_zero hu hJu hne genus_onePoint_complex
 
+/-- The curve `v` on `S² / Γ`, read through a biholomorphism with the sphere, is smooth. -/
+private theorem contMDiff_curve_comp_symm (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J u)
+    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
+    (ψ : letI := chartedSpace hu hJu hne
+      CoincidentBranchQuotient I u ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ OnePoint ℂ) :
+    letI := chartedSpace hu hJu hne
+    ContMDiff 𝓘(ℝ, ℂ) I ∞ (curve I hu.continuous ∘ ψ.symm) := by
+  let := chartedSpace hu hJu hne
+  exact (contMDiff_curve hu hJu hne).comp (by
+    simpa only [modelWithCornersSelf_restrictScalars] using ψ.symm.contMDiff.restrictScalars ℝ)
+
+/-- The curve `v` on `S² / Γ`, read through a biholomorphism with the sphere, is
+pseudoholomorphic. -/
+private theorem isPseudoholomorphic_curve_comp_symm (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J u)
+    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
+    (ψ : letI := chartedSpace hu hJu hne
+      CoincidentBranchQuotient I u ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ OnePoint ℂ) :
+    letI := chartedSpace hu hJu hne
+    IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J (curve I hu.continuous ∘ ψ.symm) := by
+  let := chartedSpace hu hJu hne
+  have := isManifold hu hJu hne ∞
+  exact (isPseudoholomorphic_curve hu hJu hne).comp
+    (isPseudoholomorphic_ofComplexManifold_iff.2 (ψ.symm.mdifferentiable (by simp)))
+
 /-- **A pseudoholomorphic sphere covers a sphere with degree `d`.** A nonconstant `C¹`
 pseudoholomorphic map `u` of the Riemann sphere into a Hausdorff almost complex manifold factors as
 `u = v ∘ φ` through a holomorphic self-map `φ` of the sphere whose fibres are the fibres of the
 quotient map `π : S² → S² / Γ` by the closure of the coincident-branch relation of `u`, and whose
-degree is the degree `d` of `π`, with a continuous `v`. -/
+degree is the degree `d` of `π`, with a smooth pseudoholomorphic `v`. -/
 theorem exists_finiteHolomorphicMap_comp_eq (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J u)
     (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
     ∃ (φ : FiniteHolomorphicMap (OnePoint ℂ) (OnePoint ℂ)) (v : OnePoint ℂ → N),
-      Continuous v ∧ v ∘ φ = u ∧ (∀ z w, φ z = φ w ↔ mk I u z = mk I u w) ∧
+      ContMDiff 𝓘(ℝ, ℂ) I ∞ v ∧ IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J v ∧
+        v ∘ φ = u ∧ (∀ z w, φ z = φ w ↔ mk I u z = mk I u w) ∧
         (letI := chartedSpace hu hJu hne; degree φ = degree (mk I u)) := by
   let := chartedSpace hu hJu hne
   have := isManifold hu hJu hne 1
-  have := t2Space (contMDiff_two hu hJu) hJu hne
+  have := t2Space (hJu.contMDiff_two hu) hJu hne
   obtain ⟨ψ⟩ := nonempty_diffeomorph_onePoint hu hJu hne
   obtain ⟨q₁, q₂, hq⟩ := exists_mk_ne_mk (I := I) hu.continuous hne
   -- `ψ` as a finite holomorphic map, of degree one since it is injective.
@@ -251,7 +197,8 @@ theorem exists_finiteHolomorphicMap_comp_eq (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u
   have hΨinj : Injective Ψ := by simpa [Ψ] using ψ.toEquiv.injective
   have hΨ : degree Ψ = 1 := (degree_eq_one_iff_injective Ψ).2 hΨinj
   refine ⟨Ψ.comp (finiteHolomorphicMap hu hJu hne), curve I hu.continuous ∘ ψ.symm,
-    (continuous_curve hu.continuous).comp ψ.symm.continuous, ?_, fun z w ↦ ?_, ?_⟩
+    contMDiff_curve_comp_symm hu hJu hne ψ, isPseudoholomorphic_curve_comp_symm hu hJu hne ψ, ?_,
+    fun z w ↦ ?_, ?_⟩
   · ext z
     simp [Ψ, curve_mk]
   · simp [Ψ]
@@ -269,7 +216,7 @@ theorem isSimpleSphere_iff_degree_mk_eq_one (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u
     letI := chartedSpace hu hJu hne
     IsSimpleSphere u ↔ degree (mk I u) = 1 := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · obtain ⟨φ, v, -, hvφ, -, hφ⟩ := exists_finiteHolomorphicMap_comp_eq hu hJu hne
+  · obtain ⟨φ, v, -, -, hvφ, -, hφ⟩ := exists_finiteHolomorphicMap_comp_eq hu hJu hne
     exact hφ ▸ h.degree_eq_one φ v hvφ.symm
   · exact ((isSomewhereInjective_iff_degree_mk_eq_one hu hJu hne).2 h).isSimpleSphere hu
 
@@ -286,56 +233,10 @@ variable {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace N] [ChartedSpace H N] [IsManifold I ∞ N] [T2Space N]
   {J : SmoothAlmostComplexStructure I N} {u : OnePoint ℂ → N}
 
-omit [T2Space N] in
-/-- **A factor through the coincident-branch classes is simple.** Let `u = v ∘ φ` for a finite
-holomorphic map `φ` of the sphere whose fibres contain the coincident branches of `u` off `B`. If
-`v = w ∘ χ` for a finite holomorphic map `χ` of the sphere, a generic fibre of `χ ∘ φ` lies in a
-fibre of `φ`, so `deg χ · deg φ ≤ deg φ` and `deg χ = 1`. -/
-private theorem isSimpleSphere_of_eq_comp (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
-    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J u)
-    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) {φ : FiniteHolomorphicMap (OnePoint ℂ) (OnePoint ℂ)}
-    {v : OnePoint ℂ → N} (huv : u = v ∘ φ)
-    (hφ : ∀ z ∉ criticalValuePreimage I u, ∀ ζ, GermFactorsThrough u z u ζ → φ z = φ ζ) :
-    IsSimpleSphere v where
-  nonconstant := by
-    obtain ⟨x₁, x₂, h⟩ := hne
-    exact ⟨φ x₁, φ x₂, by simpa [huv] using h⟩
-  degree_eq_one χ w hvw := by
-    set F := χ.comp φ
-    have huF : u = w ∘ F := by rw [huv, hvw, FiniteHolomorphicMap.coe_comp, comp_assoc]
-    -- A value `y` of `F` off the branch values of `F` and off `F(B)`.
-    have hfin : (F.branchValues ∪ F '' criticalValuePreimage I u).Finite :=
-      F.finite_branchValues.union ((finite_criticalValuePreimage hu hJu hne).image F)
-    obtain ⟨y, hy⟩ := hfin.infinite_compl.nonempty
-    rw [mem_compl_iff, mem_union, not_or] at hy
-    obtain ⟨z₀, rfl⟩ := F.surjective y
-    have hunr := (F.notMem_branchValues_iff (F z₀)).1 hy.1
-    -- The fibre of `F` through `z₀` lies in the fibre of `φ` through `z₀`: at its points, which
-    -- are unramified for `F`, the branches of `u = w ∘ F` coincide.
-    have hsub : F ⁻¹' {F z₀} ⊆ φ ⁻¹' {φ z₀} := fun z hz ↦ by
-      rw [mem_preimage, mem_singleton_iff] at hz ⊢
-      refine hφ z (fun hB ↦ hy.2 ⟨z, hB, hz⟩) z₀ ?_
-      rw [huF]
-      refine (germFactorsThrough_comp_iff (.of_forall fun x ↦ F.holomorphic x)
-        (.of_forall fun x ↦ F.holomorphic x) (hunr z₀ rfl) (hunr z hz)).2 ?_
-      rw [hz]
-      exact .refl w _
-    have hF : (F ⁻¹' {F z₀}).ncard = degree F := by
-      rw [Set.ncard_eq_toFinset_card _ (F.finite_fiber _)]
-      exact (F.card_fiber_eq_degree_iff _).2 hy.1
-    have hφle : (φ ⁻¹' {φ z₀}).ncard ≤ degree φ := by
-      rw [Set.ncard_eq_toFinset_card _ (φ.finite_fiber _)]
-      exact φ.card_fiber_le_degree _
-    have hle := (Set.ncard_le_ncard hsub (φ.finite_fiber _)).trans hφle
-    rw [hF, degree_comp] at hle
-    have := degree_pos χ
-    have := degree_pos φ
-    nlinarith
-
 /-- **A pseudoholomorphic sphere factors through a simple sphere.** Let `u` be a nonconstant `C¹`
 pseudoholomorphic map from the Riemann sphere into a Hausdorff almost complex manifold, with the
 preimage `B = u⁻¹(u(Crit u))` of its critical values. Then `u = v ∘ φ` for a finite holomorphic
-map `φ` of the sphere to itself and a continuous simple sphere `v`, where
+map `φ` of the sphere to itself and a smooth pseudoholomorphic simple sphere `v`, where
 
 * two points have the same image under `φ` exactly when they are related by the closure `Γ` of the
   coincident-branch relation of `u`;
@@ -350,13 +251,14 @@ theorem exists_finiteHolomorphicMap_eq_comp_and_isSimpleSphere (hu : ContMDiff �
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J u)
     (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
     ∃ (φ : FiniteHolomorphicMap (OnePoint ℂ) (OnePoint ℂ)) (v : OnePoint ℂ → N),
-      u = v ∘ φ ∧ Continuous v ∧ IsSimpleSphere v ∧
+      u = v ∘ φ ∧ ContMDiff 𝓘(ℝ, ℂ) I ∞ v ∧
+      IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J v ∧ IsSimpleSphere v ∧
       (∀ z ζ, φ z = φ ζ ↔ (z, ζ) ∈ coincidentBranchClosure I u) ∧
       (∀ z, localMultiplicity φ z = coincidentBranchMultiplicity I u z) ∧
       ∀ z ∉ criticalValuePreimage I u, degree φ = {ζ | GermFactorsThrough u z u ζ}.ncard := by
   let := chartedSpace hu hJu hne
   have := isManifold hu hJu hne 1
-  have := t2Space (contMDiff_two hu hJu) hJu hne
+  have := t2Space (hJu.contMDiff_two hu) hJu hne
   obtain ⟨ψ⟩ := nonempty_diffeomorph_onePoint hu hJu hne
   let π := finiteHolomorphicMap hu hJu hne
   have hπ : ⇑π = mk I u := coe_finiteHolomorphicMap hu hJu hne
@@ -368,13 +270,16 @@ theorem exists_finiteHolomorphicMap_eq_comp_and_isSimpleSphere (hu : ContMDiff �
     rw [FiniteHolomorphicMap.coe_comp, comp_apply, Diffeomorph.coe_toFiniteHolomorphicMap, hπ]
   have hfib (z ζ : OnePoint ℂ) : φ z = φ ζ ↔ (z, ζ) ∈ coincidentBranchClosure I u := by
     rw [hφ, hφ]
-    exact ψ.injective.eq_iff.trans (mk_eq_mk_iff (contMDiff_two hu hJu) hJu hne)
+    exact ψ.injective.eq_iff.trans (mk_eq_mk_iff (hJu.contMDiff_two hu) hJu hne)
   let v := curve I hu.continuous ∘ ψ.symm
   have huv : u = v ∘ φ := funext fun z ↦ by
     simp only [v, comp_apply, hφ, Diffeomorph.symm_apply_apply, curve_mk]
-  refine ⟨φ, v, huv, (continuous_curve _).comp ψ.symm.continuous,
-    isSimpleSphere_of_eq_comp hu hJu hne huv fun z hz ζ hzζ ↦ (hfib z ζ).2
-      (mem_coincidentBranchClosure_of_germFactorsThrough hz hzζ), hfib, fun z ↦ ?_, fun z hz ↦ ?_⟩
+  refine ⟨φ, v, huv, contMDiff_curve_comp_symm hu hJu hne ψ,
+    isPseudoholomorphic_curve_comp_symm hu hJu hne ψ,
+    (ψ.symm.isSomewhereInjective_comp_biholomorph_iff.2
+      (isSomewhereInjective_curve hu hJu hne)).isSimpleSphere
+      ((contMDiff_curve_comp_symm hu hJu hne ψ).of_le (WithTop.coe_le_coe.2 le_top)), hfib,
+    fun z ↦ ?_, fun z hz ↦ ?_⟩
   · rw [localMultiplicity_comp, Diffeomorph.coe_toFiniteHolomorphicMap,
       ψ.localMultiplicity_eq_one (by simp), one_mul, hπ]
     exact localMultiplicity_mk hu hJu hne z
@@ -401,7 +306,7 @@ theorem isSimpleSphere_iff_forall_germFactorsThrough_imp_eq (hu : ContMDiff 𝓘
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J u) :
     IsSimpleSphere u ↔ ∀ z ζ, GermFactorsThrough u z u ζ → ζ = z :=
   (isSimpleSphere_iff_isSomewhereInjective hu hJu).trans
-    (isSomewhereInjective_iff_forall_germFactorsThrough_imp_eq (contMDiff_two hu hJu) hJu)
+    (isSomewhereInjective_iff_forall_germFactorsThrough_imp_eq (hJu.contMDiff_two hu) hJu)
 
 /-- **A simple sphere has countably many noninjective points.** For a simple `C¹`
 pseudoholomorphic map `u` from the Riemann sphere into a Hausdorff almost complex manifold, the
@@ -411,7 +316,7 @@ theorem IsSimpleSphere.countable_setOf_not_isInjectivePoint (h : IsSimpleSphere 
     (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
     (hJu : IsPseudoholomorphic (ofComplexManifold ℂ (OnePoint ℂ)) J u) :
     {z | ¬IsInjectivePoint 𝓘(ℝ, ℂ) I u z}.Countable :=
-  TauCeti.countable_setOf_not_isInjectivePoint (contMDiff_two hu hJu) hJu
+  TauCeti.countable_setOf_not_isInjectivePoint (hJu.contMDiff_two hu) hJu
     ((isSimpleSphere_iff_forall_germFactorsThrough_imp_eq hu hJu).1 h)
 
 end TauCeti

@@ -50,6 +50,8 @@ is why the attachment data are part of the record.
 * `TauCeti.SurfaceType`: orientable surfaces of a given genus and nonorientable surfaces with a
   given number of crosscaps, with their closed Euler characteristic and the admissibility
   condition of even positive crosscap number.
+* `TauCeti.SurfaceType.handles`: the number of handles, `g` for an orientable surface of genus `g`
+  and `k / 2` for a nonorientable surface with `k` crosscaps.
 * `TauCeti.NilPreFoam C`: unoriented nilvalent prefoams bounding the circles `C`.
 * `TauCeti.NilPreFoam.eulerChar`: the Euler characteristic of a component.
 * `TauCeti.NilPreFoam.Iso`: isomorphisms fixing the boundary circles.
@@ -140,6 +142,36 @@ theorem IsAdmissible.even_eulerChar {s : SurfaceType} (h : s.IsAdmissible) :
   | nonorientable k =>
     obtain ⟨⟨m, rfl⟩, -⟩ := (isAdmissible_nonorientable_iff k).mp h
     exact ⟨1 - m, by rw [eulerChar_nonorientable]; push_cast; ring⟩
+
+/-- The number of handles of a closed surface type: the genus `g` of an orientable surface, and
+half the crosscap number `k` of a nonorientable one. For an admissible type the Euler
+characteristic is `2 - 2 * handles` (`TauCeti.SurfaceType.IsAdmissible.eulerChar_eq`). -/
+def handles : SurfaceType → ℕ
+  | orientable g => g
+  | nonorientable k => k / 2
+
+@[simp] theorem handles_orientable (g : ℕ) : (orientable g).handles = g := (rfl)
+
+@[simp] theorem handles_nonorientable (k : ℕ) : (nonorientable k).handles = k / 2 := (rfl)
+
+/-- An admissible surface type with `n` handles has Euler characteristic `2 - 2n`. -/
+theorem IsAdmissible.eulerChar_eq {s : SurfaceType} (hs : s.IsAdmissible) :
+    s.eulerChar = 2 - 2 * s.handles := by
+  cases s with
+  | orientable g => simp
+  | nonorientable k =>
+    obtain ⟨⟨m, rfl⟩, -⟩ := (isAdmissible_nonorientable_iff _).mp hs
+    simp only [eulerChar_nonorientable, handles_nonorientable, ← two_mul,
+      Nat.mul_div_cancel_left m two_pos]
+    push_cast
+    ring
+
+/-- Admissible surface types with the same Euler characteristic have the same number of
+handles. -/
+theorem IsAdmissible.handles_eq_of_eulerChar_eq {s t : SurfaceType} (hs : s.IsAdmissible)
+    (ht : t.IsAdmissible) (h : s.eulerChar = t.eulerChar) : s.handles = t.handles := by
+  rw [hs.eulerChar_eq, ht.eulerChar_eq] at h
+  omega
 
 /-- A surface type is admissible exactly when its Euler characteristic is even, apart from the
 type with no crosscaps, which is not a nonorientable surface. -/
@@ -250,6 +282,12 @@ noncomputable def eulerChar (K : F.Component) : ℤ :=
 
 theorem eulerChar_def (K : F.Component) :
     F.eulerChar K = (F.surface K).eulerChar - Nat.card {c // F.component c = K} := (rfl)
+
+/-- On a closed prefoam the Euler characteristic of a component is that of its surface type. -/
+@[simp]
+theorem eulerChar_eq_surface_eulerChar [IsEmpty C] (F : NilPreFoam C) (K : F.Component) :
+    F.eulerChar K = (F.surface K).eulerChar := by
+  simp [eulerChar_def]
 
 /-- The Euler characteristic of each component minus its number of boundary circles is even. -/
 theorem even_eulerChar_sub_card_boundary (K : F.Component) :
@@ -485,10 +523,6 @@ abbrev torus : NilPreFoam PEmpty.{u + 1} := closed (.orientable 1) (by simp)
 /-- The Klein bottle: the closed nonorientable surface with two crosscaps. -/
 abbrev kleinBottle : NilPreFoam PEmpty.{u + 1} :=
   closed (.nonorientable 2) ((SurfaceType.isAdmissible_nonorientable_iff 2).mpr ⟨even_two, two_pos⟩)
-
-@[simp] theorem eulerChar_closed (s : SurfaceType) (hs : s.IsAdmissible)
-    (K : (closed.{u} s hs).Component) : (closed s hs).eulerChar K = s.eulerChar := by
-  simp [eulerChar_def]
 
 theorem eulerChar_torus (K : torus.{u}.Component) : torus.eulerChar K = 0 := by
   simp

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Wave.Classical
+public import TauCeti.Analysis.PDE.Wave.Classical.Basic
 public import TauCeti.Analysis.PDE.Wave.DAlembert.Basic
 import TauCeti.Analysis.Normed.Group.Real
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional

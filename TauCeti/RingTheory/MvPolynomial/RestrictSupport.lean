@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.RingTheory.Polynomial.Basic
+public import Mathlib.RingTheory.Ideal.Colon
 
 /-!
 # Polynomials with restricted support
@@ -42,6 +43,16 @@ with the native degree spaces.
 * `MvPolynomial.uniqueAlgEquiv_mem_degreeLT_iff`, `MvPolynomial.map_restrictSupport_uniqueAlgEquiv`:
   in one variable, the box `{μ | μ default < N}` corresponds to `Polynomial.degreeLT R N` under
   `MvPolynomial.uniqueAlgEquiv`.
+* `MvPolynomial.X_mem_colon_restrictSupportIdeal`: if `i ∈ s` and `d i ≤ 1`, then `X i` multiplies
+  `∏_{j ∈ s} X j` into the ideal spanned by the monomials not dividing `X^d`.
+
+## Provenance
+
+`MvPolynomial.X_mem_colon_restrictSupportIdeal` follows `New.Selmer.X_mem_colon_nonDivisorIdeal`
+in grh-lean (https://github.com/lsernau/grh-lean, at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`src/New/Congruences/FirstOrder/FittingBlock.lean`, generalized from the monomial `∏_j X_j` to
+any exponent `d` with `d i ≤ 1`.
 -/
 
 public section
@@ -182,6 +193,24 @@ theorem mem_restrictSupport_of_degreeOf_lt {n : σ} {d : ℕ} {F : MvPolynomial 
     (hF : F.degreeOf n < d) : F ∈ restrictSupport R {μ : σ →₀ ℕ | μ n < d} :=
   (mem_restrictSupport_iff (R := R)).mpr fun μ hμ ↦
     (degreeOf_lt_iff ((Nat.zero_le _).trans_lt hF)).mp hF μ hμ
+
+/-- If `i ∈ s` and `d i ≤ 1`, then `X i` multiplies `∏_{j ∈ s} X j` into the ideal spanned by the
+monomials that do not divide `X^d`: the product is a monomial in which `X i` occurs twice. -/
+theorem X_mem_colon_restrictSupportIdeal {d : σ →₀ ℕ} {s : Finset σ} {i : σ} (hi : i ∈ s)
+    (hd : d i ≤ 1) :
+    (X i : MvPolynomial σ R) ∈
+      (restrictSupportIdeal R (Set.Iic d)ᶜ (IsLowerSet.Iic d).compl).colon {∏ j ∈ s, X j} := by
+  classical
+  set d' : σ →₀ ℕ := Finsupp.single i 1 + ∑ j ∈ s, Finsupp.single j 1
+  have hmon : X i * ∏ j ∈ s, X j = monomial d' (1 : R) := by
+    simp only [d', X, ← monomial_sum_one, monomial_mul_monomial, one_mul]
+  have hd' : ¬d' ≤ d := fun h ↦ by
+    have h := h i
+    simp [d', hi, Finsupp.single_apply] at h
+    omega
+  rw [Submodule.mem_colon_singleton, smul_eq_mul, hmon]
+  intro e he
+  rwa [Finset.mem_singleton.1 (support_monomial_subset he)]
 
 /-! ### Examples -/
 

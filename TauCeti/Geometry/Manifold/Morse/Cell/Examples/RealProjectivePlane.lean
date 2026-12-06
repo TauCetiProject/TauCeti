@@ -390,7 +390,7 @@ theorem morseCellMap_projectivePlaneTopChartReflect (w : EuclideanSpace ℝ (Fin
 abbrev projectivePlaneAttachingMap (hε : 0 ≤ ε) (hε1 : ε < 1) :
     TopCat.diskBoundary.{0} 2 ⟶ TopCat.of {y | projectiveMomentFunction ℝ ![0, 1, 2] y ≤ 2 - ε} :=
   projectivePlaneTopChart.morseAttachingMap le_rfl hε
-    (closedBall_subset_projectivePlaneTopChart_target hε1)
+    (inter_subset_left.trans (closedBall_subset_projectivePlaneTopChart_target hε1))
     (fun _ ↦ projectiveMomentFunction_eq_of_mem_projectivePlaneTopChart_source)
 
 /-- The attaching map `α₋ : ∂D² → {f ≤ 2 - ε}` of the cell of the maximum in the reflected chart,
@@ -398,7 +398,7 @@ abbrev projectivePlaneAttachingMap (hε : 0 ≤ ε) (hε1 : ε < 1) :
 abbrev projectivePlaneAttachingMapReflect (hε : 0 ≤ ε) (hε1 : ε < 1) :
     TopCat.diskBoundary.{0} 2 ⟶ TopCat.of {y | projectiveMomentFunction ℝ ![0, 1, 2] y ≤ 2 - ε} :=
   projectivePlaneTopChartReflect.morseAttachingMap le_rfl hε
-    (closedBall_subset_projectivePlaneTopChartReflect_target hε1)
+    (inter_subset_left.trans (closedBall_subset_projectivePlaneTopChartReflect_target hε1))
     (fun _ ↦ projectiveMomentFunction_eq_of_mem_projectivePlaneTopChartReflect_source)
 
 /-- The attaching map `∂D² → {f ≤ 2 - ε}` of the top chart is `w ↦ ψ⁻¹(√ε • w)`. -/
@@ -434,11 +434,11 @@ open CategoryTheory in
 reflection: `χ₋ = χ₊ ∘ r` on `D²`. -/
 theorem morseCharacteristicMap_projectivePlaneTopChartReflect (hε : 0 ≤ ε) (hε1 : ε < 1) :
     projectivePlaneTopChartReflect.morseCharacteristicMap le_rfl hε
-        (closedBall_subset_projectivePlaneTopChartReflect_target hε1)
+        (inter_subset_left.trans (closedBall_subset_projectivePlaneTopChartReflect_target hε1))
         (fun _ ↦ projectiveMomentFunction_eq_of_mem_projectivePlaneTopChartReflect_source) =
       (ℝ ∙ EuclideanSpace.single 1 (1 : ℝ)).reflection.diskIso.hom ≫
         projectivePlaneTopChart.morseCharacteristicMap le_rfl hε
-          (closedBall_subset_projectivePlaneTopChart_target hε1)
+          (inter_subset_left.trans (closedBall_subset_projectivePlaneTopChart_target hε1))
           (fun _ ↦ projectiveMomentFunction_eq_of_mem_projectivePlaneTopChart_source) := by
   ext w
   rw [ConcreteCategory.comp_apply, OpenPartialHomeomorph.coe_morseCharacteristicMap_apply,
@@ -454,41 +454,51 @@ comparisons into `{f ≤ 2 + ε}`. -/
 theorem exists_iso_morseCellAttachment_projectivePlaneTopChartReflect_projectivePlaneTopChart
     (hε : 0 ≤ ε) (hε1 : ε < 1) :
     ∃ Φ : morseCellAttachment (fun _ : Unit ↦ projectivePlaneTopChartReflect) (fun _ ↦ 2)
-        (fun _ ↦ le_rfl) hε (fun _ ↦ closedBall_subset_projectivePlaneTopChartReflect_target hε1)
+        (fun _ ↦ le_rfl) hε (fun _ ↦ inter_subset_left.trans
+          (closedBall_subset_projectivePlaneTopChartReflect_target hε1))
         (fun _ _ ↦ projectiveMomentFunction_eq_of_mem_projectivePlaneTopChartReflect_source) ≅
       morseCellAttachment (fun _ : Unit ↦ projectivePlaneTopChart) (fun _ ↦ 2)
-        (fun _ ↦ le_rfl) hε (fun _ ↦ closedBall_subset_projectivePlaneTopChart_target hε1)
+        (fun _ ↦ le_rfl) hε (fun _ ↦ inter_subset_left.trans
+          (closedBall_subset_projectivePlaneTopChart_target hε1))
         (fun _ _ ↦ projectiveMomentFunction_eq_of_mem_projectivePlaneTopChart_source),
       morseCellAttachmentIncl (fun _ : Unit ↦ projectivePlaneTopChartReflect) (fun _ ↦ 2)
           (fun _ ↦ le_rfl) hε
-          (fun _ ↦ closedBall_subset_projectivePlaneTopChartReflect_target hε1)
+          (fun _ ↦ inter_subset_left.trans
+            (closedBall_subset_projectivePlaneTopChartReflect_target hε1))
           (fun _ _ ↦ projectiveMomentFunction_eq_of_mem_projectivePlaneTopChartReflect_source) ≫
           Φ.hom =
         morseCellAttachmentIncl (fun _ : Unit ↦ projectivePlaneTopChart) (fun _ ↦ 2)
-          (fun _ ↦ le_rfl) hε (fun _ ↦ closedBall_subset_projectivePlaneTopChart_target hε1)
+          (fun _ ↦ le_rfl) hε (fun _ ↦ inter_subset_left.trans
+            (closedBall_subset_projectivePlaneTopChart_target hε1))
           (fun _ _ ↦ projectiveMomentFunction_eq_of_mem_projectivePlaneTopChart_source) ∧
       morseCellAttachmentCell (fun _ : Unit ↦ projectivePlaneTopChartReflect) (fun _ ↦ 2)
           (fun _ ↦ le_rfl) hε
-          (fun _ ↦ closedBall_subset_projectivePlaneTopChartReflect_target hε1)
+          (fun _ ↦ inter_subset_left.trans
+            (closedBall_subset_projectivePlaneTopChartReflect_target hε1))
           (fun _ _ ↦ projectiveMomentFunction_eq_of_mem_projectivePlaneTopChartReflect_source) () ≫
           Φ.hom =
         (ℝ ∙ EuclideanSpace.single 1 (1 : ℝ)).reflection.diskIso.hom ≫
           morseCellAttachmentCell (fun _ : Unit ↦ projectivePlaneTopChart) (fun _ ↦ 2)
-            (fun _ ↦ le_rfl) hε (fun _ ↦ closedBall_subset_projectivePlaneTopChart_target hε1)
+            (fun _ ↦ le_rfl) hε (fun _ ↦ inter_subset_left.trans
+              (closedBall_subset_projectivePlaneTopChart_target hε1))
             (fun _ _ ↦ projectiveMomentFunction_eq_of_mem_projectivePlaneTopChart_source) () ∧
       Φ.hom ≫ morseCellComparison (fun _ : Unit ↦ projectivePlaneTopChart) (fun _ ↦ 2)
-          (fun _ ↦ le_rfl) hε (fun _ ↦ closedBall_subset_projectivePlaneTopChart_target hε1)
+          (fun _ ↦ le_rfl) hε (fun _ ↦ inter_subset_left.trans
+            (closedBall_subset_projectivePlaneTopChart_target hε1))
           (fun _ _ ↦ projectiveMomentFunction_eq_of_mem_projectivePlaneTopChart_source) =
         morseCellComparison (fun _ : Unit ↦ projectivePlaneTopChartReflect) (fun _ ↦ 2)
           (fun _ ↦ le_rfl) hε
-          (fun _ ↦ closedBall_subset_projectivePlaneTopChartReflect_target hε1)
+          (fun _ ↦ inter_subset_left.trans
+            (closedBall_subset_projectivePlaneTopChartReflect_target hε1))
           (fun _ _ ↦ projectiveMomentFunction_eq_of_mem_projectivePlaneTopChartReflect_source) := by
   set r : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 2) :=
     (ℝ ∙ EuclideanSpace.single 1 (1 : ℝ)).reflection
   refine ⟨morseCellAttachmentIso (fun _ : Unit ↦ projectivePlaneTopChart)
     (fun _ : Unit ↦ projectivePlaneTopChartReflect) (fun _ ↦ 2) (fun _ ↦ le_rfl) hε
-    (fun _ ↦ closedBall_subset_projectivePlaneTopChart_target hε1)
-    (fun _ ↦ closedBall_subset_projectivePlaneTopChartReflect_target hε1)
+    (fun _ ↦ inter_subset_left.trans
+      (closedBall_subset_projectivePlaneTopChart_target hε1))
+    (fun _ ↦ inter_subset_left.trans
+      (closedBall_subset_projectivePlaneTopChartReflect_target hε1))
     (fun _ _ ↦ projectiveMomentFunction_eq_of_mem_projectivePlaneTopChart_source)
     (fun _ _ ↦ projectiveMomentFunction_eq_of_mem_projectivePlaneTopChartReflect_source)
     (fun _ ↦ r.diskIso) (fun _ ↦ r.diskBoundaryIso)

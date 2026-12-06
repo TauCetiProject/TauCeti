@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.DifferentialSymbol
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Basic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Evaluation
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Homogeneous
 import TauCeti.Analysis.Pseudodifferential.Symbol.Differential

@@ -183,12 +183,8 @@ theorem lieSubalgebra_normalizerHopfIdeal_eq_centralizerHopfIdeal
   have hN := normalizerHopfIdeal_le_centralizerHopfIdeal π hπ
   apply le_antisymm
   · rw [← HopfIdeal.lieSubalgebra_identityComponent (normalizerHopfIdeal π hπ)]
-    intro d hd
-    rw [HopfIdeal.mem_lieSubalgebra_iff] at hd ⊢
-    exact fun x hx ↦ hd x (hC hx)
-  · intro d hd
-    rw [HopfIdeal.mem_lieSubalgebra_iff] at hd ⊢
-    exact fun x hx ↦ hd x (hN hx)
+    exact HopfIdeal.lieSubalgebra_antitone hC
+  · exact HopfIdeal.lieSubalgebra_antitone hN
 
 end ClosedSubgroup
 

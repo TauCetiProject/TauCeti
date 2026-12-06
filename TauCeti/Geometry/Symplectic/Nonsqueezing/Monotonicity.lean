@@ -15,6 +15,7 @@ import Mathlib.Analysis.Complex.Liouville
 import TauCeti.Analysis.Complex.RiemannSurface.MappingDegree
 import TauCeti.Geometry.Manifold.Degree.Global
 import TauCeti.Geometry.Symplectic.Manifold.CurvePairing
+import TauCeti.Geometry.Symplectic.Manifold.Energy.Sphere
 import TauCeti.Analysis.Complex.AreaMonotonicity
 import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
@@ -37,7 +38,8 @@ This file proves that every smooth `J`-holomorphic sphere `u : OnePoint ℂ → 
 is taken over the Riemann sphere with the orientation of its complex structure.
 
 The proof reads `u` in the affine coordinate `ℂ ⊆ OnePoint ℂ`, where the area is the planar
-integral of the density `σ(∂ₓu, ∂ᵧu)` (`OnePoint.integralTopForm_eq_integral_apply_coe`).
+integral of the density `σ(∂ₓu, ∂ᵧu)`
+(`TauCeti.SmoothTwoForm.integralTopForm_mpullback_eq_integral_eval₂`).
 
 * **Outside the ball.** The density is nonnegative everywhere, since `∂ᵧu = J ∂ₓu` and `σ` tames
   `J`.
@@ -206,18 +208,12 @@ private theorem integrable_areaDensity_and_integralTopForm_eq (hu : ContMDiff �
       integralTopForm ((complexManifoldOrientation ℂ (OnePoint ℂ)).reindex
         (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
         (SmoothForm.mpullback u hu σ).val = ∫ z, areaDensity σ J u z := by
-  have hDeq : (fun z : ℂ ↦ (SmoothForm.mpullback u hu σ).val (z : OnePoint ℂ)
-      ![(1 : ℂ), Complex.I]) = areaDensity σ J u := by
-    funext z
-    simp only [areaDensity, SmoothForm.coe_mpullback, mpullback_apply,
-      SmoothBundleForm.eval₂_apply, ← mfderiv_apply_I_eq hhol z]
-    congr 1
-    funext i
-    fin_cases i <;> simp
-  have hi : IntegrableTopForm (SmoothForm.mpullback u hu σ).val :=
-    (SmoothForm.mpullback u hu σ).isSmoothForm.integrableTopForm
-      (isCompact_univ.of_isClosed_subset (isClosed_tsupport _) (subset_univ _)) Complex.basisOneI
-  exact hDeq ▸ ⟨OnePoint.integrable_apply_coe hi, OnePoint.integralTopForm_eq_integral_apply_coe hi⟩
+  have hD : (fun z : ℂ ↦ σ.eval₂ (u z) (mfderiv 𝓘(ℝ, ℂ) I u z (1 : ℂ))
+      (mfderiv 𝓘(ℝ, ℂ) I u z (Complex.I : ℂ))) = areaDensity σ J u :=
+    funext fun z ↦ by rw [areaDensity, mfderiv_apply_I_eq hhol z]
+  rw [SmoothForm.coe_mpullback, ← hD]
+  exact ⟨SmoothTwoForm.integrable_eval₂_mfderiv_coe hu,
+    SmoothTwoForm.integralTopForm_mpullback_eq_integral_eval₂ hu⟩
 
 omit [IsManifold I ∞ M] in
 /-- If `u ∞` lies outside `φ(B(c, r))`, the points of `ℂ` mapped into the image under `φ` of the

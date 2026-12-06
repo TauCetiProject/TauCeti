@@ -327,7 +327,7 @@ def mpullback (f : M → M') (hf : ContMDiff I I' ∞ f) :
     SmoothForm I' M' F k →ₗ[ℝ] SmoothForm I M F k where
   toFun φ := ⟨TauCeti.mpullback (F := F) I I' f φ.val,
     mem_smoothBundleForms.mpr (φ.isSmoothBundleForm.mpullback hf (by simp))⟩
-  map_add' φ ψ := Subtype.ext (TauCeti.mpullback_add (F := F) f φ.val ψ.val)
+  map_add' φ ψ := Subtype.ext (map_add (TauCeti.mpullback (F := F) I I' f) φ.val ψ.val)
   map_smul' c φ := Subtype.ext (TauCeti.mpullback_smul (F := F) f c φ.val)
 
 /-- The underlying rough form of smooth pullback is rough pullback. -/
@@ -480,6 +480,12 @@ theorem mpullback_id :
   ext φ : 1
   apply Subtype.ext
   simp only [coe_mpullback, LinearMap.id_apply, TauCeti.mpullback_id]
+
+/-- Pullback by the identity diffeomorphism leaves every form unchanged. -/
+theorem mpullback_refl (φ : SmoothForm I M F k) :
+    mpullback (Diffeomorph.refl I M ∞) (Diffeomorph.refl I M ∞).contMDiff φ = φ :=
+  -- The identity diffeomorphism is the identity map, whose pullback is the identity.
+  LinearMap.congr_fun mpullback_id φ
 
 variable {E'' H'' M'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
   [TopologicalSpace H''] [TopologicalSpace M''] [ChartedSpace H'' M'']

@@ -13,6 +13,7 @@ public import TauCeti.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.Normed.Module.Dual.Adjoint
 public import TauCeti.LinearAlgebra.Determinant.Dual
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
+import TauCeti.Analysis.LocallyConvex.Transpose
 
 /-!
 # The transpose of a Fredholm operator

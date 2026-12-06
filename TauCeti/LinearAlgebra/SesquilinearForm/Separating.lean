@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.AddChar
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
@@ -34,8 +36,13 @@ a sesquilinear map separates on the left exactly when it is injective in its lef
 * `LinearMap.SeparatingLeft.exists_apply_eq_and_apply_eq_of_linearIndependent`: through a
   left-separating form, the pairings with two linearly independent vectors can be prescribed
   independently.
+* `LinearMap.SeparatingLeft.eq_zero_of_forall_addChar_apply_eq_one`: through a left-separating
+  form over a field and a nontrivial additive character `ψ`, the characters `u ↦ ψ (B u w)`
+  separate the vectors of `V`.
 * `LinearMap.eq_sum_dualBasis`: for an involution `σ` and a form separating in its first
   variable, every vector expands in a dual basis of a finite basis.
+* `LinearMap.separatingLeft_of_isUnit_toMatrix₂`: for an injective `σ`, a form semilinear for `σ`
+  in its first variable with an invertible Gram matrix is left-separating.
 -/
 
 public section
@@ -134,6 +141,18 @@ theorem SeparatingLeft.exists_apply_eq_and_apply_eq_of_linearIndependent {K V W 
   obtain ⟨w, hw⟩ := LinearMap.range_eq_top.mp hφ (a, b)
   exact ⟨w, congrArg Prod.fst hw, congrArg Prod.snd hw⟩
 
+/-- **Characters of a left-separating pairing separate vectors.** Over a field, let `B` pair `V`
+with `W` and separate the vectors of `V`, and let `ψ` be a nontrivial additive character of `K`.
+A vector `u` with `ψ (B u w) = 1` for every `w` is zero: otherwise `B u` is onto `K`, so it takes a
+value at which `ψ` is not `1`. -/
+theorem SeparatingLeft.eq_zero_of_forall_addChar_apply_eq_one {K V W M : Type*} [Field K]
+    [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W] [Monoid M]
+    {B : V →ₗ[K] W →ₗ[K] K} (hB : B.SeparatingLeft) {ψ : AddChar K M} (hψ : ψ ≠ 1) {u : V}
+    (hu : ∀ w, ψ (B u w) = 1) : u = 0 := by
+  refine hB u fun w ↦ by_contra fun hw ↦ hψ ?_
+  ext a
+  simpa [div_mul_cancel₀ a hw] using hu ((a / B u w) • w)
+
 section DualBasis
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {σ : K →+* K}
@@ -154,5 +173,23 @@ theorem eq_sum_dualBasis (hσ₂ : ∀ a, σ (σ a) = a) (hB : B.SeparatingLeft)
   rw [this, LinearMap.zero_apply]
 
 end DualBasis
+
+open Matrix in
+/-- **A form with an invertible Gram matrix is left-separating**, for a form semilinear in its
+first variable for an injective `σ`: the conjugated coordinates of a vector orthogonal to
+everything lie in the left kernel of the Gram matrix. Injectivity is needed: for the endomorphism
+`σ : X ↦ 0` of `k[X]`, the form `σ x * y` on `k[X]` has Gram matrix `(1)` but pairs `X` to
+zero. -/
+theorem separatingLeft_of_isUnit_toMatrix₂ {R M ι : Type*} [CommRing R] [AddCommGroup M]
+    [Module R M] [Fintype ι] [DecidableEq ι] {σ : R →+* R} (hσ : Function.Injective σ)
+    {B : M →ₛₗ[σ] M →ₗ[R] R} (b : Module.Basis ι R M) (hB : IsUnit (toMatrix₂ b b B)) :
+    B.SeparatingLeft := by
+  intro u hu
+  have hvec : (σ ∘ b.equivFun u) ᵥ* toMatrix₂ b b B = 0 := by
+    ext j
+    have h := dotProduct_toMatrix₂_mulVec b b B (b.equivFun u) (Pi.single j 1)
+    simpa [hu, vecMul_apply] using h
+  have hzero := vecMul_injective_of_isUnit hB (hvec.trans (zero_vecMul _).symm)
+  exact b.repr.injective (Finsupp.ext fun i ↦ hσ (by simpa using congrFun hzero i))
 
 end LinearMap

@@ -25,10 +25,9 @@ linear form `tr ∘ H¹(φ)` on `H¹(X, F)`. This is the additive map
 
 For a line bundle `L` the map is bijective (`InvertibleSheaf.bijective_residueTraceDualityHom`):
 for every linear form `ℓ` on `H¹(X, L)` there is exactly one `φ : L ⟶ Ω_{X/k}` with
-`tr ∘ H¹(φ) = ℓ`. This is Serre duality for line bundles in its normalized form. Informally, through
-`Hom(L, Ω_{X/k}) = H⁰(X, Ω_{X/k} ⊗ L⁻¹)` this is the classical statement that the cup product
-followed by the trace is a perfect pairing; that identification and the cup-product form are not
-formalised here.
+`tr ∘ H¹(φ) = ℓ`. This is Serre duality for line bundles in its normalized form. The evaluated cup
+pairing gives the corresponding perfect pairing on `H⁰(X, Ω_{X/k} ⊗ L⁻¹) × H¹(X, L)` in
+`TauCeti.AlgebraicGeometry.Modules.Differentials.SerreDuality.CupProduct`.
 
 Every line bundle on such a curve is the sheaf `𝒪_X(D)` of a Weil divisor, so it suffices to treat
 `𝒪_X(D)` (`bijective_residueTraceDualityHom_sheaf`). For a separating function `t`, the sheaf

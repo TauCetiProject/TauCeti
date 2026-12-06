@@ -77,7 +77,9 @@ operator `A` on a normed space cancels against its inverse
 and conversely a lower bound `‖x‖ ≤ M ‖A x‖` bounds the norm of the inverse by `M`
 (`ContinuousLinearMap.norm_ringInverse_le_of_forall_norm_le`). An operator bounded below
 is invertible if a sufficiently nearby operator is invertible
-(`ContinuousLinearMap.isUnit_of_forall_mul_norm_le_of_norm_sub_lt`). On a Banach space, for
+(`ContinuousLinearMap.isUnit_of_forall_mul_norm_le_of_norm_sub_lt`). On a Banach space, an
+operator bounded below with dense range is bijective
+(`ContinuousLinearMap.bijective_of_denseRange_of_norm_le`), and for
 `‖A‖ < 1` the Neumann series solves `v + A x = x` with `‖x‖ ≤ ‖v‖ / (1 - ‖A‖)`
 (`ContinuousLinearMap.exists_add_apply_eq_of_norm_lt_one`).
 A family of operators continuous at a point and invertible there changes the size of a
@@ -122,7 +124,8 @@ For a continuous linear map `c` valued in a normed algebra `𝕜'` over the scal
 of a normed `𝕜'`-space, the rank-one map `c.smulRight f : x ↦ c x • f` has norm at most `‖c‖ ‖f‖`
 (`ContinuousLinearMap.norm_smulRight_le`). Mathlib's `ContinuousLinearMap.norm_smulRight_apply`
 is the equality for scalar-valued `c`; the inequality applies for instance to the real-linear maps
-`(ContinuousLinearMap.id ℝ ℂ).smulRight f` into a complex normed space.
+`(ContinuousLinearMap.id ℝ ℂ).smulRight f` into a complex normed space, which have norm at most
+`‖f‖` (`ContinuousLinearMap.norm_id_smulRight_le`).
 
 A **metric quotient map**, an operator `q` with `‖q‖ ≤ 1` lifting every vector of norm less than
 `r` to a vector of norm less than `r`, maps each open ball about `0` onto the open ball of the same
@@ -430,6 +433,14 @@ theorem norm_comp_comp_sub_comp_comp_le {G G' : Y →L[𝕜] X} {K K' : Y →L[�
 
 section Inverse
 
+/-- An injective continuous linear map into a normed space separates points in its
+seminormed domain, so the existing seminorm is a norm. -/
+abbrev normedAddCommGroupOfInjective {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] (f : E →L[𝕜] F) (hf : Function.Injective f) :
+    NormedAddCommGroup E :=
+  NormedAddCommGroup.ofSeparation fun x hx ↦ hf <|
+    (norm_eq_zero.mp (norm_image_of_norm_eq_zero f f.continuous (x := x) hx)).trans f.map_zero.symm
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 /-- An operator bounded below, `‖x‖ ≤ M ‖f x‖`, is injective. -/
@@ -558,6 +569,17 @@ theorem exists_add_apply_eq_of_norm_lt_one [CompleteSpace E] (v : E) {A : E →L
     _ ≤ ‖x‖ - ‖A x‖ := by gcongr; exact le_opNorm A x
     _ ≤ ‖x - A x‖ := norm_sub_norm_le _ _
 
+/-- **An operator bounded below with dense range is bijective.** On a Banach space, a continuous
+linear map with `‖x‖ ≤ C * ‖L x‖` and dense range is bijective: its range is complete, hence
+closed. -/
+theorem bijective_of_denseRange_of_norm_le [CompleteSpace E] {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] (L : E →L[𝕜] F) {C : ℝ} (hC : ∀ x, ‖x‖ ≤ C * ‖L x‖) (hL : DenseRange L) :
+    Function.Bijective L := by
+  have hanti := L.antilipschitz_of_bound fun x ↦
+    (hC x).trans (mul_le_mul_of_nonneg_right (Real.le_coe_toNNReal C) (norm_nonneg _))
+  exact ⟨hanti.injective, Set.range_eq_univ.mp
+    ((hanti.isClosed_range L.uniformContinuous).closure_eq.symm.trans hL.closure_range)⟩
+
 end Inverse
 
 section SmulRight
@@ -572,6 +594,10 @@ theorem norm_smulRight_le (c : E →L[𝕜] 𝕜') (f : F) : ‖c.smulRight f‖
     rw [smulRight_apply, norm_smul, mul_right_comm]
     gcongr
     exact c.le_opNorm x
+
+/-- The rank-one map `x ↦ x • f` on `𝕜'` has norm at most `‖f‖`. -/
+theorem norm_id_smulRight_le (f : F) : ‖(ContinuousLinearMap.id 𝕜 𝕜').smulRight f‖ ≤ ‖f‖ :=
+  (norm_smulRight_le _ f).trans (mul_le_of_le_one_left (norm_nonneg f) norm_id_le)
 
 end SmulRight
 

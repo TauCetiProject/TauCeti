@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 public import Mathlib.Topology.Perfect
 public import TauCeti.Topology.OpenPartialHomeomorph.Basic
+import TauCeti.Topology.FiberBundle.Separation
 
 /-!
 # Compactly supported smooth bundle sections
@@ -28,7 +29,9 @@ on the support acts as the identity. These operations provide the support stages
 localizations used in test sections and their inductive-limit topologies.
 
 For fields of continuous linear maps `η : ∀ x, V x →L[𝕜] G`,
-`ContMDiffSection.tsupport_clm_apply_subset` bounds the pairing support by the section support.
+`ContMDiffSection.tsupport_clm_apply_subset` bounds the pairing support by the section support,
+and `ContMDiffSection.closure_clm_section_apply_ne_zero_subset` bounds the support of a section of
+continuous linear maps evaluated on any field by the support of that section.
 `ContMDiffSection.continuousOn_clm_apply` gives continuity of the pairing on a set `U`,
 and `ContMDiffSection.continuous_clm_apply_of_tsupport_subset` gives global continuity
 when the section is supported in an open `U`. Continuity of the field on `U` means
@@ -38,7 +41,8 @@ These lemmas allow arbitrary topological module targets `G`.
 The smoothness of multiplication is supplied by Mathlib's `ContMDiff.smul_section`.
 
 Over a base without isolated points, two sections that agree off a point are equal
-(`ContMDiffSection.eq_of_forall_ne`). Any section vanishes off the closure of its nonzero locus
+(`ContMDiffSection.eq_of_forall_ne`), by the pointwise topological statement
+`Bundle.apply_eq_of_eventually_nhdsNE`. Any section vanishes off the closure of its nonzero locus
 (`Bundle.apply_eq_zero_of_notMem_closure`).
 -/
 
@@ -68,19 +72,8 @@ theorem eq_of_forall_ne [PerfectSpace M] {s t : Cₛ^n⟮I; F, V⟯} {x : M}
   refine ContMDiffSection.ext fun z ↦ ?_
   by_cases hzx : z = x
   · subst hzx
-    have : ∀ w, Nonempty (V w) := fun w ↦ ⟨s w⟩
-    have hz := mem_baseSet_trivializationAt F V z
-    have hcont (u : Cₛ^n⟮I; F, V⟯) :
-        ContinuousAt (fun y ↦ (trivializationAt F V z ⟨y, u y⟩).2) z :=
-      ((contMDiffAt_section_iff z).1 (u.contMDiff z)).continuousAt
-    have heq : (fun y ↦ (trivializationAt F V z ⟨y, s y⟩).2) =ᶠ[𝓝[≠] z]
-        fun y ↦ (trivializationAt F V z ⟨y, t y⟩).2 :=
-      eventually_nhdsWithin_of_forall fun y hy ↦ by dsimp only; rw [h y hy]
-    have key := tendsto_nhds_unique
-      (((hcont s).tendsto.mono_left nhdsWithin_le_nhds).congr' heq)
-      ((hcont t).tendsto.mono_left nhdsWithin_le_nhds)
-    rw [← (trivializationAt F V z).symm_apply_apply_mk hz (s z), key,
-      (trivializationAt F V z).symm_apply_apply_mk hz]
+    exact Bundle.apply_eq_of_eventually_nhdsNE (s.contMDiff z).continuousAt
+      (t.contMDiff z).continuousAt (eventually_nhdsWithin_of_forall h)
   · exact h z hzx
 
 section Support
@@ -128,6 +121,19 @@ theorem tsupport_clm_apply_subset (s : Cₛ^n⟮I; F, V⟯) (η : ∀ x, V x →
   apply closure_minimal _ s.isClosed_tsupport
   exact Function.support_subset_iff'.2 fun x hx ↦ by
     simp [s.eq_zero_of_notMem_tsupport hx]
+
+/-- Evaluating a `C^n` section of continuous linear maps on any field does not enlarge the
+support of the section. The targets `G x` may vary with the base point, so the evaluation is a
+section of `G` and its support is the closure of its nonzero locus. -/
+theorem closure_clm_section_apply_ne_zero_subset {W G : M → Type*} [∀ x, AddCommMonoid (W x)]
+    [∀ x, Module 𝕜 (W x)] [∀ x, TopologicalSpace (W x)] [∀ x, AddCommMonoid (G x)]
+    [∀ x, Module 𝕜 (G x)] [∀ x, TopologicalSpace (G x)]
+    [∀ x, TopologicalSpace (W x →L[𝕜] G x)]
+    [TopologicalSpace (TotalSpace F fun x ↦ W x →L[𝕜] G x)]
+    [FiberBundle F fun x ↦ W x →L[𝕜] G x]
+    (τ : Cₛ^n⟮I; F, fun x ↦ W x →L[𝕜] G x⟯) (t : ∀ x, W x) :
+    closure {x | τ x (t x) ≠ 0} ⊆ τ.tsupport :=
+  closure_mono fun x hx hτ ↦ hx (by rw [hτ]; rfl)
 
 /-- A field of continuous linear maps evaluates continuously on a `C^n` section on its
 continuity domain. -/

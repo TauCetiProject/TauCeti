@@ -15,7 +15,9 @@ public import Mathlib.Data.Int.Cast.Lemmas
 Coefficient maps preserve the Laurent variable and map constant Laurent polynomials through the
 coefficient homomorphism. The lemmas `LaurentPolynomial.mapAlgHom_C` and
 `LaurentPolynomial.mapAlgHom_T` record these identities for algebra homomorphisms, and
-`LaurentPolynomial.mapRingHom_C` and `LaurentPolynomial.mapRingHom_T` for ring homomorphisms.
+`LaurentPolynomial.mapRingHom_C` and `LaurentPolynomial.mapRingHom_T` for ring homomorphisms;
+ring homomorphisms also commute with the inversion `T ↦ T⁻¹`
+(`LaurentPolynomial.mapRingHom_invert`).
 
 Mathlib's `LaurentPolynomial.eval₂` substitutes a unit of a *commutative* semiring into a Laurent
 polynomial.  The Laurent coefficient ring of graded `K`-theory has to act on abelian groups, so it
@@ -53,7 +55,8 @@ every `R[T;T⁻¹]`-module. That automorphism is what a shift-compatible invaria
 * `LaurentPolynomial.mapDomainAlgHom_mulRight_T` and
   `LaurentPolynomial.mapDomainAlgHom_mulRight_comp_toAlgHom`: the substitution `T ↦ Tⁿ` sends
   `Tᵐ` to `T^{mn}` and fixes constants.
-* `TauCeti.laurentEval_unique`: an algebra map out of `R[T;T⁻¹]` is determined by its value at `T`.
+* `TauCeti.laurentEval_unique`: an algebra map out of `R[T;T⁻¹]` is determined by its value at `T`;
+  `LaurentPolynomial.algHom_ext` is the form comparing two algebra maps.
 * `TauCeti.laurentEval_toLaurent`: evaluation at `u` extends evaluation of polynomials at `u`.
 * `AlgHom.apply_laurentPolynomial_C` and `AlgHom.apply_laurentPolynomial_T_of_apply_T_one`: an
   algebra map out of `R[T;T⁻¹]` sends a constant `C x` to `algebraMap R A x`, and, if it sends
@@ -122,6 +125,13 @@ theorem mapRingHom_T (f : A →+* B) (n : ℤ) :
     AddMonoidAlgebra.mapRingHom ℤ f (T n) = T n := by
   simp only [T, AddMonoidAlgebra.mapRingHom_single, map_one]
 
+/-- A map of Laurent coefficient rings commutes with the inversion `T ↦ T⁻¹`. -/
+@[simp]
+theorem mapRingHom_invert {A B : Type*} [CommSemiring A] [CommSemiring B] (f : A →+* B)
+    (p : A[T;T⁻¹]) :
+    AddMonoidAlgebra.mapRingHom ℤ f (invert p) = invert (AddMonoidAlgebra.mapRingHom ℤ f p) :=
+  LaurentPolynomial.ext_iff.mpr fun n ↦ by simp [invert_apply, AddMonoidAlgebra.coeff_mapRingHom]
+
 /-- The Laurent monomial of a finite sum of exponents is the product of the monomials. -/
 theorem T_sum {ι : Type*} (s : Finset ι) (f : ι → ℤ) :
     (T (∑ i ∈ s, f i) : LaurentPolynomial R) = ∏ i ∈ s, T (f i) := by
@@ -176,6 +186,11 @@ theorem algebraMap_T_zpow {R B : Type*} [CommSemiring R] [DivisionRing B] [Algeb
   | zero => simp
   | succ n ih => rw [T_add, map_mul, ih, zpow_add_one₀ h₀]
   | pred n ih => rw [sub_eq_add_neg, T_add, map_mul, ih, h₁, zpow_add₀ h₀, zpow_neg_one]
+
+/-- `C (u^a) * C (u^(-a)) = 1` in `K[T;T⁻¹]` for `u ≠ 0`. -/
+theorem C_zpow_mul_C_zpow_neg {K : Type*} [Field K] {u : K} (hu : u ≠ 0) (a : ℤ) :
+    C (u ^ a) * C (u ^ (-a)) = (1 : K[T;T⁻¹]) := by
+  rw [← map_mul, ← zpow_add₀ hu, add_neg_cancel, zpow_zero, map_one]
 
 end LaurentPolynomial
 
@@ -287,6 +302,13 @@ lemma laurentEvalEquiv_symm_apply (f : R[T;T⁻¹] →ₐ[R] A) :
 lemma laurentEvalEquiv_symm_apply_inv (f : R[T;T⁻¹] →ₐ[R] A) :
     (((laurentEvalEquiv.symm f : Aˣ)⁻¹ : Aˣ) : A) = f (T (-1)) :=
   (rfl)
+
+/-- `R`-algebra maps out of `R[T;T⁻¹]` that agree at `T` are equal. -/
+@[ext high]
+theorem _root_.LaurentPolynomial.algHom_ext {f g : R[T;T⁻¹] →ₐ[R] A} (h : f (T 1) = g (T 1)) :
+    f = g :=
+  laurentEvalEquiv.symm.injective <| Units.ext <| by
+    rw [laurentEvalEquiv_symm_apply, laurentEvalEquiv_symm_apply, h]
 
 /-- Reading a Laurent algebra map as a unit is natural in the target algebra. -/
 @[simp]

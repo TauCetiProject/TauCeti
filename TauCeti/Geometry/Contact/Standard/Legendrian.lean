@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Contact.ConformalSymplecticNormal
 public import TauCeti.Geometry.Contact.Isotropic
 public import TauCeti.Geometry.Contact.Standard
 public import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -53,7 +54,10 @@ Strictness is a property of the chosen contact forms, not of the contact structu
 **Isotropic submanifolds are curves.** A smooth map into `(ℝ³, ker (dz - x dy))` that is tangent
 to the contact structure and immersive at some point has a source of dimension at most one: no
 surface is tangent to the standard contact structure
-(`TauCeti.IsHorizontalMap.finrank_le_one_of_standardContactForm`).
+(`TauCeti.IsHorizontalMap.finrank_le_one_of_standardContactForm`). A curve tangent to it has zero
+conformal symplectic normal space wherever it is immersive
+(`TauCeti.IsHorizontalMap.subsingleton_conformalSymplecticNormal_of_standardContactForm`), whereas
+that of a point is the whole contact plane.
 
 ## References
 
@@ -281,5 +285,21 @@ theorem IsHorizontalMap.finrank_le_one_of_standardContactForm {E' H' N : Type*}
     isContactForm_standardContactForm.isContactDistribution_kerDistribution le_rfl hfy hinj
   simp only [Module.finrank_prod, Module.finrank_self] at h
   omega
+
+/-- **Curves tangent to the standard contact structure of `ℝ³` have zero conformal symplectic
+normal spaces.** A map from a one-dimensional manifold into `ℝ³` that is tangent to
+`ker (dz - x dy)`, of class `C²` at `y` and with injective differential at `y`, has zero conformal
+symplectic normal space at `y`. By contrast, the conformal symplectic normal space of a point is
+the whole contact plane (`TauCeti.conformalSymplecticNormalEquivOfDisjoint`). -/
+theorem IsHorizontalMap.subsingleton_conformalSymplecticNormal_of_standardContactForm
+    {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+    {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 2 N]
+    {f : N → ℝ × ℝ × ℝ} (hf : IsHorizontalMap J standardContactForm.kerDistribution f) {y : N}
+    (hfy : ContMDiffAt J 𝓘(ℝ, ℝ × ℝ × ℝ) 2 f y)
+    (hinj : Injective (mfderiv J 𝓘(ℝ, ℝ × ℝ × ℝ) f y)) (hN : finrank ℝ E' = 1) :
+    Subsingleton (ConformalSymplecticNormal J standardContactForm.kerDistribution f y) :=
+  hf.subsingleton_conformalSymplecticNormal_of_two_mul_finrank_add_one (n := 1)
+    isContactForm_standardContactForm.isContactDistribution_kerDistribution le_rfl hfy hinj
+    (by simp [hN])
 
 end TauCeti

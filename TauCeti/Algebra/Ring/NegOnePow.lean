@@ -73,6 +73,15 @@ def negOnePowCast (e : ℤ) : R := ((e.negOnePow : ℤ) : R)
 theorem negOnePowCast_eq_intCast (e : ℤ) : negOnePowCast R e = ((e.negOnePow : ℤ) : R) :=
   (rfl)
 
+/-- Integer powers of the unit `-1` coerce to the ground-ring sign. -/
+theorem val_neg_one_zpow_eq_negOnePowCast (k : ℤ) :
+    (↑((-1 : Rˣ) ^ k) : R) = negOnePowCast R k := by
+  let φ : ℤˣ →* Rˣ := Units.map (Int.castRingHom R).toMonoidHom
+  have hφ : φ (-1) = -1 := by ext; simp [φ]
+  have hpow : φ (k.negOnePow) = (-1 : Rˣ) ^ k := by rw [Int.negOnePow_def, map_zpow, hφ]
+  rw [negOnePowCast_eq_intCast]
+  exact (congrArg (fun u : Rˣ ↦ (u : R)) hpow).symm
+
 @[simp]
 theorem negOnePowCast_zero : negOnePowCast R 0 = 1 := by simp [negOnePowCast]
 

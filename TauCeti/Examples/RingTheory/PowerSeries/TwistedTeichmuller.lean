@@ -78,8 +78,6 @@ end Two
 
 section Three
 
-local instance : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
-
 local instance : CharP (ZMod 3)⟦X⟧ 3 := charP_of_injective_ringHom C_injective 3
 
 /-- The polynomial `Q = X ^ 3 + π X` over `𝔽₃⟦π⟧`. -/

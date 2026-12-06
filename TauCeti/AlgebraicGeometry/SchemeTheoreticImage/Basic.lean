@@ -16,9 +16,10 @@ import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 This file contains general results about Mathlib's scheme-theoretic image construction.
 The map onto the scheme-theoretic image is scheme-theoretically dominant. For a reduced source
 the image is the reduced induced closed subscheme on the closure of the topological image, so a
-reduced source gives a reduced image, and an integral source an integral image. For a
-quasi-compact morphism the underlying set of the image is the closure of the topological image,
-an irreducible source gives an irreducible image, and when the topological image is closed the
+reduced source gives a reduced image, and an integral source an integral image. For a reduced
+source or a quasi-compact morphism, the underlying set of the image is the closure of the
+topological image and the map onto the image is dominant. For a quasi-compact morphism, an
+irreducible source gives an irreducible image, and when the topological image is closed the
 factorization is surjective on points.
 
 ## Main declarations
@@ -96,6 +97,26 @@ instance isIntegral_image [IsIntegral X] : IsIntegral f.image := by
   refine Scheme.IdealSheafData.isIntegral_subscheme_vanishingIdeal ?_
   rw [TopologicalSpace.Closeds.coe_closure, ← Set.image_univ]
   exact ((IrreducibleSpace.isIrreducible_univ X).image f f.continuous.continuousOn).closure
+
+/-- The scheme-theoretic image of a morphism from a reduced scheme is supported on the closure of
+the topological image. -/
+theorem range_imageι_of_isReduced [IsReduced X] : Set.range f.imageι = closure (Set.range f) := by
+  rw [Scheme.Hom.imageι, Scheme.IdealSheafData.range_subschemeι,
+    f.ker_eq_vanishingIdeal_closure_range, Scheme.IdealSheafData.coe_support_vanishingIdeal,
+    TopologicalSpace.Closeds.coe_closure]
+
+/-- The factorization of a morphism from a reduced scheme through its scheme-theoretic image is
+dominant.
+
+The proof is adapted from Mathlib's instance that `f.toImage` is dominant for quasi-compact `f`,
+in `Mathlib/AlgebraicGeometry/IdealSheaf/Subscheme.lean`, with the support of the kernel replaced
+by `range_imageι_of_isReduced`. -/
+instance isDominant_toImage_of_isReduced [IsReduced X] : IsDominant f.toImage where
+  denseRange := by
+    rw [denseRange_iff_closure_range, f.imageι.isEmbedding.closure_eq_preimage_closure_image,
+      ← Set.univ_subset_iff, ← Set.image_subset_iff, Set.image_univ,
+      f.range_imageι_of_isReduced, ← Set.range_comp, ← TopCat.coe_comp, ← Scheme.Hom.comp_base,
+      f.toImage_imageι]
 
 variable [QuasiCompact f]
 

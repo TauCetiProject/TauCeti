@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothing
+import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 import TauCeti.Geometry.Manifold.BumpFunction
 import TauCeti.Topology.Algebra.Support
 import TauCeti.Topology.VectorBundle.Trivialization

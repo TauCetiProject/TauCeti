@@ -59,6 +59,10 @@ the differential and the right multiplication.
 
 * `TauCeti.IsNonUnitalDGAlgebra.sum_range_sum_Icc_evalNat_replaceBlock_m`: the terms in which the
   operations of a DG algebra collapse a block of inputs are the differential and product terms.
+* `TauCeti.IsNonUnitalDGAlgebra.apply_coaugmentedBarDifferential_of_tprod_of_charTwo`: in
+  characteristic two, the bar differential of a DG algebra on a pure word is the sum of the words
+  with one letter replaced by its differential and of the words with two adjacent letters replaced
+  by their product.
 * `TauCeti.AInfinityRightModule.stasheffSum_eq_ungradedStasheff`: in characteristic two, the
   unsuspended module Stasheff expression over a DG algebra is the ungraded `A∞` relation.
 * `TauCeti.AInfinityRightModule.StrictUnit.isStrictlyUnital_toUngradedAInfinityRightModule`: a
@@ -206,6 +210,51 @@ theorem sum_range_sum_Icc_evalNat_replaceBlock_m (n : ℕ) (b : ℕ → A) :
       simp only [Fin.val_last, lt_irrefl, ↓reduceIte, add_zero, Fin.val_castSucc,
         Nat.add_lt_add_iff_right, Fin.is_lt]
       exact Finset.sum_congr rfl fun p _ => h.evalNat_replaceBlock_m_two g p b
+
+/-- A term of the bar differential collapsing a block of a pure word, in characteristic two: the
+word in which the block is replaced by the value of the operation `m s` on it. -/
+private theorem apply_reducedInclusion_splice_of_charTwo [CharP R 2]
+    (Φ : TensorWords R A →ₗ[R] V) {n p s : ℕ} (hs : 0 < s) (hps : p + s ≤ n) (a : ℕ → A) :
+    Φ (TensorWords.reducedInclusion R A (ReducedTensorWords.splice R
+        (InternalGrading.twistedTuple (h.toAInfinityAlgebra.grading.shift 1) 1
+          (fun i : Fin n ↦ a i) 0 p) 0 n p s
+        (h.toAInfinityAlgebra.taylor (ReducedTensorWords.subword R (fun i : Fin n ↦ a i) p s)))) =
+      evalNat (Φ.compMultilinearMap
+          ((TensorWords.of R A (p + 1 + (n - p - s))).compMultilinearMap
+            (PiTensorProduct.tprod R)))
+        (replaceBlock a p s (evalNat (h.toAInfinityAlgebra.m s) fun j ↦ a (p + j))) := by
+  rw [InternalGrading.twistedTuple_eq_self_of_charTwo,
+    ReducedTensorWords.subword_eq_of_tprod R _ hs hps, AInfinityAlgebra.taylor_of_tprod,
+    ReducedTensorWords.splice_eq_of_tprod_replaceBlock R a hs hps, TensorWords.reducedInclusion_of]
+  simp only [InternalGrading.koszulTwist_eq_id_of_charTwo, LinearMap.id_apply, evalNat_def,
+    LinearMap.compMultilinearMap_apply]
+
+/-- **The bar differential of a DG algebra on a pure word, in characteristic two.** Over a ring of
+characteristic two, the bar differential of the `A∞` algebra of a nonunital DG algebra `(A, d)`
+sends the word `a₀ ⊗ ⋯ ⊗ aₙ₋₁` to the sum of the words in which one letter `aₗ` is replaced by
+`d aₗ` and of the words in which two adjacent letters `aₗ, aₗ₊₁` are replaced by `aₗ aₗ₊₁`: the
+differential terms `TauCeti.ungradedStasheffDiff` and the product terms
+`TauCeti.ungradedStasheffMul` of the family of words, read through any linear map `Φ`. -/
+theorem apply_coaugmentedBarDifferential_of_tprod_of_charTwo [CharP R 2]
+    (Φ : TensorWords R A →ₗ[R] V) (n : ℕ) (a : ℕ → A) :
+    Φ (h.toAInfinityAlgebra.coaugmentedBarDifferential
+        (TensorWords.of R A n (PiTensorProduct.tprod R fun i : Fin n ↦ a i))) =
+      ungradedStasheffDiff (fun k ↦ Φ.compMultilinearMap
+          ((TensorWords.of R A k).compMultilinearMap (PiTensorProduct.tprod R))) d n
+          (fun i : Fin n ↦ a i) +
+        ungradedStasheffMul (fun k ↦ Φ.compMultilinearMap
+          ((TensorWords.of R A k).compMultilinearMap (PiTensorProduct.tprod R))) n
+          (fun i : Fin n ↦ a i) := by
+  have hΦ := AInfinityRightModule.apply_coaugmentedBarDifferential_of_tprod
+    (AA := h.toAInfinityAlgebra) (Φ ∘ₗ (TensorProduct.lid R (TensorWords R A)).toLinearMap) n 1
+    (fun i : Fin n ↦ a i)
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul,
+    one_smul] at hΦ
+  rw [hΦ, ← h.sum_range_sum_Icc_evalNat_replaceBlock_m]
+  refine Finset.sum_congr rfl fun p hp ↦ Finset.sum_congr rfl fun s hs ↦ ?_
+  have hp' := Finset.mem_range.1 hp
+  have hs' := Finset.mem_Icc.1 hs
+  exact h.apply_reducedInclusion_splice_of_charTwo Φ (by omega) (by omega) a
 
 end IsNonUnitalDGAlgebra
 

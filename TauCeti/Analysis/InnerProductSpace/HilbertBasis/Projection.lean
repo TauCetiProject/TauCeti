@@ -40,6 +40,8 @@ built from finitely many eigenvectors.
 * `HilbertBasis.repr_projection`, `HilbertBasis.projection_apply_self`,
   `HilbertBasis.hasSum_projection`, `HilbertBasis.projection_eq_sum`: its coordinates, its values
   on the basis and its expansion in the basis.
+* `HilbertBasis.tendsto_projection_apply`: the projections onto growing finite sets of indices
+  converge pointwise to the identity.
 * `HilbertBasis.projection_mul_projection`, `HilbertBasis.commute_projection`,
   `HilbertBasis.isIdempotentElem_projection`, `HilbertBasis.isSymmetric_projection`,
   `HilbertBasis.projection_compl`: it is an orthogonal projection, and these projections form a
@@ -48,8 +50,9 @@ built from finitely many eigenvectors.
   `HilbertBasis.projection_eq_starProjection`: in a complete space it is the star projection
   onto the closure of the span of `b '' s`, and onto the span itself for finite `s`
   (`HilbertBasis.projection_eq_starProjection_of_finite`).
-* `HilbertBasis.hasSum_norm_projection_sq`, `HilbertBasis.norm_projection_le`: the norm of the
-  projection of a vector, and the bound `‖b.projection s‖ ≤ 1`.
+* `HilbertBasis.hasSum_norm_projection_sq`, `HilbertBasis.norm_projection_le`,
+  `HilbertBasis.norm_projection`: the norm of the projection of a vector, the bound
+  `‖b.projection s‖ ≤ 1`, and equality for nonempty `s`.
 * `HilbertBasis.hasFiniteRange_projection`: the projection has finite rank for finite `s`.
 * `HilbertBasis.mul_norm_projection_sq_le`, `HilbertBasis.mul_norm_apply_projection_sq_le`: the
   weighted bounds above.
@@ -65,7 +68,7 @@ public section
 noncomputable section
 
 open RCLike
-open scoped InnerProductSpace lp ENNReal
+open scoped InnerProductSpace lp ENNReal Topology
 
 namespace HilbertBasis
 
@@ -119,6 +122,14 @@ theorem projection_eq_sum (s : Finset ι) (x : E) :
     Set.indicator_of_mem (Finset.mem_coe.2 hi) (fun i ↦ ⟪b i, x⟫_𝕜 • b i)]
   exact (b.hasSum_projection s x).unique
     (hasSum_sum_of_ne_finset_zero fun i hi ↦ Set.indicator_of_notMem (by simpa using hi) _)
+
+/-- Along finite sets of indices that eventually contain every finite set, the coordinate
+projections converge pointwise to the identity. -/
+theorem tendsto_projection_apply {α : Type*} {l : Filter α} {K : α → Finset ι}
+    (hK : Filter.Tendsto K l Filter.atTop) (x : E) :
+    Filter.Tendsto (fun a ↦ b.projection (K a) x) l (𝓝 x) := by
+  simp only [b.projection_eq_sum, ← b.repr_apply_apply]
+  exact (b.hasSum_repr x).comp hK
 
 /-- Two coordinate projections in the same basis multiply to the projection onto the
 intersection. -/
@@ -197,6 +208,14 @@ theorem norm_projection_le : ‖b.projection s‖ ≤ 1 :=
     rw [one_mul, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)]
     refine hasSum_le (fun i ↦ ?_) (b.hasSum_norm_projection_sq s x) (b.hasSum_norm_inner_sq x)
     by_cases hi : i ∈ s <;> simp [hi]
+
+/-- The coordinate projection onto a nonempty set of indices has norm exactly one: it is a
+contraction, and it fixes the basis vectors `b i` with `i ∈ s`. -/
+theorem norm_projection {s : Set ι} (hs : s.Nonempty) : ‖b.projection s‖ = 1 := by
+  obtain ⟨i, hi⟩ := hs
+  refine le_antisymm (b.norm_projection_le s) ?_
+  have h := (b.projection s).le_opNorm (b i)
+  rwa [projection_apply_self, Set.indicator_of_mem hi, b.orthonormal.1, mul_one] at h
 
 /-- The coordinate projection onto a finite set of indices has finite rank. -/
 theorem hasFiniteRange_projection (hs : s.Finite) :

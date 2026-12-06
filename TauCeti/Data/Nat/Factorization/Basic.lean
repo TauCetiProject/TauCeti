@@ -27,7 +27,10 @@ an injective family of primes (or fixed positive powers of their casts in charac
 injective on finitely supported exponent tuples. Multiplying `m ≠ 0` by a prime power `p ^ k` adds
 `k` to the exponent of `p` and leaves the other exponents unchanged
 (`Nat.Prime.factorization_pow_mul_apply`); in particular `p ^ k * m` has `p`-exponent `k` when `p`
-does not divide `m` (`Nat.Prime.factorization_pow_mul_of_not_dvd`).
+does not divide `m` (`Nat.Prime.factorization_pow_mul_of_not_dvd`), and `a * p` has `p`-exponent
+one more than `a` (`Nat.Prime.factorization_mul_self_apply`). A product `∏ p ∈ s, p ^ e p` over a
+finite set of primes has exponent `e q` at `q ∈ s` and `0` elsewhere
+(`Nat.factorization_prod_pow_apply`).
 
 Conversely, a nonzero `n` is coprime to `q` once no prime factor of `n` divides `q`. Thus, for a
 set `S`, the nonzero `n` all of whose prime factors lie in `S` (the `S`-factored numbers) are all
@@ -158,6 +161,19 @@ theorem Prime.factorization_pow_mul_of_not_dvd {p m : ℕ} (hp : p.Prime) (k : �
   rw [hp.factorization_pow_mul_apply k (by rintro rfl; exact hm (dvd_zero p)),
     factorization_eq_zero_of_not_dvd hm]
   simp
+
+/-- For a prime `p` and `a ≠ 0`, the exponent of `p` in `a * p` is that of `p` in `a`, plus `1`. -/
+theorem Prime.factorization_mul_self_apply {p a : ℕ} (hp : p.Prime) (ha : a ≠ 0) :
+    (a * p).factorization p = a.factorization p + 1 := by
+  rw [factorization_mul ha hp.ne_zero, Finsupp.add_apply, hp.factorization_self]
+
+/-- A product `∏ p ∈ s, p ^ e p` over a finite set `s` of primes has exponent `e q` at each
+`q ∈ s` and `0` elsewhere. -/
+theorem factorization_prod_pow_apply {s : Finset ℕ} (hs : ∀ p ∈ s, p.Prime) (e : ℕ → ℕ)
+    (q : ℕ) : (∏ p ∈ s, p ^ e p).factorization q = if q ∈ s then e q else 0 := by
+  rw [factorization_prod fun p hp ↦ pow_ne_zero _ (hs p hp).ne_zero, Finset.sum_apply',
+    Finset.sum_congr rfl fun p hp ↦ by rw [(hs p hp).factorization_pow, Finsupp.single_apply],
+    Finset.sum_ite_eq']
 
 end Nat
 

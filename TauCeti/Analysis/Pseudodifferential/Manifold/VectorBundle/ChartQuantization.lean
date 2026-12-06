@@ -181,6 +181,26 @@ theorem sectionCutoffPushforwardSchwartz_apply [FiniteDimensional ℂ V]
       ψ y • t.continuousLinearMapAt ℂ (e.symm y) (s (e.symm y)) :=
   (rfl)
 
+/-- Reading `τ s` with the cutoff `ψ` in a chart and a frame gives the reading of `ψ s` with the
+cutoff `τ`, both cutoffs being read on `M` through the chart: both are
+`y ↦ ψ(y) τ(y) t(s(e⁻¹ y))`. -/
+theorem sectionCutoffPushforwardSchwartz_smul_comm [FiniteDimensional ℂ V]
+    (ψ τ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
+    (hψ : e.symm '' tsupport ψ ⊆ t.baseSet) (hτ : e.symm '' tsupport τ ⊆ t.baseSet)
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    e.sectionCutoffPushforwardSchwartz he t ψ hψ (e.complexCutoffPullback he τ 1 • s) =
+      e.sectionCutoffPushforwardSchwartz he t τ hτ (e.complexCutoffPullback he ψ 1 • s) := by
+  ext y
+  simp only [sectionCutoffPushforwardSchwartz_apply,
+    ContMDiffSection.smul_apply_of_normedAlgebra]
+  by_cases hy : y ∈ e.target
+  · simp only [complexCutoffPullback_apply_of_mem he _ _ (e.map_target hy),
+      e.right_inv hy, ContMDiffMap.coe_one, Pi.one_apply, map_smul]
+    simp only [Complex.real_smul, mul_one, ← smul_assoc]
+    rw [mul_comm]
+  · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hy (ψ.tsupport_subset h),
+      image_eq_zero_of_notMem_tsupport fun h ↦ hy (τ.tsupport_subset h), zero_smul, zero_smul]
+
 /-- **Coordinates of the reading of a section.** For a cutoff `ρ` on `M`, supported in the base set
 of `t` and equal to `1` on `e⁻¹(supp ψ)`, the composition of the reading of `s` with a functional
 `ℓ` on `V` is the reading in the chart of the cut-off frame coefficient `ρ ℓ(t s)`. -/

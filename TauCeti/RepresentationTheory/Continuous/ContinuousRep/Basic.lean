@@ -253,6 +253,18 @@ theorem coe_subrepresentation_apply (ρ : ContinuousRep Γ A M) (W : Submodule A
     (ρ.subrepresentation W hW g x : M) = ρ g x :=
   (rfl)
 
+-- Not `@[simp]`: `toRepresentation_subrepresentation` already rewrites the left-hand side to
+-- `ρ.toRepresentation.subrepresentation σ.toSubmodule _`, so marking this `@[simp]` would
+-- trigger `simpNF`.
+/-- Restricting `ρ` to the submodule carried by a subrepresentation `σ` of `ρ.toRepresentation`
+has `σ.toRepresentation` as its underlying representation. -/
+theorem toRepresentation_subrepresentation_toSubmodule (ρ : ContinuousRep Γ A M)
+    (σ : Subrepresentation ρ.toRepresentation) :
+    (ρ.subrepresentation σ.toSubmodule σ.apply_mem_toSubmodule).toRepresentation =
+      σ.toRepresentation := by
+  ext g x
+  rfl
+
 variable {R V : Type*} [Ring R] [AddCommGroup V] [Module R V] [TopologicalSpace V]
 
 /-- Descent to the quotient by an invariant submodule, with its quotient topology. -/

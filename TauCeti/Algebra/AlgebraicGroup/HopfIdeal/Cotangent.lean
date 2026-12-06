@@ -264,35 +264,10 @@ theorem quotientLieHom_surjective_iff_conormalSubspace_eq_bot
     (I : HopfIdeal k H) :
     Function.Surjective (quotientLieHom (B := k) I) ↔
       conormalSubspace I = ⊥ := by
-  constructor
-  · intro hsurjective
-    rw [← ker_quotientCotangentMap, LinearMap.ker_eq_bot,
-      ← LinearMap.dualMap_surjective_iff]
-    intro f
-    obtain ⟨d, hd⟩ := hsurjective
-      (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k) f)
-    refine ⟨(Derivation.cotangentLinearEquiv
-      (R := k) (A := H ⧸ I.toIdeal) (B := k)).symm d, ?_⟩
-    apply (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).injective
-    rw [LinearMap.dualMap_apply',
-      ← cotangentLinearEquiv_comp_quotientCotangentMap,
-      (Derivation.cotangentLinearEquiv
-        (R := k) (A := H ⧸ I.toIdeal) (B := k)).apply_symm_apply]
-    exact hd
-  · intro hconormal
-    have hinjective : Function.Injective (quotientCotangentMap I) := by
-      rw [← LinearMap.ker_eq_bot, ker_quotientCotangentMap]
-      exact hconormal
-    have hdual : Function.Surjective (quotientCotangentMap I).dualMap :=
-      LinearMap.dualMap_surjective_of_injective hinjective
-    intro d
-    obtain ⟨f, hf⟩ := hdual
-      ((Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).symm d)
-    refine ⟨Derivation.cotangentLinearEquiv
-      (R := k) (A := H ⧸ I.toIdeal) (B := k) f, ?_⟩
-    rw [cotangentLinearEquiv_comp_quotientCotangentMap,
-      ← LinearMap.dualMap_apply', hf,
-      (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).apply_symm_apply]
+  rw [← ker_quotientCotangentMap, LinearMap.ker_eq_bot]
+  simpa only [Function.Surjective, quotientLieHom_apply, quotientCotangentMap] using
+    (BialgHom.cotangentSpaceMap_injective_iff_derivationComp_surjective
+      (Bialgebra.Quotient.mkBialgHom (R := k) I.toIdeal)).symm
 
 /-- The kernel of a Hopf-algebra morphism has zero conormal space when the differential of the
 morphism is surjective. -/
@@ -300,16 +275,8 @@ theorem conormalSubspace_ker_eq_bot_of_derivationCompLieHom_surjective
     {K : Type w} [CommRing K] [HopfAlgebra k K] (f : H →ₐc[k] K)
     (hdf : Function.Surjective (derivationCompLieHom (B := k) f)) :
     conormalSubspace (ker f) = ⊥ := by
-  have hdual : Function.Surjective (Bialgebra.cotangentSpaceMap f).dualMap := by
-    intro y
-    obtain ⟨d, hd⟩ := hdf (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k) y)
-    refine ⟨(Derivation.cotangentLinearEquiv (R := k) (A := K) (B := k)).symm d, ?_⟩
-    apply (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).injective
-    rw [LinearMap.dualMap_apply', Derivation.cotangentLinearEquiv_comp_cotangentSpaceMap,
-      LinearEquiv.apply_symm_apply, ← derivationCompLieHom_apply]
-    exact hd
-  have hinj : Function.Injective (Bialgebra.cotangentSpaceMap f) :=
-    LinearMap.dualMap_surjective_iff.mp hdual
+  have hinj := f.cotangentSpaceMap_injective_iff_derivationComp_surjective.mpr
+    (by simpa only [Function.Surjective, derivationCompLieHom_apply] using hdf)
   rw [Submodule.eq_bot_iff]
   intro y hy
   obtain ⟨x, hx, rfl⟩ := (mem_conormalSubspace_iff _ y).1 hy

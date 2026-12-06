@@ -58,7 +58,10 @@ equality of valuations (`TauCeti.Place.eq_of_isEquiv`).
   `TauCeti.Place.exists_eq_zpow_mul_unit` writing every nonzero `f : F` as `t ^ (ord_P f)` times
   a unit of `𝒪_P`.
 * `TauCeti.Place.ord_add_eq_min_of_ord_ne`: the strict triangle inequality (Stichtenoth,
-  Lemma 1.1.11).
+  Lemma 1.1.11), together with the finite-sum estimates
+  `TauCeti.Place.sum_ne_zero_of_forall_ord_lt`, `TauCeti.Place.ord_sum_eq_of_forall_lt`,
+  `TauCeti.Place.sum_ne_zero_of_ord_eq_mul_add_natCast`, and
+  `TauCeti.Place.ord_sum_le_of_ord_eq_mul_add_natCast`.
 * `TauCeti.Place.valuation_eq_one_of_isAlgebraic`: every nonzero element that is algebraic over
   `k` is a unit of `𝒪_P`; equivalently, an element of nonzero order is transcendental over `k`
   (`TauCeti.Place.transcendental_of_ord_ne_zero`). In particular the constant field
@@ -302,6 +305,24 @@ theorem ord_sum_eq_of_forall_lt {ι : Type*} {s : Finset ι} {f : ι → F} {j :
     P.ord (∑ i ∈ s, f i) = P.ord (f j) :=
   Valuation.ord_sum_eq_of_forall_lt P.valuation hj
     (P.valuation.ne_zero_iff.mpr hfj) fun i hi hij _ ↦ hlt i hi hij
+
+/-- **A sum with a nonzero term whose nonzero terms have orders congruent to their indices modulo
+`e` is nonzero**: if `A j₁ ≠ 0` and each nonzero `A j` satisfies `P.ord (A j) = e * m + j` for
+some `m : ℤ`, then the nonzero terms have pairwise distinct orders and cannot cancel. -/
+theorem sum_ne_zero_of_ord_eq_mul_add_natCast {e : ℕ} (A : Fin e → F)
+    (hAord : ∀ j, A j ≠ 0 → ∃ m : ℤ, P.ord (A j) = (e : ℤ) * m + (j : ℕ))
+    {j₁ : Fin e} (hj₁ : A j₁ ≠ 0) : ∑ j, A j ≠ 0 :=
+  P.valuation.ne_zero_iff.mp <| Valuation.map_sum_ne_zero_of_ord_eq_mul_add_natCast P.valuation A
+    (fun j hj ↦ hAord j (P.valuation.ne_zero_iff.mp hj)) (P.valuation.ne_zero_iff.mpr hj₁)
+
+/-- **Upper bound on the order of a sum whose nonzero terms have orders congruent to their indices
+modulo `e`**: if `A j₁ ≠ 0` and each nonzero `A j` satisfies `P.ord (A j) = e * m + j` for some
+`m : ℤ`, then `P.ord (∑ j, A j) ≤ P.ord (A j₁)`. -/
+theorem ord_sum_le_of_ord_eq_mul_add_natCast {e : ℕ} (A : Fin e → F)
+    (hAord : ∀ j, A j ≠ 0 → ∃ m : ℤ, P.ord (A j) = (e : ℤ) * m + (j : ℕ))
+    {j₁ : Fin e} (hj₁ : A j₁ ≠ 0) : P.ord (∑ j, A j) ≤ P.ord (A j₁) :=
+  Valuation.ord_sum_le_of_ord_eq_mul_add_natCast P.valuation A
+    (fun j hj ↦ hAord j (P.valuation.ne_zero_iff.mp hj)) (P.valuation.ne_zero_iff.mpr hj₁)
 
 /-- **Functions of pairwise distinct orders are linearly independent over the constants**: a
 family of nonzero functions whose orders at `P` are pairwise distinct is `k`-linearly independent,

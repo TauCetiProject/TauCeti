@@ -148,12 +148,8 @@ variable {Φ : CMType E} (W : WeilData Φ)
 
 /-- `j` is purely imaginary under every complex embedding. -/
 @[simp]
-theorem re_embedding_j (φ : E →+* ℂ) : (φ W.j).re = 0 := by
-  have h : conj (φ W.j) = -φ W.j := by
-    rw [← complexEmbedding_complexConj, ← star_eq_complexConj, W.star_j, map_neg]
-  have := congrArg Complex.re h
-  rw [Complex.conj_re, Complex.neg_re] at this
-  linarith
+theorem re_embedding_j (φ : E →+* ℂ) : (φ W.j).re = 0 :=
+  re_complexEmbedding_eq_zero_of_complexConj_eq_neg (by rw [← star_eq_complexConj, W.star_j]) φ
 
 /-- **`Im Φ_w(j) = |j|_w`**: `Φ_w(j)` is purely imaginary with positive imaginary part. -/
 @[simp]

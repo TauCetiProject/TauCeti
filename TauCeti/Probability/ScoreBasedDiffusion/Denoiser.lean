@@ -12,7 +12,7 @@ import TauCeti.Analysis.InnerProductSpace.QuadraticForm.OpNorm
 import TauCeti.Probability.Moments.Covariance
 import TauCeti.Analysis.InnerProductSpace.Positive.Integral
 import TauCeti.MeasureTheory.Function.RankOne
-import TauCeti.MeasureTheory.Function.EssSup
+import TauCeti.MeasureTheory.Function.EssSup.Basic
 
 /-!
 # The denoiser and the pointwise Tweedie formulas

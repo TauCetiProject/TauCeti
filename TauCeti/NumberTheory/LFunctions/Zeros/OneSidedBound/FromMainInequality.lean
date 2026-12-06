@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cutoff
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TotalRemainder
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.IntegerEstimate
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Rate
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RealCutoffs
 
@@ -51,14 +50,13 @@ theorem AdmissibleData.totalRemainder_eq_primeRemainder {P : Parameters} {vacuum
         ((D.bPlaces.card : ℝ) * (primeRemainder P.d P.q₀ x - primeRemainder P.d P.q₀ D.x₁) +
           (D.aPlaces.card : ℝ) *
             primeRemainder P.d 1 D.x₁) := by
-  have hx₁b : D.x₁ ≤ D.b := (Nat.le_self_pow (by decide) D.x₁).trans D.pow_x₁_le_b
+  have hx₁b : D.x₁ ≤ D.b := D.x_le_x₁_and_x₁_le_b.2
   have hcut : ⌊max (x : ℝ) D.x₁⌋₊ ≤ x * D.b := by
     rw [← Nat.cast_max, Nat.floor_natCast]
     exact max_le (Nat.le_mul_of_pos_right _ D.b_pos)
       (hx₁b.trans (Nat.le_mul_of_pos_left _ D.x_pos))
   rw [D.aPlaces_def]
-  exact P.totalRemainder_eq_primeRemainder D.bPlaces_class
-    (mul_nonneg (Nat.cast_nonneg x) (Nat.cast_nonneg D.b))
+  exact P.totalRemainder_eq_primeRemainder D.bPlaces_class (by positivity)
     (Nat.cast_pos.mpr D.x_pos) (Nat.cast_pos.mpr D.x₁_pos) hcut
 
 /-- The aggregate inequality for admissible data bounds the signed prime remainder at its
