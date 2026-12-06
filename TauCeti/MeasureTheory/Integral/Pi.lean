@@ -24,6 +24,11 @@ independent samples.
 The `ℝ≥0∞`-valued companion of Mathlib's `MeasureTheory.integral_fintype_prod_eq_prod`: over
 `MeasureTheory.Measure.pi`, the lower integral of a product `∏ i, f i (x i)` of functions each
 depending on a single coordinate is the product of the one-dimensional lower integrals.
+For arbitrary `ℝ≥0`-valued coordinate factors,
+`TauCeti.lintegral_fintype_prod_le_prod` gives the upper bound without measurability.
+`TauCeti.lintegral_pi_prod_reindex` transports the product lower integral along an
+index equivalence, and `TauCeti.lintegral_pi_prod_succ` splits off coordinate zero
+as a binary product lower integral.
 
 Mathlib proves the Bochner version (and the matching integrability statements) but not this one,
 even though the `ℝ≥0∞` version needs no integrability hypothesis at all, since every factor is
@@ -80,7 +85,7 @@ public section
 
 open Function MeasureTheory MeasureTheory.Measure
 
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -251,6 +256,32 @@ theorem integral_comp_eval_mul_comp_eval {𝕜 : Type*} [RCLike 𝕜] (P : ∀ i
             simp [hfk k hk, RCLike.real_smul_eq_coe_mul]), ← RCLike.ofReal_prod,
           RCLike.real_smul_eq_coe_mul, mul_comm]
 
+/-- For a `Fin (n + 1)` family of σ-finite measures, split the lower integral of a
+coordinatewise product into a lower integral over the binary product of `μ 0` and the
+remaining product measure. The factors `f i` need not be measurable. -/
+theorem lintegral_pi_prod_succ {n : ℕ} {α : Fin (n + 1) → Type*}
+    [∀ i, MeasurableSpace (α i)] {μ : ∀ i, Measure (α i)} [∀ i, SigmaFinite (μ i)]
+    {f : ∀ i, α i → ℝ≥0∞} :
+    ∫⁻ x, ∏ i, f i (x i) ∂Measure.pi μ =
+      ∫⁻ z, f 0 z.1 * ∏ j, f ((0 : Fin (n + 1)).succAbove j) (z.2 j)
+        ∂(μ 0).prod (Measure.pi fun j => μ ((0 : Fin (n + 1)).succAbove j)) :=
+  (lintegral_congr fun x : ∀ i, α i => Fin.prod_univ_succAbove (fun i => f i (x i)) 0).trans
+    ((measurePreserving_piFinSuccAbove μ 0).lintegral_map_equiv
+      (fun z => f 0 z.1 * ∏ j, f ((0 : Fin (n + 1)).succAbove j) (z.2 j))
+      (MeasurableEquiv.piFinSuccAbove α 0)).symm
+
+/-- Reindex a product integrand along an equivalence of finite index types. -/
+theorem lintegral_pi_prod_reindex {ι κ : Type*} [Fintype ι] [Fintype κ]
+    {α : ι → Type*} {mα : ∀ i, MeasurableSpace (α i)} (μ : ∀ i, Measure (α i))
+    [∀ i, SigmaFinite (μ i)] (e : κ ≃ ι) {f : ∀ i, α i → ℝ≥0∞} :
+    ∫⁻ y, ∏ j, f (e j) (y j) ∂Measure.pi (fun j => μ (e j)) =
+      ∫⁻ x, ∏ i, f i (x i) ∂Measure.pi μ := by
+  rw [(measurePreserving_piCongrLeft μ e).lintegral_map_equiv _
+    (MeasurableEquiv.piCongrLeft α e)]
+  refine lintegral_congr fun y => ?_
+  rw [← e.prod_comp fun i => f i (MeasurableEquiv.piCongrLeft α e y i)]
+  exact Finset.prod_congr rfl fun j _ => by simp [MeasurableEquiv.piCongrLeft_apply_apply]
+
 /-- The product formula for a `Fin n`-indexed product measure, by induction on `n`. -/
 private theorem lintegral_fin_nat_prod_eq_prod {n : ℕ} {α : Fin n → Type*}
     {mα : ∀ i, MeasurableSpace (α i)} {μ : ∀ i, Measure (α i)} [∀ i, SigmaFinite (μ i)]
@@ -259,21 +290,13 @@ private theorem lintegral_fin_nat_prod_eq_prod {n : ℕ} {α : Fin n → Type*}
   induction n with
   | zero => simp
   | succ n ih =>
-      -- Peel off the zeroth coordinate: `Measure.pi μ` becomes a binary product measure.
       have hprodm : Measurable fun z : ∀ j : Fin n, α ((0 : Fin (n + 1)).succAbove j) =>
           ∏ j, f ((0 : Fin (n + 1)).succAbove j) (z j) :=
         Finset.measurable_prod _ fun j _ => (hf _).comp (measurable_pi_apply j)
       calc ∫⁻ x : ∀ i, α i, ∏ i, f i (x i) ∂Measure.pi μ
-          = ∫⁻ x : ∀ i, α i, f 0 ((MeasurableEquiv.piFinSuccAbove α 0 x).1)
-              * ∏ j, f ((0 : Fin (n + 1)).succAbove j)
-                  ((MeasurableEquiv.piFinSuccAbove α 0 x).2 j) ∂Measure.pi μ :=
-            lintegral_congr fun x => Fin.prod_univ_succAbove (fun i => f i (x i)) 0
-        _ = ∫⁻ z, f 0 z.1 * ∏ j, f ((0 : Fin (n + 1)).succAbove j) (z.2 j)
+          = ∫⁻ z, f 0 z.1 * ∏ j, f ((0 : Fin (n + 1)).succAbove j) (z.2 j)
               ∂(μ 0).prod (Measure.pi fun j => μ ((0 : Fin (n + 1)).succAbove j)) :=
-            ((measurePreserving_piFinSuccAbove μ 0).lintegral_map_equiv
-              (fun z : α 0 × ∀ j : Fin n, α ((0 : Fin (n + 1)).succAbove j) =>
-                f 0 z.1 * ∏ j, f ((0 : Fin (n + 1)).succAbove j) (z.2 j))
-              (MeasurableEquiv.piFinSuccAbove α 0)).symm
+            lintegral_pi_prod_succ
         _ = (∫⁻ y, f 0 y ∂μ 0)
               * ∫⁻ z, ∏ j, f ((0 : Fin (n + 1)).succAbove j) (z j)
                   ∂Measure.pi fun j => μ ((0 : Fin (n + 1)).succAbove j) :=
@@ -294,20 +317,9 @@ theorem lintegral_fintype_prod_eq_prod {ι : Type*} [Fintype ι]
     {α : ι → Type*} {mα : ∀ i, MeasurableSpace (α i)} (μ : ∀ i, Measure (α i))
     [∀ i, SigmaFinite (μ i)] {f : ∀ i, α i → ℝ≥0∞} (hf : ∀ i, Measurable (f i)) :
     ∫⁻ x : ∀ i, α i, ∏ i, f i (x i) ∂Measure.pi μ = ∏ i, ∫⁻ y, f i y ∂μ i := by
-  -- Transfer the index type to `Fin (card ι)` and apply the `Fin`-indexed statement.
   let e := (Fintype.equivFin ι).symm
-  calc ∫⁻ x : ∀ i, α i, ∏ i, f i (x i) ∂Measure.pi μ
-      = ∫⁻ y : ∀ j, α (e j), ∏ i, f i (MeasurableEquiv.piCongrLeft α e y i)
-          ∂Measure.pi fun j => μ (e j) :=
-        (measurePreserving_piCongrLeft μ e).lintegral_map_equiv _
-          (MeasurableEquiv.piCongrLeft α e)
-    _ = ∫⁻ y : ∀ j, α (e j), ∏ j, f (e j) (y j) ∂Measure.pi fun j => μ (e j) := by
-        refine lintegral_congr fun y => ?_
-        rw [← e.prod_comp fun i => f i (MeasurableEquiv.piCongrLeft α e y i)]
-        exact Finset.prod_congr rfl fun j _ => by
-          simp [MeasurableEquiv.piCongrLeft_apply_apply]
-    _ = ∏ j, ∫⁻ z, f (e j) z ∂μ (e j) := lintegral_fin_nat_prod_eq_prod fun j => hf _
-    _ = ∏ i, ∫⁻ y, f i y ∂μ i := e.prod_comp fun i => ∫⁻ y, f i y ∂μ i
+  rw [← lintegral_pi_prod_reindex μ e, ← e.prod_comp]
+  exact lintegral_fin_nat_prod_eq_prod fun j => hf (e j)
 
 /-- **The product formula for lower integrals over a finite product measure**, for almost
 everywhere measurable factors; see `TauCeti.lintegral_fintype_prod_eq_prod` for the measurable
@@ -323,6 +335,34 @@ theorem lintegral_fintype_prod_eq_prod₀ {ι : Type*} [Fintype ι] {α : ι →
   rw [lintegral_congr_ae (hae.mono fun x hx => Finset.prod_congr rfl fun i _ => hx i),
     lintegral_fintype_prod_eq_prod μ fun i => (hf i).measurable_mk]
   exact Finset.prod_congr rfl fun i _ => (lintegral_congr_ae (hf i).ae_eq_mk).symm
+
+/-- The product lower-integral bound for `Fin n`-indexed measures. -/
+private theorem lintegral_fin_nat_prod_le_prod {n : ℕ} {α : Fin n → Type*}
+    {mα : ∀ i, MeasurableSpace (α i)} {μ : ∀ i, Measure (α i)} [∀ i, SigmaFinite (μ i)]
+    (f : ∀ i, α i → ℝ≥0) :
+    ∫⁻ x, ∏ i, (f i (x i) : ℝ≥0∞) ∂Measure.pi μ ≤ ∏ i, ∫⁻ y, (f i y : ℝ≥0∞) ∂μ i := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+      rw [lintegral_pi_prod_succ (f := fun i y => (f i y : ℝ≥0∞)),
+        Fin.prod_univ_succAbove (fun i => ∫⁻ y, (f i y : ℝ≥0∞) ∂μ i) 0]
+      let g (z : ∀ j : Fin n, α ((0 : Fin (n + 1)).succAbove j)) :=
+        ∏ j, f ((0 : Fin (n + 1)).succAbove j) (z j)
+      have h := lintegral_prod_mul_le (μ 0)
+        (Measure.pi fun j => μ ((0 : Fin (n + 1)).succAbove j)) (f 0) g
+      simp only [g, ENNReal.ofNNReal_finsetProd] at h
+      exact h.trans (mul_le_mul_right (ih fun j => f ((0 : Fin (n + 1)).succAbove j)) _)
+
+/-- The lower integral of a product of `ℝ≥0`-valued coordinate factors is at most the
+product of their lower integrals, without measurability of the factors. -/
+theorem lintegral_fintype_prod_le_prod {ι : Type*} [Fintype ι]
+    {α : ι → Type*} [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i))
+    [∀ i, SigmaFinite (μ i)] (f : ∀ i, α i → ℝ≥0) :
+    ∫⁻ x, ∏ i, (f i (x i) : ℝ≥0∞) ∂Measure.pi μ ≤ ∏ i, ∫⁻ y, (f i y : ℝ≥0∞) ∂μ i := by
+  let e := (Fintype.equivFin ι).symm
+  rw [← lintegral_pi_prod_reindex μ e (f := fun i y => (f i y : ℝ≥0∞)),
+    ← e.prod_comp fun i => ∫⁻ y, (f i y : ℝ≥0∞) ∂μ i]
+  exact lintegral_fin_nat_prod_le_prod fun j => f (e j)
 
 /-- **Fubini over a sum of index types.** Over a finite product measure indexed by `ι ⊕ ι'`, the
 integral of a function of the `ι` coordinates times a function of the `ι'` coordinates is the
