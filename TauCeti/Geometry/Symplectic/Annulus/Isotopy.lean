@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Annulus.Block.AreaPreserving
 public import TauCeti.Geometry.Symplectic.Annulus.TwistFactorization
 import Mathlib.Algebra.AddConstMap.Basic
-import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.Topology.Instances.AddCircle.Defs
 import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Topology.UnitInterval
@@ -314,7 +313,7 @@ private theorem exists_periodic_stripTwistChain
         · simp only [stripTwistChain_two_mul_add_one, stripShear_apply]
           exact fun x y hxy ↦ by simpa using hxy)
       (fun k hk p hp ↦ (stripTwistChain_mem_strip hS hk ⟨mem_univ _, hp⟩).2)
-      (fun k _ ↦ (injective_stripTwistChain k).injOn)
+      (fun k _ ↦ (stripTwistChain_injective k).injOn)
       (fun k hk x ↦ stripTwistChain_apply_snd hline hk (by simp) x)
       (fun k hk x ↦ stripTwistChain_apply_snd hline hk (by simp) x)
       (fun x ↦ by

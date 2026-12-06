@@ -21,6 +21,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Normed.Ring.Units
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.UniformSpace.HeineCantor
+import Mathlib.Topology.UnitInterval
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Prod
@@ -394,10 +395,9 @@ theorem stripTwistChain_orbit_two_mul_self (hK : 0 < K) {z : ℕ → ℝ × ℝ}
 /-- For `j < K`, the times `t_j = j / K` and `t_(j+1) = (j + 1) / K` of the factors `2 j` and
 `2 j + 1` of the twist chain lie in `[0, 1]`. -/
 private theorem div_mem_Icc_and_add_one_div_mem_Icc_of_lt {j : ℕ} (hj : j < K) :
-    (j : ℝ) / K ∈ Icc (0 : ℝ) 1 ∧ ((j : ℝ) + 1) / K ∈ Icc (0 : ℝ) 1 := by
-  have hK : (0 : ℝ) < K := by exact_mod_cast (show 0 < K by omega)
-  have hjK : (j : ℝ) + 1 ≤ K := by exact_mod_cast hj
-  exact ⟨⟨by positivity, (div_le_one hK).2 (by linarith)⟩, ⟨by positivity, (div_le_one hK).2 hjK⟩⟩
+    (j : ℝ) / K ∈ Icc (0 : ℝ) 1 ∧ ((j : ℝ) + 1) / K ∈ Icc (0 : ℝ) 1 :=
+  ⟨unitInterval.div_mem (by positivity) (by positivity) (by exact_mod_cast hj.le),
+    unitInterval.div_mem (by positivity) (by positivity) (by exact_mod_cast hj)⟩
 
 /-- **The factors of the twist chain preserve each boundary line** `y = 0` and `y = 1` of the strip,
 when every `φ_t`, `t ∈ [0, 1]`, maps each of them onto itself. -/
@@ -427,7 +427,7 @@ theorem contDiff_stripTwistChain {n : WithTop ℕ∞}
     exact (stripShear c).contDiff
 
 /-- The factors of the twist chain of a path of homeomorphisms of the plane are injective. -/
-theorem injective_stripTwistChain (k : ℕ) : Function.Injective (stripTwistChain φ c K k) := by
+theorem stripTwistChain_injective (k : ℕ) : Function.Injective (stripTwistChain φ c K k) := by
   obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
   · rw [stripTwistChain_two_mul]
     exact (stripShear c).symm.injective.comp ((φ _).injective.comp (φ _).symm.injective)
