@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.Pair.Basic
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.Theta
+public import TauCeti.RingTheory.WittVector.MapEquiv
 
 /-!
 # Fontaine's map of a Huber pair
@@ -15,16 +16,21 @@ Let `B` be a nonzero complete Hausdorff uniform Tate ring in which `p` is topolo
 and whose tilt `B♭` is a Tate ring, and let `(B, B⁺)` be a Huber pair with tilt `(B♭, B♭⁺)`.
 Fontaine's map `θ : W(B♭⁺) → B⁺` of the tilted pair is
 `TauCeti.Perfectoid.uniformTilt.theta`, read on the Witt vectors of the plus ring of the tilted
-pair `TauCeti.Huber.Pair.tilt`, so that its kernel is an ideal of `W(P.tilt.plus)`.
+pair `TauCeti.Huber.Pair.tilt`, so that its kernel is an ideal of `W(P.tilt.plus)`. Under the
+identification of `B♭⁺` with Mathlib's `PreTilt B⁺ p`, `θ` is Mathlib's `WittVector.fontaineTheta`,
+so results about `fontaineTheta` transport to `θ`.
 
 ## Main definitions
 
 * `TauCeti.Huber.Pair.tiltTheta`: Fontaine's map `θ : W(B♭⁺) →+* B⁺` of a Huber pair.
+* `TauCeti.Huber.Pair.tiltPlusEquivPreTilt`: the identification `B♭⁺ ≃+* PreTilt B⁺ p`.
 
 ## Main results
 
 * `TauCeti.Huber.Pair.coe_tiltTheta_teichmuller`: `θ [x] = x♯`.
 * `TauCeti.Huber.Pair.tiltTheta_unique`: `θ` is the only ring homomorphism with this property.
+* `TauCeti.Huber.Pair.tiltTheta_eq_fontaineTheta_comp`: `θ` is Mathlib's `fontaineTheta` after
+  `TauCeti.Huber.Pair.tiltPlusEquivPreTilt`.
 * `TauCeti.Huber.Pair.surjective_tiltTheta`: `θ` is surjective when Frobenius is surjective on
   `B⁺ ⧸ p`.
 * `TauCeti.Huber.Pair.Hom.tiltTheta_map`: naturality, `θ_C ∘ W(f♭) = f ∘ θ_B` for a morphism
@@ -61,6 +67,41 @@ of `W(B♭⁺)` with the Witt vectors of the integral tilt. -/
 theorem tiltTheta_def : P.tiltTheta p = (uniformTilt.theta p P.isRingOfIntegralElements).comp
     (WittVector.map (RingEquiv.subringCongr P.tilt_plus).toRingHom) :=
   (rfl)
+
+variable (p) in
+/-- The identification of the plus ring `B♭⁺` of the tilted pair with Mathlib's `PreTilt B⁺ p`:
+`uniformTilt.plusEquivPreTilt`, which reduces every coordinate modulo `p`, for the plus ring
+`P.plus`. -/
+noncomputable def tiltPlusEquivPreTilt [Fact ¬IsUnit (p : P.plus)] :
+    (P.tilt (p := p)).plus ≃+* PreTilt P.plus p :=
+  (RingEquiv.subringCongr P.tilt_plus).trans
+    (uniformTilt.plusEquivPreTilt p P.isRingOfIntegralElements)
+
+omit [Nontrivial B] in
+/-- `tiltPlusEquivPreTilt` is `uniformTilt.plusEquivPreTilt` for the plus ring `P.plus`. -/
+theorem tiltPlusEquivPreTilt_apply [Fact ¬IsUnit (p : P.plus)] (x : (P.tilt (p := p)).plus) :
+    tiltPlusEquivPreTilt p P x = uniformTilt.plusEquivPreTilt p P.isRingOfIntegralElements
+      (RingEquiv.subringCongr P.tilt_plus x) :=
+  (rfl)
+
+omit [Nontrivial B] in
+/-- The zeroth coordinate of `tiltPlusEquivPreTilt x`, read in `B⁺` through `PreTilt.untilt`, is
+the sharp `x♯ = x⁽⁰⁾` of `x`. -/
+@[simp]
+theorem untilt_tiltPlusEquivPreTilt [Fact ¬IsUnit (p : P.plus)]
+    [IsAdicComplete (Ideal.span {(p : P.plus)}) P.plus] (x : (P.tilt (p := p)).plus) :
+    ((PreTilt.untilt (tiltPlusEquivPreTilt p P x) : P.plus) : B) = uniformTilt.coeff p B 0 x := by
+  simp [tiltPlusEquivPreTilt_apply]
+
+/-- **Fontaine's map of the pair is Mathlib's `fontaineTheta`** after the identification
+`tiltPlusEquivPreTilt` of `B♭⁺` with `PreTilt B⁺ p`, applied coordinatewise to Witt vectors. -/
+theorem tiltTheta_eq_fontaineTheta_comp [Fact ¬IsUnit (p : P.plus)]
+    [IsAdicComplete (Ideal.span {(p : P.plus)}) P.plus] :
+    P.tiltTheta p = (fontaineTheta P.plus p).comp
+      (mapEquiv (p := p) (tiltPlusEquivPreTilt p P) : _ →+* _) := by
+  rw [tiltTheta_def, uniformTilt.theta_eq_fontaineTheta, RingHom.comp_assoc]
+  congr 1
+  exact RingHom.ext fun w ↦ WittVector.ext fun n ↦ by simp [tiltPlusEquivPreTilt_apply, map_coeff]
 
 /-- **`θ [x] = x♯`**: Fontaine's map sends the Teichmüller representative of `x ∈ B♭⁺` to its
 sharp, the zeroth coordinate `x⁽⁰⁾`. -/

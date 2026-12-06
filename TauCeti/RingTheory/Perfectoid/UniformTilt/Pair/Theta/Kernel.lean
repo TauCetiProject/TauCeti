@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.Ideal.KerRingEquiv
 public import TauCeti.RingTheory.Perfectoid.Pair
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.Pair.Theta.Basic
-public import TauCeti.RingTheory.WittVector.MapEquiv
 
 /-!
 # The kernel of Fontaine's map of a perfectoid Huber pair and its base change
@@ -41,8 +40,6 @@ These results are transported from the integral statements for Mathlib's
 
 ## Main results
 
-* `TauCeti.Huber.Pair.tiltTheta_eq_fontaineTheta_comp`: `θ_B` is Mathlib's `fontaineTheta` after
-  the identification `TauCeti.Huber.Pair.tiltPlusEquivPreTilt` of `B♭⁺` with `PreTilt B⁺ p`.
 * `TauCeti.Huber.Pair.ker_tiltTheta_eq_span_iff_isDistinguished`,
   `TauCeti.Huber.Pair.ker_tiltTheta_eq_span_iff_isPrimitive`: the generators of `ker θ_B` are its
   distinguished elements, and also its primitive elements.
@@ -78,42 +75,6 @@ omit [Fact p.Prime] [IsUniformAddGroup B] [CompleteSpace B] [IsTateRing (uniform
 `p` is topologically nilpotent; this is the instance argument of Mathlib's `PreTilt`. -/
 private theorem fact_not_isUnit_natCast (P : Pair B) : Fact ¬IsUnit (p : P.plus) :=
   ⟨P.isRingOfIntegralElements.not_isUnit_natCast_of_isTopologicallyNilpotent p Fact.out⟩
-
-variable (p) in
-/-- The identification of the plus ring `B♭⁺` of the tilted pair with Mathlib's `PreTilt B⁺ p`:
-`uniformTilt.plusEquivPreTilt`, which reduces every coordinate modulo `p`, for the plus ring
-`P.plus`. -/
-noncomputable def tiltPlusEquivPreTilt (P : Pair B) [Fact ¬IsUnit (p : P.plus)] :
-    (P.tilt (p := p)).plus ≃+* PreTilt P.plus p :=
-  (RingEquiv.subringCongr P.tilt_plus).trans
-    (uniformTilt.plusEquivPreTilt p P.isRingOfIntegralElements)
-
-omit [Nontrivial B] in
-/-- `tiltPlusEquivPreTilt` is `uniformTilt.plusEquivPreTilt` for the plus ring `P.plus`. -/
-theorem tiltPlusEquivPreTilt_apply (P : Pair B) [Fact ¬IsUnit (p : P.plus)]
-    (x : (P.tilt (p := p)).plus) :
-    tiltPlusEquivPreTilt p P x = uniformTilt.plusEquivPreTilt p P.isRingOfIntegralElements
-      (RingEquiv.subringCongr P.tilt_plus x) :=
-  (rfl)
-
-omit [Nontrivial B] in
-/-- The zeroth coordinate of `tiltPlusEquivPreTilt x`, read in `B⁺` through `PreTilt.untilt`, is
-the sharp `x♯ = x⁽⁰⁾` of `x`. -/
-@[simp]
-theorem untilt_tiltPlusEquivPreTilt (P : Pair B) [Fact ¬IsUnit (p : P.plus)]
-    [IsAdicComplete (span {(p : P.plus)}) P.plus] (x : (P.tilt (p := p)).plus) :
-    ((PreTilt.untilt (tiltPlusEquivPreTilt p P x) : P.plus) : B) = uniformTilt.coeff p B 0 x := by
-  simp [tiltPlusEquivPreTilt_apply]
-
-/-- **Fontaine's map of the pair is Mathlib's `fontaineTheta`** after the identification
-`tiltPlusEquivPreTilt` of `B♭⁺` with `PreTilt B⁺ p`, applied coordinatewise to Witt vectors. -/
-theorem tiltTheta_eq_fontaineTheta_comp (P : Pair B) [Fact ¬IsUnit (p : P.plus)]
-    [IsAdicComplete (span {(p : P.plus)}) P.plus] :
-    P.tiltTheta p = (fontaineTheta P.plus p).comp
-      (mapEquiv (p := p) (tiltPlusEquivPreTilt p P) : _ →+* _) := by
-  rw [tiltTheta_def, uniformTilt.theta_eq_fontaineTheta, RingHom.comp_assoc]
-  congr 1
-  exact RingHom.ext fun w ↦ WittVector.ext fun n ↦ by simp [tiltPlusEquivPreTilt_apply, map_coeff]
 
 /-- `ξ` generates `ker θ` of the pair exactly when its image generates Mathlib's `ker θ` on
 `W(PreTilt B⁺ p)`. -/
