@@ -62,8 +62,10 @@ any of them bounds.
 * `Contour.hungerbuhlerWasem_residueTheorem_comp` — HW Thm 3.3 along a monotone or antitone
   absolutely continuous reparametrization of such an immersion, whose speed may vanish.
 * `Contour.hungerbuhlerWasem_residueTheorem_of_isPiecewiseC1On` — HW Thm 3.3 for a piecewise `C¹`
-  curve that stops finitely often, approaching and leaving each stop along definite directions,
-  with conditions (A′) and (B) asked of its arclength parametrization.
+  curve `γ` with `deriv γ t = 0` for only finitely many `t`, among them every point where `γ` is
+  not differentiable, at each of which `γ` approaches and leaves along definite directions (only
+  leaving at the start and only approaching at the end), with conditions (A′) and (B) asked of its
+  arclength parametrization.
 * `Contour.hasCauchyPV_half_residue` — the single-singularity (`S = {s}`), winding-`½` on-cycle
   case.
 * `Contour.hungerbuhlerWasem_residueTheorem_of_simple_poles` — the simple-pole form, with
@@ -244,8 +246,9 @@ theorem hungerbuhlerWasem_residueTheorem {f : ℂ → ℂ} {U : Set ℂ} (hU : I
       Finset.mul_sum, Finset.mul_sum]
 
 /-- **The Hungerbühler–Wasem theorem along a reparametrized immersion.** Let `Γ` satisfy the
-hypotheses of `hungerbuhlerWasem_residueTheorem` on `[θ a, θ b]`, and let `θ` be absolutely
-continuous and monotone or antitone on `[a, b]`, `a ≤ b`. Then the set-level Cauchy principal value
+hypotheses of `hungerbuhlerWasem_residueTheorem` from `θ a` to `θ b`, in that orientation, its
+interval hypotheses being on `Set.uIcc (θ a) (θ b)`, and let `θ` be absolutely continuous and
+monotone or antitone on `[a, b]`, `a ≤ b`. Then the set-level Cauchy principal value
 of `f` along `Γ ∘ θ` on `[a, b]` is `2πi · Σ_{s ∈ S} n_s(Γ ∘ θ) · Res_s f`. The speed of `Γ ∘ θ` may
 vanish, also where the curve meets `S`. For `θ = id` it is `hungerbuhlerWasem_residueTheorem` with
 `a ≤ b`. -/
@@ -267,11 +270,12 @@ theorem hungerbuhlerWasem_residueTheorem_comp {f : ℂ → ℂ} {U : Set ℂ} (h
     hB).comp hΓ hθ hab horder
 
 /-- **The Hungerbühler–Wasem theorem for a curve that stops.** Let `γ` be a closed piecewise `C¹`
-curve on `[a, b]`, `a ≤ b`, whose speed vanishes at only finitely many times, at each of which its
-unit tangent `‖γ'‖⁻¹ • γ'` has one-sided limits, and let its arclength parametrization
-`naturalParameterization γ (Icc a b) a` satisfy conditions (A′) and (B) on the length interval.
-Under the other hypotheses of `hungerbuhlerWasem_residueTheorem`, the set-level Cauchy principal
-value of `f` along `γ` is `2πi · Σ_{s ∈ S} n_s(γ) · Res_s f`. -/
+curve on `[a, b]`, `a ≤ b`, with `deriv γ t = 0` for only finitely many `t ∈ [a, b]`, among them
+every point where `γ` is not differentiable. At each such `t` let the unit tangent `‖γ'‖⁻¹ • γ'`
+have a limit from the right if `t < b`, and from the left if `a < t`, and let its arclength
+parametrization `naturalParameterization γ (Icc a b) a` satisfy conditions (A′) and (B) on the
+length interval. Under the other hypotheses of `hungerbuhlerWasem_residueTheorem`, the set-level
+Cauchy principal value of `f` along `γ` is `2πi · Σ_{s ∈ S} n_s(γ) · Res_s f`. -/
 theorem hungerbuhlerWasem_residueTheorem_of_isPiecewiseC1On {f : ℂ → ℂ} {U : Set ℂ}
     (hU : IsOpen U) (S : Finset ℂ) (γ : ℝ → ℂ) {a b : ℝ} (hab : a ≤ b)
     (hγ : IsPiecewiseC1On γ a b) (hZ : {t ∈ Icc a b | deriv γ t = 0}.Finite)
@@ -299,8 +303,8 @@ theorem hungerbuhlerWasem_residueTheorem_of_isPiecewiseC1On {f : ℂ → ℂ} {U
   have hlbv := hBV.locallyBoundedVariationOn
   have ha : a ∈ Icc a b := left_mem_Icc.2 hab
   have hθa : θ a = 0 := variationOnFromTo.self _ _ _
-  have hθb : θ b = (eVariationOn γ (Icc a b)).toReal := by
-    simp only [θ, variationOnFromTo.eq_of_le _ _ hab, inter_self]
+  have hθb : θ b = (eVariationOn γ (Icc a b)).toReal :=
+    variationOnFromTo.eq_toReal_eVariationOn_Icc γ a b
   have himage : Γ '' uIcc (θ a) (θ b) = γ '' uIcc a b := by
     rw [hθa, hθb, uIcc_of_le ENNReal.toReal_nonneg, uIcc_of_le hab]
     exact hBV.image_naturalParameterization_Icc hγ.continuousOn_Icc hab
@@ -311,7 +315,7 @@ theorem hungerbuhlerWasem_residueTheorem_of_isPiecewiseC1On {f : ℂ → ℂ} {U
     (by rw [hθa, hθb]
         exact hBV.naturalParameterization_zero_eq_naturalParameterization_toReal_eVariationOn hab
           hclosed)
-    (by rw [hθa, show Γ 0 = γ a from hlbv.naturalParameterization_zero ha]; exact hγa)
+    (by simpa only [hθa, Γ, hlbv.naturalParameterization_zero ha] using hγa)
     (fun t ht ↦ by
       obtain ⟨u, hu, hut⟩ := himage ▸ mem_image_of_mem Γ ht
       exact hut ▸ hγU u hu)

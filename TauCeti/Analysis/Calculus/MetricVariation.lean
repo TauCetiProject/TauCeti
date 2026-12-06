@@ -19,22 +19,23 @@ metric total variation equals the integral of the norm of its derivative.
 The metric derivative identity for absolutely continuous curves, together with identification
 of the derivative at interior points, gives the equality.
 
-On a `C¹` piece `[c, d]` of a set `s`, the cumulative variation `variationOnFromTo γ s a` of a
-curve of locally bounded variation on `s` is therefore its value at `c` plus the integral of the
-speed, and it has the speed as derivative inside the piece. On an interval inside which the
-derivative vanishes nowhere, the cumulative variation is strictly increasing, for where it is flat
-the curve is constant.
+On a `C¹` piece `[c, d]` of a set `s`, the cumulative variation `variationOnFromTo γ s a`, from a
+basepoint `a ∈ s`, of a curve of locally bounded variation on `s` is therefore its value at `c`
+plus the integral of the speed, and it has the speed as derivative inside the piece. On an interval
+`[c, d] ⊆ s` inside which the derivative vanishes nowhere, the cumulative variation is strictly
+increasing, for where it is flat the curve is constant.
 
 ## Main results
 
 * `TauCeti.eVariationOn_eq_lintegral_enorm_derivWithin`: metric variation
   equals the integral of the derivative norm.
 * `LocallyBoundedVariationOn.variationOnFromTo_eq_add_integral`: on a `C¹` piece, cumulative
-  variation grows by the integral of the speed.
+  variation from a basepoint `a ∈ s` grows by the integral of the speed.
 * `LocallyBoundedVariationOn.hasDerivAt_variationOnFromTo`: inside a `C¹` piece, cumulative
-  variation has the speed as derivative.
+  variation from a basepoint `a ∈ s` has the speed as derivative.
 * `LocallyBoundedVariationOn.strictMonoOn_variationOnFromTo_of_deriv_ne_zero`: on an interval
-  inside which the derivative vanishes nowhere, cumulative variation is strictly increasing.
+  inside which the derivative vanishes nowhere, cumulative variation from a basepoint `a ∈ s` is
+  strictly increasing.
 
 ## References
 
@@ -80,8 +81,8 @@ section variationOnFromTo
 
 variable {γ : ℝ → F} {s : Set ℝ} {a c d : ℝ}
 
-/-- On a `C¹` piece `[c, d]` of `s`, the cumulative variation of a curve of locally bounded
-variation on `s` grows by the integral of the speed. -/
+/-- On a `C¹` piece `[c, d]` of `s`, the cumulative variation from a basepoint `a ∈ s` of a curve
+of locally bounded variation on `s` grows by the integral of the speed. -/
 theorem _root_.LocallyBoundedVariationOn.variationOnFromTo_eq_add_integral
     (hγ : LocallyBoundedVariationOn γ s) (ha : a ∈ s) (hcd : Icc c d ⊆ s)
     (hC : ContDiffOn ℝ 1 γ (Icc c d)) {x : ℝ} (hx : x ∈ Icc c d) :
@@ -108,8 +109,8 @@ theorem _root_.LocallyBoundedVariationOn.variationOnFromTo_eq_add_integral
     ← ofReal_integral_norm_eq_lintegral_eNorm hint, intervalIntegral.integral_of_le hx.1,
     integral_Icc_eq_integral_Ioc, ENNReal.toReal_ofReal (integral_nonneg fun _ ↦ norm_nonneg _)]
 
-/-- Inside a `C¹` piece `[c, d]` of `s`, the cumulative variation of a curve of locally bounded
-variation on `s` has the speed as derivative. -/
+/-- Inside a `C¹` piece `[c, d]` of `s`, the cumulative variation from a basepoint `a ∈ s` of a
+curve of locally bounded variation on `s` has the speed as derivative. -/
 theorem _root_.LocallyBoundedVariationOn.hasDerivAt_variationOnFromTo
     (hγ : LocallyBoundedVariationOn γ s) (ha : a ∈ s) (hcd : Icc c d ⊆ s)
     (hC : ContDiffOn ℝ 1 γ (Icc c d)) {t : ℝ} (ht : t ∈ Ioo c d) :
@@ -129,7 +130,8 @@ theorem _root_.LocallyBoundedVariationOn.hasDerivAt_variationOnFromTo
     hγ.variationOnFromTo_eq_add_integral ha hcd hC hx)
 
 /-- On an interval `[c, d] ⊆ s` inside which the derivative vanishes nowhere, the cumulative
-variation of a curve of locally bounded variation on `s` is strictly increasing. -/
+variation from a basepoint `a ∈ s` of a curve of locally bounded variation on `s` is strictly
+increasing. -/
 theorem _root_.LocallyBoundedVariationOn.strictMonoOn_variationOnFromTo_of_deriv_ne_zero
     (hγ : LocallyBoundedVariationOn γ s) (ha : a ∈ s) (hcd : Icc c d ⊆ s)
     (hne : ∀ t ∈ Ioo c d, deriv γ t ≠ 0) :
