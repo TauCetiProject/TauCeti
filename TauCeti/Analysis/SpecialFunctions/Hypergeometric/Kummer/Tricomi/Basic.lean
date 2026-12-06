@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Bracket
 import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import TauCeti.Analysis.Complex.PartialDslope
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 import TauCeti.Analysis.Complex.Basic
@@ -77,18 +78,13 @@ private theorem kummerULog_eq_dslope_div_dslope (a w : ℂ) (n : ℤ) {b : ℂ}
       dslope (fun c : ℂ => sin (π * c)) n b := by
   by_cases hbn : b = n
   · subst b
-    have hs : HasDerivAt (fun c : ℂ => sin (π * c)) (π * cos (π * n)) n := by
-      simpa [mul_comm] using ((hasDerivAt_id (n : ℂ)).const_mul (π : ℂ)).csin
-    have hc : cos (π * (n : ℂ)) ^ 2 = 1 := by
-      have h := cos_sq_add_sin_sq ((n : ℂ) * π)
-      rw [sin_int_mul_pi, zero_pow (by decide), add_zero] at h
-      simpa only [mul_comm] using h
-    have hc0 : cos (π * (n : ℂ)) ≠ 0 := by
-      intro h
-      simp [h] at hc
-    rw [kummerULog, ite_eq_left ⟨n, rfl⟩, dslope_same, dslope_same, hs.deriv]
+    rw [kummerULog_intCast, dslope_same, dslope_same,
+      deriv_csin (by fun_prop), deriv_const_mul_id, mul_comm (π : ℂ) (n : ℂ), cos_int_mul_pi]
+    have hsign : ((-1 : ℂ) ^ n) ^ 2 = 1 := by
+      rw [← zpow_natCast, ← zpow_mul]
+      exact (even_two.mul_left n).neg_one_zpow
     field_simp
-    linear_combination deriv (fun c => kummerUBracket a c w) (n : ℂ) * hc
+    linear_combination deriv (fun c => kummerUBracket a c w) (n : ℂ) * hsign
   · rw [kummerULog_eq_div_sin a (TauCeti.ne_intCast_of_mem_ball hb hbn),
       dslope_of_ne _ hbn, dslope_of_ne _ hbn, slope_def_field, slope_def_field,
       kummerUBracket_intCast, mul_comm (π : ℂ) (n : ℂ), sin_int_mul_pi, sub_zero,
@@ -120,11 +116,8 @@ theorem differentiable_kummerULog :
       fun c => ((differentiableOn_dslope univ_mem).2 hs.differentiableOn).differentiableAt
         univ_mem
     have hden : dslope (fun c : ℂ => sin (π * c)) n p.2.1 ≠ 0 := by
-      rw [← hn, dslope_same]
-      have h : HasDerivAt (fun c : ℂ => sin (π * c))
-          (cos (π * n) * π) n :=
-        by simpa using ((hasDerivAt_id (n : ℂ)).const_mul (π : ℂ)).csin
-      rw [h.deriv, mul_comm (π : ℂ), cos_int_mul_pi]
+      rw [← hn, dslope_same, deriv_csin (by fun_prop), deriv_const_mul_id,
+        mul_comm (π : ℂ), cos_int_mul_pi]
       exact mul_ne_zero (zpow_ne_zero _ (by norm_num)) (ofReal_ne_zero.mpr Real.pi_ne_zero)
     have hquot : DifferentiableAt ℂ (fun q : ℂ × ℂ × ℂ =>
         π * dslope (fun c => kummerUBracket q.1 c q.2.2) n q.2.1 /
@@ -136,12 +129,8 @@ theorem differentiable_kummerULog :
     filter_upwards [(continuous_snd.fst.tendsto p).eventually
       (Metric.ball_mem_nhds p.2.1 one_pos)] with q hq
     exact kummerULog_eq_dslope_div_dslope q.1 q.2.2 n (by rwa [hn])
-  · have hs : sin (π * p.2.1) ≠ 0 := by
-      intro h
-      obtain ⟨n, hn⟩ := sin_eq_zero_iff.mp h
-      apply hb
-      exact ⟨n, (mul_left_cancel₀ (ofReal_ne_zero.mpr Real.pi_ne_zero)
-        (hn.trans (mul_comm _ _))).symm⟩
+  · have hs : sin (π * p.2.1) ≠ 0 :=
+      sin_pi_mul_ne_zero (mem_integerComplement_iff.mpr hb)
     have hsin : Differentiable ℂ fun q : ℂ × ℂ × ℂ => sin (π * q.2.1) := by fun_prop
     have hquot : DifferentiableAt ℂ (fun q : ℂ × ℂ × ℂ =>
         π / sin (π * q.2.1) * kummerUBracket q.1 q.2.1 q.2.2) p := by
@@ -248,19 +237,14 @@ theorem differentiable_kummerU_left (z : ℂ) :
 theorem kummerULog_zero_left (b w : ℂ) : kummerULog 0 b w = 1 := by
   by_cases hb : ∃ n : ℤ, (n : ℂ) = b
   · obtain ⟨n, rfl⟩ := hb
-    have hs : HasDerivAt (fun b : ℂ => sin (π * b) / π) (cos (π * n)) n := by
-      simpa using (((hasDerivAt_id (n : ℂ)).const_mul (π : ℂ)).csin).div_const (π : ℂ)
-    rw [kummerULog, ite_eq_left ⟨n, rfl⟩,
-      funext (fun b => kummerUBracket_zero_left b w), hs.deriv, ← pow_two]
-    have hc := cos_sq_add_sin_sq ((n : ℂ) * π)
-    rw [sin_int_mul_pi, zero_pow (by decide), add_zero] at hc
-    simpa only [mul_comm] using hc
-  · have hs : sin (π * b) ≠ 0 := by
-      intro h
-      obtain ⟨n, hn⟩ := sin_eq_zero_iff.mp h
-      apply hb
-      exact ⟨n, (mul_left_cancel₀ (ofReal_ne_zero.mpr Real.pi_ne_zero)
-        (hn.trans (mul_comm _ _))).symm⟩
+    rw [kummerULog_intCast, funext (fun b => kummerUBracket_zero_left b w),
+      deriv_div_const, deriv_csin (by fun_prop), deriv_const_mul_id,
+      mul_comm (π : ℂ) (n : ℂ), cos_int_mul_pi]
+    simp only [mul_div_cancel_right₀ _ (ofReal_ne_zero.mpr Real.pi_ne_zero), ← pow_two,
+      ← zpow_natCast, ← zpow_mul]
+    exact (even_two.mul_left n).neg_one_zpow
+  · have hs : sin (π * b) ≠ 0 :=
+      sin_pi_mul_ne_zero (mem_integerComplement_iff.mpr hb)
     rw [kummerULog, ite_eq_right hb, kummerUBracket_zero_left]
     field_simp
 
