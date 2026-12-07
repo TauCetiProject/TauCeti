@@ -29,7 +29,9 @@ Together with the Hodge theorem in degree zero and in the top degree
 `TauCeti.harmonicForms.toDeRhamCohomology_bijective_top`), this gives the Hodge theorem in every
 degree on manifolds of dimension at most two, such as closed oriented surfaces
 (`TauCeti.harmonicForms.toDeRhamCohomology_bijective_of_le_two`). In the degrees `2 ≤ k < m` the
-potential of a closed `k`-form is a form of positive degree, and this argument does not apply.
+potential of a closed `k`-form is a form of positive degree, and this argument does not apply; on
+manifolds modelled on `ℝⁿ` the Hodge theorem in every degree is proved through the Poisson equation
+in `TauCeti.Geometry.Manifold.DeRham.Harmonic.HodgeTheorem`.
 
 ## Main results
 

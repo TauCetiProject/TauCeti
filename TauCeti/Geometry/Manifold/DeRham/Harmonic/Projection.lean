@@ -28,9 +28,10 @@ the exact and the coexact forms (`TauCeti.harmonicProjection_mextDerivₗ`,
 harmonic projection. By the Hodge–Kodaira decomposition of `L²` forms, the
 remainder `φ - H φ` of a smooth form lies in the `L²` closure of the exact plus coexact forms, and
 in the closure of the exact forms when `φ` is closed
-(`TauCeti.toL2Form_sub_harmonicProjection_mem_topologicalClosure_range_mextDerivₗ`). That this
-closure adds nothing, so that a closed form is its harmonic projection plus an exact form, is the
-remaining analytic content of the Hodge theorem in these degrees.
+(`TauCeti.toL2Form_sub_harmonicProjection_mem_topologicalClosure_range_mextDerivₗ`). That a
+closed form is in fact its harmonic projection plus an exact form, the remaining analytic content
+of the Hodge theorem in these degrees, is proved through the Poisson equation `Δβ = φ - H φ` in
+`TauCeti.Geometry.Manifold.DeRham.Harmonic.HodgeTheorem`.
 
 ## Main definitions
 
