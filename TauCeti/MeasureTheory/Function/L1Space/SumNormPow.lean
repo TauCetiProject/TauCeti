@@ -45,11 +45,11 @@ theorem integrable_of_norm_le_sum_norm_pow {G : Type*} [NormedAddCommGroup G] {f
 /-- Against a finite measure, if finitely many functions `g j` lie in `L^{2m}`, then the `m`-th
 power of the pointwise sum of their squared norms is integrable. -/
 theorem integrable_sum_norm_sq_pow (t : Finset κ) {g : κ → α → F} {m : ℕ}
-    (hg : ∀ j ∈ t, MemLp (g j) (2 * m : ℕ) μ) :
+    (hg : ∀ j ∈ t, MemLp (g j) (2 * m) μ) :
     Integrable (fun a ↦ (∑ j ∈ t, ‖g j a‖ ^ 2) ^ m) μ := by
   refine integrable_of_norm_le_sum_norm_pow
     ((t.aestronglyMeasurable_fun_sum fun j hj ↦ (hg j hj).aestronglyMeasurable.norm.pow 2).pow m)
-    t hg (.of_forall fun a ↦ ?_)
+    t (n := 2 * m) (fun j hj ↦ by exact_mod_cast hg j hj) (.of_forall fun a ↦ ?_)
   rw [Real.norm_of_nonneg (by positivity), pow_mul]
   gcongr
   exact sum_sq_le_sq_sum_of_nonneg fun _ _ ↦ norm_nonneg _

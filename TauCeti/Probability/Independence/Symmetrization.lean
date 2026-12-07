@@ -7,9 +7,13 @@ module
 
 public import Mathlib.Analysis.Convex.Continuous
 public import Mathlib.Analysis.Convex.Integral
+public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.IdentDistribIndep
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 public import TauCeti.Probability.Independence.DisjointBlocks
+import Mathlib.MeasureTheory.Integral.Pi
+import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
 # The symmetrization inequality
@@ -38,6 +42,10 @@ least `p²` for two independent samples `x` and `y`, by the triangle inequality.
   of the differences and almost surely equal to `±1`.
 * `ProbabilityTheory.IndepFun.integral_comp_sum_mul_sub_eq`: the resulting equality of
   expectations.
+* `ProbabilityTheory.integral_comp_smul_sub_eq_pi` and
+  `ConvexOn.integral_comp_sum_le_integral_comp_sum_sub_pi`: the sign invariance and the
+  desymmetrization inequality for vector-valued coordinates of a finite product measure
+  `Measure.pi ν` and an independent copy, `Φ` being a function on a Banach space.
 * `ProbabilityTheory.measure_preimage_closedBall_sq_le_prod`: weak symmetrization for
   concentration, `P(f(x) ∈ B(a, r))² ≤ P(dist (f x) (f y) ≤ 2 r)` for independent samples `x`, `y`.
 * `ConvexOn.symmetrization_inequality`: the full chain
@@ -164,6 +172,34 @@ theorem IndepFun.integral_comp_sum_mul_sub_eq [Fintype ι] {ε : ι → Ω → �
     _ = ∫ ω, Φ (∑ i, (X i ω - X' i ω)) ∂μ :=
         integral_map hD.aemeasurable hG.aestronglyMeasurable
 
+/-- Exchanging the coordinates `x i` and `y i` of a pair `(x, y)` drawn from
+`Measure.pi ν ⊗ Measure.pi ν`, for the indices `i` with `σ i = -1`, preserves the law of the pair.
+Hence the vector `(σ i • (x i - y i))ᵢ` has the same law as `(x i - y i)ᵢ`, and integrating any
+function `f` of it gives the same result. -/
+theorem integral_comp_smul_sub_eq_pi [Fintype ι] {E F : Type*} [AddCommGroup E] [Module ℝ E]
+    [MeasurableSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] {ν : ι → Measure E}
+    [∀ i, SigmaFinite (ν i)] {σ : ι → ℝ} (hσ : ∀ i, σ i = 1 ∨ σ i = -1) (f : (ι → E) → F) :
+    ∫ q, f (fun i ↦ σ i • (q.1 i - q.2 i)) ∂(Measure.pi ν).prod (Measure.pi ν) =
+      ∫ q, f (fun i ↦ q.1 i - q.2 i) ∂(Measure.pi ν).prod (Measure.pi ν) := by
+  classical
+  have he := measurePreserving_arrowProdEquivProdArrow E E ι ν ν
+  rw [← he.integral_comp', ← he.integral_comp']
+  -- `e i` swaps the two entries of the `i`-th coordinate pair when `σ i ≠ 1`.
+  let e (i : ι) : E × E ≃ᵐ E × E := if σ i = 1 then .refl _ else .prodComm
+  have hφ := measurePreserving_pi (fun i ↦ (ν i).prod (ν i)) (fun i ↦ (ν i).prod (ν i))
+    (f := fun i ↦ e i) fun i ↦ by
+      by_cases h : σ i = 1
+      · simpa [e, h] using MeasurePreserving.id ((ν i).prod (ν i))
+      · simpa [e, h] using Measure.measurePreserving_swap (μ := ν i) (ν := ν i)
+  refine Eq.trans (integral_congr_ae (.of_forall fun p ↦ ?_))
+    (hφ.integral_comp (MeasurableEquiv.piCongrRight e).measurableEmbedding _)
+  simp only [MeasurableEquiv.arrowProdEquivProdArrow_apply]
+  congr 1
+  funext i
+  rcases hσ i with h | h
+  · simp [e, h]
+  · simp [e, h, neg_sub, show (-1 : ℝ) ≠ 1 by norm_num]
+
 omit [IsProbabilityMeasure μ] in
 /-- **Weak symmetrization.** If `f` takes values in the closed ball of radius `r` about `a` with
 probability `p`, then for two independent samples `x` and `y` the values `f x` and `f y` lie at
@@ -235,6 +271,38 @@ theorem ConvexOn.integral_comp_sum_le_integral_comp_sum_sub {Ω ι : Type*} [Mea
         (integral_prod F hFint).symm
     _ = ∫ ω, Φ (∑ i, (X i ω - X' i ω)) ∂μ := by
         rw [← hprod, integral_map (hAm.prodMk hBm).aemeasurable hF.aestronglyMeasurable]
+
+/-- **Desymmetrization** for vector-valued coordinates: if the `ν i` are probability measures
+on a Banach space with mean zero, then for continuous convex `Φ` with `Φ (∑ i, x i)` and
+`Φ (∑ i, (x i - y i))` integrable,
+`∫ Φ(∑ i, x i) ∂(Measure.pi ν) ≤ ∫ Φ(∑ i, (x i - y i)) ∂(Measure.pi ν ⊗ Measure.pi ν)`, where `y`
+is an independent copy of `x`. -/
+theorem ConvexOn.integral_comp_sum_le_integral_comp_sum_sub_pi {ι E : Type*} [Fintype ι]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [MeasurableSpace E]
+    {ν : ι → Measure E} [∀ i, IsProbabilityMeasure (ν i)] {Φ : E → ℝ}
+    (hΦ : ConvexOn ℝ univ Φ) (hΦc : Continuous Φ) (hint : ∀ i, Integrable id (ν i))
+    (h0 : ∀ i, ∫ x, x ∂ν i = 0) (h1 : Integrable (fun x ↦ Φ (∑ i, x i)) (Measure.pi ν))
+    (h2 : Integrable (fun q : (ι → E) × (ι → E) ↦ Φ (∑ i, (q.1 i - q.2 i)))
+      ((Measure.pi ν).prod (Measure.pi ν))) :
+    ∫ x, Φ (∑ i, x i) ∂Measure.pi ν ≤
+      ∫ q, Φ (∑ i, (q.1 i - q.2 i)) ∂(Measure.pi ν).prod (Measure.pi ν) := by
+  have hc (i : ι) : Integrable (fun y : ι → E ↦ y i) (Measure.pi ν) :=
+    (measurePreserving_eval ν i).integrable_comp_of_integrable (hint i)
+  rw [integral_prod _ h2]
+  refine integral_mono_ae h1 h2.integral_prod_left ?_
+  filter_upwards [h2.prod_right_ae] with x hx
+  -- `∑ i, x i` is the average over `y` of `∑ i, (x i - y i)`, since each `y i` has mean zero.
+  have hmean : ∫ y, ∑ i, (x i - y i) ∂Measure.pi ν = ∑ i, x i := by
+    rw [integral_finsetSum (f := fun i (y : ι → E) ↦ x i - y i) _ fun i _ ↦
+      (integrable_const (x i)).sub (hc i)]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    have h0' : ∫ y : ι → E, y i ∂Measure.pi ν = 0 := by
+      simpa [h0] using integral_comp_eval (μ := ν) (i := i) (f := id) (hint i).aestronglyMeasurable
+    rw [integral_sub (integrable_const _) (hc i), h0', integral_const, probReal_univ, one_smul,
+      sub_zero]
+  rw [← hmean]
+  exact hΦ.map_integral_le hΦc.continuousOn isClosed_univ (.of_forall fun _ ↦ mem_univ _)
+    (integrable_finsetSum _ fun i _ ↦ (integrable_const (x i)).sub (hc i)) hx
 
 /-- **The symmetrization inequality.** Let `X` and `X'` be jointly independent (the family
 `Sum.elim X X'` is `iIndepFun`) with `Xᵢ` and `X'ᵢ` identically distributed, and let the `Xᵢ`

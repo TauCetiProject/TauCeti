@@ -10,12 +10,11 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Independence.Basic
-import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.Mul
-import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Function.L1Space.SumNormPow
 import TauCeti.Probability.Distributions.Rademacher.Khintchine
+import TauCeti.Probability.Independence.Symmetrization
 
 /-!
 # The Marcinkiewicz–Zygmund inequality for even moments
@@ -31,9 +30,10 @@ the Croot–Sisask lemma on almost periodicity of convolutions.
 The proof is by symmetrisation. Under the product law `Measure.pi ν` of the `X i`, take an
 independent copy `y` of `x`. Since `y` has mean zero, `∑ i, x i` is the average over `y` of
 `∑ i, (x i - y i)`, so Jensen's inequality bounds the moment of `∑ i, x i` by that of
-`∑ i, (x i - y i)`. Exchanging `x i` and `y i` preserves the law of the pair, so this moment is
-unchanged when each difference `x i - y i` is multiplied by a sign. Averaging over independent
-Rademacher signs and applying Khintchine's inequality
+`∑ i, (x i - y i)` (`ConvexOn.integral_comp_sum_le_integral_comp_sum_sub_pi`). Exchanging `x i`
+and `y i` preserves the law of the pair, so this moment is unchanged when each difference
+`x i - y i` is multiplied by a sign (`ProbabilityTheory.integral_comp_smul_sub_eq_pi`).
+Averaging over independent Rademacher signs and applying Khintchine's inequality
 (`TauCeti.Probability.integral_norm_sum_smul_pow_le_pow_mul`) for each fixed `(x, y)` bounds it by
 `m ^ m 𝔼 (∑ i, ‖x i - y i‖ ^ 2) ^ m`. Finally `‖x i - y i‖ ^ 2 ≤ 2 ‖x i‖ ^ 2 + 2 ‖y i‖ ^ 2` and
 the convexity bound `(a + b) ^ m ≤ 2 ^ (m - 1) (a ^ m + b ^ m)`, applied with the two equal
@@ -60,13 +60,25 @@ open MeasureTheory ProbabilityTheory Finset
 
 namespace TauCeti.Probability
 
-/-- The coercion of `MeasurableEquiv.arrowProdEquivProdArrow`, which Mathlib states only for the
-underlying `Equiv`; it holds by `rfl` since the measurable equivalence reuses that equivalence. -/
-private theorem coe_arrowProdEquivProdArrow (α β γ : Type*) [MeasurableSpace α]
-    [MeasurableSpace β] :
-    ⇑(MeasurableEquiv.arrowProdEquivProdArrow α β γ) =
-      fun p ↦ (fun i ↦ (p i).1, fun i ↦ (p i).2) :=
-  rfl
+/-- The bookkeeping step for the constant: `‖a i - b i‖ ^ 2 ≤ 2 ‖a i‖ ^ 2 + 2 ‖b i‖ ^ 2`, then
+convexity of `t ↦ t ^ (k + 1)`. -/
+private theorem sum_norm_sub_sq_pow_le {ι E : Type*} [Fintype ι] [SeminormedAddCommGroup E]
+    (a b : ι → E) (k : ℕ) :
+    (∑ i, ‖a i - b i‖ ^ 2) ^ (k + 1) ≤
+      2 ^ (k + 1) * 2 ^ k * ((∑ i, ‖a i‖ ^ 2) ^ (k + 1) + (∑ i, ‖b i‖ ^ 2) ^ (k + 1)) := by
+  have hsq : ∑ i, ‖a i - b i‖ ^ 2 ≤ 2 * (∑ i, ‖a i‖ ^ 2 + ∑ i, ‖b i‖ ^ 2) := by
+    rw [mul_add, mul_sum, mul_sum, ← sum_add_distrib]
+    refine sum_le_sum fun i _ ↦ ?_
+    nlinarith [norm_sub_le (a i) (b i), norm_nonneg (a i - b i), sq_nonneg (‖a i‖ - ‖b i‖)]
+  have hpow := add_pow_le (a := ∑ i, ‖a i‖ ^ 2) (b := ∑ i, ‖b i‖ ^ 2) (by positivity)
+    (by positivity) (k + 1)
+  rw [Nat.add_sub_cancel] at hpow
+  calc (∑ i, ‖a i - b i‖ ^ 2) ^ (k + 1)
+      ≤ (2 * (∑ i, ‖a i‖ ^ 2 + ∑ i, ‖b i‖ ^ 2)) ^ (k + 1) := by gcongr
+    _ ≤ 2 ^ (k + 1) * (2 ^ k * ((∑ i, ‖a i‖ ^ 2) ^ (k + 1) + (∑ i, ‖b i‖ ^ 2) ^ (k + 1))) := by
+      rw [mul_pow]
+      gcongr
+    _ = _ := by ring
 
 variable {ι E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
   [BorelSpace E] [SecondCountableTopology E]
@@ -75,80 +87,16 @@ section Pi
 
 variable [Fintype ι] {ν : ι → Measure E} [∀ i, IsProbabilityMeasure (ν i)]
 
-/-- Symmetrisation against an independent copy: for coordinates with mean zero, the moment of
-`∑ i, x i` is at most that of `∑ i, (x i - y i)` for an independent copy `y` of `x`. -/
-private theorem integral_norm_sum_pow_le_integral_prod [CompleteSpace E] {n : ℕ} (hn : n ≠ 0)
-    (hmean : ∀ i, ∫ x, x ∂ν i = 0) (hmem : ∀ i, MemLp id n (ν i)) :
-    ∫ x, ‖∑ i, x i‖ ^ n ∂Measure.pi ν ≤
-      ∫ q, ‖∑ i, (q.1 i - q.2 i)‖ ^ n ∂(Measure.pi ν).prod (Measure.pi ν) := by
-  have hc (i : ι) : MemLp (fun x : ι → E ↦ x i) n (Measure.pi ν) :=
-    (hmem i).comp_measurePreserving (measurePreserving_eval ν i)
-  have hdiff (x : ι → E) : MemLp (fun y : ι → E ↦ ∑ i, (x i - y i)) n (Measure.pi ν) :=
-    memLp_finsetSum _ fun i _ ↦ (memLp_const (x i)).sub (hc i)
-  have hprod : Integrable (fun q : (ι → E) × (ι → E) ↦ ‖∑ i, (q.1 i - q.2 i)‖ ^ n)
-      ((Measure.pi ν).prod (Measure.pi ν)) :=
-    (memLp_finsetSum _ fun i _ ↦ ((hc i).comp_measurePreserving measurePreserving_fst).sub
-      ((hc i).comp_measurePreserving measurePreserving_snd)).integrable_norm_pow'
-  rw [integral_prod _ hprod]
-  refine integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity) hprod.integral_prod_left
-    (.of_forall fun x ↦ ?_)
-  -- `∑ i, x i` is the average over `y` of `∑ i, (x i - y i)`, since each `y i` has mean zero.
-  have hx : ∑ i, x i = ∫ y, ∑ i, (x i - y i) ∂Measure.pi ν := by
-    have hint (i : ι) : Integrable (fun y : ι → E ↦ y i) (Measure.pi ν) :=
-      (hc i).integrable (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn)
-    rw [integral_finsetSum (f := fun i (y : ι → E) ↦ x i - y i) _ fun i _ ↦
-      (integrable_const (x i)).sub (hint i)]
-    refine sum_congr rfl fun i _ ↦ ?_
-    have h0 : ∫ y : ι → E, y i ∂Measure.pi ν = 0 := by
-      simpa [hmean] using integral_comp_eval (μ := ν) (i := i) (f := id) aestronglyMeasurable_id
-    rw [integral_sub (integrable_const _) (hint i), h0, integral_const, probReal_univ, one_smul,
-      sub_zero]
-  have hconv : ConvexOn ℝ Set.univ (fun v : E ↦ ‖v‖ ^ n) :=
-    (convexOn_norm convex_univ).pow (fun _ _ ↦ norm_nonneg _) n
-  dsimp only
-  rw [hx]
-  exact hconv.map_integral_le (by fun_prop) isClosed_univ (.of_forall fun _ ↦ trivial)
-    ((hdiff x).integrable (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn))
-    (hdiff x).integrable_norm_pow'
-
-/-- Exchanging the coordinates `x i` and `y i` of a pair of independent copies preserves its law,
-so the moment of `∑ i, (x i - y i)` is unchanged when each difference is multiplied by a sign. -/
-private theorem integral_norm_sum_smul_sub_pow_eq {σ : ι → ℝ} (hσ : ∀ i, σ i = 1 ∨ σ i = -1)
-    (n : ℕ) :
-    ∫ q, ‖∑ i, σ i • (q.1 i - q.2 i)‖ ^ n ∂(Measure.pi ν).prod (Measure.pi ν) =
-      ∫ q, ‖∑ i, (q.1 i - q.2 i)‖ ^ n ∂(Measure.pi ν).prod (Measure.pi ν) := by
-  classical
-  have he := measurePreserving_arrowProdEquivProdArrow E E ι ν ν
-  rw [← he.integral_comp', ← he.integral_comp']
-  -- `φ` swaps the two entries of each coordinate pair at which the sign is `-1`.
-  have hφ := measurePreserving_pi (fun i ↦ (ν i).prod (ν i)) (fun i ↦ (ν i).prod (ν i))
-    (f := fun i ↦ if σ i = 1 then id else Prod.swap) fun i ↦ by
-      split_ifs
-      exacts [MeasurePreserving.id _, Measure.measurePreserving_swap]
-  have key := integral_map hφ.aemeasurable
-    (f := fun p : ι → E × E ↦ ‖∑ i, ((p i).1 - (p i).2)‖ ^ n)
-    (by rw [hφ.map_eq]; exact (by fun_prop : Continuous _).aestronglyMeasurable)
-  rw [hφ.map_eq] at key
-  refine (Eq.trans (integral_congr_ae (.of_forall fun p ↦ ?_)) key.symm)
-  simp only [coe_arrowProdEquivProdArrow]
-  congr 2
-  refine sum_congr rfl fun i _ ↦ ?_
-  rcases hσ i with h | h
-  · simp [h]
-  · simp [h, neg_sub, show (-1 : ℝ) ≠ 1 by norm_num]
-
 /-- Randomisation of the symmetrised sum: averaging over independent Rademacher signs and
 applying Khintchine's inequality for each fixed pair `(x, y)` bounds the moment of
 `∑ i, (x i - y i)` by the corresponding moment of its square function. -/
-private theorem integral_norm_sum_sub_pow_le {m : ℕ} (hmem : ∀ i, MemLp id (2 * m : ℕ) (ν i)) :
+private theorem integral_norm_sum_sub_pow_le {m : ℕ}
+    (hz : ∀ i, MemLp (fun q : (ι → E) × (ι → E) ↦ q.1 i - q.2 i) (2 * m : ℕ)
+      ((Measure.pi ν).prod (Measure.pi ν))) :
     ∫ q, ‖∑ i, (q.1 i - q.2 i)‖ ^ (2 * m) ∂(Measure.pi ν).prod (Measure.pi ν) ≤
       m ^ m * ∫ q, (∑ i, ‖q.1 i - q.2 i‖ ^ 2) ^ m ∂(Measure.pi ν).prod (Measure.pi ν) := by
   set P := (Measure.pi ν).prod (Measure.pi ν)
   set R := Measure.pi fun _ : ι ↦ rademacherMeasure
-  have hz (i : ι) : MemLp (fun q : (ι → E) × (ι → E) ↦ q.1 i - q.2 i) (2 * m : ℕ) P :=
-    have hc := (hmem i).comp_measurePreserving (measurePreserving_eval ν i)
-    (hc.comp_measurePreserving measurePreserving_fst).sub
-      (hc.comp_measurePreserving measurePreserving_snd)
   -- The coordinates of `R` are independent random signs.
   have hsign : ∀ᵐ r ∂R, ∀ i, r i = 1 ∨ r i = -1 := ae_all_iff.2 fun i ↦
     ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure (measurePreserving_eval _ i).map_eq
@@ -167,10 +115,11 @@ private theorem integral_norm_sum_sub_pow_le {m : ℕ} (hmem : ∀ i, MemLp id (
     refine (norm_sum_le _ _).trans (sum_le_sum fun i _ ↦ ?_)
     rcases hp i with h | h <;> simp [h, norm_sub_rev]
   have hQ : Integrable (fun q : (ι → E) × (ι → E) ↦ (∑ i, ‖q.1 i - q.2 i‖ ^ 2) ^ m) P :=
-    integrable_sum_norm_sq_pow univ fun i _ ↦ hz i
+    integrable_sum_norm_sq_pow univ fun i _ ↦ by exact_mod_cast hz i
   calc ∫ q, ‖∑ i, (q.1 i - q.2 i)‖ ^ (2 * m) ∂P
       = ∫ r, ∫ q, ‖∑ i, r i • (q.1 i - q.2 i)‖ ^ (2 * m) ∂P ∂R := by
-        rw [integral_congr_ae (hsign.mono fun r hr ↦ integral_norm_sum_smul_sub_pow_eq hr _),
+        rw [integral_congr_ae (hsign.mono fun r hr ↦
+            integral_comp_smul_sub_eq_pi hr fun v ↦ ‖∑ i, v i‖ ^ (2 * m)),
           integral_const, probReal_univ, one_smul]
     _ = ∫ q, ∫ r, ‖∑ i, r i • (q.1 i - q.2 i)‖ ^ (2 * m) ∂R ∂P := integral_integral_swap hH
     _ ≤ ∫ q, m ^ m * (∑ i, ‖q.1 i - q.2 i‖ ^ 2) ^ m ∂P :=
@@ -189,38 +138,31 @@ theorem integral_norm_sum_pow_le_pow_mul_integral_pi [CompleteSpace E]
       (4 * m) ^ m * ∫ x, (∑ i, ‖x i‖ ^ 2) ^ m ∂Measure.pi ν := by
   rcases eq_or_ne m 0 with rfl | hm
   · simp
-  have hmem' (i : ι) : MemLp id (2 * m : ℕ) (ν i) := by exact_mod_cast hmem i
   set N := Measure.pi ν
+  -- The coordinates `x i` and the differences `x i - y i` lie in `L^{2m}`.
+  have hx (i : ι) : MemLp (fun x : ι → E ↦ x i) (2 * m : ℕ) N := by
+    exact_mod_cast (hmem i).comp_measurePreserving (measurePreserving_eval ν i)
+  have hz (i : ι) : MemLp (fun q : (ι → E) × (ι → E) ↦ q.1 i - q.2 i) (2 * m : ℕ) (N.prod N) :=
+    ((hx i).comp_measurePreserving measurePreserving_fst).sub
+      ((hx i).comp_measurePreserving measurePreserving_snd)
   have hQ : Integrable (fun x : ι → E ↦ (∑ i, ‖x i‖ ^ 2) ^ m) N :=
-    integrable_sum_norm_sq_pow univ fun i _ ↦
-      (hmem' i).comp_measurePreserving (measurePreserving_eval ν i)
+    integrable_sum_norm_sq_pow univ fun i _ ↦ by exact_mod_cast hx i
+  have hconv : ConvexOn ℝ Set.univ (fun v : E ↦ ‖v‖ ^ (2 * m)) :=
+    (convexOn_norm convex_univ).pow (fun _ _ ↦ norm_nonneg _) _
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hm
   calc ∫ x, ‖∑ i, x i‖ ^ (2 * (k + 1)) ∂N
       ≤ ∫ q, ‖∑ i, (q.1 i - q.2 i)‖ ^ (2 * (k + 1)) ∂N.prod N :=
-        integral_norm_sum_pow_le_integral_prod (by omega) hmean hmem'
+        hconv.integral_comp_sum_le_integral_comp_sum_sub_pi (by fun_prop)
+          (fun i ↦ (hmem i).integrable (by exact_mod_cast (show 1 ≤ 2 * (k + 1) by omega)))
+          hmean (memLp_finsetSum _ fun i _ ↦ hx i).integrable_norm_pow'
+          (memLp_finsetSum _ fun i _ ↦ hz i).integrable_norm_pow'
     _ ≤ (k + 1 : ℕ) ^ (k + 1) * ∫ q, (∑ i, ‖q.1 i - q.2 i‖ ^ 2) ^ (k + 1) ∂N.prod N :=
-        integral_norm_sum_sub_pow_le hmem'
+        integral_norm_sum_sub_pow_le hz
     _ ≤ (k + 1 : ℕ) ^ (k + 1) * ∫ q, 2 ^ (k + 1) * 2 ^ k *
-          ((∑ i, ‖q.1 i‖ ^ 2) ^ (k + 1) + (∑ i, ‖q.2 i‖ ^ 2) ^ (k + 1)) ∂N.prod N := by
-        refine mul_le_mul_of_nonneg_left (integral_mono_of_nonneg
-          (.of_forall fun _ ↦ by positivity) (((hQ.comp_fst N).add (hQ.comp_snd N)).const_mul _)
-          (.of_forall fun q ↦ ?_)) (by positivity)
-        -- `‖x i - y i‖ ^ 2 ≤ 2 ‖x i‖ ^ 2 + 2 ‖y i‖ ^ 2`, then convexity of `t ↦ t ^ (k + 1)`.
-        have hsq : ∑ i, ‖q.1 i - q.2 i‖ ^ 2 ≤ 2 * (∑ i, ‖q.1 i‖ ^ 2 + ∑ i, ‖q.2 i‖ ^ 2) := by
-          rw [mul_add, mul_sum, mul_sum, ← sum_add_distrib]
-          refine sum_le_sum fun i _ ↦ ?_
-          nlinarith [norm_sub_le (q.1 i) (q.2 i), norm_nonneg (q.1 i - q.2 i),
-            sq_nonneg (‖q.1 i‖ - ‖q.2 i‖)]
-        have hpow := add_pow_le (a := ∑ i, ‖q.1 i‖ ^ 2) (b := ∑ i, ‖q.2 i‖ ^ 2) (by positivity)
-          (by positivity) (k + 1)
-        rw [Nat.add_sub_cancel] at hpow
-        calc (∑ i, ‖q.1 i - q.2 i‖ ^ 2) ^ (k + 1)
-            ≤ (2 * (∑ i, ‖q.1 i‖ ^ 2 + ∑ i, ‖q.2 i‖ ^ 2)) ^ (k + 1) := by gcongr
-          _ ≤ 2 ^ (k + 1) * (2 ^ k * ((∑ i, ‖q.1 i‖ ^ 2) ^ (k + 1) +
-              (∑ i, ‖q.2 i‖ ^ 2) ^ (k + 1))) := by
-            rw [mul_pow]
-            gcongr
-          _ = _ := by ring
+          ((∑ i, ‖q.1 i‖ ^ 2) ^ (k + 1) + (∑ i, ‖q.2 i‖ ^ 2) ^ (k + 1)) ∂N.prod N :=
+        mul_le_mul_of_nonneg_left (integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity)
+          (((hQ.comp_fst N).add (hQ.comp_snd N)).const_mul _)
+          (.of_forall fun q ↦ sum_norm_sub_sq_pow_le q.1 q.2 k)) (by positivity)
     _ = (4 * ((k + 1 : ℕ) : ℝ)) ^ (k + 1) * ∫ x, (∑ i, ‖x i‖ ^ 2) ^ (k + 1) ∂N := by
         rw [integral_const_mul, integral_add (hQ.comp_fst N) (hQ.comp_snd N),
           integral_fun_fst (fun x : ι → E ↦ (∑ i, ‖x i‖ ^ 2) ^ (k + 1)),
