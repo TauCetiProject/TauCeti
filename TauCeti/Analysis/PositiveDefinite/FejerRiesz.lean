@@ -40,9 +40,12 @@ is real and positive. Here `0 < q.coeff 0` is the order of the `ComplexOrder` sc
 We work with the polynomial `P = ∑ k, a k X ^ (k + n)`, so that `p z = conj z ^ n * P z` on the
 circle. Since `p` is real there, `P` equals its conjugate reflection `X ^ (2 n) * conj P (1 / X)`,
 so its nonzero roots come in pairs `ζ`, `(conj ζ)⁻¹`. A root on the circle has multiplicity at
-least two, since `p` has a minimum there. Existence goes by induction on `n`: divide out
-`(X - C η) * (X - C (conj η)⁻¹)` for a root `η` with `1 ≤ ‖η‖`, which divides `p` by
-`‖z - η‖ ^ 2` on the circle, and multiply the outer factor of the quotient by `X - C η`.
+least two, since `p` has a minimum there. Existence goes by induction on `n`. If the constant
+coefficient of `P` is `0`, divide out `X`. Otherwise write
+`P = (X - C η) * ((X - C (conj η)⁻¹) * R)` for a root `η` with `1 ≤ ‖η‖`. On the circle `p` is
+`‖z - η‖ ^ 2` times the twisted values of `C (-(conj η)⁻¹) * R` at index `n - 1`, which are
+therefore nonnegative for `z ≠ η` and, by continuity, at `η`. Multiply the outer factor of that
+polynomial by `X - C η`.
 For uniqueness, `‖q‖ ^ 2` on the circle determines the product of `q` and its conjugate
 reflection. Its root multiplicities determine those of an outer factor `q`, so two outer factors
 have the same roots and differ by a constant factor.
@@ -146,8 +149,8 @@ private lemma eval_divByMonic_eq_zero {n : ℕ} {P : ℂ[X]} (ζ : Circle)
   have h : f' = 0 := Complex.ext hre (him'.unique him)
   simpa [hf', Circle.coe_ne_zero, Complex.I_ne_zero] using h
 
-/-- On the circle, dividing by `(X - C η) * (X - C (conj η)⁻¹)` divides the twisted values by
-`‖z - η‖ ^ 2` and lowers the twist by one. -/
+/-- On the circle, the twisted value of `(X - C η) * ((X - C (conj η)⁻¹) * R)` at index `n + 1` is
+`‖z - η‖ ^ 2` times the twisted value of `C (-(conj η)⁻¹) * R` at index `n`. -/
 private lemma conj_pow_mul_eval_eq {n : ℕ} {η : ℂ} (hη : η ≠ 0) (R : ℂ[X]) (z : Circle) :
     conj (z : ℂ) ^ (n + 1) * ((X - C η) * ((X - C (conj η)⁻¹) * R)).eval (z : ℂ) =
       ((‖(z : ℂ) - η‖ ^ 2 : ℝ) : ℂ) * (conj (z : ℂ) ^ n * (C (-(conj η)⁻¹) * R).eval (z : ℂ)) := by
@@ -206,8 +209,9 @@ private lemma hasOuterFactor_of_coeff_zero {n : ℕ}
   obtain ⟨q, hq1, hq2, hq3⟩ := ih P₁ hP₁ (by omega) (fun z ↦ by rw [← heq]; exact hnn z)
   exact ⟨q, hq1.trans n.le_succ, hq2, fun z ↦ by rw [heq, hq3]⟩
 
-/-- A polynomial as in `reflect_map_conj_eq` with nonzero constant coefficient has a root `η`
-with `1 ≤ ‖η‖` such that `P = (X - C η) * ((X - C (conj η)⁻¹) * R)` for a polynomial `R`. -/
+/-- A polynomial `P` of degree at most `2 (n + 1)` with `conj z ^ (n + 1) * P z ≥ 0` on the circle
+and nonzero constant coefficient has a root `η` with `1 ≤ ‖η‖` such that
+`P = (X - C η) * ((X - C (conj η)⁻¹) * R)` for a polynomial `R`. -/
 private lemma exists_eq_mul_root_pair {n : ℕ} {P : ℂ[X]} (hP : P.natDegree ≤ 2 * (n + 1))
     (hnn : ∀ z : Circle, 0 ≤ conj (z : ℂ) ^ (n + 1) * P.eval (z : ℂ)) (h0 : P.coeff 0 ≠ 0) :
     ∃ (η : ℂ) (R : ℂ[X]), 1 ≤ ‖η‖ ∧ P = (X - C η) * ((X - C (conj η)⁻¹) * R) := by
