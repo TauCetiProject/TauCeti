@@ -16,9 +16,11 @@ public import Mathlib.RingTheory.Nakayama
 
 A vector space over an infinite field is not a finite union of proper subspaces
 (`Submodule.exists_forall_notMem_of_forall_ne_top`). This file proves the same for any module
-over a local ring whose residue field is infinite. This is the general-position input for
-choosing elements of a module that avoid finitely many proper submodules at once, for instance
-elements whose images form bases of finitely many fibres simultaneously.
+over a local ring whose residue field is infinite, and, over any commutative ring, for proper
+submodules each containing `𝔪 M` for a maximal ideal `𝔪` with infinite residue field. This is
+the general-position input for choosing elements of a module that avoid finitely many proper
+submodules at once, for instance elements whose images form bases of finitely many fibres
+simultaneously.
 
 The file also shows that the range of a spanning additive map into a characteristic-zero vector
 space contains a vector outside finitely many proper subspaces, by B. H. Neumann's coset-cover
@@ -30,11 +32,11 @@ are separated by one linear combination `a ↦ ∑ i, c i • a i` of their coor
 `σ → k`. For points of `K^σ`, with `K` a field extension of `k`, this is the linear form in the
 coordinates that separates finitely many points.
 
-Over any commutative ring the same holds for proper submodules `pᵢ` each containing `𝔪ᵢ M` for a
-maximal ideal `𝔪ᵢ` with infinite residue field. The `pᵢ` with a given `𝔪ᵢ = 𝔪` become proper
-subspaces of the vector space `M / 𝔪 M` over `R / 𝔪`, which some element avoids, and the Chinese
-remainder theorem glues elements chosen for the finitely many `𝔪` into one, congruent to each
-modulo `𝔪 M`.
+Over any commutative ring, one element avoids finitely many proper submodules `pᵢ` each
+containing `𝔪ᵢ M` for a maximal ideal `𝔪ᵢ` with infinite residue field. The `pᵢ` with a given
+`𝔪ᵢ = 𝔪` become proper subspaces of the vector space `M / 𝔪 M` over `R / 𝔪`, which some element
+avoids, and the Chinese remainder theorem glues elements chosen for the finitely many `𝔪` into
+one, congruent to each modulo `𝔪 M`.
 
 The local-ring proof reduces to the field case. Pick `yᵢ ∉ pᵢ` and let `L` be the finitely generated
 submodule they span. By Nakayama's lemma, each `pᵢ ∩ L + 𝔪 L` is still a proper submodule of `L`,

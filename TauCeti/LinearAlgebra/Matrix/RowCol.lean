@@ -14,6 +14,8 @@ public import Mathlib.LinearAlgebra.Matrix.RowCol
 with the same column replaced, when the new column of the right factor is `1` at that index and
 supported on a set of rows together with it. `Matrix.eq_transpose_of_fin_one` writes a matrix with
 one column as the transpose of the row matrix of that column.
+`Matrix.submatrix_zero_succAbove_of_vecCons` and `Matrix.submatrix_succ_succAbove_of_vecCons`
+delete a column of the matrix `(v, A)` obtained by prepending a column `v` to `A`.
 -/
 
 public section
@@ -55,5 +57,22 @@ theorem eq_transpose_of_fin_one {m R : Type*} (A : Matrix m (Fin 1) R) :
   ext r c
   fin_cases c
   rfl
+
+/-- Deleting the first column of the matrix `(v, A)`, with first column `v` followed by the
+columns of `A`, gives back `A`. -/
+theorem submatrix_zero_succAbove_of_vecCons {m R : Type*} (v : m → R) {p : ℕ}
+    (A : Matrix m (Fin p) R) :
+    (of fun r ↦ vecCons (v r) (A r)).submatrix id (0 : Fin (p + 1)).succAbove = A := by
+  ext r c
+  simp
+
+/-- Deleting the column `i + 1` of the matrix `(v, A)` gives `(v, A')`, where `A'` is `A` with its
+column `i` deleted. -/
+theorem submatrix_succ_succAbove_of_vecCons {m R : Type*} (v : m → R) {p : ℕ}
+    (A : Matrix m (Fin (p + 1)) R) (i : Fin (p + 1)) :
+    (of fun r ↦ vecCons (v r) (A r)).submatrix id i.succ.succAbove =
+      of fun r ↦ vecCons (v r) (A.submatrix id i.succAbove r) := by
+  ext r c
+  cases c using Fin.cases <;> simp
 
 end Matrix

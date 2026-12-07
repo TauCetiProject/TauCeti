@@ -95,9 +95,10 @@ theorem exists_forall_of_vecCons_mem_unimodularFrames [Finite (MaximalSpectrum R
       have hc : Pi.single c 1 ∈ N (𝔪, i) := hx ▸ Submodule.mem_top
       have := (Pi.basisFun R n).mem_smul_top_iff.1 (Submodule.mem_comap.1 hc) r
       simpa [N, mulVec_single_one, Ideal.Quotient.eq_zero_iff_mem, f] using this
-    rw [map_sub, map_one, sub_eq_zero, RingHom.mapMatrix_apply, Matrix.map_mul] at hP
+    have hP' : 1 = (A i).map f * (B i).map f := by
+      simpa [P, sub_eq_zero, Matrix.map_sub, Matrix.map_one, Matrix.map_mul] using hP
     have hrank := ((A i).map f).rank_mul_le_left ((B i).map f)
-    rw [← hP, rank_one] at hrank
+    rw [← hP', rank_one] at hrank
     have := hrank.trans ((A i).map f).rank_le_card_width
     rw [Fintype.card_fin] at this
     omega
@@ -108,8 +109,7 @@ theorem exists_forall_of_vecCons_mem_unimodularFrames [Finite (MaximalSpectrum R
     (TauCeti.Module.isUnimodular_pi_iff_forall_notMem_smul_top.2 fun I hI h ↦
       hv (⟨I, hI⟩, i) (Submodule.mem_comap.2 h) : Module.IsUnimodular R (P i *ᵥ v))
   refine of_vecCons_mem_unimodularFrames (hB i) (f := g ᵥ* P i) ?_ ?_
-  · rw [vecMul_vecMul, Matrix.sub_mul, Matrix.mul_assoc, hB i, Matrix.mul_one, Matrix.one_mul,
-      sub_self, vecMul_zero]
+  · simp [P, vecMul_vecMul, Matrix.sub_mul, Matrix.mul_assoc, hB i]
   · rw [← dotProduct_mulVec, dotProduct_comm]
     exact hg
 

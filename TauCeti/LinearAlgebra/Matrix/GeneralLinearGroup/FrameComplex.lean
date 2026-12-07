@@ -338,25 +338,6 @@ theorem chainComplex_exactAt_one (x₀ : F.carrier 1)
 
 /-! ### Exactness from cones -/
 
-omit [Ring R] [Fintype m] [DecidableEq m] in
-/-- Deleting the first column of the matrix `(v, A)`, with first column `v` followed by the
-columns of `A`, gives back `A`. -/
-private theorem submatrix_zero_succAbove_of_vecCons (v : m → R) {p : ℕ}
-    (A : Matrix m (Fin p) R) :
-    (of fun r ↦ vecCons (v r) (A r)).submatrix id (0 : Fin (p + 1)).succAbove = A := by
-  ext r c
-  simp
-
-omit [Ring R] [Fintype m] [DecidableEq m] in
-/-- Deleting the column `i + 1` of the matrix `(v, A)` gives `(v, A')`, where `A'` is `A` with its
-column `i` deleted. -/
-private theorem submatrix_succ_succAbove_of_vecCons (v : m → R) {p : ℕ}
-    (A : Matrix m (Fin (p + 1)) R) (i : Fin (p + 1)) :
-    (of fun r ↦ vecCons (v r) (A r)).submatrix id i.succ.succAbove =
-      of fun r ↦ vecCons (v r) (A.submatrix id i.succAbove r) := by
-  ext r c
-  cases c using Fin.cases <;> simp
-
 variable {k} in
 open scoped Classical in
 /-- The cone on a column `v`: it sends a member `A` to the matrix `(v, A)`, with first column `v`,
