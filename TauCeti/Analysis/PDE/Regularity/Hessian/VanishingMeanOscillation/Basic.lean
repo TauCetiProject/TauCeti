@@ -49,11 +49,15 @@ the principal part alone.
 
 Averaging the `p`-th powers of the interior estimates over all centres turns them into the estimate
 on the whole space (`TauCeti.lpNorm_le_of_ae_lpNorm_restrict_ball_le_add`): for `a` uniformly
-elliptic on `ℝ^{n+1}` with vanishing mean oscillation, every `u ∈ W^{2,p}(ℝ^{n+1})` satisfies
+elliptic on `ℝ^{n+1}` and every radius `r₀ > 0` with `η_a(16 r₀) ≤ δ`, every
+`u ∈ W^{2,p}(ℝ^{n+1})` satisfies
 
 `‖D²u‖_{Lᵖ} ≤ C (‖∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu‖_{Lᵖ} + r₀⁻² ‖u‖_{Lᵖ})`
 
-with the same `r₀` and `C` depending only on `n`, `p`, `λ` and `Λ`
+with `C` and `δ` depending only on `n`, `p`, `λ` and `Λ`
+(`TauCeti.PDE.exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_vmoModulus_le`). So the
+estimate depends on the coefficients only through `λ`, `Λ` and their VMO modulus; a field of
+vanishing mean oscillation admits such a radius
 (`TauCeti.PDE.exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_memVMO`). Bounded lower-order
 terms `⟪b, ∇u⟫ + c u` are then absorbed by the interpolation inequality for the gradient
 (`TauCeti.PDE.exists_norm_iteratedGradient_le_of_sum_mul_inner_add_inner_add_mul_eq_of_memVMO`).
@@ -519,6 +523,65 @@ theorem exists_lpNorm_iteratedGradient_ball_le_of_memVMO (hp : 1 < p) (hp_top : 
 
 /-! ### The estimate on the whole space -/
 
+/-- **The Calderón–Zygmund estimate in `W^{2,p}(ℝ^{n+1})`, explicit in the VMO modulus.** Let
+`1 < p < ∞` and `0 < λ ≤ Λ`. There are constants `C` and `δ > 0`, depending only on `n`, `p`, `λ`
+and `Λ`, with the following property. Let `a` be a coefficient matrix on `ℝ^{n+1}`, neither
+symmetric nor continuous in general, whose operators `a(x)` are locally integrable and uniformly
+elliptic with the constants `λ, Λ`, and let `r₀ > 0` be a radius at which the VMO modulus satisfies
+`η_a(16 r₀) ≤ δ`. Then every `u ∈ W^{2,p}(ℝ^{n+1})` with `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu = f ∈ Lᵖ(ℝ^{n+1})` almost
+everywhere satisfies
+
+`‖D²u‖_{Lᵖ} ≤ C (‖f‖_{Lᵖ} + r₀⁻² ‖u‖_{Lᵖ})`.
+
+So the coefficient field enters only through `λ`, `Λ` and its VMO modulus. A field of vanishing
+mean oscillation admits such a radius
+(`TauCeti.PDE.exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_memVMO`), and a constant one
+admits every radius (`TauCeti.vmoModulus_const`). -/
+theorem exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_vmoModulus_le (hp : 1 < p)
+    (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
+    ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
+      ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ : ℝ},
+        LocallyIntegrable (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
+        UniformlyEllipticOn univ a lam Lam → 0 < r₀ →
+        vmoModulus (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * r₀) ≤
+          ENNReal.ofReal δ →
+      ∀ (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2)
+        (f : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
+          (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))))),
+        (∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+          EuclideanSpace.single j 1⟫_ℝ = f x) →
+        ‖Wkp.iteratedGradient 1 u‖ ≤ C * (‖f‖ + (r₀ ^ 2)⁻¹ * ‖Wkp.value 2 u‖) := by
+  obtain ⟨C, δ, hδ, hmain⟩ :=
+    exists_mul_lpNorm_iteratedGradient_ball_le_of_vmoModulus_le (n := n) hp hp_top lam Lam
+  refine ⟨2 ^ (n + 2) * (4 * C), δ, hδ, fun {a r₀} hloc hell hr₀ hη u f heq => ?_⟩
+  -- The interior estimate on `B(y, r₀)`, at every centre `y`.
+  have hlocal : ∀ y, lpNorm (Wkp.iteratedGradient 1 u) p (volume.restrict (ball y (r₀ / 2))) ≤
+      4 * C * lpNorm f p (volume.restrict (ball y (2 * (r₀ / 2)))) +
+        4 * C * (r₀ ^ 2)⁻¹ *
+          lpNorm (Wkp.value 2 u) p (volume.restrict (ball y (2 * (r₀ / 2)))) := fun y => by
+    have h := hmain (x₀ := y) hloc (hell.mono_set (subset_univ _)) hη (fun x _ => trivial) u f
+      (ae_restrict_of_ae heq) (show r₀ / 2 < r₀ by linarith)
+    rw [show r₀ - r₀ / 2 = r₀ / 2 by ring] at h
+    rw [show 2 * (r₀ / 2) = r₀ by ring]
+    calc lpNorm (Wkp.iteratedGradient 1 u) p (volume.restrict (ball y (r₀ / 2)))
+        = 4 / r₀ ^ 2 * ((r₀ / 2) ^ 2 *
+            lpNorm (Wkp.iteratedGradient 1 u) p (volume.restrict (ball y (r₀ / 2)))) := by
+          field_simp
+          ring
+      _ ≤ 4 / r₀ ^ 2 * (C * (r₀ ^ 2 * lpNorm f p (volume.restrict (ball y r₀)) +
+            lpNorm (Wkp.value 2 u) p (volume.restrict (ball y r₀)))) := by gcongr
+      _ = _ := by field_simp
+  have hglobal := lpNorm_le_of_ae_lpNorm_restrict_ball_le_add (Fact.out : 1 ≤ p) hp_top
+    (Lp.memLp_of_restrict_coe_opens_top _) (Lp.memLp_of_restrict_coe_opens_top f)
+    (Lp.memLp_of_restrict_coe_opens_top _) (by positivity) (by positivity) (half_pos hr₀)
+    (Filter.Eventually.of_forall hlocal)
+  rw [finrank_euclideanSpace_fin, ← Lp.norm_eq_lpNorm_of_restrict_coe_opens_top,
+    ← Lp.norm_eq_lpNorm_of_restrict_coe_opens_top,
+    ← Lp.norm_eq_lpNorm_of_restrict_coe_opens_top] at hglobal
+  refine hglobal.trans_eq ?_
+  push_cast
+  ring
+
 /-- **The Calderón–Zygmund estimate in `W^{2,p}(ℝ^{n+1})` for coefficients of vanishing mean
 oscillation.** Let `1 < p < ∞` and `0 < λ ≤ Λ`. There is a constant `C`, depending only on `n`,
 `p`, `λ` and `Λ`, with the following property. Let `a` be a coefficient matrix on `ℝ^{n+1}`,
@@ -528,8 +591,9 @@ oscillation. Then there is a radius `r₀ > 0` such that every `u ∈ W^{2,p}(�
 
 `‖D²u‖_{Lᵖ} ≤ C (‖f‖_{Lᵖ} + r₀⁻² ‖u‖_{Lᵖ})`.
 
-The radius `r₀` is that of the interior estimate
-`TauCeti.PDE.exists_lpNorm_iteratedGradient_ball_le_of_memVMO`. -/
+The radius `r₀` is any radius at which the VMO modulus of `a` is below the threshold of
+`TauCeti.PDE.exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_vmoModulus_le`, which states
+the estimate in terms of the modulus. -/
 theorem exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_memVMO (hp : 1 < p)
     (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
     ∃ C : ℝ≥0, ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ},
@@ -542,27 +606,12 @@ theorem exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_memVMO (hp : 1 < 
         (∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
           EuclideanSpace.single j 1⟫_ℝ = f x) →
         ‖Wkp.iteratedGradient 1 u‖ ≤ C * (‖f‖ + (r₀ ^ 2)⁻¹ * ‖Wkp.value 2 u‖) := by
-  obtain ⟨C, hC⟩ := exists_lpNorm_iteratedGradient_ball_le_of_memVMO (n := n) hp hp_top lam Lam
-  refine ⟨2 ^ (n + 2) * C, fun {a} hvmo hell => ?_⟩
-  obtain ⟨r₀, hr₀, hloc⟩ := hC hvmo hell
-  refine ⟨r₀, hr₀, fun u f heq => ?_⟩
-  -- The interior estimate on `B(y, r₀)`, at every centre `y`.
-  have hlocal : ∀ y, lpNorm (Wkp.iteratedGradient 1 u) p (volume.restrict (ball y (r₀ / 2))) ≤
-      C * lpNorm f p (volume.restrict (ball y (2 * (r₀ / 2)))) +
-        C * (r₀ ^ 2)⁻¹ * lpNorm (Wkp.value 2 u) p (volume.restrict (ball y (2 * (r₀ / 2)))) :=
-    fun y => by
-      rw [show 2 * (r₀ / 2) = r₀ by ring, mul_assoc, ← mul_add]
-      exact hloc le_rfl (fun x _ => trivial) u f (ae_restrict_of_ae heq)
-  have hglobal := lpNorm_le_of_ae_lpNorm_restrict_ball_le_add (Fact.out : 1 ≤ p) hp_top
-    (Lp.memLp_of_restrict_coe_opens_top _) (Lp.memLp_of_restrict_coe_opens_top f)
-    (Lp.memLp_of_restrict_coe_opens_top _) C.coe_nonneg (by positivity) (half_pos hr₀)
-    (Filter.Eventually.of_forall hlocal)
-  rw [finrank_euclideanSpace_fin, ← Lp.norm_eq_lpNorm_of_restrict_coe_opens_top,
-    ← Lp.norm_eq_lpNorm_of_restrict_coe_opens_top,
-    ← Lp.norm_eq_lpNorm_of_restrict_coe_opens_top] at hglobal
-  refine hglobal.trans_eq ?_
-  push_cast
-  ring
+  obtain ⟨C, δ, hδ, hC⟩ :=
+    exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_vmoModulus_le (n := n) hp hp_top lam Lam
+  refine ⟨C, fun {a} hvmo hell => ?_⟩
+  obtain ⟨r, hr, hη⟩ := (memVMO_iff.1 hvmo).2 _ (ENNReal.ofReal_pos.2 hδ)
+  refine ⟨r / 16, by positivity, hC hvmo.memBMO.locallyIntegrable hell (by positivity) ?_⟩
+  rwa [mul_div_cancel₀ r (by norm_num : (16 : ℝ) ≠ 0)]
 
 /-- **Moving bounded lower-order terms to the right side.** If `b` and `c` are measurable with
 `‖b‖ ≤ β` and `|c| ≤ γ` almost everywhere, and `u ∈ W^{2,p}(ℝ^{n+1})` solves
