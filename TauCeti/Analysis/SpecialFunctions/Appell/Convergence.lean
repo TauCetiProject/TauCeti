@@ -54,7 +54,12 @@ coefficients at all parameters.
 
 * NIST *Digital Library of Mathematical Functions*, 16.13.1–16.13.4,
   <https://dlmf.nist.gov/16.13>.
-* K. Matsumoto, Def. 3.2.1; K. Iwasaki et al., *From Gauss to Painlevé*, Prop. 9.1.1.
+* K. Matsumoto, *Appell and Lauricella hypergeometric functions*, Chapter 3 of T. H. Koornwinder
+  and J. V. Stokman (eds.), *Encyclopedia of Special Functions: The Askey–Bateman Project*,
+  Vol. II, *Multivariable Special Functions*, Cambridge University Press, 2020,
+  Def. 3.2.1, p. 80.
+* K. Iwasaki, H. Kimura, S. Shimomura and M. Yoshida, *From Gauss to Painlevé: A Modern Theory
+  of Special Functions*, Aspects of Mathematics E16, Vieweg, 1991, Prop. 9.1.1, p. 246.
 -/
 
 public section
