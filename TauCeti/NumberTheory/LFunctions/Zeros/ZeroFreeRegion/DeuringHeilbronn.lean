@@ -91,7 +91,7 @@ private theorem pos_and_quadratic_and_simple_of_mul_lt {d c : ℝ} (hd : d ≤ l
     (hc : c ≤ d / 2) {q : ℕ} [NeZero q] {ψ : DirichletCharacter ℂ q}
     (hregion : ∀ ρ : ℂ, 1 - d / log (q * (|ρ.im| + 3)) ≤ ρ.re →
       0 < meromorphicOrderAt ψ.LFunction ρ →
-        ρ.im = 0 ∧ ψ ^ 2 = 1 ∧ meromorphicOrderAt ψ.LFunction ρ = 1)
+        ρ.im = 0 ∧ ψ ^ 2 = 1 ∧ ψ ≠ 1 ∧ meromorphicOrderAt ψ.LFunction ρ = 1)
     {β L : ℝ} (hβ : 0 < meromorphicOrderAt ψ.LFunction (β : ℂ)) (hδ : 0 < 1 - β)
     (hL : log ((q : ℝ) * 2) ≤ L) (hgap : (1 - β) * L < c) :
     0 < β ∧ ψ ≠ 1 ∧ ψ.IsQuadratic ∧ meromorphicOrderAt ψ.LFunction (β : ℂ) = 1 := by
@@ -106,9 +106,8 @@ private theorem pos_and_quadratic_and_simple_of_mul_lt {d c : ℝ} (hd : d ≤ l
     linarith only [mul_le_mul_of_nonneg_left hlog hδ.le, hgap, hc]
   have hβ₀ : 0 < β := by
     linarith only [hnear, (div_le_iff₀ hlog₀).mpr (by linarith only [hd, h₃] : d ≤ 1 / 2 * _)]
-  obtain ⟨_, hsq, hsimple⟩ := hregion (β : ℂ) (by simpa using hnear) hβ
-  exact ⟨hβ₀, ψ.ne_one_of_meromorphicOrderAt_LFunction_pos_ofReal hβ₀ hβ,
-    MulChar.isQuadratic_iff_sq_eq_one.mpr hsq, hsimple⟩
+  obtain ⟨_, hsq, hψ, hsimple⟩ := hregion (β : ℂ) (by simpa using hnear) hβ
+  exact ⟨hβ₀, hψ, MulChar.isQuadratic_iff_sq_eq_one.mpr hsq, hsimple⟩
 
 -- Shrinking the constant to `c ≤ K⁻¹` turns the power-sum bound into the stated scale.
 private theorem mul_log_div_le_of_le_inv {K L c δ x : ℝ} (hK : 0 < K) (hL : 0 < L)

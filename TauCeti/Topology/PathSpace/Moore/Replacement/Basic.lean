@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
 public import TauCeti.Topology.PathSpace.Moore.Lifting
 public import TauCeti.Topology.PathSpace.Moore.Truncate
 
@@ -22,6 +23,8 @@ at `p e`, with the endpoint map `p' (e, γ) = γ.target`.
   homotopy inverse the projection `(e, γ) ↦ e`: shrinking each path to its start is a strong
   deformation retraction of `E'` onto the image of the inclusion
   (`TauCeti.MooreReplacement.shrinkHomotopy`, `TauCeti.MooreReplacement.homotopyEquiv`).
+  Moving the point `p e` along `γ` joins `p ∘ proj` to the endpoint map
+  (`TauCeti.MooreReplacement.homotopic_comp_proj_endpoint`).
 * The fibre `F'` of `p'` over `b` carries the **strict** right action `(e, γ) · ω = (e, γ · ω)` of
   the Moore loops at `b`, continuous in both variables.  No choice of lifting function for `p` is
   involved.
@@ -52,6 +55,8 @@ act strictly on `F` by `f · ω = Φ (f, ω)(end)`, and transport is strictly eq
 
 * `TauCeti.MooreReplacement.isHurewiczFibration_endpoint`: `p'` is a Hurewicz fibration.
 * `TauCeti.MooreReplacement.homotopyEquiv`: `E ≃ₕ E'`, by the inclusion over `B`.
+* `TauCeti.MooreReplacement.isWeakHomotopyEquivalence_proj`: the projection `E' → E` is a weak
+  homotopy equivalence.
 * `TauCeti.MooreReplacement.Fiber.isEmbedding_val`, `TauCeti.MooreReplacement.Fiber.range_val`:
   `F'` is embedded in `E'` as the preimage of `b` under `p'`.
 * `TauCeti.MooreLiftingFunction.transportHomotopyEquiv`: transport is a homotopy equivalence.
@@ -267,6 +272,19 @@ theorem coe_homotopyEquiv (p : C(E, B)) : ⇑(homotopyEquiv p) = incl p :=
 @[simp]
 theorem coe_homotopyEquiv_symm (p : C(E, B)) : ⇑(homotopyEquiv p).symm = proj p :=
   (rfl)
+
+/-- The projection `E' → E` of the Moore-path replacement is a weak homotopy equivalence. -/
+theorem isWeakHomotopyEquivalence_proj (p : C(E, B)) : (proj p).IsWeakHomotopyEquivalence :=
+  (homotopyEquiv p).symm.isWeakHomotopyEquivalence
+
+/-- **The end point of the Moore-path replacement is homotopic to `p ∘ proj`**: moving the point
+`p e` along the path `γ`, through the end points `γ(s ℓ)` of the truncations of `γ`, joins
+`(e, γ) ↦ p e` to `(e, γ) ↦ γ(ℓ)`. -/
+theorem homotopic_comp_proj_endpoint (p : C(E, B)) :
+    (p.comp (proj p)).Homotopic (endpoint p) := by
+  have h := ContinuousMap.Homotopic.comp (ContinuousMap.Homotopic.refl (endpoint p))
+    ⟨(shrinkHomotopy p).toHomotopy⟩
+  rwa [← ContinuousMap.comp_assoc, endpoint_comp_incl, ContinuousMap.comp_id] at h
 
 /-! ### The fibre and the action of the Moore loops -/
 

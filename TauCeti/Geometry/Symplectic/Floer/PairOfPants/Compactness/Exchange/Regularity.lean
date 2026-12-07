@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Exchange.Global
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange.Limit
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Exchange.Closed
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
@@ -106,8 +107,8 @@ the Whitney embedding, and over every compact `D ⊆ S` let the structures `J_c`
 uniformly tame with respect to `e`. There is a threshold `δ > 0` with the following property. Let
 `uₖ` be smooth maps from `S` to `M` solving the Floer equation `(du - X_{K_{cₖ}})^{0,1} = 0` for the
 structures `J_{cₖ}(z, u)`, with `cₖ ∈ C`, whose input loops `uₖ(φ_q(R + i t))` and recentred
-output loops `uₖ(cₖ + φ_∞(-R + i t))` converge pointwise to loops `xₖ q` as `R → ∞`, whose Floer
-energy and symplectic area densities are integrable over `S`, and whose topological energy
+output loops `uₖ(cₖ + φ_∞(-R + i t))` converge pointwise to loops `xₖ q` as `R → ∞`, whose
+symplectic area densities are integrable over `S`, and whose topological energy
 `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`. Then there are a subsequence `φ`, a limit
 `c₀ ∈ C` of the parameters `c_{φ n}`, a finite set `Z ⊆ S` with `#Z * δ ≤ A + B₀ + B₁ + B_∞` and a
 map `v` such that, along `φ`,
@@ -153,10 +154,6 @@ theorem
       (∀ k, ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (↑(c k) + Puncture.inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop
           (𝓝 (x k Puncture.inf t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ exchangePerturbation H (c k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ exchangePerturbation H (c k) (equivRealProdCLM.symm z) x Complex.I) (u k))
-        thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -200,9 +197,9 @@ theorem
   obtain ⟨δ, hδ, h0⟩ :=
     hω.exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_exchange_thricePuncturedSphereReal
       hH hHs hB hW hC hC₀₁ hCW hJ hJt hJc hJe hJe' he he_inj
-  refine ⟨δ, hδ, fun c u x A hcC hu hfl hx hxinf hint harea htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun c u x A hcC hu hfl hx hxinf harea htop ↦ ?_⟩
   obtain ⟨φ, hφ, c₀, hc₀, hcφ, Z, v, hZ, hcard, hconc, hbd, hv, hconv, hpt⟩ :=
-    h0 hcC (fun k ↦ (hu k).of_le (by norm_cast)) hfl hx hxinf hint harea htop
+    h0 hcC (fun k ↦ (hu k).of_le (by norm_cast)) hfl hx hxinf harea htop
   -- Off the bubbling points, the limit is a `C¹` solution for the limit parameter, and the
   -- energy densities are bounded on compact sets along the whole subsequence.
   obtain ⟨hvC1, hdconv, hvfl, hbd'⟩ :=
@@ -228,8 +225,8 @@ hypotheses of
 there is a threshold `δ > 0` with the following property. Let `uₖ` be smooth maps from
 `S = ℂ ∖ {0, 1}` to `M` solving the Floer equation `(du - X_{K_{cₖ}})^{0,1} = 0` for
 `J_{cₖ}(z, u)`, with `cₖ ∈ C`, whose input loops `uₖ(φ_q(R + i t))` and recentred output loops
-`uₖ(cₖ + φ_∞(-R + i t))` converge pointwise to loops `xₖ q` as `R → ∞`, with integrable energy and
-area densities over `S` and topological energy at most `A`. Then there are a subsequence `φ`, a
+`uₖ(cₖ + φ_∞(-R + i t))` converge pointwise to loops `xₖ q` as `R → ∞`, with integrable area
+densities over `S` and topological energy at most `A`. Then there are a subsequence `φ`, a
 limit `c₀ ∈ C` of the parameters `c_{φ n}`, a finite set `Z ⊆ S`, a map `v` and masses `m` such
 that, along `φ`,
 
@@ -277,10 +274,6 @@ theorem exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset
       (∀ k, ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (↑(c k) + Puncture.inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop
           (𝓝 (x k Puncture.inf t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ exchangePerturbation H (c k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ exchangePerturbation H (c k) (equivRealProdCLM.symm z) x Complex.I) (u k))
-        thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -333,9 +326,15 @@ theorem exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_off_finset
   obtain ⟨δ, hδ, h0⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_exchange_thricePuncturedSphereReal
       hω hH hHs hB hW hC hC₀₁ hCW hJ hJt hJc hJe hJe' he he_inj
-  refine ⟨δ, hδ, fun c u x A hcC hu hfl hx hxinf hint harea htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun c u x A hcC hu hfl hx hxinf harea htop ↦ ?_⟩
   obtain ⟨φ, hφ, c₀, hc₀, hcφ, Z, v, hZ, -, hconc, -, hv, hconv, hpt, hdconv, hvfl⟩ :=
-    h0 hcC hu hfl hx hxinf hint harea htop
+    h0 hcC hu hfl hx hxinf harea htop
+  -- The energy densities are integrable over `S`, since the end loops converge.
+  have hint (k : ℕ) :=
+    hω.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto_endLoop hH
+      (fun q ↦ (hHs q).of_le (by norm_num)) hB (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2
+      ((hu k).of_le (by norm_cast)) (hx k) (hxinf k) (harea k)
+      (J := fun z ↦ J (c k) z (u k z)) (fun z hz ↦ hJt _ (hcC k) z hz _) (hfl k)
   -- The energy identity of the family bounds the energy of every solution over `S`.
   have hE (k : ℕ) := hω.setIntegral_floerEnergyDensity_exchangePerturbation_le hH
     (fun q ↦ (hHs q).of_le (by norm_num)) hB (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2

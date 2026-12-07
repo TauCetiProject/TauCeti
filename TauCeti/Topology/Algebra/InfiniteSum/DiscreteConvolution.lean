@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Circulant
 public import Mathlib.Topology.Algebra.InfiniteSum.DiscreteConvolution
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import Mathlib.Analysis.Normed.Ring.Basic
@@ -50,6 +51,8 @@ convolution into the familiar sums `∑' y, L (f (x / y)) (g y)` and `∑' y, L 
   `(f ⋆[L] g) x = ∑' y, L (f (x / y)) (g y)`; additively
   `DiscreteConvolution.addConvolution_eq_tsum_sub` and
   `DiscreteConvolution.addRingConvolution_eq_tsum_sub`.
+* `Matrix.circulant_mulVec_eq_addRingConvolution`: on a finite additive group, a circulant
+  matrix acts by additive convolution with its first column.
 * `DiscreteConvolution.ConvolutionExistsAt.hasSum_div` and its additive version
   `DiscreteConvolution.AddConvolutionExistsAt.hasSum_sub`: when the convolution exists at `x`,
   the series `∑' y, L (f (x / y)) (g y)` converges to `(f ⋆[L] g) x`.
@@ -234,6 +237,16 @@ theorem ringConvolution_eq_tsum_div [NonUnitalNonAssocSemiring R] [TopologicalSp
     (f g : M → R) (x : M) :
     (f ⋆ᵣ g) x = ∑' y, f (x / y) * g y :=
   convolution_eq_tsum_div _ f g x
+
+open scoped Matrix in
+/-- Over a finite additive group, multiplication by a circulant matrix is left additive
+convolution by its first column. -/
+theorem _root_.Matrix.circulant_mulVec_eq_addRingConvolution
+    {n α : Type*} [AddGroup n] [Fintype n] [NonUnitalNonAssocSemiring α] [TopologicalSpace α]
+    (f g : n → α) : Matrix.circulant f *ᵥ g = f ⋆ᵣ₊ g := by
+  funext k
+  simp only [addRingConvolution_eq_tsum_sub, tsum_fintype, Matrix.mulVec, dotProduct,
+    Matrix.circulant_apply]
 
 /-- On a group, `(f ⋆ᵣ g) x = ∑' y, f y * g (y⁻¹ * x)`. -/
 @[to_additive (dont_translate := R) addRingConvolution_eq_tsum_neg_add

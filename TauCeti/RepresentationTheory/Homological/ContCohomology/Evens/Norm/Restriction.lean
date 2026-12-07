@@ -112,7 +112,7 @@ theorem evensNorm_trivialF2Map_conjHom (V : OpenSubgroup G) [V.toSubgroup.Finite
         (U.evensNorm x) := by
   -- `V` is the preimage of `U` under the conjugation `y ↦ g⁻¹ y g` of `G`, which restricts to
   -- `conjHom` on it and meets every coset of `U`.
-  let c : G →ₜ* G := ContinuousMonoidHom.toContinuousMonoidHom (ContinuousAut.conj g⁻¹)
+  let c : G →ₜ* G := ContinuousMonoidHom.ofClass (ContinuousAut.conj g⁻¹)
   have hc (y : G) : c y = g⁻¹ * y * g := by simp [c]
   obtain rfl : V = U.comap (c : G →* G) c.continuous := OpenSubgroup.toSubgroup_injective <| by
     ext y

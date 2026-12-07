@@ -18,17 +18,19 @@ are the single part `n` when `n ≠ 0`, and none when `n = 0`.  The third is
 second part is a single box; it is written at `n+2` so that both parts are positive with no
 hypothesis on `n`.
 
-It also records `TauCeti.parts_equivCast`: transporting a partition along an equality of the
-number being partitioned leaves its parts alone.  A partition of `n` has at most `n` parts
-(`Nat.Partition.card_parts_le`), while every positive power of its parts sums to at least `n`
-(`Nat.Partition.le_sum_pow_parts`).
-Two partitions, even of different numbers, have the same parts exactly when their positive-part
-counts agree (`Nat.Partition.parts_eq_iff_count_succ`); zero never occurs as a part, so filtering
-the parts by positivity keeps them all (`Nat.Partition.filter_pos_parts`), a partition has no parts
-only when partitioning zero (`Nat.Partition.parts_eq_zero_iff`), and it has at most one part
-only when it is the coarsest partition (`Nat.Partition.card_parts_le_one_iff`). Finally,
-`Nat.Partition.sum_sort_parts` and `Nat.Partition.sort_parts_injective` say that the
-decreasingly sorted parts of a partition of `n` sum to `n` and determine the partition.
+It also records `TauCeti.parts_equivCast`: transporting a partition along an equality of the number
+being partitioned leaves its parts alone, and `TauCeti.sigmaPartition_ext`: partitions of possibly
+different numbers with the same parts are equal in `Σ n, n.Partition`. A partition of `n` has at
+most `n` parts (`Nat.Partition.card_parts_le`), while every positive power of its parts sums to at
+least `n` (`Nat.Partition.le_sum_pow_parts`). Two partitions, even of different numbers, have the
+same parts exactly when their positive-part counts agree (`Nat.Partition.parts_eq_iff_count_succ`);
+zero never occurs as a part, so filtering the parts by positivity keeps them all
+(`Nat.Partition.filter_pos_parts`), a partition has no parts only when partitioning zero
+(`Nat.Partition.parts_eq_zero_iff`), and it has at most one part only when it is the coarsest
+partition (`Nat.Partition.card_parts_le_one_iff`). Finally, `Nat.Partition.sum_sort_parts` and
+`Nat.Partition.sort_parts_injective` say that the decreasingly sorted parts of a partition of `n`
+sum to `n` and determine the partition, and `Nat.Partition.map_add_one_map_sub_one_parts` says that
+lowering every part by one and raising it back recovers the parts.
 -/
 
 public section
@@ -40,6 +42,17 @@ its parts.** -/
 theorem parts_equivCast {m l : ℕ} (h : m = l) (p : m.Partition) :
     (Equiv.cast (congrArg Nat.Partition h) p).parts = p.parts := by
   subst h; rfl
+
+/-- **Partitions with the same parts are equal**, even as partitions of a priori different numbers:
+the number partitioned is the sum of the parts. -/
+@[ext]
+theorem sigmaPartition_ext {μ ν : Σ n, _root_.Nat.Partition n} (h : μ.2.parts = ν.2.parts) :
+    μ = ν := by
+  obtain ⟨n, μ⟩ := μ
+  obtain ⟨m, ν⟩ := ν
+  obtain rfl : n = m := μ.parts_sum.symm.trans (h ▸ ν.parts_sum)
+  obtain rfl : μ = ν := _root_.Nat.Partition.ext h
+  rfl
 
 namespace Nat.Partition
 
@@ -152,5 +165,12 @@ theorem sum_sort_parts {n : ℕ} (μ : n.Partition) : (μ.parts.sort (· ≥ ·)
 theorem sort_parts_injective {n : ℕ} :
     Function.Injective fun μ : n.Partition => μ.parts.sort (· ≥ ·) :=
   fun μ ν h => Nat.Partition.ext <| by simpa using congrArg ((↑) : List ℕ → Multiset ℕ) h
+
+/-- Subtracting one from each part of a partition and adding it back recovers the parts. -/
+theorem map_add_one_map_sub_one_parts {n : ℕ} (μ : n.Partition) :
+    (μ.parts.map (· - 1)).map (· + 1) = μ.parts := by
+  rw [Multiset.map_map]
+  conv_rhs => rw [← Multiset.map_id μ.parts]
+  exact Multiset.map_congr rfl fun i hi => Nat.sub_add_cancel (μ.parts_pos hi)
 
 end Nat.Partition

@@ -7,9 +7,12 @@ module
 
 public import Mathlib.RingTheory.MvPowerSeries.Rename
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
+
+import TauCeti.Algebra.GroupWithZero.Basic
 
 /-!
-# Galois conjugation of cyclotomic frame forms
+# Galois actions on cyclotomic places and frame forms
 
 A complex automorphism fixing the imaginary quadratic base permutes the cyclotomic place labels
 by multiplication by its cyclotomic character. Applying it to the power-series coefficients of a
@@ -17,10 +20,14 @@ cyclotomic frame form therefore conjugates the scalar and renames the place inde
 permutation. This separates the change of variables in theta jets from the conjugation of the
 one-variable Taylor series being substituted.
 
+The automorphism at an invertible integer place label raises roots of unity to the original
+signed integer power. Nonunit labels give the identity action.
+
 The formulas correspond to `New.Parameters.placePerm`, `New.Parameters.apply_Phi_eq_Phi_placePerm`
 and `New.Parameters.map_zetaLinearSeries` in `New/Derivatives/Field/PrimeDecomposition.lean` and
 `New/Derivatives/Vacuum/IntegralVacuum.lean` of [lsernau/grh-lean](https://github.com/lsernau/grh-lean)
-at `72fead1`.
+at `72fead1`. The integer-label formula is `New.Parameters.galOfPlace_placeOfInt_zeta`
+in `grh/src/New/Reduction/Data/FieldsAndPlaces.lean` at the same revision.
 -/
 
 public noncomputable section
@@ -106,5 +113,25 @@ theorem map_zetaLinearSeries {ι : Type*} (σ : ℂ ≃ₐ[P.baseField] ℂ) (a 
   refine Fintype.sum_equiv (P.hostPlaceLabelPerm s σ) _ _ fun u ↦ ?_
   simp only [Equiv.prodCongr_apply, Prod.map_apply, Equiv.symm_apply_apply, Equiv.refl_apply,
     RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv, hσ]
+
+/-- The automorphism at an integer label acts on all roots of unity of the tower order.
+For a unit residue the exponent is the original signed integer; for a nonunit the
+place label is the identity. -/
+theorem autEquivPow_symm_placeOfInt_apply (P : Parameters) (s : ℕ)
+    {K L : Type*} [Field K] [Field L] [Algebra K L]
+    [IsCyclotomicExtension {P.q₁ s} K L]
+    (hirr : Irreducible (Polynomial.cyclotomic (P.q₁ s) K)) {a : ℤ} {x : L}
+    (hx : x ^ P.q₁ s = 1) :
+    (autEquivPow L hirr).symm (P.placeOfInt s a) x =
+      if IsUnit (a : ZMod P.q₀) then x ^ a else x := by
+  classical
+  by_cases ha : IsUnit (a : ZMod P.q₀)
+  · simp only [ite_eq_left ha, autEquivPow_apply_of_pow_eq_one L hirr _ hx,
+      MulEquiv.apply_symm_apply]
+    rw [← zpow_natCast]
+    apply zpow_eq_zpow_of_modEq hx
+    apply (ZMod.intCast_eq_intCast_iff _ _ _).mp
+    rw [Int.cast_natCast, ZMod.natCast_zmod_val, P.val_placeOfInt_of_isUnit s ha]
+  · simp [ha]
 
 end TauCeti.OneSidedBound.Parameters

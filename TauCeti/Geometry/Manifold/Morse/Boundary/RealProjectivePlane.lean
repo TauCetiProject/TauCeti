@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Bockstein
 public import TauCeti.Geometry.Manifold.Morse.Boundary.ChainComplex
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diffeomorph
 public import TauCeti.Geometry.Manifold.Morse.Boundary.IndexOne
@@ -14,6 +15,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedCochainComplex
 public import TauCeti.Geometry.Manifold.Morse.PseudoGradient.Projectivization
 public import TauCeti.Geometry.Manifold.Projectivization.Signs
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
+import TauCeti.Geometry.Manifold.Morse.Boundary.SignedDifferential
 import TauCeti.LinearAlgebra.Finsupp.LSum
 
 /-!
@@ -85,7 +87,11 @@ The integral Morse cochain complex `TauCeti.IsAdaptedPseudoGradient.signedMorseC
   changes: the coboundary out of degree `1` multiplies the value at the saddle by `±2`, so it is
   injective and its image consists of the cochains with even value at the maximum.
 
-So the torsion of `H₁` reappears in `H²`, as the universal coefficient theorem predicts, and
+So the torsion of `H₁` reappears in `H²`, as the universal coefficient theorem predicts. It is
+detected by the coefficients `ℤ/2`: the reduction modulo two `H²(ℝℙ²; ℤ) → H²(ℝℙ²; ℤ/2)` and the
+Bockstein map `H¹(ℝℙ²; ℤ/2) → H²(ℝℙ²; ℤ)` are bijective, by the long exact cohomology sequence of
+`0 → ℤ --2--> ℤ → ℤ/2 → 0` (`TauCeti.IsAdaptedPseudoGradient.signedMorseBockstein`), since
+`H¹(ℝℙ²; ℤ) = 0`, `H³(ℝℙ²; ℤ) = 0` and `H²(ℝℙ²; ℤ)` is killed by `2`. Moreover
 `H⁰ = ℤ` differs from `H₂ = 0`: Poincaré duality with untwisted coefficients fails on the
 nonorientable `ℝℙ²`. With coefficients in the orientation local system `o(Tℝℙ²)` it holds: the
 Morse homology of `-f` in degree `2` with coefficients in `o(Tℝℙ²)` is `R` over any ring `R`, for
@@ -102,6 +108,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   diffeomorphism of `ℝℙ²`, is Morse–Smale.
 * `ncard_morseTrajectorySlice_projectiveMomentFunction_real`: between critical points whose indices
   differ by one there are exactly two trajectories.
+* `exists_morseTrajectorySlice_eq_pair_projectiveMomentFunction_real`: for a pseudo-gradient
+  commuting with the sign changes, they are exchanged by the reflection negating the homogeneous
+  coordinate of the target.
 * `IsMorseSmale.morseBoundary_projectiveMomentFunction_real`: the mod-two Morse boundary is zero.
 * `IsMorseSmale.finrank_homology_morseComplex_projectiveMomentFunction_real`: the mod-two Morse
   homology has dimension `1` in degrees `0`, `1` and `2` and dimension `0` above.
@@ -130,6 +139,10 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `nonempty_linearEquiv_homology_two_signedMorseCochainComplex_projectiveMomentFunction_real`: the
   integral Morse cohomology in degree `0` is `R` over any ring; over `ℤ`, for pseudo-gradients
   commuting with the sign changes, it is `0` in degree `1` and `ℤ/2` in degree `2`.
+* `bijective_signedMorseCohomologyCoeffMap_two_projectiveMomentFunction_real`,
+  `bijective_signedMorseBockstein_one_projectiveMomentFunction_real`: for pseudo-gradients
+  commuting with the sign changes, the reduction modulo two is bijective in degree `2`, and so is
+  the Bockstein map from degree `1` to degree `2`.
 * `nonempty_linearEquiv_homology_neg_two_twistedMorseComplex_neg_projectiveMomentFunction_real`:
   the Morse homology of `-f` in degree `2` with coefficients in the orientation local system is
   `R` over any ring.
@@ -269,10 +282,8 @@ theorem signedMorseBoundary_comp_signedMorseBoundary_projectiveMomentFunction_re
     (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
     (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X) (R : Type*) [Ring R] :
     hX.signedMorseBoundary 𝔬 hf R ∘ₗ hX.signedMorseBoundary 𝔬 hf R = 0 :=
-  have hw := isMorse_projectiveMomentFunction_iff.1 hf
-  IsMorseSmale.signedMorseBoundary_comp_signedMorseBoundary_eq_zero_of_finrank_le_two
-    (hX.isMorseSmale_projectiveMomentFunction_real hw) (Module.finrank_fin_fun ℝ).le
-    (subsingleton_setOf_manifoldMorseIndex_projectiveMomentFunction_real hw 0)
+  (hX.isMorseSmale_projectiveMomentFunction_real (isMorse_projectiveMomentFunction_iff.1 hf))
+    |>.signedMorseBoundary_comp_signedMorseBoundary hf 𝔬
 
 /-- For distinct weights, the moment function on `ℝℙ²` has exactly one critical point of each index
 `k ≤ 2`. -/
@@ -361,6 +372,51 @@ private theorem reflection_ne_of_mem_morseTrajectorySlice {p : ℙ ℝ (Fin 3 �
     (mem_criticalPoints_iff_mfderiv_eq_zero.1
       (mk_single_mem_criticalPoints_projectiveMomentFunction (𝕜 := ℝ) w b))
     (hXε _) hyb hys ((Projectivization.mk_single_mem_affineOpen_iff b b).2 rfl)
+
+include hXε in
+/-- **The two trajectories into a coordinate point are exchanged by a reflection.** Let `p` be a
+critical point of the moment function on `ℝℙ²` whose index is one more than that of the coordinate
+point `[e_b]`, and let `σ_b` negate the `b`-th homogeneous coordinate. Then the middle-level slice
+of the trajectories from `p` to `[e_b]` is `{y, σ_b y}` for a point `y` not fixed by `σ_b`: there
+are two trajectories (`ncard_morseTrajectorySlice_projectiveMomentFunction_real`), `σ_b` fixes
+both critical points and permutes the trajectories between them, and it fixes none of them. -/
+theorem exists_morseTrajectorySlice_eq_pair_projectiveMomentFunction_real (hw : Injective w)
+    {p : ℙ ℝ (Fin 3 → ℝ)} {b : Fin 3}
+    (hp : mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) (projectiveMomentFunction ℝ w) p = 0)
+    (hpq : manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w) p =
+      manifoldMorseIndex 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w)
+        (Projectivization.mk ℝ (Pi.single b 1 : Fin 3 → ℝ) (by simp)) + 1) :
+    ∃ y, hX.morseTrajectorySlice p (Projectivization.mk ℝ (Pi.single b 1 : Fin 3 → ℝ) (by simp)) =
+        {y, (Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • y} ∧
+      (Pi.mulSingle b (-1) : Fin 3 → ℤˣ) • y ≠ y := by
+  set q := Projectivization.mk ℝ (Pi.single b 1 : Fin 3 → ℝ) (by simp)
+  have hq : mfderiv 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ) (projectiveMomentFunction ℝ w) q = 0 :=
+    mem_criticalPoints_iff_mfderiv_eq_zero.1
+      (mk_single_mem_criticalPoints_projectiveMomentFunction (𝕜 := ℝ) w b)
+  obtain ⟨a, rfl⟩ : ∃ a, Projectivization.mk ℝ (Pi.single a 1 : Fin 3 → ℝ) (by simp) = p := by
+    simpa [criticalPoints_projectiveMomentFunction hw] using
+      mem_criticalPoints_iff_mfderiv_eq_zero.2 hp
+  have hpb : Projectivization.mk ℝ (Pi.single a 1 : Fin 3 → ℝ) (by simp) ≠ q := fun h ↦ by
+    rw [h] at hpq
+    omega
+  -- The reflection fixes both critical points, so it permutes the trajectories between them.
+  have hσ (c : Fin 3) : reflection b (Projectivization.mk ℝ (Pi.single c 1 : Fin 3 → ℝ) (by simp)) =
+      Projectivization.mk ℝ (Pi.single c 1 : Fin 3 → ℝ) (by simp) := by
+    rw [Diffeomorph.constSmul_apply, signs_smul_mk_single]
+  have hσq : reflection b q = q := hσ b
+  have hcard := hX.ncard_morseTrajectorySlice_projectiveMomentFunction_real hw hp hq hpq
+  obtain ⟨y, hy⟩ := Set.nonempty_of_ncard_ne_zero
+    (s := hX.morseTrajectorySlice (Projectivization.mk ℝ (Pi.single a 1 : Fin 3 → ℝ) (by simp)) q)
+    (by omega)
+  have hσy : reflection b y ∈ hX.morseTrajectorySlice
+      (Projectivization.mk ℝ (Pi.single a 1 : Fin 3 → ℝ) (by simp)) q := by
+    rw [← hσ a, ← hσq, ← image_morseTrajectorySlice_diffeomorph (comp_reflection b) hX hX
+      (mfderiv_reflection hXε b)]
+    exact Set.mem_image_of_mem _ hy
+  have hne : reflection b y ≠ y := reflection_ne_of_mem_morseTrajectorySlice hX hXε hpb hy
+  rw [Diffeomorph.constSmul_apply] at hσy hne
+  refine ⟨y, (Set.eq_of_subset_of_ncard_le (Set.pair_subset hy hσy)
+    (by rw [hcard, Set.ncard_pair hne.symm]) (Set.finite_of_ncard_ne_zero (by omega))).symm, hne⟩
 
 /-- In the affine chart at `a`, the reflection negating another coordinate `b` changes the sign of
 exactly one affine coordinate, so as a linear map of `ℝ²` it has negative determinant. -/
@@ -519,22 +575,15 @@ theorem signedMorseBoundaryCoeff_eq_two_or_eq_neg_two_projectiveMomentFunction_r
       (mfderiv_reflection hXε b) 𝔬 hσp hσq Lp Lq hLp hLq hup huq hpq hy]
     simp
   -- There are two trajectories, exchanged by the reflection.
-  have hcard := hX.ncard_morseTrajectorySlice_projectiveMomentFunction_real hw
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property)
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 q.property) hpq
-  obtain ⟨y, hy⟩ := Set.nonempty_of_ncard_ne_zero (s := hX.morseTrajectorySlice p q) (by omega)
-  have hσy : reflection b y ∈ hX.morseTrajectorySlice p q := by
-    rw [← hσp, ← hσq, ← image_morseTrajectorySlice_diffeomorph (comp_reflection b) hX hX
-      (mfderiv_reflection hXε b)]
-    exact Set.mem_image_of_mem _ hy
-  have hne : y ≠ reflection b y := fun h ↦ reflection_ne_of_mem_morseTrajectorySlice hX hXε
-    (hb ▸ hpb) (hb ▸ hy) h.symm
-  have hslice : hX.morseTrajectorySlice p q = {y, reflection b y} :=
-    (Set.eq_of_subset_of_ncard_le (Set.pair_subset hy hσy) (by rw [hcard, Set.ncard_pair hne])
-      (Set.finite_of_ncard_ne_zero (by omega))).symm
-  have hmem := hX.mem_morseTrajectorySlice.1 hy
+  obtain ⟨y, hslice, hne⟩ := exists_morseTrajectorySlice_eq_pair_projectiveMomentFunction_real hX
+    hXε hw (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property) (hb ▸ hpq)
+  rw [hb] at hslice
+  have hmem := hX.mem_morseTrajectorySlice.1 (hslice ▸ Set.mem_insert y _)
   rw [signedMorseBoundaryCoeff_of_morseIndex_eq_add_one hpq, signedTrajectoryCount_def, hslice,
-    finsum_mem_pair hne, hsign ⟨hmem.1, hmem.2.1⟩]
+    finsum_mem_pair hne.symm]
+  have hsy := hsign ⟨hmem.1, hmem.2.1⟩
+  rw [Diffeomorph.constSmul_apply] at hsy
+  rw [hsy]
   rcases trajectorySign_eq_one_or_eq_neg_one (𝔬.coord_mfderiv_chart p) (𝔬.coord_mfderiv_chart q)
     (hX.isMorseSmale_projectiveMomentFunction_real hw) hf ⟨hmem.1, hmem.2.1⟩ with h | h <;>
     rw [h] <;> norm_num
@@ -908,6 +957,71 @@ theorem nonempty_linearEquiv_homology_two_signedMorseCochainComplex_projectiveMo
   exact ⟨(K.homologyIsoSc' 1 2 3 (by simp) (by simp) ≪≫ (K.sc' 1 2 3).asIsoHomologyι hd ≪≫
     (K.sc' 1 2 3).moduleCatOpcyclesIso).toLinearEquiv.trans
       (hexact.linearEquivOfSurjective hψ)⟩
+
+include hX hXε in
+/-- On `ℝℙ²`, the integral Morse cohomology in degree `2` is killed by `2`. -/
+private theorem two_nsmul_eq_zero_homology_two_projectiveMomentFunction_real
+    (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
+    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X)
+    (hsq : hX.signedMorseBoundary 𝔬 hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ = 0)
+    (y : (hX.signedMorseCochainComplex 𝔬 hf ℤ hsq).homology 2) : 2 • y = 0 := by
+  obtain ⟨e⟩ :=
+    nonempty_linearEquiv_homology_two_signedMorseCochainComplex_projectiveMomentFunction_real hX hXε
+      hf 𝔬 hsq
+  refine e.injective ?_
+  rw [map_nsmul, map_zero]
+  generalize e y = x
+  revert x
+  decide
+
+include hX hXε in
+/-- **Reduction modulo two is bijective on `H²(ℝℙ²)`.** For an adapted pseudo-gradient of the moment
+function on the real projective plane which commutes with the sign changes of the homogeneous
+coordinates, and every choice of orientations, the reduction of the coefficients modulo two
+`H²(ℝℙ²; ℤ) → H²(ℝℙ²; ℤ/2)` is bijective. It is injective because `H²(ℝℙ²; ℤ) = ℤ/2` has no
+nonzero multiple of `2`, and surjective because the Bockstein map into `H³(ℝℙ²; ℤ) = 0` vanishes.
+So the nonzero class of `H²(ℝℙ²; ℤ/2)` is the reduction of the nonzero torsion class of
+`H²(ℝℙ²; ℤ)`. -/
+theorem bijective_signedMorseCohomologyCoeffMap_two_projectiveMomentFunction_real
+    (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
+    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X)
+    (hsq : hX.signedMorseBoundary 𝔬 hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ = 0) :
+    Function.Bijective
+      (hX.signedMorseCohomologyCoeffMap 𝔬 hf hsq (Int.castRingHom (ZMod 2)) 2).hom := by
+  refine ⟨(injective_iff_map_eq_zero _).2 fun y hy ↦ ?_, fun x ↦ ?_⟩
+  · -- A class reducing to zero is `2` times a class, hence zero.
+    obtain ⟨y', rfl⟩ := (signedMorseCohomologyCoeffMap_eq_zero_iff hsq 2 y).1 hy
+    exact two_nsmul_eq_zero_homology_two_projectiveMomentFunction_real hX
+      hXε hf 𝔬 hsq y'
+  · -- Every class has vanishing Bockstein, which lies in `H³(ℝℙ²; ℤ) = 0`.
+    have h3 : Subsingleton ((hX.signedMorseCochainComplex 𝔬 hf ℤ hsq).homology 3) :=
+      ModuleCat.isZero_iff_subsingleton.1 (isZero_homology_signedMorseCochainComplex_of_finrank_lt
+        hsq (by rw [Module.finrank_fin_fun]; norm_num))
+    exact (signedMorseBockstein_eq_zero_iff hsq 2 rfl x).1 (Subsingleton.elim _ _)
+
+include hX hXε in
+/-- **The Bockstein map `H¹(ℝℙ²; ℤ/2) → H²(ℝℙ²; ℤ)` is bijective.** For an adapted pseudo-gradient
+of the moment function on the real projective plane which commutes with the sign changes of the
+homogeneous coordinates, and every choice of orientations, the Bockstein map of the coefficient
+sequence `0 → ℤ --2--> ℤ → ℤ/2 → 0` is bijective from degree `1` to degree `2`. It is injective
+because `H¹(ℝℙ²; ℤ) = 0`, so no class modulo two of degree `1` but zero is a reduction, and
+surjective because `H²(ℝℙ²; ℤ) = ℤ/2` is killed by `2`. -/
+theorem bijective_signedMorseBockstein_one_projectiveMomentFunction_real
+    (hf : IsMorse 𝓘(ℝ, Fin 2 → ℝ) (projectiveMomentFunction ℝ w))
+    (𝔬 : MorseOrientation (projectiveMomentFunction ℝ w) X)
+    (hsq : hX.signedMorseBoundary 𝔬 hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ = 0) :
+    Function.Bijective (hX.signedMorseBockstein 𝔬 hf hsq 2 1 2 rfl).hom := by
+  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ ?_, fun y ↦ ?_⟩
+  · -- A class with vanishing Bockstein is the reduction of a class of `H¹(ℝℙ²; ℤ) = 0`.
+    obtain ⟨y, rfl⟩ := (signedMorseBockstein_eq_zero_iff hsq 2 rfl x).1 hx
+    have h1 : Subsingleton ((hX.signedMorseCochainComplex 𝔬 hf ℤ hsq).homology 1) :=
+      ModuleCat.isZero_iff_subsingleton.1
+        (isZero_homology_one_signedMorseCochainComplex_projectiveMomentFunction_real hX hXε hf 𝔬
+          hsq)
+    rw [Subsingleton.elim y 0, map_zero]
+  · exact (exists_signedMorseBockstein_eq_iff hsq 2 rfl y).2
+      (two_nsmul_eq_zero_homology_two_projectiveMomentFunction_real hX hXε
+        hf 𝔬 hsq y)
 
 end Maximum
 

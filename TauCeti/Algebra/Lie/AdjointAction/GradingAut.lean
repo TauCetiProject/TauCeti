@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.Weights.Eigenvector
 public import TauCeti.LinearAlgebra.LinearMap.EqOn
+import TauCeti.LinearAlgebra.End.DiagonalAction
 
 /-!
 # The grading automorphisms attached to an integral semisimple element
@@ -79,31 +80,23 @@ theorem subsingleton_of_isInternal_eigenspace_of_charP_pos {q : ℕ} [CharP R q]
 /-- The linear endomorphism of `L` acting on the `j`-eigenspace of `ad h` by `s ^ j`: decompose,
 scale each component, and add the components back up. -/
 private noncomputable def gradingMap (s : Rˣ) : L →ₗ[R] L :=
-  DirectSum.coeLinearMap (fun j : ℤ ↦ (ad R L h).eigenspace (j : R)) ∘ₗ
-    DirectSum.lmap (fun j : ℤ ↦ ((s ^ j : Rˣ) : R) • LinearMap.id) ∘ₗ
-    (LinearEquiv.ofBijective (DirectSum.coeLinearMap _) hh).symm.toLinearMap
+  hh.diagonalAlgHom fun j : ℤ ↦ ((s ^ j : Rˣ) : R)
 
 private theorem gradingMap_apply_of_mem (s : Rˣ) {j : ℤ} {x : L}
     (hx : x ∈ (ad R L h).eigenspace (j : R)) :
-    gradingMap hh s x = ((s ^ j : Rˣ) : R) • x := by
-  have hsymm : (LinearEquiv.ofBijective (DirectSum.coeLinearMap _) hh).symm x =
-      DirectSum.lof R ℤ (fun j : ℤ ↦ (ad R L h).eigenspace (j : R)) j ⟨x, hx⟩ := by
-    simpa using LinearEquiv.ofBijective_symm_apply_apply (DirectSum.coeLinearMap _) (h := hh)
-      (DirectSum.lof R ℤ (fun j : ℤ ↦ (ad R L h).eigenspace (j : R)) j ⟨x, hx⟩)
-  simp [gradingMap, hsymm]
+    gradingMap hh s x = ((s ^ j : Rˣ) : R) • x :=
+  hh.diagonalAlgHom_apply_of_mem _ hx
 
 private theorem gradingMap_gradingMap (s r : Rˣ) (x : L) :
     gradingMap hh s (gradingMap hh r x) = gradingMap hh (s * r) x := by
-  refine LinearMap.congr_fun (LinearMap.ext_of_iSup_eq_top hh.submodule_iSup_eq_top
-    (f := gradingMap hh s ∘ₗ gradingMap hh r) fun j y hy ↦ ?_) x
-  rw [LinearMap.comp_apply, gradingMap_apply_of_mem hh r hy, map_smul,
-    gradingMap_apply_of_mem hh s hy, gradingMap_apply_of_mem hh (s * r) hy]
-  simp [smul_smul, mul_zpow, mul_comm]
+  have hmul : (fun j : ℤ ↦ (((s * r) ^ j : Rˣ) : R)) =
+      (fun j : ℤ ↦ ((s ^ j : Rˣ) : R)) * fun j : ℤ ↦ ((r ^ j : Rˣ) : R) := by
+    ext j; simp [mul_zpow]
+  rw [gradingMap, gradingMap, gradingMap, hmul, map_mul, mul_apply_eq_comp]
 
-private theorem gradingMap_one (x : L) : gradingMap hh 1 x = x :=
-  LinearMap.congr_fun (LinearMap.ext_of_iSup_eq_top hh.submodule_iSup_eq_top
-    (f := gradingMap hh 1) (g := LinearMap.id) fun j y hy ↦ by
-      simp [gradingMap_apply_of_mem hh 1 hy]) x
+private theorem gradingMap_one (x : L) : gradingMap hh 1 x = x := by
+  have hone : (fun j : ℤ ↦ (((1 : Rˣ) ^ j : Rˣ) : R)) = 1 := by ext j; simp
+  rw [gradingMap, hone, map_one, one_apply_eq_self]
 
 /-- `gradingMap hh s` preserves brackets with an eigenvector of `ad h`. -/
 private theorem gradingMap_lie_of_mem (s : Rˣ) {i : ℤ} {x : L}
@@ -160,7 +153,7 @@ theorem eq_gradingAut {s : Rˣ} {φ : L →ₗ[R] L}
     (hφ : ∀ (j : ℤ) (x : L), x ∈ (ad R L h).eigenspace (j : R) → φ x = ((s ^ j : Rˣ) : R) • x) :
     φ = ((gradingAut hh s : L ≃ₗ[R] L) : L →ₗ[R] L) :=
   LinearMap.ext_of_iSup_eq_top hh.submodule_iSup_eq_top fun j x hx ↦ by
-    rw [hφ j x hx, LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv,
+    rw [hφ j x hx, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
       gradingAut_apply_of_mem hh s hx]
 
 /-- The grading automorphisms compose like the units: `gradingAut (s * r) = gradingAut s ∘
@@ -210,7 +203,7 @@ theorem _root_.LieHom.map_gradingAut (φ : L →ₗ⁅R⁆ L') {h : L} {h' : L'}
   have hφy : φ y ∈ (ad R L' h').eigenspace (j : R) := by
     rw [Module.End.mem_eigenspace_iff, ad_apply] at hy ⊢
     rw [← hφ, ← LieHom.map_lie, hy, map_smul]
-  simp only [LinearMap.comp_apply, LieHom.coe_toLinearMap, LinearEquiv.coe_coe,
+  simp only [LinearMap.comp_apply, LieHom.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
     LieEquiv.coe_toLinearEquiv]
   rw [gradingAut_apply_of_mem hh s hy, gradingAut_apply_of_mem hh' s hφy, map_smul]
 

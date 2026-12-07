@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
+public import TauCeti.Topology.JordanCurve.Basic
 import TauCeti.AlgebraicTopology.UniversalCover.Circle.NotSimplyConnected
-import TauCeti.Topology.JordanCurve.Basic
 
 /-!
 # The circle does not fill a sphere of dimension at least two
@@ -19,7 +19,8 @@ a compact space to a Hausdorff space, a surjective one would be a homeomorphism,
 simply connected (`TauCeti.simplyConnectedSpace_sphere`) and the circle is not
 (`Circle.not_simplyConnectedSpace`). So such a circle always misses a point of the sphere; for
 the 2-sphere this is the point from which a Jordan curve is projected stereographically into the
-plane.
+plane. For a Jordan curve in such a sphere this reads: the curve misses a point
+(`TauCeti.IsJordanCurve.exists_notMem_sphere`).
 -/
 
 public section
@@ -42,5 +43,17 @@ theorem not_surjective_of_continuous_injective_circle_sphere (h : 2 < Module.ran
   have : SimplyConnectedSpace (sphere (0 : ℂ) 1) := e.toHomotopyEquiv.simplyConnectedSpace
   exact Circle.not_simplyConnectedSpace
     (sphereCircleHomeomorph 0 one_pos).symm.toHomotopyEquiv.simplyConnectedSpace
+
+/-- **A Jordan curve in a sphere of dimension at least two misses a point.** A Jordan curve in the
+unit sphere of a real normed space of rank greater than two is not the whole sphere. -/
+theorem IsJordanCurve.exists_notMem_sphere (h : 2 < Module.rank ℝ E)
+    {C : Set (sphere (0 : E) 1)} (hC : IsJordanCurve C) : ∃ v, v ∉ C := by
+  obtain ⟨e⟩ := isJordanCurve_iff.mp hC
+  let φ := sphereCircleHomeomorph 0 one_pos
+  obtain ⟨v, hv⟩ := not_forall.mp <| not_surjective_of_continuous_injective_circle_sphere h
+    ((continuous_jordanParam e).comp φ.continuous) ((jordanParam_injective e).comp φ.injective)
+  refine ⟨v, fun hvC ↦ hv ?_⟩
+  rw [← range_jordanParam e, ← φ.surjective.range_comp] at hvC
+  exact hvC
 
 end TauCeti

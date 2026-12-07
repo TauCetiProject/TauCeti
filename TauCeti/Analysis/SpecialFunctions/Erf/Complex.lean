@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Erf.Basic
-public import TauCeti.Analysis.Complex.HasPrimitives.Basic
+public import TauCeti.Analysis.SpecialFunctions.Dawson
 public import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -27,6 +26,8 @@ The Fresnel integrals are in `TauCeti.Analysis.SpecialFunctions.Erf.Fresnel.Basi
   value `0` at `0`; `erf`, `erfc` and `w` are entire.
 * `TauCeti.Complex.erf_ofReal`: the complex `erf` restricts to `TauCeti.Real.erf`.
 * `TauCeti.Complex.deriv_erf_ne_zero`: `erf′` never vanishes.
+* `TauCeti.Complex.erf_I_mul`: `erf(iz) = (2i/√π) e^{z²} F(z)` for complex `z`, with Dawson's
+  integral `F = TauCeti.dawson`.
 * `TauCeti.Complex.erf_I_mul_ofReal`: `erf (iy) = (2i/√π) y ∫₀¹ e^{(sy)²} ds` for real `y`.
 * `TauCeti.Complex.norm_erf_le`: the growth bound `|erf z| ≤ (2/√π) |z| e^{|z|²}`.
 * `TauCeti.Complex.erf_conj`, `TauCeti.faddeeva_neg_conj`: the conjugation symmetries.
@@ -44,7 +45,8 @@ differentiating under the integral sign. Oddness and the conjugation symmetry co
 
 The definitions and proofs are adapted from the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), files `DLMF/ErrorFunctions/Basic/Functions.lean` and
-`DLMF/Confluent/Basic/ErrorFunctions.lean`.
+`DLMF/Confluent/Basic/ErrorFunctions.lean`, and the erf–Dawson relation from
+`DLMF/ErrorFunctions/Relations.lean`.
 
 ## References
 
@@ -152,19 +154,33 @@ theorem erf_ofReal (x : ℝ) : erf x = (TauCeti.Real.erf x : ℂ) := by
 theorem erfc_ofReal (x : ℝ) : erfc x = (TauCeti.Real.erfc x : ℂ) := by
   rw [erfc_def, erf_ofReal, Real.erfc_def, ofReal_sub, ofReal_one]
 
+/-- **The error function at `iz` in terms of Dawson's integral** (DLMF 7.5.1):
+`erf(iz) = (2i/√π) e^{z²} F(z)` for every complex `z`, with `F = TauCeti.dawson`. -/
+theorem erf_I_mul (z : ℂ) :
+    erf (I * z) = 2 * I / (Real.sqrt π : ℂ) * cexp (z ^ 2) * dawson z := by
+  have hint (s : ℝ) : I * z * cexp (-((s : ℂ) * (I * z)) ^ 2) =
+      I * (z * cexp (((s : ℂ) * z) ^ 2)) := by
+    simp only [mul_pow, I_sq, neg_one_mul, mul_neg, neg_neg, mul_assoc]
+  have hexp : cexp (z ^ 2) * cexp (-z ^ 2) = 1 := by simp [Complex.exp_neg]
+  rw [erf_def, intervalIntegral.integral_congr fun s _ => hint s,
+    intervalIntegral.integral_const_mul, dawson_def]
+  linear_combination 2 * I / (Real.sqrt π : ℂ) *
+    (∫ s in (0 : ℝ)..1, z * cexp (((s : ℂ) * z) ^ 2)) * hexp.symm
+
 /-- On the imaginary axis, `erf (iy) = (2i/√π) y ∫₀¹ e^{(sy)²} ds`. -/
 theorem erf_I_mul_ofReal (y : ℝ) :
     erf (I * y) =
       2 / (Real.sqrt π : ℂ) * I * ((y * ∫ s in (0 : ℝ)..1, Real.exp ((s * y) ^ 2) : ℝ) : ℂ) := by
-  have hint (s : ℝ) : (I * y) * cexp (-((s : ℂ) * (I * y)) ^ 2) =
-      I * ((y * Real.exp ((s * y) ^ 2) : ℝ) : ℂ) := by
-    push_cast
-    rw [show -((s : ℂ) * (I * y)) ^ 2 = ((s : ℂ) * y) ^ 2 by
-      linear_combination (-(s : ℂ) ^ 2 * (y : ℂ) ^ 2) * I_sq]
-    ring
-  rw [erf_def, intervalIntegral.integral_congr fun s _ ↦ hint s,
-    intervalIntegral.integral_const_mul, intervalIntegral.integral_ofReal,
-    intervalIntegral.integral_const_mul, mul_assoc]
+  have hexp : cexp ((y : ℂ) ^ 2) * cexp (-((y : ℂ) ^ 2)) = 1 := by
+    simp [Complex.exp_neg]
+  rw [erf_I_mul, dawson_eq]
+  have hint (s : ℝ) : cexp (((s : ℂ) * y) ^ 2) = (Real.exp ((s * y) ^ 2) : ℂ) := by
+    rw [ofReal_exp, ofReal_pow, ofReal_mul]
+  simp_rw [hint]
+  rw [intervalIntegral.integral_ofReal]
+  push_cast
+  linear_combination 2 * I / (Real.sqrt π : ℂ) *
+    ((y : ℂ) * ((∫ s in (0 : ℝ)..1, Real.exp ((s * y) ^ 2)) : ℝ)) * hexp
 
 /-- `erf(conj z) = conj (erf z)`. -/
 theorem erf_conj (z : ℂ) : erf (conj z) = conj (erf z) := by

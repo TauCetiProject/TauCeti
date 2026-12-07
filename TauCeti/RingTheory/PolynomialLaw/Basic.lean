@@ -20,6 +20,8 @@ of degree one (see `TauCeti.RingTheory.PolynomialLaw.Homogeneous`).
 
 * `PolynomialLaw.rid_toFun_one_tmul`: a law with values in the base semiring recovers its
   ground values after any scalar extension.
+* `PolynomialLaw.ground_comp`: the ground map of a composite law is the composite of the ground
+  maps.
 * `LinearMap.toPolynomialLaw`: the polynomial law induced by a linear map.
 * `LinearMap.toPolynomialLaw_toFun`: its component at an algebra in any universe is the base
   change of the linear map.
@@ -50,6 +52,13 @@ theorem PolynomialLaw.rid_toFun_one_tmul {R : Type u} [CommSemiring R]
     (f : M →ₚₗ[R] R) (x : M) :
     Algebra.TensorProduct.rid R R S (f.toFun S (1 ⊗ₜ[R] x)) = algebraMap R S (f.ground x) := by
   rw [← PolynomialLaw.one_tmul_ground, Algebra.TensorProduct.rid_tmul, Algebra.smul_def, mul_one]
+
+/-- The ground map of a composite polynomial law is the composite of the ground maps. -/
+@[simp]
+theorem PolynomialLaw.ground_comp {R : Type u} [CommSemiring R] {M N P : Type*}
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R P]
+    (g : N →ₚₗ[R] P) (f : M →ₚₗ[R] N) (m : M) : (g.comp f).ground m = g.ground (f.ground m) := by
+  rw [ground_apply, ground_apply, one_tmul_ground_apply', comp_toFun', Function.comp_apply]
 
 namespace LinearMap
 

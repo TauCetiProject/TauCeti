@@ -456,7 +456,7 @@ theorem ncard_image_GL2CuspidalVirtualCharacter (ψ : AddChar F ℂ) :
   simp only [Set.ncard_def]
   apply congrArg ENat.toNat
   exact Set.encard_image_eq_encard_image_of_eq_iff
-    (fun θ θ' => coe_GL2CuspidalVirtualCharacter_eq_coe_iff_of_addChar θ θ' _ _) _
+    fun θ _ θ' _ => coe_GL2CuspidalVirtualCharacter_eq_coe_iff_of_addChar θ θ' _ _
 
 end Classification
 

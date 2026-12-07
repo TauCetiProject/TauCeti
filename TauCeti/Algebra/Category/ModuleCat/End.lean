@@ -19,14 +19,18 @@ public import TauCeti.CategoryTheory.Functor.RingEquivEnd
 An automorphism of a ring as a module over itself sends one to a unit. Consequently,
 the scalar comparing the images of one under two isomorphisms is a unit as well.
 
-A natural number `e` kills a module `M` exactly when the endomorphism `e • 𝟙 M` vanishes
-(`ModuleCat.nsmul_id_eq_zero_iff`).
+A natural number or integer `e` kills a module `M` exactly when the endomorphism `e • 𝟙 M`
+vanishes (`ModuleCat.nsmul_id_eq_zero_iff`, `ModuleCat.zsmul_id_eq_zero_iff`).
 
 Conjugating an endomorphism by an isomorphism of modules does not change its trace
 (`ModuleCat.trace_hom_conj`).
 
-`TauCeti.rightRegularEnd` is the ring homomorphism from a ring to the endomorphisms of its
-lifted right regular module. `TauCeti.rightRegularEnd_asHom` computes it as left multiplication.
+On a module isomorphic to `ULift ℤ`, every endomorphism is multiplication by a unique integer
+(`CategoryTheory.Iso.existsUnique_eq_zsmul_id_of_uliftInt`).
+
+`TauCeti.rightRegularEndRingEquiv` identifies a ring with the endomorphism ring of its lifted right
+regular module (`TauCeti.rightRegularEndRingEquiv_apply_asHom` and
+`TauCeti.rightRegularEndRingEquiv_symm_apply`).
 
 An `R`-linear, additive, fully faithful functor `F : ModuleCat A ⥤ ModuleCat B`, for instance a
 Morita equivalence, identifies the endomorphism algebras:
@@ -43,21 +47,28 @@ namespace TauCeti
 
 universe u v
 
-/-- Left multiplication gives a ring homomorphism to the endomorphisms of the right
-regular module, lifted to the caller's module universe. -/
-def rightRegularEnd {A : Type u} [Ring A] :
-    A →+* End (ModuleCat.of Aᵐᵒᵖ (ULift.{v} A)) :=
-  (((RingEquiv.moduleEndSelfOp A).trans
+/-- Left multiplication identifies a ring with the endomorphism ring of its right regular module,
+lifted to the caller's module universe. -/
+def rightRegularEndRingEquiv {A : Type u} [Ring A] :
+    A ≃+* End (ModuleCat.of Aᵐᵒᵖ (ULift.{v} A)) :=
+  ((RingEquiv.moduleEndSelfOp A).trans
     (ULift.moduleEquiv (R := Aᵐᵒᵖ) (M := A)).symm.conjRingEquiv).trans
-      (ModuleCat.endRingEquiv (ModuleCat.of Aᵐᵒᵖ (ULift.{v} A))).symm).toRingHom
+      (ModuleCat.endRingEquiv (ModuleCat.of Aᵐᵒᵖ (ULift.{v} A))).symm
 
 /-- The endomorphism of the lifted right regular module associated to `a` is lifted
 left multiplication by `a`. -/
 @[simp]
-theorem rightRegularEnd_asHom {A : Type u} [Ring A] (a : A) :
-    (rightRegularEnd.{u, v} a).asHom = ModuleCat.ofHom
+theorem rightRegularEndRingEquiv_apply_asHom {A : Type u} [Ring A] (a : A) :
+    (rightRegularEndRingEquiv.{u, v} a).asHom = ModuleCat.ofHom
       (ULift.moduleEquiv.symm.toLinearMap ∘ₗ LinearMap.mulLeft Aᵐᵒᵖ a ∘ₗ
         ULift.moduleEquiv.toLinearMap) :=
+  (rfl)
+
+/-- The inverse of `TauCeti.rightRegularEndRingEquiv` evaluates an endomorphism at `ULift.up 1`. -/
+@[simp]
+theorem rightRegularEndRingEquiv_symm_apply {A : Type u} [Ring A]
+    (f : End (ModuleCat.of Aᵐᵒᵖ (ULift.{v} A))) :
+    rightRegularEndRingEquiv.{u, v}.symm f = (f.asHom (ULift.up 1)).down :=
   (rfl)
 
 end TauCeti
@@ -92,9 +103,41 @@ theorem trace_hom_conj {R : Type u} [CommRing R] {M N : ModuleCat.{v} R} (e : M 
   simp [← LinearMap.trace_conj' f.hom e.symm.toLinearEquiv, LinearEquiv.conj_apply,
     ModuleCat.hom_comp]
 
+/-- An integer `e` kills a module `M`, in the sense that `e • 𝟙 M = 0`, exactly when `e • x = 0`
+for every element `x` of `M`. -/
+theorem zsmul_id_eq_zero_iff {M : ModuleCat R} {e : ℤ} : e • 𝟙 M = 0 ↔ ∀ x : M, e • x = 0 :=
+  ⟨fun h x ↦ by simpa using congr($h x), fun h ↦ by ext x; simpa using h x⟩
+
 end ModuleCat
 
 universe w
+
+namespace CategoryTheory.Iso
+
+/-- On a module isomorphic to `ULift ℤ`, every endomorphism is multiplication by an integer, and
+the integer is unique. -/
+theorem existsUnique_eq_zsmul_id_of_uliftInt {Q : ModuleCat.{w} ℤ}
+    (i : Q ≅ ModuleCat.of ℤ (ULift.{w} ℤ)) (f : Q ⟶ Q) : ∃! c : ℤ, f = c • 𝟙 Q := by
+  -- Transport `f` to `ULift ℤ`, where it is multiplication by its value at `1`.
+  set g := i.inv ≫ f ≫ i.hom
+  have hg : g = (g.hom ⟨1⟩).down • 𝟙 _ := by
+    ext ⟨n⟩
+    have : (⟨n⟩ : ULift.{w} ℤ) = n • (⟨1⟩ : ULift.{w} ℤ) := by ext; simp
+    rw [this, map_zsmul]
+    simp [mul_comm]
+  have key : ∀ c : ℤ, f = c • 𝟙 Q ↔ g = c • 𝟙 _ := fun c ↦ by
+    constructor
+    · rintro rfl
+      simp [g]
+    · intro h
+      have : f = i.hom ≫ g ≫ i.inv := by simp [g]
+      rw [this, h]
+      simp
+  refine ⟨(g.hom ⟨1⟩).down, (key _).2 hg, fun c hc ↦ ?_⟩
+  have h1 := congrArg (fun φ : _ ⟶ _ ↦ (φ.hom ⟨1⟩).down) ((key c).1 hc)
+  simpa using h1.symm
+
+end CategoryTheory.Iso
 
 open scoped ModuleCat.Algebra
 
@@ -107,7 +150,7 @@ variable (R : Type*) [CommSemiring R] {A B : Type*} [Ring A] [Algebra R A] [Ring
 equivalence, identifies the endomorphism algebra of a module `M` with that of `F M`. -/
 def moduleEndAlgEquiv (M : ModuleCat.{v} A) :
     Module.End A M ≃ₐ[R] Module.End B (F.obj M) :=
-  AlgEquiv.ofRingEquiv (f := (ModuleCat.endRingEquiv M).symm.trans
+  AlgEquiv.ofCommutes (e := (ModuleCat.endRingEquiv M).symm.trans
     ((hF.ringEquivEnd M).trans (ModuleCat.endRingEquiv (F.obj M)))) fun r ↦ by
     rw [RingEquiv.trans_apply, RingEquiv.trans_apply, ModuleCat.endRingEquiv_apply,
       Functor.FullyFaithful.ringEquivEnd_apply_asHom]
@@ -119,7 +162,7 @@ def moduleEndAlgEquiv (M : ModuleCat.{v} A) :
 @[simp]
 theorem moduleEndAlgEquiv_apply (M : ModuleCat.{v} A) (f : Module.End A M) :
     hF.moduleEndAlgEquiv R M f = (F.map (ModuleCat.ofHom f)).hom := by
-  simp only [moduleEndAlgEquiv, AlgEquiv.ofRingEquiv_apply, RingEquiv.trans_apply,
+  simp only [moduleEndAlgEquiv, AlgEquiv.ofCommutes_apply, RingEquiv.trans_apply,
     ModuleCat.endRingEquiv_apply, Functor.FullyFaithful.ringEquivEnd_apply_asHom]
   -- `((ModuleCat.endRingEquiv M).symm f).asHom` is `ModuleCat.ofHom f` by definition of
   -- `ModuleCat.endRingEquiv`, which has no simp lemma in this form.

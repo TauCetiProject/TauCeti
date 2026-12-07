@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus
 import Mathlib.Topology.Algebra.Module.Equiv.Submodule
-import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
+import TauCeti.Analysis.SpecificLimits.DyadicSum
 
 /-!
 # The periodic little Besov spaces
@@ -55,6 +55,8 @@ Since `∑ᵢ ψᵢ = 1` and `ψₖ ψᵢ = 0` for `|i - k| ≥ L`, the block `�
   (`TauCeti.UnitAddTorus.BesovSpace.dense_setOf_finite_support_coeff`).
 * `TauCeti.UnitAddTorus.BesovSpace.bumpEquiv_mem_littleBesov_iff` and
   `TauCeti.UnitAddTorus.BesovSpace.littleBesovBumpEquiv`: it does not depend on the bump `φ`.
+* `TauCeti.UnitAddTorus.BesovSpace.le_norm_sub_of_frequently_le`: if infinitely many weighted
+  blocks of `u` are at least `r`, then `u` is at distance at least `r` from the little space.
 * `TauCeti.UnitAddTorus.BesovSpace.exists_norm_sub_le_of_forall_lt_rpow_mul_norm_le`: the
   approximation by trigonometric polynomials, `‖u - v‖_{B^s_{p,∞}} ≤ K ε` for some trigonometric
   polynomial `v` whenever `2^{is} ‖Δᵢ u‖_p ≤ ε` for all `i > N`.
@@ -266,6 +268,24 @@ theorem tendsto_rpow_mul_norm_littlewoodPaleyBlockLp_of_mem_littleBesov {u : Bes
   exact closure_minimal (fun v hv ↦
       (memBesov_def.1 (memBesov_of_finite_support (q := 1) hv)).summable_of_one.tendsto_atTop_zero)
     isClosed_setOf_tendsto_rpow_mul_norm_littlewoodPaleyBlockLp hu
+
+/-- **Distance to the little space.** If infinitely many weighted blocks `2^{js} ‖Δⱼ u‖_p` of
+`u ∈ B^s_{p,∞}(𝕋ᵈ)` are at least `r`, then `‖u - v‖ ≥ r` for every `v ∈ b^s_{p,∞}(𝕋ᵈ)`, whose
+weighted blocks vanish at high frequency. In particular `u` is at distance at least `r` from every
+trigonometric polynomial. -/
+theorem le_norm_sub_of_frequently_le {u v : BesovSpace φ s p ∞} (hv : v ∈ littleBesov φ s p)
+    {r : ℝ} (hu : ∃ᶠ j : ℕ in atTop, r ≤ 2 ^ (s * j) * ‖littlewoodPaleyBlockLp φ p j u.coeff‖) :
+    r ≤ ‖u - v‖ := by
+  refine le_of_forall_pos_le_add fun ε hε ↦ ?_
+  obtain ⟨j, hju, hjv⟩ := (hu.and_eventually
+    ((tendsto_rpow_mul_norm_littlewoodPaleyBlockLp_of_mem_littleBesov hv).eventually
+      (gt_mem_nhds hε))).exists
+  have hblock := rpow_mul_norm_littlewoodPaleyBlockLp_le (u - v) j
+  rw [coeff_sub, map_sub] at hblock
+  have hsub := mul_le_mul_of_nonneg_left (norm_sub_norm_le (littlewoodPaleyBlockLp φ p j u.coeff)
+    (littlewoodPaleyBlockLp φ p j v.coeff)) (by positivity : (0 : ℝ) ≤ 2 ^ (s * j))
+  rw [mul_sub] at hsub
+  linarith
 
 variable (φ s) in
 /-- **Approximation by trigonometric polynomials.** There is `K ≥ 0`, depending only on `φ` and

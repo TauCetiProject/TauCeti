@@ -72,6 +72,9 @@ generation, nor nontriviality of the modules is assumed; in particular the zero 
   `x : E`, with no prior self-adjointness hypothesis.
 * `TauCeti.AdjointableMap.inner_map_map_le_norm_sq_smul`: Paschke's inequality
   `⟪T x, T x⟫_A ≤ ‖T‖ ^ 2 • ⟪x, x⟫_A` for any `T : AdjointableMap A E F`.
+* `TauCeti.AdjointableMap.isStrictlyPositive_self_comp_adjoint_iff`: `S : AdjointableMap A E F`
+  into a complete module `F` has an adjointable right inverse if and only if `S ∘ S*` is
+  invertible and positive.
 * `TauCeti.AdjointableMap.isClosed_range_of_isIdempotentElem` and
   `TauCeti.AdjointableMap.inner_eq_add_inner_one_sub_of_isStarProjection`: closed range for
   adjointable idempotents and orthogonal inner-product decomposition for adjointable star
@@ -899,6 +902,29 @@ theorem inner_star_right (T : AdjointableMap A E E) (x y : E) :
     inner A x (star T y) = inner A (T x) y :=
   T.adjoint_inner_right x y
 
+/-- For a star-preserving map `φ` from a type with `Star` into adjointable operators,
+`⟪φ b x, y⟫_A = ⟪x, φ (star b) y⟫_A`. -/
+theorem inner_map_apply_left {B G : Type*} [Star B] [FunLike G B (AdjointableMap A E E)]
+    [StarHomClass G B (AdjointableMap A E E)] (φ : G) (b : B) (x y : E) :
+    inner A (φ b x) y = inner A x (φ (star b) y) := by
+  rw [map_star, inner_star_right]
+
+/-- For a star-preserving map `φ` from a type with `Star` into adjointable operators,
+`⟪x, φ b y⟫_A = ⟪φ (star b) x, y⟫_A`. -/
+theorem inner_map_apply_right {B G : Type*} [Star B] [FunLike G B (AdjointableMap A E E)]
+    [StarHomClass G B (AdjointableMap A E E)] (φ : G) (b : B) (x y : E) :
+    inner A x (φ b y) = inner A (φ (star b) x) y := by
+  rw [map_star, inner_star_left]
+
+/-- If `S` intertwines two star-preserving maps into adjointable operators, `S φ(b) = φ'(b) S`,
+then so does its adjoint: `S* φ'(b) = φ(b) S*`. -/
+theorem adjoint_comp_eq_comp_adjoint {B G G' : Type*} [InvolutiveStar B]
+    [FunLike G B (AdjointableMap A E E)] [StarHomClass G B (AdjointableMap A E E)]
+    [FunLike G' B (AdjointableMap A F F)] [StarHomClass G' B (AdjointableMap A F F)]
+    {φ : G} {φ' : G'} {S : AdjointableMap A E F} (hS : ∀ b, S.comp (φ b) = (φ' b).comp S)
+    (b : B) : S.adjoint.comp (φ' b) = (φ b).comp S.adjoint := by
+  simpa [map_star, ← star_eq_adjoint, eq_comm] using congrArg adjoint (hS (star b))
+
 /-- An endomorphism `T : AdjointableMap A E E` is self-adjoint if and only if
 `⟪T x, y⟫_A = ⟪x, T y⟫_A` for all `x, y : E`. -/
 theorem isSelfAdjoint_iff_forall_inner_eq (T : AdjointableMap A E E) :
@@ -990,6 +1016,13 @@ theorem adjoint_comp_self_nonneg (S : AdjointableMap A E F) :
     rw [comp_apply, S.adjoint_inner_right]
     exact inner_self_nonneg
 
+/-- `T* T ≤ ‖T‖ ^ 2` in the C⋆-algebra `AdjointableMap A E E`, for a rectangular adjointable map
+`T : AdjointableMap A E F`. -/
+theorem adjoint_comp_self_le_algebraMap_norm_sq (T : AdjointableMap A E F) :
+    T.adjoint.comp T ≤ algebraMap ℝ (AdjointableMap A E E) (‖T‖ ^ 2) := by
+  simpa using IsSelfAdjoint.le_algebraMap_norm_self (T.adjoint.comp T)
+    (adjoint_comp_self_nonneg T).isSelfAdjoint
+
 /-- Congruence of positivity along a rectangular adjointable map `S : AdjointableMap A E F`: if
 `0 ≤ T` on `F`, then `0 ≤ S* ∘ T ∘ S` on `E`. -/
 theorem adjoint_conj_nonneg [CompleteSpace F] (S : AdjointableMap A E F)
@@ -1024,6 +1057,32 @@ theorem inner_map_map_le_norm_sq_smul (T : AdjointableMap A E F) (x : E) :
   simpa only [toContinuousLinearMap_apply, norm_toContinuousLinearMap] using
     CStarModule.inner_map_map_le_norm_sq_smul T.toContinuousLinearMap
       (fun a y ↦ by simpa only [toContinuousLinearMap_apply] using T.map_smul_coeff a y) x
+
+/-- An adjointable map `S : E → F` into a complete Hilbert C⋆-module has an adjointable right
+inverse if and only if `S ∘ S*` is strictly positive, that is positive and invertible, in the
+C⋆-algebra `L_A(F)`. -/
+theorem isStrictlyPositive_self_comp_adjoint_iff [CompleteSpace F] {S : AdjointableMap A E F} :
+    IsStrictlyPositive (S.comp S.adjoint) ↔ ∃ R : AdjointableMap A F E, S.comp R = .id A F := by
+  refine ⟨fun h ↦ ⟨S.adjoint.comp ↑h.isUnit.unit⁻¹, ?_⟩, fun ⟨R, hR⟩ ↦ ?_⟩
+  · rw [← comp_assoc, ← mul_def, IsUnit.mul_val_inv, one_def]
+  nontriviality AdjointableMap A F F
+  -- Every `z` is `R* (S* z)`, so Paschke's inequality gives `⟪z, z⟫_A ≤ ‖R‖² • ⟪z, S S* z⟫_A`.
+  have hle : (1 : AdjointableMap A F F) ≤ ‖R‖ ^ 2 • S.comp S.adjoint := by
+    refine le_iff_forall_inner_le.mpr fun z ↦ ?_
+    have hz : R.adjoint (S.adjoint z) = z := by
+      rw [← comp_apply, ← adjoint_comp, hR, adjoint_id, id_apply]
+    calc inner A z ((1 : AdjointableMap A F F) z)
+        = inner A (R.adjoint (S.adjoint z)) (R.adjoint (S.adjoint z)) := by
+          rw [hz, one_apply_eq_self]
+      _ ≤ ‖R‖ ^ 2 • inner A (S.adjoint z) (S.adjoint z) := by
+          simpa only [norm_adjoint] using inner_map_map_le_norm_sq_smul R.adjoint (S.adjoint z)
+      _ = inner A z ((‖R‖ ^ 2 • S.comp S.adjoint) z) := by
+          rw [smul_apply, comp_apply, CStarModule.inner_smul_right_real, adjoint_inner_left]
+  have hpos : IsStrictlyPositive (‖R‖ ^ 2 • S.comp S.adjoint) := isStrictlyPositive_one.of_le hle
+  have hR : ‖R‖ ^ 2 ≠ 0 := fun h0 ↦
+    not_isUnit_zero (M₀ := AdjointableMap A F F) (by simpa [h0] using hpos.isUnit)
+  have h := hpos.smul (inv_pos.mpr ((sq_nonneg _).lt_of_ne' hR))
+  rwa [inv_smul_smul₀ hR] at h
 
 section RightOrder
 

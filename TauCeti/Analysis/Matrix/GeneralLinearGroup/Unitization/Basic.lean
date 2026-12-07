@@ -299,6 +299,15 @@ theorem coe_map (φ : A →⋆ₙₐ[ℂ] B) (x : UnitizationKOne ℂ A) :
         (Unitization.continuous_starMap φ) x :=
   (rfl)
 
+/-- If a class of `K₁(A)` is represented by an invertible matrix `u` over `A⁺`, then its image
+under `map φ` is represented by the matrix obtained by applying `φ⁺` to the entries of `u`. -/
+theorem coe_map_of_mk_eq (φ : A →⋆ₙₐ[ℂ] B) {x : UnitizationKOne ℂ A} {n : ℕ}
+    {u : GL (Fin n) (Unitization ℂ A)} (hx : StableComponentGroup.mk _ n u = x) :
+    (map φ x : StableComponentGroup (Unitization ℂ B)) =
+      StableComponentGroup.mk _ n (Units.map ((Unitization.starMap φ :
+        Unitization ℂ A →+* Unitization ℂ B).mapMatrix (m := Fin n)).toMonoidHom u) := by
+  rw [coe_map, ← hx, StableComponentGroup.map_mk]
+
 /-- The identity star homomorphism induces the identity on `K₁`. -/
 @[simp]
 theorem map_id : map (NonUnitalStarAlgHom.id ℂ A) = MonoidHom.id (UnitizationKOne ℂ A) := by

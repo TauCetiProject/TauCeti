@@ -32,6 +32,7 @@ results identify any level-one, weight-twelve cusp form with first Fourier coeff
 public noncomputable section
 
 open UpperHalfPlane ModularForm CongruenceSubgroup Matrix.SpecialLinearGroup
+open _root_.UpperHalfPlane (I)
 open HeckeRing.GL2
 open scoped MatrixGroups ModularForm
 

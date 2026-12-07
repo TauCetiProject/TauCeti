@@ -11,6 +11,7 @@ import Mathlib.Analysis.PSeriesComplex
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Algebra.Order.Floor.Semifield
 import TauCeti.Analysis.MellinTransform.Sawtooth
+import TauCeti.Analysis.SpecialFunctions.Integrals.ComplexPower
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
@@ -104,9 +105,6 @@ private theorem zetaSawtooth_eq_of_le {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) {
     refine intervalIntegral.integral_congr fun t ht ↦ ?_
     rw [hderiv (hpos ht)]
     ring
-  have hpow : ∫ t in a..b, (t : ℂ) ^ (-s) = ((b : ℂ) ^ (1 - s) - (a : ℂ) ^ (1 - s)) / (1 - s) := by
-    rw [integral_cpow (Or.inr ⟨fun h ↦ hs₁ (by linear_combination -h), fun h ↦
-      (hpos h).ne' rfl⟩), neg_add_eq_sub]
   have hsplit := intervalIntegral.integral_interval_add_Ioi (integrableOn_sawtooth_mul_cpow ha hs)
     (integrableOn_sawtooth_mul_cpow (ha.trans_le hab) hs)
   have hsum : ∑ n ∈ Finset.Icc 1 ⌊b⌋₊, (n : ℂ) ^ (-s) =
@@ -115,7 +113,7 @@ private theorem zetaSawtooth_eq_of_le {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) {
     have hIcc (n : ℕ) : Finset.Icc 1 n = Finset.Ioc 0 n := Finset.Icc_add_one_left_eq_Ioc 0 n
     rw [hIcc, hIcc, Finset.sum_Ioc_consecutive _ (Nat.zero_le _) (Nat.floor_le_floor hab)]
   simp only [ofReal_natCast, real_smul] at hEM
-  rw [hint, hpow] at hEM
+  rw [hint, integral_cpow_neg_of_pos ha (ha.trans_le hab) hs₁] at hEM
   have h1s : (1 - s) = -(s - 1) := by ring
   have hs₁' : s - 1 ≠ 0 := sub_ne_zero.mpr hs₁
   unfold zetaSawtooth sawtoothReg

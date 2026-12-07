@@ -40,6 +40,9 @@ Finite products of open partial homeomorphisms commute with inverses and composi
 * `OpenPartialHomeomorph.subtypeProd` combines open partial homeomorphisms of subspaces `s` of `X`
   and `t` of `Y` into one of the subspace `s ×ˢ t` of `X × Y`.
 
+* `Homeomorph.liftCodTransition` lifts an open partial homeomorphism of `Y` along a homeomorphism
+  `L : X ≃ₜ Y × Z` by acting as the identity on `Z`.
+
 ## References
 
 This construction abstracts the concrete subtype charts in the following Tau Ceti formalizations:
@@ -381,6 +384,13 @@ theorem slice_apply (x : X) : e.slice he s x = (e (s, x)).2 := by
 theorem slice_symm_apply (y : Y) : (e.slice he s).symm y = (e.symm (s, y)).2 := by
   rfl
 
+/-- As a function, the slice is the second component of `e` along `x ↦ (s, x)`. -/
+theorem coe_slice : (e.slice he s : X → Y) = fun x ↦ (e (s, x)).2 := (rfl)
+
+/-- As a function, the inverse of the slice is the second component of `e⁻¹` along
+`y ↦ (s, y)`. -/
+theorem coe_slice_symm : ((e.slice he s).symm : Y → X) = fun y ↦ (e.symm (s, y)).2 := (rfl)
+
 /-- The source of the slice is the slice of the source. -/
 @[simp]
 theorem mem_slice_source {x : X} : x ∈ (e.slice he s).source ↔ (s, x) ∈ e.source := by
@@ -440,3 +450,56 @@ theorem toOpenPartialHomeomorph_target :
     (hf.toOpenPartialHomeomorph hg hU hV hgf hfg).target = V ∩ g ⁻¹' U := (rfl)
 
 end ContinuousOn
+
+namespace Homeomorph
+
+section LiftCodTransition
+
+variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
+
+/-- Lift a partial homeomorphism `σ` of `Y` along a homeomorphism `L : X ≃ₜ Y × Z` by acting as
+the identity on `Z`. -/
+def liftCodTransition (L : X ≃ₜ Y × Z) (σ : OpenPartialHomeomorph Y Y) :
+    OpenPartialHomeomorph X X :=
+  (L.transOpenPartialHomeomorph
+    (σ.prod (OpenPartialHomeomorph.refl Z))).transHomeomorph L.symm
+
+/-- A point `u` lies in `(L.liftCodTransition σ).source` if and only if `(L u).1` lies in
+`σ.source`. -/
+@[simp]
+theorem mem_liftCodTransition_source_iff (L : X ≃ₜ Y × Z)
+    (σ : OpenPartialHomeomorph Y Y) (u : X) :
+    u ∈ (L.liftCodTransition σ).source ↔ (L u).1 ∈ σ.source := by
+  simp [liftCodTransition]
+
+/-- A point `u` lies in `(L.liftCodTransition σ).target` if and only if `(L u).1` lies in
+`σ.target`. -/
+@[simp]
+theorem mem_liftCodTransition_target_iff (L : X ≃ₜ Y × Z)
+    (σ : OpenPartialHomeomorph Y Y) (u : X) :
+    u ∈ (L.liftCodTransition σ).target ↔ (L u).1 ∈ σ.target := by
+  simp [liftCodTransition]
+
+/-- The inverse of `L.liftCodTransition σ` is `L.liftCodTransition σ.symm`. -/
+@[simp]
+theorem liftCodTransition_symm (L : X ≃ₜ Y × Z) (σ : OpenPartialHomeomorph Y Y) :
+    (L.liftCodTransition σ).symm = L.liftCodTransition σ.symm := by
+  refine OpenPartialHomeomorph.ext _ _ (fun _ ↦ by simp [liftCodTransition])
+    (fun _ ↦ by simp [liftCodTransition]) ?_
+  ext u
+  simp [mem_liftCodTransition_source_iff, mem_liftCodTransition_target_iff]
+
+/-- Application formula for `L.liftCodTransition` in terms of `L`, `σ`, and `L.symm`. -/
+@[simp]
+theorem liftCodTransition_apply (L : X ≃ₜ Y × Z) (σ : OpenPartialHomeomorph Y Y) (u : X) :
+    L.liftCodTransition σ u = L.symm (σ (L u).1, (L u).2) := by
+  simp [liftCodTransition]
+
+/-- Applying `L` to `L.liftCodTransition σ u` gives `σ (L u).1` in the first component. -/
+theorem liftCodTransition_apply_fst (L : X ≃ₜ Y × Z) (σ : OpenPartialHomeomorph Y Y) (u : X) :
+    (L (L.liftCodTransition σ u)).1 = σ (L u).1 := by
+  simp
+
+end LiftCodTransition
+
+end Homeomorph

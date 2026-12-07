@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Meromorphic.Counting.Basic
 public import Mathlib.Analysis.Complex.Basic
+import TauCeti.Analysis.Complex.ReProdIm
 import TauCeti.Topology.Order.Interval.Basic
 import Mathlib.Topology.Algebra.Group.Order
 
@@ -25,7 +26,10 @@ As the upper height increases, the zero count is monotone and locally constant f
 right, even at a height carrying zeros. The symmetric closed-rectangle count has the same
 properties as both height bounds expand. In particular both counts are right-continuous.
 These facts allow an asymptotic zero-counting formula to pass from heights avoiding zeros to
-all heights.
+all heights. The lemma `zeroCount_reProdIm_Icc_eq_add_of_zero` splits a product with a closed height
+interval at a zero-free height. The lemma `zeroCount_reProdIm_Ioc_eq_of_conj` uses
+`Complex.conj_bijOn_reProdIm_Ioc` to compare a product with its reflection when conjugation
+preserves the positive divisor multiplicities.
 -/
 
 public section
@@ -138,6 +142,45 @@ theorem zeroCount_reProdIm_Ioc_eq_add
   rw [← hsplit]
   exact zeroCount_union hdisjoint (zeroCount_support_finite hfirst)
     (zeroCount_support_finite hsecond)
+
+/-- Split the `zeroCount` of a product with a closed height interval at a zero-free height.
+The slice at that height is omitted from both pieces. -/
+theorem zeroCount_reProdIm_Icc_eq_add_of_zero {S : Set ℝ}
+    (ht12 : t₁ ≤ t₂) (ht23 : t₂ ≤ t₃)
+    (hfinite : ((S ×ℂ Icc t₁ t₃) ∩
+      Function.support (fun z ↦ (MeromorphicOn.divisor f U z).toNat)).Finite)
+    (hzero : ∀ z ∈ S ×ℂ {t₂}, (MeromorphicOn.divisor f U z).toNat = 0) :
+    zeroCount f U (S ×ℂ Icc t₁ t₃) =
+      zeroCount f U (S ×ℂ Ico t₁ t₂) +
+        zeroCount f U (S ×ℂ Ioc t₂ t₃) := by
+  have hlower : S ×ℂ Ico t₁ t₂ ⊆ S ×ℂ Icc t₁ t₃ :=
+    fun z hz ↦ ⟨hz.1, hz.2.1, hz.2.2.le.trans ht23⟩
+  have hupper : S ×ℂ Ioc t₂ t₃ ⊆ S ×ℂ Icc t₁ t₃ :=
+    fun z hz ↦ ⟨hz.1, ht12.trans hz.2.1.le, hz.2.2⟩
+  have hcount :
+      zeroCount f U ((S ×ℂ Ico t₁ t₂) ∪ (S ×ℂ Ioc t₂ t₃)) =
+        zeroCount f U (S ×ℂ Icc t₁ t₃) := by
+    refine (zeroCount_eq_iff_of_subset (union_subset hlower hupper) hfinite).mpr ?_
+    intro z hz
+    have him : z.im = t₂ := le_antisymm
+      (le_of_not_gt fun h ↦ hz.2 (Or.inr ⟨hz.1.1, h, hz.1.2.2⟩))
+      (le_of_not_gt fun h ↦ hz.2 (Or.inl ⟨hz.1.1, hz.1.2.1, h⟩))
+    exact hzero z ⟨hz.1.1, him⟩
+  rw [← hcount]
+  exact zeroCount_union (disjoint_left.mpr fun z hl hu ↦ lt_asymm hl.2.2 hu.2.1)
+    (hfinite.subset (inter_subset_inter_left _ hlower))
+    (hfinite.subset (inter_subset_inter_left _ hupper))
+
+open scoped ComplexConjugate in
+/-- Conjugating the region `S ×ℂ Ioc a b` preserves its `zeroCount` if each point there has
+the same positive divisor multiplicity as its conjugate. No finiteness assumption is needed:
+the bijection preserves the support, so both infinite-support counts default to zero. -/
+theorem zeroCount_reProdIm_Ioc_eq_of_conj {S : Set ℝ} {a b : ℝ}
+    (hconj : ∀ z ∈ S ×ℂ Ioc a b, (MeromorphicOn.divisor f U (conj z)).toNat =
+      (MeromorphicOn.divisor f U z).toNat) :
+    zeroCount f U (S ×ℂ Ioc a b) = zeroCount f U (S ×ℂ Ico (-b) (-a)) := by
+  simp only [zeroCount_def]
+  exact finsum_mem_eq_of_bijOn _ conj_bijOn_reProdIm_Ioc fun z hz ↦ (hconj z hz).symm
 
 /-- Increasing the upper height cannot decrease the zero count. Only inclusion of the
 closed rectangle up to the larger height in `U` is required. -/

@@ -258,6 +258,19 @@ theorem integralOperatorLp_eq_iff {u : Lp F p ν} {v : Lp G p μ} :
     integralOperatorLp K p hK hA hB u = v ↔ (fun x ↦ ∫ y, K x y (u y) ∂ν) =ᵐ[μ] v :=
   integralOperatorLpOfBound_eq_iff
 
+/-- The integral operator does not depend on the row and column bounds used to build it. -/
+theorem integralOperatorLp_congr_bounds {A' B' : ℝ≥0} (hA' : ∀ᵐ x ∂μ, ∫⁻ y, ‖K x y‖ₑ ∂ν ≤ A')
+    (hB' : ∀ᵐ y ∂ν, ∫⁻ x, ‖K x y‖ₑ ∂μ ≤ B') :
+    integralOperatorLp K p hK hA hB = integralOperatorLp K p hK hA' hB' :=
+  ContinuousLinearMap.ext fun u ↦ integralOperatorLp_eq_iff.2 (coeFn_integralOperatorLp u).symm
+
+/-- The zero kernel gives the zero operator, whatever the row and column bounds. -/
+theorem integralOperatorLp_eq_zero (h : K = 0) : integralOperatorLp K p hK hA hB = 0 := by
+  refine ContinuousLinearMap.ext fun u ↦ integralOperatorLp_eq_iff.2 ?_
+  filter_upwards [Lp.coeFn_zero G p μ] with x hx
+  rw [zero_apply, hx]
+  simp [h]
+
 /-- **Schur's test** on `Lᵖ`: the integral operator has norm at most `A ^ (1 - 1/p) * B ^ (1/p)`,
 where `A` bounds the row integrals and `B` the column integrals of `‖K‖`. For `p = ∞` the bound
 is `A`. -/

@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 public import Mathlib.LinearAlgebra.RootSystem.Chain
 public import Mathlib.LinearAlgebra.RootSystem.Reduced
-public import TauCeti.LinearAlgebra.Matrix.Dual
+public import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 import TauCeti.Algebra.Algebra.Pi
 
 /-!

@@ -109,6 +109,21 @@ theorem weightedWordSpanLT_mono : Monotone (weightedWordSpanLT e wt) := by
   exact (weightedWordSpanLT_le_iff e wt).2 fun l hl =>
     prod_mem_weightedWordSpanLT e wt l (hl.trans_le hij)
 
+/-- Renaming the letters along a surjection does not change the bounded word spans. -/
+theorem weightedWordSpan_comp_of_surjective {β : Type*} {f : β → α} (hf : f.Surjective) (d : ℕ) :
+    weightedWordSpan (e ∘ f) (wt ∘ f) d = weightedWordSpan e wt d := by
+  rw [weightedWordSpan, weightedWordSpan]
+  congr 1
+  ext x
+  simp only [Set.mem_ofPred_eq, (List.map_surjective_iff.mpr hf).exists, List.map_map]
+
+/-- Renaming the letters along a surjection does not change the strict word spans. -/
+theorem weightedWordSpanLT_comp_of_surjective {β : Type*} {f : β → α} (hf : f.Surjective)
+    (d : ℕ) : weightedWordSpanLT (e ∘ f) (wt ∘ f) d = weightedWordSpanLT e wt d := by
+  cases d with
+  | zero => simp only [weightedWordSpanLT_zero]
+  | succ d => simp only [weightedWordSpanLT_succ, weightedWordSpan_comp_of_surjective e wt hf]
+
 /-- Multiplication adds the bounds on word weights. -/
 theorem mul_mem_weightedWordSpan {i j : ℕ} {x y : A}
     (hx : x ∈ weightedWordSpan e wt i) (hy : y ∈ weightedWordSpan e wt j) :

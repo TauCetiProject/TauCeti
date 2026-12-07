@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Algebra.Ring.Subring.Basic
 public import TauCeti.Algebra.Group.Submonoid.Defs
+import Mathlib.Data.Fintype.Order
 import Mathlib.RingTheory.Ideal.Nonunits
 import TauCeti.Algebra.Field.LinearFractional
 
@@ -35,6 +36,8 @@ ring homomorphism `AddMonoidHom.multiplierRingHom`.
 ## Main results
 
 * `Subring.inclusion_rfl`: the inclusion `R ⊆ R` is `RingHom.id R`.
+* `Subring.exists_forall_mem_of_directed`: a finitely indexed family of elements in a nonempty
+  directed union of subrings lies in a single member of the family.
 * `Subring.exists_notMem_and_inv_notMem_of_not_isUnit`: if neither `b` nor `1 - b` is a unit in a
   subring `S` of a field `K`, then `t = 1 - b⁻¹` satisfies `t ∉ S`, `t⁻¹ ∉ S`, and
   `b * (1 - t) = 1`.
@@ -67,6 +70,15 @@ namespace Subring
 theorem inclusion_rfl {A : Type*} [Ring A] (R : Subring A) :
     R.inclusion le_rfl = RingHom.id R :=
   rfl
+
+/-- For a nonempty directed family of subrings, any finitely indexed family of elements of their
+union lies in a single member of the family. -/
+theorem exists_forall_mem_of_directed {R ι κ : Type*} [Ring R] [Nonempty ι] [Finite κ]
+    {S : ι → Subring R} (hdir : Directed (· ≤ ·) S) (a : κ → ↥(⨆ i, S i)) :
+    ∃ k, ∀ j, (a j : R) ∈ S k := by
+  choose ks hks using fun j ↦ (mem_iSup_of_directed hdir).mp (a j).property
+  obtain ⟨k, hk⟩ := hdir.finite_le ks
+  exact ⟨k, fun j ↦ hk j (hks j)⟩
 
 /-- If neither `b` nor `1 - b` is a unit of a subring `S` of a field `K`, then `t = 1 - b⁻¹`
 satisfies `t ∉ S`, `t⁻¹ ∉ S`, and `b * (1 - t) = 1`. -/

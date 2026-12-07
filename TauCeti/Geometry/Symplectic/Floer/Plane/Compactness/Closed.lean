@@ -203,7 +203,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pssPl
   -- are integrable over `Ω`, with integral at most `A + B`.
   have hX (w : ℂ) := hω.continuous_hamiltonianVectorField_pssPlanePerturbation (p := p) hH hHs₁ w
   have h (k : ℕ) := ω.integrableOn_and_setIntegral_floerEnergyDensity_le isOpen_univ
-    hΩ.measurableSet (subset_univ Ω) ((hu k).of_le (by norm_num)).contMDiffOn
+    (subset_univ Ω) ((hu k).of_le (by norm_num)).contMDiffOn
     (hX 1).continuousOn (hX Complex.I).continuousOn
     (fun z _ ↦ floerEnergyDensity_nonneg hω (hJt z _) (hfl k z)) hE0
     ((setLIntegral_univ _).trans_le

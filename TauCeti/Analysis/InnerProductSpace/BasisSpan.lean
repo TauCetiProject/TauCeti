@@ -122,6 +122,18 @@ theorem orthogonal_spanIndices (b : OrthonormalBasis ι 𝕜 E) (s : Set ι) :
   change x ∈ (Submodule.span 𝕜 (b '' s)).orthogonalBilin (innerₛₗ 𝕜) ↔ _
   simp [b.repr_apply_apply]
 
+/-- Projection onto a coordinate span keeps the selected basis vectors and kills the others. -/
+@[simp]
+theorem starProjection_spanIndices_apply_self (b : OrthonormalBasis ι 𝕜 E) (s : Set ι)
+    [DecidablePred (· ∈ s)] (j : ι) :
+    letI : FiniteDimensional 𝕜 E := Module.Finite.of_basis b.toBasis
+    (b.spanIndices s).starProjection (b j) = if j ∈ s then b j else 0 := by
+  have : FiniteDimensional 𝕜 E := Module.Finite.of_basis b.toBasis
+  by_cases hj : j ∈ s
+  · rw [ite_eq_left hj, Submodule.starProjection_eq_self_iff.2 (b.mem_spanIndices_of_mem hj)]
+  · rw [ite_eq_right hj, Submodule.starProjection_apply_eq_zero_iff, b.orthogonal_spanIndices]
+    exact b.mem_spanIndices_of_mem hj
+
 /-- A vector orthogonal to the first `n` basis vectors lies in the remaining span. -/
 theorem mem_spanIndices_le_of_mem_orthogonal {m : ℕ} (b : OrthonormalBasis (Fin m) 𝕜 E)
     {n : ℕ} {x : E}

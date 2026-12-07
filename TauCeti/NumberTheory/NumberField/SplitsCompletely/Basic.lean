@@ -7,9 +7,13 @@ module
 
 public import Mathlib.Algebra.CharZero.Infinite
 public import Mathlib.NumberTheory.NumberField.Basic
+public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import Mathlib.RingTheory.Ideal.Int
 public import TauCeti.NumberTheory.RamificationInertia.Galois
 public import TauCeti.NumberTheory.RamificationInertia.Splitting
+import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.NumberField.Ideal.AdicCompletion
 
 /-!
 # Complete splitting in number fields
@@ -39,8 +43,14 @@ criteria connect complete splitting with the residue conditions used in prime-sp
   unramifiedness in any extension of number fields.
 * `Ideal.bijective_algebraMap_int_quotient_of_ncard_primesOver_eq_finrank`:
   complete splitting makes each residue field the prime field.
+* `Ideal.zmodEquivQuotientOfNcardPrimesOverEqFinrank`: the corresponding ring equivalence
+  from `ZMod p`.
+* `Ideal.ramificationIdx_eq_one_of_ncard_primesOver_int_eq_finrank`: the ramification index
+  in the rational-base case, stated using the absolute degree of the number field.
 * `Ideal.absNorm_eq_of_ncard_primesOver_eq_finrank`: a prime above a completely split
   rational prime has that prime as its absolute norm.
+* `IsDedekindDomain.HeightOneSpectrum.valued_natCast_eq_exp_neg_one_of_ncard_primesOver_eq_finrank`:
+  a completely split rational prime is a uniformizer in each completion above it.
 * `TauCeti.exists_isPrime_and_absNorm_eq_of_ncard_primesOver_eq_finrank`: existence of such
   a prime ideal.
 * `NumberField.ncard_primesOver_eq_finrank_iff_stabilizer_eq_bot`: the relative
@@ -147,6 +157,38 @@ theorem bijective_algebraMap_int_quotient_of_ncard_primesOver_eq_finrank {K : Ty
   bijective_algebraMap_quotient_of_ncard_primesOver_eq_finrank (span {(p : ℤ)}) Q
     (by rwa [NumberField.RingOfIntegers.rank])
 
+/-- For a completely split prime, integer reduction identifies `ZMod p` with the quotient at
+any prime above `(p)`. For `p = 0`, the count assumption forces degree one. -/
+noncomputable def zmodEquivQuotientOfNcardPrimesOverEqFinrank {K : Type*} [Field K] [NumberField K]
+    {p : ℕ} (Q : Ideal (𝓞 K)) [Q.IsPrime] [Q.LiesOver (span {(p : ℤ)})]
+    (hsplit : (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard = finrank ℚ K) :
+    ZMod p ≃+* (𝓞 K ⧸ Q) := by
+  by_cases hp : p = 0
+  · subst p
+    have hprimes : (span {((0 : ℕ) : ℤ)}).primesOver (𝓞 K) = {⊥} := by
+      simpa only [Nat.cast_zero, span_singleton_zero] using Ideal.primesOver_bot ℤ (𝓞 K)
+    have hmem : Q ∈ (span {((0 : ℕ) : ℤ)}).primesOver (𝓞 K) := ⟨inferInstance, inferInstance⟩
+    rw [hprimes] at hmem
+    have hQ := Set.mem_singleton_iff.mp hmem
+    have hK : finrank ℚ K = 1 := by simpa only [hprimes, Set.ncard_singleton] using hsplit.symm
+    -- `ZMod 0` is defined to be `ℤ`, so here integer reduction is the degree-one equivalence.
+    exact (RingOfIntegers.intRingEquivOfFinrankEqOne hK).trans
+      ((RingEquiv.quotientBot _).symm.trans (Ideal.quotEquivOfEq hQ.symm))
+  · have hP := Ideal.isPrime_of_liesOver Q (span {(p : ℤ)})
+    have : Fact p.Prime := ⟨Nat.prime_iff_prime_int.mpr
+      ((Ideal.span_singleton_prime (Int.ofNat_ne_zero.mpr hp)).mp hP)⟩
+    exact (Int.quotientSpanNatEquivZMod p).symm.trans
+      (RingEquiv.ofBijective _ (bijective_algebraMap_int_quotient_of_ncard_primesOver_eq_finrank
+        Q hsplit))
+
+/-- A full complement of primes above an ideal of `ℤ` forces ramification index one
+at every prime above it. -/
+theorem ramificationIdx_eq_one_of_ncard_primesOver_int_eq_finrank {K : Type*} [Field K]
+    [NumberField K] (Q : Ideal (𝓞 K)) (P : Ideal ℤ) [Q.IsPrime] [Q.LiesOver P]
+    (hsplit : (primesOver P (𝓞 K)).ncard = finrank ℚ K) : Q.ramificationIdx ℤ = 1 :=
+  (ramificationIdx_eq_one_and_inertiaDeg_eq_one_of_ncard_primesOver_eq_finrank P Q
+    (by rwa [NumberField.RingOfIntegers.rank])).1
+
 /-- **The absolute norm of a prime above a completely split rational prime is that prime.** If
 `p` splits completely in `K` then the inertia degree at each prime `𝔭` above `p` is `1`, so the
 residue field at `𝔭` is `ℤ/p` and `N(𝔭) = p`. No Galois hypothesis is needed. -/
@@ -160,6 +202,20 @@ theorem absNorm_eq_of_ncard_primesOver_eq_finrank {K : Type*} [Field K] [NumberF
   rw [← Ideal.pow_inertiaDeg p 𝔭, hinertia, pow_one]
 
 end Ideal
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+/-- A completely split rational prime is a uniformizer in each completion above it. -/
+theorem valued_natCast_eq_exp_neg_one_of_ncard_primesOver_eq_finrank {K : Type*} [Field K]
+    [NumberField K] {p : ℕ} (w : HeightOneSpectrum (𝓞 K))
+    [w.asIdeal.LiesOver (span {(p : ℤ)})]
+    (hsplit : (primesOver (span {(p : ℤ)}) (𝓞 K)).ncard = finrank ℚ K) :
+    Valued.v (p : w.adicCompletion K) = WithZero.exp (-1) := by
+  have he := (ramificationIdx_eq_one_and_inertiaDeg_eq_one_of_ncard_primesOver_eq_finrank
+    (span {(p : ℤ)}) w.asIdeal (by rwa [NumberField.RingOfIntegers.rank])).1
+  simpa only [he, Nat.cast_one] using w.valued_natCast_eq_exp_neg_ramificationIdx (p := p)
+
+end IsDedekindDomain.HeightOneSpectrum
 
 namespace TauCeti
 

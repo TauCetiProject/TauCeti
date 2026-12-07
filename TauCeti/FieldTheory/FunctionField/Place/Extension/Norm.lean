@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Fundamental
+import TauCeti.Algebra.BigOperators.WithZero
 import TauCeti.RingTheory.DedekindDomain.IntegralClosure
 import TauCeti.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Length.Norm.Basic
@@ -165,12 +166,7 @@ theorem ord_norm_of_moduleFinite (P : Place k F)
   have hkey := valuation_norm_inv P hs hx
   simp only [valuation_eq_exp_neg_ord _ (Algebra.norm_ne_zero_iff.mpr hx),
     valuation_eq_exp_neg_ord _ hx, ← WithZero.exp_neg, neg_neg, ← WithZero.exp_nsmul] at hkey
-  -- `WithZero.exp` turns sums into products: it is `ofAdd` followed by the coercion.
-  have hexp : ∏ P' ∈ s, WithZero.exp (relativeDegree k F P' • P'.ord x) =
-      WithZero.exp (∑ P' ∈ s, relativeDegree k F P' • P'.ord x) := by
-    simp only [WithZero.exp_eq_coe_ofAdd, ofAdd_sum]
-    exact (map_prod (WithZero.coeMonoidHom (α := Multiplicative ℤ)) _ s).symm
-  rw [← WithZero.exp_inj, hkey, hexp]
+  rw [← WithZero.exp_inj, hkey, ← WithZero.exp_sum]
   simp
 
 /-- **The order of a norm** at a place of an algebraic function field: if `F / k` is an algebraic

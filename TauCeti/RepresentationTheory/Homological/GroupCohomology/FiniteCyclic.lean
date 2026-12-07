@@ -133,7 +133,7 @@ open TauCeti (cyclicLog pow_cyclicLog cyclicLog_lt cyclicLog_pow cyclicLog_mul c
 
 namespace Rep.FiniteCyclicGroup
 
-open groupCohomology
+open _root_.groupCohomology
 
 variable {k G : Type u} [CommRing k] [CommGroup G] (A : Rep k G) (g : G)
   (hg : ∀ x, x ∈ Subgroup.zpowers g)

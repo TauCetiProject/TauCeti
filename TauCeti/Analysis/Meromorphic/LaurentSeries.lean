@@ -207,9 +207,7 @@ theorem laurentSeries_mk_of_analyticAt {f : 𝕜 → 𝕜} (hf : AnalyticAt 𝕜
 /-- The Laurent expansion of the coordinate `z - a` is the variable `X`. -/
 @[simp]
 theorem laurentSeries_coordinate : laurentSeries a (coordinate a) = single 1 1 := by
-  have hc : coordinate a = mk (fun z ↦ z - a) ((MeromorphicAt.id a).sub (.const a a)) :=
-    Subtype.ext (by rw [coe_coordinate, coe_mk])
-  rw [hc, laurentSeries_mk_of_analyticAt (by fun_prop), taylorSeries_sub_const,
+  rw [coordinate_eq_mk a, laurentSeries_mk_of_analyticAt (by fun_prop), taylorSeries_sub_const,
     ofPowerSeries_X]
 
 /-- If `f` agrees with `(z - a) ^ m * u z` near `a` away from `a`, with `u` analytic at `a`,

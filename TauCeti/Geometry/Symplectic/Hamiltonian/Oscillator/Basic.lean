@@ -54,6 +54,12 @@ theorem oscillatorEvolution_apply (t : ℝ) (x : ℝ × ℝ) :
 theorem oscillatorEvolution_zero (x : ℝ × ℝ) : oscillatorEvolution 0 x = x := by
   simp [oscillatorEvolution_apply]
 
+/-- Evolution for a quarter period is the quarter turn `(q, p) ↦ (p, -q)`. -/
+@[simp]
+theorem oscillatorEvolution_pi_div_two_apply (x : ℝ × ℝ) :
+    oscillatorEvolution (Real.pi / 2) x = (x.2, -x.1) := by
+  simp [oscillatorEvolution_apply]
+
 /-- Evolution for successive times is evolution for their sum. -/
 theorem oscillatorEvolution_add (s t : ℝ) (x : ℝ × ℝ) :
     oscillatorEvolution (s + t) x = oscillatorEvolution s (oscillatorEvolution t x) := by
@@ -171,6 +177,13 @@ theorem hasFDerivAt_oscillatorHamiltonian (m ν : ℝ) (x : ℝ × ℝ) :
   rw [hH]
   refine h.congr_fderiv ?_
   ext <;> simp <;> ring
+
+/-- The oscillator energy is smooth. -/
+theorem contDiff_oscillatorHamiltonian {n : WithTop ℕ∞} (m ν : ℝ) :
+    ContDiff ℝ n (oscillatorHamiltonian m ν) := by
+  rw [show oscillatorHamiltonian m ν = fun x : ℝ × ℝ ↦ x.2 ^ 2 / (2 * m) + m * ν ^ 2 * x.1 ^ 2 / 2
+    from funext (oscillatorHamiltonian_apply m ν)]
+  fun_prop
 
 /-- **Hamilton's equations** of the harmonic oscillator: `q' = p / m`, `p' = -m ν² q`. -/
 theorem stdSymplecticForm_hamiltonianVectorField_oscillatorHamiltonian (m ν : ℝ) (x : ℝ × ℝ) :

@@ -8,7 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Coordinates
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Pointed
-import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair.Series
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 
 /-!
@@ -38,8 +39,8 @@ to `2 ζ(2) - 8 π² s₁(q)` (Mathlib's `EisensteinSeries.hasSum_e2Summand_symm
 With `g₂ = (2π i)⁴ E₄ / 12`, `g₃ = -(2π i)⁶ E₆ / 216`, `E₄ = 1 + 240 s₃(q)` and
 `E₆ = 1 - 504 s₅(q)`, the Weierstrass equation `℘'² = 4 ℘³ - g₂ ℘ - g₃` becomes the Tate equation
 `Y² + X Y = X³ - 5 s₃(q) X - (5 s₃(q) + 7 s₅(q)) / 12`. Every unit `q` of `ℂ` with `‖q‖ < 1` is
-`e^(2π i z)` for some `z ∈ ℍ` (`TauCeti.UpperHalfPlane.exists_cexp_two_pi_I_mul_eq`), and every
-unit `t ∉ q^ℤ` is `e^(2π i x)` for some `x ∉ ℤ z + ℤ`
+`e^(2π i z)` for some `z ∈ ℍ` (`TauCeti.UpperHalfPlane.exists_qParam_eq_iff` at width `1`), and
+every unit `t ∉ q^ℤ` is `e^(2π i x)` for some `x ∉ ℤ z + ℤ`
 (`UpperHalfPlane.mem_zpowers_iff_mem_lattice_periodPair`),
 so the Tate coordinates satisfy the Tate equation over `ℂ` at every `t ∉ q^ℤ`: the archimedean
 counterpart of the non-archimedean equation
@@ -112,9 +113,8 @@ private lemma two_pi_I_sq : (2 * π * Complex.I) ^ 2 = -(4 * π ^ 2) := by
 private lemma cexp_sub_intCast_mul (z : ℍ) {x : ℂ} {q t : ℂˣ}
     (hq : (q : ℂ) = cexp (2 * π * Complex.I * z)) (ht : (t : ℂ) = cexp (2 * π * Complex.I * x))
     (m : ℤ) : cexp (2 * π * Complex.I * (x - m * z)) = (q : ℂ) ^ (-m) * t := by
-  rw [show 2 * π * Complex.I * (x - m * z) =
-      2 * π * Complex.I * x - m * (2 * π * Complex.I * z) by ring,
-    Complex.exp_sub, Complex.exp_intCast_mul, ← hq, ← ht, zpow_neg, div_eq_inv_mul]
+  rw [hq, ht]
+  simpa [sub_eq_neg_add] using (Complex.exp_two_pi_mul_I_mul_zpow_mul_exp (-m) 0 x z).symm
 
 /-- **The complex Tate uniformisation, first coordinate.** For `z ∈ ℍ`, `q = e^(2π i z)`, a point
 `x ∉ ℤ z + ℤ` and its multiplicative parameter `t = e^(2π i x)`, the first Tate coordinate is
@@ -213,8 +213,8 @@ theorem tateUniformizationY_sq_add_mul_eq_of_notMem_zpowers (q t : ℂˣ) (hq : 
     tateUniformizationY q t ^ 2 + tateUniformizationX q t * tateUniformizationY q t =
       tateUniformizationX q t ^ 3 - 5 * divisorSumAt 3 (q : ℂ) * tateUniformizationX q t -
         (5 * divisorSumAt 3 (q : ℂ) + 7 * divisorSumAt 5 (q : ℂ)) / 12 := by
-  obtain ⟨z, hqz⟩ := TauCeti.UpperHalfPlane.exists_cexp_two_pi_I_mul_eq q.ne_zero hq
-  rw [eq_comm] at hqz
+  obtain ⟨z, hqz⟩ := (TauCeti.UpperHalfPlane.exists_qParam_eq_iff one_pos).mpr ⟨q.ne_zero, hq⟩
+  rw [eq_comm, Function.Periodic.qParam, Complex.ofReal_one, div_one] at hqz
   set x := Function.Periodic.invQParam 1 t
   have htx : (t : ℂ) = cexp (2 * π * Complex.I * x) := by
     simpa [Function.Periodic.qParam] using
@@ -415,7 +415,8 @@ open WeierstrassCurve
 the Weierstrass curve of a lattice. -/
 theorem isElliptic_complexTateCurve {q : ℂ} (hq₀ : q ≠ 0) (hq : ‖q‖ < 1) :
     (complexTateCurve q).IsElliptic := by
-  obtain ⟨z, hz⟩ := UpperHalfPlane.exists_cexp_two_pi_I_mul_eq hq₀ hq
+  obtain ⟨z, hz⟩ := (UpperHalfPlane.exists_qParam_eq_iff one_pos).mpr ⟨hq₀, hq⟩
+  rw [Function.Periodic.qParam, Complex.ofReal_one, div_one] at hz
   rw [← _root_.UpperHalfPlane.complexTateVariableChange_smul_weierstrassCurve z hz.symm]
   infer_instance
 

@@ -13,7 +13,7 @@ public import TauCeti.NumberTheory.ClassFieldTheory.Local.Symbol
 
 A primitive root of unity selects a pairing on Kummer coefficients. The cup of two Kummer
 classes, followed by the coefficient inclusion into the Brauer group, defines `kummerBrauerClass`.
-This file records its bilinearity, torsion and Steinberg relation.
+This file records its bilinearity, antisymmetry, torsion and Steinberg relation.
 
 ## References
 
@@ -66,6 +66,14 @@ theorem kummerBrauerClass_mul_right (a b b' : Kˣ) :
     kummerBrauerClass ζ hζ a (b * b') =
       kummerBrauerClass ζ hζ a b + kummerBrauerClass ζ hζ a b' := by
   simp [kummerBrauerClass_def, kummerClass_mul]
+
+/-- **The Kummer-cup Brauer class is antisymmetric**: the cup product of degree-one classes is
+graded commutative, and the pairing selected by `ζ` is symmetric. -/
+theorem kummerBrauerClass_antisymm (a b : Kˣ) :
+    kummerBrauerClass ζ hζ a b = -kummerBrauerClass ζ hζ b a := by
+  rw [kummerBrauerClass_def, kummerBrauerClass_def, (kummerCupPairing ζ hζ).cup_gradedComm 1 1,
+    kummerCupPairing_flip]
+  simp
 
 /-- The Kummer-cup Brauer class is killed by its exponent. -/
 theorem nsmul_kummerBrauerClass_eq_zero (a b : Kˣ) : n • kummerBrauerClass ζ hζ a b = 0 :=

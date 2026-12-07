@@ -293,15 +293,13 @@ theorem isAlcove_facet_iff {x : Apartment φ} : x.facet.IsAlcove ↔ x ∉ wall 
 `F` and on `F'`. This says that `F` lies in the closure of `F'`
 (`Facet.le_iff_forall_lineMap_mem`). -/
 instance instPartialOrder : PartialOrder (Facet φ) where
-  le F F' := Convex.SignSpecializes F.sign F'.sign
-  le_refl _ := Convex.SignSpecializes.refl
-  le_trans _ _ _ := Convex.SignSpecializes.trans
-  le_antisymm _ _ h h' := ext_sign fun α ↦ by
-    rcases Convex.signSpecializes_iff.mp h α with e | e <;>
-      rcases Convex.signSpecializes_iff.mp h' α with e' | e' <;> simp_all
+  le F F' := SignSpecializes F.sign F'.sign
+  le_refl _ := SignSpecializes.refl
+  le_trans _ _ _ := SignSpecializes.trans
+  le_antisymm _ _ h h' := ext_sign (congrFun (SignSpecializes.antisymm h h'))
 
 theorem le_def {F F' : Facet φ} : F ≤ F' ↔ ∀ α, F.sign α = 0 ∨ F.sign α = F'.sign α :=
-  Convex.signSpecializes_iff
+  signSpecializes_iff
 
 /-- If `F ≤ F'`, every affine root which is nonnegative on `F'` is nonnegative on `F`. -/
 theorem carrier_subset_halfApartment_of_le {F F' : Facet φ} (h : F ≤ F') {α : AffineRoot φ}

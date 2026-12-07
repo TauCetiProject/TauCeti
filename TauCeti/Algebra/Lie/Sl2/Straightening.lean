@@ -106,7 +106,6 @@ private theorem e_mul_straighteningSummand_of_lt {H E F : A}
     have htwo : (2 : A) = 1 + 1 := by norm_num
     simp only [htwo]
     noncomm_ring
-    norm_num
   have hm : m + 1 - k = m - k + 1 := by omega
   have hmove := pow_mul_ringChoose k
     (add_intCast_mul_eq_mul_add_intCast (x := H) (y := E) (c := 2) (by simpa using hhe)

@@ -9,7 +9,7 @@ public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.Space
 public import TauCeti.Geometry.Manifold.FiberBundle.MapFiber
 public import TauCeti.Geometry.Manifold.Instances.Unitary.Special
-public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Householder
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Householder.Basic
 public import TauCeti.Topology.Grassmannian.SphereBundle.SpecialUnitary
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Matrix.EuclideanLin
@@ -113,8 +113,9 @@ theorem contMDiff_specialUnitarySphereMap :
     ContMDiff (specialUnitaryGroup.model (Fin (1 + n)) ℂ) (𝓡 (2 * n + 1)) ∞
       (specialUnitarySphereMap (𝕜 := ℂ) n) := by
   -- `A ↦ A e₀` is the orbit map of `e₀`, the image of the identity matrix.
-  convert specialUnitaryGroup.contMDiff_smul_unitSphere (specialUnitarySphereMap (𝕜 := ℂ) n 1)
-    using 1
+  convert ContMDiffSMul.contMDiff_smul_const (I := specialUnitaryGroup.model (Fin (1 + n)) ℂ)
+    (I' := 𝓡 (2 * n + 1)) (n := ∞) (G := specialUnitaryGroup (Fin (1 + n)) ℂ)
+    (specialUnitarySphereMap (𝕜 := ℂ) n 1) using 1
   ext A : 2
   ext i
   simp [coe_specialUnitarySphereMap, mulVec, dotProduct, Matrix.one_apply]

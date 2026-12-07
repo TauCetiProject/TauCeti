@@ -238,7 +238,7 @@ theorem integralExpZSMul_eq_sum (x : A) (M : S)
     rw [LinearMap.sum_apply, AddSubmonoidClass.coe_finsetSum]
     exact Finset.sum_congr rfl fun n _ => by
       rw [LinearMap.smul_apply, AddSubgroupClass.coe_zsmul, coe_integralDividedPower_apply]
-  rw [hsum, LinearEquiv.coe_coe, coe_integralExpZSMul_apply,
+  rw [hsum, LinearEquiv.coe_toLinearMap, coe_integralExpZSMul_apply,
     exp_zsmul_eq_sum_zsmul_dividedPower hk, Finset.sum_smul]
   exact Finset.sum_congr rfl fun n _ => (smul_assoc _ _ _)
 
@@ -646,7 +646,7 @@ theorem baseChange_integralUnitRestrict_conj_baseChangeExp (x : A) (M : S) (u : 
       refine Finset.sum_congr rfl fun n _ => ?_
       rw [LinearMap.baseChange_tmul]
       refine congrArg _ (Subtype.ext ?_)
-      simp only [LinearEquiv.coe_coe, coe_integralUnitRestrict_apply,
+      simp only [LinearEquiv.coe_toLinearMap, coe_integralUnitRestrict_apply,
         coe_integralDividedPower_apply, coe_integralUnitRestrict_symm_apply,
         Associative.dividedPower_units_conj, mul_smul]
   | add a b ha hb => rw [map_add, map_add, ha, hb]

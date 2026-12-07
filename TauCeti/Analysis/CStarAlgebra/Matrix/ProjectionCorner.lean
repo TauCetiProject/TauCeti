@@ -58,10 +58,10 @@ theorem exists_projectionCorner (hQ : IsStarProjection Q) :
     exact hVrange
   let ι := toEuclideanCLM.symm.toNonUnitalStarAlgHom.comp
     (V.cornerNonUnitalStarAlgHom.comp toEuclideanCLM.toNonUnitalStarAlgHom)
-  let κ := (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap
+  let κ := (CompletelyPositiveMap.ofClass
     (toEuclideanCLM (n := Fin r)).symm.toNonUnitalStarAlgHom).comp
     (V.toContinuousLinearMap.conjAdjoint.comp
-      (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap
+      (CompletelyPositiveMap.ofClass
         (toEuclideanCLM (n := n)).toNonUnitalStarAlgHom))
   have hinj : Function.Injective ι := fun X Y h ↦ by simpa [ι] using h
   have hι (X : CStarMatrix (Fin r) (Fin r) ℂ) :

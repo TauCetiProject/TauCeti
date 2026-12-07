@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Data.Fintype.Pi
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.Group.Int.Sum
+import Mathlib.Data.Nat.Cast.Order.Basic
 import TauCeti.Algebra.Order.BigOperators.Group.Multiset
 
 /-!
@@ -27,6 +30,8 @@ row per component has sum at most `b`.
 * `Finset.abs_sum_le_card_nsmul`: `|∑ i ∈ s, f i| ≤ #s • B` when `|f i| ≤ B` for every `i ∈ s`.
 * `Finset.card_nsmul_le_sum_sum_of_exists_le`: the total of a finite family of nonnegative
   weights bounds the cardinality of a subset times the threshold reached at each of its points.
+* `Finset.sum_range_card_le_sum`: the sum of a finset of naturals is at least the sum of the
+  initial segment with the same cardinality.
 * `Finset.prod_univ_sup'`, `Finset.sum_univ_sup'`: `∏ i, (t i).sup' (f i)` is the maximum of
   `∏ i, f i (x i)` over `x ∈ Fintype.piFinset t`, and likewise for sums.
 * `TauCeti.sum_filter_nonneg_of_sum_eq_zero`: every prefix sum of a zero-sum signed family whose
@@ -65,6 +70,19 @@ theorem card_nsmul_le_sum_sum_of_exists_le {α ι R : Type*} [AddCommMonoid R] [
     _ ≤ ∑ x ∈ t, ∑ i ∈ I, w i x :=
       sum_le_sum_of_subset_of_nonneg hst fun x hx _ ↦ sum_nonneg fun i hi ↦ hw i hi x hx
     _ = _ := sum_comm
+
+/-- Among finsets of natural numbers with a given cardinality, the initial segment has
+the least sum. -/
+theorem sum_range_card_le_sum (s : Finset ℕ) : ∑ j ∈ range s.card, j ≤ ∑ j ∈ s, j := by
+  let e := (Nat.castOrderEmbedding (α := ℤ)).toEmbedding
+  have h := sum_range_le_sum (s := s.map e) (c := 0) fun z hz ↦ by
+    obtain ⟨a, _, rfl⟩ := mem_map.mp hz
+    simpa only [e, RelEmbedding.coe_toEmbedding, Nat.castOrderEmbedding_apply] using
+      Int.natCast_nonneg a
+  simp only [card_map, zero_add, sum_map, e, RelEmbedding.coe_toEmbedding,
+    Nat.castOrderEmbedding_apply] at h
+  apply Int.ofNat_le.mp
+  simpa only [Nat.cast_sum] using h
 
 section ProdSup
 

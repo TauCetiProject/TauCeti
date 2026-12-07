@@ -125,7 +125,7 @@ private theorem integrableOn_and_setIntegral_floerEnergyDensity_comp_add_le {H :
         (fun w ↦ u (w + (s₀, 0)))) (ball ((0 : ℝ), (1 / 2 : ℝ)) 1) ∧
       ∫ w in ball ((0 : ℝ), (1 / 2 : ℝ)) 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w ↦ H w.2) (fun w ↦ u (w + (s₀, 0))) w ≤ 3 * E := by
-  refine ω.integrableOn_and_setIntegral_floerEnergyDensity_le isOpen_ball measurableSet_ball
+  refine ω.integrableOn_and_setIntegral_floerEnergyDensity_le isOpen_ball
     subset_rfl (((hu.comp (contDiff_id.add contDiff_const)).of_le (by norm_num)).contDiffOn)
     contDiffOn_const ((contDiff_uncurry_cylindrical hH).of_le (by norm_num)).contDiffOn
     (fun w _ ↦ ω.floerEnergyDensity_nonneg (hJ _ _ (huK _))

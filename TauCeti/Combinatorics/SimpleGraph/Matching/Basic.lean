@@ -101,6 +101,24 @@ namespace SimpleGraph
 
 variable {V W : Type*} {G G' : SimpleGraph V} {H : SimpleGraph W}
 
+/-- A graph that alternates with respect to another graph has at most two neighbours at each
+vertex: a third neighbour `c` of `v` equals one of two distinct neighbours `a` and `b`. -/
+theorem IsAlternating.eq_or_eq_of_adj {K : SimpleGraph V} {v a b c : V}
+    (h : K.IsAlternating G') (hab : a ≠ b) (ha : K.Adj v a) (hb : K.Adj v b) (hc : K.Adj v c) :
+    c = a ∨ c = b := by
+  by_contra! hne
+  have := h hab ha hb
+  have := h (Ne.symm hne.1) ha hc
+  have := h (Ne.symm hne.2) hb hc
+  tauto
+
+/-- If a subgraph `N` alternates with respect to a subgraph `M`, then of two distinct edges of `N`
+at a vertex, exactly one lies in `M`. -/
+theorem IsAlternating.subgraph_adj_iff_not_adj {M N : G.Subgraph} {v a b : V}
+    (h : N.spanningCoe.IsAlternating M.spanningCoe) (hab : a ≠ b) (ha : N.Adj v a)
+    (hb : N.Adj v b) : M.Adj v a ↔ ¬M.Adj v b := by
+  simpa only [Subgraph.spanningCoe_adj] using h hab ha hb
+
 namespace Subgraph
 
 variable {M M' : G.Subgraph}
@@ -120,17 +138,24 @@ theorem isMatching_of_bot_iff {M : (⊥ : SimpleGraph V).Subgraph} : M.IsMatchin
     obtain ⟨w, hvw, -⟩ := hM hv
     exact (SimpleGraph.bot_adj v w).mp (M.adj_sub hvw)
 
+/-- Adding an edge disjoint from the vertices of a matching gives a matching. -/
+theorem IsMatching.sup_subgraphOfAdj {M : G.Subgraph} {u v : V} (hM : M.IsMatching)
+    (huv : G.Adj u v) (havoid : M.verts ⊆ ({u, v} : Set V)ᶜ) :
+    (M ⊔ G.subgraphOfAdj huv).IsMatching := by
+  refine hM.sup (.subgraphOfAdj huv) ?_
+  rw [hM.support_eq_verts, (IsMatching.subgraphOfAdj huv).support_eq_verts,
+    subgraphOfAdj_verts, Set.disjoint_left]
+  exact fun _ hx hy ↦ havoid hx hy
+
 /-- A subgraph `M` is a maximal matching if and only if it is a matching and its vertex set is a
 vertex cover of `G`. -/
 theorem maximal_isMatching_iff :
     Maximal IsMatching M ↔ M.IsMatching ∧ G.IsVertexCover M.verts := by
   refine ⟨fun ⟨hM, hmax⟩ ↦ ⟨hM, fun u v huv ↦ ?_⟩, fun ⟨hM, hcov⟩ ↦ ⟨hM, fun M' hM' hle ↦ ?_⟩⟩
   · by_contra! h
-    have hdisj : Disjoint M.support (G.subgraphOfAdj huv).support := by
-      rw [hM.support_eq_verts, IsMatching.subgraphOfAdj huv |>.support_eq_verts,
-        subgraphOfAdj_verts]
-      simp [h.1, h.2]
-    have hsup : (M ⊔ G.subgraphOfAdj huv).IsMatching := hM.sup (.subgraphOfAdj huv) hdisj
+    have hsup := hM.sup_subgraphOfAdj huv (fun x hx hx' ↦ by
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx'
+      rcases hx' with rfl | rfl <;> simp_all)
     have hback : M ⊔ G.subgraphOfAdj huv ≤ M := hmax hsup le_sup_left
     exact h.1 <| hback.1 <| mem_union_right _ (by simp [subgraphOfAdj_verts])
   · have hadj {x y : V} (hxy : M'.Adj x y) : M.Adj x y := by
@@ -192,6 +217,18 @@ theorem IsMatching.ncard_verts (hM : M.IsMatching) :
     ← Nat.card_congr (vertsEquivEdgeSetProdBool hM), Nat.card_prod]
   have hb : Nat.card Bool = 2 := by simp
   rw [hb, mul_comm]
+
+/-- A set of vertices of a matching `M` that contains the `M`-partner of each of its vertices has
+even `Set.ncard`: it is the vertex set of the matching `M.induce T`. When `T` is infinite its
+`Set.ncard` is zero. -/
+theorem IsMatching.even_ncard_of_forall_adj_mem (hM : M.IsMatching) {T : Set V}
+    (hT : T ⊆ M.verts) (hcl : ∀ ⦃a b⦄, a ∈ T → M.Adj a b → b ∈ T) : Even T.ncard := by
+  have hMT : (M.induce T).IsMatching := fun a ha ↦ by
+    obtain ⟨b, hab, huniq⟩ := hM (hT ha)
+    exact ⟨b, ⟨ha, hcl ha hab, hab⟩, fun c hc ↦ huniq c hc.2.2⟩
+  have h := hMT.ncard_verts
+  rw [induce_verts] at h
+  exact ⟨_, h.trans (two_mul _)⟩
 
 /-- Twice `Set.encard` of the edge set of a matching is at most `ENat.card V`. -/
 theorem IsMatching.two_mul_encard_edgeSet_le_card (hM : M.IsMatching) :
@@ -368,6 +405,73 @@ theorem IsMatching.verts_superset_iff_ncard_edgeSet_eq {L R : Set V}
   exact ⟨fun h ↦ by rw [inter_eq_right.2 h],
     fun h ↦ eq_of_subset_of_ncard_le inter_subset_right h.ge hL ▸ inter_subset_left⟩
 
+variable {u v : V}
+
+/-- Removing the endpoints of an edge of a matching leaves a matching. -/
+theorem IsMatching.deleteVerts_of_adj {M : G.Subgraph} (hM : M.IsMatching)
+    (huv : M.Adj u v) : (M.deleteVerts {u, v}).IsMatching := by
+  intro x hx
+  obtain ⟨y, hxy, hy⟩ := hM hx.1
+  have hxu : x ≠ u := fun h ↦ hx.2 (by simp [h])
+  have hxv : x ≠ v := fun h ↦ hx.2 (by simp [h])
+  have hyu : y ≠ u := fun h ↦ hxv (hM.eq_of_adj_left (h ▸ hxy.symm) huv)
+  have hyv : y ≠ v := fun h ↦ hxu (hM.eq_of_adj_left (h ▸ hxy.symm) huv.symm)
+  refine ⟨y, ?_, fun z hz ↦ hy z (deleteVerts_adj.1 hz).2.2.2.2⟩
+  exact deleteVerts_adj.2 ⟨hx.1, hx.2, hxy.snd_mem, by simpa using And.intro hyu hyv, hxy⟩
+
+/-- An edge of a matching and the matching left after removing its endpoints recover the original
+matching. -/
+theorem IsMatching.deleteVerts_sup_subgraphOfAdj_eq_self {M : G.Subgraph} (hM : M.IsMatching)
+    (huv : M.Adj u v) : M.deleteVerts {u, v} ⊔ G.subgraphOfAdj (M.adj_sub huv) = M := by
+  ext x y
+  · simp only [verts_sup, deleteVerts_verts, subgraphOfAdj_verts, Set.mem_union,
+      Set.mem_sdiff, Set.mem_insert_iff, Set.mem_singleton_iff]
+    have hu := huv.fst_mem
+    have hv := huv.snd_mem
+    grind
+  · simp only [sup_adj, deleteVerts_adj, subgraphOfAdj_adj, Sym2.eq_iff]
+    constructor
+    · rintro (⟨-, -, -, -, h⟩ | h)
+      · exact h
+      · rcases h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+        · exact huv
+        · exact huv.symm
+    · intro hxy
+      by_cases hx : x ∈ ({u, v} : Set V)
+      · right
+        simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
+        rcases hx with rfl | rfl
+        · exact Or.inl ⟨rfl, hM.eq_of_adj_left huv hxy⟩
+        · exact Or.inr ⟨hM.eq_of_adj_left huv.symm hxy, rfl⟩
+      · left
+        refine ⟨hxy.fst_mem, hx, hxy.snd_mem, ?_, hxy⟩
+        intro hy
+        simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hy
+        rcases hy with rfl | rfl
+        · exact hx (by simp [hM.eq_of_adj_left huv hxy.symm])
+        · exact hx (by simp [hM.eq_of_adj_left huv.symm hxy.symm])
+
+open Classical in
+/-- A weight attached to a matching splits into the case where a vertex is unmatched and the
+cases indexed by its unique matching neighbour. -/
+theorem IsMatching.eq_ite_add_sum {A : Type*} [AddCommMonoid A] {M : G.Subgraph}
+    (hM : M.IsMatching) (u : V) [Fintype (G.neighborSet u)] (a : A) :
+    a = (if u ∉ M.verts then a else 0) +
+      ∑ w : G.neighborSet u, if M.Adj u w then a else 0 := by
+  classical
+  by_cases hu : u ∉ M.verts
+  · simp only [hu, not_false_eq_true, ↓reduceIte]
+    have hn (w : G.neighborSet u) : ¬M.Adj u w := fun h ↦ hu h.fst_mem
+    simp [hn]
+  · obtain ⟨w, huw, hw⟩ := hM (not_not.1 hu)
+    let w' : G.neighborSet u := ⟨w, M.adj_sub huw⟩
+    rw [ite_eq_right hu, zero_add, Finset.sum_eq_single w']
+    · simp [w', huw]
+    · intro b _ hb
+      rw [ite_eq_right]
+      exact fun h ↦ hb (Subtype.ext (hw b h))
+    · simp
+
 end Subgraph
 
 /-- A graph on an odd number of vertices has no perfect matching. -/
@@ -445,6 +549,37 @@ def matchingInduceEquiv (G : SimpleGraph V) (s : Set V) :
     exact M.val.property⟩
   left_inv M := Subtype.ext ((G.subgraphInduceEquiv s).symm_apply_apply M.val)
   right_inv M := by simp only [Equiv.apply_symm_apply]
+
+/-- Adjoining a fixed edge identifies matchings avoiding both endpoints with matchings containing
+that edge. The inverse removes the endpoints. -/
+def matchingContainingEdgeEquiv {u v : V} (huv : G.Adj u v) :
+    {M : {M : G.Subgraph // M.IsMatching} // M.val.verts ⊆ ({u, v} : Set V)ᶜ} ≃
+      {M : {M : G.Subgraph // M.IsMatching} // M.val.Adj u v} where
+  toFun M := ⟨⟨M.val.val ⊔ G.subgraphOfAdj huv,
+    M.val.property.sup_subgraphOfAdj huv M.property⟩,
+    Subgraph.sup_adj.2 (.inr (subgraphOfAdj_adj_self huv))⟩
+  invFun M := ⟨⟨M.val.val.deleteVerts {u, v},
+    M.val.property.deleteVerts_of_adj M.property⟩, fun _ hx ↦ hx.2⟩
+  left_inv M := by
+    have hdisj : Disjoint M.val.val.verts (G.subgraphOfAdj huv).verts := by
+      rw [subgraphOfAdj_verts, Set.disjoint_left]
+      exact fun _ hx hy ↦ M.property hx hy
+    exact Subtype.ext (Subtype.ext (by
+      simpa only [subgraphOfAdj_verts] using Subgraph.deleteVerts_sup_eq_left hdisj))
+  right_inv M := Subtype.ext (Subtype.ext
+    (M.val.property.deleteVerts_sup_subgraphOfAdj_eq_self M.property))
+
+/-- The forward direction adjoins the specified edge. -/
+@[simp]
+theorem matchingContainingEdgeEquiv_apply_coe_coe {u v : V} (huv : G.Adj u v)
+    (M : {M : {M : G.Subgraph // M.IsMatching} // M.val.verts ⊆ ({u, v} : Set V)ᶜ}) :
+    (matchingContainingEdgeEquiv huv M).val.val = M.val.val ⊔ G.subgraphOfAdj huv := (rfl)
+
+/-- The inverse direction removes the endpoints of the specified edge. -/
+@[simp]
+theorem matchingContainingEdgeEquiv_symm_apply_coe_coe {u v : V} (huv : G.Adj u v)
+    (M : {M : {M : G.Subgraph // M.IsMatching} // M.val.Adj u v}) :
+    ((matchingContainingEdgeEquiv huv).symm M).val.val = M.val.val.deleteVerts {u, v} := (rfl)
 
 /-- Every neighbour of a vertex outside a vertex cover `C` belongs to `C`. -/
 theorem IsVertexCover.biUnion_neighborSet_sdiff_subset {C : Set V}
@@ -752,6 +887,24 @@ theorem IsMaximumMatching.isGreatest_ncard_edgeSet (hM : M.IsMaximumMatching)
     IsGreatest {n : ℕ | ∃ M' : G.Subgraph, M'.IsMatching ∧ M'.edgeSet.ncard = n}
       M.edgeSet.ncard :=
   ⟨⟨M, hM.1, rfl⟩, fun _ ⟨_, hM', hM'n⟩ ↦ hM'n ▸ hM.le_ncard_edgeSet hM' hfin⟩
+
+/-- Any two maximum matchings have vertex sets of the same `Set.ncard`. -/
+theorem IsMaximumMatching.ncard_verts_eq (hM : M.IsMaximumMatching)
+    (hM' : M'.IsMaximumMatching) : M.verts.ncard = M'.verts.ncard := by
+  rw [hM.isMatching.ncard_verts, hM'.isMatching.ncard_verts, hM.ncard_edgeSet_eq_toNat,
+    hM'.ncard_edgeSet_eq_toNat]
+
+/-- A matching whose vertex set has `Set.ncard` at least that of a finite maximum matching is a
+maximum matching. -/
+theorem IsMatching.isMaximumMatching_of_ncard_verts_le (hM' : M'.IsMatching)
+    (hM : M.IsMaximumMatching) (hfin : M.edgeSet.Finite) (h : M.verts.ncard ≤ M'.verts.ncard) :
+    M'.IsMaximumMatching := by
+  have hle := hM.le_ncard_edgeSet hM' hfin
+  rw [hM.isMatching.ncard_verts, hM'.ncard_verts] at h
+  refine (isMaximumMatching_iff_ncard_edgeSet_eq
+    (hfin.finite_of_encard_le (hM.le_encard_edgeSet hM'))).mpr ⟨hM', ?_⟩
+  rw [← hM.encard_edgeSet_eq, ← hfin.cast_ncard_eq, Nat.cast_inj]
+  omega
 
 end Subgraph
 
