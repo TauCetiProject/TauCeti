@@ -7,10 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Cartan.Basic
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Induction
-public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Restriction
 public import TauCeti.RepresentationTheory.Induction.BalancedExtension
-public import TauCeti.Algebra.Category.ModuleCat.CartanMap.KZeroRestrictScalars
-public import Mathlib.RepresentationTheory.Induced
 
 /-!
 # The Cartan map commutes with induction and restriction for group algebras
@@ -50,51 +47,43 @@ namespace TauCeti
 
 universe u
 
-variable {k G : Type u} [CommRing k] [Group G] [Finite G]
-
 -- The action of `k` on a balanced extension, used for the `k`-module structure on
 -- `BalancedExtension (MonoidAlgebra.mapDomainRingHom k S.subtype) M` below, is
 -- `BalancedExtension.moduleBase`; it is only a local instance in its home file, so
 -- activate it here too.
 attribute [local instance low] BalancedExtension.moduleBase
 
-section CartanInduction
+section CartanRestriction
 
-variable (S : Subgroup G)
+variable {k G : Type u} [Ring k] [Group G] [Finite G]
 
 /-- The Cartan map of a group algebra commutes with restriction of projective modules:
 restricting a projective `k[G]`-module and then applying the Cartan map of `k[S]` agrees
 with applying the Cartan map of `k[G]` and then restricting finite modules. -/
-theorem resK0_cartanMap (x : ExactK0.{u} (finiteProjectiveModulesExactStructure k[G])) :
+theorem resK0_cartanMap (S : Subgroup G)
+    (x : ExactK0.{u} (finiteProjectiveModulesExactStructure k[G])) :
     resK0 k S.subtype (cartanMap k[G] x) = cartanMap k[↥S] (resProjK0 k S x) := by
-  obtain ⟨y, rfl⟩ := (ExactK0.fromSplitEquiv.{u}
-    (E := finiteProjectiveModulesExactStructure k[G])
-    (finiteProjectiveModulesExactStructure_splitting k[G])).surjective x
-  simp only [resProjK0, resK0, AddMonoidHom.coe_comp, AddEquiv.coe_toAddMonoidHom,
-    Function.comp_apply, AddEquiv.symm_apply_apply]
-  rw [ExactK0.fromSplitEquiv_apply.{u, u, u + 1}
-    (finiteProjectiveModulesExactStructure_splitting k[G])]
-  rw [ExactK0.fromSplitEquiv_apply.{u, u, u + 1}
-    (finiteProjectiveModulesExactStructure_splitting k[↥S])]
-  -- The middle map of `resProjK0` is the `SplitK0.map` form of the transfer
-  -- `RingHom.finiteProjectiveModulesK0Restrict`; fold it back to the named
-  -- transfer so the pointwise Cartan computation applies.
-  have hbridge : (SplitK0.map
-      ((MonoidAlgebra.mapDomainRingHom k S.subtype).finiteProjectiveModulesRestrictScalars
-        (MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finite S.subtype)
-        (MonoidAlgebra.mapDomainRingHom_moduleProjective_of_injective S.subtype
-          S.subtype_injective)) :
-      SplitK0.{u} (finiteProjectiveModules k[G]).FullSubcategory →+
-        SplitK0.{u} (finiteProjectiveModules k[↥S]).FullSubcategory)
-      = (MonoidAlgebra.mapDomainRingHom k S.subtype).finiteProjectiveModulesK0Restrict
-        (MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finite S.subtype)
-        (MonoidAlgebra.mapDomainRingHom_moduleProjective_of_injective S.subtype
-          S.subtype_injective) :=
-    SplitK0.hom_ext fun M => by
-      rw [SplitK0.map_of, RingHom.finiteProjectiveModulesK0Restrict_of]
-  rw [hbridge]
-  exact (RingHom.cartanMap_fromSplit_finiteProjectiveModulesK0Restrict
-    (MonoidAlgebra.mapDomainRingHom k S.subtype) _ _ y).symm
+  have h : (resK0 k S.subtype).comp (cartanMap k[G]) =
+      (cartanMap k[↥S]).comp (resProjK0 k S) := by
+    apply ExactK0.hom_ext
+    intro P
+    simp only [AddMonoidHom.comp_apply, resProjK0_of, cartanMap_of, resK0_of]
+    refine ExactK0.of_congr (ObjectProperty.isoMk _ ?_)
+    exact (RingHom.finiteModulesRestrictScalarsCompιIso
+        (MonoidAlgebra.mapDomainRingHom k S.subtype)
+        (MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finite S.subtype)).app _ ≪≫
+      ((RingHom.finiteProjectiveModulesRestrictScalarsCompιIso
+        (MonoidAlgebra.mapDomainRingHom k S.subtype)
+        (MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finiteIndex S)
+        (MonoidHom.mapDomainRingHom_moduleProjective_of_injective S.subtype
+          S.subtype_injective)).app P).symm
+  exact DFunLike.congr_fun h x
+
+end CartanRestriction
+
+section CartanInduction
+
+variable {k G : Type u} [CommRing k] [Group G] [Finite G] (S : Subgroup G)
 
 /-- **The induced representation is the representation on the balanced extension.**
 For a `k[S]`-module `M` with a compatible `k`-module structure, the representation of `G`
@@ -197,7 +186,7 @@ theorem cartanMap_comp_projIndK0 :
   trans ExactK0.of (FGModuleCat.of k[G]
     (Representation.ofModule' (k := k) (G := G)
       (BalancedExtension (MonoidAlgebra.mapDomainRingHom k S.subtype) P.obj)).asModule)
-  · rw [projIndK0, RingHom.finiteProjectiveModulesK0Extend_of, cartanMap_of]
+  · rw [projIndK0_of, cartanMap_of]
     exact ExactK0.of_congr (ObjectProperty.isoMk _
       (eqToIso (RingHom.finiteProjectiveModulesExtendScalars_obj_obj
         (MonoidAlgebra.mapDomainRingHom k S.subtype) P) ≪≫ eG.symm.toModuleIso))
