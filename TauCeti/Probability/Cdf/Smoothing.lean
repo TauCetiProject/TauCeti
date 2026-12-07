@@ -23,7 +23,7 @@ loses at most a factor `2` and an additive error `24 m / (π L)` in the supremum
 
 The standard case is `Δ = F - G` for a distribution function `F`, which is monotone, and an
 `m`-Lipschitz function `G`. Here `G x = ∫_{-∞}^{x} g` for an integrable signed density `g` with
-`|g| ≤ m`, and `F = cdf P` for a probability measure `P`
+`|g| ≤ m` almost everywhere, and `F = cdf P` for a probability measure `P`
 (`TauCeti.Probability.abs_cdf_sub_integral_Iic_le_of_abs_integral_polyaMeasure_le`). This is
 the real-variable half of Esseen's smoothing inequality. The other half bounds the smoothed
 difference by Fourier inversion: the characteristic function of `h_L` vanishes outside `[-L, L]`,
@@ -93,7 +93,8 @@ private theorem le_integral_polyaMeasure_of_le (hm : 0 < m) (hL : 0 < L)
             hΔ_int.integrableOn hS fun y hy ↦ by
               simp only [S, mem_ofPred_eq] at hy
               have hyδ : y < δ := (abs_lt.1 hy).2
-              have := hmono (show x₀ ≤ x₀ + δ - y by linarith)
+              have hle : x₀ ≤ x₀ + δ - y := by linarith
+              have := hmono hle
               linarith
   -- Off `S`, `Δ ≥ -η`, and the tail bound controls the mass of `Sᶜ`.
   have hout : -η * P.real Sᶜ ≤ ∫ y in Sᶜ, Δ (x₀ + δ - y) ∂P := by
@@ -146,9 +147,10 @@ private theorem abs_le_of_abs_integral_polyaMeasure_le_of_pos (hm : 0 < m) (hL :
   set η := ⨆ x, |Δ x|
   have hη : ∀ x, |Δ x| ≤ η := fun x ↦ le_ciSup hΔ x
   have hc0 : 0 ≤ c := (abs_nonneg _).trans (hc 0)
-  set K := m / (π * L)
+  set K := m / (π * L) with hKdef
   have hK : 0 < K := by positivity
-  rw [show 24 * m / (π * L) = 24 * K by ring]
+  have h24 : 24 * m / (π * L) = 24 * K := by rw [hKdef]; ring
+  rw [h24]
   refine (hη x).trans ?_
   rcases le_or_gt η 0 with hη0 | hη0
   · linarith
@@ -188,24 +190,26 @@ theorem abs_le_of_abs_integral_polyaMeasure_le (hm : 0 ≤ m) (hL : 0 < L)
     _ = 2 * c + 24 * m / (π * L) + ε := by field_simp; ring
 
 /-- **The smoothing lemma for distribution functions.** Let `P` be a measure on `ℝ` and `g` an
-integrable function with `|g| ≤ m`. If the difference
+integrable function with `|g| ≤ m` almost everywhere. If the difference
 `Δ x = cdf P x - ∫_{-∞}^{x} g` satisfies `|∫ Δ (t - y) d(polyaMeasure L)(y)| ≤ c` for every `t`,
 where `L > 0`, then `|Δ x| ≤ 2 c + 24 m / (π L)` for every `x`. No finiteness of `P` is needed,
 since Mathlib's `cdf P` is monotone with values in `[0, 1]` for every measure; it is the
 distribution function of `P` when `P` is a probability measure. -/
 theorem abs_cdf_sub_integral_Iic_le_of_abs_integral_polyaMeasure_le (P : Measure ℝ)
-    {g : ℝ → ℝ} (hg : Integrable g) (hgm : ∀ x, |g x| ≤ m) (hL : 0 < L)
+    {g : ℝ → ℝ} (hg : Integrable g) (hgm : ∀ᵐ x, |g x| ≤ m) (hL : 0 < L)
     (hc : ∀ t, |∫ y, (cdf P (t - y) - ∫ z in Iic (t - y), g z) ∂polyaMeasure L| ≤ c) (x : ℝ) :
     |cdf P x - ∫ z in Iic x, g z| ≤ 2 * c + 24 * m / (π * L) := by
-  have hm : 0 ≤ m := (abs_nonneg _).trans (hgm 0)
+  have hm : 0 ≤ m := by
+    obtain ⟨z, hz⟩ := hgm.exists
+    exact (abs_nonneg _).trans hz
   refine abs_le_of_abs_integral_polyaMeasure_le (Δ := fun x ↦ cdf P x - ∫ z in Iic x, g z) hm hL
     (fun a b hab ↦ ?_) ⟨1 + ∫ z, |g z|, ?_⟩ hc x
   · -- `∫_{-∞}^{x} g` grows at rate at most `m`, and `cdf P` is monotone.
     have hG : (∫ z in Iic b, g z) - ∫ z in Iic a, g z ≤ m * (b - a) := by
       rw [intervalIntegral.integral_Iic_sub_Iic hg.integrableOn hg.integrableOn]
       calc ∫ z in a..b, g z ≤ ∫ _ in a..b, m :=
-            intervalIntegral.integral_mono_on hab hg.intervalIntegrable intervalIntegrable_const
-              fun z _ ↦ (le_abs_self _).trans (hgm z)
+            intervalIntegral.integral_mono_ae hab hg.intervalIntegrable intervalIntegrable_const
+              (hgm.mono fun z hz ↦ (le_abs_self _).trans hz)
         _ = m * (b - a) := by rw [intervalIntegral.integral_const, smul_eq_mul, mul_comm]
     have hF := monotone_cdf P hab
     simp only
