@@ -16,6 +16,7 @@ import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
 import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.AlgebraicGeometry.Modules.Tensor.AffineSections
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Frame
+import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Tensor
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.FreeShortExact
 
@@ -45,7 +46,7 @@ The comparison is natural for morphisms of short exact sequences, and it is asso
 filtration `A ⊆ B ⊆ C` with finite locally free subquotients: the two identifications of
 `⋀ᵃ A ⊗ ⋀ᵖ (B / A) ⊗ ⋀^q (C / B)` with `⋀ᵃ⁺ᵖ⁺q C` agree. Both are checked on wedges of sections
 over affine opens, which determine morphisms out of tensor products of exterior powers of finite
-locally free sheaves (`exteriorPower_tensor_hom_ext`).
+locally free sheaves (`exteriorPower_tensor_hom_ext`, `exteriorPower_tensor_tensor_hom_ext`).
 
 ## Main declarations
 
@@ -53,7 +54,7 @@ locally free sheaves (`exteriorPower_tensor_hom_ext`).
   `⋀ⁿ E ⊗ ⋀ʳ G ≅ ⋀ⁿ⁺ʳ M` of `𝒪_X`-modules, characterized by its value on wedges
   (`exteriorPowerShortExactIso_hom_app`, `eq_exteriorPowerShortExactIso_hom`);
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.exteriorPowerShortExactIso_naturality` and
-  `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.exteriorPowerShortExactIso_assoc`: its
+  `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.exteriorPowerShortExactIso_associativity`: its
   naturality and its associativity for filtrations;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.determinantShortExactIso`: the isomorphism
   `det E ⊗ det G ≅ det F` of invertible sheaves for a vector bundle `F` of rank `n + r`;
@@ -91,47 +92,6 @@ variable {X : Scheme.{u}} {n r : ℕ} {E : FixedRank X n} {G : FixedRank X r}
 
 local notation "D[" d "," A "]" =>
   (Functor.obj (_root_.SheafOfModules.exteriorPower X.sheaf d) A : X.Modules)
-
-/-! ### Morphisms out of tensor products of exterior powers -/
-
-/-- A morphism out of `⋀ᵃ A ⊗ ⋀ᵇ B`, for finite locally free `A` and `B`, is determined by its
-values on the sections `(v₁ ∧ ⋯ ∧ vₐ) ⊗ (w₁ ∧ ⋯ ∧ w_b)` over the affine opens. -/
-theorem exteriorPower_tensor_hom_ext {A B : X.Modules} [A.IsLocallyFree]
-    [A.IsFinitePresentation] [B.IsLocallyFree] [B.IsFinitePresentation] {a b : ℕ}
-    {T : X.Modules} {φ ψ : D[a,A] ⊗ D[b,B] ⟶ T}
-    (h : ∀ U : X.Opens, IsAffineOpen U → ∀ (v : Fin a → Γ(A, U)) (w : Fin b → Γ(B, U)),
-      φ.app U (tmulRight D[a,A] (L := D[b,B])
-        (B.exteriorPowerSections U b (ModuleCat.exteriorPower.mk w))
-        (A.exteriorPowerSections U a (ModuleCat.exteriorPower.mk v))) =
-      ψ.app U (tmulRight D[a,A] (L := D[b,B])
-        (B.exteriorPowerSections U b (ModuleCat.exteriorPower.mk w))
-        (A.exteriorPowerSections U a (ModuleCat.exteriorPower.mk v)))) :
-    φ = ψ := by
-  refine Scheme.Modules.hom_ext _ _ fun V ↦ ?_
-  ext s
-  refine Scheme.Modules.sections_ext_of_isAffineOpen fun U hU hUV ↦ ?_
-  rw [← Hom.naturality_apply, ← Hom.naturality_apply]
-  -- Over the affine open `U`, the sections of the tensor product are sums of tensors of sections,
-  -- and the sections of each exterior power are spanned by wedges.
-  refine sections_tensorObj_induction D[a,A] D[b,B] hU (p := fun t ↦ φ.app U t = ψ.app U t) _
-    (fun x y hx hy ↦ ?_) fun e t ↦ ?_
-  · rw [map_add, map_add, hx, hy]
-  -- The sections of the exterior powers are typed as values of `sectionsFunctor U`, whose zero,
-  -- addition and scalar multiplication agree with those of `Γ(⋀ᵇ B, U)` only up to unfolding; the
-  -- linearity of `tmulRight` is therefore applied with `erw`.
-  refine sections_exteriorPower_induction B hU (p := fun e ↦
-    φ.app U (tmulRight D[a,A] (L := D[b,B]) e t) = ψ.app U (tmulRight D[a,A] (L := D[b,B]) e t))
-    e ?_ (fun e₁ e₂ h₁ h₂ ↦ ?_) (fun c e he ↦ ?_) fun w ↦ ?_
-  · erw [tmulRight_zero D[a,A] (L := D[b,B]) t]; rw [map_zero, map_zero]
-  · erw [tmulRight_add D[a,A] (L := D[b,B]) e₁ e₂ t]; rw [map_add, map_add, h₁, h₂]
-  · erw [tmulRight_smul D[a,A] (L := D[b,B]) c e t]; rw [Hom.app_smul, Hom.app_smul, he]
-  let W := tmulRight D[a,A] (L := D[b,B])
-    (B.exteriorPowerSections U b (ModuleCat.exteriorPower.mk w))
-  refine sections_exteriorPower_induction A hU (p := fun t ↦ φ.app U (W t) = ψ.app U (W t)) t ?_
-    (fun t₁ t₂ h₁ h₂ ↦ ?_) (fun c t ht ↦ ?_) fun v ↦ h U hU v w
-  · erw [W.map_zero]; rw [map_zero, map_zero]
-  · erw [W.map_add]; rw [map_add, map_add, h₁, h₂]
-  · erw [W.map_smul]; rw [Hom.app_smul, Hom.app_smul, ht]
 
 /-- Affine opens over which both `E` and `G` have frames. -/
 private abbrev FrameOpens (E : FixedRank X n) (G : FixedRank X r) :=
@@ -195,9 +155,10 @@ private lemma isQuasicoherent_middle : M.IsQuasicoherent :=
 
 /-- Over an affine open, sections of the quotient of a short exact sequence with quasi-coherent
 end terms lift to the middle term. -/
-private lemma exists_comp_eq_of_shortExact {S : ShortComplex X.Modules} (hS : S.ShortExact)
-    [S.X₁.IsQuasicoherent] [S.X₃.IsQuasicoherent] {U : X.Opens} (hU : IsAffineOpen U) {k : ℕ}
-    (w : Fin k → Γ(S.X₃, U)) : ∃ z : Fin k → Γ(S.X₂, U), S.g.app U ∘ z = w :=
+private lemma exists_comp_eq_of_shortExact {A B C : X.Modules} {f : A ⟶ B} {g : B ⟶ C}
+    {hz : f ≫ g = 0} (hS : (ShortComplex.mk f g hz).ShortExact) [A.IsQuasicoherent]
+    [C.IsQuasicoherent] {U : X.Opens} (hU : IsAffineOpen U) {k : ℕ} (w : Fin k → Γ(C, U)) :
+    ∃ z : Fin k → Γ(B, U), g.app U ∘ z = w :=
   (Scheme.Modules.shortExact_map_sectionsFunctor hS hU).moduleCat_surjective_g.comp_left w
 
 /-- The determinant comparison of the sections over a frame open, from the chosen frames. -/
@@ -401,16 +362,14 @@ theorem exteriorPowerShortExactIso_naturality (h₁ : (ShortComplex.mk f₁ g₁
   -- Composites of morphisms act on sections by definition, so each side is evaluated step by
   -- step. The exterior powers of the morphisms act on wedges factorwise; `h₃₂` exhibits a lift
   -- of the image of the quotient wedge, so that the wedge formula for `γ₂` applies.
-  refine (congrArg (Hom.app (exteriorPowerShortExactIso h₂).hom U).hom
-    ((congrArg (Hom.app (D[n,E₂.obj.obj] ◁ (SheafOfModules.exteriorPower X.sheaf r).map φ.τ₃) U).hom
-      (whiskerRight_app_tmulRight _ _ _ _)).trans (whiskerLeft_app_tmulRight _ _ _ _))).trans ?_
+  refine (congrArg (Hom.app _ U).hom ((congrArg (Hom.app _ U).hom
+    (whiskerRight_app_tmulRight _ _ _ _)).trans (whiskerLeft_app_tmulRight _ _ _ _))).trans ?_
   rw [exteriorPower_map_app_exteriorPowerSections_mk,
     exteriorPower_map_app_exteriorPowerSections_mk]
   -- The sections of the exterior powers of `E₂` and `G₂` are displayed through the projections of
   -- the short complex; they agree with `E₂.obj.obj` and `G₂.obj.obj` only up to unfolding.
   erw [h₃₂, exteriorPowerShortExactIso_hom_app h₂]
-  refine Eq.trans ?_ ((congrArg
-    (Hom.app ((SheafOfModules.exteriorPower X.sheaf (n + r)).map φ.τ₂) U).hom
+  refine Eq.trans ?_ ((congrArg (Hom.app _ U).hom
     (exteriorPowerShortExactIso_hom_app h₁ v z)).trans
       (exteriorPower_map_app_exteriorPowerSections_mk _ _ _ _)).symm
   exact congrArg (fun u ↦ M₂.exteriorPowerSections U (n + r) (ModuleCat.exteriorPower.mk u))
@@ -419,64 +378,6 @@ theorem exteriorPowerShortExactIso_naturality (h₁ : (ShortComplex.mk f₁ g₁
 end Naturality
 
 section Associativity
-
-/-- A morphism out of `(⋀ᵃ A ⊗ ⋀ᵖ P) ⊗ ⋀^q Q`, for finite locally free `A`, `P` and `Q`, is
-determined by its values on the sections `((v₁ ∧ ⋯ ∧ vₐ) ⊗ (w₁ ∧ ⋯ ∧ wₚ)) ⊗ (w'₁ ∧ ⋯ ∧ w'_q)`
-over the affine opens. -/
-private lemma exteriorPower_tensor_tensor_hom_ext {A P Q : X.Modules} [A.IsLocallyFree]
-    [A.IsFinitePresentation] [P.IsLocallyFree] [P.IsFinitePresentation] [Q.IsLocallyFree]
-    [Q.IsFinitePresentation] {a p q : ℕ} {T : X.Modules}
-    {φ ψ : (D[a,A] ⊗ D[p,P]) ⊗ D[q,Q] ⟶ T}
-    (h : ∀ U : X.Opens, IsAffineOpen U → ∀ (v : Fin a → Γ(A, U)) (w : Fin p → Γ(P, U))
-      (w' : Fin q → Γ(Q, U)),
-      φ.app U (tmulRight (D[a,A] ⊗ D[p,P]) (L := D[q,Q])
-        (Q.exteriorPowerSections U q (ModuleCat.exteriorPower.mk w'))
-        (tmulRight D[a,A] (L := D[p,P]) (P.exteriorPowerSections U p (ModuleCat.exteriorPower.mk w))
-          (A.exteriorPowerSections U a (ModuleCat.exteriorPower.mk v)))) =
-      ψ.app U (tmulRight (D[a,A] ⊗ D[p,P]) (L := D[q,Q])
-        (Q.exteriorPowerSections U q (ModuleCat.exteriorPower.mk w'))
-        (tmulRight D[a,A] (L := D[p,P]) (P.exteriorPowerSections U p (ModuleCat.exteriorPower.mk w))
-          (A.exteriorPowerSections U a (ModuleCat.exteriorPower.mk v))))) :
-    φ = ψ := by
-  refine Scheme.Modules.hom_ext _ _ fun V ↦ ?_
-  ext s
-  refine Scheme.Modules.sections_ext_of_isAffineOpen fun U hU hUV ↦ ?_
-  rw [← Hom.naturality_apply, ← Hom.naturality_apply]
-  -- As in `exteriorPower_tensor_hom_ext`, reduce over the affine open `U` to tensors of wedges,
-  -- one factor at a time; `erw` applies the linearity of `tmulRight` across the identification
-  -- of `sectionsFunctor U` with sections.
-  refine sections_tensorObj_induction (D[a,A] ⊗ D[p,P]) D[q,Q] hU
-    (p := fun t ↦ φ.app U t = ψ.app U t) _ (fun x y hx hy ↦ ?_) fun e t ↦ ?_
-  · rw [map_add, map_add, hx, hy]
-  refine sections_exteriorPower_induction Q hU (p := fun e ↦
-    φ.app U (tmulRight (D[a,A] ⊗ D[p,P]) (L := D[q,Q]) e t) =
-      ψ.app U (tmulRight (D[a,A] ⊗ D[p,P]) (L := D[q,Q]) e t)) e ?_ (fun e₁ e₂ h₁ h₂ ↦ ?_)
-    (fun c e he ↦ ?_) fun w' ↦ ?_
-  · erw [tmulRight_zero (D[a,A] ⊗ D[p,P]) (L := D[q,Q]) t]; rw [map_zero, map_zero]
-  · erw [tmulRight_add (D[a,A] ⊗ D[p,P]) (L := D[q,Q]) e₁ e₂ t]
-    rw [map_add, map_add, h₁, h₂]
-  · erw [tmulRight_smul (D[a,A] ⊗ D[p,P]) (L := D[q,Q]) c e t]
-    rw [Hom.app_smul, Hom.app_smul, he]
-  let W := tmulRight (D[a,A] ⊗ D[p,P]) (L := D[q,Q])
-    (Q.exteriorPowerSections U q (ModuleCat.exteriorPower.mk w'))
-  refine sections_tensorObj_induction D[a,A] D[p,P] hU (p := fun t ↦
-    φ.app U (W t) = ψ.app U (W t)) t (fun x y hx hy ↦ ?_) fun e t ↦ ?_
-  · erw [W.map_add]; rw [map_add, map_add, hx, hy]
-  refine sections_exteriorPower_induction P hU (p := fun e ↦
-    φ.app U (W (tmulRight D[a,A] (L := D[p,P]) e t)) =
-      ψ.app U (W (tmulRight D[a,A] (L := D[p,P]) e t))) e ?_ (fun e₁ e₂ h₁ h₂ ↦ ?_)
-    (fun c e he ↦ ?_) fun w ↦ ?_
-  · erw [tmulRight_zero D[a,A] (L := D[p,P]) t, W.map_zero]; rw [map_zero, map_zero]
-  · erw [tmulRight_add D[a,A] (L := D[p,P]) e₁ e₂ t, W.map_add]; rw [map_add, map_add, h₁, h₂]
-  · erw [tmulRight_smul D[a,A] (L := D[p,P]) c e t, W.map_smul]
-    rw [Hom.app_smul, Hom.app_smul, he]
-  let W' := W ∘ₗ tmulRight D[a,A] (L := D[p,P])
-    (P.exteriorPowerSections U p (ModuleCat.exteriorPower.mk w))
-  refine sections_exteriorPower_induction A hU (p := fun t ↦ φ.app U (W' t) = ψ.app U (W' t)) t
-    ?_ (fun t₁ t₂ h₁ h₂ ↦ ?_) (fun c t ht ↦ ?_) fun v ↦ h U hU v w w'
-  · erw [W'.map_zero]; rw [map_zero, map_zero]
-  · erw [W'.map_add]; rw [map_add, map_add, h₁, h₂]
-  · erw [W'.map_smul]; rw [Hom.app_smul, Hom.app_smul, ht]
 
 variable {a p q : ℕ} {A : FixedRank X a} {B : FixedRank X (a + p)} {P : FixedRank X p}
   {Q : FixedRank X q} {D : FixedRank X (p + q)} {C : X.Modules}
@@ -493,7 +394,7 @@ and `0 → A → C → D → 0` whose maps are compatible (`f₁ ≫ f₂ = f₄
 the determinant comparisons agree: first combining `A` with `P` and then with `Q`, or first `P`
 with `Q` and then `A` with the result. -/
 @[reassoc]
-theorem exteriorPowerShortExactIso_assoc (h₁ : (ShortComplex.mk f₁ g₁ hz₁).ShortExact)
+theorem exteriorPowerShortExactIso_associativity (h₁ : (ShortComplex.mk f₁ g₁ hz₁).ShortExact)
     (h₂ : (ShortComplex.mk f₂ g₂ hz₂).ShortExact) (h₃ : (ShortComplex.mk f₃ g₃ hz₃).ShortExact)
     (h₄ : (ShortComplex.mk f₄ g₄ hz₄).ShortExact) (hf : f₁ ≫ f₂ = f₄) (hg : g₄ ≫ g₃ = g₂)
     (hfg : f₂ ≫ g₄ = g₁ ≫ f₃) :
@@ -518,15 +419,17 @@ theorem exteriorPowerShortExactIso_assoc (h₁ : (ShortComplex.mk f₁ g₁ hz�
     funext i
     simp only [Function.comp_apply, ← ConcreteCategory.comp_apply, ← Hom.comp_app, hfg]
   -- The left-hand side: `γ₁` on the first two factors, then `γ₂`.
-  refine ((congrArg (Hom.app (exteriorPowerShortExactIso h₂).hom U).hom
+  refine ((congrArg (Hom.app _ U).hom
     ((whiskerRight_app_tmulRight _ _ _ _).trans
       (congrArg _ (exteriorPowerShortExactIso_hom_app h₁ v y)))).trans
         (exteriorPowerShortExactIso_hom_app h₂ _ z)).trans ?_
   -- The right-hand side: reassociate, apply `γ₃` to the last two factors, then `γ₄`, and reindex
   -- the wedge along `a + (p + q) = a + p + q`. The lift `g₄ ∘ z` of the last factor and the
-  -- relation `hy` let the wedge formulas for `γ₃` and `γ₄` apply; `erw` is needed as in
-  -- `exteriorPowerShortExactIso_naturality`.
-  erw [hz]
+  -- relation `hy` let the wedge formulas for `γ₃` and `γ₄` apply. The composites in the first two
+  -- motives are written out, since placeholders there make unification time out; `hy` needs `erw`
+  -- because the goal is type-correct only after unfolding the ring sheaf over which
+  -- `SheafOfModules.exteriorPower` takes its values to `X.ringCatSheaf`.
+  rw [hz]
   refine Eq.symm ((congrArg (Hom.app ((D[a,A.obj.obj] ◁ (exteriorPowerShortExactIso h₃).hom) ≫
     (exteriorPowerShortExactIso h₄).hom ≫
       eqToHom (congrArg (fun k ↦ D[k,C]) (add_assoc a p q).symm)) U).hom
@@ -536,8 +439,7 @@ theorem exteriorPowerShortExactIso_assoc (h₁ : (ShortComplex.mk f₁ g₁ hz�
     ((whiskerLeft_app_tmulRight _ _ _ _).trans (congrArg (fun s ↦ tmulRight D[a,A.obj.obj]
       (L := D[p + q,D.obj.obj]) s _) (exteriorPowerShortExactIso_hom_app h₃ _ _)))).trans ?_))
   erw [hy]
-  refine ((congrArg (Hom.app (eqToHom (congrArg (fun k ↦ D[k,C]) (add_assoc a p q).symm)) U).hom
-    (exteriorPowerShortExactIso_hom_app h₄ v _)).trans
+  refine ((congrArg (Hom.app _ U).hom (exteriorPowerShortExactIso_hom_app h₄ v _)).trans
       (eqToHom_app_exteriorPowerSections_mk C (add_assoc a p q).symm _ _)).trans ?_
   refine congrArg (fun u ↦ C.exteriorPowerSections U (a + p + q) (ModuleCat.exteriorPower.mk u)) ?_
   exact ((congrArg (Fin.append · z) ((Fin.comp_append _ _ _).trans

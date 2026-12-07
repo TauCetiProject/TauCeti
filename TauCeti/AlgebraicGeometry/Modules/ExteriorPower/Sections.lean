@@ -35,9 +35,7 @@ of `Scheme.Modules.symmetricPowerSectionsIso`.
   power of a morphism acts on wedges factorwise;
 * `AlgebraicGeometry.Scheme.Modules.bijective_exteriorPowerSections`: it is bijective for
   quasi-coherent `M` and affine `U`, giving the isomorphism
-  `AlgebraicGeometry.Scheme.Modules.exteriorPowerSectionsEquiv`;
-* `AlgebraicGeometry.Scheme.Modules.sections_exteriorPower_induction`: hence the sections of
-  `⋀ⁿ M` over an affine open are spanned by wedges.
+  `AlgebraicGeometry.Scheme.Modules.exteriorPowerSectionsEquiv`.
 
 This file is adapted from `QPainleve.AlgebraicGeometry.Modules.ExteriorPower.Sections` in
 [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache 2.0).
@@ -160,25 +158,5 @@ theorem eqToHom_app_exteriorPowerSections_mk {k k' : ℕ} (e : k = k') (U : X.Op
       M.exteriorPowerSections U k' (ModuleCat.exteriorPower.mk (m ∘ Fin.cast e.symm)) := by
   subst e
   rfl
-
-/-- **Induction on sections of exterior powers over affine opens.** For a quasi-coherent `M` and
-an affine open `U`, a property of the sections of `⋀ⁿ M` over `U` that holds for every wedge
-`m₁ ∧ ⋯ ∧ mₙ` of sections of `M` and is closed under zero, addition and scalar multiplication
-holds for every section. -/
-theorem sections_exteriorPower_induction [M.IsQuasicoherent] (hU : IsAffineOpen U) {n : ℕ}
-    {p : (sectionsFunctor U).obj ((SheafOfModules.exteriorPower X.sheaf n).obj M) → Prop}
-    (s : (sectionsFunctor U).obj ((SheafOfModules.exteriorPower X.sheaf n).obj M)) (zero : p 0)
-    (add : ∀ x y, p x → p y → p (x + y)) (smul : ∀ (a : Γ(X, U)) x, p x → p (a • x))
-    (mk : ∀ m : Fin n → Γ(M, U), p (M.exteriorPowerSections U n (ModuleCat.exteriorPower.mk m))) :
-    p s := by
-  obtain ⟨x, rfl⟩ := (M.bijective_exteriorPowerSections hU n).2 s
-  have hx : x ∈ Submodule.span Γ(X, U) (Set.range (exteriorPower.ιMulti Γ(X, U) n)) := by
-    rw [exteriorPower.ιMulti_span]
-    trivial
-  induction hx using Submodule.span_induction with
-  | mem y hy => obtain ⟨m, rfl⟩ := hy; exact mk m
-  | zero => rw [map_zero]; exact zero
-  | add x y _ _ hx hy => rw [map_add]; exact add _ _ hx hy
-  | smul a x _ hx => rw [_root_.map_smul]; exact smul a _ hx
 
 end AlgebraicGeometry.Scheme.Modules
