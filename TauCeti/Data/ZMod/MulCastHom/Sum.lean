@@ -63,9 +63,8 @@ theorem card_filter_castHom_comp_mem [NeZero k] [NeZero n] (X : Finset (ι → Z
     #{w : ι → ZMod n | castHom (Dvd.intro_left m h) (ZMod k) ∘ w ∈ X} =
       m ^ Fintype.card ι * #X := by
   have hsum := sum_comp_castHom (R := ℕ) k h fun y ↦ if y ∈ X then 1 else 0
-  rw [sum_boole, sum_boole, Nat.cast_id, Nat.cast_id, filter_mem_eq_inter, univ_inter,
-    smul_eq_mul] at hsum
-  exact hsum
+  simpa only [sum_boole, Nat.cast_id, filter_mem_eq_inter, univ_inter, Function.comp_def,
+    smul_eq_mul] using hsum
 
 /-- **Summing over the vectors killed by `m`.** For `n = m * k`, the vectors `x ∈ (ℤ/n)^ι` with
 `m • x = 0` are exactly the images of the vectors `w ∈ (ℤ/m)^ι` under the coordinatewise

@@ -146,6 +146,13 @@ section Lift
 private noncomputable abbrev red (p m : ℕ) : ZMod (p ^ (m + 1)) →+* ZMod (p ^ m) :=
   ZMod.castHom (pow_dvd_pow p m.le_succ) (ZMod (p ^ m))
 
+omit [Fintype σ] in
+/-- Reducing a residue modulo `p ^ (m + 1)` to `p ^ m` commutes with evaluating the gradient. -/
+private theorem aeval_pderiv_red_comp (F : MvPolynomial σ ℤ) (T : σ → ZMod (p ^ (m + 1))) :
+    (fun i ↦ aeval (red p m ∘ T) (pderiv i F)) = red p m ∘ fun i ↦ aeval T (pderiv i F) := by
+  funext i
+  exact aeval_ringHom_comp (red p m) T _
+
 /-- A residue modulo `p ^ (m + 1)` lies in `R_δ(p ^ (m + 1), A'; p ^ ℓ)` exactly when its reduction
 lies in `R_δ(p ^ m, A; p ^ ℓ)` and it solves `F = A'`, provided `A' ≡ A` and `δ < m`, `ℓ ≤ m`. -/
 private theorem mem_gradientValuationSolutions_succ_iff [NeZero p] {F : MvPolynomial σ ℤ} {A A' : ℤ}
@@ -153,15 +160,11 @@ private theorem mem_gradientValuationSolutions_succ_iff [NeZero p] {F : MvPolyno
     (T : σ → ZMod (p ^ (m + 1))) :
     T ∈ gradientValuationSolutions p (m + 1) F A' δ a ℓ ↔
       red p m ∘ T ∈ gradientValuationSolutions p m F A δ a ℓ ∧ aeval T F = A' := by
-  have hgrad : (fun i ↦ aeval (red p m ∘ T) (pderiv i F)) =
-      red p m ∘ fun i ↦ aeval T (pderiv i F) := by
-    funext i
-    exact aeval_ringHom_comp (red p m) T _
   have hcong (i : σ) : (p : ZMod (p ^ m)) ^ ℓ ∣ (red p m ∘ T) i - a i ↔
       (p : ZMod (p ^ (m + 1))) ^ ℓ ∣ T i - a i := by
     simpa only [red, Function.comp_apply, map_sub, map_intCast] using
       ZMod.natCast_pow_dvd_castHom_iff hℓ m.le_succ (T i - (a i : ZMod (p ^ (m + 1))))
-  simp only [mem_gradientValuationSolutions, hgrad, hcong]
+  simp only [mem_gradientValuationSolutions, aeval_pderiv_red_comp, hcong]
   rw [red, ZMod.cappedValuation_castHom_comp m.le_succ, ← red, aeval_ringHom_comp]
   constructor
   · rintro ⟨hF, hv, hc⟩
@@ -200,9 +203,8 @@ private theorem range_mulSum_eq_ker_red [hp : Fact p.Prime] (hδ : δ < m)
     obtain ⟨w, hw⟩ : (p : ZMod (p ^ (m + 1))) ^ δ ∣ ∑ i, g i * u i :=
       dvd_sum fun i _ ↦ dvd_mul_of_dvd_left
         ((ZMod.natCast_pow_dvd_castHom_iff hδ.le m.le_succ _).mp (hgdvd i)) _
-    rw [AddMonoidHom.mem_ker, AddMonoidHom.coe_ofClass, mulSum_apply, hw,
-      ← mul_assoc, ← pow_add, Nat.sub_add_cancel hδ.le, map_mul, map_pow, map_natCast,
-      ZMod.natCast_pow_eq_zero_of_le p le_rfl, zero_mul]
+    simp [-ZMod.castHom_apply, mulSum_apply, hw, ← mul_assoc, ← pow_add, Nat.sub_add_cancel hδ.le,
+      ZMod.natCast_pow_eq_zero_of_le p le_rfl]
   -- The range is nonzero: the value at the basis vector `eⱼ` is `p ^ (m - δ) gⱼ ≠ 0`.
   have hne : (mulSum ((p : ZMod (p ^ (m + 1))) ^ (m - δ)) g).range ≠ ⊥ := by
     intro hbot
@@ -239,10 +241,8 @@ private theorem card_filter_mul_sum_eq [DecidableEq σ] [Fact p.Prime] (hδ : δ
   -- Each fiber of `φ` over a point of its range is a copy of its kernel, of index `p`.
   obtain ⟨u₀, hu₀⟩ : y ∈ φ.range := hrange ▸ AddMonoidHom.mem_ker.mpr hy
   have hidx := AddSubgroup.index_mul_card φ.ker
-  rw [AddSubgroup.index_ker, hrange, natCard_ker_red, Nat.card_fun, Nat.card_zmod,
-    Nat.card_eq_fintype_card (α := σ), ← pow_mul] at hidx
-  rw [← hidx, ← φ.card_fiber_eq_card_ker hu₀, Nat.card_eq_fintype_card, Fintype.card_subtype]
-  simp only [φ, mulSum_apply]
+  rw [AddSubgroup.index_ker, hrange, natCard_ker_red, ← φ.card_fiber_eq_card_ker hu₀] at hidx
+  simpa [Nat.card_eq_fintype_card, Fintype.card_subtype, φ, mulSum_apply, ← pow_mul] using hidx
 
 /-- Above a point of `R_δ(p ^ m, A; p ^ ℓ)`, a proportion `1 / p` of the translations by multiples
 of `p ^ (m - δ)` solve `F = A'` modulo `p ^ (m + 1)`, for every `A' ≡ A` modulo `p ^ m`. -/
@@ -254,10 +254,7 @@ private theorem card_filter_aeval_add_smul_eq [DecidableEq σ] [Fact p.Prime] {F
       Fintype.card (σ → ZMod (p ^ (m + 1))) := by
   obtain ⟨hF, hgrad, -⟩ := mem_gradientValuationSolutions.mp hT
   have hred : ZMod.cappedValuation (red p m ∘ fun i ↦ aeval T (pderiv i F)) = δ := by
-    rw [← hgrad]
-    congr 1
-    funext i
-    exact (aeval_ringHom_comp (red p m) T _).symm
+    rwa [← aeval_pderiv_red_comp]
   have hy : red p m (A' - aeval T F) = 0 := by
     rw [map_sub, ← aeval_ringHom_comp, hF, map_intCast, hA, sub_self]
   rw [Fintype.card_fun, ZMod.card, ← pow_mul, ← card_filter_mul_sum_eq (by omega) hred hy]
