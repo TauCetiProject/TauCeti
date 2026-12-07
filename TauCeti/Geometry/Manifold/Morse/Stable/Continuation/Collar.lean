@@ -116,7 +116,7 @@ omit h h₀ h₁ hf₀ in
 /-- The two half-trajectories of a configuration along the identity have the same end. -/
 private theorem fst_fst_eq_snd_fst (uv : hX₀.morseContinuationSpace (.id M) hX₁ hf₁ c₀ c₁ p r) :
     (uv.val.1.val.1 : M) = uv.val.2.val.1 :=
-  mem_morseContinuationSpace.1 uv.property
+  (ContinuousMap.id_apply _).symm.trans (mem_morseContinuationSpace.1 uv.property)
 
 omit h h₀ h₁ hf₀ in
 /-- Two configurations whose half-trajectories of `X₀` have the same end also have
@@ -404,7 +404,7 @@ private theorem pairRecords_subset_range_reading :
       (fun i ↦ i.property) (hX₀.mk_mem_morseUnstableRecords hy.1 _))⟩,
     ⟨_, mem_morseLatourCell.2 ((hX₁.neg hf₁).morseUnstableRecords_subset_morseBrokenUnstableRecords
       (fun i ↦ i.property) ((hX₁.neg hf₁).mk_mem_morseUnstableRecords hys _))⟩),
-    mem_morseContinuationSpace.2 rfl⟩, ?_⟩
+    mem_morseContinuationSpace.2 (ContinuousMap.id_apply _)⟩, ?_⟩
   rw [pairRecord_apply, lowerLevelPoint_eq_apply_of_mem_morseUnstableRecords_neg hX₁ hf₁
     ((hX₁.neg hf₁).mk_mem_morseUnstableRecords hys _)]
   simp only [Set.domRestrict_apply]
