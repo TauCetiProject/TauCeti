@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.BirthDeath
 public import TauCeti.Analysis.Calculus.Morse.Fredholm
-import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # Fredholm regularity of linearized trajectory operators in the birth–death model
@@ -428,10 +428,9 @@ theorem squareIntegrableSolutions_neg_hessianOperator_separatedSum_birthDeathPot
       (fun t ↦ -hessianOperator (separatedSum (birthDeathPotential s) g) (z t)) = ⊥ := by
   obtain ⟨-, -, hA, -, -, hAbot, hAtop⟩ :=
     trajectory_data_separatedSum_birthDeathPotential hs hg hy hz hbot htop
-  obtain ⟨M, hM⟩ := exists_forall_norm_le_of_tendsto hA hAbot hAtop
   have hmem : MemLp (fun t ↦ hessianOperator (separatedSum (birthDeathPotential s) g) (z t)) ∞
       (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)) :=
-    memLp_top_of_bound hA.aestronglyMeasurable M (.of_forall hM)
+    hA.memLp_top_of_tendsto hAbot hAtop _
   set AL := hmem.toLp _
   have hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun t ↦ hessianOperator (separatedSum (birthDeathPotential s) g) (z t) := hmem.coeFn_toLp

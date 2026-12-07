@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Sobolev.Cylinder.Slice.TrajectoryOperator
 public import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.SpectralFlow
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Slice
 import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 
 /-!
@@ -204,9 +205,8 @@ private theorem exists_ae_eq_I_smul_loopOperator_sub_smul (hlam : Continuous lam
   have hc : Continuous fun s ↦ I • CircleSobolev.loopOperator 1 S -
       lam s • (CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ :=
     continuous_const.sub (hlam.smul continuous_const)
-  obtain ⟨K, hK⟩ := exists_forall_norm_le_of_tendsto hc
-    (tendsto_const_nhds.sub (hbot.smul_const _)) (tendsto_const_nhds.sub (htop.smul_const _))
-  have hm := memLp_top_of_bound (μ := μ₀) hc.aestronglyMeasurable K (ae_of_all _ hK)
+  have hm := hc.memLp_top_of_tendsto (tendsto_const_nhds.sub (hbot.smul_const _))
+    (tendsto_const_nhds.sub (htop.smul_const _)) μ₀
   exact ⟨hm.toLp _, hm.coeFn_toLp⟩
 
 /-- The weighted trivial cylinder on `W^{1,2}(ℝ × S¹, F)` is Fredholm exactly when the trajectory
