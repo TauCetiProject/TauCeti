@@ -229,6 +229,15 @@ which sends `x` to the pair `(x, 0)`. -/
 theorem coe_kerCoprodHomEquiv : ⇑(kerCoprodHomEquiv D₁ D₂) = kerCoprodHom D₁ D₂ :=
   (rfl)
 
+variable [Subsingleton Λ] in
+/-- The inverse of `ContinuousLinearMap.kerCoprodHomEquiv` reads off the first component of a
+pair in the kernel of `D₁.coprod D₂`. -/
+@[simp]
+theorem coe_kerCoprodHomEquiv_symm_apply (y : (D₁.coprod D₂).ker) :
+    ((kerCoprodHomEquiv D₁ D₂).symm y : E) = (y : E × Λ).1 := by
+  conv_rhs => rw [← (kerCoprodHomEquiv D₁ D₂).apply_symm_apply y, coe_kerCoprodHomEquiv,
+    kerCoprodHom_apply]
+
 /-- The formal tangent directions along which the parameter does not move are exactly the
 solutions of the linearized equation at the fixed parameter. -/
 @[simp]
