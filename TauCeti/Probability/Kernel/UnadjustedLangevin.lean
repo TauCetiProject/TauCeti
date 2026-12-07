@@ -44,8 +44,9 @@ for all probability measures `μ`, `ν` and every exponent `p`
 (`TauCeti.wassersteinEDist_ulaKernel_le`); this is a contraction when `0 < h * m`. No moment is
 assumed, and `m` may be zero or negative, in which case the factor is at least `1`.
 
-For `h ≤ 0` the noise coefficient `√(2 h)` is `0`, so the kernel is deterministic; for `h = 0` it
-is the identity kernel whatever `g` is (`TauCeti.ulaKernel_zero_right`).
+For `h ≤ 0` the noise coefficient `√(2 h)` is `0`, so for a measurable drift `g` the kernel is
+deterministic; for `h = 0` it is the identity kernel whatever `g` is
+(`TauCeti.ulaKernel_zero_right`).
 
 ## Main definitions
 
