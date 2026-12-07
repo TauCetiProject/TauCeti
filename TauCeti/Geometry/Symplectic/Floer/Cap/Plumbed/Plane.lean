@@ -116,25 +116,14 @@ section Plane
 
 variable {X : Type*} [TopologicalSpace X] {q r : Puncture} {L : ℝ} {u : ℝ × ℝ → X}
 
-/-- The plumbed four-punctured sphere `ℂ ∖ {0, 1, ψ(1)}` lies in the cylinder `ℂ ∖ {c_r}` obtained
-by capping the end `q`, for every finite end `r`. -/
-theorem setOf_plumbedSphere_subset_setOf_ne_endCenter (hr : r ≠ inf) :
-    {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1) ∧
-        Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1} ⊆
-      {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ r.endCenter} := fun z hz ↦ by
-  cases r with
-  | zero => simpa using hz.1.1
-  | one => simpa using hz.1.2
-  | inf => exact absurd rfl hr
-
 /-- A map continuous on the cylinder `ℂ ∖ {c_r}` obtained by capping the end `q` is continuous on
 the plumbed four-punctured sphere `ℂ ∖ {0, 1, ψ(1)}`, whose maps have the two halves of
 `TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Sphere`. -/
-theorem continuousOn_plumbedSphere (q : Puncture) (L : ℝ) (hr : r ≠ inf)
+theorem continuousOn_plumbedSphere (q : Puncture) (L : ℝ)
     (hu : ContinuousOn u {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter}) :
     ContinuousOn u {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
       Complex.equivRealProdCLM.symm z ≠ 1) ∧ Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1} :=
-  hu.mono (setOf_plumbedSphere_subset_setOf_ne_endCenter hr)
+  hu.mono fun _ hz ↦ Puncture.ne_endCenter hz.1 r
 
 /-- **The inserted half of a map of the capped cylinder is a continuous map of the plane.** If `u`
 is continuous on the cylinder `ℂ ∖ {c_r}`, for the input `r` other than the capped input `q`, then
@@ -188,7 +177,7 @@ plumbing the negative plane into the input `q ≠ r` of the pair of pants, the r
 loop swept by the inserted half of `u`, read as a negative plane
 (`TauCeti.Floer.PSSPlane.rawCap`). -/
 def plumbedPlaneCap (hq : q ≠ inf) (hr : r ≠ inf) (hrq : r ≠ q) (hL : 0 < L) :
-    RawCap (plumbedNeckLoop (continuousOn_plumbedSphere q L hr hu) hq hL) :=
+    RawCap (plumbedNeckLoop (continuousOn_plumbedSphere q L hu) hq hL) :=
   PSSPlane.negative.rawCap (continuous_plumbedInsertedMap hq hr hrq hL hu)
     (tendsto_endLoopMap_negative_plumbedInsertedMap _ hq hL)
 
@@ -221,12 +210,12 @@ def plumbedPlaneHomLeft
     (hγ₁ : ∀ t : I, Tendsto (u ∘ endChart one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
     (hγ : ∀ t : I, Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) :
     (⟨γ⟩ : FundamentalGroupoid (Ω X y)) ⟶
-      ⟨(plumbedReceivingSeam (continuousOn_plumbedSphere zero L (by decide) hu) (by decide) hL
+      ⟨(plumbedReceivingSeam (continuousOn_plumbedSphere zero L hu) (by decide) hL
         (by decide) (by decide) hγ₁ hγ).conjLoop γ₁⟩ :=
   RawCap.pantsCapLeft (plumbedReceivingHomLeft hL
-      (continuousOn_plumbedSphere zero L (by decide) hu) hγ₁ hγ)
+      (continuousOn_plumbedSphere zero L hu) hγ₁ hγ)
     (RawCap.transport (plumbedNeckSeam
-        (continuousOn_plumbedSphere zero L (by decide) hu) (by decide) hL hγ)
+        (continuousOn_plumbedSphere zero L hu) (by decide) hL hγ)
       (plumbedPlaneCap (q := zero) hu (by decide) (by decide) (by decide) (by linarith)))
 
 theorem plumbedPlaneHomLeft_def
@@ -234,9 +223,9 @@ theorem plumbedPlaneHomLeft_def
     (hγ : ∀ t : I, Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) :
     plumbedPlaneHomLeft hL hu hγ₁ hγ =
       RawCap.pantsCapLeft (plumbedReceivingHomLeft hL
-        (continuousOn_plumbedSphere zero L (by decide) hu) hγ₁ hγ)
+        (continuousOn_plumbedSphere zero L hu) hγ₁ hγ)
         (RawCap.transport (plumbedNeckSeam
-          (continuousOn_plumbedSphere zero L (by decide) hu) (by decide) hL hγ)
+          (continuousOn_plumbedSphere zero L hu) (by decide) hL hγ)
           (plumbedPlaneCap (q := zero) hu (by decide) (by decide) (by decide) (by linarith))) :=
   (rfl)
 
@@ -256,12 +245,12 @@ def plumbedPlaneHomRight
     (hγ₁ : ∀ t : I, Tendsto (u ∘ endChart zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
     (hγ : ∀ t : I, Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) :
     (⟨γ⟩ : FundamentalGroupoid (Ω X y)) ⟶
-      ⟨(plumbedReceivingSeam (continuousOn_plumbedSphere one L (by decide) hu) (by decide) hL
+      ⟨(plumbedReceivingSeam (continuousOn_plumbedSphere one L hu) (by decide) hL
         (by decide) (by decide) hγ₁ hγ).conjLoop γ₁⟩ :=
   RawCap.pantsCapRight (plumbedReceivingHomRight hL
-      (continuousOn_plumbedSphere one L (by decide) hu) hγ₁ hγ)
+      (continuousOn_plumbedSphere one L hu) hγ₁ hγ)
     (RawCap.transport (plumbedNeckSeam
-        (continuousOn_plumbedSphere one L (by decide) hu) (by decide) hL hγ)
+        (continuousOn_plumbedSphere one L hu) (by decide) hL hγ)
       (plumbedPlaneCap (q := one) hu (by decide) (by decide) (by decide) (by linarith)))
 
 theorem plumbedPlaneHomRight_def
@@ -269,9 +258,9 @@ theorem plumbedPlaneHomRight_def
     (hγ : ∀ t : I, Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) :
     plumbedPlaneHomRight hL hu hγ₁ hγ =
       RawCap.pantsCapRight (plumbedReceivingHomRight hL
-        (continuousOn_plumbedSphere one L (by decide) hu) hγ₁ hγ)
+        (continuousOn_plumbedSphere one L hu) hγ₁ hγ)
         (RawCap.transport (plumbedNeckSeam
-          (continuousOn_plumbedSphere one L (by decide) hu) (by decide) hL hγ)
+          (continuousOn_plumbedSphere one L hu) (by decide) hL hγ)
           (plumbedPlaneCap (q := one) hu (by decide) (by decide) (by decide) (by linarith))) :=
   (rfl)
 
@@ -302,16 +291,16 @@ cap class of the inserted plane moved along the neck seam. -/
 theorem glue_plumbedPlaneHomLeft (q₁ : SphericalCapClass ω c γ₁) :
     glue (plumbedPlaneHomLeft hL hu hγ₁ hγ)
         (transport (plumbedReceivingSeam
-          (continuousOn_plumbedSphere zero L (by decide) hu) (by decide) hL
+          (continuousOn_plumbedSphere zero L hu) (by decide) hL
           (by decide) (by decide) hγ₁ hγ) q₁) =
       pantsGlue (plumbedReceivingHomLeft hL
-        (continuousOn_plumbedSphere zero L (by decide) hu) hγ₁ hγ)
+        (continuousOn_plumbedSphere zero L hu) hγ₁ hγ)
         (transport (plumbedNeckSeam
-          (continuousOn_plumbedSphere zero L (by decide) hu) (by decide) hL hγ)
+          (continuousOn_plumbedSphere zero L hu) (by decide) hL hγ)
           (mk ω c (plumbedPlaneCap (q := zero) hu (by decide) (by decide) (by decide)
             (by linarith))))
         (transport (plumbedReceivingSeam
-          (continuousOn_plumbedSphere zero L (by decide) hu) (by decide) hL
+          (continuousOn_plumbedSphere zero L hu) (by decide) hL
           (by decide) (by decide) hγ₁ hγ) q₁) := by
   rw [transport_mk, pantsGlue_mk_left, plumbedPlaneHomLeft_def]
 
@@ -322,23 +311,23 @@ neck loop, `q₁` and `q₀`, plus the class `r₀ -ᵥ [u_plane]` in which the 
 whatever `r₀` is. -/
 theorem cylinderClass_glue_plumbedPlaneHomLeft [PathConnectedSpace X] [Nonempty (RawCap γ)]
     (r₀ : SphericalCapClass ω c (plumbedNeckLoop
-      (continuousOn_plumbedSphere zero L (by decide) hu) (by decide)
+      (continuousOn_plumbedSphere zero L hu) (by decide)
       (by linarith : (0 : ℝ) < L)))
     (q₁ : SphericalCapClass ω c γ₁) (q₀ : SphericalCapClass ω c γ) :
     cylinderClass (fun q₁ ↦ glue (plumbedPlaneHomLeft hL hu hγ₁ hγ)
         (transport (plumbedReceivingSeam
-          (continuousOn_plumbedSphere zero L (by decide) hu) (by decide) hL
+          (continuousOn_plumbedSphere zero L hu) (by decide) hL
           (by decide) (by decide) hγ₁ hγ) q₁)) q₁ q₀ =
       productClass (fun q q₁ ↦ pantsGlue (plumbedReceivingHomLeft hL
-            (continuousOn_plumbedSphere zero L (by decide) hu) hγ₁ hγ)
+            (continuousOn_plumbedSphere zero L hu) hγ₁ hγ)
           (transport (plumbedNeckSeam
-            (continuousOn_plumbedSphere zero L (by decide) hu) (by decide) hL hγ) q)
+            (continuousOn_plumbedSphere zero L hu) (by decide) hL hγ) q)
           (transport (plumbedReceivingSeam
-            (continuousOn_plumbedSphere zero L (by decide) hu) (by decide) hL
+            (continuousOn_plumbedSphere zero L hu) (by decide) hL
             (by decide) (by decide) hγ₁ hγ) q₁)) r₀ q₁ q₀ +
         (r₀ -ᵥ mk ω c (plumbedPlaneCap (q := zero) hu (by decide) (by decide) (by decide)
           (by linarith))) := by
-  have : Nonempty (RawCap (plumbedNeckLoop (continuousOn_plumbedSphere zero L (by decide) hu)
+  have : Nonempty (RawCap (plumbedNeckLoop (continuousOn_plumbedSphere zero L hu)
       (by decide) (by linarith : (0 : ℝ) < L))) :=
     ⟨plumbedPlaneCap (q := zero) hu (by decide) (by decide) (by decide) (by linarith)⟩
   simp_rw [glue_plumbedPlaneHomLeft]
@@ -361,15 +350,15 @@ the cap class of the inserted plane moved along the neck seam. -/
 theorem glue_plumbedPlaneHomRight (q₁ : SphericalCapClass ω c γ₁) :
     glue (plumbedPlaneHomRight hL hu hγ₁ hγ)
         (transport (plumbedReceivingSeam
-          (continuousOn_plumbedSphere one L (by decide) hu) (by decide) hL
+          (continuousOn_plumbedSphere one L hu) (by decide) hL
           (by decide) (by decide) hγ₁ hγ) q₁) =
       pantsGlue (plumbedReceivingHomRight hL
-        (continuousOn_plumbedSphere one L (by decide) hu) hγ₁ hγ)
+        (continuousOn_plumbedSphere one L hu) hγ₁ hγ)
         (transport (plumbedReceivingSeam
-          (continuousOn_plumbedSphere one L (by decide) hu) (by decide) hL
+          (continuousOn_plumbedSphere one L hu) (by decide) hL
           (by decide) (by decide) hγ₁ hγ) q₁)
         (transport (plumbedNeckSeam
-          (continuousOn_plumbedSphere one L (by decide) hu) (by decide) hL hγ)
+          (continuousOn_plumbedSphere one L hu) (by decide) hL hγ)
           (mk ω c (plumbedPlaneCap (q := one) hu (by decide) (by decide) (by decide)
             (by linarith)))) := by
   rw [transport_mk, pantsGlue_mk_right, plumbedPlaneHomRight_def]
@@ -381,24 +370,24 @@ of the neck loop and `q₀`, plus the class `r₀ -ᵥ [u_plane]` in which the i
 whatever `r₀` is. -/
 theorem cylinderClass_glue_plumbedPlaneHomRight [PathConnectedSpace X] [Nonempty (RawCap γ)]
     (r₀ : SphericalCapClass ω c (plumbedNeckLoop
-      (continuousOn_plumbedSphere one L (by decide) hu) (by decide)
+      (continuousOn_plumbedSphere one L hu) (by decide)
       (by linarith : (0 : ℝ) < L)))
     (q₁ : SphericalCapClass ω c γ₁) (q₀ : SphericalCapClass ω c γ) :
     cylinderClass (fun q₁ ↦ glue (plumbedPlaneHomRight hL hu hγ₁ hγ)
         (transport (plumbedReceivingSeam
-          (continuousOn_plumbedSphere one L (by decide) hu) (by decide) hL
+          (continuousOn_plumbedSphere one L hu) (by decide) hL
           (by decide) (by decide) hγ₁ hγ) q₁)) q₁ q₀ =
       productClass (fun q₁ q ↦ pantsGlue (plumbedReceivingHomRight hL
-            (continuousOn_plumbedSphere one L (by decide) hu) hγ₁ hγ)
+            (continuousOn_plumbedSphere one L hu) hγ₁ hγ)
           (transport (plumbedReceivingSeam
-            (continuousOn_plumbedSphere one L (by decide) hu) (by decide) hL
+            (continuousOn_plumbedSphere one L hu) (by decide) hL
             (by decide) (by decide) hγ₁ hγ) q₁)
           (transport (plumbedNeckSeam
-            (continuousOn_plumbedSphere one L (by decide) hu) (by decide) hL hγ) q))
+            (continuousOn_plumbedSphere one L hu) (by decide) hL hγ) q))
           q₁ r₀ q₀ +
         (r₀ -ᵥ mk ω c (plumbedPlaneCap (q := one) hu (by decide) (by decide) (by decide)
           (by linarith))) := by
-  have : Nonempty (RawCap (plumbedNeckLoop (continuousOn_plumbedSphere one L (by decide) hu)
+  have : Nonempty (RawCap (plumbedNeckLoop (continuousOn_plumbedSphere one L hu)
       (by decide) (by linarith : (0 : ℝ) < L))) :=
     ⟨plumbedPlaneCap (q := one) hu (by decide) (by decide) (by decide) (by linarith)⟩
   simp_rw [glue_plumbedPlaneHomRight]
