@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.FixedPointIndex.Basic
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Retract
 public import TauCeti.Geometry.Manifold.VectorField.ZeroIndex
 import TauCeti.Dynamics.Flow.Basic
 import TauCeti.Geometry.Manifold.EuclideanNeighborhoodRetract
+import TauCeti.Geometry.Manifold.FixedPointIndex.Basic
 import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.Flow.ShortPeriod
 import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow

@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.FixedPointIndex.EulerCharacteristic
+public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+public import Mathlib.AlgebraicTopology.SingularHomology.Basic
 public import TauCeti.Geometry.Manifold.VectorField.ZeroIndex
+import TauCeti.Geometry.Manifold.FixedPointIndex.EulerCharacteristic
 import TauCeti.Geometry.Manifold.VectorField.FixedPointIndex
 
 /-!
