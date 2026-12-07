@@ -15,11 +15,16 @@ import TauCeti.LinearAlgebra.Determinant.IdSub
 The determinant of a continuous linear endomorphism is that of its underlying linear map, so the
 determinant identities for linear maps hold for continuous linear maps as well. This file records
 the factorization `det (1 - f ∘L f) = det (1 - f) * det (1 + f)`, from
-`1 - f ∘L f = (1 - f) ∘L (1 + f)` (`LinearMap.det_one_sub_comp_self`).
+`1 - f ∘L f = (1 - f) ∘L (1 + f)` (`LinearMap.det_one_sub_comp_self`), and reads the
+determinants of `1 ∓ f` for an endomorphism `f` of `n → R` as those of the matrices
+`1 ∓ LinearMap.toMatrix' f`.
 
 ## Main results
 
 * `ContinuousLinearMap.det_one_sub_comp_self`: `det (1 - f ∘L f) = det (1 - f) * det (1 + f)`.
+* `ContinuousLinearMap.det_one_sub_eq_det_one_sub_toMatrix'`,
+  `ContinuousLinearMap.det_one_add_eq_det_one_add_toMatrix'`: `det (1 ∓ f)` is the determinant
+  of the matrix `1 ∓ LinearMap.toMatrix' f`.
 -/
 
 public section
@@ -37,5 +42,25 @@ theorem det_one_sub_comp_self {M : Type*} [TopologicalSpace M] [AddCommGroup M]
   rw [det, det, det, toLinearMap_sub, toLinearMap_sub, toLinearMap_add, toLinearMap_comp,
     toLinearMap_one]
   exact LinearMap.det_one_sub_comp_self (f : M →ₗ[R] M)
+
+section toMatrix'
+
+variable [TopologicalSpace R] [IsTopologicalAddGroup R] {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- The determinant of `1 - f`, for a continuous linear endomorphism `f` of `n → R`, is that of
+the matrix `1 - LinearMap.toMatrix' f`. -/
+theorem det_one_sub_eq_det_one_sub_toMatrix' (f : (n → R) →L[R] n → R) :
+    (1 - f).det = (1 - LinearMap.toMatrix' (f : (n → R) →ₗ[R] n → R)).det := by
+  rw [det, ← LinearMap.det_toMatrix', toLinearMap_sub, toLinearMap_one, map_sub,
+    LinearMap.toMatrix'_one]
+
+/-- The determinant of `1 + f`, for a continuous linear endomorphism `f` of `n → R`, is that of
+the matrix `1 + LinearMap.toMatrix' f`. -/
+theorem det_one_add_eq_det_one_add_toMatrix' (f : (n → R) →L[R] n → R) :
+    (1 + f).det = (1 + LinearMap.toMatrix' (f : (n → R) →ₗ[R] n → R)).det := by
+  rw [det, ← LinearMap.det_toMatrix', toLinearMap_add, toLinearMap_one, map_add,
+    LinearMap.toMatrix'_one]
+
+end toMatrix'
 
 end ContinuousLinearMap
