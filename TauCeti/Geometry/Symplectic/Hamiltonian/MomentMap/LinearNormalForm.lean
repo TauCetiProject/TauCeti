@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Slice
 public import TauCeti.Geometry.Symplectic.Lagrangian.CoisotropicModel.Equivariant
 
 import Mathlib.RepresentationTheory.Maschke
+import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.GroupAction.EquivariantSlice
 import TauCeti.Order.ModularLattice.Basic
 import TauCeti.RepresentationTheory.Continuous.Basic
@@ -78,6 +79,18 @@ complements the linear normal form at `x` can be chosen `H`-equivariant
 namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). This identifies the tangent representation
 of `H` at `x` with that of the local model `G ×_H (𝔪* × V)` at `[1, 0, 0]`.
 
+## Comparing two points
+
+The model depends only on `ν`, on the kernel `𝔥` of `ρ` and on the representation of `K` on
+`V`. So two such maps `ρ : 𝔤 → T` and `ρ₂ : 𝔤 → T₂` with the same kernel and the same covector
+`ν`, whose reduced spaces are identified by a `K`-equivariant linear symplectomorphism `B`, are
+intertwined by a `K`-equivariant linear symplectomorphism `T ≃ T₂`
+(`SymplecticForm.exists_equivariant_isSymplectomorphism_apply_eq_of_reduction`). At two points `x`
+and `x₂` of manifolds with the same compact stabilizer and the same moment value this gives a linear
+symplectomorphism `T_x M ≃ T_{x₂} M₂` matching the orbit directions and the tangent representations,
+as soon as the symplectic slices are equivariantly symplectomorphic
+(`IsNondegenerate.exists_continuousLinearEquiv_of_symplecticSlice`).
+
 ## Main results
 
 * `TauCeti.SymplecticForm.exists_isSymplectomorphism_cotangent_prod_kirillov_prod_reduction`: the
@@ -92,6 +105,12 @@ of `H` at `x` with that of the local model `G ×_H (𝔪* × V)` at `[1, 0, 0]`.
   compact stabilizer.
 * `exists_equivariant_isSymplectomorphism_cotangent_prod_kirillov_prod_symplecticSlice`: the
   linear normal form at a point with compact stabilizer, equivariant for the stabilizer.
+* `SymplecticForm.exists_equivariant_isSymplectomorphism_apply_eq_of_reduction`: two equivariant
+  maps `ρ`, `ρ₂` with the same kernel, covector and reduced space are intertwined by an equivariant
+  linear symplectomorphism.
+* `IsNondegenerate.exists_continuousLinearEquiv_of_symplecticSlice`: points with the same compact
+  stabilizer, moment value and slice representation have equivariantly symplectomorphic tangent
+  spaces, matching the orbit directions.
 
 ## References
 
@@ -447,6 +466,107 @@ theorem exists_isSymplectomorphism_cotangent_prod_kirillov_prod_reduction
       fun _ u u' h ↦ congrArg Submodule.Quotient.mk (Subtype.ext h).symm
   exact ⟨e, he, h₁, h₂, h₃⟩
 
+/-- **The linear data determine the linear normal form.** Let a group `K` act on `𝔤` by a
+semisimple representation `π𝔤`, and on two finite-dimensional symplectic vector spaces `(T, ω)`
+and `(T₂, ω₂)` by semisimple representations preserving the forms, and let `ρ : 𝔤 → T` and
+`ρ₂ : 𝔤 → T₂` be equivariant linear maps with the same kernel satisfying the moment identity for
+the same covector `ν`: `ω(ρ ξ, ρ ζ) = ν ⁅ξ, ζ⁆ = ω₂(ρ₂ ξ, ρ₂ ζ)`. If the reduced spaces
+`V = W^ω ⧸ (W ∩ W^ω)` of `W = ρ(𝔤)` and `V₂` of `ρ₂(𝔤)` are identified by a `K`-equivariant linear
+symplectomorphism `B`, then some `K`-equivariant linear symplectomorphism `A : T ≃ T₂` satisfies
+`A ∘ ρ = ρ₂`.
+
+Indeed both spaces are identified with the models `(𝔪 × 𝔪*) × (𝔮 × V)` and
+`(𝔪 × 𝔪*) × (𝔮 × V₂)` of the equivariant linear normal form
+(`exists_equivariant_isSymplectomorphism_cotangent_prod_kirillov_prod_reduction`), for common
+invariant complements `𝔪` and `𝔮`, and `A` is the composite of the first identification, `B` on the
+last factor and the inverse of the second. -/
+theorem exists_equivariant_isSymplectomorphism_apply_eq_of_reduction
+    [πT.IsSemisimpleRepresentation] (hπT : Representation.IsInvariantForm πT ω.toBilinForm)
+    {π𝔤 : Representation ℝ K 𝔤} [π𝔤.IsSemisimpleRepresentation]
+    (hρπ : ∀ k ξ, ρ (π𝔤 k ξ) = πT k (ρ ξ)) (hρ : ∀ ξ ζ, ω (ρ ξ) (ρ ζ) = ν ⁅ξ, ζ⁆)
+    {πV : Representation ℝ K (ω.ReducedSpace (ω.orthogonal (LinearMap.range ρ)))}
+    (hπV : ∀ k (u u' : ω.orthogonal (LinearMap.range ρ)), (u' : T) = πT k u →
+      πV k (Submodule.Quotient.mk u) = Submodule.Quotient.mk u')
+    {T₂ : Type*} [AddCommGroup T₂] [Module ℝ T₂] [FiniteDimensional ℝ T₂]
+    (ω₂ : SymplecticForm T₂) (ρ₂ : 𝔤 →ₗ[ℝ] T₂) {πT₂ : Representation ℝ K T₂}
+    [πT₂.IsSemisimpleRepresentation] (hπT₂ : Representation.IsInvariantForm πT₂ ω₂.toBilinForm)
+    (hρπ₂ : ∀ k ξ, ρ₂ (π𝔤 k ξ) = πT₂ k (ρ₂ ξ)) (hρ₂ : ∀ ξ ζ, ω₂ (ρ₂ ξ) (ρ₂ ζ) = ν ⁅ξ, ζ⁆)
+    {πV₂ : Representation ℝ K (ω₂.ReducedSpace (ω₂.orthogonal (LinearMap.range ρ₂)))}
+    (hπV₂ : ∀ k (u u' : ω₂.orthogonal (LinearMap.range ρ₂)), (u' : T₂) = πT₂ k u →
+      πV₂ k (Submodule.Quotient.mk u) = Submodule.Quotient.mk u')
+    (hker : LinearMap.ker ρ = LinearMap.ker ρ₂)
+    (B : ω.ReducedSpace (ω.orthogonal (LinearMap.range ρ)) ≃ₗ[ℝ]
+      ω₂.ReducedSpace (ω₂.orthogonal (LinearMap.range ρ₂)))
+    (hB : IsSymplectomorphism (ω.reduction (ω.orthogonal (LinearMap.range ρ)))
+      (ω₂.reduction (ω₂.orthogonal (LinearMap.range ρ₂))) B)
+    (hBπ : ∀ k v, B (πV k v) = πV₂ k (B v)) :
+    ∃ A : T ≃ₗ[ℝ] T₂, IsSymplectomorphism ω ω₂ A ∧ (∀ ξ, A (ρ ξ) = ρ₂ ξ) ∧
+      ∀ k v, A (πT k v) = πT₂ k (A v) := by
+  obtain ⟨𝔪, 𝔮, h𝔪, h𝔪', h𝔮⟩ := exists_subrepresentation_isCompl_lieAnnihilator hπT hρπ hρ
+  obtain ⟨e, he, he𝔪, he𝔮, -, heπ⟩ :=
+    exists_equivariant_isSymplectomorphism_cotangent_prod_kirillov_prod_reduction ω ρ ν hπT hρπ hρ
+      h𝔪 h𝔪' h𝔮 hπV
+  obtain ⟨e₂, he₂, he₂𝔪, he₂𝔮, -, he₂π⟩ :=
+    exists_equivariant_isSymplectomorphism_cotangent_prod_kirillov_prod_reduction ω₂ ρ₂ ν hπT₂
+      hρπ₂ hρ₂ (hker ▸ h𝔪) (hker ▸ h𝔪') h𝔮 hπV₂
+  -- The two models differ only in their slices, which `B` identifies.
+  let Φ := (LinearEquiv.refl ℝ (𝔪.toSubmodule × Dual ℝ 𝔪.toSubmodule)).prodCongr
+    ((LinearEquiv.refl ℝ 𝔮.toSubmodule).prodCongr B)
+  have hΦ : IsSymplectomorphism (cotangentSymplecticForm.prod ((ν.kirillovSymplecticForm h𝔮).prod
+      (ω.reduction (ω.orthogonal (LinearMap.range ρ))))) (cotangentSymplecticForm.prod
+        ((ν.kirillovSymplecticForm h𝔮).prod (ω₂.reduction (ω₂.orthogonal (LinearMap.range ρ₂)))))
+      Φ :=
+    isSymplectomorphism_iff.2 fun _ _ ↦ by simp [Φ, hB.apply]
+  -- Both `ρ` and `ρ₂` read the orbit directions of `𝔪 × 𝔮` off the model.
+  have hρe (ξ : 𝔤) : ∃ y, ρ ξ = e y ∧ ρ₂ ξ = e₂ (Φ y) := by
+    obtain ⟨κ, hκ, q, hq, rfl⟩ :=
+      Submodule.mem_sup.1 (h𝔮.sup_eq_top ▸ Submodule.mem_top (x := ξ))
+    obtain ⟨k, hk, m, hm, rfl⟩ := Submodule.mem_sup.1 (h𝔪'.symm ▸ hκ)
+    have hk₂ : k ∈ LinearMap.ker ρ₂ := hker ▸ hk
+    have h₁ := map_add e ((⟨m, hm⟩, 0), (0, 0)) ((0, 0), (⟨q, hq⟩, 0))
+    have h₂ := map_add e₂ ((⟨m, hm⟩, 0), (0, 0)) ((0, 0), (⟨q, hq⟩, 0))
+    simp only [he𝔪, he𝔮, he₂𝔪, he₂𝔮, Prod.mk_add_mk, add_zero, zero_add] at h₁ h₂
+    refine ⟨((⟨m, hm⟩, 0), (⟨q, hq⟩, 0)), ?_, ?_⟩
+    · rw [map_add, map_add, LinearMap.mem_ker.1 hk, zero_add, h₁]
+    · rw [map_add, map_add, LinearMap.mem_ker.1 hk₂, zero_add, ← h₂]
+      simp [Φ]
+  refine ⟨e.symm.trans (Φ.trans e₂), he.symm.trans (hΦ.trans he₂), fun ξ ↦ ?_, fun k v ↦ ?_⟩
+  · obtain ⟨y, h₁, h₂⟩ := hρe ξ
+    simp [h₁, h₂]
+  · obtain ⟨y, rfl⟩ := e.surjective v
+    rw [← heπ]
+    simp [Φ, hBπ, ← he₂π]
+
+/-- `exists_equivariant_isSymplectomorphism_apply_eq_of_reduction` for reduced spaces of the
+`ω`-orthogonals of subspaces `W` and `W₂` equal to the ranges of `ρ` and `ρ₂`. On a manifold the
+symplectic slices are built from orbit tangent spaces, which are these ranges only up to a
+propositional equality occurring in the types of the slices. -/
+private theorem exists_equivariant_isSymplectomorphism_apply_eq_of_reduction_of_eq
+    [πT.IsSemisimpleRepresentation] (hπT : Representation.IsInvariantForm πT ω.toBilinForm)
+    {π𝔤 : Representation ℝ K 𝔤} [π𝔤.IsSemisimpleRepresentation]
+    (hρπ : ∀ k ξ, ρ (π𝔤 k ξ) = πT k (ρ ξ)) (hρ : ∀ ξ ζ, ω (ρ ξ) (ρ ζ) = ν ⁅ξ, ζ⁆)
+    {W : Submodule ℝ T} (hW : W = LinearMap.range ρ)
+    {πV : Representation ℝ K (ω.ReducedSpace (ω.orthogonal W))}
+    (hπV : ∀ k (u u' : ω.orthogonal W), (u' : T) = πT k u →
+      πV k (Submodule.Quotient.mk u) = Submodule.Quotient.mk u')
+    {T₂ : Type*} [AddCommGroup T₂] [Module ℝ T₂] [FiniteDimensional ℝ T₂]
+    (ω₂ : SymplecticForm T₂) (ρ₂ : 𝔤 →ₗ[ℝ] T₂) {πT₂ : Representation ℝ K T₂}
+    [πT₂.IsSemisimpleRepresentation] (hπT₂ : Representation.IsInvariantForm πT₂ ω₂.toBilinForm)
+    (hρπ₂ : ∀ k ξ, ρ₂ (π𝔤 k ξ) = πT₂ k (ρ₂ ξ)) (hρ₂ : ∀ ξ ζ, ω₂ (ρ₂ ξ) (ρ₂ ζ) = ν ⁅ξ, ζ⁆)
+    {W₂ : Submodule ℝ T₂} (hW₂ : W₂ = LinearMap.range ρ₂)
+    {πV₂ : Representation ℝ K (ω₂.ReducedSpace (ω₂.orthogonal W₂))}
+    (hπV₂ : ∀ k (u u' : ω₂.orthogonal W₂), (u' : T₂) = πT₂ k u →
+      πV₂ k (Submodule.Quotient.mk u) = Submodule.Quotient.mk u')
+    (hker : LinearMap.ker ρ = LinearMap.ker ρ₂)
+    (B : ω.ReducedSpace (ω.orthogonal W) ≃ₗ[ℝ] ω₂.ReducedSpace (ω₂.orthogonal W₂))
+    (hB : IsSymplectomorphism (ω.reduction (ω.orthogonal W)) (ω₂.reduction (ω₂.orthogonal W₂)) B)
+    (hBπ : ∀ k v, B (πV k v) = πV₂ k (B v)) :
+    ∃ A : T ≃ₗ[ℝ] T₂, IsSymplectomorphism ω ω₂ A ∧ (∀ ξ, A (ρ ξ) = ρ₂ ξ) ∧
+      ∀ k v, A (πT k v) = πT₂ k (A v) := by
+  subst hW hW₂
+  exact exists_equivariant_isSymplectomorphism_apply_eq_of_reduction ω ρ ν hπT hρπ hρ hπV ω₂ ρ₂
+    hπT₂ hρπ₂ hρ₂ hπV₂ hker B hB hBπ
+
 end Equivariant
 
 end SymplecticForm
@@ -671,6 +791,92 @@ theorem exists_equivariant_isSymplectomorphism_cotangent_prod_kirillov_prod_symp
       eval_adjointRepresentation (symplecticFormAt_eval_eval hσ hc) h𝔪 h𝔪' h𝔮 hπV
   exact ⟨e, he, fun ξ ↦ (h₁ ξ).trans (InfinitesimalAction.eval_apply _ x _),
     fun ζ ↦ (h₂ ζ).trans (InfinitesimalAction.eval_apply _ x _), h₃, h₄⟩
+
+/-- **Points with the same linear data have equivalent tangent spaces.** Let a Lie group `G` act
+smoothly on two finite-dimensional manifolds `M` and `M₂` with nondegenerate two-forms `σ` and
+`σ₂`, and let `x ∈ M` and `x₂ ∈ M₂` have the same compact stabilizer `K`, preserving the forms,
+and the same moment value `μ(x) = μ₂(x₂)`, where the cocycles of `μ` and `μ₂` vanish. If the
+symplectic slices at `x` and `x₂` are identified by a `K`-equivariant linear symplectomorphism
+`B`, then some linear isomorphism `A : T_x M ≃ T_{x₂} M₂` pulls `σ₂` back to `σ`, sends each orbit
+direction `ξ_M(x)` to `ξ_{M₂}(x₂)` and intertwines the tangent representations of `K`.
+
+These are the hypotheses on `A` of the comparison of orbit neighbourhoods
+(`TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_mfderiv_eq`). The map `A` comes from
+the equivariant linear normal forms at the two points
+(`TauCeti.SymplecticForm.exists_equivariant_isSymplectomorphism_apply_eq_of_reduction`); equal
+stabilizers have equal Lie algebras, so the two orbit maps have the same kernel. -/
+theorem exists_continuousLinearEquiv_of_symplecticSlice
+    {E₂ H₂ : Type*} [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [FiniteDimensional ℝ E₂]
+    [TopologicalSpace H₂] {I₂ : ModelWithCorners ℝ E₂ H₂}
+    {M₂ : Type*} [TopologicalSpace M₂] [ChartedSpace H₂ M₂] [IsManifold I₂ ∞ M₂] [T2Space M₂]
+    [BoundarylessManifold I₂ M₂] [MulAction G M₂] [ContMDiffSMul I I₂ ∞ G M₂]
+    [T2Space M] [BoundarylessManifold I' M]
+    {σ₂ : SmoothTwoForm I₂ M₂} {μ₂ : M₂ → Dual ℝ (GroupLieAlgebra I G)} {x₂ : M₂}
+    (hσ₂ : σ₂.IsNondegenerate)
+    (hσG₂ : ∀ g ∈ stabilizer G x₂, SmoothForm.mpullback (fun y : M₂ ↦ g • y)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ₂ = σ₂)
+    (hc₂ : σ₂.momentCocycle (InfinitesimalAction.fundamental I G I₂ M₂) μ₂ x₂ = 0)
+    (hstab : stabilizer G x = stabilizer G x₂) (hμ : μ x = μ₂ x₂)
+    (B : hσ.SymplecticSlice (InfinitesimalAction.fundamental I G I' M) x ≃ₗ[ℝ]
+      hσ₂.SymplecticSlice (InfinitesimalAction.fundamental I G I₂ M₂) x₂)
+    (hB : SymplecticForm.IsSymplectomorphism ((hσ.symplecticFormAt x).reduction
+      ((hσ.symplecticFormAt x).orthogonal
+        ((InfinitesimalAction.fundamental I G I' M).orbitTangent x)))
+      ((hσ₂.symplecticFormAt x₂).reduction ((hσ₂.symplecticFormAt x₂).orthogonal
+        ((InfinitesimalAction.fundamental I G I₂ M₂).orbitTangent x₂))) B)
+    (hBK : ∀ (k : stabilizer G x) v, B (hσ.symplecticSliceRepresentation hσG k v) =
+      hσ₂.symplecticSliceRepresentation hσG₂ ⟨k, hstab ▸ k.property⟩ (B v)) :
+    ∃ A : TangentSpace I' x ≃L[ℝ] TangentSpace I₂ x₂,
+      (∀ v w, σ₂.eval₂ x₂ (A v) (A w) = σ.eval₂ x v w) ∧
+      (∀ ξ : GroupLieAlgebra I G, A (InfinitesimalAction.fundamental I G I' M ξ x) =
+        InfinitesimalAction.fundamental I G I₂ M₂ ξ x₂) ∧
+      ∀ k ∈ stabilizer G x, ∀ v, A (mfderiv I' I' (fun y : M ↦ k • y) x v) =
+        mfderiv I₂ I₂ (fun y : M₂ ↦ k • y) x₂ (A v) := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have hd₂ : ∀ g ∈ stabilizer G x₂, MDifferentiableAt I₂ I₂ (fun y : M₂ ↦ g • y) x₂ :=
+    fun g _ ↦ ContMDiffSMul.mdifferentiable_const_smul (I := I) (n := ∞) (by simp) g x₂
+  -- The stabilizer of `x` acts on `T_{x₂} M₂` and on the slice at `x₂` through `hstab`.
+  let f : stabilizer G x →* stabilizer G x₂ := (MulEquiv.subgroupCongr hstab).toMonoidHom
+  have hf : Function.Surjective f := (MulEquiv.subgroupCongr hstab).surjective
+  have := isSemisimpleRepresentation_tangentRepresentation_of_isCompact_stabilizer I (I' := I') hx
+    fun (g : G) _ ↦ ContMDiffSMul.mdifferentiable_const_smul (I := I) (n := ∞) (by simp) g x
+  have := Lie.isSemisimpleRepresentation_adjointRepresentation_comp_subtype (I := I) hx
+  have : Representation.IsSemisimpleRepresentation
+      ((tangentRepresentation hd₂).toRepresentation.comp f) :=
+    (f.isSemisimpleRepresentation_comp_surjective_iff hf _).2
+      (isSemisimpleRepresentation_tangentRepresentation_of_isCompact_stabilizer I (I' := I₂)
+        (hstab ▸ hx) hd₂)
+  -- Equal stabilizers have equal isotropy algebras, the kernels of the two orbit maps.
+  have hker : LinearMap.ker ((InfinitesimalAction.fundamental I G I' M).eval x) =
+      LinearMap.ker ((InfinitesimalAction.fundamental I G I₂ M₂).eval x₂) := by
+    rw [← InfinitesimalAction.isotropy_toSubmodule, ← InfinitesimalAction.isotropy_toSubmodule]
+    ext ξ
+    simp only [LieSubalgebra.mem_toSubmodule, Lie.mem_isotropy_fundamental_iff, hstab]
+  obtain ⟨A, hA, hAρ, hAK⟩ :=
+    SymplecticForm.exists_equivariant_isSymplectomorphism_apply_eq_of_reduction_of_eq
+      (hσ.symplecticFormAt x) _ (μ x) (isInvariantForm_tangentRepresentation (I := I) hσ hσG)
+      eval_adjointRepresentation (symplecticFormAt_eval_eval hσ hc)
+      (InfinitesimalAction.orbitTangent_eq_range _ x)
+      (toLinearMapMonoidHom_comp_symplecticSliceRepresentation_mk hσ hσG)
+      (hσ₂.symplecticFormAt x₂) _ ((isInvariantForm_tangentRepresentation (I := I) hσ₂ hσG₂).comp f)
+      (fun k ξ ↦ eval_adjointRepresentation (f k) ξ) (hμ ▸ symplecticFormAt_eval_eval hσ₂ hc₂)
+      (InfinitesimalAction.orbitTangent_eq_range _ x₂)
+      (πV₂ := (LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp
+        (hσ₂.symplecticSliceRepresentation hσG₂)).comp f)
+      (fun k ↦ toLinearMapMonoidHom_comp_symplecticSliceRepresentation_mk hσ₂ hσG₂ (f k)) hker B hB
+      fun k v ↦ by
+        have hk : MulEquiv.subgroupCongr hstab k = ⟨k, hstab ▸ k.property⟩ :=
+          Subtype.ext (MulEquiv.subgroupCongr_apply hstab k)
+        simpa [f, hk] using hBK k v
+  refine ⟨A.toContinuousLinearEquiv, fun v w ↦ by simpa using hA.apply v w,
+    fun ξ ↦ by simpa using hAρ ξ, fun k hk v ↦ ?_⟩
+  -- Read the two tangent representations as the derivatives of `k • ·` at `x` and `x₂`.
+  have hfk : ((f ⟨k, hk⟩ : stabilizer G x₂) : G) = k := MulEquiv.subgroupCongr_apply hstab ⟨k, hk⟩
+  have h := hAK ⟨k, hk⟩ v
+  rw [ContRepresentation.toRepresentation_apply, MonoidHom.comp_apply,
+    ContRepresentation.toRepresentation_apply, tangentRepresentation_apply,
+    tangentRepresentation_apply, hfk] at h
+  exact h
 
 end SmoothTwoForm.IsNondegenerate
 
