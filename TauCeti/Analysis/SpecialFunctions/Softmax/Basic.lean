@@ -1,0 +1,236 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: the Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Calculus.FDeriv.Pi
+public import Mathlib.LinearAlgebra.Matrix.Rank
+public import TauCeti.Analysis.SpecialFunctions.Log.SoftMaximum
+import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+
+/-!
+# The softmax map and its Jacobian
+
+The softmax map `TauCeti.softmax` sends a score vector `z : ι → ℝ` to the probability vector
+with coordinates `exp (z i) / ∑ j, exp (z j)`. It is the output layer of a classifier and the
+weighting inside attention layers. This file computes its derivative and describes the
+structure of that derivative.
+
+## Main definitions
+
+* `TauCeti.softmax`: the softmax map on `ι → ℝ`.
+* `TauCeti.softmaxJacobian`: the matrix `diagonal p - vecMulVec p p`.
+
+## Main results
+
+* `TauCeti.hasFDerivAt_softmax`: the derivative of `softmax` at `z` is the matrix
+  `softmaxJacobian (softmax z)`, that is `∂ softmax(z)_i / ∂ z_j = p_i (δ_ij - p_j)` with
+  `p = softmax z`.
+* `TauCeti.ker_toLin'_softmaxJacobian_softmax`,
+  `TauCeti.mem_range_toLin'_softmaxJacobian_softmax_iff`,
+  `TauCeti.rank_softmaxJacobian_softmax`: the Jacobian has kernel the constant vectors, range the
+  vectors with coordinate sum zero, and rank `card ι - 1`.
+
+The kernel, range and rank statements hold for `softmaxJacobian p` whenever `p` is a probability
+vector with no zero coordinate (`TauCeti.ker_toLin'_softmaxJacobian` and its neighbours); the
+softmax versions also cover the empty index type.
+
+`TauCeti.softWeight_eq_softmax` identifies the normalized exponential weights of the soft maximum
+with the softmax of the scaled coordinates.
+
+## References
+
+* B. Gao and L. Pavel, *On the properties of the softmax function with application in game
+  theory and reinforcement learning*, arXiv:1704.00805, 2017, Proposition 2.
+* H. Kim, G. Papamakarios and A. Mnih, *The Lipschitz constant of self-attention*, ICML 2021,
+  Appendix A and Appendix C, equation (13).
+* The quotient-rule computation of `TauCeti.hasFDerivAt_softmax` follows
+  `TauCeti.Probability.hasFDerivAt_logisticNormalChart_coords`, the same Jacobian for the
+  logistic chart in coordinates away from a reference category.
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti
+
+open Matrix
+
+variable {ι : Type*} [Fintype ι]
+
+/-! ### The softmax map -/
+
+/-- The softmax map `softmax z i = exp (z i) / ∑ j, exp (z j)`. -/
+def softmax (z : ι → ℝ) : ι → ℝ :=
+  fun i ↦ Real.exp (z i) / ∑ j, Real.exp (z j)
+
+/-- The coordinates of `softmax`. -/
+theorem softmax_apply (z : ι → ℝ) (i : ι) :
+    softmax z i = Real.exp (z i) / ∑ j, Real.exp (z j) := by
+  rw [softmax.eq_def]
+
+/-- Every coordinate of the softmax is positive. -/
+theorem softmax_pos (z : ι → ℝ) (i : ι) : 0 < softmax z i := by
+  have : Nonempty ι := ⟨i⟩
+  rw [softmax_apply]
+  exact div_pos (Real.exp_pos _) (Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) Finset.univ_nonempty)
+
+/-- The coordinates of the softmax on a nonempty index type sum to one. -/
+@[simp]
+theorem sum_softmax [Nonempty ι] (z : ι → ℝ) : ∑ i, softmax z i = 1 := by
+  simp_rw [softmax_apply]
+  rw [← Finset.sum_div]
+  exact div_self (Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) Finset.univ_nonempty).ne'
+
+/-- The softmax does not change when the same constant is added to every score. -/
+@[simp]
+theorem softmax_add_const (z : ι → ℝ) (c : ℝ) : softmax (fun i ↦ z i + c) = softmax z := by
+  funext i
+  simp_rw [softmax_apply, Real.exp_add, ← Finset.sum_mul]
+  exact mul_div_mul_right _ _ (Real.exp_pos c).ne'
+
+/-- The normalized exponential weights of the soft maximum are the softmax of the scaled
+coordinates. -/
+theorem softWeight_eq_softmax (β : ℝ) (x : EuclideanSpace ℝ ι) :
+    softWeight β x = softmax (β • WithLp.ofLp x) := by
+  funext i
+  simp [softWeight_def, expPartition_def, softmax_apply]
+
+/-! ### The softmax Jacobian -/
+
+section Jacobian
+
+variable [DecidableEq ι]
+
+/-- The matrix `diagonal p - vecMulVec p p`; at `p = softmax z` it is the Jacobian of the softmax
+map (`TauCeti.hasFDerivAt_softmax`). -/
+def softmaxJacobian (p : ι → ℝ) : Matrix ι ι ℝ :=
+  diagonal p - vecMulVec p p
+
+omit [Fintype ι] in
+/-- `softmaxJacobian p` is `diagonal p - vecMulVec p p`. -/
+theorem softmaxJacobian_def (p : ι → ℝ) : softmaxJacobian p = diagonal p - vecMulVec p p := by
+  rw [softmaxJacobian.eq_def]
+
+/-- The softmax Jacobian acts by `(J v)_i = p_i (v_i - p ⬝ᵥ v)`. -/
+theorem softmaxJacobian_mulVec (p v : ι → ℝ) :
+    softmaxJacobian p *ᵥ v = fun i ↦ p i * (v i - p ⬝ᵥ v) := by
+  funext i
+  simp only [softmaxJacobian_def, sub_mulVec, mulVec_diagonal, vecMulVec_mulVec, Pi.sub_apply,
+    Pi.smul_apply, op_smul_eq_mul]
+  ring
+
+/-- **The softmax Jacobian.** The derivative of the softmax map at `z` is the matrix
+`diagonal p - vecMulVec p p` with `p = softmax z`. -/
+theorem hasFDerivAt_softmax (z : ι → ℝ) :
+    HasFDerivAt (softmax : (ι → ℝ) → ι → ℝ)
+      (LinearMap.toContinuousLinearMap (toLin' (softmaxJacobian (softmax z)))) z := by
+  refine hasFDerivAt_pi'' fun i ↦ ?_
+  have : Nonempty ι := ⟨i⟩
+  have hS : ∑ j, Real.exp (z j) ≠ 0 :=
+    (Finset.sum_pos (fun _ _ ↦ Real.exp_pos _) Finset.univ_nonempty).ne'
+  have hnum : HasFDerivAt (fun z : ι → ℝ ↦ Real.exp (z i))
+      (Real.exp (z i) • ContinuousLinearMap.proj i) z :=
+    (hasFDerivAt_apply i z).exp
+  have hden : HasFDerivAt (fun z : ι → ℝ ↦ ∑ j, Real.exp (z j))
+      (∑ j, Real.exp (z j) • ContinuousLinearMap.proj j) z :=
+    HasFDerivAt.fun_sum fun j _ ↦ (hasFDerivAt_apply j z).exp
+  simp only [softmax_apply, div_eq_mul_inv]
+  refine (hnum.mul ((hasDerivAt_inv hS).comp_hasFDerivAt z hden)).congr_fderiv ?_
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
+    LinearMap.coe_toContinuousLinearMap', toLin'_apply', mulVecLin_apply, softmaxJacobian_mulVec,
+    add_apply, smul_apply, FunLike.coe_sum, Finset.sum_apply, Function.comp_apply, smul_eq_mul,
+    dotProduct, softmax_apply, div_mul_eq_mul_div, ← Finset.sum_div]
+  field_simp
+  ring
+
+/-- The derivative of the softmax map at `z` is the matrix `softmaxJacobian (softmax z)`. -/
+theorem fderiv_softmax (z : ι → ℝ) :
+    fderiv ℝ (softmax : (ι → ℝ) → ι → ℝ) z =
+      LinearMap.toContinuousLinearMap (toLin' (softmaxJacobian (softmax z))) :=
+  (hasFDerivAt_softmax z).fderiv
+
+/-! ### Kernel, range and rank -/
+
+/-- For a probability vector `p` with no zero coordinate, the kernel of `softmaxJacobian p` is
+the line of constant vectors. -/
+theorem ker_toLin'_softmaxJacobian {p : ι → ℝ} (hp : ∀ i, p i ≠ 0) (hp1 : ∑ i, p i = 1) :
+    LinearMap.ker (toLin' (softmaxJacobian p)) = Submodule.span ℝ {fun _ : ι ↦ (1 : ℝ)} := by
+  ext v
+  simp only [LinearMap.mem_ker, toLin'_apply', mulVecLin_apply, softmaxJacobian_mulVec,
+    Submodule.mem_span_singleton, funext_iff, Pi.zero_apply, mul_eq_zero, sub_eq_zero, hp,
+    false_or, Pi.smul_apply, smul_eq_mul, mul_one]
+  constructor
+  · exact fun h ↦ ⟨p ⬝ᵥ v, fun i ↦ (h i).symm⟩
+  · rintro ⟨c, hc⟩ i
+    obtain rfl : v = fun _ ↦ c := funext fun j ↦ (hc j).symm
+    simp [dotProduct, ← Finset.sum_mul, hp1]
+
+/-- For a probability vector `p` with no zero coordinate, a vector is in the range of
+`softmaxJacobian p` if and only if its coordinates sum to zero. -/
+theorem mem_range_toLin'_softmaxJacobian_iff {p : ι → ℝ} (hp : ∀ i, p i ≠ 0)
+    (hp1 : ∑ i, p i = 1) (v : ι → ℝ) :
+    v ∈ LinearMap.range (toLin' (softmaxJacobian p)) ↔ ∑ i, v i = 0 := by
+  simp only [LinearMap.mem_range, toLin'_apply', mulVecLin_apply, softmaxJacobian_mulVec]
+  constructor
+  · rintro ⟨w, rfl⟩
+    simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hp1, one_mul, dotProduct,
+      sub_self]
+  · intro hv
+    refine ⟨fun i ↦ v i / p i, funext fun i ↦ ?_⟩
+    simp only [dotProduct, mul_div_cancel₀ _ (hp _), hv, sub_zero]
+
+/-- For a probability vector `p` with no zero coordinate, `softmaxJacobian p` has rank
+`card ι - 1`. -/
+theorem rank_softmaxJacobian {p : ι → ℝ} (hp : ∀ i, p i ≠ 0) (hp1 : ∑ i, p i = 1) :
+    (softmaxJacobian p).rank = Fintype.card ι - 1 := by
+  have hι : Nonempty ι := by
+    by_contra h
+    rw [not_nonempty_iff] at h
+    simp at hp1
+  have h := (toLin' (softmaxJacobian p)).finrank_range_add_finrank_ker
+  rw [ker_toLin'_softmaxJacobian hp hp1,
+    finrank_span_singleton (fun h ↦ one_ne_zero (congrFun h (Classical.arbitrary ι))),
+    Module.finrank_fintype_fun_eq_card, toLin'_apply', finrank_range_mulVecLin] at h
+  omega
+
+/-- The kernel of the softmax Jacobian at `z` is the line of constant vectors. -/
+theorem ker_toLin'_softmaxJacobian_softmax (z : ι → ℝ) :
+    LinearMap.ker (toLin' (softmaxJacobian (softmax z))) =
+      Submodule.span ℝ {fun _ : ι ↦ (1 : ℝ)} := by
+  cases isEmpty_or_nonempty ι
+  · exact Subsingleton.elim _ _
+  exact ker_toLin'_softmaxJacobian (fun i ↦ (softmax_pos z i).ne') (sum_softmax z)
+
+/-- A vector is in the range of the softmax Jacobian at `z` if and only if its coordinates sum to
+zero. -/
+theorem mem_range_toLin'_softmaxJacobian_softmax_iff (z v : ι → ℝ) :
+    v ∈ LinearMap.range (toLin' (softmaxJacobian (softmax z))) ↔ ∑ i, v i = 0 := by
+  cases isEmpty_or_nonempty ι
+  · simp only [Finset.univ_eq_empty, Finset.sum_empty, iff_true]
+    exact ⟨0, Subsingleton.elim _ _⟩
+  exact mem_range_toLin'_softmaxJacobian_iff (fun i ↦ (softmax_pos z i).ne') (sum_softmax z) v
+
+/-- The softmax Jacobian has rank `card ι - 1`. -/
+theorem rank_softmaxJacobian_softmax (z : ι → ℝ) :
+    (softmaxJacobian (softmax z)).rank = Fintype.card ι - 1 := by
+  cases isEmpty_or_nonempty ι
+  · have := (softmaxJacobian (softmax z)).rank_le_card_width
+    rw [Fintype.card_eq_zero] at this ⊢
+    omega
+  exact rank_softmaxJacobian (fun i ↦ (softmax_pos z i).ne') (sum_softmax z)
+
+end Jacobian
+
+/-- The softmax map is differentiable. -/
+theorem differentiable_softmax : Differentiable ℝ (softmax : (ι → ℝ) → ι → ℝ) := by
+  classical
+  exact fun z ↦ (hasFDerivAt_softmax z).differentiableAt
+
+end TauCeti
