@@ -43,12 +43,14 @@ stays in an explicit band around it.
   of `2.0315t⁴ - 4.775t² + 2.4445`, so no orbit converges to `1`. Instead `m` maps the band
   `J = [17/25, 5/4]` into itself, and maps `[3/10, 5/4]` into `J`. On `[0, 3/10]` it multiplies by
   at least `3` without leaving `[0, 5/4]`, so the orbit of `s ∈ (0, 5/4]` lies in `J` from step
-  `1 + ⌈log₃ (3 / (10 s))⌉` on, and five steps suffice for every `s ∈ [1/270, 5/4]`.
+  `1 + ⌈log₃ (3 / (10 s))⌉₊` on, and five steps suffice for every `s ∈ [1/270, 5/4]`.
 
 The cubic convergence statement on invertible matrices is in Bernstein–Newhouse; the error
 recursion, the boundary behaviour and the quintic statements are elementary. The coefficients of
 Muon's quintic are those of Jordan et al., who aim empirically for the band `[0.7, 1.3]`; the
-band `J`, its entry time and the five-step threshold `1/270` are proved here.
+band `J`, its entry time and the five-step threshold `1/270` are proved here. A prior
+formalization for invertible square matrices, in lean4-mlir, covers the cubic and quintic
+convergence, the failure of Muon's quintic to converge and a five-step bound at `1/2`.
 
 ## Main definitions
 
@@ -67,7 +69,7 @@ band `J`, its entry time and the five-step threshold `1/270` are proved here.
 * `TauCeti.not_tendsto_muon_iterate`: no orbit of Muon's quintic converges to `1`.
 * `TauCeti.mapsTo_oddScalar_muonCoeffs_Icc`: Muon's quintic maps `[17/25, 5/4]` into itself.
 * `TauCeti.muon_iterate_mem_Icc`: the orbit of `s ∈ (0, 5/4]` lies in `[17/25, 5/4]` from step
-  `1 + ⌈log₃ (3 / (10 s))⌉` on.
+  `1 + ⌈log₃ (3 / (10 s))⌉₊` on.
 * `TauCeti.muon_iterate_five_mem_Icc`: five steps of Muon's quintic take `[1/270, 5/4]` into
   `[17/25, 5/4]`.
 
@@ -77,6 +79,9 @@ band `J`, its entry time and the five-step threshold `1/270` are proved here.
   arXiv:2409.20325, Appendix A, Equation (36).
 * K. Jordan et al., *Muon: an optimizer for hidden layers in neural networks*, 2024,
   <https://kellerjordan.github.io/posts/muon/>, section *Tuning the coefficients*.
+* A prior formalization of the cubic and quintic convergence, the failure of Muon's quintic to
+  converge and a five-step bound is in lean4-mlir (https://github.com/brettkoonce/lean4-mlir,
+  `LeanMlir/Proofs/Foundation/Muon/NewtonSchulz.lean`, BSD-3 licensed).
 -/
 
 public section
