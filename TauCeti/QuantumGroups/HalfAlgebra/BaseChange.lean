@@ -45,6 +45,7 @@ local notation "χₛ" => fun i j => algebraMap R S (χ i j)
 local notation "extend" => FreeAlgebra.lift R (FreeAlgebra.ι S : I → FreeAlgebra S I)
 
 /-- Diagonal scaling commutes with extending the coefficients of a free representative. -/
+@[simp]
 theorem freeHalfScale_lift_ι (c : I → R) (x : FreeAlgebra R I) :
     freeHalfScale (fun j => algebraMap R S (c j)) (extend x) = extend (freeHalfScale c x) := by
   have h :
@@ -57,6 +58,7 @@ theorem freeHalfScale_lift_ι (c : I → R) (x : FreeAlgebra R I) :
 variable [DecidableEq I]
 
 /-- The left skew derivative commutes with extending the coefficients of a free representative. -/
+@[simp]
 theorem freeRemove_lift_ι (i : I) (x : FreeAlgebra R I) :
     freeRemove χₛ i (extend x) = extend (freeRemove χ i x) := by
   induction x using FreeAlgebra.induction_ι_mul with
@@ -69,6 +71,7 @@ theorem freeRemove_lift_ι (i : I) (x : FreeAlgebra R I) :
       algebraMap_smul, apply_ite, map_zero]
 
 /-- The right skew derivative commutes with extending the coefficients of a free representative. -/
+@[simp]
 theorem freeRemoveRight_lift_ι (i : I) (x : FreeAlgebra R I) :
     freeRemoveRight χₛ i (extend x) = extend (freeRemoveRight χ i x) := by
   induction x using FreeAlgebra.induction with
@@ -77,9 +80,10 @@ theorem freeRemoveRight_lift_ι (i : I) (x : FreeAlgebra R I) :
     simp
   | grade1 j => by_cases h : i = j <;> simp [h]
   | add x y hx hy => simp [hx, hy]
-  | mul x y hx hy => simp [freeRemoveRight_mul, freeHalfScale_lift_ι, hx, hy]
+  | mul x y hx hy => simp [freeRemoveRight_mul, hx, hy]
 
 /-- Extending both arguments of the free pairing applies the scalar map to its value. -/
+@[simp]
 theorem freePairing_lift_ι_lift_ι (x y : FreeAlgebra R I) :
     freePairing χₛ (extend x) (extend y) = algebraMap R S (freePairing χ x y) := by
   induction x using FreeAlgebra.induction_ι_mul generalizing y with
@@ -88,7 +92,7 @@ theorem freePairing_lift_ι_lift_ι (x y : FreeAlgebra R I) :
     simp only [map_smul, ← algebraMap_smul S r, LinearMap.smul_apply, hx, smul_eq_mul, map_mul]
   | add x x' hx hx' => simp only [map_add, LinearMap.add_apply, hx, hx']
   | ι_mul i x hx =>
-    simp [freePairing_ι_mul_left, freeRemove_lift_ι, hx]
+    simp [freePairing_ι_mul_left, hx]
 
 /-- Under free-algebra base change, the free pairing is the base change of the original form. -/
 theorem freePairing_baseChangeEquiv (x y : S ⊗[R] FreeAlgebra R I) :
@@ -100,8 +104,7 @@ theorem freePairing_baseChangeEquiv (x y : S ⊗[R] FreeAlgebra R I) :
     induction y using TensorProduct.inductionOn with
     | add y y' hy hy' => simp only [map_add, hy, hy']
     | tmul t y =>
-      simp only [FreeAlgebra.baseChangeEquiv_tmul, map_smul, LinearMap.smul_apply,
-        freePairing_lift_ι_lift_ι, LinearMap.BilinForm.baseChange_tmul]
+      simp [LinearMap.smul_apply]
       simp [Algebra.smul_def, mul_assoc, mul_comm, mul_left_comm]
 
 variable [Module.Free R S] in
@@ -159,7 +162,7 @@ def halfBaseChangeEquiv : S ⊗[R] Half χ hχ ≃ₐ[S] Half χₛ hχₛ := by
     rw [halfBaseChangeHom_baseChange_halfMk, halfMk_eq_zero_iff,
       freeAlgebra_baseChangeEquiv_mem_halfRadical_iff] at hx
     have hw : w ∈ LinearMap.ker π := by
-      simpa only [π, LinearMap.ker_baseChange, ker_halfMk] using hx
+      simpa [π, LinearMap.ker_baseChange] using hx
     exact LinearMap.mem_ker.mp hw
   · intro y
     obtain ⟨z, rfl⟩ := halfMk_surjective χₛ hχₛ y
@@ -213,7 +216,7 @@ theorem halfRemove_halfBaseChangeEquiv (i : I) (x : S ⊗[R] Half χ hχ) :
   | add x y hx hy => simp [hx, hy]
   | tmul s x =>
     obtain ⟨x, rfl⟩ := halfMk_surjective χ hχ x
-    simp [freeRemove_lift_ι]
+    simp
 
 /-- Scalar extension intertwines the skew derivation adjoint to right multiplication. -/
 theorem halfRemoveRight_halfBaseChangeEquiv (i : I) (x : S ⊗[R] Half χ hχ) :
@@ -223,7 +226,7 @@ theorem halfRemoveRight_halfBaseChangeEquiv (i : I) (x : S ⊗[R] Half χ hχ) :
   | add x y hx hy => simp [hx, hy]
   | tmul s x =>
     obtain ⟨x, rfl⟩ := halfMk_surjective χ hχ x
-    simp [freeRemoveRight_lift_ι]
+    simp
 
 /-- Scalar extension intertwines diagonal scaling with the scaling by the extended family. -/
 theorem halfScale_halfBaseChangeEquiv (c : I → R) (x : S ⊗[R] Half χ hχ) :
@@ -233,7 +236,7 @@ theorem halfScale_halfBaseChangeEquiv (c : I → R) (x : S ⊗[R] Half χ hχ) :
   | add x y hx hy => simp [hx, hy]
   | tmul s x =>
     obtain ⟨x, rfl⟩ := halfMk_surjective χ hχ x
-    simp [freeHalfScale_lift_ι]
+    simp
 
 /-- Scalar extension identifies the augmentation with the extended augmentation. -/
 theorem halfAugmentation_halfBaseChangeEquiv (x : S ⊗[R] Half χ hχ) :

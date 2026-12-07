@@ -92,6 +92,7 @@ theorem halfMk_eq_zero_iff (x : FreeAlgebra R I) :
   Ideal.Quotient.eq_zero_iff_mem
 
 /-- The kernel of the half-algebra quotient map is the radical of the free pairing. -/
+@[simp]
 theorem ker_halfMk : LinearMap.ker (halfMk χ hχ).toLinearMap = halfRadical χ :=
   Submodule.ker_mkQ (halfRadical χ)
 
