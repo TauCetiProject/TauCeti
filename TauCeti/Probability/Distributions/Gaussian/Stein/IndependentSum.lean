@@ -77,28 +77,6 @@ private theorem norm_mul_sub_sub_mul_deriv_le {f : ℝ → ℝ} (hf : f ∈ stei
   rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, pow_succ', sq_abs]
   exact mul_le_mul_of_nonneg_left (abs_sub_sub_mul_deriv_le_sq hf x h) (abs_nonneg h)
 
-omit [IsProbabilityMeasure P] in
-/-- The derivative of a function in the Stein class is bounded, so its composite with an
-almost everywhere measurable `Y` is integrable for a finite measure. -/
-private theorem integrable_deriv_comp_of_mem_steinClass [IsFiniteMeasure P] {f : ℝ → ℝ}
-    (hf : f ∈ steinClass) {Y : Ω → ℝ} (hY : AEMeasurable Y P) :
-    Integrable (fun ω => deriv f (Y ω)) P := by
-  obtain ⟨-, -, hf2, hf3⟩ := mem_steinClass.1 hf
-  exact .of_bound (hf3.continuous.comp_aestronglyMeasurable hY.aestronglyMeasurable) √(2 / π)
-    (.of_forall fun ω => hf2 (Y ω))
-
-omit [IsProbabilityMeasure P] in
-/-- A function in the Stein class is bounded by `1`, so `X f(Y)` is integrable for integrable `X`
-and almost everywhere measurable `Y`. -/
-private theorem integrable_mul_comp_of_mem_steinClass {f : ℝ → ℝ} (hf : f ∈ steinClass)
-    {X Y : Ω → ℝ} (hX : Integrable X P) (hY : AEMeasurable Y P) :
-    Integrable (fun ω => X ω * f (Y ω)) P := by
-  obtain ⟨hfd, hf1, -, -⟩ := mem_steinClass.1 hf
-  exact hX.abs.mono' (hX.aestronglyMeasurable.mul
-    (hfd.continuous.comp_aestronglyMeasurable hY.aestronglyMeasurable)) (.of_forall fun ω => by
-      rw [Real.norm_eq_abs, abs_mul]
-      exact mul_le_of_le_one_right (abs_nonneg _) (hf1 _))
-
 /-- **The leave-one-out expansion.** Let `X` and `V` be independent, with `X` centred and with a
 finite third moment, and let `f` be in the Stein class. Then
 `E[X f(V + X)] = E X² · E f′(V) + E[X R]`, where `R = f(V + X) - f(V) - X f′(V)` is the
