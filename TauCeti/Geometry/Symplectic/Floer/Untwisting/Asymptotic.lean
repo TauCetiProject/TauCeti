@@ -37,9 +37,10 @@ transports the behaviour at the ends `s → ±∞` along this dictionary, in bot
   `w` converge to the loop of the corresponding periodic orbit
   (`TauCeti.tendsto_cylinderLoops_timeDependentFlowOf_orbitLoop_iff`): the asymptotic generators
   of the seamed equation are those of the Hamiltonian one.
-* **Closed loops.** For a `1`-periodic Hamiltonian and the flow from time `0`, the paths of `w`
-  close up exactly when `v` satisfies the seam condition
-  (`TauCeti.SmoothTwoForm.forall_timeDependentFlowOf_add_one_eq_iff`). Together with the
+* **Closed loops.** For a `1`-periodic Hamiltonian and the flow from any base time, `w` is
+  `1`-periodic in `t` exactly when `v` satisfies the seam condition
+  (`TauCeti.SmoothTwoForm.forall_timeDependentFlowOf_add_one_eq_iff`). In particular the paths
+  of `w` then close up, `w(s, 0) = w(s, 1)`. Together with the
   convergence of its loops at both ends, this is what `TauCeti.cylinderLoopHomotopy` asks of `w`
   to sweep out a free homotopy between the loops of its two asymptotic orbits, and so to have a
   class relative to caps of these orbits.
