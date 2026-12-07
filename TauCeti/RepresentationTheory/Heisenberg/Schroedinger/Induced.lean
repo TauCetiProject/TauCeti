@@ -177,12 +177,8 @@ theorem heisenbergPositionHom_apply (x : Multiplicative X) :
 `LinearMap.heisenbergLagrangianHom` to `Y`. -/
 def heisenbergModulationHom :
     Multiplicative Y →*
-      (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension where
-  toFun y := ⟨1, ofAdd (0, y.toAdd)⟩
-  map_one' := rfl
-  map_mul' y y' := by
-    rw [halfForm_mul_eq]
-    refine FactorSet.Extension.ext ?_ ?_ <;> simp
+      (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension :=
+  B.heisenbergLagrangianHom.comp (AddMonoidHom.toMultiplicative (AddMonoidHom.inr C Y))
 
 /-- `y ↦ (0, (0, y))`. -/
 @[simp]

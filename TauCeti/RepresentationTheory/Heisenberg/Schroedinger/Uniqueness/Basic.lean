@@ -63,8 +63,8 @@ The proof realizes `ρ` in the induced model, in the spirit of Mœglin–Vignér
 * `LinearMap.nonempty_equiv_schroedingerCompactlySupported`: with enough character-reflexive
   subgroups, an irreducible smooth representation with central character `ψ` is isomorphic to the
   Schrödinger model on `S(X)`.
-* `LinearMap.exists_toLinearMap_eq_smul_id_of_isIrreducible`: its intertwining endomorphisms are
-  scalars.
+* `LinearMap.HasCharacterReflexiveSubgroups.exists_toLinearMap_eq_smul_id_of_isIrreducible`: its
+  intertwining endomorphisms are scalars.
 
 ## References
 
@@ -528,7 +528,7 @@ Neumann theorem (`LinearMap.nonempty_equiv_schroedingerCompactlySupported`), eve
 endomorphism of an irreducible smooth representation with central character `ψ` is a scalar. No
 algebraic closedness of `k` and no countability of the group is needed: the vectors fixed by
 `σ(L)` and `τ(L^⊥)` form a line. -/
-theorem exists_toLinearMap_eq_smul_id_of_isIrreducible
+theorem HasCharacterReflexiveSubgroups.exists_toLinearMap_eq_smul_id_of_isIrreducible
     (hrefl : B.HasCharacterReflexiveSubgroups ψ)
     (ρ : Representation k
       (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension E)

@@ -18,16 +18,16 @@ of `K` with values in a field of characteristic zero. Lattices of `V` and their 
 `B` enough character-reflexive subgroups
 (`LinearMap.BilinForm.Nondegenerate.hasCharacterReflexiveSubgroups`), so the abstract smooth
 Stone–von Neumann theorem (`LinearMap.nonempty_equiv_schroedingerCompactlySupported`) and its Schur
-lemma (`LinearMap.exists_toLinearMap_eq_smul_id_of_isIrreducible`) apply to the Heisenberg group of
-the polarization `V × V`.
+lemma (`LinearMap.HasCharacterReflexiveSubgroups.exists_toLinearMap_eq_smul_id_of_isIrreducible`)
+apply to the Heisenberg group of the polarization `V × V`.
 
 ## Main results
 
 * `LinearMap.BilinForm.Nondegenerate.nonempty_equiv_schroedingerCompactlySupported`: an
   irreducible smooth representation with central character `ψ` is isomorphic to the Schrödinger
   model on `S(V)`.
-* `LinearMap.BilinForm.Nondegenerate.exists_toLinearMap_eq_smul_id_of_isIrreducible`: its
-  intertwining endomorphisms are scalars.
+* `LinearMap.BilinForm.Nondegenerate.heisenberg_exists_toLinearMap_eq_smul_id_of_isIrreducible`:
+  its intertwining endomorphisms are scalars.
 
 ## References
 
@@ -81,7 +81,7 @@ omit [ContinuousAdd V] in
 hypotheses of `LinearMap.BilinForm.Nondegenerate.nonempty_equiv_schroedingerCompactlySupported`,
 every intertwining endomorphism of an irreducible smooth representation with central character
 `ψ` is a scalar. -/
-theorem BilinForm.Nondegenerate.exists_toLinearMap_eq_smul_id_of_isIrreducible
+theorem BilinForm.Nondegenerate.heisenberg_exists_toLinearMap_eq_smul_id_of_isIrreducible
     (hB : B.Nondegenerate) (hψ : IsLocallyConstant ψ) (h1 : ψ ≠ 1)
     (ρ : Representation k
       (⅟(2 : K) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension E)
@@ -89,9 +89,8 @@ theorem BilinForm.Nondegenerate.exists_toLinearMap_eq_smul_id_of_isIrreducible
     (hρ : ∀ (t : K) (ξ : E), ρ (FactorSet.inl _ (ofAdd t)) ξ = ψ t • ξ)
     (T : IntertwiningMap ρ ρ) : ∃ c : k, T.toLinearMap = c • LinearMap.id := by
   have : IsTopologicalAddGroup V := IsModuleTopology.isTopologicalAddGroup K V
-  exact LinearMap.exists_toLinearMap_eq_smul_id_of_isIrreducible
-    (hB.hasCharacterReflexiveSubgroups ((hψ.isOpen_fiber 1).mem_nhds ψ.map_zero_eq_one) h1)
-    ρ hρ T
+  exact (hB.hasCharacterReflexiveSubgroups ((hψ.isOpen_fiber 1).mem_nhds ψ.map_zero_eq_one)
+    h1).exists_toLinearMap_eq_smul_id_of_isIrreducible ρ hρ T
 
 end LocalField
 
