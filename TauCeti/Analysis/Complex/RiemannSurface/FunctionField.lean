@@ -509,6 +509,9 @@ instance instAlgebra : Algebra ℂ (MeromorphicFunction X) :=
           (ofMeromorphic fun _ ↦ meromorphicAt_const b _) x] with y hy
         simp [hy, finitePart_of_eq_coe] }
 
+instance instCharZero : CharZero (MeromorphicFunction X) :=
+  (RingHom.charZero_iff (algebraMap ℂ (MeromorphicFunction X)).injective).mp inferInstance
+
 @[simp]
 theorem coe_algebraMap (c : ℂ) :
     ⇑(algebraMap ℂ (MeromorphicFunction X) c) = fun _ ↦ (c : OnePoint ℂ) :=
