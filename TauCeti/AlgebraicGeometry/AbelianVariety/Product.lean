@@ -217,6 +217,24 @@ lemma lift_snd {A B C : AbelianVariety K} (f : C ⟶ A) (g : C ⟶ B) :
   simp only [← Category.assoc]
   simp
 
+/-- A pairing is a closed immersion on underlying schemes if its first component is. -/
+lemma isClosedImmersion_toSchemeHom_lift_of_fst {A B C : AbelianVariety K}
+    (f : C ⟶ A) (g : C ⟶ B) [IsClosedImmersion (Hom.toSchemeHom f)] :
+    IsClosedImmersion (Hom.toSchemeHom (lift f g)) := by
+  have : IsClosedImmersion (Hom.toSchemeHom (lift f g) ≫ Hom.toSchemeHom (fst A B)) := by
+    rw [← Hom.toSchemeHom_comp, lift_fst]
+    infer_instance
+  exact IsClosedImmersion.of_comp _ (Hom.toSchemeHom (fst A B))
+
+/-- A pairing is a closed immersion on underlying schemes if its second component is. -/
+lemma isClosedImmersion_toSchemeHom_lift_of_snd {A B C : AbelianVariety K}
+    (f : C ⟶ A) (g : C ⟶ B) [IsClosedImmersion (Hom.toSchemeHom g)] :
+    IsClosedImmersion (Hom.toSchemeHom (lift f g)) := by
+  have : IsClosedImmersion (Hom.toSchemeHom (lift f g) ≫ Hom.toSchemeHom (snd A B)) := by
+    rw [← Hom.toSchemeHom_comp, lift_snd]
+    infer_instance
+  exact IsClosedImmersion.of_comp _ (Hom.toSchemeHom (snd A B))
+
 /-- Homomorphisms into a product are determined by their two projections. -/
 @[ext]
 lemma hom_ext {A B C : AbelianVariety K} {f g : C ⟶ prod A B} (hfst : f ≫ fst A B = g ≫ fst A B)
