@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace.Group
 public import TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace.InternalHom
 public import TauCeti.AlgebraicGeometry.VectorBundle.TotalSpace.Module
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
-import TauCeti.AlgebraicGeometry.VectorBundle.Free.Basic
 
 /-!
 # The evaluation pairing between a vector bundle and its dual
@@ -429,31 +428,6 @@ end BaseChange
 
 section Nondegenerate
 
-/-- Over the spectrum of a local ring, a nonzero section `s` of the pullback of `E` is detected by
-a linear functional, since the pullback is free. -/
-private theorem exists_comp_ne_zero_of_isLocalRing {R : CommRingCat.{u}} [IsLocalRing R]
-    (q : Spec R ⟶ X) {s : 𝟙_ (Spec R).Modules ⟶ (Scheme.Modules.pullback q).obj E.obj}
-    (hs : s ≠ 0) :
-    ∃ φ : (Scheme.Modules.pullback q).obj E.obj ⟶ 𝟙_ (Spec R).Modules, s ≫ φ ≠ 0 := by
-  let i := eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj q E).symm ≪≫ (ObjectProperty.ι _).mapIso
-    (isoFreeOfIsLocalRing ((FiniteLocallyFreeSheaf.pullback q).obj E) rfl)
-  obtain ⟨j, hj⟩ := exists_comp_freeBicone_π_ne_zero (f := s ≫ i.hom)
-    fun h ↦ hs ((Preadditive.IsIso.comp_right_eq_zero _ _).1 h)
-  exact ⟨i.hom ≫ (freeBicone _ _).π j, fun h ↦ hj ((Category.assoc _ _ _).trans h)⟩
-
-/-- Over the spectrum of a field, a nonzero section of the pullback of `E` is a split
-monomorphism, since the pullback is free. -/
-private theorem isSplitMono_of_ne_zero_of_field {K : Type u} [Field K] (q : Spec (.of K) ⟶ X)
-    {s : 𝟙_ (Spec (.of K)).Modules ⟶ (Scheme.Modules.pullback q).obj E.obj} (hs : s ≠ 0) :
-    IsSplitMono s := by
-  let i := eqToIso (FiniteLocallyFreeSheaf.pullback_obj_obj q E).symm ≪≫ (ObjectProperty.ι _).mapIso
-    (isoFreeOfIsLocalRing ((FiniteLocallyFreeSheaf.pullback q).obj E) rfl)
-  have := isSplitMono_of_ne_zero_of_isField
-    ((Scheme.ΓSpecIso _).commRingCatIsoToRingEquiv.toMulEquiv.isField (Field.toIsField K))
-    (s := s ≫ i.hom) fun h ↦ hs ((Preadditive.IsIso.comp_right_eq_zero _ _).1 h)
-  exact IsSplitMono.mk' ⟨i.hom ≫ retraction (s ≫ i.hom),
-    (Category.assoc _ _ _).symm.trans (IsSplitMono.id _)⟩
-
 /-- Pairing `e'` with a point `x` of `𝕍(E^∨∨)` is pairing the corresponding point of `𝕍(E)`,
 under the biduality `E ≅ E^∨∨`, with `e'`. -/
 private theorem lift_comp_map_evalIso_inv_comp_totalSpacePairing {T : Over X}
@@ -477,9 +451,10 @@ theorem forall_lift_comp_totalSpacePairing_eq_zero_iff_left
     (∀ e', lift e e' ≫ totalSpacePairing E = 0) ↔ e = 0 := by
   refine ⟨fun h ↦ ?_, fun h e' ↦ h ▸ lift_zero_left_comp_totalSpacePairing E e'⟩
   by_contra he
-  have hs : totalSpaceHomEquiv E _ e ≠ 0 := by
-    rwa [← totalSpaceHomAddEquiv_apply, ne_eq, AddEquivClass.map_eq_zero_iff]
-  obtain ⟨φ, hφ⟩ := exists_comp_ne_zero_of_isLocalRing E q hs
+  obtain ⟨φ, hφ⟩ := exists_comp_ne_zero_of_isLocalRing
+    ⟨_, Scheme.Modules.isLocallyFree_pullback q E.obj,
+      Scheme.Modules.isFinitePresentation_pullback q E.obj⟩
+    (f := totalSpaceHomEquiv E _ e) (mt (totalSpaceHomEquiv_eq_zero_iff E).1 he)
   -- the section of `⟨e, e'⟩` for the point `e'` of the functional `φ` is `φ ∘ s`, up to `𝒪 ≅ q^* 𝒪`
   have h₀ := congrArg (totalSpaceHomAddEquiv (𝟙_ _) _) (h ((totalSpaceDualHomEquiv E _).symm φ))
   rw [map_zero, totalSpaceHomAddEquiv_apply, totalSpaceHomEquiv_lift_comp_totalSpacePairing,
@@ -510,9 +485,10 @@ a point of `X`, and on its geometric points, the linear form `⟨e, -⟩` is non
 theorem surjective_lift_comp_totalSpacePairing_left
     {e : Over.mk q ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E)}
     (he : e ≠ 0) : Function.Surjective fun e' ↦ lift e e' ≫ totalSpacePairing E := by
-  have hs : totalSpaceHomEquiv E _ e ≠ 0 := by
-    rwa [← totalSpaceHomAddEquiv_apply, ne_eq, AddEquivClass.map_eq_zero_iff]
-  have := isSplitMono_of_ne_zero_of_field E q hs
+  have := isSplitMono_of_ne_zero_of_field
+    ⟨_, Scheme.Modules.isLocallyFree_pullback q E.obj,
+      Scheme.Modules.isFinitePresentation_pullback q E.obj⟩
+    (s := totalSpaceHomEquiv E _ e) (mt (totalSpaceHomEquiv_eq_zero_iff E).1 he)
   -- for a retraction `φ` of the section `s` of `e`, the functional `c ∘ φ` pairs with `e` to `c`
   intro c
   refine ⟨(totalSpaceDualHomEquiv E _).symm (retraction (totalSpaceHomEquiv E _ e) ≫

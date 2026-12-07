@@ -11,7 +11,9 @@ public import TauCeti.AlgebraicGeometry.Modules.Tilde.Dual
 public import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
 import TauCeti.AlgebraicGeometry.Modules.Localization
+import TauCeti.AlgebraicGeometry.VectorBundle.Free.Basic
 import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
+import TauCeti.CategoryTheory.IrreducibleMorphism
 
 /-!
 # Finite locally free sheaves on an affine scheme
@@ -37,7 +39,9 @@ and its rank at the closed point is the rank of `M~` at `p`.
 
 A finite locally free sheaf whose global sections have a basis is free on the same index type. Over
 a local ring every finitely generated projective module is free, so a finite locally free sheaf on
-the spectrum of a local ring is free, on as many generators as its rank.
+the spectrum of a local ring is free, on as many generators as its rank. Hence, over a local ring,
+a nonzero morphism into a finite locally free sheaf has a nonzero composite with a linear
+functional, and over a field a nonzero global section of it is a split monomorphism.
 
 ## Main declarations
 
@@ -64,7 +68,11 @@ the spectrum of a local ring is free, on as many generators as its rank.
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.tildePiIsoFree`: the sheaf `(R^d)~` on
   `Spec R` is the free sheaf on `d` generators;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.isoFreeOfIsLocalRing`: over a local ring, a
-  finite locally free sheaf of rank `n` on `Spec R` is free on `n` generators.
+  finite locally free sheaf of rank `n` on `Spec R` is free on `n` generators;
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.exists_comp_ne_zero_of_isLocalRing` and
+  `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.isSplitMono_of_ne_zero_of_field`: over a
+  local ring a nonzero morphism into a finite locally free sheaf is detected by a functional, and
+  over a field a nonzero section of it splits.
 
 ## References
 
@@ -75,7 +83,7 @@ the spectrum of a local ring is free, on as many generators as its rank.
 
 public section
 
-open CategoryTheory
+open CategoryTheory MonoidalCategory
 
 namespace TauCeti
 
@@ -316,7 +324,30 @@ lemma isoFreeOfIsLocalRing_def (E : FiniteLocallyFreeSheaf (Spec R)) {n : ℕ}
       ((finrank_moduleSpecΓ E _).trans hn)).reindex Equiv.ulift.symm) :=
   (rfl)
 
+/-- **Nonzero morphisms into a vector bundle over a local ring are detected by functionals.** Over
+the spectrum of a local ring, a nonzero morphism `f : M ⟶ E` into a finite locally free sheaf has
+a nonzero composite with some linear functional `E ⟶ 𝒪`, since `E` is free. -/
+lemma exists_comp_ne_zero_of_isLocalRing (E : FiniteLocallyFreeSheaf (Spec R))
+    {M : (Spec R).Modules} {f : M ⟶ E.obj} (hf : f ≠ 0) :
+    ∃ φ : E.obj ⟶ 𝟙_ (Spec R).Modules, f ≫ φ ≠ 0 := by
+  let i := (ObjectProperty.ι _).mapIso (isoFreeOfIsLocalRing E rfl)
+  obtain ⟨j, hj⟩ := exists_comp_freeBicone_π_ne_zero (f := f ≫ i.hom)
+    fun h ↦ hf ((Preadditive.IsIso.comp_right_eq_zero _ _).1 h)
+  exact ⟨i.hom ≫ (freeBicone _ _).π j, fun h ↦ hj ((Category.assoc _ _ _).trans h)⟩
+
 end FiniteLocallyFreeSheaf
+
+/-- **Nonzero sections of a vector bundle over a field split.** Over the spectrum of a field, a
+nonzero global section `s : 𝒪 ⟶ E` of a finite locally free sheaf is a split monomorphism, since
+`E` is free. -/
+lemma FiniteLocallyFreeSheaf.isSplitMono_of_ne_zero_of_field {K : Type u} [Field K]
+    (E : FiniteLocallyFreeSheaf (Spec (.of K))) {s : 𝟙_ (Spec (.of K)).Modules ⟶ E.obj}
+    (hs : s ≠ 0) : IsSplitMono s := by
+  let i := (ObjectProperty.ι _).mapIso (isoFreeOfIsLocalRing E rfl)
+  have := isSplitMono_of_ne_zero_of_isField
+    ((Scheme.ΓSpecIso _).commRingCatIsoToRingEquiv.toMulEquiv.isField (Field.toIsField K))
+    (s := s ≫ i.hom) fun h ↦ hs ((Preadditive.IsIso.comp_right_eq_zero _ _).1 h)
+  exact isSplitMono_of_isSplitMono_comp s i.hom
 
 end
 

@@ -44,7 +44,8 @@ of `𝒪_T`-modules is additive in each variable.
 * `TauCeti.AlgebraicGeometry.totalSpaceHomAddEquiv`: its group of `T`-points is the group of
   sections of `q^* E`;
 * `TauCeti.AlgebraicGeometry.totalSpaceHomEquiv_toUnit_comp_zero`,
-  `TauCeti.AlgebraicGeometry.totalSpaceHomEquiv_zero_eq_zero` and
+  `TauCeti.AlgebraicGeometry.totalSpaceHomEquiv_zero_eq_zero`,
+  `TauCeti.AlgebraicGeometry.totalSpaceHomEquiv_eq_zero_iff` and
   `TauCeti.AlgebraicGeometry.totalSpaceHomEquiv_lift_comp_add`: the zero section and fibrewise
   addition in terms of sections;
 * `TauCeti.AlgebraicGeometry.isAddMonHom_totalSpaceScheme_map` and
@@ -148,6 +149,13 @@ lemma totalSpaceHomEquiv_zero_eq_zero :
       (ζ : 𝟙_ (Over X) ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E)) =
       0 := by
   simpa using totalSpaceHomEquiv_toUnit_comp_zero E (𝟙_ (Over X))
+
+/-- **A point of the total space is zero exactly when its section is.** For a scheme `q : T ⟶ X`
+over `X`, a point `t : T ⟶ 𝕍(E)` is the zero point if and only if its section of `q^* E` is zero. -/
+lemma totalSpaceHomEquiv_eq_zero_iff {T : Over X}
+    {t : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E)} :
+    totalSpaceHomEquiv E T t = 0 ↔ t = 0 :=
+  AddEquivClass.map_eq_zero_iff (f := totalSpaceHomAddEquiv E T)
 
 /-- **Fibrewise addition on the total space is addition of sections.** For points
 `t₁ t₂ : T ⟶ 𝕍(E)` over `X`, the point `T ⟶ 𝕍(E) ×_X 𝕍(E) ⟶ 𝕍(E)` obtained from the pair
