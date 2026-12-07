@@ -60,8 +60,9 @@ satisfy `r √ρ ≥ 1`.
   ranges vanishing beyond a common height
   (`ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_lt`,
   `ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero`), which stabilize the glued
-  operators with uniformly bounded right inverses
-  (`TauCeti.ConformalBandChart.exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing`).
+  operators with uniformly bounded right inverses (in the namespace `TauCeti.ConformalBandChart`,
+  `exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isFredholm`, from
+  `TauCeti.ConformalBandChart.exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing`).
   So every operator `D'` glued along a long neck is Fredholm with `ind D' = ind D + ind D_N`
   (`TauCeti.ConformalBandChart.exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq`).
   The index is read off as `ind = dim E - dim Λ` from a surjective stabilization by a space `Λ` of
@@ -84,6 +85,9 @@ given asymptotic data follows from one reference computation and the indices of 
   the gluing map of the stabilized kernels along a uniformly bounded right inverse is bijective.
 * `TauCeti.ConformalBandChart.exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective`:
   the same without stabilizers, for operators that are onto.
+* `exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isFredholm`, in the
+  namespace `TauCeti.ConformalBandChart`: Fredholm pieces have stabilizers vanishing far out on
+  the neck, which stabilize the glued operators with uniformly bounded right inverses.
 * `TauCeti.ConformalBandChart.exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq`: an
   operator glued from Fredholm pieces along a long neck is Fredholm, of index `ind D + ind D_N`.
 
@@ -406,6 +410,82 @@ theorem exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective (hρm
 
 variable [CompleteSpace V]
 
+/-- **Gluing Fredholm pieces into the end of a band-chart domain.** Let `Φ` be a conformal band
+chart of a domain `U`, with a far-end transfer `Tr` whose jet coefficient is that of the cutoff `1`
+beyond the height `a`. Let `D` be a first-order operator on `U`, from `W^{1,2}_0(U, V)` to
+`L²(U, W)`, with an essentially bounded coefficient field `M`, and `D_N` a first-order operator on
+the cylinder `ℝ × S¹`, from `W^{1,2}` to `L²`, with an essentially bounded coefficient field `N`,
+whose ends match: read along the chart, the coefficient field of `D` converges to `G(t)` as
+`s → +∞`, and `N(s, t)` converges to `G(t)` as `s → -∞`, uniformly in `t`. Suppose that `D` and
+`D_N` are Fredholm.
+
+Then there are finite-dimensional stabilizers `S₁` and `S₂`, topological complements of the ranges
+of `D` and `D_N`, and a height `T`, such that the sections of `S₁` vanish where the height
+`(Φ.bandCoord z).1` exceeds `T`, those of `S₂` vanish for `s < -T`, and the stabilized operators
+`(ξ, σ) ↦ D ξ + σ` and `(ξ, σ) ↦ D_N ξ + σ` have bounded linear right inverses `Q₁` and `Q₂`. With
+these stabilizers, for every bound `B` there are `δ > 0`, `R₀` and `C` such that for every
+`R ≥ R₀` and every first-order operator `D'` on `U` whose coefficient field `M'` is bounded by `B`,
+is within `δ` of `M` where the height is below `R`, and, read along the chart, is within `δ` of the
+translate `N(s - 2R, t)` where `s ≥ R`, almost everywhere, the stabilized operator
+`(ξ, σ₁, σ₂) ↦ D' ξ + j_R (σ₁, σ₂)` with the glued stabilizer
+(`TauCeti.ConformalBandChart.endGluedStabilizer`) has a bounded linear right inverse of norm at
+most `C`. -/
+theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isFredholm
+    (hTr : ∀ x, (Tr x : Lp (V × V × V) 2 (volume.restrict U)) =
+      Φ.transfer ρ β (x : Lp (V × V × V) 2 stripMeasure))
+    (hβN : MemLp (Φ.transferCoeff (V := V) ρ β) ∞ stripMeasure)
+    (hτ : ∀ ζ, ‖Φ.transferCoeff (V := V) ρ β ζ‖ ≤ τ)
+    (hβ1 : ∀ ζ : ℝ × ℝ, a ≤ ζ.1 →
+      Φ.transferCoeff (V := V) ρ β ζ = Φ.transferCoeff ρ (fun _ ↦ 1) ζ)
+    {M : ℝ × ℝ → V × V × V →L[ℝ] W} (hM : MemLp M ∞ (volume.restrict U))
+    {N : ℝ × ℝ → V × V × V →L[ℝ] W} (hN : MemLp N ∞ stripMeasure)
+    {G : ℝ → V × V × V →L[ℝ] W}
+    (hMG : TendstoUniformlyOn (fun s t ↦ (M (Φ.chart (s, t))).comp
+      (Φ.transferCoeff ρ (fun _ ↦ 1) (s, t))) G atTop (Icc 0 1))
+    (hNG : TendstoUniformlyOn (Function.curry N) G atBot (Icc 0 1))
+    (hD : ((jetOperator 2 (volume.restrict U) M).comp
+      (ConformalSobolev.H1 V U ρ).subtypeL).IsFredholm)
+    (hDN : ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).IsFredholm) :
+    ∃ (S₁ : Submodule ℝ (Lp W 2 (volume.restrict U))) (S₂ : Submodule ℝ (Lp W 2 stripMeasure)),
+      S₁.IsTopCompl ((jetOperator 2 (volume.restrict U) M).comp
+        (ConformalSobolev.H1 V U ρ).subtypeL).range ∧
+      S₂.IsTopCompl ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).range ∧
+      FiniteDimensional ℝ S₁ ∧ FiniteDimensional ℝ S₂ ∧
+      ∃ T : ℝ, (∀ σ, ∀ᵐ z ∂(volume.restrict U), T < (Φ.bandCoord z).1 → S₁.subtypeL σ z = 0) ∧
+        (∀ σ, ∀ᵐ ζ ∂stripMeasure, ζ.1 < -T → S₂.subtypeL σ ζ = 0) ∧
+      ∃ (Q₁ : Lp W 2 (volume.restrict U) →L[ℝ] ConformalSobolev.H1 V U ρ × S₁)
+        (Q₂ : Lp W 2 stripMeasure →L[ℝ] CylinderSobolev.H1 V × S₂),
+        (((jetOperator 2 (volume.restrict U) M).comp
+          (ConformalSobolev.H1 V U ρ).subtypeL).coprod S₁.subtypeL).comp Q₁ =
+            ContinuousLinearMap.id ℝ _ ∧
+        (((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).coprod
+          S₂.subtypeL).comp Q₂ = ContinuousLinearMap.id ℝ _ ∧
+        ∀ B : ℝ, ∃ δ > 0, ∃ R₀ C : ℝ, ∀ R ≥ R₀, ∀ M' : ℝ × ℝ → V × V × V →L[ℝ] W,
+          MemLp M' ∞ (volume.restrict U) →
+          (∀ᵐ z ∂(volume.restrict U), ‖M' z‖ ≤ B) →
+          (∀ᵐ z ∂(volume.restrict U), (Φ.bandCoord z).1 < R → ‖M' z - M z‖ ≤ δ) →
+          (∀ᵐ ζ ∂stripMeasure, R ≤ ζ.1 →
+            ‖(M' (Φ.chart ζ)).comp (Φ.transferCoeff ρ (fun _ ↦ 1) ζ) -
+              N (ζ.1 - 2 * R, ζ.2)‖ ≤ δ) →
+          ∃ Q : Lp W 2 (volume.restrict U) →L[ℝ] ConformalSobolev.H1 V U ρ × (S₁ × S₂),
+            (((jetOperator 2 (volume.restrict U) M').comp
+              (ConformalSobolev.H1 V U ρ).subtypeL).coprod
+                (Φ.endGluedStabilizer S₁.subtypeL S₂.subtypeL R)).comp Q =
+              ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C := by
+  -- Stabilizers complementing the ranges, vanishing beyond a common height on `U` and for `s`
+  -- below a common height on the cylinder.
+  obtain ⟨S₁, hc₁, hS₁, ⟨T₁, hT₁⟩, Q₁, hQ₁⟩ :=
+    hD.exists_isTopCompl_forall_ae_eq_zero_of_lt Φ.measurable_bandCoord.fst ENNReal.ofNat_ne_top
+  obtain ⟨S₂, hc₂, hS₂, ⟨T₂, hT₂⟩, Q₂, hQ₂⟩ :=
+    hDN.exists_isTopCompl_forall_ae_eq_zero ENNReal.ofNat_ne_top
+  have hι₁ (σ : S₁) : ∀ᵐ z ∂(volume.restrict U),
+      max T₁ T₂ < (Φ.bandCoord z).1 → S₁.subtypeL σ z = 0 := by
+    filter_upwards [hT₁ σ σ.property] with z hz hlt using hz ((le_max_left T₁ T₂).trans_lt hlt)
+  have hι₂ := ae_subtypeL_eq_zero_of_lt_neg hT₂ (le_max_right T₁ T₂)
+  exact ⟨S₁, S₂, hc₁, hc₂, hS₁, hS₂, max T₁ T₂, hι₁, hι₂, Q₁, Q₂, hQ₁, hQ₂,
+    Φ.exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing hTr hβN hτ hβ1 hM hN hMG
+      hNG hι₂ hQ₁ hQ₂⟩
+
 /-- **Index additivity for a cylinder glued into the end of a band-chart domain.** Let `Φ` be a
 conformal band chart of a domain `U`, with a far-end transfer `Tr` whose jet coefficient is that of
 the cutoff `1` beyond the height `a`, where the conformal scale `r` of the chart and the weight `ρ`
@@ -451,25 +531,16 @@ theorem exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq (hρm : M
       ((jetOperator 2 (volume.restrict U) M').comp (ConformalSobolev.H1 V U ρ).subtypeL).index =
         ((jetOperator 2 (volume.restrict U) M).comp (ConformalSobolev.H1 V U ρ).subtypeL).index +
         ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).index := by
-  -- Stabilizers complementing the ranges, vanishing beyond a common height on `U` and for `s`
-  -- below a common height on the cylinder.
-  obtain ⟨S₁, -, hS₁, ⟨T₁, hT₁⟩, Q₁, hQ₁⟩ :=
-    hD.exists_isTopCompl_forall_ae_eq_zero_of_lt Φ.measurable_bandCoord.fst ENNReal.ofNat_ne_top
-  obtain ⟨S₂, -, hS₂, ⟨T₂, hT₂⟩, Q₂, hQ₂⟩ :=
-    hDN.exists_isTopCompl_forall_ae_eq_zero ENNReal.ofNat_ne_top
-  have hι₁ (σ : S₁) : ∀ᵐ z ∂(volume.restrict U),
-      max T₁ T₂ < (Φ.bandCoord z).1 → S₁.subtypeL σ z = 0 := by
-    filter_upwards [hT₁ σ σ.property] with z hz hlt using hz ((le_max_left T₁ T₂).trans_lt hlt)
-  have hι₂ := ae_subtypeL_eq_zero_of_lt_neg hT₂ (le_max_right T₁ T₂)
+  obtain ⟨S₁, S₂, -, -, hS₁, hS₂, T, hι₁, hι₂, Q₁, Q₂, hQ₁, hQ₂, hglue⟩ :=
+    Φ.exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing_of_isFredholm hTr hβN hτ
+      hβ1 hM hN hMG hNG hD hDN
   have := hD.finite_ker
   have := hDN.finite_ker
   have := (hD.coprod_of_finiteDimensional S₁.subtypeL).finite_ker
   have := (hDN.coprod_of_finiteDimensional S₂.subtypeL).finite_ker
   obtain ⟨δ₁, hδ₁, R₁, hR₁⟩ := Φ.exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq
     hρm hφ hφK hTr hβN hτ hβ1 hρ hM hN hMG hNG hι₁ hι₂ hQ₁ hQ₂ B
-  obtain ⟨δ₂, hδ₂, R₂, _C, hR₂⟩ :=
-    Φ.exists_forall_ge_exists_rightInverse_coprod_jetOperator_endGluing hTr hβN hτ hβ1 hM hN hMG
-      hNG hι₂ hQ₁ hQ₂ B
+  obtain ⟨δ₂, hδ₂, R₂, _C, hR₂⟩ := hglue B
   refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, max R₁ R₂, fun R hR M' hM' hMB hcore hend ↦ ?_⟩
   obtain ⟨hfin, hrank⟩ := hR₁ R (le_of_max_le_left hR) M' hM' hMB
     (hcore.mono fun z h hz ↦ (h hz).trans (min_le_left δ₁ δ₂))

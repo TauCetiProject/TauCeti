@@ -159,12 +159,10 @@ theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq (q : Pun
   simpa only [positiveEndBandChart_chart, positiveEndBandChart_bandCoord, endBandCoord_apply] using
     (positiveEndBandChart q).exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq
       measurable_cylindricalWeight (contDiff_positiveEndBandChart_chart q)
-      (fun _ hKS hK ↦ (exists_forall_le_abs_positiveEndBandChart_chart_notMem q hKS hK).imp
-        fun _ hN ζ hζ ↦ hN ζ (hζ.trans (le_abs_self _)))
+      (fun _ ↦ exists_forall_le_fst_positiveEndBandChart_chart_notMem q)
       (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl) (hτ 1 le_rfl)
       (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
-      (fun ζ _ ↦ by linarith [Real.two_le_pi,
-        two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ]) hM hN
+      (fun ζ _ ↦ one_le_scale_mul_sqrt_positiveEndBandChart q ζ) hM hN
       (by simpa only [positiveEndBandChart_chart] using hMG) hNG
       (by simpa only [positiveEndBandChart_bandCoord, endBandCoord_apply] using hι₁) hι₂ hQ₁ hQ₂ B
 
@@ -225,12 +223,10 @@ theorem exists_forall_ge_forall_endGluingKerMap_bijective (q : Puncture)
   simpa only [positiveEndBandChart_chart, positiveEndBandChart_bandCoord, endBandCoord_apply] using
     (positiveEndBandChart q).exists_forall_ge_forall_endGluingKerMap_bijective
       measurable_cylindricalWeight (contDiff_positiveEndBandChart_chart q)
-      (fun _ hKS hK ↦ (exists_forall_le_abs_positiveEndBandChart_chart_notMem q hKS hK).imp
-        fun _ hN ζ hζ ↦ hN ζ (hζ.trans (le_abs_self _)))
+      (fun _ ↦ exists_forall_le_fst_positiveEndBandChart_chart_notMem q)
       (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl) (hτ 1 le_rfl)
       (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
-      (fun ζ _ ↦ by linarith [Real.two_le_pi,
-        two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ]) hM hN
+      (fun ζ _ ↦ one_le_scale_mul_sqrt_positiveEndBandChart q ζ) hM hN
       (by simpa only [positiveEndBandChart_chart] using hMG) hNG
       (by simpa only [positiveEndBandChart_bandCoord, endBandCoord_apply] using hι₁) hι₂ hQ₁ hQ₂ B C
 
@@ -292,12 +288,10 @@ theorem exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective (q : 
   simpa only [positiveEndBandChart_chart, positiveEndBandChart_bandCoord, endBandCoord_apply] using
     (positiveEndBandChart q).exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective
       measurable_cylindricalWeight (contDiff_positiveEndBandChart_chart q)
-      (fun _ hKS hK ↦ (exists_forall_le_abs_positiveEndBandChart_chart_notMem q hKS hK).imp
-        fun _ hN ζ hζ ↦ hN ζ (hζ.trans (le_abs_self _)))
+      (fun _ ↦ exists_forall_le_fst_positiveEndBandChart_chart_notMem q)
       (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl) (hτ 1 le_rfl)
       (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
-      (fun ζ _ ↦ by linarith [Real.two_le_pi,
-        two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ]) hM hN
+      (fun ζ _ ↦ one_le_scale_mul_sqrt_positiveEndBandChart q ζ) hM hN
       (by simpa only [positiveEndBandChart_chart] using hMG) hNG hQ₁ hQ₂ B C
 
 variable [CompleteSpace V]
@@ -348,12 +342,10 @@ theorem exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq (q : Punc
   simpa only [positiveEndBandChart_chart, positiveEndBandChart_bandCoord, endBandCoord_apply] using
     (positiveEndBandChart q).exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq
       measurable_cylindricalWeight (contDiff_positiveEndBandChart_chart q)
-      (fun _ hKS hK ↦ (exists_forall_le_abs_positiveEndBandChart_chart_notMem q hKS hK).imp
-        fun _ hN ζ hζ ↦ hN ζ (hζ.trans (le_abs_self _)))
+      (fun _ ↦ exists_forall_le_fst_positiveEndBandChart_chart_notMem q)
       (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl) (hτ 1 le_rfl)
       (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
-      (fun ζ _ ↦ by linarith [Real.two_le_pi,
-        two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ]) hM hN
+      (fun ζ _ ↦ one_le_scale_mul_sqrt_positiveEndBandChart q ζ) hM hN
       (by simpa only [positiveEndBandChart_chart] using hMG) hNG hD hDN B
 
 end TauCeti.Floer
