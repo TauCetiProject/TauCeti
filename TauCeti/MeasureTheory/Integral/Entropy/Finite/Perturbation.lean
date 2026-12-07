@@ -30,12 +30,6 @@ open scoped Topology ProbabilityTheory
 
 namespace MeasureTheory.Measure
 
-private theorem hasDerivAt_log_add_one_mul_of_eq_one {u v : ℝ → ℝ} {a b t : ℝ}
-    (hu : HasDerivAt u a t) (hv : HasDerivAt v b t) (h : u t = 1) :
-    HasDerivAt (fun s => (Real.log (u s) + 1) * v s) (a * v t + b) t := by
-  simpa only [h, div_one, Real.log_one, zero_add, one_mul] using
-    ((hu.log (by simpa only [h] using one_ne_zero)).add_const 1).fun_mul hv
-
 /-- For a probability measure on a finite state space with measurable singletons, the entropy
 of `(1 + t f)²` divided by `t²` tends to twice the variance of `f` as nonzero `t` tends to zero. -/
 theorem tendsto_entropy_sq_affine_div_sq {S : Type*} [Finite S] [MeasurableSpace S]
@@ -86,13 +80,13 @@ theorem tendsto_entropy_sq_affine_div_sq {S : Type*} [Finite S] [MeasurableSpace
     have hdm : HasDerivAt dm (∑ x, w x * (2 * f x ^ 2)) 0 :=
       HasDerivAt.fun_sum fun x _ ↦ (hdg x).const_mul (w x)
     refine ((HasDerivAt.fun_sum (u := univ) fun x _ =>
-      (hasDerivAt_log_add_one_mul_of_eq_one (hg x 0) (hdg x) (hg0 x)).const_mul (w x)).sub
-        (hasDerivAt_log_add_one_mul_of_eq_one (hm 0) hdm hm0)).congr_deriv ?_
+      ((((hg x 0).log (by simp [hg0])).add_const 1).fun_mul (hdg x)).const_mul (w x)).sub
+        ((((hm 0).log (by simp [hm0])).add_const 1).fun_mul hdm)).congr_deriv ?_
     have hlogSum : ∑ x, w x * ((2 * f x) * (2 * f x) + 2 * f x ^ 2) = 6 * secondMoment := by
       simp only [secondMoment, Finset.mul_sum]
       exact Finset.sum_congr rfl fun x _ => by ring
-    simp only [hdg0, hdm0, hlogSum, sum_scale 2 (fun x => f x ^ 2), hvar]
-    ring
+    simp only [hg0, hm0, div_one, Real.log_one, zero_add, one_mul, hdg0, hdm0, hlogSum,
+      sum_scale 2 (fun x => f x ^ 2), hvar]; ring
   -- The value and first derivative vanish, so the limit is half the second derivative.
   exact hD0.tendsto_div_sq_nhdsNE hD (by simp) (by simp [D, g, hm0, dm])
 
