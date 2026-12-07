@@ -237,8 +237,9 @@ theorem _root_.HasFPowerSeriesAt.eventually_comp_mul_mul_eq_mul_iff
         PowerSeries.coeff n (taylorSeries (F * H) 0) ↔
       q ^ n • (u.coeff n * F 0) = ∑ ij ∈ antidiagonal n, p.coeff ij.1 * u.coeff ij.2 := by
     rw [hL.coeff_taylorSeries, hR.coeff_taylorSeries, hLcoeff, hF.coeff_mul hH hR]
-  have hF₀ : p.coeff 0 = F 0 := by rw [FormalMultilinearSeries.coeff, hF.coeff_zero]
-  have hH₀ : u.coeff 0 = H 0 := by rw [FormalMultilinearSeries.coeff, hH.coeff_zero]
+  -- The scalar coefficient `p.coeff n` is defined as `p n 1`.
+  have hF₀ : p.coeff 0 = F 0 := hF.coeff_zero 1
+  have hH₀ : u.coeff 0 = H 0 := hH.coeff_zero 1
   have hzero :
       (q ^ (0 : ℕ) • (u.coeff 0 * F 0) =
         ∑ ij ∈ antidiagonal 0, p.coeff ij.1 * u.coeff ij.2) ↔ Commute (H 0) (F 0) := by
@@ -278,7 +279,7 @@ theorem _root_.AnalyticAt.eventuallyEq_of_comp_mul_mul_eq_mul
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     rcases n with _ | n
-    · simpa only [FormalMultilinearSeries.coeff, hu.coeff_zero, hv.coeff_zero] using h₀
+    · exact (hu.coeff_zero 1).trans (h₀.trans (hv.coeff_zero 1).symm)
     apply hres (n + 1) (Nat.succ_pos n)
     dsimp only
     rw [hHu n, hGv n]
@@ -308,8 +309,7 @@ theorem _root_.AnalyticAt.exists_comp_mul_mul_eq_mul [CompleteSpace A]
   have hu := (u.hasFPowerSeriesOnBall hrad).hasFPowerSeriesAt
   have hc₀ : u.coeff 0 = 1 :=
     (coeff_mkPiRingSeries c 0).trans (constantReductionCoeff_zero B p.coeff)
-  have hu₀ : u.coeff 0 = u.sum 0 := by rw [FormalMultilinearSeries.coeff, hu.coeff_zero]
-  have hH₀ : u.sum 0 = 1 := hu₀.symm.trans hc₀
+  have hH₀ : u.sum 0 = 1 := (hu.coeff_zero 1).symm.trans hc₀
   refine ⟨u.sum, hu.analyticAt, hH₀, (hp.eventually_comp_mul_mul_eq_mul_iff hu q).mpr
     ⟨hH₀ ▸ Commute.one_left _, ?_⟩,
     hu.analyticAt.continuousAt.eventually (Units.isOpen.mem_nhds (hH₀ ▸ isUnit_one)), ?_⟩
