@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.RieszTransform.RieszProjection
 public import TauCeti.Analysis.PDE.Wave.HalfWave
 public import TauCeti.MeasureTheory.Function.Lp.Translation
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Fourier.LpSpace
 
 /-!
 # The half-wave propagators on the line
@@ -87,9 +88,8 @@ where `P₊` is the Riesz projection onto the positive frequencies and `P₋ f =
 theorem halfWavePropagator_real_apply (t : ℝ) (f : Lp F 2 (volume : Measure ℝ)) :
     halfWavePropagator F t f = volume.translateLp 2 t (rieszProjection F f) +
       volume.translateLp 2 (-t) (f - rieszProjection F f) := by
-  refine (FourierTransform.fourierEquiv ℂ (Lp F 2 (volume : Measure ℝ))).injective ?_
-  simp only [FourierTransform.fourierEquiv_apply, FourierTransform.fourier_add]
-  apply Lp.ext
+  refine Lp.ext_fourier ?_
+  rw [FourierTransform.fourier_add]
   filter_upwards [coeFn_fourier_halfWavePropagator t f,
     Lp.coeFn_add (𝓕 (volume.translateLp 2 t (rieszProjection F f)))
       (𝓕 (volume.translateLp 2 (-t) (f - rieszProjection F f))),
@@ -195,10 +195,8 @@ theorem exists_integrable_fourierMultiplierCLM_ne_zero_and_eLpNorm_halfWavePropa
   -- `T f ≠ 0`, since its Fourier transform `m φ` is nonzero on a set of positive measure.
   have hu0 : u ≠ 0 := by
     intro h
-    have h0 : (fun ξ ↦ m ξ * φ ξ) =ᵐ[volume] 0 := by
-      refine hu.symm.trans ?_
-      rw [h, FourierTransform.fourier_zero]
-      exact Lp.coeFn_zero _ _ _
+    have h0 : (fun ξ ↦ m ξ * φ ξ) =ᵐ[volume] 0 :=
+      hu.symm.trans (Lp.eq_zero_iff_fourier_ae_eq_zero.1 h)
     refine hpos.ne' (measure_mono_null (fun ξ hξ ↦ ?_) (ae_iff.1 h0))
     exact mul_ne_zero hξ.1 ((hφ ξ).2 hξ.2)
   refine ⟨f, ((𝓕⁻ φ).integrable).congr ((𝓕⁻ φ).coeFn_toLp 2).symm, hu0, ?_⟩

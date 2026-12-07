@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert
 public import Mathlib.Algebra.Star.StarProjection
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.Indicator
+import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -148,9 +149,7 @@ theorem rieszProjection_eq_self_iff {f : Lp F 2 (volume : Measure ℝ)} :
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · filter_upwards [h ▸ coeFn_fourier_rieszProjection f] with ξ hξ hξ0
     simpa [hξ0.not_gt] using hξ
-  · refine (FourierTransform.fourierEquiv ℂ (Lp F 2 (volume : Measure ℝ))).injective ?_
-    rw [FourierTransform.fourierEquiv_apply, FourierTransform.fourierEquiv_apply]
-    refine Lp.ext ?_
+  · refine Lp.ext_fourier ?_
     filter_upwards [coeFn_fourier_rieszProjection f, h] with ξ h₁ h₂
     rw [h₁]
     split_ifs with hξ
@@ -162,19 +161,13 @@ theorem rieszProjection_eq_self_iff {f : Lp F 2 (volume : Measure ℝ)} :
 theorem rieszProjection_eq_zero_iff {f : Lp F 2 (volume : Measure ℝ)} :
     rieszProjection F f = 0 ↔
       ∀ᵐ ξ ∂volume, 0 < ξ → (𝓕 f : Lp F 2 (volume : Measure ℝ)) ξ = 0 := by
+  rw [Lp.eq_zero_iff_fourier_ae_eq_zero]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · have h0 : ⇑(𝓕 (rieszProjection F f) : Lp F 2 (volume : Measure ℝ)) =ᵐ[volume] 0 := by
-      rw [h, FourierTransform.fourier_zero]
-      exact Lp.coeFn_zero _ _ _
-    filter_upwards [coeFn_fourier_rieszProjection f, h0] with ξ h₁ h₂ hξ
+  · filter_upwards [coeFn_fourier_rieszProjection f, h] with ξ h₁ h₂ hξ
     rw [h₂, Pi.zero_apply] at h₁
     simpa [hξ, eq_comm] using h₁
-  · refine (FourierTransform.fourierEquiv ℂ (Lp F 2 (volume : Measure ℝ))).injective ?_
-    rw [map_zero, FourierTransform.fourierEquiv_apply]
-    refine Lp.ext ?_
-    filter_upwards [coeFn_fourier_rieszProjection f, h, Lp.coeFn_zero F 2 volume]
-      with ξ h₁ h₂ h₃
-    rw [h₁, h₃, Pi.zero_apply]
+  · filter_upwards [coeFn_fourier_rieszProjection f, h] with ξ h₁ h₂
+    rw [h₁, Pi.zero_apply]
     split_ifs with hξ
     · exact h₂ hξ
     · rfl
