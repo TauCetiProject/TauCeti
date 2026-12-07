@@ -9,6 +9,8 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Pairing
 public import TauCeti.GroupTheory.Perm.Inversion
 public import Mathlib.Algebra.Polynomial.Laurent
 
+import TauCeti.Algebra.FreeAlgebra
+
 /-!
 # Lusztig's form on words, by counting permutations
 
@@ -93,6 +95,24 @@ theorem freePairing_prod_ofFn_prod_ofFn {n : ℕ} (i j : Fin n → I) :
       · simp only [Fin.removeNth_apply] at hπ
         simp [Fin.removeNth_apply, hπ]
     · simp [hp, Ne.symm hp]
+
+/-- Words of different lengths are orthogonal for Lusztig's form. -/
+theorem freePairing_prod_ofFn_prod_ofFn_eq_zero_of_ne_length {m n : ℕ} (hmn : m ≠ n)
+    (i : Fin m → I) (j : Fin n → I) :
+    freePairing χ (List.ofFn fun a ↦ ι R (i a)).prod
+      (List.ofFn fun a ↦ ι R (j a)).prod = 0 := by
+  induction m generalizing n with
+  | zero =>
+    cases n with
+    | zero => exact (hmn rfl).elim
+    | succ n => simp [List.ofFn_succ]
+  | succ m ih =>
+    cases n with
+    | zero => simp [List.ofFn_succ]
+    | succ n =>
+      rw [List.ofFn_succ, List.prod_cons, freePairing_ι_mul_left, freeRemove_prod_ofFn, map_sum]
+      exact sum_eq_zero fun p _ ↦ by
+        rw [map_smul, ih (fun h => hmn (congrArg Nat.succ h)) _ _, smul_zero]
 
 /-- Two words that are not rearrangements of each other are orthogonal for Lusztig's form. -/
 theorem freePairing_prod_ofFn_prod_ofFn_eq_zero {n : ℕ} {i j : Fin n → I}
