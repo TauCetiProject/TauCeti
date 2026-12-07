@@ -74,6 +74,9 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
   and `C³` regularity of the end data and nondegeneracy of the orbits, the end loops of a solution
   along an end read through an affine map converge along the whole end to a single `1`-periodic
   orbit.
+* `contMDiffOn_and_floer_and_setLIntegral_le_realChart_add_mul_positiveEndChart`: an end of a
+  solution, read through an affine map and the positive end chart, solves the Floer equation of
+  the cylindrical end data, with energy at most that of the solution.
 * `contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart`: an end of a
   solution of finite energy, read through an affine map and the positive end chart, is a Floer
   half-cylinder with cylindrical data and energy at most that of the solution.
@@ -348,13 +351,15 @@ theorem exists_mem_periodicSolutions_tendstoUniformly_endChart_inf_of_floer
 /-! ### Convergence along the whole end -/
 
 omit [FiniteDimensional ℝ E] [CompactSpace M] in
-/-- The end of `q` read through an affine map `A(w) = c + a w` and the positive end chart, under the
-hypotheses of `contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart`
-and of `exists_mem_periodicSolutions_tendstoUniformly_realChart_add_mul_endChart_atTop`.
-Beyond `T`, `u ∘ A ∘ φ'_q` is `Cⁿ` and solves the half-cylinder equation for the end Hamiltonian
-`H'_q(t) dt` and the structures `J_q(t)`, and its energy over `(T, ∞) × [0, 1]` is at most the
-energy of `u` over `U`. -/
-private theorem floer_and_setLIntegral_le_realChart_add_mul_positiveEndChart
+/-- **An end read through an affine map solves the half-cylinder equation.** Let `A(w) = c + a w`,
+`a ≠ 0`, let the datum `w ↦ K(A w) ∘ (a ·)` be `H_q(t) dt` beyond `T` on the end of `q`, for a
+period-one Hamiltonian `H_q` differentiable on `M` at every time, and let `A` send the part `s > T`
+of the positive end chart `φ'_q` of `q` into an open set `U`. Let `u` be a `Cⁿ` solution, `n ≥ 1`,
+of the Floer equation for `K` and `J` on `U`, and on the end read through `A` let `J` be a
+structure `J_q(t, x)` beyond `T`. Then `u ∘ A ∘ φ'_q` is `Cⁿ` on `s > T` and solves there the
+Floer equation for the end Hamiltonian `H'_q(t) dt` and the structures `J_q(t)`, and its energy
+over `(T, ∞) × [0, 1]` is at most the energy of `u` over `U`. No bound on that energy is assumed. -/
+theorem contMDiffOn_and_floer_and_setLIntegral_le_realChart_add_mul_positiveEndChart
     {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → M → ℝ} {q : Puncture} {c a : ℂ} (ha : a ≠ 0)
     {T : ℝ}
     (hKH : ∀ w x, T ≤ q.endSign * (q.endCoord w).re →
@@ -459,8 +464,9 @@ private theorem halfCylinder_realChart_add_mul_positiveEndChart [I.Boundaryless]
     endData_realChart_add_mul hω ha hKH (hHs.of_le (by norm_num)) hU hUq hv hJq hJc hfl hE
   -- On the end the reading is `C¹` and solves the half-cylinder equation for `H'_q(t) dt` and
   -- `J_q(t)`, with energy at most that of `v`.
-  obtain ⟨hucomp, hufl, hlin⟩ := floer_and_setLIntegral_le_realChart_add_mul_positiveEndChart ha
-    hKH hH hHd hU hUq le_rfl hv hJq hfl
+  obtain ⟨hucomp, hufl, hlin⟩ :=
+    contMDiffOn_and_floer_and_setLIntegral_le_realChart_add_mul_positiveEndChart ha hKH hH hHd hU
+      hUq le_rfl hv hJq hfl
   -- Its data `H'_q(t) dt` and `J_q(t)` are `C³` in the charts, so by elliptic regularity it is
   -- `C³`.
   refine ⟨hκ, ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv (isOpen_Ioi.prod isOpen_univ)
@@ -586,8 +592,9 @@ theorem contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndCh
         ((u ∘ realChart fun w ↦ c + a * w) ∘ positiveEndChart q) z ≤ E := by
   have hHd (t : ℝ) : MDifferentiable I 𝓘(ℝ) (H q t) :=
     (hHs.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable (by norm_num)
-  obtain ⟨hucomp, hufl, hlin⟩ := floer_and_setLIntegral_le_realChart_add_mul_positiveEndChart ha
-    hKH hH hHd hU hUq hn hu hJq hfl
+  obtain ⟨hucomp, hufl, hlin⟩ :=
+    contMDiffOn_and_floer_and_setLIntegral_le_realChart_add_mul_positiveEndChart ha hKH hH hHd hU
+      hUq hn hu hJq hfl
   -- The density is continuous, since the Hamiltonian vector fields of `0` and of `H'_q(t)` are, and
   -- nonnegative beyond `T`, so the energy bound over `(T, ∞) × (0, 1)` makes it integrable there.
   have hS : IsOpen (Ioi T ×ˢ Ioo (0 : ℝ) 1) := isOpen_Ioi.prod isOpen_Ioo
