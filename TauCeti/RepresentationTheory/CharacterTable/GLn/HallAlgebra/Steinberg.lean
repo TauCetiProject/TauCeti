@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Parabolic.Induction
 
 import TauCeti.Algebra.BigOperators.Fin
-import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Fin.CutBlocks
 
 /-!
