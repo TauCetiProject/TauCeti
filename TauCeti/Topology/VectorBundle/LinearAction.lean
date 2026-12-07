@@ -23,6 +23,12 @@ not preserve any metric. The action is asked to be continuous on total spaces in
 continuous. When `G` is a topological group, inversion is a homeomorphism of `G`, so this is the
 continuity of the action `G × E → E`.
 
+The fibres are only asked to be topological vector spaces, as for a Mathlib `VectorBundle`, so the
+notion applies to bundles whose fibres carry no preferred norm, such as fibrewise tensor products
+(`TauCeti.Topology.VectorBundle.TensorProduct.Basic`). Continuity of the fibre maps in charts
+(`TauCeti.LinearBundleAction.isContinuousBundleMap`) is stated for normed fibres, the setting of
+`TauCeti.IsContinuousBundleMap`.
+
 This is the notion of a `G`-vector bundle in equivariant K-theory. Averaging a metric over a
 compact group acting in this way produces an invariant metric, for which the action becomes
 isometric (`TauCeti.Topology.VectorBundle.Riemannian.HaarAverage`).
@@ -64,9 +70,11 @@ open Bundle Set
 
 namespace TauCeti
 
+section Topological
+
 variable {𝕜 M F : Type*} [NontriviallyNormedField 𝕜]
-  {E : M → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
-  [∀ x, NormedSpace 𝕜 (E x)]
+  {E : M → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, AddCommGroup (E x)]
+  [∀ x, Module 𝕜 (E x)] [∀ x, TopologicalSpace (E x)]
   {G : Type*} [Group G] [TopologicalSpace G] [MulAction G M]
 
 variable (𝕜 F E G) in
@@ -213,6 +221,20 @@ theorem continuousSMul [ContinuousInv G] : ContinuousSMul G M :=
   ⟨(Φ.continuous_inv_smul.comp (continuous_fst.inv.prodMk continuous_snd)).congr fun q ↦ by
     simp⟩
 
+end LinearBundleAction
+
+end Topological
+
+section Normed
+
+variable {𝕜 M F : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace M] [NormedAddCommGroup F]
+  [NormedSpace 𝕜 F] {E : M → Type*} [TopologicalSpace (TotalSpace F E)]
+  [∀ x, NormedAddCommGroup (E x)] [∀ x, NormedSpace 𝕜 (E x)] [FiberBundle F E]
+  [VectorBundle 𝕜 F E] {G : Type*} [Group G] [TopologicalSpace G] [MulAction G M]
+  (Φ : LinearBundleAction 𝕜 F E G)
+
+namespace LinearBundleAction
+
 /-- The fibre maps `Φ g y : E (g⁻¹ • y) → E y` of an element `g` are continuous in charts. -/
 theorem isContinuousBundleMap (g : G) :
     IsContinuousBundleMap 𝕜 F F (g⁻¹ • ·) fun y ↦ (Φ g y : E (g⁻¹ • y) →L[𝕜] E y) := by
@@ -233,5 +255,7 @@ theorem isContinuousBundleMap (g : G) :
   simp [e'.continuousLinearMapAt_apply_of_mem 𝕜 hy.2, e.symmL_apply hy.1]
 
 end LinearBundleAction
+
+end Normed
 
 end TauCeti

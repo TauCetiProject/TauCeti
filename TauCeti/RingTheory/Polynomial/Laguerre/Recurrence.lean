@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Polynomial.Laguerre.Basic
 public import Mathlib.Algebra.Polynomial.Derivative
+import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Data.Nat.Factorial.Field
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
@@ -30,6 +31,12 @@ parameters:
   the Rodrigues formula;
 * `Polynomial.X_mul_derivative_derivative_laguerre` is the Laguerre differential equation, valid
   for arbitrary parameter `α`.
+* `Polynomial.coeff_X_mul_derivative_derivative_add_of_natDegree_le`: the Laguerre differential
+  operator is triangular in the monomial basis.
+* `Polynomial.eq_C_mul_laguerre_of_ode`: over a field of characteristic zero, every polynomial
+  solution of degree at most `n` of the Laguerre equation of index `n` is a multiple of
+  `Lₙ^{(α)}`, for every value of the parameter.
+
 Every identity involving the index `n - 1` is stated at successor indices, since the
 `n`-indexed forms are false at `n = 0` under truncated
 subtraction (for instance `(L₀^{(α)})' = 0`, while `-L₀^{(α+1)} = -1`).
@@ -162,5 +169,53 @@ theorem X_mul_derivative_derivative_laguerre (α : R) (n : ℕ) :
     rw [derivative_laguerre, derivative_neg]
     simp only [nsmul_eq_mul, map_natCast] at h ⊢
     linear_combination -h
+
+/-! ### Uniqueness of the polynomial solutions -/
+
+/-- On a polynomial of natural degree at most `k`, the Laguerre differential operator of index `n`,
+`p ↦ X p'' + (α + 1 - X) p' + n p`, multiplies the coefficient of `X ^ k` by `n - k`. This is the
+triangularity of the operator in the monomial basis; its diagonal entries are the differences
+`n - k` of the eigenvalues. -/
+theorem coeff_X_mul_derivative_derivative_add_of_natDegree_le {S : Type*} [CommRing S] (α : S)
+    (n : ℕ) {p : S[X]} {k : ℕ} (hp : p.natDegree ≤ k) :
+    (X * derivative (derivative p) + (C (α + 1) - X) * derivative p + C (n : S) * p).coeff k =
+      ((n : S) - k) * p.coeff k := by
+  have h : p.coeff (k + 1) = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
+  simp only [sub_mul, coeff_add, coeff_sub, coeff_X_mul_derivative, coeff_C_mul,
+    coeff_derivative, h, zero_mul, mul_zero, zero_add]
+  ring
+
+variable {K : Type*} [Field K] [CharZero K]
+
+/-- **Uniqueness of the polynomial solutions of the Laguerre differential equation**: over a field
+of characteristic zero, a polynomial of degree at most `n` solving the Laguerre equation of index
+`n` is `(p.coeff n / (Lₙ^{(α)}).coeff n) Lₙ^{(α)}`. No hypothesis on the parameter is needed,
+because the eigenvalues `k` of the operator are distinct. -/
+theorem eq_C_mul_laguerre_of_ode {α : K} {n : ℕ} {p : K[X]} (hp : p.natDegree ≤ n)
+    (hode : X * derivative (derivative p) + (C (α + 1) - X) * derivative p + C (n : K) * p = 0) :
+    p = C (p.coeff n / (laguerre α n).coeff n) * laguerre α n := by
+  have hL0 : (laguerre α n).coeff n ≠ 0 := coeff_laguerre_self_ne_zero α n
+  -- The difference `q` solves the same equation and has no coefficient of `X ^ n`.
+  set c := p.coeff n / (laguerre α n).coeff n
+  rw [← sub_eq_zero]
+  set q := p - C c * laguerre α n with hq
+  have hqn : q.natDegree ≤ n := (natDegree_sub_le_of_le hp
+    ((natDegree_C_mul_le _ _).trans (natDegree_laguerre_le α n))).trans (max_self n).le
+  have hqc : q.coeff n = 0 := by
+    simp only [hq, coeff_sub, coeff_C_mul, c, div_mul_cancel₀ _ hL0, sub_self]
+  have hqode : X * derivative (derivative q) + (C (α + 1) - X) * derivative q +
+      C (n : K) * q = 0 := by
+    simp only [hq, derivative_sub, derivative_C_mul]
+    linear_combination hode - C c * X_mul_derivative_derivative_laguerre α n
+  -- A nonzero `q` would have degree `k < n`, where the operator acts on the leading coefficient
+  -- by the nonzero factor `n - k`.
+  by_contra hq0
+  have hk : q.natDegree < n := lt_of_le_of_ne hqn fun h ↦
+    leadingCoeff_ne_zero.mpr hq0 (by rw [leadingCoeff, h, hqc])
+  have hcoeff := congrArg (fun r : K[X] ↦ r.coeff q.natDegree) hqode
+  simp only [coeff_X_mul_derivative_derivative_add_of_natDegree_le α n le_rfl, coeff_zero,
+    coeff_natDegree] at hcoeff
+  exact mul_ne_zero (sub_ne_zero.mpr (by exact_mod_cast hk.ne'))
+    (leadingCoeff_ne_zero.mpr hq0) hcoeff
 
 end Polynomial

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.NumberField.UnitaryCongruence
-import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!
 # Unitary matrices over a CM field congruent to one modulo a large ideal
@@ -27,8 +27,6 @@ trace `tr (γ - 1) = -2` lies in `I` and `N(I) = 4 = (2 · 1)²`.
 
 ## Main results
 
-* `NumberField.IsCMField.map_mem_unitaryGroup`: a matrix with `γᴴ γ = 1` is unitary at every
-  complex embedding.
 * `NumberField.IsCMField.eq_one_of_trace_sub_one_mem`,
   `NumberField.IsCMField.eq_one_of_conj_sub_one_mem_completedIdeal`: `γ = 1` when `tr (γ - 1)`
   lies in `I`, or when `x⁻¹ γ x ≡ 1` modulo `IÔ`.
@@ -53,13 +51,6 @@ namespace NumberField.IsCMField
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {n : Type*} [Fintype n]
   [DecidableEq n]
-
-/-- Over a CM field `E`, a matrix `γ` with `γᴴ γ = 1` is unitary at every complex embedding,
-since complex embeddings commute with complex conjugation. -/
-theorem map_mem_unitaryGroup {γ : Matrix n n E} (hγ : γᴴ * γ = 1) (φ : E →+* ℂ) :
-    γ.map φ ∈ unitaryGroup n ℂ :=
-  map_mem_unitary φ (fun x ↦ complexEmbedding_complexConj E φ x)
-    (mem_unitaryGroup_iff'.mpr hγ)
 
 /-- **A unitary matrix congruent to one modulo a large ideal is one.** Over a CM field `E`, let
 `γ` be a square matrix of size `n` with `γᴴ γ = 1`. If `tr (γ - 1)` is an element `t` of an
