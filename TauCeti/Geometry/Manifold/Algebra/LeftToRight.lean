@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Geometry.Manifold.Algebra.SMul
+public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Topology.Algebra.MulAction.LeftToRight
 
 /-!
@@ -34,6 +35,8 @@ When a group `G` acts on `M` by `C^n` maps (`ContMDiffConstSMul`), the converted
   is `mfderiv I' I' (equiv G M).symm (equiv G M x)`.
 * `TauCeti.LeftToRightAction.mfderiv_equiv_apply`,
   `TauCeti.LeftToRightAction.mfderiv_equiv_symm_apply`: both differentials are the identity.
+* `TauCeti.LeftToRightAction.mvfderiv_comp_equiv_symm`: composing a vector-valued function with
+  `(equiv G M).symm` does not change its derivative.
 * `TauCeti.LeftToRightAction.instContMDiffConstSMul`: converting a pointwise `C^n` left action
   yields a pointwise `C^n` right action on `LeftToRightAction G M`.
 * `TauCeti.LeftToRightAction.contMDiff_op_smul`, `TauCeti.LeftToRightAction.contMDiff_orbit`:
@@ -141,6 +144,15 @@ theorem mfderiv_equiv_symm_apply (y : LeftToRightAction G M) (v : TangentSpace I
     mfderiv I' I' (equiv G M).symm y v = v :=
   -- `(equiv G M).symm` is the identity map, and both sides carry the charts of `M`.
   DFunLike.congr_fun (hasMFDerivAt_id (I := I') ((equiv G M).symm y)).mfderiv v
+
+/-- Composing with `(equiv G M).symm` does not change the derivative of a vector-valued function:
+the derivative of `f ∘ (equiv G M).symm` at `y` is that of `f` at `(equiv G M).symm y`. No
+differentiability is needed. -/
+theorem mvfderiv_comp_equiv_symm {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F] (f : M → F)
+    (y : LeftToRightAction G M) :
+    mvfderiv I' (fun y' ↦ f ((equiv G M).symm y')) y = mvfderiv I' f ((equiv G M).symm y) :=
+  -- `(equiv G M).symm` is the identity map, and both sides carry the charts of `M`.
+  rfl
 
 variable [Group G]
 

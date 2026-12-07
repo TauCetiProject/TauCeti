@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Coadjoint.Orbit
-public import TauCeti.Geometry.Lie.FundamentalVectorField.Right
+public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.LeftToRight
 
 /-!
 # The coadjoint orbit as a right space: the opposite sign convention for generators
@@ -42,6 +42,12 @@ generator of the right action (`TauCeti.rightFundamentalVectorField`):
 * the KKS values on generators are unchanged, `ω'(ξ♯, η♯) = ⟨μ', ⁅ξ, η⁆⟩`
   (`Module.Dual.eval₂_rightCoadjointOrbitForm_rightFundamentalVectorField`), because both
   generators change sign.
+
+These are the orbit cases of facts about any form and any (equivariant) moment map of a left
+action carried to `LeftToRightAction G M`, proved in
+`TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.LeftToRight`; for instance
+`TauCeti.SmoothTwoForm.IsMomentMap.isHamiltonianVectorField_rightFundamentalVectorField` is the
+general contraction equation.
 
 In this convention `ξ ↦ ξ♯` is a homomorphism of Lie algebras, `[ξ♯, η♯] = ⁅ξ, η⁆♯`
 (`TauCeti.mlieBracket_rightFundamentalVectorField`), whereas `ξ ↦ ξ_O` is an antihomomorphism.
@@ -107,36 +113,28 @@ theorem eval₂_rightCoadjointOrbitForm
     (v w : TangentSpace
       𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν)) y) :
     SmoothBundleForm.eval₂ ν.rightCoadjointOrbitForm y v w =
-      SmoothBundleForm.eval₂ ν.coadjointOrbitForm ((LeftToRightAction.equiv G _).symm y) v w := by
-  rw [rightCoadjointOrbitForm, SmoothForm.eval₂_mpullback,
-    LeftToRightAction.mfderiv_equiv_symm_apply, LeftToRightAction.mfderiv_equiv_symm_apply]
+      SmoothBundleForm.eval₂ ν.coadjointOrbitForm ((LeftToRightAction.equiv G _).symm y) v w :=
+  LeftToRightAction.eval₂_mpullback_equiv_symm _ y v w
 
 /-- **The identity comparison preserves the KKS form**: pulled back along
 `LeftToRightAction.equiv`, the form `ω'` is `ω`. -/
 @[simp]
 theorem mpullback_equiv_rightCoadjointOrbitForm :
     SmoothForm.mpullback (LeftToRightAction.equiv G _) LeftToRightAction.contMDiff_equiv
-        ν.rightCoadjointOrbitForm = ν.coadjointOrbitForm := by
-  refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
-  rw [SmoothForm.eval₂_mpullback, LeftToRightAction.mfderiv_equiv_apply,
-    LeftToRightAction.mfderiv_equiv_apply]
-  -- `(equiv G _).symm (equiv G _ x)` is `x` by definition, as `equiv G _` is the identity.
-  exact ν.eval₂_rightCoadjointOrbitForm _ v w
+        ν.rightCoadjointOrbitForm = ν.coadjointOrbitForm :=
+  LeftToRightAction.mpullback_equiv_mpullback_equiv_symm _
 
 /-- The KKS form on the right space is symplectic. -/
-theorem isSymplectic_rightCoadjointOrbitForm : ν.rightCoadjointOrbitForm.IsSymplectic := by
-  have hf : IsLocalDiffeomorph
-      𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
-      𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν)) ∞
-      (LeftToRightAction.equiv G (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν)).symm := by
-    simpa using (LeftToRightAction.diffeomorph _ ∞ G _).symm.isLocalDiffeomorph
-  exact (hf.isSymplectic_mpullback_iff (LeftToRightAction.equiv G _).symm.surjective).2
-    ν.isSymplectic_coadjointOrbitForm
+theorem isSymplectic_rightCoadjointOrbitForm : ν.rightCoadjointOrbitForm.IsSymplectic :=
+  LeftToRightAction.isSymplectic_mpullback_equiv_symm_iff.2 ν.isSymplectic_coadjointOrbitForm
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- **The orbit map is equivariant for the right actions**: for the right action
 `y · g = g⁻¹ • y` on the orbit, `μ'(y · g) = μ'(y) ∘ Ad_g`, the right coadjoint action
-`ν · g = ν ∘ Ad_g` of the literature convention. -/
+`ν · g = ν ∘ Ad_g` of the literature convention. This is
+`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.apply_equiv_symm_op_smul_apply` for the orbit map,
+proved here from the equivariance of the orbit map alone, without the hypotheses on `E` and `I`
+which make it a moment map. -/
 theorem orbitMap_equiv_symm_op_smul_apply (g : G)
     (y : LeftToRightAction G (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν))
     (η : GroupLieAlgebra I G) :
@@ -159,18 +157,9 @@ theorem mvfderiv_orbitMap_equiv_symm_apply_rightFundamentalVectorField
           𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
           ξ y) =
       (coadjointRepresentation ℝ I G).orbitMap ν ((LeftToRightAction.equiv G _).symm y)
-        ⁅ξ, η⁆ := by
-  have hμ := ν.isEquivariantMomentMap_coadjointOrbitForm.mdifferentiableAt η
-    ((LeftToRightAction.equiv G _).symm y)
-  rw [show (fun y' ↦ (coadjointRepresentation ℝ I G).orbitMap ν
-      ((LeftToRightAction.equiv G _).symm y') η) =
-      (fun x' ↦ (coadjointRepresentation ℝ I G).orbitMap ν x' η) ∘
-        (LeftToRightAction.equiv G _).symm from rfl,
-    mvfderiv_comp_apply _ hμ
-      ((LeftToRightAction.contMDiff_equiv_symm (n := 1)).mdifferentiableAt one_ne_zero),
-    LeftToRightAction.mfderiv_equiv_symm_apply,
-    LeftToRightAction.rightFundamentalVectorField_apply_eq_neg, map_neg,
-    mvfderiv_orbitMap_coadjointRepresentation_apply_fundamentalVectorField, ← map_neg, lie_skew]
+        ⁅ξ, η⁆ :=
+  ν.isEquivariantMomentMap_coadjointOrbitForm.mvfderiv_apply_equiv_symm_rightFundamentalVectorField
+    y ξ η
 
 /-- **The contraction equation in the right-action convention.** With the KKS form and the orbit
 map both unchanged, the generator `ξ♯` of the right action is the Hamiltonian vector field of
@@ -181,29 +170,9 @@ theorem isHamiltonianVectorField_rightCoadjointOrbitForm_rightFundamentalVectorF
       (fun y ↦ -(coadjointRepresentation ℝ I G).orbitMap ν
         ((LeftToRightAction.equiv G _).symm y) ξ)
       (rightFundamentalVectorField
-        𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν)) ξ) := by
-  refine SmoothTwoForm.isHamiltonianVectorField_iff.2 fun y v ↦ ?_
-  have hμ := ν.isEquivariantMomentMap_coadjointOrbitForm.mdifferentiableAt ξ
-    ((LeftToRightAction.equiv G _).symm y)
-  rw [show (fun y' ↦ -(coadjointRepresentation ℝ I G).orbitMap ν
-      ((LeftToRightAction.equiv G _).symm y') ξ) =
-      -((fun x' ↦ (coadjointRepresentation ℝ I G).orbitMap ν x' ξ) ∘
-        (LeftToRightAction.equiv G _).symm) from rfl,
-    mvfderiv_neg, neg_apply,
-    mvfderiv_comp_apply _ hμ
-      ((LeftToRightAction.contMDiff_equiv_symm (n := 1)).mdifferentiableAt one_ne_zero),
-    LeftToRightAction.mfderiv_equiv_symm_apply, eval₂_rightCoadjointOrbitForm,
-    LeftToRightAction.rightFundamentalVectorField_apply_eq_neg]
-  have hω (x : G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν)
-      (w : TangentSpace
-        𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν)) x) :
-      SmoothBundleForm.eval₂ ν.coadjointOrbitForm x (fundamentalVectorField _ ξ x) w =
-        mvfderiv _ (fun x' ↦ (coadjointRepresentation ℝ I G).orbitMap ν x' ξ) x w := by
-    simpa only [InfinitesimalAction.fundamental_apply] using
-      ν.isEquivariantMomentMap_coadjointOrbitForm.eval₂_apply ξ x w
-  -- `v` is a tangent vector at `y`, which is `(equiv G _).symm y` by definition.
-  exact (SmoothBundleForm.eval₂_neg_left _ _ _ _).trans
-    (congrArg Neg.neg (hω ((LeftToRightAction.equiv G _).symm y) v))
+        𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν)) ξ) :=
+  ν.isEquivariantMomentMap_coadjointOrbitForm.toIsMomentMap
+    |>.isHamiltonianVectorField_rightFundamentalVectorField ξ
 
 /-- **The KKS values on generators are convention independent.** The form `ω'` pairs the
 generators `ξ♯` and `η♯` of the right action to `⟨μ', ⁅ξ, η⁆⟩`, as `ω` pairs `ξ_O` and `η_O`. -/
@@ -216,10 +185,8 @@ theorem eval₂_rightCoadjointOrbitForm_rightFundamentalVectorField
         (rightFundamentalVectorField
           𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν)) η y) =
       (coadjointRepresentation ℝ I G).orbitMap ν ((LeftToRightAction.equiv G _).symm y)
-        ⁅ξ, η⁆ := by
-  rw [eval₂_rightCoadjointOrbitForm, LeftToRightAction.rightFundamentalVectorField_apply_eq_neg,
-    LeftToRightAction.rightFundamentalVectorField_apply_eq_neg, SmoothBundleForm.eval₂_neg_left,
-    SmoothBundleForm.eval₂_neg_right, neg_neg,
-    eval₂_coadjointOrbitForm_fundamentalVectorField]
+        ⁅ξ, η⁆ :=
+  ν.isEquivariantMomentMap_coadjointOrbitForm.eval₂_mpullback_equiv_symm_rightFundamentalVectorField
+    y ξ η
 
 end Module.Dual
