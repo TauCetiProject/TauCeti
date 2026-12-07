@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.MFDeriv.Basic
 public import Mathlib.Dynamics.FixedPoints.Defs
 public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.LinearAlgebra.Determinant
+public import Mathlib.Topology.Algebra.Module.Determinant
 public import TauCeti.Geometry.Manifold.MFDeriv.Basic
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.DetSign
@@ -872,6 +873,13 @@ theorem _root_.HasMFDerivAt.fixedPointDet_eq {D : E →L[𝕜] E} (hD : HasMFDer
   rw [fixedPointDet_def, hD.mfderiv]
   -- The two sides differ only in reading the tangent spaces at `x` and `f x` as `E`.
   rfl
+
+/-- If `f` has differential `D` at `x`, then `fixedPointDet I f x` is the determinant
+`ContinuousLinearMap.det (1 - D)` of the continuous endomorphism `1 - D`. -/
+theorem _root_.HasMFDerivAt.fixedPointDet_eq_det_one_sub {D : E →L[𝕜] E}
+    (hD : HasMFDerivAt I I f x D) : fixedPointDet I f x = (1 - D).det := by
+  rw [hD.fixedPointDet_eq, ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_sub,
+    ContinuousLinearMap.toLinearMap_one, Module.End.one_eq_id]
 
 /-- Where `f` is not differentiable its differential is zero, so `fixedPointDet I f x = 1`. -/
 theorem fixedPointDet_eq_one_of_not_mdifferentiableAt (hf : ¬MDifferentiableAt I I f x) :
