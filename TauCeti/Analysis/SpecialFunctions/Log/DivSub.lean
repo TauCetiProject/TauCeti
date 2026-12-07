@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
+import TauCeti.Topology.Algebra.Order.Field
+
 /-!
 # A lower bound for the logarithm of a ratio of differences
 
@@ -43,8 +45,7 @@ theorem tendsto_log_div_sub_nhdsGT_atTop {a b : ℝ} (hab : a < b) :
   simp_rw [div_eq_mul_inv]
   refine Tendsto.pos_mul_atTop (sub_pos.2 hab)
     (tendsto_nhdsWithin_of_tendsto_nhds ((continuous_sub_right a).tendsto b))
-    (tendsto_inv_nhdsGT_zero.comp (tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩))
-  · simpa using tendsto_nhdsWithin_of_tendsto_nhds ((continuous_sub_right b).tendsto b)
-  · exact eventually_nhdsWithin_of_forall fun x hx ↦ sub_pos.2 hx
+    (by simpa only [pow_one] using
+      (TauCeti.tendsto_inv_pow_sub_nhdsGT_iff (a := b) (k := 1)).2 one_ne_zero)
 
 end Real
