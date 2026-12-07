@@ -67,7 +67,7 @@ theorem IsGradedCoderivation.comp_self (hb : IsGradedCoderivation G q b)
     rw [isGradedCoderivation_iff.1 hb, LinearMap.add_comp]
   rw [isGradedCoderivation_iff, InternalGrading.koszulTwist_zero, map_id, LinearMap.rTensor_id,
     LinearMap.comp_id, ← LinearMap.add_comp,
-    ← LinearMap.rTensor_add_lTensor_comp_rTensor_comp_self b _ b hτ hodd]
+    ← LinearMap.rTensor_add_lTensor_comp_rTensor_comp_self_of_comp_self_eq_id b _ b hτ hodd]
   rw [← LinearMap.comp_assoc, hP, LinearMap.comp_assoc, hP, LinearMap.comp_assoc]
 
 /-- **An odd graded coderivation squares to zero exactly when the letter component of its square

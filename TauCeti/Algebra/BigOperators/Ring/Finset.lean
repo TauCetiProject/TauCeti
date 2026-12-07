@@ -55,6 +55,11 @@ over all triples, `(#s₀ * #s₁ * #s₂) * (p * q * r)`, as a sum of three one
 `Finset.sum_sum_mul_eq_neg_sum_mul_sum_of_antisymm` transposes a weighted double sum of an
 antisymmetric kernel, expressing it as the negative pairing of its row sums with the weight.
 
+## Factors annihilated by a multiplier
+
+`Finset.mul_prod_add_eq_of_mul_eq_zero`: if `a * e = 0`, then
+`a * ∏ l ∈ s, (g l + e) = a * ∏ l ∈ s, g l`.
+
 ## Products of `±1`
 
 `Finset.prod_eq_one_or_neg_one`: a finite product of elements each equal to `1` or `-1` is
@@ -184,6 +189,19 @@ theorem sq_dvd_prod_sub_one_sub_sum_add_card {R ι : Type*} [CommRing R] (s : Fi
     push_cast
     refine ⟨f + c * (r * f + e), ?_⟩
     linear_combination (∏ i ∈ s, u i - 1) * hc + (1 + r * c) * hf + r * c * he
+
+/-- If `a * e = 0`, the factors `g l + e` multiply `a` as the factors `g l` do:
+`a * ∏ l ∈ s, (g l + e) = a * ∏ l ∈ s, g l`. -/
+theorem mul_prod_add_eq_of_mul_eq_zero {ι R : Type*} [CommSemiring R] {a e : R} (g : ι → R)
+    (h : a * e = 0) (s : Finset ι) : a * ∏ l ∈ s, (g l + e) = a * ∏ l ∈ s, g l := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => rfl
+  | insert l s hl ih =>
+    calc a * ∏ l ∈ insert l s, (g l + e) = (g l + e) * (a * ∏ l ∈ s, g l) := by
+          rw [prod_insert hl, mul_left_comm, ih]
+      _ = g l * (a * ∏ l ∈ s, g l) + a * e * ∏ l ∈ s, g l := by ring
+      _ = a * ∏ l ∈ insert l s, g l := by rw [h, zero_mul, add_zero, prod_insert hl, mul_left_comm]
 
 /-- A finite product of elements each equal to `1` or `-1` is equal to `1` or `-1`. -/
 theorem prod_eq_one_or_neg_one {ι M : Type*} [CommMonoid M] [HasDistribNeg M]

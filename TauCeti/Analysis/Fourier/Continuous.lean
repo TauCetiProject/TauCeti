@@ -22,8 +22,9 @@ at every call site.
 
 This file also records the elementary algebraic and `L¹` properties of the Fourier integral of a
 function: it is homogeneous for every function, additive on integrable functions and zero on
-non-integrable ones, it is self-dual for a bounded bilinear pairing of two integrable functions,
-it is bounded from `L¹` to `L^∞` with norm at most one, and `L¹` convergence
+non-integrable ones, it and its inverse commute with continuous linear maps applied to the values
+of an integrable function, it is self-dual for a bounded bilinear pairing of two integrable
+functions, it is bounded from `L¹` to `L^∞` with norm at most one, and `L¹` convergence
 of integrable functions makes their Fourier integrals converge uniformly. For a family of functions
 depending on a real parameter, the inverse Fourier integral can be differentiated in the parameter
 under the integral sign under the usual domination hypothesis.
@@ -40,6 +41,8 @@ under the integral sign under the usual domination hypothesis.
 * `MeasureTheory.Integrable.fourier_add`, `MeasureTheory.Integrable.fourier_sub`: the Fourier
   integral is additive on integrable functions; `MeasureTheory.Integrable.fourierInv_add`: so is
   the inverse Fourier integral.
+* `ContinuousLinearMap.fourier_comp`, `ContinuousLinearMap.fourierInv_comp`: `𝓕 (φ ∘ f) = φ ∘ 𝓕 f`
+  and `𝓕⁻ (φ ∘ f) = φ ∘ 𝓕⁻ f` for a continuous linear map `φ` and integrable `f`.
 * `MeasureTheory.Integrable.fourierChar_smul`: an integrable function times a measurable phase
   `𝐞 (φ ξ)` is integrable.
 * `TauCeti.eLpNorm_fourier_top_le`: `‖𝓕 f‖_∞ ≤ ‖f‖₁`.
@@ -148,6 +151,22 @@ theorem fourierChar_smul {α : Type*} [MeasurableSpace α] {μ : Measure α} {a 
 Fourier integrals. -/
 theorem fourier_sub (hf : Integrable f) (hg : Integrable g) : 𝓕 (f - g) = 𝓕 f - 𝓕 g := by
   rw [sub_eq_add_neg, hf.fourier_add hg.neg, Real.fourier_neg, ← sub_eq_add_neg]
+
+/-- The Fourier integral commutes with a continuous linear map applied to the values of an
+integrable function: the Fourier transform of `x ↦ φ (f x)` is `ξ ↦ φ (𝓕 f ξ)`. -/
+theorem _root_.ContinuousLinearMap.fourier_comp {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℂ F] [CompleteSpace E] [CompleteSpace F] (φ : E →L[ℂ] F) (hf : Integrable f)
+    (ξ : V) : 𝓕 (fun x ↦ φ (f x)) ξ = φ (𝓕 f ξ) := by
+  rw [Real.fourier_eq, Real.fourier_eq,
+    ← φ.integral_comp_comm (hf.fourierChar_smul (by fun_prop))]
+  simp only [Circle.smul_def, map_smul]
+
+/-- The inverse Fourier integral commutes with a continuous linear map applied to the values of
+an integrable function: the inverse Fourier transform of `x ↦ φ (f x)` is `ξ ↦ φ (𝓕⁻ f ξ)`. -/
+theorem _root_.ContinuousLinearMap.fourierInv_comp {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℂ F] [CompleteSpace E] [CompleteSpace F] (φ : E →L[ℂ] F) (hf : Integrable f)
+    (ξ : V) : 𝓕⁻ (fun x ↦ φ (f x)) ξ = φ (𝓕⁻ f ξ) := by
+  rw [Real.fourierInv_eq_fourier_neg, Real.fourierInv_eq_fourier_neg, φ.fourier_comp hf]
 
 /-- If integrable functions `gᵢ` tend to an integrable function `f` in `L¹`, then their Fourier
 integrals tend to `𝓕 f` uniformly, since `‖𝓕 gᵢ - 𝓕 f‖_∞ ≤ ‖gᵢ - f‖₁`. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
+public import Mathlib.NumberTheory.Real.GoldenRatio
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
@@ -31,6 +32,10 @@ exhaust the spectrum.
 - `SimpleGraph.adjMatrix_pathGraph_mulVec_pathSinVec` : the sine vectors are eigenvectors.
 - `SimpleGraph.adjSpectrum_pathGraph` :
   `A(Pₙ)` has spectrum `{2 cos (π (j + 1) / (n + 1)) | j < n}`.
+- `SimpleGraph.largestEigenvalue_pathGraph` : the largest eigenvalue of `Pₙ` is
+  `2 cos (π / (n + 1))`.
+- `SimpleGraph.largestEigenvalue_pathGraph_four` : the largest eigenvalue of `P₄` is the golden
+  ratio.
 
 ## References
 
@@ -136,5 +141,33 @@ theorem adjSpectrum_pathGraph (n : ℕ) :
   intro θ hθ
   obtain ⟨j, hj, rfl⟩ := Multiset.mem_map.1 hθ
   exact hmem (Multiset.mem_range.1 hj)
+
+/-- **The largest eigenvalue of the path** is `2 cos (π / (n + 1))`, the eigenvalue at `j = 1`. -/
+theorem largestEigenvalue_pathGraph (n : ℕ) [Nonempty (Fin n)] :
+    (pathGraph n).largestEigenvalue = 2 * cos (π / (n + 1)) := by
+  have hn : (0 : ℝ) < n + 1 := by positivity
+  have h0 : 0 < n := Fin.pos_iff_nonempty.2 inferInstance
+  refine le_antisymm ?_ ?_
+  · have hmem := (pathGraph n).largestEigenvalue_mem_adjSpectrum
+    rw [adjSpectrum_pathGraph] at hmem
+    obtain ⟨j, hj, hj_eq⟩ := Multiset.mem_map.1 hmem
+    rw [← hj_eq]
+    have hj_lt : j < n := Multiset.mem_range.1 hj
+    have : (1 : ℝ) ≤ (j : ℝ) + 1 := by exact_mod_cast Nat.succ_pos j
+    have hjn : (j : ℝ) + 1 ≤ n + 1 := by exact_mod_cast Nat.succ_le_succ hj_lt.le
+    have hle : π / (n + 1) ≤ π * ((j : ℝ) + 1) / (n + 1) :=
+      div_le_div_of_nonneg_right (by nlinarith [pi_pos]) hn.le
+    have hπ : π * ((j : ℝ) + 1) / (n + 1) ≤ π := by
+      rw [div_le_iff₀ hn]; nlinarith [pi_pos]
+    linarith [cos_le_cos_of_nonneg_of_le_pi (by positivity) hπ hle]
+  · apply le_largestEigenvalue_of_mem_adjSpectrum
+    rw [adjSpectrum_pathGraph]
+    exact Multiset.mem_map.2 ⟨0, Multiset.mem_range.2 h0, by simp⟩
+
+/-- **The largest eigenvalue of `P₄` is the golden ratio**: `2 cos (π / 5) = (1 + √5) / 2`. -/
+theorem largestEigenvalue_pathGraph_four : (pathGraph 4).largestEigenvalue = Real.goldenRatio := by
+  rw [largestEigenvalue_pathGraph, Real.goldenRatio]
+  norm_num [cos_pi_div_five]
+  ring
 
 end SimpleGraph

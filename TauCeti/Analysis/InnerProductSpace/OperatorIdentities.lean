@@ -30,6 +30,13 @@ This module collects operator identities independent of projection-valued measur
 * `ContinuousLinearMap.adjoint_ofReal_smul_comp_ofReal_smul` and
   `ContinuousLinearMap.ofReal_smul_comp_adjoint_ofReal_smul`: if `T† T` (respectively `T T†`)
   is a real scalar `s`, then the same product for `c T` is `c² s`.
+* `ContinuousLinearMap.re_inner_apply_ofReal_smul_add_ofReal_smul_one` and
+  `ContinuousLinearMap.re_inner_ofReal_smul_add_ofReal_smul_one`: for real `c` and `b`,
+  `re ⟪G (c T + b) v, v⟫ = c re ⟪G T v, v⟫ + b re ⟪G v, v⟫`, and for `G = 1`,
+  `re ⟪(c T + b) v, v⟫ = c re ⟪T v, v⟫ + b ‖v‖²`.
+* `ContinuousLinearMap.isSelfAdjoint_of_im_apply_one_eq_zero` and
+  `ContinuousLinearMap.re_inner_apply_self_eq_re_apply_one_mul`: an operator on `ℂ` with real
+  value `T 1` is self-adjoint, and every operator on `ℂ` has `re ⟪T v, v⟫ = re (T 1) ‖v‖²`.
 
 The first two identities and the polarization bound use only linearity, so they are stated
 for linear maps on seminormed inner product spaces; apply them to a continuous linear map `T`
@@ -111,6 +118,24 @@ theorem eq_of_diagonal {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ
   coe_injective <| (ext_inner_map _ _).mp fun x => by
     simpa only [coe_coe, inner_conj_symm] using congrArg (starRingEnd ℂ) (h x)
 
+/-- The real part of the quadratic form of `G (c T + b)` for real scalars `c` and `b`:
+`re ⟪G (c T + b) v, v⟫ = c re ⟪G T v, v⟫ + b re ⟪G v, v⟫`. -/
+theorem re_inner_apply_ofReal_smul_add_ofReal_smul_one {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] (G T : H →L[ℂ] H) (c b : ℝ) (v : H) :
+    RCLike.re ⟪G ((((c : ℂ) • T + (b : ℂ) • (1 : H →L[ℂ] H))) v), v⟫_ℂ =
+      c * RCLike.re ⟪G (T v), v⟫_ℂ + b * RCLike.re ⟪G v, v⟫_ℂ := by
+  simp only [add_apply, smul_apply, one_apply_eq_self, map_add, map_smul, inner_add_left,
+    inner_smul_left, Complex.conj_ofReal, RCLike.re_to_complex, Complex.re_ofReal_mul]
+
+/-- The real part of the quadratic form of `c T + b` for real scalars `c` and `b`:
+`re ⟪(c T + b) v, v⟫ = c re ⟪T v, v⟫ + b ‖v‖²`. -/
+theorem re_inner_ofReal_smul_add_ofReal_smul_one {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] (T : H →L[ℂ] H) (c b : ℝ) (v : H) :
+    RCLike.re ⟪((c : ℂ) • T + (b : ℂ) • (1 : H →L[ℂ] H)) v, v⟫_ℂ =
+      c * RCLike.re ⟪T v, v⟫_ℂ + b * ‖v‖ ^ 2 := by
+  simpa [← inner_self_eq_norm_sq (𝕜 := ℂ)] using
+    re_inner_apply_ofReal_smul_add_ofReal_smul_one 1 T c b v
+
 section RCLike
 
 variable {𝕜 : Type*} [RCLike 𝕜]
@@ -154,5 +179,19 @@ theorem ofReal_smul_comp_adjoint_ofReal_smul {T : E →L[𝕜] F} {s : ℝ}
   simp [adjoint_ofReal_smul, hT, smul_smul, sq, mul_assoc]
 
 end RCLike
+
+/-- An operator `T` on `ℂ` whose value `T 1` is real is self-adjoint. -/
+theorem isSelfAdjoint_of_im_apply_one_eq_zero {T : ℂ →L[ℂ] ℂ} (hT : (T 1).im = 0) :
+    IsSelfAdjoint T :=
+  ext_ring <| by rw [star_eq_adjoint, adjoint_apply_one, Complex.conj_eq_iff_im.2 hT]
+
+/-- The real part of the quadratic form of an operator `T` on `ℂ`, which is multiplication by
+`T 1`: `re ⟪T v, v⟫ = re (T 1) ‖v‖²`. -/
+theorem re_inner_apply_self_eq_re_apply_one_mul (T : ℂ →L[ℂ] ℂ) (v : ℂ) :
+    RCLike.re ⟪T v, v⟫_ℂ = (T 1).re * ‖v‖ ^ 2 := by
+  have hTv : T v = v * T 1 := by simpa using T.map_smul v 1
+  rw [hTv, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
+  simp [RCLike.inner_apply]
+  ring
 
 end ContinuousLinearMap

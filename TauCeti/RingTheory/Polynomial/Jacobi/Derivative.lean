@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
 public import Mathlib.Algebra.Polynomial.Derivative
 import Mathlib.Algebra.BigOperators.NatAntidiagonal
+import Mathlib.Data.Rat.Cast.Lemmas
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Polynomial.Derivative
@@ -62,6 +63,10 @@ coefficient identity for each half.
   `(n + α + β + 1)_n ≠ 0`, every polynomial solution of degree at most `n` of the Jacobi equation
   of index `n` is a multiple of `Pₙ^{(α,β)}`; `Polynomial.eq_C_mul_jacobi_of_ode_real` is the case
   of real parameters with `-2 < α + β`.
+* `Polynomial.iterate_derivative_jacobi`: the iterated derivative over a commutative `ℚ`-algebra,
+  with arbitrary parameters and a rising-factorial coefficient.
+* `Polynomial.iterate_derivative_jacobi_zero_zero`: over a field of characteristic zero, the
+  `n`-th derivative of the Legendre polynomial `P_l` is `((l + n)! / (2ⁿ l!)) P_{l-n}^{(n,n)}`.
 
 ## References
 
@@ -71,6 +76,8 @@ coefficient identity for each half.
 -/
 
 public section
+
+open scoped Nat
 
 open Finset
 
@@ -115,6 +122,28 @@ theorem derivative_jacobi (α β : R) (n : ℕ) :
   have hexp : m + k + 1 - k = m + 1 := by omega
   simp only [hexp, Nat.add_sub_add_right, Nat.add_sub_cancel, smul_smul]
   rw [← derivative_jacobi_coeff]
+
+/-- The iterated derivative of a Jacobi polynomial over a commutative `ℚ`-algebra:
+for `n ≤ l`, `(P_l^{(α,β)})^{(n)} = 2⁻ⁿ (l + α + β + 1)_n P_{l-n}^{(α+n,β+n)}`,
+where `(x)_n` is the rising factorial (DLMF 18.9.15 iterated). -/
+theorem iterate_derivative_jacobi (α β : R) {l n : ℕ} (hn : n ≤ l) :
+    derivative^[n] (jacobi α β l) =
+      ((1 : ℚ) / 2 ^ n) • (C ((ascPochhammer R n).smeval (l + α + β + 1)) *
+        jacobi (α + n) (β + n) (l - n)) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hdegree : l - n = (l - (n + 1)) + 1 := by omega
+    have hparam : (l - (n + 1) : ℕ) + (α + n) + (β + n) + 2 =
+        (l : R) + α + β + 1 + n := by
+      rw [Nat.cast_sub hn, Nat.cast_add, Nat.cast_one]
+      ring
+    have h2 : (1 : ℚ) / 2 ^ (n + 1) = (1 / 2 ^ n) * (1 / 2) := by ring
+    rw [Function.iterate_succ_apply', ih (by omega)]
+    simp only [derivative_smul, derivative_C_mul]
+    rw [hdegree, derivative_jacobi, hparam, mul_smul_comm, smul_smul, ← h2]
+    simp only [← eval_eq_smeval, ascPochhammer_succ_eval, map_mul, mul_assoc, Nat.cast_succ,
+      add_assoc]
 
 /-! ### The raising relation -/
 
@@ -304,5 +333,23 @@ theorem eq_C_mul_jacobi_of_ode_real {α β : ℝ} (hαβ : -2 < α + β) {n : �
         (C (β - α) - C (α + β + 2) * X) * derivative p + C (n * (n + α + β + 1)) * p = 0) :
     p = C (p.coeff n / (jacobi α β n).coeff n) * jacobi α β n :=
   eq_C_mul_jacobi_of_ode (ascPochhammer_smeval_ne_zero_of_neg_two_lt_add hαβ n) hp hode
+
+/-! ### Iterated derivatives of the Legendre polynomials -/
+
+/-- The iterated derivative of the Legendre polynomial: for `n ≤ l`,
+`P_l^{(n)} = ((l + n)! / (2ⁿ l!)) P_{l-n}^{(n,n)}`. -/
+theorem iterate_derivative_jacobi_zero_zero {l n : ℕ} (hn : n ≤ l) :
+    derivative^[n] (jacobi (0 : K) 0 l) =
+      C (((l + n)! : K) / (2 ^ n * l !)) * jacobi (n : K) n (l - n) := by
+  have hpoch : (ascPochhammer K n).smeval ((l : K) + 1) = ((l + n)! : K) / l ! := by
+    rw [← eval_eq_smeval, eq_div_iff (Nat.cast_ne_zero.2 l.factorial_ne_zero)]
+    simpa [mul_comm] using factorial_mul_ascPochhammer K l n
+  have hconst : (↑((1 : ℚ) / 2 ^ n) : K) * (((l + n)! : K) / l !) =
+      ((l + n)! : K) / (2 ^ n * l !) := by
+    push_cast
+    ring
+  rw [iterate_derivative_jacobi (0 : K) 0 hn]
+  simp only [add_zero, zero_add, hpoch, ← Rat.cast_smul_eq_qsmul K, smul_eq_C_mul,
+    ← mul_assoc, ← map_mul, hconst]
 
 end Polynomial

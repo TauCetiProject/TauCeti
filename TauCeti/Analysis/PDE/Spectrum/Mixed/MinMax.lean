@@ -56,7 +56,10 @@ domain, the eigenvalues for `Γ` and for `∂Ω` are therefore ordered: `λₖ(�
 `Γ ⊆ ∂Ω` (`TauCeti.PDE.mixedEigenvalue_laplacian_le_dirichletEigenvalue`), while `λ₀(∅) = 0` on
 every nonempty bounded `Ω` (`TauCeti.PDE.mixedEigenvalue_laplacian_empty_zero`, in
 `TauCeti.Analysis.PDE.Spectrum.Mixed.ZeroEnergy`). For instance, on `(0, 1)` with
-`Γ = {0}` the least Neumann, mixed and Dirichlet eigenvalues are `0`, `π² / 4` and `π²`.
+`Γ = {0}` the least Neumann, mixed and Dirichlet eigenvalues are `0`, `π² / 4` and `π²`. The
+Neumann eigenvalues and the mixed eigenvalues with Dirichlet part `{a}` of an interval `(a, b)` are
+computed in `TauCeti.Analysis.PDE.Spectrum.Mixed.Interval`, from a complete family of
+eigenfunctions (`TauCeti.PDE.mixedEigenvalue_laplacian_eq_of_complete`).
 
 The **bottom of the mixed spectrum** is identified as well. Under the Rellich property, on a
 nonempty domain and for `Γ` missing `Ω`, when the form is symmetric and coercive on `H¹_Γ(Ω)` with
@@ -97,6 +100,9 @@ with no further hypothesis
   `TauCeti.PDE.mixedEigenvalue_laplacian_le_dirichletEigenvalue`,
   `TauCeti.PDE.monotone_mixedEigenvalue_laplacian` and
   `TauCeti.PDE.spectrum_mixedOperator_laplacian_eq_range`: the mixed Laplacian `-Δ_Γ`.
+* `TauCeti.PDE.mixedEigenvalue_laplacian_eq_of_complete`: the mixed eigenvalues of `-Δ` are the
+  eigenvalues of any complete orthogonal family of weak eigenfunctions, listed in nondecreasing
+  order.
 * `TauCeti.PDE.mixedEigenvalue_zero_eq_firstMixedEigenvalue`: `λ₀(Γ)` is the first mixed
   eigenvalue when the form is coercive on `H¹_Γ(Ω)`.
 * `TauCeti.PDE.mixedEigenvalue_laplacian_zero_pos_of_isLipschitzDomain` and
@@ -607,6 +613,55 @@ theorem mixedEigenvalue_laplacian_le_dirichletEigenvalue [Nonempty ι]
     mixedEigenvalue mu Omega Γ (fun _ ↦ 1) 0 0 k ≤ dirichletEigenvalue mu Omega (fun _ ↦ 1) 0 0 k :=
   (mixedEigenvalue_laplacian_mono hΓ (disjoint_frontier_iff_isOpen.2 Omega.isOpen) hK hOmega
     k).trans_eq (mixedEigenvalue_frontier k)
+
+/-- **The mixed eigenvalues of `-Δ` from a complete family of eigenfunctions.** Let `w k ∈ H¹_Γ(Ω)`,
+`k ∈ ℕ`, be nonzero, pairwise orthogonal in `L²(Ω)`, with values the functions `F k`, and weak
+mixed eigenfunctions of `-Δ`, `∫ ∇wₖ · ∇v = κₖ ∫ wₖ v` for every `v ∈ H¹_Γ(Ω)`, with `κ₀ ≤ κ₁ ≤ ⋯`.
+If the family `F` is complete in `L²(Ω)`, only `0` being orthogonal to every `F k`, then `κₖ` is
+the `k`-th mixed eigenvalue `λₖ(Γ)`. The normalized values of the `w k` form an orthonormal basis
+of `L²(Ω)`, so this is the min–max principle `TauCeti.PDE.mixedEigenvalue_eq_of_hilbertBasis`.
+No Rellich property is needed. Eigenfunctions for distinct eigenvalues are automatically
+orthogonal (`TauCeti.PDE.inner_value_eq_zero_of_forall_inner_gradient_eq`). -/
+theorem mixedEigenvalue_laplacian_eq_of_complete {kappas : ℕ → ℝ} (hkappa : Monotone kappas)
+    (F : ℕ → EuclideanSpace ℝ ι → ℝ) (w : ℕ → W1pVanishingOn mu Omega 2 Γ)
+    (hwv : ∀ k, W1p.value (w k : W1p mu Omega 2) =ᵐ[mu.restrict Omega] F k)
+    (hw0 : ∀ k, W1p.value (w k : W1p mu Omega 2) ≠ 0)
+    (horth : Pairwise fun j k ↦
+      ⟪W1p.value (w j : W1p mu Omega 2), W1p.value (w k : W1p mu Omega 2)⟫_ℝ = 0)
+    (hw : ∀ k, ∀ v : W1pVanishingOn mu Omega 2 Γ,
+      ⟪W1p.gradient (w k : W1p mu Omega 2), W1p.gradient (v : W1p mu Omega 2)⟫_ℝ =
+        kappas k * ⟪W1p.value (w k : W1p mu Omega 2), W1p.value (v : W1p mu Omega 2)⟫_ℝ)
+    (hc : ∀ f : Lp ℝ 2 (mu.restrict Omega),
+      (∀ k, ∫ x in Omega, f x * F k x ∂mu = 0) → f = 0)
+    (k : ℕ) :
+    mixedEigenvalue mu Omega Γ (fun _ ↦ 1) 0 0 k = kappas k := by
+  classical
+  -- The eigenfunctions normalized in `L²(Ω)`.
+  set r : ℕ → ℝ := fun j ↦ ‖W1p.value (w j : W1p mu Omega 2)‖⁻¹
+  have hr0 (j : ℕ) : r j ≠ 0 := inv_ne_zero (norm_ne_zero_iff.2 (hw0 j))
+  have he : Orthonormal ℝ fun j ↦ r j • W1p.value (w j : W1p mu Omega 2) :=
+    (orthonormal_inv_norm_smul_of_pairwise_inner_eq_zero horth).comp (fun j ↦ ⟨j, hw0 j⟩)
+      fun _ _ h ↦ congrArg Subtype.val h
+  have hspan : (Submodule.span ℝ (range fun j ↦ r j • W1p.value (w j : W1p mu Omega 2)))ᗮ = ⊥ := by
+    refine (Submodule.eq_bot_iff _).2 fun f hf ↦ hc f fun j ↦ ?_
+    have h := Submodule.inner_right_of_mem_orthogonal
+      (Submodule.subset_span (mem_range_self j)) hf
+    rw [real_inner_smul_left, mul_eq_zero] at h
+    rw [← h.resolve_left (hr0 j), L2.inner_def]
+    refine integral_congr_ae ?_
+    filter_upwards [hwv j] with x hx
+    simp [hx, mul_comm]
+  refine mixedEigenvalue_eq_of_hilbertBasis (omega := 0)
+    (memLp_energyIntegrand_const_zero_zero (1 : Matrix ι ι ℝ))
+    (fun _ _ ↦ energyFormH1_one_zero_zero_comm _ _) (fun v ↦ ?_)
+    (HilbertBasis.mkOfOrthogonalEqBot he hspan) hkappa (u := fun j ↦ r j • w j)
+    (fun j ↦ ?_) (fun j v ↦ ?_) k
+  · rw [energyFormH1_one_zero_zero_eq_inner, neg_zero, zero_mul]
+    exact real_inner_self_nonneg
+  · rw [HilbertBasis.coe_mkOfOrthogonalEqBot, Submodule.coe_smul, map_smul]
+  · rw [energyFormH1_one_zero_zero_eq_inner, Submodule.coe_smul, map_smul, map_smul,
+      real_inner_smul_left, real_inner_smul_left, hw j v]
+    ring
 
 section LipschitzDomainPositive
 

@@ -57,6 +57,10 @@ positive powers of `f`.
   identity of a `ℤ/2`-graded space, its super dimension.
 * `Module.End.trace_eq_zero_of_involutive_of_finrank_eq_two`: an involution of a plane that is
   not a scalar has trace `0`, in every characteristic.
+* `Module.End.finrank_eigenspace_restrict`: the eigenspaces of the restriction of `f` to an
+  invariant subspace `p` have the dimensions of those of `f` intersected with `p`.
+* `Module.End.finrank_inf_eigenspace_one_add_finrank_inf_eigenspace_neg_one`: an invariant
+  finite-dimensional subspace has dimension `dim (p ∩ V₊) + dim (p ∩ V₋)`.
 -/
 
 public section
@@ -206,6 +210,14 @@ theorem trace_eq_finrank_eigenspace_one_sub_finrank_eigenspace_neg_one (h2 : (2 
   rw [congrArg (trace K V) hconj, trace_conj', trace_prodMap', trace_id, map_neg, trace_id,
     sub_eq_add_neg]
 
+/-- The eigenspaces of the restriction of `f` to an invariant subspace `p` have the dimensions of
+those of `f` intersected with `p`. -/
+theorem finrank_eigenspace_restrict {f : End K V} {p : Submodule K V}
+    (hfp : ∀ x ∈ p, f x ∈ p) (μ : K) :
+    finrank K (eigenspace (f.restrict hfp) μ) = finrank K ↥(p ⊓ f.eigenspace μ) := by
+  rw [Submodule.inf_genEigenspace f p hfp]
+  exact (Submodule.equivMapOfInjective _ p.injective_subtype _).finrank_eq
+
 /-- **The trace of an involution on an invariant subspace.** If an involution `f` maps a
 finite-dimensional subspace `p` into itself, then over a field in which `2 ≠ 0` the trace of the
 restriction of `f` to `p` is `dim (p ∩ V₊) - dim (p ∩ V₋)`, for the `±1`-eigenspaces `V₊` and `V₋`
@@ -215,13 +227,19 @@ theorem trace_restrict_eq_finrank_inf_eigenspace_one_sub_finrank_inf_eigenspace_
     [FiniteDimensional K p] (hfp : ∀ x ∈ p, f x ∈ p) :
     trace K p (f.restrict hfp) =
       finrank K ↥(p ⊓ f.eigenspace 1) - finrank K ↥(p ⊓ f.eigenspace (-1)) := by
-  have hinv : Function.Involutive (f.restrict hfp) := fun x ↦ Subtype.ext (hf x)
-  -- The eigenspaces of the restriction are those of `f` intersected with `p`.
-  have hdim (μ : K) :
-      finrank K (eigenspace (f.restrict hfp) μ) = finrank K ↥(p ⊓ f.eigenspace μ) := by
-    rw [Submodule.inf_genEigenspace f p hfp]
-    exact (Submodule.equivMapOfInjective _ p.injective_subtype _).finrank_eq
-  rw [trace_eq_finrank_eigenspace_one_sub_finrank_eigenspace_neg_one h2 hinv, hdim, hdim]
+  rw [trace_eq_finrank_eigenspace_one_sub_finrank_eigenspace_neg_one h2
+      (fun x ↦ Subtype.ext (hf x)), finrank_eigenspace_restrict, finrank_eigenspace_restrict]
+
+/-- **An invariant subspace splits under an involution.** If an involution `f` maps a
+finite-dimensional subspace `p` into itself, then over a field in which `2 ≠ 0`,
+`dim p = dim (p ∩ V₊) + dim (p ∩ V₋)` for the `±1`-eigenspaces `V₊` and `V₋` of `f`. -/
+theorem finrank_inf_eigenspace_one_add_finrank_inf_eigenspace_neg_one (h2 : (2 : K) ≠ 0)
+    {f : End K V} (hf : Function.Involutive f) {p : Submodule K V} [FiniteDimensional K p]
+    (hfp : ∀ x ∈ p, f x ∈ p) :
+    finrank K ↥(p ⊓ f.eigenspace 1) + finrank K ↥(p ⊓ f.eigenspace (-1)) = finrank K p := by
+  rw [← finrank_eigenspace_restrict hfp, ← finrank_eigenspace_restrict hfp]
+  exact Submodule.finrank_add_eq_of_isCompl
+    (TauCeti.isCompl_eigenspace_one_neg_one h2.isUnit fun x ↦ Subtype.ext (hf x))
 
 /-- **A two-dimensional involution that is not a scalar has trace `0`.** Its `1`-eigenspace is a
 line (`Module.End.finrank_eigenspace_eq_one_of_involutive_of_finrank_eq_two`), and

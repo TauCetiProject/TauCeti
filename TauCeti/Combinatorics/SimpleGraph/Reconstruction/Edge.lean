@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Copy
 public import Mathlib.Combinatorics.SimpleGraph.DeleteEdges
 import TauCeti.Combinatorics.SimpleGraph.Copy
+import TauCeti.Combinatorics.SimpleGraph.Counting
 import TauCeti.Combinatorics.SimpleGraph.Maps
 import TauCeti.Data.Set.Card
 
@@ -54,6 +55,9 @@ edge-reconstructible.
 * `SimpleGraph.sum_labelledCopyCount_deleteEdges` and `SimpleGraph.sum_copyCount_deleteEdges`:
   the sum over the edges `e` of `G` of the copies of `F` in `G.deleteEdges {e}` is
   `(e(G) - e(F))` times the copies of `F` in `G`.
+* `SimpleGraph.IsEdgeHypomorphic.labelledCopyCount_eq` and
+  `SimpleGraph.IsEdgeHypomorphic.copyCount_eq`: **Kelly's lemma for edges**, edge-hypomorphic graphs
+  contain equally many copies of every graph with fewer edges.
 * `SimpleGraph.IsEdgeHypomorphic.ncard_edgeSet_eq`: edge-hypomorphic graphs have equally many
   edges.
 * `SimpleGraph.isEdgeReconstructible_bot` and
@@ -285,5 +289,43 @@ theorem sum_copyCount_deleteEdges [Fintype G.edgeSet] :
     copyCount, Fintype.card_eq_nat_card]
 
 end Kelly
+
+section KellyHypomorphic
+
+variable {G H : SimpleGraph V}
+
+/-- Edge-hypomorphic graphs have equal sums, over their edges, of any isomorphism-invariant quantity
+of the edge-deleted subgraphs: the edge bijection matches the terms. -/
+private theorem IsEdgeHypomorphic.sum_deleteEdges_eq [Fintype G.edgeSet] [Fintype H.edgeSet]
+    (h : G.IsEdgeHypomorphic H) (f : SimpleGraph V → ℕ)
+    (hf : ∀ {A B : SimpleGraph V}, (A ≃g B) → f A = f B) :
+    ∑ e ∈ G.edgeFinset, f (G.deleteEdges {e}) = ∑ e ∈ H.edgeFinset, f (H.deleteEdges {e}) := by
+  obtain ⟨θ, hθ, hiso⟩ := h
+  rw [← coe_edgeFinset, ← coe_edgeFinset] at hθ
+  exact sum_nbij θ (fun _ he => hθ.mapsTo he) hθ.injOn hθ.surjOn fun e he =>
+    hf (hiso e (mem_edgeFinset.1 he)).some
+
+variable [Fintype V]
+
+/-- **Kelly's lemma for edges**, labelled form: edge-hypomorphic graphs contain equally many
+labelled copies of every graph with fewer edges. -/
+theorem IsEdgeHypomorphic.labelledCopyCount_eq [Fintype W] (h : G.IsEdgeHypomorphic H)
+    (F : SimpleGraph W) (hF : F.edgeSet.ncard < G.edgeSet.ncard) :
+    G.labelledCopyCount F = H.labelledCopyCount F := by
+  classical
+  refine Nat.eq_of_mul_eq_mul_left (Nat.sub_pos_of_lt hF) ?_
+  rw [← sum_labelledCopyCount_deleteEdges, h.ncard_edgeSet_eq, ← sum_labelledCopyCount_deleteEdges]
+  exact h.sum_deleteEdges_eq _ fun i => i.labelledCopyCount_eq F
+
+/-- **Kelly's lemma for edges**, unlabelled form: edge-hypomorphic graphs contain equally many
+subgraphs isomorphic to any graph with fewer edges. -/
+theorem IsEdgeHypomorphic.copyCount_eq (h : G.IsEdgeHypomorphic H) (F : SimpleGraph W)
+    (hF : F.edgeSet.ncard < G.edgeSet.ncard) : G.copyCount F = H.copyCount F := by
+  classical
+  refine Nat.eq_of_mul_eq_mul_left (Nat.sub_pos_of_lt hF) ?_
+  rw [← sum_copyCount_deleteEdges, h.ncard_edgeSet_eq, ← sum_copyCount_deleteEdges]
+  exact h.sum_deleteEdges_eq _ fun i => i.copyCount_eq F
+
+end KellyHypomorphic
 
 end SimpleGraph

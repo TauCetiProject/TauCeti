@@ -51,7 +51,8 @@ vanishing on the orthogonal complement of the kernel, gives the divisor coordina
   orthogonal left inverse is a smooth function of the operator (`ContDiff.orthogonalLeftInverse`).
 
 These are the coordinates in which the slow component of an `L²` field is read as a tangent vector
-of the divisor space.
+of the divisor space. The projection `Π_c = F_c ∘ κ_c` itself is smooth in `c`
+(`TauCeti.Vortex.contDiff_starProjection_weakGaugeFixedKernel_normalizedVortex`).
 
 **Compact windows.** A continuous family of operators with a continuous family of left inverses
 distorts norms by a uniformly bounded factor over a compact parameter set
@@ -65,7 +66,11 @@ for one constant `C` and all `c ∈ S`
 `TauCeti.Vortex.exists_normalizedVortexKernelMetric_self_le_and_le`,
 `TauCeti.Vortex.exists_norm_orthogonalLeftInverse_normalizedVortexKernelFrame_apply_le`). So on
 compact windows the `L²` norm of a slow variable and the norm of its divisor coordinates are
-uniformly equivalent. No such bound is claimed over the whole noncompact divisor space.
+uniformly equivalent. No such bound is claimed over the whole noncompact divisor space. Along a
+moving divisor `σ` and a family `u` of `L²` fields, the derivative of the slow components
+`Π_{σ y} (u y)` differs from the slow component of the derivative of `u` by at most
+`C |∂σ| ‖u‖`, with `C` depending only on the window
+(`exists_forall_norm_fderiv_starProjection_weakGaugeFixedKernel_normalizedVortex_sub_le`).
 
 ## Main definitions
 
@@ -81,10 +86,14 @@ uniformly equivalent. No such bound is claimed over the whole noncompact divisor
   orthogonal projection onto the weak kernel.
 * `TauCeti.Vortex.contDiff_orthogonalLeftInverse_normalizedVortexKernelFrame`: `κ_c` is smooth in
   `c`.
+* `TauCeti.Vortex.contDiff_starProjection_weakGaugeFixedKernel_normalizedVortex`: the projection
+  `Π_c` onto the weak kernel is smooth in `c`.
 * `TauCeti.Vortex.exists_norm_normalizedVortexKernelFrame_apply_le_and_norm_le`,
   `TauCeti.Vortex.exists_normalizedVortexKernelMetric_self_le_and_le`,
   `TauCeti.Vortex.exists_norm_orthogonalLeftInverse_normalizedVortexKernelFrame_apply_le`: uniform
   bounds over compact windows of divisors.
+* `exists_forall_norm_fderiv_starProjection_weakGaugeFixedKernel_normalizedVortex_sub_le`: the
+  commutator of the moving projection with derivatives is bounded by the velocity of the divisor.
 
 ## References
 
@@ -211,6 +220,29 @@ theorem contDiff_orthogonalLeftInverse_normalizedVortexKernelFrame :
   (contDiff_normalizedVortexKernelFrame hm).orthogonalLeftInverse
     (hasLeftInverse_normalizedVortexKernelFrame hm)
 
+/-- **The projection onto the moving kernel is smooth in the divisor**: the `L²`-orthogonal
+projection `Π_c` onto the weak `L²` kernel of the gauge-fixed operator at `y_c` is a smooth
+function of `c`, in operator norm, collisions of zeros included. For `m ≥ 1` it is `F_c ∘ κ_c`;
+for `m = 0` the divisor space is a point. -/
+theorem contDiff_starProjection_weakGaugeFixedKernel_normalizedVortex :
+    ContDiff ℝ ∞ fun c : Fin m → ℂ ↦
+      (weakGaugeFixedKernel (normalizedVortex c)).starProjection := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · -- The divisor space `Fin 0 → ℂ` is a point.
+    have h : (fun c : Fin 0 → ℂ ↦ (weakGaugeFixedKernel (normalizedVortex c)).starProjection) =
+        fun _ ↦ (weakGaugeFixedKernel (normalizedVortex (0 : Fin 0 → ℂ))).starProjection :=
+      funext fun c ↦ by rw [Subsingleton.elim c 0]
+    rw [h]
+    exact contDiff_const
+  have h : (fun c : Fin m → ℂ ↦ (weakGaugeFixedKernel (normalizedVortex c)).starProjection) =
+      fun c ↦ (normalizedVortexKernelFrame hm c).comp
+        (normalizedVortexKernelFrame hm c).orthogonalLeftInverse :=
+    funext fun c ↦ ContinuousLinearMap.ext fun u ↦
+      (normalizedVortexKernelFrame_orthogonalLeftInverse_apply hm c u).symm
+  rw [h]
+  exact (contDiff_normalizedVortexKernelFrame hm).clm_comp
+    (contDiff_orthogonalLeftInverse_normalizedVortexKernelFrame hm)
+
 end Coord
 
 /-! ### Uniform bounds over compact windows of divisors -/
@@ -252,6 +284,22 @@ theorem exists_norm_orthogonalLeftInverse_normalizedVortexKernelFrame_apply_le
       ‖(normalizedVortexKernelFrame hm c).orthogonalLeftInverse u‖ ≤ C * ‖u‖ :=
   hS.exists_forall_norm_apply_le_mul_norm
     (contDiff_orthogonalLeftInverse_normalizedVortexKernelFrame hm).continuous.continuousOn
+
+/-- **The commutator of the moving kernel projection is bounded by the velocity of the divisor.**
+Over a compact window `S` of divisor coordinates there is a constant `C` such that, for all
+families `σ` of divisor coordinates and `u` of `L²` fields differentiable at `x` with `σ x ∈ S`,
+the derivative in a direction `d` of the projections `Π_{σ y} (u y)` onto the weak kernels at
+`y_{σ y}` differs from the projection of the derivative of `u` by at most `C |∂_d σ| ‖u x‖`. -/
+theorem exists_forall_norm_fderiv_starProjection_weakGaugeFixedKernel_normalizedVortex_sub_le
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (hS : IsCompact S) :
+    ∃ C, ∀ (σ : E → Fin m → ℂ) (u : E → L²ℝ⁴) (x d : E), σ x ∈ S → DifferentiableAt ℝ σ x →
+      DifferentiableAt ℝ u x →
+      ‖fderiv ℝ (fun y ↦ (weakGaugeFixedKernel (normalizedVortex (σ y))).starProjection (u y)) x d -
+          (weakGaugeFixedKernel (normalizedVortex (σ x))).starProjection (fderiv ℝ u x d)‖ ≤
+        C * ‖fderiv ℝ σ x d‖ * ‖u x‖ :=
+  hS.exists_forall_norm_fderiv_clm_apply_sub_le
+    (F := fun c : Fin m → ℂ ↦ (weakGaugeFixedKernel (normalizedVortex c)).starProjection)
+    (by simp) fun _ _ ↦ contDiff_starProjection_weakGaugeFixedKernel_normalizedVortex.contDiffAt
 
 end Compact
 

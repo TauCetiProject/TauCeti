@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Neighborho
 public import TauCeti.Topology.EuclideanNeighborhoodRetract
 public import TauCeti.Topology.Triangulable.Basic
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Compact
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Skeleton
 import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
 import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 
@@ -22,7 +23,10 @@ realization `|K|` is a Euclidean neighbourhood retract, a retract of an open sub
 compact triangulable space (`TauCeti.IsTriangulable.isEuclideanNeighborhoodRetract`). Dold's
 fixed-point index (`ContinuousMap.retractFixedPointIndex`, `ContinuousMap.globalFixedPointIndex`)
 is therefore defined for the self-maps of every finite polyhedron and of every subcomplex of it,
-such as its skeleta. These are the spaces of the simplicial proof of the Lefschetz–Hopf theorem,
+such as its skeleta; read as the subspaces of points of `|K|` with at most `n + 1` nonzero
+coordinates, the skeleta are Euclidean neighbourhood retracts as well
+(`AbstractSimplicialComplex.isEuclideanNeighborhoodRetract_setOf_card_support_le`).
+These are the spaces of the simplicial proof of the Lefschetz–Hopf theorem,
 which compares the fixed-point index of a self-map of a finite polyhedron with its Lefschetz
 number through its simplicial approximations, their Hopf modifications
 (`AbstractSimplicialComplex.hopfModification`) and the skeleta of the complex.
@@ -45,6 +49,8 @@ The proof has two steps.
 
 * `AbstractSimplicialComplex.instIsEuclideanNeighborhoodRetractRealization`: the realization of a
   complex on a finite vertex type is a Euclidean neighbourhood retract.
+* `AbstractSimplicialComplex.isEuclideanNeighborhoodRetract_setOf_card_support_le`: so are its
+  skeleta, as subspaces of the realization.
 * `TauCeti.IsTriangulable.isEuclideanNeighborhoodRetract`: a compact triangulable space is a
   Euclidean neighbourhood retract.
 
@@ -145,6 +151,15 @@ instance instIsEuclideanNeighborhoodRetractRealization [Finite ι]
   exact IsEuclideanNeighborhoodRetract.of_homeomorph
     (P.realizationRelabelingHomeomorph (L := T) (Function.Embedding.refl ι) hmap rfl
       (PreAbstractSimplicialComplex.le_top P)).symm
+
+/-- **The skeleta of a finite polyhedron are Euclidean neighbourhood retracts.** For a complex on a
+finite vertex type, the `n`-skeleton of `|K|`, the closed subspace of points with at most `n + 1`
+nonzero barycentric coordinates, is homeomorphic to the realization of the `n`-skeleton of `K`. -/
+theorem isEuclideanNeighborhoodRetract_setOf_card_support_le [Finite ι]
+    (K : AbstractSimplicialComplex ι) (n : ℕ) :
+    IsEuclideanNeighborhoodRetract {x : Realization K | x.val.support.card ≤ n + 1} :=
+  .of_homeomorph <| (isClosedEmbedding_realizationMap (K.skeleton_le n)).isEmbedding.toHomeomorph
+    |>.trans (Homeomorph.setCongr (K.range_realizationMap_skeleton n))
 
 end AbstractSimplicialComplex
 

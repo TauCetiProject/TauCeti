@@ -19,6 +19,8 @@ The isomorphism sends the tensor of the class of `f` and `y` to the class of `F(
 This is the opposite-category form of [Oberst and Röhrl, *Flat and coherent functors*,
 Lemma 1.2, p. 94](https://doi.org/10.1016/0021-8693(70)90136-5), specialized to abelian groups.
 For a two-sided ideal the right module can also be taken directly from the quotient category.
+For `F = Hom(-, Y)` the subgroup consists of the arrows `X ⟶ Y` of `S`, and for a submodule `K` of
+`Hom(-, Y)` its image in `Hom(X, Y)` is spanned by the composites of arrows of `S` and of `K`.
 -/
 
 public section
@@ -45,6 +47,52 @@ representable. -/
 theorem yonedaTensorSubgroup_def (F : ModCat.{w} C) :
     yonedaTensorSubgroup S F = F.obj.actionSubgroup (fun Y ↦ {f | f ∈ S.carrier (op Y)}) :=
   (rfl)
+
+section Yoneda
+
+variable {Y : C}
+
+/-- Acting on `Hom(-, Y)` by the arrows of a right ideal `S` at `X` generates exactly the arrows
+`X ⟶ Y` of `S`. -/
+theorem mem_yonedaTensorSubgroup_yoneda_obj_iff (g : X ⟶ Y) :
+    g ∈ yonedaTensorSubgroup S ((yoneda C).obj Y) ↔ g.op ∈ S.carrier (op (op Y)) := by
+  rw [yonedaTensorSubgroup_def]
+  refine ⟨fun hg ↦ ?_, fun hg ↦ ?_⟩
+  · -- The arrows `g` with `g.op ∈ S` form a subgroup containing every generator `f.unop ≫ y`.
+    let φ : ((yoneda C).obj Y).obj.obj (op X) →+ ((yoneda Cᵒᵖ).obj (op X)).obj.obj (op (op Y)) :=
+      opHom X Y
+    refine (Functor.actionSubgroup_le_iff _ _ (T := (S.carrier (op (op Y))).comap φ)).2
+      (fun Z f hf (y : Z.unop ⟶ Y) ↦ ?_) hg
+    -- The generator is `f.unop ≫ y`, which `φ = opHom X Y` sends to `(f.unop ≫ y).op`.
+    have e : φ (((yoneda C).obj Y).obj.map f y) = (f.unop ≫ y).op :=
+      (congrArg (opHom X Y) (preadditiveYoneda_obj_map_apply f y)).trans (opHom_apply X Y _)
+    rw [AddSubgroup.mem_comap, e, op_comp, Quiver.Hom.op_unop]
+    exact Submodule.comp_mem_yoneda S y.op hf
+  · have e : ((yoneda C).obj Y).obj.map g.op (𝟙 Y) = g :=
+      (preadditiveYoneda_obj_map_apply g.op (𝟙 Y)).trans (Category.comp_id g)
+    exact e ▸ ((yoneda C).obj Y).obj.map_mem_actionSubgroup
+      (S := fun Z ↦ {f | f ∈ S.carrier (op Z)}) (f := g.op) hg (𝟙 Y)
+
+/-- Acting on a left ideal `K` of `Hom(-, Y)` by the arrows of a right ideal `S` at `X` generates,
+inside `Hom(X, Y)`, the subgroup `S K` spanned by the composites `f ≫ g` with `f : X ⟶ Z` in `S`
+and `g : Z ⟶ Y` in `K`. -/
+theorem map_yonedaTensorSubgroup_toModCat (K : Submodule ((yoneda C).obj Y)) :
+    (yonedaTensorSubgroup S K.toModCat).map (K.ι.hom.app (op X)).hom =
+      AddSubgroup.closure {h | ∃ (Z : C) (f : X ⟶ Z) (g : Z ⟶ Y),
+        f.op ∈ S.carrier (op (op Z)) ∧ g ∈ K.carrier (op Z) ∧ f ≫ g = h} := by
+  rw [yonedaTensorSubgroup_def]
+  refine le_antisymm (AddSubgroup.map_le_iff_le_comap.2 <|
+    (Functor.actionSubgroup_le_iff _ _).2 fun Z f hf y ↦ ?_) ((AddSubgroup.closure_le _).2 ?_)
+  · refine AddSubgroup.subset_closure ⟨Z.unop, f.unop, y.val, hf, y.property, ?_⟩
+    exact (preadditiveYoneda_obj_map_apply f y.val).symm.trans
+      ((K.toFunctor_map_apply f y).symm.trans (K.ι_hom_app_apply _ _).symm)
+  · rintro _ ⟨Z, f, g, hf, hg, rfl⟩
+    refine ⟨_, K.toModCat.obj.map_mem_actionSubgroup (S := fun Z ↦ {f | f ∈ S.carrier (op Z)})
+      (f := f.op) hf ⟨g, hg⟩, ?_⟩
+    exact (K.ι_hom_app_apply _ _).trans ((K.toFunctor_map_apply f.op ⟨g, hg⟩).trans
+      (preadditiveYoneda_obj_map_apply f.op g))
+
+end Yoneda
 
 /-- Evaluation at `X` followed by quotienting by the action of `S`. Its values are the
 concrete quotient groups, so their elements can be constructed with `QuotientAddGroup.mk'`. -/
