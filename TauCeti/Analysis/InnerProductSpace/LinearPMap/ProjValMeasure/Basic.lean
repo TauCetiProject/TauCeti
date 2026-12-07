@@ -575,10 +575,10 @@ theorem _root_.IsSelfAdjoint.spectralPVM_ae_nonneg (hA : IsSelfAdjoint A)
     ∀ᶠ t in (A.spectralPVM hA).ae, 0 ≤ t := by
   apply (hA.spectralPVM_ae_ge_iff 0).2
   intro x
-  rw [zero_mul,
-    show RCLike.re (inner ℂ (A x) (x : H)) =
-      (inner ℂ (A x) (x : H)).re from rfl]
-  exact hpos x
+  calc
+    0 * ‖(x : H)‖ ^ 2 = 0 := zero_mul _
+    _ ≤ (inner ℂ (A x) (x : H)).re := hpos x
+    _ = RCLike.re (inner ℂ (A x) (x : H)) := rfl
 
 /-- **Spectral support below `c` and the upper form bound.** The spectral measure of a
 self-adjoint partial linear map `A` vanishes on `(c, ∞)` exactly when `re ⟪A x, x⟫ ≤ c ‖x‖²` for
