@@ -91,14 +91,15 @@ The hash of the normalised statement text, which a consumer recomputes from `arg
 1. Join `binder` of each argument in order, then `:`, then `type`, separated by single spaces. A
    declaration without arguments gives `: <type>`.
 2. Replace every line break (U+000A, with a U+000D before it if there is one) together with the
-   spaces and tabs that follow it by one space, and remove leading and trailing spaces. Nothing
+   spaces and tabs that follow it by one space, except inside an escaped identifier `«…»`, which
+   is kept as it is, and remove leading and trailing spaces. Nothing
    else is changed: a run of spaces on one line is kept, since it may be the content of a string
    literal, and no Unicode normalisation is applied.
 3. Take the SHA-256 of the UTF-8 bytes, as 64 lowercase hexadecimal digits.
 
 ```python
 text = " ".join([a["binder"] for a in args] + [":", type])
-text = re.sub(r"\r?\n[ \t]*", " ", text).strip(" ")
+text = re.sub(r"(«[^»]*»)|\r?\n[ \t]*", lambda m: m.group(1) or " ", text).strip(" ")
 hashlib.sha256(text.encode()).hexdigest()
 ```
 

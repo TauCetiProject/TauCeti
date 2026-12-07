@@ -33,7 +33,7 @@ from docs_facts import FactsError, _require
 SCHEMA = "tauceti-statements/v1"
 STATEMENTS_NAME = "statements.json.gz"
 
-_LINE_BREAK = re.compile(r"\r?\n[ \t]*")
+_LINE_BREAK = re.compile(r"(«[^»]*»)|\r?\n[ \t]*")
 # A string literal, the character literal of a double quote (which opens no string), or an
 # escaped identifier: a space inside any of them is content.
 _LITERAL_OR_SPACE = re.compile(r"""('\\?"'|"(?:\\.|[^"\\])*"|«[^»]*»)|\s+""", re.S)
@@ -49,10 +49,10 @@ _IMPLICIT = '<span class="impl_arg">'
 
 def statement_text(args, type_text) -> str:
     """The normalised statement: binders, `:` and type joined by spaces, each line break and the
-    indentation after it replaced by one space. Spaces on a line are kept: they may be a string
-    literal's."""
+    indentation after it replaced by one space, except inside `«…»`. Spaces on a line are kept:
+    they may be a string literal's."""
     joined = " ".join([*(a["binder"] for a in args), ":", type_text])
-    return _LINE_BREAK.sub(" ", joined).strip(" ")
+    return _LINE_BREAK.sub(lambda m: m.group(1) or " ", joined).strip(" ")
 
 
 def statement_sha256(args, type_text) -> str:
