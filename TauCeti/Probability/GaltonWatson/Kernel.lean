@@ -92,6 +92,14 @@ theorem offspringMean_eq_ofReal_integral (h : Integrable (fun k : ℕ => (k : �
     (Filter.Eventually.of_forall fun k => Nat.cast_nonneg k)]
   simp
 
+/-- The real integral of the identity on `ℕ` is the real part of its lower integral in `[0, ∞]`.
+No integrability is needed: if the lower integral is infinite, both sides are the junk value `0`. -/
+theorem integral_natCast_eq_toReal_lintegral (ν : Measure ℕ) :
+    ∫ k, (k : ℝ) ∂ν = (∫⁻ k, (k : ℝ≥0∞) ∂ν).toReal := by
+  rw [integral_eq_lintegral_of_nonneg_ae (Filter.Eventually.of_forall fun k => Nat.cast_nonneg k)
+    (measurable_of_countable _).aestronglyMeasurable]
+  simp
+
 /-- The mean of an offspring law is finite exactly when the number of offspring is integrable. -/
 theorem offspringMean_lt_top_iff : ν.offspringMean < ∞ ↔ Integrable (fun k : ℕ => (k : ℝ)) ν := by
   rw [offspringMean_def, Integrable, hasFiniteIntegral_iff_ofReal
