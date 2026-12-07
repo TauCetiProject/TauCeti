@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import TauCeti.Probability.Gibbs.Potential.APriori
+public import TauCeti.Probability.Gibbs.Potential.NearestNeighbour
 
 /-!
-# Single-site laws and nearest-neighbour potentials
+# Single-site laws
 
 Let `Φ` be a potential on the configurations `I → E` with an a priori measure `ρ` on the spin
 space `E`. The *single-site density* at the site `i` with boundary condition `ω`
@@ -23,18 +23,15 @@ the law of the spin at `i` under the Gibbs distribution in `{i}`
 (`TauCeti.Potential.map_eval_gibbsDistributionWith_singleton`), and a probability measure for an
 admissible potential (`TauCeti.Potential.map_gibbsKernelWith_singleton`).
 
-A potential is *nearest-neighbour* for a graph `G` (`TauCeti.Potential.IsNearestNeighbour`) when
-the energy of every set that is not a clique of `G` vanishes. A clique that meets a volume `Λ`
-lies in `Λ` and its neighbours, so the Hamiltonian in `Λ` only sees the spins there
-(`TauCeti.Potential.IsNearestNeighbour.hamiltonian_eq`), and the single-site density at `i`
-depends on the boundary condition only through the neighbours of `i`
+For a nearest-neighbour potential (`TauCeti.Potential.IsNearestNeighbour`, defined in
+`TauCeti.Probability.Gibbs.Potential.NearestNeighbour`), the single-site density at `i` depends
+on the boundary condition only through the neighbours of `i`
 (`TauCeti.Potential.singleSiteDensity_eq_of_eqOn_neighborSet`). This is the Markov property of
 the single-site laws.
 
 ## Main definitions
 
 * `TauCeti.Potential.singleSiteDensity`, `TauCeti.Potential.singleSiteLaw`.
-* `TauCeti.Potential.IsNearestNeighbour`.
 
 ## Main results
 
@@ -64,41 +61,6 @@ open scoped ENNReal
 
 namespace TauCeti.Potential
 
-section NearestNeighbour
-
-variable {I E : Type*} (Φ : Potential I E)
-
-/-! ### Nearest-neighbour potentials -/
-
-/-- A nearest-neighbour (Markov) potential for the graph `G`: the energy of every set that is
-not a clique of `G` vanishes. -/
-def IsNearestNeighbour (G : SimpleGraph I) : Prop :=
-  ∀ (B : Finset I) (ω : I → E), ¬G.IsClique (B : Set I) → Φ B ω = 0
-
-theorem isNearestNeighbour_iff (G : SimpleGraph I) :
-    Φ.IsNearestNeighbour G ↔ ∀ (B : Finset I) (ω : I → E), ¬G.IsClique (B : Set I) → Φ B ω = 0 :=
-  by rfl
-
-variable {Φ} in
-/-- **Locality of the Hamiltonian.** The Hamiltonian in `Λ` of a nearest-neighbour potential
-depends on the configuration only through the spins in `Λ` and at the neighbours of `Λ`. -/
-theorem IsNearestNeighbour.hamiltonian_eq {G : SimpleGraph I} (hΦ : Φ.IsNearestNeighbour G)
-    {Λ : Finset I} {ω η : I → E} (h : ∀ j ∈ Λ, ω j = η j)
-    (h' : ∀ i ∈ Λ, ∀ j, G.Adj i j → ω j = η j) :
-    Φ.hamiltonian Λ ω = Φ.hamiltonian Λ η := by
-  rw [hamiltonian_def, hamiltonian_def]
-  refine tsum_congr fun ⟨B, hB⟩ ↦ ?_
-  by_cases hc : G.IsClique (B : Set I)
-  · -- a clique meeting `Λ` at `i` lies in `Λ` and the neighbours of `i`
-    obtain ⟨i, hiB, hiΛ⟩ := Finset.not_disjoint_iff.mp hB
-    refine Φ.dependsOn B fun j hj ↦ ?_
-    rcases eq_or_ne i j with rfl | hij
-    · exact h i hiΛ
-    · exact h' i hiΛ j (hc hiB hj hij)
-  · rw [hΦ B ω hc, hΦ B η hc]
-
-end NearestNeighbour
-
 variable {I E : Type*} [MeasurableSpace E] [DecidableEq I] (Φ : Potential I E) (ρ : Measure E)
 
 /-- The partition function in a single site is the integral of the Boltzmann weight over the
@@ -124,6 +86,24 @@ theorem singleSiteDensity_nonneg (i : I) (ω : I → E) (y : E) :
     0 ≤ Φ.singleSiteDensity ρ i ω y :=
   div_nonneg (Real.exp_pos _).le ENNReal.toReal_nonneg
 
+/-- The single-site density at `i` depends on the boundary condition only off `i`. -/
+theorem singleSiteDensity_congr (i : I) {ω η : I → E} (h : ∀ j, j ≠ i → ω j = η j) :
+    Φ.singleSiteDensity ρ i ω = Φ.singleSiteDensity ρ i η := by
+  have hu (y : E) : update ω i y = update η i y := by
+    funext j
+    by_cases hj : j = i
+    · simp [hj]
+    · simp only [update_of_ne hj, h j hj]
+  funext y
+  rw [singleSiteDensity_def, singleSiteDensity_def, hu,
+    Φ.partitionFunctionWith_congr ρ (by simpa using h)]
+
+/-- Updating the boundary spin at `i` leaves the single-site density at `i` unchanged. -/
+@[simp]
+theorem singleSiteDensity_update_self (i : I) (ω : I → E) (z : E) :
+    Φ.singleSiteDensity ρ i (update ω i z) = Φ.singleSiteDensity ρ i ω :=
+  Φ.singleSiteDensity_congr ρ i fun _ hj ↦ update_of_ne hj z ω
+
 /-- The single-site law at `i` with boundary condition `ω`: the measure with density
 `Φ.singleSiteDensity ρ i ω` with respect to `ρ`. -/
 def singleSiteLaw (i : I) (ω : I → E) : Measure E :=
@@ -132,6 +112,17 @@ def singleSiteLaw (i : I) (ω : I → E) : Measure E :=
 theorem singleSiteLaw_def (i : I) (ω : I → E) :
     Φ.singleSiteLaw ρ i ω = ρ.withDensity fun y ↦ ENNReal.ofReal (Φ.singleSiteDensity ρ i ω y) := by
   rfl
+
+/-- The single-site law at `i` depends on the boundary condition only off `i`. -/
+theorem singleSiteLaw_congr (i : I) {ω η : I → E} (h : ∀ j, j ≠ i → ω j = η j) :
+    Φ.singleSiteLaw ρ i ω = Φ.singleSiteLaw ρ i η := by
+  rw [singleSiteLaw_def, singleSiteLaw_def, Φ.singleSiteDensity_congr ρ i h]
+
+/-- Updating the boundary spin at `i` leaves the single-site law at `i` unchanged. -/
+@[simp]
+theorem singleSiteLaw_update_self (i : I) (ω : I → E) (z : E) :
+    Φ.singleSiteLaw ρ i (update ω i z) = Φ.singleSiteLaw ρ i ω :=
+  Φ.singleSiteLaw_congr ρ i fun _ hj ↦ update_of_ne hj z ω
 
 /-- The single-site law is the Boltzmann weight `exp (-H_{{i}}(y ω_{-i}))` times `ρ`, normalised
 by the partition function. -/
@@ -174,6 +165,7 @@ theorem map_eval_gibbsDistributionWith_singleton (i : I) (ω : I → E) :
     gibbsDistributionWith_apply _ _ _ _ (measurable_pi_apply i hA), singleSiteLaw_eq_smul,
     smul_apply, smul_eq_mul, withDensity_apply _ hA, ← lintegral_indicator hA]
   congr 1
+  -- The product integral is `lmarginal` by definition; expose it to use `lmarginal_singleton`.
   change lmarginal (fun _ ↦ ρ) {i} _ ω = _
   rw [lmarginal_singleton]
   refine lintegral_congr fun y ↦ ?_
