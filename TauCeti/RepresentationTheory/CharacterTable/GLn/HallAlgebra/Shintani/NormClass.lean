@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Galois.Basic
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Shintani.Lift
 
+import TauCeti.GroupTheory.GroupAction.Effective
 import TauCeti.GroupTheory.SemidirectProduct.TwistedRoot
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ConjugacyDescent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.TwistedRoot
@@ -111,21 +112,25 @@ theorem shintaniNorm_twisted_conj (σ : k' ≃ₐ[k] k') (g δ : GL n k') :
         GalSemidirect k k' n) ^ orderOf σ =
       inl g * (inl δ * inr σ : GalSemidirect k k' n) ^ orderOf σ * (inl g)⁻¹ := by
     rw [← conj_pow, ← TauCeti.inl_mul_inl_mul_inr_mul_inv]
-  rw [inl_mul_inr_pow_orderOf_eq_shintaniNorm, inl_mul_inr_pow_orderOf_eq_shintaniNorm] at hpow
-  exact SemidirectProduct.inl_injective (by simpa [map_mul, map_inv] using hpow)
+  rw [inl_mul_inr_pow_orderOf_eq_shintaniNorm, inl_mul_inr_pow_orderOf_eq_shintaniNorm,
+    ← (SemidirectProduct.inl (φ := glMapMulAut n k' (k' ≃ₐ[k] k'))).map_inv,
+    ← (SemidirectProduct.inl (φ := glMapMulAut n k' (k' ≃ₐ[k] k'))).map_mul,
+    ← (SemidirectProduct.inl (φ := glMapMulAut n k' (k' ≃ₐ[k] k'))).map_mul] at hpow
+  exact SemidirectProduct.inl_injective hpow
 
 variable [Finite k']
 
 /-- Every element `inl δ * inr σ` over `σ` is conjugate by some `g : GL n k'` to an element `s₀`
 over `σ` whose `orderOf σ`-th power equals `inl (γ.map (algebraMap k₀ k'))` for some
-`γ : GL n k₀`. -/
+`γ : GL n k₀`; in particular `γ.map (algebraMap k₀ k')` is conjugate to `shintaniNorm σ δ`. -/
 theorem exists_conj_pow_orderOf_eq_map (σ : k' ≃ₐ[k] k')
     (hσ : Set.range (algebraMap k₀ k') = Function.fixedPoints σ) (δ : GL n k') :
     ∃ (g : GL n k') (s₀ : GalSemidirect k k' n) (γ : GL n k₀),
       inl g * s₀ * (inl g)⁻¹ = inl δ * inr σ ∧
-        s₀.right = σ ∧ s₀ ^ orderOf σ = inl (γ.map (algebraMap k₀ k')) := by
+        s₀.right = σ ∧ s₀ ^ orderOf σ = inl (γ.map (algebraMap k₀ k')) ∧
+        IsConj (γ.map (algebraMap k₀ k')) (shintaniNorm σ δ) := by
   obtain ⟨ρ, hρ, -⟩ :=
-    exists_isTwistedRoot_glMapMulAut (n := n) (L := k') σ (orderOf_toPermHom_algEquiv σ)
+    exists_isTwistedRoot_glMapMulAut (n := n) (L := k') σ (MulAction.orderOf_toPermHom _ k' σ)
   obtain ⟨g, γ₀, hg⟩ := hρ.exists_inl_mul_mul_inv_eq (inl δ * inr σ) (by simp)
   let e := fixedSubgroupGlMapMulAutEquiv (n := n) (L := k') (G := k' ≃ₐ[k] k') (by simpa using hσ)
   let γ : GL n k₀ := e.symm γ₀
@@ -133,19 +138,26 @@ theorem exists_conj_pow_orderOf_eq_map (σ : k' ≃ₐ[k] k')
     rw [← coe_fixedSubgroupGlMapMulAutEquiv_apply (n := n) (L := k') (G := k' ≃ₐ[k] k')
       (by simpa using hσ) γ]
     exact congrArg Subtype.val (e.apply_symm_apply γ₀)
-  refine ⟨g, inl (ρ γ₀) * inr σ, γ, hg, by simp, ?_⟩
-  rw [hρ.inl_mul_inr_pow_orderOf, hγ]
+  have hpow : (inl (ρ γ₀) * inr σ : GalSemidirect k k' n) ^ orderOf σ =
+      inl (γ.map (algebraMap k₀ k')) := by
+    rw [hρ.inl_mul_inr_pow_orderOf, hγ]
+  have hconj : IsConj (γ.map (algebraMap k₀ k')) (shintaniNorm σ δ) := by
+    refine isConj_iff.mpr ⟨g, ?_⟩
+    have h' := congrArg (· ^ orderOf σ) hg
+    rw [conj_pow, hpow, inl_mul_inr_pow_orderOf_eq_shintaniNorm,
+      ← (SemidirectProduct.inl (φ := glMapMulAut n k' (k' ≃ₐ[k] k'))).map_inv,
+      ← (SemidirectProduct.inl (φ := glMapMulAut n k' (k' ≃ₐ[k] k'))).map_mul,
+      ← (SemidirectProduct.inl (φ := glMapMulAut n k' (k' ≃ₐ[k] k'))).map_mul] at h'
+    exact SemidirectProduct.inl_injective h'
+  exact ⟨g, inl (ρ γ₀) * inr σ, γ, hg, by simp, hpow, hconj⟩
 
 /-- **Existence of Shintani norm classes.** For `σ ∈ Gal(k'/k)` with fixed field `k₀`, the Shintani
 norm `Nm_σ(δ)` of every `δ ∈ GL_n(k')` is conjugate in `GL_n(k')` to an element of `GL_n(k₀)`. -/
 theorem exists_isConj_map_shintaniNorm (σ : k' ≃ₐ[k] k')
     (hσ : Set.range (algebraMap k₀ k') = Function.fixedPoints σ) (δ : GL n k') :
-    ∃ γ : GL n k₀, IsConj (γ.map (algebraMap k₀ k')) (shintaniNorm σ δ) := by
-  obtain ⟨g, s₀, γ, hg, -, hpow⟩ := exists_conj_pow_orderOf_eq_map σ hσ δ
-  refine ⟨γ, isConj_iff.mpr ⟨g, ?_⟩⟩
-  have h' := congrArg (· ^ orderOf σ) hg
-  rw [conj_pow, hpow, inl_mul_inr_pow_orderOf_eq_shintaniNorm] at h'
-  exact SemidirectProduct.inl_injective (by simpa [map_mul, map_inv] using h')
+    ∃ γ : GL n k₀, IsConj (γ.map (algebraMap k₀ k')) (shintaniNorm σ δ) :=
+  let ⟨_, _, γ, _, _, _, hconj⟩ := exists_conj_pow_orderOf_eq_map σ hσ δ
+  ⟨γ, hconj⟩
 
 /-- The *Shintani lift* `Sh_σ(X)(δ) := X(γ_δ)` of `X ∈ HallAlgebra k₀` along `σ ∈ Gal(k'/k)` with
 fixed field `k₀`, where `γ_δ ∈ GL_n(k₀)` is any element whose image in `GL_n(k')` is conjugate to
@@ -202,12 +214,7 @@ theorem forall_pow_orderOf_eq_map_iff_forall_shintaniLift (σ : k' ≃ₐ[k] k')
       ∀ δ : GL n k', Ψ (inl δ * inr σ) = shintaniLift σ hσ X δ := by
   constructor
   · intro hdesc δ
-    obtain ⟨g, s₀, γ, hg, hs₀, hpow⟩ := exists_conj_pow_orderOf_eq_map σ hσ δ
-    have hconj : IsConj (γ.map (algebraMap k₀ k')) (shintaniNorm σ δ) := by
-      refine isConj_iff.mpr ⟨g, ?_⟩
-      have h' := congrArg (· ^ orderOf σ) hg
-      rw [conj_pow, hpow, inl_mul_inr_pow_orderOf_eq_shintaniNorm] at h'
-      exact SemidirectProduct.inl_injective (by simpa [map_mul, map_inv] using h')
+    obtain ⟨g, s₀, γ, hg, hs₀, hpow, hconj⟩ := exists_conj_pow_orderOf_eq_map σ hσ δ
     rw [shintaniLift_eq_of_isConj σ hσ X hconj, ← hg, hΨ]
     exact hdesc s₀ γ hs₀ hpow
   · intro hval s γ hs hpow
@@ -256,8 +263,9 @@ theorem LiftsTo.zero_card_aut_smul_constOne {Z : Type*} [CommSemiring Z] [Algebr
   · rw [descendsTo_self_iff]
     funext g
     have hgH : inl g ∈ H := by simp [H]
-    rw [show (1 : H → ℂ) = fun x : H ↦ (1 : GalSemidirect k k' (Fin m) → ℂ) x from rfl,
-      H.indClassFun_comp_subtype_apply_of_normal (fun _ _ ↦ rfl) (inl g)]
+    have h1 : (1 : H → ℂ) = fun x : H ↦ (1 : GalSemidirect k k' (Fin m) → ℂ) x := by
+      ext _; simp
+    rw [h1, H.indClassFun_comp_subtype_apply_of_normal (fun _ _ ↦ rfl) (inl g)]
     simp only [hgH, ↓reduceIte, Pi.one_apply, nsmul_eq_mul, mul_one, H.index_eq_card,
       toClassFunction_apply, HallAlgebra.smul_apply, HallAlgebra.constOne_apply]
     congr 1

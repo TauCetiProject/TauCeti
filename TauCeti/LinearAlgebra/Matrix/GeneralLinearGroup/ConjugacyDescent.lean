@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-import Mathlib.LinearAlgebra.Matrix.ToLin
-import TauCeti.Algebra.Polynomial.Module.AEval
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import TauCeti.Algebra.Polynomial.Module.AEval
 import TauCeti.RingTheory.KrullSchmidt.DirectSum
 
 /-!
@@ -16,11 +17,14 @@ import TauCeti.RingTheory.KrullSchmidt.DirectSum
 Two elements of `GL_n(k₀)` that become conjugate in `GL_n(k')` over a finite field extension
 `k₀ ⊆ k'` are already conjugate in `GL_n(k₀)`. The proof restricts scalars of the associated
 `k'[X]`-module `Module.AEval'` to `k₀[X]`, identifies it with `[k' : k₀]` copies of the base
-evaluation module (`Module.AEval'.nonempty_map_linearEquiv_fun`), and cancels the direct-power
-factor by Krull-Schmidt (`TauCeti.nonempty_linearEquiv_of_fun_linearEquiv`).
+evaluation module (`Matrix.GeneralLinearGroup.nonempty_aeval_map_linearEquiv_fun`), and cancels
+the direct-power factor by Krull-Schmidt (`TauCeti.nonempty_linearEquiv_of_fun_linearEquiv`).
 
 ## Main results
 
+* `Matrix.GeneralLinearGroup.nonempty_aeval_map_linearEquiv_fun`: restriction of scalars of
+  `Module.AEval'` along a finite field extension `k₀ ⊆ k'` decomposes into `[k' : k₀]` copies of
+  the base evaluation module.
 * `Matrix.GeneralLinearGroup.isConj_of_isConj_map`: conjugacy in `GL_n(k')` implies conjugacy in
   `GL_n(k₀)` for a finite field extension `k₀ ⊆ k'`.
 * `Matrix.GeneralLinearGroup.isConj_map_iff`: two elements of `GL_n(k₀)` are conjugate in
@@ -35,6 +39,37 @@ namespace Matrix.GeneralLinearGroup
 
 variable {k₀ k' n : Type*} [Field k₀] [Field k'] [Algebra k₀ k'] [Module.Finite k₀ k']
   [Fintype n] [DecidableEq n]
+
+/-- Restricting scalars of the polynomial evaluation module of `γ.map (algebraMap k₀ k')` from
+`k'[X]` to `k₀[X]` yields `Module.finrank k₀ k'` copies of `AEval' γ.mulVecLin`. -/
+theorem nonempty_aeval_map_linearEquiv_fun (γ : GL n k₀) :
+    Nonempty (AEval' (((γ.map (algebraMap k₀ k') : GL n k') :
+        Matrix n n k').mulVecLin.restrictScalars k₀)
+      ≃ₗ[k₀[X]] (Fin (Module.finrank k₀ k') → AEval' (γ : Matrix n n k₀).mulVecLin)) := by
+  let b := Module.finBasis k₀ k'
+  let d := Module.finrank k₀ k'
+  let coordEquiv : (n → k') ≃ₗ[k₀] (Fin d → n → k₀) :=
+    { toFun := fun v j i ↦ b.equivFun (v i) j, invFun := fun w i ↦ b.equivFun.symm fun j ↦ w j i,
+      map_add' := fun _ _ ↦ by ext j i; simp, map_smul' := fun _ _ ↦ by ext j i; simp,
+      left_inv := fun _ ↦ by ext i; simp,
+      right_inv := fun w ↦ by
+        ext j i; exact congrFun (b.equivFun.apply_symm_apply fun j ↦ w j i) j }
+  have hcoord_apply (v : n → k') (j : Fin d) (i : n) : coordEquiv v j i = b.equivFun (v i) j := rfl
+  have hcoord (w : n → k') (j : Fin d) :
+      coordEquiv (((γ.map (algebraMap k₀ k') : GL n k') :
+          Matrix n n k').mulVecLin w) j =
+        (γ : Matrix n n k₀).mulVecLin (coordEquiv w j) := by
+    ext i
+    simp [hcoord_apply, Matrix.mulVec, dotProduct, Finset.sum_apply, ← Algebra.smul_def]
+  let ψ : (n → k') ≃ₗ[k₀] (Fin d → AEval' (γ : Matrix n n k₀).mulVecLin) :=
+    coordEquiv.trans (LinearEquiv.piCongrRight fun _ : Fin d ↦
+      AEval'.of (γ : Matrix n n k₀).mulVecLin)
+  refine ⟨LinearEquiv.ofAEval (((γ.map (algebraMap k₀ k') : GL n k') :
+      Matrix n n k').mulVecLin.restrictScalars k₀) ψ fun w ↦ ?_⟩
+  ext j
+  simp only [ψ, LinearEquiv.trans_apply, LinearEquiv.piCongrRight_apply,
+    Pi.smul_apply, AEval'.X_smul_of]
+  exact congrArg (AEval'.of (γ : Matrix n n k₀).mulVecLin) (hcoord w j)
 
 /-- Two elements of `GL_n(k₀)` that are conjugate in `GL_n(k')` for a finite field extension
 `k₀ ⊆ k'` are already conjugate in `GL_n(k₀)`. -/
@@ -61,8 +96,8 @@ theorem isConj_of_isConj_map {γ₁ γ₂ : GL n k₀}
     |>.mpr ⟨eP, fun v ↦ by
       simp only [eP, LinearEquiv.restrictScalars_apply, LinearEquiv.coe_ofLinearMap,
         LinearMap.restrictScalars_apply, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec, hPmul]⟩
-  obtain ⟨e₁⟩ := AEval'.nonempty_map_linearEquiv_fun (k' := k') γ₁
-  obtain ⟨e₂⟩ := AEval'.nonempty_map_linearEquiv_fun (k' := k') γ₂
+  obtain ⟨e₁⟩ := nonempty_aeval_map_linearEquiv_fun (k' := k') γ₁
+  obtain ⟨e₂⟩ := nonempty_aeval_map_linearEquiv_fun (k' := k') γ₂
   have : FiniteDimensional k₀ (AEval' f₁) := (AEval'.of f₁).finiteDimensional
   have : FiniteDimensional k₀ (AEval' f₂) := (AEval'.of f₂).finiteDimensional
   have : IsNoetherian k₀[X] (AEval' f₁) :=

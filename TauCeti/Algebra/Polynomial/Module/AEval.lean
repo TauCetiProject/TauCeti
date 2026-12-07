@@ -7,10 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Module.AEval
 public import Mathlib.GroupTheory.GroupAction.ConjAct
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
-import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
@@ -33,10 +30,6 @@ classes of the modules `AEval' f` and their automorphism groups are the orbits a
 this action. For a finite-dimensional vector space `M` and a nilpotent
 `f`, `AEval' f` is a module of finite length over `R[X]` killed by a power of `X`; this is how
 torsion modules over a power series ring `κ⟦t⟧` are described by nilpotent endomorphisms.
-For a finite field extension `k₀ ⊆ k'` and `γ : GL n k₀`,
-`Module.AEval'.nonempty_map_linearEquiv_fun` identifies the scalar restriction of
-`AEval' (γ.map (algebraMap k₀ k')).mulVecLin` to `k₀[X]` with `Module.finrank k₀ k'` copies of
-`AEval' γ.mulVecLin`.
 -/
 
 public section
@@ -145,38 +138,5 @@ theorem orbitRel_iff_nonempty_linearEquiv {f g : Module.End R M} :
     rw [units_smul_def, ofConjAct_toConjAct, Units.mul_inv_eq_iff_eq_mul]
     ext m
     simpa using (congrArg e.symm (he (e.symm m))).symm
-
-/-- Restricting scalars of the polynomial evaluation module of `γ.map (algebraMap k₀ k')` from
-`k'[X]` to `k₀[X]` yields `Module.finrank k₀ k'` copies of `AEval' γ.mulVecLin`. -/
-theorem nonempty_map_linearEquiv_fun {k₀ k' n : Type*} [Field k₀] [Field k'] [Algebra k₀ k']
-    [Module.Finite k₀ k'] [Fintype n] [DecidableEq n] (γ : Matrix.GeneralLinearGroup n k₀) :
-    Nonempty (AEval' (((γ.map (algebraMap k₀ k') : Matrix.GeneralLinearGroup n k') :
-        Matrix n n k').mulVecLin.restrictScalars k₀)
-      ≃ₗ[k₀[X]] (Fin (Module.finrank k₀ k') → AEval' (γ : Matrix n n k₀).mulVecLin)) := by
-  let b := Module.finBasis k₀ k'
-  let d := Module.finrank k₀ k'
-  let coordEquiv : (n → k') ≃ₗ[k₀] (Fin d → n → k₀) :=
-    { toFun := fun v j i ↦ b.equivFun (v i) j, invFun := fun w i ↦ b.equivFun.symm fun j ↦ w j i,
-      map_add' := fun _ _ ↦ by ext j i; simp, map_smul' := fun _ _ ↦ by ext j i; simp,
-      left_inv := fun _ ↦ by ext i; simp,
-      right_inv := fun w ↦ by
-        ext j i; exact congrFun (b.equivFun.apply_symm_apply fun j ↦ w j i) j }
-  have hcoord (w : n → k') (j : Fin d) :
-      coordEquiv (((γ.map (algebraMap k₀ k') : Matrix.GeneralLinearGroup n k') :
-          Matrix n n k').mulVecLin w) j =
-        (γ : Matrix n n k₀).mulVecLin (coordEquiv w j) := by
-    ext i
-    simp only [coordEquiv, LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk,
-      Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, Matrix.GeneralLinearGroup.map_apply,
-      map_sum, ← Algebra.smul_def, map_smul, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-  let ψ : (n → k') ≃ₗ[k₀] (Fin d → AEval' (γ : Matrix n n k₀).mulVecLin) :=
-    coordEquiv.trans (LinearEquiv.piCongrRight fun _ : Fin d ↦
-      AEval'.of (γ : Matrix n n k₀).mulVecLin)
-  refine ⟨LinearEquiv.ofAEval (((γ.map (algebraMap k₀ k') : Matrix.GeneralLinearGroup n k') :
-      Matrix n n k').mulVecLin.restrictScalars k₀) ψ fun w ↦ ?_⟩
-  ext j
-  simp only [ψ, LinearEquiv.trans_apply, LinearEquiv.piCongrRight_apply,
-    Pi.smul_apply, AEval'.X_smul_of]
-  exact congrArg (AEval'.of (γ : Matrix n n k₀).mulVecLin) (hcoord w j)
 
 end Module.AEval'

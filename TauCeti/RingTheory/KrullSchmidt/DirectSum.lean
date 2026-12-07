@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.KrullSchmidt.Existence
 public import TauCeti.RingTheory.KrullSchmidt.Uniqueness
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
+import TauCeti.Data.Fintype.Fiber
 
 /-!
 # The Krull-Schmidt theorem for external direct sums
@@ -39,7 +40,7 @@ external direct sums.
 * `TauCeti.exists_equiv_linearEquiv_of_directSumEquiv`: the same for a family `N` of modules with
   local endomorphism rings and a finite family `Q` of indecomposable modules, compared by an
   isomorphism `(⨁ i, N i) ≃ₗ[A] ⨁ j, Q j`, with no ambient module.
-* `TauCeti.exists_equiv_of_sigma_equiv` and `TauCeti.nonempty_linearEquiv_of_fun_linearEquiv`:
+* `TauCeti.nonempty_linearEquiv_of_fun_linearEquiv`:
   Krull-Schmidt cancellation of a finite nonempty direct-power factor `(ι → M) ≃ₗ[A] (ι → N)` for a
   finite-length module `M` and an Artinian module `N`.
 
@@ -224,44 +225,6 @@ theorem card_eq_card_of_directSum [IsNoetherian A M] [IsArtinian A M]
   let ⟨e, _⟩ := exists_equiv_linearEquiv_of_directSum eN eQ hN hQ
   Nat.card_eq_of_bijective e e.bijective
 
-/-- If a bijection `(Σ _ : ι, s) ≃ (Σ _ : ι, t)` with finite nonempty `ι` matches each
-`s`-coordinate with a `Setoid`-equivalent `t`-coordinate, then there is already a matching
-bijection `s ≃ t`. -/
-theorem exists_equiv_of_sigma_equiv {ι s t : Type*} [Finite ι] [Nonempty ι] [Finite s] [Finite t]
-    (r : Setoid (s ⊕ t)) (eMatch : (Σ _ : ι, s) ≃ (Σ _ : ι, t))
-    (heMatch : ∀ p : Σ _ : ι, s, r (.inl p.snd) (.inr (eMatch p).snd)) :
-    ∃ e : s ≃ t, ∀ i : s, r (.inl i) (.inr (e i)) := by
-  classical
-  let := Fintype.ofFinite ι
-  let := Fintype.ofFinite s
-  let := Fintype.ofFinite t
-  let clsL : s → Quotient r := fun i ↦ Quotient.mk r (.inl i)
-  let clsR : t → Quotient r := fun j ↦ Quotient.mk r (.inr j)
-  have hcard (c : Quotient r) :
-      Fintype.card {i : s // clsL i = c} = Fintype.card {j : t // clsR j = c} := by
-    refine Nat.eq_of_mul_eq_mul_left (Fintype.card_pos (α := ι)) ?_
-    have hL : Fintype.card {p : Σ _ : ι, s // clsL p.snd = c} =
-        Fintype.card ι * Fintype.card {i : s // clsL i = c} := by
-      rw [Fintype.card_subtype, Fintype.card_subtype, Finset.card_filter, Finset.card_filter,
-        Fintype.sum_sigma]
-      have hconst : (∑ x : ι, ∑ y : s, if clsL (⟨x, y⟩ : Σ _ : ι, s).snd = c then 1 else 0) =
-          ∑ _ : ι, ∑ y : s, if clsL y = c then 1 else 0 := rfl
-      rw [hconst, Finset.sum_const, Finset.card_univ, smul_eq_mul]
-    have hR : Fintype.card {q : Σ _ : ι, t // clsR q.snd = c} =
-        Fintype.card ι * Fintype.card {j : t // clsR j = c} := by
-      rw [Fintype.card_subtype, Fintype.card_subtype, Finset.card_filter, Finset.card_filter,
-        Fintype.sum_sigma]
-      have hconst : (∑ x : ι, ∑ y : t, if clsR (⟨x, y⟩ : Σ _ : ι, t).snd = c then 1 else 0) =
-          ∑ _ : ι, ∑ y : t, if clsR y = c then 1 else 0 := rfl
-      rw [hconst, Finset.sum_const, Finset.card_univ, smul_eq_mul]
-    rw [← hL, ← hR]
-    refine Fintype.card_congr (Equiv.subtypeEquiv eMatch fun p ↦ ?_)
-    have hclsp : clsL p.snd = clsR (eMatch p).snd := Quotient.sound (heMatch p)
-    rw [hclsp]
-  let ef : ∀ c, {i : s // clsL i = c} ≃ {j : t // clsR j = c} :=
-    fun c ↦ Fintype.equivOfCardEq (hcard c)
-  exact ⟨Equiv.ofFiberEquiv ef, fun i ↦ Quotient.exact (Equiv.ofFiberEquiv_map ef i).symm⟩
-
 /-- **Krull-Schmidt cancellation of a finite nonempty power**: if `M` has finite length, `N` is
 Artinian, and `(ι → M) ≃ₗ[A] (ι → N)` for a finite nonempty index type `ι`, then `M ≃ₗ[A] N`. -/
 theorem nonempty_linearEquiv_of_fun_linearEquiv {N : Type*} [AddCommGroup N] [Module A N]
@@ -293,7 +256,7 @@ theorem nonempty_linearEquiv_of_fun_linearEquiv {N : Type*} [AddCommGroup N] [Mo
         fun {a b} h ↦ by cases a <;> cases b <;> obtain ⟨f⟩ := h <;> exact ⟨f.symm⟩,
         fun {a b c} h₁ h₂ ↦ by cases a <;> cases b <;> cases c <;>
           obtain ⟨f₁⟩ := h₁ <;> obtain ⟨f₂⟩ := h₂ <;> exact ⟨f₁.trans f₂⟩⟩ }
-  obtain ⟨eST, heST⟩ := exists_equiv_of_sigma_equiv iso eMatch heMatch
+  obtain ⟨eST, heST⟩ := iso.exists_equiv_of_sigma_equiv eMatch heMatch
   exact ⟨d₁.trans <| (DirectSum.lequivCongrLeft A eST).trans <|
     (DFinsupp.mapRange.linearEquiv fun j ↦
       (heST (eST.symm j)).some.trans (LinearEquiv.ofEq _ _ (by rw [eST.apply_symm_apply]))).trans
