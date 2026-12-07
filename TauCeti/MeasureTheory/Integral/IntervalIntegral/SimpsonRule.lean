@@ -24,7 +24,7 @@ With `n` panels of width `2h`, `h = (b - a) / (2n)`, the composite Simpson rule 
 
 `S_n(f) = (h / 3) ∑_{j < n} (f(a + 2jh) + 4 f(a + (2j + 1)h) + f(a + (2j + 2)h))`
 
-(`TauCeti.simpsonRule`). It integrates every cubic polynomial exactly
+(`TauCeti.simpsonRule`). For `n ≥ 1` it integrates every cubic polynomial exactly
 (`TauCeti.integral_eq_simpsonRule_of_natDegree_le`), and for `a ≤ b`, `n ≥ 1` and `f` of class
 `C⁴` on `[a, b]` its error has the mean value form
 
@@ -48,7 +48,8 @@ continuous `f⁽⁴⁾` at the points so obtained is again a value of `f⁽⁴�
 
 * `TauCeti.sum_simpsonRule_adjacent_intervals`: the composite rule is the sum of the one-panel
   rules on its panels.
-* `TauCeti.integral_eq_simpsonRule_of_natDegree_le`: Simpson's rule is exact on cubics.
+* `TauCeti.integral_eq_simpsonRule_of_natDegree_le`: for `n ≥ 1`, Simpson's rule is exact on
+  cubics.
 * `TauCeti.exists_integral_sub_simpsonRule_eq`: the mean value form of the error.
 
 ## References
@@ -113,6 +114,19 @@ theorem sum_simpsonRule_adjacent_intervals (f : ℝ → ℝ) (n : ℕ) (a h : �
     show a + (2 * j + 2) * (h / 2) = a + (j + 1) * h by ring]
   ring
 
+/-- The error of the composite Simpson rule with `n` panels of width `h` is the sum of the
+one-panel errors on the panels `[a + j h, a + (j + 1) h]`. -/
+private theorem sum_simpsonRule_error_adjacent_intervals {f : ℝ → ℝ} {n : ℕ} {a h : ℝ}
+    (hf : ∀ j < n, IntervalIntegrable f volume (a + j * h) (a + (j + 1) * h)) :
+    ∑ j ∈ Finset.range n, ((∫ x in a + j * h..a + (j + 1) * h, f x) -
+        simpsonRule f 1 (a + j * h) (a + (j + 1) * h)) =
+      (∫ x in a..a + n * h, f x) - simpsonRule f n a (a + n * h) := by
+  rw [Finset.sum_sub_distrib, sum_simpsonRule_adjacent_intervals]
+  have hsum := sum_integral_adjacent_intervals (μ := volume) (a := fun j : ℕ ↦ a + j * h)
+    (n := n) (by exact_mod_cast hf)
+  simp only [Nat.cast_zero, zero_mul, add_zero, Nat.cast_add, Nat.cast_one] at hsum
+  rw [hsum]
+
 /-- Simpson's rule with one panel integrates every cubic polynomial exactly. -/
 private theorem integral_eq_simpsonRule_one_of_natDegree_le {p : ℝ[X]} (hp : p.natDegree ≤ 3)
     (c d : ℝ) : ∫ x in c..d, p.eval x = simpsonRule (fun x ↦ p.eval x) 1 c d := by
@@ -131,12 +145,10 @@ theorem integral_eq_simpsonRule_of_natDegree_le {p : ℝ[X]} (hp : p.natDegree �
     (hn : 0 < n) (a b : ℝ) : ∫ x in a..b, p.eval x = simpsonRule (fun x ↦ p.eval x) n a b := by
   have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
   obtain ⟨h, rfl⟩ : ∃ h, b = a + n * h := ⟨(b - a) / n, by field_simp; ring⟩
-  rw [← sum_simpsonRule_adjacent_intervals]
-  have hsum := sum_integral_adjacent_intervals (f := fun x ↦ p.eval x) (μ := volume)
-    (a := fun j : ℕ ↦ a + j * h) (n := n) fun k _ ↦ p.continuous.intervalIntegrable _ _
-  simp only [Nat.cast_zero, zero_mul, add_zero, Nat.cast_add, Nat.cast_one] at hsum
-  rw [← hsum]
-  exact Finset.sum_congr rfl fun j _ ↦ integral_eq_simpsonRule_one_of_natDegree_le hp _ _
+  rw [← sub_eq_zero, ← sum_simpsonRule_error_adjacent_intervals fun j _ ↦
+    p.continuous.intervalIntegrable _ _]
+  exact Finset.sum_eq_zero fun j _ ↦
+    sub_eq_zero.2 (integral_eq_simpsonRule_one_of_natDegree_le hp _ _)
 
 /-- One Simpson panel on `[c, d]` as a quadrature rule in the sense of `TauCeti.peanoKernel`: the
 weights `(d - c) / 6, 4 (d - c) / 6, (d - c) / 6` at the nodes `c, (c + d) / 2, d`. -/
@@ -159,23 +171,16 @@ private theorem peanoKernel_simpson_nonpos {c d t : ℝ} (ht : t ∈ Icc c d) :
     Matrix.head_cons, Matrix.tail_cons, not_lt.2 hct, ite_false, mul_zero, zero_add]
   by_cases hm : t < (c + d) / 2
   · have hu : 0 ≤ (t - c) ^ 3 := pow_nonneg (by linarith) 3
-    have key : (d - t) ^ (3 + 1) / (3 + 1 : ℝ) -
-        (4 * ((d - c) / 6) * ((c + d) / 2 - t) ^ 3 + (d - c) / 6 * (d - t) ^ 3) =
-        (t - c) ^ 3 * (3 * (t - c) - 2 * (d - c)) / 12 := by ring
     simp only [hm, show t < d by linarith, ite_true]
-    push_cast at key ⊢
-    rw [key]
-    exact div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos hu (by linarith))
-      (by norm_num)
+    calc _ = (t - c) ^ 3 * (3 * (t - c) - 2 * (d - c)) / 12 := by push_cast; ring
+      _ ≤ 0 := div_nonpos_of_nonpos_of_nonneg
+        (mul_nonpos_of_nonneg_of_nonpos hu (by linarith)) (by norm_num)
   · by_cases hd : t < d
     · have hv : 0 ≤ (d - t) ^ 3 := pow_nonneg (by linarith) 3
-      have key : (d - t) ^ (3 + 1) / (3 + 1 : ℝ) - (d - c) / 6 * (d - t) ^ 3 =
-          (d - t) ^ 3 * (3 * (d - t) - 2 * (d - c)) / 12 := by ring
       simp only [hm, hd, ite_true, ite_false, mul_zero, zero_add]
-      push_cast at key ⊢
-      rw [key]
-      exact div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos hv (by linarith))
-        (by norm_num)
+      calc _ = (d - t) ^ 3 * (3 * (d - t) - 2 * (d - c)) / 12 := by push_cast; ring
+        _ ≤ 0 := div_nonpos_of_nonpos_of_nonneg
+          (mul_nonpos_of_nonneg_of_nonpos hv (by linarith)) (by norm_num)
     · obtain rfl := le_antisymm htd (not_lt.1 hd)
       simp [hm]
 
@@ -188,19 +193,19 @@ private theorem exists_integral_sub_simpsonRule_one_eq {f : ℝ → ℝ} {c d : 
       -((d - c) ^ 5 / 2880) * iteratedDerivWithin 4 f (Icc c d) ξ := by
   have hx : ∀ i, ![c, (c + d) / 2, d] i ∈ Icc c d := by
     intro i
-    fin_cases i <;> simp [hcd]
-    constructor <;> linarith
+    fin_cases i <;>
+      simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Matrix.cons_val_zero,
+        Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, mem_Icc] <;>
+      constructor <;> linarith
   obtain ⟨ξ, hξ, h⟩ := exists_integral_sub_sum_eq_of_peanoKernel_sign (m := 3) hx
     (fun p hp ↦ (integral_eq_simpsonRule_one_of_natDegree_le hp c d).trans
       (sum_fin_three_eq_simpsonRule_one _ c d).symm)
     hf (Or.inr fun t ht ↦ peanoKernel_simpson_nonpos ht)
   refine ⟨ξ, hξ, ?_⟩
-  rw [sum_fin_three_eq_simpsonRule_one f c d] at h
+  rw [sum_fin_three_eq_simpsonRule_one f c d, show (3 + 1)! = 24 from rfl] at h
   simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
     Matrix.head_cons, Matrix.tail_cons, integral_pow] at h
-  rw [h]
-  norm_num [Nat.factorial]
-  ring
+  linear_combination h
 
 /-- **The error of the composite Simpson rule, mean value form.** For `a ≤ b`, `n ≥ 1` panels and
 `f` of class `C⁴` on `[a, b]`, there is `ξ ∈ [a, b]` with
@@ -242,13 +247,9 @@ theorem exists_integral_sub_simpsonRule_eq {f : ℝ → ℝ} {a b : ℝ} (hab : 
     (fun _ _ ↦ by positivity) (by simp [hn']) (fun j hj ↦ mem_image_of_mem g (hξ j hj))
   refine ⟨ζ, hζ, ?_⟩
   simp only [smul_eq_mul, ← Finset.mul_sum] at hζeq
-  -- Split the integral and the rule over the panels.
-  have hint := sum_integral_adjacent_intervals (f := f) (μ := volume)
-    (a := fun j : ℕ ↦ a + j * h) (n := n) fun k hk ↦ by
-      push_cast
-      exact (hf.mono (hsub hk)).continuousOn.intervalIntegrable_of_Icc (hlt k).le
-  simp only [Nat.cast_zero, zero_mul, add_zero, Nat.cast_add, Nat.cast_one] at hint
-  rw [hb, ← hint, ← sum_simpsonRule_adjacent_intervals, ← Finset.sum_sub_distrib,
+  -- Split the error over the panels.
+  rw [hb, ← sum_simpsonRule_error_adjacent_intervals fun k hk ↦
+      (hf.mono (hsub hk)).continuousOn.intervalIntegrable_of_Icc (hlt k).le,
     Finset.sum_congr rfl heq, ← Finset.mul_sum, hζeq, add_sub_cancel_left]
   field_simp
   ring
