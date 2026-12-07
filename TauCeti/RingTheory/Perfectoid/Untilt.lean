@@ -68,6 +68,12 @@ namespace PreTilt
 variable {A : Type*} [CommRing A] {p : ℕ} [hp : Fact p.Prime] [Fact ¬IsUnit (p : A)]
   [IsAdicComplete (span {(p : A)}) A]
 
+/-- An integer power of a tilt unit untilting to one also untilts to one. -/
+theorem untilt_zpow_eq_one (ε : (PreTilt A p)ˣ) (hε : (ε : PreTilt A p).untilt = 1)
+    (n : ℤ) : untilt ((ε ^ n : (PreTilt A p)ˣ) : PreTilt A p) = 1 := by
+  have h : Units.map untilt ε = 1 := Units.ext hε
+  rw [← Units.coe_map, map_zpow, h, one_zpow, Units.val_one]
+
 /-- The `n`-th coordinate of `x : PreTilt A p` is the reduction modulo `p` of the untilt of its
 `p ^ n`-th root `(frobeniusEquiv.symm^[n]) x`. -/
 theorem coeff_eq_mk_untilt_iterate (n : ℕ) (x : PreTilt A p) :

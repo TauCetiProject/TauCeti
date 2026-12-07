@@ -49,7 +49,8 @@ themselves.
   (`TauCeti.ungradedBimoduleComp_self_zero_left`). In particular, forgetting the left action,
   the box tensor product of the underlying right module with a type `D` structure over `A` is
   available through `TauCeti.TypeDStructure.typeABoxDifferential`; the box tensor product of the
-  bimodule itself, with its residual left action, is not constructed here.
+  bimodule itself, with its residual left action, is in
+  `TauCeti.LowDimTopology.Bordered.TypeAA.BoxTypeD`.
 * **Differential bimodules.** A `(B, A)`-bimodule `M` with a square-zero map `dM` satisfying the
   Leibniz rules `dM (b • m) = b • dM m + dB b • m` and `dM (m • a) = dM m • a + m • dA a` is an
   `A∞` bimodule over a ring of characteristic two, with `m_{0,1,0} = dM`, `m_{1,1,0}` and
@@ -77,7 +78,12 @@ themselves.
   the matrix module of a right module (`TauCeti.UngradedAInfinityRightModule.matrix`), and its
   relations are those of `M` along each path. Its underlying right module is the matrix module of
   the underlying right module of `M`
-  (`TauCeti.UngradedAInfinityBimodule.toRightModule_matrix`).
+  (`TauCeti.UngradedAInfinityBimodule.toRightModule_matrix`). The terms of the relations of path
+  sums are sums over paths for any families of multilinear maps
+  (`TauCeti.ungradedBimoduleComp_ungradedMatrixAct`,
+  `TauCeti.ungradedStasheffDiff_left_ungradedMatrixAct`,
+  `TauCeti.ungradedStasheffMul_left_ungradedMatrixAct`), which also gives the morphisms of matrix
+  bimodules.
 
 ## Main definitions
 
@@ -93,6 +99,12 @@ themselves.
   `A∞` bimodule.
 * `TauCeti.IsUngradedDGAlgebra.toUngradedAInfinityBimodule`: a differential algebra as an `A∞`
   bimodule over itself.
+
+## Main results
+
+* `TauCeti.UngradedAInfinityBimodule.IsStrictlyUnital.act_zero_one_act_zero` and
+  `TauCeti.UngradedAInfinityBimodule.IsStrictlyUnital.act_zero_one_act`: the action of a unit
+  cycle on the output of an operation of a strictly unital bimodule.
 
 ## References
 
@@ -205,6 +217,92 @@ private theorem ungradedBimoduleStasheff_zero_left (dB : B →ₗ[R] B) (dA : A 
     LinearMap.zero_apply, add_zero]
 
 end Stasheff
+
+/-- A bound for the number of right inputs from `U` from which a family vanishes, uniform in the
+number `p ≤ i` of left inputs: the specialization of Mathlib's `Set.Finite.eventually_all` to
+`Filter.atTop` and the finitely many `p ≤ i`. -/
+theorem exists_forall_le_forall_ge_act_apply_eq_zero {P Q : Type*} [AddCommGroup P] [Module R P]
+    [AddCommGroup Q] [Module R Q]
+    (act : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (P →ₗ[R] Q))) {U : Set A}
+    (hU : ∀ i, ∃ K, ∀ n, K ≤ n → ∀ (b : Fin i → B) (u : Fin n → A), (∀ l, u l ∈ U) →
+      act i n b u = 0) (i : ℕ) :
+    ∃ K, ∀ p ≤ i, ∀ n, K ≤ n → ∀ (b : Fin p → B) (u : Fin n → A), (∀ l, u l ∈ U) →
+      act p n b u = 0 := by
+  obtain ⟨K, hK⟩ := Filter.eventually_atTop.1 <|
+    (Set.finite_Iic i).eventually_all.2 fun p _ => Filter.eventually_atTop.2 (hU p)
+  exact ⟨K, fun p hp n hn => hK n hn p hp⟩
+
+section MatrixFamily
+
+variable (X : Type*) [Fintype X] [DecidableEq X] {M' N : Type*} [AddCommGroup M'] [Module R M']
+  [AddCommGroup N] [Module R N]
+
+/-- The composite terms of the path sums of two families of multilinear maps, for fixed left
+inputs, are the sums over paths of their composite terms. Applied to the operations of a bimodule
+they are the composite terms of its matrix bimodule, and applied to the components of a morphism
+those of the morphism of matrix bimodules. -/
+theorem ungradedBimoduleComp_ungradedMatrixAct
+    (φ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M' →ₗ[R] N)))
+    (ψ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M')))
+    (i j : ℕ) (b : Fin i → B) (F : Fin j → Matrix X X A) (χ : X → M) (z : X) :
+    ungradedBimoduleComp (fun p q => (ungradedMatrixAct X q).compMultilinearMap (φ p q))
+        (fun p q => (ungradedMatrixAct X q).compMultilinearMap (ψ p q)) i j b F χ z =
+      ∑ x : Fin (j + 1) → X, if x (Fin.last j) = z then
+        ungradedBimoduleComp φ ψ i j b (fun l => F l (x l.castSucc) (x l.succ)) (χ (x 0))
+      else 0 := by
+  simp only [ungradedBimoduleComp_def, Finset.sum_apply, LinearMap.compMultilinearMap_apply]
+  rw [sum_congr rfl fun p _ => sum_congr rfl fun q _ => ungradedMatrixAct_ungradedMatrixAct_apply X
+    (Nat.add_sub_of_le (Nat.lt_succ_iff.mp q.isLt)) _ _ _ _ χ z]
+  simp only [ite_sum_zero]
+  conv_rhs => rw [sum_comm]
+  refine sum_congr rfl fun p _ => ?_
+  conv_rhs => rw [sum_comm]
+  -- The two sides differ only in writing the vertex `w ⟨q + l, _⟩` of a path as
+  -- `w ⟨q + l, _⟩.castSucc`, and `w ⟨q + l + 1, _⟩` as `w ⟨q + l, _⟩.succ`.
+  rfl
+
+variable (φ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+  (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M')))
+
+/-- The differential terms in the left inputs of the path sums of a family of multilinear maps are
+the sums over paths of its differential terms in the left inputs. -/
+theorem ungradedStasheffDiff_left_ungradedMatrixAct (i j : ℕ) (b : Fin i → B)
+    (F : Fin j → Matrix X X A) (χ : X → M) (z : X) :
+    ungradedStasheffDiff (ungradedBimoduleLeftFamily
+        (fun p q => (ungradedMatrixAct X q).compMultilinearMap (φ p q)) j F) dB i b χ z =
+      ∑ x : Fin (j + 1) → X, if x (Fin.last j) = z then
+        ungradedStasheffDiff (ungradedBimoduleLeftFamily φ j
+          (fun l => F l (x l.castSucc) (x l.succ))) dB i b (χ (x 0))
+      else 0 := by
+  simp only [ungradedStasheffDiff_apply, Finset.sum_apply, ungradedBimoduleLeftFamily_apply,
+    LinearMap.compMultilinearMap_apply, ungradedMatrixAct_apply]
+  rw [sum_comm]
+  refine sum_congr rfl fun x _ => ?_
+  split_ifs <;> simp
+
+/-- The product terms in the left inputs of the path sums of a family of multilinear maps are the
+sums over paths of its product terms in the left inputs. -/
+theorem ungradedStasheffMul_left_ungradedMatrixAct (i j : ℕ) (b : Fin i → B)
+    (F : Fin j → Matrix X X A) (χ : X → M) (z : X) :
+    ungradedStasheffMul (ungradedBimoduleLeftFamily
+        (fun p q => (ungradedMatrixAct X q).compMultilinearMap (φ p q)) j F) i b χ z =
+      ∑ x : Fin (j + 1) → X, if x (Fin.last j) = z then
+        ungradedStasheffMul (ungradedBimoduleLeftFamily φ j
+          (fun l => F l (x l.castSucc) (x l.succ))) i b (χ (x 0))
+      else 0 := by
+  cases i with
+  | zero => simp
+  | succ i =>
+    simp only [ungradedStasheffMul_succ_apply, Finset.sum_apply, ungradedBimoduleLeftFamily_apply,
+      LinearMap.compMultilinearMap_apply, ungradedMatrixAct_apply]
+    rw [sum_comm]
+    refine sum_congr rfl fun x _ => ?_
+    split_ifs <;> simp
+
+end MatrixFamily
 
 /-- An **ungraded `A∞` bimodule** `_B M_A`, left over the algebra `B` with differential `dB` and
 right over the algebra `A` with differential `dA`: a type `AA` bimodule of bordered Floer
@@ -471,6 +569,10 @@ noncomputable def matrixAct (i j : ℕ) :
       (MultilinearMap (RingHom.id R) (fun _ : Fin j => Matrix X X A) ((X → M) →ₗ[R] X → M)) :=
   (ungradedMatrixAct X j).compMultilinearMap (Mm.act i j)
 
+theorem matrixAct_def :
+    Mm.matrixAct X = fun i j => (ungradedMatrixAct X j).compMultilinearMap (Mm.act i j) :=
+  (rfl)
+
 /-- For fixed left inputs `b`, the operation `m_{i,1,j}(b, ·, ·)` of the matrix bimodule is the
 path sum of the operation `m_{i,1,j}(b, ·, ·)` of `M`. -/
 theorem matrixAct_apply_eq (i j : ℕ) (b : Fin i → B) :
@@ -486,58 +588,6 @@ theorem matrixAct_apply (i j : ℕ) (b : Fin i → B) (F : Fin j → Matrix X X 
       else 0 := by
   rw [matrixAct_apply_eq, ungradedMatrixAct_apply]
 
-/-- The composite terms of the matrix bimodule are sums over paths. -/
-private theorem stasheffComp_matrixAct (i j : ℕ) (b : Fin i → B) (F : Fin j → Matrix X X A)
-    (φ : X → M) (z : X) :
-    ungradedBimoduleComp (Mm.matrixAct X) (Mm.matrixAct X) i j b F φ z = ∑ x : Fin (j + 1) → X,
-      if x (Fin.last j) = z then
-        ungradedBimoduleComp Mm.act Mm.act i j b (fun l => F l (x l.castSucc) (x l.succ))
-          (φ (x 0))
-      else 0 := by
-  simp only [ungradedBimoduleComp_def, Finset.sum_apply, matrixAct_apply_eq]
-  rw [sum_congr rfl fun p _ => sum_congr rfl fun q _ => ungradedMatrixAct_ungradedMatrixAct_apply X
-    (Nat.add_sub_of_le (Nat.lt_succ_iff.mp q.isLt)) _ _ _ _ φ z]
-  simp only [ite_sum_zero]
-  conv_rhs => rw [sum_comm]
-  refine sum_congr rfl fun p _ => ?_
-  conv_rhs => rw [sum_comm]
-  -- The two sides differ only in writing the vertex `w ⟨q + l, _⟩` of a path as
-  -- `w ⟨q + l, _⟩.castSucc`, and `w ⟨q + l + 1, _⟩` as `w ⟨q + l, _⟩.succ`.
-  rfl
-
-/-- The differential terms of the relations of the matrix bimodule in its left inputs are sums
-over paths. -/
-private theorem stasheffDiff_left_matrixAct (i j : ℕ) (b : Fin i → B) (F : Fin j → Matrix X X A)
-    (φ : X → M) (z : X) :
-    ungradedStasheffDiff (ungradedBimoduleLeftFamily (Mm.matrixAct X) j F) dB i b φ z =
-      ∑ x : Fin (j + 1) → X, if x (Fin.last j) = z then
-        ungradedStasheffDiff (ungradedBimoduleLeftFamily Mm.act j
-          (fun l => F l (x l.castSucc) (x l.succ))) dB i b (φ (x 0))
-      else 0 := by
-  simp only [ungradedStasheffDiff_apply, Finset.sum_apply, ungradedBimoduleLeftFamily_apply,
-    matrixAct_apply]
-  rw [sum_comm]
-  refine sum_congr rfl fun x _ => ?_
-  split_ifs <;> simp
-
-/-- The product terms of the relations of the matrix bimodule in its left inputs are sums over
-paths. -/
-private theorem stasheffMul_left_matrixAct (i j : ℕ) (b : Fin i → B) (F : Fin j → Matrix X X A)
-    (φ : X → M) (z : X) :
-    ungradedStasheffMul (ungradedBimoduleLeftFamily (Mm.matrixAct X) j F) i b φ z =
-      ∑ x : Fin (j + 1) → X, if x (Fin.last j) = z then
-        ungradedStasheffMul (ungradedBimoduleLeftFamily Mm.act j
-          (fun l => F l (x l.castSucc) (x l.succ))) i b (φ (x 0))
-      else 0 := by
-  cases i with
-  | zero => simp
-  | succ i =>
-    simp only [ungradedStasheffMul_succ_apply, Finset.sum_apply, ungradedBimoduleLeftFamily_apply,
-      matrixAct_apply]
-    rw [sum_comm]
-    refine sum_congr rfl fun x _ => ?_
-    split_ifs <;> simp
-
 /-- The **matrix bimodule**: the row vectors `X → M` form an ungraded `A∞` bimodule over `B` and
 the matrix algebra `Matrix X X A`, with the entrywise differential and the operations
 `TauCeti.UngradedAInfinityBimodule.matrixAct`. Its relations are those of `M` along each path. -/
@@ -547,8 +597,10 @@ noncomputable def matrix :
   stasheff i j b F φ := by
     funext z
     simp only [Pi.add_apply, Pi.zero_apply]
-    rw [stasheffComp_matrixAct, stasheffDiff_left_matrixAct, stasheffMul_left_matrixAct,
-      funext fun n => Mm.matrixAct_apply_eq X i n b, ungradedStasheffDiff_ungradedMatrixAct,
+    rw [funext fun n => Mm.matrixAct_apply_eq X i n b]
+    simp only [matrixAct_def]
+    rw [ungradedBimoduleComp_ungradedMatrixAct, ungradedStasheffDiff_left_ungradedMatrixAct,
+      ungradedStasheffMul_left_ungradedMatrixAct, ungradedStasheffDiff_ungradedMatrixAct,
       ungradedStasheffMul_ungradedMatrixAct, ← sum_add_distrib, ← sum_add_distrib,
       ← sum_add_distrib, ← sum_add_distrib]
     refine sum_eq_zero fun x _ => ?_

@@ -1,0 +1,283 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.WeylCharacter.Product
+
+/-!
+# Multi-place Schur matrices and product-group representations
+
+Let `Φ` be a finite index type (of places), `N, N' : Φ → ℕ`, and `μ : Φ → YoungDiagram`. Taking
+the Kronecker product `Matrix.kroneckerPi` of the one-place Schur matrices
+`TauCeti.DualWeylModule.schurMatrix (μ τ) (z τ)` yields the multi-place Schur matrix
+`TauCeti.DualWeylModule.prodSchurMatrix μ z` and, for `N' = N` and determinant exponents
+`e : Φ → ℤ`, the product-group representation `TauCeti.DualWeylModule.prodSchurRep μ e` from
+`∀ τ, GL (Fin (N τ)) R` to `GL (∀ τ, BoundedSSYT (N τ) (μ τ)) R`.
+
+This supplies the actual product-group representation object whose character is
+`TauCeti.DualWeylModule.prodSchurChar` (in `DualWeylModule.WeylCharacter.Product`), establishing
+base change, multiplicativity, homogeneity, the diagonal action, and the untwisted diagonal
+alternant identity for `prodSchurMatrix`, and identifying `Matrix.trace (prodSchurRep μ e g)` with
+`prodSchurChar` (combining directly with `prodSchurChar_mul_prod_det_of_isRoot_charpoly`).
+
+## Main definitions
+
+* `TauCeti.DualWeylModule.prodSchurMatrix`: the multi-place Schur matrix
+  `Matrix.kroneckerPi (fun τ ↦ schurMatrix (μ τ) (z τ))`.
+* `TauCeti.DualWeylModule.prodSchurRep`: the product-group representation
+  `g ↦ (∏ τ, det (g τ) ^ e τ) • prodSchurMatrix μ g` as a group homomorphism
+  `(∀ τ, GL (Fin (N τ)) R) →* GL (∀ τ, BoundedSSYT (N τ) (μ τ)) R`.
+
+## Main results
+
+* `TauCeti.DualWeylModule.prodSchurMatrix_def` and `TauCeti.DualWeylModule.prodSchurMatrix_apply`:
+  Kronecker-product definition and entry formula as the product over `τ` of the one-place Schur
+  matrix entries.
+* `TauCeti.DualWeylModule.prodSchurMatrix_map`: base change along any ring homomorphism `φ`.
+* `TauCeti.DualWeylModule.prodSchurMatrix_one`, `TauCeti.DualWeylModule.prodSchurMatrix_mul`,
+  `TauCeti.DualWeylModule.submatrix_prodSchurMatrix_mul_eq_det_pow_smul`,
+  `TauCeti.DualWeylModule.prodSchurMatrix_smul`: identity, rectangular multiplicativity,
+  right-multiplication with full-column determinant factors, and factorwise homogeneity
+  `∏ τ, t τ ^ (μ τ).card`.
+* `TauCeti.DualWeylModule.prodSchurMatrix_diagonal`,
+  `TauCeti.DualWeylModule.prodSchurMatrix_mulVec_evalVector_one_of_blockTriangular`,
+  `TauCeti.DualWeylModule.trace_prodSchurMatrix`,
+  `TauCeti.DualWeylModule.trace_prodSchurMatrix_diagonal_mul_prod_det`: diagonal action by
+  products of tableau content monomials, upper-triangular highest-weight action, trace
+  factorization, and the untwisted Weyl character alternant identity for arbitrary (possibly
+  singular) diagonal families.
+* `TauCeti.DualWeylModule.coe_prodSchurRep_eq_kroneckerPi`,
+  `TauCeti.DualWeylModule.coe_prodSchurRep_apply`, and
+  `TauCeti.DualWeylModule.coe_prodSchurRep_mulSingle`: matrix formulas for `prodSchurRep`.
+* `TauCeti.DualWeylModule.trace_prodSchurRep_eq_prodSchurChar`: the trace of `prodSchurRep μ e g`
+  equals `prodSchurChar N μ e g`.
+
+## References
+
+* C. De Concini, D. Eisenbud, and C. Procesi, *Young diagrams and determinantal varieties*,
+  Invent. Math. **56** (1980), 129–165.
+* K. Akin, D. A. Buchsbaum, and J. Weyman, *Schur functors and Schur complexes*, Adv. Math.
+  **44** (1982), 207–278.
+
+Adapted from `src/Lib/GLn/SchurModule/SchurMatrix.lean` (`New.schur_apply_eq_prod`,
+`New.schur_map`, `New.schur_one`, `New.schur_mul_left`, `New.schur_mul_right`, `New.schur_smul`,
+`New.schur_diagonal`, `New.weylRep`, `New.weyl_character`) in `grh-lean`
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+-/
+
+public section
+
+open Matrix
+
+namespace TauCeti
+
+namespace DualWeylModule
+
+section CommRing
+
+variable {R : Type*} [CommRing R] {Φ : Type*} [Fintype Φ]
+variable {N N' N'' : Φ → ℕ}
+
+/-- The multi-place Schur matrix of a family of rectangular matrices
+`z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R`, defined as the Kronecker product of the
+one-place Schur matrices `schurMatrix (μ τ) (z τ)`. -/
+noncomputable def prodSchurMatrix (μ : Φ → YoungDiagram)
+    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) :
+    Matrix (∀ τ : Φ, BoundedSSYT (N' τ) (μ τ)) (∀ τ : Φ, BoundedSSYT (N τ) (μ τ)) R :=
+  kroneckerPi fun τ ↦ schurMatrix (μ τ) (z τ)
+
+/-- `prodSchurMatrix μ z` is the Kronecker product of the one-place Schur matrices
+`schurMatrix (μ τ) (z τ)`. -/
+theorem prodSchurMatrix_def (μ : Φ → YoungDiagram)
+    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) :
+    prodSchurMatrix μ z = kroneckerPi fun τ ↦ schurMatrix (μ τ) (z τ) :=
+  (rfl)
+
+/-- Each entry of `prodSchurMatrix μ z` is the product over `τ` of the corresponding entries of the
+one-place Schur matrices `schurMatrix (μ τ) (z τ)`. -/
+@[simp]
+theorem prodSchurMatrix_apply (μ : Φ → YoungDiagram)
+    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R)
+    (T : ∀ τ : Φ, BoundedSSYT (N' τ) (μ τ)) (U : ∀ τ : Φ, BoundedSSYT (N τ) (μ τ)) :
+    prodSchurMatrix μ z T U = ∏ τ : Φ, schurMatrix (μ τ) (z τ) (T τ) (U τ) :=
+  kroneckerPi_apply _ T U
+
+/-- Base change of `prodSchurMatrix` along any ring homomorphism `φ : R →+* S`. -/
+theorem prodSchurMatrix_map {S : Type*} [CommRing S] (μ : Φ → YoungDiagram) (φ : R →+* S)
+    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) :
+    (prodSchurMatrix μ z).map φ = prodSchurMatrix μ (fun τ ↦ (z τ).map φ) := by
+  rw [prodSchurMatrix, map_kroneckerPi]
+  simp only [prodSchurMatrix, schurMatrix_map]
+
+/-- The multi-place Schur matrix of the identity family is the identity matrix. -/
+@[simp]
+theorem prodSchurMatrix_one (μ : Φ → YoungDiagram)
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] :
+    prodSchurMatrix μ (fun τ ↦ (1 : Matrix (Fin (N τ)) (Fin (N τ)) R)) = 1 := by
+  classical
+  simp only [prodSchurMatrix, schurMatrix_one, kroneckerPi_one]
+
+/-- Rectangular multiplicativity of `prodSchurMatrix`:
+`prodSchurMatrix μ (fun τ ↦ g τ * z τ) = prodSchurMatrix μ g * prodSchurMatrix μ z`. -/
+@[simp]
+theorem prodSchurMatrix_mul [DecidableEq Φ] (μ : Φ → YoungDiagram)
+    (g : ∀ τ : Φ, Matrix (Fin (N'' τ)) (Fin (N' τ)) R)
+    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) :
+    prodSchurMatrix μ (fun τ ↦ g τ * z τ) = prodSchurMatrix μ g * prodSchurMatrix μ z := by
+  simp only [prodSchurMatrix, schurMatrix_mul, kroneckerPi_mul]
+
+/-- Right-multiplication of `prodSchurMatrix` with full columns split off: if for each `τ` the
+shape `ν τ` is `μ τ` with `d τ` full columns of height `N τ` prepended, then reindexing the source
+tableaux by `BoundedSSYT.fullColumnsEquiv` splits off the determinant factor
+`∏ τ, (g τ).det ^ d τ`. -/
+theorem submatrix_prodSchurMatrix_mul_eq_det_pow_smul [DecidableEq Φ] {d : Φ → ℕ}
+    {μ ν : Φ → YoungDiagram} (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (hν : ∀ τ, (ν τ).colLen 0 ≤ N τ)
+    (h : ∀ τ i, i < N τ → (ν τ).rowLen i = (μ τ).rowLen i + d τ)
+    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R)
+    (g : ∀ τ : Φ, Matrix (Fin (N τ)) (Fin (N τ)) R) :
+    (prodSchurMatrix ν (fun τ ↦ z τ * g τ)).submatrix id
+        (Equiv.piCongrRight fun τ ↦ BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)).symm =
+      (∏ τ : Φ, (g τ).det ^ d τ) •
+        ((prodSchurMatrix ν z).submatrix id
+            (Equiv.piCongrRight fun τ ↦ BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)).symm *
+          prodSchurMatrix μ g) := by
+  have hsub (w : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) :
+      (prodSchurMatrix ν w).submatrix id
+          (Equiv.piCongrRight fun τ ↦ BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)).symm =
+        kroneckerPi fun τ ↦ (schurMatrix (ν τ) (w τ)).submatrix id
+          (BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)).symm := by
+    ext T U
+    simp [prodSchurMatrix, kroneckerPi_apply]
+  rw [hsub, hsub, prodSchurMatrix, ← kroneckerPi_mul, ← kroneckerPi_smul]
+  congr 1
+  ext τ T U
+  exact congrFun (congrFun (submatrix_schurMatrix_mul_eq_det_pow_smul (hμ τ) (hν τ) (h τ)
+    (z τ) (g τ)) T) U
+
+/-- Factorwise homogeneity of `prodSchurMatrix`: scaling the `τ`-th matrix by `t τ` scales
+`prodSchurMatrix` by `∏ τ, t τ ^ (μ τ).card`. -/
+@[simp]
+theorem prodSchurMatrix_smul (μ : Φ → YoungDiagram) (t : Φ → R)
+    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) :
+    prodSchurMatrix μ (fun τ ↦ t τ • z τ) =
+      (∏ τ : Φ, t τ ^ (μ τ).card) • prodSchurMatrix μ z := by
+  simp only [prodSchurMatrix, schurMatrix_smul, kroneckerPi_smul]
+
+/-- Diagonal families act diagonally through `prodSchurMatrix`, by the product over `τ` of the
+weight monomials of the factor tableaux. -/
+theorem prodSchurMatrix_diagonal (μ : Φ → YoungDiagram)
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] (x : ∀ τ : Φ, Fin (N τ) → R) :
+    prodSchurMatrix μ (fun τ ↦ diagonal (x τ)) =
+      diagonal fun T : ∀ τ : Φ, BoundedSSYT (N τ) (μ τ) ↦
+        ∏ τ : Φ, ∏ a : Fin (N τ), x τ a ^ BoundedSSYT.weight (T τ) a := by
+  simp only [prodSchurMatrix, schurMatrix_diagonal, kroneckerPi_diagonal]
+
+/-- Upper-triangular families act on the multi-place identity evaluation vector by the weight
+`∏ τ, ∏ a, B τ a a ^ (μ τ).rowLen a`. -/
+theorem prodSchurMatrix_mulVec_evalVector_one_of_blockTriangular [DecidableEq Φ]
+    (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ)
+    {B : ∀ τ : Φ, Matrix (Fin (N τ)) (Fin (N τ)) R} (hB : ∀ τ, (B τ).BlockTriangular id) :
+    prodSchurMatrix μ B *ᵥ
+        (fun T : ∀ τ, BoundedSSYT (N τ) (μ τ) ↦
+          ∏ τ, evalVector (μ τ) (hμ τ) (1 : Matrix (Fin (N τ)) (Fin (N τ)) R) (T τ)) =
+      (∏ τ, ∏ a : Fin (N τ), B τ a a ^ (μ τ).rowLen a) •
+        fun T : ∀ τ, BoundedSSYT (N τ) (μ τ) ↦
+          ∏ τ, evalVector (μ τ) (hμ τ) (1 : Matrix (Fin (N τ)) (Fin (N τ)) R) (T τ) := by
+  rw [prodSchurMatrix, kroneckerPi_mulVec_prod]
+  ext T
+  simp only [Pi.smul_apply, smul_eq_mul, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun τ _ ↦ ?_
+  simpa only [Pi.smul_apply, smul_eq_mul] using
+    congrFun (schurMatrix_mulVec_evalVector_one_of_blockTriangular (μ τ) (hμ τ) (hB τ)) (T τ)
+
+/-- The trace of `prodSchurMatrix μ z` is the product over `τ` of the factor traces
+`trace (schurMatrix (μ τ) (z τ))`. -/
+theorem trace_prodSchurMatrix [DecidableEq Φ] (μ : Φ → YoungDiagram)
+    (z : ∀ τ : Φ, Matrix (Fin (N τ)) (Fin (N τ)) R) :
+    trace (prodSchurMatrix μ z) = ∏ τ : Φ, trace (schurMatrix (μ τ) (z τ)) := by
+  rw [prodSchurMatrix, trace_kroneckerPi]
+
+/-- **Untwisted Weyl character formula for `prodSchurMatrix` on arbitrary diagonal families.**
+If each `μ τ` has at most `N τ` rows, then for any `x : ∀ τ, Fin (N τ) → R` (including singular
+diagonal matrices), the trace of `prodSchurMatrix μ (fun τ ↦ diagonal (x τ))` times the product of
+the Vandermonde alternants equals the product of the shifted alternants. -/
+theorem trace_prodSchurMatrix_diagonal_mul_prod_det [DecidableEq Φ] (μ : Φ → YoungDiagram)
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (x : ∀ τ : Φ, Fin (N τ) → R) :
+    trace (prodSchurMatrix μ (fun τ ↦ diagonal (x τ))) *
+        ∏ τ : Φ, det (of fun a b : Fin (N τ) ↦ x τ a ^ (N τ - 1 - (b : ℕ))) =
+      ∏ τ : Φ, det (of fun a b : Fin (N τ) ↦
+        x τ a ^ ((μ τ).rowLen b + (N τ - 1 - b))) := by
+  rw [trace_prodSchurMatrix, ← Finset.prod_mul_distrib]
+  exact Finset.prod_congr rfl fun τ _ ↦ trace_schurMatrix_diagonal_mul_det (μ τ) (hμ τ) (x τ)
+
+/-- The multi-place determinant-twisted Schur representation
+`g ↦ (∏ τ, det (g τ) ^ e τ) • prodSchurMatrix μ g` as a group homomorphism from
+`∏ τ, GL (Fin (N τ)) R` to `GL (∀ τ, BoundedSSYT (N τ) (μ τ)) R`. -/
+noncomputable def prodSchurRep [DecidableEq Φ] (μ : Φ → YoungDiagram) (e : Φ → ℤ)
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] :
+    (∀ τ : Φ, GL (Fin (N τ)) R) →* GL (∀ τ : Φ, BoundedSSYT (N τ) (μ τ)) R :=
+  MonoidHom.toHomUnits
+    { toFun := fun g ↦ kroneckerPi fun τ ↦
+        (schurRep (μ τ) (e τ) (g τ) : Matrix (BoundedSSYT (N τ) (μ τ))
+          (BoundedSSYT (N τ) (μ τ)) R)
+      map_one' := by simp [kroneckerPi_one]
+      map_mul' := fun g h ↦ by
+        simp only [Pi.mul_apply, map_mul, Units.val_mul, kroneckerPi_mul] }
+
+/-- Underlying matrix of `prodSchurRep μ e g` as a Kronecker product of one-place `schurRep`
+matrices. -/
+theorem coe_prodSchurRep_eq_kroneckerPi [DecidableEq Φ] (μ : Φ → YoungDiagram) (e : Φ → ℤ)
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] (g : ∀ τ : Φ, GL (Fin (N τ)) R) :
+    (prodSchurRep μ e g : Matrix (∀ τ : Φ, BoundedSSYT (N τ) (μ τ))
+      (∀ τ : Φ, BoundedSSYT (N τ) (μ τ)) R) =
+      kroneckerPi fun τ ↦
+        (schurRep (μ τ) (e τ) (g τ) : Matrix (BoundedSSYT (N τ) (μ τ))
+          (BoundedSSYT (N τ) (μ τ)) R) := by
+  simp only [prodSchurRep, MonoidHom.coe_toHomUnits, MonoidHom.coe_mk, OneHom.coe_mk]
+
+/-- `prodSchurRep μ e g` equals `(∏ τ, det (g τ) ^ e τ) • prodSchurMatrix μ g`. -/
+@[simp]
+theorem coe_prodSchurRep_apply [DecidableEq Φ] (μ : Φ → YoungDiagram) (e : Φ → ℤ)
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] (g : ∀ τ : Φ, GL (Fin (N τ)) R) :
+    (prodSchurRep μ e g : Matrix (∀ τ : Φ, BoundedSSYT (N τ) (μ τ))
+      (∀ τ : Φ, BoundedSSYT (N τ) (μ τ)) R) =
+      (∏ τ : Φ, ((GeneralLinearGroup.det (g τ) ^ e τ : Rˣ) : R)) •
+        prodSchurMatrix μ (fun τ ↦ (g τ : Matrix (Fin (N τ)) (Fin (N τ)) R)) := by
+  simp only [coe_prodSchurRep_eq_kroneckerPi, coe_schurRep_apply, kroneckerPi_smul, prodSchurMatrix]
+
+/-- Evaluating `prodSchurRep` on a single-coordinate group element `Pi.mulSingle τ₀ k` gives a
+Kronecker product equal to `1` at every place `τ ≠ τ₀` and `schurRep (μ τ₀) (e τ₀) k` at `τ₀`. -/
+theorem coe_prodSchurRep_mulSingle [DecidableEq Φ] (μ : Φ → YoungDiagram) (e : Φ → ℤ)
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] (τ₀ : Φ) (k : GL (Fin (N τ₀)) R) :
+    (prodSchurRep μ e (Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ)) R) τ₀ k) :
+        Matrix (∀ τ : Φ, BoundedSSYT (N τ) (μ τ)) (∀ τ : Φ, BoundedSSYT (N τ) (μ τ)) R) =
+      kroneckerPi (Function.update
+        (β := fun τ ↦ Matrix (BoundedSSYT (N τ) (μ τ)) (BoundedSSYT (N τ) (μ τ)) R)
+        (fun _ ↦ 1) τ₀ (schurRep (μ τ₀) (e τ₀) k : Matrix _ _ R)) := by
+  rw [coe_prodSchurRep_eq_kroneckerPi]
+  congr 1
+  funext τ
+  rw [Pi.apply_mulSingle (fun τ (g : GL (Fin (N τ)) R) ↦ Units.val (schurRep (μ τ) (e τ) g))
+    (fun _ ↦ by rw [map_one, Units.val_one])]
+  by_cases hτ : τ = τ₀
+  · subst hτ
+    rw [Pi.mulSingle_eq_same, Function.update_self]
+  · rw [Pi.mulSingle_eq_of_ne hτ, Function.update_of_ne hτ]
+
+/-- The trace of the product-group representation `prodSchurRep μ e g` equals
+`prodSchurChar N μ e g`. -/
+theorem trace_prodSchurRep_eq_prodSchurChar [DecidableEq Φ] (μ : Φ → YoungDiagram) (e : Φ → ℤ)
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] (g : ∀ τ : Φ, GL (Fin (N τ)) R) :
+    trace (prodSchurRep μ e g : Matrix (∀ τ : Φ, BoundedSSYT (N τ) (μ τ))
+      (∀ τ : Φ, BoundedSSYT (N τ) (μ τ)) R) = prodSchurChar N μ e g := by
+  rw [coe_prodSchurRep_eq_kroneckerPi, trace_kroneckerPi, prodSchurChar_def]
+
+end CommRing
+
+end DualWeylModule
+
+end TauCeti

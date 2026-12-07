@@ -54,6 +54,11 @@ unitary group `{g | g* g = 1}` and its Lie algebra `{X | X* = -X}`.
 * `TauCeti.signedHermitianHomAdjoint_signedHermitianHomAdjoint`,
   `TauCeti.signedHermitianAdjoint_involutive`: `X^τ^τ = X`;
 * `TauCeti.signedHermitianAdjoint_id`: the adjoint of the identity is the identity;
+* `TauCeti.signedHermitianHomAdjoint_apply_signedHermitianHomAdjoint_symm_apply` and
+  `TauCeti.signedHermitianHomAdjoint_symm_apply_signedHermitianHomAdjoint_apply`: the adjoint of
+  the inverse of a linear equivalence is the inverse of its adjoint;
+* `TauCeti.signedHermitianAdjoint_symm_of_signedHermitianAdjoint_eq`: the inverse of a
+  self-adjoint automorphism is self-adjoint;
 * `TauCeti.SignedHermitianSpace.map_map_eq_of_nontrivial`: on a nonzero signed hermitian space
   over a domain, `σ σ = id`.
 
@@ -269,6 +274,26 @@ theorem signedHermitianHomAdjoint_comp [FiniteDimensional K V₂] (H₃ : Signed
       signedHermitianHomAdjoint H₁ H₂ X ∘ₗ signedHermitianHomAdjoint H₂ H₃ Y :=
   signedHermitianHomAdjoint_unique H₁ H₃ fun v w ↦ by simp
 
+/-- The adjoint of the inverse of a linear equivalence `X` is a right inverse of the adjoint of
+`X`: `X^τ ((X⁻¹)^τ v) = v`. -/
+@[simp]
+theorem signedHermitianHomAdjoint_apply_signedHermitianHomAdjoint_symm_apply
+    [FiniteDimensional K V₂] (X : V₁ ≃ₗ[K] V₂) (v : V₁) :
+    signedHermitianHomAdjoint H₁ H₂ X (signedHermitianHomAdjoint H₂ H₁ X.symm v) = v := by
+  simpa [signedHermitianHomAdjoint_unique H₁ H₁ (X := .id) (Y := .id) fun _ _ ↦ rfl] using
+    (LinearMap.congr_fun
+      (signedHermitianHomAdjoint_comp H₁ H₂ H₁ X.toLinearMap X.symm.toLinearMap) v).symm
+
+/-- The adjoint of the inverse of a linear equivalence `X` is a left inverse of the adjoint of
+`X`: `(X⁻¹)^τ (X^τ w) = w`. -/
+@[simp]
+theorem signedHermitianHomAdjoint_symm_apply_signedHermitianHomAdjoint_apply
+    [FiniteDimensional K V₂] (X : V₁ ≃ₗ[K] V₂) (w : V₂) :
+    signedHermitianHomAdjoint H₂ H₁ X.symm (signedHermitianHomAdjoint H₁ H₂ X w) = w := by
+  simpa [signedHermitianHomAdjoint_unique H₂ H₂ (X := .id) (Y := .id) fun _ _ ↦ rfl] using
+    (LinearMap.congr_fun
+      (signedHermitianHomAdjoint_comp H₂ H₁ H₂ X.symm.toLinearMap X.toLinearMap) w).symm
+
 /-- The adjoint commutes with scalars from a ring `F` of scalars of `K` that `σ` fixes:
 `(c • X)^τ = c • X^τ` when `σ c = c`, for instance for `c` in the base field of a quadratic
 extension. -/
@@ -362,6 +387,15 @@ theorem signedHermitianAdjoint_signedHermitianAdjoint (a : Module.End K V) :
 /-- Taking adjoints is an involution. -/
 theorem signedHermitianAdjoint_involutive : Function.Involutive (signedHermitianAdjoint H) :=
   signedHermitianAdjoint_signedHermitianAdjoint H
+
+/-- The inverse of a self-adjoint automorphism is self-adjoint: `a* = a` gives `(a⁻¹)* = a⁻¹`. -/
+theorem signedHermitianAdjoint_symm_of_signedHermitianAdjoint_eq {a : V ≃ₗ[K] V}
+    (ha : signedHermitianAdjoint H a = a) :
+    signedHermitianAdjoint H a.symm = a.symm := by
+  refine LinearMap.ext fun v ↦ ?_
+  have h := signedHermitianHomAdjoint_symm_apply_signedHermitianHomAdjoint_apply H H a (a.symm v)
+  rw [signedHermitianHomAdjoint_self, signedHermitianHomAdjoint_self, ha] at h
+  simpa using h
 
 end Adjoint
 

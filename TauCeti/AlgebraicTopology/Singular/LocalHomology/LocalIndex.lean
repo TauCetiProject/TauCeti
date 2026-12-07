@@ -76,6 +76,8 @@ subsingleton or the local homology of `M` vanishes). If instead `‖g z - f z‖
   embeddings of the source and target, with the pulled-back orientations.
 * `TauCeti.HomologicalOrientation.localDegree_eq_sum_localIndex`: the local degree at a point with
   finite fibre is the sum of the local indices over the fibre.
+* `TauCeti.HomologicalOrientation.localIndex_eq_localDegree_comp`: the local index is the local
+  degree of the restriction to an open set meeting the fibre only in the point.
 * `TauCeti.HomologicalOrientation.degree_eq_sum_localIndex`: the degree of a proper map onto a
   preconnected manifold is the sum of the local indices over any finite fibre.
 * `TauCeti.HomologicalOrientation.localIndex_eq_one_or_eq_neg_one_of_isLocalHomeomorphOn`: a
@@ -596,6 +598,21 @@ theorem localDegree_eq_localIndex (hE : finrank ℝ E = n) (hF : finrank ℝ F =
   have hfin : (f ⁻¹' {y}).Finite := h ▸ finite_singleton x
   have hs : hfin.toFinset = {x} := by ext; simp [h]
   rw [o.localDegree_eq_sum_localIndex o' hE hF f hfin, hs, Finset.sum_singleton]
+
+/-- **The local index as a local degree.** Let `j : U → M` be an open embedding whose image meets
+the fibre of `f` through `f (j u)` only in `j u`. Then the local index of `f` at `j u` is the local
+degree at `f (j u)` of `f ∘ j`, for the orientation of `U` pulled back from `o`. -/
+theorem localIndex_eq_localDegree_comp (hE : finrank ℝ E = n) (hF : finrank ℝ F = n) {U : Type}
+    [TopologicalSpace U] [T2Space U] [ChartedSpace E U] {j : U → M} (hj : IsOpenEmbedding j)
+    (f : C(M, N)) {u : U} (hu : ∀ z, f (j z) = f (j u) → z = u) :
+    o.localIndex o' f (j u) =
+      (o.comap hj).localDegree o' hE (f.comp ⟨j, hj.continuous⟩) (f (j u)) := by
+  have hfib : f.comp ⟨j, hj.continuous⟩ ⁻¹' {f (j u)} = {u} :=
+    Set.ext fun z ↦ ⟨hu z, fun hz ↦ by rw [mem_singleton_iff.1 hz]; rfl⟩
+  have h := o.localIndex_comap o' hF hj IsOpenEmbedding.id (f := f.comp ⟨j, hj.continuous⟩)
+    (g := f) (x := u) (Eventually.of_forall fun _ ↦ rfl)
+  rw [comap_id] at h
+  rw [(o.comap hj).localDegree_eq_localIndex o' hE hF _ hfib, h]
 
 /-- The identity has local index `1` at every point. -/
 @[simp]

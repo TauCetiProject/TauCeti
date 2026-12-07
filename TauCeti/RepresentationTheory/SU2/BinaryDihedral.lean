@@ -234,9 +234,7 @@ theorem binaryDihedralRotation_pow_self_ne_one :
 /-- Conjugation by `s` inverts the rotation generator: `s r s⁻¹ = r⁻¹`. -/
 theorem weylElement_inv_conj_binaryDihedralRotation :
     weylElement⁻¹ * binaryDihedralRotation n * weylElement = (binaryDihedralRotation n)⁻¹ := by
-  have h := weylElement_mul_torusHom (ZMod.toCircle (1 : ZMod (2 * n)))⁻¹
-  rw [inv_inv] at h
-  rw [binaryDihedralRotation_def, ← map_inv, mul_assoc, ← h, inv_mul_cancel_left]
+  rw [binaryDihedralRotation_def, weylElement_inv_conj_torusHom, map_inv]
 
 /-! ### The binary dihedral subgroup -/
 
