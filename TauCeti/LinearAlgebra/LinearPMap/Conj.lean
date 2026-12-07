@@ -37,6 +37,7 @@ and of self-adjoint operators in `TauCeti.Analysis.InnerProductSpace.LinearPMap.
   preimage of the graph of `A` under `e⁻¹ × e⁻¹`.
 * `LinearPMap.conj_refl`, `LinearPMap.conj_trans`, `LinearPMap.conj_conj_symm`: functoriality.
 * `LinearPMap.conj_le_conj_iff`: conjugation preserves and reflects extensions.
+* `LinearPMap.ker_conj`: the kernel of a conjugate is the image of the kernel.
 * `LinearPMap.conj_toPMap`: on everywhere-defined maps conjugation is `LinearEquiv.conj`.
 
 ## References
@@ -101,6 +102,20 @@ theorem graph_conj (A : E →ₗ.[R] E) (e : E ≃ₗ[R] F) :
     (A.conj e).graph = A.graph.comap ((e.symm : F →ₗ[R] E).prodMap (e.symm : F →ₗ[R] E)) := by
   ext p
   exact mem_graph_conj_iff
+
+/-- The kernel of `e A e⁻¹` is the image of the kernel of `A` under `e`. -/
+theorem ker_conj (A : E →ₗ.[R] E) (e : E ≃ₗ[R] F) :
+    (A.conj e).ker = A.ker.map (e : E →ₗ[R] F) := by
+  ext y
+  have hA (x : E) : x ∈ A.ker ↔ (x, 0) ∈ A.graph := by simp [mem_ker_iff, eq_comm]
+  have hAe : y ∈ (A.conj e).ker ↔ (y, 0) ∈ (A.conj e).graph := by simp [mem_ker_iff, eq_comm]
+  rw [Submodule.mem_map_equiv, hA, hAe, mem_graph_conj_iff]
+  simp
+
+/-- A conjugate `e A e⁻¹` is injective exactly when `A` is. -/
+@[simp]
+theorem ker_conj_eq_bot_iff : (A.conj e).ker = ⊥ ↔ A.ker = ⊥ := by
+  rw [ker_conj, Submodule.map_eq_bot_iff]
 
 /-- Conjugating by the identity does nothing. -/
 @[simp]
