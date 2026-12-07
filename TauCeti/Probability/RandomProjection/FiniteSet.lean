@@ -85,19 +85,20 @@ theorem measureReal_exists_jl_deviation_le [MeasurableSpace Ω] {μ : Measure Ω
     |(Fintype.card m : ℝ)⁻¹ * ((R ω *ᵥ (x p.1 - x p.2)) ⬝ᵥ (R ω *ᵥ (x p.1 - x p.2))) -
       (x p.1 - x p.2) ⬝ᵥ (x p.1 - x p.2)|}
   -- The event for `(i, j)` is that for `(j, i)`, and it is empty for `i = j`.
-  have heq : {ω | ∃ i j, ε * ((x i - x j) ⬝ᵥ (x i - x j)) <
-      |(Fintype.card m : ℝ)⁻¹ * ((R ω *ᵥ (x i - x j)) ⬝ᵥ (R ω *ᵥ (x i - x j))) -
-        (x i - x j) ⬝ᵥ (x i - x j)|} = ⋃ p ∈ ({p | p.1 < p.2} : Finset (ι × ι)), E p := by
+  have heq : {ω | ∃ i j, ω ∈ E (i, j)} = ⋃ p ∈ ({p | p.1 < p.2} : Finset (ι × ι)), E p := by
     ext ω
     simp only [mem_ofPred_eq, Finset.mem_filter_univ, mem_iUnion, exists_prop]
     refine ⟨fun ⟨i, j, hij⟩ ↦ ?_, fun ⟨p, _, hp⟩ ↦ ⟨p.1, p.2, hp⟩⟩
     rcases lt_trichotomy i j with h | rfl | h
     · exact ⟨(i, j), h, hij⟩
-    · simp at hij
+    · simp [E] at hij
     · refine ⟨(j, i), h, ?_⟩
+      simp only [E, mem_ofPred_eq] at hij ⊢
       rw [← neg_sub] at hij
       exact (jl_deviation_neg (R ω) ε (x j - x i)).1 hij
-  calc _ = μ.real (⋃ p ∈ ({p | p.1 < p.2} : Finset (ι × ι)), E p) := by rw [heq]
+  -- The event of the statement is `{ω | ∃ i j, ω ∈ E (i, j)}` by definition.
+  calc _ = μ.real {ω | ∃ i j, ω ∈ E (i, j)} := rfl
+    _ = μ.real (⋃ p ∈ ({p | p.1 < p.2} : Finset (ι × ι)), E p) := by rw [heq]
     _ ≤ ∑ p ∈ ({p | p.1 < p.2} : Finset (ι × ι)), μ.real (E p) :=
         measureReal_biUnion_finset_le _ _
     _ ≤ ({p | p.1 < p.2} : Finset (ι × ι)).card • c :=
@@ -153,17 +154,13 @@ theorem exists_jl_embedding (x : ι → n → ℝ) {ε : ℝ} (hε : 0 < ε)
     fun i j ↦ gaussian_jl_tail (x i - x j) hε.le hind hlaw
   have hlt := hbad.trans_lt (choose_two_mul_exp_lt_one ((div_le_iff₀ hg).1 hk))
   -- So some outcome `R ω` distorts no pair, and `L = R ω / √k` works.
-  obtain ⟨ω, hω⟩ : ∃ ω, ω ∉ {ω | ∃ i j, ε * ((x i - x j) ⬝ᵥ (x i - x j)) <
-      |k⁻¹ * ((R ω *ᵥ (x i - x j)) ⬝ᵥ (R ω *ᵥ (x i - x j))) - (x i - x j) ⬝ᵥ (x i - x j)|} := by
-    by_contra! h
-    rw [eq_univ_of_forall h, probReal_univ] at hlt
-    exact lt_irrefl _ hlt
+  obtain ⟨ω, hω⟩ := nonempty_compl.2 <| ne_of_apply_ne μ.real (hlt.trans_eq probReal_univ.symm).ne
   refine ⟨(√k)⁻¹ • R ω, fun i j ↦ ?_⟩
   have hL : ((√k)⁻¹ • R ω) *ᵥ (x i - x j) ⬝ᵥ ((√k)⁻¹ • R ω) *ᵥ (x i - x j) =
       k⁻¹ * ((R ω *ᵥ (x i - x j)) ⬝ᵥ (R ω *ᵥ (x i - x j))) := by
-    rw [Matrix.smul_mulVec, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul,
-      ← mul_assoc, ← mul_inv, mul_self_sqrt (Nat.cast_nonneg _)]
-  simp only [mem_ofPred_eq, not_exists, not_lt] at hω
+    simp only [Matrix.smul_mulVec, smul_dotProduct, dotProduct_smul, smul_eq_mul]
+    rw [← mul_assoc, ← mul_inv, mul_self_sqrt (Nat.cast_nonneg _)]
+  simp only [mem_compl_iff, mem_ofPred_eq, not_exists, not_lt] at hω
   rw [hL]
   constructor <;> linarith [abs_le.1 (hω i j)]
 
