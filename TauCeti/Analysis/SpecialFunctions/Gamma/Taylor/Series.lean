@@ -148,13 +148,7 @@ theorem hasSum_digamma_one_add_add_eulerMascheroniConstant {z : ℂ} (hz : ‖z�
   have hpoles : ∀ m : ℕ, 1 + z ≠ -(m : ℂ) :=
     ne_neg_natCast_of_re_pos (TauCeti.re_pos_of_norm_sub_one_lt_one (by simpa using hz))
   have hgauss : HasSum (fun n : ℕ ↦ 1 / ((n : ℂ) + 1) - 1 / (1 + z + n))
-      (digamma (1 + z) + Real.eulerMascheroniConstant) := by
-    have heq := digamma_eq_gaussSeries hpoles
-    have htsum : ∑' n : ℕ, (1 / ((n : ℂ) + 1) - 1 / (1 + z + n)) =
-        digamma (1 + z) + Real.eulerMascheroniConstant := by
-      linear_combination -heq
-    rw [← htsum]
-    exact (summable_gaussSeries (1 + z)).hasSum
+      (digamma (1 + z) + Real.eulerMascheroniConstant) := hasSum_gaussSeries hpoles
   rwa [hrow.unique hgauss] at hcol
 
 /-- **Taylor series of complex digamma at `1`**, written with `tsum`. -/

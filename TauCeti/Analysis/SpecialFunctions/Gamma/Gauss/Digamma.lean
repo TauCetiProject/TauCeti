@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Digamma
-import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.UnitCircle
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
@@ -25,7 +24,9 @@ theorem; Andrews–Askey–Roy, Thm. 1.2.7, (1.2.16); DLMF 5.4.19)
 
   `ψ(p/q) = -γ - log q - (π/2) cot(πp/q) + ½ ∑_{k=1}^{q-1} cos(2πkp/q) log(2 - 2 cos(2πk/q))`.
 
-At `p = q` it reads `ψ(1) = -γ`, with Lean's `cot π = 0`. It comes from the complex form
+At `p = q` the Fourier weights are one and the real sum, including its factor `½`, is
+`log q`, which cancels `-log q`; Lean's `cot π = 0` then gives `ψ(1) = -γ`.
+It comes from the complex form
 `ψ(p/q) = -γ - log q + ∑_{k=1}^{q-1} e^{-2πikp/q} log(1 - e^{2πik/q})`, which is obtained from
 Gauss's series `ψ(s) + γ = ∑_{n ≥ 0} (1/(n + 1) - 1/(s + n))` at `s = p/q`: the roots-of-unity
 filter `IsPrimitiveRoot.natCast_mul_sum_range_mul_add` writes `∑_{n < N} q/(qn + p)` through the
@@ -34,7 +35,7 @@ are harmonic numbers, with `H_N - H_{qN} → -log q`, and at `ω ≠ 1` they ten
 the unit circle (`Complex.tendsto_sum_range_taylorSeries_neg_log`). Adding the complex forms at
 `p` and `q - p` and the reflection formula `ψ(1 - s) - ψ(s) = π cot(πs)` gives the real form
 for `0 < p < q` (Jensen's argument, Andrews–Askey–Roy, pp. 14–15). The endpoint follows
-separately from the complex form at `ψ(1)`.
+separately from the complex form at `ψ(1)`, whose logarithmic sum equals `log q`.
 
 ## Main results
 
@@ -97,7 +98,8 @@ private theorem sum_range_gaussSeries_div_eq {p q : ℕ} (hp : 0 < p) (hpq : p �
 
 /-- **Gauss's digamma theorem, complex form**: for integers `0 < p ≤ q`,
 `ψ(p/q) = -γ - log q + ∑_{k=1}^{q-1} e^{-2πikp/q} log(1 - e^{2πik/q})` (Andrews–Askey–Roy,
-(1.2.15)). At `p = q` it reads `ψ(1) = -γ`. -/
+(1.2.15)). At `p = q` the Fourier weights are one and the logarithmic sum equals `log q`,
+cancelling `-log q` to give `ψ(1) = -γ`. -/
 theorem digamma_rat_eq_neg_eulerMascheroniConstant_sub_log_add_sum {p q : ℕ}
     (hp : 0 < p) (hpq : p ≤ q) :
     digamma ((p : ℂ) / q) = -Real.eulerMascheroniConstant - Real.log q +
@@ -130,7 +132,7 @@ theorem digamma_rat_eq_neg_eulerMascheroniConstant_sub_log_add_sum {p q : ℕ}
     push_cast
     rw [pow_succ', pow_mul, div_eq_mul_inv, mul_assoc]
   have hphase (k : ℕ) : ζ ^ (k * (q - p)) = cexp (-(2 * π * I * k * p / q)) :=
-    TauCeti.exp_two_pi_I_div_pow_mul_sub q k p hpq
+    Nat.exp_two_pi_I_div_pow_mul_sub q k p hpq
   have hroot (k : ℕ) : ζ ^ k = cexp (2 * π * I * k / q) := by
     rw [TauCeti.exp_two_pi_I_div_pow]
     congr 1
@@ -141,20 +143,6 @@ theorem digamma_rat_eq_neg_eulerMascheroniConstant_sub_log_add_sum {p q : ℕ}
   linear_combination h
 
 /-! ### The real form -/
-
-/-- The phases of the complex forms at `p` and `q - p` add up to `2 cos(2πkp/q)`. -/
-private theorem sum_cexp_mul_log_add_sum_cexp_mul_log (p q : ℕ) :
-    ∑ k ∈ Ico 1 q, cexp (-(2 * π * I * k * p / q)) * log (1 - cexp (2 * π * I * k / q)) +
-      ∑ k ∈ Ico 1 q, cexp (-(2 * π * I * k * ((q : ℂ) - p) / q)) *
-        log (1 - cexp (2 * π * I * k / q)) = ∑ k ∈ Ico 1 q,
-          ((2 * Real.cos (2 * π * k * p / q) : ℝ) : ℂ) * log (1 - cexp (2 * π * I * k / q)) := by
-  rw [← sum_add_distrib]
-  refine sum_congr rfl fun k _ ↦ ?_
-  have h2 : cexp (-(2 * π * I * k * ((q : ℂ) - p) / q)) = cexp (2 * π * I * k * p / q) :=
-    TauCeti.exp_neg_two_pi_I_mul_sub_div q k p
-  rw [← add_mul, h2, ofReal_mul, ofReal_cos, ofReal_ofNat, two_cos, add_comm]
-  push_cast
-  ring_nf
 
 /-- Reflection relates the two Fourier sums also at the endpoint, where both phases are one
 and `cot π = 0`. -/
@@ -198,8 +186,10 @@ private theorem re_digamma_rat {p q : ℕ} (hp : 0 < p) (hpq : p ≤ q) :
   have key : digamma ((p : ℂ) / q) + digamma ((p : ℂ) / q) + π * cot (π * ((p : ℂ) / q)) =
       ((-2 * Real.eulerMascheroniConstant - 2 * Real.log q : ℝ) : ℂ) + ∑ k ∈ Ico 1 q,
         ((2 * Real.cos (2 * π * k * p / q) : ℝ) : ℂ) * log (1 - cexp (2 * π * I * k / q)) := by
-    rw [← sum_cexp_mul_log_add_sum_cexp_mul_log p q, ofReal_sub, ofReal_mul,
-      ofReal_mul, ofReal_neg, ofReal_ofNat]
+    have hpair := (Ico 1 q).sum_exp_neg_add_sum_exp_neg_sub_eq_sum_cos q (p : ℝ)
+      (fun k ↦ log (1 - cexp (2 * π * I * k / q)))
+    simp only [ofReal_natCast] at hpair
+    rw [← hpair, ofReal_sub, ofReal_mul, ofReal_mul, ofReal_neg, ofReal_ofNat]
     linear_combination 2 * hA - hB
   have hre := congrArg re (hcot ▸ key)
   simp only [add_re, ofReal_re, re_sum, re_ofReal_mul] at hre
@@ -219,15 +209,15 @@ private theorem re_digamma_rat {p q : ℕ} (hp : 0 < p) (hpq : p ≤ q) :
 /-- **Gauss's digamma theorem** (Andrews–Askey–Roy, Theorem 1.2.7, (1.2.16); DLMF 5.4.19): for
 integers `0 < p ≤ q`,
 `ψ(p/q) = -γ - log q - (π/2) cot(πp/q) + ½ ∑_{k=1}^{q-1} cos(2πkp/q) log(2 - 2 cos(2πk/q))`.
-At `p = q` both sides are `-γ` (with Lean's `cot π = 0`). -/
+At `p = q` the cosine weights are one and the sum, including the factor `½`, equals `log q`.
+It cancels `-log q`, and Lean's `cot π = 0` gives `ψ(1) = -γ`. -/
 theorem digamma_rat {p q : ℕ} (hp : 0 < p) (hpq : p ≤ q) :
     digamma ((p : ℂ) / q) =
       ((-Real.eulerMascheroniConstant - Real.log q - π / 2 * Real.cot (π * p / q) +
         1 / 2 * ∑ k ∈ Icc 1 (q - 1),
           Real.cos (2 * π * k * p / q) * Real.log (2 - 2 * Real.cos (2 * π * k / q)) : ℝ) : ℂ) := by
-  have hI : Icc 1 (q - 1) = Ico 1 q := by
-    have h := (Ico_succ_right_eq_Icc 1 (q - 1)).symm
-    simpa only [Order.succ_eq_add_one, Nat.sub_add_cancel (by omega : 1 ≤ q)] using h
+  have hI : Icc 1 (q - 1) = Ico 1 q :=
+    Icc_sub_one_right_eq_Ico_of_not_isMin (not_isMin_of_lt (lt_of_lt_of_le hp hpq)) 1
   -- `ψ(p/q)` is real, so it is the cast of its real part
   have hreal : digamma ((p : ℂ) / q) = ((digamma ((p : ℂ) / q)).re : ℂ) := by
     rw [← ofReal_natCast p, ← ofReal_natCast q, ← ofReal_div, digamma_ofReal, ofReal_re]

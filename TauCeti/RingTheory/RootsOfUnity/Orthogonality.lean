@@ -113,22 +113,26 @@ theorem sum_prod_pow_mul_inv_pow_eq {K : Type*} [Semifield K] {ι : Type*}
 
 /-- **Filtering a finite sum by roots of unity.** After interchanging the sums, the sum
 over `k` gives weight `m` to indices congruent to `r` modulo `m`, and zero elsewhere.
+The representative `r` is arbitrary; the phase uses its reduction `r % m`.
 Generalizes B. Braams’s `sum_gaussRoot_block` and `sum_gaussRoot_filtered` in
 `lean-DLMF/DLMF/Gamma/SpecialValues.lean` (https://github.com/bjbraams/lean-DLMF). -/
 theorem natCast_mul_sum_filter_modEq {ζ : R} {m : ℕ} (hζ : IsPrimitiveRoot ζ m)
-    (f : ℕ → R) (s : Finset ℕ) {r : ℕ} (hr : r < m) :
+    (f : ℕ → R) (s : Finset ℕ) (r : ℕ) :
     (m : R) * ∑ j ∈ s.filter (fun j ↦ j ≡ r [MOD m]), f j =
-      ∑ k ∈ Finset.range m, ζ ^ (k * (m - r)) * ∑ j ∈ s, ζ ^ (k * j) * f j := by
+      ∑ k ∈ Finset.range m, ζ ^ (k * (m - r % m)) * ∑ j ∈ s, ζ ^ (k * j) * f j := by
   classical
-  have hdvd (j : ℕ) : m ∣ j + (m - r) ↔ j ≡ r [MOD m] := by
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp
+  have hr : r % m < m := Nat.mod_lt r (Nat.pos_of_ne_zero hm)
+  have hdvd (j : ℕ) : m ∣ j + (m - r % m) ↔ j ≡ r [MOD m] := by
+    have heq : r % m + (m - r % m) = m := Nat.add_sub_of_le hr.le
     rw [← Nat.modEq_zero_iff_dvd]
-    have heq : r + (m - r) = m := Nat.add_sub_of_le hr.le
-    exact ⟨fun h ↦ Nat.ModEq.add_right_cancel
-      (Nat.ModEq.refl (m - r)) (h.trans (by rw [heq]; exact Nat.modulus_modEq_zero.symm)),
-      fun h ↦ (h.add_right (m - r)).trans (by rw [heq]; exact Nat.modulus_modEq_zero)⟩
-  calc _ = ∑ j ∈ s, (if m ∣ j + (m - r) then (m : R) else 0) * f j := by
+    have hcancel := (Nat.ModEq.refl (n := m) (m - r % m)).add_iff_right (a := j) (b := r % m)
+    rw [heq] at hcancel
+    simpa only [Nat.ModEq, Nat.mod_self, Nat.zero_mod, Nat.mod_mod] using hcancel
+  calc _ = ∑ j ∈ s, (if m ∣ j + (m - r % m) then (m : R) else 0) * f j := by
         simp only [Finset.mul_sum, Finset.sum_filter, hdvd, ite_mul, zero_mul, mul_ite, mul_zero]
-    _ = ∑ j ∈ s, (∑ k ∈ Finset.range m, (ζ ^ (j + (m - r))) ^ k) * f j := by
+    _ = ∑ j ∈ s, (∑ k ∈ Finset.range m, (ζ ^ (j + (m - r % m))) ^ k) * f j := by
         simp only [← Fin.sum_univ_eq_sum_range, hζ.sum_pow_pow_eq]
     _ = _ := by
         simp only [Finset.mul_sum, Finset.sum_mul]
@@ -148,17 +152,18 @@ theorem natCast_mul_sum_range_mul_add {ζ : R} {m : ℕ} (hζ : IsPrimitiveRoot 
       ∑ k ∈ Finset.range m, ζ ^ (k * (m - r)) *
         ∑ j ∈ Finset.range (m * N), ζ ^ (k * j) * f j := by
   classical
-  rw [← hζ.natCast_mul_sum_filter_modEq f _ hr, Finset.sum_filter,
-    Finset.sum_range_mul_eq_sum_sum]
+  have hfilt := hζ.natCast_mul_sum_filter_modEq f (Finset.range (m * N)) r
+  rw [Nat.mod_eq_of_lt hr] at hfilt
+  rw [← hfilt, Finset.sum_filter, Finset.sum_range_mul_eq_sum_sum]
   congr 1
   refine Finset.sum_congr rfl fun n _ ↦ ?_
   rw [Finset.sum_eq_single_of_mem r (Finset.mem_range.2 hr)]
-  · simp [Nat.ModEq]
+  · simp only [Nat.modulus_mul_add_modEq_iff, Nat.ModEq.refl, ↓reduceIte]
   · intro j hj hjr
     have hj := Finset.mem_range.1 hj
     have hne : ¬m * n + j ≡ r [MOD m] := by
-      simpa only [Nat.ModEq, Nat.mul_add_mod, Nat.mod_eq_of_lt hj,
-        Nat.mod_eq_of_lt hr] using hjr
+      rw [Nat.modulus_mul_add_modEq_iff]
+      exact fun h ↦ hjr (h.eq_of_lt_of_lt hj hr)
     simp only [hne, ↓reduceIte]
 
 end IsPrimitiveRoot

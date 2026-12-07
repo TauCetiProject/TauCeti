@@ -18,8 +18,10 @@ numbers strictly less than `h`.
 ## Main results
 
 * `TauCeti.exp_two_pi_I_div_pow`: `exp(2πi / d) ^ e = exp(2πi * (e / d))`.
-* `TauCeti.exp_neg_two_pi_I_mul_sub_div`: complementary phases agree by periodicity.
-* `TauCeti.exp_two_pi_I_div_pow_mul_sub`: a root power at a complementary residue.
+* `Nat.exp_neg_two_pi_I_mul_sub_div`: complementary phases agree by periodicity.
+* `Nat.exp_two_pi_I_div_pow_mul_sub`: a root power at a complementary residue.
+* `Finset.sum_exp_neg_add_sum_exp_neg_sub_eq_sum_cos`: pair complementary Fourier phases
+  with arbitrary shared complex weights.
 * `TauCeti.exp_two_pi_I_div_pow_div`: `exp(2πi / m) ^ (m / n) = exp(2πi / n)` for `n ∣ m`,
   `m ≠ 0`.
 * `TauCeti.injOn_exp_two_pi_I_div`: `e ↦ exp(2πi * (e / h))` is injective on `Set.Iio h`.
@@ -39,7 +41,12 @@ theorem exp_two_pi_I_div_pow (d : ℂ) (e : ℕ) :
     exp (2 * π * I / d) ^ e = exp (2 * π * I * (e / d)) := by
   rw [← Complex.exp_natCast_mul, mul_div_left_comm]
 
-/-- Complementary rational phases differ by an integral multiple of `2πi`. -/
+end TauCeti
+
+namespace Nat
+
+/-- The complementary exponentials agree for every complex `p`. When `q ≠ 0`, their
+exponents differ by `-2πik`; at `q = 0`, both exponentials are one. -/
 theorem exp_neg_two_pi_I_mul_sub_div (q k : ℕ) (p : ℂ) :
     exp (-(2 * π * I * k * ((q : ℂ) - p) / q)) = exp (2 * π * I * k * p / q) := by
   rcases eq_or_ne q 0 with rfl | hq
@@ -55,7 +62,7 @@ theorem exp_neg_two_pi_I_mul_sub_div (q k : ℕ) (p : ℂ) :
 /-- A power indexed by the complementary residue has the negative rational phase. -/
 theorem exp_two_pi_I_div_pow_mul_sub (q k p : ℕ) (hpq : p ≤ q) :
     exp (2 * π * I / q) ^ (k * (q - p)) = exp (-(2 * π * I * k * p / q)) := by
-  rw [exp_two_pi_I_div_pow]
+  rw [TauCeti.exp_two_pi_I_div_pow]
   have h := exp_neg_two_pi_I_mul_sub_div q k p
   rw [Complex.exp_neg] at h
   apply inv_injective
@@ -64,6 +71,28 @@ theorem exp_two_pi_I_div_pow_mul_sub (q k p : ℕ) (hpq : p ≤ q) :
           push_cast [Nat.cast_sub hpq]
           ring
     _ = _ := by rw [h, Complex.exp_neg, inv_inv]
+
+end Nat
+
+namespace Finset
+
+/-- Pairing complementary Fourier phases with the same complex weights gives a
+cosine-weighted sum, for any finite set of natural frequencies and real `p`. -/
+theorem sum_exp_neg_add_sum_exp_neg_sub_eq_sum_cos (s : Finset ℕ) (q : ℕ) (p : ℝ)
+    (w : ℕ → ℂ) :
+    ∑ k ∈ s, exp (-(2 * π * I * k * p / q)) * w k +
+      ∑ k ∈ s, exp (-(2 * π * I * k * ((q : ℂ) - p) / q)) * w k =
+        ∑ k ∈ s, ((2 * Real.cos (2 * π * k * p / q) : ℝ) : ℂ) * w k := by
+  rw [← sum_add_distrib]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [← add_mul, Nat.exp_neg_two_pi_I_mul_sub_div, ofReal_mul, ofReal_cos,
+    ofReal_ofNat, two_cos, add_comm]
+  push_cast
+  ring_nf
+
+end Finset
+
+namespace TauCeti
 
 /-- The complex numbers `exp(2πi / m)` are compatible along the power maps: for `n ∣ m` with
 `m ≠ 0`, `exp(2πi / m) ^ (m / n) = exp(2πi / n)`. -/
