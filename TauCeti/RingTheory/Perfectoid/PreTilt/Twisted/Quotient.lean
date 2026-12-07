@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.AdicCompletion.Perfection
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.Basic
 
 import Mathlib.Algebra.CharP.Algebra
+import TauCeti.RingTheory.Perfection.MapEquiv
 
 /-!
 # Reduction invariance of twisted pretilts
@@ -86,25 +87,18 @@ theorem bijective_map_quotientMk [IsAdicComplete (I ⊔ J) R] :
   have : IsAdicComplete (J ⊔ I) R := sup_comm I J ▸ inferInstance
   have : CharP (R ⧸ (J ⊔ I)) p := charP_of_injective_ringHom e.injective p
   have hle : I ≤ J ⊔ I := le_sup_right
-  -- On residue perfections, `g` followed by `e` is the change of ideal for `I ≤ J ⊔ I`.
-  have key (z : Perfection (R ⧸ I) p) : Perfection.map p e.toRingHom (Perfection.map p g z) =
-      Perfection.quotientRingEquiv p hle z :=
-    Perfection.ext fun n ↦ by
+  -- On residue perfections, `g` is the change of ideal for `I ≤ J ⊔ I` followed by `e⁻¹`.
+  have key : ⇑(Perfection.map p g) =
+      ⇑((Perfection.quotientRingEquiv p hle).trans (Perfection.mapEquiv p e).symm) :=
+    funext fun z ↦ by
+      rw [RingEquiv.trans_apply, (Perfection.mapEquiv p e).eq_symm_apply]
+      refine Perfection.ext fun n ↦ ?_
       obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective (Perfection.coeff _ p n z)
-      simp only [Perfection.coeff_map, Perfection.coeff_quotientRingEquiv,
-        RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, ← hx, g, e, Ideal.quotientMap_mk,
+      simp only [Perfection.coeff_mapEquiv, Perfection.coeff_map,
+        Perfection.coeff_quotientRingEquiv, ← hx, g, e, Ideal.quotientMap_mk,
         Ideal.Quotient.factor_mk]
       exact DoubleQuot.quotQuotEquivQuotSup_quotQuotMk J I x
-  have he : Function.Injective (Perfection.map p e.toRingHom) := fun a b h ↦
-    Perfection.ext fun n ↦ e.injective <| by
-      simpa only [Perfection.coeff_map, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom] using
-        congrArg (Perfection.coeff _ p n) h
-  have hg : Function.Bijective (Perfection.map p g) := by
-    refine ⟨fun a b h ↦ (Perfection.quotientRingEquiv p hle).injective ?_, fun z ↦ ?_⟩
-    · rw [← key, ← key, h]
-    · obtain ⟨w, hw⟩ := (Perfection.quotientRingEquiv p hle).surjective
-        (Perfection.map p e.toRingHom z)
-      exact ⟨w, he (by rw [key, hw])⟩
+  have hg : Function.Bijective (Perfection.map p g) := key ▸ RingEquiv.bijective _
   have hmap : ⇑(map (P := Q.map (Ideal.Quotient.mk J)) (Ideal.Quotient.mk J)
       Ideal.le_comap_map : T →+* T') =
       equivPerfection.symm ∘ Perfection.map p g ∘ equivPerfection := by

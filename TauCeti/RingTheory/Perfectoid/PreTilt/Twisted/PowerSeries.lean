@@ -64,16 +64,6 @@ variable {S : Type*} [CommRing S] {p : ℕ} [Fact p.Prime] [CharP S p] [PerfectR
 
 local notation "T" => TwistedPreTilt (Ideal.span {(X : S⟦X⟧)}) p f Q
 
-omit [Fact p.Prime] [CharP S p] [PerfectRing S p] [Fact (f ≠ 0)] in
-/-- The congruence `Q ≡ X ^ (p ^ f)` modulo `(X)`, read through the constant coefficient. -/
-private theorem map_constantCoeff_eq_X_pow : Q.map constantCoeff = Polynomial.X ^ p ^ f := by
-  have h : (constantCoeff : S⟦X⟧ →+* S) =
-      (quotientSpanXAlgEquiv S S).toRingEquiv.toRingHom.comp (Ideal.Quotient.mk _) :=
-    RingHom.ext fun x ↦ (quotientSpanXAlgEquiv_mk x).symm
-  rw [h, ← Polynomial.map_map,
-    (Fact.out : Q.map (Ideal.Quotient.mk (Ideal.span {(X : S⟦X⟧)})) = Polynomial.X ^ p ^ f),
-    Polynomial.map_pow, Polynomial.map_X]
-
 variable (p f Q) in
 /-- **The `Q`-Teichmüller identification.** A perfect ring `S` of characteristic `p` is
 isomorphic to the twisted pretilt of `S⟦X⟧` for `Q`: the image of `a` is the `Q`-compatible
@@ -89,32 +79,36 @@ theorem twistedTeichmullerEquiv_symm_apply (x : T) :
   simp [twistedTeichmullerEquiv]
 
 /-- The `n`-th coordinate of the image of `a` under the `Q`-Teichmüller identification is the
-`Q`-Teichmüller lift of the `p ^ (f * n)`-th root of `a`. -/
+`Q`-Teichmüller lift of the `p ^ (n * f)`-th root of `a`. -/
 @[simp]
 theorem coeff_twistedTeichmullerEquiv (a : S) (n : ℕ) :
     (twistedTeichmullerEquiv p f Q a).coeff n =
-      twistedTeichmuller p f Q ((iterateFrobeniusEquiv S p (f * n)).symm a) := by
-  have hQ := map_constantCoeff_eq_X_pow (p := p) (f := f) (Q := Q)
+      twistedTeichmuller p f Q ((iterateFrobeniusEquiv S p (n * f)).symm a) := by
+  have hQ : Q.map constantCoeff = Polynomial.X ^ p ^ f :=
+    Polynomial.map_mk_span_X_eq_X_pow_iff.mp Fact.out
   let t : T :=
-    ⟨fun n ↦ twistedTeichmuller p f Q ((iterateFrobeniusEquiv S p (f * n)).symm a), fun n ↦ by
-      rw [eval_twistedTeichmuller Fact.out hQ, mul_add, mul_one,
+    ⟨fun n ↦ twistedTeichmuller p f Q ((iterateFrobeniusEquiv S p (n * f)).symm a), fun n ↦ by
+      rw [eval_twistedTeichmuller Fact.out hQ, add_mul, one_mul,
         iterateFrobeniusEquiv_symm_add_pow]⟩
   -- The residue isomorphism `S⟦X⟧ ⧸ (X) ≃ S` commutes with taking roots.
   have hroot (k : ℕ) (b : S⟦X⟧ ⧸ Ideal.span {(X : S⟦X⟧)}) :
       quotientSpanXAlgEquiv S S ((iterateFrobeniusEquiv _ p k).symm b) =
         (iterateFrobeniusEquiv S p k).symm (quotientSpanXAlgEquiv S S b) :=
     (quotientSpanXAlgEquiv S S).toRingEquiv.toRingHom.map_iterateFrobeniusEquiv_symm k b
-  -- Both systems have the reduced coordinates `p ^ (f * m)`-th roots of `a`.
+  -- Both systems have the reduced coordinates `p ^ (m * f)`-th roots of `a`.
   have ht : twistedTeichmullerEquiv p f Q a = t :=
     ext_mk_coeff fun m ↦ (quotientSpanXAlgEquiv S S).injective <| by
-      simp [twistedTeichmullerEquiv, t, mul_comm, hroot]
+      simp only [twistedTeichmullerEquiv, t, RingEquiv.symm_mk, AlgEquiv.toEquiv_eq_coe,
+        AlgEquiv.symm_toEquiv_eq_symm, RingEquiv.coe_trans, RingEquiv.coe_mk, EquivLike.coe_coe,
+        Function.comp_apply, quotientSpanXAlgEquiv_symm_apply, mk_coeff_equivOfPerfectRing_symm,
+        hroot, quotientSpanXAlgEquiv_mk, constantCoeff_C, constantCoeff_twistedTeichmuller]
   rw [ht]
 
 /-- The zeroth coordinate of the image of `a` under the `Q`-Teichmüller identification is the
 `Q`-Teichmüller lift `[a]_Q`. -/
 theorem coeff_zero_twistedTeichmullerEquiv (a : S) :
     (twistedTeichmullerEquiv p f Q a).coeff 0 = twistedTeichmuller p f Q a := by
-  rw [coeff_twistedTeichmullerEquiv (p := p) (f := f) (Q := Q), mul_zero,
+  rw [coeff_twistedTeichmullerEquiv (p := p) (f := f) (Q := Q), zero_mul,
     iterateFrobeniusEquiv_symm_zero_apply]
 
 end TwistedPreTilt

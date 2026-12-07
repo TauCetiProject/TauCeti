@@ -15,6 +15,7 @@ import Mathlib.RingTheory.PowerSeries.CoeffMulMem
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.RingTheory.PowerSeries.Inverse
+import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.QuotSMulTop
 -- Proof-only: `prime_C_iff` is the one-variable case of the multivariate statement.
 import TauCeti.RingTheory.MvPowerSeries.Dvd
@@ -52,6 +53,9 @@ truncated rings `R⟦X⟧ ⧸ (X ^ n)`.
   `PowerSeries.quotientSpanXAlgEquiv`: the constant coefficient, as an `A`-algebra homomorphism
   `S⟦X⟧ →ₐ[A] S`, has kernel `(X)`, giving the `A`-algebra isomorphism `S⟦X⟧ ⧸ (X) ≃ₐ[A] S`.
   Through it, `S⟦X⟧ ⧸ (X)` has characteristic `p` and is perfect when `S` is.
+* `PowerSeries.quotientSpanXAlgEquiv_comp_mk`, `Polynomial.map_mk_span_X_eq_X_pow_iff`: the
+  constant coefficient is reduction modulo `(X)` followed by this isomorphism, so a polynomial over
+  `S⟦X⟧` is congruent to `X ^ n` modulo `(X)` exactly when its constant coefficients form `X ^ n`.
 * `PowerSeries.isLocalHom_constantCoeff`: the constant coefficient is a local homomorphism.
 * `PowerSeries.ker_map_of_fg`: `ker (map f) = (ker f).map C` when `ker f` is finitely generated.
 * `PowerSeries.mem_map_C_iff_of_fg`, `PowerSeries.isPrime_map_C_of_fg`: for a finitely generated
@@ -119,7 +123,27 @@ theorem quotientSpanXAlgEquiv_symm_apply (s : S) :
     (quotientSpanXAlgEquiv A S).symm s = Ideal.Quotient.mk _ (C s) := by
   rw [AlgEquiv.symm_apply_eq, quotientSpanXAlgEquiv_mk, constantCoeff_C]
 
+variable (A S) in
+/-- The constant coefficient factors as reduction modulo `(X)` followed by
+`PowerSeries.quotientSpanXAlgEquiv`. -/
+theorem quotientSpanXAlgEquiv_comp_mk :
+    ((quotientSpanXAlgEquiv A S : (S⟦X⟧ ⧸ Ideal.span {(X : S⟦X⟧)}) →+* S).comp
+      (Ideal.Quotient.mk _)) = constantCoeff :=
+  RingHom.ext quotientSpanXAlgEquiv_mk
+
 end Ring
+
+/-- A polynomial over `S⟦X⟧` is congruent to `X ^ n` modulo `(X)` exactly when its constant
+coefficients form `X ^ n`. -/
+theorem _root_.Polynomial.map_mk_span_X_eq_X_pow_iff {S : Type*} [CommRing S]
+    {Q : Polynomial S⟦X⟧} {n : ℕ} :
+    Q.map (Ideal.Quotient.mk (Ideal.span {(X : S⟦X⟧)})) = Polynomial.X ^ n ↔
+      Q.map constantCoeff = Polynomial.X ^ n := by
+  rw [← quotientSpanXAlgEquiv_comp_mk S S, ← Polynomial.map_map,
+    ← (Polynomial.map_injective
+      (quotientSpanXAlgEquiv S S : (S⟦X⟧ ⧸ Ideal.span {(X : S⟦X⟧)}) →+* S)
+      (quotientSpanXAlgEquiv S S).injective).eq_iff,
+    Polynomial.map_pow, Polynomial.map_X]
 
 section CharP
 
@@ -132,13 +156,8 @@ instance charP_quotient_span_X [CharP S p] : CharP (S⟦X⟧ ⧸ Ideal.span {(X 
 
 /-- The residue ring `S⟦X⟧ ⧸ (X) ≃ S` is perfect when `S` is. -/
 instance perfectRing_quotient_span_X [PerfectRing S p] :
-    PerfectRing (S⟦X⟧ ⧸ Ideal.span {(X : S⟦X⟧)}) p where
-  bijective_frobenius := by
-    let e : S⟦X⟧ ⧸ Ideal.span {(X : S⟦X⟧)} ≃+* S := quotientSpanXAlgEquiv S S
-    have h : (fun x : S⟦X⟧ ⧸ Ideal.span {(X : S⟦X⟧)} ↦ x ^ p) = e.symm ∘ (· ^ p) ∘ e :=
-      funext fun x ↦ by simp
-    rw [h]
-    exact e.symm.bijective.comp ((PerfectRing.bijective_frobenius (R := S)).comp e.bijective)
+    PerfectRing (S⟦X⟧ ⧸ Ideal.span {(X : S⟦X⟧)}) p :=
+  (quotientSpanXAlgEquiv S S).toRingEquiv.symm.toMulEquiv.perfectRing p
 
 end CharP
 
