@@ -76,6 +76,8 @@ for `1 < p ≤ 2` and `‖a‖_p ≤ 2 ^ (1 / p) ‖b‖_q` for `2 ≤ p < ∞`.
 * `MeasureTheory.Lp.surjective_inclusionInDoubleDual_of_antilipschitz`: the same for a Banach space
   `E` that embeds into a uniformly convex Banach space by an antilipschitz bounded linear map, for
   example a Sobolev space with its graph norm.
+* `MeasureTheory.Lp.surjective_inclusionInDoubleDual_of_finiteDimensional`: the same for every
+  finite-dimensional real or complex `E`, such as a space of matrices with its operator norm.
 
 ## References
 
@@ -297,5 +299,17 @@ theorem surjective_inclusionInDoubleDual_of_antilipschitz {𝕜 F : Type*} [RCLi
   filter_upwards [T.coeFn_compLpL f] with x hx
   rw [hx]
   exact T.bound_of_antilipschitz hT (f x)
+
+/-- **`Lᵖ` is reflexive for `1 < p < ∞`** when `E` is a finite-dimensional real or complex normed
+space, whatever its norm: `E` is isomorphic to a Euclidean space, which is uniformly convex. -/
+theorem surjective_inclusionInDoubleDual_of_finiteDimensional {𝕜 : Type*} [RCLike 𝕜]
+    [Fact (1 ≤ p)] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E] (hp : 1 < p) (hp_top : p ≠ ∞) :
+    Function.Surjective (NormedSpace.inclusionInDoubleDual 𝕜 (Lp E p μ)) := by
+  have := FiniteDimensional.completeSpace 𝕜 E
+  have := InnerProductSpace.uniformConvexSpace 𝕜 (F := EuclideanSpace 𝕜 (Fin (Module.finrank 𝕜 E)))
+  let e : E ≃L[𝕜] EuclideanSpace 𝕜 (Fin (Module.finrank 𝕜 E)) :=
+    ContinuousLinearEquiv.ofFinrankEq finrank_euclideanSpace_fin.symm
+  exact surjective_inclusionInDoubleDual_of_antilipschitz hp hp_top e.toContinuousLinearMap
+    e.antilipschitzWith
 
 end MeasureTheory.Lp
