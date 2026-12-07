@@ -37,6 +37,7 @@ sqrt-of-2.
 public noncomputable section
 
 open IsCyclotomicExtension NumberField
+open scoped BigOperators
 
 namespace TauCeti.OneSidedBound.Parameters
 
@@ -78,6 +79,21 @@ theorem hostEmbedding_bijective : Function.Bijective (P.hostEmbedding s) :=
     autEquivPow_apply_of_pow_eq_one _ (P.irreducible_cyclotomic_baseField s) _
       (P.isPrimitiveRoot_hostRoot s).pow_eq_one, MulEquiv.apply_symm_apply, map_pow]
   rfl
+
+/-- The sum over the chosen complex place representatives is the relative trace to the
+quadratic base, evaluated in its fixed complex embedding. -/
+theorem sum_hostEmbedding_eq_trace (x : P.hostField s) :
+    ∑ τ : (ZMod (P.q₁ s))ˣ, P.hostEmbedding s τ x =
+      algebraMap P.baseField ℂ (Algebra.trace P.baseField (P.hostField s) x) := by
+  classical
+  rw [IsScalarTower.algebraMap_apply P.baseField (P.hostField s) ℂ,
+    trace_eq_sum_automorphisms, map_sum]
+  refine Fintype.sum_equiv
+    (autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)).symm.toEquiv _ _
+    fun _ ↦ ?_
+  simp only [hostEmbedding, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
+    MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, IntermediateField.coe_val,
+    IntermediateField.algebraMap_apply]
 
 /-- The CM sign of a complex embedding `σ : P.hostField s →+* ℂ`: `1` if `σ` agrees with the fixed
 complex inclusion on `P.baseRoot`, and `-1` otherwise. -/
