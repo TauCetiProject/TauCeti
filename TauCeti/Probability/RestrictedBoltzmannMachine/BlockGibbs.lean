@@ -46,6 +46,8 @@ symmetric in `v` and `v'`, and all its transition probabilities are positive.
   alternating update leaves the joint law invariant.
 * `TauCeti.RestrictedBoltzmannMachine.not_isReversible_visibleUpdate_comp_hiddenUpdate`: the
   alternating update is not reversible for the joint law as soon as some weight is nonzero.
+* `TauCeti.RestrictedBoltzmannMachine.fst_visibleUpdate_comp_hiddenUpdate`: read on the visible
+  layer, the alternating update is the visible chain.
 * `TauCeti.RestrictedBoltzmannMachine.isReversible_visibleChain`: the visible chain is reversible
   for the visible law.
 * `TauCeti.RestrictedBoltzmannMachine.visibleChain_singleton_pos`: every transition probability
@@ -54,7 +56,8 @@ symmetric in `v` and `v'`, and all its transition probabilities are positive.
 ## References
 
 * A. Fischer and C. Igel, *Training restricted Boltzmann machines: an introduction*, Pattern
-  Recognition **47** (2014), 25–39, p. 11, where block Gibbs sampling is described.
+  Recognition **47** (2014), 25–39, §4, the paragraph after eq. (19), where block Gibbs sampling
+  is described.
 -/
 
 public section
@@ -181,7 +184,7 @@ theorem not_isReversible_visibleUpdate_comp_hiddenUpdate {θ : Params ι κ} {i 
   classical
   intro hrev
   let h₀ : κ → Bool := fun _ ↦ false
-  let h₁ : κ → Bool := fun k ↦ decide (k = i)
+  let h₁ : κ → Bool := Function.update h₀ i true
   -- Detailed balance between `(v, h₀)` and `(v, h₁)` cancels down to `p(v | h₁) = p(v | h₀)`.
   have hv (v : ι → Bool) : visibleKernel θ h₁ {v} = visibleKernel θ h₀ {v} := by
     have hflux := Kernel.isReversible_iff_singleton.1 hrev (v, h₀) (v, h₁)
@@ -203,8 +206,10 @@ theorem not_isReversible_visibleUpdate_comp_hiddenUpdate {θ : Params ι κ} {i 
   have hσ : Real.sigmoid (visibleField θ h₁ j) = Real.sigmoid (visibleField θ h₀ j) := by
     rw [← visibleKernel_real_setOf_eq_true, ← visibleKernel_real_setOf_eq_true,
       Measure.ext_of_singleton hv]
-  exact hW (by simpa [visibleField_def, h₀, h₁, bit_def] using
-    Real.sigmoid_strictMono.injective hσ)
+  -- But switching on hidden unit `i` adds `W i j` to the field of visible unit `j`.
+  have hfield : visibleField θ h₁ j = visibleField θ h₀ j + θ (Sum.inl (i, j)) :=
+    visibleField_update_true θ rfl j
+  exact hW (add_eq_left.1 (hfield.symm.trans (Real.sigmoid_strictMono.injective hσ)))
 
 /-! ### The visible chain -/
 
@@ -228,6 +233,17 @@ theorem visibleChain_singleton [DecidableEq κ] (θ : Params ι κ) (v v' : ι �
     visibleChain θ v {v'} = ∑ h, hiddenKernel θ v {h} * visibleKernel θ h {v'} := by
   rw [visibleChain_def, Kernel.comp_apply' _ _ _ (measurableSet_singleton v'), lintegral_fintype]
   simp_rw [mul_comm]
+
+/-- One round of alternating block Gibbs sampling, read on the visible layer, is the visible
+chain: from `(v, h)`, the visible configuration after the alternating update has law
+`visibleChain θ v`. -/
+theorem fst_visibleUpdate_comp_hiddenUpdate (θ : Params ι κ) :
+    (visibleUpdate θ ∘ₖ hiddenUpdate θ).fst = Kernel.prodMkRight (κ → Bool) (visibleChain θ) := by
+  rw [Kernel.fst_comp, visibleUpdate_def, Kernel.fst_prod, Kernel.prodMkLeft,
+    ← Kernel.comp_map _ _ measurable_snd, ← Kernel.snd_eq, hiddenUpdate_def, Kernel.snd_prod]
+  ext p : 1
+  rw [Kernel.comp_apply, Kernel.prodMkRight_apply, Kernel.prodMkRight_apply, visibleChain_def,
+    Kernel.comp_apply]
 
 /-- Every transition probability of the visible chain is positive. -/
 theorem visibleChain_singleton_pos (θ : Params ι κ) (v v' : ι → Bool) :

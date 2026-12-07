@@ -194,6 +194,19 @@ theorem energy_eq_sub_sum_bit_mul_visibleField (θ : Params ι κ) (v : ι → B
   simp only [mul_comm]
   ring
 
+omit [Fintype ι] in
+/-- Switching on a hidden unit `i` that is off adds the weight `W i j` to the field of every
+visible unit `j`. -/
+theorem visibleField_update_true [DecidableEq κ] (θ : Params ι κ) {h : κ → Bool} {i : κ}
+    (hi : h i = false) (j : ι) :
+    visibleField θ (Function.update h i true) j = visibleField θ h j + θ (Sum.inl (i, j)) := by
+  have hbit (k : κ) : bit (Function.update h i true) k = bit h k + if k = i then 1 else 0 := by
+    rcases eq_or_ne k i with rfl | hk
+    · simp [hi]
+    · simp [bit_def, hk]
+  simp only [visibleField_def, hbit, mul_add, Finset.sum_add_distrib, mul_ite, mul_one, mul_zero,
+    Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, add_assoc]
+
 /-! ### Summing out one layer -/
 
 /-- Summing the Boltzmann weights over the hidden layer: `∑ h, exp (-E(v, h))` is
