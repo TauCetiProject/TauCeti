@@ -187,11 +187,13 @@ private theorem spectralPVM_eq_map_sq_of_adjointComp_eq {A Q : H →ₗ.[ℂ] H}
   let F := P.map (fun t : ℝ ↦ t ^ 2) (measurable_id.pow_const 2)
   apply hA.eq_spectralPVM_of_spectralIntegral_ofReal_eq F
   calc
+    _ = P.spectralIntegral ((fun t : ℝ ↦ (t : ℂ)) ∘ (fun t : ℝ ↦ t ^ 2))
+        (Complex.continuous_ofReal.measurable.comp (measurable_id.pow_const 2)) :=
+      P.spectralIntegral_map (fun t : ℝ ↦ t ^ 2) (measurable_id.pow_const 2)
+        (f := fun t : ℝ ↦ (t : ℂ)) Complex.continuous_ofReal.measurable
     _ = P.spectralIntegral (fun t : ℝ ↦ ((t ^ 2 : ℝ) : ℂ))
         (Complex.continuous_ofReal.measurable.comp (measurable_id.pow_const 2)) := by
-      simpa only [F, Function.comp_apply] using
-        P.spectralIntegral_map (fun t : ℝ ↦ t ^ 2) (measurable_id.pow_const 2)
-          (f := fun t : ℝ ↦ (t : ℂ)) Complex.continuous_ofReal.measurable
+      exact P.spectralIntegral_congr_ae _ _ (Eventually.of_forall fun _ ↦ rfl)
     _ = (P.spectralIntegral (fun t : ℝ ↦ (t : ℂ))
         Complex.continuous_ofReal.measurable).adjointComp :=
       (P.adjointComp_spectralIntegral_ofReal measurable_id).symm
