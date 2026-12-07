@@ -63,6 +63,9 @@ Hochschild chains in `TauCeti.RingTheory.HochschildHomology.Functoriality`.
   `TauCeti.hochschildBimoduleCohomologyMap_comp`: functoriality.
 * `TauCeti.hochschildBimoduleCohomologyMap_add`, `TauCeti.hochschildBimoduleCohomologyMap_smul`:
   additivity and `R`-linearity in the coefficient map.
+* `TauCeti.hochschildBimoduleCochainsMap_id_eq_compMultilinearMapₗ`,
+  `TauCeti.hochschildBimoduleCochainComplexMap_id_f`: for a homomorphism of `A`-bimodules, the map
+  of cochains, and the cochain map in each degree, is postcomposition with it.
 
 ## References
 
@@ -112,6 +115,11 @@ theorem hochschildBimoduleCochainsMap_comp (χ : B →ₐ[R] C) (φ : A →ₐ[R
     hochschildBimoduleCochainsMap (χ.comp φ) (f ∘ₗ g) n =
       hochschildBimoduleCochainsMap φ f n ∘ₗ hochschildBimoduleCochainsMap χ g n :=
   (rfl)
+
+/-- With the identity of the algebra, the map of cochains is postcomposition with `f`. -/
+theorem hochschildBimoduleCochainsMap_id_eq_compMultilinearMapₗ (f : N →ₗ[R] M) (n : ℕ) :
+    hochschildBimoduleCochainsMap (AlgHom.id R A) f n = f.compMultilinearMapₗ R :=
+  LinearMap.ext fun _ ↦ MultilinearMap.ext fun _ ↦ (rfl)
 
 /-- The map of cochains is additive in the coefficient map. -/
 theorem hochschildBimoduleCochainsMap_add (φ : A →ₐ[R] B) (f g : N →ₗ[R] M) (n : ℕ) :
@@ -330,6 +338,19 @@ theorem hochschildBimoduleCochainComplexMap_f (φ : A →ₐ[R] B) (f : N →ₗ
   -- The identifications `hochschildBimoduleCochainComplexXIso` are identities.
   rw [h]
   exact (Category.comp_id _).trans (Category.id_comp _).symm
+
+/-- Under the identifications `hochschildBimoduleCochainComplexXIso`, the cochain map induced by a
+homomorphism `f` of `A`-bimodules is postcomposition with `f` in each degree. -/
+theorem hochschildBimoduleCochainComplexMap_id_f {M' : Type w} [AddCommGroup M'] [Module R M']
+    [Module A M'] [Module Aᵐᵒᵖ M'] [IsScalarTower R A M'] [IsScalarTower R Aᵐᵒᵖ M']
+    [SMulCommClass A Aᵐᵒᵖ M'] (f : M →ₗ[R] M') (hl : ∀ (a : A) (x : M), f (a • x) = a • f x)
+    (hr : ∀ (a : A) (x : M), f (op a • x) = op a • f x) (n : ℕ) :
+    (hochschildBimoduleCochainComplexMap (AlgHom.id R A) f hl hr).f n ≫
+        (hochschildBimoduleCochainComplexXIso R A M' n).hom =
+      (hochschildBimoduleCochainComplexXIso R A M n).hom ≫
+        ModuleCat.ofHom (f.compMultilinearMapₗ R) :=
+  (hochschildBimoduleCochainComplexMap_f (AlgHom.id R A) f hl hr n).trans <| by
+    rw [hochschildBimoduleCochainsMap_id_eq_compMultilinearMapₗ]
 
 /-- The identities induce the identity cochain map. The intertwining hypotheses are arguments, so
 that any proof of them can be used. -/
