@@ -37,8 +37,6 @@ continuity of the extension of multiplication by `g p`.
 
 ## Main results
 
-* `OpenPartialHomeomorph.contDiff_cutoffPushforwardSchwartz_of_contMDiff`: the readings in a chart
-  of a jointly smooth family of functions are jointly smooth in the parameter and the position.
 * `TauCeti.continuous_chartSobolevExtension_mulLeft`: for a family `g p` of complex-valued smooth
   functions jointly smooth in `p` and the point of `M`, the extensions `H^s(M) → H^t(M)`, `t ≤ s`,
   of multiplication by `g p` depend continuously on `p` in the operator norm.
@@ -55,46 +53,6 @@ noncomputable section
 
 open Set OpenPartialHomeomorph
 open scoped ContDiff Manifold Distributions Topology
-
-namespace OpenPartialHomeomorph
-
-open TauCeti
-
-variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
-  {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-  (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-  {ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
-
-/-- For a family `g p` of complex-valued smooth functions on `M`, jointly smooth in a parameter `p`
-of a real normed space and the point of `M`, the readings `(p, y) ↦ ψ(y) g_p(e⁻¹ y)` in a chart are
-jointly smooth on the parameter space times `ℝⁿ`. -/
-theorem contDiff_cutoffPushforwardSchwartz_of_contMDiff {P : Type*} [NormedAddCommGroup P]
-    [NormedSpace ℝ P] {g : P → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
-    (hg : ContMDiff (𝓘(ℝ, P).prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞
-      fun q : P × M ↦ g q.1 q.2) :
-    ContDiff ℝ ∞ fun q : P × CoordinateSpace n ↦ e.cutoffPushforwardSchwartz he ψ (g q.1) q.2 := by
-  simp_rw [cutoffPushforwardSchwartz_apply]
-  -- On the parameter space times the chart target, `(p, y) ↦ g_p(e⁻¹ y)` is smooth.
-  have hG : ContDiffOn ℝ ∞ (fun q : P × CoordinateSpace n ↦ g q.1 (e.symm q.2))
-      (univ ×ˢ e.target) := by
-    have h := hg.comp_contMDiffOn ((contMDiffOn_id (s := univ)).prodMap
-      (contMDiffOn_symm_of_mem_maximalAtlas he))
-    rw [← modelWithCornersSelf_prod, chartedSpaceSelf_prod] at h
-    exact contMDiffOn_iff_contDiffOn.1 h
-  refine contDiff_iff_contDiffAt.2 fun q ↦ ?_
-  by_cases hq : q.2 ∈ tsupport ψ
-  · have hU : univ ×ˢ e.target ∈ 𝓝 q :=
-      prod_mem_nhds Filter.univ_mem (e.open_target.mem_nhds (ψ.tsupport_subset hq))
-    exact (ψ.contDiff.comp contDiff_snd).contDiffAt.smul (hG.contDiffAt hU)
-  · -- Near `q` the cutoff `ψ` vanishes.
-    refine (contDiffAt_const (c := (0 : ℂ))).congr_of_eventuallyEq ?_
-    filter_upwards [continuous_snd.continuousAt.preimage_mem_nhds
-      (notMem_tsupport_iff_eventuallyEq.1 hq)] with q' hq'
-    -- `hq'` is the membership of `q'.2` in the zero set of `ψ`.
-    have hψq' : ψ q'.2 = 0 := hq'
-    simp [hψq']
-
-end OpenPartialHomeomorph
 
 namespace TauCeti
 
