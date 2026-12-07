@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Comp
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Deriv
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Topology
-import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # Continuity of the operations on classical symbols
@@ -16,16 +15,12 @@ import TauCeti.Algebra.BigOperators.Finset.Range
 The classical symbols of order `m` carry the topology of their homogeneous terms and of their
 remainders `a - ∑_{j<N} χ(ξ) a_{m-j}` in the symbol classes of order `m - N`
 (`TauCeti.ClassicalSymbol.instTopologicalSpace`). This file shows that the operations of the
-classical symbol calculus are continuous for it, and so for the topology of the homogeneous
-symbols (`TauCeti.HomogeneousSymbol.instTopologicalSpace`): continuous families of classical symbols
-stay continuous, with their whole asymptotic expansions, under
+classical symbol calculus are continuous for it: continuous families of classical symbols stay
+continuous, with their whole asymptotic expansions, under
 
-* the pointwise composition `(x, ξ) ↦ b(x, ξ) ∘ a(x, ξ)` (`Continuous.classicalSymbol_comp`,
-  and `Continuous.homogeneousSymbol_comp` for homogeneous symbols);
+* the pointwise composition `(x, ξ) ↦ b(x, ξ) ∘ a(x, ξ)` (`Continuous.classicalSymbol_comp`);
 * the derivatives in the position and in the frequency
-  (`TauCeti.ClassicalSymbol.spatialDerivCLM`, `TauCeti.ClassicalSymbol.frequencyDerivCLM`, and
-  `TauCeti.HomogeneousSymbol.continuous_spatialDeriv`,
-  `TauCeti.HomogeneousSymbol.continuous_frequencyDeriv` for homogeneous symbols);
+  (`TauCeti.ClassicalSymbol.spatialDerivCLM`, `TauCeti.ClassicalSymbol.frequencyDerivCLM`);
 * asymptotic summation: a family of classical symbols `F t ∼ ∑ₖ c_k t` is continuous when the
   classical symbols `c_k t` of orders `m - k` and the remainders `F t - ∑_{k<N} c_k t` of orders
   `m - N` are continuous families (`TauCeti.ClassicalSymbol.continuous_of_continuous_sub_sum`).
@@ -37,13 +32,10 @@ topology of the classical symbols too (`Continuous.classicalSymbol_sharp` in
 
 ## The argument
 
-The topology of the symbols of order `m` controls homogeneous symbols at large frequencies: a
-homogeneous symbol of degree `m` that agrees with a symbol `b` of order `m` at frequencies of norm
-greater than `2` has its seminorms bounded by those of `b`
-(`TauCeti.HomogeneousSymbol.seminorm_le_seminorm_of_coefficient_eq`). So an operation on homogeneous
-symbols is continuous as soon as the corresponding operation on their cut-off terms `χ(ξ) a(x, ξ)`
-is (`TauCeti.HomogeneousSymbol.continuous_of_coefficient_eq`); there the cutoff `χ` is identically
-`1`, and the operation is continuous by `TauCeti.Analysis.Pseudodifferential.Symbol.Topology`.
+The homogeneous terms are handled by the continuity of the same operations on homogeneous symbols
+(`Continuous.homogeneousSymbol_comp`, `TauCeti.HomogeneousSymbol.continuous_spatialDeriv`,
+`TauCeti.HomogeneousSymbol.continuous_frequencyDeriv`, in
+`TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.Topology`).
 
 The remainder after `N` terms of a classical symbol `F` is a symbol of order `m - N`. To show that
 it depends continuously on the parameter in that order, it is enough to find a continuous family of
@@ -73,70 +65,6 @@ variable {n : ℕ} {V W U : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [N
   [NormedSpace ℂ W] [NormedAddCommGroup U] [NormedSpace ℂ U] {m m' : ℝ}
   {X : Type*} [TopologicalSpace X]
 
-/-! ### Homogeneous symbols -/
-
-namespace HomogeneousSymbol
-
-/-- **The pointwise composition of homogeneous symbols is continuous.** At frequencies of norm
-greater than `2` it is the composition of the cut-off terms. -/
-@[fun_prop]
-theorem _root_.Continuous.homogeneousSymbol_comp
-    {b : X → HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) W U m'}
-    {a : X → HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m}
-    (hb : Continuous b) (ha : Continuous a) : Continuous fun t ↦ (b t).comp (a t) :=
-  continuous_of_coefficient_eq (((continuous_cutoffSymbol W U m' default).comp hb).symbol_comp
-    ((continuous_cutoffSymbol V W m default).comp ha)) fun t x ξ hξ ↦ by
-      simp [coefficient_cutoffSymbol_of_two_le_norm _ _ hξ.le]
-
-/-- A spatial derivative is the combination `∑ⱼ vⱼ ∂_{x_j} a` of the coordinate spatial
-derivatives. -/
-private theorem spatialDeriv_eq_sum
-    (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) (v : CoordinateSpace n) :
-    a.spatialDeriv v = ∑ j, (v j : ℂ) • a.spatialDeriv (EuclideanSpace.single j 1) :=
-  ext_of_ne_zero fun x ξ _ ↦ by
-    conv_lhs => rw [← (EuclideanSpace.basisFun (Fin n) ℝ).sum_repr v]
-    simp [coefficient_sum, Complex.coe_smul]
-
-/-- A frequency derivative is the combination `∑ⱼ wⱼ ∂_{ξ_j} a` of the coordinate frequency
-derivatives. -/
-private theorem frequencyDeriv_eq_sum
-    (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) (w : CoordinateSpace n) :
-    a.frequencyDeriv w = ∑ j, (w j : ℂ) • a.frequencyDeriv (EuclideanSpace.single j 1) :=
-  ext_of_ne_zero fun x ξ hξ ↦ by
-    conv_lhs => rw [← (EuclideanSpace.basisFun (Fin n) ℝ).sum_repr w]
-    simp [coefficient_sum, coefficient_frequencyDeriv _ _ hξ, Complex.coe_smul]
-
-/-- **The spatial derivatives of homogeneous symbols are continuous.** In a coordinate direction,
-the spatial derivative of the cut-off term is the cut-off term of the spatial derivative. -/
-theorem continuous_spatialDeriv (v : CoordinateSpace n) :
-    Continuous fun a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m ↦
-      a.spatialDeriv v := by
-  have h (j : Fin n) : Continuous fun a : HomogeneousSymbol (CoordinateSpace n)
-      (CoordinateSpace n) V W m ↦ a.spatialDeriv (EuclideanSpace.single j 1) :=
-    continuous_of_coefficient_eq
-      ((Symbol.continuous_spatialDeriv j).comp (continuous_cutoffSymbol V W m default))
-      fun a _ _ hξ ↦ by
-        simp only [Function.comp_apply, spatialDeriv_cutoffSymbol]
-        exact coefficient_cutoffSymbol_of_two_le_norm _ _ hξ.le
-  simp only [spatialDeriv_eq_sum _ v]
-  exact continuous_finsetSum _ fun j _ ↦ (continuous_const_smul _).comp' (h j)
-
-/-- **The frequency derivatives of homogeneous symbols are continuous.** At frequencies of norm
-greater than `2`, a coordinate frequency derivative of the cut-off term is that of the homogeneous
-symbol. -/
-theorem continuous_frequencyDeriv (w : CoordinateSpace n) :
-    Continuous fun a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m ↦
-      a.frequencyDeriv w := by
-  have h (j : Fin n) : Continuous fun a : HomogeneousSymbol (CoordinateSpace n)
-      (CoordinateSpace n) V W m ↦ a.frequencyDeriv (EuclideanSpace.single j 1) :=
-    continuous_of_coefficient_eq
-      ((Symbol.continuous_frequencyDeriv j).comp (continuous_cutoffSymbol V W m default))
-      fun a _ _ hξ ↦ coefficient_frequencyDeriv_cutoffSymbol_of_two_lt_norm _ j a hξ
-  simp only [frequencyDeriv_eq_sum _ w]
-  exact continuous_finsetSum _ fun j _ ↦ (continuous_const_smul _).comp' (h j)
-
-end HomogeneousSymbol
-
 /-! ### Remainders of continuous families of classical symbols -/
 
 namespace ClassicalSymbol
@@ -156,8 +84,12 @@ theorem continuous_remainder_of_coefficient_eq (χ : FrequencyCutoff (Coordinate
     Continuous fun t ↦ (F t).remainder χ N := by
   have hle : m - N ≤ m := sub_le_self m N.cast_nonneg
   have hD : Continuous fun t ↦ (F t).remainder χ N - G t := by
-    refine Symbol.continuous_of_continuous_inclusion_of_coefficient_eq_zero hle ?_
-      (R := R) fun t x ξ hξ ↦ by rw [Symbol.coefficient_sub, Pi.sub_apply, hFG t x ξ hξ, sub_self]
+    refine Symbol.continuous_of_coefficient_eq_of_coefficient_eq_zero
+      (g := fun t ↦ Symbol.inclusion hle ((F t).remainder χ N - G t)) ?_
+      (fun t ↦ (Symbol.coefficient_inclusion _ _).symm) (R := R)
+      fun t x ξ hξ ↦ by
+        rw [Symbol.coefficient_inclusion, Symbol.coefficient_sub, Pi.sub_apply, hFG t x ξ hξ,
+          sub_self]
     simp only [map_sub, inclusion_remainder]
     exact (hs.sub (continuous_finsetSum _ fun k _ ↦ (Symbol.continuous_inclusion _).comp
       ((continuous_cutoffSymbol V W _ χ).comp (ht k)))).sub
@@ -242,25 +174,38 @@ theorem frequencyDerivCLM_apply (j : Fin n) (a : ClassicalSymbol n V W m) :
 
 /-! ### Pointwise composition -/
 
+/-- A family `F` of homogeneous symbols of degree `D` is continuous if each coefficient of `F t` is
+the sum `∑_{i ≤ j}` of the coefficients of homogeneous symbols `g t i`, of degrees `d i = D`, that
+form continuous families. -/
+private theorem continuous_of_coefficient_eq_sum {D : ℝ} {d : ℕ → ℝ} (j : ℕ)
+    (hd : ∀ i ≤ j, d i = D)
+    {g : X → (i : ℕ) → HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W (d i)}
+    (hg : ∀ i, Continuous fun t ↦ g t i)
+    {F : X → HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W D}
+    (hF : ∀ t p, (F t).coefficient p = ∑ i ∈ Finset.range (j + 1), (g t i).coefficient p) :
+    Continuous F := by
+  have h (t : X) : F t = ∑ i ∈ Finset.range (j + 1),
+      if h : i ≤ j then (g t i).castDegree (hd i h) else 0 :=
+    HomogeneousSymbol.ext_of_ne_zero fun x ξ _ ↦ by
+      rw [hF, HomogeneousSymbol.coefficient_sum, Finset.sum_apply]
+      refine Finset.sum_congr rfl fun i hi ↦ ?_
+      simp [Nat.le_of_lt_succ (Finset.mem_range.1 hi)]
+  rw [funext h]
+  refine continuous_finsetSum _ fun i _ ↦ ?_
+  by_cases hi : i ≤ j
+  · simpa only [hi, ↓reduceDIte] using (continuous_castDegree _).comp' (hg i)
+  · simpa only [hi, ↓reduceDIte] using continuous_const
+
 /-- The terms `cₖ = ∑_{i + j = k} bᵢ ∘ aⱼ` of the pointwise composition of continuous families of
 classical symbols are continuous families. -/
 private theorem continuous_compTerms {b : X → ClassicalSymbol n W U m'}
     {a : X → ClassicalSymbol n V W m} (hb : Continuous b) (ha : Continuous a) (k : ℕ) :
-    Continuous fun t ↦ compTerms (b t).term (a t).term k := by
-  have h (t : X) : compTerms (b t).term (a t).term k = ∑ i ∈ Finset.range (k + 1),
-      if h : i ≤ k then (((b t).term i).comp ((a t).term (k - i))).castDegree
-        (by rw [Nat.cast_sub h]; ring) else 0 :=
-    HomogeneousSymbol.ext_of_ne_zero fun x ξ _ ↦ by
-      rw [coefficient_compTerms, HomogeneousSymbol.coefficient_sum, Finset.sum_apply]
-      refine Finset.sum_congr rfl fun i hi ↦ ?_
-      simp [Nat.le_of_lt_succ (Finset.mem_range.1 hi)]
-  simp only [h]
-  refine continuous_finsetSum _ fun i _ ↦ ?_
-  by_cases hi : i ≤ k
-  · simp only [hi, ↓reduceDIte]
-    exact (continuous_castDegree _).comp' (((continuous_term i).comp' hb).homogeneousSymbol_comp
+    Continuous fun t ↦ compTerms (b t).term (a t).term k :=
+  continuous_of_coefficient_eq_sum k (fun i hi ↦ by rw [Nat.cast_sub hi]; ring)
+    (g := fun t i ↦ ((b t).term i).comp ((a t).term (k - i)))
+    (fun i ↦ ((continuous_term i).comp' hb).homogeneousSymbol_comp
       ((continuous_term (k - i)).comp' ha))
-  · simpa only [hi, ↓reduceDIte] using continuous_const
+    fun t p ↦ by simp [coefficient_compTerms]
 
 /-- The full symbols of the pointwise composition of continuous families of classical symbols are a
 continuous family. -/
@@ -295,21 +240,14 @@ private theorem continuous_remainder_comp {a : X → ClassicalSymbol n V W m} (h
           ((continuous_remainder χ (N + 1)).comp' ha))).add
         ((Symbol.continuous_inclusion (le_of_eq (by push_cast; ring))).comp'
           (ih ((continuous_tail χ).comp' hb)))) (R := 2) fun t x ξ hξ ↦ ?_
-    have hχ := χ.apply_eq_one_of_two_le_norm hξ
-    have ht := funext ((b t).term_tail χ)
-    simp only [Symbol.coefficient_add, Pi.add_apply,
-      Symbol.coefficient_inclusion, Symbol.coefficient_comp, coefficient_remainder, ht,
-      coefficient_toSymbol_tail, coefficient_cutoffSymbol, coefficient_principal, hχ, one_smul,
-      Finset.sum_range_succ' _ N, coefficient_compTerms_succ, coefficient_compTerms_zero,
-      toSymbol_comp, term_comp, ContinuousLinearMap.comp_sub,
-      ContinuousLinearMap.sub_comp, ContinuousLinearMap.comp_add,
-      ContinuousLinearMap.comp_finsetSum, Finset.sum_add_distrib]
-    abel
+    simp only [Symbol.coefficient_add, Pi.add_apply, Symbol.coefficient_inclusion,
+      coefficient_remainder, toSymbol_comp, term_comp]
+    exact coefficient_comp_sub_sum_compTerms_succ_of_two_le_norm χ (b t) (a t) N hξ
 
 /-- **The pointwise composition of classical symbols is continuous.** If `t ↦ b t` and `t ↦ a t`
 are continuous families of classical symbols of orders `m'` and `m`, then so is
 `t ↦ (b t) ∘ (a t)`, with its homogeneous terms and its remainders. -/
-@[fun_prop]
+@[continuity, fun_prop]
 theorem _root_.Continuous.classicalSymbol_comp {b : X → ClassicalSymbol n W U m'}
     {a : X → ClassicalSymbol n V W m} (hb : Continuous b) (ha : Continuous a) :
     Continuous fun t ↦ (b t).comp (a t) :=
@@ -340,18 +278,9 @@ theorem continuous_of_continuous_sub_sum {F : X → ClassicalSymbol n V W m}
     have : (N : ℝ) ≤ k + ((N - k : ℕ) : ℝ) := by exact_mod_cast le_add_tsub
     linarith
   refine (continuous_iff_of_cutoff χ).2 ⟨fun j ↦ ?_, fun N ↦ ?_⟩
-  · have h (t : X) : (F t).term j = ∑ k ∈ Finset.range (j + 1), if h : k ≤ j then
-        ((c t k).term (j - k)).castDegree (by rw [Nat.cast_sub h]; ring) else 0 :=
-      HomogeneousSymbol.ext_of_ne_zero fun x ξ _ ↦ by
-        rw [hterm, HomogeneousSymbol.coefficient_sum, Finset.sum_apply]
-        refine Finset.sum_congr rfl fun k hk ↦ ?_
-        simp [Nat.le_of_lt_succ (Finset.mem_range.1 hk)]
-    simp only [h]
-    refine continuous_finsetSum _ fun k _ ↦ ?_
-    by_cases hk : k ≤ j
-    · simp only [hk, ↓reduceDIte]
-      exact (continuous_castDegree _).comp' ((continuous_term (j - k)).comp' (hc k))
-    · simpa only [hk, ↓reduceDIte] using continuous_const
+  · exact continuous_of_coefficient_eq_sum j (fun k hk ↦ by rw [Nat.cast_sub hk]; ring)
+      (g := fun t k ↦ (c t k).term (j - k)) (fun k ↦ (continuous_term (j - k)).comp' (hc k))
+      (hterm · j)
   · have h (t : X) : (F t).remainder χ N = r N t + ∑ k ∈ Finset.range N,
         Symbol.inclusion (hord N k) ((c t k).remainder χ (N - k)) :=
       Symbol.ext <| funext fun p ↦ by

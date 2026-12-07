@@ -302,6 +302,7 @@ variable {n : ℕ} {m m' : ℝ} {V W U : Type*} [NormedAddCommGroup V] [NormedSp
 `t ↦ b t` are continuous families of classical symbols, then so is each term
 `((-i)^k / k!) ∑_{|w| = k} ∂_ξ^w (a t) ∘ ∂_x^w (b t)` of their composition expansion, a classical
 symbol of order `m' + m - k`. -/
+@[continuity, fun_prop]
 theorem _root_.Continuous.classicalSymbol_sharpTerm {a : X → ClassicalSymbol n W U m'}
     {b : X → ClassicalSymbol n V W m} (ha : Continuous a) (hb : Continuous b) (k : ℕ) :
     Continuous fun t ↦ (a t).sharpTerm (b t) k := by
