@@ -61,21 +61,7 @@ theorem horizontalEvaluation_repIso_triple {a b c d : B} (f : a ⟶ b) (g : b �
         ((horizontalRepresentation B).repIso ((f.toPath.cons g).cons h)) =
       Iso.refl ((f ≫ g) ≫ h) := by
   apply Iso.ext
-  have he : Path.evalComp (f.toPath.cons g) h.toPath = Iso.refl ((f ≫ g) ≫ h) :=
-    (Path.evalComp_toPath (f.toPath.cons g) h).trans (Path.evalCons_cons f.toPath g h)
-  have he' : Path.evalComp (f ≫ g).toPath h.toPath = Iso.refl ((f ≫ g) ≫ h) :=
-    (Path.evalComp_toPath (f ≫ g).toPath h).trans (Path.evalCons_cons Path.nil (f ≫ g) h)
-  rw [Functor.mapIso_hom, HorizontalRepresentation.repIso_triple]
-  erw [Iso.trans_hom, Functor.map_comp, Functor.mapIso_hom, horizontalEvaluation_hWhiskerRight,
-    horizontalRepresentation_mulIso_hom, horizontalRepresentation_mulIso_hom,
-    Path.whiskerRightEval_def, he, he']
-  simp only [Iso.refl_hom, Iso.refl_inv]
-  -- Rewriting eval_toPath separately gives an ill-typed motive: the comparison cells
-  -- still depend on the evaluated endpoints. Normalize those endpoints together; simp
-  -- cannot see through the non-exposed projection functors at its transparency level.
-  change (𝟙 ((f ≫ g) ≫ h) ≫ 𝟙 (f ≫ g) ▷ h ≫ 𝟙 ((f ≫ g) ≫ h)) ≫ 𝟙 ((f ≫ g) ≫ h) =
-    𝟙 ((f ≫ g) ≫ h)
-  simp only [id_whiskerRight, Category.id_comp]
+  exact congrArg Iso.hom ((horizontalPathEvaluation B).mapIso_repIso_triple f g h)
 
 /-- Evaluating the right-associated reduction of a length-three horizontal path gives
 the ambient associator. -/
@@ -86,18 +72,10 @@ theorem horizontalEvaluation_rightReductionIso {a b c d : B}
         ((horizontalRepresentation B).rightReductionIso f g h) =
       α_ f g h := by
   apply Iso.ext
-  have he : Path.evalComp f.toPath (g.toPath.cons h) = α_ f g h :=
-    Path.evalComp_cons_toPath_cons Path.nil f g h
-  have he' : Path.evalComp f.toPath (g ≫ h).toPath = Iso.refl (f ≫ g ≫ h) :=
-    (Path.evalComp_toPath f.toPath (g ≫ h)).trans (Path.evalCons_cons Path.nil f (g ≫ h))
-  rw [Functor.mapIso_hom, HorizontalRepresentation.rightReductionIso_hom]
-  erw [Functor.map_comp, horizontalEvaluation_hWhiskerLeft, horizontalRepresentation_mulIso_hom,
-    horizontalRepresentation_mulIso_hom, Path.whiskerLeftEval_def, he, he']
-  simp only [Iso.refl_inv]
-  -- The comparison cells depend on these singleton endpoints, so rewriting eval_toPath
-  -- separately has an ill-typed motive. Normalize the endpoints together before simp.
-  change ((α_ f g h).hom ≫ f ◁ 𝟙 (g ≫ h) ≫ 𝟙 (f ≫ g ≫ h)) ≫ 𝟙 (f ≫ g ≫ h) = (α_ f g h).hom
-  simp only [whiskerLeft_id, Category.comp_id]
+  have h₀ := congrArg Iso.hom ((horizontalPathEvaluation B).mapIso_rightReductionIso f g h)
+  rw [Iso.trans_hom, eqToIso.hom] at h₀
+  exact h₀.trans
+    ((congrArg ((α_ f g h).hom ≫ ·) (eqToHom_refl (f ≫ g ≫ h) rfl)).trans (Category.comp_id _))
 
 /-- The horizontal associator square of `leftAdjointDoubleCategory B` evaluates to the
 ambient associator flanked by the horizontal globular unitors. -/

@@ -8,14 +8,15 @@ module
 public import Mathlib.CategoryTheory.Bicategory.Functor.Prelax
 
 /-!
-# Mapping 2-isomorphisms with prelax functors
+# Mapping 2-isomorphisms and extensionality for prelax functors
 
 These formulas lift Mathlib's identity and composition formulas for `map₂` to
 `PrelaxFunctor.map₂Iso`. They allow comparison isomorphisms to be mapped without unfolding
 the hom functor or its isomorphism construction.
 
 The transported inverse formula `PrelaxFunctor.map₂_inv_eq_of_hom` recovers inverse preservation
-from hom preservation along equalities of endpoints.
+from hom preservation along equalities of endpoints, and `PrelaxFunctor.hext` provides
+pointwise extensionality via heterogeneous equalities.
 
 The congruence `PrelaxFunctorStruct.map₂_congr_heq` maps heterogeneously equal 2-morphisms, whose
 endpoints agree only up to equalities of objects and 1-morphisms, to heterogeneously equal
@@ -31,6 +32,26 @@ namespace CategoryTheory.PrelaxFunctor
 variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
   {C : Type u₂} [Bicategory.{w₂, v₂} C]
   {D : Type u₃} [Bicategory.{w₃, v₃} D]
+
+/-- Pointwise extensionality for prelax functors. Heterogeneous equalities allow the
+object and 1-morphism maps to be compared without manually transporting 2-morphisms. -/
+theorem hext {F G : PrelaxFunctor B C}
+    (h_obj : ∀ a, F.obj a = G.obj a)
+    (h_map : ∀ {a b : B} (f : a ⟶ b), HEq (F.map f) (G.map f))
+    (h_map₂ : ∀ {a b : B} {f g : a ⟶ b} (α : f ⟶ g), HEq (F.map₂ α) (G.map₂ α)) :
+    F = G := by
+  rcases F with ⟨⟨⟨Fo, Fm⟩, F₂⟩, _, _⟩
+  rcases G with ⟨⟨⟨Go, Gm⟩, G₂⟩, _, _⟩
+  obtain rfl : Fo = Go := funext h_obj
+  have hm : @Fm = @Gm := by
+    funext a b f
+    exact eq_of_heq (h_map f)
+  cases hm
+  have h₂ : @F₂ = @G₂ := by
+    funext a b f g α
+    exact eq_of_heq (h_map₂ α)
+  cases h₂
+  rfl
 
 /-- The identity prelax functor fixes every 2-isomorphism. -/
 @[simp]

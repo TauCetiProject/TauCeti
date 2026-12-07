@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Bicategory.Path.Functor
 public import TauCeti.CategoryTheory.DoubleCategory.Globular.OfBicategory.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Bicategory
+public import TauCeti.CategoryTheory.DoubleCategory.Representation.Evaluation
 
 /-!
 # Represented globular paths in a bicategory
@@ -328,6 +329,24 @@ theorem horizontalRepresentation_mulIso_inv (f : a ⟶ b) (g : b ⟶ c) :
   dsimp only [horizontalRepresentation, Functor.FullyFaithful.preimageIso]
   exact (fullyFaithfulHorizontalEvaluation B a c).map_preimage _
 
+/-- Horizontal globular evaluation preserves left whiskering by a path. -/
+theorem horizontalEvaluation_hWhiskerLeft {a b c : B} (p : Quiver.Path a b)
+    {q r : (implicitDoubleCategory B).HorizontalGlobular b c} (α : q ⟶ r) :
+    (horizontalEvaluation B a c).map (((implicitDoubleCategory B).hWhiskerLeft p).map α) =
+      Quiver.Path.whiskerLeftEval p ((horizontalEvaluation B b c).map α) := by
+  rw [horizontalEvaluation_map]
+  exact pathCellEquiv_whiskerLeft
+    (⟨p⟩ : (⟨a⟩ : (implicitDoubleCategory B).HorizontalBicategory) ⟶ ⟨b⟩) α
+
+/-- Horizontal globular evaluation preserves right whiskering by a path. -/
+theorem horizontalEvaluation_hWhiskerRight {a b c : B}
+    {p q : (implicitDoubleCategory B).HorizontalGlobular a b} (α : p ⟶ q) (r : Quiver.Path b c) :
+    (horizontalEvaluation B a c).map (((implicitDoubleCategory B).hWhiskerRight r).map α) =
+      Quiver.Path.whiskerRightEval ((horizontalEvaluation B a b).map α) r := by
+  rw [horizontalEvaluation_map]
+  exact pathCellEquiv_whiskerRight α
+    (⟨r⟩ : (⟨b⟩ : (implicitDoubleCategory B).HorizontalBicategory) ⟶ ⟨c⟩)
+
 /-- The recursively chosen representative of a path is its left-associated evaluation. -/
 @[simp]
 theorem horizontalRepresentation_rep (p : Quiver.Path a b) :
@@ -340,6 +359,61 @@ theorem horizontalRepresentation_rep (p : Quiver.Path a b) :
     | cons p g =>
       simpa only [HorizontalRepresentation.rep_cons_cons, horizontalRepresentation_mul,
         Quiver.Path.eval_cons_cons] using congrArg (fun k ↦ k ≫ f) ih
+
+variable (B) in
+/-- Path evaluation data for the canonical horizontal representation of globular paths. -/
+@[expose]
+def horizontalPathEvaluation : (horizontalRepresentation B).PathEvaluation where
+  map {_ _ _ _} α := (horizontalEvaluation B _ _).map α
+  map_id {_ _} p := (horizontalEvaluation B _ _).map_id p
+  map_comp {_ _ _ _ _} α β := (horizontalEvaluation B _ _).map_comp α β
+  map_hWhiskerLeft {_ _ _} p {_ _} α := horizontalEvaluation_hWhiskerLeft p α
+  map_hWhiskerRight {_ _ _ _ _} α r := horizontalEvaluation_hWhiskerRight α r
+  unit_eq a := horizontalRepresentation_unit a
+  mul_eq f g := horizontalRepresentation_mul f g
+  map_unitIso_hom a := horizontalRepresentation_unitIso_hom a
+  map_mulIso_hom f g := horizontalRepresentation_mulIso_hom f g
+
+@[simp]
+theorem horizontalPathEvaluation_map {a b : B}
+    {p q : (implicitDoubleCategory B).HorizontalGlobular a b} (α : p ⟶ q) :
+    (horizontalPathEvaluation B).map α = (horizontalEvaluation B a b).map α := (rfl)
+
+/-- Evaluating the recursive horizontal representation isomorphism gives the equality
+isomorphism identifying the evaluated path with its representative. -/
+theorem horizontalRepresentation_repIso_hom (p : Quiver.Path a b) :
+    (horizontalEvaluation B a b).map ((horizontalRepresentation B).repIso p).hom =
+      eqToHom (horizontalRepresentation_rep p).symm := by
+  exact (horizontalPathEvaluation B).map_repIso_hom p
+
+/-- Evaluating the inverse recursive horizontal comparison gives the opposite equality map. -/
+theorem horizontalRepresentation_repIso_inv (p : Quiver.Path a b) :
+    (horizontalEvaluation B a b).map ((horizontalRepresentation B).repIso p).inv =
+      eqToHom (horizontalRepresentation_rep p) := by
+  exact (horizontalPathEvaluation B).map_repIso_inv p
+
+/-- Evaluating the recursive left reduction of a length-three horizontal path gives
+the identity 2-cell on its left-associated composite. -/
+-- Use explicitly: `repIso_cons_cons` already expands the left-hand side during `simp`.
+theorem horizontalEvaluation_repIso_triple {d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+    (horizontalEvaluation B a d).mapIso
+        ((horizontalRepresentation B).repIso ((f.toPath.cons g).cons h)) =
+      Iso.refl ((f ≫ g) ≫ h) := by
+  apply Iso.ext
+  exact congrArg Iso.hom ((horizontalPathEvaluation B).mapIso_repIso_triple f g h)
+
+/-- Evaluating the right-associated reduction of a length-three horizontal path gives
+the ambient associator. -/
+@[simp]
+theorem horizontalEvaluation_rightReductionIso {d : B} (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
+    (horizontalEvaluation B a d).mapIso
+        ((horizontalRepresentation B).rightReductionIso f g h) =
+      α_ f g h := by
+  apply Iso.ext
+  have h₀ := congrArg Iso.hom ((horizontalPathEvaluation B).mapIso_rightReductionIso f g h)
+  rw [Iso.trans_hom, eqToIso.hom] at h₀
+  exact h₀.trans
+    ((congrArg ((α_ f g h).hom ≫ ·) (eqToHom_refl (f ≫ g ≫ h) rfl)).trans (Category.comp_id _))
 
 variable (B)
 
