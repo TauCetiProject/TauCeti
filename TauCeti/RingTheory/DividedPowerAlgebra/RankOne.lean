@@ -188,19 +188,19 @@ spanned by the `Xⁿ / n!` in `ℚ[X]`: the isomorphism takes `γₙ` to the spe
 def integralFormEquiv :
     DividedPowerAlgebra R R ≃ₐ[R] R ⊗[ℤ] dividedPowerIntegralForm (X : ℚ[X]) :=
   .ofBijective (toIntegralForm R) <| by
-    have h : (toIntegralForm R).toLinearMap = ((basisDpAtOne R).equiv
-        (dividedPowerSpecializationBasis R _ TauCeti.linearIndependent_int_dividedPower_X)
-        (Equiv.refl ℕ)).toLinearMap :=
+    let b := dividedPowerSpecializationBasis R _ TauCeti.linearIndependent_int_dividedPower_X
+    have h : (toIntegralForm R).toLinearMap =
+        ((basisDpAtOne R).equiv b (Equiv.refl ℕ)).toLinearMap :=
       (basisDpAtOne R).ext fun n ↦ by
-        rw [AlgHom.toLinearMap_apply, LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply]
-        simp [toIntegralForm_dp_at_one]
+        simpa [b, toIntegralForm_dp_at_one] using
+          ((basisDpAtOne R).equiv_apply n b (Equiv.refl ℕ)).symm
     rw [← AlgHom.coe_toLinearMap, h]
     exact LinearEquiv.bijective _
 
 @[simp]
 theorem integralFormEquiv_dp (n : ℕ) (r : R) :
     integralFormEquiv R (dp R n r) = r ^ n • dividedPowerSpecialization R X n := by
-  rw [integralFormEquiv, AlgEquiv.ofBijective_apply, toIntegralForm_dp]
+  simp [integralFormEquiv, toIntegralForm_dp]
 
 theorem integralFormEquiv_dp_at_one (n : ℕ) :
     integralFormEquiv R (dp R n (1 : R)) = dividedPowerSpecialization R X n := by
@@ -253,8 +253,9 @@ invertible in `ℚ`. -/
 @[simp]
 theorem aeval_dp_one_at_one_dividedPower_X (n : ℕ) :
     aeval (dp R 1 (1 : R)) (dividedPower n (X : R[X])) = dp R n 1 := by
-  rw [dividedPower_def, ← algebraMap_smul R, map_smul, map_pow, aeval_X,
-    ← natFactorial_mul_dp_eq, ← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul ℚ]
+  have h : dp R 1 (1 : R) ^ n = n.factorial • dp R n 1 := by
+    rw [← natFactorial_mul_dp_eq, nsmul_eq_mul]
+  rw [dividedPower_def, map_rat_smul, map_pow, aeval_X, h, ← Nat.cast_smul_eq_nsmul ℚ]
   simp [smul_smul, Nat.factorial_ne_zero]
 
 /-- Over a `ℚ`-algebra the rank-one divided power algebra is the polynomial ring, with `γₙ`
@@ -267,7 +268,7 @@ def polynomialEquiv : DividedPowerAlgebra R R ≃ₐ[R] R[X] :=
 @[simp]
 theorem polynomialEquiv_dp (n : ℕ) (r : R) :
     polynomialEquiv R (dp R n r) = r ^ n • dividedPower n (X : R[X]) := by
-  rw [← AlgEquiv.coe_toAlgHom, polynomialEquiv, AlgEquiv.toAlgHom_ofAlgHom, toPolynomial_dp]
+  simp [polynomialEquiv, toPolynomial_dp]
 
 theorem polynomialEquiv_dp_at_one (n : ℕ) :
     polynomialEquiv R (dp R n (1 : R)) = dividedPower n (X : R[X]) := by
