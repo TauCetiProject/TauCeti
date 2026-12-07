@@ -69,8 +69,16 @@ theorem pointGaloisAction_smul (σ : L ≃ₐ[K] L)
 @[simp]
 theorem pointGaloisAction_smul_left (σ : L ≃ₐ[K] L)
     (x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K L))) ⟶ X) :
-    (σ • x).left = Spec.map (CommRingCat.ofHom (σ : L →+* L)) ≫ x.left :=
-  (rfl)
+    (σ • x).left = Spec.map (CommRingCat.ofHom (σ : L →+* L)) ≫ x.left := by
+  rw [pointGaloisAction_smul]
+  -- The source of `x` is `algSpec` of `L` by definition: its structure morphism is the spectrum
+  -- of `algebraMap K L` (`algSpec_obj_hom`), so `x` composes in `Over` after `algSpec` of `σ`.
+  -- The final `rfl` only identifies `Spec L` with the underlying scheme of `algSpec` of `L`.
+  refine (Over.comp_left _ ((algSpec (.of K)).obj (.op (.of K L))) X
+    ((algSpec (.of K)).map (CommAlgCat.ofHom σ.toAlgHom).op) x).trans ?_
+  rw [TauCeti.AlgebraicGeometry.algSpec_map_op_left, CommAlgCat.hom_ofHom,
+    AlgHom.toRingHom_eq_coe, AlgEquiv.toAlgHom_toRingHom]
+  rfl
 
 open scoped MonObj in
 /-- For a monoid object over `K`, the Galois action on `L`-valued points is by monoid
@@ -82,13 +90,14 @@ noncomputable scoped instance pointGaloisMulDistribMulAction [MonObj X] :
   smul_mul _ := MonObj.comp_mul _
   smul_one _ := MonObj.comp_one _
 
-/-- The Galois orbit of a point of a locally finite type scheme over a field is locally
-constant for the Krull topology if the point takes values in an algebraic extension. -/
-theorem isLocallyConstant_pointGaloisAction [LocallyOfFiniteType X.hom]
-    [Algebra.IsIntegral K L]
+/-- An `L`-valued point of a scheme locally of finite type over `K` factors through the spectrum
+of a finitely generated `K`-algebra by a `K`-algebra homomorphism to `L`. The algebra is the ring of
+sections of an affine open neighbourhood of the image of the point. -/
+theorem exists_finiteType_spec_map_comp_eq [LocallyOfFiniteType X.hom]
     (x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K L))) ⟶ X) :
-    IsLocallyConstant fun σ : L ≃ₐ[K] L ↦ σ • x := by
-  classical
+    ∃ (A : Type u) (_ : CommRing A) (_ : Algebra K A), Algebra.FiniteType K A ∧
+      ∃ (φ : A →ₐ[K] L) (f : Spec (.of A) ⟶ X.left),
+        Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ f = x.left := by
   obtain ⟨_, ⟨U, hUmem, rfl⟩, hxU, -⟩ := X.left.isBasis_affineOpens.exists_subset_of_mem_open
     (Set.mem_univ (x.left (IsLocalRing.closedPoint L))) isOpen_univ
   have hU : IsAffineOpen U := hUmem
@@ -100,7 +109,7 @@ theorem isLocallyConstant_pointGaloisAction [LocallyOfFiniteType X.hom]
   let : Algebra K Γ(X.left, U) := X.hom.sectionsAlgebra U
   have : IsOpenImmersion hU.fromSpec := hU.isOpenImmersion_fromSpec
   have hchart := X.hom.fromSpec_toSpec hU
-  have : Algebra.FiniteType K Γ(X.left, U) := by
+  have hfin : Algebra.FiniteType K Γ(X.left, U) := by
     have h : LocallyOfFiniteType
         (Spec.map (CommRingCat.ofHom (algebraMap K Γ(X.left, U)))) := by
       rw [← hchart]
@@ -111,9 +120,20 @@ theorem isLocallyConstant_pointGaloisAction [LocallyOfFiniteType X.hom]
     rw [Spec.algebraMap, ← hchart, IsOpenImmersion.lift_fac_assoc]
     exact Over.w x
   obtain ⟨φ, hφ⟩ := TauCeti.AlgebraicGeometry.exists_algHom_SpecMap_eq y hy
-  have hfactor : Spec.map (CommRingCat.ofHom φ.toRingHom) ≫ hU.fromSpec = x.left := by
-    rw [hφ, IsOpenImmersion.lift_fac]
-  obtain ⟨generators, hgen⟩ := Algebra.FiniteType.out (R := K) (A := Γ(X.left, U))
+  refine ⟨Γ(X.left, U), inferInstance, inferInstance, hfin, φ, hU.fromSpec, ?_⟩
+  rw [hφ, IsOpenImmersion.lift_fac]
+
+/-- The Galois orbit of a point of a locally finite type scheme over a field is locally
+constant for the Krull topology if the point takes values in an algebraic extension. -/
+theorem isLocallyConstant_pointGaloisAction [LocallyOfFiniteType X.hom]
+    [Algebra.IsIntegral K L]
+    (x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K L))) ⟶ X) :
+    IsLocallyConstant fun σ : L ≃ₐ[K] L ↦ σ • x := by
+  classical
+  -- The point factors through `Spec A` for a finitely generated `K`-algebra `A`, so every
+  -- automorphism fixing the images of finitely many generators of `A` fixes the point.
+  obtain ⟨A, _, _, hA, φ, f, hfactor⟩ := exists_finiteType_spec_map_comp_eq X x
+  obtain ⟨generators, hgen⟩ := hA.out
   refine IsLocallyConstant.of_mul_eq_of_fixes (generators.image φ)
     (fun a _ ↦ Algebra.IsIntegral.isIntegral a) fun σ τ hτ ↦ ?_
   have hfix : τ.toAlgHom.comp φ = φ := by

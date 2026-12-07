@@ -251,6 +251,15 @@ theorem algSpecObjIsoOverMk_hom_left : (algSpecObjIsoOverMk A).hom.left = 𝟙 _
 theorem algSpecObjIsoOverMk_inv_left : (algSpecObjIsoOverMk A).inv.left = 𝟙 _ :=
   (rfl)
 
+/-- The underlying scheme morphism of `algSpec` applied to an algebra homomorphism `f` is the
+spectrum of the ring homomorphism of `f`. -/
+theorem algSpec_map_op_left (f : A ⟶ B) :
+    ((algSpec R).map f.op).left = Spec.map (CommRingCat.ofHom f.hom.toRingHom) := by
+  rw [algSpec_map_left]
+  refine congrArg Spec.map (CommRingCat.hom_ext (RingHom.ext fun a ↦ ?_))
+  rw [commAlgCatEquivUnder_functor_map]
+  exact AlgHom.toUnder_right f.hom a
+
 variable (A B) in
 /-- Morphisms `algSpec B ⟶ algSpec A` of schemes over `Spec R` are the `R`-algebra homomorphisms
 `A →ₐ[R] B`, since Mathlib's `algSpec` is fully faithful. -/
