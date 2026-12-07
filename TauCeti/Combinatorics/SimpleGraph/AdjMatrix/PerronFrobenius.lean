@@ -39,7 +39,7 @@ The nonnegative eigenvector comes from the Perron–Frobenius theorem for nonneg
 matrix of a connected graph is irreducible (`SimpleGraph.isIrreducible_adjMatrix_iff`), and the
 Perron–Frobenius theorem for irreducible matrices
 (`Matrix.IsIrreducible.exists_mulVec_eq_smul`,
-`Matrix.IsIrreducible.exists_pos_eq_smul_of_mulVec_eq_smul`,
+`Matrix.IsIrreducible.eq_of_mulVec_eq_smul_of_nonneg`, `Matrix.IsIrreducible.pos_of_mulVec_eq_smul`,
 `Matrix.IsIrreducible.rootMultiplicity_charpoly_eq_one`) gives the rest. The graph on one vertex
 is checked directly.
 
@@ -70,10 +70,11 @@ theorem exists_nonneg_mulVec_eq_largestEigenvalue_smul [Nonempty V] :
   suffices G.largestEigenvalue = r by rw [this, hAv]
   refine le_antisymm ?_ ?_
   · -- `θ₁` lies in the spectrum, so `|θ₁|` is at most the spectral radius `r`.
-    have h : ‖G.largestEigenvalue‖ₑ ≤ spectralRadius ℝ (G.adjMatrix ℝ) := by
-      rw [spectralRadius_eq_of_unital]
-      exact le_iSup₂ (f := fun (k : ℝ) (_ : k ∈ spectrum ℝ (G.adjMatrix ℝ)) ↦ ‖k‖ₑ) _
-        (by rw [largestEigenvalue_def]; exact G.adjEigenvalues_mem_spectrum _)
+    have hmem : G.largestEigenvalue ∈ spectrum ℝ (G.adjMatrix ℝ) := by
+      rw [largestEigenvalue_def]; exact G.adjEigenvalues_mem_spectrum _
+    have h : ‖G.largestEigenvalue‖ₑ ≤ spectralRadius ℝ (G.adjMatrix ℝ) :=
+      not_lt.1 fun hlt ↦ spectrum.mem_iff.1 hmem
+        (spectrum.mem_resolventSet_iff.1 (spectrum.mem_resolventSet_of_spectralRadius_lt hlt))
     rw [spectralRadius_real_eq_of_nonneg hA, hρ, Real.eNorm_eq_ofReal_abs,
       ENNReal.ofReal_le_ofReal_iff hr] at h
     exact (le_abs_self _).trans h
@@ -103,11 +104,9 @@ theorem Connected.eigenvalue_eq_of_nonneg [Nonempty V] (hG : G.Connected) {v : V
       fun y ↦ Subsingleton.elim x y ▸ (hv x).lt_of_ne' hx⟩
   · have hA := (isIrreducible_adjMatrix_iff (R := ℝ)).2 hG
     obtain ⟨r, -, u, hu, hAu⟩ := hA.exists_mulVec_eq_smul
-    obtain ⟨c, hc, hvc⟩ := hA.exists_pos_eq_smul_of_mulVec_eq_smul hu hAu hv hv0 h
-    refine ⟨(hA.eq_of_mulVec_eq_smul_of_nonneg hu hAu hv hv0 h).trans
-      (hA.eq_of_mulVec_eq_smul_of_nonneg hu hAu hw hw0 hAw).symm, fun x ↦ ?_⟩
-    rw [hvc, Pi.smul_apply, smul_eq_mul]
-    exact mul_pos hc (hu x)
+    exact ⟨(hA.eq_of_mulVec_eq_smul_of_nonneg hu hAu hv hv0 h).trans
+      (hA.eq_of_mulVec_eq_smul_of_nonneg hu hAu hw hw0 hAw).symm,
+      hA.pos_of_mulVec_eq_smul hv hv0 h⟩
 
 /-- **Perron–Frobenius for connected graphs.** If `G` is connected, the largest adjacency
 eigenvalue `θ₁` is a simple eigenvalue, of multiplicity `1` in the adjacency spectrum, with an
