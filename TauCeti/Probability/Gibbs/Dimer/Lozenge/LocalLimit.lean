@@ -14,7 +14,6 @@ import TauCeti.Combinatorics.Tiling.Lozenge.PartitionFunction
 import TauCeti.Combinatorics.Tiling.Lozenge.Region.Window
 import TauCeti.MeasureTheory.Constructions.Cylinder.FullShift
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Basic
-import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cylinder
 import TauCeti.Probability.UniformSampling
 
 /-!
