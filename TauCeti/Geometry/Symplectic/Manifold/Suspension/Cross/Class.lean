@@ -374,16 +374,16 @@ theorem exists_degree_pos_orbitTorus_comp_eq_of_singularHomologyMap_eq
     (integralTopForm_mpullback_mpullback_snd_fiberForm_eq_zero_of_singularHomologyMap_eq hσc hμ hu h
       hi hu₂) hne hc hx hd
 
-
 /-- **The class of a pseudoholomorphic closed surface in the cross summand is a multiple of an
 orbit-torus class.** Under the hypotheses of
 `exists_degree_pos_orbitTorus_comp_eq_of_singularHomologyMap_eq`, with `C` modelled on the plane,
-let `(s, [t, x])` be a value of `u`, where `x` has least period `d`. Then there is an integer
-`m > 0` such that `u_* μ = ± m • [ℝ / ℤ] × [γ]`, for the integral class `[ℝ / ℤ] × [γ]` of the
-orbit torus of `x` (`orbitTorusHomologyClass`) and a sign comparing `μ` with `o`, and the `Ω`-area
-of `u` is `m d`. Here `m` is the degree by which `u` covers the orbit torus: the covering
-multiplicity of `u` is its integral multiplicity over the class of the orbit torus of the
-primitive orbit through `x`. -/
+let `(s, [t, x])` be a value of `u`, where `x` has least period `d`. Then `u = τ ∘ v` for the
+orbit torus `τ` of `x` and a smooth map `v` of positive degree `m` to the parameter torus
+`(ℝ / ℤ) × (ℝ / dℤ)`, oriented as the product of the positive orientations of its circles, such
+that `u_* μ = ± m • [ℝ / ℤ] × [γ]`, for the integral class `[ℝ / ℤ] × [γ]` of the orbit torus of
+`x` (`orbitTorusHomologyClass`) and a sign comparing `μ` with `o`, and the `Ω`-area of `u` is
+`m d`. So the covering multiplicity of `u` is its integral multiplicity over the class of the
+orbit torus of the primitive orbit through `x`. -/
 theorem exists_pos_singularHomologyMap_eq_smul_orbitTorusHomologyClass
     (hσc : σ.IsClosed) (hμ : IsFundamentalClass (M := C) (N := ModuleCat.of ℤ ℤ) μ)
     (hu : ContMDiff I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) ∞ u) (h : i + k = 2) (hi : i ≠ 0)
@@ -403,15 +403,19 @@ theorem exists_pos_singularHomologyMap_eq_smul_orbitTorusHomologyClass
     {c₀ : C} (hne : mfderiv I' (𝓘(ℝ).prod (𝓘(ℝ).prod I)) u c₀ ≠ 0)
     {c : C} {t : ℝ} {x : M} (hc : (u c).2 = mk φ t x) {d : ℕ}
     [Fact (0 < (d : ℝ))] (hx : IsPeriodicPt φ d x) (hd : minimalPeriod φ x = d) :
-    ∃ m : ℤ, 0 < m ∧
+    ∃ v : C → UnitAddCircle × AddCircle (d : ℝ),
+      ContMDiff I' (𝓘(ℝ).prod 𝓘(ℝ)) ∞ v ∧ orbitTorus φ hx ∘ v = u ∧
+      0 < degree o ((AddCircle.orientation 1).prod (AddCircle.orientation (d : ℝ))) v ∧
       (∃ s : ℤ, (s = 1 ∨ s = -1) ∧
         ContinuousMap.singularHomologyMap ℤ 2 ⟨u, hu.continuous⟩ μ =
-          (s * m) • orbitTorusHomologyClass hx) ∧
-      integralTopForm o (SmoothForm.mpullback u hu (suspensionForm φ σ hσ)).val = m * d := by
+          (s * degree o ((AddCircle.orientation 1).prod (AddCircle.orientation (d : ℝ))) v) •
+            orbitTorusHomologyClass hx) ∧
+      integralTopForm o (SmoothForm.mpullback u hu (suspensionForm φ σ hσ)).val =
+        degree o ((AddCircle.orientation 1).prod (AddCircle.orientation (d : ℝ))) v * d := by
   obtain ⟨v, hv, rfl, hpos, harea⟩ := exists_degree_pos_orbitTorus_comp_eq_of_singularHomologyMap_eq
     hσc hμ hu h hi hu₂ ho hhol hS hV htame hne hc hx hd
   obtain ⟨s, hs, hcls⟩ := exists_singularHomologyMap_orbitTorus_comp_eq_smul (by simp) hx o hμ hv
-  exact ⟨_, hpos, ⟨s, hs, hcls⟩, harea⟩
+  exact ⟨v, hv, rfl, hpos, ⟨s, hs, hcls⟩, harea⟩
 
 end Degree
 
