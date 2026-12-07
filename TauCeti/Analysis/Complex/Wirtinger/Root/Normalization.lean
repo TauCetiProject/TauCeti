@@ -661,7 +661,7 @@ private theorem descendPow_hasWeakConjWirtingerDerivOn
     obtain ⟨ζ, hζ, -, htk, hvζ⟩ := exists_pow_eq_and_descendPow_eq
       (u := fun i ζ ↦ (u i ζ, N i)) hρ hρ1 hc hn hσ hinj a ht
     have hv : descendPow (n / Function.minimalPeriod σ a) (u a) t = u a ζ := by
-      simpa only [descendPow_apply] using congrArg Prod.fst hvζ
+      simpa only [descendPow_prodMk_const] using congrArg Prod.fst hvζ
     rw [hv, htk]
     exact hmem ζ hζ a
   have hpow : Set.MapsTo (fun t : ℂ ↦ x + t ^ Function.minimalPeriod σ a) (ball 0 (ρ ^ n))
@@ -757,7 +757,7 @@ private theorem eq_sum_nsmul_map_nthRoots_descendPow {g : ℂ → Multiset (ℂ 
       rw [← Multiset.sum_map_singleton (Multiset.map (descendPow _ (u q.out)) _),
         ← Multiset.sum_map_nsmul, Multiset.map_map, Multiset.map_map]
       refine congrArg Multiset.sum (Multiset.map_congr rfl fun t _ ↦ ?_)
-      simp [descendPow_apply, Multiset.nsmul_singleton]
+      simp [descendPow_prodMk_const, Multiset.nsmul_singleton]
   obtain ⟨ζ, hζ, rfl⟩ := ball_subset_image_pow_ball hρ.le hρ1 le_rfl
     (ball_subset_ball ((pow_le_of_le_one hδ.le hδ1 d.succ_ne_zero).trans hδρ) hs)
   have hRg : R (x + ζ ^ n) = ((g (ζ ^ n)).map fun p ↦ Multiset.replicate p.2 p.1).sum := by
@@ -810,7 +810,7 @@ private theorem pow_descendPow_ne_of_ne {g : ℂ → Multiset (ℂ × ℕ)} {δ 
   obtain ⟨j, -, hj⟩ := Multiset.mem_map.1 hV'
   have hi1 := congrArg Prod.fst hi
   have hj1 := congrArg Prod.fst hj
-  simp only [descendPow_apply] at hi1 hj1 h
+  simp only [descendPow_prodMk_const] at hi1 hj1
   obtain rfl : i = j := hinj ζ hζ hζ0 (hi1.trans (h.2.trans hj1.symm))
   exact hdisj q q' hqq' t ht t' ht' ht0 (Prod.ext h.1 (hi.symm.trans hj))
 
@@ -902,7 +902,7 @@ theorem exists_eq_sum_map_nthRoots_hasWeakConjWirtingerDerivOn (hr : 0 < r)
     rw [add_zero, (hR x (mem_ball_self hr)).1] at h
     simpa [Multiset.card_sum, nthRoots_zero_right] using h.symm
   · -- the labelled branches carry constant labels
-    simpa only [Prod.mk.injEq, descendPow_apply, and_true] using h
+    simpa only [Prod.mk.injEq, descendPow_prodMk_const, and_true] using h
 
 end Orbits
 
