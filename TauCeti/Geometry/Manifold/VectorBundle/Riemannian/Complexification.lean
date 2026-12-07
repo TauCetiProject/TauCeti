@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Complexification
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Hermitian
 public import TauCeti.LinearAlgebra.BilinearForm.Complexification
+public import TauCeti.Topology.VectorBundle.Riemannian.Hermitian
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
 
 /-!
@@ -59,6 +60,8 @@ with `L²` methods.
   multiplication by `i`.
 * `Bundle.ContMDiffRiemannianMetric.isContMDiffRiemannianBundle_complexification`: with these
   real inner products, `ℂ ⊗ E` is a `C^n` Riemannian bundle.
+* `Bundle.ContMDiffRiemannianMetric.continuousFiberNorm_complexification`: its fibre norm is
+  continuous on the total space.
 * `Bundle.ContMDiffRiemannianMetric.complexificationInnerProductSpace_inner`: the Hermitian metric
   in terms of real and imaginary parts.
 * `Bundle.ContMDiffRiemannianMetric.complexificationInnerProductSpace_inner_eq_complexification`:
@@ -225,6 +228,18 @@ theorem isContMDiffRiemannianBundle_complexification (g : ContMDiffRiemannianMet
   letI : ∀ x, InnerProductSpace ℝ (ℂ ⊗[ℝ] E x) := g.complexificationRealInnerProductSpace
   ⟨⟨g.complexification.inner, g.complexification.contMDiff, fun x v w ↦
     g.complexificationRealInnerProductSpace_inner x v w⟩⟩
+
+/-- With the norms of the complexified metric on its fibres, the complexification of a bundle with a
+`C^n` Riemannian metric has a fibre norm continuous on the total space. -/
+theorem continuousFiberNorm_complexification (g : ContMDiffRiemannianMetric IB n F E) :
+    letI : ∀ x, NormedAddCommGroup (ℂ ⊗[ℝ] E x) := g.complexificationNormedAddCommGroup
+    TauCeti.ContinuousFiberNorm (Complexification F) (fun x ↦ ℂ ⊗[ℝ] E x) := by
+  let : ∀ x, NormedAddCommGroup (ℂ ⊗[ℝ] E x) := g.complexificationNormedAddCommGroup
+  let : ∀ x, InnerProductSpace ℝ (ℂ ⊗[ℝ] E x) := g.complexificationRealInnerProductSpace
+  have := g.isContMDiffRiemannianBundle_complexification
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := IB) (n := n)
+    (F := Complexification F) (V := fun x ↦ ℂ ⊗[ℝ] E x)
+  infer_instance
 
 /-- **The Hermitian metric of the complexification**: the complex inner product on a fibre
 `ℂ ⊗[ℝ] E x` whose real part is the complexified metric,

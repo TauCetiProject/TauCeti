@@ -37,6 +37,8 @@ those fibres.
   and that of continuous forms is continuous for a continuous metric.
 * `TauCeti.IsSmoothForm.exists_bound_norm_of_isCompact`: for a continuous metric, the comass of a
   continuous form is bounded on compact sets.
+* `TauCeti.alternatingFormRiemannianMetric_toContinuousRiemannianMetric`: for a smooth metric,
+  `TauCeti.formMetric` underlies the smooth Gram metric of forms.
 * `TauCeti.RoughForm.norm_wedge_apply_le`: pointwise, the comass of `φ ∧ ψ` for a one-form `φ` is
   at most the product of the comasses.
 -/
@@ -88,6 +90,26 @@ theorem formMetric_inner (x : M) (v w : TangentSpace I x [⋀^Fin k]→L[ℝ] �
   have : IsContMDiffRiemannianBundle I 0 E (TangentSpace I : M → Type _) :=
     IsContinuousRiemannianBundle.toIsContMDiffZero
   exact alternatingFormRiemannianMetric_inner (I := I) (V := (TangentSpace I : M → Type _)) x v w
+
+/-- For a `C^n` Riemannian metric, `TauCeti.formMetric` is the continuous metric underlying the
+`C^n` Gram metric `TauCeti.alternatingFormRiemannianMetric` of forms. -/
+theorem alternatingFormRiemannianMetric_toContinuousRiemannianMetric {n : ℕ∞ω}
+    [ContMDiffVectorBundle n E (TangentSpace I : M → Type _) I]
+    [IsContMDiffRiemannianBundle I n E (TangentSpace I : M → Type _)] :
+    (alternatingFormRiemannianMetric E I (TangentSpace I : M → Type _) n
+      k).toContinuousRiemannianMetric = formMetric I M k := by
+  -- both are the Gram inner product of forms; the remaining fields are propositions
+  have key (x : M) : (alternatingFormRiemannianMetric E I (TangentSpace I : M → Type _) n
+      k).toContinuousRiemannianMetric.inner x = (formMetric I M k).inner x := by
+    ext v w
+    exact (alternatingFormRiemannianMetric_inner x v w).trans (formMetric_inner x v w).symm
+  generalize (alternatingFormRiemannianMetric E I (TangentSpace I : M → Type _) n
+    k).toContinuousRiemannianMetric = g at key
+  generalize formMetric I M k = g' at key
+  cases g
+  cases g'
+  congr
+  exact funext key
 
 end Continuous
 
