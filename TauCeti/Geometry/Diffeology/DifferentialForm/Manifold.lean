@@ -173,13 +173,10 @@ def smoothFormEquiv : SmoothForm 𝓘(ℝ, E) M F k ≃ₗ[ℝ] DifferentialForm
   left_inv α := by
     refine Subtype.ext (funext fun y ↦ ?_)
     obtain ⟨-, hyt, he, hes⟩ := param_spec E y
-    -- `e ∘ e⁻¹` is the identity near `y`, for the parametrization `e` chosen at `y`.
-    have hid : param E y ∘ (param E y).symm =ᶠ[𝓝 y] id := (param E y).eventually_right_inverse hyt
-    have h := mpullback_comp_at (F := F) (k := k)
+    -- Read `α` through the inverse of the parametrization `e` chosen at `y`.
+    exact (param E y).symm.mpullback_mpullback_symm_apply α.val hyt
       ((hes.contMDiffAt ((param E y).open_target.mem_nhds hyt)).mdifferentiableAt (by simp))
-      ((he _).mdifferentiableAt (by simp)) α.val
-    rw [hid.mpullback_eq, mpullback_id] at h
-    exact (toRoughForm_apply _ y).trans h.symm
+      ((he _).mdifferentiableAt (by simp))
   right_inv σ := by
     ext n p hp : 1
     exact (toFun_eq_mpullback_toRoughForm σ p hp).symm
