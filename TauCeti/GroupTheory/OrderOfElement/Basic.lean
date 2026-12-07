@@ -79,6 +79,9 @@ the least positive power of `g` lying in `K`; otherwise `d = 0` and `g ^ d = 1`.
 * `TauCeti.mem_of_pow_eq_one_of_dvd_natCard_of_not_sq_dvd`: for a prime `p` whose square does not
   divide the order of the group, a normal subgroup of order divisible by `p` contains every
   element whose `p`-th power is `1`.
+* `Subgroup.eq_top_of_natCard_dvd_lcm_orderOf`, `AddSubgroup.eq_top_of_natCard_dvd_lcm_addOrderOf`:
+  in a finite group, a subgroup is the whole group when the `lcm` of the orders of some of its
+  elements is divisible by the order of the group.
 * `Subgroup.liftClass`, `AddSubgroup.liftClass`: the power `g ^ d` of `g` lying in a normal
   subgroup `K`, where `d` is the order of `g` in `G ⧸ K`; it is the least positive such power when
   `d` is positive, and `1` when the image of `g` has infinite order.
@@ -104,6 +107,9 @@ the least positive power of `g` lying in `K`; otherwise `d = 0` and `g ^ d = 1`.
 * `TauCeti.coprime_orderOf_of_mul_mul_inv_eq_pow`,
   `TauCeti.mem_normalizer_zpowers_of_mul_mul_inv_eq_pow`: if `s * t * s⁻¹ = t ^ q` with `t` of
   finite order, then `q` is prime to the order of `t` and `s` normalizes `⟨t⟩`.
+* `TauCeti.lcm_erase_orderOf_eq_of_prod_eq_one`, `TauCeti.lcm_erase_addOrderOf_eq_of_sum_eq_zero`:
+  if a finite family in a commutative monoid has product `1`, then leaving out one member does
+  not change the `lcm` of the orders.
 -/
 
 public section
@@ -260,6 +266,17 @@ theorem Subgroup.orderOf_eq_of_coe_eq_conj {G : Type*} [Group G] {K : Subgroup G
     {x g : G} (hs : (s : G) = x * g * x⁻¹) : orderOf s = orderOf g := by
   rw [← Subgroup.orderOf_coe, hs]
   exact ((SemiconjBy.conj_mk x g).orderOf_eq x).symm
+
+/-- In a finite group, a subgroup that contains elements `g j` (`j ∈ s`) whose orders have an
+`lcm` divisible by the order of the group is the whole group. -/
+@[to_additive /-- In a finite additive group, an additive subgroup that contains elements `g j`
+(`j ∈ s`) whose additive orders have an `lcm` divisible by the order of the group is the whole
+group. -/]
+theorem Subgroup.eq_top_of_natCard_dvd_lcm_orderOf {G ι : Type*} [Group G] [Finite G]
+    (H : Subgroup G) {s : Finset ι} {g : ι → G} (hg : ∀ j ∈ s, g j ∈ H)
+    (hG : Nat.card G ∣ s.lcm fun j => orderOf (g j)) : H = ⊤ :=
+  H.eq_top_of_card_eq (Nat.dvd_antisymm H.card_subgroup_dvd_card
+    (hG.trans (Finset.lcm_dvd fun j hj => H.orderOf_dvd_natCard (hg j hj))))
 
 namespace Subgroup
 
@@ -478,5 +495,28 @@ theorem bijective_pow_of_prime_natCard {G : Type*} [Group G] {p : ℕ}
   refine (Fintype.bijective_iff_injective_and_card _).mpr
     ⟨fun a b hab ↦ Fin.ext (pow_injOn_Iio_orderOf (hord ▸ a.isLt) (hord ▸ b.isLt) hab), ?_⟩
   rw [Fintype.card_fin, ← Nat.card_eq_fintype_card, hcard]
+
+open Finset in
+/-- If a finite family in a commutative monoid has product `1`, then the `lcm` of the orders of
+all but one of its members is the `lcm` of all the orders. -/
+@[to_additive /-- If a finite family in an additive commutative monoid sums to `0`, then the `lcm`
+of the additive orders of all but one of its members is the `lcm` of all the additive orders. -/]
+theorem lcm_erase_orderOf_eq_of_prod_eq_one {G ι : Type*} [CommMonoid G] [DecidableEq ι]
+    {s : Finset ι} {x : ι → G} (hx : ∏ j ∈ s, x j = 1) (k : ι) :
+    (s.erase k).lcm (fun j => orderOf (x j)) = s.lcm fun j => orderOf (x j) := by
+  by_cases hks : k ∈ s
+  swap
+  · rw [erase_eq_of_notMem hks]
+  set L := (s.erase k).lcm fun j => orderOf (x j)
+  have hL : ∀ j ∈ s.erase k, x j ^ L = 1 := fun j hj =>
+    orderOf_dvd_iff_pow_eq_one.1 (dvd_lcm hj)
+  have hk : x k ^ L = 1 := by
+    rw [← mul_prod_erase _ _ hks] at hx
+    have := congrArg (· ^ L) hx
+    simpa only [mul_pow, ← prod_pow, prod_eq_one hL, mul_one, one_pow] using this
+  refine Nat.dvd_antisymm (lcm_mono (erase_subset k s)) (Finset.lcm_dvd fun j hj => ?_)
+  by_cases hjk : j = k
+  · exact hjk ▸ orderOf_dvd_of_pow_eq_one hk
+  · exact dvd_lcm (mem_erase.2 ⟨hjk, hj⟩)
 
 end TauCeti
