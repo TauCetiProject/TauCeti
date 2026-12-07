@@ -84,6 +84,10 @@ theorem IsClosed.closure_eq {A : E →ₗ.[R] F} (hA : A.IsClosed) : A.closure =
   rw [IsClosed] at hA
   exact hA.submodule_topologicalClosure_eq
 
+/-- The domain of a closed partial linear map is a core for it. -/
+theorem IsClosed.hasCore_domain {A : E →ₗ.[R] F} (hA : A.IsClosed) : A.HasCore A.domain :=
+  ⟨le_rfl, by rw [eq_of_le_of_domain_eq domRestrict_le (by simp), hA.closure_eq]⟩
+
 /-- A closed set containing the graph of the restriction of `A` to a core `S` contains the whole
 graph of `A`, since that graph is the closure of the graph of the restriction. -/
 theorem HasCore.graph_subset_of_isClosed {A : E →ₗ.[R] F} {S : Submodule R E}
