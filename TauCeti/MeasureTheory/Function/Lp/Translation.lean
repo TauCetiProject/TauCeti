@@ -77,6 +77,8 @@ for a `C¹` function, and needs no integrability of the function itself.
   function escaping to infinity have no `Lᵖ` limit, for `0 < p < ∞`.
 * `MeasureTheory.eLpNorm_comp_add_right`, `MeasureTheory.eLpNorm_comp_sub_right`: translation
   invariance of the `Lᵖ` seminorm.
+* `MeasureTheory.Measure.eLpNorm_translateLp`: translation of an `Lᵖ` class preserves its
+  `Lᵠ` seminorm for every exponent `q`.
 * `MeasureTheory.eLpNorm_comp_add_sub_le_two_mul`: a translation increment is at most twice the
   function.
 * `TauCeti.eLpNorm_sum_comp_add_le`: a sum of translates `∑_{i ∈ s} g(· + v i)` has `Lᵖ` seminorm
@@ -465,6 +467,15 @@ theorem eLpNorm_comp_sub_right {E ε : Type*} [AddGroup E] [MeasurableSpace E] [
     {p : ℝ≥0∞} (f : E → ε) (h : E) :
     eLpNorm (fun x ↦ f (x - h)) p mu = eLpNorm f p mu := by
   simpa only [sub_eq_add_neg] using eLpNorm_comp_add_right f (-h)
+
+/-- Translation of an `Lᵖ` class preserves its `Lᵠ` seminorm for every exponent `q`:
+`‖f (· + h)‖_q = ‖f‖_q`. -/
+@[simp]
+theorem Measure.eLpNorm_translateLp {E F : Type*} [AddGroup E] [MeasurableSpace E]
+    [MeasurableAdd E] [NormedAddCommGroup F] [NormedSpace ℝ F] {mu : Measure E}
+    [mu.IsAddRightInvariant] {p : ℝ≥0∞} [Fact (1 ≤ p)] (h : E) (f : Lp F p mu) (q : ℝ≥0∞) :
+    eLpNorm (mu.translateLp p h f) q mu = eLpNorm f q mu := by
+  rw [eLpNorm_congr_ae (coeFn_translateLp h f), Function.comp_def, eLpNorm_comp_add_right]
 
 /-- A translation increment is at most twice the function: `‖u(· + h) - u‖_p ≤ 2 ‖u‖_p` for
 `1 ≤ p` and a right-invariant measure. -/

@@ -818,20 +818,29 @@ theorem extChartAt_legendreMap_extChartAt_symm (L : TangentBundle I M → ℝ) (
     rw [Bundle.extChartAt_symm_apply_of_mem_baseSet v (hwproj ▸ hb), ← hwproj,
       Trivialization.symmL_apply _ hb]
 
+/-- In the tangent-bundle chart at `v`, the pairing `FL(w)(w')` of the Legendre transform of a
+tangent vector `w` with coordinates `y` and a tangent vector `w'` in the same fibre, with
+coordinates `(y.1, u)`, is `∂_u ℓ(y)(u)`, for the local Lagrangian `ℓ = L ∘ (chart at v)⁻¹`. -/
+theorem legendreMap_snd_extChartAt_symm_apply (L : TangentBundle I M → ℝ)
+    (v : TangentBundle I M) {y : E × E} (hy : y ∈ (extChartAt I.tangent v).target) (u : E) :
+    (legendreMap L ((extChartAt I.tangent v).symm y)).snd
+        ((extChartAt I.tangent v).symm (y.1, u)).snd =
+      (linearLegendreMap (L ∘ (extChartAt I.tangent v).symm) y).2 u := by
+  obtain ⟨hb, -⟩ := Manifold.extChartAt_tangent_symm_mem_baseSet_and_snd v hy
+  set w := (extChartAt I.tangent v).symm y
+  have hwproj : w.proj = (extChartAt I v.proj).symm y.1 := Bundle.proj_extChartAt_symm v hy
+  have h := congrArg Prod.snd (extChartAt_legendreMap_extChartAt_symm L v hy)
+  rw [CotangentBundle.extChartAt_apply] at h
+  rw [← h, Bundle.extChartAt_symm_apply_of_mem_baseSet v (hwproj ▸ hb), ← hwproj]
+  exact congrArg (legendreMap L w).snd (Trivialization.symmL_apply _ hb u).symm
+
 /-- In the tangent-bundle chart at `v`, the pairing `FL(w)(w)` in the energy of a tangent vector
 `w` with coordinates `y` is `∂_u ℓ(y)(y.2)`, for the local Lagrangian `ℓ = L ∘ (chart at v)⁻¹`. -/
 theorem legendreMap_snd_extChartAt_symm (L : TangentBundle I M → ℝ)
     (v : TangentBundle I M) {y : E × E} (hy : y ∈ (extChartAt I.tangent v).target) :
     (legendreMap L ((extChartAt I.tangent v).symm y)).snd ((extChartAt I.tangent v).symm y).snd =
-      (linearLegendreMap (L ∘ (extChartAt I.tangent v).symm) y).2 y.2 := by
-  obtain ⟨hb, hw2⟩ := Manifold.extChartAt_tangent_symm_mem_baseSet_and_snd v hy
-  set w := (extChartAt I.tangent v).symm y
-  set e := trivializationAt E (TangentSpace I) v.proj
-  have h := congrArg Prod.snd (extChartAt_legendreMap_extChartAt_symm L v hy)
-  rw [CotangentBundle.extChartAt_apply] at h
-  rw [← h, ← hw2]
-  exact congrArg (legendreMap L w).snd
-    ((Trivialization.symmL_apply e hb _).trans (e.symm_proj_apply w hb)).symm
+      (linearLegendreMap (L ∘ (extChartAt I.tangent v).symm) y).2 y.2 :=
+  legendreMap_snd_extChartAt_symm_apply L v hy y.2
 
 end Chart
 

@@ -30,6 +30,8 @@ isomorphism, so that coordinate expressions of algebraic expressions in fibre en
 the same algebraic expressions in their coordinate expressions;
 `ContinuousLinearMap.hom_trivializationAt_apply_snd_eq_conjContinuousAlgEquiv` says the same of
 the preferred trivialization of Mathlib's Hom bundle `End(V)`.
+Since conjugation preserves invertibility, invertibility of `1 + A` is an open condition on the
+total space of `End(V)` (`ContinuousLinearMap.isOpen_setOf_isUnit_one_add_snd`).
 `ContinuousLinearMap.isInvertible_inCoordinates_iff` reads invertibility of a fibre map
 off its coordinate expression, and `ContinuousLinearMap.hasLeftInverse_inCoordinates_iff` reads
 split injectivity (a continuous linear left inverse) the same way.
@@ -506,6 +508,29 @@ theorem hom_trivializationAt_apply_snd_eq_conjContinuousAlgEquiv [∀ x, Continu
       ((trivializationAt F V x₀).continuousLinearEquivAt 𝕜 x hx).conjContinuousAlgEquiv A := by
   rw [hom_trivializationAt_apply]
   exact inCoordinates_eq_conjContinuousAlgEquiv hx A
+
+/-- **Invertibility of `1 + A` is an open condition on the total space of `End(V)`.** In the
+trivialization at a point, an endomorphism `A` of a fibre is read as a conjugate `L A L⁻¹`, and
+`1 + L A L⁻¹` is invertible exactly when `1 + A` is. -/
+theorem isOpen_setOf_isUnit_one_add_snd [∀ x, ContinuousSMul 𝕜 (V x)] [CompleteSpace F] :
+    IsOpen {v : TotalSpace (F →L[𝕜] F) (fun x : B ↦ V x →L[𝕜] V x) | IsUnit (1 + v.snd)} := by
+  refine isOpen_iff_mem_nhds.mpr fun v hv ↦ ?_
+  let T := trivializationAt (F →L[𝕜] F) (fun x : B ↦ V x →L[𝕜] V x) v.proj
+  have key (w : TotalSpace (F →L[𝕜] F) (fun x : B ↦ V x →L[𝕜] V x)) (hw : w ∈ T.source) :
+      IsUnit (1 + (T w).2) ↔ IsUnit (1 + w.snd) := by
+    obtain ⟨x, A⟩ := w
+    have hx : x ∈ (trivializationAt F V v.proj).baseSet := by
+      rw [T.mem_source, hom_trivializationAt_baseSet] at hw
+      exact hw.1
+    rw [hom_trivializationAt_apply_snd_eq_conjContinuousAlgEquiv hx, ← map_one
+      ((trivializationAt F V v.proj).continuousLinearEquivAt 𝕜 x hx).conjContinuousAlgEquiv,
+      ← map_add, isUnit_map_iff]
+  have hO : IsOpen (T.source ∩ T ⁻¹' (Set.univ ×ˢ {A : F →L[𝕜] F | IsUnit (1 + A)})) :=
+    T.continuousOn.isOpen_inter_preimage T.open_source
+      (isOpen_univ.prod (Units.isOpen.preimage (continuous_const.add continuous_id)))
+  have hvT : v ∈ T.source := T.mem_source.mpr (FiberBundle.mem_baseSet_trivializationAt' _)
+  refine Filter.mem_of_superset (hO.mem_nhds ⟨hvT, Set.mem_univ _, (key v hvT).mpr hv⟩) ?_
+  exact fun w hw ↦ (key w hw.1).mp hw.2.2
 
 end Conj
 

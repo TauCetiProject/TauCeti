@@ -49,6 +49,13 @@ On `(0, 1)` with `f = 1` this gives the standard examples:
   `C - x²/2`
   (`TauCeti.PDE.forall_setIntegral_gradient_mul_gradient_eq_sub_iff_Ioo_zero_one`).
 
+The sign of the boundary term in the compatibility condition matters: the condition
+`∫_a^b f = h₀ + h₁`, with the opposite sign, does not characterize solvability on any interval (in
+the `TauCeti.PDE` namespace,
+`not_forall_exists_forall_setIntegral_gradient_mul_gradient_eq_iff_setIntegral_eq_add_Ioo`).
+On `(0, 1)` with `f = 1`, `h₀ = 0` and `h₁ = -1` the problem is solvable, while that condition reads
+`1 = -1`.
+
 The mixed problem on an interval is in `TauCeti/Analysis/PDE/MixedProblem/Interval.lean`.
 
 ## References
@@ -188,5 +195,29 @@ theorem forall_setIntegral_gradient_mul_gradient_eq_sub_iff_Ioo_zero_one
   rw [h]
   refine exists_congr fun C => forall_congr' fun t => ?_
   ring_nf
+
+/-- **The compatibility condition with the opposite sign of the boundary term is wrong.** On every
+interval `(a, b)`, the condition `∫_a^b f = h₀ + h₁` does not characterize the solvability of the
+weak Neumann problem `∫_a^b u' v' = ∫_a^b f v + h₀ v(a) + h₁ v(b)`: for `f = 1`, `h₀ = 0` and
+`h₁ = a - b` the problem is solvable, since `∫_a^b f + h₀ + h₁ = 0`, while `∫_a^b f = b - a` is not
+`h₀ + h₁ = a - b`. On `(0, 1)` this is the datum `h₁ = -1`, for which the condition reads
+`1 = -1`. The correct condition is `∫_a^b f + h₀ + h₁ = 0`
+(`TauCeti.PDE.exists_forall_setIntegral_gradient_mul_gradient_eq_iff_Ioo`). -/
+theorem not_forall_exists_forall_setIntegral_gradient_mul_gradient_eq_iff_setIntegral_eq_add_Ioo
+    (hab : a < b) :
+    ¬∀ f : ℝ → ℝ, IntegrableOn f (Ioo a b) → ∀ h₀ h₁ : ℝ,
+      ((∃ u : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2, ∀ v : W1p volume ⟨Ioo a b, isOpen_Ioo⟩ 2,
+        ∫ t in Ioo a b, W1p.gradient u t * W1p.gradient v t =
+          (∫ t in Ioo a b, f t * W1p.value v t) + h₀ * (W1p.intervalTraceL hab v).1 +
+            h₁ * (W1p.intervalTraceL hab v).2) ↔
+        ∫ t in Ioo a b, f t = h₀ + h₁) := by
+  intro H
+  have hf : IntegrableOn (fun _ => (1 : ℝ)) (Ioo a b) := integrableOn_const measure_Ioo_lt_top.ne
+  have h := (H _ hf 0 (a - b)).symm.trans
+    (exists_forall_setIntegral_gradient_mul_gradient_eq_iff_Ioo hab hf 0 (a - b))
+  simp only [setIntegral_const, Real.volume_real_Ioo_of_le hab.le, smul_eq_mul, mul_one,
+    zero_add, add_zero] at h
+  have : b - a + (a - b) = 0 := by ring
+  linarith [h.2 this]
 
 end TauCeti.PDE

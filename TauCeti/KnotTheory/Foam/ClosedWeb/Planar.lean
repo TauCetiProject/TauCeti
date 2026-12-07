@@ -224,6 +224,16 @@ noncomputable def faceCount : ℕ :=
 
 theorem faceCount_def : W.faceCount = orbitCount W.facePerm := (rfl)
 
+/-- If the face traversal has prime order `p` and fixes no end, then every face has `p` sides, so
+`p` times the number of faces is the number of ends. -/
+theorem mul_faceCount_eq_card_end {p : ℕ} [Fact p.Prime] (h : W.facePerm ^ p = 1)
+    (hfix : ∀ d, W.facePerm d ≠ d) : p * W.faceCount = Nat.card W.End := by
+  classical
+  have := Fintype.ofFinite W.End
+  have h := mul_orbitCount_of_pow_prime_eq_one h
+  rw [Finset.filter_false_of_mem fun d _ ↦ hfix d, Finset.card_empty, mul_zero, add_zero] at h
+  rw [faceCount_def, h, Nat.card_eq_fintype_card]
+
 /-! ### The bipartite ribbon graph -/
 
 /-- The three ends at a vertex are reached from any one of them by at most two effective
@@ -676,21 +686,16 @@ end Sum
 
 /-! ### The theta web -/
 
-/-- A web is connected when every end is reached from a fixed end by a power of the effective
-rotation, possibly followed by the end swap. -/
-private theorem card_component_eq_one {X : ClosedWeb.{u}} (x₀ : X.End)
-    (h : ∀ y, ∃ k : ℕ, ∃ b : Bool, (if b then X.endSwap else 1) ((X.rotation ^ k) x₀) = y) :
+/-- A web is connected when every end is reached from a fixed end by an element of the rotation
+group. -/
+theorem card_component_eq_one {X : ClosedWeb.{u}} (x₀ : X.End)
+    (h : ∀ y, ∃ g : Perm X.End, g ∈ X.toRibbonGraph.rotationGroup ∧ g x₀ = y) :
     Fintype.card X.Component = 1 := by
   rw [← Nat.card_eq_fintype_card, Nat.card_eq_one_iff_unique]
   refine ⟨⟨fun p q ↦ ?_⟩, ⟨Quotient.mk'' x₀⟩⟩
   have hx : ∀ y : X.End, (Quotient.mk'' y : X.Component) = Quotient.mk'' x₀ := fun y ↦ by
-    obtain ⟨k, b, rfl⟩ := h y
-    have hg : (if b then X.endSwap else 1) * X.rotation ^ k ∈ X.toRibbonGraph.rotationGroup := by
-      refine mul_mem ?_ (pow_mem X.toRibbonGraph.rotB_mem_rotationGroup _)
-      split_ifs
-      · exact X.toRibbonGraph.rotW_mem_rotationGroup
-      · exact one_mem _
-    exact Quotient.sound ⟨⟨_, hg⟩, rfl⟩
+    obtain ⟨g, hg, rfl⟩ := h y
+    exact Quotient.sound ⟨⟨g, hg⟩, rfl⟩
   induction p using Quotient.inductionOn
   induction q using Quotient.inductionOn
   exact (hx _).trans (hx _).symm
@@ -703,23 +708,29 @@ private theorem card_component_eq_one {X : ClosedWeb.{u}} (x₀ : X.End)
   have hfix : ∀ d, theta.facePerm d ≠ d := by
     rintro ⟨e, b⟩
     fin_cases e <;> cases b <;> simp +decide [facePerm_apply, rotation_apply]
-  have h := Perm.mul_orbitCount_of_pow_prime_eq_one (p := 2) hsq
-  rw [Finset.filter_false_of_mem fun d _ ↦ hfix d, Finset.card_empty] at h
-  simp only [Fintype.card_prod, Fintype.card_fin, Fintype.card_bool] at h
-  rw [faceCount_def]
+  have h := theta.mul_faceCount_eq_card_end (p := 2) hsq hfix
+  simp only [Nat.card_eq_fintype_card, Fintype.card_prod, Fintype.card_fin,
+    Fintype.card_bool] at h
   omega
 
 /-- The oriented theta web is connected. -/
 @[simp] theorem card_component_theta : Fintype.card theta.Component = 1 := by
-  refine card_component_eq_one ((0 : Fin 3), false) fun ⟨e, b⟩ ↦ ?_
-  fin_cases e <;> cases b <;>
-    first
-    | (refine ⟨0, false, ?_⟩; simp; done)
-    | (refine ⟨1, false, ?_⟩; simp +decide [rotation_apply]; done)
-    | (refine ⟨2, false, ?_⟩; simp +decide [sq, rotation_apply]; done)
-    | (refine ⟨0, true, ?_⟩; simp; done)
-    | (refine ⟨1, true, ?_⟩; simp +decide [rotation_apply]; done)
-    | (refine ⟨2, true, ?_⟩; simp +decide [sq, rotation_apply])
+  refine card_component_eq_one ((0 : Fin 3), false) fun y ↦ ?_
+  obtain ⟨k, b, hy⟩ : ∃ k : ℕ, ∃ b : Bool,
+      (if b then theta.endSwap else 1) ((theta.rotation ^ k) ((0 : Fin 3), false)) = y := by
+    obtain ⟨e, b⟩ := y
+    fin_cases e <;> cases b <;>
+      first
+      | (refine ⟨0, false, ?_⟩; simp; done)
+      | (refine ⟨1, false, ?_⟩; simp +decide [rotation_apply]; done)
+      | (refine ⟨2, false, ?_⟩; simp +decide [sq, rotation_apply]; done)
+      | (refine ⟨0, true, ?_⟩; simp; done)
+      | (refine ⟨1, true, ?_⟩; simp +decide [rotation_apply]; done)
+      | (refine ⟨2, true, ?_⟩; simp +decide [sq, rotation_apply])
+  refine ⟨_, mul_mem ?_ (pow_mem theta.toRibbonGraph.rotB_mem_rotationGroup k), hy⟩
+  split_ifs
+  · exact theta.toRibbonGraph.rotW_mem_rotationGroup
+  · exact one_mem _
 
 /-- **The theta web is compatibly planar**: it has `V - E + F = 2 - 3 + 3 = 2`. -/
 theorem isCompatiblyPlanar_theta : theta.IsCompatiblyPlanar := by
