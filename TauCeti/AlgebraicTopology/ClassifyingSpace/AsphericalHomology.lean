@@ -136,10 +136,9 @@ theorem singularHomologyIsoGroupHomology_hom_naturality {H : Type u} [Group H] {
     rw [ContinuousMap.comp_apply, hf, hcY]
   have hhomotopic : (φ.classifyingSpaceMap.comp cX).Homotopic (cY.comp f) := by
     have : PathConnectedSpace X := hX.pathConnectedSpace
-    refine (homotopicRel_of_mapOfEq_eq_of_cwComplex
-      (isEilenbergMacLaneSpaceOne_classifyingSpace H).isAspherical.subsingleton_homotopyGroup
+    refine (homotopicRel_of_classifyingSpaceFundamentalGroupMulEquiv_mapOfEq_eq
       (by rw [ContinuousMap.comp_apply, hcX, φ.classifyingSpaceMap_basepoint]) hcomp
-      (MonoidHom.ext fun a ↦ (classifyingSpaceFundamentalGroupMulEquiv H).injective ?_)).homotopic
+      fun a ↦ ?_).homotopic
     rw [← mapOfEq_comp _ _ hcX φ.classifyingSpaceMap_basepoint, ← mapOfEq_comp _ _ hf hcY,
       MonoidHom.classifyingSpaceFundamentalGroupMulEquiv_mapOfEq,
       classifyingSpaceFundamentalGroupMulEquiv_mapOfEq_classifyingSpaceHomotopyEquiv,
