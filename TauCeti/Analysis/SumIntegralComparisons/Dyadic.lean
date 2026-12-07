@@ -168,6 +168,10 @@ private theorem rpow_neg_le_two_rpow_abs_mul_and_le {k : ℕ} {t : ℝ}
       (by linarith) (by linarith)
     rwa [hinv, abs_neg, Nat.cast_succ] at h
 
+/-- The real powers of `2` in `ℝ≥0∞` are those in `ℝ`. -/
+private theorem two_rpow_eq_ofReal (x : ℝ) : (2 : ℝ≥0∞) ^ x = ENNReal.ofReal ((2 : ℝ) ^ x) := by
+  rw [← ENNReal.ofReal_rpow_of_pos two_pos, ENNReal.ofReal_ofNat]
+
 /-- The intervals `[c b ^ (μ j), c b ^ (μ j + |μ|))` with `b = 2`, `c = 1 / 2` and `μ = -1` are the
 dyadic intervals `[2 ^ (-(j + 1)), 2 ^ (-j))`. -/
 private theorem Ico_inv_two_mul_two_rpow (j : ℕ) :
@@ -211,8 +215,6 @@ theorem Monotone.eLpNorm_rpow_neg_mul_multHaar_le {ω : ℝ → ℝ≥0∞} (hω
         eLpNorm (fun k : ℕ ↦ (2 : ℝ≥0∞) ^ ((k : ℝ) * s) * ω ((2 ^ k)⁻¹)) q count := by
   have hg : Measurable fun t : ℝ ↦ ENNReal.ofReal (t ^ (-s)) * ω t :=
     (measurable_id.pow_const _).ennreal_ofReal.mul hω.measurable
-  have h2 (x : ℝ) : (2 : ℝ≥0∞) ^ x = ENNReal.ofReal ((2 : ℝ) ^ x) := by
-    rw [← ENNReal.ofReal_rpow_of_pos two_pos, ENNReal.ofReal_ofNat]
   have hcover := Ioc_zero_one_ae_le_iUnion_Ico
   simp_rw [← Ico_inv_two_mul_two_rpow] at hcover
   calc eLpNorm (fun t ↦ ENNReal.ofReal (t ^ (-s)) * ω t) q (multHaar.restrict (Set.Ioc 0 1))
@@ -224,7 +226,8 @@ theorem Monotone.eLpNorm_rpow_neg_mul_multHaar_le {ω : ℝ → ℝ≥0∞} (hω
         refine eLpNorm_multHaar_restrict_iUnion_le_ofReal_rpow_mul_eLpNorm_count one_le_two
           (by norm_num) hg.aestronglyMeasurable fun j t ht ↦ ?_
         rw [Ico_inv_two_mul_two_rpow] at ht
-        rw [eNorm_eq_self, ← mul_assoc, h2, h2, ← ENNReal.ofReal_mul (by positivity)]
+        rw [eNorm_eq_self, ← mul_assoc, two_rpow_eq_ofReal, two_rpow_eq_ofReal,
+          ← ENNReal.ofReal_mul (by positivity)]
         gcongr
         · exact (rpow_neg_le_two_rpow_abs_mul_and_le ht.1 ht.2.le s).1
         · exact hω ht.2.le
@@ -246,8 +249,6 @@ theorem Monotone.ofReal_rpow_mul_eLpNorm_count_le_eLpNorm_rpow_neg_mul_multHaar
   set g : ℝ → ℝ≥0∞ := fun t ↦ ENNReal.ofReal (t ^ (-s)) * ω t
   have hg : Measurable g := (measurable_id.pow_const _).ennreal_ofReal.mul hω.measurable
   have hgI : Measurable ((Set.Ioc (0 : ℝ) 1).indicator g) := hg.indicator measurableSet_Ioc
-  have h2 (x : ℝ) : (2 : ℝ≥0∞) ^ x = ENNReal.ofReal ((2 : ℝ) ^ x) := by
-    rw [← ENNReal.ofReal_rpow_of_pos two_pos, ENNReal.ofReal_ofNat]
   have h := ofReal_rpow_mul_eLpNorm_count_le_eLpNorm_multHaar (b := 2) (c := 2⁻¹) (μ := -1)
     (q := q) one_lt_two (by norm_num) (by norm_num)
     (hgI.const_mul (2 ^ |s|)).aestronglyMeasurable
@@ -256,8 +257,8 @@ theorem Monotone.ofReal_rpow_mul_eLpNorm_count_le_eLpNorm_rpow_neg_mul_multHaar
       have htI : t ∈ Set.Ioc (0 : ℝ) 1 :=
         ⟨lt_of_lt_of_le (by positivity) ht.1, ht.2.le.trans (inv_le_one_of_one_le₀
           (one_le_pow₀ one_le_two))⟩
-      rw [eNorm_eq_self, Set.indicator_of_mem htI, ← mul_assoc, h2, h2,
-        ← ENNReal.ofReal_mul (by positivity)]
+      rw [eNorm_eq_self, Set.indicator_of_mem htI, ← mul_assoc, two_rpow_eq_ofReal,
+        two_rpow_eq_ofReal, ← ENNReal.ofReal_mul (by positivity)]
       gcongr
       · exact (rpow_neg_le_two_rpow_abs_mul_and_le ht.1 ht.2.le s).2
       · exact hω ht.1

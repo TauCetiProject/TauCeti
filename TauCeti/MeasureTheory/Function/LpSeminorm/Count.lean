@@ -28,6 +28,8 @@ integral kernels, be read as estimates in `lp`.
 
 * `MeasureTheory.eLpNorm_count_eq_tsum`, `MeasureTheory.eLpNorm_count_top`: the two formulas.
 * `MeasureTheory.memℓp_iff_eLpNorm_count_lt_top`: `Memℓp f p ↔ eLpNorm f p count < ∞`.
+* `MeasureTheory.eLpNorm_count_indicator_singleton_le`: a function supported on one point `a`
+  has `ℓ^p` norm at most its value at `a`.
 * `MeasureTheory.eLpNorm_count_le_LpAddConst_mul_add_eLpNorm_succ`: a sequence on `ℕ` is
   controlled in `ℓ^p` by its first term and its tail.
 * `lp.eLpNorm_count`: `eLpNorm f p count = ‖f‖ₑ` for `f ∈ lp`.
@@ -70,18 +72,24 @@ theorem memℓp_iff_eLpNorm_count_lt_top {f : α → E} (hp : p ≠ 0) :
   simp only [hterm, ENNReal.tsum_coe_ne_top_iff_summable, ← NNReal.summable_coe,
     NNReal.coe_rpow, coe_nnNorm]
 
+/-- The `ℓ^p` norm of a function supported on a single point `a` is at most its value at
+`a`. -/
+theorem eLpNorm_count_indicator_singleton_le {ε : Type*} [TopologicalSpace ε]
+    [ESeminormedAddMonoid ε] {β : Type*} [MeasurableSpace β] [MeasurableSingletonClass β]
+    (f : β → ε) (a : β) (p : ℝ≥0∞) :
+    eLpNorm (({a} : Set β).indicator f) p count ≤ ‖f a‖ₑ := by
+  have h := eLpNorm_indicator_const_le (μ := count) (c := f a) p
+    (measurableSet_singleton a).nullMeasurableSet
+  have heq : ({a} : Set β).indicator (fun _ ↦ f a) = ({a} : Set β).indicator f :=
+    indicator_congr fun b (hb : b = a) ↦ by rw [hb]
+  rwa [count_singleton, ENNReal.one_rpow, mul_one, heq] at h
+
 /-- The `ℓ^p` norm of a sequence on `ℕ` is controlled by its first term and the `ℓ^p` norm of its
 tail: `‖f‖_p ≤ LpAddConst p (‖f 0‖ + ‖(f (n + 1))_n‖_p)`. -/
 theorem eLpNorm_count_le_LpAddConst_mul_add_eLpNorm_succ {ε : Type*} [TopologicalSpace ε]
     [ESeminormedAddMonoid ε] [ContinuousAdd ε] (f : ℕ → ε) (p : ℝ≥0∞) :
     eLpNorm f p count ≤ ENNReal.LpAddConst p * (‖f 0‖ₑ + eLpNorm (fun n ↦ f (n + 1)) p count) := by
   -- split `f` into its first term and its tail
-  have hhead : eLpNorm (({0} : Set ℕ).indicator f) p count ≤ ‖f 0‖ₑ := by
-    have h := eLpNorm_indicator_const_le (μ := count) (c := f 0) p
-      (measurableSet_singleton 0).nullMeasurableSet
-    have heq : ({0} : Set ℕ).indicator (fun _ ↦ f 0) = ({0} : Set ℕ).indicator f :=
-      indicator_congr fun n (hn : n = 0) ↦ by rw [hn]
-    rwa [count_singleton, ENNReal.one_rpow, mul_one, heq] at h
   have htail : eLpNorm (({0}ᶜ : Set ℕ).indicator f) p count =
       eLpNorm (fun n ↦ f (n + 1)) p count := by
     rcases eq_or_ne p 0 with rfl | hp0
@@ -100,6 +108,7 @@ theorem eLpNorm_count_le_LpAddConst_mul_add_eLpNorm_succ {ε : Type*} [Topologic
     _ ≤ _ := by
         rw [htail]
         gcongr
+        exact eLpNorm_count_indicator_singleton_le f 0 p
 
 end MeasureTheory
 

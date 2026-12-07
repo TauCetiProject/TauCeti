@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Analysis.FunctionalSpaces.ModulusOfSmoothness.Marchaud
 import TauCeti.Analysis.MeanInequalities.DiscreteHardy
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.SumIntegralComparisons.Dyadic
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
@@ -34,13 +35,17 @@ order `r` as long as `s < r`, and that it is equivalent to its continuous form
 `‖f‖_p + (∫_0^1 (t ^ (-s) ω_r(f, t)_p) ^ q dt / t) ^ (1 / q)`,
 
 with the `L^q` seminorm for the measure `dt / t` (`TauCeti.multHaar`) on `(0, 1]` in place of the
-integral (a supremum for `q = ∞`). The constants depend on `p`, `q`, `s` and the orders only. The
-measure is any translation-invariant measure on a normed additive group, so this covers `ℝ^d` and
-the torus alike.
+integral (the essential supremum with respect to `dt / t` for `q = ∞`). The constants depend on
+`p`, `q`, `s` and the orders only. The measure is any translation-invariant measure on a
+measurable normed additive group `G`, so this covers `ℝ^d` and the torus alike. Raising the order
+and the comparison with the continuous form hold for functions with values in any normed additive
+group; lowering the order uses Marchaud's inequality and needs the values to lie in a real normed
+space.
 
 Raising the order is the elementary bound `ω_{r+k}(f, t)_p ≤ 2 ^ (k / ρ) ω_r(f, t)_p`,
-`ρ = min 1 p`. Lowering it from `r` to `k` for `s < k < r` is where the work lies: the discrete
-form of Marchaud's inequality bounds `(2 ^ (n k) ω_k(f, 2 ^ (-n))_p) ^ ρ` by a constant times
+`ρ = min 1 p`, where the factor `(2 ^ k) ^ ρ⁻¹` is `1` for `p = 0`. Lowering it from `r` to `k`
+for `s < k < r` is where the work lies: the discrete form of Marchaud's inequality bounds
+`(2 ^ (n k) ω_k(f, 2 ^ (-n))_p) ^ ρ` by a constant times
 `‖f‖_p ^ ρ + ∑_{1 ≤ j ≤ n} (2 ^ (j k) ω_r(f, 2 ^ (-j))_p) ^ ρ`, and the discrete Hardy inequality
 for partial sums with the geometric weight `2 ^ (-n (k - s))` turns this into a bound in `ℓ_q`.
 The continuous form follows from the monotonicity of `ω_r(f, ·)_p`, which compares it on each
@@ -80,7 +85,7 @@ variable {G F : Type*} [NormedAddCommGroup G] [MeasurableSpace G] [MeasurableAdd
 /-- **Raising the order in the dyadic quasi-norm**: for a translation-invariant measure,
 `ρ = min 1 p` and every `s` and `q`,
 `‖(2 ^ (n s) ω_{r+k}(f, 2 ^ (-n))_p)_n‖_{ℓ_q}` is at most `2 ^ (k / ρ)` times
-`‖(2 ^ (n s) ω_r(f, 2 ^ (-n))_p)_n‖_{ℓ_q}`. -/
+`‖(2 ^ (n s) ω_r(f, 2 ^ (-n))_p)_n‖_{ℓ_q}`; for `p = 0` the factor `(2 ^ k) ^ ρ⁻¹` is `1`. -/
 theorem eLpNorm_two_rpow_mul_modulusOfSmoothness_order_add_le {μ : Measure G}
     [μ.IsAddRightInvariant] {p : ℝ≥0∞} (q : ℝ≥0∞) (f : G → F) (s : ℝ) (r k : ℕ) :
     eLpNorm (fun n : ℕ ↦ (2 : ℝ≥0∞) ^ ((n : ℝ) * s) *
@@ -178,8 +183,8 @@ private theorem two_rpow_mul_modulusOfSmoothness_le [NormedSpace ℝ F] {μ : Me
               (1 / (min 1 p).toReal)) := by
   have hρ := ENNReal.toReal_min_one_pos hp
   rw [two_rpow_mul_eq n k s, mul_assoc, mul_left_comm _ (2 ^ (-((n : ℝ) * (k - s))))]
-  refine mul_le_mul_right ?_ _
-  rw [one_div, ← ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hρ.le), ENNReal.le_rpow_inv_iff hρ]
+  refine mul_le_mul_right (ENNReal.le_rpow_inv_mul_of_rpow_le_mul_rpow hρ ?_) _
+  rw [one_div, ENNReal.rpow_inv_rpow hρ.ne']
   exact two_pow_mul_modulusOfSmoothness_rpow_min_le_sum hp f hkr n
 
 /-- The bound behind `MeasureTheory.Measure.exists_eLpNorm_two_rpow_mul_modulusOfSmoothness_le`
@@ -208,10 +213,8 @@ private theorem eLpNorm_two_rpow_mul_modulusOfSmoothness_le_of_hardy [NormedSpac
     refine mul_le_of_le_one_left' ((ENNReal.rpow_le_rpow_of_exponent_le one_le_two ?_).trans_eq
       ENNReal.rpow_zero)
     exact neg_nonpos.2 (mul_nonneg n.cast_nonneg (sub_pos.2 hsk).le)
-  have hδ : eLpNorm δ q count ≤ eLpNorm f p μ := by
-    have h := eLpNorm_indicator_const_le (μ := count) (c := eLpNorm f p μ) q
-      (measurableSet_singleton 0).nullMeasurableSet
-    rwa [count_singleton, ENNReal.one_rpow, mul_one, eNorm_eq_self] at h
+  have hδ : eLpNorm δ q count ≤ eLpNorm f p μ :=
+    eLpNorm_count_indicator_singleton_le (fun _ : ℕ ↦ eLpNorm f p μ) 0 q
   calc eLpNorm (fun n : ℕ ↦ (2 : ℝ≥0∞) ^ ((n : ℝ) * s) *
         μ.modulusOfSmoothness p k f ((2 ^ n)⁻¹)) q count
       ≤ eLpNorm (fun n : ℕ ↦ C * ((2 : ℝ≥0∞) ^ (-((n : ℝ) * (k - s))) *
