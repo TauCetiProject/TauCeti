@@ -14,7 +14,6 @@ import TauCeti.Analysis.Sobolev.ShellCutoff
 import TauCeti.Analysis.Sobolev.W1p.Density
 import TauCeti.Analysis.Sobolev.W1p.Exponent
 import TauCeti.Analysis.Sobolev.WeakDeriv.Connected
-import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
@@ -47,7 +46,8 @@ term converges to `∇u` by dominated convergence. The second is the critical on
 `‖u ∇χ_R‖_p ≲ ‖u‖_{L^{p⋆}(|x| ≥ R)} → 0`
 
 (`TauCeti.eLpNorm_smul_gradient_le_mul_eLpNorm_restrict_compl_ball`, in
-`TauCeti.Analysis.Sobolev.ShellCutoff`). Hence `∇u` is an `Lᵖ` limit
+`TauCeti.Analysis.Sobolev.ShellCutoff`, which also proves the resulting convergence as
+`TauCeti.tendsto_eLpNorm_smul_add_smul_gradient_sub`). Hence `∇u` is an `Lᵖ` limit
 of elements of the closed space `D^{1,p}_0(E)`. The image of that limit under the Sobolev
 embedding has the same weak gradient as `u`, so the two differ by a constant, and the only
 constant in `L^{p⋆}` of the infinite measure is zero.
@@ -132,58 +132,6 @@ theorem D1p0.exists_sobolevEmbeddingL_ae_eq_smul (hpstar : pstar ≠ ∞)
   exact ⟨v, (hvv.trans hwv).filter_mono Measure.ae_le_ae_restrict_coe_opens_top,
     hvg ▸ hwg.filter_mono Measure.ae_le_ae_restrict_coe_opens_top⟩
 
-/-- The recorded gradients `χₙ g + f ∇χₙ` of the truncations of `f` by cutoffs `χₙ` at the scales
-`n + 1` converge to `g` in `Lᵖ`: the term `χₙ g` by dominated convergence, and the critical term
-`f ∇χₙ` by `TauCeti.eLpNorm_smul_gradient_le_mul_eLpNorm_restrict_compl_ball`. -/
-private theorem tendsto_eLpNorm_smul_add_smul_gradient_sub (hpstar : pstar ≠ ∞)
-    (hexp : pstar⁻¹ + (finrank ℝ E : ℝ≥0∞)⁻¹ = p⁻¹) {f : E → ℝ} {g : E → E}
-    (hf : MemLp f pstar mu) (hg : MemLp g p mu) {χ : ℕ → E → ℝ} {K : ℝ} (hK : 0 ≤ K)
-    (hχc : ∀ n, Continuous (χ n)) (hχ01 : ∀ n x, χ n x ∈ Icc 0 1)
-    (hχ1 : ∀ (n : ℕ) x, ‖x‖ ≤ n + 1 → χ n x = 1)
-    (hin : ∀ (n : ℕ) x, ‖x‖ < n + 1 → fderiv ℝ (χ n) x = 0)
-    (hout : ∀ (n : ℕ) x, 2 * (n + 1) < ‖x‖ → fderiv ℝ (χ n) x = 0)
-    (hd : ∀ (n : ℕ) x, ‖fderiv ℝ (χ n) x‖ ≤ K / (n + 1)) :
-    Tendsto (fun n => eLpNorm (fun x => χ n x • g x + f x • ∇ (χ n) x - g x) p mu) atTop
-      (𝓝 0) := by
-  have hp : p ≠ ∞ := ne_top_of_inv_add_inv_eq_inv hexp
-  have hχabs (n : ℕ) (x : E) : ‖χ n x‖ₑ ≤ 1 := by
-    rw [Real.eNorm_of_nonneg (hχ01 n x).1]
-    exact ENNReal.ofReal_le_one.2 (hχ01 n x).2
-  have hχlim (x : E) : ∀ᶠ n : ℕ in atTop, χ n x = 1 :=
-    (eventually_ge_atTop ⌈‖x‖⌉₊).mono fun n hn => hχ1 n x <|
-      (Nat.le_ceil _).trans ((Nat.cast_le.2 hn).trans (le_add_of_nonneg_right zero_le_one))
-  have hcut : Tendsto (fun n : ℕ => eLpNorm ((fun x => χ n x • g x) - g) p mu) atTop (𝓝 0) :=
-    tendsto_eLpNorm_sub_of_ae_tendsto hp (Eventually.of_forall fun n =>
-        (hχc n).aestronglyMeasurable.smul hg.aestronglyMeasurable) hg (C := 2)
-      (Eventually.of_forall fun n => ae_of_all _ fun x => by
-        refine eNorm_sub_le.trans ?_
-        rw [eNorm_smul, ENNReal.coe_ofNat, two_mul]
-        gcongr
-        exact mul_le_of_le_one_left' (hχabs n x))
-      (ae_of_all _ fun x => tendsto_const_nhds.congr'
-        ((hχlim x).mono fun n hn => by simp only [hn, one_smul]))
-  have hconst : ENNReal.ofReal (2 * K) * mu (ball 0 1) ^ (finrank ℝ E : ℝ)⁻¹ ≠ ∞ :=
-    ENNReal.mul_ne_top ENNReal.ofReal_ne_top
-      (ENNReal.rpow_ne_top_of_nonneg (by positivity) measure_ball_lt_top.ne)
-  have herr : Tendsto (fun n : ℕ => eLpNorm (fun x => f x • ∇ (χ n) x) p mu) atTop (𝓝 0) := by
-    have hlim := ENNReal.Tendsto.const_mul ((tendsto_eLpNorm_restrict_compl_ball hpstar hf
-      (0 : E)).comp (tendsto_atTop_add_const_right atTop (1 : ℝ) tendsto_natCast_atTop_atTop))
-      (Or.inr hconst)
-    rw [mul_zero] at hlim
-    exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ => zero_le)
-      fun n => eLpNorm_smul_gradient_le_mul_eLpNorm_restrict_compl_ball hexp
-        hf.aestronglyMeasurable (by positivity) hK (hin n) (hout n) (hd n)
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (by simpa only [zero_add] using hcut.add herr) (fun _ => zero_le) fun n => ?_
-  -- The difference splits as `(χₙ g - g) + f ∇χₙ`.
-  have hsplit : (fun x => χ n x • g x + f x • ∇ (χ n) x - g x) =
-      ((fun x => χ n x • g x) - g) + fun x => f x • ∇ (χ n) x := by
-    ext x
-    simp only [Pi.add_apply, Pi.sub_apply]
-    abel
-  rw [hsplit]
-  exact eLpNorm_add_le Fact.out
-
 /-- **Functions in `L^{p⋆}` with `Lᵖ` weak gradient come from `D^{1,p}_0(E)`.** On the whole space,
 for `1 ≤ p` and the Sobolev conjugate `1/p⋆ + 1/n = 1/p` with `p⋆ ≠ ∞`, a function `f ∈ L^{p⋆}(E)`
 whose weak gradient `g` lies in `Lᵖ(E)` is the image under the Sobolev embedding of an element of
@@ -213,7 +161,7 @@ theorem D1p0.exists_sobolevEmbeddingL_ae_eq_of_hasWeakFDerivOn (hpstar : pstar �
   have hvlim : Tendsto (fun n => (v n : Lp E p (mu.restrict ((⊤ : Opens E) : Set E)))) atTop
       (𝓝 (hg'.toLp g)) := by
     rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
-    refine (tendsto_eLpNorm_smul_add_smul_gradient_sub hpstar hexp hf hg (by positivity)
+    refine (tendsto_eLpNorm_smul_add_smul_gradient_sub Fact.out hpstar hexp hf hg (by positivity)
       (fun n => (hχs n).continuous) hχ01 hχ1 hχin hχout hχd).congr fun n => ?_
     have hae : (fun x => χ n x • g x + f x • ∇ (χ n) x - g x)
         =ᵐ[mu.restrict ((⊤ : Opens E) : Set E)]
