@@ -294,6 +294,21 @@ theorem cell_cast_eq_of_eq {X Y : LooseArrow.{u, v, w, x} D} {φ ψ : X ⟶ Y} (
   subst h
   exact Cell.cast_rfl _
 
+/-- An equation of composites of loose-arrow morphisms is equivalent to the equation of
+underlying cells with the specified composite frames. -/
+theorem mk_comp_mk_eq_mk_iff {X Y Z : LooseArrow.{u, v, w, x} D}
+    {f : X.src ⟶ Y.src} {g : X.tgt ⟶ Y.tgt} {f' : Y.src ⟶ Z.src} {g' : Y.tgt ⟶ Z.tgt}
+    {h : X.src ⟶ Z.src} {k : X.tgt ⟶ Z.tgt}
+    {α : Cell X.loose Y.loose f g} {β : Cell Y.loose Z.loose f' g'}
+    {θ : Cell X.loose Z.loose h k} (hf : f ≫ f' = h) (hg : g ≫ g' = k) :
+    ((⟨f, g, α⟩ : X ⟶ Y) ≫ ⟨f', g', β⟩ : X ⟶ Z) = ⟨h, k, θ⟩ ↔
+      vcomp α β hf hg = θ := by
+  constructor
+  · intro heq
+    simpa only [comp_cell, PseudoDoubleCategory.cast_vcomp] using cell_cast_eq_of_eq heq
+  · intro heq
+    exact Hom.ext hf hg (by simpa only [comp_cell, PseudoDoubleCategory.cast_vcomp] using heq)
+
 /-- A composite equal to the identity has identity underlying cell, after frame transport. -/
 theorem vcomp_cell_eq_id_of_comp_eq_id {X Y : LooseArrow.{u, v, w, x} D}
     (φ : X ⟶ Y) (ψ : Y ⟶ X) (h : φ ≫ ψ = 𝟙 X) :
