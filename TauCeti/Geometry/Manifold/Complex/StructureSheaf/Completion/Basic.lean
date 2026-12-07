@@ -159,31 +159,25 @@ theorem taylorSeries_injective : Function.Injective (taylorSeries x) := by
 
 /-! ### Comparison with the formal power series ring -/
 
-/-- The constant germs. -/
-private def constGerm : ℂ →+* (holomorphicStructureSheaf 𝓘(ℂ, ι → ℂ) (ι → ℂ)).presheaf.stalk x :=
-  (ConcreteCategory.hom ((holomorphicStructureSheaf 𝓘(ℂ, ι → ℂ) (ι → ℂ)).presheaf.germ ⊤ x
-    trivial)).comp (algebraMap ℂ _)
-
-private theorem toFilterGerm_constGerm (r : ℂ) :
-    toFilterGerm 𝓘(ℂ, ι → ℂ) (ι → ℂ) x (𝓝 x) le_rfl (constGerm x r) = (fun _ ↦ r : (ι → ℂ) → ℂ) :=
-  toFilterGerm_germ le_rfl trivial _ _ fun _ ↦ algebraMap_apply _ r _
-
-private theorem taylorSeries_comp_constGerm : (taylorSeries x).comp (constGerm x) = C := by
-  classical
-  ext r α
-  rw [RingHom.comp_apply, coeff_taylorSeries (toFilterGerm_constGerm x r), mvTaylorCoeff_const,
-    coeff_C]
-  simp only [Finsupp.coe_eq_zero]
+local notation "germTop" =>
+  ConcreteCategory.hom (C := CommRingCat) (TopCat.Presheaf.germ
+    (TopCat.Sheaf.presheaf (holomorphicStructureSheaf 𝓘(ℂ, ι → ℂ) (ι → ℂ))) ⊤ x
+    (TopologicalSpace.Opens.mem_top x))
 
 /-- The Taylor series of a constant germ is the constant power series. -/
 @[simp]
 theorem taylorSeries_germ_algebraMap (r : ℂ) :
-    taylorSeries x ((holomorphicStructureSheaf 𝓘(ℂ, ι → ℂ) (ι → ℂ)).presheaf.germ ⊤ x trivial
-      (algebraMap ℂ _ r)) = C r :=
-  RingHom.congr_fun (taylorSeries_comp_constGerm x) r
+    taylorSeries x (germTop (algebraMap ℂ _ r)) = C r := by
+  classical
+  have hr := toFilterGerm_germ (I := 𝓘(ℂ, ι → ℂ)) (x := x) (l := 𝓝 x) le_rfl
+    (U := ⊤) trivial (algebraMap ℂ _ r) (fun _ ↦ r) fun y ↦ algebraMap_apply _ r y
+  ext α
+  rw [coeff_taylorSeries hr, mvTaylorCoeff_const, coeff_C]
+  simp only [Finsupp.coe_eq_zero]
 
-private theorem eval_constGerm (r : ℂ) : eval 𝓘(ℂ, ι → ℂ) (ι → ℂ) x (constGerm x r) = r :=
-  eval_eq_of_toFilterGerm_eq (toFilterGerm_constGerm x r)
+private theorem taylorSeries_comp_constGerm :
+    (taylorSeries x).comp (RingHom.comp germTop (algebraMap ℂ _)) = C :=
+  RingHom.ext (taylorSeries_germ_algebraMap x)
 
 /-- The Taylor series of the centred coordinate germ `y ↦ y i - x i` is the variable `X i`. -/
 @[simp]
@@ -218,11 +212,14 @@ theorem span_range_holomorphicLinearCoordinateGerm_basisFun :
 
 private theorem mk_maximalIdeal_comp_constGerm_surjective :
     Function.Surjective ((Ideal.Quotient.mk (IsLocalRing.maximalIdeal
-      ((holomorphicStructureSheaf 𝓘(ℂ, ι → ℂ) (ι → ℂ)).presheaf.stalk x))).comp (constGerm x)) := by
+      ((holomorphicStructureSheaf 𝓘(ℂ, ι → ℂ) (ι → ℂ)).presheaf.stalk x))).comp
+        (RingHom.comp germTop (algebraMap ℂ _))) := by
   intro y
   obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective y
   refine ⟨eval 𝓘(ℂ, ι → ℂ) (ι → ℂ) x s, Ideal.Quotient.eq.2 ?_⟩
-  rw [maximalIdeal_stalk, RingHom.mem_ker, map_sub, eval_constGerm, sub_self]
+  simp only [maximalIdeal_stalk, RingHom.mem_ker, map_sub, RingHom.comp_apply]
+  rw [eval_germ _ _ ⊤ x (TopologicalSpace.Opens.mem_top x)]
+  simp
 
 /-- **Taylor series and powers of the maximal ideal.** A holomorphic germ at `x` lies in the
 `n`-th power of the maximal ideal exactly when its Taylor series lies in the `n`-th power of the
