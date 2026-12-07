@@ -336,13 +336,8 @@ theorem finprod_addMonoidHom_zmod_two_eq_of_finrank_eq_two {M : Type*} [CommMono
     (f : (Λ →+ ZMod 2) → M) : ∏ᶠ ψ, f ψ = f 0 * f ι * f χ * f (χ + ι) := by
   classical
   let _ := Fintype.ofFinite (Λ →+ ZMod 2)
-  have hnd := nodup_addMonoidHom_zmod_two hι hχ₀ hχι
-  simp only [List.nodup_cons, List.mem_cons, not_or, List.not_mem_nil, not_false_eq_true,
-    List.nodup_nil, and_true] at hnd
-  rw [finprod_eq_prod_of_fintype, univ_addMonoidHom_zmod_two_eq_of_finrank_eq_two h hι hχ₀ hχι,
-    Finset.prod_insert (by simp [hnd.1.1, hnd.1.2.1, hnd.1.2.2]),
-    Finset.prod_insert (by simp [hnd.2.1.1, hnd.2.1.2]), Finset.prod_insert (by simp [hnd.2.2]),
-    Finset.prod_singleton, mul_assoc, mul_assoc]
+  rw [finprod_eq_prod_of_fintype, univ_addMonoidHom_zmod_two_eq_of_finrank_eq_two h hι hχ₀ hχι]
+  simpa [mul_assoc] using List.prod_toFinset f (nodup_addMonoidHom_zmod_two hι hχ₀ hχι)
 
 /-- **Multiples of two in a lattice of rank two.** If `ι` is a nonzero homomorphism to `ℤ/2` and
 `χ` is neither `0` nor `ι`, an element `v` is twice an element exactly when `ι` and `χ` vanish at

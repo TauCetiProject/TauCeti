@@ -549,8 +549,11 @@ private theorem torusTwistSign_comp_inclusion_map_ker [IsZLattice ℝ Λ.toIntSu
   have hC₁ := torusTwistSign_eq_detLineSign A₁ hν₁ hμ₁ hp hp_top c hc₁ hν₁c hμ₁c (fun _ ↦ rfl)
     (fun _ ↦ by rw [torusLinearPhase_mk])
   have hC₂ := detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict A A₁ hν hμ
-    hν₁c hμ₁c rfl hι c (cexp_signCharacterLift χ) (fun _ ↦ rfl)
-    (fun _ ↦ by rw [torusLinearPhase_mk]; rfl) hp hp_top
+    hν₁c hμ₁c rfl hι c (cexp_signCharacterLift χ)
+    (fun _ ↦ by simp only [Function.comp_apply, AddSubgroup.quotientMapOfLE_apply_mk])
+    (fun _ ↦ by
+      simp only [Function.comp_apply, AddSubgroup.quotientMapOfLE_apply_mk, torusLinearPhase_mk])
+    hp hp_top
   rw [hC₁, hC₂]
 
 include hν hμ in
@@ -582,9 +585,10 @@ theorem detLineSign_torusCanonicalDetLineOrientation_of_eq_two_smul
   -- The double cover `ℂ ⧸ Λ₁` of `ℂ ⧸ Λ`, `Λ₁ = ker ι`, a full lattice of index two, and the
   -- restriction `ι₁` of `χ` to `Λ₁`, which is nonzero, and whose kernel `2Λ` cuts out `ℂ ⧸ Λ''`.
   have hindex : (ι.ker.map Λ.subtype).relIndex Λ ≠ 0 := by
-    rw [AddSubgroup.relIndex, AddSubgroup.addSubgroupOf,
-      AddSubgroup.comap_map_eq_self_of_injective Λ.subtype_injective]
-    exact AddSubgroup.index_ne_zero_of_finite
+    have := AddSubgroup.relIndex_map_map_of_injective ι.ker ⊤ Λ.subtype_injective
+    rw [← AddMonoidHom.range_eq_map, AddSubgroup.range_subtype,
+      AddSubgroup.relIndex_top_right] at this
+    exact this ▸ AddSubgroup.index_ne_zero_of_finite
   set Λ₁ : AddSubgroup ℂ := ι.ker.map Λ.subtype
   have hΛ₁ : Λ₁ ≤ Λ := AddSubgroup.map_subtype_le _
   have : DiscreteTopology Λ₁ := .of_subset ‹DiscreteTopology Λ› hΛ₁
@@ -601,8 +605,10 @@ theorem detLineSign_torusCanonicalDetLineOrientation_of_eq_two_smul
     (n := ∞)).contMDiff
   have hν₁ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (ν ∘ AddSubgroup.quotientMapOfLE hΛ₁) := hν.comp hq
   have hμ₁ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (μ ∘ AddSubgroup.quotientMapOfLE hΛ₁) := hμ.comp hq
-  have hν₁_eq (z : ℂ) : (ν ∘ AddSubgroup.quotientMapOfLE hΛ₁) z = ν z := rfl
-  have hμ₁_eq (z : ℂ) : (μ ∘ AddSubgroup.quotientMapOfLE hΛ₁) z = μ z := rfl
+  have hν₁_eq (z : ℂ) : (ν ∘ AddSubgroup.quotientMapOfLE hΛ₁) z = ν z := by
+    rw [Function.comp_apply, AddSubgroup.quotientMapOfLE_apply_mk]
+  have hμ₁_eq (z : ℂ) : (μ ∘ AddSubgroup.quotientMapOfLE hΛ₁) z = μ z := by
+    rw [Function.comp_apply, AddSubgroup.quotientMapOfLE_apply_mk]
   -- The sign of `ℂ ⧸ Λ''` is the sign of `ℂ ⧸ Λ₁`, which is `s 0 * s ι`, times its sign twisted by
   -- `ι₁`, which is `s χ * s (χ + ι)`.
   have hA := detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker A A₁ hν hμ hν₁ hμ₁ rfl hι
