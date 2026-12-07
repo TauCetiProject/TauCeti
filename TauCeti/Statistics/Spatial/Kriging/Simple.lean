@@ -132,17 +132,21 @@ noncomputable def bestAffineWeights (P : Measure Ω) (Y : ι → Ω → ℝ) (ψ
 
 variable {P : Measure Ω} [IsProbabilityMeasure P] {Z : T → Ω → ℝ} (x : ι → T) (x₀ : T)
 
-/-- The mean of the error `ψ − c − ∑ wᵢ Yᵢ` is `E ψ − c − wᵀ𝐦`. -/
-private theorem integral_sub_sub_sum_mul {Y : ι → Ω → ℝ} (hY : ∀ i, MemLp (Y i) 2 P)
-    {ψ : Ω → ℝ} (hψ : MemLp ψ 2 P) (c : ℝ) (w : ι → ℝ) :
-    ∫ ω, (ψ ω - c - ∑ i, w i * Y i ω) ∂P = P[ψ] - c - w ⬝ᵥ fun i ↦ P[Y i] := by
-  have h₀ := hψ.integrable one_le_two
-  have hYi : ∀ i, Integrable (fun ω ↦ w i * Y i ω) P := fun i ↦
-    ((hY i).integrable one_le_two).const_mul (w i)
-  rw [integral_sub (f := fun ω ↦ ψ ω - c) (h₀.sub (integrable_const c))
-      (integrable_finsetSum _ fun i _ ↦ hYi i), integral_sub h₀ (integrable_const c),
-    integral_finsetSum _ fun i _ ↦ hYi i]
+omit [IsProbabilityMeasure P] in
+/-- The mean of the linear combination `∑ wᵢ Yᵢ` of integrable `Yᵢ` is `wᵀ𝐦`. -/
+theorem integral_sum_mul {Y : ι → Ω → ℝ} (hY : ∀ i, Integrable (Y i) P) (w : ι → ℝ) :
+    ∫ ω, ∑ i, w i * Y i ω ∂P = w ⬝ᵥ fun i ↦ P[Y i] := by
+  rw [integral_finsetSum _ fun i _ ↦ (hY i).const_mul (w i)]
   simp [dotProduct, integral_const_mul]
+
+/-- The mean of the error `ψ − c − ∑ wᵢ Yᵢ` of an affine predictor is `E ψ − c − wᵀ𝐦`. -/
+theorem integral_sub_sub_sum_mul {Y : ι → Ω → ℝ} (hY : ∀ i, Integrable (Y i) P)
+    {ψ : Ω → ℝ} (hψ : Integrable ψ P) (c : ℝ) (w : ι → ℝ) :
+    ∫ ω, (ψ ω - c - ∑ i, w i * Y i ω) ∂P = P[ψ] - c - w ⬝ᵥ fun i ↦ P[Y i] := by
+  rw [integral_sub (f := fun ω ↦ ψ ω - c) (hψ.sub (integrable_const c))
+      (integrable_finsetSum _ fun i _ ↦ (hY i).const_mul (w i)),
+    integral_sub hψ (integrable_const c), integral_sum_mul hY]
+  simp
 
 /-- **Expansion of the mean squared error** of an affine predictor of `Z x₀` from the
 observations `Z (x i)` of a second-order field:
@@ -159,7 +163,8 @@ theorem affineMSE_eq (hZ : IsSecondOrderField Z P) (c : ℝ) (w : ι → ℝ) :
     ((hZ.memLp x₀).sub (memLp_const c)).sub hS
   -- The second moment of the error is its variance plus the square of its mean.
   have hmom := variance_eq_sub he
-  have hmean := integral_sub_sub_sum_mul hY (hZ.memLp x₀) c w
+  have hmean := integral_sub_sub_sum_mul (fun i ↦ (hY i).integrable one_le_two)
+    ((hZ.memLp x₀).integrable one_le_two) c w
   have hvar : Var[fun ω ↦ Z x₀ ω - c - ∑ i, w i * Z (x i) ω; P] =
       Var[Z x₀; P] - 2 * (w ⬝ᵥ crossCov P Z x x₀) + w ⬝ᵥ (obsCov P Z x *ᵥ w) := by
     have hfun : (fun ω ↦ Z x₀ ω - c - ∑ i, w i * Z (x i) ω) =
@@ -182,7 +187,7 @@ theorem affineMSE_eq_add_of_obsCov_mulVec_eq (hZ : IsSecondOrderField Z P) {v : 
     affineMSE P (fun i ↦ Z (x i)) (Z x₀) c w =
       (P[Z x₀] - c - w ⬝ᵥ fun i ↦ P[Z (x i)]) ^ 2 + (Var[Z x₀; P] - v ⬝ᵥ crossCov P Z x x₀) +
         (w - v) ⬝ᵥ (obsCov P Z x *ᵥ (w - v)) := by
-  have hsymm : (obsCov P Z x)ᵀ = obsCov P Z x := (posSemidef_obsCov hZ x).isHermitian
+  have hsymm : (obsCov P Z x)ᵀ = obsCov P Z x := (posSemidef_obsCov hZ x).isHermitian.isSymm.eq
   -- `vᵀ𝐊w = (𝐊v)ᵀw = 𝐤ᵀw`, by symmetry of `𝐊`.
   have hvw : v ⬝ᵥ (obsCov P Z x *ᵥ w) = w ⬝ᵥ crossCov P Z x x₀ := by
     rw [dotProduct_mulVec, ← mulVec_transpose, hsymm, hv, dotProduct_comm]
@@ -190,6 +195,15 @@ theorem affineMSE_eq_add_of_obsCov_mulVec_eq (hZ : IsSecondOrderField Z P) {v : 
   rw [affineMSE_eq x x₀ hZ, mulVec_sub, sub_dotProduct, dotProduct_sub, dotProduct_sub, hvw, hvv,
     hv]
   ring
+
+/-- At a solution `v` of `𝐊v = 𝐤`, the affine predictor `m(x₀) + vᵀ(𝐙 − 𝐦)` has mean squared
+error `k₀ − vᵀ𝐤`. -/
+theorem affineMSE_eq_sub_of_obsCov_mulVec_eq (hZ : IsSecondOrderField Z P) {v : ι → ℝ}
+    (hv : obsCov P Z x *ᵥ v = crossCov P Z x x₀) :
+    affineMSE P (fun i ↦ Z (x i)) (Z x₀) (P[Z x₀] - v ⬝ᵥ fun i ↦ P[Z (x i)]) v =
+      Var[Z x₀; P] - v ⬝ᵥ crossCov P Z x x₀ := by
+  rw [affineMSE_eq_add_of_obsCov_mulVec_eq x x₀ hZ hv]
+  simp
 
 omit [IsProbabilityMeasure P] in
 /-- **The cross-covariance lies in the column space** of the covariance matrix: `𝐊v = 𝐤` has a
@@ -200,16 +214,20 @@ theorem exists_obsCov_mulVec_eq_crossCov [IsFiniteMeasure P] (hZ : IsSecondOrder
   -- The joint covariance matrix of `(Z(x₀), 𝐙)`, indexed by `Unit ⊕ ι`, is positive
   -- semidefinite; its lower-left block is `𝐤` and its lower-right block is `𝐊`.
   let Y : Unit ⊕ ι → Ω → ℝ := Sum.elim (fun _ ↦ Z x₀) fun i ↦ Z (x i)
-  have hS : (Matrix.of fun a b ↦ cov[Y a, Y b; P]).PosSemidef :=
-    posSemidef_covariance fun a ↦ by cases a <;> exact hZ.memLp _
-  have hrange := hS.range_toEuclideanLin_toBlocks₂₁_le
+  let S : Matrix (Unit ⊕ ι) (Unit ⊕ ι) ℝ := Matrix.of fun a b ↦ cov[Y a, Y b; P]
+  have hS : S.PosSemidef := posSemidef_covariance fun a ↦ by cases a <;> exact hZ.memLp _
+  have h₂₂ : S.toBlocks₂₂ = obsCov P Z x := by
+    ext i j
+    simp [S, Y, toBlocks₂₂]
+  have h₂₁ : S.toBlocks₂₁ *ᵥ (fun _ ↦ 1) = crossCov P Z x x₀ := by
+    ext i
+    simp [S, Y, toBlocks₂₁, mulVec, dotProduct]
+  obtain ⟨y, hy⟩ := hS.range_toEuclideanLin_toBlocks₂₁_le
     (LinearMap.mem_range_self _ (WithLp.toLp 2 fun _ ↦ 1))
-  obtain ⟨y, hy⟩ := hrange
   refine ⟨WithLp.ofLp y, ?_⟩
   have := congrArg WithLp.ofLp hy
   simp only [ofLp_toLpLin] at this
-  ext i
-  simpa [toBlocks₂₁, toBlocks₂₂, Y, mulVec, dotProduct] using congrFun this i
+  rwa [h₂₂, h₂₁] at this
 
 /-- **Characterization of best affine predictors**: `c + wᵀ𝐙` is a best affine predictor of
 `Z x₀` if and only if `𝐊w = 𝐤` and `c = m(x₀) − wᵀ𝐦`. No nonsingularity of `𝐊` is needed. -/
@@ -225,9 +243,8 @@ theorem isBestAffinePredictor_iff (hZ : IsSecondOrderField Z P) (c : ℝ) (w : �
     -- Compare with the predictor built from a solution `v` of `𝐊v = 𝐤`: both nonnegative
     -- excess terms in the completed square must vanish.
     have hle := h (P[Z x₀] - v ⬝ᵥ fun i ↦ P[Z (x i)]) v
-    rw [affineMSE_eq_add_of_obsCov_mulVec_eq x x₀ hZ hv,
+    rw [affineMSE_eq_sub_of_obsCov_mulVec_eq x x₀ hZ hv,
       affineMSE_eq_add_of_obsCov_mulVec_eq x x₀ hZ hv] at hle
-    simp only [sub_sub_cancel, sub_self, mulVec_zero, dotProduct_zero] at hle
     have hsq := sq_nonneg (P[Z x₀] - c - w ⬝ᵥ fun i ↦ P[Z (x i)])
     have hwv := hq (w - v)
     have hK : (w - v) ⬝ᵥ (obsCov P Z x *ᵥ (w - v)) = 0 := by linarith
@@ -238,9 +255,8 @@ theorem isBestAffinePredictor_iff (hZ : IsSecondOrderField Z P) (c : ℝ) (w : �
     · have : (P[Z x₀] - c - w ⬝ᵥ fun i ↦ P[Z (x i)]) ^ 2 = 0 := by linarith
       linarith [pow_eq_zero_iff (n := 2) two_ne_zero |>.mp this]
   · rintro ⟨hw, rfl⟩ c' w'
-    rw [affineMSE_eq_add_of_obsCov_mulVec_eq x x₀ hZ hw,
+    rw [affineMSE_eq_sub_of_obsCov_mulVec_eq x x₀ hZ hw,
       affineMSE_eq_add_of_obsCov_mulVec_eq x x₀ hZ hw]
-    simp only [sub_sub_cancel, sub_self, mulVec_zero, dotProduct_zero]
     nlinarith [sq_nonneg (P[Z x₀] - c' - w' ⬝ᵥ fun i ↦ P[Z (x i)]), hq (w' - w)]
 
 /-- **A best affine predictor exists** for every second-order field, whatever the rank of the
@@ -262,23 +278,12 @@ theorem IsBestAffinePredictor.ae_eq (hZ : IsSecondOrderField Z P) {c c' : ℝ} {
   -- `𝐊(w − w') = 0`, so `∑ (wᵢ − w'ᵢ) Z(xᵢ)` has variance `0` and is almost surely its mean.
   have hvar : Var[fun ω ↦ ∑ i, (w - w') i * Z (x i) ω; P] = 0 := by
     rw [← dotProduct_obsCov_mulVec hZ, mulVec_sub, hw, hw', sub_self, dotProduct_zero]
-  have hmean : ∫ ω, ∑ i, (w - w') i * Z (x i) ω ∂P = (w - w') ⬝ᵥ fun i ↦ P[Z (x i)] := by
-    rw [integral_finsetSum _ fun i _ ↦ ((hY i).integrable one_le_two).const_mul _]
-    simp [dotProduct, integral_const_mul]
+  have hmean := integral_sum_mul (fun i ↦ (hY i).integrable one_le_two) (w - w')
   filter_upwards [ae_eq_integral_of_variance_eq_zero
     (memLp_finsetSum _ fun i _ ↦ (hY i).const_mul ((w - w') i)) hvar] with ω hω
   rw [hmean] at hω
   simp only [Pi.sub_apply, sub_mul, Finset.sum_sub_distrib, sub_dotProduct] at hω
   linarith
-
-omit [Fintype ι] [IsProbabilityMeasure P] in
-/-- Observations `Y` and a predictand `ψ` are the values of a field on `ι ⊕ Unit` at the sites
-`Sum.inl` and `Sum.inr ()`. -/
-private theorem isSecondOrderField_sumElim {Y : ι → Ω → ℝ} (hY : ∀ i, MemLp (Y i) 2 P)
-    {ψ : Ω → ℝ} (hψ : MemLp ψ 2 P) : IsSecondOrderField (Sum.elim Y fun _ : Unit ↦ ψ) P :=
-  isSecondOrderField_iff.2 fun t ↦ by
-    cases t
-    exacts [hY _, hψ]
 
 /-- **The chosen predictor is best**: for square-integrable observations `Y` and predictand
 `ψ`, `bestAffineWeights P Y ψ` is a best affine predictor of `ψ`. -/
@@ -286,7 +291,8 @@ theorem isBestAffinePredictor_bestAffineWeights {Y : ι → Ω → ℝ} (hY : �
     {ψ : Ω → ℝ} (hψ : MemLp ψ 2 P) :
     IsBestAffinePredictor P Y ψ (bestAffineWeights P Y ψ).1 (bestAffineWeights P Y ψ).2 := by
   obtain ⟨c, w, h⟩ :=
-    exists_isBestAffinePredictor Sum.inl (Sum.inr ()) (isSecondOrderField_sumElim hY hψ)
+    exists_isBestAffinePredictor Sum.inl (Sum.inr ())
+      ((isSecondOrderField_iff.2 hY).sumElim (isSecondOrderField_iff.2 fun _ : Unit ↦ hψ))
   exact Classical.epsilon_spec (p := fun p : ℝ × (ι → ℝ) ↦ IsBestAffinePredictor P Y ψ p.1 p.2)
     ⟨(c, w), h⟩
 
@@ -305,16 +311,13 @@ theorem isBestAffinePredictor_simpleKriging [DecidableEq ι] (hZ : IsSecondOrder
       Var[Z x₀; P] - k ⬝ᵥ (K⁻¹ *ᵥ k) ≤ Var[Z x₀; P] := by
   intro K k
   have hw : K *ᵥ (K⁻¹ *ᵥ k) = k := by rw [mulVec_mulVec, mul_nonsing_inv _ hK, one_mulVec]
-  have hmse := affineMSE_eq_add_of_obsCov_mulVec_eq x x₀ hZ hw
-    (P[Z x₀] - (K⁻¹ *ᵥ k) ⬝ᵥ fun i ↦ P[Z (x i)]) (K⁻¹ *ᵥ k)
-  simp only [sub_sub_cancel, sub_self, mulVec_zero, dotProduct_zero] at hmse
+  have hmse := affineMSE_eq_sub_of_obsCov_mulVec_eq x x₀ hZ hw
   -- `𝐤ᵀ𝐊⁻¹𝐤 = (𝐊⁻¹𝐤)ᵀ𝐊(𝐊⁻¹𝐤)` is a variance, hence nonnegative.
   have hnonneg : 0 ≤ k ⬝ᵥ (K⁻¹ *ᵥ k) := by
     have := variance_nonneg (fun ω ↦ ∑ i, (K⁻¹ *ᵥ k) i * Z (x i) ω) P
     rwa [← dotProduct_obsCov_mulVec hZ, hw, dotProduct_comm] at this
   refine ⟨(isBestAffinePredictor_iff x x₀ hZ _ _).2 ⟨hw, rfl⟩, ?_, by linarith⟩
   rw [hmse, dotProduct_comm]
-  ring
 
 /-- The error `ψ − c − ∑ wᵢ Yᵢ` of the chosen best affine predictor `bestAffineWeights P Y ψ`
 of `ψ` from `Y`. -/
@@ -338,11 +341,13 @@ theorem integral_predictionError_sq (P : Measure Ω) (Y : ι → Ω → ℝ) (ψ
 /-- The error of the best affine predictor has mean zero. -/
 theorem integral_predictionError {Y : ι → Ω → ℝ} (hY : ∀ i, MemLp (Y i) 2 P) {ψ : Ω → ℝ}
     (hψ : MemLp ψ 2 P) : ∫ ω, predictionError P Y ψ ω ∂P = 0 := by
-  have hc := ((isBestAffinePredictor_iff Sum.inl (Sum.inr ())
-    (isSecondOrderField_sumElim hY hψ) _ _).1 (isBestAffinePredictor_bestAffineWeights hY hψ)).2
+  have hF := (isSecondOrderField_iff.2 hY).sumElim (isSecondOrderField_iff.2 fun _ : Unit ↦ hψ)
+  have hc := ((isBestAffinePredictor_iff Sum.inl (Sum.inr ()) hF _ _).1
+    (isBestAffinePredictor_bestAffineWeights hY hψ)).2
   simp only [Sum.elim_inl, Sum.elim_inr] at hc
   simp only [predictionError_apply]
-  rw [integral_sub_sub_sum_mul hY hψ, hc]
+  rw [integral_sub_sub_sum_mul (fun i ↦ (hY i).integrable one_le_two)
+    (hψ.integrable one_le_two), hc]
   ring
 
 end TauCeti
