@@ -56,7 +56,7 @@ The polynomial input is Mathlib's `Polynomial.isEquivalent_cobounded_leading_mon
   to those of `Q`, with eventually `deg P i ≤ deg Q`, then `‖P i - Q‖ ≤ δ (1 + ‖Q‖)` and
   `‖P i' - Q'‖ ≤ δ (1 + ‖Q‖)` everywhere, with `δ → 0`.
 
-These six hold over normed rings `R` with multiplicative norm; the last four assume `R` proper,
+These six hold over normed rings `R` with multiplicative norm; the last three assume `R` proper,
 and the last three also nontrivial; `Polynomial.exists_tendsto_eventually_abs_norm_eval_sub_le`
 assumes characteristic zero as well.
 
@@ -285,8 +285,6 @@ theorem isBigO_cobounded_eval_norm_pow_of_natDegree_le {Q : Polynomial R} {n : �
   simpa only [norm_pow] using
     ((isBigO_cobounded_pow_natDegree Q).trans (isBigO_pow_pow_cobounded_of_le hQ)).norm_right
 
-variable [ProperSpace R]
-
 /-- A polynomial `A` of degree at most that of `Q` is bounded by a multiple of `1 + ‖Q‖`
 everywhere. -/
 theorem exists_norm_eval_le_mul_one_add_norm_eval {A Q : Polynomial R}
@@ -294,17 +292,29 @@ theorem exists_norm_eval_le_mul_one_add_norm_eval {A Q : Polynomial R}
   obtain ⟨c, hc, hO⟩ := (isBigO_cobounded_of_degree_le h).exists_pos
   obtain ⟨r, -, hr⟩ :=
     (Metric.hasBasis_cobounded_compl_closedBall (0 : R)).eventually_iff.mp hO.bound
-  obtain ⟨C₁, hC₁⟩ := (isCompact_closedBall (0 : R) r).exists_bound_of_continuousOn
-    A.continuous.continuousOn
-  refine ⟨max c (max C₁ 0), by positivity, fun z ↦ ?_⟩
+  let B := ∑ k ∈ Finset.range (A.natDegree + 1), ‖A.coeff k‖ * max r 0 ^ k
+  have hB : 0 ≤ B := Finset.sum_nonneg fun k _ ↦ by positivity
+  refine ⟨max c B, by positivity, fun z ↦ ?_⟩
   have hQ : 0 ≤ ‖Q.eval z‖ := norm_nonneg _
   by_cases hz : z ∈ Metric.closedBall (0 : R) r
-  · calc ‖A.eval z‖ ≤ max C₁ 0 := (hC₁ z hz).trans (le_max_left _ _)
-      _ ≤ max c (max C₁ 0) * (1 + ‖Q.eval z‖) := by
-        nlinarith [le_max_right c (max C₁ 0), le_max_right C₁ 0]
+  · have hz0 : ‖z‖ ≤ r := by simpa [Metric.mem_closedBall, dist_zero_right] using hz
+    have hzB : ‖A.eval z‖ ≤ B := by
+      rw [eval_eq_sum_range' (Nat.lt_succ_self A.natDegree)]
+      refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ ↦ ?_)
+      calc
+        ‖A.coeff k * z ^ k‖ ≤ ‖A.coeff k‖ * ‖z ^ k‖ := norm_mul_le _ _
+        _ ≤ ‖A.coeff k‖ * max r 0 ^ k := by
+          gcongr
+          exact (norm_pow_le z k).trans
+            (pow_le_pow_left₀ (norm_nonneg z) (hz0.trans (le_max_left r 0)) k)
+    calc ‖A.eval z‖ ≤ B := hzB
+      _ ≤ max c B * (1 + ‖Q.eval z‖) := by
+        nlinarith [le_max_right c B]
   · calc ‖A.eval z‖ ≤ c * ‖Q.eval z‖ := hr hz
-      _ ≤ max c (max C₁ 0) * (1 + ‖Q.eval z‖) :=
+      _ ≤ max c B * (1 + ‖Q.eval z‖) :=
         mul_le_mul (le_max_left _ _) (by linarith) hQ (by positivity)
+
+variable [ProperSpace R]
 
 /-- If the polynomials `A i` eventually have degree at most `n`, where `n` is at most the degree
 of `Q`, and their coefficients tend to zero, then `‖A i‖ ≤ δ i (1 + ‖Q‖)` everywhere for some

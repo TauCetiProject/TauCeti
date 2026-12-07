@@ -12,7 +12,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 /-!
 # Polynomial moments over finite measures
 
-A polynomial over a proper normed ring with multiplicative norm, of natural degree `d`, has
+A polynomial over a normed ring with multiplicative norm, of natural degree `d`, has
 the same `L^q` membership condition as the `d`-th power of its argument, for every exponent `q`.
 The zero polynomial is included: its natural degree is zero, and both the zero function and
 the constant one belong to `L^q` over a finite measure. The ring may be trivial.
@@ -28,7 +28,7 @@ public noncomputable section
 namespace MeasureTheory
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X} [IsFiniteMeasure μ]
-  {R : Type*} [NormedRing R] [NormMulClass R] [ProperSpace R] {q : ENNReal}
+  {R : Type*} [NormedRing R] [NormMulClass R] {q : ENNReal}
 
 /-- A polynomial of degree at most `n` preserves `L^q` membership on the `n`-th moment class.
 No nontrivial-ring, nonzero-polynomial, or positive-degree hypothesis is needed. -/
