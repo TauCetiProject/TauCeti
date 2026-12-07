@@ -49,11 +49,11 @@ the torsion itself and with no sign
 (`TauCeti.componentwiseParityTorsion_gradedMatrixComplex_transpose`,
 `TauCeti.gradedMatrixTorsionClass_transpose`): the complex of the transpose is the dual complex.
 
-The order, rescaling, orientation and relabelling invariances, but not the laws for `e ↦ e + 1`
-and the transpose, also hold for the componentwise sign-refined torsion
-(`HomologicalComplex.componentwiseSignRefinedParityTorsion`), which in each field component of `Q`
-multiplies the torsion by `(-1) ^ (r₀ r₁)` for the ranks `r₀` and `r₁` of the two differentials
-there. Its class `TauCeti.gradedMatrixSignRefinedTorsionClass e D f m'` does not depend on the
+The order, rescaling, orientation and relabelling invariances also hold for the componentwise
+sign-refined torsion (`HomologicalComplex.componentwiseSignRefinedParityTorsion`), which in each
+field component of `Q` multiplies the torsion by `(-1) ^ (r₀ r₁)` for the ranks `r₀` and `r₁` of
+the two differentials there; the laws for `e ↦ e + 1` and the transpose are not proved here for it.
+Its class `TauCeti.gradedMatrixSignRefinedTorsionClass e D f m'` does not depend on the
 order of the generators (`TauCeti.gradedMatrixSignRefinedTorsionClass_eq_mk`), and does not change
 when the generators are rescaled by units with trivial classes
 (`TauCeti.gradedMatrixSignRefinedTorsionClass_eq_of_apply_eq_mul_mul`), when orientations are
