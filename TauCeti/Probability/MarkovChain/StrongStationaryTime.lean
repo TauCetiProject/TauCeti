@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.MarkovChain.Filtered.Basic
 public import TauCeti.Probability.MarkovChain.Separation
+import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.Kernel.Invariance
 import TauCeti.Probability.MarkovChain.Filtered.Path
@@ -31,9 +32,9 @@ stationary times, such as the time at which every coordinate of a walk on the hy
 refreshed, turn this into explicit mixing bounds.
 
 The chain is given by `TauCeti.Probability.IsMarkovChain ℱ X κ μ`, relative to the same
-filtration `ℱ` for which `τ` is a stopping time. No countability or topology is needed on the
-state space for the identity at times `τ ≤ t` or the total variation bound; the separation bound
-uses measurable singletons.
+filtration `ℱ` for which `τ` is a stopping time. No countability, topology or measurable
+singletons are needed on the state space for the identity at times `τ ≤ t`, the separation bound
+or the total variation bound.
 
 ## Main declarations
 
@@ -42,6 +43,8 @@ uses measurable singletons.
   space it suffices to test single states.
 * `TauCeti.Probability.IsStrongStationaryTime.measure_setOf_le_inter_preimage`: for a Markov
   chain and an invariant `π`, `P(τ ≤ t, X t ∈ B) = P(τ ≤ t) · π B`.
+* `TauCeti.Probability.IsStrongStationaryTime.smul_le_map`: for a Markov chain and an invariant
+  `π`, the law of `X t` dominates `P(τ ≤ t) • π`.
 * `TauCeti.Probability.IsStrongStationaryTime.sepDist_le`: for a chain started at `x` and an
   invariant `π` charging every state, `s_x(t) ≤ P(τ > t)`.
 * `TauCeti.Probability.IsStrongStationaryTime.tvDist_pow_apply_div_two_le`: for a chain started
@@ -63,14 +66,6 @@ namespace TauCeti.Probability
 
 variable {Ω S : Type*} {mΩ : MeasurableSpace Ω} [MeasurableSpace S]
   {ℱ : Filtration ℕ mΩ} {X : ℕ → Ω → S} {π : Measure S} {τ : Ω → WithTop ℕ} {μ : Measure Ω}
-
-/-- The restricted law of `Y` on a measurable event `E` is `c • π` exactly when
-`μ (E ∩ Y⁻¹ B) = c · π B` for every measurable `B`. -/
-private theorem map_restrict_eq_smul_iff {E : Set Ω} {Y : Ω → S} {c : ENNReal}
-    (hE : MeasurableSet E) (hY : Measurable Y) :
-    (μ.restrict E).map Y = c • π ↔ ∀ B, MeasurableSet B → μ (E ∩ Y ⁻¹' B) = c * π B := by
-  refine Measure.ext_iff.trans (forall₂_congr fun B hB ↦ ?_)
-  rw [Measure.map_apply hY hB, Measure.restrict_apply' hE, inter_comm, smul_apply, smul_eq_mul]
 
 /-- A *strong stationary time* of the process `X` for the measure `π`, relative to the filtration
 `ℱ` and the sample measure `μ`: a stopping time `τ` of `ℱ`, possibly infinite, such that at every
@@ -98,7 +93,8 @@ theorem isStrongStationaryTime_iff_measure_inter_singleton [Countable S]
     Measure.ext_of_singleton fun y ↦ by
       rw [Measure.map_apply (hX t) (measurableSet_singleton y), Measure.restrict_apply'
         hE, inter_comm, smul_apply, smul_eq_mul, h t y]
-  exact (map_restrict_eq_smul_iff hE (hX t)).mp hmeas B hB
+  rw [inter_comm]
+  exact (map_restrict_eq_smul_iff (hX t)).mp hmeas B hB
 
 namespace IsStrongStationaryTime
 
@@ -108,8 +104,9 @@ variable {κ : Kernel S S} [IsMarkovKernel κ]
 theorem map_restrict_eq_smul (h : IsStrongStationaryTime ℱ X π τ μ) {t : ℕ}
     (hX : Measurable (X t)) :
     (μ.restrict {ω | τ ω = t}).map (X t) = μ {ω | τ ω = t} • π :=
-  (map_restrict_eq_smul_iff (ℱ.le t _ (h.isStoppingTime.measurableSet_eq_natCast t)) hX).mpr
-    fun _ ↦ h.measure_inter_preimage t
+  (map_restrict_eq_smul_iff hX).mpr fun _ hB ↦ by
+    rw [inter_comm]
+    exact h.measure_inter_preimage t hB
 
 /-- For a Markov chain and an invariant measure `π`, the restricted law of the state `X t` on the
 event `{τ ≤ t}` that the strong stationary time has occurred is `μ (τ ≤ t) • π`. -/
@@ -147,9 +144,18 @@ defining a strong stationary time persists after it occurs:
 theorem measure_setOf_le_inter_preimage (h : IsStrongStationaryTime ℱ X π τ μ)
     (hX : IsMarkovChain ℱ X κ μ) (hπ : κ.Invariant π) (t : ℕ) {B : Set S}
     (hB : MeasurableSet B) :
-    μ ({ω | τ ω ≤ t} ∩ X t ⁻¹' B) = μ {ω | τ ω ≤ t} * π B :=
-  (map_restrict_eq_smul_iff (ℱ.le t _ (h.isStoppingTime.measurableSet_le_natCast t))
-    hX.adapted.measurable).mp (h.map_restrict_setOf_le_eq_smul hX hπ t) B hB
+    μ ({ω | τ ω ≤ t} ∩ X t ⁻¹' B) = μ {ω | τ ω ≤ t} * π B := by
+  rw [inter_comm]
+  exact (map_restrict_eq_smul_iff hX.adapted.measurable).mp
+    (h.map_restrict_setOf_le_eq_smul hX hπ t) B hB
+
+/-- For a Markov chain and an invariant measure `π`, the law of the state `X t` dominates
+`μ (τ ≤ t) • π`. -/
+theorem smul_le_map (h : IsStrongStationaryTime ℱ X π τ μ) (hX : IsMarkovChain ℱ X κ μ)
+    (hπ : κ.Invariant π) (t : ℕ) :
+    μ {ω | τ ω ≤ t} • π ≤ μ.map (X t) := by
+  rw [← h.map_restrict_setOf_le_eq_smul hX hπ t]
+  exact Measure.map_mono Measure.restrict_le_self hX.adapted.measurable
 
 variable [IsProbabilityMeasure μ] {x : S}
 
@@ -160,28 +166,20 @@ theorem tvDist_pow_apply_div_two_le [IsProbabilityMeasure π]
     (h : IsStrongStationaryTime ℱ X π τ μ) (hX : IsMarkovChain ℱ X κ μ) (hπ : κ.Invariant π)
     (h₀ : ∀ᵐ ω ∂μ, X 0 ω = x) (t : ℕ) :
     tvDist ((κ ^ t) x) π / 2 ≤ μ.real {ω | ↑t < τ ω} := by
-  -- The `t`-step law dominates the restricted law on `{τ ≤ t}`, which is `μ (τ ≤ t) • π`.
+  -- The `t`-step law is the law of `X t`, which dominates `μ (τ ≤ t) • π`.
   refine tvDist_div_two_le_of_smul_le ?_
   rw [h.isStoppingTime.measureReal_setOf_lt_eq_one_sub, sub_sub_cancel, ofReal_measureReal,
-    ← h.map_restrict_setOf_le_eq_smul hX hπ t, ← hX.map_eq_pow_apply h₀ t]
-  exact Measure.map_mono Measure.restrict_le_self hX.adapted.measurable
+    ← hX.map_eq_pow_apply h₀ t]
+  exact h.smul_le_map hX hπ t
 
-variable [MeasurableSingletonClass S]
-
-/-- For a chain started at `x`, the `t`-step law dominates `μ (τ ≤ t) • π` state by state. -/
+/-- For a chain started at `x`, the `t`-step law dominates `μ (τ ≤ t) • π` set by set. -/
 theorem one_sub_measureReal_setOf_lt_mul_le (h : IsStrongStationaryTime ℱ X π τ μ)
     (hX : IsMarkovChain ℱ X κ μ) (hπ : κ.Invariant π) (h₀ : ∀ᵐ ω ∂μ, X 0 ω = x) (t : ℕ)
-    (y : S) :
-    (1 - μ.real {ω | ↑t < τ ω}) * π.real {y} ≤ ((κ ^ t) x).real {y} := by
-  calc (1 - μ.real {ω | ↑t < τ ω}) * π.real {y}
-      = μ.real ({ω | τ ω ≤ t} ∩ X t ⁻¹' {y}) := by
-        rw [h.isStoppingTime.measureReal_setOf_lt_eq_one_sub, sub_sub_cancel]
-        simp only [measureReal_def, ENNReal.toReal_mul,
-          h.measure_setOf_le_inter_preimage hX hπ t (measurableSet_singleton y)]
-    _ ≤ μ.real (X t ⁻¹' {y}) := measureReal_mono inter_subset_right
-    _ = ((κ ^ t) x).real {y} := by
-        rw [← hX.map_eq_pow_apply h₀ t,
-          map_measureReal_apply hX.adapted.measurable (measurableSet_singleton y)]
+    (B : Set S) :
+    (1 - μ.real {ω | ↑t < τ ω}) * π.real B ≤ ((κ ^ t) x).real B := by
+  rw [h.isStoppingTime.measureReal_setOf_lt_eq_one_sub, sub_sub_cancel, measureReal_def,
+    measureReal_def, measureReal_def, ← ENNReal.toReal_mul, ← hX.map_eq_pow_apply h₀ t]
+  exact ENNReal.toReal_mono (measure_ne_top _ _) (h.smul_le_map hX hπ t B)
 
 /-- **Lemma 6.12 of Levin–Peres.** If `X` is a Markov chain with kernel `κ` started at `x`, `π`
 is an invariant measure charging every state and `τ` is a strong stationary time for `π`, then
@@ -203,7 +201,8 @@ theorem sepDist_le (h : IsStrongStationaryTime ℱ X π τ μ) (hX : IsMarkovCha
     exact (ENNReal.mul_eq_left h0 (measure_ne_top _ _)).mp h1
   have : IsProbabilityMeasure π := ⟨hπ1⟩
   exact (Kernel.sepDist_le_iff_forall_one_sub_mul_le fun y ↦
-    (measureReal_ne_zero_iff).mpr (hpos y)).mpr (h.one_sub_measureReal_setOf_lt_mul_le hX hπ h₀ t)
+    (measureReal_ne_zero_iff).mpr (hpos y)).mpr
+      fun y ↦ h.one_sub_measureReal_setOf_lt_mul_le hX hπ h₀ t {y}
 
 end IsStrongStationaryTime
 
