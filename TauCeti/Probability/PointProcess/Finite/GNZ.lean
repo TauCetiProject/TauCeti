@@ -9,6 +9,7 @@ public import TauCeti.Probability.PointProcess.Finite.Papangelou
 public import TauCeti.Probability.PointProcess.Finite.PoissonConfigLaw
 
 import Mathlib.MeasureTheory.Constructions.Pi
+import TauCeti.Data.ENNReal.Factorial
 import TauCeti.Probability.Independence.InfinitePi
 
 /-!
@@ -57,12 +58,6 @@ open TauCeti.Probability
 namespace TauCeti
 
 variable {S : Type*}
-
-/-- The Poisson weight of `n + 1` points times `n + 1` is the Poisson weight of `n` points. -/
-private theorem div_factorial_succ_mul (c : ℝ≥0∞) (n : ℕ) :
-    c / ((n + 1).factorial : ℝ≥0∞) * (n + 1 : ℝ≥0∞) = c / n.factorial := by
-  rw [← ENNReal.mul_div_right_comm, mul_comm c, Nat.factorial_succ, Nat.cast_mul,
-    Nat.cast_add_one, ENNReal.mul_div_mul_left _ _ (by positivity) (by simp)]
 
 section Mecke
 
@@ -117,7 +112,7 @@ theorem lintegral_sum_erase_poissonConfigLaw (μ : Measure S) {W : Set S}
   rw [lintegral_tsum fun n ↦ (hterm n).aemeasurable, tsum_eq_zero_add' CompleteLattice.summable]
   simp only [toConfig_eq_empty, sum_empty, lintegral_zero, mul_zero, zero_add]
   refine tsum_congr fun n ↦ ?_
-  rw [lintegral_pi_sum_erase hg, ← mul_assoc, div_factorial_succ_mul,
+  rw [lintegral_pi_sum_erase hg, ← mul_assoc, ENNReal.div_factorial_succ_mul,
     lintegral_const_mul _ (hg n).lintegral_prod_right']
 
 end Mecke

@@ -219,11 +219,6 @@ theorem measurable_insert_toConfig [DecidableEq S] {β : Type*} [MeasurableSpace
   simp_rw [h]
   exact (hF.comp (measurable_toConfig _)).comp hm
 
-/-- Equality of two entries of a tuple is a measurable predicate on tuples. -/
-private theorem measurable_apply_eq_apply [MeasurableEq S] {n : ℕ} (i j : Fin n) :
-    Measurable fun x : Fin n → S ↦ x j = x i :=
-  measurableSet_setOfPred.1 (measurableSet_eq_fun (measurable_pi_apply j) (measurable_pi_apply i))
-
 /-- A function of a point and the configuration of the entries of a tuple with indices in a
 fixed set `s` is measurable in the tuple. -/
 private theorem measurable_apply_image [DecidableEq S] {g : S → Finset S → ℝ≥0∞}
@@ -254,7 +249,8 @@ private theorem measurable_apply_erase [DecidableEq S] [MeasurableEq S] {g : S �
   have hm (s : Finset (Fin n)) : MeasurableSet {x : Fin n → S | mask x = s} := by
     simp only [mask, Finset.ext_iff, mem_filter, mem_univ, true_and]
     exact measurableSet_setOfPred.2
-      (Measurable.forall fun j ↦ (measurable_apply_eq_apply i j).not.iff measurable_const)
+      (Measurable.forall fun j ↦
+        ((measurable_pi_apply j).eq (measurable_pi_apply i)).not.iff measurable_const)
   have he (x : Fin n → S) : (mask x).image x = (toConfig x).erase (x i) := by
     ext a
     simp only [mask, mem_image, mem_filter, mem_univ, true_and, mem_erase, mem_toConfig]
@@ -284,7 +280,8 @@ theorem measurable_sum_erase_of_measurable_comp_toConfig [DecidableEq S] [Measur
   let first (x : Fin n → S) (i : Fin n) : Prop := ∀ j : Fin n, j < i → x j ≠ x i
   have hm (i : Fin n) : MeasurableSet {x | first x i} :=
     measurableSet_setOfPred.2
-      (Measurable.forall fun j ↦ measurable_const.imp (measurable_apply_eq_apply i j).not)
+      (Measurable.forall fun j ↦
+        measurable_const.imp ((measurable_pi_apply j).eq (measurable_pi_apply i)).not)
   have hsum : Measurable fun x : Fin n → S ↦ ∑ i : Fin n,
       if first x i then g (x i) ((toConfig x).erase (x i)) else 0 :=
     Finset.measurable_sum _ fun i _ ↦
