@@ -81,6 +81,10 @@ arcs are written as in `TauCeti.circleTimesSphereTorusPoint_add_notMem` and
   three-manifolds*, Ann. of Math. **159** (2004),
   [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §2.1 (pointed Heegaard diagrams and
   their regions) and §3.1 (the genus-one diagram of `S¹ × S²`).
+
+The construction, the sequence of results and the lifting arguments follow those of the
+lens-space analogue `TauCeti.LowDimTopology.Heegaard.LensSpace.TorusRegion`, on which this
+comparison is modelled.
 -/
 
 public section
@@ -191,14 +195,13 @@ private theorem continuous_torusMk : Continuous torusMk := by
 /-- Every point of the torus is `([u], [y])` for some `0 ≤ u < 1` and `0 ≤ y < 1`. -/
 private theorem exists_torusMk_eq (x : UnitAddTorus (Fin 2)) :
     ∃ u ∈ Ico (0 : ℝ) 1, ∃ y ∈ Ico (0 : ℝ) 1, torusMk (u, y) = x := by
-  obtain ⟨u, hu⟩ := QuotientAddGroup.mk_surjective (x 0)
-  obtain ⟨y, hy⟩ := QuotientAddGroup.mk_surjective (x 1)
-  refine ⟨Int.fract u, ⟨Int.fract_nonneg u, Int.fract_lt_one u⟩, Int.fract y,
-    ⟨Int.fract_nonneg y, Int.fract_lt_one y⟩, ?_⟩
+  obtain ⟨u, hu, hu'⟩ := AddCircle.eq_coe_Ico (x 0)
+  obtain ⟨y, hy, hy'⟩ := AddCircle.eq_coe_Ico (x 1)
+  refine ⟨u, hu, y, hy, ?_⟩
   ext i
   fin_cases i
-  · simpa [torusMk] using hu
-  · simpa [torusMk] using hy
+  · simpa [torusMk] using hu'
+  · simpa [torusMk] using hy'
 
 /-- The height `x ↦ ε sin (2π x)` of `β`, read on `ℝ`, is continuous. -/
 private theorem continuous_circleTimesSphereHeight_coe (ε : ℝ) :
