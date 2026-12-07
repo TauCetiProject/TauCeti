@@ -71,8 +71,7 @@ theorem primeExpSum_one_left (α : ℝ) : primeExpSum 1 α = 0 := by
 theorem primeExpSum_two_left (α : ℝ) :
     primeExpSum 2 α = Real.log 2 * expTwoPiI (2 * α) := by
   rw [primeExpSum_succ]
-  simp [ArithmeticFunction.vonMangoldt_apply_prime Nat.prime_two]
-  norm_num
+  norm_num [ArithmeticFunction.vonMangoldt_apply_prime Nat.prime_two]
 
 /-- At `α = 0`, `S(0) = ψ(N)`. -/
 @[simp]
@@ -112,8 +111,10 @@ theorem norm_primeExpSum_le_psi (N : ℕ) (α : ℝ) : ‖primeExpSum N α‖ �
 `∫₀¹ |S(α)|² dα = ∑_{n=1}^N Λ(n)²`. -/
 theorem integral_norm_sq_primeExpSum (N : ℕ) :
     ∫ α in (0 : ℝ)..1, ‖primeExpSum N α‖ ^ 2 = ∑ n ∈ Icc 1 N, Λ n ^ 2 := by
-  simp_rw [primeExpSum_def, integral_norm_sum_mul_expTwoPiI_sq, norm_real, Real.norm_eq_abs,
-    sq_abs]
+  have h := integral_norm_sum_mul_expTwoPiI_sq ((Icc 1 N).map Nat.castEmbedding)
+    fun m ↦ (Λ m.toNat : ℂ)
+  simp only [sum_map, Nat.castEmbedding_apply, Int.toNat_natCast, Int.cast_natCast] at h
+  simp_rw [primeExpSum_def, h, norm_real, Real.norm_eq_abs, sq_abs]
 
 /-- The mean square of `S` over `ℝ / ℤ` is at most `(log 4) N log N`, by Parseval's identity,
 `Λ(n) ≤ log N` for `n ≤ N` and Chebyshev's bound `ψ(N) ≤ N log 4`. -/
