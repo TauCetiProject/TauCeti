@@ -167,10 +167,11 @@ of its target exceeds that of its source by one, the image of the differential f
 degree `j` of its target has at most one more dimension than that of its source. -/
 theorem finrank_range_d_le_finrank_range_d_add_one {k : Type*} [DivisionRing k] {ι : Type*}
     {c : ComplexShape ι} {C D : HomologicalComplex (ModuleCat k) c} (f : C ⟶ D) {i j : ι}
-    [Module.Finite k (C.X i)] [Module.Finite k (D.X i)] (hi : Function.Injective (f.f i).hom)
-    (hX : finrank k (D.X i) = finrank k (C.X i) + 1) :
+    (hi : Function.Injective (f.f i).hom) (hX : finrank k (D.X i) = finrank k (C.X i) + 1) :
     finrank k (LinearMap.range (D.d i j).hom) ≤
       finrank k (LinearMap.range (C.d i j).hom) + 1 := by
+  have : Module.Finite k (D.X i) := Module.finite_of_finrank_pos (by omega)
+  have : Module.Finite k (C.X i) := Module.Finite.of_injective _ hi
   have hker : (LinearMap.ker (C.d i j).hom).map (f.f i).hom ≤ LinearMap.ker (D.d i j).hom := by
     rintro _ ⟨x, hx, rfl⟩
     simp only [SetLike.mem_coe, LinearMap.mem_ker] at hx ⊢

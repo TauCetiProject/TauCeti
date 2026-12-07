@@ -163,20 +163,19 @@ theorem finrank_orderedSimplicialChainComplex_X [StrongRankCondition 𝕜] [Fini
     Nat.card_eq_fintype_card]
   exact finrank_finsupp_self 𝕜
 
+/-- The Betti numbers vanish in every degree `p` such that every face has at most `p`
+vertices. -/
+theorem betti_eq_zero_of_forall_card_le [Nontrivial 𝕜] (K : AbstractSimplicialComplex ι) {p : ℕ}
+    (h : ∀ σ ∈ K, σ.card ≤ p) : K.betti 𝕜 p = 0 := by
+  have hC : (TauCeti.orderedSimplicialChainComplex K 𝕜).ExactAt p :=
+    .of_isZero (TauCeti.isZero_orderedSimplicialChainComplex_X 𝕜 h)
+  have := ModuleCat.subsingleton_of_isZero hC.isZero_homology
+  rw [betti_def]
+  exact finrank_zero_of_subsingleton
+
 end Ring
 
 variable (𝕜 : Type v) [DivisionRing 𝕜]
-
-/-- The Betti numbers vanish in every degree `p` such that every face has at most `p`
-vertices. -/
-theorem betti_eq_zero_of_forall_card_le (K : AbstractSimplicialComplex ι) {p : ℕ}
-    (h : ∀ σ ∈ K, σ.card ≤ p) : K.betti 𝕜 p = 0 := by
-  have hX := TauCeti.isZero_orderedSimplicialChainComplex_X 𝕜 h
-  have : Subsingleton ((TauCeti.orderedSimplicialChainComplex K 𝕜).X p) :=
-    ModuleCat.subsingleton_of_isZero hX
-  exact Nat.eq_zero_of_le_zero <|
-    (HomologicalComplex.finrank_homology_le_finrank_X _ p).trans
-      (finrank_eq_zero_of_subsingleton _ _).le
 
 /-- **The Euler–Poincaré formula.** For a complex on a finite vertex type whose faces have at most
 `N` vertices, the Euler characteristic is the alternating sum `∑_{p < N} (-1) ^ p β_p` of the
@@ -193,7 +192,7 @@ theorem eulerChar_eq_sum_betti [Finite ι] (K : AbstractSimplicialComplex ι) {N
   have hXN : finrank 𝕜 (C.X N) = 0 := by
     have : Subsingleton (C.X N) :=
       ModuleCat.subsingleton_of_isZero (TauCeti.isZero_orderedSimplicialChainComplex_X 𝕜 hN)
-    exact finrank_eq_zero_of_subsingleton _ _
+    exact finrank_zero_of_subsingleton
   rw [Finset.sum_range_succ, Finset.sum_range_succ _ N, hXN,
     show finrank 𝕜 (C.homology N) = 0 from betti_eq_zero_of_forall_card_le 𝕜 K hN] at h
   simp only [Nat.cast_zero, mul_zero, add_zero] at h
