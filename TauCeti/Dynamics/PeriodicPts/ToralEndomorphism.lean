@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.PeriodicPts.Lemmas
 public import TauCeti.Dynamics.Ergodic.ToralEndomorphism
+import TauCeti.Algebra.AddCircle
 import TauCeti.Dynamics.PeriodicPts.Finite
 
 /-!
@@ -120,6 +121,7 @@ theorem isOfFinAddOrder_of_mem_periodicPts_toralEndomorphism {A : Matrix ι ι �
   exact addOrderOf_pos_iff.1 <| Nat.pos_of_dvd_of_pos
     (addOrderOf_dvd_natAbs_det_of_isPeriodicPt_toralEndomorphism hxn) (Int.natAbs_pos.2 (hA n hn))
 
+open AddSubgroup in
 /-- If `det A = ±1`, every point of finite order of the torus is a periodic point of the toral
 endomorphism of `A`. -/
 theorem mem_periodicPts_toralEndomorphism_of_isOfFinAddOrder {A : Matrix ι ι ℤ}
@@ -128,14 +130,15 @@ theorem mem_periodicPts_toralEndomorphism_of_isOfFinAddOrder {A : Matrix ι ι �
   -- The points killed by `N`, the order of `x`, form a finite set mapped into itself by the
   -- toral endomorphism, which is injective; so it permutes them and `x` is periodic.
   set N := addOrderOf x
-  have hT : {y : UnitAddTorus ι | N • y = 0}.Finite := (Set.Finite.pi' fun _ ↦
-    AddCircle.finite_torsion 1 (addOrderOf_pos_iff.2 hx)).subset fun y hy i ↦ by
-      simpa only [Set.mem_ofPred_eq, Pi.smul_apply, Pi.zero_apply] using
-        congr_fun (Set.mem_ofPred_eq.mp hy) i
-  have hmaps : Set.MapsTo (toralEndomorphism A) {y | N • y = 0} {y | N • y = 0} :=
-    fun y (hy : N • y = 0) ↦ by rw [Set.mem_ofPred_eq, ← map_nsmul, hy, map_zero]
+  have hT : ((UnitAddTorus ι)[(N : ℤ)] : Set (UnitAddTorus ι)).Finite :=
+    have := AddCircle.finite_torsionBy_pi (fun _ : ι ↦ (1 : ℝ))
+      (smul_right_injective ℝ (addOrderOf_pos_iff.2 hx).ne')
+    Set.toFinite _
+  have hmaps : Set.MapsTo (toralEndomorphism A) ((UnitAddTorus ι)[(N : ℤ)])
+      ((UnitAddTorus ι)[(N : ℤ)]) := fun y hy ↦ by
+    rw [SetLike.mem_coe, torsionBy.nsmul_iff, ← map_nsmul, torsionBy.nsmul_iff.1 hy, map_zero]
   exact hmaps.mem_periodicPts hT (toralEndomorphism_injective hA).injOn
-    (addOrderOf_nsmul_eq_zero x)
+    (torsionBy.nsmul_iff.2 (addOrderOf_nsmul_eq_zero x))
 
 /-- **Periodic points of a toral automorphism.** For an integer matrix `A` with `det A = ±1` such
 that `det (1 - A ^ n) ≠ 0` for every `n > 0`, that is, none of whose eigenvalues is a root of
