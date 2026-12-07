@@ -25,6 +25,7 @@ arrays: `truncOne x` is `x` on `[-1, 1]` and `0` outside.
 * `Real.abs_truncOne_le_one`, `Real.abs_truncOne_le_abs`: the truncation is bounded by `1` and
   by `|x|`.
 * `Real.measurable_truncOne`: the truncation is measurable.
+* `Real.continuousAt_truncOne`: it is continuous away from `|x| = 1`.
 * `AEMeasurable.memLp_truncOne_comp`: the truncation of an almost everywhere measurable variable is
   in every `Lp` space of a finite measure, so it has a mean and a variance.
 
@@ -38,8 +39,8 @@ public section
 
 noncomputable section
 
-open MeasureTheory Set
-open scoped ENNReal
+open MeasureTheory Set Filter
+open scoped Topology ENNReal
 
 namespace Real
 
@@ -77,6 +78,17 @@ theorem abs_truncOne_le_abs (x : ℝ) : |truncOne x| ≤ |x| := by
 @[fun_prop]
 theorem measurable_truncOne : Measurable truncOne :=
   measurable_id.indicator measurableSet_Icc
+
+/-- The truncation is continuous away from the boundary `|x| = 1`. -/
+@[fun_prop]
+theorem continuousAt_truncOne {x : ℝ} (hx : |x| ≠ 1) : ContinuousAt truncOne x := by
+  rcases hx.lt_or_gt with hx | hx
+  · apply continuousAt_id.congr_of_eventuallyEq
+    filter_upwards [continuous_abs.continuousAt.eventually (gt_mem_nhds hx)] with y hy
+    exact truncOne_of_abs_le_one hy.le
+  · apply (continuousAt_const (y := (0 : ℝ))).congr_of_eventuallyEq
+    filter_upwards [continuous_abs.continuousAt.eventually (lt_mem_nhds hx)] with y hy
+    exact truncOne_of_one_lt_abs hy
 
 end Real
 

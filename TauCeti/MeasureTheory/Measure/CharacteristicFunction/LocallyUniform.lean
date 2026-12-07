@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.Analysis.Bochner.CharFun.Basic
-import TauCeti.Topology.Circle.Metric
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Continuity
 
 /-!
 # Locally uniform convergence of characteristic functions
@@ -45,46 +45,6 @@ namespace TauCeti
 
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
   [OpensMeasurableSpace E]
-
-/-- **Modulus of continuity of a characteristic function.** For a measure `μ`, a radius
-`R ≥ 0` and frequencies `s`, `t`,
-`‖charFun μ s - charFun μ t‖ ≤ R * ‖s - t‖ * μ.real univ + 2 * μ.real {x | R < ‖x‖}`: on the
-ball of radius `R` the integrands differ by at most `R * ‖s - t‖`, and outside it by at most `2`.
-For a measure that is not finite both characteristic functions are `0`. -/
-theorem _root_.MeasureTheory.Measure.norm_charFun_sub_charFun_le (μ : Measure E) {R : ℝ}
-    (hR : 0 ≤ R) (s t : E) :
-    ‖charFun μ s - charFun μ t‖ ≤
-      R * ‖s - t‖ * μ.real univ + 2 * μ.real {x | R < ‖x‖} := by
-  by_cases hμ : ¬ IsFiniteMeasure μ
-  · rw [charFun_of_not_isFiniteMeasure hμ]
-    simp only [Pi.zero_apply, sub_self, norm_zero]
-    positivity
-  rw [not_not] at hμ
-  have hA : MeasurableSet {x : E | R < ‖x‖} :=
-    measurableSet_lt measurable_const continuous_norm.measurable
-  have hbound : ∀ x : E, ‖cexp (⟪x, s⟫ * I) - cexp (⟪x, t⟫ * I)‖ ≤
-      R * ‖s - t‖ + {x : E | R < ‖x‖}.indicator (fun _ ↦ (2 : ℝ)) x := by
-    intro x
-    by_cases hx : R < ‖x‖
-    · rw [indicator_of_mem hx]
-      refine (norm_sub_le _ _).trans ?_
-      rw [norm_exp_ofReal_mul_I, norm_exp_ofReal_mul_I]
-      nlinarith [norm_nonneg (s - t)]
-    · rw [indicator_of_notMem hx, add_zero]
-      -- `Circle.exp` is `1`-Lipschitz, and `|⟪x, s⟫ - ⟪x, t⟫| = |⟪x, s - t⟫| ≤ R ‖s - t‖`.
-      have h := lipschitzWith_one_circleExp.dist_le_mul ⟪x, s⟫ ⟪x, t⟫
-      rw [Circle.dist_eq_norm_coe_sub, Circle.coe_exp, Circle.coe_exp, NNReal.coe_one, one_mul,
-        Real.dist_eq, ← inner_sub_right] at h
-      exact h.trans ((abs_real_inner_le_norm x (s - t)).trans
-        (mul_le_mul_of_nonneg_right (not_lt.1 hx) (norm_nonneg _)))
-  rw [charFun_apply, charFun_apply, ← integral_sub (integrable_exp_inner_mul_I s)
-    (integrable_exp_inner_mul_I t)]
-  refine (norm_integral_le_integral_norm _).trans ?_
-  refine (integral_mono_of_nonneg (ae_of_all _ fun _ ↦ norm_nonneg _)
-    ((integrable_const _).add ((integrable_const _).indicator hA)) (ae_of_all _ hbound)).trans_eq ?_
-  rw [integral_add' (integrable_const _) ((integrable_const _).indicator hA), integral_const,
-    integral_indicator_const _ hA, smul_eq_mul, smul_eq_mul]
-  ring
 
 /-- **Locally uniform convergence of characteristic functions.** If probability measures `μ i`
 on a real inner product space converge weakly to `μ₀` along a filter `l`, their characteristic

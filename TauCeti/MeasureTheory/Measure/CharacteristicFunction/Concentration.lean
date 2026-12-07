@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
-import Mathlib.Analysis.InnerProductSpace.PiL2
+import Mathlib.Analysis.InnerProductSpace.Completion
+import Mathlib.Topology.Algebra.SeparationQuotient.FiniteDimensional
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.IntegralCharFun
 import TauCeti.Analysis.Bochner.CharFun.Basic
-import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Continuity
 
 /-!
 # Uniformly concentrated families of laws and their characteristic functions
@@ -28,8 +29,8 @@ For the converse along a direction `u`, Mathlib's tail bound
 `MeasureTheory.measureReal_abs_inner_gt_le_integral_charFun`,
 `ν {|⟪u, x⟫| > ε} ≤ (ε / 2) ‖∫_{-2/ε}^{2/ε} (1 - φ(s u)) ds‖`, is applied to every `ν a i`, and the
 integrals of `sup_i ‖1 - φ_{a i}(s u)‖` tend to `0` by dominated convergence. In finite dimension,
-`‖x‖ > ε` forces a coordinate of `x` in an orthonormal basis of `d` vectors to exceed
-`ε / (d + 1)` in absolute value, and a finite union bound combines the directions.
+`‖x‖ > ε` forces a coordinate in an orthonormal basis of the separation quotient with `d`
+vectors to exceed `ε / (√d + 1)` in absolute value. A finite union bound combines the directions.
 
 ## Main results
 
@@ -141,40 +142,43 @@ theorem tendsto_iSup_measure_abs_inner_gt_of_tendsto_iSup_norm_one_sub_charFun {
 inner product space satisfy `sup_i ‖1 - φ_{a i}(t)‖ → 0` along a countably generated filter for
 every `t`, then `sup_i ν a i {‖x‖ > ε} → 0` for every `ε > 0`. -/
 theorem tendsto_iSup_measure_norm_gt_of_tendsto_iSup_norm_one_sub_charFun {E : Type*}
-    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
     [OpensMeasurableSpace E] {ν : ∀ a, ι a → Measure E} [∀ a i, IsProbabilityMeasure (ν a i)]
     [l.IsCountablyGenerated]
     (h : ∀ t, Tendsto (fun a ↦ ⨆ i, ‖1 - charFun (ν a i) t‖) l (𝓝 0)) {ε : ℝ} (hε : 0 < ε) :
     Tendsto (fun a ↦ ⨆ i, ν a i {x | ε < ‖x‖}) l (𝓝 0) := by
-  set d := Module.finrank ℝ E
-  set b := stdOrthonormalBasis ℝ E
-  set δ := ε / (d + 1) with hδ
+  set d := Module.finrank ℝ (SeparationQuotient E)
+  set b := stdOrthonormalBasis ℝ (SeparationQuotient E)
+  let u : Fin d → E := fun k ↦ Quotient.out (b k)
+  have hu k : SeparationQuotient.mk (u k) = b k := Quotient.out_eq _
+  set δ := ε / (Real.sqrt d + 1) with hδ
   have hδ0 : 0 < δ := by positivity
-  -- if every coordinate `⟪b k, x⟫` is at most `δ` in absolute value, then `‖x‖ ≤ d δ < ε`
-  have hsub : {x : E | ε < ‖x‖} ⊆ ⋃ k, {x | δ < |⟪b k, x⟫|} := by
+  -- bound the norm in the separation quotient by the supremum of its coordinates
+  have hsub : {x : E | ε < ‖x‖} ⊆ ⋃ k, {x | δ < |⟪u k, x⟫|} := by
     intro x hx
     by_contra hc
     simp only [mem_iUnion, mem_ofPred_eq, not_exists, not_lt] at hc
-    have hle : ‖x‖ ≤ d * δ :=
-      calc ‖x‖ = ‖∑ k, ⟪b k, x⟫ • b k‖ := by rw [b.sum_repr']
-        _ ≤ ∑ k, ‖⟪b k, x⟫ • b k‖ := norm_sum_le _ _
-        _ = ∑ k, |⟪b k, x⟫| := by simp [norm_smul, b.orthonormal.1]
-        _ ≤ ∑ _k : Fin d, δ := Finset.sum_le_sum fun k _ ↦ hc k
-        _ = d * δ := by simp
-    have hlt : d * δ < ε := by
+    have hle : ‖x‖ ≤ Real.sqrt d * δ := by
+      calc ‖x‖ = ‖SeparationQuotient.mk x‖ := (SeparationQuotient.norm_mk x).symm
+        _ ≤ Real.sqrt d * ⨆ k, ‖⟪b k, SeparationQuotient.mk x⟫‖ := by
+          simpa using b.norm_le_card_mul_iSup_norm_inner (SeparationQuotient.mk x)
+        _ ≤ Real.sqrt d * δ := by
+          gcongr
+          exact Real.iSup_le (fun k ↦ by simpa [← hu k, Real.norm_eq_abs] using hc k) hδ0.le
+    have hlt : Real.sqrt d * δ < ε := by
       rw [hδ, mul_div_assoc', div_lt_iff₀ (by positivity)]
       linarith
     exact (lt_irrefl ε) (hx.trans_le (hle.trans hlt.le))
   -- the coordinate tails tend to `0` uniformly in `i`, and so does their finite sum
   have hsum := tendsto_finsetSum Finset.univ fun k _ ↦
-    tendsto_iSup_measure_abs_inner_gt_of_tendsto_iSup_norm_one_sub_charFun (u := b k)
-      (fun s ↦ h (s • b k)) hδ0
+    tendsto_iSup_measure_abs_inner_gt_of_tendsto_iSup_norm_one_sub_charFun (u := u k)
+      (fun s ↦ h (s • u k)) hδ0
   simp only [Finset.sum_const_zero] at hsum
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsum (fun _ ↦ bot_le)
     fun a ↦ iSup_le fun i ↦ ?_
-  calc ν a i {x | ε < ‖x‖} ≤ ν a i (⋃ k, {x | δ < |⟪b k, x⟫|}) := measure_mono hsub
-    _ ≤ ∑ k, ν a i {x | δ < |⟪b k, x⟫|} := measure_iUnion_fintype_le _ _
-    _ ≤ ∑ k, ⨆ j, ν a j {x | δ < |⟪b k, x⟫|} :=
-      Finset.sum_le_sum fun k _ ↦ le_iSup (fun j ↦ ν a j {x | δ < |⟪b k, x⟫|}) i
+  calc ν a i {x | ε < ‖x‖} ≤ ν a i (⋃ k, {x | δ < |⟪u k, x⟫|}) := measure_mono hsub
+    _ ≤ ∑ k, ν a i {x | δ < |⟪u k, x⟫|} := measure_iUnion_fintype_le _ _
+    _ ≤ ∑ k, ⨆ j, ν a j {x | δ < |⟪u k, x⟫|} :=
+      Finset.sum_le_sum fun k _ ↦ le_iSup (fun j ↦ ν a j {x | δ < |⟪u k, x⟫|}) i
 
 end TauCeti

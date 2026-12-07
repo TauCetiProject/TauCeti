@@ -101,6 +101,14 @@ theorem continuous_levyIntegrand_left (x : ℝ) : Continuous fun t : ℝ ↦ lev
   simp only [levyIntegrand_def]
   fun_prop
 
+/-- The Lévy–Khintchine integrand is continuous in the jump size away from `|x| = 1`. -/
+@[fun_prop]
+theorem continuousAt_levyIntegrand_right (t : ℝ) {x : ℝ} (hx : |x| ≠ 1) :
+    ContinuousAt (levyIntegrand t) x := by
+  rw [funext (levyIntegrand_def t)]
+  have := Real.continuousAt_truncOne hx
+  fun_prop
+
 /-- **Quadratic bound for the Lévy–Khintchine integrand**:
 `‖e^{itx} - 1 - i t x 1_{|x| ≤ 1}‖ ≤ (t² / 2 + 2) min 1 x²`. -/
 theorem norm_levyIntegrand_le (t x : ℝ) :
