@@ -679,10 +679,11 @@ private theorem norm_chartReading_sum_sub_smul_sum_sub_le {ι : Type*} [Fintype 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- **The patched weakly parametric resolvent parametrix.** Let `φᵢ`, `ψ₁ᵢ` and `θᵢ` be cutoffs
 in finitely many charts `eᵢ`, and `pᵢ` symbols of order `d` parameter-elliptic on open sets `Rᵢ` of
-reciprocal parameters. For `r` in every `Rᵢ`, the operator `G(r)` sends a smooth function `u` on
-`M` to the sum over `i` of the pullbacks through `θᵢ` of `ψ₁ᵢ · Op(Bₙ,ᵢ(r)) (φᵢ · (u ∘ eᵢ⁻¹))`,
-where `Bₙ,ᵢ(r)` is the truncated right parametrix of `1 - r pᵢ`
-(`TauCeti.WeakParameterSymbol.rightNormalizedResolventParametrix`). For the cutoffs and symbols of
+reciprocal parameters. For `r` in every `Rᵢ`, the complex-linear operator `G(r)` sends a smooth
+function `u` on `M` to the sum over `i` of the pullbacks through `θᵢ` of
+`ψ₁ᵢ · Op(Bₙ,ᵢ(r)) (φᵢ · (u ∘ eᵢ⁻¹))`, where `Bₙ,ᵢ(r)` is the truncated right parametrix of
+`1 - r pᵢ` (`TauCeti.WeakParameterSymbol.rightNormalizedResolventParametrix`). For the cutoffs and
+symbols of
 `TauCeti.exists_isParameterElliptic_patchedRightNormalizedResolventParametrix_sub_smul_sub_le` it
 is a right parametrix of `1 - r P`. -/
 def patchedRightNormalizedResolventParametrix {ι : Type*} [Fintype ι]
@@ -690,14 +691,34 @@ def patchedRightNormalizedResolventParametrix {ι : Type*} [Fintype ι]
     (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     (φ ψ₁ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) {R : ι → Opens ℂ}
     {p : ι → Symbol n ℂ ℂ d} (hp : ∀ i, (p i).IsParameterElliptic (R i)) (N : ℕ) (r : ℂ)
-    (hr : ∀ i, r ∈ R i) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
-    C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ :=
-  ∑ i, (e i).complexCutoffPullback (he i) (θ i) (ContMDiffMap.ofContDiff
+    (hr : ∀ i, r ∈ R i) :
+    C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ where
+  toFun u := ∑ i, (e i).complexCutoffPullback (he i) (θ i) (ContMDiffMap.ofContDiff
     (quantizeSchwartzValue (((WeakParameterSymbol.ofSymbol (Symbol.ofSpatial
       (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ) ((ψ₁ i).contDiff.smul contDiff_const))).comp
         (WeakParameterSymbol.rightNormalizedResolventParametrix (p i) (hp i) N)).toSymbol
           (hr i)).coefficient ((e i).cutoffPushforwardSchwartz (he i) (φ i) u))
     (Symbol.contDiff_quantizeSchwartzValue _ _))
+  map_add' u u' := by
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [← map_add]
+    congr 1
+    ext x
+    rw [ContMDiffMap.coe_add, Pi.add_apply, ContMDiffMap.coe_ofContDiff,
+      ContMDiffMap.coe_ofContDiff, ContMDiffMap.coe_ofContDiff, map_add]
+    apply quantizeSchwartzValue_add_right
+      (Symbol.continuous_coefficient_slice _ x).aestronglyMeasurable
+    exact (Symbol.exists_bound_coefficient_slice _ x).choose_spec.2
+  map_smul' c u := by
+    rw [RingHom.id_apply, Finset.smul_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [← map_smul]
+    congr 1
+    ext x
+    rw [ContMDiffMap.complex_smul_apply, ContMDiffMap.coe_ofContDiff, ContMDiffMap.coe_ofContDiff,
+      ← smul_eq_mul, ← quantizeSchwartzValue_smul_right, map_smul]
 
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- The patched parametrix `G(r) u` is the sum over the charts of the pullbacks through `θᵢ` of
@@ -714,8 +735,8 @@ theorem patchedRightNormalizedResolventParametrix_apply {ι : Type*} [Fintype ι
           (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ) ((ψ₁ i).contDiff.smul contDiff_const))).comp
             (WeakParameterSymbol.rightNormalizedResolventParametrix (p i) (hp i) N)).toSymbol
               (hr i)).coefficient ((e i).cutoffPushforwardSchwartz (he i) (φ i) u))
-        (Symbol.contDiff_quantizeSchwartzValue _ _)) := by
-  rw [patchedRightNormalizedResolventParametrix]
+        (Symbol.contDiff_quantizeSchwartzValue _ _)) :=
+  (rfl)
 
 /-- **The weakly parametric resolvent parametrix of a positive elliptic operator on a compact
 manifold.** Let `P` be a classical pseudodifferential operator of order `d` on `M` whose principal
