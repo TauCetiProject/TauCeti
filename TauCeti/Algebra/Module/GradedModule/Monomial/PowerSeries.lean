@@ -63,7 +63,8 @@ that of its polynomial version degree by degree.
   many monomials is polynomial.
 * `TauCeti.coe_decompose_monomialGrading`: components commute with the coefficient change.
 * `TauCeti.X_smul_mem_completedMonomialGradedPiece`: `U` has degree `-d` when it lowers the degree
-  of every chain `U ^ k x` by `d`.
+  of every chain `U ^ k x` by `d`, and `TauCeti.completedMonomialComponent_sub_X_smul`: it then
+  moves the degree-`a` component to the degree-`(a - d)` component.
 * `TauCeti.completedMonomialComponent_add_apply_eq_apply_completedMonomialComponent`,
   `TauCeti.isHomogeneous_completedMonomialGradedPiece`: a map given by locally finite polynomial
   coefficients that raise the degree by `d` commutes with components and is homogeneous of
@@ -221,6 +222,19 @@ theorem completedMonomialComponent_of_mem_of_ne {a b : ι} {c : σ → R⟦X⟧}
 theorem completedMonomialComponent_eq_self_iff {a : ι} {c : σ → R⟦X⟧} :
     completedMonomialComponent R deg a c = c ↔ c ∈ completedMonomialGradedPiece R deg a :=
   ⟨fun h => h ▸ completedMonomialComponent_mem a c, completedMonomialComponent_of_mem⟩
+
+/-- **`U` shifts the components** when multiplying a chain `U ^ k x` by `U` lowers its degree by
+`d`: the degree-`(a - d)` component of `U • c` is `U` times the degree-`a` component of `c`. -/
+theorem completedMonomialComponent_sub_X_smul [AddGroup ι] {d : ι}
+    (hdeg : ∀ x k, deg x (k + 1) = deg x k - d) (a : ι) (c : σ → R⟦X⟧) :
+    completedMonomialComponent R deg (a - d) ((X : R⟦X⟧) • c) =
+      (X : R⟦X⟧) • completedMonomialComponent R deg a c := by
+  funext x
+  ext (_ | k)
+  · simp
+  · rw [Pi.smul_apply, smul_eq_mul, coeff_succ_X_mul, coeff_completedMonomialComponent_apply,
+      coeff_completedMonomialComponent_apply, Pi.smul_apply, smul_eq_mul, coeff_succ_X_mul, hdeg]
+    simp only [sub_left_inj]
 
 /-- **Components commute with the coefficient change.** The degree-`a` component of a polynomial
 chain for the monomial grading, read in the completion, is the degree-`a` component of the
