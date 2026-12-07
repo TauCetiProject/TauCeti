@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Energy
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
-import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 
 /-!
 # Self-dual energies against the Riemannian measure
@@ -16,12 +15,10 @@ On an oriented Riemannian manifold of dimension `k + k`,
 `TauCeti.Geometry.Manifold.Riemannian.SelfDual.Energy` states its energy identities for integrals
 of top forms `∫_M f vol`. This file restates the Chern–Weil identity
 `∫ |α|² = 2 ∫ |α⁺|² - ∫_M α ∧ α` and its consequences for exact forms against the Riemannian
-volume measure, through `TauCeti.integralTopForm_smul_riemannianVolumeForm`.
+volume measure, through `TauCeti.SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm`.
 
 ## Main results
 
-* `TauCeti.SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm`: the energy
-  `∫_M |α|² vol` of a compactly supported smooth form is its energy against the Riemannian measure.
 * `TauCeti.SmoothForm.integral_inner_self_eq_two_mul_sub`: **Chern–Weil against the Riemannian
   measure**, `∫ |α|² = 2 ∫ |α⁺|² - ∫_M α ∧ α` for a compactly supported smooth `k`-form `α`. For
   the curvature of a connection on a line bundle over a closed four-manifold, `∫_M α ∧ α` is a
@@ -51,24 +48,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 local instance : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
     (IB := I) (n := 1) (F := E) (V := fun x : M ↦ TangentSpace I x)
-
-/-- **The energy against the Riemannian measure.** On an oriented Riemannian manifold, the energy
-`∫_M |φ|² vol` of a compactly supported smooth `k`-form `φ` is the integral of the continuous
-function `|φ|² = ⟨φ, φ⟩` against the Riemannian volume measure. -/
-theorem integralTopForm_inner_self_smul_riemannianVolumeForm {m : ℕ}
-    (o : Manifold.Orientation I M (Fin m)) {φ : SmoothForm I M ℝ k}
-    (hφ : φ ∈ compactlySupportedForms I M k) :
-    integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (φ.val x) (φ.val x) •
-        riemannianVolumeForm o x) =
-      ∫ x, alternatingFormInner (TangentSpace I x) k (φ.val x) (φ.val x) ∂riemannianVolume I M := by
-  -- `contMDiff_alternatingFormInner` needs `C^(∞ + 1)` charts.
-  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  -- The energy density of a compactly supported form is continuous with compact support.
-  exact integralTopForm_smul_riemannianVolumeForm o
-    (φ.isSmoothForm.contMDiff_alternatingFormInner φ.isSmoothForm).continuous
-    (by
-      simpa only [formMetric_inner] using (formMetric I M k).hasCompactSupport_inner
-        (η := φ.val) (.inl ((mem_compactlySupportedForms I).mp hφ)))
 
 /-- **Chern–Weil against the Riemannian measure.** On an oriented Riemannian manifold of dimension
 `k + k`, a compactly supported smooth `k`-form `α` has
