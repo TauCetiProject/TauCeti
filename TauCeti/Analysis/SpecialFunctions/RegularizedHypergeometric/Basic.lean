@@ -97,6 +97,11 @@ with no condition on the lower parameters.
   `Complex.hasSum_regularizedHGFun_zero_singleton_mul` — the Cauchy product series of
   `₀F₁(; a; z) ₀F₁(; b; z)`, absolutely convergent by
   `Complex.summable_norm_regularizedHGFun_zero_singleton_mul`.
+* `Complex.regularizedHGFun_zero_singleton_mul_sub_mul` — at reflected parameters the products
+  combine to a constant, `₀F₁(; b; z) ₀F₁(; 1 − b; z) − z ₀F₁(; b + 1; z) ₀F₁(; 2 − b; z) =
+  Γ(b)⁻¹ Γ(1 − b)⁻¹`, the identity behind the Wronskians of the Bessel functions. It follows
+  B. Braams' `besselWronskianSeries_eq` in `lean-DLMF`
+  (<https://github.com/bjbraams/lean-DLMF>, `DLMF/Bessel/Basic/WeberAndHankel.lean`).
 * `Complex.hasSum_cpow_mul_regularizedHGFun_zero_singleton` — the series
   `∑ⱼ cʲ w ^ (2 j + ν) / (j! Γ(j + ν + 1))` of `w ^ ν ₀F₁(; ν + 1; c w²)`, the common power series
   of the Bessel functions `J_ν` and `I_ν`.
@@ -815,6 +820,34 @@ theorem hasSum_regularizedHGFun_zero_singleton_ofReal_re_mul (a b y : ℝ) :
   have hb : (b : ℂ) + n = ((b + n : ℝ) : ℂ) := by push_cast; ring
   rw [hc, ha, hb, heval, Gamma_ofReal, Gamma_ofReal]
   norm_cast
+
+/-- The products of `₀F₁` at the reflected parameters `b`, `1 − b` combine to a constant:
+`₀F₁(; b; z) ₀F₁(; 1 − b; z) − z ₀F₁(; b + 1; z) ₀F₁(; 2 − b; z) = Γ(b)⁻¹ Γ(1 − b)⁻¹`, for every
+complex `b` and `z`. This is the Wronskian identity behind `𝒲{J_ν, J_{−ν}}` and
+`𝒲{I_ν, I_{−ν}}`. -/
+theorem regularizedHGFun_zero_singleton_mul_sub_mul (b z : ℂ) :
+    regularizedHGFun 0 {b} z * regularizedHGFun 0 {1 - b} z -
+        z * (regularizedHGFun 0 {b + 1} z * regularizedHGFun 0 {2 - b} z) =
+      (Gamma b)⁻¹ * (Gamma (1 - b))⁻¹ := by
+  -- The left side has derivative zero, by the contiguous relation at `b` and at `1 − b`.
+  have hd := hasDerivAt_regularizedHGFun_zero_singleton
+  have e₁ : 1 - b + 1 = 2 - b := by ring
+  have e₂ : 2 - b + 1 = 3 - b := by ring
+  have e₃ : 1 - b + 2 = 3 - b := by ring
+  have e₄ : b + 1 + 1 = b + 2 := by ring
+  have hΦ (w : ℂ) : HasDerivAt (fun x => regularizedHGFun 0 {b} x * regularizedHGFun 0 {1 - b} x -
+      x * (regularizedHGFun 0 {b + 1} x * regularizedHGFun 0 {2 - b} x)) 0 w := by
+    have h := ((hd b w).mul (hd (1 - b) w)).sub
+      ((hasDerivAt_id' w).mul ((hd (b + 1) w).mul (hd (2 - b) w)))
+    have c₁ := regularizedHGFun_zero_singleton_eq_mul_add_mul b w
+    have c₂ := regularizedHGFun_zero_singleton_eq_mul_add_mul (1 - b) w
+    rw [e₁, e₂, e₄] at h
+    rw [e₁, e₃] at c₂
+    simp only [Pi.mul_apply] at h
+    refine h.congr_deriv ?_
+    linear_combination regularizedHGFun 0 {2 - b} w * c₁ + regularizedHGFun 0 {b + 1} w * c₂
+  rw [is_const_of_deriv_eq_zero (fun w => (hΦ w).differentiableAt) (fun w => (hΦ w).deriv) z 0]
+  simp
 
 /-- If `-n` is an upper parameter, the regularized hypergeometric series converges to
 `regularizedHGFun a b z` at every complex `z`. -/
