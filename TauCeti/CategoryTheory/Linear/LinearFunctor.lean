@@ -13,7 +13,8 @@ public import Mathlib.CategoryTheory.Linear.LinearFunctor
 A faithful scalar-linear functor detects scalar linearity of a functor composed with it.
 Together with Mathlib's detection through a full essentially surjective functor on the source,
 this proves invariance under a naturally commuting square of scalar-linear comparisons.
-In particular, scalar-linear equivalences of source and target preserve linearity.
+In particular, scalar-linear equivalences of source and target preserve linearity. The opposite of
+a linear functor is linear (`CategoryTheory.Functor.op_linear`).
 
 ## Identity and composite equivalences
 
@@ -56,6 +57,10 @@ lemma linear_iff_of_comp_iso (F : C ⥤ D) (G : C' ⥤ D') (U : C ⥤ C') (V : D
     let := h
     let := linear_of_iso R e.symm
     exact linear_of_comp_faithful R F V
+
+/-- The opposite of a linear functor is linear for the opposite linear structures. -/
+instance op_linear (F : C ⥤ D) [F.Linear R] : F.op.Linear R where
+  map_smul f r := Quiver.Hom.unop_inj (F.map_smul r f.unop)
 
 /-- **Scalar commutation**: for an `R`-linear category `C`, the image under any functor of a
 morphism `f : X ⟶ Y` commutes with the images of `r • 𝟙`. -/
