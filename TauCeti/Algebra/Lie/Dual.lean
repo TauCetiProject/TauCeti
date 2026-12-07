@@ -199,16 +199,20 @@ theorem exists_eq_smul_of_lieInvariant_of_forall_eq_smul_id
     (hM : ∀ f : M →ₗ⁅K,L⁆ M, ∃ c : K, f = c • LieModuleHom.id)
     {B Ψ : LinearMap.BilinForm K M} (hB : B.Nondegenerate) (hBL : B.lieInvariant L)
     (hΨ : Ψ.lieInvariant L) : ∃ c : K, Ψ = c • B := by
-  let f : M →ₗ⁅K,L⁆ Dual K M :=
-    { toLinearMap := Ψ, map_lie' := fun {x m} ↦ Ψ.map_lie_of_lieInvariant hΨ x m }
+  let f : M →ₗ⁅K,L⁆ Dual K M := _root_.LieModule.maxTrivLinearMapEquivLieModuleHom
+    ⟨Ψ, (LinearMap.BilinForm.lieInvariant_iff Ψ).mp hΨ⟩
   let e := B.lieModuleEquivDual hB hBL
   obtain ⟨c, hc⟩ := hM (e.symm.toLieModuleHom.comp f)
   refine ⟨c, ?_⟩
   ext x y
   have hx : e.symm (f x) = c • x := by
-    simpa using LieModuleHom.congr_fun hc x
+    simpa [LieModuleHom.comp_apply, LieModuleEquiv.coe_toLieModuleHom] using
+      LieModuleHom.congr_fun hc x
   calc
-    Ψ x y = B (e.symm (f x)) y := by simp [e, f]
+    Ψ x y = (f x) y := by
+      change Ψ x y = f.toLinearMap x y
+      rw [_root_.LieModule.toLinearMap_maxTrivLinearMapEquivLieModuleHom]
+    _ = B (e.symm (f x)) y := by simp [e]
     _ = B (c • x) y := congrArg (fun z ↦ B z y) hx
     _ = (c • B) x y := by simp
 
@@ -300,6 +304,26 @@ theorem isIrreducible_dual : _root_.LieModule.IsIrreducible K L (Dual K M) := by
     simpa [Subspace.dual_finrank_eq] using h
   rw [← LieSubmodule.toSubmodule_eq_top]
   exact Submodule.eq_top_of_finrank_eq hrank
+
+/-- A nonzero invariant bilinear form on a finite-dimensional irreducible Lie module is
+nondegenerate, over any field. Schur's lemma applies to the associated morphism into the dual. -/
+theorem _root_.LinearMap.BilinForm.nondegenerate_of_lieInvariant_of_ne_zero
+    {B : LinearMap.BilinForm K M} (hBL : B.lieInvariant L) (hB : B ≠ 0) :
+    B.Nondegenerate := by
+  have _i := isIrreducible_dual (K := K) (L := L) (M := M)
+  let f : M →ₗ⁅K,L⁆ Dual K M := _root_.LieModule.maxTrivLinearMapEquivLieModuleHom
+    ⟨B, (LinearMap.BilinForm.lieInvariant_iff B).mp hBL⟩
+  have hf : f ≠ 0 := by
+    intro hf0
+    apply hB
+    have hcoe := congrArg LieModuleHom.toLinearMap hf0
+    simpa [f, _root_.LieModule.toLinearMap_maxTrivLinearMapEquivLieModuleHom] using hcoe
+  apply LinearMap.BilinForm.Nondegenerate.ofSeparatingLeft
+  intro x hx
+  have hfx : f x = f 0 := by
+    ext y
+    simpa [f, _root_.LieModule.toLinearMap_maxTrivLinearMapEquivLieModuleHom] using hx y
+  exact (bijective_of_ne_zero hf).injective hfx
 
 /-! ### Self-duality -/
 
