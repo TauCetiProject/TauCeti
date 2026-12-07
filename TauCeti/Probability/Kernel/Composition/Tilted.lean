@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
-public import Mathlib.Probability.Kernel.WithDensity
+public import TauCeti.Probability.Kernel.Tilted
 
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import Mathlib.Probability.Kernel.Composition.WithDensity
-import Mathlib.Probability.Kernel.MeasurableIntegral
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
@@ -25,12 +23,9 @@ sufficient statistic gives an exponential family.
 
 ## Main statements
 
-* `ProbabilityTheory.Kernel.measurable_uncurry_ofReal_exp_sub_log_integral`: the density of the
-  fibrewise normalized tilt of a kernel is jointly measurable.
-* `ProbabilityTheory.Kernel.withDensity_exp_sub_log_integral_apply`: on a fibre with an
-  integrable weight, the fibrewise normalized tilt is Mathlib's `(κ s).tilted a`;
-  `ProbabilityTheory.Kernel.withDensity_exp_sub_log_integral_apply_univ`: it has mass one on
-  every fibre with a nonzero normalizer.
+* `MeasureTheory.Measure.ae_pos_integral_exp_tilted_compProd`: the fibre normalizer is positive
+  almost everywhere under the tilted first marginal.
+
 * `MeasureTheory.Measure.tilted_compProd_eq_fst_compProd`: tilting `μ ⊗ₘ κ` by `a t + b s`
   gives its tilted first marginal composed with the fibrewise normalized tilt
   `s ↦ exp (a t - log ∫ exp a ∂κ s) • κ s` of the kernel.
@@ -47,66 +42,20 @@ open scoped ENNReal
 
 variable {α β : Type*} {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
 
-namespace ProbabilityTheory.Kernel
-
-/-- The density `(s, t) ↦ exp (a t - log ∫ exp a ∂κ s)` of the fibrewise normalized tilt of a
-kernel by a measurable potential `a` is jointly measurable. -/
-theorem measurable_uncurry_ofReal_exp_sub_log_integral (κ : Kernel α β) {a : β → ℝ}
-    (ha : Measurable a) :
-    Measurable (Function.uncurry fun s t ↦
-      ENNReal.ofReal (exp (a t - log (∫ t', exp (a t') ∂κ s)))) :=
-  ((ha.comp measurable_snd).sub
-    ((ha.exp.stronglyMeasurable.integral_kernel (κ := κ)).measurable.comp
-      measurable_fst).log).exp.ennreal_ofReal
-
-/-- On a fibre where `exp ∘ a` is integrable, the fibrewise normalized tilt of a kernel by `a` is
-Mathlib's normalized tilt `(κ s).tilted a`. -/
-theorem withDensity_exp_sub_log_integral_apply (κ : Kernel α β) [IsSFiniteKernel κ]
-    {a : β → ℝ} (ha : Measurable a) {s : α} (hint : Integrable (fun t ↦ exp (a t)) (κ s)) :
-    κ.withDensity (fun s t ↦ ENNReal.ofReal (exp (a t - log (∫ t', exp (a t') ∂κ s)))) s =
-      (κ s).tilted a := by
-  rw [Kernel.withDensity_apply _ (κ.measurable_uncurry_ofReal_exp_sub_log_integral ha),
-    Measure.tilted]
-  rcases eq_zero_or_neZero (κ s) with h0 | _
-  · simp [h0]
-  simp_rw [exp_sub, exp_log (integral_exp_pos hint)]
-
-/-- The fibrewise normalized tilt of a kernel has mass one on every fibre with a nonzero
-normalizing integral. -/
-theorem withDensity_exp_sub_log_integral_apply_univ (κ : Kernel α β) [IsSFiniteKernel κ]
-    {a : β → ℝ} (ha : Measurable a) {s : α} (hs : ∫ t, exp (a t) ∂κ s ≠ 0) :
-    κ.withDensity (fun s t ↦ ENNReal.ofReal (exp (a t - log (∫ t', exp (a t') ∂κ s)))) s
-      Set.univ = 1 := by
-  have hint : Integrable (fun t ↦ exp (a t)) (κ s) := by
-    by_contra h
-    exact hs (integral_undef h)
-  have : NeZero (κ s) := ⟨fun h0 ↦ hs (by simp [h0])⟩
-  have := isProbabilityMeasure_tilted hint
-  rw [κ.withDensity_exp_sub_log_integral_apply ha hint, measure_univ]
-
-end ProbabilityTheory.Kernel
-
 namespace MeasureTheory.Measure
 
 /-- On almost every fibre, the normalized tilt by `a` times the fibre mass
 `exp (b s) * ∫ exp a ∂κ s / ∫ exp (a t + b s) ∂(μ ⊗ₘ κ)` is the normalized weight of the tilt of
 `μ ⊗ₘ κ` by `a t + b s`. -/
-private theorem ae_compProd_ofReal_exp_div_eq_mul (μ : Measure α) (κ : Kernel α β) {a : β → ℝ}
-    {b : α → ℝ} (ha : Measurable a) (hb : Measurable b) :
+private theorem ae_compProd_ofReal_exp_div_eq_mul (μ : Measure α) [SFinite μ]
+    (κ : Kernel α β) [IsSFiniteKernel κ] {a : β → ℝ}
+    {b : α → ℝ} (ha : Measurable a) (hb : Measurable b)
+    (hint : Integrable (fun p : α × β ↦ exp (a p.2 + b p.1)) (μ ⊗ₘ κ)) :
     ∀ᵐ p ∂μ ⊗ₘ κ, ENNReal.ofReal (exp (a p.2 + b p.1) / ∫ q, exp (a q.2 + b q.1) ∂μ ⊗ₘ κ) =
       ENNReal.ofReal (exp (a p.2 - log (∫ t, exp (a t) ∂κ p.1))) *
         ENNReal.ofReal (exp (b p.1) * (∫ t, exp (a t) ∂κ p.1) /
           ∫ q, exp (a q.2 + b q.1) ∂μ ⊗ₘ κ) := by
   have hZm := (ha.exp.stronglyMeasurable.integral_kernel (κ := κ)).measurable
-  by_cases hμ : SFinite μ
-  swap
-  · simp [compProd_of_not_sfinite _ _ hμ]
-  by_cases hκ : IsSFiniteKernel κ
-  swap
-  · simp [compProd_of_not_isSFiniteKernel _ _ hκ]
-  by_cases hint : Integrable (fun p : α × β ↦ exp (a p.2 + b p.1)) (μ ⊗ₘ κ)
-  swap
-  · simp [integral_undef hint]
   refine ae_compProd_of_ae_ae (measurableSet_eq_fun
     (((ha.comp measurable_snd).add (hb.comp measurable_fst)).exp.div_const _).ennreal_ofReal
     ((κ.measurable_uncurry_ofReal_exp_sub_log_integral ha).mul
@@ -124,15 +73,11 @@ private theorem ae_compProd_ofReal_exp_div_eq_mul (μ : Measure α) (κ : Kernel
   congr 1
   field_simp
 
-/-- **Exponential tilt of a composition-product.** Tilting `μ ⊗ₘ κ` by the potential
-`(s, t) ↦ a t + b s` gives its tilted first marginal composed with the fibrewise normalized tilt
-`s ↦ exp (a t - log ∫ exp a ∂κ s) • κ s` of the kernel. When `exp (a t + b s)` is not
-`μ ⊗ₘ κ`-integrable, both sides are `0`. -/
-theorem tilted_compProd_eq_fst_compProd (μ : Measure α) (κ : Kernel α β)
+private theorem tilted_compProd_eq_fst_compProd_of_measurable (μ : Measure α) (κ : Kernel α β)
     [IsSFiniteKernel κ] {a : β → ℝ} {b : α → ℝ} (ha : Measurable a) (hb : Measurable b) :
     (μ ⊗ₘ κ).tilted (fun p ↦ a p.2 + b p.1) =
       ((μ ⊗ₘ κ).tilted fun p ↦ a p.2 + b p.1).fst ⊗ₘ
-        κ.withDensity fun s t ↦ ENNReal.ofReal (exp (a t - log (∫ t', exp (a t') ∂κ s))) := by
+        κ.expTilt a := by
   by_cases hμ : SFinite μ
   swap
   · simp [compProd_of_not_sfinite _ _ hμ]
@@ -144,19 +89,63 @@ theorem tilted_compProd_eq_fst_compProd (μ : Measure α) (κ : Kernel α β)
   have hmm : Measurable m :=
     ((hb.exp.mul (ha.exp.stronglyMeasurable.integral_kernel (κ := κ)).measurable).div_const
       I).ennreal_ofReal
-  have : IsSFiniteKernel
-      (κ.withDensity fun s t ↦ ENNReal.ofReal (exp (a t - log (∫ t', exp (a t') ∂κ s)))) :=
-    Kernel.IsSFiniteKernel.withDensity κ fun _ _ ↦ ENNReal.ofReal_ne_top
   -- the tilted measure is the composition-product of `μ.withDensity m` with the fibre tilt
   have hP : (μ ⊗ₘ κ).tilted (fun p ↦ a p.2 + b p.1) = μ.withDensity m ⊗ₘ
-      κ.withDensity fun s t ↦ ENNReal.ofReal (exp (a t - log (∫ t', exp (a t') ∂κ s))) := by
-    rw [withDensity_compProd_withDensity hmm
+      κ.expTilt a := by
+    have : IsSFiniteKernel (κ.withDensity fun s t ↦
+        ENNReal.ofReal (exp (a t - log (∫ t', exp (a t') ∂κ s)))) := by
+      rw [← Kernel.expTilt_def]
+      infer_instance
+    rw [Kernel.expTilt_def, withDensity_compProd_withDensity hmm
       (κ.measurable_uncurry_ofReal_exp_sub_log_integral ha), Measure.tilted]
-    exact withDensity_congr_ae <| (ae_compProd_ofReal_exp_div_eq_mul μ κ ha hb).mono
+    exact withDensity_congr_ae <| (ae_compProd_ofReal_exp_div_eq_mul μ κ ha hb hint).mono
       fun p hp ↦ hp.trans (mul_comm _ _)
-  rw [hP, fst_compProd_of_ae_apply_univ]
+  rw [hP, fst_compProd_of_ae_apply_univ _ (κ.expTilt a)]
   rw [ae_withDensity_iff hmm]
-  refine .of_forall fun s hs ↦ κ.withDensity_exp_sub_log_integral_apply_univ ha fun hZ ↦ hs ?_
+  refine .of_forall fun s hs ↦ κ.expTilt_apply_univ ha fun hZ ↦ hs ?_
   simp [hm, hZ]
+
+/-- The fibre normalizer is positive almost everywhere under the tilted first marginal.
+In particular the exponential weight is integrable and the fibre is nonzero there; outside the
+integrable case the tilted measure vanishes, so the assertion is vacuous. -/
+theorem ae_pos_integral_exp_tilted_compProd (μ : Measure α) (κ : Kernel α β)
+    {a : β → ℝ} (ha : Measurable a) (b : α → ℝ) :
+    ∀ᵐ s ∂((μ ⊗ₘ κ).tilted fun p ↦ a p.2 + b p.1).fst,
+      0 < ∫ t, exp (a t) ∂κ s := by
+  by_cases hμ : SFinite μ
+  swap
+  · simp [compProd_of_not_sfinite _ _ hμ]
+  by_cases hκ : IsSFiniteKernel κ
+  swap
+  · simp [compProd_of_not_isSFiniteKernel _ _ hκ]
+  by_cases hint : Integrable (fun p : α × β ↦ exp (a p.2 + b p.1)) (μ ⊗ₘ κ)
+  swap
+  · simp [tilted_of_not_integrable hint]
+  have hZm := (ha.exp.stronglyMeasurable.integral_kernel (κ := κ)).measurable
+  rw [fst, ae_map_iff measurable_fst.aemeasurable (measurableSet_lt measurable_const hZm)]
+  refine (ae_compProd_of_ae_ae (measurable_fst (measurableSet_lt measurable_const hZm))
+    ?_).filter_mono (tilted_absolutelyContinuous _ _).ae_le
+  filter_upwards [((integrable_compProd_iff hint.aestronglyMeasurable).1 hint).1] with s hs
+  rcases eq_zero_or_neZero (κ s) with h0 | _
+  · simp [h0]
+  have hfib : Integrable (fun t ↦ exp (a t)) (κ s) :=
+    (hs.mul_const (exp (-b s))).congr (.of_forall fun t ↦ by
+      simp only [← exp_add, add_neg_cancel_right])
+  exact .of_forall fun _ ↦ integral_exp_pos hfib
+
+/-- **Exponential tilt of a composition-product.** Tilting `μ ⊗ₘ κ` by the potential
+`(s, t) ↦ a t + b s` gives its tilted first marginal composed with the fibrewise normalized tilt
+`s ↦ exp (a t - log ∫ exp a ∂κ s) • κ s` of the kernel. When `exp (a t + b s)` is not
+`μ ⊗ₘ κ`-integrable, both sides are `0`. -/
+theorem tilted_compProd_eq_fst_compProd (μ : Measure α) (κ : Kernel α β)
+    [IsSFiniteKernel κ] {a : β → ℝ} {b : α → ℝ} (ha : Measurable a) (hb : AEMeasurable b μ) :
+    (μ ⊗ₘ κ).tilted (fun p ↦ a p.2 + b p.1) =
+      ((μ ⊗ₘ κ).tilted fun p ↦ a p.2 + b p.1).fst ⊗ₘ κ.expTilt a := by
+  have hbb := (μ.quasiMeasurePreserving_fst_compProd κ).ae_eq_comp hb.ae_eq_mk
+  have ht : (μ ⊗ₘ κ).tilted (fun p ↦ a p.2 + b p.1) =
+      (μ ⊗ₘ κ).tilted (fun p ↦ a p.2 + hb.mk b p.1) :=
+    tilted_congr (hbb.mono fun p hp ↦ congrArg (fun r ↦ a p.2 + r) hp)
+  rw [ht]
+  exact tilted_compProd_eq_fst_compProd_of_measurable μ κ ha hb.measurable_mk
 
 end MeasureTheory.Measure
