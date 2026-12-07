@@ -100,12 +100,6 @@ private theorem exp_mul_one_sub_tanh_cpow (s q : ℂ) (t : ℝ) :
   have h := exp_mul_one_add_tanh_cpow s q (-t)
   rwa [Real.cosh_neg, Real.tanh_neg, ofReal_neg, ← sub_eq_add_neg, ofReal_neg, mul_neg] at h
 
-/-- `tanh t cosh t = sinh t`, read in `ℂ`. -/
-private theorem ofReal_tanh_mul_ofReal_cosh (t : ℝ) :
-    (Real.tanh t : ℂ) * Real.cosh t = Real.sinh t := by
-  rw [Real.tanh_eq_sinh_div_cosh, ofReal_div,
-    div_mul_cancel₀ _ (ofReal_ne_zero.2 (Real.cosh_pos t).ne')]
-
 /-- `exp(-n log cosh t) (cosh t)ⁿ = 1`: the prefactor `(cosh t)^{-n}` cancels against
 `(cosh t)ⁿ`. -/
 private theorem exp_neg_natCast_mul_log_cosh_mul_cosh_pow (n : ℕ) (t : ℝ) :
