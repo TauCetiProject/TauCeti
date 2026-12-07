@@ -42,6 +42,31 @@ noncomputable section
 open Complex Filter Function Metric Set Topology
 open scoped Manifold RealInnerProductSpace
 
+namespace TauCeti.AlmostComplexStructure
+
+/-- **Operators near an orthogonal complex structure are tamed.** An operator `T` within `1 / 2`
+of an orthogonal complex structure `J` is tamed with constant `1 / 2` by the symplectic form
+`⟪J ·, ·⟫`, since `⟪J v, T v⟫ = ‖v‖² + ⟪J v, (T - J) v⟫`. -/
+theorem half_mul_norm_sq_le_symplecticForm_apply {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] {J : AlmostComplexStructure V} (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫)
+    {T T₀ : V →L[ℝ] V} (hT₀ : ∀ v, T₀ v = J v) (hT : ‖T - T₀‖ ≤ 1 / 2) (v : V) :
+    1 / 2 * ‖v‖ ^ 2 ≤ J.symplecticForm hJ v (T v) := by
+  have hJv : ‖J v‖ = ‖v‖ := by
+    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
+      ← real_inner_self_eq_norm_sq, hJ]
+  have herr : |⟪J v, (T - T₀) v⟫| ≤ ‖v‖ * (1 / 2 * ‖v‖) := by
+    refine (abs_real_inner_le_norm _ _).trans ?_
+    rw [hJv]
+    gcongr
+    exact ((T - T₀).le_opNorm v).trans (mul_le_mul_of_nonneg_right hT (norm_nonneg _))
+  have hsplit : J.symplecticForm hJ v (T v) = ‖v‖ ^ 2 + ⟪J v, (T - T₀) v⟫ := by
+    rw [symplecticForm_apply, sub_apply, hT₀, inner_sub_right, hJ, real_inner_self_eq_norm_sq]
+    ring
+  rw [hsplit]
+  nlinarith [neg_abs_le ⟪J v, (T - T₀) v⟫]
+
+end TauCeti.AlmostComplexStructure
+
 namespace TauCeti.SmoothAlmostComplexStructure
 
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -124,23 +149,9 @@ theorem exists_chartStructure_tames [I.Boundaryless]
   · have h := (hsub hy).2
     rw [dist_eq_norm] at h
     linarith [norm_le_norm_add_norm_sub' (f y) (f y₀)]
-  · -- `⟪J_c v, f y v⟫ = ‖v‖² + ⟪J_c v, (f y - f y₀) v⟫`, and the error term is at most `‖v‖² / 2`.
-    have h := (hsub hy).2
+  · have h := (hsub hy).2
     rw [dist_eq_norm] at h
-    have hJv : ‖Jc v‖ = ‖v‖ := by
-      rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
-        ← real_inner_self_eq_norm_sq, hJc]
-    have herr : |⟪Jc v, (f y - f y₀) v⟫| ≤ ‖v‖ * (1 / 2 * ‖v‖) := by
-      refine (abs_real_inner_le_norm _ _).trans ?_
-      rw [hJv]
-      gcongr
-      exact ((f y - f y₀).le_opNorm v).trans (mul_le_mul_of_nonneg_right h.le (norm_nonneg _))
-    have hsplit : Jc.symplecticForm hJc v (f y v) = ‖v‖ ^ 2 + ⟪Jc v, (f y - f y₀) v⟫ := by
-      rw [AlmostComplexStructure.symplecticForm_apply, sub_apply, hcenter,
-        inner_sub_right, hJc, real_inner_self_eq_norm_sq]
-      ring
-    rw [hsplit]
-    nlinarith [neg_abs_le ⟪Jc v, (f y - f y₀) v⟫]
+    exact AlmostComplexStructure.half_mul_norm_sq_le_symplecticForm_apply hJc hcenter h.le v
 
 end TauCeti.SmoothAlmostComplexStructure
 
