@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Kernel.CondDistrib
+public import TauCeti.Probability.Kernel.CondDistrib
 public import TauCeti.MeasureTheory.Measure.ProductKernel
 public import TauCeti.Probability.PopulationSampling.Finite
 
@@ -225,15 +225,7 @@ resample, the conditional distribution of the resample given the sample is the r
 theorem condDistrib_snd_fst_bootstrap [StandardBorelSpace E] [Nonempty E] (n m : ℕ)
     [IsMarkovKernel (bootstrapKernel (E := E) n m)] (P : Measure E) [IsFiniteMeasure P] :
     let J := (Measure.pi fun _ : Fin n ↦ P) ⊗ₘ bootstrapKernel n m
-    condDistrib Prod.snd Prod.fst J =ᵐ[Measure.pi fun _ : Fin n ↦ P] bootstrapKernel n m := by
-  intro J
-  -- the first marginal of `J` is `Pⁿ`, and `J` is its own joint law of `(Prod.fst, Prod.snd)`
-  have hfst : J.map Prod.fst = Measure.pi fun _ : Fin n ↦ P := by
-    rw [← Measure.fst, Measure.fst_compProd]
-  have h := condDistrib_ae_eq_of_measure_eq_compProd (μ := J) (X := Prod.fst) (Y := Prod.snd)
-    measurable_fst.aemeasurable measurable_snd.aemeasurable (κ := bootstrapKernel n m)
-    -- `fun x ↦ (x.1, x.2)` is the identity, and `J` is `Pⁿ ⊗ₘ bootstrapKernel n m`
-    (by simp only [Prod.mk.eta, Measure.map_id', hfst, J])
-  rwa [hfst] at h
+    condDistrib Prod.snd Prod.fst J =ᵐ[Measure.pi fun _ : Fin n ↦ P] bootstrapKernel n m :=
+  condDistrib_snd_fst_compProd (Measure.pi fun _ : Fin n ↦ P) (bootstrapKernel n m)
 
 end TauCeti
