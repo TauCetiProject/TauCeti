@@ -69,6 +69,7 @@ theorem shintaniNorm_twisted_conj (σ : k' ≃ₐ[k] k') (g δ : GL n k') :
   have hpow : (a.toMonoidHom^[orderOf σ]) g = g := by
     have hit : (a.toMonoidHom^[orderOf σ]) g = (a ^ orderOf σ) g := by
       have hperm := congrFun (Equiv.Perm.iterate_eq_pow (MulAut.toPerm (GL n k') a) (orderOf σ)) g
+      -- `MulAut.toPerm` wraps `MulEquiv.toEquiv`, which agrees with `toMonoidHom` by definition.
       have hfn : ⇑(MulAut.toPerm (GL n k') a) = ⇑a.toMonoidHom := funext fun _ ↦ rfl
       simpa [hfn, ← map_pow] using hperm
     rw [hit, ← map_pow, pow_orderOf_eq_one, map_one, MulAut.one_apply]

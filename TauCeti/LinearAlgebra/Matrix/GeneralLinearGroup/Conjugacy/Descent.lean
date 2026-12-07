@@ -81,7 +81,7 @@ theorem exists_gl_mul_eq_mul_of_map {A B : Matrix n n k₀}
   have hQ : (Q : Matrix n n k₀).mulVecLin = e₀.toLinearMap := by
     rw [← Matrix.GeneralLinearGroup.coe_toLin,
       Matrix.GeneralLinearGroup.toLin.apply_symm_apply]
-    rfl
+    exact LinearMap.ext fun v ↦ by simp [LinearMap.GeneralLinearGroup.coe_ofLinearEquiv]
   refine ⟨Q, Matrix.toLin'.injective (LinearMap.ext fun v ↦ ?_)⟩
   simp only [Matrix.toLin'_apply', Matrix.mulVecLin_mul, hQ]
   exact he₀ v
