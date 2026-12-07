@@ -330,7 +330,7 @@ theorem heckeT_eq_slashSum_of_coprime {p : ℕ} [hp : Fact p.Prime] (hpN : p.Cop
     heckeT act p = slashSum act fun i : Option (Fin p) ↦
       i.elim (Sigma0.scale N p hp.out.pos hpN) (Sigma0.upperTri N p) := by
   rw [heckeT_of_coprime hpN, heckeU_def, slashSum_def, slashSum_def, Fintype.sum_option]
-  rfl
+  simp only [Option.elim_none, Option.elim_some]
 
 /-- **`T_p = U_p` for `p ∣ N`**: the diagonal term is absent. -/
 theorem heckeT_of_dvd {p : ℕ} [hp : Fact p.Prime] (hpN : p ∣ N) : heckeT act p = heckeU act p := by
@@ -340,12 +340,12 @@ theorem heckeT_of_dvd {p : ℕ} [hp : Fact p.Prime] (hpN : p ∣ N) : heckeT act
 variable {ρ : Representation R (Gamma0 N) V}
 
 /-- **`U_q` preserves the modular symbols of level `Γ₀(N)`** for a prime `q ∣ N`. -/
-theorem heckeU_mem_symb (hact : IsSlashExtension act ρ) {q : ℕ} [Fact q.Prime] (hqN : q ∣ N)
+theorem heckeU_mem_symb (hact : IsSlashExtension act ρ) {q : ℕ} [hq : Fact q.Prime] (hqN : q ∣ N)
     {φ : degreeZero ℤ →+ V} (hφ : φ ∈ symb ρ) : heckeU act q φ ∈ symb ρ := by
-  refine (mem_symb_iff_slash_eq hact le_rfl).mpr fun γ ↦ ?_
-  simpa only [heckeU_def, slashSum_apply, slashRep_op] using
-    Sigma0.apply_sum_upperTri_apply_eq (A := slashRep act) hqN
-      (fun γ ↦ slashRep_gamma0ToSigma0_eq_self hact hφ γ.property) _
+  rw [heckeU_def]
+  exact slashSum_mem_symb hact le_rfl
+    (Sigma0.doubleCoset_natDiagGL_Gamma0_eq_iUnion_upperTri hq.out hqN)
+    (Sigma0.op_toGL_upperTri_smul_injective q) hφ
 
 /-- **`T_p` preserves the modular symbols of level `Γ₀(N)`** for every prime `p`. -/
 theorem heckeT_mem_symb (hact : IsSlashExtension act ρ) {p : ℕ} [hp : Fact p.Prime]
@@ -354,10 +354,10 @@ theorem heckeT_mem_symb (hact : IsSlashExtension act ρ) {p : ℕ} [hp : Fact p.
   · rw [heckeT_of_dvd hpN]
     exact heckeU_mem_symb hact hpN hφ
   have hcop : p.Coprime N := (Nat.Prime.coprime_iff_not_dvd hp.out).mpr hpN
-  refine (mem_symb_iff_slash_eq hact le_rfl).mpr fun γ ↦ ?_
-  simpa only [heckeT_of_coprime hcop, LinearMap.add_apply, heckeU_def, slashSum_apply,
-    slashRep_op] using Sigma0.apply_scale_add_sum_upperTri_apply_eq (A := slashRep act) hcop
-      (fun γ ↦ slashRep_gamma0ToSigma0_eq_self hact hφ γ.property) _
+  rw [heckeT_eq_slashSum_of_coprime hcop]
+  exact slashSum_mem_symb hact le_rfl
+    (Sigma0.doubleCoset_natDiagGL_Gamma0_eq_iUnion_scale_upperTri hp.out hcop)
+    (Sigma0.op_toGL_elim_scale_upperTri_smul_injective hp.out hcop) hφ
 
 /-- **`U_q` on the modular symbols of level `Γ₀(N)`**, for a prime `q ∣ N`: the restriction of
 `heckeU act q` to an endomorphism of `Symb_{Γ₀(N)}(V)` (`heckeU_mem_symb`). -/

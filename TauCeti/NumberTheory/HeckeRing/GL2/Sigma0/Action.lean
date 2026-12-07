@@ -42,9 +42,6 @@ maps on the degree-zero divisors and the slash on functions on the cusps are bot
 * `HeckeRing.GL2.Sigma0.doubleCoset_natDiagGL_Gamma0_eq_iUnion_scale_upperTri`,
   `HeckeRing.GL2.Sigma0.op_toGL_elim_scale_upperTri_smul_injective`: for a prime `p ∤ N`, so do
   `!![p, 0; 0, 1]` and the `!![1, b; 0, p]` for `Γ₀(N) diag(1, p) Γ₀(N)`.
-* `HeckeRing.GL2.Sigma0.apply_sum_upperTri_apply_eq`,
-  `HeckeRing.GL2.Sigma0.apply_scale_add_sum_upperTri_apply_eq`: the sums of `U_q` for `q ∣ N`
-  and of `T_p` for `p ∤ N` preserve the vectors fixed by `Γ₀(N)`.
 * `HeckeRing.GL2.Sigma0.apply_iota_apply_eq`: for `Γ` stable under `conjJ`, the action of `ι`
   preserves the vectors fixed by `Γ`.
 
@@ -189,36 +186,7 @@ theorem op_toGL_elim_scale_upperTri_smul_injective {p : ℕ} (hp : p.Prime) (hco
   rw [op_toGL_elim_smul_eq_primeRep hp hcop]
   exact op_primeRep_smul_injective hp.one_lt
 
-/-! ### The sums of `U_q` and `T_p` -/
-
-/-- **The `U_q` sum of a `Γ₀(N)`-fixed vector is `Γ₀(N)`-fixed**, for a prime `q ∣ N`: the matrices
-`!![1, b; 0, q]`, `b < q`, name the right cosets of `Γ₀(N) diag(1, q) Γ₀(N)`. -/
-theorem apply_sum_upperTri_apply_eq {q : ℕ} [hq : Fact q.Prime] (hqN : q ∣ N)
-    (hm : ∀ γ : Gamma0 N, A (op (gamma0ToSigma0 N γ)) m = m) (γ : Gamma0 N) :
-    A (op (gamma0ToSigma0 N γ)) (∑ b, A (op (Sigma0.upperTri N q b)) m) =
-      ∑ b, A (op (Sigma0.upperTri N q b)) m :=
-  apply_sum_apply_eq le_rfl (fun γ _ ↦ hm γ)
-    (doubleCoset_natDiagGL_Gamma0_eq_iUnion_upperTri hq.out hqN)
-    (op_toGL_upperTri_smul_injective q) γ.property
-
-/-- **The `T_p` sum of a `Γ₀(N)`-fixed vector is `Γ₀(N)`-fixed**, for a prime `p ∤ N`: the vector
-`m ∣ !![p, 0; 0, 1] + ∑_{b < p} m ∣ !![1, b; 0, p]`. These matrices name the right cosets of
-`Γ₀(N) diag(1, p) Γ₀(N)`; for `p ∣ N` the `T_p` sum is the `U_p` sum of
-`apply_sum_upperTri_apply_eq`. -/
-theorem apply_scale_add_sum_upperTri_apply_eq {p : ℕ} [hp : Fact p.Prime] (hcop : p.Coprime N)
-    (hm : ∀ γ : Gamma0 N, A (op (gamma0ToSigma0 N γ)) m = m) (γ : Gamma0 N) :
-    A (op (gamma0ToSigma0 N γ))
-        (A (op (Sigma0.scale N p hp.out.pos hcop)) m + ∑ b, A (op (Sigma0.upperTri N p b)) m) =
-      A (op (Sigma0.scale N p hp.out.pos hcop)) m + ∑ b, A (op (Sigma0.upperTri N p b)) m := by
-  -- The `p + 1` representatives, indexed by `Option (Fin p)`.
-  have hT : A (op (Sigma0.scale N p hp.out.pos hcop)) m + ∑ b, A (op (Sigma0.upperTri N p b)) m =
-      ∑ i : Option (Fin p),
-        A (op (i.elim (Sigma0.scale N p hp.out.pos hcop) (Sigma0.upperTri N p))) m := by
-    simp only [Fintype.sum_option, Option.elim_none, Option.elim_some]
-  rw [hT]
-  exact apply_sum_apply_eq le_rfl (fun γ _ ↦ hm γ)
-    (doubleCoset_natDiagGL_Gamma0_eq_iUnion_scale_upperTri hp.out hcop)
-    (op_toGL_elim_scale_upperTri_smul_injective hp.out hcop) γ.property
+/-! ### The involution `ι` -/
 
 /-- **The action of `ι` preserves the vectors fixed by `Γ`**, for a right action `A` of `Σ₀(N)`
 and a subgroup `Γ ≤ Γ₀(N)` stable under conjugation by `ι` (`Matrix.SpecialLinearGroup.conjJ`):
