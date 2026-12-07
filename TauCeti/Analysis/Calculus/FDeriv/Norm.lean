@@ -36,7 +36,9 @@ at most `1` everywhere (`TauCeti.norm_fderiv_norm_le`), and the squared norm of 
 real inner product space has derivative of norm at most `2 ‖f x‖ ‖D f(x)‖`
 (`TauCeti.norm_fderiv_norm_sq_le`). In any real normed space, a curve whose derivative is a
 multiple `c • f a` of its value has norm with derivative `c * ‖f a‖`
-(`HasDerivAt.norm_of_smul_self`).
+(`HasDerivAt.norm_of_smul_self`). In a real inner product space, a map `f` with derivative `f'`
+and `f x ≠ 0` has norm with derivative `‖f x‖⁻¹ ⟪f x, f' ·⟫` (`HasFDerivAt.norm`); for a curve
+this is `⟪f a, f'⟫ / ‖f a‖` (`HasDerivAt.norm`).
 
 The squared norm of the derivative of a map from `ℂ` to a Euclidean space is at most twice the
 sum of the squared partial derivatives of its components along `1` and `I`
@@ -180,6 +182,27 @@ theorem _root_.HasDerivAt.norm_of_smul_self {f : ℝ → E} {a c : ℝ} (hf : Ha
         ring_nf
     _ ≤ ‖f (a + t) - (1 + t * c) • f a‖ := abs_norm_sub_norm_le _ _
     _ = ‖f (a + t) - f a - t • c • f a‖ := by congr 1; module
+
+/-- Away from the origin, the norm of a map `f` into a real inner product space has derivative
+`‖f x‖⁻¹ ⟪f x, f' ·⟫` at `x`, the component of `f'` along the unit vector `‖f x‖⁻¹ f x`. -/
+theorem _root_.HasFDerivAt.norm {f : E → F} {f' : E →L[ℝ] F} {x : E} (hf : HasFDerivAt f f' x)
+    (h0 : f x ≠ 0) :
+    HasFDerivAt (fun y ↦ ‖f y‖) (‖f x‖⁻¹ • (innerSL ℝ (f x)).comp f') x := by
+  have hn : ‖f x‖ ≠ 0 := norm_ne_zero_iff.2 h0
+  have h := hf.norm_sq.sqrt (pow_ne_zero 2 hn)
+  simp only [Real.sqrt_sq (norm_nonneg _)] at h
+  convert h using 1
+  ext v
+  simp only [smul_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply,
+    smul_eq_mul, nsmul_eq_mul, Nat.cast_ofNat]
+  field_simp
+
+/-- Away from the origin, the norm of a curve `f` in a real inner product space has derivative
+`⟪f a, f'⟫ / ‖f a‖` at `a`, the component of the velocity `f'` along the unit vector
+`‖f a‖⁻¹ f a`. -/
+theorem _root_.HasDerivAt.norm {f : ℝ → F} {f' : F} {a : ℝ} (hf : HasDerivAt f f' a)
+    (h0 : f a ≠ 0) : HasDerivAt (fun t ↦ ‖f t‖) (⟪f a, f'⟫ / ‖f a‖) a := by
+  simpa [div_eq_inv_mul] using (hf.hasFDerivAt.norm h0).hasDerivAt
 
 /-- The squared operator norm of the derivative of a map from `ℂ` to a Euclidean space is at most
 twice the sum, over the components, of the squared partial derivatives along `1` and `I`. -/

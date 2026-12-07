@@ -88,6 +88,80 @@ theorem verticalEvaluation_vComp
   erw [hCompFunctor_map_cell, DoubleCategoryStruct.transpose_hComp]
   exact verticalCellEquiv_vComp α.cell β.cell
 
+/-- Evaluating right whiskering of a vertical globular cell between nonempty adjunction paths
+by a singleton adjunction path simply whiskers the evaluated conjugate pair on the right. -/
+@[simp]
+theorem verticalEvaluation_hWhiskerRight_toPath {a b c b' d : B}
+    {l : @Path B (adjunctionQuiver B) a b} {g : Adj.Hom b c}
+    {r : @Path B (adjunctionQuiver B) a b'} {h : Adj.Hom b' c}
+    (α : (⟨@Path.cons B (adjunctionQuiver B) _ _ _ l g⟩ :
+        (leftAdjointDoubleCategory B).VerticalGlobular a c) ⟶
+      ⟨@Path.cons B (adjunctionQuiver B) _ _ _ r h⟩)
+    (f : Adj.Hom c d) :
+    ((verticalEvaluation B a d).map
+        (((leftAdjointDoubleCategory B).transpose.hWhiskerRight
+          (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ f)).map α)).unop =
+      ((verticalEvaluation B a c).map α).unop ▷ f := by
+  -- Vertical globular whiskering is the composition bifunctor evaluated at an identity.
+  change ((verticalEvaluation B a d).map
+    ((leftAdjointDoubleCategory B).transpose.hCompFunctor.map
+      (Prod.mkHom α (𝟙 _)))).unop = _
+  rw [verticalEvaluation_vComp]
+  -- Singleton comparison maps and functor identities live in evaluated adjunction
+  -- hom-categories; semireducible rewriting identifies those endpoint wrappers.
+  erw [Path.evalAdjunctionComp_cons_toPath, Path.evalAdjunctionComp_cons_toPath,
+    (verticalEvaluation B c d).map_id, unop_id]
+  -- Normalize the comparison identities and singleton evaluation before category simp.
+  change 𝟙 _ ≫ ((verticalEvaluation B a c).map α).unop ▷ f ≫ _ ◁ (𝟙 _) ≫ 𝟙 _ = _
+  simp
+
+/-- Evaluating the recursive vertical representation isomorphism yields the opposite
+equality map identifying the evaluated adjunction with its representative. -/
+@[simp]
+theorem verticalRepresentation_repIso_hom
+    (l : @Path B (adjunctionQuiver B) a b) :
+    (verticalEvaluation B a b).map ((verticalRepresentation B).repIso l).hom =
+      eqToHom (congrArg (Opposite.op : ((⟨a⟩ : Adj B) ⟶ ⟨b⟩) → _)
+        (verticalRepresentation_rep B l).symm) := by
+  induction l with
+  | nil =>
+    -- `VerticalGlobular` endpoints compute `edgeId` to `Path.nil`.
+    erw [HorizontalRepresentation.repIso_nil, verticalRepresentation_unitIso_hom]
+    rfl
+  | cons l f ih =>
+    cases l with
+    | nil =>
+      -- Singleton paths compute `Quiver.Hom.toPath` to `nil.cons f`.
+      erw [HorizontalRepresentation.repIso_cons_nil, Iso.refl_hom,
+        (verticalEvaluation B a _).map_id]
+      rfl
+    | cons l g =>
+      -- erw unfolds the transposed globular endpoints in the evaluation functor.
+      erw [HorizontalRepresentation.repIso_cons_cons, Iso.trans_hom, Functor.map_comp,
+        verticalRepresentation_mulIso_hom, Category.comp_id]
+      apply Quiver.Hom.unop_inj
+      exact (verticalEvaluation_hWhiskerRight_toPath (r := @Path.nil B (adjunctionQuiver B) a)
+        ((verticalRepresentation B).repIso
+          (@Path.cons B (adjunctionQuiver B) _ _ _ l g)).hom f).trans
+        (by
+          -- Unop exposes the adjunction equality map and its right whiskering.
+          erw [congrArg Quiver.Hom.unop ih, eqToHom_unop, eqToHom_unop,
+            eqToHom_whiskerRight]
+          rfl)
+
+/-- Evaluating the inverse recursive vertical comparison gives the opposite equality map. -/
+@[simp]
+theorem verticalRepresentation_repIso_inv
+    (l : @Path B (adjunctionQuiver B) a b) :
+    (verticalEvaluation B a b).map ((verticalRepresentation B).repIso l).inv =
+      eqToHom (congrArg (Opposite.op : ((⟨a⟩ : Adj B) ⟶ ⟨b⟩) → _)
+        (verticalRepresentation_rep B l)) := by
+  have h : (verticalEvaluation B a b).mapIso ((verticalRepresentation B).repIso l) =
+      eqToIso (congrArg (Opposite.op : ((⟨a⟩ : Adj B) ⟶ ⟨b⟩) → _)
+        (verticalRepresentation_rep B l).symm) :=
+    Iso.ext (verticalRepresentation_repIso_hom l)
+  exact congrArg Iso.inv h
+
 end TauCeti.Bicategory.leftAdjointDoubleCategory
 
 namespace TauCeti.Bicategory.rightAdjointDoubleCategory
