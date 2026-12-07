@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import TauCeti.RingTheory.Nullstellensatz
 import Mathlib.Algebra.Module.Torsion.Field
 import Mathlib.RingTheory.Spectrum.Prime.Noetherian
+import TauCeti.RingTheory.Artinian.Finite
 
 /-!
 # The multiplicity of a point of a polynomial ideal
@@ -130,8 +131,7 @@ theorem pointMultiplicity_pos_of_mem {I : Ideal (MvPolynomial σ K)}
   have : P.IsPrime := RingHom.ker_isPrime _
   have : IsArtinianRing A := IsArtinianRing.of_finite K A
   have : Module.Finite K (Localization.AtPrime P) :=
-    Module.Finite.of_surjective (IsScalarTower.toAlgHom K A (Localization.AtPrime P)).toLinearMap
-      (IsArtinianRing.localization_surjective P.primeCompl _)
+    .of_isArtinianRing_of_isLocalization P.primeCompl _
   rw [pointMultiplicity_eq_finrank_localization P (comap_ker_liftₐ_aeval ha)]
   exact Module.finrank_pos (R := K) (M := Localization.AtPrime P)
 

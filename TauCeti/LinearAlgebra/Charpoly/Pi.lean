@@ -62,9 +62,6 @@ characteristic polynomial the product of the characteristic polynomials of multi
 coordinates of `x`. -/
 theorem charpoly_lmul_pi (x : ∀ i, A i) :
     (lmul R (∀ i, A i) x).charpoly = ∏ i, (lmul R (A i) (x i)).charpoly := by
-  have : lmul R (∀ i, A i) x = LinearMap.piMap fun i ↦ lmul R (A i) (x i) := by
-    ext
-    simp
-  rw [this, LinearMap.charpoly_piMap]
+  rw [lmul_pi, LinearMap.charpoly_piMap]
 
 end Algebra

@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 import TauCeti.LinearAlgebra.Charpoly.Pi
 import TauCeti.LinearAlgebra.Charpoly.Trace
+import TauCeti.RingTheory.Artinian.Finite
 
 /-!
 # Characteristic polynomials of multiplication in a finite algebra over a field
@@ -65,8 +66,7 @@ theorem charpoly_lmul_eq_prod_of_sub_mem (x : B) (c : PrimeSpectrum B → K)
   have : IsArtinianRing B := of_finite K B
   let e := (PrimeSpectrum.toPiLocalizationEquiv B).restrictScalars K
   have (P : PrimeSpectrum B) : Module.Finite K (Localization.AtPrime P.asIdeal) :=
-    Module.Finite.of_surjective ((LinearMap.proj P).comp e.toLinearMap)
-      ((Function.surjective_eval P).comp e.surjective)
+    .of_isArtinianRing_of_isLocalization P.asIdeal.primeCompl _
   have he : e.toLinearEquiv.conj (Algebra.lmul K B x) = Algebra.lmul K _ (e x) := by
     ext
     simp [LinearEquiv.conj_apply]
