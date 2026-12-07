@@ -42,8 +42,8 @@ This is how averaging over a compact group acting by diffeomorphisms is read in 
 conjugate `g · P · g⁻¹` of a pseudodifferential operator `P` is, in coordinates, a transported
 operator of this form, with the chart transition maps of `g` as the changes of coordinates. Those
 are only defined on open sets. For a family `κ (·, p)` of local changes of coordinates, smooth in
-`(x, p)` on an open set and with an invertible derivative at `(x₀, p₀)`, the same holds for cutoffs
-supported near `x₀` and parameters near `p₀`
+`(x, p)` on an open set and with the partial derivative of `x ↦ κ (x, p₀)` invertible at `x₀`, the
+same holds for cutoffs supported near `x₀` and parameters near `p₀`
 (`TauCeti.ClassicalSymbol.exists_isOpen_forall_integral_smul_quantizeSchwartzValue_comp_eq`): near
 `(x₀, p₀)` the family agrees with a family of global diffeomorphisms
 (`ContDiffOn.exists_homeomorph_family_eventuallyEq_nnNorm_fderiv_sub_le`), to which the theorem
@@ -272,6 +272,6 @@ theorem ClassicalSymbol.exists_isOpen_forall_integral_smul_quantizeSchwartzValue
       hgN _ (hιO y) _ (hφN (subset_tsupport _ hx))]
     simp [Complex.coe_smul]
   rw [heq, toSymbol_smulLeft hφ' b, Symbol.quantizeSchwartzValue_smulLeft, ← he, integral_smul]
-  exact ⟨hi.smul _, rfl⟩
+  exact ⟨hi.smul _, by rw [Function.comp_apply, Complex.ofRealCLM_apply]⟩
 
 end TauCeti

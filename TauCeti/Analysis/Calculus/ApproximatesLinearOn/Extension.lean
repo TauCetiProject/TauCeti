@@ -42,7 +42,7 @@ homeomorphisms `g p`, `C^k` jointly in `(x, p)`, whose derivatives all stay with
 `‖A⁻¹‖⁻¹ / 2` of the partial derivative `A` of `f (·, p₀)` at `x₀`
 (`ContDiffOn.exists_homeomorph_family_eventuallyEq_nnNorm_fderiv_sub_le`). Their inverses are
 jointly continuous, since maps approximating one linear equivalence are uniformly antilipschitz
-(`continuous_symm_of_forall_approximatesLinearOn`). This reads families of local changes of
+(`TauCeti.continuous_symm_of_forall_approximatesLinearOn`). This reads families of local changes of
 coordinates, such as the chart transition maps of a smooth group action, as families of global
 diffeomorphisms.
 
@@ -171,6 +171,22 @@ theorem ContDiffOn.exists_homeomorph_eventuallyEq_nnNorm_fderiv_sub_le {f : E �
   exact ⟨happrox.toHomeomorph g (.inr (NNReal.half_lt_self (inv_pos.2 hpos).ne')), hg, hgf,
     fun x ↦ by exact_mod_cast hgd x⟩
 
+/-- A `C^k` map (`k ≥ 1`) whose derivative stays within `‖A⁻¹‖⁻¹ / 2` of a linear equivalence `A`
+everywhere has invertible derivatives and invertible Hadamard factors `∫₀¹ Dg(y + t (x - y)) dt`. -/
+private theorem ContDiff.isUnit_fderiv_and_hadamardFactor_of_nnNorm_fderiv_sub_le {g : E → E}
+    {k : ℕ∞} (hg : ContDiff ℝ k g) (hk : 1 ≤ k) {A : E ≃L[ℝ] E}
+    (hgd : ∀ x, ‖fderiv ℝ g x - A‖₊ ≤ ‖(A.symm : E →L[ℝ] E)‖₊⁻¹ / 2) :
+    (∀ y, IsUnit (fderiv ℝ g y)) ∧ ∀ x y, IsUnit (hadamardFactor g y x) := by
+  refine ⟨fun y ↦ ?_, fun x y ↦ ?_⟩
+  · exact ContinuousLinearMap.isInvertible_iff_isUnit.1
+      (ContinuousLinearMap.isInvertible_of_norm_sub_le_half A (hgd y))
+  · refine ContinuousLinearMap.isInvertible_iff_isUnit.1
+      (ContinuousLinearMap.isInvertible_of_norm_sub_le_half A ?_)
+    rw [← NNReal.coe_le_coe, coe_nnNorm]
+    have hk' : (k : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (zero_lt_one.trans_le hk).ne'
+    exact norm_hadamardFactor_sub_le (hg.continuous_fderiv (by exact_mod_cast hk')).continuousOn
+      fun z _ ↦ by exact_mod_cast hgd z
+
 /-- **A local diffeomorphism agrees near each point with a global diffeomorphism with invertible
 averaged derivatives.** Near each point `x₀` of its source, an open partial homeomorphism `κ` of a
 finite-dimensional real normed space that is `C^k` (`k ≥ 1`) with `C^k` inverse agrees, on an open
@@ -187,17 +203,12 @@ theorem OpenPartialHomeomorph.exists_eqOn_homeomorph_isUnit_hadamardFactor
   obtain ⟨κ', hκ'c, hκ'κ, hκ'd⟩ := hκ.exists_homeomorph_eventuallyEq_nnNorm_fderiv_sub_le
     κ.open_source hk hx₀ hA.symm
   obtain ⟨N, hN, hNo, hx₀N⟩ := _root_.eventually_nhds_iff.1 (hκ'κ.and (κ.open_source.mem_nhds hx₀))
-  refine ⟨N, hNo, hx₀N, fun y hy ↦ (hN y hy).2, κ', hκ'c, fun y ↦ ?_, fun x y ↦ ?_,
-    fun y hy ↦ (hN y hy).1⟩
-  · exact ContinuousLinearMap.isInvertible_iff_isUnit.1
-      (ContinuousLinearMap.isInvertible_of_norm_sub_le_half A (hκ'd y))
-  · refine ContinuousLinearMap.isInvertible_iff_isUnit.1
-      (ContinuousLinearMap.isInvertible_of_norm_sub_le_half A ?_)
-    rw [← NNReal.coe_le_coe, coe_nnNorm]
-    exact norm_hadamardFactor_sub_le (hκ'c.continuous_fderiv (by exact_mod_cast hk')).continuousOn
-      fun z _ ↦ by exact_mod_cast hκ'd z
+  obtain ⟨hκ'u, hκ'Φ⟩ := hκ'c.isUnit_fderiv_and_hadamardFactor_of_nnNorm_fderiv_sub_le hk hκ'd
+  exact ⟨N, hNo, hx₀N, fun y hy ↦ (hN y hy).2, κ', hκ'c, hκ'u, hκ'Φ, fun y hy ↦ (hN y hy).1⟩
 
 /-! ### Families of local diffeomorphisms -/
+
+namespace TauCeti
 
 omit [FiniteDimensional ℝ E] in
 /-- **Inverses of a family of maps approximating one linear equivalence.** If the maps `g p` of a
@@ -226,6 +237,8 @@ theorem continuous_symm_of_forall_approximatesLinearOn {P : Type*} [TopologicalS
   calc dist ((g q.2).symm q.1) y₀
       ≤ K * dist (g q.2 ((g q.2).symm q.1)) (g q.2 y₀) := hK q.2 _ _
     _ = K * dist q.1 (g q.2 y₀) := by rw [Homeomorph.apply_symm_apply]
+
+end TauCeti
 
 /-- **A family of local diffeomorphisms agrees near a point with a family of global
 homeomorphisms.** Let `f : E × P → F` be `C^k` (`k ≥ 1`) on an open set `U` of `E × P`, with
@@ -274,9 +287,12 @@ theorem ContDiffOn.exists_homeomorph_family_eventuallyEq_nnNorm_fderiv_sub_le {P
       (fun x _ ↦ (hG.differentiable hk' _).comp x (differentiableAt_id.prodMk
         (differentiableAt_const p))) fun x _ ↦ hGd' p x
   set g : P → E ≃ₜ F := fun p ↦ (happrox p).toHomeomorph _ (.inr hc)
+  -- By definition, `toHomeomorph` coerces to the map it is built from (through
+  -- `toOpenPartialHomeomorph`, whose coercion lemma `toOpenPartialHomeomorph_coe` is `rfl`).
   have hgG : (fun q : E × P ↦ g q.2 q.1) = G := rfl
-  exact ⟨g, hgG ▸ hG, continuous_symm_of_forall_approximatesLinearOn (hgG ▸ hG.continuous)
-    happrox hc, hgG ▸ hGf, hGd'⟩
+  exact ⟨g, hgG ▸ hG,
+    TauCeti.continuous_symm_of_forall_approximatesLinearOn (hgG ▸ hG.continuous) happrox hc,
+    hgG ▸ hGf, hGd'⟩
 
 /-- **A family of local diffeomorphisms agrees near a point with a family of global
 diffeomorphisms with invertible averaged derivatives.** Let `f : E × P → E` be `C^k` (`k ≥ 1`) on
@@ -294,18 +310,11 @@ theorem ContDiffOn.exists_isOpen_eqOn_homeomorph_family_isUnit_hadamardFactor {P
       ∃ g : P → E ≃ₜ E, ContDiff ℝ k (fun q : E × P ↦ g q.2 q.1) ∧
         Continuous (fun q : E × P ↦ (g q.2).symm q.1) ∧ (∀ p y, IsUnit (fderiv ℝ (g p) y)) ∧
         (∀ p x y, IsUnit (hadamardFactor (g p) y x)) ∧ ∀ p ∈ O, ∀ x ∈ N, g p x = f (x, p) := by
-  have hk' : (k : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (zero_lt_one.trans_le hk).ne'
   obtain ⟨A, hA⟩ := ContinuousLinearMap.isInvertible_iff_isUnit.2 hA
   obtain ⟨g, hgc, hgs, hgf, hgd⟩ :=
     hf.exists_homeomorph_family_eventuallyEq_nnNorm_fderiv_sub_le hU hk h₀ hA.symm
   obtain ⟨N, O, hN, hx₀, hO, hp₀, hNO⟩ := mem_nhds_prod_iff'.1 hgf
-  refine ⟨N, hN, hx₀, O, hO, hp₀, g, hgc, hgs, fun p y ↦ ?_, fun p x y ↦ ?_,
+  have hg (p : P) : ContDiff ℝ k (g p) := hgc.comp (contDiff_id.prodMk contDiff_const)
+  have hgu (p : P) := (hg p).isUnit_fderiv_and_hadamardFactor_of_nnNorm_fderiv_sub_le hk (hgd p)
+  exact ⟨N, hN, hx₀, O, hO, hp₀, g, hgc, hgs, fun p ↦ (hgu p).1, fun p ↦ (hgu p).2,
     fun p hp x hx ↦ hNO (mk_mem_prod hx hp)⟩
-  · exact ContinuousLinearMap.isInvertible_iff_isUnit.1
-      (ContinuousLinearMap.isInvertible_of_norm_sub_le_half A (hgd p y))
-  · refine ContinuousLinearMap.isInvertible_iff_isUnit.1
-      (ContinuousLinearMap.isInvertible_of_norm_sub_le_half A ?_)
-    rw [← NNReal.coe_le_coe, coe_nnNorm]
-    have hg : ContDiff ℝ k (g p) := hgc.comp (contDiff_id.prodMk contDiff_const)
-    exact norm_hadamardFactor_sub_le (hg.continuous_fderiv (by exact_mod_cast hk')).continuousOn
-      fun z _ ↦ by exact_mod_cast hgd p z
