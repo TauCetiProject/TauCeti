@@ -15,8 +15,8 @@ import Mathlib.Data.Finset.Grade
 In the hypercubes of chain complexes of Manolescu and Ozsváth the vertex modules `C S` are graded
 and the arrow `D_{S,T}` is homogeneous of degree `|T \ S| - 1`: the vertex differentials lower the
 grading by one, the edge maps preserve it, the arrows along the diagonals of square faces, which
-are null-homotopies, raise it by one, and so on. With the grading of the vertex `S` shifted by
-`-|S|`, the total differential lowers the total grading by one.
+are null-homotopies, raise it by one, and so on. When an element of `C S` of degree `p` is given
+total degree `p - |S|`, the total differential lowers the total grading by one.
 
 This file records such gradings for an arbitrary additive group `Γ` of degrees and a step `e : Γ`.
 A grading of the vertex modules is a family `Cg S : Γ → Submodule R (C S)`, and the hypercube is
@@ -27,7 +27,8 @@ grading by `A` that every arrow preserves. As for `LinearMap.IsHomogeneous`, the
 containment condition and no direct-sum decomposition of the vertex modules is assumed.
 
 The **total grading** (`TauCeti.ChainHypercube.totalGrading`) has in degree `k` the families
-`x : Π S, C S` with `x S` in degree `k + |S| • e`. A linear map between total modules assembled
+`x : Π S, C S` with `x S` in degree `k + |S| • e`, so an element of `C S` of degree `p` has total
+degree `p - |S| • e`. A linear map between total modules assembled
 from blocks `f_{S,T}` has degree `q` for the total gradings exactly when every block has degree
 `q + (|T| - |S|) • e` (`TauCeti.ChainHypercube.isHomogeneous_ofBlocks_totalGrading_iff`). So a
 hypercube is graded exactly when its total differential has degree `-e`, a map of hypercubes of

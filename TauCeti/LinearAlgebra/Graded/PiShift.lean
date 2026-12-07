@@ -13,9 +13,10 @@ public import TauCeti.LinearAlgebra.Pi.Blocks
 
 Given gradings `G i : Γ → Submodule R (M i)` of a family of modules and weights `w : ι → Γ`, the
 product `Π i, M i` is graded by `TauCeti.Graded.piShift G w`, whose degree-`k` piece consists of
-the families `x` with `x i` of degree `k + w i` for every `i`: the factor `M i` is shifted by
-`w i` before the product is taken. Total complexes of hypercubes of chain complexes, where the
-vertex `S` is shifted by `|S|` times a fixed step, are graded this way.
+the families `x` with `x i` of degree `k + w i` for every `i`. So an element of degree `p` in the
+factor `M i` has degree `p - w i` in the product: the piece of `M i` in degree `k + w i` sits in
+product degree `k`. Total complexes of hypercubes of chain complexes, where an element of degree
+`p` at the vertex `S` has total degree `p - |S| • e` for a fixed step `e`, are graded this way.
 
 A linear map between products assembled from blocks `f i j : M i → N j` has degree `q` for such
 gradings exactly when every block `f i j` has degree `q + (w' j - w i)`
@@ -44,9 +45,9 @@ namespace TauCeti.Graded
 variable {R ι Γ : Type*} [Semiring R] [AddCommGroup Γ] {M : ι → Type*}
   [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
 
-/-- The grading of the product `Π i, M i` by the gradings `G i` of the factors shifted by the
-weights `w i`: its degree-`k` piece consists of the families `x` with `x i` of degree `k + w i`
-for every `i`. -/
+/-- The grading of the product `Π i, M i` by the gradings `G i` of the factors weighted by
+`w i`: its degree-`k` piece consists of the families `x` with `x i` of degree `k + w i` for every
+`i`, so an element of degree `p` in `M i` has degree `p - w i` in the product. -/
 def piShift (G : ∀ i, Γ → Submodule R (M i)) (w : ι → Γ) (k : Γ) : Submodule R ((i : ι) → M i) :=
   Submodule.pi Set.univ fun i ↦ G i (k + w i)
 
