@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Diffeomorphism.Topology
 public import TauCeti.Geometry.Manifold.Degree.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Orientation
-import TauCeti.Geometry.Manifold.ModelWithCorners.LocallyConnected
 import TauCeti.Geometry.Manifold.Orientation.Pullback
+import TauCeti.Geometry.Manifold.Topology
 
 /-!
 # The orientation-preserving diffeomorphisms and the degree
@@ -115,7 +115,7 @@ theorem isClopen_setOf_forall_isOrientationPreservingAt (hn : 1 ≤ n)
     (o : TauCeti.Manifold.Orientation I M ι) (o' : TauCeti.Manifold.Orientation J N ι) :
     IsClopen {Φ : M ≃ₘ^n⟮I, J⟯ N | ∀ x, IsOrientationPreservingAt o o' Φ x} := by
   have hn₀ : n ≠ 0 := ENat.one_le_iff_ne_zero_withTop.mp hn
-  have : LocallyConnectedSpace M := I.locallyConnectedSpace M
+  have := I.locallyPathConnectedSpace_of_chartedSpace M
   -- Finitely many connected components cover the compact manifold `M`.
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun x : M ↦ connectedComponent x)
     (fun _ ↦ isOpen_connectedComponent) fun x _ ↦ mem_iUnion.2 ⟨x, mem_connectedComponent⟩
