@@ -71,29 +71,43 @@ variable {E Y : C ⥤ Type w'} {p : E ⟶ Y} {B X : C} {φ : B ⟶ X}
   (hE : E.CorepresentableBy X) (hY : Y.CorepresentableBy B)
   (hp : ∀ {A : C} (g : X ⟶ A), p.app A (hE.homEquiv g) = hY.homEquiv (φ ≫ g))
 
+/-- The object-level equivalence between morphisms out of the wide pushout of `J` copies of `φ`
+and sections of `fiberPower p J`. -/
+noncomputable def fiberPowerWidePushoutHomEquiv (J : Type w) [Nonempty J]
+    [HasWidePushout B (fun _ : J ↦ X) (fun _ ↦ φ)] (A : C) :
+    (widePushout B (fun _ : J ↦ X) (fun _ ↦ φ) ⟶ A) ≃ (fiberPower p J).obj A :=
+  (widePushoutHomEquiv (fun _ : J ↦ φ) A).trans <|
+    ((Equiv.piCongrRight fun _ : J ↦ hE.homEquiv (Y := A)).subtypeEquiv fun _ ↦
+      forall₂_congr fun _ _ ↦ by
+        simp only [Equiv.piCongrRight_apply, Pi.map_apply, hp]
+        exact hY.homEquiv.injective.eq_iff.symm).trans
+    (fiberPowerObjEquiv p J A).symm
+
+/-- The `j`-th multiequalizer projection of `fiberPowerWidePushoutHomEquiv hE hY hp J A g` is
+`ULift.up (hE.homEquiv (WidePushout.ι _ j ≫ g))`. -/
+@[simp] theorem multiequalizer_ι_fiberPowerWidePushoutHomEquiv (J : Type w) [Nonempty J]
+    [HasWidePushout B (fun _ : J ↦ X) (fun _ ↦ φ)] (A : C)
+    (g : widePushout B (fun _ : J ↦ X) (fun _ ↦ φ) ⟶ A) (j : J) :
+    (Multiequalizer.ι (fiberPowerIndex p J) j).app A
+        (fiberPowerWidePushoutHomEquiv hE hY hp J A g) =
+      ULift.up (hE.homEquiv (WidePushout.ι (fun _ : J ↦ φ) j ≫ g)) := by
+  simp only [fiberPowerWidePushoutHomEquiv, Equiv.trans_apply,
+    multiequalizer_ι_fiberPowerObjEquiv_symm, Equiv.subtypeEquiv_apply, Equiv.piCongrRight_apply,
+    Pi.map_apply, widePushoutHomEquiv_apply_coe]
+  -- Both sides are `ULift.up (hE.homEquiv (WidePushout.ι _ j ≫ g))`.
+  rfl
+
 /-- If `E.CorepresentableBy X` and `Y.CorepresentableBy B` are compatible with `p : E ⟶ Y` along
 `φ : B ⟶ X`, then for nonempty `J` the `J`-fold fibre power `fiberPower p J` is corepresented by
 the wide pushout of `J` copies of `φ`. -/
 noncomputable def fiberPowerCorepresentableByOfCorepresentableBy (J : Type w) [Nonempty J]
     [HasWidePushout B (fun _ : J ↦ X) (fun _ ↦ φ)] :
     (fiberPower p J).CorepresentableBy (widePushout B (fun _ : J ↦ X) (fun _ ↦ φ)) where
-  homEquiv {A} := (widePushoutHomEquiv (fun _ : J ↦ φ) A).trans <|
-    ((Equiv.piCongrRight fun _ : J ↦ hE.homEquiv (Y := A)).subtypeEquiv fun _ ↦
-      forall₂_congr fun _ _ ↦ by
-        simp only [Equiv.piCongrRight_apply, Pi.map_apply, hp]
-        exact hY.homEquiv.injective.eq_iff.symm).trans
-    (fiberPowerObjEquiv p J A).symm
+  homEquiv {A} := fiberPowerWidePushoutHomEquiv hE hY hp J A
   homEquiv_comp f g := fiberPower.obj_ext fun j ↦ by
     have hnat := NatTrans.naturality_apply (Multiequalizer.ι (fiberPowerIndex p J) j) f
-      (((widePushoutHomEquiv (fun _ : J ↦ φ) _).trans <|
-        ((Equiv.piCongrRight fun _ : J ↦ hE.homEquiv).subtypeEquiv fun _ ↦
-          forall₂_congr fun _ _ ↦ by
-            simp only [Equiv.piCongrRight_apply, Pi.map_apply, hp]
-            exact hY.homEquiv.injective.eq_iff.symm).trans
-        (fiberPowerObjEquiv p J _).symm) g)
-    simp only [Equiv.trans_apply, multiequalizer_ι_fiberPowerObjEquiv_symm,
-      Equiv.subtypeEquiv_apply, Equiv.piCongrRight_apply, Pi.map_apply,
-      widePushoutHomEquiv_apply_coe, hE.homEquiv_comp, Functor.map_comp,
+      (fiberPowerWidePushoutHomEquiv hE hY hp J _ g)
+    simp only [multiequalizer_ι_fiberPowerWidePushoutHomEquiv, hE.homEquiv_comp, Functor.map_comp,
       ConcreteCategory.comp_apply] at hnat ⊢
     exact hnat.symm
 
@@ -107,10 +121,8 @@ theorem fiberPowerCorepresentableByOfCorepresentableBy_homEquiv_apply
         ⟨fun j ↦ hE.homEquiv (WidePushout.ι (fun _ : J ↦ φ) j ≫ g),
           fun j₁ j₂ ↦ by simp only [hp, WidePushout.arrow_ι_assoc (arrows := fun _ : J ↦ φ)]⟩ := by
   refine fiberPower.obj_ext fun j ↦ ?_
-  simp only [fiberPowerCorepresentableByOfCorepresentableBy, Equiv.trans_apply,
-    multiequalizer_ι_fiberPowerObjEquiv_symm, Equiv.subtypeEquiv_apply, Equiv.piCongrRight_apply,
-    Pi.map_apply, widePushoutHomEquiv_apply_coe]
-  rfl
+  rw [multiequalizer_ι_fiberPowerObjEquiv_symm]
+  exact multiequalizer_ι_fiberPowerWidePushoutHomEquiv hE hY hp J A g j
 
 /-- The `j`-th component of the corepresenting section of `g` is
 `ULift.up (hE.homEquiv (WidePushout.ι _ j ≫ g))`. -/

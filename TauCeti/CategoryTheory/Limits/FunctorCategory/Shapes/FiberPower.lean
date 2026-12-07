@@ -72,7 +72,7 @@ noncomputable def fiberPowerObjEquiv (p : E ⟶ Y) (J : Type w') (A : C) :
   (Multifork.IsLimit.sectionsEquiv (fiberPowerEvalIsLimit p J A)).symm.trans
     { toFun s := ⟨fun j ↦ (s.val j).down, fun i j ↦ congr_arg ULift.down (s.property (i, j))⟩
       invFun e := ⟨fun j ↦ ULift.up (e.val j), fun r ↦ congr_arg ULift.up (e.property r.fst r.snd)⟩
-      left_inv s := by cases s; rfl
+      left_inv s := by cases s; congr -- `ULift.up (x.down) = x` by eta for `ULift`
       right_inv _ := Subtype.ext rfl }
 
 /-- The `j`-th coordinate of `fiberPowerObjEquiv p J A e` is the `j`-th multiequalizer projection
