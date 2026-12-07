@@ -11,6 +11,8 @@ public import TauCeti.Topology.Sheaves.KSheaf.Cech.Basic
 public import TauCeti.Topology.Sheaves.KSheaf.Homotopy
 public import TauCeti.Topology.Sheaves.KSheaf.Module
 import Mathlib.Algebra.Category.ModuleCat.AB
+import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.MappingCone
+import TauCeti.Topology.Sheaves.KSheaf.ShortExact
 
 /-!
 # Compact-cover Čech cohomology of K-presheaves with zero stalks
@@ -34,10 +36,19 @@ For a K-presheaf `F` of cochain complexes of modules whose terms vanish below a 
 `K ↦ H^q(F(K))` satisfy these hypotheses as soon as the stalks `F({x})` are acyclic, since
 cohomology commutes with filtered colimits of modules. The compact-cover Čech hypercohomology of
 `F` is filtered by these cohomology presheaves, so it vanishes in every degree
-(`TopCat.KPresheaf.isZero_compactCoverCechHypercohomology_obj_of_forall_acyclic_singleton`). This
-is the vanishing statement behind the Čech half of Pardon's Proposition A.4.18, which Pardon
-deduces from it by passing to the mapping cone of a morphism that is a quasi-isomorphism on all
-stalks.
+(`TopCat.KPresheaf.isZero_compactCoverCechHypercohomology_obj_of_forall_acyclic_singleton`).
+
+Passing to mapping cones gives the Čech half of Pardon's Proposition A.4.18: a morphism `τ : F ⟶ G`
+of such K-presheaves of complexes which is a quasi-isomorphism on every stalk `F({x}) ⟶ G({x})`
+and on `F(∅) ⟶ G(∅)` induces isomorphisms on compact-cover Čech hypercohomology in every degree
+(`TopCat.KPresheaf.isIso_compactCoverCechHypercohomology_map_of_forall_quasiIso_app_singleton`).
+The mapping cone `K ↦ cone (τ_K)` satisfies the third homotopy K-sheaf axiom
+(`TopCat.KPresheaf.exists_isColimit_quasiIso_desc_mappingConeFunctor`), is acyclic at `∅` and on
+every stalk, and is bounded below, so it has no Čech hypercohomology, and Čech hypercohomology
+inverts morphisms whose mapping cone has none
+(`TauCeti.CategoryTheory.isIso_cechHypercohomology_map_of_isZero_mappingConeFunctor`). The
+condition at `∅` cannot be dropped: the Čech complexes of a cover by two disjoint compact sets see
+the values on their empty intersection.
 
 The argument chases elements through filtered colimits, so it is stated for modules over a ring.
 
@@ -50,6 +61,10 @@ The argument chases elements through filtered colimits, so it is stated for modu
 * `TopCat.KPresheaf.isZero_compactCoverCechHypercohomology_obj_of_forall_acyclic_singleton`: the
   compact-cover Čech hypercohomology of a bounded-below K-presheaf of complexes with acyclic stalks
   vanishes.
+* `TopCat.KPresheaf.isIso_compactCoverCechHypercohomology_map_of_forall_quasiIso_app_singleton`:
+  a morphism of bounded-below K-presheaves of complexes satisfying the colimit axiom which is a
+  quasi-isomorphism on all stalks and at `∅` induces isomorphisms on compact-cover Čech
+  hypercohomology (Pardon, Proposition A.4.18, Čech half).
 
 ## References
 
@@ -152,5 +167,29 @@ theorem isZero_compactCoverCechHypercohomology_obj_of_forall_acyclic_singleton
     ((hbot q).isZero_homology) (fun K ↦ ?_) (fun x ↦ (hstalk x q).isZero_homology) m
   obtain ⟨_, hc, _⟩ := hcolim K
   exact F.nonempty_isColimit_coconeOfCompacts_homology K hc q
+
+/-- **Pardon, Proposition A.4.18, Čech half.** Let `τ : F ⟶ G` be a morphism of K-presheaves of
+cochain complexes of modules on a compact Hausdorff space, whose terms all vanish below a common
+degree `b`, and which satisfy the third homotopy K-sheaf axiom: the map to `F(K)` from a colimit
+of the `F(K')` over the compact neighbourhoods `K'` of `K` is a quasi-isomorphism, and likewise
+for `G`. If `τ` is a quasi-isomorphism `F({x}) ⟶ G({x})` on every stalk and `F(∅) ⟶ G(∅)` at the
+empty set, then it induces isomorphisms on compact-cover Čech hypercohomology in every degree. -/
+theorem isIso_compactCoverCechHypercohomology_map_of_forall_quasiIso_app_singleton
+    {F G : KPresheaf (CochainComplex (ModuleCat.{u} R) ℤ) X} (τ : F ⟶ G) (b : ℤ)
+    (hF : ∀ K q, q < b → IsZero ((F.obj K).X q)) (hG : ∀ K q, q < b → IsZero ((G.obj K).X q))
+    (hFcolim : ∀ K : Compacts X, ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ F))
+      (hc : IsColimit c), QuasiIso (hc.desc (F.coconeOfCompacts K)))
+    (hGcolim : ∀ K : Compacts X, ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ G))
+      (hc : IsColimit c), QuasiIso (hc.desc (G.coconeOfCompacts K)))
+    (hbot : QuasiIso (τ.app (op ⊥))) (hstalk : ∀ x : X, QuasiIso (τ.app (op {x}))) (n : ℤ) :
+    IsIso ((compactCoverCechHypercohomology X (ModuleCat.{u} R) n).map τ) :=
+  -- the mapping cone of `τ` is bounded below by `b - 1` and acyclic at `∅` and on every stalk
+  isIso_cechHypercohomology_map_of_isZero_mappingConeFunctor _ _ τ b hF
+    (isZero_compactCoverCechHypercohomology_obj_of_forall_acyclic_singleton (b - 1)
+      (fun K q hq ↦ (CochainComplex.mappingCone.isZero_X_iff _ q).2
+        ⟨hF K _ (by omega), hG K _ (by omega)⟩)
+      ((CochainComplex.quasiIso_iff_acyclic_mappingCone _).1 hbot)
+      (fun K ↦ exists_isColimit_quasiIso_desc_mappingConeFunctor τ K (hFcolim K) (hGcolim K))
+      (fun x ↦ (CochainComplex.quasiIso_iff_acyclic_mappingCone _).1 (hstalk x))) n
 
 end TopCat.KPresheaf

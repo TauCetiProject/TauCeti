@@ -226,7 +226,7 @@ theorem IsPositive.poincareSeries_mem_thetaSpace (hD : D.IsPositive) (ξ : V →
 
 /-- For a positive datum the Fourier coefficients `χ (l)⁻¹ exp (-(B - B₁) (l, l) / 2)` of the
 Poincaré series on the diagonal are absolutely summable. -/
-private theorem IsPositive.summable_norm_semichar_inv_mul_exp (hD : D.IsPositive) :
+theorem IsPositive.summable_norm_semichar_inv_mul_exp (hD : D.IsPositive) :
     Summable fun l : L ↦ ‖(D.semichar l : ℂ)⁻¹ * exp (-(D.hermitianPart l l / 2))‖ := by
   obtain ⟨c₀, hc₀, hle⟩ := hD.exists_pos_mul_sq_le
   have hg := ZLattice.summable_exp_neg_mul_norm_add_sq L (show 0 < π * c₀ / 2 by positivity) 0

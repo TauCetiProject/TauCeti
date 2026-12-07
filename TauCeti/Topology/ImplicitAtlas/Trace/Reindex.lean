@@ -28,6 +28,11 @@ traces of the two dimensions correspond under these reindexings.
   `H_vir^(d')(X; B) ≅ H_vir^d(X; B)` intertwines the traces `τ_B : H_vir(X; B) ⟶ H^0(B_B)` of the
   two dimensions exactly
   (`homologyMap_virtualComplexReindexIso_hom_app_comp_shiftIso_hom_app_comp_globalTraceHomology`).
+* The same squares read with the inverse reindexings
+  (`TauCeti.ImplicitAtlas.Core.virtualComplexReindexIso_inv_app_comp_globalTrace`, and
+  `homologyMap_virtualComplexReindexIso_inv_app_comp_globalTraceHomology` in the namespace
+  `TauCeti.ImplicitAtlas.Core`), in the form used to compose the reindexing with the inclusion of a
+  restricted atlas (`TauCeti.Topology.ImplicitAtlas.Trace.Codimension`).
 
 These are the trace squares needed to compare the virtual complexes of a fiber product
 `Z = X ×_M Y` of virtual dimension `d_Z`, mapped into those of the product atlas formed in the
@@ -166,6 +171,32 @@ theorem virtualComplexReindexIso_hom_app_comp_globalTrace (B : Finset A) {d d' :
     totalMap_partialVirtualChainDiagramIso_hom_app_comp_totalDesc]
   rfl
 
+/-- **The inverse reindexing commutes with the global traces.** For `d + n = d'` and a compact space
+`X`, the inverse reindexing `C_vir^d(X; B)[-n] ≅ C_vir^(d')(X; B)` followed by the global trace of
+the dimension `d'` is the shifted global trace of the dimension `d` followed by the inverse
+reindexing `T_B^d[-n] ≅ T_B^(d')` of the invariant chains of the obstruction pair, up to the sign
+`(-1)^(n d)` of `virtualComplexReindexIso_hom_app_comp_globalTrace`. -/
+theorem virtualComplexReindexIso_inv_app_comp_globalTrace (B : Finset A) {d d' : ℤ} (n : ℤ)
+    (h : d + n = d') :
+    (𝒜.virtualComplexReindexIso k hΓ B n h).inv.app (op ⊤) ≫ 𝒜.globalTrace k hΓ d' B =
+      (n * d).negOnePow •
+        ((shiftFunctor (CochainComplex (ModuleCat.{u} k) ℤ) (-n)).map (𝒜.globalTrace k hΓ d B) ≫
+          (invariantChainsFunctorReindexIso ρ k B n (by rw [← h]; ring)).inv.app
+            (obstructionPair ρ B)) := by
+  -- Read backwards, the square of `virtualComplexReindexIso_hom_app_comp_globalTrace` expresses the
+  -- trace of the dimension `d'`, followed by the reindexing of `T_B`, through that of `d`.
+  have hT : 𝒜.globalTrace k hΓ d' B ≫
+        (invariantChainsFunctorReindexIso ρ k B n (by rw [← h]; ring)).hom.app
+          (obstructionPair ρ B) =
+      (n * d).negOnePow • ((𝒜.virtualComplexReindexIso k hΓ B n h).hom.app (op ⊤) ≫
+        (shiftFunctor (CochainComplex (ModuleCat.{u} k) ℤ) (-n)).map (𝒜.globalTrace k hΓ d B)) := by
+    rw [virtualComplexReindexIso_hom_app_comp_globalTrace, smul_smul, Int.units_mul_self,
+      one_smul]
+  rw [← Linear.units_smul_comp]
+  refine (Iso.eq_comp_inv ((invariantChainsFunctorReindexIso ρ k B n (by rw [← h]; ring)).app
+    (obstructionPair ρ B))).2 ?_
+  rw [Iso.app_hom, Category.assoc, hT, Linear.comp_units_smul, Iso.inv_hom_id_app_assoc]
+
 /-- **The reindexing preserves the trace on cohomology in the virtual dimension.** For `d + n = d'`
 and a compact space `X`, the map `H_vir^(d')(X; B) ⟶ H_vir^d(X; B)` induced by the reindexing
 `C_vir^(d')(X; B) ≅ C_vir^d(X; B)[-n]` and the identification of the cohomology of a shift, followed
@@ -211,6 +242,21 @@ theorem homologyMap_virtualComplexReindexIso_hom_app_comp_shiftIso_hom_app_comp_
     Linear.units_smul_comp, Category.assoc, reassoc_of% hO, Linear.units_smul_comp,
     Linear.comp_units_smul, smul_smul, Int.units_mul_self, one_smul, Category.assoc,
     Iso.inv_hom_id_assoc]
+
+/-- **The inverse reindexing preserves the trace on cohomology in the virtual dimension.** For
+`d + n = d'` and a compact space `X`, the map `H^(d')(C_vir^d(X; B)[-n]) ⟶ H_vir^(d')(X; B)` induced
+by the inverse reindexing, followed by `τ_B` in the dimension `d'`, is the identification of the
+cohomology of a shift followed by `τ_B` in the dimension `d`. -/
+theorem homologyMap_virtualComplexReindexIso_inv_app_comp_globalTraceHomology (B : Finset A)
+    {d d' : ℤ} (n : ℤ) (h : d + n = d') :
+    HomologicalComplex.homologyMap ((𝒜.virtualComplexReindexIso k hΓ B n h).inv.app (op ⊤)) d' ≫
+        𝒜.globalTraceHomology k hΓ d' B =
+      ((HomologicalComplex.homologyFunctor _ (ComplexShape.up ℤ) 0).shiftIso (-n) d' d
+          (by lia)).hom.app _ ≫ 𝒜.globalTraceHomology k hΓ d B := by
+  rw [← homologyMap_virtualComplexReindexIso_hom_app_comp_shiftIso_hom_app_comp_globalTraceHomology
+      hΓ B n h,
+    ← HomologicalComplex.homologyMap_comp_assoc, Iso.inv_hom_id_app,
+    HomologicalComplex.homologyMap_id, Category.id_comp]
 
 end Core
 
