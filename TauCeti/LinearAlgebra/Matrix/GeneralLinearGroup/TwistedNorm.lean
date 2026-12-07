@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Galois.Basic
+public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.GroupTheory.SemidirectProduct.TwistedRoot
 
 /-!
 # Twisted norms in general linear groups
@@ -25,6 +29,11 @@ Hilbert's Theorem 90 for `GL n`; it is the matrix case of
   `v ↦ c * σ(v)` are `v ↦ N_i(c) * σ^i(v)`.
 * `Matrix.GeneralLinearGroup.twistedNorm_diagGL_val`: the twisted norm of a diagonal matrix
   `diagGL u` has diagonal entries `∏ l ∈ Finset.range p, (σ ^ l) (u i)`.
+* `TauCeti.shintaniNorm`, `TauCeti.shintaniNorm_def`,
+  `TauCeti.inl_mul_inr_pow_orderOf_eq_shintaniNorm`, `TauCeti.shintaniNorm_twisted_conj`: the
+  Shintani twisted norm `Nm_σ(δ)` for `σ ∈ Gal(k'/k)`, its realization as
+  `(inl δ * inr σ) ^ orderOf σ` in `GL_n(k') ⋊ Gal(k'/k)`, and its covariance under `σ`-twisted
+  conjugation.
 -/
 
 public section
@@ -80,3 +89,49 @@ theorem twistedNorm_diagGL_val (σ : R →+* R) (p : ℕ) (u : n → Rˣ) :
   simpa [MonoidHom.twistedNorm_ringHom_eq_prod_pow] using heval
 
 end Matrix.GeneralLinearGroup
+
+namespace TauCeti
+
+open Matrix SemidirectProduct
+
+section ShintaniNorm
+
+variable {k k' n : Type*} [Field k] [Field k'] [Algebra k k'] [Fintype n] [DecidableEq n]
+
+/-- The *Shintani norm* `Nm_σ(δ) := δ · σ(δ) ⋯ σ^(ord σ - 1)(δ)` of `δ ∈ GL_n(k')` along
+`σ ∈ Gal(k'/k)`. -/
+noncomputable def shintaniNorm (σ : k' ≃ₐ[k] k') (δ : GL n k') : GL n k' :=
+  MonoidHom.twistedNorm (glMapMulAut n k' (k' ≃ₐ[k] k') σ).toMonoidHom (orderOf σ) δ
+
+/-- Unfolding lemma for `shintaniNorm` in terms of `MonoidHom.twistedNorm`. -/
+theorem shintaniNorm_def (σ : k' ≃ₐ[k] k') (δ : GL n k') :
+    shintaniNorm σ δ =
+      MonoidHom.twistedNorm (glMapMulAut n k' (k' ≃ₐ[k] k') σ).toMonoidHom (orderOf σ) δ :=
+  (rfl)
+
+/-- Inside `GL_n(k') ⋊ Gal(k'/k)`, `(inl δ * inr σ) ^ orderOf σ = inl (shintaniNorm σ δ)`. -/
+@[simp]
+theorem inl_mul_inr_pow_orderOf_eq_shintaniNorm (σ : k' ≃ₐ[k] k') (δ : GL n k') :
+    (inl δ * inr σ : GL n k' ⋊[glMapMulAut n k' (k' ≃ₐ[k] k')] (k' ≃ₐ[k] k')) ^ orderOf σ =
+      inl (shintaniNorm σ δ) := by
+  rw [TauCeti.inl_mul_inr_pow, pow_orderOf_eq_one, map_one, mul_one, shintaniNorm_def]
+
+/-- The Shintani norm of a `σ`-twisted conjugate of `δ` is conjugate to `shintaniNorm σ δ` in
+`GL_n(k')`. -/
+theorem shintaniNorm_twisted_conj (σ : k' ≃ₐ[k] k') (g δ : GL n k') :
+    shintaniNorm σ (g * δ * (glMapMulAut n k' (k' ≃ₐ[k] k') σ g)⁻¹) =
+      g * shintaniNorm σ δ * g⁻¹ := by
+  have hit (m : ℕ) : ((glMapMulAut n k' (k' ≃ₐ[k] k') σ).toMonoidHom^[m]) g =
+      (glMapMulAut n k' (k' ≃ₐ[k] k') σ ^ m) g := by
+    induction m with
+    | zero => rfl
+    | succ m ih => rw [Function.iterate_succ_apply', ih, pow_succ']; rfl
+  have hpow : ((glMapMulAut n k' (k' ≃ₐ[k] k') σ).toMonoidHom^[orderOf σ]) g = g := by
+    rw [hit, ← map_pow, pow_orderOf_eq_one, map_one, MulAut.one_apply]
+  rw [shintaniNorm_def, shintaniNorm_def]
+  exact (MonoidHom.twistedNorm_mul_mul_inv_apply
+    (glMapMulAut n k' (k' ≃ₐ[k] k') σ).toMonoidHom (orderOf σ) g δ).trans (by rw [hpow])
+
+end ShintaniNorm
+
+end TauCeti

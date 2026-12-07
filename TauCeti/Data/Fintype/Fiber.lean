@@ -240,11 +240,10 @@ theorem exists_perm_of_map_univ_eq [Fintype X] {u v : X → S}
 theorem occCount_sigma_snd {ι : Type*} (f : X → S) (y : S) :
     occCount (fun p : Σ _ : ι, X ↦ f p.snd) y = Nat.card ι * occCount f y := by
   rw [occCount_def, occCount_def, ← Nat.card_prod]
-  exact Nat.card_congr
-    { toFun := fun ⟨⟨x, a⟩, h⟩ ↦ (x, ⟨a, h⟩)
-      invFun := fun ⟨x, ⟨a, h⟩⟩ ↦ ⟨⟨x, a⟩, h⟩
-      left_inv := fun ⟨⟨_, _⟩, _⟩ ↦ rfl
-      right_inv := fun ⟨_, ⟨_, _⟩⟩ ↦ rfl }
+  exact Nat.card_congr <|
+    ((Equiv.subtypeEquiv (Equiv.sigmaEquivProd ι X) fun _ ↦ Iff.rfl).trans
+      (Equiv.subtypeProdEquivSigmaSubtype fun (_ : ι) (x : X) ↦ f x = y)).trans
+      (Equiv.sigmaEquivProd ι {x : X // f x = y})
 
 end Function
 

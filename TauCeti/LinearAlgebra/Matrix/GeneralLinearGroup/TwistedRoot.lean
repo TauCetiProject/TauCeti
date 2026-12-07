@@ -9,9 +9,11 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.FieldTheory.Galois.Basic
 public import TauCeti.GroupTheory.SemidirectProduct.TwistedRoot
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.TwistedNorm
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.GroupTheory.GroupAction.Effective
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Hilbert90.AdjoinRoot
@@ -50,6 +52,10 @@ evaluation at `γ`, which is defined since `γ ^ N = 1`.
   extension `k'/k`, every non-identity `σ ∈ Gal(k'/k)` fixes precisely the image of `GL_n(k)`.
 * `TauCeti.fixedSubgroupGlMapMulAutEquiv`: when `σ : G` has fixed field `k₀`, the entrywise map
   identifies `GL n k₀` with the fixed subgroup of `glMapMulAut n L G σ`.
+* `TauCeti.exists_conj_pow_orderOf_eq_map`, `TauCeti.exists_isConj_map_shintaniNorm`: every
+  element over `σ ∈ Gal(k'/k)` in `GL_n(k') ⋊ Gal(k'/k)` is `GL_n(k')`-conjugate to one whose
+  `orderOf σ`-th power lies in `GL_n(k₀)`; in particular `shintaniNorm σ δ` is conjugate in
+  `GL_n(k')` to an element of `GL_n(k₀)`.
 
 ## References
 
@@ -228,5 +234,48 @@ theorem coe_fixedSubgroupGlMapMulAutEquiv_apply {k₀ : Type*} [Field k₀] [Alg
     {σ : G} (hσ : Set.range (algebraMap k₀ L) = Function.fixedPoints (σ • ·)) (g : GL n k₀) :
     ((fixedSubgroupGlMapMulAutEquiv (n := n) hσ g : GL n L)) = g.map (algebraMap k₀ L) :=
   congrArg Subtype.val (MulEquiv.ofBijective_apply _ _ g)
+
+/-- Every element `inl δ * inr σ` over `σ ∈ Gal(k'/k)` in `GL_n(k') ⋊ Gal(k'/k)` is conjugate by
+some `g : GL n k'` to an element `s₀` over `σ` whose `orderOf σ`-th power equals
+`inl (γ.map (algebraMap k₀ k'))` for some `γ : GL n k₀`; in particular `γ.map (algebraMap k₀ k')`
+is conjugate in `GL_n(k')` to `shintaniNorm σ δ`. -/
+theorem exists_conj_pow_orderOf_eq_map {k k' k₀ : Type*} [Field k] [Field k'] [Field k₀]
+    [Algebra k k'] [Algebra k₀ k'] [Finite k'] (σ : k' ≃ₐ[k] k')
+    (hσ : Set.range (algebraMap k₀ k') = Function.fixedPoints σ) (δ : GL n k') :
+    ∃ (g : GL n k') (s₀ : GL n k' ⋊[glMapMulAut n k' (k' ≃ₐ[k] k')] (k' ≃ₐ[k] k')) (γ : GL n k₀),
+      SemidirectProduct.inl g * s₀ * (SemidirectProduct.inl g)⁻¹ =
+        SemidirectProduct.inl δ * SemidirectProduct.inr σ ∧
+        s₀.right = σ ∧ s₀ ^ orderOf σ = SemidirectProduct.inl (γ.map (algebraMap k₀ k')) ∧
+        IsConj (γ.map (algebraMap k₀ k')) (shintaniNorm σ δ) := by
+  obtain ⟨ρ, hρ, -⟩ :=
+    exists_isTwistedRoot_glMapMulAut (n := n) (L := k') σ (MulAction.orderOf_toPermHom _ k' σ)
+  obtain ⟨g, γ₀, hg⟩ := hρ.exists_inl_mul_mul_inv_eq
+    (SemidirectProduct.inl δ * SemidirectProduct.inr σ) (by simp)
+  let e := fixedSubgroupGlMapMulAutEquiv (n := n) (L := k') (G := k' ≃ₐ[k] k') (by simpa using hσ)
+  let γ : GL n k₀ := e.symm γ₀
+  have hγ : γ.map (algebraMap k₀ k') = (γ₀ : GL n k') := by
+    rw [← coe_fixedSubgroupGlMapMulAutEquiv_apply (n := n) (L := k') (G := k' ≃ₐ[k] k')
+      (by simpa using hσ) γ]
+    exact congrArg Subtype.val (e.apply_symm_apply γ₀)
+  have hpow : (SemidirectProduct.inl (ρ γ₀) * SemidirectProduct.inr σ :
+      GL n k' ⋊[glMapMulAut n k' (k' ≃ₐ[k] k')] (k' ≃ₐ[k] k')) ^ orderOf σ =
+      SemidirectProduct.inl (γ.map (algebraMap k₀ k')) := by
+    rw [hρ.inl_mul_inr_pow_orderOf, hγ]
+  have hδ : g * ρ γ₀ * (glMapMulAut n k' (k' ≃ₐ[k] k') σ g)⁻¹ = δ := by
+    rw [TauCeti.inl_mul_inl_mul_inr_mul_inv] at hg
+    simpa using congrArg SemidirectProduct.left hg
+  have hconj : IsConj (γ.map (algebraMap k₀ k')) (shintaniNorm σ δ) := by
+    refine isConj_iff.mpr ⟨g, ?_⟩
+    rw [← hδ, shintaniNorm_twisted_conj, shintaniNorm_def, hρ.twistedNorm_eq, hγ]
+  exact ⟨g, SemidirectProduct.inl (ρ γ₀) * SemidirectProduct.inr σ, γ, hg, by simp, hpow, hconj⟩
+
+/-- **Existence of Shintani norm classes.** For `σ ∈ Gal(k'/k)` with fixed field `k₀`, the Shintani
+norm `Nm_σ(δ)` of every `δ ∈ GL_n(k')` is conjugate in `GL_n(k')` to an element of `GL_n(k₀)`. -/
+theorem exists_isConj_map_shintaniNorm {k k' k₀ : Type*} [Field k] [Field k'] [Field k₀]
+    [Algebra k k'] [Algebra k₀ k'] [Finite k'] (σ : k' ≃ₐ[k] k')
+    (hσ : Set.range (algebraMap k₀ k') = Function.fixedPoints σ) (δ : GL n k') :
+    ∃ γ : GL n k₀, IsConj (γ.map (algebraMap k₀ k')) (shintaniNorm σ δ) :=
+  let ⟨_, _, γ, _, _, _, hconj⟩ := exists_conj_pow_orderOf_eq_map σ hσ δ
+  ⟨γ, hconj⟩
 
 end TauCeti
