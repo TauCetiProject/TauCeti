@@ -58,7 +58,9 @@ the difference of two inverses through the resolvent identity,
 `‖f⁻¹ - g⁻¹‖ ≤ ‖f⁻¹‖ ‖g - f‖ ‖g⁻¹‖`
 (`ContinuousLinearMap.IsInvertible.norm_inverse_sub_inverse_le`). Precomposition by an
 operator `T`, as a map between spaces of operators, has norm at most `‖T‖`
-(`ContinuousLinearMap.norm_precomp_le`).
+(`ContinuousLinearMap.norm_precomp_le`). A finite combination `∑ i ∈ s, c i • L i` of operators
+with `‖c i‖ ≤ M i` has norm at most `∑ i ∈ s, M i * ‖L i‖`
+(`ContinuousLinearMap.norm_sum_smul_le`).
 
 Finally, an operator bounded below is injective
 (`ContinuousLinearMap.injective_of_forall_norm_le`), so a lower bound `α ‖x‖ ≤ ‖f x‖` with
@@ -403,6 +405,20 @@ theorem norm_precomp_le {Z : Type*} [SeminormedAddCommGroup Z] [NormedSpace 𝕜
     (T : X →L[𝕜] Y) : ‖(precomp Z T : (Y →L[𝕜] Z) →L[𝕜] X →L[𝕜] Z)‖ ≤ ‖T‖ :=
   opNorm_le_bound _ (norm_nonneg T) fun f ↦ by
     simpa only [precomp_apply, mul_comm] using opNorm_comp_le f T
+
+/-- A combination `∑ i ∈ s, c i • L i` of operators with coefficients `‖c i‖ ≤ M i` has operator
+norm at most `∑ i ∈ s, M i * ‖L i‖`. -/
+theorem norm_sum_smul_le {ι : Type*} (s : Finset ι) (L : ι → X →L[𝕜] Y) {c : ι → 𝕜}
+    {M : ι → ℝ} (hc : ∀ i, ‖c i‖ ≤ M i) : ‖∑ i ∈ s, c i • L i‖ ≤ ∑ i ∈ s, M i * ‖L i‖ :=
+  -- bounding the operators pointwise, rather than through `norm_sum_le` in the space of operators,
+  -- also covers operators between quotient spaces such as the sum spaces of compatible couples,
+  -- where unifying the instances of the generic lemma times out
+  opNorm_le_bound _ (Finset.sum_nonneg fun i _ ↦ mul_nonneg ((norm_nonneg _).trans (hc i))
+    (norm_nonneg _)) fun x ↦ by
+    simp only [FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, Finset.sum_mul]
+    refine norm_sum_le_of_le _ fun i _ ↦ ?_
+    rw [norm_smul, mul_assoc]
+    exact mul_le_mul (hc i) ((L i).le_opNorm x) (by positivity) ((norm_nonneg _).trans (hc i))
 
 /-- The conjugates `G ∘ K ∘ M` and `G' ∘ K' ∘ M'`, with `G` a left inverse of `M` and `G'` a
 right inverse of `M'`, differ by at most the differences of `K, K'` and of `M, M'`. -/

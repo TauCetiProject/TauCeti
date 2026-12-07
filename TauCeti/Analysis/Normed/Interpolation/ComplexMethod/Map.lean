@@ -157,23 +157,6 @@ theorem const (T₀ : X₀ →L[ℂ] Y₀) (T₁ : X₁ →L[ℂ] Y₁)
 variable {T : ℂ → C.SumSpace →L[ℂ] D.SumSpace} {T₀ : ℝ → X₀ →L[ℂ] Y₀}
   {T₁ : ℝ → X₁ →L[ℂ] Y₁}
 
-/-- A combination `∑ i ∈ s, c i • L i` of operators with coefficients `‖c i‖ ≤ M i` has norm at
-most `∑ i ∈ s, M i * ‖L i‖`. -/
-private theorem norm_sum_smul_le {ι : Type*} (s : Finset ι) {M : ι → ℝ} (hM : ∀ i, 0 ≤ M i)
-    {E F : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E] [SeminormedAddCommGroup F]
-    [NormedSpace ℂ F] (L : ι → E →L[ℂ] F) (c : ι → ℂ) (hc : ∀ i, ‖c i‖ ≤ M i) :
-    ‖∑ i ∈ s, c i • L i‖ ≤ ∑ i ∈ s, M i * ‖L i‖ :=
-  -- bounding the operators pointwise, rather than through `norm_sum_le` in the space of operators,
-  -- also covers operators between sum spaces, whose operator-space instances do not unify with
-  -- those of the generic lemmas
-  ContinuousLinearMap.opNorm_le_bound _ (Finset.sum_nonneg fun i _ => by
-    have := hM i
-    positivity) fun x => by
-    simp only [FunLike.coe_sum, FunLike.coe_smul, Finset.sum_apply, Pi.smul_apply, Finset.sum_mul]
-    refine norm_sum_le_of_le _ fun i _ => ?_
-    rw [norm_smul, mul_assoc]
-    exact mul_le_mul (hc i) ((L i).le_opNorm x) (by positivity) (hM i)
-
 omit [T1Space V] [T1Space W] in
 /-- **Finite combinations with entire coefficients.** Maps `K i : X₀ + X₁ → Y₀ + Y₁` of sum spaces
 restricting to `K₀ i : X₀ → Y₀` and `K₁ i : X₁ → Y₁`, combined with entire coefficients `φ i`
@@ -187,7 +170,6 @@ theorem sum_smul {ι : Type*} (s : Finset ι) {φ : ι → ℂ → ℂ} (hφ : �
     IsBoundedAnalyticFamily (fun z => ∑ i ∈ s, φ i z • K i)
       (fun t => ∑ i ∈ s, φ i (t * I) • K₀ i) (fun t => ∑ i ∈ s, φ i (1 + t * I) • K₁ i) := by
   choose M hM using hb
-  have hM₀ (i : ι) : 0 ≤ M i := (norm_nonneg _).trans (hM i 0 (by simp))
   -- the family is the image of the entire map `z ↦ (φ i z)ᵢ` under a continuous linear map
   have hdiff : Differentiable ℂ fun z => ∑ i ∈ s, φ i z • K i := by
     have h := (∑ i : s, (ContinuousLinearMap.proj i : (s → ℂ) →L[ℂ] ℂ).smulRight
@@ -200,13 +182,15 @@ theorem sum_smul {ι : Type*} (s : Finset ι) {φ : ι → ℂ → ℂ} (hφ : �
   refine
     { differentiableOn := hdiff.differentiableOn
       continuousOn_apply := fun x => (hdiff.continuous.clm_apply continuous_const).continuousOn
-      exists_norm_le := ⟨_, fun z hz => norm_sum_smul_le s hM₀ K _ fun i => hM i z hz⟩
+      exists_norm_le :=
+        ⟨_, fun z hz => ContinuousLinearMap.norm_sum_smul_le s K fun i => hM i z hz⟩
       continuous_fst := fun x => ?_
       continuous_snd := fun x => ?_
       exists_norm_fst_le :=
-        ⟨_, fun t => norm_sum_smul_le s hM₀ K₀ _ fun i => hM i (t * I) (by simp)⟩
+        ⟨_, fun t => ContinuousLinearMap.norm_sum_smul_le s K₀ fun i => hM i (t * I) (by simp)⟩
       exists_norm_snd_le :=
-        ⟨_, fun t => norm_sum_smul_le s hM₀ K₁ _ fun i => hM i (1 + t * I) (by simp)⟩
+        ⟨_, fun t =>
+          ContinuousLinearMap.norm_sum_smul_le s K₁ fun i => hM i (1 + t * I) (by simp)⟩
       apply_mul_I := fun t x => by simp [h₀]
       apply_one_add_mul_I := fun t x => by simp [h₁] }
   · simpa using continuous_finsetSum s fun i _ =>

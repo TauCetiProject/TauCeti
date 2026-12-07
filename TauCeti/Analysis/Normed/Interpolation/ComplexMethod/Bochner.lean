@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 public import TauCeti.Analysis.Normed.Interpolation.Bochner
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
-import Mathlib.Analysis.Normed.Operator.Extend
+import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.ExtendSimpleFunc
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.PiLp
 import TauCeti.Data.ENNReal.InterpolatedExponent
@@ -49,7 +49,8 @@ maps `ℓ^{p_k}(X_k)` contractively into `L^{p_k}(μ; X_k)` on the line `re z = 
 weight has modulus `mⱼ ^ (-1 / p_k)`. Stein's interpolation theorem
 (`TauCeti.CompatibleCouple.ComplexMethodSpace.norm_analyticFamilyMap_le`) shows that `T θ` is a
 contraction of the complex interpolation spaces, and `T θ u = f`. Simple functions are dense in
-`Lᵖ` for `p < ∞`, so the inclusion extends by continuity.
+`Lᵖ` for `p < ∞`, so the inclusion extends by continuity
+(`TauCeti.CompatibleCouple.ComplexMethodSpace.extendSimpleFunc`).
 
 ## References
 
@@ -95,6 +96,14 @@ private theorem norm_weight_le (a₀ a₁ m : ℝ) {z : ℂ} (hz : z ∈ vertica
   nlinarith [neg_le_abs (a₀ * Real.log m), neg_le_abs (a₁ * Real.log m),
     abs_nonneg (a₀ * Real.log m), abs_nonneg (a₁ * Real.log m)]
 
+/-- `m ^ a * exp (-(a log m)) ≤ 1` for `m ≥ 0`: on the lines `re z = 0` and `re z = 1` the weight
+has modulus at most `m ^ (-a₀)` and `m ^ (-a₁)`. -/
+private theorem rpow_mul_exp_neg_mul_log_le {m : ℝ} (hm : 0 ≤ m) (a : ℝ) :
+    m ^ a * Real.exp (-(a * Real.log m)) ≤ 1 := by
+  rcases hm.eq_or_lt with rfl | hm
+  · simpa using Real.zero_rpow_le_one a
+  · rw [Real.rpow_def_of_pos hm, ← Real.exp_add, mul_comm, add_neg_cancel, Real.exp_zero]
+
 /-- At the real point `θ` the weight with `m > 0` cancels `m ^ ((1 - θ) a₀ + θ a₁)`. -/
 private theorem weight_ofReal_mul_rpow {a₀ a₁ m : ℝ} (hm : 0 < m) (θ : ℝ) :
     weight a₀ a₁ m θ * ((m ^ ((1 - θ) * a₀ + θ * a₁) : ℝ) : ℂ) = 1 := by
@@ -107,47 +116,6 @@ private theorem weight_ofReal_mul_rpow {a₀ a₁ m : ℝ} (hm : 0 < m) (θ : �
   simp [mul_comm]
 
 end Weight
-
-/-! ### Contractivity of the boundary operators -/
-
-section Boundary
-
-variable {α : Type*} {mα : MeasurableSpace α} {μ : Measure α}
-
-/-- On pairwise disjoint sets `A i` of finite measure, the vectors `c i • x i` with
-`|c i| = μ(A i) ^ (-1 / q)` form a function whose `L^q` norm is at most the `ℓ^q` norm of `x`. -/
-private theorem norm_sum_indicatorConstLp_smul_le {ι : Type*} [Fintype ι] {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℂ E] {q : ℝ≥0∞} [Fact (1 ≤ q)] {A : ι → Set α}
-    (hA : ∀ i, MeasurableSet (A i)) (hμA : ∀ i, μ (A i) ≠ ∞)
-    (hd : Pairwise (Function.onFun Disjoint A)) (c : ι → ℂ)
-    (hc : ∀ i, ‖c i‖ = Real.exp (-(q.toReal⁻¹ * Real.log (μ.real (A i)))))
-    (x : PiLp q fun _ : ι => E) :
-    ‖∑ i, indicatorConstLp q (hA i) (hμA i) (c i • x i)‖ ≤ ‖x‖ := by
-  have hq0 : q ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ q)).ne'
-  rcases eq_or_ne q ∞ with rfl | hq
-  · -- at `q = ∞` the weights have modulus one
-    have hμU : μ (⋃ i, A i) ≠ ∞ := (measure_iUnion_fintype_le μ A).trans_lt
-      (ENNReal.sum_lt_top.2 fun i _ => (hμA i).lt_top) |>.ne
-    have h := norm_sum_indicatorConstLp_le (p := ∞) hA hμA hd (MeasurableSet.iUnion hA) hμU
-      (fun i => subset_iUnion A i) (norm_nonneg x)
-      (c := fun i => c i • x i) fun i => by
-        rw [norm_smul, hc i]
-        simpa using PiLp.norm_apply_le x i
-    simpa using h
-  · have hr : 0 < q.toReal := ENNReal.toReal_pos hq0 hq
-    rw [norm_sum_indicatorConstLp hq0 hq hA hμA hd, PiLp.norm_eq_sum hr]
-    refine Real.rpow_le_rpow (Finset.sum_nonneg fun i _ => by positivity)
-      (Finset.sum_le_sum fun i _ => ?_) (by positivity)
-    rw [norm_smul, Real.mul_rpow (norm_nonneg _) (norm_nonneg _), ← mul_assoc, hc i]
-    refine mul_le_of_le_one_left (by positivity) ?_
-    -- `μ(A i) * (μ(A i) ^ (-1 / q)) ^ q ≤ 1`, with equality unless `μ(A i) = 0`
-    rcases (measureReal_nonneg (μ := μ) (s := A i)).eq_or_lt with hm | hm
-    · simp [← hm]
-    rw [← Real.exp_mul, show -(q.toReal⁻¹ * Real.log (μ.real (A i))) * q.toReal =
-      -Real.log (μ.real (A i)) by field_simp, Real.exp_neg, Real.exp_log hm,
-      mul_inv_cancel₀ hm.ne']
-
-end Boundary
 
 /-! ### The bound for simple functions -/
 
@@ -171,24 +139,6 @@ private theorem weight_smul_indicatorConstLp {a₀ a₁ : ℝ} {A : Set α} (hA 
       smul_zero]
   rw [indicatorConstLp_smul, smul_smul,
     weight_ofReal_mul_rpow (m := μ.real A) (ENNReal.toReal_pos hm hμA) θ, one_smul]
-
-/-- On pairwise disjoint sets `A i` of finite measure, the family `(μ(A i) ^ (1 / p) • y i)ᵢ` has
-the `ℓᵖ` norm of the function `∑ i, 𝟙_{A i} y i` in `Lᵖ`, for `0 < p < ∞`. -/
-private theorem norm_toLp_rpow_smul_eq {ι : Type*} [Fintype ι] {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℂ E] {A : ι → Set α} (hA : ∀ i, MeasurableSet (A i))
-    (hμA : ∀ i, μ (A i) ≠ ∞) (hd : Pairwise (Function.onFun Disjoint A)) (hp_top : p ≠ ∞)
-    (y : ι → E) :
-    ‖WithLp.toLp p fun i => (((μ.real (A i)) ^ p.toReal⁻¹ : ℝ) : ℂ) • y i‖ =
-      ‖∑ i, indicatorConstLp p (hA i) (hμA i) (y i)‖ := by
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have hr : 0 < p.toReal := ENNReal.toReal_pos hp0 hp_top
-  rw [norm_sum_indicatorConstLp hp0 hp_top hA hμA hd, PiLp.norm_eq_sum hr]
-  congr 1
-  refine Finset.sum_congr rfl fun i _ => ?_
-  have hm : 0 ≤ μ.real (A i) := measureReal_nonneg
-  simp only [norm_smul, norm_real, Real.norm_of_nonneg (Real.rpow_nonneg hm _)]
-  rw [Real.mul_rpow (by positivity) (norm_nonneg _), ← Real.rpow_mul hm,
-    inv_mul_cancel₀ hr.ne', Real.rpow_one]
 
 variable (C p₀ p₁) in
 /-- The analytic family `z ↦ ∑ i, μ(A i) ^ (-((1 - z) a₀ + z a₁)) 𝟙_{A i} (·)ᵢ` from the couple
@@ -229,11 +179,9 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le (hθ : θ ∈ Icc (0 :
     ((Lp.memLp g).ae_eq hfg) y.val (Finset.mem_filter.1 y.property).2).ne
   have hd : Pairwise (Function.onFun Disjoint A) := fun y y' hyy' =>
     Disjoint.preimage f (disjoint_singleton.2 fun h => hyy' (Subtype.ext h))
-  have ha : p.toReal⁻¹ = (1 - θ) * p₀.toReal⁻¹ + θ * p₁.toReal⁻¹ := inv_toReal_eq_of_inv_eq
-    (zero_lt_one.trans_le (Fact.out : 1 ≤ p₀)).ne' (zero_lt_one.trans_le (Fact.out : 1 ≤ p₁)).ne'
-    hθ hp
-  -- the family `u = (μ(A y) ^ (1 / p) y)_y` in `[ℓ^{p₀}(X₀), ℓ^{p₁}(X₁)]_θ`, and the analytic
-  -- family `T` with `T θ u = f`
+  have ha : p.toReal⁻¹ = (1 - θ) * p₀.toReal⁻¹ + θ * p₁.toReal⁻¹ :=
+    inv_toReal_eq_of_inv_eq (one_pos.trans_le Fact.out).ne' (one_pos.trans_le Fact.out).ne' hθ hp
+  -- `u = (μ(A y) ^ (1 / p) y)_y` in `[ℓ^{p₀}(X₀), ℓ^{p₁}(X₁)]_θ`, and `T` with `T θ u = f`
   set u : PiLp p fun _ : S => C.ComplexMethodSpace θ :=
     WithLp.toLp p fun y => (((μ.real (A y)) ^ p.toReal⁻¹ : ℝ) : ℂ) • y.val
   have hT := isBoundedAnalyticFamily_weightedIndicator C p₀ p₁ hA hμA p₀.toReal⁻¹ p₁.toReal⁻¹
@@ -258,17 +206,17 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le (hθ : θ ∈ Icc (0 :
       (fun t x => ?_) (fun t x => ?_) _).trans ?_
     · rw [one_mul]
       simpa [indicatorConstLp_smul] using norm_sum_indicatorConstLp_smul_le hA hμA hd
-        (fun y => weight p₀.toReal⁻¹ p₁.toReal⁻¹ (μ.real (A y)) (t * I))
-        (fun y => by simp [norm_weight]) x
+        (c := fun y => weight p₀.toReal⁻¹ p₁.toReal⁻¹ (μ.real (A y)) (t * I))
+        (fun y => by simpa [norm_weight] using rpow_mul_exp_neg_mul_log_le measureReal_nonneg _) x
     · rw [one_mul, ← Submodule.norm_coe]
       simpa [indicatorConstLp_smul] using norm_sum_indicatorConstLp_smul_le hA hμA hd
-        (fun y => weight p₀.toReal⁻¹ p₁.toReal⁻¹ (μ.real (A y)) (1 + t * I))
-        (fun y => by simp [norm_weight]) x
+        (c := fun y => weight p₀.toReal⁻¹ p₁.toReal⁻¹ (μ.real (A y)) (1 + t * I))
+        (fun y => by simpa [norm_weight] using rpow_mul_exp_neg_mul_log_le measureReal_nonneg _) x
     · rw [Real.one_rpow, Real.one_rpow, one_mul, one_mul, eq_sum_indicatorConstLp_fiber
-        (φ := id) hS hμA hfg, ← norm_toLp_rpow_smul_eq hA hμA hd hp_top]
+        (φ := id) hS hμA hfg, ← norm_toLp_smul_eq_norm_sum_indicatorConstLp hp0 hp_top hA hμA hd
+        (c := fun y => (((μ.real (A y)) ^ p.toReal⁻¹ : ℝ) : ℂ))
+        (fun y => by simp [Real.rpow_nonneg measureReal_nonneg])]
       exact ComplexMethodSpace.norm_ofPiLp_le hθ hp _ u
-
-attribute [local instance] Lp.simpleFunc.module
 
 variable (C) in
 /-- `exists_sumSpaceEmbed_toSum_eq_and_norm_le` for the simple functions of `Lᵖ`. -/
@@ -277,62 +225,11 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le_simpleFunc (hθ : θ �
     (g : Lp.simpleFunc (C.ComplexMethodSpace θ) p μ) :
     ∃ v : (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ,
       (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed (ComplexMethodSpace.toSum v) =
-        L1AddLinfty.ofLp (ComplexMethodSpace.toSum.compLp (g : Lp (C.ComplexMethodSpace θ) p μ)) ∧
+        (L1AddLinfty.ofLp.comp (ComplexMethodSpace.toSum.compLpL p μ))
+          (g : Lp (C.ComplexMethodSpace θ) p μ) ∧
         ‖v‖ ≤ ‖(g : Lp (C.ComplexMethodSpace θ) p μ)‖ :=
   exists_sumSpaceEmbed_toSum_eq_and_norm_le C hθ hp hp_top (Lp.simpleFunc.toSimpleFunc g)
     (g : Lp (C.ComplexMethodSpace θ) p μ) (Lp.simpleFunc.toSimpleFunc_eq_toFun g).symm
-
-/-- Elements of `[L^{p₀}(X₀), L^{p₁}(X₁)]_θ` are determined by their images in `L¹ + L^∞`. -/
-private theorem eq_of_sumSpaceEmbed_toSum_eq
-    {u v : (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ}
-    (h : (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed (ComplexMethodSpace.toSum u) =
-      (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed (ComplexMethodSpace.toSum v)) : u = v :=
-  ComplexMethodSpace.toSum_injective ((C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed_injective h)
-
-variable (C) in
-/-- The element of `[L^{p₀}(X₀), L^{p₁}(X₁)]_θ` chosen for a simple function `g` is `g`. -/
-private theorem sumSpaceEmbed_toSum_choose (hθ : θ ∈ Icc (0 : ℝ) 1)
-    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞)
-    (g : Lp.simpleFunc (C.ComplexMethodSpace θ) p μ) :
-    (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed (ComplexMethodSpace.toSum
-        (exists_sumSpaceEmbed_toSum_eq_and_norm_le_simpleFunc C hθ hp hp_top g).choose) =
-      L1AddLinfty.ofLp
-        (ComplexMethodSpace.toSum.compLp (g : Lp (C.ComplexMethodSpace θ) p μ)) :=
-  (exists_sumSpaceEmbed_toSum_eq_and_norm_le_simpleFunc C hθ hp hp_top g).choose_spec.1
-
-variable (C) in
-/-- The inclusion of the simple functions of `Lᵖ(μ; [X₀, X₁]_θ)` into
-`[L^{p₀}(μ; X₀), L^{p₁}(μ; X₁)]_θ`. -/
-private def simpleFuncToBochnerComplexMethod (hθ : θ ∈ Icc (0 : ℝ) 1)
-    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞) :
-    Lp.simpleFunc (C.ComplexMethodSpace θ) p μ →ₗ[ℂ]
-      (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ where
-  toFun g := (exists_sumSpaceEmbed_toSum_eq_and_norm_le_simpleFunc C hθ hp hp_top g).choose
-  map_add' g h := eq_of_sumSpaceEmbed_toSum_eq <| by
-    rw [sumSpaceEmbed_toSum_choose C hθ hp hp_top, map_add, map_add,
-      sumSpaceEmbed_toSum_choose C hθ hp hp_top, sumSpaceEmbed_toSum_choose C hθ hp hp_top,
-      AddSubgroup.coe_add, ContinuousLinearMap.compLp_add, map_add]
-  map_smul' c g := eq_of_sumSpaceEmbed_toSum_eq <| by
-    rw [sumSpaceEmbed_toSum_choose C hθ hp hp_top, map_smul, map_smul,
-      sumSpaceEmbed_toSum_choose C hθ hp hp_top, Lp.simpleFunc.coe_smul,
-      ContinuousLinearMap.compLp_smul, RingHom.id_apply, map_smul]
-
-private theorem sumSpaceEmbed_toSum_simpleFuncToBochnerComplexMethod (hθ : θ ∈ Icc (0 : ℝ) 1)
-    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞)
-    (g : Lp.simpleFunc (C.ComplexMethodSpace θ) p μ) :
-    (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed
-        (ComplexMethodSpace.toSum (simpleFuncToBochnerComplexMethod C hθ hp hp_top g)) =
-      L1AddLinfty.ofLp
-        (ComplexMethodSpace.toSum.compLp (g : Lp (C.ComplexMethodSpace θ) p μ)) :=
-  sumSpaceEmbed_toSum_choose C hθ hp hp_top g
-
-private theorem norm_simpleFuncToBochnerComplexMethod_le (hθ : θ ∈ Icc (0 : ℝ) 1)
-    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞)
-    (g : Lp.simpleFunc (C.ComplexMethodSpace θ) p μ) :
-    ‖simpleFuncToBochnerComplexMethod C hθ hp hp_top g‖ ≤
-      1 * ‖Lp.simpleFunc.coeToLp α (C.ComplexMethodSpace θ) ℂ g‖ := by
-  rw [one_mul]
-  exact (exists_sumSpaceEmbed_toSum_eq_and_norm_le_simpleFunc C hθ hp hp_top g).choose_spec.2
 
 end SimpleFunc
 
@@ -346,8 +243,6 @@ variable {X₀ X₁ V : Type*} [NormedAddCommGroup X₀] [NormedSpace ℂ X₀] 
   {μ : Measure α} {p₀ p₁ p : ℝ≥0∞} [Fact (1 ≤ p₀)] [Fact (1 ≤ p₁)] [Fact (1 ≤ p)] {θ : ℝ}
   [CompleteSpace X₀] [CompleteSpace X₁]
 
-attribute [local instance] Lp.simpleFunc.module
-
 /-- **Complex interpolation of Bochner spaces, `Lᵖ([X₀, X₁]_θ) ⊆ [L^{p₀}(X₀), L^{p₁}(X₁)]_θ`.**
 For `0 ≤ θ ≤ 1` and the interpolated exponent `1 / p = (1 - θ) / p₀ + θ / p₁` with `p < ∞`, the
 inclusion of `Lᵖ(μ; [X₀, X₁]_θ)` into the complex interpolation space of the Bochner couple
@@ -357,9 +252,8 @@ inclusion of `Lᵖ(μ; [X₀, X₁]_θ)` into the complex interpolation space of
 def lpToBochnerComplexMethod (hθ : θ ∈ Icc (0 : ℝ) 1)
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞) :
     Lp (C.ComplexMethodSpace θ) p μ →L[ℂ] (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ :=
-  (simpleFuncToBochnerComplexMethod C hθ hp hp_top).extendOfNorm
-    (Lp.simpleFunc.coeToLp α (C.ComplexMethodSpace θ) ℂ :
-      Lp.simpleFunc (C.ComplexMethodSpace θ) p μ →L[ℂ] Lp (C.ComplexMethodSpace θ) p μ).toLinearMap
+  ComplexMethodSpace.extendSimpleFunc _
+    (exists_sumSpaceEmbed_toSum_eq_and_norm_le_simpleFunc C hθ hp hp_top)
 
 variable (hθ : θ ∈ Icc (0 : ℝ) 1)
   (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞)
@@ -370,45 +264,28 @@ variable (hθ : θ ∈ Icc (0 : ℝ) 1)
 theorem sumSpaceEmbed_toSum_lpToBochnerComplexMethod (f : Lp (C.ComplexMethodSpace θ) p μ) :
     (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed
         (ComplexMethodSpace.toSum (C.lpToBochnerComplexMethod hθ hp hp_top f)) =
-      L1AddLinfty.ofLp (ComplexMethodSpace.toSum.compLp f) := by
-  refine congrFun ((Lp.simpleFunc.denseRange hp_top).equalizer
-    ((C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed.comp
-      (ComplexMethodSpace.toSum.comp (C.lpToBochnerComplexMethod hθ hp hp_top))).continuous
-    ((L1AddLinfty.ofLp : Lp C.SumSpace p μ →L[ℂ] L1AddLinfty ℂ C.SumSpace μ).comp
-      (ComplexMethodSpace.toSum.compLpL p μ)).continuous (funext fun g => ?_)) f
-  simp only [Function.comp_apply, ContinuousLinearMap.coe_comp,
-    ContinuousLinearMap.compLpL_apply]
-  rw [← sumSpaceEmbed_toSum_simpleFuncToBochnerComplexMethod hθ hp hp_top g,
-    lpToBochnerComplexMethod]
-  congr 2
-  exact LinearMap.extendOfNorm_eq (Lp.simpleFunc.denseRange hp_top)
-    ⟨1, norm_simpleFuncToBochnerComplexMethod_le hθ hp hp_top⟩ g
+      L1AddLinfty.ofLp (ComplexMethodSpace.toSum.compLp f) :=
+  ComplexMethodSpace.sumSpaceEmbed_toSum_extendSimpleFunc _ hp_top f
 
 /-- The inclusion `Lᵖ([X₀, X₁]_θ) → [L^{p₀}(X₀), L^{p₁}(X₁)]_θ` does not increase norms. -/
 theorem norm_lpToBochnerComplexMethod_le (f : Lp (C.ComplexMethodSpace θ) p μ) :
-    ‖C.lpToBochnerComplexMethod hθ hp hp_top f‖ ≤ ‖f‖ := by
-  rw [lpToBochnerComplexMethod]
-  simpa using LinearMap.norm_extendOfNorm_apply_le (Lp.simpleFunc.denseRange hp_top) 1
-    (norm_simpleFuncToBochnerComplexMethod_le hθ hp hp_top) f
+    ‖C.lpToBochnerComplexMethod hθ hp hp_top f‖ ≤ ‖f‖ :=
+  ComplexMethodSpace.norm_extendSimpleFunc_le _ hp_top f
 
 /-- The inclusion `Lᵖ([X₀, X₁]_θ) → [L^{p₀}(X₀), L^{p₁}(X₁)]_θ` has operator norm at most one. -/
 theorem opNorm_lpToBochnerComplexMethod_le :
     ‖(C.lpToBochnerComplexMethod hθ hp hp_top :
       Lp (C.ComplexMethodSpace θ) p μ →L[ℂ] (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ)‖ ≤
       1 :=
-  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun f => by
-    simpa using C.norm_lpToBochnerComplexMethod_le hθ hp hp_top f
+  ComplexMethodSpace.opNorm_extendSimpleFunc_le _ hp_top
 
 /-- The inclusion `Lᵖ([X₀, X₁]_θ) → [L^{p₀}(X₀), L^{p₁}(X₁)]_θ` is injective. -/
 theorem lpToBochnerComplexMethod_injective :
     Function.Injective (C.lpToBochnerComplexMethod hθ hp hp_top :
       Lp (C.ComplexMethodSpace θ) p μ → (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ) :=
-  fun f g h => by
-    have := congrArg (fun u => (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed
-      (ComplexMethodSpace.toSum u)) h
-    simp only [sumSpaceEmbed_toSum_lpToBochnerComplexMethod] at this
-    exact ComplexMethodSpace.toSum.compLp_injective ComplexMethodSpace.toSum_injective
-      (L1AddLinfty.ofLp_injective this)
+  ComplexMethodSpace.extendSimpleFunc_injective _ hp_top fun f g hfg =>
+    ComplexMethodSpace.toSum.compLp_injective ComplexMethodSpace.toSum_injective
+      (L1AddLinfty.ofLp_injective (by simpa using hfg))
 
 end Inclusion
 

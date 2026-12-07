@@ -27,8 +27,10 @@ At the infinite exponent the upper endpoint is restricted to the classes of σ-f
 `TauCeti.bochnerUpperEndpoint`, which is all of `L^{p₁}` for `p₁ < ∞`
 (`TauCeti.bochnerUpperEndpoint_eq_top`) and `TauCeti.linftySigma` for `p₁ = ∞`
 (`TauCeti.bochnerUpperEndpoint_top`). This is the support convention for Bochner functions over
-an arbitrary measure, under which every class is approximated almost everywhere by simple
-functions supported on sets of finite measure.
+an arbitrary measure: the classes of `L^{p₁}` for `p₁ < ∞`, and the classes of σ-finite support
+for `p₁ = ∞`, are approximated almost everywhere by simple functions supported on sets of finite
+measure. The lower endpoint is not restricted, so for `p₀ = ∞` it also contains classes without
+such an approximation.
 
 Multiplying a vector by the indicator of a set `A` of finite measure,
 `x ↦ 𝟙_A x`, is a map of couples from `(X₀, X₁)` to the Bochner couple. It induces
@@ -234,12 +236,10 @@ theorem sumSpaceEmbed_bochnerIndicator (q : ℝ≥0∞) [Fact (1 ≤ q)] {A : Se
       (L1AddLinfty.ofLp (indicatorConstLp r hA hμA y) : L1AddLinfty 𝕜 C.SumSpace μ) =
         L1AddLinfty.ofLp (indicatorConstLp q hA hμA y) :=
     L1AddLinfty.ofLp_eq_ofLp_iff.2 (indicatorConstLp_coeFn.trans indicatorConstLp_coeFn.symm)
-  rw [map_add, map_add, bochnerIndicator_fstToSum, bochnerIndicator_sndToSum,
-    sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum, bochnerCouple_embed₀_apply,
-    bochnerCouple_embed₁_apply, coe_bochnerUpperIndicatorL_apply,
-    ContinuousLinearMap.compLp_indicatorConstLp,
-    ContinuousLinearMap.compLp_indicatorConstLp, h p₀, h p₁,
-    ← map_add, indicatorConstLp_add]
+  simp only [map_add, bochnerIndicator_fstToSum, bochnerIndicator_sndToSum, sumSpaceEmbed_fstToSum,
+    sumSpaceEmbed_sndToSum, bochnerCouple_embed₀_apply, bochnerCouple_embed₁_apply,
+    coe_bochnerUpperIndicatorL_apply, ContinuousLinearMap.compLp_indicatorConstLp, h]
+  rw [← map_add, indicatorConstLp_add]
 
 end CompatibleCouple
 
