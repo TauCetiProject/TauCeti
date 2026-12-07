@@ -168,4 +168,16 @@ theorem isStoppingTime_ruinTime (Y : ℕ → Ω → ℝ) (hY : ∀ i, Measurable
       (fun n ↦ (Finset.measurable_sum _ fun i _ ↦ hY i).stronglyMeasurable)) (ruinTime Y u) := by
   exact (Filtration.stronglyAdapted_natural _).isStoppingTime_leastGT u
 
+/-- With measurable increments, the event that ruin has occurred by time `n` is measurable. -/
+theorem measurableSet_ruinTime_le (Y : ℕ → Ω → ℝ) (hY : ∀ i, Measurable (Y i)) (u : ℝ)
+    (n : ℕ) : MeasurableSet {ω | ruinTime Y u ω ≤ n} :=
+  Filtration.le _ n _ ((isStoppingTime_ruinTime Y hY u).measurableSet_le n)
+
+/-- With measurable increments, the walk stopped at the time of ruin is measurable. -/
+theorem measurable_stoppedValue_ruinTime (Y : ℕ → Ω → ℝ) (hY : ∀ i, Measurable (Y i))
+    (u : ℝ) : Measurable (stoppedValue (fun n ω ↦ ∑ i ∈ Finset.range n, Y i ω) (ruinTime Y u)) :=
+  have hτ := isStoppingTime_ruinTime Y hY u
+  (measurable_stoppedValue (Filtration.stronglyAdapted_natural _
+    ).isStronglyProgressive_of_discrete hτ).mono hτ.measurableSpace_le le_rfl
+
 end TauCeti.Probability
