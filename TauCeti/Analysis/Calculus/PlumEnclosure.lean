@@ -36,15 +36,16 @@ of a zero of `F` in the closed ball of radius `α` about `ω`.
 
 The existence proof uses that `L` is bijective
 (`ContinuousLinearMap.bijective_of_denseRange_of_norm_le`). It is then the case `A = L⁻¹` of the
-radii form of the Newton–Kantorovich theorem
-(`TauCeti.existsUnique_eq_zero_of_norm_id_sub_comp_fderiv_le`), with the bound
+Newton–Kantorovich theorem with a derivative bound
+(`ContinuousLinearMap.existsUnique_eq_zero_of_norm_id_sub_comp_fderiv_le`), with the bound
 `‖I - L⁻¹ F'(x)‖ ≤ K g(‖x - ω‖)`: the simplified Newton map `x ↦ x - L⁻¹ F x` is a contraction
 of the closed ball of radius `α` with constant `K g(α)`. The uniqueness proof uses the
 linearization remainder `‖F(ω + v) - F ω - L v‖ ≤ G(‖v‖)`
 (`TauCeti.norm_add_sub_sub_fderiv_le_integral`). The compact case of Plum's theorem and its form
 with a remainder majorant are not treated here.
 
-The existence proof is adapted from B. Braams, `lean-NASC`
+The contraction argument behind the existence proof, now
+`TauCeti.existsUnique_fixedPoint_of_norm_fderiv_le`, is adapted from B. Braams, `lean-NASC`
 (<https://github.com/bjbraams/lean-NASC>), file `NASC/VerifiedComputation/Enclosures.lean`,
 with AI assistance (Claude); the local uniqueness proof is new.
 
@@ -146,7 +147,7 @@ theorem exists_zero_of_plum_denseRange [CompleteSpace X] (F : X → Y) (ω : X) 
     ContinuousLinearMap.isInvertible_of_surjective_of_forall_norm_le hsurj hKL
   have hinv (y : Y) : ‖L.inverse y‖ ≤ K * ‖y‖ :=
     ContinuousLinearMap.norm_inverse_apply_le_of_forall_norm_le hsurj hKL y
-  -- Apply the radii form of Newton–Kantorovich with `A = L⁻¹` and the bound `K g`:
+  -- Apply Newton–Kantorovich with a derivative bound, `A = L⁻¹` and the bound `K g`:
   -- `I - L⁻¹ F'(x) = L⁻¹ (L - F'(x))`, so `‖I - L⁻¹ F'(x)‖ ≤ K g(‖x - ω‖)`.
   have hZ (x : X) (hx : x ∈ closedBall ω α) :
       ‖ContinuousLinearMap.id ℝ X - L.inverse ∘L fderiv ℝ F x‖ ≤ K * g ‖x - ω‖ := by
@@ -163,7 +164,7 @@ theorem exists_zero_of_plum_denseRange [CompleteSpace X] (F : X → Y) (ω : X) 
     rw [intervalIntegral.integral_const_mul]
     rw [le_sub_iff_add_le, le_div_iff₀ hK] at hαδ
     linarith
-  obtain ⟨u, ⟨hu, hFu⟩, -⟩ := existsUnique_eq_zero_of_norm_id_sub_comp_fderiv_le L.inverse
+  obtain ⟨u, ⟨hu, hFu⟩, -⟩ := L.inverse.existsUnique_eq_zero_of_norm_id_sub_comp_fderiv_le
     (fun y y' h ↦ by simpa only [hLi.self_apply_inverse] using congrArg L h) hα
     (fun s hs t ht hst ↦ mul_le_mul_of_nonneg_left (hg hs ht hst) hK.le)
     ((hinv _).trans (mul_le_mul_of_nonneg_left hδ hK.le)) hZ hrad hKg

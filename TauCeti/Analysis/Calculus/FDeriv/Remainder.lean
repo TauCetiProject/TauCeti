@@ -59,15 +59,14 @@ If `g` has derivative `g'` within `s` and `g'` is `α`-Hölder with constant `H`
 a segment from `x` to `x + w` in `s` the first-order remainder is at most `H ‖w‖^(1 + α)`
 (`HolderOnWith.norm_image_sub_sub_le_of_hasFDerivWithinAt`).
 
-If `‖f'(ω + w) - L‖ ≤ φ ‖w‖` on the closed ball of radius `‖v‖` for a continuous linear `L` and
-a monotone `φ`, then `‖f(ω + v) - f(ω) - L v‖ ≤ ∫₀^‖v‖ φ`
-(`TauCeti.norm_add_sub_sub_le_integral`); `L = f'(ω)` gives the linearization remainder
-(`TauCeti.norm_add_sub_sub_fderiv_le_integral`) and `L = 0` bounds the increment.
 For a map `g` whose derivative is `L`-Lipschitz on the whole space the remainder is bounded
 globally, with an explicit constant: `‖g (a + b) - g a - Dg(a) b‖ ≤ L ‖b‖²`
 (`LipschitzWith.norm_add_sub_sub_fderiv_le`, the case `α = 1`, `s = univ`). More generally, if
-`‖Dg(a + w) - Dg(a)‖ ≤ φ ‖w‖` for `‖w‖ ≤ ‖b‖` with `φ` monotone on `[0, ‖b‖]`, the remainder is at
-most `∫₀^‖b‖ φ` (`TauCeti.norm_add_sub_sub_fderiv_le_integral`). A `C²` map with
+`g` is differentiable on the closed ball of radius `‖b‖` about `a` and `‖Dg(a + w) - M‖ ≤ φ ‖w‖`
+for `‖w‖ ≤ ‖b‖`, with `M` continuous linear and `φ` monotone on `[0, ‖b‖]`, then
+`‖g (a + b) - g a - M b‖ ≤ ∫₀^‖b‖ φ` (`TauCeti.norm_add_sub_sub_le_integral`). The case
+`M = Dg(a)` bounds the remainder (`TauCeti.norm_add_sub_sub_fderiv_le_integral`), and `M = 0`
+bounds the increment `‖g (a + b) - g a‖`. A `C²` map with
 bounded second derivative has a Lipschitz derivative (`ContDiff.exists_lipschitzWith_fderiv`). If
 `g` is `C²` with `L`-Lipschitz second derivative, the remainder `p ↦ g (p + b) - g p - Dg(p) b` is
 `L ‖b‖²`-Lipschitz, because the second derivative is symmetric

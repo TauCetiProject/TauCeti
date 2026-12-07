@@ -36,9 +36,9 @@ The radii polynomial theorem is the case `g(s) = Z₁ + Z₂ s`, where `Z₁` bo
 
 * `TauCeti.existsUnique_fixedPoint_of_norm_fderiv_le`: the fixed point theorem for `T` with a
   nondecreasing derivative bound `g`.
-* `TauCeti.existsUnique_eq_zero_of_norm_id_sub_comp_fderiv_le`: the corresponding zero-finding
-  theorem for `F` and an injective `A`.
-* `TauCeti.existsUnique_eq_zero_of_radii_polynomial`: the radii polynomial form of the
+* `ContinuousLinearMap.existsUnique_eq_zero_of_norm_id_sub_comp_fderiv_le`: the corresponding
+  zero-finding theorem for `F` and an injective `A`.
+* `ContinuousLinearMap.existsUnique_eq_zero_of_radii_polynomial`: the radii polynomial form of the
   Newton–Kantorovich theorem.
 
 ## Implementation notes
@@ -48,6 +48,11 @@ alone `C¹`: since `fderiv` is `0` where `F` is not differentiable, the bound
 `‖I - A DF(x)‖ < 1` already forces differentiability on `B_r(x₀)`. A bound on
 `A (DF(x) - DF(x₀))` over a larger ball `B_R(x₀)`, `r ≤ R`, restricts to `B_r(x₀)`, and the
 radius may be `0`.
+
+The contraction argument in `TauCeti.existsUnique_fixedPoint_of_norm_fderiv_le` is adapted from
+B. Braams, `lean-NASC` (<https://github.com/bjbraams/lean-NASC>), file
+`NASC/VerifiedComputation/Enclosures.lean`, through the existence proof of Plum's theorem in
+`TauCeti.Analysis.Calculus.PlumEnclosure`.
 
 ## References
 
@@ -103,6 +108,7 @@ theorem existsUnique_fixedPoint_of_norm_fderiv_le [CompleteSpace X] {T : X → X
       _ ≤ r := by linarith
   -- `T` is a contraction of the ball with constant `g(r)`.
   set q : NNReal := ⟨g r, hg0 ⟨hr, le_rfl⟩⟩
+  have hq : (q : ℝ) = g r := rfl
   have hlip : LipschitzOnWith q T (closedBall x₀ r) :=
     LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ by
       rw [dist_eq_norm, dist_eq_norm]
@@ -116,8 +122,15 @@ theorem existsUnique_fixedPoint_of_norm_fderiv_le [CompleteSpace X] {T : X → X
   -- Two fixed points `x, y` satisfy `‖y - x‖ = ‖T y - T x‖ ≤ g(r) ‖y - x‖` with `g(r) < 1`.
   have h := hlip.dist_le_mul y hy x hx
   rw [hTy, hfix.eq, dist_eq_norm] at h
-  have : ‖y - x‖ ≤ 0 := by nlinarith [norm_nonneg (y - x), (show (q : ℝ) = g r from rfl)]
+  have : ‖y - x‖ ≤ 0 := by nlinarith [norm_nonneg (y - x), hq]
   exact sub_eq_zero.1 (norm_le_zero_iff.1 this)
+
+end TauCeti
+
+namespace ContinuousLinearMap
+
+variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
+  [NormedAddCommGroup Y] [NormedSpace ℝ Y]
 
 /-- **The Newton–Kantorovich theorem with a derivative bound.** Let `A` be an injective continuous
 linear map with `‖A F(x₀)‖ ≤ Y₀` and `‖I - A DF(x)‖ ≤ g(‖x - x₀‖)` on the closed ball of radius
@@ -148,7 +161,7 @@ theorem existsUnique_eq_zero_of_norm_id_sub_comp_fderiv_le [CompleteSpace X] {F 
     (hasFDerivAt_id x).sub (A.hasFDerivAt.comp x (hF x hx).hasFDerivAt)
   have hfix (x : X) : T x = x ↔ F x = 0 := by
     simp only [T, sub_eq_self, map_eq_zero_iff A hA]
-  have h := existsUnique_fixedPoint_of_norm_fderiv_le hr hg
+  have h := TauCeti.existsUnique_fixedPoint_of_norm_fderiv_le hr hg
     (fun x hx ↦ (hTd hx).differentiableAt) (by simpa [T] using hY₀)
     (fun x hx ↦ by rw [(hTd hx).fderiv]; exact hZ x hx) hrad hcontr
   simpa only [hfix] using h
@@ -199,4 +212,4 @@ theorem existsUnique_eq_zero_of_radii_polynomial [CompleteSpace X] {F : X → Y}
     rw [this]
     linarith
 
-end TauCeti
+end ContinuousLinearMap
