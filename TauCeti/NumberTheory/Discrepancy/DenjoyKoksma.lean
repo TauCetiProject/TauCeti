@@ -65,12 +65,22 @@ the arc `[x₀ + r j / q, x₀ + (r j + 1) / q]`, then `∑_{j < q} f (y j)` is 
 `f` over `[x₀, x₀ + 1]` of `q` times the integral of `f` over that interval. -/
 private theorem abs_sum_sub_integral_le_of_mem_arcs {q : ℕ} {f : ℝ → ℝ} {x₀ : ℝ}
     (hf : BoundedVariationOn f (Icc x₀ (x₀ + 1)))
-    {r : ℕ → ℕ} (hr_lt : ∀ j, r j < q)
+    {r : ℕ → ℕ}
     (hreindex : ∀ g : ℕ → ℝ, ∑ j ∈ range q, g (r j) = ∑ k ∈ range q, g k) {y : ℕ → ℝ}
     (hy : ∀ j < q, y j ∈ Icc (x₀ + r j / q) (x₀ + (r j + 1 : ℕ) / q)) :
     |∑ j ∈ range q, f (y j) - q * ∫ t in x₀..x₀ + 1, f t| ≤
       (eVariationOn f (Icc x₀ (x₀ + 1))).toReal := by
-  have hq : 0 < q := (Nat.zero_le _).trans_lt (hr_lt 0)
+  rcases Nat.eq_zero_or_pos q with rfl | hq
+  · simp
+  -- Reindexing the indicator of `{k | q ≤ k}` shows that `r` maps `range q` into itself.
+  have hr_lt : ∀ j < q, r j < q := by
+    intro j hj
+    by_contra hge
+    have h : ∑ j ∈ range q, (if r j < q then (0 : ℝ) else 1) = 0 :=
+      (hreindex fun k ↦ if k < q then 0 else 1).trans
+        (sum_eq_zero fun k hk ↦ by simp [mem_range.1 hk])
+    have h0 := (sum_eq_zero_iff_of_nonneg fun i _ ↦ by positivity).1 h j (mem_range.2 hj)
+    simp [hge] at h0
   have hq' := (Nat.cast_pos (α := ℝ)).2 hq
   set a : ℕ → ℝ := fun k ↦ x₀ + k / q
   have ha : ∀ ⦃i j⦄, i ≤ j → a i ≤ a j := fun i j h ↦ by
@@ -88,7 +98,7 @@ private theorem abs_sum_sub_integral_le_of_mem_arcs {q : ℕ} {f : ℝ → ℝ} 
     have hlt : a (r j) < a (r j + 1) := by
       have : (0 : ℝ) < 1 / q := by positivity
       linarith
-    have := (hBV _ (hr_lt j)).abs_sub_inv_mul_integral_le hlt (hy j hj)
+    have := (hBV _ (hr_lt j hj)).abs_sub_inv_mul_integral_le hlt (hy j hj)
     rwa [hlen, one_div, inv_inv] at this
   have hint_sum : ∑ k ∈ range q, (q : ℝ) * ∫ t in a k..a (k + 1), f t =
       q * ∫ t in x₀..x₀ + 1, f t := by
@@ -111,14 +121,14 @@ private theorem abs_sum_sub_integral_le_of_mem_arcs {q : ℕ} {f : ℝ → ℝ} 
 integral and the variation of `f` over `[x₀, x₀ + 1]` are those over `[0, 1]`. -/
 private theorem abs_sum_sub_le_of_mem_arcs {q : ℕ} {f : ℝ → ℝ}
     (hper : Function.Periodic f 1) (hf : BoundedVariationOn f (Icc 0 1)) (x₀ : ℝ)
-    {r : ℕ → ℕ} (hr_lt : ∀ j, r j < q)
+    {r : ℕ → ℕ}
     (hreindex : ∀ g : ℕ → ℝ, ∑ j ∈ range q, g (r j) = ∑ k ∈ range q, g k) {y : ℕ → ℝ}
     (hy : ∀ j < q, y j ∈ Icc (x₀ + r j / q) (x₀ + (r j + 1 : ℕ) / q)) :
     |∑ j ∈ range q, f (y j) - q * ∫ t in (0 : ℝ)..1, f t| ≤
       (eVariationOn f (Icc 0 1)).toReal := by
   have hvar := hper.eVariationOn_Icc_add x₀
   have key := abs_sum_sub_integral_le_of_mem_arcs (by rw [BoundedVariationOn, hvar]; exact hf)
-    hr_lt hreindex hy
+    hreindex hy
   rwa [hvar, hper.intervalIntegral_add_eq x₀ 0, zero_add] at key
 
 /-- **The Denjoy–Koksma inequality.** Let `p / q` be a fraction in lowest terms with
@@ -170,7 +180,7 @@ theorem denjoyKoksma {α : ℝ} {p : ℤ} {q : ℕ} (hpq : IsCoprime p q)
       split_ifs <;> field_simp <;> linear_combination -h'
     rw [this, hper.int_mul _ _]
   rw [sum_congr rfl fun j _ ↦ hfr j]
-  refine abs_sum_sub_le_of_mem_arcs hper hf x₀ (r := r) (fun j ↦ Nat.mod_lt _ hq)
+  refine abs_sum_sub_le_of_mem_arcs hper hf x₀ (r := r)
     hc.sum_range_mul_mod fun j hj ↦ ⟨by linarith [(he j hj).1], ?_⟩
   have := (he j hj).2
   have hsplit : ((r j : ℝ) + 1) / q = r j / q + 1 / q := by ring
