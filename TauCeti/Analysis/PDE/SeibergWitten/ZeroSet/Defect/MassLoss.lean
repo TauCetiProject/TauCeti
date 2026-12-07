@@ -40,7 +40,7 @@ tends to `0` on every compact set `K`, the zero sets of the `α_k` have no limit
   (`TauCeti.SeibergWitten.integral_defectMeasure_le_integral_wedge_add`).
 * **Loss of mass bounds the limit defect measure.** The curvature current `i F_a` and the cutoff
   current `Θ` have the same limits against test forms
-  (`TauCeti.SeibergWitten.tendsto_integral_cutoffCurrent_add_extDeriv_wedge_nhds_zero`), and
+  (`TauCeti.SeibergWitten.tendsto_integral_cutoffCurrent_wedge_iff`), and
   `∫ Θ_k ∧ ψ ω → 0` when the mass of `Θ_k` tends to `0`. Hence every vague limit `ν` of the defect
   measures satisfies `∫ ψ dν ≤ (K / 2 + √2 N / 2) ∫ ψ dμ`
   (`TauCeti.SeibergWitten.integral_le_mul_integral_of_tendsto_setIntegral_norm_cutoffCurrent`),
@@ -231,48 +231,31 @@ theorem integral_le_mul_integral_of_tendsto_setIntegral_norm_cutoffCurrent {ι :
   have hζ : ContDiff ℝ 2 ζ := hψ.smul contDiff_const
   have hζS : tsupport ζ ⊆ S := (tsupport_smul_subset_left _ _).trans hψS
   have hψc : HasCompactSupport ψ := hS.of_isClosed_subset (isClosed_tsupport ψ) hψS
-  have hζc : HasCompactSupport ζ := hS.of_isClosed_subset (isClosed_tsupport ζ) hζS
   have hχ₀ : χ =ᶠ[𝓝 0] 0 := eventually_of_mem (Iio_mem_nhds hc) hχc
-  have hΘc {i : ι} (hαi : ContDiff ℝ 2 (α i)) (hbi : ContDiff ℝ 1 (b i)) :
-      Continuous (cutoffCurrent χ (b i) (α i)) :=
-    (contDiff_cutoffCurrent (m := 0) (n := 1) hαi hbi hχ hχ₀ (by norm_num)).continuous
-  have hdb {i : ι} (hbi : ContDiff ℝ 1 (b i)) : Continuous (extDeriv (b i)) :=
-    (contDiff_extDeriv (r := 0) hbi (by norm_num)).continuous
-  have hwc {G : E → E [⋀^Fin 2]→L[ℝ] ℝ} (hG : Continuous G) :
-      Integrable (fun x ↦ wedge (G x) (ζ x) e.toBasis) μ :=
-    integrable_wedge_apply _ hG hζ.continuous hζc
-  -- `Θ - i F_a` pairs with `ζ` to `o(1)` by the comparison of the two currents.
-  have hcmp := tendsto_integral_cutoffCurrent_add_extDeriv_wedge_nhds_zero J e.toBasis hc hχc
-    hχ₁ hχ hα hb hζ hS hζS hr (by
-      filter_upwards [hα, hβc] with i hαi hβi
-      exact (by fun_prop : Continuous fun x ↦ 1 - ‖α i x‖ ^ 2 - ‖β i x‖ ^ 2).continuousOn
-        |>.integrableOn_compact hS) hL1 hβK hgrad hDbar
   -- `Θ` pairs with `ζ` to `o(1)` since its mass on `S` tends to `0`.
   have hmass := tendsto_integral_wedge_apply_nhds_zero e.toBasis hS hζ.continuous.continuousOn
     (fun x hx ↦ by simp [ζ, image_eq_zero_of_notMem_tsupport fun h ↦ hx (hψS h)])
-    (by filter_upwards [hα, hb] with i hαi hbi using
-      (hΘc hαi hbi).continuousOn.integrableOn_compact hS) hΘ
-  -- The finite-parameter bound, with `- d b_i = Θ_i - (Θ_i + d b_i)`.
+    (by
+      filter_upwards [hα, hb] with i hαi hbi
+      exact (contDiff_cutoffCurrent (m := 0) (n := 1) hαi hbi hχ hχ₀
+        (by norm_num)).continuous.continuousOn.integrableOn_compact hS) hΘ
+  -- Hence so does the curvature `i F_a = -d b`, by the comparison of the two currents.
+  have hF0 := (tendsto_integral_cutoffCurrent_wedge_iff J e.toBasis (T := 0) hc hχc hχ₁ hχ hα hb
+    hζ hS hζS hr (by
+      filter_upwards [hα, hβc] with i hαi hβi
+      exact (by fun_prop : Continuous fun x ↦ 1 - ‖α i x‖ ^ 2 - ‖β i x‖ ^ 2).continuousOn
+        |>.integrableOn_compact hS) hL1 hβK hgrad hDbar).1 hmass
   have hfin : ∀ᶠ i in l, ∫ x, ψ x ∂defectMeasure μ (r i) (α i) (β i) ≤
-      (∫ x, wedge (cutoffCurrent χ (b i) (α i) x) (ζ x) e.toBasis ∂μ -
-        ∫ x, wedge (cutoffCurrent χ (b i) (α i) x + extDeriv (b i) x) (ζ x) e.toBasis ∂μ) +
-          (K / 2 + √2 * N / 2) * ∫ x, ψ x ∂μ := by
+      ∫ x, wedge (-extDeriv (b i) x) (ζ x) e.toBasis ∂μ + (K / 2 + √2 * N / 2) * ∫ x, ψ x ∂μ := by
     filter_upwards [hα, hb, hβc, hβ, hF, hη, hφβ, hr.eventually_gt_atTop 0]
       with i hαi hbi hβci hβi hFi hηi hφβi hri
-    refine (integral_defectMeasure_le_integral_wedge_add (μ := μ)
+    exact integral_defectMeasure_le_integral_wedge_add (μ := μ)
       (G := fun x ↦ -extDeriv (b i) x) h₀ h₂₃ hQ hkl he hri hK hψ.continuous hψc hψ0
-      hαi.continuous hβci (hdb hbi).neg hu₀ hu₀1 (fun x hx ↦ hβi x (hψS hx))
-      (fun x hx ↦ hφβi x (hψS hx)) (fun x hx ↦ hηi x (hψS hx))
-      (fun x hx ↦ hFi x (hψS hx))).trans_eq ?_
-    rw [← integral_sub (hwc (hΘc hαi hbi))
-      (hwc (G := fun x ↦ cutoffCurrent χ (b i) (α i) x + extDeriv (b i) x)
-        ((hΘc hαi hbi).add (hdb hbi)))]
-    congr 2 with x
-    rw [wedge_add_left, add_apply, sub_add_cancel_left, ← neg_one_smul ℝ (extDeriv (b i) x),
-      wedge_smul_left, smul_apply, neg_one_smul]
-  have hlim := (hmass.sub hcmp).add_const ((K / 2 + √2 * N / 2) * ∫ x, ψ x ∂μ)
-  rw [sub_zero, zero_add] at hlim
-  exact le_of_tendsto_of_tendsto hν hlim hfin
+      hαi.continuous hβci (contDiff_extDeriv (r := 0) hbi (by norm_num)).continuous.neg hu₀ hu₀1
+      (fun x hx ↦ hβi x (hψS hx)) (fun x hx ↦ hφβi x (hψS hx)) (fun x hx ↦ hηi x (hψS hx))
+      (fun x hx ↦ hFi x (hψS hx))
+  exact le_of_tendsto_of_tendsto hν
+    (by simpa using hF0.add_const ((K / 2 + √2 * N / 2) * ∫ x, ψ x ∂μ)) hfin
 
 /-- Taubes's coarse bounds `|α|² ≤ 1 + C / r` and `|β|² ≤ (C / r) w₊ + C / r²` give
 `|α|² + |β|² ≤ 1 + 3 C' / r` for `r ≥ 1` and `C ≤ C'`, `0 ≤ C'`. -/
@@ -391,22 +374,6 @@ theorem exists_forall_measure_closedBall_le_ofReal_mul_pow_four {ι : Type*} {l 
   simp only [f]
   ring
 
-omit [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Fact (finrank ℝ E = 4)] [BorelSpace E] in
-/-- A bound on the defect measure of `K` gives the `L¹` defect bound
-`r ∫_K |1 - |α|² - |β|²| ≤ 4 E_r(K)`. -/
-private theorem mul_setIntegral_abs_le_four_mul_toReal {F : Type*} [NormedAddCommGroup F]
-    {μ : Measure E} [SFinite μ] {α : E → ℂ} {β : E → F} {r : ℝ} {K : Set E} {A : ℝ≥0∞}
-    (hr : 0 ≤ r) (hA : A ≠ ∞) (hle : defectMeasure μ r α β K ≤ A)
-    (hm : AEStronglyMeasurable (fun x ↦ r / 4 * |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2|) (μ.restrict K)) :
-    r * ∫ x in K, |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2| ∂μ ≤ 4 * A.toReal := by
-  rw [defectMeasure_apply] at hle
-  have h := integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun x ↦ by positivity) hm
-  rw [integral_const_mul] at h
-  have h4 : r * ∫ x in K, |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2| ∂μ =
-      4 * (r / 4 * ∫ x in K, |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2| ∂μ) := by ring
-  rw [h4, h]
-  gcongr
-
 include h₀ h₂₃ hQ he in
 /-- **A limit of large-parameter solutions losing the mass of its cutoff currents has no zeros.**
 Let `(a_k, α_k, β_k)`, `a_k = i b_k`, be fields in a flat chart `E` of dimension four at
@@ -502,8 +469,6 @@ theorem eq_empty_of_isKuratowskiLimit_of_tendsto_setIntegral_norm_cutoffCurrent 
   obtain ⟨s, hs, hsI⟩ := (hsmall.and (Ioo_mem_nhdsGT (lt_min hs₀ hs₁))).exists
   have h := (hlowy y ⟨hy, mem_of_mem_nhds hV⟩ s hsI.1 (hsI.2.le.trans (min_le_left _ _))).trans
     (hup s hsI.1 (hsI.2.le.trans (min_le_right _ _)))
-  rcases (ENNReal.ofReal_le_ofReal_iff' ).1 h with h | h
-  · nlinarith [pow_pos hsI.1 2]
-  · nlinarith [pow_pos hsI.1 2]
+  rcases (ENNReal.ofReal_le_ofReal_iff' ).1 h with h | h <;> nlinarith [pow_pos hsI.1 2]
 
 end TauCeti.SeibergWitten

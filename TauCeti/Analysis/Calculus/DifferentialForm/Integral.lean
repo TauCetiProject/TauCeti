@@ -31,7 +31,8 @@ compact support, `∫ dφ ∧ ψ = -(-1) ^ k ∫ φ ∧ dψ`
 (`Module.Basis.integral_extDeriv_wedge_eq_integral_wedge_extDeriv`).
 
 The integral of a wedge `ω ∧ η` with `η` vanishing outside a set `K` is bounded by a constant
-depending only on the basis times `sup ‖η‖ ∫_K ‖ω‖` (`Module.Basis.exists_abs_integral_wedge_le`).
+depending only on the evaluation vectors times `sup ‖η‖ ∫_K ‖ω‖`
+(`TauCeti.abs_integral_wedge_apply_le`, `Module.Basis.exists_abs_integral_wedge_le`).
 So when the mass `∫_K ‖ω_i‖` of a family of forms on a compact set `K` tends to `0`, their pairings
 with a fixed form vanishing off `K` tend to `0` (`TauCeti.tendsto_integral_wedge_apply_nhds_zero`).
 Such pairings of continuous forms, one of them compactly supported, are integrable
@@ -139,6 +140,33 @@ theorem _root_.Module.Basis.integral_extDeriv_wedge_eq_integral_wedge_extDeriv {
         ring
 
 open ContinuousAlternatingMap in
+/-- The integral of the top-degree coefficient `(ω ∧ η)(v)` of the wedge of a form `ω` with a form
+`η` vanishing outside a measurable set `K` is at most `C(k + l, k) ∏ ‖v i‖` times `A ∫_K G`, when
+`‖ω‖ ≤ G` on `K` and `‖η‖ ≤ A`. -/
+theorem abs_integral_wedge_apply_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [MeasurableSpace E] {k l : ℕ} {μ : Measure E} {ω : E → E [⋀^Fin k]→L[ℝ] ℝ}
+    {η : E → E [⋀^Fin l]→L[ℝ] ℝ} {K : Set E} {G : E → ℝ} {A : ℝ} (v : Fin (k + l) → E)
+    (hK : MeasurableSet K) (hη0 : ∀ x ∉ K, η x = 0) (hG : IntegrableOn G K μ)
+    (hωG : ∀ x ∈ K, ‖ω x‖ ≤ G x) (hηA : ∀ x, ‖η x‖ ≤ A) :
+    |∫ x, wedge (ω x) (η x) v ∂μ| ≤
+      (k + l).choose k * (∏ i, ‖v i‖) * (A * ∫ x in K, G x ∂μ) := by
+  have hvan (x : E) (hx : x ∉ K) : wedge (ω x) (η x) v = 0 := by
+    simp [hη0 x hx, wedge_def]
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hvan, ← integral_const_mul,
+    ← integral_const_mul, ← Real.norm_eq_abs]
+  refine norm_integral_le_of_norm_le ((hG.const_mul _).const_mul _)
+    (ae_restrict_of_forall_mem hK fun x hx ↦ ?_)
+  have hG0 : 0 ≤ G x := (norm_nonneg _).trans (hωG x hx)
+  calc ‖wedge (ω x) (η x) v‖ ≤ ‖wedge (ω x) (η x)‖ * ∏ i, ‖v i‖ :=
+        (wedge (ω x) (η x)).le_opNorm _
+    _ ≤ (k + l).choose k * ‖ω x‖ * ‖η x‖ * ∏ i, ‖v i‖ := by
+        gcongr
+        exact norm_wedge_le _ _
+    _ ≤ (k + l).choose k * G x * A * ∏ i, ‖v i‖ := by
+        gcongr
+        exacts [hωG x hx, hηA x]
+    _ = _ := by ring
+
 /-- The integral of the wedge of a form `ω` with a form `η` vanishing outside a set `K` is at
 most a constant depending only on the basis `b` times `A ∫_K G`, when `‖ω‖ ≤ G` on `K` and
 `‖η‖ ≤ A`. -/
@@ -148,26 +176,10 @@ theorem _root_.Module.Basis.exists_abs_integral_wedge_le {E : Type*} [NormedAddC
     ∃ C, 0 ≤ C ∧ ∀ ⦃ω : E → E [⋀^Fin k]→L[ℝ] ℝ⦄ ⦃η : E → E [⋀^Fin l]→L[ℝ] ℝ⦄ ⦃K : Set E⦄
       ⦃G : E → ℝ⦄ ⦃A : ℝ⦄, MeasurableSet K → (∀ x ∉ K, η x = 0) →
       IntegrableOn G K b.addHaar → (∀ x ∈ K, ‖ω x‖ ≤ G x) → (∀ x, ‖η x‖ ≤ A) →
-      |∫ x, wedge (ω x) (η x) b ∂b.addHaar| ≤ C * (A * ∫ x in K, G x ∂b.addHaar) := by
-  refine ⟨(k + l).choose k * ∏ i, ‖b i‖, by positivity, ?_⟩
-  intro ω η K G A hK hη0 hG hωG hηA
-  have hvan (x : E) (hx : x ∉ K) : wedge (ω x) (η x) b = 0 := by
-    simp [hη0 x hx, wedge_def]
-  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hvan, ← integral_const_mul,
-    ← integral_const_mul, ← Real.norm_eq_abs]
-  refine norm_integral_le_of_norm_le ((hG.const_mul _).const_mul _)
-    (ae_restrict_of_forall_mem hK fun x hx ↦ ?_)
-  have hG0 : 0 ≤ G x := (norm_nonneg _).trans (hωG x hx)
-  calc ‖wedge (ω x) (η x) b‖ ≤ ‖wedge (ω x) (η x)‖ * ∏ i, ‖b i‖ :=
-        (wedge (ω x) (η x)).le_opNorm _
-    _ ≤ (k + l).choose k * ‖ω x‖ * ‖η x‖ * ∏ i, ‖b i‖ := by
-        gcongr
-        exact norm_wedge_le _ _
-    _ ≤ (k + l).choose k * G x * A * ∏ i, ‖b i‖ := by
-        gcongr
-        exacts [hωG x hx, hηA x]
-    _ = _ := by ring
-
+      |∫ x, ContinuousAlternatingMap.wedge (ω x) (η x) b ∂b.addHaar| ≤
+        C * (A * ∫ x in K, G x ∂b.addHaar) :=
+  ⟨(k + l).choose k * ∏ i, ‖b i‖, by positivity, fun _ _ _ _ _ hK hη0 hG hωG hηA ↦
+    abs_integral_wedge_apply_le b hK hη0 hG hωG hηA⟩
 
 open ContinuousAlternatingMap in
 /-- The top-degree coefficient `(ω ∧ η)(v)` of the wedge of continuous forms is integrable when
@@ -191,20 +203,15 @@ theorem tendsto_integral_wedge_apply_nhds_zero {E : Type*} [NormedAddCommGroup E
     (hmass : Tendsto (fun i ↦ ∫ x in S, ‖ω i x‖ ∂μ) L (𝓝 0)) :
     Tendsto (fun i ↦ ∫ x, wedge (ω i x) (η x) v ∂μ) L (𝓝 0) := by
   obtain ⟨A, hA⟩ := hS.exists_bound_of_continuousOn hη
-  set D := (k + l).choose k * max A 0 * ∏ j, ‖v j‖
-  refine squeeze_zero_norm' ?_ (by simpa using hmass.const_mul D)
+  have hηA (x : E) : ‖η x‖ ≤ max A 0 := by
+    by_cases hx : x ∈ S
+    · exact (hA x hx).trans (le_max_left _ _)
+    · simp [hηS x hx]
+  refine squeeze_zero_norm' ?_
+    (by simpa using hmass.const_mul ((k + l).choose k * (∏ j, ‖v j‖) * max A 0))
   filter_upwards [hω] with i hωi
-  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := S) fun x hx ↦ by
-    simp [hηS x hx], ← integral_const_mul]
-  refine norm_integral_le_of_norm_le (hωi.norm.const_mul _)
-    ((ae_restrict_mem hS.measurableSet).mono fun x hx ↦ ?_)
-  calc ‖wedge (ω i x) (η x) v‖ ≤ ‖wedge (ω i x) (η x)‖ * ∏ j, ‖v j‖ := le_opNorm _ _
-    _ ≤ (k + l).choose k * ‖ω i x‖ * ‖η x‖ * ∏ j, ‖v j‖ := by
-        gcongr
-        exact norm_wedge_le _ _
-    _ ≤ (k + l).choose k * ‖ω i x‖ * max A 0 * ∏ j, ‖v j‖ := by
-        gcongr
-        exact (hA x hx).trans (le_max_left _ _)
-    _ = D * ‖ω i x‖ := by ring
+  rw [Real.norm_eq_abs]
+  exact (abs_integral_wedge_apply_le v hS.measurableSet hηS hωi.norm (fun _ _ ↦ le_rfl)
+    hηA).trans_eq (by ring)
 
 end TauCeti
