@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.Holder
+import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Multiplier
@@ -36,7 +37,10 @@ continuous on `K`: `A ∘L B` lies in `Lᵖ(s)` whenever `B` does
 
 On a compact space with a measure that is finite on compact sets, every continuous function lies in
 every `Lᵖ`, so for a finite exponent `p ≠ 0` its `Lᵖ` seminorm is the integral
-`(∫ ‖f‖ ^ p dμ) ^ (1 / p)` (`Continuous.eLpNorm_eq_integral_rpow_norm`).
+`(∫ ‖f‖ ^ p dμ) ^ (1 / p)` (`Continuous.eLpNorm_eq_integral_rpow_norm`). Along continuous functions
+`gᵢ` with `∑ᵢ gᵢ² = 1`, Minkowski's inequality in `L^{P/2}` then gives `‖u‖²_P ≤ ∑ᵢ ‖gᵢ u‖²_P`
+for every continuous real `u` and `P ≥ 2`
+(`integral_abs_rpow_rpow_le_sum_of_sum_sq_eq_one`).
 
 In the other direction, for a measure that charges every nonempty open set
 (`MeasureTheory.Measure.IsOpenPosMeasure`), the `L^∞` seminorm bounds the value of `f` at every
@@ -156,6 +160,40 @@ theorem Continuous.eLpNorm_eq_integral_rpow_norm {F : Type*} [NormedAddCommGroup
     {p : ℝ≥0∞} (hp0 : p ≠ 0) (hpt : p ≠ ∞) :
     eLpNorm f p μ = ENNReal.ofReal ((∫ x, ‖f x‖ ^ p.toReal ∂μ) ^ p.toReal⁻¹) :=
   (hf.memLp_of_hasCompactSupport (.of_compactSpace f)).eLpNorm_eq_integral_rpow_norm hp0 hpt
+
+/-- **Minkowski's inequality along a partition of unity by squares.** On a compact space with a
+measure finite on compact sets, if continuous functions `gᵢ` satisfy `∑ᵢ gᵢ² = 1` and `P ≥ 2`,
+then `‖u‖²_P ≤ ∑ᵢ ‖gᵢ u‖²_P` for every continuous `u`, by the triangle inequality for
+`u² = ∑ᵢ (gᵢ u)²` in `L^{P/2}`. -/
+theorem integral_abs_rpow_rpow_le_sum_of_sum_sq_eq_one [CompactSpace X] {μ : Measure X}
+    [IsFiniteMeasureOnCompacts μ] {ι : Type*} [Fintype ι] {P : ℝ} (hP : 2 ≤ P) {g : ι → X → ℝ}
+    (hg : ∀ i, Continuous (g i)) (hsum : ∀ x, ∑ i, g i x ^ 2 = 1) {u : X → ℝ}
+    (hu : Continuous u) :
+    (∫ x, |u x| ^ P ∂μ) ^ (2 / P) ≤ ∑ i, (∫ x, |g i x * u x| ^ P ∂μ) ^ (2 / P) := by
+  set q : ℝ≥0∞ := ENNReal.ofReal (P / 2)
+  have hqr : q.toReal = P / 2 := ENNReal.toReal_ofReal (by linarith)
+  have hq0 : q ≠ 0 := by
+    rw [Ne, ENNReal.ofReal_eq_zero, not_le]
+    linarith
+  have hq1 : 1 ≤ q := ENNReal.one_le_ofReal.2 (by linarith)
+  have hpow (r : ℝ) : ‖r ^ 2‖ ^ (P / 2) = |r| ^ P := by
+    rw [Real.norm_eq_abs, abs_pow, ← Real.rpow_natCast, ← Real.rpow_mul (abs_nonneg r)]
+    congr 1
+    push_cast
+    ring
+  have hnorm (f : X → ℝ) (hf : Continuous f) :
+      eLpNorm (fun x ↦ f x ^ 2) q μ = ENNReal.ofReal ((∫ x, |f x| ^ P ∂μ) ^ (2 / P)) := by
+    rw [Continuous.eLpNorm_eq_integral_rpow_norm (f := fun x ↦ f x ^ 2) (hf.pow 2) hq0
+      ENNReal.ofReal_ne_top]
+    simp only [hqr, hpow, inv_div]
+  have hsplit : (fun x ↦ u x ^ 2) = ∑ i, fun x ↦ (g i x * u x) ^ 2 := by
+    ext x
+    simp [Finset.sum_apply, mul_pow, ← Finset.sum_mul, hsum x]
+  have h := (eLpNorm_sum_le (s := Finset.univ) (μ := μ)
+    (f := fun i x ↦ (g i x * u x) ^ 2) hq1).trans_eq
+      (Finset.sum_congr rfl fun i _ ↦ hnorm _ ((hg i).mul hu))
+  rw [← hsplit, hnorm u hu, ← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity] at h
+  exact (ENNReal.ofReal_le_ofReal_iff (Finset.sum_nonneg fun i _ ↦ by positivity)).1 h
 
 /-- For an open-positive measure `μ` on `ℝ` and a nonempty open interval `(a, b)`, the real-valued
 `L^∞` norm of the identity function is `max |a| |b|`. -/

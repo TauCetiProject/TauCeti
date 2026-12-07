@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.BumpFunction.Basic
 public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 
 /-!
@@ -47,6 +48,10 @@ space to a manifold.
   supported `C^n` function on the manifold, and
   `TauCeti.Manifold.exists_contMDiff_comp_extChartAt_symm_comp_symm_eq`, the same for a function
   read through a continuous linear equivalence with the model space.
+* `TauCeti.Manifold.exists_contDiff_eq_comp_extChartAt_symm`: conversely, a `C¹` function on a
+  finite-dimensional manifold without boundary supported in the chart preimage of a coordinate ball
+  has a compactly supported `C¹` coordinate expression on the model space, supported in any larger
+  concentric ball inside the chart target.
 * `TauCeti.Manifold.exists_contMDiff_transplant`: a `C^n` nonnegative function on the model space
   supported in a compact subset of a coordinate ball transplants to a `C^n` nonnegative compactly
   supported function on the manifold supported in any prescribed set containing the chart
@@ -255,6 +260,47 @@ theorem exists_contMDiff_comp_extChartAt_symm_comp_symm_eq {n : WithTop ℕ∞} 
     (hts ▸ mapsTo_iff_image_subset.1 hwt)
   refine ⟨u, hu, huc, hts ▸ hut, fun y hy ↦ ?_⟩
   rw [hu_eq _ hy, Function.comp_apply, L.apply_symm_apply]
+
+end TauCeti.Manifold
+
+namespace TauCeti.Manifold
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+
+/-- **Cutting a function off in a chart.** If the coordinate ball of radius `R` around the chart
+image of `p` lies in the chart target, a `C¹` function `w` supported in the chart preimage of the
+concentric ball of radius `r < R` has a compactly supported `C¹` coordinate expression `W` on the
+model space: `W` is supported in the ball of radius `R` and equals `w ∘ φ⁻¹` on the chart target,
+where `φ` is the extended chart at `p`. -/
+theorem exists_contDiff_eq_comp_extChartAt_symm [I.Boundaryless] [IsManifold I 1 M] (p : M)
+    {r R : ℝ} (hr : 0 < r) (hrR : r < R)
+    (hRt : ball (extChartAt I p p) R ⊆ (extChartAt I p).target) {w : M → ℝ}
+    (hw : ContMDiff I 𝓘(ℝ) 1 w)
+    (hwV : tsupport w ⊆ (extChartAt I p).source ∩ extChartAt I p ⁻¹' ball (extChartAt I p p) r) :
+    ∃ W : E → ℝ, ContDiff ℝ 1 W ∧ HasCompactSupport W ∧ tsupport W ⊆ ball (extChartAt I p p) R ∧
+      ∀ y ∈ (extChartAt I p).target, W y = w ((extChartAt I p).symm y) := by
+  set φ := extChartAt I p
+  -- The bump `b` is one on the ball of radius `r` and supported in the ball of radius
+  -- `(r + R) / 2`.
+  let b : ContDiffBump (φ p) := ⟨r, (r + R) / 2, hr, by linarith⟩
+  have hbt : closedBall (φ p) b.rOut ⊆ φ.target :=
+    (closedBall_subset_ball (show (r + R) / 2 < R by linarith)).trans hRt
+  set W : E → ℝ := fun y ↦ b y * w (φ.symm y)
+  have hw0 (y : E) (hyt : y ∈ φ.target) (hy : y ∉ ball (φ p) r) : w (φ.symm y) = 0 :=
+    image_eq_zero_of_notMem_tsupport fun h ↦ hy (by simpa [φ.right_inv hyt] using (hwV h).2)
+  have hWw (y : E) (hy : y ∈ φ.target) : W y = w (φ.symm y) := by
+    by_cases hyb : y ∈ ball (φ p) r
+    · simp [W, b.one_of_mem_closedBall (ball_subset_closedBall hyb)]
+    · simp [W, hw0 y hy hyb]
+  have hW0 (y : E) (hy : y ∉ ball (φ p) r) : W y = 0 := by
+    by_cases hyt : y ∈ φ.target
+    · rw [hWw y hyt, hw0 y hyt hy]
+    · simp [W, b.zero_of_le_dist (not_le.1 fun h ↦ hyt (hbt (mem_closedBall.2 h))).le]
+  exact ⟨W, b.contDiff_mul_comp_extChartAt_symm hbt hw, b.hasCompactSupport.mul_right,
+    (closure_mono fun y hy ↦ by_contra fun h ↦ Function.mem_support.1 hy (hW0 y h)).trans
+      (closure_ball_subset_closedBall.trans (closedBall_subset_ball hrR)), hWw⟩
 
 end TauCeti.Manifold
 

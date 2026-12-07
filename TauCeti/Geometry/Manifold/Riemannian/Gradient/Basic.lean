@@ -44,6 +44,9 @@ of `df` on a chart-local frame are `C^n`, and so is the Riesz dual of such a fie
   smooth function.
 * `IsMIntegralCurve.comp_neg_neg_mgradient`: reversing time turns a negative gradient
   trajectory of `f` into one of `-f`.
+* `TauCeti.Manifold.sum_norm_mgradient_mul_sq_le`: localizing the energy density along a partition
+  of unity by squares, `∑ᵢ |∇(gᵢ u)|² ≤ (1 + δ) |∇u|² + (1 + δ⁻¹) u² ∑ᵢ |∇gᵢ|²` when
+  `∑ᵢ gᵢ² = 1`.
 * `TauCeti.Manifold.mgradient_eq_zero_iff`: the gradient vanishes exactly where the
   differential does, and `TauCeti.Manifold.norm_mgradient_eq_norm_mvfderiv`: it has the same
   length as the differential.
@@ -269,6 +272,33 @@ theorem mgradient_mul {g : M → ℝ} (hf : MDifferentiable I 𝓘(ℝ) f)
     (hg : MDifferentiable I 𝓘(ℝ) g) :
     mgradient I (f * g) = fun x ↦ f x • mgradient I g x + g x • mgradient I f x :=
   funext fun x ↦ mgradient_mul_apply (hf x) (hg x)
+
+/-- **Localizing the energy density along a partition of unity by squares.** If `∑ᵢ gᵢ² = 1`,
+then for every `δ > 0`,
+`∑ᵢ |∇(gᵢ u)|² ≤ (1 + δ) |∇u|² + (1 + δ⁻¹) u² ∑ᵢ |∇gᵢ|²`. -/
+theorem sum_norm_mgradient_mul_sq_le {ι : Type*} [Fintype ι] {g : ι → M → ℝ}
+    (hg : ∀ i, MDifferentiable I 𝓘(ℝ) (g i)) (hsum : ∀ x, ∑ i, g i x ^ 2 = 1) {u : M → ℝ}
+    (hu : MDifferentiable I 𝓘(ℝ) u) {δ : ℝ} (hδ : 0 < δ) (x : M) :
+    ∑ i, ‖mgradient I (g i * u) x‖ ^ 2 ≤
+      (1 + δ) * ‖mgradient I u x‖ ^ 2 +
+        (1 + δ⁻¹) * u x ^ 2 * ∑ i, ‖mgradient I (g i) x‖ ^ 2 := by
+  -- Young's inequality `2 s t ≤ δ s² + δ⁻¹ t²` for the cross term.
+  have hyoung (a b : TangentSpace I x) :
+      ‖a + b‖ ^ 2 ≤ (1 + δ) * ‖a‖ ^ 2 + (1 + δ⁻¹) * ‖b‖ ^ 2 := by
+    nlinarith [two_mul_le_add_mul_sq (a := ‖a‖) (b := ‖b‖) hδ, norm_add_le a b, norm_nonneg a,
+      norm_nonneg b, norm_nonneg (a + b)]
+  calc ∑ i, ‖mgradient I (g i * u) x‖ ^ 2
+      ≤ ∑ i, ((1 + δ) * (g i x ^ 2 * ‖mgradient I u x‖ ^ 2) +
+          (1 + δ⁻¹) * (u x ^ 2 * ‖mgradient I (g i) x‖ ^ 2)) := by
+        refine Finset.sum_le_sum fun i _ ↦ ?_
+        rw [mgradient_mul_apply (hg i x) (hu x)]
+        refine (hyoung _ _).trans_eq ?_
+        rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, mul_pow, mul_pow, sq_abs,
+          sq_abs]
+    _ = _ := by
+        rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, ← Finset.sum_mul,
+          hsum x, ← Finset.mul_sum]
+        ring
 
 /-- The gradient commutes with multiplication by a real constant. -/
 @[simp]

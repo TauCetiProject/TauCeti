@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 import TauCeti.Analysis.PDE.Yamabe.SharpSobolev
 import TauCeti.Geometry.Manifold.ContMDiff.ChartCutoff
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Square
+import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Basic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Measure
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -101,26 +102,12 @@ private lemma exists_ball_chart_close [I.Boundaryless] (p : M) {δ : ℝ} (hδ :
             (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ p :
               TangentSpace I p →L[ℝ] ℝ)‖ ≤
           (1 + δ) * ‖mgradient I f ((extChartAt I p).symm y)‖ := by
-  set φ := extChartAt I p
-  set ρ := chartVolumeDensity (I := I) p
-  have hρp : 0 < ρ p := chartVolumeDensity_pos p (FiberBundle.mem_baseSet_trivializationAt' p)
-  have hρc : ContinuousAt (fun y ↦ ρ (φ.symm y)) (φ p) :=
-    (continuousOn_chartVolumeDensity_extChartAt_symm (I := I) p).continuousAt
-      (extChartAt_target_mem_nhds p)
-  have hρφ : ρ (φ.symm (φ p)) = ρ p := by rw [extChartAt_to_inv]
-  have hρev : ∀ᶠ y in 𝓝 (φ p), ρ (φ.symm y) ∈ Icc ((1 - δ) * ρ p) ((1 + δ) * ρ p) :=
-    hρc.eventually (Icc_mem_nhds (by beta_reduce; rw [hρφ]; nlinarith)
-      (by beta_reduce; rw [hρφ]; nlinarith))
-  have hsymm : Tendsto φ.symm (𝓝 (φ p)) (𝓝 p) := by
-    have h := continuousAt_extChartAt_symm (I := I) p
-    rwa [ContinuousAt, extChartAt_to_inv] at h
-  obtain ⟨R, hR, hball⟩ := Metric.mem_nhds_iff.1 (inter_mem
-    (inter_mem (extChartAt_target_mem_nhds (I := I) p) hρev)
-    (hsymm.eventually (eventually_norm_fderiv_comp_extChartAt_symm_comp_le_mul_norm_mgradient
-      (I := I) p (show 1 < 1 + δ by linarith))))
-  refine ⟨R, hR, fun y hy ↦ (hball hy).1.1, fun y hy ↦ ⟨(hball hy).1.2, fun f ↦ ?_⟩⟩
-  have h := (hball hy).2 f
-  rwa [φ.right_inv (hball hy).1.1] at h
+  obtain ⟨R, hR, hRt, hball⟩ := exists_ball_subset_target_chartVolumeDensity_mem_Icc (I := I) p
+    hδ (eventually_norm_fderiv_comp_extChartAt_symm_comp_le_mul_norm_mgradient (I := I) p
+      (show 1 < 1 + δ by linarith))
+  refine ⟨R, hR, hRt, fun y hy ↦ ⟨(hball y hy).2, fun f ↦ ?_⟩⟩
+  have h := (hball y hy).1 f
+  rwa [(extChartAt I p).right_inv (hRt hy)] at h
 
 /-- **Comparing integrals with a Euclidean transplant from above.** Let `L` carry the coordinate
 measure at `p` to `(ρ p)⁻¹` times the volume of a Euclidean space, where `ρ` is the chart density.
@@ -154,11 +141,9 @@ private lemma integral_abs_rpow_le_mul_integral_abs_rpow [LindelofSpace M] (p : 
       (μ := (finBasis ℝ E).addHaar)
       ((hvc.comp_homeomorph h).comp_left (g := fun r : ℝ ↦ |r| ^ q) hq0)
     simpa [Function.comp_def, hh] using h1
-  have hcv := integral_comp_rescale_eq (μ := (finBasis ℝ E).addHaar) (t := 1) L hmap
-    (extChartAt I p p) (Ψ := fun y ↦ (1 : ℝ)⁻¹ • L (y - extChartAt I p p)) rfl
-    (fun z ↦ |v z| ^ q)
-  simp only [inv_one, one_smul, abs_one, one_pow, mul_one, smul_eq_mul,
-    Real.coe_toNNReal _ (inv_pos.2 hρp).le] at hcv
+  have hcv := integral_comp_apply_sub_eq (μ := (finBasis ℝ E).addHaar) L hmap
+    (extChartAt I p p) (fun z ↦ |v z| ^ q)
+  rw [smul_eq_mul, Real.coe_toNNReal _ (inv_pos.2 hρp).le] at hcv
   have hle := integral_riemannianVolume_le_mul_integral_of_support_subset p isOpen_ball hRt
     (f := fun x ↦ |w x| ^ q) (fun x ↦ by positivity)
     ((hcont.comp hw).integrable_of_hasCompactSupport (hwc.comp_left hq0))
@@ -236,10 +221,9 @@ private lemma mul_integral_norm_fderiv_sq_le [LindelofSpace M] (p : M) {R δ : �
       rw [show v = (fun x ↦ W (φ p + x)) ∘ L.symm from rfl, L.symm.comp_right_fderiv,
         fderiv_comp_add_left]
     simp only [k, h, ContinuousLinearEquiv.symm_apply_apply, add_sub_cancel]
-  have hcv := integral_comp_rescale_eq (μ := (finBasis ℝ E).addHaar) (t := 1) L hmap
-    (φ p) (Ψ := fun y ↦ (1 : ℝ)⁻¹ • L (y - φ p)) rfl (fun z ↦ ‖fderiv ℝ v z‖ ^ 2)
-  simp only [inv_one, one_smul, abs_one, one_pow, mul_one, smul_eq_mul, hvk,
-    Real.coe_toNNReal _ (inv_pos.2 hρp).le] at hcv
+  have hcv := integral_comp_apply_sub_eq (μ := (finBasis ℝ E).addHaar) L hmap (φ p)
+    (fun z ↦ ‖fderiv ℝ v z‖ ^ 2)
+  simp only [hvk, smul_eq_mul, Real.coe_toNNReal _ (inv_pos.2 hρp).le] at hcv
   have hkg (y : E) (hy : y ∈ ball (φ p) R) :
       k y ≤ ((1 + δ) * ‖mgradient I w (φ.symm y)‖) ^ 2 := by
     have hWeq : W =ᶠ[𝓝 y] w ∘ φ.symm :=
@@ -277,40 +261,6 @@ private lemma exists_pow_three_div_lt {η : ℝ} (hη : 0 < η) :
   have h := hc.eventually (gt_mem_nhds (show (1 + (0 : ℝ)) ^ 3 / (1 - 0) < 1 + η by
     norm_num; linarith))
   exact (Filter.Eventually.and (Ioo_mem_nhdsGT one_pos) (h.filter_mono nhdsWithin_le_nhds)).exists
-
-omit [MeasurableSpace M] [BorelSpace M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] in
-/-- **Cutting a function off in a chart.** If the coordinate ball of radius `R` around the chart
-image of `p` lies in the chart target, a `C¹` function `w` supported in the chart preimage of the
-ball of radius `R / 4` has a compactly supported `C¹` coordinate expression `W` on the model
-space: `W` is supported in the ball of radius `R` and equals `w ∘ φ⁻¹` on the chart target. -/
-private lemma exists_contDiff_eq_comp_extChartAt_symm [I.Boundaryless] (p : M) {R : ℝ}
-    (hR : 0 < R) (hRt : ball (extChartAt I p p) R ⊆ (extChartAt I p).target) {w : M → ℝ}
-    (hw : ContMDiff I 𝓘(ℝ) 1 w)
-    (hwV : tsupport w ⊆
-      (extChartAt I p).source ∩ extChartAt I p ⁻¹' ball (extChartAt I p p) (R / 4)) :
-    ∃ W : E → ℝ, ContDiff ℝ 1 W ∧ HasCompactSupport W ∧ tsupport W ⊆ ball (extChartAt I p p) R ∧
-      ∀ y ∈ (extChartAt I p).target, W y = w ((extChartAt I p).symm y) := by
-  set φ := extChartAt I p
-  -- The bump `b` is one on the ball of radius `R / 4` and supported in the ball of radius `R / 2`.
-  let b : ContDiffBump (φ p) := ⟨R / 4, R / 2, by positivity, by linarith⟩
-  have hbt : closedBall (φ p) b.rOut ⊆ φ.target :=
-    (closedBall_subset_ball (show R / 2 < R by linarith)).trans hRt
-  set W : E → ℝ := fun y ↦ b y * w (φ.symm y)
-  have hw0 (y : E) (hyt : y ∈ φ.target) (hy : y ∉ ball (φ p) (R / 4)) : w (φ.symm y) = 0 :=
-    image_eq_zero_of_notMem_tsupport fun h ↦ hy (by simpa [φ.right_inv hyt] using (hwV h).2)
-  have hWw (y : E) (hy : y ∈ φ.target) : W y = w (φ.symm y) := by
-    by_cases hyb : y ∈ ball (φ p) (R / 4)
-    · simp [W, b.one_of_mem_closedBall (ball_subset_closedBall hyb)]
-    · simp [W, hw0 y hy hyb]
-  have hW0 (y : E) (hy : y ∉ ball (φ p) (R / 4)) : W y = 0 := by
-    by_cases hyt : y ∈ φ.target
-    · rw [hWw y hyt, hw0 y hyt hy]
-    · simp [W, b.zero_of_le_dist (not_le.1 fun h ↦ hyt (hbt (mem_closedBall.2 h))).le]
-  exact ⟨W, b.contDiff_mul_comp_extChartAt_symm hbt hw, b.hasCompactSupport.mul_right,
-    (closure_mono fun y hy ↦ by_contra fun h ↦ Function.mem_support.1 hy (hW0 y h)).trans
-      (closure_ball_subset_closedBall.trans (closedBall_subset_ball (show R / 4 < R by linarith))),
-    hWw⟩
 
 /-- The arithmetic of the local inequality: if `A ≤ (1 + δ) B`, `Y B ^ (2 / P) ≤ a D` and
 `(1 - δ) D ≤ (1 + δ)² G`, with `P > 2`, `0 < δ < 1` and `(1 + δ) ³ / (1 - δ) < 1 + η`, then
@@ -359,7 +309,8 @@ theorem exists_isOpen_sphereYamabeConstant_mul_integral_abs_rpow_rpow_le [I.Boun
   refine ⟨φ.source ∩ φ ⁻¹' ball (φ p) (R / 4), isOpen_extChartAt_preimage' p isOpen_ball,
     ⟨mem_extChartAt_source p, mem_ball_self (by positivity)⟩, fun w hw hwc hwV ↦ ?_⟩
   -- The coordinate expression `W` of `w`, and its Euclidean transplant `v`.
-  obtain ⟨W, hW, hWc, hWt, hWw⟩ := exists_contDiff_eq_comp_extChartAt_symm p hR hRt hw hwV
+  obtain ⟨W, hW, hWc, hWt, hWw⟩ := exists_contDiff_eq_comp_extChartAt_symm p (by positivity)
+    (by linarith) hRt hw hwV
   set v : EuclideanSpace ℝ (Fin n) → ℝ := fun z ↦ W (φ p + L.symm z)
   have hv : ContDiff ℝ 1 v := hW.comp (contDiff_const.add L.symm.contDiff)
   have hvc : HasCompactSupport v := by
@@ -381,98 +332,6 @@ theorem exists_isOpen_sphereYamabeConstant_mul_integral_abs_rpow_rpow_le [I.Boun
     (conformalCoefficient_pos hn).le (two_lt_criticalExponent hn) hδ0 hδ1 hδη
     (integral_nonneg fun _ ↦ by positivity) (integral_nonneg fun _ ↦ by positivity)
     (integral_nonneg fun _ ↦ sq_nonneg _) hmass hsharp henergy
-
-/-- **Minkowski's inequality along a partition of unity by squares.** If `∑ᵢ gᵢ² = 1` and
-`P ≥ 2`, then `‖u‖²_P ≤ ∑ᵢ ‖gᵢ u‖²_P`, by the triangle inequality for `u² = ∑ᵢ (gᵢ u)²` in
-`L^{P/2}`. -/
-private lemma integral_abs_rpow_rpow_le_sum [CompactSpace M] {ι : Type*} [Fintype ι] {P : ℝ}
-    (hP : 2 ≤ P) {g : ι → M → ℝ} (hg : ∀ i, Continuous (g i)) (hsum : ∀ x, ∑ i, g i x ^ 2 = 1)
-    {u : M → ℝ} (hu : Continuous u) :
-    (∫ x, |u x| ^ P ∂riemannianVolume I M) ^ (2 / P) ≤
-      ∑ i, (∫ x, |g i x * u x| ^ P ∂riemannianVolume I M) ^ (2 / P) := by
-  set q : ℝ≥0∞ := ENNReal.ofReal (P / 2)
-  have hqr : q.toReal = P / 2 := ENNReal.toReal_ofReal (by linarith)
-  have hq0 : q ≠ 0 := by
-    rw [Ne, ENNReal.ofReal_eq_zero, not_le]
-    linarith
-  have hq1 : 1 ≤ q := ENNReal.one_le_ofReal.2 (by linarith)
-  have hpow (r : ℝ) : ‖r ^ 2‖ ^ (P / 2) = |r| ^ P := by
-    rw [Real.norm_eq_abs, abs_pow, ← Real.rpow_natCast, ← Real.rpow_mul (abs_nonneg r)]
-    congr 1
-    push_cast
-    ring
-  have hnorm (f : M → ℝ) (hf : Continuous f) :
-      eLpNorm (fun x ↦ f x ^ 2) q (riemannianVolume I M) =
-        ENNReal.ofReal ((∫ x, |f x| ^ P ∂riemannianVolume I M) ^ (2 / P)) := by
-    rw [Continuous.eLpNorm_eq_integral_rpow_norm (f := fun x ↦ f x ^ 2) (hf.pow 2) hq0
-      ENNReal.ofReal_ne_top]
-    simp only [hqr, hpow, inv_div]
-  have hsplit : (fun x ↦ u x ^ 2) = ∑ i, fun x ↦ (g i x * u x) ^ 2 := by
-    ext x
-    simp [Finset.sum_apply, mul_pow, ← Finset.sum_mul, hsum x]
-  have h := (eLpNorm_sum_le (s := Finset.univ) (μ := riemannianVolume I M)
-    (f := fun i x ↦ (g i x * u x) ^ 2) hq1).trans_eq
-      (Finset.sum_congr rfl fun i _ ↦ hnorm _ ((hg i).mul hu))
-  rw [← hsplit, hnorm u hu, ← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ by positivity] at h
-  exact (ENNReal.ofReal_le_ofReal_iff (Finset.sum_nonneg fun i _ ↦ by positivity)).1 h
-
-omit [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M]
-  [BorelSpace M] in
-/-- **Localizing the Dirichlet energy along a partition of unity by squares.** If `∑ᵢ gᵢ² = 1`,
-then for every `δ > 0`,
-`∑ᵢ |∇(gᵢ u)|² ≤ (1 + δ) |∇u|² + (1 + δ⁻¹) u² ∑ᵢ |∇gᵢ|²`. -/
-private lemma sum_norm_mgradient_mul_sq_le {ι : Type*} [Fintype ι] {g : ι → M → ℝ}
-    (hg : ∀ i, MDifferentiable I 𝓘(ℝ) (g i)) (hsum : ∀ x, ∑ i, g i x ^ 2 = 1) {u : M → ℝ}
-    (hu : MDifferentiable I 𝓘(ℝ) u) {δ : ℝ} (hδ : 0 < δ) (x : M) :
-    ∑ i, ‖mgradient I (g i * u) x‖ ^ 2 ≤
-      (1 + δ) * ‖mgradient I u x‖ ^ 2 +
-        (1 + δ⁻¹) * u x ^ 2 * ∑ i, ‖mgradient I (g i) x‖ ^ 2 := by
-  -- Young's inequality `2 s t ≤ δ s² + δ⁻¹ t²` for the cross term.
-  have hyoung (a b : TangentSpace I x) :
-      ‖a + b‖ ^ 2 ≤ (1 + δ) * ‖a‖ ^ 2 + (1 + δ⁻¹) * ‖b‖ ^ 2 := by
-    nlinarith [two_mul_le_add_mul_sq (a := ‖a‖) (b := ‖b‖) hδ, norm_add_le a b, norm_nonneg a,
-      norm_nonneg b, norm_nonneg (a + b)]
-  calc ∑ i, ‖mgradient I (g i * u) x‖ ^ 2
-      ≤ ∑ i, ((1 + δ) * (g i x ^ 2 * ‖mgradient I u x‖ ^ 2) +
-          (1 + δ⁻¹) * (u x ^ 2 * ‖mgradient I (g i) x‖ ^ 2)) := by
-        refine Finset.sum_le_sum fun i _ ↦ ?_
-        rw [mgradient_mul_apply (hg i x) (hu x)]
-        refine (hyoung _ _).trans_eq ?_
-        rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, mul_pow, mul_pow, sq_abs,
-          sq_abs]
-    _ = _ := by
-        rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, ← Finset.sum_mul,
-          hsum x, ← Finset.mul_sum]
-        ring
-
-/-- **Localizing the Dirichlet energy along a partition of unity by squares, integrated.** On a
-compact manifold, if `∑ᵢ gᵢ² = 1` and `∑ᵢ |∇gᵢ|² ≤ G`, then for every `δ > 0` and `C¹` function
-`u`, `∑ᵢ ∫ |∇(gᵢ u)|² dV ≤ (1 + δ) ∫ |∇u|² dV + (1 + δ⁻¹) G ∫ u² dV`. -/
-private lemma sum_integral_norm_mgradient_mul_sq_le [CompactSpace M] {ι : Type*} [Fintype ι]
-    {g : ι → M → ℝ} (hg : ∀ i, ContMDiff I 𝓘(ℝ) 1 (g i)) (hsum : ∀ x, ∑ i, g i x ^ 2 = 1)
-    {G : ℝ} (hG : ∀ x, ∑ i, ‖mgradient I (g i) x‖ ^ 2 ≤ G) {u : M → ℝ}
-    (hu : ContMDiff I 𝓘(ℝ) 1 u) {δ : ℝ} (hδ : 0 < δ) :
-    ∑ i, ∫ x, ‖mgradient I (g i * u) x‖ ^ 2 ∂riemannianVolume I M ≤
-      (1 + δ) * ∫ x, ‖mgradient I u x‖ ^ 2 ∂riemannianVolume I M +
-        (1 + δ⁻¹) * G * ∫ x, u x ^ 2 ∂riemannianVolume I M := by
-  have hint (f : M → ℝ) (hf : Continuous f) : Integrable f (riemannianVolume I M) :=
-    hf.integrable_of_hasCompactSupport (.of_compactSpace f)
-  have hgu (i : ι) : ContMDiff I 𝓘(ℝ) 1 (g i * u) := (hg i).mul hu
-  have h₁ : Continuous fun x ↦ (1 + δ) * ‖mgradient I u x‖ ^ 2 :=
-    continuous_const.mul (continuous_norm_sq_mgradient hu)
-  have h₂ : Continuous fun x ↦ (1 + δ⁻¹) * G * u x ^ 2 :=
-    continuous_const.mul (hu.continuous.pow 2)
-  rw [← integral_finsetSum _ fun i _ ↦ hint _ (continuous_norm_sq_mgradient (hgu i)),
-    ← integral_const_mul, ← integral_const_mul, ← integral_add (hint _ h₁) (hint _ h₂)]
-  refine integral_mono (hint _ (continuous_finsetSum _ fun i _ ↦
-    continuous_norm_sq_mgradient (hgu i))) (hint _ (h₁.add h₂)) fun x ↦ ?_
-  refine (sum_norm_mgradient_mul_sq_le (fun i ↦ (hg i).mdifferentiable one_ne_zero) hsum
-    (hu.mdifferentiable one_ne_zero) hδ x).trans ?_
-  have : (1 + δ⁻¹) * u x ^ 2 * ∑ i, ‖mgradient I (g i) x‖ ^ 2 ≤ (1 + δ⁻¹) * G * u x ^ 2 := by
-    rw [mul_right_comm]
-    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hG x) (by positivity))
-      (sq_nonneg _)
-  linarith
 
 end Local
 
@@ -531,8 +390,8 @@ theorem exists_integral_abs_rpow_rpow_le_mul_integral_mgradient_sq_add_mul_of_lt
     (fun x ↦ (le_abs_self _).trans ((Real.norm_eq_abs _).symm ▸ hG x (mem_univ x))) hu hη0
   calc (∫ x, |u x| ^ P ∂dV) ^ (2 / P)
       ≤ ∑ i, (∫ x, |g i x * u x| ^ P ∂dV) ^ (2 / P) :=
-        integral_abs_rpow_rpow_le_sum (two_lt_criticalExponent hn).le (fun i ↦ (hg i).continuous)
-          hsum hu.continuous
+        integral_abs_rpow_rpow_le_sum_of_sum_sq_eq_one (two_lt_criticalExponent hn).le
+          (fun i ↦ (hg i).continuous) hsum hu.continuous
     _ ≤ (1 + η) * (a / Y) * ∑ i, ∫ x, ‖mgradient I (⇑(g i) * u) x‖ ^ 2 ∂dV :=
         (Finset.sum_le_sum fun i _ ↦ hloc i).trans_eq (Finset.mul_sum _ _ _).symm
     _ ≤ (1 + η) * (a / Y) *
