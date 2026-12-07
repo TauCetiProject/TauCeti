@@ -166,6 +166,23 @@ theorem coverTwistSign_def (H : AddSubgroup Λ) (s : (Λ →+ ZMod 2) → SignTy
     (φ : H →+ ZMod 2) :
     coverTwistSign H s φ = ∏ᶠ χ ∈ {χ : Λ →+ ZMod 2 | χ.domRestrict H = φ}, s χ := (rfl)
 
+/-- The signs of the cover `H` of `L`, for subgroups `H ≤ L` of an ambient group `A`, read on the
+sign characters `φ` of `H` through `AddSubgroup.addSubgroupOfEquivOfLe`: the sign of `φ` is the
+product of the signs of the sign characters of `L` restricting to `φ`. -/
+theorem coverTwistSign_addSubgroupOf {A : Type*} [AddCommGroup A] {H L : AddSubgroup A}
+    (hHL : H ≤ L) (s : (L →+ ZMod 2) → SignType) (φ : H →+ ZMod 2) :
+    coverTwistSign (H.addSubgroupOf L) s
+        (φ.comp (AddSubgroup.addSubgroupOfEquivOfLe hHL).toAddMonoidHom) =
+      ∏ᶠ χ ∈ {χ : L →+ ZMod 2 | χ.comp (AddSubgroup.inclusion hHL) = φ}, s χ := by
+  rw [coverTwistSign_def]
+  refine finprod_mem_congr (Set.ext fun χ ↦ ?_) fun _ _ ↦ rfl
+  -- Restriction to `H ∩ L` is restriction to `H`, read through `H ∩ L ≃ H`.
+  have h : χ.domRestrict (H.addSubgroupOf L) = (χ.comp (AddSubgroup.inclusion hHL)).comp
+      (AddSubgroup.addSubgroupOfEquivOfLe hHL).toAddMonoidHom := AddMonoidHom.ext fun _ ↦ rfl
+  rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, h, AddMonoidHom.cancel_right
+    (f := (AddSubgroup.addSubgroupOfEquivOfLe hHL).toAddMonoidHom)
+    (AddSubgroup.addSubgroupOfEquivOfLe hHL).surjective]
+
 /-- A sign character of the cover that is not the restriction of a sign character of `C` has sign
 `+`. -/
 theorem coverTwistSign_eq_one_of_forall_domRestrict_ne {H : AddSubgroup Λ} {φ : H →+ ZMod 2}

@@ -68,49 +68,6 @@ variable {Λ Λ' : AddSubgroup ℂ} [DiscreteTopology Λ] [DiscreteTopology Λ']
   (hν : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν) (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
   (hν' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν') (hμ' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ')
 
-omit [DiscreteTopology Λ] [DiscreteTopology Λ'] in
-/-- The signs that `TauCeti.coverTwistSign` prescribes to the cover `ℂ ⧸ Λ'` of `ℂ ⧸ Λ`, read on
-the sign characters `φ` of `Λ'`: the sign of `φ` is the product of the signs of the sign
-characters of `Λ` restricting to `φ`. -/
-private theorem coverTwistSign_addSubgroupOf (hΛ : Λ' ≤ Λ) (s : (Λ →+ ZMod 2) → SignType)
-    (φ : Λ' →+ ZMod 2) :
-    coverTwistSign (Λ'.addSubgroupOf Λ) s
-        (φ.comp (AddSubgroup.addSubgroupOfEquivOfLe hΛ).toAddMonoidHom) =
-      ∏ᶠ χ ∈ {χ : Λ →+ ZMod 2 | χ.comp (AddSubgroup.inclusion hΛ) = φ}, s χ := by
-  rw [coverTwistSign_def]
-  refine finprod_mem_congr (Set.ext fun χ ↦ ?_) fun _ _ ↦ rfl
-  -- Restriction to `Λ' ∩ Λ` is restriction to `Λ'`, read through `Λ' ∩ Λ ≃ Λ'`.
-  have h : χ.domRestrict (Λ'.addSubgroupOf Λ) = (χ.comp (AddSubgroup.inclusion hΛ)).comp
-      (AddSubgroup.addSubgroupOfEquivOfLe hΛ).toAddMonoidHom := AddMonoidHom.ext fun _ ↦ rfl
-  rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, h, AddMonoidHom.cancel_right
-    (f := (AddSubgroup.addSubgroupOfEquivOfLe hΛ).toAddMonoidHom)
-    (AddSubgroup.addSubgroupOfEquivOfLe hΛ).surjective]
-
-omit [DiscreteTopology Λ] in
-/-- Restriction to the double cover `ℂ ⧸ ker ι` of `ℂ ⧸ Λ`, read through
-`ker ι ≃ ι.ker.map Λ.subtype`, is restriction to `ker ι`. -/
-private theorem comp_inclusion_map_ker_comp_equivMapOfInjective (ι χ : Λ →+ ZMod 2) :
-    (χ.comp (AddSubgroup.inclusion (AddSubgroup.map_subtype_le ι.ker))).comp
-        (ι.ker.equivMapOfInjective Λ.subtype Λ.subtype_injective).toAddMonoidHom =
-      χ.domRestrict ι.ker :=
-  AddMonoidHom.ext fun _ ↦ rfl
-
-omit [DiscreteTopology Λ] in
-/-- The sign characters of `Λ` restricting to the double cover `ℂ ⧸ ker ι` like `χ₀` are `χ₀` and
-`χ₀ + ι`. -/
-private theorem setOf_comp_inclusion_map_ker_eq {ι : Λ →+ ZMod 2} (hι : ι ≠ 0)
-    (χ₀ : Λ →+ ZMod 2) :
-    {χ : Λ →+ ZMod 2 | χ.comp (AddSubgroup.inclusion (AddSubgroup.map_subtype_le ι.ker)) =
-      χ₀.comp (AddSubgroup.inclusion (AddSubgroup.map_subtype_le ι.ker))} = {χ₀, χ₀ + ι} := by
-  ext χ
-  rw [Set.mem_ofPred_eq, ← AddMonoidHom.cancel_right
-      (f := (ι.ker.equivMapOfInjective Λ.subtype Λ.subtype_injective).toAddMonoidHom)
-      (ι.ker.equivMapOfInjective Λ.subtype Λ.subtype_injective).surjective,
-    comp_inclusion_map_ker_comp_equivMapOfInjective,
-    comp_inclusion_map_ker_comp_equivMapOfInjective,
-    AddMonoidHom.domRestrict_ker_eq_domRestrict_ker_iff_zmod_two hι, Set.mem_insert_iff,
-    Set.mem_singleton_iff]
-
 include hν hμ in
 /-- **The double cover.** On the double cover `ℂ ⧸ ker ι` carrying the pulled-back operator, the
 twisted determinant sign at every nondegenerate twist `ψ` is the product of the twisted signs of
@@ -136,7 +93,7 @@ private theorem torusTwistSign_eq_finprod_of_map_ker [IsZLattice ℝ Λ.toIntSub
   · -- `ψ` is the restriction of `χ₀` and of `χ₀ + ι` only.
     obtain ⟨χ₀, rfl⟩ := hres
     rw [torusTwistSign_comp_inclusion_map_ker A hν hμ hι A₁ hν₁ hμ₁ χ₀ hp hp_top,
-      setOf_comp_inclusion_map_ker_eq hι, finprod_mem_pair (left_ne_add.2 hι)]
+      AddMonoidHom.setOf_comp_inclusion_map_ker_eq_zmod_two hι, finprod_mem_pair (left_ne_add.2 hι)]
   -- `ψ` is no restriction, so its sign is not `-1`; it is not `0` either.
   rw [Set.eq_empty_of_forall_notMem (s := {χ : Λ →+ ZMod 2 |
     χ.comp (AddSubgroup.inclusion (AddSubgroup.map_subtype_le ι.ker)) = ψ})
@@ -154,7 +111,7 @@ private theorem torusTwistSign_eq_finprod_of_map_ker [IsZLattice ℝ Λ.toIntSub
         rw [Function.comp_apply, AddSubgroup.quotientMapOfLE_apply_mk, torusLinearPhase_mk])
       hp hp_top
     rwa [← AddMonoidHom.cancel_right (f := e.toAddMonoidHom) e.surjective,
-      comp_inclusion_map_ker_comp_equivMapOfInjective]
+      AddMonoidHom.comp_inclusion_map_ker_comp_equivMapOfInjective]
   exact (by decide : ∀ a : SignType, a ≠ 0 → a ≠ -1 → a = 1) _ hψ hψ₁
 
 include hν hμ in
@@ -177,7 +134,8 @@ private theorem torusTwistSign_eq_finprod_of_relIndex_eq_one [IsZLattice ℝ Λ.
   have hset : {χ : Λ →+ ZMod 2 | χ.comp (AddSubgroup.inclusion hΛ) = φ} = {φ} := by
     ext χ
     rw [Set.mem_ofPred_eq, Set.mem_singleton_iff,
-      show χ.comp (AddSubgroup.inclusion hΛ) = χ from AddMonoidHom.ext fun _ ↦ rfl]
+      show χ.comp (AddSubgroup.inclusion hΛ) = χ from
+        AddMonoidHom.ext fun x ↦ congrArg χ (Subtype.ext (AddSubgroup.coe_inclusion hΛ x))]
   rw [hset, finprod_mem_singleton]
   exact congrFun (torusTwistSign_eq_of_atlas A hν hμ A' hp hp_top) φ
 
@@ -202,7 +160,7 @@ private theorem torusTwistSign_eq_finprod_of_relIndex_eq_two_pow
       hν'_eq hμ'_eq hp hp_top φ
   | succ k ih =>
     obtain ⟨ι, hι, hΛ'K, hk₁, hKΛ⟩ :=
-      AddMonoidHom.exists_ne_zero_le_map_ker_zmod_two_of_relIndex_eq_two_pow_succ hΛ hk
+      AddMonoidHom.exists_ne_zero_le_map_ker_zmod_of_relIndex_eq_pow_succ hΛ hk
     have hK := AddSubgroup.map_subtype_le (H := Λ) ι.ker
     -- The double cover `ℂ ⧸ K`, `K = ker ι`, is a full lattice carrying the pulled-back operator.
     have : DiscreteTopology (ι.ker.map Λ.subtype) := .of_subset ‹DiscreteTopology Λ› hK
@@ -229,7 +187,9 @@ private theorem torusTwistSign_eq_finprod_of_relIndex_eq_two_pow
       rw [AddSubgroup.inclusion_range]
       infer_instance
     rw [hK₁, show AddSubgroup.inclusion hΛ =
-        (AddSubgroup.inclusion hK).comp (AddSubgroup.inclusion hΛ'K) from rfl,
+        (AddSubgroup.inclusion hK).comp (AddSubgroup.inclusion hΛ'K) from
+          AddMonoidHom.ext fun x ↦ Subtype.ext (by simp only [AddMonoidHom.comp_apply,
+            AddSubgroup.coe_inclusion]),
       ← AddMonoidHom.finprod_mem_setOf_comp_eq_comp]
     refine finprod_mem_congr rfl fun ψ hψ ↦
       torusTwistSign_eq_finprod_of_map_ker A hν hμ hι A₁ _ _ hp hp_top fun h0 ↦ hφ ?_
@@ -260,7 +220,7 @@ theorem torusTwistSign_eq_coverTwistSign_of_relIndex_eq_two_pow
     torusTwistSign A' hν' hμ' hp hp_top φ =
       coverTwistSign (Λ'.addSubgroupOf Λ) (torusTwistSign A hν hμ hp hp_top)
         (φ.comp (AddSubgroup.addSubgroupOfEquivOfLe hΛ).toAddMonoidHom) := by
-  rw [coverTwistSign_addSubgroupOf]
+  rw [coverTwistSign_addSubgroupOf hΛ]
   exact torusTwistSign_eq_finprod_of_relIndex_eq_two_pow A A' hν hμ hν' hμ' hΛ hk hν'_eq hμ'_eq
     hp hp_top hφ
 
