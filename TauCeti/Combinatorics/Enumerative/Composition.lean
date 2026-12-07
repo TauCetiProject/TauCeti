@@ -54,13 +54,12 @@ theorem blocksFinEquiv_apply (c : Composition n)
 def sigmaEquivList : (Σ n, Composition n) ≃ List ℕ where
   toFun c := c.2.blocks.map (· - 1)
   invFun l := ⟨(l.map (· + 1)).sum, ⟨l.map (· + 1), by simp, rfl⟩⟩
-  left_inv := by
-    rintro ⟨_, b, hb, rfl⟩
-    have h : (b.map (· - 1)).map (· + 1) = b := by
-      rw [List.map_map]
-      exact (List.map_congr_left fun i hi => Nat.sub_add_cancel (hb hi)).trans (List.map_id b)
-    exact Sigma.ext (congrArg List.sum h)
-      ((cast_heq _ (congrArg List.sum h)).symm.trans (heq_of_eq (Composition.ext (by simp [h]))))
+  left_inv c := by
+    refine Composition.sigma_eq_iff_blocks_eq.mpr ?_
+    dsimp only
+    rw [List.map_map]
+    exact (List.map_congr_left fun i hi => Nat.sub_add_cancel (c.2.blocks_pos hi)).trans
+      (List.map_id _)
   right_inv l := by simp [Function.comp_def]
 
 @[simp]
