@@ -117,13 +117,14 @@ theorem le_or_le_of_forall_castSucc_eq_succ {n : ℕ} (hf : Differentiable ℝ f
   · exact .inr (key j i h)
 
 /-- **Prescribed free endpoint variables along a broken string.** Let `f` be a `C²` function on a
-finite-dimensional real inner product space, and `γ j`, for `j ≤ n`, negative gradient trajectories
-from critical points `p j` at `-∞` to critical points `q j` at `+∞`, possibly degenerate, whose
-ranges of values `[f (q j), f (p j)]` overlap at most at their ends, as for the pieces of a broken
-string (`TauCeti.le_or_le_of_forall_castSucc_eq_succ`). Along each piece take the operator
-`ξ ↦ ξ' + (Hess f(γ j) - c j) ξ` on the spaces weighted by `exp (w j)`, with slopes `c j` tending to
-non-eigenvalues of the Hessians at the ends, extended by the free endpoint variables
-`ker Hess f(p j)` at `-∞` and `ker Hess f(q j)` at `+∞` through cutoffs `χ j`.
+finite-dimensional real inner product space, and `γ j`, for `j` in a finite type, negative gradient
+trajectories from critical points `p j` at `-∞` to critical points `q j` at `+∞`, possibly
+degenerate, whose ranges of values `[f (q j), f (p j)]` overlap at most at their ends, as for the
+pieces of a broken string (`TauCeti.le_or_le_of_forall_castSucc_eq_succ`). Along each piece take the
+operator `ξ ↦ ξ' + (Hess f(γ j) - c j) ξ` on the spaces weighted by `exp (w j)`, with slopes `c j`
+tending to non-eigenvalues of the Hessians at the ends, extended by finitely many spaces `K j i` of
+free variables through cutoffs `χ j i`; for a Morse–Bott broken string these are
+`ker Hess f(p j)` at `-∞` and `ker Hess f(q j)` at `+∞`.
 
 Then for neighbourhoods `U j` of regular points `γ j (s₀ j)`, every family `g` of paths in
 `L²(ℝ, E)` and every family `v` of free variables, there is one smooth compactly supported field `H`
@@ -132,29 +133,26 @@ piece some path `ξ` solves `g j - L j (ξ, v j) = exp (w j) • H (γ j) (∇f 
 the extended operator. So the universal linearization along all pieces at once, by one metric
 variation, is onto even when the free variables are prescribed; for `g = 0` this says that the free
 endpoint variables of its kernel take every value. -/
-theorem exists_forall_exists_sub_coprod_endTailL_ae_eq {n : ℕ} (hf : ContDiff ℝ 2 f)
-    {γ : Fin (n + 1) → ℝ → E} (hγ : ∀ j, IsIntegralCurve (γ j) (fun _ x ↦ -∇ f x))
-    {p q : Fin (n + 1) → E} (hbot : ∀ j, Tendsto (γ j) atBot (𝓝 (p j)))
+theorem exists_forall_exists_sub_coprod_endTailL_ae_eq {ι : Type*} [Finite ι]
+    (hf : ContDiff ℝ 2 f) {γ : ι → ℝ → E} (hγ : ∀ j, IsIntegralCurve (γ j) (fun _ x ↦ -∇ f x))
+    {p q : ι → E} (hbot : ∀ j, Tendsto (γ j) atBot (𝓝 (p j)))
     (htop : ∀ j, Tendsto (γ j) atTop (𝓝 (q j)))
     (hlevel : ∀ i j, i ≠ j → f (p j) ≤ f (q i) ∨ f (p i) ≤ f (q j))
-    {s₀ : Fin (n + 1) → ℝ} (hcrit : ∀ j, ∇ f (γ j (s₀ j)) ≠ 0)
-    {c : Fin (n + 1) → ℝ → ℝ} (hc : ∀ j, Continuous (c j)) {δminus δplus : Fin (n + 1) → ℝ}
+    {s₀ : ι → ℝ} (hcrit : ∀ j, ∇ f (γ j (s₀ j)) ≠ 0)
+    {c : ι → ℝ → ℝ} (hc : ∀ j, Continuous (c j)) {δminus δplus : ι → ℝ}
     (hcbot : ∀ j, Tendsto (c j) atBot (𝓝 (δminus j)))
     (hctop : ∀ j, Tendsto (c j) atTop (𝓝 (δplus j)))
     (hδminus : ∀ j, ¬Module.End.HasEigenvalue (hessianOperator f (p j) : E →ₗ[ℝ] E) (δminus j))
     (hδplus : ∀ j, ¬Module.End.HasEigenvalue (hessianOperator f (q j) : E →ₗ[ℝ] E) (δplus j))
-    {w : Fin (n + 1) → ℝ → ℝ} (hw : ∀ j, Continuous (w j))
-    {AL : Fin (n + 1) → Lp (E →L[ℝ] E) ∞ (μ⊤)}
+    {w : ι → ℝ → ℝ} (hw : ∀ j, Continuous (w j))
+    {AL : ι → Lp (E →L[ℝ] E) ∞ (μ⊤)}
     (hAL : ∀ j, AL j =ᵐ[μ⊤]
       fun s ↦ hessianOperator f (γ j s) - c j s • ContinuousLinearMap.id ℝ E)
-    {χ : Fin (n + 1) → Fin 2 → ℝ → ℝ}
-    (hmem : ∀ j i, ∀ v ∈ ![LinearMap.ker (hessianOperator f (p j) : E →ₗ[ℝ] E),
-      LinearMap.ker (hessianOperator f (q j) : E →ₗ[ℝ] E)] i,
+    {κ : ι → Type*} [∀ j, Fintype (κ j)] {χ : ∀ j, κ j → ℝ → ℝ} {K : ∀ j, κ j → Submodule ℝ E}
+    (hmem : ∀ j i, ∀ v ∈ K j i,
       MemLp (endTail (w j) (χ j i) (.id ℝ E) (fun s ↦ hessianOperator f (γ j s)) v) 2)
-    {U : Fin (n + 1) → Set E} (hU : ∀ j, U j ∈ 𝓝 (γ j (s₀ j)))
-    (g : Fin (n + 1) → Lp E 2 (μ⊤))
-    (v : ∀ j, Π i, ↥(![LinearMap.ker (hessianOperator f (p j) : E →ₗ[ℝ] E),
-      LinearMap.ker (hessianOperator f (q j) : E →ₗ[ℝ] E)] i)) :
+    {U : ι → Set E} (hU : ∀ j, U j ∈ 𝓝 (γ j (s₀ j)))
+    (g : ι → Lp E 2 (μ⊤)) (v : ∀ j, Π i, K j i) :
     ∃ H : E → E →L[ℝ] E, ContDiff ℝ ∞ H ∧ HasCompactSupport H ∧
       tsupport H ⊆ ⋃ j, U j ∩ f ⁻¹' Ioo (f (q j)) (f (p j)) ∧ (∀ y, IsSelfAdjoint (H y)) ∧
       ∀ j, ∃ ξ, g j - ((WeakDerivStep.trajectoryOperator (p := 2) (AL j)).coprod
@@ -177,11 +175,13 @@ theorem exists_forall_exists_sub_coprod_endTailL_ae_eq {n : ℕ} (hf : ContDiff 
   rw [ContinuousLinearMap.coprod_apply, sub_add_eq_sub_sub_swap, ContinuousLinearMap.coe_coe]
 
 /-- **The universal linearization of a broken string, with its matching map, is onto.** Under the
-hypotheses of `TauCeti.exists_forall_exists_sub_coprod_endTailL_ae_eq`, let moreover `z j`, for
-`j < n`, be vectors of `ker Hess f(q j)`. For a broken string, where `q j = p (j + 1)`, this is the
-tangent space `T_{q j} C (j + 1)` of the critical manifold at which the pieces `j` and `j + 1` meet,
-and `v ↦ (v j 1 - v (j + 1) 0)ⱼ` is the derivative of the matching conditions
-`γ j (+∞) = γ (j + 1) (-∞)` of the iterated fibre product of the trajectory spaces. Then there are
+hypotheses of `TauCeti.exists_forall_exists_sub_coprod_endTailL_ae_eq`, for pieces indexed by
+`j ≤ n` with free variables `ker Hess f(p j)` at `-∞` and `ker Hess f(q j)` at `+∞`, let moreover
+`z j`, for `j < n`, be vectors of `ker Hess f(q j)`. For a broken string, where
+`q j = p (j + 1)`, this is the tangent space `T_{q j} C (j + 1)` of the critical manifold at which
+the pieces `j` and `j + 1` meet, and `v ↦ (v j 1 - v (j + 1) 0)ⱼ` is the derivative of the
+matching conditions `γ j (+∞) = γ (j + 1) (-∞)` of the iterated fibre product of the trajectory
+spaces. Then there are
 free endpoint variables `v` with `v j 1 - v (j + 1) 0 = z j` and one smooth compactly supported
 field `H` of symmetric operators, supported in the windows `U j ∩ f⁻¹ (f (q j), f (p j))`, such
 that for every piece some path `ξ` solves `g j - L j (ξ, v j) = exp (w j) • H (γ j) (∇f (γ j))`.
