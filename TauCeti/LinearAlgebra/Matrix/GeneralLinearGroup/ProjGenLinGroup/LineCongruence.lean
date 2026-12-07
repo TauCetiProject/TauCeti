@@ -46,7 +46,7 @@ whose normalized determinant is its determinant modulo `I`.
   image of `K₁(I)` is `(R ⧸ I)ˣ`.
 * `TauCeti.relIndex_projLineCongruenceSubgroupOf_bot`: the index of the image of `K₁(I)` in the
   image of `K_H(I)` is `#H`.
-* `TauCeti.ProjLineCongruenceSubgroup.exists_mk_eq_of_apply_self_eq_one`: every class in the image
+* `TauCeti.ProjLineCongruenceSubgroup.exists_apply_self_eq_one_and_mk_eq`: every class in the image
   of `K₀(I)` has a representative with `(i, i)` entry `1`.
 
 ## References
@@ -81,6 +81,12 @@ congruence subgroup whose normalized determinant lies in `H`. -/
 def projLineCongruenceSubgroupOf (i : n) (H : Subgroup (R ⧸ I)ˣ) :
     Subgroup (ProjGenLinGroup n R) :=
   (lineCongruenceSubgroupOf i H).map ProjGenLinGroup.mk
+
+/-- `projLineCongruenceSubgroupOf i H` is the image of `K_H(I)` under the quotient map to
+`PGL_n(R)`. -/
+theorem projLineCongruenceSubgroupOf_def (i : n) (H : Subgroup (R ⧸ I)ˣ) :
+    projLineCongruenceSubgroupOf i H = (lineCongruenceSubgroupOf i H).map ProjGenLinGroup.mk :=
+  (rfl)
 
 /-- The preimage in `GL_n(R)` of the projective line congruence subgroup is the line congruence
 subgroup. -/
@@ -151,30 +157,19 @@ goes to `det(g) · gᵢᵢ⁻ⁿ` modulo `I`, which does not depend on the repre
 normalized determinant of `GL_n(R)` is trivial on scalar matrices. -/
 noncomputable def normalizedDet (i : n) (I : Ideal R) :
     projLineCongruenceSubgroup i I →* (R ⧸ I)ˣ :=
-  (QuotientGroup.lift _ (LineCongruenceSubgroup.normalizedDet i I) fun g hg ↦
+  (ProjGenLinGroup.mk.subgroupMap (lineCongruenceSubgroup i I)).liftOfSurjective
+    (MonoidHom.subgroupMap_surjective _ _)
+    ⟨LineCongruenceSubgroup.normalizedDet i I, fun g hg ↦
       MonoidHom.mem_ker.mpr <| LineCongruenceSubgroup.normalizedDet_eq_one_of_mem_center g <|
-        ProjGenLinGroup.mk_eq_one.mp (congrArg Subtype.val (MonoidHom.mem_ker.mp hg))).comp
-    ((MulEquiv.subgroupCongr (projLineCongruenceSubgroup_def i I)).trans
-      (QuotientGroup.quotientKerEquivOfSurjective _
-        (MonoidHom.subgroupMap_surjective ProjGenLinGroup.mk
-          (lineCongruenceSubgroup i I))).symm).toMonoidHom
+        ProjGenLinGroup.mk_eq_one.mp (congrArg Subtype.val (MonoidHom.mem_ker.mp hg))⟩
 
 /-- The normalized determinant of the class of `g` is the normalized determinant of `g`. -/
 @[simp]
 theorem normalizedDet_mk {i : n} (g : lineCongruenceSubgroup i I) :
     normalizedDet i I ⟨ProjGenLinGroup.mk (g : GL n R), mk_mem_projLineCongruenceSubgroup_iff.mpr
         g.property⟩ =
-      LineCongruenceSubgroup.normalizedDet i I g := by
-  have h : ((MulEquiv.subgroupCongr (projLineCongruenceSubgroup_def i I)).trans
-      (QuotientGroup.quotientKerEquivOfSurjective _
-        (MonoidHom.subgroupMap_surjective ProjGenLinGroup.mk (lineCongruenceSubgroup i I))).symm)
-        ⟨ProjGenLinGroup.mk (g : GL n R),
-          mk_mem_projLineCongruenceSubgroup_iff.mpr g.property⟩ = (g : _ ⧸ _) := by
-    rw [MulEquiv.trans_apply, MulEquiv.symm_apply_eq]
-    -- `quotientKerEquivOfSurjective` sends the class of `g` to `subgroupMap mk _ g`, whose value
-    -- is `mk g` (Mathlib states no `_mk` lemma for it), and `subgroupCongr` keeps values.
-    rfl
-  rw [normalizedDet, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, h, QuotientGroup.lift_mk]
+      LineCongruenceSubgroup.normalizedDet i I g :=
+  MonoidHom.liftOfRightInverse_comp_apply _ _ _ _ g
 
 /-- Inside the projective line congruence subgroup, the image of `K_H(I)` is the preimage of `H`
 under the normalized determinant. -/
@@ -232,7 +227,7 @@ theorem quotientEquiv_mk [Nontrivial n] (i : n) (hI : I ≤ Ring.jacobson R)
 /-- **Normalized representatives.** If `I` lies in the Jacobson radical, every class in the
 projective line congruence subgroup is the class of a matrix of the line congruence subgroup whose
 `(i, i)` entry is `1`. -/
-theorem exists_mk_eq_of_apply_self_eq_one {i : n} (hI : I ≤ Ring.jacobson R)
+theorem exists_apply_self_eq_one_and_mk_eq {i : n} (hI : I ≤ Ring.jacobson R)
     {x : ProjGenLinGroup n R} (hx : x ∈ projLineCongruenceSubgroup i I) :
     ∃ g ∈ lineCongruenceSubgroup i I, (g : Matrix n n R) i i = 1 ∧ ProjGenLinGroup.mk g = x := by
   have := isLocalHom_of_le_jacobson hI

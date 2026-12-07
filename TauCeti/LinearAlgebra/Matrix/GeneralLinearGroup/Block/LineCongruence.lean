@@ -56,9 +56,6 @@ surjective, so `K₀(I) ⧸ K₁(I) ≃* (R ⧸ I)ˣ` and `[K_H(I) : K₁(I)] = 
 
 * F. Calegari and D. Geraghty, *Modularity lifting beyond the Taylor–Wiles method*, Invent. Math.
   211 (2018), §5.2.1 and §9.0.1.
-* F. Calegari, D. Geraghty and M. Harris, *Bounds for multiplicities of unitary representations of
-  cohomological type in spaces of cusp forms*, Ann. of Math. (2) 171 (2010), §3.1, for the analogous
-  levels of `GL_n`.
 -/
 
 public section
@@ -224,6 +221,13 @@ congruence subgroup modulo `I` whose normalized determinant lies in `H`. For `H 
 congruence subgroup itself. -/
 def lineCongruenceSubgroupOf (i : n) (H : Subgroup (R ⧸ I)ˣ) : Subgroup (GL n R) :=
   (H.comap (normalizedDet i I)).map (lineCongruenceSubgroup i I).subtype
+
+/-- `K_H(I)` is the image in `GL_n(R)` of the preimage of `H` under the normalized determinant on
+the line congruence subgroup. -/
+theorem lineCongruenceSubgroupOf_def (i : n) (H : Subgroup (R ⧸ I)ˣ) :
+    lineCongruenceSubgroupOf i H =
+      (H.comap (normalizedDet i I)).map (lineCongruenceSubgroup i I).subtype :=
+  (rfl)
 
 /-- Membership in `K_H(I)`: lying in the line congruence subgroup, with normalized determinant in
 `H`. -/
