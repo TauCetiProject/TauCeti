@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.Propagator.Holomorphic.Basic
+public import Mathlib.Analysis.Analytic.Basic
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.ODE.Propagator.ParameterContinuity
 
@@ -17,7 +18,7 @@ Let `V` be a finite-dimensional complex normed space, `U ⊆ V` open, and
 `TauCeti.differentiableOn_propagator` with `V` in place of `ℂ`: integrable on `[a, b]`,
 holomorphic in the parameter for almost every time, and dominated on compact sets of parameters by
 an integrable function. Then the propagator `z ↦ N_{P z}(t, s)` is jointly analytic on `U`
-(`TauCeti.analyticOnNhd_propagator_of_finiteDimensional`).
+(`TauCeti.analyticOnNhd_propagator`).
 
 This is how solutions of linear differential equations with several complex parameters, for
 instance the basic solutions of Mathieu's equation `w'' + (a - 2q cos 2z) w = 0` as functions of
@@ -50,7 +51,7 @@ integrable on `[a, b]` for `z ∈ U`, `z ↦ P z r` is holomorphic on `U` for al
 `r ∈ [a, b]`, and for every compact `K ⊆ U` there is an integrable `m` on `[a, b]` with
 `‖P z r‖ ≤ m r` for all `z ∈ K` and almost every `r ∈ [a, b]`. Then for `s, t ∈ [a, b]` the
 propagator `z ↦ N_{P z}(t, s)` is analytic on `U`. -/
-theorem analyticOnNhd_propagator_of_finiteDimensional (hU : IsOpen U)
+theorem analyticOnNhd_propagator (hU : IsOpen U)
     (hP : ∀ z ∈ U, IntegrableOn (P z) (Icc a b))
     (hPd : ∀ᵐ r, r ∈ Icc a b → DifferentiableOn ℂ (P · r) U)
     (hm : ∀ K ⊆ U, IsCompact K → ∃ m : ℝ → ℝ, IntegrableOn m (Icc a b) ∧

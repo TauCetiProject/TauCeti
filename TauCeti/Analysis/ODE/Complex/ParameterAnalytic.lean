@@ -34,7 +34,7 @@ For `x = (z, p)`, the path `r ↦ (w(ζ), w'(ζ))` with `ζ = z₀ + r (z - z₀
 the first-order linear system `v' = (z - z₀) (v₂, -(f(ζ, p) v₂ + g(ζ, p) v₁))`, whose coefficient
 is holomorphic in `x`. So `(w(z), w'(z))` is the image of the fixed Cauchy data under the
 propagator of that system from `0` to `1`, which is analytic in `x` by
-`TauCeti.analyticOnNhd_propagator_of_finiteDimensional`.
+`TauCeti.analyticOnNhd_propagator`.
 -/
 
 public section
@@ -112,7 +112,7 @@ theorem analyticOnNhd_prodMk_deriv_of_deriv_deriv_add_mul_deriv_add_mul_eq_zero
       h₀, h₁]
   rw [heq]
   refine fun x _ ↦ ((ContinuousLinearMap.apply ℂ (ℂ × ℂ) (w₀, w₁)).analyticAt _).comp
-    (analyticOnNhd_propagator_of_finiteDimensional isOpen_univ (fun x _ ↦ hint x)
+    (analyticOnNhd_propagator isOpen_univ (fun x _ ↦ hint x)
       (ae_of_all _ fun r _ ↦ ?_) (fun K _ hK ↦ ?_) (a := 0) (b := 1) (s := 0) (t := 1)
       (by simp) (by simp) x (mem_univ x))
   · unfold segmentCoeff
