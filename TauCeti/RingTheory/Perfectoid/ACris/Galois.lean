@@ -35,28 +35,29 @@ local notation "O" => (𝓞_ℂ_[p])
 
 variable (hξ : RingHom.ker (_root_.WittVector.fontaineTheta (𝓞_ℂ_[p]) p) = Ideal.span {ξ})
 
+/-- A scalar-preserving map of endomorphisms that respects identity and composition
+transports the Galois action on the untilt to the crystalline carrier. -/
+private def galoisActionOfMap {A B : Type*} [CommRing A] [CommRing B] [Algebra A B]
+    (f : (O →+* O) → (B →+* B))
+    (hid : f (RingHom.id O) = RingHom.id B)
+    (hcomp : ∀ g h, f (g.comp h) = (f g).comp (f h))
+    (hscalar : ∀ g a, f g (algebraMap A B a) = algebraMap A B a) :
+    G →* (B →ₐ[A] B) where
+  toFun g := { f (PadicComplexInt.galoisEquiv g).toRingHom with commutes' := hscalar _ }
+  map_one' := AlgHom.ext fun x ↦ by
+    simp only [AlgHom.coe_mk, AlgHom.one_apply, PadicComplexInt.galoisEquiv_one,
+      RingEquiv.toRingHom_refl', hid, RingHom.id_apply]
+  map_mul' g h := AlgHom.ext fun x ↦ by
+    simp only [AlgHom.coe_mk, AlgHom.mul_apply, PadicComplexInt.galoisEquiv_mul_toRingHom,
+      hcomp, RingHom.comp_apply]
+
 namespace ACris
 
 /-- The Galois action on the completed envelope of the integers of the completed algebraic
 closure, by p-adic integer algebra endomorphisms. -/
-def galoisAction : G →* (ACris p ξ →ₐ[ℤ_[p]] ACris p ξ) where
-  toFun g :=
-    { map p hξ hξ (PadicComplexInt.galoisEquiv g).toRingHom with
-      commutes' := map_algebraMap_padicInt p hξ hξ _ }
-  map_one' := by
-    apply AlgHom.ext
-    intro x
-    have h : (PadicComplexInt.galoisEquiv (1 : G)).toRingHom = RingHom.id O := by
-      rw [PadicComplexInt.galoisEquiv_one, RingEquiv.toRingHom_refl']
-    simp only [AlgHom.coe_mk, AlgHom.one_apply, h, map_id, RingHom.id_apply]
-  map_mul' g h := by
-    apply AlgHom.ext
-    intro x
-    have hcomp : map p hξ hξ (PadicComplexInt.galoisEquiv (g * h)).toRingHom =
-        (map p hξ hξ (PadicComplexInt.galoisEquiv g).toRingHom).comp
-          (map p hξ hξ (PadicComplexInt.galoisEquiv h).toRingHom) := by
-      rw [PadicComplexInt.galoisEquiv_mul_toRingHom, map_comp]
-    exact DFunLike.congr_fun hcomp x
+def galoisAction : G →* (ACris p ξ →ₐ[ℤ_[p]] ACris p ξ) :=
+  galoisActionOfMap (map p hξ hξ) (map_id p hξ) (map_comp p hξ hξ hξ)
+    (map_algebraMap_padicInt p hξ hξ)
 
 /-- The integral action is induced by the Galois automorphism of the untilt. -/
 theorem galoisAction_apply (g : G) (a : ACris p ξ) :
@@ -94,25 +95,9 @@ end ACris
 namespace BCrisPlus
 
 /-- The Galois action on the rational crystalline plus ring, by p-adic algebra endomorphisms. -/
-def galoisAction :
-    G →* (BCrisPlus p ξ →ₐ[ℚ_[p]] BCrisPlus p ξ) where
-  toFun g :=
-    { map p hξ hξ (PadicComplexInt.galoisEquiv g).toRingHom with
-      commutes' := map_algebraMap_padic p hξ hξ _ }
-  map_one' := by
-    apply AlgHom.ext
-    intro x
-    have h : (PadicComplexInt.galoisEquiv (1 : G)).toRingHom = RingHom.id O := by
-      rw [PadicComplexInt.galoisEquiv_one, RingEquiv.toRingHom_refl']
-    simp only [AlgHom.coe_mk, AlgHom.one_apply, h, map_id, RingHom.id_apply]
-  map_mul' g h := by
-    apply AlgHom.ext
-    intro x
-    have hcomp : map p hξ hξ (PadicComplexInt.galoisEquiv (g * h)).toRingHom =
-        (map p hξ hξ (PadicComplexInt.galoisEquiv g).toRingHom).comp
-          (map p hξ hξ (PadicComplexInt.galoisEquiv h).toRingHom) := by
-      rw [PadicComplexInt.galoisEquiv_mul_toRingHom, map_comp]
-    exact DFunLike.congr_fun hcomp x
+def galoisAction : G →* (BCrisPlus p ξ →ₐ[ℚ_[p]] BCrisPlus p ξ) :=
+  galoisActionOfMap (map p hξ hξ) (map_id p hξ) (map_comp p hξ hξ hξ)
+    (map_algebraMap_padic p hξ hξ)
 
 /-- The rational plus action is the map induced by the Galois automorphism of the untilt. -/
 theorem galoisAction_apply (g : G) (a : BCrisPlus p ξ) :

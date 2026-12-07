@@ -252,12 +252,11 @@ theorem map_algebraMap_padic (hξ : RingHom.ker (θ R) = span {ξ})
       algebraMap ℚ_[p] (BCrisPlus p η) := by
     apply IsLocalization.ringHom_ext (Submonoid.powers (p : ℤ_[p]))
     ext z
-    simp only [RingHom.comp_apply]
-    rw [← IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] (A := BCrisPlus p ξ),
-      ← IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] (A := BCrisPlus p η),
-      IsScalarTower.algebraMap_apply ℤ_[p] (ACris p ξ) (A := BCrisPlus p ξ),
-      map_algebraMap, ACris.map_algebraMap_padicInt,
-      ← IsScalarTower.algebraMap_apply ℤ_[p] (ACris p η) (A := BCrisPlus p η)]
+    simpa only [RingHom.comp_apply, ACris.map_algebraMap_padicInt,
+      ← IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p],
+      ← IsScalarTower.algebraMap_apply ℤ_[p] (ACris p ξ) (A := BCrisPlus p ξ),
+      ← IsScalarTower.algebraMap_apply ℤ_[p] (ACris p η) (A := BCrisPlus p η)] using
+      map_algebraMap p hξ hη f (algebraMap ℤ_[p] (ACris p ξ) z)
   exact DFunLike.congr_fun h a
 
 end BCrisPlus
