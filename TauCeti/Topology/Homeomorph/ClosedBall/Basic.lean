@@ -38,6 +38,12 @@ private def ballExtension (f : closedBall (0 : E) 1 ≃ₜ closedBall (0 : E) 1)
   (f ⟨radialRetraction 1 x, radialRetraction_mem_closedBall zero_le_one x⟩ : E) +
     (x - radialRetraction 1 x)
 
+private theorem ballExtension_apply
+    (f : closedBall (0 : E) 1 ≃ₜ closedBall (0 : E) 1) (x : E) :
+    ballExtension f x =
+      (f ⟨radialRetraction 1 x, radialRetraction_mem_closedBall zero_le_one x⟩ : E) +
+        (x - radialRetraction 1 x) := rfl
+
 private theorem ballExtension_coe (f : closedBall (0 : E) 1 ≃ₜ closedBall (0 : E) 1)
     (x : closedBall (0 : E) 1) : ballExtension f x = f x := by
   have h : radialRetraction 1 (x : E) = x :=
@@ -123,5 +129,32 @@ theorem norm_extendClosedBall_sub_le (x : E) : ‖f.extendClosedBall hf x - x‖
       linarith)
   · rw [extendClosedBall_of_one_le f hf (le_of_not_ge hx), sub_self, norm_zero]
     norm_num
+
+/-- The radial formula for the ambient extension, valid both inside and outside the ball. -/
+theorem extendClosedBall_apply
+    (f : closedBall (0 : E) 1 ≃ₜ closedBall (0 : E) 1)
+    (hf : ∀ x : closedBall (0 : E) 1, ‖(x : E)‖ = 1 → f x = x) (x : E) :
+    f.extendClosedBall hf x =
+      (f ⟨radialRetraction 1 x, radialRetraction_mem_closedBall zero_le_one x⟩ : E) +
+        (x - radialRetraction 1 x) := by
+  exact ballExtension_apply f x
+
+variable {T : Type*} [TopologicalSpace T]
+
+/-- A jointly continuous family of boundary-fixed ball homeomorphisms has jointly
+continuous ambient extensions. -/
+theorem continuous_extendClosedBall
+    (f : T → (closedBall (0 : E) 1 ≃ₜ closedBall (0 : E) 1))
+    (hf : ∀ t (x : closedBall (0 : E) 1), ‖(x : E)‖ = 1 → f t x = x)
+    (h : Continuous fun p : T × closedBall (0 : E) 1 => f p.1 p.2) :
+    Continuous fun p : T × E => (f p.1).extendClosedBall (hf p.1) p.2 := by
+  have hr : Continuous fun p : T × E => radialRetraction 1 p.2 :=
+    (lipschitzWith_radialRetraction (E := E) zero_le_one).continuous.comp continuous_snd
+  have hrB : Continuous fun p : T × E =>
+      (⟨radialRetraction 1 p.2, radialRetraction_mem_closedBall zero_le_one p.2⟩ :
+        closedBall (0 : E) 1) := hr.subtype_mk _
+  simpa only [extendClosedBall_apply, Function.comp_def] using
+    (continuous_subtypeVal.comp (h.comp (continuous_fst.prodMk hrB))).fun_add
+      (continuous_snd.fun_sub hr)
 
 end Homeomorph
