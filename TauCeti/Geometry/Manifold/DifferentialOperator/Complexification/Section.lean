@@ -22,9 +22,7 @@ imaginary part and use complex linearity of the commutator in the multiplier.
 If the complexified operator has a finite-dimensional kernel, so does the original one
 (`ContMDiffSection.finiteDimensional_ker_of_complexifyLinearMap`). A section lies in the kernel of
 the complexified operator exactly when its real and imaginary parts lie in the kernel of the
-original one (`ContMDiffSection.mem_ker_complexifyLinearMap_iff`), and a complex space of sections
-cut out by such a condition on real and imaginary parts has complex dimension the real dimension of
-the real space (`ContMDiffSection.finrank_eq_finrank_of_forall_mem_iff`).
+original one (`ContMDiffSection.mem_ker_complexifyLinearMap_iff`).
 -/
 
 public noncomputable section
@@ -142,35 +140,6 @@ theorem mem_ker_complexifyLinearMap_iff {D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] C�
   refine ⟨fun h ↦ ⟨?_, ?_⟩, fun ⟨h₁, h₂⟩ ↦ by simp [complexifyLinearMap_apply, h₁, h₂]⟩
   · simpa using congrArg (realPartLinearMap I G r' W) h
   · simpa using congrArg (imaginaryPartLinearMap I G r' W) h
-
-/-- **The dimension of a complexified space of sections.** If a complex subspace `K` of the
-sections of `ℂ ⊗ V` consists exactly of the sections whose real and imaginary parts lie in a real
-subspace `S` of the sections of `V`, that is, `K = ℂ ⊗ S`, then the complex dimension of `K` is
-the real dimension of `S`. -/
-theorem finrank_eq_finrank_of_forall_mem_iff {K : Submodule ℂ Γℂ⟮F, V; r⟯}
-    {S : Submodule ℝ Cₛ^r⟮I; F, V⟯}
-    (h : ∀ σ, σ ∈ K ↔ realPartLinearMap I F r V σ ∈ S ∧ imaginaryPartLinearMap I F r V σ ∈ S) :
-    Module.finrank ℂ K = Module.finrank ℝ S := by
-  -- `σ ↦ (Re σ, Im σ)` identifies `K`, as a real vector space, with `S × S`.
-  let e : K.restrictScalars ℝ ≃ₗ[ℝ] S × S :=
-    { toFun σ := (⟨_, ((h σ).1 σ.property).1⟩, ⟨_, ((h σ).1 σ.property).2⟩)
-      invFun p := ⟨oneTmulLinearMap I F r V p.1 + ITmulLinearMap I F r V p.2,
-        (h _).2 ⟨by simp, by simp⟩⟩
-      map_add' σ τ := by ext <;> simp
-      map_smul' c σ := by ext <;> simp
-      left_inv σ := by ext1; simp
-      right_inv p := by ext <;> simp }
-  have hK : Module.finrank ℝ (K.restrictScalars ℝ) = 2 * Module.finrank ℂ K := by
-    rw [((K.restrictScalarsEquiv ℝ).restrictScalars ℝ).finrank_eq,
-      ← Module.finrank_mul_finrank ℝ ℂ K, Complex.finrank_real_complex]
-  have hS : Module.finrank ℝ (S × S) = 2 * Module.finrank ℝ S := by
-    by_cases hS : Module.Finite ℝ S
-    · rw [Module.finrank_prod, two_mul]
-    · have : ¬ Module.Finite ℝ (S × S) := fun h ↦
-        hS (Module.Finite.of_surjective (LinearMap.fst ℝ S S) LinearMap.fst_surjective)
-      rw [Module.finrank_of_not_finite hS, Module.finrank_of_not_finite this]
-  have := e.finrank_eq
-  omega
 
 /-- Complexification commutes with composition of section operators. -/
 theorem complexifyLinearMap_comp {r'' : ℕ∞ω} {K : Type*} [NormedAddCommGroup K] [NormedSpace ℝ K]

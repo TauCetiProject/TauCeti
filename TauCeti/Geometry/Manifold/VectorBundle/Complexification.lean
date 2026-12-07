@@ -29,6 +29,9 @@ For any real `C^n` vector bundle `E : B → Type*` with model fibre `F` whose co
 The real sections identify with the existing native fixed-point submodule through
 `ContMDiffSection.realPointsConjEquiv`; real/imaginary pairs compute multiplication by `I` and
 conjugation without any extra smooth-bundle assumptions.
+A complex space of sections cut out by a condition on real and imaginary parts, `K = ℂ ⊗ S`, has
+complex dimension the real dimension of `S`
+(`ContMDiffSection.finrank_eq_finrank_of_forall_mem_iff`).
 The canonical complex-linear extension of any smooth real bundle map is smooth on the actual
 complexification total space (`TauCeti.contMDiff_liftBaseChangeComplex_totalSpace`), with no
 injectivity, maximality or finite-rank assumption.
@@ -631,6 +634,36 @@ theorem realPointsConjEquiv_symm_apply
     (σ : realPoints (conjEquiv IB F n E).toLinearMap) :
     (realPointsConjEquiv IB F n E).symm σ = realPartLinearMap IB F n E σ := by
   rfl
+
+/-- **The dimension of a complexified space of sections.** If a complex subspace `K` of the
+sections of `ℂ ⊗ E` consists exactly of the sections whose real and imaginary parts lie in a real
+subspace `S` of the sections of `E`, that is, `K = ℂ ⊗ S`, then the complex dimension of `K` is
+the real dimension of `S`. -/
+theorem finrank_eq_finrank_of_forall_mem_iff
+    {K : Submodule ℂ Cₛ^n⟮IB; Complexification F, fun x ↦ ℂ ⊗[ℝ] E x⟯}
+    {S : Submodule ℝ Cₛ^n⟮IB; F, E⟯}
+    (h : ∀ σ, σ ∈ K ↔ realPartLinearMap IB F n E σ ∈ S ∧ imaginaryPartLinearMap IB F n E σ ∈ S) :
+    Module.finrank ℂ K = Module.finrank ℝ S := by
+  -- `σ ↦ (Re σ, Im σ)` identifies `K`, as a real vector space, with `S × S`.
+  let e : K.restrictScalars ℝ ≃ₗ[ℝ] S × S :=
+    { toFun σ := (⟨_, ((h σ).1 σ.property).1⟩, ⟨_, ((h σ).1 σ.property).2⟩)
+      invFun p := ⟨oneTmulLinearMap IB F n E p.1 + ITmulLinearMap IB F n E p.2,
+        (h _).2 ⟨by simp, by simp⟩⟩
+      map_add' σ τ := by ext <;> simp
+      map_smul' c σ := by ext <;> simp
+      left_inv σ := by ext1; simp
+      right_inv p := by ext <;> simp }
+  have hK : Module.finrank ℝ (K.restrictScalars ℝ) = 2 * Module.finrank ℂ K := by
+    rw [((K.restrictScalarsEquiv ℝ).restrictScalars ℝ).finrank_eq,
+      ← Module.finrank_mul_finrank ℝ ℂ K, Complex.finrank_real_complex]
+  have hS : Module.finrank ℝ (S × S) = 2 * Module.finrank ℝ S := by
+    by_cases hS : Module.Finite ℝ S
+    · rw [Module.finrank_prod, two_mul]
+    · have : ¬ Module.Finite ℝ (S × S) := fun h ↦
+        hS (Module.Finite.of_surjective (LinearMap.fst ℝ S S) LinearMap.fst_surjective)
+      rw [Module.finrank_of_not_finite hS, Module.finrank_of_not_finite this]
+  have := e.finrank_eq
+  omega
 
 end ComplexificationSections
 

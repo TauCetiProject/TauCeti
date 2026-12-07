@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol.Complexification
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Codifferential
+public import TauCeti.Geometry.Manifold.DifferentialOperator.Codifferential.FormalAdjoint
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ExteriorDerivative
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Complexification
+import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complexification
 
 /-!
 # The complexified de Rham complex as a complex of classical pseudodifferential operators
@@ -29,6 +32,7 @@ elliptic complexes, their Laplacians and their Hodge decomposition is developed
   `d_ℂ ∘ d_ℂ = 0`
   (`TauCeti.complexifyLinearMap_mextDerivSection_comp_complexifyLinearMap_mextDerivSection`,
   `TauCeti.complexifyLinearMap_mextDerivSection_complexifyLinearMap_mextDerivSection`).
+  Its cohomology in degree `k + 1` is `TauCeti.complexifiedDeRhamCohomology`.
 * Its principal symbol at a covector `ξ ∈ T_x*M`, in the Fourier convention where `∂ⱼ` has symbol
   `i ξⱼ`, is `i ξ ∧ ·`: on `z ⊗ α` it is `i z ⊗ (ξ ∧ α)`
   (`TauCeti.sectionClassicalPrincipalSymbol_complexifyLinearMap_mextDerivSection_tmul`).
@@ -55,6 +59,9 @@ pseudodifferential operators.
   (`complexifyLinearMap_codifferentialSection_mem_sectionClassicalPseudodifferentialOperators`)
   with `d*_ℂ ∘ d*_ℂ = 0`, and its principal symbol sends `z ⊗ β` to `i z ⊗ (-ι_(ξ♯) β)`
   (`TauCeti.sectionClassicalPrincipalSymbol_complexifyLinearMap_codifferentialSection_tmul`).
+  On a compact manifold it is the Hermitian formal adjoint of `d_ℂ` for the Riemannian volume and
+  the Hermitian metrics complexifying the Gram metrics of forms
+  (`TauCeti.integral_inner_complexifyLinearMap_mextDerivSection`).
 * `Δ_ℂ` is the Laplacian `d*_ℂ d_ℂ + d_ℂ d*_ℂ` of the complexified de Rham complex
   (`TauCeti.complexifyLinearMap_hodgeLaplacianSection_add_one_add_one_eq_comp_add_comp`, with
   `Δ_ℂ = d*_ℂ d_ℂ` in degree `0` and `Δ_ℂ = d_ℂ d*_ℂ` in the top degree). It is a classical
@@ -74,8 +81,8 @@ pseudodifferential operators.
 
 public noncomputable section
 
-open Bundle ContMDiffSection Module
-open scoped ContDiff Manifold TensorProduct TauCeti.Complexification
+open Bundle ContMDiffSection MeasureTheory Module
+open scoped ContDiff Manifold TensorProduct TauCeti.Complexification InnerProductSpace
 
 namespace TauCeti
 
@@ -123,6 +130,17 @@ theorem complexifyLinearMap_mextDerivSection_complexifyLinearMap_mextDerivSectio
       (complexifyLinearMap (mextDerivSection I₀ M k) s) = 0 :=
   LinearMap.congr_fun
     (complexifyLinearMap_mextDerivSection_comp_complexifyLinearMap_mextDerivSection M k) s
+
+omit [T2Space M] in
+variable (n M k) in
+/-- **The cohomology of the complexified de Rham complex** of smooth sections in degree `k + 1`:
+the quotient `ker d_ℂ ⧸ range d_ℂ` of the smooth sections of `ℂ ⊗ Λᵏ⁺¹ T*M` killed by
+`d_ℂ : Γ(ℂ ⊗ Λᵏ⁺¹ T*M) → Γ(ℂ ⊗ Λᵏ⁺² T*M)` by the range of `d_ℂ : Γ(ℂ ⊗ Λᵏ T*M) → Γ(ℂ ⊗ Λᵏ⁺¹ T*M)`.
+-/
+abbrev complexifiedDeRhamCohomology : Type _ :=
+  LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M (k + 1))) ⧸
+    (LinearMap.range (complexifyLinearMap (mextDerivSection I₀ M k))).comap
+      (LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M (k + 1)))).subtype
 
 /-- **The principal symbol of the complexified exterior derivative** at a covector `ξ ∈ T_x*M`, in
 the Fourier convention, sends `z ⊗ α` to `i z ⊗ (ξ ∧ α)`, where `ξ ∧ α` is the geometric principal
@@ -245,6 +263,37 @@ theorem sectionClassicalPrincipalSymbol_complexifyLinearMap_codifferentialSectio
     (codifferentialSection_mem_differentialOperators_one o hkl) x hξ
   rw [Nat.cast_one] at hsymb
   simp [hsymb, TensorProduct.smul_tmul']
+
+/-- The Riemannian volume and the formal adjointness of the codifferential need only a continuous
+metric. -/
+local instance instIsContinuousRiemannianBundleTangentSpaceDeRham :
+    IsContinuousRiemannianBundle (CoordinateSpace n) (fun x : M ↦ TangentSpace I₀ x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I₀) (n := ∞)
+    (F := CoordinateSpace n) (V := fun x : M ↦ TangentSpace I₀ x)
+
+/-- **The complexified codifferential is the Hermitian formal adjoint of the complexified exterior
+derivative.** On a compact oriented Riemannian manifold, for the Riemannian volume and the
+Hermitian metrics of `ℂ ⊗ Λᵏ T*M` and `ℂ ⊗ Λᵏ⁺¹ T*M` complexifying the Gram metrics of forms,
+`∫ ⟪d_ℂ u, v⟫ = ∫ ⟪u, d*_ℂ v⟫` for all smooth sections `u` and `v`. This is the complexification
+of `TauCeti.isFormalAdjoint_mextDerivSection_codifferentialSection`. -/
+theorem integral_inner_complexifyLinearMap_mextDerivSection [CompactSpace M] [MeasurableSpace M]
+    [BorelSpace M] :
+    letI := (alternatingFormRiemannianMetric (CoordinateSpace n) I₀
+      (fun x : M ↦ TangentSpace I₀ x) ∞ k).complexificationNormedAddCommGroup
+    letI := (alternatingFormRiemannianMetric (CoordinateSpace n) I₀
+      (fun x : M ↦ TangentSpace I₀ x) ∞ k).complexificationInnerProductSpace
+    letI := (alternatingFormRiemannianMetric (CoordinateSpace n) I₀
+      (fun x : M ↦ TangentSpace I₀ x) ∞ (k + 1)).complexificationNormedAddCommGroup
+    letI := (alternatingFormRiemannianMetric (CoordinateSpace n) I₀
+      (fun x : M ↦ TangentSpace I₀ x) ∞ (k + 1)).complexificationInnerProductSpace
+    ∀ u v, ∫ x, ⟪complexifyLinearMap (mextDerivSection I₀ M k) u x, v x⟫_ℂ
+        ∂riemannianVolume I₀ M =
+      ∫ x, ⟪u x, complexifyLinearMap (codifferentialSection o hkl) v x⟫_ℂ
+        ∂riemannianVolume I₀ M := by
+  have h := isFormalAdjoint_mextDerivSection_codifferentialSection o hkl
+  rw [← alternatingFormRiemannianMetric_toContinuousRiemannianMetric (n := ∞),
+    ← alternatingFormRiemannianMetric_toContinuousRiemannianMetric (n := ∞)] at h
+  exact LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq.1 h
 
 end Codifferential
 

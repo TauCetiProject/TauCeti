@@ -30,9 +30,8 @@ of `M` (`TauCeti.Geometry.Manifold.DeRham.Harmonic.HodgeTheorem`).
 The fibres of `ℂ ⊗ Λʲ T*M` carry the Hermitian metric complexifying the Gram metric of
 `j`-forms (`Bundle.ContMDiffRiemannianMetric.complexificationInnerProductSpace`), for which
 `d*_ℂ` is the formal adjoint of `d_ℂ` with respect to the Riemannian volume, since `d*` is the
-formal adjoint of `d` (`TauCeti.isFormalAdjoint_mextDerivSection_codifferentialSection`,
-`LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq`). In every degree
-`k + 1` with `0 < k + 1 < m`:
+formal adjoint of `d` (`TauCeti.integral_inner_complexifyLinearMap_mextDerivSection`). In every
+degree `k + 1` with `0 < k + 1 < m`:
 
 * the smooth sections `h` of `ℂ ⊗ Λᵏ⁺¹ T*M` with `d_ℂ h = 0` and `d*_ℂ h = 0`, the **harmonic
   sections**, form a finite-dimensional space
@@ -43,21 +42,22 @@ formal adjoint of `d` (`TauCeti.isFormalAdjoint_mextDerivSection_codifferentialS
   (`TauCeti.ker_complexifyLinearMap_mextDerivSection_eq_range_sup_ker_inf_ker`), where `d_ℂ α` and
   `h` are unique since exact sections are orthogonal to those killed by `d*_ℂ`
   (`TauCeti.disjoint_range_complexifyLinearMap_mextDerivSection_ker`);
-* the cohomology `ker d_ℂ ⧸ range d_ℂ` of the complex of smooth sections is isomorphic to the space
-  of harmonic sections (`TauCeti.complexifiedDeRhamCohomologyEquivHarmonic`), which sends a class
+* the cohomology `ker d_ℂ ⧸ range d_ℂ` of the complex of smooth sections
+  (`TauCeti.complexifiedDeRhamCohomology`) is isomorphic to the space of harmonic sections
+  (`TauCeti.complexifiedDeRhamCohomologyEquivHarmonic`, an instance of
+  `TauCeti.IsSectionClassicalElliptic.kerQuotientRangeEquiv`), which sends a class
   to a harmonic representative, so it is finite-dimensional
   (`TauCeti.finiteDimensional_complexifiedDeRhamCohomology`).
 
-**Comparison with the harmonic forms.** A smooth section of `ℂ ⊗ Λᵏ⁺¹ T*M` is harmonic in the
-above sense exactly when its real and imaginary parts, read as smooth forms, are harmonic forms,
-in the kernel of the Hodge Laplacian (`TauCeti.harmonicForms`)
+**Comparison with the harmonic forms.** In every positive degree `k + 1 ≤ m`, a smooth section of
+`ℂ ⊗ Λᵏ⁺¹ T*M` is killed by `d*_ℂ` and `d_ℂ` exactly when its real and imaginary parts, read as
+smooth forms, are harmonic forms, in the kernel of the Hodge Laplacian (`TauCeti.harmonicForms`)
 (`TauCeti.mem_ker_complexifyLinearMap_codifferentialSection_inf_ker_iff`). So the complex dimension
-of the harmonic sections is the real dimension of the harmonic forms
-(`TauCeti.finrank_ker_complexifyLinearMap_codifferentialSection_inf_ker_eq_finrank_harmonicForms`),
-and by
-the Hodge theorem for de Rham cohomology (`TauCeti.harmonicFormsEquivDeRhamCohomology`) the
-cohomology of the complexified complex of smooth sections has complex dimension the Betti number
-`dim H^{k+1}_{dR}(M)`
+of these sections is the real dimension of the harmonic forms
+(`TauCeti.finrank_ker_complexifyLinearMap_codifferentialSection_inf_ker_eq_finrank_harmonicForms`).
+In the degrees `0 < k + 1 < m`, by the Hodge theorem for de Rham cohomology
+(`TauCeti.harmonicFormsEquivDeRhamCohomology`) the cohomology of the complexified complex of smooth
+sections has complex dimension the Betti number `dim H^{k+1}_{dR}(M)`
 (`TauCeti.finrank_complexifiedDeRhamCohomology_eq_finrank_deRhamCohomology`). The Hodge theory
 of elliptic complexes and the Hodge theory of the Hodge Laplacian on forms thus describe the same
 objects.
@@ -124,58 +124,6 @@ private abbrev gramMetric (j : ℕ) :
     ContMDiffRiemannianMetric I₀ ∞ (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ)
       (fun x : M ↦ TangentSpace I₀ x [⋀^Fin j]→L[ℝ] ℝ) :=
   alternatingFormRiemannianMetric (CoordinateSpace n) I₀ (fun x : M ↦ TangentSpace I₀ x) ∞ j
-
-omit [T2Space M] [CompactSpace M] in
-/-- The real part of the Hermitian metric of `ℂ ⊗ Λʲ T*M` is the smooth complexified Gram metric.
-This is stated with the real structure of the fibres read off their complex structure, the form in
-which the elliptic theory of complex bundles takes it. -/
-private theorem isContMDiffRiemannianBundle_rclikeToReal_gramMetric (j : ℕ) :
-    letI := fun x ↦ (gramMetric (n := n) M j).complexificationNormedAddCommGroup x
-    letI := fun x ↦ (gramMetric (n := n) M j).complexificationInnerProductSpace x
-    letI : ∀ x : M, Module ℝ (ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] ℝ)) := fun x ↦
-      (NormedSpace.complexToReal (E := ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] ℝ))).toModule
-    haveI : VectorBundle ℝ (Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ))
-        (fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] ℝ)) :=
-      VectorBundle.restrictScalars ℝ ℂ _ _
-    letI := (fun x : M ↦ InnerProductSpace.rclikeToReal ℂ
-      (ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] ℝ)))
-    IsContMDiffRiemannianBundle I₀ ∞ (Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ))
-      (fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] ℝ)) := by
-  let := fun x ↦ (gramMetric (n := n) M j).complexificationNormedAddCommGroup x
-  let := fun x ↦ (gramMetric (n := n) M j).complexificationInnerProductSpace x
-  let : ∀ x : M, Module ℝ (ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] ℝ)) := fun x ↦
-    (NormedSpace.complexToReal (E := ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] ℝ))).toModule
-  have : VectorBundle ℝ (Complexification (CoordinateSpace n [⋀^Fin j]→L[ℝ] ℝ))
-      (fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] ℝ)) :=
-    VectorBundle.restrictScalars ℝ ℂ _ _
-  let := fun x : M ↦ InnerProductSpace.rclikeToReal ℂ
-    (ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin j]→L[ℝ] ℝ))
-  refine ⟨⟨(gramMetric (n := n) M j).complexification.inner,
-    (gramMetric (n := n) M j).complexification.contMDiff, fun x v w ↦ ?_⟩⟩
-  rw [real_inner_eq_re_inner ℂ,
-    (gramMetric (n := n) M j).complexificationInnerProductSpace_inner_eq_complexification]
-  simp only [RCLike.re_to_complex, Complex.add_re, Complex.ofReal_re, Complex.mul_re,
-    Complex.I_re, Complex.I_im, Complex.ofReal_im, zero_mul, one_mul, sub_self, add_zero]
-  -- the two sides differ only in the real module structure of the fibre, read off its complex
-  -- structure on the left, which is the one of `ℂ ⊗[ℝ] Λʲ T*ₓM` definitionally
-  rfl
-
-/-- **The complexified codifferential is the Hermitian formal adjoint of the complexified exterior
-derivative** for the Riemannian volume and the complexified Gram metrics. -/
-private theorem integral_inner_complexifyLinearMap_mextDerivSection [MeasurableSpace M]
-    [BorelSpace M] (hkl : k + 1 + l = m) :
-    letI := fun x ↦ (gramMetric (n := n) M k).complexificationNormedAddCommGroup x
-    letI := fun x ↦ (gramMetric (n := n) M k).complexificationInnerProductSpace x
-    letI := fun x ↦ (gramMetric (n := n) M (k + 1)).complexificationNormedAddCommGroup x
-    letI := fun x ↦ (gramMetric (n := n) M (k + 1)).complexificationInnerProductSpace x
-    ∀ u v, ∫ x, ⟪complexifyLinearMap (mextDerivSection I₀ M k) u x, v x⟫_ℂ
-        ∂riemannianVolume I₀ M =
-      ∫ x, ⟪u x, complexifyLinearMap (codifferentialSection o hkl) v x⟫_ℂ
-        ∂riemannianVolume I₀ M := by
-  have h := isFormalAdjoint_mextDerivSection_codifferentialSection o hkl
-  rw [← alternatingFormRiemannianMetric_toContinuousRiemannianMetric (n := ∞),
-    ← alternatingFormRiemannianMetric_toContinuousRiemannianMetric (n := ∞)] at h
-  exact LinearMap.isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq.1 h
 
 omit [CompactSpace M] in
 /-- The Laplacian `d_ℂ d*_ℂ + d*_ℂ d_ℂ` of the complexified de Rham complex at `ℂ ⊗ Λᵏ⁺¹ T*M`, the
@@ -262,7 +210,7 @@ theorem finiteDimensional_ker_complexifyLinearMap_codifferentialSection_inf_ker
     mem_sectionClassicalPseudodifferentialOperators_complexifiedDeRham o hkl hkl'
   complexified_gram_metrics n M
   exact hΔ.finiteDimensional_ker_inf_ker hasSmoothPositiveDensity_riemannianVolume
-    (isContMDiffRiemannianBundle_rclikeToReal_gramMetric (k + 1)) hP hP' hQ hQ'
+    (gramMetric M (k + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification hP hP' hQ hQ'
     (integral_inner_complexifyLinearMap_mextDerivSection o hkl)
     (integral_inner_complexifyLinearMap_mextDerivSection o hkl') one_pos
 
@@ -282,7 +230,7 @@ theorem ker_complexifyLinearMap_mextDerivSection_eq_range_sup_ker_inf_ker
     mem_sectionClassicalPseudodifferentialOperators_complexifiedDeRham o hkl hkl'
   complexified_gram_metrics n M
   exact hΔ.ker_eq_range_sup_ker_inf_ker hasSmoothPositiveDensity_riemannianVolume
-    (isContMDiffRiemannianBundle_rclikeToReal_gramMetric (k + 1)) hP hP' hQ hQ'
+    (gramMetric M (k + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification hP hP' hQ hQ'
     (integral_inner_complexifyLinearMap_mextDerivSection o hkl)
     (integral_inner_complexifyLinearMap_mextDerivSection o hkl')
     (complexifyLinearMap_mextDerivSection_comp_complexifyLinearMap_mextDerivSection M k) one_pos
@@ -302,7 +250,7 @@ theorem range_complexifyLinearMap_mextDerivSection_sup_ker_inf_ker_sup_range_eq_
     mem_sectionClassicalPseudodifferentialOperators_complexifiedDeRham o hkl hkl'
   complexified_gram_metrics n M
   exact hΔ.range_sup_ker_inf_ker_sup_range_eq_top hasSmoothPositiveDensity_riemannianVolume
-    (isContMDiffRiemannianBundle_rclikeToReal_gramMetric (k + 1)) hP hP' hQ hQ'
+    (gramMetric M (k + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification hP hP' hQ hQ'
     (integral_inner_complexifyLinearMap_mextDerivSection o hkl)
     (integral_inner_complexifyLinearMap_mextDerivSection o hkl') one_pos
 
@@ -316,39 +264,27 @@ theorem disjoint_range_complexifyLinearMap_mextDerivSection_ker (hkl : k + 1 + l
   exact ContMDiffSection.disjoint_range_ker_of_forall_integral_inner_eq
     (integral_inner_complexifyLinearMap_mextDerivSection o hkl)
 
-/-- Inside the closed sections of `ℂ ⊗ Λᵏ⁺¹ T*M`, the exact ones and the harmonic ones are
-complementary. -/
-private theorem isCompl_comap_range_comap_ker_inf_ker (hkl : k + 1 + (l + 1) = m) :
-    IsCompl ((LinearMap.range (complexifyLinearMap (mextDerivSection I₀ M k))).comap
-        (LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M (k + 1)))).subtype)
-      ((LinearMap.ker (complexifyLinearMap (codifferentialSection o hkl)) ⊓
-          LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M (k + 1)))).comap
-        (LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M (k + 1)))).subtype) := by
-  have hker := ker_complexifyLinearMap_mextDerivSection_eq_range_sup_ker_inf_ker o hkl
-  refine ⟨Submodule.disjoint_def.2 fun x hx hx' ↦ Subtype.ext ?_, codisjoint_iff.2 ?_⟩
-  · exact Submodule.disjoint_def.1 (disjoint_range_complexifyLinearMap_mextDerivSection_ker o hkl)
-      _ hx hx'.1
-  · refine eq_top_iff.2 fun x _ ↦ ?_
-    obtain ⟨y, hy, z, hz, hyz⟩ := Submodule.mem_sup.1 (hker.le x.property)
-    have hy' := LinearMap.range_le_ker_iff.2
-      (complexifyLinearMap_mextDerivSection_comp_complexifyLinearMap_mextDerivSection (n := n) M k)
-      hy
-    exact Submodule.mem_sup.2 ⟨⟨y, hy'⟩, hy, ⟨z, hz.2⟩, hz, Subtype.ext hyz⟩
-
 /-- **The cohomology of the complexified de Rham complex is represented by harmonic sections.** On a
 compact oriented Riemannian manifold of dimension `m`, in a degree `k + 1` with `0 < k + 1 < m`,
 the cohomology `ker d_ℂ ⧸ range d_ℂ` at `ℂ ⊗ Λᵏ⁺¹ T*M` of the complex of smooth sections is
 isomorphic to the space of harmonic sections, killed by `d*_ℂ` and `d_ℂ`. The inverse sends a
 harmonic section to its class
-(`TauCeti.complexifiedDeRhamCohomologyEquivHarmonic_symm_apply`). -/
+(`TauCeti.complexifiedDeRhamCohomologyEquivHarmonic_symm_apply`). This is
+`TauCeti.IsSectionClassicalElliptic.kerQuotientRangeEquiv` for the complexified de Rham complex. -/
 noncomputable def complexifiedDeRhamCohomologyEquivHarmonic (hkl : k + 1 + (l + 1) = m) :
-    (LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M (k + 1))) ⧸
-        (LinearMap.range (complexifyLinearMap (mextDerivSection I₀ M k))).comap
-          (LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M (k + 1)))).subtype) ≃ₗ[ℂ]
+    complexifiedDeRhamCohomology n M k ≃ₗ[ℂ]
       ↥(LinearMap.ker (complexifyLinearMap (codifferentialSection o hkl)) ⊓
-        LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M (k + 1)))) :=
-  (Submodule.quotientEquivOfIsCompl _ _ (isCompl_comap_range_comap_ker_inf_ker o hkl)).trans
-    (Submodule.comapSubtypeEquivOfLe inf_le_right)
+        LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M (k + 1)))) := by
+  have hkl' : k + 1 + 1 + l = m := by omega
+  have hΔ := isSectionClassicalElliptic_complexifiedDeRhamLaplacian o hkl hkl'
+  obtain ⟨hP, hP', hQ, hQ'⟩ :=
+    mem_sectionClassicalPseudodifferentialOperators_complexifiedDeRham o hkl hkl'
+  complexified_gram_metrics n M
+  exact hΔ.kerQuotientRangeEquiv hasSmoothPositiveDensity_riemannianVolume
+    (gramMetric M (k + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification hP hP' hQ hQ'
+    (integral_inner_complexifyLinearMap_mextDerivSection o hkl)
+    (integral_inner_complexifyLinearMap_mextDerivSection o hkl')
+    (complexifyLinearMap_mextDerivSection_comp_complexifyLinearMap_mextDerivSection M k) one_pos
 
 /-- The isomorphism `TauCeti.complexifiedDeRhamCohomologyEquivHarmonic` sends the class of a
 harmonic section to itself. -/
@@ -359,9 +295,16 @@ theorem complexifiedDeRhamCohomologyEquivHarmonic_symm_apply (hkl : k + 1 + (l +
     (complexifiedDeRhamCohomologyEquivHarmonic o hkl).symm h =
       Submodule.Quotient.mk (⟨h, (Submodule.mem_inf.1 h.property).2⟩ :
         LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M (k + 1)))) := by
-  delta complexifiedDeRhamCohomologyEquivHarmonic
-  rw [LinearEquiv.symm_trans_apply, Submodule.quotientEquivOfIsCompl_symm_apply,
-    Submodule.comapSubtypeEquivOfLe_symm_apply]
+  have hkl' : k + 1 + 1 + l = m := by omega
+  have hΔ := isSectionClassicalElliptic_complexifiedDeRhamLaplacian o hkl hkl'
+  obtain ⟨hP, hP', hQ, hQ'⟩ :=
+    mem_sectionClassicalPseudodifferentialOperators_complexifiedDeRham o hkl hkl'
+  complexified_gram_metrics n M
+  exact hΔ.kerQuotientRangeEquiv_symm_apply hasSmoothPositiveDensity_riemannianVolume
+    (gramMetric M (k + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification hP hP' hQ hQ'
+    (integral_inner_complexifyLinearMap_mextDerivSection o hkl)
+    (integral_inner_complexifyLinearMap_mextDerivSection o hkl')
+    (complexifyLinearMap_mextDerivSection_comp_complexifyLinearMap_mextDerivSection M k) one_pos h
 
 /-- **The harmonic representative of a complex de Rham class.** The isomorphism
 `TauCeti.complexifiedDeRhamCohomologyEquivHarmonic` sends the class of a smooth section `f` of
@@ -375,20 +318,32 @@ theorem sub_complexifiedDeRhamCohomologyEquivHarmonic_mk_mem_range (hkl : k + 1 
           Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
             fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯) ∈
       LinearMap.range (complexifyLinearMap (mextDerivSection I₀ M k)) := by
-  have h := (complexifiedDeRhamCohomologyEquivHarmonic o hkl).symm_apply_apply
-    (Submodule.Quotient.mk f)
-  rw [complexifiedDeRhamCohomologyEquivHarmonic_symm_apply, eq_comm, Submodule.Quotient.eq] at h
-  exact h
+  have hkl' : k + 1 + 1 + l = m := by omega
+  have hΔ := isSectionClassicalElliptic_complexifiedDeRhamLaplacian o hkl hkl'
+  obtain ⟨hP, hP', hQ, hQ'⟩ :=
+    mem_sectionClassicalPseudodifferentialOperators_complexifiedDeRham o hkl hkl'
+  complexified_gram_metrics n M
+  exact hΔ.sub_kerQuotientRangeEquiv_mk_mem_range hasSmoothPositiveDensity_riemannianVolume
+    (gramMetric M (k + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification hP hP' hQ hQ'
+    (integral_inner_complexifyLinearMap_mextDerivSection o hkl)
+    (integral_inner_complexifyLinearMap_mextDerivSection o hkl')
+    (complexifyLinearMap_mextDerivSection_comp_complexifyLinearMap_mextDerivSection M k) one_pos f
 
 include o in
 /-- **The cohomology of the complexified de Rham complex is finite-dimensional** in every degree
 `k + 1` with `0 < k + 1 < m`. -/
 theorem finiteDimensional_complexifiedDeRhamCohomology (hkl : k + 1 + (l + 1) = m) :
-    FiniteDimensional ℂ (LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M (k + 1))) ⧸
-      (LinearMap.range (complexifyLinearMap (mextDerivSection I₀ M k))).comap
-        (LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M (k + 1)))).subtype) :=
-  have := finiteDimensional_ker_complexifyLinearMap_codifferentialSection_inf_ker o hkl
-  (complexifiedDeRhamCohomologyEquivHarmonic o hkl).symm.finiteDimensional
+    FiniteDimensional ℂ (complexifiedDeRhamCohomology n M k) := by
+  have hkl' : k + 1 + 1 + l = m := by omega
+  have hΔ := isSectionClassicalElliptic_complexifiedDeRhamLaplacian o hkl hkl'
+  obtain ⟨hP, hP', hQ, hQ'⟩ :=
+    mem_sectionClassicalPseudodifferentialOperators_complexifiedDeRham o hkl hkl'
+  complexified_gram_metrics n M
+  exact hΔ.finiteDimensional_ker_quotient_range hasSmoothPositiveDensity_riemannianVolume
+    (gramMetric M (k + 1)).isContMDiffRiemannianBundle_rclikeToReal_complexification hP hP' hQ hQ'
+    (integral_inner_complexifyLinearMap_mextDerivSection o hkl)
+    (integral_inner_complexifyLinearMap_mextDerivSection o hkl')
+    (complexifyLinearMap_mextDerivSection_comp_complexifyLinearMap_mextDerivSection M k) one_pos
 
 end Hodge
 
@@ -396,27 +351,12 @@ end Hodge
 
 section HarmonicForms
 
-omit [CompactSpace M] in
-/-- A real smooth `(k + 1)`-form, read as a section of `Λᵏ⁺¹ T*M`, is harmonic exactly when it is
-killed by the codifferential and the exterior derivative. -/
-private theorem ofContMDiffSection_mem_harmonicForms_iff [CompactSpace M]
-    (hkl : k + 1 + (l + 1) = m)
-    (s : Cₛ^∞⟮I₀; CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ,
-      fun x : M ↦ TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x⟯) :
-    SmoothBundleForm.ofContMDiffSection s ∈ harmonicForms o hkl ↔
-      s ∈ LinearMap.ker (codifferentialSection o hkl) ⊓
-        LinearMap.ker (mextDerivSection I₀ M (k + 1)) := by
-  rw [mem_harmonicForms_add_one_iff, ← ofContMDiffSection_mextDerivSection,
-    ← ofContMDiffSection_codifferentialSection, and_comm, Submodule.mem_inf, LinearMap.mem_ker,
-    LinearMap.mem_ker]
-  simp only [← SmoothBundleForm.toContMDiffSectionEquiv_symm_apply, LinearEquiv.map_eq_zero_iff]
-
 /-- **Harmonic complex sections are complexified harmonic forms.** On a compact oriented Riemannian
-manifold of dimension `m`, in a degree `k + 1` with `0 < k + 1 < m`, a smooth section of
-`ℂ ⊗ Λᵏ⁺¹ T*M` is killed by `d*_ℂ` and `d_ℂ` exactly when its real and imaginary parts, read as
-smooth `(k + 1)`-forms, are harmonic forms, in the kernel of the Hodge Laplacian. -/
+manifold of dimension `m = k + 1 + l`, a smooth section of `ℂ ⊗ Λᵏ⁺¹ T*M` is killed by `d*_ℂ` and
+`d_ℂ` exactly when its real and imaginary parts, read as smooth `(k + 1)`-forms, are harmonic
+forms, in the kernel of the Hodge Laplacian. -/
 theorem mem_ker_complexifyLinearMap_codifferentialSection_inf_ker_iff
-    (hkl : k + 1 + (l + 1) = m)
+    (hkl : k + 1 + l = m)
     (u : Cₛ^∞⟮I₀; Complexification (CoordinateSpace n [⋀^Fin (k + 1)]→L[ℝ] ℝ),
       fun x : M ↦ ℂ ⊗[ℝ] (TangentSpace I₀ x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x)⟯) :
     u ∈ LinearMap.ker (complexifyLinearMap (codifferentialSection o hkl)) ⊓
@@ -429,11 +369,11 @@ theorem mem_ker_complexifyLinearMap_codifferentialSection_inf_ker_iff
   tauto
 
 /-- **The harmonic complex sections have the dimension of the harmonic forms.** On a compact
-oriented Riemannian manifold of dimension `m`, in a degree `k + 1` with `0 < k + 1 < m`, the complex
-dimension of the space of smooth sections of `ℂ ⊗ Λᵏ⁺¹ T*M` killed by `d*_ℂ` and `d_ℂ` is the real
-dimension of the space of harmonic `(k + 1)`-forms. -/
+oriented Riemannian manifold of dimension `m = k + 1 + l`, the complex dimension of the space of
+smooth sections of `ℂ ⊗ Λᵏ⁺¹ T*M` killed by `d*_ℂ` and `d_ℂ` is the real dimension of the space of
+harmonic `(k + 1)`-forms. -/
 theorem finrank_ker_complexifyLinearMap_codifferentialSection_inf_ker_eq_finrank_harmonicForms
-    (hkl : k + 1 + (l + 1) = m) :
+    (hkl : k + 1 + l = m) :
     finrank ℂ ↥(LinearMap.ker (complexifyLinearMap (codifferentialSection o hkl)) ⊓
         LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M (k + 1)))) =
       finrank ℝ (harmonicForms o hkl) := by
@@ -451,10 +391,7 @@ cohomology.** On a compact oriented Riemannian manifold of dimension `m`, in a d
 sections has complex dimension the Betti number `dim H^{k+1}_{dR}(M)`. -/
 theorem finrank_complexifiedDeRhamCohomology_eq_finrank_deRhamCohomology
     (hkl : k + 1 + (l + 1) = m) :
-    finrank ℂ (LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M (k + 1))) ⧸
-        (LinearMap.range (complexifyLinearMap (mextDerivSection I₀ M k))).comap
-          (LinearMap.ker (complexifyLinearMap (mextDerivSection I₀ M (k + 1)))).subtype) =
-      finrank ℝ (deRhamCohomology I₀ M (k + 1)) := by
+    finrank ℂ (complexifiedDeRhamCohomology n M k) = finrank ℝ (deRhamCohomology I₀ M (k + 1)) := by
   rw [(complexifiedDeRhamCohomologyEquivHarmonic o hkl).finrank_eq,
     finrank_ker_complexifyLinearMap_codifferentialSection_inf_ker_eq_finrank_harmonicForms,
     (harmonicFormsEquivDeRhamCohomology o hkl).finrank_eq]

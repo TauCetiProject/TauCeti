@@ -98,18 +98,8 @@ theorem alternatingFormRiemannianMetric_toContinuousRiemannianMetric {n : ℕ∞
     [IsContMDiffRiemannianBundle I n E (TangentSpace I : M → Type _)] :
     (alternatingFormRiemannianMetric E I (TangentSpace I : M → Type _) n
       k).toContinuousRiemannianMetric = formMetric I M k := by
-  -- both are the Gram inner product of forms; the remaining fields are propositions
-  have key (x : M) : (alternatingFormRiemannianMetric E I (TangentSpace I : M → Type _) n
-      k).toContinuousRiemannianMetric.inner x = (formMetric I M k).inner x := by
-    ext v w
-    exact (alternatingFormRiemannianMetric_inner x v w).trans (formMetric_inner x v w).symm
-  generalize (alternatingFormRiemannianMetric E I (TangentSpace I : M → Type _) n
-    k).toContinuousRiemannianMetric = g at key
-  generalize formMetric I M k = g' at key
-  cases g
-  cases g'
-  congr
-  exact funext key
+  ext x v w
+  exact (alternatingFormRiemannianMetric_inner x v w).trans (formMetric_inner x v w).symm
 
 end Continuous
 

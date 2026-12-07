@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.DegreeZero
 public import TauCeti.Geometry.Manifold.DeRham.Integration.Bijective
+public import TauCeti.Geometry.Manifold.DifferentialOperator.Codifferential
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Green
@@ -77,6 +78,8 @@ surjective. On manifolds modelled on `ℝⁿ` this is proved by elliptic theory 
   codifferential of a compactly supported one-form has integral zero.
 * `TauCeti.mem_harmonicForms_add_one_iff`: on a compact boundaryless manifold a form is harmonic
   exactly when it is closed and coclosed.
+  `TauCeti.ofContMDiffSection_mem_harmonicForms_iff` states this for the exterior derivative and
+  codifferential of smooth sections of `Λᵏ⁺¹ T*M`.
 * `TauCeti.disjoint_closedForms_coexactForms`, `TauCeti.disjoint_harmonicForms_exactForms`,
   `TauCeti.disjoint_harmonicForms_sup_exactForms_coexactForms`: the Hodge summands are
   independent.
@@ -377,6 +380,20 @@ theorem mem_harmonicForms_add_one_iff (o : Manifold.Orientation I M (Fin m))
       mextDerivₗ I (k + 1) α = 0 ∧ SmoothForm.codifferential o hkl α = 0 := by
   rw [mem_harmonicForms, SmoothForm.hodgeLaplacian_eq_zero_iff o hkl
     (by simp [compactlySupportedForms_eq_top])]
+
+/-- A smooth `(k + 1)`-form, read as a smooth section of `Λᵏ⁺¹ T*M`, is harmonic exactly when the
+section is killed by the codifferential and the exterior derivative of sections. -/
+theorem ofContMDiffSection_mem_harmonicForms_iff (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + l = m)
+    (s : Cₛ^∞⟮I; E [⋀^Fin (k + 1)]→L[ℝ] ℝ,
+      fun x : M ↦ TangentSpace I x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x⟯) :
+    SmoothBundleForm.ofContMDiffSection s ∈ harmonicForms o hkl ↔
+      s ∈ LinearMap.ker (codifferentialSection o hkl) ⊓
+        LinearMap.ker (mextDerivSection I M (k + 1)) := by
+  rw [mem_harmonicForms_add_one_iff, ← ofContMDiffSection_mextDerivSection,
+    ← ofContMDiffSection_codifferentialSection, and_comm, Submodule.mem_inf, LinearMap.mem_ker,
+    LinearMap.mem_ker]
+  simp only [← SmoothBundleForm.toContMDiffSectionEquiv_symm_apply, LinearEquiv.map_eq_zero_iff]
 
 /-- **Harmonic functions are locally constant**: on a compact oriented boundaryless Riemannian
 manifold, a function is harmonic exactly when its differential vanishes. -/
