@@ -131,18 +131,6 @@ private theorem exists_cutoff_pairOfPants :
   rintro n ⟨χ, hχ, h⟩
   exact ⟨χ, hχ.of_le (by simp), h⟩
 
-/-- The disc of radius `1 / 2` about `-1` lies in the truncation `S₀`. -/
-private theorem ball_subset_truncation_zero : Metric.ball (-1 : ℂ) (1 / 2) ⊆ truncation 0 := by
-  intro w hw
-  rw [Metric.mem_ball, dist_eq_norm, sub_neg_eq_add] at hw
-  have h₁ := norm_sub_le (w + 1) w
-  have h₂ := norm_sub_le (w + 1) (w - 1)
-  have h₃ := norm_sub_le (w + 1) 1
-  rw [add_sub_cancel_left, norm_one] at h₁
-  rw [show w + 1 - (w - 1) = 2 by ring, Complex.norm_two] at h₂
-  rw [add_sub_cancel_right, norm_one] at h₃
-  exact mem_truncation_zero_iff.2 ⟨by linarith, by linarith, by linarith⟩
-
 /-! ### The cokernel vanishes -/
 
 /-- **An injectivity estimate on a truncation kills the cokernel on the pair of pants.** Let `J`
