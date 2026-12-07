@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Semisimple
-public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Steinberg
+public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Steinberg.Basic
 
 import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Semisimple
