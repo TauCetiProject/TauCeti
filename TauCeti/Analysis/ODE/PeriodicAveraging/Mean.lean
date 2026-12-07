@@ -14,6 +14,8 @@ public import Mathlib.MeasureTheory.Integral.IntervalAverage
 from zero to a period. It is the time-average used to form the averaged vector field of a
 periodic ODE `x′ = ε f(t, x)`. `PeriodicAveraging.mean_eq_smul_integral` gives the Bochner integral
 formula, and the evaluation and linearity lemmas describe how the mean acts on functions.
+`PeriodicAveraging.norm_mean_le` and `PeriodicAveraging.norm_mean_le_of_forall_norm_le` bound
+the mean by the mean of the norm and by a uniform bound on the function.
 -/
 
 public section
@@ -86,5 +88,26 @@ theorem mean_const [CompleteSpace E] {P : ℝ} (hP : P ≠ 0) (c : E) : mean P (
   have hconst : (∫ _ in 0..P, c) = P • c := by
     rw [intervalIntegral.integral_const, sub_zero]
   rw [mean_eq_smul_integral, hconst, smul_smul, inv_mul_cancel₀ hP, one_smul]
+
+/-- The norm of the period mean is at most the period mean of the norm. By
+`PeriodicAveraging.mean_eq_smul_integral`, the right-hand side is `P⁻¹ * ∫ t in 0..P, ‖f t‖`.
+No integrability or sign condition on `P` is needed. -/
+theorem norm_mean_le (P : ℝ) (f : ℝ → E) : ‖mean P f‖ ≤ mean P (fun t => ‖f t‖) := by
+  rw [mean_def, mean_def, average_eq', average_eq']
+  exact norm_integral_le_integral_norm f
+
+/-- A uniform bound `M` on `‖f‖` bounds the norm of the period mean of `f` by `M`, for every
+period `P`. -/
+theorem norm_mean_le_of_forall_norm_le {P M : ℝ} {f : ℝ → E} (hM : ∀ t, ‖f t‖ ≤ M) :
+    ‖mean P f‖ ≤ M := by
+  rcases eq_or_ne P 0 with rfl | hP
+  · simpa using (norm_nonneg _).trans (hM 0)
+  have hint : ‖∫ t in 0..P, f t‖ ≤ M * |P - 0| :=
+    intervalIntegral.norm_integral_le_of_norm_le_const fun t _ => hM t
+  rw [mean_eq_smul_integral, norm_smul, norm_inv, Real.norm_eq_abs]
+  calc |P|⁻¹ * ‖∫ t in 0..P, f t‖ ≤ |P|⁻¹ * (M * |P - 0|) := by gcongr
+    _ = M := by
+      rw [sub_zero]
+      field_simp [abs_ne_zero.2 hP]
 
 end TauCeti.PeriodicAveraging
