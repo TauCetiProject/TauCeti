@@ -35,7 +35,9 @@ are the bundle forms of the rules in `TauCeti.Analysis.Pseudodifferential.Manifo
   perturbations keep the index (`ContinuousLinearMap.index_add_of_isCompactOperator`). In
   particular the index depends only on the principal symbol `σ_m(P)(x, ξ) : E_x → F_x`
   (`index_sectionChartSobolevExtension_eq_of_sectionClassicalPrincipalSymbol_eq` in
-  `TauCeti.IsSectionClassicalElliptic`).
+  `TauCeti.IsSectionClassicalElliptic`). On smooth sections, where the index involves no chart and
+  frame data, `P + R` and `P` have the same index for `R` of order `m - 1`
+  (`TauCeti.IsSectionClassicalElliptic.index_add_of_mem_sub_one`).
 * **The index is additive under composition.** For elliptic `P : Γ(E) → Γ(F)` of order `m` and
   `S : Γ(F) → Γ(G)` of order `m'`, the extension of `S ∘ P` is the composition of those of `S` and
   `P` (`TauCeti.sectionChartSobolevExtension_comp_of_mem`), so its index is the sum of their
@@ -106,6 +108,8 @@ are the bundle forms of the rules in `TauCeti.Analysis.Pseudodifferential.Manifo
 * `TauCeti.IsSectionClassicalElliptic.isFredholm_sectionChartSobolevExtension_add_of_mem`,
   `TauCeti.IsSectionClassicalElliptic.index_sectionChartSobolevExtension_add_of_mem`:
   perturbations of lower order keep the Fredholm property and the index.
+* `TauCeti.IsSectionClassicalElliptic.index_add_of_mem_sub_one`: on smooth sections, perturbations
+  of order one lower keep the index.
 * `index_sectionChartSobolevExtension_eq_of_sectionClassicalPrincipalSymbol_eq` in
   `TauCeti.IsSectionClassicalElliptic`: elliptic operators with the same principal symbol have the
   same index.
@@ -218,6 +222,32 @@ theorem IsSectionClassicalElliptic.index_sectionChartSobolevExtension_add_of_mem
     (isCompactOperator_sectionChartSobolevExtension_of_mem hR hψ hρψ (by linarith))
 
 end Perturbation
+
+/-- **On smooth sections, perturbations of order one lower keep the index.** On a compact manifold,
+if `P : Γ(E) → Γ(F)` is an elliptic classical pseudodifferential operator of order `m` and
+`R : Γ(E) → Γ(F)` a classical pseudodifferential operator of order `m - 1`, then `P + R` and `P`
+have the same index `dim ker - dim (Γ(F) ⧸ range)` on smooth sections. -/
+theorem IsSectionClassicalElliptic.index_add_of_mem_sub_one
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
+    (hR : R ∈ sectionClassicalPseudodifferentialOperators (m - 1)) :
+    (P + R).index = P.index := by
+  -- Chart and frame data of `E` and `F` whose chart cutoffs add up to `1`.
+  obtain ⟨N, c, ψ, ρ, hψ, hρ, hρψ⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (M := M)
+      (F := V) (V := E)
+  obtain ⟨N', c', φ, χ, hφ, hχ, hχφ⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (M := M)
+      (F := W) (V := F)
+  have hPR : P + R ∈ sectionClassicalPseudodifferentialOperators m :=
+    add_mem hP (sectionClassicalPseudodifferentialOperators_le 1 (by simp) hR)
+  rw [← ((isSectionClassicalElliptic_add_iff hR).2 hPe).index_sectionChartSobolevExtension_eq_index
+      (t := fun i ↦ trivializationAt V E (c i)) (hρ := hρ) (b := Module.finBasis ℂ V)
+      (t' := fun j ↦ trivializationAt W F (c' j)) (hχ := hχ) (b' := Module.finBasis ℂ W) hPR hψ
+      hρψ hφ hχφ 0,
+    ← hPe.index_sectionChartSobolevExtension_eq_index (t := fun i ↦ trivializationAt V E (c i))
+      (hρ := hρ) (b := Module.finBasis ℂ V) (t' := fun j ↦ trivializationAt W F (c' j)) (hχ := hχ)
+      (b' := Module.finBasis ℂ W) hP hψ hρψ hφ hχφ 0]
+  exact hPe.index_sectionChartSobolevExtension_add_of_mem hP hR (by linarith) hψ hρψ hφ hχφ 0
 
 namespace IsSectionClassicalElliptic
 

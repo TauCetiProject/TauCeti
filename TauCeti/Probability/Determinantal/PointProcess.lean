@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Measure.PointMeasure
+public import TauCeti.MeasureTheory.Measure.PointMeasure.Basic
 public import TauCeti.Probability.Determinantal.Kernel
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.Matrix.PosSemidef.Basic

@@ -13,13 +13,18 @@ public import TauCeti.RingTheory.PowerSeries.Jet
 import TauCeti.RingTheory.QCalculus.FormalProduct
 import TauCeti.RingTheory.QCalculus.Jet
 
+public import TauCeti.RingTheory.QCalculus.FormalProgression
+import TauCeti.RingTheory.QCalculus.JacobiTripleProduct
+
 /-!
-# Coefficientwise limits of Schur's identities
+# Formal Rogers–Ramanujan identities
 
 The finite Schur identities stabilize in every power-series jet. On the unilateral
 side the lower Gaussian index stays fixed. On the bilateral side both indices grow,
-so the inverse of the Euler series occurs. The two limits are identities of formal
-power series over a commutative ring.
+so the inverse of the Euler series occurs. Jacobi's triple product with stride five
+expresses each Schur theta series as a product of Euler factors. Cancelling those factors
+against the Euler series gives the two Rogers–Ramanujan identities over any commutative
+ring, with reciprocal products over residues `1, 4` and `2, 3` modulo five, respectively.
 
 ## Main results
 
@@ -31,10 +36,18 @@ power series over a commutative ring.
 * `TauCeti.rogersRamanujanSeries_eq_schurAlternatingSeries_mul_invOfUnit` and
   `TauCeti.rogersRamanujanSeriesTwo_eq_schurAlternatingSeriesTwo_mul_invOfUnit`:
   the two formal limits.
+* `TauCeti.schurAlternatingSeries_eq_formalQPochhammerResidueProduct` and
+  `TauCeti.schurAlternatingSeriesTwo_eq_formalQPochhammerResidueProduct`:
+  the Schur theta series as products over three residue classes modulo five.
+* `TauCeti.rogersRamanujanSeries_eq_invOfUnit_formalQPochhammerResidueProduct` and
+  `TauCeti.rogersRamanujanSeriesTwo_eq_invOfUnit_formalQPochhammerResidueProduct`:
+  the two formal product identities.
 
 ## References
 
-* S. Ole Warnaar, *Partial-sum analogues of the Rogers–Ramanujan identities*, (1.4).
+* G. Gasper and M. Rahman, *Basic Hypergeometric Series*, 2nd ed., §2.7, for the product identities.
+* S. Ole Warnaar, [*Partial-sum analogues of the Rogers–Ramanujan identities*](https://arxiv.org/abs/math/0108193),
+  (1.4)–(1.5) and the formulas following (1.5), for the derivation from Schur's polynomials.
 * Axiom Math, [Gaussian coefficient stabilization in the formal Jacobi
   proof](https://github.com/AxiomMath/RogersRamanujan-artifacts/blob/c85c657fdcf7f523b0686f815bf6d92da370f36e/jacobi-triple-product/solution.lean#L429-L507)
   (MIT-licensed fixed-index coefficient proof adapted using native jets).
@@ -295,5 +308,103 @@ theorem rogersRamanujanSeriesTwo_eq_schurAlternatingSeriesTwo_mul_invOfUnit :
       schurAlternatingSeriesTwo R * invOfUnit (pentagonalSeries R) 1 := by
   rw [← rogersRamanujanSeriesTwo_mul_pentagonalSeries R, mul_assoc,
     mul_invOfUnit _ _ (by simp), mul_one]
+
+/-! ### The residue products modulo five
+
+The derivation follows Warnaar's application of (1.5) to the two Schur limits to obtain
+the product sides. We use the arithmetic-progression form of the native Jacobi coefficient
+identity. The
+[Axiom Math Jacobi theorem](https://github.com/AxiomMath/RogersRamanujan-artifacts/blob/c85c657fdcf7f523b0686f815bf6d92da370f36e/jacobi-triple-product/solution.lean#L1945-L1948)
+is a statement reference for that ingredient. The coefficient specialization and residue-class
+cancellation below use the native finite q-Pochhammer products.
+-/
+
+private theorem modFiveJacobi_charge (e k : ℤ) :
+    5 * (k * (k + 1) / 2) - e * k = k * (5 * k + (5 - 2 * e)) / 2 := by
+  have heven := Int.two_mul_ediv_two_of_even (Int.even_mul_succ_self k)
+  have heq : k * (5 * k + (5 - 2 * e)) = 2 * (5 * (k * (k + 1) / 2) - e * k) := by
+    rw [mul_sub, mul_left_comm 2 5, heven]
+    ring
+  rw [heq, Int.mul_ediv_cancel_left _ (by decide : (2 : ℤ) ≠ 0)]
+
+private theorem coeff_modFiveJacobi_finite {e : ℕ} (he : e ≤ 5) (n : ℕ) :
+    let N := 2 * (n + 1)
+    coeff n ((qPochhammer (X ^ 5) (X ^ 5) N : R⟦X⟧) *
+      qPochhammer (X ^ (5 - e)) (X ^ 5) N * qPochhammer (X ^ e) (X ^ 5) N) =
+      ∑ k ∈ Icc (-(N : ℤ)) N,
+        if n = schurCharge (5 - 2 * (e : ℤ)) k then negOnePowCast R k else 0 := by
+  have h := Units.coeff_jacobiTripleProduct_progression (-1 : Rˣ) (d := 5)
+    (by decide) he n
+  dsimp only at h ⊢
+  have hexp (k : ℤ) : (5 * (k * (k + 1) / 2) - (e : ℤ) * k).toNat =
+      schurCharge (5 - 2 * (e : ℤ)) k :=
+    congrArg Int.toNat (modFiveJacobi_charge (e : ℤ) k)
+  simp only [val_neg_one_zpow_eq_negOnePowCast, Nat.cast_ofNat, hexp, coeff_C_mul, coeff_X_pow,
+    mul_ite, mul_one, mul_zero] at h
+  simp only [qPochhammer_def, ← prod_mul_distrib]
+  refine (congrArg (coeff n) (prod_congr rfl fun i _ ↦ ?_)).trans h
+  have h₁ : 5 * (i + 1) = 5 + 5 * i := by omega
+  have h₂ : 5 * (i + 1) - e = 5 - e + 5 * i := by omega
+  rw [h₂, h₁, Nat.add_comm (5 * i) e]
+  simp [pow_add, pow_mul, sub_eq_add_neg]
+
+private theorem coeff_modFiveJacobi {e : ℕ} (he₁ : 1 ≤ e) (he₂ : e ≤ 4) (n : ℕ) :
+    coeff n (formalQPochhammerResidueProduct R {5, 5 - e, e} 5) =
+      ∑ k ∈ Icc (-(n : ℤ)) n,
+        if n = schurCharge (5 - 2 * (e : ℤ)) k then negOnePowCast R k else 0 := by
+  let N := 2 * (n + 1)
+  have hN : n + 1 ≤ ((5 : ℕ+) : ℕ) * N := by norm_num [N]; omega
+  have hjet := jet_formalQPochhammerResidueProduct_eq_prod_qPochhammer
+    (R := R) {5, 5 - e, e} 5 hN
+  have h₁ : 5 ∉ ({5 - e, e} : Finset ℕ) := by
+    simp only [mem_insert, mem_singleton, not_or]
+    omega
+  have h₂ : 5 - e ∉ ({e} : Finset ℕ) := by simp only [mem_singleton]; omega
+  simp only [prod_insert h₁, prod_insert h₂, prod_singleton, ← mul_assoc,
+    show ((5 : ℕ+) : ℕ) = 5 by decide] at hjet
+  rw [jet_eq_jet_iff.mp hjet n (Nat.lt_succ_self n),
+    coeff_modFiveJacobi_finite R (e := e) (by omega) n]
+  symm
+  apply sum_subset (Icc_subset_Icc (by omega) (by omega))
+  intro k _ hk
+  have hc₁ : (-3 : ℤ) ≤ 5 - 2 * (e : ℤ) := by omega
+  have hc₂ : (5 : ℤ) - 2 * (e : ℤ) ≤ 3 := by omega
+  exact ite_eq_right (lt_schurCharge_of_notMem_Icc hc₁ hc₂ hk).ne
+
+/-- The first Schur theta series is the product over exponents congruent to `0, 2, 3` modulo
+five. This is Jacobi's triple product with stride five and offset two. -/
+theorem schurAlternatingSeries_eq_formalQPochhammerResidueProduct :
+    schurAlternatingSeries R = formalQPochhammerResidueProduct R {5, 3, 2} 5 := by
+  apply PowerSeries.ext
+  intro n
+  rw [coeff_schurAlternatingSeries]
+  simpa only [show (5 : ℕ) - 2 = 3 by decide, show (5 : ℤ) - 2 * (2 : ℕ) = 1 by decide,
+    schurCharge] using (coeff_modFiveJacobi R (e := 2) (by decide) (by decide) n).symm
+
+/-- The second Schur theta series is the product over exponents congruent to `0, 1, 4` modulo
+five. This is Jacobi's triple product with stride five and offset one. -/
+theorem schurAlternatingSeriesTwo_eq_formalQPochhammerResidueProduct :
+    schurAlternatingSeriesTwo R = formalQPochhammerResidueProduct R {5, 4, 1} 5 := by
+  apply PowerSeries.ext
+  intro n
+  rw [coeff_schurAlternatingSeriesTwo]
+  simpa only [show (5 : ℕ) - 1 = 4 by decide, show (5 : ℤ) - 2 * (1 : ℕ) = 3 by decide,
+    schurCharge] using (coeff_modFiveJacobi R (e := 1) (by decide) (by decide) n).symm
+
+/-- The first formal Rogers–Ramanujan identity. Its denominator is the product of the
+Euler factors in residue classes `1` and `4` modulo five. -/
+theorem rogersRamanujanSeries_eq_invOfUnit_formalQPochhammerResidueProduct :
+    rogersRamanujanSeries R = (formalQPochhammerResidueProduct R {1, 4} 5).invOfUnit 1 :=
+  eq_invOfUnit_of_mul_pentagonalSeries_eq 5 (t := {5, 3, 2}) (by decide) (by decide)
+    ((rogersRamanujanSeries_mul_pentagonalSeries R).trans
+      (schurAlternatingSeries_eq_formalQPochhammerResidueProduct R))
+
+/-- The second formal Rogers–Ramanujan identity. Its denominator is the product of the
+Euler factors in residue classes `2` and `3` modulo five. -/
+theorem rogersRamanujanSeriesTwo_eq_invOfUnit_formalQPochhammerResidueProduct :
+    rogersRamanujanSeriesTwo R = (formalQPochhammerResidueProduct R {2, 3} 5).invOfUnit 1 :=
+  eq_invOfUnit_of_mul_pentagonalSeries_eq 5 (t := {5, 4, 1}) (by decide) (by decide)
+    ((rogersRamanujanSeriesTwo_mul_pentagonalSeries R).trans
+      (schurAlternatingSeriesTwo_eq_formalQPochhammerResidueProduct R))
 
 end TauCeti

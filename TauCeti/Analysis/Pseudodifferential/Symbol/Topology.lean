@@ -43,6 +43,10 @@ The main results are:
   `TauCeti.Symbol.continuous_spatialDeriv`: order inclusions and derivatives are continuous, with
   the exact seminorm identities `TauCeti.Symbol.seminorm_frequencyDeriv` and
   `TauCeti.Symbol.seminorm_spatialDeriv`;
+* `TauCeti.Symbol.seminorm_map_le`, `TauCeti.Symbol.continuous_map`: the image `a ↦ a.map Φ`
+  under a continuous linear map `Φ` of the coefficients, such as the passage to a scalar entry
+  (`TauCeti.Symbol.entryMap`), multiplies each seminorm by at most `C` when `‖Φ T‖ ≤ C ‖T‖`, so it
+  is continuous;
 * `TauCeti.Symbol.inclusionCLM`, `TauCeti.Symbol.frequencyDerivCLM`,
   `TauCeti.Symbol.spatialDerivCLM`: these operations as continuous linear maps;
 * `TauCeti.Symbol.mixedDerivCLM`, `TauCeti.Symbol.continuous_mixedDeriv`: every mixed derivative
@@ -169,6 +173,18 @@ theorem seminorm_inclusion_le (h : m ≤ m') (K : Compacts (CoordinateSpace n))
   rw [coefficient_inclusion]
   refine (le_seminorm K α β a hx ξ).trans (mul_le_mul_of_nonneg_left ?_ (apply_nonneg _ _))
   exact rpow_weight_le_rpow_weight ξ (by linarith)
+
+variable {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V'] [NormedAddCommGroup W']
+  [NormedSpace ℂ W'] in
+/-- If a continuous linear map `Φ` of the coefficient spaces satisfies `‖Φ T‖ ≤ C ‖T‖`, the
+seminorms of the image `a.map Φ` of a symbol are at most `C` times those of `a`. -/
+theorem seminorm_map_le {Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')} {C : ℝ} (hC : 0 ≤ C)
+    (hΦ : ∀ T, ‖Φ T‖ ≤ C * ‖T‖) (K : Compacts (CoordinateSpace n)) (α β : List (Fin n))
+    (a : Symbol n V W m) :
+    Symbol.seminorm K α β (a.map Φ) ≤ C * Symbol.seminorm K α β a := by
+  refine seminorm_le_bound K α β _ (mul_nonneg hC (apply_nonneg _ _)) fun x hx ξ ↦ ?_
+  rw [mixedDeriv_map, mul_assoc]
+  exact (hΦ _).trans (mul_le_mul_of_nonneg_left (le_seminorm K α β a hx ξ) hC)
 
 /-- If two families of symbols have uniformly bounded seminorms, so does their difference, taken
 at the order of the first. -/
@@ -377,6 +393,29 @@ def inclusionCLM (h : m ≤ m') : Symbol n V W m →L[ℂ] Symbol n V W m' where
 @[simp]
 theorem inclusionCLM_apply (h : m ≤ m') (a : Symbol n V W m) :
     inclusionCLM h a = inclusion h a := (rfl)
+
+open Filter in
+/-- The image `a ↦ a.map Φ` of symbols under a continuous linear map of the coefficients is
+continuous for the topology of the symbol class. -/
+@[fun_prop]
+theorem continuous_map {V' W' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V']
+    [NormedAddCommGroup W'] [NormedSpace ℂ W'] (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) :
+    Continuous (map (n := n) (m := m) Φ) := by
+  refine continuous_iff_continuousAt.2 fun a₀ ↦ ?_
+  rw [ContinuousAt, withSeminorms.tendsto_nhds _ _]
+  rintro ⟨K, α, β⟩ ε hε
+  have h := (withSeminorms.tendsto_nhds id a₀).1 tendsto_id (K, α, β) (ε / (‖Φ‖ + 1))
+    (by positivity)
+  filter_upwards [h] with a ha
+  simp only [seminormFamily_apply, id] at ha ⊢
+  rw [← Symbol.map_sub]
+  calc Symbol.seminorm K α β ((a - a₀).map Φ) ≤ ‖Φ‖ * Symbol.seminorm K α β (a - a₀) :=
+        seminorm_map_le (norm_nonneg Φ) Φ.le_opNorm K α β _
+    _ ≤ (‖Φ‖ + 1) * Symbol.seminorm K α β (a - a₀) := by
+        gcongr
+        linarith
+    _ < ε := by
+        rwa [lt_div_iff₀' (by positivity)] at ha
 
 /-- Frequency derivatives are continuous. -/
 theorem continuous_frequencyDeriv (j : Fin n) :

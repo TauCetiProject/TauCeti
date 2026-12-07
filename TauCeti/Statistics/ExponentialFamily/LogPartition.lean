@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.Probability.Moments.MGFAnalytic
 import Mathlib.Probability.Moments.Variance
 
 /-!
@@ -20,7 +21,9 @@ import Mathlib.Probability.Moments.Variance
 
 At an interior natural parameter, the log partition function is analytic. Its gradient
 is the mean of the statistic and its Hessian is the covariance of its linear projections,
-both taken under the tilted law. In a minimal family the Hessian is positive definite.
+both taken under the tilted law. In a minimal family the Hessian is positive definite. For a
+real statistic, integrals of bounded weights against `e^{η T}` may be differentiated under the
+integral sign at interior parameters.
 
 ## References
 
@@ -95,6 +98,55 @@ theorem hasFDerivAt_logPartition
   ext v
   rw [fderiv_logPartition_apply_eq_integral hη, innerSL_apply_apply, real_inner_comm v _]
   exact (innerSL ℝ v).integral_comp_comm hmean
+
+/-- **Differentiation under the integral sign in the natural parameter.** For a real statistic
+`T`, a weight `g` that is a.e.-strongly measurable and `ν`-a.e. bounded, and an interior point `η`
+of the natural parameter space, `η ↦ ∫ g e^{η T} dν` has derivative `∫ T g e^{η T} dν` at `η`. -/
+theorem hasDerivAt_integral_mul_exp_mul {T g : X → ℝ} {η C : ℝ}
+    (hη : η ∈ interior (naturalParameterSpace ν T)) (hg : AEStronglyMeasurable g ν)
+    (hgC : ∀ᵐ x ∂ν, |g x| ≤ C) :
+    HasDerivAt (fun η ↦ ∫ x, g x * exp (η * T x) ∂ν)
+      (∫ x, T x * g x * exp (η * T x) ∂ν) η := by
+  rw [naturalParameterSpace_eq_integrableExpSet] at hη
+  -- The weight `g + C`, nonnegative `ν`-a.e., as a density.
+  set f : X → ℝ≥0 := fun x ↦ (g x + C).toNNReal
+  have hC : ∀ᵐ x ∂ν, 0 ≤ g x + C := hgC.mono fun x hx ↦ by linarith [neg_abs_le (g x)]
+  have hf : AEMeasurable f ν := (hg.aemeasurable.add_const C).real_toNNReal
+  have hfg : ∀ᵐ x ∂ν, (f x : ℝ) = g x + C := hC.mono fun x hx ↦ Real.coe_toNNReal _ hx
+  have hbd : ∀ᵐ x ∂ν, ‖g x + C‖ ≤ 2 * C := by
+    filter_upwards [hgC, hC] with x hx hx'
+    rw [Real.norm_of_nonneg hx']
+    linarith [le_abs_self (g x)]
+  have hint (h : X → ℝ) : ∫ x, h x ∂ν.withDensity (fun x ↦ f x) = ∫ x, (g x + C) * h x ∂ν := by
+    rw [integral_withDensity_eq_integral_smul₀ hf]
+    exact integral_congr_ae (hfg.mono fun x hx ↦ by simp only [NNReal.smul_def, smul_eq_mul, hx])
+  have hsub : integrableExpSet T ν ⊆ integrableExpSet T (ν.withDensity fun x ↦ f x) := by
+    intro t ht
+    refine (integrable_withDensity_iff_integrable_smul₀ hf).2 ((ht.const_mul (2 * C)).mono'
+      (hf.coe_nnreal_real.aestronglyMeasurable.smul ht.aestronglyMeasurable) ?_)
+    filter_upwards [hfg, hbd] with x hx hx'
+    rw [NNReal.smul_def, smul_eq_mul, norm_mul, hx, Real.norm_of_nonneg (exp_pos _).le]
+    gcongr
+  have h₁ := hasDerivAt_mgf (interior_mono hsub hη)
+  have h₂ := (hasDerivAt_mgf hη).const_mul C
+  simp only [mgf, hint] at h₁ h₂
+  have hTe : Integrable (fun x ↦ T x * exp (η * T x)) ν := by
+    simpa using integrable_pow_mul_exp_of_mem_interior_integrableExpSet hη 1
+  have hint₂ : ∀ η' ∈ integrableExpSet T ν,
+      ∫ x, g x * exp (η' * T x) ∂ν = ∫ x, (g x + C) * exp (η' * T x) ∂ν -
+        C * ∫ x, exp (η' * T x) ∂ν := fun η' hη' ↦ by
+    rw [← integral_const_mul, ← integral_sub (hη'.bdd_mul (hg.add_const C) hbd)
+      (hη'.const_mul C)]
+    simp only [add_mul, add_sub_cancel_right]
+  have hderiv := h₁.sub h₂
+  rw [← integral_const_mul, ← integral_sub (hTe.bdd_mul (hg.add_const C) hbd)
+    (hTe.const_mul C)] at hderiv
+  -- The derivative is `∫ (g + C) T e^{η T} - C ∫ T e^{η T} = ∫ T g e^{η T}`.
+  refine (hderiv.congr_deriv (integral_congr_ae (ae_of_all _ fun x ↦ by ring)))
+    |>.congr_of_eventuallyEq ?_
+  filter_upwards [isOpen_interior.mem_nhds hη] with η' hη'
+  simp only [Pi.sub_apply, mgf, hint]
+  exact hint₂ η' (interior_subset hη')
 
 private theorem exists_integrable_exp_mul_norm_inner
     (hη : η ∈ interior (naturalParameterSpace ν T)) (v : E) :
