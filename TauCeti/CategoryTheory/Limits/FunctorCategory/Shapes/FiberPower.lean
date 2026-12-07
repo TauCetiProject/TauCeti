@@ -151,7 +151,7 @@ theorem fiberPowerObjEquiv_reindex_app_val (p : E ⟶ Y) {J J' : Type w'} (σ : 
     (σ : J₂ → J₁) (τ : J₃ → J₂) :
     fiberPower.reindex p (σ ∘ τ) = fiberPower.reindex p σ ≫ fiberPower.reindex p τ :=
   Multiequalizer.hom_ext (fiberPowerIndex p J₃) _ _ fun (j : J₃) ↦ by
-    rw [fiberPower.reindex_ι, Category.assoc, fiberPower.reindex_ι]
+    simp only [reindex_ι, Function.comp_apply, Category.assoc]
     exact (fiberPower.reindex_ι p σ (τ j)).symm
 
 end TauCeti.CategoryTheory.Limits

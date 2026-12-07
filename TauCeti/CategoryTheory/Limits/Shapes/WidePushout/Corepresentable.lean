@@ -90,12 +90,8 @@ noncomputable def fiberPowerWidePushoutHomEquiv (J : Type w) [Nonempty J]
     (g : widePushout B (fun _ : J ↦ X) (fun _ ↦ φ) ⟶ A) (j : J) :
     (Multiequalizer.ι (fiberPowerIndex p J) j).app A
         (fiberPowerWidePushoutHomEquiv hE hY hp J A g) =
-      ULift.up (hE.homEquiv (WidePushout.ι (fun _ : J ↦ φ) j ≫ g)) := by
-  simp only [fiberPowerWidePushoutHomEquiv, Equiv.trans_apply,
-    multiequalizer_ι_fiberPowerObjEquiv_symm, Equiv.subtypeEquiv_apply, Equiv.piCongrRight_apply,
-    Pi.map_apply, widePushoutHomEquiv_apply_coe]
-  -- Both sides are `ULift.up (hE.homEquiv (WidePushout.ι _ j ≫ g))`.
-  rfl
+      ULift.up (hE.homEquiv (WidePushout.ι (fun _ : J ↦ φ) j ≫ g)) :=
+  ULift.ext <| by simp [fiberPowerWidePushoutHomEquiv]
 
 /-- If `E.CorepresentableBy X` and `Y.CorepresentableBy B` are compatible with `p : E ⟶ Y` along
 `φ : B ⟶ X`, then for nonempty `J` the `J`-fold fibre power `fiberPower p J` is corepresented by
@@ -159,14 +155,8 @@ theorem fiberPowerCorepresentableByOfCorepresentableBy_homEquiv_widePushoutReind
     (fiberPowerCorepresentableByOfCorepresentableBy hE hY hp J').homEquiv
         (widePushoutReindex φ σ ≫ g) =
       (fiberPower.reindex p σ).app A
-        ((fiberPowerCorepresentableByOfCorepresentableBy hE hY hp J).homEquiv g) := by
-  refine fiberPower.obj_ext fun j' ↦ ?_
-  rw [← NatTrans.comp_app_apply, fiberPower.reindex_ι]
-  exact (multiequalizer_ι_fiberPowerCorepresentableByOfCorepresentableBy_homEquiv hE hY hp J'
-      (widePushoutReindex φ σ ≫ g) j').trans <|
-    (congrArg (fun k ↦ ULift.up (hE.homEquiv k)) (ι_widePushoutReindex_assoc φ σ j' g)).trans
-      (multiequalizer_ι_fiberPowerCorepresentableByOfCorepresentableBy_homEquiv hE hY hp J
-        g (σ j')).symm
+        ((fiberPowerCorepresentableByOfCorepresentableBy hE hY hp J).homEquiv g) :=
+  fiberPower.obj_ext fun j' ↦ ULift.ext <| by simp [ι_widePushoutReindex_assoc]
 
 end General
 
