@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Linear.Basic
+public import Mathlib.Algebra.Algebra.Equiv
+public import Mathlib.Algebra.Algebra.Opposite
+public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Preadditive.SingleObj
 public import TauCeti.CategoryTheory.SingleObj
 
@@ -23,7 +25,9 @@ with `Ring.toIntAlgebra`, or with `Algebra.id ℤ` when `A = ℤ`. The isomorphi
 ## Main results
 
 * `CategoryTheory.SingleObj.linear : Linear R (SingleObj A)`, an instance.
-* The instance `(SingleObj.mulOppositeEquiv A).functor.Additive`.
+* The instances `(SingleObj.mulOppositeEquiv A).functor.Additive` and `.Linear R`.
+* The instances making `MulEquiv.toSingleObjEquiv` of an `R`-algebra isomorphism additive and
+  `R`-linear.
 -/
 
 public section
@@ -73,5 +77,24 @@ instance : (mulOppositeEquiv A).functor.Additive where
   map_add {_ _ f g} := by
     simp only [mulOppositeEquiv_functor_map]
     rfl
+
+/-- The isomorphism `SingleObj Aᵐᵒᵖ ≌ (SingleObj A)ᵒᵖ` is `R`-linear. -/
+instance : (mulOppositeEquiv A).functor.Linear R where
+  map_smul {_ _} f r := by
+    rw [mulOppositeEquiv_functor_map, mulOppositeEquiv_functor_map]
+    rfl
+
+variable {A} {B : Type*} [Ring B] [Algebra R B]
+
+-- Stated for algebra isomorphisms: the same instance for a ring isomorphism `e : A ≃+* B` is not
+-- found for `e := f.toRingEquiv` with `f` an algebra isomorphism, as the instance arguments of the
+-- two `RingEquiv` types are reached through different paths.
+/-- The equivalence of one-object categories induced by an `R`-algebra isomorphism is additive. -/
+instance (e : A ≃ₐ[R] B) : e.toRingEquiv.toMulEquiv.toSingleObjEquiv.functor.Additive where
+  map_add {_ _ f g} := map_add e f g
+
+/-- The equivalence of one-object categories induced by an `R`-algebra isomorphism is `R`-linear. -/
+instance (e : A ≃ₐ[R] B) : e.toRingEquiv.toMulEquiv.toSingleObjEquiv.functor.Linear R where
+  map_smul f r := map_smul e r f
 
 end CategoryTheory.SingleObj
