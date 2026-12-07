@@ -172,16 +172,44 @@ section Ball
 
 variable {𝕜 𝕜₂ E F : Type*} [DenselyNormedField 𝕜] [NontriviallyNormedField 𝕜₂]
   [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F] {σ₁₂ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ₁₂]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F] {σ₁₂ : 𝕜 →+* 𝕜₂}
 
 /-- Over a densely normed field, `ρ ‖f‖` is the supremum of `‖f h‖` over the closed ball
-`‖h‖ ≤ ρ` of radius `ρ > 0`: every `a < ‖f‖` has some `h` with `‖h‖ ≤ ρ` and `a ρ < ‖f h‖`. -/
+`‖h‖ ≤ ρ` of radius `ρ > 0`: every `a < ‖f‖` has some `h` with `‖h‖ ≤ ρ` and `a ρ < ‖f h‖`.
+No isometry assumption on `σ₁₂` is needed: when `0 < ‖f‖`, the bounded semilinear map `f` has a
+nonzero value, which forces `‖σ₁₂ c‖ = ‖c‖`. -/
 theorem ContinuousLinearMap.exists_norm_le_mul_lt_norm_apply (f : E →SL[σ₁₂] F) {ρ a : ℝ}
     (hρ : 0 < ρ) (ha : a < ‖f‖) : ∃ h : E, ‖h‖ ≤ ρ ∧ a * ρ < ‖f h‖ := by
   rcases lt_or_ge a 0 with ha0 | ha0
   · exact ⟨0, by simpa using hρ.le, by simpa using mul_neg_of_neg_of_pos ha0 hρ⟩
-  obtain ⟨y, hy⟩ := f.exists_mul_lt_of_lt_opNorm ha0 ha
+  -- `0 < ‖f‖`, so `f` has a bound `C`, and some `y` has `a ‖y‖ < ‖f y‖`
+  have hbdd : BddBelow {c | 0 ≤ c ∧ ∀ x, ‖f x‖ ≤ c * ‖x‖} := ⟨0, fun _ hc ↦ hc.1⟩
+  obtain ⟨C, -, hC⟩ : ∃ C, 0 ≤ C ∧ ∀ x, ‖f x‖ ≤ C * ‖x‖ := by
+    by_contra h
+    have hS : {c | 0 ≤ c ∧ ∀ x, ‖f x‖ ≤ c * ‖x‖} = ∅ :=
+      eq_empty_iff_forall_notMem.2 fun c hc ↦ h ⟨c, hc⟩
+    rw [f.norm_def, hS, Real.sInf_empty] at ha
+    linarith
+  obtain ⟨y, hy⟩ : ∃ y, a * ‖y‖ < ‖f y‖ := by
+    by_contra! h
+    exact ha.not_ge (f.norm_def ▸ csInf_le hbdd ⟨ha0, h⟩)
   have hfy : 0 < ‖f y‖ := (mul_nonneg ha0 (norm_nonneg y)).trans_lt hy
+  -- a bounded semilinear map with a nonzero value forces `σ₁₂` to be isometric
+  have hle (c : 𝕜) : ‖σ₁₂ c‖ ≤ ‖c‖ := by
+    by_contra! hlt
+    have hc : 0 < ‖c‖ := norm_pos_iff.2 (by rintro rfl; simp at hlt)
+    obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (C * ‖y‖ / ‖f y‖) ((one_lt_div hc).2 hlt)
+    rw [div_pow, div_lt_div_iff₀ hfy (pow_pos hc n)] at hn
+    have := hC (c ^ n • y)
+    rw [map_smulₛₗ, norm_smul, norm_smul, map_pow, norm_pow, norm_pow] at this
+    linarith
+  have : RingHomIsometric σ₁₂ := ⟨fun {c} ↦ by
+    rcases eq_or_ne c 0 with rfl | hc
+    · simp
+    have := hle c⁻¹
+    rw [map_inv₀, norm_inv, norm_inv] at this
+    exact (hle c).antisymm ((inv_le_inv₀ (norm_pos_iff.2 ((map_ne_zero σ₁₂).2 hc))
+      (norm_pos_iff.2 hc)).1 this)⟩
   have hy0 : 0 < ‖y‖ := (norm_nonneg y).lt_of_ne fun h ↦ by
     have := f.le_opNorm y
     rw [← h, mul_zero] at this
