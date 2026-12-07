@@ -116,6 +116,11 @@ theorem comapInv_apply (f : MeromorphicFunction ℂˣ) (z : ℂˣ) :
 theorem comapInv_symm : comapInv.symm = comapInv := by
   simp [comapInv]
 
+/-- Pulling back twice along inversion gives the original meromorphic function. -/
+@[simp]
+theorem comapInv_comapInv (f : MeromorphicFunction ℂˣ) : comapInv (comapInv f) = f := by
+  simpa only [comapInv_symm] using comapInv.symm_apply_apply f
+
 /-- Inverting the coordinate changes multiplicative rescaling to rescaling by the
 reciprocal parameter. -/
 theorem comapInv_rescale (q : ℂˣ) (f : MeromorphicFunction ℂˣ) :
