@@ -299,12 +299,10 @@ namespace completedPDEnvelope
 /-- If `p ≠ 0` maps to `0` in `T`, then `completedPDEnvelope p J` is a subsingleton. -/
 theorem subsingleton_of_natCast_eq_zero {p : ℕ} {T : Type*} [CommRing T] {J : Set T}
     (hp : p ≠ 0) (h0 : (p : T) = 0) :
-    Subsingleton (completedPDEnvelope p J) := by
+    Subsingleton (completedPDEnvelope p J) :=
   have _ : Subsingleton (rationalPDPreEnvelope T J) :=
     rationalPDPreEnvelope.subsingleton_of_natCast_eq_zero hp h0
-  exact subsingleton_of_zero_eq_one (map_zero _ |>.symm.trans (congrArg
-    (algebraMap (rationalPDPreEnvelope T J) (completedPDEnvelope p J))
-    (Subsingleton.elim 0 1) |>.trans (map_one _)))
+  RingHom.codomain_trivial (algebraMap (rationalPDPreEnvelope T J) (completedPDEnvelope p J))
 
 /-- For `p ≠ 0`, the completed divided power envelope of the empty set in `S ⧸ (p)` is trivial. -/
 theorem subsingleton_quotient_span_natCast {p : ℕ} {S : Type*} [CommRing S] (hp : p ≠ 0) :

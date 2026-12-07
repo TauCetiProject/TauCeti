@@ -31,10 +31,11 @@ at a prime.
   `AdicCompletion.evalₐ_mapₐ`, `AdicCompletion.mapₐ_of`, `AdicCompletion.mapₐ_congr`, the
   functoriality laws `AdicCompletion.mapₐ_id`, `AdicCompletion.mapₐ_comp`, and
   `AdicCompletion.mapₐ_comm`.
-* `AdicCompletion.mapₐ_injective` and `AdicCompletion.mapₐ_bijective`: the map of completions is
-  injective, resp. bijective, when all the maps `S ⧸ I ^ n → S' ⧸ I' ^ n` are. For instance a
-  ring whose quotients by the powers of `I` agree with those of an `I'`-adically complete ring
-  `S'` has completion `S'`.
+* `AdicCompletion.mapₐ_injective`, `AdicCompletion.mapₐ_surjective`, and
+  `AdicCompletion.mapₐ_bijective`: the map of completions is injective, resp. bijective, when all
+  the maps `S ⧸ I ^ n → S' ⧸ I' ^ n` are, and surjective when `f` is surjective with
+  `I' ≤ I.map f`. For instance a ring whose quotients by the powers of `I` agree with those of an
+  `I'`-adically complete ring `S'` has completion `S'`.
 * `AdicCompletion.evalOneₐ_eq_mk_of_evalₐ_one`: passes a representative from `evalₐ I 1` to
   `evalOneₐ I`.
 * `AdicCompletion.mapEquivOfSpanSingleton`: canonical algebra isomorphism
@@ -185,6 +186,49 @@ theorem mapₐ_injective (f : S →ₐ[R] S') (hf : I ≤ I'.comap f)
       ((Ideal.pow_right_mono hf n).trans (Ideal.le_comap_pow _ n)))) :
     Function.Injective (mapₐ f hf) := fun x y hxy ↦
   ext_evalₐ fun n ↦ h n (by simpa using congrArg (evalₐ I' n) hxy)
+
+/-- The map of completions `mapₐ f hf` is surjective when `f` is surjective and
+`I' ≤ I.map f.toRingHom`. -/
+theorem mapₐ_surjective (f : S →ₐ[R] S') (hf : I ≤ I'.comap f) (hsurj : Function.Surjective f)
+    (hI' : I' ≤ I.map f.toRingHom) :
+    Function.Surjective (mapₐ f hf) := by
+  intro y
+  have hstep (n : ℕ) (s : S) (hs : evalₐ I' n y = Ideal.Quotient.mk (I' ^ n) (f s)) :
+      ∃ s' : S, evalₐ I' (n + 1) y = Ideal.Quotient.mk (I' ^ (n + 1)) (f s') ∧
+        s' - s ∈ I ^ n := by
+    obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (evalₐ I' (n + 1) y)
+    have hmod : b - f s ∈ I' ^ n := by
+      have hfac := factor_evalₐ (Nat.le_succ n) y
+      rw [← hb, Ideal.Quotient.factor_mk, hs] at hfac
+      exact Ideal.Quotient.eq.mp hfac
+    have hmem : b - f s ∈ (I ^ n).map f.toRingHom := by
+      rw [Ideal.map_pow]
+      exact Ideal.pow_right_mono hI' n hmod
+    obtain ⟨δ, hδ, hδf⟩ := (Ideal.mem_map_iff_of_surjective f.toRingHom hsurj).mp hmem
+    refine ⟨s + δ, ?_, by simpa using hδ⟩
+    rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom] at hδf
+    rw [← hb, map_add, hδf, add_sub_cancel]
+  let seq : (n : ℕ) → {s : S // evalₐ I' n y = Ideal.Quotient.mk (I' ^ n) (f s)} :=
+    Nat.rec ⟨0, by
+        obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (evalₐ I' 0 y)
+        rw [← hb, Ideal.Quotient.eq]
+        simp⟩ fun n x ↦
+      ⟨(hstep n x.val x.property).choose, (hstep n x.val x.property).choose_spec.1⟩
+  have hstep_mem (n : ℕ) : (seq (n + 1)).val - (seq n).val ∈ I ^ n :=
+    (hstep n (seq n).val (seq n).property).choose_spec.2
+  have hle_mem {m n : ℕ} (hmn : m ≤ n) : (seq n).val - (seq m).val ∈ I ^ m := by
+    induction hmn with
+    | refl => simp
+    | @step k hmk ih =>
+      have hk : (seq (k + 1)).val - (seq k).val ∈ I ^ m :=
+        Ideal.pow_le_pow_right hmk (hstep_mem k)
+      simpa using add_mem hk ih
+  let c : AdicCauchySequence I S := ⟨fun n ↦ (seq n).val, fun {m n} hmn ↦ by
+    rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top]
+    simpa [neg_sub] using neg_mem (hle_mem hmn)⟩
+  refine ⟨mk I S c, ext_evalₐ fun n ↦ ?_⟩
+  rw [evalₐ_mapₐ, evalₐ_mk, (seq n).property]
+  simp [c]
 
 /-- **Completions agree when all the quotients do.** The map of completions is bijective if every
 map `S ⧸ I ^ n → S' ⧸ I' ^ n` induced by `f` is bijective. -/

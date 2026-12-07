@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.AdicCompletion.Exactness
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.RingTheory.DividedPowers.Basic
 public import TauCeti.RingTheory.DividedPowers.RationalPreEnvelope.Envelope
-import Mathlib.RingTheory.AdicCompletion.Functoriality
 
 /-!
 # Comparison of divided power algebras with the rational pre-envelope
@@ -30,9 +28,8 @@ When `D` is generated as a `T`-algebra by the divided powers `γ.dpow n (algebra
   `D →ₐ[T] rationalPDPreEnvelope T J` (`comparisonHom_surjective`).
 * `TauCeti.rationalPDPreEnvelope.quotientKerAlgEquiv`: the `T`-algebra isomorphism
   `D ⧸ RingHom.ker f ≃ₐ[T] rationalPDPreEnvelope T J`.
-* `TauCeti.rationalPDPreEnvelope.adicCompletionMap_surjective_of_adjoin_dpow`: surjectivity of
-  `AdicCompletion.map 𝔞 (comparisonHom …).toLinearMap` for any ideal `𝔞 : Ideal T`.
-* `TauCeti.rationalPDPreEnvelope.completedComparisonHom` and
+* `TauCeti.rationalPDPreEnvelope.completedComparisonHom`,
+  `TauCeti.rationalPDPreEnvelope.completedComparisonHom_of`, and
   `TauCeti.rationalPDPreEnvelope.completedComparisonHom_surjective`: the induced `T`-algebra
   surjection `AdicCompletion (Ideal.span {(p : D)}) D →ₐ[T] completedPDEnvelope p J`.
 
@@ -61,9 +58,10 @@ theorem DividedPowers.algHom_dpow_algebraMap_eq_tmul (γ : DividedPowers I)
   have h := γ.map_dpow_eq_inv_factorial_smul f.toRingHom hx n
   rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, f.commutes,
     Algebra.TensorProduct.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply,
-    Algebra.TensorProduct.tmul_pow, one_pow, Algebra.smul_def] at h
-  simpa [Algebra.TensorProduct.rightAlgebra, RingHom.algebraMap_toAlgebra,
-    Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.tmul_mul_tmul] using h
+    Algebra.TensorProduct.tmul_pow, one_pow, Algebra.smul_def,
+    Algebra.TensorProduct.right_algebraMap_apply, Algebra.TensorProduct.tmul_mul_tmul,
+    one_mul, mul_one] at h
+  exact h
 
 end DividedPowerEval
 
@@ -128,9 +126,11 @@ noncomputable def quotientKerAlgEquiv (γ : DividedPowers I) (f : D →ₐ[T] T 
     (hgen : Algebra.adjoin T
       {d : D | ∃ x ∈ J, ∃ n : ℕ, d = γ.dpow n (algebraMap T D x)} = ⊤) :
     (D ⧸ RingHom.ker f) ≃ₐ[T] rationalPDPreEnvelope T J :=
-  (Ideal.quotientKerEquivRange f).trans
-    (Subalgebra.equivOfEq f.range (rationalPDPreEnvelope T J)
-      (range_eq_of_adjoin_dpow γ f hJ hgen))
+  (Ideal.quotientEquivAlgOfEq T (by
+      ext d
+      simp only [RingHom.mem_ker, Subtype.ext_iff, coe_comparisonHom_apply,
+        ZeroMemClass.coe_zero])).trans
+    (Ideal.quotientKerAlgEquivOfSurjective (comparisonHom_surjective γ f hJ hgen))
 
 @[simp]
 theorem quotientKerAlgEquiv_mk (γ : DividedPowers I) (f : D →ₐ[T] T ⊗[ℤ] ℚ)
@@ -139,19 +139,7 @@ theorem quotientKerAlgEquiv_mk (γ : DividedPowers I) (f : D →ₐ[T] T ⊗[ℤ
       {d : D | ∃ x ∈ J, ∃ n : ℕ, d = γ.dpow n (algebraMap T D x)} = ⊤) (d : D) :
     ((quotientKerAlgEquiv γ f hJ hgen (Ideal.Quotient.mk (RingHom.ker f) d) :
       rationalPDPreEnvelope T J) : T ⊗[ℤ] ℚ) = f d := by
-  rw [quotientKerAlgEquiv, AlgEquiv.trans_apply, Ideal.quotientKerEquivRange, AlgEquiv.trans_apply,
-    Ideal.quotientEquivAlgOfEq_mk]
-  simp
-
-/-- Under the generation hypothesis, the induced map from the `𝔞`-adic completion of `D` to the
-`𝔞`-adic completion of `rationalPDPreEnvelope T J` is surjective for any ideal `𝔞 : Ideal T`. -/
-theorem adicCompletionMap_surjective_of_adjoin_dpow (𝔞 : Ideal T) (γ : DividedPowers I)
-    (f : D →ₐ[T] T ⊗[ℤ] ℚ) (hJ : ∀ x ∈ J, algebraMap T D x ∈ I)
-    (hgen : Algebra.adjoin T
-      {d : D | ∃ x ∈ J, ∃ n : ℕ, d = γ.dpow n (algebraMap T D x)} = ⊤) :
-    Function.Surjective (AdicCompletion.map 𝔞 (M := D) (N := rationalPDPreEnvelope T J)
-      (comparisonHom γ f hJ hgen).toLinearMap) :=
-  AdicCompletion.map_surjective 𝔞 (comparisonHom_surjective γ f hJ hgen)
+  simp [quotientKerAlgEquiv]
 
 /-- The `T`-algebra homomorphism from the `p`-adic completion of `D` to `completedPDEnvelope p J`
 induced by `comparisonHom`. -/
@@ -162,6 +150,17 @@ noncomputable def completedComparisonHom (p : ℕ) (γ : DividedPowers I) (f : D
     AdicCompletion (Ideal.span {(p : D)}) D →ₐ[T] completedPDEnvelope p J :=
   AdicCompletion.mapₐ (comparisonHom γ f hJ hgen) (Ideal.span_le.mpr (by simp))
 
+/-- `completedComparisonHom` extends `comparisonHom` along the canonical completion maps. -/
+@[simp]
+theorem completedComparisonHom_of (p : ℕ) (γ : DividedPowers I) (f : D →ₐ[T] T ⊗[ℤ] ℚ)
+    (hJ : ∀ x ∈ J, algebraMap T D x ∈ I)
+    (hgen : Algebra.adjoin T
+      {d : D | ∃ x ∈ J, ∃ n : ℕ, d = γ.dpow n (algebraMap T D x)} = ⊤) (d : D) :
+    completedComparisonHom p γ f hJ hgen (AdicCompletion.of (Ideal.span {(p : D)}) D d) =
+      AdicCompletion.of (Ideal.span {(p : rationalPDPreEnvelope T J)})
+        (rationalPDPreEnvelope T J) (comparisonHom γ f hJ hgen d) :=
+  AdicCompletion.mapₐ_of _ _ d
+
 /-- Under the generation hypothesis, the induced `T`-algebra homomorphism from the `p`-adic
 completion of `D` to `completedPDEnvelope p J` is surjective. -/
 theorem completedComparisonHom_surjective (p : ℕ) (γ : DividedPowers I) (f : D →ₐ[T] T ⊗[ℤ] ℚ)
@@ -169,37 +168,9 @@ theorem completedComparisonHom_surjective (p : ℕ) (γ : DividedPowers I) (f : 
     (hgen : Algebra.adjoin T
       {d : D | ∃ x ∈ J, ∃ n : ℕ, d = γ.dpow n (algebraMap T D x)} = ⊤) :
     Function.Surjective (completedComparisonHom p γ f hJ hgen) := by
-  let ψ := completedComparisonHom p γ f hJ hgen
-  have : IsAdicComplete (Ideal.span {(p : AdicCompletion (Ideal.span {(p : D)}) D)})
-      (AdicCompletion (Ideal.span {(p : D)}) D) :=
-    (IsAdicComplete.span_natCast_iff p).mp
-      (AdicCompletion.isAdicComplete (Submodule.fg_span_singleton _))
-  have hmap : (Ideal.span {(p : AdicCompletion (Ideal.span {(p : D)}) D)}).map ψ.toRingHom =
-      Ideal.span {(p : completedPDEnvelope p J)} := by
-    rw [Ideal.map_span, Set.image_singleton, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_natCast]
-  have : IsHausdorff
-      ((Ideal.span {(p : AdicCompletion (Ideal.span {(p : D)}) D)}).map ψ.toRingHom)
-      (completedPDEnvelope p J) :=
-    hmap ▸ inferInstance
-  suffices Function.Surjective ψ by exact this
-  refine surjective_of_mk_map_comp_surjective
-    (I := Ideal.span {(p : AdicCompletion (Ideal.span {(p : D)}) D)}) ψ.toRingHom ?_
-  rw [hmap]
-  intro y'
-  obtain ⟨e, rfl⟩ := Ideal.Quotient.mk_surjective y'
-  obtain ⟨a, ha⟩ := Submodule.Quotient.mk_surjective _ (e.val 1)
-  obtain ⟨d, rfl⟩ := comparisonHom_surjective γ f hJ hgen a
-  refine ⟨AdicCompletion.of (Ideal.span {(p : D)}) D d, ?_⟩
-  have hmem : ψ (AdicCompletion.of (Ideal.span {(p : D)}) D d) - e ∈
-      (AdicCompletion.eval (Ideal.span {(p : rationalPDPreEnvelope T J)})
-        (rationalPDPreEnvelope T J) 1).ker := by
-    rw [LinearMap.mem_ker, map_sub]
-    dsimp only [ψ, completedComparisonHom]
-    rw [AdicCompletion.mapₐ_of, AdicCompletion.eval_of, AdicCompletion.eval_apply, ← ha,
-      Submodule.mkQ_apply, sub_self]
-  rw [← AdicCompletion.pow_smul_top_eq_ker_eval (R := rationalPDPreEnvelope T J)
-    (M := rationalPDPreEnvelope T J) (n := 1) (Submodule.fg_span_singleton _),
-    Ideal.mem_span_natCast_pow_smul_top_iff, pow_one] at hmem
-  exact Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton.mpr hmem)
+  unfold completedComparisonHom
+  refine AdicCompletion.mapₐ_surjective (S' := rationalPDPreEnvelope T J)
+    (comparisonHom γ f hJ hgen) _ (comparisonHom_surjective γ f hJ hgen) ?_
+  simp [Ideal.map_span]
 
 end TauCeti.rationalPDPreEnvelope
