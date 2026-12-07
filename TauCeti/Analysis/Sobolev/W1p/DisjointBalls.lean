@@ -116,38 +116,28 @@ theorem W1p.exists_seq_norm_ofTestFunctionₗ_le_and_le_norm_testFunctionLp_sub_
   have hC : C ≠ (∞ : ℝ≥0∞) := ENNReal.add_ne_top.2 ⟨hφfin p,
     ((hφ1.continuous_fderiv one_ne_zero).memLp_of_hasCompactSupport
       (φ.hasCompactSupport.fderiv (𝕜 := ℝ))).eLpNorm_ne_top⟩
-  obtain ⟨κ, hκ⟩ : ∃ κ : ℝ, κ = (C.toReal + 1)⁻¹ := ⟨_, rfl⟩
-  have hκ0 : 0 < κ := hκ ▸ by positivity
   let v (k : ℕ) : 𝓓(Omega, ℝ) := translateTestFunction (hmaps k) φ
-  let u (k : ℕ) : 𝓓(Omega, ℝ) := κ • v k
-  have hu (k : ℕ) : (u k : E → ℝ) = κ • fun y => φ (y - c k) := by
+  have hv (k : ℕ) : (v k : E → ℝ) = fun y => φ (y - c k) := by
     ext y
-    simp [u, v]
-  -- The translated bump `v k` has `W^{1,p}` norm at most `C`.
-  have hv (k : ℕ) : ‖W1p.ofTestFunctionₗ mu Omega p (v k)‖ ≤ C.toReal := by
+    simp [v]
+  refine W1p.exists_seq_norm_ofTestFunctionₗ_le_and_le_norm_testFunctionLp_sub_of_norm_le
+    (v := v) (C := C.toReal) (fun k => ?_) (ENNReal.toReal_pos (fun h => hφ0 ?_) (hφfin q))
+    fun i j hij => ?_
+  · -- The translated bump `v k` has `W^{1,p}` norm at most `C`.
     rw [← toReal_eNorm]
     exact ENNReal.toReal_mono hC (enorm_ofTestFunctionₗ_translateTestFunction_le (hmaps k) φ)
-  refine ⟨u, κ * (eLpNorm (φ : E → ℝ) q mu).toReal,
-    mul_pos hκ0 (ENNReal.toReal_pos (fun h => hφ0 ?_) (hφfin q)), fun j => ?_, fun i j hij => ?_⟩
   · exact (Continuous.ae_eq_iff_eq mu φ.continuous continuous_zero).1
       ((eLpNorm_eq_zero_iff hq).1 h)
-  · -- The `W^{1,p}` norm of `u j` is `κ` times that of `v j`, at most `κ C ≤ 1`.
-    rw [map_smul, norm_smul, Real.norm_of_nonneg hκ0.le]
-    refine (mul_le_mul_of_nonneg_left (hv j) hκ0.le).trans ?_
-    rw [hκ, inv_mul_le_iff₀ (by positivity)]
-    linarith
-  · -- The supports of `u i` and `u j` lie in the disjoint balls `B(cᵢ, r)` and `B(cⱼ, r)`.
-    have hball {k : ℕ} {y : E} (h : u k y ≠ 0) : y ∈ ball (c k) r := by
-      rw [hu, Pi.smul_apply, smul_eq_mul] at h
-      have hy : y - c k ∈ ball (0 : E) r :=
-        φ.tsupport_subset (subset_tsupport _ (right_ne_zero_of_mul h))
+  · -- The supports of `v i` and `v j` lie in the disjoint balls `B(cᵢ, r)` and `B(cⱼ, r)`.
+    have hball {k : ℕ} {y : E} (h : v k y ≠ 0) : y ∈ ball (c k) r := by
+      rw [hv] at h
+      have hy : y - c k ∈ ball (0 : E) r := φ.tsupport_subset (subset_tsupport _ h)
       rwa [mem_ball_zero_iff, ← dist_eq_norm] at hy
-    have hle := toReal_eLpNorm_le_norm_testFunctionLp_sub (mu := mu) (q := q) (phi := u i)
-      (psi := u j) fun y => by
+    have hle := toReal_eLpNorm_le_norm_testFunctionLp_sub (mu := mu) (q := q) (phi := v i)
+      (psi := v j) fun y => by
         by_contra! h
         exact (hdisj hij).ne_of_mem (hball h.1) (hball h.2) rfl
-    rwa [hu, eLpNorm_const_smul, eLpNorm_comp_sub_right, ENNReal.toReal_mul, toReal_eNorm,
-      Real.norm_of_nonneg hκ0.le] at hle
+    rwa [hv, eLpNorm_comp_sub_right] at hle
 
 /-- **No compact inclusion of `W^{1,p}_0` on an open set with infinitely many disjoint balls.**
 If an open set `Ω` contains pairwise disjoint balls `B(cₖ, r)`, `k ∈ ℕ`, of a common radius `r > 0`,
