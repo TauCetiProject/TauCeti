@@ -24,13 +24,15 @@ import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 # Level subgroups of `GL₂(ℤ / N)`
 
 A level of a modular curve is a subgroup `H` of `GL₂(ℤ / N)`: a level-`H` structure on an
-elliptic curve `E` is an `H`-orbit of ordered bases `(P, Q)` of `E[N]`, on which a matrix acts on
-the right by `(P, Q) • !![a, b; c, d] = (a P + c Q, b P + d Q)`. The standard levels are the
-following subgroups, whose preimages in `SL(2, ℤ)` are the congruence subgroups:
+elliptic curve `E` is an `H`-orbit of ordered bases of `E[N]`, written as column frames
+`F = (P, Q)ᵀ`, on which a matrix acts on the right by
+`F · !![a, b; c, d] = (d P - b Q, -c P + a Q)ᵀ`, the adjugate of the matrix applied to `F`
+(Convention 5 of the ModularCurves roadmap). The standard levels are the following subgroups, whose
+preimages in `SL(2, ℤ)` are the congruence subgroups:
 
 * the trivial subgroup, for `Γ(N)` (full level);
-* `TauCeti.GL2Gamma1 (ZMod N) = {a = 1, c = 0}`, the stabiliser of `P`, for `Γ₁(N)`;
-* `TauCeti.GL2Borel (ZMod N) = {c = 0}`, the stabiliser of the line through `P`, for `Γ₀(N)`;
+* `TauCeti.GL2Gamma1 (ZMod N) = {a = 1, c = 0}`, the stabiliser of `Q`, for `Γ₁(N)`;
+* `TauCeti.GL2Borel (ZMod N) = {c = 0}`, the stabiliser of the line through `Q`, for `Γ₀(N)`;
 * `TauCeti.GL2Mirabolic (ZMod N) = {c = 0, d = 1}`, the level `Γ₁^μ(N)`, whose structures are the
   embeddings `μ_N → E[N]`; this convention follows Calegari and Geraghty.
 

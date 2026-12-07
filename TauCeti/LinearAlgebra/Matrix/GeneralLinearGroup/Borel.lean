@@ -422,9 +422,10 @@ end GL2Borel
 
 /-- **`Γ₁` in `GL₂`**: the invertible matrices `!![1, b; 0, d]`, the kernel of the upper-left
 diagonal coordinate of the Borel subgroup. Under the right action
-`(P, Q) • !![a, b; c, d] = (a P + c Q, b P + d Q)` on ordered pairs it is the stabiliser of the
-first vector. Over `ℤ / N` its preimage in `SL(2, ℤ)` is the congruence subgroup `Γ₁(N)`, and it
-is the level of the points of exact order `N`. -/
+`(P, Q)ᵀ · !![a, b; c, d] = (d P - b Q, -c P + a Q)ᵀ` on column frames, Convention 5 of the
+ModularCurves roadmap, it is the stabiliser of the second vector `Q`. Over `ℤ / N` its preimage in
+`SL(2, ℤ)` is the congruence subgroup `Γ₁(N)`, and it is the level of the points of exact order
+`N`. -/
 def GL2Gamma1 : Subgroup (GL (Fin 2) R) :=
   ((MonoidHom.fst Rˣ Rˣ).comp (GL2Borel.diag (R := R))).ker.map (GL2Borel R).subtype
 
