@@ -236,11 +236,12 @@ def hostCMType : CMType (P.hostField s) where
 theorem mem_hostCMType_iff_comp_algebraMap {σ : P.hostField s →+* ℂ} :
     σ ∈ P.hostCMType s ↔
       σ.comp (algebraMap P.baseField (P.hostField s)) = algebraMap P.baseField ℂ := by
-  refine ⟨fun h ↦ ?_, fun h ↦ (P.hostEmbeddingSign_eq_one_iff s σ).mpr
-    ((RingHom.congr_fun h P.baseRoot).trans (((P.hostEmbedding s 1).commutes P.baseRoot).symm.trans
-      ((P.hostEmbeddingSign_eq_one_iff s _).mp (P.hostEmbeddingSign_hostEmbedding s 1))))⟩
-  rw [P.eq_hostEmbedding_of_hostEmbeddingSign_eq_one s σ h]
-  exact RingHom.ext (P.hostEmbedding s _).commutes
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [P.eq_hostEmbedding_of_hostEmbeddingSign_eq_one s σ h]
+    exact RingHom.ext (P.hostEmbedding s _).commutes
+  · have hb := RingHom.congr_fun h P.baseRoot
+    rw [RingHom.comp_apply, IntermediateField.algebraMap_apply] at hb
+    exact (P.hostEmbeddingSign_eq_one_iff s σ).mpr hb
 
 /-- Above each infinite place, the host CM type chooses the embedding of its label. -/
 @[simp] theorem embedding_hostCMType (w : InfinitePlace (P.hostField s)) :
@@ -257,7 +258,7 @@ def hostCMTypeEquiv : P.hostCMType s ≃ (ZMod (P.q₁ s))ˣ :=
   simp [hostCMTypeEquiv]
 
 /-- The member of the host CM type with a given label is the embedding of that label. -/
-@[simp] theorem coe_hostCMTypeEquiv_symm (u : (ZMod (P.q₁ s))ˣ) :
+@[simp] theorem coe_hostCMTypeEquiv_symm_apply (u : (ZMod (P.q₁ s))ˣ) :
     ((P.hostCMTypeEquiv s).symm u).val = P.hostEmbedding s u := by
   simp [hostCMTypeEquiv]
 
