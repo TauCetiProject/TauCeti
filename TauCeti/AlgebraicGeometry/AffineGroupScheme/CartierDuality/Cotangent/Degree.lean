@@ -7,10 +7,10 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Degree
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Torsion
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.CartierDuality.BaseChange
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.CartierDuality.Constant
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.CartierDuality.Cotangent.FinitePresentation
+public import TauCeti.AlgebraicGeometry.AffineGroupScheme.CartierDuality.Cotangent.Torsion
 
 /-!
 # Fargues's degree of a finite locally free group scheme
@@ -37,14 +37,13 @@ with `ω_G ≅ O_C ⧸ p^{1/2}` has degree `1/2`, although `ω_G` has no finite 
 * `AddValuation.groupSchemeDegree_eq_zero_iff`: for `v` vanishing only at units, `deg G = 0`
   exactly when `ω_G = 0`.
 * `AddValuation.groupSchemeDegree_eq_zero_of_formallyUnramified`: étale groups have degree zero.
-* `FiniteLocallyFreeCommAffineGroupSchemeCat.isTorsion_cotangentSpaceFunctor_obj`: over a local
-  ring, the order of `G`, the rank of its coordinate algebra, kills `ω_G`; so `ω_G` is torsion when
-  the order is a non-zero-divisor.
-* `AddValuation.groupSchemeDegree_ne_top`: over a valuation ring, the degree of a group whose order
-  is nonzero in `R` is finite; in particular this holds in characteristic zero
+* `AddValuation.groupSchemeDegree_ne_top`: over a valuation ring, for `v` infinite only at zero,
+  the degree of a group whose order is nonzero in `R` is finite: the order kills `ω_G`
+  (`FiniteLocallyFreeCommAffineGroupSchemeCat.isTorsion_cotangentSpaceFunctor_obj`). In particular,
+  for such `v`, every degree is finite in characteristic zero
   (`AddValuation.groupSchemeDegree_ne_top_of_charZero`).
-* `AddValuation.groupSchemeDegree_baseChange`: the degree is invariant under an extension of valued
-  rings.
+* `AddValuation.groupSchemeDegree_baseChange`: over a Bézout ring `R`, the degree is invariant
+  under an extension of valued rings.
 * `AddValuation.groupSchemeDegree_eq_of_adjoinRootEquiv`,
   `AddValuation.groupSchemeDegree_eq_sum_roots`: for `G = Spec R[T]/(f)` with unit section
   `T = t₀`, `deg G = v(f′(t₀))`. This is the sum of the valuations of `t₀ - y` over the multiset of
@@ -69,20 +68,6 @@ open CategoryTheory Opposite TauCeti TauCeti.FiniteLocallyFreeCommAffineGroupSch
 open scoped Polynomial
 
 open scoped TensorProduct
-
-namespace TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat
-
-/-- Over a local ring, the conormal module of a group scheme whose order is a non-zero-divisor
-of `R` is torsion: the order kills it. -/
-theorem isTorsion_cotangentSpaceFunctor_obj {R : Type*} [CommRing R] [IsLocalRing R]
-    (G : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R))
-    (hG : (Module.finrank R (coordinateHopfAlgebra R G) : R) ∈ nonZeroDivisors R) :
-    Module.IsTorsion R ((cotangentSpaceFunctor R).obj (op G)) := by
-  have : Module.Free R (coordinateHopfAlgebra R G) := Module.free_of_flat_of_isLocalRing
-  intro x
-  exact ⟨⟨_, hG⟩, Bialgebra.finrank_smul_cotangentSpace_eq_zero (A := coordinateHopfAlgebra R G) x⟩
-
-end TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat
 
 namespace AddValuation
 
@@ -167,9 +152,9 @@ section IsBezout
 
 variable [IsBezout R]
 
-/-- **The degree is invariant under extension of valued rings.** For an `R`-algebra `S` with an
-additive valuation `w` nonnegative on `S` and extending `v`, the base change of `G` to `Spec S`
-has the same degree as `G`. -/
+/-- **The degree is invariant under extension of valued rings.** For a Bézout ring `R` and an
+`R`-algebra `S` with an additive valuation `w` nonnegative on `S` and extending `v`, the base
+change of `G` to `Spec S` has the same degree as `G`. -/
 theorem groupSchemeDegree_baseChange (S : Type u) [CommRing S] [Algebra R S]
     (w : AddValuation S Γ) (hw : ∀ x, 0 ≤ w x) (hvw : ∀ a, w (algebraMap R S a) = v a)
     (G : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)) :
