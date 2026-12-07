@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.IsPrimePow
 public import Mathlib.Data.Nat.Factorization.Defs
+public import TauCeti.Logic.ChainConnected
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.NumberTheory.Divisors
 public import Mathlib.RingTheory.Noetherian.Defs
@@ -332,68 +333,26 @@ theorem isHausdorff_of_reflTransGen_cycloAdjacent {m n p : ℕ}
 
 variable (R) in
 /-- A set of orders is connected over `R` when it is nonempty and any two of its elements are
-joined by a finite chain of adjacent orders lying in the set. -/
-def IsCycloAdjConnected (S : Set ℕ) : Prop :=
-  S.Nonempty ∧ ∀ m ∈ S, ∀ n ∈ S,
-    ReflTransGen (fun a b ↦ a ∈ S ∧ b ∈ S ∧ CycloAdjacent R a b) m n
+joined by a finite chain of adjacent orders lying in the set: chain-connectedness
+(`Relation.IsChainConnectedOn`) for `TauCeti.CycloAdjacent R`. -/
+abbrev IsCycloAdjConnected (S : Set ℕ) : Prop :=
+  Relation.IsChainConnectedOn (CycloAdjacent R) S
 
-theorem isCycloAdjConnected_iff {S : Set ℕ} :
-    IsCycloAdjConnected R S ↔ S.Nonempty ∧ ∀ m ∈ S, ∀ n ∈ S,
-      ReflTransGen (fun a b ↦ a ∈ S ∧ b ∈ S ∧ CycloAdjacent R a b) m n :=
-  Iff.rfl
+instance : Std.Refl (CycloAdjacent R) :=
+  ⟨cycloAdjacent_refl⟩
 
-theorem IsCycloAdjConnected.nonempty {S : Set ℕ} (h : IsCycloAdjConnected R S) : S.Nonempty :=
-  h.1
+instance : Std.Symm (CycloAdjacent R) :=
+  ⟨fun _ _ ↦ CycloAdjacent.symm⟩
 
 theorem IsCycloAdjConnected.reflTransGen {S : Set ℕ} (h : IsCycloAdjConnected R S) {m n : ℕ}
     (hm : m ∈ S) (hn : n ∈ S) :
     ReflTransGen (fun a b ↦ a ∈ S ∧ b ∈ S ∧ CycloAdjacent R a b) m n :=
-  h.2 m hm n hn
-
-/-- A set of orders is connected exactly when it contains an order joined to every element of
-the set by a chain of adjacent orders inside the set. -/
-theorem isCycloAdjConnected_iff_exists {S : Set ℕ} :
-    IsCycloAdjConnected R S ↔ ∃ n₀ ∈ S, ∀ n ∈ S,
-      ReflTransGen (fun a b ↦ a ∈ S ∧ b ∈ S ∧ CycloAdjacent R a b) n₀ n := by
-  refine ⟨fun ⟨⟨n₀, hn₀⟩, h⟩ ↦ ⟨n₀, hn₀, fun n hn ↦ h n₀ hn₀ n hn⟩, ?_⟩
-  rintro ⟨n₀, hn₀, h⟩
-  -- Adjacency inside `S` is symmetric, hence so are chains of it (`ReflTransGen.stdSymm`).
-  have : Std.Symm (fun a b ↦ a ∈ S ∧ b ∈ S ∧ CycloAdjacent R a b) :=
-    ⟨fun _ _ h ↦ ⟨h.2.1, h.1, h.2.2.symm⟩⟩
-  exact ⟨⟨n₀, hn₀⟩, fun m hm n hn ↦ (symm (h m hm)).trans (h n hn)⟩
-
-@[simp]
-theorem not_isCycloAdjConnected_empty : ¬IsCycloAdjConnected R ∅ :=
-  fun h ↦ Set.not_nonempty_empty h.nonempty
-
-@[simp]
-theorem isCycloAdjConnected_singleton (n : ℕ) : IsCycloAdjConnected R {n} :=
-  isCycloAdjConnected_iff_exists.2 ⟨n, rfl, fun _ hm ↦ Set.mem_singleton_iff.1 hm ▸ .refl⟩
+  Relation.IsChainConnectedOn.reflTransGen h hm hn
 
 /-- A two-element set of orders is connected exactly when its two orders are adjacent. -/
-@[simp]
 theorem isCycloAdjConnected_pair_iff {m n : ℕ} :
-    IsCycloAdjConnected R {m, n} ↔ CycloAdjacent R m n := by
-  refine ⟨fun h ↦ ?_, fun had ↦ isCycloAdjConnected_iff_exists.2
-    ⟨m, .inl rfl, fun k hk ↦ ?_⟩⟩
-  · -- Every step of a chain inside `{m, n}` from `m` either stays put or joins `m` and `n`.
-    suffices ∀ k, ReflTransGen (fun a b ↦ a ∈ ({m, n} : Set ℕ) ∧ b ∈ ({m, n} : Set ℕ) ∧
-        CycloAdjacent R a b) m k → k = m ∨ CycloAdjacent R m k from
-      (this n (h.reflTransGen (.inl rfl) (.inr rfl))).elim (fun hnm ↦ hnm ▸ cycloAdjacent_refl n)
-        id
-    intro k hk
-    induction hk with
-    | refl => exact .inl rfl
-    | @tail b c _ hbc ih =>
-      obtain ⟨hb, hc, hbc⟩ := hbc
-      rcases hc with rfl | rfl
-      · exact .inl rfl
-      · rcases hb with rfl | rfl
-        · exact .inr hbc
-        · exact ih
-  · rcases hk with rfl | rfl
-    · exact .refl
-    · exact .single ⟨.inl rfl, .inr rfl, had⟩
+    IsCycloAdjConnected R {m, n} ↔ CycloAdjacent R m n :=
+  Relation.isChainConnectedOn_pair_iff
 
 /-- The positive divisors of `n ≠ 0` are connected over `R` exactly when `R` is `p`-adically
 separated for every prime `p` dividing `n`. -/
@@ -410,7 +369,7 @@ theorem isCycloAdjConnected_divisors_iff {n : ℕ} (hn : n ≠ 0) :
     exact (Nat.Prime.factorization_pos_of_dvd (Nat.prime_of_mem_primeFactors hp) hn
       (Nat.dvd_of_mem_primeFactors hp)).ne
   · intro h
-    refine isCycloAdjConnected_iff_exists.2 ⟨1, by simp [hn], fun d hd ↦ ?_⟩
+    refine Relation.isChainConnectedOn_iff_exists.2 ⟨1, by simp [hn], fun d hd ↦ ?_⟩
     -- Build `d` from `1` one prime factor at a time, staying among the divisors of `n`.
     induction d using induction_on_primes with
     | zero => simp at hd

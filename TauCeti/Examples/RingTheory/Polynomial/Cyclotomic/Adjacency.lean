@@ -92,9 +92,9 @@ example : ¬CycloAdjacent ℚ 1 2 := by
 
 /-! ### Connected sets of orders -/
 
-example : ¬IsCycloAdjConnected ℤ ∅ := not_isCycloAdjConnected_empty
+example : ¬IsCycloAdjConnected ℤ ∅ := Relation.not_isChainConnectedOn_empty
 
-example : IsCycloAdjConnected ℤ {6} := isCycloAdjConnected_singleton 6
+example : IsCycloAdjConnected ℤ {6} := Relation.isChainConnectedOn_singleton 6
 
 example : IsCycloAdjConnected ℤ {1, 2} :=
   isCycloAdjConnected_pair_iff.2 <|

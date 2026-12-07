@@ -32,9 +32,9 @@ Adjacent elements have a difference at which `R` is separated, since then
 roots has an order `d > 1` that is not a prime power, then `1 - ζ' / ζ` is a unit, and if
 `d = p ^ e` then `p` is a multiple of `1 - ζ' / ζ`.
 
-A set of roots is connected when it is nonempty and any two of its members are joined by a chain
-of adjacent roots inside it (`Relation.IsChainConnectedOn (TauCeti.RootAdjacent R) Z`). The
-primitive `n`-th roots of unity in a domain containing one are connected when the domain is
+A set of roots is connected when it is nonempty and any two of its members are joined by a chain of
+adjacent roots inside it (`Relation.IsChainConnectedOn (TauCeti.RootAdjacent R) Z`). For `n ≠ 0`,
+the primitive `n`-th roots of unity in a domain containing one are connected when the domain is
 separated at every odd prime dividing `n`, and at `2` when `4 ∣ n`: one changes the prime-power
 parts of the exponent of a primitive root one at a time. A factor `2` of `n` to the first power
 needs no hypothesis, since changing the `2`-part of an exponent prime to `n` then changes nothing.
@@ -51,7 +51,8 @@ needs no hypothesis, since changing the `2`-part of an exponent prime to `n` the
   exactly when the domain is separated at their difference.
 * `TauCeti.rootAdjacent_iff_eq`: over a `ℚ`-algebra adjacency is equality.
 * `TauCeti.isChainConnectedOn_setOf_isPrimitiveRoot`: the primitive `n`-th roots of unity in a
-  domain separated at every odd prime dividing `n`, and at `2` when `4 ∣ n`, are connected.
+  domain containing one, with `n ≠ 0`, separated at every odd prime dividing `n` and at `2` when
+  `4 ∣ n`, are connected.
 
 ## References
 
