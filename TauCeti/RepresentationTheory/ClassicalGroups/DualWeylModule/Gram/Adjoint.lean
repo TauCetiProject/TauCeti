@@ -30,9 +30,9 @@ Hermitian Gram form `star v ⬝ᵥ (G *ᵥ w)`.
 * `TauCeti.DualWeylModule.star_dotProduct_gramMatrix_mulVec_schurMatrix_conjTranspose` and
   `TauCeti.DualWeylModule.star_dotProduct_prodGramMatrix_mulVec_schurMatrix_conjTranspose`:
   single- and multi-place Hermitian adjointness `⟨S(g)ξ, η⟩_G = ⟨ξ, S(gᴴ)η⟩_G`.
-* `TauCeti.DualWeylModule.conjTranspose_schurMatrix_mul_gramMatrix_mul` and
-  `TauCeti.DualWeylModule.conjTranspose_submatrix_schurMatrix_mul_gramMatrix_mul`: Hermitian
-  adjointness of rectangular Schur matrices for `gramMatrix`, without and with `d` full columns.
+* `TauCeti.DualWeylModule.conjTranspose_submatrix_schurMatrix_mul_gramMatrix_mul`: Hermitian
+  adjointness of rectangular Schur matrices for `gramMatrix` with `d` full columns (without them it
+  is `TauCeti.DualWeylModule.conjTranspose_schurMatrix_mul_gramMatrix_mul_schurMatrix`).
 * `TauCeti.DualWeylModule.conjTranspose_kroneckerPi_submatrix_schurMatrix_mul_prodGramMatrix_mul`:
   multi-place Hermitian adjointness for `prodGramMatrix`.
 * `TauCeti.DualWeylModule.conjTranspose_schurMatrix_mul_gramMatrix_mul_of_mem_unitaryGroup` and
@@ -70,21 +70,11 @@ section SinglePlace
 
 variable {R : Type*} [CommRing R] [StarRing R] {N N' : ℕ} {μ : YoungDiagram}
 
-/-- **Hermitian adjoint formula for Schur matrices:** for rectangular matrices
-`w : Matrix (Fin N') (Fin N₁) R` and `z : Matrix (Fin N') (Fin N₂) R` over any commutative star
-ring `R`, `S_μ(w)ᴴ * G' * S_μ(z) = G₁ * S_μ(wᴴ * z)`. -/
-theorem conjTranspose_schurMatrix_mul_gramMatrix_mul {N₁ N₂ : ℕ}
-    (w : Matrix (Fin N') (Fin N₁) R) (z : Matrix (Fin N') (Fin N₂) R) :
-    (schurMatrix μ w)ᴴ * gramMatrix R N' μ * schurMatrix μ z =
-      gramMatrix R N₁ μ * schurMatrix μ (wᴴ * z) := by
-  rw [conjTranspose_schurMatrix, ← Matrix.conjTranspose_transpose w,
-    ← gramMatrix_mul_schurMatrix (g := wᴴ), Matrix.mul_assoc, ← schurMatrix_mul]
-
 /-- **Single-place matrix contravariance of `gramMatrix`:** `S_μ(g)ᴴ * G = G * S_μ(gᴴ)`. -/
 theorem conjTranspose_schurMatrix_mul_gramMatrix (g : Matrix (Fin N) (Fin N) R) :
     (schurMatrix μ g)ᴴ * gramMatrix R N μ = gramMatrix R N μ * schurMatrix μ gᴴ := by
   classical
-  have h := conjTranspose_schurMatrix_mul_gramMatrix_mul (R := R) (μ := μ) g
+  have h := conjTranspose_schurMatrix_mul_gramMatrix_mul_schurMatrix (R := R) (μ := μ) g
     (1 : Matrix (Fin N) (Fin N) R)
   simpa only [schurMatrix_one, Matrix.mul_one] using h
 
@@ -116,8 +106,8 @@ theorem conjTranspose_submatrix_schurMatrix_mul_gramMatrix_mul
       ← Matrix.submatrix_mul_equiv (e₂ := Equiv.refl _),
       ← Matrix.submatrix_mul_equiv (e₂ := Equiv.refl _)]
     simp [Matrix.mul_assoc]
-  rw [hsub, conjTranspose_schurMatrix_mul_gramMatrix_mul, gramMatrix_eq_submatrix hμ hν h,
-    schurMatrix_eq_det_pow_smul_submatrix hμ hν h, Matrix.mul_smul,
+  rw [hsub, conjTranspose_schurMatrix_mul_gramMatrix_mul_schurMatrix,
+    gramMatrix_eq_submatrix hμ hν h, schurMatrix_eq_det_pow_smul_submatrix hμ hν h, Matrix.mul_smul,
     Matrix.submatrix_mul_equiv _ _ _ e]
   simp only [Matrix.submatrix_smul, Pi.smul_apply, Matrix.submatrix_submatrix, e,
     Equiv.self_comp_symm, Matrix.submatrix_id_id]
@@ -128,7 +118,7 @@ theorem conjTranspose_schurMatrix_mul_gramMatrix_mul_of_mem_unitaryGroup
     {u : Matrix (Fin N) (Fin N) R} (hu : u ∈ unitaryGroup (Fin N) R) :
     (schurMatrix μ u)ᴴ * gramMatrix R N μ * schurMatrix μ u = gramMatrix R N μ := by
   classical
-  rw [conjTranspose_schurMatrix_mul_gramMatrix_mul, ← Matrix.star_eq_conjTranspose,
+  rw [conjTranspose_schurMatrix_mul_gramMatrix_mul_schurMatrix, ← Matrix.star_eq_conjTranspose,
     (Matrix.mem_unitaryGroup_iff').mp hu, schurMatrix_one, Matrix.mul_one]
 
 /-- **Unitary invariance of `gramMatrix` under `schurRep`:** for every integer twist `e` and every

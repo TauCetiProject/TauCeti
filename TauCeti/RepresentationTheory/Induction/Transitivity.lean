@@ -455,7 +455,7 @@ lemma Rep.coindFunctorCompIso_hom_app_hom_apply_coe_apply (φ : G →* H) (ψ : 
       Rep.coindFunctor.{max u v w x} k ψ).obj A).ρ κ F)
   rw [hcomm] at h1
   simp only [Functor.comp_obj, Rep.coindFunctor_obj, Rep.of_ρ] at h1
-  rw [Representation.coind_apply_coe_apply, Representation.coind_apply_coe_apply] at h1
+  rw [Representation.coe_coind_apply, Representation.coe_coind_apply] at h1
   simpa using h1
 
 /-- **Coinduction in stages on functions, backwards**: the inverse of the coinduction-in-stages
@@ -477,7 +477,7 @@ lemma Rep.coindFunctorCompIso_inv_app_hom_apply_coe_apply_coe_apply (φ : G →*
   simp only [Rep.coindFunctor_obj, Rep.of_ρ] at hmem
   have hx : f.val (ψ h * κ) = ((((Rep.coindFunctorCompIso φ ψ).inv.app A).hom f).val κ).val (1 * h)
       := by
-    rw [← hhom (ψ h * κ), hmem, Representation.coind_apply_coe_apply]
+    rw [← hhom (ψ h * κ), hmem, Representation.coe_coind_apply]
   rw [hx, one_mul]
 
 end Coinduction
