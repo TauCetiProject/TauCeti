@@ -62,9 +62,11 @@ of cubical degree `q + 1` exactly when each weight projection is the boundary of
 of cubical degree `q + 1` (`TauCeti.PlumbingGraph.exists_latticeDifferential_eq_iff`). These two
 statements are the content of an identification of the lattice homology in cubical degree `q`,
 over `𝔽₂`, with the direct sum over `n` of the cubical homology groups `H_q(S_n; 𝔽₂)`, with `U`
-acting through the maps induced by the inclusions; the isomorphism of homology objects is not
-packaged here. This is the form in which homotopy equivalences of sublevel sets compatible with
-the inclusions, such as those of Némethi's proof of blow-up invariance, act on lattice homology.
+acting through the maps induced by the inclusions; that isomorphism of `𝔽₂[U]`-modules is
+`TauCeti.PlumbingGraph.latticeChainHomologyEquiv`, in
+`TauCeti.LowDimTopology.Plumbing.Filtration.SublevelHomology`. This is the form in which homotopy
+equivalences of sublevel sets compatible with the inclusions, such as those of Némethi's proof of
+blow-up invariance, act on lattice homology.
 
 ## Main definitions
 
