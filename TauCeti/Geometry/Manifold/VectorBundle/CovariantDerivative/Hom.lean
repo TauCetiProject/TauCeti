@@ -226,6 +226,27 @@ theorem hom_eq_of_apply {A : Π x : M, V x →L[𝕜] W x} {x : M}
     simp [hom_eq_zero_of_not_mdifferentiableAt covV covV hP,
       hom_eq_zero_of_not_mdifferentiableAt covV covV hQ]
 
+/-- The second covariant derivative of the complementary endomorphism field `1 - P` is
+`-∇∇P`, for any connection `covT` on the tangent bundle. -/
+@[simp] theorem hom_hom_one_sub [FiniteDimensional 𝕜 E]
+    [ContMDiffVectorBundle 1 E (TangentSpace I : M → Type _) I]
+    (covT : CovariantDerivative I E (TangentSpace I : M → Type _))
+    (P : Π x : M, V x →L[𝕜] V x) (x : M) :
+    covT.hom (covV.hom covV) (covV.hom covV (1 - P)) x =
+      -covT.hom (covV.hom covV) (covV.hom covV P) x := by
+  have hA : covV.hom covV (1 - P) = -covV.hom covV P :=
+    funext fun y ↦ by rw [hom_one_sub, Pi.neg_apply]
+  rw [hA]
+  by_cases hP : MDiffAt (fun y ↦ TotalSpace.mk' (E →L[𝕜] F →L[𝕜] F)
+      (E := fun z ↦ TangentSpace I z →L[𝕜] V z →L[𝕜] V z) y (covV.hom covV P y)) x
+  · exact (covT.hom (covV.hom covV)).isCovariantDerivativeOnUniv.neg hP
+  · have hQ : ¬ MDiffAt (fun y ↦ TotalSpace.mk' (E →L[𝕜] F →L[𝕜] F)
+        (E := fun z ↦ TangentSpace I z →L[𝕜] V z →L[𝕜] V z) y ((-covV.hom covV P) y)) x :=
+      fun hQ ↦ hP (by simpa using mdifferentiableAt_neg_section hQ)
+    rw [hom_eq_zero_of_not_mdifferentiableAt covT (covV.hom covV) hP,
+      hom_eq_zero_of_not_mdifferentiableAt covT (covV.hom covV) hQ]
+    ext; simp
+
 section Difference
 
 variable [FiniteDimensional 𝕜 G] [ContMDiffVectorBundle 1 G W I]
