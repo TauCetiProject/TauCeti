@@ -205,27 +205,12 @@ theorem isFiberwiseFullyFaithful_iff_forall_fst (f : Hom X Y) :
         (f.app (.mk (op T))).toFunctor).Faithful := (hπ x).2
     exact CategoricalPullback.map_injective_of_faithful_π₁ (hy x) hg
 
-/-- A fiberwise fully faithful morphism of stacks in groupoids is injective on point sets: if the
-images of two field-valued objects become isomorphic over a common field extension `L`, then so
-do the objects themselves (Stacks, Lemma 100.8.5). -/
+/-- A fiberwise fully faithful morphism of stacks in groupoids is injective on point sets
+(Stacks, Lemma 100.8.5). -/
 theorem IsFiberwiseFullyFaithful.pointSetMap_injective {f : Hom X Y}
     (hf : f.IsFiberwiseFullyFaithful) :
-    Function.Injective (SchPseudofunctor.pointSetMap f) := by
-  intro p q hpq
-  induction p using SchPseudofunctor.pointSetInductionOn with | _ x =>
-  induction q using SchPseudofunctor.pointSetInductionOn with | _ y =>
-  rw [SchPseudofunctor.pointSetMap_toPoint, SchPseudofunctor.pointSetMap_toPoint,
-    SchPseudofunctor.FieldValuedObject.toPoint_eq_iff] at hpq
-  obtain ⟨L, _, i, j, ⟨e⟩⟩ := SchPseudofunctor.FieldValuedObject.related_iff.1 hpq
-  have := (hf (Spec (CommRingCat.of L))).1
-  have := (hf (Spec (CommRingCat.of L))).2
-  -- Pulling back commutes with `f` up to isomorphism, so `e` compares the images of the two
-  -- pulled-back objects, and the fully faithful component of `f` over `Spec L` lifts it.
-  refine SchPseudofunctor.FieldValuedObject.toPoint_eq_iff.2 <|
-    SchPseudofunctor.FieldValuedObject.related_iff.2 ⟨L, inferInstance, i, j,
-      ⟨(f.app (.mk (op (Spec (CommRingCat.of L))))).toFunctor.preimageIso ?_⟩⟩
-  exact f.naturalityObjIso (Spec.map (CommRingCat.ofHom i)).op.toLoc x.obj ≪≫ e ≪≫
-    (f.naturalityObjIso (Spec.map (CommRingCat.ofHom j)).op.toLoc y.obj).symm
+    Function.Injective (SchPseudofunctor.pointSetMap f) :=
+  SchPseudofunctor.pointSetMap_injective f fun _ _ ↦ hf _
 
 end Hom
 
