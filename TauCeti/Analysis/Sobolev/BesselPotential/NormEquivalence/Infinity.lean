@@ -16,6 +16,7 @@ import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
 import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 import TauCeti.MeasureTheory.Function.Sign
 
 /-!
@@ -86,39 +87,6 @@ private abbrev indicatorIcc₂ : Lp ℂ 2 (volume : Measure ℝ) :=
 /-- The indicator of `[0, 1]` as an element of `L^∞(ℝ, ℂ)`. -/
 private abbrev indicatorIccTop : Lp ℂ ∞ (volume : Measure ℝ) :=
   indicatorConstLp ∞ (s := Icc (0 : ℝ) 1) measurableSet_Icc measure_Icc_lt_top.ne 1
-
-/-- Near `1` from the right, `log (x / (x - 1))` exceeds `π (C + 1)`: for
-`1 < x < 1 + exp (-π (C + 1))`, `exp (π (C + 1)) < (x - 1)⁻¹ ≤ x / (x - 1)`. -/
-private theorem lt_log_div_sub_one {C x : ℝ} (hx : x ∈ Ioo 1 (1 + Real.exp (-(π * (C + 1))))) :
-    π * (C + 1) < Real.log (x / (x - 1)) := by
-  have hx₁ : 0 < x - 1 := sub_pos.2 hx.1
-  rw [Real.lt_log_iff_exp_lt (div_pos (by linarith [hx.1]) hx₁)]
-  calc Real.exp (π * (C + 1)) = (Real.exp (-(π * (C + 1))))⁻¹ := by rw [Real.exp_neg, inv_inv]
-    _ < (x - 1)⁻¹ := inv_strictAnti₀ hx₁ (by linarith [hx.2])
-    _ ≤ x / (x - 1) := by
-      rw [inv_eq_one_div]
-      exact div_le_div_of_nonneg_right (by linarith [hx.1]) hx₁.le
-
-/-- The Hilbert transform `H 1_{[0, 1]} (x) = π⁻¹ log |x / (x - 1)|` is not essentially bounded:
-it tends to infinity as `x → 1⁺`. -/
-private theorem not_ae_norm_rieszTransform_indicatorIcc₂_le (C : ℝ) :
-    ¬ ∀ᵐ x ∂volume, ‖rieszTransform ℂ (1 : ℝ) indicatorIcc₂ x‖ ≤ C := by
-  intro h
-  set δ := Real.exp (-(π * (C + 1)))
-  have hδ : 0 < δ := Real.exp_pos _
-  have : (ae (volume.restrict (Ioo (1 : ℝ) (1 + δ)))).NeBot :=
-    ae_restrict_neBot.2 (by simp [hδ])
-  obtain ⟨x, hxS, hxC, hxH⟩ :=
-    ((ae_restrict_mem (measurableSet_Ioo (a := (1 : ℝ)) (b := 1 + δ))).and (ae_restrict_of_ae
-      (h.and (ae_rieszTransform_indicatorConstLp_eq_log_smul (1 : ℝ) zero_le_one (1 : ℂ))))).exists
-  rw [hxH fun hx ↦ hxS.1.not_ge hx.2, sub_zero] at hxC
-  have hlog := lt_log_div_sub_one hxS
-  have hC : C + 1 < ‖(1 / π * Real.log (x / (x - 1))) • (1 : ℂ)‖ := by
-    rw [norm_smul, norm_one, mul_one, Real.norm_eq_abs]
-    refine lt_of_lt_of_le ?_ (le_abs_self _)
-    rw [one_div, inv_mul_eq_div, lt_div_iff₀ Real.pi_pos, mul_comm]
-    exact hlog
-  linarith
 
 /-! ### The symbols -/
 
@@ -222,18 +190,20 @@ private theorem not_ae_norm_fourierMultiplierCLM_besselDerivSymbol_le (C : ℝ) 
   have hS : MemLp S ∞ volume := memLp_top_fourierMultiplierCLM_symbolDifference _
   have hTS := fourierMultiplierCLM_besselDerivSymbol_eq indicatorIcc₂
   -- Hence `H 1_{[0, 1]} = -i (T 1_{[0, 1]} - S)` is essentially bounded, which it is not.
-  refine not_ae_norm_rieszTransform_indicatorIcc₂_le (C + ‖hS.toLp S‖) ?_
-  filter_upwards [hT, Lp.ae_norm_le_norm_top (hS.toLp S), hS.coeFn_toLp,
-    Lp.coeFn_add (Complex.I • rieszTransform ℂ (1 : ℝ) indicatorIcc₂) S,
-    Lp.coeFn_smul Complex.I (rieszTransform ℂ (1 : ℝ) indicatorIcc₂)] with x h₁ h₂ h₃ h₄ h₅
-  rw [← hTS, Pi.add_apply, h₅, Pi.smul_apply] at h₄
-  rw [h₃] at h₂
-  have hH : rieszTransform ℂ (1 : ℝ) indicatorIcc₂ x = -Complex.I •
-      (Lp.fourierMultiplierCLM ℂ (memLp_besselDerivSymbol.toLp _) indicatorIcc₂ x - S x) := by
-    rw [h₄]
-    simp [← mul_assoc]
-  rw [hH, norm_smul, norm_neg, Complex.norm_I, one_mul]
-  exact (norm_sub_le _ _).trans (add_le_add h₁ h₂)
+  have hH : ∀ᵐ x ∂volume, ‖rieszTransform ℂ (1 : ℝ) indicatorIcc₂ x‖ ≤ C + ‖hS.toLp S‖ := by
+    filter_upwards [hT, Lp.ae_norm_le_norm_top (hS.toLp S), hS.coeFn_toLp,
+      Lp.coeFn_add (Complex.I • rieszTransform ℂ (1 : ℝ) indicatorIcc₂) S,
+      Lp.coeFn_smul Complex.I (rieszTransform ℂ (1 : ℝ) indicatorIcc₂)] with x h₁ h₂ h₃ h₄ h₅
+    rw [← hTS, Pi.add_apply, h₅, Pi.smul_apply] at h₄
+    rw [h₃] at h₂
+    have hH : rieszTransform ℂ (1 : ℝ) indicatorIcc₂ x = -Complex.I •
+        (Lp.fourierMultiplierCLM ℂ (memLp_besselDerivSymbol.toLp _) indicatorIcc₂ x - S x) := by
+      rw [h₄]
+      simp [← mul_assoc]
+    rw [hH, norm_smul, norm_neg, Complex.norm_I, one_mul]
+    exact (norm_sub_le _ _).trans (add_le_add h₁ h₂)
+  exact ((memLp_top_of_bound (Lp.aestronglyMeasurable _) _ hH).eLpNorm_lt_top).ne
+    (eLpNorm_top_rieszTransform_indicatorConstLp_eq_top one_ne_zero zero_lt_one one_ne_zero)
 
 /-! ### The witness `J^{-1} 1_{[0, 1]}` -/
 
@@ -470,38 +440,41 @@ private theorem ofRealCLM_compLp_trapezoidDeriv₂ :
   rw [← ContinuousLinearMap.compLpₗ_apply, map_sub]
   simp
 
+open Filter Topology in
 /-- The Hilbert transform of `1_{[0, 1]} - 1_{[2, 3]}` is not essentially bounded: for
-`1 < x < 2` it is `π⁻¹ (log (x / (x - 1)) - log ((x - 2) / (x - 3)))`, where the second logarithm
-is nonpositive and the first tends to infinity as `x → 1⁺`. -/
-private theorem not_ae_norm_rieszTransform_trapezoidDeriv₂_le (C : ℝ) :
-    ¬ ∀ᵐ x ∂volume,
-      ‖rieszTransform ℂ (1 : ℝ) (Complex.ofRealCLM.compLp trapezoidDeriv₂) x‖ ≤ C := by
+`1 < x < 2` it is `π⁻¹ (log (x / (x - 1)) - log ((x - 2) / (x - 3)))`, where the first logarithm
+tends to infinity and the second to `log (1 / 2)` as `x → 1⁺`. -/
+private theorem not_memLp_top_rieszTransform_trapezoidDeriv₂ :
+    ¬ MemLp (rieszTransform ℂ (1 : ℝ) (Complex.ofRealCLM.compLp trapezoidDeriv₂)) ∞ volume := by
+  rw [ofRealCLM_compLp_trapezoidDeriv₂, map_sub]
+  have hratio : Tendsto (fun x : ℝ ↦ (x - 0) / (x - 1)) (𝓝[Ioo 1 2] 1) atTop := by
+    simp_rw [div_eq_mul_inv]
+    refine Tendsto.pos_mul_atTop (by norm_num : (0 : ℝ) < 1 - 0)
+      (tendsto_nhdsWithin_of_tendsto_nhds ((continuous_sub_right 0).tendsto 1))
+      (tendsto_inv_nhdsGT_zero.comp (tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩))
+    · simpa using tendsto_nhdsWithin_of_tendsto_nhds ((continuous_sub_right (1 : ℝ)).tendsto 1)
+    · exact eventually_nhdsWithin_of_forall fun x hx ↦ sub_pos.2 hx.1
+  have hlog₂ : Tendsto (fun x : ℝ ↦ Real.log ((x - 2) / (x - 3))) (𝓝[Ioo 1 2] 1)
+      (𝓝 (Real.log ((1 - 2) / (1 - 3)))) :=
+    tendsto_nhdsWithin_of_tendsto_nhds (((continuous_sub_right 2).continuousAt.div
+      (continuous_sub_right 3).continuousAt (by norm_num)).log (by norm_num)).tendsto
+  have hnorm : Tendsto (fun x : ℝ ↦ ‖(1 / π * Real.log ((x - 0) / (x - 1))) • (1 : ℂ) -
+      (1 / π * Real.log ((x - 2) / (x - 3))) • (1 : ℂ)‖) (𝓝[Ioo 1 2] 1) atTop := by
+    simp only [← sub_smul, norm_smul, norm_one, mul_one, Real.norm_eq_abs, ← mul_sub,
+      sub_eq_add_neg (Real.log _)]
+    exact tendsto_abs_atTop_atTop.comp (((Real.tendsto_log_atTop.comp hratio).atTop_add
+      hlog₂.neg).const_mul_atTop (by positivity))
   intro h
-  set δ := min 1 (Real.exp (-(π * (C + 1))))
-  have hδ : 0 < δ := lt_min one_pos (Real.exp_pos _)
-  have : (ae (volume.restrict (Ioo (1 : ℝ) (1 + δ)))).NeBot :=
-    ae_restrict_neBot.2 (by simp [hδ])
-  rw [ofRealCLM_compLp_trapezoidDeriv₂, map_sub] at h
-  obtain ⟨x, hxS, hxC, hx₁, hx₂, hxsub⟩ :=
-    ((ae_restrict_mem (measurableSet_Ioo (a := (1 : ℝ)) (b := 1 + δ))).and (ae_restrict_of_ae
-      (h.and ((ae_rieszTransform_indicatorConstLp_eq_log_smul (1 : ℝ) zero_le_one (1 : ℂ)).and
+  refine not_memLp_top_of_tendsto_norm_nhdsWithin_atTop isOpen_Ioo
+    (by rw [closure_Ioo (by norm_num)]; norm_num) hnorm <|
+      (h.mono_measure Measure.restrict_le_self).ae_eq ?_
+  filter_upwards [ae_restrict_of_ae
+      ((ae_rieszTransform_indicatorConstLp_eq_log_smul (1 : ℝ) zero_le_one (1 : ℂ)).and
         ((ae_rieszTransform_indicatorConstLp_eq_log_smul (1 : ℝ) (by norm_num : (2 : ℝ) ≤ 3)
           (1 : ℂ)).and (Lp.coeFn_sub (rieszTransform ℂ (1 : ℝ) indicatorIcc₂)
-            (rieszTransform ℂ (1 : ℝ) indicatorIcc₂₃))))))).exists
-  have hx2 : x < 2 := by linarith [hxS.2, min_le_left 1 (Real.exp (-(π * (C + 1))))]
-  rw [hxsub, Pi.sub_apply, hx₁ fun hx ↦ hxS.1.not_ge hx.2, hx₂ fun hx ↦ hx2.not_ge hx.1,
-    sub_zero, ← sub_smul, norm_smul, norm_one, mul_one, Real.norm_eq_abs] at hxC
-  have hlog := lt_log_div_sub_one (C := C)
-    ⟨hxS.1, by linarith [hxS.2, min_le_right 1 (Real.exp (-(π * (C + 1))))]⟩
-  -- The second logarithm is nonpositive, since `0 ≤ (x - 2) / (x - 3) ≤ 1`.
-  have hlog₂ : Real.log ((x - 2) / (x - 3)) ≤ 0 :=
-    Real.log_nonpos (div_nonneg_of_nonpos (by linarith) (by linarith))
-      ((div_le_one_of_neg (by linarith)).2 (by linarith))
-  have hC : C + 1 < |1 / π * Real.log (x / (x - 1)) - 1 / π * Real.log ((x - 2) / (x - 3))| := by
-    refine lt_of_lt_of_le ?_ (le_abs_self _)
-    rw [← mul_sub, one_div, inv_mul_eq_div, lt_div_iff₀ Real.pi_pos, mul_comm]
-    linarith
-  linarith
+            (rieszTransform ℂ (1 : ℝ) indicatorIcc₂₃)))),
+    ae_restrict_mem measurableSet_Ioo] with x ⟨hx₁, hx₂, hxsub⟩ hx
+  rw [hxsub, Pi.sub_apply, hx₁ fun h ↦ hx.1.not_ge h.2, hx₂ fun h ↦ hx.2.not_ge h.1]
 
 /-- **`W^{1,∞}(ℝ)` is not contained in `H^{1,∞}(ℝ)`.** There is a real bounded function `u` on
 `ℝ` that agrees almost everywhere with an element of the weak-derivative Sobolev space
@@ -553,9 +526,7 @@ theorem exists_wkp_value_ae_eq_and_not_memSobolev_one_top :
         exact hu.coeFn_toLp.symm
       · rw [hvol]
         exact trapezoidDeriv₂_ae_eq.symm
-    have hH := (memSobolev_one_top_iff_memLp_rieszTransform hweak).1 hJ
-    refine not_ae_norm_rieszTransform_trapezoidDeriv₂_le ‖hH.toLp _‖ ?_
-    filter_upwards [Lp.ae_norm_le_norm_top (hH.toLp _), hH.coeFn_toLp] with x h₁ h₂
-    rwa [h₂] at h₁
+    exact not_memLp_top_rieszTransform_trapezoidDeriv₂
+      ((memSobolev_one_top_iff_memLp_rieszTransform hweak).1 hJ)
 
 end TauCeti
