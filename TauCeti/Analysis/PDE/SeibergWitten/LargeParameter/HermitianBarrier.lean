@@ -91,8 +91,34 @@ equation, this is Taubes's refined bound
 `w₊ = max (1 - |α|²) 0`
 (`TauCeti.SeibergWitten.norm_smul_sub_hodgeStar_le_of_add_hodgeStar_eq_sub`).
 
-The model is the leading order of Taubes's equations near a point at large `r`: the spinor has no
-component `β` off the canonical line, `J` is constant, and there is no background curvature.
+The model is the leading order of Taubes's equations near a point at large `r`: in the results
+above the spinor has no component `β` off the canonical line, `J` is constant, and there is no
+background curvature.
+
+**Off the canonical line.** The results above are the case `β = 0`, `∂bar_a α = 0` of a barrier
+identity that keeps both, and are derived from it. Let the curvature satisfy
+`F + ⋆F = (r / 4) ω - q(√r (α u₀ + β)) - η` with `β` in the complementary line `P_β W⁺`. Then
+
+`Δ (B(v, v)) = (r / 2) |α|² B(v, v) - r |∇_v α|² + R(v)`
+
+(`TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq_add_hermitianBarrierRemainder`),
+where, with `θ = ∂bar_a α (v)` read as a function of the point and `q'` the polarization of `q`,
+the remainder `R(v)` (`TauCeti.SeibergWitten.hermitianBarrierRemainder`) is
+
+`-r (Re (conj α (∇_v θ - i ∇_{J v} θ)) - 2 Re (conj (∇_v α) θ) + 2 |θ|²)`
+`  + (r / 4) (D² |β|² (v, v) + D² |β|² (J v, J v)) + (d δ (r q'(α u₀, β) + η))(v, J v)`.
+
+No Dirac equation is assumed. The proof splits `q(α u₀ + β) = ((|α|² - |β|²) / 4) ω + q'(α u₀, β)`
+(`TauCeti.SeibergWitten.coe_quadraticTwoForm_add_of_cliffordProjection`) and expresses the second
+derivatives of `|α|²` along `v` and `J v` through `∇_v α` and `θ`
+(`TauCeti.SeibergWitten.fderiv_fderiv_norm_sq_add_eq`). When `β = 0` and `∂bar_a α = 0` near the
+point, `R(v)` is the forcing term `(d δ η)(v, J v)`
+(`TauCeti.SeibergWitten.hermitianBarrierRemainder_eq_of_covariantDBar_eq_zero`). From `R(v) ≤ k`
+on unit vectors over a compact set `K` in a ball of radius `R₀`, the barrier argument above gives
+`B(v, v) ≥ (min m 0 - k R₀² / 8) |v|²` on `K`, the zeros of `α` included (the theorem
+`min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_hermitianBarrierRemainder_le`), and with it
+`|F⁻| ≤ (r / (4 √2)) (w₊ + |β|²) + |η| / 2 + √2 (k R₀² / 8 - min m 0)`
+(`TauCeti.SeibergWitten.norm_smul_sub_hodgeStar_le_of_hermitianBarrierRemainder_le`).
 
 **Actual solutions.** In a flat chart with constant `J`, let the real curvature `F = -db` satisfy
 the curvature equation `F + ⋆F = (r / 4) ω - q(Ψ) - η` for a field `Ψ` of positive spinors, such
@@ -105,17 +131,31 @@ derivative of `q(Ψ)` written through the covariant derivative
 
 `T(u, w) = q'(∇_u Ψ, ∇_w Ψ) + q'(Ψ, ∇_u ∇_w Ψ) + D²η(u, w)`
 
-(`TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq_sum`). Simplifying the right side by
-the Dirac and Weitzenböck equations into a differential inequality at the eigenvectors of the least
-eigenvalue of `B` when `β ≠ 0`, and the terms from a nonconstant `J` and a background connection
-on a manifold, are not treated here.
+(`TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq_sum`). Bounding the remainder `R(v)`
+by the Dirac and Weitzenböck equations, and the terms from a nonconstant `J` and a background
+connection on a manifold, are not treated here.
+
+## Main definitions
+
+* `TauCeti.SeibergWitten.hermitianBarrierRemainder`: the remainder `R(v)` of the barrier identity
+  off the canonical line.
 
 ## Main results
 
-* `TauCeti.SeibergWitten.fderiv_fderiv_norm_sq_add_eq_of_covariantDBar_eq_zero`: the second
-  derivatives of `|α|²` along `v` and `J v` for a section with `∂bar_a α = 0`.
+* `TauCeti.SeibergWitten.fderiv_fderiv_norm_sq_add_eq`: the second derivatives of `|α|²` along
+  `v` and `J v`, through `∇_v α` and `∂bar_a α`.
+* `TauCeti.SeibergWitten.fderiv_fderiv_norm_sq_add_eq_of_covariantDBar_eq_zero`: the same for a
+  section with `∂bar_a α = 0`.
 * `TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq_extDeriv_codifferential`: the
   Laplacian of the Hermitian part of the curvature from the curvature equation.
+* `TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq_add_hermitianBarrierRemainder`: the
+  barrier identity with the component `β` and the derivative `∂bar_a α` kept.
+* `TauCeti.SeibergWitten.hermitianBarrierRemainder_eq_of_covariantDBar_eq_zero`: the remainder is
+  the forcing term when `β = 0` and `∂bar_a α = 0` near the point.
+* `min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_hermitianBarrierRemainder_le`, in
+  `TauCeti.SeibergWitten`: the lower bound off the canonical line, given `R(v) ≤ k`.
+* `TauCeti.SeibergWitten.norm_smul_sub_hodgeStar_le_of_hermitianBarrierRemainder_le`: the resulting
+  refined bound on the anti-self-dual curvature.
 * `TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq_add_extDeriv_codifferential`,
   `TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq`: the barrier identity for the
   Hermitian part of the curvature of a flat limit, with and without forcing.
@@ -153,49 +193,91 @@ section Holomorphic
 variable [FiniteDimensional ℝ V] {J : AlmostComplexStructure V}
   {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : V → ℂ} {x : V}
 
+/-- **Second derivatives of `|α|²` along a complex line.** For a section `α` that is `C²` at `x`
+and a connection form `b` differentiable at `x`, write `θ = ∂bar_a α (v)` for the value of
+`∂bar_a α` on a vector `v`, as a function of the point. Then along `v`,
+
+`D² |α|² (v, v) + D² |α|² (J v, J v) = 4 |∇_v α|² + 2 db(v, J v) |α|²`
+`  + 4 Re (conj α (∇_v θ - i ∇_{J v} θ)) - 8 Re (conj (∇_v α) θ) + 8 |θ|²`.
+
+The relation `∇_{J v} α = i ∇_v α - 2 i θ`, together with the curvature of the covariant
+derivative, gives `∇_{J v} ∇_{J v} α = -∇_v ∇_v α + db(v, J v) α + 2 (∇_v θ - i ∇_{J v} θ)`. -/
+theorem fderiv_fderiv_norm_sq_add_eq (hα : ContDiffAt ℝ 2 α x) (hb : DifferentiableAt ℝ b x)
+    (v : V) :
+    fderiv ℝ (fderiv ℝ fun y ↦ ‖α y‖ ^ 2) x v v +
+        fderiv ℝ (fderiv ℝ fun y ↦ ‖α y‖ ^ 2) x (J v) (J v) =
+      4 * ‖covariantDeriv b α x v‖ ^ 2 + 2 * extDeriv b x ![v, J v] * ‖α x‖ ^ 2 +
+        4 * (starRingEnd ℂ (α x) * (covariantDeriv b (fun y ↦ covariantDBar J b α y v) x v -
+          I * covariantDeriv b (fun y ↦ covariantDBar J b α y v) x (J v))).re -
+        8 * (starRingEnd ℂ (covariantDeriv b α x v) * covariantDBar J b α x v).re +
+        8 * ‖covariantDBar J b α x v‖ ^ 2 := by
+  have hα₁ : DifferentiableAt ℝ α x := hα.differentiableAt (by norm_num)
+  have hα₂ : DifferentiableAt ℝ (fderiv ℝ α) x :=
+    (hα.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
+  set δ : V → ℂ := fun y ↦ covariantDBar J b α y v with hδdef
+  have hA : DifferentiableAt ℝ (fun y ↦ covariantDeriv b α y v) x :=
+    differentiableAt_covariantDeriv_apply hα₁ hα₂ hb v
+  have hδ : DifferentiableAt ℝ δ x := by
+    have hB := (differentiableAt_covariantDeriv_apply hα₁ hα₂ hb (J v)).const_mul I
+    refine ((hA.add hB).mul_const (2⁻¹ : ℂ)).congr_of_eventuallyEq
+      (Eventually.of_forall fun y ↦ ?_)
+    simp [hδdef, covariantDBar_apply, div_eq_mul_inv]
+  -- At every point, `∇_{J v} α = i ∇_v α - 2 i δ`.
+  have hJv : (fun y ↦ covariantDeriv b α y (J v)) = fun y ↦
+      (I • ContinuousLinearMap.id ℂ ℂ) (covariantDeriv b α y v) -
+        ((2 * I) • ContinuousLinearMap.id ℂ ℂ) (δ y) := by
+    funext y
+    have h := congr($(covariantDeriv_comp_sub_I_smul_eq J b α y) v)
+    simp only [_root_.sub_apply, ContinuousLinearMap.comp_apply,
+      LinearMap.coe_toContinuousLinearMap', _root_.smul_apply, smul_eq_mul] at h
+    simp only [hδdef, _root_.smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul]
+    linear_combination h
+  have hout (u : V) : covariantDeriv b (fun y ↦ covariantDeriv b α y (J v)) x u =
+      I * covariantDeriv b (fun y ↦ covariantDeriv b α y v) x u -
+        2 * I * covariantDeriv b δ x u := by
+    rw [hJv, covariantDeriv_sub (f := fun y ↦ (I • ContinuousLinearMap.id ℂ ℂ)
+      (covariantDeriv b α y v)) (g := fun y ↦ ((2 * I) • ContinuousLinearMap.id ℂ ℂ) (δ y))
+      (((I • ContinuousLinearMap.id ℂ ℂ).restrictScalars ℝ).differentiableAt.comp x hA)
+      ((((2 * I) • ContinuousLinearMap.id ℂ ℂ).restrictScalars ℝ).differentiableAt.comp x hδ),
+      _root_.sub_apply,
+      covariantDeriv_continuousLinearMap_comp _ hA, covariantDeriv_continuousLinearMap_comp _ hδ]
+    simp
+  have hswap := covariantDeriv_sub_swap hα hb v (J v)
+  rw [hout] at hswap
+  have hJJ : covariantDeriv b (fun y ↦ covariantDeriv b α y (J v)) x (J v) =
+      -covariantDeriv b (fun y ↦ covariantDeriv b α y v) x v + extDeriv b x ![v, J v] * α x +
+        2 * (covariantDeriv b δ x v - I * covariantDeriv b δ x (J v)) := by
+    rw [hout]
+    simp only [real_smul, smul_eq_mul] at hswap
+    linear_combination (-I) * hswap +
+      (covariantDeriv b (fun y ↦ covariantDeriv b α y v) x v - 2 * covariantDeriv b δ x v -
+        extDeriv b x ![v, J v] * α x) * I_sq
+  rw [fderiv_fderiv_norm_sq_apply_self hα hb, fderiv_fderiv_norm_sq_apply_self hα hb, hJJ,
+    congrFun hJv x]
+  simp only [RCLike.inner_apply, _root_.smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul,
+    Complex.sq_norm, Complex.normSq_apply, Complex.mul_re, Complex.mul_im, Complex.add_re,
+    Complex.add_im, Complex.sub_re, Complex.sub_im, Complex.neg_re, Complex.neg_im,
+    Complex.conj_re, Complex.conj_im, Complex.I_re, Complex.I_im,
+    Complex.ofReal_re, Complex.ofReal_im, Complex.re_ofNat, Complex.im_ofNat]
+  ring
+
 /-- **Second derivatives of `|α|²` for a holomorphic section.** If `∂bar_a α = 0` near `x`, for a
 section `α` that is `C²` at `x` and a connection form `b` differentiable at `x`, then along every
 vector `v`,
 
 `D² |α|² (v, v) + D² |α|² (J v, J v) = 4 |∇_v α|² + 2 db(v, J v) |α|²`.
 
-Holomorphicity gives `∇_{J v} ∇_{J v} α = -∇_v ∇_v α + db(v, J v) α` through the curvature of
-the covariant derivative. -/
+This is `TauCeti.SeibergWitten.fderiv_fderiv_norm_sq_add_eq` with `θ = 0` near `x`. -/
 theorem fderiv_fderiv_norm_sq_add_eq_of_covariantDBar_eq_zero (hα : ContDiffAt ℝ 2 α x)
     (hb : DifferentiableAt ℝ b x) (hdbar : ∀ᶠ y in 𝓝 x, covariantDBar J b α y = 0) (v : V) :
     fderiv ℝ (fderiv ℝ fun y ↦ ‖α y‖ ^ 2) x v v +
         fderiv ℝ (fderiv ℝ fun y ↦ ‖α y‖ ^ 2) x (J v) (J v) =
       4 * ‖covariantDeriv b α x v‖ ^ 2 + 2 * extDeriv b x ![v, J v] * ‖α x‖ ^ 2 := by
-  have hα₁ : DifferentiableAt ℝ α x := hα.differentiableAt (by norm_num)
-  have hα₂ : DifferentiableAt ℝ (fderiv ℝ α) x :=
-    (hα.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
-  -- Near `x`, `∇_{J v} α = i ∇_v α`, so the outer derivatives of `∇_{J v} α` are `i` times those
-  -- of `∇_v α`.
-  have hJv : (fun y ↦ covariantDeriv b α y (J v)) =ᶠ[𝓝 x]
-      fun y ↦ (I • ContinuousLinearMap.id ℂ ℂ) (covariantDeriv b α y v) :=
-    hdbar.mono fun y hy ↦ by simp [(covariantDBar_eq_zero_iff J b α y).1 hy v]
-  have hout (u : V) : covariantDeriv b (fun y ↦ covariantDeriv b α y (J v)) x u =
-      I * covariantDeriv b (fun y ↦ covariantDeriv b α y v) x u := by
-    rw [covariantDeriv_congr_of_eventuallyEq hJv, covariantDeriv_continuousLinearMap_comp _
-      (differentiableAt_covariantDeriv_apply hα₁ hα₂ hb v)]
-    simp
-  have hswap := covariantDeriv_sub_swap hα hb v (J v)
-  rw [hout] at hswap
-  have hJJ : covariantDeriv b (fun y ↦ covariantDeriv b α y (J v)) x (J v) =
-      -covariantDeriv b (fun y ↦ covariantDeriv b α y v) x v + extDeriv b x ![v, J v] * α x := by
-    rw [hout]
-    simp only [real_smul, smul_eq_mul] at hswap
-    linear_combination (-I) * hswap +
-      (covariantDeriv b (fun y ↦ covariantDeriv b α y v) x v -
-        extDeriv b x ![v, J v] * α x) * I_sq
-  have hnorm : ‖covariantDeriv b α x (J v)‖ = ‖covariantDeriv b α x v‖ := by
-    rw [(covariantDBar_eq_zero_iff J b α x).1 hdbar.self_of_nhds v, norm_mul, norm_I, one_mul]
-  rw [fderiv_fderiv_norm_sq_apply_self hα hb, fderiv_fderiv_norm_sq_apply_self hα hb, hJJ,
-    hnorm]
-  have hre (c : ℝ) (z : ℂ) : ((c : ℂ) * z * starRingEnd ℂ z).re = c * ‖z‖ ^ 2 := by
-    rw [mul_assoc, mul_conj, re_ofReal_mul, normSq_eq_norm_sq, ofReal_re]
-  simp only [RCLike.inner_apply, add_mul, neg_mul, add_re, neg_re, hre]
-  ring
+  have h₀ : (fun y ↦ covariantDBar J b α y v) =ᶠ[𝓝 x] 0 :=
+    hdbar.mono fun y hy ↦ by simp [hy]
+  rw [fderiv_fderiv_norm_sq_add_eq hα hb v, covariantDeriv_eq_zero_of_eventuallyEq h₀,
+    hdbar.self_of_nhds]
+  simp
 
 end Holomorphic
 
@@ -265,26 +347,317 @@ theorem laplacian_hermitianForm_apply_self_eq_extDeriv_codifferential
     extDeriv_smul]
   simp
 
-/-! ### Flat limits -/
+/-! ### The barrier identity off the canonical line -/
 
-/-- The forcing of the curvature equation is as regular as the curvature and the spinor: if
-`F + ⋆F = (r / 4) ω - q(Ψ) - η` near `x`, with `b` of class `C³` and `Ψ` of class `C²` at `x`, then
-`η` is of class `C²` at `x`. -/
-private theorem contDiffAt_of_add_hodgeStar_eq_sub {x : V} (hb : ContDiffAt ℝ 3 b x)
-    {Ψ : V → positiveHalfSpinors o ρ} (hΨ : ContDiffAt ℝ 2 Ψ x) {η : V → ⋀[ℝ]^2 V}
+section OffCanonicalLine
+
+variable {β : V → positiveHalfSpinors o ρ} {η : V → ⋀[ℝ]^2 V}
+
+/-- The remainder of the barrier identity for the Hermitian part of the curvature off the
+canonical line: with `θ = ∂bar_a α (v)` read as a function of the point,
+
+`R(v) = -r (Re (conj α (∇_v θ - i ∇_{J v} θ)) - 2 Re (conj (∇_v α) θ) + 2 |θ|²)`
+`  + (r / 4) (D² |β|² (v, v) + D² |β|² (J v, J v)) + (d δ (r q'(α u₀, β) + η))(v, J v)`
+
+at `x`, where `q'` is the polarization of `q` and `δ` is the codifferential. It is
+the difference between `Δ (B(v, v))` and `(r / 2) |α|² B(v, v) - r |∇_v α|²`
+(`TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq_add_hermitianBarrierRemainder`). -/
+noncomputable def hermitianBarrierRemainder (hkl : 2 + 2 = finrank ℝ V)
+    (hkl' : 1 + 1 + 2 = finrank ℝ V) (J : AlmostComplexStructure V) (r : ℝ)
+    (b : V → V [⋀^Fin 1]→L[ℝ] ℝ) (α : V → ℂ) (u₀ : positiveHalfSpinors o ρ)
+    (β : V → positiveHalfSpinors o ρ) (η : V → ⋀[ℝ]^2 V) (x v : V) : ℝ :=
+  -r * ((starRingEnd ℂ (α x) * (covariantDeriv b (fun y ↦ covariantDBar J b α y v) x v -
+        I * covariantDeriv b (fun y ↦ covariantDBar J b α y v) x (J v))).re -
+      2 * (starRingEnd ℂ (covariantDeriv b α x v) * covariantDBar J b α x v).re +
+      2 * ‖covariantDBar J b α x v‖ ^ 2) +
+    r / 4 * (fderiv ℝ (fderiv ℝ fun y ↦ ‖β y‖ ^ 2) x v v +
+      fderiv ℝ (fderiv ℝ fun y ↦ ‖β y‖ ^ 2) x (J v) (J v)) +
+    extDeriv (o.codifferential hkl' fun y ↦ alternatingFormEquiv V 2
+      (r • (quadraticTwoFormPolar o ρ hkl (α y • u₀) (β y) : ⋀[ℝ]^2 V) + η y)) x ![v, J v]
+
+/-- Unfolding lemma for `TauCeti.SeibergWitten.hermitianBarrierRemainder`. -/
+theorem hermitianBarrierRemainder_def (hkl : 2 + 2 = finrank ℝ V)
+    (hkl' : 1 + 1 + 2 = finrank ℝ V) (J : AlmostComplexStructure V) (r : ℝ)
+    (b : V → V [⋀^Fin 1]→L[ℝ] ℝ) (α : V → ℂ) (u₀ : positiveHalfSpinors o ρ)
+    (β : V → positiveHalfSpinors o ρ) (η : V → ⋀[ℝ]^2 V) (x v : V) :
+    hermitianBarrierRemainder hkl hkl' J r b α u₀ β η x v =
+      -r * ((starRingEnd ℂ (α x) * (covariantDeriv b (fun y ↦ covariantDBar J b α y v) x v -
+            I * covariantDeriv b (fun y ↦ covariantDBar J b α y v) x (J v))).re -
+          2 * (starRingEnd ℂ (covariantDeriv b α x v) * covariantDBar J b α x v).re +
+          2 * ‖covariantDBar J b α x v‖ ^ 2) +
+        r / 4 * (fderiv ℝ (fderiv ℝ fun y ↦ ‖β y‖ ^ 2) x v v +
+          fderiv ℝ (fderiv ℝ fun y ↦ ‖β y‖ ^ 2) x (J v) (J v)) +
+        extDeriv (o.codifferential hkl' fun y ↦ alternatingFormEquiv V 2
+          (r • (quadraticTwoFormPolar o ρ hkl (α y • u₀) (β y) : ⋀[ℝ]^2 V) + η y)) x ![v, J v] :=
+  (rfl)
+
+
+/-- The forms `q(Ψ) + η` of the curvature equation `F + ⋆F = (r / 4) ω - q(Ψ) - η` are as regular
+as the curvature: of class `C²` at `x` when `b` is of class `C³` there. -/
+private theorem contDiffAt_alternatingFormEquiv_quadraticTwoForm_add {x : V}
+    (hb : ContDiffAt ℝ 3 b x) {Ψ : V → positiveHalfSpinors o ρ}
     (hF : ∀ᶠ y in 𝓝 x, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
         o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
       (r / 4) • J.kahlerForm - (quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V) - η y) :
-    ContDiffAt ℝ 2 η x := by
+    ContDiffAt ℝ 2 (fun y ↦ alternatingFormEquiv V 2
+      ((quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V) + η y)) x := by
   have hX := contDiffAt_alternatingFormEquiv_symm_neg_extDeriv hb (r := 2) (by norm_num)
   have hX' := (o.hodgeStar hkl).toContinuousLinearMap.contDiff.contDiffAt.comp x hX
-  refine ((contDiffAt_const (c := (r / 4) • J.kahlerForm)).sub
-    (contDiffAt_quadraticTwoForm_comp hkl hΨ) |>.sub (hX.add hX')).congr_of_eventuallyEq ?_
+  refine ((alternatingFormEquiv V 2).toContinuousLinearEquiv.contDiff.contDiffAt.comp x
+    ((contDiffAt_const (c := (r / 4) • J.kahlerForm)).sub (hX.add hX'))).congr_of_eventuallyEq ?_
   filter_upwards [hF] with y hy
   simp only [Function.comp_apply, LinearMap.coe_toContinuousLinearMap',
-    LinearEquiv.coe_toLinearMap]
+    LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toContinuousLinearEquiv']
   rw [hy]
+  congr 1
   abel
+
+include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ in
+/-- The splitting `q(α u₀ + β) = ((|α|² - |β|²) / 4) ω + q'(α u₀, β)` of the curvature equation,
+read in the forms: `q(√r (α u₀ + β)) + η - (r / 4) (|α|² - |β|²) ω = r q'(α u₀, β) + η`. -/
+private theorem alternatingFormEquiv_quadraticTwoForm_add_sub_smul (hr : 0 ≤ r) {a : ℂ}
+    {c : positiveHalfSpinors o ρ} {η₀ : ⋀[ℝ]^2 V}
+    (hc : cliffordProjection o ρ J.kahlerForm c = 0) :
+    alternatingFormEquiv V 2
+        ((quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (a • u₀ + c)) : ⋀[ℝ]^2 V) + η₀) -
+      ((r / 4) * (‖a‖ ^ 2 - ‖c‖ ^ 2)) • alternatingFormEquiv V 2 J.kahlerForm =
+    alternatingFormEquiv V 2
+      (r • (quadraticTwoFormPolar o ρ hkl (a • u₀) c : ⋀[ℝ]^2 V) + η₀) := by
+  have hω := AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂₃ hkl he
+  have hP : cliffordProjection o ρ J.kahlerForm (a • u₀) = a • u₀ := by
+    rw [map_smul, hu₀]
+  rw [quadraticTwoForm_sqrt_smul o ρ hkl hr, Submodule.coe_smul,
+    coe_quadraticTwoForm_add_of_cliffordProjection o hQ hkl hω hρ h₂ hP hc, norm_smul, hu₀₁,
+    mul_one]
+  simp only [map_add, map_smul]
+  module
+
+include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ in
+/-- **The barrier identity for the Hermitian part of the curvature off the canonical line.** Let
+`0 ≤ r`, and let the real curvature `F = -db` satisfy, near `x`, the curvature equation
+
+`F + ⋆F = (r / 4) ω - q(√r (α u₀ + β)) - η`,
+
+for a unit spinor `u₀` of the canonical line and a field `β` of spinors in the complementary line,
+with `b` of class `C³` and `α`, `β` of class `C²` at `x`. Then the Hermitian part `B` of `F`
+satisfies, for every vector `v`,
+
+`Δ (B(v, v)) = (r / 2) |α|² B(v, v) - r |∇_v α|² + R(v)`
+
+at `x`, with the remainder `R(v)` of `TauCeti.SeibergWitten.hermitianBarrierRemainder`, which
+collects the terms in `∂bar_a α`, in `β` and in the forcing. -/
+theorem laplacian_hermitianForm_apply_self_eq_add_hermitianBarrierRemainder
+    (hkl' : 1 + 1 + 2 = finrank ℝ V) (hr : 0 ≤ r) {x : V} (hb : ContDiffAt ℝ 3 b x)
+    (hα : ContDiffAt ℝ 2 α x) (hβ : ContDiffAt ℝ 2 β x)
+    (hβP : ∀ᶠ y in 𝓝 x, cliffordProjection o ρ J.kahlerForm (β y) = 0)
+    (hF : ∀ᶠ y in 𝓝 x, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
+        o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
+      (r / 4) • J.kahlerForm -
+        (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (α y • u₀ + β y)) : ⋀[ℝ]^2 V) - η y)
+    (v : V) :
+    Δ (fun y ↦ J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v) x =
+      r / 2 * ‖α x‖ ^ 2 *
+          J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b x)) v v -
+        r * ‖covariantDeriv b α x v‖ ^ 2 +
+        hermitianBarrierRemainder hkl hkl' J r b α u₀ β η x v := by
+  have hJ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃
+  set Ω := alternatingFormEquiv V 2 J.kahlerForm
+  set g : V → ℝ := (r / 4) • ((fun y ↦ ‖α y‖ ^ 2) - fun y ↦ ‖β y‖ ^ 2) with hgdef
+  set G : V → V [⋀^Fin 2]→L[ℝ] ℝ := fun y ↦ alternatingFormEquiv V 2
+    ((quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (α y • u₀ + β y)) : ⋀[ℝ]^2 V) + η y)
+  set A : V → V [⋀^Fin 2]→L[ℝ] ℝ := fun y ↦ alternatingFormEquiv V 2
+    (r • (quadraticTwoFormPolar o ρ hkl (α y • u₀) (β y) : ⋀[ℝ]^2 V) + η y)
+  have hG : ContDiffAt ℝ 2 G x := contDiffAt_alternatingFormEquiv_quadraticTwoForm_add hkl hb hF
+  have hg : ContDiffAt ℝ 2 g x := ((hα.norm_sq ℝ).sub (hβ.norm_sq ℂ)).const_smul (r / 4)
+  have hgΩ : ContDiffAt ℝ 2 (fun y ↦ g y • Ω) x := hg.smul contDiffAt_const
+  have hGg : ContDiffAt ℝ 2 (fun y ↦ G y - g y • Ω) x := hG.sub hgΩ
+  have hGA : (fun y ↦ G y - g y • Ω) =ᶠ[𝓝 x] A := hβP.mono fun y hy ↦
+    alternatingFormEquiv_quadraticTwoForm_add_sub_smul hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ hr hy
+  have hδ (H : V → V [⋀^Fin 2]→L[ℝ] ℝ) (hH : ContDiffAt ℝ 2 H x) :
+      DifferentiableAt ℝ (o.codifferential hkl' H) x :=
+    (o.contDiffAt_codifferential hkl' hH (r := 1) (by norm_num)).differentiableAt (by simp)
+  -- The codifferential of `G` splits into the parts along `ω` and the rest.
+  have hsplit : o.codifferential hkl' G =ᶠ[𝓝 x]
+      fun y ↦ o.codifferential hkl' (fun y ↦ g y • Ω) y +
+        o.codifferential hkl' (fun y ↦ G y - g y • Ω) y := by
+    filter_upwards [hgΩ.eventually (by simp), hGg.eventually (by simp)] with y hy hy'
+    rw [← o.codifferential_add hkl' (hy.differentiableAt (by simp))
+      (hy'.differentiableAt (by simp))]
+    congr 1
+    funext z
+    simp
+  -- The rest has the codifferential of `A` near `x`.
+  have hrest : o.codifferential hkl' (fun y ↦ G y - g y • Ω) =ᶠ[𝓝 x] o.codifferential hkl' A :=
+    hGA.eventuallyEq_nhds.mono fun y hy ↦ hy.codifferential_eq o hkl'
+  have hN := fderiv_fderiv_norm_sq_add_eq (J := J) hα (hb.differentiableAt (by norm_num)) v
+  have hα₂ : ContDiffAt ℝ 2 (fun y ↦ ‖α y‖ ^ 2) x := hα.norm_sq ℝ
+  have hβ₂ : ContDiffAt ℝ 2 (fun y ↦ ‖β y‖ ^ 2) x := hβ.norm_sq ℂ
+  rw [laplacian_hermitianForm_apply_self_eq_extDeriv_codifferential hkl hkl' hb hF v,
+    hsplit.extDeriv_eq, extDeriv_fun_add (hδ _ hgΩ) (hδ _ hGg), _root_.add_apply,
+    J.extDeriv_codifferential_smul_kahlerForm_apply_self o hJ hkl' hg, hrest.extDeriv_eq,
+    hgdef, fderiv_fderiv_const_smul, fderiv_fderiv_sub hα₂ hβ₂,
+    J.hermitianForm_alternatingFormEquiv_symm_apply_self, _root_.neg_apply,
+    hermitianBarrierRemainder_def]
+  simp only [_root_.smul_apply, _root_.sub_apply, smul_eq_mul]
+  linear_combination (-(r / 4)) * hN
+
+/-- **The remainder on the canonical line.** If `β = 0` and `∂bar_a α = 0` near `x`, the
+remainder of the barrier identity is the forcing term: `R(v) = (d δ η)(v, J v)` at `x`. So
+`TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq_add_hermitianBarrierRemainder`
+reduces there to the barrier identity of forced flat limits,
+`TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq_add_extDeriv_codifferential`. -/
+theorem hermitianBarrierRemainder_eq_of_covariantDBar_eq_zero (hkl' : 1 + 1 + 2 = finrank ℝ V)
+    {x : V} (hβ : β =ᶠ[𝓝 x] 0) (hdbar : ∀ᶠ y in 𝓝 x, covariantDBar J b α y = 0) (v : V) :
+    hermitianBarrierRemainder hkl hkl' J r b α u₀ β η x v =
+      extDeriv (o.codifferential hkl' fun y ↦ alternatingFormEquiv V 2 (η y)) x ![v, J v] := by
+  have h₀ : (fun y ↦ covariantDBar J b α y v) =ᶠ[𝓝 x] 0 :=
+    hdbar.mono fun y hy ↦ by simp [hy]
+  -- `|β|² = 0` near `x`, so its second derivative vanishes at `x`.
+  have hβ₂ : fderiv ℝ (fderiv ℝ fun y ↦ ‖β y‖ ^ 2) x = 0 := by
+    have h : (fun y ↦ ‖β y‖ ^ 2) =ᶠ[𝓝 x] fun _ ↦ (0 : ℝ) :=
+      hβ.mono fun y hy ↦ by simp [hy]
+    rw [h.fderiv.fderiv_eq]
+    simp
+  -- The cross term `q'(α u₀, β)` vanishes near `x`.
+  have hA : (fun y ↦ alternatingFormEquiv V 2
+      (r • (quadraticTwoFormPolar o ρ hkl (α y • u₀) (β y) : ⋀[ℝ]^2 V) + η y)) =ᶠ[𝓝 x]
+      fun y ↦ alternatingFormEquiv V 2 (η y) :=
+    hβ.mono fun y hy ↦ by simp [hy]
+  have hδA : (o.codifferential hkl' fun y ↦ alternatingFormEquiv V 2
+      (r • (quadraticTwoFormPolar o ρ hkl (α y • u₀) (β y) : ⋀[ℝ]^2 V) + η y)) =ᶠ[𝓝 x]
+      o.codifferential hkl' fun y ↦ alternatingFormEquiv V 2 (η y) :=
+    hA.eventuallyEq_nhds.mono fun y hy ↦ hy.codifferential_eq o hkl'
+  rw [hermitianBarrierRemainder_def, covariantDeriv_eq_zero_of_eventuallyEq h₀, hdbar.self_of_nhds,
+    hβ₂, hδA.extDeriv_eq]
+  simp
+
+/-! ### The lower bound off the canonical line -/
+
+include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ in
+/-- The barrier identity off the canonical line makes `B(v, v)` a supersolution of
+`Δ - (r / 2) |α|²` up to a source `k` bounding the remainder: the gradient term `-r |∇_v α|²` of
+`TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq_add_hermitianBarrierRemainder` has a
+sign. -/
+private theorem laplacian_hermitianForm_apply_self_le_mul_add_of_le
+    (hkl' : 1 + 1 + 2 = finrank ℝ V) (hr : 0 ≤ r) {x : V} (hb : ContDiffAt ℝ 3 b x)
+    (hα : ContDiffAt ℝ 2 α x) (hβ : ContDiffAt ℝ 2 β x)
+    (hβP : ∀ᶠ y in 𝓝 x, cliffordProjection o ρ J.kahlerForm (β y) = 0)
+    (hF : ∀ᶠ y in 𝓝 x, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
+        o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
+      (r / 4) • J.kahlerForm -
+        (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (α y • u₀ + β y)) : ⋀[ℝ]^2 V) - η y)
+    {v : V} {k : ℝ} (hR : hermitianBarrierRemainder hkl hkl' J r b α u₀ β η x v ≤ k) :
+    Δ (fun y ↦ J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v) x ≤
+      r / 2 * ‖α x‖ ^ 2 *
+          J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b x)) v v + k := by
+  rw [laplacian_hermitianForm_apply_self_eq_add_hermitianBarrierRemainder hQ hkl he h₀ h₂₃ h₂ hρ
+    hu₀ hu₀₁ hkl' hr hb hα hβ hβP hF v]
+  have : 0 ≤ r * ‖covariantDeriv b α x v‖ ^ 2 := by positivity
+  linarith
+
+include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ in
+/-- **The lower bound on the Hermitian part of the curvature off the canonical line.** Let
+`0 ≤ r`, and let the real curvature `F = -db` satisfy the curvature equation
+`F + ⋆F = (r / 4) ω - q(√r (α u₀ + β)) - η` on an open set `U`, for a unit spinor `u₀` of the
+canonical line and a field `β` of spinors in the complementary line, with `b` of class `C³` and
+`α`, `β` of class `C²` on `U`. Let `K ⊆ U` be compact and contained in the closed ball of radius
+`R₀` about `y₀`, and suppose that the remainder of the barrier identity satisfies `R(v) ≤ k` for
+unit vectors `v` over `K`, where `k ≥ 0`. If the Hermitian part `B` of `F` satisfies `B(v, v) ≥ m`
+for unit vectors `v` over the frontier of `K`, then `B(v, v) ≥ (min m 0 - k R₀² / 8) ‖v‖²` for
+every `v` over all of `K`, the zeros of `α` included. -/
+theorem min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_hermitianBarrierRemainder_le
+    (hkl' : 1 + 1 + 2 = finrank ℝ V) (hr : 0 ≤ r) {U : Set V} (hU : IsOpen U)
+    (hb : ContDiffOn ℝ 3 b U) (hα : ContDiffOn ℝ 2 α U) (hβ : ContDiffOn ℝ 2 β U)
+    (hβP : ∀ y ∈ U, cliffordProjection o ρ J.kahlerForm (β y) = 0)
+    (hF : ∀ y ∈ U, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
+        o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
+      (r / 4) • J.kahlerForm -
+        (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (α y • u₀ + β y)) : ⋀[ℝ]^2 V) - η y)
+    {K : Set V} (hK : IsCompact K) (hKU : K ⊆ U) {y₀ : V} {R₀ k m : ℝ}
+    (hKR : K ⊆ closedBall y₀ R₀) (hk : 0 ≤ k)
+    (hRK : ∀ y ∈ K, ∀ v ∈ sphere (0 : V) 1,
+      hermitianBarrierRemainder hkl hkl' J r b α u₀ β η y v ≤ k)
+    (hbdry : ∀ ⦃y⦄, y ∈ frontier K → ∀ ⦃v⦄, v ∈ sphere (0 : V) 1 →
+      m ≤ J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v) :
+    ∀ ⦃y⦄, y ∈ K → ∀ v, (min m 0 - k * R₀ ^ 2 / 8) * ‖v‖ ^ 2 ≤
+      J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v := by
+  have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ V = 4)
+  have hF₂ := contDiffOn_alternatingFormEquiv_symm_neg_extDeriv hU hb (r := 2) (by norm_num)
+  have h8 : 2 * (finrank ℝ V : ℝ) = 8 := by
+    rw [(Fact.out : finrank ℝ V = 4)]
+    norm_num
+  -- Each `B(v, v)` is a supersolution of `Δ - (r / 2) |α|²` up to the source `k`; the potential
+  -- `(r / 2) |α|²` is nonnegative and vanishes at the zeros of `α`.
+  have key := J.min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_laplacian_le_mul_add
+    (c := fun y ↦ r / 2 * ‖α y‖ ^ 2) hK hKR hk (hF₂.continuousOn.mono hKU)
+    (fun y hy _ _ _ _ ↦ hF₂.contDiffAt (hU.mem_nhds (hKU (interior_subset hy))))
+    (fun _ _ _ _ _ _ ↦ by positivity) (fun y hy v hv _ _ ↦ by
+      have hyU : U ∈ 𝓝 y := hU.mem_nhds (hKU (interior_subset hy))
+      exact ⟨fun _ ↦ v, rfl, Eventually.of_forall fun _ ↦ hv, contDiffAt_const,
+        laplacian_hermitianForm_apply_self_le_mul_add_of_le hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ hkl'
+          hr (hb.contDiffAt hyU) (hα.contDiffAt hyU) (hβ.contDiffAt hyU)
+          (eventually_of_mem hyU hβP) (eventually_of_mem hyU hF)
+          (hRK y (interior_subset hy) v hv)⟩) hbdry
+  intro y hy v
+  simpa only [h8] using key hy v
+
+include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ in
+/-- **The refined anti-self-dual curvature bound off the canonical line.** Under the hypotheses of
+`min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_hermitianBarrierRemainder_le`, the
+anti-self-dual part `F⁻ = (F - ⋆F) / 2` of the real curvature `F = -db` satisfies
+
+`‖F⁻‖ ≤ (r / (4 √2)) (w₊ + |β|²) + ‖η‖ / 2 + √2 (k R₀² / 8 - min m 0)`,  `w₊ = max (1 - |α|²) 0`,
+
+at every point of `K`, the zeros of `α` included. -/
+theorem norm_smul_sub_hodgeStar_le_of_hermitianBarrierRemainder_le
+    (hkl' : 1 + 1 + 2 = finrank ℝ V) (hr : 0 ≤ r) {U : Set V} (hU : IsOpen U)
+    (hb : ContDiffOn ℝ 3 b U) (hα : ContDiffOn ℝ 2 α U) (hβ : ContDiffOn ℝ 2 β U)
+    (hβP : ∀ y ∈ U, cliffordProjection o ρ J.kahlerForm (β y) = 0)
+    (hF : ∀ y ∈ U, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
+        o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
+      (r / 4) • J.kahlerForm -
+        (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (α y • u₀ + β y)) : ⋀[ℝ]^2 V) - η y)
+    {K : Set V} (hK : IsCompact K) (hKU : K ⊆ U) {y₀ : V} {R₀ k m : ℝ}
+    (hKR : K ⊆ closedBall y₀ R₀) (hk : 0 ≤ k)
+    (hRK : ∀ y ∈ K, ∀ v ∈ sphere (0 : V) 1,
+      hermitianBarrierRemainder hkl hkl' J r b α u₀ β η y v ≤ k)
+    (hbdry : ∀ ⦃y⦄, y ∈ frontier K → ∀ ⦃v⦄, v ∈ sphere (0 : V) 1 →
+      m ≤ J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v) :
+    ∀ ⦃y⦄, y ∈ K → ‖(2⁻¹ : ℝ) • ((alternatingFormEquiv V 2).symm (-extDeriv b y) -
+        o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)))‖ ≤
+      r / (4 * √2) * (max (1 - ‖α y‖ ^ 2) 0 + ‖β y‖ ^ 2) + ‖η y‖ / 2 +
+        √2 * (k * R₀ ^ 2 / 8 - min m 0) := by
+  intro y hy
+  have hB := min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_hermitianBarrierRemainder_le hQ hkl
+    he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ hkl' hr hU hb hα hβ hβP hF hK hKU hKR hk hRK hbdry hy
+  -- The lower bound `B ≥ -C g` with `C = k R₀² / 8 - min m 0` feeds the pointwise bound.
+  have h := norm_smul_sub_hodgeStar_le_mul_max_add h₀ h₂₃ hQ hkl he
+    (φ := α y • u₀) (β := β y) (F := (alternatingFormEquiv V 2).symm (-extDeriv b y))
+    (η := η y) (by rw [map_smul, hu₀]) (hβP y (hKU hy)) hr (hF y (hKU hy))
+    (C := k * R₀ ^ 2 / 8 - min m 0) fun v ↦ by convert hB v using 1; ring
+  rwa [norm_smul (α y), hu₀₁, mul_one] at h
+
+end OffCanonicalLine
+
+/-! ### Flat limits -/
+
+include hQ h₀ h₂₃ hu₀ hu₀₁ in
+/-- On the canonical line, where the flat Dirac equation `∑ₖ c(eₖ) ∇_{eₖ}(α u₀) = 0` holds near
+`x`, the remainder of the barrier identity with `β = 0` is the forcing term `(d δ η)(v, J v)`: the
+Dirac equation there is `∂bar_a α = 0`. -/
+private theorem hermitianBarrierRemainder_zero_eq_of_sum_covariantDeriv_smul_ι_eq_zero
+    (hkl' : 1 + 1 + 2 = finrank ℝ V) {η : V → ⋀[ℝ]^2 V} {x : V}
+    (hD : ∀ᶠ y in 𝓝 x, ∑ k, covariantDeriv b α y (e k) • ρ (ι Q (e k)) u₀ = 0) (v : V) :
+    hermitianBarrierRemainder hkl hkl' J r b α u₀ 0 η x v =
+      extDeriv (o.codifferential hkl' fun y ↦ alternatingFormEquiv V 2 (η y)) x ![v, J v] := by
+  have hJ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃
+  have hu₀' : (u₀ : W) ≠ 0 := by
+    have hu : u₀ ≠ 0 := by
+      rintro rfl
+      simp at hu₀₁
+    simpa using hu
+  exact hermitianBarrierRemainder_eq_of_covariantDBar_eq_zero hkl hkl' EventuallyEq.rfl
+    (hD.mono fun y hy ↦ (sum_covariantDeriv_smul_ι_apply_eq_zero_iff hQ hJ hu₀ hu₀' b α y).1 hy) v
 
 include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ in
 /-- **The barrier identity for the curvature of forced flat limits.** Let `0 ≤ r` and let
@@ -314,52 +687,11 @@ theorem laplacian_hermitianForm_apply_self_eq_add_extDeriv_codifferential
           J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b x)) v v -
         r * ‖covariantDeriv b α x v‖ ^ 2 +
         extDeriv (o.codifferential hkl' fun y ↦ alternatingFormEquiv V 2 (η y)) x ![v, J v] := by
-  have hJ := AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃
-  have hω := AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂₃ hkl he
-  have hu₀' : (u₀ : W) ≠ 0 := by
-    have hu : u₀ ≠ 0 := by
-      rintro rfl
-      simp at hu₀₁
-    simpa using hu
-  set Ω := alternatingFormEquiv V 2 J.kahlerForm
-  set g : V → ℝ := (r / 4) • fun y ↦ ‖α y‖ ^ 2
-  set A : V → V [⋀^Fin 2]→L[ℝ] ℝ := fun y ↦ alternatingFormEquiv V 2 (η y)
-  have hq (y : V) : alternatingFormEquiv V 2
-      ((quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (α y • u₀)) : ⋀[ℝ]^2 V) + η y) =
-      g y • Ω + A y := by
-    have hP : cliffordProjection o ρ J.kahlerForm (α y • u₀) = α y • u₀ := by
-      rw [map_smul, hu₀]
-    rw [coe_quadraticTwoForm_sqrt_smul_of_cliffordProjection_apply_eq_self hQ hkl hω h₂ hρ hr hP,
-      norm_smul, hu₀₁, mul_one, map_add, map_smul]
-    simp only [g, Ω, A, Pi.smul_apply, smul_eq_mul]
-  -- The codifferential splits into the parts along `ω` and along the forcing.
-  have hg : ContDiffAt ℝ 2 g x := (hα.norm_sq ℝ).const_smul (r / 4)
-  have hgΩ : ContDiffAt ℝ 2 (fun y ↦ g y • Ω) x := hg.smul contDiffAt_const
-  have hA : ContDiffAt ℝ 2 A x :=
-    (alternatingFormEquiv V 2).toContinuousLinearEquiv.contDiff.contDiffAt.comp x
-      (contDiffAt_of_add_hodgeStar_eq_sub hkl hb
-        ((hα.smul (contDiffAt_const (c := u₀))).const_smul (((√r : ℝ) : ℂ))) hF)
-  have hsplit : o.codifferential hkl' (fun y ↦ g y • Ω + A y) =ᶠ[𝓝 x]
-      fun y ↦ o.codifferential hkl' (fun y ↦ g y • Ω) y + o.codifferential hkl' A y := by
-    filter_upwards [hgΩ.eventually (by simp), hA.eventually (by simp)] with y hy hy'
-    exact o.codifferential_add hkl' (hy.differentiableAt (by simp))
-      (hy'.differentiableAt (by simp))
-  have hδ (G : V → V [⋀^Fin 2]→L[ℝ] ℝ) (hG : ContDiffAt ℝ 2 G x) :
-      DifferentiableAt ℝ (o.codifferential hkl' G) x :=
-    (o.contDiffAt_codifferential hkl' hG (r := 1) (by norm_num)).differentiableAt (by simp)
-  -- The holomorphicity of `α` computes the part along `ω`.
-  have hdbar : ∀ᶠ y in 𝓝 x, covariantDBar J b α y = 0 :=
-    hD.mono fun y hy ↦ (sum_covariantDeriv_smul_ι_apply_eq_zero_iff hQ hJ hu₀ hu₀' b α y).1 hy
-  have hN := fderiv_fderiv_norm_sq_add_eq_of_covariantDBar_eq_zero hα
-    (hb.differentiableAt (by norm_num)) hdbar v
-  rw [laplacian_hermitianForm_apply_self_eq_extDeriv_codifferential hkl hkl' hb hF v]
-  -- Rewrite the forms under the codifferential's binder `y` by `hq`.
-  simp only [hq]
-  rw [hsplit.extDeriv_eq, extDeriv_fun_add (hδ _ hgΩ) (hδ _ hA), _root_.add_apply,
-    J.extDeriv_codifferential_smul_kahlerForm_apply_self o hJ hkl' hg, fderiv_fderiv_const_smul,
-    J.hermitianForm_alternatingFormEquiv_symm_apply_self, _root_.neg_apply]
-  simp only [smul_apply, smul_eq_mul]
-  linear_combination (-(r / 4)) * hN
+  rw [laplacian_hermitianForm_apply_self_eq_add_hermitianBarrierRemainder hQ hkl he h₀ h₂₃ h₂ hρ
+    hu₀ hu₀₁ hkl' hr hb hα (β := 0) (η := η) contDiffAt_const (.of_forall fun _ ↦ map_zero _)
+    (hF.mono fun _ hy ↦ by rwa [Pi.zero_apply, add_zero]) v,
+    hermitianBarrierRemainder_zero_eq_of_sum_covariantDeriv_smul_ι_eq_zero hQ hkl h₀ h₂₃ hu₀ hu₀₁
+      hkl' hD v]
 
 include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ in
 /-- **The barrier identity for the curvature of flat limits.** Let `0 ≤ r` and let `(b, α u₀)`
@@ -425,30 +757,6 @@ theorem min_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq (hr : 0 
   linarith
 
 include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ in
-/-- The forced barrier identity makes `B(v, v)` a supersolution of `Δ - (r / 2) |α|²` up to the
-source `k` bounding `(d δ η)(v, J v)` at `x`: the gradient term `-r |∇_v α|²` of
-`TauCeti.SeibergWitten.laplacian_hermitianForm_apply_self_eq_add_extDeriv_codifferential` has a
-sign. -/
-private theorem laplacian_hermitianForm_apply_self_le_mul_add
-    (hkl' : 1 + 1 + 2 = finrank ℝ V) (hr : 0 ≤ r) {x : V} (hb : ContDiffAt ℝ 3 b x)
-    (hα : ContDiffAt ℝ 2 α x) {η : V → ⋀[ℝ]^2 V}
-    (hD : ∀ᶠ y in 𝓝 x, ∑ k, covariantDeriv b α y (e k) • ρ (ι Q (e k)) u₀ = 0)
-    (hF : ∀ᶠ y in 𝓝 x, (alternatingFormEquiv V 2).symm (-extDeriv b y) +
-        o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)) =
-      (r / 4) • J.kahlerForm -
-        (quadraticTwoForm o ρ hkl (((√r : ℝ) : ℂ) • (α y • u₀)) : ⋀[ℝ]^2 V) - η y)
-    {v : V} {k : ℝ}
-    (hη : extDeriv (o.codifferential hkl' fun y ↦ alternatingFormEquiv V 2 (η y)) x ![v, J v] ≤
-      k) :
-    Δ (fun y ↦ J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v) x ≤
-      r / 2 * ‖α x‖ ^ 2 *
-          J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b x)) v v + k := by
-  rw [laplacian_hermitianForm_apply_self_eq_add_extDeriv_codifferential hQ hkl he h₀ h₂₃ h₂ hρ hu₀
-    hu₀₁ hkl' hr hb hα hD hF v]
-  have : 0 ≤ r * ‖covariantDeriv b α x v‖ ^ 2 := by positivity
-  linarith
-
-include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ in
 /-- **The lower bound on the Hermitian part of the curvature of a forced flat limit, away from the
 zeros of the section.** Let `0 < r` and let `(b, α u₀)` solve the flat large-parameter Dirac
 equation and the curvature equation `F + ⋆F = (r / 4) ω - q(√r α u₀) - η` with forcing `η` on an
@@ -488,9 +796,12 @@ theorem min_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq_sub
   have hyU : U ∈ 𝓝 y := hU.mem_nhds (hKU (interior_subset hy))
   refine ⟨fun _ ↦ v, rfl, Eventually.of_forall fun _ ↦ hv, contDiffAt_const, 0, ?_⟩
   rw [map_zero, add_zero]
-  exact laplacian_hermitianForm_apply_self_le_mul_add hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ hkl' hr.le
-    (hb.contDiffAt hyU) (hα.contDiffAt hyU) (eventually_of_mem hyU hD) (eventually_of_mem hyU hF)
-    (hηK y (interior_subset hy) v hv)
+  exact laplacian_hermitianForm_apply_self_le_mul_add_of_le hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ hkl'
+    hr.le (hb.contDiffAt hyU) (hα.contDiffAt hyU) (β := 0) contDiffAt_const
+    (.of_forall fun _ ↦ map_zero _)
+    ((eventually_of_mem hyU hF).mono fun _ hz ↦ by rwa [Pi.zero_apply, add_zero])
+    ((hermitianBarrierRemainder_zero_eq_of_sum_covariantDeriv_smul_ι_eq_zero hQ hkl h₀ h₂₃ hu₀
+      hu₀₁ hkl' (eventually_of_mem hyU hD) v).trans_le (hηK y (interior_subset hy) v hv))
 
 include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ in
 /-- **The lower bound on the Hermitian part of the curvature of a forced flat limit, zeros of the
@@ -517,25 +828,13 @@ theorem min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq_sub
     (hbdry : ∀ ⦃y⦄, y ∈ frontier K → ∀ ⦃v⦄, v ∈ sphere (0 : V) 1 →
       m ≤ J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v) :
     ∀ ⦃y⦄, y ∈ K → ∀ v, (min m 0 - k * R ^ 2 / 8) * ‖v‖ ^ 2 ≤
-      J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v := by
-  have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ V = 4)
-  have hF₂ := contDiffOn_alternatingFormEquiv_symm_neg_extDeriv hU hb (r := 2) (by norm_num)
-  have h8 : 2 * (finrank ℝ V : ℝ) = 8 := by
-    rw [(Fact.out : finrank ℝ V = 4)]
-    norm_num
-  -- The forced barrier identity makes each `B(v, v)` a supersolution of `Δ - (r / 2) |α|²` up to
-  -- the source `k`; the potential `(r / 2) |α|²` is nonnegative and vanishes at the zeros of `α`.
-  have key := J.min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_laplacian_le_mul_add
-    (c := fun y ↦ r / 2 * ‖α y‖ ^ 2) hK hKR hk (hF₂.continuousOn.mono hKU)
-    (fun y hy _ _ _ _ ↦ hF₂.contDiffAt (hU.mem_nhds (hKU (interior_subset hy))))
-    (fun _ _ _ _ _ _ ↦ by positivity) (fun y hy v hv _ _ ↦ by
-      have hyU : U ∈ 𝓝 y := hU.mem_nhds (hKU (interior_subset hy))
-      exact ⟨fun _ ↦ v, rfl, Eventually.of_forall fun _ ↦ hv, contDiffAt_const,
-        laplacian_hermitianForm_apply_self_le_mul_add hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ hkl' hr
-          (hb.contDiffAt hyU) (hα.contDiffAt hyU) (eventually_of_mem hyU hD)
-          (eventually_of_mem hyU hF) (hηK y (interior_subset hy) v hv)⟩) hbdry
-  intro y hy v
-  simpa only [h8] using key hy v
+      J.hermitianForm ((alternatingFormEquiv V 2).symm (-extDeriv b y)) v v :=
+  min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_hermitianBarrierRemainder_le hQ hkl he h₀ h₂₃
+    h₂ hρ hu₀ hu₀₁ hkl' hr hU hb hα (β := 0) contDiffOn_const (fun _ _ ↦ map_zero _)
+    (fun y hy ↦ by rw [Pi.zero_apply, add_zero]; exact hF y hy) hK hKU hKR hk
+    (fun y hy v hv ↦ (hermitianBarrierRemainder_zero_eq_of_sum_covariantDeriv_smul_ι_eq_zero hQ hkl
+      h₀ h₂₃ hu₀ hu₀₁ hkl' (eventually_of_mem (hU.mem_nhds (hKU hy)) hD) v).trans_le
+        (hηK y hy v hv)) hbdry
 
 include hQ hkl he h₀ h₂₃ h₂ hρ hu₀ hu₀₁ in
 /-- **The refined anti-self-dual curvature bound for a forced flat limit, zeros of the section
@@ -564,15 +863,13 @@ theorem norm_smul_sub_hodgeStar_le_of_add_hodgeStar_eq_sub
         o.hodgeStar hkl ((alternatingFormEquiv V 2).symm (-extDeriv b y)))‖ ≤
       r / (4 * √2) * max (1 - ‖α y‖ ^ 2) 0 + ‖η y‖ / 2 + √2 * (k * R ^ 2 / 8 - min m 0) := by
   intro y hy
-  have hB := min_sub_mul_norm_sq_le_hermitianForm_apply_self_of_add_hodgeStar_eq_sub hQ hkl he h₀
-    h₂₃ h₂ hρ hu₀ hu₀₁ hkl' hr hU hb hα hD hF hK hKU hKR hk hηK hbdry hy
-  -- The lower bound `B ≥ -C g` with `C = k R² / 8 - min m 0` feeds the pointwise bound, with
-  -- `β = 0`.
-  have h := norm_smul_sub_hodgeStar_le_mul_max_add h₀ h₂₃ hQ hkl he
-    (φ := α y • u₀) (β := 0) (F := (alternatingFormEquiv V 2).symm (-extDeriv b y)) (η := η y)
-    (by rw [map_smul, hu₀]) (map_zero _) hr (by rw [add_zero]; exact hF y (hKU hy))
-    (C := k * R ^ 2 / 8 - min m 0) fun v ↦ by convert hB v using 1; ring
-  rwa [norm_smul (α y), hu₀₁, mul_one, norm_zero, zero_pow two_ne_zero, add_zero] at h
+  have h := norm_smul_sub_hodgeStar_le_of_hermitianBarrierRemainder_le hQ hkl he h₀ h₂₃ h₂ hρ hu₀
+    hu₀₁ hkl' hr hU hb hα (β := 0) contDiffOn_const (fun _ _ ↦ map_zero _)
+    (fun y hy ↦ by rw [Pi.zero_apply, add_zero]; exact hF y hy) hK hKU hKR hk
+    (fun y hy v hv ↦ (hermitianBarrierRemainder_zero_eq_of_sum_covariantDeriv_smul_ι_eq_zero hQ hkl
+      h₀ h₂₃ hu₀ hu₀₁ hkl' (eventually_of_mem (hU.mem_nhds (hKU hy)) hD) v).trans_le
+        (hηK y hy v hv)) hbdry hy
+  rwa [Pi.zero_apply, norm_zero, zero_pow two_ne_zero, add_zero] at h
 
 /-! ### Actual solutions -/
 
