@@ -51,7 +51,8 @@ equations of a formal inverse, the first part is `e`.
 * `Finset.Nat.sum_range_sum_range_eq_add`: the split of a sum over a rectangle into the
   antidiagonals below `L` and the remaining terms.
 * `Finset.Nat.sum_range_sum_range_sub_sum_range_sub_eq`: the terms of a rectangle that the
-  antidiagonals below `K + 1` miss, for families shifted by one in the first index.
+  antidiagonals below `K + 1` miss, for families whose second index enters the degree shifted by
+  one.
 -/
 
 public section

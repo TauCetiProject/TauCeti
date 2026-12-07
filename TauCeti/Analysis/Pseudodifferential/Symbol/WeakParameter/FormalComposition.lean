@@ -107,6 +107,14 @@ theorem sharpTerm_zero_right (b : WeakParameterSymbol n R W U d m') (k : ℕ) :
   | zero => simp [sharpTerm_zero]
   | succ k ih => simp [sharpTerm_succ, ih]
 
+/-- The composition terms vanish when the left factor is zero. -/
+@[simp]
+theorem sharpTerm_zero_left (a : WeakParameterSymbol n R V W d m) (k : ℕ) :
+    (0 : WeakParameterSymbol n R W U d m').sharpTerm a k = 0 := by
+  induction k generalizing m' m a with
+  | zero => simp [sharpTerm_zero]
+  | succ k ih => simp [sharpTerm_succ, ih]
+
 /-- If the right factor does not depend on the position, the terms with derivatives vanish: only
 the pointwise composition `sharpTerm b a 0 = b ∘ a` remains of the composition expansion. -/
 theorem sharpTerm_succ_eq_zero_of_spatialDeriv_eq_zero (b : WeakParameterSymbol n R W U d m')

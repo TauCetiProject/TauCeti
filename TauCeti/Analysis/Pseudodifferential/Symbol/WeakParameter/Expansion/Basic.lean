@@ -53,7 +53,7 @@ terms `qⱼ` are weakly parameter-dependent symbols of frequency order `-j`, and
 
 The left parametrix has the same properties, with the factors of the compositions exchanged. The
 terms solve the formal composition equations of the expansion, and their truncations and asymptotic
-sums are parametrices of `1 - r A`
+sums are parametrices of the symbol `1 - r (p + a₀ + a₁ + ⋯)`
 (`TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Expansion.Parametrix`). These are the
 weakly parametric counterparts of the formal inverses of expansions of the strongly parametric
 calculus, `TauCeti.ParameterSymbol.expansionRightInverseTerms` and
@@ -94,30 +94,6 @@ namespace WeakParameterSymbol
 
 variable {n : ℕ} {R : TopologicalSpace.Opens ℂ} {V : Type*} [NormedAddCommGroup V]
   [NormedSpace ℂ V] [CompleteSpace V] {d : ℝ}
-
-/-- The composition terms of the zero symbol, read as a parameter-independent symbol, with any
-weakly parameter-dependent symbol vanish. -/
-private theorem coefficient_ofSymbol_zero_sharpTerm {μ m : ℝ} (w : WeakParameterSymbol n R V V d m)
-    (k : ℕ) (q : CoordinateSpace n × CoordinateSpace n) (r : ℂ) :
-    ((ofSymbol (0 : Symbol n V V μ) : WeakParameterSymbol n R V V d μ).sharpTerm w k).coefficient
-      q r = 0 := by
-  by_cases hr : r ∈ R
-  · rw [coefficient_ofSymbol_sharpTerm (hr := hr), Symbol.coefficient_sharpTerm_eq_sum_left
-      (∅ : Finset Unit) (fun _ ↦ 1) (fun _ ↦ (0 : Symbol n V V μ)) (by simp) _ k]
-    simp
-  · exact coefficient_of_notMem _ q r hr
-
-/-- The composition terms of any weakly parameter-dependent symbol with the zero symbol, read as a
-parameter-independent symbol, vanish. -/
-private theorem coefficient_sharpTerm_ofSymbol_zero {μ m : ℝ} (w : WeakParameterSymbol n R V V d m)
-    (k : ℕ) (q : CoordinateSpace n × CoordinateSpace n) (r : ℂ) :
-    (w.sharpTerm (ofSymbol (0 : Symbol n V V μ) : WeakParameterSymbol n R V V d μ) k).coefficient
-      q r = 0 := by
-  by_cases hr : r ∈ R
-  · rw [coefficient_sharpTerm_ofSymbol (hr := hr), Symbol.coefficient_sharpTerm_eq_sum_right
-      (∅ : Finset Unit) (fun _ ↦ 1) (fun _ ↦ (0 : Symbol n V V μ)) (by simp) _ k]
-    simp
-  · exact coefficient_of_notMem _ q r hr
 
 /-! ### The formal right parametrix of an expansion -/
 
@@ -240,7 +216,7 @@ theorem expansionRightNormalizedResolventTerms_zero_right :
   congr 1
   refine sum_congr rfl fun j hj ↦ ?_
   rw [ih j (by simpa [Nat.lt_succ_iff] using hj)]
-  simp [coefficient_ofSymbol_zero_sharpTerm]
+  simp
 
 /-- **Quasi-homogeneity of the right parametrix of an expansion.** If `p` is homogeneous of
 degree `d` and each `aₗ` of degree `d - (l + 1)` above the radius `ρ`, the term `qₖ` of the formal
@@ -421,7 +397,7 @@ theorem expansionLeftNormalizedResolventTerms_zero_right :
   congr 1
   refine sum_congr rfl fun j hj ↦ ?_
   rw [ih j (by simpa [Nat.lt_succ_iff] using hj)]
-  simp [coefficient_sharpTerm_ofSymbol_zero]
+  simp
 
 /-- **Quasi-homogeneity of the left parametrix of an expansion.** If `p` is homogeneous of
 degree `d` and each `aₗ` of degree `d - (l + 1)` above the radius `ρ`, the term `qₖ` of the formal
