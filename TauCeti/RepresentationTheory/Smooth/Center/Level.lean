@@ -105,7 +105,7 @@ def levelCenter (K : OpenSubgroup G) :
       Subalgebra.center A (IntertwiningMap (ofMulAction A G (G ⧸ (K : Subgroup G)))
         (ofMulAction A G (G ⧸ (K : Subgroup G)))) where
   toFun z := ⟨_, app_mem_center z K⟩
-  map_one' := rfl
+  map_one' := Subtype.ext <| IntertwiningMap.ext <| LinearMap.ext fun _ ↦ by simp
   map_mul' z z' := Subtype.ext <| IntertwiningMap.ext <| LinearMap.ext fun x ↦ by
     simpa using congr(($(CatCenter.mul_app' z z'
       (SmoothRep.of (ofMulAction A G (G ⧸ (K : Subgroup G)))))).hom.hom x)
