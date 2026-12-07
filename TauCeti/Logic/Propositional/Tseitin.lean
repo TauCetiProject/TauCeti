@@ -114,6 +114,46 @@ theorem defClauses_false_or (φ ψ : PropForm V) :
 theorem tseitin_def (φ : PropForm V) :
     φ.tseitin = insert {(φ, true)} (φ.defClauses true ∪ φ.defClauses false) := (rfl)
 
+/-- A name at its defining polarity agrees with evaluation on the original variables. -/
+theorem eval_eq_of_models_defClauses (σ : PropForm V → Bool) (b : Bool) (φ : PropForm V)
+    (h : Models σ (φ.defClauses b)) (hσ : σ φ = b) : φ.eval (σ ∘ var) = b := by
+  induction φ generalizing b with
+  | var v => simpa only [eval_var, Function.comp_apply] using hσ
+  | tru => cases b <;> simp_all [defClauses]
+  | fls => cases b <;> simp_all [defClauses]
+  | neg φ ih =>
+    cases b
+    · have hc : σ φ = true ∧ Models σ (φ.defClauses true) := by
+        simpa [defClauses, hσ] using h
+      rw [eval_neg, ih true hc.2 hc.1]; rfl
+    · have hc : σ φ = false ∧ Models σ (φ.defClauses false) := by
+        simpa [defClauses, hσ] using h
+      rw [eval_neg, ih false hc.2 hc.1]; rfl
+  | and φ ψ ihφ ihψ =>
+    cases b
+    · have hc : (σ φ = false ∨ σ ψ = false) ∧
+          Models σ (φ.defClauses false) ∧ Models σ (ψ.defClauses false) := by
+        simpa [defClauses, hσ] using h
+      rcases hc.1 with hφ | hψ
+      · rw [eval_and, ihφ false hc.2.1 hφ]; rfl
+      · rw [eval_and, ihψ false hc.2.2 hψ]; simp
+    · have hc : σ φ = true ∧ σ ψ = true ∧
+          Models σ (φ.defClauses true) ∧ Models σ (ψ.defClauses true) := by
+        simpa [defClauses, hσ, and_assoc] using h
+      rw [eval_and, ihφ true hc.2.2.1 hc.1, ihψ true hc.2.2.2 hc.2.1]; rfl
+  | or φ ψ ihφ ihψ =>
+    cases b
+    · have hc : σ φ = false ∧ σ ψ = false ∧
+          Models σ (φ.defClauses false) ∧ Models σ (ψ.defClauses false) := by
+        simpa [defClauses, hσ, and_assoc] using h
+      rw [eval_or, ihφ false hc.2.2.1 hc.1, ihψ false hc.2.2.2 hc.2.1]; rfl
+    · have hc : (σ φ = true ∨ σ ψ = true) ∧
+          Models σ (φ.defClauses true) ∧ Models σ (ψ.defClauses true) := by
+        simpa [defClauses, hσ] using h
+      rcases hc.1 with hφ | hψ
+      · rw [eval_or, ihφ true hc.2.1 hφ]; rfl
+      · rw [eval_or, ihψ true hc.2.2 hψ]; simp
+
 /-- The two polarities of negation enforce the root equation and both child polarities. -/
 private theorem models_defClauses_both_neg_iff (σ : PropForm V → Bool) (φ : PropForm V) :
     Models σ ((neg φ).defClauses true ∪ (neg φ).defClauses false) ↔
