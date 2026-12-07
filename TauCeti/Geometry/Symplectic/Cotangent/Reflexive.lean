@@ -49,7 +49,11 @@ Hamiltonian vector fields: the constant field `(b, -a)` satisfies `ι_X ω = df`
 `f(q, α) = a(q) + α(b)` (`TauCeti.isHamiltonianVectorField_strongDualCotangentSmoothForm`), in
 every normed space. In particular the position coordinate `f(q, α) = a(q)` has the Hamiltonian
 vector field `(0, -a)`, the momentum coordinate `g(q, α) = α(b)` has `(b, 0)`, and these fields
-pair to `ω((0, -a), (b, 0)) = a(b)`, the canonical relation between position and momentum. So on a
+pair to `ω((0, -a), (b, 0)) = a(b)`, the canonical relation between position and momentum. On a
+reflexive space these constant fields are the fields `(ω♭)⁻¹ df`
+(`TauCeti.hamiltonianVectorField_strongDualCotangentSmoothForm`), and the position and momentum
+coordinates have Poisson bracket `{a(q), α(b)} = a(b)`
+(`TauCeti.poissonBracket_strongDualCotangentSmoothForm_position_momentum`). So on a
 non-reflexive space, statements about `X_f` that ignore strong nondegeneracy are false, and
 statements that hold for weakly nondegenerate forms must be made for the predicate
 `TauCeti.SmoothTwoForm.IsHamiltonianVectorField`: `X_f` is not a Hamiltonian vector field of `f`
@@ -78,6 +82,10 @@ basic example: the canonical form on `c₀ × c₀*` is not strongly nondegenera
   pinned Hamiltonian vector fields and Poisson brackets vanish.
 * `TauCeti.isHamiltonianVectorField_strongDualCotangentSmoothForm`: the Hamiltonian vector field
   `(b, -a)` of the linear function `(q, α) ↦ a(q) + α(b)`.
+* `TauCeti.hamiltonianVectorField_strongDualCotangentSmoothForm`,
+  `TauCeti.poissonBracket_strongDualCotangentSmoothForm_position_momentum`: on a reflexive space
+  this field is `(ω♭)⁻¹ df`, and the position and momentum coordinates have the canonical Poisson
+  bracket `{a(q), α(b)} = a(b)`.
 
 ## References
 
@@ -247,6 +255,49 @@ theorem eval₂_strongDualCotangentSmoothForm_position_momentum (x : V × Strong
     SmoothBundleForm.eval₂ (strongDualCotangentSmoothForm V) x
       ((fromTangentSpace x).symm (0, -a)) ((fromTangentSpace x).symm (b, 0)) = a b := by
   simp
+
+/-- **Hamiltonian vector fields of linear functions on a reflexive space.** If `V` is reflexive,
+the field `(ω♭)⁻¹ df` of the linear function `f(q, α) = a(q) + α(b)` is the constant field
+`(b, -a)`. -/
+theorem hamiltonianVectorField_strongDualCotangentSmoothForm
+    (hV : Surjective (inclusionInDoubleDual ℝ V)) (a : StrongDual ℝ V) (b : V)
+    (x : V × StrongDual ℝ V) :
+    (strongDualCotangentSmoothForm V).hamiltonianVectorField (fun y ↦ a y.1 + y.2 b) x =
+      (fromTangentSpace x).symm (b, -a) :=
+  congrFun ((SmoothTwoForm.isHamiltonianVectorField_iff_eq_of_isInvertible
+    (fun y ↦ (isInvertible_flat_strongDualCotangentSmoothForm_iff y).2 hV)).1
+    (isHamiltonianVectorField_strongDualCotangentSmoothForm a b)).symm x
+
+/-- On a reflexive space, the Hamiltonian vector field of the position coordinate
+`(q, α) ↦ a(q)` is the vertical field `(0, -a)`. -/
+@[simp]
+theorem hamiltonianVectorField_strongDualCotangentSmoothForm_position
+    (hV : Surjective (inclusionInDoubleDual ℝ V)) (a : StrongDual ℝ V) (x : V × StrongDual ℝ V) :
+    (strongDualCotangentSmoothForm V).hamiltonianVectorField (fun y ↦ a y.1) x =
+      (fromTangentSpace x).symm (0, -a) := by
+  simpa using hamiltonianVectorField_strongDualCotangentSmoothForm hV a 0 x
+
+/-- On a reflexive space, the Hamiltonian vector field of the momentum coordinate
+`(q, α) ↦ α(b)` is the horizontal field `(b, 0)`. -/
+@[simp]
+theorem hamiltonianVectorField_strongDualCotangentSmoothForm_momentum
+    (hV : Surjective (inclusionInDoubleDual ℝ V)) (b : V) (x : V × StrongDual ℝ V) :
+    (strongDualCotangentSmoothForm V).hamiltonianVectorField (fun y ↦ y.2 b) x =
+      (fromTangentSpace x).symm (b, 0) := by
+  simpa using hamiltonianVectorField_strongDualCotangentSmoothForm hV 0 b x
+
+/-- **The canonical Poisson bracket.** On a reflexive space, the position coordinate `a(q)` and the
+momentum coordinate `α(b)` have the constant Poisson bracket `{a(q), α(b)} = a(b)`. -/
+@[simp]
+theorem poissonBracket_strongDualCotangentSmoothForm_position_momentum
+    (hV : Surjective (inclusionInDoubleDual ℝ V)) (a : StrongDual ℝ V) (b : V) :
+    (strongDualCotangentSmoothForm V).poissonBracket (fun y ↦ a y.1) (fun y ↦ y.2 b) =
+      fun _ ↦ a b := by
+  funext x
+  rw [SmoothTwoForm.poissonBracket_def,
+    hamiltonianVectorField_strongDualCotangentSmoothForm_position hV,
+    hamiltonianVectorField_strongDualCotangentSmoothForm_momentum hV,
+    eval₂_strongDualCotangentSmoothForm_position_momentum]
 
 /-- On a non-reflexive space, **the field `(ω♭)⁻¹ df` is zero for every function `f`**: no flat
 map of the canonical form is invertible. -/
