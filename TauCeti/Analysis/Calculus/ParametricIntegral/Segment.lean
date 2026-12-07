@@ -9,8 +9,12 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Convex.Segment
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.Analysis.RCLike.Basic
 import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
+import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.AffineMap
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
@@ -46,6 +50,11 @@ The same normalization shows that an integral of exact one-forms over a compact 
 parameters is exact, when the forms depend continuously on the parameter and the point
 (`TauCeti.exists_hasFDerivAt_intervalIntegral`). No regularity of the given primitives in the
 parameter is needed.
+
+Over a field `𝕜` which is `ℝ` or `ℂ`, the fundamental theorem of calculus along the segment from
+`a` to `b` reads `f b - f a = ∫₀¹ f' (a + t (b - a)) (b - a) dt` for `f` which is `C¹` at every
+point of the segment (`TauCeti.sub_eq_intervalIntegral_fderiv_apply`); this is the form used for
+analytic functions in `TauCeti.Analysis.Analytic.Hadamard`.
 
 ## References
 
@@ -161,5 +170,33 @@ theorem exists_hasFDerivAt_intervalIntegral [CompleteSpace V] {G : ℝ → E →
   · have hmaps : MapsTo (fun q : E × ℝ ↦ (q.2, q.1)) (univ ×ˢ uIcc a b) (uIcc a b ×ˢ univ) :=
       fun q hq ↦ ⟨hq.2, mem_univ _⟩
     exact (hG'.comp (by fun_prop) hmaps).congr fun q hq ↦ (hfd q.2 hq.2 q.1).fderiv
+
+section RCLike
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
+
+/-- The fundamental theorem of calculus along a segment: if `f` is `C¹` at every point of the
+segment from `a` to `b`, then `f b - f a` is the integral over `t ∈ [0, 1]` of the derivative of
+`f` at `a + t • (b - a)` in the direction `b - a`. -/
+theorem sub_eq_intervalIntegral_fderiv_apply [NormedSpace ℝ F] {f : E → F} {a b : E}
+    (hf : ∀ t ∈ Icc (0 : ℝ) 1, ContDiffAt 𝕜 1 f (a + (t : 𝕜) • (b - a))) :
+    f b - f a = ∫ t in (0 : ℝ)..1, fderiv 𝕜 f (a + (t : 𝕜) • (b - a)) (b - a) := by
+  have hcont : ContinuousOn (fun t : ℝ ↦ fderiv 𝕜 f (a + (t : 𝕜) • (b - a))) (Icc 0 1) :=
+    fun t ht ↦ (ContinuousAt.comp (f := fun t : ℝ ↦ a + (t : 𝕜) • (b - a))
+      ((hf t ht).fderiv_right (m := 0) (by norm_num)).continuousAt (by fun_prop)).continuousWithinAt
+  -- the fundamental theorem of calculus for `s ↦ f (a + s • (b - a))` on the unit interval
+  have hFTC := intervalIntegral.integral_unitInterval_deriv_eq_sub
+    (f := fun s : 𝕜 ↦ f (a + s • (b - a)))
+    (f' := fun s ↦ fderiv 𝕜 f (a + s • (b - a)) (b - a)) (z₀ := 0) (z₁ := 1)
+    (by simpa [RCLike.real_smul_eq_coe_mul] using
+      hcont.clm_apply (continuousOn_const (c := b - a)))
+    (fun t ht ↦ by
+      simpa [RCLike.real_smul_eq_coe_mul, Function.comp_def] using
+        ((hf t ht).differentiableAt one_ne_zero).hasFDerivAt.comp_hasDerivAt (t : 𝕜)
+          ((HasDerivAt.smul_const (hasDerivAt_id (t : 𝕜)) (b - a)).const_add a))
+  simpa [RCLike.real_smul_eq_coe_mul] using hFTC.symm
+
+end RCLike
 
 end TauCeti

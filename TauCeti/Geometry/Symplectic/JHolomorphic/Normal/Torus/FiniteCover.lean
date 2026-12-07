@@ -69,8 +69,12 @@ by `φ` is the space of `C¹` solutions twisted along `H` by `φ`
 * for every `H`, if the twist by `φ` is nondegenerate on the cover, so is the twist by every `χ`
   restricting to `φ` on the torus (`TauCeti.ker_torusCauchyRiemannSobolevL_eq_bot_of_eq_map`).
 
-The determinant signs of these operators are not compared here. For double covers the kernels
-split exactly
+For double covers and the twists by restricted characters `χ|ker ι`, the determinant signs are
+compared in `TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict`,
+and for the untwisted operator of the cover `ℂ ⧸ 2Λ` of degree four in
+`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_two_smul`; for the other characters
+and the other covers of higher degree they are not compared here. For double
+covers the kernels split exactly
 (`TauCeti.finrank_ker_torusCauchyRiemannSobolevL_of_eq_map_ker_of_domRestrict`).
 
 As in the double cover file, the coefficients are given on each torus, with the relations between

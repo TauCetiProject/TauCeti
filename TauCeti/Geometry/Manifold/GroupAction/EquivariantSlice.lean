@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.GroupAction.InvariantCutoff
 import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.RepresentationTheory.Compact.Semisimple
+import TauCeti.RepresentationTheory.Continuous.Subrepresentation
 import TauCeti.Topology.Algebra.ProperAction.Orbit
 
 /-!
@@ -52,6 +53,8 @@ proved here.
   representation of a compact stabilizer is semisimple.
 * `TauCeti.exists_isCompl_orbitTangent_of_isCompact_stabilizer`: the orbit tangent space at a
   point with compact stabilizer has a complement invariant under the stabilizer.
+* `TauCeti.exists_isCompl_orbitTangent_contRepresentation_of_isCompact_stabilizer`: the same
+  complement with the restriction to it of the tangent representation, which is continuous.
 * `TauCeti.exists_equivariant_contMDiff_chart_of_isCompact_stabilizer`: a smooth chart at such
   a point in which the stabilizer acts by its tangent representation.
 * `TauCeti.exists_equivariant_slice_of_isCompact_stabilizer`: the equivariant linear slice and
@@ -131,6 +134,32 @@ theorem exists_isCompl_orbitTangent_of_isCompact_stabilizer [CompleteSpace E]
   refine ⟨V.toSubmodule, Subrepresentation.isCompl_toSubmodule.mpr hV, fun g hg v hv ↦ ?_⟩
   rw [← tangentRepresentation_apply hd ⟨g, hg⟩]
   exact V.apply_mem_toSubmodule ⟨g, hg⟩ hv
+
+variable (I) in
+/-- **Invariant complements of orbit tangent spaces, as representations.** If the stabilizer `G_x`
+of `x` is compact, the orbit tangent space `𝔤 · x` has a complement `V` in `T_x M` invariant under
+the tangent representation `h ↦ dh_x` of `G_x`, and the restriction of the tangent representation
+to `V` is a continuous representation of `G_x`. -/
+theorem exists_isCompl_orbitTangent_contRepresentation_of_isCompact_stabilizer [CompleteSpace E]
+    [FiniteDimensional ℝ E'] {x : M} (hx : IsCompact (stabilizer G x : Set G)) :
+    ∃ (V : Submodule ℝ E') (ρV : ContRepresentation ℝ (stabilizer G x) V), Continuous ρV ∧
+      IsCompl ((InfinitesimalAction.fundamental I G I' M).orbitTangent x) V ∧
+      ∀ (k : stabilizer G x) (v : V),
+        (ρV k v : E') = mfderiv I' I' (fun y : M ↦ (k : G) • y) x (v : E') := by
+  obtain ⟨V, hVc, hVinv⟩ := exists_isCompl_orbitTangent_of_isCompact_stabilizer (I' := I') I hx
+  have hd : ∀ g ∈ stabilizer G x, MDifferentiableAt I' I' (fun y : M ↦ g • y) x :=
+    fun g _ ↦ ((ContMDiffSMul.contMDiff_const_smul (I := I) (n := ∞) g) x).mdifferentiableAt
+      (by simp)
+  -- The tangent representation, on the model space `E'` of `T_x M`.
+  let ρ : ContRepresentation ℝ (stabilizer G x) E' := tangentRepresentation hd
+  have hρk (k : stabilizer G x) : ρ k = mfderiv I' I' (fun y : M ↦ (k : G) • y) x :=
+    tangentRepresentation_apply hd k
+  refine ⟨V, ρ.subrepresentation V fun k v hv ↦ by rw [hρk]; exact hVinv k k.property v hv,
+    ContRepresentation.continuous_subrepresentation (continuous_tangentRepresentation I hd), hVc,
+    fun k v ↦ ?_⟩
+  rw [ContRepresentation.coe_subrepresentation_apply, hρk]
+  -- `TangentSpace I' x` is the model space `E'`, so the two sides agree by definition.
+  rfl
 
 variable (I) in
 include I in
