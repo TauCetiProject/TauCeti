@@ -177,18 +177,8 @@ theorem isSumSq_of_totalDegree_le_two {f : MvPolynomial σ ℝ} (hf : f.totalDeg
     (hnn : ∀ x : σ → ℝ, 0 ≤ eval x f) : IsSumSq f := by
   classical
   obtain ⟨s, g, rfl⟩ := exists_finset_rename f
-  have hinj : Function.Injective (Subtype.val : s → σ) := Subtype.val_injective
-  -- `g` keeps the degree bound, since discarding the other variables recovers it.
   have hg : g.totalDegree ≤ 2 := by
-    calc g.totalDegree = (killCompl hinj (rename Subtype.val g)).totalDegree := by
-          rw [killCompl_rename_app]
-      _ ≤ (rename Subtype.val g).totalDegree * 1 := by
-          rw [killCompl]
-          refine totalDegree_aeval_le _ fun i _ ↦ ?_
-          split_ifs
-          · exact TauCeti.totalDegree_X_le _
-          · simp
-      _ ≤ 2 := by simpa using hf
+    rwa [← totalDegree_rename_of_injective Subtype.val_injective]
   -- `g` is nonnegative, extending a point of `s → ℝ` by zero.
   have hgnn (x : s → ℝ) : 0 ≤ eval x g := by
     have hx : (fun i : σ ↦ if h : i ∈ s then x ⟨i, h⟩ else 0) ∘ (Subtype.val : s → σ) = x :=

@@ -18,6 +18,9 @@ A ring homomorphism `f : R →+* S` applied to the coefficients of a multivariat
 can only remove monomials, so it does not raise any partial degree. This is the partial-degree
 form of Mathlib's `MvPolynomial.degrees_map_le`.
 
+Renaming the variables along an injective map preserves the total degree; Mathlib proves this
+only for an equivalence (`MvPolynomial.totalDegree_renameEquiv`).
+
 Every element in the `R`-linear span of a family `x : σ → S` in an `R`-algebra `S` is the value at
 `x` of a polynomial over `R` of total degree at most `1`, obtained by replacing each generator `xᵢ`
 with `Xᵢ`.
@@ -31,6 +34,8 @@ finitely generated algebra.
 
 * `TauCeti.totalDegree_X_le`: `(X i).totalDegree ≤ 1`, over any commutative semiring.
 * `MvPolynomial.degreeOf_map_le`: `degreeOf i (P.map f) ≤ degreeOf i P`.
+* `MvPolynomial.totalDegree_rename_of_injective`: renaming the variables along an injective map
+  preserves the total degree.
 * `MvPolynomial.exists_totalDegree_le_one_aeval_eq_of_mem_span`: every
   `t ∈ Submodule.span R (Set.range x)` is `aeval x P` for some `P` with `P.totalDegree ≤ 1`.
 * `MvPolynomial.totalDegree_eval₂_C_comp_le`: if every `f i` with `i ∈ p.vars` has total degree
@@ -62,6 +67,17 @@ namespace MvPolynomial
 theorem degreeOf_map_le {σ R S : Type*} [CommSemiring R] [CommSemiring S] (f : R →+* S)
     (P : MvPolynomial σ R) (i : σ) : (P.map f).degreeOf i ≤ P.degreeOf i :=
   degreeOf_le_iff.2 fun _ hs ↦ monomial_le_degreeOf i (support_map_subset f P hs)
+
+/-- Renaming the variables along an injective map preserves the total degree. Mathlib's
+`MvPolynomial.totalDegree_rename_le` gives one inequality for every map, and
+`MvPolynomial.totalDegree_renameEquiv` the equality for an equivalence. -/
+theorem totalDegree_rename_of_injective {σ τ R : Type*} [CommSemiring R] {f : σ → τ}
+    (hf : Function.Injective f) (p : MvPolynomial σ R) :
+    (rename f p).totalDegree = p.totalDegree := by
+  classical
+  simp only [totalDegree, support_rename_of_injective hf, Finset.sup_image]
+  exact Finset.sup_congr rfl fun d _ ↦ show (d.mapDomain f).sum (fun _ e ↦ e) = d.sum fun _ e ↦ e
+    from Finsupp.sum_mapDomain_index (fun _ ↦ rfl) fun _ _ _ ↦ rfl
 
 /-- Every element in the `R`-linear span of a family `x : σ → S` is the value at `x` of a
 multivariate polynomial over `R` of total degree at most `1`. -/
