@@ -40,8 +40,9 @@ individuals, the chain dies out with probability `q ^ j`, where `q` is the extin
 * `MeasureTheory.Measure.extinctionProb_eq_one_iff`: `q = 1` if and only if `m ≤ 1` and
   `ν {1} ≠ 1`.
 * `MeasureTheory.Measure.IsGaltonWatson.measureReal_eq_zero`,
+  `MeasureTheory.Measure.IsGaltonWatson.measure_pos`,
   `MeasureTheory.Measure.IsGaltonWatson.measureReal_exists_eq_zero`: for a Galton–Watson process
-  `Z`, `P(Z n = 0) = f^[n] 0` and `P(∃ n, Z n = 0) = q`.
+  `Z`, `P(Z n = 0) = f^[n] 0`, `P(Z n > 0) = 1 - f^[n] 0` and `P(∃ n, Z n = 0) = q`.
 
 ## References
 
@@ -169,6 +170,19 @@ theorem IsGaltonWatson.measureReal_eq_zero (h : IsGaltonWatson ν Z μ) (n : ℕ
   rw [isGaltonWatson_iff.1 h |>.measureReal_eq (p := fun x => x n = 0)
     (measurableSet_eq_fun (measurable_pi_apply n) measurable_const),
     measureReal_markovChainLaw_dirac_gwKernel_eq_zero, pow_one]
+
+/-- A Galton–Watson process with offspring generating function `f` survives to generation `n`
+with probability `1 - f^[n] 0`. -/
+theorem IsGaltonWatson.measure_pos (h : IsGaltonWatson ν Z μ) (n : ℕ) :
+    μ {ω | 0 < Z n ω} = ENNReal.ofReal (1 - (pgf id ν)^[n] 0) := by
+  have := h.isProbabilityMeasure
+  have hnull : NullMeasurableSet {ω | Z n ω = 0} μ :=
+    (h.hasLaw n).aemeasurable.nullMeasurableSet_preimage (measurableSet_singleton 0)
+  have hcompl : {ω | 0 < Z n ω} = {ω | Z n ω = 0}ᶜ := by
+    ext ω
+    simp [Nat.pos_iff_ne_zero]
+  rw [hcompl, prob_compl_eq_one_sub₀ hnull, ← ofReal_measureReal, h.measureReal_eq_zero,
+    ENNReal.ofReal_sub _ (iterate_pgf_zero_mem_Icc ν n).1, ENNReal.ofReal_one]
 
 /-- A Galton–Watson process dies out with probability `ν.extinctionProb`. -/
 theorem IsGaltonWatson.measureReal_exists_eq_zero (h : IsGaltonWatson ν Z μ) :
