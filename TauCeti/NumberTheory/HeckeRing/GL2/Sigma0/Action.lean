@@ -35,6 +35,13 @@ maps on the degree-zero divisors and the slash on functions on the cusps are bot
   depend on the representatives.
 * `HeckeRing.GL2.Sigma0.apply_sum_apply_eq`: the sum over the right cosets of a double coset
   `Γ g Γ` of a vector fixed by `Γ` is again fixed by `Γ`.
+* `HeckeRing.GL2.Sigma0.doubleCoset_natDiagGL_Gamma0_eq_iUnion_upperTri`,
+  `HeckeRing.GL2.Sigma0.op_toGL_upperTri_smul_injective`: for a prime `q ∣ N`, the matrices
+  `!![1, b; 0, q]` in `Σ₀(N)` name the right cosets of `Γ₀(N) diag(1, q) Γ₀(N)`, without
+  repetition.
+* `HeckeRing.GL2.Sigma0.doubleCoset_natDiagGL_Gamma0_eq_iUnion_scale_upperTri`,
+  `HeckeRing.GL2.Sigma0.op_toGL_elim_scale_upperTri_smul_injective`: for a prime `p ∤ N`, so do
+  `!![p, 0; 0, 1]` and the `!![1, b; 0, p]` for `Γ₀(N) diag(1, p) Γ₀(N)`.
 * `HeckeRing.GL2.Sigma0.apply_sum_upperTri_apply_eq`,
   `HeckeRing.GL2.Sigma0.apply_scale_add_sum_upperTri_apply_eq`: the sums of `U_q` for `q ∣ N`
   and of `T_p` for `p ∤ N` preserve the vectors fixed by `Γ₀(N)`.
@@ -122,19 +129,77 @@ theorem apply_sum_apply_eq (hΓ : Γ ≤ Gamma0 N)
       · simp_rw [hshift]
         exact (MulAction.injective (op (Sigma0.toGL N c))).comp hinj
 
+/-! ### The right cosets of `Γ₀(N) diag(1, p) Γ₀(N)` -/
+
+/-- **The `U_q` representatives cover `Γ₀(N) diag(1, q) Γ₀(N)`**, for a prime `q ∣ N`: the double
+coset is the union of the right cosets `Γ₀(N) !![1, b; 0, q]`, `b < q`. -/
+theorem doubleCoset_natDiagGL_Gamma0_eq_iUnion_upperTri {q : ℕ} (hq : q.Prime) (hqN : q ∣ N) :
+    doubleCoset (natDiagGL 2 ![1, q]) ((Gamma0 N).map (mapGL ℚ) : Set (GL (Fin 2) ℚ))
+        ((Gamma0 N).map (mapGL ℚ)) =
+      ⋃ b, op (Sigma0.toGL N (Sigma0.upperTri N q b)) •
+        ((Gamma0 N).map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) := by
+  rw [doubleCoset_natDiagGL_Gamma0_eq_iUnion_rightCosets_of_dvd hq hqN]
+  simp only [Sigma0.toGL_upperTri]
+
+/-- **The right cosets `Γ !![1, b; 0, q]`, `b < q`, are pairwise distinct**, for any subgroup
+`Γ ≤ SL(2, ℤ)`. -/
+theorem op_toGL_upperTri_smul_injective (q : ℕ) :
+    Function.Injective fun b : Fin q ↦
+      op (Sigma0.toGL N (Sigma0.upperTri N q b)) • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) := by
+  simpa only [Sigma0.toGL_upperTri] using op_upperTriRep_smul_injective (p := q) (G := Γ)
+
+/-- Modulo `Γ₀(N)`, the coset of the `T_p` representative `i` is the coset of
+`primeRep σ p i`, where `σ ∈ Γ₀(N)` has bottom row `(N, p)`. -/
+private theorem op_toGL_elim_smul_eq_primeRep {p : ℕ} (hp : p.Prime) (hcop : p.Coprime N) :
+    (fun i : Option (Fin p) ↦
+      op (Sigma0.toGL N (i.elim (Sigma0.scale N p hp.pos hcop) (Sigma0.upperTri N p))) •
+        ((Gamma0 N).map (mapGL ℚ) : Set (GL (Fin 2) ℚ))) =
+      fun i ↦ op (primeRep (gamma0Twist N p hcop) p i) •
+        ((Gamma0 N).map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) := by
+  funext i
+  cases i with
+  | none =>
+    refine (rightCoset_eq_iff _).mpr ?_
+    rw [Option.elim_none, primeRep_none, Sigma0.toGL_scale, mul_inv_cancel_right]
+    exact Subgroup.mem_map_of_mem _ (gamma0Twist_mem_Gamma0 hcop)
+  | some b =>
+    rw [Option.elim_some, primeRep_some]
+    exact congrArg (op · • _) (Sigma0.toGL_upperTri p b)
+
+/-- **The `T_p` representatives cover `Γ₀(N) diag(1, p) Γ₀(N)`**, for a prime `p ∤ N`: the double
+coset is the union of the right cosets of `!![p, 0; 0, 1]` (index `none`) and of
+`!![1, b; 0, p]`, `b < p` (index `some b`). -/
+theorem doubleCoset_natDiagGL_Gamma0_eq_iUnion_scale_upperTri {p : ℕ} (hp : p.Prime)
+    (hcop : p.Coprime N) :
+    doubleCoset (natDiagGL 2 ![1, p]) ((Gamma0 N).map (mapGL ℚ) : Set (GL (Fin 2) ℚ))
+        ((Gamma0 N).map (mapGL ℚ)) =
+      ⋃ i : Option (Fin p),
+        op (Sigma0.toGL N (i.elim (Sigma0.scale N p hp.pos hcop) (Sigma0.upperTri N p))) •
+          ((Gamma0 N).map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) := by
+  rw [doubleCoset_natDiagGL_Gamma0_eq_iUnion_rightCosets_of_prime hp
+    (gamma0Twist_apply_one_zero hcop) (gamma0Twist_apply_one_one hcop)]
+  exact congrArg Set.iUnion (op_toGL_elim_smul_eq_primeRep hp hcop).symm
+
+/-- **The `p + 1` right cosets of the `T_p` representatives modulo `Γ₀(N)` are pairwise
+distinct**, for a prime `p ∤ N`. -/
+theorem op_toGL_elim_scale_upperTri_smul_injective {p : ℕ} (hp : p.Prime) (hcop : p.Coprime N) :
+    Function.Injective fun i : Option (Fin p) ↦
+      op (Sigma0.toGL N (i.elim (Sigma0.scale N p hp.pos hcop) (Sigma0.upperTri N p))) •
+        ((Gamma0 N).map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) := by
+  rw [op_toGL_elim_smul_eq_primeRep hp hcop]
+  exact op_primeRep_smul_injective hp.one_lt
+
+/-! ### The sums of `U_q` and `T_p` -/
+
 /-- **The `U_q` sum of a `Γ₀(N)`-fixed vector is `Γ₀(N)`-fixed**, for a prime `q ∣ N`: the matrices
 `!![1, b; 0, q]`, `b < q`, name the right cosets of `Γ₀(N) diag(1, q) Γ₀(N)`. -/
-theorem apply_sum_upperTri_apply_eq {q : ℕ} [Fact q.Prime] (hqN : q ∣ N)
+theorem apply_sum_upperTri_apply_eq {q : ℕ} [hq : Fact q.Prime] (hqN : q ∣ N)
     (hm : ∀ γ : Gamma0 N, A (op (gamma0ToSigma0 N γ)) m = m) (γ : Gamma0 N) :
     A (op (gamma0ToSigma0 N γ)) (∑ b, A (op (Sigma0.upperTri N q b)) m) =
-      ∑ b, A (op (Sigma0.upperTri N q b)) m := by
-  have hq : q.Prime := Fact.out
-  refine apply_sum_apply_eq le_rfl (fun γ _ ↦ hm γ) (g := natDiagGL 2 ![1, q]) ?_ ?_ γ.property
-  · rw [doubleCoset_natDiagGL_Gamma0_eq_iUnion_rightCosets_of_dvd hq hqN]
-    simp only [Sigma0.toGL_upperTri]
-  · intro i j hij
-    exact op_upperTriRep_smul_injective (G := Gamma0 N)
-      (by simpa only [Sigma0.toGL_upperTri] using hij)
+      ∑ b, A (op (Sigma0.upperTri N q b)) m :=
+  apply_sum_apply_eq le_rfl (fun γ _ ↦ hm γ)
+    (doubleCoset_natDiagGL_Gamma0_eq_iUnion_upperTri hq.out hqN)
+    (op_toGL_upperTri_smul_injective q) γ.property
 
 /-- **The `T_p` sum of a `Γ₀(N)`-fixed vector is `Γ₀(N)`-fixed**, for a prime `p ∤ N`: the vector
 `m ∣ !![p, 0; 0, 1] + ∑_{b < p} m ∣ !![1, b; 0, p]`. These matrices name the right cosets of
@@ -146,34 +211,14 @@ theorem apply_scale_add_sum_upperTri_apply_eq {p : ℕ} [hp : Fact p.Prime] (hco
         (A (op (Sigma0.scale N p hp.out.pos hcop)) m + ∑ b, A (op (Sigma0.upperTri N p b)) m) =
       A (op (Sigma0.scale N p hp.out.pos hcop)) m + ∑ b, A (op (Sigma0.upperTri N p b)) m := by
   -- The `p + 1` representatives, indexed by `Option (Fin p)`.
-  let δ : Option (Fin p) → Sigma0 N
-    | none => Sigma0.scale N p hp.out.pos hcop
-    | some b => Sigma0.upperTri N p b
   have hT : A (op (Sigma0.scale N p hp.out.pos hcop)) m + ∑ b, A (op (Sigma0.upperTri N p b)) m =
-      ∑ i, A (op (δ i)) m :=
-    (Fintype.sum_option fun i ↦ A (op (δ i)) m).symm
-  -- Each coset `Γ₀(N) δᵢ` is the coset of the representative `primeRep σ p i` of
-  -- `Γ₀(N) diag(1, p) Γ₀(N)`, where `σ ∈ Γ₀(N)` has bottom row `(N, p)`.
-  set σ := gamma0Twist N p hcop
-  have hfun : (fun i ↦ op (Sigma0.toGL N (δ i)) •
-      ((Gamma0 N).map (mapGL ℚ) : Set (GL (Fin 2) ℚ))) =
-      fun i ↦ op (primeRep σ p i) • ((Gamma0 N).map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) := by
-    funext i
-    cases i with
-    | none =>
-      refine (rightCoset_eq_iff _).mpr ?_
-      rw [primeRep_none, Sigma0.toGL_scale, mul_inv_cancel_right]
-      exact Subgroup.mem_map_of_mem _ (gamma0Twist_mem_Gamma0 hcop)
-    | some b =>
-      rw [primeRep_some]
-      exact congrArg (op · • _) (Sigma0.toGL_upperTri p b)
+      ∑ i : Option (Fin p),
+        A (op (i.elim (Sigma0.scale N p hp.out.pos hcop) (Sigma0.upperTri N p))) m := by
+    simp only [Fintype.sum_option, Option.elim_none, Option.elim_some]
   rw [hT]
-  refine apply_sum_apply_eq le_rfl (fun γ _ ↦ hm γ) (g := natDiagGL 2 ![1, p]) ?_ ?_ γ.property
-  · rw [doubleCoset_natDiagGL_Gamma0_eq_iUnion_rightCosets_of_prime hp.out
-      (gamma0Twist_apply_one_zero hcop) (gamma0Twist_apply_one_one hcop)]
-    exact congrArg Set.iUnion hfun.symm
-  · rw [hfun]
-    exact op_primeRep_smul_injective hp.out.one_lt
+  exact apply_sum_apply_eq le_rfl (fun γ _ ↦ hm γ)
+    (doubleCoset_natDiagGL_Gamma0_eq_iUnion_scale_upperTri hp.out hcop)
+    (op_toGL_elim_scale_upperTri_smul_injective hp.out hcop) γ.property
 
 /-- **The action of `ι` preserves the vectors fixed by `Γ`**, for a right action `A` of `Σ₀(N)`
 and a subgroup `Γ ≤ Γ₀(N)` stable under conjugation by `ι` (`Matrix.SpecialLinearGroup.conjJ`):

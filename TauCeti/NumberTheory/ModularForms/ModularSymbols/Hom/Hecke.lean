@@ -67,6 +67,8 @@ instance (`TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Eisenstein`).
   without repetition have the same sum on modular symbols.
 * `TauCeti.ModularSymbol.slashSum_mem_symb`: the sum over a set of representatives of the right
   cosets of a double coset `Γ g Γ` preserves `Symb_Γ(V)`.
+* `TauCeti.ModularSymbol.heckeT_eq_slashSum_of_coprime`: for `p ∤ N`, `T_p` is the sum over the
+  `p + 1` representatives of the right cosets of `Γ₀(N) diag(1, p) Γ₀(N)`.
 * `TauCeti.ModularSymbol.heckeT_mem_symb`, `TauCeti.ModularSymbol.heckeU_mem_symb`: `T_p` for every
   prime `p` and `U_q` for a prime `q ∣ N` preserve `Symb_{Γ₀(N)}(V)`.
 
@@ -319,6 +321,16 @@ theorem heckeT_def (p : ℕ) [hp : Fact p.Prime] :
 theorem heckeT_of_coprime {p : ℕ} [hp : Fact p.Prime] (hpN : p.Coprime N) :
     heckeT act p = slash act (Sigma0.scale N p hp.out.pos hpN) + heckeU act p := by
   rw [heckeT_def, dite_eq_left hpN]
+
+/-- **`T_p` as a sum over right-coset representatives** for `p` coprime to `N`: the sum of the
+slashes by `!![p, 0; 0, 1]` (index `none`) and by `!![1, b; 0, p]`, `b < p` (index `some b`),
+which name the right cosets of `Γ₀(N) diag(1, p) Γ₀(N)`
+(`HeckeRing.GL2.Sigma0.doubleCoset_natDiagGL_Gamma0_eq_iUnion_scale_upperTri`). -/
+theorem heckeT_eq_slashSum_of_coprime {p : ℕ} [hp : Fact p.Prime] (hpN : p.Coprime N) :
+    heckeT act p = slashSum act fun i : Option (Fin p) ↦
+      i.elim (Sigma0.scale N p hp.out.pos hpN) (Sigma0.upperTri N p) := by
+  rw [heckeT_of_coprime hpN, heckeU_def, slashSum_def, slashSum_def, Fintype.sum_option]
+  rfl
 
 /-- **`T_p = U_p` for `p ∣ N`**: the diagonal term is absent. -/
 theorem heckeT_of_dvd {p : ℕ} [hp : Fact p.Prime] (hpN : p ∣ N) : heckeT act p = heckeU act p := by

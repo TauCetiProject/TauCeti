@@ -40,8 +40,10 @@ which the connecting map to group cohomology identifies with parabolic cohomolog
 
 ## Main results
 
-* `TauCeti.ModularSymbol.restrictDivisor_cuspSlashRep`: restriction to `Δ₀` intertwines the slash
-  on functions on the cusps with the slash on additive maps on `Δ₀`.
+* `TauCeti.ModularSymbol.restrictDivisor_cuspSlashRep`,
+  `TauCeti.ModularSymbol.restrictDivisor_sum_cuspSlashRep`: restriction to `Δ₀` intertwines the
+  slash on functions on the cusps, and its sums over finite families, with the slash and
+  `TauCeti.ModularSymbol.slashSum` on additive maps on `Δ₀`.
 * `TauCeti.ModularSymbol.mem_bsymb_iff_cuspSlashRep_eq`: for `Γ ≤ Γ₀(N)`, the boundary symbols are
   the functions on the cusps fixed by the slash of `Γ`.
 * `TauCeti.ModularSymbol.sum_cuspSlashRep_mem_bsymb`: the sum over the right cosets of a double
@@ -165,6 +167,14 @@ theorem restrictDivisor_cuspSlashRep (δ : Sigma0 N) (ψ : OnePoint ℚ → V) :
     restrictDivisor R (cuspSlashRep act (op δ) ψ) = slash act δ (restrictDivisor R ψ) :=
   addMonoidHom_ext_divisor fun a b ↦ by simp [map_sub]
 
+/-- **Restriction to `Δ₀` intertwines the sums of slashes**: the restriction of `∑ᵢ ψ ∣ δᵢ` to the
+degree-zero divisors is `slashSum act δ` applied to the restriction of `ψ`. -/
+theorem restrictDivisor_sum_cuspSlashRep {ι : Type*} [Fintype ι] (δ : ι → Sigma0 N)
+    (ψ : OnePoint ℚ → V) :
+    restrictDivisor R (∑ i, cuspSlashRep act (op (δ i)) ψ) =
+      slashSum act δ (restrictDivisor R ψ) := by
+  simp only [map_sum, restrictDivisor_cuspSlashRep, slashSum_apply]
+
 variable {act} {Γ : Subgroup SL(2, ℤ)} {ρ : Representation R Γ V}
 
 /-- **The Hecke operator of a double coset preserves the Eisenstein symbols.** If `δ` is a finite
@@ -180,8 +190,8 @@ theorem slashSum_mem_eis (hact : IsSlashExtension act ρ) (hΓ : Γ ≤ Gamma0 N
     {φ : degreeZero ℤ →+ V} (hφ : φ ∈ eis ρ) :
     slashSum act δ φ ∈ eis ρ := by
   obtain ⟨ψ, hψ, rfl⟩ := mem_eis_iff.mp hφ
-  convert restrictDivisor_mem_eis (sum_cuspSlashRep_mem_bsymb hact hΓ hcover hinj hψ) using 1
-  simp [map_sum, restrictDivisor_cuspSlashRep, slashSum_apply]
+  rw [← restrictDivisor_sum_cuspSlashRep]
+  exact restrictDivisor_mem_eis (sum_cuspSlashRep_mem_bsymb hact hΓ hcover hinj hψ)
 
 /-- **The Hecke operator of a double coset preserves the Eisenstein symbols**, as a submodule of
 the modular symbols `Symb_Γ(V)`: the hypothesis of `Submodule.mapQ` for the induced operator on
@@ -224,15 +234,12 @@ theorem comap_subtype_eis_le_comap_iotaSymb (hact : IsSlashExtension act ρ) (h�
 variable {ρ : Representation R (Gamma0 N) V}
 
 /-- **`U_q` preserves the Eisenstein symbols of level `Γ₀(N)`** for a prime `q ∣ N`. -/
-theorem heckeU_mem_eis (hact : IsSlashExtension act ρ) {q : ℕ} [Fact q.Prime] (hqN : q ∣ N)
+theorem heckeU_mem_eis (hact : IsSlashExtension act ρ) {q : ℕ} [hq : Fact q.Prime] (hqN : q ∣ N)
     {φ : degreeZero ℤ →+ V} (hφ : φ ∈ eis ρ) : heckeU act q φ ∈ eis ρ := by
-  obtain ⟨ψ, hψ, rfl⟩ := mem_eis_iff.mp hφ
-  have hψ' := (mem_bsymb_iff_cuspSlashRep_eq hact le_rfl).mp hψ
-  have hmem : ∑ b, cuspSlashRep act (op (Sigma0.upperTri N q b)) ψ ∈ bsymb ρ :=
-    (mem_bsymb_iff_cuspSlashRep_eq hact le_rfl).mpr fun γ _ ↦
-      Sigma0.apply_sum_upperTri_apply_eq hqN (fun γ ↦ hψ' γ γ.property) γ
-  convert restrictDivisor_mem_eis hmem using 1
-  simp [map_sum, restrictDivisor_cuspSlashRep, heckeU_def, slashSum_apply]
+  rw [heckeU_def]
+  exact slashSum_mem_eis hact le_rfl
+    (Sigma0.doubleCoset_natDiagGL_Gamma0_eq_iUnion_upperTri hq.out hqN)
+    (Sigma0.op_toGL_upperTri_smul_injective q) hφ
 
 /-- **`T_p` preserves the Eisenstein symbols of level `Γ₀(N)`** for every prime `p`. -/
 theorem heckeT_mem_eis (hact : IsSlashExtension act ρ) {p : ℕ} [hp : Fact p.Prime]
@@ -241,14 +248,10 @@ theorem heckeT_mem_eis (hact : IsSlashExtension act ρ) {p : ℕ} [hp : Fact p.P
   · rw [heckeT_of_dvd hpN]
     exact heckeU_mem_eis hact hpN hφ
   have hcop : p.Coprime N := (Nat.Prime.coprime_iff_not_dvd hp.out).mpr hpN
-  obtain ⟨ψ, hψ, rfl⟩ := mem_eis_iff.mp hφ
-  have hψ' := (mem_bsymb_iff_cuspSlashRep_eq hact le_rfl).mp hψ
-  have hmem : cuspSlashRep act (op (Sigma0.scale N p hp.out.pos hcop)) ψ +
-      ∑ b, cuspSlashRep act (op (Sigma0.upperTri N p b)) ψ ∈ bsymb ρ :=
-    (mem_bsymb_iff_cuspSlashRep_eq hact le_rfl).mpr fun γ _ ↦
-      Sigma0.apply_scale_add_sum_upperTri_apply_eq hcop (fun γ ↦ hψ' γ γ.property) γ
-  convert restrictDivisor_mem_eis hmem using 1
-  simp [heckeT_of_coprime hcop, map_sum, restrictDivisor_cuspSlashRep, heckeU_def, slashSum_apply]
+  rw [heckeT_eq_slashSum_of_coprime hcop]
+  exact slashSum_mem_eis hact le_rfl
+    (Sigma0.doubleCoset_natDiagGL_Gamma0_eq_iUnion_scale_upperTri hp.out hcop)
+    (Sigma0.op_toGL_elim_scale_upperTri_smul_injective hp.out hcop) hφ
 
 /-- **`U_q` preserves the Eisenstein symbols**, as a submodule of `Symb_{Γ₀(N)}(V)`, for a prime
 `q ∣ N`: the hypothesis of `Submodule.mapQ` for the induced operator on
