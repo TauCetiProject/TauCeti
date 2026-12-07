@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.Functor
+public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+
+import Mathlib.Algebra.Homology.HomologySequenceLemmas
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # Homology of complexes of sheaves
@@ -31,6 +35,11 @@ In the same way, the last term of a short exact sequence `0 ⟶ F₁ ⟶ F₂ �
 sheafification of the presheaf cokernel of `F₁ ⟶ F₂`
 (`CategoryTheory.ShortComplex.ShortExact.isIso_presheafToSheaf_map_cokernelDesc`), although
 `F₂ ⟶ F₃` need not be surjective on sections.
+
+Conversely, the presheaf cokernel of a monomorphism and quasi-isomorphism of complexes of sheaves
+has homology presheaves with zero sheafification
+(`HomologicalComplex.isZero_presheafToSheaf_obj_homology_cokernel`), although it need not be
+acyclic.
 -/
 
 public section
@@ -147,3 +156,30 @@ theorem isIso_presheafToSheaf_map_cokernelDesc (hS : S.ShortExact) :
   exact IsIso.of_isIso_comp_right (a.map c) (ε.app S.X₃)
 
 end CategoryTheory.ShortComplex.ShortExact
+
+namespace HomologicalComplex
+
+variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
+  {A : Type*} [Category* A] [Abelian A] [HasSheafify J A] {ι : Type*} {c : ComplexShape ι}
+
+/-- **The presheaf cokernel of a monic quasi-isomorphism of sheaf complexes is locally
+acyclic.** For a monomorphism and quasi-isomorphism `f` of complexes of sheaves, the cokernel of
+the underlying map of complexes of presheaves has homology presheaves with zero sheafification:
+sheafification is exact and recovers `f` from its underlying map of presheaves. -/
+theorem isZero_presheafToSheaf_obj_homology_cokernel {K L : HomologicalComplex (Sheaf J A) c}
+    (f : K ⟶ L) [Mono f] [QuasiIso f] (i : ι) :
+    IsZero ((presheafToSheaf J A).obj ((ShortComplex.cokernelSequence
+      (((sheafToPresheaf J A).mapHomologicalComplex c).map f)).X₃.homology i)) := by
+  let a := (presheafToSheaf J A).mapHomologicalComplex c
+  let S := ShortComplex.cokernelSequence (((sheafToPresheaf J A).mapHomologicalComplex c).map f)
+  -- sheafifying the underlying presheaf map recovers `f`, up to the counit isomorphism
+  let e := Functor.mapHomologicalComplexCompIso (Iso.refl _) c ≪≫
+    NatIso.mapHomologicalComplex (asIso (sheafificationAdjunction J A).counit) c ≪≫
+    Functor.mapHomologicalComplexIdIso _ c
+  have : QuasiIso (S.map a).f :=
+    quasiIso_of_arrow_mk_iso f _ (Arrow.isoMk (e.app K) (e.app L) (e.hom.naturality f).symm).symm
+  exact ((exactAt_iff_isZero_homology _ _).1
+    (((TauCeti.cokernelSequence_shortExact _).map_of_exact a).acyclic_X₃ this i)).of_iso
+      (((presheafToSheaf J A).mapHomologicalComplexCompHomologyFunctorIso c i).app S.X₃).symm
+
+end HomologicalComplex

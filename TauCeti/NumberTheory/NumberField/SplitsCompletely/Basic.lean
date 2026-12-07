@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.RamificationInertia.Galois
 public import TauCeti.NumberTheory.RamificationInertia.Splitting
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.NumberField.Ideal.AdicCompletion
 
 /-!
 # Complete splitting in number fields
@@ -212,13 +213,7 @@ theorem valued_natCast_eq_exp_neg_one_of_ncard_primesOver_eq_finrank {K : Type*}
     Valued.v (p : w.adicCompletion K) = WithZero.exp (-1) := by
   have he := (ramificationIdx_eq_one_and_inertiaDeg_eq_one_of_ncard_primesOver_eq_finrank
     (span {(p : ℤ)}) w.asIdeal (by rwa [NumberField.RingOfIntegers.rank])).1
-  calc
-    Valued.v (p : w.adicCompletion K) =
-        Valued.v (algebraMap (𝓞 K) (w.adicCompletion K) (p : 𝓞 K)) := by simp only [map_natCast]
-    _ = w.valuation K (p : 𝓞 K) := w.valuedAdicCompletion_eq_valuation (K := K) (p : 𝓞 K)
-    _ = w.intValuation (p : 𝓞 K) := w.valuation_of_algebraMap (K := K) (p : 𝓞 K)
-    _ = WithZero.exp (-1) := by
-      simpa only [he, Nat.cast_one] using w.intValuation_natCast_eq_exp_neg_ramificationIdx (p := p)
+  simpa only [he, Nat.cast_one] using w.valued_natCast_eq_exp_neg_ramificationIdx (p := p)
 
 end IsDedekindDomain.HeightOneSpectrum
 

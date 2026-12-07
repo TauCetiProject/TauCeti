@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Annulus.TwistBand
 import TauCeti.Analysis.Calculus.FDeriv.Prod
-import TauCeti.LinearAlgebra.Determinant.Prod
 
 /-!
 # Faces of the twist band and the directions of the momenta
@@ -29,9 +28,10 @@ whose line `y = c` the factor maps into itself, `Y(x, c) = c`; for a lift of an 
 are the two boundary circles `c = 0` and `c = 1`. There `Y_k = c` too, so
 `dx_k/dt = c - Y_(k-1)` and `dx_(k+1)/dt = y_(k+1) - c`.
 
-* On a preserved line `y = c`, `Y_x = 0`. With the area condition
-  `X_x Y_y - X_y Y_x = 1` this gives `X_x Y_y = 1`, where `X_x = B'` is the derivative of the
-  boundary graph `B(x) = X(x, c)`. By the Hessian formula of
+* On a preserved line `y = c`, `Y_x = 0`, so the Jacobian determinant `X_x Y_y - X_y Y_x` is
+  `X_x Y_y` (`TauCeti.fderiv_apply_one_zero_fst_mul_fderiv_apply_zero_one_snd_eq_det`). With the
+  area condition this gives `X_x Y_y = 1`, where `X_x = B'` is
+  the derivative of the boundary graph `B(x) = X(x, c)`. By the Hessian formula of
   `TauCeti.fderiv_fderiv_stripBandGeneratingFunction_apply`, the differentials of the two momenta
   at a point `(x, B(x))` of the face are proportional: `B' dY = dy`
   (`TauCeti.deriv_mul_fderiv_fderiv_stripBandGeneratingFunction_apply_zero_one`). Applied to the
@@ -86,16 +86,8 @@ theorem deriv_mul_fderiv_fderiv_stripBandGeneratingFunction_apply_zero_one (hJ :
   have hq : (x, c) ∈ Prod.snd ⁻¹' J := mem_preimage.2 hc
   have hd := (hF _ hq).differentiableAt two_ne_zero
   have hB := (hasDerivAt_fst_slice_left hd).deriv
-  -- On the face `Y_x = 0`, so the area condition reads `X_x Y_y = 1`.
-  have hXY : (fderiv ℝ F (x, c) (1, 0)).1 * (fderiv ℝ F (x, c) (0, 1)).2 = 1 := by
-    have h : (fderiv ℝ F (x, c) (1, 0)).1 * (fderiv ℝ F (x, c) (0, 1)).2 -
-        (fderiv ℝ F (x, c) (1, 0)).2 * (fderiv ℝ F (x, c) (0, 1)).1 = 1 := by
-      have h := hdet _ hq
-      rwa [ContinuousLinearMap.det, LinearMap.det_finTwoProd] at h
-    -- `Y_x(x, c) = 0`, since `s ↦ Y(s, c)` is constant.
-    have hYx := hasDerivAt_snd_slice_left hd
-    rw [funext hface] at hYx
-    rwa [← (hasDerivAt_const x c).unique hYx, zero_mul, sub_zero] at h
+  have hXY := (fderiv_apply_one_zero_fst_mul_fderiv_apply_zero_one_snd_eq_det hd hface).trans
+    (hdet _ hq)
   have htw := htwist _ hq
   rw [hB, fderiv_fderiv_stripBandGeneratingFunction_apply hJ hJc subset_rfl hJc h0 hF hY hdet htwist
       (hJ.interior_eq.symm ▸ hq),
@@ -218,9 +210,8 @@ example (x : ℝ) :
     hasFDerivAt_affineShear _ _ q
   have hF (q : ℝ × ℝ) (_ : q ∈ Prod.snd ⁻¹' (univ : Set ℝ)) : ContDiffAt ℝ 2 N q := by
     fun_prop
-  have hdet (q : ℝ × ℝ) (_ : q ∈ Prod.snd ⁻¹' (univ : Set ℝ)) : (fderiv ℝ N q).det = 1 := by
-    rw [(hN q).fderiv, ContinuousLinearMap.det, LinearMap.det_finTwoProd]
-    simp
+  have hdet (q : ℝ × ℝ) (_ : q ∈ Prod.snd ⁻¹' (univ : Set ℝ)) : (fderiv ℝ N q).det = 1 :=
+    det_fderiv_affineShear _ _ q
   have htwist (q : ℝ × ℝ) (_ : q ∈ Prod.snd ⁻¹' (univ : Set ℝ)) :
       (fderiv ℝ N q (0, 1)).1 ≠ 0 := by
     simp [(hN q).fderiv]

@@ -29,6 +29,7 @@ with local endomorphism rings, and simple modules have projective covers
 ## Main results
 
 * `TauCeti.IsSemiperfectCategory.isSemilocalCategory`: a semiperfect category is semilocal.
+* `TauCeti.isSemiperfectCategory_op_iff`: `Cᵒᵖ` is semiperfect iff `C` is.
 * `TauCeti.isKrullSchmidt_iff_isIdempotentComplete_and_isSemiperfectCategory`: **Krause's
   criterion**, a category with finite biproducts is Krull-Schmidt exactly when idempotents split
   and it is semiperfect.
@@ -68,6 +69,18 @@ variable {C}
 instance IsSemiperfectCategory.isSemilocalCategory [IsSemiperfectCategory C] :
     IsSemilocalCategory C where
   isSemilocalRing_end _ := inferInstance
+
+/-- The opposite of a semiperfect category is semiperfect. -/
+instance IsSemiperfectCategory.op [IsSemiperfectCategory C] : IsSemiperfectCategory Cᵒᵖ where
+  isSemiperfectRing_end X := (End.opRingEquiv X.unop).isSemiperfectRing
+
+/-- **Semiperfectness of a category is invariant under passage to the opposite category**, since
+the endomorphism rings of `Cᵒᵖ` are the opposites of those of `C` and semiperfectness of rings is
+left-right symmetric. -/
+@[simp]
+theorem isSemiperfectCategory_op_iff : IsSemiperfectCategory Cᵒᵖ ↔ IsSemiperfectCategory C :=
+  ⟨fun _ ↦ ⟨fun X ↦ (isSemiperfectRing_mulOpposite_iff _).mp
+    (End.opRingEquiv X).symm.isSemiperfectRing⟩, fun _ ↦ inferInstance⟩
 
 /-- A Krull-Schmidt category is semiperfect. -/
 instance IsKrullSchmidt.isSemiperfectCategory [HasFiniteBiproducts C] [IsKrullSchmidt C] :

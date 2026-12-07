@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.PDeriv
-public import Mathlib.RingTheory.MvPolynomial.Basic
+public import TauCeti.RingTheory.MvPolynomial.OrderedEval
 public import TauCeti.RingTheory.MvPolynomial.Rescale
 import Mathlib.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.MvPolynomial.Fin.Two.Ordered
@@ -233,13 +233,12 @@ variable {A : Type*} [Semiring A] [Algebra S A]
 `y ^ a * x ^ b`, with all powers of `y` to the left of all powers of `x`; so `X 0 ↦ x` and
 `X 1 ↦ y`. -/
 noncomputable def orderedEval (x y : A) : MvPolynomial (Fin 2) S →ₗ[S] A :=
-  (basisMonomials (Fin 2) S).constr S fun s ↦ y ^ s 1 * x ^ s 0
+  orderedProdEval ![y, x] ∘ₗ (rename (Equiv.swap 0 1)).toLinearMap
 
 theorem orderedEval_X_one_pow_mul_X_zero_pow (x y : A) (a b : ℕ) :
     orderedEval x y (X 1 ^ a * X 0 ^ b : MvPolynomial (Fin 2) S) = y ^ a * x ^ b := by
-  simp only [X_pow_eq_monomial, monomial_mul_monomial, mul_one]
-  rw [← congrFun (coe_basisMonomials _ S), orderedEval, Module.Basis.constr_basis]
-  simp
+  simp [orderedEval, X_pow_eq_monomial, monomial_mul_monomial, rename_monomial,
+    List.ofFn_succ]
 
 @[simp]
 theorem orderedEval_monomial (x y : A) (s : Fin 2 →₀ ℕ) (a : S) :
@@ -249,20 +248,20 @@ theorem orderedEval_monomial (x y : A) (s : Fin 2 →₀ ℕ) (a : S) :
 
 @[simp]
 theorem orderedEval_one (x y : A) : orderedEval x y (1 : MvPolynomial (Fin 2) S) = 1 := by
-  simpa using orderedEval_X_one_pow_mul_X_zero_pow (S := S) x y 0 0
+  simp [orderedEval]
 
 @[simp]
 theorem orderedEval_C (x y : A) (r : S) :
     orderedEval x y (C r : MvPolynomial (Fin 2) S) = algebraMap S A r := by
-  rw [← mul_one (C r), ← smul_eq_C_mul, map_smul, orderedEval_one, Algebra.algebraMap_eq_smul_one]
+  simp [orderedEval]
 
 @[simp]
 theorem orderedEval_X_zero (x y : A) : orderedEval x y (X 0 : MvPolynomial (Fin 2) S) = x := by
-  simpa using orderedEval_X_one_pow_mul_X_zero_pow (S := S) x y 0 1
+  simp [orderedEval]
 
 @[simp]
 theorem orderedEval_X_one (x y : A) : orderedEval x y (X 1 : MvPolynomial (Fin 2) S) = y := by
-  simpa using orderedEval_X_one_pow_mul_X_zero_pow (S := S) x y 1 0
+  simp [orderedEval]
 
 /-- **Ordered evaluation is multiplicative for the ordered product.** If `x y = y (x + h)` in an
 `S`-algebra, then ordered evaluation carries the ordered product with parameter `h` to the
@@ -318,12 +317,12 @@ theorem orderedEval_mul_X_zero_pow (x y : A) (b : ℕ) (p : MvPolynomial (Fin 2)
 @[simp]
 theorem orderedEval_X_one_pow (x y : A) (a : ℕ) :
     orderedEval x y (X 1 ^ a : MvPolynomial (Fin 2) S) = y ^ a := by
-  simpa using orderedEval_X_one_pow_mul_X_zero_pow (S := S) x y a 0
+  simp [orderedEval]
 
 @[simp]
 theorem orderedEval_X_zero_pow (x y : A) (b : ℕ) :
     orderedEval x y (X 0 ^ b : MvPolynomial (Fin 2) S) = x ^ b := by
-  simpa using orderedEval_X_one_pow_mul_X_zero_pow (S := S) x y 0 b
+  simp [orderedEval]
 
 @[simp]
 theorem orderedEval_C_mul (x y : A) (r : S) (p : MvPolynomial (Fin 2) S) :

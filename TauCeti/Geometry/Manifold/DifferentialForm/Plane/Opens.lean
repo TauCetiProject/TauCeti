@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.TwoDim
 public import TauCeti.Geometry.Manifold.DifferentialForm.Plane.Complex
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Analysis.Complex.OperatorNorm
@@ -421,6 +422,40 @@ theorem planarTwoFormCoeff_apply_eq_zero_iff {U : Opens ℂ} {F : Type*}
     rw [RoughForm.wedgeWith_ofFunction_mpullback_apply, h]
     simp
   · simp only [planarTwoFormCoeff_apply, h, FunLike.coe_zero, Pi.zero_apply]
+
+/-- A planar two-form evaluates on a pair of vectors `(v, w)` of `ℂ` as its `dx ∧ dy` coefficient
+times the determinant `v.re * w.im - w.re * v.im`. -/
+theorem roughForm_two_apply_eq_smul_planarTwoFormCoeff {U : Opens ℂ} {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (η : RoughForm 𝓘(ℝ, ℂ) U F 2) (z : U)
+    (v w : ℂ) :
+    η z ![v, w] = (v.re * w.im - w.re * v.im) • planarTwoFormCoeff η z := by
+  conv_lhs => rw [roughForm_two_eq_wedgeWith_complexDx_wedge_complexDy η]
+  rw [RoughForm.wedgeWith_ofFunction_mpullback_apply]
+  simp only [Manifold.tangentSpaceOpenEquiv_apply, Fin.cast_eq_self,
+    ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply]
+  -- The area form at `z` is the planar determinant; the canonical identifications of the tangent
+  -- spaces of `U` and `ℂ` with `ℂ` are identities.
+  exact congrArg (· • planarTwoFormCoeff η z)
+    (SmoothForm.complexDx_wedge_complexDy_apply (z : ℂ) v w)
+
+attribute [local instance] _root_.Complex.finrank_real_complex_fact
+
+/-- A planar two-form agrees at each point with the area form `dx ∧ dy` of `ℂ`
+(`Complex.orientation.volumeFormL`) scaled by its `dx ∧ dy` coefficient there. -/
+theorem roughForm_two_apply_eq_smulRight_planarTwoFormCoeff {U : Opens ℂ} {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (η : RoughForm 𝓘(ℝ, ℂ) U F 2) (z : U) :
+    η z = Complex.orientation.volumeFormL.smulRight (planarTwoFormCoeff η z) := by
+  refine ContinuousAlternatingMap.ext fun (v : Fin 2 → ℂ) ↦ ?_
+  have hv : v = ![v 0, v 1] := funext fun i ↦ by fin_cases i <;> rfl
+  have hdet : Complex.orientation.volumeFormL v = (v 0).re * (v 1).im - (v 1).re * (v 0).im := by
+    rw [Complex.orientation_volumeFormL_apply]
+    simp only [Fin.isValue, mul_im, conj_re, conj_im, neg_mul]
+    ring
+  -- The right side is read on the tangent space at `z`, so `smulRight_apply` is applied by `exact`.
+  exact (congrArg (η z) hv).trans
+    (((roughForm_two_apply_eq_smul_planarTwoFormCoeff η z (v 0) (v 1)).trans
+      (congrArg (· • planarTwoFormCoeff η z) hdet.symm)).trans
+      (ContinuousAlternatingMap.smulRight_apply _ _ v).symm)
 
 /-- Evaluating `(h dz ∧ dbar z)` at the positive coordinate frame gives `-2i • h`. -/
 @[simp]

@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.FunctionField
 public import TauCeti.AlgebraicGeometry.Scheme.Place.Proper
 public import TauCeti.FieldTheory.FunctionField.Place.Equiv
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.ZeroSection
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 
 /-!
 # Points of the projective model and places of the function field
@@ -22,7 +23,8 @@ projective model, a smooth proper curve over `K`. That the function field of `E`
 function field of one variable over `K` is imported from `Scheme/FunctionField.lean`. This file
 identifies the codimension-one points of `E` with the places of the function field `K(W)` of the
 affine equation: a point goes to the place whose valuation ring is its local ring, transported
-along `WeierstrassCurve.projModelFunctionFieldEquiv`.
+along `WeierstrassCurve.projModelFunctionFieldEquiv`. The point–place correspondence gives
+`WeierstrassCurve.projModelDegreeOnePoint` on Weierstrass points.
 
 Under this identification the zero section `O = [0 : 1 : 0]` is the place at infinity. The
 coordinate `x` is regular at every point of the chart `D₊(Z)`, so no point of `D₊(Z)` gives the
@@ -129,6 +131,13 @@ theorem coe_projModelZeroPoint :
     (W.projModelZeroPoint : W.projModel) = W.projModelZero (IsLocalRing.closedPoint K) :=
   (rfl)
 
+/-- The origin `projModelZeroPoint` has residue degree one over the base field. -/
+theorem residueDegree_projModelZeroPoint :
+    (W.projModel ↘ Spec (.of K)).residueDegree W.projModelZeroPoint = 1 := by
+  rw [over_projModel, coe_projModelZeroPoint]
+  exact residueDegree_eq_one_of_section
+    W.projModelZero_projModelOver (IsLocalRing.closedPoint K)
+
 /-- A codimension-one point on the chart `D₊(Z)` does not give the place at infinity: the
 coordinate `x` is regular there, while it has a pole at infinity. -/
 private theorem projModelCodimensionOnePointEquivPlace_ne_infinity
@@ -180,5 +189,33 @@ theorem valuation_toPlace_projModelZeroPoint :
   rw [Valuation.comap_apply, RingEquiv.coe_toRingHom]
   simpa only [Place.valuation_equivOfRingEquiv, RingEquiv.symm_apply_apply,
     Place.valuation_infinity] using hz
+
+/-- A Weierstrass point as a codimension-one point of residue degree one on the projective
+model, using the place at the given point (the place at infinity for the origin). -/
+noncomputable def projModelDegreeOnePoint (W : WeierstrassCurve K) [W.IsElliptic]
+    (P : W.toAffine.Point) :
+    {x : CodimensionOnePoint W.projModel //
+      (W.projModel ↘ Spec (.of K)).residueDegree x = 1} :=
+  match P with
+  | .zero => ⟨W.projModelZeroPoint, W.residueDegree_projModelZeroPoint⟩
+  | .some x y h =>
+    ⟨(W.projModelCodimensionOnePointEquivPlace).symm
+      (Place.ofPrime K W.toAffine.FunctionField (Affine.CoordinateRing.pointPlace h.left)), by
+        rw [← W.degree_projModelCodimensionOnePointEquivPlace, Equiv.apply_symm_apply,
+          Place.degree_ofPrime, Affine.CoordinateRing.pointPlace.finrank_residueField_eq_one]⟩
+
+/-- The point at infinity corresponds to `projModelZeroPoint`. -/
+@[simp]
+theorem coe_projModelDegreeOnePoint_zero :
+    (W.projModelDegreeOnePoint .zero).val = W.projModelZeroPoint := by
+  rw [projModelDegreeOnePoint]
+
+/-- An affine point corresponds to the codimension-one point of its affine place. -/
+@[simp]
+theorem coe_projModelDegreeOnePoint_some {x y : K} (h : W.toAffine.Nonsingular x y) :
+    (W.projModelDegreeOnePoint (.some x y h)).val =
+      W.projModelCodimensionOnePointEquivPlace.symm
+        (Place.ofPrime K W.toAffine.FunctionField (Affine.CoordinateRing.pointPlace h.left)) := by
+  rw [projModelDegreeOnePoint]
 
 end WeierstrassCurve

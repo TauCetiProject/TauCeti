@@ -17,6 +17,7 @@ public import TauCeti.GroupTheory.PGroup.Basic
 public import TauCeti.LinearAlgebra.FreeModule.ModN
 import Mathlib.Algebra.EuclideanDomain.Int
 import Mathlib.LinearAlgebra.Dimension.Constructions
+import TauCeti.Algebra.Group.Submonoid.Membership
 
 /-!
 # Generator rank of groups and abelian groups
@@ -207,21 +208,10 @@ theorem eq_top_of_map_mkQ_eq_top {p : ℕ} {G : Type*} [AddCommGroup G] [Finite 
     calc g = h + (g - h) := (add_sub_cancel h g).symm
       _ = h + p • g' := by
         rw [← hg', LinearMap.lsmul_apply, natCast_zsmul]
-  have hiter (k : ℕ) : ∀ g : G, ∃ h ∈ H, ∃ g' : G, g = h + p ^ k • g' := by
-    induction k with
-    | zero =>
-        intro g
-        exact ⟨0, H.zero_mem, g, by simp⟩
-    | succ k ih =>
-        intro g
-        obtain ⟨h₁, hh₁, g₁, rfl⟩ := ih g
-        obtain ⟨h₂, hh₂, g₂, rfl⟩ := hstep g₁
-        refine ⟨h₁ + p ^ k • h₂, H.add_mem hh₁ (H.nsmul_mem hh₂ _), g₂, ?_⟩
-        rw [nsmul_add, add_assoc, smul_smul, ← pow_succ]
   obtain ⟨K, hkill⟩ := isAddPGroup_iff_exists_pow_nsmul_eq_zero.mp hG
-  refine eq_top_iff.mpr fun x _ ↦ ?_
-  obtain ⟨h, hh, g', rfl⟩ := hiter K x
-  simpa [hkill g'] using hh
+  exact AddSubgroup.toAddSubmonoid_injective <|
+    (H.toAddSubmonoid.eq_top_of_forall_exists_add_nsmul hstep hkill).trans
+      AddSubgroup.top_toAddSubmonoid.symm
 
 /-- **Burnside basis theorem for finite abelian `p`-groups**: for prime `p`, the minimal number of
 generators `AddGroup.rank G` of a finite abelian `p`-group `G` equals

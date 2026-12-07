@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.RingTheory.Finiteness.Prod
 public import TauCeti.Algebra.Module.Projective.Schanuel
 public import TauCeti.Algebra.Module.PseudoCoherent.FiniteProjectiveDimension
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
@@ -38,6 +39,8 @@ All modules live in the universe of `R`, as do the kernels of maps out of `Fin k
 ## Main results
 
 * `TauCeti.Module.HasFiniteFreeResolutionLE.mono`: the length can always be increased.
+* `TauCeti.Module.HasFiniteFreeResolutionLE.of_ringEquiv`: finite free resolutions transport
+  along a semilinear equivalence over a ring isomorphism.
 * `TauCeti.Module.HasFiniteFreeResolutionLE.isFPD`: a finite free resolution of length at most
   `n` is a finite projective resolution of length at most `n`; in particular the module is
   finitely presented (`TauCeti.Module.HasFiniteFreeResolution.finitePresentation`).
@@ -121,17 +124,34 @@ theorem hasFiniteFreeResolutionLE_zero [Module.Finite R M] [Module.Free R M] :
 
 namespace HasFiniteFreeResolutionLE
 
-/-- Finite free resolutions of bounded length transport along linear equivalences. -/
-theorem of_equiv (e : M ≃ₗ[R] N) (h : HasFiniteFreeResolutionLE R n M) :
-    HasFiniteFreeResolutionLE R n N := by
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm in
+/-- **Finite free resolutions transport along ring isomorphisms.** If `σ : R ≃+* S` and `e : M → N`
+is a `σ`-semilinear equivalence, then `N` has a finite free resolution of length at most `n` over
+`S` when `M` has one over `R`. -/
+theorem of_ringEquiv {S N : Type u} [Ring S] [AddCommGroup N] [Module S N] (σ : R ≃+* S)
+    (e : M ≃ₛₗ[(σ : R →+* S)] N) (h : HasFiniteFreeResolutionLE R n M) :
+    HasFiniteFreeResolutionLE S n N := by
   induction n generalizing M N with
   | zero =>
     obtain ⟨_, _⟩ := hasFiniteFreeResolutionLE_zero_iff.mp h
-    exact hasFiniteFreeResolutionLE_zero_iff.mpr ⟨.equiv e, .of_equiv e⟩
+    exact hasFiniteFreeResolutionLE_zero_iff.mpr
+      ⟨.of_surjective e.toLinearMap e.surjective, .of_equiv e⟩
   | succ n ih =>
     obtain ⟨k, f, hf, hK⟩ := hasFiniteFreeResolutionLE_succ_iff.mp h
-    exact hasFiniteFreeResolutionLE_succ_iff.mpr ⟨k, e.toLinearMap ∘ₗ f, e.surjective.comp hf,
-      ih (.ofEq _ _ (LinearEquiv.ker_comp e f).symm) hK⟩
+    -- Apply `σ` coordinatewise to the free module `Fin k → R`.
+    let c : (Fin k → R) ≃ₛₗ[(σ : R →+* S)] (Fin k → S) :=
+      LinearEquiv.piCongrRightₛₗ fun _ ↦ σ.toSemilinearEquiv
+    let f' := e.toLinearMap ∘ₛₗ f ∘ₛₗ c.symm.toLinearMap
+    have hker : (ker f).map c.toLinearMap = ker f' := by
+      simp [f', ker_comp, Submodule.comap_equiv_eq_map_symm]
+    have hf' : Function.Surjective f' := by
+      simpa [f'] using e.surjective.comp (hf.comp c.symm.surjective)
+    exact hasFiniteFreeResolutionLE_succ_iff.mpr ⟨k, f', hf', ih (c.ofSubmodules _ _ hker) hK⟩
+
+/-- Finite free resolutions of bounded length transport along linear equivalences. -/
+theorem of_equiv (e : M ≃ₗ[R] N) (h : HasFiniteFreeResolutionLE R n M) :
+    HasFiniteFreeResolutionLE R n N :=
+  of_ringEquiv (.refl R) e h
 
 /-- A surjection onto `M` from any finite free module, whose kernel has a finite free resolution of
 length at most `n`, gives a finite free resolution of `M` of length at most `n + 1`. -/

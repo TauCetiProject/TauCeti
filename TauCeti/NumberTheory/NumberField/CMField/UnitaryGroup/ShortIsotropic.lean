@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
-import Mathlib.Analysis.Normed.Ring.Int
 import TauCeti.Algebra.Order.BigOperators.Fin
 import TauCeti.LinearAlgebra.SesquilinearForm.Rank
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TraceCoordinates
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 
 /-!
@@ -37,48 +37,17 @@ namespace TauCeti.FramedHermitianSpace
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
   {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
 
-/-- The absolute value of a Hermitian pairing at any infinite place is at most the product of
-both Euclidean lengths in the adelic frame. No definiteness assumption is required. -/
-theorem norm_embedding_star_dotProduct_gram_mulVec_le (w : InfinitePlace E) (x y : ι → E) :
-    ‖w.embedding (star x ⬝ᵥ (V.gram *ᵥ y))‖ ≤ V.vectorLength x * V.vectorLength y := by
-  let u : EuclideanSpace ℂ ι := WithLp.toLp 2 fun i ↦
-    star ((s i : ℤ) : ℂ) * V.archCoords x (i, w)
-  let v : EuclideanSpace ℂ ι := WithLp.toLp 2 fun i ↦ V.archCoords y (i, w)
-  have hsign (i : ι) : ‖((s i : ℤ) : ℂ)‖ = 1 := by
-    simpa [Complex.norm_intCast, Int.norm_eq_abs] using Int.norm_coe_units (s i)
-  classical
-  have hslice (z : ι → E) :
-      Real.sqrt (∑ i, ‖V.archCoords z (i, w)‖ ^ 2) ≤ V.vectorLength z := by
-    rw [V.vectorLength_def, EuclideanSpace.norm_eq]
-    apply Real.sqrt_le_sqrt
-    exact Finset.sum_le_sum_of_injOn (fun i ↦ (i, w))
-      (fun _ _ _ _ e ↦ congrArg Prod.fst e) (Finset.subset_univ _) (fun _ _ ↦ le_rfl)
-      (fun _ _ _ ↦ sq_nonneg _)
-  have hu : ‖u‖ ≤ V.vectorLength x := by
-    simpa only [EuclideanSpace.norm_eq, u, norm_mul, norm_star, hsign, one_mul] using hslice x
-  have hv : ‖v‖ ≤ V.vectorLength y := by
-    simpa only [EuclideanSpace.norm_eq, v] using hslice y
-  rw [V.embedding_star_dotProduct_gram_mulVec]
-  have hinner : inner ℂ u v =
-      ∑ i, star (V.archCoords x (i, w)) * ((s i : ℤ) : ℂ) * V.archCoords y (i, w) := by
-    simp only [PiLp.inner_apply, u, v, RCLike.inner_apply, starRingEnd_apply, star_mul, star_star]
-    apply Finset.sum_congr rfl
-    intro i _
-    ring
-  rw [← hinner]
-  exact (norm_inner_le_norm u v).trans
-    (mul_le_mul hu hv (norm_nonneg _) (V.vectorLength_nonneg _))
-
 /-- Two lattice vectors whose lengths have product strictly less than one are orthogonal. -/
 theorem star_dotProduct_gram_mulVec_eq_zero_of_vectorLength_mul_lt_one {x y : ι → E}
     (hx : x ∈ V.lattice) (hy : y ∈ V.lattice) (hxy : V.vectorLength x * V.vectorLength y < 1) :
     star x ⬝ᵥ (V.gram *ᵥ y) = 0 := by
   apply GlobalNumberFields.eq_zero_of_forall_norm_lt_one_of_mem_integralAdeles
   · intro w
-    have he := (InfinitePlace.Completion.isometry_extensionEmbedding w).norm_map_of_map_zero
-      (map_zero (InfinitePlace.Completion.extensionEmbedding w))
-    rw [← he, AdeleRing.algebraMap_fst_apply, InfinitePlace.Completion.extensionEmbedding_coe]
-    exact (V.norm_embedding_star_dotProduct_gram_mulVec_le w x y).trans_lt hxy
+    rw [← InfinitePlace.Completion.norm_extensionEmbedding w, AdeleRing.algebraMap_fst_apply,
+      InfinitePlace.Completion.extensionEmbedding_coe, InfinitePlace.norm_embedding_eq]
+    refine (V.infinitePlace_gram_le w x y).trans_lt (lt_of_le_of_lt ?_ hxy)
+    exact mul_le_mul (V.norm_archCoordsAt_le_vectorLength w x)
+      (V.norm_archCoordsAt_le_vectorLength w y) (norm_nonneg _) (V.vectorLength_nonneg _)
   · rw [AdeleRing.algebraMap_snd_def, ← V.finiteForm_algebraMap]
     exact V.finiteForm_mem_integralAdeles 1 ((V.mem_finiteLattice_one_iff x).2 hx)
       ((V.mem_finiteLattice_one_iff y).2 hy)
@@ -119,16 +88,14 @@ private theorem exists_short_isotropic_prefix {n : ℕ} (b : Module.Basis (Fin (
       (Submodule.span E (b '' Set.Iic i.castSucc)).orthogonalBilin V.gramForm =
         Submodule.span E (b '' Set.Iic i.rev.castSucc) := by
   obtain ⟨i, hi, hshort⟩ := Fin.exists_mul_rev_lt_of_prod_sq_lt (a := V.vectorLength ∘ b)
-    hs (V.vectorLength_nonneg _) hδ hsmall
+    (hs (Fin.castSucc_lt_last _).le) (V.vectorLength_nonneg _) hδ hsmall
   refine ⟨i, hi, hshort, ?_⟩
   let e (j : Fin (n + 1)) : Fin (j.val + 1) ↪ Fin (n + 2) := Fin.castLEEmb (by omega)
   have he (j : Fin (n + 1)) : Set.range (e j) = Set.Iic j.castSucc := by
+    dsimp only [e]
+    rw [Fin.coe_castLEEmb, Fin.range_castLE]
     ext k
-    constructor
-    · rintro ⟨l, rfl⟩
-      exact Nat.le_of_lt_succ l.isLt
-    · intro hk
-      exact ⟨⟨k, Nat.lt_succ_of_le hk⟩, Fin.ext rfl⟩
+    exact Nat.lt_succ_iff
   simp_rw [← he, ← Set.range_comp]
   have hcard : Fintype.card (Fin (i.val + 1)) + Fintype.card (Fin (i.rev.val + 1)) =
       Fintype.card ι := by

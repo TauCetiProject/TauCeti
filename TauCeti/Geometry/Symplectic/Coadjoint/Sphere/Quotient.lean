@@ -54,6 +54,7 @@ the coadjoint sphere of radius `r` has KKS area `4π r`, not its Euclidean area 
 
 ## Main results
 
+* `TauCeti.surjective_specialOrthogonalGroup_smul_sphere`: `SO(3)` acts transitively on `S²`.
 * `TauCeti.coadjointOrbitSphereDiffeomorph_mk`,
   `TauCeti.coadjointOrbitSphereDiffeomorph_symm_smul`,
   `TauCeti.coadjointOrbitSphereDiffeomorph_smul`: its values `[g] ↦ g • x₀` for the action of
@@ -64,6 +65,23 @@ the coadjoint sphere of radius `r` has KKS area `4π r`, not its Euclidean area 
   the KKS form.
 * `TauCeti.integralTopForm_coadjointOrbitForm_specialOrthogonalThreeDualEquiv_smul`: the KKS area
   of the coadjoint orbit of `ν_(r x₀)` is `4π r`.
+
+## Implementation notes
+
+`coadjointOrbitSphereDiffeomorph_mk`, `coadjointOrbitSphereDiffeomorph_symm_smul` and
+`coadjointOrbitSphereDiffeomorph_smul` are deliberately not `@[simp]`. The type arguments of the
+coercion in their statements contain the coadjoint covector several times, so they have tens of
+thousands of discrimination-tree keys. As simp lemmas they turned the per-module simp summary in the
+olean into a chain of 15,868 cells, which made the olean more than four times larger and every
+importing module's simp set larger with it. The `leantar` bundled with Lean v4.37.0-rc1 recurses
+along such a chain and overflows its stack when the build cache is packed or unpacked; the one
+bundled with v4.37.0-rc2 runs on a thread with a 1 GiB stack, but the size cost remains. Pass them
+to `simp` by name.
+
+The same problem was fixed for F₄ in
+[Tau Ceti PR #46031](https://github.com/TauCetiProject/TauCeti/pull/46031) and
+[Tau Ceti PR #46080](https://github.com/TauCetiProject/TauCeti/pull/46080); this module's case is
+[Tau Ceti issue #53982](https://github.com/TauCetiProject/TauCeti/issues/53982).
 
 ## References
 
@@ -186,22 +204,20 @@ private theorem stabilizer_specialOrthogonalThreeDualEquiv_smul :
     ← ofLp_coe_smul_sphere, smul_right_inj hr, (ofLp_injective 2).eq_iff, Subtype.coe_inj,
     MulAction.mem_stabilizer_iff]
 
-include hr in
-/-- `SO(3)` acts transitively on `S²`: `ν_(r y)` lies in the coadjoint orbit of `ν_(r x₀)`, the
-sphere of radius `|r|`. -/
-private theorem surjective_smul_sphere : Surjective fun g : SO₃ ↦ g • x₀ := fun y ↦ by
-  have hy : r • ofLp (y : ℝ³) ⬝ᵥ r • ofLp (y : ℝ³) =
-      r • ofLp (x₀ : ℝ³) ⬝ᵥ r • ofLp (x₀ : ℝ³) := by
-    simp only [smul_dotProduct, dotProduct_smul,
-      EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere y.property,
+/-- `SO(3)` acts transitively on `S²`: `ν_y` lies in the coadjoint orbit of `ν_(x₀)`, the unit
+sphere. -/
+theorem surjective_specialOrthogonalGroup_smul_sphere :
+    Surjective fun g : SO₃ ↦ g • x₀ := fun y ↦ by
+  have hy : ofLp (y : ℝ³) ⬝ᵥ ofLp (y : ℝ³) = ofLp (x₀ : ℝ³) ⬝ᵥ ofLp (x₀ : ℝ³) := by
+    rw [EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere y.property,
       EuclideanSpace.dotProduct_ofLp_self_eq_one_of_mem_sphere x₀.property]
   obtain ⟨g, hg⟩ :=
     specialOrthogonalThreeDualEquiv_mem_range_coadjointRepresentation_iff.2 hy
   dsimp only at hg
   rw [coadjointRepresentation_specialOrthogonalThreeDualEquiv,
-    specialOrthogonalThreeDualEquiv.injective.eq_iff, mulVec_smul] at hg
+    specialOrthogonalThreeDualEquiv.injective.eq_iff] at hg
   refine ⟨g, Subtype.ext ?_⟩
-  rw [coe_specialUnitaryGroup_smul_unitSphere, smul_right_injective _ hr hg, toLp_ofLp]
+  rw [coe_specialUnitaryGroup_smul_unitSphere, hg, toLp_ofLp]
 
 include hr in
 /-- The coadjoint orbit of `ν_(r x₀)` has dimension `2`. -/
@@ -234,24 +250,22 @@ def coadjointOrbitSphereDiffeomorph :
   (specialOrthogonalThreeDualEquiv (r • ofLp (x₀ : ℝ³))).coadjointOrbitDiffeomorph
     (ContMDiffSMul.contMDiff_smul_const x₀)
     (stabilizer_specialOrthogonalThreeDualEquiv_smul hr x₀)
-    (mpullback_smul_sphere_smul_sphereAreaForm r x₀) (surjective_smul_sphere hr x₀)
+    (mpullback_smul_sphere_smul_sphereAreaForm r x₀)
+    (surjective_specialOrthogonalGroup_smul_sphere x₀)
     (finrank_quotientModelSpace_stabilizer_specialOrthogonalThreeDualEquiv_smul hr x₀)
 
 /-- The diffeomorphism sends the coset of `g` to the rotated point `g • x₀`. -/
-@[simp]
 theorem coadjointOrbitSphereDiffeomorph_mk (g : SO₃) :
     coadjointOrbitSphereDiffeomorph hr x₀ g = g • x₀ :=
   Dual.coadjointOrbitDiffeomorph_mk _ _ _ _ _ _ g
 
 /-- The inverse of the diffeomorphism sends the rotated point `g • x₀` to the coset of `g`. -/
-@[simp]
 theorem coadjointOrbitSphereDiffeomorph_symm_smul (g : SO₃) :
     (coadjointOrbitSphereDiffeomorph hr x₀).symm (g • x₀) = g :=
   Dual.coadjointOrbitDiffeomorph_symm_smul _ _ _ _ _ _ g
 
 /-- The diffeomorphism is equivariant: it sends `h • y` to
 `h • coadjointOrbitSphereDiffeomorph hr x₀ y`. -/
-@[simp]
 theorem coadjointOrbitSphereDiffeomorph_smul (h : SO₃)
     (y : SO₃ ⧸ Stab (specialOrthogonalThreeDualEquiv (r • ofLp (x₀ : ℝ³)))) :
     coadjointOrbitSphereDiffeomorph hr x₀ (h • y) =

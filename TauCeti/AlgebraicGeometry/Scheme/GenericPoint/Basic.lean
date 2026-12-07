@@ -9,6 +9,8 @@ public import Mathlib.AlgebraicGeometry.FunctionField
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.AlgebraicGeometry.Stalk
+public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+public import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
 public import TauCeti.Topology.NoetherianSpace.ClosedPoints
 
 import TauCeti.RingTheory.Spectrum.Prime.Topology
@@ -81,9 +83,19 @@ spectrum of the function field of `Spec R` over `Spec R`, so that generic fibres
   an `R`-algebra (`TauCeti.algebraFunctionFieldSpec`) and a fraction field of `R`.
 * `TauCeti.specFractionRingIsoFunctionField`: `Spec K ≅ Spec k(Spec R)` for a fraction field `K`
   of a domain `R`, compatibly with the maps to `Spec R`
-  (`TauCeti.specFractionRingIsoFunctionField_hom_fromSpecStalk`).
+  (`TauCeti.specFractionRingIsoFunctionField_hom_fromSpecStalk`), with dominant morphisms
+  `Spec R' ⟶ Spec R` (`TauCeti.specFractionRingIsoFunctionField_hom_specMap_functionFieldMap`),
+  with stalk localizations (`TauCeti.inv_specMap_functionFieldMap_fromSpecStalk`), and with
+  Cartesian squares (`TauCeti.isPullback_specFractionRingIsoFunctionField`).
 * `TauCeti.isIso_fromSpecStalk_genericPoint_spec`: the generic point of the spectrum of a field is
   an isomorphism.
+
+## References
+
+The formulas for germs of global functions on `Spec R` and pullback along `Spec.map` follow
+`QPainleve/AlgebraicGeometry/OrderOfVanishing/Base.lean` and
+`QPainleve/AlgebraicGeometry/Scheme/FunctionField.lean`, respectively, from QPainleve
+(https://github.com/q-painleve-lean/QPainleve, Apache-2.0).
 -/
 
 public section
@@ -420,6 +432,28 @@ noncomputable instance algebraFunctionFieldSpec : Algebra R (Spec (.of R)).funct
 instance isFractionRing_functionField_spec : IsFractionRing R (Spec (.of R)).functionField :=
   functionField_isFractionRing_of_affine (.of R)
 
+/-- The image of `r ∈ R` in the function field of `Spec R` is the germ at the generic point of the
+global function `r`. -/
+lemma germToFunctionField_ΓSpecIso_inv (r : R) :
+    (Spec (.of R)).germToFunctionField ⊤ ((Scheme.ΓSpecIso (.of R)).inv r) =
+      algebraMap R (Spec (.of R)).functionField r := by
+  rw [Scheme.ΓSpecIso_inv]
+  exact StructureSheaf.algebraMap_germ_apply ⊤ (genericPoint (Spec (.of R))) trivial r
+
+/-- For a ring homomorphism `φ : R →+* R'` of domains with `Spec φ` dominant, the pullback of
+rational functions along `Spec φ` extends `φ` to the fraction fields: it sends the image of `r`
+in `K(Spec R)` to the image of `φ r` in `K(Spec R')`. -/
+@[simp]
+lemma functionFieldMap_specMap_algebraMap {R' : Type u} [CommRing R'] [IsDomain R']
+    (φ : R →+* R') [IsDominant (Spec.map (CommRingCat.ofHom φ))] (r : R) :
+    (Spec.map (CommRingCat.ofHom φ)).functionFieldMap
+        (algebraMap R (Spec (.of R)).functionField r) =
+      algebraMap R' (Spec (.of R')).functionField (φ r) := by
+  have h := (Spec.map (CommRingCat.ofHom φ)).SpecMap_functionFieldMap_fromSpecStalk
+  rw [Spec.fromSpecStalk_eq, Spec.fromSpecStalk_eq, ← Spec.map_comp, ← Spec.map_comp,
+    Spec.map_inj] at h
+  exact ConcreteCategory.congr_hom h r
+
 /-- The spectrum of a chosen fraction field `K` of a domain `R` is isomorphic to the spectrum of
 the function field of `Spec R`, over `Spec R`
 (`TauCeti.specFractionRingIsoFunctionField_hom_fromSpecStalk`). -/
@@ -442,7 +476,64 @@ lemma specFractionRingIsoFunctionField_hom_fromSpecStalk :
   ext r
   exact (IsLocalization.algEquiv (nonZeroDivisors R) (Spec (.of R)).functionField K).commutes r
 
+/-- A dominant morphism `Spec R' ⟶ Spec R` between affine integral schemes induces on function
+fields, through the canonical identifications with chosen fraction fields `K` and `K'`, the
+corresponding map `Spec K' ⟶ Spec K`. -/
+@[reassoc]
+lemma specFractionRingIsoFunctionField_hom_specMap_functionFieldMap
+    {R' K' : Type u} [CommRing R'] [IsDomain R'] [CommRing K'] [Algebra R' K']
+    [IsFractionRing R' K'] (φ : R →+* R') [IsDominant (Spec.map (CommRingCat.ofHom φ))]
+    (φK : K →+* K') (hφK : ∀ r : R, φK (algebraMap R K r) = algebraMap R' K' (φ r)) :
+    (specFractionRingIsoFunctionField R' K').hom ≫
+        Spec.map (Spec.map (CommRingCat.ofHom φ)).functionFieldMap =
+      Spec.map (CommRingCat.ofHom φK) ≫ (specFractionRingIsoFunctionField R K).hom := by
+  -- Compare both morphisms after postcomposing with the generic point `Spec k(Spec R) ⟶ Spec R`,
+  -- which is a monomorphism (`IsPreimmersion`).
+  rw [← cancel_mono ((Spec (.of R)).fromSpecStalk (genericPoint (Spec (.of R)))),
+    Category.assoc, _root_.AlgebraicGeometry.Scheme.Hom.SpecMap_functionFieldMap_fromSpecStalk,
+    specFractionRingIsoFunctionField_hom_fromSpecStalk_assoc,
+    Category.assoc, specFractionRingIsoFunctionField_hom_fromSpecStalk,
+    ← Spec.map_comp, ← Spec.map_comp]
+  congr 1
+  exact CommRingCat.hom_ext (RingHom.ext fun r ↦ (hφK r).symm)
+
 end FunctionField
+
+/-- On an integral scheme `S`, the inverse of the function-field isomorphism induced by
+`Spec 𝒪_{S,s} ⟶ S` is the canonical identification of `Spec K(S)` with the spectrum of the
+function field of `Spec 𝒪_{S,s}`. -/
+lemma inv_specMap_functionFieldMap_fromSpecStalk {S : Scheme.{u}} [IsIntegral S] (s : S) :
+    inv (Spec.map (S.fromSpecStalk s).functionFieldMap) =
+      (specFractionRingIsoFunctionField (S.presheaf.stalk s) S.functionField).hom := by
+  refine IsIso.inv_eq_of_inv_hom_id ?_
+  have h :
+      (specFractionRingIsoFunctionField (S.presheaf.stalk s) S.functionField).hom ≫
+          (Spec (S.presheaf.stalk s)).fromSpecStalk
+            (genericPoint (Spec (S.presheaf.stalk s))) =
+        Spec.map (CommRingCat.ofHom (algebraMap (S.presheaf.stalk s) S.functionField)) :=
+    specFractionRingIsoFunctionField_hom_fromSpecStalk (S.presheaf.stalk s) S.functionField
+  rw [← cancel_mono (S.fromSpecStalk (genericPoint S)), Category.assoc,
+    _root_.AlgebraicGeometry.Scheme.Hom.SpecMap_functionFieldMap_fromSpecStalk,
+    reassoc_of% h, Category.id_comp]
+  exact S.SpecMap_stalkSpecializes_fromSpecStalk (genericPoint_specializes s)
+
+/-- Given a Cartesian square over chosen fraction fields `K → K'` compatible with a dominant
+morphism `Spec R' ⟶ Spec R`, transport it to a Cartesian square over the function fields of
+`Spec R` and `Spec R'`. -/
+lemma isPullback_specFractionRingIsoFunctionField
+    {R R' K K' : Type u} [CommRing R] [IsDomain R] [CommRing R'] [IsDomain R']
+    [CommRing K] [Algebra R K] [IsFractionRing R K]
+    [CommRing K'] [Algebra R' K'] [IsFractionRing R' K']
+    (φ : R →+* R') [IsDominant (Spec.map (CommRingCat.ofHom φ))]
+    (φK : K →+* K') (hφK : ∀ r : R, φK (algebraMap R K r) = algebraMap R' K' (φ r))
+    {C C' : Scheme.{u}} {toK : C ⟶ Spec (.of K)} {toK' : C' ⟶ Spec (.of K')} {c' : C' ⟶ C}
+    (H : IsPullback c' toK' toK (Spec.map (CommRingCat.ofHom φK))) :
+    IsPullback c' (toK' ≫ (specFractionRingIsoFunctionField R' K').hom)
+      (toK ≫ (specFractionRingIsoFunctionField R K).hom)
+      (Spec.map (Spec.map (CommRingCat.ofHom φ)).functionFieldMap) :=
+  H.of_iso (Iso.refl _) (Iso.refl _) (specFractionRingIsoFunctionField R' K')
+    (specFractionRingIsoFunctionField R K) (by simp) (by simp) (by simp)
+    (specFractionRingIsoFunctionField_hom_specMap_functionFieldMap R K φ φK hφK).symm
 
 /-- The generic point `Spec K(Spec k) ⟶ Spec k` of the spectrum of a field is an isomorphism: the
 generic point of `Spec k` is its closed point, whose stalk is `k` (`Spec_stalkClosedPointIso`). -/

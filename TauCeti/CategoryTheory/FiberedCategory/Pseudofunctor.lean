@@ -20,7 +20,14 @@ the composition isomorphisms `L.pullbackComp`, form a pseudofunctor
 `Cleavage.pullbackIso` between two cleavages assemble into a strong transformation between the
 corresponding pseudofunctors. More generally, a cartesian functor between fibred categories
 induces a strong transformation between the pseudofunctors of their cleavages, and a natural
-transformation over the identity of `𝒮` induces a modification between these.
+transformation over the identity of `𝒮` induces a modification between these. The comparison
+strong transformations between two cleavages compose up to invertible modifications, and the one
+from `L` to itself is isomorphic to the identity, so they form an equivalence between the
+pseudofunctors of any two cleavages.
+The two invertible modifications follow the pattern of
+`TauCeti.EquivariantGroupoidLift.Hom.idTransportHomIso` and
+`TauCeti.EquivariantGroupoidLift.Hom.compTransportHomIso` in
+`TauCeti.CategoryTheory.Bicategory.Functor.EquivariantGroupoidLift.Transport`.
 
 The converse direction is in Mathlib: for a pseudofunctor `F : LocallyDiscrete 𝒮ᵒᵖ ⥤ᵖ Cat`, the
 projection `Pseudofunctor.CoGrothendieck.forget F : ∫ᶜ F ⥤ 𝒮` is fibred, and its fibre over `S`
@@ -43,6 +50,11 @@ is equivalent to `F.obj ⟨op S⟩` through `Fiber.inducedFunctor (CoGrothendiec
   given by `BasedFunctor.fiberFunctorPullbackIso`.
 * `CategoryTheory.BasedNatTrans.pseudofunctorModification`: the modification between such strong
   transformations induced by a natural transformation over the identity of `𝒮`.
+* `CategoryTheory.Functor.Cleavage.pseudofunctorStrongTransSelfIso` and
+  `CategoryTheory.Functor.Cleavage.pseudofunctorStrongTransCompIso`: the transformation from a
+  cleavage to itself is isomorphic to the identity, and the transformations compose.
+* `CategoryTheory.Functor.Cleavage.pseudofunctorEquivalence`: the equivalence between the
+  pseudofunctors of two cleavages.
 -/
 
 public section
@@ -51,7 +63,7 @@ universe v₁ v₂ u₁ u₂
 
 namespace CategoryTheory.Functor.Cleavage
 
-open Category Opposite Bicategory Fiber
+open Category Opposite Bicategory Fiber Pseudofunctor.StrongTrans
 
 variable {𝒮 : Type u₁} {𝒳 : Type u₂} [Category.{v₁} 𝒮] [Category.{v₂} 𝒳] {p : 𝒳 ⥤ 𝒮}
   [p.IsFibered] (L : p.Cleavage)
@@ -80,7 +92,7 @@ components are identity functors and its naturality isomorphisms are given by
 -- components as endpoints.
 @[expose, simps app naturality]
 noncomputable def pseudofunctorStrongTrans :
-    Pseudofunctor.StrongTrans L.pseudofunctor L'.pseudofunctor where
+    L.pseudofunctor ⟶ L'.pseudofunctor where
   app _ := 𝟙 _
   naturality f := ρ_ _ ≪≫ Cat.Hom.isoMk (L.pullbackIso L' f.as.unop) ≪≫ (λ_ _).symm
   naturality_naturality η :=
@@ -92,6 +104,100 @@ noncomputable def pseudofunctorStrongTrans :
   naturality_comp f g :=
     Cat.rightUnitor_trans_leftUnitor_symm_naturality_comp _ _ _ _ _
       (L.pullbackIso_hom_app_pullbackComp'_hom_app L' g.as.unop f.as.unop _ _)
+
+/-- The components of the comparison strong transformation between the pseudofunctors of two
+cleavages are equivalences, indeed identities. -/
+instance isEquivalence_pseudofunctorStrongTrans_app (S : LocallyDiscrete 𝒮ᵒᵖ) :
+    ((L.pseudofunctorStrongTrans L').app S).toFunctor.IsEquivalence := by
+  rw [pseudofunctorStrongTrans_app, Cat.Hom.id_toFunctor]
+  exact Equivalence.refl.isEquivalence_functor
+
+section equivalence
+
+
+variable (L'' : p.Cleavage)
+
+/-- The strong transformation from the pseudofunctor of a cleavage to itself is isomorphic to the
+identity. -/
+noncomputable def pseudofunctorStrongTransSelfIso :
+    L.pseudofunctorStrongTrans L ≅ 𝟙 L.pseudofunctor :=
+  isoMk (fun _ ↦ Iso.refl _) fun f ↦ by
+    simp only [categoryStruct_id_naturality_hom]
+    exact Cat.rightUnitor_trans_leftUnitor_symm_id_modification
+      (Cat.Hom.isoMk (L.pullbackIso L f.as.unop)) fun a ↦ by simp
+
+/-- The strong transformations between the pseudofunctors of cleavages compose: the
+transformation from `L` to `L''` is isomorphic to the composite of the transformations from `L` to
+`L'` and from `L'` to `L''`. -/
+noncomputable def pseudofunctorStrongTransCompIso :
+    L.pseudofunctorStrongTrans L'' ≅
+      L.pseudofunctorStrongTrans L' ≫ L'.pseudofunctorStrongTrans L'' :=
+  isoMk (fun _ ↦ (λ_ _).symm) fun f ↦ by
+    simp only [categoryStruct_comp_naturality_hom]
+    exact Cat.rightUnitor_trans_leftUnitor_symm_trans_modification
+      (Cat.Hom.isoMk (L.pullbackIso L' f.as.unop)) (Cat.Hom.isoMk (L'.pullbackIso L'' f.as.unop))
+      (Cat.Hom.isoMk (L.pullbackIso L'' f.as.unop)) fun a ↦ by
+        simpa only [Cat.Hom.isoMk_hom, NatTrans.toCatHom₂_toNatTrans, Iso.trans_hom,
+          NatTrans.comp_app] using congr($(L.pullbackIso_trans L' L'' f.as.unop).hom.app a)
+
+@[simp]
+lemma pseudofunctorStrongTransSelfIso_hom_as_app (S : LocallyDiscrete 𝒮ᵒᵖ) :
+    L.pseudofunctorStrongTransSelfIso.hom.as.app S = 𝟙 (𝟙 (L.pseudofunctor.obj S)) :=
+  (rfl)
+
+@[simp]
+lemma pseudofunctorStrongTransSelfIso_inv_as_app (S : LocallyDiscrete 𝒮ᵒᵖ) :
+    L.pseudofunctorStrongTransSelfIso.inv.as.app S = 𝟙 (𝟙 (L.pseudofunctor.obj S)) :=
+  (rfl)
+
+@[simp]
+lemma pseudofunctorStrongTransCompIso_hom_as_app (S : LocallyDiscrete 𝒮ᵒᵖ) :
+    (L.pseudofunctorStrongTransCompIso L' L'').hom.as.app S =
+      (λ_ (𝟙 (L.pseudofunctor.obj S))).inv :=
+  (rfl)
+
+@[simp]
+lemma pseudofunctorStrongTransCompIso_inv_as_app (S : LocallyDiscrete 𝒮ᵒᵖ) :
+    (L.pseudofunctorStrongTransCompIso L' L'').inv.as.app S =
+      (λ_ (𝟙 (L.pseudofunctor.obj S))).hom :=
+  (rfl)
+
+/-- The pseudofunctors of two cleavages of a fibred functor are equivalent. The equivalence has
+the strong transformation `pseudofunctorStrongTrans` from `L` to `L'` as its forward component and
+the one from `L'` to `L` as its inverse. -/
+-- The body is exposed so that its unit and counit can be stated: their types mention the
+-- forward and inverse transformations, which are those of the body only by definition.
+@[expose]
+noncomputable def pseudofunctorEquivalence :
+    Bicategory.Equivalence L.pseudofunctor L'.pseudofunctor :=
+  .mkOfAdjointifyCounit
+    (L.pseudofunctorStrongTransSelfIso.symm ≪≫ L.pseudofunctorStrongTransCompIso L' L)
+    ((L'.pseudofunctorStrongTransCompIso L L').symm ≪≫ L'.pseudofunctorStrongTransSelfIso)
+
+@[simp]
+lemma pseudofunctorEquivalence_hom :
+    (L.pseudofunctorEquivalence L').hom = L.pseudofunctorStrongTrans L' :=
+  (rfl)
+
+@[simp]
+lemma pseudofunctorEquivalence_inv :
+    (L.pseudofunctorEquivalence L').inv = L'.pseudofunctorStrongTrans L :=
+  (rfl)
+
+@[simp]
+lemma pseudofunctorEquivalence_unit :
+    (L.pseudofunctorEquivalence L').unit =
+      L.pseudofunctorStrongTransSelfIso.symm ≪≫ L.pseudofunctorStrongTransCompIso L' L :=
+  (rfl)
+
+lemma pseudofunctorEquivalence_counit :
+    (L.pseudofunctorEquivalence L').counit =
+      Bicategory.adjointifyCounit
+        (L.pseudofunctorStrongTransSelfIso.symm ≪≫ L.pseudofunctorStrongTransCompIso L' L)
+        ((L'.pseudofunctorStrongTransCompIso L L').symm ≪≫ L'.pseudofunctorStrongTransSelfIso) :=
+  (rfl)
+
+end equivalence
 
 end CategoryTheory.Functor.Cleavage
 
@@ -177,6 +283,14 @@ lemma pseudofunctorStrongTrans_naturality {S T : LocallyDiscrete 𝒮ᵒᵖ} (f 
     (F.pseudofunctorStrongTrans L L').naturality f =
       Cat.Hom.isoMk (F.fiberFunctorPullbackIso L L' f.as.unop).symm :=
   (rfl)
+
+/-- When the functors on fibres of a cartesian functor are equivalences, so are the components of
+the induced strong transformation between the pseudofunctors of cleavages. -/
+lemma isEquivalence_pseudofunctorStrongTrans_app (L : 𝒳.p.Cleavage) (L' : 𝒴.p.Cleavage)
+    (h : ∀ S, (F.fiberFunctor S).IsEquivalence) (U : 𝒮) :
+    ((F.pseudofunctorStrongTrans L L').app (.mk (op U))).toFunctor.IsEquivalence := by
+  rw [pseudofunctorStrongTrans_app, Functor.toCatHom_toFunctor]
+  exact h U
 
 end BasedFunctor
 

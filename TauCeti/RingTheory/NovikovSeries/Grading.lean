@@ -540,6 +540,19 @@ end Additive
 
 end Semiring
 
+section Ring
+
+variable [Ring R] [AddMonoid H] {N : H →+ ℝ}
+
+/-- Subtracting `1` from a series supported in an additive submonoid or subgroup `S` keeps it
+supported in `S`. -/
+theorem support_sub_one_subset {M : Type*} [SetLike M H] [AddSubmonoidClass M H] {S : M}
+    {u : NovikovSeries R H N} (hsupp : u.support ⊆ S) : (u - 1).support ⊆ S :=
+  (mem_supportedSubalgebra ℤ R N).1 (sub_mem ((mem_supportedSubalgebra ℤ R N).2 hsupp)
+    (one_mem (supportedSubalgebra ℤ R N S)))
+
+end Ring
+
 section Map
 
 variable {T H' : Type*} [Semiring R] [Semiring T] [AddZeroClass H] [AddZeroClass H']

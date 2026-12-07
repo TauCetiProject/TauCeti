@@ -99,10 +99,10 @@ lemma mem_completeLinearSystem_iff_exists_principalDivisor {D E : WeilDivisor X}
   constructor
   · rintro ⟨g, hg⟩
     refine ⟨-g, ?_⟩
-    rw [S.principalDivisor_neg, hg, ← sub_eq_add_neg, sub_sub_cancel]
+    rw [map_neg, hg, ← sub_eq_add_neg, sub_sub_cancel]
   · rintro ⟨g, hg⟩
     refine ⟨-g, ?_⟩
-    rw [S.principalDivisor_neg, hg, sub_add_cancel_left]
+    rw [map_neg, hg, sub_add_cancel_left]
 
 /-- The complete linear system depends only on the divisor class: linearly equivalent divisors
 have the same complete linear system. -/

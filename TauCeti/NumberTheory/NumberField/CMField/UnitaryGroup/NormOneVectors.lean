@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
 import Mathlib.Analysis.Normed.Field.ProperSpace
-import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Discrete
 
@@ -234,20 +233,10 @@ theorem exists_norm_le_of_star_dotProduct_gram_mulVec_eq_one
   let u : ι → InfiniteAdeleRing E := (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ y'
   have hyu : y' = x *ᵥ u := by
     rw [mulVec_mulVec, Units.mul_inv, one_mulVec]
-  have hframe : xᴴ * V.gram.map (algebraMap E (InfiniteAdeleRing E)) * x = 1 := by
-    simpa [← star_eq_conjTranspose] using V.star_mul_gram_mul_fst
-  have hy' : star y' ⬝ᵥ V.gram.map (algebraMap E (InfiniteAdeleRing E)) *ᵥ y' = 1 := by
-    -- The image of `y* J y = 1` in `E_∞`: the diagonal embedding commutes with conjugation, and
-    -- with the product by `J`.
-    have h := congrArg (algebraMap E (InfiniteAdeleRing E)) hy
-    rw [map_one, RingHom.map_dotProduct] at h
-    convert h using 2
-    · ext j
-      simp [y']
-    · ext j
-      exact (RingHom.map_mulVec _ _ _ j).symm
   have hu : star u ⬝ᵥ u = 1 := by
-    rwa [hyu, ← star_dotProduct_conjTranspose_mul_mul_mulVec, hframe, one_mulVec] at hy'
+    have h := congrArg (algebraMap E (InfiniteAdeleRing E)) hy
+    rw [V.algebraMap_star_dotProduct_gram_mulVec, map_one] at h
+    simpa [u, y', Matrix.diagonal_one] using h
   have hu1 (j : ι) : ‖u j w‖ ≤ 1 :=
     InfiniteAdeleRing.norm_apply_le_one_of_star_dotProduct_self_eq_one hu j w
   -- Evaluation at `w`, a ring homomorphism on `E_∞ = ∏_v E_v`.

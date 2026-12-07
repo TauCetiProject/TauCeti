@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.MFDeriv.Basic
 public import TauCeti.Analysis.Holder.OpenSet.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Basic
 import Mathlib.Analysis.Normed.Operator.Banach
@@ -35,7 +36,8 @@ product of Hölder spaces (`TauCeti.FiniteBundleAtlas.isClosed_holderSections`),
 when `F` is.
 
 A section is determined by its readings, so every element of `C^{k,α}(V)` has a unique underlying
-section (`TauCeti.HolderSection.toSection`), which is continuous. Conversely a section lies in
+section (`TauCeti.HolderSection.toSection`), which is continuous, and differentiable when `k ≥ 1`
+(`TauCeti.HolderSection.mdifferentiableAt_toSection`). Conversely a section lies in
 `C^{k,α}(V)` exactly when its readings in all charts are `C^{k,α}`
 (`TauCeti.FiniteBundleAtlas.MemHolderSection`).
 
@@ -59,6 +61,8 @@ section (`TauCeti.HolderSection.toSection`), which is continuous. Conversely a s
 * `TauCeti.HolderSection.coord_toSection`: the readings of the underlying section are the
   components, and `TauCeti.HolderSection.continuous_toSection`: the underlying section is
   continuous.
+* `TauCeti.HolderSection.mdifferentiableAt_toSection`: for `k ≥ 1` the underlying section is
+  differentiable.
 * `TauCeti.HolderSection.norm_coord_toSection_le`: the readings are bounded by the norm.
 * `TauCeti.HolderSection.continuous_coord_toSection`: the readings at a point depend continuously
   on the element.
@@ -82,7 +86,7 @@ public section
 noncomputable section
 
 open Bundle Set TopologicalSpace
-open scoped NNReal
+open scoped Manifold NNReal
 
 universe u
 
@@ -265,6 +269,16 @@ theorem continuous_toSection (w : HolderSection A k α) :
   obtain rfl : t = toSection w := A.eq_of_forall_eqOn_coord fun i y hy ↦ by
     rw [htw i hy, coord_toSection w i ⟨y, hy⟩, ← CkHolderSpaceOn.extend_apply]
   exact ht
+
+/-- The underlying section of an element of `C^{k+1,α}(V)` is differentiable. -/
+theorem mdifferentiableAt_toSection [IsManifold 𝓘(ℝ, E) 1 M]
+    [ContMDiffVectorBundle 1 F V 𝓘(ℝ, E)] (w : HolderSection A (k + 1) α) (x : M) :
+    MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F))
+      (fun x ↦ TotalSpace.mk' F x (toSection w x)) x :=
+  (FiniteBundleAtlas.contMDiff_of_forall_contDiffOn_coord (n := 1) (A := A) (fun i ↦
+    ((((w : ∀ i : Fin A.n, CkHolderSpaceOn (k + 1) α (A.image i) F) i).contDiffOn
+      fun y ↦ coord_toSection w i y).of_le (by norm_cast; omega))) x)
+    |>.mdifferentiableAt one_ne_zero
 
 /-- The readings of the underlying section are bounded by the norm of the section. -/
 theorem norm_coord_toSection_le (w : HolderSection A k α) (i : Fin A.n) (y : A.image i) :

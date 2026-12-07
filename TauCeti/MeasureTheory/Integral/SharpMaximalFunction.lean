@@ -13,6 +13,8 @@ import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Integral.DyadicMaximalFunction
+import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
 # The sharp maximal function and the Fefferman–Stein inequality

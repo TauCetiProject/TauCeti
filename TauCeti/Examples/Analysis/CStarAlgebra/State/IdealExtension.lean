@@ -57,7 +57,7 @@ instance isClosed_I : IsClosed (I : Set A) :=
 
 /-- The tracial state `γ(x, λ) = tr₂(x)` of `A`. -/
 noncomputable def traceFst : A →P[ℂ] ℂ :=
-  (normalizedTraceMap (Fin 2)).comp (.ofClass (NonUnitalStarAlgHom.fst ℂ M₂ ℂ))
+  (normalizedTrace (n := Fin 2)).comp (.ofClass (NonUnitalStarAlgHom.fst ℂ M₂ ℂ))
 
 @[simp]
 theorem traceFst_apply (a : A) : traceFst a = normalizedTrace a.1 := by
@@ -77,12 +77,12 @@ theorem traceFst_apply_coe (c : I) : traceFst c = trace c := by
 
 /-- `γ(x, λ) = tr₂(x)` is a tracial state of `A`. -/
 theorem isTracialState_traceFst : traceFst.IsTracialState :=
-  isTracialState_normalizedTraceMap.comp_of_surjective (NonUnitalStarAlgHom.fst ℂ M₂ ℂ)
+  isTracialState_normalizedTrace.comp_of_surjective (NonUnitalStarAlgHom.fst ℂ M₂ ℂ)
     Prod.fst_surjective
 
 /-- **`γ` vanishes at `(0, 1)`.** -/
 theorem traceFst_zero_one : traceFst ((0, 1) : A) = 0 := by
-  simp [normalizedTrace_def]
+  simp [normalizedTrace_apply]
 
 /-- The unit `e = (1, 0)` of `I`. -/
 def unit : I :=
@@ -111,7 +111,7 @@ theorem norm_unit : ‖unit‖ = 1 := by
 
 /-- **`τ = tr₂` is a tracial state of `I`.** -/
 theorem isTracialState_trace : IsTracialState (A := I) trace :=
-  isTracialState_normalizedTraceMap.comp_of_surjective
+  isTracialState_normalizedTrace.comp_of_surjective
     ((NonUnitalStarAlgHom.fst ℂ M₂ ℂ).comp I.starAlgHom)
     fun x ↦ ⟨⟨(x, 0), (mem_I_iff _).mpr rfl⟩, by simp⟩
 

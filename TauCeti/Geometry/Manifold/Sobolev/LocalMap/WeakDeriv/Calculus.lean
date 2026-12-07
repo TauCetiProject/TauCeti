@@ -37,6 +37,8 @@ derivatives; the existence results for `W^{1,p}_loc` maps are corollaries.
   `Diffeomorph.hasWeakMFDerivOnGroupoid_diffeomorph_comp_iff`,
   `Diffeomorph.hasWeakMFDerivOnGroupoid_comp_diffeomorph_iff`: chain rule and diffeomorphism
   invariance.
+* `TauCeti.HasWeakMFDerivOnGroupoid.hasWeakFDerivOn_comp_sourceChart`: the weak chain rule for a
+  Euclidean-valued probe read in a single source chart.
 * `TauCeti.exists_hasWeakMFDerivOnGroupoid_iff_chartAt`: a map has a weak differential on an open
   set iff it is continuous there and its preferred-chart readings have weak Fréchet derivatives,
   including at sources with boundary.
@@ -540,6 +542,40 @@ end Existence
 end Transitions
 
 /-! ### Riemann surfaces without boundary -/
+
+section SourceChart
+
+variable {X : Type*} [TopologicalSpace X] [ChartedSpace ℂ X] {G : StructureGroupoid ℂ}
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [I.Boundaryless] [IsManifold I ∞ M]
+
+/-- Read the weak chain rule for a Euclidean-valued test map in one source chart. -/
+theorem HasWeakMFDerivOnGroupoid.hasWeakFDerivOn_comp_sourceChart {u : X → M}
+    {du : ∀ x, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] TangentSpace I (u x)}
+    {s : Set X} (hu : HasWeakMFDerivOnGroupoid G 𝓘(ℝ, ℂ) I u du s) (hs : IsOpen s)
+    {q : OpenPartialHomeomorph X ℂ} (hq : q ∈ G.maximalAtlas X)
+    {Ω : Opens ℂ} (hΩq : (Ω : Set ℂ) ⊆ q.target) (hΩ : MapsTo q.symm Ω s)
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    {f : M → F} {n : ℕ∞ω} (hf : ContMDiff I 𝓘(ℝ, F) n f) (hn : 1 ≤ n) :
+    HasWeakFDerivOn volume Ω (f ∘ u ∘ q.symm) (fun z ↦
+      (mvfderiv I f (u (q.symm z))).comp (q.sourceChartTangentHom u du z)) := by
+  have hcomp := hu.contMDiffOn_comp hf.contMDiffOn hn hs isOpen_univ (mapsTo_univ _ _)
+  have h := hcomp.hasWeakFDerivOn_chart hq (IsManifold.chart_mem_maximalAtlas (0 : F))
+  rw [chartAt_self_eq] at h
+  have hsub : (Ω : Set ℂ) ⊆ interior ((q.extend 𝓘(ℝ, ℂ)).target ∩
+      (q.extend 𝓘(ℝ, ℂ)).symm ⁻¹' (s ∩ (f ∘ u) ⁻¹' (OpenPartialHomeomorph.refl F).source)) :=
+    Ω.isOpen.subset_interior_iff.2 fun z hz ↦ by simpa only [mfld_simps] using ⟨hΩq hz, hΩ hz⟩
+  have h' := h.mono hsub
+  convert h' using 1
+  · ext z
+    simp [mfld_simps]
+  · funext z
+    rw [chartTangentHom_refl_target]
+    simp only [mvfderiv, Function.comp_apply, OpenPartialHomeomorph.sourceChartTangentHom_def,
+      ContinuousLinearMap.comp_assoc]
+
+end SourceChart
 
 section BoundarylessSurface
 

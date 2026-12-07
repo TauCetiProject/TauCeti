@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.LocalRing.Basic
 import Mathlib.Algebra.Star.Pi
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.RingTheory.LocalRing.Basic

@@ -7,11 +7,15 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
+import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.LinearAlgebra.Matrix.Gershgorin
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Interlacing
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 import TauCeti.Analysis.Matrix.Spectrum
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.Degree
 
@@ -26,6 +30,9 @@ entry `θ₂`, and `SimpleGraph.nontrivialSpectralRadius` its largest absolute v
 `max |θ₂| |θₙ|` (`SimpleGraph.nontrivialSpectralRadius_eq_max`). For a `k`-regular graph, `k - θ₂`
 is the spectral gap.
 
+Each eigenvalue is integral over `ℤ` (`SimpleGraph.isIntegral_adjEigenvalues`), and the product
+of their absolute values is the absolute value of the determinant of the adjacency matrix
+(`SimpleGraph.abs_det_adjMatrix`).
 The eigenvalues sum to zero and their squares sum to twice the number of edges. Consequently the
 spectrum vanishes exactly for the edgeless graph, and any edge forces both a positive and a negative
 eigenvalue. The extreme eigenvalues bound the adjacency quadratic form, with equality
@@ -33,9 +40,17 @@ characterizing membership in the corresponding eigenspace. The Rayleigh bound at
 vector bounds the average degree by `SimpleGraph.largestEigenvalue`, with equality exactly for
 regular graphs. Gershgorin’s theorem bounds the absolute value of every adjacency eigenvalue by
 the maximum degree (`SimpleGraph.abs_adjEigenvalues_le_maxDegree`).
+The upper Rayleigh bound applied to the entrywise absolute value of an eigenvector yields
+`SimpleGraph.abs_adjEigenvalues_le` and monotonicity under graph inclusion
+(`SimpleGraph.largestEigenvalue_mono`).
+For a `d`-regular graph,
+`SimpleGraph.card_adjEigenvalues_eq_degree` counts the occurrences of `d` by matching them with
+the zero entries of the Laplacian spectrum.
 For a real `c`, the matrix `c I - A`
 is positive definite exactly when the largest eigenvalue is below `c`, and positive semidefinite
-exactly when it is at most `c`. The spectrum of an induced subgraph interlaces the full spectrum
+exactly when it is at most `c`; it is positive semidefinite and singular exactly when the largest
+eigenvalue equals `c`. Dually, `A - c I` is positive semidefinite exactly when every
+eigenvalue is at least `c`. The spectrum of an induced subgraph interlaces the full spectrum
 by Cauchy interlacing for principal submatrices.
 
 ## References
@@ -46,7 +61,7 @@ by Cauchy interlacing for principal submatrices.
 
 public section
 
-open Finset Matrix
+open Finset Matrix Polynomial
 
 namespace SimpleGraph
 
@@ -60,6 +75,12 @@ noncomputable def adjEigenvalues : Fin (Fintype.card V) → ℝ :=
 /-- The sorted adjacency spectrum is the sorted spectrum of the real adjacency matrix. -/
 theorem adjEigenvalues_def :
     G.adjEigenvalues = (G.isHermitian_adjMatrix ℝ).eigenvalues₀ := (rfl)
+
+/-- Every entry in the sorted adjacency eigenvalue list belongs to the real spectrum. -/
+theorem adjEigenvalues_mem_spectrum (i : Fin (Fintype.card V)) :
+    G.adjEigenvalues i ∈ spectrum ℝ (G.adjMatrix ℝ) := by
+  rw [G.adjEigenvalues_def]
+  exact (G.isHermitian_adjMatrix ℝ).eigenvalues₀_mem_spectrum_real i
 
 /-- The adjacency eigenvalues are listed in nonincreasing order. -/
 theorem adjEigenvalues_antitone : Antitone G.adjEigenvalues :=
@@ -110,6 +131,21 @@ theorem sum_adjEigenvalues_sq : ∑ i, G.adjEigenvalues i ^ 2 = 2 * (#G.edgeFins
     exact_mod_cast G.sum_degrees_eq_twice_card_edges
   rw [G.adjEigenvalues_def, (G.isHermitian_adjMatrix ℝ).sum_eigenvalues₀_pow_eq_re_trace_pow]
   simpa using htrace
+
+/-- The absolute value of the determinant of the adjacency matrix is the product of the absolute
+values of the adjacency eigenvalues. -/
+theorem abs_det_adjMatrix : |(G.adjMatrix ℝ).det| = ∏ i, |G.adjEigenvalues i| := by
+  rw [(G.isHermitian_adjMatrix ℝ).det_eq_prod_eigenvalues₀, abs_prod, adjEigenvalues_def]
+  simp only [RCLike.ofReal_real_eq_id, id_eq]
+
+/-- Every adjacency eigenvalue is integral over `ℤ`: it is a root of the monic integer
+characteristic polynomial of the adjacency matrix. -/
+theorem isIntegral_adjEigenvalues (i : Fin (Fintype.card V)) :
+    IsIntegral ℤ (G.adjEigenvalues i) := by
+  refine ⟨(G.adjMatrix ℤ).charpoly, (G.adjMatrix ℤ).charpoly_monic, ?_⟩
+  rw [eval₂_eq_eval_map, ← charpoly_map, adjMatrix_map,
+    (G.isHermitian_adjMatrix ℝ).charpoly_eq_prod_eigenvalues₀, eval_prod]
+  exact prod_eq_zero (mem_univ i) (by simp [adjEigenvalues_def])
 
 /-- All adjacency eigenvalues vanish exactly when the graph has no edges. -/
 @[simp]
@@ -310,6 +346,46 @@ theorem dotProduct_mulVec_adjMatrix_le [Nonempty V] (x : V → ℝ) :
   simpa only [G.largestEigenvalue_def, G.adjEigenvalues_def, star_trivial, RCLike.re_to_real]
     using ((G.isHermitian_adjMatrix ℝ).re_star_dotProduct_mulVec_mem_Icc x).2
 
+/-- If `G ≤ H` on a nonempty finite vertex type, the absolute value of each adjacency eigenvalue
+of `G` is bounded by the largest adjacency eigenvalue of `H`. -/
+theorem abs_adjEigenvalues_le_of_le [Nonempty V] {H : SimpleGraph V} [DecidableRel H.Adj]
+    (h : G ≤ H) (i : Fin (Fintype.card V)) :
+    |G.adjEigenvalues i| ≤ H.largestEigenvalue := by
+  obtain ⟨u, hu⟩ := (G.isHermitian_adjMatrix ℝ).exists_orthonormalBasis_mulVec_eq_eigenvalues₀_smul
+  let x : V → ℝ := u i
+  have hxmul : G.adjMatrix ℝ *ᵥ x = G.adjEigenvalues i • x := hu i
+  have hunit : x ⬝ᵥ x = 1 := by
+    simpa only [dotProduct, pow_two, x, u.norm_eq_one, one_mul] using
+      (EuclideanSpace.real_norm_sq_eq (u i)).symm
+  let y : V → ℝ := fun v ↦ |x v|
+  have hnorm : y ⬝ᵥ y = x ⬝ᵥ x := by
+    simp only [dotProduct, y, abs_mul_abs_self]
+  have hentry (v w : V) : |G.adjMatrix ℝ v w| ≤ H.adjMatrix ℝ v w := by
+    rw [abs_of_nonneg (G.adjMatrix_apply_nonneg v w)]
+    by_cases hvw : G.Adj v w
+    · simp only [adjMatrix_apply, ite_eq_left hvw, ite_eq_left (h hvw), le_rfl]
+    · simpa only [adjMatrix_apply, ite_eq_right hvw] using H.adjMatrix_apply_nonneg v w
+  have hform : |x ⬝ᵥ (G.adjMatrix ℝ *ᵥ x)| ≤ y ⬝ᵥ (H.adjMatrix ℝ *ᵥ y) :=
+    (G.adjMatrix ℝ).abs_dotProduct_mulVec_le_of_abs_le
+      (R := ℝ) (B := H.adjMatrix ℝ) hentry x x
+  have hupper : y ⬝ᵥ (H.adjMatrix ℝ *ᵥ y) ≤ H.largestEigenvalue := by
+    simpa only [hnorm, hunit, mul_one] using H.dotProduct_mulVec_adjMatrix_le y
+  simpa only [hxmul, dotProduct_smul, smul_eq_mul, hunit, mul_one] using hform.trans hupper
+
+/-- On a nonempty finite vertex type, the largest adjacency eigenvalue bounds the absolute value
+of each adjacency eigenvalue (Brouwer–Haemers, Proposition 3.1.1). -/
+theorem abs_adjEigenvalues_le [Nonempty V] (i : Fin (Fintype.card V)) :
+    |G.adjEigenvalues i| ≤ G.largestEigenvalue :=
+  G.abs_adjEigenvalues_le_of_le le_rfl i
+
+variable {G} in
+/-- On a nonempty finite vertex type, the largest adjacency eigenvalue is monotone under graph
+inclusion (Brouwer–Haemers, Proposition 3.1.1). -/
+theorem largestEigenvalue_mono [Nonempty V] {H : SimpleGraph V} [DecidableRel H.Adj]
+    (h : G ≤ H) : G.largestEigenvalue ≤ H.largestEigenvalue := by
+  rw [G.largestEigenvalue_def, H.largestEigenvalue_def]
+  exact (le_abs_self _).trans (G.abs_adjEigenvalues_le_of_le h _)
+
 /-- The adjacency quadratic form is bounded below by the smallest eigenvalue times the squared
 Euclidean norm. -/
 theorem le_dotProduct_mulVec_adjMatrix [Nonempty V] (x : V → ℝ) :
@@ -350,9 +426,7 @@ theorem two_mul_card_edgeFinset_le_card_mul_largestEigenvalue [Nonempty V] :
 /-- The absolute value of each adjacency eigenvalue is at most the maximum vertex degree. -/
 theorem abs_adjEigenvalues_le_maxDegree (i : Fin (Fintype.card V)) :
     |G.adjEigenvalues i| ≤ G.maxDegree := by
-  have hspec : G.adjEigenvalues i ∈ spectrum ℝ (G.adjMatrix ℝ) := by
-    rw [G.adjEigenvalues_def]
-    exact (G.isHermitian_adjMatrix ℝ).eigenvalues₀_mem_spectrum_real i
+  have hspec := G.adjEigenvalues_mem_spectrum i
   have heig : Module.End.HasEigenvalue (G.adjMatrix ℝ).mulVecLin (G.adjEigenvalues i) := by
     rwa [Module.End.hasEigenvalue_iff_mem_spectrum, Matrix.spectrum_mulVecLin]
   obtain ⟨v, hv⟩ := eigenvalue_mem_ball heig
@@ -393,6 +467,36 @@ theorem card_mul_largestEigenvalue_eq_two_mul_card_edgeFinset_iff [Nonempty V] :
     exact le_antisymm (hsum ▸ mul_le_mul_of_nonneg_left hle (Nat.cast_nonneg _))
       G.two_mul_card_edgeFinset_le_card_mul_largestEigenvalue
 
+variable {G} in
+/-- A `k`-regular graph on a nonempty vertex type has largest adjacency eigenvalue `k`. -/
+theorem IsRegularOfDegree.largestEigenvalue_eq [Nonempty V] {k : ℕ} (hG : G.IsRegularOfDegree k) :
+    G.largestEigenvalue = k := by
+  have hsum : (Fintype.card V : ℝ) * k = 2 * #G.edgeFinset := by
+    exact_mod_cast hG.two_mul_card_edgeFinset.symm
+  have h := G.card_mul_largestEigenvalue_eq_two_mul_card_edgeFinset_iff.2 ⟨k, hG⟩
+  rw [← hsum] at h
+  exact mul_left_cancel₀ (Nat.cast_pos.2 Fintype.card_pos).ne' h
+
+/-- In a `d`-regular graph, the multiplicity of `d` in `SimpleGraph.adjEigenvalues` equals
+    the number of connected components; see Brouwer and Haemers, Proposition 1.3.8. -/
+theorem card_adjEigenvalues_eq_degree {d : ℕ} (hd : G.IsRegularOfDegree d) :
+    #{i | G.adjEigenvalues i = (d : ℝ)} = Nat.card G.ConnectedComponent := by
+  have hL : G.lapMatrix ℝ = -(G.adjMatrix ℝ) + (d : ℝ) • (1 : Matrix V V ℝ) := by
+    rw [neg_add_eq_sub, ← Algebra.algebraMap_eq_smul_one, map_natCast, hd.lapMatrix_eq ℝ]
+  have hShift : (-(G.adjMatrix ℝ) + (d : ℝ) • (1 : Matrix V V ℝ)).IsHermitian :=
+    hL ▸ G.isHermitian_lapMatrix ℝ
+  have hSpectrum (i : Fin (Fintype.card V)) :
+      G.lapEigenvalues i = (d : ℝ) - G.adjEigenvalues i.rev := by
+    rw [lapEigenvalues_def, adjEigenvalues_def,
+      IsHermitian.eigenvalues₀_congr hL (G.isHermitian_lapMatrix ℝ) hShift]
+    exact (G.isHermitian_adjMatrix ℝ).eigenvalues₀_neg_add_smul_one (d : ℝ) hShift i
+  rw [Nat.card_eq_fintype_card, ← G.card_lapEigenvalues_eq_zero]
+  apply Finset.card_bijective Fin.revPerm Fin.revPerm.bijective
+  intro i
+  simp only [mem_filter, mem_univ, true_and, Fin.revPerm_apply, hSpectrum, Fin.rev_rev,
+    sub_eq_zero]
+  exact eq_comm
+
 /-! ### Shifted positive definiteness -/
 
 /-- The largest adjacency eigenvalue is less than `c` exactly when `c I - A` is positive
@@ -408,6 +512,24 @@ theorem largestEigenvalue_le_iff_posSemidef [Nonempty V] (c : ℝ) :
     G.largestEigenvalue ≤ c ↔ (c • 1 - G.adjMatrix ℝ).PosSemidef := by
   rw [(G.isHermitian_adjMatrix ℝ).posSemidef_smul_one_sub_iff, ← adjEigenvalues_def]
   exact ⟨fun h i ↦ (G.adjEigenvalues_le_largestEigenvalue i).trans h, fun h ↦ h _⟩
+
+/-- The largest adjacency eigenvalue equals `c` exactly when `c I - A` is positive semidefinite
+and singular. -/
+theorem largestEigenvalue_eq_iff_posSemidef_and_det_eq_zero [Nonempty V] (c : ℝ) :
+    G.largestEigenvalue = c ↔
+      (c • 1 - G.adjMatrix ℝ).PosSemidef ∧ (c • 1 - G.adjMatrix ℝ).det = 0 := by
+  rw [eq_iff_le_not_lt, largestEigenvalue_le_iff_posSemidef, largestEigenvalue_lt_iff_posDef]
+  exact and_congr_right fun h ↦ by rw [h.posDef_iff_det_ne_zero, not_not]
+
+/-- Every adjacency eigenvalue is at least `c` exactly when `A - c I` is positive
+semidefinite. -/
+theorem forall_le_adjEigenvalues_iff_posSemidef (c : ℝ) :
+    (∀ i, c ≤ G.adjEigenvalues i) ↔ (G.adjMatrix ℝ - c • 1).PosSemidef := by
+  have hB : (G.adjMatrix ℝ + (-c) • (1 : Matrix V V ℝ)).IsHermitian :=
+    (G.isHermitian_adjMatrix ℝ).add (isHermitian_one.smul (IsSelfAdjoint.all _))
+  rw [sub_eq_add_neg, ← neg_smul, hB.posSemidef_iff_eigenvalues₀_nonneg,
+    (G.isHermitian_adjMatrix ℝ).eigenvalues₀_add_smul_one (-c) hB, ← adjEigenvalues_def]
+  simp only [Pi.add_apply, ← sub_eq_add_neg, sub_nonneg]
 
 /-! ### Interlacing for induced subgraphs -/
 

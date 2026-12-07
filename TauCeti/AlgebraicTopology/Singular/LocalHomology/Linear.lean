@@ -160,6 +160,17 @@ private lemma singularHomologyMap_complZeroMap_of_conj {F : Type w} [NormedAddCo
         rw [h, Preadditive.zsmul_comp, Category.id_comp, Preadditive.comp_zsmul,
           ← TopPair.singularHomologyMap_comp, hinv, TopPair.singularHomologyMap_id]
 
+/-- The map of pairs `(E, E ∖ {0}) ≅ (F, F ∖ {0})` induced by a continuous linear equivalence `f`
+acts on homology as the map `Hₖ(E, E ∖ {0}) ⟶ Hₖ(F, F ∖ {0})` of local homology at the origin
+induced by `f`. -/
+theorem _root_.ContinuousLinearEquiv.singularHomologyMap_complZeroPairIso_hom_eq_localHomologyMap
+    {F : Type w} [NormedAddCommGroup F] [NormedSpace ℝ F] (f : E ≃L[ℝ] F) (k : ℕ) :
+    TopPair.singularHomologyMap f.complZeroPairIso.hom R k =
+      localHomologyMap R (ContinuousMap.ofClass (f : E →L[ℝ] F)) (S := {0}) (T := {0})
+        (fun _ hx ↦ f.map_eq_zero_iff.1 hx) k := by
+  rw [ContinuousLinearEquiv.complZeroPairIso_hom]
+  exact (localHomologyMap_def _ _ _ _).symm
+
 end Normed
 
 section Euclidean

@@ -320,9 +320,9 @@ theorem restrict_glue
       (by simpa using (K j).nonempty_of_mem_faces hs)
   obtain ⟨G, hxG, hjG, -, hG⟩ := hK hji _
     ⟨convexHull_subset_space hs hxs, hFi (hF.convexHull_subset_iff.2 hsF hxs)⟩
-  have hsG : s ∈ ((K j).restrict G).faces := mem_restrict_faces.2 ⟨hs, fun y hy =>
-    hjG.mem_of_centerMass_mem (fun _ _ => one_pos)
-      (by simpa using convexHull_subset_space hs) hxG (mem_coe.1 hy)⟩
+  have hsG : s ∈ ((K j).restrict G).faces := mem_restrict_faces.2
+    ⟨hs, hjG.subset_of_centerMass_mem (fun _ _ ↦ one_pos)
+      (convexHull_subset_space hs) hxG⟩
   exact restrict_le (hG hsG)
 
 /-- The simplicial complex whose faces are the nonempty subsets of the simplices `σ k`, provided

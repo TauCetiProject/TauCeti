@@ -51,6 +51,11 @@ theorem coe_cartanInvolution (X : sp l R) :
     (cartanInvolution l R X : Matrix (l ⊕ l) (l ⊕ l) R) = -(X : Matrix _ _ R)ᵀ :=
   (sp l R).coe_restrictNegTranspose_apply _ X
 
+/-- The negative of the symplectic Lie involution is the transpose. -/
+theorem neg_cartanInvolution (X : sp l R) :
+    -cartanInvolution l R X = ⟨(X : Matrix (l ⊕ l) (l ⊕ l) R)ᵀ, transpose_mem_sp X.property⟩ :=
+  Subtype.ext <| by simp
+
 /-- Applying the symplectic Lie involution twice gives the original vector. -/
 @[simp]
 theorem cartanInvolution_cartanInvolution (X : sp l R) :

@@ -50,8 +50,12 @@ either `Ψ₂Sq < 0` below `e`, and every real point other than `O` has abscissa
   bounded below.
 * `WeierstrassCurve.Affine.exists_isRoot_Ψ₂Sq_and_forall_lt_pos_eval`: `Ψ₂Sq` has a real root `e`
   beyond which it is positive.
+* `WeierstrassCurve.Affine.eq_of_isRoot_Ψ₂Sq_of_forall_lt_pos`: that root is unique.
 * `WeierstrassCurve.Affine.exists_Ψ₂Sq_eq_prod_three_roots`: on an elliptic curve with a real point
   of abscissa below that root `e`, `Ψ₂Sq = 4 (X - e₁)(X - e₂)(X - e)` with `e₁ < e₂ < e`.
+* `WeierstrassCurve.Affine.one_real_root_or_three_real_roots`: on an elliptic curve, either
+  `Ψ₂Sq = 4 (X - e) ((X - a)² + b²)` with `b ≠ 0`, or `Ψ₂Sq = 4 (X - e₁)(X - e₂)(X - e)` with
+  `e₁ < e₂ < e`.
 * `WeierstrassCurve.pos_eval_Ψ₂Sq_iff_of_eq_prod_three_roots`: with three real roots
   `e₁ < e₂ < e₃`, `Ψ₂Sq` is positive exactly on `(e₁, e₂) ∪ (e₃, ∞)`.
 * `WeierstrassCurve.Affine.Point.neg_ne_self_iff_ne_zero_and_pos_eval_Ψ₂Sq`: a point is not
@@ -162,6 +166,14 @@ theorem exists_isRoot_Ψ₂Sq_and_forall_lt_pos_eval :
     (nhdsWithin_le_nhds (s := Set.Ioi (sSup S))))
     (eventually_nhdsWithin_of_forall fun x hx ↦ (hpos (Set.mem_Ioi.mp hx)).le)
 
+/-- **The root of `Ψ₂Sq` beyond which it is positive is unique**: it is the largest real root of
+`Ψ₂Sq`. -/
+theorem eq_of_isRoot_Ψ₂Sq_of_forall_lt_pos {e e' : ℝ} (he : W.Ψ₂Sq.IsRoot e)
+    (hpos : ∀ ⦃x⦄, e < x → 0 < W.Ψ₂Sq.eval x) (he' : W.Ψ₂Sq.IsRoot e')
+    (hpos' : ∀ ⦃x⦄, e' < x → 0 < W.Ψ₂Sq.eval x) : e = e' :=
+  le_antisymm (le_of_not_gt fun h ↦ (hpos' h).ne' he.eq_zero)
+    (le_of_not_gt fun h ↦ (hpos h).ne' he'.eq_zero)
+
 /-- **Three real roots.** Let `e` be a root of `Ψ₂Sq` beyond which it is positive, on an elliptic
 curve over `ℝ`. If `Ψ₂Sq(x₀) ≥ 0` for some `x₀ < e`, that is, if some real point has abscissa below
 `e`, then `Ψ₂Sq = 4 (X - e₁)(X - e₂)(X - e)` with `e₁ < e₂ < e`. -/
@@ -207,6 +219,36 @@ theorem exists_Ψ₂Sq_eq_prod_three_roots [W.IsElliptic] {e : ℝ} (he : W.Ψ�
   rw [hfac] at this
   nlinarith [mul_pos (mul_pos (by linarith : (0 : ℝ) < (e + e₂) / 2 - e₁)
     (by linarith : (0 : ℝ) < e₂ - (e + e₂) / 2)) (by linarith : (0 : ℝ) < (e + e₂) / 2 - e)]
+
+/-- **One real root or three real roots.** On an elliptic curve over `ℝ`, let `e` be a root of
+`Ψ₂Sq` beyond which it is positive. Then either `Ψ₂Sq = 4 (X - e) ((X - a)² + b²)` with `b ≠ 0`, or
+`Ψ₂Sq = 4 (X - e₁)(X - e₂)(X - e)` with `e₁ < e₂ < e`. -/
+theorem one_real_root_or_three_real_roots [W.IsElliptic] {e : ℝ} (he : W.Ψ₂Sq.IsRoot e)
+    (hpos : ∀ ⦃x⦄, e < x → 0 < W.Ψ₂Sq.eval x) :
+    (∃ a b : ℝ, b ≠ 0 ∧ ∀ x, W.Ψ₂Sq.eval x = 4 * (x - e) * ((x - a) ^ 2 + b ^ 2)) ∨
+      ∃ e₁ e₂, e₁ < e₂ ∧ e₂ < e ∧ W.Ψ₂Sq = C 4 * (X - C e₁) * (X - C e₂) * (X - C e) := by
+  -- Dividing by `X - e` leaves the quadratic `4 ((X - a)² + c)`.
+  set a := -(W.b₂ + 4 * e) / 8
+  set c := (W.b₂ * e + 4 * e ^ 2 + 2 * W.b₄) / 4 - (W.b₂ + 4 * e) ^ 2 / 64
+  have hΨ (x : ℝ) : W.Ψ₂Sq.eval x = 4 * (x - e) * ((x - a) ^ 2 + c) := by
+    have := he.eq_zero
+    simp only [WeierstrassCurve.Ψ₂Sq, eval_add, eval_mul, eval_pow, eval_C, eval_X, a, c] at this ⊢
+    linear_combination this
+  rcases lt_or_ge 0 c with hc | hc
+  · exact .inl ⟨a, √c, (Real.sqrt_pos.mpr hc).ne', fun x ↦ by rw [hΨ, Real.sq_sqrt hc.le]⟩
+  -- Otherwise the quadratic has the real roots `a ± s`.
+  set s := √(-c)
+  have hs : s ^ 2 = -c := Real.sq_sqrt (by linarith)
+  have hfac (x : ℝ) : W.Ψ₂Sq.eval x = 4 * (x - (a - s)) * (x - (a + s)) * (x - e) := by
+    rw [hΨ]
+    linear_combination 4 * (x - e) * hs
+  have hpoly : W.Ψ₂Sq = C 4 * (X - C (a - s)) * (X - C (a + s)) * (X - C e) :=
+    Polynomial.funext fun x ↦ by simp [hfac]
+  -- Both lie at most at `e`, and `a - s = e` would make `e` a triple root.
+  have h₂ : a + s ≤ e := le_of_not_gt fun h ↦ (hpos h).ne' (by rw [hfac]; ring)
+  have h₁ : a - s < e := lt_of_le_of_ne (by linarith [Real.sqrt_nonneg (-c)]) fun h ↦
+    W.isUnit_Δ.ne_zero (by rw [W.Δ_eq_of_eq_prod_three_roots hpoly, h, sub_self]; ring)
+  exact .inr (exists_Ψ₂Sq_eq_prod_three_roots he hpos h₁ (by rw [hfac]; simp))
 
 end WeierstrassCurve.Affine
 

@@ -156,7 +156,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 omit [IsManifold I ∞ M] in
 /-- A seam map takes the same values at equal points, read in the common model of the tangent
 spaces. -/
-private theorem apply_eq_apply_of_eq (D : ∀ x : M, TangentSpace I x ≃L[ℝ] TangentSpace I (f x))
+theorem seamMap_congr (D : ∀ x : M, TangentSpace I x ≃L[ℝ] TangentSpace I (f x))
     {x y : M} (h : x = y) (w : E) : D x w = D y w := by
   subst h
   rfl
@@ -246,7 +246,7 @@ start to the end by the seam map at `γ 0`. -/
 theorem apply_zero_one (hu : IsSmoothSeamedCylinder I f γ γ₀ u)
     (hχ : IsSeamedCylinderFrame σ ω₀ D u φ₀ χ) (v : W) :
     χ (0, 1) v = D (γ 0) (χ (0, 0) v) :=
-  (hχ.seam 0 v).trans (apply_eq_apply_of_eq D (hu.apply_zero 0) _)
+  (hχ.seam 0 v).trans (seamMap_congr D (hu.apply_zero 0) _)
 
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ W]
 
@@ -397,9 +397,10 @@ private theorem map_seamDefect_eq (hu : IsSmoothSeamedCylinder I f γ γ₀ u)
 /-- The correction of a symplectic frame `Ψ` along a smooth seamed cylinder into a frame of the
 seamed cylinder extending `φ₀`: a continuous family `A` of linear symplectic automorphisms of the
 model over the unit square such that `Ψ ∘ A` is carried along the seam by `D` and equal to `φ₀`
-along `γ₀`. It commutes with every map `j` that `Ψ` and `φ₀` both intertwine with the same `K`,
-when `D` intertwines `K` with itself, and it preserves every subspace `L₀` that `Ψ` and `φ₀` both
-carry onto the same family `V` of subspaces, when `D` carries `V` onto itself. -/
+along `γ₀`. It commutes with every map `j` that `Ψ` and `φ₀` both intertwine with a time-dependent
+family `K (t, ·)`, when `D` intertwines `K (0, ·)` with `K (1, ·)`, and it preserves every subspace
+`L₀` that `Ψ` and `φ₀` both carry onto the same family `V` of subspaces, when `D` carries `V` onto
+itself. -/
 private theorem IsSmoothSeamedCylinder.exists_seamedCylinderFrameCorrection
     (hu : IsSmoothSeamedCylinder I f γ γ₀ u)
     (hD : Continuous fun v : TangentBundle I M ↦ (⟨f v.proj, D v.proj v.snd⟩ : TangentBundle I M))
@@ -412,9 +413,11 @@ private theorem IsSmoothSeamedCylinder.exists_seamedCylinderFrameCorrection
       (∀ (s : unitInterval) v,
         Ψ ((s : ℝ), 1) (A (s, 1) v) = D (u ((s : ℝ), 0)) (Ψ ((s : ℝ), 0) (A (s, 0) v))) ∧
       (∀ (t : unitInterval) v, Ψ (1, (t : ℝ)) (A (1, t) v) = φ₀ t v) ∧
-      (∀ (j : W → W) (K : ∀ x : M, TangentSpace I x → TangentSpace I x),
-        (∀ x v, D x (K x v) = K (f x) (D x v)) → (∀ z v, Ψ z (j v) = K (u z) (Ψ z v)) →
-        (∀ t v, φ₀ t (j v) = K (γ₀ t) (φ₀ t v)) → ∀ p v, A p (j v) = j (A p v)) ∧
+      (∀ (j : W → W) (K : ∀ p : ℝ × M, TangentSpace I p.2 → TangentSpace I p.2),
+        (∀ x v, D x (K (0, x) v) = K (1, f x) (D x v)) →
+        (∀ z v, Ψ z (j v) = K (z.2, u z) (Ψ z v)) →
+        (∀ (t : unitInterval) v, φ₀ t (j v) = K (t, γ₀ t) (φ₀ t v)) →
+        ∀ p v, A p (j v) = j (A p v)) ∧
       ∀ (L₀ : Submodule ℝ W) (V : ∀ x : M, Submodule ℝ (TangentSpace I x)),
         (∀ x, (V x).map (D x : TangentSpace I x →ₗ[ℝ] TangentSpace I (f x)) = V (f x)) →
         (∀ z, L₀.map (Ψ z : W →ₗ[ℝ] TangentSpace I (u z)) = V (u z)) →
@@ -443,7 +446,7 @@ private theorem IsSmoothSeamedCylinder.exists_seamedCylinderFrameCorrection
     refine (d 1).symm_apply_eq.2 ((Ψ (1, 1)).injective ?_)
     -- The frames at `(1, 0)` and `(1, 1)` live over the same point only up to definitional
     -- equality, so the steps are composed as terms.
-    exact (((hbΨ 1 x).trans (hφ₀₁ x)).trans ((apply_eq_apply_of_eq D
+    exact (((hbΨ 1 x).trans (hφ₀₁ x)).trans ((seamMap_congr D
       (hu.apply_one _ (0 : unitInterval).property) _).symm.trans
         (congrArg (D (u (1, 0))) (hbΨ 0 x)).symm)).trans (hdΨ 1 (b 0 x)).symm
   refine ⟨fun p ↦ (b p.2).trans ((d 1).symm.trans (d (cylinderFrameParam p))), hAc, hAω,
@@ -457,11 +460,12 @@ private theorem IsSmoothSeamedCylinder.exists_seamedCylinderFrameCorrection
     rw [cylinderFrameParam_one_left, ContinuousLinearEquiv.apply_symm_apply, hbΨ]
   · -- Both defects intertwine `j`, and so does the inverse of `d 1`.
     have hdj (s : unitInterval) (x : W) : d s (j x) = j (d s x) :=
-      trans_symm_apply_map_of_intertwine (hu.seam s s.property).symm
+      trans_symm_apply_map_of_intertwine (hu.seam s s.property).symm (K := fun x ↦ K (1, x))
         (φ := (Ψ ((s : ℝ), 0)).trans (D (u ((s : ℝ), 0))))
         (fun v ↦ by simp only [ContinuousLinearEquiv.trans_apply, hΨK, hDK]) (hΨK _) x
     have hbj (t : unitInterval) (x : W) : b t (j x) = j (b t x) :=
-      trans_symm_apply_map_of_intertwine (hu.apply_one t t.property).symm (hφ₀K t) (hΨK _) x
+      trans_symm_apply_map_of_intertwine (hu.apply_one t t.property).symm (K := fun x ↦ K (t, x))
+        (hφ₀K t) (hΨK _) x
     have hdj₁ (x : W) : (d 1).symm (j x) = j ((d 1).symm x) :=
       (d 1).symm_apply_eq.2 (by rw [hdj, ContinuousLinearEquiv.apply_symm_apply])
     simp only [ContinuousLinearEquiv.trans_apply]
@@ -484,9 +488,11 @@ private theorem IsSmoothSeamedCylinder.exists_isSeamedCylinderFrame_of_isSymplec
     (hφ₀₁ : ∀ v, φ₀ 1 v = D (γ₀ 0) (φ₀ 0 v)) :
     ∃ χ : ∀ z : ℝ × ℝ, W ≃L[ℝ] TangentSpace I (u z), IsSymplecticFrame σ ω₀ u χ ∧
       IsSeamedCylinderFrame σ ω₀ D u φ₀ (fun p ↦ χ ((p.1 : ℝ), (p.2 : ℝ))) ∧
-      (∀ (j : W → W) (K : ∀ x : M, TangentSpace I x → TangentSpace I x),
-        (∀ x v, D x (K x v) = K (f x) (D x v)) → (∀ z v, Ψ z (j v) = K (u z) (Ψ z v)) →
-        (∀ t v, φ₀ t (j v) = K (γ₀ t) (φ₀ t v)) → ∀ z v, χ z (j v) = K (u z) (χ z v)) ∧
+      (∀ (j : W → W) (K : ∀ p : ℝ × M, TangentSpace I p.2 → TangentSpace I p.2),
+        (∀ x v, D x (K (0, x) v) = K (1, f x) (D x v)) →
+        (∀ z v, Ψ z (j v) = K (z.2, u z) (Ψ z v)) →
+        (∀ (t : unitInterval) v, φ₀ t (j v) = K (t, γ₀ t) (φ₀ t v)) →
+        ∀ z v, χ z (j v) = K (z.2, u z) (χ z v)) ∧
       ∀ (L₀ : Submodule ℝ W) (V : ∀ x : M, Submodule ℝ (TangentSpace I x)),
         (∀ x, (V x).map (D x : TangentSpace I x →ₗ[ℝ] TangentSpace I (f x)) = V (f x)) →
         (∀ z, L₀.map (Ψ z : W →ₗ[ℝ] TangentSpace I (u z)) = V (u z)) →
@@ -520,11 +526,13 @@ bundle, `Ψ` a symplectic frame of the tangent bundle along `u`, and `φ₀` a s
 `γ₀` with `φ₀ 1 = D (γ₀ 0) ∘ φ₀ 0`. Correcting `Ψ` by its defect along the seam and its defect from
 `φ₀` gives a symplectic frame `χ` along `u` on the whole plane whose restriction to the unit square
 is a frame of the seamed cylinder extending `φ₀`. This frame intertwines every structure that `Ψ`,
-`φ₀` and `D` intertwine: if a map `j` of the model and maps `K x` of the tangent spaces satisfy
-`Ψ z (j v) = K (u z) (Ψ z v)`, `φ₀ t (j v) = K (γ₀ t) (φ₀ t v)` and
-`D x (K x v) = K (f x) (D x v)`, then `χ` satisfies the same identity. For `j` the multiplication
-by `i` on a complex model, `K` an almost complex structure and `D` complex linear for it, `χ` is a
-complex frame. -/
+`φ₀` and `D` intertwine, even one that depends on the time: if a map `j` of the model and maps
+`K (t, x)` of the tangent spaces satisfy `Ψ z (j v) = K (z.2, u z) (Ψ z v)`,
+`φ₀ t (j v) = K (t, γ₀ t) (φ₀ t v)` and `D x (K (0, x) v) = K (1, f x) (D x v)`, then `χ`
+satisfies the same identity. For `j` the multiplication by `i` on a complex model, `K (t, ·)` a
+family of almost complex structures and `D` complex linear from `K (0, ·)` to `K (1, ·)`, `χ` is a
+complex frame. Such families are the pullbacks of complex structures on the vertical tangent
+bundle of a mapping torus (`TauCeti.SmoothMappingTorus.verticalPullback`). -/
 theorem IsSmoothSeamedCylinder.exists_isSeamedCylinderFrame_of_isSymplecticFrame
     (hu : IsSmoothSeamedCylinder I f γ γ₀ u)
     (hD : Continuous fun v : TangentBundle I M ↦ (⟨f v.proj, D v.proj v.snd⟩ : TangentBundle I M))
@@ -532,12 +540,13 @@ theorem IsSmoothSeamedCylinder.exists_isSeamedCylinderFrame_of_isSymplecticFrame
     {Ψ : ∀ z : ℝ × ℝ, W ≃L[ℝ] TangentSpace I (u z)} (hΨ : IsSymplecticFrame σ ω₀ u Ψ)
     (hφ₀ : IsSymplecticFrame σ ω₀ (fun t : unitInterval ↦ γ₀ t) φ₀)
     (hφ₀₁ : ∀ v, φ₀ 1 v = D (γ₀ 0) (φ₀ 0 v))
-    {j : W → W} {K : ∀ x : M, TangentSpace I x → TangentSpace I x}
-    (hDK : ∀ x v, D x (K x v) = K (f x) (D x v))
-    (hΨK : ∀ z v, Ψ z (j v) = K (u z) (Ψ z v)) (hφ₀K : ∀ t v, φ₀ t (j v) = K (γ₀ t) (φ₀ t v)) :
+    {j : W → W} {K : ∀ p : ℝ × M, TangentSpace I p.2 → TangentSpace I p.2}
+    (hDK : ∀ x v, D x (K (0, x) v) = K (1, f x) (D x v))
+    (hΨK : ∀ z v, Ψ z (j v) = K (z.2, u z) (Ψ z v))
+    (hφ₀K : ∀ (t : unitInterval) v, φ₀ t (j v) = K (t, γ₀ t) (φ₀ t v)) :
     ∃ χ : ∀ z : ℝ × ℝ, W ≃L[ℝ] TangentSpace I (u z), IsSymplecticFrame σ ω₀ u χ ∧
       IsSeamedCylinderFrame σ ω₀ D u φ₀ (fun p ↦ χ ((p.1 : ℝ), (p.2 : ℝ))) ∧
-      ∀ z v, χ z (j v) = K (u z) (χ z v) := by
+      ∀ z v, χ z (j v) = K (z.2, u z) (χ z v) := by
   obtain ⟨χ, hχ, hχu, hχj, -⟩ :=
     hu.exists_isSeamedCylinderFrame_of_isSymplecticFrame_aux hD hDσ hΨ hφ₀ hφ₀₁
   exact ⟨χ, hχ, hχu, hχj j K hDK hΨK hφ₀K⟩
@@ -608,7 +617,8 @@ theorem IsSmoothCylinder.exists_isCylinderFrame_of_isSymplecticFrame
   IsSmoothSeamedCylinder.exists_isSeamedCylinderFrame_of_isSymplecticFrame
     (isSmoothSeamedCylinder_id_iff.2 hu) (f := id)
     (D := fun x ↦ ContinuousLinearEquiv.refl ℝ (TangentSpace I x)) continuous_refl_seam
-    eval₂_refl_seam hΨ hφ₀ (apply_one_eq_refl_apply_zero hφ₀₁) (refl_seam_comm K) hΨK hφ₀K
+    eval₂_refl_seam hΨ hφ₀ (apply_one_eq_refl_apply_zero hφ₀₁) (K := fun p ↦ K p.2)
+    (refl_seam_comm K) hΨK hφ₀K
 
 /-- **Frames of a cylinder carrying a subspace onto given subspaces.** Let `u` be a smooth cylinder
 from `γ` to `γ₀` and `V x` a subspace of each tangent space `T_x M`. If a symplectic frame `Ψ`
@@ -691,6 +701,28 @@ theorem IsSmoothSeamedCylinder.conleyZehnderIndex_eq (h : σ.IsNondegenerate)
       frameConleyZehnderIndex ω₀ (hχ.isSymplecticFrame_apply_zero hu) hΦ hΦσ :=
   ((hu.exists_isSeamedCylinderFrame h hD hDσ hφ₀ hφ₀₁).choose_spec.frameConleyZehnderIndex_eq hu
     hχ hΦ hΦσ).symm
+
+/-- The index through a seamed cylinder only depends on its boundary curves through their values
+as functions. -/
+theorem IsSmoothSeamedCylinder.conleyZehnderIndex_congr (h : σ.IsNondegenerate)
+    (hD : Continuous fun v : TangentBundle I M ↦ (⟨f v.proj, D v.proj v.snd⟩ : TangentBundle I M))
+    (hDσ : ∀ x v w, σ.eval₂ (f x) (D x v) (D x w) = σ.eval₂ x v w) {γ' γ₀' : ℝ → M}
+    (hγ : γ = γ') (hγ₀ : γ₀ = γ₀') (hu : IsSmoothSeamedCylinder I f γ γ₀ u)
+    (hu' : IsSmoothSeamedCylinder I f γ' γ₀' u)
+    (hφ₀ : IsSymplecticFrame σ ω₀ (fun t : unitInterval ↦ γ₀ t) φ₀)
+    (hφ₀' : IsSymplecticFrame σ ω₀ (fun t : unitInterval ↦ γ₀' t) φ₀)
+    (hφ₀₁ : ∀ v, φ₀ 1 v = D (γ₀ 0) (φ₀ 0 v)) (hφ₀₁' : ∀ v, φ₀ 1 v = D (γ₀' 0) (φ₀ 0 v))
+    {Φ : ∀ t : unitInterval, TangentSpace I (γ 0) ≃L[ℝ] TangentSpace I (γ t)}
+    (hΦ : Continuous fun q : unitInterval × TangentSpace I (γ 0) ↦
+      (⟨γ q.1, Φ q.1 q.2⟩ : TangentBundle I M))
+    (hΦ' : Continuous fun q : unitInterval × TangentSpace I (γ' 0) ↦
+      (⟨γ' q.1, Φ q.1 q.2⟩ : TangentBundle I M))
+    (hΦσ : ∀ (t : unitInterval) a b, σ.eval₂ (γ t) (Φ t a) (Φ t b) = σ.eval₂ (γ 0) a b)
+    (hΦσ' : ∀ (t : unitInterval) a b, σ.eval₂ (γ' t) (Φ t a) (Φ t b) = σ.eval₂ (γ' 0) a b) :
+    hu.conleyZehnderIndex h hD hDσ hφ₀ hφ₀₁ hΦ hΦσ =
+      hu'.conleyZehnderIndex h hD hDσ hφ₀' hφ₀₁' hΦ' hΦσ' := by
+  subst hγ hγ₀
+  rfl
 
 /-- **The index through a seamed cylinder along a nondegenerate seamed orbit is an integer.** If
 the family `Φ` starts at the identity and its endpoint `Φ(1)` agrees with the seam map `D (γ 0)` on

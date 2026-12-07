@@ -56,6 +56,10 @@ manifolds with corners of the right dimension.
 
 ## Main results
 
+* `TauCeti.IsAdaptedPseudoGradient.barraudCorneaContinuationCocycle_ν_eq_zero_of_lt`: the
+  continuation cocycle of a homotopy vanishes from `x` to `y` when `f x < f y`.
+* `TauCeti.IsAdaptedPseudoGradient.barraudCorneaContinuationCocycle_ν_eq_one_of_le`: under the
+  Morse–Smale condition, it is the Kronecker symbol between critical points of nondecreasing index.
 * `TauCeti.IsAdaptedPseudoGradient.isUnit_barraudCorneaContinuationCocycle`: under the
   Morse–Smale condition, the continuation cocycle of a homotopy is invertible.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexIsoOfHomotopy_refl`: the continuation isomorphism
@@ -156,6 +160,17 @@ theorem barraudCorneaContinuationCocycle_ν (T : S.Homotopy S') (x y : criticalP
           (ContinuousMap.inclusion (morseBrokenTrajectorySpace_subset _ _))) (T.chain x y) :=
   TwistingChainSystem.Homotopy.continuationCocycle_ν ..
 
+/-- **The continuation cocycle of a homotopy of chain systems does not raise the value of `f`**:
+its entry from `x` to `y` vanishes when `f x < f y`. -/
+theorem barraudCorneaContinuationCocycle_ν_eq_zero_of_lt (T : S.Homotopy S')
+    {x y : criticalPoints 𝓘(ℝ, E) f} (hxy : f x < f y) :
+    (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T).ν x y = 0 := by
+  have : IsEmpty (hX.morseBrokenTrajectorySpace c x y) := by
+    rw [hX.morseBrokenTrajectorySpace_eq_empty_of_value_le hxy.le]
+    infer_instance
+  rw [barraudCorneaContinuationCocycle_ν, Matrix.one_apply_ne fun h ↦ hxy.ne (by rw [h]),
+    Subsingleton.elim (T.chain x y) 0, map_zero, add_zero]
+
 /-- The continuation cocycle of the zero homotopy is the Kronecker cocycle. -/
 @[simp]
 theorem barraudCorneaContinuationCocycle_refl :
@@ -190,19 +205,26 @@ section Invariance
 variable {S S' : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
   (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R}
 
+/-- Under the Morse–Smale condition, **the continuation cocycle of a homotopy of chain systems
+graded by the Morse index is the Kronecker symbol between critical points of nondecreasing
+index**, since the trajectory space from `x` to `y` is empty when `ind x ≤ ind y`. -/
+theorem barraudCorneaContinuationCocycle_ν_eq_one_of_le (hMS : hX.IsMorseSmale)
+    (T : S.Homotopy S') {x y : criticalPoints 𝓘(ℝ, E) f}
+    (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y) :
+    (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T).ν x y =
+      (1 : Matrix _ _ (loopChainAlgebra Y y₀ R)) x y := by
+  have : IsEmpty (hX.morseBrokenTrajectorySpace c x y) := by
+    rw [hMS.morseBrokenTrajectorySpace_eq_empty_of_le hf hxy]
+    infer_instance
+  rw [barraudCorneaContinuationCocycle_ν, Subsingleton.elim (T.chain x y) 0, map_zero, add_zero]
+
 /-- **The continuation cocycle of a homotopy is invertible** under the Morse–Smale condition, for
-chain systems graded by the Morse index: the trajectory spaces between critical points of equal
-index are empty, so the chains of the homotopy vanish there and the cocycle is unitriangular
-(`TauCeti.TwistingChainSystem.Homotopy.isUnit_continuationCocycle`). -/
+chain systems graded by the Morse index: it is unitriangular for the order by index
+(`TauCeti.IsAdaptedPseudoGradient.barraudCorneaContinuationCocycle_ν_eq_one_of_le`). -/
 theorem isUnit_barraudCorneaContinuationCocycle (hMS : hX.IsMorseSmale) (T : S.Homotopy S') :
     IsUnit (Matrix.of (hX.barraudCorneaContinuationCocycle hf hdense hθ hc T).ν) :=
-  T.isUnit_continuationCocycle
-    (hX.morseLoopEvaluation_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense hθ hc)
-    fun x y heq ↦ by
-      have : IsEmpty (hX.morseBrokenTrajectorySpace c x y) := by
-        rw [hMS.morseBrokenTrajectorySpace_eq_empty_of_le hf (by exact_mod_cast heq.le)]
-        infer_instance
-      exact Subsingleton.elim _ _
+  ContinuationCocycle.isUnit_of_eq_one_of_le _ fun _ _ hxy ↦
+    hX.barraudCorneaContinuationCocycle_ν_eq_one_of_le hf hdense hθ hc hMS T (by exact_mod_cast hxy)
 
 /-- **The continuation isomorphism of DG Morse complexes** induced by a homotopy `T` from the chain
 system `S` to `S'`, under the Morse–Smale condition: the continuation map of

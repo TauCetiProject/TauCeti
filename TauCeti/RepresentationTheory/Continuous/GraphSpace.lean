@@ -160,9 +160,8 @@ theorem isEquivariant_iff_forall_intertwines {A : E →ₗ.[R] E} :
 equivariant for `π` exactly when its resolvent `(z - A)⁻¹` commutes with every `π g`. -/
 theorem isEquivariant_iff_forall_commute_resolvent {A : E →ₗ.[R] E} {z : R}
     (hz : z ∈ A.resolventSet) : A.IsEquivariant π π ↔ ∀ g, Commute (A.resolvent z) (π g) := by
-  simp only [isEquivariant_iff_forall_intertwines, intertwines_iff_comp_resolvent_eq hz hz,
-    commute_iff_eq, ContinuousLinearMap.mul_def]
-  exact forall_congr' fun _ ↦ eq_comm
+  simp only [isEquivariant_iff_forall_intertwines, intertwines_self_iff_commute_resolvent hz]
+  exact forall_congr' fun _ ↦ ⟨Commute.symm, Commute.symm⟩
 
 /-- **The resolvents of an equivariant operator are equivariant.** -/
 theorem IsEquivariant.commute_resolvent {A : E →ₗ.[R] E} (hA : A.IsEquivariant π π) {z : R}
@@ -229,6 +228,16 @@ theorem coe_graphSpaceRepresentation_apply (g : G) (z : f.graphSpace) :
     (f.graphSpaceRepresentation π ρ hf g z : WithLp 2 (E × F)) =
       WithLp.toLp 2 (π g (z : WithLp 2 (E × F)).fst, ρ g (z : WithLp 2 (E × F)).snd) :=
   (coe_subrepresentation_apply g z).trans (withLpProd_apply g _)
+
+/-- The representation on the graph space acts on the first coordinate as `π`. -/
+theorem graphFst_graphSpaceRepresentation_apply (g : G) (z : f.graphSpace) :
+    f.graphFst (f.graphSpaceRepresentation π ρ hf g z) = π g (f.graphFst z) := by
+  rw [graphFst_apply, coe_graphSpaceRepresentation_apply, WithLp.toLp_fst, graphFst_apply]
+
+/-- The representation on the graph space acts on the second coordinate as `ρ`. -/
+theorem graphSnd_graphSpaceRepresentation_apply (g : G) (z : f.graphSpace) :
+    f.graphSnd (f.graphSpaceRepresentation π ρ hf g z) = ρ g (f.graphSnd z) := by
+  rw [graphSnd_apply, coe_graphSpaceRepresentation_apply, WithLp.toLp_snd, graphSnd_apply]
 
 /-- The representation on the graph space acts on the domain of `f` as `π`. -/
 @[simp]

@@ -9,6 +9,9 @@ public import Mathlib.Topology.Sets.Opens
 public import TauCeti.Analysis.Normed.Affine.Simplex
 public import TauCeti.Geometry.Convex.FullSimplex
 public import TauCeti.Geometry.Euclidean.Incenter
+public import Mathlib.MeasureTheory.Measure.Hausdorff
+import TauCeti.MeasureTheory.Measure.Hausdorff
+import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 
 /-!
 # Simplicial cells
@@ -21,12 +24,31 @@ quantities attached to a single cell in finite element analysis:
   cell. It carries the reference simplex `TauCeti.fullSimplex n = {x | 0 ≤ xᵢ, ∑ xᵢ ≤ 1}` onto
   the closed cell (`Affine.Simplex.cellMap_image_fullSimplex`), is injective, and is bijective
   when the cell spans the space (`Affine.Simplex.cellMap_bijective`).
+* `TauCeti.refSimplex n`, the reference simplex `K̂` with vertices `0, e₀, …, eₙ₋₁`, whose closed
+  interior is `TauCeti.fullSimplex n`. The cell map of `K` carries `K̂` onto `K`
+  (`Affine.Simplex.refSimplex_map_cellMap`), hence every closed face of `K̂` onto the closed face
+  of `K` with the same vertex indices (`Affine.Simplex.cellMap_image_closedInterior_face`,
+  `Affine.Simplex.cellMap_image_closedInterior_faceOpposite`). Integrals over a face of `K`
+  against Hausdorff measure are thereby compared with integrals over a fixed face of `K̂`, through
+  the Lipschitz and inverse-Lipschitz bounds
+  `LipschitzOnWith.eLpNorm_restrict_image_hausdorffMeasure_le` and
+  `AntilipschitzWith.eLpNorm_comp_restrict_hausdorffMeasure_le`; this is the scaling step of
+  discrete trace inequalities.
 * `Affine.Simplex.cellDiam K`, the diameter `h_K` of the closed cell.
 * `Affine.Simplex.cellInball K`, the diameter `ρ_K = 2 r_K` of the inscribed ball, with
-  `0 < ρ_K ≤ h_K` (`Affine.Simplex.cellInball_pos`, `Affine.Simplex.cellInball_le_cellDiam`).
+  `0 < ρ_K ≤ h_K` (`Affine.Simplex.cellInball_pos`, `Affine.Simplex.cellInball_le_cellDiam`), so
+  a bound `h_K ≤ σ ρ_K` forces `1 ≤ σ` (`Affine.Simplex.one_le_of_cellDiam_le_mul_cellInball`).
+  Every edge of the cell is at least `ρ_K` long (`Affine.Simplex.cellInball_le_dist_points`), so
+  if `h_K ≤ σ ρ_K` and two distinct vertices of `K` lie in another closed cell `K'`, then
+  `h_K ≤ σ h_{K'}` (`Affine.Simplex.cellDiam_le_mul_cellDiam`). This is the step comparing the
+  diameters of neighbouring cells of a shape-regular mesh.
 * `Affine.Simplex.cellOpen K`, the open cell: the topological interior of the closed cell, as an
   open set. For a cell of positive dimension spanning the space it is the open simplex
   (`Affine.Simplex.coe_cellOpen_eq_interior`).
+
+A closed `n`-simplex has finite `n`-dimensional Hausdorff measure
+(`Affine.Simplex.hausdorffMeasure_closedInterior_lt_top`); applied to a facet of a `d`-cell, this
+is finiteness of its `(d - 1)`-dimensional surface measure.
 
 A cell spanning the space contains its inscribed ball and is star-shaped with respect to every
 point of it (`Affine.Simplex.ball_subset_and_starConvex`). This is the geometric hypothesis of
@@ -41,9 +63,12 @@ inscribed ball needs a Euclidean structure; the cells of a mesh of a domain of `
 ## References
 
 * A. Ern and J.-L. Guermond, *Finite Elements I: Approximation and Interpolation*, Springer,
-  2021, Section 11.1, Definition 11.2.
+  2021, Section 11.1, Definition 11.2, and Proposition 11.6 for the comparison of neighbouring
+  cells.
 * S. C. Brenner and L. R. Scott, *The Mathematical Theory of Finite Element Methods*, 3rd ed.,
   Springer, 2008, (3.4.1).
+* A. Ern and J.-L. Guermond, *Finite Elements I*, Lemma 12.8, for the discrete trace inequality
+  whose scaling step the face images serve.
 -/
 
 public section
@@ -167,6 +192,91 @@ theorem cellMap_image_fullSimplex : K.cellMap '' fullSimplex n = K.closedInterio
 
 end CellMap
 
+end Affine.Simplex
+
+namespace TauCeti
+
+open Affine
+
+/-- The reference simplex `K̂` of dimension `n`: the simplex in `EuclideanSpace ℝ (Fin n)` with
+vertices `0, e₀, …, eₙ₋₁`. Its closed interior is `TauCeti.fullSimplex n`
+(`TauCeti.closedInterior_refSimplex`), its cell map is the identity
+(`TauCeti.cellMap_refSimplex`), and the cell map of any simplex `K` carries it onto `K`
+(`Affine.Simplex.refSimplex_map_cellMap`). -/
+noncomputable def refSimplex (n : ℕ) : Simplex ℝ (EuclideanSpace ℝ (Fin n)) n where
+  points := Fin.cons 0 fun i ↦ EuclideanSpace.single i 1
+  independent := by
+    rw [affineIndependent_iff_eq_of_fintype_affineCombination_eq]
+    -- The affine combination with weights `w` has coordinates `w₁, …, wₙ`.
+    have key (w : Fin (n + 1) → ℝ) (hw : ∑ i, w i = 1) (j : Fin n) :
+        Finset.univ.affineCombination ℝ
+          (Fin.cons 0 fun i ↦ EuclideanSpace.single i 1 : Fin (n + 1) → _) w j = w j.succ := by
+      rw [Finset.affineCombination_eq_linear_combination _ _ _ hw]
+      simp [Fin.sum_univ_succ, Pi.single_apply]
+    intro w₁ w₂ hw₁ hw₂ h
+    have hsucc (j : Fin n) : w₁ j.succ = w₂ j.succ := by
+      rw [← key w₁ hw₁, ← key w₂ hw₂, h]
+    refine funext fun i ↦ Fin.cases ?_ hsucc i
+    rw [Fin.sum_univ_succ] at hw₁ hw₂
+    linarith [Finset.sum_congr rfl fun j (_ : j ∈ Finset.univ) ↦ hsucc j]
+
+variable {n : ℕ}
+
+/-- The vertex `v₀` of the reference simplex is the origin. -/
+@[simp]
+theorem refSimplex_points_zero : (refSimplex n).points 0 = 0 := by
+  simp [refSimplex]
+
+/-- The vertex `vᵢ₊₁` of the reference simplex is the unit vector `eᵢ`. -/
+@[simp]
+theorem refSimplex_points_succ (i : Fin n) :
+    (refSimplex n).points i.succ = EuclideanSpace.single i 1 := by
+  simp [refSimplex]
+
+/-- The cell map of the reference simplex is the identity. -/
+@[simp]
+theorem cellMap_refSimplex :
+    (refSimplex n).cellMap = AffineMap.id ℝ (EuclideanSpace ℝ (Fin n)) := by
+  ext x j
+  simp [Simplex.cellMap_apply, Pi.single_apply]
+
+/-- The closed reference simplex is `{x | 0 ≤ xᵢ, ∑ xᵢ ≤ 1}`. -/
+@[simp]
+theorem closedInterior_refSimplex : (refSimplex n).closedInterior = fullSimplex n := by
+  rw [← (refSimplex n).cellMap_image_fullSimplex, cellMap_refSimplex, AffineMap.coe_id,
+    Set.image_id]
+
+end TauCeti
+
+namespace Affine.Simplex
+
+section Reference
+
+variable [AddCommGroup V] [Module ℝ V] [AddTorsor V P] (K : Simplex ℝ P n)
+
+/-- The cell map of a simplex `K` carries the reference simplex onto `K`. -/
+@[simp]
+theorem refSimplex_map_cellMap : (refSimplex n).map K.cellMap K.cellMap_injective = K := by
+  ext i
+  cases i using Fin.cases <;> simp
+
+/-- The cell map of a simplex `K` carries the closed face of the reference simplex with vertex
+set `fs` onto the closed face of `K` with the same vertex set. -/
+@[simp]
+theorem cellMap_image_closedInterior_face {fs : Finset (Fin (n + 1))} {m : ℕ} (h : #fs = m + 1) :
+    K.cellMap '' ((refSimplex n).face h).closedInterior = (K.face h).closedInterior := by
+  rw [← closedInterior_map _ K.cellMap_injective, ← face_map, refSimplex_map_cellMap]
+
+/-- The cell map of a simplex `K` carries the closed facet of the reference simplex opposite the
+vertex `vᵢ` onto the closed facet of `K` opposite its vertex `vᵢ`. -/
+@[simp]
+theorem cellMap_image_closedInterior_faceOpposite [NeZero n] (i : Fin (n + 1)) :
+    K.cellMap '' ((refSimplex n).faceOpposite i).closedInterior =
+      (K.faceOpposite i).closedInterior := by
+  rw [← closedInterior_map _ K.cellMap_injective, ← faceOpposite_map, refSimplex_map_cellMap]
+
+end Reference
+
 section Metric
 
 variable [NormedAddCommGroup V] [NormedSpace ℝ V] [MetricSpace P] [NormedAddTorsor V P]
@@ -225,6 +335,39 @@ theorem cellInball_le_cellDiam : K.cellInball ≤ K.cellDiam := by
   rw [cellInball_def, cellDiam_def]
   exact K.two_mul_inradius_le_diam_closedInterior
 
+/-- A shape constant of a simplex is at least one: `h_K ≤ σ ρ_K` implies `1 ≤ σ`. -/
+theorem one_le_of_cellDiam_le_mul_cellInball {σ : ℝ} (hK : K.cellDiam ≤ σ * K.cellInball) :
+    1 ≤ σ :=
+  le_of_mul_le_mul_right ((one_mul K.cellInball).trans_le (K.cellInball_le_cellDiam.trans hK))
+    K.cellInball_pos
+
+/-- A simplex of positive dimension has positive diameter: `0 < h_K`. -/
+theorem cellDiam_pos : 0 < K.cellDiam :=
+  K.cellInball_pos.trans_le K.cellInball_le_cellDiam
+
+/-- A shape-regularity constant is positive: if `h_K ≤ σ ρ_K`, then `0 < σ`. -/
+theorem pos_of_cellDiam_le_mul_cellInball {σ : ℝ} (hK : K.cellDiam ≤ σ * K.cellInball) :
+    0 < σ :=
+  pos_of_mul_pos_left (K.cellDiam_pos.trans_le hK) K.cellInball_pos.le
+
+/-- Every edge of a simplex is at least as long as the diameter of its inscribed ball:
+`ρ_K ≤ |vᵢ - vⱼ|` for distinct vertices `vᵢ` and `vⱼ`. -/
+theorem cellInball_le_dist_points {i j : Fin (n + 1)} (hij : i ≠ j) :
+    K.cellInball ≤ dist (K.points i) (K.points j) :=
+  K.cellInball_def ▸ K.two_mul_inradius_le_dist hij
+
+/-- If a simplex `K` satisfies `h_K ≤ σ ρ_K` and two distinct vertices of `K` lie in a closed
+simplex `K'`, of any dimension, then `h_K ≤ σ h_{K'}`. In particular this compares the diameters
+of two cells of a mesh sharing an edge, such as two cells of dimension at least two sharing a
+facet. -/
+theorem cellDiam_le_mul_cellDiam {m : ℕ} {K' : Simplex ℝ P m} {σ : ℝ}
+    (hK : K.cellDiam ≤ σ * K.cellInball) {i j : Fin (n + 1)} (hij : i ≠ j)
+    (hi : K.points i ∈ K'.closedInterior) (hj : K.points j ∈ K'.closedInterior) :
+    K.cellDiam ≤ σ * K'.cellDiam := by
+  have hσ : 0 ≤ σ := zero_le_one.trans (K.one_le_of_cellDiam_le_mul_cellInball hK)
+  exact hK.trans <| mul_le_mul_of_nonneg_left
+    ((K.cellInball_le_dist_points hij).trans (K'.dist_le_cellDiam hi hj)) hσ
+
 end Euclidean
 
 /-- A simplex spanning a real inner product space contains its inscribed ball and is star-shaped
@@ -237,5 +380,23 @@ theorem ball_subset_and_starConvex [NormedAddCommGroup V] [InnerProductSpace ℝ
     K.interior_subset_closedInterior
   have hconv : Convex ℝ K.closedInterior := K.convexHull_eq_closedInterior ▸ convex_convexHull ℝ _
   exact ⟨hball, fun y hy ↦ hconv.starConvex (hball hy)⟩
+
+section Measure
+
+open MeasureTheory Measure
+open scoped ENNReal
+
+/-- A closed `n`-simplex in a real normed affine space has finite `s`-dimensional Hausdorff
+measure for every `s ≥ n`. -/
+theorem hausdorffMeasure_closedInterior_lt_top [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [MetricSpace P] [NormedAddTorsor V P] [MeasurableSpace P] [BorelSpace P] (K : Simplex ℝ P n)
+    {s : ℝ} (hs : n ≤ s) : μH[s] K.closedInterior < ∞ := by
+  obtain ⟨L, hL⟩ := K.cellMap.lipschitzWith_of_finiteDimensional
+  have hlt := (hL.lipschitzOnWith (s := fullSimplex n)).hausdorffMeasure_image_lt_top
+    (isCompact_fullSimplex n).isBounded
+  rw [cellMap_image_fullSimplex, finrank_euclideanSpace_fin] at hlt
+  exact (hausdorffMeasure_mono hs _).trans_lt hlt
+
+end Measure
 
 end Affine.Simplex

@@ -53,6 +53,13 @@ of `Q` over the module `TauCeti.TypeDAStructure.boxModule` of `P`) lives on the 
   bimodule (`TauCeti.TypeDAStructure.boxTypeDA`) with `(M ⊠ P) ⊠ Q = M ⊠ (P ⊠ Q)`
   (`TauCeti.TypeDAStructure.typeABoxModule_boxModule_act_apply`).
 
+If the coefficients of `Q` never lower a level `ℓ` on its generators, the operation of `P` on the
+entries of its block matrix along a path of generators vanishes unless the level weakly increases
+along the path (`TauCeti.TypeDAStructure.coeff_blockMatrix_eq_zero_of_not_monotone_comp`). So
+`P ⊠ Q` never lowers the level either (`TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_lt`), and
+between two generators its coefficients only see the generators of `Q` whose levels lie in between
+(`TauCeti.TypeDAStructure.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict`).
+
 If `Q` is compatible with right idempotents `idemC` of `C`
 (`TauCeti.TypeDAStructure.IsRightIdemCompatible`), so is `P ⊠ Q`, with the right idempotent
 `idemC z` at `(y, z)` (`TauCeti.TypeDAStructure.IsRightIdemCompatible.boxTypeDA`). Along a cut,
@@ -85,6 +92,9 @@ of `(B ⊠ P) ⊠ Q` with `N` by the associativities with type `A` modules.
   `(M ⊠ P) ⊠ Q = M ⊠ (P ⊠ Q)` with differential modules.
 * `TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_mul_lt`: the operations of `P ⊠ Q` vanish
   from some arity on when those of `P` and `Q` do.
+* `TauCeti.TypeDAStructure.boxTypeDACoeff_eq_zero_of_lt` and
+  `TauCeti.TypeDAStructure.boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict`: `P ⊠ Q` does not lower a
+  level that `Q` does not lower, and its coefficients on an interval of levels of `Q`.
 * `TauCeti.TypeDAStructure.IsRightIdemCompatible.boxTypeDA`: `P ⊠ Q` is compatible with the right
   idempotents of `Q`.
 * `TauCeti.TypeDAStructure.typeABoxDifferential_boxModule_boxTypeDA` and
@@ -461,6 +471,94 @@ theorem exists_forall_ge_boxTypeDA_coeff_eq_zero (hdB : IsUngradedDGAlgebra dB)
   let ⟨L, hL⟩ := hQ
   ⟨K * L + 1, fun k hk => by
     rw [boxTypeDA_coeff, P.boxTypeDACoeff_eq_zero_of_mul_lt Q hdB hK hL (by omega)]⟩
+
+/-! ### Box tensor products with a bimodule whose operations do not lower a level -/
+
+section Level
+
+variable (hdB : IsUngradedDGAlgebra dB) {V W : Type*} [Fintype V] [DecidableEq V] [Fintype W]
+  [DecidableEq W] {D : TypeDAStructure dC dA ιA V}
+
+omit [Fintype Y] [DecidableEq Y] [DecidableEq V] [DecidableEq W] [CharP R 2] in
+/-- The entries of the block matrix of `D` between the images of an embedding along which the
+coefficients of `D` are those of `D'` are the entries of the block matrix of `D'`. -/
+private theorem blockMatrix_apply_eq_of_restrict {e : W → V} {D' : TypeDAStructure dC dA ιA W}
+    (hDD' : ∀ n c u u', D.coeff n c (e u) (e u') = D'.coeff n c u u') {n : ℕ} (c : Fin n → C)
+    (x x' : Fin (n + 1)) (u u' : W) :
+    D.blockMatrix c x x' (e u) (e u') = D'.blockMatrix c x x' u u' := by
+  rw [blockMatrix_apply, blockMatrix_apply]
+  split_ifs <;> simp [hDD']
+
+variable {α : Type*} [LinearOrder α] (ℓ : V → α)
+  (hD : ∀ n c v v', ℓ v' < ℓ v → D.coeff n c v v' = 0)
+include hD
+
+omit [Fintype Y] [DecidableEq Y] [DecidableEq V] [CharP R 2] in
+/-- The entries of the block matrix of `D` vanish between generators of decreasing level. -/
+private theorem blockMatrix_eq_zero_of_lt {n : ℕ} (c : Fin n → C) (x x' : Fin (n + 1)) {v v' : V}
+    (h : ℓ v' < ℓ v) : D.blockMatrix c x x' v v' = 0 := by
+  rw [blockMatrix_apply]
+  split_ifs <;> simp [hD _ _ _ _ h]
+
+omit [DecidableEq Y] [DecidableEq V] [CharP R 2] in
+/-- **A path of generators of `D` lowering its level contributes nothing to `P ⊠ D`.** The
+operation of `P` on the entries of the block matrix of `D` along a path `w` of generators vanishes
+unless the level `ℓ` weakly increases along `w`. -/
+theorem coeff_blockMatrix_eq_zero_of_not_monotone_comp {n k : ℕ} (c : Fin n → C)
+    (x : Fin (k + 1) → Fin (n + 1)) (w : Fin (k + 1) → V) (hw : ¬Monotone (ℓ ∘ w)) :
+    P.coeff k (fun t => D.blockMatrix c (x t.castSucc) (x t.succ) (w t.castSucc) (w t.succ)) =
+      0 := by
+  rw [Fin.monotone_iff_le_succ] at hw
+  push Not at hw
+  obtain ⟨t, ht⟩ := hw
+  exact MultilinearMap.map_coord_zero _ t (blockMatrix_eq_zero_of_lt ℓ hD c _ _ ht)
+
+/-- **`P ⊠ D` does not lower a level that `D` does not lower.** If the coefficients of `D` vanish
+from generators of higher level `ℓ` to generators of lower level, so do those of `P ⊠ D`, from
+`(y, v)` to `(y', v')` with `ℓ v' < ℓ v`. -/
+theorem boxTypeDACoeff_eq_zero_of_lt (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0) (n : ℕ)
+    (c : Fin n → C) {p q : Y × V} (h : ℓ q.2 < ℓ p.2) : P.boxTypeDACoeff D hdB n c p q = 0 := by
+  obtain ⟨K, hK⟩ := hP
+  rw [P.boxTypeDACoeff_eq_sum D hdB hK]
+  refine sum_eq_zero fun k _ => sum_eq_zero fun x _ => sum_eq_zero fun w _ =>
+    ite_eq_right_iff.2 fun hc => ?_
+  rw [P.coeff_blockMatrix_eq_zero_of_not_monotone_comp ℓ hD c x w fun hm => ?_, Matrix.zero_apply]
+  have := hm (Fin.zero_le (Fin.last k))
+  simp only [Function.comp_apply, hc.2.2.1, hc.2.2.2] at this
+  exact not_le.2 h this
+
+/-- **`P ⊠ D` on an interval of levels.** Let `e : W → V` be injective, with the coefficients of a
+type `DA` bimodule `D'` on `W` those of `D` between the images of `e`, and let `u` and `u'` be
+generators of `D'` such that every generator of `D` whose level lies between those of `e u` and
+`e u'` is in the image of `e`. Then the coefficient of `P ⊠ D` from `(y, e u)` to `(y', e u')` is
+that of `P ⊠ D'` from `(y, u)` to `(y', u')`: the paths of generators of `D` along which the level
+weakly increases stay in the image of `e`, and the others contribute nothing. -/
+theorem boxTypeDACoeff_eq_boxTypeDACoeff_of_restrict (hP : ∃ K, ∀ k, K ≤ k → P.coeff k = 0)
+    {e : W → V} (he : Function.Injective e) {D' : TypeDAStructure dC dA ιA W}
+    (hDD' : ∀ n c u u', D.coeff n c (e u) (e u') = D'.coeff n c u u') (n : ℕ) (c : Fin n → C)
+    (y y' : Y) (u u' : W) (hconv : ∀ v, ℓ (e u) ≤ ℓ v → ℓ v ≤ ℓ (e u') → v ∈ Set.range e) :
+    P.boxTypeDACoeff D hdB n c (y, e u) (y', e u') =
+      P.boxTypeDACoeff D' hdB n c (y, u) (y', u') := by
+  obtain ⟨K, hK⟩ := hP
+  rw [P.boxTypeDACoeff_eq_sum D hdB hK, P.boxTypeDACoeff_eq_sum D' hdB hK]
+  refine sum_congr rfl fun k _ => sum_congr rfl fun x _ => ?_
+  refine (Fintype.sum_of_injective (fun r => e ∘ r) he.comp_left _ _ (fun w hw => ?_)
+    fun r => ?_).symm
+  · refine ite_eq_right_iff.2 fun hc => ?_
+    by_cases hm : Monotone (ℓ ∘ w)
+    · -- A path along which the level weakly increases stays in the image of `e`.
+      refine absurd ?_ hw
+      have hw' (t : Fin (k + 1)) : w t ∈ Set.range e := by
+        have h₀ := hm (Fin.zero_le t)
+        have h₁ := hm (Fin.le_last t)
+        simp only [Function.comp_apply, hc.2.2.1, hc.2.2.2] at h₀ h₁
+        exact hconv _ h₀ h₁
+      choose r hr using hw'
+      exact ⟨r, funext hr⟩
+    · rw [P.coeff_blockMatrix_eq_zero_of_not_monotone_comp ℓ hD c x w hm, Matrix.zero_apply]
+  · simp only [Function.comp_apply, he.eq_iff, blockMatrix_apply_eq_of_restrict hDD']
+
+end Level
 
 /-! ### Compatibility with the right idempotents of `Q` -/
 

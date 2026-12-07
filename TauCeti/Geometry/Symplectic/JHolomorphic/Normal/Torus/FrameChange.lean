@@ -45,10 +45,10 @@ So `w` lies in the kernel of the realization of `D'` exactly when `e w` lies in 
 (`TauCeti.comap_ker_torusCauchyRiemannSobolevL`), and multiplication by `e` carries the range of
 the realization of `D'` onto that of `D` (`TauCeti.map_range_torusCauchyRiemannSobolevL`). As the
 formula for `μ'` shows, the change of trivialization keeps complex-linear operators complex
-linear: `μ' = 0` exactly when `μ = 0`. Both isomorphisms commute with multiplication by `i`, for
-`p < ∞` (`TauCeti.torusFrameSobolevEquiv_almostComplexStructure`,
-`TauCeti.torusFrameZeroOneEquiv_almostComplexStructure`), since `e` and `i` act by pointwise
-multiplication.
+linear: `μ' = 0` exactly when `μ = 0`. Both isomorphisms commute with multiplication by `i`
+(`TauCeti.torusFrameSobolevEquiv_almostComplexStructure`,
+`TauCeti.torusFrameZeroOneEquiv_almostComplexStructure`), since multiplication by `e` is complex
+linear.
 
 **Phase frames of a sign character.** A twisted normal operator of `C`, acting on maps twisted by
 a sign character `χ : Λ → ZMod 2`, is turned into an operator on `C` by the phase frame
@@ -82,6 +82,8 @@ up to these isomorphisms.
 * `TauCeti.torusFrameSobolevEquiv_almostComplexStructure`,
   `TauCeti.torusFrameZeroOneEquiv_almostComplexStructure`: the change of trivialization is complex
   linear on Sobolev sections and on `(0,1)`-forms.
+* `TauCeti.torusLinearPhase_add_eq_neg`: the phase of a real linear form changes sign under
+  translation by a half period.
 * `TauCeti.torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv_torusLinearPhase`: the phase
   frames of two lifts of a sign character give conjugate realizations.
 
@@ -321,80 +323,29 @@ theorem chartValueL_torusFrameZeroOneEquiv_symm_ae_coord (he : ContMDiff 𝓘(�
 
 variable {A p} in
 /-- **Changes of trivialization are complex linear on Sobolev sections.** Multiplication by `e`
-on `W^{1,p}` (`TauCeti.torusFrameSobolevEquiv`) commutes with multiplication by `i`, for
-`1 ≤ p < ∞`: the two agree in every chart on the Sobolev sections of `C¹` sections, which are
-dense. -/
+on `W^{1,p}` (`TauCeti.torusFrameSobolevEquiv`) commutes with multiplication by `i`: it is induced
+by the complex bundle isomorphism `TauCeti.torusFrameEquiv`
+(`TauCeti.SobolevSection.bundleEquivL_almostComplexStructure`). -/
 theorem torusFrameSobolevEquiv_almostComplexStructure (he : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ e)
-    (he₀ : ∀ x, e x ≠ 0) (hp : p ≠ ⊤) (w : SobolevSection A volume p 1) :
+    (he₀ : ∀ x, e x ≠ 0) (w : SobolevSection A volume p 1) :
     torusFrameSobolevEquiv A p he he₀ (SobolevSection.almostComplexStructure A volume p 1 w) =
-      SobolevSection.almostComplexStructure A volume p 1 (torusFrameSobolevEquiv A p he he₀ w) := by
-  refine congrFun (Continuous.ext_on (SobolevSection.denseRange_ofContMDiffSection A volume p 1 hp)
-    ((torusFrameSobolevEquiv A p he he₀).continuous.comp
-      SobolevSection.continuous_almostComplexStructure)
-    (SobolevSection.continuous_almostComplexStructure.comp
-      (torusFrameSobolevEquiv A p he he₀).continuous) ?_) w
-  rintro _ ⟨σ, rfl⟩
-  have hσ (i : Fin A.n) := SobolevSection.chartValueL_ofContMDiffSection_ae (A := A)
-    (μ := volume) (p := p) (k := 1) (s := σ) (i := i)
-  refine SectionChartData.eq_of_chartValueL_ae_eq fun i ↦ ?_
-  filter_upwards [chartValueL_torusFrameSobolevEquiv_ae_coord he he₀
-      (fun j ↦ SobolevSection.chartValueL_complexStructureL_ae_coord (hσ j)) i,
-    SobolevSection.chartValueL_complexStructureL_ae_coord
-      (chartValueL_torusFrameSobolevEquiv_ae_coord he he₀ hσ i)] with y h₁ h₂
-  simp only [Function.comp_apply, SobolevSection.almostComplexStructure_apply]
-  rw [h₁, h₂]
-  congr 1
-  funext x
-  simp only [smul_eq_mul]
-  ring
+      SobolevSection.almostComplexStructure A volume p 1 (torusFrameSobolevEquiv A p he he₀ w) :=
+  SobolevSection.bundleEquivL_almostComplexStructure volume p 1 (contMDiff_torusFrameEquiv he he₀)
+    A (A.closure_dom_subset_baseSet_trivial ℂ) w
 
 variable {A p} in
 /-- **Changes of trivialization are complex linear on `(0,1)`-forms.** Multiplication by `e` on
-`Lᵖ(ℂ ⧸ Λ, Λ^{0,1})` (`TauCeti.torusFrameZeroOneEquiv`) commutes with multiplication by `i`, for
-`1 ≤ p < ∞`: the two agree in every chart on the smooth `(0,1)`-forms, which are dense. -/
+`Lᵖ(ℂ ⧸ Λ, Λ^{0,1})` (`TauCeti.torusFrameZeroOneEquiv`) commutes with multiplication by `i`: it is
+induced by the complex bundle isomorphism `TauCeti.torusFrameEquiv`
+(`TauCeti.zeroOneTransportEquivL_almostComplexStructure`). -/
 theorem torusFrameZeroOneEquiv_almostComplexStructure (he : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ e)
-    (he₀ : ∀ x, e x ≠ 0) (hp : p ≠ ⊤) (w : zeroOneSobolevSections A volume p 0) :
+    (he₀ : ∀ x, e x ≠ 0) (w : zeroOneSobolevSections A volume p 0) :
     torusFrameZeroOneEquiv A p he he₀
         (zeroOneSobolevSections.almostComplexStructure A volume p 0 w) =
       zeroOneSobolevSections.almostComplexStructure A volume p 0
-        (torusFrameZeroOneEquiv A p he he₀ w) := by
-  refine congrFun (Continuous.ext_on
-    (dense_ofContMDiffSection_zeroOneSobolevSections (A := A) (μ := volume) (k := 0) hp)
-    ((torusFrameZeroOneEquiv A p he he₀).continuous.comp
-      zeroOneSobolevSections.continuous_almostComplexStructure)
-    (zeroOneSobolevSections.continuous_almostComplexStructure.comp
-      (torusFrameZeroOneEquiv A p he he₀).continuous) ?_) w
-  rintro w ⟨σ₀, -, hw⟩
-  obtain ⟨σ, hw⟩ : ∃ σ, (w : SobolevSection A.tangentHom volume p 0) =
-      SobolevSection.ofContMDiffSection A.tangentHom volume p 0 σ := ⟨_, hw⟩
-  -- The chart data of `w` are those of the one-form `σ`.
-  have hσ (i : Fin A.n) : A.tangentHom.sectionChartData.chartValueL volume p 0 i
-      (w : SobolevSection A.tangentHom volume p 0)
-        =ᵐ[volume.restrict (A.tangentHom.image i)] A.tangentHom.coord i σ := by
-    rw [hw]
-    exact SobolevSection.chartValueL_ofContMDiffSection_ae (A := A.tangentHom) (μ := volume)
-      (p := p) (k := 0) (s := σ) (i := i)
-  -- So the chart data of `i • w` are those of `i • σ`.
-  have hIσ (i : Fin A.n) : A.tangentHom.sectionChartData.chartValueL volume p 0 i
-      (zeroOneSobolevSections.almostComplexStructure A volume p 0 w :
-        SobolevSection A.tangentHom volume p 0)
-        =ᵐ[volume.restrict (A.tangentHom.image i)] A.tangentHom.coord i (Complex.I • ⇑σ) := by
-    rw [zeroOneSobolevSections.almostComplexStructure_apply]
-    exact zeroOneSobolevSections.chartValueL_complexStructureL_ae_coord (hσ i)
-  refine Subtype.ext (SectionChartData.eq_of_chartValueL_ae_eq fun i ↦ ?_)
-  refine (FiniteBundleAtlas.ae_image_tangentHom_iff A volume i).2 ?_
-  filter_upwards [(FiniteBundleAtlas.ae_image_tangentHom_iff A volume i).1
-      (chartValueL_torusFrameZeroOneEquiv_ae_coord he he₀ hIσ i),
-    zeroOneSobolevSections.chartValueL_complexStructureL_ae (torusFrameZeroOneEquiv A p he he₀ w) i,
-    (FiniteBundleAtlas.ae_image_tangentHom_iff A volume i).1
-      (chartValueL_torusFrameZeroOneEquiv_ae_coord he he₀ hσ i)]
-    with y h₁ h₂ h₃
-  simp only [Function.comp_apply, zeroOneSobolevSections.almostComplexStructure_apply] at h₁ ⊢
-  rw [h₁, h₂, h₃]
-  refine Eq.trans ?_ (A.coord_tangentHom_smul i Complex.I (fun x ↦ e x • σ x) y)
-  congr 1
-  funext x
-  exact smul_comm (e x) Complex.I (σ x)
+        (torusFrameZeroOneEquiv A p he he₀ w) :=
+  zeroOneTransportEquivL_almostComplexStructure volume p 0 (contMDiff_torusFrameEquiv he he₀) A
+    (A.closure_dom_subset_baseSet_trivial ℂ) w
 
 end Frame
 
@@ -525,6 +476,25 @@ theorem torusLinearPhase_ne_zero (hd : ∀ g : Λ, cexp (2 * π * I * d g) = 1) 
   rw [torusLinearPhase_mk]
   exact linearPhase_ne_zero d z
 
+omit [DiscreteTopology Λ] in
+/-- **Translating the phase of a real linear form.** On `ℂ ⧸ Λ`, translating the phase
+`e_d (z) = exp (2π i d z)` by the class of `z₀` multiplies it by `e_d (z₀)`. -/
+theorem torusLinearPhase_mk_add (hd : ∀ g : Λ, cexp (2 * π * I * d g) = 1)
+    (z₀ : ℂ) (x : ℂ ⧸ Λ) :
+    torusLinearPhase Λ d hd ((z₀ : ℂ ⧸ Λ) + x) = linearPhase d z₀ * torusLinearPhase Λ d hd x := by
+  obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
+  rw [← QuotientAddGroup.mk_add, torusLinearPhase_mk, torusLinearPhase_mk, linearPhase_add]
+
+omit [DiscreteTopology Λ] in
+/-- **The phase of a real linear form is anti-invariant under a half period.** If
+`exp (2π i d z₀) = -1`, the phase `e_d` on `ℂ ⧸ Λ` changes sign under translation by the class of
+`z₀`. On the double cover `ℂ ⧸ ker ι` of a torus, this is the phase frame of a lift `d` of `ι`
+under the deck translation. -/
+theorem torusLinearPhase_add_eq_neg (hd : ∀ g : Λ, cexp (2 * π * I * d g) = 1)
+    {z₀ : ℂ} (hz₀ : cexp (2 * π * I * d z₀) = -1) (x : ℂ ⧸ Λ) :
+    torusLinearPhase Λ d hd ((z₀ : ℂ ⧸ Λ) + x) = -torusLinearPhase Λ d hd x := by
+  rw [torusLinearPhase_mk_add, linearPhase_apply, hz₀, neg_one_mul]
+
 theorem contMDiff_torusLinearPhase (hd : ∀ g : Λ, cexp (2 * π * I * d g) = 1) :
     ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ (torusLinearPhase Λ d hd) := by
   refine (Λ.contMDiff_quotient_iff (I := 𝓘(ℝ, ℂ)) (n := ∞) (by simp) _).2 ?_
@@ -600,13 +570,8 @@ theorem eq_mul_conj_torusLinearPhase_div (hμ₀ : ∀ z : ℂ, μ z = μ₀ z *
     μ' x = μ x * conj (torusLinearPhase Λ (c' - c) (cexp_sub_eq_one_of_signTwisted hc hc') x) /
       torusLinearPhase Λ (c' - c) (cexp_sub_eq_one_of_signTwisted hc hc') x := by
   obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
-  rw [torusLinearPhase_mk, mul_div_assoc, conj_linearPhase_div, hμ₀, hμ₀', mul_assoc]
-  congr 1
-  simp only [linearPhase_apply, ← Complex.exp_add]
-  congr 1
-  simp only [smul_apply, sub_apply]
-  push_cast
-  ring
+  rw [torusLinearPhase_mk, mul_div_assoc, conj_linearPhase_div, hμ₀, hμ₀', mul_assoc,
+    ← linearPhase_add_left, smul_sub, add_sub_cancel]
 
 /-- **The realization of a twisted operator does not depend on the lift of its sign character.**
 Let `c` and `c'` be real linear forms lifting the same sign character `χ`, so that

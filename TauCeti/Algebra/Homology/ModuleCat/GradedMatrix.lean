@@ -180,6 +180,15 @@ theorem gradedMatrix_map_mul_map_eq_zero {R S : Type*} [NonAssocSemiring R] [Non
     D.map f * D.map f = 0 := by
   rw [← Matrix.map_mul, hDD, Matrix.map_zero _ (map_zero f)]
 
+/-- Transposing a matrix that changes the parities of the generators keeps it changing them, since
+`-1 = 1` modulo `2`: this is the degree hypothesis of `TauCeti.gradedMatrixComplex` for the dual
+complex. -/
+theorem gradedMatrix_degree_transpose {R : Type*} [Zero R] {ι : Type*} {e : ι → ZMod 2}
+    {D : Matrix ι ι R} (hD : ∀ i k, D i k ≠ 0 → e k = e i + 1) (i k : ι) (h : Dᵀ i k ≠ 0) :
+    e k = e i + 1 := by
+  rw [transpose_apply] at h
+  rw [hD k i h, CharTwo.add_cancel_right]
+
 end Degree
 
 section Complex

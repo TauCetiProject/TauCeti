@@ -479,8 +479,10 @@ end foldHom
 
 variable {Γ} in
 /-- The morphism out of the fold induced by a morphism `g` from `Γ` identifying `e₁` with `e₂`: it
-sends a vertex or a dart of the fold to the image under `g` of the same vertex or dart of `Γ`. -/
-def foldLift {e₁ e₂ : Γ.E} (h : Γ.tgt e₁ ≠ Γ.tgt e₂) {Δ : SerreGraph.{w, x}} (g : Γ.Hom Δ)
+sends a vertex or a dart of the fold to the image under `g` of the same vertex or dart of `Γ`. The
+body is exposed, so that the image of a vertex or a dart of the fold unfolds to the image of the
+same vertex or dart of `Γ`, as for the type map of a fold of an `𝔸`-graph. -/
+@[expose] def foldLift {e₁ e₂ : Γ.E} (h : Γ.tgt e₁ ≠ Γ.tgt e₂) {Δ : SerreGraph.{w, x}} (g : Γ.Hom Δ)
     (hg : g.mapE e₁ = g.mapE e₂) : (Γ.fold e₁ e₂ h).Hom Δ where
   mapV a := g.mapV a.val
   mapE f := g.mapE f.val

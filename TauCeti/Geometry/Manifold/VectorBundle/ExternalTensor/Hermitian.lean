@@ -45,6 +45,9 @@ vectors, which vary continuously.
   the tensor product inner product on the fibres of `V ⊠ W`.
 * `TauCeti.ExternalTensor.inner_tmul`, `TauCeti.ExternalTensor.norm_tmul`: its values on pure
   tensors.
+* `TauCeti.ExternalTensor.mapL`, `TauCeti.ExternalTensor.mapIsometry`: the tensor product
+  `f ⊗ g` of continuous linear maps, resp. linear isometries, between fibres, a map between
+  fibres of external tensor products.
 * `TauCeti.ExternalTensor.instContinuousFiberNorm`: continuity of the fibre norm of `V ⊠ W`.
 
 ## References
@@ -150,6 +153,86 @@ theorem tensorFrame_symm_tmul (Φ : ∀ x, V₀ ≃ₗᵢ[𝕜] V x) (Ψ : ∀ y
     (tensorFrame Φ Ψ p).symm (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) =
       (Φ p.1).symm v ⊗ₜ[𝕜] (Ψ p.2).symm w :=
   TensorProduct.congr_symm_tmul ..
+
+variable {M' N' : Type*} [TopologicalSpace M'] [TopologicalSpace N']
+  {V' : M' → Type*} [∀ x, NormedAddCommGroup (V' x)] [∀ x, InnerProductSpace 𝕜 (V' x)]
+  [∀ x, FiniteDimensional 𝕜 (V' x)]
+  {W' : N' → Type*} [∀ y, NormedAddCommGroup (W' y)] [∀ y, InnerProductSpace 𝕜 (W' y)]
+  [∀ y, FiniteDimensional 𝕜 (W' y)]
+
+/-- The tensor product `f ⊗ g` of continuous linear maps `f : V x → V' x'` and `g : W y → W' y'`
+between fibres, a continuous linear map from the fibre of `V ⊠ W` over `(x, y)` to the fibre of
+`V' ⊠ W'` over `(x', y')`. It is continuous because the fibres of external tensor products carry
+their module topology. -/
+def mapL {p : M × N} {q : M' × N'} (f : V p.1 →L[𝕜] V' q.1) (g : W p.2 →L[𝕜] W' q.2) :
+    ExternalTensor 𝕜 V W p →L[𝕜] ExternalTensor 𝕜 V' W' q where
+  toLinearMap := TensorProduct.map (f : V p.1 →ₗ[𝕜] V' q.1) (g : W p.2 →ₗ[𝕜] W' q.2)
+  cont := IsModuleTopology.continuous_of_linearMap _
+
+omit [∀ x, FiniteDimensional 𝕜 (V x)] [∀ y, FiniteDimensional 𝕜 (W y)]
+  [∀ x, FiniteDimensional 𝕜 (V' x)] [∀ y, FiniteDimensional 𝕜 (W' y)] in
+/-- As a linear map, `f ⊗ g` is `TensorProduct.map` of the underlying linear maps. -/
+theorem mapL_apply {p : M × N} {q : M' × N'} (f : V p.1 →L[𝕜] V' q.1) (g : W p.2 →L[𝕜] W' q.2)
+    (z : ExternalTensor 𝕜 V W p) :
+    mapL f g z = (TensorProduct.map (f : V p.1 →ₗ[𝕜] V' q.1) (g : W p.2 →ₗ[𝕜] W' q.2) z :
+      ExternalTensor 𝕜 V' W' q) :=
+  (rfl)
+
+omit [∀ x, FiniteDimensional 𝕜 (V x)] [∀ y, FiniteDimensional 𝕜 (W y)]
+  [∀ x, FiniteDimensional 𝕜 (V' x)] [∀ y, FiniteDimensional 𝕜 (W' y)] in
+/-- `f ⊗ g` maps `v ⊗ w` to `f v ⊗ g w`. -/
+@[simp]
+theorem mapL_tmul {p : M × N} {q : M' × N'} (f : V p.1 →L[𝕜] V' q.1) (g : W p.2 →L[𝕜] W' q.2)
+    (v : V p.1) (w : W p.2) :
+    mapL f g (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) = (f v ⊗ₜ[𝕜] g w : ExternalTensor 𝕜 V' W' q) :=
+  TensorProduct.map_tmul ..
+
+/-- The tensor product `f ⊗ g` of linear isometries `f : V x → V' x'` and `g : W y → W' y'`
+between fibres, a linear isometry between the fibres of `V ⊠ W` and `V' ⊠ W'` for their tensor
+product metrics. -/
+def mapIsometry {p : M × N} {q : M' × N'} (f : V p.1 →ₗᵢ[𝕜] V' q.1) (g : W p.2 →ₗᵢ[𝕜] W' q.2) :
+    ExternalTensor 𝕜 V W p →ₗᵢ[𝕜] ExternalTensor 𝕜 V' W' q :=
+  { TensorProduct.map f.toLinearMap g.toLinearMap with
+    norm_map' := TensorProduct.norm_map f g }
+
+/-- As a linear map, `f ⊗ g` is `TensorProduct.map` of the underlying linear maps. -/
+theorem mapIsometry_apply {p : M × N} {q : M' × N'} (f : V p.1 →ₗᵢ[𝕜] V' q.1)
+    (g : W p.2 →ₗᵢ[𝕜] W' q.2) (z : ExternalTensor 𝕜 V W p) :
+    mapIsometry f g z = (TensorProduct.map f.toLinearMap g.toLinearMap z :
+      ExternalTensor 𝕜 V' W' q) :=
+  (rfl)
+
+/-- `f ⊗ g` maps `v ⊗ w` to `f v ⊗ g w`. -/
+@[simp]
+theorem mapIsometry_tmul {p : M × N} {q : M' × N'} (f : V p.1 →ₗᵢ[𝕜] V' q.1)
+    (g : W p.2 →ₗᵢ[𝕜] W' q.2) (v : V p.1) (w : W p.2) :
+    mapIsometry f g (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) =
+      (f v ⊗ₜ[𝕜] g w : ExternalTensor 𝕜 V' W' q) :=
+  TensorProduct.map_tmul ..
+
+/-- As a continuous linear map, the tensor product of two linear isometries is their tensor
+product as continuous linear maps. -/
+@[simp]
+theorem toContinuousLinearMap_mapIsometry {p : M × N} {q : M' × N'} (f : V p.1 →ₗᵢ[𝕜] V' q.1)
+    (g : W p.2 →ₗᵢ[𝕜] W' q.2) :
+    (mapIsometry f g).toContinuousLinearMap =
+      mapL f.toContinuousLinearMap g.toContinuousLinearMap :=
+  ContinuousLinearMap.coe_injective (TensorProduct.ext' fun _ _ ↦ rfl)
+
+omit [∀ x, FiniteDimensional 𝕜 (V x)] [∀ y, FiniteDimensional 𝕜 (W y)] in
+/-- **Tensor products of maps between equal fibres.** For linear maps `f` and `f'` into `V x` from
+the fibres over two equal points `p.1 = p'.1`, which agree on vectors that are equal up to the
+equality of the points, and likewise `g` and `g'` into `W y`, the tensor products `f ⊗ g` and
+`f' ⊗ g'` agree on tensors that are equal up to the equality `p = p'`. -/
+theorem map_eq_map_of_heq {p p' q : M × N} (hp : p = p') {f : V p.1 →ₗ[𝕜] V q.1}
+    {f' : V p'.1 →ₗ[𝕜] V q.1} {g : W p.2 →ₗ[𝕜] W q.2} {g' : W p'.2 →ₗ[𝕜] W q.2}
+    (hf : ∀ v v', HEq v v' → f v = f' v') (hg : ∀ w w', HEq w w' → g w = g' w')
+    {z : ExternalTensor 𝕜 V W p} {z' : ExternalTensor 𝕜 V W p'} (hz : HEq z z') :
+    (TensorProduct.map f g z : ExternalTensor 𝕜 V W q) = TensorProduct.map f' g' z' := by
+  subst hp
+  obtain rfl : f = f' := LinearMap.ext fun v ↦ hf v v HEq.rfl
+  obtain rfl : g = g' := LinearMap.ext fun w ↦ hg w w HEq.rfl
+  rw [eq_of_heq hz]
 
 end Fibre
 

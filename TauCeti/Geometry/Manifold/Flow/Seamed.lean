@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.Periodic
 public import TauCeti.Topology.PathSpace.Seamed.Basic
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Topology.PathSpace.Seamed.Component
@@ -130,15 +131,8 @@ theorem comp_one_sub_mem_seamedSolutions {g : M → M} {γ : ℝ → M} (hγ : �
     (hgf : LeftInverse g f) :
     (fun t ↦ γ (1 - t)) ∈ seamedSolutions (fun t x ↦ -X (1 - t) x) g := by
   refine ⟨fun t ↦ ?_, by simp [hγ.2, hgf (γ 0)]⟩
-  have hsub : HasMFDerivAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (fun t : ℝ ↦ 1 - t) t
-      ((1 : ℝ →L[ℝ] ℝ).smulRight (-1 : ℝ)) :=
-    ((hasDerivAt_id t).const_sub 1).hasFDerivAt.hasMFDerivAt
-  have h : (1 : ℝ →L[ℝ] ℝ).smulRight (-X (1 - t) (γ (1 - t))) =
-      (1 : ℝ →L[ℝ] ℝ).smulRight (X (1 - t) (γ (1 - t))) ∘SL
-        (1 : ℝ →L[ℝ] ℝ).smulRight (-1 : ℝ) := by
-    simp [ContinuousLinearMap.smulRight_comp_smulRight]
-  rw [h]
-  exact (hγ.1 (1 - t)).comp t hsub
+  -- Both derivatives send `1` to `-X (1 - t)` at the current point.
+  exact (hγ.1 (1 - t)).comp_const_sub.congr_mfderiv (by ext; exact (smul_neg (1 : ℝ) _).symm)
 
 /-- **Reversing time**, as a characterization: for mutually inverse `f` and `g`, the curve
 `t ↦ γ (1 - t)` is a seamed solution of `X` with seam `g` exactly when `γ` is a seamed solution of

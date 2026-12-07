@@ -475,6 +475,17 @@ theorem ext {ν₁ ν₂ : ContinuationCocycle mP mQ} (h : ∀ x y, ν₁.ν x y
   obtain rfl : ν₁ = ν₂ := funext fun x ↦ funext fun y ↦ h x y
   rfl
 
+/-- The zero matrix is a continuation cocycle between any two twisting cocycles. -/
+instance : Zero (ContinuationCocycle mP mQ) where
+  zero :=
+    { ν := 0
+      mem_graded := fun _ _ ↦ zero_mem _
+      continuation := fun _ _ ↦ by simp }
+
+@[simp]
+theorem zero_ν : (0 : ContinuationCocycle mP mQ).ν = 0 :=
+  (rfl)
+
 /-- Over an algebra concentrated in cohomological degrees `≤ 0`, a continuation cocycle has no
 entries strictly increasing the index: `ν x y` has degree `indQ y - ind x`. -/
 theorem ν_eq_zero_of_lt_of_nonpos (ν : ContinuationCocycle mP mQ) (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥)

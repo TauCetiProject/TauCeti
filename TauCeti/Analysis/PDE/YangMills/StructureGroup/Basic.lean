@@ -282,31 +282,27 @@ theorem norm_sq_eq_innerForm (X : S.NormedLieAlgebra) :
     ‖X‖ ^ 2 = S.innerForm X.toMatrixLieAlgebra X.toMatrixLieAlgebra := by
   rw [← real_inner_self_eq_norm_sq, real_inner_eq_innerForm]
 
-/-- The adjoint action `Ad(g)` on `S.NormedLieAlgebra`, packaged as a linear isometry
-equivalence. -/
-def Ad (g : S.group) : S.NormedLieAlgebra ≃ₗᵢ[ℝ] S.NormedLieAlgebra :=
-  ((S.lieEquivMatrixLieAlgebra.toLinearEquiv.trans
+/-- The adjoint action `g ↦ Ad(g)` on `S.NormedLieAlgebra`, as a monoid homomorphism into the
+linear isometry equivalences. -/
+def Ad : S.group →* (S.NormedLieAlgebra ≃ₗᵢ[ℝ] S.NormedLieAlgebra) where
+  toFun g :=
+    ((S.lieEquivMatrixLieAlgebra.toLinearEquiv.trans
       (LinearMap.GeneralLinearGroup.toLinearEquiv
         (S.group.matrixAdjointRepresentation.asGroupHom g))).trans
-    S.lieEquivMatrixLieAlgebra.toLinearEquiv.symm).isometryOfInner fun X Y ↦ by
+    S.lieEquivMatrixLieAlgebra.symm.toLinearEquiv).isometryOfInner fun X Y ↦ by
       simp only [real_inner_eq_innerForm, LinearEquiv.trans_apply, LieEquiv.coe_toLinearEquiv,
         lieEquivMatrixLieAlgebra_apply, LinearMap.GeneralLinearGroup.coe_toLinearEquiv,
         Representation.asGroupHom_apply]
       exact S.innerForm_matrixAdjointRepresentation g X.toMatrixLieAlgebra Y.toMatrixLieAlgebra
+  map_one' := LinearIsometryEquiv.ext fun X ↦ by simp [LinearEquiv.coe_isometryOfInner]
+  map_mul' g h := LinearIsometryEquiv.ext fun X ↦ by
+    simp [LinearEquiv.coe_isometryOfInner, map_mul, mul_apply_eq_comp]
 
 /-- The underlying `matrixLieAlgebra` element of `S.Ad g X` is
 `S.group.matrixAdjointRepresentation g X.toMatrixLieAlgebra`. -/
 @[simp] theorem Ad_toMatrixLieAlgebra (g : S.group) (X : S.NormedLieAlgebra) :
     (S.Ad g X).toMatrixLieAlgebra =
       S.group.matrixAdjointRepresentation g X.toMatrixLieAlgebra := (rfl)
-
-/-- `S.Ad 1` is the identity linear isometry equivalence. -/
-@[simp] theorem Ad_one : S.Ad 1 = LinearIsometryEquiv.refl ℝ S.NormedLieAlgebra := by ext X; simp
-
-/-- `S.Ad` respects group multiplication: `S.Ad (g * h) X = S.Ad g (S.Ad h X)`. -/
-theorem Ad_mul (g h : S.group) (X : S.NormedLieAlgebra) :
-    S.Ad (g * h) X = S.Ad g (S.Ad h X) :=
-  NormedLieAlgebra.ext (by simp [map_mul, mul_apply_eq_comp])
 
 /-- Each `S.Ad g` preserves the Lie bracket. -/
 @[simp] theorem Ad_lie (g : S.group) (X Y : S.NormedLieAlgebra) :

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Combinatorics.Graph.Serre.Cycle.Basis
 public import TauCeti.Combinatorics.SimpleGraph.Dart.Matrix
@@ -41,6 +41,8 @@ this is `Matrix.mem_range_mulVecLin_transpose_iff` applied to `B`.
 ## Main results
 
 * `SimpleGraph.orientedIncMatrix_mul_transpose`: `B Bᵀ = L`.
+* `SimpleGraph.lapMatrix_eq_sum_edgeLapMatrix`: the ordinary Laplacian over an additive
+  commutative group with one is the sum of its edge contributions.
 * `SimpleGraph.transpose_orientedIncMatrix_mulVec_apply`: `(Bᵀ f) d = f d.fst - f d.snd`.
 * `Set.transpose_orientedIncMatrix_mulVec_indicator_apply_eq_ite`: the entries of the cut
   vector `Bᵀ 𝟙_S` are given by membership of the two ends of each chosen dart in `S`.
@@ -203,6 +205,34 @@ theorem orientedIncMatrix_mul_transpose [Fintype V] [DecidableRel G.Adj] [Fintyp
   split_ifs <;> simp
 
 end NonAssocRing
+
+/-- Over an additive commutative group with one, the Laplacian `G.lapMatrix R` is the sum of
+`e.edgeLapMatrix R` over `e ∈ G.edgeFinset`. -/
+theorem lapMatrix_eq_sum_edgeLapMatrix [Fintype V] [DecidableRel G.Adj]
+    (R : Type*) [AddCommGroupWithOne R] :
+    G.lapMatrix R = ∑ e ∈ G.edgeFinset, e.edgeLapMatrix R := by
+  classical
+  have h : G.lapMatrix ℤ = ∑ e ∈ G.edgeFinset, e.edgeLapMatrix ℤ := by
+    let : LinearOrder V := (Fintype.equivFin V).linearOrder
+    let O := TauCeti.DoubledQuiver.Orientation.ofLinearOrder (G := G)
+    let : Fintype O.carrier := Fintype.ofFinite _
+    rw [← G.orientedIncMatrix_mul_transpose (O := O), ← O.sum_edge]
+    ext i j
+    simp only [Matrix.mul_apply, transpose_apply, Matrix.sum_apply]
+    refine sum_congr rfl fun d _ ↦ ?_
+    simp only [orientedIncMatrix_apply, Dart.edge, Sym2.edgeLapMatrix_mk, vecMulVec_apply,
+      Pi.sub_apply, Pi.single_apply, eq_comm]
+  ext i j
+  calc
+    G.lapMatrix R i j = (G.lapMatrix ℤ i j : R) := by
+      simp only [lapMatrix, Matrix.sub_apply, degMatrix, diagonal_apply, adjMatrix_apply,
+        Int.cast_sub]
+      split_ifs <;> simp
+    _ = _ := by
+      simp only [h, Matrix.sum_apply, Int.cast_sum]
+      refine sum_congr rfl fun e _ ↦ ?_
+      by_cases he : ¬ e.IsDiag ∧ i ∈ e ∧ j ∈ e <;> by_cases hij : i = j <;>
+        simp [he, hij]
 
 /-- **The bridge to the incidence boundary of Serre graphs.** The incidence boundary of the Serre
 graph of `G` on the chosen darts of `O` is `-B`: it sends a dart `d` to `e_{d.snd} - e_{d.fst}`. -/

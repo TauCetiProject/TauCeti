@@ -97,6 +97,19 @@ theorem minusSimplex_map {X Y : AugmentedSimplexCategoryᵒᵖ} (α : X ⟶ Y) :
   erw [eqToHom_refl, eqToHom_refl]
   exact ((Category.id_comp _).trans (Category.comp_id _)).symm
 
+/-- Cell reversal intertwines `minusSimplex` with the opposite of `plusSimplex`. -/
+theorem minusSimplex_comp_dualHom :
+    minusSimplex ⋙ dualHom minus minus = plusSimplex.op := by
+  have hcopy : minusSimplex = plusSimplex.op ⋙ (dualHom plus plus).leftOp := by
+    symm
+    exact Functor.ext_of_iso minusSimplexCopyIso
+      (fun X ↦ (minusSimplex_obj X).symm) (by simp)
+  rw [hcopy]
+  -- `swap plus = minus` and `swap minus = plus` hold definitionally across the
+  -- `dualHom`/`dualHomInverse` endpoints.
+  erw [Functor.assoc, ← dualHomInverse_minus_minus,
+    dualHomInverse_comp_dualHom, Functor.comp_id]
+
 /-- The empty opposite ordinal realizes to the empty negative endopath. -/
 @[simp]
 theorem minusSimplex_obj_star : minusSimplex.obj (op .star) = 𝟙 minus := by
@@ -108,11 +121,9 @@ theorem minusSimplex_obj_star : minusSimplex.obj (op .star) = 𝟙 minus := by
 theorem minusSimplex_obj_ofCard (n : ℕ) :
     minusSimplex.obj (op (TauCeti.AugmentedSimplexCategory.ofCard n)) =
       (g ≫ f).loopPow n := by
-  rw [minusSimplex_obj, plusSimplex_obj_ofCard]
-  apply WalkingAdjunctionQuiver.length_injective
-  refine (Prefunctor.length_mapPath swapQuiver _).trans ?_
-  -- Normalize the free-path object wrappers in the two loop-power lengths.
-  erw [Quiver.Path.length_loopPow, Quiver.Path.length_loopPow]
+  rw [minusSimplex_obj, plusSimplex_obj_ofCard, swapPath_loopPow, swapPath_comp,
+    swapPath_f, swapPath_g]
+  -- swap_plus identifies the exchanged endpoint with minus.
   rfl
 
 /-- The nonempty ordinal `[n]` realizes to `n+1` negative pairs. -/
@@ -127,7 +138,7 @@ theorem minusSimplex_obj_of (n : ℕ) :
 theorem length_minusSimplex_obj (X : AugmentedSimplexCategoryᵒᵖ) :
     (minusSimplex.obj X).length = 2 * X.unop.card := by
   rw [minusSimplex_obj]
-  exact (Prefunctor.length_mapPath swapQuiver _).trans (length_plusSimplex_obj X.unop)
+  exact (length_swapPath _).trans (length_plusSimplex_obj X.unop)
 
 /-- Every negative endopath is the realization of a unique opposite augmented ordinal. -/
 theorem minusSimplex_obj_bijective : Function.Bijective minusSimplex.obj := by

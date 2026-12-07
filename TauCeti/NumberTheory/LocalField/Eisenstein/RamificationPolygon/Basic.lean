@@ -179,11 +179,9 @@ theorem normalizedRealAddVal_valuation_coeff_pow_padicValNat_ramificationPolynom
     (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤) :
     (valuation L).normalizedRealAddVal ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).coeff
       ((ringChar 𝓀[K]) ^ padicValNat (ringChar 𝓀[K]) φ.natDegree)) = 0 := by
-  obtain ⟨-, -, -, -, -, he⟩ :=
-    irreducible_and_normalizedRealAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
+  have hnpos := natDegree_pos_of_eisenstein_adjoin_eq_top hφ hroot hgen
   set p := ringChar 𝓀[K]; set n := φ.natDegree; set w := padicValNat p n
   have hp : p.Prime := CharP.char_is_prime 𝓀[K] p
-  have hnpos : 0 < n := he ▸ ramificationIndex_pos (K := K) (L := L)
   have hfac : n.factorization p = w := (Nat.factorization_def n hp).trans Nat.padicValNat_def.symm
   refine le_antisymm ((WithTop.add_le_add_iff_right (WithTop.natCast_ne_top n)).mp ?_)
     (normalizedRealAddVal_valuation_coeff_ramificationPolynomial_nonneg hφ hroot hgen (p ^ w))
@@ -240,7 +238,7 @@ theorem isFiniteFace_zero_newtonPolygon_ramificationPolynomial {φ : 𝒪[K][X]}
       ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
         (valuation L).normalizedRealAddVal) 0
       ((ringChar 𝓀[K]) ^ padicValNat (ringChar 𝓀[K]) φ.natDegree) φ.natDegree := by
-  obtain ⟨-, -, -, hα0, -, he⟩ :=
+  obtain ⟨-, -, -, hα0, -, -⟩ :=
     irreducible_and_normalizedRealAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
   have hdeg : (φ.map (algebraMap 𝒪[K] K)).natDegree = φ.natDegree :=
     natDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective 𝒪[K] K) φ
@@ -253,8 +251,8 @@ theorem isFiniteFace_zero_newtonPolygon_ramificationPolynomial {φ : 𝒪[K][X]}
     isSupportingLine_iff_forall.mpr fun m ↦ by
       simpa using normalizedRealAddVal_valuation_coeff_ramificationPolynomial_nonneg hφ hroot hgen m
   have hcN := henv.isSupportingLine_iff.mpr hca
-  refine isFiniteFace_iff.mpr ⟨hfac ▸ Nat.le_of_dvd (he ▸ ramificationIndex_pos (K := K) (L := L))
-    (Nat.ordProj_dvd n p), 0, hcN,
+  refine isFiniteFace_iff.mpr ⟨hfac ▸ Nat.le_of_dvd
+    (natDegree_pos_of_eisenstein_adjoin_eq_top hφ hroot hgen) (Nat.ordProj_dvd n p), 0, hcN,
     Set.Subset.antisymm (fun m hm ↦ ⟨le_of_not_gt fun hlt ↦ ?_, le_of_not_gt fun hgt ↦ ?_⟩) ?_⟩
   · obtain ⟨k, hkm, hk⟩ := henv.exists_le_mem_supportingFace hca hm
     have hk0 : (valuation L).normalizedRealAddVal (ρ.coeff k) = 0 := by
@@ -374,6 +372,22 @@ theorem newtonPolygon_ramificationPolynomial_one {φ : 𝒪[K][X]}
   rw [← htr, newtonPolygon_natTrailingDegree, trailingCoeff, htr,
     normalizedRealAddVal_valuation_coeff_one_ramificationPolynomial hφ hroot hgen]
 
+/-- The finite unit edges of the ramification polygon of a separable Eisenstein generator are the
+abscissae `1, …, φ.natDegree - 1`. -/
+theorem finiteEdges_newtonPolygon_ramificationPolynomial {φ : 𝒪[K][X]}
+    (hφ : φ.IsEisensteinAt 𝓂[K]) {α : L}
+    (hroot : ((φ.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot α) (hgen : K⟮α⟯ = ⊤) :
+    finiteEdges ((ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α).newtonPolygon
+      (valuation L).normalizedRealAddVal) = Set.Ico 1 φ.natDegree := by
+  obtain ⟨-, -, -, hα0, -, -⟩ :=
+    irreducible_and_normalizedRealAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
+  rw [finiteEdges_newtonPolygon _ _ fun _ hx ↦ (valuation L).normalizedRealAddVal.top_iff.mp hx,
+    natTrailingDegree_ramificationPolynomial hroot
+      (separable_ramificationPolynomial_of_eisenstein hφ hroot
+        (Algebra.IsSeparable.isSeparable K α)),
+    natDegree_ramificationPolynomial _ hα0,
+    natDegree_map_eq_of_injective (FaithfulSMul.algebraMap_injective 𝒪[K] K)]
+
 /-- In a separable Eisenstein extension, the unit slopes of the ramification polygon are constant
 on every `p`-power interval `[p ^ k, p ^ (k + 1))` inside `[1, φ.natDegree)`. -/
 theorem unitSlope_newtonPolygon_ramificationPolynomial_eq_on_Ico_pow {φ : 𝒪[K][X]}
@@ -391,19 +405,12 @@ theorem unitSlope_newtonPolygon_ramificationPolynomial_eq_on_Ico_pow {φ : 𝒪[
   obtain ⟨-, -, -, hα0, -, -⟩ :=
     irreducible_and_normalizedRealAddVal_valuation_of_eisenstein_adjoin_eq_top hφ hroot hgen
   have hinj : Function.Injective (algebraMap 𝒪[K] K) := FaithfulSMul.algebraMap_injective 𝒪[K] K
-  have hdeg : (φ.map (algebraMap 𝒪[K] K)).natDegree = φ.natDegree :=
-    natDegree_map_eq_of_injective hinj φ
   set p := ringChar 𝓀[K]; set ρ := ramificationPolynomial (φ.map (algebraMap 𝒪[K] K)) α
   set N := ρ.newtonPolygon (valuation L).normalizedRealAddVal
   have hp : p.Prime := CharP.char_is_prime 𝓀[K] p
-  have hedge : i ∈ finiteEdges N := by
-    rw [ρ.finiteEdges_newtonPolygon (valuation L).normalizedRealAddVal
-          (fun _ hx ↦ (valuation L).normalizedRealAddVal.top_iff.mp hx),
-      natTrailingDegree_ramificationPolynomial hroot
-        (separable_ramificationPolynomial_of_eisenstein hφ hroot
-          (Algebra.IsSeparable.isSeparable K α)),
-      natDegree_ramificationPolynomial _ hα0, hdeg]
-    exact ⟨(Nat.one_le_pow k p hp.pos).trans hi.1, hin⟩
+  have hedge : i ∈ finiteEdges N :=
+    finiteEdges_newtonPolygon_ramificationPolynomial hφ hroot hgen ▸
+      ⟨(Nat.one_le_pow k p hp.pos).trans hi.1, hin⟩
   have hρne : ρ ≠ 0 := (ramificationPolynomial_eq_zero_iff hα0).not.mpr fun h0 ↦
     leadingCoeff_ne_zero.mp hφ.isUnit_leadingCoeff.ne_zero
       (Polynomial.map_injective (algebraMap 𝒪[K] K) hinj (by simp [h0]))
@@ -637,7 +644,7 @@ theorem newtonPolygon_ramificationPolynomial_eq {φ φ' : 𝒪[K][X]}
   obtain ⟨-, -, -, hα0', -, he'⟩ :=
     irreducible_and_normalizedRealAddVal_valuation_of_eisenstein_adjoin_eq_top hφ' hroot' hgen'
   have hdeg : φ.natDegree = φ'.natDegree := he.symm.trans he'
-  have hn1 : 1 ≤ φ.natDegree := he ▸ ramificationIndex_pos (K := K) (L := L)
+  have hn1 : 1 ≤ φ.natDegree := natDegree_pos_of_eisenstein_adjoin_eq_top hφ hroot hgen
   have hdom {g : 𝒪[K][X]} (hgeis : g.IsEisensteinAt 𝓂[K]) {β : L} (hβ0 : β ≠ 0)
       (hβr : ((g.map (algebraMap 𝒪[K] K)).map (algebraMap K L)).IsRoot β)
       (hd : g.natDegree = φ.natDegree) (n : ℕ) :

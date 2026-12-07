@@ -31,6 +31,8 @@ is needed.
 * `Matrix.mul_circulant_single_apply`, `Matrix.circulant_single_mul_apply`: multiplying by
   `circulant (Pi.single k a)` on the right or on the left translates the column index by `k` or
   the row index by `-k`, and multiplies by `a`.
+* `Matrix.one_add_circulant_single_apply`: the entries of the identity plus
+  `circulant (Pi.single k 1)`.
 * `Matrix.exists_eq_circulant_iff`: a matrix is circulant exactly when its entries are invariant
   under the simultaneous right translation of both indices by the same element.
 * `Matrix.commute_circulant_single_iff_apply_add_add`: a matrix commutes with
@@ -74,6 +76,15 @@ theorem circulant_single_mul_apply (M : Matrix n m α) (k : n) (a : α) (i : n) 
   rw [mul_apply', hrow, single_dotProduct]
 
 end Apply
+
+/-- The entries of the identity plus `circulant (Pi.single k 1)`: the entry in row `i` and column
+`j` is the sum of the indicators of `i = j` and `i = j + k`. -/
+theorem one_add_circulant_single_apply [Zero α] [One α] [Add α] [AddCommGroup n] [DecidableEq n]
+    (k i j : n) :
+    (1 + circulant (Pi.single k 1) : Matrix n n α) i j =
+      (if i = j then 1 else 0) + if i = j + k then 1 else 0 := by
+  simp only [Matrix.add_apply, Matrix.one_apply, circulant_apply, Pi.single_apply,
+    sub_eq_iff_eq_add']
 
 /-- A matrix indexed by an additive group is circulant exactly when its entries are invariant
 under the simultaneous right translation of both indices by the same element. The vector is then

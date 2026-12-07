@@ -65,7 +65,10 @@ power of a realization of `P`.
   plane `Re z ≤ r₀`, `8 r₀ ≤ 1` and `4 r₀ ≤ min μ 1`, with the same uniform bounds
   (`exists_norm_quantizeSobolev_le_and_expansionRightParametrix_eq_add_of_laplaceType` in the
   namespace `TauCeti.ParameterSymbol`). It is the second identity for `P'`, since `P'` acts as `P`
-  on functions supported in the support of `ψ`.
+  on functions supported in the support of `ψ`. Without the bounds on Sobolev spaces it holds for
+  every complete normed space of values, such as `ℂ^ι` with its sup norm
+  (`exists_quantizeSchwartzValue_expansionRightParametrix_eq_add_of_laplaceType` in the namespace
+  `TauCeti.ParameterSymbol`).
 
 The first two are instances of the operator identities of a right parametrix with parameter
 (`TauCeti.ParameterSymbol.smul_quantizeSchwartzValue_eq_add_of_sum_sharpTerm_eq` and
@@ -172,6 +175,68 @@ theorem exists_quantizeSchwartzValue_expansionRightParametrix_cutoffExpansion_eq
   rw [← quantizeSchwartzValue_toSymbol_ofDifferentialSymbol_sub_spectralParameter s v b hb hk hz]
   exact hT z hz u f w hf hw x
 
+include hb hk in
+/-- **Seeley's local resolvent parametrix of an operator of Laplace type on an open set, on
+Schwartz functions.** Let `P = ∑ i ∈ s, bᵢ(x) ∂^{vᵢ}` be a differential operator of order at most
+`2` with smooth coefficients which is of Laplace type on an open set `U` only: at every `x ∈ U` its
+principal symbol is `q(x, ξ) • id` with `q(x, ξ) ≥ μ ‖ξ‖²`, `μ > 0`. Let `φ`, `ψ` be compactly
+supported smooth functions with `ψ` supported in `U` and equal to `1` near the support of `φ`.
+Then there is an operator `P' = ∑ i ∈ s', b'ᵢ(x) ∂^{v'ᵢ}` of Laplace type at every position, with
+principal symbol `q'(x, ξ) • id`, `q'(x, ξ) ≥ min μ 1 ‖ξ‖²`, and with the symbol of `P` near the
+support of `ψ`, such that on every open set `Λ` of spectral parameters in a half plane `Re z ≤ r₀`
+with `8 r₀ ≤ 1` and `4 r₀ ≤ min μ 1` the leading term of the cut-off expansion of `P' - z` is
+elliptic with parameter, and for every `N ≥ 1` there are symbols `T(z)` of order `-N`, vanishing
+outside the support of `ψ`, with seminorms bounded uniformly in `z ∈ Λ`, such that for every
+Schwartz function `u`, with `f = φ · u` and `w = ψ · Op(Bₙ(z)) f` for the sum `Bₙ` of the first `N`
+terms of Seeley's parametrix of `P' - z`,
+
+`(P - z) w = f + Op(T(z)) u`.
+
+This is `exists_norm_quantizeSobolev_le_and_expansionRightParametrix_eq_add_of_laplaceType` (in the
+namespace `TauCeti.ParameterSymbol`) without its bounds on Sobolev spaces, for every complete
+normed space `V`, such as `ℂ^ι`, the frame coefficients of the sections in the reading of an
+operator between bundles in a frame. -/
+theorem exists_quantizeSchwartzValue_expansionRightParametrix_eq_add_of_laplaceType
+    {U : Set (CoordinateSpace n)} (hU : IsOpen U) {μ : ℝ} (hμ : 0 < μ)
+    (hprin : ∀ x ∈ U, ∀ ξ, ∃ q : ℝ, μ * ‖ξ‖ ^ 2 ≤ q ∧
+      differentialSymbol {i ∈ s | k i = 2} v b (x, ξ) = (q : ℂ) • ContinuousLinearMap.id ℂ V)
+    {φ ψ : CoordinateSpace n → ℝ} (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ)
+    (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (hψU : tsupport ψ ⊆ U)
+    (hφψ : ∀ᶠ x in 𝓝ˢ (tsupport φ), ψ x = 1) :
+    ∃ (k' : ι ⊕ Fin n → ℕ) (s' : Finset (ι ⊕ Fin n)) (v' : ∀ i, Fin (k' i) → CoordinateSpace n)
+      (b' : ι ⊕ Fin n → CoordinateSpace n → V →L[ℂ] V) (hb' : ∀ i ∈ s', ContDiff ℝ ∞ (b' i))
+      (hk' : ∀ i ∈ s', k' i ≤ 2) (q : CoordinateSpace n × CoordinateSpace n → ℝ),
+      (∀ x ξ, min μ 1 * ‖ξ‖ ^ 2 ≤ q (x, ξ)) ∧
+      (∀ x ξ, differentialSymbol {i ∈ s' | k' i = 2} v' b' (x, ξ) =
+        (q (x, ξ) : ℂ) • ContinuousLinearMap.id ℂ V) ∧
+      (∀ᶠ x in 𝓝ˢ (tsupport ψ), ∀ ξ,
+        differentialSymbol s' v' b' (x, ξ) = differentialSymbol s v b (x, ξ)) ∧
+      ∀ {r₀ : ℝ}, 8 * r₀ ≤ 1 → 4 * r₀ ≤ min μ 1 → ∀ Λ : Opens ℂ, (∀ z ∈ Λ, z.re ≤ r₀) →
+        ∃ he : (cutoffExpansion (Λ := Λ) s' v' b' hb' hk' 0).IsElliptic, ∀ {N : ℕ}, N ≠ 0 →
+          ∃ T : ℂ → Symbol n V V (-N),
+          (∀ z ∈ Λ, ∀ x ∉ tsupport ψ, ∀ ξ, (T z).coefficient (x, ξ) = 0) ∧
+          (∀ K α β, BddAbove (Set.range fun z : Λ => Symbol.seminorm K α β (T z))) ∧
+          ∀ z ∈ Λ, ∀ u f w : 𝓢(CoordinateSpace n, V), (∀ x, f x = φ x • u x) →
+            ⇑w = quantizeSchwartzValue (((ofSpatial (fun x => ψ x • ContinuousLinearMap.id ℂ V)
+              (hψ.smul contDiff_const)).comp (expansionRightParametrix
+                (cutoffExpansion s' v' b' hb' hk') he N)).toSymbol
+                  z).coefficient f →
+            ∀ x, ∑ i ∈ s, b i x (∂^{v i} w x) - z • w x =
+              f x + quantizeSchwartzValue (T z).coefficient u x := by
+  obtain ⟨k', s', v', b', q, -, hb', hk', hq, hpq, -, heq, hop⟩ :=
+    exists_differentialSymbol_eq_smul_of_laplaceType s v b hb hk hU hψc.isCompact hψU hprin
+  refine ⟨k', s', v', b', hb', hk', q, hq, hpq, heq, fun h₁ h₂ Λ hΛ => ?_⟩
+  have he := isElliptic_cutoffExpansion_zero (Λ := Λ) _ v' b' hb' hk' (lt_min hμ one_pos) hq hpq
+    h₁ h₂ hΛ
+  refine ⟨he, fun {N} hN => ?_⟩
+  obtain ⟨T, hTψ, hTb, hT⟩ :=
+    exists_quantizeSchwartzValue_expansionRightParametrix_cutoffExpansion_eq_add _ v' b' hb' hk'
+      he hN hφ hφc hψ hψc hφψ
+  refine ⟨T, hTψ, hTb, fun z hz u f w hf hw x => ?_⟩
+  -- `w` is supported in the support of `ψ`, where `P'` acts as `P`.
+  rw [← hop w (tsupport_subset_of_eq_quantizeSchwartzValue_ofSpatial_comp hψ _ z hw) x]
+  exact hT z hz u f w hf hw x
+
 end Schwartz
 
 section Sobolev
@@ -218,20 +283,23 @@ include hb hk in
 coefficients which is of Laplace type on an open set `U` only: at every `x ∈ U` its principal
 symbol is `q(x, ξ) • id` with `q(x, ξ) ≥ μ ‖ξ‖²`, `μ > 0`, as for the reading of an operator of
 Laplace type on a manifold in a chart. Let `φ`, `ψ` be compactly supported smooth functions with
-`ψ` supported in `U` and equal to `1` near the support of `φ`, and `N ≥ 1`. Then there is an
+`ψ` supported in `U` and equal to `1` near the support of `φ`. Then there is an
 operator `P' = ∑ i ∈ s', b'ᵢ(x) ∂^{v'ᵢ}` of Laplace type at every position, with
 principal symbol `q'(x, ξ) • id`, `q'(x, ξ) ≥ min μ 1 ‖ξ‖²`, and with the symbol of `P` near the
 support of `ψ` (`TauCeti.ParameterSymbol.exists_differentialSymbol_eq_smul_of_laplaceType`), such
 that Seeley's parametrix of `P' - z` inverts `P - z` near the support of `ψ`. On every open set
 `Λ` of spectral parameters in a half plane `Re z ≤ r₀` with `8 r₀ ≤ 1` and `4 r₀ ≤ min μ 1`, which
 for `r₀ > 0` contains a neighbourhood of the closed negative real axis, `0` included, the leading
-term of the cut-off expansion of `P' - z` is elliptic with parameter, and there are symbols `T(z)`
-of order `-N`, vanishing outside the support of `ψ`, with seminorms and operator norms
-`H^r → H^{r + N}` bounded uniformly in `z ∈ Λ`, such that for every Schwartz function `u`, with
-`f = φ · u` and `w = ψ · Op(Bₙ(z)) f` for the sum `Bₙ` of the first `N` terms of Seeley's
-parametrix of `P' - z`,
+term of the cut-off expansion of `P' - z` is elliptic with parameter, and for every `N ≥ 1`
+there are symbols `T(z)` of order `-N`, vanishing outside the support of `ψ`, with seminorms and
+operator norms `H^r → H^{r + N}` bounded uniformly in `z ∈ Λ`, such that for every Schwartz
+function `u`, with `f = φ · u` and `w = ψ · Op(Bₙ(z)) f` for the sum `Bₙ` of the first `N` terms of
+Seeley's parametrix of `P' - z`,
 
 `(P - z) w = f + Op(T(z)) u`.
+
+The operator `P'` does not depend on `N`, so the same local Seeley parametrix serves every number
+of terms.
 
 Unlike the local right parametrix of the symbol of `P - z` itself
 (`exists_norm_quantizeSobolev_le_and_rightParametrix_eq_add_of_laplaceType` in the namespace
@@ -243,7 +311,7 @@ theorem exists_norm_quantizeSobolev_le_and_expansionRightParametrix_eq_add_of_la
       differentialSymbol {i ∈ s | k i = 2} v b (x, ξ) = (q : ℂ) • ContinuousLinearMap.id ℂ V)
     {φ ψ : CoordinateSpace n → ℝ} (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ)
     (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (hψU : tsupport ψ ⊆ U)
-    (hφψ : ∀ᶠ x in 𝓝ˢ (tsupport φ), ψ x = 1) {N : ℕ} (hN : N ≠ 0) :
+    (hφψ : ∀ᶠ x in 𝓝ˢ (tsupport φ), ψ x = 1) :
     ∃ (k' : ι ⊕ Fin n → ℕ) (s' : Finset (ι ⊕ Fin n)) (v' : ∀ i, Fin (k' i) → CoordinateSpace n)
       (b' : ι ⊕ Fin n → CoordinateSpace n → V →L[ℂ] V) (hb' : ∀ i ∈ s', ContDiff ℝ ∞ (b' i))
       (hk' : ∀ i ∈ s', k' i ≤ 2) (q : CoordinateSpace n × CoordinateSpace n → ℝ),
@@ -253,8 +321,8 @@ theorem exists_norm_quantizeSobolev_le_and_expansionRightParametrix_eq_add_of_la
       (∀ᶠ x in 𝓝ˢ (tsupport ψ), ∀ ξ,
         differentialSymbol s' v' b' (x, ξ) = differentialSymbol s v b (x, ξ)) ∧
       ∀ {r₀ : ℝ}, 8 * r₀ ≤ 1 → 4 * r₀ ≤ min μ 1 → ∀ Λ : Opens ℂ, (∀ z ∈ Λ, z.re ≤ r₀) →
-        ∃ (he : (cutoffExpansion (Λ := Λ) s' v' b' hb' hk' 0).IsElliptic)
-          (T : ℂ → Symbol n V V (-N)),
+        ∃ he : (cutoffExpansion (Λ := Λ) s' v' b' hb' hk' 0).IsElliptic, ∀ {N : ℕ}, N ≠ 0 →
+          ∃ T : ℂ → Symbol n V V (-N),
           (∀ z ∈ Λ, ∀ x ∉ tsupport ψ, ∀ ξ, (T z).coefficient (x, ξ) = 0) ∧
           (∀ K α β, BddAbove (Set.range fun z : Λ => Symbol.seminorm K α β (T z))) ∧
           (∀ r : ℝ, ∃ C, ∀ z ∈ Λ, ∀ hT : (T z).HasCompactSpatialSupport,
@@ -271,10 +339,11 @@ theorem exists_norm_quantizeSobolev_le_and_expansionRightParametrix_eq_add_of_la
   refine ⟨k', s', v', b', hb', hk', q, hq, hpq, heq, fun h₁ h₂ Λ hΛ => ?_⟩
   have he := isElliptic_cutoffExpansion_zero (Λ := Λ) _ v' b' hb' hk' (lt_min hμ one_pos) hq hpq
     h₁ h₂ hΛ
+  refine ⟨he, fun {N} hN => ?_⟩
   obtain ⟨T, hTψ, hTb, hTs, hT⟩ :=
     exists_norm_quantizeSobolev_le_and_expansionRightParametrix_cutoffExpansion_eq_add _ v' b'
       hb' hk' he hN hφ hφc hψ hψc hφψ
-  refine ⟨he, T, hTψ, hTb, hTs, fun z hz u f w hf hw x => ?_⟩
+  refine ⟨T, hTψ, hTb, hTs, fun z hz u f w hf hw x => ?_⟩
   -- `w` is supported in the support of `ψ`, where `P'` acts as `P`.
   rw [← hop w (tsupport_subset_of_eq_quantizeSchwartzValue_ofSpatial_comp hψ _ z hw) x]
   exact hT z hz u f w hf hw x

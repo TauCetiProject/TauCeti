@@ -17,8 +17,10 @@ For a type `α`, the **elementary Nielsen automorphisms** of the free group `F(�
 permutations of the basis (`TauCeti.FreeGroup.permAut`), the inversion of a single basis element
 (`TauCeti.FreeGroup.invertAut`) and the transvections `x_a ↦ x_a x_b` fixing the other basis
 elements (`TauCeti.FreeGroup.nielsenMul a b _ 1`). They generate the subgroup
-`TauCeti.FreeGroup.elementaryNielsenSubgroup α` of `MulAut (FreeGroup α)`. Nielsen's theorem,
-which is not proved here, says that for a finite basis this is the whole automorphism group.
+`TauCeti.FreeGroup.elementaryNielsenSubgroup α` of `MulAut (FreeGroup α)`. Nielsen's theorem
+(`TauCeti.FreeGroup.elementaryNielsenSubgroup_eq_top`, in
+`TauCeti.GroupTheory.FreeGroup.Nielsen.Theorem`) says that for a finite basis this is the whole
+automorphism group.
 
 For the ordered basis `x₀, …, x_{N-1}` with `N ≥ 2`, four of these automorphisms already generate
 the elementary Nielsen subgroup: the cyclic shift `xᵢ ↦ xᵢ₊₁` (indices mod `N`), the transposition
@@ -98,8 +100,8 @@ variable {n : ℕ}
 
 /-- Four generators of the elementary Nielsen subgroup of `Aut(F_{n+2})`: the cyclic shift
 `xᵢ ↦ xᵢ₊₁`, the transposition of `x₀` and `x₁`, the inversion of `x₀` and the transvection
-`x₀ ↦ x₀ x₁` (`closure_nielsenGenerators_eq`). By Nielsen's theorem, which is not proved here,
-they generate all of `Aut(F_{n+2})`. -/
+`x₀ ↦ x₀ x₁` (`closure_nielsenGenerators_eq`). By Nielsen's theorem they generate all of
+`Aut(F_{n+2})` (`closure_nielsenGenerators_eq_top`). -/
 noncomputable def nielsenGenerators (n : ℕ) : Set (MulAut (FreeGroup (Fin (n + 2)))) :=
   {permAut (finRotate (n + 2)), permAut (Equiv.swap 0 1), invertAut 0,
     nielsenMul 0 1 zero_ne_one 1}

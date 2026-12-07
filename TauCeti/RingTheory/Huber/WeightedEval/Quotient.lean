@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Huber.WeightedEval.UniversalProperty
 public import TauCeti.Topology.Algebra.Ring.Ideal
+import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Polynomial
 
 /-!
 # The map induced on a quotient of `A⟨X⟩_T`

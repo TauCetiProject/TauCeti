@@ -86,6 +86,13 @@ based cap (`TauCeti.Floer.IsSmoothBasedCap`), through the area of raw caps
   Likewise, gluing cap classes to a smooth pair of pants gives the sum of their actions minus the
   integral of `σ` over the pair of pants, up to the change of the Hamiltonian terms
   (`TauCeti.Floer.SphericalCapClass.action_pantsGlue`).
+* **Reflection.** For the reflected Hamiltonian `Ham' t = -Ham (1 - t)`, which is
+  `H∨_t = -H_{-t}` for a Hamiltonian of period one, the action of the reflected cap of the
+  reversed loop is minus the action of the cap, `A(H∨, reflected cap) = -A(H, cap)`
+  (`TauCeti.Floer.RawCap.action_reflect`, `TauCeti.Floer.SphericalCapClass.action_reflect`):
+  reflection negates the area and the Hamiltonian term. The action does not change when a cap
+  class is read as a cap class of a loop with the same values based at an equal point
+  (`TauCeti.Floer.SphericalCapClass.action_congrLoop`), as for the loop of the reflected orbit.
 
 The sign in the recapping law comes from the orientation of the torsor of raw caps:
 `a +ᵥ D` glues `a` with the orientation of the cap, from `γ` to its centre, while the capped action
@@ -129,6 +136,8 @@ since the integral over spheres factors through their Hurewicz classes in `H₂(
   determined by its action and the Chern number of the class by which it differs from another.
 * `TauCeti.Floer.SphericalCapClass.action_glue`,
   `TauCeti.Floer.SphericalCapClass.action_pantsGlue`: the gluing laws of the action of cap classes.
+* `TauCeti.Floer.RawCap.action_reflect`, `TauCeti.Floer.SphericalCapClass.action_reflect`: the
+  action of the reflected cap for the reflected Hamiltonian is minus the action.
 
 ## References
 
@@ -367,6 +376,22 @@ theorem action_add_const (σ : RoughForm I M ℝ 2) {Ham : ℝ → M → ℝ} {f
   rw [action_def, action_def, intervalIntegral.integral_add hHam hf]
   ring
 
+/-- **The action of the reflected cap.** Let `Ham'` be the reflected Hamiltonian,
+`Ham' t = -Ham (1 - t)`, which is `H∨_t = -H_{-t}` for a Hamiltonian `H` of period one in time.
+Then the action for `Ham'` of the reflected raw cap `RawCap.reflect D` of the reversed loop
+`γ.symm` is minus the action for `Ham` of `D`: both the area term
+(`TauCeti.Floer.RawCap.area_reflect`) and the Hamiltonian term change sign. -/
+theorem action_reflect (hσ : IsSmoothForm I 1 σ) (hdσ : mextDeriv σ = 0) {Ham Ham' : ℝ → M → ℝ}
+    (hHam : ∀ t y, Ham' t y = -Ham (1 - t) y) (h : ∃ u, IsSmoothBasedCap I γ u)
+    (h' : ∃ u, IsSmoothBasedCap I γ.symm u) (D : RawCap γ) :
+    action σ Ham' h' (reflect D) = -action σ Ham h D := by
+  have hint : ∫ t in 0..1, Ham' t (γ.symm.extend t) = -∫ t in 0..1, Ham t (γ.extend t) := by
+    simp_rw [hHam, Path.extend_symm_apply, intervalIntegral.integral_neg]
+    rw [intervalIntegral.integral_comp_sub_left (fun t ↦ Ham t (γ.extend t)) 1, sub_self,
+      sub_zero]
+  rw [action_def, action_def, RawCap.area_reflect hσ hdσ h h', hint]
+  ring
+
 end RawCap
 
 end Raw
@@ -458,6 +483,26 @@ theorem action_pantsGlue {γ₀ γ₁ γ₂ : Ω M x} {w : ℝ × ℝ → M}
   rw [action_eq_neg_area_add, action_eq_neg_area_add, action_eq_neg_area_add,
     area_pantsGlue hω hw h₀ h₁ h₂]
   ring
+
+/-- **The action of the reflected cap class.** For the reflected Hamiltonian
+`Ham' t = -Ham (1 - t)`, the action of the reflected cap class of the reversed loop `γ.symm` is
+minus the action of the cap class. -/
+theorem action_reflect {Ham' : ℝ → M → ℝ} (hHam : ∀ t y, Ham' t y = -Ham (1 - t) y)
+    (h' : ∃ u, IsSmoothBasedCap I γ.symm u) (q : SphericalCapClass ω c γ) :
+    action hσ hdσ hω Ham' h' (reflect q) = -action hσ hdσ hω Ham h q := by
+  induction q using induction_on with
+  | h D => rw [reflect_mk, action_mk, action_mk, RawCap.action_reflect hσ hdσ hHam h h']
+
+/-- **The action of cap classes of equal loops.** The identification
+`TauCeti.Floer.SphericalCapClass.congrLoop` of the cap classes of `γ` with those of a loop `γ'`
+with the same values, based at a propositionally equal point, preserves the capped action. -/
+theorem action_congrLoop {x' : M} (hx : x = x') {γ' : Ω M x'} (hγ : ∀ t, γ t = γ' t)
+    (hω' : ∀ a, ω (hurewiczIntHom M x' 1 a) = sphereIntegralHom x' hσ hdσ a)
+    (h' : ∃ u, IsSmoothBasedCap I γ' u) (q : SphericalCapClass ω c γ) :
+    action hσ hdσ hω' Ham h' (congrLoop hx hγ q) = action hσ hdσ hω Ham h q := by
+  subst hx
+  obtain rfl : γ = γ' := Path.ext (funext hγ)
+  rw [congrLoop_refl]
 
 variable [PathConnectedSpace M]
 

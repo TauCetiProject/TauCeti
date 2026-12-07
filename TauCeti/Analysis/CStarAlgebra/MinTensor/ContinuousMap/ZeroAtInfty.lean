@@ -32,7 +32,9 @@ star isomorphism `C₀(X, ℂ) ⊗min B ≃⋆ₐ[ℂ] C₀(X, B)`:
   sums `Σᵢ ρᵢ • bᵢ` with compactly supported `ρᵢ`, after cutting `g` off outside a compact set
   (`ZeroAtInftyContinuousMap.exists_compactlySupported_norm_sub_le`);
 * `TauCeti.MinTensorProduct.zeroAtInftyEquiv`: the star isomorphism, natural in `B`
-  (`TauCeti.MinTensorProduct.zeroAtInftyEquiv_comp_map_right`);
+  (`TauCeti.MinTensorProduct.zeroAtInftyEquiv_comp_map_right`) and in `X`, for precomposition with
+  cocompact maps (`zeroAtInftyEquiv_comp_map_compNonUnitalStarAlgHom`) and for extension by zero
+  along open embeddings (`zeroAtInftyEquiv_comp_map_extendZeroNonUnitalStarAlgHom`);
 * `TauCeti.MinTensorProduct.zeroAtInftyProdCoeffEquiv`: for a topological space `Y`, composing
   with uncurrying `ZeroAtInftyContinuousMap.uncurryStarAlgEquiv` gives
   `C₀(X) ⊗min C₀(Y, B) ≅ C₀(X × Y, B)`, `f ⊗ g ↦ ((x, y) ↦ f x • g y)`, with coefficients in `B`.
@@ -255,6 +257,31 @@ theorem zeroAtInftyEquiv_map_right {B' : Type w} [NonUnitalCStarAlgebra B'] (ψ 
     (u : MinTensorProduct C₀(X, ℂ) B) (x : X) :
     zeroAtInftyEquiv X B' (map (.id ℂ C₀(X, ℂ)) ψ u) x = ψ (zeroAtInftyEquiv X B u x) :=
   by simpa using DFunLike.congr_fun (DFunLike.congr_fun (zeroAtInftyEquiv_comp_map_right ψ) u) x
+
+/-- **Naturality in `X` for cocompact maps**: precomposition with a cocompact map `g : X → Y` on
+the left factor acts on `C₀(-, B)` by precomposition with `g`. -/
+theorem zeroAtInftyEquiv_comp_map_compNonUnitalStarAlgHom {Y : Type w} [TopologicalSpace Y]
+    [LocallyCompactSpace Y] [T2Space Y] (g : CocompactMap X Y) :
+    (zeroAtInftyEquiv X B).toNonUnitalStarAlgHom.comp
+        (map (ZeroAtInftyContinuousMap.compNonUnitalStarAlgHom ℂ ℂ g) (.id ℂ B)) =
+      (ZeroAtInftyContinuousMap.compNonUnitalStarAlgHom ℂ B g).comp
+        (zeroAtInftyEquiv Y B).toNonUnitalStarAlgHom :=
+  starAlgHom_ext fun f b ↦ by ext; simp
+
+/-- **Naturality in `X` for open embeddings**: extension by zero along an open embedding
+`e : U → X` on the left factor acts on `C₀(-, B)` by extension by zero along `e`. -/
+theorem zeroAtInftyEquiv_comp_map_extendZeroNonUnitalStarAlgHom {U : Type w} [TopologicalSpace U]
+    [LocallyCompactSpace U] [T2Space U] {e : U → X} (he : Topology.IsOpenEmbedding e) :
+    (zeroAtInftyEquiv X B).toNonUnitalStarAlgHom.comp
+        (map (ZeroAtInftyContinuousMap.extendZeroNonUnitalStarAlgHom ℂ ℂ he) (.id ℂ B)) =
+      (ZeroAtInftyContinuousMap.extendZeroNonUnitalStarAlgHom ℂ B he).comp
+        (zeroAtInftyEquiv U B).toNonUnitalStarAlgHom := by
+  refine starAlgHom_ext fun f b ↦ ?_
+  ext x
+  by_cases hx : x ∈ Set.range e
+  · obtain ⟨u, rfl⟩ := hx
+    simp
+  · simp [hx]
 
 end Equiv
 

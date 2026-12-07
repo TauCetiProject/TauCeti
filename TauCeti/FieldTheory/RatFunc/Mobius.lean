@@ -12,7 +12,7 @@ public import TauCeti.FieldTheory.RatFunc.Basic
 import TauCeti.Algebra.Polynomial.RingDivision
 -- Non-public: `Matrix.GeneralLinearGroup.mem_center_iff_entries` identifies the kernel of the
 -- action below with the centre of `GL₂(k)`, in the proofs only.
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CenterFinTwo
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.FinTwo
 -- Non-public: finiteness and order of `PGL₂` over a finite field, read through
 -- `TauCeti.RatFunc.pglEquivAlgEquiv` in the proofs only.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Card
@@ -633,6 +633,18 @@ theorem branchPointAut_swap_one_two_X : branchPointAut K (swap 1 2) X = X / (X -
 theorem branchPointAut_swap_zero_two_X : branchPointAut K (swap 0 2) X = X⁻¹ := by
   rw [branchPointAut_X, branchPointMatrix_swap_zero_two]
   simp [mobiusOf_def]
+
+/-- The substitution `t ↦ 1 / t` is its own inverse. -/
+@[simp]
+theorem branchPointAut_swap_zero_two_symm :
+    (branchPointAut K (swap 0 2)).symm = branchPointAut K (swap 0 2) := by
+  rw [← AlgEquiv.aut_inv, ← map_inv, swap_inv]
+
+/-- Applying the substitution `t ↦ 1 / t` twice gives back the original function. -/
+@[simp]
+theorem branchPointAut_swap_zero_two_apply_apply {f : RatFunc K} :
+    branchPointAut K (swap 0 2) (branchPointAut K (swap 0 2) f) = f := by
+  rw [← AlgEquiv.mul_apply, ← map_mul, swap_mul_self, map_one, AlgEquiv.one_apply]
 
 /-- The substitution reordering the branch points along `0 → 1 → ∞ → 0` is
 `t ↦ (t - 1) / t`. -/

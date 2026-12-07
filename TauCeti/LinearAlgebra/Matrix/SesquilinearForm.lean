@@ -15,7 +15,7 @@ import Mathlib.Tactic.Module
 import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.Algebra.Group.Pi.Lemmas
 import TauCeti.Algebra.Ring.Hom
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.Nondegenerate
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
 import TauCeti.LinearAlgebra.Span.Basic
@@ -36,6 +36,10 @@ in finite coordinate spaces.
 The API is in `RingHom`: use `σ.sesquilinearForm`, or `RingHom.sesquilinearForm σ`. Results that
 need an automorphism are in `RingEquiv`.
 
+For bases `b₁` and `b₂`, swapping the arguments of a sesquilinear map `B` transposes its Gram
+matrix `LinearMap.toMatrix₂ b₁ b₂ B` (`LinearMap.toMatrix₂_flip`), so a form on a single module
+and its flip have the same Gram determinant (`LinearMap.det_toMatrix₂_flip`).
+
 For a module with a finite basis `b`, Mathlib's `Matrix.toLinearMapₛₗ₂ σ b b 1` is the
 sesquilinear form, `σ`-semilinear in its first argument, for which `b` is orthonormal. In
 coordinates it is `∑ i, σ (x i) * y i` (`Matrix.toLinearMapₛₗ₂_one_apply`); likewise the form of a
@@ -49,7 +53,8 @@ an exterior algebra.
 
 More generally, for a ring endomorphism `σ` and a Gram matrix `Q`, write
 `B(x, y) = σ(x)ᵀ Q y` for the coordinate form `(σ ∘ x) ⬝ᵥ (Q *ᵥ y)`, the value of
-`Matrix.toLinearMapₛₗ₂' R σ (RingHom.id R) Q` (`Matrix.toLinearMapₛₗ₂'_apply'`). A nonzero value
+`Matrix.toLinearMapₛₗ₂' R σ (RingHom.id R) Q` (`Matrix.toLinearMapₛₗ₂'_apply'`); its Gram matrix
+in the standard basis is `Q` (`LinearMap.toMatrix₂_basisFun_toLinearMapₛₗ₂'`). A nonzero value
 `B(x, y) ≠ 0` (in particular `B(x, y) = 1` over a nontrivial semiring) forces `x ≠ 0` and `y ≠ 0`
 (`Matrix.left_ne_zero_of_comp_dotProduct_mulVec_ne_zero`,
 `Matrix.right_ne_zero_of_comp_dotProduct_mulVec_ne_zero`,
@@ -919,6 +924,15 @@ theorem toLinearMapₛₗ₂'_apply' (σ : R →+* R) (Q : Matrix n n R) (x y : 
     smul_eq_mul, Function.comp_apply]
   exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
 
+/-- **The Gram matrix of the sesquilinear form of a matrix**: in the standard bases of `n → R` and
+`m → R`, the matrix of `toLinearMapₛₗ₂' R σ₁ σ₂ M` is `M`. -/
+@[simp]
+theorem _root_.LinearMap.toMatrix₂_basisFun_toLinearMapₛₗ₂' {m N : Type*} [Fintype m]
+    [DecidableEq m] [AddCommMonoid N] [Module R N] (σ₁ σ₂ : R →+* R) (M : Matrix n m N) :
+    LinearMap.toMatrix₂ (Pi.basisFun R n) (Pi.basisFun R m) (toLinearMapₛₗ₂' R σ₁ σ₂ M) = M := by
+  ext i j
+  simp
+
 variable [StarRing R]
 
 /-- **The orthonormal-basis form is Hermitian**: for complex conjugation, or the star of any star
@@ -945,3 +959,31 @@ theorem toLinearMapₛₗ₂_one_self_eq_zero_iff [PartialOrder R] [StarOrderedR
   simpa using hx i (Finset.mem_univ i)
 
 end Matrix
+
+namespace LinearMap
+
+open Matrix
+
+section Flip
+
+variable {R M₁ M₂ N₂ n m : Type*} [CommSemiring R] [AddCommMonoid M₁] [Module R M₁]
+  [AddCommMonoid M₂] [Module R M₂] [AddCommMonoid N₂] [Module R N₂] {σ₁ σ₂ : R →+* R}
+  [Fintype n] [Fintype m] [DecidableEq n] [DecidableEq m]
+
+/-- **The Gram matrix of a flipped sesquilinear map is the transpose**: swapping the arguments
+of `B` transposes its matrix, `toMatrix₂ b₂ b₁ B.flip = (toMatrix₂ b₁ b₂ B)ᵀ`. -/
+@[simp]
+theorem toMatrix₂_flip (b₁ : Module.Basis n R M₁) (b₂ : Module.Basis m R M₂)
+    (B : M₁ →ₛₗ[σ₁] M₂ →ₛₗ[σ₂] N₂) : toMatrix₂ b₂ b₁ B.flip = (toMatrix₂ b₁ b₂ B)ᵀ := by
+  ext i j
+  simp
+
+end Flip
+
+/-- **A sesquilinear form and its flip have the same Gram determinant** in any basis. -/
+theorem det_toMatrix₂_flip {R M n : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
+    [Fintype n] [DecidableEq n] {σ₁ σ₂ : R →+* R} (b : Module.Basis n R M)
+    (B : M →ₛₗ[σ₁] M →ₛₗ[σ₂] R) : (toMatrix₂ b b B.flip).det = (toMatrix₂ b b B).det := by
+  rw [toMatrix₂_flip, det_transpose]
+
+end LinearMap

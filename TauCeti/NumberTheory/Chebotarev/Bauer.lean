@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Xiangmiao Yin. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Xiangmiao Yin
+Authors: The Tau Ceti contributors
 -/
 module
 
@@ -19,7 +19,9 @@ If the larger comparison field is Galois, complete splitting detects inclusion. 
 comparison field is Galois, it suffices to ask for one prime of residue degree one in the
 larger field. In both statements finitely many exceptions may be discarded.
 
-Both criteria adapt the formalization over `ℚ` in SmwYin/XYin. See the proofs of
+## Provenance
+
+Both criteria adapt Xiangmiao Yin’s formalization over `ℚ`. See the proofs of
 [complete splitting](https://github.com/SmwYin/XYin/blob/4a4dad60387ca9cda6ce6cf258a42a3438fc7d6e/XYin/PhD/Cox/Theorem11_1/Splitting.lean#L825-L836)
 and the [residue-degree-one criterion](https://github.com/SmwYin/XYin/blob/4a4dad60387ca9cda6ce6cf258a42a3438fc7d6e/XYin/PhD/Cox/Theorem11_1/Splitting.lean#L647-L655).
 -/

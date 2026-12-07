@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
 import Mathlib.Algebra.Module.LinearMap.Rat
 import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import TauCeti.Algebra.Module.Lattice
-import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
+import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 
 /-!
 # The trace pairing in signed archimedean frames
@@ -37,11 +37,39 @@ The trace normalization is the one used in `New.Space.exists_norm_sub_archCoords
 public section
 
 open Matrix Module NumberField
+open TauCeti.GlobalNumberFields
 open scoped RealInnerProductSpace
 
 namespace TauCeti.FramedHermitianSpace
 
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
+
+/-- At a single infinite place `w`, the complex embedding `w.embedding` of the Hermitian pairing is
+the complex Euclidean inner product of the local archimedean coordinates with the frame signs
+applied to the second argument. -/
+theorem embedding_gram_eq_inner_sign {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
+    (w : InfinitePlace E) (x y : ι → E) :
+    w.embedding (star x ⬝ᵥ V.gram *ᵥ y) =
+      inner ℂ (V.archCoordsAt w x) (PiLp.sign (𝕜 := ℂ) s (V.archCoordsAt w y)) := by
+  rw [← InfiniteAdeleRing.extensionEmbedding_algebraMap_apply w,
+    V.algebraMap_star_dotProduct_gram_mulVec, dotProduct, Finset.sum_apply, map_sum,
+    PiLp.inner_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Pi.star_apply, mulVec_diagonal, InfiniteAdeleRing.mul_apply, map_mul,
+    InfiniteAdeleRing.mul_apply, map_mul, Pi.intCast_apply, map_intCast]
+  simp only [InfiniteAdeleRing.extensionEmbedding_star_apply, RCLike.inner_apply, PiLp.sign_apply,
+    Units.smul_def, zsmul_eq_mul, archCoordsAt_apply, archCoords_apply]
+  ring
+
+/-- Local Cauchy–Schwarz bound for the Hermitian pairing at a single infinite place `w`. -/
+theorem infinitePlace_gram_le {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
+    (w : InfinitePlace E) (x y : ι → E) :
+    w (star x ⬝ᵥ V.gram *ᵥ y) ≤ ‖V.archCoordsAt w x‖ * ‖V.archCoordsAt w y‖ := by
+  rw [← InfinitePlace.norm_embedding_eq, V.embedding_gram_eq_inner_sign w x y]
+  calc ‖inner ℂ (V.archCoordsAt w x) (PiLp.sign (𝕜 := ℂ) s (V.archCoordsAt w y))‖
+      ≤ ‖V.archCoordsAt w x‖ * ‖PiLp.sign (𝕜 := ℂ) s (V.archCoordsAt w y)‖ :=
+        norm_inner_le_norm _ _
+    _ = ‖V.archCoordsAt w x‖ * ‖V.archCoordsAt w y‖ := by rw [LinearIsometryEquiv.norm_map]
 
 /-- The trace of the Hermitian pairing is twice the real Euclidean inner product of the
 archimedean coordinates with the frame signs applied to one argument. -/
@@ -53,17 +81,15 @@ theorem trace_gram_eq_two_mul_inner_archCoords_sign {s : ι → ℤˣ}
   have hinner : ⟪V.archCoords x, t⟫ =
       ∑ w : InfinitePlace E, ∑ i : ι, ⟪V.archCoords x (i, w), t (i, w)⟫ := by
     rw [PiLp.inner_apply, Fintype.sum_prod_type_right]
-  rw [← TauCeti.NumberField.InfinitePlace.sum_mult_mul_re_embedding_eq_trace, hinner,
-    Finset.mul_sum]
+  rw [← infiniteAdeleTrace_algebraMap, infiniteAdeleTrace_apply, hinner, Finset.mul_sum]
   refine Finset.sum_congr rfl fun w _ ↦ ?_
-  rw [((inferInstance : IsTotallyComplex E).isComplex w).mult_eq_two, Nat.cast_ofNat,
-    V.embedding_star_dotProduct_gram_mulVec, Complex.re_sum]
+  rw [((inferInstance : IsTotallyComplex E).isComplex w).mult_eq_two, Nat.cast_ofNat]
   congr 1
+  rw [InfiniteAdeleRing.extensionEmbedding_algebraMap_apply w,
+    V.embedding_gram_eq_inner_sign w x y, PiLp.inner_apply, Complex.re_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp only [t, PiLp.sign_apply, Function.comp_apply, Units.smul_def, zsmul_eq_mul,
-    real_inner_eq_re_inner ℂ, RCLike.inner_apply, RCLike.re_to_complex, starRingEnd_apply]
-  congr 1
-  ring
+    archCoordsAt_apply, real_inner_eq_re_inner ℂ, RCLike.inner_apply, RCLike.re_to_complex]
 
 /-- In a positive definite frame the signs are all one, so the trace is twice the ordinary
 Euclidean inner product of the archimedean coordinates. -/

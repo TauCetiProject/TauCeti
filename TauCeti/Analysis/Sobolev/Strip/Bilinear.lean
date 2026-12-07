@@ -377,19 +377,6 @@ theorem bilin_mem_testSection (h₀ : ∀ a ∈ F₀, ∀ b ∈ F₀', B a b ∈
 
 variable [CompleteSpace V] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- **Morrey's estimate on the strip**, for `2 < p < ∞`: the test sections are bounded on the
-strip by a constant times the `W^{1,p}` norms of their jets. This is the boundedness hypothesis of
-`TauCeti.StripSobolev.bilinL` for the Sobolev spaces `W1p F₀ F₁ p`. -/
-theorem exists_ae_norm_le_mul_norm_toW1p (hp : 2 < p) (hpt : p ≠ ∞) :
-    ∃ C : ℝ≥0, ∀ ξ : testSection F₀ F₁, ∀ᵐ z ∂stripMeasure,
-      ‖(ξ : ℝ × ℝ → V) z‖ ≤ C * ‖toW1p F₀ F₁ p ξ‖ := by
-  obtain ⟨C, hC⟩ := exists_norm_testSectionToBCF_le (F₀ := F₀) (F₁ := F₁) hp hpt
-  refine ⟨C.toNNReal, fun ξ ↦ ?_⟩
-  filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z hz
-  have h := (testSectionToBCF ξ).norm_coe_le_norm (z.1, ⟨z.2, hz.2⟩)
-  rw [testSectionToBCF_apply] at h
-  exact h.trans ((hC ξ).trans (by gcongr; exact Real.le_coe_toNNReal C))
-
 variable (hB : ∀ ξ ∈ testSection F₀ F₁, ∀ η ∈ testSection F₀' F₁',
     (fun z ↦ B (ξ z) (η z)) ∈ testSection G₀ G₁)
   (hS : ∃ C : ℝ≥0, ∀ ξ : testSection F₀ F₁, ∀ᵐ z ∂stripMeasure,

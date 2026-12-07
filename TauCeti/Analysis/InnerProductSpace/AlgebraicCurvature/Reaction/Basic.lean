@@ -974,8 +974,8 @@ theorem IsAlgebraicCurvature.scalar_reactionTensor {r : FourTensor V}
     scalar (FourTensor.reactionTensor r) =
       2 * LinearMap.trace ℝ V (bilinFormToEnd (ricci r) ∘ₗ bilinFormToEnd (ricci r)) := by
   rw [hr.scalar_reactionTensor_apply_orthonormalBasis (stdOrthonormalBasis ℝ V),
-    LinearMap.BilinForm.trace_bilinFormToEnd_comp_bilinFormToEnd
-      (stdOrthonormalBasis ℝ V) hr.isSymm_ricci]
+    LinearMap.BilinForm.trace_bilinFormToEnd_comp_bilinFormToEnd_of_isSymm
+      (stdOrthonormalBasis ℝ V) (ricci r) hr.isSymm_ricci]
   simp only [sq]
 
 /-- For an algebraic curvature tensor `r`, the scalar contraction of `reactionTensor r` is

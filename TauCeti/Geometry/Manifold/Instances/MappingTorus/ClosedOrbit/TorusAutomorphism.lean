@@ -8,8 +8,9 @@ module
 public import TauCeti.Dynamics.CatMap
 public import TauCeti.Dynamics.TorusAutomorphism.Torsion.Zeta
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.Lefschetz
-public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.TorsionLabel
+public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.TorsionLabel.Torus
 import TauCeti.LinearAlgebra.FreeModule.Int
+import TauCeti.LinearAlgebra.Matrix.CokernelIndex
 
 /-!
 # The orbit zeta function of the mapping torus of a linear torus automorphism
@@ -446,8 +447,7 @@ theorem orbitZeta_closedOrbitHomologyClass_eq_ofPowerSeries_of_natAbs_det_eq_one
   -- `ℤⁱ / (1 - A) ℤⁱ` has `|det (1 - A)| = 1` element, so the average over it is `1`.
   have hsub : Subsingleton
       ((ι → ℤ) ⧸ (LinearMap.range (1 - (A : Matrix ι ι ℤ)).mulVecLin).toAddSubgroup) :=
-    (Nat.card_eq_one_iff_unique.1 ((Matrix.natCard_quotient_range_mulVecLin_eq_natAbs_det
-      (1 - (A : Matrix ι ι ℤ))).trans hdet)).1
+    Matrix.subsingleton_quotient_range_mulVecLin_of_isUnit_det (Int.isUnit_iff_natAbs_eq.2 hdet)
   rw [orbitZeta_closedOrbitHomologyClass_eq_of_coe_eq_smul hφ hA hxd hd hmin hrep K,
     finsum_eq_single _ 0 fun c hc ↦ absurd (Subsingleton.elim c 0) hc, hdet]
   simp

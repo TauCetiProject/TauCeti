@@ -69,7 +69,7 @@ open CategoryTheory Limits MonoidalCategory
 
 namespace TauCeti.FGComoduleCat
 
-universe u v
+universe u v w
 
 section Coalgebra
 
@@ -77,7 +77,7 @@ variable {K : Type u} [Field K] {C : Type v} [AddCommGroup C] [Module K C] [Coal
 
 /-- **The hull of `W` is cut out by coefficients.** A finite comodule lies in the finite-sum and
 subquotient hull of `W` exactly when its matrix coefficients lie among those of `W`. -/
-theorem subquotientHull_iff_matrixCoefficientSubmodule_le {W M : FGComoduleCat.{u, v, v} K C} :
+theorem subquotientHull_iff_matrixCoefficientSubmodule_le {W M : FGComoduleCat.{u, v, w} K C} :
     subquotientHull W M ↔
       Comodule.matrixCoefficientSubmodule (R := K) (C := C) (M := M) ≤
         Comodule.matrixCoefficientSubmodule (R := K) (C := C) (M := W) :=

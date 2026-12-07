@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-public import Mathlib.LinearAlgebra.BilinearForm.Properties
+public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
 # Positive-semidefinite bilinear forms
@@ -27,6 +27,9 @@ product spaces.
   their values.
 * `LinearMap.BilinForm.apply_sq_le_mul_of_apply_le_apply`: Cauchy-Schwarz against a majorant, for
   a symmetric form with nonnegative diagonal.
+* `LinearMap.BilinForm.IsSymm.mem_orthogonal_of_apply_self_eq_zero`: on a subspace where a
+  symmetric form is positive semidefinite, the vectors of zero square are orthogonal to the whole
+  subspace.
 -/
 
 public section
@@ -74,6 +77,18 @@ theorem apply_sq_le_mul_of_apply_le_apply (F : LinearMap.BilinForm R M)
     nlinarith [F.apply_sq_le_of_symm hnonneg hsymm x z, hnonneg x, hnonneg z]
   exact (F.apply_sq_le_of_symm hnonneg hsymm x v).trans
     (mul_le_mul_of_nonneg_right hbound (hnonneg v))
+
+/-- On a subspace `W` where a symmetric form is positive semidefinite, a vector of `W` with zero
+square is orthogonal to all of `W`: it lies in the radical `W ⊓ B.orthogonal W` of the restriction.
+This is `LinearMap.BilinForm.apply_apply_same_eq_zero_iff` for the restriction of `B` to `W`. -/
+theorem IsSymm.mem_orthogonal_of_apply_self_eq_zero {B : LinearMap.BilinForm R M}
+    (hB : B.IsSymm) {W : Submodule R M} (hW : ∀ x ∈ W, 0 ≤ B x x) {w : M} (hw : w ∈ W)
+    (hww : B w w = 0) : w ∈ B.orthogonal W := by
+  refine mem_orthogonal_iff.mpr fun x hx ↦ ?_
+  have h := ((B.restrict W).apply_apply_same_eq_zero_iff (fun y ↦ hW y y.property)
+    (isSymm_iff.mp (hB.restrict W)) (x := ⟨w, hw⟩)).mp hww
+  rw [hB.eq]
+  simpa using LinearMap.congr_fun (LinearMap.mem_ker.mp h) ⟨x, hx⟩
 
 end OrderedRing
 

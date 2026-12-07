@@ -8,10 +8,10 @@ module
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.AlgebraicGeometry.Properties
+public import Mathlib.AlgebraicGeometry.QuasiAffine
 public import Mathlib.CategoryTheory.Sites.Spaces
 public import Mathlib.RingTheory.Ideal.Pointwise
 import TauCeti.AlgebraicGeometry.Restrict
-import Mathlib.AlgebraicGeometry.QuasiAffine
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Localization.Tower
 
@@ -30,7 +30,8 @@ form in which a free action of a finite group on an affine scheme enters the the
 quotients (`TauCeti.AffineInvariantQuotient.etale_projection`), once the group acts on `Γ(X, ⊤)` by
 pullback along inverses (`AlgebraicGeometry.Scheme.globalSectionsMulSemiringAction`).
 
-Morphisms into an affine scheme are determined by their effect on global sections. So if
+Morphisms into an affine scheme, or more generally a quasi-affine one, are determined by their
+effect on global sections. So if
 `j : P ⟶ Q` induces an isomorphism on global sections, as `X ⟶ Spec Γ(X, ⊤)` does, every morphism
 from `P` to an affine scheme extends uniquely along `j`
 (`AlgebraicGeometry.Scheme.Hom.precompEquivOfIsIsoAppTop`). Hence, over an affine base `S`, base
@@ -56,6 +57,11 @@ be injective. This is the local reason why an affine blowup changes nothing away
 
 * `AlgebraicGeometry.Scheme.isoSpec_inv_appTop`: the global sections of `X.isoSpec.inv` are
   `(Scheme.ΓSpecIso Γ(X, ⊤)).inv`.
+* `AlgebraicGeometry.ext_of_isQuasiAffine`,
+  `AlgebraicGeometry.Scheme.Hom.exists_comp_eq_and_appTop_eq`: morphisms into a quasi-affine scheme
+  are determined by their effect on global sections, and for `f : V ⟶ U` affine with `U`
+  quasi-affine, morphisms `S ⟶ V` over `U` are the ring maps `Γ(V, ⊤) ⟶ Γ(S, ⊤)` compatible with
+  the maps from `Γ(U, ⊤)`.
 * `AlgebraicGeometry.Scheme.stalkFromSpecTopAlgEquiv`: on an affine scheme `Z`, the canonical
   `Γ(Z, ⊤)`-algebra isomorphism between `Localization.AtPrime M` and the stalk at a prime `M` of
   `Γ(Z, ⊤)`.
@@ -89,6 +95,11 @@ be injective. This is the local reason why an affine blowup changes nothing away
   under `φ` in `A`.
 * `AlgebraicGeometry.Scheme.Hom.isBasis_range_affineOpens_le_preimage`: for `g : S' ⟶ S`, the
   affine opens of `S'` lying over affine opens of `S` form a basis.
+* `CategoryTheory.IsPullback.isPullback_resLE_preimage`: in a cartesian square of schemes, the
+  preimage of an affine open `V` of `Y'` lying over an affine open `U` of `Y` is the base change of
+  the preimage of `U` along `Spec Γ(Y', V) ⟶ Spec Γ(Y, U)`.
+* `AlgebraicGeometry.Scheme.Hom.isBasis_range_preimage_affineOpens_of_isInducing`: for an inducing
+  morphism, the preimages of affine opens in the target form a basis for the source.
 * `AlgebraicGeometry.Scheme.toSpecΓ_apply_asIdeal_eq_smul`: for this action, the prime ideal of
   `Γ(X, ⊤)` at the point `σ g x` is the translate by `g` of the prime ideal at `x`.
 * `AlgebraicGeometry.Scheme.Hom.span_range_appTop_sub_eq_top_iff`: for an endomorphism `f` of an
@@ -128,6 +139,19 @@ open CategoryTheory
 universe u
 
 namespace AlgebraicGeometry
+
+/-- The point of an affine open corresponding to a prime of its sections lies in that open. -/
+@[simp]
+theorem IsAffineOpen.fromSpec_mem {X : Scheme.{u}} {U : X.Opens} (hU : IsAffineOpen U)
+    (q : PrimeSpectrum Γ(X, U)) : hU.fromSpec q ∈ U :=
+  hU.range_fromSpec.le ⟨q, rfl⟩
+
+/-- On an affine open `U`, the prime of `Γ(X, U)` of a point `fromSpec q` is `q`. -/
+@[simp]
+theorem IsAffineOpen.primeIdealOf_fromSpec {X : Scheme.{u}} {U : X.Opens} (hU : IsAffineOpen U)
+    (q : PrimeSpectrum Γ(X, U)) (hq : hU.fromSpec q ∈ U) :
+    hU.primeIdealOf ⟨hU.fromSpec q, hq⟩ = q :=
+  hU.fromSpec.isOpenEmbedding.injective (hU.fromSpec_primeIdealOf ⟨_, hq⟩)
 
 /-- The global sections of the inverse of `X ≅ Spec Γ(X, ⊤)`, for an affine scheme `X`. -/
 theorem Scheme.isoSpec_inv_appTop (X : Scheme.{u}) [IsAffine X] :
@@ -183,6 +207,28 @@ theorem Scheme.Hom.comp_precompEquivOfIsIsoAppTop_symm_apply {P Q : Scheme.{u}} 
     [IsIso j.appTop] (Z : Scheme.{u}) [IsAffine Z] (f : P ⟶ Z) :
     j ≫ (j.precompEquivOfIsIsoAppTop Z).symm f = f :=
   (j.precompEquivOfIsIsoAppTop Z).apply_symm_apply f
+
+/-- Morphisms into a quasi-affine scheme are determined by their effect on global sections. -/
+theorem ext_of_isQuasiAffine {X Y : Scheme.{u}} [Y.IsQuasiAffine] {f g : X ⟶ Y}
+    (e : f.appTop = g.appTop) : f = g := by
+  rw [← cancel_mono Y.toSpecΓ, Scheme.toSpecΓ_naturality, Scheme.toSpecΓ_naturality, e]
+
+/-- Let `f : V ⟶ U` be an affine morphism to a quasi-affine scheme and `s : S ⟶ U` a morphism.
+Every ring map `ψ : Γ(V, ⊤) ⟶ Γ(S, ⊤)` compatible with the maps from `Γ(U, ⊤)` is induced by a
+morphism `S ⟶ V` over `U`, which is unique by `AlgebraicGeometry.ext_of_isQuasiAffine`. -/
+theorem Scheme.Hom.exists_comp_eq_and_appTop_eq {V U S : Scheme.{u}} (f : V ⟶ U) [IsAffineHom f]
+    [U.IsQuasiAffine] (s : S ⟶ U) (ψ : Γ(V, ⊤) ⟶ Γ(S, ⊤)) (hψ : f.appTop ≫ ψ = s.appTop) :
+    ∃ g : S ⟶ V, g ≫ f = s ∧ g.appTop = ψ := by
+  have hpb := isPullback_toSpecΓ_toSpecΓ f
+  have hw : s ≫ U.toSpecΓ = (S.toSpecΓ ≫ Spec.map ψ) ≫ Spec.map f.appTop := by
+    rw [Category.assoc, ← Spec.map_comp, hψ, Scheme.toSpecΓ_naturality]
+  obtain ⟨g, hgf, hg⟩ : ∃ g : S ⟶ V, g ≫ f = s ∧ g ≫ V.toSpecΓ = S.toSpecΓ ≫ Spec.map ψ :=
+    ⟨hpb.lift s _ hw, hpb.lift_fst _ _ _, hpb.lift_snd _ _ _⟩
+  refine ⟨g, hgf, ?_⟩
+  -- Compare the maps on global sections of the two sides of `hg`.
+  have h := congr(Scheme.Hom.appTop $hg)
+  simp only [Scheme.Hom.comp_appTop, Scheme.toSpecΓ_appTop, Scheme.ΓSpecIso_naturality] at h
+  exact (cancel_epi _).mp h
 
 /-- On an affine scheme `Z`, the stalk at `(isAffineOpen_top Z).fromSpec y` is a `Γ(Z, ⊤)`-algebra
 via the germ map on `⊤`. -/
@@ -382,22 +428,18 @@ lemma Scheme.Hom.ΓSpecIso_inv_comp_resLE_isoSpec_appLE {Z B : Scheme.{u}} (k : 
         rw [← Category.assoc, ← Scheme.ΓSpecIso_inv_naturality, Category.assoc,
           Scheme.Opens.ΓSpecIso_inv_comp_toSpecΓ_appLE]
 
-/-- Over an affine base `Y`, the preimage `f'⁻¹ V` of an affine open `V` of `Y'` is the base change
-of `X` along `Spec Γ(Y', V) ⟶ Spec Γ(Y, ⊤)`. -/
-lemma _root_.CategoryTheory.IsPullback.isPullback_preimage_ι_comp
+/-- For a cartesian square `g' ≫ f = f' ≫ g`, an affine open `U` of `Y` and an affine open
+`V ≤ g⁻¹ U` of `Y'`, the open subscheme `f'⁻¹ V` of `X'` is the base change of the open subscheme
+`f⁻¹ U` of `X` along `Spec Γ(Y', V) ⟶ Spec Γ(Y, U)`. -/
+lemma _root_.CategoryTheory.IsPullback.isPullback_resLE_preimage
     {X Y X' Y' : Scheme.{u}} {f : X ⟶ Y} {g : Y' ⟶ Y} {f' : X' ⟶ Y'} {g' : X' ⟶ X}
-    (H : IsPullback g' f' f g) [IsAffine Y] {V : Y'.Opens}
-    (hV : IsAffineOpen V) (hVg : V ≤ g ⁻¹ᵁ ⊤) :
-    IsPullback ((f' ⁻¹ᵁ V).ι ≫ g') (f'.resLE V (f' ⁻¹ᵁ V) le_rfl ≫ hV.isoSpec.hom)
-      (f ≫ Y.toSpecΓ) (Spec.map (g.appLE ⊤ V hVg)) := by
-  have : IsIso V.toSpecΓ := inferInstanceAs (IsIso hV.isoSpec.hom)
-  have hB : IsPullback (V.ι ≫ g) V.toSpecΓ Y.toSpecΓ (Spec.map (g.appLE ⊤ V hVg)) := by
-    refine IsPullback.of_vert_isIso ⟨?_⟩
-    rw [Category.assoc, Scheme.toSpecΓ_naturality,
-      ← Scheme.Opens.toSpecΓ_SpecMap_presheaf_map_top_assoc, ← Spec.map_comp]
-    -- `g.appLE ⊤ V hVg` is by definition `g.appTop` followed by restriction to `V`.
-    rfl
-  exact ((f'.isPullback_resLE_of_eq V rfl).flip.paste_horiz H).paste_vert hB
+    (H : IsPullback g' f' f g) {U : Y.Opens} (hU : IsAffineOpen U) {V : Y'.Opens}
+    (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U) (hle : f' ⁻¹ᵁ V ≤ g' ⁻¹ᵁ f ⁻¹ᵁ U) :
+    IsPullback (g'.resLE (f ⁻¹ᵁ U) (f' ⁻¹ᵁ V) hle)
+      (f'.resLE V (f' ⁻¹ᵁ V) le_rfl ≫ hV.isoSpec.hom) (f.resLE U (f ⁻¹ᵁ U) le_rfl ≫ hU.isoSpec.hom)
+      (Spec.map (g.appLE U V hVU)) :=
+  (Scheme.Hom.isPullback_resLE H hVU le_rfl (inf_eq_right.2 hle).symm).paste_vert
+    (IsPullback.of_vert_isIso ⟨(Scheme.Opens.toSpecΓ_SpecMap_appLE g U V hVU).symm⟩)
 
 /-- Reading a function on an affine open chart `ι : Spec A ⟶ X` as an element of `A` and
 mapping it along `φ : A ⟶ A'` is the same as restricting it to the image `V` of `Spec A'` and
@@ -471,6 +513,14 @@ theorem Scheme.Hom.isBasis_range_affineOpens_le_preimage {S S' : Scheme.{u}} (g 
     S'.isBasis_affineOpens.exists_subset_of_mem_open (⟨hx, hxV⟩ : x ∈ U ⊓ g ⁻¹ᵁ V)
       (U ⊓ g ⁻¹ᵁ V).isOpen
   exact ⟨U', ⟨⟨(⟨U', hU'⟩, ⟨V, hV⟩), fun y hy ↦ (hU'U hy).2⟩, rfl⟩, hxU', fun y hy ↦ (hU'U hy).1⟩
+
+/-- If a scheme morphism induces the topology on its source, the preimages of affine opens in
+the target form a basis for the source. -/
+theorem Scheme.Hom.isBasis_range_preimage_affineOpens_of_isInducing
+    {X Z : Scheme.{u}} (i : Z ⟶ X) (hi : Topology.IsInducing i) :
+    TopologicalSpace.Opens.IsBasis (Set.range fun V : X.affineOpens ↦ i ⁻¹ᵁ V.val) := by
+  rw [← Set.image_eq_range]
+  exact X.isBasis_affineOpens.of_isInducing hi
 
 /-- **Fixed points of an endomorphism of an affine scheme.** For an endomorphism `f` of an affine
 scheme `X`, the elements `f^*(a) - a` of `Γ(X, ⊤)` generate the unit ideal if and only if `f` fixes

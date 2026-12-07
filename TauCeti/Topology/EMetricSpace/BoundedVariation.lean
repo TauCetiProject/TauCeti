@@ -10,6 +10,7 @@ public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import Mathlib.Order.Interval.Set.ProjIcc
 public import Mathlib.Topology.CompactOpen
 public import Mathlib.Topology.UnitInterval
+import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Topology.Order.IsLUB
 
 /-!
@@ -21,7 +22,8 @@ composition with an antitone map on an interval, proves stability of bounded var
 addition and subtraction when translations on both sides preserve the extended distance, shows
 that the variation is unchanged by postcomposition with a map that preserves the distances between
 the values of the function, and computes the variation of constant extensions from closed
-intervals.
+intervals. Along a monotone sequence, the distances between consecutive values of a function of
+bounded variation form a summable series.
 Total variation on continuous maps is lower semicontinuous for the compact-open topology,
 allowing measurable path-space applications. Nested finite subsets recover the full extended
 variation, while containing any prescribed sequence of finite subsets.
@@ -31,6 +33,8 @@ variation, while containing any prescribed sequence of finite subsets.
 * `eVariationOn.eq_iSup_finset`: variation is the supremum over finite subsets.
 * `eVariationOn.exists_monotone_finset_tendsto`: nested finite subsets recover variation.
 * `ContinuousMap.lowerSemicontinuous_eVariationOn`: lower semicontinuity on continuous path space.
+* `BoundedVariationOn.summable_dist`: along a monotone sequence, the consecutive increments of a
+  function of bounded variation are summable.
 * `TauCeti.eVariationOn_le_liminf_of_eventually_le`: an eventual bound on the total variations of
   a family of maps bounds the total variation of a pointwise limit by the `liminf` of the bounds.
 * `eVariationOn.comp_inter_Icc_eq_of_antitoneOn`: the antitone counterpart of Mathlib's
@@ -183,6 +187,18 @@ theorem LocallyBoundedVariationOn.congr (hf : LocallyBoundedVariationOn f s)
   fun a b ha hb ↦ (hf a b ha hb).congr (h.mono inter_subset_left)
 
 end Congruence
+
+/-- **Bounded variation gives summable increments.** Along a monotone sequence in `s`, the
+distances between consecutive values of a function of bounded variation on `s` form a summable
+series. -/
+theorem BoundedVariationOn.summable_dist {α E : Type*} [LinearOrder α] [PseudoMetricSpace E]
+    {f : α → E} {s : Set α} (hf : BoundedVariationOn f s) {u : ℕ → α} (hu : Monotone u)
+    (us : ∀ k, u k ∈ s) : Summable fun k ↦ dist (f (u k)) (f (u (k + 1))) := by
+  refine summable_of_sum_range_le (c := (eVariationOn f s).toReal) (fun _ ↦ dist_nonneg)
+    fun n ↦ ?_
+  rw [← ENNReal.ofReal_le_iff_le_toReal hf, ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ dist_nonneg]
+  refine le_of_eq_of_le (Finset.sum_congr rfl fun k _ ↦ ?_) (eVariationOn.sum_le hu us)
+  rw [edist_comm, edist_dist]
 
 section AdditionSubtraction
 

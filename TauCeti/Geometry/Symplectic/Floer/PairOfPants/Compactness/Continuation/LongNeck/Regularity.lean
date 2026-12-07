@@ -51,9 +51,9 @@ and the elliptic `C¹` convergence theorem for fixed data applies (in the namesp
 `TauCeti.SmoothTwoForm`,
 `IsNondegenerate.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn`): the structures
 of the family with fixed neck positions are `C²` in every chart of `M` (in the same namespace,
-`Compatible.contMDiffAt_of_eq_pairOfPantsContinuationAlmostComplex`), and the components of its
-perturbation are `C³` jointly in the domain point and the target point, so their Hamiltonian vector
-fields are regular in every chart as well.
+`Compatible.contDiffOn_almostComplexInChartAt_of_eq_pairOfPantsContinuationAlmostComplex`), and the
+components of its perturbation are `C³` jointly in the domain point and the target point, so their
+Hamiltonian vector fields are regular in every chart as well.
 
 The parts of the ends between the truncation and the translated windows, where Floer cylinders of
 the inner Hamiltonians break off, and the bubbles at the bubbling points are not treated here. The
@@ -148,28 +148,16 @@ private theorem contMDiffOn_and_isComplexLinearMap_pantsContinuation_of_tendstoL
       Jf z = h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L₀
         ⟨equivRealProdCLM.symm z, hz⟩ :=
     dite_eq_left hz
-  -- The extended structures are `C²` jointly in the domain point of `S` and the target point: they
-  -- are the structures of the family for the constant neck positions `L₀`.
-  have hJs (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) (x : M) :
-      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) (2 : ℕ∞)
-        (fun p : (ℝ × ℝ) × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-          (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) p.2
-          ((Jf p.1).toEndomorphism p.2)) (z, x) :=
-    (h₀.contMDiffAt_of_eq_pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s
-      (P := ℝ) (L := fun _ ↦ L₀) contDiff_const (Jf := fun q ↦ Jf q.2) (fun _ hq ↦ hJf hq)
-      (q := (0, z)) hz x).comp (z, x)
-      ((((contDiff_const (c := (0 : ℝ))).prodMk contDiff_id).contMDiff.comp
-        contMDiff_fst).prodMk contMDiff_snd).contMDiffAt
   -- The components of the perturbation are `C²` jointly in the domain point of `S` and the target
   -- point, so their Hamiltonian vector fields are `C¹` in every chart.
-  have hX (c : ℂ) (α : M) := hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 1)
-    (U := thricePuncturedSphereReal) (fun z hz x ↦
-      contMDiffAt_uncurry_pairOfPantsContinuationPerturbation (n := 1 + 1) hG hH
-        (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) L₀ hz x c) α
+  have hX (c : ℂ) (α : M) :=
+    hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsContinuationPerturbation (n := 1) hG hH
+      (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) L₀ c α
   obtain ⟨hvC1, hdconv, hvfl⟩ := hω.contMDiffOn_and_isComplexLinearMap_of_tendstoLocallyUniformlyOn
     (J := fun z ↦ (Jf z).almostComplexStructureAt) (K := univ) hΩ isCompact_univ
-    (fun α _ ↦ ((contDiffOn_almostComplexInChartAt_almostComplexStructureAt (n := 2) (J := Jf)
-      hJs α).mono (prod_mono hΩS subset_rfl)).of_le one_le_two)
+    (fun α _ ↦ ((h₀.contDiffOn_almostComplexInChartAt_of_eq_pairOfPantsContinuationAlmostComplex
+      J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s L₀ (fun _ hz ↦ hJf hz) α).mono
+        (prod_mono hΩS subset_rfl)).of_le one_le_two)
     (fun α _ ↦ (hX 1 α).mono (prod_mono hΩS subset_rfl))
     (fun α _ ↦ (hX Complex.I α).mono (prod_mono hΩS subset_rfl))
     he.continuousOn he_inj.injOn
@@ -188,11 +176,11 @@ pants, uniformly along the long necks.** Under the hypotheses of
 with a compact window `D` of the truncation `S_T` of the pair of pants, there is a threshold
 `δ > 0` with the following property. Let `uₖ` be smooth maps from `S` to `M` solving the Floer
 equation of the continuation family for neck positions `Lₖ` with `T ≤ Lₖ q` on every end, for the
-structures of the family, whose end loops converge pointwise to loops `xₖ q`, whose Floer energy and
-symplectic area densities are integrable over `S`, and whose topological energy
-`∫_S uₖ^*σ + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`, and let `Ω ⊆ D` be open. Then there are a
-subsequence `φ`, a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + ∑ q, (B_q + Δ_q)` and a map `v` such that,
-along `φ`,
+structures of the family, whose end loops converge pointwise to loops `xₖ q`, whose symplectic area
+density is integrable over `S`, and whose topological energy
+`∫_S uₖ^*σ + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`, and let `Ω ⊆ D` be open; finiteness of
+their energy is not assumed. Then there are a subsequence `φ`, a finite set `Z ⊆ Ω` with
+`#Z * δ ≤ A + ∑ q, (B_q + Δ_q)` and a map `v` such that, along `φ`,
 
 * every disc about a point of `Z` eventually carries Floer energy at least `δ` for the
   pair-of-pants perturbation of `G`;
@@ -248,10 +236,6 @@ theorem
             (u k) z).toLinearMap) →
       (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
-      (∀ k, IntegrableOn (σ.floerEnergyDensity
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x
-          Complex.I) (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ σ (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -286,9 +270,9 @@ theorem
     exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pantsContinuation_truncation
       h₀ J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s hG hH hGs hHs hGB hHB hΔ T hD hDT he he_inj hκ hJc hLs
       hLt
-  refine ⟨δ, hδ, fun Ω L u x A hΩ hΩD hL hu hfl hx hint harea htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω L u x A hΩ hΩD hL hu hfl hx harea htop ↦ ?_⟩
   obtain ⟨φ, hφ, Z, hZ, hcard, hconc, hbd, v, hv, hconv, hpt⟩ :=
-    h0 hΩ hΩD hL (fun k ↦ (hu k).of_le (by norm_cast)) hfl hx hint harea htop
+    h0 hΩ hΩD hL (fun k ↦ (hu k).of_le (by norm_cast)) hfl hx harea htop
   have hΩS : Ω ⊆ thricePuncturedSphereReal :=
     hΩD.trans (hDT.trans (preimage_truncation_subset_thricePuncturedSphereReal T))
   have hT : ∀ q : Puncture, T ≤ (fun _ ↦ T : Puncture → ℝ) q := fun _ ↦ le_rfl
@@ -382,10 +366,6 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_endShift_off_finset_p
             (u k) z).toLinearMap) →
       (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
-      (∀ k, IntegrableOn (σ.floerEnergyDensity
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x
-          Complex.I) (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ σ (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -431,9 +411,9 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_endShift_off_finset_p
     exists_pos_forall_tendstoLocallyUniformlyOn_comp_endShift_subseq_off_finset_pantsContinuation
       h₀ J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s hG hH hGs hHs hGB hHB hΔ q c hD hDq he he_inj hκ hJc hLs
       hLt
-  refine ⟨δ, hδ, fun Ω L u x A hΩ hΩD hcL hu hfl hx hint harea htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω L u x A hΩ hΩD hcL hu hfl hx harea htop ↦ ?_⟩
   obtain ⟨φ, hφ, Z, hZ, hcard, hconc, hbd, v, hv, hconv, hpt⟩ :=
-    h0 hΩ hΩD hcL (fun k ↦ (hu k).of_le (by norm_cast)) hfl hx hint harea htop
+    h0 hΩ hΩD hcL (fun k ↦ (hu k).of_le (by norm_cast)) hfl hx harea htop
   have hΩS : Ω \ ↑Z ⊆ thricePuncturedSphereReal := fun w hw ↦
     q.ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos (two_pos.trans_le (hDq w (hΩD hw.1)))
   -- The translations `χₖ` carry `D` into `S`.
@@ -541,10 +521,6 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_pantsConti
             (u k) z).toLinearMap) →
       (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
-      (∀ k, IntegrableOn (σ.floerEnergyDensity
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x
-          Complex.I) (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ σ (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -612,7 +588,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_pantsConti
   have hδp' (q : Puncture) : δ ≤ δp q :=
     (min_le_right _ _).trans (Finset.inf'_le _ (Finset.mem_univ q))
   refine ⟨δ, lt_min hδc ((Finset.lt_inf'_iff _).2 fun q _ ↦ hδp q),
-    fun Ω Ω' L u x A hΩ hΩD hΩ' hΩ'D hLT hLc hu hfl hx hint harea htop ↦ ?_⟩
+    fun Ω Ω' L u x A hΩ hΩD hΩ' hΩ'D hLT hLc hu hfl hx harea htop ↦ ?_⟩
   have hcard {δ' : ℝ} (hδ' : δ ≤ δ') {Z₀ : Finset (ℝ × ℝ)}
       (h : Z₀.card * δ' ≤ A + ∑ q, (B q + Δ q)) : Z₀.card * δ ≤ A + ∑ q, (B q + Δ q) :=
     (mul_le_mul_of_nonneg_left hδ' (Nat.cast_nonneg _)).trans h
@@ -624,7 +600,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_pantsConti
     fun z hz ε hε ↦ (h z hz ε hε).mono fun _ hn ↦ hδ'.trans hn
   -- `C¹` convergence on the pair of pants, then on the three necks along one further subsequence.
   obtain ⟨φ₀, hφ₀, Z, hZ, hZE, hconc, -, v, hvC, hv, hvp, hvd, hvfl⟩ :=
-    hcore hΩ hΩD hLT hu hfl hx hint harea htop
+    hcore hΩ hΩD hLT hu hfl hx harea htop
   -- `P q ψ` is the conclusion of the neck theorem at the end `q` along `φ₀ ∘ ψ`. Each end has such
   -- a `ψ` inside any subsequence, and `P q` passes to further subsequences, so a single extraction
   -- serves the three ends.
@@ -662,7 +638,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_pantsConti
       obtain ⟨φ, hφ, Z', hZ', hZ'E, hconc', -, v', hv'C, hv', hv'p, hv'd, hv'fl⟩ :=
         hneck q (L := fun k ↦ L (φ₀ (ψ k))) (u := fun k ↦ u (φ₀ (ψ k)))
           (x := fun k ↦ x (φ₀ (ψ k))) (hΩ' q) (hΩ'D q) (fun k ↦ hLc _ q) (fun k ↦ hu _)
-          (fun k ↦ hfl _) (fun k ↦ hx _) (fun k ↦ hint _) (fun k ↦ harea _) (fun k ↦ htop _)
+          (fun k ↦ hfl _) (fun k ↦ hx _) (fun k ↦ harea _) (fun k ↦ htop _)
       exact ⟨φ, hφ, Z', v', hZ', hcard (hδp' q) hZ'E, hconcδ (hδp' q) hconc', hv'C, hv', hv'p,
         hv'd, hv'fl⟩)
     fun q _ ψ ψ' hψ' ⟨Z', v', hZ', hZ'E, hconc', hv'C, hv', hv'p, hv'd, hv'fl⟩ ↦ ⟨Z', v', hZ',

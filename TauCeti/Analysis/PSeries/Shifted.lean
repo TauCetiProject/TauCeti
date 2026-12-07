@@ -38,6 +38,8 @@ Its summands use Lean's convention `x / 0 = 0` at the poles `w = -k`.
 
 ## Main results
 
+* `Real.summable_one_div_nat_add_pow_iff` — `∑ n : ℕ, 1 / (n + a) ^ k` converges exactly when
+  `1 < k`; `Real.summable_div_natCast_add_one_pow_three` is the cubic case `∑ c / (n + 1) ^ 3`.
 * `NNReal.summable_one_div_nat_add_one_rpow_iff` — `∑ n : ℕ, (1 / (n + 1)) ^ r` converges in `ℝ≥0`
   exactly when `1 < r`.
 * `TauCeti.summable_one_add_abs_int_rpow` — `∑ n : ℤ, (1 + |n|) ^ r` converges for `r < -1`.
@@ -67,6 +69,12 @@ theorem summable_one_div_nat_add_pow_iff (a : ℝ) {k : ℕ} :
     rw [abs_of_pos (by linarith [neg_abs_le a]), rpow_natCast]
   rw [summable_congr_atTop heq, summable_one_div_nat_add_rpow]
   norm_cast
+
+/-- The shifted cubic series `∑ₙ c / (n + 1)³` converges. -/
+theorem summable_div_natCast_add_one_pow_three (c : ℝ) :
+    Summable fun n : ℕ ↦ c / ((n : ℝ) + 1) ^ 3 := by
+  simpa only [mul_one_div] using
+    ((summable_one_div_nat_add_pow_iff 1).2 (by norm_num : 1 < 3)).mul_left c
 
 end Real
 

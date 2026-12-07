@@ -21,6 +21,7 @@ import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Distribution.DuBoisReymond
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjointMaximal
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
@@ -111,11 +112,6 @@ private theorem setIntegral_conj_ofReal_mul {h : ℝ → ℝ} (hh : ∀ x ∉ Io
   rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by simp [hh x hx]]
   simp_rw [conj_ofReal, real_smul]
 
-/-- A real test function on `(0, ∞)`, viewed as a complex test function, has the same values. -/
-private theorem postcompCLM_ofRealCLM_apply (g : 𝓓(Ω₊, ℝ)) (x : ℝ) :
-    TestFunction.postcompCLM (𝕜 := ℝ) ofRealCLM g x = g x := by
-  rw [TestFunction.postcompCLM_apply, Function.comp_apply, ofRealCLM_apply]
-
 /-! ### The operator -/
 
 /-- The operator `φ ↦ iℏ φ'` on the test functions on `(0, ∞)`. -/
@@ -192,7 +188,7 @@ theorem dense_domain_halfLineMomentum :
     isOpen_Ioi.ae_eq_zero_of_integral_contDiff_smul_eq_zero
       (Lp.locallyIntegrableOn u (by norm_num)) fun g hg hgc hgs ↦ ?_
   set φ : 𝓓(Ω₊, ℂ) := TestFunction.postcompCLM (𝕜 := ℝ) ofRealCLM ⟨g, hg, hgc, hgs⟩
-  have hφ (x : ℝ) : φ x = g x := postcompCLM_ofRealCLM_apply _ x
+  have hφ (x : ℝ) : φ x = g x := TestFunction.postcompCLM_ofRealCLM_apply _ x
   have h := (Submodule.mem_orthogonal _ _).mp hu (ι₊ φ) (ambientToLp_mem_domain_halfLineMomentum φ)
   simp only [inner_ambientToLp_Ioi, hφ] at h
   rwa [setIntegral_conj_ofReal_mul fun x hx ↦
@@ -258,7 +254,7 @@ private theorem integral_deriv_add_mul_smul_eq_zero (hℏ : ℏ ≠ 0) {c : ℝ}
     (hg : ContDiff ℝ ∞ g) (hgc : HasCompactSupport g) (hgs : tsupport g ⊆ Ioi 0) :
     ∫ x, (deriv g x + c * g x) • u x = 0 := by
   set φ : 𝓓(Ω₊, ℂ) := TestFunction.postcompCLM (𝕜 := ℝ) ofRealCLM ⟨g, hg, hgc, hgs⟩
-  have hφg (x : ℝ) : φ x = g x := postcompCLM_ofRealCLM_apply _ x
+  have hφg (x : ℝ) : φ x = g x := TestFunction.postcompCLM_ofRealCLM_apply _ x
   have hsymm : ⟪ι₊ (momentumTest ℏ φ), u⟫_ℂ = ⟪ι₊ φ, ((c : ℂ) * ℏ * I) • u⟫_ℂ := by
     rw [← halfLineMomentum_ambientToLp, ← hAu]
     exact (LinearPMap.adjoint_isFormalAdjoint dense_domain_halfLineMomentum).symm

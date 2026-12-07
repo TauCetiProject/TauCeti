@@ -34,6 +34,8 @@ indexed by the opposite of the inclusion order. This file sets up that index.
 
 * `TauCeti.CompactOpenSubgroup G`: the compact open subgroups of `G`, with additive version
   `TauCeti.CompactOpenAddSubgroup G`.
+* `TauCeti.CompactOpenSubgroup.mapOpenSubgroup`: an open subgroup of a compact open subgroup, as a
+  compact open subgroup of the ambient group.
 * `ContinuousMulEquiv.compactOpenSubgroupOrderIso`: transport of compact open subgroups along an
   isomorphism of topological groups.
 
@@ -199,6 +201,60 @@ instance : SemilatticeInf (CompactOpenSubgroup G) :=
   SetLike.coe_injective.semilatticeInf _ .rfl .rfl fun _ _ ↦ rfl
 
 end Inf
+
+/-! ### Open subgroups of a compact open subgroup -/
+
+section MapOpenSubgroup
+
+variable [SeparatelyContinuousMul G]
+
+/-- An open subgroup `W` of a compact open subgroup `U`, viewed in the ambient group through the
+inclusion of `U`, is a compact open subgroup: it is open since `U` is, and compact since it is
+a closed subset of the compact set `U`. -/
+@[to_additive /-- An open additive subgroup `W` of a compact open additive subgroup `U`, viewed in
+the ambient group through the inclusion of `U`, is a compact open additive subgroup. -/]
+def mapOpenSubgroup (W : OpenSubgroup U.toSubgroup) : CompactOpenSubgroup G :=
+  let N : OpenSubgroup G := ⟨W.toSubgroup.map U.toSubgroup.subtype, by
+    -- Restate the carrier through the set coercion, which `Subgroup.coe_map` computes as an image.
+    change IsOpen (W.toSubgroup.map U.toSubgroup.subtype : Set G)
+    rw [Subgroup.coe_map]
+    exact U.isOpen.isOpenMap_subtypeVal _ W.isOpen⟩
+  ⟨N, U.isCompact.of_isClosed_subset N.isClosed (Subgroup.map_subtype_le _)⟩
+
+@[to_additive (attr := simp)]
+theorem toSubgroup_mapOpenSubgroup (W : OpenSubgroup U.toSubgroup) :
+    (U.mapOpenSubgroup W).toSubgroup = W.toSubgroup.map U.toSubgroup.subtype :=
+  (rfl)
+
+@[to_additive (attr := simp, norm_cast)]
+theorem coe_mapOpenSubgroup (W : OpenSubgroup U.toSubgroup) :
+    (U.mapOpenSubgroup W : Set G) = Subtype.val '' (W : Set U.toSubgroup) :=
+  Subgroup.coe_map _ _
+
+/-- An element of `G` lies in the image of an open subgroup `W` of `U` exactly when it lies in `U`
+and, as an element of `U`, in `W`. -/
+@[to_additive /-- An element lies in the image of an open additive subgroup `W` of `U` exactly
+when it lies in `U` and, as an element of `U`, in `W`. -/]
+theorem mem_mapOpenSubgroup_iff {W : OpenSubgroup U.toSubgroup} {x : G} :
+    x ∈ U.mapOpenSubgroup W ↔ ∃ hx : x ∈ U, (⟨x, hx⟩ : U.toSubgroup) ∈ W := by
+  rw [← SetLike.mem_coe, coe_mapOpenSubgroup]
+  exact ⟨fun ⟨y, hy, hyx⟩ ↦ hyx ▸ ⟨y.property, hy⟩, fun ⟨hx, h⟩ ↦ ⟨_, h, rfl⟩⟩
+
+/-- An element of `U` lies in the image of an open subgroup `W` of `U` exactly when it lies in
+`W`. -/
+@[to_additive (attr := simp) /-- An element of `U` lies in the image of an open additive subgroup
+`W` of `U` exactly when it lies in `W`. -/]
+theorem coe_mem_mapOpenSubgroup_iff {W : OpenSubgroup U.toSubgroup} {x : U.toSubgroup} :
+    (x : G) ∈ U.mapOpenSubgroup W ↔ x ∈ W := by
+  rw [mem_mapOpenSubgroup_iff]
+  exact ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨x.property, h⟩⟩
+
+/-- The image of an open subgroup of `U` is contained in `U`. -/
+@[to_additive /-- The image of an open additive subgroup of `U` is contained in `U`. -/]
+theorem mapOpenSubgroup_le (W : OpenSubgroup U.toSubgroup) : U.mapOpenSubgroup W ≤ U :=
+  (toSubgroup_le _ _).1 (Subgroup.map_subtype_le _)
+
+end MapOpenSubgroup
 
 /-- In a compact group the whole group is the largest compact open subgroup. -/
 @[to_additive /-- In a compact additive group the whole group is the largest compact open

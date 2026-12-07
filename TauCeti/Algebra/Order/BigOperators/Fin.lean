@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Order.GroupWithZero.Defs
 public import Mathlib.Logic.Equiv.Fin.Basic
+public import Mathlib.Algebra.Order.Monoid.Defs
 import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
 
 /-!
@@ -30,6 +31,8 @@ of the whole sequence.
 
 ## Main results
 
+* `Fin.sum_le_two_pow_of_le`: if `rₙ ≤ δₙᵢ + ∑_{k < n} r_k` for every `n`, then
+  `∑ₖ r_k ≤ 2^(M−1−i)` (the column bound for inverses of unit lower triangular matrices).
 * `Fin.sum_le_two_mul_of_two_mul_succ_le`: if `0 ≤ rᵢ` and `2 rᵢ₊₁ ≤ rᵢ`, then
   `∑ᵢ rᵢ ≤ 2 r₀`.
 * `Fin.monotone_partialProd`, `Fin.monotone_partialSum`: the partial products of entries at least
@@ -151,13 +154,71 @@ theorem pow_sub_le_prod_of_monotone {R : Type*} [CommMonoidWithZero R] [Preorder
         Finset.prod_le_prod_of_subset_of_one_le₀ (Finset.subset_univ _) (fun j _ ↦ hc0 j)
           fun j _ _ ↦ hc1 j
 
-/-- For a nonnegative monotone sequence `a` of size `n + 2`, if
-`(a 0 * ∏ j, a j) ^ 2 < δ ^ (n + 3)` for nonnegative `δ`, some reverse pair
-among the first `n + 1` terms has product less than `δ`. -/
+open Finset in
+/-- **Doubling bound for partial sums.** If `r n ≤ δₙᵢ + ∑_{k < n} r k` for every `n`, then
+`∑ₖ r k ≤ 2^(M−1−i)`. -/
+theorem sum_le_two_pow_of_le {α : Type*} [Semiring α] [PartialOrder α] [IsOrderedAddMonoid α]
+    {M : ℕ} {r : Fin M → α} (i : Fin M)
+    (hr : ∀ n : Fin M, r n ≤ (if n = i then 1 else 0) + ∑ k ∈ Iio n, r k) :
+    ∑ k, r k ≤ 2 ^ (M - 1 - (i : ℕ)) := by
+  let T (m : ℕ) : α := ∑ k ∈ univ.filter (fun k : Fin M ↦ (k : ℕ) < m), r k
+  have hT : ∀ m ≤ M, T m ≤ if m ≤ (i : ℕ) then 0 else 2 ^ (m - 1 - (i : ℕ)) := by
+    intro m
+    induction m with
+    | zero => intro _; simp [T]
+    | succ m ih =>
+      intro hm
+      let n : Fin M := ⟨m, hm⟩
+      have hsplit : T (m + 1) = T m + r n := by
+        have hs : univ.filter (fun k : Fin M ↦ (k : ℕ) < m + 1) =
+            insert n (univ.filter fun k : Fin M ↦ (k : ℕ) < m) := by
+          ext k
+          simp only [mem_filter, mem_univ, true_and, mem_insert, n, Fin.ext_iff]
+          omega
+        simp only [T]
+        rw [hs, sum_insert (by simp [n]), add_comm]
+      have hIio : Iio n = univ.filter (fun k : Fin M ↦ (k : ℕ) < m) := by
+        ext k
+        simp [Fin.lt_def, n]
+      have hn : r n ≤ (if n = i then 1 else 0) + T m := by
+        simpa only [hIio] using hr n
+      have ih' := ih (by omega)
+      rw [hsplit]
+      rcases lt_trichotomy m i with hmi | hmi | hmi
+      · have hni : n ≠ i := fun h ↦ (ne_of_lt hmi) (congrArg Fin.val h)
+        have ih'' : T m ≤ 0 := by simpa [hmi.le] using ih'
+        have hn' : r n ≤ 0 := (by simpa [hni] using hn : r n ≤ T m).trans ih''
+        simp only [show m + 1 ≤ (i : ℕ) from hmi, ↓reduceIte]
+        simpa using add_le_add ih'' hn'
+      · have hni : n = i := Fin.ext hmi
+        have ih'' : T m ≤ 0 := by simpa [hmi.le] using ih'
+        have hnT : r n ≤ 1 + T m := by simpa [hni] using hn
+        have hn' : r n ≤ 1 := by simpa using hnT.trans (add_le_add le_rfl ih'')
+        simp only [show ¬m + 1 ≤ (i : ℕ) by omega, ↓reduceIte,
+          show m + 1 - 1 - (i : ℕ) = 0 by omega, pow_zero]
+        simpa using add_le_add ih'' hn'
+      · have hni : n ≠ i := fun h ↦ (ne_of_gt hmi) (congrArg Fin.val h)
+        have ih'' : T m ≤ 2 ^ (m - 1 - (i : ℕ)) := by
+          simpa [show ¬m ≤ (i : ℕ) by omega] using ih'
+        have hn' : r n ≤ 2 ^ (m - 1 - (i : ℕ)) := (by simpa [hni] using hn : r n ≤ T m).trans ih''
+        simp only [show ¬m + 1 ≤ (i : ℕ) by omega, ↓reduceIte,
+          show m + 1 - 1 - (i : ℕ) = (m - 1 - (i : ℕ)) + 1 by omega, pow_succ, mul_two]
+        exact add_le_add ih'' hn'
+  have hM := hT M le_rfl
+  have hMi : ¬M ≤ (i : ℕ) := by omega
+  simp only [hMi, ↓reduceIte] at hM
+  calc ∑ k, r k = T M := by
+        simp only [T]
+        rw [filter_true_of_mem fun k _ ↦ k.isLt]
+    _ ≤ _ := hM
+
+/-- For a sequence `a` of size `n + 2` starting with a nonnegative entry and with its last
+entry at least its penultimate entry, if `(a 0 * ∏ j, a j) ^ 2 < δ ^ (n + 3)` for nonnegative
+`δ`, some reverse pair among the first `n + 1` terms has product less than `δ`. -/
 theorem exists_mul_rev_lt_of_prod_sq_lt {R : Type*} [CommMonoidWithZero R] [LinearOrder R]
     [ZeroLEOneClass R] [PosMulMono R] {n : ℕ} {a : Fin (n + 2) → R}
-    (hs : Monotone a) (ha : 0 ≤ a 0) {δ : R} (hδ : 0 ≤ δ)
-    (hsmall : (a 0 * ∏ j, a j) ^ 2 < δ ^ (n + 3)) :
+    (hlast : a (0 : Fin (n + 1)).rev.castSucc ≤ a (Fin.last (n + 1))) (ha : 0 ≤ a 0)
+    {δ : R} (hδ : 0 ≤ δ) (hsmall : (a 0 * ∏ j, a j) ^ 2 < δ ^ (n + 3)) :
     ∃ i : Fin (n + 1), i ≤ i.rev ∧ a i.castSucc * a i.rev.castSucc < δ := by
   have : MulPosMono R := PosMulMono.toMulPosMono
   by_contra! h
@@ -172,8 +233,7 @@ theorem exists_mul_rev_lt_of_prod_sq_lt {R : Type*} [CommMonoidWithZero R] [Line
     simpa [Finset.prod_mul_distrib, hr, pow_two] using H
   have hends : δ ≤ a 0 * a (Fin.last (n + 1)) := by
     refine (hpair 0).trans ?_
-    simpa only [Fin.castSucc_zero] using
-      mul_le_mul_of_nonneg_left (hs (Fin.castSucc_lt_last (0 : Fin (n + 1)).rev).le) ha
+    simpa only [Fin.castSucc_zero] using mul_le_mul_of_nonneg_left hlast ha
   apply hsmall.not_ge
   calc
     δ ^ (n + 3) = δ ^ 2 * δ ^ (n + 1) := by rw [← pow_add]; congr 1; omega

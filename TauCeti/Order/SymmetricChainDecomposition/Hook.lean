@@ -187,4 +187,25 @@ theorem IsSymmetricChainDecomposition.hookDecomposition (hP : P.IsSymmetricChain
     isSymmetricChainDecomposition_iff.1 hP _ (P.part_mem.2 (mem_univ x))
   exact ⟨isChain_part_hookDecomposition hch hr a, _, image_grade_part_hookDecomposition hr a⟩
 
+/-- The hook through a point has `k` more elements than its original part, less two for each
+step of its hook index. -/
+theorem IsSymmetricChainDecomposition.card_part_hookDecomposition
+    (hP : P.IsSymmetricChainDecomposition R) (a : Fin (k + 1)) :
+    #((P.hookDecomposition k).part (x, a)) + 2 * P.hookIndex (x, a) = #(P.part x) + k := by
+  have hc := P.part_mem.2 (mem_univ x)
+  obtain ⟨z, hz⟩ := hP.exists_isLeast hc
+  have hr := hP.image_grade hc hz
+  have himage := image_grade_part_hookDecomposition hr a
+  have hinj := (hP.hookDecomposition k).injOn_grade
+    ((P.hookDecomposition k).part_mem.2 (mem_univ (x, a)))
+  have hcard := card_image_of_injOn hinj
+  rw [himage, Nat.card_Icc] at hcard
+  have hx := (hP.exists_mem_grade_eq_iff hc hz).1
+    ⟨x, P.mem_part_self.2 (mem_univ x), rfl⟩
+  have hj : P.hookIndex (x, a) = min (a : ℕ) (R - grade ℕ z - grade ℕ x) := by
+    rw [hookIndex_apply, sup_grade_part_eq hr]
+  rw [hP.card_of_mem_parts hc hz]
+  have := Fin.is_le a
+  omega
+
 end Finpartition

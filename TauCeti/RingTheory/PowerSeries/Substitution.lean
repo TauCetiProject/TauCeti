@@ -71,6 +71,8 @@ of a completed group algebra attached to two topological generators.
 
 * `PowerSeries.coeff_subst_eq_sum_range`, `PowerSeries.coeff_subst_eq_sum_range_of_lt`: finite
   coefficient formulas when the inner series has zero constant coefficient.
+* `PowerSeries.coeff_mul_subst_eq_sum_range`: a finite coefficient formula for a weighted
+  substitution `g * f(q)`.
 * `Continuous.powerSeries_subst`: substitution is jointly continuous in coefficientwise
   continuous families whose inner series have zero constant coefficient.
 * `PowerSeries.HasSubst.C`: a nilpotent constant can be substituted.
@@ -105,9 +107,7 @@ of a completed group algebra attached to two topological generators.
 * `PowerSeries.homogeneousComponent_subst_of_le_order`: if `f` has order at least `n`, the
   degree-`n` homogeneous component of `f (φ)` is `c φ₁ ^ n`, for `c` the coefficient of `Xⁿ` in
   `f` and `φ₁` the linear part of `φ`.
-* `PowerSeries.hasSubst_subst_X` and `PowerSeries.coeff_subst_subst_X_of_le_order`: the family
-  `i ↦ g(Xᵢ)` can be substituted, and for `g = c X + ⋯` the coefficient of `D(g(X₁), g(X₂), …)` in
-  a degree `m` at most the order of `D` is `cᵐ` times that of `D`.
+* `PowerSeries.hasSubst_subst_X`: the family `i ↦ g(Xᵢ)` can be substituted.
 * `PowerSeries.coeff_subst_eq_sum_range_degree`: the coefficient of `X^d` in `f (a)`, for `a` of
   zero constant coefficient, is the finite sum `∑_{n ≤ |d|} fₙ [X^d] aⁿ`.
 * `PowerSeries.coeff_subst_mem`: if `f` and `a` have coefficients in a subring, so does `f (a)`.
@@ -164,6 +164,27 @@ theorem coeff_subst_eq_sum_range_of_lt {R S : Type*} [CommRing R] [CommRing S]
   refine Finset.sum_subset (Finset.range_subset_range.mpr hn) fun k _ hk ↦ ?_
   rw [Finset.mem_range] at hk
   rw [coeff_pow_eq_zero_of_lt hg (by omega : n < k), smul_zero]
+
+/-- A finite coefficient formula for a weighted substitution: if `q` has zero constant
+coefficient, then the coefficient of `Xⁿ` in `g * f(q)` only involves the first `n + 1`
+coefficients of `f`, acting as scalars on the coefficient ring of `g` and `q`.
+
+Adapted from `coeff_mul_subst_eq_sum_range` in the lean-DLMF project
+(<https://github.com/bjbraams/lean-DLMF>), file
+`DLMFMathlib/RingTheory/PowerSeries/LagrangeBurmann.lean`. -/
+theorem coeff_mul_subst_eq_sum_range {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    (g : S⟦X⟧) (f : R⟦X⟧) {q : S⟦X⟧} (hq : constantCoeff q = 0) (n : ℕ) :
+    coeff n (g * f.subst q) = ∑ k ∈ Finset.range (n + 1), coeff k f • coeff n (g * q ^ k) := by
+  set P : S⟦X⟧ := ∑ k ∈ Finset.range (n + 1), coeff k f • q ^ k
+  have hdvd : X ^ (n + 1) ∣ f.subst q - P := by
+    rw [X_pow_dvd_iff]
+    intro m hm
+    simp only [P, map_sub, coeff_subst_eq_sum_range_of_lt f hq hm, map_sum, coeff_smul, sub_self]
+  obtain ⟨s, hs⟩ := hdvd
+  -- Expose the truncation plus an X^(n+1) tail, whose degree-n coefficient vanishes.
+  rw [show f.subst q = P + X ^ (n + 1) * s by rw [← hs]; ring, mul_add, map_add,
+    mul_left_comm, coeff_X_pow_mul', ite_eq_right (by omega), add_zero, Finset.mul_sum, map_sum]
+  exact Finset.sum_congr rfl fun k _ => by rw [mul_smul_comm, coeff_smul]
 
 /-- When the inner series has zero constant coefficient, composing the truncation of the outer
 series below degree `M` with the truncation of the inner series below degree `N` computes the
@@ -542,33 +563,6 @@ theorem hasSubst_subst_X {σ : Type*} [Finite σ] {g : R⟦X⟧} (hg : constantC
     MvPowerSeries.HasSubst fun i : σ ↦ g.subst (MvPowerSeries.X i : MvPowerSeries σ S) :=
   MvPowerSeries.hasSubst_of_constantCoeff_zero fun i ↦
     constantCoeff_subst_eq_zero (MvPowerSeries.constantCoeff_X (R := S) i) g hg
-
-/-- **Low-degree coefficients of `D(g(X₁), g(X₂), …)`.** Let `g = c X + ⋯` have zero constant
-coefficient. In every degree `m` at most the order of `D`, the coefficient of
-`D(g(X₁), g(X₂), …)` is `cᵐ` times that of `D`. -/
-theorem coeff_subst_subst_X_of_le_order {σ : Type*} [Finite σ] {g : R⟦X⟧}
-    (hg : constantCoeff g = 0) {D : MvPowerSeries σ S} {e : σ →₀ ℕ}
-    (he : (e.degree : ℕ∞) ≤ D.order) :
-    MvPowerSeries.coeff e (D.subst fun i ↦ g.subst (MvPowerSeries.X i : MvPowerSeries σ S)) =
-      algebraMap R S (coeff 1 g) ^ e.degree * MvPowerSeries.coeff e D := by
-  -- the linear part of `g(Xᵢ)` is `c Xᵢ`, and the degree-`m` part of the substitution only sees
-  -- the degree-`m` part of `D` and these linear parts
-  have hlin : (fun i ↦ MvPowerSeries.homogeneousComponent 1
-      (g.subst (MvPowerSeries.X i : MvPowerSeries σ S))) =
-      Function.const σ (algebraMap R S (coeff 1 g)) • MvPowerSeries.X := by
-    funext i
-    rw [homogeneousComponent_subst_of_le_order (MvPowerSeries.constantCoeff_X i)
-      (order_ne_zero_iff_constCoeff_eq_zero.mpr hg |> Order.one_le_iff_ne_zero.mpr),
-      MvPowerSeries.homogeneousComponent_one_X, pow_one, Pi.smul_apply', Function.const_apply,
-      MvPowerSeries.smul_eq_C_mul]
-  have h := congrArg (MvPowerSeries.coeff e)
-    (MvPowerSeries.homogeneousComponent_subst_of_le_order he (hasSubst_subst_X hg)
-      fun i ↦ constantCoeff_subst_eq_zero (MvPowerSeries.constantCoeff_X (R := S) i) g hg)
-  rw [MvPowerSeries.coeff_homogeneousComponent, ite_eq_left rfl, hlin,
-    ← MvPowerSeries.rescale_eq_subst, MvPowerSeries.coeff_rescale,
-    MvPowerSeries.coeff_homogeneousComponent, ite_eq_left rfl] at h
-  simp only [h, Finsupp.prod, Function.const_apply, Finset.prod_pow_eq_pow_sum,
-    Finsupp.degree_apply]
 
 /-- The coefficient of `X^d` in `f (a)`, for `a` of zero constant coefficient, is the finite sum
 `∑_{n ≤ |d|} fₙ [X^d] aⁿ`: the powers `aⁿ` with `n > |d|` have order greater than `|d|`. This is the

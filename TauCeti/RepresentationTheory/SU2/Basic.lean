@@ -265,6 +265,13 @@ theorem torusHom_injective : Function.Injective torusHom := fun z w h => by
   have h00 := congrArg (fun g : SU2 => (g : Matrix (Fin 2) (Fin 2) ℂ) 0 0) h
   exact Circle.ext (by simpa using h00)
 
+/-- The central element `-1 = torusHom (-1)` of `SU(2)` has order two. -/
+theorem orderOf_torusHom_neg_one : orderOf (torusHom (-1)) = 2 := by
+  rw [orderOf_injective torusHom torusHom_injective,
+    ← orderOf_injective Circle.coeHom Subtype.coe_injective]
+  -- `Circle.coeHom (-1)` is `-1 : ℂ` by definition.
+  exact orderOf_neg_one.trans (by simp)
+
 /-- The maximal torus of `SU(2)` *is* the circle group, as a topological group. -/
 noncomputable def torusContinuousMulEquiv : Circle ≃ₜ* torus where
   __ := MonoidHom.ofInjective torusHom_injective
@@ -384,13 +391,9 @@ points of the circle at which `diag (z, z⁻¹)` has a given trace, being the tw
 theorem eq_or_eq_inv_of_trace_torusMatrix_eq {z w : Circle}
     (h : (torusMatrix w).trace = (torusMatrix z).trace) : w = z ∨ w = z⁻¹ := by
   rw [trace_torusMatrix, trace_torusMatrix] at h
-  have hfac : ((w : ℂ) - (z : ℂ)) * ((w : ℂ) - ((z : ℂ))⁻¹) = 0 := by
-    have hw : (w : ℂ) * ((w : ℂ))⁻¹ = 1 := mul_inv_cancel₀ w.coe_ne_zero
-    have hzz : (z : ℂ) * ((z : ℂ))⁻¹ = 1 := mul_inv_cancel₀ z.coe_ne_zero
-    linear_combination (w : ℂ) * h - hw + hzz
-  rcases mul_eq_zero.mp hfac with hc | hc
-  · exact Or.inl (Circle.ext (sub_eq_zero.mp hc))
-  · exact Or.inr (Circle.ext (by rw [Circle.coe_inv]; exact sub_eq_zero.mp hc))
+  rcases (add_inv_eq_add_inv_iff z.coe_ne_zero w.coe_ne_zero).1 h with hc | hc
+  · exact Or.inl (Circle.ext hc)
+  · exact Or.inr (Circle.ext (by rw [Circle.coe_inv]; exact hc))
 
 /-- **Conjugating a torus element back into the maximal torus returns it or its inverse.**
 Conjugation preserves the trace (`TauCeti.SU2.trace_eq_of_isConj`), and the trace separates torus
@@ -417,6 +420,12 @@ theorem coe_torusExp (θ : ℝ) :
   congr 1
   ext i
   fin_cases i <;> simp [← Complex.exp_neg]
+
+/-- `torusExp π = diag(e^{iπ}, e^{-iπ})` is the matrix `-1`. -/
+theorem coe_torusExp_pi : (torusExp Real.pi : Matrix (Fin 2) (Fin 2) ℂ) = -1 := by
+  rw [coe_torusExp]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Complex.exp_neg, Complex.exp_pi_mul_I]
 
 /-- The trace of the torus element `diag (e^{iθ}, e^{-iθ})` is `2 cos θ`. This is not a `simp`
 lemma: `TauCeti.SU2.coe_torusExp` already rewrites the underlying matrix to a diagonal one, so its

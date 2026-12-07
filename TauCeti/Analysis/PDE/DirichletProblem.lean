@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.LaxMilgram
-public import TauCeti.Analysis.PDE.EnergyForm.Poincare
+public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 public import TauCeti.Analysis.Sobolev.FiniteMeasure
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.PDE.EnergyForm.Garding
+import TauCeti.Analysis.PDE.EnergyForm.InverseCoercive
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.L2Space.Pairing
 import TauCeti.MeasureTheory.Function.Lp.Duality
@@ -22,8 +24,9 @@ For a divergence-form operator
 
 whose energy form is coercive on `H¹₀(Ω)`, the homogeneous Dirichlet problem `L u = f` in `Ω`,
 `u = 0` on `∂Ω`, has a unique weak solution. This file assembles that theorem out of pieces
-that are already in place: the bundled energy form `TauCeti.PDE.energyFormH1L0` and its lower
-bounds from `TauCeti/Analysis/PDE/EnergyForm/Sobolev.lean`, and the variational form of
+that are already in place: the bundled energy form `TauCeti.PDE.energyFormH1L0` from
+`TauCeti/Analysis/PDE/EnergyForm/Sobolev.lean`, its lower bounds from
+`TauCeti/Analysis/PDE/EnergyForm/Garding.lean`, and the variational form of
 Lax--Milgram `IsCoercive.existsUnique_forall_eq` from
 `TauCeti/Analysis/InnerProductSpace/LaxMilgram.lean`.
 
@@ -45,28 +48,21 @@ value component of a Sobolev jet is dominated by the graph norm.
 
 Lax--Milgram needs `IsCoercive`, that is `∃ C > 0, ∀ u, C‖u‖‖u‖ ≤ a(u, u)`, and the energy-form
 file supplies exactly such diagonal lower bounds without packaging them.
-`TauCeti.PDE.isCoercive_energyFormH1L0` converts any of them, and the two geometric routes of
-that file are instantiated here: a domain trapped between two hyperplanes and a domain contained
-in a ball, whose Poincaré constants are the slab width `t - s` and the diameter bound `2R`; the
-ball case is `TauCeti.PDE.UniformlyEllipticOn.isCoercive_energyFormH1L0_of_subset_ball`. In
-both cases the drift smallness condition `βP < λ` is what makes the resulting constant positive,
-and with no drift it is vacuous.
+`TauCeti.PDE.isCoercive_energyFormH1L0` packages such a bound as coercivity.
 
-A mass floor `δ` satisfying `β² < 4λδ` gives another route. Choose `0 < ε < λ` with
-`β² < 4εδ`; the coercivity constant is `min (λ - ε) (δ - β²/(4ε))`, on any open domain,
-including all of Euclidean space. The theorem
-`TauCeti.PDE.UniformlyEllipticOn.existsUnique_isWeakSolutionDirichlet_of_mass_lower_bound`
-therefore needs no geometric or Poincaré hypothesis. These are sufficient conditions; when
-coercivity is unavailable the Fredholm alternative
-(`TauCeti/Analysis/PDE/FredholmAlternative.lean`) replaces Lax--Milgram.
+On any open domain, a lower bound `δ` on the potential can absorb the drift. When the drift
+bound `β` satisfies `β² < 4λδ`, one can choose `0 < ε < λ` with `β² < 4εδ`. This gives the
+coercivity constant `min (λ - ε) (δ - β²/(4ε))`, even on all of Euclidean space, in
+`TauCeti.PDE.UniformlyEllipticOn.existsUnique_isWeakSolutionDirichlet_of_mass_lower_bound`.
 
-## The `-Δ` payoff
+When the domain is a ball `B(x₀, ρ)`, its radius gives the Poincaré bound
+`‖v‖_{L²} ≤ ρ ‖∇v‖_{L²}` on `H¹₀(B(x₀, ρ))`. For nonnegative potential and `2βρ ≤ λ`,
+`TauCeti.PDE.UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_ball` uses this bound
+to solve the problem for every `H⁻¹` forcing.
 
-Specialising to `a = 1`, `b = 0`, `c = 0` on a ball gives
-`TauCeti.PDE.existsUnique_isWeakSolutionDirichlet_laplacian_of_subset_ball`: the Poisson problem
-`-Δu = f` in `Ω`, `u = 0` on `∂Ω`, has a unique weak solution whenever `Ω` is contained in a
-ball. Unfolded through `TauCeti.PDE.isWeakSolutionDirichlet_one_zero_zero_iff` the variational
-equation reads `∫_Ω ∇v · ∇u = ∫_Ω f v`, the classical weak form of Poisson's equation.
+For domains contained in a slab or a ball, and for the bounded-domain and Poisson applications,
+see `TauCeti/Analysis/PDE/DirichletProblem/Poincare.lean`. When coercivity is unavailable, see
+`TauCeti/Analysis/PDE/FredholmAlternative.lean` for the Fredholm alternative.
 
 ## Prescribed boundary values
 
@@ -123,10 +119,7 @@ the constructed one, so it is available before, and independently of, uniqueness
   `TauCeti.PDE.IsWeakSolutionDirichlet`.
 * `TauCeti.PDE.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq`: existence and
   uniqueness for prescribed boundary values `u = g` on `∂Ω`, `g ∈ H¹(Ω)`, and forcing
-  `ℓ ∈ H⁻¹(Ω)`, with its case of a ball-contained domain
-  `UniformlyEllipticOn.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_subset_ball`
-  and, for a bounded domain with a nonnegative mass coefficient and forcing `f - div G`,
-  `UniformlyEllipticOn.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_isBounded`.
+  `ℓ ∈ H⁻¹(Ω)`.
 * `TauCeti.PDE.norm_sub_sub_le_of_sub_sub_mem_w1p0Submodule_of_forall_energyFormH1_eq`: the
   energy estimate comparing two problems with different coefficients, data and boundary values,
   and its case `TauCeti.PDE.norm_sub_le_of_sub_mem_w1p0Submodule_of_forall_energyFormH1_eq`, the
@@ -154,14 +147,6 @@ the constructed one, so it is available before, and independently of, uniqueness
 * `TauCeti.PDE.exists_forall_energyFormIntegral_eq_divergence_of_eLpNorm_gradient_le`: an
   estimate `‖∇u‖_{Lᵖ} ≤ D ‖G‖_{Lᵖ}` for square integrable divergence data `G`, `p ≤ 2`, gives
   solutions in `W^{1,p}_0(Ω)` with the same estimate for all data `F ∈ Lᵖ(Ω; ℝⁿ)`.
-* `TauCeti.PDE.existsUnique_isWeakSolutionDirichlet_of_subset_slab` and
-  `TauCeti.PDE.existsUnique_isWeakSolutionDirichlet_of_subset_ball`: existence and uniqueness
-  under the geometric hypotheses that make the energy form coercive.
-* `TauCeti.PDE.existsUnique_isWeakSolutionDirichlet_laplacian_of_subset_ball`: the Poisson
-  problem `-Δu = f` on a ball-contained domain.
-* `TauCeti.PDE.exists_isCoercive_laplacian_of_isBounded`: the energy form of `-Δ` is coercive on
-  `H¹₀(Ω)` for every bounded `Ω`.
-
 ## References
 
 L. C. Evans, *Partial Differential Equations*, Section 6.2.2 (existence of weak solutions);
@@ -233,7 +218,7 @@ functional on `H¹₀(Ω)`: a vector field `F ∈ L²(Ω; ℝⁿ)` acts by `v �
 of the datum `∂ᵢFⁱ`, pairing against the gradient component of the Sobolev jet. -/
 def divergenceForcing (F : Lp (EuclideanSpace ℝ ι) 2 (mu.restrict Omega)) :
     StrongDual ℝ (W1p0 mu Omega 2) :=
-  -((innerSL ℝ F).comp (W1p.gradientL.comp (w1p0Submodule mu Omega 2).toSubmodule.subtypeL))
+  -((innerSL ℝ F).comp (W1p.gradient.comp (w1p0Submodule mu Omega 2).toSubmodule.subtypeL))
 
 /-- The divergence-form forcing functional is minus the `L²` inner product against the gradient
 component. -/
@@ -241,8 +226,7 @@ component. -/
     (v : W1p0 mu Omega 2) :
     divergenceForcing F v = -⟪F, W1p.gradient (v : W1p mu Omega 2)⟫_ℝ := by
   rw [divergenceForcing, neg_apply, ContinuousLinearMap.comp_apply,
-    innerSL_apply_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
-    W1p.gradientL_apply]
+    innerSL_apply_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
 
 /-- The divergence-form forcing functional written as the integral `-∫_Ω ⟪F, ∇v⟫` it names. -/
 theorem divergenceForcing_apply_eq_neg_setIntegral
@@ -344,9 +328,8 @@ theorem forall_energyFormH1_eq_setIntegral_iff_forall_testFunction
   have hclosed : IsClosed {v : W1p mu Omega 2 |
       energyFormH1L hcoeff u v = ⟪f, W1p.value v⟫_ℝ} :=
     isClosed_eq (energyFormH1L hcoeff u).continuous
-      (((innerSL ℝ f).continuous.comp W1p.valueL.continuous).congr fun v => by
-        simp only [Function.comp_apply, innerSL_apply_apply]
-        exact congrArg _ (W1p.valueL_apply v))
+      (((innerSL ℝ f).continuous.comp W1p.value.continuous).congr fun v => by
+        simp only [Function.comp_apply, innerSL_apply_apply])
   have hmem := w1p0Submodule_subset_of_isClosed hclosed (fun φ =>
     ((energyFormH1L_apply hcoeff _ _).trans ((h φ).trans (htest φ).symm)).trans
       (hforce ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩).symm) v.property
@@ -1163,7 +1146,7 @@ theorem exists_forall_energyFormIntegral_eq_divergence_of_eLpNorm_gradient_le
   have hcau : CauchySeq fun n => W1p.gradient (W n) := by
     refine EMetric.cauchySeq_iff_le_tendsto_0.2 ⟨_, fun n m N hn hm => ?_, by
       simpa only [add_zero, mul_zero] using ENNReal.Tendsto.const_mul (hinv.add hinv) (Or.inr hD)⟩
-    rw [eDist_eq_eNorm_sub, ← W1p.gradient_sub, ← map_sub, ← Submodule.coe_sub, Lp.eNorm_def,
+    rw [eDist_eq_eNorm_sub, ← map_sub, ← map_sub, ← Submodule.coe_sub, Lp.eNorm_def,
       hWgrad]
     refine (hest ((hG2 n).sub (hG2 m)) (h.forall_energyFormH1_sub_eq_divergence ha (hG2 n) (hG2 m)
       (hU n) (hU m))).trans ?_
@@ -1182,8 +1165,8 @@ theorem exists_forall_energyFormIntegral_eq_divergence_of_eLpNorm_gradient_le
       energyFormIntegral_jetField_ofExponentLEL_eq_divergence hp2 h2q (hU _) v] using
       ((h.continuous_energyFormIntegral_jetField_left ha (v : W1p mu Omega q)).tendsto w).comp hw
   · -- Pass the bound `‖∇Wₙ‖ ≤ D ‖Gₙ‖ ≤ D (‖F‖ + 1 / n)` to the limit.
-    have hgrad := (((W1p.gradientL (p := p)).continuous.tendsto w).comp hw).eNorm
-    simp only [Function.comp_def, W1p.gradientL_apply, Lp.eNorm_def] at hgrad
+    have hgrad := (((W1p.gradient (p := p)).continuous.tendsto w).comp hw).eNorm
+    simp only [Function.comp_def, Lp.eNorm_def] at hgrad
     have h0 := ENNReal.Tendsto.const_mul (hinv.const_add (eLpNorm F p (mu.restrict Omega)))
       (Or.inr hD)
     refine le_of_tendsto_of_tendsto' hgrad (by rwa [add_zero] at h0) fun n => ?_
@@ -1252,237 +1235,6 @@ theorem isWeakSolutionDirichlet_one_zero_zero_iff [DecidableEq ι]
   simp only [isWeakSolutionDirichlet_iff, energyFormH1_one_zero_zero_apply]
 
 end Domain
-
-/-! ### Existence on a slab- or ball-contained domain -/
-
-section Euclidean
-
-variable {n : ℕ} {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
-  {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
-  {b : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-  {c : EuclideanSpace ℝ (Fin (n + 1)) → ℝ} {lam Lam beta gamma : ℝ}
-
-namespace UniformlyEllipticOn
-
-/-- **Existence and uniqueness for a domain trapped in a slab.** If `Ω ⊆ ℝ^{n+1}` lies between
-the hyperplanes `xᵢ = s` and `xᵢ = t`, the principal part is uniformly elliptic with constants
-`λ ≤ Λ`, the drift is bounded by `β`, the mass coefficient is bounded by `γ` and nonnegative,
-and the drift is small in the sense `β(t - s) < λ`, then the Dirichlet problem has exactly one
-weak solution for every `f ∈ L²(Ω)`. The Poincaré constant of the slab is its width, and the
-domain need not be bounded: boundedness in one direction is enough. Neither `0 ≤ β` nor `s ≤ t`
-is assumed, since either failing forces `Ω` to be empty. -/
-theorem existsUnique_isWeakSolutionDirichlet_of_subset_slab
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam)
-    (ha : AEStronglyMeasurable a (volume.restrict Omega))
-    (hb : AEStronglyMeasurable b (volume.restrict Omega))
-    (hc : AEStronglyMeasurable c (volume.restrict Omega))
-    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), ‖b x‖ ≤ beta)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), ‖c x‖ ≤ gamma)
-    (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), 0 ≤ c x)
-    {i : Fin (n + 1)} {s t : ℝ}
-    (hslab : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), x i ∈ Icc s t)
-    (hsmall : beta * (t - s) < lam)
-    (f : Lp ℝ 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))) :
-    ∃! u : W1p0 volume Omega 2, IsWeakSolutionDirichlet a b c f u := by
-  -- Run the argument with the drift bound `max β 0` and the slab `Icc s (max s t)`.
-  have hsmall' : max beta 0 * (max s t - s) < lam := by
-    have := max_mul_max_lt_of_mul_lt h.pos hsmall
-    have e : max (t - s) 0 = max s t - s := by
-      rcases le_total s t with hst | hst <;> simp [hst]
-    rwa [e] at this
-  exact existsUnique_isWeakSolutionDirichlet_of_mul_norm_sq_le
-    (memLp_energyIntegrand_of_bounds h.upper_nonneg ha hb hc
-      (fun _x hx eta xi => h.upper_bound hx eta xi) hb_bound hc_bound)
-    (energyFormH1_poincare_constant_pos (le_max_right beta 0)
-      (sub_nonneg.2 (le_max_left s t)) hsmall')
-    (fun w => mul_norm_sq_le_energyFormH1_self_of_subset_slab h ha hb hc
-      (fun x hx => (hb_bound x hx).trans (le_max_left beta 0)) hc_bound hc_nonneg
-      (fun x hx => Icc_subset_Icc_right (le_max_right s t) (hslab x hx)) w.property) f
-
-/-- **Coercivity on a domain inside a ball.** For `Ω ⊆ B(z, R) ⊆ ℝ^{n+1}` with a uniformly
-elliptic principal part, a drift bounded by `β`, a bounded nonnegative mass coefficient and the
-smallness condition `2βR < λ`, the energy form is coercive on `H¹₀(Ω)`. The Poincaré constant
-used is the diameter bound `2R`, not the sharp one, so the smallness condition is not sharp
-either. Neither `0 ≤ β` nor `0 ≤ R` is assumed, since either failing forces `Ω` to be empty. -/
-theorem isCoercive_energyFormH1L0_of_subset_ball
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam)
-    (ha : AEStronglyMeasurable a (volume.restrict Omega))
-    (hb : AEStronglyMeasurable b (volume.restrict Omega))
-    (hc : AEStronglyMeasurable c (volume.restrict Omega))
-    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), ‖b x‖ ≤ beta)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), ‖c x‖ ≤ gamma)
-    (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), 0 ≤ c x)
-    {z : EuclideanSpace ℝ (Fin (n + 1))} {R : ℝ}
-    (hball : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ Metric.ball z R)
-    (hsmall : beta * (2 * R) < lam)
-    (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (volume.restrict Omega)) :
-    IsCoercive (energyFormH1L0 hcoeff) := by
-  -- Run the argument with the drift bound `max β 0` and the radius `max R 0`.
-  have hsmall' : max beta 0 * (2 * max R 0) < lam := by
-    exact max_mul_two_mul_max_lt_of_mul_two_mul_lt h.pos hsmall
-  exact isCoercive_energyFormH1L0 hcoeff
-    (energyFormH1_poincare_constant_pos (le_max_right beta 0) (by positivity) hsmall')
-    fun w => mul_norm_sq_le_energyFormH1_self_of_subset_ball h ha hb hc
-      (fun x hx => (hb_bound x hx).trans (le_max_left beta 0)) hc_bound hc_nonneg
-      (hball.trans (Metric.ball_subset_ball (le_max_left R 0))) w.property
-
-/-- **Existence and uniqueness for a domain inside a ball.** For `Ω ⊆ B(z, R) ⊆ ℝ^{n+1}` with a
-uniformly elliptic principal part, a drift bounded by `β`, a bounded nonnegative mass
-coefficient and the smallness condition `2βR < λ`, the Dirichlet problem has exactly one weak
-solution for every `f ∈ L²(Ω)`. The energy form is coercive by
-`TauCeti.PDE.UniformlyEllipticOn.isCoercive_energyFormH1L0_of_subset_ball`. -/
-theorem existsUnique_isWeakSolutionDirichlet_of_subset_ball
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam)
-    (ha : AEStronglyMeasurable a (volume.restrict Omega))
-    (hb : AEStronglyMeasurable b (volume.restrict Omega))
-    (hc : AEStronglyMeasurable c (volume.restrict Omega))
-    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), ‖b x‖ ≤ beta)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), ‖c x‖ ≤ gamma)
-    (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), 0 ≤ c x)
-    {z : EuclideanSpace ℝ (Fin (n + 1))} {R : ℝ}
-    (hball : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ Metric.ball z R)
-    (hsmall : beta * (2 * R) < lam)
-    (f : Lp ℝ 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))) :
-    ∃! u : W1p0 volume Omega 2, IsWeakSolutionDirichlet a b c f u := by
-  have hcoeff := memLp_energyIntegrand_of_bounds h.upper_nonneg ha hb hc
-    (fun _x hx eta xi => h.upper_bound hx eta xi) hb_bound hc_bound
-  exact existsUnique_isWeakSolutionDirichlet hcoeff
-    (h.isCoercive_energyFormH1L0_of_subset_ball ha hb hc hb_bound hc_bound hc_nonneg hball hsmall
-      hcoeff) f
-
-/-- **The Dirichlet problem with boundary values in `H¹(Ω)`, for a domain inside a ball.** Under
-the hypotheses of
-`TauCeti.PDE.UniformlyEllipticOn.existsUnique_isWeakSolutionDirichlet_of_subset_ball`, for every
-`ℓ ∈ H⁻¹(Ω)` and every `g ∈ H¹(Ω)` there is exactly one `u ∈ H¹(Ω)` with `u - g ∈ H¹₀(Ω)` and
-`a(u, v) = ℓ v` for every `v ∈ H¹₀(Ω)`: the weak solution of `L u = ℓ` in `Ω`, `u = g` on
-`∂Ω`. For `f ∈ L²(Ω)` the forcing `v ↦ ∫_Ω f v` is `TauCeti.PDE.dirichletForcing f`. -/
-theorem existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_subset_ball
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam)
-    (ha : AEStronglyMeasurable a (volume.restrict Omega))
-    (hb : AEStronglyMeasurable b (volume.restrict Omega))
-    (hc : AEStronglyMeasurable c (volume.restrict Omega))
-    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), ‖b x‖ ≤ beta)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), ‖c x‖ ≤ gamma)
-    (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), 0 ≤ c x)
-    {z : EuclideanSpace ℝ (Fin (n + 1))} {R : ℝ}
-    (hball : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ Metric.ball z R)
-    (hsmall : beta * (2 * R) < lam) (ℓ : StrongDual ℝ (W1p0 volume Omega 2))
-    (g : W1p volume Omega 2) :
-    ∃! u : W1p volume Omega 2, u - g ∈ w1p0Submodule volume Omega 2 ∧
-      ∀ v : W1p0 volume Omega 2, energyFormH1 a b c u (v : W1p volume Omega 2) = ℓ v := by
-  have hcoeff := memLp_energyIntegrand_of_bounds h.upper_nonneg ha hb hc
-    (fun _x hx eta xi => h.upper_bound hx eta xi) hb_bound hc_bound
-  exact existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq hcoeff
-    (h.isCoercive_energyFormH1L0_of_subset_ball ha hb hc hb_bound hc_bound hc_nonneg hball hsmall
-      hcoeff) g ℓ
-
-attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpace in
-/-- **Weak solvability of the Dirichlet problem with a nonnegative zero-order term on a bounded
-domain.** The Dirichlet problem `-∂ᵢ(aⁱʲ ∂ⱼu) + c u = f - div G` in `Ω`, `u = g` on `∂Ω`, with `a`
-uniformly elliptic and measurable on `Ω`, `c` measurable with `0 ≤ c ≤ γ`, `f ∈ L²(Ω)` and
-`G ∈ L²(Ω; ℝ^{n+1})`, has exactly one weak solution on a bounded `Ω`: exactly one `u ∈ H¹(Ω)` with
-`u - g ∈ H¹₀(Ω)` and `∫_Ω ⟨a ∇u, ∇v⟩ + ∫_Ω c u v = ∫_Ω ⟨G, ∇v⟩ + ∫_Ω f v` for every
-`v ∈ H¹₀(Ω)`. The energy form is coercive on `H¹₀(Ω)` since `Ω` lies in a ball, and Lax–Milgram
-applies, by
-`UniformlyEllipticOn.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_subset_ball`. -/
-theorem existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_isBounded
-    {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
-    {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) a lam Lam)
-    (hOmega : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))
-    (ha : AEStronglyMeasurable a (volume.restrict Omega))
-    (hc : AEStronglyMeasurable c (volume.restrict Omega))
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), ‖c x‖ ≤ gamma)
-    (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))), 0 ≤ c x)
-    (hf : MemLp f 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))))
-    (hG : MemLp G 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))))
-    (g : W1p volume Omega 2) :
-    ∃! u : W1p volume Omega 2, u - g ∈ w1p0Submodule volume Omega 2 ∧
-      ∀ v : W1p0 volume Omega 2, energyFormH1 a 0 c u (v : W1p volume Omega 2) =
-        (∫ x in Omega, ⟪G x, W1p.gradient (v : W1p volume Omega 2) x⟫_ℝ) +
-          ∫ x in Omega, f x * W1p.value (v : W1p volume Omega 2) x := by
-  -- The right-hand side as a functional on `H¹₀(Ω)`.
-  set ℓ := dirichletForcing (hf.toLp f) - divergenceForcing (hG.toLp G)
-  have hℓ : ∀ v : W1p0 volume Omega 2, ℓ v =
-      (∫ x in Omega, ⟪G x, W1p.gradient (v : W1p volume Omega 2) x⟫_ℝ) +
-        ∫ x in Omega, f x * W1p.value (v : W1p volume Omega 2) x := fun v => by
-    rw [sub_apply, divergenceForcing_toLp_apply hG,
-      dirichletForcing_apply_eq_setIntegral, sub_neg_eq_add, add_comm]
-    congr 1
-    refine integral_congr_ae ?_
-    filter_upwards [hf.coeFn_toLp] with x hx
-    rw [hx]
-  obtain ⟨R, hR⟩ := hOmega.subset_ball 0
-  obtain ⟨u, ⟨hu0, hu⟩, huniq⟩ :=
-    h.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_subset_ball
-      (b := 0) (beta := 0) ha aestronglyMeasurable_const hc (fun _ _ => by simp) hc_bound
-      hc_nonneg hR (by simpa using h.pos) ℓ g
-  exact ⟨u, ⟨hu0, fun v => (hu v).trans (hℓ v)⟩,
-    fun u' hu' => huniq u' ⟨hu'.1, fun v => (hu'.2 v).trans (hℓ v).symm⟩⟩
-
-end UniformlyEllipticOn
-
-/-! ### The Poisson problem -/
-
-/-- **The Poisson problem on a ball-contained domain.** For `Ω ⊆ B(z, R) ⊆ ℝ^{n+1}` and every
-`f ∈ L²(Ω)` there is exactly one `u ∈ H¹₀(Ω)` solving `-Δu = f` in `Ω`, `u = 0` on `∂Ω`,
-weakly. This is the constant-coefficient case `a = 1`, `b = 0`, `c = 0` of
-`TauCeti.PDE.UniformlyEllipticOn.existsUnique_isWeakSolutionDirichlet_of_subset_ball`, where the
-drift smallness condition is vacuous; unfolded through
-`TauCeti.PDE.isWeakSolutionDirichlet_one_zero_zero_iff` the equation reads
-`∫_Ω ∇v · ∇u = ∫_Ω f v`. -/
-theorem existsUnique_isWeakSolutionDirichlet_laplacian_of_subset_ball
-    {z : EuclideanSpace ℝ (Fin (n + 1))} {R : ℝ}
-    (hball : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ Metric.ball z R)
-    (f : Lp ℝ 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))) :
-    ∃! u : W1p0 volume Omega 2, IsWeakSolutionDirichlet (fun _ => 1) 0 0 f u :=
-  UniformlyEllipticOn.existsUnique_isWeakSolutionDirichlet_of_subset_ball
-    (uniformlyEllipticOn_const_one_one _) aestronglyMeasurable_const aestronglyMeasurable_const
-    aestronglyMeasurable_const (beta := 0) (fun _ _ => by simp) (gamma := 0)
-    (fun _ _ => by simp) (fun _ _ => le_rfl) hball (by simp) f
-
-/-- **The energy form of `-Δ` is coercive on a bounded domain.** On a bounded open
-`Ω ⊆ ℝ^{n+1}` the coefficients of `-Δ` satisfy the integrability condition of the energy form, and
-the form is coercive on `H¹₀(Ω)` by the Poincaré inequality on a ball containing `Ω`. -/
-theorem exists_isCoercive_laplacian_of_isBounded
-    (hOmega : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))) :
-    ∃ hcoeff : MemLp (fun x ↦ energyIntegrand
-        ((fun _ ↦ (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)) x)
-        ((0 : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))) x)
-        ((0 : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x)) ⊤
-        (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))),
-      IsCoercive (energyFormH1L0 hcoeff) := by
-  have h1 := uniformlyEllipticOn_const_one_one (n := Fin (n + 1))
-    (Omega : Set (EuclideanSpace ℝ (Fin (n + 1))))
-  have hcoeff := memLp_energyIntegrand_of_bounds (mu := volume) (b := 0) (c := 0) (beta := 0)
-    (gamma := 0) h1.upper_nonneg
-    aestronglyMeasurable_const aestronglyMeasurable_const aestronglyMeasurable_const
-    (fun _x hx eta xi ↦ h1.upper_bound hx eta xi) (fun _ _ ↦ by simp) (fun _ _ ↦ by simp)
-  obtain ⟨R, -, hball⟩ := hOmega.subset_ball_lt 0 0
-  exact ⟨hcoeff, UniformlyEllipticOn.isCoercive_energyFormH1L0_of_subset_ball h1
-    aestronglyMeasurable_const aestronglyMeasurable_const aestronglyMeasurable_const
-    (beta := 0) (fun _ _ ↦ by simp) (gamma := 0) (fun _ _ ↦ by simp) (fun _ _ ↦ le_rfl) hball
-    (by simp) hcoeff⟩
-
-/-- The weak solution in `H¹₀(Ω)` of `-Δw = h`, for a domain `Ω` contained in a ball and a
-right-hand side `h` in `L²(Ω)`, tested against `H¹₀(Ω)`. -/
-theorem exists_energyFormH1_eq_integral_of_subset_ball
-    {z : EuclideanSpace ℝ (Fin (n + 1))} {R : ℝ}
-    (hball : (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))) ⊆ Metric.ball z R)
-    {h : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
-    (hh : MemLp h 2 (volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin (n + 1)))))) :
-    ∃ u : W1p0 volume Omega 2, ∀ v : W1p0 volume Omega 2,
-      energyFormH1 (fun _ => 1) 0 0 (u : W1p volume Omega 2) (v : W1p volume Omega 2) =
-        ∫ x in Omega, h x * W1p.value (v : W1p volume Omega 2) x := by
-  obtain ⟨u, hu, -⟩ := existsUnique_isWeakSolutionDirichlet_laplacian_of_subset_ball hball
-    (hh.toLp h)
-  refine ⟨u, fun v => ?_⟩
-  have h1 := (isWeakSolutionDirichlet_iff _ _).1 hu v
-  refine h1.trans (integral_congr_ae ?_)
-  filter_upwards [hh.coeFn_toLp] with x hx
-  rw [hx]
-
-end Euclidean
 
 end PDE
 

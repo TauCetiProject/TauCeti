@@ -47,11 +47,10 @@ topological additive group, the convex join of any two compact sets is compact
 given point `y`, the union of the segments from `y` to `y` and to the points of `K`
 (`TopologicalSpace.Compacts.starHull`). For an inducing map `j : U → E` whose range is star-convex
 about `y ∈ range j`, the preimages of these star hulls are cofinal among the compact subsets of `U`
-(`Topology.IsInducing.exists_compacts_le_starConvex_image`). By
-`TauCeti.isCompact_convexHull_union`, over a linearly ordered field with compact closed intervals
-(`CompactIccSpace`), adjoining a point to a compact convex set keeps its convex hull compact
-without finite-dimensionality, so in a Hausdorff space the closed convex hull of `insert x s` lies
-in any set containing `x` and star-convex about every point of a compact convex superset of `s`
+(`Topology.IsInducing.exists_compacts_le_starConvex_image`). Over a linearly ordered field with
+compact closed intervals (`CompactIccSpace`), in a Hausdorff space with continuous addition and
+scalar multiplication, if `convexHull 𝕜 K` is compact and contains `s`, then the closed convex hull
+of `insert x s` lies in any set containing `x` and star-convex about every point of `K`
 (`IsCompact.closure_convexHull_insert_subset_of_forall_starConvex`). Over a linearly ordered field
 with compact closed intervals (`CompactIccSpace`), in a topological vector space, the
 convex hull of a finite union of sets with compact convex hulls is compact
@@ -272,22 +271,26 @@ theorem Finset.isCompact_convexHull_biUnion {ι : Type*} (s : Finset ι) {t : ι
 
 end ConvexHullUnion
 
-/-- In a Hausdorff topological vector space over a linearly ordered field with compact closed
-intervals (`CompactIccSpace`), if `s` is contained in a compact convex set `K`, `x ∈ t`, and `t` is
-star-convex about every point of `K`, then the closure of the convex hull of `insert x s` lies in
-`t`. -/
+/-- In a Hausdorff space with continuous addition and scalar multiplication over a linearly ordered
+field with compact closed intervals (`CompactIccSpace`), if `convexHull 𝕜 K` is compact and
+contains `s`, `x ∈ t`, and `t` is star-convex about every point of `K`, then the closure of the
+convex hull of `insert x s` lies in `t`. -/
 theorem IsCompact.closure_convexHull_insert_subset_of_forall_starConvex {𝕜 E : Type*}
     [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜]
     [CompactIccSpace 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E] [T2Space E]
-    [IsTopologicalAddGroup E] [ContinuousSMul 𝕜 E] {s K t : Set E} {x : E}
-    (hK : IsCompact K) (hKc : Convex 𝕜 K) (hsK : s ⊆ K) (hx : x ∈ t)
+    [ContinuousAdd E] [ContinuousSMul 𝕜 E] {s K t : Set E} {x : E}
+    (hK : IsCompact (convexHull 𝕜 K)) (hsK : s ⊆ convexHull 𝕜 K) (hx : x ∈ t)
     (h : ∀ y ∈ K, StarConvex 𝕜 y t) :
-    closure (convexHull 𝕜 (insert x s)) ⊆ t :=
-  (closure_minimal (convexHull_mono (insert_subset_insert hsK))
-    (by
-      rw [Set.insert_eq]
-      exact (TauCeti.isCompact_convexHull_union (by simp)
-        (by rwa [hKc.convexHull_eq])).isClosed)).trans
+    closure (convexHull 𝕜 (insert x s)) ⊆ t := by
+  have hsub : convexHull 𝕜 (insert x s) ⊆ convexHull 𝕜 (insert x K) := by
+    rw [insert_eq x K, ← convexHull_convexHull_union_right, ← insert_eq]
+    exact convexHull_mono (insert_subset_insert hsK)
+  have hclosed : IsClosed (convexHull 𝕜 (insert x K)) := by
+    rcases K.eq_empty_or_nonempty with rfl | hK₀
+    · simp
+    · rw [convexHull_insert hK₀, convexJoin_singleton_left]
+      exact (hK.biUnion_segment x).isClosed
+  exact (closure_minimal hsub hclosed).trans
     (TauCeti.convexHull_insert_subset_of_forall_starConvex hx h)
 
 namespace TopologicalSpace.Compacts

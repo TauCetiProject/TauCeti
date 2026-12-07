@@ -62,10 +62,7 @@ theorem measureReal_properComplexGaussianMeasure_norm_toLp_le_le_centered [Decid
     he, map_zero]
   have hshift : (multivariateGaussian 0 (complexGaussianRealCovariance C)).map (e a + ·) =
       multivariateGaussian (e a) (complexGaussianRealCovariance C) := by
-    by_cases hS : (complexGaussianRealCovariance C).PosSemidef
-    · simpa using map_add_smul_multivariateGaussian 0 hS (e a) 1
-    · simp [multivariateGaussian_of_not_posSemidef _ hS,
-        Measure.map_dirac' (measurable_const_add (e a))]
+    simpa using map_const_add_multivariateGaussian 0 (complexGaussianRealCovariance C) (e a)
   rw [← hshift, map_measureReal_apply (by fun_prop) measurableSet_closedBall]
   exact ENNReal.toReal_mono (measure_ne_top _ _) h
 
