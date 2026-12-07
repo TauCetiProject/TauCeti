@@ -9,10 +9,12 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Distribu
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothing
 public import TauCeti.Analysis.Pseudodifferential.ProperSupport.Besov
 public import TauCeti.Analysis.Pseudodifferential.ProperSupport.BesselPotential
+public import TauCeti.Analysis.Pseudodifferential.ProperSupport.LittleBesov
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalBesov
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SobolevWaveFrontSet.SingularSupport
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.LittleBesov
 import TauCeti.Geometry.Manifold.IsManifold.MaximalAtlas
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
 
@@ -54,7 +56,10 @@ On the Sobolev scale the transpose loses at most the order `m` of `P`, for every
 It loses at most `m` orders of local Besov regularity as well, for every real `s` and all
 `1 ≤ p, q ≤ ∞` (`TauCeti.BundleTest.IsLocallyMemBesovAt.sectionPseudodifferentialDualCLM`): if `T`
 is `B^s_{p,q}` near `x`, then `T ∘ P` is `B^{s - m}_{p,q}` near `x`. For `p = q = ∞` this is the
-order shift on the local Hölder–Zygmund spaces `𝒞^s_loc`, at every real order.
+order shift on the local Hölder–Zygmund spaces `𝒞^s_loc`, at every real order. The same holds on
+the little Besov spaces `b^s_{p,∞}`, the closures of the Schwartz functions in `B^s_{p,∞}`
+(`TauCeti.BundleTest.IsLocallyMemLittleBesovAt.sectionPseudodifferentialDualCLM`), and in
+particular on the local little Hölder–Zygmund spaces `c^s_loc`.
 Likewise it loses at most `m` orders of local regularity on the `Lᵖ` Bessel-potential scale
 `H^{s,p}`, for every real `s` and `1 < p < ∞`
 (`TauCeti.BundleTest.IsLocallyMemSobolevAt.sectionPseudodifferentialDualCLM`).
@@ -365,8 +370,8 @@ private theorem restrictCLM_chartComponent_sectionPseudodifferentialDualCLM_eq_s
     have hs : ((ofCompactlySupported _ V E).symm (tE.chartTestCLM c
         (contMDiffOn_of_mem_maximalAtlas hc) hcE (TestFunction.postcompCLM
           (ContinuousLinearMap.toSpanSingleton ℝ v) φ))).val.tsupport ⊆ c.symm '' tsupport χ := by
-      rw [val_symm_chartTestCLM, tsupport_chartTestSection, TestFunction.postcompCLM_apply]
-      refine image_mono ((tsupport_comp_subset (map_zero _) φ).trans fun y hy ↦ ?_)
+      rw [val_symm_chartTestCLM, tsupport_chartTestSection]
+      refine image_mono ((TestFunction.tsupport_postcompCLM_subset _ φ).trans fun y hy ↦ ?_)
       exact subset_tsupport _ (by rw [mem_support, hφχ y hy]; exact one_ne_zero)
     have hΦ₀p (p : M) : Φ₀ p = P ((ofCompactlySupported _ V E).symm (tE.chartTestCLM c
         (contMDiffOn_of_mem_maximalAtlas hc) hcE (TestFunction.postcompCLM
@@ -540,6 +545,7 @@ theorem IsMicrolocallySmoothAt.of_sectionPseudodifferentialDualCLM [SigmaCompact
     IsMicrolocallySmoothAt T x ξ := by
   have hR : P ∘ₗ Q - LinearMap.id ∈ sectionClassicalPseudodifferentialOperators 0 :=
     sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators _ hPQ
+  -- `T = (T ∘ P) ∘ Q - T ∘ (P ∘ Q - 1)`.
   rw [eq_sectionPseudodifferentialDualCLM_comp_sub hP hQ hR T, sub_eq_add_neg,
     ← neg_one_smul ℝ (BundleTest.sectionPseudodifferentialDualCLM _ hR T)]
   exact (h.sectionPseudodifferentialDualCLM hQ hξ).add
@@ -663,6 +669,26 @@ theorem IsLocallyMemBesovAt.sectionPseudodifferentialDualCLM [SigmaCompactSpace 
         Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isLocallyMemBesovAt ha S
       ⟨D, hD, hDs φ s p q⟩)
     hP (isLocallyMemBesovAt_def.1 h)
+
+/-- **Local little Besov mapping of pseudodifferential operators between bundles.** If a functional
+`T` on the bundle tests of `F` is `b^s_{p,∞}` near a point `x`, then its transpose `T ∘ P` by a
+classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m` is `b^{s - m}_{p,∞}` near
+`x`, for all `1 ≤ p ≤ ∞`. For `p = ∞` this is the order shift on the local little Hölder–Zygmund
+spaces: `T ∈ c^s` near `x` implies `T ∘ P ∈ c^{s - m}` near `x`. -/
+theorem IsLocallyMemLittleBesovAt.sectionPseudodifferentialDualCLM [SigmaCompactSpace M]
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    {φ : ContDiffBump (0 : CoordinateSpace n)} {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ} {x : M}
+    (h : IsLocallyMemLittleBesovAt φ s p T x) :
+    IsLocallyMemLittleBesovAt φ (s - m) p (sectionPseudodifferentialDualCLM P hP T) x :=
+  isLocallyMemLittleBesovAt_def.2 <| IsLocallyAt.sectionPseudodifferentialDualCLM
+    (Distribution.isInvariantMicrolocalRegularity_isLocallyMemLittleBesovAt φ p s)
+    (Distribution.isInvariantMicrolocalRegularity_isLocallyMemLittleBesovAt φ p (s - m))
+    Distribution.isLocallyMemLittleBesovAt_of_notMem_singularSupport (fun _ ha S ↦
+      let ⟨D, hD, hDs⟩ :=
+        Symbol.exists_forall_apply_eq_re_quantizeTestFunctionCLM_and_isLocallyMemLittleBesovAt ha S
+      ⟨D, hD, hDs φ s p⟩)
+    hP (isLocallyMemLittleBesovAt_def.1 h)
 
 /-! ### The order shift of local `H^{s,p}` regularity -/
 

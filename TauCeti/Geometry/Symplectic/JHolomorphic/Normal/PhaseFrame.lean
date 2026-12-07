@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.ZLattice.Basic
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.TwistedKernel
+public import TauCeti.Topology.Algebra.Module.Submodule
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 
 /-!
 # The twisted normal operators of a torus in a phase frame
@@ -40,9 +43,11 @@ restricts to a linear equivalence between the two twisted kernels
 `∂bar e_c = π i (c 1 + i c i) e_c` and `conj e_c / e_c = e_(-2c)`. It is twisted by `χ` when
 `exp (2π i c ω) = (-1) ^ χ ω` on the lattice (`TauCeti.linearPhase_mem_signTwisted`), and then
 `e_(-2c)` is `Λ`-periodic (`TauCeti.linearPhase_neg_two_smul_periodic`). Such a form `c` is a lift
-of the sign character, read as the unitary character `ω ↦ (-1) ^ χ ω`, to a real linear form; for
+of the sign character, read as the unitary character `ω ↦ (-1) ^ χ ω`, to a real linear form, and
+the sum of lifts of `χ` and `χ'` lifts `χ + χ'` (`TauCeti.cexp_add_apply_eq_neg_one_uzpow`); for
 a full lattice one is obtained by prescribing `c bᵢ = χ(bᵢ) / 2` on a `ℤ`-basis `bᵢ`, which is an
-`ℝ`-basis of `ℂ`.
+`ℝ`-basis of `ℂ` (`TauCeti.exists_cexp_eq_neg_one_uzpow`). One such lift is chosen for every `χ`,
+with `0` for the trivial character (`TauCeti.signCharacterLift`).
 
 **The twisted operators as periodic operators.** Consequently, for such a lift `c`, the kernel of
 `D` twisted by `χ` is isomorphic, by multiplication by `e_c`, to the kernel on `Λ`-periodic maps of
@@ -71,6 +76,7 @@ of the frame.
 * `TauCeti.twistedKernelFrameEquiv`: the change of frame on twisted kernels.
 * `TauCeti.linearPhase c`: the phase `z ↦ exp (2π i c z)` of a real linear form `c`.
 * `TauCeti.phaseKernelEquiv`: a twisted kernel in the phase frame of its sign character.
+* `TauCeti.signCharacterLift`: a chosen lift of a sign character of a full lattice.
 * `TauCeti.phaseContDiffKernelEquiv`: the phase frame on `C¹` twisted solutions.
 
 ## Main results
@@ -85,6 +91,7 @@ of the frame.
   `∂bar (e_c v) = e_c (∂bar v + π i (c 1 + i c i) v)`.
 * `TauCeti.signTwisted_inf_cauchyRiemannKernel_eq_bot_iff`: a twisted operator is nondegenerate
   exactly when its periodic operator in the phase frame is.
+* `TauCeti.exists_cexp_eq_neg_one_uzpow`: every sign character of a full lattice has a lift.
 
 ## References
 
@@ -234,6 +241,11 @@ theorem norm_linearPhase (z : ℂ) : ‖linearPhase c z‖ = 1 := by
 theorem linearPhase_add (z w : ℂ) : linearPhase c (z + w) = linearPhase c z * linearPhase c w := by
   simp only [linearPhase_apply, map_add, ofReal_add, mul_add, Complex.exp_add]
 
+/-- The phase of a sum of linear forms is the product of their phases: `e_(c + c') = e_c e_c'`. -/
+theorem linearPhase_add_left (c' : ℂ →L[ℝ] ℝ) (z : ℂ) :
+    linearPhase (c + c') z = linearPhase c z * linearPhase c' z := by
+  simp only [linearPhase_apply, add_apply, ofReal_add, mul_add, Complex.exp_add]
+
 /-- `e_c e_(-c) = 1`. -/
 @[simp]
 theorem linearPhase_mul_linearPhase_neg (z : ℂ) : linearPhase c z * linearPhase (-c) z = 1 := by
@@ -303,7 +315,7 @@ variable {G : Type*} [AddCommGroup G] {j : G →+ ℂ} {χ : G →+ ZMod 2}
 /-- **The phase is a frame of the twisted line.** If `exp (2π i c (j g)) = (-1) ^ χ g` for every
 `g`, the phase of `c` is twisted by `χ` along `j`. -/
 theorem linearPhase_mem_signTwisted
-    (hc : ∀ g, cexp (2 * π * I * c (j g)) = ((hilbertSign (χ g) : ℤ) : ℂ)) :
+    (hc : ∀ g, cexp (2 * π * I * c (j g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ)) :
     linearPhase c ∈ signTwisted ℝ j χ := by
   rw [mem_signTwisted]
   intro g z
@@ -311,18 +323,28 @@ theorem linearPhase_mem_signTwisted
 
 /-- Under the same hypothesis the phase of `-2 c` is periodic along `j`. -/
 theorem linearPhase_neg_two_smul_periodic
-    (hc : ∀ g, cexp (2 * π * I * c (j g)) = ((hilbertSign (χ g) : ℤ) : ℂ)) (g : G) :
+    (hc : ∀ g, cexp (2 * π * I * c (j g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ)) (g : G) :
     Function.Periodic (linearPhase (-2 • c)) (j g) := by
   intro z
   rw [linearPhase_add, ← conj_linearPhase_div c (j g), linearPhase_apply c (j g), hc g]
-  rcases Int.units_eq_one_or (hilbertSign (χ g)) with h | h <;> simp [h]
+  rcases Int.units_eq_one_or ((-1 : ℤˣ) ^ χ g) with h | h <;> simp [h]
+
+/-- **Lifts add.** If `c` lifts `χ` and `c'` lifts `χ'` along `j`, in the sense that
+`exp (2π i c (j g)) = (-1) ^ χ g` and `exp (2π i c' (j g)) = (-1) ^ χ' g` for every `g`, then
+`c + c'` lifts `χ + χ'`. -/
+theorem cexp_add_apply_eq_neg_one_uzpow {c' : ℂ →L[ℝ] ℝ} {χ' : G →+ ZMod 2}
+    (hc : ∀ g, cexp (2 * π * I * c (j g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
+    (hc' : ∀ g, cexp (2 * π * I * c' (j g)) = (((-1 : ℤˣ) ^ χ' g : ℤˣ) : ℂ)) (g : G) :
+    cexp (2 * π * I * (c + c') (j g)) = (((-1 : ℤˣ) ^ (χ + χ') g : ℤˣ) : ℂ) := by
+  simp only [add_apply, ofReal_add, mul_add, Complex.exp_add, hc, hc',
+    AddMonoidHom.add_apply, uzpow_add, Units.val_mul, Int.cast_mul]
 
 /-- **A twisted kernel in the phase frame.** If `exp (2π i c (j g)) = (-1) ^ χ g` for every `g`,
 multiplication by the phase `e_c` is a linear equivalence from the kernel on maps periodic along
 `j` of `∂bar + (ν + κ) + μ e_(-2c) conj`, with the constant `κ = π i (c 1 + i c i)`, onto the
 kernel of `∂bar + ν + μ conj` on maps twisted by `χ`. -/
 def phaseKernelEquiv
-    (hc : ∀ g, cexp (2 * π * I * c (j g)) = ((hilbertSign (χ g) : ℤ) : ℂ)) (ν μ : ℂ → ℂ) :
+    (hc : ∀ g, cexp (2 * π * I * c (j g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ)) (ν μ : ℂ → ℂ) :
     ↥(signTwisted ℝ j 0 ⊓ cauchyRiemannKernel (fun z ↦ ν z + π * I * (c 1 + I * c I))
         (fun z ↦ μ z * linearPhase (-2 • c) z)) ≃ₗ[ℝ]
       ↥(signTwisted ℝ j χ ⊓ cauchyRiemannKernel ν μ) :=
@@ -335,7 +357,7 @@ def phaseKernelEquiv
 
 @[simp]
 theorem coe_phaseKernelEquiv_apply
-    (hc : ∀ g, cexp (2 * π * I * c (j g)) = ((hilbertSign (χ g) : ℤ) : ℂ)) (ν μ : ℂ → ℂ)
+    (hc : ∀ g, cexp (2 * π * I * c (j g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ)) (ν μ : ℂ → ℂ)
     (w : ↥(signTwisted ℝ j 0 ⊓ cauchyRiemannKernel (fun z ↦ ν z + π * I * (c 1 + I * c I))
         (fun z ↦ μ z * linearPhase (-2 • c) z))) :
     (phaseKernelEquiv c hc ν μ w : ℂ → ℂ) = linearPhase c * w :=
@@ -343,7 +365,7 @@ theorem coe_phaseKernelEquiv_apply
 
 @[simp]
 theorem coe_phaseKernelEquiv_symm_apply
-    (hc : ∀ g, cexp (2 * π * I * c (j g)) = ((hilbertSign (χ g) : ℤ) : ℂ)) (ν μ : ℂ → ℂ)
+    (hc : ∀ g, cexp (2 * π * I * c (j g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ)) (ν μ : ℂ → ℂ)
     (v : ↥(signTwisted ℝ j χ ⊓ cauchyRiemannKernel ν μ)) :
     ((phaseKernelEquiv c hc ν μ).symm v : ℂ → ℂ) = (linearPhase c)⁻¹ * v :=
   (rfl)
@@ -353,7 +375,7 @@ theorem coe_phaseKernelEquiv_symm_apply
 twisted by `χ` exactly when `∂bar + (ν + κ) + μ e_(-2c) conj`, with `κ = π i (c 1 + i c i)`, has
 no nonzero solution periodic along `j`. -/
 theorem signTwisted_inf_cauchyRiemannKernel_eq_bot_iff
-    (hc : ∀ g, cexp (2 * π * I * c (j g)) = ((hilbertSign (χ g) : ℤ) : ℂ)) (ν μ : ℂ → ℂ) :
+    (hc : ∀ g, cexp (2 * π * I * c (j g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ)) (ν μ : ℂ → ℂ) :
     signTwisted ℝ j χ ⊓ cauchyRiemannKernel ν μ = ⊥ ↔
       signTwisted ℝ j 0 ⊓ cauchyRiemannKernel (fun z ↦ ν z + π * I * (c 1 + I * c I))
         (fun z ↦ μ z * linearPhase (-2 • c) z) = ⊥ := by
@@ -362,6 +384,69 @@ theorem signTwisted_inf_cauchyRiemannKernel_eq_bot_iff
     fun _ ↦ (phaseKernelEquiv c hc ν μ).symm.toEquiv.subsingleton⟩
 
 end Phase
+
+/-! ### Lifts of sign characters -/
+
+section Lift
+
+variable {Λ : AddSubgroup ℂ} [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule]
+
+/-- **Every sign character of a full lattice lifts to a real linear form.** For a full lattice
+`Λ ⊆ ℂ` and a sign character `χ : Λ → ℤ/2` there is a real linear form `c` with
+`exp (2π i c ω) = (-1) ^ χ ω` for every `ω ∈ Λ`. Its phase `exp (2π i c z)` is then a unitary
+frame of the flat real line of `χ` (`TauCeti.linearPhase_mem_signTwisted`). -/
+theorem exists_cexp_eq_neg_one_uzpow (χ : Λ →+ ZMod 2) :
+    ∃ c : ℂ →L[ℝ] ℝ, ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ) := by
+  obtain ⟨L, hmem⟩ := Λ.exists_periodPair_mem_iff_of_isZLattice
+  set ω₁ : Λ := ⟨L.ω₁, (hmem _).2 ⟨1, 0, by simp⟩⟩
+  set ω₂ : Λ := ⟨L.ω₂, (hmem _).2 ⟨0, 1, by simp⟩⟩
+  have e₁ : L.basis.repr L.ω₁ = Finsupp.single 0 1 := by simpa using L.basis.repr_self 0
+  have e₂ : L.basis.repr L.ω₂ = Finsupp.single 1 1 := by simpa using L.basis.repr_self 1
+  set c : ℂ →L[ℝ] ℝ := LinearMap.toContinuousLinearMap
+    ((((χ ω₁).val : ℝ) / 2) • L.basis.coord 0 + (((χ ω₂).val : ℝ) / 2) • L.basis.coord 1)
+  have hc₁ : c L.ω₁ = ((χ ω₁).val : ℝ) / 2 := by simp [c, e₁]
+  have hc₂ : c L.ω₂ = ((χ ω₂).val : ℝ) / 2 := by simp [c, e₂]
+  refine ⟨c, fun g ↦ ?_⟩
+  obtain ⟨m, n, hg⟩ := (hmem _).1 g.property
+  have hg' : g = m • ω₁ + n • ω₂ := Subtype.ext (by simp [ω₁, ω₂, ← hg, zsmul_eq_mul])
+  -- In the basis, `c g = N / 2` and `χ g = N mod 2` for the integer `N = m χ ω₁ + n χ ω₂`.
+  set N : ℤ := m * (χ ω₁).val + n * (χ ω₂).val
+  have hc : c (Λ.subtype g) = (N : ℝ) / 2 := by
+    simp only [hg', map_add, map_zsmul, AddSubgroup.subtype_apply, ω₁, ω₂, hc₁, hc₂]
+    push_cast [N, zsmul_eq_mul]
+    ring
+  have hχ : χ g = (N : ZMod 2) := by
+    simp [hg', N]
+  rw [hc, hχ, uzpow_intCast_eq_negOnePow, Int.cast_negOnePow, ← Complex.exp_pi_mul_I,
+    ← Complex.exp_intCast_mul]
+  congr 1
+  push_cast
+  ring
+
+/-- A **lift of a sign character** `χ` of a full lattice `Λ ⊆ ℂ`: a real linear form `c` with
+`exp (2π i c ω) = (-1) ^ χ ω` for every `ω ∈ Λ` (`TauCeti.cexp_signCharacterLift`), chosen once for
+every `χ`. The trivial character gets the lift `0` (`TauCeti.signCharacterLift_zero`), so that
+its phase frame is the given trivialization. -/
+def signCharacterLift (χ : Λ →+ ZMod 2) : ℂ →L[ℝ] ℝ :=
+  open Classical in if χ = 0 then 0 else (exists_cexp_eq_neg_one_uzpow χ).choose
+
+theorem cexp_signCharacterLift (χ : Λ →+ ZMod 2) (g : Λ) :
+    cexp (2 * π * I * signCharacterLift χ (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ) := by
+  by_cases hχ : χ = 0
+  · simp [signCharacterLift, hχ]
+  · simpa [signCharacterLift, hχ] using (exists_cexp_eq_neg_one_uzpow χ).choose_spec g
+
+@[simp]
+theorem signCharacterLift_zero : signCharacterLift (0 : Λ →+ ZMod 2) = 0 := by
+  simp [signCharacterLift]
+
+/-- The phase of `-2` times a lift is periodic: `exp (2π i (-2 c) ω) = 1` for every `ω ∈ Λ`. -/
+theorem cexp_neg_two_smul_signCharacterLift (χ : Λ →+ ZMod 2) (g : Λ) :
+    cexp (2 * π * I * (-2 • signCharacterLift χ) g) = 1 := by
+  have h := linearPhase_neg_two_smul_periodic (signCharacterLift χ) (cexp_signCharacterLift χ) g 0
+  simpa [linearPhase_apply] using h
+
+end Lift
 
 /-! ### `C¹` solutions in the phase frame -/
 
@@ -374,7 +459,7 @@ variable {G : Type*} [AddCommGroup G] {j : G →+ ℂ} {χ : G →+ ZMod 2} (c :
 `∂bar + (ν + κ) + μ e_(-2c) conj`, with `κ = π i (c 1 + i c i)`, onto the `C¹` solutions of
 `∂bar + ν + μ conj` twisted by `χ`. -/
 theorem map_frameMulEquiv_linearPhase_signTwisted_inf_contDiffCauchyRiemannKernel
-    (hc : ∀ g, cexp (2 * π * I * c (j g)) = ((hilbertSign (χ g) : ℤ) : ℂ)) (ν μ : ℂ → ℂ) :
+    (hc : ∀ g, cexp (2 * π * I * c (j g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ)) (ν μ : ℂ → ℂ) :
     (signTwisted ℝ j 0 ⊓ contDiffCauchyRiemannKernel (fun z ↦ ν z + π * I * (c 1 + I * c I))
         (fun z ↦ μ z * linearPhase (-2 • c) z)).map
         (frameMulEquiv (linearPhase c) (linearPhase_ne_zero c) : (ℂ → ℂ) →ₗ[ℝ] (ℂ → ℂ)) =
@@ -411,7 +496,7 @@ along `j` of `∂bar + (ν + κ) + μ e_(-2c) conj`, with `κ = π i (c 1 + i c 
 solutions of `∂bar + ν + μ conj` twisted by `χ`. It is `TauCeti.phaseKernelEquiv` on `C¹`
 solutions. -/
 def phaseContDiffKernelEquiv
-    (hc : ∀ g, cexp (2 * π * I * c (j g)) = ((hilbertSign (χ g) : ℤ) : ℂ)) (ν μ : ℂ → ℂ) :
+    (hc : ∀ g, cexp (2 * π * I * c (j g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ)) (ν μ : ℂ → ℂ) :
     ↥(signTwisted ℝ j 0 ⊓ contDiffCauchyRiemannKernel (fun z ↦ ν z + π * I * (c 1 + I * c I))
         (fun z ↦ μ z * linearPhase (-2 • c) z)) ≃ₗ[ℝ]
       ↥(signTwisted ℝ j χ ⊓ contDiffCauchyRiemannKernel ν μ) :=
@@ -420,7 +505,7 @@ def phaseContDiffKernelEquiv
 
 @[simp]
 theorem coe_phaseContDiffKernelEquiv_apply
-    (hc : ∀ g, cexp (2 * π * I * c (j g)) = ((hilbertSign (χ g) : ℤ) : ℂ)) (ν μ : ℂ → ℂ)
+    (hc : ∀ g, cexp (2 * π * I * c (j g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ)) (ν μ : ℂ → ℂ)
     (w : ↥(signTwisted ℝ j 0 ⊓
       contDiffCauchyRiemannKernel (fun z ↦ ν z + π * I * (c 1 + I * c I))
         (fun z ↦ μ z * linearPhase (-2 • c) z))) :
@@ -429,7 +514,7 @@ theorem coe_phaseContDiffKernelEquiv_apply
 
 @[simp]
 theorem coe_phaseContDiffKernelEquiv_symm_apply
-    (hc : ∀ g, cexp (2 * π * I * c (j g)) = ((hilbertSign (χ g) : ℤ) : ℂ)) (ν μ : ℂ → ℂ)
+    (hc : ∀ g, cexp (2 * π * I * c (j g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ)) (ν μ : ℂ → ℂ)
     (v : ↥(signTwisted ℝ j χ ⊓ contDiffCauchyRiemannKernel ν μ)) :
     ((phaseContDiffKernelEquiv c hc ν μ).symm v : ℂ → ℂ) = (linearPhase c)⁻¹ * v := by
   rw [phaseContDiffKernelEquiv, LinearEquiv.ofSubmodules_symm_apply, frameMulEquiv_symm_apply]

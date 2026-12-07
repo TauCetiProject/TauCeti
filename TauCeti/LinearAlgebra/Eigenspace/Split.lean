@@ -95,7 +95,10 @@ theorem iSup_eigenspace_eq_top_of_aeval_eq_zero {f : End K V} {P : K[X]} (hP : P
 
 /-- An endomorphism `f` with `f ^ n = 1`, over a field containing a primitive `n`-th root of
 unity, has eigenspaces spanning the whole space: `X ^ n - 1` splits into distinct linear
-factors. -/
+factors. See also `Module.End.iSup_eigenspace_pow_eq_top_of_pow_eq_one` and
+`Module.End.iSup_eigenspace_units_eq_top_of_pow_eq_one` in
+`TauCeti/LinearAlgebra/Eigenspace/CyclicRoots.lean` for the integral-domain versions via averaging
+projectors. -/
 theorem iSup_eigenspace_eq_top_of_pow_eq_one {f : End K V} {n : ℕ} [NeZero n] {ζ : K}
     (hζ : IsPrimitiveRoot ζ n) (hf : f ^ n = 1) : ⨆ μ : K, f.eigenspace μ = ⊤ := by
   have := hζ.neZero'

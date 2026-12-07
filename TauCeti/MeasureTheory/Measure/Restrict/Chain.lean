@@ -6,7 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Affine.AddTorsor
+public import Mathlib.MeasureTheory.Integral.Average
+public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.MeasureTheory.Measure.OpenPos
+import TauCeti.Analysis.Normed.Module.Convex
+import TauCeti.Analysis.Normed.Module.CoveringNumber
+import TauCeti.MeasureTheory.Integral.Average.Comparison
+import TauCeti.MeasureTheory.Integral.Bochner.BoundedOverlap
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Chaining pairwise almost-everywhere comparisons
@@ -28,6 +35,20 @@ gives one on a larger ball, with a constant controlled by the length of the chai
 * `TauCeti.ae_ae_le_pow_mul_of_forall_mem_closedBall`: in a proper real normed space, a
   comparison on every ball `B(z, ρ)` with `z ∈ closedBall x₀ r` gives one on `B(x₀, r)`, with
   constant `C ^ (2 * m + 2)` whenever `r < m ρ`.
+* `TauCeti.exists_ae_setAverage_rpow_rpow_inv_le_mul_add_of_forall_mem_closedBall`: a weak Harnack
+  inequality `(⨍_B v^s)^{1/s} ≤ C₁ (v(x) + K)` on every ball `B` of radius `2R/N` centred in
+  `closedBall x₀ R` gives one on `B(x₀, R)`.
+
+## Weak Harnack inequalities
+
+A weak Harnack inequality bounds a mean of `v` over a ball by the values of `v` at almost every
+point of the ball, an average-to-infimum bound, and the composition above does not apply to it
+directly. On the balls `B(w, 2ρ)`, `ρ = R / N`, it still chains: if `w` and `w'` are at most `ρ`
+apart, then `B(w', ρ)` lies in `B(w, 2ρ)`, the lower bound for `v` on it bounds its mean there from
+below, and that mean is at most `2^{n/s}` times the mean over `B(w', 2ρ)`. So the means over two
+such balls are comparable, up to the additive term `K`, and `2N` steps join any two centres in
+`closedBall x₀ R`. Finally `B(x₀, R)` is covered by at most `(1 + 2N)ⁿ` of these balls
+(`TauCeti.exists_finset_subset_closedBall_forall_dist_le`), which bounds its mean by theirs.
 -/
 
 public section
@@ -136,5 +157,126 @@ theorem ae_ae_le_pow_mul_of_forall_mem_closedBall {E : Type*} [NormedAddCommGrou
   have hsub : ball x₀ r ⊆ ⋃ y ∈ t, ball y ρ := ball_subset_closedBall.trans hcover
   exact (ae_restrict_of_ae_restrict_of_subset hsub hU).mono fun x hx =>
     ae_restrict_of_ae_restrict_of_subset hsub hx
+
+section WeakHarnack
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
+
+/-- One link of the chain of
+`TauCeti.exists_ae_setAverage_rpow_rpow_inv_le_mul_add_of_forall_mem_closedBall`: if
+`a ≤ C₁ (v + K)` almost everywhere on `B(w, ρ)`, with `v ≥ 0` almost everywhere on `B(w, 2ρ)`,
+then `a + K ≤ (C₁ 2^{n/s} + C₁ + 1) ((⨍_{B(w, 2ρ)} v^s)^{1/s} + K)` in dimension `n`. -/
+private theorem add_le_mul_rpow_setAverage_add_of_ae_le {v : E → ℝ} {w : E} {ρ s a K C₁ : ℝ}
+    (hs : 0 < s) (hρ : 0 < ρ) (hC₁ : 0 < C₁) (hK : 0 ≤ K)
+    (hv0 : ∀ᵐ y ∂μ.restrict (ball w (2 * ρ)), 0 ≤ v y)
+    (hint : IntegrableOn (fun y => v y ^ s) (ball w (2 * ρ)) μ)
+    (ha : ∀ᵐ x ∂μ.restrict (ball w ρ), a ≤ C₁ * (v x + K)) :
+    a + K ≤ (C₁ * ((2 : ℝ) ^ Module.finrank ℝ E) ^ s⁻¹ + C₁ + 1) *
+      ((⨍ y in ball w (2 * ρ), v y ^ s ∂μ) ^ s⁻¹ + K) := by
+  have hsub : ball w ρ ⊆ ball w (2 * ρ) := ball_subset_ball (by linarith)
+  have hg0 : ∀ᵐ y ∂μ.restrict (ball w (2 * ρ)), 0 ≤ v y ^ s :=
+    hv0.mono fun y hy => Real.rpow_nonneg hy s
+  have hA0 : 0 ≤ (⨍ y in ball w (2 * ρ), v y ^ s ∂μ) ^ s⁻¹ :=
+    Real.rpow_nonneg (average_nonneg_of_ae hg0) _
+  -- `a / C₁ - K ≤ v` almost everywhere on `B(w, ρ)`, so it is at most the mean there.
+  have hlow : a / C₁ - K ≤ (⨍ y in ball w ρ, v y ^ s ∂μ) ^ s⁻¹ := by
+    rcases le_or_gt (a / C₁ - K) 0 with hneg | hpos
+    · exact hneg.trans (Real.rpow_nonneg (average_nonneg_of_ae
+        (ae_restrict_of_ae_restrict_of_subset hsub hg0)) _)
+    refine le_setAverage_rpow_rpow_inv_of_ae_le hs (measure_ball_pos μ w hρ).ne'
+      measure_ball_lt_top.ne (hint.mono_set hsub) hpos.le (ha.mono fun x hx => ?_)
+    rw [sub_le_iff_le_add, div_le_iff₀ hC₁]
+    linarith
+  -- The mean over `B(w, ρ)` is at most `2^{n/s}` times that over `B(w, 2ρ)`.
+  have hdouble := μ.rpow_setAverage_ball_le_div_pow_rpow_mul hg0 hρ.le hsub hint
+    (inv_nonneg.2 hs.le)
+  rw [mul_div_cancel_right₀ 2 hρ.ne'] at hdouble
+  have hκ : 0 ≤ ((2 : ℝ) ^ Module.finrank ℝ E) ^ s⁻¹ := by positivity
+  have ha' : a ≤ C₁ * (((2 : ℝ) ^ Module.finrank ℝ E) ^ s⁻¹ *
+      (⨍ y in ball w (2 * ρ), v y ^ s ∂μ) ^ s⁻¹ + K) := by
+    rw [← div_le_iff₀' hC₁]
+    linarith
+  nlinarith [mul_nonneg hC₁.le (mul_nonneg hκ hA0), mul_nonneg (mul_nonneg hC₁.le hκ) hK]
+
+/-- **Weak Harnack inequalities on small balls give one on a large ball.** Let `s > 0`, `C₁ > 0`
+and `N > 0`. There is `C > 0`, depending only on `s`, `C₁`, `N` and the dimension, with the
+following property. Let `v` be a function and `K ≥ 0`, and put `ρ = R / N`. Suppose that for
+every `w ∈ closedBall x₀ R`, `v ≥ 0` almost everywhere on `B(w, 2ρ)`, `v^s` is integrable there, and
+
+`(⨍_{B(w, 2ρ)} v^s)^{1/s} ≤ C₁ (v(x) + K)` for almost every `x ∈ B(w, 2ρ)`.
+
+Then `v^s` is integrable on `B(x₀, R)` and
+
+`(⨍_{B(x₀, R)} v^s)^{1/s} ≤ C (v(x) + K)` for almost every `x ∈ B(x₀, R)`.
+
+This is how a weak Harnack inequality proved on balls small enough for a smallness condition
+gives one on balls of every size. -/
+theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_add_of_forall_mem_closedBall {s C₁ : ℝ}
+    (hs : 0 < s) (hC₁ : 0 < C₁) {N : ℕ} (hN : 0 < N) :
+    ∃ C : ℝ, 0 < C ∧ ∀ {v : E → ℝ} {x₀ : E} {R K : ℝ}, 0 ≤ K →
+      (∀ w ∈ closedBall x₀ R, ∀ᵐ y ∂μ.restrict (ball w (2 * (R / N))), 0 ≤ v y) →
+      (∀ w ∈ closedBall x₀ R, IntegrableOn (fun y => v y ^ s) (ball w (2 * (R / N))) μ ∧
+        ∀ᵐ x ∂μ.restrict (ball w (2 * (R / N))),
+          (⨍ y in ball w (2 * (R / N)), v y ^ s ∂μ) ^ s⁻¹ ≤ C₁ * (v x + K)) →
+      IntegrableOn (fun y => v y ^ s) (ball x₀ R) μ ∧ ∀ᵐ x ∂μ.restrict (ball x₀ R),
+        (⨍ y in ball x₀ R, v y ^ s ∂μ) ^ s⁻¹ ≤ C * (v x + K) := by
+  have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
+  set C₅ : ℝ := C₁ * ((2 : ℝ) ^ Module.finrank ℝ E) ^ s⁻¹ + C₁ + 1
+  have hC₅0 : 0 < C₅ := by positivity
+  set M : ℝ := (1 + 2 * N) ^ Module.finrank ℝ E * (2 / N) ^ Module.finrank ℝ E with hM
+  refine ⟨M ^ s⁻¹ * (C₅ ^ (2 * N) * (C₁ + 1)), by positivity, fun {v x₀ R K} hK hv0 hloc => ?_⟩
+  rcases le_or_gt R 0 with hR | hR
+  · simp [ball_eq_empty.2 hR]
+  set ρ := R / N with hρ
+  -- **The chain.** With `A w = (⨍_{B(w, 2ρ)} v^s)^{1/s}`, centres `ρ` apart give
+  -- `A w + K ≤ C₅ (A w' + K)`, and `2N` such steps join any two centres.
+  have hchain : ∀ z ∈ closedBall x₀ R, ∀ z' ∈ closedBall x₀ R,
+      (⨍ y in ball z (2 * ρ), v y ^ s ∂μ) ^ s⁻¹ + K ≤
+        C₅ ^ (2 * N) * ((⨍ y in ball z' (2 * ρ), v y ^ s ∂μ) ^ s⁻¹ + K) := fun z hz z' hz' =>
+    le_pow_mul_of_forall_mem_closedBall hC₅0.le (by omega) (fun w hw w' hw' hww' =>
+      add_le_mul_rpow_setAverage_add_of_ae_le hs (div_pos hR hN0) hC₁ hK (hv0 w' hw')
+        (hloc w' hw').1 (ae_restrict_of_ae_restrict_of_subset (ball_subset_ball' (by
+          rw [Nat.cast_mul, Nat.cast_ofNat, mul_div_mul_left _ _ two_ne_zero, ← hρ] at hww'
+          rw [dist_comm]
+          linarith)) (hloc w hw).2))
+      hz hz'
+  -- **The cover.** At most `(1 + 2N)ⁿ` of the balls `B(z, 2ρ)` cover `B(x₀, R)`.
+  obtain ⟨Z, hZsub, hZcard, hcov'⟩ :=
+    exists_finset_subset_closedBall_forall_dist_le (y := x₀) hR.le (div_pos hR hN0)
+  have h2N : 2 * R / (R / N) = 2 * N := by field_simp
+  rw [h2N] at hZcard
+  have hcov : ∀ x ∈ ball x₀ R, ∃ z ∈ Z, x ∈ ball z (2 * ρ) := fun x hx =>
+    (hcov' x (ball_subset_closedBall hx)).imp fun z ⟨hz, hxz⟩ =>
+      ⟨hz, mem_ball.2 (hxz.trans_lt (by linarith [div_pos hR hN0]))⟩
+  have hcovU : ball x₀ R ⊆ ⋃ z ∈ Z, ball z (2 * ρ) := fun x hx => by
+    obtain ⟨z, hz, hxz⟩ := hcov x hx
+    exact Set.mem_iUnion₂.2 ⟨z, hz, hxz⟩
+  refine ⟨(integrableOn_finset_iUnion.2 fun z hz => (hloc z (hZsub hz)).1).mono_set hcovU, ?_⟩
+  have h1 : ∀ z ∈ Z, ∀ᵐ x ∂μ.restrict (ball x₀ R), x ∈ ball z (2 * ρ) →
+      0 ≤ v x ∧ (⨍ y in ball z (2 * ρ), v y ^ s ∂μ) ^ s⁻¹ ≤ C₁ * (v x + K) := fun z hz =>
+    ae_restrict_of_ae ((ae_restrict_iff' measurableSet_ball).1
+      ((hv0 z (hZsub hz)).and (hloc z (hZsub hz)).2))
+  filter_upwards [(Filter.eventually_all_finset Z).2 h1, ae_restrict_mem measurableSet_ball]
+    with x hx hxB
+  obtain ⟨z', hz', hxz'⟩ := hcov x hxB
+  obtain ⟨hx0, hA'⟩ := hx z' hz' hxz'
+  -- Every net ball is joined by the chain to `B(z', 2ρ)`, which contains `x`.
+  have hAz : ∀ z ∈ Z, (⨍ y in ball z (2 * ρ), v y ^ s ∂μ) ^ s⁻¹ ≤
+      C₅ ^ (2 * N) * (C₁ + 1) * (v x + K) := fun z hz =>
+    calc (⨍ y in ball z (2 * ρ), v y ^ s ∂μ) ^ s⁻¹
+        ≤ C₅ ^ (2 * N) * ((⨍ y in ball z' (2 * ρ), v y ^ s ∂μ) ^ s⁻¹ + K) :=
+          (le_add_of_nonneg_right hK).trans (hchain z (hZsub hz) z' (hZsub hz'))
+      _ ≤ C₅ ^ (2 * N) * (C₁ + 1) * (v x + K) := by
+          rw [mul_assoc]
+          gcongr
+          nlinarith
+  refine (setAverage_rpow_rpow_inv_le_of_subset_biUnion hs hR (by positivity) (by positivity) hcovU
+    (fun z hz => hv0 z (hZsub hz)) (fun z hz => (hloc z (hZsub hz)).1) hAz).trans ?_
+  have h2ρ : 2 * ρ / R = 2 / N := by rw [hρ]; field_simp
+  rw [h2ρ, ← mul_assoc, hM]
+  gcongr
+
+end WeakHarnack
 
 end TauCeti

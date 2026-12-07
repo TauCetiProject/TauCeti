@@ -314,7 +314,7 @@ coordinate `i`, times the `i`-th unit of `1, i, j, k`. -/
 theorem Dq_apply (v : Fin 3 → Fin 4 → ℝ) :
     Dq v = ∑ i : Fin 4,
       ((-1 : ℝ) ^ (i : ℕ) * minorForm i v) • QuaternionAlgebra.basisOneIJK (-1 : ℝ) 0 (-1) i := by
-  simp only [Dq, ContinuousAlternatingMap.sum_apply, ContinuousAlternatingMap.smulRight_apply,
+  simp only [Dq, sum_apply, ContinuousAlternatingMap.smulRight_apply,
     mul_comm _ (minorForm _ v), mul_smul]
 
 /-- The real part of `Dq` is `dx∧dy∧dz`. -/

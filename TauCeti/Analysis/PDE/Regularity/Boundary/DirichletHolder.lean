@@ -31,11 +31,11 @@ More precisely, the precise representative of the extension of `u` by zero is `�
 
 `C R^(-α) (|Ω|^(2/n - 1/r) + R^(2 - n/r)) ‖f‖_{Lʳ(Ω)} / λ`,
 
-where `α > 0` and `C` depend only on `λ`, `Λ`, `θ`, `r`, `n` and the normalization of the Haar
-measure
+for every exponent `0 < α < min α₀ (2 - n/r)`, where `α₀ > 0` depends only on `λ`, `Λ`, `θ`, `n`
+and the normalization of the Haar measure, not on `r`, and `C` depends on these and on `r` and `α`
 (`TauCeti.PDE.exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_diff`).
 Every bounded Lipschitz domain has such an exterior density, so on a bounded Lipschitz domain the
-Hölder constant is `C ‖f‖_{Lʳ(Ω)} / λ` with `α` and `C` depending on `Ω`, `λ`, `Λ` and `r`
+Hölder constant is `C ‖f‖_{Lʳ(Ω)} / λ`, with `α₀` depending on `Ω`, `λ` and `Λ`
 (`Set.IsLipschitzDomain.exists_holderWith_preciseRepresentative_indicator`). No regularity of the
 coefficients beyond measurability is used. This is the case of zero boundary values and a scalar
 right-hand side of the global Hölder estimate of Gilbarg–Trudinger, Theorem 8.29.
@@ -96,10 +96,27 @@ private theorem mul_rpow_mul_add_add_div_le {C Cb Cd R α P Q F lam : ℝ} (hC :
     _ ≤ C * R ^ (-α) * (1 + Cd) * ((1 + Cb) * (P + Q) * (F / lam)) := by gcongr
     _ = C * (1 + Cd) * (1 + Cb) * R ^ (-α) * (P + Q) * F / lam := by ring
 
+/-- For `0 < α < 1` some exponent `q > max 2 n` has Morrey gain `1 - n/q ≥ α`, namely
+`q = (n + 2) / (1 - α)`. -/
+private theorem exists_le_one_sub_div {n α : ℝ} (hn : 0 ≤ n) (hα : 0 < α) (hα1 : α < 1) :
+    ∃ q : ℝ≥0, 2 < (q : ℝ) ∧ n < q ∧ α ≤ 1 - n / q := by
+  have h1α : 0 < 1 - α := sub_pos.2 hα1
+  refine ⟨((n + 2) / (1 - α)).toNNReal, ?_⟩
+  rw [Real.coe_toNNReal _ (by positivity)]
+  refine ⟨?_, ?_, ?_⟩
+  · rw [lt_div_iff₀ h1α]
+    nlinarith
+  · rw [lt_div_iff₀ h1α]
+    nlinarith
+  · rw [div_div_eq_mul_div, le_sub_comm, div_le_iff₀ (by positivity)]
+    nlinarith
+
 /-- **The global Hölder estimate for the Dirichlet problem under an exterior density condition.**
-Let `n ≥ 1` be the dimension, let `r > 1` with `r > n/2`, and fix a proportion `θ > 0`. There are
-`α > 0` and `C > 0`, depending only on `λ`, `Λ`, `θ`, `r`, `n` and the normalization of the additive
-Haar measure `mu`, such that the following holds. Let `Ω` be open with finite measure, let `a` be
+Let `n ≥ 1` be the dimension and fix a proportion `θ > 0`. There is an exponent `α₀ > 0`,
+depending only on `λ`, `Λ`, `θ`, `n` and the normalization of the additive Haar measure `mu`, with
+the following property. Let `r > 1` with `r > n/2`, and let `0 < α < α₀` with `α < 2 - n/r`. There
+is `C > 0`, depending only on these quantities, such that the following holds. Let `Ω` be open
+with finite measure, let `a` be
 measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, let `f ∈ Lʳ(Ω)`, and let
 `u ∈ H¹₀(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f`, that is `a(u, v) = ∫_Ω f v` for every
 `v ∈ H¹₀(Ω)`. Suppose that the complement of `Ω` fills the proportion `θ` of every ball `B(z, s)`
@@ -111,9 +128,10 @@ Hölder continuous on the whole space with exponent `α` and constant
 No regularity of `∂Ω` beyond the exterior density condition, and no regularity of the
 coefficients beyond measurability, is assumed. -/
 theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_diff
-    [Nonempty ι] {lam Lam : ℝ} {r : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r)
-    {θ : ℝ} (hθ : 0 < θ) :
-    ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+    [Nonempty ι] {lam Lam : ℝ} {θ : ℝ} (hθ : 0 < θ) :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → ∀ {α : ℝ≥0}, 0 < α →
+    (α : ℝ) < α₀ → (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r →
+    ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
       {u : W1p mu Omega 2} {R : ℝ},
       mu (Omega : Set (EuclideanSpace ℝ ι)) ≠ ∞ →
@@ -132,38 +150,40 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_di
             (eLpNorm f r (mu.restrict Omega)).toReal / lam).toNNReal α
         (preciseRepresentative mu
           ((Omega : Set (EuclideanSpace ℝ ι)).indicator (W1p.value u))) := by
-  obtain ⟨Cb, hCb, hbd⟩ := exists_ae_abs_value_le_mul_div_mul_rpow_drift (mu := mu) hr hrn
-  obtain ⟨β, Cd, hβ, hCd, hdecay⟩ :=
-    exists_ae_abs_value_le_mul_rpow_mul_add_of_mul_measureReal_le_measureReal_ball_diff
-      (mu := mu) (lam := lam) (Lam := Lam) hr hrn hθ
-  -- There is no divergence datum, so any admissible exponent `q > max 2 n` serves.
-  have hn : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast Fintype.card_pos
-  have hq : 2 < ((Fintype.card ι + 2 : ℝ≥0) : ℝ) := by push_cast; linarith
-  have hqn : (Fintype.card ι : ℝ) < ((Fintype.card ι + 2 : ℝ≥0) : ℝ) := by push_cast; linarith
-  obtain ⟨α, C, hα, -, hC, hglob⟩ :=
+  -- The exponent `α₀` is the smaller of De Giorgi's interior and boundary exponents.
+  obtain ⟨α₁, hα₁, hα₁1, hglob⟩ :=
     exists_holderWith_preciseRepresentative_indicator_of_memLp_add_divergence (mu := mu)
-      (lam := lam) (Lam := Lam) hr hrn hq hqn hβ
-  refine ⟨α, C * (1 + Cd) * (1 + Cb), hα, by positivity, ?_⟩
-  intro Omega a f u R hfin h ha hf hu0 hu hR hext
+      (lam := lam) (Lam := Lam)
+  obtain ⟨α₂, hα₂, hdecay⟩ :=
+    exists_ae_abs_value_le_mul_rpow_mul_add_of_mul_measureReal_le_measureReal_ball_diff
+      (mu := mu) (lam := lam) (Lam := Lam) hθ
+  refine ⟨min α₁ α₂, lt_min hα₁ hα₂, fun {r} hr hrn {α} hα hαα₀ hαγ => ?_⟩
+  have hα0 : (0 : ℝ) < α := NNReal.coe_pos.2 hα
+  have hαα₁ : (α : ℝ) < α₁ := hαα₀.trans_le (min_le_left _ _)
+  obtain ⟨Cb, hCb, hbd⟩ := exists_ae_abs_value_le_mul_div_mul_rpow_drift (mu := mu) hr hrn
+  obtain ⟨Cd, hCd, hdecay⟩ := hdecay hr hrn hα0 (hαα₀.trans_le (min_le_right _ _)) hαγ
+  -- There is no divergence datum, so any exponent `q > max 2 n` with `1 - n/q ≥ α` serves.
+  obtain ⟨q, hq, hqn, hαq⟩ :=
+    exists_le_one_sub_div (Nat.cast_nonneg (Fintype.card ι)) hα0 (hαα₁.trans_le hα₁1)
+  obtain ⟨C, hC, hglob⟩ := hglob hr hrn hq hqn hα hαα₁ hαγ.le hαq
+  refine ⟨C * (1 + Cd) * (1 + Cb), by positivity,
+    fun {Omega a f u R} hfin h ha hf hu0 hu hR hext => ?_⟩
   have hlam := h.pos
   set F := (eLpNorm f r (mu.restrict Omega)).toReal
-  set P := mu.real (Omega : Set (EuclideanSpace ℝ ι)) ^
-    (2 / (Fintype.card ι : ℝ) - (r : ℝ)⁻¹)
+  set P := mu.real (Omega : Set (EuclideanSpace ℝ ι)) ^ (2 / (Fintype.card ι : ℝ) - (r : ℝ)⁻¹)
   set Q := R ^ (2 - (Fintype.card ι : ℝ) / r)
   set M := Cb * F / lam * P
   set N := Cd * (M + Q * F / lam) with hN
-  have hM0 : 0 ≤ M := by positivity
-  have hN0 : 0 ≤ N := by positivity
+  obtain ⟨hM0, hN0⟩ : 0 ≤ M ∧ 0 ≤ N := ⟨by positivity, by positivity⟩
   -- Stampacchia's global bound `|u| ≤ M`.
   have hbound : ∀ᵐ x ∂mu.restrict Omega, |W1p.value u x| ≤ M :=
     hbd (u := ⟨u, hu0⟩) (b := 0) (beta := 0) (c := 0) (gamma := 0) hfin h ha
       aestronglyMeasurable_zero aestronglyMeasurable_zero (by simp) (by simp) (by simp)
       (fun _ _ => by rw [mul_zero, zero_mul]; exact mul_nonneg h.pos.le (norm_nonneg _)) hf hu
-  -- De Giorgi's decay at the points of the complement, `|u| ≤ N (ρ / R)^β` on `Ω ∩ B(z, ρ)`.
+  -- De Giorgi's decay at the points of the complement, `|u| ≤ N (ρ / R)^α` on `Ω ∩ B(z, ρ)`.
   have hbdry : ∀ z ∉ (Omega : Set (EuclideanSpace ℝ ι)), ∀ ρ, 0 < ρ → ρ ≤ R →
       ∀ᵐ x ∂mu.restrict ((Omega : Set (EuclideanSpace ℝ ι)) ∩ ball z ρ),
-        |W1p.value u x| ≤ (N.toNNReal : ℝ) * (ρ / R) ^ β := by
-    intro z hz ρ hρ hρR
+        |W1p.value u x| ≤ (N.toNNReal : ℝ) * (ρ / R) ^ (α : ℝ) := fun z hz ρ hρ hρR => by
     have hle : mu.restrict ((Omega : Set (EuclideanSpace ℝ ι)) ∩ ball z R) ≤
         mu.restrict Omega := Measure.restrict_mono inter_subset_left le_rfl
     have hloc : (eLpNorm f r (mu.restrict ((Omega : Set (EuclideanSpace ℝ ι)) ∩
@@ -171,9 +191,7 @@ theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_di
       ENNReal.toReal_mono hf.eLpNorm_ne_top (eLpNorm_mono_measure f hle)
     filter_upwards [hdecay h ha (hf.mono_measure hle) hu0 hu hρ hρR
       (ae_restrict_of_ae_restrict_of_subset inter_subset_left hbound) (hext z hz)] with x hx
-    refine hx.trans ?_
-    rw [Real.coe_toNNReal _ hN0, hN, mul_right_comm]
-    gcongr
+    exact hx.trans (by rw [Real.coe_toNNReal _ hN0, hN, mul_right_comm]; gcongr)
   have hglob' := hglob (F := 0) (M := M.toNNReal) (N := N.toNNReal) h ha hf MemLp.zero
     (fun v => by simp [hu v]) hR
     (by filter_upwards [hbound] with x hx; rwa [Real.coe_toNNReal _ hM0]) hbdry
@@ -195,10 +213,11 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpac
   [mu.IsAddHaarMeasure] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **The global Hölder estimate for the Dirichlet problem on a bounded Lipschitz domain.** Let
-`Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain and let `r > 1` with `r > n/2`. There are `α > 0`
-and `C > 0`, depending only on `Ω`, `λ`, `Λ`, `r` and the normalization of the additive Haar measure
-`mu`, such that the following holds. Let `a` be measurable and uniformly elliptic on `Ω` with
-constants `λ, Λ`, let `f ∈ Lʳ(Ω)`, and let `u ∈ H¹₀(Ω)` be a weak solution of
+`Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain. There is an exponent `α₀ > 0`, depending only on
+`Ω`, `λ`, `Λ` and the normalization of the additive Haar measure `mu`, with the following property.
+Let `r > 1` with `r > n/2`, and let `0 < α < α₀` with `α < 2 - n/r`. There is `C > 0`, depending
+only on these quantities, such that the following holds. Let `a` be measurable and uniformly
+elliptic on `Ω` with constants `λ, Λ`, let `f ∈ Lʳ(Ω)`, and let `u ∈ H¹₀(Ω)` be a weak solution of
 `-∂ᵢ(aⁱʲ ∂ⱼu) = f`, that is `a(u, v) = ∫_Ω f v` for every `v ∈ H¹₀(Ω)`. Then the precise
 representative of the extension of `u` by zero is Hölder continuous on the whole space with
 exponent `α` and constant `C ‖f‖_{Lʳ(Ω)} / λ`.
@@ -207,9 +226,10 @@ No regularity of the coefficients beyond measurability is assumed. -/
 theorem exists_holderWith_preciseRepresentative_indicator [Nonempty ι]
     {Omega : Opens (EuclideanSpace ℝ ι)}
     (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
-    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) {lam Lam : ℝ} {r : ℝ≥0}
-    (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) :
-    ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ 0 < C ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) {lam Lam : ℝ} :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → ∀ {α : ℝ≥0}, 0 < α →
+    (α : ℝ) < α₀ → (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r →
+    ∃ C : ℝ, 0 < C ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
       {f : EuclideanSpace ℝ ι → ℝ} {u : W1p mu Omega 2},
       UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
       AEStronglyMeasurable a (mu.restrict Omega) →
@@ -236,11 +256,13 @@ theorem exists_holderWith_preciseRepresentative_indicator [Nonempty ι]
       _ ≤ (mu (ball z s \ (Omega : Set (EuclideanSpace ℝ ι)))).toReal :=
           ENNReal.toReal_mono hfin ((hdens z hz s hs hs1).trans
             (measure_mono (sdiff_subset_sdiff_right subset_closure)))
-  obtain ⟨α, C, hα, hC, hmain⟩ :=
+  obtain ⟨α₀, hα₀, hmain⟩ :=
     exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_diff
-      (mu := mu) (lam := lam) (Lam := Lam) hr hrn (θ := c) (by exact_mod_cast hc)
+      (mu := mu) (lam := lam) (Lam := Lam) (θ := c) (by exact_mod_cast hc)
+  refine ⟨α₀, hα₀, fun {r} hr hrn {α} hα hαα₀ hαγ => ?_⟩
+  obtain ⟨C, hC, hmain⟩ := hmain hr hrn hα hαα₀ hαγ
   set P := mu.real (Omega : Set (EuclideanSpace ℝ ι)) ^ (2 / (Fintype.card ι : ℝ) - (r : ℝ)⁻¹)
-  refine ⟨α, C * (P + 1), hα, by positivity, fun h ha hf hu0 hu => ?_⟩
+  refine ⟨C * (P + 1), by positivity, fun h ha hf hu0 hu => ?_⟩
   have := hmain hb.measure_lt_top.ne h ha hf hu0 hu one_pos hext
   simpa only [Real.one_rpow, mul_one] using this
 

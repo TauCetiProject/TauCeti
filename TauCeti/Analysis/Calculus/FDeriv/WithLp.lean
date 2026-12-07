@@ -12,12 +12,14 @@ public import Mathlib.Analysis.Normed.Lp.ProdLp
 public import TauCeti.Analysis.InnerProductSpace.NormDet
 public import TauCeti.Analysis.Normed.Lp.GraphDomain
 import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.InnerProductSpace.ProdL2
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 
 /-!
 # Derivatives along coordinate slices of an `L^p` product
@@ -57,6 +59,8 @@ derivative of the graph parametrization `x ↦ (x, φ x)` of `φ : V → W` is t
   derivative `a • fst + b • snd` (partial derivatives `a` and `b`) has gradient `(a, b)`.
 * `DifferentiableAt.fderiv_withLp_snd`: the derivative of the second component of a map into
   the product is the second component of its derivative.
+* `WithLp.hasFDerivAt_inv_snd`: the derivative of the reciprocal `q ↦ q.snd⁻¹` of the last
+  coordinate of `WithLp p (F × 𝕜)`, away from `q.snd = 0`.
 * `HasFDerivWithinAt.normalGraphEmbedding`, `HasFDerivAt.normalGraphEmbedding`: the derivative
   of a graph parametrization is the graph of the derivative.
 * `DifferentiableAt.fderiv_normalGraphEmbedding`: the Fréchet derivative of a graph
@@ -178,6 +182,13 @@ theorem _root_.DifferentiableAt.fderiv_withLp_snd {g : G → WithLp p (F × E)} 
     (hg : DifferentiableAt 𝕜 g y) :
     fderiv 𝕜 (fun w ↦ (g w).snd) y = (WithLp.sndL p 𝕜 F E).comp (fderiv 𝕜 g y) :=
   ((WithLp.sndL p 𝕜 F E).hasFDerivAt.comp y hg.hasFDerivAt).fderiv
+
+/-- The derivative of the reciprocal `q ↦ q.snd⁻¹` of the last coordinate of `WithLp p (F × 𝕜)`,
+away from `q.snd = 0`. -/
+theorem _root_.WithLp.hasFDerivAt_inv_snd {x : WithLp p (F × 𝕜)} (hx : x.snd ≠ 0) :
+    HasFDerivAt (fun q : WithLp p (F × 𝕜) ↦ q.snd⁻¹) (-(x.snd ^ 2)⁻¹ • WithLp.sndL p 𝕜 F 𝕜) x := by
+  simpa only [Function.comp_def, WithLp.sndL_apply] using
+    (hasDerivAt_inv hx).comp_hasFDerivAt x (WithLp.sndL p 𝕜 F 𝕜).hasFDerivAt
 
 section Separated
 

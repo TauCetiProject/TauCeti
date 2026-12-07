@@ -91,8 +91,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 variable (g : C^∞⟮J, N; I, M⟯) {m : ℕ}
   {P : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ m}
-  {P' : differentialOperators ℝ C^∞⟮J, N; ℝ⟯ Cₛ^∞⟮J; F, (g : C(N, M)) *ᵖ V⟯
-    Cₛ^∞⟮J; F', (g : C(N, M)) *ᵖ W⟯ m}
+  {P' : differentialOperators ℝ C^∞⟮J, N; ℝ⟯ Cₛ^∞⟮J; F, (ContinuousMap.ofClass g) *ᵖ V⟯
+    Cₛ^∞⟮J; F', (ContinuousMap.ofClass g) *ᵖ W⟯ m}
 
 /-- **Naturality of the commutator symbol under pullback.** Let `g : N → M` be a smooth map and
 let `P'` be an operator between the sections of the pullback bundles with
@@ -101,7 +101,7 @@ interior, the commutator symbol of `P'` on the pullbacks `ηᵢ ∘ dg_y` of cov
 commutator symbol of `P` on the covectors `ηᵢ`. -/
 theorem sectionCommutatorSymbol_comp_mfderiv_of_intertwining {y : N} (hy : J.IsInteriorPoint y)
     (hx : I.IsInteriorPoint (g y))
-    (h : ∀ s, (P' : Cₛ^∞⟮J; F, (g : C(N, M)) *ᵖ V⟯ →ₗ[ℝ] _) (s.pullback g) =
+    (h : ∀ s, (P' : Cₛ^∞⟮J; F, (ContinuousMap.ofClass g) *ᵖ V⟯ →ₗ[ℝ] _) (s.pullback g) =
       ((P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯) s).pullback g)
     (η : Fin m → TangentSpace I (g y) →L[ℝ] ℝ) :
     sectionCommutatorSymbol J hy P' (fun i ↦ (η i).comp (mfderiv J I g y)) =
@@ -136,7 +136,7 @@ smooth section `s`, then `σ(P')_y(η ∘ dg_y) = σ(P)_{g y}(η)` for every cov
 an interior point `y` with `g y` interior. -/
 theorem sectionPrincipalSymbol_comp_mfderiv_of_intertwining {y : N} (hy : J.IsInteriorPoint y)
     (hx : I.IsInteriorPoint (g y))
-    (h : ∀ s, (P' : Cₛ^∞⟮J; F, (g : C(N, M)) *ᵖ V⟯ →ₗ[ℝ] _) (s.pullback g) =
+    (h : ∀ s, (P' : Cₛ^∞⟮J; F, (ContinuousMap.ofClass g) *ᵖ V⟯ →ₗ[ℝ] _) (s.pullback g) =
       ((P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯) s).pullback g)
     (η : TangentSpace I (g y) →L[ℝ] ℝ) :
     sectionPrincipalSymbol J hy P' (η.comp (mfderiv J I g y)) =
@@ -152,7 +152,7 @@ diffeomorphism at `y` and `P' (s ∘ g) = (P s) ∘ g` for every smooth section 
 theorem sectionPrincipalSymbol_eq_comp_symm_of_intertwining {y : N}
     (hg : IsLocalDiffeomorphAt J I ∞ g y) (hy : J.IsInteriorPoint y)
     (hx : I.IsInteriorPoint (g y))
-    (h : ∀ s, (P' : Cₛ^∞⟮J; F, (g : C(N, M)) *ᵖ V⟯ →ₗ[ℝ] _) (s.pullback g) =
+    (h : ∀ s, (P' : Cₛ^∞⟮J; F, (ContinuousMap.ofClass g) *ᵖ V⟯ →ₗ[ℝ] _) (s.pullback g) =
       ((P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯) s).pullback g)
     (ξ : TangentSpace J y →L[ℝ] ℝ) :
     sectionPrincipalSymbol J hy P' ξ =
@@ -170,7 +170,7 @@ exactly when `P` is elliptic at `g y`, provided `y` and `g y` are both interior 
 points. -/
 theorem isSectionEllipticAt_iff_of_intertwining {y : N} (hg : IsLocalDiffeomorphAt J I ∞ g y)
     (hint : J.IsInteriorPoint y ↔ I.IsInteriorPoint (g y))
-    (h : ∀ s, (P' : Cₛ^∞⟮J; F, (g : C(N, M)) *ᵖ V⟯ →ₗ[ℝ] _) (s.pullback g) =
+    (h : ∀ s, (P' : Cₛ^∞⟮J; F, (ContinuousMap.ofClass g) *ᵖ V⟯ →ₗ[ℝ] _) (s.pullback g) =
       ((P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯) s).pullback g) :
     IsSectionEllipticAt P' y ↔ IsSectionEllipticAt P (g y) := by
   have he : (hg.mfderivToContinuousLinearEquiv (by simp) :

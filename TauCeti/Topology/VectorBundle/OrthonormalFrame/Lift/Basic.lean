@@ -171,6 +171,14 @@ theorem toFrame_mk (s : OrthonormalFrameLift F E n G ρ) {x : X} (p : s.P x) :
     s.toFrame ⟨x, p⟩ = ⟨x, s.frameAt p⟩ :=
   (s.exists_toFrame_eq_mk ⟨x, p⟩).choose_spec
 
+/-- A continuous local section `r` of the principal bundle of a lift has continuous frames
+`y ↦ s.frameAt (r y)`. -/
+theorem continuousOn_mk_frameAt (s : OrthonormalFrameLift F E n G ρ) {U : Set X}
+    {r : ∀ y, s.P y} (hr : ContinuousOn (fun y ↦ TotalSpace.mk' G y (r y)) U) :
+    ContinuousOn (fun y ↦
+      (⟨y, s.frameAt (r y)⟩ : OrthonormalFrameBundle ℝ F E (EuclideanSpace ℝ (Fin n)))) U :=
+  (s.continuous_toFrame.comp_continuousOn hr).congr fun y _ ↦ (s.toFrame_mk (r y)).symm
+
 /-- **Equivariance of the frames**: the frame of `p • g` sends `v` to the frame of `p` applied to
 `ρ g v`. -/
 theorem frameAt_smul (s : OrthonormalFrameLift F E n G ρ) {x : X} (p : s.P x) (g : G)
@@ -221,6 +229,16 @@ theorem toFrame_smul_of_map_eq_one (s : OrthonormalFrameLift F E n G ρ) {g : G}
     (x : X) (p : s.P x) : s.toFrame ⟨x, op g • p⟩ = s.toFrame ⟨x, p⟩ :=
   OrthonormalFrameBundle.ext_totalSpaceMk fun v ↦ by
     rw [s.toFrame_smul, hg, FunLike.coe_one_eq_id, id_eq]
+
+/-- **Frames detect the kernel of `ρ`**: `p • g` and `p` have the same frame exactly when `g` lies
+in the kernel of `ρ`, since a frame is injective. -/
+theorem toFrame_smul_eq_self_iff (s : OrthonormalFrameLift F E n G ρ) {x : X} (p : s.P x) {g : G} :
+    s.toFrame ⟨x, op g • p⟩ = s.toFrame ⟨x, p⟩ ↔ ρ g = 1 := by
+  refine ⟨fun h ↦ LinearEquiv.ext fun v ↦ ?_, fun hg ↦ s.toFrame_smul_of_map_eq_one hg x p⟩
+  rw [toFrame_mk, toFrame_mk, OrthonormalFrameBundle.mk_eq_mk_iff] at h
+  have hv := s.frameAt_smul p g v
+  rw [h] at hv
+  exact congrArg WithLp.ofLp ((s.frameAt p).injective hv).symm
 
 /-! ### Equivalences -/
 

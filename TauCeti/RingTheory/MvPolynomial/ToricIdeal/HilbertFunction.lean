@@ -84,7 +84,8 @@ theorem map_aeval_single_weightedHomogeneousSubmodule {a : ι → M}
   obtain ⟨u, rfl⟩ := AddSubmonoid.mem_closure_range_iff.1 (ha ▸ AddSubmonoid.mem_top s)
   refine ⟨monomial u 1, ?_, ?_⟩
   · exact isWeightedHomogeneous_monomial _ _ _
-      ((Finsupp.weight_comp_eq_apply_linearCombination deg a u).trans hs)
+      (((Finsupp.weight_comp deg a u).trans
+        (congrArg deg (Finsupp.weight_eq_linearCombination a u))).trans hs)
   · simp [Finsupp.linearCombination_apply]
 
 end CommSemiring
@@ -102,8 +103,10 @@ theorem isHomogeneous_toricIdeal [DecidableEq D] (a : ι → M) (deg : M →+ D)
   rintro _ ⟨u, v, h, rfl⟩
   refine ⟨deg (Finsupp.linearCombination ℕ a u), sub_mem ?_ ?_⟩ <;>
     rw [mem_weightedHomogeneousSubmodule] <;> refine isWeightedHomogeneous_monomial _ _ _ ?_
-  · exact Finsupp.weight_comp_eq_apply_linearCombination deg a u
-  · exact (Finsupp.weight_comp_eq_apply_linearCombination deg a v).trans (congrArg deg h.symm)
+  · exact (Finsupp.weight_comp deg a u).trans
+      (congrArg deg (Finsupp.weight_eq_linearCombination a u))
+  · exact ((Finsupp.weight_comp deg a v).trans
+      (congrArg deg (Finsupp.weight_eq_linearCombination a v))).trans (congrArg deg h.symm)
 
 /-- The image of `quotientToricIdealAlgEquivClosure` of the polynomials of weight `n`, for the
 weights `deg (a i)`, is the homogeneous component of degree `n` of the semigroup algebra of the

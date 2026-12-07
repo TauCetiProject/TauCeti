@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Interior
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Stabilizer
-public import TauCeti.Geometry.Toric.Delzant.NormalFan
+public import TauCeti.Geometry.Toric.Delzant.NormalFan.Basic
 import TauCeti.Analysis.Convex.FeasibleDirection
 import TauCeti.Analysis.Convex.Star
 import TauCeti.Geometry.Lie.FundamentalVectorField.Isotropy
@@ -116,6 +116,10 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 * `mem_isotropy_iff_forall`: `𝔤_x` is the annihilator of the two-sided directions of `Δ` at `μ(x)`.
 * `coe_stabilizer_eq_image_mulInvariantExp_setOf_forall`: `G_x` is the image under the exponential
   map of the annihilator of the two-sided directions of `Δ` at `μ(x)`.
+* `exists_forall_smul_eq_and_mem_facetFace`: every nonempty face of a compact facet presentation
+  of `Δ` contains the image of a fixed point of `G`.
+* `exists_activeSet_eq`: for a Delzant presentation, every nonempty face `F_s` contains the image
+  of a point lying on exactly the facets in `s`.
 
 ## References
 
@@ -322,7 +326,6 @@ theorem exists_pos_add_smul_mem_range_of_mem_dualAnnihilator [I.Boundaryless] [P
     (hv : v ∈ Submodule.dualAnnihilator
       ((InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M).isotropy x).toSubmodule) :
     ∃ ε : ℝ, 0 < ε ∧ μ x + ε • v ∈ range μ := by
-  have : ConnectedSpace M := { toNonempty := ⟨x⟩ }
   have hrange := h.range_eq_convexHull_image_fixedPoints hσ hG
   rw [hrange]
   refine (h.finite_image_fixedPoints.exists_pos_add_smul_mem_convexHull_iff
@@ -385,7 +388,6 @@ theorem mem_dualAnnihilator_isotropy_iff [I.Boundaryless] [PreconnectedSpace G] 
     obtain ⟨ε₂, hε₂, h₂⟩ :=
       h.exists_pos_add_smul_mem_range_of_mem_dualAnnihilator hσ hG (neg_mem hv)
     -- Shrink both steps to the smaller one, inside the convex image.
-    have : ConnectedSpace M := { toNonempty := ⟨x⟩ }
     have hstar := (h.convex_range hσ hG).starConvex (mem_range_self x)
     have hm := (lt_min hε₁ hε₂).le
     refine ⟨min ε₁ ε₂, lt_min hε₁ hε₂,
@@ -434,5 +436,62 @@ theorem coe_stabilizer_eq_image_mulInvariantExp_setOf_forall [I.Boundaryless]
   congr 1
   ext ξ
   exact h.mem_isotropy_iff_forall hσ hG hdim
+
+/-! ### Points over a face -/
+
+omit [PreconnectedSpace M] in
+/-- **Every face contains the image of a fixed point.** Let a compact connected commutative Lie
+group `G` act smoothly on a compact manifold `M` without boundary with a nondegenerate two-form
+`σ`, with moment map `μ`. If the moment polytope is a compact facet polyhedron, then every nonempty
+face `F_s` contains `μ(p)` for a fixed point `p` of `G`. -/
+theorem exists_forall_smul_eq_and_mem_facetFace [PreconnectedSpace G] {s : Set ι}
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (hσ : σ.IsNondegenerate) (hc : IsCompact (Toric.facetPolyhedron i u c))
+    (hΔ : Toric.facetPolyhedron i u c =
+      convexHull ℝ (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)))
+    (hs : (Toric.facetFace i u c s).Nonempty) :
+    ∃ p : M, (∀ g : G, g • p = p) ∧
+      (LinearMap.toContinuousLinearMap (μ p) : StrongDual ℝ E) ∈ Toric.facetFace i u c s := by
+  set f : M → StrongDual ℝ E := fun y ↦ LinearMap.toContinuousLinearMap (μ y)
+  set L : Module.Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] StrongDual ℝ E :=
+    (LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] ℝ) ≃ₗ[ℝ] StrongDual ℝ E).toLinearMap
+  -- `f` is `μ` followed by the linear equivalence `L` from `𝔤*` to its continuous dual.
+  have hfL : f = L ∘ μ := rfl
+  -- The polytope is the convex hull of the images of the fixed points, so its vertices are such
+  -- images; and the face `F_s` contains a vertex.
+  have hconv : convexHull ℝ (range f) = convexHull ℝ (f '' MulAction.fixedPoints G M) := by
+    rw [hfL, range_comp, ← LinearMap.image_convexHull,
+      h.convexHull_range_eq_convexHull_image_fixedPoints hσ, LinearMap.image_convexHull,
+      image_comp]
+  obtain ⟨y, hy⟩ := hs
+  rw [Toric.facetFace_def] at hy
+  obtain ⟨v, hv, hsub⟩ := Toric.exists_mem_extremePoints_activeSet_subset hc hy.1
+  have hvs : v ∈ Toric.facetFace i u c s := by
+    rw [Toric.facetFace_def]
+    exact ⟨extremePoints_subset hv, hy.2.trans hsub⟩
+  rw [hΔ, hconv] at hv
+  obtain ⟨p, hp, rfl⟩ := extremePoints_convexHull_subset hv
+  exact ⟨p, hp, hvs⟩
+
+omit [T2Space G] [IsTopologicalGroup G] in
+/-- **Every face contains the image of a point lying on exactly its facets.** Let a compact
+commutative Lie group `G` act smoothly on a compact connected symplectic manifold without boundary,
+preserving `σ`, with moment map `μ`. If the moment polytope is the Delzant polytope of a facet
+presentation in an integral lattice, then every nonempty face `F_s` contains `μ(y)` for a point `y`
+whose image lies on exactly the facets in `s`, that is, in the relative interior of `F_s`. -/
+theorem exists_activeSet_eq [I.Boundaryless] [Finite ι] {s : Set ι}
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hi : Toric.IsIntegralLattice i) (hD : Toric.IsDelzant i u c)
+    (hΔ : Toric.facetPolyhedron i u c =
+      convexHull ℝ (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)))
+    (hs : (Toric.facetFace i u c s).Nonempty) :
+    ∃ y : M, activeSet (Toric.facetPairing i u) c
+      (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E) = s := by
+  obtain ⟨x, hx, hxs⟩ := hD.exists_activeSet_eq hi hs
+  obtain ⟨y, rfl⟩ := (h.convex_range_toContinuousLinearMap hσ hG).convexHull_eq.subset (hΔ ▸ hx)
+  exact ⟨y, hxs⟩
 
 end TauCeti.SmoothTwoForm.IsMomentMap

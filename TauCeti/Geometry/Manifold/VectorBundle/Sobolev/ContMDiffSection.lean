@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Sobolev.Local.Norm
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.Sobolev.Local.Norm.ContDiff
 import TauCeti.Analysis.Sobolev.Wkp.Classical
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # `Cᵏ` sections are Sobolev sections
@@ -31,6 +32,11 @@ the open set of points whose preimage lies in the base set of the bundle chart
 (`TauCeti.Wkp.exists_value_ae_eq_of_contDiffOn_of_isCompact`). The resulting tuple consists of
 the components of `s` (`TauCeti.SectionChartData.ofComponents`).
 
+Conversely, when `M` and `V` are smooth, a Sobolev section whose chart data agree almost everywhere
+with smooth functions is the Sobolev class of a smooth section
+(`TauCeti.SobolevSection.exists_contMDiffSection_of_ae_eq_chartValueL`). This is the gluing step
+of the regularity theorems for Cauchy–Riemann operators.
+
 ## Main definitions
 
 * `TauCeti.SobolevSection.ofContMDiffSection`: the linear map from `Cᵏ` sections of `V` to
@@ -46,10 +52,16 @@ the components of `s` (`TauCeti.SectionChartData.ofComponents`).
   norms of the classical derivatives of the chart components.
 * `TauCeti.SobolevSection.ofContMDiffSection_injective`: distinct `Cᵏ` sections give distinct
   Sobolev sections.
+* `TauCeti.SobolevSection.exists_contMDiffSection_of_ae_eq_chartValueL`: for smooth `M` and `V`,
+  a Sobolev section whose chart data agree almost everywhere with smooth functions is the Sobolev
+  class of a smooth section.
 * `TauCeti.SectionChartData.exists_eLpNormWkp_le_of_chartValueL_ae_eq`,
   `TauCeti.SectionChartData.exists_ofReal_norm_le_eLpNormWkp_of_chartValueL_ae_eq`: for planar
   charts, the norm of the chart-`i` components of a tuple whose chart data agree with a `Cᵏ`
   function `f` is comparable with the `W^{k,p}` norm of `f`.
+* `TauCeti.SectionChartData.norm_iteratedFDeriv_le_of_chartValueL_ae_eq`: in every chart, the
+  derivatives through order `k` of a `Cᵏ` function agreeing with the chart data of an element `w`
+  of `W^{k,∞}` are bounded at each point of the chart image by a constant multiple of `‖w‖`.
 
 ## References
 
@@ -79,6 +91,8 @@ variable {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDi
   (k : ℕ)
 
 namespace SobolevSection
+
+section FixedOrder
 
 variable [IsManifold 𝓘(ℝ, E) k M] [ContMDiffVectorBundle k F V 𝓘(ℝ, E)]
 
@@ -162,6 +176,30 @@ theorem lowerOrdersL_ofContMDiffSection (d : ℕ)
   · exact fun i ↦ chartValueL_ofContMDiffSection_ae A μ p k
       ⟨s, s.contMDiff.of_le (by exact_mod_cast Nat.le_add_right k d)⟩ i
 
+end FixedOrder
+
+variable [IsManifold 𝓘(ℝ, E) ∞ M] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
+
+/-- Smooth representatives of the Sobolev chart expressions glue to a smooth section with the
+original Sobolev class. -/
+theorem exists_contMDiffSection_of_ae_eq_chartValueL {w : SobolevSection A μ p k}
+    {g : Fin A.n → E → F} (hg : ∀ i, ContDiffOn ℝ ∞ (g i) (A.image i))
+    (hw : ∀ i, A.sectionChartData.chartValueL μ p k i w =ᵐ[μ.restrict (A.image i)] g i) :
+    ∃ s : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯,
+      w = ofContMDiffSection A μ p k ⟨s, s.contMDiff.of_le ENat.LEInfty.out⟩ := by
+  obtain ⟨s₀, hs₀⟩ := exists_ae_eq_coord w
+  obtain ⟨s, -, hsg⟩ := A.exists_continuous_coord_eqOn_of_ae_eq (μ := μ)
+    (fun i ↦ (hg i).continuousOn) fun i ↦ (hs₀ i).symm.trans (hw i)
+  have hs : ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F)) ∞ (T% s) :=
+    A.contMDiff_of_forall_contDiffOn_coord fun i ↦ (hg i).congr (hsg i)
+  refine ⟨⟨s, hs⟩, eq_of_ae_eq_coord (s := s) ?_ ?_⟩
+  · intro i
+    exact (hw i).trans (ae_restrict_of_forall_mem (A.image i).isOpen.measurableSet
+      fun z hz ↦ (hsg i hz).symm)
+  · intro i
+    simpa only [ContMDiffSection.coeFn_mk] using
+      chartValueL_ofContMDiffSection_ae A μ p k ⟨s, hs.of_le ENat.LEInfty.out⟩ i
+
 end SobolevSection
 
 /-! ### Chart data of `Cᵏ` readings on planar charts -/
@@ -176,17 +214,6 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimension
 private def coordL (j : Fin (finrank ℝ F)) : F →L[ℝ] ℝ :=
   LinearMap.toContinuousLinearMap ((finBasis ℝ F).coord j)
 
-/-- The components of a tuple whose chart data in chart `i` agree with `f` are the coordinates of
-`f`. -/
-private theorem value_ae_eq_coordL {w : C.SobolevData volume p k} {i : Fin C.n} {f : ℂ → F}
-    (hw : C.chartValueL volume p k i w =ᵐ[volume.restrict (C.image i)] f)
-    (j : Fin (finrank ℝ F)) :
-    (Wkp.value k (w i j) : ℂ → ℝ) =ᵐ[volume.restrict (C.image i)] fun y ↦ coordL j (f y) := by
-  filter_upwards [C.chartValueL_apply_ae volume p k i w, hw] with y hy hy'
-  rw [← hy', hy]
-  simp only [coordL, LinearMap.coe_toContinuousLinearMap', Basis.coord_apply,
-    Basis.repr_sum_self]
-
 /-- **`W^{k,p}` size of a `Cᵏ` reading.** If the chart data in chart `i` of a tuple agree almost
 everywhere with a function `f` that is `Cᵏ` on the image of the chart, the `W^{k,p}` norm of `f`
 on the image is bounded by a constant multiple of the norm of the chart-`i` components. -/
@@ -197,16 +224,11 @@ theorem exists_eLpNormWkp_le_of_chartValueL_ae_eq (k : ℕ) :
       eLpNormWkp p (C.image i) k f ≤ c * ENNReal.ofReal ‖w i‖ := by
   refine ⟨(k + 1) * ∑ j, ‖finBasis ℝ F j‖₊, fun {w i f} hf hw ↦ ?_⟩
   set U := C.image i
-  set L : Fin (finrank ℝ F) → ℝ →L[ℝ] F :=
-    fun j ↦ ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) (finBasis ℝ F j)
-  have hsum : f = ∑ j, fun y ↦ L j (coordL j (f y)) := by
-    funext y
-    simp [L, coordL, Finset.sum_apply, Basis.coord_apply, (finBasis ℝ F).sum_repr]
   have hj (j : Fin (finrank ℝ F)) :
       eLpNormWkp p U k (fun y ↦ coordL j (f y)) ≤ (k + 1 : ℝ≥0∞) * ENNReal.ofReal ‖w i‖ := by
     have hg : ContDiffOn ℝ k (fun y ↦ coordL j (f y)) U :=
       (coordL j).contDiff.comp_contDiffOn hf
-    have hv := C.value_ae_eq_coordL hw j
+    have hv := value_ae_eq_repr_coord hw j
     rw [eLpNormWkp_eq_sum_eLpNorm_iteratedFDeriv U.isOpen k hg]
     calc ∑ l ∈ Finset.range (k + 1), eLpNorm (iteratedFDeriv ℝ l fun y ↦ coordL j (f y)) p
           (volume.restrict U)
@@ -220,16 +242,13 @@ theorem exists_eLpNormWkp_le_of_chartValueL_ae_eq (k : ℕ) :
               (norm_le_pi_norm (w i) j))
       _ = (k + 1 : ℝ≥0∞) * ENNReal.ofReal ‖w i‖ := by
           simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_add, Nat.cast_one]
-  calc eLpNormWkp p U k f = eLpNormWkp p U k (∑ j, fun y ↦ L j (coordL j (f y))) := by
-        rw [← hsum]
-    _ ≤ ∑ j, eLpNormWkp p U k (fun y ↦ L j (coordL j (f y))) :=
-        eLpNormWkp_sum_le (Fact.out : 1 ≤ p)
-    _ ≤ ∑ j, ‖L j‖ₑ * ((k + 1 : ℝ≥0∞) * ENNReal.ofReal ‖w i‖) :=
-        Finset.sum_le_sum fun j _ ↦ (eLpNormWkp_clm_comp_le (L j)).trans (by gcongr; exact hj j)
+  calc eLpNormWkp p U k f
+      ≤ ∑ j, ‖finBasis ℝ F j‖ₑ * eLpNormWkp p U k (fun y ↦ coordL j (f y)) :=
+        eLpNormWkp_le_sum_basis_coord (finBasis ℝ F) (Fact.out : 1 ≤ p)
     _ ≤ ∑ j, (‖finBasis ℝ F j‖₊ : ℝ≥0∞) * ((k + 1 : ℝ≥0∞) * ENNReal.ofReal ‖w i‖) := by
         gcongr with j
-        rw [eNorm_eq_nnNorm, ENNReal.coe_le_coe, ← NNReal.coe_le_coe, coe_nnNorm, coe_nnNorm]
-        simp [L, ContinuousLinearMap.norm_smulRight_apply]
+        · exact (eNorm_eq_nnNorm _).le
+        · exact hj j
     _ = ((k + 1 : ℝ≥0) * ∑ j, ‖finBasis ℝ F j‖₊ : ℝ≥0) * ENNReal.ofReal ‖w i‖ := by
         rw [← Finset.sum_mul]
         push_cast
@@ -249,7 +268,7 @@ theorem exists_ofReal_norm_le_eLpNormWkp_of_chartValueL_ae_eq (k : ℕ) :
       ENNReal.ofReal ‖w i j‖ ≤ ‖coordL (F := F) j‖ₑ * eLpNormWkp p U k f := by
     have hg : ContDiffOn ℝ k (fun y ↦ coordL j (f y)) U :=
       (coordL j).contDiff.comp_contDiffOn hf
-    have hv := C.value_ae_eq_coordL hw j
+    have hv := value_ae_eq_repr_coord hw j
     refine le_trans ?_ (eLpNormWkp_clm_comp_le (coordL j))
     rw [eLpNormWkp_eq_sum_eLpNorm_iteratedFDeriv U.isOpen k hg]
     refine (ENNReal.ofReal_le_ofReal
@@ -266,6 +285,61 @@ theorem exists_ofReal_norm_le_eLpNormWkp_of_chartValueL_ae_eq (k : ℕ) :
     _ ≤ ∑ j, ‖coordL (F := F) j‖ₑ * eLpNormWkp p U k f := Finset.sum_le_sum fun j _ ↦ hj j
     _ = _ := by
         simp [eNorm_eq_nnNorm, ← Finset.sum_mul, U]
+
+end SectionChartData
+
+/-! ### Pointwise bounds of `Cᵏ` chart data by the `W^{k,∞}` norm -/
+
+namespace SectionChartData
+
+variable {S : Type*} [AddCommGroup S] [Module ℝ S] {C : SectionChartData E F S} {k}
+
+/-- **The `W^{k,∞}` norm controls `Cᵏ` chart data.** If the chart data in chart `i` of an element
+`w` of the Sobolev sections of order `k` and exponent `∞` agree almost everywhere with a function
+`h` that is `Cᵏ` on the image of the chart, then at every point of the image each derivative of `h`
+of order at most `k` has norm at most `(∑ⱼ ‖bⱼ‖) ‖w‖`, where `bⱼ` runs through the basis
+`Module.finBasis ℝ F`. -/
+theorem norm_iteratedFDeriv_le_of_chartValueL_ae_eq {w : C.sobolevSections μ ∞ k} {i : Fin C.n}
+    {h : E → F} (hh : ContDiffOn ℝ k h (C.image i))
+    (hw : C.chartValueL μ ∞ k i w =ᵐ[μ.restrict (C.image i)] h) {m : ℕ} (hm : m ≤ k) {y : E}
+    (hy : y ∈ C.image i) :
+    ‖iteratedFDeriv ℝ m h y‖ ≤ (∑ j, ‖finBasis ℝ F j‖) * ‖w‖ := by
+  set b := finBasis ℝ F
+  -- The `j`th component `ℓⱼ ∘ h` of `h`, with `ℓⱼ = coordL j`, has derivative `ℓⱼ ∘ D^m h`.
+  have hcd (j : Fin (finrank ℝ F)) : ContDiffOn ℝ k (fun y ↦ coordL j (h y)) (C.image i) :=
+    (coordL j).contDiff.comp_contDiffOn hh
+  have hD (j : Fin (finrank ℝ F)) : iteratedFDeriv ℝ m (fun y ↦ coordL j (h y)) y =
+      (coordL j).compContinuousMultilinearMap (iteratedFDeriv ℝ m h y) :=
+    (coordL j).iteratedFDeriv_comp_left (hh.contDiffAt ((C.image i).isOpen.mem_nhds hy))
+      (by exact_mod_cast hm)
+  -- Each component derivative is bounded at `y` by its essential supremum, hence by `‖w‖`.
+  have hj (j : Fin (finrank ℝ F)) :
+      ‖(coordL j).compContinuousMultilinearMap (iteratedFDeriv ℝ m h y)‖ ≤ ‖w‖ := by
+    have hv : (Wkp.value k ((w : C.SobolevData μ ∞ k) i j) : E → ℝ)
+        =ᵐ[μ.restrict (C.image i)] fun y ↦ coordL j (h y) :=
+      value_ae_eq_repr_coord hw j
+    have hmem := Wkp.memLp_iteratedFDeriv_of_contDiffOn k _ (hcd j) hv m hm
+    have hcont : ContinuousWithinAt (iteratedFDeriv ℝ m fun y ↦ coordL j (h y)) (C.image i) y :=
+      (ContinuousOn.continuousOn_iteratedFDeriv (hcd j) (C.image i).isOpen
+        (by exact_mod_cast hm)) y hy
+    have hle := hcont.eNorm_le_eLpNorm_top_restrict (μ := μ) ((C.image i).isOpen.mem_nhds hy)
+    rw [← ofReal_lpNorm hmem, ← ofReal_norm, ENNReal.ofReal_le_ofReal_iff lpNorm_nonneg,
+      hD j] at hle
+    exact hle.trans ((Wkp.lpNorm_iteratedFDeriv_le_of_contDiffOn k _ (hcd j) hv m hm).trans
+      (norm_component_le w i j))
+  -- Reassemble `D^m h` from its components in the basis `b`.
+  refine ContinuousMultilinearMap.opNorm_le_bound (by positivity) fun v ↦ ?_
+  calc ‖iteratedFDeriv ℝ m h y v‖
+      = ‖∑ j, (coordL j).compContinuousMultilinearMap (iteratedFDeriv ℝ m h y) v • b j‖ := by
+        simp [coordL, b, Basis.sum_repr]
+    _ ≤ ∑ j, ‖(coordL j).compContinuousMultilinearMap (iteratedFDeriv ℝ m h y) v‖ * ‖b j‖ :=
+        (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun j _ ↦ norm_smul _ _)
+    _ ≤ ∑ j, (‖w‖ * ∏ l, ‖v l‖) * ‖b j‖ := by
+        gcongr with j
+        exact ((coordL j).compContinuousMultilinearMap _).le_of_opNorm_le (hj j) v
+    _ = (∑ j, ‖b j‖) * ‖w‖ * ∏ l, ‖v l‖ := by
+        rw [Finset.sum_mul, Finset.sum_mul]
+        exact Finset.sum_congr rfl fun j _ ↦ by ring
 
 end SectionChartData
 

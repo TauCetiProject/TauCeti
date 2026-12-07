@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.Edge
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Leray.Edge.Basic
 
 /-!
 # The first terms of the five-term exact sequence of the Leray spectral sequence

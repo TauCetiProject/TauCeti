@@ -46,6 +46,8 @@ series evaluated at arguments of `I ^ n` is confined to `I ^ n`, in
 * `IsAdic.isTopologicallyNilpotent_iff_mem_radical` : conversely, a topologically nilpotent
   element has a power in `I`, so the topologically nilpotent elements are exactly the radical
   of `I`.
+* `IsAdic.isTopologicallyNilpotent_sub_one_iff` : a unit differs from `1` by a topologically
+  nilpotent element exactly when it reduces to `1` modulo the radical.
 * `IsAdic.isLinearTopology` : a ring whose topology is `I`-adic is linearly topologized, the
   `IsAdic` counterpart of `Ideal.isLinearTopology`.
 * `IsAdic.map_of_isOpenQuotientMap` : an open quotient ring map transports an adic
@@ -175,6 +177,15 @@ theorem isTopologicallyNilpotent_iff_mem_radical (hI : IsAdic I) {a : R} :
       Filter.eventually_atTop.2 ⟨n * k, fun m hm ↦ ?_⟩
     rw [← Nat.add_sub_of_le hm, pow_add, pow_mul]
     exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow hn k)
+
+/-- In the `I`-adic topology, a unit differs from `1` by a topologically nilpotent element
+exactly when it reduces to `1` modulo `I.radical`. -/
+theorem isTopologicallyNilpotent_sub_one_iff (hI : IsAdic I) (u : Rˣ) :
+    IsTopologicallyNilpotent ((u : R) - 1) ↔
+      u ∈ (Units.map (Ideal.Quotient.mk I.radical : R →* R ⧸ I.radical)).ker := by
+  rw [hI.isTopologicallyNilpotent_iff_mem_radical, MonoidHom.mem_ker, Units.ext_iff,
+    Units.coe_map, Units.val_one]
+  exact (Ideal.Quotient.mk_eq_one_iff_sub_mem _).symm
 
 /-- Ideals defining the same adic topology have the same radical: both radicals consist of
 the topologically nilpotent elements. -/
@@ -318,7 +329,8 @@ theorem continuous_iff_forall_isTopologicallyNilpotent {S : Type*} [CommRing S]
     (hK : IsAdic K) (hKfg : K.FG) {f : R →+* S} :
     Continuous f ↔ ∀ a ∈ I, IsTopologicallyNilpotent (f a) := by
   rw [hI.continuous_iff_map_le_radical hJ hK hKfg, Ideal.map_le_iff_le_comap]
-  simp only [IsConcreteLE.le_iff, Ideal.mem_comap, hJ.isTopologicallyNilpotent_iff_mem_radical]
+  simp only [IsMemLE.le_iff_mem_imp_mem, Ideal.mem_comap,
+      hJ.isTopologicallyNilpotent_iff_mem_radical]
 
 /-- A ring whose topology is the `I`-adic one is also `J`-adic for every finitely generated ideal
 `J` with the same radical as the finitely generated ideal `I`: each power of either ideal contains
@@ -427,7 +439,7 @@ theorem adicTopology_eq_iInf_induced_pow (I : Ideal R) :
   cases n with
   | zero =>
     have : Subsingleton (R ⧸ I ^ 0) :=
-      ⟨fun a b ↦ Quotient.inductionOn₂' a b fun _ _ ↦ Ideal.Quotient.eq.mpr (by simp [pow_zero])⟩
+      ⟨fun a b ↦ Quotient.inductionOn₂ a b fun _ _ ↦ Ideal.Quotient.eq.mpr (by simp [pow_zero])⟩
     rw [Subsingleton.elim (⊥ : TopologicalSpace (R ⧸ I ^ 0)) ⊤, induced_top]
     exact le_top
   | succ n => exact iInf_le _ n

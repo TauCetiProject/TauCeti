@@ -57,6 +57,13 @@ read through the reordering `TauCeti.gradedSplitEquiv`
 commutative ring with involution, so that for a hermitian space over a CM field `E` graded by `J`
 they give the subgroups of its points over any `E`-algebra with involution, such as the adeles.
 
+Reduction of matrix entries along a ring map preserves the factorization when the source
+parameter `N` is left-regular. The two images still intersect trivially since the unipotent
+image has identity `X`-block and the embedded unitary image is determined by that block.
+No compatibility with the involution or regularity of the reduced parameter is needed.
+The `Nat.card` of the reduced Bessel group is the product of the `Nat.card`s of the images
+of the two factors (the group orders for finite images, with `Nat.card` zero for infinite groups).
+
 ## Main definitions
 
 * `TauCeti.gradedUnipotent X s N`: the unipotent group `U` of the flag of the grades.
@@ -76,6 +83,9 @@ they give the subgroups of its points over any `E`-algebra with involution, such
 * `TauCeti.exists_mem_gradedUnipotent_mul_gradedInclusion`: every element of the Bessel group is
   `u * a` with `u ∈ U` and `a ∈ U(X)`, when `N` is not a zero divisor; the decomposition is unique
   since `U` meets `U(X)` only in `1` (`TauCeti.gradedInclusion_mem_gradedUnipotent_iff`).
+* `RingHom.bijOn_mul_map_gradedBesselGroup`, `RingHom.mem_map_gradedBesselGroup_iff`,
+  `RingHom.card_map_gradedBesselGroup`: the corresponding factorization, membership and
+  cardinality results after entrywise reduction.
 * `TauCeti.continuous_gradedBesselProj`: the projection is continuous.
 * `TauCeti.mem_gradedUnipotent_iff_blockUnitriangular_reindex`: the comparison with `besselU`.
 * `TauCeti.gradedUnipotentFiltration_two`: for a string of odd length, `U^{≥2} = U`.
@@ -92,10 +102,15 @@ they give the subgroups of its points over any `E`-algebra with involution, such
   `src/Lib/Weil/Periods/Equivariant.lean` (`New.Grading.hasDegreeGe_conj`); Apache 2.0, Copyright
   2026 Anthropic, PBC. The groups and the statements about the projection follow these
   declarations; the degree filtration as a family of subgroups is new here.
+* The reduced product decomposition and count correspond to `New.Filling.mem_reducedImage_besselS`
+  and `New.Filling.card_reducedImage_besselS` in `New/Spanning/Unfolding/ReducedGroups.lean`
+  of [lsernau/grh-lean][short-proof].
 * W. T. Gan, B. H. Gross and D. Prasad, *Symplectic local root numbers, central critical
   L-values, and restriction problems in the representation theory of classical groups*,
   Astérisque 346 (2012), Section 12, for Bessel subgroups as semidirect products of a unipotent
   group and a smaller unitary group.
+
+[short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Spanning/Unfolding/ReducedGroups.lean
 -/
 
 public section
@@ -642,3 +657,93 @@ theorem continuous_gradedBesselProj [TopologicalSpace R] :
   exact h.matrix_submatrix Sum.inl Sum.inl
 
 end TauCeti
+
+/-! ### Reduction of the Bessel group -/
+
+namespace RingHom
+
+open TauCeti
+
+variable {R S X : Type*} [CommRing R] [StarRing R] [CommRing S]
+  [Fintype X] [DecidableEq X] {s : ℕ} {N : R}
+
+/-- The reduced unipotent group has identity `X`-block, so its intersection with the
+reduced image of the embedded unitary group on `X` is trivial. -/
+private theorem disjoint_map_gradedUnipotent_range_gradedInclusion (f : R →+* S) :
+    let red := (GeneralLinearGroup.map f).comp (unitaryGroupOf (gradedGram X s N)).subtype
+    Disjoint ((gradedUnipotent X s N).map red) (red.comp (gradedInclusion X s N)).range := by
+  dsimp only
+  refine Subgroup.disjoint_def.mpr ?_
+  intro g hg hg'
+  obtain ⟨u, hu, hue⟩ := Subgroup.mem_map.mp hg
+  obtain ⟨a, rfl⟩ := MonoidHom.mem_range.mp hg'
+  have hblock (i j : X) : f ((a : Matrix X X R) i j) = (1 : Matrix X X S) i j := by
+    have he := congrArg (fun g : GL (X ⊕ Fin s) S ↦
+      (g : Matrix (X ⊕ Fin s) (X ⊕ Fin s) S) (.inl i) (.inl j)) hue
+    have huij := mem_gradedUnipotent_iff.mp hu (.inl i) (.inl j) (by simp)
+    simpa [GeneralLinearGroup.val_map_apply, huij, Matrix.one_apply] using he.symm
+  apply GeneralLinearGroup.ext
+  rintro (i | i) (j | j) <;>
+    simp [Matrix.one_apply, hblock]
+
+
+/-- Multiplication gives a bijection from the unipotent and smaller-unitary images to
+the image of the graded Bessel group. This is a bijection of sets, not a direct product
+of groups. The source parameter `N` must be left-regular, but `f N` need not be. -/
+theorem bijOn_mul_map_gradedBesselGroup (f : R →+* S) (hN : IsLeftRegular N) :
+    let red := (GeneralLinearGroup.map f).comp (unitaryGroupOf (gradedGram X s N)).subtype
+    Set.BijOn (fun gh : GL (X ⊕ Fin s) S × GL (X ⊕ Fin s) S ↦ gh.1 * gh.2)
+      (((gradedUnipotent X s N).map red : Set _) ×ˢ (red.comp (gradedInclusion X s N)).range)
+      ((gradedBesselGroup X s N).map red) := by
+  let red := (GeneralLinearGroup.map f).comp (unitaryGroupOf (gradedGram X s N)).subtype
+  let U := (gradedUnipotent X s N).map red
+  let H := (red.comp (gradedInclusion X s N)).range
+  let B := (gradedBesselGroup X s N).map red
+  have hU : U ≤ B := Subgroup.map_mono gradedUnipotent_le_gradedBesselGroup
+  have hH : H ≤ B := by
+    intro g hg
+    obtain ⟨a, rfl⟩ := MonoidHom.mem_range.mp hg
+    exact Subgroup.mem_map.mpr ⟨_, gradedInclusion_mem_gradedBesselGroup a, rfl⟩
+  refine ⟨fun _ hg ↦ B.mul_mem (hU hg.1) (hH hg.2), ?_, ?_⟩
+  · have hdis : Disjoint U H := disjoint_map_gradedUnipotent_range_gradedInclusion f
+    apply Set.injOn_iff_injective.mpr
+    let e := Equiv.Set.prod (U : Set (GL (X ⊕ Fin s) S)) (H : Set (GL (X ⊕ Fin s) S))
+    exact (Subgroup.mul_injective_of_disjoint hdis).comp e.injective
+  · intro g hg
+    obtain ⟨r, hr, rfl⟩ := Subgroup.mem_map.mp hg
+    obtain ⟨u, hu, a, rfl⟩ := exists_mem_gradedUnipotent_mul_gradedInclusion hN hr
+    exact ⟨(red u, red (gradedInclusion X s N a)),
+      ⟨Subgroup.mem_map.mpr ⟨u, hu, rfl⟩, MonoidHom.mem_range.mpr ⟨a, rfl⟩⟩,
+      (map_mul red _ _).symm⟩
+
+/-- A matrix belongs to the image of the graded Bessel group exactly when it is a product of a
+reduced unipotent matrix and a reduced embedded unitary matrix, provided `N` is left-regular. -/
+theorem mem_map_gradedBesselGroup_iff (f : R →+* S) (hN : IsLeftRegular N)
+    {g : GL (X ⊕ Fin s) S} :
+    let red := (GeneralLinearGroup.map f).comp (unitaryGroupOf (gradedGram X s N)).subtype
+    g ∈ (gradedBesselGroup X s N).map red ↔
+      ∃ u ∈ (gradedUnipotent X s N).map red,
+        ∃ a ∈ (red.comp (gradedInclusion X s N)).range, u * a = g := by
+  dsimp only
+  have hbij := f.bijOn_mul_map_gradedBesselGroup (X := X) (s := s) hN
+  constructor
+  · intro hg
+    obtain ⟨⟨u, a⟩, ⟨hu, ha⟩, h⟩ := hbij.surjOn hg
+    exact ⟨u, hu, a, ha, h⟩
+  · rintro ⟨u, hu, a, ha, rfl⟩
+    exact hbij.mapsTo (x := (u, a)) ⟨hu, ha⟩
+
+/-- The `Nat.card` of the reduced Bessel group is the product of the `Nat.card`s of the reduced
+unipotent group and the reduced image of the smaller unitary group. For finite images this is
+an order formula; `Nat.card` is zero for an infinite group. -/
+theorem card_map_gradedBesselGroup (f : R →+* S) (hN : IsLeftRegular N) :
+    let red := (GeneralLinearGroup.map f).comp (unitaryGroupOf (gradedGram X s N)).subtype
+    Nat.card ((gradedBesselGroup X s N).map red) =
+      Nat.card ((gradedUnipotent X s N).map red) *
+        Nat.card (red.comp (gradedInclusion X s N)).range := by
+  dsimp only
+  rw [← Nat.card_prod]
+  exact Nat.card_congr ((Equiv.Set.prod _ _).symm.trans
+    (bijOn_mul_map_gradedBesselGroup (X := X) (s := s) f hN).equiv).symm
+
+end RingHom

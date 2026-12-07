@@ -47,6 +47,17 @@ Consequently, if `π : X → Y` is continuous and cup product `v ↦ π^* v ⌣ 
 homotopy equivalence of pairs of compact spaces with closed subspaces
 (`TauCeti.AlexanderSpanier.bijective_relativeCohomologyCup_homologyMap_of_homotopicWith`).
 
+The cup product with the relative cochain on the left, `C^p(X, A; Λ) × C^q(X; Λ) → C^{p+q}(X, A; Λ)`
+(`TauCeti.AlexanderSpanier.relativeCupRight`), is a relative cochain for the same reason. It
+descends to the product `H^p(X, A; Λ) × H^q(X; Λ) → H^{p+q}(X, A; Λ)`
+(`TauCeti.AlexanderSpanier.relativeCohomologyCupRight`), the right action of the cohomology ring of
+`X`: it is associative with respect to the absolute cup product
+(`TauCeti.AlexanderSpanier.relativeCohomologyCupRight_assoc`), natural under maps of pairs, and
+has the unit class as right unit
+(`TauCeti.AlexanderSpanier.relativeCohomologyCupRight_cohomologyOne`). For commutative coefficients
+it differs from the left action by the Koszul sign
+(`TauCeti.AlexanderSpanier.relativeCohomologyCupRight_comm`).
+
 Combined with excision, naturality shows that the relative cup product `α ⌣ β` vanishes as soon as
 `α` restricts to zero on a subset `B` such that the interiors of `A` and `B` cover `X` and `B ∩ A`
 is closed in `B`
@@ -89,16 +100,6 @@ section Cochain
 
 variable {p q n : ℕ} (h : p + q = n)
 
-/-- The cup product of a cochain with a relative cochain is a relative cochain. -/
-private lemma cup_mem_range_relativeCochainComplexι (a : (cochainComplex R X Λ).X p)
-    (b : (relativeCochainComplex R Λ A).X q) :
-    cup R X Λ p q n h a (((relativeCochainComplexι R Λ A).f q).hom b) ∈
-      LinearMap.range ((relativeCochainComplexι R Λ A).f n).hom := by
-  have hb : ((restriction R Λ A).f q).hom (((relativeCochainComplexι R Λ A).f q).hom b) = 0 :=
-    LinearMap.mem_ker.1 (range_relativeCochainComplexι_f R Λ A q ▸ LinearMap.mem_range_self _ b)
-  rw [range_relativeCochainComplexι_f, LinearMap.mem_ker]
-  simp [restriction, hb]
-
 variable (R Λ) (p q n) in
 /-- The **relative cup product** of Alexander–Spanier cochains
 `C^p(X; Λ) × C^q(X, A; Λ) → Cⁿ(X, A; Λ)`, for `p + q = n`: the cup product of a cochain of `X`
@@ -109,7 +110,7 @@ def relativeCup :
       (relativeCochainComplex R Λ A).X n :=
   LinearMap.codRestrict₂ ((cup R X Λ p q n h).compl₂ ((relativeCochainComplexι R Λ A).f q).hom)
     ((relativeCochainComplexι R Λ A).f n).hom (relativeCochainComplexι_f_injective R Λ A n)
-    (cup_mem_range_relativeCochainComplexι A h)
+    fun _ _ ↦ by rw [range_relativeCochainComplexι_f, LinearMap.mem_ker]; simp
 
 /-- The relative cup product `a ⌣ b`, viewed as an absolute cochain, is the cup product of `a` with
 `b` viewed as an absolute cochain. -/
@@ -157,6 +158,71 @@ theorem relativeCochainComplexMap_f_relativeCup {Y : Type u} [TopologicalSpace Y
       relativeCup R Λ B p q n h (((cochainComplexMap R Λ f).f p).hom a)
         (((relativeCochainComplexMap R Λ A B f hf).f q).hom b) := by
   apply relativeCochainComplexι_f_injective R Λ B n
+  simp
+
+variable (R Λ) (p q n) in
+/-- The **relative cup product with the relative cochain on the left**
+`C^p(X, A; Λ) × C^q(X; Λ) → Cⁿ(X, A; Λ)`, for `p + q = n`: the cup product of a relative cochain
+of `(X, A)` with a cochain of `X`, which is again a relative cochain
+(`relativeCochainComplexι_f_relativeCupRight`). It is the right action of the cochains of `X` on
+the relative cochains; `relativeCup` is the left action. -/
+def relativeCupRight :
+    (relativeCochainComplex R Λ A).X p →ₗ[R] (cochainComplex R X Λ).X q →ₗ[R]
+      (relativeCochainComplex R Λ A).X n :=
+  LinearMap.codRestrict₂ ((cup R X Λ p q n h).comp ((relativeCochainComplexι R Λ A).f p).hom)
+    ((relativeCochainComplexι R Λ A).f n).hom (relativeCochainComplexι_f_injective R Λ A n)
+    fun _ _ ↦ by rw [range_relativeCochainComplexι_f, LinearMap.mem_ker]; simp
+
+/-- The relative cup product `b ⌣ a`, viewed as an absolute cochain, is the cup product of `b`
+viewed as an absolute cochain with `a`. -/
+@[simp]
+theorem relativeCochainComplexι_f_relativeCupRight (b : (relativeCochainComplex R Λ A).X p)
+    (a : (cochainComplex R X Λ).X q) :
+    ((relativeCochainComplexι R Λ A).f n).hom (relativeCupRight R Λ A p q n h b a) =
+      cup R X Λ p q n h (((relativeCochainComplexι R Λ A).f p).hom b) a :=
+  LinearMap.codRestrict₂_apply _ _ _ _ b a
+
+/-- The **Leibniz rule** for the relative cup product with the relative cochain on the left:
+`δ(b ⌣ a) = δb ⌣ a + (-1) ^ p b ⌣ δa` for a relative cochain `b` of degree `p`. -/
+theorem d_relativeCupRight (b : (relativeCochainComplex R Λ A).X p)
+    (a : (cochainComplex R X Λ).X q) :
+    ((relativeCochainComplex R Λ A).d n (n + 1)).hom (relativeCupRight R Λ A p q n h b a) =
+      relativeCupRight R Λ A (p + 1) q (n + 1) (by omega)
+          (((relativeCochainComplex R Λ A).d p (p + 1)).hom b) a +
+        (-1 : ℤ) ^ p • relativeCupRight R Λ A p (q + 1) (n + 1) (by omega) b
+          (((cochainComplex R X Λ).d q (q + 1)).hom a) := by
+  apply relativeCochainComplexι_f_injective R Λ A (n + 1)
+  simp [← HomologicalComplex.Hom.comm_apply, d_cup]
+
+/-- **Associativity** of the relative cup product with the relative cochain on the left with
+respect to the absolute cup product: `(c ⌣ a) ⌣ b = c ⌣ (a ⌣ b)` for a relative cochain `c` of
+`(X, A)` and cochains `a`, `b` of `X`. -/
+theorem relativeCupRight_assoc {r m l : ℕ} (h₁ : p + q = m) (h₂ : m + r = n) (h₃ : q + r = l)
+    (h₄ : p + l = n) (c : (relativeCochainComplex R Λ A).X p) (a : (cochainComplex R X Λ).X q)
+    (b : (cochainComplex R X Λ).X r) :
+    relativeCupRight R Λ A m r n h₂ (relativeCupRight R Λ A p q m h₁ c a) b =
+      relativeCupRight R Λ A p l n h₄ c (cup R X Λ q r l h₃ a b) := by
+  apply relativeCochainComplexι_f_injective R Λ A n
+  simp [cup_assoc h₁ h₂ h₃ h₄]
+
+/-- **Naturality** of the relative cup product with the relative cochain on the left under maps of
+pairs `f : (Y, B) → (X, A)`. -/
+@[simp]
+theorem relativeCochainComplexMap_f_relativeCupRight {Y : Type u} [TopologicalSpace Y]
+    (B : Set Y) (f : C(Y, X)) (hf : Set.MapsTo f B A) (c : (relativeCochainComplex R Λ A).X p)
+    (a : (cochainComplex R X Λ).X q) :
+    ((relativeCochainComplexMap R Λ A B f hf).f n).hom (relativeCupRight R Λ A p q n h c a) =
+      relativeCupRight R Λ B p q n h (((relativeCochainComplexMap R Λ A B f hf).f p).hom c)
+        (((cochainComplexMap R Λ f).f q).hom a) := by
+  apply relativeCochainComplexι_f_injective R Λ B n
+  simp
+
+/-- The unit cochain is a right unit for the relative cup product with the relative cochain on the
+left. -/
+@[simp]
+theorem relativeCupRight_oneCochain (c : (relativeCochainComplex R Λ A).X p) :
+    relativeCupRight R Λ A p 0 p (add_zero p) c (oneCochain R X Λ) = c := by
+  apply relativeCochainComplexι_f_injective R Λ A p
   simp
 
 end Cochain
@@ -239,6 +305,87 @@ theorem homologyMap_relativeCochainComplexMap_relativeCohomologyCup {Y : Type u}
   TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂ _ _ _
     (fun _ _ _ h a b ↦ d_relativeCup B h a b) _ _ _
     (fun _ _ _ h a b ↦ relativeCochainComplexMap_f_relativeCup A h B f hf a b) p q n h α β
+
+variable (R Λ) in
+/-- The **relative cup product in cohomology with the relative class on the left**
+`Hᵖ(X, A; Λ) × H^q(X; Λ) → Hⁿ(X, A; Λ)`, for `p + q = n`: the class of the relative cup product of
+representing cocycles (`relativeCohomologyCupRight_homologyπ`). For commutative coefficients it
+differs from `relativeCohomologyCup` by the Koszul sign
+(`TauCeti.AlexanderSpanier.relativeCohomologyCupRight_comm`). -/
+def relativeCohomologyCupRight (p q n : ℕ) (h : p + q = n) :
+    relativeCohomology R Λ A p →ₗ[R] cohomology R X Λ q →ₗ[R] relativeCohomology R Λ A n :=
+  TauCeti.CochainComplex.moduleCatHomologyMap₂ (relativeCupRight R Λ A)
+    (fun _ _ _ h b a ↦ d_relativeCupRight A h b a) p q n h
+
+variable (R Λ) in
+/-- The relative cup product in cohomology with the relative class on the left is the product on
+cohomology induced by the corresponding product of cochains. -/
+theorem relativeCohomologyCupRight_def (p q n : ℕ) (h : p + q = n) :
+    relativeCohomologyCupRight R Λ A p q n h =
+      TauCeti.CochainComplex.moduleCatHomologyMap₂ (relativeCupRight R Λ A)
+        (fun _ _ _ h b a ↦ d_relativeCupRight A h b a) p q n h :=
+  (rfl)
+
+/-- The relative cup product, with the relative class on the left, of the classes of two cocycles
+is the class of their relative cup product. -/
+@[simp]
+theorem relativeCohomologyCupRight_homologyπ {p q n : ℕ} (h : p + q = n)
+    (b : (relativeCochainComplex R Λ A).cycles p) (a : (cochainComplex R X Λ).cycles q) :
+    relativeCohomologyCupRight R Λ A p q n h (((relativeCochainComplex R Λ A).homologyπ p).hom b)
+        (((cochainComplex R X Λ).homologyπ q).hom a) =
+      ((relativeCochainComplex R Λ A).homologyπ n).hom
+        (TauCeti.CochainComplex.moduleCatCyclesMap₂ (relativeCupRight R Λ A)
+          (fun _ _ _ h b a ↦ d_relativeCupRight A h b a) p q n h b a) :=
+  TauCeti.CochainComplex.moduleCatHomologyMap₂_homologyπ _ _ p q n h b a
+
+/-- The map `H^*(X, A; Λ) → H^*(X; Λ)` intertwines the relative and the absolute cup products:
+`j (β ⌣ α) = j β ⌣ α`. -/
+@[simp]
+theorem relativeCohomologyMap_relativeCohomologyCupRight {p q n : ℕ} (h : p + q = n)
+    (β : relativeCohomology R Λ A p) (α : cohomology R X Λ q) :
+    (relativeCohomologyMap R Λ A n).hom (relativeCohomologyCupRight R Λ A p q n h β α) =
+      cohomologyCup R X Λ p q n h ((relativeCohomologyMap R Λ A p).hom β) α := by
+  have := TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂ _
+    (fun _ _ _ h b a ↦ d_relativeCupRight A h b a) (cup R X Λ) (fun _ _ _ h a b ↦ d_cup h a b)
+    (relativeCochainComplexι R Λ A) (𝟙 _) (relativeCochainComplexι R Λ A)
+    (fun _ _ _ h b a ↦ relativeCochainComplexι_f_relativeCupRight A h b a) p q n h β α
+  rwa [homologyMap_id, ModuleCat.hom_id, LinearMap.id_apply, ← cohomologyCup_def] at this
+
+/-- **Associativity** of the relative cup product in cohomology with the relative class on the
+left with respect to the absolute cup product: `(γ ⌣ α) ⌣ β = γ ⌣ (α ⌣ β)` for `γ` in the
+relative cohomology of `(X, A)` and `α`, `β` in the cohomology of `X`. -/
+theorem relativeCohomologyCupRight_assoc {p q r m l n : ℕ} (h₁ : p + q = m) (h₂ : m + r = n)
+    (h₃ : q + r = l) (h₄ : p + l = n) (γ : relativeCohomology R Λ A p) (α : cohomology R X Λ q)
+    (β : cohomology R X Λ r) :
+    relativeCohomologyCupRight R Λ A m r n h₂ (relativeCohomologyCupRight R Λ A p q m h₁ γ α) β =
+      relativeCohomologyCupRight R Λ A p l n h₄ γ (cohomologyCup R X Λ q r l h₃ α β) := by
+  rw [cohomologyCup_def]
+  exact TauCeti.CochainComplex.moduleCatHomologyMap₂_assoc _ _ _ _ _ _ _ _ h₁ h₂ h₃ h₄
+    (relativeCupRight_assoc A h₁ h₂ h₃ h₄) γ α β
+
+/-- **Naturality** of the relative cup product in cohomology with the relative class on the left
+under maps of pairs `f : (Y, B) → (X, A)`: `f^* (β ⌣ α) = f^* β ⌣ f^* α`. -/
+@[simp]
+theorem homologyMap_relativeCochainComplexMap_relativeCohomologyCupRight {Y : Type u}
+    [TopologicalSpace Y] (B : Set Y) (f : C(Y, X)) (hf : Set.MapsTo f B A) {p q n : ℕ}
+    (h : p + q = n) (β : relativeCohomology R Λ A p) (α : cohomology R X Λ q) :
+    (homologyMap (relativeCochainComplexMap R Λ A B f hf) n).hom
+        (relativeCohomologyCupRight R Λ A p q n h β α) =
+      relativeCohomologyCupRight R Λ B p q n h
+        ((homologyMap (relativeCochainComplexMap R Λ A B f hf) p).hom β)
+        ((cohomologyMap R Λ f q).hom α) :=
+  TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂ _ _ _
+    (fun _ _ _ h b a ↦ d_relativeCupRight B h b a) _ _ _
+    (fun _ _ _ h b a ↦ relativeCochainComplexMap_f_relativeCupRight A h B f hf b a) p q n h β α
+
+/-- The unit class is a right unit for the relative cup product in cohomology with the relative
+class on the left. -/
+@[simp]
+theorem relativeCohomologyCupRight_cohomologyOne {p : ℕ} (γ : relativeCohomology R Λ A p) :
+    relativeCohomologyCupRight R Λ A p 0 p (add_zero p) γ (cohomologyOne R X Λ) = γ := by
+  rw [cohomologyOne_def]
+  exact TauCeti.CochainComplex.moduleCatHomologyMap₂_unit_right _ _ _ d_oneCochain
+    (relativeCupRight_oneCochain A) γ
 
 variable {A} in
 /-- **Shifted cup modules transport along homotopy equivalences of pairs.** Let

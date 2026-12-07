@@ -173,6 +173,14 @@ theorem injective_map_congr {f₁ f₂ : C(X, Y)} {y₁ y₂ : Y} (hfe : f₁ = 
   subst hfe h₁ h₂
   rfl
 
+/-- Whether `HomotopyGroup.map` identifies two classes depends only on the underlying continuous
+map, not on the presentation of the target basepoint or its proof. -/
+theorem map_eq_map_congr {f₁ f₂ : C(X, Y)} {y₁ y₂ : Y} (hfe : f₁ = f₂) (h₁ : f₁ x = y₁)
+    (h₂ : f₂ x = y₂) {a b : HomotopyGroup N X x} :
+    map f₁ h₁ a = map f₁ h₁ b ↔ map f₂ h₂ a = map f₂ h₂ b := by
+  subst hfe h₁ h₂
+  rfl
+
 /-- Whether `HomotopyGroup.map` is bijective depends only on the underlying continuous map, not on
 the presentation of the target basepoint or its proof. -/
 theorem bijective_map_congr {f₁ f₂ : C(X, Y)} {y₁ y₂ : Y} (hfe : f₁ = f₂) (h₁ : f₁ x = y₁)
@@ -213,7 +221,13 @@ homomorphism for the standard group structure on homotopy groups. -/
     -- argument of `GenLoop.map`.
     rfl
 
+/-- The underlying function of the induced homomorphism is the induced map on homotopy groups. -/
 @[simp]
+theorem coe_mapHom [DecidableEq N] [Nonempty N] (f : C(X, Y)) (hf : f x = y) :
+    ⇑(mapHom (N := N) f hf) = map f hf :=
+  rfl
+
+/-- The induced homomorphism acts by the induced map on each homotopy class. -/
 theorem mapHom_apply [DecidableEq N] [Nonempty N] (f : C(X, Y)) (hf : f x = y)
     (a : HomotopyGroup N X x) :
     mapHom f hf a = map f hf a :=

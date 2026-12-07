@@ -7,13 +7,16 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
 public import TauCeti.Geometry.Symplectic.Liouville.CylindricalEnd
-import Mathlib.Geometry.Manifold.IntegralCurve.Transform
+public import TauCeti.Geometry.Symplectic.Liouville.RadialFunction
 import Mathlib.Geometry.Manifold.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 import TauCeti.Geometry.Symplectic.Manifold.Rescale
+import TauCeti.Geometry.Symplectic.Manifold.StronglyNondegenerate
 
 /-!
 # Radial Hamiltonians on the cylindrical end of a Liouville completion
@@ -26,6 +29,11 @@ coordinate on the cylindrical end, typically linear at infinity, `φ(r) = a r + 
 (`TauCeti.IsLinearAtInfinity`). This file computes the Hamiltonian dynamics of such functions
 there, with the convention `ι_{X_H} ω = dH`.
 
+The radial coordinate is a radial function of `Z` on the cylindrical end, `dr(Z) = r`
+(`TauCeti.IsLiouvilleCompletion.mvfderiv_liouvilleRadialCoordinate_apply`), so the results on
+Hamiltonians that are functions of a radial function in
+`TauCeti.Geometry.Symplectic.Liouville.RadialFunction` apply there.
+
 The basic field is the Hamiltonian vector field `X_r` of the radial coordinate. On the cylindrical
 end:
 
@@ -33,6 +41,8 @@ end:
   (`TauCeti.IsLiouvilleCompletion.apply_hamiltonianVectorField_liouvilleRadialCoordinate`); in
   particular `X_r` vanishes nowhere there;
 * `X_r` is tangent to the levels of `r`, `dr(X_r) = 0`, as for every Hamiltonian vector field;
+* `X_r` is smooth on the cylindrical end
+  (`TauCeti.IsLiouvilleCompletion.contMDiffAt_hamiltonianVectorField_liouvilleRadialCoordinate`);
 * `X_{φ ∘ r} = φ'(r) X_r` wherever the Hamiltonian agrees with `φ ∘ r` near the point
   (`TauCeti.IsLiouvilleCompletion.hamiltonianVectorField_eq_smul_of_eventuallyEq`), so that
   `α(X_{φ ∘ r}) = -r φ'(r)`;
@@ -71,6 +81,8 @@ Floer complexes additionally needs a nondegeneracy assumption on the orbits, not
 
 * `TauCeti.IsLiouvilleCompletion.apply_hamiltonianVectorField_liouvilleRadialCoordinate`:
   `α(X_r) = -r` on the cylindrical end.
+* `TauCeti.IsLiouvilleCompletion.contMDiffAt_hamiltonianVectorField_liouvilleRadialCoordinate`:
+  `X_r` is smooth on the cylindrical end.
 * `TauCeti.IsLiouvilleCompletion.hamiltonianVectorField_eq_smul_of_eventuallyEq`:
   `X_{φ ∘ r} = φ'(r) X_r` on the cylindrical end.
 * `TauCeti.IsLiouvilleCompletion.mfderiv_flowOf_hamiltonianVectorField_liouvilleRadialCoordinate`:
@@ -133,6 +145,17 @@ theorem hamiltonianVectorField_liouvilleRadialCoordinate_ne_zero
   rw [h0, ← SmoothForm.degreeOneEquiv_coe_apply, map_zero] at this
   linarith [one_le_liouvilleRadialCoordinate Z W x]
 
+/-- The Hamiltonian vector field `X_r` of the radial coordinate is smooth on the cylindrical end
+`M \ W` of a completion. -/
+theorem contMDiffAt_hamiltonianVectorField_liouvilleRadialCoordinate
+    (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val) (hx : x ∉ W) :
+    ContMDiffAt I I.tangent (⊤ : ℕ∞)
+      (T% (ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W))) x :=
+  ((SmoothTwoForm.contMDiffAt_inverse_flat (h.isNondegenerate.isInvertible_flat x)).clm_bundle_apply
+    (ContMDiffAt.contMDiffAt_totalSpaceMk_mvfderiv
+      ((h.contMDiffAt_liouvilleRadialCoordinate hZ hx).of_le (by simp)))).congr_of_eventuallyEq
+    (.of_forall fun y ↦ by simp only [SmoothTwoForm.hamiltonianVectorField_def])
+
 /-- **Hamiltonian vector fields of radial functions.** On the cylindrical end of a completion,
 if a Hamiltonian `F` agrees with `φ ∘ r` near `x`, then `X_F(x) = φ'(r x) X_r(x)`. -/
 theorem hamiltonianVectorField_eq_smul_of_eventuallyEq (h : IsLiouvilleCompletion ω α W)
@@ -152,11 +175,10 @@ theorem apply_hamiltonianVectorField_of_eventuallyEq (h : IsLiouvilleCompletion 
     (hF : F =ᶠ[𝓝 x] φ ∘ liouvilleRadialCoordinate Z W)
     (hφ : DifferentiableAt ℝ φ (liouvilleRadialCoordinate Z W x)) :
     α.val x ![ω.hamiltonianVectorField F x] =
-      -(liouvilleRadialCoordinate Z W x * deriv φ (liouvilleRadialCoordinate Z W x)) := by
-  rw [h.hamiltonianVectorField_eq_smul_of_eventuallyEq hZ hx hF hφ,
-    ← SmoothForm.degreeOneEquiv_coe_apply, map_smul, SmoothForm.degreeOneEquiv_coe_apply,
-    h.apply_hamiltonianVectorField_liouvilleRadialCoordinate hZ hx, smul_eq_mul]
-  ring
+      -(liouvilleRadialCoordinate Z W x * deriv φ (liouvilleRadialCoordinate Z W x)) :=
+  h.isNondegenerate.apply_hamiltonianVectorField_of_eventuallyEq_comp hZ
+    ((h.contMDiffAt_liouvilleRadialCoordinate hZ hx).mdifferentiableAt (by simp))
+    (h.mvfderiv_liouvilleRadialCoordinate_apply hZ hx) hF hφ
 
 /-- **The Liouville flow preserves the radial field.** On a completion, the time-`s` map `ψ_s` of
 the Liouville flow carries the Hamiltonian vector field of the radial coordinate at a point `x` of
@@ -253,8 +275,8 @@ theorem eventuallyEq_comp_liouvilleRadialCoordinate_of_lt (h : IsLiouvilleComple
     hx] with y hy using hF y hy
 
 /-- On the region `{r > R}`, `R ≥ 1`, where a Hamiltonian agrees with `φ ∘ r`, its Hamiltonian
-vector field is `φ'(r) X_r`. -/
-private theorem hamiltonianVectorField_eq_smul_of_lt (h : IsLiouvilleCompletion ω α W)
+vector field is `φ'(r) X_r` at each point `x` with `φ` differentiable at `r(x)`. -/
+theorem hamiltonianVectorField_eq_smul_of_lt (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) (hR : 1 ≤ R)
     (hF : ∀ y, R < liouvilleRadialCoordinate Z W y → F y = φ (liouvilleRadialCoordinate Z W y))
     (hx : R < liouvilleRadialCoordinate Z W x)
@@ -266,50 +288,37 @@ private theorem hamiltonianVectorField_eq_smul_of_lt (h : IsLiouvilleCompletion 
     ((h.one_lt_liouvilleRadialCoordinate_iff hZ).1 (hR.trans_lt hx))
     (h.eventuallyEq_comp_liouvilleRadialCoordinate_of_lt hZ hF hx) hφ
 
+/-- The part of a level `c` of the radial coordinate inside a region `{r > R}` with `R < c` is the
+whole level `{r = c}`, so it is closed. -/
+theorem isClosed_setOf_lt_and_liouvilleRadialCoordinate_eq (h : IsLiouvilleCompletion ω α W)
+    (hZ : RoughForm.interior Z ω.val = α.val) (hc : R < c) :
+    IsClosed {y | R < liouvilleRadialCoordinate Z W y ∧ liouvilleRadialCoordinate Z W y = c} := by
+  convert (isClosed_singleton (x := c)).preimage (h.continuous_liouvilleRadialCoordinate hZ)
+    using 1
+  ext y
+  simp only [mem_ofPred_eq, mem_preimage, mem_singleton_iff, and_iff_right_iff_imp]
+  rintro rfl
+  exact hc
+
 /-- **Orbits of radial Hamiltonians stay on the levels of the radial coordinate.** On a
 completion, let `F` agree with `φ ∘ r` on the region `{r > R}`, `R ≥ 1`, with `φ` differentiable
 on `(R, ∞)`. Then an integral curve of the Hamiltonian vector field of `F` which meets the region
-`{r > R}` stays on the level of `r` it meets it on. -/
+`{r > R}` stays on the level of `r` it meets it on: the radial coordinate is a radial function on
+that region (`TauCeti.SmoothTwoForm.IsNondegenerate.mem_and_apply_eq_of_isMIntegralCurve`). -/
 theorem liouvilleRadialCoordinate_eq_of_isMIntegralCurve (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) (hR : 1 ≤ R)
     (hF : ∀ y, R < liouvilleRadialCoordinate Z W y → F y = φ (liouvilleRadialCoordinate Z W y))
     (hφ : DifferentiableOn ℝ φ (Ioi R)) {γ : ℝ → M}
     (hγ : IsMIntegralCurve γ (ω.hamiltonianVectorField F)) {t₀ : ℝ}
     (ht₀ : R < liouvilleRadialCoordinate Z W (γ t₀)) (t : ℝ) :
-    liouvilleRadialCoordinate Z W (γ t) = liouvilleRadialCoordinate Z W (γ t₀) := by
-  set r := liouvilleRadialCoordinate Z W
-  have hr : Continuous r := h.continuous_liouvilleRadialCoordinate hZ
-  -- The set of times at which `γ` is on the level of `γ t₀` is clopen and nonempty.
-  have hclosed : IsClosed {t | r (γ t) = r (γ t₀)} :=
-    isClosed_eq (hr.comp hγ.continuous) continuous_const
-  have hopen : IsOpen {t | r (γ t) = r (γ t₀)} := by
-    refine Metric.isOpen_iff.2 fun u hu ↦ ?_
-    rw [mem_ofPred_eq] at hu
-    have hU : IsOpen (γ ⁻¹' {y | R < r y}) :=
-      (isOpen_lt continuous_const hr).preimage hγ.continuous
-    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hU u (by
-      rw [mem_preimage, mem_ofPred_eq, hu]
-      exact ht₀)
-    refine ⟨ε, hε, fun v hv ↦ ?_⟩
-    -- On the ball `γ` stays in `{r > R}`, where `dr(X_F) = φ'(r) dr(X_r) = 0`.
-    have hrR : ∀ w ∈ Metric.ball u ε, R < r (γ w) := fun w hw ↦ hball hw
-    have hnotW : ∀ w ∈ Metric.ball u ε, γ w ∉ W := fun w hw ↦
-      (h.one_lt_liouvilleRadialCoordinate_iff hZ).1 (hR.trans_lt (hrR w hw))
-    have heq := (hγ.isMIntegralCurveOn (Metric.ball u ε)).apply_eq_of_mvfderiv_apply_eq_zero
-      (convex_ball u ε).isPreconnected
-      (fun w hw ↦ (h.contMDiffAt_liouvilleRadialCoordinate hZ (hnotW w hw)).mdifferentiableAt
+    liouvilleRadialCoordinate Z W (γ t) = liouvilleRadialCoordinate Z W (γ t₀) :=
+  (h.isNondegenerate.mem_and_apply_eq_of_isMIntegralCurve
+    (isOpen_lt continuous_const (h.continuous_liouvilleRadialCoordinate hZ))
+    (fun _ hy ↦ (h.contMDiffAt_liouvilleRadialCoordinate hZ
+      ((h.one_lt_liouvilleRadialCoordinate_iff hZ).1 (hR.trans_lt hy))).mdifferentiableAt
         (by simp))
-      (fun w hw ↦ by
-        rw [h.hamiltonianVectorField_eq_smul_of_lt hZ hR hF (hrR w hw)
-          (hφ.differentiableAt (Ioi_mem_nhds (hrR w hw))), map_smul,
-          (h.isNondegenerate.isHamiltonianVectorField_hamiltonianVectorField _).mvfderiv_apply_self,
-          smul_zero])
-      (Metric.mem_ball_self hε) hv
-    rw [mem_ofPred_eq]
-    exact heq.trans hu
-  have hS := (isClopen_iff.1 ⟨hclosed, hopen⟩).resolve_left
-    (Nonempty.ne_empty ⟨t₀, by rw [mem_ofPred_eq]⟩)
-  simpa using eq_univ_iff_forall.1 hS t
+    (fun y hy ↦ hF y hy) (fun _ hy ↦ hφ.differentiableAt (Ioi_mem_nhds hy)) hγ ht₀
+    (h.isClosed_setOf_lt_and_liouvilleRadialCoordinate_eq hZ ht₀) t).2
 
 omit [I.Boundaryless] in
 /-- **Uniqueness of Hamiltonian orbits on the cylindrical end.** Let `K` be `C²` at every point
@@ -360,28 +369,20 @@ theorem exists_periodic_hamiltonianVectorField_iff (h : IsLiouvilleCompletion ω
         ∀ t, liouvilleRadialCoordinate Z W (γ t) = c) ↔
       ∃ δ : ℝ → M, IsMIntegralCurve δ (ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W)) ∧
         Periodic δ (deriv φ c) ∧ ∀ t, liouvilleRadialCoordinate Z W (δ t) = c' := by
-  set a := deriv φ c
   rw [← h.exists_periodic_hamiltonianVectorField_liouvilleRadialCoordinate_iff hZ
     (hR.trans_lt hc) hc']
-  -- On the level `c` the Hamiltonian vector field of `F` is `a X_r`.
-  have hfield : ∀ γ : ℝ → M, (∀ t, liouvilleRadialCoordinate Z W (γ t) = c) →
-      (IsMIntegralCurve γ (ω.hamiltonianVectorField F) ↔
-        IsMIntegralCurve γ (a • ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W))) :=
-    fun γ hγc ↦ isMIntegralCurve_congr_vectorField fun t ↦ by
-      rw [Pi.smul_apply, h.hamiltonianVectorField_eq_smul_of_lt hZ hR hF (by rw [hγc t]; exact hc)
-        (by rw [hγc t]; exact hφ), hγc t]
-  constructor
-  · -- Reparametrize a `1`-periodic orbit of `F` to an `a`-periodic orbit of `X_r`.
-    rintro ⟨γ, hγ, hγ1, hγc⟩
-    refine ⟨γ ∘ (· * a⁻¹), ?_, fun t ↦ ?_, fun t ↦ hγc _⟩
-    · have := ((hfield γ hγc).1 hγ).comp_mul a⁻¹
-      rwa [smul_smul, inv_mul_cancel₀ hφc, one_smul] at this
-    · simp only [comp_apply, add_mul, mul_inv_cancel₀ hφc, hγ1 (t * a⁻¹)]
-  · -- Reparametrize an `a`-periodic orbit of `X_r` to a `1`-periodic orbit of `F`.
-    rintro ⟨δ, hδ, hδa, hδc⟩
-    refine ⟨δ ∘ (· * a), (hfield _ fun t ↦ hδc _).2 (hδ.comp_mul a), fun t ↦ ?_,
-      fun t ↦ hδc _⟩
-    simp only [comp_apply, add_mul, one_mul, hδa (t * a)]
+  -- The level `c` lies in the region `{r > R}`, on which `r` is a radial function.
+  have hlevel : ∀ γ : ℝ → M, (∀ t, liouvilleRadialCoordinate Z W (γ t) = c) ↔
+      ∀ t, R < liouvilleRadialCoordinate Z W (γ t) ∧ liouvilleRadialCoordinate Z W (γ t) = c :=
+    fun γ ↦ forall_congr' fun t ↦ ⟨fun ht ↦ ⟨ht ▸ hc, ht⟩, And.right⟩
+  simp only [hlevel]
+  exact SmoothTwoForm.exists_periodic_hamiltonianVectorField_iff_of_eqOn_comp
+    (U := {y | R < liouvilleRadialCoordinate Z W y})
+    (isOpen_lt continuous_const (h.continuous_liouvilleRadialCoordinate hZ))
+    (fun _ hy ↦ (h.contMDiffAt_liouvilleRadialCoordinate hZ
+      ((h.one_lt_liouvilleRadialCoordinate_iff hZ).1 (hR.trans_lt hy))).mdifferentiableAt
+        (by simp))
+    (fun y hy ↦ hF y hy) hφ hφc
 
 end IsLiouvilleCompletion
 

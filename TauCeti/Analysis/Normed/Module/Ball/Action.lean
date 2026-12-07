@@ -40,6 +40,8 @@ continuous whenever the ambient action is, for example when `F` is a `𝕜ᵐᵒ
   `Circle.instProperSMulSphere`: the circle acts continuously on every sphere centred at zero in a
   normed `ℂ`-space, freely and properly when the radius is nonzero, with
   `Circle.coe_smul_sphere` computing the action.
+* `TauCeti.stabilizer_circle_eq_bot_of_ne_zero`, `Circle.instProperSMul`: the circle acts freely
+  on the nonzero vectors of a complex vector space, and properly on every normed `ℂ`-space.
 -/
 
 public section
@@ -107,6 +109,16 @@ end RightAction
 
 end Sphere
 
+/-- **The circle acts freely away from the origin.** In a complex vector space, a unit scalar
+fixing a nonzero vector is `1`. -/
+theorem stabilizer_circle_eq_bot_of_ne_zero {V : Type*} [AddCommGroup V] [Module ℂ V] {v : V}
+    (hv : v ≠ 0) : MulAction.stabilizer Circle v = ⊥ := by
+  refine (Subgroup.eq_bot_iff_forall _).2 fun g hg ↦ ?_
+  have h : (g : ℂ) • v = (1 : ℂ) • v := by
+    rw [one_smul, ← Circle.smul_def]
+    exact MulAction.mem_stabilizer_iff.1 hg
+  exact Circle.coe_inj.1 (smul_left_injective ℂ hv h)
+
 end TauCeti
 
 namespace Circle
@@ -137,6 +149,11 @@ instance instIsCancelSMulSphere [NeZero r] : IsCancelSMul Circle (sphere (0 : F)
 /-- The compact circle acts properly on every sphere centred at zero in a normed `ℂ`-space. -/
 instance instProperSMulSphere {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] :
     ProperSMul Circle (sphere (0 : E) r) :=
+  TauCeti.properSMul_of_compactSpace _ _
+
+/-- The compact circle acts properly on every normed `ℂ`-space. -/
+instance instProperSMul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] :
+    ProperSMul Circle E :=
   TauCeti.properSMul_of_compactSpace _ _
 
 end Circle

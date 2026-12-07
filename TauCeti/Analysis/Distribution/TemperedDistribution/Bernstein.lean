@@ -8,12 +8,14 @@ module
 public import Mathlib.Analysis.Distribution.Support
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+import Mathlib.Topology.Algebra.Order.Floor
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.Distribution.TemperedDistribution.Support
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 
 /-!
@@ -89,6 +91,9 @@ annulus.
   `TauCeti.exists_norm_toLp_iterate_laplacian_le_of_isVanishingOn_fourier`: Bernstein's inequality
   for the Laplacian, `‖Δ f‖_p ≤ C R² ‖f‖_p`, and for its iterates on band-limited Schwartz
   functions, `‖Δᵏ φ‖_p ≤ (C R²)ᵏ ‖φ‖_p`, with a constant independent of `p` and `k`.
+* `TauCeti.eq_zero_of_forall_norm_le_norm_toLp_iterate_laplacian_mul_pow_div_factorial`: a
+  quantity bounded by `‖Δᵏ⁺¹ φ‖_p A Bᵏ / k!` for every `k`, with `𝓕 φ` compactly supported,
+  vanishes.
 * `OrthonormalBasis.exists_eq_sum_lineDerivOp_and_norm_le`: on an annulus of radius `R`, a
   function is a sum of derivatives of functions smaller by a factor of order `R⁻¹`.
 * `OrthonormalBasis.exists_norm_le_div_mul_sum_norm_of_lineDerivOp_eq`,
@@ -324,6 +329,36 @@ theorem exists_norm_toLp_iterate_laplacian_le_of_isVanishingOn_fourier :
     refine (ih ψ hψf).trans ?_
     rw [hΔ, pow_succ (C * R ^ 2) k, mul_assoc]
     gcongr
+
+/-- **Band-limited Schwartz functions with factorially small iterated Laplacian bounds.** If the
+Fourier transform of a Schwartz function `φ` has compact support and, for some `1 ≤ p ≤ ∞` and
+some `A`, `B`, an element `z` of a normed group satisfies `‖z‖ ≤ ‖Δᵏ⁺¹ φ‖_p A Bᵏ / k!` for every
+`k`, then `z = 0`: by Bernstein's inequality the bounds are at most
+`(C R²)ᵏ⁺¹ ‖φ‖_p |A| |B|ᵏ / k!`, which tends to zero. -/
+theorem eq_zero_of_forall_norm_le_norm_toLp_iterate_laplacian_mul_pow_div_factorial
+    {G : Type*} [NormedAddCommGroup G] {p : ℝ≥0∞} [Fact (1 ≤ p)] {φ : 𝓢(E, F)}
+    (hφ : HasCompactSupport ((𝓕 φ : 𝓢(E, F)) : E → F)) {z : G} {A B : ℝ}
+    (hz : ∀ k : ℕ, ‖z‖ ≤ ‖(Δ^[k + 1] φ : 𝓢(E, F)).toLp p volume‖ * A * B ^ k / k.factorial) :
+    z = 0 := by
+  obtain ⟨C, -, hB⟩ := exists_norm_toLp_iterate_laplacian_le_of_isVanishingOn_fourier (E := E)
+    (F := F)
+  -- The Fourier transform of `φ` vanishes outside a closed ball.
+  obtain ⟨R, hR, hφR⟩ := exists_pos_isVanishingOn_fourier_compl_closedBall_of_hasCompactSupport hφ
+  have hle (k : ℕ) : ‖z‖ ≤
+      C * R ^ 2 * ‖φ.toLp p volume‖ * |A| * ((C * R ^ 2 * |B|) ^ k / k.factorial) := by
+    have habs := le_abs_self (‖(Δ^[k + 1] φ : 𝓢(E, F)).toLp p volume‖ * A * B ^ k)
+    rw [abs_mul, abs_mul, abs_norm, abs_pow] at habs
+    calc ‖z‖ ≤ ‖(Δ^[k + 1] φ : 𝓢(E, F)).toLp p volume‖ * |A| * |B| ^ k / k.factorial :=
+          (hz k).trans (by gcongr)
+      _ ≤ (C * R ^ 2) ^ (k + 1) * ‖φ.toLp p volume‖ * |A| * |B| ^ k / k.factorial := by
+          gcongr
+          exact hB hR (k + 1) φ hφR
+      _ = _ := by ring
+  -- The bounds tend to zero, since `xᵏ / k! → 0`.
+  have hlim := (FloorSemiring.tendsto_pow_div_factorial_atTop (C * R ^ 2 * |B|)).const_mul
+    (C * R ^ 2 * ‖φ.toLp p volume‖ * |A|)
+  rw [mul_zero] at hlim
+  exact norm_le_zero_iff.1 (ge_of_tendsto' hlim hle)
 
 /-- **Bernstein's inequality for derivatives at a fixed exponent**, by induction on the number of
 derivatives: `‖∂_{m₁} ⋯ ∂_{mₖ} f‖_p ≤ (C R) ^ k ‖m₁‖ ⋯ ‖mₖ‖ ‖f‖_p`. -/

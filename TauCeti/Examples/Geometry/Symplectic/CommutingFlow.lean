@@ -14,12 +14,14 @@ import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Geometry.Manifold.Flow.NormedSpace
 import TauCeti.Geometry.Manifold.Flow.Related
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.TwoForm.Pullback
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 import TauCeti.Geometry.Symplectic.Hamiltonian.Standard
 import TauCeti.Topology.Order.Interval.Basic
 
@@ -55,7 +57,10 @@ this line has passed through the origin
 (`TauCeti.Examples.CommutingFlow.notMem_flowDomain_of_exp_add_mul_eq_zero`). Conversely, when
 multiplying by some `a` moves the segment of this line up to time `t` into the slit plane, a branch
 of `log` lifts the segment, and the flow is defined up to time `t`
-(`TauCeti.Examples.CommutingFlow.flowOf_expCoverForm_inner_snd`).
+(`TauCeti.Examples.CommutingFlow.flowOf_expCoverForm_inner_snd`). In particular, when `c exp(-ζ)` is
+not real, so that the whole line misses the origin, the flow is defined for all times and equals
+`(ζ + log (1 + t c exp(-ζ)), p)`
+(`TauCeti.Examples.CommutingFlow.flowOf_expCoverForm_inner_snd_of_im_ne_zero`).
 
 **The square around the puncture.** Start at `(ζ, p)` over the corner `-1 - I`. Moving by `2` in
 `q₁` and then by `2` in `q₂` runs along the lower and right sides of the square `[-1, 1]²`, and
@@ -284,6 +289,23 @@ theorem flowOf_expCoverForm_inner_snd {a c z ζ : ℂ} (hζ : exp ζ = z) (p : �
   have hexp := exp_fst_flowOf c hdom
   rw [hflow, hζ] at hexp
   exact ⟨hdom, hflow, hexp⟩
+
+/-- **A momentum flow missing the puncture is complete.** If `c exp(-ζ)` is not real, that is, if
+`c ≠ 0` and the line `exp ζ + t c` misses the origin, then the flow of `⟪c, p⟫` through `(ζ, p)`
+is defined at every time `t`, and equals `(ζ + log (1 + t c exp(-ζ)), p)` there. -/
+theorem flowOf_expCoverForm_inner_snd_of_im_ne_zero {c ζ : ℂ} (hc : (c * exp (-ζ)).im ≠ 0)
+    (p : ℂ) (t : ℝ) :
+    (t, (ζ, p)) ∈ flowDomain (expCoverForm.hamiltonianVectorField fun y ↦ ⟪c, y.2⟫_ℝ) ∧
+      flowOf (expCoverForm.hamiltonianVectorField fun y ↦ ⟪c, y.2⟫_ℝ) t (ζ, p) =
+        (ζ + log (1 + t * (c * exp (-ζ))), p) := by
+  -- Rotate by `exp(-ζ)`: the line `exp ζ + s c` becomes `1 + s c exp(-ζ)`.
+  have he (s : ℝ) : exp (-ζ) * (exp ζ + s * c) = 1 + s * (c * exp (-ζ)) := by
+    rw [mul_add, ← exp_add, neg_add_cancel, exp_zero]
+    ring
+  obtain ⟨h, hflow, -⟩ := flowOf_expCoverForm_inner_snd (a := exp (-ζ)) (c := c) rfl p t
+    fun s _ ↦ he s ▸ TauCeti.one_add_ofReal_mul_mem_slitPlane hc s
+  refine ⟨h, hflow.trans ?_⟩
+  rw [he, ← exp_add, neg_add_cancel, exp_zero, log_one, sub_zero]
 
 /-! ### The square around the puncture -/
 

@@ -34,6 +34,10 @@ glue as sections of `sheafHom`.
   epimorphisms.
 * `CategoryTheory.GrothendieckTopology.CoversTop.isColimitOfOverPullback`: being a colimit cocone
   of sheaves is local over a covering family.
+* `CategoryTheory.GrothendieckTopology.CoversTop.of_isCocontinuous`: local nonemptiness of a
+  presheaf of types is preserved by precomposition with a cocontinuous functor.
+* `CategoryTheory.GrothendieckTopology.CoversTop.ext_of_sheaf`: two sections of a sheaf of types
+  over any object are equal once they agree on all objects mapping to a member of the family.
 -/
 
 public section
@@ -144,5 +148,29 @@ noncomputable def isColimitOfOverPullback {I : Type*} {Y : I → C} {J : Grothen
     rw [hσ']
     exact (hc (Y i) i (𝟙 _)).uniq ((J.overPullback A (Y i)).mapCocone s) _ fun j ↦ by
       simp [← Functor.map_comp, hd j]
+
+/-- If the objects over which a presheaf of types `F` on `C` has a section cover the terminal
+object for `J`, then for a cocontinuous functor `u : D ⥤ C` the objects `Z` such that `F` has a
+section over `u Z` cover the terminal object for `K`. This restricts locally nonempty sheaves,
+such as torsors, along `u`. -/
+theorem of_isCocontinuous {D : Type*} [Category* D] {J : GrothendieckTopology C}
+    {K : GrothendieckTopology D} (u : D ⥤ C) [u.IsCocontinuous K J] (F : Cᵒᵖ ⥤ Type*)
+    (h : J.CoversTop fun X : {X : C // Nonempty (F.obj (Opposite.op X))} ↦ X.val) :
+    K.CoversTop fun Z : {Z : D // Nonempty (F.obj (Opposite.op (u.obj Z)))} ↦ Z.val := by
+  intro Z
+  refine K.superset_covering ?_ (u.cover_lift K J (h (u.obj Z)))
+  rintro Z' - ⟨⟨_, ⟨x⟩⟩, ⟨b⟩⟩
+  exact ⟨⟨Z', ⟨F.map b.op x⟩⟩, ⟨𝟙 Z'⟩⟩
+
+/-- If `Y : I → C` covers the terminal object for `J`, two sections of a sheaf of types `F` over
+any object `U` are equal as soon as their restrictions along every `g : V ⟶ U` with `V` mapping to
+some `Y i` agree. This is the version over an arbitrary object of Mathlib's `CoversTop.sections_ext`
+for global sections. -/
+theorem ext_of_sheaf {I : Type*} {Y : I → C} {J : GrothendieckTopology C} (hY : J.CoversTop Y)
+    (F : Sheaf J (Type*)) {U : C} {x y : F.obj.obj (Opposite.op U)}
+    (h : ∀ ⦃V : C⦄ (g : V ⟶ U) (i : I) (_ : V ⟶ Y i),
+      F.obj.map g.op x = F.obj.map g.op y) : x = y :=
+  (((isSheaf_iff_isSheaf_of_type J _).1 F.property).isSeparated _ (hY U)).ext
+    fun _ g ⟨i, ⟨b⟩⟩ ↦ h g i b
 
 end CategoryTheory.GrothendieckTopology.CoversTop

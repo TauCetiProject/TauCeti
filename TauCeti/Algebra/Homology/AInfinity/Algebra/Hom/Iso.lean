@@ -105,7 +105,7 @@ noncomputable def inverse (f : AInfinityHom AA BB) (hf : Function.Bijective f.li
     exact f.isHomogeneous_barMap
   barDifferential_comp_barMap := by
     refine LinearMap.ext fun w ↦ (f.barEquiv hf).injective ?_
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply, barEquiv_apply, ← barDifferential_barMap, ← barEquiv_apply f hf,
       LinearEquiv.apply_symm_apply]
 
@@ -147,7 +147,8 @@ theorem linearPart_inverse (f : AInfinityHom AA BB) (hf : Function.Bijective f.l
   rw [linearPart_comp, linearPart_id] at h
   refine LinearMap.ext fun b ↦ ?_
   obtain ⟨a, rfl⟩ := hf.2 b
-  rw [LinearEquiv.coe_coe, LinearEquiv.ofBijective_symm_apply_apply, ← LinearMap.comp_apply, h,
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.ofBijective_symm_apply_apply,
+      ← LinearMap.comp_apply, h,
     LinearMap.id_apply]
 
 /-- The linear part of the inverse is bijective. -/

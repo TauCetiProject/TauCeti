@@ -107,8 +107,8 @@ theorem hasGaloisLabel_five_zero_of_hasSecondRootInRootField
       rwa [Polynomial.IsRoot.def, eval_map] at hroot)⟩
   have hAut : ∃ σ : AdjoinRoot g ≃ₐ[ℚ] AdjoinRoot g, σ ≠ 1 := by
     refine ⟨AlgEquiv.ofBijective φ φ.bijective, fun h => hne ?_⟩
-    have := DFunLike.congr_fun h (AdjoinRoot.root g)
-    rwa [AlgEquiv.ofBijective_apply, hφ, AlgEquiv.one_apply] at this
+    have : φ (AdjoinRoot.root g) = AdjoinRoot.root g := DFunLike.congr_fun h (AdjoinRoot.root g)
+    rwa [hφ] at this
   refine hasGaloisLabel_five_zero_of_exists_rootField_aut_ne_one
     (natDegree_map_rat_eq_five hf hdeg) (AdjoinRoot g) (AdjoinRoot.root g) ?_
     (IntermediateField.adjoin_root_eq_top g) hAut

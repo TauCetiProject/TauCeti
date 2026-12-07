@@ -52,6 +52,8 @@ The arrangement of the instances follows Mathlib's `HahnSeries` in
   identified with their constant coefficients.
 * `TauCeti.NovikovSeries.ofAddMonoidAlgebra`: the group ring `R[H]` as a subring of Novikov
   series, by its coefficient map.
+* `TauCeti.NovikovSeries.addMonoidAlgebraRingEquiv`: for the zero period map, the group ring
+  `R[H]` is isomorphic to `Nov(R, H, 0)`.
 
 ## Main results
 
@@ -62,6 +64,8 @@ The arrangement of the instances follows Mathlib's `HahnSeries` in
   convolution is biadditive.
 * `TauCeti.NovikovSeries.convolution_assoc`: convolution is associative along biadditive
   maps satisfying `B (B₁ x y) z = B' x (B₂ y z)`.
+* `TauCeti.NovikovSeries.convolution_flip`: over a commutative exponent monoid, convolution
+  along `B.flip` is convolution along `B` with the two series exchanged.
 * `TauCeti.NovikovSeries.support_mul_subset`: the support of a product lies in the sum of the
   supports.
 * `TauCeti.NovikovSeries.convolution_single_single`, `TauCeti.NovikovSeries.single_mul_single`
@@ -73,6 +77,8 @@ The arrangement of the instances follows Mathlib's `HahnSeries` in
   of finite support.
   Over an additive group `H` and for nontrivial `R`, by
   `TauCeti.NovikovSeries.ofFinsupp_surjective_iff` this embedding is onto exactly when `N = 0`.
+* `TauCeti.NovikovSeries.ofAddMonoidAlgebra_bijective_of_eq_zero`: for the zero period map every
+  Novikov series is finitely supported, so the embedding is onto.
 
 ## References
 
@@ -365,6 +371,31 @@ theorem convolution_assoc (B₁ : V₁ →+ V₂ →+ W) (B : W →+ V₃ →+ U
 
 end ConvolutionAssoc
 
+section ConvolutionFlip
+
+variable [AddCommMonoid H] {N : H →+ ℝ} {U V W : Type*} [AddZeroClass V] [AddZeroClass W]
+  [AddCommMonoid U]
+
+/-- **Convolution along the flipped map.** Over a commutative exponent monoid, convolving `w` and
+`v` along `B.flip` is convolving `v` and `w` along `B`. For the multiplication of a commutative
+semiring this is the commutativity of the product of Novikov series. -/
+theorem convolution_flip (B : V →+ W →+ U) (v : NovikovSeries V H N) (w : NovikovSeries W H N) :
+    convolution B.flip w v = convolution B v w := by
+  classical
+  ext h
+  set F := (finite_setOf_add_eq v w h).toFinset
+  have hF (p : H × H) : p ∈ F ↔ p.1 + p.2 = h ∧ v.coeff p.1 ≠ 0 ∧ w.coeff p.2 ≠ 0 :=
+    Set.Finite.mem_toFinset _
+  rw [coeff_convolution B v w, coeff_convolution_eq_sum (s := F.image Prod.swap) (fun p hp => ?_)
+    fun u u' huu' hu hu' => mem_image.2 ⟨(u', u), (hF _).2 ⟨by rw [add_comm, huu'], hu', hu⟩, rfl⟩,
+    sum_image Prod.swap_injective.injOn]
+  · exact sum_congr rfl fun p _ => AddMonoidHom.flip_apply _ _ _
+  · obtain ⟨q, hq, rfl⟩ := mem_image.1 hp
+    rw [Prod.fst_swap, Prod.snd_swap, add_comm]
+    exact ((hF q).1 hq).1
+
+end ConvolutionFlip
+
 section Mul
 
 variable [AddZeroClass H] {N : H →+ ℝ} [NonUnitalNonAssocSemiring R]
@@ -562,20 +593,10 @@ variable [AddCommMonoid H] {N : H →+ ℝ}
 instance instNonUnitalCommSemiring [NonUnitalCommSemiring R] :
     NonUnitalCommSemiring (NovikovSeries R H N) where
   mul_comm a b := by
-    classical
-    ext h
-    set F := (finite_setOf_add_eq a b h).toFinset
-    have hF (p : H × H) : p ∈ F ↔ p.1 + p.2 = h ∧ a.coeff p.1 ≠ 0 ∧ b.coeff p.2 ≠ 0 :=
-      Set.Finite.mem_toFinset _
-    have hs : ∀ p ∈ F.image Prod.swap, p.1 + p.2 = h := by
-      intro p hp
-      obtain ⟨q, hq, rfl⟩ := mem_image.1 hp
-      rw [Prod.fst_swap, Prod.snd_swap, add_comm]
-      exact ((hF q).1 hq).1
-    have hba : ∀ v u, v + u = h → b.coeff v ≠ 0 → a.coeff u ≠ 0 → (v, u) ∈ F.image Prod.swap :=
-      fun v u hvu hv hu => mem_image.2 ⟨(u, v), (hF _).2 ⟨by rw [add_comm, hvu], hu, hv⟩, rfl⟩
-    rw [coeff_mul a b, coeff_mul_eq_sum hs hba, sum_image Prod.swap_injective.injOn]
-    exact sum_congr rfl fun p _ => mul_comm _ _
+    rw [mul_eq_convolution, mul_eq_convolution, ← convolution_flip]
+    congr 1
+    ext x y
+    exact mul_comm y x
 
 instance instCommSemiring [CommSemiring R] :
     CommSemiring (NovikovSeries R H N) where
@@ -716,6 +737,32 @@ theorem mem_range_ofAddMonoidAlgebra_iff {a : NovikovSeries R H N} :
       a.support.Finite := by
   rw [← mem_range_ofFinsupp_iff]
   exact ⟨fun ⟨x, hx⟩ => ⟨x.coeff, hx⟩, fun ⟨f, hf⟩ => ⟨.ofCoeff f, hf⟩⟩
+
+/-- For the zero period map every Novikov series is finitely supported, so the inclusion of the
+group ring is bijective. -/
+theorem ofAddMonoidAlgebra_bijective_of_eq_zero (hN : N = 0) :
+    Bijective (ofAddMonoidAlgebra : AddMonoidAlgebra R H → NovikovSeries R H N) :=
+  ⟨ofAddMonoidAlgebra_injective, fun a => mem_range_ofAddMonoidAlgebra_iff.2 <|
+    (a.finite_lt 1).subset fun _ hh => ⟨mem_support.1 hh, by simp [hN]⟩⟩
+
+/-- **The group ring as the Novikov series of the zero period map.** For `N = 0`, the inclusion of
+the group ring `R[H]` into `Nov(R, H, N)` is a ring isomorphism. -/
+def addMonoidAlgebraRingEquiv (hN : N = 0) :
+    AddMonoidAlgebra R H ≃+* NovikovSeries R H N :=
+  RingEquiv.ofBijective ofAddMonoidAlgebra (ofAddMonoidAlgebra_bijective_of_eq_zero hN)
+
+/-- The group-ring isomorphism for the zero period map is the inclusion of the group ring. -/
+@[simp]
+theorem addMonoidAlgebraRingEquiv_apply (hN : N = 0) (x : AddMonoidAlgebra R H) :
+    addMonoidAlgebraRingEquiv hN x = ofAddMonoidAlgebra x :=
+  (rfl)
+
+/-- The inverse of the group-ring isomorphism for the zero period map keeps the coefficients. -/
+@[simp]
+theorem coeff_addMonoidAlgebraRingEquiv_symm_apply (hN : N = 0) (a : NovikovSeries R H N) (h : H) :
+    ((addMonoidAlgebraRingEquiv hN).symm a).coeff h = a.coeff h := by
+  rw [← coeff_ofAddMonoidAlgebra (N := N), ← addMonoidAlgebraRingEquiv_apply hN,
+    RingEquiv.apply_symm_apply]
 
 end AddMonoidAlgebra
 

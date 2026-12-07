@@ -8,8 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ExteriorDerivative
 public import TauCeti.Geometry.Manifold.DifferentialOperator.LaplaceType.Section
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Section
-public import TauCeti.Geometry.Manifold.Riemannian.Codifferential
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Symbol
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
@@ -202,8 +203,8 @@ theorem codifferentialSection_mem_differentialOperators_one :
     mem_differentialOperators_zero_iff.2 fun b s ↦ ContMDiffSection.ext fun x ↦ ?_
   ext v
   simp only [smulCommutator_apply_apply, ContMDiffSection.coe_sub, Pi.sub_apply,
-    ContMDiffSection.smul_apply, ContinuousAlternatingMap.sub_apply,
-    ContinuousAlternatingMap.smul_apply, codifferentialSection_smul_apply, smul_eq_mul]
+    ContMDiffSection.smul_apply, _root_.sub_apply,
+    _root_.smul_apply, codifferentialSection_smul_apply, smul_eq_mul]
   ring
 
 /-- The codifferential does not enlarge supports. -/
@@ -231,7 +232,7 @@ theorem sectionPrincipalSymbol_codifferentialSection_apply [T2Space M] {x : M}
     (V := fun y : M ↦ TangentSpace I y [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ y) ∞ x β
   rw [ContMDiffSection.evalLinearMap_apply, sectionPrincipalSymbol_mvfderiv_of_order_one,
     ← Manifold.mgradient_def]
-  simp only [ContinuousAlternatingMap.sub_apply, ContinuousAlternatingMap.smul_apply,
+  simp only [_root_.sub_apply, _root_.smul_apply,
     codifferentialSection_smul_apply, smul_eq_mul]
   ring
 

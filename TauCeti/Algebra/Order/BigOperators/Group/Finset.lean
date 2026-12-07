@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Data.Fintype.Pi
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.Group.Int.Sum
+import Mathlib.Data.Nat.Cast.Order.Basic
 import TauCeti.Algebra.Order.BigOperators.Group.Multiset
 
 /-!
@@ -27,8 +30,14 @@ row per component has sum at most `b`.
 * `Finset.abs_sum_le_card_nsmul`: `|∑ i ∈ s, f i| ≤ #s • B` when `|f i| ≤ B` for every `i ∈ s`.
 * `Finset.card_nsmul_le_sum_sum_of_exists_le`: the total of a finite family of nonnegative
   weights bounds the cardinality of a subset times the threshold reached at each of its points.
+* `Finset.sum_range_card_le_sum`: the sum of a finset of naturals is at least the sum of the
+  initial segment with the same cardinality.
 * `Finset.prod_univ_sup'`, `Finset.sum_univ_sup'`: `∏ i, (t i).sup' (f i)` is the maximum of
   `∏ i, f i (x i)` over `x ∈ Fintype.piFinset t`, and likewise for sums.
+* `TauCeti.sum_filter_nonneg_of_sum_eq_zero`: every prefix sum of a zero-sum signed family whose
+  nonnegative terms precede its negative terms is nonnegative.
+* `TauCeti.sum_filter_le_sum_filter_of_nonneg_of_nonpos`: any filtered sum of a signed family is
+  bounded above by the sum over its nonnegative part.
 -/
 
 public section
@@ -62,6 +71,19 @@ theorem card_nsmul_le_sum_sum_of_exists_le {α ι R : Type*} [AddCommMonoid R] [
       sum_le_sum_of_subset_of_nonneg hst fun x hx _ ↦ sum_nonneg fun i hi ↦ hw i hi x hx
     _ = _ := sum_comm
 
+/-- Among finsets of natural numbers with a given cardinality, the initial segment has
+the least sum. -/
+theorem sum_range_card_le_sum (s : Finset ℕ) : ∑ j ∈ range s.card, j ≤ ∑ j ∈ s, j := by
+  let e := (Nat.castOrderEmbedding (α := ℤ)).toEmbedding
+  have h := sum_range_le_sum (s := s.map e) (c := 0) fun z hz ↦ by
+    obtain ⟨a, _, rfl⟩ := mem_map.mp hz
+    simpa only [e, RelEmbedding.coe_toEmbedding, Nat.castOrderEmbedding_apply] using
+      Int.natCast_nonneg a
+  simp only [card_map, zero_add, sum_map, e, RelEmbedding.coe_toEmbedding,
+    Nat.castOrderEmbedding_apply] at h
+  apply Int.ofNat_le.mp
+  simpa only [Nat.cast_sum] using h
+
 section ProdSup
 
 variable {ι M : Type*} {κ : ι → Type*} [Fintype ι] [DecidableEq ι]
@@ -83,3 +105,40 @@ theorem prod_univ_sup' (t : ∀ i, Finset (κ i)) (ht : ∀ i, (t i).Nonempty) (
 end ProdSup
 
 end Finset
+
+namespace TauCeti
+
+/-- **Prefix nonnegativity for a zero-sum signed family.** If `∑ k ∈ S, x k = 0` with `x ≥ 0` on
+`p` and `x ≤ 0` on `¬p`, and `q` is down-closed with respect to `p` (whenever `p i`, `¬p j`, and
+`q j`, we have `q i`), then `0 ≤ ∑ k ∈ S with q k, x k`. -/
+theorem sum_filter_nonneg_of_sum_eq_zero {ι R : Type*} [AddCommMonoid R] [Preorder R]
+    [IsOrderedAddMonoid R] {S : Finset ι} {p q : ι → Prop} [DecidablePred q] {x : ι → R}
+    (hq : ∀ i ∈ S, ∀ j ∈ S, p i → ¬p j → q j → q i) (hsum : ∑ k ∈ S, x k = 0)
+    (hpos : ∀ k ∈ S, p k → 0 ≤ x k) (hneg : ∀ k ∈ S, ¬p k → x k ≤ 0) :
+    0 ≤ ∑ k ∈ S with q k, x k := by
+  by_cases h : ∀ k ∈ S, q k → 0 ≤ x k
+  · exact Finset.sum_nonneg fun k hk ↦ h k (Finset.mem_filter.mp hk).1 (Finset.mem_filter.mp hk).2
+  · push Not at h
+    obtain ⟨j, hjS, hqj, hjneg⟩ := h
+    have hnpj : ¬p j := fun hpj ↦ hjneg (hpos j hjS hpj)
+    rw [← hsum, Finset.sum_filter]
+    refine Finset.sum_le_sum fun i hi ↦ ?_
+    split_ifs with hqi
+    · exact le_rfl
+    · exact hneg i hi fun hpi ↦ hqi (hq i hi j hjS hpi hnpj hqj)
+
+/-- **Upper bound by the nonnegative part.** If `x ≥ 0` on `p` and `x ≤ 0` on `¬p`, then for any
+predicate `q`, `∑ k ∈ S with q k, x k ≤ ∑ k ∈ S with p k, x k`. -/
+theorem sum_filter_le_sum_filter_of_nonneg_of_nonpos {ι R : Type*} [AddCommMonoid R] [Preorder R]
+    [IsOrderedAddMonoid R] {S : Finset ι} {p q : ι → Prop} [DecidablePred p] [DecidablePred q]
+    {x : ι → R} (hpos : ∀ k ∈ S, p k → 0 ≤ x k) (hneg : ∀ k ∈ S, ¬p k → x k ≤ 0) :
+    ∑ k ∈ S with q k, x k ≤ ∑ k ∈ S with p k, x k := by
+  rw [Finset.sum_filter, Finset.sum_filter]
+  refine Finset.sum_le_sum fun k hk ↦ ?_
+  split_ifs with hqk hpk hpk
+  · exact le_rfl
+  · exact hneg k hk hpk
+  · exact hpos k hk hpk
+  · exact le_rfl
+
+end TauCeti

@@ -81,7 +81,7 @@ variable [CompactSpace M] [MeasurableSpace M] [BorelSpace M]
 private theorem exists_norm_ofSmooth_mul_le (u : C^∞⟮I, M; ℝ⟯) :
     ∃ C : ℝ, ∀ v : C^∞⟮I, M; ℝ⟯, ‖ofSmooth (u * v)‖ ≤ C * ‖ofSmooth v‖ := by
   have hu1 : ContMDiff I 𝓘(ℝ) 1 u := u.contMDiff.of_le (by simp)
-  let uC : C(M, ℝ) := u
+  let uC : C(M, ℝ) := ContinuousMap.ofClass u
   let gC : C(M, ℝ) := ⟨fun x ↦ ‖mgradient I u x‖, continuous_norm_mgradient hu1⟩
   set M₀ := ‖uC‖
   set G₀ := ‖gC‖
@@ -128,20 +128,23 @@ theorem mulLeft_ofSmooth (u v : C^∞⟮I, M; ℝ⟯) :
 theorem toLp_mulLeft (u : C^∞⟮I, M; ℝ⟯) (w : SobolevH1 I M) :
     toLp (mulLeft u w) =
       (ContinuousLinearMap.mul ℝ ℝ).holder 2
-        (ContinuousMap.toLp (⊤ : ℝ≥0∞) (riemannianVolume I M) ℝ (u : C(M, ℝ))) (toLp w) := by
+        (ContinuousMap.toLp (⊤ : ℝ≥0∞) (riemannianVolume I M) ℝ (ContinuousMap.ofClass u)) (toLp w)
+            := by
   refine induction_on w (isClosed_eq (toLp.continuous.comp (mulLeft u).continuous)
     ((((ContinuousLinearMap.mul ℝ ℝ).holderL (riemannianVolume I M) (⊤ : ℝ≥0∞) 2 2
-      (ContinuousMap.toLp (⊤ : ℝ≥0∞) (riemannianVolume I M) ℝ (u : C(M, ℝ)))).continuous).comp
+      (ContinuousMap.toLp (⊤ : ℝ≥0∞) (riemannianVolume I M) ℝ (ContinuousMap.ofClass
+          u))).continuous).comp
       toLp.continuous)) fun v ↦ ?_
   rw [mulLeft_ofSmooth, toLp_ofSmooth, toLp_ofSmooth]
   refine Lp.ext ?_
   filter_upwards [ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℝ) (riemannianVolume I M)
-      ((u * v : C^∞⟮I, M; ℝ⟯) : C(M, ℝ)),
+      (ContinuousMap.ofClass ((u * v : C^∞⟮I, M; ℝ⟯))),
     (ContinuousLinearMap.mul ℝ ℝ).coeFn_holder (r := 2)
-      (ContinuousMap.toLp (⊤ : ℝ≥0∞) (riemannianVolume I M) ℝ (u : C(M, ℝ)))
-      (ContinuousMap.toLp 2 (riemannianVolume I M) ℝ (v : C(M, ℝ))),
-    ContinuousMap.coeFn_toLp (p := (⊤ : ℝ≥0∞)) (𝕜 := ℝ) (riemannianVolume I M) (u : C(M, ℝ)),
-    ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℝ) (riemannianVolume I M) (v : C(M, ℝ))]
+      (ContinuousMap.toLp (⊤ : ℝ≥0∞) (riemannianVolume I M) ℝ (ContinuousMap.ofClass u))
+      (ContinuousMap.toLp 2 (riemannianVolume I M) ℝ (ContinuousMap.ofClass v)),
+    ContinuousMap.coeFn_toLp (p := (⊤ : ℝ≥0∞)) (𝕜 := ℝ) (riemannianVolume I M)
+        (ContinuousMap.ofClass u),
+    ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℝ) (riemannianVolume I M) (ContinuousMap.ofClass v)]
     with x huv hmul hu hv
   rw [huv, hmul, ContinuousLinearMap.mul_apply', hu, hv]; rfl
 
@@ -151,8 +154,9 @@ theorem toLp_mulLeft_ae_eq (u : C^∞⟮I, M; ℝ⟯) (w : SobolevH1 I M) :
     toLp (mulLeft u w) =ᵐ[riemannianVolume I M] fun x ↦ u x * toLp w x := by
   rw [toLp_mulLeft]
   filter_upwards [(ContinuousLinearMap.mul ℝ ℝ).coeFn_holder (r := 2)
-      (ContinuousMap.toLp (⊤ : ℝ≥0∞) (riemannianVolume I M) ℝ (u : C(M, ℝ))) (toLp w),
-    ContinuousMap.coeFn_toLp (p := (⊤ : ℝ≥0∞)) (𝕜 := ℝ) (riemannianVolume I M) (u : C(M, ℝ))]
+      (ContinuousMap.toLp (⊤ : ℝ≥0∞) (riemannianVolume I M) ℝ (ContinuousMap.ofClass u)) (toLp w),
+    ContinuousMap.coeFn_toLp (p := (⊤ : ℝ≥0∞)) (𝕜 := ℝ) (riemannianVolume I M)
+        (ContinuousMap.ofClass u)]
     with x hmul hu
   rw [hmul, ContinuousLinearMap.mul_apply', hu]; rfl
 
@@ -457,13 +461,13 @@ theorem toLp_congrRescale_ae_eq
     rw [congrRescale_ofSmooth, toLp_ofSmooth, toLp_ofSmooth]
     refine Lp.ext ?_
     filter_upwards [ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℝ) (riemannianVolume I (WithMetric g))
-        ((u.comp (WithMetric.diffeomorphWithMetric g ĝ ∞).toContMDiffMap :
-          C^∞⟮I, WithMetric g; ℝ⟯) : C(WithMetric g, ℝ)),
+        (ContinuousMap.ofClass (u.comp (WithMetric.diffeomorphWithMetric g ĝ ∞).toContMDiffMap :
+          C^∞⟮I, WithMetric g; ℝ⟯)),
       Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) hι.aemeasurable hC hmap
-        (ContinuousMap.toLp 2 (riemannianVolume I (WithMetric ĝ)) ℝ (u : C(WithMetric ĝ, ℝ))),
+        (ContinuousMap.toLp 2 (riemannianVolume I (WithMetric ĝ)) ℝ (ContinuousMap.ofClass u)),
       (QuasiMeasurePreserving.of_map_le_smul hι.aemeasurable hmap).ae_eq_comp
         (ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℝ) (riemannianVolume I (WithMetric ĝ))
-          (u : C(WithMetric ĝ, ℝ)))] with x h1 h2 h3
+          (ContinuousMap.ofClass u))] with x h1 h2 h3
     rw [h1, h2, h3]; simp [ι]
   exact heq ▸ Lp.coeFn_compOfMapLeSmul (𝕜 := ℝ) hι.aemeasurable hC hmap (toLp w)
 

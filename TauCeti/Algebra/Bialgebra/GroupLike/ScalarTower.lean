@@ -110,7 +110,7 @@ theorem groupLikeScalarTowerEquiv_smul
   apply _root_.GroupLike.val_injective
   simp only [ScalarAut.val_smul, val_groupLikeScalarTowerEquiv]
   induction x.val using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [smul_add, map_add, hx, hy]
+  | add x y hx hy => simp only [ScalarAut.smul_add_tensor, map_add, hx, hy]
   | tmul a b => simp only [ScalarAut.smul_tmul, Algebra.TensorProduct.map_tmul,
       IsScalarTower.toAlgHom_apply, AlgHom.id_apply, hστ]
 

@@ -31,6 +31,9 @@ covers comparing a function with its derivative.
   the same identity solved for the seminorm.
 * `TauCeti.eLpNorm_two_sq_eq_lintegral`: the square of the `L²` seminorm is the integral of the
   squared extended norm.
+* `TauCeti.lintegral_enorm_indicator_rpow_two`: the integral of `‖1_S F‖ₑ ^ 2` is the square of the
+  `L²(S)` seminorm of `F`; `TauCeti.lintegral_enorm_indicator_rpow_two_ne_top` records that it is
+  finite for `F ∈ L²(S)`.
 * `TauCeti.eLpNorm_ennreal_le_of_ae_tendsto`: the `ℝ≥0∞`-valued Fatou lemma for the `Lᵖ` seminorm,
   along any countably generated filter at arbitrary `p : ℝ≥0∞`.
 * `TauCeti.ae_lt_top_of_eLpNorm_ne_top`: at any nonzero exponent, an `ℝ≥0∞`-valued function with
@@ -80,6 +83,25 @@ theorem eLpNorm_two_sq_eq_lintegral {α ε : Type*} [MeasurableSpace α] [Topolo
     eLpNorm f 2 μ ^ 2 = ∫⁻ a, ‖f a‖ₑ ^ 2 ∂μ := by
   simpa only [NNReal.coe_ofNat, ENNReal.rpow_two, ENNReal.coe_ofNat] using
     eLpNorm_nnreal_pow_eq_lintegral (p := (2 : ℝ≥0)) two_ne_zero hf
+
+/-- For a function `F` that is a.e. strongly measurable on a null-measurable set `S`, the integral
+of `‖1_S F‖ₑ ^ 2` is the square of the `L²(S)` seminorm of `F`. -/
+theorem lintegral_enorm_indicator_rpow_two {α ε : Type*} [MeasurableSpace α] [TopologicalSpace ε]
+    [ESeminormedAddMonoid ε] {μ : Measure α} {S : Set α} (hS : NullMeasurableSet S μ) {F : α → ε}
+    (hF : AEStronglyMeasurable F (μ.restrict S)) :
+    ∫⁻ x, ‖S.indicator F x‖ₑ ^ (2 : ℝ) ∂μ = eLpNorm F 2 (μ.restrict S) ^ 2 := by
+  have h (x : α) : ‖S.indicator F x‖ₑ ^ (2 : ℝ) = S.indicator (fun y => ‖F y‖ₑ ^ 2) x := by
+    by_cases hx : x ∈ S <;> simp [hx]
+  simp_rw [h]
+  rw [lintegral_indicator₀ hS, eLpNorm_two_sq_eq_lintegral hF]
+
+/-- For `F ∈ L²(S)` on a null-measurable set `S`, the integral of `‖1_S F‖ₑ ^ 2` is finite. -/
+theorem lintegral_enorm_indicator_rpow_two_ne_top {α ε : Type*} [MeasurableSpace α]
+    [TopologicalSpace ε] [ESeminormedAddMonoid ε] {μ : Measure α} {S : Set α}
+    (hS : NullMeasurableSet S μ) {F : α → ε} (hF : MemLp F 2 (μ.restrict S)) :
+    ∫⁻ x, ‖S.indicator F x‖ₑ ^ (2 : ℝ) ∂μ ≠ ∞ := by
+  rw [lintegral_enorm_indicator_rpow_two hS hF.aestronglyMeasurable]
+  exact ENNReal.pow_ne_top hF.eLpNorm_ne_top
 
 /-- **Fatou's lemma for the `Lᵖ` seminorm of `ℝ≥0∞`-valued functions**, at every exponent
 `p : ℝ≥0∞` (including `0` and `∞`) and along any countably generated filter: an almost everywhere

@@ -40,7 +40,7 @@ open Ring
 
 variable {A : Type*} [NormedRing A] [StarRing A] [NormedAlgebra ℝ A] [CompleteSpace A]
   [PartialOrder A] [StarOrderedRing A] [IsometricContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
-  [NonnegSpectrumClass ℝ A] [ContinuousStar A]
+  [ContinuousStar A]
 
 namespace Units
 

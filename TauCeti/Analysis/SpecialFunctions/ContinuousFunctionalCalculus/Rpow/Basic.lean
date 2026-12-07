@@ -14,17 +14,30 @@ For a nonnegative element `a` of an algebra with a continuous functional calculu
 number `c ≥ 0`, the real powers of `c • a` split as `(c • a) ^ y = c ^ y • a ^ y`
 (`CFC.smul_rpow`), the operator version of `Real.mul_rpow`. It is what makes real powers of
 positively homogeneous families of operators again positively homogeneous.
+
+In particular the image `algebraMap ℝ≥0 A r = (r : ℝ) • 1` of a nonnegative real
+(`TauCeti.algebraMap_nnreal_eq_smul_one`) has the scalar powers
+`(algebraMap ℝ≥0 A r) ^ y = (r : ℝ) ^ y • 1` (`CFC.rpow_algebraMap_eq_smul_one`).
 -/
 
 public section
 
 open scoped NNReal
 
+namespace TauCeti
+
+/-- The image of a nonnegative real `r` in a real algebra is the real multiple `(r : ℝ) • 1` of
+the unit. -/
+theorem algebraMap_nnreal_eq_smul_one {A : Type*} [Semiring A] [Algebra ℝ A] (r : ℝ≥0) :
+    algebraMap ℝ≥0 A r = (r : ℝ) • (1 : A) := by
+  rw [Algebra.algebraMap_eq_smul_one, NNReal.smul_def]
+
+end TauCeti
+
 namespace CFC
 
 variable {A : Type*} [PartialOrder A] [Ring A] [StarRing A] [TopologicalSpace A]
   [StarOrderedRing A] [Algebra ℝ A] [ContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
-  [NonnegSpectrumClass ℝ A]
 
 /-- Real powers of a nonnegative multiple of a nonnegative element:
 `(c • a) ^ y = c ^ y • a ^ y` for `0 ≤ c`. -/
@@ -52,5 +65,11 @@ theorem smul_rpow [IsSemitopologicalRing A] [T2Space A] {c : ℝ} (hc : 0 ≤ c)
     exact cfc_congr fun x _ ↦ congrFun hf x
   · rw [cfc_apply_of_not_continuousOn _ (hspec ▸ mt hcont.1 h),
       cfc_apply_of_not_continuousOn _ h, smul_zero]
+
+/-- Real powers of the image of a nonnegative real `r` are the scalars
+`(algebraMap ℝ≥0 A r) ^ y = (r : ℝ) ^ y • 1`. -/
+theorem rpow_algebraMap_eq_smul_one (r : ℝ≥0) (y : ℝ) :
+    algebraMap ℝ≥0 A r ^ y = ((r : ℝ) ^ y) • (1 : A) := by
+  rw [rpow_algebraMap, TauCeti.algebraMap_nnreal_eq_smul_one, NNReal.coe_rpow]
 
 end CFC

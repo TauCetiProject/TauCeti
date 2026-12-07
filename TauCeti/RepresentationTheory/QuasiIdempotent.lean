@@ -200,9 +200,14 @@ theorem mul_char_ofModule'_span_singleton (ha : a * a = κ • a) (g : G) :
     ext x; simp [I, Ideal.mem_span_singleton', eq_comm]
   -- the identity of carriers between `range (mulRight a)` and `I`
   let e := (LinearEquiv.ofEq _ _ hrange).trans ((I.restrictScalarsEquiv k).restrictScalars k)
+  -- left multiplication by `g` commutes with right multiplication by `a`, so preserves its range
+  have hg : ∀ x ∈ LinearMap.range (LinearMap.mulRight k a),
+      LinearMap.mulLeft k (MonoidAlgebra.single g 1) x ∈ LinearMap.range (LinearMap.mulRight k a) :=
+    Function.Semiconj.mapsTo_range <| LinearMap.congr_fun
+      (LinearMap.commute_mulLeft_right _ a).symm.eq
   rw [← MonoidAlgebra.trace_mulLeft_single_mul_mulRight, (LinearMap.commute_mulLeft_right _ a).eq,
-    TauCeti.LinearMap.trace_mul_eq_mul_trace_restrict_range hc
-      (LinearMap.commute_mulLeft_right _ a).symm, character, ← LinearMap.trace_conj' _ e]
+    TauCeti.LinearMap.trace_mul_eq_mul_trace_restrict_range hc hg, character,
+    ← LinearMap.trace_conj' _ e]
   -- transported along `e`, left multiplication by `g` on the range is the action on `I`
   congr 2
 

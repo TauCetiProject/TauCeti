@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.DifferentialOperator.LocalRegularity
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev.Product
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SobolevWaveFrontSet.SingularSupport
 import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev.Embedding
+import TauCeti.Data.ENNReal.Holder
 import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.OfSection
 
 /-!
@@ -48,8 +49,8 @@ only in `L^{3/2}`. The bootstrap uses the exponents `3 → 12 → 6`:
   (`TauCeti.IsSectionEllipticAt.isLocallyMemSobolevAt_of_localOperatorDualCLM`) then puts `f` in
   `H^{r,6} ⊆ H^{1,6}` near every point;
 * since `6 > 4`, `H^{k,6}` is closed under bilinear products for `k ≥ 1`
-  (`TauCeti.BundleDistribution.isLocallyMemSobolevAt_ofSection_bilin`), so `f ∈ H^{k,6}` puts
-  `Q (f, f)` in `H^{k,6}`, and elliptic regularity returns `f ∈ H^{k + r,6}`;
+  (`TauCeti.BundleDistribution.isLocallyMemSobolevAt_ofSection_bilin_of_one_le`), so
+  `f ∈ H^{k,6}` puts `Q (f, f)` in `H^{k,6}`, and elliptic regularity returns `f ∈ H^{k + r,6}`;
 * `H^{k,6}` near a point gives `H^{k,2} = H^k` near it
   (`TauCeti.BundleTest.IsLocallyMemSobolevAt.of_le_exponent`), and a distributional section which
   is `H^k` near every point of a neighbourhood of `x` for every `k` is smooth near `x`
@@ -108,9 +109,6 @@ private theorem isLocallyMemSobolevAt_zero_six_ofSection_bilin
     (hfx : IsLocallyMemSobolevAt 1 (3 : ℝ≥0) (ofSection 𝓘(ℝ, CoordinateSpace 4) G f) x) :
     IsLocallyMemSobolevAt 0 (6 : ℝ≥0)
       (ofSection 𝓘(ℝ, CoordinateSpace 4) G₂ fun y ↦ Q y (f y) (f y)) x := by
-  have h₁₂ : ((12 : ℝ≥0)⁻¹ + 12⁻¹ : ℝ≥0) = 6⁻¹ := by norm_num
-  have : ENNReal.HolderTriple ((12 : ℝ≥0) : ℝ≥0∞) ((12 : ℝ≥0) : ℝ≥0∞) ((6 : ℝ≥0) : ℝ≥0∞) :=
-    ⟨by exact_mod_cast h₁₂⟩
   have h12 : IsLocallyMemSobolevAt 0 (12 : ℝ≥0) (ofSection 𝓘(ℝ, CoordinateSpace 4) G f) x :=
     IsLocallyMemSobolevAt.of_add_of_inv_eq (p := 3) one_pos (by norm_num)
       (by simp only [finrank_euclideanSpace_fin]; norm_num) (by rwa [zero_add])
@@ -147,8 +145,10 @@ private theorem isLocallyMemSobolevAt_six_of_localOperatorDualCLM_eq (hr : r ≠
   induction k generalizing x with
   | zero => simpa using hreg hx (isLocallyMemSobolevAt_zero_six_ofSection_bilin Q hf (hf13 x hx))
   | succ k ih =>
-    have h := hreg hx (isLocallyMemSobolevAt_ofSection_bilin (by norm_num)
-      (by simp only [finrank_euclideanSpace_fin]; norm_num) k.succ_ne_zero Q hf hf (ih hx) (ih hx))
+    have h := hreg hx (isLocallyMemSobolevAt_ofSection_bilin_of_one_le (by norm_num)
+      (by push_cast; linarith [k.cast_nonneg (α := ℝ)])
+      (by simp only [finrank_euclideanSpace_fin]; push_cast; linarith [k.cast_nonneg (α := ℝ)])
+      Q hf hf (ih hx) (ih hx))
     push_cast at h ⊢
     exact h
 

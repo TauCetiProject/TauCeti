@@ -313,7 +313,7 @@ theorem coadjointRepresentation_comp_specialOrthogonalLieAlgebraEquiv
       specialOrthogonalCoadjointRepresentation n ℝ g ν ∘ₗ
         (specialOrthogonalLieAlgebraEquiv n).toLinearEquiv.toLinearMap := by
   ext ξ
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
     Lie.coadjointRepresentation_apply, specialOrthogonalCoadjointRepresentation_apply_apply]
   rw [← Lie.adjointRepresentation_apply, specialOrthogonalLieAlgebraEquiv_adjointRepresentation]
 
@@ -355,7 +355,7 @@ theorem specialOrthogonalThreeDualEquiv_apply_eq_comp (m : Fin 3 → ℝ) :
         (specialOrthogonalLieAlgebraEquiv (Fin 3)).toLinearEquiv.toLinearMap :=
   LinearMap.ext fun ξ ↦ by
     rw [specialOrthogonalThreeDualEquiv, LinearEquiv.trans_apply, LinearEquiv.dualMap_apply,
-      LinearMap.comp_apply, LinearEquiv.coe_coe]
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
 
 /-- **The coadjoint stabilizer of `ν_m` in the Lie algebra of `SO(3)`** is the preimage of the
 stabilizer of the functional `m ⬝ᵥ ·` of `so(3)`, the infinitesimal rotations about the axis `m`. -/
@@ -378,7 +378,7 @@ theorem lieAnnihilator_specialOrthogonalThreeDualEquiv_toSubmodule_eq {m : Fin 3
   rw [LieSubalgebra.mem_toSubmodule, lieAnnihilator_specialOrthogonalThreeDualEquiv,
     LieSubalgebra.mem_comap, ← LieSubalgebra.mem_toSubmodule,
     lieAnnihilator_soThreeDualEquiv_toSubmodule_eq_span_soThreeEquiv hm, Submodule.mem_comap,
-    LieEquiv.coe_toLieHom, LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv]
+    LieEquiv.coe_toLieHom, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv]
 
 /-- **The coadjoint stabilizers of nonzero functionals on the Lie algebra of `SO(3)` are lines**:
 for `m ≠ 0` the infinitesimal rotations fixing `ν_m` are those about the axis `m`. -/

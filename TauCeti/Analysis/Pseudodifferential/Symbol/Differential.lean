@@ -8,7 +8,8 @@ module
 public import TauCeti.Analysis.Pseudodifferential.BesselPotentialSpace
 public import TauCeti.Analysis.Pseudodifferential.DifferentialSymbol
 public import TauCeti.Analysis.Pseudodifferential.Sobolev
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Elliptic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Remainder
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Coordinates
 import TauCeti.Algebra.Order.Antidiag.Pi
 import TauCeti.Analysis.Distribution.TemperedDistribution.Deriv
@@ -17,6 +18,7 @@ import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Polynomial
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 
 /-!
 # Differential operators as classical pseudodifferential operators
@@ -26,8 +28,11 @@ A differential operator `P u = ∑ i ∈ s, bᵢ(x) (∂^{vᵢ} u)(x)` on `ℝ�
 `TauCeti.differentialSymbol s v b (x, ξ) = ∑ i ∈ s, (∏ j, i ⟪ξ, vᵢⱼ⟫) • bᵢ(x)`. This file shows
 that this symbol is a classical symbol of order `m` as soon as every summand has order at most
 `m`, so that differential operators belong to the classical calculus: ellipticity, the
-composition expansion and the parametrix construction apply to them. Only the local symbol
-estimates are claimed; no bound on the coefficients uniform in the position is required.
+composition expansion and the parametrix construction apply to them. The construction
+`ofDifferentialSymbol` claims only the local symbol estimates and needs no bound on the
+coefficients uniform in the position; coefficients bounded with all their derivatives give
+estimates uniform in the position, and if in addition the top-order part has an inverse at unit
+frequencies bounded uniformly in the position, the symbol is uniformly elliptic, as stated below.
 
 The summands have homogeneous degrees, so each is a classical symbol with a single homogeneous
 term (`TauCeti.ClassicalSymbol.ofContDiffHomogeneous`), and the operator is their sum after the
@@ -58,6 +63,14 @@ For the differential symbol of order `m`:
   nonvanishing of the geometric top-order symbol `∑ bᵢ ∏ⱼ ⟪ξ, vᵢⱼ⟫`;
 * `TauCeti.ClassicalSymbol.hasCompactSpatialSupport_toSymbol_ofDifferentialSymbol`: compactly
   supported coefficients give a symbol with compact spatial support;
+* `TauCeti.ClassicalSymbol.isUniform_toSymbol_ofDifferentialSymbol`: coefficients whose derivatives
+  of every order are bounded give a symbol whose estimates hold uniformly in the position, so the
+  operator belongs to the uniform calculus on all of `ℝⁿ`; its action on `H^{r,p}` is identified in
+  `TauCeti.Analysis.Pseudodifferential.Lp.Differential`;
+* `TauCeti.ClassicalSymbol.exists_isUniformlyEllipticAbove_toSymbol_ofDifferentialSymbol`: if the
+  top-order part is invertible at unit frequencies with an inverse bounded uniformly in the
+  position, and the lower-order coefficients are bounded, the symbol is uniformly elliptic above
+  some radius;
 * `TauCeti.ClassicalSymbol.toDistr_quantizeSobolev_ofDifferentialSymbol`: for scalar coefficients
   of temperate growth whose symbol has compact spatial support, the extension of the quantization
   to the Bessel-potential space `H^r` is the differential operator acting on tempered
@@ -71,7 +84,17 @@ For the differential symbol of order `m`:
   operator `D` of order at most `m` on the smooth real functions on `ℝⁿ` in Grothendieck's sense
   (`TauCeti.differentialOperators`, defined by iterated commutators with multiplication operators,
   with no continuity assumed), through its coordinate expression `D = ∑_{|α| ≤ m} c_α ∂^α`
-  (`Module.Basis.eq_coordinateOperator_coordinateCoeff`). Its full symbol is
+  (`Module.Basis.eq_coordinateOperator_coordinateCoeff`), as the symbol `ofDifferentialSymbol` of
+  that coordinate expression, with indices `TauCeti.ClassicalSymbol.coordinateIndices`, derivative
+  directions `TauCeti.ClassicalSymbol.coordinateWord` and coefficient maps
+  `TauCeti.ClassicalSymbol.coordinateCoeffMap`
+  (`TauCeti.ClassicalSymbol.ofDifferentialOperator_eq_ofDifferentialSymbol`), so its full symbol,
+  its quantization on Schwartz input and its principal symbol are those of the coordinate
+  expression
+  (`TauCeti.ClassicalSymbol.coefficient_toSymbol_ofDifferentialOperator_eq_differentialSymbol`,
+  `TauCeti.ClassicalSymbol.quantizeSchwartzValue_ofDifferentialOperator_eq_sum`,
+  `TauCeti.ClassicalSymbol.coefficient_principal_ofDifferentialOperator_eq_differentialSymbol`).
+  Its full symbol is
   `∑_{|α| ≤ m} c_α(x) (i ξ)^α`
   (`TauCeti.ClassicalSymbol.coefficient_toSymbol_ofDifferentialOperator`), and on Schwartz input
   its quantization is `D` itself, acting on `V`-valued functions componentwise
@@ -94,16 +117,27 @@ For the differential symbol of order `m`:
   (`TauCeti.ClassicalSymbol.map_quantizeSchwartzValue_ofDifferentialOperatorMatrix`), and the
   entries of its principal symbol are `i ^ m` times the geometric principal symbols of the entries
   of `D` (`TauCeti.ClassicalSymbol.coefficient_principal_ofDifferentialOperatorMatrix`). This is the
-  form a differential operator between vector bundles takes in a chart and in frames;
+  form a differential operator between vector bundles takes in a chart and in frames. Its full
+  symbol, its quantization and its principal symbol are those of the coordinate expression
+  `∑_{|α| ≤ m} c_α ∂^α` with the matrices `TauCeti.ClassicalSymbol.coordinateCoeffMatrix` of
+  coordinate coefficients of the entries
+  (`coefficient_toSymbol_ofDifferentialOperatorMatrix_eq_differentialSymbol`,
+  `quantizeSchwartzValue_ofDifferentialOperatorMatrix_eq_sum` and
+  `coefficient_principal_ofDifferentialOperatorMatrix_eq_differentialSymbol` in the namespace
+  `TauCeti.ClassicalSymbol`);
 * `TauCeti.ClassicalSymbol.negLaplacian`: the classical symbol of the negative Laplacian
   `-∑ⱼ ∂ⱼ²`, with full symbol `‖ξ‖²` (`TauCeti.ClassicalSymbol.coefficient_toSymbol_negLaplacian`)
   and principal symbol `HomogeneousSymbol.normRpow _ _ V 2`
-  (`TauCeti.ClassicalSymbol.principal_negLaplacian`); it is elliptic
+  (`TauCeti.ClassicalSymbol.principal_negLaplacian`) and no further homogeneous terms
+  (`TauCeti.ClassicalSymbol.term_negLaplacian_succ`); it is elliptic
   (`TauCeti.ClassicalSymbol.isElliptic_negLaplacian`), and its quantization is Mathlib's `-Δ` on
   Schwartz input (`TauCeti.ClassicalSymbol.quantizeSchwartzValue_negLaplacian`);
 * `TauCeti.ClassicalSymbol.ofLinear`: the classical symbol of order `1` of a first-order operator
   `u ↦ -i ∑ⱼ L(eⱼ) ∂ⱼ u` with constant coefficients, given by a real-linear `L` of the frequency,
-  with full and principal symbol `L ξ` (`TauCeti.ClassicalSymbol.principal_ofLinear`); its
+  with full and principal symbol `L ξ` (`TauCeti.ClassicalSymbol.principal_ofLinear`) and no
+  further homogeneous terms (`TauCeti.ClassicalSymbol.term_ofLinear_succ`), so that its
+  remainder after `N ≥ 1` terms is `(1 - χ(ξ)) L ξ`
+  (`TauCeti.ClassicalSymbol.coefficient_remainder_ofLinear`); its
   quantization is this operator on Schwartz input
   (`TauCeti.ClassicalSymbol.quantizeSchwartzValue_ofLinear`), and it is elliptic exactly when `L ξ`
   is invertible at every nonzero frequency (`TauCeti.ClassicalSymbol.isElliptic_ofLinear_iff`).
@@ -151,7 +185,7 @@ theorem isInvertible_differentialSymbol_filter_smul_id {E : Type*} [NormedAddCom
   simp_rw [smul_smul]
   rw [← Finset.sum_smul, hsum, ContinuousLinearMap.isInvertible_smul_iff
     (mul_ne_zero (pow_ne_zero _ Complex.I_ne_zero) h)]
-  simpa using ContinuousLinearMap.isInvertible_equiv (f := ContinuousLinearEquiv.refl ℂ V)
+  simp
 
 /-- **Differential symbols are polynomial in the frequency.** The frequency derivatives of the
 symbol of a differential operator along a word longer than the order of each of its summands
@@ -299,6 +333,141 @@ theorem hasCompactSpatialSupport_toSymbol_ofDifferentialSymbol
   refine Finset.sum_eq_zero fun i hi ↦ ?_
   rw [image_eq_zero_of_notMem_tsupport fun h ↦ hx (Set.mem_biUnion hi h), smul_zero]
 
+/-- The frequency polynomial `∏ⱼ i ⟪ξ, vⱼ⟫`, acting by scalars on `V`, is the coefficient of a
+symbol of order `k` with estimates uniform in the position: the product, under composition, of
+`k` multiples of the frequency coordinates `TauCeti.Symbol.ofInner`. -/
+private theorem exists_isUniform_coefficient_eq_prod_smul_id {k : ℕ}
+    (w : Fin k → CoordinateSpace n) :
+    ∃ Q : Symbol n V V k, Q.IsUniform ∧ ∀ p,
+      Q.coefficient p = (∏ j, (Complex.I * (⟪p.2, w j⟫ : ℂ))) • ContinuousLinearMap.id ℂ V := by
+  induction k with
+  | zero =>
+    exact ⟨Symbol.inclusion (by simp) (Symbol.const (ContinuousLinearMap.id ℂ V)),
+      (Symbol.isUniform_const _).inclusion _, fun p ↦ by simp⟩
+  | succ k ih =>
+    obtain ⟨Q, hQ, hQc⟩ := ih fun j ↦ w j.succ
+    refine ⟨Symbol.inclusion (by push_cast; linarith)
+      ((Complex.I • Symbol.ofInner (w 0)).comp Q),
+      (((Symbol.isUniform_ofInner (w 0)).smul Complex.I).comp hQ).inclusion _, fun p ↦ ?_⟩
+    simp only [Symbol.coefficient_inclusion, Symbol.coefficient_comp, Symbol.coefficient_smul,
+      Pi.smul_apply, Symbol.coefficient_ofInner, hQc, ContinuousLinearMap.smul_comp,
+      ContinuousLinearMap.comp_smul, ContinuousLinearMap.id_comp, Fin.prod_univ_succ]
+    rw [smul_smul, smul_smul]
+    congr 1
+    ring
+
+/-- **Coefficients with bounded derivatives give uniform symbols.** If every coordinate
+derivative of each coefficient `bᵢ` is bounded on `ℝⁿ`, the classical symbol of
+`u ↦ ∑ i ∈ s, bᵢ(x) (∂^{vᵢ} u)(x)` satisfies its estimates uniformly in the position, so its
+quantization belongs to the uniform calculus on all of `ℝⁿ`. Compactly supported coefficients are
+the special case `TauCeti.ClassicalSymbol.hasCompactSpatialSupport_toSymbol_ofDifferentialSymbol`
+together with `TauCeti.Symbol.HasCompactSpatialSupport.isUniform`. -/
+theorem isUniform_toSymbol_ofDifferentialSymbol
+    (hbd : ∀ i ∈ s, ∀ α : List (Fin n), ∃ C, ∀ x, ‖coordinateDeriv α (b i) x‖ ≤ C) :
+    (ofDifferentialSymbol m s v b hb hk).toSymbol.IsUniform := by
+  -- The summand `i` is multiplication by `bᵢ`, of order `0`, composed with the frequency
+  -- polynomial `∏ⱼ i ⟪ξ, vᵢⱼ⟫` of order `k i ≤ m`; both are uniform.
+  have hsummand (i : ι) (hi : i ∈ s) : ∃ S : Symbol n V W m, S.IsUniform ∧ ∀ p,
+      S.coefficient p = (∏ j, (Complex.I * (⟪p.2, v i j⟫ : ℂ))) • b i p.1 := by
+    obtain ⟨Q, hQ, hQc⟩ := exists_isUniform_coefficient_eq_prod_smul_id (V := V) (v i)
+    have hki : (k i : ℝ) ≤ m := mod_cast hk i hi
+    refine ⟨Symbol.inclusion (by linarith) ((Symbol.ofSpatial (b i) (hb i hi)).comp Q),
+      (((Symbol.isUniform_ofSpatial_iff (hb i hi)).2 (hbd i hi)).comp hQ).inclusion _,
+      fun p ↦ ?_⟩
+    simp [hQc]
+  choose! S hS hSc using hsummand
+  have hsum : (ofDifferentialSymbol m s v b hb hk).toSymbol = ∑ i ∈ s, S i :=
+    Symbol.ext <| funext fun p ↦ by
+      rw [coefficient_toSymbol_ofDifferentialSymbol, Symbol.coefficient_sum, Finset.sum_apply,
+        differentialSymbol_def]
+      exact Finset.sum_congr rfl fun i hi ↦ (hSc i hi p).symm
+  rw [hsum]
+  exact Symbol.IsUniform.sum hS
+
+/-- **The inverse of a homogeneous top-order part.** If the top-order part
+`σ(x, ξ) = ∑_{k i = m} (∏ⱼ i ⟪ξ, vᵢⱼ⟫) bᵢ(x)` of a differential operator of order `m` is
+invertible at the unit frequencies with `‖σ(x, ξ)⁻¹‖ ≤ C₀`, then by homogeneity it is invertible at
+every frequency of norm at least `1`, with `‖σ(x, ξ)⁻¹‖ ≤ 2^(m/2) C₀ ⟨ξ⟩^(-m)`. -/
+private theorem isInvertible_and_norm_inverse_differentialSymbol_le (x : CoordinateSpace n)
+    {C₀ : ℝ}
+    (hC₀ : ∀ x ξ, ‖ξ‖ = 1 → (differentialSymbol {i ∈ s | k i = m} v b (x, ξ)).IsInvertible ∧
+      ‖(differentialSymbol {i ∈ s | k i = m} v b (x, ξ)).inverse‖ ≤ C₀)
+    {ξ : CoordinateSpace n} (hξ : 1 ≤ ‖ξ‖) :
+    (differentialSymbol {i ∈ s | k i = m} v b (x, ξ)).IsInvertible ∧
+      ‖(differentialSymbol {i ∈ s | k i = m} v b (x, ξ)).inverse‖ ≤
+        2 ^ ((m : ℝ) / 2) * C₀ * (1 + ‖ξ‖ ^ 2) ^ (-(m : ℝ) / 2) := by
+  set σ := differentialSymbol {i ∈ s | k i = m} v b
+  have hξ0 : ‖ξ‖ ≠ 0 := by positivity
+  have hη : ‖‖ξ‖⁻¹ • ξ‖ = 1 := by
+    rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hξ0]
+  have hscale : σ (x, ξ) = ‖ξ‖ ^ m • σ (x, ‖ξ‖⁻¹ • ξ) := by
+    rw [← differentialSymbol_smul_snd _ v b fun i hi ↦ (Finset.mem_filter.1 hi).2,
+      smul_smul, mul_inv_cancel₀ hξ0, one_smul]
+  obtain ⟨hinv, hle⟩ := hC₀ x _ hη
+  refine ⟨hscale ▸ (ContinuousLinearMap.isInvertible_smul_iff_of_isScalarTower
+    (pow_ne_zero m hξ0)).2 hinv, ?_⟩
+  rw [hscale, ContinuousLinearMap.inverse_smul_of_isScalarTower, norm_smul, norm_inv,
+    norm_pow, norm_norm]
+  have hC₀0 : 0 ≤ C₀ := (norm_nonneg _).trans hle
+  calc (‖ξ‖ ^ m)⁻¹ * ‖(σ (x, ‖ξ‖⁻¹ • ξ)).inverse‖ ≤ (‖ξ‖ ^ m)⁻¹ * C₀ := by gcongr
+    _ ≤ 2 ^ ((m : ℝ) / 2) * (1 + ‖ξ‖ ^ 2) ^ (-(m : ℝ) / 2) * C₀ :=
+        mul_le_mul_of_nonneg_right (by
+          simpa [abs_norm, abs_neg, neg_div, Real.rpow_neg (norm_nonneg _), Real.rpow_natCast]
+            using Real.abs_rpow_le_two_rpow_mul_one_add_sq_rpow (t := ‖ξ‖) (by rwa [abs_norm])
+              (-(m : ℝ))) hC₀0
+    _ = 2 ^ ((m : ℝ) / 2) * C₀ * (1 + ‖ξ‖ ^ 2) ^ (-(m : ℝ) / 2) := by ring
+
+/-- **Uniformly elliptic differential operators.** Suppose that the top-order part
+`σ(x, ξ) = ∑_{k i = m} (∏ⱼ i ⟪ξ, vᵢⱼ⟫) bᵢ(x)` of a differential operator of order `m` is
+invertible at every position and every unit frequency, with `‖σ(x, ξ)⁻¹‖ ≤ C₀` uniformly, and that
+the coefficients of its summands of lower order are bounded. Then its classical symbol is uniformly
+elliptic above some radius: the full symbol `a(x, ξ)` is invertible with
+`‖a(x, ξ)⁻¹‖ ≤ C ⟨ξ⟩^(-m)` for all positions and all frequencies of norm at least that radius. -/
+theorem exists_isUniformlyEllipticAbove_toSymbol_ofDifferentialSymbol [CompleteSpace V]
+    (hbd : ∀ i ∈ s, k i < m → ∃ C, ∀ x, ‖b i x‖ ≤ C)
+    (hσ : ∃ C₀, ∀ x ξ, ‖ξ‖ = 1 →
+      (differentialSymbol {i ∈ s | k i = m} v b (x, ξ)).IsInvertible ∧
+        ‖(differentialSymbol {i ∈ s | k i = m} v b (x, ξ)).inverse‖ ≤ C₀) :
+    ∃ R, (ofDifferentialSymbol m s v b hb hk).toSymbol.IsUniformlyEllipticAbove R := by
+  obtain ⟨C₀, hC₀⟩ := hσ
+  choose! B hB using hbd
+  set σ := differentialSymbol {i ∈ s | k i = m} v b
+  have hprin (x ξ : CoordinateSpace n) (hξ : 1 ≤ ‖ξ‖) :=
+    isInvertible_and_norm_inverse_differentialSymbol_le m s v b x hC₀ hξ
+  -- The summands of lower order are bounded by `C₁ ⟨ξ⟩^(m - 1)`, uniformly in the position.
+  set C₁ := ∑ i ∈ s with ¬k i = m, (∏ j, ‖v i j‖) * B i
+  have hrem (x ξ : CoordinateSpace n) :
+      ‖differentialSymbol s v b (x, ξ) - σ (x, ξ)‖ ≤ C₁ * (1 + ‖ξ‖ ^ 2) ^ (((m : ℝ) - 1) / 2) := by
+    have hsplit : differentialSymbol s v b (x, ξ) =
+        σ (x, ξ) + differentialSymbol {i ∈ s | ¬k i = m} v b (x, ξ) := by
+      simp only [σ, differentialSymbol_def]
+      exact (Finset.sum_filter_add_sum_filter_not s _ _).symm
+    rw [hsplit, add_sub_cancel_left]
+    refine (norm_differentialSymbol_le _ v b x ξ).trans ?_
+    rw [Finset.sum_mul]
+    refine Finset.sum_le_sum fun i hi ↦ ?_
+    obtain ⟨his, hki⟩ := Finset.mem_filter.1 hi
+    have hlt : k i < m := lt_of_le_of_ne (hk i his) hki
+    calc ‖ξ‖ ^ k i * (∏ j, ‖v i j‖) * ‖b i x‖
+        ≤ (1 + ‖ξ‖ ^ 2) ^ (((m : ℝ) - 1) / 2) * (∏ j, ‖v i j‖) * B i := by
+          gcongr
+          · have hkm : (k i : ℝ) ≤ m - 1 := by
+              have : (k i : ℝ) + 1 ≤ m := mod_cast hlt
+              linarith
+            calc ‖ξ‖ ^ k i = |‖ξ‖| ^ (k i : ℝ) := by rw [abs_norm, Real.rpow_natCast]
+              _ ≤ (1 + ‖ξ‖ ^ 2) ^ ((k i : ℝ) / 2) :=
+                  Real.abs_rpow_le_one_add_sq_rpow _ (Nat.cast_nonneg _)
+              _ ≤ (1 + ‖ξ‖ ^ 2) ^ (((m : ℝ) - 1) / 2) := rpow_weight_le_rpow_weight ξ hkm
+          · exact hB i his hlt x
+      _ = (∏ j, ‖v i j‖) * B i * (1 + ‖ξ‖ ^ 2) ^ (((m : ℝ) - 1) / 2) := by ring
+  -- Far enough out, the lower-order summands are a small perturbation of the top-order part.
+  refine ⟨max 1 (2 * (2 ^ ((m : ℝ) / 2) * C₀) * C₁), Symbol.isUniformlyEllipticAbove_iff.2
+    ⟨2 * (2 ^ ((m : ℝ) / 2) * C₀), fun x ξ hξ ↦ ?_⟩⟩
+  have h1 : 1 ≤ ‖ξ‖ := (le_max_left _ _).trans hξ
+  rw [coefficient_toSymbol_ofDifferentialSymbol]
+  exact (hprin x ξ h1).1.isInvertible_and_norm_inverse_le_of_norm_sub_le_rpow_weight
+    (lt_max_of_lt_left one_pos) (le_max_right _ _) hξ (hprin x ξ h1).2 (hrem x ξ)
+
 section Sobolev
 
 open MeasureTheory
@@ -428,7 +597,7 @@ def negLaplacian : ClassicalSymbol n V V 2 :=
     (fun _ _ ↦ contDiff_const) fun _ _ ↦ le_rfl
 
 /-- The differential symbol of `-∑ⱼ ∂ⱼ²` is `‖ξ‖²`. -/
-private theorem differentialSymbol_negLaplacian (p : CoordinateSpace n × CoordinateSpace n) :
+theorem differentialSymbol_negLaplacian (p : CoordinateSpace n × CoordinateSpace n) :
     differentialSymbol (k := fun _ : Fin n ↦ 2) Finset.univ (fun j _ ↦ EuclideanSpace.single j 1)
       (fun _ _ ↦ -ContinuousLinearMap.id ℂ V) p = ‖p.2‖ ^ 2 • ContinuousLinearMap.id ℂ V := by
   rw [differentialSymbol_def, EuclideanSpace.real_norm_sq_eq, Finset.sum_smul]
@@ -464,6 +633,14 @@ theorem principal_negLaplacian :
       Finset.filter_true_of_mem fun _ _ ↦ rfl, differentialSymbol_negLaplacian,
       coefficient_normRpow_of_ne_zero _ _ _ hξ, Real.rpow_two]
 
+/-- The full symbol `‖ξ‖²` of the negative Laplacian is homogeneous, so all its homogeneous terms
+after the principal one vanish. -/
+@[simp]
+theorem term_negLaplacian_succ (j : ℕ) : (negLaplacian n V).term (j + 1) = 0 :=
+  ext_of_ne_zero fun x ξ hξ ↦ by
+    rw [negLaplacian, coefficient_term_ofDifferentialSymbol _ _ _ _ _ _ _ hξ,
+      Finset.filter_false_of_mem fun _ _ ↦ by omega, differentialSymbol_empty, coefficient_zero]
+
 /-- **The Laplacian is elliptic.** -/
 theorem isElliptic_negLaplacian : (negLaplacian n V).IsElliptic := by
   rw [isElliptic_def, principal_negLaplacian]
@@ -493,6 +670,21 @@ theorem principal_ofLinear (L : CoordinateSpace n →L[ℝ] (V →L[ℂ] W)) :
   HomogeneousSymbol.ext_of_ne_zero fun x ξ hξ ↦ by
     rw [ofLinear, principal_ofContDiffHomogeneous,
       HomogeneousSymbol.coefficient_mk'_of_ne_zero _ _ _ hξ, HomogeneousSymbol.coefficient_ofLinear]
+
+/-- The full symbol `L ξ` is homogeneous of degree `1`, so all homogeneous terms of
+`ClassicalSymbol.ofLinear L` after the principal one vanish. -/
+@[simp]
+theorem term_ofLinear_succ (L : CoordinateSpace n →L[ℝ] (V →L[ℂ] W)) (j : ℕ) :
+    (ofLinear L).term (j + 1) = 0 := by
+  rw [ofLinear, term_ofContDiffHomogeneous_succ]
+
+/-- After any positive number of terms, the remainder of `ClassicalSymbol.ofLinear L` is
+`(1 - χ(ξ)) L ξ`. -/
+theorem coefficient_remainder_ofLinear (L : CoordinateSpace n →L[ℝ] (V →L[ℂ] W))
+    (χ : FrequencyCutoff (CoordinateSpace n)) {N : ℕ} (hN : 1 ≤ N)
+    (p : CoordinateSpace n × CoordinateSpace n) :
+    ((ofLinear L).remainder χ N).coefficient p = (1 - χ p.2) • L p.2 := by
+  rw [ofLinear, coefficient_remainder_ofContDiffHomogeneous _ _ _ χ hN]
 
 /-- The full symbol `L ξ` is the differential symbol of `u ↦ -i ∑ⱼ L(eⱼ) ∂ⱼ u`. -/
 private theorem differentialSymbol_ofLinear (L : CoordinateSpace n →L[ℝ] (V →L[ℂ] W))
@@ -552,12 +744,67 @@ private theorem coordinateBasis_apply (i : Fin n) :
     coordinateBasis n i = EuclideanSpace.single i 1 := by
   simp [EuclideanSpace.basisFun_apply]
 
+variable (n) in
+/-- The multi-indices `α : Fin n → ℕ` of total degree `∑ i, α i ≤ m`, which index the coordinate
+expression `∑_{|α| ≤ m} c_α ∂^α` of a differential operator of order at most `m` on `ℝⁿ`. -/
+def coordinateIndices (m : ℕ) : Finset (Fin n → ℕ) :=
+  (range (m + 1)).biUnion (piAntidiag univ)
+
+/-- The multi-indices of the coordinate expression of an operator of order at most `m` are those
+of total degree at most `m`. -/
+@[simp]
+theorem mem_coordinateIndices {m : ℕ} {α : Fin n → ℕ} :
+    α ∈ coordinateIndices n m ↔ ∑ i, α i ≤ m :=
+  ⟨sum_le_of_mem_biUnion_piAntidiag, fun h ↦ mem_biUnion.2
+    ⟨_, mem_range.2 (Nat.lt_succ_iff.2 h), mem_piAntidiag.2 ⟨rfl, by simp⟩⟩⟩
+
+/-- The directions of the derivative `∂^α` in the coordinate expression of a differential
+operator: the `i`-th vector of the standard basis of `ℝⁿ`, listed `α i` times
+(`multiIndexWord`). -/
+def coordinateWord (α : Fin n → ℕ) (j : Fin (∑ i, α i)) : CoordinateSpace n :=
+  (EuclideanSpace.basisFun (Fin n) ℝ).toBasis (multiIndexWord α j)
+
+/-- `coordinateWord α j` is the standard basis vector of `ℝⁿ` in the direction
+`multiIndexWord α j`. -/
+@[simp]
+theorem coordinateWord_apply (α : Fin n → ℕ) (j : Fin (∑ i, α i)) :
+    coordinateWord α j = (EuclideanSpace.basisFun (Fin n) ℝ).toBasis (multiIndexWord α j) :=
+  (rfl)
+
 variable (V) in
-/-- A smooth real coefficient `c`, acting on `V` by `c(x) • id`, is smooth. -/
-private theorem contDiff_ofReal_smul_id
-    (c : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯) :
-    ContDiff ℝ ∞ fun x ↦ (c x : ℂ) • ContinuousLinearMap.id ℂ V :=
-  (Complex.ofRealCLM.contDiff.comp c.contMDiff.contDiff).smul contDiff_const
+/-- The coefficient maps `c_α(x) • id` on `V` of the coordinate expression `∑_{|α| ≤ m} c_α ∂^α`
+of a differential operator `D` on the smooth real functions on `ℝⁿ`, where
+`c_α = coordinateCoeff` are the coordinate coefficients of `D`. -/
+def coordinateCoeffMap {m : ℕ}
+    (D : differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ m)
+    (α : Fin n → ℕ) (x : CoordinateSpace n) : V →L[ℂ] V :=
+  (coordinateCoeff (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.smoothCoord D.val α x : ℂ) •
+    ContinuousLinearMap.id ℂ V
+
+/-- The coefficient map `coordinateCoeffMap V D α x` is `c_α(x) • id` for the coordinate coefficient
+`c_α = coordinateCoeff` of `D`. -/
+@[simp]
+theorem coordinateCoeffMap_apply {m : ℕ}
+    (D : differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ m)
+    (α : Fin n → ℕ) (x : CoordinateSpace n) :
+    coordinateCoeffMap V D α x =
+      (coordinateCoeff (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.smoothCoord D.val α x : ℂ) •
+        ContinuousLinearMap.id ℂ V :=
+  (rfl)
+
+variable (V) in
+/-- The coefficient maps of the coordinate expression of a differential operator are smooth. -/
+theorem contDiff_coordinateCoeffMap {m : ℕ}
+    (D : differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ m)
+    (α : Fin n → ℕ) : ContDiff ℝ ∞ (coordinateCoeffMap V D α) :=
+  (Complex.ofRealCLM.contDiff.comp (coordinateCoeff _ D.val α).contMDiff.contDiff).smul
+    contDiff_const
 
 variable (V) in
 /-- The classical symbol of order `m` of a differential operator `D` of order at most `m` on the
@@ -574,32 +821,67 @@ def ofDifferentialOperator {m : ℕ}
       C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
       C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ m) :
     ClassicalSymbol n V V m :=
-  ofDifferentialSymbol (k := fun α ↦ ∑ i, α i) m ((range (m + 1)).biUnion (piAntidiag univ))
-    (fun α j ↦ coordinateBasis n (multiIndexWord α j))
-    (fun α x ↦ (coordinateCoeff (coordinateBasis n).smoothCoord D.val α x : ℂ) •
-      ContinuousLinearMap.id ℂ V)
-    (fun α _ ↦ contDiff_ofReal_smul_id V _)
-    fun α hα ↦ by
-      obtain ⟨k, hk, hαk⟩ := mem_biUnion.1 hα
-      exact (mem_piAntidiag.1 hαk).1.trans_le (Nat.lt_succ_iff.1 (mem_range.1 hk))
+  ofDifferentialSymbol (k := fun α ↦ ∑ i, α i) m (coordinateIndices n m) coordinateWord
+    (coordinateCoeffMap V D) (fun α _ ↦ contDiff_coordinateCoeffMap V D α)
+    fun α hα ↦ (mem_coordinateIndices (α := α)).1 hα
 
 variable {m : ℕ}
   (D : differentialOperators ℝ C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
     C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯
     C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ m)
 
-/-- The differential symbol of the coordinate expression `∑_{α ∈ t} c_α ∂^α` with smooth real
-coefficients `c_α` is `∑_{α ∈ t} c_α(x) (i ξ)^α`. -/
-private theorem differentialSymbol_multiIndexWord (t : Finset (Fin n → ℕ))
-    (c : (Fin n → ℕ) → C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯)
+variable (V) in
+/-- **The coordinate expression of a differential operator.** `ofDifferentialOperator V D` is the
+classical symbol `TauCeti.ClassicalSymbol.ofDifferentialSymbol` of the differential operator
+`∑_{|α| ≤ m} c_α ∂^α` (summed over `coordinateIndices`), with coefficient maps `c_α • id`
+(`coordinateCoeffMap`) from the coordinate coefficients `c_α = coordinateCoeff` of `D`, where
+`∂^α` differentiates `α i` times along the `i`-th vector of the standard basis of `ℝⁿ`
+(`coordinateWord`). So the results on differential symbols, such as the parametrices of operators
+of Laplace type, apply to the symbol of `D`. -/
+theorem ofDifferentialOperator_eq_ofDifferentialSymbol :
+    ofDifferentialOperator V D = ofDifferentialSymbol (k := fun α ↦ ∑ i, α i) m
+      (coordinateIndices n m) coordinateWord (coordinateCoeffMap V D)
+      (fun α _ ↦ contDiff_coordinateCoeffMap V D α)
+      fun α hα ↦ (mem_coordinateIndices (α := α)).1 hα :=
+  (rfl)
+
+/-- The full symbol of `ofDifferentialOperator V D` is the differential symbol of the coordinate
+expression `∑_{|α| ≤ m} c_α ∂^α` of `D`. -/
+theorem coefficient_toSymbol_ofDifferentialOperator_eq_differentialSymbol :
+    (ofDifferentialOperator V D).toSymbol.coefficient =
+      differentialSymbol (coordinateIndices n m) coordinateWord (coordinateCoeffMap V D) := by
+  rw [ofDifferentialOperator_eq_ofDifferentialSymbol, coefficient_toSymbol_ofDifferentialSymbol]
+
+/-- On Schwartz input `u`, the quantization of `ofDifferentialOperator V D` is the coordinate
+expression `∑_{|α| ≤ m} c_α ∂^α u` of `D`. -/
+theorem quantizeSchwartzValue_ofDifferentialOperator_eq_sum [CompleteSpace V]
+    (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
+    quantizeSchwartzValue (ofDifferentialOperator V D).toSymbol.coefficient u x =
+      ∑ α ∈ coordinateIndices n m, coordinateCoeffMap V D α x (∂^{coordinateWord α} u x) := by
+  rw [ofDifferentialOperator_eq_ofDifferentialSymbol, quantizeSchwartzValue_ofDifferentialSymbol]
+
+/-- Away from `ξ = 0`, the principal symbol of `ofDifferentialOperator V D` is the differential
+symbol of the summands of order exactly `m` of the coordinate expression of `D`. -/
+theorem coefficient_principal_ofDifferentialOperator_eq_differentialSymbol
+    {x ξ : CoordinateSpace n} (hξ : ξ ≠ 0) :
+    (ofDifferentialOperator V D).principal.coefficient (x, ξ) =
+      differentialSymbol {α ∈ coordinateIndices n m | ∑ i, α i = m} coordinateWord
+        (coordinateCoeffMap V D) (x, ξ) := by
+  rw [ofDifferentialOperator_eq_ofDifferentialSymbol,
+    coefficient_principal_ofDifferentialSymbol _ _ _ _ _ _ hξ]
+
+/-- The differential symbol of the coordinate expression `∑_{α ∈ t} c_α ∂^α` of `D` is
+`∑_{α ∈ t} c_α(x) (i ξ)^α`. -/
+private theorem differentialSymbol_coordinateCoeffMap (t : Finset (Fin n → ℕ))
     (x ξ : CoordinateSpace n) :
-    differentialSymbol (k := fun α ↦ ∑ i, α i) t (fun α j ↦ coordinateBasis n (multiIndexWord α j))
-        (fun α x ↦ (c α x : ℂ) • ContinuousLinearMap.id ℂ V) (x, ξ) =
-      ∑ α ∈ t, ((c α x : ℂ) * ∏ i, (Complex.I * ξ i) ^ α i) • ContinuousLinearMap.id ℂ V := by
+    differentialSymbol t coordinateWord (coordinateCoeffMap V D) (x, ξ) =
+      ∑ α ∈ t, ((coordinateCoeff (coordinateBasis n).smoothCoord D.val α x : ℂ) *
+        ∏ i, (Complex.I * ξ i) ^ α i) • ContinuousLinearMap.id ℂ V := by
   rw [differentialSymbol_def]
   refine sum_congr rfl fun α _ ↦ ?_
-  rw [smul_smul, prod_multiIndexWord α fun i ↦ Complex.I * (⟪ξ, coordinateBasis n i⟫ : ℂ),
-    mul_comm]
+  rw [coordinateCoeffMap_apply, smul_smul]
+  simp only [coordinateWord_apply]
+  rw [prod_multiIndexWord α fun i ↦ Complex.I * (⟪ξ, coordinateBasis n i⟫ : ℂ), mul_comm]
   simp [coordinateBasis_apply, EuclideanSpace.inner_single_right]
 
 /-- **The symbol of a differential operator in coordinates.** The full symbol of
@@ -611,8 +893,8 @@ theorem coefficient_toSymbol_ofDifferentialOperator (x ξ : CoordinateSpace n) :
       ∑ k ∈ range (m + 1), ∑ α ∈ piAntidiag univ k,
         ((coordinateCoeff (EuclideanSpace.basisFun (Fin n) ℝ).toBasis.smoothCoord D.val α x : ℂ) *
           ∏ i, (Complex.I * ξ i) ^ α i) • ContinuousLinearMap.id ℂ V := by
-  rw [ofDifferentialOperator, coefficient_toSymbol_ofDifferentialSymbol,
-    differentialSymbol_multiIndexWord, sum_biUnion_piAntidiag]
+  rw [coefficient_toSymbol_ofDifferentialOperator_eq_differentialSymbol,
+    differentialSymbol_coordinateCoeffMap, coordinateIndices, sum_biUnion_piAntidiag]
 
 /-- The full symbol of `ofDifferentialOperator V D` vanishes at every position `x` at which every
 output of `D` vanishes. -/
@@ -642,20 +924,22 @@ theorem map_quantizeSchwartzValue_ofDifferentialOperator [CompleteSpace V] (ℓ 
   set g : C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ :=
     ⟨fun y ↦ ℓ (u y), (ℓ.contDiff.comp (u.smooth ⊤)).contMDiff⟩
   rw [congr($((coordinateBasis n).eq_coordinateOperator_coordinateCoeff D.property) g x),
-    ofDifferentialOperator, quantizeSchwartzValue_ofDifferentialSymbol, sum_biUnion_piAntidiag]
+    quantizeSchwartzValue_ofDifferentialOperator_eq_sum, coordinateIndices,
+    sum_biUnion_piAntidiag]
   simp only [coordinateOperator_apply, ContMDiffMap.coe_sum, Finset.sum_apply, map_sum]
   refine sum_congr rfl fun k _ ↦ sum_congr rfl fun α _ ↦ ?_
   -- `ℓ` commutes with the derivative `∂^α`, taken along the word listing each coordinate `i`
   -- exactly `αᵢ` times.
   have hu := ℓ.iteratedFDeriv_comp_left (u.smooth ⊤).contDiffAt (x := x)
     (i := ∑ i, α i) (by exact_mod_cast le_top)
-  have hu' : ℓ (iteratedFDeriv ℝ (∑ i, α i) u x fun j ↦ coordinateBasis n (multiIndexWord α j)) =
-      iteratedFDeriv ℝ (∑ i, α i) g x fun j ↦ coordinateBasis n (multiIndexWord α j) := by
+  have hu' : ℓ (iteratedFDeriv ℝ (∑ i, α i) u x (coordinateWord α)) =
+      iteratedFDeriv ℝ (∑ i, α i) g x (coordinateWord α) := by
     rw [ContMDiffMap.coeFn_mk]
     exact congr($hu _).symm
-  simp only [_root_.smul_apply, ContinuousLinearMap.id_apply, Complex.coe_smul, map_smul,
-    SchwartzMap.iteratedLineDerivOp_eq_iteratedFDeriv, hu', smul_eq_mul, ContMDiffMap.coe_mul,
-    Pi.mul_apply, multiIndexDeriv_apply_eq_iteratedFDeriv_multiIndexWord, Function.comp_def]
+  simp only [coordinateCoeffMap_apply, _root_.smul_apply, ContinuousLinearMap.id_apply,
+    Complex.coe_smul, map_smul, SchwartzMap.iteratedLineDerivOp_eq_iteratedFDeriv, hu',
+    smul_eq_mul, ContMDiffMap.coe_mul, Pi.mul_apply,
+    multiIndexDeriv_apply_eq_iteratedFDeriv_multiIndexWord, Function.comp_def]
   exact mul_comm _ _
 
 /-- **Scalar differential operators are pseudodifferential operators.** On complex-valued
@@ -687,13 +971,13 @@ theorem coefficient_principal_ofDifferentialOperator {x ξ : CoordinateSpace n} 
     exact (EuclideanSpace.inner_single_right i (1 : ℝ) ξ).trans (by simp)
   have hσ := (coordinateBasis n).smoothPrincipalSymbol_eq_sum_coordinateCoeff D x η
   simp only [hinner] at hσ
-  rw [← hη, ofDifferentialOperator, coefficient_principal_ofDifferentialSymbol _ _ _ _ _ _ hξ,
-    differentialSymbol_multiIndexWord, hσ, Complex.ofReal_sum, mul_sum, sum_smul]
+  rw [← hη, coefficient_principal_ofDifferentialOperator_eq_differentialSymbol D hξ,
+    differentialSymbol_coordinateCoeffMap, hσ, Complex.ofReal_sum, mul_sum, sum_smul]
   refine sum_congr ?_ fun α hα ↦ ?_
   · ext α
-    simp only [mem_filter, mem_biUnion, mem_range, mem_piAntidiag, mem_univ, ne_eq,
-      implies_true, and_true]
-    exact ⟨fun h ↦ h.2, fun h ↦ ⟨⟨m, Nat.lt_succ_self m, h⟩, h⟩⟩
+    simp only [mem_filter, mem_coordinateIndices, mem_piAntidiag, mem_univ, ne_eq, implies_true,
+      and_true]
+    exact ⟨fun h ↦ h.2, fun h ↦ ⟨h.le, h⟩⟩
   · have hαm : ∑ i, α i = m := (mem_piAntidiag.1 hα).1
     congr 1
     simp only [mul_pow, prod_mul_distrib, prod_pow_eq_pow_sum, hαm, Complex.ofReal_mul,
@@ -718,7 +1002,7 @@ theorem isElliptic_ofDifferentialOperator_iff [Nontrivial V] :
   · intro h
     rw [ContinuousLinearMap.isInvertible_smul_iff (mul_ne_zero (pow_ne_zero _ Complex.I_ne_zero)
       (Complex.ofReal_ne_zero.2 h))]
-    simpa using ContinuousLinearMap.isInvertible_equiv (f := ContinuousLinearEquiv.refl ℂ V)
+    simp
 
 /-! ### Matrices of differential operators -/
 
@@ -823,6 +1107,73 @@ theorem map_quantizeSchwartzValue_ofDifferentialOperatorMatrix (ℓ : ℂ →L[�
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [map_quantizeSchwartzValue_ofDifferentialOperator]
   simp only [SchwartzMap.postcompCLM_apply, ContinuousLinearMap.proj_apply]
+
+/-- The coefficient maps of the coordinate expression `∑_{|α| ≤ m} c_α ∂^α` of a `κ × ι` matrix
+`D` of differential operators on `ℝⁿ`: `c_α(x)` is the matrix whose `(i, j)` entry is the
+coordinate coefficient of `D i j` (`TauCeti.ClassicalSymbol.coordinateCoeffMap`). -/
+def coordinateCoeffMatrix (α : Fin n → ℕ) (x : CoordinateSpace n) : (ι → ℂ) →L[ℂ] (κ → ℂ) :=
+  ∑ i, ∑ j, matrixEntryMap i j (coordinateCoeffMap ℂ (D i j) α x)
+
+/-- The `i`-th component of `c_α(x) u` is `∑ⱼ c_α^{ij}(x) uⱼ`. -/
+@[simp]
+theorem coordinateCoeffMatrix_apply (α : Fin n → ℕ) (x : CoordinateSpace n) (u : ι → ℂ) (i : κ) :
+    coordinateCoeffMatrix D α x u i = ∑ j, coordinateCoeffMap ℂ (D i j) α x (u j) := by
+  simp [coordinateCoeffMatrix, matrixEntryMap_apply, Pi.single_apply]
+
+/-- The coefficient maps of the coordinate expression of a matrix of differential operators are
+smooth. -/
+theorem contDiff_coordinateCoeffMatrix (α : Fin n → ℕ) :
+    ContDiff ℝ ∞ (coordinateCoeffMatrix D α) :=
+  ContDiff.sum fun i _ ↦ ContDiff.sum fun j _ ↦
+    (matrixEntryMap i j).contDiff.comp (contDiff_coordinateCoeffMap ℂ (D i j) α)
+
+/-- The differential symbol of the coordinate expression `∑_{α ∈ t} c_α ∂^α` of a matrix `D` acts
+entrywise by the differential symbols of the coordinate expressions of the entries. -/
+theorem differentialSymbol_coordinateCoeffMatrix_apply (t : Finset (Fin n → ℕ))
+    (p : CoordinateSpace n × CoordinateSpace n) (u : ι → ℂ) (i : κ) :
+    differentialSymbol t coordinateWord (coordinateCoeffMatrix D) p u i =
+      ∑ j, differentialSymbol t coordinateWord (coordinateCoeffMap ℂ (D i j)) p (u j) := by
+  simp only [differentialSymbol_def, FunLike.coe_sum, Finset.sum_apply,
+    FunLike.coe_smul, Pi.smul_apply, coordinateCoeffMatrix_apply, Finset.smul_sum]
+  exact Finset.sum_comm
+
+/-- **The coordinate expression of a matrix of differential operators.** The full symbol of
+`ofDifferentialOperatorMatrix D` is the differential symbol of `∑_{|α| ≤ m} c_α ∂^α`, with the
+matrices `c_α = coordinateCoeffMatrix D α` of coordinate coefficients of the entries. So the
+results on differential symbols, such as the parametrices of operators of Laplace type, apply to
+it. -/
+theorem coefficient_toSymbol_ofDifferentialOperatorMatrix_eq_differentialSymbol :
+    (ofDifferentialOperatorMatrix D).toSymbol.coefficient =
+      differentialSymbol (coordinateIndices n m) coordinateWord (coordinateCoeffMatrix D) := by
+  funext p
+  refine ContinuousLinearMap.ext fun u ↦ funext fun i ↦ ?_
+  rw [coefficient_toSymbol_ofDifferentialOperatorMatrix,
+    differentialSymbol_coordinateCoeffMatrix_apply]
+  simp_rw [coefficient_toSymbol_ofDifferentialOperator_eq_differentialSymbol]
+
+/-- On Schwartz input `u`, the quantization of `ofDifferentialOperatorMatrix D` is the coordinate
+expression `∑_{|α| ≤ m} c_α ∂^α u` of `D`. -/
+theorem quantizeSchwartzValue_ofDifferentialOperatorMatrix_eq_sum
+    (u : 𝓢(CoordinateSpace n, ι → ℂ)) (x : CoordinateSpace n) :
+    quantizeSchwartzValue (ofDifferentialOperatorMatrix D).toSymbol.coefficient u x =
+      ∑ α ∈ coordinateIndices n m, coordinateCoeffMatrix D α x (∂^{coordinateWord α} u x) := by
+  rw [coefficient_toSymbol_ofDifferentialOperatorMatrix_eq_differentialSymbol,
+    quantizeSchwartzValue_differentialSymbol]
+
+/-- Away from `ξ = 0`, the principal symbol of `ofDifferentialOperatorMatrix D` is the differential
+symbol of the summands of order exactly `m` of the coordinate expression of `D`. -/
+theorem coefficient_principal_ofDifferentialOperatorMatrix_eq_differentialSymbol
+    {x ξ : CoordinateSpace n} (hξ : ξ ≠ 0) :
+    (ofDifferentialOperatorMatrix D).principal.coefficient (x, ξ) =
+      differentialSymbol {α ∈ coordinateIndices n m | ∑ i, α i = m} coordinateWord
+        (coordinateCoeffMatrix D) (x, ξ) := by
+  refine ContinuousLinearMap.ext fun u ↦ funext fun i ↦ ?_
+  rw [coefficient_principal_ofDifferentialOperatorMatrix D hξ,
+    differentialSymbol_coordinateCoeffMatrix_apply]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [← coefficient_principal_ofDifferentialOperator_eq_differentialSymbol _ hξ,
+    coefficient_principal_ofDifferentialOperator _ hξ]
+  simp
 
 end Matrix
 

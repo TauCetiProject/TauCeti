@@ -102,7 +102,7 @@ example :
 
 /-- For radicand `3 = 0` over `ZMod 3`, the dual-number equivalence sends the generator to `ε`. -/
 example :
-    algEquivDualNumber (ω : QuadraticAlgebra (ZMod 3) 0 0) = ε :=
+    algEquivDualNumber (ZMod 3) (ω : QuadraticAlgebra (ZMod 3) 0 0) = ε :=
   algEquivDualNumber_omega
 
 /-- The generator of the zero-radicand algebra is nonzero and has square zero. -/

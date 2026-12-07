@@ -8,6 +8,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Affine.Pseudofunctor
 import Mathlib.CategoryTheory.Sites.Equivalence
+import TauCeti.AlgebraicGeometry.Sites.Etale.Affine.FiniteHypercovers
+import TauCeti.CategoryTheory.Sites.Hypercover.Zero
 import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
 
 /-!
@@ -15,7 +17,8 @@ import TauCeti.AlgebraicGeometry.Sites.Etale.Pullback
 
 The full subcategory of étale objects with affine source carries the induced
 small étale topology. The equivalence with the concrete affine étale site
-preserves sheaves, and affine base change is continuous.
+preserves sheaves. Affine base change is continuous, and each covering sieve contains a finite
+covering family.
 
 See the affine étale sites in [Stacks Project, Lemma 59.51.2]
 (https://stacks.math.columbia.edu/tag/0EYL).
@@ -104,5 +107,39 @@ instance Hom.isContinuous_affineEtaleSourceBaseChange {X Y : Scheme.{u}} (f : X 
     exact (isSheaf_iff_isSheaf_of_type _ _).mp <|
       (Presheaf.isSheaf_of_iso_iff
         (Functor.isoWhiskerLeft f.affineEtaleSourceBaseChange.op φ)).mpr h'
+
+/-- A covering sieve on an affine-source étale object contains a finite covering family. -/
+theorem exists_finite_preZeroHypercover_le_of_mem_affineEtaleSourceTopology (X : Scheme.{u})
+    {U : X.AffineEtaleSource} (R : Sieve U) (hR : R ∈ X.affineEtaleSourceTopology U) :
+    ∃ (E : PreZeroHypercover.{u} U), Finite E.I₀ ∧
+      E.sieve₀ ∈ X.affineEtaleSourceTopology U ∧ E.sieve₀ ≤ R := by
+  let L := X.affineEtaleSourceSpec
+  let e := L.asEquivalence
+  let V := e.inverse.obj U
+  let p : L.obj V ≅ U := e.counitIso.app U
+  let R' := (R.pullback p.hom).functorPullback L
+  -- The inverse of the reversed equivalence is the original affine-source functor.
+  have : e.symm.inverse.IsDenseSubsite (AffineEtale.topology X) X.affineEtaleSourceTopology :=
+    inferInstanceAs (X.affineEtaleSourceSpec.IsDenseSubsite _ _)
+  -- The functor of the reversed equivalence is the inverse used to transport the sieve.
+  have : e.inverse.IsDenseSubsite X.affineEtaleSourceTopology (AffineEtale.topology X) :=
+    inferInstanceAs (e.symm.functor.IsDenseSubsite _ _)
+  have hR' : R' ∈ AffineEtale.topology X V := by
+    have h := (Functor.IsDenseSubsite.coverPreserving X.affineEtaleSourceTopology
+      (AffineEtale.topology X) e.inverse).cover_preserve hR
+    rwa [Sieve.functorPushforward_inverse R e] at h
+  obtain ⟨H, hH, hle⟩ := GrothendieckTopology.OneHypercoverFamily.IsGenerating.le
+    (H := AffineEtale.finiteOneHypercoverFamily X) R' hR'
+  let H₀ := H.toPreOneHypercover.toPreZeroHypercover
+  let E : PreZeroHypercover.{u} U := (H₀.map L).pushforward p.hom
+  have hE : E.sieve₀ = (H₀.sieve₀.functorPushforward L).pullback p.inv := by
+    rw [PreZeroHypercover.sieve₀_pushforward_hom, PreZeroHypercover.sieve₀_map]
+  refine ⟨E, ((AffineEtale.finiteOneHypercoverFamily_iff H).mp hH).1, ?_, ?_⟩ <;> rw [hE]
+  · exact X.affineEtaleSourceTopology.pullback_stable p.inv
+      ((L.functorPushforward_mem_iff (AffineEtale.topology X)
+        X.affineEtaleSourceTopology).mpr H.mem₀)
+  · calc _ ≤ (R.pullback p.hom).pullback p.inv := Sieve.pullback_monotone p.inv
+          ((Sieve.functorPushforward_le_iff_le_functorPullback L _ _).mpr hle)
+      _ = R := by rw [← Sieve.pullback_comp, Iso.inv_hom_id, Sieve.pullback_id]
 
 end AlgebraicGeometry.Scheme

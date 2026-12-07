@@ -140,18 +140,10 @@ theorem heckeSum_mk_heckeTestMap_single_one_of_normal [U.Normal] (g : G)
     HeckeCoset.heckeSum (HeckeCoset.mk U U (⟨g, Submonoid.mem_top g⟩ : (⊤ : Submonoid G)))
         ((leftRegular A G).comp (⊤ : Submonoid G).subtype) (Submonoid.mem_top _) le_top
         (heckeTestMap ρ v) (MonoidAlgebra.single 1 1) = ρ g⁻¹ v := by
-  set D := HeckeCoset.mk U U (⟨g, Submonoid.mem_top g⟩ : (⊤ : Submonoid G))
-  rw [heckeSum_heckeTestMap_single_one, coe_rightAction_indicator_orbit]
-  -- The chosen representative of `D` is `a g b` with `a, b ∈ U`, and
-  -- `(a g b)⁻¹ = g⁻¹ (g b⁻¹ g⁻¹) a⁻¹` with `g b⁻¹ g⁻¹, a⁻¹ ∈ U` fixing `v`.
-  have hmem : ((Quotient.out D : (⊤ : Submonoid G)) : G) ∈ doubleCoset g U U := by
-    rw [← HeckeCoset.rep_def]
-    exact HeckeCoset.rep_mk_mem_doubleCoset (H₁ := U) (H₂ := U) ⟨g, Submonoid.mem_top g⟩
-  obtain ⟨a, ha, b, hb, hab⟩ := mem_doubleCoset.1 hmem
-  have hv (u : G) (hu : u ∈ U) : ρ u v = v := v.property ⟨u, hu⟩
-  rw [hab, show (a * g * b)⁻¹ = g⁻¹ * ((g * b⁻¹ * g⁻¹) * a⁻¹) by group, map_mul, map_mul,
-    mul_apply_eq_comp, mul_apply_eq_comp, hv _ (inv_mem ha),
-    hv _ (‹U.Normal›.conj_mem _ (inv_mem hb) g)]
+  rw [HeckeCoset.heckeSum_mk_eq_comp_of_mem_normalizer _ _ _ (Submonoid.mem_top _)
+    (by rw [Subgroup.normalizer_eq_top]; exact Subgroup.mem_top _) _
+    fun γ hγ ↦ heckeTestMap_comp_leftRegular_of_mem ρ v.property hγ]
+  simp
 
 end HeckeAlgebraLevel
 

@@ -10,8 +10,10 @@ public import TauCeti.Analysis.Distribution.TemperedDistribution.Cutoff
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
 public import TauCeti.Analysis.Sobolev.BesselPotential.Local
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.FunctionalSpaces.BesovSpace.ChangeOfBump
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Conjugation
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.FourierMultiplier
+import TauCeti.Analysis.Distribution.OfFun
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.Schwartz
@@ -43,7 +45,8 @@ is unchanged by restricting `T` to a smaller open set containing `x`
 (`Distribution.isLocallyMemBesovAt_restrictCLM_iff`), every distribution is `B^s_{p,q}` near the
 points outside its support (`Distribution.isLocallyMemBesovAt_of_notMem_dsupport`), and even near
 every point outside its singular support, where its cut-offs are Schwartz functions
-(`Distribution.isLocallyMemBesovAt_of_notMem_singularSupport`). Since `B^s_{p,1} ⊆ H^{s,p}`,
+(`Distribution.exists_eventually_eq_one_and_cutoffTempered_eq_of_notMem_singularSupport`,
+`Distribution.isLocallyMemBesovAt_of_notMem_singularSupport`). Since `B^s_{p,1} ⊆ H^{s,p}`,
 it is also `H^{s,p}` near those points
 (`Distribution.isLocallyMemSobolevAt_of_notMem_singularSupport`). A tempered distribution in
 `B^s_{p,q}` is `B^s_{p,q}` near every point
@@ -56,7 +59,9 @@ coefficients of order at most `k` maps distributions `B^s_{p,q}` near `x` to dis
 for cut-off distributions. Since the Littlewood–Paley
 blocks commute with complex conjugation, so does local Besov regularity
 (`Distribution.isLocallyMemBesovAt_conj_iff`), and the real part of a distribution `B^s_{p,q}` near
-`x` is `B^s_{p,q}` near `x` (`Distribution.IsLocallyMemBesovAt.re`).
+`x` is `B^s_{p,q}` near `x` (`Distribution.IsLocallyMemBesovAt.re`). For a regular distribution
+the notion does not depend on the add Haar measure defining it
+(`Distribution.isLocallyMemBesovAt_ofFun_iff_volume`).
 
 Every distribution has finite order on this scale: for `1 < p ≤ ∞` and `q ≠ 0`, every cut-off
 distribution `ψ T` lies in some `B^s_{p,q}` (`Distribution.exists_memBesov_cutoffTempered`). This is
@@ -151,6 +156,15 @@ theorem isLocallyMemBesovAt_smul_iff {c : ℂ} (hc : c ≠ 0) :
 theorem isLocallyMemBesovAt_neg_iff :
     (-T).IsLocallyMemBesovAt φ s p q x ↔ T.IsLocallyMemBesovAt φ s p q x := by
   rw [← neg_one_smul ℂ T, isLocallyMemBesovAt_smul_iff (neg_ne_zero.2 one_ne_zero)]
+
+/-- Local `B^s_{p,q}` regularity of a regular distribution does not depend on the add Haar measure
+defining it. -/
+theorem isLocallyMemBesovAt_ofFun_iff_volume (μ : Measure E) [μ.IsAddHaarMeasure] {f : E → ℂ} :
+    (ofFun Ω f μ ⊤).IsLocallyMemBesovAt φ s p q x ↔
+      (ofFun Ω f volume ⊤).IsLocallyMemBesovAt φ s p q x := by
+  rw [ofFun_addHaar_eq_smul f μ volume, ← Complex.coe_smul]
+  exact isLocallyMemBesovAt_smul_iff <| Complex.ofReal_ne_zero.2 <| NNReal.coe_ne_zero.2
+    (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure μ volume).ne'
 
 /-- The sum of two distributions `B^s_{p,q}` near `x` is `B^s_{p,q}` near `x`. -/
 theorem IsLocallyMemBesovAt.add {S : 𝓓'(Ω, ℂ)} (hS : S.IsLocallyMemBesovAt φ s p q x)
@@ -274,18 +288,17 @@ exactly when `T` is. -/
 theorem isLocallyMemBesovAt_smulLeftCLM_iff [Fact (1 ≤ q)] {g : E → ℝ} (hg : ContDiff ℝ ∞ g)
     (hx : g x ≠ 0) :
     (Distribution.smulLeftCLM hg T).IsLocallyMemBesovAt φ s p q x ↔
-      T.IsLocallyMemBesovAt φ s p q x := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h.smulLeftCLM hg⟩
-  -- A cutoff `χ` for `g T` gives the cutoff `g χ` for `T`, which does not vanish at `x`.
-  obtain ⟨χ, hχx, hχ⟩ := isLocallyMemBesovAt_iff_exists_ne_zero_memBesov_cutoffTempered.1 h
-  refine isLocallyMemBesovAt_iff_exists_ne_zero_memBesov_cutoffTempered.2
-    ⟨TestFunction.smulLeftCLM hg χ, by simp [hx, hχx], ?_⟩
-  rwa [← cutoffTempered_smulLeftCLM]
+      T.IsLocallyMemBesovAt φ s p q x :=
+  exists_mem_nhds_forall_cutoffTempered_smulLeftCLM_iff (P := (·.MemBesov φ s p q))
+    (fun _ ψ hu ↦ hu.smulLeftCLM_testFunction ψ) hg hx
 
-/-- **Smooth points.** A distribution is `B^s_{p,q}` near every point of `Ω` outside its singular
-support: near such a point it is a smooth function, whose cut-offs are Schwartz functions. -/
-theorem isLocallyMemBesovAt_of_notMem_singularSupport [Fact (1 ≤ q)] (hx : x ∈ Ω)
-    (hxT : x ∉ T.singularSupport) : T.IsLocallyMemBesovAt φ s p q x := by
+/-- **Cut-offs at smooth points.** Near a point `x ∈ Ω` outside its singular support, a
+distribution is a smooth function `f`, so some test function `χ` equal to one near `x` cuts it off
+to the Schwartz function `f χ`: `χ T` is a Schwartz function. -/
+theorem exists_eventually_eq_one_and_cutoffTempered_eq_of_notMem_singularSupport (hx : x ∈ Ω)
+    (hxT : x ∉ T.singularSupport) :
+    ∃ χ : 𝓓(Ω, ℂ), (∀ᶠ y in 𝓝 x, χ y = 1) ∧
+      ∃ g : 𝓢(E, ℂ), (g : 𝓢'(E, ℂ)) = T.cutoffTempered χ := by
   obtain ⟨U, hU, hxU, f, hf, hT⟩ := (notMem_singularSupport_iff hx).1 hxT
   obtain ⟨χ, V, hV, hxV, hV1, hχU⟩ :=
     TestFunction.exists_eqOn_one_tsupport_subset (n := ⊤) (𝕜 := ℂ) (hU.mem_nhds hxU) hx
@@ -294,23 +307,28 @@ theorem isLocallyMemBesovAt_of_notMem_singularSupport [Fact (1 ≤ q)] (hx : x �
     (ContinuousLinearMap.mul ℝ ℂ).contDiff_of_tsupport_subset_right hf χ.contDiff.contDiffOn hU
       hχU
   have hgc : HasCompactSupport fun y ↦ f y * χ y := χ.hasCompactSupport.mul_left
-  have heq : ((hgc.toSchwartzMap hg : 𝓢(E, ℂ)) : 𝓢'(E, ℂ)) = T.cutoffTempered χ := by
-    refine eq_cutoffTempered_of_forall T χ fun ψ χ' _ hχ' ↦ ?_
-    have hχ's : tsupport χ' ⊆ U := by
-      have : (χ' : E → ℂ) = fun y ↦ χ y * ψ y := funext hχ'
-      rw [this]
-      exact tsupport_mul_subset_left.trans hχU
-    rw [complexPairing_eq_integral (hf.continuousOn.locallyIntegrableOn hU.measurableSet) hT hχ's]
-    simp only [SchwartzMap.toTemperedDistributionCLM_apply_apply]
-    congr 1
-    ext y
-    simp only [SchwartzMap.postcompCLM_apply, Complex.ofRealCLM_apply,
-      HasCompactSupport.toSchwartzMap_toFun, smul_eq_mul, hχ']
-    ring
-  refine isLocallyMemBesovAt_iff_exists_memBesov_cutoffTempered.2
-    ⟨χ, Filter.eventually_of_mem (hV.mem_nhds hxV) hV1, ?_⟩
-  rw [← heq]
-  exact SchwartzMap.memBesov _ φ s p (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ q)).ne'
+  refine ⟨χ, Filter.eventually_of_mem (hV.mem_nhds hxV) hV1, hgc.toSchwartzMap hg,
+    eq_cutoffTempered_of_forall T χ fun ψ χ' _ hχ' ↦ ?_⟩
+  have hχ's : tsupport χ' ⊆ U := by
+    have : (χ' : E → ℂ) = fun y ↦ χ y * ψ y := funext hχ'
+    rw [this]
+    exact tsupport_mul_subset_left.trans hχU
+  rw [complexPairing_eq_integral (hf.continuousOn.locallyIntegrableOn hU.measurableSet) hT hχ's]
+  simp only [SchwartzMap.toTemperedDistributionCLM_apply_apply]
+  congr 1
+  ext y
+  simp only [SchwartzMap.postcompCLM_apply, Complex.ofRealCLM_apply,
+    HasCompactSupport.toSchwartzMap_toFun, smul_eq_mul, hχ']
+  ring
+
+/-- **Smooth points.** A distribution is `B^s_{p,q}` near every point of `Ω` outside its singular
+support: near such a point it is a smooth function, whose cut-offs are Schwartz functions. -/
+theorem isLocallyMemBesovAt_of_notMem_singularSupport [Fact (1 ≤ q)] (hx : x ∈ Ω)
+    (hxT : x ∉ T.singularSupport) : T.IsLocallyMemBesovAt φ s p q x :=
+  let ⟨χ, hχ, _, hg⟩ :=
+    exists_eventually_eq_one_and_cutoffTempered_eq_of_notMem_singularSupport hx hxT
+  isLocallyMemBesovAt_iff_exists_memBesov_cutoffTempered.2 ⟨χ, hχ, hg ▸
+    SchwartzMap.memBesov _ φ s p (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ q)).ne'⟩
 
 /-- **Smooth points on the `H^{s,p}` scale.** A distribution is `H^{s,p}` near every point of `Ω`
 outside its singular support. -/

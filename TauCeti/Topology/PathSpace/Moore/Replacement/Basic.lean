@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence
 public import TauCeti.Topology.PathSpace.Moore.Lifting
 public import TauCeti.Topology.PathSpace.Moore.Truncate
 
@@ -38,6 +39,8 @@ act strictly on `F` by `f · ω = Φ (f, ω)(end)`, and transport is strictly eq
 * `TauCeti.MooreReplacement.endpointLiftingFunction p`: the transitive lifting function of `p'`.
 * `TauCeti.MooreReplacement.Fiber p b`: the fibre `F'` of `p'` over `b`, with its right action of
   `MooreLoopSpace B b`.
+* `TauCeti.MooreReplacement.Fiber.actLoop ω`: the action of a Moore loop `ω` on `F'`, as a
+  continuous self-map.
 * `TauCeti.MooreReplacement.Fiber.homeomorphEndpointFiber p b`: `F'` is the fibre of `p'` over
   `b`.
 * `TauCeti.MooreReplacement.Fiber.map h hh`: the equivariant map of fibres induced by a map `h`
@@ -50,6 +53,8 @@ act strictly on `F` by `f · ω = Φ (f, ω)(end)`, and transport is strictly eq
 
 * `TauCeti.MooreReplacement.isHurewiczFibration_endpoint`: `p'` is a Hurewicz fibration.
 * `TauCeti.MooreReplacement.homotopyEquiv`: `E ≃ₕ E'`, by the inclusion over `B`.
+* `TauCeti.MooreReplacement.isWeakHomotopyEquivalence_proj`: the projection `E' → E` is a weak
+  homotopy equivalence.
 * `TauCeti.MooreReplacement.Fiber.isEmbedding_val`, `TauCeti.MooreReplacement.Fiber.range_val`:
   `F'` is embedded in `E'` as the preimage of `b` under `p'`.
 * `TauCeti.MooreLiftingFunction.transportHomotopyEquiv`: transport is a homotopy equivalence.
@@ -266,6 +271,10 @@ theorem coe_homotopyEquiv (p : C(E, B)) : ⇑(homotopyEquiv p) = incl p :=
 theorem coe_homotopyEquiv_symm (p : C(E, B)) : ⇑(homotopyEquiv p).symm = proj p :=
   (rfl)
 
+/-- The projection `E' → E` of the Moore-path replacement is a weak homotopy equivalence. -/
+theorem isWeakHomotopyEquivalence_proj (p : C(E, B)) : (proj p).IsWeakHomotopyEquivalence :=
+  (homotopyEquiv p).symm.isWeakHomotopyEquivalence
+
 /-! ### The fibre and the action of the Moore loops -/
 
 /-- The fibre `F'` of the endpoint map over `b`: the pairs `(e, γ)` with `γ` ending at `b`. -/
@@ -379,6 +388,15 @@ theorem continuous_act :
   (continuous_mk (continuous_point.comp (continuous_val.comp continuous_fst))
     ((continuous_path.comp (continuous_val.comp continuous_fst)).moorePath_trans
       (MooreLoopSpace.continuous_toMoorePath.comp continuous_snd) _) _).subtype_mk _
+
+/-- The right action of a fixed Moore loop `ω` at `b` on the fibre `F'`, `x ↦ x · ω`, as a
+continuous self-map. -/
+def actLoop (ω : MooreLoopSpace B b) : C(Fiber p b, Fiber p b) :=
+  ⟨fun x ↦ x.act ω, continuous_act.comp (continuous_id.prodMk continuous_const)⟩
+
+@[simp]
+theorem actLoop_apply (ω : MooreLoopSpace B b) (x : Fiber p b) : actLoop ω x = x.act ω :=
+  (rfl)
 
 /-- The **strict right action** of the Moore loops at `b` on the fibre `F'`, as a left action of
 the opposite monoid. -/
@@ -515,6 +533,17 @@ def fiberIncl (p : C(E, B)) (b : B) : C({e // p e = b}, Fiber p b) :=
 @[simp]
 theorem val_fiberIncl {p : C(E, B)} (b : B) (f : {e // p e = b}) :
     (fiberIncl p b f).val = incl p f :=
+  (rfl)
+
+/-- The inclusion `f ↦ (f, const)` of the fibre of `p`, read as the preimage `p ⁻¹' {b}`, into the
+fibre `F'`. This is `fiberIncl` on the same points, for maps such as transport whose domain is the
+preimage rather than the subtype `{e // p e = b}`. -/
+def preimageFiberIncl (p : C(E, B)) (b : B) : C(p ⁻¹' {b}, Fiber p b) :=
+  (fiberIncl p b).comp ⟨fun f ↦ ⟨f, f.property⟩, continuous_subtypeVal.subtype_mk _⟩
+
+@[simp]
+theorem val_preimageFiberIncl {p : C(E, B)} (b : B) (f : p ⁻¹' {b}) :
+    (preimageFiberIncl p b f).val = incl p f :=
   (rfl)
 
 @[simp]

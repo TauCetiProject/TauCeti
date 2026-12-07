@@ -160,7 +160,7 @@ theorem exists_eLpNorm_gradient_le_of_norm_sub_le_of_ae_gradient_eq_zero {p : �
   refine h (a := b) hν hH
     (ham.restrict.piecewise (hs.inter H.isOpen.measurableSet).nullMeasurableSet
       aestronglyMeasurable_const) (fun x _ => ?_) (fun c r _ _ => ⟨A, ?_, ?_⟩) u G hu0
-    (fun φ => ?_) hgp hGp
+    (energyFormH1_ofTestFunctionₗ_eq_setIntegral_inner_of_forall_w1p0 hub) hgp hGp
   · -- `b x` is within `1` of `A`, whose form has norm at most `Λ`.
     exact hA.opNorm_matrixBilinearForm_le_add (mem_univ 0) ((hbA x).trans (min_le_right _ _))
   · exact (hA.mono_set (subset_univ _)).mono_constants hA.pos le_rfl (by linarith)
@@ -169,11 +169,6 @@ theorem exists_eLpNorm_gradient_le_of_norm_sub_le_of_ae_gradient_eq_zero {p : �
       ((norm_setAverage_le_of_norm_le_const hm fun x _ => ?_).trans (min_le_left _ _))
     rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
     exact hbA x
-  · -- Test functions lie in `H¹₀(H)`, and their gradients are the classical ones.
-    rw [hub ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩]
-    refine integral_congr_ae ?_
-    filter_upwards [gradientTestFunctionLp_apply_ae (mu := volume) (Omega := H) 2 φ] with x hx
-    rw [W1p.gradient_ofTestFunctionₗ, hx]
 
 /-! ### Near a flat boundary portion -/
 
@@ -426,7 +421,9 @@ private theorem aestronglyMeasurable_pullbackPrincipal_shear {e w : E} (hew : �
 /-- **The conormal shear of a symmetric elliptic matrix.** Let `A` be symmetric and uniformly
 elliptic with constants `λ, Λ`, let `ν ≠ 0` and let `s` be the conormal shear vector of `A` and
 `ν`. Then `⟪ν, -s⟫ = 0`, the shear `T x = x - ⟪ν, x⟫ s` and its inverse `Φ` have norm at most
-`1 + |Λ / λ|`, and the matrix `A` transformed by `Φ` is invariant under the reflection in `ν⊥`. -/
+`1 + |Λ / λ|`, and the matrix `A` transformed by `Φ` is invariant under the reflection in `ν⊥`.
+This collects the facts of `TauCeti.Analysis.PDE.Ellipticity.ConormalShear` in the form used
+below. -/
 private theorem conormalShearVector_spec {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     {lam Lam : ℝ} {ν : E} (hν : ν ≠ 0) (hA : UniformlyEllipticOn univ (fun _ : E => A) lam Lam)
     (hAs : A.IsSymm) :
@@ -439,19 +436,17 @@ private theorem conormalShearVector_spec {A : Matrix (Fin (n + 1)) (Fin (n + 1))
         matrixBilinearForm
           (pullbackPrincipal (transvectionL ν (-(-conormalShearVector A ν))) (fun _ => A) 0)
           η ξ := by
-  have hq : matrixBilinearForm A ν ν ≠ 0 := by
-    have h := hA.lower_bound (mem_univ 0) ν
-    rw [Matrix.toQuadraticForm'_apply, ← matrixBilinearForm_apply] at h
-    exact (lt_of_lt_of_le (by have := hA.pos; have := norm_pos_iff.2 hν; positivity) h).ne'
-  have hκs : 1 + ‖ν‖ * ‖-conormalShearVector A ν‖ ≤ 1 + |Lam / lam| := by
-    rw [norm_neg]
-    linarith [le_abs_self (Lam / lam), norm_mul_norm_conormalShearVector_le hA.pos hν
-      (hA.lower_bound (mem_univ 0)) (hA.upper_bound (mem_univ 0))]
-  exact ⟨inner_neg_right_eq_zero (inner_conormalShearVector_right_eq_zero hν hq),
-    (norm_transvectionL_le ν _).trans hκs, (norm_transvectionL_le ν _).trans (by rwa [norm_neg]),
+  have hq := (matrixBilinearForm_self_pos hA.pos hν (hA.lower_bound (mem_univ 0))).ne'
+  have hκ : 1 + Lam / lam ≤ 1 + |Lam / lam| := by linarith [le_abs_self (Lam / lam)]
+  refine ⟨inner_neg_right_eq_zero (inner_conormalShearVector_right_eq_zero hν hq),
+    (norm_transvectionL_neg_conormalShearVector_right_le hA.pos hν (hA.lower_bound (mem_univ 0))
+      (hA.upper_bound (mem_univ 0))).trans hκ, ?_,
     matrixBilinearForm_pullbackPrincipal_reflection_of_fderiv_eq hν hq
       (fun η ξ => by rw [← matrixBilinearForm_transpose_apply, hAs.eq])
       (by rw [ContinuousLinearMap.fderiv, neg_neg])⟩
+  rw [neg_neg]
+  exact (norm_transvectionL_conormalShearVector_right_le hA.pos hν (hA.lower_bound (mem_univ 0))
+    (hA.upper_bound (mem_univ 0))).trans hκ
 
 /-- The open half-ball `B(y₀, R) ∩ H`, as an infimum of open sets, is the intersection of the ball
 with `H`. -/
@@ -864,11 +859,11 @@ private theorem exists_w1p_ball_forall_energyFormH1_eq {Ω H : Opens E} {y₀ : 
     rw [h1, indicator_of_notMem fun hxΩ => hxH ((hmem x (hBR hxB)).1 hxΩ)]
   · have h := forall_energyFormH1_restrictL_eq_setIntegral_sub_setIntegral_neg_inner hBΩ
       (memLp_energyIntegrand_zero_zero_of_norm_le hLam (by rwa [hB, coe_ball_inf])
-        fun x hx => hbd x hx.1 hx.2) (f := 0) (fun φ => by rw [hu φ]; simp)
-      (by rwa [hB, coe_ball_inf] : MemLp G 2 _) MemLp.zero v
+        fun x hx => hbd x hx.1 hx.2) (G := G) (f := 0) (fun φ => by rw [hu φ]; simp) (c := 0)
+      (by simpa only [sub_zero] using (by rwa [hB, coe_ball_inf] : MemLp G 2 _)) MemLp.zero v
     rw [hwu, h]
-    simp only [Pi.zero_apply, zero_mul, integral_zero, zero_sub, inner_neg_left, integral_neg,
-      neg_neg]
+    simp only [Pi.zero_apply, zero_mul, integral_zero, zero_sub, sub_zero, inner_neg_left,
+      integral_neg, neg_neg]
     simp only [Opens.coe_inf]
   · filter_upwards [W1p.gradient_restrictL_ae inf_le_left w, W1p.gradient_restrictL_ae hBΩ u]
       with x h1 h2

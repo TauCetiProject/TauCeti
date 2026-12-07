@@ -53,10 +53,20 @@ ideals to their jump conditions (`Module.Grassmannian.iSup_rankLocus_flag_succ_e
   than `p` vectors vanishes.
 * `Submodule.minorsIdeal_eq_bot_of_le_span_range`: the `p × p` minors ideal of a submodule
   contained in the span of fewer than `p` vectors vanishes.
+* `Submodule.minorsIdeal_sup_smul_top_le`: adjoining `I • F` to `N` adds at most `I` to its
+  minors ideals.
 
 ## References
 
 * [Stacks Project, Tag 07Z6](https://stacks.math.columbia.edu/tag/07Z6)
+
+## Provenance
+
+`Submodule.minorsIdeal_sup_smul_top_le` follows `New.Selmer.fittingIdeal.sup_smul_top_le` in
+grh-lean (https://github.com/lsernau/grh-lean, at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`src/Lib/General/Algebra/FittingIdealsAndLengths.lean`, stated here for the minors ideals of any
+size of a submodule of an arbitrary module instead of the zeroth Fitting ideal of `R^ι ⧸ N`.
 -/
 
 public section
@@ -100,6 +110,24 @@ theorem minorsIdeal_span_range_eq_bot_of_lt {ι : Type*} [Finite ι] {p : ℕ}
           rw [bot_sup_eq, hp]
     _ ≤ (⊥ : Submodule R F).minorsIdeal (q + 1) := minorsIdeal_sup_span_range_add_le ⊥ v (q + 1)
     _ = ⊥ := minorsIdeal_bot q
+
+/-- **Adjoining a multiple of the unit submodule.** Adding `I • F` to a submodule `N` adds at most
+`I` to its minors ideals: each minor of `N ⊔ I • F` agrees modulo `I` with a minor of `N`. -/
+theorem minorsIdeal_sup_smul_top_le (N : Submodule R F) (I : Ideal R) (p : ℕ) :
+    (N ⊔ I • (⊤ : Submodule R F)).minorsIdeal p ≤ N.minorsIdeal p ⊔ I := by
+  refine minorsIdeal_le_iff.2 fun f v hv ↦ ?_
+  choose n hn m hm hnm using fun i ↦ mem_sup.1 (hv i)
+  have hfm (i j : Fin p) : f j (m i) ∈ I :=
+    smul_induction_on (p := fun x ↦ f j x ∈ I) (hm i)
+      (fun r hr x _ ↦ by simpa using I.mul_mem_right (f j x) hr)
+      fun x y hx hy ↦ by simpa using add_mem hx hy
+  -- Modulo `I` the two matrices agree entrywise.
+  have hdet : (Matrix.of fun i j ↦ f j (v i)).det - (Matrix.of fun i j ↦ f j (n i)).det ∈ I := by
+    rw [← Ideal.Quotient.eq, RingHom.map_det, RingHom.map_det]
+    congr 1
+    ext i j
+    simp [← hnm, Ideal.Quotient.eq_zero_iff_mem.2 (hfm i j)]
+  simpa using add_mem_sup (det_mem_minorsIdeal f hn) hdet
 
 /-- If a submodule `N` is contained in the span of fewer than `p` vectors, its `p × p` minors ideal
 vanishes. -/

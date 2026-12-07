@@ -65,8 +65,7 @@ nor `∂ ∘ ∂ = 0` is formalized here. The results about homology carry `∂ 
 * `TauCeti.HeegaardRegionSystem.knotMinusCoefficient`: the knot coefficient at `U = X`, `V = 0`.
 * `TauCeti.HeegaardRegionSystem.knotMinusDifferential`: the differential of `CFK⁻`.
 * `TauCeti.HeegaardRegionSystem.knotMinusAlexanderGrading`: the Alexander grading of `CFK⁻`, in
-  which `U ^ k x` has degree `A(x) - k`, an instance of
-  `TauCeti.HeegaardRegionSystem.monomialGrading`.
+  which `U ^ k x` has degree `A(x) - k`, an instance of `TauCeti.monomialGrading`.
 * `TauCeti.HeegaardRegionSystem.knotMinusHomology`: the homology `HFK⁻`.
 * `TauCeti.HeegaardRegionSystem.IsKnotGrading.knotMinusHomologyAlexanderGrading`: its Alexander
   grading.
@@ -78,6 +77,8 @@ nor `∂ ∘ ∂ = 0` is formalized here. The results about homology carry `∂ 
 * `TauCeti.HeegaardRegionSystem.mapRange_aeval_X_zero_knotDifferential` and
   `TauCeti.HeegaardRegionSystem.knotMinusDifferential_comp_self_eq_zero`: `CFK⁻` is the
   specialization `V = 0` of the full knot complex.
+* `TauCeti.HeegaardRegionSystem.aevalFullDifferential_withBasepoints_eq_knotMinusDifferential`:
+  `CFK⁻` is the full differential of the doubly pointed diagram at `U = X`, `V = 0`.
 * `TauCeti.HeegaardRegionSystem.mapRange_constantCoeff_knotMinusDifferential`: setting `U = 0`
   gives the hat knot Floer differential.
 * `TauCeti.HeegaardRegionSystem.sub_eq_of_coeff_knotMinusCoefficient_ne_zero` and
@@ -126,13 +127,13 @@ variable (H) (A : H.Generator → ℤ)
 chains `U ^ k x` with `A(x) - k = a`. -/
 noncomputable def knotMinusAlexanderPiece (a : ℤ) :
     Submodule (ZMod 2) (H.Generator →₀ (ZMod 2)[X]) :=
-  H.monomialGradedPiece (fun x k => A x - k) a
+  monomialGradedPiece (ZMod 2) (fun x k => A x - k) a
 
 /-- The Alexander grading of `CFK⁻` by an Alexander grading `A` of the generators, in which
 `U ^ k x` has degree `A(x) - k`. -/
 noncomputable def knotMinusAlexanderGrading :
     InternalGrading (ZMod 2) (H.Generator →₀ (ZMod 2)[X]) ℤ :=
-  H.monomialGrading fun x k => A x - k
+  monomialGrading (ZMod 2) fun x k => A x - k
 
 variable {H A}
 
@@ -144,7 +145,7 @@ theorem knotMinusAlexanderGrading_piece :
 /-- The Alexander pieces of `CFK⁻` are the monomial pieces for the degree `A(x) - k` of
 `U ^ k x`. -/
 theorem knotMinusAlexanderPiece_eq_monomialGradedPiece :
-    H.knotMinusAlexanderPiece A = H.monomialGradedPiece fun x k => A x - k :=
+    H.knotMinusAlexanderPiece A = monomialGradedPiece (ZMod 2) fun x k => A x - k :=
   (rfl)
 
 /-- A chain of `CFK⁻` has Alexander degree `a` exactly when each of its terms `U ^ k x` has
@@ -337,6 +338,17 @@ theorem knotMinusDifferential_single_apply (x y : H.Generator) (a : (ZMod 2)[X])
 theorem knotMinusDifferential_apply (c : H.Generator →₀ (ZMod 2)[X]) (y : H.Generator) :
     H.knotMinusDifferential χ w z c y = c.sum fun x a => a * H.knotMinusCoefficient χ w z x y :=
   Finsupp.linearCombination_equivFunOnFinite_symm_apply _ c y
+
+/-- **The minus knot differential is the full differential of the doubly pointed diagram at
+`U = X`, `V = 0`.** For the diagram pointed at `w` and `z` alone, specializing the variable of `w`
+to `X` and that of `z` to `0` in the full differential gives the minus knot differential. -/
+theorem aevalFullDifferential_withBasepoints_eq_knotMinusDifferential (w z : Basepoint) :
+    (H.withBasepoints ![H.basepoint w, H.basepoint z]).aevalFullDifferential χ
+        ![(X : (ZMod 2)[X]), 0] =
+      H.knotMinusDifferential χ w z :=
+  Finsupp.lhom_ext fun x a => Finsupp.ext fun y => by
+    rw [aevalFullDifferential_single_apply, knotMinusDifferential_single_apply,
+      fullCoefficient_withBasepoints_eq_knotCoefficient, knotMinusCoefficient_def]
 
 /-- The minus knot differential vanishes exactly when all of its coefficients vanish. -/
 theorem knotMinusDifferential_eq_zero_iff :

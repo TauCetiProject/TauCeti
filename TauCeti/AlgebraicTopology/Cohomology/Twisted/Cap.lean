@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Monoidal.Cap.Basic
+public import TauCeti.Algebra.Homology.Monoidal.Cap.ChainMap
 public import TauCeti.Algebra.Homology.Monoidal.Summand
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Relative
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Action
@@ -81,6 +81,21 @@ such as the pull-back of a bundle to its orientation double cover,
 `TopPair.twistedPushforwardCap_naturality_of_comp_eq` reads this Thom map of `E` on chains pushed
 forward from `f^*E` over the base of `f^*E`.
 
+At the chain level, a relative cocycle `φ` of degree `n` twisted by `p₀^*L` gives a chain map
+`x ↦ (-1)^(n p) p₀_*(ε_* x ⌢ φ)` from the relative chains of `(X, A)` twisted by `p₀^*K` to the
+chains of `Y` twisted by `N`, placed `n` degrees higher (`TopPair.twistedPushforwardCapChainMap`,
+an instance of `TauCeti.ChainComplex.capChainMap`). On homology it is
+`TopPair.twistedPushforwardCap` of the class of `φ`, up to sign
+(`TopPair.homologyMap_twistedPushforwardCapChainMap_comp_extendHomologyIso_hom`), so it is a
+quasi-isomorphism when that map is an isomorphism in every degree and the relative homology
+vanishes below `n` (`TopPair.quasiIso_twistedPushforwardCapChainMap`). It is natural in maps of
+pairs over `Y`, the chain-level projection formula `p₀_*(ε_* f_*x ⌢ φ) = (p₀ ∘ f)_*(ε_* x ⌢ f^*φ)`
+(`TopPair.twistedPushforwardCapChainMap_naturality`), and in the coefficient systems
+(`TopPair.twistedPushforwardCapChainMap_coefficient_naturality`). This is the form in which a
+twisted cap product is compared with other chain maps before passing to homology. The construction
+follows the untwisted `TopPair.pushforwardCapChainMap` and `TopPair.pushforwardCap_eq_cap` in
+`TauCeti/AlgebraicTopology/Cohomology/Cap/Pushforward.lean`.
+
 ## Main definitions and results
 
 * `TauCeti.LocalCoefficientSystem.ιTwistedChainComplex_capChain`: the cap product of a simplex and
@@ -100,6 +115,12 @@ forward from `f^*E` over the base of `f^*E`.
   `TopPair.twistedPushforwardCap_congr`, its form along a composite map
   `TopPair.twistedPushforwardCap_comp`, and its naturality along a map of pairs over a map of bases
   `TopPair.twistedPushforwardCap_naturality_of_comp_eq`.
+* `TopPair.twistedPushforwardCapChainMap`: `x ↦ p₀_*(ε_* x ⌢ φ)` for a relative twisted cocycle
+  `φ`, as a chain map to the shifted twisted chains of `Y`, with
+  `TopPair.homologyMap_twistedPushforwardCapChainMap_comp_extendHomologyIso_hom` identifying it on
+  homology, `TopPair.quasiIso_twistedPushforwardCapChainMap`, and its naturality in maps of pairs
+  `TopPair.twistedPushforwardCapChainMap_naturality` and in the coefficient systems
+  `TopPair.twistedPushforwardCapChainMap_coefficient_naturality`.
 
 ## References
 
@@ -424,11 +445,8 @@ private lemma twistedHomologyCoefficientMap_pullback_comp (m : ℕ) :
         P'.twistedHomologyCoefficientMap
           (pullbackTensorIso (Hom.fst φ).hom ((LocalCoefficientSystem.pullback p₀.hom).obj L)
             ((LocalCoefficientSystem.pullback p₀.hom).obj N)).hom m := by
-  simp only [← P'.twistedHomologyCoefficientMap_comp, Functor.map_comp, Category.assoc,
-    TopCat.hom_comp]
-  congr 1
-  -- Move `ε` past `(p₀ ∘ φ)^* ≅ φ^* p₀^*`, then compare the two tensor comparisons.
-  rw [← NatTrans.naturality_assoc, pullbackTensorIso_pullbackCompIso, Functor.comp_map]
+  simp only [← P'.twistedHomologyCoefficientMap_comp, Category.assoc, TopCat.hom_comp]
+  rw [← pullbackCompIso_hom_app_pullback_map_comp_pullbackTensorIso_hom, Iso.inv_hom_id_app_assoc]
 
 /-- The identification `R ⊗ p₀^*N ≅ p₀^*N` is compatible with pulling back along `φ`. -/
 private lemma twistedHomologyCoefficientMap_constantTensorIso_pullback (p : ℕ) :
@@ -582,6 +600,19 @@ lemma twistedPushforwardCap_naturality_of_comp_eq {p₁' : P'.fst ⟶ Y'} {g : Y
 variable {L} {L' K' N' : LocalCoefficientSystem.{max v w, v, max v w} R Y} {ε} {ε' : K' ⟶ L' ⊗ N'}
   {η : L ⟶ L'} {θK : K ⟶ K'} {θN : N ⟶ N'}
 
+/-- The change of coefficients along `ε` followed by `η ⊗ θN` is the change of coefficients along
+`θK` followed by `ε'`, after pulling back along `p₀`: both are `p₀^*(ε ≫ (η ⊗ θN)) = p₀^*(θK ≫ ε')`
+read through the natural `p₀^*(L ⊗ N) ≅ p₀^*L ⊗ p₀^*N` (`pullbackTensorIso_hom_naturality`). -/
+private lemma pullback_map_comp_pullbackTensorIso_hom_comp_tensorHom
+    (hε : ε ≫ (η ⊗ₘ θN) = θK ≫ ε') :
+    ((LocalCoefficientSystem.pullback p₀.hom).map ε ≫ (pullbackTensorIso p₀.hom L N).hom) ≫
+        ((LocalCoefficientSystem.pullback p₀.hom).map η ⊗ₘ
+          (LocalCoefficientSystem.pullback p₀.hom).map θN) =
+      (LocalCoefficientSystem.pullback p₀.hom).map θK ≫
+        (LocalCoefficientSystem.pullback p₀.hom).map ε' ≫ (pullbackTensorIso p₀.hom L' N').hom := by
+  rw [Category.assoc, ← pullbackTensorIso_hom_naturality, ← Functor.map_comp_assoc, hε,
+    Functor.map_comp_assoc]
+
 /-- **Naturality of the twisted push-forward cap product in the coefficient systems**: for
 morphisms `η : L ⟶ L'`, `θK : K ⟶ K'` and `θN : N ⟶ N'` compatible with `ε : K ⟶ L ⊗ N` and
 `ε' : K' ⟶ L' ⊗ N'`, that is `ε ≫ (η ⊗ θN) = θK ≫ ε'`, and a class `u ∈ Hⁿ(X, A; p₀^*L', R)`,
@@ -607,18 +638,333 @@ lemma twistedPushforwardCap_coefficient_naturality (hε : ε ≫ (η ⊗ₘ θN)
     reassoc_of% P.twistedCap_coefficient_naturality, ← P.twistedHomologyCoefficientMap_comp_assoc,
     ← P.twistedHomologyCoefficientMap_comp_assoc]
   congr 2
-  -- Both coefficient changes are `p₀^*(ε ≫ (η ⊗ θN)) = p₀^*(θK ≫ ε')` read through
-  -- `p₀^*(L ⊗ N) ≅ p₀^*L ⊗ p₀^*N`, whose components are identities.
-  have hpull := congrArg (LocalCoefficientSystem.pullback p₀.hom).map hε
-  simp only [Functor.map_comp] at hpull
-  ext x : 2
-  have hx := congrArg (fun α ↦ NatTrans.app α x) hpull
-  simp only [NatTrans.comp_app, pullbackTensorIso_hom_app, Monoidal.tensorHom_app,
-    LocalCoefficientSystem.pullback_map_app] at hx ⊢
-  -- The identities are those of the fibres of `p₀^*(L ⊗ N)` and `p₀^*(L' ⊗ N')`, which are the
-  -- fibres of `L ⊗ N` and `L' ⊗ N'` only after unfolding the pullback, so `simp` leaves them.
-  exact ((Category.comp_id _) =≫ _).trans (hx.trans (Category.comp_id _).symm)
+  exact pullback_map_comp_pullbackTensorIso_hom_comp_tensorHom p₀ hε
 
 end PushforwardCap
+
+section PushforwardCapChainMap
+
+open ComplexShape
+
+variable {Y : TopCat.{v}} (p₀ : P.fst ⟶ Y) (L : LocalCoefficientSystem.{max v w, v, max v w} R Y)
+  {K N : LocalCoefficientSystem.{max v w, v, max v w} R Y} (ε : K ⟶ L ⊗ N)
+
+/-- **`TopPair.twistedPushforwardCap` as a single cap product**: it is
+`TauCeti.ChainComplex.cap` along the change of coefficients `ε` followed by the relative twisted
+Alexander–Whitney diagonal, with the action of `R`, the identification `R ⊗ p₀^*N ≅ p₀^*N` and the
+push-forward along `p₀` as the action. This is the twisted form of
+`TopPair.pushforwardCap_eq_cap`. -/
+lemma twistedPushforwardCap_eq_cap {n p m : ℕ} (h : n + p = m)
+    (u : P.twistedCohomology ((LocalCoefficientSystem.pullback p₀.hom).obj L) R
+      (ModuleCat.of R R) n) :
+    P.twistedPushforwardCap p₀ L ε n p m h u =
+      TauCeti.ChainComplex.cap R
+        (P.twistedChainComplexCoefficientMap
+            ((LocalCoefficientSystem.pullback p₀.hom).map ε ≫ (pullbackTensorIso p₀.hom L N).hom) ≫
+          P.twistedAlexanderWhitneyDiagonal ((LocalCoefficientSystem.pullback p₀.hom).obj L)
+            ((LocalCoefficientSystem.pullback p₀.hom).obj N))
+        (twistedChainComplexAction (ModuleCat.of R R)
+            ((LocalCoefficientSystem.pullback p₀.hom).obj N) ≫
+          LocalCoefficientSystem.twistedChainComplexCoefficientMap
+            (constantTensorIso ((LocalCoefficientSystem.pullback p₀.hom).obj N)).hom ≫
+          LocalCoefficientSystem.twistedChainComplexMap p₀ N) n p m h u := by
+  -- First move the change of coefficients along `ε` into the diagonal.
+  have h₁ := TauCeti.ChainComplex.cap_naturality (k := R)
+    (P.twistedAlexanderWhitneyDiagonal ((LocalCoefficientSystem.pullback p₀.hom).obj L)
+      ((LocalCoefficientSystem.pullback p₀.hom).obj N))
+    (twistedChainComplexAction (ModuleCat.of R R) ((LocalCoefficientSystem.pullback p₀.hom).obj N) ≫
+      LocalCoefficientSystem.twistedChainComplexCoefficientMap
+        (constantTensorIso ((LocalCoefficientSystem.pullback p₀.hom).obj N)).hom ≫
+      LocalCoefficientSystem.twistedChainComplexMap p₀ N)
+    (P.twistedChainComplexCoefficientMap
+        ((LocalCoefficientSystem.pullback p₀.hom).map ε ≫ (pullbackTensorIso p₀.hom L N).hom) ≫
+      P.twistedAlexanderWhitneyDiagonal ((LocalCoefficientSystem.pullback p₀.hom).obj L)
+        ((LocalCoefficientSystem.pullback p₀.hom).obj N))
+    (twistedChainComplexAction (ModuleCat.of R R) ((LocalCoefficientSystem.pullback p₀.hom).obj N) ≫
+      LocalCoefficientSystem.twistedChainComplexCoefficientMap
+        (constantTensorIso ((LocalCoefficientSystem.pullback p₀.hom).obj N)).hom ≫
+      LocalCoefficientSystem.twistedChainComplexMap p₀ N)
+    (P.twistedChainComplexCoefficientMap
+      ((LocalCoefficientSystem.pullback p₀.hom).map ε ≫ (pullbackTensorIso p₀.hom L N).hom))
+    (𝟙 _) (𝟙 _) (𝟙 _) (by simp) (by simp) n p m h u
+  -- Then move the identification `R ⊗ p₀^*N ≅ p₀^*N` and the push-forward out of the action.
+  have h₂ := TauCeti.ChainComplex.cap_naturality (k := R)
+    (P.twistedAlexanderWhitneyDiagonal ((LocalCoefficientSystem.pullback p₀.hom).obj L)
+      ((LocalCoefficientSystem.pullback p₀.hom).obj N))
+    (twistedChainComplexAction (ModuleCat.of R R) ((LocalCoefficientSystem.pullback p₀.hom).obj N) ≫
+      LocalCoefficientSystem.twistedChainComplexCoefficientMap
+        (constantTensorIso ((LocalCoefficientSystem.pullback p₀.hom).obj N)).hom ≫
+      LocalCoefficientSystem.twistedChainComplexMap p₀ N)
+    (P.twistedAlexanderWhitneyDiagonal ((LocalCoefficientSystem.pullback p₀.hom).obj L)
+      ((LocalCoefficientSystem.pullback p₀.hom).obj N))
+    (twistedChainComplexAction (ModuleCat.of R R) ((LocalCoefficientSystem.pullback p₀.hom).obj N))
+    (𝟙 _) (𝟙 _) (𝟙 _)
+    (LocalCoefficientSystem.twistedChainComplexCoefficientMap
+        (constantTensorIso ((LocalCoefficientSystem.pullback p₀.hom).obj N)).hom ≫
+      LocalCoefficientSystem.twistedChainComplexMap p₀ N)
+    (by simp) (by simp) n p m h u
+  simp only [CategoryTheory.op_id, CategoryTheory.Functor.map_id,
+    TauCeti.ChainComplex.linearYonedaFunctor_obj, HomologicalComplex.homologyMap_id,
+    ModuleCat.hom_id, LinearMap.id_coe, id_eq, Category.id_comp, Category.comp_id] at h₁ h₂
+  rw [twistedPushforwardCap_apply, twistedCap, h₁, ← h₂, homologyMap_comp]
+
+/-- **`x ↦ p₀_*(ε_* x ⌢ φ)` as a chain map, with local coefficients.** For a pair `P = (X, A)`, a
+map `p₀ : X ⟶ Y`, local systems `L`, `K` and `N` on `Y` with a morphism `ε : K ⟶ L ⊗ N`, and a
+relative cocycle `φ` of degree `n` of `P` twisted by `p₀^*L` with values in `R`, the chain map from
+the relative chains of `P` twisted by `p₀^*K` to the chains of `Y` twisted by `N`, placed `n`
+degrees higher, which sends a relative chain `x` of degree `n + p` to `(-1)^(n p) p₀_*(ε_* x ⌢ φ)`
+(`TopPair.twistedPushforwardCapChainMap_f_comp_extendXIso_hom`). It is an instance of
+`TauCeti.ChainComplex.capChainMap`, and the twisted form of `TopPair.pushforwardCapChainMap`. On
+homology it is `TopPair.twistedPushforwardCap` of the class of `φ`, up to sign
+(`TopPair.homologyMap_twistedPushforwardCapChainMap_comp_extendHomologyIso_hom`). -/
+def twistedPushforwardCapChainMap (n : ℕ)
+    (φ : (P.twistedChainComplex ((LocalCoefficientSystem.pullback p₀.hom).obj L)).X n ⟶
+      ModuleCat.of R R)
+    (hφ : (P.twistedChainComplex ((LocalCoefficientSystem.pullback p₀.hom).obj L)).d (n + 1) n ≫
+      φ = 0) :
+    P.twistedChainComplex ((LocalCoefficientSystem.pullback p₀.hom).obj K) ⟶
+      N.twistedChainComplex.extend (embeddingDownNatAdd n) :=
+  TauCeti.ChainComplex.capChainMap R
+    (P.twistedChainComplexCoefficientMap
+        ((LocalCoefficientSystem.pullback p₀.hom).map ε ≫ (pullbackTensorIso p₀.hom L N).hom) ≫
+      P.twistedAlexanderWhitneyDiagonal ((LocalCoefficientSystem.pullback p₀.hom).obj L)
+        ((LocalCoefficientSystem.pullback p₀.hom).obj N))
+    (twistedChainComplexAction (ModuleCat.of R R) ((LocalCoefficientSystem.pullback p₀.hom).obj N) ≫
+      LocalCoefficientSystem.twistedChainComplexCoefficientMap
+        (constantTensorIso ((LocalCoefficientSystem.pullback p₀.hom).obj N)).hom ≫
+      LocalCoefficientSystem.twistedChainComplexMap p₀ N) n φ hφ
+
+/-- `TopPair.twistedPushforwardCapChainMap` is capping with the cocycle along the change of
+coefficients `ε` followed by the relative twisted Alexander–Whitney diagonal, with the action of
+`R`, the identification `R ⊗ p₀^*N ≅ p₀^*N` and the push-forward along `p₀` as the action. -/
+lemma twistedPushforwardCapChainMap_def (n : ℕ)
+    (φ : (P.twistedChainComplex ((LocalCoefficientSystem.pullback p₀.hom).obj L)).X n ⟶
+      ModuleCat.of R R)
+    (hφ : (P.twistedChainComplex ((LocalCoefficientSystem.pullback p₀.hom).obj L)).d (n + 1) n ≫
+      φ = 0) :
+    P.twistedPushforwardCapChainMap p₀ L ε n φ hφ =
+      TauCeti.ChainComplex.capChainMap R
+        (P.twistedChainComplexCoefficientMap
+            ((LocalCoefficientSystem.pullback p₀.hom).map ε ≫ (pullbackTensorIso p₀.hom L N).hom) ≫
+          P.twistedAlexanderWhitneyDiagonal ((LocalCoefficientSystem.pullback p₀.hom).obj L)
+            ((LocalCoefficientSystem.pullback p₀.hom).obj N))
+        (twistedChainComplexAction (ModuleCat.of R R)
+            ((LocalCoefficientSystem.pullback p₀.hom).obj N) ≫
+          LocalCoefficientSystem.twistedChainComplexCoefficientMap
+            (constantTensorIso ((LocalCoefficientSystem.pullback p₀.hom).obj N)).hom ≫
+          LocalCoefficientSystem.twistedChainComplexMap p₀ N) n φ hφ :=
+  (rfl)
+
+/-- In degree `m = n + p`, the chain map `TopPair.twistedPushforwardCapChainMap`, read in the chains
+of `Y` of degree `p`, is `(-1)^(n p)` times `x ↦ p₀_*(ε_* x ⌢ φ)`. -/
+@[reassoc (attr := simp)]
+lemma twistedPushforwardCapChainMap_f_comp_extendXIso_hom {n : ℕ}
+    (φ : (P.twistedChainComplex ((LocalCoefficientSystem.pullback p₀.hom).obj L)).X n ⟶
+      ModuleCat.of R R)
+    (hφ : (P.twistedChainComplex ((LocalCoefficientSystem.pullback p₀.hom).obj L)).d (n + 1) n ≫
+      φ = 0) (p m : ℕ) (h : n + p = m) :
+    (P.twistedPushforwardCapChainMap p₀ L ε n φ hφ).f m ≫
+        (N.twistedChainComplex.extendXIso (embeddingDownNatAdd n)
+          (by rw [embeddingDownNatAdd_f]; omega)).hom =
+      ((-1 : ℤ) ^ (n * p)) • TauCeti.ChainComplex.capChain R
+        (P.twistedChainComplexCoefficientMap
+            ((LocalCoefficientSystem.pullback p₀.hom).map ε ≫ (pullbackTensorIso p₀.hom L N).hom) ≫
+          P.twistedAlexanderWhitneyDiagonal ((LocalCoefficientSystem.pullback p₀.hom).obj L)
+            ((LocalCoefficientSystem.pullback p₀.hom).obj N))
+        (twistedChainComplexAction (ModuleCat.of R R)
+            ((LocalCoefficientSystem.pullback p₀.hom).obj N) ≫
+          LocalCoefficientSystem.twistedChainComplexCoefficientMap
+            (constantTensorIso ((LocalCoefficientSystem.pullback p₀.hom).obj N)).hom ≫
+          LocalCoefficientSystem.twistedChainComplexMap p₀ N) n p m h φ :=
+  TauCeti.ChainComplex.capChainMap_f_comp_extendXIso_hom _ _ hφ p m h
+
+/-- **`x ↦ p₀_*(ε_* x ⌢ φ)` as a chain map computes `TopPair.twistedPushforwardCap`**: for a
+relative twisted cocycle `φ` of degree `n`, the map it induces on homology in degree `m = n + p`,
+read in `Hₚ(Y; N)`, is `(-1)^(n p)` times `x ↦ p₀_*(ε_* x ⌢ u)` for the class `u` of `φ`. -/
+theorem homologyMap_twistedPushforwardCapChainMap_comp_extendHomologyIso_hom {n p m : ℕ}
+    (h : n + p = m)
+    (φ : (P.twistedCochainComplex ((LocalCoefficientSystem.pullback p₀.hom).obj L) R
+      (ModuleCat.of R R)).cycles n) :
+    homologyMap (P.twistedPushforwardCapChainMap p₀ L ε n
+          ((P.twistedCochainComplex ((LocalCoefficientSystem.pullback p₀.hom).obj L) R
+            (ModuleCat.of R R)).iCycles n φ)
+          (TauCeti.ChainComplex.d_comp_linearYonedaObj_iCycles n (n + 1) φ)) m ≫
+        (N.twistedChainComplex.extendHomologyIso (embeddingDownNatAdd n)
+          ((embeddingDownNatAdd_f n p).trans (by omega))).hom =
+      ((-1 : ℤ) ^ (n * p)) • P.twistedPushforwardCap p₀ L ε n p m h
+        ((P.twistedCochainComplex ((LocalCoefficientSystem.pullback p₀.hom).obj L) R
+          (ModuleCat.of R R)).homologyπ n φ) := by
+  refine (TauCeti.ChainComplex.homologyMap_capChainMap_comp_extendHomologyIso_hom (k := R) _ _ p m
+    h φ).trans ?_
+  rw [twistedPushforwardCap_eq_cap]
+
+/-- **`x ↦ p₀_*(ε_* x ⌢ φ)` is a quasi-isomorphism** onto the chains of `Y` twisted by `N`, placed
+`n` degrees higher, when the relative homology of `P` twisted by `p₀^*K` vanishes below `n` and
+`x ↦ p₀_*(ε_* x ⌢ u)` is an isomorphism `Hₙ₊ₚ(X, A; p₀^*K) ≅ Hₚ(Y; N)` in every degree, for the
+class `u` of the relative twisted cocycle `φ`. -/
+theorem quasiIso_twistedPushforwardCapChainMap {n : ℕ}
+    (φ : (P.twistedCochainComplex ((LocalCoefficientSystem.pullback p₀.hom).obj L) R
+      (ModuleCat.of R R)).cycles n)
+    (hP : ∀ m < n, IsZero (P.twistedHomology ((LocalCoefficientSystem.pullback p₀.hom).obj K) m))
+    (hu : ∀ p m (h : n + p = m), IsIso (P.twistedPushforwardCap p₀ L ε n p m h
+      ((P.twistedCochainComplex ((LocalCoefficientSystem.pullback p₀.hom).obj L) R
+        (ModuleCat.of R R)).homologyπ n φ))) :
+    QuasiIso (P.twistedPushforwardCapChainMap p₀ L ε n
+      ((P.twistedCochainComplex ((LocalCoefficientSystem.pullback p₀.hom).obj L) R
+        (ModuleCat.of R R)).iCycles n φ)
+      (TauCeti.ChainComplex.d_comp_linearYonedaObj_iCycles n (n + 1) φ)) := by
+  refine TauCeti.ChainComplex.quasiIso_capChainMap (k := R) _ _ φ
+    (fun m hm ↦ (exactAt_iff_isZero_homology _ m).2 (hP m hm)) fun p m h ↦ ?_
+  rw [← twistedPushforwardCap_eq_cap]
+  exact hu p m h
+
+variable {P' : TopPair.{v}} (f : P' ⟶ P)
+
+/-- The action of `R` followed by `R ⊗ p₀^*N ≅ p₀^*N` and the push-forward along `p₀`, through
+which `TopPair.twistedPushforwardCapChainMap` caps, is natural in maps of pairs: on the chains of
+`X'` it is the push-forward along `f` followed by the same action on the chains of `X`. -/
+private lemma pushforwardCapAction_naturality :
+    (twistedChainComplexAction (ModuleCat.of R R)
+        ((LocalCoefficientSystem.pullback (Hom.fst f ≫ p₀).hom).obj N) ≫
+      LocalCoefficientSystem.twistedChainComplexCoefficientMap
+        (constantTensorIso ((LocalCoefficientSystem.pullback (Hom.fst f ≫ p₀).hom).obj N)).hom ≫
+      LocalCoefficientSystem.twistedChainComplexMap (Hom.fst f ≫ p₀) N) =
+      ((tensorLeft (ModuleCat.of R R)).mapHomologicalComplex _).map
+          (LocalCoefficientSystem.twistedChainComplexCoefficientMap
+              ((pullbackCompIso (Hom.fst f).hom p₀.hom).hom.app N) ≫
+            LocalCoefficientSystem.twistedChainComplexMap (Hom.fst f)
+              ((LocalCoefficientSystem.pullback p₀.hom).obj N)) ≫
+        twistedChainComplexAction (ModuleCat.of R R)
+            ((LocalCoefficientSystem.pullback p₀.hom).obj N) ≫
+          LocalCoefficientSystem.twistedChainComplexCoefficientMap
+            (constantTensorIso ((LocalCoefficientSystem.pullback p₀.hom).obj N)).hom ≫
+          LocalCoefficientSystem.twistedChainComplexMap p₀ N := by
+  rw [LocalCoefficientSystem.twistedChainComplexMap_comp, Functor.map_comp,
+    Category.assoc, ← twistedChainComplexAction_space_naturality_assoc,
+    LocalCoefficientSystem.twistedChainComplexMap_naturality_assoc]
+  -- The target of `(pullbackCompIso f p₀).hom.app N` is `(pullback p₀ ⋙ pullback f).obj N`,
+  -- which is the system `(pullback f).obj ((pullback p₀).obj N)` acted on only up to
+  -- `Functor.comp_obj`, so the action naturality is rewritten with `erw`.
+  erw [← twistedChainComplexAction_naturality_assoc]
+  simp only [← LocalCoefficientSystem.twistedChainComplexCoefficientMap_comp_assoc]
+  rw [pullbackConstantTensorIso_hom_map_constantTensorIso_hom, constantTensorIso_hom_naturality]
+  -- The two sides differ only by writing the pulled-back system along `(f ≫ p₀).hom` or along
+  -- `p₀.hom.comp f.hom`, which agree by `TopCat.hom_comp`.
+  rfl
+
+/-- **Naturality of `x ↦ p₀_*(ε_* x ⌢ φ)` as a chain map in maps of pairs**, the chain-level
+projection formula: for a map of pairs `f : (X', A') ⟶ (X, A)`, identifying `(p₀ ∘ f)^*K` with
+`f^*p₀^*K`, pushing a relative chain forward along `f` and then capping with `φ` and pushing
+forward along `p₀` is capping with the pull-back `f^*φ` and pushing forward along `p₀ ∘ f`. -/
+theorem twistedPushforwardCapChainMap_naturality (n : ℕ)
+    (φ : (P.twistedChainComplex ((LocalCoefficientSystem.pullback p₀.hom).obj L)).X n ⟶
+      ModuleCat.of R R)
+    (hφ : (P.twistedChainComplex ((LocalCoefficientSystem.pullback p₀.hom).obj L)).d (n + 1) n ≫
+      φ = 0) :
+    P'.twistedChainComplexCoefficientMap ((pullbackCompIso (Hom.fst f).hom p₀.hom).hom.app K) ≫
+        twistedChainComplexMap f ((LocalCoefficientSystem.pullback p₀.hom).obj K) ≫
+          P.twistedPushforwardCapChainMap p₀ L ε n φ hφ =
+      P'.twistedPushforwardCapChainMap (Hom.fst f ≫ p₀) L ε n
+        ((P'.twistedChainComplexCoefficientMap
+            ((pullbackCompIso (Hom.fst f).hom p₀.hom).hom.app L) ≫
+          twistedChainComplexMap f ((LocalCoefficientSystem.pullback p₀.hom).obj L)).f n ≫ φ)
+        (HomologicalComplex.d_comp_f_comp_eq_zero _ hφ) := by
+  have hD : (P'.twistedChainComplexCoefficientMap
+        ((pullbackCompIso (Hom.fst f).hom p₀.hom).hom.app K) ≫
+      twistedChainComplexMap f ((LocalCoefficientSystem.pullback p₀.hom).obj K)) ≫
+      P.twistedChainComplexCoefficientMap
+          ((LocalCoefficientSystem.pullback p₀.hom).map ε ≫ (pullbackTensorIso p₀.hom L N).hom) ≫
+        P.twistedAlexanderWhitneyDiagonal ((LocalCoefficientSystem.pullback p₀.hom).obj L)
+          ((LocalCoefficientSystem.pullback p₀.hom).obj N) =
+      (P'.twistedChainComplexCoefficientMap
+          ((LocalCoefficientSystem.pullback (Hom.fst f ≫ p₀).hom).map ε ≫
+            (pullbackTensorIso (Hom.fst f ≫ p₀).hom L N).hom) ≫
+        P'.twistedAlexanderWhitneyDiagonal
+          ((LocalCoefficientSystem.pullback (Hom.fst f ≫ p₀).hom).obj L)
+          ((LocalCoefficientSystem.pullback (Hom.fst f ≫ p₀).hom).obj N)) ≫
+        ((P'.twistedChainComplexCoefficientMap
+              ((pullbackCompIso (Hom.fst f).hom p₀.hom).hom.app L) ≫
+            twistedChainComplexMap f ((LocalCoefficientSystem.pullback p₀.hom).obj L)) ⊗ₘ
+          (LocalCoefficientSystem.twistedChainComplexCoefficientMap
+              ((pullbackCompIso (Hom.fst f).hom p₀.hom).hom.app N) ≫
+            LocalCoefficientSystem.twistedChainComplexMap (Hom.fst f)
+              ((LocalCoefficientSystem.pullback p₀.hom).obj N))) := by
+    rw [Category.assoc, reassoc_of% TopPair.twistedChainComplexMap_naturality,
+      twistedAlexanderWhitneyDiagonal_space_naturality, ← tensorHom_comp_tensorHom,
+      Category.assoc, ← reassoc_of% twistedAlexanderWhitneyDiagonal_naturality]
+    simp only [← P'.twistedChainComplexCoefficientMap_comp_assoc, Category.assoc, TopCat.hom_comp]
+    rw [pullbackCompIso_hom_app_pullback_map_comp_pullbackTensorIso_hom]
+    -- The two diagonals differ only by `(pullback p₀ ⋙ pullback f).obj L` and its analogue for
+    -- `N`, which are `(pullback f).obj ((pullback p₀).obj L)` and its analogue by
+    -- `Functor.comp_obj`.
+    rfl
+  have := TauCeti.ChainComplex.capChainMap_naturality (k := R) _ _ _ _ _ _ _ (𝟙 _) hD
+    ((Category.comp_id _).trans (pushforwardCapAction_naturality p₀ f)) hφ
+  rw [extendMap_id, Category.comp_id, Category.assoc] at this
+  rw [twistedPushforwardCapChainMap_def, twistedPushforwardCapChainMap_def]
+  exact this
+
+variable {L} {L' K' N' : LocalCoefficientSystem.{max v w, v, max v w} R Y} {ε} {ε' : K' ⟶ L' ⊗ N'}
+  {η : L ⟶ L'} {θK : K ⟶ K'} {θN : N ⟶ N'}
+
+/-- **Naturality of `x ↦ p₀_*(ε_* x ⌢ φ)` as a chain map in the coefficient systems**: for
+morphisms `η : L ⟶ L'`, `θK : K ⟶ K'` and `θN : N ⟶ N'` compatible with `ε : K ⟶ L ⊗ N` and
+`ε' : K' ⟶ L' ⊗ N'`, that is `ε ≫ (η ⊗ θN) = θK ≫ ε'`, and a relative cocycle `φ` twisted by
+`p₀^*L'`, changing coefficients along `θK` and then capping with `φ` along `ε'` is capping with the
+pulled-back cocycle `η^*φ` along `ε` and then changing coefficients along `θN`. -/
+theorem twistedPushforwardCapChainMap_coefficient_naturality (hε : ε ≫ (η ⊗ₘ θN) = θK ≫ ε')
+    (n : ℕ)
+    (φ : (P.twistedChainComplex ((LocalCoefficientSystem.pullback p₀.hom).obj L')).X n ⟶
+      ModuleCat.of R R)
+    (hφ : (P.twistedChainComplex ((LocalCoefficientSystem.pullback p₀.hom).obj L')).d (n + 1) n ≫
+      φ = 0) :
+    P.twistedChainComplexCoefficientMap ((LocalCoefficientSystem.pullback p₀.hom).map θK) ≫
+        P.twistedPushforwardCapChainMap p₀ L' ε' n φ hφ =
+      P.twistedPushforwardCapChainMap p₀ L ε n
+          ((P.twistedChainComplexCoefficientMap
+            ((LocalCoefficientSystem.pullback p₀.hom).map η)).f n ≫ φ)
+          (HomologicalComplex.d_comp_f_comp_eq_zero _ hφ) ≫
+        extendMap (LocalCoefficientSystem.twistedChainComplexCoefficientMap θN)
+          (embeddingDownNatAdd n) := by
+  have hD : P.twistedChainComplexCoefficientMap ((LocalCoefficientSystem.pullback p₀.hom).map θK) ≫
+      P.twistedChainComplexCoefficientMap
+          ((LocalCoefficientSystem.pullback p₀.hom).map ε' ≫
+            (pullbackTensorIso p₀.hom L' N').hom) ≫
+        P.twistedAlexanderWhitneyDiagonal ((LocalCoefficientSystem.pullback p₀.hom).obj L')
+          ((LocalCoefficientSystem.pullback p₀.hom).obj N') =
+      (P.twistedChainComplexCoefficientMap
+          ((LocalCoefficientSystem.pullback p₀.hom).map ε ≫ (pullbackTensorIso p₀.hom L N).hom) ≫
+        P.twistedAlexanderWhitneyDiagonal ((LocalCoefficientSystem.pullback p₀.hom).obj L)
+          ((LocalCoefficientSystem.pullback p₀.hom).obj N)) ≫
+        (P.twistedChainComplexCoefficientMap ((LocalCoefficientSystem.pullback p₀.hom).map η) ⊗ₘ
+          LocalCoefficientSystem.twistedChainComplexCoefficientMap
+            ((LocalCoefficientSystem.pullback p₀.hom).map θN)) := by
+    rw [Category.assoc, ← twistedAlexanderWhitneyDiagonal_naturality,
+      ← P.twistedChainComplexCoefficientMap_comp_assoc,
+      ← P.twistedChainComplexCoefficientMap_comp_assoc,
+      pullback_map_comp_pullbackTensorIso_hom_comp_tensorHom p₀ hε]
+  have ha : (twistedChainComplexAction (ModuleCat.of R R)
+        ((LocalCoefficientSystem.pullback p₀.hom).obj N) ≫
+      LocalCoefficientSystem.twistedChainComplexCoefficientMap
+        (constantTensorIso ((LocalCoefficientSystem.pullback p₀.hom).obj N)).hom ≫
+      LocalCoefficientSystem.twistedChainComplexMap p₀ N) ≫
+        LocalCoefficientSystem.twistedChainComplexCoefficientMap θN =
+      ((tensorLeft (ModuleCat.of R R)).mapHomologicalComplex _).map
+          (LocalCoefficientSystem.twistedChainComplexCoefficientMap
+            ((LocalCoefficientSystem.pullback p₀.hom).map θN)) ≫
+        twistedChainComplexAction (ModuleCat.of R R)
+            ((LocalCoefficientSystem.pullback p₀.hom).obj N') ≫
+          LocalCoefficientSystem.twistedChainComplexCoefficientMap
+            (constantTensorIso ((LocalCoefficientSystem.pullback p₀.hom).obj N')).hom ≫
+          LocalCoefficientSystem.twistedChainComplexMap p₀ N' := by
+    rw [Category.assoc, Category.assoc, LocalCoefficientSystem.twistedChainComplexMap_naturality,
+      ← twistedChainComplexAction_naturality_assoc,
+      ← LocalCoefficientSystem.twistedChainComplexCoefficientMap_comp_assoc,
+      ← LocalCoefficientSystem.twistedChainComplexCoefficientMap_comp_assoc,
+      constantTensorIso_hom_naturality]
+  rw [twistedPushforwardCapChainMap_def, twistedPushforwardCapChainMap_def]
+  exact TauCeti.ChainComplex.capChainMap_naturality (k := R) _ _ _ _ _ _ _ _ hD ha hφ
+
+end PushforwardCapChainMap
 
 end TopPair

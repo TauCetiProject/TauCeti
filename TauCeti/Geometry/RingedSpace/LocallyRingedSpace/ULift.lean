@@ -10,6 +10,7 @@ public import Mathlib.Topology.Category.TopCat.ULift
 public import TauCeti.Algebra.Category.Ring.ULift
 public import TauCeti.Topology.Sheaves.Homeomorph
 public import Mathlib.Geometry.RingedSpace.OpenImmersion
+public import Mathlib.AlgebraicGeometry.GammaSpecAdjunction
 import Mathlib.CategoryTheory.Filtered.Final
 
 /-!
@@ -34,7 +35,9 @@ such as spaces of holomorphic functions on open subsets of `ℂⁿ`, to any univ
   an open immersion when `f` is one; its maps of global sections and of stalks are the universe
   lifts of those of `f` (`AlgebraicGeometry.LocallyRingedSpace.uliftΓIso_inv_comp_Γ_map_uliftMap`,
   and `AlgebraicGeometry.LocallyRingedSpace.uliftMap_stalkMap_comp_uliftStalkIso_hom` through the
-  stalk isomorphisms `uliftStalkIso`).
+  stalk isomorphisms `uliftStalkIso`). It commutes with the morphisms to `Spec (ULift R)` induced
+  by compatible ring maps to global sections
+  (`AlgebraicGeometry.LocallyRingedSpace.uliftMap_comp_toΓSpec_comp_locallyRingedSpaceMap`).
 
 The sheaf condition is transported along `CommRingCat.uliftFunctor`, which preserves `u`-small
 limits, and along the equivalence of the sites of open sets. The stalks are computed with
@@ -299,6 +302,21 @@ theorem uliftΓIso_inv_comp_Γ_map_uliftMap :
       CommRingCat.uliftFunctor.{v}.map (Γ.map f.op) ≫ (uliftΓIso.{v} X).inv :=
   (rfl)
 
+/-- **Universe lifts of morphisms over affine spectra.** If `f : X ⟶ Y` pulls a ring map
+`φY : R ⟶ Γ(Y)` back to `φX : R ⟶ Γ(X)`, then the universe lift of `f` commutes with the morphisms
+to `Spec (ULift R)` induced by the universe lifts of `φX` and `φY`. -/
+theorem uliftMap_comp_toΓSpec_comp_locallyRingedSpaceMap {R : CommRingCat.{u}}
+    (φX : R ⟶ Γ.obj (op X)) (φY : R ⟶ Γ.obj (op Y)) (h : φY ≫ Γ.map f.op = φX) :
+    uliftMap.{v} f ≫ (ulift.{v} Y).toΓSpec ≫ Spec.locallyRingedSpaceMap
+        (CommRingCat.uliftFunctor.{v}.map φY ≫ (uliftΓIso.{v} Y).inv) =
+      (ulift.{v} X).toΓSpec ≫ Spec.locallyRingedSpaceMap
+        (CommRingCat.uliftFunctor.{v}.map φX ≫ (uliftΓIso.{v} X).inv) := by
+  have hnat : uliftMap.{v} f ≫ (ulift.{v} Y).toΓSpec =
+      (ulift.{v} X).toΓSpec ≫ Spec.locallyRingedSpaceMap (Γ.map (uliftMap.{v} f).op) :=
+    identityToΓSpec.naturality _
+  rw [reassoc_of% hnat, ← Spec.locallyRingedSpaceMap_comp, Category.assoc,
+    uliftΓIso_inv_comp_Γ_map_uliftMap, ← Functor.map_comp_assoc, h]
+
 /-- On stalks, the universe lift of `f` is the universe lift of the stalk maps of `f`, through
 the stalk isomorphisms `uliftStalkIso`. -/
 @[reassoc]
@@ -307,6 +325,14 @@ theorem uliftMap_stalkMap_comp_uliftStalkIso_hom (x : X.carrier) :
       (uliftStalkIso.{v} Y (f.base x)).hom ≫
         CommRingCat.uliftFunctor.{v}.map (f.stalkMap x) :=
   stalkMap_mk_comp_uliftStalkIso_hom f _ (fun _ ↦ rfl) x
+
+/-- The stalk-ring equivalences intertwine a lifted stalk map with the original stalk map. -/
+theorem uliftStalkRingEquiv_stalkMap (x : X.carrier)
+    (s : (ulift.{v} Y).presheaf.stalk (ULift.up (f.base x))) :
+    uliftStalkRingEquiv.{v} X x (((uliftMap.{v} f).stalkMap (ULift.up x)).hom s) =
+      (f.stalkMap x).hom (uliftStalkRingEquiv.{v} Y (f.base x) s) := by
+  -- The ring equivalence applies the hom of `uliftStalkIso` and then takes `ULift.down`.
+  exact congrArg (fun m ↦ (m.hom s).down) (uliftMap_stalkMap_comp_uliftStalkIso_hom.{v} f x)
 
 /-- The universe lift of an open immersion is an open immersion. -/
 instance [H : IsOpenImmersion f] : IsOpenImmersion (uliftMap.{v} f) := by

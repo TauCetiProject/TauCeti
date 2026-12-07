@@ -98,7 +98,7 @@ def cohomologyEquiv (N : ModuleCat.{w} ℤ) :
     rw [hα]
     exact (congrArg (fun g : H →ₗ[ℤ] N => g o.val) (ModuleCat.hom_ofHom f)).trans (by
       dsimp only [f]
-      rw [LinearMap.comp_apply, LinearEquiv.coe_coe, he]
+      rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, he]
       exact LinearMap.toSpanSingleton_apply_one ℤ N y)
 
 /-- The local cohomology identification is evaluation of the Kronecker map on the chosen

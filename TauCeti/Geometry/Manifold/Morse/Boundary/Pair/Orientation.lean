@@ -79,8 +79,12 @@ makes the pointwise orientations an orientation of the arcs of the one-dimension
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `mem_ker_pairComparison_iff`: its kernel is the tangent space of the intersection.
-* `finrank_ker_pairComparison_add`, `finrank_ker_pairComparison`: where it is onto, its kernel has
-  dimension `ind p - ind r`.
+* `finrank_ker_add_of_surjective`: a linear map from the unstable directions of `p` onto a space
+  `W` has a kernel of dimension `ind p - dim W`.
+* `finrank_ker_of_surjective`: one onto the unstable directions of `r` has a kernel of dimension
+  `ind p - ind r`.
+* `finrank_ker_pairComparison_add`, `finrank_ker_pairComparison`: where it is onto, the kernel of
+  the comparison map has dimension `ind p - ind r`.
 * `shortExact_pairIntersectionOrientation`, `pairIntersectionOrientation_eq_iff`: the orientation
   is the unique one inducing `op` with the subspace first.
 * `pairIntersectionOrientation_eq_orientation_iff`: its positive bases.
@@ -169,6 +173,30 @@ theorem continuousOn_pairComparison (hf₀ : IsMorse 𝓘(ℝ, E) f₀) :
 
 end Comparison
 
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- **The dimension of the kernel of a surjection from the unstable directions.** A linear map
+from the unstable directions `Vp` of a Morse chart at `p` onto a space `W` has a kernel of
+dimension `ind p - dim W`. -/
+theorem finrank_ker_add_of_surjective {W : Type*} [AddCommGroup W] [Module ℝ W]
+    [TopologicalSpace W] {G : ({i // φp.weight i < 0} → ℝ) →L[ℝ] W} (hG : Surjective G) :
+    Module.finrank ℝ (LinearMap.ker G.toLinearMap) + Module.finrank ℝ W =
+      manifoldMorseIndex 𝓘(ℝ, E) f₀ p := by
+  have h := LinearMap.finrank_range_add_finrank_ker G.toLinearMap
+  rw [LinearMap.range_eq_top.2 hG, finrank_top, φp.finrank_negativeWeight_fun] at h
+  omega
+
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- **The dimension of the kernel of a surjection between unstable directions.** A linear map
+from the unstable directions `Vp` of a Morse chart at `p` onto those `Vr` of a Morse chart at `r`
+has a kernel of dimension `k` when `ind p = k + ind r`. -/
+theorem finrank_ker_of_surjective {k : ℕ}
+    {G : ({i // φp.weight i < 0} → ℝ) →L[ℝ] ({i // φr.weight i < 0} → ℝ)} (hG : Surjective G)
+    (hk : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = k + manifoldMorseIndex 𝓘(ℝ, E) f₁ r) :
+    Module.finrank ℝ (LinearMap.ker G.toLinearMap) = k := by
+  have := finrank_ker_add_of_surjective hG
+  rw [φr.finrank_negativeWeight_fun] at this
+  omega
+
 /-- **The dimension of the kernel of the comparison map.** Where the comparison map is onto, as at
 every point of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)` for a Morse–Smale pair
 (`TauCeti.IsAdaptedPseudoGradient.surjective_pairComparison`), its kernel, the tangent space of the
@@ -177,10 +205,7 @@ theorem finrank_ker_pairComparison_add {y : M}
     (hC : Surjective (hX₀.pairComparison hX₁ φp φr y)) :
     Module.finrank ℝ (LinearMap.ker (hX₀.pairComparison hX₁ φp φr y).toLinearMap) +
       manifoldMorseIndex 𝓘(ℝ, E) f₁ r = manifoldMorseIndex 𝓘(ℝ, E) f₀ p := by
-  have h := LinearMap.finrank_range_add_finrank_ker (hX₀.pairComparison hX₁ φp φr y).toLinearMap
-  rw [LinearMap.range_eq_top.2 hC, finrank_top, φr.finrank_negativeWeight_fun,
-    φp.finrank_negativeWeight_fun] at h
-  omega
+  rw [← finrank_ker_add_of_surjective hC, φr.finrank_negativeWeight_fun]
 
 /-! ### The orientation of the intersection -/
 
@@ -193,9 +218,8 @@ dimension `k` when `ind p = k + ind r`. This is the dimension at which
 `TauCeti.IsAdaptedPseudoGradient.pairIntersectionOrientation` orients the kernel. -/
 theorem finrank_ker_pairComparison (hC : Surjective (hX₀.pairComparison hX₁ φp φr y))
     (hk : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = k + manifoldMorseIndex 𝓘(ℝ, E) f₁ r) :
-    Module.finrank ℝ (LinearMap.ker (hX₀.pairComparison hX₁ φp φr y).toLinearMap) = k := by
-  have := finrank_ker_pairComparison_add hC
-  omega
+    Module.finrank ℝ (LinearMap.ker (hX₀.pairComparison hX₁ φp φr y).toLinearMap) = k :=
+  finrank_ker_of_surjective hC hk
 
 variable (hX₀ hX₁ φp φr)
 

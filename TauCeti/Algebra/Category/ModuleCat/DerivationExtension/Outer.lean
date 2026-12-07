@@ -183,7 +183,7 @@ private theorem idealRange_le_ker_extClassHom
     (continuousInnerDerivation R :
       A →ₗ⁅R⁆ continuousDerivationLieAlgebra R A).idealRange.toSubmodule ≤
         LinearMap.ker (extClassHomBase M) :=
-  IsConcreteLE.le_iff.mpr fun D hD => by
+  IsMemLE.le_iff_mem_imp_mem.mpr fun D hD => by
     obtain ⟨b, rfl⟩ := mem_continuousInnerDerivation_idealRange_iff.mp hD
     simp [extClassHomBase]
 

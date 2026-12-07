@@ -77,6 +77,12 @@ def Hom.map (φ : F ⟶ G) {U : C} {A B : Obj.{w} J F U} (ψ : Hom A B) :
     simp only [← mapPullHom_pullHom, ← mapPullHom_comp]
     rw [ψ.comm a a' b b' w w' ha]
 
+/-- The morphisms of a mapped morphism of descent data are the mapped morphisms. -/
+@[simp]
+lemma Hom.map_hom (φ : F ⟶ G) {U : C} {A B : Obj.{w} J F U} (ψ : Hom A B) (i : A.ι) (j : B.ι) :
+    (ψ.map φ).hom i j = φ.mapPullHom (ψ.hom i j) :=
+  (rfl)
+
 /-- The local evaluations of a mapped morphism are the mapped local evaluations. -/
 @[simp]
 lemma Hom.app_map (φ : F ⟶ G) {U : C} {A B : Obj.{w} J F U} (ψ : Hom A B) ⦃T : C⦄

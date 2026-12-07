@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Order.ConditionallyCompleteLattice.Indexed
-import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Field
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -58,6 +58,9 @@ It also records that `|p| * (C₀ * (Lam / lam)) ≤ A` follows from
 `|p| ≤ A / (C₀ + 1) * (lam / Lam)`, the choice of exponent range in an estimate where `p` is
 multiplied by a constant `C₀` times a ratio `Lam / lam` of ellipticity bounds.
 
+It records that a quotient `p / q` with `0 < q` is bounded by `c` in absolute value once
+`|p| ≤ c q` (`TauCeti.abs_div_le_of_abs_le`).
+
 It further records the power inequality `L * r ^ (n - 1) ≤ 2 ^ (n + 1) * ((m + 1) * (r / 2) ^ n)`
 from `L / (2 r) < m + 1`, which bounds the volume of a convex set containing a ball and a point.
 
@@ -72,6 +75,11 @@ nonnegative elements in a linearly ordered semifield the bounded-metric gauge `t
 nonnegative, strictly below `1`, monotone, subadditive, subhomogeneous under factors `≥ 1`, and
 zero only at `0`. For `0 ≤ w` the truncation `w / (1 + ε w)` lies between `0` and `w` when
 `0 ≤ ε`, and below `1 / ε` when `0 < ε`.
+Finally, `C x² ≤ F x` with `0 < C` and `x, F ≥ 0` gives `x ≤ F / C`, the last step of an energy
+estimate.
+
+It also records the quadratic absorption bound `S ≤ ((M + B) / q + 1) * P` from
+`q * S ^ 2 ≤ B * P ^ 2 + M * S * P` for positive `q` and nonnegative `B`, `M`, `P`.
 
 ## Main results
 
@@ -135,11 +143,27 @@ zero only at `0`. For `0 ≤ w` the truncation `w / (1 + ε w)` lies between `0`
 * `TauCeti.add_mul_div_le_add`: `t + m * M / t ≤ m + M` for `0 < t` and `m ≤ t ≤ M`.
 * `TauCeti.mul_le_sq_div_of_add_mul_le`: `a * b ≤ c ^ 2 / (4 * k)` for `0 < k` and
   `0 ≤ a + k * b ≤ c`.
+* `TauCeti.le_div_of_mul_sq_le_mul`: `x ≤ F / C` from `C x² ≤ F x` for `0 < C`, `0 ≤ F` and
+  `0 ≤ x`, the last step of an energy estimate.
+* `TauCeti.strictMonoOn_add_inv`: the sum of an element and its inverse increases on `Set.Ici 1`.
 -/
 
 public section
 
 namespace TauCeti
+
+/-- If `q S² ≤ B P² + M S P` with `q > 0` and `B, M, P ≥ 0`, then `S ≤ ((M + B) / q + 1) P`. -/
+theorem le_mul_of_mul_sq_le {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
+    {q B M S P : α} (hq : 0 < q) (hB : 0 ≤ B) (hM : 0 ≤ M)
+    (hP : 0 ≤ P) (h : q * S ^ 2 ≤ B * P ^ 2 + M * S * P) : S ≤ ((M + B) / q + 1) * P := by
+  by_contra hlt
+  rw [not_le] at hlt
+  have hA0 : 0 ≤ (M + B) / q := by positivity
+  have hSP : P < S := by nlinarith
+  have h1 := mul_lt_mul_of_pos_left hlt (mul_pos hq (hP.trans_lt hSP))
+  have h3 : q * S * (((M + B) / q + 1) * P) = (M + B + q) * P * S := by field_simp
+  nlinarith [mul_le_mul_of_nonneg_left hSP.le (mul_nonneg hB hP),
+    mul_nonneg (mul_nonneg hq.le hP) (hP.trans hSP.le)]
 
 /-- Normalizing by a nonzero square converts a scale inequality into a bound on time. -/
 theorem two_mul_sq_inv_mul_lt_one_iff {K : Type*} [Field K] [LinearOrder K]
@@ -305,6 +329,21 @@ theorem min_one_mul_max_one_inv {α : Type*} [Semifield α] [LinearOrder α]
   rcases le_total y 1 with h | h
   · rw [min_eq_right h, max_eq_right ((one_le_inv₀ hy).2 h), mul_inv_cancel₀ hy.ne']
   · rw [min_eq_left h, max_eq_left (inv_le_one_of_one_le₀ h), one_mul]
+
+/-- The sum of an element and its inverse is strictly increasing on `Set.Ici 1`. -/
+theorem strictMonoOn_add_inv {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α] :
+    StrictMonoOn (fun x : α => x + x⁻¹) (Set.Ici 1) := by
+  intro a ha b hb hab
+  have ha₀ : 0 < a := zero_lt_one.trans_le ha
+  have hb₀ : 0 < b := zero_lt_one.trans_le hb
+  have hp : 1 < a * b := by
+    calc
+      1 < b := lt_of_le_of_lt ha hab
+      _ ≤ a * b := le_mul_of_one_le_left hb₀.le ha
+  have hdiff : b + b⁻¹ - (a + a⁻¹) = (b - a) * (a * b - 1) / (a * b) := by
+    field
+  exact sub_pos.mp (hdiff ▸ div_pos (mul_pos (sub_pos.mpr hab) (sub_pos.mpr hp))
+    (mul_pos ha₀ hb₀))
 
 /-- If `0 ≤ b` and `a ≤ (1 + b)⁻¹`, then `a * b ≤ 1`. -/
 theorem mul_le_one_of_le_inv_one_add {α : Type*} [Semifield α] [LinearOrder α]
@@ -592,6 +631,15 @@ theorem mul_le_sq_div_of_add_mul_le {K : Type*} [Field K] [LinearOrder K]
   rw [le_div_iff₀ (by positivity)]
   nlinarith [sq_nonneg (a - k * b), mul_self_le_mul_self h₀ h]
 
+/-- The last step of an energy estimate: from `C x² ≤ F x` with `0 < C` and `0 ≤ x`, `0 ≤ F`, the
+bound `x ≤ F / C`. -/
+theorem le_div_of_mul_sq_le_mul {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {x C F : K} (hC : 0 < C) (hF : 0 ≤ F) (hx : 0 ≤ x) (h : C * x ^ 2 ≤ F * x) : x ≤ F / C := by
+  rcases hx.eq_or_lt with rfl | hpos
+  · positivity
+  · rw [le_div_iff₀ hC]
+    nlinarith
+
 /-- The truncation `w / (1 + ε w)` of `w ≥ 0`, `ε ≥ 0`, is nonnegative. -/
 theorem div_one_add_mul_nonneg {α : Type*} [Semifield α] [LinearOrder α] [IsStrictOrderedRing α]
     {w ε : α} (hw : 0 ≤ w) (hε : 0 ≤ ε) : 0 ≤ w / (1 + ε * w) :=
@@ -608,6 +656,13 @@ theorem div_one_add_mul_le_one_div {α : Type*} [Semifield α] [LinearOrder α]
   rw [div_le_div_iff₀ (add_pos_of_pos_of_nonneg zero_lt_one (mul_nonneg hε.le hw)) hε, one_mul,
     mul_comm]
   exact le_add_of_nonneg_left zero_le_one
+
+/-- A quotient with positive denominator `q` is bounded by `c` in absolute value as soon as its
+numerator is bounded by `c * q`. -/
+theorem abs_div_le_of_abs_le {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
+    {p q c : α} (hq : 0 < q) (h : |p| ≤ c * q) : |p / q| ≤ c := by
+  rw [abs_div, abs_of_pos hq, div_le_iff₀ hq]
+  exact h
 
 end TauCeti
 

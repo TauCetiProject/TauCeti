@@ -15,9 +15,13 @@ The circle integral defining a Laurent coefficient is independent of its positiv
 provided the function is continuous on the intervening closed annulus and complex
 differentiable outside a countable exceptional set in its open interior.
 This result does not assume that the function extends across the center: isolated essential
-singularities are allowed. When `f` is complex-differentiable on a circle with circle-integrable
-derivative, integrating around the circle also expresses the Laurent coefficients of `deriv f` in
-terms of those of `f` (`circleLaurentCoeff_deriv_of_differentiableAt`, `circleLaurentCoeff_deriv`).
+singularities are allowed. When the function is instead continuous on the whole closed disc
+bounded by the circle and complex differentiable off a countable set in the open disc, its
+negative-degree coefficients vanish
+(`circleLaurentCoeff_eq_zero_of_differentiable_on_off_countable_of_neg`). When `f` is
+complex-differentiable on a circle with circle-integrable derivative, integrating around the
+circle also expresses the Laurent coefficients of `deriv f` in terms of those of `f`
+(`circleLaurentCoeff_deriv_of_differentiableAt`, `circleLaurentCoeff_deriv`).
 Iterating, the coefficient of degree `n - m` of the `m`-th derivative is the falling factorial
 `n (n - 1) ⋯ (n - m + 1)` times the coefficient of degree `n` (`circleLaurentCoeff_iteratedDeriv`).
 
@@ -64,6 +68,19 @@ theorem circleLaurentCoeff_natCast (f : ℂ → E) (c : ℂ) (R : ℝ) (n : ℕ)
   simp only [one_div, smul_smul,
     show -(n : ℤ) - 1 = -((n + 1 : ℕ) : ℤ) by omega,
     zpow_neg, zpow_natCast, pow_succ, mul_inv, inv_pow]
+
+/-- On a closed disc on which `g` is complex differentiable, the nonnegative circle Laurent
+coefficients of `g` are its Taylor coefficients at the centre. -/
+theorem _root_.DifferentiableOn.circleLaurentCoeff_natCast_eq_iteratedDeriv [CompleteSpace E]
+    {g : ℂ → E} {c : ℂ} {R : ℝ} (hg : DifferentiableOn ℂ g (closedBall c R)) (hR : 0 < R)
+    (n : ℕ) : circleLaurentCoeff g c R n = (n.factorial : ℂ)⁻¹ • iteratedDeriv n g c := by
+  lift R to NNReal using hR.le
+  rw [circleLaurentCoeff_natCast, iteratedDeriv_eq_iteratedFDeriv,
+    ← (hg.hasFPowerSeriesOnBall (by exact_mod_cast hR)).factorial_smul 1 n,
+    ← Nat.cast_smul_eq_nsmul ℂ, smul_smul,
+    inv_mul_cancel₀ (by exact_mod_cast n.factorial_ne_zero), one_smul]
+  -- The coefficient `p.coeff n` is `p n` evaluated at the constant vector `1`.
+  simp only [FormalMultilinearSeries.apply_eq_pow_smul_coeff, one_pow, one_smul]
 
 /-- Coefficient extraction depends only on the values on the integrating circle. -/
 theorem circleLaurentCoeff_congr {f g : ℂ → E} {c : ℂ} {R : ℝ} (hR : 0 ≤ R)
@@ -186,6 +203,22 @@ theorem circleLaurentCoeff_eq_of_differentiable_on_open_annulus_off_countable
   rcases le_total ρ₁ ρ₂ with hle | hle
   · simpa only [r', R', min_eq_left hle, max_eq_right hle] using heq.symm
   · simpa only [r', R', min_eq_right hle, max_eq_left hle] using heq
+
+/-- The negative-degree Laurent coefficients vanish on a circle bounding a closed disc on which the
+function is continuous and complex differentiable away from a countable exceptional set in the open
+disc. This is Mathlib's Cauchy-Goursat theorem for discs,
+`Complex.circleIntegral_eq_zero_of_differentiable_on_off_countable`, applied to
+`(z - c) ^ (-n - 1) • f z`. -/
+theorem circleLaurentCoeff_eq_zero_of_differentiable_on_off_countable_of_neg
+    {f : ℂ → E} {c : ℂ} {R : ℝ} {s : Set ℂ} (hR : 0 ≤ R) (hs : s.Countable)
+    (hc : ContinuousOn f (closedBall c R)) (hd : ∀ z ∈ ball c R \ s, DifferentiableAt ℂ f z)
+    {n : ℤ} (hn : n < 0) : circleLaurentCoeff f c R n = 0 := by
+  have hk : 0 ≤ -n - 1 := by omega
+  have hzero : (∮ z in C(c, R), (z - c) ^ (-n - 1) • f z) = 0 :=
+    Complex.circleIntegral_eq_zero_of_differentiable_on_off_countable hR hs
+      (((continuousOn_id.sub continuousOn_const).zpow₀ _ fun _ _ => Or.inr hk).smul hc)
+      (fun z hz => ((differentiableAt_id.sub_const c).zpow (Or.inr hk)).smul (hd z hz))
+  rw [circleLaurentCoeff_def, hzero, smul_zero]
 
 variable [CompleteSpace E]
 

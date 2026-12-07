@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 
 /-!
@@ -39,6 +40,33 @@ theorem charpoly_neg (A : Matrix n n R) :
   have hcomp : A.charpoly.comp (-X) = (-1) ^ Fintype.card n * (-A).charpoly := by
     rw [charpoly, ← coe_compRingHom_apply, RingHom.map_det, hmap, det_neg, charpoly]
   simp [hcomp, ← mul_assoc, ← mul_pow]
+
+/-- When a matrix's characteristic polynomial splits, it is unchanged by negating the matrix
+if and only if opposite roots have equal multiplicity. -/
+theorem charpoly_neg_eq_iff_rootMultiplicity_neg [IsDomain R] (A : Matrix n n R)
+    (hA : A.charpoly.Splits) :
+    (-A).charpoly = A.charpoly ↔
+      ∀ a : R, rootMultiplicity (-a) A.charpoly = rootMultiplicity a A.charpoly := by
+  classical
+  have hscalar : (-1 : R[X]) ^ Fintype.card n = C ((-1 : R) ^ Fintype.card n) := by simp
+  have hroots : (-A).charpoly.roots = A.charpoly.roots.map (fun x ↦ -x) := by
+    rw [charpoly_neg, hscalar, roots_C_mul _ (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero)),
+      roots_comp_neg_X]
+  have hneg (a : R) : rootMultiplicity (-a) (-A).charpoly = rootMultiplicity a A.charpoly := by
+    rw [← count_roots, ← count_roots, hroots, Multiset.count_map_eq_count' _ _ neg_injective]
+  constructor
+  · intro h a
+    simpa only [h] using hneg a
+  · intro h
+    have hm : (-A).charpoly.roots = A.charpoly.roots := by
+      apply Multiset.ext.mpr
+      intro a
+      simpa only [count_roots, neg_neg] using (hneg (-a)).trans (h a)
+    have hnegA : (-A).charpoly.Splits := by
+      rw [charpoly_neg, hscalar]
+      exact hA.comp_neg_X.C_mul _
+    rw [hnegA.eq_prod_roots_of_monic (charpoly_monic _),
+      hA.eq_prod_roots_of_monic (charpoly_monic _), hm]
 
 end Matrix
 

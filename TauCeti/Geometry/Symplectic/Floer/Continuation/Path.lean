@@ -28,10 +28,16 @@ The path is the first set of data at `μ = 0` and the second at `μ = 1`
 (`TauCeti.Floer.pathAlmostComplex_zero`, `TauCeti.Floer.pathAlmostComplex_one`,
 `TauCeti.Floer.pathHamiltonian_zero`, `TauCeti.Floer.pathHamiltonian_one`); its almost complex
 structures are already `J` for `μ ≤ 0` and `J'` for `μ ≥ 1`
-(`TauCeti.Floer.pathAlmostComplex_of_nonpos`, `TauCeti.Floer.pathAlmostComplex_of_one_le`). It is
+(`TauCeti.Floer.pathAlmostComplex_of_nonpos`, `TauCeti.Floer.pathAlmostComplex_of_one_le`). Read
+along a map of domains, it is the path between the data read along that map
+(`TauCeti.Floer.pathAlmostComplex_comp`, `TauCeti.Floer.pathHamiltonian_comp`), and read at moved
+target points, it is the path read at the moved points
+(`TauCeti.Floer.pathAlmostComplex_comp_target`, `TauCeti.Floer.pathHamiltonian_comp_target`). It is
 their common value where the two sets of data agree (`TauCeti.Floer.pathAlmostComplex_of_eq`,
-`TauCeti.Floer.pathAlmostComplex_eq_of_eqOn`, `TauCeti.Floer.pathHamiltonian_of_eq`), is
-compatible where both almost complex structures are
+`TauCeti.Floer.pathAlmostComplex_eq_of_eqOn`, `TauCeti.Floer.pathHamiltonian_of_eq`), and between
+two families of data agreeing with a common reference, every member of the paths is the reference
+(`TauCeti.Floer.eqOn_pathAlmostComplex_of_eqOn`, `TauCeti.Floer.eqOn_pathHamiltonian_of_eqOn`).
+It is compatible where both almost complex structures are
 (`TauCeti.Floer.compatible_pathAlmostComplex`), and is `Cⁿ` jointly in the parameter, the domain
 point and the target point where the two sets of data are
 (`TauCeti.Floer.contDiffAt_pathAlmostComplex`, `TauCeti.Floer.contDiffAt_pathHamiltonian`).
@@ -129,6 +135,16 @@ theorem pathAlmostComplex_eq_of_eqOn (h₀ : ω.Compatible J₀) {S : Set Z} (h 
     (μ : ℝ) {z : Z} (hz : z ∈ S) : pathAlmostComplex h₀ hJt hJ't (μ, z) = J z :=
   funext fun y ↦ pathAlmostComplex_of_eq h₀ μ (congrFun (h hz) y)
 
+/-- On a set where two families of almost complex structures `J₁ (μ, ·)` and `J₂ (μ, ·)` both
+agree with a reference `J`, every member of the path between them at `μ` is `J`. -/
+theorem eqOn_pathAlmostComplex_of_eqOn {W : Type*} {J : W → V → AlmostComplexStructure V}
+    {J₁ J₂ : ℝ × W → V → AlmostComplexStructure V} {hJt₁ : ∀ p y, ω.Tames (J₁ p y)}
+    {hJt₂ : ∀ p y, ω.Tames (J₂ p y)} (h₀ : ω.Compatible J₀) {S : Set W} {μ : ℝ}
+    (h₁ : Set.EqOn J (fun z ↦ J₁ (μ, z)) S) (h₂ : Set.EqOn J (fun z ↦ J₂ (μ, z)) S) (σ : ℝ) :
+    Set.EqOn J (fun z ↦ pathAlmostComplex h₀ hJt₁ hJt₂ (σ, (μ, z))) S := fun _ hz ↦
+  (h₁ hz).trans (funext fun y ↦
+    pathAlmostComplex_of_eq h₀ σ (congrFun ((h₁ hz).symm.trans (h₂ hz)) y)).symm
+
 /-- At each parameter, the path of almost complex structures at `z` depends only on `J z` and
 `J' z`. -/
 theorem pathAlmostComplex_congr (h₀ : ω.Compatible J₀) (μ : ℝ) {z z' : Z}
@@ -137,6 +153,26 @@ theorem pathAlmostComplex_congr (h₀ : ω.Compatible J₀) (μ : ℝ) {z z' : Z
   funext y
   exact h₀.eq_of_cayley_eq (tames_pathAlmostComplex h₀ _ y) (tames_pathAlmostComplex h₀ _ y)
     (by rw [cayley_pathAlmostComplex, cayley_pathAlmostComplex, h, h'])
+
+/-- The path of almost complex structures between the data read along a map `f` of domains is the
+path between the data, read along `f`. -/
+theorem pathAlmostComplex_comp {Z' : Type*} (h₀ : ω.Compatible J₀) (f : Z' → Z) (μ : ℝ) (z : Z')
+    (y : V) :
+    pathAlmostComplex h₀ (J := fun z ↦ J (f z)) (J' := fun z ↦ J' (f z))
+        (fun z y ↦ hJt (f z) y) (fun z y ↦ hJ't (f z) y) (μ, z) y =
+      pathAlmostComplex h₀ hJt hJ't (μ, f z) y :=
+  h₀.eq_of_cayley_eq (tames_pathAlmostComplex h₀ _ y) (tames_pathAlmostComplex h₀ _ y)
+    (by rw [cayley_pathAlmostComplex, cayley_pathAlmostComplex])
+
+/-- The path of almost complex structures between the data read at target points moved by `g` is
+the path between the data, read at the moved target points. -/
+theorem pathAlmostComplex_comp_target (h₀ : ω.Compatible J₀) (g : Z → V → V) (μ : ℝ) (z : Z)
+    (y : V) :
+    pathAlmostComplex h₀ (J := fun z y ↦ J z (g z y)) (J' := fun z y ↦ J' z (g z y))
+        (fun z y ↦ hJt z (g z y)) (fun z y ↦ hJ't z (g z y)) (μ, z) y =
+      pathAlmostComplex h₀ hJt hJ't (μ, z) (g z y) :=
+  h₀.eq_of_cayley_eq (tames_pathAlmostComplex h₀ _ y) (tames_pathAlmostComplex h₀ _ _)
+    (by rw [cayley_pathAlmostComplex, cayley_pathAlmostComplex])
 
 /-- The path of almost complex structures is `ω`-compatible at `(p, y)` when `J` and `J'` are
 `ω`-compatible at `(p.2, y)`. -/
@@ -183,6 +219,29 @@ theorem pathHamiltonian_of_eq {K K' : Z → V → ℝ} (μ : ℝ) {z : Z} (h : K
     pathHamiltonian K K' (μ, z) = K z := by
   funext y
   rw [pathHamiltonian_apply, h, sub_self, mul_zero, add_zero]
+
+/-- The segment between Hamiltonians read along a map `f` of domains is the segment between them,
+read along `f`. -/
+theorem pathHamiltonian_comp {Z' : Type*} (K K' : Z → V → ℝ) (f : Z' → Z) (μ : ℝ) (z : Z') :
+    pathHamiltonian (fun z ↦ K (f z)) (fun z ↦ K' (f z)) (μ, z) =
+      pathHamiltonian K K' (μ, f z) := by
+  funext y
+  rw [pathHamiltonian_apply, pathHamiltonian_apply]
+
+/-- The segment between Hamiltonians read at target points moved by `g` is the segment between
+them, read at the moved target points. -/
+theorem pathHamiltonian_comp_target (K K' : Z → V → ℝ) (g : Z → V → V) (μ : ℝ) (z : Z) (y : V) :
+    pathHamiltonian (fun z y ↦ K z (g z y)) (fun z y ↦ K' z (g z y)) (μ, z) y =
+      pathHamiltonian K K' (μ, z) (g z y) := by
+  rw [pathHamiltonian_apply, pathHamiltonian_apply]
+
+/-- On a set where two families of Hamiltonians `K₁ (μ, ·)` and `K₂ (μ, ·)` both agree with a
+reference `K`, every member of the segment between them at `μ` is `K`. -/
+theorem eqOn_pathHamiltonian_of_eqOn {W : Type*} {K : W → V → ℝ} {K₁ K₂ : ℝ × W → V → ℝ}
+    {S : Set W} {μ : ℝ} (h₁ : Set.EqOn K (fun z ↦ K₁ (μ, z)) S)
+    (h₂ : Set.EqOn K (fun z ↦ K₂ (μ, z)) S) (σ : ℝ) :
+    Set.EqOn K (fun z ↦ pathHamiltonian K₁ K₂ (σ, (μ, z))) S := fun _ hz ↦
+  (h₁ hz).trans (pathHamiltonian_of_eq σ ((h₁ hz).symm.trans (h₂ hz))).symm
 
 end Hamiltonian
 

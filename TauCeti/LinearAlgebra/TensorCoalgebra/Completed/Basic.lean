@@ -111,7 +111,7 @@ theorem deconcatenation_coe (x : TensorWords R M) (p q : ℕ) :
         (TensorWords.deconcatenation R M x) := by
   simpa only [deconcatenation_apply, DFinsupp.coeFnLinearMap_apply,
     TensorWords.component_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_coe] using
+    LinearEquiv.coe_toLinearMap] using
     (LinearMap.congr_fun (TensorWords.map_component_comp_deconcatenation R M p q) x).symm
 
 /-- The inclusion of finite tensor words preserves the counit. -/

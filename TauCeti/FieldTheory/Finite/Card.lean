@@ -20,6 +20,8 @@ characteristic: multiplication by `q` is injective on such torsion.
 
 * `TauCeti.FiniteField.natCard_coprime_of_natCast_ne_zero`: if `(n : K) ≠ 0`, then `Nat.card K`
   and `n` are coprime.
+* `TauCeti.FiniteField.natCard_eq_ringChar_pow_log`: the order of a finite field is the
+  indicated power of its characteristic.
 * `TauCeti.FiniteField.odd_card_of_not_isSquare`: a finite field with a nonsquare has odd order.
 * `TauCeti.FiniteField.ringChar_ne_two_of_odd_card`: a finite field of odd order does not have
   characteristic two.
@@ -35,6 +37,14 @@ characteristic: multiplication by `q` is injective on such torsion.
 public section
 
 namespace TauCeti.FiniteField
+
+/-- The order of a finite field `K` is the power of `ringChar K` with exponent given by
+the integer logarithm of `Nat.card K`. -/
+theorem natCard_eq_ringChar_pow_log (K : Type*) [Field K] [Finite K] :
+    Nat.card K = ringChar K ^ Nat.log (ringChar K) (Nat.card K) := by
+  let := Fintype.ofFinite K
+  obtain ⟨a, hp, ha⟩ := FiniteField.card K (ringChar K)
+  rw [Nat.card_eq_fintype_card, ha, Nat.log_pow hp.one_lt]
 
 /-- **The order of a finite field is prime to every integer nonzero in it.** If `(n : K) ≠ 0` in a
 finite field `K`, then `Nat.card K = p ^ k` and `n` are coprime, `p` being the characteristic. -/

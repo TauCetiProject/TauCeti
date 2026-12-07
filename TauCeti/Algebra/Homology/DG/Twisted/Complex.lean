@@ -113,6 +113,17 @@ theorem extendByZero_mem_twistedTotalGrading {ℳ : ℤ → Submodule R M} {n : 
         Function.extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property)]
       exact zero_mem _
 
+/-- The generator `x`, with unit coefficient, has total degree `-ind x`. -/
+theorem single_one_mem_twistedTotalGrading [DecidableEq P] [One M] {ℳ : ℤ → Submodule R M}
+    [SetLike.GradedOne ℳ] (x : P) :
+    Pi.single x (1 : M) ∈ twistedTotalGrading ℳ ind (-ind x) := by
+  refine mem_twistedTotalGrading_iff.2 fun y ↦ ?_
+  rcases eq_or_ne y x with rfl | hy
+  · rw [Pi.single_eq_same, neg_add_cancel]
+    exact SetLike.one_mem_graded ℳ
+  · rw [Pi.single_eq_of_ne hy]
+    exact zero_mem _
+
 section GradedSMul
 
 variable {A : Type uA} [AddCommMonoid A] [Module R A] [SMul A M]
@@ -436,6 +447,15 @@ theorem twistedDifferential_mem_twistedTotalGrading (hdM : LinearMap.IsHomogeneo
     {n : ℤ} {f : P → M} (hf : f ∈ twistedTotalGrading ℳ ind n) :
     twistedDifferential m.m ℳ dM f ∈ twistedTotalGrading ℳ ind (n + 1) :=
   TauCeti.twistedDifferential_mem_twistedTotalGrading m.m dM m.mem_graded hdM hf
+
+omit [GradedAlgebra 𝒜] [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ]
+  in
+/-- On at most one generator the twisted differential of a twisting cocycle is the differential of
+the coefficients, applied pointwise. -/
+theorem twistedDifferential_of_subsingleton [Subsingleton P] (g : P → M) :
+    twistedDifferential m.m ℳ dM g = fun p ↦ dM (g p) := by
+  funext p
+  simp [twistedDifferential_apply, m_eq_zero_of_subsingleton]
 
 end Homogeneity
 

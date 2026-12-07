@@ -15,6 +15,7 @@ import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.Distribution.TestFunction.Convergence
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.Fourier.Inversion
 import TauCeti.Analysis.InnerProductSpace.Adjoint
@@ -420,6 +421,12 @@ theorem IsMicrolocallySmoothAt.smul {T : 𝓓'(Ω, ℂ)} {x ξ : E} (h : T.IsMic
   rw [localFourier_smul, norm_mul, mul_left_comm]
   exact mul_le_mul_of_nonneg_left (hC η hη) (norm_nonneg c)
 
+/-- A real multiple of `T` is microlocally smooth wherever `T` is: `IsMicrolocallySmoothAt.smul`
+for the real scalar action on complex distributions. -/
+theorem IsMicrolocallySmoothAt.real_smul {T : 𝓓'(Ω, ℂ)} {x ξ : E}
+    (h : T.IsMicrolocallySmoothAt x ξ) (r : ℝ) : (r • T).IsMicrolocallySmoothAt x ξ :=
+  Complex.coe_smul r T ▸ h.smul (r : ℂ)
+
 /-- A nonzero scalar multiple of `T` is microlocally smooth exactly where `T` is. -/
 theorem isMicrolocallySmoothAt_smul_iff_of_ne_zero {T : 𝓓'(Ω, ℂ)} {x ξ : E} {c : ℂ}
     (hc : c ≠ 0) : (c • T).IsMicrolocallySmoothAt x ξ ↔ T.IsMicrolocallySmoothAt x ξ := by
@@ -557,6 +564,20 @@ theorem localFourier_eq_zero_of_disjoint_dsupport {T : 𝓓'(Ω, ℂ)} {φ : �
     h.subset_compl_left) fun y hy => ?_
   simp [image_eq_zero_of_notMem_tsupport hy]
 
+omit [FiniteDimensional ℝ E] in
+/-- The localized Fourier transform vanishes for a cutoff supported in a set on which the
+distribution vanishes. -/
+theorem localFourier_eq_zero_of_isVanishingOn {T : 𝓓'(Ω, ℂ)} {U : Set E}
+    (h : IsVanishingOn ⇑T U) {φ : 𝓓(Ω, ℂ)} (hφ : tsupport φ ⊆ U) (η : E) :
+    T.localFourier φ η = 0 := by
+  -- The real and imaginary parts of `φ e_η` are supported in `supp φ`.
+  have hsupp (g : ℂ →L[ℝ] ℝ) : tsupport (postcompCLM (𝕜 := ℝ) g
+      (bilinLeftCLM (ContinuousLinearMap.mul ℝ ℂ) (TauCeti.contDiff_fourierAtom η) φ)) ⊆ U := by
+    refine (closure_mono fun x hx ↦ ?_).trans hφ
+    rw [Function.mem_support] at hx ⊢
+    exact fun h0 ↦ hx (by simp [postcompCLM_apply, bilinLeftCLM_apply, h0])
+  rw [localFourier_def, complexPairing_apply, h _ (hsupp _), h _ (hsupp _), mul_zero, add_zero]
+
 /-- A distribution is microlocally smooth in every direction at a point of `Ω` outside its
 support. -/
 theorem isMicrolocallySmoothAt_of_notMem_dsupport {T : 𝓓'(Ω, ℂ)} {x : E} (hx : x ∈ Ω)
@@ -588,9 +609,8 @@ theorem exists_tsupport_subset_localFourier_at_zero_ne_zero {T : 𝓓'(Ω, ℂ)}
     ∃ φ : 𝓓(Ω, ℂ), tsupport φ ⊆ U ∧ T.localFourier φ 0 ≠ 0 := by
   obtain ⟨θ, hθ, hTθ⟩ := (mem_dsupport_iff_forall_exists_ne x).1 hx (interior U)
     (mem_interior_iff_mem_nhds.2 hU) isOpen_interior
-  refine ⟨postcompCLM (𝕜 := ℝ) ofRealCLM θ, ?_, by simpa using hTθ⟩
-  rw [postcompCLM_apply]
-  exact (tsupport_comp_subset (map_zero ofRealCLM) θ).trans (hθ.trans interior_subset)
+  exact ⟨postcompCLM (𝕜 := ℝ) ofRealCLM θ,
+    (tsupport_postcompCLM_subset _ θ).trans (hθ.trans interior_subset), by simpa using hTθ⟩
 
 /-- The zero distribution has empty wave front set. -/
 @[simp]

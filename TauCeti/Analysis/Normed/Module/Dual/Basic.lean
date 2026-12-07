@@ -14,7 +14,7 @@ import Mathlib.Topology.Algebra.InfiniteSum.Module
 import TauCeti.Analysis.Normed.Operator.Prod
 
 /-!
-# Real parts of continuous linear functionals
+# Norm bounds and real parts of continuous linear functionals
 
 For a continuous linear functional `f` on a seminormed space over `RCLike` scalars and a radius
 `0 ≤ r`, the upper bounds of `re ∘ f` on `closedBall x r` are exactly the reals that are at least
@@ -22,9 +22,11 @@ For a continuous linear functional `f` on a seminormed space over `RCLike` scala
 bound on a ball into a bound on the norm of the separating functional. On an open ball of positive
 radius the strict bound `re ∘ f < u` holds exactly when `re (f x) < u` and
 `re (f x) + r * ‖f‖ ≤ u`. Similarly, for `0 ≤ r`
-the real part of `f` exceeds `r * ‖x‖` at some point `x` if and only if `r < ‖f‖`. Applying
-`re_apply_add_mul_norm_le_iff` on unit balls of two factors gives the `ℓ¹` norm identity
-`‖Ψ ∘ inl‖ + ‖Ψ ∘ inr‖ = ‖Ψ‖` on `ℓ^∞` products `E × F`.
+the real part of `f` exceeds `r * ‖x‖` at some point `x` if and only if `r < ‖f‖`; hence below
+`‖f‖` the real part of `f` exceeds any given value on the closed unit ball, and vectors of the
+unit ball that almost norm the terms of a family `fᵢ → f`, with errors tending to `0`, almost
+norm `f`. Applying `re_apply_add_mul_norm_le_iff` on unit balls of two factors gives the `ℓ¹`
+norm identity `‖Ψ ∘ inl‖ + ‖Ψ ∘ inr‖ = ‖Ψ‖` on `ℓ^∞` products `E × F`.
 
 Rotating a vector by a unit scalar turns `f x` into the nonnegative real `‖f x‖`. So a
 functional attains its norm on the closed unit ball exactly when its real part takes the value
@@ -35,6 +37,9 @@ For `0 < c`, the scaled Fenchel–Young inequality `2 re (f x) ≤ ‖f‖ ^ 2 /
 real part of `f` at every point, and it determines the dual norm: `‖f‖ ^ 2 / c` is the supremum of
 `2 re (f x) - c ‖x‖ ^ 2` over all `x`.
 
+A real functional with a quadratic lower bound at a vector gives the corresponding lower
+bound on its dual norm (`ContinuousLinearMap.mul_norm_le_norm_of_mul_sq_le`).
+
 ## Main results
 
 * `StrongDual.re_apply_add_mul_norm_le_iff`: for `0 ≤ r`, the real part of a functional is at
@@ -44,6 +49,10 @@ real part of `f` at every point, and it determines the dual norm: `‖f‖ ^ 2 /
   less than `u` on `ball x r` if and only if `re (f x) < u` and `re (f x) + r * ‖f‖ ≤ u`.
 * `StrongDual.exists_mul_norm_lt_re_apply_iff`: for `0 ≤ r`, the real part of `f` exceeds
   `r * ‖x‖` at some point `x` if and only if `r < ‖f‖`.
+* `StrongDual.exists_norm_le_one_lt_re_apply`: below the norm of a functional, its real part
+  exceeds any given value somewhere on the closed unit ball.
+* `StrongDual.tendsto_re_apply_of_tendsto`: if `fᵢ → f` along a filter and unit vectors `xᵢ`
+  almost norm `fᵢ` with errors tending to `0`, then `re (f xᵢ) → ‖f‖`.
 * `StrongDual.norm_apply_le_of_norm_le_one`, `StrongDual.re_apply_le_norm_of_norm_le_one`: a
   functional of norm at most `1` bounds its values, and their real parts, by the norm.
 * `StrongDual.norm_comp_inl_add_norm_comp_inr`: on `E × F` over `RCLike` scalars, the operator
@@ -61,7 +70,8 @@ real part of `f` at every point, and it determines the dual norm: `‖f‖ ^ 2 /
 
 public section
 
-open Metric RCLike
+open Filter Metric RCLike
+open scoped Topology
 
 variable {𝕜 E F : Type*}
 
@@ -144,6 +154,22 @@ theorem exists_mul_norm_lt_re_apply_iff (f : StrongDual 𝕜 E) {r : ℝ} (hr₀
   refine ⟨a • x, ?_⟩
   rw [map_smul, smul_eq_mul, ← hax, ofReal_re, norm_smul, ha, one_mul]
   exact hx
+
+/-- Below the norm of a functional, its real part exceeds any given value at a point of the
+closed unit ball. -/
+theorem exists_norm_le_one_lt_re_apply (f : StrongDual 𝕜 E) {r : ℝ} (hr : r < ‖f‖) :
+    ∃ x : E, ‖x‖ ≤ 1 ∧ r < re (f x) := by
+  rcases lt_or_ge r 0 with hr0 | hr0
+  · exact ⟨0, by simp, by simpa using hr0⟩
+  obtain ⟨x, hx⟩ := (f.exists_mul_norm_lt_re_apply_iff hr0).2 hr
+  have hxpos : 0 < ‖x‖ := (norm_nonneg x).lt_of_ne fun h ↦ by
+    have := (re_le_norm (f x)).trans (f.le_opNorm x)
+    rw [← h, mul_zero] at this hx
+    linarith
+  refine ⟨((‖x‖⁻¹ : ℝ) : 𝕜) • x, ?_, ?_⟩
+  · rw [norm_smul, norm_ofReal, abs_of_pos (inv_pos.2 hxpos), inv_mul_cancel₀ hxpos.ne']
+  · rw [map_smul, smul_eq_mul, re_ofReal_mul, lt_inv_mul_iff₀ hxpos, mul_comm]
+    exact hx
 
 /-- A functional of norm at most `1` does not increase norms. -/
 theorem norm_apply_le_of_norm_le_one {f : StrongDual 𝕜 E} (hf : ‖f‖ ≤ 1) (x : E) :
@@ -264,4 +290,43 @@ theorem sq_norm_div_le_of_forall {f : StrongDual 𝕜 E} {c B : ℝ} (hc : 0 < c
   rw [mul_pow, Real.sq_sqrt (by positivity)] at h₁
   nlinarith
 
+/-- If `fᵢ → f` along a filter `l` and each `xᵢ` lies in the closed unit ball with
+`‖fᵢ‖ - εᵢ < re (fᵢ xᵢ)` for errors `εᵢ → 0`, then `re (f xᵢ) → ‖f‖`. -/
+theorem tendsto_re_apply_of_tendsto {ι : Type*} {l : Filter ι} {f : StrongDual 𝕜 E}
+    {fn : ι → StrongDual 𝕜 E} {xn : ι → E} {ε : ι → ℝ} (hf : Tendsto fn l (𝓝 f))
+    (hε : Tendsto ε l (𝓝 0)) (hx₁ : ∀ i, ‖xn i‖ ≤ 1)
+    (hx₂ : ∀ i, ‖fn i‖ - ε i < re (fn i (xn i))) :
+    Tendsto (fun i ↦ re (f (xn i))) l (𝓝 ‖f‖) := by
+  have hle (z : StrongDual 𝕜 E) (i : ι) : ‖z (xn i)‖ ≤ ‖z‖ :=
+    z.le_of_opNorm_le_of_le le_rfl (hx₁ i) |>.trans_eq (mul_one _)
+  -- Squeeze `re (f xᵢ)` between `‖f‖` and a lower bound tending to `‖f‖`.
+  have hlow (i : ι) : ‖fn i‖ - ε i - ‖f - fn i‖ ≤ re (f (xn i)) := by
+    have h₁ := hle (f - fn i) i
+    have h₂ := abs_re_le_norm ((f - fn i) (xn i))
+    rw [sub_apply] at h₁ h₂
+    rw [map_sub] at h₂
+    linarith [hx₂ i, neg_abs_le (re (f (xn i)) - re (fn i (xn i)))]
+  have hup (i : ι) : re (f (xn i)) ≤ ‖f‖ := (re_le_norm _).trans (hle f i)
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le ?_ tendsto_const_nhds hlow hup
+  have h₁ : Tendsto (fun i ↦ ‖f - fn i‖) l (𝓝 0) := by
+    simpa [norm_sub_rev] using tendsto_iff_norm_sub_tendsto_zero.1 hf
+  simpa using (hf.norm.sub hε).sub h₁
+
 end StrongDual
+
+namespace ContinuousLinearMap
+
+variable {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- A functional `f` with `α ‖v‖ ^ 2 ≤ f v` has `α ‖v‖ ≤ ‖f‖`. -/
+theorem mul_norm_le_norm_of_mul_sq_le {α : ℝ} {f : StrongDual ℝ V} {v : V}
+    (h : α * ‖v‖ ^ 2 ≤ f v) : α * ‖v‖ ≤ ‖f‖ := by
+  rcases (norm_nonneg v).eq_or_lt' with hv | hv
+  · rw [hv, mul_zero]
+    exact norm_nonneg f
+  · refine le_of_mul_le_mul_right ?_ hv
+    calc α * ‖v‖ * ‖v‖ = α * ‖v‖ ^ 2 := by ring
+      _ ≤ ‖f v‖ := h.trans (Real.le_norm_self _)
+      _ ≤ ‖f‖ * ‖v‖ := f.le_opNorm v
+
+end ContinuousLinearMap

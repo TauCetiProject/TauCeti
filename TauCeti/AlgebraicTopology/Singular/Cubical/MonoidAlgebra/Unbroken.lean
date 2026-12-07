@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ChainSystemHomotopy
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ChainSystem.Homotopy
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.RepresentingChainSystem
 
 /-!
@@ -26,6 +26,9 @@ broken trajectories. This file treats the case in which nothing breaks: `A x y` 
   represented by a twisting chain system
   (`TauCeti.TwistingChainSystem.exists_isRepresenting_of_eq_empty`): a chain system is then a
   choice of a cycle representing each class.
+* Explicitly, when `A x y` is empty whenever `ind y + 1 < ind x`, every family of homogeneous
+  cycles of the degrees `ind y - ind x + 1` is a twisting chain system
+  (`TauCeti.TwistingChainSystem.ofCycles`), since its twisting sums vanish.
 * The map `H_n(M x y) → H_n(M x y, A x y)` is an isomorphism, so the injectivity condition of
   `TauCeti.TwistingChainSystem.IsRepresenting.nonempty_homotopy` holds too, and any two twisting
   chain systems representing the same classes are homotopic
@@ -35,6 +38,11 @@ No condition on the index differences is needed. For the trajectory spaces of a 
 this is the situation of a function with no critical value strictly between two others, such as
 the height function on a sphere, where the trajectory space from the maximum to the minimum is a
 sphere of every dimension.
+
+## Main definitions
+
+* `TauCeti.TwistingChainSystem.ofCycles`: the twisting chain system of a family of homogeneous
+  cycles, when nothing breaks.
 
 ## Main results
 
@@ -109,6 +117,46 @@ theorem IsRepresenting.nonempty_homotopy_of_eq_empty
     have : IsEmpty (TopPair.ofSubset (A x y)).snd := Set.isEmpty_coe_sort.2 (hempty x y hxy)
     TopPair.injective_homologyMap_cokernel_π_of_isZero k _ _
       (isZero_normalizedCubicalChainComplex_homology_of_isEmpty _ _)
+
+end TwistingChainSystem
+
+/-! ### Chain systems of cycles -/
+
+namespace TwistingChainSystem
+
+variable {P : Type*} [Fintype P] {ind : P → ℤ} {M : P → P → Type*}
+  [∀ x y, TopologicalSpace (M x y)] {ι : ∀ x y z, C(M x y × M y z, M x z)} {R : Type*}
+  [CommRing R] {A : ∀ x y, Set (M x y)}
+
+/-- **When nothing breaks, homogeneous cycles form a twisting chain system.** If the composition
+maps land in the sets `A x y`, and `A x y` is empty whenever `ind y + 1 < ind x`, then every family
+of cycles `s x y` of cohomological degrees `ind y - ind x + 1` satisfies the twisting equation:
+its twisting sums vanish, because nothing composes into `M x y` when `ind y + 1 < ind x`, and
+because no index lies strictly between `ind y` and `ind x` otherwise. -/
+def ofCycles (hA : ∀ x z y p, ι x z y p ∈ A x y)
+    (hempty : ∀ x y, ind y + 1 < ind x → A x y = ∅)
+    (s : ∀ x y, normalizedCubicalChainAlgebra (M x y) R)
+    (hs : ∀ x y, s x y ∈ cubicalChainGrading (M x y) R (ind y - ind x + 1))
+    (hd : ∀ x y, cubicalChainDifferential (M x y) R (s x y) = 0) :
+    TwistingChainSystem ind ι R where
+  chain := s
+  mem_graded := hs
+  twisting x y := by
+    rw [hd]
+    rcases lt_or_ge (ind y + 1) (ind x) with hxy | hxy
+    · exact (twistingChainSum_eq_zero_of_eq_empty ind R hA (hempty x y hxy) s).symm
+    · have : IsEmpty {z // ind y < ind z ∧ ind z < ind x} := ⟨fun z ↦ by have := z.prop; omega⟩
+      rw [twistingChainSum_eq_sum_subtype hs, Finset.univ_eq_empty, Finset.sum_empty]
+
+/-- The chains of `TauCeti.TwistingChainSystem.ofCycles` are the given cycles. -/
+@[simp]
+theorem chain_ofCycles (hA : ∀ x z y p, ι x z y p ∈ A x y)
+    (hempty : ∀ x y, ind y + 1 < ind x → A x y = ∅)
+    (s : ∀ x y, normalizedCubicalChainAlgebra (M x y) R)
+    (hs : ∀ x y, s x y ∈ cubicalChainGrading (M x y) R (ind y - ind x + 1))
+    (hd : ∀ x y, cubicalChainDifferential (M x y) R (s x y) = 0) :
+    (ofCycles hA hempty s hs hd).chain = s :=
+  (rfl)
 
 end TwistingChainSystem
 

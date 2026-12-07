@@ -64,6 +64,8 @@ The image of a base change map spans its target over the extended scalars, and f
 * `LinearMap.liftBaseChange_injective`: extension to a localization preserves injectivity of a
   map into a module over the localized semiring, without a full-span hypothesis.
 * `IsBaseChange.span_range_eq_top`: the image of a base change map spans its target over `R'`.
+* `IsBaseChange.span_image_eq_map_baseChange`: the span of the image of a submodule under a base
+  change map is its extension of scalars.
 * `IsBaseChange.cancelBaseChange`: for a base change `f : M → M'` along `R → R'` and an
   `R'`-algebra `A`, the isomorphism `A ⊗[R'] M' ≃ A ⊗[R] M` sending `a ⊗ f m` to `a ⊗ m`.
 * `IsBaseChange.cancelBaseChange_trans_cancelBaseChange`: cancelling two successive base changes
@@ -248,6 +250,17 @@ theorem span_range_eq_top {R R' M M' : Type*} [CommSemiring R] [CommSemiring R']
   | tmul a => exact Submodule.subset_span ⟨a, rfl⟩
   | smul r n hn => exact Submodule.smul_mem _ r hn
   | add n₁ n₂ h₁ h₂ => exact Submodule.add_mem _ h₁ h₂
+
+/-- For a base change `ρ : M → N` along `R → S`, the `S`-span of the image of an `R`-submodule `P`
+of `M` is the image of its extension of scalars `S ⊗ P` under the identification
+`S ⊗[R] M ≃ N`. -/
+theorem span_image_eq_map_baseChange {R S M N : Type*} [CommSemiring R] [CommSemiring S]
+    [Algebra R S] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [Module S N]
+    [IsScalarTower R S N] {ρ : M →ₗ[R] N} (hρ : IsBaseChange S ρ) (P : Submodule R M) :
+    Submodule.span S (ρ '' P) = (P.baseChange S).map hρ.equiv.toLinearMap := by
+  rw [Submodule.baseChange_eq_span, Submodule.map_span, Submodule.map_coe, Set.image_image]
+  congr 1
+  exact Set.image_congr fun m _ ↦ by simp [hρ.equiv_tmul]
 
 section CancelBaseChange
 

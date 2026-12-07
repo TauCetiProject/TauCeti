@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Augmentation
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.CoefficientPairing
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.TwistingChainSystem
 
@@ -33,7 +34,13 @@ twisting chain system.
   composition maps are associative and the equation holds at every `y` of smaller index
   (`TauCeti.cubicalChainDifferential_cellChainSum`). This is the condition for the inductive step
   of the construction of a cell chain system, as `TauCeti.cubicalChainDifferential_twistingChainSum`
-  is for twisting chain systems; the existence of a bounding chain needs a separate argument.
+  is for twisting chain systems. It only involves the cells `y` with `0 ≤ ind y < ind x`
+  (`TauCeti.cellChainSum_eq_sum_subtype`, `TauCeti.cellChainSum_congr`). A bounding chain
+  representing a prescribed class relative to the boundary is chosen by the induction of
+  `TauCeti.CellChainSystem.exists_isRepresenting`, under a gluing condition on the boundary of
+  each cell; for fundamental classes with coefficients in which `1` is the only unit, such as
+  `ZMod 2`, the condition holds face by face
+  (`TauCeti.CellChainSystem.exists_isRepresenting_of_subsingleton_units`).
 * Evaluate the trajectories into a topological monoid `G` by maps `q x y : M x y → G`,
   multiplicative along `ι`, so that `S` gives the twisting cocycle `m x y = q_* (s x y)` over the
   chains `C_*(G; R)` (`TauCeti.TwistingChainSystem.twistingCocycle`), and evaluate the cells into a
@@ -66,6 +73,8 @@ cocycle equation.
 
 ## Main results
 
+* `TauCeti.cellChainSum_eq_sum_subtype`, `TauCeti.cellChainSum_congr`: only the cells of index
+  between `0` and `ind x` contribute to the cell sum of `x`.
 * `TauCeti.cubicalChainDifferential_cellChainSum`: the cell sum is a cycle.
 * `TauCeti.cubicalChainSumMap_cellChainSum`: push-forward of the cell sum along evaluation maps.
 * `TauCeti.CellChainSystem.cubicalChainDifferential_cubicalChainSumMap`: the boundary of the
@@ -132,6 +141,57 @@ theorem CellChainSystem.ext {S : TwistingChainSystem ind ι R} {C₁ C₂ : Cell
   cases C₁; cases C₂
   congr
   exact funext h
+
+/-! ### Graded cell sums -/
+
+section Graded
+
+variable {s : ∀ x y, normalizedCubicalChainAlgebra (M x y) R}
+  {σ : ∀ x, normalizedCubicalChainAlgebra (U x) R}
+
+/-- The cell sum of families of chains of cohomological degrees `ind y - ind x + 1` and `-ind x`
+vanishes when `ind x ≤ 0`: every term has cohomological degree `1 - ind x`, which is positive. -/
+theorem cellChainSum_eq_zero_of_nonpos
+    (hs : ∀ x y, s x y ∈ cubicalChainGrading (M x y) R (ind y - ind x + 1))
+    (hσ : ∀ x, σ x ∈ cubicalChainGrading (U x) R (-ind x)) {x : P} (hx : ind x ≤ 0) :
+    cellChainSum κ R s σ x = 0 :=
+  Finset.sum_eq_zero fun y _ ↦ eq_zero_of_mem_cubicalChainGrading_of_pos _ _ (by omega)
+    (cubicalChainSumPairing_mem _ (hs x y) (hσ y))
+
+/-- Only the cells `y` with `0 ≤ ind y < ind x` contribute to the cell sum of `x` of families of
+chains of cohomological degrees `ind y - ind x + 1` and `-ind y`. -/
+theorem cellChainSum_eq_sum_subtype
+    (hs : ∀ x y, s x y ∈ cubicalChainGrading (M x y) R (ind y - ind x + 1))
+    (hσ : ∀ x, σ x ∈ cubicalChainGrading (U x) R (-ind x)) (x : P) :
+    cellChainSum κ R s σ x = ∑ y : {y // 0 ≤ ind y ∧ ind y < ind x},
+      cubicalChainSumPairing R (κ x y.val) (s x y.val) (σ y.val) := by
+  rw [cellChainSum_def, ← Finset.sum_filter_of_ne (p := fun y ↦ 0 ≤ ind y ∧ ind y < ind x)
+    fun y _ hy ↦ ?_, Finset.sum_subtype (p := fun y ↦ 0 ≤ ind y ∧ ind y < ind x) _ (by simp)]
+  -- Outside that range one of the two factors has positive cohomological degree, so vanishes.
+  by_contra hy'
+  rcases le_or_gt (ind x) (ind y) with hxy | hyx
+  · rw [eq_zero_of_mem_cubicalChainGrading_of_pos _ _ (by omega) (hs x y), map_zero,
+      LinearMap.zero_apply] at hy
+    exact hy rfl
+  · rw [eq_zero_of_mem_cubicalChainGrading_of_pos _ _ (by omega) (hσ y), map_zero] at hy
+    exact hy rfl
+
+/-- The cell sum of `x` only depends on the chains of the cells of smaller index: two families of
+chains of the cells which agree there have the same cell sum, for chains `s x y` of cohomological
+degrees `ind y - ind x + 1`. -/
+theorem cellChainSum_congr {σ' : ∀ x, normalizedCubicalChainAlgebra (U x) R}
+    (hs : ∀ x y, s x y ∈ cubicalChainGrading (M x y) R (ind y - ind x + 1)) {x : P}
+    (h : ∀ y, ind y < ind x → σ y = σ' y) :
+    cellChainSum κ R s σ x = cellChainSum κ R s σ' x := by
+  rw [cellChainSum_def, cellChainSum_def]
+  refine Finset.sum_congr rfl fun y _ ↦ ?_
+  -- Outside the range, the chain `s x y` of the other factor vanishes.
+  by_cases hyx : ind y < ind x
+  · rw [h y hyx]
+  · rw [eq_zero_of_mem_cubicalChainGrading_of_pos _ _ (by omega) (hs x y), map_zero,
+      LinearMap.zero_apply, LinearMap.zero_apply]
+
+end Graded
 
 /-! ### The cell sum is a cycle -/
 
@@ -239,6 +299,18 @@ theorem cubicalChainModuleEquiv_evaluatedChain {K : Type*} (C : CellChainSystem 
     cubicalChainModuleEquiv Y K R (C.evaluatedChain e K x) =
       cubicalChainSumMap R (e x) (C.chain x) :=
   LinearEquiv.apply_symm_apply _ _
+
+/-- The augmentation of the evaluated chain of `x` is the augmentation of the component of
+dimension `0` of the chain of the cell: pushing chains forward preserves their augmentation. -/
+@[simp]
+theorem cubicalChainModuleAugmentation_evaluatedChain {K : Type*} (C : CellChainSystem κ S)
+    (x : P) :
+    cubicalChainModuleAugmentation Y K R (C.evaluatedChain e K x) =
+      NormalizedCubicalChain.augment (U x) R (C.chain x 0) := by
+  rw [← (cubicalChainModuleEquiv Y K R).symm_apply_apply (C.evaluatedChain e K x),
+    cubicalChainModuleEquiv_evaluatedChain,
+    cubicalChainModuleAugmentation_symm_cubicalChainModuleEquiv_eq_augment,
+    cubicalChainSumMap_apply, ← LinearMap.comp_apply, NormalizedCubicalChain.augment_map]
 
 /-- The evaluated chain of `x` has cohomological degree `-ind x`. -/
 theorem evaluatedChain_mem {K : Type*} (C : CellChainSystem κ S) (x : P) :

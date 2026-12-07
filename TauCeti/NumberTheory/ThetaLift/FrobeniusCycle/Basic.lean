@@ -14,6 +14,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.TwoBlockLabel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 
+import Mathlib.Algebra.CharP.Basic
 import Mathlib.Data.Nat.Prime.Int
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.Periodic
@@ -282,6 +283,19 @@ theorem ext {T T' : FrobeniusCycle W R N} (hι : T.ι = T'.ι) (hisEven : T.isEv
   subst hp he hι hpar hw
   rfl
 
+/-- One of `2 b` and `2 b + 1` is `j` with `i - j` an even letter. -/
+theorem exists_div_two_eq_and_isEven_sub (i : ZMod N) (b : ℕ) :
+    ∃ j : ℕ, j / 2 = b ∧ T.isEven (i - j) = true := by
+  have h : T.isEven (i - (2 * b : ℕ)) = !T.isEven (i - (2 * b + 1 : ℕ)) := by
+    rw [← T.isEven_add_one]
+    congr 1
+    push_cast
+    ring
+  cases h' : T.isEven (i - (2 * b : ℕ))
+  · refine ⟨2 * b + 1, by omega, ?_⟩
+    cases h2 : T.isEven (i - ((2 * b + 1 : ℕ) : ZMod N)) <;> simp_all
+  · exact ⟨2 * b, by omega, h'⟩
+
 /-- Iterating the Frobenius congruences: `ι (s + j) y ≡ ι s y ^ P ^ j` modulo `p`. -/
 theorem dvd_ι_add_natCast_sub_pow (s : ZMod N) (y : W) (j : ℕ) :
     (T.p : R) ∣ T.ι (s + j) y - T.ι s y ^ T.P ^ j := by
@@ -294,6 +308,12 @@ theorem dvd_ι_add_natCast_sub_pow (s : ZMod N) (y : W) (j : ℕ) :
     have h := dvd_add hstep (ih.trans (sub_dvd_pow_sub_pow _ _ T.P))
     rw [sub_add_sub_cancel, ← pow_mul, ← pow_succ] at h
     rwa [Nat.cast_succ, ← add_assoc]
+
+/-- In characteristic `p`, advancing by `j` letters raises each value to `P ^ j`. -/
+theorem ι_add_natCast [CharP R T.p] (s : ZMod N) (a : W) (j : ℕ) :
+    T.ι (s + j) a = T.ι s a ^ T.P ^ j := by
+  have h := T.dvd_ι_add_natCast_sub_pow s a j
+  rwa [CharP.cast_eq_zero, zero_dvd_iff, sub_eq_zero] at h
 
 /-- The letter maps send the maximal ideal into `p R`. -/
 theorem dvd_ι_of_mem_maximalIdeal {y : W} (hy : y ∈ maximalIdeal W) (s : ZMod N) :
@@ -366,6 +386,21 @@ theorem isDeep_iff (r : ℕ) (x : Fin k × ZMod N) :
 
 instance (r : ℕ) : DecidablePred (T.IsDeep (k := k) r) := fun x ↦
   decidable_of_iff _ (T.isDeep_iff r x).symm
+
+/-- Shifting the letter by one swaps deep and shallow, so half of the letters make `(b, s)`
+deep. -/
+theorem two_mul_sum_isDeep [NeZero N] (r : ℕ) (b : Fin k) :
+    2 * ∑ s : ZMod N, (if T.IsDeep r (b, s) then 1 else 0) = N := by
+  have h_pair (s : ZMod N) : (if T.IsDeep r (b, s + 1) then 1 else 0) +
+      (if T.IsDeep r (b, s) then 1 else 0) = 1 := by
+    simp only [isDeep_iff, T.isEven_add_one]
+    cases T.isEven s <;> by_cases hb : r ≤ (b : ℕ) <;> simp [hb]
+  have h_shift : ∑ s : ZMod N, (if T.IsDeep r (b, s + 1) then 1 else 0) =
+      ∑ s : ZMod N, (if T.IsDeep r (b, s) then 1 else 0) :=
+    Equiv.sum_comp (Equiv.addRight (1 : ZMod N)) fun s ↦ if T.IsDeep r (b, s) then 1 else 0
+  have h := Finset.sum_congr rfl fun s (_ : s ∈ Finset.univ) ↦ h_pair s
+  rw [Finset.sum_add_distrib, h_shift] at h
+  simpa [two_mul] using h
 
 /-- `depth r β` is the degree of `x ^ β` in the variables that are deep for `r`. -/
 noncomputable def depth (r : ℕ) : (Fin k × ZMod N →₀ ℕ) →+ ℕ :=

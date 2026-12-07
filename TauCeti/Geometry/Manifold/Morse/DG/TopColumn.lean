@@ -36,6 +36,21 @@ These are the twisted-complex statements
 `TauCeti.TwistingCocycle.indexToTopColumnEInfty_eq_zero_iff_topComponentCohomology_eq_zero` for the
 Barraud–Cornea cocycle.
 
+The component at the maximum is natural in the coefficients: for a morphism `φ : 𝓕 → 𝓖` of DG
+local systems, which acts on the DG Morse complexes coefficientwise, the component at the maximum of
+the image of a class is the image under `φ` of its component at the maximum
+(`TauCeti.IsAdaptedPseudoGradient.coe_dgMorseMaxComponent_homologyMap_twistedCochainComplexMap`).
+So a class whose component at the maximum stays nonzero under `φ` is sent to a class with nonzero
+component at the maximum
+(`TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent_homologyMap_ne_zero`); the hypothesis that
+`φ` keeps the component nonzero is needed, since `φ` may kill it. Applied to the morphism
+`TauCeti.fibrationLocalSystemMap` induced by a map of fibrations over the base, these are the
+Morse-side algebraic input to the reference's naturality of the shriek map of the inclusion of a
+point under maps of fibrations (Proposition 2.12) and to its Corollary 2.13, where the hypothesis
+on `φ` is the analogue of the condition `σ_*[F] ≠ 0` on the fibre class. They give these
+statements only once the component at the maximum is identified with the shriek map, which is
+not done here.
+
 Barraud, Damian, Humilière and Oancea characterize the classes living over the fundamental class
 of the base by their component at the maximum (Proposition 2.5) and by the top column of the
 spectral sequence (Proposition 2.6). This file gives the Morse side of that characterization: the
@@ -57,11 +72,17 @@ not made here.
   maximal index, it vanishes exactly on the classes coming from the critical points of lower index.
 * `TauCeti.IsAdaptedPseudoGradient.indexToTopColumnEInfty_eq_zero_iff_dgMorseMaxComponent_eq_zero`:
   and exactly on the classes vanishing on the top column of the index spectral sequence.
+* `TauCeti.IsAdaptedPseudoGradient.coe_dgMorseMaxComponent_homologyMap_twistedCochainComplexMap`:
+  it is natural in the coefficients.
+* `TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent_homologyMap_ne_zero`:
+  a morphism of coefficients that keeps the component at the maximum nonzero sends the class to a
+  class with nonzero component at the maximum.
 
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
-  Applications to cotangent bundles*, arXiv:2404.07953, §2.4, Propositions 2.5 and 2.6.
+  Applications to cotangent bundles*, arXiv:2404.07953, §2.4, Propositions 2.5 and 2.6; the
+  coefficient naturality here is the Morse-side input to Proposition 2.12 and Corollary 2.13.
 -/
 
 public section
@@ -219,6 +240,46 @@ theorem indexToTopColumnEInfty_eq_zero_iff_dgMorseMaxComponent_eq_zero
     |>.indexToTopColumnEInfty_eq_zero_iff_topComponentCohomology_eq_zero _ _ _ _
       (fun y ↦ Subtype.ext (eq_of_natCast_manifoldMorseIndex_eq huniq y)) α).trans
     (hX.dgMorseMaxComponent_eq_zero_iff_topComponentCohomology hf hdense hθ hc S 𝓕 hmax α).symm
+
+/-! ### Naturality in the coefficients -/
+
+/-- **The component at the maximum is natural in the coefficients**: for a morphism `φ : 𝓕 → 𝓖`
+of DG local systems, the component at the maximum of the image of a class under the induced map
+of DG Morse complexes, which applies `φ` to the coefficient of every critical point, is the image
+under `φ` of its component at the maximum. In the homological grading, the two
+composites `H_k(M; 𝓕) → H_{k - n}(𝓕) → H_{k - n}(𝓖)` and `H_k(M; 𝓕) → H_k(M; 𝓖) → H_{k - n}(𝓖)`
+agree. -/
+@[simp]
+theorem coe_dgMorseMaxComponent_homologyMap_twistedCochainComplexMap
+    {𝓖 : DGLocalSystem Y y₀ R} (φ : 𝓕 ⟶ 𝓖) {k : ℤ}
+    (α : (hX.dgMorseComplex hf hdense hθ hc S 𝓕).homology k) :
+    (hX.dgMorseMaxComponent hf hdense hθ hc S 𝓖 hmax k
+        ((homologyMap ((hX.barraudCorneaCocycle hf hdense hθ hc S).twistedCochainComplexMap
+          𝓕.isDGRightModule 𝓖.isDGRightModule φ) k).hom α) :
+        𝓖.isDGRightModule.Cohomology) =
+      DGRightModuleHom.cohomologyMap φ (hX.dgMorseMaxComponent hf hdense hθ hc S 𝓕 hmax k α) := by
+  refine (hX.coe_dgMorseMaxComponent hf hdense hθ hc S 𝓖 hmax _).trans ?_
+  rw [coe_dgMorseMaxComponent]
+  exact (hX.barraudCorneaCocycle hf hdense hθ hc S)
+    |>.coe_topComponentCohomology_homologyMap_twistedCochainComplexMap _ _ _ _ _ φ _ α
+
+/-- **Push-forward of classes with a nonzero component at the maximum.** If a morphism
+`φ : 𝓕 → 𝓖` of DG local systems keeps the component at the maximum of a class nonzero, then the
+image of the class has nonzero component at the maximum. When `x_max` is the only critical point
+of maximal index, this says that the image does not come from the critical points of lower index
+(`TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent_eq_zero_iff`). -/
+theorem dgMorseMaxComponent_homologyMap_ne_zero
+    {𝓖 : DGLocalSystem Y y₀ R} (φ : 𝓕 ⟶ 𝓖) {k : ℤ}
+    (α : (hX.dgMorseComplex hf hdense hθ hc S 𝓕).homology k)
+    (hα : DGRightModuleHom.cohomologyMap φ
+      (hX.dgMorseMaxComponent hf hdense hθ hc S 𝓕 hmax k α) ≠ 0) :
+    hX.dgMorseMaxComponent hf hdense hθ hc S 𝓖 hmax k
+      ((homologyMap ((hX.barraudCorneaCocycle hf hdense hθ hc S).twistedCochainComplexMap
+          𝓕.isDGRightModule 𝓖.isDGRightModule φ) k).hom α) ≠ 0 := by
+  intro h
+  apply hα
+  rw [← hX.coe_dgMorseMaxComponent_homologyMap_twistedCochainComplexMap hf hdense hθ hc S 𝓕 hmax
+    φ α, h, ZeroMemClass.coe_zero]
 
 end IsAdaptedPseudoGradient
 

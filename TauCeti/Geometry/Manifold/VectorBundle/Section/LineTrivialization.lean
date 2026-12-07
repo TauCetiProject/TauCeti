@@ -17,9 +17,12 @@ import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
 A nowhere-zero `C^n` section of a line bundle gives a fibre-linear `C^n` diffeomorphism
 from the trivial line bundle. Its forward map takes a scalar to that scalar times the
 chosen section. Its inverse is the coordinate along the chosen section, with the base
-point unchanged. The model field can be the line's scalar field or a subfield over which
-the latter is finite dimensional. In particular, the construction applies to a holomorphic
-section using the complex model and to a smooth complex line bundle using the real model.
+point unchanged. Hence the coordinate of a `C^n` section along the chosen one is a `C^n` function
+(`TauCeti.VectorBundle.contMDiff_lineCoord_apply`): every `C^n` section is a `C^n` multiple of the
+chosen section (`TauCeti.VectorBundle.exists_contMDiffMap_forall_eq_smul`). The model field can
+be the line's scalar field or a subfield over which the latter is finite dimensional. In
+particular, the construction applies to a holomorphic section using the complex model and to a
+smooth complex line bundle using the real model.
 
 ## References
 
@@ -76,5 +79,24 @@ theorem lineSectionDiffeomorph_symm_apply (p : TotalSpace F V) :
       TotalSpace.mk' 𝕜' (E := Trivial B 𝕜') p.proj (lineCoord hF (hs₀ p.proj) p.snd) := by
   simp only [lineSectionDiffeomorph, bundleDiffeomorph_symm_apply,
     ContinuousLinearEquiv.coe_restrictScalars'_symm, ContinuousLinearEquiv.symm_symm]
+
+include hs in
+/-- The coordinate of a `C^n` section along the chosen nowhere-zero section is a `C^n`
+function. -/
+theorem contMDiff_lineCoord_apply {t : ∀ b, V b}
+    (ht : ContMDiff I (I.prod 𝓘(𝕜, F)) n fun b ↦ TotalSpace.mk' F b (t b)) :
+    ContMDiff I 𝓘(𝕜, 𝕜') n fun b ↦ lineCoord hF (hs₀ b) (t b) := by
+  have h := (lineSectionDiffeomorph hF hs hs₀).symm.contMDiff.comp ht
+  simp only [Function.comp_def, lineSectionDiffeomorph_symm_apply] at h
+  exact (Trivial.contMDiff_mk_iff.mp h).2
+
+include hF hs hs₀ in
+/-- Every `C^n` section of a line bundle is a `C^n` function times a nowhere-zero `C^n`
+section. -/
+theorem exists_contMDiffMap_forall_eq_smul {t : ∀ b, V b}
+    (ht : ContMDiff I (I.prod 𝓘(𝕜, F)) n fun b ↦ TotalSpace.mk' F b (t b)) :
+    ∃ f : C^n⟮I, B; 𝓘(𝕜, 𝕜'), 𝕜'⟯, ∀ b, t b = f b • s b :=
+  ⟨⟨fun b ↦ lineCoord hF (hs₀ b) (t b), contMDiff_lineCoord_apply hF hs hs₀ ht⟩,
+    fun b ↦ (lineCoord_smul_self hF (hs₀ b) (t b)).symm⟩
 
 end TauCeti.VectorBundle

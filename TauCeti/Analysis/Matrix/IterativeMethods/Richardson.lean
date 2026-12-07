@@ -1,0 +1,189 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Matrix.Order
+import Mathlib.Analysis.Complex.Exponential
+import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
+import TauCeti.Analysis.Matrix.L2OpNorm
+
+/-!
+# The smoothing function of Richardson's iteration
+
+Hackbusch's smoothing function is `η₀(ν) = ν ^ ν / (ν + 1) ^ (ν + 1)`, with `η₀(0) = 1`. It is
+the maximum of `x (1 - x) ^ ν` over `0 ≤ x ≤ 1`, attained at `x = 1 / (ν + 1)`, and it bounds
+the norm of `X (I - X) ^ ν` for every `X` with `0 ≤ X ≤ I`. With `X = ‖A‖⁻¹ A` for a positive
+definite matrix `A`, `I - X` is the iteration matrix of Richardson's iteration with damping
+`‖A‖⁻¹`, so this bound is the smoothing estimate `‖A (I - ‖A‖⁻¹ A) ^ ν‖ ≤ η₀(ν) ‖A‖` of
+multigrid theory.
+
+The operator bound is proved for an element `a` of a normed algebra with an isometric continuous
+functional calculus for self-adjoint elements, such as a C⋆-algebra, through `‖f(a)‖ ≤ sup |f|`
+on the spectrum of `a`; matrices with the `ℓ²` operator norm are a special case.
+
+## Main declarations
+
+* `TauCeti.richardsonEta ν`: the smoothing function `η₀(ν) = ν ^ ν / (ν + 1) ^ (ν + 1)`.
+* `TauCeti.isGreatest_richardsonEta`: `η₀(ν)` is the greatest value of `x (1 - x) ^ ν` on
+  `[0, 1]`.
+* `TauCeti.tendsto_richardsonEta`: `η₀(ν) → 0` as `ν → ∞`.
+* `TauCeti.norm_mul_one_sub_pow_le`: if `0 ≤ a ≤ 1`, then `‖a (1 - a) ^ ν‖ ≤ η₀(ν)`.
+* `Matrix.PosSemidef.norm_mul_one_sub_pow_le`: if `X` and `I - X` are positive semidefinite, then
+  the `ℓ²` operator norm of `X (I - X) ^ ν` is at most `η₀(ν)`.
+* `Matrix.PosSemidef.norm_mul_one_sub_inv_norm_smul_pow_le`: the smoothing estimate
+  `‖A (I - ‖A‖⁻¹ A) ^ ν‖ ≤ η₀(ν) ‖A‖` for a positive semidefinite matrix `A`.
+
+## References
+
+* Wolfgang Hackbusch, *Iterative Solution of Large Sparse Systems of Equations*, second edition,
+  Applied Mathematical Sciences 95, Springer, 2016: (11.56) and Lemma 11.23(a), p. 294, and
+  Theorem 11.27, p. 294, for the smoothing estimate.
+-/
+
+public section
+
+open Filter Topology
+
+namespace TauCeti
+
+/-- Hackbusch's smoothing function `η₀(ν) = ν ^ ν / (ν + 1) ^ (ν + 1)`, with `η₀(0) = 1`. -/
+noncomputable def richardsonEta (ν : ℕ) : ℝ :=
+  (ν : ℝ) ^ ν / ((ν : ℝ) + 1) ^ (ν + 1)
+
+/-- The defining closed formula `η₀(ν) = ν ^ ν / (ν + 1) ^ (ν + 1)`. -/
+theorem richardsonEta_def (ν : ℕ) :
+    richardsonEta ν = (ν : ℝ) ^ ν / ((ν : ℝ) + 1) ^ (ν + 1) := by
+  rw [richardsonEta]
+
+@[simp]
+theorem richardsonEta_zero : richardsonEta 0 = 1 := by
+  simp [richardsonEta]
+
+/-- `η₀(ν)` is positive for every `ν`. -/
+theorem richardsonEta_pos (ν : ℕ) : 0 < richardsonEta ν := by
+  rcases ν.eq_zero_or_pos with rfl | hν
+  · simp
+  · exact div_pos (pow_pos (Nat.cast_pos.2 hν) ν) (by positivity)
+
+/-- `η₀(ν)` is the value of `x (1 - x) ^ ν` at `x = 1 / (ν + 1)`. -/
+theorem richardsonEta_eq_inv_mul_one_sub_inv_pow (ν : ℕ) :
+    richardsonEta ν = ((ν : ℝ) + 1)⁻¹ * (1 - ((ν : ℝ) + 1)⁻¹) ^ ν := by
+  have hν : (ν : ℝ) + 1 ≠ 0 := by positivity
+  have h : 1 - ((ν : ℝ) + 1)⁻¹ = ν / (ν + 1) := by field_simp; ring
+  rw [richardsonEta, h, div_pow, pow_succ]
+  field_simp
+
+/-- For every real `x ≤ 1`, `x (1 - x) ^ ν ≤ η₀(ν)` (Hackbusch, Lemma 11.23(a), scalar case,
+where `0 ≤ x` is assumed; for `x < 0` the left side is negative). -/
+theorem mul_one_sub_pow_le_richardsonEta {x : ℝ} (h1 : x ≤ 1) (ν : ℕ) :
+    x * (1 - x) ^ ν ≤ richardsonEta ν := by
+  rcases ν.eq_zero_or_pos with rfl | hν
+  · simpa using h1
+  -- Both factors are bounded through `t ≤ exp (t - 1)`; the exponents cancel in the product.
+  have hn : (0 : ℝ) < ν := Nat.cast_pos.2 hν
+  have hx : ((ν : ℝ) + 1) * x ≤ Real.exp ((ν + 1) * x - 1) := by
+    simpa using Real.add_one_le_exp (((ν : ℝ) + 1) * x - 1)
+  have hy : ((ν : ℝ) + 1) * (1 - x) ≤ ν * Real.exp ((ν + 1) * (1 - x) / ν - 1) := by
+    have := Real.add_one_le_exp (((ν : ℝ) + 1) * (1 - x) / ν - 1)
+    rw [sub_add_cancel, div_le_iff₀ hn] at this
+    linarith
+  have hyν : (((ν : ℝ) + 1) * (1 - x)) ^ ν ≤ (ν : ℝ) ^ ν * Real.exp ((ν + 1) * (1 - x) - ν) :=
+    calc (((ν : ℝ) + 1) * (1 - x)) ^ ν ≤ (ν * Real.exp ((ν + 1) * (1 - x) / ν - 1)) ^ ν :=
+          pow_le_pow_left₀ (mul_nonneg (by positivity) (sub_nonneg.2 h1)) hy ν
+      _ = (ν : ℝ) ^ ν * Real.exp ((ν + 1) * (1 - x) - ν) := by
+        rw [mul_pow, ← Real.exp_natCast_mul]
+        congr 2
+        field_simp
+  rw [richardsonEta, le_div_iff₀ (by positivity)]
+  calc x * (1 - x) ^ ν * ((ν : ℝ) + 1) ^ (ν + 1) = (ν + 1) * x * ((ν + 1) * (1 - x)) ^ ν := by
+        rw [mul_pow, pow_succ]
+        ring
+    _ ≤ Real.exp ((ν + 1) * x - 1) * ((ν : ℝ) ^ ν * Real.exp ((ν + 1) * (1 - x) - ν)) :=
+        mul_le_mul hx hyν (by positivity) (by positivity)
+    _ = (ν : ℝ) ^ ν := by
+        have hsum : ((ν : ℝ) + 1) * x - 1 + ((ν + 1) * (1 - x) - ν) = 0 := by ring
+        rw [mul_left_comm, ← Real.exp_add, hsum, Real.exp_zero, mul_one]
+
+/-- `η₀(ν)` is the greatest value of `x (1 - x) ^ ν` on `[0, 1]` (Hackbusch, Lemma 11.23(a),
+scalar case, with its maximiser `x = 1 / (ν + 1)`). -/
+theorem isGreatest_richardsonEta (ν : ℕ) :
+    IsGreatest ((fun x : ℝ ↦ x * (1 - x) ^ ν) '' Set.Icc 0 1) (richardsonEta ν) := by
+  refine ⟨⟨((ν : ℝ) + 1)⁻¹, ⟨by positivity, inv_le_one_of_one_le₀ (by simp)⟩,
+    (richardsonEta_eq_inv_mul_one_sub_inv_pow ν).symm⟩, ?_⟩
+  rintro _ ⟨x, ⟨-, h1⟩, rfl⟩
+  exact mul_one_sub_pow_le_richardsonEta h1 ν
+
+/-- `η₀(ν) ≤ 1 / (ν + 1)`. -/
+theorem richardsonEta_le_inv (ν : ℕ) : richardsonEta ν ≤ ((ν : ℝ) + 1)⁻¹ := by
+  have h : ((ν : ℝ) + 1)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by simp)
+  rw [richardsonEta_eq_inv_mul_one_sub_inv_pow]
+  exact mul_le_of_le_one_right (by positivity)
+    (pow_le_one₀ (sub_nonneg.2 h) (sub_le_self _ (by positivity)))
+
+/-- `η₀(ν)` tends to `0` as `ν → ∞`. -/
+theorem tendsto_richardsonEta : Tendsto richardsonEta atTop (𝓝 0) :=
+  squeeze_zero (fun ν ↦ (richardsonEta_pos ν).le) richardsonEta_le_inv
+    (by simpa only [one_div] using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
+
+/-- **The matrix polynomial bound** (Hackbusch, Lemma 11.23(a)), for an element `a` of a normed
+algebra with an isometric continuous functional calculus for self-adjoint elements, such as a
+C⋆-algebra: if `0 ≤ a ≤ 1`, then `‖a (1 - a) ^ ν‖ ≤ η₀(ν)`. -/
+theorem norm_mul_one_sub_pow_le {A : Type*} [NormedRing A] [StarRing A] [NormedAlgebra ℝ A]
+    [PartialOrder A] [StarOrderedRing A] [IsometricContinuousFunctionalCalculus ℝ A IsSelfAdjoint]
+    [NonnegSpectrumClass ℝ A] {a : A} (h0 : 0 ≤ a) (h1 : a ≤ 1) (ν : ℕ) :
+    ‖a * (1 - a) ^ ν‖ ≤ richardsonEta ν := by
+  have ha : IsSelfAdjoint a := IsSelfAdjoint.of_nonneg h0
+  have h1' : ∀ x ∈ spectrum ℝ a, x ≤ 1 :=
+    (le_algebraMap_iff_spectrum_le (r := (1 : ℝ))).1 (by simpa using h1)
+  have hcfc := cfc_polynomial (Polynomial.X * (1 - Polynomial.X) ^ ν : Polynomial ℝ) a
+  simp only [Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_sub, Polynomial.eval_one,
+    Polynomial.eval_X, map_mul, map_pow, map_sub, map_one, Polynomial.aeval_X] at hcfc
+  rw [← hcfc]
+  refine norm_cfc_le (richardsonEta_pos ν).le fun x hx ↦ ?_
+  have hx0 : 0 ≤ x := spectrum_nonneg_of_nonneg h0 hx
+  rw [Real.norm_of_nonneg (mul_nonneg hx0 (pow_nonneg (sub_nonneg.2 (h1' x hx)) ν))]
+  exact mul_one_sub_pow_le_richardsonEta (h1' x hx) ν
+
+end TauCeti
+
+open scoped Matrix.Norms.L2Operator ComplexOrder MatrixOrder
+
+/-- **The matrix polynomial bound** (Hackbusch, Lemma 11.23(a)): if `X` and `I - X` are positive
+semidefinite, then the `ℓ²` operator norm of `X (I - X) ^ ν` is at most `η₀(ν)`. -/
+theorem Matrix.PosSemidef.norm_mul_one_sub_pow_le {𝕜 n : Type*} [RCLike 𝕜] [Fintype n]
+    [DecidableEq n] {X : Matrix n n 𝕜} (h0 : X.PosSemidef) (h1 : (1 - X).PosSemidef) (ν : ℕ) :
+    ‖X * (1 - X) ^ ν‖ ≤ TauCeti.richardsonEta ν := by
+  let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
+  exact TauCeti.norm_mul_one_sub_pow_le (Matrix.nonneg_iff_posSemidef.2 h0) (Matrix.le_iff.2 h1) ν
+
+/-- **Richardson smoothing for one matrix** (Hackbusch, Theorem 11.27): for a positive
+semidefinite matrix `A`, the `ℓ²` operator norm of `A (I - ‖A‖⁻¹ A) ^ ν` is at most
+`η₀(ν) ‖A‖`. -/
+theorem Matrix.PosSemidef.norm_mul_one_sub_inv_norm_smul_pow_le {𝕜 n : Type*} [RCLike 𝕜]
+    [Fintype n] [DecidableEq n] {A : Matrix n n 𝕜} (hA : A.PosSemidef) (ν : ℕ) :
+    ‖A * (1 - (‖A‖⁻¹ : ℝ) • A) ^ ν‖ ≤ TauCeti.richardsonEta ν * ‖A‖ := by
+  rcases eq_or_ne ‖A‖ 0 with h0 | h0
+  · simp [norm_eq_zero.1 h0]
+  -- With `X = ‖A‖⁻¹ A`, `0 ≤ X ≤ I` and `A = ‖A‖ X`.
+  set X : Matrix n n 𝕜 := ‖A‖⁻¹ • A
+  have hAX : A = ‖A‖ • X := by rw [smul_inv_smul₀ h0]
+  have hX0 : X.PosSemidef := hA.smul (inv_nonneg.2 (norm_nonneg _))
+  have hX1 : (1 - X).PosSemidef := by
+    have hle : (‖A‖ • (1 : Matrix n n 𝕜) - A).PosSemidef :=
+      (hA.isHermitian.posSemidef_smul_one_sub_iff ‖A‖).2 fun i ↦
+        (Real.le_norm_self _).trans (hA.isHermitian.norm_eigenvalues₀_le_l2_opNorm i)
+    have h1X : 1 - X = ‖A‖⁻¹ • (‖A‖ • (1 : Matrix n n 𝕜) - A) := by
+      rw [smul_sub, inv_smul_smul₀ h0]
+    rw [h1X]
+    exact hle.smul (inv_nonneg.2 (norm_nonneg _))
+  let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
+  calc ‖A * (1 - X) ^ ν‖ = ‖A‖ * ‖X * (1 - X) ^ ν‖ := by
+        nth_rw 1 [hAX]
+        rw [Matrix.smul_mul, norm_smul, norm_norm]
+    _ ≤ ‖A‖ * TauCeti.richardsonEta ν := by gcongr; exact hX0.norm_mul_one_sub_pow_le hX1 ν
+    _ = TauCeti.richardsonEta ν * ‖A‖ := mul_comm _ _

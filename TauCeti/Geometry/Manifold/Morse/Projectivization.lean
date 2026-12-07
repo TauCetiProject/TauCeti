@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.Morse.Index
 public import TauCeti.Geometry.Manifold.Instances.Projectivization
-public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 public import TauCeti.Geometry.Manifold.Morse.Hessian
 public import TauCeti.LinearAlgebra.Projectivization.Signs
 import Mathlib.Analysis.Convex.Contractible
@@ -16,6 +16,7 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Data.Set.Card
+import TauCeti.Geometry.Manifold.Morse.Diffeomorph
 
 /-!
 # Moment functions on projective space
@@ -67,6 +68,11 @@ makes the moment function Morse–Bott.
 * `TauCeti.criticalPoints_projectiveMomentFunction`: for distinct weights its critical points are
   the coordinate points `[eₖ]`.
 * `TauCeti.continuous_projectiveMomentFunction`: it is continuous.
+* `TauCeti.exists_apply_eq_mk_single_of_mfderiv_projectiveMomentFunction_comp_eq_zero`,
+  `TauCeti.manifoldMorseIndex_projectiveMomentFunction_comp_of_apply_eq_mk_single` and
+  `TauCeti.mfderiv_projectiveMomentFunction_comp_symm_mk_single_eq_zero`: for distinct weights and a
+  diffeomorphism `σ`, the critical points of `f ∘ σ` are the `σ⁻¹ [eₖ]`, with the indices of `f` at
+  `[eₖ]`.
 * `TauCeti.criticalPoints_projectiveMomentFunction_inter_preimage_singleton`: for distinct weights,
   `[eₖ]` is the only critical point on the level `w k`.
 * `TauCeti.range_map_eq_criticalPoints_inter_preimage_projectiveMomentFunction`: the projective
@@ -744,6 +750,65 @@ theorem criticalPoints_projectiveMomentFunction {w : Fin (n + 1) → ℝ} (hw : 
     exact ⟨k, rfl⟩
   · rintro ⟨k', rfl⟩
     rw [(mk_single_mem_affineOpen_iff k' k).mp hk]
+
+/-- The differential of the moment function vanishes at every coordinate point `[eₖ]`. -/
+theorem mfderiv_projectiveMomentFunction_mk_single_eq_zero {w : Fin (n + 1) → ℝ}
+    (k : Fin (n + 1)) :
+    mfderiv 𝓘(ℝ, Fin n → 𝕜) 𝓘(ℝ) (projectiveMomentFunction 𝕜 w)
+      (mk 𝕜 (Pi.single k 1 : Fin (n + 1) → 𝕜) (by simp)) = 0 :=
+  mem_criticalPoints_iff_mfderiv_eq_zero.1
+    (mk_single_mem_criticalPoints_projectiveMomentFunction w k)
+
+/-- For pairwise distinct weights, every point where the differential of the moment function
+vanishes is a coordinate point `[eₖ]`. -/
+theorem exists_eq_mk_single_of_mfderiv_projectiveMomentFunction_eq_zero {w : Fin (n + 1) → ℝ}
+    (hw : Injective w) {x : ℙ 𝕜 (Fin (n + 1) → 𝕜)}
+    (hx : mfderiv 𝓘(ℝ, Fin n → 𝕜) 𝓘(ℝ) (projectiveMomentFunction 𝕜 w) x = 0) :
+    ∃ k, x = mk 𝕜 (Pi.single k 1 : Fin (n + 1) → 𝕜) (by simp) := by
+  have h := mem_criticalPoints_iff_mfderiv_eq_zero.2 hx
+  rw [criticalPoints_projectiveMomentFunction hw] at h
+  obtain ⟨k, rfl⟩ := h
+  exact ⟨k, rfl⟩
+
+section Diffeomorph
+
+variable (σ : ℙ 𝕜 (Fin (n + 1) → 𝕜) ≃ₘ^∞⟮𝓘(ℝ, Fin n → 𝕜), 𝓘(ℝ, Fin n → 𝕜)⟯ ℙ 𝕜 (Fin (n + 1) → 𝕜))
+
+/-- For pairwise distinct weights and a diffeomorphism `σ` of `ℙ 𝕜 (𝕜ⁿ⁺¹)`, every critical point
+`z` of `f ∘ σ` is sent by `σ` to a coordinate point `[eₖ]`. -/
+theorem exists_apply_eq_mk_single_of_mfderiv_projectiveMomentFunction_comp_eq_zero
+    {w : Fin (n + 1) → ℝ} (hw : Injective w) {z : ℙ 𝕜 (Fin (n + 1) → 𝕜)}
+    (hz : mfderiv 𝓘(ℝ, Fin n → 𝕜) 𝓘(ℝ) (projectiveMomentFunction 𝕜 w ∘ σ) z = 0) :
+    ∃ k, σ z = mk 𝕜 (Pi.single k 1 : Fin (n + 1) → 𝕜) (by simp) :=
+  exists_eq_mk_single_of_mfderiv_projectiveMomentFunction_eq_zero hw
+    (mem_criticalPoints_iff_mfderiv_eq_zero.1
+      (criticalPointsEquivOfComp (f' := projectiveMomentFunction 𝕜 w) (σ := σ) rfl
+        ⟨z, mem_criticalPoints_iff_mfderiv_eq_zero.2 hz⟩).property)
+
+/-- For a diffeomorphism `σ` of `ℙ 𝕜 (𝕜ⁿ⁺¹)`, the Morse index of `f ∘ σ` at a point sent by `σ` to
+the coordinate point `[eₖ]` is the Morse index of `f` at `[eₖ]`. -/
+theorem manifoldMorseIndex_projectiveMomentFunction_comp_of_apply_eq_mk_single
+    {w : Fin (n + 1) → ℝ} {z : ℙ 𝕜 (Fin (n + 1) → 𝕜)} {k : Fin (n + 1)}
+    (hz : σ z = mk 𝕜 (Pi.single k 1 : Fin (n + 1) → 𝕜) (by simp)) :
+    manifoldMorseIndex 𝓘(ℝ, Fin n → 𝕜) (projectiveMomentFunction 𝕜 w ∘ σ) z =
+      manifoldMorseIndex 𝓘(ℝ, Fin n → 𝕜) (projectiveMomentFunction 𝕜 w)
+        (mk 𝕜 (Pi.single k 1 : Fin (n + 1) → 𝕜) (by simp)) := by
+  rw [← σ.symm_apply_apply z, hz]
+  exact manifoldMorseIndex_symm_apply_eq_of_comp rfl
+    (contMDiff_projectiveMomentFunction w).contMDiffAt
+    (mk_single_mem_criticalPoints_projectiveMomentFunction w k)
+
+/-- For a diffeomorphism `σ` of `ℙ 𝕜 (𝕜ⁿ⁺¹)`, the preimage `σ⁻¹ [eₖ]` of a coordinate point is a
+critical point of `f ∘ σ`. -/
+theorem mfderiv_projectiveMomentFunction_comp_symm_mk_single_eq_zero {w : Fin (n + 1) → ℝ}
+    (k : Fin (n + 1)) :
+    mfderiv 𝓘(ℝ, Fin n → 𝕜) 𝓘(ℝ) (projectiveMomentFunction 𝕜 w ∘ σ)
+      (σ.symm (mk 𝕜 (Pi.single k 1 : Fin (n + 1) → 𝕜) (by simp))) = 0 :=
+  mem_criticalPoints_iff_mfderiv_eq_zero.1
+    ((criticalPointsEquivOfComp (f' := projectiveMomentFunction 𝕜 w) (σ := σ) rfl).symm
+      ⟨_, mk_single_mem_criticalPoints_projectiveMomentFunction w k⟩).property
+
+end Diffeomorph
 
 /-- For pairwise distinct weights, the coordinate point `[eₖ]` is the only critical point of the
 moment function on the level `w k`. -/

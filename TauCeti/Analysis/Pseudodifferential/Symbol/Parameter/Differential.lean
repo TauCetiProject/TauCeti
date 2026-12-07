@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.DifferentialSymbol
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Evaluation
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Homogeneous
+import TauCeti.Analysis.Pseudodifferential.Symbol.Differential
 
 /-!
 # Differential operators minus a spectral parameter
@@ -29,6 +30,9 @@ give the terms of Seeley's parametrix of `P - z`.
   above `m` to decay in `z` as well; those of a polynomial of degree at most `m` vanish.
 * `TauCeti.ParameterSymbol.isQuasiHomogeneous_ofDifferentialSymbol`: the symbol of summands all of
   order `d` is quasi-homogeneous of degree `d`.
+* `TauCeti.ParameterSymbol.coordinateDeriv_ofDifferentialSymbol_sub_spectralParameter_eq_zero`:
+  the symbol of `P - z`, for `P` of order at most `2`, is a polynomial of degree at most `2` in the
+  frequency, so the composition expansion with it as left factor stops after three terms.
 * `TauCeti.ParameterSymbol.exists_isElliptic_ofDifferentialSymbol_sub_spectralParameter`:
   **parameter-ellipticity of `P - z`**. If the principal part of `P` has the real scalar symbol
   `q(x, ξ) • id` with `q(x, ξ) ≥ μ ‖ξ‖²`, `μ > 0`, and the coefficients of order at most `1` are
@@ -52,7 +56,7 @@ public section
 
 noncomputable section
 
-open scoped ContDiff
+open scoped ContDiff SchwartzMap LineDeriv
 
 namespace TauCeti
 
@@ -113,6 +117,53 @@ theorem ofDifferentialSymbol_filter_add_ofDifferentialSymbol_filter_not (m : ℕ
   ext_of_mem fun x ξ z hz => by
     simp only [coefficient_add, Pi.add_apply, coefficient_ofDifferentialSymbol _ _ _ _ _ _ x ξ hz,
       differentialSymbol_def, Finset.sum_filter_add_sum_filter_not]
+
+/-- **The symbol of `P - z` is polynomial in the frequency.** For a differential operator `P` of
+order at most `2`, the frequency derivatives of the symbol `p(x, ξ) - z` of `P - z` along every word
+of length greater than `2` vanish. -/
+theorem coordinateDeriv_ofDifferentialSymbol_sub_spectralParameter_eq_zero
+    {Λ : TopologicalSpace.Opens ℂ} (s : Finset ι) (v : ∀ i, Fin (k i) → CoordinateSpace n)
+    (b : ι → CoordinateSpace n → V →L[ℂ] V) (hb : ∀ i ∈ s, ContDiff ℝ ∞ (b i))
+    (hk : ∀ i ∈ s, k i ≤ 2) (x : CoordinateSpace n) {z : ℂ} (hz : z ∈ Λ) {w : List (Fin n)}
+    (hw : 2 < w.length) :
+    coordinateDeriv w (fun η => (ofDifferentialSymbol 2 s v b hb hk - spectralParameter V :
+      ParameterSymbol n Λ V V 2).coefficient ((x, η), z)) = 0 := by
+  have hslice : (fun η => (ofDifferentialSymbol 2 s v b hb hk - spectralParameter V :
+      ParameterSymbol n Λ V V 2).coefficient ((x, η), z)) =
+        (fun η => differentialSymbol s v b (x, η)) +
+          fun _ => -(z • ContinuousLinearMap.id ℂ V) := by
+    funext η
+    simp [hz, sub_eq_add_neg]
+  have hsmooth : ContDiff ℝ ∞ fun η => differentialSymbol s v b (x, η) :=
+    (contDiff_differentialSymbol _ _ hb).comp (contDiff_const.prodMk contDiff_id)
+  rw [hslice, coordinateDeriv_add w (hsmooth.of_le (by exact_mod_cast le_top)) contDiff_const,
+    coordinateDeriv_const _ (List.ne_nil_of_length_pos (by omega)), add_zero]
+  funext η
+  simpa [mixedDeriv_def] using mixedDeriv_nil_differentialSymbol_eq_zero v b (β := w)
+    (fun i hi => (hk i hi).trans_lt hw) x η
+
+/-- **The symbol of `P - z` quantizes to `P - z`.** For a differential operator
+`P = ∑ i ∈ s, bᵢ(x) ∂^{vᵢ}` of order at most `2` and a spectral parameter `z ∈ Λ`, the
+quantization of the symbol `p(x, ξ) - z` at `z` is `P - z` on Schwartz functions. -/
+theorem quantizeSchwartzValue_toSymbol_ofDifferentialSymbol_sub_spectralParameter
+    [CompleteSpace V] {Λ : TopologicalSpace.Opens ℂ} (s : Finset ι)
+    (v : ∀ i, Fin (k i) → CoordinateSpace n) (b : ι → CoordinateSpace n → V →L[ℂ] V)
+    (hb : ∀ i ∈ s, ContDiff ℝ ∞ (b i)) (hk : ∀ i ∈ s, k i ≤ 2) {z : ℂ} (hz : z ∈ Λ)
+    (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
+    quantizeSchwartzValue ((ofDifferentialSymbol 2 s v b hb hk - spectralParameter V :
+      ParameterSymbol n Λ V V 2).toSymbol z).coefficient u x =
+        ∑ i ∈ s, b i x (∂^{v i} u x) - z • u x := by
+  have hP : quantizeSchwartzValue ((ofDifferentialSymbol 2 s v b hb hk :
+      ParameterSymbol n Λ V V 2).toSymbol z).coefficient u x = ∑ i ∈ s, b i x (∂^{v i} u x) := by
+    rw [quantizeSchwartzValue_congr_left (b := differentialSymbol s v b) (fun ξ => by simp [hz]),
+      quantizeSchwartzValue_differentialSymbol]
+  have hz' : quantizeSchwartzValue ((spectralParameter V : ParameterSymbol n Λ V V 2).toSymbol
+      z).coefficient u x = z • u x := by
+    rw [quantizeSchwartzValue_congr_left (b := fun p => (fun _ => z • ContinuousLinearMap.id ℂ V)
+      p.1) (fun ξ => by simp [hz])]
+    simpa using
+      quantizeSchwartzValue_comp_fst (W := V) (fun _ => z • ContinuousLinearMap.id ℂ V) u x
+  rw [toSymbol_sub, Symbol.coefficient_sub, Symbol.quantizeSchwartzValue_coefficient_sub, hP, hz']
 
 /-! ### Operators of Laplace type -/
 

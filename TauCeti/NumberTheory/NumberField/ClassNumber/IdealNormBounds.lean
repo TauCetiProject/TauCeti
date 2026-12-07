@@ -12,7 +12,6 @@ public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 import Mathlib.NumberTheory.NumberField.ClassNumber
 import Mathlib.NumberTheory.NumberField.Units.Regulator
 import TauCeti.NumberTheory.NumberField.Units.Balanced
-import TauCeti.RingTheory.ClassGroup.Basic
 
 /-!
 # Large generators of principal ideal powers
@@ -24,7 +23,7 @@ Taking `B = r⁻¹` supplies small inverse operators `‖σ a‖⁻¹ < r` for a
 embeddings, as used in the multiplicative norm argument for theta tori.
 
 To construct `a`, first take a sufficiently large power `I ^ m` so that `I ^ (m * h)`, where `h` is
-the class number (`Ideal.isPrincipal_pow_natCard_classGroup`), is principal with a generator `a₀` of
+the class number (`ClassGroup.isPrincipal_pow_card`), is principal with a generator `a₀` of
 large absolute norm. Applying `Units.exists_forall_norm_embedding_prod_zpow_mul_mem_Icc` to a
 fundamental system of units (`NumberField.Units.isMaxRank_fundSystem`) adjusts `a₀` by a unit
 so that every complex embedding has modulus at least `exp (-c₁) * |N(a₀)| ^ (1 / [K : ℚ])`, which
@@ -75,7 +74,7 @@ theorem exists_pow_eq_span_lt_norm {K : Type*} [Field K] [NumberField K]
     rw [pow_zero] at hm
     exact hm.not_ge (Nat.one_le_ceil_iff.mpr hM_pos)
   have hh_ne : Nat.card (ClassGroup (𝓞 K)) ≠ 0 := Nat.card_pos.ne'
-  obtain ⟨a, ha⟩ := (Ideal.isPrincipal_pow_natCard_classGroup (I ^ m)).principal
+  obtain ⟨a, ha⟩ := (ClassGroup.isPrincipal_pow_card (I ^ m)).principal
   rw [Ideal.submodule_span_eq] at ha
   have h_big : ⌈M⌉₊ < Ideal.absNorm (Ideal.span {a}) := by
     calc ⌈M⌉₊ < Ideal.absNorm I ^ m := hm

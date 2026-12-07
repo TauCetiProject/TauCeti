@@ -88,7 +88,7 @@ theorem exists_comp_eq_of_map_factor
   have he := LinearMap.congr_fun hh (ep.symm x)
   rw [he, LinearMap.comp_apply] at hn
   simpa only [a, LinearMap.comp_apply, doubleTransposePresentationEquiv_mk,
-    ep, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply] using hn
+    ep, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply] using hn
 
 end Factorization
 

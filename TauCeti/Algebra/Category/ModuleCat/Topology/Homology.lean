@@ -208,7 +208,7 @@ theorem descHomologyₗ_π (k : S.cycles →ₗ[R] W) (hk : ∀ z, S.homologyπ 
     (z : S.cycles) : S.descHomologyₗ k hk (S.homologyπ z) = k z := by
   have h := ConcreteCategory.congr_hom (homologyπ_comp_homologyIsoCoker_hom S) z
   simp only [ConcreteCategory.comp_apply] at h
-  rw [descHomologyₗ, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [descHomologyₗ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     ContinuousLinearEquiv.coe_toLinearEquiv, Iso.toContinuousLinearEquiv_apply, h,
     TopModuleCat.hom_cokerπ, Submodule.mkQ_apply]
   exact Submodule.liftQ_apply _ k z

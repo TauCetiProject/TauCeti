@@ -15,13 +15,13 @@ import TauCeti.MeasureTheory.OptimalTransport.Coupling
 /-!
 # The Rényi entropy functional
 
-The *Rényi entropy* of a measure `μ` relative to a reference measure `m`, with dimension parameter
+The *Rényi entropy* of a measure `μ` relative to a reference measure `m`, at positive dimension
 `N`, is
 
-`S_N(μ | m) = -∫ ρ^{-1/N} dμᵃᶜ = -∫ ρ^{1-1/N} dm`,
+`S_N(μ | m) = -∫⁻ ρ · ρ^{-1/N} dm`,
 
-where `μ = ρ m + μˢ` is the Lebesgue decomposition of `μ` with respect to `m` and the first
-integral is over the absolutely continuous part `μᵃᶜ = ρ m` (`TauCeti.renyiEntropy`). It is the
+where `ρ = μ.rnDeriv m` (`TauCeti.renyiEntropy`). For probability measures with Lebesgue
+decomposition `μ = ρ m + μˢ`, this is `-∫ ρ^{-1/N} dμᵃᶜ` with `μᵃᶜ = ρ m`. It is the
 entropy functional of the finite-dimensional curvature-dimension conditions `CD(K, N)` and
 `CD*(K, N)` and of the measure-contraction property `MCP(K, N)` of Sturm and Lott–Villani: those
 conditions compare `S_N` along a Wasserstein geodesic with distortion coefficients (`CD(K, N)`
@@ -34,7 +34,11 @@ the singular part of `μ` does not contribute, and since `U ≤ 0` the entropy t
 `[-∞, 0]`: `S_N(μ | m) = -∫⁻ ρ · ρ^{-1/N} dm` (`TauCeti.renyiEntropy_eq_neg_lintegral`), which is
 `-∫⁻ ρ^{1-1/N} dm` when `N > 1` and `μ` is σ-finite
 (`TauCeti.renyiEntropy_eq_neg_lintegral_rpow`). For `N = 1` the integrand is the indicator of
-`{ρ > 0}`, so `S_1(μ | m) = -m {ρ > 0}`, as in Sturm's convention `S_N(μ | m) = -∫ ρ^{-1/N} dμᵃᶜ`.
+`{0 < ρ < ∞}` (`TauCeti.renyiEntropy_one_eq_neg_measure`): the product is zero at both `ρ = 0`
+and `ρ = ∞`. For σ-finite `μ`, the density is finite `m`-almost everywhere, so
+`S_1(μ | m) = -m {ρ > 0}`. Outside the usual uniqueness hypotheses the formula uses Mathlib's
+chosen `μ.rnDeriv m`: on an atom of infinite mass for both measures, for instance, the constants
+`1` and `∞` represent the same measure but give different pointwise products at dimension one.
 A measure singular with respect to `m`, such as a Dirac mass against Lebesgue measure, has Rényi
 entropy `0`.
 
@@ -93,6 +97,8 @@ below the critical distance, it is the Rényi entropy of the first marginal
 
 ## References
 
+* [Endpoint counterexample for the entropy formula](https://github.com/TauCetiProject/TauCetiReviewSite/issues/1264).
+
 * K.-T. Sturm, *On the geometry of metric measure spaces. II*, Acta Math. 196 (2006), 133–177.
 * J. Lott and C. Villani, *Ricci curvature for metric-measure spaces via optimal transport*,
   Ann. of Math. 169 (2009), 903–991.
@@ -110,14 +116,14 @@ namespace TauCeti
 
 variable {X : Type*} [MeasurableSpace X] {N : ℝ} {m μ : Measure X}
 
-/-- The *Rényi entropy* `S_N(μ | m) = -∫ ρ^{1-1/N} dm` of a measure `μ` relative to a reference
-measure `m`, where `ρ` is the density of the absolutely continuous part of `μ`: the internal energy
-for `U(r) = -r · r^{-1/N}`.
+/-- The *Rényi entropy* `S_N(μ | m)` of a measure `μ` relative to a reference measure `m`: the
+internal energy for `U(r) = -r · r^{-1/N}`.
 
 For `N > 0` the singular part of `μ` does not contribute and the value lies in `[-∞, 0]`
 (`TauCeti.renyiEntropy_eq_neg_lintegral`). For `N = 1` the integrand is the indicator of
-`{ρ > 0}`, following Sturm's convention `S_N(μ | m) = -∫ ρ^{-1/N} dμᵃᶜ`. The curvature-dimension
-theory uses `N ≥ 1`; other values of `N` carry no meaning. -/
+`{0 < ρ < ∞}`, where `ρ = μ.rnDeriv m`. For σ-finite `μ` this agrees `m`-almost everywhere with
+the indicator of `{ρ > 0}`. The curvature-dimension
+theory developed here uses `N ≥ 1`. -/
 def renyiEntropy (N : ℝ) (m μ : Measure X) : EReal :=
   internalEnergy (fun r ↦ -(r * r ^ (-N⁻¹))) m μ
 
@@ -172,6 +178,36 @@ theorem renyiEntropy_eq_neg_lintegral (hN : 0 < N) :
   rw [renyiEntropy_eq_neg_lintegral_add, recessionConstant_neg_mul_rpow_neg hN]
   simp only [ENNReal.ofReal_toReal_mul_rpow (Or.inl (neg_neg_of_pos (inv_pos.2 hN))), neg_zero,
     EReal.toENNReal_zero, zero_mul, add_zero]
+
+/-- At dimension one, Rényi entropy is minus the reference measure of the set on which the
+Radon–Nikodym derivative is positive and finite. -/
+theorem renyiEntropy_one_eq_neg_measure :
+    renyiEntropy 1 m μ = -((m {x | 0 < μ.rnDeriv m x ∧ μ.rnDeriv m x < ∞} : ℝ≥0∞) : EReal) := by
+  classical
+  let s := {x | 0 < μ.rnDeriv m x ∧ μ.rnDeriv m x < ∞}
+  have hs : MeasurableSet s := measurableSet_Ioo.preimage (Measure.measurable_rnDeriv μ m)
+  rw [renyiEntropy_eq_neg_lintegral (N := 1) zero_lt_one]
+  congr 2
+  -- Express the displayed density set using its local name for the indicator integral.
+  change _ = m s
+  rw [← lintegral_indicator_one hs]
+  refine lintegral_congr fun x ↦ ?_
+  by_cases h₀ : μ.rnDeriv m x = 0
+  · simp [s, h₀]
+  by_cases htop : μ.rnDeriv m x = ∞
+  · simp [s, htop, ENNReal.rpow_neg_one]
+  have hx : x ∈ s := ⟨pos_iff_ne_zero.mpr h₀, lt_top_iff_ne_top.mpr htop⟩
+  simp [hx, ENNReal.rpow_neg_one, ENNReal.mul_inv_cancel h₀ htop]
+
+/-- For a σ-finite input, the dimension-one entropy is minus the reference measure of
+the set on which its Radon–Nikodym derivative is positive. -/
+theorem renyiEntropy_one_eq_neg_measure_of_sigmaFinite [SigmaFinite μ] :
+    renyiEntropy 1 m μ = -((m {x | 0 < μ.rnDeriv m x} : ℝ≥0∞) : EReal) := by
+  rw [renyiEntropy_one_eq_neg_measure]
+  congr 2
+  apply measure_congr
+  filter_upwards [μ.rnDeriv_lt_top m] with x hx
+  exact and_iff_left hx
 
 /-- For `N > 1` and σ-finite `μ`, the Rényi entropy is `S_N(μ | m) = -∫⁻ ρ^{1-1/N} dm`. -/
 theorem renyiEntropy_eq_neg_lintegral_rpow [SigmaFinite μ] (hN : 1 < N) :

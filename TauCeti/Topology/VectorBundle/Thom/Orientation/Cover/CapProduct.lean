@@ -141,28 +141,10 @@ private theorem coinvariantsTensorSingularChainsRepIsoTwisted_trivial_sign_mk (s
   -- the carrier of `Rep.ofDistribMulAction`, which has no `OfNat` instance
   rfl
 
-/-- The action of `ℤˣ` on the total space of the Thom pair of the orientation cover, lifted from the
-deck involution (`TauCeti.VectorBundleOrientationCover.thomPairFstMulAction`), through which
-`thomPairTwistedChainMap` is defined. -/
-local instance coverThomPairFstMulAction : MulAction ℤˣ
-    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).fst :=
-  thomPairFstMulAction
-
-/-- The action of `ℤˣ` on the nonzero vectors of the Thom pair of the orientation cover
-(`TauCeti.VectorBundleOrientationCover.thomPairSndMulAction`). -/
-local instance coverThomPairSndMulAction : MulAction ℤˣ
-    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).snd :=
-  thomPairSndMulAction
-
-/-- The units act continuously on the total space of the Thom pair of the orientation cover. -/
-local instance coverThomPairFstContinuousConstSMul : ContinuousConstSMul ℤˣ
-    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).fst :=
-  thomPairFstMulAction_continuousConstSMul
-
-/-- The units act continuously on the nonzero vectors of the Thom pair of the orientation cover. -/
-local instance coverThomPairSndContinuousConstSMul : ContinuousConstSMul ℤˣ
-    (thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)).snd :=
-  thomPairSndMulAction_continuousConstSMul
+-- The actions of `ℤˣ` on the Thom pair of the orientation cover, lifted from the deck involution,
+-- and their continuity: the instances through which `thomPairTwistedChainMap` is defined.
+attribute [local instance] instMulActionUnitsIntThomPairFst instMulActionUnitsIntThomPairSnd
+  instContinuousConstSMulUnitsIntThomPairFst instContinuousConstSMulUnitsIntThomPairSnd
 
 /-- The identification of the coinvariant relative chains of `(E', E'₀)` with the relative chains of
 `(E, E₀)` sends the class of `1 ⊗ σ`, for a simplex `σ` of `E'`, to the image of `q ∘ σ` in the

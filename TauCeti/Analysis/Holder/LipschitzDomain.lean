@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Holder.Product
-public import TauCeti.Analysis.InnerProductSpace.GraphPatch
+public import TauCeti.Analysis.InnerProductSpace.Graph.Patch
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.SegmentChain
 import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 import TauCeti.Analysis.Calculus.SecondDerivative
@@ -323,6 +323,43 @@ theorem exists_holderOnWith_iteratedFDeriv_of_isLipschitzDomain
   rw [← NNReal.coe_le_coe]
   push_cast
   nlinarith [norm_nonneg f]
+
+/-- On a bounded Lipschitz domain, there is a constant `C`, depending only on `Ω`, such that for
+every `f ∈ C^{k+1,α}(Ω)` and every function `g` agreeing with `f` on `Ω`, `g` is Lipschitz on `Ω`
+with constant `C ‖f‖`. -/
+theorem exists_lipschitzOnWith_of_isLipschitzDomain (hΩ : (Ω : Set E).IsLipschitzDomain E')
+    (hb : Bornology.IsBounded (Ω : Set E)) :
+    ∃ C : ℝ≥0, ∀ {k : ℕ} {F : Type v} [NormedAddCommGroup F] [NormedSpace ℝ F]
+      (f : CkHolderSpaceOn (k + 1) α Ω F) {g : E → F}, (∀ x : Ω, g x = f x) →
+        LipschitzOnWith (C * ‖f‖₊) g Ω := by
+  obtain ⟨C, hC⟩ := hΩ.exists_holderOnWith_of_norm_fderiv_le hb (α := 1) le_rfl
+  refine ⟨2 * C, fun {k F} _ _ f g hg ↦ holderOnWith_one.1 ?_⟩
+  have hcd := f.contDiffOn hg
+  refine (hC (M := ‖f‖₊) (L := ‖f‖₊)
+    (fun x hx ↦ (hcd.differentiableOn (by simp) x hx).differentiableAt (Ω.isOpen.mem_nhds hx))
+    (fun x hx ↦ by simpa using f.norm_iteratedFDeriv_apply_le hg (i := 0) (by simp) ⟨x, hx⟩)
+    (fun x hx ↦ by simpa using f.norm_iteratedFDeriv_apply_le hg (i := 1) (by simp) ⟨x, hx⟩)
+    ).mono_const ?_
+  exact le_of_eq (by ring)
+
+/-- On a bounded Lipschitz domain and for `α ≤ 1`, there is a constant `C`, depending only on `Ω`
+and `α`, such that for every `f ∈ C^{k+1,α}(Ω)` and every function `g` agreeing with `f` on `Ω`,
+the derivative of `g` is `α`-Hölder on `Ω` with constant `C ‖f‖`. This is
+`TauCeti.CkHolderSpaceOn.exists_holderOnWith_iteratedFDeriv_of_isLipschitzDomain` at order one,
+read through `continuousMultilinearCurryFin1`. -/
+theorem exists_holderOnWith_fderiv_of_isLipschitzDomain (hΩ : (Ω : Set E).IsLipschitzDomain E')
+    (hb : Bornology.IsBounded (Ω : Set E)) (hα : α ≤ 1) :
+    ∃ C : ℝ≥0, ∀ {k : ℕ} {F : Type v} [NormedAddCommGroup F] [NormedSpace ℝ F]
+      (f : CkHolderSpaceOn (k + 1) α Ω F) {g : E → F}, (∀ x : Ω, g x = f x) →
+        HolderOnWith (C * ‖f‖₊) α (fderiv ℝ g) Ω := by
+  obtain ⟨C, hC⟩ := exists_holderOnWith_iteratedFDeriv_of_isLipschitzDomain hΩ hb hα
+  refine ⟨C, fun {k F} _ _ f g hg ↦ ?_⟩
+  have h := (continuousMultilinearCurryFin1 ℝ E F).lipschitzWith.comp_holderOnWith
+    (hC f hg (j := 1) (by simp))
+  rw [one_mul] at h
+  convert h using 1
+  ext x v
+  simp
 
 /-- On a bounded Lipschitz domain and for `α ≤ 1`, the inclusion `C^{k+1,α}(Ω) → C^{k,α}(Ω)`, as
 a continuous linear map. Compare `TauCeti.CkHolderSpaceOn.inclusionSuccL`, on a convex open set,

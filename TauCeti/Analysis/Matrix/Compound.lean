@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.Matrix.Eigenvalues.Gram
 public import TauCeti.LinearAlgebra.Matrix.Compound
+import TauCeti.Algebra.BigOperators.Finset.Filter
+import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Data.Finset.Sort
 
@@ -70,9 +72,8 @@ theorem IsHermitian.l2_opNorm_compound_eq_diagonal {A : Matrix n n 𝕜}
   let V : unitaryGroup (Set.powersetCard n r) 𝕜 := ⟨_, hU⟩
   conv_lhs => rw [hA.spectral_theorem]
   rw [Unitary.conjStarAlgAut_apply, star_eq_conjTranspose,
-    compound_mul, compound_mul, compound_conjTranspose, ← star_eq_conjTranspose,
-    ← Unitary.coe_star (U := V)]
-  exact (CStarRing.norm_mul_coe_unitary _ (star V)).trans (CStarRing.norm_coe_unitary_mul V _)
+    compound_mul, compound_mul, compound_conjTranspose, ← star_eq_conjTranspose]
+  exact CStarRing.norm_unitary_conj V _
 
 /-- The Euclidean operator norm of the `r`-th compound matrix is the product of the first `r`
 singular values in decreasing order. For `r = 0` this is `1`; for `r` greater than either
@@ -114,11 +115,10 @@ theorem prod_l2_opNorm_compound {ι : Type*} (A : Matrix m n 𝕜) (s : Finset �
       ∏ i ∈ range k, (toEuclideanLin A).singularValues i ^ (s.filter fun j ↦ i < h j).card := by
   let σ := (toEuclideanLin A).singularValues
   calc
-    _ = ∏ j ∈ s, ∏ i ∈ range k, if i < h j then σ i else 1 := by
+    _ = ∏ j ∈ s, ∏ i ∈ range k with i < h j, σ i := by
       refine prod_congr rfl fun j hj ↦ ?_
-      simp only [← mem_range, ← prod_filter, filter_mem_eq_inter, range_inter_range,
+      simp only [← mem_range, filter_mem_eq_inter, range_inter_range,
         min_eq_right (hk j hj), l2_opNorm_compound, σ]
-    _ = ∏ i ∈ range k, ∏ j ∈ s, if i < h j then σ i else 1 := prod_comm
-    _ = _ := by simp only [← prod_filter, prod_const, σ]
+    _ = _ := prod_prod_filter_eq_prod_pow_card s (range k) σ (fun i j ↦ i < h j)
 
 end Matrix

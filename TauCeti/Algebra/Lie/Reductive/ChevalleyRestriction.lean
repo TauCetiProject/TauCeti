@@ -48,6 +48,8 @@ and any nondegenerate bilinear form on `z(L)`.
 * `SymmetricAlgebra.reductiveLieInvariantsEquiv_symm_tmul`: the inverse on `a ⊗ q` is the
   product of the images of `a ∈ S(z(L))` and `q ∈ S([L, L])^{[L, L]}` in `S(L)`.
 * `TauCeti.reductiveCartanRestriction_ι`: the restriction on a generator.
+* `LieSubalgebra.reductiveLieChevalleyRestrictionIso_apply`: the isomorphism is
+  `id ⊗ lieChevalleyRestrictionIso` after `reductiveLieInvariantsEquiv`.
 * `LieSubalgebra.map_val_reductiveLieChevalleyRestrictionIso_apply`: the restriction square.
 * `LieSubalgebra.reductiveCartanRestriction_reductiveLieChevalleyRestrictionIso_symm_apply`: the
   restriction of the invariant corresponding to `y` is `y`.
@@ -178,6 +180,15 @@ noncomputable def reductiveLieChevalleyRestrictionIso :
     lieInvariants K L L ≃ₐ[K] _root_.SymmetricAlgebra K (center K L) ⊗[K] linearInvariants H :=
   (reductiveLieInvariantsEquiv K L).trans
     (Algebra.TensorProduct.congr AlgEquiv.refl H.lieChevalleyRestrictionIso)
+
+/-- Chevalley's restriction isomorphism of `L` is the identity of `S(z(L))` tensored with
+Chevalley's restriction isomorphism of the derived ideal, after `reductiveLieInvariantsEquiv`. -/
+theorem reductiveLieChevalleyRestrictionIso_apply (p : lieInvariants K L L) :
+    H.reductiveLieChevalleyRestrictionIso p =
+      Algebra.TensorProduct.congr
+        (AlgEquiv.refl : _root_.SymmetricAlgebra K (center K L) ≃ₐ[K] _)
+        H.lieChevalleyRestrictionIso (reductiveLieInvariantsEquiv K L p) :=
+  (rfl)
 
 /-- **The restriction square**: Chevalley's restriction isomorphism of `L`, followed by the
 inclusion of `S(H)^W`, is `TauCeti.reductiveCartanRestriction H`. -/

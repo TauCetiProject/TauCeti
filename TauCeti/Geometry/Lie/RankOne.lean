@@ -123,7 +123,7 @@ theorem coroot_map_iff {R L L' : Type*} [CommRing R] [AddCommGroup L] [Module R 
     ((α ∘ₗ e.symm.toLinearMap) (e c) = 2 ∧
         ∀ X : t', (α ∘ₗ e.symm.toLinearMap) X = 0 → B' X (e c) = 0) ↔
       α c = 2 ∧ ∀ X : t, α X = 0 → B X c = 0 := by
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   refine and_congr_right fun _ ↦ ⟨fun hc X hX ↦ ?_, fun hc X hX ↦ ?_⟩
   · rw [← hB]
     exact hc (e X) (by rwa [LinearEquiv.symm_apply_apply])

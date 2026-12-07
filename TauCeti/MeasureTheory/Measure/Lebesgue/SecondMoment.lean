@@ -133,24 +133,10 @@ private theorem integral_closedBall_add_sq_le_and_eq_iff {s : Set ℝ}
       s.indicator (fun t : ℝ ↦ (a + t ^ 2) - (a + r ^ 2)) := by
     apply (integral_eq_iff_of_ae_le hii hsi (Filter.Eventually.of_forall hle)).mp
     rw [heval I hI.nullMeasurableSet hi hfinI, heval s hs hint hfin, hmassR, heq]
-  apply Filter.eventuallyEqSet_iff.mpr
-  filter_upwards [hweights, volume.ae_ne r, volume.ae_ne (-r)] with t ht htr htnr
-  dsimp only [I] at ht
-  have hne : (a + t ^ 2) - (a + r ^ 2) ≠ 0 := by
-    intro hz
-    have : t = r ∨ t = -r := by
-      apply (sq_eq_sq_iff_eq_or_eq_neg).mp
-      linarith
-    exact this.elim htr htnr
-  constructor
-  · intro hts
-    by_contra hti
-    simp only [indicator_of_mem hts, indicator_of_notMem hti] at ht
-    exact hne ht.symm
-  · intro hti
-    by_contra hts
-    simp only [indicator_of_mem hti, indicator_of_notMem hts] at ht
-    exact hne ht
+  -- The shifted weight vanishes only at the endpoints `±r`, a null set.
+  refine (Filter.EventuallyEqSet.of_indicator ?_ hweights).symm
+  filter_upwards [volume.ae_ne r, volume.ae_ne (-r)] with t htr htnr hz
+  exact ((sq_eq_sq_iff_eq_or_eq_neg).mp (by linarith)).elim htr htnr
 
 private theorem lintegral_eball_add_sq_le_and_eq_iff {s : Set ℝ}
     (hs : NullMeasurableSet s volume) (a : ℝ) (ha : 0 ≤ a)

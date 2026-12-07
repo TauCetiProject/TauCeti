@@ -98,6 +98,14 @@ def localizationsMap (y : ProjectiveSpectrum ℬ) :
     Localizations 𝒜 (ProjectiveSpectrum.comap f hf y) →+* Localizations ℬ y :=
   Localization.localRingHom _ _ f rfl
 
+/-- The map on prime localizations underlying pullback of sections is `Localization.localRingHom`.
+-/
+theorem localizationsMap_def (y : ProjectiveSpectrum ℬ) :
+    localizationsMap f hf y =
+      Localization.localRingHom (ProjectiveSpectrum.comap f hf y).asHomogeneousIdeal.toIdeal
+        y.asHomogeneousIdeal.toIdeal f.toRingHom rfl :=
+  (rfl)
+
 /-- The map of localizations sends the fraction `r / s` to `f r / f s`. -/
 @[simp]
 theorem localizationsMap_mk (y : ProjectiveSpectrum ℬ) (r : A)

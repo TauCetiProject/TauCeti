@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Topology.Homotopy.Isotopy.MappingClassGroup.Relative
 public import TauCeti.Topology.Homeomorph.FinitePunctures
+public import Mathlib.GroupTheory.Index
 import TauCeti.Topology.Homotopy.Isotopy.Restrict
+import TauCeti.GroupTheory.Index.Ker
 
 /-!
 # Ambient isotopy across finite punctures
@@ -16,6 +18,7 @@ An ambient isotopy of the complement extends to an ambient isotopy fixing each p
 Restriction identifies ambient isotopy classes relative to the punctures with ambient isotopy
 classes on the complement. Their action on the punctures defines a permutation homomorphism.
 Its kernel consists of the classes with a compact representative fixing every marked point.
+Since the punctures form a finite set, this kernel has finite index, dividing `(#P)!`.
 -/
 
 public section
@@ -192,5 +195,20 @@ theorem mem_punctureMappingClassPerm_ker_iff_exists (hP : P.Finite)
   · rintro ⟨e, he, hfix⟩
     rw [← he]
     exact (restrictComplAmbientMappingClassEquiv_mk_mem_ker_iff hP hloc e).2 hfix
+
+/-- The pure mapping classes of a space with finitely many punctures have index dividing the
+factorial of the number of punctures. -/
+theorem index_punctureMappingClassPerm_ker_dvd (hP : P.Finite)
+    (hloc : HasConnectedPunctureBasis P) :
+    (punctureMappingClassPerm hP hloc).ker.index ∣ (Nat.card P).factorial :=
+  have : Finite P := hP.to_subtype
+  (punctureMappingClassPerm hP hloc).index_ker_dvd_factorial
+
+/-- The pure mapping classes of a space with finitely many punctures have finite index. -/
+theorem finiteIndex_punctureMappingClassPerm_ker (hP : P.Finite)
+    (hloc : HasConnectedPunctureBasis P) :
+    (punctureMappingClassPerm hP hloc).ker.FiniteIndex :=
+  have : Finite P := hP.to_subtype
+  Subgroup.finiteIndex_ker _
 
 end TauCeti

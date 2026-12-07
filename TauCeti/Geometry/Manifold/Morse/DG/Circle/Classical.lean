@@ -163,8 +163,9 @@ homeomorphism `ℝ ⧸ 2πℤ ≃ₜ ℝ ⧸ ℤ`. It sends both critical points
 once around the circle to the generator of `π₁(ℝ ⧸ ℤ)`
 (`TauCeti.mapOfEq_circleCosArcCollapseUnit_fundamentalGroupHom_circleCosLoop`). -/
 noncomputable def circleCosArcCollapseUnit : C(AddCircle (2 * π), TopCat.of (AddCircle (1 : ℝ))) :=
-  (AddCircle.homeomorphAddCircle (2 * π) 1 Real.two_pi_pos.ne' one_ne_zero :
-    C(AddCircle (2 * π), AddCircle (1 : ℝ))).comp circleCosArcCollapse
+  (ContinuousMap.ofClass
+    (AddCircle.homeomorphAddCircle (2 * π) 1 Real.two_pi_pos.ne' one_ne_zero)).comp
+    circleCosArcCollapse
 
 /-- The collapse onto `ℝ ⧸ ℤ` is at `max 0 (2 (φ - π)) / 2π` at the angle `φ ∈ [0, 2π)`. -/
 theorem circleCosArcCollapseUnit_coe {φ : ℝ} (hφ : φ ∈ Ico 0 (2 * π)) :
@@ -199,8 +200,8 @@ theorem mapOfEq_circleCosArcCollapseUnit_fundamentalGroupHom_circleCosLoop :
     circleCosArcCollapseUnit_apply_criticalPoints circleCosMaxCrit
   -- The collapse onto `ℝ ⧸ ℤ` is the collapse followed by the rescaling.
   have hcomp := FundamentalGroup.mapOfEq_comp
-    (AddCircle.homeomorphAddCircle (2 * π) 1 Real.two_pi_pos.ne' one_ne_zero :
-      C(AddCircle (2 * π), AddCircle (1 : ℝ))) circleCosArcCollapse hc₀ (hc₀ ▸ h₀)
+    (AddCircle.homeomorphAddCircle (2 * π) 1 Real.two_pi_pos.ne' one_ne_zero).toContinuousMap
+    circleCosArcCollapse hc₀ (hc₀ ▸ h₀)
     (MooreLoopSpace.fundamentalGroupHom 0 circleCosLoop)
   rw [AddCircle.windingNumber_zsmulLoop]
   -- By the same unfolding, `mapOfEq circleCosArcCollapseUnit` is the `mapOfEq` of the composition
@@ -417,7 +418,8 @@ theorem exists_twistedDifferential_eq_circleCos_iff_of_swap (e : (R × R) ≃ₗ
           (e.symm (h𝓕.representation g (u circleCosMinCrit))).2 = 0 := by
   rw [hX.exists_twistedDifferential_eq_circleCos_iff hdense hθ hc S h𝓕 hS₁ hS₂ hind hr,
     LinearMap.range_sub_one_eq_ker_of_swap he]
-  simp only [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.add_apply,
+  simp only [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearMap.add_apply,
     LinearMap.fst_apply, LinearMap.snd_apply]
 
 end Action
@@ -509,7 +511,7 @@ theorem circleCosHomologyZeroLinearEquiv_homologyπ
             𝓕.differential 𝓕.isDGRightModule).iCycles 0 z) : _ → 𝓕) circleCosMinCrit)) := by
   rw [circleCosHomologyZeroLinearEquiv, LinearEquiv.trans_apply,
     TwistingCocycle.homologyZeroLinearEquivOfIsConcentratedInDegreeZero_homologyπ,
-    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_coe]
+    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap]
   congr 1
   rw [LinearEquiv.symm_apply_eq]
   simp [LinearEquiv.smulOfUnit, Representation.asGroupHom_apply]

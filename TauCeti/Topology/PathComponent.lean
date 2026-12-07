@@ -30,7 +30,8 @@ gives local path connectedness of the subspace.
   joined by a path.
 * `Joined.eq_of_totallyDisconnectedSpace` and
   `ZerothHomotopy.mk_injective_of_totallyDisconnectedSpace`: in a totally disconnected space,
-  the path components are the points.
+  the path components are the points, and every path is constant
+  (`Path.subsingleton_of_totallyDisconnectedSpace`).
 * `Homeomorph.joined_iff` and `Homeomorph.zerothHomotopyCongr`: a homeomorphism preserves and
   reflects being joined by a path, so it induces a bijection of path components.
 * `Homeomorph.pathComponent`: a homeomorphism sending `a` to `b` restricts to a homeomorphism of
@@ -133,6 +134,14 @@ theorem _root_.Joined.eq_of_totallyDisconnectedSpace [TotallyDisconnectedSpace X
   obtain ⟨γ⟩ := h
   simpa using (isPreconnected_range γ.continuous).subsingleton
     (Set.mem_range_self 0) (Set.mem_range_self 1)
+
+/-- In a totally disconnected space every path is constant, so there is at most one path between
+two points. -/
+instance _root_.Path.subsingleton_of_totallyDisconnectedSpace [TotallyDisconnectedSpace X]
+    (x y : X) : Subsingleton (Path x y) :=
+  ⟨fun γ δ ↦ Path.ext <| funext fun t ↦
+    ((TotallyDisconnectedSpace.eq_of_continuous γ γ.continuous t 0).trans γ.source).trans
+      ((TotallyDisconnectedSpace.eq_of_continuous δ δ.continuous t 0).trans δ.source).symm⟩
 
 /-- In a totally disconnected space, distinct points lie in distinct path components. -/
 theorem _root_.ZerothHomotopy.mk_injective_of_totallyDisconnectedSpace
@@ -279,6 +288,14 @@ theorem coe_subtypeHomeomorphOfPathComponentSubset_symm_apply {S : Set X} {a b :
     (hS : pathComponent (a : X) ⊆ S) (γ : Path (a : X) (b : X)) (t : I) :
     ((subtypeHomeomorphOfPathComponentSubset hS).symm γ t : X) = γ t :=
   codRestrict_coe γ _ t
+
+/-- Corestricting a path to a subspace containing its path component and then mapping it back along
+the inclusion gives the original path. -/
+@[simp]
+theorem map_subtypeVal_subtypeHomeomorphOfPathComponentSubset_symm {S : Set X} {a b : S}
+    (hS : pathComponent (a : X) ⊆ S) (γ : Path (a : X) (b : X)) :
+    ((subtypeHomeomorphOfPathComponentSubset hS).symm γ).map continuous_subtypeVal = γ :=
+  (subtypeHomeomorphOfPathComponentSubset hS).apply_symm_apply γ
 
 end Path
 

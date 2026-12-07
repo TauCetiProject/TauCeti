@@ -195,7 +195,7 @@ theorem gradedCartanMap_comp_gradedFiniteProjectiveModulesLaurentK0Equiv :
     gradedCartanMap ℬ ∘ₗ (e.gradedFiniteProjectiveModulesLaurentK0Equiv σ hproj).toLinearMap =
       (e.gradedFiniteModulesLaurentK0Equiv σ hfin).toLinearMap ∘ₗ gradedCartanMap 𝒜 :=
   LaurentK0.hom_ext _ fun ⟨M, hM⟩ ↦ by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       gradedFiniteProjectiveModulesLaurentK0Equiv_of, gradedCartanMap_of hM,
       gradedFiniteModulesLaurentK0Equiv_of]
     -- `gradedCartanMap_of` is stated for `⟨X.obj, X.property⟩`, which is `X` by structure eta.

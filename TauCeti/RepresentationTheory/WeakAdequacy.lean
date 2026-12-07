@@ -113,7 +113,7 @@ theorem mem_semisimpleTraceAnnihilator {w : End K V} :
     w ∈ ρ.semisimpleTraceAnnihilator ↔ ∀ g, End.IsSemisimple (ρ g) → trace K V (ρ g * w) = 0 := by
   rw [semisimpleTraceAnnihilator_eq_orthogonal, BilinForm.mem_orthogonal_iff]
   simp_rw [← flip_apply (f := (mul K (End K V)).compr₂ (trace K V)), ← mem_ker]
-  rw [← IsConcreteLE.le_iff, Submodule.span_le, Set.image_subset_iff]
+  rw [← IsMemLE.le_iff_mem_imp_mem, Submodule.span_le, Set.image_subset_iff]
   simp [Set.subset_def]
 
 /-- The trace annihilator consists of trace-zero endomorphisms, since `ρ 1 = 1` is semisimple. -/

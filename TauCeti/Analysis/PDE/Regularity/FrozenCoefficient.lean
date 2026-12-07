@@ -416,19 +416,8 @@ theorem UniformlyEllipticOn.exists_sub_mem_w1p0Submodule_mul_norm_gradient_sub_l
       (volume.restrict (B : Set (EuclideanSpace ℝ (Fin (n + 1))))) :=
     MeasureTheory.memLp_sub_of_holderOnWith hBm hBr hα hGK
   -- The replacement frozen at `x₀`.
-  obtain ⟨w, ⟨huw, hw⟩, -⟩ :=
-    UniformlyEllipticOn.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq_of_subset_ball
-      (b := 0) (c := 0) hA aestronglyMeasurable_const aestronglyMeasurable_const
-      aestronglyMeasurable_const (beta := 0) (fun _ _ => by simp) (gamma := 0)
-      (fun _ _ => by simp) (fun _ _ => le_rfl) hBr (by simpa using hA.pos) 0 (W1p.restrictL hB u)
-  have hw0 : ∀ v : W1p0 volume B 2,
-      energyFormH1 (fun _ => a x₀) 0 0 w (v : W1p volume B 2) = 0 := fun v => by
-    rw [hw v, zero_apply]
-  have hsub : W1p.restrictL hB u - w ∈ w1p0Submodule volume B 2 := by
-    have hwu :=
-      (ClosedSubmodule.mem_toSubmodule_iff (w - W1p.restrictL hB u)
-        (w1p0Submodule volume B 2)).2 huw
-    exact (ClosedSubmodule.mem_toSubmodule_iff _ _).1 (sub_mem_comm_iff.1 hwu)
+  obtain ⟨w, hsub, hw0⟩ := hA.exists_sub_mem_w1p0Submodule_forall_energyFormH1_eq_zero
+    aestronglyMeasurable_const hBr (W1p.restrictL hB u)
   refine ⟨w, hsub, hw0, ?_⟩
   -- By the Poincaré inequality on `B ⊆ B(x₀, r)`, `f` pairs with `v ∈ H¹₀(B)` to at most
   -- `2 r ‖f‖ ‖∇v‖`.

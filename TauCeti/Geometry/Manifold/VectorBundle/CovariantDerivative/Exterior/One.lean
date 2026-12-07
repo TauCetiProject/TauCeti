@@ -153,7 +153,7 @@ private theorem exteriorOneValue_add
     (x : M) : exteriorOneValue cov (A + B) x =
       exteriorOneValue cov A x + exteriorOneValue cov B x := by
   ext v
-  simp only [ContinuousAlternatingMap.add_apply, exteriorOneValue_apply_eq_extend]
+  simp only [_root_.add_apply, exteriorOneValue_apply_eq_extend]
   have hA := A.contMDiff.mdifferentiableAt (x := x) (by simp)
   have hB := B.contMDiff.mdifferentiableAt (x := x) (by simp)
   have hs (u : TangentSpace I x) :
@@ -173,7 +173,7 @@ private theorem exteriorOneValue_smul (c : ℝ)
     (A : ContMDiffSection I (E →L[ℝ] F) ∞ (fun x ↦ TangentSpace I x →L[ℝ] V x))
     (x : M) : exteriorOneValue cov (c • A) x = c • exteriorOneValue cov A x := by
   ext v
-  simp only [ContinuousAlternatingMap.smul_apply, exteriorOneValue_apply_eq_extend]
+  simp only [_root_.smul_apply, exteriorOneValue_apply_eq_extend]
   have hA := A.contMDiff.mdifferentiableAt (x := x) (by simp)
   have hs (u : TangentSpace I x) :
       (fun y ↦ (c • A) y (extend E u y)) = c • fun y ↦ A y (extend E u y) := by
@@ -197,7 +197,7 @@ def covariantOneForm : ContMDiffSection I F ∞ V →ₗ[ℝ] SmoothBundleForm I
     apply SmoothBundleForm.ext
     intro x v
     simp only [SmoothBundleForm.degreeOneEquiv_symm_apply_apply, ContMDiffSection.coeFn_mk,
-      ContMDiffSection.coe_add, Submodule.coe_add, Pi.add_apply, ContinuousAlternatingMap.add_apply]
+      ContMDiffSection.coe_add, Submodule.coe_add, Pi.add_apply, _root_.add_apply]
     rw [cov.isCovariantDerivativeOnUniv.add
       (σ.contMDiff.mdifferentiableAt (by simp)) (τ.contMDiff.mdifferentiableAt (by simp))]
     rfl
@@ -206,7 +206,7 @@ def covariantOneForm : ContMDiffSection I F ∞ V →ₗ[ℝ] SmoothBundleForm I
     intro x v
     simp only [SmoothBundleForm.degreeOneEquiv_symm_apply_apply, ContMDiffSection.coeFn_mk,
       ContMDiffSection.coe_smul, Submodule.coe_smul, Pi.smul_apply,
-      ContinuousAlternatingMap.smul_apply, RingHom.id_apply]
+      _root_.smul_apply, RingHom.id_apply]
     rw [cov.isCovariantDerivativeOnUniv.smul_const c (σ.contMDiff.mdifferentiableAt (by simp))]
     rfl
 
