@@ -61,6 +61,8 @@ continuous reference inner products on the fibres.
   on a fiber is a symmetric bilinear form.
 * `Bundle.RiemannianMetric.inner_self_nonneg`: the diagonal values `g(v, v)` of a metric are
   nonnegative.
+* `Bundle.ContinuousRiemannianMetric.ext`: continuous Riemannian metrics are equal when their
+  fibrewise inner products agree.
 * `Bundle.RiemannianMetric.toContinuousRiemannianMetric`: a Riemannian metric whose induced fibre
   inner products vary continuously, as a continuous Riemannian metric.
 * `Bundle.ContinuousRiemannianMetric.continuous_inner`: the pointwise inner product of two
@@ -301,6 +303,17 @@ section Inner
 variable {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, TopologicalSpace (E x)]
   [∀ x, AddCommGroup (E x)] [∀ x, Module ℝ (E x)] [FiberBundle F E] [VectorBundle ℝ F E]
   {X : Type*} [TopologicalSpace X] {b : X → B} {v w : ∀ x, E (b x)} {s : Set X} {x₀ : X}
+
+/-- Continuous Riemannian metrics are equal when all their fibrewise inner products agree. -/
+@[ext]
+theorem ext {g h : ContinuousRiemannianMetric F E}
+    (heq : ∀ b v w, g.inner b v w = h.inner b v w) : g = h := by
+  cases g
+  cases h
+  congr 1
+  funext b
+  ext v w
+  exact heq b v w
 
 /-- The diagonal values of a continuous Riemannian metric are nonnegative. -/
 theorem inner_self_nonneg (g : ContinuousRiemannianMetric F E) (b : B) (v : E b) :
