@@ -73,6 +73,14 @@ a DG algebra in characteristic two they forget to morphisms of this kind
   whose idempotents are cycles, the maps induced by strictly unital morphisms and homotopies
   preserve the box tensor products over the idempotents
   (`TauCeti.LowDimTopology.Bordered.TypeA.Invariance`).
+* **Restriction.** If submodules `P ⊆ M` and `P' ⊆ M'` carry module structures whose operations
+  are those of `M` and `M'`, such as the restricted modules
+  (`TauCeti.UngradedAInfinityRightModule.restrict`), a morphism whose components send `P` into
+  `P'` restricts to a morphism between them (`TauCeti.UngradedAInfinityRightModuleHom.restrict`),
+  compatibly with identities and composites, and likewise for homotopies
+  (`TauCeti.UngradedAInfinityRightModuleHom.Homotopy.restrict`). This is how the morphisms induced
+  on box tensor products pass to the box tensor products over the idempotents
+  (`TauCeti.LowDimTopology.Bordered.TypeAA.TensorHom`).
 
 ## Main definitions
 
@@ -96,6 +104,9 @@ a DG algebra in characteristic two they forget to morphisms of this kind
 * `TauCeti.UngradedAInfinityRightModuleHom.IsStrictlyUnital` and
   `TauCeti.UngradedAInfinityRightModuleHom.Homotopy.IsStrictlyUnital`: strictly unital morphisms
   and homotopies.
+* `TauCeti.UngradedAInfinityRightModuleHom.restrict` and
+  `TauCeti.UngradedAInfinityRightModuleHom.Homotopy.restrict`: the restrictions of a morphism and
+  of a homotopy to submodules preserved by the components.
 
 ## Main results
 
@@ -117,6 +128,9 @@ a DG algebra in characteristic two they forget to morphisms of this kind
   `TauCeti.UngradedAInfinityRightModuleHom.IsStrictlyUnital.cone`: composites of strictly unital
   morphisms are strictly unital, and so are the mapping cones of strictly unital morphisms of
   strictly unital modules.
+* `TauCeti.UngradedAInfinityRightModuleHom.restrict_id` and
+  `TauCeti.UngradedAInfinityRightModuleHom.restrict_comp`: restriction preserves identities and
+  composites.
 
 ## References
 
@@ -1027,6 +1041,126 @@ theorem Homotopy.IsStrictlyUnital.toConeHom [CharP R 2]
     simp [hH.map_eq_zero hi, id_map_eq_zero i.pos.ne']
 
 end StrictUnit
+
+/-! ### Restriction to submodules -/
+
+section Restrict
+
+variable {M'' : Type*} [AddCommGroup M''] [Module R M''] {Mm : UngradedAInfinityRightModule d M}
+  {Mm' : UngradedAInfinityRightModule d M'} {Mm'' : UngradedAInfinityRightModule d M''}
+  {P : Submodule R M} {P' : Submodule R M'} {P'' : Submodule R M''}
+  {Pm : UngradedAInfinityRightModule d P} {Pm' : UngradedAInfinityRightModule d P'}
+  {Pm'' : UngradedAInfinityRightModule d P''}
+  (hPm : ∀ n (a : Fin n → A) (m : P), (Pm.act n a m : M) = Mm.act n a m)
+  (hPm' : ∀ n (a : Fin n → A) (m : P'), (Pm'.act n a m : M') = Mm'.act n a m)
+  (hPm'' : ∀ n (a : Fin n → A) (m : P''), (Pm''.act n a m : M'') = Mm''.act n a m)
+
+/-- The components of a family of maps `M ⊗ A^{⊗ n} → M'` sending `P` into `P'`, restricted to
+maps `P ⊗ A^{⊗ n} → P'`. -/
+private def restrictMap
+    (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'))
+    (hφ : ∀ n (a : Fin n → A), ∀ m ∈ P, φ n a m ∈ P') (n : ℕ) :
+    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (P →ₗ[R] P') where
+  toFun a := (φ n a).restrict (hφ n a)
+  map_update_add' a l x y := LinearMap.ext fun m => Subtype.ext (by simp)
+  map_update_smul' a l c x := LinearMap.ext fun m => Subtype.ext (by simp)
+
+private theorem coe_restrictMap_apply
+    (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'))
+    (hφ : ∀ n (a : Fin n → A), ∀ m ∈ P, φ n a m ∈ P') (n : ℕ) (a : Fin n → A) (m : P) :
+    (restrictMap φ hφ n a m : M') = φ n a m :=
+  (rfl)
+
+include hPm hPm' in
+/-- The relation of length `n` of a restricted family, read in `M'`, is the relation of the
+family at an element of `P`. -/
+private theorem coe_restrictMap_stasheff
+    (φ : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'))
+    (hφ : ∀ n (a : Fin n → A), ∀ m ∈ P, φ n a m ∈ P') (n : ℕ) (a : Fin n → A) (m : P) :
+    ((∑ k : Fin (n + 1), restrictMap φ hφ (n - k)
+        (fun l => a ⟨k + l, by have := l.isLt; omega⟩)
+        (Pm.act k (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) +
+      ∑ k : Fin (n + 1), Pm'.act (n - k) (fun l => a ⟨k + l, by have := l.isLt; omega⟩)
+        (restrictMap φ hφ k (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) +
+      ungradedStasheffDiff (restrictMap φ hφ) d n a m +
+      ungradedStasheffMul (restrictMap φ hφ) n a m : P') : M') =
+    ∑ k : Fin (n + 1), φ (n - k) (fun l => a ⟨k + l, by have := l.isLt; omega⟩)
+        (Mm.act k (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) +
+      ∑ k : Fin (n + 1), Mm'.act (n - k) (fun l => a ⟨k + l, by have := l.isLt; omega⟩)
+        (φ k (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) +
+      ungradedStasheffDiff φ d n a m + ungradedStasheffMul φ n a m := by
+  cases n with
+  | zero => simp [ungradedStasheffDiff_apply, coe_restrictMap_apply, hPm, hPm']
+  | succ n => simp [ungradedStasheffDiff_apply, ungradedStasheffMul_succ_apply,
+      coe_restrictMap_apply, hPm, hPm']
+
+/-- **The restriction of a morphism to submodules.** Let `P ⊆ M` and `P' ⊆ M'` carry `A∞` module
+structures whose operations are those of `M` and `M'`, such as the restrictions
+`TauCeti.UngradedAInfinityRightModule.restrict` to submodules preserved by the operations. If
+every component of `f` sends `P` into `P'`, the components of `f` restricted to `P` form a
+morphism between these modules. -/
+noncomputable def restrict (f : UngradedAInfinityRightModuleHom Mm Mm')
+    (hf : ∀ n (a : Fin n → A), ∀ m ∈ P, f.map n a m ∈ P') :
+    UngradedAInfinityRightModuleHom Pm Pm' where
+  map := restrictMap f.map hf
+  stasheff n a m := Subtype.ext <| by
+    rw [coe_restrictMap_stasheff hPm hPm', f.stasheff, ZeroMemClass.coe_zero]
+
+/-- The components of the restriction of `f` are those of `f`. -/
+@[simp]
+theorem coe_restrict_map_apply (f : UngradedAInfinityRightModuleHom Mm Mm')
+    (hf : ∀ n (a : Fin n → A), ∀ m ∈ P, f.map n a m ∈ P') (n : ℕ) (a : Fin n → A) (m : P) :
+    ((f.restrict hPm hPm' hf).map n a m : M') = f.map n a m :=
+  (rfl)
+
+/-- The restriction of the identity morphism is the identity morphism. -/
+@[simp]
+theorem restrict_id [CharP R 2] (hf : ∀ n (a : Fin n → A), ∀ m ∈ P, (id Mm).map n a m ∈ P) :
+    (id Mm).restrict hPm hPm hf = id Pm := by
+  ext n a m
+  cases n <;> simp
+
+/-- The restriction of a composite is the composite of the restrictions. -/
+theorem restrict_comp [CharP R 2] (g : UngradedAInfinityRightModuleHom Mm' Mm'')
+    (f : UngradedAInfinityRightModuleHom Mm Mm')
+    (hg : ∀ n (a : Fin n → A), ∀ m ∈ P', g.map n a m ∈ P'')
+    (hf : ∀ n (a : Fin n → A), ∀ m ∈ P, f.map n a m ∈ P')
+    (hgf : ∀ n (a : Fin n → A), ∀ m ∈ P, (g.comp f).map n a m ∈ P'') :
+    (g.comp f).restrict hPm hPm'' hgf =
+      (g.restrict hPm' hPm'' hg).comp (f.restrict hPm hPm' hf) := by
+  ext n a m
+  simp [comp_map_apply]
+
+/-- The restriction of a strictly unital morphism is strictly unital. -/
+theorem IsStrictlyUnital.restrict {S : Type*} {ι : S → A}
+    {f : UngradedAInfinityRightModuleHom Mm Mm'} (hf : f.IsStrictlyUnital ι)
+    (hfP : ∀ n (a : Fin n → A), ∀ m ∈ P, f.map n a m ∈ P') :
+    (f.restrict hPm hPm' hfP).IsStrictlyUnital ι := fun _ _ _ _ hi =>
+  LinearMap.ext fun _ => Subtype.ext (by simp [hf.map_eq_zero hi])
+
+/-- **The restriction of a homotopy to submodules.** If every component of the homotopy `H`
+between `f` and `g` sends `P` into `P'`, its components restricted to `P` form a homotopy between
+the restrictions of `f` and `g`. -/
+noncomputable def Homotopy.restrict {f g : UngradedAInfinityRightModuleHom Mm Mm'}
+    (H : Homotopy f g) (hf : ∀ n (a : Fin n → A), ∀ m ∈ P, f.map n a m ∈ P')
+    (hg : ∀ n (a : Fin n → A), ∀ m ∈ P, g.map n a m ∈ P')
+    (hH : ∀ n (a : Fin n → A), ∀ m ∈ P, H.map n a m ∈ P') :
+    Homotopy (f.restrict hPm hPm' hf) (g.restrict hPm hPm' hg) where
+  map := restrictMap H.map hH
+  stasheff n a m := Subtype.ext <| by
+    rw [coe_restrictMap_stasheff hPm hPm', H.stasheff, Submodule.coe_add, coe_restrict_map_apply,
+      coe_restrict_map_apply]
+
+/-- The components of the restriction of `H` are those of `H`. -/
+@[simp]
+theorem Homotopy.coe_restrict_map_apply {f g : UngradedAInfinityRightModuleHom Mm Mm'}
+    (H : Homotopy f g) (hf : ∀ n (a : Fin n → A), ∀ m ∈ P, f.map n a m ∈ P')
+    (hg : ∀ n (a : Fin n → A), ∀ m ∈ P, g.map n a m ∈ P')
+    (hH : ∀ n (a : Fin n → A), ∀ m ∈ P, H.map n a m ∈ P') (n : ℕ) (a : Fin n → A) (m : P) :
+    ((H.restrict hPm hPm' hf hg hH).map n a m : M') = H.map n a m :=
+  (rfl)
+
+end Restrict
 
 end UngradedAInfinityRightModuleHom
 
