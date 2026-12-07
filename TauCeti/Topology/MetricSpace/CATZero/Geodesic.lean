@@ -14,21 +14,26 @@ public import TauCeti.Topology.MetricSpace.CATZero
 This file derives Busemann convexity from the CAT(0) comparison inequality
 `TauCeti.IsGeodesicSegment.dist_sq_le`: for two geodesic segments, the distance between their
 points at time `t` is at most the convex combination `(1 - t) d(x, x') + t d(y, y')` of the
-distances between their endpoints. Consequently geodesic segments in a CAT(0) metric space are
-unique, and moving every point along a geodesic segment to a base point contracts the space.
+distances between their endpoints. Consequently two geodesic segments with the same endpoints are
+at distance `0` at each time, so geodesic segments in a CAT(0) metric space are unique, and moving
+every point along a geodesic segment to a base point contracts the space.
 
 ## Main statements
 
 * `TauCeti.IsGeodesicSegment.dist_le_of_isCATZeroSpace`: Busemann convexity.
+* `TauCeti.IsGeodesicSegment.dist_eq_zero_of_isCATZeroSpace`: two geodesic segments with the same
+  endpoints are at distance `0` at each time `t ∈ [0, 1]`.
 * `TauCeti.IsGeodesicSegment.eqOn_of_isCATZeroSpace`: two geodesic segments with the same
   endpoints in a CAT(0) metric space agree on `[0, 1]`.
-* `TauCeti.IsCATZeroSpace.contractibleSpace`: a nonempty CAT(0) space is contractible.
+* `TauCeti.IsCATZeroSpace.contractibleSpace`: a nonempty CAT(0) space is contractible (an
+  instance).
 
 ## References
 
 * K.-T. Sturm, *Probability measures on metric spaces of nonpositive curvature*, in *Heat
   Kernels and Analysis on Manifolds, Graphs, and Metric Spaces*, Contemp. Math. 338 (2003),
-  357--390, Cor 2.5.
+  357--390; Cor 2.5 and (2.6), p. 7, and consequence (iii) of Cor 2.5, p. 8 (page numbers of the
+  author's preprint on his web page).
 -/
 
 public section
@@ -55,7 +60,7 @@ private theorem IsGeodesicSegment.dist_le_mul_of_isCATZeroSpace {γ σ : ℝ →
 
 /-- **Busemann convexity of a CAT(0) space.** For geodesic segments `γ` from `x` to `y` and `σ`
 from `x'` to `y'` and `t ∈ [0, 1]`, `d(γ t, σ t) ≤ (1 - t) d(x, x') + t d(y, y')`
-(Sturm, Cor 2.5). -/
+(Sturm, Cor 2.5, (2.6), p. 7). -/
 theorem IsGeodesicSegment.dist_le_of_isCATZeroSpace {γ σ : ℝ → X} {x y x' y' : X}
     (hγ : IsGeodesicSegment γ x y) (hσ : IsGeodesicSegment σ x' y') {t : ℝ}
     (ht : t ∈ Icc (0 : ℝ) 1) : dist (γ t) (σ t) ≤ (1 - t) * dist x x' + t * dist y y' := by
@@ -66,17 +71,26 @@ theorem IsGeodesicSegment.dist_le_of_isCATZeroSpace {γ σ : ℝ → X} {x y x' 
   simp only [sub_sub_cancel] at h2
   linarith [dist_triangle (γ t) (ρ t) (σ t)]
 
+/-- Two geodesic segments with the same endpoints in a CAT(0) space are at distance `0` at each
+time `t ∈ [0, 1]`. -/
+theorem IsGeodesicSegment.dist_eq_zero_of_isCATZeroSpace {γ γ' : ℝ → X} {x y : X}
+    (h : IsGeodesicSegment γ x y) (h' : IsGeodesicSegment γ' x y) {t : ℝ}
+    (ht : t ∈ Icc (0 : ℝ) 1) : dist (γ t) (γ' t) = 0 :=
+  le_antisymm (by simpa using h.dist_le_of_isCATZeroSpace h' ht) dist_nonneg
+
 /-- **Uniqueness of geodesic segments in a CAT(0) space.** Two geodesic segments with the same
 endpoints in a CAT(0) metric space agree on `[0, 1]`. -/
 theorem IsGeodesicSegment.eqOn_of_isCATZeroSpace {X : Type*} [MetricSpace X] [IsCATZeroSpace X]
     {γ γ' : ℝ → X} {x y : X} (h : IsGeodesicSegment γ x y) (h' : IsGeodesicSegment γ' x y) :
     EqOn γ γ' (Icc 0 1) := fun _ ht ↦
-  dist_le_zero.1 <| by simpa using h.dist_le_of_isCATZeroSpace h' ht
+  dist_eq_zero.1 (h.dist_eq_zero_of_isCATZeroSpace h' ht)
 
-/-- **A nonempty CAT(0) space is contractible** (Sturm, Cor 2.5). Moving each point `y` to a base
-point `x₀` along a geodesic segment is a homotopy from the identity to a constant map: Busemann
-convexity makes it continuous, although the segments are chosen independently. -/
-theorem IsCATZeroSpace.contractibleSpace [Nonempty X] : ContractibleSpace X := by
+/-- **A nonempty CAT(0) space is contractible** (Sturm, consequence (iii) of Cor 2.5). Moving
+each point `y` to a base point `x₀` along a geodesic segment is a homotopy from the identity to a
+constant map: Busemann convexity makes it continuous, although the segments are chosen
+independently. -/
+instance (priority := 100) IsCATZeroSpace.contractibleSpace [Nonempty X] :
+    ContractibleSpace X := by
   inhabit X
   set x₀ : X := default
   choose γ hγ using IsGeodesicSpace.exists_isGeodesicSegment (X := X) x₀

@@ -108,27 +108,6 @@ theorem IsGeodesicSegment.dist_sq_le (hγ : IsGeodesicSegment γ x y) (z : X) {t
     hγ.source, hγ.target] at h
   linarith
 
-/-- A weighted form of Reshetnyak's inequality. The point `q` at time `t` of a geodesic segment
-from `x₂` to `x₄` splits the diagonal `x₁ x₃`, and the comparison inequality bounds both pieces:
-`t (1 - t) d(x₁, x₃)² ≤ (1 - t) d(x₁, q)² + t d(q, x₃)²`, since the difference is
-`((1 - t) d(x₁, q) - t d(q, x₃))²`. -/
-private theorem IsCATZeroSpace.mul_dist_sq_add_dist_sq_le (x₁ x₂ x₃ x₄ : X) {t : ℝ}
-    (ht : t ∈ Icc (0 : ℝ) 1) : t * (1 - t) * (dist x₁ x₃ ^ 2 + dist x₂ x₄ ^ 2) ≤
-      t * (1 - t) * (dist x₂ x₃ ^ 2 + dist x₄ x₁ ^ 2) + (1 - t) ^ 2 * dist x₁ x₂ ^ 2 +
-        t ^ 2 * dist x₃ x₄ ^ 2 := by
-  obtain ⟨σ, hσ⟩ := IsGeodesicSpace.exists_isGeodesicSegment x₂ x₄
-  have hu := mul_le_mul_of_nonneg_left (hσ.dist_sq_le x₁ ht) (sub_nonneg.2 ht.2)
-  have hv := mul_le_mul_of_nonneg_left (hσ.dist_sq_le x₃ ht) ht.1
-  rw [dist_comm x₁ x₄] at hu
-  rw [dist_comm x₃ x₂] at hv
-  set u := dist x₁ (σ t)
-  set v := dist x₃ (σ t)
-  have h13 : dist x₁ x₃ ≤ u + v :=
-    (dist_triangle x₁ (σ t) x₃).trans_eq (by rw [dist_comm (σ t) x₃])
-  have h13' := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ dist_nonneg h13 2)
-    (mul_nonneg ht.1 (sub_nonneg.2 ht.2))
-  nlinarith [sq_nonneg ((1 - t) * u - t * v)]
-
 /-- **Reshetnyak's quadruple inequality.** In a CAT(0) space, any four points satisfy
 `d(x₁, x₃)² + d(x₂, x₄)² ≤ d(x₂, x₃)² + d(x₄, x₁)² + 2 d(x₁, x₂) d(x₃, x₄)`
 (Sturm, Prop 2.4). -/
@@ -152,9 +131,24 @@ theorem IsCATZeroSpace.dist_sq_add_dist_sq_le (x₁ x₂ x₃ x₄ : X) :
   -- `a b`, `b²` and `a²` up to the common factor `(a + b)²`.
   have hs : 0 < a + b := add_pos ha hb
   set t := a / (a + b) with htdef
-  have h := mul_le_mul_of_nonneg_left (IsCATZeroSpace.mul_dist_sq_add_dist_sq_le x₁ x₂ x₃ x₄
-    (t := t) ⟨div_nonneg ha.le hs.le, (div_le_one hs).2 (le_add_of_nonneg_right hb.le)⟩)
-    (sq_nonneg (a + b))
+  have ht : t ∈ Icc (0 : ℝ) 1 :=
+    ⟨div_nonneg ha.le hs.le, (div_le_one hs).2 (le_add_of_nonneg_right hb.le)⟩
+  -- A weighted form, from `σ t` on a geodesic segment `σ` from `x₂` to `x₄`, `u = d(x₁, σ t)`,
+  -- `v = d(x₃, σ t)` and `(1 - t) u² + t v² - t (1 - t) (u + v)² = ((1 - t) u - t v)²`.
+  have hw : t * (1 - t) * (dist x₁ x₃ ^ 2 + dist x₂ x₄ ^ 2) ≤
+      t * (1 - t) * (dist x₂ x₃ ^ 2 + dist x₄ x₁ ^ 2) + (1 - t) ^ 2 * dist x₁ x₂ ^ 2 +
+        t ^ 2 * dist x₃ x₄ ^ 2 := by
+    obtain ⟨σ, hσ⟩ := IsGeodesicSpace.exists_isGeodesicSegment x₂ x₄
+    have hu := mul_le_mul_of_nonneg_left (hσ.dist_sq_le x₁ ht) (sub_nonneg.2 ht.2)
+    have hv := mul_le_mul_of_nonneg_left (hσ.dist_sq_le x₃ ht) ht.1
+    rw [dist_comm x₁ x₄] at hu
+    rw [dist_comm x₃ x₂] at hv
+    have h13 : dist x₁ x₃ ≤ dist x₁ (σ t) + dist x₃ (σ t) :=
+      (dist_triangle x₁ (σ t) x₃).trans_eq (by rw [dist_comm (σ t) x₃])
+    have h13' := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ dist_nonneg h13 2)
+      (mul_nonneg ht.1 (sub_nonneg.2 ht.2))
+    nlinarith [sq_nonneg ((1 - t) * dist x₁ (σ t) - t * dist x₃ (σ t))]
+  have h := mul_le_mul_of_nonneg_left hw (sq_nonneg (a + b))
   have e1 : t * (1 - t) * (a + b) ^ 2 = a * b := by rw [htdef]; field_simp; ring
   have e2 : (1 - t) ^ 2 * (a + b) ^ 2 = b ^ 2 := by rw [htdef]; field_simp; ring
   have e3 : t ^ 2 * (a + b) ^ 2 = a ^ 2 := by rw [htdef]; field_simp
