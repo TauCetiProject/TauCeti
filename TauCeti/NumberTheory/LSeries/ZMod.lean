@@ -55,6 +55,22 @@ public section
 open Complex
 open scoped Real
 
+namespace TauCeti
+
+/-- The normalizing factor `(-1)ᵏ (k-1)! Nᵏ / (2πi)ᵏ` cancels the factor
+`(-2πi)ᵏ / ((k-1)! Nᵏ)` of `ZMod.hasSum_mul_zpow_neg_LFunction`. -/
+lemma neg_one_pow_mul_factorial_mul_pow_div_mul_eq_one {N : ℕ} [NeZero N] (k : ℕ) :
+    (-1) ^ k * (k - 1).factorial * (N : ℂ) ^ k / (2 * π * I) ^ k *
+      ((-2 * π * I) ^ k / ((k - 1).factorial * N ^ k)) = 1 := by
+  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
+  have hπ : (2 * π * I : ℂ) ≠ 0 := by simp [Real.pi_ne_zero, I_ne_zero]
+  have hs : ((-1 : ℂ) ^ k) ^ 2 = 1 := by rw [← pow_mul, pow_mul', neg_one_sq, one_pow]
+  rw [show (-2 * π * I : ℂ) = -(2 * π * I) by ring, neg_pow (2 * π * I : ℂ)]
+  field_simp
+  rw [hs, one_mul, div_self (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _))]
+
+end TauCeti
+
 namespace ZMod
 
 variable {N : ℕ} [NeZero N]
@@ -101,18 +117,6 @@ lemma LFunction_const_mul (c : ℂ) (Φ : ZMod N → ℂ) (s : ℂ) :
   congr with j
   ring
 
-/-- The normalizing factor `(-1)ᵏ (k-1)! Nᵏ / (2πi)ᵏ` cancels the factor
-`(-2πi)ᵏ / ((k-1)! Nᵏ)` of `hasSum_mul_zpow_neg_LFunction`. -/
-lemma neg_one_pow_mul_factorial_mul_pow_div_mul_eq_one (k : ℕ) :
-    (-1) ^ k * (k - 1).factorial * (N : ℂ) ^ k / (2 * π * I) ^ k *
-      ((-2 * π * I) ^ k / ((k - 1).factorial * N ^ k)) = 1 := by
-  have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
-  have hπ : (2 * π * I : ℂ) ≠ 0 := by simp [Real.pi_ne_zero, I_ne_zero]
-  have hs : ((-1 : ℂ) ^ k) ^ 2 = 1 := by rw [← pow_mul, pow_mul', neg_one_sq, one_pow]
-  rw [show (-2 * π * I : ℂ) = -(2 * π * I) by ring, neg_pow (2 * π * I : ℂ)]
-  field_simp
-  rw [hs, one_mul, div_self (Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _))]
-
 /-- The Bernoulli polynomial at `r(-j) / N`, where `r(-j) ∈ {1, …, N}` is the representative of
 `-j` used by `LFunction_neg_nat`, is `(-1)ᵏ Bₖ(j / N)` with `0 ≤ j < N`, by
 `Bₖ(1 - x) = (-1)ᵏ Bₖ(x)`. -/
@@ -141,7 +145,7 @@ theorem hasSum_mul_zpow_neg_LFunction (Φ : ZMod N → ℂ) {k : ℕ} (hk : 2 �
     HasSum (fun n : ℤ ↦ Φ n * (n : ℂ) ^ (-(k : ℤ)))
       ((-2 * π * I) ^ k / ((k - 1).factorial * N ^ k) *
         LFunction (fun j ↦ 𝓕 Φ (-j)) (1 - k)) := by
-  rw [eq_inv_of_mul_eq_one_right (neg_one_pow_mul_factorial_mul_pow_div_mul_eq_one k)]
+  rw [eq_inv_of_mul_eq_one_right (TauCeti.neg_one_pow_mul_factorial_mul_pow_div_mul_eq_one k)]
   convert hasSum_mul_zpow_neg_bernoulli Φ hk using 1
   obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
   have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)

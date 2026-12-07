@@ -303,7 +303,7 @@ private lemma katoFactorF_mul :
   calc _ = (-1) ^ k * (k - 1)! * (N : ℂ) ^ k / (2 * π * I) ^ k *
         ((-2 * π * I) ^ k / ((k - 1)! * N ^ k)) / N ^ k := by
           field_simp
-    _ = _ := by rw [ZMod.neg_one_pow_mul_factorial_mul_pow_div_mul_eq_one, one_div]
+    _ = _ := by rw [neg_one_pow_mul_factorial_mul_pow_div_mul_eq_one, one_div]
 
 /-- The discrete Fourier coefficient at `-m` of the row `c` of the weight `Pi.single a 1` of
 `E^(k)`: the indicator of `c = a₀` times `ζ_N^(a₁ m)`. -/
@@ -392,10 +392,10 @@ theorem qExpansion_katoEisensteinE_coeff (a : Fin 2 → ZMod N) (n : ℕ) :
   · -- the constant term is the series `∑_{d ≡ a₁} d^(-k)`, an `L`-value at `1 - k`
     rw [(ZMod.hasSum_mul_zpow_neg_LFunction
       (fun d ↦ (Pi.single a 1 : (Fin 2 → ZMod N) → ℂ) ![0, d]) (by omega)).tsum_eq,
-      ← mul_assoc, ZMod.neg_one_pow_mul_factorial_mul_pow_div_mul_eq_one, one_mul]
+      ← mul_assoc, neg_one_pow_mul_factorial_mul_pow_div_mul_eq_one, one_mul]
     simp [dft_singleRow, ha]
   · simp [funext_iff, Fin.forall_fin_two, Ne.symm ha]
-  · rw [← mul_assoc, ZMod.neg_one_pow_mul_factorial_mul_pow_div_mul_eq_one, one_mul]
+  · rw [← mul_assoc, neg_one_pow_mul_factorial_mul_pow_div_mul_eq_one, one_mul]
     simp_rw [dft_singleRow_fold]
 
 /-- The constant term of `E^(k)_(a/N)` is `L(j ↦ ζ_N^(a₁ j), 1 - k)` when `a₀ = 0`, and `0`
