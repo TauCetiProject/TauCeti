@@ -19,10 +19,8 @@ produces an alternating bilinear map. Its defining equation determines it unique
 Commutation of `h` with the relevant factors gives Leibniz and Jacobi identities; the
 construction itself does not require centrality of `h`.
 
-`Algebra.dividedCommutator` uses the existing carrier and `LinearMap.codRestrict₂`.
-The PBW Rees divided commutator is a direct instance. This construction abstracts the
-existing Rees division and cancellation proofs; it is an algebraic prerequisite for
-central-specialization brackets, rather than a completed critical-family construction.
+The PBW Rees divided commutator
+`TauCeti.UniversalEnvelopingAlgebra.reesDividedCommutator` is an instance.
 -/
 
 public section
@@ -50,8 +48,9 @@ noncomputable def dividedCommutator : A →ₗ[R] A →ₗ[R] A :=
 theorem mul_dividedCommutator (x y : A) :
     h * dividedCommutator R A h hregular hdiv x y = x * y - y * x := by
   unfold dividedCommutator
-  exact LinearMap.codRestrict₂_apply
-    (LinearMap.mul R A - (LinearMap.mul R A).flip) (LinearMap.mul R A h) hregular _ x y
+  simpa only [LinearMap.mul_apply', LinearMap.sub_apply, LinearMap.flip_apply] using
+    LinearMap.codRestrict₂_apply
+      (LinearMap.mul R A - (LinearMap.mul R A).flip) (LinearMap.mul R A h) hregular _ x y
 
 /-- The divided commutator is characterized by its ambient multiplication equation. -/
 theorem dividedCommutator_eq_iff (x y q : A) :
@@ -104,6 +103,36 @@ theorem dividedCommutator_one_right (x : A) :
   rw [dividedCommutator_eq_iff]
   simp
 
+@[simp]
+theorem dividedCommutator_natCast_left (n : ℕ) (y : A) :
+    dividedCommutator R A h hregular hdiv (n : A) y = 0 :=
+  dividedCommutator_eq_zero_of_commute R A h hregular hdiv (Nat.cast_commute n y)
+
+@[simp]
+theorem dividedCommutator_natCast_right (x : A) (n : ℕ) :
+    dividedCommutator R A h hregular hdiv x (n : A) = 0 :=
+  dividedCommutator_eq_zero_of_commute R A h hregular hdiv (Nat.cast_commute n x).symm
+
+@[simp]
+theorem dividedCommutator_ofNat_left (n : ℕ) [n.AtLeastTwo] (y : A) :
+    dividedCommutator R A h hregular hdiv (ofNat(n) : A) y = 0 :=
+  dividedCommutator_natCast_left R A h hregular hdiv n y
+
+@[simp]
+theorem dividedCommutator_ofNat_right (x : A) (n : ℕ) [n.AtLeastTwo] :
+    dividedCommutator R A h hregular hdiv x (ofNat(n) : A) = 0 :=
+  dividedCommutator_natCast_right R A h hregular hdiv x n
+
+@[simp]
+theorem dividedCommutator_intCast_left (n : ℤ) (y : A) :
+    dividedCommutator R A h hregular hdiv (n : A) y = 0 :=
+  dividedCommutator_eq_zero_of_commute R A h hregular hdiv (Int.cast_commute n y)
+
+@[simp]
+theorem dividedCommutator_intCast_right (x : A) (n : ℤ) :
+    dividedCommutator R A h hregular hdiv x (n : A) = 0 :=
+  dividedCommutator_eq_zero_of_commute R A h hregular hdiv (Int.cast_commute n x).symm
+
 private theorem mul_dividedCommutator_mul (x y z : A) :
     h * (dividedCommutator R A h hregular hdiv x y * z) = (x * y - y * x) * z := by
   rw [← mul_assoc, mul_dividedCommutator]
@@ -133,6 +162,20 @@ theorem dividedCommutator_mul_left (x y z : A) (hx : Commute h x) :
   rw [mul_dividedCommutator, mul_add,
     mul_mul_dividedCommutator R A h hregular hdiv x y z hx, mul_dividedCommutator_mul]
   noncomm_ring
+
+/-- A parameter factor in the left argument pulls out when it commutes with the right one. -/
+theorem dividedCommutator_mul_left_of_commute (x y : A) (hy : Commute h y) :
+    dividedCommutator R A h hregular hdiv (h * x) y =
+      h * dividedCommutator R A h hregular hdiv x y := by
+  rw [dividedCommutator_mul_left R A h hregular hdiv h x y (Commute.refl h),
+    dividedCommutator_eq_zero_of_commute R A h hregular hdiv hy, zero_mul, add_zero]
+
+/-- A parameter factor in the right argument pulls out when it commutes with the left one. -/
+theorem dividedCommutator_mul_right_of_commute (x y : A) (hx : Commute h x) :
+    dividedCommutator R A h hregular hdiv x (h * y) =
+      h * dividedCommutator R A h hregular hdiv x y := by
+  rw [dividedCommutator_mul_right R A h hregular hdiv x h y (Commute.refl h),
+    dividedCommutator_eq_zero_of_commute R A h hregular hdiv hx.symm, zero_mul, add_zero]
 
 /-- Jacobi needs the parameter to commute with the three arguments. -/
 theorem dividedCommutator_jacobi (x y z : A)

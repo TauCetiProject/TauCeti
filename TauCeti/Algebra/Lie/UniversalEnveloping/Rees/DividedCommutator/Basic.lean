@@ -206,23 +206,27 @@ theorem reesDividedCommutator_one_right (a : reesAlgebra R L) :
 
 @[simp]
 theorem reesDividedCommutator_natCast_left (n : ℕ) (a : reesAlgebra R L) :
-    reesDividedCommutator R L (n : reesAlgebra R L) a = 0 := by
-  simpa using reesDividedCommutator_algebraMap_left R L (n : R) a
+    reesDividedCommutator R L (n : reesAlgebra R L) a = 0 :=
+  Algebra.dividedCommutator_natCast_left R[X] (reesAlgebra R L) (reesParameter R L)
+    (reesParameter_mul_injective R L) (exists_reesParameter_mul_eq_commutator R L) n a
 
 @[simp]
 theorem reesDividedCommutator_natCast_right (a : reesAlgebra R L) (n : ℕ) :
-    reesDividedCommutator R L a (n : reesAlgebra R L) = 0 := by
-  simpa using reesDividedCommutator_algebraMap_right R L a (n : R)
+    reesDividedCommutator R L a (n : reesAlgebra R L) = 0 :=
+  Algebra.dividedCommutator_natCast_right R[X] (reesAlgebra R L) (reesParameter R L)
+    (reesParameter_mul_injective R L) (exists_reesParameter_mul_eq_commutator R L) a n
 
 @[simp]
 theorem reesDividedCommutator_ofNat_left (n : ℕ) [n.AtLeastTwo] (a : reesAlgebra R L) :
     reesDividedCommutator R L (ofNat(n) : reesAlgebra R L) a = 0 :=
-  reesDividedCommutator_natCast_left R L n a
+  Algebra.dividedCommutator_ofNat_left R[X] (reesAlgebra R L) (reesParameter R L)
+    (reesParameter_mul_injective R L) (exists_reesParameter_mul_eq_commutator R L) n a
 
 @[simp]
 theorem reesDividedCommutator_ofNat_right (a : reesAlgebra R L) (n : ℕ) [n.AtLeastTwo] :
     reesDividedCommutator R L a (ofNat(n) : reesAlgebra R L) = 0 :=
-  reesDividedCommutator_natCast_right R L a n
+  Algebra.dividedCommutator_ofNat_right R[X] (reesAlgebra R L) (reesParameter R L)
+    (reesParameter_mul_injective R L) (exists_reesParameter_mul_eq_commutator R L) a n
 
 /-- Right Leibniz for the PBW Rees divided commutator. -/
 theorem reesDividedCommutator_mul_right (a b c : reesAlgebra R L) :
@@ -243,15 +247,18 @@ theorem reesDividedCommutator_mul_left (a b c : reesAlgebra R L) :
 @[simp]
 theorem reesDividedCommutator_reesParameter_mul_left (a b : reesAlgebra R L) :
     reesDividedCommutator R L (reesParameter R L * a) b =
-      reesParameter R L * reesDividedCommutator R L a b := by
-  rw [reesDividedCommutator_mul_left, reesDividedCommutator_reesParameter_left, zero_mul, add_zero]
+      reesParameter R L * reesDividedCommutator R L a b :=
+  Algebra.dividedCommutator_mul_left_of_commute R[X] (reesAlgebra R L) (reesParameter R L)
+    (reesParameter_mul_injective R L) (exists_reesParameter_mul_eq_commutator R L)
+    a b (commute_reesParameter R L b)
 
 @[simp]
 theorem reesDividedCommutator_reesParameter_mul_right (a b : reesAlgebra R L) :
     reesDividedCommutator R L a (reesParameter R L * b) =
-      reesParameter R L * reesDividedCommutator R L a b := by
-  rw [reesDividedCommutator_mul_right, reesDividedCommutator_reesParameter_right, zero_mul,
-    add_zero]
+      reesParameter R L * reesDividedCommutator R L a b :=
+  Algebra.dividedCommutator_mul_right_of_commute R[X] (reesAlgebra R L) (reesParameter R L)
+    (reesParameter_mul_injective R L) (exists_reesParameter_mul_eq_commutator R L)
+    a b (commute_reesParameter R L a)
 
 /-- **Exact Jacobi identity** for `reesDividedCommutator` in `reesAlgebra R L`. -/
 theorem reesDividedCommutator_jacobi (a b c : reesAlgebra R L) :
