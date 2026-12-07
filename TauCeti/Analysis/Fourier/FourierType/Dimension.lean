@@ -5,19 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Analysis.Fourier.FourierType.Basic
-import Mathlib.MeasureTheory.Integral.Prod
-import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Prod
 import TauCeti.Analysis.Normed.Lp.WithLp
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Data.ENNReal.Holder
-import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
+import TauCeti.MeasureTheory.Function.Lp.WithLpVolume
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace.Prod
 
 /-!
@@ -29,8 +26,10 @@ product space `V` at the exponents `(p, q)` (`TauCeti.FourierBound X V p q A`) b
 spaces of different dimensions.
 
 * A Fourier bound only depends on `V` up to linear isometry
-  (`TauCeti.fourierBound_congr_linearIsometryEquiv_domain`), hence only on the dimension of `V`
+  (`LinearIsometryEquiv.fourierBound_domain_iff`), hence only on the dimension of `V`
   (`TauCeti.fourierBound_congr_of_finrank_eq`): the Fourier integral commutes with isometries.
+  These, and the bound `1` in dimension zero (`TauCeti.fourierBound_of_finrank_eq_zero`), are
+  proved in `TauCeti.Analysis.Fourier.FourierType.Basic`.
 * **Products.** For `p ≤ q < ∞`, Fourier bounds `A` on `V` and `B` on `W` give the Fourier bound
   `A B` on the Euclidean product `V × W` (`TauCeti.FourierBound.withLp_prod`). On the product the
   Fourier integral is the partial transform in the second variable followed by the partial
@@ -53,7 +52,8 @@ Iterating these, with `F_d` the best Fourier bound in dimension `d ≥ 1` at the
 `TauCeti.fourierBound_euclideanSpace_dimension` on `ℝᵈ`). In particular a Banach space has Fourier
 type `p` in one positive dimension exactly when it has Fourier type `p` in every positive dimension.
 At `p = 1` every Fourier bound for a nonzero space is at least `1`
-(`TauCeti.FourierBound.one_le`), which is attained by `‖𝓕 f‖_∞ ≤ ‖f‖₁`.
+(`TauCeti.FourierBound.one_le`, in `TauCeti.Analysis.Fourier.FourierType.Basic`), which is
+attained by `‖𝓕 f‖_∞ ≤ ‖f‖₁`.
 
 ## References
 
@@ -77,58 +77,6 @@ variable {X V W : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
   [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDimensional ℝ W]
   [MeasurableSpace W] [BorelSpace W]
   {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] {A B : ℝ≥0}
-
-/-! ### Invariance under isometries -/
-
-/-- A Fourier bound on `V` is a Fourier bound on every space `W` linearly isometric to `V`: the
-Fourier integral commutes with the isometry. -/
-theorem FourierBound.of_linearIsometryEquiv_domain (L : V ≃ₗᵢ[ℝ] W)
-    (h : FourierBound X V p q A) : FourierBound X W p q A := by
-  obtain ⟨U, hUA, hU⟩ := fourierBound_iff.1 h
-  have hL : MeasurePreserving L volume volume := L.measurePreserving
-  have hL' : MeasurePreserving L.symm volume volume := L.symm.measurePreserving
-  -- Conjugate `U` by the compositions with `L` and `L⁻¹`.
-  let C : Lp X p (volume : Measure W) →L[ℂ] Lp X p (volume : Measure V) :=
-    (Lp.compMeasurePreservingₗᵢ ℂ L hL).toContinuousLinearMap
-  let D : Lp X q (volume : Measure V) →L[ℂ] Lp X q (volume : Measure W) :=
-    (Lp.compMeasurePreservingₗᵢ ℂ L.symm hL').toContinuousLinearMap
-  refine .intro (D.comp (U.comp C)) ?_ fun f hf ↦ ?_
-  · calc ‖D.comp (U.comp C)‖ = ‖U.comp C‖ := LinearIsometry.norm_toContinuousLinearMap_comp _
-      _ ≤ ‖U‖ * ‖C‖ := opNorm_comp_le _ _
-      _ ≤ A * 1 := by gcongr; exact LinearIsometry.norm_toContinuousLinearMap_le _
-      _ = A := mul_one _
-  -- `C` and `D` are `Lp.compMeasurePreserving` bundled as linear isometries.
-  have hC (g : Lp X p (volume : Measure W)) : C g = Lp.compMeasurePreserving L hL g := by
-    simp only [C, LinearIsometry.coe_toContinuousLinearMap, Lp.compMeasurePreservingₗᵢ_apply]
-  have hD (g : Lp X q (volume : Measure V)) : D g = Lp.compMeasurePreserving L.symm hL' g := by
-    simp only [D, LinearIsometry.coe_toContinuousLinearMap, Lp.compMeasurePreservingₗᵢ_apply]
-  -- `C f = f ∘ L`, whose Fourier transform is `𝓕 f ∘ L`.
-  have hCf : (C f : V → X) =ᵐ[volume] f ∘ L := by
-    rw [hC]
-    exact Lp.coeFn_compMeasurePreserving f hL
-  have hCf₁ : Integrable (C f : V → X) :=
-    ((hL.integrable_comp_emb L.toHomeomorph.measurableEmbedding).2 hf).congr hCf.symm
-  have hF (v : V) : 𝓕 (C f : V → X) v = 𝓕 (f : W → X) (L v) := by
-    rw [Real.fourier_congr_ae hCf, Real.fourier_comp_linearIsometry]
-  have hUC : (U (C f) : V → X) ∘ L.symm =ᵐ[volume] 𝓕 (C f : V → X) ∘ L.symm :=
-    hL'.quasiMeasurePreserving.ae_eq_comp (hU _ hCf₁)
-  -- `D (U (C f))` is `U (C f) ∘ L⁻¹`.
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, hD]
-  filter_upwards [Lp.coeFn_compMeasurePreserving (U (C f)) hL', hUC] with w h₁ h₂
-  simp only [Function.comp_apply] at h₁ h₂
-  exact h₁.trans (h₂.trans (by rw [hF, LinearIsometryEquiv.apply_symm_apply]))
-
-/-- **Fourier bounds are invariant under linear isometries** of the underlying space `V`. -/
-theorem fourierBound_congr_linearIsometryEquiv_domain (L : V ≃ₗᵢ[ℝ] W) :
-    FourierBound X V p q A ↔ FourierBound X W p q A :=
-  ⟨.of_linearIsometryEquiv_domain L, .of_linearIsometryEquiv_domain L.symm⟩
-
-/-- **Fourier bounds only depend on the dimension.** Two finite-dimensional real inner product
-spaces of the same dimension have the same Fourier bounds. -/
-theorem fourierBound_congr_of_finrank_eq (h : finrank ℝ V = finrank ℝ W) :
-    FourierBound X V p q A ↔ FourierBound X W p q A :=
-  fourierBound_congr_linearIsometryEquiv_domain
-    ((stdOrthonormalBasis ℝ V).equiv (stdOrthonormalBasis ℝ W) (finCongr h))
 
 /-! ### Functions on a Euclidean product -/
 
@@ -204,11 +152,13 @@ theorem FourierBound.of_withLp_prod [CompleteSpace X]
     exact Real.rpow_pos_of_pos hb _
   · rw [hFg, hgr hq₀]
     exact ENNReal.ofReal_ne_top
-  · -- `a ^ (-n / 2) = (b / a) ^ (n / 2) * b ^ (-n / 2)` with `n = dim W`.
-    rw [hFg, hgr hp₀, hgr hq₀, ENNReal.ofNNReal_toNNReal, ← ENNReal.ofReal_mul (by positivity)]
-    congr 1
-    rw [neg_div, Real.rpow_neg ha.le, Real.rpow_neg hb.le, Real.div_rpow hb.le ha.le]
-    field_simp
+  · -- The ratio identity `a ^ (-n / 2) = (b / a) ^ (n / 2) * b ^ (-n / 2)` with `n = dim W`.
+    have hab : a ^ (-(finrank ℝ W : ℝ) / 2) =
+        (b / a) ^ ((finrank ℝ W : ℝ) / 2) * b ^ (-(finrank ℝ W : ℝ) / 2) := by
+      rw [neg_div, Real.rpow_neg ha.le, Real.rpow_neg hb.le, Real.div_rpow hb.le ha.le]
+      field_simp
+    rw [hFg, hgr hp₀, hgr hq₀, ENNReal.ofNNReal_toNNReal, ← ENNReal.ofReal_mul (by positivity),
+      hab]
 
 /-- The first half of the product estimate: if `B` is a Fourier bound for `X` on `W` and
 `p ≤ q < ∞`, the partial Fourier transform `G (x, η) = 𝓕 (F (x, ·)) η` of an integrable
@@ -250,7 +200,7 @@ theorem FourierBound.withLp_prod [CompleteSpace X] (hA : FourierBound X V p q A)
   have hto : MeasurePreserving (toLp 2) (μ.prod ν) (volume : Measure (WithLp 2 (V × W))) :=
     WithLp.volume_preserving_toLp V W
   set F : V × W → X := fun z ↦ f (toLp 2 z)
-  have hF : Integrable F (μ.prod ν) := (hto.integrable_comp hf.aestronglyMeasurable).2 hf
+  have hF : Integrable F (μ.prod ν) := hf.comp_toLp_prod
   have hFp : eLpNorm F p (μ.prod ν) = eLpNorm f p volume :=
     eLpNorm_comp_measurePreserving hfp.aestronglyMeasurable hto
   set G : V × W → X := fun z ↦ 𝓕 (fun y ↦ F (z.1, y)) z.2
@@ -298,35 +248,20 @@ end Product
 
 section Dimension
 
-/-- **Fourier bounds at `(1, ∞)` are at least `1`.** For a nonzero space, testing on the Gaussian
-`g`, which has `‖𝓕 g‖_∞ = ‖g‖₁ = 1`, shows `1 ≤ A`. This is attained: `‖𝓕 f‖_∞ ≤ ‖f‖₁`
-(`TauCeti.fourierBound_one_top`). -/
-theorem FourierBound.one_le [CompleteSpace X] [Nontrivial X] (h : FourierBound X V 1 ∞ A) :
-    1 ≤ A := by
-  set g : 𝓢(V, ℂ) := SchwartzMap.gaussian (b := π) (by simpa using Real.pi_pos)
-  have key := h.eLpNorm_fourier_complex_le g.integrable (g.memLp 1)
-  rw [← SchwartzMap.fourier_coe, SchwartzMap.fourier_gaussian_pi,
-    SchwartzMap.eLpNorm_gaussian_pi ENNReal.top_ne_zero,
-    SchwartzMap.eLpNorm_gaussian_pi one_ne_zero] at key
-  simp only [ENNReal.toReal_top, ENNReal.inv_top, ENNReal.toReal_zero, Real.rpow_zero,
-    ENNReal.toReal_one, inv_one, Real.one_rpow, ENNReal.ofReal_one, mul_one] at key
-  exact_mod_cast key
-
 /-- **Fourier bounds in higher dimensions.** For `p ≤ q < ∞`, if `A` is a Fourier bound for `X` on
-a space `V` of dimension one, then `A ^ dim W` is a Fourier bound for `X` on every space `W` of
-positive dimension. -/
+a space `V` of dimension one, then `A ^ dim W` is a Fourier bound for `X` on every space `W`. -/
 theorem FourierBound.pow_finrank [CompleteSpace X] (h : FourierBound X V p q A)
-    (hV : finrank ℝ V = 1) (hpq : p ≤ q) (hq : q ≠ ∞) (hW : 0 < finrank ℝ W) :
+    (hV : finrank ℝ V = 1) (hpq : p ≤ q) (hq : q ≠ ∞) :
     FourierBound X W p q (A ^ finrank ℝ W) := by
   -- Induction on the dimension, through the Euclidean spaces `ℝⁿ⁺¹ ≃ ℝⁿ × V`.
-  have key (n : ℕ) (hn : 1 ≤ n) : FourierBound X (EuclideanSpace ℝ (Fin n)) p q (A ^ n) := by
-    induction n, hn using Nat.le_induction with
-    | base => simpa using (fourierBound_congr_of_finrank_eq (by simp [hV])).1 h
-    | succ n _ ih =>
+  have key (n : ℕ) : FourierBound X (EuclideanSpace ℝ (Fin n)) p q (A ^ n) := by
+    induction n with
+    | zero => simpa using fourierBound_of_finrank_eq_zero (by simp) (ne_top_of_le_ne_top hq hpq)
+    | succ n ih =>
       rw [pow_succ]
       exact (fourierBound_congr_of_finrank_eq
         (by simp [WithLp.finrank_eq, Module.finrank_prod, hV])).1 (ih.withLp_prod h hpq hq)
-  exact (fourierBound_congr_of_finrank_eq (by simp)).1 (key _ hW)
+  exact (fourierBound_congr_of_finrank_eq (by simp)).1 (key _)
 
 /-- **Fourier bounds in lower dimensions.** For `p < ∞`, if `A` is a Fourier bound for `X` on `W`,
 then `A (q ^ (1 / q) / p ^ (1 / p)) ^ ((dim W - dim V) / 2)` is a Fourier bound for `X` on every
@@ -363,10 +298,10 @@ theorem fourierBound_euclideanSpace_dimension [CompleteSpace X] {d : ℕ} (hd : 
       -- dimension.
       obtain rfl : p = 1 := by simpa using hpq
       cases subsingleton_or_nontrivial X
-      · exact fourierBound_of_subsingleton
+      · exact fourierBound_of_subsingleton_codomain
       · exact fourierBound_one_top.mono (one_le_pow₀ h.one_le)
     · simpa using h.pow_finrank (W := EuclideanSpace ℝ (Fin d)) (by simp)
-        (hp.trans (ENNReal.HolderConjugate.two_le hp)) hq (by simpa using hd)
+        (hp.trans (ENNReal.HolderConjugate.two_le hp)) hq
   · have hcast : (((finrank ℝ (EuclideanSpace ℝ (Fin d)) -
         finrank ℝ (EuclideanSpace ℝ (Fin 1)) : ℕ) : ℝ)) = (d : ℝ) - 1 := by
       simp [Nat.cast_sub (Nat.one_le_iff_ne_zero.2 hd.ne')]

@@ -281,11 +281,14 @@ theorem eLpNorm_gaussian_pi [FiniteDimensional ℝ V] [MeasurableSpace V] [Borel
   rcases eq_or_ne r ∞ with rfl | hr'
   · simp [eLpNorm_gaussian_top]
   have hr₀ : 0 < r.toReal := ENNReal.toReal_pos hr hr'
-  -- Both sides are `r ^ (-n / (2 r))`.
-  rw [eLpNorm_gaussian _ hr hr', ofReal_re, div_mul_cancel_left₀ Real.pi_ne_zero,
-    Real.inv_rpow hr₀.le, ← Real.rpow_neg hr₀.le, ENNReal.toReal_inv, ← Real.rpow_mul hr₀.le]
-  congr 2
-  field_simp
+  -- The real-power identity: both sides are `r ^ (-n / (2 r))`.
+  have key : (Real.pi / (Real.pi * r.toReal)) ^ ((Module.finrank ℝ V : ℝ) / (2 * r.toReal)) =
+      (r.toReal ^ (r⁻¹).toReal) ^ (-(Module.finrank ℝ V : ℝ) / 2) := by
+    have he : -((Module.finrank ℝ V : ℝ) / (2 * r.toReal)) =
+        r.toReal⁻¹ * (-(Module.finrank ℝ V : ℝ) / 2) := by ring
+    rw [div_mul_cancel_left₀ Real.pi_ne_zero, Real.inv_rpow hr₀.le, ← Real.rpow_neg hr₀.le, he,
+      Real.rpow_mul hr₀.le, ENNReal.toReal_inv]
+  rw [eLpNorm_gaussian _ hr hr', ofReal_re, key]
 
 open MeasureTheory in
 open scoped ENNReal in

@@ -8,9 +8,13 @@ module
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import TauCeti.MeasureTheory.Function.Lp.Operator.TensorExtension.Basic
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import Mathlib.MeasureTheory.Function.LpSeminorm.Count
+import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.HausdorffYoung
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
+import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
@@ -32,7 +36,10 @@ For `p < ∞` the two phrasings agree: a bound `‖𝓕 f‖_q ≤ A ‖f‖_p` 
 to an operator (`TauCeti.fourierBound_iff_forall_eLpNorm_fourier_le`), and this operator is unique
 (`TauCeti.eq_of_forall_ae_eq_fourier`), because `L¹ ∩ Lᵖ` is dense in `Lᵖ`. In the inequality
 form a Fourier bound for `Y` passes to every space that embeds into `Y` by a linear isometry
-(`TauCeti.FourierBound.of_linearIsometry`), since the Fourier integral commutes with it.
+(`TauCeti.FourierBound.of_linearIsometry`), since the Fourier integral commutes with it. The
+Fourier integral also commutes with linear isometries of the domain, so a Fourier bound only
+depends on `V` up to linear isometry (`LinearIsometryEquiv.fourierBound_domain_iff`), that is, only
+on the dimension of `V` (`TauCeti.fourierBound_congr_of_finrank_eq`).
 
 The basic examples are:
 
@@ -42,6 +49,10 @@ The basic examples are:
   (`TauCeti.fourierBound_two_two`);
 * the scalar field at `(p, p')` for `1 ≤ p ≤ 2` with constant `1`, by the Hausdorff–Young
   inequality (`TauCeti.fourierBound_complex`).
+* every complex Banach space on a zero-dimensional space with constant `1`, where the Fourier
+  integral is the identity (`TauCeti.fourierBound_of_finrank_eq_zero`).
+
+The constant `1` at `(1, ∞)` is optimal for a nonzero space (`TauCeti.FourierBound.one_le`).
 
 A Fourier bound for a nonzero `X` restricts to scalar functions `φ ⊗ x`, `‖x‖ = 1`, so it is a
 Fourier bound for the scalar field (`TauCeti.FourierBound.complex`). By the failure of the
@@ -69,7 +80,7 @@ public section
 noncomputable section
 
 open MeasureTheory Filter Topology Set ContinuousLinearMap
-open scoped ENNReal NNReal FourierTransform
+open scoped ENNReal NNReal FourierTransform SchwartzMap
 
 namespace TauCeti
 
@@ -115,8 +126,8 @@ theorem FourierBound.mono (h : FourierBound X V p q A) (hAB : A ≤ B) : Fourier
   let ⟨U, hUA, hU⟩ := h
   ⟨U, hUA.trans hAB, hU⟩
 
-/-- Every constant is a Fourier bound for the zero space. -/
-theorem fourierBound_of_subsingleton [Subsingleton X] : FourierBound X V p q A :=
+/-- Every constant is a Fourier bound for the zero space `X` of values. -/
+theorem fourierBound_of_subsingleton_codomain [Subsingleton X] : FourierBound X V p q A :=
   .intro 0 (by simp) fun _ _ ↦ ae_of_all _ fun _ ↦ Subsingleton.elim _ _
 
 /-- A Fourier bound bounds the Fourier integral on `L¹ ∩ Lᵖ`: `‖𝓕 f‖_q ≤ A ‖f‖_p`. -/
@@ -190,12 +201,70 @@ theorem FourierBound.of_linearIsometry [CompleteSpace X] {Y : Type*} [NormedAddC
     (memLp_iff.2 ((J.eLpNorm_comp f p volume).trans_lt hfp.eLpNorm_lt_top))
   rwa [hJf, J.eLpNorm_comp, J.eLpNorm_comp] at key
 
+/-! ### Invariance under isometries of the domain -/
+
+/-- A Fourier bound on `V` is a Fourier bound on every space `W` linearly isometric to `V`: the
+Fourier integral commutes with the isometry. -/
+theorem _root_.LinearIsometryEquiv.fourierBound_domain {W : Type*} [NormedAddCommGroup W]
+    [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] [MeasurableSpace W] [BorelSpace W]
+    (L : V ≃ₗᵢ[ℝ] W) (h : FourierBound X V p q A) : FourierBound X W p q A := by
+  obtain ⟨U, hUA, hU⟩ := fourierBound_iff.1 h
+  have hL : MeasurePreserving L volume volume := L.measurePreserving
+  have hL' : MeasurePreserving L.symm volume volume := L.symm.measurePreserving
+  have hLL : L ∘ L.symm =ᵐ[volume] id := ae_of_all _ L.apply_symm_apply
+  -- Conjugate `U` by the isometric isomorphisms `g ↦ g ∘ L` of `Lᵖ` and of `L^q`.
+  let C : Lp X p (volume : Measure W) ≃ₗᵢ[ℂ] Lp X p (volume : Measure V) :=
+    Lp.compMeasurePreservingₗᵢEquiv ℂ hL hL' hLL
+  let D : Lp X q (volume : Measure W) ≃ₗᵢ[ℂ] Lp X q (volume : Measure V) :=
+    Lp.compMeasurePreservingₗᵢEquiv ℂ hL hL' hLL
+  refine .intro (((D.symm : _ →L[ℂ] _).comp U).comp (C : _ →L[ℂ] _)) ?_ fun f hf ↦ ?_
+  · rwa [opNorm_comp_linearIsometryEquiv, opNorm_linearIsometryEquiv_comp]
+  -- `C f = f ∘ L`, whose Fourier transform is `𝓕 f ∘ L`.
+  have hCf : (C f : V → X) =ᵐ[volume] f ∘ L := Lp.coeFn_compMeasurePreservingₗᵢEquiv ℂ _ _ _ f
+  have hCf₁ : Integrable (C f : V → X) :=
+    ((hL.integrable_comp_emb L.toHomeomorph.measurableEmbedding).2 hf).congr hCf.symm
+  have hF (v : V) : 𝓕 (C f : V → X) v = 𝓕 (f : W → X) (L v) := by
+    rw [Real.fourier_congr_ae hCf, Real.fourier_comp_linearIsometry]
+  have hUC : (U (C f) : V → X) ∘ L.symm =ᵐ[volume] 𝓕 (C f : V → X) ∘ L.symm :=
+    hL'.quasiMeasurePreserving.ae_eq_comp (hU _ hCf₁)
+  -- `D⁻¹ (U (C f))` is `U (C f) ∘ L⁻¹`.
+  filter_upwards [Lp.coeFn_compMeasurePreservingₗᵢEquiv_symm ℂ hL hL' hLL (U (C f)), hUC]
+    with w h₁ h₂
+  simp only [Function.comp_apply] at h₁ h₂
+  exact h₁.trans (h₂.trans (by rw [hF, LinearIsometryEquiv.apply_symm_apply]))
+
+/-- **Fourier bounds are invariant under linear isometries** of the underlying space `V`. -/
+theorem _root_.LinearIsometryEquiv.fourierBound_domain_iff {W : Type*} [NormedAddCommGroup W]
+    [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] [MeasurableSpace W] [BorelSpace W]
+    (L : V ≃ₗᵢ[ℝ] W) : FourierBound X V p q A ↔ FourierBound X W p q A :=
+  ⟨L.fourierBound_domain, L.symm.fourierBound_domain⟩
+
+/-- **Fourier bounds only depend on the dimension.** Two finite-dimensional real inner product
+spaces of the same dimension have the same Fourier bounds. -/
+theorem fourierBound_congr_of_finrank_eq {W : Type*} [NormedAddCommGroup W]
+    [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] [MeasurableSpace W] [BorelSpace W]
+    (h : Module.finrank ℝ V = Module.finrank ℝ W) :
+    FourierBound X V p q A ↔ FourierBound X W p q A :=
+  ((stdOrthonormalBasis ℝ V).equiv (stdOrthonormalBasis ℝ W) (finCongr h)).fourierBound_domain_iff
+
 /-! ### Examples -/
 
 /-- Every complex Banach space has the Fourier bound `1` at `(1, ∞)`: `‖𝓕 f‖_∞ ≤ ‖f‖₁`. -/
 theorem fourierBound_one_top [CompleteSpace X] : FourierBound X V 1 ∞ 1 :=
   fourierBound_of_forall_eLpNorm_fourier_le ENNReal.one_ne_top fun f _ _ => by
     simpa using eLpNorm_fourier_top_le f
+
+/-- On a zero-dimensional space the Fourier integral is the identity, so every complex Banach space
+has the Fourier bound `1` there at all exponents `(p, q)` with `p < ∞`. -/
+theorem fourierBound_of_finrank_eq_zero [CompleteSpace X] (hV : Module.finrank ℝ V = 0)
+    (hp : p ≠ ∞) : FourierBound X V p q 1 := by
+  refine (fourierBound_congr_of_finrank_eq (V := EuclideanSpace ℝ (Fin 0)) (by simp [hV])).1
+    (fourierBound_of_forall_eLpNorm_fourier_le hp fun f _ _ => ?_)
+  -- The volume of `ℝ⁰` is the Dirac mass at `0`, so both norms are `‖f 0‖`.
+  rw [volume_euclideanSpace_eq_dirac, eLpNorm_dirac _ _ (zero_lt_one.trans_le Fact.out).ne',
+    eLpNorm_dirac _ _ (zero_lt_one.trans_le Fact.out).ne', Real.fourier_eq,
+    volume_euclideanSpace_eq_dirac, integral_dirac]
+  simp
 
 /-- Every complex Hilbert space has the Fourier bound `1` at `(2, 2)`, by Plancherel's theorem
 `‖𝓕 f‖₂ = ‖f‖₂` on `L¹ ∩ L²`. -/
@@ -233,6 +302,20 @@ theorem FourierBound.eLpNorm_fourier_complex_le [CompleteSpace X] [Nontrivial X]
 theorem FourierBound.complex [CompleteSpace X] [Nontrivial X] (hp : p ≠ ∞)
     (h : FourierBound X V p q A) : FourierBound ℂ V p q A :=
   fourierBound_of_forall_eLpNorm_fourier_le hp fun _ hφ hφp => h.eLpNorm_fourier_complex_le hφ hφp
+
+/-- **Fourier bounds at `(1, ∞)` are at least `1`.** For a nonzero space, testing on the Gaussian
+`g`, which has `‖𝓕 g‖_∞ = ‖g‖₁ = 1`, shows `1 ≤ A`. This is attained: `‖𝓕 f‖_∞ ≤ ‖f‖₁`
+(`TauCeti.fourierBound_one_top`). -/
+theorem FourierBound.one_le [CompleteSpace X] [Nontrivial X] (h : FourierBound X V 1 ∞ A) :
+    1 ≤ A := by
+  set g : 𝓢(V, ℂ) := SchwartzMap.gaussian (b := Real.pi) (by simpa using Real.pi_pos)
+  have key := h.eLpNorm_fourier_complex_le g.integrable (g.memLp 1)
+  rw [← SchwartzMap.fourier_coe, SchwartzMap.fourier_gaussian_pi,
+    SchwartzMap.eLpNorm_gaussian_pi ENNReal.top_ne_zero,
+    SchwartzMap.eLpNorm_gaussian_pi one_ne_zero] at key
+  simp only [ENNReal.toReal_top, ENNReal.inv_top, ENNReal.toReal_zero, Real.rpow_zero,
+    ENNReal.toReal_one, inv_one, Real.one_rpow, ENNReal.ofReal_one, mul_one] at key
+  exact_mod_cast key
 
 /-- **Fourier type needs `p ≤ 2`.** On a nontrivial space `V`, a nonzero complex Banach space with
 a Fourier bound at the conjugate exponents `(p, p')` has `p ≤ 2`. -/

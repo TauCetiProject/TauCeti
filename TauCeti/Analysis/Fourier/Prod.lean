@@ -222,23 +222,16 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.fourier_prod_right {α : Type*
     [MeasurableSpace α] {μ : Measure α} {f : α × D → F}
     (hf : AEStronglyMeasurable f (μ.prod volume)) :
     AEStronglyMeasurable (fun z : α × D ↦ 𝓕 (fun y ↦ f (z.1, y)) z.2) (μ.prod volume) := by
-  -- Replace `f` by a strongly measurable representative and use measurability of parametric
-  -- integrals.
-  set f' := hf.mk f
-  have hf' : StronglyMeasurable f' := hf.stronglyMeasurable_mk
-  have hff' : f =ᵐ[μ.prod volume] f' := hf.ae_eq_mk
-  refine ⟨fun z ↦ ∫ y, (𝐞 (-⟪y, z.2⟫) : ℂ) • f' (z.1, y), ?_, ?_⟩
-  · refine StronglyMeasurable.integral_prod_right
-      (f := fun (z : α × D) (y : D) ↦ (𝐞 (-⟪y, z.2⟫) : ℂ) • f' (z.1, y)) ?_
-    refine StronglyMeasurable.smul ?_ (hf'.comp_measurable (by fun_prop))
-    -- The character is continuous in `(η, y)`, which depends measurably on `(z, y)`.
-    exact (continuous_subtypeVal.comp (continuous_fourierChar.comp
+  -- The integrand `((x, η), y) ↦ 𝐞 (-⟪y, η⟫) • f (x, y)` is a.e. strongly measurable: `f` is
+  -- pulled back along `((x, η), y) ↦ (x, y)`, and the character is continuous in `(η, y)`.
+  have h : AEStronglyMeasurable (fun w : (α × D) × D ↦ (𝐞 (-⟪w.2, w.1.2⟫) : ℂ) • f (w.1.1, w.2))
+      ((μ.prod volume).prod volume) :=
+    ((continuous_subtypeVal.comp (continuous_fourierChar.comp
       (by fun_prop : Continuous fun w : D × D ↦ -⟪w.2, w.1⟫))).stronglyMeasurable.comp_measurable
-      (by fun_prop : Measurable fun w : (α × D) × D ↦ (w.1.2, w.2))
-  · filter_upwards [Measure.quasiMeasurePreserving_fst.ae (Measure.ae_ae_of_ae_prod hff')]
-      with z hz
-    rw [fourier_congr_ae hz, fourier_eq]
-    simp only [Circle.smul_def]
+      (by fun_prop : Measurable fun w : (α × D) × D ↦ (w.1.2, w.2))).aestronglyMeasurable.smul
+      (hf.comp_quasiMeasurePreserving
+        (Measure.quasiMeasurePreserving_fst.prodMap (QuasiMeasurePreserving.id _)))
+  simpa only [fourier_eq, Circle.smul_def] using h.integral_prod_right'
 
 /-- The partial Fourier transform `(ξ, y) ↦ 𝓕 (f (·, y)) ξ` in the first variable of an almost
 everywhere strongly measurable function `f` on `D × α` is almost everywhere strongly measurable for
