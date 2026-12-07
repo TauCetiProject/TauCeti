@@ -27,7 +27,10 @@ Using the purely finite moduli `Modulus.ofIdeal` and `Modulus.spanNat` from
 (`unitsCongruenceSubgroup_eq_ker_of_infinitePart_eq_empty`,
 `mem_unitsCongruenceSubgroup_iff_of_infinitePart_eq_empty`), and establishes the group isomorphism
 `residueUnitsQuotientEquivKerRayClassToClassGroup` between `(𝓞 K ⧸ 𝔪.finitePart)ˣ` modulo the image
-of `(𝓞 K)ˣ` and `(rayClassToClassGroup 𝔪).ker` via `residueRayClass`.
+of `(𝓞 K)ˣ` and `(rayClassToClassGroup 𝔪).ker` via `residueRayClass`. For `𝔪 ∣ 𝔫` with
+`𝔫.infinitePart = ∅`, the kernel of the transition map `classMap : Cl_𝔫 → Cl_𝔪` consists of the
+classes of the residue units modulo `𝔫.finitePart` that are congruent to one modulo `𝔪.finitePart`
+(`ker_classMap_of_infinitePart_eq_empty`).
 
 At a purely finite prime modulus, `card_ker_rayClassToClassGroup_dvd_absNorm_sub_one` shows
 that the order of the kernel of `rayClassToClassGroup` divides the absolute norm of the prime
@@ -112,6 +115,48 @@ theorem range_residueRayClass_of_infinitePart_eq_empty {𝔪 : Modulus K} (h : �
   refine ⟨fun ⟨u, hu⟩ ↦ ⟨(u, 1), ?_⟩, fun ⟨a, ha⟩ ↦ ⟨a.1, ?_⟩⟩
   · rwa [← residueRayClass_apply]
   · rw [residueRayClass_apply, ← eq_one_of_infinitePart_eq_empty h a.2, Prod.mk.eta, ha]
+
+/-- **The kernel of a transition map between moduli without real places.** When `𝔪 ∣ 𝔫` and
+`𝔫.infinitePart = ∅`, the ray classes of `𝔫` killed by `classMap : Cl_𝔫 → Cl_𝔪` are exactly the
+classes of the residue units modulo `𝔫.finitePart` that are congruent to one modulo
+`𝔪.finitePart`. -/
+theorem ker_classMap_of_infinitePart_eq_empty {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫)
+    (h𝔫 : 𝔫.infinitePart = ∅) :
+    (classMap h).ker =
+      (finiteUnitsMap (Modulus.dvd_iff.mp h).1).ker.map (residueRayClass 𝔫) := by
+  have h𝔪 : 𝔪.infinitePart = ∅ := Finset.subset_empty.mp (h𝔫 ▸ (Modulus.dvd_iff.mp h).2)
+  -- Reduction of an integer unit commutes with the transition map on residue units.
+  have hunits (ε : (𝓞 K)ˣ) :
+      finiteUnitsMap (Modulus.dvd_iff.mp h).1
+          (Units.map (Ideal.Quotient.mk 𝔫.finitePart : 𝓞 K →* 𝓞 K ⧸ 𝔫.finitePart) ε) =
+        Units.map (Ideal.Quotient.mk 𝔪.finitePart : 𝓞 K →* 𝓞 K ⧸ 𝔪.finitePart) ε :=
+    Units.ext (by simp)
+  ext c
+  rw [MonoidHom.mem_ker, Subgroup.mem_map]
+  constructor
+  · intro hc
+    -- A class killed by `classMap h` has trivial ideal class, so it is a residue class.
+    have hc' : c ∈ (rayClassToClassGroup 𝔫).ker := by
+      have h1 := classMap_classMap (Modulus.one_dvd 𝔪) h c
+      rw [hc, map_one] at h1
+      rw [MonoidHom.mem_ker, rayClassToClassGroup_eq_oneEquivClassGroup_comp_classMap,
+        MonoidHom.comp_apply, ← h1, map_one]
+    rw [← range_residueRayClass_of_infinitePart_eq_empty h𝔫] at hc'
+    obtain ⟨w, rfl⟩ := hc'
+    -- Its reduction modulo `𝔪` is the residue of an integer unit `ε`; divide `ε` out.
+    rw [classMap_residueRayClass, ← MonoidHom.mem_ker,
+      ker_residueRayClass_of_infinitePart_eq_empty h𝔪] at hc
+    obtain ⟨ε, hε⟩ := hc
+    have hε' : Units.map (Ideal.Quotient.mk 𝔫.finitePart : 𝓞 K →* 𝓞 K ⧸ 𝔫.finitePart) ε ∈
+        (residueRayClass 𝔫).ker := by
+      rw [ker_residueRayClass_of_infinitePart_eq_empty h𝔫]
+      exact ⟨ε, rfl⟩
+    refine ⟨w * (Units.map (Ideal.Quotient.mk 𝔫.finitePart : 𝓞 K →* 𝓞 K ⧸ 𝔫.finitePart) ε)⁻¹,
+      ?_, ?_⟩
+    · rw [MonoidHom.mem_ker, map_mul, map_inv, hunits, hε, mul_inv_cancel]
+    · rw [map_mul, map_inv, MonoidHom.mem_ker.mp hε', inv_one, mul_one]
+  · rintro ⟨u, hu, rfl⟩
+    rw [classMap_residueRayClass, MonoidHom.mem_ker.mp hu, map_one]
 
 /-- For a modulus with prime finite part and empty infinite part, the order of the kernel of
 `rayClassToClassGroup` divides the absolute norm of the prime minus one.

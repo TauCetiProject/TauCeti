@@ -84,6 +84,19 @@ theorem rayTowerModulus_def (𝔣 : Modulus K) (n : ℕ) :
     rayTowerModulus p 𝔣 n = Modulus.spanNat K (p ^ n) * 𝔣 :=
   (rfl)
 
+/-- The finite part of `pⁿ 𝔣` is the product of the ideal `(pⁿ)` with the finite part of `𝔣`. -/
+@[simp]
+theorem rayTowerModulus_finitePart (𝔣 : Modulus K) (n : ℕ) :
+    (rayTowerModulus p 𝔣 n).finitePart = Ideal.span {(p : 𝓞 K) ^ n} * 𝔣.finitePart := by
+  simp [rayTowerModulus_def]
+
+/-- The modulus `pⁿ 𝔣` has the same real places as `𝔣`. -/
+@[simp]
+theorem rayTowerModulus_infinitePart (𝔣 : Modulus K) (n : ℕ) :
+    (rayTowerModulus p 𝔣 n).infinitePart = 𝔣.infinitePart := by
+  rw [rayTowerModulus_def, Modulus.mul_infinitePart, Modulus.spanNat_infinitePart]
+  classical exact Finset.empty_union _
+
 /-- The modulus `p⁰ 𝔣` is `𝔣`. -/
 @[simp]
 theorem rayTowerModulus_zero (𝔣 : Modulus K) : rayTowerModulus p 𝔣 0 = 𝔣 := by

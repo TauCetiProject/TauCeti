@@ -6,12 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Defs
+public import Mathlib.Data.Nat.Prime.Defs
+public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Ideal.Defs
 public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.RingTheory.LocalRing.Defs
 public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Algebra.Group.Defs
 import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.RingTheory.Coprime.Lemmas
+import Mathlib.Tactic.LinearCombination
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
 import Mathlib.Tactic.NoncommRing
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
@@ -75,6 +79,10 @@ so `1 + I` is an iterated extension of additive groups.
   in `J`, then `u ^ n ^ m ∈ 1 + J ^ (m + 1)` for every `u ∈ 1 + J`;
   `Ideal.pow_pow_eq_one_of_mem_principalUnitGroup`: hence `u ^ n ^ m = 1` for every `u ∈ 1 + J`
   when `J ^ (m + 1) = 0`, so that for `n > 0` the group `1 + J` has exponent dividing `n ^ m`.
+* `Ideal.sub_one_mem_span_pow_mul_of_pow_sub_one_mem`: in a commutative domain, for an ideal
+  `I ≤ (p ^ 2)` with `p` a natural number, a `q`-th root `u ≡ 1 mod I` of an element
+  `u ^ q ≡ 1 mod p ^ (k + 1) I`, `q` prime, satisfies `u ≡ 1 mod p ^ k I`. Its coprime-cancellation
+  step is `Ideal.mem_span_singleton_mul_of_mul_mem`.
 
 ## References
 
@@ -335,5 +343,68 @@ characteristic `p` with `𝔪 ^ (m + 1) = 0`, the group `1 + 𝔪` has exponent 
 theorem pow_pow_eq_one_of_mem_principalUnitGroup {J : Ideal R} {n m : ℕ} (hn : (n : R) ∈ J)
     (hJ : J ^ (m + 1) = ⊥) {u : Rˣ} (hu : u ∈ J.principalUnitGroup) : u ^ n ^ m = 1 := by
   simpa [hJ] using pow_pow_mem_principalUnitGroup_pow hn hu m
+
+section CommRing
+
+variable {R : Type*} [CommRing R]
+
+/-- **Cancelling a coprime factor relative to an ideal.** If `x ∈ I`, `a` and `s` are coprime and
+`x * s ∈ (a) * I`, then `x ∈ (a) * I`. For `I = ⊤` this is `IsCoprime.dvd_of_dvd_mul_right`. -/
+theorem mem_span_singleton_mul_of_mul_mem {I : Ideal R} {a s x : R} (hx : x ∈ I)
+    (has : IsCoprime a s) (hxs : x * s ∈ span {a} * I) : x ∈ span {a} * I := by
+  obtain ⟨b, c, hbc⟩ := has
+  have hx' : x = a * (b * x) + c * (x * s) := by linear_combination (-x) * hbc
+  rw [hx']
+  exact add_mem (mem_span_singleton_mul.mpr ⟨b * x, I.mul_mem_left b hx, rfl⟩)
+    ((span {a} * I).mul_mem_left c hxs)
+
+/-- **Prime roots of principal units.** Let `p` be a natural number and `I` an ideal contained in
+`(p ^ 2)`. If `u ≡ 1 mod I` and `u ^ q ≡ 1 mod p ^ (k + 1) I` for a prime `q`, then
+`u ≡ 1 mod p ^ k I`. In other words, extracting a `q`-th root of a principal unit of `I` costs at
+most one factor of `p` in the congruence. When `q ∤ p` it costs nothing: `u ≡ 1 mod p ^ (k + 1) I`
+already holds. -/
+theorem sub_one_mem_span_pow_mul_of_pow_sub_one_mem [IsDomain R] {p q k : ℕ}
+    (hq : q.Prime) {I : Ideal R} (hI : I ≤ span {(p : R) ^ 2}) {u : R} (hu : u - 1 ∈ I)
+    (h : u ^ q - 1 ∈ span {(p : R) ^ (k + 1)} * I) : u - 1 ∈ span {(p : R) ^ k} * I := by
+  -- `u ^ q - 1 = (u - 1) S` for the geometric sum `S ≡ q mod (u - 1)`, so `S ≡ q mod p ^ 2`.
+  have hmul : (u - 1) * ∑ i ∈ Finset.range q, u ^ i = u ^ q - 1 := by
+    rw [mul_comm, geom_sum_mul]
+  obtain ⟨c, hc⟩ : ∃ c : R, ∑ i ∈ Finset.range q, u ^ i = q + c * (p : R) ^ 2 := by
+    obtain ⟨c, hc⟩ := mem_span_singleton'.mp <| hI <| by
+      have : ∑ i ∈ Finset.range q, u ^ i - q = ∑ i ∈ Finset.range q, (u ^ i - 1) := by
+        simp [Finset.sum_sub_distrib]
+      exact this ▸ Submodule.sum_mem _ fun i _ ↦ pow_sub_one_mem I hu i
+    exact ⟨c, by rw [hc]; ring⟩
+  rw [← hmul, hc] at h
+  rcases Nat.coprime_or_dvd_of_prime hq p with hqp | ⟨r, rfl⟩
+  · -- If `q ∤ p`, the factor `S = q + c p ^ 2` is coprime to `p ^ (k + 1)` and cancels.
+    have hcop : IsCoprime ((p : R) ^ (k + 1)) (q + c * (p : R) ^ 2) := by
+      refine IsCoprime.pow_left ?_
+      rw [show (q : R) + c * (p : R) ^ 2 = q + p * (c * p) by ring]
+      exact (Nat.Coprime.cast hqp.symm).add_mul_left_right _
+    exact mul_mono_left (span_singleton_le_span_singleton.mpr (pow_dvd_pow _ k.le_succ))
+      (mem_span_singleton_mul_of_mul_mem hu hcop h)
+  · -- If `p = q r`, then `S = q t` with `t ≡ 1 mod p`; cancel `q` and then `t`.
+    set t : R := 1 + (q * r : ℕ) * (c * r)
+    have hst : (q : R) + c * ((q * r : ℕ) : R) ^ 2 = q * t := by simp only [t]; push_cast; ring
+    have hpk : span {((q * r : ℕ) : R) ^ (k + 1)} * I =
+        span {(q : R)} * (span {(r : R) * ((q * r : ℕ) : R) ^ k} * I) := by
+      rw [← mul_assoc, span_singleton_mul_span_singleton, pow_succ]
+      push_cast
+      ring_nf
+    by_cases hq0 : (q : R) = 0
+    · -- Then `p = 0` in `R`, so `I = ⊥` and `u = 1`.
+      rw [show u - 1 = 0 by simpa [hq0] using hI hu]
+      exact zero_mem _
+    rw [hst, hpk, mem_span_singleton_mul] at h
+    obtain ⟨z, hz, hzq⟩ := h
+    rw [show (u - 1) * (q * t) = q * ((u - 1) * t) by ring] at hzq
+    rw [mul_left_cancel₀ hq0 hzq] at hz
+    have hcop : IsCoprime (((q * r : ℕ) : R) ^ k) t :=
+      (isCoprime_one_right.add_mul_left_right _).pow_left
+    refine mem_span_singleton_mul_of_mul_mem hu hcop (mul_mono_left ?_ hz)
+    exact span_singleton_le_span_singleton.mpr (dvd_mul_left _ _)
+
+end CommRing
 
 end Ideal

@@ -58,7 +58,8 @@ the input to the ray class number formula.
 * `TauCeti.GlobalNumberFields.classMap_surjective`: every transition between ray class groups is
   surjective.
 * `TauCeti.GlobalNumberFields.classMap_residueSignRayClass`: reducing residue units and
-  restricting signs commutes with transition of ray class groups.
+  restricting signs commutes with transition of ray class groups;
+  `TauCeti.GlobalNumberFields.classMap_residueRayClass` is its form for residue units alone.
 * `TauCeti.GlobalNumberFields.unitsResidueSignHom_fst`: the finite component of
   `unitsResidueSignHom` is reduction modulo `𝔪.finitePart`.
 * `TauCeti.GlobalNumberFields.ker_unitsResidueSignHom`,
@@ -367,6 +368,14 @@ theorem classMap_residueSignRayClass {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫)
       (finiteUnitsMap_residueHom (Modulus.dvd_iff.mp h).1 x).symm
   · ext w
     simp only [residueSignHom_snd, modulusSignHom_apply, Subgroup.coe_inclusion]
+
+/-- The residue ray class map is natural in the modulus, with transition map `finiteUnitsMap` on
+the residue units. -/
+@[simp]
+theorem classMap_residueRayClass {𝔪 𝔫 : Modulus K} (h : 𝔪 ∣ 𝔫) (u : (𝓞 K ⧸ 𝔫.finitePart)ˣ) :
+    classMap h (residueRayClass 𝔫 u) =
+      residueRayClass 𝔪 (finiteUnitsMap (Modulus.dvd_iff.mp h).1 u) := by
+  simp only [residueRayClass_apply, classMap_residueSignRayClass, Pi.one_def]
 
 /-- **Exactness at the residue units and signs**: a residue unit and sign pattern has trivial ray
 class exactly when it is the residue and sign pattern of an integer unit. -/
