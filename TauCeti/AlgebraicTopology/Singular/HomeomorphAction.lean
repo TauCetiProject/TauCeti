@@ -52,8 +52,8 @@ trivially on integral homology without torsion exactly when it acts trivially on
   in every positive degree in which `X` has nontrivial homology.
 * `Homeomorph.singularHomologyAction_eq_iff_of_iso`: the comparison of two actions is invariant
   under an isomorphism of coefficients.
-* `Homeomorph.singularHomologyAction_eq_iff_of_flat`: it is invariant under a faithful flat change
-  of rings when the homology is flat.
+* `Homeomorph.singularHomologyAction_eq_iff_of_flat`: it is invariant under a flat change of rings
+  with `R → S` injective when the homology is flat.
 
 ## References
 
@@ -185,9 +185,9 @@ namespace Homeomorph
 variable {X : Type u} [TopologicalSpace X] {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
   [Module.Flat R S] [FaithfulSMul R S] (m : ℕ)
 
-/-- **Torsion-free homology sees the action after a faithful flat change of rings.** Let `S` be a
-flat `R`-algebra with `R → S` injective, such as `ℝ` over `ℤ`, and suppose `Hₘ(X; R)` is a flat
-`R`-module, for instance a free one. Then two homeomorphisms act in the same way on `Hₘ(X; S)`
+/-- **Flat homology sees the action after a flat change of rings with `R → S` injective.** Let `S`
+be a flat `R`-algebra with `R → S` injective, such as `ℝ` over `ℤ`, and suppose `Hₘ(X; R)` is a
+flat `R`-module, for instance a free one. Then two homeomorphisms act in the same way on `Hₘ(X; S)`
 exactly when they act in the same way on `Hₘ(X; R)`. -/
 theorem singularHomologyAction_eq_iff_of_flat
     [Module.Flat R

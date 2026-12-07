@@ -69,8 +69,8 @@ computations over `ℝ`, such as those with de Rham classes, determine `G₀`.
   stabilizers for two coefficient modules agree when the two actions make the same identifications.
 * `TauCeti.SmoothForm.homologicallyTrivialStabilizer_congr`,
   `TauCeti.SmoothForm.homologicallyTrivialStabilizer_eq_of_flat`: the homologically trivial
-  stabilizer is unchanged by an isomorphism of coefficients, and by a faithful flat change of rings
-  when the homology is flat.
+  stabilizer is unchanged by an isomorphism of coefficients, and by a flat change of rings with
+  `R → S` injective when the homology is flat.
 
 ## References
 
