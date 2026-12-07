@@ -284,8 +284,8 @@ theorem alternant_card_lt_eq_prod {β : Type*} [LinearOrder β] {l : σ → β}
   have hδ : (fun a => #{b | l b < l a}) = (fun i : Fin (Fintype.card σ) => (i : ℕ)) ∘
       g.toEquiv.symm := by
     funext a
-    rw [hfilter, Finset.card_map, Fin.card_Iio]
-    rfl
+    -- The count is `#(Iio (g.symm a)) = g.symm a` in `Fin (card σ)`.
+    simp [hfilter]
   rw [hδ, ← rename_equiv_alternant, alternant_fin_val_eq_vandermonde]
   simp only [map_prod, map_sub, rename_X]
   rw [Finset.prod_comm' (t' := univ) (s' := fun j => Finset.Iio j) (by simp [and_comm]),
