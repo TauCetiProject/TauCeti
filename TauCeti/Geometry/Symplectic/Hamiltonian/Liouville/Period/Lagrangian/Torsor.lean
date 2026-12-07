@@ -42,10 +42,17 @@ Lagrangian section, hence to `π` being symplectomorphic over `B` to its model `
   (`IsLagrangianTorusFibration.fiberVSub_mem_closedFormModSections`). Such Lagrangian sections exist
   over a neighbourhood of every point of `B`
   (`IsLagrangianTorusFibration.exists_isOpen_contMDiffOn_section_eval₂_mfderiv_eq_zero`).
+* **The difference cocycle.** For sections `s i` over the members `U i` of a family of opens whose
+  differences on the `U i ∩ U j` are local one-forms satisfying a condition `P` modulo `Λ`, the
+  differences `s j -ᵥ s i` form a Čech one-cocycle with values in the sheaf `P/Λ`
+  (`IsLagrangianTorusFibration.fiberVSubCocycle`). Its class does not depend on the sections when
+  the differences of two families are also local one-forms satisfying `P`
+  (`IsLagrangianTorusFibration.toHomology_fiberVSubCocycle_eq`).
 * **The torsor cocycle.** For local Lagrangian sections `s i` over the members `U i` of an open
   cover of `B`, the differences `t_ij = s j -ᵥ s i` on `U i ∩ U j`, so that `s_j = s_i + t_ij` in
   Duistermaat's notation, form a Čech one-cocycle with values in `Z¹/Λ`
-  (`IsLagrangianTorusFibration.torsorCocycle`). Its class in the Čech cohomology of the cover
+  (`IsLagrangianTorusFibration.torsorCocycle`), the difference cocycle for `P` the closed
+  one-forms. Its class in the Čech cohomology of the cover
   represents the Lagrangian class of `π`. It does not depend on the local Lagrangian sections
   (`IsLagrangianTorusFibration.toHomology_torsorCocycle_eq`), and when `π` has a smooth section
   `s₀` and `s i = Φ_{s₀} ∘ α i` for local primitives `α i` of `s₀^* σ`, it is the primitive
@@ -448,6 +455,118 @@ private theorem contMDiffAt_and_eval₂_mfderiv_eq_neg (hsm : ContMDiffOn J I �
 
 end Local
 
+/-! ### The difference cocycle of sections -/
+
+section Difference
+
+variable {ι : Type*} {U : ι → Opens (TopCat.of B)} {s : ι → B → M}
+  (hs : ∀ i, ∀ b ∈ U i, π (s i b) = b) {P : (b : B) → AddSubgroup (SmoothForm J B ℝ 1)}
+  (hP : ∀ i j, (fun y : ((U i ⊓ U j : Opens (TopCat.of B)) : Set B) ↦
+      h.fiberVSub hσc y ⟨s j y, hs j y y.property.2⟩ ⟨s i y, hs i y y.property.1⟩) ∈
+    formModSections J P (h.periodLatticeFamily hσc) ((U i ⊓ U j : Opens (TopCat.of B)) : Set B))
+
+/-- **The difference cochain** of sections `s i` of `π` over the members `U i` of a family of opens
+whose differences are local one-forms satisfying a condition `P` modulo the period lattice: on
+`U i ∩ U j`, the differences `s j -ᵥ s i`, a section of the sheaf `P/Λ`. The torsor cochain of
+local Lagrangian sections (`IsLagrangianTorusFibration.torsorCochain`, with values in `Z¹/Λ`) and
+the torsor cocycle of smooth local sections (with values in `Ω¹/Λ`) are instances of it. -/
+def fiberVSubCochain (i j : ι) :
+    (formModPresheaf J P (h.periodLatticeFamily hσc)).obj (op (U i ⊓ U j)) :=
+  formModPresheaf.mk _ (hP i j)
+
+/-- The difference cochain at a point `y` of `U i ∩ U j` is the difference `s j y -ᵥ s i y`. -/
+@[simp]
+theorem fiberVSubCochain_apply (i j : ι) (y : ((U i ⊓ U j : Opens (TopCat.of B)) : Set B)) :
+    formModPresheaf.val (h.fiberVSubCochain hσc hs hP i j) y =
+      h.fiberVSub hσc y ⟨s j y, hs j y y.property.2⟩ ⟨s i y, hs i y y.property.1⟩ :=
+  formModPresheaf.val_mk _ _ _
+
+/-- **The difference cochain is a Čech one-cocycle**: on `U i ∩ U j ∩ U k`,
+`(s k -ᵥ s j) - (s k -ᵥ s i) + (s j -ᵥ s i) = 0`. -/
+theorem fiberVSubCochain_mem_cocycles₁ :
+    h.fiberVSubCochain hσc hs hP ∈
+      Topology.CechOne.cocycles₁ (formModPresheaf J P (h.periodLatticeFamily hσc)) U := by
+  rw [Topology.CechOne.mem_cocycles₁_iff]
+  intro i j k
+  refine formModPresheaf.ext fun y ↦ ?_
+  simp only [formModPresheaf_add_apply, formModPresheaf_sub_apply,
+    formModPresheaf_map_apply, fiberVSubCochain_apply, formModPresheaf_zero_apply]
+  let _ := h.fiberAddTorsor hσc (y : B)
+  simp only [← fiberAddTorsor_vsub]
+  rw [← vsub_add_vsub_cancel (⟨s k y, hs k y y.property.2⟩ : π ⁻¹' {(y : B)})
+      ⟨s j y, hs j y y.property.1.2⟩ ⟨s i y, hs i y y.property.1.1⟩]
+  abel
+
+/-- **The difference cocycle** of sections `s i` over the members `U i` whose differences are
+local one-forms satisfying `P` modulo the period lattice. -/
+def fiberVSubCocycle :
+    Topology.CechOne.cocycles₁ (formModPresheaf J P (h.periodLatticeFamily hσc)) U :=
+  ⟨h.fiberVSubCochain hσc hs hP, h.fiberVSubCochain_mem_cocycles₁ hσc hs hP⟩
+
+@[simp]
+theorem coe_fiberVSubCocycle :
+    (h.fiberVSubCocycle hσc hs hP :
+        ∀ i j, (formModPresheaf J P (h.periodLatticeFamily hσc)).obj (op (U i ⊓ U j))) =
+      h.fiberVSubCochain hσc hs hP :=
+  (rfl)
+
+/-- **Two families of sections have cohomologous difference cochains.** For sections `s i` and
+`s' i` over the same family of opens `U i`, whose differences `s i -ᵥ s' i` are also local one-forms
+satisfying `P` modulo `Λ`, the difference cochain of the `s i` minus that of the `s' i` is the
+coboundary of the differences `s i -ᵥ s' i`. -/
+theorem exists_d₀₁_eq_fiberVSubCochain_sub_fiberVSubCochain {s' : ι → B → M}
+    (hs' : ∀ i, ∀ b ∈ U i, π (s' i b) = b)
+    (hP' : ∀ i j, (fun y : ((U i ⊓ U j : Opens (TopCat.of B)) : Set B) ↦
+        h.fiberVSub hσc y ⟨s' j y, hs' j y y.property.2⟩ ⟨s' i y, hs' i y y.property.1⟩) ∈
+      formModSections J P (h.periodLatticeFamily hσc) ((U i ⊓ U j : Opens (TopCat.of B)) : Set B))
+    (hd : ∀ i, (fun y : ((U i : Opens (TopCat.of B)) : Set B) ↦
+        h.fiberVSub hσc y ⟨s i y, hs i y y.property⟩ ⟨s' i y, hs' i y y.property⟩) ∈
+      formModSections J P (h.periodLatticeFamily hσc) ((U i : Opens (TopCat.of B)) : Set B)) :
+    ∃ β, Topology.CechOne.d₀₁ (formModPresheaf J P (h.periodLatticeFamily hσc)) U β =
+      h.fiberVSubCochain hσc hs hP - h.fiberVSubCochain hσc hs' hP' := by
+  refine ⟨fun i ↦ formModPresheaf.mk _ (hd i), ?_⟩
+  refine funext fun i ↦ funext fun j ↦ formModPresheaf.ext fun y ↦ ?_
+  simp only [formModPresheaf_d₀₁_apply, formModPresheaf.val_mk, Pi.sub_apply,
+    formModPresheaf_sub_apply, fiberVSubCochain_apply]
+  -- Read every difference from the base point `s' i y`.
+  let _ := h.fiberAddTorsor hσc (y : B)
+  simp only [← fiberAddTorsor_vsub]
+  rw [← vsub_sub_vsub_cancel_right (⟨s j y, hs j y y.property.2⟩ : π ⁻¹' {(y : B)})
+      ⟨s' j y, hs' j y y.property.2⟩ ⟨s' i y, hs' i y y.property.1⟩,
+    ← vsub_sub_vsub_cancel_right (⟨s j y, hs j y y.property.2⟩ : π ⁻¹' {(y : B)})
+      ⟨s i y, hs i y y.property.1⟩ ⟨s' i y, hs' i y y.property.1⟩]
+  abel
+
+end Difference
+
+section DifferenceClass
+
+variable {ι : Type u} {U : ι → Opens (TopCat.of B)} {s : ι → B → M}
+  (hs : ∀ i, ∀ b ∈ U i, π (s i b) = b) {P : (b : B) → AddSubgroup (SmoothForm J B ℝ 1)}
+  (hP : ∀ i j, (fun y : ((U i ⊓ U j : Opens (TopCat.of B)) : Set B) ↦
+      h.fiberVSub hσc y ⟨s j y, hs j y y.property.2⟩ ⟨s i y, hs i y y.property.1⟩) ∈
+    formModSections J P (h.periodLatticeFamily hσc) ((U i ⊓ U j : Opens (TopCat.of B)) : Set B))
+
+/-- **The class of the difference cocycle does not depend on the sections.** Two families of
+sections `s i` and `s' i` over the same family of opens, whose differences `s i -ᵥ s' i` are local
+one-forms satisfying `P` modulo `Λ`, have difference cocycles with the same class in the degree one
+Čech cohomology of the family with values in `P/Λ`. -/
+theorem toHomology_fiberVSubCocycle_eq {s' : ι → B → M} (hs' : ∀ i, ∀ b ∈ U i, π (s' i b) = b)
+    (hP' : ∀ i j, (fun y : ((U i ⊓ U j : Opens (TopCat.of B)) : Set B) ↦
+        h.fiberVSub hσc y ⟨s' j y, hs' j y y.property.2⟩ ⟨s' i y, hs' i y y.property.1⟩) ∈
+      formModSections J P (h.periodLatticeFamily hσc) ((U i ⊓ U j : Opens (TopCat.of B)) : Set B))
+    (hd : ∀ i, (fun y : ((U i : Opens (TopCat.of B)) : Set B) ↦
+        h.fiberVSub hσc y ⟨s i y, hs i y y.property⟩ ⟨s' i y, hs' i y y.property⟩) ∈
+      formModSections J P (h.periodLatticeFamily hσc) ((U i : Opens (TopCat.of B)) : Set B)) :
+    Topology.CechOne.toHomology (formModPresheaf J P (h.periodLatticeFamily hσc)) U
+        (h.fiberVSubCocycle hσc hs hP) =
+      Topology.CechOne.toHomology (formModPresheaf J P (h.periodLatticeFamily hσc)) U
+        (h.fiberVSubCocycle hσc hs' hP') := by
+  rw [Topology.CechOne.toHomology_eq_iff]
+  exact h.exists_d₀₁_eq_fiberVSubCochain_sub_fiberVSubCochain hσc hs hP hs' hP' hd
+
+end DifferenceClass
+
 /-! ### The torsor cocycle -/
 
 section Torsor
@@ -552,45 +671,54 @@ variable {ι : Type*} {U : ι → Opens (TopCat.of B)} {s : ι → B → M}
   (hL : ∀ i, ∀ b ∈ U i, ∀ v w : TangentSpace J b,
     SmoothBundleForm.eval₂ σ (s i b) (mfderiv J I (s i) b v) (mfderiv J I (s i) b w) = 0)
 
+include hσc hsm hL in
+/-- **Local Lagrangian sections differ by sections of `Z¹/Λ` on the pairwise intersections**: for
+local Lagrangian sections `s i` over the members `U i` of a family of opens, the differences
+`s j -ᵥ s i` on `U i ∩ U j` are, near every point, the classes of a closed one-form. -/
+theorem fiberVSub_mem_closedFormModSections_inf (i j : ι) :
+    (fun y : ((U i ⊓ U j : Opens (TopCat.of B)) : Set B) ↦
+        h.fiberVSub hσc y ⟨s j y, hs j y y.property.2⟩ ⟨s i y, hs i y y.property.1⟩) ∈
+      closedFormModSections J (h.periodLatticeFamily hσc)
+        ((U i ⊓ U j : Opens (TopCat.of B)) : Set B) :=
+  h.fiberVSub_mem_closedFormModSections hσc (V := U i ⊓ U j) ((hsm i).mono inf_le_left)
+    (fun b hb ↦ hs i b hb.1) (fun b hb ↦ hL i b hb.1) ((hsm j).mono inf_le_right)
+    (fun b hb ↦ hs j b hb.2) (fun b hb ↦ hL j b hb.2)
+
 /-- **The torsor cochain** of local Lagrangian sections `s i` of `π` over the members `U i` of a
 family of opens: on `U i ∩ U j`, the differences `s j -ᵥ s i` modulo the period lattice, a section
 of the sheaf `Z¹/Λ` of closed one-forms modulo `Λ`. In Duistermaat's notation,
 `s_j = s_i + t_ij`. -/
 def torsorCochain (i j : ι) :
     (closedFormModPresheaf J (h.periodLatticeFamily hσc)).obj (op (U i ⊓ U j)) :=
-  formModPresheaf.mk _ <| h.fiberVSub_mem_closedFormModSections hσc (V := U i ⊓ U j)
-    ((hsm i).mono inf_le_left) (fun b hb ↦ hs i b hb.1) (fun b hb ↦ hL i b hb.1)
-    ((hsm j).mono inf_le_right) (fun b hb ↦ hs j b hb.2) (fun b hb ↦ hL j b hb.2)
+  h.fiberVSubCochain hσc hs (h.fiberVSub_mem_closedFormModSections_inf hσc hsm hs hL) i j
 
 /-- The torsor cochain at a point `y` of `U i ∩ U j` is the difference `s j y -ᵥ s i y`. -/
 @[simp]
 theorem torsorCochain_apply (i j : ι) (y : ((U i ⊓ U j : Opens (TopCat.of B)) : Set B)) :
     formModPresheaf.val (h.torsorCochain hσc hsm hs hL i j) y =
       h.fiberVSub hσc y ⟨s j y, hs j y y.property.2⟩ ⟨s i y, hs i y y.property.1⟩ :=
-  formModPresheaf.val_mk _ _ _
+  h.fiberVSubCochain_apply hσc hs _ i j y
 
 /-- **The torsor cochain is a Čech one-cocycle**: on `U i ∩ U j ∩ U k`,
 `(s k -ᵥ s j) - (s k -ᵥ s i) + (s j -ᵥ s i) = 0`. -/
 theorem torsorCochain_mem_cocycles₁ :
     h.torsorCochain hσc hsm hs hL ∈
-      Topology.CechOne.cocycles₁ (closedFormModPresheaf J (h.periodLatticeFamily hσc)) U := by
-  rw [Topology.CechOne.mem_cocycles₁_iff]
-  intro i j k
-  refine formModPresheaf.ext fun y ↦ ?_
-  simp only [formModPresheaf_add_apply, formModPresheaf_sub_apply,
-    formModPresheaf_map_apply, torsorCochain_apply, formModPresheaf_zero_apply]
-  let _ := h.fiberAddTorsor hσc (y : B)
-  simp only [← fiberAddTorsor_vsub]
-  rw [← vsub_add_vsub_cancel (⟨s k y, hs k y y.property.2⟩ : π ⁻¹' {(y : B)})
-      ⟨s j y, hs j y y.property.1.2⟩ ⟨s i y, hs i y y.property.1.1⟩]
-  abel
+      Topology.CechOne.cocycles₁ (closedFormModPresheaf J (h.periodLatticeFamily hσc)) U :=
+  h.fiberVSubCochain_mem_cocycles₁ hσc hs _
 
 /-- **The torsor cocycle** of local Lagrangian sections `s i` over the members `U i`. When the
 `U i` cover `B`, its class in the Čech cohomology of the cover represents the Lagrangian class of
 `π`. -/
 def torsorCocycle :
     Topology.CechOne.cocycles₁ (closedFormModPresheaf J (h.periodLatticeFamily hσc)) U :=
-  ⟨h.torsorCochain hσc hsm hs hL, h.torsorCochain_mem_cocycles₁ hσc hsm hs hL⟩
+  h.fiberVSubCocycle hσc hs (h.fiberVSub_mem_closedFormModSections_inf hσc hsm hs hL)
+
+/-- The torsor cocycle is the difference cocycle of the local Lagrangian sections, with values in
+`Z¹/Λ`. -/
+theorem torsorCocycle_eq_fiberVSubCocycle :
+    h.torsorCocycle hσc hsm hs hL =
+      h.fiberVSubCocycle hσc hs (h.fiberVSub_mem_closedFormModSections_inf hσc hsm hs hL) :=
+  (rfl)
 
 @[simp]
 theorem coe_torsorCocycle :
@@ -626,20 +754,10 @@ theorem exists_d₀₁_eq_torsorCochain_sub_torsorCochain {s' : ι → B → M}
     (hL' : ∀ i, ∀ b ∈ U i, ∀ v w : TangentSpace J b,
       SmoothBundleForm.eval₂ σ (s' i b) (mfderiv J I (s' i) b v) (mfderiv J I (s' i) b w) = 0) :
     ∃ β, Topology.CechOne.d₀₁ (closedFormModPresheaf J (h.periodLatticeFamily hσc)) U β =
-      h.torsorCochain hσc hsm hs hL - h.torsorCochain hσc hs'm hs' hL' := by
-  refine ⟨fun i ↦ formModPresheaf.mk _ (h.fiberVSub_mem_closedFormModSections hσc
-    (V := U i) (hs'm i) (hs' i) (hL' i) (hsm i) (hs i) (hL i)), ?_⟩
-  refine funext fun i ↦ funext fun j ↦ formModPresheaf.ext fun y ↦ ?_
-  simp only [formModPresheaf_d₀₁_apply, formModPresheaf.val_mk, Pi.sub_apply,
-    formModPresheaf_sub_apply, torsorCochain_apply]
-  -- Read every difference from the base point `s' i y`.
-  let _ := h.fiberAddTorsor hσc (y : B)
-  simp only [← fiberAddTorsor_vsub]
-  rw [← vsub_sub_vsub_cancel_right (⟨s j y, hs j y y.property.2⟩ : π ⁻¹' {(y : B)})
-      ⟨s' j y, hs' j y y.property.2⟩ ⟨s' i y, hs' i y y.property.1⟩,
-    ← vsub_sub_vsub_cancel_right (⟨s j y, hs j y y.property.2⟩ : π ⁻¹' {(y : B)})
-      ⟨s i y, hs i y y.property.1⟩ ⟨s' i y, hs' i y y.property.1⟩]
-  abel
+      h.torsorCochain hσc hsm hs hL - h.torsorCochain hσc hs'm hs' hL' :=
+  h.exists_d₀₁_eq_fiberVSubCochain_sub_fiberVSubCochain hσc hs _ hs' _ fun i ↦
+    h.fiberVSub_mem_closedFormModSections hσc (V := U i) (hs'm i) (hs' i) (hL' i) (hsm i) (hs i)
+      (hL i)
 
 /-- A coboundary `β` of the torsor cochain minus the primitive cochain of local primitives `α i`
 of `η` glues the points at difference `-β_i - [α_i]` from the local Lagrangian sections `s i` into
@@ -756,9 +874,10 @@ theorem toHomology_torsorCocycle_eq {s' : ι → B → M}
     Topology.CechOne.toHomology (closedFormModPresheaf J (h.periodLatticeFamily hσc)) U
         (h.torsorCocycle hσc hsm hs hL) =
       Topology.CechOne.toHomology (closedFormModPresheaf J (h.periodLatticeFamily hσc)) U
-        (h.torsorCocycle hσc hs'm hs' hL') := by
-  rw [Topology.CechOne.toHomology_eq_iff]
-  exact h.exists_d₀₁_eq_torsorCochain_sub_torsorCochain hσc hsm hs hL hs'm hs' hL'
+        (h.torsorCocycle hσc hs'm hs' hL') :=
+  h.toHomology_fiberVSubCocycle_eq hσc hs _ hs' _ fun i ↦
+    h.fiberVSub_mem_closedFormModSections hσc (V := U i) (hs'm i) (hs' i) (hL' i) (hsm i) (hs i)
+      (hL i)
 
 /-- **The Lagrangian class is the obstruction to a Lagrangian section.** For local Lagrangian
 sections `s i` of `π` over the members of an open cover `(U i)` of `B`, `π` has a smooth

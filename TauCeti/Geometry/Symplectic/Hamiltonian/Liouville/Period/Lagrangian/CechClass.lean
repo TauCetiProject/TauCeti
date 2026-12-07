@@ -25,10 +25,13 @@ either. This image is Duistermaat's **Lagrangian class** of `π`
 
 * **Refinement.** Restricted along a refinement `V → U` of covers, the torsor cocycle of the
   sections `s i` is the torsor cocycle of the restricted sections
-  (`IsLagrangianTorusFibration.cocyclesMap₁_torsorCocycle`). Two open covers carrying local
-  Lagrangian sections have the common refinement by their pairwise intersections, on which the
-  two restricted torsor cocycles have the same class. So every open cover with local Lagrangian
-  sections, and every choice of these sections, computes the Lagrangian class
+  (`IsLagrangianTorusFibration.cocyclesMap₁_torsorCocycle`), and likewise for the difference
+  cocycle with values in any `P/Λ` (`IsLagrangianTorusFibration.cocyclesMap₁_fiberVSubCocycle`).
+  Two open covers carrying sections have the common refinement by their pairwise intersections, on
+  which the two restricted cocycles have the same class
+  (`IsLagrangianTorusFibration.toCechCohomology_toHomology_fiberVSubCocycle_eq`). So every open
+  cover with local Lagrangian sections, and every choice of these sections, computes the Lagrangian
+  class
   (`IsLagrangianTorusFibration.toCechCohomology_toHomology_torsorCocycle`). Such covers exist,
   since local Lagrangian sections exist near every point of `B`
   (`IsLagrangianTorusFibration.exists_isOpenCover_contMDiffOn_section_eval₂_mfderiv_eq_zero`).
@@ -131,6 +134,26 @@ variable {ι κ : Type w} {U : ι → Opens (TopCat.of B)} {V : κ → Opens (To
     SmoothBundleForm.eval₂ σ (s i b) (mfderiv J I (s i) b v) (mfderiv J I (s i) b w) = 0)
   (φ : Limits.FormalCoproduct.mk κ V ⟶ Limits.FormalCoproduct.mk ι U)
 
+omit [BoundarylessManifold J B] in
+/-- **The difference cocycle is natural under refinement**: restricted along a refinement `φ`, the
+difference cocycle of sections `s i` over the `U i` is the difference cocycle of the sections
+`s (φ k)` over the members `V k` of the refinement, whose differences are the restrictions. -/
+@[simp]
+theorem cocyclesMap₁_fiberVSubCocycle {P : (b : B) → AddSubgroup (SmoothForm J B ℝ 1)}
+    (hP : ∀ i j, (fun y : ((U i ⊓ U j : Opens (TopCat.of B)) : Set B) ↦
+        h.fiberVSub hσc y ⟨s j y, hs j y y.property.2⟩ ⟨s i y, hs i y y.property.1⟩) ∈
+      formModSections J P (h.periodLatticeFamily hσc) ((U i ⊓ U j : Opens (TopCat.of B)) : Set B))
+    (hP' : ∀ k l, (fun y : ((V k ⊓ V l : Opens (TopCat.of B)) : Set B) ↦
+        h.fiberVSub hσc y ⟨s (φ.f l) y, hs (φ.f l) y (leOfHom (φ.φ l) y.property.2)⟩
+          ⟨s (φ.f k) y, hs (φ.f k) y (leOfHom (φ.φ k) y.property.1)⟩) ∈
+      formModSections J P (h.periodLatticeFamily hσc) ((V k ⊓ V l : Opens (TopCat.of B)) : Set B)) :
+    Topology.CechOne.cocyclesMap₁ φ (h.fiberVSubCocycle hσc hs hP) =
+      h.fiberVSubCocycle hσc (fun k b hb ↦ hs (φ.f k) b (leOfHom (φ.φ k) hb)) hP' :=
+  Subtype.ext <| funext fun _ ↦ funext fun _ ↦ formModPresheaf.ext fun _ ↦ by
+    rw [Topology.CechOne.cocyclesMap₁_apply_coe, Topology.CechOne.cochainsMap₁_apply,
+      formModPresheaf_map_apply, coe_fiberVSubCocycle, coe_fiberVSubCocycle,
+      fiberVSubCochain_apply, fiberVSubCochain_apply]
+
 /-- **The torsor cocycle is natural under refinement**: restricted along a refinement `φ`, the
 torsor cocycle of local Lagrangian sections `s i` over the `U i` is the torsor cocycle of the
 sections `s (φ k)` over the members `V k` of the refinement. -/
@@ -139,11 +162,9 @@ theorem cocyclesMap₁_torsorCocycle :
     Topology.CechOne.cocyclesMap₁ φ (h.torsorCocycle hσc hsm hs hL) =
       h.torsorCocycle hσc (fun k ↦ (hsm (φ.f k)).mono (leOfHom (φ.φ k)))
         (fun k b hb ↦ hs (φ.f k) b (leOfHom (φ.φ k) hb))
-        (fun k b hb ↦ hL (φ.f k) b (leOfHom (φ.φ k) hb)) :=
-  Subtype.ext <| funext fun _ ↦ funext fun _ ↦ formModPresheaf.ext fun _ ↦ by
-    rw [Topology.CechOne.cocyclesMap₁_apply_coe, Topology.CechOne.cochainsMap₁_apply,
-      formModPresheaf_map_apply, coe_torsorCocycle, coe_torsorCocycle, torsorCochain_apply,
-      torsorCochain_apply]
+        (fun k b hb ↦ hL (φ.f k) b (leOfHom (φ.φ k) hb)) := by
+  rw [torsorCocycle_eq_fiberVSubCocycle, torsorCocycle_eq_fiberVSubCocycle]
+  exact h.cocyclesMap₁_fiberVSubCocycle hσc hs φ _ _
 
 end Refinement
 
@@ -169,22 +190,38 @@ theorem exists_isOpenCover_contMDiffOn_section_eval₂_mfderiv_eq_zero :
   exact ⟨fun b ↦ ⟨W b, hW b⟩, s, IsOpenCover.of_forall_exists_mem fun b ↦ ⟨b, hbW b⟩, hsm, hs,
     hL⟩
 
-/-- Two open covers with local Lagrangian sections give the same class in `H¹(B; Z¹/Λ)`: both
-restrict to the cover by the pairwise intersections, where the restricted torsor cocycles have the
-same class. -/
-private theorem toCechCohomology_toHomology_torsorCocycle_eq {κ : Type u}
-    {V : κ → Opens (TopCat.of B)} (hU : IsOpenCover U) (hV : IsOpenCover V) {s' : κ → B → M}
-    (hs'm : ∀ k, ContMDiffOn J I ∞ (s' k) (V k)) (hs' : ∀ k, ∀ b ∈ V k, π (s' k b) = b)
-    (hL' : ∀ k, ∀ b ∈ V k, ∀ v w : TangentSpace J b,
-      SmoothBundleForm.eval₂ σ (s' k b) (mfderiv J I (s' k) b v) (mfderiv J I (s' k) b w) = 0) :
+omit [BoundarylessManifold J B] in
+/-- **Two open covers with sections give the same class in `H¹(B; P/Λ)`.** For sections `s i` over
+the members of an open cover `(U i)` and `s' k` over the members of an open cover `(V k)`, whose
+differences on every `U i ∩ V k` are local one-forms satisfying `P` modulo `Λ`, the difference
+cocycles have the same image in the Čech cohomology of `B`: both restrict to the cover by the
+pairwise intersections, where the restricted difference cocycles have the same class. -/
+theorem toCechCohomology_toHomology_fiberVSubCocycle_eq
+    {P : (b : B) → AddSubgroup (SmoothForm J B ℝ 1)}
+    (hP : ∀ i j, (fun y : ((U i ⊓ U j : Opens (TopCat.of B)) : Set B) ↦
+        h.fiberVSub hσc y ⟨s j y, hs j y y.property.2⟩ ⟨s i y, hs i y y.property.1⟩) ∈
+      formModSections J P (h.periodLatticeFamily hσc) ((U i ⊓ U j : Opens (TopCat.of B)) : Set B))
+    {κ : Type u} {V : κ → Opens (TopCat.of B)} (hU : IsOpenCover U) (hV : IsOpenCover V)
+    {s' : κ → B → M} (hs' : ∀ k, ∀ b ∈ V k, π (s' k b) = b)
+    (hP' : ∀ k l, (fun y : ((V k ⊓ V l : Opens (TopCat.of B)) : Set B) ↦
+        h.fiberVSub hσc y ⟨s' l y, hs' l y y.property.2⟩ ⟨s' k y, hs' k y y.property.1⟩) ∈
+      formModSections J P (h.periodLatticeFamily hσc) ((V k ⊓ V l : Opens (TopCat.of B)) : Set B))
+    (hd : ∀ p : ι × κ, (fun y : ((U p.1 ⊓ V p.2 : Opens (TopCat.of B)) : Set B) ↦
+        h.fiberVSub hσc y ⟨s p.1 y, hs p.1 y y.property.1⟩ ⟨s' p.2 y, hs' p.2 y y.property.2⟩) ∈
+      formModSections J P (h.periodLatticeFamily hσc)
+        ((U p.1 ⊓ V p.2 : Opens (TopCat.of B)) : Set B)) :
     (Topology.toCechCohomology (ModuleCat.{max u v} ℤ) 1 U hU).app
-        (closedFormModPresheaf J (h.periodLatticeFamily hσc))
-        (Topology.CechOne.toHomology _ U (h.torsorCocycle hσc hsm hs hL)) =
+        (formModPresheaf J P (h.periodLatticeFamily hσc))
+        (Topology.CechOne.toHomology _ U (h.fiberVSubCocycle hσc hs hP)) =
       (Topology.toCechCohomology (ModuleCat.{max u v} ℤ) 1 V hV).app
-        (closedFormModPresheaf J (h.periodLatticeFamily hσc))
-        (Topology.CechOne.toHomology _ V (h.torsorCocycle hσc hs'm hs' hL')) :=
+        (formModPresheaf J P (h.periodLatticeFamily hσc))
+        (Topology.CechOne.toHomology _ V (h.fiberVSubCocycle hσc hs' hP')) :=
   Topology.CechOne.toCechCohomology_toHomology_eq_of_toHomology_inf_eq hU hV <| by
-    rw [cocyclesMap₁_torsorCocycle, cocyclesMap₁_torsorCocycle, h.toHomology_torsorCocycle_eq hσc]
+    rw [h.cocyclesMap₁_fiberVSubCocycle hσc hs _ hP fun p q ↦ restrict_mem_formModSections
+        (SetLike.coe_subset_coe.2 (inf_le_inf inf_le_left inf_le_left)) (hP p.1 q.1),
+      h.cocyclesMap₁_fiberVSubCocycle hσc hs' _ hP' fun p q ↦ restrict_mem_formModSections
+        (SetLike.coe_subset_coe.2 (inf_le_inf inf_le_right inf_le_right)) (hP' p.2 q.2)]
+    exact h.toHomology_fiberVSubCocycle_eq hσc _ _ _ _ hd
 
 /-- **The Lagrangian class** of a regular Lagrangian torus fibration `π` in the Čech cohomology
 `H¹(B; Z¹/Λ)` of `B` with values in the sheaf of closed one-forms modulo the period lattice: the
@@ -206,8 +243,14 @@ theorem toCechCohomology_toHomology_torsorCocycle (hU : IsOpenCover U) :
     (Topology.toCechCohomology (ModuleCat.{max u v} ℤ) 1 U hU).app
         (closedFormModPresheaf J (h.periodLatticeFamily hσc))
         (Topology.CechOne.toHomology _ U (h.torsorCocycle hσc hsm hs hL)) =
-      h.lagrangianClass hσc :=
-  h.toCechCohomology_toHomology_torsorCocycle_eq hσc hsm hs hL hU _ _ _ _
+      h.lagrangianClass hσc := by
+  obtain ⟨hV, hs'm, hs', hL'⟩ :=
+    (h.exists_isOpenCover_contMDiffOn_section_eval₂_mfderiv_eq_zero hσc).choose_spec.choose_spec
+  simp only [lagrangianClass, torsorCocycle_eq_fiberVSubCocycle]
+  exact h.toCechCohomology_toHomology_fiberVSubCocycle_eq hσc hs _ hU hV hs' _ fun p ↦
+    h.fiberVSub_mem_closedFormModSections hσc (V := U p.1 ⊓ _) ((hs'm p.2).mono inf_le_right)
+      (fun b hb ↦ hs' p.2 b hb.2) (fun b hb ↦ hL' p.2 b hb.2) ((hsm p.1).mono inf_le_left)
+      (fun b hb ↦ hs p.1 b hb.1) (fun b hb ↦ hL p.1 b hb.1)
 
 /-- **The Lagrangian class vanishes exactly when the torsor cocycle is a coboundary**, on any open
 cover carrying local Lagrangian sections: since `Z¹/Λ` is a sheaf, the map from the Čech

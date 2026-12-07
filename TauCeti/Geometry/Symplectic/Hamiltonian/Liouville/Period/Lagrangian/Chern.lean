@@ -109,6 +109,15 @@ universe u v w
 
 namespace TauCeti
 
+/-- The one-forms closed at a point satisfy the trivial condition: this is the hypothesis `P ≤ P'`
+of the inclusion `Z¹/Λ → Ω¹/Λ` (`TauCeti.formModPresheafInclusion`) and of the morphism of short
+exact sequences `TauCeti.formModSequenceInclusion` for `P` the closed one-forms and `P' = ⊤`. -/
+theorem closedAtForms_le_top {F H B : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [TopologicalSpace H] {J : ModelWithCorners ℝ F H} [TopologicalSpace B] [ChartedSpace H B]
+    [IsManifold J 1 B] (b : B) :
+    closedAtForms J 1 b ≤ (⊤ : B → AddSubgroup (SmoothForm J B ℝ 1)) b :=
+  le_top
+
 /-! ### The sheaf `Λ` of a closed lattice family -/
 
 section LatticeSheaf
@@ -125,8 +134,7 @@ the inclusion `Z¹ → Ω¹` is an isomorphism: a local one-form with values in 
 (`TauCeti.CotangentBundle.IsClosedLatticeFamily.eventually_mextDerivₗ_eq_zero`). -/
 theorem CotangentBundle.IsClosedLatticeFamily.isIso_formModSequenceInclusion_τ₁
     (hΛ : CotangentBundle.IsClosedLatticeFamily ι Λ) :
-    IsIso (formModSequenceInclusion Λ (fun _ ↦ le_top : ∀ b, closedAtForms J 1 b ≤
-      (⊤ : B → AddSubgroup (SmoothForm J B ℝ 1)) b)).τ₁ :=
+    IsIso (formModSequenceInclusion Λ closedAtForms_le_top).τ₁ :=
   TauCeti.isIso_formModSequenceInclusion_τ₁ Λ _ fun _ _ _ hγ ↦
     (hΛ.eventually_mextDerivₗ_eq_zero hγ).mono fun _ hy ↦ mem_closedAtForms_iff_mextDerivₗ.2 hy
 
@@ -154,50 +162,27 @@ section Cocycle
 variable {ι : Type*} {U : ι → Opens (TopCat.of B)} {s : ι → B → M}
   (hsm : ∀ i, ContMDiffOn J I ∞ (s i) (U i)) (hs : ∀ i, ∀ b ∈ U i, π (s i b) = b)
 
-/-- **The torsor cochain of smooth local sections** `s i` of `π` over the members `U i` of a
+/-- **The torsor cocycle of smooth local sections** `s i` of `π` over the members `U i` of a
 family of opens: on `U i ∩ U j`, the differences `s j -ᵥ s i` modulo the period lattice, a section
-of the sheaf `Ω¹/Λ` of one-forms modulo `Λ`, so that `s_j = s_i + t_ij`. -/
-def smoothTorsorCochain (i j : ι) :
-    (formModPresheaf J ⊤ (h.periodLatticeFamily hσc)).obj (op (U i ⊓ U j)) :=
-  formModPresheaf.mk _ <| h.fiberVSub_mem_formModSections_top hσc (V := U i ⊓ U j)
-    ((hsm i).mono inf_le_left) (fun b hb ↦ hs i b hb.1) ((hsm j).mono inf_le_right)
-    (fun b hb ↦ hs j b hb.2)
-
-/-- The torsor cochain at a point `y` of `U i ∩ U j` is the difference `s j y -ᵥ s i y`. -/
-@[simp]
-theorem smoothTorsorCochain_apply (i j : ι) (y : ((U i ⊓ U j : Opens (TopCat.of B)) : Set B)) :
-    formModPresheaf.val (h.smoothTorsorCochain hσc hsm hs i j) y =
-      h.fiberVSub hσc y ⟨s j y, hs j y y.property.2⟩ ⟨s i y, hs i y y.property.1⟩ :=
-  formModPresheaf.val_mk _ _ _
-
-/-- **The torsor cochain is a Čech one-cocycle**: on `U i ∩ U j ∩ U k`,
-`(s k -ᵥ s j) - (s k -ᵥ s i) + (s j -ᵥ s i) = 0`. -/
-theorem smoothTorsorCochain_mem_cocycles₁ :
-    h.smoothTorsorCochain hσc hsm hs ∈
-      Topology.CechOne.cocycles₁ (formModPresheaf J ⊤ (h.periodLatticeFamily hσc)) U := by
-  rw [Topology.CechOne.mem_cocycles₁_iff]
-  intro i j k
-  refine formModPresheaf.ext fun y ↦ ?_
-  simp only [formModPresheaf_add_apply, formModPresheaf_sub_apply,
-    formModPresheaf_map_apply, smoothTorsorCochain_apply, formModPresheaf_zero_apply]
-  let _ := h.fiberAddTorsor hσc (y : B)
-  simp only [← fiberAddTorsor_vsub]
-  rw [← vsub_add_vsub_cancel (⟨s k y, hs k y y.property.2⟩ : π ⁻¹' {(y : B)})
-      ⟨s j y, hs j y y.property.1.2⟩ ⟨s i y, hs i y y.property.1.1⟩]
-  abel
-
-/-- **The torsor cocycle of smooth local sections** `s i` over the members `U i`. When the `U i`
-cover `B`, its class in the Čech cohomology of the cover represents the torsor class of `π`. -/
+of the sheaf `Ω¹/Λ` of one-forms modulo `Λ`, so that `s_j = s_i + t_ij`. It is the difference
+cocycle (`IsLagrangianTorusFibration.fiberVSubCocycle`) of the sections, which differ by local
+one-forms (`IsLagrangianTorusFibration.fiberVSub_mem_formModSections_top`). When the `U i` cover
+`B`, its class in the Čech cohomology of the cover represents the torsor class of `π`. -/
 def smoothTorsorCocycle :
     Topology.CechOne.cocycles₁ (formModPresheaf J ⊤ (h.periodLatticeFamily hσc)) U :=
-  ⟨h.smoothTorsorCochain hσc hsm hs, h.smoothTorsorCochain_mem_cocycles₁ hσc hsm hs⟩
+  h.fiberVSubCocycle hσc hs fun i j ↦ h.fiberVSub_mem_formModSections_top hσc
+    (V := U i ⊓ U j) ((hsm i).mono inf_le_left) (fun b hb ↦ hs i b hb.1)
+    ((hsm j).mono inf_le_right) (fun b hb ↦ hs j b hb.2)
 
+/-- The torsor cocycle of smooth local sections at a point `y` of `U i ∩ U j` is the difference
+`s j y -ᵥ s i y`. -/
 @[simp]
-theorem coe_smoothTorsorCocycle :
-    (h.smoothTorsorCocycle hσc hsm hs :
-        ∀ i j, (formModPresheaf J ⊤ (h.periodLatticeFamily hσc)).obj (op (U i ⊓ U j))) =
-      h.smoothTorsorCochain hσc hsm hs :=
-  (rfl)
+theorem smoothTorsorCocycle_apply (i j : ι) (y : ((U i ⊓ U j : Opens (TopCat.of B)) : Set B)) :
+    formModPresheaf.val
+        ((h.smoothTorsorCocycle hσc hsm hs :
+          ∀ i j, (formModPresheaf J ⊤ (h.periodLatticeFamily hσc)).obj (op (U i ⊓ U j))) i j) y =
+      h.fiberVSub hσc y ⟨s j y, hs j y y.property.2⟩ ⟨s i y, hs i y y.property.1⟩ := by
+  rw [smoothTorsorCocycle, coe_fiberVSubCocycle, fiberVSubCochain_apply]
 
 /-- **Lagrangian sections give the same cocycle.** The inclusion `Z¹/Λ → Ω¹/Λ` sends the torsor
 cocycle of local Lagrangian sections `s i` to the torsor cocycle of the same sections, seen as
@@ -207,59 +192,15 @@ theorem cocyclesMap₁OfHom_torsorCocycle
     (hL : ∀ i, ∀ b ∈ U i, ∀ v w : TangentSpace J b,
       SmoothBundleForm.eval₂ σ (s i b) (mfderiv J I (s i) b v) (mfderiv J I (s i) b w) = 0) :
     Topology.CechOne.cocyclesMap₁OfHom U
-        (formModPresheafInclusion J (h.periodLatticeFamily hσc) fun _ ↦ le_top)
+        (formModPresheafInclusion J (h.periodLatticeFamily hσc) closedAtForms_le_top)
         (h.torsorCocycle hσc hsm hs hL) =
       h.smoothTorsorCocycle hσc hsm hs :=
   Subtype.ext <| funext fun _ ↦ funext fun _ ↦ formModPresheaf.ext fun _ ↦ by
     rw [Topology.CechOne.cocyclesMap₁OfHom_apply_coe, Topology.CechOne.cochainsMap₁OfHom_apply,
       formModPresheafInclusion_app_apply, coe_torsorCocycle, torsorCochain_apply,
-      coe_smoothTorsorCocycle, smoothTorsorCochain_apply]
-
-/-- **Two families of smooth local sections have cohomologous torsor cochains.** For smooth local
-sections `s i` and `s' i` over the same family of opens `U i`, the torsor cochain of the `s i`
-minus that of the `s' i` is the coboundary of the differences `s i -ᵥ s' i`. -/
-theorem exists_d₀₁_eq_smoothTorsorCochain_sub_smoothTorsorCochain {s' : ι → B → M}
-    (hs'm : ∀ i, ContMDiffOn J I ∞ (s' i) (U i)) (hs' : ∀ i, ∀ b ∈ U i, π (s' i b) = b) :
-    ∃ β, Topology.CechOne.d₀₁ (formModPresheaf J ⊤ (h.periodLatticeFamily hσc)) U β =
-      h.smoothTorsorCochain hσc hsm hs - h.smoothTorsorCochain hσc hs'm hs' := by
-  refine ⟨fun i ↦ formModPresheaf.mk _ (h.fiberVSub_mem_formModSections_top hσc
-    (V := U i) (hs'm i) (hs' i) (hsm i) (hs i)), ?_⟩
-  refine funext fun i ↦ funext fun j ↦ formModPresheaf.ext fun y ↦ ?_
-  simp only [formModPresheaf_d₀₁_apply, formModPresheaf.val_mk, Pi.sub_apply,
-    formModPresheaf_sub_apply, smoothTorsorCochain_apply]
-  -- Read every difference from the base point `s' i y`.
-  let _ := h.fiberAddTorsor hσc (y : B)
-  simp only [← fiberAddTorsor_vsub]
-  rw [← vsub_sub_vsub_cancel_right (⟨s j y, hs j y y.property.2⟩ : π ⁻¹' {(y : B)})
-      ⟨s' j y, hs' j y y.property.2⟩ ⟨s' i y, hs' i y y.property.1⟩,
-    ← vsub_sub_vsub_cancel_right (⟨s j y, hs j y y.property.2⟩ : π ⁻¹' {(y : B)})
-      ⟨s i y, hs i y y.property.1⟩ ⟨s' i y, hs' i y y.property.1⟩]
-  abel
+      smoothTorsorCocycle_apply]
 
 end Cocycle
-
-/-! ### Refining the torsor cocycle -/
-
-section Refinement
-
-variable {ι κ : Type w} {U : ι → Opens (TopCat.of B)} {V : κ → Opens (TopCat.of B)}
-  {s : ι → B → M} (hsm : ∀ i, ContMDiffOn J I ∞ (s i) (U i)) (hs : ∀ i, ∀ b ∈ U i, π (s i b) = b)
-  (φ : Limits.FormalCoproduct.mk κ V ⟶ Limits.FormalCoproduct.mk ι U)
-
-/-- **The torsor cocycle is natural under refinement**: restricted along a refinement `φ`, the
-torsor cocycle of smooth local sections `s i` over the `U i` is the torsor cocycle of the sections
-`s (φ k)` over the members `V k` of the refinement. -/
-@[simp]
-theorem cocyclesMap₁_smoothTorsorCocycle :
-    Topology.CechOne.cocyclesMap₁ φ (h.smoothTorsorCocycle hσc hsm hs) =
-      h.smoothTorsorCocycle hσc (fun k ↦ (hsm (φ.f k)).mono (leOfHom (φ.φ k)))
-        (fun k b hb ↦ hs (φ.f k) b (leOfHom (φ.φ k) hb)) :=
-  Subtype.ext <| funext fun _ ↦ funext fun _ ↦ formModPresheaf.ext fun _ ↦ by
-    rw [Topology.CechOne.cocyclesMap₁_apply_coe, Topology.CechOne.cochainsMap₁_apply,
-      formModPresheaf_map_apply, coe_smoothTorsorCocycle, coe_smoothTorsorCocycle,
-      smoothTorsorCochain_apply, smoothTorsorCochain_apply]
-
-end Refinement
 
 /-! ### The torsor class -/
 
@@ -268,76 +209,57 @@ section Class
 variable {ι : Type u} {U : ι → Opens (TopCat.of B)} {s : ι → B → M}
   (hsm : ∀ i, ContMDiffOn J I ∞ (s i) (U i)) (hs : ∀ i, ∀ b ∈ U i, π (s i b) = b)
 
-/-- **The torsor cocycle does not depend on the smooth local sections.** Two families of smooth
-local sections `s i` and `s' i` over the same family of opens have torsor cocycles with the same
-class in the degree one Čech cohomology of the family with values in `Ω¹/Λ`. -/
-theorem toHomology_smoothTorsorCocycle_eq {s' : ι → B → M}
-    (hs'm : ∀ i, ContMDiffOn J I ∞ (s' i) (U i)) (hs' : ∀ i, ∀ b ∈ U i, π (s' i b) = b) :
-    Topology.CechOne.toHomology (formModPresheaf J ⊤ (h.periodLatticeFamily hσc)) U
-        (h.smoothTorsorCocycle hσc hsm hs) =
-      Topology.CechOne.toHomology (formModPresheaf J ⊤ (h.periodLatticeFamily hσc)) U
-        (h.smoothTorsorCocycle hσc hs'm hs') := by
-  rw [Topology.CechOne.toHomology_eq_iff]
-  exact h.exists_d₀₁_eq_smoothTorsorCochain_sub_smoothTorsorCochain hσc hsm hs hs'm hs'
-
-/-- Two open covers with smooth local sections give the same class in `H¹(B; Ω¹/Λ)`: both
-restrict to the cover by the pairwise intersections, where the restricted torsor cocycles have the
-same class. -/
-private theorem toCechCohomology_toHomology_smoothTorsorCocycle_eq {κ : Type u}
-    {V : κ → Opens (TopCat.of B)} (hU : IsOpenCover U) (hV : IsOpenCover V) {s' : κ → B → M}
-    (hs'm : ∀ k, ContMDiffOn J I ∞ (s' k) (V k)) (hs' : ∀ k, ∀ b ∈ V k, π (s' k b) = b) :
-    (Topology.toCechCohomology (ModuleCat.{max u v} ℤ) 1 U hU).app
-        (formModPresheaf J ⊤ (h.periodLatticeFamily hσc))
-        (Topology.CechOne.toHomology _ U (h.smoothTorsorCocycle hσc hsm hs)) =
-      (Topology.toCechCohomology (ModuleCat.{max u v} ℤ) 1 V hV).app
-        (formModPresheaf J ⊤ (h.periodLatticeFamily hσc))
-        (Topology.CechOne.toHomology _ V (h.smoothTorsorCocycle hσc hs'm hs')) :=
-  Topology.CechOne.toCechCohomology_toHomology_eq_of_toHomology_inf_eq hU hV <| by
-    rw [cocyclesMap₁_smoothTorsorCocycle, cocyclesMap₁_smoothTorsorCocycle,
-      h.toHomology_smoothTorsorCocycle_eq hσc]
-
 /-- **The torsor class** of a regular Lagrangian torus fibration `π` in the Čech cohomology
 `H¹(B; Ω¹/Λ)` of `B` with values in the sheaf of one-forms modulo the period lattice, the sheaf of
-smooth sections of the torus bundle `T*B/Λ`: the image of the class of the torsor cocycle
-`s j -ᵥ s i` of smooth local sections `s i` of `π` over an open cover of `B`. It is the class of
-`π` as a torsor of `T*B/Λ`, and does not involve `σ` beyond the torus bundle; every such cover and
-every choice of the sections give this class
-(`IsLagrangianTorusFibration.toCechCohomology_toHomology_smoothTorsorCocycle`). -/
+smooth sections of the torus bundle `T*B/Λ`: the image of the Lagrangian class under the inclusion
+`Z¹/Λ → Ω¹/Λ`. It is the class of `π` as a torsor of `T*B/Λ`: the image of the class of the torsor
+cocycle `s j -ᵥ s i` of any smooth local sections `s i` of `π` over any open cover of `B`
+(`IsLagrangianTorusFibration.toCechCohomology_toHomology_smoothTorsorCocycle`), so it does not
+involve `σ` beyond the torus bundle. -/
 def smoothTorsorClass :
     (Topology.cechCohomology (TopCat.of B) (ModuleCat.{max u v} ℤ) 1).obj
       (formModPresheaf J ⊤ (h.periodLatticeFamily hσc)) :=
-  have hc := h.exists_isOpenCover_contMDiffOn_section_eval₂_mfderiv_eq_zero hσc
-  (Topology.toCechCohomology (ModuleCat.{max u v} ℤ) 1 _ hc.choose_spec.choose_spec.1).app _
-    (Topology.CechOne.toHomology _ _ (h.smoothTorsorCocycle hσc hc.choose_spec.choose_spec.2.1
-      hc.choose_spec.choose_spec.2.2.1))
+  (Topology.cechCohomology (TopCat.of B) (ModuleCat.{max u v} ℤ) 1).map
+    (formModPresheafInclusion J (h.periodLatticeFamily hσc) closedAtForms_le_top)
+    (h.lagrangianClass hσc)
+
+/-- **The torsor class of the Lagrangian class.** The map `H¹(B; Z¹/Λ) → H¹(B; Ω¹/Λ)` induced by
+the inclusion of the classes of closed one-forms among the classes of all one-forms sends the
+Lagrangian class of `π` to its torsor class. -/
+theorem cechCohomology_map_lagrangianClass :
+    (Topology.cechCohomology (TopCat.of B) (ModuleCat.{max u v} ℤ) 1).map
+        (formModPresheafInclusion J (h.periodLatticeFamily hσc) closedAtForms_le_top)
+        (h.lagrangianClass hσc) =
+      h.smoothTorsorClass hσc :=
+  (rfl)
 
 /-- **Every cover computes the torsor class.** For smooth local sections `s i` of `π` over the
 members of an open cover `(U i)` of `B`, the image of the class of their torsor cocycle in
-`H¹(B; Ω¹/Λ)` is the torsor class of `π`. -/
+`H¹(B; Ω¹/Λ)` is the torsor class of `π`: on a cover with local Lagrangian sections `s' k`, the
+inclusion `Z¹/Λ → Ω¹/Λ` sends the class of their torsor cocycle to that of the same sections seen as
+smooth sections, and the differences `s i -ᵥ s' k` of smooth local sections are local one-forms. -/
 theorem toCechCohomology_toHomology_smoothTorsorCocycle (hU : IsOpenCover U) :
     (Topology.toCechCohomology (ModuleCat.{max u v} ℤ) 1 U hU).app
         (formModPresheaf J ⊤ (h.periodLatticeFamily hσc))
         (Topology.CechOne.toHomology _ U (h.smoothTorsorCocycle hσc hsm hs)) =
-      h.smoothTorsorClass hσc :=
-  h.toCechCohomology_toHomology_smoothTorsorCocycle_eq hσc hsm hs hU _ _ _
-
-/-- **The torsor class of the Lagrangian class.** The map `H¹(B; Z¹/Λ) → H¹(B; Ω¹/Λ)` induced by
-the inclusion of the classes of closed one-forms among the classes of all one-forms sends the
-Lagrangian class of `π` to its torsor class: local Lagrangian sections are smooth local sections,
-with the same torsor cocycle. -/
-theorem cechCohomology_map_lagrangianClass :
-    (Topology.cechCohomology (TopCat.of B) (ModuleCat.{max u v} ℤ) 1).map
-        (formModPresheafInclusion J (h.periodLatticeFamily hσc) fun _ ↦ le_top)
-        (h.lagrangianClass hσc) =
       h.smoothTorsorClass hσc := by
-  obtain ⟨U, s, hU, hsm, hs, hL⟩ :=
+  obtain ⟨V, s', hV, hs'm, hs', hL'⟩ :=
     h.exists_isOpenCover_contMDiffOn_section_eval₂_mfderiv_eq_zero hσc
-  rw [← h.toCechCohomology_toHomology_torsorCocycle hσc hsm hs hL hU,
-    ← h.toCechCohomology_toHomology_smoothTorsorCocycle hσc hsm hs hU,
-    ← h.cocyclesMap₁OfHom_torsorCocycle hσc hsm hs hL,
-    Topology.CechOne.toHomology_cocyclesMap₁OfHom]
-  exact (NatTrans.naturality_apply (Topology.toCechCohomology (ModuleCat.{max u v} ℤ) 1 U hU)
-    _ _).symm
+  -- On the cover `V`, the torsor class is the class of the torsor cocycle of the `s' k`.
+  have hV' : h.smoothTorsorClass hσc =
+      (Topology.toCechCohomology (ModuleCat.{max u v} ℤ) 1 V hV).app
+        (formModPresheaf J ⊤ (h.periodLatticeFamily hσc))
+        (Topology.CechOne.toHomology _ V (h.smoothTorsorCocycle hσc hs'm hs')) := by
+    rw [← h.cechCohomology_map_lagrangianClass hσc,
+      ← h.toCechCohomology_toHomology_torsorCocycle hσc hs'm hs' hL' hV,
+      ← h.cocyclesMap₁OfHom_torsorCocycle hσc hs'm hs' hL',
+      Topology.CechOne.toHomology_cocyclesMap₁OfHom]
+    exact (NatTrans.naturality_apply (Topology.toCechCohomology (ModuleCat.{max u v} ℤ) 1 V hV)
+      _ _).symm
+  rw [hV']
+  exact h.toCechCohomology_toHomology_fiberVSubCocycle_eq hσc hs _ hU hV hs' _ fun p ↦
+    h.fiberVSub_mem_formModSections_top hσc (V := U p.1 ⊓ V p.2) ((hs'm p.2).mono inf_le_right)
+      (fun b hb ↦ hs' p.2 b hb.2) ((hsm p.1).mono inf_le_left) (fun b hb ↦ hs p.1 b hb.1)
 
 /-- **A fibration with a smooth section has vanishing torsor class**: on the cover of `B` by `B`
 itself, the torsor cocycle of a global smooth section vanishes. -/
@@ -395,16 +317,14 @@ minus the Chern class of `π`, read in the cohomology of the sheaf `Λ` of
 `0 → Λ → Ω¹ → Ω¹/Λ → 0` through the map induced by the inclusion `Z¹ → Ω¹`. -/
 theorem cechCohomology_map_cechCohomologyδ_lagrangianClass :
     (Topology.cechCohomology (TopCat.of B) (ModuleCat ℤ) 2).map
-        (formModSequenceInclusion (h.periodLatticeFamily hσc)
-          (fun _ ↦ le_top : ∀ b, closedAtForms J 1 b ≤
-            (⊤ : B → AddSubgroup (SmoothForm J B ℝ 1)) b)).τ₁.hom
+        (formModSequenceInclusion (h.periodLatticeFamily hσc) closedAtForms_le_top).τ₁.hom
         ((formModSequence_shortExact J (closedAtForms J 1) (h.periodLatticeFamily hσc)
           ).cechCohomologyδ 1 (h.lagrangianClass hσc)) =
       -h.chernClass hσc := by
   have key := congr($((formModSequence_shortExact J (closedAtForms J 1)
     (h.periodLatticeFamily hσc)).cechCohomologyδ_naturality
       (formModSequence_shortExact J ⊤ (h.periodLatticeFamily hσc))
-      (formModSequenceInclusion (h.periodLatticeFamily hσc) fun _ ↦ le_top) 1).hom
+      (formModSequenceInclusion (h.periodLatticeFamily hσc) closedAtForms_le_top) 1).hom
     (h.lagrangianClass hσc))
   simp only [ModuleCat.hom_comp, formModSequenceInclusion_τ₃,
     formModSheafInclusion_hom] at key
@@ -422,13 +342,11 @@ theorem cechCohomologyδ_lagrangianClass_eq_zero_iff_chernClass_eq_zero :
       h.chernClass hσc = 0 := by
   -- The map between the cohomologies of the two sheaves `Λ` is an isomorphism.
   have := (h.isClosedLatticeFamily_periodLatticeFamily hσc).isIso_formModSequenceInclusion_τ₁
-  have : IsIso (formModSequenceInclusion (h.periodLatticeFamily hσc) (fun _ ↦ le_top :
-      ∀ b, closedAtForms J 1 b ≤ (⊤ : B → AddSubgroup (SmoothForm J B ℝ 1)) b)).τ₁.hom :=
+  have : IsIso (formModSequenceInclusion (h.periodLatticeFamily hσc) closedAtForms_le_top).τ₁.hom :=
     (sheafToPresheaf _ _).map_isIso _
   have hinj := (ConcreteCategory.bijective_of_isIso
     ((Topology.cechCohomology (TopCat.of B) (ModuleCat ℤ) 2).map
-      (formModSequenceInclusion (h.periodLatticeFamily hσc) (fun _ ↦ le_top :
-        ∀ b, closedAtForms J 1 b ≤ (⊤ : B → AddSubgroup (SmoothForm J B ℝ 1)) b)).τ₁.hom)).1
+      (formModSequenceInclusion (h.periodLatticeFamily hσc) closedAtForms_le_top).τ₁.hom)).1
   rw [← neg_eq_zero (a := h.chernClass hσc),
     ← h.cechCohomology_map_cechCohomologyδ_lagrangianClass hσc]
   exact ⟨fun h0 ↦ h0 ▸ map_zero _, fun h0 ↦ hinj (h0.trans (map_zero _).symm)⟩

@@ -297,6 +297,23 @@ theorem formModSequenceInclusion_τ₁_comp_f :
         formModSheafInclusion J P hP fun b ↦ (⊥ : AddSubgroup (TangentSpace J b →L[ℝ] ℝ)) :=
   (formModSequenceInclusion Λ hP).comm₁₂
 
+/-- **The morphism of the sheaves `Λ` keeps the local one-forms**: a section of the sheaf `Λ` of
+the sequence for `P` and its image in the sheaf `Λ` of the sequence for `P'` have the same class at
+every point. -/
+theorem val_formModSequence_f_app_formModSequenceInclusion_τ₁_app {V : Opens (TopCat.of B)}
+    (σ : (formModSequence J P Λ).X₁.obj.obj (op V)) (y : (V : Set B)) :
+    formModPresheaf.val ((formModSequence J P' Λ).f.hom.app (op V)
+        ((formModSequenceInclusion Λ hP).τ₁.hom.app (op V) σ)) y =
+      formModPresheaf.val ((formModSequence J P Λ).f.hom.app (op V) σ) y := by
+  -- the composites in `formModSequenceInclusion_τ₁_comp_f` are evaluated on `σ` by definition
+  have e : (formModSequence J P' Λ).f.hom.app (op V)
+        ((formModSequenceInclusion Λ hP).τ₁.hom.app (op V) σ) =
+      (formModPresheafInclusion J (fun b ↦ (⊥ : AddSubgroup (TangentSpace J b →L[ℝ] ℝ))) hP).app
+        (op V) ((formModSequence J P Λ).f.hom.app (op V) σ) :=
+    congr($(formModSequenceInclusion_τ₁_comp_f Λ hP).hom.app (op V) σ)
+  rw [e]
+  exact formModPresheafInclusion_app_apply hP _ y
+
 /-- A section of the sheaf `Λ` of the sequence for `P'` is a family of classes of local one-forms
 satisfying `P`, when every local one-form satisfying `P'` with values in `Λ` satisfies `P`
 locally. -/
@@ -332,27 +349,14 @@ theorem isIso_formModSequenceInclusion_τ₁
       Function.Injective ((formModSequence J Q Λ).f.hom.app (op V)) := by
     have : Mono (formModSequence J Q Λ).f.hom := (sheafToPresheaf _ _).map_mono _
     exact (ModuleCat.mono_iff_injective _).1 ((NatTrans.mono_iff_mono_app _).1 this (op V))
-  -- The morphism of the sheaves `Λ` keeps the local one-forms.
-  have hcomm {V : Opens (TopCat.of B)} (σ : (formModSequence J P Λ).X₁.obj.obj (op V))
-      (y : (V : Set B)) :
-      formModPresheaf.val ((formModSequence J P' Λ).f.hom.app (op V)
-          ((formModSequenceInclusion Λ hP).τ₁.hom.app (op V) σ)) y =
-        formModPresheaf.val ((formModSequence J P Λ).f.hom.app (op V) σ) y := by
-    -- the composites in `formModSequenceInclusion_τ₁_comp_f` are evaluated on `σ` by definition
-    have e : (formModSequence J P' Λ).f.hom.app (op V)
-          ((formModSequenceInclusion Λ hP).τ₁.hom.app (op V) σ) =
-        (formModPresheafInclusion J (fun b ↦ (⊥ : AddSubgroup (TangentSpace J b →L[ℝ] ℝ))) hP).app
-          (op V) ((formModSequence J P Λ).f.hom.app (op V) σ) :=
-      congr($(formModSequenceInclusion_τ₁_comp_f Λ hP).hom.app (op V) σ)
-    rw [e]
-    exact formModPresheafInclusion_app_apply hP _ y
   have : IsIso ((sheafToPresheaf _ _).map (formModSequenceInclusion Λ hP).τ₁) := by
     rw [ObjectProperty.ι_map]
     refine (NatTrans.isIso_iff_isIso_app _).2 fun V ↦ ?_
     obtain ⟨V⟩ := V
     rw [ConcreteCategory.isIso_iff_bijective]
     refine ⟨fun σ₁ σ₂ hσ ↦ hf _ V (formModPresheaf.ext fun y ↦ ?_), fun σ' ↦ ?_⟩
-    · rw [← hcomm σ₁ y, ← hcomm σ₂ y]
+    · rw [← val_formModSequence_f_app_formModSequenceInclusion_τ₁_app Λ hP σ₁ y,
+        ← val_formModSequence_f_app_formModSequenceInclusion_τ₁_app Λ hP σ₂ y]
       exact congrArg (fun σ ↦ formModPresheaf.val ((formModSequence J P' Λ).f.hom.app (op V) σ)
         y) hσ
     -- A local one-form `τ'` satisfying `P'` with values in `Λ` is a local one-form `τ` satisfying
@@ -367,7 +371,7 @@ theorem isIso_formModSequenceInclusion_τ₁
     obtain ⟨σ, hσ⟩ := (mem_range_formModSequence_f_app_iff J P Λ τ).2
       fun y hy ↦ hτ y hy ▸ sectionRep_formModSequence_f_app_mem J P' Λ σ' hy
     refine ⟨σ, hf _ V (formModPresheaf.ext fun y ↦ ?_)⟩
-    rw [hcomm σ y, hσ]
+    rw [val_formModSequence_f_app_formModSequenceInclusion_τ₁_app, hσ]
     exact formModPresheaf.val_mk _ _ _
   exact isIso_of_reflects_iso _ (sheafToPresheaf _ _)
 
