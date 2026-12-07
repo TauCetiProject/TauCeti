@@ -141,8 +141,7 @@ theorem mfderiv_op_smul_rightEvolution_mem_horizontalDistribution (hA : IsConnec
   have hA1 : A.val (σ t) ![mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) σ t 1] = -w :=
     neg_eq_iff_eq_neg.mp hat.symm
   have hAc : A.val (σ t) ![mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) σ t (c • 1)] = (-c) • w := by
-    rw [map_smul, ← SmoothForm.degreeOneEquiv_apply_apply_vec, map_smul,
-      SmoothForm.degreeOneEquiv_apply_apply_vec, hA1]
+    rw [map_smul, ContinuousAlternatingMap.vecCons_smul, hA1]
     exact (smul_neg c w).trans (neg_smul c w).symm
   rw [map_smul, hg1, hAc, mulRightInvariantVectorField_smul, Pi.smul_apply, neg_smul, neg_neg]
 
