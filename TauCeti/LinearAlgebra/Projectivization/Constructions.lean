@@ -27,14 +27,14 @@ namespace Projectivization
 variable {F : Type*} [Field F] [DecidableEq F]
 
 /-- **A point orthogonal to two distinct points is their cross product.** If `u` is orthogonal to
-two distinct points `v` and `w` of the projective plane, then `u = cross v w`: the vector triple
-product `u × (v × w) = (u ⬝ w) v - (v ⬝ u) w` vanishes. -/
+two distinct points `v` and `w` of the projective plane, then `u = cross v w`. -/
 theorem eq_cross_of_orthogonal {u v w : ℙ F (Fin 3 → F)} (hvw : v ≠ w) (hv : u.orthogonal v)
     (hw : u.orthogonal w) : u = cross v w := by
   induction u with | h u hu =>
   induction v with | h v hv' =>
   induction w with | h w hw' =>
   rw [orthogonal_mk] at hv hw
+  -- The vector triple product `u × (v × w) = (u ⬝ w) v - (v ⬝ u) w` vanishes.
   rw [cross_mk_of_ne hv' hw' hvw, mk_eq_mk_iff_crossProduct_eq_zero,
     cross_cross_eq_smul_sub_smul', hw, dotProduct_comm, hv, zero_smul, zero_smul, sub_zero]
 

@@ -287,27 +287,6 @@ private theorem fst_eq_cross_of_mem_variety
   eq_cross_of_orthogonal hP (orthogonal_comm.1 ((mem_variety_iff y).1 hy).2.1)
     ((mem_variety_iff y).1 hy).1
 
-/-- The map `P ↦ P ∩ P₀`, the cross product with `[e₂]`, is smooth away from `[e₂]`: near `P` it
-is `[v] ↦ [v × e₂]` in smooth local homogeneous coordinates `v`. -/
-private theorem contMDiffAt_cross_single_two {P : ℙ ℂ (Fin 3 → ℂ)}
-    (hP : P ≠ mk ℂ (Pi.single 2 1 : Fin 3 → ℂ) (by simp)) :
-    ContMDiffAt 𝓘(ℝ, Fin 2 → ℂ) 𝓘(ℝ, Fin 2 → ℂ) ∞
-      (fun Q ↦ cross Q (mk ℂ (Pi.single 2 1 : Fin 3 → ℂ) (by simp))) P := by
-  obtain ⟨F, hF, hFe⟩ := exists_contMDiffAt_eventually_eq_mk
-    (contMDiffAt_id (I := 𝓘(ℂ, Fin 2 → ℂ)) (x := P) (n := ∞))
-  have hG : ContMDiffAt 𝓘(ℂ, Fin 2 → ℂ) 𝓘(ℂ, Fin 3 → ℂ) ∞
-      (fun y ↦ crossProduct (F y) (Pi.single 2 1)) P :=
-    (LinearMap.toContinuousLinearMap (crossProduct.flip (Pi.single 2 1 : Fin 3 → ℂ))).contDiff
-      |>.contMDiff.contMDiffAt.comp P hF
-  have hne : crossProduct (F P) (Pi.single 2 1) ≠ 0 := by
-    obtain ⟨hFP, hPF⟩ := hFe.self_of_nhds
-    exact fun h0 ↦ hP (hPF.trans ((mk_eq_mk_iff_crossProduct_eq_zero hFP (by simp)).2 h0))
-  have h := (contMDiffAt_of_eventually_eq_mk (f := fun Q ↦ cross Q _) hG <|
-    (hFe.and (hG.continuousAt.eventually_ne hne)).mono fun y ⟨⟨hy, hyF⟩, hne⟩ ↦
-      ⟨hne, (congrArg (fun Q ↦ cross Q _) hyF).trans (cross_mk_of_cross_ne_zero hy (by simp) hne)⟩)
-    |>.restrictScalars ℝ
-  rwa [modelWithCornersSelf_restrictScalars] at h
-
 /-- **Off the exceptional locus `dπ` is injective.** Near a point `(L₁, P, L)` of `X` with
 `P ≠ P₀`, the inclusion of `X` factors through `π` as `(P, L) ↦ (P ∩ P₀, P, L)`, and the
 inclusion is an immersion. -/
@@ -318,10 +297,15 @@ private theorem injective_mfderiv_flagProjection_of_ne {x : variety}
   let Φ : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) →
       ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) :=
     fun q ↦ (cross q.1 (mk ℂ (Pi.single 2 1 : Fin 3 → ℂ) (by simp)), q)
+  -- The map `P ↦ P ∩ P₀`, the cross product with `[e₂]`, is smooth at `P ≠ P₀`.
+  have hc : ContMDiffAt 𝓘(ℝ, Fin 2 → ℂ) 𝓘(ℝ, Fin 2 → ℂ) ∞
+      (fun Q ↦ cross Q (mk ℂ (Pi.single 2 1 : Fin 3 → ℂ) (by simp))) x.val.2.1 := by
+    have h := ((contMDiffAt_cross hx (r := ∞)).comp (f := fun Q ↦ (Q, _)) _
+      (contMDiffAt_id.prodMk contMDiffAt_const)).restrictScalars ℝ
+    rwa [modelWithCornersSelf_restrictScalars] at h
   have hΦ : MDifferentiableAt (𝓘(ℝ, Fin 2 → ℂ).prod 𝓘(ℝ, Fin 2 → ℂ))
       (𝓘(ℝ, Fin 2 → ℂ).prod (𝓘(ℝ, Fin 2 → ℂ).prod 𝓘(ℝ, Fin 2 → ℂ))) Φ (flagProjection x) :=
-    (((contMDiffAt_cross_single_two hx).comp _ contMDiffAt_fst).prodMk
-      contMDiffAt_id).mdifferentiableAt (by simp)
+    ((hc.comp _ contMDiffAt_fst).prodMk contMDiffAt_id).mdifferentiableAt (by simp)
   have hopen : IsOpen {y : variety | y.val.2.1 ≠ mk ℂ (Pi.single 2 1 : Fin 3 → ℂ) (by simp)} :=
     isOpen_compl_singleton.preimage
       (continuous_fst.comp (continuous_snd.comp continuous_subtypeVal))
@@ -361,8 +345,8 @@ theorem nondegenerate_bilinFormAt_varietyForm_zero_left_iff (hb : 0 < b) (hc : 0
 
 variable (b c) in
 /-- **At `a = 0` the form is degenerate.** For all weights `b` and `c`, the restriction of
-`0 σ₁ + b σ₂ + c σ₁` to `X` is degenerate at the points of the exceptional locus, such as the
-torus-fixed point `([e₀], [e₂], [e₀])`. -/
+`0 σ₁ + b σ₂ + c σ₁` to `X` is degenerate somewhere; for example, at the torus-fixed point
+`([e₀], [e₂], [e₀])` of the exceptional locus. -/
 theorem not_isNondegenerate_varietyForm_zero_left : ¬(varietyForm 0 b c).IsNondegenerate := by
   intro h
   obtain ⟨v, hv, hv0⟩ :=
