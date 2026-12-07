@@ -90,6 +90,12 @@ theorem aevalRoot_coe (p : A[X]) : H.aevalRoot hs (p : A⟦X⟧) = aeval s p := 
 theorem aevalRoot_X : H.aevalRoot hs PowerSeries.X = s := by
   simpa using H.aevalRoot_coe hs Polynomial.X
 
+/-- Equal roots give the same value of every power series. -/
+theorem aevalRoot_congr {s' : B} (hs' : aeval s' g = 0) (h : s = s') (φ : A⟦X⟧) :
+    H.aevalRoot hs φ = H.aevalRoot hs' φ := by
+  subst h
+  rfl
+
 /-- Evaluation at a root of `g` kills every multiple of `g`. -/
 theorem aevalRoot_eq_zero_of_mem {φ : A⟦X⟧} (hφ : φ ∈ Ideal.span {(g : A⟦X⟧)}) :
     H.aevalRoot hs φ = 0 := by

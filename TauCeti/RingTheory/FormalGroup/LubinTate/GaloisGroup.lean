@@ -140,17 +140,6 @@ private theorem algEquiv_apply_aevalRoot_act (σ : Gal(K⟮t⟯/K)) {s : K⟮t�
         ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries :=
   map_aevalRoot_act hπ hf (σ.toAlgHom.restrictScalars O) hs a
 
-omit ht ht' in
-/-- The value of `[a]_f` at a root depends only on the root, not on the proof that it is one. -/
-private theorem aevalRoot_act_congr {B : Type*} [CommRing B] [Algebra O B] {s s' : B}
-    (hs : aeval s (f.comp^[m] X) = 0) (hs' : aeval s' (f.comp^[m] X) = 0) (h : s = s') (a : O) :
-    (hf.isDistinguishedAt_iterate m).aevalRoot hs
-        ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries =
-      (hf.isDistinguishedAt_iterate m).aevalRoot hs'
-        ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries := by
-  subst h
-  rfl
-
 omit ht' in
 /-- Values of `[a]_f` at the generator of `K(t)` are computed in `L`. -/
 private theorem coe_aevalRoot_act_gen (a : O) :
@@ -159,7 +148,8 @@ private theorem coe_aevalRoot_act_gen (a : O) :
         (hf.isDistinguishedAt_iterate m).aevalRoot ht
           ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries :=
   (map_aevalRoot_act hπ hf (K⟮t⟯.val.restrictScalars O) (aeval_gen_iterate_eq_zero K ht)
-    a).trans (aevalRoot_act_congr hπ hf _ ht (AdjoinSimple.coe_gen K t) a)
+    a).trans ((hf.isDistinguishedAt_iterate m).aevalRoot_congr _ ht (AdjoinSimple.coe_gen K t)
+      ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries)
 
 omit [IsDomain O] [IsDiscreteValuationRing O] [IsAdicComplete (maximalIdeal O) O] hπ hf ht' in
 /-- The image of the generator under an automorphism is a root of the iterate. -/
@@ -194,7 +184,8 @@ private theorem apply_eq_aevalRoot_act (σ : Gal(K⟮t⟯/K)) {a : O}
     (aeval_gen_iterate_ne_zero K ht') hs
   have hσ := aeval_algEquiv_gen_iterate_eq_zero K ht σ
   rw [algEquiv_apply_aevalRoot_act K hπ hf σ hgen b,
-    aevalRoot_act_congr hπ hf hσ (aeval_aevalRoot_formalModule_act hπ hf hgen a) ha.symm,
+    (hf.isDistinguishedAt_iterate m).aevalRoot_congr hσ
+      (aeval_aevalRoot_formalModule_act hπ hf hgen a) ha.symm,
     ← aevalRoot_formalModule_act_mul hπ hf, mul_comm, aevalRoot_formalModule_act_mul hπ hf]
 
 /-- The class modulo `𝔪 ^ m` of the exponent of an automorphism, as a monoid homomorphism. -/
@@ -216,7 +207,8 @@ private def autAdjoinToQuotient : Gal(K⟮t⟯/K) →* O ⧸ maximalIdeal O ^ m 
     have hτ' := aeval_algEquiv_gen_iterate_eq_zero K ht τ
     rw [aevalRoot_act_exponent, AlgEquiv.mul_apply,
       apply_eq_aevalRoot_act K hπ hf ht ht' σ (aevalRoot_act_exponent K hπ hf ht ht' σ) hτ',
-      aevalRoot_act_congr hπ hf hτ' (aeval_aevalRoot_formalModule_act hπ hf hgen _) hτ.symm,
+      (hf.isDistinguishedAt_iterate m).aevalRoot_congr hτ'
+        (aeval_aevalRoot_formalModule_act hπ hf hgen _) hτ.symm,
       aevalRoot_formalModule_act_mul hπ hf]
 
 private theorem autAdjoinToQuotient_injective :

@@ -58,6 +58,9 @@ degree and splitting statement of Lubin and Tate's Theorem 2. For `K = ℚ_p` an
   `m`-th iterate to roots, and `[a b]_f(s) = [a]_f([b]_f(s))`.
 * `TauCeti.IsLubinTatePolynomial.sub_mem_of_aevalRoot_formalModule_act_eq`: for a primitive
   root `t`, `[a]_f(t)` determines `a` modulo `π ^ m`.
+* `TauCeti.IsLubinTatePolynomial.formalModuleOrbitMap`: evaluation of quotient classes at a
+  root; `formalModuleOrbitMap_bijective` identifies these classes with all roots at a
+  primitive root.
 * `TauCeti.IsLubinTatePolynomial.exists_aevalRoot_formalModule_act_eq`: every root of the
   iterate is `[a]_f(t)` for a primitive root `t` and some `a ∈ O`.
 * `TauCeti.IsLubinTatePolynomial.mem_adjoin_of_aeval_iterate_eq_zero`,
@@ -286,25 +289,31 @@ private theorem mem_roots_toFinset_of_aeval_eq_zero [IsDomain B] [DecidableEq B]
   rwa [Multiset.mem_toFinset, mem_roots ((hf.isMonicOfDegree_iterate m).monic.map _).ne_zero,
     IsRoot.def, eval_map_algebraMap]
 
-/-- The orbit map `x ↦ [x]_f(s)` on `O ⧸ (π ^ m)`, through a choice of representatives. -/
-private def orbitMap {s : B} (hs : aeval s (f.comp^[m] X) = 0)
-    (x : O ⧸ Ideal.span {π ^ m}) : B :=
-  (hf.isDistinguishedAt_iterate m).aevalRoot hs ((hf.isLubinTateSeries.formalModule hπ).act
-    (Function.surjInv Ideal.Quotient.mk_surjective x)).toPowerSeries
+/-- Evaluation of the formal-module action at a root `s`, descended to `O ⧸ (π ^ m)`.
+Its values are roots of the `m`-th iterate. -/
+def formalModuleOrbitMap {s : B} (hs : aeval s (f.comp^[m] X) = 0)
+    (x : O ⧸ Ideal.span {π ^ m}) : {s : B // aeval s (f.comp^[m] X) = 0} :=
+  ⟨(hf.isDistinguishedAt_iterate m).aevalRoot hs ((hf.isLubinTateSeries.formalModule hπ).act
+    (Function.surjInv Ideal.Quotient.mk_surjective x)).toPowerSeries,
+    aeval_aevalRoot_formalModule_act hπ hf hs _⟩
 
-/-- The orbit map takes values in the roots of the iterate. -/
-private theorem mem_roots_orbitMap [IsDomain B] [DecidableEq B] {s : B}
-    (hs : aeval s (f.comp^[m] X) = 0) (x : O ⧸ Ideal.span {π ^ m}) :
-    orbitMap hπ hf hs x ∈ ((f.comp^[m] X).map (algebraMap O B)).roots.toFinset :=
-  mem_roots_toFinset_of_aeval_eq_zero hf (aeval_aevalRoot_formalModule_act hπ hf hs _)
+/-- On the class of `a`, the orbit map is evaluation of `[a]_f`. -/
+@[simp]
+theorem formalModuleOrbitMap_mk {s : B} (hs : aeval s (f.comp^[m] X) = 0) (a : O) :
+    (formalModuleOrbitMap hπ hf hs (Ideal.Quotient.mk _ a) : B) =
+      (hf.isDistinguishedAt_iterate m).aevalRoot hs
+        ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries :=
+  aevalRoot_formalModule_act_eq_of_sub_mem hπ hf hs
+    (Ideal.Quotient.eq.mp (Function.surjInv_eq Ideal.Quotient.mk_surjective _))
 
 /-- At a primitive root, the orbit map is injective. -/
-private theorem orbitMap_injective [IsDomain B] {t : B} (ht : aeval t (f.comp^[m] X) = 0)
-    (ht' : aeval t (f.comp^[m - 1] X) ≠ 0) : Function.Injective (orbitMap hπ hf ht) :=
-  fun x y hxy ↦ by
-    rw [← Function.surjInv_eq Ideal.Quotient.mk_surjective x,
-      ← Function.surjInv_eq Ideal.Quotient.mk_surjective y]
-    exact Ideal.Quotient.eq.mpr (sub_mem_of_aevalRoot_formalModule_act_eq hπ hf ht ht' hxy)
+theorem formalModuleOrbitMap_injective [IsDomain B] {t : B}
+    (ht : aeval t (f.comp^[m] X) = 0) (ht' : aeval t (f.comp^[m - 1] X) ≠ 0) :
+    Function.Injective (formalModuleOrbitMap hπ hf ht) := fun x y hxy ↦ by
+  rw [← Function.surjInv_eq Ideal.Quotient.mk_surjective x,
+    ← Function.surjInv_eq Ideal.Quotient.mk_surjective y]
+  exact Ideal.Quotient.eq.mpr
+    (sub_mem_of_aevalRoot_formalModule_act_eq hπ hf ht ht' (congrArg Subtype.val hxy))
 
 /-- **The number of roots of the iterate.** If the `m`-th iterate of `f` has a root `t` in a
 domain `B` which is not a root of the `(m - 1)`-st, then it has exactly `q ^ m` distinct roots
@@ -316,8 +325,26 @@ theorem card_roots_toFinset_map_iterate [IsDomain B] [DecidableEq B] {t : B}
   have := finite_quotient_span_pow hπ hf m
   rw [← TauCeti.IsDiscreteValuationRing.cardQuot_span_pow hπ,
     Submodule.cardQuot_apply, ← Nat.card_eq_finsetCard]
-  exact Nat.card_le_card_of_injective (fun x ↦ ⟨_, mem_roots_orbitMap hπ hf ht x⟩)
-    fun x y hxy ↦ orbitMap_injective hπ hf ht ht' (congrArg Subtype.val hxy)
+  exact Nat.card_le_card_of_injective
+    (fun x ↦ ⟨_, mem_roots_toFinset_of_aeval_eq_zero hf
+      (formalModuleOrbitMap hπ hf ht x).property⟩)
+    fun x y hxy ↦ formalModuleOrbitMap_injective hπ hf ht ht' (Subtype.ext (Subtype.mk.inj hxy))
+
+/-- At a primitive root, evaluation of quotient classes is a bijection onto all roots of the
+`m`-th iterate. -/
+theorem formalModuleOrbitMap_bijective [IsDomain B] {t : B}
+    (ht : aeval t (f.comp^[m] X) = 0) (ht' : aeval t (f.comp^[m - 1] X) ≠ 0) :
+    Function.Bijective (formalModuleOrbitMap hπ hf ht) := by
+  classical
+  let R := ((f.comp^[m] X).map (algebraMap O B)).roots.toFinset
+  let e : {s : B // aeval s (f.comp^[m] X) = 0} ≃ R :=
+    Equiv.subtypeEquivRight fun s ↦ by
+      rw [Multiset.mem_toFinset, mem_roots ((hf.isMonicOfDegree_iterate m).monic.map _).ne_zero,
+        IsRoot.def, eval_map_algebraMap]
+  have := Finite.of_equiv R e.symm
+  apply (formalModuleOrbitMap_injective hπ hf ht ht').bijective_of_nat_card_le
+  rw [Nat.card_congr e, Nat.card_eq_finsetCard, card_roots_toFinset_map_iterate hπ hf ht ht',
+    ← Submodule.cardQuot_apply, TauCeti.IsDiscreteValuationRing.cardQuot_span_pow hπ]
 
 /-- **Every root of the iterate is in the orbit of a primitive root.** Let `O` be a complete
 discrete valuation ring with uniformizer `π` and residue field of cardinality `q`, and `f` a
@@ -329,21 +356,9 @@ theorem exists_aevalRoot_formalModule_act_eq [IsDomain B] {t : B}
     (hs : aeval s (f.comp^[m] X) = 0) :
     ∃ a : O, (hf.isDistinguishedAt_iterate m).aevalRoot ht
       ((hf.isLubinTateSeries.formalModule hπ).act a).toPowerSeries = s := by
-  classical
-  have := finite_quotient_span_pow hπ hf m
-  let := Fintype.ofFinite (O ⧸ Ideal.span {π ^ m})
-  set R := ((f.comp^[m] X).map (algebraMap O B)).roots.toFinset
-  have himage : Finset.univ.image (orbitMap hπ hf ht) = R := by
-    refine Finset.eq_of_subset_of_card_le (fun r hr ↦ ?_) ?_
-    · obtain ⟨x, -, rfl⟩ := Finset.mem_image.mp hr
-      exact mem_roots_orbitMap hπ hf ht x
-    · rw [Finset.card_image_of_injective _ (orbitMap_injective hπ hf ht ht'), Finset.card_univ,
-        ← Nat.card_eq_fintype_card, ← Submodule.cardQuot_apply,
-        TauCeti.IsDiscreteValuationRing.cardQuot_span_pow hπ]
-      exact card_roots_toFinset_le hf
-  have hs' : s ∈ R := mem_roots_toFinset_of_aeval_eq_zero hf hs
-  obtain ⟨x, -, hx⟩ := Finset.mem_image.mp (himage ▸ hs')
-  exact ⟨_, hx⟩
+  obtain ⟨x, hx⟩ := (formalModuleOrbitMap_bijective hπ hf ht ht').surjective ⟨s, hs⟩
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+  exact ⟨a, (formalModuleOrbitMap_mk hπ hf ht a).symm.trans (congrArg Subtype.val hx)⟩
 
 /-- If the `m`-th iterate of `f` has a root in a domain `B` which is not a root of the
 `(m - 1)`-st, then it splits over `B`. -/
