@@ -30,11 +30,16 @@ p. 198). It holds when the gradients of `f · z` are dominated near `θ` by a `�
 function, so that `L` can be differentiated under the integral sign, and `f θ` is almost
 everywhere positive.
 
-The gradient of the EM criterion `Q(· | θ')` at `θ` is likewise `E_{k_θ'}[S(θ, ·)]`, when the
-complete-data scores are dominated under `k_θ'`. At `θ' = θ` the two gradients coincide, which
-is Fisher's identity in the form `∇ log L(θ) = ∇₁Q(θ | θ)`. It discharges the hypothesis of the
-stationarity of EM (`MeasureTheory.Measure.IsEMStep.hasGradientAt_obsLogLikelihood_zero`): an
-interior fixed point of EM is a stationary point of the observed-data log-likelihood.
+The gradient of the totalized EM criterion `Q(· | θ')` at `θ` is likewise the integral of
+`S(θ, ·)` under the totalized measure `k_θ' = missingLaw ρ f θ'`, when the complete-data scores
+are dominated under `k_θ'`. This integral is the conditional expectation `E_{k_θ'}[S(θ, ·)]` under
+the side conditions documented on `missingLaw` and `emQ`: `f θ'` is a density slice (almost
+everywhere nonnegative and integrable with `0 < L(θ')`) and `0 < f θ` almost everywhere under
+`k_θ'`. At `θ' = θ`, under the positivity hypothesis of Fisher's identity, the two gradients
+coincide, which is Fisher's identity in the form `∇ log L(θ) = ∇₁Q(θ | θ)`. It discharges the
+hypothesis of the stationarity of EM
+(`MeasureTheory.Measure.IsEMStep.hasGradientAt_obsLogLikelihood_zero`): an interior fixed point
+of EM is a stationary point of the observed-data log-likelihood.
 
 ## Main definitions
 
@@ -46,7 +51,7 @@ interior fixed point of EM is a stationary point of the observed-data log-likeli
 * `MeasureTheory.Measure.hasGradientAt_obsLikelihood`: `∇L(θ) = ∫ ∇_θ f θ dρ` under domination.
 * `MeasureTheory.Measure.hasGradientAt_obsLogLikelihood`: **Fisher's identity**,
   `∇ log L(θ) = E_{k_θ}[S(θ, ·)]`.
-* `MeasureTheory.Measure.hasGradientAt_emQ`: `∇₁Q(θ | θ') = E_{k_θ'}[S(θ, ·)]` under domination.
+* `MeasureTheory.Measure.hasGradientAt_emQ`: `∇₁Q(θ | θ') = ∫ S(θ, ·) dk_θ'` under domination.
 * `MeasureTheory.Measure.IsEMStep.hasGradientAt_obsLogLikelihood_zero_of_dominated`: the
   stationarity of EM at an interior fixed point, with Fisher's identity proved rather than
   assumed.
@@ -117,7 +122,7 @@ theorem hasGradientAt_obsLikelihood (hs : s ∈ 𝓝 θ)
     (hf'_meas : AEStronglyMeasurable (f' θ) ρ) (hG : ∀ᵐ z ∂ρ, ∀ θ' ∈ s, ‖f' θ' z‖ ≤ G z)
     (hG_int : Integrable G ρ) (hf' : ∀ᵐ z ∂ρ, ∀ θ' ∈ s, HasGradientAt (f · z) (f' θ' z) θ') :
     HasGradientAt (ρ.obsLikelihood f) (∫ z, f' θ z ∂ρ) θ := by
-  rw [show ρ.obsLikelihood f = fun θ' ↦ ∫ z, f θ' z ∂ρ from funext obsLikelihood_def]
+  rw [funext obsLikelihood_def]
   exact hasGradientAt_integral_of_dominated_of_gradient_le hs hf_meas hf_int hf'_meas hG hG_int
     hf'
 
@@ -134,26 +139,27 @@ theorem hasGradientAt_obsLogLikelihood (hs : s ∈ 𝓝 θ)
     (hf' : ∀ᵐ z ∂ρ, ∀ θ' ∈ s, HasGradientAt (f · z) (f' θ' z) θ') :
     HasGradientAt (ρ.obsLogLikelihood f) (∫ z, completeScore f θ z ∂ρ.missingLaw f θ) θ := by
   rcases eq_zero_or_neZero ρ with rfl | _
-  · rw [show (0 : Measure Z).obsLogLikelihood f = fun _ ↦ 0 from
-      funext (obsLogLikelihood_zero_measure f)]
+  · rw [funext (obsLogLikelihood_zero_measure f)]
     simpa using hasGradientAt_const θ (0 : ℝ)
-  have hL := (Real.hasDerivAt_log (obsLikelihood_pos hf_int hpos).ne').comp_hasGradientAt
-    (hasGradientAt_obsLikelihood hs hf_meas hf_int hf'_meas hG hG_int hf')
-  rw [show Real.log ∘ ρ.obsLikelihood f = ρ.obsLogLikelihood f from
-    funext fun _ ↦ (obsLogLikelihood_def _).symm] at hL
-  convert hL using 1
+  rw [funext obsLogLikelihood_def, ← Function.comp_def]
+  convert (Real.hasDerivAt_log (obsLikelihood_pos hf_int hpos).ne').comp_hasGradientAt
+    (hasGradientAt_obsLikelihood hs hf_meas hf_int hf'_meas hG hG_int hf') using 1
   rw [integral_missingLaw (hpos.mono fun _ hz ↦ hz.le)]
   congr 1
   refine integral_congr_ae ?_
   filter_upwards [hpos, hf'] with z hz hz'
   exact smul_completeScore (hz' θ (mem_of_mem_nhds hs)) hz.ne'
 
-/-- The gradient of the EM criterion in its first argument is the conditional expectation of the
-complete-data score: `∇₁Q(θ | θ') = E_{k_θ'}[S(θ, ·)]` with `k_θ' = missingLaw ρ f θ'`, when the
-complete-data log-likelihoods `log f θ''` for `θ''` near `θ` are almost everywhere strongly
-measurable under `k_θ'`, `log f θ` is `k_θ'`-integrable, and for `k_θ'`-almost every `z` the
-log-likelihood `log f · z` is differentiable at the points `θ''` of a neighbourhood `s` of `θ`,
-with scores `S(θ'', z)` dominated by a `k_θ'`-integrable `H z`. -/
+/-- The gradient of the totalized EM criterion in its first argument is the integral of the
+complete-data score under the totalized measure `k_θ' = missingLaw ρ f θ'`:
+`∇₁Q(θ | θ') = ∫ S(θ, z) dk_θ'(z)`, when the complete-data log-likelihoods `log f θ''` for `θ''`
+near `θ` are almost everywhere strongly measurable under `k_θ'`, `log f θ` is `k_θ'`-integrable,
+and for `k_θ'`-almost every `z` the log-likelihood `log f · z` is differentiable at the points
+`θ''` of a neighbourhood `s` of `θ`, with scores `S(θ'', z)` dominated by a `k_θ'`-integrable
+`H z`. The integral is the conditional expectation `E_{k_θ'}[S(θ, ·)]` of the complete-data score
+given the observed data under the side conditions documented on `missingLaw` and `emQ`: `f θ'`
+is a density slice (almost everywhere nonnegative and integrable with `0 < L(θ')`) and
+`0 < f θ` almost everywhere under `k_θ'`. -/
 theorem hasGradientAt_emQ {H : Z → ℝ} (hs : s ∈ 𝓝 θ)
     (hf_meas : ∀ᶠ θ'' in 𝓝 θ,
       AEStronglyMeasurable (fun z ↦ Real.log (f θ'' z)) (ρ.missingLaw f θ'))
@@ -171,24 +177,32 @@ theorem hasGradientAt_emQ {H : Z → ℝ} (hs : s ∈ 𝓝 θ)
 /-- **Stationarity of EM** (Little–Rubin, Theorem 8.2, p. 195, by the same argument), with
 Fisher's identity proved: at an interior fixed point `θ` of EM, the observed-data log-likelihood
 has gradient `0`. The conditions are those of Fisher's identity `hasGradientAt_obsLogLikelihood`
-at `θ`, and those of `hasGradientAt_emQ` under the conditional law `k_θ`, which make
-`∇ log L(θ)` and `∇₁Q(θ | θ)` both equal to `E_{k_θ}[S(θ, ·)]`. -/
+at `θ`, and the integrability, domination and differentiability conditions of
+`hasGradientAt_emQ` under the conditional law `k_θ` (its measurability conditions follow from
+those of Fisher's identity, since `k_θ ≪ ρ`), which make `∇ log L(θ)` and `∇₁Q(θ | θ)` both equal
+to `E_{k_θ}[S(θ, ·)]`. -/
 theorem IsEMStep.hasGradientAt_obsLogLikelihood_zero_of_dominated {Θ : Set E} {H : Z → ℝ}
     (h : ρ.IsEMStep Θ f θ θ) (hΘ : Θ ∈ 𝓝 θ) (hs : s ∈ 𝓝 θ)
     (hf_meas : ∀ᶠ θ' in 𝓝 θ, AEStronglyMeasurable (f θ') ρ) (hf_int : Integrable (f θ) ρ)
     (hpos : ∀ᵐ z ∂ρ, 0 < f θ z) (hf'_meas : AEStronglyMeasurable (f' θ) ρ)
     (hG : ∀ᵐ z ∂ρ, ∀ θ' ∈ s, ‖f' θ' z‖ ≤ G z) (hG_int : Integrable G ρ)
     (hf' : ∀ᵐ z ∂ρ, ∀ θ' ∈ s, HasGradientAt (f · z) (f' θ' z) θ')
-    (hlog_meas : ∀ᶠ θ' in 𝓝 θ,
-      AEStronglyMeasurable (fun z ↦ Real.log (f θ' z)) (ρ.missingLaw f θ))
     (hlog_int : Integrable (fun z ↦ Real.log (f θ z)) (ρ.missingLaw f θ))
-    (hS_meas : AEStronglyMeasurable (completeScore f θ) (ρ.missingLaw f θ))
     (hH : ∀ᵐ z ∂ρ.missingLaw f θ, ∀ θ' ∈ s, ‖completeScore f θ' z‖ ≤ H z)
     (hH_int : Integrable H (ρ.missingLaw f θ))
     (hdiff : ∀ᵐ z ∂ρ.missingLaw f θ, ∀ θ' ∈ s,
       DifferentiableAt ℝ (fun θ ↦ Real.log (f θ z)) θ') :
-    HasGradientAt (ρ.obsLogLikelihood f) 0 θ :=
-  h.hasGradientAt_obsLogLikelihood_zero hΘ
+    HasGradientAt (ρ.obsLogLikelihood f) 0 θ := by
+  have hac := missingLaw_absolutelyContinuous (ρ := ρ) (f := f) θ
+  have hlog_meas : ∀ᶠ θ' in 𝓝 θ,
+      AEStronglyMeasurable (fun z ↦ Real.log (f θ' z)) (ρ.missingLaw f θ) :=
+    hf_meas.mono fun _ h ↦ h.aemeasurable.log.aestronglyMeasurable.mono_ac hac
+  have hS_meas : AEStronglyMeasurable (completeScore f θ) (ρ.missingLaw f θ) := by
+    refine (AEStronglyMeasurable.congr (f := fun z ↦ (f θ z)⁻¹ • f' θ z)
+      (hf_int.aemeasurable.inv.aestronglyMeasurable.smul hf'_meas) ?_).mono_ac hac
+    filter_upwards [hpos, hf'] with z hz hz'
+    exact (completeScore_eq_inv_smul (hz' θ (mem_of_mem_nhds hs)) hz.ne').symm
+  exact h.hasGradientAt_obsLogLikelihood_zero hΘ
     (hasGradientAt_emQ hs hlog_meas hlog_int hS_meas hH hH_int hdiff)
     (hasGradientAt_obsLogLikelihood hs hf_meas hf_int hpos hf'_meas hG hG_int hf')
 
