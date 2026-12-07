@@ -427,15 +427,12 @@ private theorem exists_norm_iteratedFDeriv_two_laplacian_log_norm_sq_le_mul_exp 
   set Bs := max 1 (4 * (B' * B'))
   obtain ⟨Kg, δ₀, -, hKg⟩ :=
     exists_forall_norm_iteratedFDeriv_norm_sub_one_le_mul_exp m₁ m₂ (4 * (B' * B')) hc₀ hc
-  obtain ⟨K₀, hK₀⟩ :=
+  have hov (i j : ℕ) :=
     exists_norm_iteratedFDeriv_one_sub_sq_norm_sectionValue_mul_norm_iteratedFDeriv_le_mul_exp
-      m₁ m₂ 0 2 Bs hc₀.le hc
-  obtain ⟨K₁, hK₁⟩ :=
-    exists_norm_iteratedFDeriv_one_sub_sq_norm_sectionValue_mul_norm_iteratedFDeriv_le_mul_exp
-      m₁ m₂ 1 1 Bs hc₀.le hc
-  obtain ⟨K₂, hK₂⟩ :=
-    exists_norm_iteratedFDeriv_one_sub_sq_norm_sectionValue_mul_norm_iteratedFDeriv_le_mul_exp
-      m₁ m₂ 2 0 Bs hc₀.le hc
+      m₁ m₂ i j Bs hc₀.le hc
+  obtain ⟨K₀, hK₀⟩ := hov 0 2
+  obtain ⟨K₁, hK₁⟩ := hov 1 1
+  obtain ⟨K₂, hK₂⟩ := hov 2 0
   refine ⟨4⁻¹ * (4 * (Kg * (4 * (Bs * Bs))) + (max K₀ 0 + 2 * max K₁ 0 + max K₂ 0)), δ₀,
     fun x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁ hframe₂ hD₁ hD₂ hB₁ hB₂ hB₁'
       hB₂' hh hh₀ hα δ hδ₀δ hδ z ↦ ?_⟩
