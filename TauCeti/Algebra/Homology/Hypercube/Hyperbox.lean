@@ -152,6 +152,23 @@ theorem cubeVertex_le_cubeVertex_iff {v : ι → ℕ} {S T : Finset ι} :
 theorem cubeVertex_injective (v : ι → ℕ) : Function.Injective (cubeVertex v) := fun _ _ h ↦
   (cubeVertex_le_cubeVertex_iff.1 h.le).antisymm (cubeVertex_le_cubeVertex_iff.1 h.ge)
 
+/-- The vertices of a unit cube spanned by the directions other than `a` keep the coordinate of
+their base in the direction `a`. -/
+@[simp]
+theorem cubeVertex_map_subtype_self {a : ι} (v : ι → ℕ) (S : Finset {b // b ≠ a}) :
+    cubeVertex v (S.map (Function.Embedding.subtype _)) a = v a := by
+  simp [S.notMem_map_subtype_of_not_property (not_not_intro rfl)]
+
+/-- Raising a vertex of a unit cube in the direction `a` moves it to the cube one layer up. -/
+theorem cubeVertex_insert_map_subtype {a : ι} (v : ι → ℕ) (S : Finset {b // b ≠ a}) :
+    cubeVertex v (insert a (S.map (Function.Embedding.subtype _))) =
+      cubeVertex (Function.update v a (v a + 1)) (S.map (Function.Embedding.subtype _)) := by
+  funext j
+  by_cases hj : j = a
+  · subst hj
+    simp
+  · simp [hj]
+
 variable [Fintype ι]
 
 omit [Fintype ι] in
