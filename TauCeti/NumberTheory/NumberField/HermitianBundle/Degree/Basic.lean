@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.FractionalIdeal.Norm
 
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
-import TauCeti.NumberTheory.NumberField.FractionalIdeal
+import TauCeti.NumberTheory.NumberField.FractionalIdeal.Basic
 import TauCeti.RingTheory.FractionalIdeal.Norm
 
 /-!
