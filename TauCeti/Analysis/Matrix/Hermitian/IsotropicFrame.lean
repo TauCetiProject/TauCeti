@@ -40,10 +40,12 @@ namespace Matrix
 variable {𝕜 m n p : Type*} [RCLike 𝕜] [Fintype m]
 
 /-- The Euclidean inner product of column `i` of `A` with column `j` of `B` is the entry
-`(Aᴴ * B) i j`. -/
+`(Aᴴ * B) i j`. This is Mathlib's `Matrix.inner_matrix_col_col`, which is stated for the
+transpose rows `Aᵀ i`, written for the columns `A.col i`; the two agree by definition of
+`Matrix.col`. -/
 theorem inner_toLp_col_col {n' : Type*} (A : Matrix m n' 𝕜) (B : Matrix m n 𝕜) (i : n')
-    (j : n) : ⟪toLp 2 (A.col i), toLp 2 (B.col j)⟫_𝕜 = (Aᴴ * B) i j := by
-  simp [PiLp.inner_apply, dotProduct, mul_apply', mul_comm]
+    (j : n) : ⟪toLp 2 (A.col i), toLp 2 (B.col j)⟫_𝕜 = (Aᴴ * B) i j :=
+  inner_matrix_col_col A B i j
 
 /-- A diagonal entry of the Gram matrix `Aᴴ * A` is the squared Euclidean length of the
 corresponding column. -/
