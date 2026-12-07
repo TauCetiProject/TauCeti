@@ -108,8 +108,8 @@ theorem jacobiCoeff_natCast (a b i k : ℕ) :
     have hk : (k ! : ℚ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
     push_cast
     field_simp
-  rw [Algebra.smul_def, ← map_natCast (algebraMap ℚ R), ← map_natCast (algebraMap ℚ R),
-    ← map_natCast (algebraMap ℚ R), ← map_mul, ← map_mul, hq]
+  rw [Algebra.smul_def]
+  simpa only [map_mul, map_natCast] using congrArg (algebraMap ℚ R) hq
 
 /-- Exchanging the two parameters of `Polynomial.jacobiCoeff` exchanges its two indices. This is
 the coefficient form of the reflection `Polynomial.jacobi_comp_neg_X`, which exchanges `X - 1` and

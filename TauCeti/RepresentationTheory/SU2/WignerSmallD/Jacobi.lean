@@ -112,10 +112,10 @@ private theorem wignerSmallD_eq_jacobiForm {d i k : ℕ} (hi : i ≤ d) (hk : k 
       simp only [Nat.sub_eq_zero_of_le h, pow_zero, one_mul]
     · have ha : Int.natAbs ((i : ℤ) - k) = k - i := by omega
       have hr : min (min i k) (min (d - i) (d - k)) = d - k := by omega
-      have hsign : (i + k) % 2 = (k - i) % 2 := by omega
-      rw [wignerSmallD_swap, wignerSmallD_eq_jacobiForm_of_le hk h (by omega),
-        ha, hr, add_comm k i,
-        neg_one_pow_eq_pow_mod_two, neg_one_pow_eq_pow_mod_two (k - i), hsign]
+      rw [wignerSmallD_swap, wignerSmallD_eq_jacobiForm_of_le hk h (by omega), ha, hr,
+        add_comm k i]
+      congr 1
+      exact neg_one_pow_congr (by simp only [Nat.even_iff]; omega)
   rcases le_total d (i + k) with hd | hd
   · exact hcase i k hi hk hd
   -- Reflection preserves the absolute parameters and degree, and changes only the sign.
@@ -125,12 +125,10 @@ private theorem wignerSmallD_eq_jacobiForm {d i k : ℕ} (hi : i ≤ d) (hk : k 
       Int.natAbs ((d : ℤ) - i - k) := by omega
   have hr : min (min (d - i) (d - k)) (min (d - (d - i)) (d - (d - k))) =
       min (min i k) (min (d - i) (d - k)) := by omega
-  have hsign : (i + k + (d - k - (d - i))) % 2 = (k - i) % 2 := by omega
   rw [wignerSmallD_reflect d i k hi hk, hcase (d - i) (d - k) (Nat.sub_le d i)
-      (Nat.sub_le d k) (by omega), ← mul_assoc, ← pow_add,
-    ha, hb, hr,
-    neg_one_pow_eq_pow_mod_two, neg_one_pow_eq_pow_mod_two (k - i),
-    hsign]
+      (Nat.sub_le d k) (by omega), ha, hb, hr, ← mul_assoc, ← pow_add]
+  congr 1
+  exact neg_one_pow_congr (by simp only [Nat.even_iff]; omega)
 
 /-- **The Jacobi form** of Wigner's small `d`-function (Edmonds (4.1.23), extended to all
 admissible indices `i, k ≤ d`). With `a = |i - k| = |m' - m|`,
