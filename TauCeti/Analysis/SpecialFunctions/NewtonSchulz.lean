@@ -50,7 +50,7 @@ recursion, the boundary behaviour and the quintic statements are elementary. The
 Muon's quintic are those of Jordan et al., who aim empirically for the band `[0.7, 1.3]`; the
 band `J`, its entry time and the five-step threshold `1/270` are proved here. A prior
 formalization for invertible square matrices, in lean4-mlir, covers the cubic and quintic
-convergence, the failure of Muon's quintic to converge and a five-step bound at `1/2`.
+convergence, the failure of Muon's quintic to converge to `1` and a five-step bound at `1/2`.
 
 ## Main definitions
 
@@ -80,7 +80,7 @@ convergence, the failure of Muon's quintic to converge and a five-step bound at 
 * K. Jordan et al., *Muon: an optimizer for hidden layers in neural networks*, 2024,
   <https://kellerjordan.github.io/posts/muon/>, section *Tuning the coefficients*.
 * A prior formalization of the cubic and quintic convergence, the failure of Muon's quintic to
-  converge and a five-step bound is in lean4-mlir (https://github.com/brettkoonce/lean4-mlir,
+  converge to `1` and a five-step bound is in lean4-mlir (https://github.com/brettkoonce/lean4-mlir,
   `LeanMlir/Proofs/Foundation/Muon/NewtonSchulz.lean`, BSD-3 licensed).
 -/
 
