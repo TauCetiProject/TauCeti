@@ -9,6 +9,7 @@ public import TauCeti.Probability.Malliavin.Isonormal
 import Mathlib.MeasureTheory.Constructions.Projective
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Unique
 import TauCeti.Probability.Malliavin.Cylinder
+import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.LaplaceDeterminacy.InnerProduct
 
 /-!
@@ -61,12 +62,9 @@ namespace IsIsonormal
 /-- `exp (W h)` has moments of every finite order. -/
 theorem memLp_exp (hW : IsIsonormal W P) (h : H) {p : ℝ≥0∞} (hp : p ≠ ∞) :
     MemLp (fun ω ↦ exp (W h ω)) p P := by
-  have hm : AEStronglyMeasurable (fun ω ↦ exp (W h ω)) P :=
-    (hW.measurable h).exp.aestronglyMeasurable
   rcases eq_or_ne p 0 with rfl | hp0
-  · exact memLp_zero_iff_aestronglyMeasurable.2 hm
-  refine (integrable_norm_rpow_iff hm hp0 hp).1 ?_
-  simp_rw [Real.norm_eq_abs, abs_of_pos (exp_pos _), ← exp_mul, mul_comm _ p.toReal]
+  · exact memLp_zero_iff_aestronglyMeasurable.2 (hW.measurable h).exp.aestronglyMeasurable
+  rw [← ENNReal.ofReal_toReal hp, memLp_exp_iff_integrable_exp_mul (ENNReal.toReal_pos hp0 hp)]
   exact (hW.hasLaw h).integrable_comp (integrable_exp_mul_gaussianReal p.toReal)
 
 /-- Two finite measures absolutely continuous with respect to `P` that give `exp (W h)` the same
@@ -162,7 +160,7 @@ theorem ae_eq_zero_of_forall_integral_mul_exp_eq_zero (hW : IsIsonormal W P) {X 
   -- `X` is integrable: `exp (W 0) = 1` almost surely.
   have hXint : Integrable X P := by
     refine (hint 0).congr ?_
-    filter_upwards [show W 0 =ᵐ[P] fun _ ↦ 0 by simpa using hW.ae_eq_add 0 0 0 0] with ω hω
+    filter_upwards [hW.ae_eq_zero] with ω hω
     simp [hω]
   have hmap := hW.map_path_withDensity_eq hXint hint hzero
   -- `X` integrates to zero over every set `(ω ↦ (h ↦ W h ω))⁻¹' B` of `isonormalSigma W`.

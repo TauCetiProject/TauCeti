@@ -107,8 +107,8 @@ theorem mem_gaussianL2_iff {W : T → Ω → ℝ} {f : Lp ℝ 2 P} :
 along the path map `ω ↦ (t ↦ W t ω)`. -/
 theorem isonormalSigma_eq_comap (W : T → Ω → ℝ) :
     isonormalSigma W = MeasurableSpace.comap (fun ω t ↦ W t ω) MeasurableSpace.pi := by
-  simp only [isonormalSigma_def, Probability.blockSigma_def, Set.mem_univ, iSup_pos,
-    MeasurableSpace.pi, MeasurableSpace.comap_iSup, MeasurableSpace.comap_comp, Function.comp_def]
+  simp only [isonormalSigma_def, Probability.blockSigma_def, Set.mem_univ, iSup_pos]
+  exact (MeasurableSpace.comap_process_pi W).symm
 
 end Sigma
 
@@ -191,12 +191,17 @@ theorem ae_eq_add (hW : IsIsonormal W P) (a b : ℝ) (h g : H) :
   rw [← h₁, h₇, h₄, Pi.add_apply, h₅, h₆]
   simp [h₂, h₃]
 
+/-- `W 0 = 0` almost surely. -/
+theorem ae_eq_zero (hW : IsIsonormal W P) : W 0 =ᵐ[P] 0 := by
+  filter_upwards [hW.ae_eq_add 0 0 0 0] with ω hω
+  simpa using hω
+
 /-- **Linearity on finite sums.** `W (∑ᵢ cᵢ • kᵢ) = ∑ᵢ cᵢ W kᵢ` almost surely. -/
 theorem ae_eq_sum (hW : IsIsonormal W P) {ι : Type*} (s : Finset ι) (c : ι → ℝ) (k : ι → H) :
     W (∑ i ∈ s, c i • k i) =ᵐ[P] fun ω ↦ ∑ i ∈ s, c i * W (k i) ω := by
   classical
   induction s using Finset.induction_on with
-  | empty => simpa using hW.ae_eq_add 0 0 0 0
+  | empty => simpa [Pi.zero_def] using hW.ae_eq_zero
   | insert a s ha ih =>
     filter_upwards [hW.ae_eq_add (c a) 1 (k a) (∑ i ∈ s, c i • k i), ih] with ω h₁ h₂
     rw [Finset.sum_insert ha, Finset.sum_insert ha, ← one_smul ℝ (∑ i ∈ s, c i • k i), h₁, h₂,
