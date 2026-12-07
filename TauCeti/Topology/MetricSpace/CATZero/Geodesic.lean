@@ -12,15 +12,16 @@ public import TauCeti.Topology.MetricSpace.CATZero
 # Geodesic segments in CAT(0) spaces
 
 This file derives Busemann convexity from the CAT(0) comparison inequality
-`TauCeti.IsGeodesicSegment.dist_sq_le`: for two geodesic segments, the distance between their
-points at time `t` is at most the convex combination `(1 - t) d(x, x') + t d(y, y')` of the
-distances between their endpoints. Consequently two geodesic segments with the same endpoints are
-at distance `0` at each time, so geodesic segments in a CAT(0) metric space are unique, and moving
-every point along a geodesic segment to a base point contracts the space.
+`TauCeti.IsGeodesicSegment.dist_sq_le`: for two geodesic segments and `t ∈ [0, 1]`, the distance
+between their points at time `t` is at most the convex combination `(1 - t) d(x, x') + t d(y, y')`
+of the distances between their endpoints. Consequently two geodesic segments with the same
+endpoints are at distance `0` at each time `t ∈ [0, 1]`, so in a CAT(0) metric space they agree
+on `[0, 1]`. Moving every point of a nonempty CAT(0) space along a geodesic segment to a base
+point contracts the space.
 
 ## Main statements
 
-* `TauCeti.IsGeodesicSegment.dist_le_of_isCATZeroSpace`: Busemann convexity.
+* `TauCeti.IsGeodesicSegment.dist_le_of_isCATZeroSpace`: Busemann convexity, for `t ∈ [0, 1]`.
 * `TauCeti.IsGeodesicSegment.dist_eq_zero_of_isCATZeroSpace`: two geodesic segments with the same
   endpoints are at distance `0` at each time `t ∈ [0, 1]`.
 * `TauCeti.IsGeodesicSegment.eqOn_of_isCATZeroSpace`: two geodesic segments with the same
@@ -44,11 +45,13 @@ open Set
 
 variable {X : Type*} [PseudoMetricSpace X] [IsCATZeroSpace X]
 
-/-- Busemann convexity for two geodesic segments with a common start: the comparison inequality
-at `γ t` along `σ` and at `y'` along `γ` combine to `d(γ t, σ t)² ≤ t² d(y, y')²`. -/
+/-- Busemann convexity for two geodesic segments `γ` from `x` to `y` and `σ` from `x` to `y'`
+with a common start: `dist (γ t) (σ t) ≤ t * dist y y'` for `t ∈ [0, 1]`. -/
 private theorem IsGeodesicSegment.dist_le_mul_of_isCATZeroSpace {γ σ : ℝ → X} {x y y' : X}
     (hγ : IsGeodesicSegment γ x y) (hσ : IsGeodesicSegment σ x y') {t : ℝ}
     (ht : t ∈ Icc (0 : ℝ) 1) : dist (γ t) (σ t) ≤ t * dist y y' := by
+  -- The comparison inequality at `γ t` along `σ` and at `y'` along `γ` combine to
+  -- `d(γ t, σ t)² ≤ t² d(y, y')²`.
   have h1 := hσ.dist_sq_le (γ t) ht
   have h2 := hγ.dist_sq_le y' ht
   rw [dist_comm (γ t) x, hγ.dist_source_apply ht, dist_comm (γ t) y'] at h1
