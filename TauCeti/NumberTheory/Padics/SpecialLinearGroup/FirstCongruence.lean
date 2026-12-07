@@ -53,6 +53,9 @@ compact topological groups, `G₁` and `G₁^ι` are the groups whose completed 
 * `TauCeti.exists_setOf_pow_dvd_sub_one_subset`: every neighbourhood of `1` in `SL_n(ℤ_p)`, for
   instance an open subgroup, contains all matrices congruent to the identity modulo some power of
   `p`.
+* `TauCeti.ker_specialLinearGroupMap_toZModPow`,
+  `TauCeti.mem_congruenceSubgroup_iff_map_eq_one`: `G_k` is the kernel of reduction modulo
+  `p ^ k`.
 * `TauCeti.mem_congruenceSubgroup_iff`, `TauCeti.congruenceSubgroup_zero`,
   `TauCeti.congruenceSubgroup_one`, `TauCeti.congruenceSubgroup_antitone`,
   `TauCeti.isOpen_congruenceSubgroup`, `TauCeti.isClosed_congruenceSubgroup`,
@@ -179,10 +182,21 @@ congruence subgroup is `G₁` (`congruenceSubgroup_one`), and the `G_k` decrease
 noncomputable def congruenceSubgroup (k : ℕ) : Subgroup (SpecialLinearGroup n ℤ_[p]) :=
   (SpecialLinearGroup.map (toZModPow (p := p) k)).ker
 
+/-- The congruence subgroup of level `p ^ k` is the kernel of reduction modulo `p ^ k`. -/
+theorem ker_specialLinearGroupMap_toZModPow (k : ℕ) :
+    (SpecialLinearGroup.map (n := n) (toZModPow (p := p) k)).ker = congruenceSubgroup n p k :=
+  (rfl)
+
 instance (k : ℕ) : (congruenceSubgroup n p k).Normal :=
-  MonoidHom.normal_ker _
+  ker_specialLinearGroupMap_toZModPow n p k ▸ MonoidHom.normal_ker _
 
 variable {n p}
+
+/-- A determinant-one matrix lies in the congruence subgroup of level `p ^ k` exactly when it
+reduces to the identity modulo `p ^ k`. -/
+theorem mem_congruenceSubgroup_iff_map_eq_one {k : ℕ} {g : SpecialLinearGroup n ℤ_[p]} :
+    g ∈ congruenceSubgroup n p k ↔ SpecialLinearGroup.map (toZModPow k) g = 1 := by
+  rw [← ker_specialLinearGroupMap_toZModPow, MonoidHom.mem_ker]
 
 /-- A determinant-one matrix `g` lies in the congruence subgroup of level `p ^ k` exactly when
 `p ^ k` divides every entry of `g - 1`. -/
@@ -190,7 +204,7 @@ variable {n p}
 theorem mem_congruenceSubgroup_iff {k : ℕ} {g : SpecialLinearGroup n ℤ_[p]} :
     g ∈ congruenceSubgroup n p k ↔
       ∀ i j, (p : ℤ_[p]) ^ k ∣ ((g : Matrix n n ℤ_[p]) - 1) i j := by
-  rw [congruenceSubgroup, MonoidHom.mem_ker, SpecialLinearGroup.ext_iff]
+  rw [mem_congruenceSubgroup_iff_map_eq_one, SpecialLinearGroup.ext_iff]
   refine forall₂_congr fun i j ↦ ?_
   rcases eq_or_ne i j with rfl | hij <;> simp [← toZModPow_eq_zero_iff_dvd, sub_eq_zero, *]
 
@@ -226,7 +240,7 @@ theorem congruenceSubgroup_antitone : Antitone (congruenceSubgroup n p) := fun _
 to the discrete group `SL_n(ℤ/p^k)`. -/
 theorem isOpen_congruenceSubgroup (k : ℕ) :
     IsOpen (congruenceSubgroup n p k : Set (SpecialLinearGroup n ℤ_[p])) := by
-  rw [congruenceSubgroup, MonoidHom.coe_ker]
+  rw [← ker_specialLinearGroupMap_toZModPow, MonoidHom.coe_ker]
   exact (isOpen_discrete {1}).preimage (continuous_toZModPow k).specialLinearGroup_map
 
 /-- The congruence subgroups are closed. -/
