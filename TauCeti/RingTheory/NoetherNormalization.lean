@@ -15,6 +15,7 @@ import TauCeti.LinearAlgebra.Matrix.BlockSucc
 import TauCeti.LinearAlgebra.Matrix.LastRowTransvection
 import TauCeti.RingTheory.AlgebraicIndependent.BaseChange
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
+import TauCeti.RingTheory.Localization.IntegerMultiple
 import TauCeti.RingTheory.MvPolynomial.Basic
 import TauCeti.RingTheory.MvPolynomial.GenericShear
 import TauCeti.RingTheory.MvPolynomial.LineRestriction
@@ -357,9 +358,8 @@ theorem exists_finite_aeval_sum_algebraMap_smul {R K A ι : Type*} [CommRing R] 
     (x : ι → A) (C : Matrix (Fin e) ι K) (hC : (aeval (R := K) fun i ↦ ∑ j, C i j • x j).Finite) :
     ∃ M : Matrix (Fin e) ι R,
       (aeval (R := K) fun i ↦ ∑ j, algebraMap R K (M i j) • x j).Finite := by
-  obtain ⟨b, hb⟩ := IsLocalization.exist_integer_multiples_of_finite (nonZeroDivisors R)
-    fun ij : Fin e × ι ↦ C ij.1 ij.2
-  choose m hm using fun i j ↦ hb (i, j)
+  obtain ⟨b, m, hm⟩ := IsLocalization.exists_matrix_map_eq_smul (nonZeroDivisors R) C
+  replace hm (i) (j) : algebraMap R K (m i j) = (b : R) • C i j := congrFun (congrFun hm i) j
   have hb0 : algebraMap R K b ≠ 0 := (IsLocalization.map_units K b).ne_zero
   refine ⟨m, AlgHom.Finite.of_comp_finite (f := aeval fun i ↦ (algebraMap R K b)⁻¹ • X i) ?_⟩
   convert hC using 1

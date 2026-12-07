@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.Jacobson.Ring
 import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 
 /-!
-# The Jacobson radical of a Noetherian ring whose nonzero primes are maximal
+# Jacobson radicals and Jacobson rings in dimension at most one
 
 In a Noetherian ring in which every nonzero prime ideal is maximal (`Ring.DimensionLEOne`), a
 nonzero element lies in only finitely many maximal ideals: each of them is a minimal prime over the

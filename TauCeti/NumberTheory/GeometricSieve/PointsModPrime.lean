@@ -35,11 +35,11 @@ bounds the dimension `d` of the generic fibre `Y_ℚ` by `n - k`
 The proof needs no spreading out of the generic fibre. A linear Noether normalization
 `ℚ[y₁, …, y_e] → ℚ[x₁, …, xₙ] ⧸ I ℚ[x₁, …, xₙ]`, with `e ≤ d` and the `yᵢ` linear forms in the
 `xⱼ` rescaled to have integer coefficients, makes every `xⱼ` integral over `ℚ[y]`. Clearing
-denominators in its equation gives `Gⱼ ∈ ℤ[x₁, …, xₙ]`, of which a nonzero integer multiple lies
-in `I`, that is a polynomial in `xⱼ` over `ℤ[y]` whose leading coefficient is a nonzero integer
-`cⱼ`. For `p` dividing none of these integers, a point of `Y(𝔽_p)` is determined, up to at most
-`∏ⱼ deg_{xⱼ} Gⱼ` choices, by the values of the forms `yᵢ` at it, so
-`#Y(𝔽_p) ≤ (∏ⱼ deg_{xⱼ} Gⱼ) · p ^ e`.
+denominators in its equation gives `Qⱼ ∈ ℤ[y₁, …, y_e][T]` whose leading coefficient is a nonzero
+integer `cⱼ`, such that a nonzero integer multiple of `Gⱼ = Qⱼ(L; xⱼ) ∈ ℤ[x₁, …, xₙ]` lies in `I`,
+where `L` is the tuple of forms `yᵢ`. For `p` dividing none of these integers, a point of
+`Y(𝔽_p)` is determined, up to at most `∏ⱼ deg Qⱼ` choices, by the values of the forms `yᵢ` at it,
+so `#Y(𝔽_p) ≤ (∏ⱼ deg Qⱼ) · p ^ e`.
 
 ## Main results
 
