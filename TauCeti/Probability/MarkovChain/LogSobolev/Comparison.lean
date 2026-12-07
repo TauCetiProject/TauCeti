@@ -96,7 +96,7 @@ theorem logSobolevConstant_le_of_dirichletForm_le (κ κ' : Kernel S S)
   · have hpos := (μ.entropy_sq_nonneg_finite f).lt_of_ne' hf
     have h := hbound f
     simp only [c, ← hc, zero_mul] at h
-    have hα : κ'.logSobolevConstant ν ≤ 0 := (mul_le_mul_right hpos).mp (by simpa using h)
+    have hα : κ'.logSobolevConstant ν ≤ 0 := le_of_mul_le_mul_right (by simpa using h) hpos
     simpa only [c, ← hc, zero_mul] using hα
   have hdiv := κ.le_logSobolevConstant_of_mul_entropy_sq_le_dirichletForm μ ⟨f, hf⟩
     (c := κ'.logSobolevConstant ν / c) (fun g => by
