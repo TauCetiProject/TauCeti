@@ -16,11 +16,10 @@ public import TauCeti.AlgebraicTopology.SimplexCategory.JoinVertex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Discrete
 public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.StdSimplex
-public import TauCeti.AlgebraicTopology.SimplicialSet.Slice
+public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.StrictSegal
 public import TauCeti.AlgebraicTopology.SimplicialSet.ULift
 import Mathlib.AlgebraicTopology.SimplicialSet.HornColimits
-public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Contraction
 public import TauCeti.AlgebraicTopology.Quasicategory.Slice
 
 /-!
@@ -81,7 +80,7 @@ map into `Hom^R_X(x, y)` lands in `Hom^R_X(x, y)_e` as soon as its vertices do.
 * `SSet.rightMappingSpace.prodIso`: the isomorphism
   `Hom^R_{X ⊗ Y}((x₀, y₀), (x₁, y₁)) ≅ Hom^R_X(x₀, x₁) ⊗ Hom^R_Y(y₀, y₁)`.
 * `SSet.rightMappingSpace.toSliceModel x y`: the inclusion of `Hom^R_X(x, y)` into the slice model
-  `SSet.sliceModel X y` of `TauCeti.AlgebraicTopology.SimplicialSet.SliceModel`.
+  `SSet.sliceModel X y` of `TauCeti.AlgebraicTopology.SimplicialSet.Slice.Model`.
 * `SSet.rightMappingSpace.sliceModelFiberIso x y`: `Hom^R_X(x, y)` is the fibre over `x` of
   `SSet.sliceModelπ X y`.
 * `SSet.rightMappingSpace.sliceFiberIso x y`: `Hom^R_X(x, y)` is the fibre over `x` of the

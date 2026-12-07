@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Slice
 public import TauCeti.AlgebraicTopology.SimplicialSet.Comma
 public import TauCeti.AlgebraicTopology.SimplicialSet.Horn
-public import TauCeti.AlgebraicTopology.SimplicialSet.SliceModel
+public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Model
 
 /-!
 # Slices and coslices of quasicategories
@@ -45,7 +45,7 @@ fibrations (HTT Proposition 2.1.2.1). Those are proved through the pushout-join 
   over an edge `g` to cones over its source.
 * `SSet.rightFibration_sliceModelπ`, `SSet.leftFibration_cosliceModelπ`: for a quasicategory `X`,
   the projections of the slice and coslice cone models of
-  `TauCeti.AlgebraicTopology.SimplicialSet.SliceModel` are right and left fibrations.
+  `TauCeti.AlgebraicTopology.SimplicialSet.Slice.Model` are right and left fibrations.
 
 ## References
 

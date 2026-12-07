@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.RightMappingSpace
-public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Contraction
 public import TauCeti.AlgebraicTopology.Quasicategory.Slice
 import TauCeti.AlgebraicTopology.SimplicialSet.Vertex
 
@@ -51,7 +50,7 @@ space.
 * `SSet.leftMappingSpace.π₀Equiv x y`: for a quasicategory `X`, the connected components of
   `Hom^L_X(x, y)` are the morphisms from `x` to `y` in the homotopy category of `X`.
 * `SSet.leftMappingSpace.toCosliceModel x y`: the inclusion of `Hom^L_X(x, y)` into the coslice
-  model `SSet.cosliceModel X x` of `TauCeti.AlgebraicTopology.SimplicialSet.SliceModel`.
+  model `SSet.cosliceModel X x` of `TauCeti.AlgebraicTopology.SimplicialSet.Slice.Model`.
 * `SSet.leftMappingSpace.cosliceModelFiberIso x y`: `Hom^L_X(x, y)` is the fibre over `y` of
   `SSet.cosliceModelπ X x`.
 * `SSet.leftMappingSpace.cosliceFiberIso x y`: `Hom^L_X(x, y)` is the fibre over `y` of the
