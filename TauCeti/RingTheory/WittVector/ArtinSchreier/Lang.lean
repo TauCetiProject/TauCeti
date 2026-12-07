@@ -90,7 +90,9 @@ local notation "𝕎" => _root_.WittVector p
 def frobeniusTensor [Algebra ℤ_[p] (𝕎 k)]
     (T : Type*) [CommRing T] [Algebra ℤ_[p] T] :
     𝕎 k ⊗[ℤ_[p]] T →ₐ[ℤ_[p]] 𝕎 k ⊗[ℤ_[p]] T :=
-  Algebra.TensorProduct.rTensor T (frobeniusAlgHom (p := p) (k := k))
+  Algebra.TensorProduct.rTensor T
+    (_root_.WittVector.frobeniusAlgHom (R := ℤ_[p]) (K := k) fun z ↦ by
+      rw [algebraMap_eq_padicConstants, frobenius_padicConstants])
 
 @[simp]
 theorem frobeniusTensor_tmul [Algebra ℤ_[p] (𝕎 k)]

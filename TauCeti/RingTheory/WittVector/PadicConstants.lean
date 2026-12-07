@@ -42,8 +42,7 @@ polynomial of `F^a` has coefficients in `ℤ_p`.
   `TauCeti.WittVector.algebraMap_eq_padicConstants`), naturality
   `TauCeti.WittVector.map_padicConstants` and the identification
   `TauCeti.WittVector.padicConstants_zmod` of `ι_{𝔽_p}` with `W(𝔽_p) ≅ ℤ_[p]`.
-* `TauCeti.WittVector.frobeniusAlgHom` and `TauCeti.WittVector.frobeniusSubId`: the Witt-vector
-  Frobenius `φ` as a `ℤ_[p]`-algebra endomorphism of `W(k)` and `φ - id` as a `ℤ_[p]`-linear map.
+* `TauCeti.WittVector.frobeniusSubId`: the `ℤ_[p]`-linear endomorphism `φ - id` on `W(k)`.
 * `TauCeti.WittVector.constantsMod`: the canonical finite constants `ℤ/p^n → W(k)/p^n`, with
   reduction formula `TauCeti.WittVector.constantsMod_toZModPow` and Frobenius invariance
   `TauCeti.WittVector.frobeniusMod_constantsMod`.
@@ -152,25 +151,16 @@ theorem algebraMap_eq_padicConstants [Algebra ℤ_[p] (𝕎 k)] :
     algebraMap ℤ_[p] (𝕎 k) = padicConstants p k :=
   ringHom_eq_padicConstants (algebraMap ℤ_[p] (𝕎 k))
 
-/-- The Witt Frobenius as a `ℤ_[p]`-algebra endomorphism of `W(k)`. -/
-def frobeniusAlgHom [Algebra ℤ_[p] (𝕎 k)] :
-    𝕎 k →ₐ[ℤ_[p]] 𝕎 k where
-  toRingHom := _root_.WittVector.frobenius
-  commutes' z := by simp
-
-@[simp]
-theorem frobeniusAlgHom_apply [Algebra ℤ_[p] (𝕎 k)] (w : 𝕎 k) :
-    frobeniusAlgHom w = _root_.WittVector.frobenius w := by rfl
-
 /-- The `ℤ_[p]`-linear endomorphism `φ - id` on `W(k)`. -/
 def frobeniusSubId [Algebra ℤ_[p] (𝕎 k)] :
     𝕎 k →ₗ[ℤ_[p]] 𝕎 k :=
-  (frobeniusAlgHom (p := p) (k := k)).toLinearMap - LinearMap.id
+  (_root_.WittVector.frobeniusAlgHom (R := ℤ_[p]) (K := k) fun z ↦ by
+    rw [algebraMap_eq_padicConstants, frobenius_padicConstants]).toLinearMap - LinearMap.id
 
 @[simp]
 theorem frobeniusSubId_apply [Algebra ℤ_[p] (𝕎 k)] (w : 𝕎 k) :
     frobeniusSubId w = _root_.WittVector.frobenius w - w := by
-  rfl
+  simp [frobeniusSubId]
 
 section FiniteConstants
 
