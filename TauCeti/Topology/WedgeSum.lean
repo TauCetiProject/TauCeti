@@ -252,7 +252,7 @@ def lift (f : ∀ i, C(X i, Y)) (y : Y) (hf : ∀ i, f i (x i) = y) : C(WedgeSum
         | inr q =>
           simp only [Sum.elim_inr, wedgeNormalize]
           split_ifs with h <;> simp [h, hf]
-      rw [hnorm a, hnorm b, hab],
+      rw [hnorm a, hnorm b, Setoid.ker_def.1 hab],
     continuous_iff.2 fun i => (f i).continuous⟩
 
 @[simp]
@@ -470,12 +470,16 @@ lemma incl_mem_range_subtypeVal_iff {i : ι} {z : X i} :
     incl x i z ∈ range (subtypeVal hS) ↔ z ∈ S i := by
   refine ⟨fun ⟨w, hw⟩ => ?_, fun hz => ⟨incl _ i ⟨z, hz⟩, rfl⟩⟩
   induction w using ind with
-  | base => exact (incl_eq_base_iff.1 hw.symm) ▸ hS i
+  | base =>
+    rw [subtypeVal_base, eq_comm, incl_eq_base_iff] at hw
+    exact hw ▸ hS i
   | incl j a =>
-    obtain ⟨-, rfl⟩ | h := incl_eq_incl_iff.1 hw
-    · exact hS i
-    · obtain ⟨rfl, h⟩ := Sigma.mk.inj h
-      exact (eq_of_heq h) ▸ a.property
+    by_cases hj : j = i
+    · subst hj
+      rw [subtypeVal_incl, incl_inj] at hw
+      exact hw ▸ a.property
+    · rw [subtypeVal_incl, incl_eq_incl_iff_of_ne hj] at hw
+      exact hw.2 ▸ hS i
 
 @[simp]
 lemma preimage_incl_range_subtypeVal (i : ι) : incl x i ⁻¹' range (subtypeVal hS) = S i :=
@@ -507,10 +511,11 @@ theorem isEmbedding_subtypeVal : IsEmbedding (subtypeVal hS) := by
     refine ⟨fun hz => hz.2 i z rfl, fun hz => ⟨fun h => ?_, fun j y hy => ?_⟩⟩
     · rw [incl_eq_base_iff.1 h] at hz
       exact (hxU i).1 hz
-    · obtain ⟨rfl, rfl⟩ | h := incl_eq_incl_iff.1 hy
-      · exact (hxU j).2 ((hxU i).1 hz)
-      · obtain ⟨rfl, h⟩ := Sigma.mk.inj h
-        exact eq_of_heq h ▸ hz
+    · by_cases hj : j = i
+      · subst hj
+        exact incl_inj.1 hy ▸ hz
+      · obtain ⟨rfl, rfl⟩ := (incl_eq_incl_iff_of_ne (Ne.symm hj)).1 hy
+        exact (hxU j).2 ((hxU i).1 hz)
   refine ⟨V, isOpen_iff.2 fun i => hVpre i ▸ hUo i, ?_⟩
   ext w
   induction w using ind with
@@ -520,9 +525,8 @@ theorem isEmbedding_subtypeVal : IsEmbedding (subtypeVal hS) := by
     rw [incl_eq_base_iff.1 hz.symm]
     exact (hxU i).2 h
   | incl i a =>
-    simp only [mem_preimage, subtypeVal_incl]
-    rw [← mem_preimage (f := incl x i), hVpre i, ← mem_preimage (f := Subtype.val), hU i,
-      mem_preimage]
+    simpa only [mem_preimage, subtypeVal_incl] using
+      (Set.ext_iff.1 (hVpre i) a).trans (Set.ext_iff.1 (hU i) a)
 
 /-- **A wedge of open neighbourhoods is an open subspace.**  For subsets `S i ∋ x i` of the
 summands, `TauCeti.WedgeSum.subtypeVal` is an open embedding exactly when every `S i` is open. -/
