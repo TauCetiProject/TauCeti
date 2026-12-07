@@ -8,6 +8,8 @@ module
 public import TauCeti.Combinatorics.ComparatorNetwork.Basic
 public import TauCeti.Data.Finset.Inversions
 import Mathlib.Order.SuccPred.Nat
+import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.PrefixCount
 
 /-!
 # Primitive comparator networks and their exchanges
@@ -24,6 +26,15 @@ ties allowed. The decreasing input `n - 1, …, 1, 0` has `n.choose 2` inversion
 a sorting network has none, so a primitive network on `n` wires that sorts `Bool` has at least
 `n.choose 2` comparators.
 
+De Bruijn's criterion says that a primitive network sorts `Bool`, and so every linear order, as
+soon as its output on the decreasing input is monotone. Compare two inputs of zeros and ones by
+the numbers of ones they have below every wire. A comparator `(i, i + 1)` changes only the number
+of ones below the wire `i + 1`, and does so monotonically in the numbers below `i` and `i + 2`,
+so primitive networks preserve this comparison. Among the inputs with `k` ones, the one with all
+ones on the first wires is the largest; it is a threshold of the decreasing input, so the network
+sends it to the monotone input with `k` ones, which is the smallest, and the network sends every
+input with `k` ones there as well.
+
 ## Main definitions
 
 * `TauCeti.ComparatorNetwork.IsPrimitive`: every comparator joins a wire to the next one.
@@ -36,11 +47,15 @@ a sorting network has none, so a primitive network on `n` wires that sorts `Bool
   the exchanges on an input plus the inversions of the output are the inversions of the input.
 * `TauCeti.ComparatorNetwork.IsPrimitive.choose_two_le_length`: a primitive network on `n` wires
   that sorts `Bool` has at least `n.choose 2` comparators.
+* `TauCeti.ComparatorNetwork.IsPrimitive.sorts_iff_monotone_apply_rev`: de Bruijn's criterion, a
+  primitive network sorts `Bool` if and only if its output on the decreasing input is monotone.
 
 ## References
 
 * Donald E. Knuth, *The Art of Computer Programming*, Volume 3, *Sorting and Searching*, second
   edition, Addison-Wesley, 1998, Section 5.3.4, which treats primitive networks.
+* Nicolaas G. de Bruijn, *Sorting by means of swappings*, Discrete Mathematics 9 (1974),
+  333–339, the source of the criterion for primitive networks.
 -/
 
 public section
@@ -155,6 +170,120 @@ theorem choose_two_le_length {c : ComparatorNetwork n} (hc : c.IsPrimitive) (h :
     n.choose 2 ≤ c.length := by
   rw [← card_univ_inversions_rev]
   exact hc.card_inversions_le_length (sorts_iff.1 (c.sorts_of_sorts_bool h (Fin n)) Fin.rev)
+
+end IsPrimitive
+
+/-! ### De Bruijn's criterion -/
+
+/-- The number of ones of `x` on the wires below `j`. -/
+private def onesBelow (x : Fin n → Bool) (j : ℕ) : ℕ :=
+  #{s ∈ ({k | x k = true} : Finset (Fin n)) | s.val < j}
+
+/-- Passing the wire `k` adds its value to the number of ones. -/
+private theorem onesBelow_succ (x : Fin n → Bool) (k : Fin n) :
+    onesBelow x (k + 1) = onesBelow x k + (x k).toNat := by
+  rw [onesBelow, onesBelow, card_filter_val_lt_add_one]
+  cases hk : x k <;> simp [hk]
+
+/-- A comparator `(i, i')` with `i ⋖ i'` keeps the number of ones below every `j ≠ i'`. -/
+private theorem onesBelow_comparator_of_ne {i i' : Fin n} (hi : i ⋖ i') (x : Fin n → Bool)
+    {j : ℕ} (hj : j ≠ i') : onesBelow (comparator (i, i') x) j = onesBelow x j := by
+  have hii' := Fin.val_add_one_eq_of_covBy hi
+  rw [comparator_eq_ite]
+  split_ifs
+  · rfl
+  · refine card_equiv (Equiv.swap i i') fun l => ?_
+    simp only [mem_filter, mem_univ, true_and, Function.comp_apply]
+    refine and_congr_right fun _ => ?_
+    -- The swap of `i` and `i'` keeps the set of wires below `j`.
+    rcases eq_or_ne l i with rfl | h₁
+    · rw [Equiv.swap_apply_left]
+      omega
+    rcases eq_or_ne l i' with rfl | h₂
+    · rw [Equiv.swap_apply_right]
+      omega
+    · rw [Equiv.swap_apply_of_ne_of_ne h₁ h₂]
+
+/-- The number of ones below the wire `i'` after a comparator `(i, i')` with `i ⋖ i'`. -/
+private theorem onesBelow_comparator {i i' : Fin n} (hi : i ⋖ i') (x : Fin n → Bool) :
+    onesBelow (comparator (i, i') x) i' = onesBelow x i + (min (x i) (x i')).toNat := by
+  have hii' := Fin.val_add_one_eq_of_covBy hi
+  rw [← hii', onesBelow_succ, comparator_mk_apply_fst, onesBelow_comparator_of_ne hi x (by omega)]
+
+/-- A comparator `(i, i')` with `i ⋖ i'` preserves the comparison of the numbers of ones below
+every wire. -/
+private theorem onesBelow_comparator_le {i i' : Fin n} (hi : i ⋖ i') {x y : Fin n → Bool}
+    (h : ∀ j, onesBelow x j ≤ onesBelow y j) (j : ℕ) :
+    onesBelow (comparator (i, i') x) j ≤ onesBelow (comparator (i, i') y) j := by
+  rcases eq_or_ne j i' with rfl | hj
+  · have hii' := Fin.val_add_one_eq_of_covBy hi
+    have h₁ := h i
+    have h₂ := h (i' + 1)
+    rw [onesBelow_succ, onesBelow_succ, ← hii', onesBelow_succ, onesBelow_succ] at h₂
+    rw [onesBelow_comparator hi, onesBelow_comparator hi]
+    revert h₂
+    cases x i <;> cases x i' <;> cases y i <;> cases y i' <;> simp <;> omega
+  · rw [onesBelow_comparator_of_ne hi x hj, onesBelow_comparator_of_ne hi y hj]
+    exact h j
+
+/-- A primitive network preserves the comparison of the numbers of ones below every wire. -/
+private theorem IsPrimitive.onesBelow_apply_le {c : ComparatorNetwork n} (hc : c.IsPrimitive)
+    {x y : Fin n → Bool} (h : ∀ j, onesBelow x j ≤ onesBelow y j) (j : ℕ) :
+    onesBelow (c.apply x) j ≤ onesBelow (c.apply y) j := by
+  induction c generalizing x y with
+  | nil => rw [apply_nil, apply_nil]; exact h j
+  | cons p c ih =>
+    obtain ⟨hp, hc⟩ := isPrimitive_cons.1 hc
+    rw [apply_cons, apply_cons]
+    exact ih hc (onesBelow_comparator_le hp h)
+
+/-- Below the wire `n`, the number of ones is the number of all ones. -/
+private theorem onesBelow_self (x : Fin n → Bool) :
+    onesBelow x n = #({k | x k = true} : Finset (Fin n)) :=
+  card_filter_val_lt_of_le _ le_rfl
+
+/-- A network keeps the number of ones, since it permutes its input. -/
+private theorem onesBelow_apply (c : ComparatorNetwork n) (x : Fin n → Bool) :
+    onesBelow (c.apply x) n = onesBelow x n := by
+  obtain ⟨π, hπ⟩ := c.exists_perm_apply x
+  rw [hπ]
+  exact card_equiv π fun l => by simp
+
+namespace IsPrimitive
+
+/-- **De Bruijn's criterion.** A primitive network sorts `Bool`, which by the zero-one principle
+means that it sorts every linear order, if and only if its output on the decreasing input
+`i ↦ n - 1 - i` is monotone. -/
+theorem sorts_iff_monotone_apply_rev {c : ComparatorNetwork n} (hc : c.IsPrimitive) :
+    c.Sorts Bool ↔ Monotone (c.apply Fin.rev) := by
+  refine ⟨fun h => sorts_iff.1 (c.sorts_of_sorts_bool h (Fin n)) Fin.rev,
+    fun h => sorts_iff.2 fun x => ?_⟩
+  -- The input `f ∘ Fin.rev` has as many ones as `x`, all on the first wires. It is a threshold of
+  -- `Fin.rev`, so the network sorts it, and below every wire `x` has at most as many ones.
+  set k := onesBelow x n
+  have hk : k ≤ n := (card_le_univ _).trans_eq (Fintype.card_fin n)
+  let f : Fin n → Bool := fun v => decide (n - k ≤ (v : ℕ))
+  have hf : Monotone f := fun v w hvw => Bool.le_iff_imp.2 fun hv =>
+    decide_eq_true ((of_decide_eq_true hv).trans (Fin.le_iff_val_le_val.1 hvw))
+  have hr (j : ℕ) : onesBelow (f ∘ Fin.rev) j = min n (min j k) := by
+    rw [onesBelow, ← Fin.card_filter_val_lt]
+    congr 1
+    ext i
+    simp only [mem_filter, mem_univ, true_and, Function.comp_apply, Fin.val_rev, f,
+      decide_eq_true_eq]
+    omega
+  refine Fin.monotone_of_card_filter_val_lt_le (z := c.apply (f ∘ Fin.rev)) ?_
+    (hc.onesBelow_apply_le fun j => ?_) ?_
+  · rw [apply_comp_of_monotone hf]
+    exact hf.comp h
+  · rw [hr]
+    have h₁ : onesBelow x j ≤ j := card_filter_val_lt_le _ j
+    have h₂ : onesBelow x j ≤ k := card_le_card fun i hi => by
+      simp only [mem_filter, mem_univ, true_and] at hi ⊢
+      exact ⟨hi.1, i.isLt⟩
+    omega
+  · rw [← onesBelow_self, ← onesBelow_self, onesBelow_apply, onesBelow_apply, hr]
+    omega
 
 end IsPrimitive
 
