@@ -40,9 +40,9 @@ For a second constant matrix `B`:
   (`lie_alongVectorField_matrixAction_mem_differentialOperators_zero`).
 
 **The check.** The `2 × 2` matrix units `e₁₂` and `e₂₁` have commutator
-`⁅e₁₂, e₂₁⁆ = diag(1, -1)` (`lie_e₁₂_e₂₁`), so they do not commute. Hence for every nonzero `X`
-the commutator `⁅e₁₂ ∇_X, e₂₁⁆ = diag(1, -1) ∇_X` of operators of orders `1` and `0` keeps the
-order `1` and does not have order `0`
+`⁅e₁₂, e₂₁⁆ = diag(1, -1)` (`lie_e₁₂_e₂₁`), so they do not commute. Hence on a boundaryless
+manifold, for every nonzero `X` the commutator `⁅e₁₂ ∇_X, e₂₁⁆ = diag(1, -1) ∇_X` of operators of
+orders `1` and `0` keeps the order `1` and does not have order `0`
 (`lie_matrixDeriv_e₁₂_matrixAction_e₂₁_notMem_differentialOperators_zero`): commuting leading
 symbols are necessary for the one-order drop.
 
