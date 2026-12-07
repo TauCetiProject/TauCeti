@@ -240,6 +240,9 @@ theorem map_constant (f : Hom F F') : f F.constant = F'.constant := by
 
 variable (F) in
 /-- The identity strict homomorphism. -/
+-- Reducible, so that `(Hom.id F).toRingHom` is `RingHom.id S` for statements about scalar
+-- extension along it.
+@[expose, reducible]
 protected def id : Hom F F where
   toRingHom := RingHom.id S
   map_mem' _ ha := ha
@@ -252,8 +255,11 @@ theorem id_apply (s : S) : Hom.id F s = s :=
   (rfl)
 
 /-- The composite of two strict homomorphisms. -/
+-- Reducible, so that `(g.comp f).toRingHom` is `g.toRingHom.comp f.toRingHom` for statements
+-- about scalar extension along it.
+@[expose, reducible]
 def comp (g : Hom F' F'') (f : Hom F F') : Hom F F'' where
-  toRingHom := (g : S' →+* S'').comp f
+  toRingHom := g.toRingHom.comp f.toRingHom
   map_mem' _ ha := g.map_mem (f.map_mem ha)
   map_frobenius' s := by simp
   map_divFrobenius' a := by

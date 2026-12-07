@@ -510,6 +510,14 @@ theorem ExtendScalars.oneTmul_apply (M : ModuleCat.{w} R) (m : M) :
     ExtendScalars.oneTmul f M m = (1 : S) ⊗ₜ[R,f] m := by
   rfl
 
+/-- Extension of scalars of a morphism `g` sends `1 ⊗ m` to `1 ⊗ g m`. -/
+@[simp]
+theorem ExtendScalars.map_oneTmul {M M' : ModuleCat.{w} R} (g : M ⟶ M') (m : M) :
+    ((extendScalars f).map g).hom (ExtendScalars.oneTmul f M m) =
+      ExtendScalars.oneTmul f M' (g.hom m) := by
+  rw [ExtendScalars.oneTmul_apply, ExtendScalars.oneTmul_apply]
+  exact ExtendScalars.map_tmul f g 1 m
+
 /-- The elements `1 ⊗ m` span the extension of scalars. -/
 theorem ExtendScalars.span_range_oneTmul (M : ModuleCat.{w} R) :
     Submodule.span S (Set.range (ExtendScalars.oneTmul f M)) = ⊤ := by
@@ -537,6 +545,24 @@ theorem ExtendScalars.basis_apply {M : ModuleCat.{w} R} {ι : Type*} (b : Module
   exact b.baseChange_apply S i
 
 end Cyclic
+
+section Comp
+
+/-- The identification `R ⊗_{R} M ≅ M` sends `1 ⊗ m` to `m`. -/
+theorem extendScalarsId_hom_app_oneTmul {R : Type u} [CommRing R] (M : ModuleCat.{u} R) (m : M) :
+    ((extendScalarsId R).hom.app M).hom (ExtendScalars.oneTmul (RingHom.id R) M m) = m := by
+  rw [ExtendScalars.oneTmul_apply]
+  exact extendScalarsId_hom_app_one_tmul M m
+
+/-- The identification `R₃ ⊗_{R₁} M ≅ R₃ ⊗_{R₂} (R₂ ⊗_{R₁} M)` sends `1 ⊗ m` to `1 ⊗ (1 ⊗ m)`. -/
+theorem extendScalarsComp_hom_app_oneTmul {R₁ R₂ R₃ : Type u} [CommRing R₁] [CommRing R₂]
+    [CommRing R₃] (f₁₂ : R₁ →+* R₂) (f₂₃ : R₂ →+* R₃) (M : ModuleCat.{u} R₁) (m : M) :
+    ((extendScalarsComp f₁₂ f₂₃).hom.app M).hom (ExtendScalars.oneTmul (f₂₃.comp f₁₂) M m) =
+      ExtendScalars.oneTmul f₂₃ _ (ExtendScalars.oneTmul f₁₂ M m) := by
+  rw [ExtendScalars.oneTmul_apply, ExtendScalars.oneTmul_apply, ExtendScalars.oneTmul_apply]
+  exact extendScalarsComp_hom_app_one_tmul f₁₂ f₂₃ M m
+
+end Comp
 
 section Semilinear
 
