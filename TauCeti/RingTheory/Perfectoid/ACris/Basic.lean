@@ -16,9 +16,10 @@ public import TauCeti.RingTheory.WittVector.PadicInt
 
 The integral crystalline period ring is the ordinary p-adic completion of the
 principal divided-power envelope of a generator of Fontaine's kernel. Its rational
-plus ring is obtained by inverting p. A map of valuation rings induces maps of
-these carriers through the functoriality of Fontaine's map. In particular, the
-identity on the valuation ring gives the change-of-generator isomorphism.
+plus ring is obtained by inverting p. A ring homomorphism between p-adically complete
+rings in which p is not a unit induces maps of these carriers through the functoriality
+of Fontaine's map. The identity ring homomorphism induces mutually inverse maps between
+the carriers for two kernel generators, by the identity and composition laws.
 
 ## References
 
@@ -29,16 +30,22 @@ public noncomputable section
 
 namespace TauCeti.Perfectoid
 
-open Ideal (span mem_span_singleton subset_span)
+open Ideal (span mem_span_singleton mem_span_singleton_self)
 
 variable (p : ℕ) [Fact p.Prime] {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
 
 local notation "W" A => _root_.WittVector p (PreTilt A p)
 
+namespace ACris
+
 /-- The Witt vectors of the tilt use the canonical p-adic integer scalars in the envelope. -/
-local instance instAlgebraPadicIntWittVectorPreTilt (A : Type*) [CommRing A]
+scoped instance instAlgebraPadicIntWittVectorPreTilt (A : Type*) [CommRing A]
     [Fact ¬IsUnit (p : A)] : Algebra ℤ_[p] (W A) :=
   (TauCeti.WittVector.padicIntHom p (PreTilt A p)).toAlgebra
+
+end ACris
+
+open scoped ACris
 
 /-- The integral crystalline carrier formed using a generator of the Fontaine kernel. -/
 abbrev ACris {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)] (ξ : W R) :=
@@ -62,17 +69,22 @@ local notation "D" x => periodPDEnvelope p _ x
 
 namespace ACris
 
-private theorem dvd_wittMap (hξ : RingHom.ker (θ R) = span {ξ})
+private theorem theta_eq_zero_of_ker_eq (hξ : RingHom.ker (θ R) = span {ξ}) :
+    (θ R) ξ = 0 :=
+  RingHom.mem_ker.mp (hξ ▸ mem_span_singleton_self ξ)
+
+/-- The Witt-vector map sends the chosen source kernel generator to a multiple of
+the target kernel generator. -/
+theorem dvd_map_generator (hξ : RingHom.ker (θ R) = span {ξ})
     (hη : RingHom.ker (θ S) = span {η}) (f : R →+* S) :
     η ∣ (Wmap f) ξ := by
   rw [← mem_span_singleton, ← hη, RingHom.mem_ker, _root_.WittVector.theta_natural]
-  have h : ξ ∈ RingHom.ker (θ R) := hξ ▸ subset_span (Set.mem_singleton ξ)
-  rw [RingHom.mem_ker.mp h, map_zero]
+  rw [theta_eq_zero_of_ker_eq p hξ, map_zero]
 
 /-- The crystalline map induced by a ring homomorphism on the untilts. -/
 def map (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ S) = span {η})
     (f : R →+* S) : ACris p ξ →+* ACris p η :=
-  ((Wmap f).mapPeriodPDEnvelope (dvd_wittMap p hξ hη f)).mapPeriodPDEnvelopeCompletion
+  ((Wmap f).mapPeriodPDEnvelope (dvd_map_generator p hξ hη f)).mapPeriodPDEnvelopeCompletion
 
 @[simp]
 theorem map_algebraMap (hξ : RingHom.ker (θ R) = span {ξ})
@@ -85,7 +97,7 @@ theorem map_algebraMap (hξ : RingHom.ker (θ R) = span {ξ})
 
 /-- A map carrying the chosen generator to a multiple of the target generator
 acts on its n-th divided power by the n-th power of that multiplier. -/
-theorem map_dp (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ S) = span {η})
+theorem map_dp_of_eq_mul (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ S) = span {η})
     (f : R →+* S) {a : W S} (ha : (Wmap f) ξ = η * a) (n : ℕ) :
     map p hξ hη f (algebraMap (D ξ) (ACris p ξ) (periodPDEnvelope.dp p (W R) ξ n)) =
       algebraMap (W S) (ACris p η) a ^ n *
@@ -106,10 +118,8 @@ theorem map_id (hξ : RingHom.ker (θ R) = span {ξ}) :
   unfold map
   rw [← RingHom.mapPeriodPDEnvelopeCompletion_id]
   congr 1
-  apply periodPDEnvelope.ringHom_ext p (W R) ξ
-    (periodPDEnvelope.isSMulRegular_factorial p (W R) ξ)
-  intro x
-  simp
+  convert RingHom.mapPeriodPDEnvelope_id (p := p) (ξ := ξ) using 2
+  simp only [PreTilt.map_id, _root_.WittVector.map_id]
 
 /-- The crystalline maps respect composition, including when the generators change. -/
 theorem map_comp (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ S) = span {η})
@@ -118,19 +128,14 @@ theorem map_comp (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ S
   unfold map
   rw [← RingHom.mapPeriodPDEnvelopeCompletion_comp]
   congr 1
-  apply periodPDEnvelope.ringHom_ext p (W R) ξ
-    (periodPDEnvelope.isSMulRegular_factorial p (W T) ζ)
-  intro x
-  simp only [RingHom.comp_apply, RingHom.mapPeriodPDEnvelope_algebraMap]
-  congr 1
-  ext n
-  simp [PreTilt.map_comp]
+  convert RingHom.mapPeriodPDEnvelope_comp (Wmap f) (Wmap g)
+    (dvd_map_generator p hξ hη f) (dvd_map_generator p hη hζ g) using 2
+  simp only [PreTilt.map_comp, _root_.WittVector.map_comp]
 
 /-- The extension of Fontaine's map to the integral crystalline carrier. -/
 def theta (hξ : RingHom.ker (θ R) = span {ξ}) (hp : IsRegular (p : R)) :
     ACris p ξ →+* R :=
-  (θ R).augmentPeriodPDEnvelopeCompletion
-    (RingHom.mem_ker.mp (hξ ▸ subset_span (Set.mem_singleton ξ))) hp
+  (θ R).augmentPeriodPDEnvelopeCompletion (theta_eq_zero_of_ker_eq p hξ) hp
 
 @[simp]
 theorem theta_algebraMap (hξ : RingHom.ker (θ R) = span {ξ}) (hp : IsRegular (p : R))
@@ -139,13 +144,12 @@ theorem theta_algebraMap (hξ : RingHom.ker (θ R) = span {ξ}) (hp : IsRegular 
     RingHom.augmentPeriodPDEnvelopeCompletion_of, RingHom.augmentPeriodPDEnvelope_algebraMap]
 
 /-- The crystalline augmentation is natural in the untilt. -/
-@[simp]
 theorem theta_map (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ S) = span {η})
     (hp : IsRegular (p : R)) (hq : IsRegular (p : S)) (f : R →+* S) (x : ACris p ξ) :
     theta p hη hq (map p hξ hη f x) = f (theta p hξ hp x) := by
-  have hξ0 : (θ R) ξ = 0 := RingHom.mem_ker.mp (hξ ▸ subset_span (Set.mem_singleton ξ))
-  have hη0 : (θ S) η = 0 := RingHom.mem_ker.mp (hη ▸ subset_span (Set.mem_singleton η))
-  let g := (Wmap f).mapPeriodPDEnvelope (p := p) (dvd_wittMap p hξ hη f)
+  have hξ0 := theta_eq_zero_of_ker_eq p hξ
+  have hη0 := theta_eq_zero_of_ker_eq p hη
+  let g := (Wmap f).mapPeriodPDEnvelope (p := p) (dvd_map_generator p hξ hη f)
   have hD : ((θ S).augmentPeriodPDEnvelope hη0 hq).comp g =
       f.comp ((θ R).augmentPeriodPDEnvelope hξ0 hp) := by
     apply periodPDEnvelope.ringHom_ext' p (W R) ξ
@@ -154,7 +158,7 @@ theorem theta_map (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ 
     intro n
     by_cases hn : n = 0
     · simp [hn, periodPDEnvelope.dp_zero]
-    obtain ⟨a, ha⟩ := dvd_wittMap p hξ hη f
+    obtain ⟨a, ha⟩ := dvd_map_generator p hξ hη f
     simp [g, RingHom.mapPeriodPDEnvelope_dp_of_eq_mul _ _ ha,
       RingHom.augmentPeriodPDEnvelope_dp _ _ _ hn]
   have h : (theta p hη hq).comp (map p hξ hη f) = f.comp (theta p hξ hp) := by
@@ -184,17 +188,17 @@ theorem map_wittFrobenius (hξ : RingHom.ker (θ R) = span {ξ})
       periodPDEnvelopeCompletion.wittFrobenius p (PreTilt S p) η (map p hξ hη f x) := by
   have h : (map p hξ hη f).comp (periodPDEnvelopeCompletion.wittFrobenius p (PreTilt R p) ξ) =
       (periodPDEnvelopeCompletion.wittFrobenius p (PreTilt S p) η).comp (map p hξ hη f) := by
-    apply AdicCompletion.ringHom_ext (J := span {(p : ACris p η)})
-      (Submodule.fg_span_singleton _)
-    · simp
-    · simp
+    unfold map
+    rw [RingHom.mapPeriodPDEnvelopeCompletion_unique _ _
+        (periodPDEnvelopeCompletion.wittFrobenius_of p (PreTilt R p) ξ),
+      RingHom.mapPeriodPDEnvelopeCompletion_unique _ _
+        (periodPDEnvelopeCompletion.wittFrobenius_of p (PreTilt S p) η),
+      ← RingHom.mapPeriodPDEnvelopeCompletion_comp, ← RingHom.mapPeriodPDEnvelopeCompletion_comp]
+    congr 1
     apply RingHom.ext
     intro y
-    simp only [RingHom.comp_apply, map, periodPDEnvelopeCompletion.wittFrobenius_of,
-      RingHom.mapPeriodPDEnvelopeCompletion_of]
-    exact congrArg (algebraMap (D η) (ACris p η))
-      (periodPDEnvelope.wittFrobenius_map p (PreTilt R p) ξ (PreTilt.map p f) η
-        (dvd_wittMap p hξ hη f) y).symm
+    exact (periodPDEnvelope.wittFrobenius_map p (PreTilt R p) ξ (PreTilt.map p f) η
+      (dvd_map_generator p hξ hη f) y).symm
   exact DFunLike.congr_fun h x
 
 end ACris
