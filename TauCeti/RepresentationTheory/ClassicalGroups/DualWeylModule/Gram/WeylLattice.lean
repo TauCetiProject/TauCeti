@@ -201,18 +201,20 @@ variable (K N μ)
 induced by `gramPoly ℤ N μ hμ`. -/
 noncomputable def gramPolyWeylLatticeEquiv (hN : μ.colLen 0 ≤ N) (hμ : μ.colLen 0 ≤ n) :
     (BoundedSSYT N μ → ℤ) ≃ₗ[ℤ] weylLattice K N μ hN hμ :=
-  LinearEquiv.ofBijective
+  let f : (BoundedSSYT N μ → ℤ) →ₗ[ℤ] weylLattice K N μ hN hμ :=
     { toFun := fun ξ ↦
         ⟨(gramPoly ℤ N μ hμ ξ).map (Int.castRingHom K),
           (mem_weylLattice_iff_exists_gramPoly hN hμ).mpr ⟨ξ, rfl⟩⟩
       map_add' := fun ξ η ↦ Subtype.ext (by simp)
       map_smul' := fun c ξ ↦ Subtype.ext (by
         simp only [Submodule.coe_smul_of_tower, RingHom.id_apply, map_zsmul]) }
+  have hf : Function.Bijective f :=
     ⟨fun ξ η h ↦ gramPoly_injective hμ <|
         MvPolynomial.map_injective (Int.castRingHom K) Int.cast_injective (congrArg Subtype.val h),
       fun ⟨p, hp⟩ ↦ by
         obtain ⟨ξ, hξ⟩ := (mem_weylLattice_iff_exists_gramPoly hN hμ).mp hp
         exact ⟨ξ, Subtype.ext hξ⟩⟩
+  LinearEquiv.ofBijective f hf
 
 variable {K N μ}
 
@@ -221,7 +223,9 @@ variable {K N μ}
 theorem coe_gramPolyWeylLatticeEquiv_apply (hN : μ.colLen 0 ≤ N) (hμ : μ.colLen 0 ≤ n)
     (ξ : BoundedSSYT N μ → ℤ) :
     (gramPolyWeylLatticeEquiv K N μ hN hμ ξ : MvPolynomial (Fin N × Fin n) K) =
-      (gramPoly ℤ N μ hμ ξ).map (Int.castRingHom K) := by rfl
+      (gramPoly ℤ N μ hμ ξ).map (Int.castRingHom K) := by
+  unfold gramPolyWeylLatticeEquiv
+  exact congrArg Subtype.val (LinearEquiv.ofBijective_apply (f := _) _)
 
 /-- `gramPolyWeylLatticeEquiv` intertwines the integral Schur action `schurMatrix μ g` with
 `mvPolynomialMulLeft (g.map (Int.castRingHom K))ᵀ`. -/

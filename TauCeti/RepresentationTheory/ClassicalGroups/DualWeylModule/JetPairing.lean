@@ -47,10 +47,11 @@ self-pairing of `bideterminant R μ hμ T` by `(μ.card ! : R) ^ 3`
 * `TauCeti.DualWeylModule.jetPairing_bideterminant_self_le_pow_three`: self-pairing
   `≤ ((L : R) ^ L) ^ 3` for `μ.card ≤ L`.
 * `TauCeti.DualWeylModule.map_jetPairing_bideterminant`,
-  `TauCeti.DualWeylModule.jetPairingMatrix_map`, `TauCeti.DualWeylModule.hookNumber_map`, and
-  `TauCeti.DualWeylModule.hookNumber_ne_zero`:
+  `TauCeti.DualWeylModule.jetPairingMatrix_map`, and `TauCeti.DualWeylModule.hookNumber_map`:
   base change of bideterminant jet pairings, the jet-pairing matrix, and the hook number along any
   ring homomorphism.
+* `TauCeti.DualWeylModule.hookNumber_ne_zero`: `hookNumber R μ hN hμ ≠ 0` in every commutative ring
+  of characteristic zero.
 * `TauCeti.DualWeylModule.jetPairingMatrix_mul_schurMatrix_transpose`: the jet-pairing matrix `F`
   of the standard bideterminant basis satisfies `F * (schurMatrix μ g)ᵀ = schurMatrix μ gᵀ * F`.
 
