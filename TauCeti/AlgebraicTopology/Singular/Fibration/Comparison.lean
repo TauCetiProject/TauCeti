@@ -13,9 +13,9 @@ public import TauCeti.AlgebraicTopology.Singular.SerreClass
 public import TauCeti.CategoryTheory.Abelian.GrothendieckAxioms.ObjectProperty
 public import TauCeti.Topology.Homotopy.SerreFibration.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.Singular.Contractible
+import TauCeti.AlgebraicTopology.Singular.Reduced
 import TauCeti.CategoryTheory.ObjectProperty.ArrowIso
 import TauCeti.CategoryTheory.ObjectProperty.ColimitsOfShape
-import TauCeti.AlgebraicTopology.Singular.Reduced
 
 /-!
 # Maps of Serre fibrations which are homology isomorphisms on the fibres
@@ -26,12 +26,14 @@ on the homology of every fibre for `q ≤ k`, then it induces an isomorphism `H�
 (`TauCeti.TopCat.isIso_singularHomologyMap_of_commSq`). In particular, if every fibre of a Serre
 fibration `p : E ⟶ B` has the `R`-homology of a point in degrees `q ≤ k`, then `p` induces an
 isomorphism `Hₖ(E; R) ≅ Hₖ(B; R)`
-(`TauCeti.TopCat.isIso_singularHomologyMap_of_isIso_fiber_to_point`). Only homology enters:
-unlike `TauCeti.TopCat.isWeakHomotopyEquivalence_of_commSq`, nothing is assumed about homotopy
-groups, and the base need not be simply connected. This is the comparison theorem for Serre
-spectral sequences with an isomorphism on the first page, proved without assembling the spectral
-sequences. For instance, a fibration over an arbitrary space with fibres that are acyclic modulo `2`
-does not change homology modulo `2`.
+(`TauCeti.TopCat.isIso_singularHomologyMap_of_isIso_fiber_to_point`, and
+`TauCeti.TopCat.isIso_singularHomologyMap_of_isZero_fiber` phrased via path-connectedness and
+vanishing of positive-degree homology). Only homology enters: unlike
+`TauCeti.TopCat.isWeakHomotopyEquivalence_of_commSq`, nothing is assumed about homotopy groups, and
+the base need not be simply connected. This is the comparison theorem for
+Serre spectral sequences with an isomorphism on the first page, proved without assembling the
+spectral sequences. For instance, a fibration over an arbitrary space with fibres that are acyclic
+modulo `2` does not change homology modulo `2`.
 
 ## Modulo a Serre class
 
@@ -593,13 +595,8 @@ theorem isIso_singularHomologyMap_of_isZero_fiber (hp : serreFibrations p) (R : 
       (ModuleCat.of R R)).map p) := by
   refine isIso_singularHomologyMap_of_isIso_fiber_to_point hp R k fun b q hq ↦ ?_
   have := hconn b
-  rcases eq_or_ne q 0 with rfl | hq0
-  · -- In degree zero both augmentations are isomorphisms, and the map commutes with them.
-    exact IsIso.of_isIso_fac_right
-      (singularHomologyMap_singularHomology₀ε (ModuleCat.of R R) _)
-  · -- In positive degrees both groups vanish; the point is contractible.
-    exact (hfib b q hq0 hq).isIso
-      (isZero_singularHomologyFunctor_of_contractibleSpace _ (_root_.TopCat.of PUnit) hq0) _
+  exact TauCeti.isIso_singularHomologyMap_isTerminalPUnit_from_of_isZero (ModuleCat.of R R)
+    (p.fiber b) q fun hq0 ↦ hfib b q hq0 hq
 
 end TopCat
 

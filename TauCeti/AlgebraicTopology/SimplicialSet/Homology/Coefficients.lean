@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Colim
 public import Mathlib.Algebra.Category.ModuleCat.Descent
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homology.MapHomologicalComplex
 import Mathlib.RingTheory.Flat.Localization
 import Mathlib.RingTheory.Localization.Rat
@@ -22,6 +24,12 @@ complexes whenever coproducts in the coefficient category are exact. The constru
 `SSet.chainComplexFunctor`, whose degree-n object is a coproduct of coefficient objects over
 the n-simplices. Applying the homology long
 exact sequence gives the coefficient connecting homomorphisms, including Bockstein maps.
+
+For an additive functor `F : C ⥤ D` preserving coproducts and homology,
+`SSet.chainComplexFunctorObjCompMapIso` and `SSet.homologyFunctorObjCompIso` commute `F` with
+simplicial chains and homology naturally in the simplicial set, and
+`SSet.chainComplexFunctorObjCompMapIso_inv_naturality_coeff` and
+`SSet.homologyFunctorObjCompIso_inv_naturality_coeff` give their naturality in the coefficients.
 
 Extension of scalars along a ring map `f : R →+* S` with exact extension of scalars, such as a
 flat one, commutes with homology: `SSet.homologyExtendScalarsIso` identifies the extension of
@@ -41,7 +49,7 @@ public noncomputable section
 open CategoryTheory Limits
 open scoped Simplicial
 
-universe w v u
+universe w v v' u u'
 
 namespace CategoryTheory.ShortComplex.ShortExact
 
@@ -143,5 +151,84 @@ theorem homologyExtendScalarsIso_hom_naturality {R S : Type u} [CommRing R] [Com
   -- The squares name the same objects in different unfolded forms, so they are chained explicitly.
   exact ((reassoc_of% h₁) _).trans <| congrArg (_ ≫ ·) <| ((reassoc_of% h₂) _).trans <|
     congrArg (_ ≫ ·) h₃
+
+section MapCoefficients
+
+variable {C : Type u} {D : Type u'} [Category.{v} C] [Category.{v'} D]
+  [Preadditive C] [Preadditive D] [HasCoproducts.{w} C] [HasCoproducts.{w} D]
+  (F : C ⥤ D) [F.Additive] [∀ T : Type w, PreservesColimitsOfShape (Discrete T) F]
+
+/-- The inverse comparison `C(X; F R) ≅ F (C(X; R))` on simplicial chains is natural in the
+coefficient object `R`. -/
+@[reassoc]
+lemma chainComplexFunctorObjCompMapIso_inv_naturality_coeff
+    {R₁ R₂ : C} (φ : R₁ ⟶ R₂) (X : SSet.{w}) :
+    ((chainComplexFunctor D).map (F.map φ)).app X ≫
+        (chainComplexFunctorObjCompMapIso F R₂).inv.app X =
+      (chainComplexFunctorObjCompMapIso F R₁).inv.app X ≫
+        (F.mapHomologicalComplex (.down ℕ)).map
+          (((chainComplexFunctor C).map φ).app X) := by
+  rw [← Iso.app_inv, ← Iso.app_inv, Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp,
+    Iso.app_hom, Iso.app_hom]
+  ext n
+  refine (isColimitOfPreserves F (X.isColimitChainComplexXCofan R₁ n)).hom_ext fun ⟨x⟩ ↦ ?_
+  dsimp [chainComplexXCofan]
+  have hL := ιChainComplex_chainComplexFunctor_map_app_f φ x
+  have hR := ιChainComplex_chainComplexFunctor_map_app_f (F.map φ) x
+  rw [← Category.assoc, map_ιChainComplex_chainComplexFunctorObjCompMapIso_hom_app_f, hR,
+    ← Category.assoc, ← F.map_comp, hL, F.map_comp_assoc,
+    map_ιChainComplex_chainComplexFunctorObjCompMapIso_hom_app_f]
+
+variable [CategoryWithHomology C] [CategoryWithHomology D] [F.PreservesHomology]
+
+/-- **Simplicial homology commutes with an exact coproduct-preserving functor of coefficients**:
+`F (Hₙ(X; R)) ≅ Hₙ(X; F R)`, naturally in the simplicial set `X`. -/
+def homologyFunctorObjCompIso (R : C) (n : ℕ) :
+    homologyFunctor R n ⋙ F ≅ homologyFunctor (F.obj R) n :=
+  Functor.isoWhiskerLeft ((chainComplexFunctor C).obj R)
+      (F.mapHomologicalComplexCompHomologyFunctorIso (.down ℕ) n).symm ≪≫
+    Functor.isoWhiskerRight (chainComplexFunctorObjCompMapIso F R)
+      (HomologicalComplex.homologyFunctor D (.down ℕ) n)
+
+/-- The forward component at `X` of `SSet.homologyFunctorObjCompIso`. -/
+lemma homologyFunctorObjCompIso_hom_app (R : C) (n : ℕ) (X : SSet.{w}) :
+    (homologyFunctorObjCompIso F R n).hom.app X =
+      (F.mapHomologicalComplexCompHomologyFunctorIso (.down ℕ) n).inv.app (X.chainComplex R) ≫
+        HomologicalComplex.homologyMap ((chainComplexFunctorObjCompMapIso F R).hom.app X) n :=
+  (rfl)
+
+/-- The inverse component at `X` of `SSet.homologyFunctorObjCompIso`. -/
+lemma homologyFunctorObjCompIso_inv_app (R : C) (n : ℕ) (X : SSet.{w}) :
+    (homologyFunctorObjCompIso F R n).inv.app X =
+      HomologicalComplex.homologyMap ((chainComplexFunctorObjCompMapIso F R).inv.app X) n ≫
+        (F.mapHomologicalComplexCompHomologyFunctorIso (.down ℕ) n).hom.app (X.chainComplex R) :=
+  (rfl)
+
+/-- The inverse comparison `Hₙ(X; F R) ≅ F (Hₙ(X; R))` on simplicial homology is natural in the
+coefficient object `R`. -/
+@[reassoc]
+lemma homologyFunctorObjCompIso_inv_naturality_coeff
+    {R₁ R₂ : C} (φ : R₁ ⟶ R₂) (X : SSet.{w}) (n : ℕ) :
+    HomologicalComplex.homologyMap (((chainComplexFunctor D).map (F.map φ)).app X) n ≫
+        (homologyFunctorObjCompIso F R₂ n).inv.app X =
+      (homologyFunctorObjCompIso F R₁ n).inv.app X ≫
+        F.map (HomologicalComplex.homologyMap (((chainComplexFunctor C).map φ).app X) n) := by
+  rw [homologyFunctorObjCompIso_inv_app, homologyFunctorObjCompIso_inv_app]
+  have hchain : HomologicalComplex.homologyMap
+        (((chainComplexFunctor D).map (F.map φ)).app X) n ≫
+      HomologicalComplex.homologyMap ((chainComplexFunctorObjCompMapIso F R₂).inv.app X) n =
+      HomologicalComplex.homologyMap ((chainComplexFunctorObjCompMapIso F R₁).inv.app X) n ≫
+        HomologicalComplex.homologyMap ((F.mapHomologicalComplex (.down ℕ)).map
+          (((chainComplexFunctor C).map φ).app X)) n := by
+    rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp]
+    exact congrArg (HomologicalComplex.homologyMap · n)
+      (chainComplexFunctorObjCompMapIso_inv_naturality_coeff F φ X)
+  have hnat := (F.mapHomologicalComplexCompHomologyFunctorIso (.down ℕ) n).hom.naturality
+    (((chainComplexFunctor C).map φ).app X)
+  dsimp only [Functor.comp_map, HomologicalComplex.homologyFunctor_map] at hnat
+  dsimp only [homologyFunctor, Functor.comp_obj]
+  rw [← Category.assoc, hchain, Category.assoc, hnat, Category.assoc]
+
+end MapCoefficients
 
 end SSet
