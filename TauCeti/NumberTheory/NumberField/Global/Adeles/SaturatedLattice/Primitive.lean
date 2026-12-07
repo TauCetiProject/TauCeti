@@ -36,7 +36,7 @@ theorem exists_integral_mul_eq_one_of_span_col_eq_saturatedLattice
   let : Fintype n := Fintype.ofFinite n
   obtain ⟨L, hL⟩ := hB
   have hcol := col_mem_saturatedLattice_of_span_col_le hspan.le
-  apply exists_integral_mul_eq_one_of_reflects_integrality (H * B)
+  apply (H * B).exists_integral_mul_eq_one_of_reflects_integrality
     (mul_apply_mem_integralAdeles_of_col_mem_saturatedLattice hcol)
   intro v hv
   let T : Submodule 𝔸ᶠ[E] (κ → 𝔸ᶠ[E]) := Submodule.span 𝔸ᶠ[E]

@@ -27,9 +27,9 @@ namespace IsDedekindDomain.FiniteAdeleRing
 
 /-- An integral adelic matrix has an integral left inverse if it reflects integrality of
 vectors over the finite adele ring. -/
-theorem exists_integral_mul_eq_one_of_reflects_integrality {R K m n : Type*} [CommRing R]
-    [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K] [Fintype m] [Fintype n]
-    [DecidableEq n] (A : Matrix m n (FiniteAdeleRing R K))
+theorem _root_.Matrix.exists_integral_mul_eq_one_of_reflects_integrality {R K m n : Type*}
+    [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K] [Fintype m]
+    [Fintype n] [DecidableEq n] (A : Matrix m n (FiniteAdeleRing R K))
     (hA : ∀ i j, A i j ∈ integralAdeles R K)
     (hreflect : ∀ v : n → FiniteAdeleRing R K, (∀ i, (A *ᵥ v) i ∈ integralAdeles R K) →
       ∀ j, v j ∈ integralAdeles R K) :
