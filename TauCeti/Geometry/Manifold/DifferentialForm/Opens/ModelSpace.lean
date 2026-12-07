@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Opens
+import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
 
 /-!
 # Flat differential forms on open subsets of normed spaces
@@ -21,7 +22,11 @@ maps with continuous linear maps using Mathlib's `ContinuousAlternatingMap.ofSub
 The main comparisons are `isSmoothForm_opens_iff`,
 `mextDerivWithin_opens_eq_extDerivWithin`, and `mextDeriv_opens_eq_extDeriv`. The last two
 hold even at points of nondifferentiability, with the native total derivatives on both sides.
-Their degree-zero specialization is `RoughForm.flatOneFormEquiv_mextDeriv_ofFunction`.
+Their degree-zero specialization is `RoughForm.flatOneFormEquiv_mextDeriv_ofFunction`. For a
+smooth covector field `B : E → E →L[ℝ] F` on `U`, `smoothOneFormOfContDiffOn` packages the
+resulting smooth one-form on `U`, with evaluation `smoothOneFormOfContDiffOn_apply` and exterior
+derivative `mextDeriv_smoothOneFormOfContDiffOn_apply` (derived from `mextDeriv_opens_eq_extDeriv`
+and `extDeriv_ofSubsingletonLIE_apply_pair`).
 -/
 
 public section
@@ -208,5 +213,44 @@ theorem RoughForm.flatOneFormEquiv_mextDeriv_ofFunction (f : E → F) (x : U) :
     (ω₀ := fun y ↦ ContinuousAlternatingMap.constOfIsEmpty ℝ E (Fin 0) (f y))
     (fun y ↦ ofFunction_apply_eq_constOfIsEmpty _ y), extDeriv_constOfIsEmpty]
   rfl
+
+section SmoothOneForm
+
+open scoped ContDiff
+
+/-- A smooth covector field `B : E → E →L[ℝ] F` on an open subset `U ⊆ E` defines a smooth
+one-form on `U` via `RoughForm.flatOneFormEquiv`. -/
+def smoothOneFormOfContDiffOn {B : E → E →L[ℝ] F} (hB : ContDiffOn ℝ ∞ B U) :
+    SmoothForm 𝓘(ℝ, E) U F 1 :=
+  ⟨(RoughForm.flatOneFormEquiv U).symm (fun x : U ↦ B x),
+    ((isSmoothForm_opens_one_iff (η := B) fun x ↦ by
+      simp [RoughForm.flatOneFormEquiv]).mpr hB).mem_smoothBundleForms⟩
+
+/-- The underlying rough form of `smoothOneFormOfContDiffOn hB` is given by
+`RoughForm.flatOneFormEquiv.symm`. -/
+theorem smoothOneFormOfContDiffOn_val {B : E → E →L[ℝ] F} (hB : ContDiffOn ℝ ∞ B U) :
+    (smoothOneFormOfContDiffOn hB).val = (RoughForm.flatOneFormEquiv U).symm (fun x : U ↦ B x) :=
+  (rfl)
+
+/-- Evaluating `smoothOneFormOfContDiffOn hB` at `x ∈ U` on `v : E` gives `B x v`. -/
+@[simp]
+theorem smoothOneFormOfContDiffOn_apply {B : E → E →L[ℝ] F} (hB : ContDiffOn ℝ ∞ B U)
+    (x : U) (v : E) :
+    (smoothOneFormOfContDiffOn hB).val x ![v] = B x v :=
+  RoughForm.flatOneFormEquiv_symm_apply (fun y : U ↦ B y) x ![v]
+
+/-- The exterior derivative of `smoothOneFormOfContDiffOn hB` evaluates on `(v, w)` to
+`dB(v)(w) - dB(w)(v)`. -/
+theorem mextDeriv_smoothOneFormOfContDiffOn_apply {B : E → E →L[ℝ] F} (hB : ContDiffOn ℝ ∞ B U)
+    (x : U) (v w : E) :
+    mextDeriv (smoothOneFormOfContDiffOn hB).val x ![v, w] =
+      fderiv ℝ B (x : E) v w - fderiv ℝ B (x : E) w v := by
+  have h := congrArg (fun f : E [⋀^Fin 2]→L[ℝ] F ↦ f ![v, w])
+    (@mextDeriv_opens_eq_extDeriv E F _ _ _ _ U 1 (smoothOneFormOfContDiffOn hB).val
+      (fun z ↦ ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1) (B z)) (fun _ ↦ rfl) x)
+  exact h.trans <| extDeriv_ofSubsingletonLIE_apply_pair
+    ((hB.contDiffAt (U.isOpen.mem_nhds x.property)).differentiableAt (by simp)) v w
+
+end SmoothOneForm
 
 end TauCeti

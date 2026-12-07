@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
+import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Analysis.Calculus.SecondDerivative
@@ -57,6 +58,9 @@ gauge action is a left action and curvature transforms by `Ad(O)`.
   `D_uF_{vw} + D_vF_{wu} + D_wF_{uv} = 0`.
 * `TauCeti.gaugeAction_eq_sub`, `TauCeti.connectionCurvature_apply_of_comm`: for commutative
   coefficients, as for `U(1)`, `O·A = A - O;x` and `F = dA`.
+* `TauCeti.contDiffOn_gaugeAction`, `TauCeti.contDiffOn_gaugeAction_of_mem_unitary`: `C^m`
+  regularity of `O·A` on an open set `X` when `O⁻¹` is `C^m` on `X`, and in particular when `O`
+  takes unitary values in a normed real star-algebra with continuous involution.
 
 ## References
 
@@ -317,5 +321,45 @@ theorem connectionCurvature_bianchi {n : ℕ∞ω} {A : E → E →L[𝕜] 𝔸}
   -- The second derivatives of `A` cancel by symmetry; the rest is the Jacobi identity.
   simp [hS v u, hS w u, hS w v, mul_sub, sub_mul, mul_add, add_mul, mul_assoc]
   abel
+
+/-! ### Higher regularity of the gauge action -/
+
+/-- **Higher regularity of the gauge action on an open set.** If `A` and `O⁻¹` are `C^m` on an open
+set `X` and `O` is `C^r` on `X` with `m + 1 ≤ r`, then `O·A` is `C^m` on `X`. -/
+theorem contDiffOn_gaugeAction {m r : WithTop ℕ∞} (hmr : m + 1 ≤ r) {X : Set E} (hX : IsOpen X)
+    {A : E → E →L[𝕜] 𝔸} (hA : ContDiffOn 𝕜 m A X) {O : E → 𝔸} (hO : ContDiffOn 𝕜 r O X)
+    (hOinv : ContDiffOn 𝕜 m (fun y ↦ (O y)⁻¹ʳ) X) :
+    ContDiffOn 𝕜 m (gaugeAction 𝕜 O A) X := by
+  have hm_le : m ≤ r := le_trans (by simp) hmr
+  have hOm : ContDiffOn 𝕜 m O X := hO.of_le hm_le
+  have hfderiv : ContDiffOn 𝕜 m (fderiv 𝕜 O) X := hO.fderiv_of_isOpen hX hmr
+  have hO_mul : ContDiffOn 𝕜 m (fun y ↦ mul 𝕜 𝔸 (O y)) X :=
+    (mul 𝕜 𝔸).contDiff.comp_contDiffOn hOm
+  have hinv_mul : ContDiffOn 𝕜 m (fun y ↦ (mul 𝕜 𝔸).flip (O y)⁻¹ʳ) X :=
+    (mul 𝕜 𝔸).flip.contDiff.comp_contDiffOn hOinv
+  have h1 : ContDiffOn 𝕜 m
+      (fun y ↦ ((mul 𝕜 𝔸).flip (O y)⁻¹ʳ).comp ((mul 𝕜 𝔸 (O y)).comp (A y))) X :=
+    hinv_mul.clm_comp (hO_mul.clm_comp hA)
+  have h2 : ContDiffOn 𝕜 m (fun y ↦ ((mul 𝕜 𝔸).flip (O y)⁻¹ʳ).comp (fderiv 𝕜 O y)) X :=
+    hinv_mul.clm_comp hfderiv
+  refine (h1.sub h2).congr fun y _ ↦ ?_
+  ext v
+  simp [gaugeAction_apply, rightMaurerCartan_apply]
+
+/-- **Higher regularity of the gauge action for unitary-valued maps.** In a normed real
+star-algebra with continuous involution, if `A` is `C^m` on an open set `X`, `O` is `C^r` on `X`
+with `m + 1 ≤ r`, and `O` takes values in `unitary 𝔸` on `X`, then `O·A` is `C^m` on `X`. -/
+theorem contDiffOn_gaugeAction_of_mem_unitary {E 𝔸 : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedRing 𝔸] [StarRing 𝔸] [NormedAlgebra ℝ 𝔸] [StarModule ℝ 𝔸]
+    [ContinuousStar 𝔸] {m r : WithTop ℕ∞} (hmr : m + 1 ≤ r) {X : Set E} (hX : IsOpen X)
+    {A : E → E →L[ℝ] 𝔸} (hA : ContDiffOn ℝ m A X) {O : E → 𝔸} (hO : ContDiffOn ℝ r O X)
+    (hOmem : ∀ x ∈ X, O x ∈ unitary 𝔸) :
+    ContDiffOn ℝ m (gaugeAction ℝ O A) X := by
+  have hm_le : m ≤ r := le_trans (by simp) hmr
+  have hstar : ContDiffOn ℝ m (fun y ↦ star (O y)) X :=
+    (starL' ℝ (A := 𝔸)).toContinuousLinearMap.contDiff.comp_contDiffOn (hO.of_le hm_le)
+  have hOinv : ContDiffOn ℝ m (fun y ↦ (O y)⁻¹ʳ) X :=
+    hstar.congr fun y hy ↦ Unitary.ringInverse_coe ⟨O y, hOmem y hy⟩
+  exact contDiffOn_gaugeAction hmr hX hA hO hOinv
 
 end TauCeti

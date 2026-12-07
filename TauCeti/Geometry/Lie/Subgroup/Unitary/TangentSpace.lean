@@ -7,15 +7,22 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.Calculus.TangentCone.Defs
+public import Mathlib.Geometry.Manifold.SmoothEmbedding
+public import Mathlib.Topology.Sets.Opens
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Matrix
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 import Mathlib.Analysis.Calculus.TangentCone.Seq
 import Mathlib.Analysis.SpecialFunctions.Exponential
+import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Normed.Algebra.MatrixExponential
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 
 /-!
 # The tangent spaces of a closed subgroup of the unitary group
@@ -52,9 +59,19 @@ cone at `0` of `{Y : exp Y ∈ G}`. That cone lies in `𝔤` by the limit criter
   tangent cone of `G` at `g`.
 * `ClosedSubgroup.tangentConeAt_eq_matrixTangentSpace`: the tangent cone of `G` at `g` is `g 𝔤`.
 * `ClosedSubgroup.contMDiff_subtypeVal_subtypeVal`: the matrix inclusion `G → Matrix n n 𝕜` is
-  smooth for the canonical Lie-group structure on `G` under `Matrix.linftyOpTopologicalSpace`.
+  smooth for the canonical Lie-group structure on `G` under `Matrix.linftyOpTopologicalSpace`,
+  factoring through `ClosedSubgroup.pullbackDiffeomorphToGL` via
+  `ClosedSubgroup.subtypeVal_subtypeVal_eq_comp_pullbackDiffeomorphToGL`.
 * `ClosedSubgroup.range_mvfderiv_subtypeVal_subtypeVal`: the manifold differential of the matrix
   inclusion `G → Matrix n n 𝕜` at `g ∈ G` has range `g 𝔤`.
+* `ClosedSubgroup.injective_mfderiv_subtypeVal_subtypeVal`,
+  `ClosedSubgroup.isSmoothEmbedding_subtypeVal_subtypeVal`,
+  `ClosedSubgroup.contMDiff_iff_matrixVal`: the matrix inclusion `G → Matrix n n 𝕜` is a smooth
+  embedding, so for `r ≤ ∞` a map into `G` is `C^r` if and only if its underlying matrix-valued
+  map is `C^r`.
+* `ClosedSubgroup.liftOfMemOn`, `ClosedSubgroup.contMDiff_liftOfMemOn`: lifts a matrix-valued map
+  taking values in `G` on a set (or open subset of a normed space) to a `G`-valued map, preserving
+  `C^r` regularity for `r ≤ ∞`.
 * `ClosedSubgroup.fderiv_apply_mem_matrixTangentSpace`: the derivative at `x` of a map with values
   in `G` near `x` lies in the tangent space of `G` at its value.
 
@@ -288,6 +305,7 @@ def pullbackDiffeomorphToGL (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)) :
   G.equivToGL.toHomeomorph.pullbackDiffeomorph _ ∞
 
 /-- On underlying points, `pullbackDiffeomorphToGL G` agrees with `G.equivToGL`. -/
+@[simp]
 theorem coe_pullbackDiffeomorphToGL (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜))
     (g : G) : pullbackDiffeomorphToGL G g = G.equivToGL g :=
   let _ := (embeddedLieSubgroupData G).chartedSpace
@@ -332,6 +350,105 @@ theorem range_mvfderiv_subtypeVal_subtypeVal {G : ClosedSubgroup (Matrix.unitary
   -- `(toGL G).linearLieSubalgebra`.
   simpa only [coe_equivToGL, ← matrixLieAlgebra_eq_linearLieSubalgebra,
     matrixTangentSpace] using h
+
+/-- At every `g ∈ G`, the differential of the matrix inclusion `G → Matrix n n 𝕜` is injective. -/
+theorem injective_mfderiv_subtypeVal_subtypeVal (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜))
+    (g : G) :
+    Function.Injective
+      (mfderiv 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
+        𝓘(ℝ, Matrix n n 𝕜) (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) g) := by
+  let _ := (embeddedLieSubgroupData G).chartedSpace
+  let _ := (embeddedLieSubgroupData G).lieGroup
+  rw [subtypeVal_subtypeVal_eq_comp_pullbackDiffeomorphToGL G]
+  refine (((pullbackDiffeomorphToGL G).isLocalDiffeomorph g).injective_mfderiv_comp_iff
+    (g := fun k : toGL G ↦ ((k : (Matrix n n 𝕜)ˣ) : Matrix n n 𝕜)) (by simp)).mpr ?_
+  rw [coe_pullbackDiffeomorphToGL]
+  let f : toGL G → (Matrix n n 𝕜)ˣ := fun k ↦ k
+  let u : (Matrix n n 𝕜)ˣ → Matrix n n 𝕜 := Units.val
+  have hcomp : (fun k : toGL G ↦ ((k : (Matrix n n 𝕜)ˣ) : Matrix n n 𝕜)) = u ∘ f := rfl
+  have hf : MDifferentiableAt
+      𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
+      𝓘(ℝ, Matrix n n 𝕜) f (G.equivToGL g) :=
+    (embeddedLieSubgroupData G).contMDiff_subtypeVal.mdifferentiableAt (by simp)
+  have hu : MDifferentiableAt 𝓘(ℝ, Matrix n n 𝕜) 𝓘(ℝ, Matrix n n 𝕜) u (f (G.equivToGL g)) :=
+    (Units.hasMFDerivAt_val (𝕜 := ℝ) _).mdifferentiableAt
+  rw [hcomp, mfderiv_comp (G.equivToGL g) hu hf, (Units.hasMFDerivAt_val (𝕜 := ℝ) _).mfderiv]
+  exact (embeddedLieSubgroupData G).injective_mfderiv_subtypeVal (G.equivToGL g)
+
+/-- **The matrix inclusion `G → Matrix n n 𝕜` is a smooth embedding.** -/
+theorem isSmoothEmbedding_subtypeVal_subtypeVal (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)) :
+    Manifold.IsSmoothEmbedding
+      𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
+      𝓘(ℝ, Matrix n n 𝕜) ∞ (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) :=
+  ⟨(contMDiff_subtypeVal_subtypeVal G).isImmersion_of_injective_mfderiv (by simp)
+      (injective_mfderiv_subtypeVal_subtypeVal G),
+    Topology.IsEmbedding.subtypeVal.comp Topology.IsEmbedding.subtypeVal⟩
+
+/-- A map into a closed subgroup `G ≤ U(n)` is `C^r` (for `r ≤ ∞`) if and only if the underlying
+matrix-valued map is `C^r`. -/
+theorem contMDiff_iff_matrixVal {EM HM M : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM]
+    [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM} [TopologicalSpace M]
+    [ChartedSpace HM M] {G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)}
+    {r : ℕ∞ω} (hr : r ≤ ∞) {O : M → G} :
+    ContMDiff IM 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule) r
+        O ↔
+      ContMDiff IM 𝓘(ℝ, Matrix n n 𝕜) r
+        (fun x ↦ ((O x : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) :=
+  ((isSmoothEmbedding_subtypeVal_subtypeVal G).of_le hr).contMDiff_iff_comp
+
+section Lift
+
+open scoped Ring
+
+/-- A matrix lying in the image of a closed subgroup `G ≤ U(n)` is unitary. -/
+theorem mem_unitary_of_mem_image {G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)}
+    {M : Matrix n n 𝕜} (hM : M ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) :
+    M ∈ unitary (Matrix n n 𝕜) := by
+  obtain ⟨g, _, rfl⟩ := hM
+  exact g.property
+
+/-- For a matrix in the image of a closed subgroup `G ≤ U(n)`, its ring inverse is its adjoint. -/
+theorem ringInverse_eq_star_of_mem_image {G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)}
+    {M : Matrix n n 𝕜} (hM : M ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) :
+    M⁻¹ʳ = star M :=
+  Unitary.ringInverse_coe ⟨M, mem_unitary_of_mem_image hM⟩
+
+/-- Lifts a matrix-valued map `O : E → Matrix n n 𝕜` taking values in `G` on an open set `X ⊆ E`
+to a `G`-valued map `X → G`. -/
+def liftOfMemOn (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)) {E : Type*} [TopologicalSpace E]
+    {X : TopologicalSpace.Opens E} {O : E → Matrix n n 𝕜}
+    (hOmem : ∀ x ∈ X, O x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) (x : X) : G :=
+  ⟨(hOmem x x.property).choose, (hOmem x x.property).choose_spec.1⟩
+
+/-- The matrix underlying `G.liftOfMemOn hOmem x` is `O x`. -/
+@[simp]
+theorem coe_liftOfMemOn (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)) {E : Type*}
+    [TopologicalSpace E] {X : TopologicalSpace.Opens E} {O : E → Matrix n n 𝕜}
+    (hOmem : ∀ x ∈ X, O x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) (x : X) :
+    ((G.liftOfMemOn hOmem x : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜) = O x :=
+  (hOmem x x.property).choose_spec.2
+
+/-- Composing `G.liftOfMemOn hOmem` with the matrix inclusion recovers `O ∘ Subtype.val`. -/
+theorem coe_comp_liftOfMemOn (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)) {E : Type*}
+    [TopologicalSpace E] {X : TopologicalSpace.Opens E} {O : E → Matrix n n 𝕜}
+    (hOmem : ∀ x ∈ X, O x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) :
+    (fun x : X ↦ ((G.liftOfMemOn hOmem x : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) =
+      O ∘ Subtype.val :=
+  funext (G.coe_liftOfMemOn hOmem)
+
+/-- If `O : E → Matrix n n 𝕜` is `C^r` (for `r ≤ ∞`) on an open subset `X ⊆ E` and takes values
+in `G` on `X`, then its lift `G.liftOfMemOn hOmem : X → G` is `C^r`. -/
+theorem contMDiff_liftOfMemOn (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜))
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {X : TopologicalSpace.Opens E}
+    {r : ℕ∞ω} (hr : r ≤ ∞) {O : E → Matrix n n 𝕜} (hO : ContDiffOn ℝ r O X)
+    (hOmem : ∀ x ∈ X, O x ∈ ((↑) : Matrix.unitaryGroup n 𝕜 → Matrix n n 𝕜) '' G) :
+    ContMDiff 𝓘(ℝ, E)
+      𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule)
+      r (G.liftOfMemOn hOmem) := by
+  rw [ClosedSubgroup.contMDiff_iff_matrixVal hr, G.coe_comp_liftOfMemOn hOmem]
+  exact hO.contMDiff_comp_subtypeVal
+
+end Lift
 
 end EmbeddedLieSubgroup
 
