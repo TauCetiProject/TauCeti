@@ -32,15 +32,19 @@ passed to `IsCoercive` and `IsCoercive.formSolutionMap` below.
 ## Main definitions
 
 * `TauCeti.CompactFormPair.IsSolutionMap P L S`: `S` is the solution map of `P` on `L`, with
-  elimination lemmas `TauCeti.CompactFormPair.IsSolutionMap.apply_mem` and
+  constructor `TauCeti.CompactFormPair.IsSolutionMap.intro` and elimination lemmas
+  `TauCeti.CompactFormPair.IsSolutionMap.apply_mem` and
   `TauCeti.CompactFormPair.IsSolutionMap.form_apply`.
 
 ## Main results
 
-* `TauCeti.CompactFormPair.existsUnique_isSolutionMap`: on a closed subspace on which the energy
-  is coercive, the solution map exists and is unique.
-* `TauCeti.CompactFormPair.isSolutionMap_top_formSolutionMap`: on `L = ⊤` the solution map is
-  `IsCoercive.formSolutionMap`.
+* `TauCeti.CompactFormPair.existsUnique_isSolutionMap`: on a closed subspace of a Hilbert space
+  `V` on which the energy is coercive, the solution map exists and is unique.
+* `TauCeti.CompactFormPair.IsSolutionMap.unique`: coercivity on `L` gives uniqueness of solution
+  maps without completeness or closedness assumptions.
+* `TauCeti.CompactFormPair.isSolutionMap_top_formSolutionMap`: for complete `V` and coercive
+  `P.form`, the Lax–Milgram map `IsCoercive.formSolutionMap` along `P.inclusion` satisfies
+  `P.IsSolutionMap ⊤`.
 * `TauCeti.CompactFormPair.isSolutionMap_bot_iff`: on `L = ⊥` the solution map is `0`.
 * `TauCeti.CompactFormPair.form_solutionMap_sub_eq_zero`: Galerkin orthogonality.
 
@@ -72,16 +76,42 @@ theorem isSolutionMap_def (P : CompactFormPair ℝ V H) (L : Submodule ℝ V) (S
     P.IsSolutionMap L S ↔ ∀ f, S f ∈ L ∧ ∀ v ∈ L, P.form (S f) v = ⟪f, P.inclusion v⟫_ℝ :=
   Iff.rfl
 
+/-- A map with values in `L` satisfying the variational equation on `L` is a solution map. -/
+theorem IsSolutionMap.intro {P : CompactFormPair ℝ V H} {L : Submodule ℝ V}
+    {S : H →L[ℝ] V} (hmem : ∀ f, S f ∈ L)
+    (hform : ∀ f, ∀ v ∈ L, P.form (S f) v = ⟪f, P.inclusion v⟫_ℝ) :
+    P.IsSolutionMap L S :=
+  fun f ↦ ⟨hmem f, hform f⟩
+
 /-- A solution map on `L` takes values in `L`. -/
 theorem IsSolutionMap.apply_mem {P : CompactFormPair ℝ V H} {L : Submodule ℝ V}
     {S : H →L[ℝ] V} (h : P.IsSolutionMap L S) (f : H) : S f ∈ L :=
   (h f).1
+
+grind_pattern IsSolutionMap.apply_mem => P.IsSolutionMap L S, S f
 
 /-- A solution map on `L` solves the variational equation `a(S f, v) = ⟪f, j v⟫` for `v ∈ L`. -/
 theorem IsSolutionMap.form_apply {P : CompactFormPair ℝ V H} {L : Submodule ℝ V}
     {S : H →L[ℝ] V} (h : P.IsSolutionMap L S) (f : H) {v : V} (hv : v ∈ L) :
     P.form (S f) v = ⟪f, P.inclusion v⟫_ℝ :=
   (h f).2 v hv
+
+grind_pattern IsSolutionMap.form_apply => P.IsSolutionMap L S, P.form (S f) v
+
+/-- Coercivity on `L` makes two solution maps on `L` equal, without requiring completeness of
+`V` or closedness of `L`. -/
+theorem IsSolutionMap.unique {P : CompactFormPair ℝ V H} {L : Submodule ℝ V}
+    {S₁ S₂ : H →L[ℝ] V} (h₁ : P.IsSolutionMap L S₁) (h₂ : P.IsSolutionMap L S₂)
+    {α : ℝ} (hα : 0 < α) (hcoer : ∀ u ∈ L, α * ‖u‖ ^ 2 ≤ P.energy u) : S₁ = S₂ := by
+  ext f
+  apply ContinuousLinearMap.eq_of_forall_apply_eq_of_coercive (a := P.form)
+    (ℓ := (innerSL ℝ f).comp P.inclusion) hα
+    (by simpa only [energy_def] using hcoer)
+  · intro v hv
+    simpa only [ContinuousLinearMap.comp_apply, innerSL_apply_apply] using h₂.form_apply f hv
+  · intro v hv
+    simpa only [ContinuousLinearMap.comp_apply, innerSL_apply_apply] using h₁.form_apply f hv
+  · exact L.sub_mem (h₁.apply_mem f) (h₂.apply_mem f)
 
 /-- On the zero subspace, the only solution map is `0`. -/
 @[simp]
@@ -95,21 +125,22 @@ theorem isSolutionMap_bot_iff (P : CompactFormPair ℝ V H) (S : H →L[ℝ] V) 
 theorem form_solutionMap_sub_eq_zero (P : CompactFormPair ℝ V H) {L : Submodule ℝ V}
     {S₀ S : H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀) (h : P.IsSolutionMap L S) (f : H) {v : V}
     (hv : v ∈ L) : P.form (S₀ f - S f) v = 0 := by
-  rw [map_sub, sub_apply, h₀.form_apply f Submodule.mem_top, h.form_apply f hv, sub_self]
+  simp [map_sub, sub_apply, h₀.form_apply f Submodule.mem_top, h.form_apply f hv]
 
 variable [CompleteSpace V]
 
-/-- On `L = ⊤`, the Lax–Milgram solution map `IsCoercive.formSolutionMap` of a coercive form is a
-solution map. Over `ℝ`, `P.form` is a real bilinear form (`starRingEnd ℝ` is definitionally
-`RingHom.id ℝ`), so it is a valid argument of `IsCoercive`. -/
+/-- For complete `V` and coercive `P.form`, the Lax–Milgram map `IsCoercive.formSolutionMap` along
+`P.inclusion` is a solution map on `L = ⊤`. Over `ℝ`, `P.form` is a real bilinear form
+(`starRingEnd ℝ` is definitionally `RingHom.id ℝ`), so it is a valid argument of `IsCoercive`. -/
+@[simp]
 theorem isSolutionMap_top_formSolutionMap (P : CompactFormPair ℝ V H) (hB : IsCoercive P.form) :
     P.IsSolutionMap ⊤ (hB.formSolutionMap P.inclusion) := fun f ↦
   ⟨Submodule.mem_top, fun v _ ↦ hB.apply_formSolutionMap P.inclusion f v⟩
 
 /-- **Solution maps exist and are unique** (Boffi, (7.1)–(7.4)). If the energy of the pair is
-coercive on a closed subspace `L` of `V`, `α ‖u‖² ≤ a(u, u)` for `u ∈ L` with `α > 0`, then there
-is exactly one continuous linear `S : H → V` with `S f ∈ L` and `a(S f, v) = ⟪f, j v⟫` for all
-`v ∈ L`. -/
+coercive on a closed subspace `L` of a Hilbert space `V`, `α ‖u‖² ≤ a(u, u)` for `u ∈ L` with
+`α > 0`, then there is exactly one continuous linear `S : H → V` with `S f ∈ L` and
+`a(S f, v) = ⟪f, j v⟫` for all `v ∈ L`. -/
 theorem existsUnique_isSolutionMap (P : CompactFormPair ℝ V H) {α : ℝ} (hα : 0 < α)
     {L : Submodule ℝ V} (hcoer : ∀ u ∈ L, α * ‖u‖ ^ 2 ≤ P.energy u)
     (hL : IsClosed (L : Set V)) : ∃! S : H →L[ℝ] V, P.IsSolutionMap L S := by
@@ -120,13 +151,14 @@ theorem existsUnique_isSolutionMap (P : CompactFormPair ℝ V H) {α : ℝ} (hα
   have hB : IsCoercive (B.bilinearComp L.subtypeL L.subtypeL) := ⟨α, hα, fun u ↦ by
     simpa [B, pow_two, mul_assoc, energy_def] using hcoer u u.property⟩
   let J := P.inclusion.comp L.subtypeL
-  refine ⟨L.subtypeL.comp (hB.formSolutionMap J), fun f ↦ ⟨(hB.formSolutionMap J f).property,
-    fun v hv ↦ by simpa [B, J] using hB.apply_formSolutionMap J f ⟨v, hv⟩⟩, ?_⟩
-  intro S hS
-  ext f
-  have hu := hB.eq_formSolutionMap J (u := ⟨S f, hS.apply_mem f⟩) fun v ↦ by
-    simpa [B, J] using hS.form_apply f v.property
-  simpa using congrArg Subtype.val hu
+  have hsol : P.IsSolutionMap L (L.subtypeL.comp (hB.formSolutionMap J)) := by
+    apply IsSolutionMap.intro
+    · intro f
+      simpa only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply] using
+        (hB.formSolutionMap J f).property
+    · intro f v hv
+      simpa [B, J] using hB.apply_formSolutionMap J f ⟨v, hv⟩
+  exact ⟨_, hsol, fun S hS ↦ hS.unique hsol hα hcoer⟩
 
 end CompactFormPair
 
