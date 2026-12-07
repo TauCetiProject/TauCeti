@@ -59,6 +59,8 @@ Homothetic ideals give homothetic lattices, hence isomorphic curves. So the `j`-
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.leftOrder_lattice_eq_map_of_isProper`: for a proper
   ideal it is `σ(O)`.
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.orderEndRingHom_injective`: `O` acts faithfully.
+* `TauCeti.GlobalNumberFields.NumberFieldOrder.exists_jInvariant_eq_j_and_mem_leftOrder`:
+  each fractional ideal has a normalized period whose lattice is stable under the order.
 * `TauCeti.GlobalNumberFields.NumberFieldOrder.jInvariant_eq_of_homothetyCon`: homothetic ideals
   have the same `j`-invariant.
 
@@ -150,16 +152,19 @@ lemma coe_leftOrderEquiv {σ : K →+* ℂ} (hI : O.IsProperFractionalIdeal I) {
     (leftOrderEquiv hI hL x : ℂ) = σ x :=
   (rfl)
 
+/-- The image of an order element acts on the period lattice of any fractional ideal. -/
+theorem map_mem_leftOrder_lattice {σ : K →+* ℂ} {L : PeriodPair}
+    (hL : (L.lattice : Set ℂ) = σ '' I) (x : O.toSubalgebra) :
+    σ x ∈ L.lattice.leftOrder := by
+  rw [← Subalgebra.mem_toSubring, toSubring_leftOrder_lattice_eq_map hL]
+  exact Subring.mem_map.mpr ⟨x, O.order_le_multiplierRing I x.property, rfl⟩
+
 /-- The action of the order on the points `E_I(ℂ)` of the curve of a fractional ideal `I`: `x ∈ O`
 acts by the scalar map of `σ x`, which lies in the multiplier ring of `σ(I)` because `x I ⊆ I`. -/
 def orderEndRingHom {σ : K →+* ℂ} {L : PeriodPair} (hL : (L.lattice : Set ℂ) = σ '' I) :
     O.toSubalgebra →+* AddMonoid.End L.weierstrassCurve.toAffine.Point :=
   L.endRingHom.comp ((σ.toIntAlgHom.comp O.toSubalgebra.val).codRestrict L.lattice.leftOrder
-    fun x ↦ by
-      have h : σ x ∈ L.lattice.leftOrder.toSubring := by
-        rw [toSubring_leftOrder_lattice_eq_map hL]
-        exact Subring.mem_map.mpr ⟨x, O.order_le_multiplierRing I x.property, rfl⟩
-      exact h : O.toSubalgebra →+* L.lattice.leftOrder)
+    (map_mem_leftOrder_lattice hL) : O.toSubalgebra →+* L.lattice.leftOrder)
 
 /-- An element `x` of the order acts on the curve of `I` by `P(z) ↦ P(σ(x) z)`. -/
 @[simp]
@@ -211,6 +216,19 @@ lemma jInvariant_eq (hK : Module.finrank ℚ K = 2) {σ : K →+* ℂ}
   simp only [jInvariant, PeriodPair.weierstrassCurve_eq_of_lattice_eq
     (SetLike.coe_injective (h.choose_spec.trans hL.symm))]
 
+/-- The normalized period of an ideal represents its elliptic invariant and every
+element of the order acts on its period lattice. -/
+theorem exists_jInvariant_eq_j_and_mem_leftOrder (hK : Module.finrank ℚ K = 2)
+    {σ : K →+* ℂ} (hσ : ¬ ComplexEmbedding.IsReal σ) (I : O.nonzeroFractionalIdeals) :
+    ∃ τ : UpperHalfPlane, O.jInvariant hK hσ I = TauCeti.ModularForm.j τ ∧
+      ∀ a : O.toSubalgebra, σ a ∈ τ.periodPair.lattice.leftOrder := by
+  obtain ⟨L, hL⟩ := exists_periodPair_lattice_eq hK hσ (nonZeroDivisors.ne_zero I.property)
+  obtain ⟨u, τ, hτ⟩ := L.exists_lattice_eq_smul_periodPair
+  refine ⟨τ, ?_, fun a ↦ ?_⟩
+  · rw [jInvariant_eq hK hσ I hL, PeriodPair.weierstrassCurve_j_eq_of_lattice_eq_smul hτ,
+      UpperHalfPlane.weierstrassCurve_j_periodPair]
+  · simpa only [hτ, PeriodPair.leftOrder_lattice_smul] using map_mem_leftOrder_lattice hL a
+
 /-- Homothetic fractional ideals have the same `j`-invariant. -/
 theorem jInvariant_eq_of_homothetyCon (hK : Module.finrank ℚ K = 2) {σ : K →+* ℂ}
     (hσ : ¬ ComplexEmbedding.IsReal σ) {I J : O.nonzeroFractionalIdeals}
@@ -250,13 +268,8 @@ theorem exists_jInvariant_eq_j (hK : Module.finrank ℚ K = 2) {σ : K →+* ℂ
     (hσ : ¬ ComplexEmbedding.IsReal σ) (c : IdealClassMonoid O) :
     ∃ τ : UpperHalfPlane, c.jInvariant hK hσ = TauCeti.ModularForm.j τ := by
   obtain ⟨I, rfl⟩ := mk_surjective O c
-  obtain ⟨L, hL⟩ := NumberFieldOrder.exists_periodPair_lattice_eq hK hσ
-    (nonZeroDivisors.ne_zero I.property)
-  obtain ⟨u, τ, hτ⟩ := L.exists_lattice_eq_smul_periodPair
-  refine ⟨τ, ?_⟩
-  rw [jInvariant_mk, NumberFieldOrder.jInvariant_eq hK hσ I hL,
-    PeriodPair.weierstrassCurve_j_eq_of_lattice_eq_smul hτ,
-    UpperHalfPlane.weierstrassCurve_j_periodPair]
+  obtain ⟨τ, hj, _⟩ := NumberFieldOrder.exists_jInvariant_eq_j_and_mem_leftOrder hK hσ I
+  exact ⟨τ, (jInvariant_mk hK hσ I).trans hj⟩
 
 end IdealClassMonoid
 
