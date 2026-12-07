@@ -16,8 +16,7 @@ This file develops companion spans `ofHom f` (`a ← a → b`), conjoint spans `
 `ofHom f ⊣ ofHomRev f` in `SpanBicat C Wₗ Wᵣ`, and the complete classification of all adjunctions
 in `SpanBicat C Wₗ Wᵣ`: every adjunction `L ⊣ R` is isomorphic to `ofHom f ⊣ ofHomRev f` for a
 unique morphism `f` (under `RespectsIso`). It also proves that the Beck–Chevalley comparison cell
-for a commutative square is an isomorphism iff the square is a pullback, and gives concrete `Type u`
-non-flatness and rigidity examples.
+for a commutative square is an isomorphism iff the square is a pullback.
 
 ## Main declarations
 
@@ -36,8 +35,6 @@ non-flatness and rigidity examples.
   `CategoryTheory.Span.SpanBicat.mateEquiv_commSqCompIso`: the Beck–Chevalley comparison cell of a
   commutative square is the mate of the square isomorphism and is invertible iff the square is a
   pullback.
-* `CategoryTheory.Span.boolSpanEndEquiv`, `CategoryTheory.Span.uniqueEndProdSpan`: concrete
-  `Type u` non-flatness and rigidity examples.
 
 ## References
 
@@ -89,19 +86,21 @@ lemma ofHomRev_id [Wₗ.ContainsIdentities] [Wᵣ.ContainsIdentities] (a : C) :
       Span.id a :=
   (rfl)
 
-lemma eq_of_ofHom_iso [Wₗ.ContainsIdentities] {a b : C} {f g : a ⟶ b}
+/-- A morphism between companion spans forces their underlying morphisms to agree. -/
+lemma eq_of_ofHom_hom [Wₗ.ContainsIdentities] {a b : C} {f g : a ⟶ b}
     {hf : Wᵣ f} {hg : Wᵣ g}
-    (e : ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf ≅ ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) g hg) : f = g := by
-  have hl : e.hom.hom = 𝟙 a := by simpa using e.hom.hom_l
-  have hr : e.hom.hom ≫ g = f := by simpa using e.hom.hom_r
+    (φ : ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf ⟶ ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) g hg) : f = g := by
+  have hl : φ.hom = 𝟙 a := by simpa using φ.hom_l
+  have hr : φ.hom ≫ g = f := by simpa using φ.hom_r
   simpa [hl] using hr.symm
 
-lemma eq_of_ofHomRev_iso [Wᵣ.ContainsIdentities] {a b : C} {f g : a ⟶ b}
+/-- A morphism between conjoint spans forces their underlying morphisms to agree. -/
+lemma eq_of_ofHomRev_hom [Wᵣ.ContainsIdentities] {a b : C} {f g : a ⟶ b}
     {hf : Wₗ f} {hg : Wₗ g}
-    (e : ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf ≅ ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) g hg) :
+    (φ : ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf ⟶ ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) g hg) :
     f = g := by
-  have hr : e.hom.hom = 𝟙 a := by simpa using e.hom.hom_r
-  have hl : e.hom.hom ≫ g = f := by simpa using e.hom.hom_l
+  have hr : φ.hom = 𝟙 a := by simpa using φ.hom_r
+  have hl : φ.hom ≫ g = f := by simpa using φ.hom_l
   simpa [hr] using hl.symm
 
 end OfHom
@@ -153,6 +152,8 @@ variable [Wₗ.HasPullbacksAgainst Wᵣ]
   [Wₗ.IsStableUnderBaseChangeAgainst Wᵣ] [Wᵣ.IsStableUnderBaseChangeAgainst Wₗ]
   [Wₗ.IsStableUnderComposition] [Wᵣ.IsStableUnderComposition]
 
+/-- The horizontal companion identity: pasting its unit and counit gives its identity cell
+after applying the unitors. -/
 lemma ofHomUnit_hcomp_ofHomCounit {a b : C} (f : a ⟶ b) (hf : Wᵣ f := by trivial) :
     vcomp
         (vcomp
@@ -169,7 +170,8 @@ lemma ofHomUnit_hcomp_ofHomCounit {a b : C} (f : a ⟶ b) (hf : Wᵣ f := by tri
         (Category.id_comp _) (Category.id_comp _) =
       id (ofHom f hf) := by
   ext
-  simp only [vcomp_hom, SpanBicat.toFramedHom_hom, SpanBicat.rightUnitor_hom_hom, Category.assoc]
+  simp only [vcomp_hom, SpanBicat.toFramedHom_eq_globularEquiv_symm,
+    FramedHom.globularEquiv_symm_apply_hom, SpanBicat.rightUnitor_hom_hom, Category.assoc]
   have h1 : (hcomp (ofHomUnit (Wₗ := Wₗ) f hf) (ofHomCounit f hf)).hom ≫
         SpanBicat.πₗ (X := ⟨a⟩) (Y := ⟨b⟩) (Z := ⟨b⟩)
           (ofHom (Wₗ := Wₗ) f hf) (𝟙 (⟨b⟩ : SpanBicat C Wₗ Wᵣ)) =
@@ -180,6 +182,8 @@ lemma ofHomUnit_hcomp_ofHomCounit {a b : C} (f : a ⟶ b) (hf : Wᵣ f := by tri
   rw [h1, ofHomUnit_hom (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf]
   simp
 
+/-- The horizontal conjoint identity: pasting its counit and unit gives its identity cell
+after applying the unitors. -/
 lemma ofHomRevCounit_hcomp_ofHomRevUnit {a b : C} (f : a ⟶ b) (hf : Wₗ f := by trivial) :
     vcomp
         (vcomp
@@ -198,7 +202,8 @@ lemma ofHomRevCounit_hcomp_ofHomRevUnit {a b : C} (f : a ⟶ b) (hf : Wₗ f := 
         (Category.id_comp _) (Category.id_comp _) =
       id (ofHomRev f hf) := by
   ext
-  simp only [vcomp_hom, SpanBicat.toFramedHom_hom, SpanBicat.leftUnitor_hom_hom, Category.assoc]
+  simp only [vcomp_hom, SpanBicat.toFramedHom_eq_globularEquiv_symm,
+    FramedHom.globularEquiv_symm_apply_hom, SpanBicat.leftUnitor_hom_hom, Category.assoc]
   have h1 : (hcomp (ofHomRevCounit (Wᵣ := Wᵣ) f hf) (ofHomRevUnit f hf)).hom ≫
         SpanBicat.πᵣ (X := ⟨b⟩) (Y := ⟨b⟩) (Z := ⟨a⟩)
           (𝟙 (⟨b⟩ : SpanBicat C Wₗ Wᵣ)) (ofHomRev (Wᵣ := Wᵣ) f hf) =
@@ -233,6 +238,20 @@ abbrev ofHomRev {X Y : SpanBicat C Wₗ Wᵣ} (f : X.of ⟶ Y.of) (hf : Wₗ f :
     Y ⟶ X :=
   Span.ofHomRev f hf
 
+/-- Commutativity of the defining pullback when the first span is a companion. -/
+@[reassoc (attr := simp)]
+lemma πₗ_ofHom_comp {X Y Z : SpanBicat C Wₗ Wᵣ} (f : X.of ⟶ Y.of)
+    (hf : Wᵣ f) (S : Y ⟶ Z) :
+    πₗ (ofHom (Wₗ := Wₗ) f hf) S ≫ f = πᵣ (ofHom (Wₗ := Wₗ) f hf) S ≫ S.l := by
+  simpa only [Span.ofHom_r] using comp_comm (ofHom (Wₗ := Wₗ) f hf) S
+
+/-- Commutativity of the defining pullback when the first span is a conjoint. -/
+@[simp, reassoc]
+lemma πₗ_ofHomRev_comp {X Y Z : SpanBicat C Wₗ Wᵣ} (f : Y.of ⟶ X.of)
+    (hf : Wₗ f) (S : Y ⟶ Z) :
+    πₗ (ofHomRev (Wᵣ := Wᵣ) f hf) S = πᵣ (ofHomRev (Wᵣ := Wᵣ) f hf) S ≫ S.l := by
+  simpa using comp_comm (ofHomRev (Wᵣ := Wᵣ) f hf) S
+
 /-- Composition of companion spans: `ofHom f ≫ ofHom g ≅ ofHom (f ≫ g)`. -/
 noncomputable def ofHomCompIso {X Y Z : SpanBicat C Wₗ Wᵣ} (f : X.of ⟶ Y.of) (g : Y.of ⟶ Z.of)
     (hf : Wᵣ f := by trivial) (hg : Wᵣ g := by trivial) :
@@ -240,17 +259,9 @@ noncomputable def ofHomCompIso {X Y Z : SpanBicat C Wₗ Wᵣ} (f : X.of ⟶ Y.o
       ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) (f ≫ g) (Wᵣ.comp_mem _ _ hf hg) where
   hom := mkHom₂ (πₗ _ _)
     (by simp)
-    (by
-      have hc : πₗ (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf) (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) g hg) ≫ f =
-          πᵣ (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf) (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) g hg) := by
-        simpa using comp_comm (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf) (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) g hg)
-      simp [comp_r, ← Category.assoc, hc])
+    (by simp [comp_r, ← Category.assoc])
   inv := compLift (𝟙 X.of) f (by simp) (by simp) (by simp)
-  hom_inv_id := by
-    have hc : πₗ (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf) (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) g hg) ≫ f =
-        πᵣ (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf) (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) g hg) := by
-      simpa using comp_comm (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf) (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) g hg)
-    ext <;> simp [hc]
+  hom_inv_id := by ext <;> simp
   inv_hom_id := by ext; simp
 
 @[simp]
@@ -274,24 +285,10 @@ noncomputable def ofHomRevCompIso {X Y Z : SpanBicat C Wₗ Wᵣ} (f : X.of ⟶ 
     ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) g hg ≫ ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf ≅
       ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) (f ≫ g) (Wₗ.comp_mem _ _ hf hg) where
   hom := mkHom₂ (πᵣ _ _)
-    (by
-      have hc : πₗ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) g hg)
-            (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf) =
-          πᵣ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) g hg)
-            (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf) ≫ f := by
-        simpa using comp_comm (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) g hg)
-          (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf)
-      simp [comp_l, ← Category.assoc, ← hc])
+    (by simp [comp_l, ← Category.assoc])
     (by simp)
   inv := compLift f (𝟙 X.of) (by simp) (by simp) (by simp)
-  hom_inv_id := by
-    have hc : πₗ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) g hg)
-          (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf) =
-        πᵣ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) g hg)
-          (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf) ≫ f := by
-      simpa using comp_comm (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) g hg)
-        (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf)
-    ext <;> simp [hc]
+  hom_inv_id := by ext <;> simp
   inv_hom_id := by ext; simp
 
 @[simp]
@@ -317,36 +314,21 @@ noncomputable def postcompIso {X Y Z W : SpanBicat C Wₗ Wᵣ}
     (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf ≫ S) ≫ ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) g hg ≅
       (S.postcomp f g hf hg : Z ⟶ W) where
   hom := mkHom₂ (πₗ _ _ ≫ πᵣ _ _)
+    (by simp [postcomp, comp_l])
     (by
-      have hc : πₗ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf) S =
-          πᵣ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf) S ≫ S.l := by
-        simpa using comp_comm (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf) S
-      simp [postcomp, comp_l, ← reassoc_of% hc])
-    (by
-      have hc : πₗ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf ≫ S) (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) g hg) ≫
-            πᵣ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf) S ≫ S.r =
-          πᵣ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf ≫ S) (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) g hg) := by
-        simpa [comp_r] using comp_comm (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf ≫ S)
-          (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) g hg)
-      simp [postcomp, comp_r, reassoc_of% hc])
+      simpa [comp_r, Category.assoc] using
+        comp_comm_assoc (ofHomRev (Wᵣ := Wᵣ) f hf ≫ S) (ofHom (Wₗ := Wₗ) g hg) g)
   inv := compLift (compLiftApex (S₁ := ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf) (S₂ := S)
       S.l (𝟙 S.apex) (by simp)) S.r
     (by simp) (by simp) (by simp)
   hom_inv_id := by
-    have hc₁ : πₗ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf) S =
-        πᵣ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf) S ≫ S.l := by
-      simpa using comp_comm (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf) S
-    have hc₂ : πₗ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf ≫ S) (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) g hg) ≫
-          πᵣ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf) S ≫ S.r =
-        πᵣ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf ≫ S) (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) g hg) := by
-      simpa [comp_r] using comp_comm (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf ≫ S)
-        (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) g hg)
     apply hom₂_ext
     apply comp_hom_ext_apex
     · apply comp_hom_ext_apex
-      · simp [← hc₁]
+      · simp [← πₗ_ofHomRev_comp]
       · simp
-    · simpa [Category.assoc] using hc₂
+    · simpa [comp_r, Category.assoc] using
+        comp_comm (ofHomRev (Wᵣ := Wᵣ) f hf ≫ S) (ofHom (Wₗ := Wₗ) g hg)
   inv_hom_id := by
     ext; simp
 
@@ -370,51 +352,56 @@ lemma postcompIso_inv_hom {X Y Z W : SpanBicat C Wₗ Wᵣ}
           S.l (𝟙 S.apex) (by simp)) S.r (by simp) :=
   (rfl)
 
+/-- Construct a bicategorical adjunction `L ⊣ R` from isomorphisms `L ≅ ofHom f` and
+`R ≅ ofHomRev f`. -/
+noncomputable def adjunctionOfIso {X Y : SpanBicat C Wₗ Wᵣ} {L : X ⟶ Y} {R : Y ⟶ X}
+    {f : X.of ⟶ Y.of} {hᵣ : Wᵣ f} {hₗ : Wₗ f}
+    (eL : L ≅ ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hᵣ)
+    (eR : R ≅ ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hₗ) :
+    Bicategory.Adjunction L R :=
+  have hLl : L.l = eL.hom.hom := by simpa using eL.hom.hom_l.symm
+  have hRr : R.r = eR.hom.hom := by simpa using eR.hom.hom_r.symm
+  have hl : L.l ≫ f = L.r := by rw [hLl]; simpa using eL.hom.hom_r
+  have hr : R.r ≫ f = R.l := by rw [hRr]; simpa using eR.hom.hom_l
+  { unit := compLift eL.inv.hom eR.inv.hom
+      (by simp)
+      (by
+        have h₁ : eL.inv.hom ≫ L.r = f := by simp
+        have h₂ : eR.inv.hom ≫ R.l = f := by simp
+        rw [h₁, h₂])
+      (by simp)
+    counit := mkHom₂ (πₗ R L ≫ R.l)
+      (by simp)
+      (by
+        simp only [Category.assoc, comp_r, id_r]
+        have hc : πₗ R L ≫ R.l ≫ 𝟙 Y.of = πᵣ R L ≫ L.r := by
+          have hc' : πₗ R L ≫ R.r = πᵣ R L ≫ L.l := comp_comm R L
+          simp only [Category.comp_id, ← hr]
+          rw [← Category.assoc (πₗ R L) R.r f, hc', Category.assoc, hl]
+        exact hc)
+    left_triangle := by
+      have hcomm : πₗ (𝟙 X) L = πᵣ (𝟙 X) L ≫ L.l := by
+        simpa using comp_comm (𝟙 X) L
+      ext
+      · simp only [Bicategory.leftZigzag, bicategoricalComp, hom₂_comp_hom, whiskerLeft_hom_πₗ,
+          Category.assoc]
+        simp [hcomm, hLl]
+      · simp [Bicategory.leftZigzag, bicategoricalComp, hcomm, hl]
+    right_triangle := by
+      have hcomm : πᵣ R (𝟙 X) = πₗ R (𝟙 X) ≫ R.r := by
+        simp
+      ext
+      · simp [Bicategory.rightZigzag, bicategoricalComp]
+      · simp only [Bicategory.rightZigzag, bicategoricalComp, hom₂_comp_hom, Category.assoc]
+        simp [hcomm, hRr] }
+
 /-- Every companion span `ofHom f` is left adjoint to the conjoint span `ofHomRev f` in
 `SpanBicat`. -/
 noncomputable def ofHomAdjunction {X Y : SpanBicat C Wₗ Wᵣ} (f : X.of ⟶ Y.of)
     (hᵣ : Wᵣ f := by trivial) (hₗ : Wₗ f := by trivial) :
     Bicategory.Adjunction (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hᵣ)
-      (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hₗ) where
-  unit := compLift (𝟙 X.of) (𝟙 X.of) (by simp) (by simp) (by simp)
-  counit := mkHom₂ (πₗ _ _ ≫ f)
-    (by simp)
-    (by
-      have hc : πₗ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hₗ) (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hᵣ) =
-          πᵣ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hₗ) (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hᵣ) := by
-        simpa using comp_comm (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hₗ)
-          (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hᵣ)
-      simp [hc])
-  left_triangle := by
-    have hc : πₗ (𝟙 X) (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hᵣ) =
-        πᵣ (𝟙 X) (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hᵣ) := by
-      simpa using comp_comm (𝟙 X) (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hᵣ)
-    have hc' : πₗ (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hᵣ) (𝟙 Y) ≫ f =
-        πᵣ (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hᵣ) (𝟙 Y) := by
-      simpa using comp_comm (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hᵣ) (𝟙 Y)
-    have hr : (ρ_ (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hᵣ)).inv.hom ≫
-          πᵣ (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hᵣ) (𝟙 Y) = f := by
-      have h' := congrArg ((ρ_ (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hᵣ)).inv.hom ≫ ·) hc'
-      simp only [← Category.assoc, rightUnitor_inv_hom_πₗ, Category.id_comp] at h'
-      exact h'.symm
-    ext
-    · simpa [Bicategory.leftZigzag, bicategoricalComp] using hc
-    · simp [Bicategory.leftZigzag, bicategoricalComp, hc, hr]
-  right_triangle := by
-    have hc : πₗ (𝟙 Y) (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hₗ) =
-        πᵣ (𝟙 Y) (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hₗ) ≫ f := by
-      simpa using comp_comm (𝟙 Y) (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hₗ)
-    have hc' : πₗ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hₗ) (𝟙 X) =
-        πᵣ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hₗ) (𝟙 X) := by
-      simpa using comp_comm (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hₗ) (𝟙 X)
-    have hl : (λ_ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hₗ)).inv.hom ≫
-          πₗ (𝟙 Y) (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hₗ) = f := by
-      have h' := congrArg ((λ_ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hₗ)).inv.hom ≫ ·) hc
-      simp only [← Category.assoc, leftUnitor_inv_hom_πᵣ, Category.id_comp] at h'
-      exact h'
-    ext
-    · simp [Bicategory.rightZigzag, bicategoricalComp, hl]
-    · simpa [Bicategory.rightZigzag, bicategoricalComp] using hc'.symm
+      (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hₗ) :=
+  adjunctionOfIso (Iso.refl _) (Iso.refl _)
 
 @[reassoc (attr := simp)]
 lemma ofHomAdjunction_unit_hom_πₗ {X Y : SpanBicat C Wₗ Wᵣ} (f : X.of ⟶ Y.of)
@@ -441,7 +428,7 @@ section AdjunctionClassification
 
 variable {X Y : SpanBicat C Wₗ Wᵣ} {L : X ⟶ Y} {R : Y ⟶ X}
 
-/-- For any adjunction `L ⊣ R` in `SpanBicat`, the left leg of `L` has right inverse
+/-- For any adjunction `L ⊣ R` in `SpanBicat`, the left leg of `L` has retraction
 `adj.unit.hom ≫ πₗ L R`. -/
 @[reassoc]
 lemma left_l_comp_unit_πₗ (adj : Bicategory.Adjunction L R) :
@@ -452,16 +439,17 @@ lemma left_l_comp_unit_πₗ (adj : Bicategory.Adjunction L R) :
   simp at h
   simpa [← Category.assoc] using h
 
-/-- For any adjunction `L ⊣ R` in `SpanBicat`, `adj.unit.hom ≫ πₗ L R` is a left inverse to
+/-- For any adjunction `L ⊣ R` in `SpanBicat`, `adj.unit.hom ≫ πₗ L R` is a section of
 `L.l`. -/
 lemma unit_πₗ_comp_left_l (adj : Bicategory.Adjunction L R) :
     (adj.unit.hom ≫ πₗ L R) ≫ L.l = 𝟙 X.of := by
   simpa using adj.unit.hom_l
 
+/-- The left leg of a left adjoint span is an isomorphism. -/
 lemma isIso_left_l (adj : Bicategory.Adjunction L R) : IsIso L.l :=
   ⟨adj.unit.hom ≫ πₗ L R, left_l_comp_unit_πₗ adj, unit_πₗ_comp_left_l adj⟩
 
-/-- For any adjunction `L ⊣ R` in `SpanBicat`, the right leg of `R` has right inverse
+/-- For any adjunction `L ⊣ R` in `SpanBicat`, the right leg of `R` has retraction
 `adj.unit.hom ≫ πᵣ L R`. -/
 @[reassoc]
 lemma right_r_comp_unit_πᵣ (adj : Bicategory.Adjunction L R) :
@@ -472,12 +460,13 @@ lemma right_r_comp_unit_πᵣ (adj : Bicategory.Adjunction L R) :
   simp at h
   simpa [← Category.assoc] using h
 
-/-- For any adjunction `L ⊣ R` in `SpanBicat`, `adj.unit.hom ≫ πᵣ L R` is a left inverse to
+/-- For any adjunction `L ⊣ R` in `SpanBicat`, `adj.unit.hom ≫ πᵣ L R` is a section of
 `R.r`. -/
 lemma unit_πᵣ_comp_right_r (adj : Bicategory.Adjunction L R) :
     (adj.unit.hom ≫ πᵣ L R) ≫ R.r = 𝟙 X.of := by
   simpa using adj.unit.hom_r
 
+/-- The right leg of a right adjoint span is an isomorphism. -/
 lemma isIso_right_r (adj : Bicategory.Adjunction L R) : IsIso R.r :=
   ⟨adj.unit.hom ≫ πᵣ L R, right_r_comp_unit_πᵣ adj, unit_πᵣ_comp_right_r adj⟩
 
@@ -533,7 +522,33 @@ noncomputable def rightIsoOfHomRev (adj : Bicategory.Adjunction L R) :
       inv_hom_id := unit_πᵣ_comp_right_r adj }
     (by simp [right_r_comp_adjToHom adj]) (by simp)
 
-lemma unit_comp_iso (adj : Bicategory.Adjunction L R) :
+omit [Wₗ.RespectsIso] in
+@[simp]
+lemma leftIsoOfHom_hom_hom (adj : Bicategory.Adjunction L R) :
+    (leftIsoOfHom adj).hom.hom = L.l :=
+  (rfl)
+
+omit [Wₗ.RespectsIso] in
+@[simp]
+lemma leftIsoOfHom_inv_hom (adj : Bicategory.Adjunction L R) :
+    (leftIsoOfHom adj).inv.hom = adj.unit.hom ≫ πₗ L R :=
+  (rfl)
+
+omit [Wᵣ.RespectsIso] in
+@[simp]
+lemma rightIsoOfHomRev_hom_hom (adj : Bicategory.Adjunction L R) :
+    (rightIsoOfHomRev adj).hom.hom = R.r :=
+  (rfl)
+
+omit [Wᵣ.RespectsIso] in
+@[simp]
+lemma rightIsoOfHomRev_inv_hom (adj : Bicategory.Adjunction L R) :
+    (rightIsoOfHomRev adj).inv.hom = adj.unit.hom ≫ πᵣ L R :=
+  (rfl)
+
+/-- The canonical companion and conjoint isomorphisms carry the adjunction unit to the
+unit of `ofHomAdjunction (adjToHom adj)`. -/
+lemma unit_comp_leftIsoOfHom_rightIsoOfHomRev (adj : Bicategory.Adjunction L R) :
     adj.unit ≫ ((leftIsoOfHom adj).hom ▷ R) ≫
         (ofHom (Wₗ := Wₗ) (adjToHom adj) (adjToHom_mem_right adj) ◁
           (rightIsoOfHomRev adj).hom) =
@@ -541,13 +556,14 @@ lemma unit_comp_iso (adj : Bicategory.Adjunction L R) :
         (adjToHom_mem_right adj) (adjToHom_mem_left adj)).unit := by
   ext
   · simp only [hom₂_comp_hom, Category.assoc, whiskerLeft_hom_πₗ, ofHomAdjunction_unit_hom_πₗ]
-    have hl : (leftIsoOfHom adj).hom.hom = L.l := (rfl)
-    rw [whiskerRight_hom_πₗ, hl, ← Category.assoc, unit_πₗ_comp_left_l adj]
+    rw [whiskerRight_hom_πₗ, leftIsoOfHom_hom_hom, ← Category.assoc, unit_πₗ_comp_left_l adj]
   · simp only [hom₂_comp_hom, Category.assoc, whiskerLeft_hom_πᵣ, ofHomAdjunction_unit_hom_πᵣ]
-    have hr : (rightIsoOfHomRev adj).hom.hom = R.r := (rfl)
-    rw [hr, whiskerRight_hom_πᵣ_assoc, ← Category.assoc, unit_πᵣ_comp_right_r adj]
+    rw [rightIsoOfHomRev_hom_hom, whiskerRight_hom_πᵣ_assoc, ← Category.assoc,
+      unit_πᵣ_comp_right_r adj]
 
-lemma iso_comp_counit (adj : Bicategory.Adjunction L R) :
+/-- The canonical companion and conjoint isomorphisms carry the counit of
+`ofHomAdjunction (adjToHom adj)` to the original adjunction counit. -/
+lemma rightIsoOfHomRev_leftIsoOfHom_comp_ofHomAdjunction_counit (adj : Bicategory.Adjunction L R) :
     ((rightIsoOfHomRev adj).hom ▷ L) ≫
         (ofHomRev (Wᵣ := Wᵣ) (adjToHom adj) (adjToHom_mem_left adj) ◁
           (leftIsoOfHom adj).hom) ≫
@@ -557,66 +573,11 @@ lemma iso_comp_counit (adj : Bicategory.Adjunction L R) :
   ext
   have hc : adj.counit.hom = πₗ R L ≫ R.l := by
     simpa using adj.counit.hom_l
-  simp [rightIsoOfHomRev, right_r_comp_adjToHom adj, hc]
+  simp [← comp_comm_assoc R L, right_r_comp_adjToHom adj, hc]
 
 end RespectsIso
 
 end AdjunctionClassification
-
-/-- Construct a bicategorical adjunction `L ⊣ R` from isomorphisms `L ≅ ofHom f` and
-`R ≅ ofHomRev f`. -/
-noncomputable def adjunctionOfIso {X Y : SpanBicat C Wₗ Wᵣ} {L : X ⟶ Y} {R : Y ⟶ X}
-    {f : X.of ⟶ Y.of} {hᵣ : Wᵣ f} {hₗ : Wₗ f}
-    (eL : L ≅ ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hᵣ)
-    (eR : R ≅ ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hₗ) :
-    Bicategory.Adjunction L R :=
-  have hLl : L.l = eL.hom.hom := by simpa using eL.hom.hom_l.symm
-  have hRr : R.r = eR.hom.hom := by simpa using eR.hom.hom_r.symm
-  have hl : L.l ≫ f = L.r := by rw [hLl]; simpa using eL.hom.hom_r
-  have hr : R.r ≫ f = R.l := by rw [hRr]; simpa using eR.hom.hom_l
-  { unit := compLift eL.inv.hom eR.inv.hom
-      (by simp)
-      (by
-        have h₁ : eL.inv.hom ≫ L.r = f := by simp
-        have h₂ : eR.inv.hom ≫ R.l = f := by simp
-        rw [h₁, h₂])
-      (by simp)
-    counit := mkHom₂ (πₗ R L ≫ R.l)
-      (by simp)
-      (by
-        simp only [Category.assoc, comp_r, id_r]
-        have hc : πₗ R L ≫ R.l ≫ 𝟙 Y.of = πᵣ R L ≫ L.r := by
-          have hc' : πₗ R L ≫ R.r = πᵣ R L ≫ L.l := comp_comm R L
-          simp only [Category.comp_id, ← hr]
-          rw [← Category.assoc (πₗ R L) R.r f, hc', Category.assoc, hl]
-        exact hc)
-    left_triangle := by
-      have hcomm : πₗ (𝟙 X) L = πᵣ (𝟙 X) L ≫ L.l := by
-        simpa using comp_comm (𝟙 X) L
-      have hrL : (ρ_ L).inv.hom ≫ πᵣ L (𝟙 Y) = L.r := by
-        have hc : πₗ L (𝟙 Y) ≫ L.r = πᵣ L (𝟙 Y) := by
-          simp [comp_comm L (𝟙 Y)]
-        have h' := congrArg ((ρ_ L).inv.hom ≫ ·) hc
-        simp only [← Category.assoc, rightUnitor_inv_hom_πₗ, Category.id_comp] at h'
-        exact h'.symm
-      ext
-      · simp only [Bicategory.leftZigzag, bicategoricalComp, hom₂_comp_hom, whiskerLeft_hom_πₗ,
-          Category.assoc]
-        simp [hcomm, hLl]
-      · simp [Bicategory.leftZigzag, bicategoricalComp, hrL, hcomm, hl]
-    right_triangle := by
-      have hlR : (λ_ R).inv.hom ≫ πₗ (𝟙 Y) R = R.l := by
-        have hc : πₗ (𝟙 Y) R = πᵣ (𝟙 Y) R ≫ R.l := by
-          simpa using comp_comm (𝟙 Y) R
-        have h' := congrArg ((λ_ R).inv.hom ≫ ·) hc
-        simp only [← Category.assoc, leftUnitor_inv_hom_πᵣ, Category.id_comp] at h'
-        exact h'
-      have hcomm : πᵣ R (𝟙 X) = πₗ R (𝟙 X) ≫ R.r := by
-        simp
-      ext
-      · simp [Bicategory.rightZigzag, bicategoricalComp, hlR]
-      · simp only [Bicategory.rightZigzag, bicategoricalComp, hom₂_comp_hom, Category.assoc]
-        simp [hcomm, hRr] }
 
 /-- An adjunction `L ⊣ R` exists in `SpanBicat C Wₗ Wᵣ` iff `L` is isomorphic to a companion
 `ofHom f` and `R` is isomorphic to the conjoint `ofHomRev f` for some morphism `f`. -/
@@ -660,11 +621,7 @@ noncomputable def commSqComparison (hf : Wₗ f) (hh : Wᵣ h) (hu : Wᵣ u) (hp
     (by
       rw [Category.assoc, Category.assoc, Span.ofHom_r u hu, Span.ofHomRev_l p hp, w,
         ← Category.assoc, ← Category.assoc]
-      have hc : πₗ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf) (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) h hh) =
-          πᵣ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf) (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) h hh) := by
-        simpa using comp_comm (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf)
-          (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) h hh)
-      rw [hc])
+      simp)
     (by simp)
 
 @[reassoc (attr := simp)]
@@ -700,15 +657,9 @@ theorem isIso_commSqComparison_iff_isPullback (hf : Wₗ f) (hh : Wᵣ h) (hu : 
     apply comp_hom_ext_apex
     · simp
     · simp only [commSqComparison_hom_πᵣ, Category.assoc, compLiftApex_πᵣ]
-      have hcomm :
-          πₗ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf) (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) h hh) =
-            πᵣ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf) (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) h hh) := by
-        simpa using comp_comm
-          (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf)
-          (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) h hh)
-      rw [hcomm]
+      simp
   have hhl : IsIso (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) h hh).l := by
-    dsimp [ofHom, Span.ofHom]; exact IsIso.id _
+    simp only [Span.ofHom_l]; exact IsIso.id _
   have hπ : IsIso (πₗ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hf)
       (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) h hh)) :=
     (isPullback_compPullbackCone _ _).isIso_fst_of_isIso
@@ -744,6 +695,24 @@ noncomputable def commSqCompIso (hh : Wᵣ h) (hp : Wᵣ p) (hf : Wᵣ f) (hu : 
       (Iso.refl _) (by simp) (by simp [w]) ≪≫
     (ofHomCompIso f u hf hu).symm
 
+@[simp]
+lemma commSqCompIso_hom_hom (hh : Wᵣ h) (hp : Wᵣ p) (hf : Wᵣ f) (hu : Wᵣ u)
+    (w : f ≫ u = h ≫ p) :
+    (commSqCompIso (Wₗ := Wₗ) (Wᵣ := Wᵣ) hh hp hf hu w).hom.hom =
+      πₗ (ofHom (Wₗ := Wₗ) h hh) (ofHom (Wₗ := Wₗ) p hp) ≫
+        compLiftApex (S₁ := ofHom (Wₗ := Wₗ) f hf)
+          (S₂ := ofHom (Wₗ := Wₗ) u hu) (𝟙 A'.of) f (by simp) := by
+  simp [commSqCompIso]
+
+@[simp]
+lemma commSqCompIso_inv_hom (hh : Wᵣ h) (hp : Wᵣ p) (hf : Wᵣ f) (hu : Wᵣ u)
+    (w : f ≫ u = h ≫ p) :
+    (commSqCompIso (Wₗ := Wₗ) (Wᵣ := Wᵣ) hh hp hf hu w).inv.hom =
+      πₗ (ofHom (Wₗ := Wₗ) f hf) (ofHom (Wₗ := Wₗ) u hu) ≫
+        compLiftApex (S₁ := ofHom (Wₗ := Wₗ) h hh)
+          (S₂ := ofHom (Wₗ := Wₗ) p hp) (𝟙 A'.of) h (by simp) := by
+  simp [commSqCompIso]
+
 /-- The Beck–Chevalley comparison cell `commSqComparison` is the mate of `commSqCompIso` under the
 companion–conjoint adjunctions `ofHom f ⊣ ofHomRev f` and `ofHom p ⊣ ofHomRev p`. -/
 theorem mateEquiv_commSqCompIso (hfᵣ : Wᵣ f) (hfₗ : Wₗ f) (hh : Wᵣ h) (hu : Wᵣ u)
@@ -752,85 +721,17 @@ theorem mateEquiv_commSqCompIso (hfᵣ : Wᵣ f) (hfₗ : Wₗ f) (hh : Wᵣ h) 
         (ofHomAdjunction (Wₗ := Wₗ) (Wᵣ := Wᵣ) p hpᵣ hpₗ)
         (commSqCompIso (Wₗ := Wₗ) (Wᵣ := Wᵣ) hh hpᵣ hfᵣ hu w).hom =
       commSqComparison (Wₗ := Wₗ) (Wᵣ := Wᵣ) hfₗ hh hu hpₗ w := by
-  have hc : πₗ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hfₗ) (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) h hh) =
-      πᵣ (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hfₗ) (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) h hh) := by
-    simpa using comp_comm (ofHomRev (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hfₗ)
-      (ofHom (Wₗ := Wₗ) (Wᵣ := Wᵣ) h hh)
   apply hom₂_ext
   apply comp_hom_ext_apex
   · simp [Bicategory.mateEquiv_apply, Bicategory.Adjunction.homEquiv₁_apply,
-      Bicategory.Adjunction.homEquiv₂_apply, commSqCompIso, hc]
+      Bicategory.Adjunction.homEquiv₂_apply]
   · simp [Bicategory.mateEquiv_apply, Bicategory.Adjunction.homEquiv₁_apply,
-      Bicategory.Adjunction.homEquiv₂_apply, commSqCompIso]
+      Bicategory.Adjunction.homEquiv₂_apply]
 
 end BeckChevalley
 
 end
 
 end SpanBicat
-
-section Examples
-
-/-- The span `PUnit ← ULift Bool → PUnit` in `Type u`. -/
-@[expose, implicit_reducible]
-def boolSpan : Span (⊤ : MorphismProperty (Type u)) ⊤ PUnit.{u + 1} PUnit.{u + 1} where
-  apex := ULift.{u} Bool
-  l := ↾fun _ ↦ PUnit.unit
-  r := ↾fun _ ↦ PUnit.unit
-  wl := trivial
-  wr := trivial
-
-/-- Globular endomorphisms of `boolSpan` in `Type u` are in bijection with `Bool → Bool`. -/
-@[expose, simps!]
-def boolSpanEndEquiv : (boolSpan.{u} ⟶ boolSpan.{u}) ≃ (Bool → Bool) where
-  toFun φ b := (φ.hom ⟨b⟩).down
-  invFun f := { hom := ↾fun x ↦ ⟨f x.down⟩ }
-  left_inv φ := by ext ⟨b⟩; rfl
-  right_inv f := rfl
-
-lemma not_subsingleton_boolSpan_end : ¬ Subsingleton (boolSpan.{u} ⟶ boolSpan.{u}) := by
-  intro h
-  have h1 : (boolSpanEndEquiv.{u}.symm (fun _ ↦ true)) =
-      (boolSpanEndEquiv.{u}.symm (fun _ ↦ false)) := Subsingleton.elim _ _
-  have h2 := congrFun (congrArg boolSpanEndEquiv.{u} h1) true
-  simp at h2
-
-/-- The category of spans from `PUnit` to `PUnit` in `Type u` is not thin. -/
-theorem not_isThin_span_type :
-    ¬ Quiver.IsThin (Span (⊤ : MorphismProperty (Type u)) ⊤ PUnit.{u + 1} PUnit.{u + 1}) :=
-  fun _ ↦ not_subsingleton_boolSpan_end.{u} inferInstance
-
-/-- The product span `X ← X × Y → Y` in `Type u`. -/
-@[expose, implicit_reducible]
-def prodSpan (X Y : Type u) : Span (⊤ : MorphismProperty (Type u)) ⊤ X Y where
-  apex := X × Y
-  l := ↾_root_.Prod.fst
-  r := ↾_root_.Prod.snd
-  wl := trivial
-  wr := trivial
-
-/-- Any span `X ← S → Y` in `Type u` has at most one morphism to `prodSpan X Y`. -/
-lemma subsingleton_hom_prodSpan {X Y : Type u}
-    (S : Span (⊤ : MorphismProperty (Type u)) ⊤ X Y) :
-    Subsingleton (S ⟶ prodSpan X Y) := by
-  refine ⟨fun φ ψ ↦ ?_⟩
-  ext s
-  have hl : (φ.hom s).1 = (ψ.hom s).1 := by
-    have h1 := congrArg (fun k : S.apex ⟶ X ↦ k s) φ.hom_l
-    have h2 := congrArg (fun k : S.apex ⟶ X ↦ k s) ψ.hom_l
-    simpa [prodSpan] using h1.trans h2.symm
-  have hr : (φ.hom s).2 = (ψ.hom s).2 := by
-    have h1 := congrArg (fun k : S.apex ⟶ Y ↦ k s) φ.hom_r
-    have h2 := congrArg (fun k : S.apex ⟶ Y ↦ k s) ψ.hom_r
-    simpa [prodSpan] using h1.trans h2.symm
-  exact Prod.ext hl hr
-
-/-- The product span `X ← X × Y → Y` has a unique globular endomorphism (the identity). -/
-@[instance_reducible]
-noncomputable def uniqueEndProdSpan (X Y : Type u) :
-    Unique (prodSpan X Y ⟶ prodSpan X Y) :=
-  @Unique.mk _ ⟨𝟙 (prodSpan X Y)⟩ (fun φ ↦ (subsingleton_hom_prodSpan (prodSpan X Y)).elim φ _)
-
-end Examples
 
 end CategoryTheory.Span

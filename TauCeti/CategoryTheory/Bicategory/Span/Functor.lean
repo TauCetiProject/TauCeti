@@ -22,8 +22,10 @@ into:
   `CategoryTheory.Span.SpanBicat.isIso_mapComp_iff_preservesLimit`: the oplax composability
   constraint at `(S₁, S₂)` is an isomorphism iff `F` preserves the pullback defining `S₁ ≫ S₂`.
 * `CategoryTheory.Span.SpanBicat.forall_isIso_mapComp_iff_preservesLimitsOfShape` and
-  `CategoryTheory.Span.SpanBicat.mapPseudofunctor`: the oplax functor is a pseudofunctor iff `F`
-  preserves pullbacks.
+  `CategoryTheory.Span.SpanBicat.mapPseudofunctor`: preservation of pullbacks of right legs
+  against left legs gives a pseudofunctor for arbitrary leg properties. Invertibility of all
+  composition cells is equivalent to this restricted preservation; for `Wₗ = Wᵣ = ⊤` it is
+  equivalent to preservation of all pullbacks.
 * `CategoryTheory.Span.FramedHom.ofNatTrans`: natural transformations as framed span cells
   respecting the oplax unit and composition constraints.
 
@@ -75,11 +77,13 @@ def mapHom (F : C ⥤ D) (hₗ : Wₗ ≤ Wₗ'.inverseImage F) (hᵣ : Wᵣ ≤
   hom_l := by simp only [map_l, ← F.map_comp, φ.hom_l]
   hom_r := by simp only [map_r, ← F.map_comp, φ.hom_r]
 
+@[simp]
 lemma mapHom_id (F : C ⥤ D) (hₗ : Wₗ ≤ Wₗ'.inverseImage F) (hᵣ : Wᵣ ≤ Wᵣ'.inverseImage F)
     {a b : C} (S : Span Wₗ Wᵣ a b) :
     mapHom F hₗ hᵣ (𝟙 S) = 𝟙 (S.map F hₗ hᵣ) := by
   ext; simp
 
+@[simp]
 lemma mapHom_comp (F : C ⥤ D) (hₗ : Wₗ ≤ Wₗ'.inverseImage F) (hᵣ : Wᵣ ≤ Wᵣ'.inverseImage F)
     {a b : C} {S₁ S₂ S₃ : Span Wₗ Wᵣ a b} (φ : S₁ ⟶ S₂) (ψ : S₂ ⟶ S₃) :
     mapHom F hₗ hᵣ (φ ≫ ψ) = mapHom F hₗ hᵣ φ ≫ mapHom F hₗ hᵣ ψ := by
@@ -108,11 +112,7 @@ def map (F : C ⥤ D) (hₗ : Wₗ ≤ Wₗ'.inverseImage F) (hᵣ : Wᵣ ≤ W�
   hom_l := by simp only [Span.map_l, ← F.map_comp, φ.hom_l]
   hom_r := by simp only [Span.map_r, ← F.map_comp, φ.hom_r]
 
-lemma map_id_hom (F : C ⥤ D) (hₗ : Wₗ ≤ Wₗ'.inverseImage F) (hᵣ : Wᵣ ≤ Wᵣ'.inverseImage F)
-    {a b : C} (S : Span Wₗ Wᵣ a b) :
-    ((FramedHom.id S).map F hₗ hᵣ).hom = 𝟙 (F.obj S.apex) := by
-  simp
-
+@[simp]
 lemma map_vcomp (F : C ⥤ D) (hₗ : Wₗ ≤ Wₗ'.inverseImage F) (hᵣ : Wᵣ ≤ Wᵣ'.inverseImage F)
     {a₁ b₁ a₂ b₂ a₃ b₃ : C}
     {S₁ : Span Wₗ Wᵣ a₁ b₁} {S₂ : Span Wₗ Wᵣ a₂ b₂} {S₃ : Span Wₗ Wᵣ a₃ b₃}
@@ -120,9 +120,9 @@ lemma map_vcomp (F : C ⥤ D) (hₗ : Wₗ ≤ Wₗ'.inverseImage F) (hᵣ : W�
     {f : a₁ ⟶ a₃} {g : b₁ ⟶ b₃}
     (φ : FramedHom S₁ S₂ f₁ g₁) (ψ : FramedHom S₂ S₃ f₂ g₂)
     (hw₁ : f₁ ≫ f₂ = f) (hw₂ : g₁ ≫ g₂ = g) :
-    FramedHom.vcomp (φ.map F hₗ hᵣ) (ψ.map F hₗ hᵣ)
-        (by rw [← F.map_comp, hw₁]) (by rw [← F.map_comp, hw₂]) =
-      (FramedHom.vcomp φ ψ hw₁ hw₂).map F hₗ hᵣ := by
+    (FramedHom.vcomp φ ψ hw₁ hw₂).map F hₗ hᵣ =
+      FramedHom.vcomp (φ.map F hₗ hᵣ) (ψ.map F hₗ hᵣ)
+        (by rw [← F.map_comp, hw₁]) (by rw [← F.map_comp, hw₂]) := by
   ext; simp
 
 end FramedHom
@@ -173,6 +173,14 @@ noncomputable def mapComp (F : C ⥤ D) (hₗ : Wₗ ≤ Wₗ'.inverseImage F)
     (by simp)
     (by simp only [Span.map_r, Span.map_l, ← F.map_comp, comp_comm])
     (by simp)
+
+lemma mapComp_hom (F : C ⥤ D) (hₗ : Wₗ ≤ Wₗ'.inverseImage F)
+    (hᵣ : Wᵣ ≤ Wᵣ'.inverseImage F) {X Y Z : SpanBicat C Wₗ Wᵣ} (S₁ : X ⟶ Y) (S₂ : Y ⟶ Z) :
+    (mapComp F hₗ hᵣ S₁ S₂).hom =
+      compLiftApex (S₁ := mapSpan F hₗ hᵣ S₁) (S₂ := mapSpan F hₗ hᵣ S₂)
+        (F.map (πₗ S₁ S₂)) (F.map (πᵣ S₁ S₂))
+        (by simp only [Span.map_r, Span.map_l, ← F.map_comp, comp_comm]) :=
+  (rfl)
 
 @[reassoc (attr := simp)]
 lemma mapComp_hom_πₗ (F : C ⥤ D) (hₗ : Wₗ ≤ Wₗ'.inverseImage F) (hᵣ : Wᵣ ≤ Wᵣ'.inverseImage F)
@@ -251,12 +259,7 @@ theorem isIso_mapComp_iff_isPullback (F : C ⥤ D) (hₗ : Wₗ ≤ Wₗ'.invers
     (hᵣ : Wᵣ ≤ Wᵣ'.inverseImage F) {X Y Z : SpanBicat C Wₗ Wᵣ} (S₁ : X ⟶ Y) (S₂ : Y ⟶ Z) :
     IsIso (mapComp F hₗ hᵣ S₁ S₂) ↔
       IsPullback (F.map (πₗ S₁ S₂)) (F.map (πᵣ S₁ S₂)) (F.map S₁.r) (F.map S₂.l) := by
-  have hdef : (mapComp F hₗ hᵣ S₁ S₂).hom =
-      compLiftApex (S₁ := mapSpan F hₗ hᵣ S₁) (S₂ := mapSpan F hₗ hᵣ S₂)
-        (F.map (πₗ S₁ S₂)) (F.map (πᵣ S₁ S₂))
-        (by simp only [Span.map_r, Span.map_l, ← F.map_comp, comp_comm]) :=
-    (rfl)
-  rw [isIso_iff_isIso_hom, hdef]
+  rw [isIso_iff_isIso_hom, mapComp_hom]
   exact isIso_compLiftApex_iff_isPullback
     (S₁ := mapSpan F hₗ hᵣ S₁) (S₂ := mapSpan F hₗ hᵣ S₂)
     (F.map (πₗ S₁ S₂)) (F.map (πᵣ S₁ S₂)) _
@@ -275,6 +278,22 @@ instance isIso_mapComp_of_preservesLimit (F : C ⥤ D) (hₗ : Wₗ ≤ Wₗ'.in
     IsIso ((mapOplax F hₗ hᵣ).mapComp S₁ S₂) :=
   (isIso_mapComp_iff_preservesLimit F hₗ hᵣ S₁ S₂).mpr inferInstance
 
+/-- All composition cells are invertible exactly when `F` preserves pullbacks of a right leg
+against a left leg. -/
+theorem forall_isIso_mapComp_iff_preservesLimit (F : C ⥤ D)
+    (hₗ : Wₗ ≤ Wₗ'.inverseImage F) (hᵣ : Wᵣ ≤ Wᵣ'.inverseImage F) :
+    (∀ {X Y Z : SpanBicat C Wₗ Wᵣ} (S₁ : X ⟶ Y) (S₂ : Y ⟶ Z),
+      IsIso (mapComp F hₗ hᵣ S₁ S₂)) ↔
+      ∀ ⦃x y z : C⦄ (f : x ⟶ z) (g : y ⟶ z),
+        Wᵣ f → Wₗ g → PreservesLimit (cospan f g) F := by
+  constructor
+  · intro h x y z f g hf hg
+    exact (isIso_mapComp_iff_preservesLimit F hₗ hᵣ
+      (ofHom (Wₗ := Wₗ) f hf) (ofHomRev (Wᵣ := Wᵣ) g hg)).mp (h _ _)
+  · intro h X Y Z S₁ S₂
+    exact (isIso_mapComp_iff_preservesLimit F hₗ hᵣ S₁ S₂).mpr
+      (h S₁.r S₂.l S₁.wr S₂.wl)
+
 /-- For arbitrary spans in `C` (`Wₗ = ⊤`, `Wᵣ = ⊤`), the oplax functor `mapOplax F` has
 invertible composability cells everywhere iff `F` preserves pullbacks. -/
 theorem forall_isIso_mapComp_iff_preservesLimitsOfShape
@@ -285,22 +304,26 @@ theorem forall_isIso_mapComp_iff_preservesLimitsOfShape
       PreservesLimitsOfShape WalkingCospan F := by
   constructor
   · intro h
+    have hF := (forall_isIso_mapComp_iff_preservesLimit (Wₗ := ⊤) (Wᵣ := ⊤)
+      (Wₗ' := ⊤) (Wᵣ' := ⊤) F le_top le_top).mp h
     refine Limits.preservesLimitsOfShape_walkingCospan_of_forall_isPullback fun X Y Z f g _ ↦ ?_
-    let S₁ : (⟨X⟩ : SpanBicat C ⊤ ⊤) ⟶ ⟨Z⟩ := ofHom f
-    let S₂ : (⟨Z⟩ : SpanBicat C ⊤ ⊤) ⟶ ⟨Y⟩ := ofHomRev g
-    refine ⟨(S₁ ≫ S₂).apex, πₗ S₁ S₂, πᵣ S₁ S₂, ?_, ?_⟩
-    · simpa [S₁, S₂] using isPullback_compPullbackCone S₁ S₂
-    · have := h S₁ S₂
-      simpa [S₁, S₂] using (isIso_mapComp_iff_isPullback F le_top le_top S₁ S₂).mp this
+    have := hF f g trivial trivial
+    exact ⟨_, _, _, IsPullback.of_hasPullback f g, (IsPullback.of_hasPullback f g).map F⟩
   · intro h X Y Z S₁ S₂
     exact isIso_mapComp_of_preservesLimit F le_top le_top S₁ S₂
 
-/-- When `F : C ⥤ D` preserves pullbacks, `mapOplax F` upgrades to a pseudofunctor
+/-- When `F : C ⥤ D` preserves pullbacks of right legs against left legs, `mapOplax F`
+upgrades to a pseudofunctor
 `SpanBicat C Wₗ Wᵣ ⥤ᵖ SpanBicat D Wₗ' Wᵣ'`. -/
 @[expose, simps!]
 noncomputable def mapPseudofunctor (F : C ⥤ D) (hₗ : Wₗ ≤ Wₗ'.inverseImage F)
-    (hᵣ : Wᵣ ≤ Wᵣ'.inverseImage F) [PreservesLimitsOfShape WalkingCospan F] :
+    (hᵣ : Wᵣ ≤ Wᵣ'.inverseImage F)
+    (hF : ∀ ⦃x y z : C⦄ (f : x ⟶ z) (g : y ⟶ z),
+      Wᵣ f → Wₗ g → PreservesLimit (cospan f g) F) :
     SpanBicat C Wₗ Wᵣ ⥤ᵖ SpanBicat D Wₗ' Wᵣ' :=
+  have {X Y Z : SpanBicat C Wₗ Wᵣ} (S₁ : X ⟶ Y) (S₂ : Y ⟶ Z) :
+      IsIso ((mapOplax F hₗ hᵣ).mapComp S₁ S₂) :=
+    (isIso_mapComp_iff_preservesLimit F hₗ hᵣ S₁ S₂).mpr (hF S₁.r S₂.l S₁.wr S₂.wl)
   Pseudofunctor.mkOfOplax' (mapOplax F hₗ hᵣ)
 
 end
@@ -348,10 +371,12 @@ lemma map_hcomp_vcomp_mapComp (F : C ⥤ D) (hₗ : Wₗ ≤ Wₗ'.inverseImage 
         (Category.id_comp _) (Category.id_comp _) := by
   apply FramedHom.ext
   apply SpanBicat.comp_hom_ext_apex
-  · simp only [vcomp_hom, map_hom, SpanBicat.toFramedHom_hom, Category.assoc,
+  · simp only [vcomp_hom, map_hom, SpanBicat.toFramedHom_eq_globularEquiv_symm,
+    FramedHom.globularEquiv_symm_apply_hom, Category.assoc,
       SpanBicat.mapComp_hom_πₗ, SpanBicat.mapComp_hom_πₗ_assoc, FramedHom.hcomp_hom_πₗ]
     rw [← F.map_comp, hcomp_hom_πₗ, F.map_comp]
-  · simp only [vcomp_hom, map_hom, SpanBicat.toFramedHom_hom, Category.assoc,
+  · simp only [vcomp_hom, map_hom, SpanBicat.toFramedHom_eq_globularEquiv_symm,
+    FramedHom.globularEquiv_symm_apply_hom, Category.assoc,
       SpanBicat.mapComp_hom_πᵣ, SpanBicat.mapComp_hom_πᵣ_assoc, FramedHom.hcomp_hom_πᵣ]
     rw [← F.map_comp, hcomp_hom_πᵣ, F.map_comp]
 
@@ -397,7 +422,7 @@ variable [Wₗ'.ContainsIdentities] [Wᵣ'.ContainsIdentities] [Wₗ'.HasPullbac
   [Wₗ'.IsStableUnderComposition] [Wᵣ'.IsStableUnderComposition]
 
 /-- Compatibility of `ofNatTrans` with the identity span and `mapIdIso`. -/
-lemma ofNatTrans_id {F G : C ⥤ D} (α : F ⟶ G)
+lemma ofNatTrans_mapIdIso {F G : C ⥤ D} (α : F ⟶ G)
     (hFₗ : Wₗ ≤ Wₗ'.inverseImage F) (hFᵣ : Wᵣ ≤ Wᵣ'.inverseImage F)
     (hGₗ : Wₗ ≤ Wₗ'.inverseImage G) (hGᵣ : Wᵣ ≤ Wᵣ'.inverseImage G)
     (X : SpanBicat C Wₗ Wᵣ) :
