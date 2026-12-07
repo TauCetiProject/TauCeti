@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.LocalPotential
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.LieAlgebra
 public import Mathlib.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric
 import TauCeti.Algebra.Star.Basic
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.Geometry.Lie.MaurerCartan.Unitary
 import TauCeti.Geometry.Lie.Subgroup.Unitary.Adjoint
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
@@ -181,7 +182,7 @@ theorem orthonormalFrameConnectionMatrix_apply_apply {s : ∀ b, Fiber ℝ F E V
   simp only [_root_.sum_apply, ContinuousLinearMap.smulRight_apply,
     ContinuousLinearMap.comp_apply, innerSL_apply_apply, _root_.smul_apply, map_sum,
     _root_.map_smul]
-  simp only [Fiber.frame_symm_apply_eq_sum (stdOrthonormalBasis ℝ V), smul_smul,
+  simp only [(s b).frame.symm_apply_eq_sum_inner (stdOrthonormalBasis ℝ V), smul_smul,
     Finset.smul_sum]
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun j _ ↦ by rw [mul_comm]

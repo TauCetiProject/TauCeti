@@ -109,15 +109,6 @@ theorem ofFrame_frame {b : B} (φ : Fiber 𝕜 F E V b) : ofFrame φ.frame = φ 
 theorem frame_ofFrame {b : B} (φ : V ≃ₗᵢ[𝕜] E b) : (ofFrame φ : Fiber 𝕜 F E V b).frame = φ :=
   rfl
 
-/-- A vector read back in a frame: the coordinates of `w` in the frame `φ`, in an orthonormal
-basis `(oᵢ)` of `V`, are the inner products `⟪φ oᵢ, w⟫`. -/
-theorem frame_symm_apply_eq_sum {ι : Type*} [Fintype ι] (o : OrthonormalBasis ι 𝕜 V) {b : B}
-    (φ : Fiber 𝕜 F E V b) (w : E b) :
-    φ.frame.symm w = ∑ i, inner 𝕜 (φ.frame (o i)) w • o i := by
-  conv_lhs => rw [← o.sum_repr' (φ.frame.symm w)]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← φ.frame.inner_map_map, LinearIsometryEquiv.apply_symm_apply]
-
 variable [CompleteSpace V]
 
 /-- The right action of the unitary group `unitary (V →L[𝕜] V)` on the frames of a fibre by
