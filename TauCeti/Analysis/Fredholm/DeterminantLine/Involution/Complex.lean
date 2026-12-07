@@ -451,25 +451,6 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_mul_of_ant
     hA.detLineSign_canonicalDetLineOrientation_restrictEigenspace_neg_one_eq hσE hσF hJE hJF hAF
       hK hAσ hBσ hA' hA'F hK' hA'σ hB'σ hg hg' hgJ hg'J hAg hBg]
 
-/-- An injective operator `P` onto the `1`-eigenspace of `σ`, as an isomorphism onto it (by the
-open mapping theorem, as the eigenspace is closed). -/
-private noncomputable def equivEigenspaceOne {E₀ : Type*} [NormedAddCommGroup E₀]
-    [NormedSpace ℝ E₀] [CompleteSpace E₀] {σ : E →L[ℝ] E} {P : E₀ →L[ℝ] E}
-    (hP : Function.Injective P)
-    (hPr : LinearMap.range (P : E₀ →ₗ[ℝ] E) = eigenspace (σ : End ℝ E) 1) :
-    E₀ ≃L[ℝ] eigenspace (σ : End ℝ E) 1 :=
-  (P.equivRange hP (ContinuousLinearMap.isClosed_range_of_range_eq hPr)).trans
-    (ContinuousLinearEquiv.ofEq _ _ hPr)
-
--- `equivRange` is the corestriction of `P` to its range and `ofEq` the identity on elements, both
--- by definition.
-private theorem coe_equivEigenspaceOne_apply {E₀ : Type*} [NormedAddCommGroup E₀]
-    [NormedSpace ℝ E₀] [CompleteSpace E₀] {σ : E →L[ℝ] E} {P : E₀ →L[ℝ] E}
-    (hP : Function.Injective P)
-    (hPr : LinearMap.range (P : E₀ →ₗ[ℝ] E) = eigenspace (σ : End ℝ E) 1) (x : E₀) :
-    (equivEigenspaceOne hP hPr x : E) = P x :=
-  rfl
-
 /-- The isomorphisms onto the `1`-eigenspaces given by `P` and `Q` conjugate `A₀` to the
 restriction of `A`. -/
 private theorem comp_restrictEigenspace_one_eq {A : E →L[ℝ] F} (hAσ : A.comp σE = σF.comp A)
@@ -479,12 +460,11 @@ private theorem comp_restrictEigenspace_one_eq {A : E →L[ℝ] F} (hAσ : A.com
     (hPr : LinearMap.range (P : E₀ →ₗ[ℝ] E) = eigenspace (σE : End ℝ E) 1)
     (hQr : LinearMap.range (Q : F₀ →ₗ[ℝ] F) = eigenspace (σF : End ℝ F) 1)
     (hAP : A.comp P = Q.comp A₀) :
-    ((equivEigenspaceOne hQ hQr).toLinearEquiv : F₀ →ₗ[ℝ] eigenspace (σF : End ℝ F) 1) ∘ₗ
-        (A₀ : E₀ →ₗ[ℝ] F₀) =
+    ((ContinuousLinearMap.equivOfRangeEq hQ hQr).toLinearEquiv :
+          F₀ →ₗ[ℝ] eigenspace (σF : End ℝ F) 1) ∘ₗ (A₀ : E₀ →ₗ[ℝ] F₀) =
       (A.restrictEigenspace hAσ 1 : eigenspace (σE : End ℝ E) 1 →ₗ[ℝ]
-        eigenspace (σF : End ℝ F) 1) ∘ₗ (equivEigenspaceOne hP hPr).toLinearEquiv :=
-  LinearMap.ext fun x ↦ Subtype.ext (by
-    simpa [coe_equivEigenspaceOne_apply] using congr($hAP x).symm)
+        eigenspace (σF : End ℝ F) 1) ∘ₗ (ContinuousLinearMap.equivOfRangeEq hP hPr).toLinearEquiv :=
+  LinearMap.ext fun x ↦ Subtype.ext (by simpa using congr($hAP x).symm)
 
 /-- **Kernels on the `1`-eigenspaces through a conjugate operator.** Let `A` intertwine `σE` and
 `σF`, and let `P` and `Q` be injective operators onto the `1`-eigenspaces of `σE` and `σF` which
@@ -549,10 +529,10 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigen
         (hK.restrictEigenspace_sub hAσ hBσ 1)).detLineSign =
       (hA₀.canonicalDetLineOrientation hA₀F hK₀).detLineSign := by
   -- `P` and `Q` are isomorphisms onto their ranges, the `1`-eigenspaces, which are closed.
-  let e₁ := equivEigenspaceOne hP hPr
-  let e₂ := equivEigenspaceOne hQ hQr
-  have he₁ (x : E₀) : (e₁ x : E) = P x := coe_equivEigenspaceOne_apply hP hPr x
-  have he₂ (y : F₀) : (e₂ y : F) = Q y := coe_equivEigenspaceOne_apply hQ hQr y
+  let e₁ := ContinuousLinearMap.equivOfRangeEq hP hPr
+  let e₂ := ContinuousLinearMap.equivOfRangeEq hQ hQr
+  have he₁ (x : E₀) : (e₁ x : E) = P x := ContinuousLinearMap.coe_equivOfRangeEq_apply hP hPr x
+  have he₂ (y : F₀) : (e₂ y : F) = Q y := ContinuousLinearMap.coe_equivOfRangeEq_apply hQ hQr y
   have key := IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation hA₀ hA₀F hK₀
     (hA.restrictEigenspace hJE hJF hAσ 1) (hAF.restrictEigenspace_one hσE hσF hAσ)
     (hK.restrictEigenspace_sub hAσ hBσ 1) e₁ e₂

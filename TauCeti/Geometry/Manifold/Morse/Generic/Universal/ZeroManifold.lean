@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.SmoothZero
 import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Banach
 import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Range
 
 /-!
 # The universal zero manifold of the universal differential
@@ -248,14 +249,11 @@ theorem exists_mfderiv_snd_eq_parameterProj_comp_universalDifferential (hk : 1 �
       (ContMDiffMap.mvfderivCLM (F := ℝ) (n := k) (by exact_mod_cast hk) z.val.1)
   set D : C^k⟮𝓘(ℝ, E), M; 𝓘(ℝ), ℝ⟯ →L[ℝ] E × C^k⟮𝓘(ℝ, E), M; 𝓘(ℝ), ℝ⟯ :=
     mfderiv 𝓘(ℝ, C^k⟮𝓘(ℝ, E), M; 𝓘(ℝ), ℝ⟯) 𝓘(ℝ, E × C^k⟮𝓘(ℝ, E), M; 𝓘(ℝ), ℝ⟯) Subtype.val z
-  -- The derivative `D` of the inclusion is injective with closed range `ker L`, so it is an
-  -- isomorphism onto `ker L` by the open mapping theorem.
+  -- The derivative `D` of the inclusion is injective with range the complete submodule `ker L`,
+  -- so it is an isomorphism onto `ker L` by the open mapping theorem.
   have hR : (D : C^k⟮𝓘(ℝ, E), M; 𝓘(ℝ), ℝ⟯ →ₗ[ℝ] E × C^k⟮𝓘(ℝ, E), M; 𝓘(ℝ), ℝ⟯).range =
       (L : E × C^k⟮𝓘(ℝ, E), M; 𝓘(ℝ), ℝ⟯ →ₗ[ℝ] E →L[ℝ] ℝ).ker := hrange
-  have hclo : IsClosed (range D) := by
-    rw [← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range, hR]
-    exact L.isClosed_ker
-  let T := (D.equivRange hinj hclo).trans (ContinuousLinearEquiv.ofEq _ _ hR)
+  let T := ContinuousLinearMap.equivOfRangeEq hinj hR
   refine ⟨T, ?_⟩
   -- By the chain rule the derivative of the projection is the second component of `D`.
   have hd : MDifferentiableAt 𝓘(ℝ, C^k⟮𝓘(ℝ, E), M; 𝓘(ℝ), ℝ⟯)
@@ -272,12 +270,8 @@ theorem exists_mfderiv_snd_eq_parameterProj_comp_universalDifferential (hk : 1 �
   refine (mfderiv_comp (I' := 𝓘(ℝ, E × C^k⟮𝓘(ℝ, E), M; 𝓘(ℝ), ℝ⟯)) z hsd hd).trans ?_
   rw [hsnd]
   -- Both sides send `v` to the second component of `D v`.
-  have hT (v : C^k⟮𝓘(ℝ, E), M; 𝓘(ℝ), ℝ⟯) : (T v : E × C^k⟮𝓘(ℝ, E), M; 𝓘(ℝ), ℝ⟯) = D v := by
-    rw [ContinuousLinearEquiv.trans_apply]
-    -- `ContinuousLinearEquiv.ofEq` is `LinearEquiv.ofEq` with continuity proofs attached.
-    exact (LinearEquiv.coe_ofEq_apply hR _).trans
-      ((congrArg Subtype.val (congrFun (D.coe_equivRange hinj hclo) v)).trans
-        (D.coe_codRestrict_apply _ _ v))
+  have hT (v : C^k⟮𝓘(ℝ, E), M; 𝓘(ℝ), ℝ⟯) : (T v : E × C^k⟮𝓘(ℝ, E), M; 𝓘(ℝ), ℝ⟯) = D v :=
+    ContinuousLinearMap.coe_equivOfRangeEq_apply hinj hR v
   -- The tangent spaces of the models are the models, and `comp` applies definitionally.
   refine ContinuousLinearMap.ext fun v ↦ ?_
   exact ((ContinuousLinearMap.parameterProj_apply _ _ (T v)).trans
