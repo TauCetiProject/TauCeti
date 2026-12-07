@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import Mathlib.Analysis.InnerProductSpace.Positive
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.Analysis.InnerProductSpace.Spectral.Commuting
 import TauCeti.Analysis.Matrix.LDL
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
@@ -403,9 +404,10 @@ theorem eq_of_eigenvalues_eq (hA : A.IsHermitian) (hB : B.IsHermitian)
   rw [hB.toEuclideanLin_eigenvectorBasis]
   refine InnerProductSpace.ext_inner_left_basis hA.eigenvectorBasis.toBasis fun i ↦ ?_
   simp only [OrthonormalBasis.coe_toBasis]
-  rw [inner_smul_right,
-    ← isSymmetric_toEuclideanLin_iff.mpr hA, hA.toEuclideanLin_eigenvectorBasis,
-    inner_smul_left, RCLike.conj_ofReal]
+  have hcoord := hA.eigenvectorBasis.repr_apply_of_eigenbasis A.toEuclideanLin
+    hA.toEuclideanLin_eigenvectorBasis (hB.eigenvectorBasis j) i
+  simp only [OrthonormalBasis.repr_apply_apply] at hcoord
+  rw [hcoord, inner_smul_right]
   by_cases hij : ⟪hA.eigenvectorBasis i, hB.eigenvectorBasis j⟫_𝕜 = 0
   · simp [hij]
   · rw [h i j hij]

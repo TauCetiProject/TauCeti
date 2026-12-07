@@ -445,9 +445,8 @@ theorem re_trace_sum_cfc_mul_cfc_nonneg {κ : Type*} [Fintype κ] {f g : κ → 
   swap
   · simp [cfc_apply_of_not_predicate B (mt isHermitian_iff_isSelfAdjoint.2 hB)]
   simp only [trace_sum, map_sum, hA.re_trace_cfc_mul_cfc hB]
-  rw [Finset.sum_comm]
+  rw [← Finset.sum_comm_cycle]
   refine Finset.sum_nonneg fun j _ ↦ ?_
-  rw [Finset.sum_comm]
   refine Finset.sum_nonneg fun k _ ↦ ?_
   rw [← Finset.sum_mul]
   exact mul_nonneg (hfg _ (hA.eigenvalues_mem_spectrum_real j) _
