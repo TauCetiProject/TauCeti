@@ -59,11 +59,8 @@ theorem separable_of_natDegree_le_card_rootSet {F E : Type*} [Field F] [CommRing
   let j : F →+* FractionRing E := i.comp (algebraMap F E)
   have hi : Function.Injective i := IsFractionRing.injective E (FractionRing E)
   have hsub : (p.aroots E).toFinset.image i ⊆ (p.map j).roots.toFinset := by
-    intro y hy
-    obtain ⟨x, hx, rfl⟩ := Finset.mem_image.mp hy
-    rw [Multiset.mem_toFinset, aroots_def, mem_roots (map_ne_zero hp)] at hx
-    rw [Multiset.mem_toFinset, mem_roots (map_ne_zero hp), IsRoot, ← Polynomial.map_map,
-      eval_map_apply, hx, map_zero]
+    rw [← Multiset.toFinset_map, aroots_def, Multiset.toFinset_subset, ← Polynomial.map_map]
+    exact Multiset.subset_of_le (map_roots_le_of_injective _ hi)
   have hcard : (p.map j).natDegree ≤ #(p.map j).roots.toFinset := by
     rw [natDegree_map]
     calc p.natDegree ≤ Fintype.card (p.rootSet E) := h
