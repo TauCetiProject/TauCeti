@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.Localization.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Localization.Denominators
 
-import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 import Mathlib.RingTheory.Ideal.UFD
 import Mathlib.RingTheory.KrullDimension.PID
 import Mathlib.RingTheory.KrullDimension.Polynomial
@@ -61,6 +60,16 @@ theorem serreCoefficientDenominators_le_nonZeroDivisors :
     exact mem_nonZeroDivisors_iff_ne_zero.mpr (by
       simpa using (X_pow_sub_C_ne_zero (Nat.succ_pos n) (1 : ℤ)))
 
+/-- The parameter belongs to the localization submonoid. -/
+theorem X_mem_serreCoefficientDenominators : X ∈ serreCoefficientDenominators :=
+  (le_sup_left : Submonoid.powers X ≤ serreCoefficientDenominators) (Submonoid.mem_powers X)
+
+/-- The positive powers of the parameter minus one belong to the localization submonoid. -/
+theorem X_pow_sub_one_mem_serreCoefficientDenominators (n : ℕ) :
+    X ^ (n + 1) - 1 ∈ serreCoefficientDenominators :=
+  (le_sup_right : xPowSubOneSubmonoid ℤ ≤ serreCoefficientDenominators)
+    (X_pow_sub_one_mem_xPowSubOneSubmonoid ℤ n)
+
 /-- The coefficient ring `ℤ[v, v⁻¹, (vⁿ − 1)⁻¹ : n > 0]` of the localized Serre presentation. -/
 abbrev SerreCoefficientRing := Localization serreCoefficientDenominators
 
@@ -69,35 +78,17 @@ namespace SerreCoefficientRing
 instance : IsDomain SerreCoefficientRing :=
   IsLocalization.isDomain_localization serreCoefficientDenominators_le_nonZeroDivisors
 
-/-- The parameter belongs to the localization submonoid. -/
-theorem X_mem_denominators : X ∈ serreCoefficientDenominators :=
-  (le_sup_left : Submonoid.powers X ≤ serreCoefficientDenominators) (Submonoid.mem_powers X)
-
-/-- The positive powers of the parameter minus one belong to the localization submonoid. -/
-theorem X_pow_sub_one_mem_denominators (n : ℕ) : X ^ (n + 1) - 1 ∈ serreCoefficientDenominators :=
-  (le_sup_right : xPowSubOneSubmonoid ℤ ≤ serreCoefficientDenominators)
-    (X_pow_sub_one_mem_xPowSubOneSubmonoid ℤ n)
-
 private theorem not_disjoint_of_isMaximal (P : Ideal ℤ[X]) [P.IsMaximal] :
     ¬ Disjoint (serreCoefficientDenominators : Set ℤ[X]) (P : Set ℤ[X]) := by
   intro h
-  have hx : X ∉ P := Set.disjoint_left.mp h X_mem_denominators
+  have hx : X ∉ P := Set.disjoint_left.mp h X_mem_serreCoefficientDenominators
   let : Field (ℤ[X] ⧸ P) := Ideal.Quotient.field P
-  -- The residue field is finitely generated over the finite quotient of the constants.
-  have hp : (P.under ℤ).IsMaximal :=
-    Polynomial.isMaximal_comap_C_of_isJacobsonRing P
-  have : Finite (ℤ ⧸ P.under ℤ) := Ring.HasFiniteQuotients.finiteQuotient
-    (Ring.ne_bot_of_isMaximal_of_not_isField hp Int.not_isField)
-  have : Module.Finite ℤ (ℤ[X] ⧸ P) :=
-    finite_of_finite_type_of_isJacobsonRing ℤ (ℤ[X] ⧸ P)
-  have : Module.Finite (ℤ ⧸ P.under ℤ) (ℤ[X] ⧸ P) :=
-    Module.Finite.of_restrictScalars_finite ℤ _ _
-  have : Finite (ℤ[X] ⧸ P) := Module.finite_of_finite (ℤ ⧸ P.under ℤ)
+  have : Finite (ℤ[X] ⧸ P) := P.finite_quotient_of_isMaximal_of_finiteType_int
   let u := Units.mk0 (Ideal.Quotient.mk P X) (fun hz => hx (Ideal.Quotient.eq_zero_iff_mem.mp hz))
   obtain ⟨n, hn, hu⟩ := (isOfFinOrder_of_finite u).exists_pow_eq_one
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
   have hu' := congrArg (fun t : (ℤ[X] ⧸ P)ˣ => (t : ℤ[X] ⧸ P)) hu
-  exact Set.disjoint_left.mp h (X_pow_sub_one_mem_denominators m)
+  exact Set.disjoint_left.mp h (X_pow_sub_one_mem_serreCoefficientDenominators m)
     (Ideal.Quotient.eq_zero_iff_mem.mp (by simpa [map_sub, map_pow, u] using sub_eq_zero.mpr hu'))
 
 private theorem isPrincipal_of_disjoint (P : Ideal ℤ[X]) [P.IsPrime]
@@ -141,7 +132,7 @@ instance : IsPrincipalIdealRing SerreCoefficientRing :=
 
 /-- The class of `X` as a unit in the Serre coefficient ring. -/
 def parameter : SerreCoefficientRingˣ :=
-  (IsLocalization.map_units SerreCoefficientRing ⟨X, X_mem_denominators⟩).unit
+  (IsLocalization.map_units SerreCoefficientRing ⟨X, X_mem_serreCoefficientDenominators⟩).unit
 
 /-- The underlying element of the parameter is the image of the polynomial variable. -/
 theorem coe_parameter : (parameter : SerreCoefficientRing) =
@@ -154,7 +145,8 @@ theorem isUnit_parameter_pow_sub_one {n : ℕ} (hn : 0 < n) :
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn.ne'
   simpa only [coe_parameter, map_sub, map_pow, map_one] using
     IsLocalization.map_units SerreCoefficientRing
-      (⟨X ^ (m + 1) - 1, X_pow_sub_one_mem_denominators m⟩ : serreCoefficientDenominators)
+      (⟨X ^ (m + 1) - 1, X_pow_sub_one_mem_serreCoefficientDenominators m⟩ :
+        serreCoefficientDenominators)
 
 /-- Any map from the coefficient ring to a field sends its parameter to a generic one. -/
 theorem isGenericQuantumParameter_apply_parameter {K : Type*} [Field K]
@@ -222,9 +214,13 @@ private theorem isUnit_parameter_pow_sub_inv {n : ℕ} (hn : 0 < n) :
   have h : (↑(parameter ^ n) : SerreCoefficientRing) *
       (↑(parameter ^ n) - ↑((parameter ^ n)⁻¹)) =
       (parameter : SerreCoefficientRing) ^ (n + n) - 1 := by
-    rw [mul_sub, ← Units.val_mul, ← Units.val_mul, ← pow_add,
-      mul_inv_cancel, Units.val_one, Units.val_pow_eq_pow_val]
-  exact isUnit_of_mul_isUnit_right (h ▸ isUnit_parameter_pow_sub_one (Nat.add_pos_left hn n))
+    calc
+      _ = (↑(parameter ^ n) : SerreCoefficientRing) * ↑(parameter ^ n) - 1 := by
+        simp only [mul_sub, Units.mul_inv]
+      _ = _ := by simp [pow_add]
+  refine isUnit_of_mul_isUnit_right (x := (↑(parameter ^ n) : SerreCoefficientRing)) ?_
+  rw [h]
+  exact isUnit_parameter_pow_sub_one (Nat.add_pos_left hn n)
 
 /-- The symmetric quantum factorial at any positive power of the parameter is a unit. -/
 theorem isUnit_laurentEval_laurentQuantumFactorial {d : ℕ} (hd : 0 < d) (n : ℕ) :
@@ -237,8 +233,11 @@ theorem isUnit_laurentEval_laurentQuantumFactorial {d : ℕ} (hd : 0 < d) (n : �
       (T_sub_T_neg_mul_laurentQuantumInteger (↑(n + 1 : ℕ) : ℤ))
     simp only [map_mul, map_sub, laurentEval_T, zpow_one, zpow_neg,
       zpow_natCast, ← pow_mul] at hmul
-    exact ih.mul (isUnit_of_mul_isUnit_right
-      (hmul.symm ▸ isUnit_parameter_pow_sub_inv (Nat.mul_pos hd (Nat.succ_pos n))))
+    refine ih.mul (isUnit_of_mul_isUnit_right
+      (x := (↑(parameter ^ d) : SerreCoefficientRing) - ↑((parameter ^ d)⁻¹)) ?_)
+    rw [Nat.cast_add, Nat.cast_one] at hmul
+    rw [hmul]
+    exact isUnit_parameter_pow_sub_inv (Nat.mul_pos hd (Nat.succ_pos n))
 
 /-- Specialized Laurent quantum factorials give the field-valued quantum factorials. -/
 @[simp]
