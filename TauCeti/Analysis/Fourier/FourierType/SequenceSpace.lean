@@ -76,10 +76,10 @@ theorem FourierBound.lp [Countable ι] (hpr : p ≤ r) (hrq : r ≤ q) (hq : q �
   refine fourierBound_of_forall_eLpNorm_fourier_le hp fun f hf hfp ↦ ?_
   -- The coordinates `fᵢ x = f x i` of `f`, and of its Fourier integral.
   let ev (i : ι) : _root_.lp (fun _ : ι ↦ X) r →L[ℂ] X := lp.evalCLM ℂ (fun _ : ι ↦ X) r i
-  have hfi (i : ι) : Integrable (fun x ↦ f x i) := (ev i).integrable_comp hf
-  have hfpi (i : ι) : MemLp (fun x ↦ f x i) p :=
-    hfp.of_le ((ev i).continuous.comp_aestronglyMeasurable hfp.aestronglyMeasurable) <|
-      .of_forall fun x ↦ lp.norm_apply_le_norm (zero_lt_one.trans_le Fact.out).ne' (f x) i
+  have hfi (i : ι) : Integrable (fun x ↦ f x i) := by
+    simpa only [ev, lp.evalCLM_apply] using (ev i).integrable_comp hf
+  have hfpi (i : ι) : MemLp (fun x ↦ f x i) p := hfp.of_le (hfi i).aestronglyMeasurable <|
+    .of_forall fun x ↦ lp.norm_apply_le_norm (zero_lt_one.trans_le Fact.out).ne' (f x) i
   have hFf (ξ : V) (i : ι) : 𝓕 f ξ i = 𝓕 (fun x ↦ f x i) ξ := by
     simpa only [ev, lp.evalCLM_apply] using ((ev i).fourier_comp hf ξ).symm
   -- Both mixed norms are taken of jointly strongly measurable functions of `(i, x)`.
@@ -91,8 +91,9 @@ theorem FourierBound.lp [Countable ι] (hpr : p ≤ r) (hrq : r ≤ q) (hq : q �
   have hG : AEStronglyMeasurable (fun z : V × ι ↦ f z.1 z.2)
       (volume.prod (Measure.count : Measure ι)) := by
     refine ⟨fun z ↦ g z.1 z.2, ?_, ?_⟩
-    · exact (stronglyMeasurable_uncurry_of_countable (u := fun i x ↦ g x i) fun i ↦
-        ((ev i).continuous.comp_stronglyMeasurable hg)).comp_measurable measurable_swap
+    · refine (stronglyMeasurable_uncurry_of_countable (u := fun i x ↦ g x i) fun i ↦
+        ?_).comp_measurable measurable_swap
+      simpa only [ev, lp.evalCLM_apply] using (ev i).continuous.comp_stronglyMeasurable hg
     · filter_upwards [Measure.quasiMeasurePreserving_fst.ae_eq_comp hfg] with z hz
       exact congrArg (fun y : _root_.lp (fun _ : ι ↦ X) r ↦ y z.2) hz
   calc eLpNorm (𝓕 f) q volume
@@ -204,14 +205,15 @@ omit [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] 
   [BorelSpace V] [NormedSpace ℂ X] [CompleteSpace X] [Fact (1 ≤ r)] in
 private theorem sumSingle_apply (S : Finset ι) (z : ι → V → X) (x : V) (j : ι) :
     sumSingle r S z x j = if j ∈ S then z j x else 0 := by
-  rw [sumSingle, lp.coeFn_sum, Finset.sum_apply]
+  simp only [sumSingle, lp.coeFn_sum, Finset.sum_apply, lp.coeFn_single]
   exact Finset.sum_pi_single j (fun i ↦ z i x) S
 
 omit [CompleteSpace X] in
 private theorem integrable_sumSingle (S : Finset ι) {z : ι → V → X}
     (hz : ∀ i, Integrable (z i)) : Integrable (sumSingle r S z) :=
-  integrable_finsetSum S fun i _ ↦
-    (lp.singleContinuousLinearMap ℂ (fun _ : ι ↦ X) r i).integrable_comp (hz i)
+  integrable_finsetSum S fun i _ ↦ by
+    simpa only [lp.singleContinuousLinearMap_apply] using
+      (lp.singleContinuousLinearMap ℂ (fun _ : ι ↦ X) r i).integrable_comp (hz i)
 
 /-- The Fourier transform of `sumSingle r S z` has the coordinates `𝓕 (z i)`, `i ∈ S`. -/
 private theorem fourier_sumSingle_apply {S : Finset ι} {z : ι → V → X}
