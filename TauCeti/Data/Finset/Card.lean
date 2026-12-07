@@ -38,6 +38,10 @@ import Mathlib.Data.Rat.Cast.Order
   and `T ⊆ U` has fewer than `k`, then fewer elements of `T` lie outside `F` than in `F`.
 * `Finset.card_lt_card_of_subset_sdiff`: a subset of `s \ u` has strictly smaller cardinality
   than `s` when `u` meets `s`.
+* `Finset.card_sdiff_lt_card_sdiff_of_ssubset_left` and
+  `Finset.card_sdiff_lt_card_sdiff_of_ssubset_right`: for `S ⊆ U ⊆ T`, raising the bottom or
+  lowering the top of the pair `S ⊆ T` strictly to `U` lowers the number of elements of the top
+  outside the bottom.
 * `Finset.disjoint_and_injOn_of_add_le_card_image_union`: if `#S + #B ≤ #(S.image f ∪ B)`, then
   `S.image f` and `B` are disjoint and `f` is injective on `S`.
 * `Finset.card_filter_lt_lt_of_lt`: lowering the threshold of `{i ∈ s | x < f i}` below `f k`
@@ -123,6 +127,19 @@ theorem card_lt_card_of_subset_sdiff {t s u : Finset ι}
     (hsub : t ⊆ s \ u) {v : ι} (hvs : v ∈ s) (hvu : v ∈ u) : #t < #s :=
   card_lt_card (ssubset_iff_exists_subset_erase.2
     ⟨v, hvs, subset_erase.2 ⟨hsub.trans sdiff_subset, fun hv => (mem_sdiff.1 (hsub hv)).2 hvu⟩⟩)
+
+/-- Raising the bottom of a pair `S ⊂ U ⊆ T` shortens it: `#(T \ U) < #(T \ S)`. -/
+theorem card_sdiff_lt_card_sdiff_of_ssubset_left {S U T : Finset ι} (hSU : S ⊂ U)
+    (hUT : U ⊆ T) : #(T \ U) < #(T \ S) := by
+  have := card_lt_card hSU
+  have := card_le_card hUT
+  rw [card_sdiff_of_subset hUT, card_sdiff_of_subset (hSU.subset.trans hUT)]
+  omega
+
+/-- Lowering the top of a pair `S ⊆ U ⊂ T` shortens it: `#(U \ S) < #(T \ S)`. -/
+theorem card_sdiff_lt_card_sdiff_of_ssubset_right {S U T : Finset ι} (hSU : S ⊆ U)
+    (hUT : U ⊂ T) : #(U \ S) < #(T \ S) :=
+  card_lt_card (sdiff_lt_sdiff_right hUT hSU)
 
 /-- If `#S + #B ≤ #(S.image f ∪ B)`, then `S.image f` and `B` are disjoint and `f` is injective
 on `S`. -/
