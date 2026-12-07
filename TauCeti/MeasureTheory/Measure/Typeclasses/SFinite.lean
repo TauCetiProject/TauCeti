@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
-public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.Topology.Compactness.SigmaCompact
 import TauCeti.MeasureTheory.Measure.Restrict
 
@@ -24,14 +23,14 @@ compact sets are replaced by their measurable envelopes.
 The file also reduces almost-everywhere statements for an s-finite measure to its finite summands
 `sfiniteSeq μ n`, the s-finite counterpart of `ae_of_forall_measure_lt_top_ae_restrict`.
 
-For a σ-finite measure, a family of a.e. measurable functions factors through one measurable
-map whose pushforward is σ-finite. A natural-number coordinate records the finite-measure
-exhaustion.
+For a σ-finite measure, there is a measurable map with σ-finite pushforward whose coordinates
+agree almost everywhere with the corresponding functions, separately for each index. The
+construction uses a natural-number coordinate from a finite-measure exhaustion.
 
 ## Main results
 
-* `Measure.exists_sigmaFinite_map_coordinate_factorization`: coordinate factorization of a
-  family of a.e. measurable functions for a σ-finite source measure, with σ-finite pushforward.
+* `Measure.exists_sigmaFinite_map_coordinate_factorization`: a measurable map with σ-finite
+  pushforward and coordinatewise almost-everywhere agreement with a given family of functions.
 * `IsSigmaCompact.sigmaFinite_restrict`: a measure that is finite on compact sets has σ-finite
   restriction to every σ-compact set.
 * `IsSigmaCompact.sigmaFinite_comap_subtype`: a measure that is finite on compact sets has σ-finite
@@ -64,9 +63,8 @@ public section
 open Set MeasureTheory
 open scoped ENNReal
 
-/-- For a σ-finite measure, a family of a.e. measurable functions is represented by coordinates
-of one measurable map whose pushforward is σ-finite. The natural-number coordinate records
-the finite-measure exhaustion.
+/-- For a σ-finite source measure, there is a measurable map with σ-finite pushforward whose
+coordinates agree almost everywhere with the given functions, separately for each index.
 
 Adapted from the coordinate construction in `GM.MSp.isGrothendieck_of_standard` in
 P. van den Bosch’s formalization. -/
