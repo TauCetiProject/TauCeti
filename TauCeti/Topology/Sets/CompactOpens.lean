@@ -64,6 +64,8 @@ space contained in `U` (`TopologicalSpace.CompactOpens.exists_subset_preimage_su
   `TopologicalSpace.CompactOpens.pairwiseDisjoint_sliceFiber`,
   `TopologicalSpace.CompactOpens.eq_finsetSup_sliceFiber_prod`: the decomposition of a compact open
   subset of a product into rectangles with pairwise disjoint bases.
+* `TopologicalSpace.CompactOpens.isTopologicalBasis_range_coe`: in a prespectral space, the
+  compact open subsets form a basis of the topology.
 * `TopologicalSpace.CompactOpens.exists_subset_preimage_subtypeVal_eq`: in a prespectral space,
   every compact open subset of a subspace contained in an open set `U` is cut out by a compact open
   subset of the whole space contained in `U`.
@@ -292,9 +294,22 @@ theorem comap_comp [T2Space Z] (g : CocompactMap Y Z) (f : CocompactMap X Y) (K 
 
 end Comap
 
+/-- The sets underlying compact open subsets are exactly the sets that are compact and open. -/
+theorem range_coe : range ((↑) : CompactOpens X → Set X) = {U | IsOpen U ∧ IsCompact U} := by
+  ext V
+  refine ⟨?_, fun ⟨hVo, hVc⟩ ↦ ⟨⟨⟨V, hVc⟩, hVo⟩, by simp⟩⟩
+  rintro ⟨U, rfl⟩
+  exact ⟨U.isOpen, U.isCompact⟩
+
 section Prespectral
 
 variable [PrespectralSpace X]
+
+/-- In a prespectral space the compact open subsets form a basis of the topology. -/
+theorem isTopologicalBasis_range_coe :
+    IsTopologicalBasis (range ((↑) : CompactOpens X → Set X)) := by
+  rw [range_coe]
+  exact PrespectralSpace.isTopologicalBasis
 
 /-- In a prespectral space, every compact open subset `K` of a subspace `Z` contained in an open
 set `U` is cut out of `Z` by a compact open subset of `X` contained in `U`. For `U = univ`, every

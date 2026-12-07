@@ -117,7 +117,7 @@ theorem ofPoint_injective [PrespectralSpace X] [T0Space X] :
   intro x y h
   have hmem (U : CompactOpens X) : x ∈ U ↔ y ∈ U := by
     rw [← ofPoint_toHom_eq_true_iff, h, ofPoint_toHom_eq_true_iff]
-  exact PrespectralSpace.isTopologicalBasis.eq_iff.2 fun V ⟨hVo, hVc⟩ ↦ hmem ⟨⟨V, hVc⟩, hVo⟩
+  exact CompactOpens.isTopologicalBasis_range_coe.eq_iff.2 <| forall_mem_range.2 hmem
 
 /-- The closed set of points lying in no quasi-compact open set outside the prime filter `p`; in a
 spectral space its generic point is the point corresponding to `p`. -/
@@ -158,16 +158,15 @@ private theorem isIrreducible_pointLocus [PrespectralSpace X]
     (p : LatticeSpectrum (CompactOpens X)) : IsIrreducible (pointLocus p) := by
   refine ⟨by simpa using pointLocus_inter_nonempty (map_top p.toHom),
     fun u v hu hv ⟨z, hzZ, hzu⟩ ⟨w, hwZ, hwv⟩ ↦ ?_⟩
-  obtain ⟨V, ⟨hVo, hVc⟩, hzV, hVu⟩ :=
-    PrespectralSpace.isTopologicalBasis.exists_subset_of_mem_open hzu hu
-  obtain ⟨W, ⟨hWo, hWc⟩, hwW, hWv⟩ :=
-    PrespectralSpace.isTopologicalBasis.exists_subset_of_mem_open hwv hv
-  have hVW : p.toHom (⟨⟨V, hVc⟩, hVo⟩ ⊓ ⟨⟨W, hWc⟩, hWo⟩) = true := by
-    rw [map_inf, toHom_eq_true_of_mem_pointLocus hzZ (U := ⟨⟨V, hVc⟩, hVo⟩) hzV,
-      toHom_eq_true_of_mem_pointLocus hwZ (U := ⟨⟨W, hWc⟩, hWo⟩) hwW]
-    rfl
-  obtain ⟨y, hyZ, hyV, hyW⟩ := pointLocus_inter_nonempty hVW
-  exact ⟨y, hyZ, hVu hyV, hWv hyW⟩
+  obtain ⟨_, ⟨V, rfl⟩, hzV, hVu⟩ :=
+    CompactOpens.isTopologicalBasis_range_coe.exists_subset_of_mem_open hzu hu
+  obtain ⟨_, ⟨W, rfl⟩, hwW, hWv⟩ :=
+    CompactOpens.isTopologicalBasis_range_coe.exists_subset_of_mem_open hwv hv
+  have hVW : p.toHom (V ⊓ W) = true := by
+    simp [toHom_eq_true_of_mem_pointLocus hzZ hzV, toHom_eq_true_of_mem_pointLocus hwZ hwW]
+  obtain ⟨y, hyZ, hyVW⟩ := pointLocus_inter_nonempty hVW
+  rw [CompactOpens.coe_inf] at hyVW
+  exact ⟨y, hyZ, hVu hyVW.1, hWv hyVW.2⟩
 
 end CompactSpace
 
@@ -195,8 +194,9 @@ theorem image_ofPoint (U : CompactOpens X) :
   rw [← preimage_ofPoint_basicOpen, image_preimage_eq _ ofPoint_surjective]
 
 theorem isOpenMap_ofPoint : IsOpenMap (ofPoint : X → LatticeSpectrum (CompactOpens X)) :=
-  PrespectralSpace.isTopologicalBasis.isOpenMap_iff.2 fun V ⟨hVo, hVc⟩ ↦ by
-    simpa using (image_ofPoint (⟨⟨V, hVc⟩, hVo⟩ : CompactOpens X)).symm ▸ isOpen_basicOpen _
+  CompactOpens.isTopologicalBasis_range_coe.isOpenMap_iff.2 <| forall_mem_range.2 fun U ↦ by
+    rw [image_ofPoint]
+    exact isOpen_basicOpen U
 
 variable (X) in
 /-- **Hochster**: a spectral space is homeomorphic to the spectrum of its lattice of
@@ -236,8 +236,8 @@ theorem compactOpensComap_injective [CompactSpace Y] [QuasiSeparatedSpace Y] [Pr
     Function.Injective (compactOpensComap : SpectralMap X Y → _) := by
   intro f g h
   ext x
-  exact PrespectralSpace.isTopologicalBasis.eq_iff.2 fun V ⟨hVo, hVc⟩ ↦ by
-    simpa [← SetLike.mem_coe] using SetLike.ext_iff.1 (DFunLike.congr_fun h ⟨⟨V, hVc⟩, hVo⟩) x
+  exact CompactOpens.isTopologicalBasis_range_coe.eq_iff.2 <| forall_mem_range.2 fun U ↦ by
+    simpa using SetLike.ext_iff.1 (DFunLike.congr_fun h U) x
 
 variable [SpectralSpace Y]
 
@@ -263,10 +263,15 @@ noncomputable def ofCompactOpensHom (h : BoundedLatticeHom (CompactOpens Y) (Com
     SpectralMap X Y where
   toFun := ofCompactOpensHomFun h
   spectral' := by
-    refine ⟨PrespectralSpace.isTopologicalBasis.continuous_iff.2 fun V ⟨hVo, hVc⟩ ↦ ?_,
-      fun V hVo hVc ↦ ?_⟩
-    · exact (preimage_ofCompactOpensHomFun h ⟨⟨V, hVc⟩, hVo⟩).symm ▸ (h _).isOpen
-    · exact (preimage_ofCompactOpensHomFun h ⟨⟨V, hVc⟩, hVo⟩).symm ▸ (h _).isCompact
+    refine ⟨CompactOpens.isTopologicalBasis_range_coe.continuous_iff.2 <|
+      forall_mem_range.2 fun U ↦ ?_, fun V hVo hVc ↦ ?_⟩
+    · rw [preimage_ofCompactOpensHomFun]
+      exact (h U).isOpen
+    · obtain ⟨U, rfl⟩ : V ∈ range ((↑) : CompactOpens Y → Set Y) := by
+        rw [CompactOpens.range_coe]
+        exact ⟨hVo, hVc⟩
+      rw [preimage_ofCompactOpensHomFun]
+      exact (h U).isCompact
 
 @[simp]
 theorem ofCompactOpensHom_apply_mem_iff {h : BoundedLatticeHom (CompactOpens Y) (CompactOpens X)}

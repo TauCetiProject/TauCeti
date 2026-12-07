@@ -156,7 +156,8 @@ theorem ofIsPrime_toHom_eq_true_iff {I : Order.Ideal L} [I.IsPrime] {a : L} :
 elements sent to `false`. -/
 def asIdeal (p : LatticeSpectrum L) : Order.Ideal L where
   carrier := {a | p.toHom a = false}
-  lower' _ _ hba (ha : _ = false) := le_bot_iff.1 (ha ▸ OrderHomClass.mono p.toHom hba :)
+  lower' _ _ hba (ha : _ = false) := by
+    simpa [ha, ← bot_eq_false] using OrderHomClass.mono p.toHom hba
   nonempty' := ⟨⊥, map_bot p.toHom⟩
   directed' a ha b hb := ⟨a ⊔ b, by simp_all, le_sup_left, le_sup_right⟩
 
