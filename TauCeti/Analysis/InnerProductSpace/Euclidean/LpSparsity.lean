@@ -15,7 +15,10 @@ the restricted `ℓᵖ` quantity `(∑_{j ∈ S} |xⱼ|ᵖ)^{1/p}` and its value
 For `0 < p` the value on all coordinates is the `Norm` of `x` in `PiLp p`
 (`EuclideanSpace.lpNorm_eq_norm_toLp`): a quasi-norm for `0 < p < 1`, where the triangle
 inequality can fail, and a genuine norm for `1 ≤ p`. At `p = 1` these quantities are the
-restricted `ℓ¹` norm `EuclideanSpace.restrictedL1Norm` and at `p = 2` the Euclidean norm.
+restricted `ℓ¹` norm `EuclideanSpace.restrictedL1Norm`. At `p = 2`, `lpNorm x 2 = ‖x‖`,
+while the restricted quantity is the Euclidean norm of the selected coordinates.
+The inverse is Lean's total real inverse: `0⁻¹ = 0`. Thus both quantities equal `1` at `p = 0`,
+even for the zero vector or an empty set of coordinates.
 
 Stechkin's bound estimates the tail of `x` off a set `S` of `s ≥ 1` largest coordinates of `|x|`:
 `‖x_{Sᶜ}‖_q ≤ s^{1/q - 1} ‖x‖₁` for `1 ≤ q`. Every coordinate off `S` is at most the average
@@ -33,8 +36,9 @@ weighted arithmetic-geometric mean inequality bounds
 
 * `EuclideanSpace.restrictedLpNorm_one`, `EuclideanSpace.lpNorm_two`,
   `EuclideanSpace.lpNorm_eq_norm_toLp`: the `ℓ¹` case is `restrictedL1Norm`, the `ℓ²` case is
-  the Euclidean norm, and for `0 < p` the value on all coordinates is the `PiLp p` `Norm`, a
-  quasi-norm for `0 < p < 1` and a norm for `1 ≤ p`.
+  the Euclidean norm on the selected coordinates (on all coordinates for `lpNorm_two`).
+  For `0 < p` the value on all coordinates is the `PiLp p` `Norm`, a quasi-norm for
+  `0 < p < 1` and a norm for `1 ≤ p`.
 * `EuclideanSpace.restrictedLpNorm_add_le`, `EuclideanSpace.restrictedLpNorm_smul` and their
   `lpNorm` versions: the triangle inequality for `1 ≤ p` and homogeneity for `p ≠ 0`.
 * `EuclideanSpace.restrictedLpNorm_compl_le`: Stechkin's bound
@@ -57,14 +61,28 @@ namespace EuclideanSpace
 variable {ι : Type*}
 
 /-- The restricted `ℓᵖ` quantity `(∑_{j ∈ S} |xⱼ|ᵖ)^{1/p}` of `x` on a finite set `S` of
-coordinates; for `1 ≤ p` it is the `ℓᵖ` norm of `x` restricted to `S`. -/
+coordinates; for `1 ≤ p` it is the `ℓᵖ` norm of `x` restricted to `S`.
+Here `1/p = p⁻¹`, with `0⁻¹ = 0`, so the value at `p = 0` is `1`, including on `S = ∅`. -/
 def restrictedLpNorm (x : EuclideanSpace ℝ ι) (p : ℝ) (S : Finset ι) : ℝ :=
   (∑ j ∈ S, |x j| ^ p) ^ p⁻¹
 
-/-- The restricted `ℓᵖ` quantity is `(∑_{j ∈ S} |xⱼ|ᵖ)^{1/p}`. -/
+/-- The restricted `ℓᵖ` quantity is `(∑_{j ∈ S} |xⱼ|ᵖ)^{1/p}`, with `1/0 = 0`. -/
 theorem restrictedLpNorm_def (x : EuclideanSpace ℝ ι) (p : ℝ) (S : Finset ι) :
     x.restrictedLpNorm p S = (∑ j ∈ S, |x j| ^ p) ^ p⁻¹ :=
   (rfl)
+
+/-- At exponent zero the restricted quantity is `1`, even on an empty set. -/
+@[simp]
+theorem restrictedLpNorm_exponent_zero (x : EuclideanSpace ℝ ι) (S : Finset ι) :
+    x.restrictedLpNorm 0 S = 1 := by
+  simp [restrictedLpNorm_def]
+
+/-- Vectors agreeing on `S` have the same restricted `ℓᵖ` quantity on `S`. -/
+theorem restrictedLpNorm_congr {x y : EuclideanSpace ℝ ι} (p : ℝ) (S : Finset ι)
+    (h : ∀ j ∈ S, x j = y j) : x.restrictedLpNorm p S = y.restrictedLpNorm p S := by
+  simp only [restrictedLpNorm_def]
+  congr 1
+  exact sum_congr rfl fun j hj ↦ by rw [h j hj]
 
 /-- The restricted `ℓᵖ` quantity is nonnegative. -/
 theorem restrictedLpNorm_nonneg (x : EuclideanSpace ℝ ι) (p : ℝ) (S : Finset ι) :
@@ -121,6 +139,7 @@ theorem restrictedLpNorm_eq_norm_toLp (x : EuclideanSpace ℝ ι) {p : ℝ} (hp 
     (S : Finset ι) :
     x.restrictedLpNorm p S = ‖WithLp.toLp (ENNReal.ofReal p) (fun j : S ↦ x j)‖ := by
   have hp' : 0 < (ENNReal.ofReal p).toReal := by rwa [ENNReal.toReal_ofReal hp.le]
+  -- Intentionally let simp reduce the `WithLp.ofLp (WithLp.toLp _ _)` projection.
   simp only [PiLp.norm_eq_sum hp', ENNReal.toReal_ofReal hp.le, restrictedLpNorm_def,
     Real.norm_eq_abs, one_div]
   rw [Finset.sum_coe_sort S (fun j ↦ |x j| ^ p)]
@@ -159,6 +178,7 @@ theorem restrictedLpNorm_toLp_indicator [DecidableEq ι] (x : EuclideanSpace ℝ
   -- At `p = 0` both sides are a real number raised to the power `0⁻¹ = 0`.
   rcases eq_or_ne p 0 with rfl | hp
   · simp [restrictedLpNorm_def]
+  -- Intentionally reduce the `WithLp` constructor projection to expose the indicator.
   simp only [restrictedLpNorm_def, Set.indicator_apply, mem_coe, apply_ite,
     abs_zero]
   simp only [apply_ite (fun t : ℝ ↦ t ^ p), Real.zero_rpow hp, sum_ite_mem]
@@ -166,13 +186,26 @@ theorem restrictedLpNorm_toLp_indicator [DecidableEq ι] (x : EuclideanSpace ℝ
 variable [Fintype ι]
 
 /-- The `ℓᵖ` quantity `(∑ⱼ |xⱼ|ᵖ)^{1/p}`, the restricted `ℓᵖ` quantity on all coordinates; for
-`1 ≤ p` it is the `ℓᵖ` norm of `x`. -/
+`1 ≤ p` it is the `ℓᵖ` norm of `x`. The inverse uses `0⁻¹ = 0`, so at `p = 0` the value is
+`1`, even when the index type is empty. -/
 def lpNorm (x : EuclideanSpace ℝ ι) (p : ℝ) : ℝ :=
   x.restrictedLpNorm p univ
 
-/-- The `ℓᵖ` quantity is the restricted `ℓᵖ` quantity on all coordinates. -/
+/-- The `ℓᵖ` quantity is the restricted quantity on all coordinates, using `0⁻¹ = 0`. -/
 theorem lpNorm_def (x : EuclideanSpace ℝ ι) (p : ℝ) : x.lpNorm p = x.restrictedLpNorm p univ :=
   (rfl)
+
+/-- At exponent zero the full quantity is `1`, even when the index type is empty. -/
+@[simp]
+theorem lpNorm_exponent_zero (x : EuclideanSpace ℝ ι) : x.lpNorm 0 = 1 :=
+  restrictedLpNorm_exponent_zero x univ
+
+/-- For `p ≠ 0`, the `p`-th powers on a set and its complement add to the full `p`-th power. -/
+theorem restrictedLpNorm_rpow_add_restrictedLpNorm_compl_rpow [DecidableEq ι]
+    (x : EuclideanSpace ℝ ι) {p : ℝ} (hp : p ≠ 0) (S : Finset ι) :
+    x.restrictedLpNorm p S ^ p + x.restrictedLpNorm p Sᶜ ^ p = x.lpNorm p ^ p := by
+  simp only [lpNorm_def, restrictedLpNorm_rpow x hp]
+  exact sum_add_sum_compl S _
 
 /-- The `ℓᵖ` quantity is nonnegative. -/
 theorem lpNorm_nonneg (x : EuclideanSpace ℝ ι) (p : ℝ) : 0 ≤ x.lpNorm p :=
@@ -213,6 +246,7 @@ and a norm for `1 ≤ p`. -/
 theorem lpNorm_eq_norm_toLp (x : EuclideanSpace ℝ ι) {p : ℝ} (hp : 0 < p) :
     x.lpNorm p = ‖WithLp.toLp (ENNReal.ofReal p) (WithLp.ofLp x)‖ := by
   have hp' : 0 < (ENNReal.ofReal p).toReal := by rwa [ENNReal.toReal_ofReal hp.le]
+  -- Intentionally let simp reduce the `WithLp.ofLp (WithLp.toLp _ _)` projection.
   simp [PiLp.norm_eq_sum hp', ENNReal.toReal_ofReal hp.le, lpNorm_def,
     restrictedLpNorm_def, one_div]
 

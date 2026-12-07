@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.InformationTheory.Hamming
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import TauCeti.Basic.Real.Sign
+import Mathlib.Algebra.Order.BigOperators.Expect
 import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.Analysis.SpecialFunctions.Pow.FiniteSum
 import TauCeti.InformationTheory.Hamming
@@ -670,9 +671,11 @@ at most the arithmetic mean of `|x|` on `S`. -/
 theorem sum_abs_rpow_compl_le [DecidableEq ι] (x : EuclideanSpace ℝ ι) {q : ℝ} (hq : 1 ≤ q)
     {S : Finset ι} (hS : S.Nonempty) (hmax : ∀ i ∈ S, ∀ j ∉ S, |x j| ≤ |x i|) :
     ∑ j ∈ Sᶜ, |x j| ^ q ≤ (x.restrictedL1Norm S / #S) ^ (q - 1) * x.restrictedL1Norm Sᶜ := by
-  simpa only [restrictedL1Norm_def] using
-    S.sum_rpow_le_rpow_arith_mean_mul_sum Sᶜ (fun j ↦ |x j|) hq hS
-      (fun j _ ↦ abs_nonneg (x j)) (fun i hi j hj ↦ hmax i hi j (mem_compl.mp hj))
+  apply Sᶜ.sum_rpow_le_rpow_mul_sum (fun j ↦ |x j|) hq
+  intro j hj
+  refine ⟨abs_nonneg _, ?_⟩
+  rw [restrictedL1Norm_def, ← expect_eq_sum_div_card]
+  exact le_expect hS fun i hi ↦ hmax i hi j (mem_compl.mp hj)
 
 /-- `σ₀(x)₁` is the `ℓ¹` norm of `x`. -/
 @[simp]
