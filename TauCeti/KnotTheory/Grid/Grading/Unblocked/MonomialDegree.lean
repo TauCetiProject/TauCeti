@@ -49,6 +49,14 @@ generation and bases of pieces supported on prescribed degree sets.
   monomial generators have degree in the given set or degree.
 * `TauCeti.GridChainMinus.monomial_smul_mem_monomialDegreePiece`: multiplication by a monomial
   moves the degree of homogeneous chains as it moves the degree of each monomial generator.
+  Multiplication by a variable also reflects homogeneity when it moves degrees injectively
+  (`TauCeti.GridChainMinus.X_smul_mem_monomialDegreePiece_iff`).
+* `TauCeti.GridChainMinus.support_decompose_monomialDegreeGrading_subset`: every monomial of a
+  homogeneous component of a chain is a monomial of the chain.
+* `TauCeti.GridChainMinus.finite_state_exponent_of_sub_degree_eq`,
+  `TauCeti.GridChainMinus.sub_two_mul_degree_add_left` and
+  `TauCeti.GridChainMinus.sub_two_mul_degree_add_sum_single`: the finiteness and the degree changes
+  shared by every bidegree `b x - |e| • (2, 1)` in which each variable has bidegree `(-2, -1)`.
 * `TauCeti.GridDiagram.unblockedDifferential_mem_monomialDegreePiece`: the unblocked differential
   moves the degree of homogeneous chains as the rectangles it counts move the degree of each
   monomial generator.
@@ -237,6 +245,23 @@ theorem monomial_smul_mem_monomialDegreePiece (d : Fin n →₀ ℕ) (b : R) {φ
   obtain ⟨b, hb, e, he, rfl⟩ := Finset.mem_add.mp (MvPolynomial.support_mul _ _ hf)
   rw [Finset.mem_singleton.mp (MvPolynomial.support_monomial_subset hb), hφ, hc z e he]
 
+/-- Multiplying by the variable `V_i` reflects homogeneity as well as moving the degree, when it
+moves the degree of every monomial generator by an injective map `φ`. -/
+theorem X_smul_mem_monomialDegreePiece_iff (i : Fin n) {φ : ι → ι} (hφinj : Function.Injective φ)
+    (hφ : ∀ x e, deg x (Finsupp.single i 1 + e) = φ (deg x e)) {a : ι}
+    {c : GridChainMinus R n} :
+    (X i : MvPolynomial (Fin n) R) • c ∈ monomialDegreePiece R deg (φ a) ↔
+      c ∈ monomialDegreePiece R deg a := by
+  refine ⟨fun hc => ?_, fun hc => ?_⟩
+  · rw [mem_monomialDegreePiece] at hc ⊢
+    intro x e he
+    have hmem : Finsupp.single i 1 + e ∈ (((X i : MvPolynomial (Fin n) R) • c) x).support := by
+      simpa only [Finsupp.smul_apply, smul_eq_mul, MvPolynomial.mem_support_iff,
+        coeff_X_mul] using MvPolynomial.mem_support_iff.mp he
+    exact hφinj ((hφ x e).symm.trans (hc x _ hmem))
+  · have h := monomial_smul_mem_monomialDegreePiece (Finsupp.single i 1) (1 : R) hφ hc
+    rwa [← X] at h
+
 /-! ### `GC⁻` is the direct sum of the pieces -/
 
 variable (R deg)
@@ -298,7 +323,86 @@ theorem monomialDegreeGrading_piece (a : ι) :
     (monomialDegreeGrading R deg).piece a = monomialDegreePiece R deg a :=
   (rfl)
 
+/-- Every monomial of a homogeneous component of a chain of `GC⁻` is a monomial of the chain. -/
+theorem support_decompose_monomialDegreeGrading_subset (c : GridChainMinus R n) (a : ι)
+    (x : GridState n) :
+    ((DirectSum.decompose (monomialDegreeGrading R deg).piece c a : GridChainMinus R n)
+      x).support ⊆ (c x).support := by
+  classical
+  intro e he
+  have hmem (q : ι) {f : Fin n →₀ ℕ}
+      (hf : f ∈ ((DirectSum.decompose (monomialDegreeGrading R deg).piece c q :
+        GridChainMinus R n) x).support) : deg x f = q := by
+    have hq : (DirectSum.decompose (monomialDegreeGrading R deg).piece c q :
+        GridChainMinus R n) ∈ monomialDegreePiece R deg q := by
+      rw [← monomialDegreeGrading_piece]
+      exact (DirectSum.decompose (monomialDegreeGrading R deg).piece c q).property
+    rw [mem_monomialDegreePiece] at hq
+    exact hq x f hf
+  rw [MvPolynomial.mem_support_iff] at he ⊢
+  rw [← DirectSum.sum_support_decompose (monomialDegreeGrading R deg).piece c,
+    Finsupp.finsetSum_apply, MvPolynomial.coeff_sum,
+    Finset.sum_eq_single_of_mem a (DFinsupp.mem_support_iff.mpr fun h0 => he (by simp [h0]))]
+  · exact he
+  · intro q _ hqa
+    by_contra hne
+    exact hqa ((hmem q (MvPolynomial.mem_support_iff.mpr hne)).symm.trans
+      (hmem a (MvPolynomial.mem_support_iff.mpr he)))
+
 end Ring
+
+/-! ### Bidegrees in which each variable has bidegree `(-2, -1)` -/
+
+section Bidegree
+
+variable {n : ℕ}
+
+/-- Only finitely many monomial generators `V^e · x` have `a x - |e| = k`, for any integer grading
+`a` of grid states: the state ranges over a finite set, and then `k` fixes the total degree of
+`e`. -/
+theorem finite_state_exponent_of_sub_degree_eq (a : GridState n → ℤ) (k : ℤ) :
+    {ix : Σ _ : GridState n, Fin n →₀ ℕ | a ix.fst - (ix.snd.degree : ℤ) = k}.Finite := by
+  refine (Set.finite_iUnion fun x : GridState n ↦
+    (Finsupp.finite_of_degree_eq (a x - k).toNat).image (Sigma.mk x)).subset ?_
+  rintro ⟨x, e⟩ (h : a x - (e.degree : ℤ) = k)
+  exact Set.mem_iUnion.mpr ⟨x, e, by dsimp; omega, rfl⟩
+
+/-- With each variable of bidegree `(-2, -1)`, multiplying `V^e` by `V^d` lowers the bidegree
+`v - |e| • (2, 1)` by `|d|` times `(2, 1)`. -/
+theorem sub_two_mul_degree_add_left (v : ℤ × ℤ) (d e : Fin n →₀ ℕ) :
+    v - (2 * ((d + e).degree : ℤ), ((d + e).degree : ℤ)) =
+      v - (2 * (e.degree : ℤ), (e.degree : ℤ)) - (2 * (d.degree : ℤ), (d.degree : ℤ)) := by
+  have hdeg : ((d + e).degree : ℤ) = (d.degree : ℤ) + (e.degree : ℤ) := by
+    rw [map_add]
+    push_cast
+    ring
+  refine Prod.ext ?_ ?_
+  · simp only [Prod.fst_sub, hdeg]
+    ring
+  · simp only [Prod.snd_sub, hdeg]
+    ring
+
+/-- With each variable of bidegree `(-2, -1)`, multiplying `V^e` by the squarefree monomial
+`∏_{c ∈ S} V_c` and passing from a state of bidegree `v` to one of bidegree `w` lowers the bidegree
+by `(1, 0)` when `w` lies `(2 |S| - 1, |S|)` above `v`. This is the shape of a rectangle counted by
+the unblocked differential. -/
+theorem sub_two_mul_degree_add_sum_single {v w : ℤ × ℤ} {S : Finset (Fin n)}
+    (hM : w.fst - 2 * (S.card : ℤ) = v.fst - 1) (hA : w.snd - (S.card : ℤ) = v.snd)
+    (e : Fin n →₀ ℕ) :
+    w - (2 * ((e + ∑ c ∈ S, Finsupp.single c 1).degree : ℤ),
+        ((e + ∑ c ∈ S, Finsupp.single c 1).degree : ℤ)) =
+      v - (2 * (e.degree : ℤ), (e.degree : ℤ)) - (1, 0) := by
+  have hsum : ((e + ∑ c ∈ S, Finsupp.single (M := ℕ) c 1).degree : ℤ) =
+      (e.degree : ℤ) + (S.card : ℤ) := by
+    rw [map_add, map_sum]
+    simp
+  refine Prod.ext ?_ ?_
+  · simp only [Prod.fst_sub, hsum]
+    omega
+  · simp only [Prod.snd_sub, hsum]
+    omega
+
+end Bidegree
 
 end GridChainMinus
 
