@@ -104,6 +104,11 @@ This file records general-purpose facts about open subsets of schemes.
   `AlgebraicGeometry.Scheme.Hom.basicOpen_appLE_eq_bot`: if a morphism `f` maps every point to `x`,
   every open neighbourhood of `x` pulls back to the whole source, and a section whose basic open
   misses `x` pulls back to a global section with empty basic open.
+* `AlgebraicGeometry.Scheme.Hom.exists_comp_ι_eq_of_preimage_eq_top`,
+  `AlgebraicGeometry.Scheme.Hom.preimage_eq_top_of_comp_of_surjective` and
+  `AlgebraicGeometry.Scheme.Hom.exists_comp_ι_eq_of_comp_eq_comp_ι`: a morphism whose preimage
+  of an open `U` is everything factors through the open subscheme `U`, and this can be tested
+  after composition with a surjective morphism.
 * `AlgebraicGeometry.Scheme.notMem_closure_basicOpen_of_isNilpotent_germ`: a section with
   nilpotent germ at `y` has basic open whose closure misses `y`.
 -/
@@ -574,6 +579,33 @@ lemma _root_.AlgebraicGeometry.Scheme.toSpecΓ_morphismRestrict_comp_basicOpenIs
 theorem _root_.AlgebraicGeometry.Scheme.Hom.top_le_preimage {Y : Scheme.{u}} (f : Y ⟶ X) {x : X}
     (hf : ∀ y, f y = x) (hxU : x ∈ U) : ⊤ ≤ f ⁻¹ᵁ U :=
   fun y _ ↦ f.mem_preimage.mpr (hf y ▸ hxU)
+
+/-- A morphism whose preimage of an open `U` is everything factors through the open subscheme
+`U`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.exists_comp_ι_eq_of_preimage_eq_top {Y : Scheme.{u}}
+    (f : Y ⟶ X) (h : f ⁻¹ᵁ U = ⊤) : ∃ g : Y ⟶ U.toScheme, g ≫ U.ι = f :=
+  ⟨IsOpenImmersion.lift U.ι f (by
+    rintro _ ⟨y, rfl⟩
+    rw [U.range_ι]
+    exact h.ge (Opens.mem_top y)), IsOpenImmersion.lift_fac _ _ _⟩
+
+/-- If `i` is surjective and the preimage of an open `U` under `i ≫ f` is everything, then so is
+the preimage of `U` under `f`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.preimage_eq_top_of_comp_of_surjective
+    {Y Z : Scheme.{u}} (i : Z ⟶ Y) [Surjective i] (f : Y ⟶ X) (h : (i ≫ f) ⁻¹ᵁ U = ⊤) :
+    f ⁻¹ᵁ U = ⊤ := by
+  refine top_le_iff.mp fun y _ ↦ ?_
+  obtain ⟨z, rfl⟩ := i.surjective y
+  exact h.ge (Opens.mem_top z)
+
+/-- If `i` is surjective and `i ≫ f` factors through the open subscheme `U` as `g ≫ U.ι`, then `f`
+factors through `U` as `w ≫ U.ι` with `i ≫ w = g`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Hom.exists_comp_ι_eq_of_comp_eq_comp_ι
+    {Y Z : Scheme.{u}} (i : Z ⟶ Y) [Surjective i] (f : Y ⟶ X) (g : Z ⟶ U.toScheme)
+    (h : i ≫ f = g ≫ U.ι) : ∃ w : Y ⟶ U.toScheme, w ≫ U.ι = f ∧ i ≫ w = g := by
+  obtain ⟨w, rfl⟩ := f.exists_comp_ι_eq_of_preimage_eq_top (U := U)
+    (i.preimage_eq_top_of_comp_of_surjective f (by rw [h]; simp))
+  exact ⟨w, rfl, (cancel_mono U.ι).1 (by rw [Category.assoc, h])⟩
 
 /-- If `f` maps every point to `x` and the basic open of `s` misses `x`, the pullback of `s` to
 the global sections of `Y` has empty basic open. -/

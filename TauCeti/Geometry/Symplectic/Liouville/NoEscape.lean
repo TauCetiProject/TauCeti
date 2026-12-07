@@ -158,7 +158,7 @@ theorem liouvilleRadialCoordinate_le_of_le_strip_boundary_of_le_ends
   have hρ (x : M) (hx : R < liouvilleRadialCoordinate Z W x) :
       ContMDiffAt I 𝓘(ℝ) 2 (liouvilleRadialCoordinate Z W) x :=
     (h.contMDiffAt_liouvilleRadialCoordinate hZ
-      ((h.one_lt_liouvilleRadialCoordinate_iff hZ).1 (hR.trans_lt hx))).of_le (by simp)
+      (h.notMem_of_lt_liouvilleRadialCoordinate hZ hR hx)).of_le (by simp)
   refine Pseudoholomorphic.comp_le_of_comp_le_strip_boundary_of_comp_le_ends hf hu hCR hρ
     (fun x _ ↦ ((isSmoothForm_def _ _).1 α.isSmoothForm x).mdifferentiableAt (by simp)) hJ
     (fun w x hx v ↦ ?_) h₀ h₁ hends hz₀ hz₁
@@ -327,7 +327,7 @@ theorem liouvilleRadialCoordinate_le_of_mem_of_mem (h : IsLiouvilleCompletion ω
     (hx₀ : x ∈ L₀) (hx₁ : x ∈ L₁) : liouvilleRadialCoordinate Z W x ≤ R := by
   by_contra! hxR
   have hr := liouvilleRadialCoordinate_pos Z W x
-  have hxW : x ∉ W := (h.one_lt_liouvilleRadialCoordinate_iff hZ).1 (hR.trans_lt hxR)
+  have hxW : x ∉ W := h.notMem_of_lt_liouvilleRadialCoordinate hZ hR hxR
   -- Flowing for the time `log R' - log r(x)` multiplies `r` by `R' / r(x)`.
   have hexp : Real.exp (Real.log R' - Real.log (liouvilleRadialCoordinate Z W x)) *
       liouvilleRadialCoordinate Z W x = R' := by
