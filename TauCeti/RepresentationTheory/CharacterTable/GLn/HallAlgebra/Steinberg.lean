@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Parabolic.Induction
 
 import TauCeti.Algebra.BigOperators.Fin
-import TauCeti.Data.Fin.CutBlocks
+import TauCeti.Data.Fin.PrefixCount
 
 /-!
 # The Möbius inverse of the constant function and the Steinberg alternating sum
@@ -107,12 +107,13 @@ theorem toClassFunction_moebius_eq_sum_indClassFunction (n : ℕ) :
             ⟨1, ClassFunction.mem_iff.mpr fun _ _ ↦ rfl⟩ := by
   let _ := Fintype.ofFinite k
   ext g
-  rw [← toClassFunction_rankPart]; simp only [Fintype.card_fin]
-  rw [rankPart_moebius_succ, toClassFunction_apply, finset_sum_apply, Submodule.coe_sum,
-    Finset.sum_apply]
+  rw [← toClassFunction_rankPart]
+  simp only [Fintype.card_fin]
+  rw [rankPart_moebius_succ]
+  simp only [toClassFunction_apply, finset_sum_apply, Submodule.coe_sum, Finset.sum_apply,
+    smul_apply, Submodule.coe_smul_of_tower, Pi.smul_apply, Subgroup.indClassFunction_apply]
   refine Finset.sum_congr rfl fun s _ ↦ ?_
-  rw [smul_apply, Submodule.coe_smul_of_tower, Pi.smul_apply, Subgroup.indClassFunction_apply,
-    ← toClassFunction_apply (∏ a ∈ Finset.range (s.card + 1), _)]
+  rw [← toClassFunction_apply (∏ a ∈ Finset.range (s.card + 1), _)]
   have hmem : ∀ i : Fin (n + 1), (s.filter (·.castSucc < i)).card ∈ Finset.range (s.card + 1) :=
     fun i ↦ Finset.mem_range.mpr (Nat.lt_succ_of_le (Finset.card_filter_le _ _))
   rw [toClassFunction_prod_rankPart_eq_indClassFun
