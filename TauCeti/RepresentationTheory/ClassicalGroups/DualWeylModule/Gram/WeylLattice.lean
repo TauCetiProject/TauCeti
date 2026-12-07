@@ -40,9 +40,10 @@ integral Gram pairing to `normalizedJetPairing`.
   duality with the standard bideterminant basis, and isometry carrying the Weyl Gram pairing and
   Gram matrix to `normalizedJetPairing`.
 * `TauCeti.DualWeylModule.weylLattice`, `TauCeti.DualWeylModule.mem_weylLattice_iff`,
+  `TauCeti.DualWeylModule.mem_weylLattice_iff_bideterminant`,
   `TauCeti.DualWeylModule.mem_weylLattice_iff_exists_gramPoly`: the Weyl lattice as the
-  `normalizedJetPairing`-dual of `dualWeylModule ℤ`, and its identification with the image of
-  `gramPoly ℤ N μ hμ`.
+  `normalizedJetPairing`-dual of `dualWeylModule ℤ`, its characterization on standard
+  bideterminants, and its identification with the image of `gramPoly ℤ N μ hμ`.
 * `TauCeti.DualWeylModule.gramPolyWeylLatticeEquiv`,
   `TauCeti.DualWeylModule.coe_gramPolyWeylLatticeEquiv_apply`,
   `TauCeti.DualWeylModule.coe_gramPolyWeylLatticeEquiv_schurMatrix_mulVec`,
@@ -153,6 +154,27 @@ theorem mem_weylLattice_iff (hN : μ.colLen 0 ≤ N) (hμ : μ.colLen 0 ≤ n)
           ∃ m : ℤ, normalizedJetPairing K μ hN hμ p (q.map (Int.castRingHom K)) = m := by
   simp [weylLattice, LinearMap.BilinForm.mem_dualSubmodule, Submodule.mem_one, eq_comm]
 
+/-- Membership in `weylLattice K N μ hN hμ` need only be tested on the standard bideterminants. -/
+theorem mem_weylLattice_iff_bideterminant (hN : μ.colLen 0 ≤ N) (hμ : μ.colLen 0 ≤ n)
+    {p : MvPolynomial (Fin N × Fin n) K} :
+    p ∈ weylLattice K N μ hN hμ ↔
+      p ∈ dualWeylModule K N (fun s : Fin n ↦ μ.rowLen s) ∧
+        ∀ U : BoundedSSYT N μ,
+          ∃ m : ℤ, normalizedJetPairing K μ hN hμ p (bideterminant K μ hμ (ssytFilling U)) = m := by
+  rw [mem_weylLattice_iff]
+  refine and_congr_right fun _ ↦ ⟨fun h U ↦ ?_, fun h q hq ↦ ?_⟩
+  · have hU : bideterminant ℤ μ hμ (ssytFilling U) ∈
+        dualWeylModule ℤ N (fun s : Fin n ↦ μ.rowLen s) := by
+      rw [← span_bideterminant_ssytFilling_eq ℤ N hμ]
+      exact Submodule.subset_span ⟨U, rfl⟩
+    simpa only [map_bideterminant] using h _ hU
+  · rw [← span_bideterminant_ssytFilling_eq ℤ N hμ] at hq
+    refine Submodule.span_induction ?_ ⟨0, by simp⟩
+      (fun _ _ _ _ ⟨m₁, hm₁⟩ ⟨m₂, hm₂⟩ ↦ ⟨m₁ + m₂, by simp [hm₁, hm₂]⟩)
+      (fun a _ _ ⟨m, hm⟩ ↦ ⟨a * m, by rw [map_zsmul, map_zsmul]; simp [hm]⟩) hq
+    rintro _ ⟨U, rfl⟩
+    simpa only [map_bideterminant] using h U
+
 variable [CharZero K]
 
 /-- **Lattice duality.** Over a field `K` of characteristic zero, the Weyl lattice
@@ -162,38 +184,19 @@ theorem mem_weylLattice_iff_exists_gramPoly (hN : μ.colLen 0 ≤ N) (hμ : μ.c
     {p : MvPolynomial (Fin N × Fin n) K} :
     p ∈ weylLattice K N μ hN hμ ↔
       ∃ ξ : BoundedSSYT N μ → ℤ, (gramPoly ℤ N μ hμ ξ).map (Int.castRingHom K) = p := by
+  rw [mem_weylLattice_iff_bideterminant]
   constructor
-  · rw [mem_weylLattice_iff]
-    rintro ⟨hp, hint⟩
+  · rintro ⟨hp, hint⟩
     rw [← range_gramPoly (K := K) hμ] at hp
     obtain ⟨ξK, rfl⟩ := hp
-    have hcoeff : ∀ U : BoundedSSYT N μ, ∃ m : ℤ, ξK U = m := fun U ↦ by
-      have hU : bideterminant ℤ μ hμ (ssytFilling U) ∈
-          dualWeylModule ℤ N (fun s : Fin n ↦ μ.rowLen s) := by
-        rw [← span_bideterminant_ssytFilling_eq ℤ N hμ]
-        exact Submodule.subset_span ⟨U, rfl⟩
-      obtain ⟨m, hm⟩ := hint _ hU
-      rw [map_bideterminant, normalizedJetPairing_gramPoly_bideterminant K μ hN hμ] at hm
-      exact ⟨m, hm⟩
-    refine ⟨fun U ↦ (hcoeff U).choose, ?_⟩
+    simp only [normalizedJetPairing_gramPoly_bideterminant] at hint
+    refine ⟨fun U ↦ (hint U).choose, ?_⟩
     rw [map_gramPoly]
     congr 1
-    exact funext fun U ↦ ((hcoeff U).choose_spec).symm
+    exact funext fun U ↦ ((hint U).choose_spec).symm
   · rintro ⟨ξ, rfl⟩
-    rw [weylLattice, Submodule.mem_inf]
-    refine ⟨?_, ?_⟩
-    · rw [Submodule.restrictScalars_mem, map_gramPoly]
-      exact gramPoly_mem_dualWeylModule hμ _
-    · rw [← Submodule.span_singleton_le_iff_mem, ← LinearMap.BilinForm.le_flip_dualSubmodule,
-        ← span_bideterminant_ssytFilling_eq ℤ N hμ, Submodule.map_span, Submodule.span_le]
-      rintro _ ⟨_, ⟨U, rfl⟩, rfl⟩
-      rw [SetLike.mem_coe, LinearMap.BilinForm.mem_dualSubmodule]
-      intro x hx
-      obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hx
-      rw [LinearMap.BilinForm.flip_apply, Submodule.mem_one]
-      refine ⟨c * ξ U, ?_⟩
-      rw [map_zsmul, LinearMap.smul_apply]
-      simp [map_gramPoly, map_bideterminant]
+    rw [map_gramPoly]
+    exact ⟨gramPoly_mem_dualWeylModule hμ _, fun U ↦ ⟨ξ U, by simp⟩⟩
 
 variable (K N μ)
 
@@ -201,20 +204,17 @@ variable (K N μ)
 induced by `gramPoly ℤ N μ hμ`. -/
 noncomputable def gramPolyWeylLatticeEquiv (hN : μ.colLen 0 ≤ N) (hμ : μ.colLen 0 ≤ n) :
     (BoundedSSYT N μ → ℤ) ≃ₗ[ℤ] weylLattice K N μ hN hμ :=
-  let f : (BoundedSSYT N μ → ℤ) →ₗ[ℤ] weylLattice K N μ hN hμ :=
-    { toFun := fun ξ ↦
-        ⟨(gramPoly ℤ N μ hμ ξ).map (Int.castRingHom K),
-          (mem_weylLattice_iff_exists_gramPoly hN hμ).mpr ⟨ξ, rfl⟩⟩
-      map_add' := fun ξ η ↦ Subtype.ext (by simp)
-      map_smul' := fun c ξ ↦ Subtype.ext (by
-        simp only [Submodule.coe_smul_of_tower, RingHom.id_apply, map_zsmul]) }
-  have hf : Function.Bijective f :=
+  LinearEquiv.ofBijective
+    (LinearMap.codRestrict (weylLattice K N μ hN hμ)
+      ((MvPolynomial.map (Int.castRingHom K)).toAddMonoidHom.toIntLinearMap ∘ₗ
+        gramPoly ℤ N μ hμ)
+      fun ξ ↦ (mem_weylLattice_iff_exists_gramPoly hN hμ).mpr ⟨ξ, rfl⟩)
     ⟨fun ξ η h ↦ gramPoly_injective hμ <|
-        MvPolynomial.map_injective (Int.castRingHom K) Int.cast_injective (congrArg Subtype.val h),
+        MvPolynomial.map_injective (Int.castRingHom K) Int.cast_injective
+          (congrArg Subtype.val h),
       fun ⟨p, hp⟩ ↦ by
         obtain ⟨ξ, hξ⟩ := (mem_weylLattice_iff_exists_gramPoly hN hμ).mp hp
         exact ⟨ξ, Subtype.ext hξ⟩⟩
-  LinearEquiv.ofBijective f hf
 
 variable {K N μ}
 
@@ -224,8 +224,7 @@ theorem coe_gramPolyWeylLatticeEquiv_apply (hN : μ.colLen 0 ≤ N) (hμ : μ.co
     (ξ : BoundedSSYT N μ → ℤ) :
     (gramPolyWeylLatticeEquiv K N μ hN hμ ξ : MvPolynomial (Fin N × Fin n) K) =
       (gramPoly ℤ N μ hμ ξ).map (Int.castRingHom K) := by
-  unfold gramPolyWeylLatticeEquiv
-  exact congrArg Subtype.val (LinearEquiv.ofBijective_apply (f := _) _)
+  rfl
 
 /-- `gramPolyWeylLatticeEquiv` intertwines the integral Schur action `schurMatrix μ g` with
 `mvPolynomialMulLeft (g.map (Int.castRingHom K))ᵀ`. -/
