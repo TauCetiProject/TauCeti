@@ -28,6 +28,7 @@ products of additive commutative groups. An additive homomorphism `f : G →+ H`
 * `ModN.piLinearEquiv`: `ModN (∀ i, G i) n ≃ₗ[ZMod n] ∀ i, ModN (G i) n`.
 * `ModN.map`, `ModN.map_mkQ`: the `ZMod n`-linear map `G / nG → H / nH` induced by `f : G →+ H`,
   sending the class of `x` to the class of `f x`.
+* `ModN.mkQ_eq_zero_iff`: the class of `x` vanishes exactly when `x` is divisible by `n`.
 -/
 
 @[expose] public section
@@ -171,6 +172,11 @@ theorem map_mkQ {G H : Type*} [AddCommGroup G] [AddCommGroup H] (f : G →+ H) (
   -- Mathlib has no computation lemma for `ModN.liftEquiv'`: its inverse is a
   -- `QuotientAddGroup.lift`, which computes on classes by definition.
   (rfl)
+
+/-- The class of `x` in `G / nG` vanishes exactly when `x` is divisible by `n`. -/
+theorem mkQ_eq_zero_iff {G : Type*} [AddCommGroup G] {n : ℕ} {x : G} :
+    mkQ n x = 0 ↔ ∃ y, n • y = x := by
+  simp [mkQ, Submodule.Quotient.mk_eq_zero]
 
 end ModN
 

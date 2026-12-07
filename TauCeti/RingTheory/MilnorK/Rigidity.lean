@@ -137,12 +137,11 @@ private theorem bijective_serreMapModN (n : ℕ) :
     Function.Bijective (v.serreMapModN t ht q n) := by
   refine ⟨(injective_iff_map_eq_zero _).2 fun c hc ↦ ?_, fun c ↦ ?_⟩
   · obtain ⟨x, rfl⟩ : ∃ x, ModN.mkQ q x = c := Submodule.mkQ_surjective _ c
-    simp only [serreMapModN, ModN.map_mkQ] at hc
-    have hz : ∃ z ∈ SerreAlgebra.degree _ n, q • z = v.serreMap t ht x := by
-      simpa [ModN.mkQ, Submodule.Quotient.mk_eq_zero, LinearMap.restrict_apply, Subtype.ext_iff]
-        using hc
-    simpa [ModN.mkQ, Submodule.Quotient.mk_eq_zero, Subtype.ext_iff] using
-      (v.exists_nsmul_eq_serreMap_iff t ht hq x.property).1 hz
+    rw [serreMapModN, ModN.map_mkQ, ModN.mkQ_eq_zero_iff] at hc
+    obtain ⟨⟨z, hz⟩, hzx⟩ := hc
+    obtain ⟨y, hy, hyx⟩ := (v.exists_nsmul_eq_serreMap_iff t ht hq x.property).1
+      ⟨z, hz, by simpa using congrArg Subtype.val hzx⟩
+    exact ModN.mkQ_eq_zero_iff.2 ⟨⟨y, hy⟩, Subtype.ext (by simpa using hyx)⟩
   · obtain ⟨z, rfl⟩ : ∃ z, ModN.mkQ q z = c := Submodule.mkQ_surjective _ c
     obtain ⟨x, hx, hxz⟩ := v.serreMap_surjOn_degree t ht n z.property
     exact ⟨ModN.mkQ q ⟨x, hx⟩, by simp [serreMapModN, LinearMap.restrict_apply, hxz]⟩
@@ -170,18 +169,14 @@ private theorem bijective_milnorSpecializationResidueModN (n : ℕ) :
   · -- Both components of `d_t x` are divisible by `q`, hence so is `x`.
     obtain ⟨x, rfl⟩ : ∃ x, ModN.mkQ q x = c := Submodule.mkQ_surjective _ c
     simp only [milnorSpecializationResidueModN, LinearMap.prod_apply, Function.prod_apply,
-      ModN.map_mkQ] at hc
-    have hc' : (∃ a ∈ degree _ (n + 1), q • a = v.milnorSpecialization t ht x) ∧
-        ∃ b ∈ degree _ n, q • b = v.milnorResidue t ht x := by
-      simpa [ModN.mkQ, Submodule.Quotient.mk_eq_zero, LinearMap.restrict_apply, Subtype.ext_iff]
-        using hc
-    obtain ⟨⟨a, ha, hax⟩, b, hb, hbx⟩ := hc'
+      ModN.map_mkQ, Prod.mk_eq_zero, ModN.mkQ_eq_zero_iff] at hc
+    obtain ⟨⟨⟨a, ha⟩, hax⟩, ⟨b, hb⟩, hbx⟩ := hc
     obtain ⟨y, hy, hyx⟩ := (v.exists_nsmul_eq_serreMap_iff t ht hq x.property).1
       ⟨⟨a, b⟩, SerreAlgebra.mem_degree_succ.2 ⟨ha, hb⟩, by
         ext
-        · simpa [← milnorSpecialization_apply] using hax
-        · simpa [← milnorResidue_apply] using hbx⟩
-    simpa [ModN.mkQ, Submodule.Quotient.mk_eq_zero, Subtype.ext_iff] using ⟨y, hy, hyx⟩
+        · simpa [← milnorSpecialization_apply] using congrArg Subtype.val hax
+        · simpa [← milnorResidue_apply] using congrArg Subtype.val hbx⟩
+    exact ModN.mkQ_eq_zero_iff.2 ⟨⟨y, hy⟩, Subtype.ext (by simpa using hyx)⟩
   · obtain ⟨a, rfl⟩ : ∃ a, ModN.mkQ q a = c₁ := Submodule.mkQ_surjective _ c₁
     obtain ⟨b, rfl⟩ : ∃ b, ModN.mkQ q b = c₂ := Submodule.mkQ_surjective _ c₂
     obtain ⟨x, hx, hxz⟩ := v.serreMap_surjOn_degree t ht (n + 1)
