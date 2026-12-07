@@ -45,7 +45,7 @@ commutative ring `R`.
   `TauCeti.DualWeylModule.eval_bideterminant_fromBlocksOne_eq_zero`: evaluation of column-strict
   bideterminants at `Matrix.fromBlocksOne q y`.
 * `TauCeti.DualWeylModule.leadingWedgeMatrix_mulVec_tensorEmbedding_evalVector` and
-  `TauCeti.DualWeylModule.kroneckerPi_leadingWedgeMatrix_mulVec_tensorEmbedding_evalVector`:
+  `TauCeti.DualWeylModule.kroneckerPi_leadingWedgeMatrix_mulVec_prodTensorEmbedding_prodEvalVector`:
   evaluation compatibility for one place and for a finite family of places with independent cutoffs
   `q τ`, over every commutative ring `R`.
 * `TauCeti.DualWeylModule.tensorEmbedding_mul_submatrix_leadingWedgeMatrix`,
@@ -380,7 +380,7 @@ theorem kroneckerPi_leadingWedgeMatrix_apply [Fintype Φ] {R : Type*} [CommMonoi
 independent row cutoffs `q τ` and matrices `y τ`, `kroneckerPi` of `leadingWedgeMatrix` intertwines
 the product tensor-embedding evaluation vectors of `y` and
 `fun τ ↦ Matrix.fromBlocksOne (q τ) (y τ)` over every commutative ring `R`. -/
-theorem kroneckerPi_leadingWedgeMatrix_mulVec_tensorEmbedding_evalVector [Fintype Φ]
+theorem kroneckerPi_leadingWedgeMatrix_mulVec_prodTensorEmbedding_prodEvalVector [Fintype Φ]
     [DecidableEq Φ] {R : Type*} [CommRing R]
     [∀ τ, DecidableEq (ColumnStrictFilling (q τ + M τ) (μ τ))]
     (hμ : ∀ τ, (μ τ).colLen 0 ≤ q τ + n τ)
