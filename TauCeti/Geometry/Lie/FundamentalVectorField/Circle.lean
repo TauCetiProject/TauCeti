@@ -38,6 +38,11 @@ rotations of the phase space of a planar mechanical system.
 * `TauCeti.imCircleLieAlgebra`, `TauCeti.imCircleLieAlgebra_mfderiv_circleExp`,
   `TauCeti.imCircleLieAlgebra_ne_zero`: the functional `ξ ↦ Im (ι_* ξ)`, which is `1` on the
   generator of `t ↦ exp (t i)`.
+* `TauCeti.mvfderiv_coe_circle_eq_smul_I`, `TauCeti.InfinitesimalAction.fundamental_circle_apply`:
+  `ι_* ξ = Im (ι_* ξ) i`, so `ξ` generates the vector field `v ↦ Im (ι_* ξ) • i v`.
+* `TauCeti.InfinitesimalAction.orbitTangent_fundamental_circle`,
+  `TauCeti.InfinitesimalAction.finrank_orbitTangent_fundamental_circle`: the orbit tangent space
+  at `v` is the real span of `i v`, a line when `v ≠ 0`.
 -/
 
 public section
@@ -120,5 +125,64 @@ theorem imCircleLieAlgebra_ne_zero : imCircleLieAlgebra ≠ 0 := fun h ↦ by
   rw [h] at h1
   -- `rw [LinearMap.zero_apply]` fails here: the generator is typed as a tangent vector of `ℝ`.
   exact zero_ne_one ((LinearMap.zero_apply _).symm.trans h1)
+
+/-- **The Lie algebra of the circle is the line `ℝ i`.** Read in `ℂ`, every element `ξ` of the Lie
+algebra of the circle is `ι_* ξ = Im (ι_* ξ) i`. -/
+theorem mvfderiv_coe_circle_eq_smul_I (ξ : GroupLieAlgebra (𝓡 1) Circle) :
+    mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1 ξ = imCircleLieAlgebra ξ • Complex.I := by
+  rw [← Complex.re_add_im (mvfderiv _ _ _ ξ), re_mvfderiv_coe_circle, imCircleLieAlgebra_apply]
+  simp
+
+/-- **The fundamental vector fields of the circle are rotations.** The element `ξ` of the Lie
+algebra of the circle generates the vector field `v ↦ Im (ι_* ξ) • i v` on a complex normed
+space. -/
+theorem InfinitesimalAction.fundamental_circle_apply [CompleteSpace V]
+    (ξ : GroupLieAlgebra (𝓡 1) Circle) (v : V) :
+    (InfinitesimalAction.fundamental (𝓡 1) Circle 𝓘(ℝ, V) V ξ v : V) =
+      imCircleLieAlgebra ξ • Complex.I • v := by
+  have h := fundamentalLinearMap_apply_eq_fundamentalVectorField (I := 𝓡 1) (G := Circle) ξ v
+  rw [fundamentalLinearMap_circle_apply, mvfderiv_coe_circle_eq_smul_I, smul_assoc] at h
+  rw [InfinitesimalAction.fundamental_apply]
+  exact (NormedSpace.fromTangentSpace_apply v _).symm.trans h.symm
+
+/-- The generator of the rotations `t ↦ exp (t i)` moves `v` with velocity `i v`. -/
+theorem InfinitesimalAction.fundamental_circle_mfderiv_circleExp_apply [CompleteSpace V] (v : V) :
+    (InfinitesimalAction.fundamental (𝓡 1) Circle 𝓘(ℝ, V) V
+      (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ)) v : V) = Complex.I • v :=
+  -- Chained as terms: the generator is a tangent vector of `ℝ` only up to unfolding, so `rw`
+  -- does not find it.
+  (fundamental_circle_apply _ v).trans <|
+    (congrArg (· • Complex.I • v) imCircleLieAlgebra_mfderiv_circleExp).trans (one_smul ℝ _)
+
+/-- **The orbit tangent space of the circle action** at `v` is the real span of the velocity `i v`
+of the generator of the rotations `t ↦ exp (t i)`. -/
+theorem InfinitesimalAction.orbitTangent_fundamental_circle [CompleteSpace V] (v : V) :
+    (InfinitesimalAction.fundamental (𝓡 1) Circle 𝓘(ℝ, V) V).orbitTangent v =
+      ℝ ∙ InfinitesimalAction.fundamental (𝓡 1) Circle 𝓘(ℝ, V) V
+        (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ)) v := by
+  -- The generator is abstracted to `g` because its argument `1 : ℝ` is a tangent vector of `ℝ`
+  -- only up to definitional unfolding, which `rw` rejects.
+  suffices h : ∀ g, imCircleLieAlgebra g = 1 →
+      (InfinitesimalAction.fundamental (𝓡 1) Circle 𝓘(ℝ, V) V).orbitTangent v =
+        ℝ ∙ InfinitesimalAction.fundamental (𝓡 1) Circle 𝓘(ℝ, V) V g v from
+    h _ imCircleLieAlgebra_mfderiv_circleExp
+  intro g hg
+  have hg0 : g ≠ 0 := fun h0 ↦ by
+    rw [h0, map_zero] at hg
+    exact zero_ne_one hg
+  -- The Lie algebra of the circle is a line, so `g` spans it.
+  have htop : ℝ ∙ g = ⊤ :=
+    (finrank_eq_one_iff_of_ne_zero g hg0).1 (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := 1))
+  rw [orbitTangent_eq_range, LinearMap.range_eq_map, ← eval_apply, ← Set.image_singleton,
+    ← Submodule.map_span, htop]
+
+/-- The orbit tangent space of the circle action at a nonzero vector is a line. -/
+theorem InfinitesimalAction.finrank_orbitTangent_fundamental_circle [CompleteSpace V] {v : V}
+    (hv : v ≠ 0) :
+    Module.finrank ℝ ((InfinitesimalAction.fundamental (𝓡 1) Circle 𝓘(ℝ, V) V).orbitTangent v) =
+      1 := by
+  rw [orbitTangent_fundamental_circle]
+  exact finrank_span_singleton fun h0 ↦ smul_ne_zero Complex.I_ne_zero hv
+    ((fundamental_circle_mfderiv_circleExp_apply v).symm.trans h0)
 
 end TauCeti
