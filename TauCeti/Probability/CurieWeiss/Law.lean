@@ -388,7 +388,7 @@ theorem measureReal_cond_spin_eq_one (β h : ℝ) (x : Fin N → Bool) (i : Fin 
     simpa using congr_fun h i
   have hinter : (({i}ᶜ : Set (Fin N)).pi fun j ↦ {x j}) ∩ {y | spin y i = 1} =
       {Function.update x i false} := by
-    rw [Set.pi_compl_singleton_eq_pair]
+    rw [Set.pi_compl_singleton_eq_range_update, Bool.range_eq]
     ext y
     simp only [Set.mem_inter_iff, Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_ofPred_eq,
       spin_eq_one_iff]
@@ -417,8 +417,9 @@ theorem measureReal_cond_spin_eq_one (β h : ℝ) (x : Fin N → Bool) (i : Fin 
     field_simp
     ring
   rw [measureReal_def, cond_apply (by measurability), ENNReal.toReal_mul, ENNReal.toReal_inv,
-    ← measureReal_def, ← measureReal_def, hinter, Set.pi_compl_singleton_eq_pair, hpair,
-    curieWeiss_real_singleton, curieWeiss_real_singleton, hplus, hminus, tanh_eq]
+    ← measureReal_def, ← measureReal_def, hinter, Set.pi_compl_singleton_eq_range_update,
+    Bool.range_eq, hpair, curieWeiss_real_singleton, curieWeiss_real_singleton, hplus, hminus,
+    tanh_eq]
   have hZ := (partitionFunction_pos N β h).ne'
   have hA : A ≠ 0 := (exp_pos _).ne'
   have hs : exp t + exp (-t) ≠ 0 := (add_pos (exp_pos t) (exp_pos (-t))).ne'
