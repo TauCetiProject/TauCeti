@@ -65,18 +65,6 @@ variable {G : Type u} [Group G] {X : Type u} [TopologicalSpace X] [T2Space X]
   [Topology.CWComplex (Set.univ : Set X)] {x : X} (hX : IsAspherical X x)
   (Ψ : FundamentalGroup X x ≃* G) (k : Type u) [CommRing k] (n : ℕ)
 
-/-- Homotopy invariance for the homology of `singularChains k`: homotopic maps induce the same map
-on it. This restates `ContinuousMap.singularHomologyFunctor_map_eq_of_homotopic` through
-`TauCeti.singularHomologyFunctor_obj_map_eq_homologyMap`. -/
-private theorem homologyMap_singularChains_map_eq_of_homotopic {Y Z : Type u} [TopologicalSpace Y]
-    [TopologicalSpace Z] {g g' : C(Y, Z)} (H : g.Homotopic g') :
-    HomologicalComplex.homologyMap ((singularChains k).map (TopCat.ofHom g)) n =
-      HomologicalComplex.homologyMap ((singularChains k).map (TopCat.ofHom g')) n :=
-  -- The carriers agree by `TauCeti.singularHomologyFunctor_obj_obj`.
-  (singularHomologyFunctor_obj_map_eq_homologyMap (ModuleCat.of k k) n _).symm.trans
-    ((ContinuousMap.singularHomologyFunctor_map_eq_of_homotopic (ModuleCat.of k k) n H).trans
-      (singularHomologyFunctor_obj_map_eq_homologyMap (ModuleCat.of k k) n _))
-
 /-- **The homology of a CW `K(G, 1)` is the group homology of `G`.** For an aspherical Hausdorff
 CW complex `X` whose fundamental group at `x` is identified with `G` by `Ψ`, the singular homology
 `Hₙ(X; k)` is Mathlib's group homology `Hₙ(G, k)` of the trivial representation: the map induced
@@ -103,7 +91,7 @@ theorem singularHomologyIsoGroupHomology_hom_eq {c : C(X, classifyingSpace G)}
   congrArg (· ≫ (classifyingSpaceSingularHomologyIsoGroupHomology k G n).hom)
     ((((hX.classifyingSpaceHomotopyEquiv Ψ).singularHomologyIso_hom (ModuleCat.of k k) n).trans
       (singularHomologyFunctor_obj_map_eq_homologyMap (ModuleCat.of k k) n _)).trans
-      (homologyMap_singularChains_map_eq_of_homotopic k n
+      (ContinuousMap.Homotopic.homologyMap_singularChains_map_eq k n
         (hX.homotopicRel_classifyingSpaceHomotopyEquiv Ψ hc hcΨ).homotopic))
 
 /-- **On Milnor's model the comparison is the pinned isomorphism.** For
@@ -161,7 +149,7 @@ theorem singularHomologyIsoGroupHomology_hom_naturality {H : Type u} [Group H] {
       (classifyingSpaceFundamentalGroupMulEquiv_mapOfEq_classifyingSpaceHomotopyEquiv hX Ψ),
     Category.assoc, ← MonoidHom.classifyingSpaceSingularHomologyIsoGroupHomology_hom_naturality]
   simp only [← Category.assoc, ← HomologicalComplex.homologyMap_comp, ← Functor.map_comp,
-    ← TopCat.ofHom_comp, homologyMap_singularChains_map_eq_of_homotopic k n hhomotopic]
+    ← TopCat.ofHom_comp, hhomotopic.homologyMap_singularChains_map_eq k n]
 
 /-- The inverse comparisons `TauCeti.IsAspherical.singularHomologyIsoGroupHomology` carry the
 change-of-group map `groupHomology.map φ` to the map induced on singular homology by a pointed map

@@ -354,6 +354,17 @@ theorem singularHomologyMap_eq_of_homotopic {Y Z : Type w} [TopologicalSpace Y]
     singularHomologyMap k n g = singularHomologyMap k n g' :=
   congrArg ModuleCat.Hom.hom (singularHomologyFunctor_map_eq_of_homotopic (ModuleCat.of k k) n H)
 
+/-- Homotopic continuous maps induce the same map on the homology of the singular chains
+`TauCeti.singularChains k`. -/
+theorem Homotopic.homologyMap_singularChains_map_eq {Y Z : Type w} [TopologicalSpace Y]
+    [TopologicalSpace Z] {g g' : C(Y, Z)} (H : g.Homotopic g') :
+    HomologicalComplex.homologyMap ((singularChains k).map (TopCat.ofHom g)) n =
+      HomologicalComplex.homologyMap ((singularChains k).map (TopCat.ofHom g')) n :=
+  -- The carriers agree by `TauCeti.singularHomologyFunctor_obj_obj`.
+  (singularHomologyFunctor_obj_map_eq_homologyMap (ModuleCat.of k k) n _).symm.trans
+    ((singularHomologyFunctor_map_eq_of_homotopic (ModuleCat.of k k) n H).trans
+      (singularHomologyFunctor_obj_map_eq_homologyMap (ModuleCat.of k k) n _))
+
 /-- A continuous map with a left inverse up to homotopy is injective on singular homology. -/
 theorem injective_singularHomologyMap_of_homotopic_comp_id {Y Z : Type w} [TopologicalSpace Y]
     [TopologicalSpace Z] {s : C(Y, Z)} {r : C(Z, Y)} (H : (r.comp s).Homotopic (.id Y)) :
