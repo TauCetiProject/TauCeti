@@ -13,7 +13,7 @@ import Mathlib.RingTheory.Localization.Submodule
 
 Basic facts about tuples `y : ι → 𝓞 K` of algebraic integers and their images in `K`, about
 the integers inside the ring of integers of a number field: an algebraic integer that is rational
-is an integer, and about the ring of integers of the subfield `⊤`.
+is an integer, and about descent of integral elements along field extensions.
 
 ## Main results
 
@@ -21,6 +21,8 @@ is an integer, and about the ring of integers of the subfield `⊤`.
   exactly when its image in `K` is zero.
 * `NumberField.RingOfIntegers.exists_intCast_eq_of_coe_mem_range`: an algebraic integer that is
   rational is an integer.
+* `NumberField.RingOfIntegers.mem_range_algebraMap_iff_coe_mem_range`: an integer of a field
+  extension descends to a base integer precisely when its field value descends.
 * `NumberField.RingOfIntegers.algebraMap_surjective_of_eq_top`: if a subfield `F` of `K` is all
   of `K`, the map `𝓞 F → 𝓞 K` is surjective.
 * `Submodule.exists_zsmul_mem_of_mem_span`: a vector in the `K`-span of an `𝓞 K`-module has a
@@ -44,16 +46,21 @@ theorem exists_intCast_eq_of_coe_mem_range [CharZero K] {y : 𝓞 K}
   obtain ⟨m, hm⟩ := (IsIntegralClosure.mem_range_algebraMap ℤ (B := ℚ) (isIntegral_coe y)).mp hy
   exact ⟨m, ext (by simpa using hm)⟩
 
+/-- An integer of a field extension is the image of a base integer if and only if its
+value in the extension field is the image of a base field element. -/
+theorem mem_range_algebraMap_iff_coe_mem_range {L : Type*} [Field L] [Algebra K L] (z : 𝓞 L) :
+    z ∈ Set.range (algebraMap (𝓞 K) (𝓞 L)) ↔ (z : L) ∈ Set.range (algebraMap K L) := by
+  rw [IsIntegralClosure.mem_range_algebraMap (𝓞 K) (B := K) z.isIntegral_coe]
+  constructor
+  · rintro ⟨t, rfl⟩
+    exact ⟨t, IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) L t⟩
+  · rintro ⟨t, ht⟩
+    exact ⟨t, ext ((IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 L) L t).symm.trans ht)⟩
+
 /-- If a subfield `F` of `K` is all of `K`, the map `𝓞 F → 𝓞 K` is surjective. -/
 theorem algebraMap_surjective_of_eq_top {F : Subfield K} (hF : F = ⊤) :
-    Function.Surjective (algebraMap (𝓞 F) (𝓞 K)) := by
-  intro x
-  have hx : (x : K) ∈ F := hF ▸ Subfield.mem_top _
-  refine ⟨⟨⟨x, hx⟩, (isIntegral_algebraMap_iff (A := F) (B := K)).mp x.isIntegral_coe⟩, ?_⟩
-  -- The algebra map `𝓞 F → 𝓞 K` is `mapRingHom (algebraMap F K)`, and `algebraMap F K` is the
-  -- subfield inclusion, which sends `⟨x, hx⟩` to `x`.
-  ext
-  exact mapRingHom_apply (algebraMap F K) _
+    Function.Surjective (algebraMap (𝓞 F) (𝓞 K)) := fun z ↦
+  (mem_range_algebraMap_iff_coe_mem_range z).2 ⟨⟨z, hF ▸ Subfield.mem_top _⟩, rfl⟩
 
 end NumberField.RingOfIntegers
 

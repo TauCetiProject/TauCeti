@@ -101,6 +101,12 @@ theorem charP_quotient_of_liesOver {A R : Type*} [CommRing A] [Ring R] [Algebra 
   charP_of_injective_ringHom (quotientMap_injective' (H := (LiesOver.over (p := q) (P := P)).le)
     (LiesOver.over (p := q) (P := P)).ge) p
 
+/-- A quotient by a two-sided ideal lying over `(p)` in `ℤ` has characteristic `p`. -/
+theorem charP_quotient_of_liesOver_span_int {R : Type*} [Ring R] (P : Ideal R) [P.IsTwoSided]
+    (p : ℕ) [P.LiesOver (span {(p : ℤ)})] : CharP (R ⧸ P) p := by
+  have : CharP (ℤ ⧸ span {(p : ℤ)}) p := ringChar.of_eq (Int.ringChar_idealQuot p)
+  exact P.charP_quotient_of_liesOver (span {(p : ℤ)}) p
+
 /-- If an ideal `P` of `B` lies over `p` and `B ⧸ P` is finite, then `R ⧸ p` is finite: the induced
 map `R ⧸ p → B ⧸ P` is injective. -/
 theorem finite_quotient_of_liesOver {R B : Type*} [CommRing R] [Ring B] [Algebra R B]

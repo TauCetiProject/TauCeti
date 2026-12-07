@@ -70,15 +70,13 @@ theorem adjoin_jInvariant_le_ringClassField_fieldRange (I : O.nonzeroFractionalI
     exact Ideal.ncard_primesOver_eq_finrank_tower_bot (T := 𝓞 (ringClassField O))
       (Ideal.span {(p : ℤ)}) (by rwa [RingOfIntegers.rank])
   obtain ⟨τ, hj, hroot⟩ :=
-    NumberFieldOrder.exists_isRoot_cyclicIsogenyPolynomial_of_norm (σ := K.val.toRingHom)
-      hK I hp.squarefree ha hn
+    NumberFieldOrder.exists_isRoot_cyclicIsogenyPolynomial_of_norm hK hσ I hp.squarefree ha hn
   have hx : aevalAeval x x (modularPolynomial p) = 0 := by
     simpa only [x, hj, aevalAeval_j_modularPolynomial, Polynomial.IsRoot.def] using hroot
   intro P hP z hz
   have := hP.1
   have := hP.2
-  have : CharP (ℤ ⧸ Ideal.span {(p : ℤ)}) p := ringChar.of_eq (Int.ringChar_idealQuot p)
-  have := P.charP_quotient_of_liesOver (Ideal.span {(p : ℤ)}) p
+  have := P.charP_quotient_of_liesOver_span_int p
   apply (aevalAeval_self_modularPolynomial_eq_zero_iff p _).mp
   let g := (M.val.restrictScalars ℤ).comp ((Algebra.ofId (𝓞 M) M).restrictScalars ℤ)
   have hzD : aevalAeval z z (modularPolynomial p) = 0 := by

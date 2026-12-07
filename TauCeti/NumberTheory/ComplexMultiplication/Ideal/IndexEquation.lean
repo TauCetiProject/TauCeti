@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import TauCeti.NumberTheory.ComplexMultiplication.Ideal.Lattice
 public import TauCeti.NumberTheory.ModularForms.LevelOne.MultiplierModularEquation
 import Mathlib.NumberTheory.NumberField.Norm
@@ -62,18 +61,17 @@ theorem exists_isRoot_cyclicIsogenyPolynomial_of_relIndex (hK : Module.finrank �
 
 /-- An order element with squarefree field norm gives a cyclic self-isogeny equation
 for the period representing each ideal invariant. -/
-theorem exists_isRoot_cyclicIsogenyPolynomial_of_norm [IsTotallyComplex K]
-    (hK : Module.finrank ℚ K = 2) {σ : K →+* ℂ} (I : O.nonzeroFractionalIdeals)
+theorem exists_isRoot_cyclicIsogenyPolynomial_of_norm (hK : Module.finrank ℚ K = 2)
+    {σ : K →+* ℂ} (hσ : ¬ ComplexEmbedding.IsReal σ) (I : O.nonzeroFractionalIdeals)
     {n : ℕ} (hn : Squarefree n) {a : 𝓞 K} (ha : a ∈ O.toRingOfIntegers)
     (hN : Algebra.norm ℤ a = (n : ℤ)) :
     have : NeZero n := ⟨hn.ne_zero⟩
-    let hσ := IsTotallyComplex.complexEmbedding_not_isReal σ
     ∃ τ : ℍ, O.jInvariant hK hσ I = TauCeti.ModularForm.j τ ∧
       (TauCeti.ModularForm.cyclicIsogenyPolynomial n TauCeti.ModularForm.j τ).IsRoot
         (O.jInvariant hK hσ I) := by
   have : NeZero n := ⟨hn.ne_zero⟩
-  obtain ⟨τ, hj, hmul⟩ :=
-    exists_jInvariant_eq_j_and_mem_leftOrder hK (IsTotallyComplex.complexEmbedding_not_isReal σ) I
+  have : IsTotallyComplex K := .of_finrank_le_two_of_not_isReal hK.le hσ
+  obtain ⟨τ, hj, hmul⟩ := exists_jInvariant_eq_j_and_mem_leftOrder hK hσ I
   refine ⟨τ, hj, ?_⟩
   rw [hj]
   apply TauCeti.ModularForm.isRoot_cyclicIsogenyPolynomial_j_of_mem_leftOrder hn

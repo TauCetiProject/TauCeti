@@ -72,6 +72,8 @@ absolute value on `ℚ`.
   is imaginary exactly when its discriminant is negative.
 * `NumberField.IsTotallyComplex.of_finrank_le_two_mul_nrComplexPlaces`: a field is totally complex
   as soon as its complex places use up the degree.
+* `NumberField.IsTotallyComplex.of_finrank_le_two_of_not_isReal`: a nonreal embedding of a
+  number field of degree at most two accounts for its entire degree.
 * `NumberField.IsTotallyReal.nontrivial_ringHom_real`: a totally real field of degree greater
   than one has two distinct real embeddings.
 * `NumberField.InfinitePlace.finrank_sub_nrRealPlaces_div_two_eq_nrComplexPlaces`: halving the
@@ -276,6 +278,14 @@ theorem IsTotallyComplex.of_finrank_le_two_mul_nrComplexPlaces
     (h : Module.finrank ℚ K ≤ 2 * nrComplexPlaces K) : IsTotallyComplex K := by
   have h' := card_add_two_mul_card_eq_rank K
   exact nrRealPlaces_eq_zero_iff.mp (by omega)
+
+/-- A number field of degree at most two with a nonreal embedding is totally complex. -/
+theorem IsTotallyComplex.of_finrank_le_two_of_not_isReal (hK : Module.finrank ℚ K ≤ 2)
+    {σ : K →+* ℂ} (hσ : ¬ ComplexEmbedding.IsReal σ) : IsTotallyComplex K := by
+  classical
+  have : 0 < nrComplexPlaces K :=
+    Fintype.card_pos_iff.mpr ⟨⟨InfinitePlace.mk σ, isComplex_mk_iff.mpr hσ⟩⟩
+  exact .of_finrank_le_two_mul_nrComplexPlaces (by omega)
 
 /-- A number field of degree `2` with negative discriminant, an imaginary quadratic field, is
 totally complex: its single complex place uses up the degree. -/
