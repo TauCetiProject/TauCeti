@@ -92,7 +92,6 @@ def compactificationBisimplex :
     ⟨⟨(x.val.down.1 ≫ θ, x.val.down.2 ≫ θ)⟩, fun a b => θ.toOrderHom.monotone (x.property a b)⟩ }
 
 /-- The inclusions `Cpt_n ⊆ Δ^{n,n}`, natural in `[n]`. -/
-@[expose]
 def compactificationBisimplexToBisimplex : compactificationBisimplex.{u} ⟶ bisimplex.{u} where
   app _ := { app := fun _ => TypeCat.ofHom fun x => x.val }
 
@@ -105,7 +104,6 @@ def restrictedDiagonal (X : SimplexCategoryᵒᵖ × SimplexCategoryᵒᵖ ⥤ T
 /-- Restriction along the inclusions `Cpt_n ⊆ Δ^{n,n}`, from the simplicial set
 `n ↦ (Δ^{n,n} ⟶ X)`, which is the diagonal `δ*₂X` by `bisimplexOpCompYonedaObjIso`, to the
 restricted diagonal `δ*₂∇X`. It forgets the bisimplices that leave `Cpt_n`. -/
-@[expose]
 def restrictedDiagonalMap (X : SimplexCategoryᵒᵖ × SimplexCategoryᵒᵖ ⥤ Type u) :
     bisimplex.{u}.op ⋙ yoneda.obj X ⟶ restrictedDiagonal X :=
   Functor.whiskerRight (NatTrans.op compactificationBisimplexToBisimplex) (yoneda.obj X)
@@ -283,11 +281,13 @@ def piece (n : ℕ) (k : Fin (n + 1)) :
       fun a b => (Nat.lt_succ_iff.1 a.isLt).trans (Nat.le_add_right _ _)⟩
 
 /-- The first coordinate of `piece n k` is the inclusion `[k] ⊆ [n]`. -/
+@[simp]
 lemma piece_fst_apply (n : ℕ) (k : Fin (n + 1)) (i : Fin (k + 1)) :
     ((objEquiv (piece.{u} n k)).val.1.toOrderHom i : ℕ) = i :=
   (rfl)
 
 /-- The second coordinate of `piece n k` is the translation `j ↦ k + j`. -/
+@[simp]
 lemma piece_snd_apply (n : ℕ) (k : Fin (n + 1)) (j : Fin (n - k + 1)) :
     ((objEquiv (piece.{u} n k)).val.2.toOrderHom j : ℕ) = k + j :=
   (rfl)
@@ -304,12 +304,13 @@ lemma exists_map_piece_iff (k : Fin (n + 1))
   constructor
   · rintro ⟨f, g, rfl⟩
     refine ⟨fun a => ?_, fun b => ?_⟩
-    · rw [objEquiv_map_coe, Fin.le_iff_val_le_val, SimplexCategory.comp_toOrderHom,
-        OrderHom.comp_coe, Function.comp_apply, piece_fst_apply.{u}]
-      exact Nat.lt_succ_iff.1 (f.toOrderHom a).isLt
-    · rw [objEquiv_map_coe, Fin.le_iff_val_le_val, SimplexCategory.comp_toOrderHom,
-        OrderHom.comp_coe, Function.comp_apply, piece_snd_apply.{u}]
-      exact Nat.le_add_right _ _
+    · have := (f.toOrderHom a).isLt
+      simp only [SimplexCategory.len_mk] at this
+      rw [Fin.le_iff_val_le_val, objEquiv_map_coe]
+      simp [piece_fst_apply.{u} n k (f.toOrderHom a)]
+      omega
+    · rw [Fin.le_iff_val_le_val, objEquiv_map_coe]
+      simp [piece_snd_apply.{u} n k (g.toOrderHom b)]
   · rintro ⟨hα, hβ⟩
     refine ⟨SimplexCategory.Hom.mk ⟨fun a => ⟨(objEquiv x).val.1.toOrderHom a,
         Nat.lt_succ_iff.2 (hα a)⟩, fun a a' h => (objEquiv x).val.1.toOrderHom.monotone h⟩,
@@ -319,6 +320,7 @@ lemma exists_map_piece_iff (k : Fin (n + 1))
           omega⟩,
         fun b b' h => Nat.sub_le_sub_right ((objEquiv x).val.2.toOrderHom.monotone h) _⟩, ?_⟩
     apply objEquiv.injective
+    -- Both coordinates of the image of `piece n k` agree with those of `x` by unfolding.
     ext a
     · exact piece_fst_apply.{u} n k _
     · exact (piece_snd_apply.{u} n k _).trans (Nat.add_sub_cancel' (hβ a))
@@ -360,7 +362,7 @@ private lemma fst_app_apply_eq_vertex (x : (compactificationBisimplex.{u}.obj �
       ((compactificationBisimplex.{u}.obj ⦋m⦌).map
         ((⦋0⦌.const p a).op ×ₘ (⦋0⦌.const q 0).op) x))).val.1.toOrderHom 0 := by
   rw [φ.naturality_apply, objEquiv_map_coe]
-  rfl
+  simp
 
 /-- A value of the second coordinate of the image of `x` under `φ` is read off from the image of
 a vertex of `x`. -/
@@ -370,7 +372,7 @@ private lemma snd_app_apply_eq_vertex (x : (compactificationBisimplex.{u}.obj �
       ((compactificationBisimplex.{u}.obj ⦋m⦌).map
         ((⦋0⦌.const p 0).op ×ₘ (⦋0⦌.const q b).op) x))).val.2.toOrderHom 0 := by
   rw [φ.naturality_apply, objEquiv_map_coe]
-  rfl
+  simp
 
 /-- The images of two vertices with the same first coordinate have the same first coordinate. -/
 private lemma fst_app_vertex_eq
@@ -436,32 +438,53 @@ private def diagVertex (i : Fin (m + 1)) :
     (compactificationBisimplex.{u}.obj ⦋m⦌).obj (op ⦋0⦌, op ⦋0⦌) :=
   objEquiv.symm ⟨(SimplexCategory.const _ _ i, SimplexCategory.const _ _ i), fun _ _ => le_rfl⟩
 
+@[simp]
+private lemma objEquiv_top (m : ℕ) :
+    (objEquiv (top.{u} m)).val = (𝟙 _, SimplexCategory.const _ _ (Fin.last m)) := by
+  simp [top]
+
+@[simp]
+private lemma objEquiv_bot (m : ℕ) :
+    (objEquiv (bot.{u} m)).val = (SimplexCategory.const _ _ 0, 𝟙 _) := by
+  simp [bot]
+
+@[simp]
+private lemma objEquiv_diagVertex (i : Fin (m + 1)) :
+    (objEquiv (diagVertex.{u} i)).val =
+      (SimplexCategory.const _ _ i, SimplexCategory.const _ _ i) := by
+  simp [diagVertex]
+
 /-- The first coordinate of the image of `x` is that of `x` followed by the first coordinate of
 the image of `top m`. -/
 private lemma fst_app (x : (compactificationBisimplex.{u}.obj ⦋m⦌).obj (op p, op q)) :
     (objEquiv (φ.app _ x)).val.1 = (objEquiv x).val.1 ≫ (objEquiv (φ.app _ (top m))).val.1 := by
   refine SimplexCategory.Hom.ext _ _ (OrderHom.ext _ _ (funext fun a => ?_))
-  rw [fst_app_apply_eq_vertex, SimplexCategory.comp_toOrderHom, OrderHom.comp_coe,
-    Function.comp_apply, fst_app_apply_eq_vertex φ (top m)]
+  simp only [SimplexCategory.comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply]
+  rw [fst_app_apply_eq_vertex φ x, fst_app_apply_eq_vertex φ (top m)]
   refine congrArg (fun f => f.toOrderHom 0) (fst_app_vertex_eq φ ?_)
-  exact SimplexCategory.Hom.ext_zero_left _ _ rfl
+  refine SimplexCategory.Hom.ext_zero_left _ _ ?_
+  rw [objEquiv_map_coe, objEquiv_map_coe, objEquiv_top]
+  simp
 
 /-- The second coordinate of the image of `x` is that of `x` followed by the second coordinate of
 the image of `bot m`. -/
 private lemma snd_app (x : (compactificationBisimplex.{u}.obj ⦋m⦌).obj (op p, op q)) :
     (objEquiv (φ.app _ x)).val.2 = (objEquiv x).val.2 ≫ (objEquiv (φ.app _ (bot m))).val.2 := by
   refine SimplexCategory.Hom.ext _ _ (OrderHom.ext _ _ (funext fun b => ?_))
-  rw [snd_app_apply_eq_vertex, SimplexCategory.comp_toOrderHom, OrderHom.comp_coe,
-    Function.comp_apply, snd_app_apply_eq_vertex φ (bot m)]
+  simp only [SimplexCategory.comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply]
+  rw [snd_app_apply_eq_vertex φ x, snd_app_apply_eq_vertex φ (bot m)]
   refine congrArg (fun f => f.toOrderHom 0) (snd_app_vertex_eq φ ?_)
-  exact SimplexCategory.Hom.ext_zero_left _ _ rfl
+  refine SimplexCategory.Hom.ext_zero_left _ _ ?_
+  rw [objEquiv_map_coe, objEquiv_map_coe, objEquiv_bot]
+  simp
 
 /-- The first coordinate of `φ` lies below its second coordinate. -/
 private lemma fst_top_le_snd_bot (i : Fin (m + 1)) :
     (objEquiv (φ.app _ (top m))).val.1.toOrderHom i ≤
       (objEquiv (φ.app _ (bot m))).val.2.toOrderHom i := by
   have h := (objEquiv (φ.app _ (diagVertex i))).property 0 0
-  rwa [fst_app, snd_app] at h
+  rw [fst_app, snd_app, objEquiv_diagVertex] at h
+  simpa using h
 
 variable (m n) in
 /-- Maps `Cpt_m ⟶ Cpt_n` correspond to monotone maps `c` from `[m]` to the poset
@@ -498,6 +521,12 @@ def homEquiv : (compactificationBisimplex.{u}.obj ⦋m⦌ ⟶ compactificationBi
     · rfl
     · rfl
 
+/-- The values of `homEquiv m n φ` are read off from the images of `top m` and `bot m`. -/
+private lemma homEquiv_apply_coe (i : Fin (m + 1)) :
+    (homEquiv m n φ i).val = ((objEquiv (φ.app _ (top m))).val.1.toOrderHom i,
+      (objEquiv (φ.app _ (bot m))).val.2.toOrderHom i) :=
+  (rfl)
+
 /-- The map `Cpt_m ⟶ Cpt_n` attached to a monotone map `c` postcomposes the two coordinates of a
 bisimplex with the two coordinates of `c`. -/
 @[simp]
@@ -518,8 +547,8 @@ lemma homEquiv_apply_fst {p q : SimplexCategory}
     (x : (compactificationBisimplex.{u}.obj ⦋m⦌).obj (op p, op q)) (a : Fin (p.len + 1)) :
     (homEquiv m n φ ((objEquiv x).val.1.toOrderHom a)).val.1 =
       (objEquiv (φ.app _ x)).val.1.toOrderHom a := by
-  rw [fst_app φ x]
-  rfl
+  rw [fst_app φ x, homEquiv_apply_coe]
+  simp
 
 /-- The second coordinate of `homEquiv m n φ` at `β b` is the value at `b` of the second
 coordinate of the image under `φ` of any bisimplex `(α, β)`. -/
@@ -527,18 +556,22 @@ lemma homEquiv_apply_snd {p q : SimplexCategory}
     (x : (compactificationBisimplex.{u}.obj ⦋m⦌).obj (op p, op q)) (b : Fin (q.len + 1)) :
     (homEquiv m n φ ((objEquiv x).val.2.toOrderHom b)).val.2 =
       (objEquiv (φ.app _ x)).val.2.toOrderHom b := by
-  rw [snd_app φ x]
-  rfl
+  rw [snd_app φ x, homEquiv_apply_coe]
+  simp
 
 /-- The correspondence `homEquiv` is natural in `[m]`: precomposing with the map
 `Cpt_{m'} ⟶ Cpt_m` induced by `θ : [m'] ⟶ [m]` precomposes the monotone map with `θ`. -/
 lemma homEquiv_comp {m' : ℕ} (θ : ⦋m'⦌ ⟶ ⦋m⦌) :
     homEquiv m' n (compactificationBisimplex.map θ ≫ φ) = (homEquiv m n φ).comp θ.toOrderHom := by
+  have h₁ := fst_app φ ((compactificationBisimplex.map θ).app _ (top m'))
+  have h₂ := snd_app φ ((compactificationBisimplex.map θ).app _ (bot m'))
+  rw [objEquiv_map_app_coe, objEquiv_top] at h₁
+  rw [objEquiv_map_app_coe, objEquiv_bot] at h₂
   ext i
-  · exact congrArg (fun f => (f.toOrderHom i : ℕ))
-      (fst_app φ ((compactificationBisimplex.map θ).app _ (top m')))
-  · exact congrArg (fun f => (f.toOrderHom i : ℕ))
-      (snd_app φ ((compactificationBisimplex.map θ).app _ (bot m')))
+  · rw [OrderHom.comp_coe, Function.comp_apply, homEquiv_apply_coe, homEquiv_apply_coe]
+    simp [h₁]
+  · rw [OrderHom.comp_coe, Function.comp_apply, homEquiv_apply_coe, homEquiv_apply_coe]
+    simp [h₂]
 
 end Nerve
 
