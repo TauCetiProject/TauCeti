@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Flow
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Data.Sym.Sym2.Card
 
 /-!
 # The Nash-Williams inequality
@@ -88,15 +89,6 @@ theorem IsUnitFlow.two_le_sum_sum_abs (hθ : N.IsUnitFlow a z θ)
   rw [← h2]
   exact sum_le_sum fun x _ => by rw [sum_filter]; exact sum_le_sum fun y _ => hterm x y
 
-/-- At most two ordered pairs of vertices have a given underlying unordered pair. -/
-private theorem card_filter_mk_eq_le_two (e : Sym2 V) :
-    #{p : V × V | s(p.1, p.2) = e} ≤ 2 := by
-  induction e with
-  | _ x y =>
-    refine (card_le_card (t := {(x, y), (y, x)}) fun p hp => ?_).trans card_le_two
-    obtain ⟨u, v⟩ := p
-    rcases Sym2.eq_iff.1 (mem_filter.1 hp).2 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp
-
 /-- The conductances of the ordered pairs over a set of unordered pairs add up to at most twice
 its total conductance. -/
 private theorem sum_cond_le_two_mul_sum_edgeCond (N : ElectricalNetwork V)
@@ -115,7 +107,12 @@ private theorem sum_cond_le_two_mul_sum_edgeCond (N : ElectricalNetwork V)
         rw [sum_const, nsmul_eq_mul]
         gcongr
         · exact N.edgeCond_nonneg e
-        · exact_mod_cast card_filter_mk_eq_le_two e
+        -- At most two ordered pairs lie over `e` (`Sym2.ncard_mk_fiber`).
+        · rw [← Set.ncard_coe_finset]
+          simp only [coe_filter, mem_univ, true_and]
+          change ((Sym2.mk.uncurry ⁻¹' {e} : Set (V × V)).ncard : ℝ) ≤ 2
+          rw [Sym2.ncard_mk_fiber]
+          split_ifs <;> norm_num
 
 /-- The energy that a unit flow from `a` to `z` carries across a set of unordered pairs meeting
 every walk from `a` to `z` is at least the inverse of the total conductance of the set. -/
