@@ -627,6 +627,12 @@ theorem tsupport_complexCutoffPullback_subset (ψ : 𝓓(⟨e.target, e.open_tar
     tsupport (e.complexCutoffPullback he ψ f) ⊆ e.symm '' tsupport ψ :=
   (tsupport_complexCutoffPullback_subset_inter he ψ f).trans (image_mono inter_subset_left)
 
+/-- The complex pullback `(ψ f) ∘ e` has compact support. -/
+theorem hasCompactSupport_complexCutoffPullback (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
+    (f : C^∞⟮𝓘(ℝ, E), E; 𝓘(ℝ, ℂ), ℂ⟯) : HasCompactSupport (e.complexCutoffPullback he ψ f) :=
+  (e.isCompact_symm_image_tsupport ψ).of_isClosed_subset (isClosed_tsupport _)
+    (tsupport_complexCutoffPullback_subset he ψ f)
+
 /-- If a cutoff `χ` in a chart `e` is `1` near the support of a cutoff `ρ`, then on `M` the
 supports of `ρ` and of `1 - χ`, read through the chart, are disjoint. -/
 theorem disjoint_tsupport_complexCutoffPullback_one_sub {ρ χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
