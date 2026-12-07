@@ -47,10 +47,10 @@ with counting measure, have integrable scalar tests, but the functional `x' ↦ 
   `x' (pettisLpCLM f hf hfp hq φ) = ∫ s, φ s * x' (f s) ∂μ`.
 * `TauCeti.pettisLpCLM_apply_eq_iff`: this pairing characterizes its values.
 * `TauCeti.strongDual_apply_pettisLpCLM_toLp`: the same pairing at the class of a function `φ`.
-* `TauCeti.strongDual_apply_pettisLpCLM_indicatorConstLp`: its value at the indicator of a set of
-  finite measure is the Pettis integral of `f` over that set.
-* `TauCeti.strongDual_apply_pettisLpCLM_toLp_indicator`: its value at the class of `𝟙_A φ` is the
-  Pettis integral of `φ • f` over `A`.
+* `TauCeti.strongDual_apply_pettisLpCLM_indicatorConstLp`: the scalar pairings of its value at the
+  indicator of a set `A` of finite measure are the set integrals `∫ s in A, x' (f s) ∂μ`.
+* `TauCeti.strongDual_apply_pettisLpCLM_toLp_indicator`: the scalar pairings of its value at the
+  class of `𝟙_A φ` are the set integrals `∫ s in A, x' (φ s • f s) ∂μ`.
 * `TauCeti.norm_pettisLpCLM_apply`, `TauCeti.norm_pettisLpCLM_le`: its values have the norms of the
   corresponding bidual functionals, and its norm is at most that of `TauCeti.scalarEvalLp`.
 * `TauCeti.pettisLpCLM_congr_ae`, `TauCeti.pettisLpCLM_add`,
@@ -183,8 +183,8 @@ theorem pettisLpCLM_apply_eq_iff (φ : Lp 𝕜 q μ) (x : X) :
       ∀ x' : StrongDual 𝕜 X, x' x = ∫ s, φ s * x' (f s) ∂μ :=
   liftDoubleDual_dunfordLpCLM_apply_eq_iff φ x
 
-/-- The value of the Pettis integration operator at the indicator of a measurable set `A` of
-finite measure is the Pettis integral of `f` over `A`. -/
+/-- The scalar pairings of the value of the Pettis integration operator at the indicator of a
+measurable set `A` of finite measure are the set integrals `∫ s in A, x' (f s) ∂μ`. -/
 theorem strongDual_apply_pettisLpCLM_indicatorConstLp {A : Set S} (hA : MeasurableSet A)
     (hμA : μ A ≠ ∞) (x' : StrongDual 𝕜 X) :
     x' (pettisLpCLM f hf hfp hq (indicatorConstLp q hA hμA 1)) = ∫ s in A, x' (f s) ∂μ := by
@@ -197,11 +197,12 @@ theorem strongDual_apply_pettisLpCLM_toLp {φ : S → 𝕜} (hφ : MemLp φ q μ
     x' (pettisLpCLM f hf hfp hq (hφ.toLp φ)) = ∫ s, φ s * x' (f s) ∂μ := by
   rw [← dual_def 𝕜 X, inclusionInDoubleDual_pettisLpCLM, dunfordLpCLM_toLp]
 
-/-- The value of the Pettis integration operator at the class of `𝟙_A φ`, for `φ ∈ L^q(μ)`,
-represents the integral of `φ • f` over the measurable set `A`. -/
+/-- The scalar pairings of the value of the Pettis integration operator at the class of `𝟙_A φ`,
+for `φ ∈ L^q(μ)` and a null-measurable set `A`, are the set integrals
+`∫ s in A, x' (φ s • f s) ∂μ`. -/
 theorem strongDual_apply_pettisLpCLM_toLp_indicator {φ : S → 𝕜} (hφ : MemLp φ q μ) {A : Set S}
-    (hA : MeasurableSet A) (x' : StrongDual 𝕜 X) :
-    x' (pettisLpCLM f hf hfp hq ((hφ.indicator hA.nullMeasurableSet).toLp _)) =
+    (hA : NullMeasurableSet A μ) (x' : StrongDual 𝕜 X) :
+    x' (pettisLpCLM f hf hfp hq ((hφ.indicator hA).toLp _)) =
       ∫ s in A, x' (φ s • f s) ∂μ :=
   strongDual_apply_liftDoubleDual_dunfordLpCLM_toLp_indicator hφ hA x'
 
@@ -311,7 +312,7 @@ theorem pettisIntegrable_smul_of_weak_memLp [p.HolderConjugate q] (hp : 1 < p)
   have hq : q ≠ ∞ := ((ENNReal.HolderConjugate.lt_top_iff_one_lt q p).2 hp).ne
   refine pettisIntegrable_iff.2 ⟨weaklyIntegrable_smul_of_memLp hfp hφ, fun A hA ↦ ?_⟩
   exact ⟨pettisLpCLM f hf hfp hq ((hφ.indicator hA.nullMeasurableSet).toLp _),
-    strongDual_apply_pettisLpCLM_toLp_indicator hφ hA⟩
+    strongDual_apply_pettisLpCLM_toLp_indicator hφ hA.nullMeasurableSet⟩
 
 /-- **Pettis integrability of scalarly `Lᵖ` functions on a finite measure space.** If `μ` is
 finite, `f` is almost everywhere strongly measurable and every scalar test `x' ∘ f` lies in
@@ -338,10 +339,10 @@ theorem pettisLpCLM_toLp {φ : S → 𝕜} (hφ : MemLp φ q μ) :
       simp only [map_smul, smul_eq_mul]).symm
 
 /-- The value of the Pettis integration operator at the class of `𝟙_A φ`, for `φ ∈ L^q(μ)`, is
-the Pettis integral of `φ • f` over the measurable set `A`. -/
+the Pettis integral of `φ • f` over the null-measurable set `A`. -/
 theorem pettisLpCLM_toLp_indicator {φ : S → 𝕜} (hφ : MemLp φ q μ) {A : Set S}
-    (hA : MeasurableSet A) :
-    pettisLpCLM f hf hfp hq ((hφ.indicator hA.nullMeasurableSet).toLp _) =
+    (hA : NullMeasurableSet A μ) :
+    pettisLpCLM f hf hfp hq ((hφ.indicator hA).toLp _) =
       pettisIntegral 𝕜 (μ.restrict A) (φ • f) :=
   ((pettisIntegrable_smul_of_weak_memLp ((ENNReal.HolderConjugate.lt_top_iff_one_lt q p).1
     hq.lt_top) hf.restrict (fun x' ↦ (hfp x').restrict A) (hφ.restrict A)).pettisIntegral_eq_iff.2

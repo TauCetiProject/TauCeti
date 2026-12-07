@@ -219,7 +219,7 @@ theorem PettisIntegrable.smul_of_top_right (hf : PettisIntegrable 𝕜 f μ) {φ
     (hφ : MemLp φ ∞ μ) : PettisIntegrable 𝕜 (φ • f) μ := by
   refine pettisIntegrable_iff.2 ⟨hf.weaklyIntegrable.smul_of_top_right hφ, fun A hA ↦
     ⟨pettisLinftyCLM f hf ((hφ.indicator hA.nullMeasurableSet).toLp _),
-      strongDual_apply_liftDoubleDual_dunfordLpCLM_toLp_indicator hφ hA⟩⟩
+      strongDual_apply_liftDoubleDual_dunfordLpCLM_toLp_indicator hφ hA.nullMeasurableSet⟩⟩
 
 /-- The Pettis integral of `φ • f`, for an essentially bounded scalar function `φ`, is the value of
 the Pettis integration operator of `f` at the class of `φ`. -/

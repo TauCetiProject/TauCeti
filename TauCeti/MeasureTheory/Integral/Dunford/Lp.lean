@@ -121,13 +121,13 @@ theorem liftDoubleDual_dunfordLpCLM_apply_eq_iff (φ : Lp 𝕜 q μ) (x : X) :
   · rw [dual_def, hx, dunfordLpCLM_apply]
 
 /-- The value of the lift of the Dunford integration operator to `X` at the class of `𝟙_A φ`
-represents the integral of `φ • f` over the measurable set `A`. -/
+represents the integral of `φ • f` over the null-measurable set `A`. -/
 theorem strongDual_apply_liftDoubleDual_dunfordLpCLM_toLp_indicator {φ : S → 𝕜}
-    (hφ : MemLp φ q μ) {A : Set S} (hA : MeasurableSet A) (x' : StrongDual 𝕜 X) :
-    x' ((dunfordLpCLM f hfp).liftDoubleDual h ((hφ.indicator hA.nullMeasurableSet).toLp _)) =
+    (hφ : MemLp φ q μ) {A : Set S} (hA : NullMeasurableSet A μ) (x' : StrongDual 𝕜 X) :
+    x' ((dunfordLpCLM f hfp).liftDoubleDual h ((hφ.indicator hA).toLp _)) =
       ∫ s in A, x' (φ s • f s) ∂μ := by
   rw [← dual_def 𝕜 X, ContinuousLinearMap.inclusionInDoubleDual_liftDoubleDual,
-    dunfordLpCLM_toLp, ← integral_indicator hA]
+    dunfordLpCLM_toLp, ← integral_indicator₀ hA]
   refine integral_congr_ae (.of_forall fun s ↦ ?_)
   simp only [map_smul, smul_eq_mul, Set.indicator_mul_left]
 
