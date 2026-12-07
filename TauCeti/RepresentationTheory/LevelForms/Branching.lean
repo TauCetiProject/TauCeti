@@ -36,42 +36,37 @@ the class integral is the pairing with the restriction of `g` along `e`, times t
 `⟪w, e v⟫` divided by the dimension of the test type and the index of the level. It is enough
 for the pointwise pairing, not the individual vectors, to be invariant at the specified level. -/
 theorem relIndex_mul_finrank_mul_classIntegral_matrixCoeff_branching
-    {G H V W : Type*} [Group G] [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
+    {𝕜 G H V W : Type*} [RCLike 𝕜] [Group G] [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
     [CompactSpace H] [MeasurableSpace H] [BorelSpace H]
-    [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
-    [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSpace W]
-    (π : ContRepresentation ℂ H V) (hπ : Continuous π)
-    (ρ : ContRepresentation ℂ H W) (hρ : Continuous ρ) (hunitary : ρ.IsUnitary)
+    [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [FiniteDimensional 𝕜 V]
+    [NormedAddCommGroup W] [InnerProductSpace 𝕜 W] [CompleteSpace W]
+    (π : ContRepresentation 𝕜 H V) (hπ : Continuous π)
+    (ρ : ContRepresentation 𝕜 H W) (hρ : Continuous ρ) (hunitary : ρ.IsUnitary)
     (e : ContIntertwiningMap π ρ) (he : Isometry e)
-    (hmul : ∀ F : ContIntertwiningMap π ρ, ∃ c : ℂ, F = c • e)
+    (hmul : ∀ F : ContIntertwiningMap π ρ, ∃ c : 𝕜, F = c • e)
     {J K : Subgroup G} (Γ : Subgroup G) (hJK : J ≤ K) [J.IsFiniteRelIndex K]
     (f : G → V) (g : G → W)
-    (hleft : ∀ γ ∈ Γ, ∀ x, ⟪e (f (γ * x)), g (γ * x)⟫_ℂ = ⟪e (f x), g x⟫_ℂ)
-    (hright : J ≤ rightTranslationStabilizer (fun x ↦ ⟪e (f x), g x⟫_ℂ))
+    (hleft : ∀ γ ∈ Γ, ∀ x, ⟪e (f (γ * x)), g (γ * x)⟫_𝕜 = ⟪e (f x), g x⟫_𝕜)
+    (hright : J ≤ rightTranslationStabilizer (fun x ↦ ⟪e (f x), g x⟫_𝕜))
     (v : V) (w : W) :
-    (J.relIndex K : ℂ) * Module.finrank ℂ V *
+    (J.relIndex K : 𝕜) * Module.finrank 𝕜 V *
         classIntegral Γ K (fun x ↦ ∫ h,
-          ⟪ρ h w, g x⟫_ℂ * (starRingEnd ℂ) ⟪π h v, f x⟫_ℂ ∂haarProb H) =
-      ⟪w, e v⟫_ℂ * doubleCosetClassSum Γ J (fun x ↦ ⟪e (f x), g x⟫_ℂ) := by
-  by_cases hd : Module.finrank ℂ V = 0
+          ⟪ρ h w, g x⟫_𝕜 * (starRingEnd 𝕜) ⟪π h v, f x⟫_𝕜 ∂haarProb H) =
+      ⟪w, e v⟫_𝕜 * doubleCosetClassSum Γ J (fun x ↦ ⟪e (f x), g x⟫_𝕜) := by
+  by_cases hd : Module.finrank 𝕜 V = 0
   · simp [hd, finrank_zero_iff_forall_zero.mp hd v]
-  let c : ℂ := (Module.finrank ℂ V : ℂ)⁻¹ * ⟪w, e v⟫_ℂ
+  let c : 𝕜 := (Module.finrank 𝕜 V : 𝕜)⁻¹ * ⟪w, e v⟫_𝕜
   have hSchur : (fun x ↦ ∫ h,
-        ⟪ρ h w, g x⟫_ℂ * (starRingEnd ℂ) ⟪π h v, f x⟫_ℂ ∂haarProb H) =
-      c • (fun x ↦ ⟪e (f x), g x⟫_ℂ) := by
+        ⟪ρ h w, g x⟫_𝕜 * (starRingEnd 𝕜) ⟪π h v, f x⟫_𝕜 ∂haarProb H) =
+      c • (fun x ↦ ⟪e (f x), g x⟫_𝕜) := by
     funext x
     rw [← π.inner_matrixCoeffLp hπ ρ hρ]
     simp only [Pi.smul_apply, smul_eq_mul, c, mul_assoc]
     rw [← π.schur_orthogonality_branching hπ ρ hρ hunitary e he hmul v (f x) w (g x),
       inv_mul_cancel_left₀ (Nat.cast_ne_zero.mpr hd)]
-  rw [hSchur, classIntegral_eq_inv_relIndex_smul_doubleCosetClassSum
-    (fun γ hγ x ↦ by simp only [Pi.smul_apply, hleft γ hγ x]) hJK
-    (fun j hj ↦ mem_rightTranslationStabilizer.mpr fun x ↦
-      congrArg (c • ·) (mem_rightTranslationStabilizer.mp (hright hj) x)), doubleCosetClassSum_smul]
-  simp only [Rat.smul_def, Rat.cast_inv, Rat.cast_natCast, smul_eq_mul]
-  have hi : (J.relIndex K : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Subgroup.relIndex_ne_zero
-  have hd' : (Module.finrank ℂ V : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hd
-  dsimp only [c]
-  field_simp
+  rw [hSchur, mul_comm (J.relIndex K : 𝕜), mul_assoc, ← smul_eq_mul (J.relIndex K : 𝕜),
+    Nat.cast_smul_eq_nsmul, relIndex_nsmul_classIntegral_smul c hleft hJK hright, smul_eq_mul]
+  have hd' : (Module.finrank 𝕜 V : 𝕜) ≠ 0 := Nat.cast_ne_zero.mpr hd
+  simp only [c, mul_assoc, mul_inv_cancel_left₀ hd']
 
 end ContRepresentation

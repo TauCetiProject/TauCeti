@@ -65,15 +65,12 @@ theorem relIndex_mul_finrank_mul_classIntegral_matrixCoeff_eq
     funext x
     rw [← π.inner_matrixCoeffLp hπ π hπ, π.schur_orthogonality_self hπ hunitary hirr]
     exact (mul_assoc _ _ _).symm
-  rw [hSchur, classIntegral_eq_inv_relIndex_smul_doubleCosetClassSum
-    (fun γ hγ x ↦ by
-      simp only [Pi.smul_apply, ρ.levelForms_apply_mul_left f hγ, ρ.levelForms_apply_mul_left g hγ])
-    hJK (fun u hu ↦ mem_rightTranslationStabilizer.mpr fun x ↦
-      congrArg (c • ·) (mem_rightTranslationStabilizer.mp (hpair hu) x)), doubleCosetClassSum_smul]
-  simp only [Rat.smul_def, Rat.cast_inv, Rat.cast_natCast, smul_eq_mul]
-  have hd : (finrank ℂ V : ℂ) ≠ 0 := Representation.IsIrreducible.natCast_finrank_ne_zero hirr
-  have hi : (J.relIndex K : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Subgroup.relIndex_ne_zero
-  dsimp only [c]
-  field_simp
+  have hleft (γ : G) (hγ : γ ∈ Γ) (x : G) :
+      ⟪(f : G → V) (γ * x), (g : G → V) (γ * x)⟫_ℂ = ⟪(f : G → V) x, (g : G → V) x⟫_ℂ := by
+    rw [ρ.levelForms_apply_mul_left f hγ, ρ.levelForms_apply_mul_left g hγ]
+  rw [hSchur, mul_comm (J.relIndex K : ℂ), mul_assoc, ← smul_eq_mul (J.relIndex K : ℂ),
+    Nat.cast_smul_eq_nsmul, relIndex_nsmul_classIntegral_smul c hleft hJK hpair, smul_eq_mul]
+  simp only [c, mul_assoc,
+    mul_inv_cancel_left₀ (Representation.IsIrreducible.natCast_finrank_ne_zero hirr)]
 
 end ContRepresentation

@@ -527,6 +527,22 @@ theorem classIntegral_eq_inv_relIndex_smul_doubleCosetClassSum {f : G → W}
   rw [h_sum, classIntegral_def, ← Subgroup.relIndex_mul_relIndex J S K hJS hSK,
     inv_natCast_mul_smul_nsmul Subgroup.relIndex_ne_zero]
 
+/-- At a finite-index level `J` fixing the left `Γ`-invariant function `f`, the index-scaled
+class integral of `c • f` is `c` times the weighted class sum at `J`. -/
+theorem relIndex_nsmul_classIntegral_smul {R : Type*} [Semiring R] [IsDomain R] [Module R W]
+    [Module.IsTorsionFree R W] (c : R) {f : G → W} {J : Subgroup G}
+    (hl : ∀ γ ∈ Γ, ∀ g, f (γ * g) = f g) (hJK : J ≤ K)
+    (hJf : J ≤ rightTranslationStabilizer f) [J.IsFiniteRelIndex K] :
+    J.relIndex K • classIntegral Γ K (c • f) = c • doubleCosetClassSum Γ J f := by
+  have hr : J ≤ rightTranslationStabilizer (c • f) := fun j hj ↦
+    mem_rightTranslationStabilizer.mpr fun g ↦
+      congrArg (c • ·) (mem_rightTranslationStabilizer.mp (hJf hj) g)
+  rw [classIntegral_eq_inv_relIndex_smul_doubleCosetClassSum
+    (fun γ hγ g ↦ by simp only [Pi.smul_apply, hl γ hγ g]) hJK hr,
+    ← Nat.cast_smul_eq_nsmul ℚ, smul_smul,
+    mul_inv_cancel₀ (Nat.cast_ne_zero.mpr Subgroup.relIndex_ne_zero), one_smul,
+    doubleCosetClassSum_smul]
+
 /-- If `K` fixes `f`, the class integral is the class sum. -/
 theorem classIntegral_eq_doubleCosetClassSum {f : G → W} (hK : K ≤ rightTranslationStabilizer f) :
     classIntegral Γ K f = doubleCosetClassSum Γ K f := by
