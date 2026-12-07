@@ -23,17 +23,21 @@ structure,
 
   `Tor_n^Λ(M, N) ≅ Tor_n^C(x ↦ M e_x, x ↦ e_x N)`,
 
-naturally in both modules (`TauCeti.CategoryAlgebra.balancedTorForgetIso`). Equivalently, the
-inverse equivalences `F ↦ ⊕_x F(x)`, chosen once for all degrees, intertwine `ModCat.tor n` with
-`BalancedTor R Λ n` (`TauCeti.exists_torCategoryAlgebraIso`). Homological statements about
-modules over `C` therefore transfer to modules over the ring `Λ`, and conversely.
+naturally in both modules (`TauCeti.CategoryAlgebra.balancedTorForgetIso`). As a consequence,
+there exist equivalences `ModCat C ≌ ModuleCat Λ` and `ModCat Cᵒᵖ ≌ ModuleCat Λᵐᵒᵖ`, fixed for all
+degrees, under which `ModCat.tor n` matches `BalancedTor R Λ n` valued in abelian groups
+(`TauCeti.exists_torCategoryAlgebraIso`); the proof takes the inverses of Mitchell's equivalences,
+`F ↦ ⊕_x F(x)`. Homological statements about modules over `C` therefore transfer to modules over
+the ring `Λ`, and conversely.
 
 ## Main definitions and results
 
 * `TauCeti.CategoryAlgebra.balancedTorForgetIso R C n`: the comparison of `BalancedTor R Λ n`,
   valued in abelian groups, with `ModCat.tor n` over `C`.
-* `TauCeti.exists_torCategoryAlgebraIso`: Mitchell's equivalences `ModCat C ≌ ModuleCat Λ` and
-  `ModCat Cᵒᵖ ≌ ModuleCat Λᵐᵒᵖ` intertwine `Tor` over `C` with `Tor` over `Λ` in every degree.
+* `TauCeti.exists_torCategoryAlgebraIso`: there exist equivalences `ModCat C ≌ ModuleCat Λ` and
+  `ModCat Cᵒᵖ ≌ ModuleCat Λᵐᵒᵖ`, fixed for all degrees, under which `Tor` over `C` matches `Tor`
+  over `Λ` in every degree. The explicit statement about Mitchell's equivalences is
+  `TauCeti.CategoryAlgebra.balancedTorForgetIso`.
 
 ## References
 
@@ -86,10 +90,12 @@ theorem balancedTorForgetIso_hom_app (n : ℕ) (M : ModuleCat.{w} (CategoryAlgeb
 
 end CategoryAlgebra
 
-/-- **Mitchell's equivalences intertwine `Tor`.** For a preadditive category `C` with finitely many
-objects, the equivalences `F ↦ ⊕_x F(x)` from left and right `C`-modules to left and right modules
-over the category algebra, chosen once for all degrees, carry `Tor` over `C` to `Tor` over the
-category algebra, formed over `R` and valued in abelian groups. -/
+/-- **`Tor` over `C` is `Tor` over the category algebra.** For a preadditive category `C` with
+finitely many objects, there exist equivalences `E₁ : ModCat C ≌ ModuleCat Λ` and
+`E₂ : ModCat Cᵒᵖ ≌ ModuleCat Λᵐᵒᵖ`, where `Λ = CategoryAlgebra C`, fixed for all degrees, under
+which `ModCat.tor n` over `C` matches `BalancedTor R Λ n`, formed over `R` and valued in abelian
+groups, in every degree `n`. The witnesses are the inverses of Mitchell's equivalences,
+`F ↦ ⊕_x F(x)`; see `CategoryAlgebra.balancedTorForgetIso` for the explicit natural isomorphism. -/
 theorem exists_torCategoryAlgebraIso :
     ∃ (E₁ : ModCat.{w} C ≌ ModuleCat.{w} (CategoryAlgebra C))
       (E₂ : ModCat.{w} Cᵒᵖ ≌ ModuleCat.{w} (CategoryAlgebra C)ᵐᵒᵖ), ∀ n : ℕ,
