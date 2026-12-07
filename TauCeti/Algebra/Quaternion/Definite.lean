@@ -29,7 +29,9 @@ A real symbol algebra `ℍ[ℝ,x,y]` is Hamilton exactly when `x < 0` and `y < 0
 while a nonnegative parameter `x = s²` gives the zero divisors `(s + i)(s - i) = 0`. So a symbol
 algebra `ℍ[K,a,b]` is Hamilton at every real embedding exactly when `a` and `b` are negative under
 each of them (`isHamiltonAtAllRealEmbeddings_iff_forall_neg`), and its norm form is then positive
-definite at every real embedding (`IsHamiltonAtAllRealEmbeddings.posDef_normForm`).
+definite at every real embedding (`IsHamiltonAtAllRealEmbeddings.posDef_normForm`). At a single
+ring homomorphism `σ` making `a` and `b` negative, every nonzero quaternion has reduced norm
+positive under `σ` (`map_normForm_pos_of_neg`).
 -/
 
 public section
@@ -81,27 +83,26 @@ theorem nonempty_algEquiv_quaternion_iff {x y : ℝ} :
   constructor
   · rintro ⟨e⟩
     -- `ℍ[ℝ,x,y]` embeds in the division ring `ℍ[ℝ]`, so it has no zero divisors.
-    have hdom : ∀ p q : ℍ[ℝ,x,y], p * q = 0 → p = 0 ∨ q = 0 := fun p q h ↦ by
-      simpa only [map_eq_zero_iff e e.injective] using
-        mul_eq_zero.mp (by rw [← map_mul, h, map_zero] : e p * e q = 0)
+    have : IsDomain ℍ[ℝ,x,y] := e.toRingEquiv.isDomain
     -- A square root `s` of a nonnegative parameter gives `(s + i)(s - i) = 0` or
     -- `(s + j)(s - j) = 0`.
     by_contra hneg
     rcases not_and_or.mp hneg with hx | hy
     · have hs := Real.mul_self_sqrt (not_lt.mp hx)
-      rcases hdom ⟨√x, 1, 0, 0⟩ ⟨√x, -1, 0, 0⟩ (by ext <;> simp [hs]) with h | h <;>
-        simpa using congrArg QuaternionAlgebra.imI h
+      have h := mul_eq_zero.mp (show (⟨√x, 1, 0, 0⟩ * ⟨√x, -1, 0, 0⟩ : ℍ[ℝ,x,y]) = 0 by
+        ext <;> simp [hs])
+      rcases h with h | h <;> simpa using congrArg QuaternionAlgebra.imI h
     · have hs := Real.mul_self_sqrt (not_lt.mp hy)
-      rcases hdom ⟨√y, 0, 1, 0⟩ ⟨√y, 0, -1, 0⟩ (by ext <;> simp [hs]) with h | h <;>
-        simpa using congrArg QuaternionAlgebra.imJ h
+      have h := mul_eq_zero.mp (show (⟨√y, 0, 1, 0⟩ * ⟨√y, 0, -1, 0⟩ : ℍ[ℝ,x,y]) = 0 by
+        ext <;> simp [hs])
+      rcases h with h | h <;> simpa using congrArg QuaternionAlgebra.imJ h
   · rintro ⟨hx, hy⟩
     -- Write `x = u² · (-1)` and `y = v² · (-1)` and rescale `i` by `u` and `j` by `v`.
-    obtain ⟨u, rfl⟩ : ∃ u : ℝˣ, x = (u : ℝ) ^ 2 * -1 :=
-      ⟨Units.mk0 √(-x) (Real.sqrt_ne_zero'.mpr (neg_pos.mpr hx)), by
-        simp [Real.sq_sqrt (neg_nonneg.mpr hx.le)]⟩
-    obtain ⟨v, rfl⟩ : ∃ v : ℝˣ, y = (v : ℝ) ^ 2 * -1 :=
-      ⟨Units.mk0 √(-y) (Real.sqrt_ne_zero'.mpr (neg_pos.mpr hy)), by
-        simp [Real.sq_sqrt (neg_nonneg.mpr hy.le)]⟩
+    have hunit {z : ℝ} (hz : z < 0) : ∃ u : ℝˣ, z = (u : ℝ) ^ 2 * -1 :=
+      ⟨Units.mk0 √(-z) (Real.sqrt_ne_zero'.mpr (neg_pos.mpr hz)), by
+        simp [Real.sq_sqrt (neg_nonneg.mpr hz.le)]⟩
+    obtain ⟨u, rfl⟩ := hunit hx
+    obtain ⟨v, rfl⟩ := hunit hy
     exact ⟨(QuaternionAlgebra.rescaleIEquiv (-1) _ u).trans
       (QuaternionAlgebra.rescaleJEquiv (-1) 0 (-1) v)⟩
 
@@ -121,13 +122,22 @@ theorem IsHamiltonAtAllRealEmbeddings.posDef_normForm {a b : K}
     (isHamiltonAtAllRealEmbeddings_iff_forall_neg.mp h σ).1
     (isHamiltonAtAllRealEmbeddings_iff_forall_neg.mp h σ).2
 
+/-- If `a` and `b` become negative under a ring homomorphism `σ` from a field to a strictly
+ordered commutative ring, then every nonzero element of `ℍ[K,a,b]` has reduced norm positive
+under `σ`. -/
+theorem map_normForm_pos_of_neg {S : Type*} [CommRing S] [LinearOrder S] [IsStrictOrderedRing S]
+    {a b : K} (σ : K →+* S) (ha : σ a < 0) (hb : σ b < 0) {x : ℍ[K,a,b]} (hx : x ≠ 0) :
+    0 < σ (_root_.QuaternionAlgebra.normForm a 0 b x) := by
+  rw [← normForm_map a 0 b σ rfl (map_zero σ) rfl]
+  exact _root_.QuaternionAlgebra.posDef_normForm_of_neg ha hb _ fun hx' ↦ hx <| by
+    simpa [QuaternionAlgebra.ext_iff] using hx'
+
 /-- If `ℍ[K,a,b]` is Hamilton at every real embedding `σ`, then every nonzero element has reduced
 norm positive under `σ`. -/
 theorem IsHamiltonAtAllRealEmbeddings.normForm_pos {a b : K}
     (h : IsHamiltonAtAllRealEmbeddings a 0 b) (σ : K →+* ℝ) {x : ℍ[K,a,b]} (hx : x ≠ 0) :
-    0 < σ (_root_.QuaternionAlgebra.normForm a 0 b x) := by
-  rw [← normForm_map a 0 b σ rfl (map_zero σ) rfl]
-  exact h.posDef_normForm σ _ fun hx' ↦ hx <| by
-    simpa [QuaternionAlgebra.ext_iff] using hx'
+    0 < σ (_root_.QuaternionAlgebra.normForm a 0 b x) :=
+  map_normForm_pos_of_neg σ (isHamiltonAtAllRealEmbeddings_iff_forall_neg.mp h σ).1
+    (isHamiltonAtAllRealEmbeddings_iff_forall_neg.mp h σ).2 hx
 
 end TauCeti.QuaternionAlgebra

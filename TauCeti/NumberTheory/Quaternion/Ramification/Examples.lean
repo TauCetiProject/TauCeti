@@ -13,7 +13,8 @@ import TauCeti.NumberTheory.Quaternion.Definite
 # Worked examples: the ramified places of a quaternion algebra
 
 This file checks the ramification predicates of `TauCeti.NumberTheory.Quaternion.Ramification.Basic`
-on two classical examples.
+on two classical examples, together with the definiteness criteria of
+`TauCeti.NumberTheory.Quaternion.Definite` on these and on a third algebra, `ℍ[ℚ,3,-1]`.
 
 **Hamilton's quaternions.** Over every number field, `ℍ[F,-1,-1]` is ramified at every real
 place, since `-1` is negative there. Over `ℚ` it is ramified at the prime `p` exactly when
@@ -26,8 +27,11 @@ has one prime factor, an odd number, as definiteness requires.
 **Split symbols.** `ℍ[F,1,b]` is isomorphic to `M₂(F)`, so it is ramified nowhere and its
 discriminant is the unit ideal. For `ℍ[ℚ,1,7]` the ramification bound is `14` while `D = 1`: the
 discriminant is not the radical of the bound. Over `ℚ` it is indefinite, and `D = 1` has no prime
-factors, so an indefinite algebra need not be a division algebra. The algebra `ℍ[ℚ,3,-1]` is also
-indefinite.
+factors, so an indefinite algebra need not be a division algebra.
+
+**An indefinite division algebra.** `ℍ[ℚ,3,-1]` is not split: it is ramified at `2` and `3`, so
+`D = 6` (this file does not check that value, which needs the `2`-adic and `3`-adic Hilbert
+symbols). It is still indefinite, since `3 > 0`, and `D` has an even number of prime factors.
 
 ## Main results
 
