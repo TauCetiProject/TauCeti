@@ -62,6 +62,9 @@ the dual-density tests (`TauCeti.BundleTest.dualDensityCLE g hμ`).
   density, the pairing of `g(t, ·) ρ` with `s` integrates to `∫ g(t, s) dV`.
 * `TauCeti.integralDensity_inner_smul_riemannianDensitySection`: the same for fibres carrying
   their own inner products, `∫ ⟪s, t⟫ ρ = ∫ ⟪s, t⟫ dV`.
+* `TauCeti.BundleTest.integralDensity_dualDensityCLE_riemannianDensitySection`: for a fibre
+  metric given by the fibre inner products, the dual-density test `⟪w, ·⟫ ρ` pairs with a smooth
+  section `u` as `∫ ⟪w, u⟫ dV`.
 
 ## References
 
@@ -328,6 +331,28 @@ theorem integralDensity_inner_smul_riemannianDensitySection {F' : Type*} [Normed
   rw [integral_riemannianVolume_eq_integralDensity (m := finrank ℝ E)
     (ContMDiffSection.continuous_inner s t) (ContMDiffSection.hasCompactSupport_inner h)]
   simp
+
+/-- For a bundle whose fibres are inner product spaces, forming a continuous Riemannian bundle, and
+a smooth fibre metric `g` given by the fibre inner products, the dual-density test `⟪w, ·⟫ ρ` of a
+test `w`, for the Riemannian density `ρ` (`TauCeti.BundleTest.dualDensityCLE`), pairs with a smooth
+section `u` as `∫ ⟪w, u⟫ dV` against the Riemannian volume. -/
+theorem BundleTest.integralDensity_dualDensityCLE_riemannianDensitySection {F' : Type*}
+    [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F'] {V' : M → Type*}
+    [TopologicalSpace (TotalSpace F' V')] [∀ x, NormedAddCommGroup (V' x)]
+    [∀ x, InnerProductSpace ℝ (V' x)] [FiberBundle F' V'] [VectorBundle ℝ F' V']
+    [ContMDiffVectorBundle ∞ F' V' I] [IsContinuousRiemannianBundle F' V']
+    (g : ContMDiffRiemannianMetric I ∞ F' V') (hg : ∀ x (v w : V' x), g.inner x v w = ⟪v, w⟫)
+    (w : BundleTest I F' V') (u : Cₛ^∞⟮I; F', V'⟯) :
+    integralDensity (fun x ↦ BundleTest.dualDensityCLE g riemannianDensitySection_ne_zero w x
+        (u x)) =
+      ∫ x, ⟪w x, u x⟫ ∂riemannianVolume I M := by
+  set w' := ((BundleTest.ofCompactlySupported I F' V').symm w).val
+  have hw' : IsCompact w'.tsupport :=
+    ContMDiffSection.mem_compactlySupported.1
+      ((BundleTest.ofCompactlySupported I F' V').symm w).property
+  refine (congrArg integralDensity (funext fun x ↦ ?_)).trans
+    (integralDensity_inner_smul_riemannianDensitySection (s := w') (t := u) (.inl hw'))
+  rw [BundleTest.dualDensityCLE_apply_apply, hg]
 
 end Riemannian
 

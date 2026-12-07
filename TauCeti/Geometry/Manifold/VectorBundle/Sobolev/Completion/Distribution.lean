@@ -122,7 +122,9 @@ variable {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAdd
 
 /-- **Dual-density tests through a fibre metric.** For a smooth fibre metric `g` given by the fibre
 inner products and the Riemannian density `ρ` of a metric on `M`, a smooth section `u` pairs with
-the dual-density test `⟪w, ·⟫ ρ` of a test `w` as the real part of `∫ ⟪w, u⟫_ℂ dV`. -/
+the dual-density test `⟪w, ·⟫ ρ` of a test `w` as the real part of `∫ ⟪w, u⟫_ℂ dV`. This is
+`TauCeti.BundleTest.integralDensity_dualDensityCLE_riemannianDensitySection`, read through the
+distributional section of `u` and the complex pairing used by the Sobolev bounds. -/
 private theorem ofSection_dualDensityCLE_apply
     (g : ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ V E)
     (hg : ∀ x (v w : E x), g.inner x v w = ⟪v, w⟫)
@@ -139,20 +141,9 @@ private theorem ofSection_dualDensityCLE_apply
   have hw' : IsCompact w'.tsupport :=
     ContMDiffSection.mem_compactlySupported.1
       ((BundleTest.ofCompactlySupported _ V E).symm w).property
-  rw [BundleDistribution.ofSection_apply (u.contMDiff.continuous.locallyIntegrableSection _)]
-  calc integralDensity (fun x ↦ BundleTest.dualDensityCLE g riemannianDensitySection_ne_zero w x
-        (u x))
-      = integralDensity (fun x ↦ ⟪w' x, u x⟫ •
-          riemannianDensitySection 𝓘(ℝ, CoordinateSpace n) M x) := by
-        congr 1
-        funext x
-        rw [BundleTest.dualDensityCLE_apply_apply, hg]
-    _ = ∫ x, ⟪w' x, u x⟫ ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M :=
-        integralDensity_inner_smul_riemannianDensitySection (.inl hw')
-    _ = ∫ x, (ContMDiffSection.complexInnerSection w' u x).re
-          ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M := integral_congr_ae (.of_forall fun x ↦ by
-        simp [ContMDiffSection.complexInnerSection_apply, extendRCLike_innerₗ_apply])
-    _ = _ := integral_re (ContMDiffSection.integrable_complexInnerSection (.inl hw'))
+  rw [BundleDistribution.ofSection_apply (u.contMDiff.continuous.locallyIntegrableSection _),
+    BundleTest.integralDensity_dualDensityCLE_riemannianDensitySection g hg,
+    ContMDiffSection.re_integral_complexInnerSection (.inl hw')]
 
 /-- **The pairing with a dual-density test is bounded in every Sobolev norm.** Through a fibre
 metric `g` given by the fibre inner products, a dual-density test is `⟪w, ·⟫ ρ` for a test `w`, and

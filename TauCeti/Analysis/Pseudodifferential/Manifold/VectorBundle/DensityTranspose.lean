@@ -168,30 +168,18 @@ private theorem integralDensity_apply_eq_of_isFormalAdjoint
   set q' := ((ofCompactlySupported _ V E).symm q).val
   have hw' : IsCompact w'.tsupport :=
     ContMDiffSection.mem_compactlySupported.1 ((ofCompactlySupported _ W F).symm w).property
-  have hq' : IsCompact q'.tsupport :=
-    ContMDiffSection.mem_compactlySupported.1 ((ofCompactlySupported _ V E).symm q).property
   have hq (x : M) : q' x = Q w' x := sectionPseudodifferentialCLM_apply hQ w x
   calc integralDensity (fun x ↦ φ x (P u x))
-      = integralDensity (fun x ↦ ⟪w' x, P u x⟫ •
-          riemannianDensitySection 𝓘(ℝ, CoordinateSpace n) M x) := by
-        congr 1
-        funext x
-        rw [← inner_dualDensityCLE_symm_apply_smul gF riemannianDensitySection_ne_zero φ x, hgF]
-    _ = ∫ x, ⟪w' x, P u x⟫ ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M :=
-        integralDensity_inner_smul_riemannianDensitySection (.inl hw')
+      = ∫ x, ⟪w' x, P u x⟫ ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M := by
+        rw [← (dualDensityCLE gF riemannianDensitySection_ne_zero).apply_symm_apply φ]
+        exact integralDensity_dualDensityCLE_riemannianDensitySection gF hgF w (P u)
     _ = ∫ x, ⟪P u x, w' x⟫ ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M :=
         integral_congr_ae (.of_forall fun x ↦ real_inner_comm _ _)
     _ = ∫ x, ⟪u x, Q w' x⟫ ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M :=
         hPQ.integral_inner_eq (s := u) (t := w') (.inr hw')
     _ = ∫ x, ⟪q' x, u x⟫ ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M :=
         integral_congr_ae (.of_forall fun x ↦ by dsimp only; rw [hq, real_inner_comm])
-    _ = integralDensity (fun x ↦ ⟪q' x, u x⟫ •
-          riemannianDensitySection 𝓘(ℝ, CoordinateSpace n) M x) :=
-        (integralDensity_inner_smul_riemannianDensitySection (.inl hq')).symm
-    _ = _ := by
-        congr 1
-        funext x
-        rw [dualDensityCLE_apply_apply, hgE]
+    _ = _ := (integralDensity_dualDensityCLE_riemannianDensitySection gE hgE q u).symm
 
 /-- **The density transpose through a formal adjoint.** Let `gE` and `gF` be smooth fibre metrics
 given by the fibre inner products, with Riemannian density `ρ`. If `Q : Γ(F) → Γ(E)` is a
