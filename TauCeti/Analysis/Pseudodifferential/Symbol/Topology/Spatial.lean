@@ -83,12 +83,8 @@ theorem continuous_ofSpatial {X : Type*} [TopologicalSpace X]
   rw [seminormFamily_apply, ← ofSpatial_sub]
   refine (seminorm_ofSpatial_le _ _ K α β (half_pos hε).le fun x hx ↦ ?_).trans_lt
     (half_lt_self hε)
-  -- `ContDiff.neg` is stated for `fun x ↦ -f y₀ x`, which is `-f y₀` by definition of `Pi.neg`.
-  have hneg : ContDiff ℝ α.length (-f y₀) := (hf y₀).neg.of_le (by simp)
-  have hsub : coordinateDeriv α (f y - f y₀) = coordinateDeriv α (f y) - coordinateDeriv α (f y₀) :=
-    by rw [sub_eq_add_neg, coordinateDeriv_add α ((hf y).of_le (by simp)) hneg,
-      coordinateDeriv_neg, ← sub_eq_add_neg]
-  rw [hsub, Pi.sub_apply, ← dist_eq_norm]
+  rw [coordinateDeriv_sub α ((hf y).of_le (by simp)) ((hf y₀).of_le (by simp)), Pi.sub_apply,
+    ← dist_eq_norm]
   exact (hvK y hy x hx).le
 
 /-- **Continuity of the symbols of smooth families of multiplication operators.** If `f` is jointly
