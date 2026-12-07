@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.GroupAlgebra.NormalPSubgroup.SimpleDescent
 public import TauCeti.Algebra.Category.ModuleCat.CartanMap.Basic
-public import TauCeti.RepresentationTheory.AsModule
 
 /-!
 # The Grothendieck-group class of a simple module descending through a normal `p`-subgroup
@@ -47,13 +46,14 @@ variable {k : Type u} [Field k] {E : Type u} [Group E] {p : ℕ} [Fact p.Prime]
 
 /-- **The class of a simple module is the class of its inflation from the quotient by a normal
 `p`-subgroup.** Let `Q` be a finite normal `p`-subgroup of `E` and let `S` be
-a simple `k[E]`-module over a field `k` of characteristic `p`. Then `S`
-descends to a simple `k[E ⧸ Q]`-module on the same carrier, and the class of `S` in
-`G₀(k[E])` is the class of the inflation of that descent: the two modules are linearly
-equivalent over `k[E]`, by
-`IsPGroup.exists_isSimpleModule_asModule_and_nonempty_linearEquiv_comp_mk'`, and the
-inflation is finite over `k[E]` by transport along that equivalence. No finiteness
-hypothesis on `S` over `k` is needed. -/
+a simple `k[E]`-module over a field `k` of characteristic `p`. Then the theorem supplies a simple
+`k[E ⧸ Q]`-module `σ` on the same carrier whose inflation along the quotient map is
+finitely generated over `k[E]`, and the class of `S` in `G₀(k[E])` is the class of that
+inflation. The linear equivalence over `k[E]` between `S` and the inflation is not part of
+this conclusion: it is the conclusion of the module-level descent theorem
+`IsPGroup.exists_isSimpleModule_asModule_and_nonempty_linearEquiv_comp_mk'`, and is used in
+the proof here to transport finiteness to the inflation. No finiteness hypothesis on `S`
+over `k` is needed. -/
 theorem IsPGroup.exists_isSimpleModule_and_exactK0_eq_comp_mk' (hQ : IsPGroup p Q)
     [Q.Normal] [Finite Q]
     (S : Type u) [AddCommGroup S] [Module k S] [Module k[E] S] [IsScalarTower k k[E] S]
