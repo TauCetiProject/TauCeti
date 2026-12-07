@@ -238,30 +238,27 @@ theorem ClassicalSymbol.exists_integral_quantizeSchwartzValue_comp_eq
   rw [hcy]
   exact hbop u x
 
-omit [CompleteSpace V] [CompleteSpace W] [FiniteDimensional ℝ P] in
-/-- **Transported homogeneous symbols are continuous in the parameter.** Let `κ_p` be maps of `ℝⁿ`,
-`C¹` jointly in the point and in a parameter `p`, with `Dκ_p(z)` invertible for every `p`. The
-value `a(κ_p z, (Dκ_p(z)*)⁻¹ η)` of a homogeneous symbol `a` at the moved point and the transported
+omit [CompleteSpace V] [CompleteSpace W] in
+/-- **Transported homogeneous symbols are continuous in the parameter.** Let `κ_p` be maps of `ℝⁿ`
+indexed by a topological space, whose value `κ_p z` and derivative `Dκ_p(z)` at the point `z`
+depend continuously on `p`, with `Dκ_p(z)` invertible for every `p`. The value
+`a(κ_p z, (Dκ_p(z)*)⁻¹ η)` of a homogeneous symbol `a` at the moved point and the transported
 frequency, the integrand of the principal symbol in
 `TauCeti.ClassicalSymbol.exists_integral_quantizeSchwartzValue_comp_eq`, depends continuously on
 `p`. -/
-theorem HomogeneousSymbol.continuous_coefficient_adjoint_ringInverse_fderiv
-    (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m)
-    {κ : P → CoordinateSpace n → CoordinateSpace n}
-    (hκ : ContDiff ℝ 1 fun q : CoordinateSpace n × P ↦ κ q.2 q.1) {z : CoordinateSpace n}
+theorem HomogeneousSymbol.continuous_coefficient_adjoint_ringInverse_fderiv {X : Type*}
+    [TopologicalSpace X] (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m)
+    {κ : X → CoordinateSpace n → CoordinateSpace n} {z : CoordinateSpace n}
+    (hκc : Continuous fun p ↦ κ p z) (hκd : Continuous fun p ↦ fderiv ℝ (κ p) z)
     (hκu : ∀ p, IsUnit (fderiv ℝ (κ p) z)) (η : CoordinateSpace n) :
     Continuous fun p ↦ a.coefficient (κ p z,
       ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (κ p) z)) η) := by
   rcases eq_or_ne η 0 with rfl | hη
   · simpa using continuous_const
-  have hd : Continuous fun p ↦ fderiv ℝ (κ p) z :=
-    (ContDiff.fderiv (f := κ) (n := 0) (hκ.comp (contDiff_snd.prodMk contDiff_fst))
-      contDiff_const (by simp)).continuous
   have hinv : Continuous fun p ↦ Ring.inverse (fderiv ℝ (κ p) z) :=
-    continuous_iff_continuousAt.2 fun p ↦ hd.continuousAt.ringInverse (hκu p)
+    continuous_iff_continuousAt.2 fun p ↦ hκd.continuousAt.ringInverse (hκu p)
   refine a.continuousOn_coefficient.comp_continuous
-    ((hκ.continuous.comp (continuous_const.prodMk continuous_id)).prodMk
-      ((ContinuousLinearMap.adjoint.continuous.comp hinv).clm_apply continuous_const))
+    (hκc.prodMk ((ContinuousLinearMap.adjoint.continuous.comp hinv).clm_apply continuous_const))
     fun p h0 ↦ hη ?_
   -- The adjoint of the invertible map `Dκ_p(z)⁻¹` is invertible, so it does not kill `η ≠ 0`.
   have hu := (hκu p).ringInverse.star
