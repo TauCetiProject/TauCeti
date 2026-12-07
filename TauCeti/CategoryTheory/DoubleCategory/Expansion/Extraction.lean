@@ -271,4 +271,19 @@ attribute [simp] expandExtractIso_hom_obj expandExtractIso_hom_hMap expandExtrac
 -- Keep cell-map projection formulas explicit so forward/inverse composites retain
 -- their shape. The generic Equiv cancellation rules simplify both composites.
 
+/-- The inverse comparison recovers every path cell on its original boundaries. -/
+theorem expandExtractIso_inv_map_hom_map {a b c d : O}
+    {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d}
+    {l : @Quiver.Path O V a c} {r : @Quiver.Path O V b d} (α : D.Cell p q l r) :
+    R.expandExtractIso.inv.map (R.expandExtractIso.hom.map α) = α :=
+  (R.expandExtractCellEquiv p q l r).symm_apply_apply α
+
+/-- The forward comparison after its inverse recovers every expanded extracted cell. -/
+theorem expandExtractIso_hom_map_inv_map {a b c d : O}
+    {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d}
+    {l : @Quiver.Path O V a c} {r : @Quiver.Path O V b d}
+    (α : R.extract.expand.Cell p q l r) :
+    R.expandExtractIso.hom.map (R.expandExtractIso.inv.map α) = α :=
+  (R.expandExtractCellEquiv p q l r).apply_symm_apply α
+
 end TauCeti.ImplicitDoubleCategory.Representation
