@@ -16,8 +16,9 @@ import TauCeti.Combinatorics.SimpleGraph.Degree
 A noncomplete strongly regular graph with positive common-neighbour parameter `μ` has the
 three distinct adjacency eigenvalues `k > r > s`. The degree `k` has multiplicity one, and the
 dimension and trace identities give explicit formulas for the multiplicities of `r` and `s`.
-Their integrality restricts the possible strongly regular parameters. The second spectral
-moment gives the Frame quotient.
+Their integrality restricts the possible strongly regular parameters: for instance, every
+strongly regular graph with `ℓ = μ = 1` is complete. The second spectral moment gives the Frame
+quotient.
 
 The dimension and trace identities are
 `IsSRGWith.adjEigenMultiplicity_srgEigenvalueR_add_adjEigenMultiplicity_srgEigenvalueS` and
@@ -137,5 +138,42 @@ theorem frame_quotient :
         linarith only [hsq]
       rw [hdim, htrace, hs]
     _ = _ := by ring
+
+/-- A strongly regular graph in which any two distinct vertices, adjacent or not, have exactly
+one common neighbour (`ℓ = μ = 1`) is complete. -/
+theorem eq_top_of_one_one (h : G.IsSRGWith n k 1 1) : G = ⊤ := by
+  -- Otherwise the restricted eigenvalues are `±√(k - 1)`, and the multiplicity formulas for
+  -- their multiplicities `a` and `b` give `(a - b)² (k - 1) = k²`.
+  by_contra htop
+  obtain ⟨v, w, hvw, hadj⟩ := ne_top_iff_exists_not_adj.1 htop
+  have hk : 1 ≤ k := h.le_of_ne_top htop
+  obtain ⟨-, hf, hg⟩ := h.adjEigenMultiplicity_spec one_pos htop
+  have hΔ : √(srgDiscriminant k 1 1) ^ 2 = 4 * ((k : ℝ) - 1) := by
+    rw [Real.sq_sqrt (srgDiscriminant_nonneg hk), srgDiscriminant_def]
+    push_cast
+    ring
+  set a := G.adjEigenMultiplicity (srgEigenvalueR k 1 1)
+  set b := G.adjEigenMultiplicity (srgEigenvalueS k 1 1)
+  have hfg : ((a : ℝ) - b) * √(srgDiscriminant k 1 1) = -2 * k := by
+    push_cast at hf hg
+    linear_combination (hf - hg) / 2
+  have hreal : ((a : ℝ) - b) ^ 2 * ((k : ℝ) - 1) = (k : ℝ) ^ 2 := by
+    linear_combination (((a : ℝ) - b) * √(srgDiscriminant k 1 1) - 2 * k) / 4 * hfg -
+      ((a : ℝ) - b) ^ 2 / 4 * hΔ
+  -- So `k - 1` divides `k² = (k - 1)(k + 1) + 1`, hence `k = 2`, and then the graph has three
+  -- vertices and every vertex is adjacent to the two others.
+  have hint : ((a : ℤ) - b) ^ 2 * ((k : ℤ) - 1) = (k : ℤ) ^ 2 := by exact_mod_cast hreal
+  have hk2 : k = 2 := by
+    have hunit : ((k : ℤ) - 1) * (((a : ℤ) - b) ^ 2 - k - 1) = 1 := by
+      linear_combination hint
+    have := Int.eq_one_of_mul_eq_one_right (by omega) hunit
+    omega
+  have hn : n = 3 := by
+    have := h.param_eq_cast (R := ℤ) (h.card ▸ Fintype.card_pos_iff.2 ⟨v⟩)
+    rw [hk2] at this
+    push_cast at this
+    omega
+  have hv : G.IsUniversal v := (G.degree_eq_card_sub_one v).1 (by rw [h.regular v, h.card, hn, hk2])
+  exact hadj (hv hvw)
 
 end SimpleGraph.IsSRGWith
