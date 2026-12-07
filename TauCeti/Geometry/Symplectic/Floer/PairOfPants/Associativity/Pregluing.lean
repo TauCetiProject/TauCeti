@@ -28,7 +28,7 @@ that the gluing of these broken configurations starts from, at every end of the 
   `w ↦ K_τ(c_i + a_i w) ∘ (a_i ·)` is `H_i(t)` times the angular form of the end `0`
   (`TauCeti.Floer.associativityPerturbation_add_mul_comp_mul_eq_smul_endAngularForm`), and beyond
   the height `2` of the output end `K_τ` is `Hout(t)` times the angular form of the end `∞`
-  (`TauCeti.Floer.associativityPerturbation_eq_smul_endAngularForm_inf`).
+  (`TauCeti.Floer.associativityPerturbation_zero_add_one_mul_comp_mul_eq_smul_endAngularForm_inf`).
 * **The pre-gluing error is exponentially small.** When a solution `u` of the Floer equation of
   `K_τ` converges to an orbit `x` in `C¹` at an exponential rate on an end, and a Floer cylinder
   `v` of the end data converges to `x` as `s → -∞`, the Floer operator of the pre-glued map, read
@@ -208,10 +208,8 @@ theorem exists_eventually_norm_floerOperator_preglueEnd_comp_le_of_associativity
   have h := ω.exists_eventually_norm_floerOperator_preglueAffineEnd_comp_le_of_floer (q := inf)
     (c := 0) (a := 1) one_ne_zero (K := associativityPerturbation H Hout G G' L τ)
     (H := fun _ ↦ Hout) (T₀ := 2)
-    (fun w y hw ↦ by
-      rw [zero_add, one_mul, associativityPerturbation_eq_smul_endAngularForm_inf hL τ hHout hw y]
-      ext v
-      simp)
+    (fun w y hw ↦ associativityPerturbation_zero_add_one_mul_comp_mul_eq_smul_endAngularForm_inf
+      hL τ hHout hw y)
     hHout hHouts (fun ζ hζ ↦ by rw [realChart_zero_add_one_mul]; exact hJout ζ hζ) hJc
     (fun ζ hζ ↦ by rw [realChart_zero_add_one_mul]; exact hu ζ hζ)
     (fun ζ hζ ↦ by rw [realChart_zero_add_one_mul]; exact hfloer ζ hζ)
@@ -446,11 +444,8 @@ theorem eventually_le_mul_integral_floerLinearizationAdjoint_associativityPertur
   eventually_setIntegral_covectorPullback_le_mul_integral_floerLinearizationAdjoint_preglueAffineEnd
     ω inf (c := 0) (a := 1) one_ne_zero (K := associativityPerturbation H Hout G G' L τ)
     (H := fun _ ↦ Hout) (R₁ := 2)
-    (fun w y hw ↦ by
-      rw [zero_add, one_mul,
-        associativityPerturbation_eq_smul_endAngularForm_inf (by linarith) τ hHout hw y]
-      ext v
-      simp)
+    (fun w y hw ↦ associativityPerturbation_zero_add_one_mul_comp_mul_eq_smul_endAngularForm_inf
+      (by linarith) τ hHout hw y)
     hHout hHouts (fun ζ hζ y ↦ hK ζ hζ y 1) (fun ζ hζ y ↦ hK ζ hζ y Complex.I)
     (fun ζ hζ y ↦ by rw [realChart_zero_add_one_mul]; exact hJ ζ hζ y) hJe
     (fun ζ hζ ↦ by rw [realChart_zero_add_one_mul]; exact hJeq ζ hζ)
