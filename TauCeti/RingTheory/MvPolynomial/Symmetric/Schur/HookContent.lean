@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.Young.HookLength.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
 import Mathlib.RingTheory.MvPolynomial.Tower
 import Mathlib.RingTheory.Polynomial.Basic
+import TauCeti.Algebra.Ring.QPochhammer.Basic
 import TauCeti.Combinatorics.Young.HookLength.BetaNumbers
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Bialternant
 
@@ -117,6 +118,9 @@ private theorem aeval_X_pow_diagramSchurPoly_mul_prod_qInteger_betaNumber_sub (n
   set q : Polynomial ℤ := Polynomial.X
   set E : Polynomial ℤ := ∏ i ∈ range n, ∏ _j ∈ Ico (i + 1) n, (1 - q)
   set S : ℕ := ∑ i ∈ range n, ∑ j ∈ Ico (i + 1) n, (⊥ : YoungDiagram).betaNumber n j
+  -- the products of `q`-integers along the beta-numbers of a diagram `ν`
+  set D : YoungDiagram → Polynomial ℤ := fun ν =>
+    ∏ i ∈ range n, ∏ j ∈ Ico (i + 1) n, qInteger q (ν.betaNumber n i - ν.betaNumber n j)
   have hanti : ∀ ν : YoungDiagram, ∀ i j, i < j → j < n → ν.betaNumber n j ≤ ν.betaNumber n i :=
     fun ν _ _ hij hj => (ν.betaNumber_lt_betaNumber hij hj).le
   -- the bialternant formula `s_μ a_δ = a_β`, with `δ` the beta-numbers of the empty diagram
@@ -132,11 +136,15 @@ private theorem aeval_X_pow_diagramSchurPoly_mul_prod_qInteger_betaNumber_sub (n
   have hE : E * q ^ S ≠ 0 := by
     refine mul_ne_zero (prod_ne_zero_iff.mpr fun _ _ => prod_ne_zero_iff.mpr fun _ _ => ?_)
       (pow_ne_zero _ Polynomial.X_ne_zero)
-    intro h0
-    have := congrArg (Polynomial.eval 0) h0
-    simp [q] at this
+    refine sub_ne_zero.mpr ?_
+    rw [← Polynomial.C_1]
+    exact (Polynomial.X_ne_C 1).symm
   refine mul_left_cancel₀ hE ?_
-  linear_combination h
+  calc E * q ^ S * (aeval (fun i : Fin n => q ^ (i : ℕ)) (diagramSchurPoly n ℤ μ) * D ⊥)
+      = aeval (fun i : Fin n => q ^ (i : ℕ)) (diagramSchurPoly n ℤ μ) * (E * q ^ S * D ⊥) :=
+        mul_left_comm _ _ _
+    _ = E * (q ^ (∑ c ∈ μ.cells, c.1) * q ^ S) * D μ := h
+    _ = E * q ^ S * (q ^ (∑ c ∈ μ.cells, c.1) * D μ) := by ac_rfl
 
 /-- **The hook-content formula in `ℤ[q]`**, for a diagram with at most `n` rows. -/
 private theorem aeval_X_pow_diagramSchurPoly_mul_prod_qInteger_hookLength_int (n : ℕ)
@@ -149,29 +157,32 @@ private theorem aeval_X_pow_diagramSchurPoly_mul_prod_qInteger_hookLength_int (n
   -- the products of `q`-integers along the beta-numbers of a diagram `ν`
   set D : YoungDiagram → Polynomial ℤ := fun ν =>
     ∏ i ∈ range n, ∏ j ∈ Ico (i + 1) n, qInteger q (ν.betaNumber n i - ν.betaNumber n j)
+  -- the products `∏_i [νᵢ]_q!` of the `q`-factorials of the beta-numbers of `ν`
   set F : YoungDiagram → Polynomial ℤ := fun ν =>
-    ∏ i ∈ range n, ∏ m ∈ range (ν.betaNumber n i), qInteger q (m + 1)
+    ∏ i ∈ range n, qFactorial q (ν.betaNumber n i)
+  set H := ∏ c ∈ μ.cells, qInteger q (μ.hookLength c)
   set C := ∏ c ∈ μ.cells, qInteger q (n + c.2 - c.1)
   have hsD := aeval_X_pow_diagramSchurPoly_mul_prod_qInteger_betaNumber_sub n μ hμ
+  have hfac (k : ℕ) : qFactorial q k = ∏ m ∈ range k, qInteger q (m + 1) := by
+    simp only [qFactorial_def, qInteger_eq_sum]
   -- the hook identities for `μ` and for the empty diagram, and the content identity
-  have hhook : (∏ c ∈ μ.cells, qInteger q (μ.hookLength c)) * D μ = F μ :=
-    μ.prod_apply_hookLength_mul_prod_apply_betaNumber_sub _ hμ
+  have hhook : H * D μ = F μ := by
+    simpa only [F, hfac] using μ.prod_apply_hookLength_mul_prod_apply_betaNumber_sub (qInteger q) hμ
   have hbot : D ⊥ = F ⊥ := by
-    simpa [D, F] using (⊥ : YoungDiagram).prod_apply_hookLength_mul_prod_apply_betaNumber_sub
-      (fun m => qInteger q m) (r := n) (by simp)
+    simpa [D, F, hfac] using (⊥ : YoungDiagram).prod_apply_hookLength_mul_prod_apply_betaNumber_sub
+      (qInteger q) (r := n) (by simp)
   have hcontent : C * F ⊥ = F μ := by
-    have := μ.prod_cells_apply_add_sub_mul_prod_range_eq_prod_range_betaNumber hμ
-      (fun m => qInteger q m)
-    simpa only [F, YoungDiagram.betaNumber_bot] using this
-  -- cancel the nonzero product `F ⊥ = ∏_i [δᵢ]_q!`
-  have hF : F ⊥ ≠ 0 :=
-    prod_ne_zero_iff.mpr fun _ _ => prod_ne_zero_iff.mpr fun _ _ => by
-      rw [qInteger_eq_sum]
-      exact (Polynomial.monic_geom_sum_X (by omega)).ne_zero
+    simpa only [F, hfac, YoungDiagram.betaNumber_bot] using
+      μ.prod_cells_apply_add_sub_mul_prod_range_eq_prod_range_betaNumber hμ (qInteger q)
+  -- cancel the nonzero product `F ⊥ = ∏_i [δᵢ]_q!`, each factor being `1` at `q = 0`
+  have hF : F ⊥ ≠ 0 := prod_ne_zero_iff.mpr fun _ _ h0 => by
+    simpa [q] using congrArg (Polynomial.eval 0) h0
   refine mul_right_cancel₀ hF ?_
-  rw [← hbot, mul_right_comm, hsD]
-  linear_combination q ^ (∑ c ∈ μ.cells, c.1) * (hhook - hcontent) -
-    q ^ (∑ c ∈ μ.cells, c.1) * C * hbot
+  calc aeval (fun i : Fin n => q ^ (i : ℕ)) (diagramSchurPoly n ℤ μ) * H * F ⊥
+      = H * (aeval (fun i : Fin n => q ^ (i : ℕ)) (diagramSchurPoly n ℤ μ) * D ⊥) := by
+        rw [← hbot, mul_right_comm, mul_comm]
+    _ = q ^ (∑ c ∈ μ.cells, c.1) * (H * D μ) := by rw [hsD, mul_left_comm]
+    _ = q ^ (∑ c ∈ μ.cells, c.1) * C * F ⊥ := by rw [hhook, ← hcontent, mul_assoc]
 
 /-- **The hook-content formula in `ℕ[q]`**: the `ℤ[q]` identity, read back along the injective
 map `ℕ[q] → ℤ[q]`. -/
@@ -186,6 +197,8 @@ private theorem aeval_X_pow_diagramSchurPoly_mul_prod_qInteger_hookLength_nat (n
     have hφ : Function.Injective φ := fun p p' h => by
       simp only [φ, Polynomial.mapAlg_eq_map] at h
       exact Polynomial.map_injective _ (algebraMap ℕ ℤ).injective_nat h
+    have hφX : φ Polynomial.X = Polynomial.X := by
+      rw [Polynomial.mapAlg_eq_map, Polynomial.map_X]
     refine hφ ?_
     have hs : φ (aeval (fun i : Fin n => (Polynomial.X : Polynomial ℕ) ^ (i : ℕ))
         (diagramSchurPoly n ℕ μ)) =
@@ -193,10 +206,9 @@ private theorem aeval_X_pow_diagramSchurPoly_mul_prod_qInteger_hookLength_nat (n
             (diagramSchurPoly n ℤ μ) := by
       rw [comp_aeval_apply, ← map_diagramSchurPoly (N := n) (μ := μ) (algebraMap ℕ ℤ),
         aeval_map_algebraMap]
-      simp [φ, Polynomial.mapAlg_eq_map]
-    simp only [map_mul, map_prod, map_pow, map_qInteger, hs]
-    simpa [φ, Polynomial.mapAlg_eq_map] using
-      aeval_X_pow_diagramSchurPoly_mul_prod_qInteger_hookLength_int n μ hμ
+      simp only [map_pow, hφX]
+    simp only [map_mul, map_prod, map_pow, map_qInteger, hs, hφX]
+    exact aeval_X_pow_diagramSchurPoly_mul_prod_qInteger_hookLength_int n μ hμ
   · -- more than `n` rows: `s_μ` vanishes in `n` variables, and the cell `(n, 0)` gives `[0]_q`
     rw [diagramSchurPoly_eq_zero_of_lt_colLen (not_le.mp hμ), map_zero, zero_mul,
       prod_eq_zero (i := (n, 0)) (μ.mem_iff_lt_colLen.mpr (not_le.mp hμ))
