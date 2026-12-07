@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
+public import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 
 /-!
 # The end charts of a sphere with moving input ends
@@ -32,6 +33,10 @@ In the namespace `TauCeti.Floer`:
 * `movingEndCoord` and `movingEndChart` give the longitudinal coordinate and chart for each
   input end (`some i`) and the output end (`none`). The coordinate recovers the height of a
   chart point, and `exists_movingEndChart_eq` recovers a point of positive height in its chart.
+* `contDiff_movingEndChart`, `isComplexLinearMap_fderiv_movingEndChart` and
+  `movingEndChart_add_one`: the end charts are smooth, holomorphic and `1`-periodic in `t`;
+  `injOn_movingEndChart` makes them injective on every band `P × [0, 1)`, and
+  `exists_mem_Ico_movingEndChart_eq` recovers a point of positive height in such a band.
 * `movingEndCoord_some_le_iff` characterizes an input height bound by distance from the center.
   `movingEndCoord_some_eq_zero` gives the height at the center or at zero scale.
 * `movingEndCoord_le_one_of_ne` separates the ends beyond height one.
@@ -57,7 +62,7 @@ public section
 open Set Function Real TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
 open TauCeti.Complex (realChart realChart_apply realChart_sub_div_realChart_add_mul
-  equivRealProdCLM_symm_realChart)
+  equivRealProdCLM_symm_realChart contDiff_realChart)
 
 namespace TauCeti.Floer
 
@@ -264,6 +269,61 @@ theorem exists_movingEndChart_eq {e : Option ι} {z : ℝ × ℝ}
   | some i =>
     obtain ⟨hai, hzi⟩ := ne_zero_and_ne_of_pos_movingEndCoord_some h
     exact ⟨_, by simp [movingEndCoord_some], realChart_add_mul_cylindricalEndLift_endCoord hai hzi⟩
+
+/-- The end charts of a sphere with moving input ends are smooth. -/
+theorem contDiff_movingEndChart (c a : ι → ℂ) (e : Option ι) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (movingEndChart c a e) := by
+  cases e with
+  | none => rw [movingEndChart_none]; exact contDiff_positiveEndChart inf n
+  | some i =>
+    rw [movingEndChart_some]
+    exact contDiff_realChart (by fun_prop)
+
+/-- The end charts of a sphere with moving input ends are holomorphic. -/
+theorem isComplexLinearMap_fderiv_movingEndChart (c a : ι → ℂ) (e : Option ι)
+    (ζ : ℝ × ℝ) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (AlmostComplexStructure.product ℝ)
+      (fderiv ℝ (movingEndChart c a e) ζ : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ) := by
+  cases e with
+  | none => rw [movingEndChart_none]; exact isComplexLinearMap_fderiv_positiveEndChart inf ζ
+  | some i =>
+    rw [movingEndChart_some]
+    exact isComplexLinearMap_fderiv_realChart (hasDerivAt_add_mul_cylindricalEndLift _ _ _)
+
+/-- An end chart of a sphere with moving input ends with nonzero scales is injective on every band
+`P × [0, 1)`. -/
+theorem injOn_movingEndChart (ha : ∀ i, a i ≠ 0) (e : Option ι) (P : Set ℝ) :
+    InjOn (movingEndChart c a e) (P ×ˢ Ico 0 1) := by
+  cases e with
+  | none =>
+    rw [movingEndChart_none]
+    exact (injOn_positiveEndChart inf 0).mono (prod_mono (subset_univ _) (by norm_num))
+  | some i =>
+    rw [movingEndChart_some]
+    have h := injOn_realChart_add_mul_cylindricalEndLift (c := c i) (ha i) (S := P) (t₀ := 0)
+    rwa [zero_add] at h
+
+/-- The end charts of a sphere with moving input ends have period one in the angular
+coordinate. -/
+theorem movingEndChart_add_one (c a : ι → ℂ) (e : Option ι) (s : ℝ) :
+    Periodic (fun t ↦ movingEndChart c a e (s, t)) 1 := by
+  cases e with
+  | none => simp only [movingEndChart_none]; exact positiveEndChart_add_one inf s
+  | some i =>
+    simp only [movingEndChart_some]
+    exact realChart_add_mul_cylindricalEndLift_add_one (c i) (a i) s
+
+/-- A point at height `σ > 0` on the end `e` is the image under the chart of the end of a point
+`(σ, t)` with `t ∈ [0, 1)`. -/
+theorem exists_mem_Ico_movingEndChart_eq {e : Option ι} {z : ℝ × ℝ}
+    (h : 0 < movingEndCoord c a e z) :
+    ∃ ζ : ℝ × ℝ, ζ.1 = movingEndCoord c a e z ∧ ζ.2 ∈ Ico (0 : ℝ) 1 ∧
+      movingEndChart c a e ζ = z := by
+  obtain ⟨ζ, hζ₁, hζ⟩ := exists_movingEndChart_eq h
+  -- Move the angular coordinate into `[0, 1)` by an integer shift.
+  have h' := (movingEndChart_add_one c a e ζ.1).sub_int_mul_eq (x := ζ.2) ⌊ζ.2⌋
+  rw [mul_one, ← Int.fract] at h'
+  exact ⟨(ζ.1, Int.fract ζ.2), hζ₁, ⟨Int.fract_nonneg _, Int.fract_lt_one _⟩, h'.trans hζ⟩
 
 /-! ### Coverage by the core and the end charts -/
 
