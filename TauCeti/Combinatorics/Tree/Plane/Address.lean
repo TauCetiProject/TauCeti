@@ -373,7 +373,7 @@ theorem length_le_height {t : PlaneTree α} {u : List ℕ} (hu : u ∈ t.vertice
       obtain ⟨t, ht, hu⟩ := hu
       have htm := List.mem_of_getElem? ht
       rw [height_node, List.length_cons]
-      exact List.le_max_of_le (List.mem_map_of_mem (f := fun t ↦ t.height + 1) htm)
+      exact List.le_max_of_le' 0 (List.mem_map_of_mem (f := fun t ↦ t.height + 1) htm)
         (by simpa using ih t htm hu)
 
 /-- Some vertex has depth equal to the height. -/
@@ -386,8 +386,9 @@ theorem exists_mem_vertices_length_eq_height (t : PlaneTree α) :
     · have hne : ts.map (fun t ↦ t.height + 1) ≠ [] := by simpa using hts
       obtain ⟨m, hm⟩ := Option.ne_none_iff_exists'.1 (List.maximum_ne_bot_of_ne_nil hne)
       obtain ⟨t, htm, rfl⟩ := List.mem_map.1 (List.maximum_mem hm)
-      have hmax : (ts.map fun t ↦ t.height + 1).foldr max 0 = t.height + 1 :=
-        WithBot.coe_injective ((List.foldr_max_of_ne_nil hne).trans hm)
+      have hmax : (ts.map fun t ↦ t.height + 1).foldr max 0 = t.height + 1 := by
+        rw [← Nat.bot_eq_zero]
+        exact WithBot.coe_injective ((List.foldr_max_of_ne_nil hne).trans hm)
       obtain ⟨j, hj⟩ := List.mem_iff_getElem?.1 htm
       obtain ⟨u, hu, hlen⟩ := ih t htm
       refine ⟨(j + 1) :: u, succ_cons_mem_vertices_node.2 ⟨t, hj, hu⟩, ?_⟩
@@ -405,16 +406,24 @@ def generationSize (t : PlaneTree α) (h : ℕ) : ℕ := t.vertices.countP (·.l
     obtain ⟨k, -, -, v, -, rfl⟩ := PlaneForest.mem_verticesFrom.1 hu
     simp
 
+end PlaneTree
+
+/-- Prefixing a vertex address with the number of its tree raises its depth by one, so the
+addresses of depth `h + 1` of a forest are those of depth `h` of its trees. -/
+theorem PlaneForest.countP_length_verticesFrom (ts : PlaneForest α) (i h : ℕ) :
+    (PlaneForest.verticesFrom ts i).countP (·.length = h + 1) =
+      (ts.map fun t ↦ t.generationSize h).sum := by
+  induction ts generalizing i with
+  | nil => simp
+  | cons t ts ih => simp [List.countP_map, Function.comp_def, ih, PlaneTree.generationSize]
+
+namespace PlaneTree
+
 /-- The vertices at depth `h + 1` of `node a ts` are those at depth `h` of its children. -/
 @[simp] theorem generationSize_node_succ (a : α) (ts : PlaneForest α) (h : ℕ) :
     (node a ts).generationSize (h + 1) = (ts.map fun t ↦ t.generationSize h).sum := by
-  rw [generationSize, vertices_node, List.countP_cons, ite_eq_right (by simp), Nat.add_zero,
-    List.countP_congr (q := (fun v : List ℕ ↦ decide (v.length = h)) ∘ List.tail),
-    ← List.countP_map, PlaneForest.map_tail_verticesFrom, List.countP_flatMap]
-  · simp [generationSize, Function.comp_def]
-  · intro u hu
-    obtain ⟨k, -, -, v, -, rfl⟩ := PlaneForest.mem_verticesFrom.1 hu
-    grind
+  rw [generationSize, vertices_node]
+  simp [PlaneForest.countP_length_verticesFrom]
 
 /-- There are no vertices deeper than the height. -/
 theorem generationSize_eq_zero_of_height_lt {t : PlaneTree α} {h : ℕ} (hh : t.height < h) :
