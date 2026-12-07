@@ -512,16 +512,16 @@ open ParameterSymbol in
 of order at most `2` on `M` and `P` its complexification. Let `e` be a chart and `φ`, `ψ`, `θ`
 cutoffs in its target, with `ψ = 1` near the support of `φ` and `θ = 1` on the support of `ψ`,
 such that the geometric principal symbol of `D` is negative definite at the points of
-`e⁻¹(supp ψ)`, and let `N ≥ 1`. Then there are `μ > 0` and a differential operator
+`e⁻¹(supp ψ)`. Then there are `μ > 0` and a differential operator
 `P' = ∑ α ∈ s', b'_α(x) ∂^{v'_α}` of order at most `2` on `ℝⁿ`, of Laplace type at every position
 with principal symbol `q(x, ξ) • id`, `q(x, ξ) ≥ μ ‖ξ‖²`, whose symbol near the support of `ψ` is
 the symbol `p` of the chart compression of `D` by `θ`, with the following property. On every open
 set `Λ` of spectral parameters in a half plane `Re z ≤ r₀` with `8 r₀ ≤ 1` and `4 r₀ ≤ μ`, which
 for `r₀ > 0` is a neighbourhood of the closed negative real axis, the leading term of the cut-off
-expansion of `P' - z` is elliptic with parameter, and there are symbols `T(z)` of order `-N`,
-vanishing outside the support of `ψ`, with seminorms and operator norms `H^r → H^{r + N}` bounded
-uniformly in `z ∈ Λ`, such that for every `z ∈ Λ` and every smooth `u` on `M`, with `g` the
-pullback through `θ` of `ψ · Op(Bₙ(z)) (φ · (u ∘ e⁻¹))`,
+expansion of `P' - z` is elliptic with parameter, and for every `N ≥ 1` there are symbols `T(z)`
+of order `-N`, vanishing outside the support of `ψ`, with seminorms and operator norms
+`H^r → H^{r + N}` bounded uniformly in `z ∈ Λ`, such that for every `z ∈ Λ` and every smooth `u` on
+`M`, with `g` the pullback through `θ` of `ψ · Op(Bₙ(z)) (φ · (u ∘ e⁻¹))`,
 
 `P g - z g = (φ ∘ e) u + (θ · Op(T(z)) (ψ · (u ∘ e⁻¹))) ∘ e`,
 
@@ -535,8 +535,7 @@ theorem exists_complexifyLinearMap_expansionRightParametrix_sub_smul_eq_add
     (hθψ : ∀ x ∈ tsupport ψ, θ x = 1)
     (hD : ∀ x ∈ tsupport ψ, ∀ ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) (e.symm x) →L[ℝ] ℝ,
       ξ ≠ 0 → smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint D
-        ξ < 0)
-    {N : ℕ} (hN : N ≠ 0) :
+        ξ < 0) :
     ∃ μ : ℝ, 0 < μ ∧ ∃ (k' : (Fin n → ℕ) ⊕ Fin n → ℕ) (s' : Finset ((Fin n → ℕ) ⊕ Fin n))
       (v' : ∀ α, Fin (k' α) → CoordinateSpace n)
       (b' : (Fin n → ℕ) ⊕ Fin n → CoordinateSpace n → ℂ →L[ℂ] ℂ)
@@ -549,8 +548,8 @@ theorem exists_complexifyLinearMap_expansionRightParametrix_sub_smul_eq_add
         (ClassicalSymbol.ofDifferentialOperator ℂ
           (e.chartCompressionDifferentialOperators he θ θ 2 D)).toSymbol.coefficient (x, ξ)) ∧
       ∀ {r₀ : ℝ}, 8 * r₀ ≤ 1 → 4 * r₀ ≤ μ → ∀ Λ : Opens ℂ, (∀ z ∈ Λ, z.re ≤ r₀) →
-        ∃ (he' : (ParameterSymbol.cutoffExpansion (Λ := Λ) s' v' b' hb' hk' 0).IsElliptic)
-          (T : ℂ → Symbol n ℂ ℂ (-N)),
+        ∃ he' : (ParameterSymbol.cutoffExpansion (Λ := Λ) s' v' b' hb' hk' 0).IsElliptic,
+          ∀ {N : ℕ}, N ≠ 0 → ∃ T : ℂ → Symbol n ℂ ℂ (-N),
           (∀ z ∈ Λ, ∀ x ∉ tsupport ψ, ∀ ξ, (T z).coefficient (x, ξ) = 0) ∧
           (∀ K α β, BddAbove (Set.range fun z : Λ ↦ Symbol.seminorm K α β (T z))) ∧
           (∀ r : ℝ, ∃ C, ∀ z ∈ Λ, ∀ hT : (T z).HasCompactSpatialSupport,
@@ -581,13 +580,15 @@ theorem exists_complexifyLinearMap_expansionRightParametrix_sub_smul_eq_add
       (ClassicalSymbol.coordinateCoeffMap ℂ (e.chartCompressionDifferentialOperators he θ θ 2 D))
       (fun α _ ↦ ClassicalSymbol.contDiff_coordinateCoeffMap ℂ _ α)
       (fun α hα ↦ (ClassicalSymbol.mem_coordinateIndices (α := α)).1 hα) hU hμ hprin
-      φ.contDiff φ.hasCompactSupport ψ.contDiff ψ.hasCompactSupport hψU hφψ hN
+      φ.contDiff φ.hasCompactSupport ψ.contDiff ψ.hasCompactSupport hψU hφψ
   refine ⟨min μ 1, lt_min hμ one_pos, k', s', v', b', hb', hk', q, hq, hpq, ?_,
     fun h₁ h₂ Λ hΛ ↦ ?_⟩
   · filter_upwards [heq] with x hx ξ
     rw [hx, ClassicalSymbol.coefficient_toSymbol_ofDifferentialOperator_eq_differentialSymbol]
-  obtain ⟨he', T, hTψ, hTb, hTs, hT⟩ := hR h₁ h₂ Λ hΛ
-  exact ⟨he', T, hTψ, hTb, hTs, fun z hz u ↦
+  obtain ⟨he', hR⟩ := hR h₁ h₂ Λ hΛ
+  refine ⟨he', fun {N} hN ↦ ?_⟩
+  obtain ⟨T, hTψ, hTb, hTs, hT⟩ := hR hN
+  exact ⟨T, hTψ, hTb, hTs, fun z hz u ↦
     complexifyLinearMap_complexCutoffPullback_quantizeSchwartzValue_sub_smul_eq_add he hφψ hθψ _
       (T z) hz (hT z hz) u⟩
 
@@ -596,12 +597,13 @@ differential operator of order at most `2` on `M` whose geometric principal symb
 definite, and `P` its complexification. Let `φᵢ` be finitely many cutoffs in charts `eᵢ` whose
 readings `φᵢ ∘ eᵢ` on `M` add up to `1`, which forces `M` to be compact, and let `ψᵢ`, `θᵢ` be
 cutoffs in the same charts with `ψᵢ = 1` near the support of `φᵢ` and `θᵢ = 1` on the support of
-`ψᵢ`, and `N ≥ 1`. Then there are `μ > 0` and, in each chart, the operator `P'ᵢ` of Laplace type of
+`ψᵢ`. Then there are `μ > 0` and, in each chart, the operator `P'ᵢ` of Laplace type of
 `TauCeti.exists_complexifyLinearMap_expansionRightParametrix_sub_smul_eq_add`, with principal
 symbol at least `μ ‖ξ‖²`, such that on every open set `Λ` of spectral parameters in a half plane
-`Re z ≤ r₀` with `8 r₀ ≤ 1` and `4 r₀ ≤ μ` the local Seeley parametrices add up to a right
-parametrix of `P - z`: with `gᵢ` the pullback through `θᵢ` of `ψᵢ · Op(Bₙ,ᵢ(z)) (φᵢ · (u ∘ eᵢ⁻¹))`,
-`Bₙ,ᵢ(z)` the sum of the first `N` terms of Seeley's parametrix of `P'ᵢ - z`,
+`Re z ≤ r₀` with `8 r₀ ≤ 1` and `4 r₀ ≤ μ`, for every `N ≥ 1`, the local Seeley parametrices add
+up to a right parametrix of `P - z`: with `gᵢ` the pullback through `θᵢ` of
+`ψᵢ · Op(Bₙ,ᵢ(z)) (φᵢ · (u ∘ eᵢ⁻¹))`, `Bₙ,ᵢ(z)` the sum of the first `N` terms of Seeley's
+parametrix of `P'ᵢ - z`,
 
 `(P - z) (∑ᵢ gᵢ) = u + ∑ᵢ (θᵢ · Op(Tᵢ(z)) (ψᵢ · (u ∘ eᵢ⁻¹))) ∘ eᵢ`
 
@@ -618,7 +620,7 @@ theorem exists_complexifyLinearMap_sum_expansionRightParametrix_sub_smul_eq_add
     {φ ψ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
     (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1)
     (hφψ : ∀ i, ∀ᶠ x in 𝓝ˢ (tsupport (φ i)), ψ i x = 1)
-    (hθψ : ∀ i, ∀ x ∈ tsupport (ψ i), θ i x = 1) {N : ℕ} (hN : N ≠ 0) :
+    (hθψ : ∀ i, ∀ x ∈ tsupport (ψ i), θ i x = 1) :
     ∃ μ : ℝ, 0 < μ ∧ ∃ (k' : ι → (Fin n → ℕ) ⊕ Fin n → ℕ)
       (s' : ι → Finset ((Fin n → ℕ) ⊕ Fin n)) (v' : ∀ i α, Fin (k' i α) → CoordinateSpace n)
       (b' : ι → (Fin n → ℕ) ⊕ Fin n → CoordinateSpace n → ℂ →L[ℂ] ℂ)
@@ -631,9 +633,9 @@ theorem exists_complexifyLinearMap_sum_expansionRightParametrix_sub_smul_eq_add
         (ClassicalSymbol.ofDifferentialOperator ℂ ((e i).chartCompressionDifferentialOperators
           (he i) (θ i) (θ i) 2 D)).toSymbol.coefficient (x, ξ)) ∧
       ∀ {r₀ : ℝ}, 8 * r₀ ≤ 1 → 4 * r₀ ≤ μ → ∀ Λ : Opens ℂ, (∀ z ∈ Λ, z.re ≤ r₀) →
-        ∃ (he' : ∀ i, (ParameterSymbol.cutoffExpansion (Λ := Λ) (s' i) (v' i) (b' i) (hb' i)
-            (hk' i) 0).IsElliptic)
-          (T : ι → ℂ → Symbol n ℂ ℂ (-N)),
+        ∃ he' : ∀ i, (ParameterSymbol.cutoffExpansion (Λ := Λ) (s' i) (v' i) (b' i) (hb' i)
+            (hk' i) 0).IsElliptic, ∀ {N : ℕ}, N ≠ 0 →
+          ∃ T : ι → ℂ → Symbol n ℂ ℂ (-N),
           (∀ i, ∀ z ∈ Λ, ∀ x ∉ tsupport (ψ i), ∀ ξ, (T i z).coefficient (x, ξ) = 0) ∧
           (∀ i K α β, BddAbove (Set.range fun z : Λ ↦ Symbol.seminorm K α β (T i z))) ∧
           (∀ r : ℝ, ∃ C, ∀ z ∈ Λ, ∀ u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
@@ -664,7 +666,7 @@ theorem exists_complexifyLinearMap_sum_expansionRightParametrix_sub_smul_eq_add
                   (Symbol.contDiff_quantizeSchwartzValue _ _)) := by
   choose μ hμ k' s' v' b' hb' hk' q hq hpq heq hR using fun i ↦
     exists_complexifyLinearMap_expansionRightParametrix_sub_smul_eq_add (he i) (hφψ i) (hθψ i)
-      (fun x _ ↦ hD _) hN
+      (fun x _ ↦ hD _)
   -- A common lower bound `μ₀ = (1 + ∑ᵢ μᵢ⁻¹)⁻¹` of the constants of the charts.
   have hsum : 0 ≤ ∑ i, (μ i)⁻¹ := sum_nonneg fun i _ ↦ (inv_pos.2 (hμ i)).le
   have hle (i : ι) : (1 + ∑ i, (μ i)⁻¹)⁻¹ ≤ μ i := inv_le_of_inv_le₀ (hμ i) <| by
@@ -672,8 +674,10 @@ theorem exists_complexifyLinearMap_sum_expansionRightParametrix_sub_smul_eq_add
   refine ⟨(1 + ∑ i, (μ i)⁻¹)⁻¹, inv_pos.2 (by linarith), k', s', v', b', hb', hk', q,
     fun i x ξ ↦ (mul_le_mul_of_nonneg_right (hle i) (sq_nonneg _)).trans (hq i x ξ), hpq, heq,
     fun h₁ h₂ Λ hΛ ↦ ?_⟩
-  choose he' T hTψ hTb hTs hT using fun i ↦ hR i h₁ (h₂.trans (hle i)) Λ hΛ
-  refine ⟨he', T, hTψ, hTb,
+  choose he' hR using fun i ↦ hR i h₁ (h₂.trans (hle i)) Λ hΛ
+  refine ⟨he', fun {N} hN ↦ ?_⟩
+  choose T hTψ hTb hTs hT using fun i ↦ hR i hN
+  refine ⟨T, hTψ, hTb,
     exists_norm_chartReading_sum_complexCutoffPullback_quantizeSchwartzValue_le he hφ T hTψ hTs,
     fun z hz u ↦ ?_⟩
   -- Sum the identities of the charts; the `φᵢ ∘ eᵢ` add up to `1`.

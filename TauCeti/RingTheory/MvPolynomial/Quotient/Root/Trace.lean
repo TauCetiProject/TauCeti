@@ -198,6 +198,18 @@ theorem projectionTrace_toRoot_monomialClass (m : ℕ) (d : σ →₀ ℕ) (c : 
     (fun _ ↦ Nat.pos_of_neZero q) hr]
   simp only [hzero, q, apply_ite π, map_zero, monomialClass_eq_mk]
 
+/-- On a product of powers of the coordinates, the projection divides all exponents by `p ^ m`
+if they are divisible, and otherwise gives zero. -/
+@[simp]
+theorem projectionTrace_toRoot_prod_mk_X_pow (m : ℕ) (e : σ → ℕ) :
+    projectionTrace m (toRoot m (∏ i, π (X i) ^ e i)) =
+      if ∀ i, p ^ m ∣ e i then ∏ i, π (X i) ^ (e i / p ^ m) else 0 := by
+  rw [prod_mk_X_pow_eq_monomialClass, projectionTrace_toRoot_monomialClass,
+    prod_mk_X_pow_eq_monomialClass]
+  congr 2
+  ext i
+  simp
+
 /-- The projection trace sends the unit to the unit. -/
 @[simp]
 theorem projectionTrace_toRoot_one (m : ℕ) :
