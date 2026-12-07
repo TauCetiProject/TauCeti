@@ -358,14 +358,23 @@ theorem isUnit_exchangeNumerator_iff_of_column_eq_zero {R : Type*} [CommSemiring
     (AddMonoidAlgebra.singleZeroRingHom (R := R) (M := {i : I // i ≠ row k} →₀ ℤ))
     (d.valueAtOne c k)
 
+/-- For a scaled binomial exchange polynomial `a (1 + y T)`, the formal exchange numerator
+reduces to `φ(a) • (M_k^- + φ(y) • M_k^+)`. -/
+theorem exchangeNumerator_of_scale_binomial {R : Type*} [CommSemiring R] [Finite I]
+    (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) {k : K} (y a : 𝕂ˣ)
+    (hk : d.polynomial k = (ExchangePolynomial.binomial y).scale a) :
+    d.exchangeNumerator c k =
+      c.toScalar (a : 𝕂) • (d.negMonomial R k + c.toScalar (y : 𝕂) • d.posMonomial R k) := by
+  rw [exchangeNumerator_def, hk]
+  simp [Finset.sum_range_succ, smul_add, smul_smul]
+
 /-- For a binomial exchange polynomial `1 + y T`, the formal exchange numerator reduces to
 `M_k^- + φ(y) • M_k^+`. -/
 theorem exchangeNumerator_of_binomial {R : Type*} [CommSemiring R] [Finite I]
     (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) {k : K} (y : 𝕂ˣ)
     (hk : d.polynomial k = ExchangePolynomial.binomial y) :
     d.exchangeNumerator c k = d.negMonomial R k + c.toScalar (y : 𝕂) • d.posMonomial R k := by
-  rw [exchangeNumerator_def, hk]
-  simp [Finset.sum_range_succ]
+  simpa using d.exchangeNumerator_of_scale_binomial c y 1 (by simpa using hk)
 
 /-- For a binary exchange polynomial `1 + T`, the formal exchange numerator is `M_k^- + M_k^+`. -/
 theorem exchangeNumerator_of_binary {R : Type*} [CommSemiring R] [Finite I]

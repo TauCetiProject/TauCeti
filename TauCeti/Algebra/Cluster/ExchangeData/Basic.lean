@@ -136,11 +136,18 @@ theorem valueAtOne_def (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row
       ∑ l ∈ Finset.range ((d.polynomial k).degree + 1), c.toScalar ((d.polynomial k).coeff l) :=
   (rfl)
 
+/-- For a scaled binomial exchange polynomial `a (1 + y T)`, the value at one is
+`φ(a) * (1 + φ(y))`. -/
+theorem valueAtOne_of_scale_binomial (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row)
+    {k : K} (y a : 𝕂ˣ) (hk : d.polynomial k = (ExchangePolynomial.binomial y).scale a) :
+    d.valueAtOne c k = c.toScalar (a : 𝕂) * (1 + c.toScalar (y : 𝕂)) := by
+  rw [valueAtOne_def, hk]
+  simp [Finset.sum_range_succ, mul_add]
+
 theorem valueAtOne_of_binomial (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) {k : K}
     (y : 𝕂ˣ) (hk : d.polynomial k = ExchangePolynomial.binomial y) :
     d.valueAtOne c k = 1 + c.toScalar (y : 𝕂) := by
-  rw [valueAtOne_def, hk]
-  simp [Finset.sum_range_succ]
+  simpa using d.valueAtOne_of_scale_binomial c y 1 (by simpa using hk)
 
 theorem valueAtOne_of_binary (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) {k : K}
     (hk : d.polynomial k = ExchangePolynomial.binary) : d.valueAtOne c k = 2 := by
