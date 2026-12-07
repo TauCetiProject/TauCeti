@@ -39,6 +39,8 @@ itself a quotient covering map for any group.
   `H ≤ π₁(X, x₀)` is a covering space of `X`.
 * `TauCeti.UniversalCover.instT2SpaceSubgroupQuotient`: a subgroup cover of a Hausdorff base
   is Hausdorff.
+* `TauCeti.UniversalCover.monodromy_subgroupQuotientProj_mk`: monodromy along a path class `γ`
+  sends the class of `[q]` to the class of `[q · γ]`.
 * `TauCeti.UniversalCover.subgroupCover`: the same cover, bundled as a connected covering space.
 * `TauCeti.UniversalCover.subgroupCoverBasepointFiber`: its distinguished fibre point.
 * `TauCeti.UniversalCover.subgroupQuotientTopHomeomorph`: the cover associated to the whole
@@ -199,6 +201,32 @@ theorem subgroupCoverFiberEquivSubgroupQuotient_apply_monodromy
     rw [Function.fiberMap_apply_coe]
     exact (subgroupCoverFiberEquivSubgroupQuotient_apply_coe x₀ H e').symm
   simpa only [hfiberMap] using hmonodromy
+
+/-- **Monodromy of the cover attached to a subgroup.** Transporting the class of `[q]`, for a path
+class `q` from `x₀` to `x`, along a path class `γ` from `x` to `y` gives the class of the
+concatenation `[q · γ]`. The quotient map from the universal cover is a map of covers over `X`,
+so it intertwines their monodromies (`IsCoveringMap.fiberMap_monodromy`), and on the universal
+cover monodromy appends the path (`TauCeti.UniversalCover.monodromy_mk`). -/
+theorem monodromy_subgroupQuotientProj_mk [LocallyPathConnectedSpace X]
+    [SemilocallySimplyConnectedSpace X] (x₀ : X) (H : Subgroup (FundamentalGroup X x₀)) {x y : X}
+    (q : Path.Homotopic.Quotient x₀ x) (γ : Path.Homotopic.Quotient x y) :
+    ((isCoveringMap_subgroupQuotientProj x₀ H).monodromy γ
+        ⟨Quotient.mk'' (mk x q), subgroupQuotientProj_mk x₀ H _⟩ : SubgroupQuotient x₀ H) =
+      Quotient.mk'' (mk y (q.trans γ)) := by
+  -- The quotient map from the universal cover is a map of covers over `X`.
+  let f : C(UniversalCover x₀, SubgroupQuotient x₀ H) :=
+    ⟨subgroupQuotientMap x₀ H,
+      (isQuotientCoveringMap_subgroupQuotientMap x₀ H).isCoveringMap.continuous⟩
+  have hf : subgroupQuotientProj x₀ H ∘ f = proj :=
+    subgroupQuotientProj_comp_subgroupQuotientMap x₀ H
+  have h := IsCoveringMap.fiberMap_monodromy (isCoveringMap x₀)
+    (isCoveringMap_subgroupQuotientProj x₀ H) f hf γ ⟨mk x q, rfl⟩
+  have hx : Function.fiberMap f hf x ⟨mk x q, rfl⟩ =
+      ⟨(Quotient.mk'' (mk x q) : SubgroupQuotient x₀ H), subgroupQuotientProj_mk x₀ H _⟩ :=
+    Subtype.ext ((Function.fiberMap_apply_coe _ _ x _).trans (subgroupQuotientMap_apply x₀ H _))
+  rw [hx] at h
+  rw [← h, Function.fiberMap_apply_coe, monodromy_mk]
+  exact subgroupQuotientMap_apply x₀ H _
 
 /-- The distinguished point in the fibre over `x₀` of the cover associated to `H`. -/
 def subgroupCoverBasepointFiber [LocallyPathConnectedSpace X]

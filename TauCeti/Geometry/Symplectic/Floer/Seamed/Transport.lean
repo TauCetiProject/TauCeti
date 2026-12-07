@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.CylinderAction
 public import TauCeti.Geometry.Symplectic.Floer.Seamed.Action
-import TauCeti.AlgebraicTopology.UniversalCover.Classification.Monodromy.SubgroupQuotient
+import TauCeti.AlgebraicTopology.UniversalCover.Classification.Existence
 import TauCeti.AlgebraicTopology.UniversalCover.Deck.Fiber.Monodromy
 
 /-!
@@ -403,11 +403,10 @@ theorem
   have hab : a ≤ b := ha.trans (zero_le_one.trans hb)
   have h := referenceCylinderCoverAction_le_referenceCylinderCoverAction_sub_integral hσ hσc Ic hω
     (Floer.contMDiff_uncurry_continuationHomotopy hH₀ hH₁) hu hseam hab h₀ h₁ hr hr' e J hJ hfloer
-  rw [Floer.continuationHomotopy_eq_linearHomotopy] at h
   have hc := Floer.neg_setIntegral_fderiv_linearHomotopy_le hH₀ hH₁
     (Real.smoothTransition.contDiff (n := 1)) Real.smoothTransition.monotone hu.continuous hab hhi
     fun z hz ↦ hh z.2 hz.2 (u z)
-  rw [← Floer.continuationHomotopy_eq_linearHomotopy] at h hc
+  rw [← Floer.continuationHomotopy_eq_linearHomotopy] at hc
   simp only [Floer.continuationHomotopy_eq_left_of_nonpos ha,
     Floer.continuationHomotopy_eq_right_of_one_le hb, Real.smoothTransition.zero_of_nonpos ha,
     Real.smoothTransition.one_of_one_le hb, sub_zero, one_mul] at h hc
