@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.MonoidAlgebra.PiTensor
+public import TauCeti.NumberTheory.SecondMoment.AllowedLabel
 public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Idempotent
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Basic
 
@@ -17,8 +18,8 @@ import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Irr
 
 For a finite field `k`, a field extension `K / k`, a multiplicative character `T : MulChar K ℂ`,
 and a finite index type `n` of cardinality `r`, this file attaches to each polynomial `c ∈ k[X]`
-the central group-algebra element `labelIdempotent T n c ∈ ℂ[GL n k]`: when `c` is a label of
-degree `r` (`IsLabel r c`: monic, squarefree, with `c(0) ≠ 0` and `deg c = r`), it is
+the central group-algebra element `labelIdempotent T n c ∈ ℂ[GL n k]`: when `c` is a label
+(`TauCeti.SecondMoment.IsLabel c`: monic, squarefree, with `c(0) ≠ 0`) of degree `r`, it is
 `classFunctionIdempotent ((labelChar T c).toClassFunction n)`; otherwise it is `0`.
 
 When `K` is algebraically closed and `T` is injective on `{x : K | x ^ (|k| ^ d - 1) = 1}` for
@@ -34,8 +35,6 @@ central idempotents via `Subalgebra.sum_mem` and `OrthogonalIdempotents.isIdempo
 
 ## Main definitions
 
-* `TauCeti.HallAlgebra.IsLabel`: predicate that `c ∈ k[X]` is a monic squarefree polynomial of
-  degree `r` with `c(0) ≠ 0`.
 * `TauCeti.HallAlgebra.labelIdempotent`: the central element `e_c ∈ ℂ[GL n k]` attached to
   `c ∈ k[X]` (idempotent when `K` is algebraically closed and `T` is injective on the relevant
   roots of unity).
@@ -45,7 +44,8 @@ central idempotents via `Subalgebra.sum_mem` and `OrthogonalIdempotents.isIdempo
 ## Main results
 
 * `TauCeti.HallAlgebra.labelIdempotent_eq_classFunctionIdempotent_ite`: expresses
-  `labelIdempotent T n c` as `classFunctionIdempotent` of `if IsLabel |n| c then Ξ_c else 0`.
+  `labelIdempotent T n c` as `classFunctionIdempotent` of
+  `if SecondMoment.IsLabel c ∧ c.natDegree = |n| then Ξ_c else 0`.
 * `TauCeti.HallAlgebra.labelIdempotent_of_isLabel`,
   `TauCeti.HallAlgebra.labelIdempotent_of_not_isLabel`: evaluation on and off labels of degree
   `|n|`.
@@ -78,7 +78,7 @@ central idempotents via `Subalgebra.sum_mem` and `OrthogonalIdempotents.isIdempo
 
 public section
 
-open Polynomial TauCeti.Representation
+open Polynomial TauCeti.Representation TauCeti.SecondMoment
 open scoped ComplexConjugate
 
 namespace TauCeti.HallAlgebra
@@ -87,24 +87,16 @@ section LabelIdempotent
 
 variable {k K : Type*} [Field k] [Finite k] [Field K] [Algebra k K]
 
-/-- A polynomial `c ∈ k[X]` is a *label* of degree `r` if it is monic, squarefree, has nonzero
-constant term, and has `natDegree = r`. -/
-structure IsLabel (r : ℕ) (c : k[X]) : Prop where
-  monic : c.Monic
-  squarefree : Squarefree c
-  coeff_zero_ne_zero : c.coeff 0 ≠ 0
-  natDegree_eq : c.natDegree = r
-
-/-- The central element `e_c ∈ ℂ[GL n k]` attached to `c ∈ k[X]`: when `IsLabel (Fintype.card n) c`
-holds, it is `classFunctionIdempotent ((labelChar T c).toClassFunction n)`; otherwise it is `0`.
-It is idempotent when `K` is algebraically closed and `T` is injective on the relevant roots of
-unity (see `orthogonalIdempotents_labelIdempotent`). -/
+/-- The central element `e_c ∈ ℂ[GL n k]` attached to `c ∈ k[X]`: when `IsLabel c` and
+`c.natDegree = Fintype.card n`, it is `classFunctionIdempotent ((labelChar T c).toClassFunction n)`;
+otherwise it is `0`. It is idempotent when `K` is algebraically closed and `T` is injective on the
+relevant roots of unity (see `orthogonalIdempotents_labelIdempotent`). -/
 noncomputable def labelIdempotent (T : MulChar K ℂ) (n : Type*) [Fintype n] [DecidableEq n]
     (c : k[X]) : MonoidAlgebra ℂ (GL n k) :=
   open scoped Classical in
   letI : Fintype (GL n k) := Fintype.ofFinite (GL n k)
   classFunctionIdempotent
-    (if IsLabel (Fintype.card n) c then (labelChar T c).toClassFunction n else 0)
+    (if IsLabel c ∧ c.natDegree = Fintype.card n then (labelChar T c).toClassFunction n else 0)
 
 /-- `labelIdempotent T n c` is `classFunctionIdempotent` of `Ξ_c|_{GL n k}` on labels of degree
 `|n|` and `0` elsewhere. -/
@@ -113,7 +105,9 @@ theorem labelIdempotent_eq_classFunctionIdempotent_ite (T : MulChar K ℂ) {n : 
     labelIdempotent T n c =
       open scoped Classical in
       classFunctionIdempotent
-        (if IsLabel (Fintype.card n) c then (labelChar T c).toClassFunction n else 0) := by
+        (if IsLabel c ∧ c.natDegree = Fintype.card n then
+          (labelChar T c).toClassFunction n
+        else 0) := by
   classical
   unfold labelIdempotent
   congr 1
@@ -122,14 +116,14 @@ theorem labelIdempotent_eq_classFunctionIdempotent_ite (T : MulChar K ℂ) {n : 
 /-- On a label `c` of degree `|n|`, `labelIdempotent T n c` is `classFunctionIdempotent` of
 `Ξ_c|_{GL n k}`. -/
 theorem labelIdempotent_of_isLabel (T : MulChar K ℂ) {n : Type*} [Fintype n] [DecidableEq n]
-    [Fintype (GL n k)] {c : k[X]} (hc : IsLabel (Fintype.card n) c) :
+    [Fintype (GL n k)] {c : k[X]} (hc : IsLabel c) (hn : c.natDegree = Fintype.card n) :
     labelIdempotent T n c = classFunctionIdempotent ((labelChar T c).toClassFunction n) := by
   classical
-  rw [labelIdempotent_eq_classFunctionIdempotent_ite, ite_eq_left hc]
+  rw [labelIdempotent_eq_classFunctionIdempotent_ite, ite_eq_left ⟨hc, hn⟩]
 
 /-- Outside the labels of degree `|n|`, `labelIdempotent T n c` vanishes. -/
 theorem labelIdempotent_of_not_isLabel (T : MulChar K ℂ) {n : Type*} [Fintype n] [DecidableEq n]
-    {c : k[X]} (hc : ¬IsLabel (Fintype.card n) c) :
+    {c : k[X]} (hc : ¬(IsLabel c ∧ c.natDegree = Fintype.card n)) :
     labelIdempotent T n c = 0 := by
   classical
   let _ : Fintype (GL n k) := Fintype.ofFinite (GL n k)
@@ -147,13 +141,13 @@ theorem labelIdempotent_mem_center (T : MulChar K ℂ) (n : Type*) [Fintype n] [
 /-- For a label `c` of degree `|n|` over an algebraically closed extension `K / k`, the
 coefficient of `g` in `labelIdempotent T n c` is `Ξ_c(1) / |GL n k| * conj (Ξ_c(g))`. -/
 theorem labelIdempotent_coeff_of_isLabel [IsAlgClosed K] (T : MulChar K ℂ) {n : Type*} [Fintype n]
-    [DecidableEq n] {c : k[X]} (hc : IsLabel (Fintype.card n) c) (g : GL n k) :
+    [DecidableEq n] {c : k[X]} (hc : IsLabel c) (hn : c.natDegree = Fintype.card n) (g : GL n k) :
     (labelIdempotent T n c).coeff g =
       ((labelChar T c).toClassFunction n).val 1 / (Nat.card (GL n k) : ℂ) *
         conj (((labelChar T c).toClassFunction n).val g) := by
   classical
   let _ : Fintype (GL n k) := Fintype.ofFinite (GL n k)
-  rw [labelIdempotent_of_isLabel T hc]
+  rw [labelIdempotent_of_isLabel T hc hn]
   exact classFunctionIdempotent_coeff_of_mem_virtualCharacters
     (toClassFunction_mem_virtualCharacters (T.labelChar_mem_virtualCharSubring c) n) g
 
@@ -161,13 +155,13 @@ theorem labelIdempotent_coeff_of_isLabel [IsAlgClosed K] (T : MulChar K ℂ) {n 
 label `c` of degree `r = |n|` splitting over `K`,
 `(1 - r / q) / q ^ r ≤ ((labelIdempotent T n c).coeff 1).re`. -/
 theorem one_sub_div_div_pow_le_labelIdempotent_coeff_one_re (T : MulChar K ℂ) {n : Type*}
-    [Fintype n] [DecidableEq n] {c : k[X]} (hc : IsLabel (Fintype.card n) c)
+    [Fintype n] [DecidableEq n] {c : k[X]} (hc : IsLabel c) (hn : c.natDegree = Fintype.card n)
     (hsplits : (c.map (algebraMap k K)).Splits) :
     (1 - (Fintype.card n : ℝ) / (Nat.card k : ℝ)) / (Nat.card k : ℝ) ^ Fintype.card n ≤
       ((labelIdempotent T n c).coeff 1).re := by
   classical
   let _ : Fintype (GL n k) := Fintype.ofFinite (GL n k)
-  rw [labelIdempotent_of_isLabel T hc, classFunctionIdempotent_coeff, inv_one]
+  rw [labelIdempotent_of_isLabel T hc hn, classFunctionIdempotent_coeff, inv_one]
   have him := toClassFunction_labelChar_one_im T hsplits (n := n)
   have hre :
       ((Nat.card (GL n k) : ℂ)⁻¹ * ((labelChar T c).toClassFunction n).val 1 *
@@ -178,7 +172,7 @@ theorem one_sub_div_div_pow_le_labelIdempotent_coeff_one_re (T : MulChar K ℂ) 
     ring
   rw [hre]
   exact one_sub_div_div_pow_le_toClassFunction_labelChar_one_re_sq_div_natCard_GL T
-    hc.monic.ne_zero hsplits hc.natDegree_eq.symm
+    hc.monic.ne_zero hsplits hn.symm
 
 /-- When `K` is algebraically closed and `T` is injective on `{x : K | x ^ (|k| ^ deg P - 1) = 1}`
 for every irreducible `P ∈ k[X]` of degree at most `|n|`, the family `c ↦ labelIdempotent T n c`
@@ -190,46 +184,50 @@ theorem orthogonalIdempotents_labelIdempotent [IsAlgClosed K] (T : MulChar K ℂ
     OrthogonalIdempotents (labelIdempotent (k := k) T n) := by
   classical
   let _ : Fintype (GL n k) := Fintype.ofFinite (GL n k)
-  have hTdvd : ∀ {c : k[X]}, IsLabel (Fintype.card n) c →
+  have hTdvd : ∀ {c : k[X]}, IsLabel c → c.natDegree = Fintype.card n →
       ∀ P : k[X], Irreducible P → P ∣ c →
-        Set.InjOn T {x | x ^ (Nat.card k ^ P.natDegree - 1) = 1} := fun hc P hP hPc ↦
-    hT P hP (hc.natDegree_eq ▸ Polynomial.natDegree_le_of_dvd hPc hc.monic.ne_zero)
+        Set.InjOn T {x | x ^ (Nat.card k ^ P.natDegree - 1) = 1} := fun hc hn P hP hPc ↦
+    hT P hP (hn ▸ Polynomial.natDegree_le_of_dvd hPc hc.monic.ne_zero)
   have hf : labelIdempotent (k := k) T n = fun c ↦
       classFunctionIdempotent
-        (if IsLabel (Fintype.card n) c then (labelChar T c).toClassFunction n else 0) :=
+        (if IsLabel c ∧ c.natDegree = Fintype.card n then
+          (labelChar T c).toClassFunction n
+        else 0) :=
     funext (labelIdempotent_eq_classFunctionIdempotent_ite T)
   rw [hf]
   refine orthogonalIdempotents_classFunctionIdempotent (fun c ↦ ?_) (fun c₁ c₂ hne heq ↦ ?_)
-  · by_cases hc : IsLabel (Fintype.card n) c
-    · right
-      rw [ite_eq_left hc]
-      exact toClassFunction_labelChar_mem_irreducibleCharacters T (hTdvd hc)
-        hc.squarefree hc.coeff_zero_ne_zero hc.natDegree_eq.symm
+  · by_cases hc : IsLabel c ∧ c.natDegree = Fintype.card n
+    · obtain ⟨hl, hn⟩ := hc
+      obtain ⟨_, hsq, hc0⟩ := isLabel_iff.mp hl
+      right
+      rw [ite_eq_left ⟨hl, hn⟩]
+      exact toClassFunction_labelChar_mem_irreducibleCharacters T (hTdvd hl hn) hsq hc0 hn.symm
     · left
       rw [ite_eq_right hc]
-  · have h1 : IsLabel (Fintype.card n) c₁ := by
+  · have h1 : IsLabel c₁ ∧ c₁.natDegree = Fintype.card n := by
       by_contra h; exact hne (ite_eq_right h)
-    have h2 : IsLabel (Fintype.card n) c₂ := by
+    have h2 : IsLabel c₂ ∧ c₂.natDegree = Fintype.card n := by
       by_contra h; exact hne (heq.trans (ite_eq_right h))
-    exact eq_of_toClassFunction_labelChar_eq T (hTdvd h1)
+    obtain ⟨hm₁, hsq₁, hc0₁⟩ := isLabel_iff.mp h1.left
+    obtain ⟨hm₂, _, hc0₂⟩ := isLabel_iff.mp h2.left
+    exact eq_of_toClassFunction_labelChar_eq T (hTdvd h1.left h1.right)
       (fun P hP _ ↦ IsAlgClosed.exists_aeval_eq_zero K P hP.degree_pos.ne')
-      h1.monic h1.squarefree h1.coeff_zero_ne_zero h1.natDegree_eq
-      h2.monic h2.coeff_zero_ne_zero (by simpa [h1, h2] using heq)
+      hm₁ hsq₁ hc0₁ h1.right hm₂ hc0₂ (by simpa [h1, h2] using heq)
 
 /-- For every label `c` of degree `|n|`, `labelIdempotent T n c` is nonzero when `K` is
 algebraically closed and `T` is injective on `{x : K | x ^ (|k| ^ deg P - 1) = 1}` for every
 irreducible factor `P ∣ c`. -/
 theorem labelIdempotent_ne_zero [IsAlgClosed K] (T : MulChar K ℂ) {n : Type*} [Fintype n]
-    [DecidableEq n] {c : k[X]} (hc : IsLabel (Fintype.card n) c)
+    [DecidableEq n] {c : k[X]} (hc : IsLabel c) (hn : c.natDegree = Fintype.card n)
     (hT : ∀ P : k[X], Irreducible P → P ∣ c →
       Set.InjOn T {x | x ^ (Nat.card k ^ P.natDegree - 1) = 1}) :
     labelIdempotent T n c ≠ 0 := by
   classical
   let _ : Fintype (GL n k) := Fintype.ofFinite (GL n k)
-  rw [labelIdempotent_of_isLabel T hc]
+  obtain ⟨_, hsq, hc0⟩ := isLabel_iff.mp hc
+  rw [labelIdempotent_of_isLabel T hc hn]
   exact classFunctionIdempotent_ne_zero
-    (toClassFunction_labelChar_mem_irreducibleCharacters T hT hc.squarefree
-      hc.coeff_zero_ne_zero hc.natDegree_eq.symm)
+    (toClassFunction_labelChar_mem_irreducibleCharacters T hT hsq hc0 hn.symm)
 
 end LabelIdempotent
 
