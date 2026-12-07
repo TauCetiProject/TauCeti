@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.WittVector.FrobeniusInverted
 import Mathlib.RingTheory.Noetherian.Nilpotent
 import TauCeti.AlgebraicGeometry.Frobenius.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Power
+import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 
 /-!
 # Frobenius-inverted Witt vectors do not see nilpotents
@@ -132,12 +133,9 @@ theorem isIso_frobeniusInvertedWittVectorSheafMap_subschemeι_of_isNilpotent
     (hX : (p : Γ(X, ⊤)) = 0) {J : X.IdealSheafData} (hJ : IsNilpotent J) :
     IsIso (J.subschemeι.frobeniusInvertedWittVectorSheafMap p) := by
   obtain ⟨n, hn⟩ := hJ
-  refine (isIso_frobeniusInvertedWittVectorSheafMap_subschemeι_iff p hX J).2
-    fun U ↦ ⟨n, fun a ha ↦ ?_⟩
-  -- `J ^ n = 0`, so `a ^ p ^ n` is a section of the zero ideal sheaf.
-  have han :=
-    pow_mem_ideal_of_pow_le (hn.trans zero_eq_bot).le (Nat.lt_pow_self hp.out.one_lt).le U ha
-  rwa [ideal_bot, Pi.bot_apply, Ideal.mem_bot] at han
+  -- `J ^ n = 0` and `n ≤ p ^ n`.
+  exact (isIso_frobeniusInvertedWittVectorSheafMap_subschemeι_iff p hX J).2
+    fun U ↦ ⟨n, fun _ ha ↦ pow_eq_zero_of_mem_ideal hn (Nat.lt_pow_self hp.out.one_lt).le U ha⟩
 
 end AlgebraicGeometry.Scheme.IdealSheafData
 
@@ -155,13 +153,8 @@ theorem isIso_frobeniusInvertedWittVectorSheafMap_nilradical_subschemeι [IsLoca
   -- Over an affine open `U`, the nilradical of the noetherian ring `Γ(X, U)` is nilpotent.
   have := IsLocallyNoetherian.component_noetherian U
   obtain ⟨n, hn⟩ := IsNoetherianRing.isNilpotent_nilradical Γ(X, U)
-  refine ⟨n, fun a ha ↦ ?_⟩
-  rw [Scheme.nilradical, IdealSheafData.radical_ideal, IdealSheafData.ideal_bot, Pi.bot_apply,
-    ← Ideal.zero_eq_bot] at ha
-  have han : a ^ n = 0 := by
-    rw [← Ideal.mem_bot, ← Ideal.zero_eq_bot, ← hn]
-    -- `nilradical Γ(X, U)` is by definition the radical `Ideal.radical 0` that contains `a`.
-    exact Ideal.pow_mem_pow ha n
-  exact pow_eq_zero_of_le (Nat.lt_pow_self hp.out.one_lt).le han
+  -- `n ≤ p ^ n`.
+  exact ⟨n, fun _ ha ↦ Ideal.pow_eq_zero_of_mem hn (Nat.lt_pow_self hp.out.one_lt).le
+    ((nilradical_ideal U).le ha)⟩
 
 end AlgebraicGeometry.Scheme

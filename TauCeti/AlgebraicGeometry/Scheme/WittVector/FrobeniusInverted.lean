@@ -71,6 +71,9 @@ On a perfect scheme the Witt vector Frobenius of `WO_X` is an automorphism
   are determined by their composites with the stage maps.
 * `Hom.frobeniusInvertedWittVectorSheafι_comp_frobeniusInvertedWittVectorSheafMap` (in the
   namespace `AlgebraicGeometry.Scheme`): the map induced by `f` sends `F⁻ⁿ x` to `F⁻ⁿ (W(f^♯) x)`.
+* `AlgebraicGeometry.Scheme.Hom.frobeniusInvertedWittVectorSheafMap_id`,
+  `AlgebraicGeometry.Scheme.Hom.frobeniusInvertedWittVectorSheafMap_comp`: the induced maps are
+  functorial.
 * `AlgebraicGeometry.Scheme.Hom.frobeniusInvertedWittVectorSheafMap_app_comp_affineIso_hom`: for
   `f` affine, over an affine open `U` the map induced by `f` is `W(f^♯)[1/F]`.
 * `AlgebraicGeometry.Scheme.isIso_toFrobeniusInvertedWittVectorSheaf`: for a perfect scheme,
@@ -274,7 +277,7 @@ variable {X} {Y : Scheme.{u}}
 `W(𝒪_Y)[1/F] → f_* W(𝒪_X)[1/F]`, the map of colimits induced by `W(f^♯) : WO_Y → f_* WO_X`, which
 commutes with the Witt vector Frobenius. It is characterized by its composites with the stage
 maps (`Hom.frobeniusInvertedWittVectorSheafι_comp_frobeniusInvertedWittVectorSheafMap`), and
-over affine opens of `Y` with affine inverse image it is `W(f^♯)[1/F]`
+for `f` affine, over affine opens of `Y` it is `W(f^♯)[1/F]`
 (`Hom.frobeniusInvertedWittVectorSheafMap_app_comp_affineIso_hom`). -/
 def Hom.frobeniusInvertedWittVectorSheafMap (f : X ⟶ Y) :
     Y.frobeniusInvertedWittVectorSheaf p ⟶
@@ -305,6 +308,53 @@ theorem Hom.toFrobeniusInvertedWittVectorSheaf_comp_frobeniusInvertedWittVectorS
         (TopCat.Sheaf.pushforward _ f.base).map (X.toFrobeniusInvertedWittVectorSheaf p) :=
   f.frobeniusInvertedWittVectorSheafι_comp_frobeniusInvertedWittVectorSheafMap p 0
 
+/-- On sections over an open `U` of `Y`, the map `W(𝒪_Y)[1/F] → f_* W(𝒪_X)[1/F]` sends `F⁻ⁿ x`
+to `F⁻ⁿ (W(f^♯) x)`. -/
+theorem Hom.frobeniusInvertedWittVectorSheafMap_app_frobeniusInvertedWittVectorSheafι_app
+    (f : X ⟶ Y) (n : ℕ) (U : Y.Opens) (x : WittVector p Γ(Y, U)) :
+    (f.frobeniusInvertedWittVectorSheafMap p).hom.app (op U)
+        ((Y.frobeniusInvertedWittVectorSheafι p n).hom.app (op U) x) =
+      (X.frobeniusInvertedWittVectorSheafι p n).hom.app (op (f ⁻¹ᵁ U))
+        (WittVector.map (f.app U).hom x) := by
+  have h := ConcreteCategory.congr_hom
+    congr(($(f.frobeniusInvertedWittVectorSheafι_comp_frobeniusInvertedWittVectorSheafMap
+      p n)).hom.app (op U)) x
+  -- `simp` would close `h` with the stage-map lemma, and does not split the composites of sheaf
+  -- maps on sections, whose objects agree only up to unfolding the pushforward.
+  rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
+    NatTrans.comp_app, NatTrans.comp_app, TopCat.Sheaf.pushforward_map,
+    TopCat.Presheaf.pushforward_map_app', Hom.wittVectorSheafMap_hom_app] at h
+  exact h
+
+/-- The identity of `X` induces the identity of `W(𝒪_X)[1/F]`. -/
+@[simp]
+theorem Hom.frobeniusInvertedWittVectorSheafMap_id :
+    Hom.frobeniusInvertedWittVectorSheafMap p (𝟙 X) = 𝟙 (X.frobeniusInvertedWittVectorSheaf p) :=
+  frobeniusInvertedWittVectorSheaf_hom_ext p _ fun n ↦ by
+    rw [Hom.frobeniusInvertedWittVectorSheafι_comp_frobeniusInvertedWittVectorSheafMap,
+      Hom.wittVectorSheafMap_id]
+    -- The pushforward along the identity is the identity by definition.
+    exact (Category.id_comp _).trans (Category.comp_id _).symm
+
+/-- The map `W(𝒪_Z)[1/F] → (f ≫ g)_* W(𝒪_X)[1/F]` induced by a composite `f ≫ g` is the map
+induced by `g` followed by the pushforward along `g` of the map induced by `f`. -/
+theorem Hom.frobeniusInvertedWittVectorSheafMap_comp {Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    (f ≫ g).frobeniusInvertedWittVectorSheafMap p =
+      g.frobeniusInvertedWittVectorSheafMap p ≫
+        (TopCat.Sheaf.pushforward _ g.base).map (f.frobeniusInvertedWittVectorSheafMap p) :=
+  frobeniusInvertedWittVectorSheaf_hom_ext p _ fun n ↦ by
+    have hf := congrArg (TopCat.Sheaf.pushforward _ g.base).map
+      (f.frobeniusInvertedWittVectorSheafι_comp_frobeniusInvertedWittVectorSheafMap p n)
+    rw [Functor.map_comp, Functor.map_comp] at hf
+    have hfg :=
+      (f ≫ g).frobeniusInvertedWittVectorSheafι_comp_frobeniusInvertedWittVectorSheafMap p n
+    rw [Hom.wittVectorSheafMap_comp] at hfg
+    -- The pushforward along `f ≫ g` is the pushforward along `f`, then along `g`, by definition.
+    exact hfg.trans ((Category.assoc _ _ _).trans
+      ((congrArg (g.wittVectorSheafMap p ≫ ·) hf).symm.trans
+        (g.frobeniusInvertedWittVectorSheafι_comp_frobeniusInvertedWittVectorSheafMap_assoc
+          p n _).symm))
+
 /-- **Sections over affine opens.** For an affine morphism `f : X ⟶ Y` and an affine open `U` of
 `Y`, the map `W(𝒪_Y)[1/F] → f_* W(𝒪_X)[1/F]` on sections over `U` is the map
 `W(f^♯)[1/F] : W(Γ(Y, U))[1/F] → W(Γ(X, f⁻¹ U))[1/F]`. -/
@@ -320,22 +370,17 @@ theorem Hom.frobeniusInvertedWittVectorSheafMap_app_comp_affineIso_hom (f : X �
   refine CommRingCat.hom_ext (RingHom.IterateColimit.hom_ext fun n ↦ RingHom.ext fun x ↦ ?_)
   have hY :=
     Y.frobeniusInvertedWittVectorSheafAffineIso_hom_frobeniusInvertedWittVectorSheafι_app p n U x
-  have h := ConcreteCategory.congr_hom
-    congr(($(f.frobeniusInvertedWittVectorSheafι_comp_frobeniusInvertedWittVectorSheafMap
-      p n)).hom.app (op U.toOpens)) x
-  have hX :=
-    X.frobeniusInvertedWittVectorSheafAffineIso_hom_frobeniusInvertedWittVectorSheafι_app p n
-      ⟨f ⁻¹ᵁ U.toOpens, U.property.preimage f⟩ (WittVector.map (f.app U.toOpens).hom x)
   simp only [RingHom.comp_apply, CommRingCat.hom_comp, CommRingCat.hom_ofHom,
     TauCeti.WittVector.FrobeniusInverted.map_mk]
-  rw [ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.FullSubcategory.comp_hom,
-    NatTrans.comp_app, NatTrans.comp_app, TopCat.Sheaf.pushforward_map,
-    TopCat.Presheaf.pushforward_map_app', Hom.wittVectorSheafMap_hom_app] at h
   rw [← hY, Iso.hom_inv_id_apply]
-  -- `h` and the goal apply composites in `CommRingCat` to elements, which is the same as applying
-  -- the two maps in turn; the sections of `f_* W(𝒪_X)[1/F]` over `U` are those of `W(𝒪_X)[1/F]`
-  -- over `f⁻¹ U`.
+  -- The goal applies a composite in `CommRingCat` to `F⁻ⁿ x`, which is the same as applying the
+  -- two maps in turn; the sections of `f_* W(𝒪_X)[1/F]` over `U` are those of `W(𝒪_X)[1/F]` over
+  -- `f⁻¹ U`.
   exact (congrArg (X.frobeniusInvertedWittVectorSheafAffineIso p
-    ⟨f ⁻¹ᵁ U.toOpens, U.property.preimage f⟩).hom h).trans hX
+    ⟨f ⁻¹ᵁ U.toOpens, U.property.preimage f⟩).hom
+      (f.frobeniusInvertedWittVectorSheafMap_app_frobeniusInvertedWittVectorSheafι_app p n
+        U.toOpens x)).trans
+    (X.frobeniusInvertedWittVectorSheafAffineIso_hom_frobeniusInvertedWittVectorSheafι_app p n
+      ⟨f ⁻¹ᵁ U.toOpens, U.property.preimage f⟩ (WittVector.map (f.app U.toOpens).hom x))
 
 end AlgebraicGeometry.Scheme
