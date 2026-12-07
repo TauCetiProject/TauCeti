@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.FiberHomology
-public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSequence.Fibration
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSequence.SecondPage
+public import TauCeti.AlgebraicTopology.Singular.Cubical.FilteredSpace
+public import TauCeti.AlgebraicTopology.Singular.Fibration.Naturality
 public import TauCeti.AlgebraicTopology.Singular.Fibration.SerreLocalSystem
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Coefficients
+public import TauCeti.Topology.PathSpace.Moore.Replacement.Equiv
 
 /-!
 # The second page of the Serre spectral sequence of a Hurewicz fibration
@@ -29,16 +31,16 @@ the row `q = 0` (`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoTwistedHomol
 for every Serre fibration. The column `n = 1` is not covered here. The isomorphism is the
 composite of:
 
-* Brown's isomorphism of the Serre spectral sequence of `p` with the index spectral sequence of
-  Brown's model of `C`, with coefficients in the chains `C_*(F'_b)` on the fibre of the Moore-path
-  replacement of `p` (`TauCeti.brownModelFibrationSerreSpectralSequenceIso`);
-* the identification of the second page of the index spectral sequence with the homology of the
-  classical complex of Brown's cocycle on the cohomology of `C_*(F'_b)`
-  (`TauCeti.RowFiniteTwistingCocycle.indexSpectralSequenceSecondPageXIsoCohomology`);
-* the identification of that homology, in the degrees `n ≥ 2`, with the cellular homology of `C`
-  with coefficients in any local system `L` whose fibre at `b` is that cohomology as a
-  representation of the fundamental group (`TauCeti.brownModelTwistedCellularHomologyIso`), and
-  of cellular with singular homology (`TauCeti.twistedCellularSingularHomologyIso`).
+* the isomorphism of the Serre spectral sequence of `p` with that of its Moore-path replacement
+  `E' → B`, induced by the fibre homotopy equivalence `E → E'`
+  (`TauCeti.FiberHomotopyEquiv.isIso_serreSpectralSequenceMapOver`), and the comparison of
+  simplicial with cubical chains (`TauCeti.filteredSpaceCubicalSpectralSequenceIso`);
+* the identification of the second page of the Serre spectral sequence on cubical chains of
+  `E' → B`, in the columns `n ≥ 2`, with the homology of `C` with coefficients in any local system
+  `L` whose fibre at `b` is the homology of the fibre `F'_b` as a representation of the fundamental
+  group (`TauCeti.cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology`), which goes through
+  Brown's model of `C`;
+* a change of coefficients (`TopPair.twistedHomologyCoefficientIso`).
 
 The local system `L` is the one of fibre homology. For a lifting function `Λ` of `p`, the
 homology of `C_*(F'_b)` in degree `-q` is the homology `H_q(p⁻¹(b))` of the fibre, with the
@@ -99,12 +101,16 @@ def serreSpectralSequenceSecondPageXIsoTwistedHomology (hp : IsHurewiczFibration
         (TopCat.serreFiberLocalSystemOn (B := TopCat.of B) C R
           (mem_serreFibrations (p := TopCat.ofHom p) hp) q) (m + 2) :=
   let Λ : LiftingFunction (TopCat.ofHom p).hom := hp.nonempty_liftingFunction.some
+  haveI := (fiberHomotopyEquiv hp).isIso_serreSpectralSequenceMapOver (C := C) R
+    (p := TopCat.ofHom p) (p' := TopCat.ofHom (endpoint p))
   ((SpectralSequence.pageFunctor _ _ 2 3) ⋙ HomologicalComplex.eval _ _ pq).mapIso
-      (brownModelFibrationSerreSpectralSequenceIso (H := PUnit.{1}) (R := R) τ hC hp).symm ≪≫
-    RowFiniteTwistingCocycle.indexSpectralSequenceSecondPageXIsoCohomology _ _ pq.1 pq.2 ≪≫
-    brownModelTwistedCellularHomologyIso (X := TopCat.of B) τ PUnit.{1} hC _ (pq.1 + 2 * pq.2 + 1)
-      (fiberLocalSystemCohomologyRepresentationEquivOfEq R Λ b q (by lia)) m pq.2 (by lia) ≪≫
-    twistedCellularSingularHomologyIso C _ (m + 1 + 1) ≪≫
+      (asIso (TopCat.serreSpectralSequenceMapOver C R (p := TopCat.ofHom p)
+        (p' := TopCat.ofHom (endpoint p)) (f := TopCat.ofHom (fiberHomotopyEquiv hp).toFun)
+        (TopCat.hom_ext (fiberHomotopyEquiv hp).comp_toFun)) ≪≫
+        (filteredSpaceCubicalSpectralSequenceIso R
+          (monotone_preimageSkeleton (C := C) (TopCat.ofHom (endpoint p)))).symm) ≪≫
+    cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology τ hC p pq.1 pq.2 m (by lia)
+      (fiberLocalSystemCohomologyRepresentationEquivOfEq R Λ b q (by lia)) ≪≫
     (complexBasePair C).twistedHomologyCoefficientIso
       ((LocalCoefficientSystem.pullback (X := TopCat.of C) (ContinuousMap.subtypeVal C)).mapIso
         (TopCat.serreFiberLocalSystemIsoFiberLocalSystem
@@ -112,27 +118,29 @@ def serreSpectralSequenceSecondPageXIsoTwistedHomology (hp : IsHurewiczFibration
       (m + 1 + 1)
 
 /-- `TauCeti.IsHurewiczFibration.serreSpectralSequenceSecondPageXIsoTwistedHomology` is the
-composite of the inverse of Brown's isomorphism
-`TauCeti.brownModelFibrationSerreSpectralSequenceIso` on the second page, the second-page
-isomorphism `TauCeti.RowFiniteTwistingCocycle.indexSpectralSequenceSecondPageXIsoCohomology` of the
-index spectral sequence, the comparison `TauCeti.brownModelTwistedCellularHomologyIso` with
-cellular homology for the identification
+composite, on the second page, of the isomorphism of Serre spectral sequences induced by the fibre
+homotopy equivalence `TauCeti.MooreReplacement.fiberHomotopyEquiv` from `p` to its Moore-path
+replacement and of the inverse of the comparison
+`TauCeti.filteredSpaceCubicalSpectralSequenceIso` of cubical and simplicial chains, followed by
+`TauCeti.cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology` for the identification
 `TauCeti.fiberLocalSystemCohomologyRepresentationEquivOfEq` of the coefficients with fibre
-homology, the comparison `TauCeti.twistedCellularSingularHomologyIso` of cellular with singular
 homology, and the change of coefficients along
 `TauCeti.TopCat.serreFiberLocalSystemIsoFiberLocalSystem`, all for the lifting function of `p`
 chosen by `TauCeti.IsHurewiczFibration.nonempty_liftingFunction`. -/
 theorem serreSpectralSequenceSecondPageXIsoTwistedHomology_eq (hp : IsHurewiczFibration.{0} p)
     (m q : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = m + 1) (ha : pq.1 + pq.2 = -(q + m + 2)) :
     hp.serreSpectralSequenceSecondPageXIsoTwistedHomology R τ hC m q pq hb ha =
+      haveI := (fiberHomotopyEquiv hp).isIso_serreSpectralSequenceMapOver (C := C) R
+        (p := TopCat.ofHom p) (p' := TopCat.ofHom (endpoint p))
       ((SpectralSequence.pageFunctor _ _ 2 3) ⋙ HomologicalComplex.eval _ _ pq).mapIso
-          (brownModelFibrationSerreSpectralSequenceIso (H := PUnit.{1}) (R := R) τ hC hp).symm ≪≫
-        RowFiniteTwistingCocycle.indexSpectralSequenceSecondPageXIsoCohomology _ _ pq.1 pq.2 ≪≫
-        brownModelTwistedCellularHomologyIso (X := TopCat.of B) τ PUnit.{1} hC _
-          (pq.1 + 2 * pq.2 + 1) (fiberLocalSystemCohomologyRepresentationEquivOfEq R
-            (p := TopCat.ofHom p) hp.nonempty_liftingFunction.some b q (by lia))
-          m pq.2 (by lia) ≪≫
-        twistedCellularSingularHomologyIso C _ (m + 1 + 1) ≪≫
+          (asIso (TopCat.serreSpectralSequenceMapOver C R (p := TopCat.ofHom p)
+            (p' := TopCat.ofHom (endpoint p)) (f := TopCat.ofHom (fiberHomotopyEquiv hp).toFun)
+            (TopCat.hom_ext (fiberHomotopyEquiv hp).comp_toFun)) ≪≫
+            (filteredSpaceCubicalSpectralSequenceIso R
+              (monotone_preimageSkeleton (C := C) (TopCat.ofHom (endpoint p)))).symm) ≪≫
+        cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology τ hC p pq.1 pq.2 m (by lia)
+          (fiberLocalSystemCohomologyRepresentationEquivOfEq R
+            (p := TopCat.ofHom p) hp.nonempty_liftingFunction.some b q (by lia)) ≪≫
         (complexBasePair C).twistedHomologyCoefficientIso
           ((LocalCoefficientSystem.pullback (X := TopCat.of C) (ContinuousMap.subtypeVal C)).mapIso
             (TopCat.serreFiberLocalSystemIsoFiberLocalSystem
