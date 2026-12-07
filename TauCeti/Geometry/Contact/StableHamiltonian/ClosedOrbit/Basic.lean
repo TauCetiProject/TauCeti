@@ -115,6 +115,13 @@ theorem period_characteristicTrajectory (x : M) {T : ℝ} (hT : 0 < T)
     (h.characteristicTrajectory hc x hT hfix).period = T :=
   (rfl)
 
+/-- A periodic trajectory of the characteristic flow returns to its base point under the local
+flow of the characteristic vector field at its period. -/
+theorem flowOf_period_point (γ : Flow.PeriodicTrajectory (h.characteristicFlow hc)) :
+    flowOf (α.characteristicVectorField ω) γ.period γ.point = γ.point := by
+  rw [← h.characteristicFlow_apply hc]
+  exact γ.apply_period
+
 /-- The periodic trajectory of the characteristic flow traced by a periodic integral curve `γ`
 of the characteristic vector field, based at `γ 0`. -/
 def characteristicTrajectoryOfIntegralCurve {γ : ℝ → M}
@@ -183,15 +190,13 @@ the hyperplane `ξ_(γ.point)`: the linearized return map `IsStableHamiltonian.l
 the period of `γ`. -/
 def periodicLinearizedReturn (γ : Flow.PeriodicTrajectory (h.characteristicFlow hc)) :
     Module.End ℝ (α.kerDistribution γ.point) :=
-  h.linearizedReturn (hc.mem_flowDomain γ.period γ.point)
-    ((h.characteristicFlow_apply hc γ.period γ.point).symm.trans γ.apply_period)
+  h.linearizedReturn (hc.mem_flowDomain γ.period γ.point) (h.flowOf_period_point hc γ)
 
 /-- `periodicLinearizedReturn` is `linearizedReturn` at the period and base point of the
 trajectory. -/
 theorem periodicLinearizedReturn_def (γ : Flow.PeriodicTrajectory (h.characteristicFlow hc)) :
     h.periodicLinearizedReturn hc γ =
-      h.linearizedReturn (hc.mem_flowDomain γ.period γ.point)
-        ((h.characteristicFlow_apply hc γ.period γ.point).symm.trans γ.apply_period) :=
+      h.linearizedReturn (hc.mem_flowDomain γ.period γ.point) (h.flowOf_period_point hc γ) :=
   (rfl)
 
 /-- Evaluating `periodicLinearizedReturn` is applying the differential of the time-period map of
@@ -212,12 +217,9 @@ theorem charpoly_periodicLinearizedReturn_iterate
   have hpt : flowOf (α.characteristicVectorField ω) 0 (γ.iterate k).point = γ.point :=
     (flowOf_zero _ _).trans (γ.point_iterate k)
   have hper : (γ.iterate k).period = (k : ℕ) * γ.period := γ.period_iterate k
-  have hpγ : flowOf (α.characteristicVectorField ω) γ.period γ.point = γ.point := by
-    rw [← h.characteristicFlow_apply hc]
-    exact γ.apply_period
   have hp₂ : flowOf (α.characteristicVectorField ω) (γ.iterate k).period γ.point = γ.point := by
-    rw [← γ.point_iterate k, ← h.characteristicFlow_apply hc]
-    exact (γ.iterate k).apply_period
+    rw [← γ.point_iterate k]
+    exact h.flowOf_period_point hc (γ.iterate k)
   have hk₂ : flowOf (α.characteristicVectorField ω) ((k : ℕ) * γ.period) γ.point = γ.point :=
     hper ▸ hp₂
   simp_rw [periodicLinearizedReturn_def]
@@ -225,7 +227,8 @@ theorem charpoly_periodicLinearizedReturn_iterate
     (hc.mem_flowDomain _ γ.point) hp₂).trans ?_
   refine congrArg LinearMap.charpoly ?_
   refine (h.linearizedReturn_congr_time _ hp₂ (hc.mem_flowDomain _ γ.point) hk₂ hper).trans ?_
-  exact h.linearizedReturn_natCast_mul (hc.mem_flowDomain γ.period γ.point) hpγ (k : ℕ) _ hk₂
+  exact h.linearizedReturn_natCast_mul (hc.mem_flowDomain γ.period γ.point)
+    (h.flowOf_period_point hc γ) (k : ℕ) _ hk₂
 
 /-- The eigenvalues of the linearized return map of the `k`-fold iterate `γ.iterate k` are those
 of the `k`-th power of the linearized return map of `γ`. -/
@@ -250,8 +253,8 @@ theorem charpoly_periodicLinearizedReturn_eq_of_mk_eq
   have hper : γ₂.period = γ₁.period := by
     simpa using congrArg Flow.PeriodicTrajectory.period hs
   have h₁ : flowOf (α.characteristicVectorField ω) γ₂.period γ₁.point = γ₁.point := by
-    rw [hper, ← h.characteristicFlow_apply hc]
-    exact γ₁.apply_period
+    rw [hper]
+    exact h.flowOf_period_point hc γ₁
   simp_rw [periodicLinearizedReturn_def]
   refine (congrArg LinearMap.charpoly
     (h.linearizedReturn_congr_time _ _ (hc.mem_flowDomain γ₂.period γ₁.point) h₁
@@ -387,8 +390,8 @@ theorem finite_closedOrbit_inter_nonempty_and_period_le {K : Set M} (hK : IsComp
     simpa only [hperiod] using
       hlow.self_of_nhdsSet γ'.point hpK' γ'.period γ'.period_pos γ'.apply_period
   have hper : flowOf (α.characteristicVectorField ω) γ.period γ'.point = γ'.point := by
-    rw [← hperiod, ← h.characteristicFlow_apply hc]
-    exact γ'.apply_period
+    rw [← hperiod]
+    exact h.flowOf_period_point hc γ'
   obtain ⟨y, hyF, hy1, s, -, hsy⟩ :=
     hF (γ.period, γ'.point) ⟨⟨hεγ, hγA⟩, hpK'⟩ hper
   refine ⟨y, hyF, hy1, ?_⟩

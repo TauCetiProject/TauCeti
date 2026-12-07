@@ -100,8 +100,9 @@ private theorem eventually_forall_isNondegenerateOrbit_period_le
   refine (IsStableHamiltonian.isNondegenerateOrbit_mk_iff_exists_not_hasEigenvalue_returnDerivative
     _ _ δ).2 ?_
   rw [characteristicVectorField_mextDerivₗ]
-  have hp : flowOf (α a).reebVectorField δ.period δ.point = δ.point := by
-    rw [← (hα a).reebFlow_apply]; exact δ.apply_period
+  have hp : flowOf (α a).reebVectorField δ.period δ.point = δ.point :=
+    characteristicVectorField_mextDerivₗ (α a) ▸
+      (hα a).isStableHamiltonian.flowOf_period_point _ δ
   exact hpa.2 (δ.period, δ.point)
     ⟨⟨(ha.self_of_nhdsSet δ.point (mem_univ _)) δ.period δ.period_pos
         ((hc a).mem_flowDomain _ _) hp, hγ⟩,

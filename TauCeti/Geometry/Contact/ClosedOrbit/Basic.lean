@@ -29,13 +29,13 @@ type of `γ`. The action of a closed Reeb orbit is the contact action, and equal
 
 This file adds what is specific to contact forms.
 
-* **Composition and base-point invariance of the linearized Reeb return map**
-  (`IsContactForm.linearizedReebReturn_add`,
-  `IsContactForm.hasEigenvalue_linearizedReebReturn_iff_of_flowOf`).
 * **Comparison with Poincaré sections**
   (`IsContactForm.kerSectionEquivKerDistribution_conj_normalReturnDerivative`): projection along
   `R_α` conjugates the normal return derivative of any transverse section to the linearized Reeb
-  return map for the branch at the specified return time `T`, including covered periods.
+  return map for the branch at the specified return time `T`, including covered periods. This is
+  the contact case of
+  `IsStableHamiltonian.kerSectionEquivKerDistribution_conj_normalReturnDerivative`, stated for
+  the contact projection `IsContactForm.kerSectionEquivKerDistribution`.
 * **Circle witness** (`AddCircle.isContactForm_timeForm`,
   `AddCircle.isNondegenerateOrbit_timeForm`, `AddCircle.multiplicity_mk_primitiveTrajectory`): on
   the `1`-dimensional circle `AddCircle p` (`p > 0`), `AddCircle.timeForm p` is a contact form with
@@ -181,40 +181,9 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 namespace IsContactForm
 
-/-! ### The linearized Reeb return map on `ξ = ker α` -/
-
 section ReturnMap
 
 variable (hα : α.IsContactForm)
-
-/-- The linearized Reeb return map of a sum of return times is the composite of the return maps. -/
-theorem linearizedReebReturn_add {T₁ T₂ : ℝ} {x : M}
-    (hT₁ : (T₁, x) ∈ flowDomain α.reebVectorField)
-    (hfix₁ : flowOf α.reebVectorField T₁ x = x)
-    (hT₂ : (T₂, x) ∈ flowDomain α.reebVectorField)
-    (hfix₂ : flowOf α.reebVectorField T₂ x = x)
-    (hT₁₂ : (T₁ + T₂, x) ∈ flowDomain α.reebVectorField)
-    (hfix₁₂ : flowOf α.reebVectorField (T₁ + T₂) x = x) :
-    hα.linearizedReebReturn hT₁₂ hfix₁₂ =
-      hα.linearizedReebReturn hT₂ hfix₂ * hα.linearizedReebReturn hT₁ hfix₁ := by
-  have hv : ContMDiff I I.tangent 1 (fun y ↦ (⟨y, α.reebVectorField y⟩ : TangentBundle I M)) :=
-    hα.contMDiff_reebVectorField.of_le (by simp)
-  refine LinearMap.ext fun v ↦ Subtype.ext ?_
-  rw [mul_apply_eq_comp, hα.coe_linearizedReebReturn_apply, hα.coe_linearizedReebReturn_apply,
-    hα.coe_linearizedReebReturn_apply]
-  exact (mfderiv_flowOf_add_apply hv hT₁ hfix₁ hT₂ v.val).symm
-
-/-- Moving the base point along a closed Reeb orbit preserves the eigenvalues of the linearized
-Reeb return map on `ξ`. -/
-theorem hasEigenvalue_linearizedReebReturn_iff_of_flowOf {s T : ℝ} {p q : M}
-    (hs : (s, p) ∈ flowDomain α.reebVectorField) (hq : flowOf α.reebVectorField s p = q)
-    (hT : (T, p) ∈ flowDomain α.reebVectorField) (hp : flowOf α.reebVectorField T p = p)
-    (hTq : (T, q) ∈ flowDomain α.reebVectorField) (hq' : flowOf α.reebVectorField T q = q)
-    (μ : ℝ) :
-    (hα.linearizedReebReturn hT hp).HasEigenvalue μ ↔
-      (hα.linearizedReebReturn hTq hq').HasEigenvalue μ := by
-  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Module.End.hasEigenvalue_iff_isRoot_charpoly,
-    hα.charpoly_linearizedReebReturn_eq_of_flowOf hs hq hT hp hTq hq']
 
 /-! ### Comparison with Poincaré sections and monodromy -/
 

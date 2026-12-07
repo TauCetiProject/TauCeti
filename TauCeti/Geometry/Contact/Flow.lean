@@ -58,12 +58,15 @@ a topological `Flow ℝ M` in `IsContactForm.reebFlow` without rest points
   `dα`, hence restricts to a linear symplectomorphism `(ξ_p, dα_p) ≃ₗ[ℝ] (ξ_q, dα_q)`.
 * **Linearized Reeb return maps** (`IsContactForm.linearizedReebReturn`,
   `IsContactForm.linearizedReebReturnEquiv`, `IsContactForm.linearizedReebReturn_natCast_mul`,
+  `IsContactForm.linearizedReebReturn_add`,
   `IsContactForm.conj_kerFlowEquiv_linearizedReebReturn`,
+  `IsContactForm.hasEigenvalue_linearizedReebReturn_iff_of_flowOf`,
   `IsContactForm.charpoly_mfderiv_flowOf_reebVectorField`):
   when the maximal flow is defined at `(T, p)` and `Φ_T(p) = p`, restricting `dΦ_T(p)` to
-  `ξ_p` yields a linear symplectomorphism whose iterates obey the power law, whose conjugacy
-  class is invariant along the trajectory, and whose full monodromy characteristic polynomial
-  splits as `(X - 1)` times its characteristic polynomial.
+  `ξ_p` yields a linear symplectomorphism whose iterates obey the power law, which is
+  multiplicative in the return time, whose conjugacy class is invariant along the trajectory,
+  and whose full monodromy characteristic polynomial splits as `(X - 1)` times its
+  characteristic polynomial.
 
 The symplectic transport, the linearized Reeb return maps and the complete Reeb flow are the case
 `ω = dα` of the characteristic flow of a stable Hamiltonian structure `(α, ω)`
@@ -470,6 +473,29 @@ theorem IsContactForm.charpoly_linearizedReebReturn_eq_of_flowOf (hα : α.IsCon
     (characteristicVectorField_mextDerivₗ α ▸ hs) (characteristicVectorField_mextDerivₗ α ▸ hq)
     _ _ _ _
 
+/-- Moving the base point along a closed Reeb orbit preserves the eigenvalues of the linearized
+Reeb return map on `ξ`. -/
+theorem IsContactForm.hasEigenvalue_linearizedReebReturn_iff_of_flowOf (hα : α.IsContactForm)
+    {s T : ℝ} {p q : M} (hs : (s, p) ∈ flowDomain α.reebVectorField)
+    (hq : flowOf α.reebVectorField s p = q) (hT : (T, p) ∈ flowDomain α.reebVectorField)
+    (hp : flowOf α.reebVectorField T p = p) (hTq : (T, q) ∈ flowDomain α.reebVectorField)
+    (hq' : flowOf α.reebVectorField T q = q) (μ : ℝ) :
+    (hα.linearizedReebReturn hT hp).HasEigenvalue μ ↔
+      (hα.linearizedReebReturn hTq hq').HasEigenvalue μ :=
+  hα.isStableHamiltonian.hasEigenvalue_linearizedReturn_iff_of_flowOf
+    (characteristicVectorField_mextDerivₗ α ▸ hs) (characteristicVectorField_mextDerivₗ α ▸ hq)
+    _ _ _ _ μ
+
+/-- The linearized Reeb return map of a sum of return times is the composite of the return maps. -/
+theorem IsContactForm.linearizedReebReturn_add (hα : α.IsContactForm) {T₁ T₂ : ℝ} {p : M}
+    (hT₁ : (T₁, p) ∈ flowDomain α.reebVectorField) (hp₁ : flowOf α.reebVectorField T₁ p = p)
+    (hT₂ : (T₂, p) ∈ flowDomain α.reebVectorField) (hp₂ : flowOf α.reebVectorField T₂ p = p)
+    (hT₁₂ : (T₁ + T₂, p) ∈ flowDomain α.reebVectorField)
+    (hp₁₂ : flowOf α.reebVectorField (T₁ + T₂) p = p) :
+    hα.linearizedReebReturn hT₁₂ hp₁₂ =
+      hα.linearizedReebReturn hT₂ hp₂ * hα.linearizedReebReturn hT₁ hp₁ :=
+  hα.isStableHamiltonian.linearizedReturn_add _ _ _ _ _ _
+
 /-- **Monodromy splitting of a closed Reeb orbit.** Because `T_p M = ξ_p ⊕ ℝ R_α(p)` is
 preserved by `dΦ_T(p)` with `dΦ_T(p)(R_α(p)) = R_α(p)`, the characteristic polynomial of the
 full monodromy `dΦ_T(p)` is `(X - 1)` times that of the linearized Reeb return map on `ξ_p`. -/
@@ -573,15 +599,13 @@ theorem reebFlow_eq_of_isMIntegralCurve {γ : ℝ → M}
 
 /-- The Reeb flow is jointly smooth in time and space. -/
 theorem contMDiff_reebFlow_uncurry :
-    ContMDiff (𝓘(ℝ, ℝ).prod I) I ∞ (Function.uncurry (hα.reebFlow hc)) := by
-  rw [hα.reebFlow_def hc]
-  exact contMDiff_globalFlow_uncurry hc le_top hα.contMDiff_reebVectorField
+    ContMDiff (𝓘(ℝ, ℝ).prod I) I ∞ (Function.uncurry (hα.reebFlow hc)) :=
+  hα.isStableHamiltonian.contMDiff_characteristicFlow_uncurry _
 
 /-- The time-`t` map of the Reeb flow is smooth. -/
 theorem contMDiff_reebFlow_apply (t : ℝ) :
-    ContMDiff I I ∞ (hα.reebFlow hc t) := by
-  rw [hα.reebFlow_def hc]
-  exact contMDiff_globalFlow_apply hc le_top hα.contMDiff_reebVectorField t
+    ContMDiff I I ∞ (hα.reebFlow hc t) :=
+  hα.isStableHamiltonian.contMDiff_characteristicFlow_apply _ t
 
 /-- Each time-`t` map of the Reeb flow pulls `α` back to `α`. -/
 theorem mpullback_reebFlow_apply (t : ℝ) (x : M) :
@@ -592,9 +616,9 @@ theorem mpullback_reebFlow_apply (t : ℝ) (x : M) :
 /-- The differential of the Reeb flow preserves the Reeb vector field. -/
 theorem mfderiv_reebFlow_apply_self (t : ℝ) (x : M) :
     mfderiv I I (hα.reebFlow hc t) x (α.reebVectorField x) =
-      α.reebVectorField (hα.reebFlow hc t x) := by
-  rw [hα.reebFlow_def hc]
-  exact mfderiv_globalFlow_apply_self _ hc t x
+      α.reebVectorField (hα.reebFlow hc t x) :=
+  characteristicVectorField_mextDerivₗ α ▸
+    hα.isStableHamiltonian.mfderiv_characteristicFlow_apply_self _ t x
 
 /-- The differential of the Reeb flow maps the contact distribution `ξ = ker α` to itself. -/
 theorem mfderiv_reebFlow_mem_kerDistribution (t : ℝ) {x : M} {v : TangentSpace I x}

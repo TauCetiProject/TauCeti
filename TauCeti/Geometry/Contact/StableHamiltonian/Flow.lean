@@ -48,17 +48,23 @@ The characteristic vector field is smooth
   `dφ_T(p)` to `ξ_p` is the linearized return map (`IsStableHamiltonian.linearizedReturn`), a
   linear symplectomorphism of `(ξ_p, ω_p)`
   (`IsStableHamiltonian.isSymplectomorphism_linearizedReturnEquiv`). Its iterates are the
-  return maps at the multiples of `T` (`IsStableHamiltonian.linearizedReturn_natCast_mul`), and
-  flowing along the orbit conjugates it to the return map at the new base point
-  (`IsStableHamiltonian.conj_kerFlowEquiv_linearizedReturn`), so its characteristic polynomial is
-  an invariant of the orbit. Since `dφ_T(p)` fixes `R(p)` and preserves `ξ_p`, the characteristic
-  polynomial of the full monodromy `dφ_T(p)` is `(X - 1)` times that of the linearized return map
+  return maps at the multiples of `T` (`IsStableHamiltonian.linearizedReturn_natCast_mul`), the
+  return map at a sum of return times is the composite
+  (`IsStableHamiltonian.linearizedReturn_add`), and flowing along the orbit conjugates it to the
+  return map at the new base point (`IsStableHamiltonian.conj_kerFlowEquiv_linearizedReturn`), so
+  its characteristic polynomial and eigenvalues are invariants of the orbit
+  (`IsStableHamiltonian.hasEigenvalue_linearizedReturn_iff_of_flowOf`). Since `dφ_T(p)` fixes
+  `R(p)` and preserves `ξ_p`, the characteristic polynomial of the full monodromy `dφ_T(p)` is
+  `(X - 1)` times that of the linearized return map
   (`IsStableHamiltonian.charpoly_mfderiv_flowOf_characteristicVectorField`). So whether `1` is an
   eigenvalue of the linearized return map, the nondegeneracy condition that the compactness
   theorem imposes on closed orbits, depends only on the orbit and not on the base point.
 * **Poincaré sections.** For a local function `g` with `dg_p(R(p)) ≠ 0`, whose level set is a
-  section transverse to the flow, the normal return derivative of the section has the
-  characteristic polynomial of the linearized return map
+  section transverse to the flow, projection along `R(p)`
+  (`IsStableHamiltonian.kerSectionEquivKerDistribution`) conjugates the normal return derivative
+  of the section to the linearized return map
+  (`IsStableHamiltonian.kerSectionEquivKerDistribution_conj_normalReturnDerivative`), so they
+  have the same characteristic polynomial
   (`IsStableHamiltonian.charpoly_normalReturnDerivative_eq`), and the return derivative has the
   same nonzero eigenvalues (`IsStableHamiltonian.hasEigenvalue_returnDerivative_iff`). So `1` is
   not an eigenvalue of the linearized return map exactly when some transverse section has a return
@@ -67,8 +73,11 @@ The characteristic vector field is smooth
   (`IsStableHamiltonian.isCompleteVectorField_characteristicVectorField`), its flow is a global
   flow `IsStableHamiltonian.characteristicFlow` without rest points
   (`IsStableHamiltonian.exists_characteristicFlow_ne`), whose orbits are the integral curves of
-  `R`. Its closed orbits are studied in
-  `TauCeti.Geometry.Contact.StableHamiltonian.ClosedOrbit.Basic`.
+  `R`. It is jointly smooth (`IsStableHamiltonian.contMDiff_characteristicFlow_uncurry`), its
+  time-`t` maps are the global flow diffeomorphisms
+  (`IsStableHamiltonian.characteristicFlow_eq_globalFlowDiffeomorph`), and their differentials
+  preserve `R` (`IsStableHamiltonian.mfderiv_characteristicFlow_apply_self`). Its closed orbits
+  are studied in `TauCeti.Geometry.Contact.StableHamiltonian.ClosedOrbit.Basic`.
 * **Action.** Since `α(R) = 1`, the integral of `α` along an integral curve of `R` over `a..b` is
   `b - a` (`IsStableHamiltonian.pathIntegral_of_isMIntegralCurve`).
 
@@ -396,6 +405,22 @@ theorem linearizedReturn_natCast_mul {T : ℝ} {p : M}
       h.coe_linearizedReturn_apply, ← hadd]
     exact (mfderiv_flowOf_add_apply hv hT hp hkT' v.val).symm
 
+/-- **Composition of linearized return maps.** The linearized return map at a sum of return times
+is the composite of the return maps. -/
+theorem linearizedReturn_add {T₁ T₂ : ℝ} {p : M}
+    (hT₁ : (T₁, p) ∈ flowDomain (α.characteristicVectorField ω))
+    (hp₁ : flowOf (α.characteristicVectorField ω) T₁ p = p)
+    (hT₂ : (T₂, p) ∈ flowDomain (α.characteristicVectorField ω))
+    (hp₂ : flowOf (α.characteristicVectorField ω) T₂ p = p)
+    (hT₁₂ : (T₁ + T₂, p) ∈ flowDomain (α.characteristicVectorField ω))
+    (hp₁₂ : flowOf (α.characteristicVectorField ω) (T₁ + T₂) p = p) :
+    h.linearizedReturn hT₁₂ hp₁₂ = h.linearizedReturn hT₂ hp₂ * h.linearizedReturn hT₁ hp₁ := by
+  refine LinearMap.ext fun v ↦ Subtype.ext ?_
+  rw [mul_apply_eq_comp, h.coe_linearizedReturn_apply, h.coe_linearizedReturn_apply,
+    h.coe_linearizedReturn_apply]
+  exact (mfderiv_flowOf_add_apply (contMDiff_one_characteristicVectorField h) hT₁ hp₁ hT₂
+    v.val).symm
+
 /-- **Base-point conjugacy along a closed orbit.** Flowing `p` to `q` at time `s` conjugates the
 linearized return map at `p` to that at `q` by `kerFlowEquiv`. -/
 theorem conj_kerFlowEquiv_linearizedReturn {s T : ℝ} {p q : M}
@@ -427,6 +452,18 @@ theorem charpoly_linearizedReturn_eq_of_flowOf {s T : ℝ} {p q : M}
     (h.linearizedReturn hT hp).charpoly = (h.linearizedReturn hTq hq').charpoly := by
   rw [← h.conj_kerFlowEquiv_linearizedReturn hs hq hT hp hTq hq', LinearEquiv.charpoly_conj]
 
+/-- The eigenvalues of the linearized return map are invariant along the orbit. -/
+theorem hasEigenvalue_linearizedReturn_iff_of_flowOf {s T : ℝ} {p q : M}
+    (hs : (s, p) ∈ flowDomain (α.characteristicVectorField ω))
+    (hq : flowOf (α.characteristicVectorField ω) s p = q)
+    (hT : (T, p) ∈ flowDomain (α.characteristicVectorField ω))
+    (hp : flowOf (α.characteristicVectorField ω) T p = p)
+    (hTq : (T, q) ∈ flowDomain (α.characteristicVectorField ω))
+    (hq' : flowOf (α.characteristicVectorField ω) T q = q) (μ : ℝ) :
+    (h.linearizedReturn hT hp).HasEigenvalue μ ↔ (h.linearizedReturn hTq hq').HasEigenvalue μ := by
+  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Module.End.hasEigenvalue_iff_isRoot_charpoly,
+    h.charpoly_linearizedReturn_eq_of_flowOf hs hq hT hp hTq hq']
+
 /-- **Monodromy splitting of a closed orbit.** Because `T_p M = ξ_p ⊕ ℝ R(p)` is preserved by
 `dφ_T(p)`, with `dφ_T(p)(R(p)) = R(p)`, the characteristic polynomial of the full monodromy
 `dφ_T(p)` is `(X - 1)` times that of the linearized return map on `ξ_p`. -/
@@ -445,6 +482,53 @@ theorem charpoly_mfderiv_flowOf_characteristicVectorField {T : ℝ} {p : M}
 section SectionComparison
 
 variable {g : M → ℝ} {T : ℝ} {p : M}
+
+/-- The projection along `R(p)` gives a linear equivalence between the tangent space `ker dg_p`
+of any function `g` with `dg_p(R(p)) ≠ 0` and the hyperplane `ξ_p = ker α_p`. -/
+def kerSectionEquivKerDistribution (hgv : mvfderiv I g p (α.characteristicVectorField ω p) ≠ 0) :
+    LinearMap.ker (mvfderiv I g p : TangentSpace I p →ₗ[ℝ] ℝ) ≃ₗ[ℝ] α.kerDistribution p :=
+  Submodule.equivOfIsCompl _ _ (ℝ ∙ α.characteristicVectorField ω p)
+    (isCompl_ker_mvfderiv_span_singleton hgv)
+    (isCompl_kerDistribution_span_characteristicVectorField (h.isContact p))
+
+omit [I.Boundaryless] [T2Space M] in
+/-- `kerSectionEquivKerDistribution` evaluates by projecting onto `ξ_p` along `ℝ ∙ R(p)`. -/
+@[simp]
+theorem kerSectionEquivKerDistribution_apply
+    (hgv : mvfderiv I g p (α.characteristicVectorField ω p) ≠ 0)
+    (v : LinearMap.ker (mvfderiv I g p : TangentSpace I p →ₗ[ℝ] ℝ)) :
+    h.kerSectionEquivKerDistribution hgv v =
+      (α.kerDistribution p).projectionOnto (ℝ ∙ α.characteristicVectorField ω p)
+        (isCompl_kerDistribution_span_characteristicVectorField (h.isContact p)) v :=
+  Submodule.equivOfIsCompl_apply _ _ _ _ _ v
+
+omit [I.Boundaryless] [T2Space M] in
+/-- The inverse of `kerSectionEquivKerDistribution` evaluates by projecting onto `ker dg_p` along
+`ℝ ∙ R(p)`. -/
+@[simp]
+theorem kerSectionEquivKerDistribution_symm_apply
+    (hgv : mvfderiv I g p (α.characteristicVectorField ω p) ≠ 0) (v : α.kerDistribution p) :
+    (h.kerSectionEquivKerDistribution hgv).symm v =
+      (LinearMap.ker (mvfderiv I g p : TangentSpace I p →ₗ[ℝ] ℝ)).projectionOnto
+        (ℝ ∙ α.characteristicVectorField ω p) (isCompl_ker_mvfderiv_span_singleton hgv) v :=
+  Submodule.equivOfIsCompl_symm_apply _ _ _ _ _ v
+
+/-- **The linearized return map is conjugate to the normal return derivative.** For any local
+transverse section `{g = g p}`, the projection along `R(p)` conjugates
+`TauCeti.normalReturnDerivative` to the linearized return map on `ξ_p`, for the branch at the
+specified return time `T`, including covered periods. -/
+theorem kerSectionEquivKerDistribution_conj_normalReturnDerivative
+    (hT : (T, p) ∈ flowDomain (α.characteristicVectorField ω))
+    (hp : flowOf (α.characteristicVectorField ω) T p = p) (hg : ContMDiffAt I 𝓘(ℝ) 1 g p)
+    (hgv : mvfderiv I g p (α.characteristicVectorField ω p) ≠ 0)
+    {hK : LinearMap.range (returnDerivative (α.characteristicVectorField ω) g T p) ≤
+      LinearMap.ker (mvfderiv I g p : TangentSpace I p →ₗ[ℝ] ℝ)} :
+    (h.kerSectionEquivKerDistribution hgv).conj
+        (normalReturnDerivative (α.characteristicVectorField ω) g T p hK) =
+      h.linearizedReturn hT hp :=
+  equivOfIsCompl_conj_normalReturnDerivative (contMDiff_one_characteristicVectorField h) hT hp hg
+    hgv (isCompl_kerDistribution_span_characteristicVectorField (h.isContact p))
+    (h.coe_linearizedReturn_apply hT hp)
 
 /-- **Poincaré section comparison.** For any local scalar function `g` at `p` transverse to the
 characteristic vector field (`dg_p(R(p)) ≠ 0`), the normal return derivative on `ker dg_p` has the
@@ -555,6 +639,32 @@ theorem characteristicFlow_eq_of_isMIntegralCurve {γ : ℝ → M}
     (hγ : IsMIntegralCurve γ (α.characteristicVectorField ω)) (t : ℝ) :
     h.characteristicFlow hc t (γ 0) = γ t :=
   globalFlow_eq_of_isMIntegralCurve _ hc hγ t
+
+/-- The characteristic flow equals the time-`t` global flow diffeomorphism at every point. -/
+theorem characteristicFlow_eq_globalFlowDiffeomorph (t : ℝ) (x : M) :
+    h.characteristicFlow hc t x =
+      globalFlowDiffeomorph hc le_top h.contMDiff_characteristicVectorField t x := by
+  rw [h.characteristicFlow_def hc]
+  exact (globalFlowDiffeomorph_apply hc le_top h.contMDiff_characteristicVectorField t x).symm
+
+/-- The characteristic flow is jointly smooth in time and space. -/
+theorem contMDiff_characteristicFlow_uncurry :
+    ContMDiff (𝓘(ℝ, ℝ).prod I) I (⊤ : ℕ∞) (Function.uncurry (h.characteristicFlow hc)) := by
+  rw [h.characteristicFlow_def hc]
+  exact contMDiff_globalFlow_uncurry hc le_top h.contMDiff_characteristicVectorField
+
+/-- The time-`t` map of the characteristic flow is smooth. -/
+theorem contMDiff_characteristicFlow_apply (t : ℝ) :
+    ContMDiff I I (⊤ : ℕ∞) (h.characteristicFlow hc t) := by
+  rw [h.characteristicFlow_def hc]
+  exact contMDiff_globalFlow_apply hc le_top h.contMDiff_characteristicVectorField t
+
+/-- The differential of the characteristic flow preserves the characteristic vector field. -/
+theorem mfderiv_characteristicFlow_apply_self (t : ℝ) (x : M) :
+    mfderiv I I (h.characteristicFlow hc t) x (α.characteristicVectorField ω x) =
+      α.characteristicVectorField ω (h.characteristicFlow hc t x) := by
+  rw [h.characteristicFlow_def hc]
+  exact mfderiv_globalFlow_apply_self _ hc t x
 
 end Complete
 
