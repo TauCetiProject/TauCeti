@@ -237,20 +237,22 @@ theorem exists_normalizationClass_eq_and_markedLineEval_eq
           homeomorphProjectivization (n + 1) (w (m.point 2))) := by
   have hA := (mem_markedLineSpace_iff x).1 hx
   set w := ContinuousMap.sigma fun _ : Unit ↦ line _ hA
+  have hw (i : Unit) (z : OnePoint ℂ) : w ⟨i, z⟩ = line _ hA z := ContinuousMap.sigma_apply _ _
   have hline (z : OnePoint ℂ) : homeomorphProjectivization (n + 1) (w ⟨(), z⟩) =
       Projectivization.map _ hA (OnePoint.equivProjectivization ℂ z) := by
-    rw [ContinuousMap.sigma_apply, homeomorphProjectivization_line]
+    rw [hw, homeomorphProjectivization_line]
   -- The line is injective, so it is constant on no component and separates the marks.
   have hinj : Injective (w ∘ riemannSphereMarking.point) := by
     have : w ∘ riemannSphereMarking.point = line _ hA ∘ Sigma.snd ∘ riemannSphereMarking.point :=
-      funext fun _ ↦ ContinuousMap.sigma_apply _ _
+      funext fun _ ↦ hw _ _
     rw [this]
     exact (injective_line hA).comp fun l l' h ↦ riemannSphereMarking.point_injective
       (Sigma.ext rfl (heq_of_eq h))
-  refine ⟨_, riemannSphereMarking, w, fun _ ↦ mdifferentiable_line hA,
+  refine ⟨_, riemannSphereMarking, w, fun i ↦ by simpa only [hw] using mdifferentiable_line hA,
     normalizationClass_sigma_line hA hB,
     isTree_serreGraph_iff_of_isEmpty.2 ⟨inferInstance, inferInstance⟩,
-    fun _ hc ↦ (OnePoint.coe_ne_infty (0 : ℂ) (injective_line hA (hc (0 : ℂ) OnePoint.infty))).elim,
+    fun i hc ↦ (OnePoint.coe_ne_infty (0 : ℂ)
+      (injective_line hA ((hw i _).symm.trans ((hc (0 : ℂ) OnePoint.infty).trans (hw i _))))).elim,
     hinj, hline, rfl, rfl, rfl, ?_⟩
   exact markedLineEval_eq_of_forall_eq_map (fun _ ↦ Diffeomorph.refl 𝓘(ℂ, ℂ) (OnePoint ℂ) 1) hx
     (g := 1) (fun z ↦ by rw [one_smul, Diffeomorph.coe_refl, id]; exact hline z)
