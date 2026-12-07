@@ -140,7 +140,7 @@ private theorem not_memSobolev_toL1_indicator_Icc_one_half {a b : ℝ} (hab : a 
       two_ne_zero
   set c : ℝ := π * (b - a)
   have hc : 0 < c := mul_pos Real.pi_pos (sub_pos.2 hab)
-  apply not_integrableOn_Ioi_sin_sq_div hc
+  apply not_integrableOn_Ioi_sin_sq_div (a := c)
   have h1 : IntegrableOn (fun η : ℝ ↦ Real.sin (c * η) ^ 2 / (c * η)) (Ioi 1) := by
     refine Integrable.mono' (hF.integrableOn.const_mul (c / (b - a) ^ 2)) ?_ ?_
     · refine ContinuousOn.aestronglyMeasurable (fun η hη ↦ ?_) measurableSet_Ioi

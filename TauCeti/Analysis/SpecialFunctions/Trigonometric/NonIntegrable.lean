@@ -54,9 +54,12 @@ private theorem add_pi_div_two_le_mul {a t : ℝ} (ha : 0 < a) (ht : a < t) :
     nlinarith
   linarith
 
-/-- `cos t / t` is not absolutely integrable on `(a, ∞)` for `a > 0`. -/
-theorem not_integrableOn_Ioi_cos_div {a : ℝ} (ha : 0 < a) :
+/-- `cos t / t` is not absolutely integrable on `(a, ∞)`. -/
+theorem not_integrableOn_Ioi_cos_div {a : ℝ} :
     ¬ IntegrableOn (fun t : ℝ => Real.cos t / t) (Ioi a) := by
+  wlog ha : 0 < a generalizing a
+  · exact fun h => this (a := max a 1) (lt_max_of_lt_right one_pos)
+      (h.mono_set (Ioi_subset_Ioi (le_max_left a 1)))
   intro hcos
   have hshift : IntegrableOn (fun t : ℝ => Real.cos (t + π / 2) / (t + π / 2)) (Ioi a) :=
     integrableOn_Ioi_comp_add_right_iff (f := fun t : ℝ => Real.cos t / t) (c := π / 2).2
@@ -90,10 +93,13 @@ theorem not_integrableOn_Ioi_cos_div {a : ℝ} (ha : 0 < a) :
     rw [← add_div, inv_eq_one_div]
     exact div_le_div_of_nonneg_right hone ht0.le
 
-/-- For `0 < a`, the derivative `cos t / t - sin t / t²` of `sinc` is not integrable on `(a, ∞)`,
-although `sinc` tends to zero there. -/
-theorem not_integrableOn_Ioi_deriv_sinc {a : ℝ} (ha : 0 < a) :
+/-- The derivative `cos t / t - sin t / t²` of `sinc` is not integrable on `(a, ∞)`, although
+`sinc` tends to zero there. -/
+theorem not_integrableOn_Ioi_deriv_sinc {a : ℝ} :
     ¬ IntegrableOn (deriv Real.sinc) (Ioi a) := by
+  wlog ha : 0 < a generalizing a
+  · exact fun h => this (a := max a 1) (lt_max_of_lt_right one_pos)
+      (h.mono_set (Ioi_subset_Ioi (le_max_left a 1)))
   intro h
   have hd : IntegrableOn (fun t : ℝ => Real.cos t / t - Real.sin t / t ^ 2) (Ioi a) :=
     h.congr_fun (fun t ht => (Real.hasDerivAt_sinc_of_ne_zero (ha.trans ht).ne').deriv)
@@ -108,13 +114,16 @@ theorem not_integrableOn_Ioi_deriv_sinc {a : ℝ} (ha : 0 < a) :
       have ht0 : 0 < t := ha.trans ht
       simpa [abs_div, Real.rpow_neg ht0.le, div_eq_mul_inv] using
         mul_le_of_le_one_left (by positivity : (0 : ℝ) ≤ (t ^ 2)⁻¹) (Real.abs_sin_le_one t)
-  refine not_integrableOn_Ioi_cos_div ha ((hd.add hsq).congr_fun (fun t _ => ?_)
+  refine not_integrableOn_Ioi_cos_div ((hd.add hsq).congr_fun (fun t _ => ?_)
     measurableSet_Ioi)
   simp
 
-/-- `sin² t / t` is not integrable on `(a, ∞)` for `a > 0`. -/
-theorem not_integrableOn_Ioi_sin_sq_div {a : ℝ} (ha : 0 < a) :
+/-- `sin² t / t` is not integrable on `(a, ∞)`. -/
+theorem not_integrableOn_Ioi_sin_sq_div {a : ℝ} :
     ¬ IntegrableOn (fun t : ℝ => Real.sin t ^ 2 / t) (Ioi a) := by
+  wlog ha : 0 < a generalizing a
+  · exact fun h => this (a := max a 1) (lt_max_of_lt_right one_pos)
+      (h.mono_set (Ioi_subset_Ioi (le_max_left a 1)))
   intro hsin
   have hpi := Real.pi_pos
   -- The translate by `π / 2` is `cos² t / (t + π / 2)`.
