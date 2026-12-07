@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
-import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.MeasureTheory.Function.LpSeminorm.AeEq
 import TauCeti.Topology.Compactness.SigmaCompact
@@ -109,12 +109,9 @@ theorem ae_norm_le_of_tendsto_setLIntegral_enorm_sub [SigmaCompactSpace X] {v : 
     (hlim : ∀ K, IsCompact K → Tendsto (fun n => ∫⁻ x in K, ‖u n x - v x‖ₑ ∂μ) atTop (𝓝 0)) :
     ∀ᵐ x ∂μ, ‖v x‖ ≤ Λ := by
   have hK (m : ℕ) : ∀ᵐ x ∂μ.restrict (compactCovering X m), ‖v x‖ ≤ Λ := by
-    have hm : TendstoInMeasure (μ.restrict (compactCovering X m)) u atTop v := by
-      refine tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero
-        ((hlim _ (isCompact_compactCovering X m)).congr fun n => ?_)
-      rw [eLpNorm_one_eq_lintegral_eNorm ((hu n).restrict.sub hv.restrict)]
-      simp only [Pi.sub_apply]
-    obtain ⟨ns, -, hns⟩ := hm.exists_seq_tendsto_ae
+    obtain ⟨ns, -, hns⟩ := exists_subseq_ae_tendsto_of_tendsto_lintegral_enorm_sub
+      (μ := μ.restrict (compactCovering X m)) (fun n => (hu n).restrict) hv.restrict
+      (hlim _ (isCompact_compactCovering X m))
     filter_upwards [hns, ae_all_iff.2 fun i => ae_restrict_of_ae (hΛ (ns i))] with x hx hxΛ
     exact le_of_tendsto' hx.norm hxΛ
   have h := (ae_restrict_iUnion_iff (compactCovering X) fun x => ‖v x‖ ≤ Λ).2 hK
