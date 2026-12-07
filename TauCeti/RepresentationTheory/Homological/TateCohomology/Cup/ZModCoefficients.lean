@@ -39,8 +39,10 @@ prime order `p` and coefficients `𝔽_p`, this is the ring `Ĥ*(C_p, 𝔽_p)`,
 of the Tate construction on `H𝔽_p` with the trivial action.
 
 The identity `e u = b` is proved by the Bockstein rather than on cochains. Multiplication by `u`
-is cup product with the integral periodicity class `u_ℤ ∈ Ĥ²(G, ℤ)`, which is bijective by
-`TauCeti.TateCohomology.cup_groupCohomologyπEven_bijective`. Since `ℤ` is flat, cup product with
+is cup product with the integral periodicity class `u_ℤ ∈ Ĥ²(G, ℤ)`
+(`TauCeti.TateCohomology.intPeriodicityClass`), which reduces to `u`
+(`TauCeti.TateCohomology.map_trivialAlgebraMap_intPeriodicityClass`) and is bijective by
+`TauCeti.TateCohomology.cup_intPeriodicityClass_bijective`. Since `ℤ` is flat, cup product with
 `u_ℤ` commutes with the Bockstein (`TauCeti.TateCohomology.cup_δ_of_flat`), so
 `β(e u) = (βe) u = u = βb`, and `β` is injective on `Ĥ¹(G, ℤ/n) = (ℤ/n) e u`.
 
@@ -62,7 +64,9 @@ is cup product with the integral periodicity class `u_ℤ ∈ Ĥ²(G, ℤ)`, wh
 * `TauCeti.TateCohomology.natCard_tateCohomology_zero_zmod`,
   `TauCeti.TateCohomology.natCard_tateCohomology_negOne_zmod`,
   `TauCeti.TateCohomology.natCard_tateCohomology_zmod`: every Tate group `Ĥʳ(G, ℤ/n)` has `n`
-  elements.
+  elements, for `n` dividing the order of the finite cyclic group `G`.
+* `TauCeti.TateCohomology.map_trivialAlgebraMap_intPeriodicityClass`: reduction modulo `n` sends
+  the integral periodicity class to `u`.
 * `TauCeti.TateCohomology.cupMul_self_eq_zero_of_odd`: for odd `n`, classes of odd degree have
   square zero; in particular `e² = 0` and `b² = 0`
   (`TauCeti.TateCohomology.cupMul_zmodNormKernelClass_self_eq_zero`,
@@ -139,6 +143,18 @@ theorem natCard_tateCohomology_negOne_zmod (hn : n ∣ Nat.card G) :
     Nat.card_zmod, Nat.card_unique (α := ↥(⊥ : Submodule ℤ (ZMod n))), one_mul] at h
   exact h.symm
 
+/-- **Every Tate group of a finite cyclic group `G` with coefficients `ℤ/n` has `n` elements**,
+for `n` dividing `|G|`. -/
+theorem natCard_tateCohomology_zmod [IsCyclic G] (hn : n ∣ Nat.card G) (r : ℤ) :
+    Nat.card (tateCohomology (Rep.trivial ℤ G (ZMod n)) r) = n := by
+  -- By two-periodicity, degrees `0` and `-1` suffice.
+  rcases Int.even_or_odd r with hr | hr
+  · rw [Rep.FiniteCyclicGroup.natCard_tateCohomology_eq_of_modEq _ r 0 (Int.even_iff.1 hr)]
+    exact natCard_tateCohomology_zero_zmod hn
+  · rw [Rep.FiniteCyclicGroup.natCard_tateCohomology_eq_of_modEq _ r (-1)
+      ((Int.odd_iff.1 hr).trans (by decide))]
+    exact natCard_tateCohomology_negOne_zmod hn
+
 variable (hn : Nat.card G = n)
 
 /-- Every class in `Ĥ⁻¹(G, ℤ/n)` is an integer multiple of `e`. -/
@@ -213,18 +229,6 @@ theorem zmodPeriodicityClass_def :
         ⟨1, Rep.applyAsHom_trivial_sub_id_apply g (ZMod n) 1⟩) :=
   (rfl)
 
-include hg hn in
-/-- **Every Tate group of `G` with coefficients `ℤ/n` has `n` elements.** -/
-theorem natCard_tateCohomology_zmod (r : ℤ) :
-    Nat.card (tateCohomology (Rep.trivial ℤ G (ZMod n)) r) = n := by
-  -- By two-periodicity, degrees `0` and `-1` suffice.
-  have : IsCyclic G := ⟨g, fun x ↦ Subgroup.mem_zpowers_iff.1 (hg x)⟩
-  rcases Int.even_or_odd r with hr | hr
-  · rw [natCard_tateCohomology_eq_of_modEq _ r 0 (Int.even_iff.1 hr)]
-    exact natCard_tateCohomology_zero_zmod (dvd_of_eq hn.symm)
-  · rw [natCard_tateCohomology_eq_of_modEq _ r (-1) ((Int.odd_iff.1 hr).trans (by decide))]
-    exact natCard_tateCohomology_negOne_zmod (dvd_of_eq hn.symm)
-
 /-! ### The Bockstein of `b` -/
 
 /-- **`βb = u`**: the Bockstein of the class of the homomorphism `g ↦ 1` is the periodicity
@@ -246,49 +250,33 @@ theorem bockstein_zmodCharacterClass [NeZero n] :
 
 section Periodicity
 
-variable (G n) in
-/-- Reduction modulo `n`, as a morphism of trivial representations `ℤ ⟶ ℤ/n`. -/
-private abbrev zmodReduction : Rep.trivial ℤ G ℤ ⟶ Rep.trivial ℤ G (ZMod n) :=
-  (Rep.trivialFunctor ℤ G).map (ModuleCat.ofHom (Int.castAddHom (ZMod n)).toIntLinearMap)
-
-/-- The integral periodicity class of `1`, in `Ĥ²(G, ℤ)`. -/
-private abbrev intPeriodicityClass : tateCohomology (Rep.trivial ℤ G ℤ) 2 :=
-  ((_root_.TateCohomology.isoGroupCohomology 2).app _).inv
-    (groupCohomologyπEven (Rep.trivial ℤ G ℤ) g hg 2 even_two
-      ⟨1, Rep.applyAsHom_trivial_sub_id_apply g ℤ 1⟩)
-
-/-- Reduction modulo `n` sends the integral periodicity class of `1` to that of `ℤ/n`. -/
-private theorem map_zmodReduction_intPeriodicityClass :
-    (tateCohomologyFunctor 2).map (zmodReduction G n) (intPeriodicityClass hg) =
+/-- Reduction modulo `n` sends the integral periodicity class `u_ℤ ∈ Ĥ²(G, ℤ)` to the periodicity
+class `u` of `ℤ/n`. -/
+theorem map_trivialAlgebraMap_intPeriodicityClass :
+    (tateCohomologyFunctor 2).map (Rep.trivialAlgebraMap ℤ G (ZMod n)) (intPeriodicityClass hg) =
       zmodPeriodicityClass hg := by
   have hnat := ConcreteCategory.congr_hom
-    ((_root_.TateCohomology.isoGroupCohomology 2).inv.naturality (zmodReduction G n))
+    ((_root_.TateCohomology.isoGroupCohomology 2).inv.naturality
+      (Rep.trivialAlgebraMap ℤ G (ZMod n)))
     (groupCohomologyπEven (Rep.trivial ℤ G ℤ) g hg 2 even_two
       ⟨1, Rep.applyAsHom_trivial_sub_id_apply g ℤ 1⟩)
-  have hmap : groupCohomology.map (MonoidHom.id G) (zmodReduction G n) 2
+  have hmap : groupCohomology.map (MonoidHom.id G) (Rep.trivialAlgebraMap ℤ G (ZMod n)) 2
       (groupCohomologyπEven (Rep.trivial ℤ G ℤ) g hg 2 even_two
         ⟨1, Rep.applyAsHom_trivial_sub_id_apply g ℤ 1⟩) =
       groupCohomologyπEven (Rep.trivial ℤ G (ZMod n)) g hg 2 even_two
         ⟨1, Rep.applyAsHom_trivial_sub_id_apply g (ZMod n) 1⟩ :=
     map_groupCohomologyπEven_two (B := Rep.trivial ℤ G ℤ) _ g hg (MonoidHom.id G) hg 1
-      (pow_one g).symm (zmodReduction G n) 1 rfl _ _ (by simp)
+      (pow_one g).symm (Rep.trivialAlgebraMap ℤ G (ZMod n)) 1 rfl _ _ (by
+        rw [one_smul]
+        exact ((Rep.trivialAlgebraMap_hom_apply (G := G) (R := ZMod n) 1).trans (map_one _)).symm)
   have hfrom : Rep.fromGroupCohomology (Rep.trivial ℤ G (ZMod n)) 2 =
       ((_root_.TateCohomology.isoGroupCohomology 2).app _).inv :=
     Rep.fromGroupCohomology_succ _ 1
+  rw [intPeriodicityClass_def]
   refine hnat.symm.trans ?_
   rw [zmodPeriodicityClass, ← hmap, hfrom]
   -- `groupCohomology.functor` acts on morphisms by `groupCohomology.map (MonoidHom.id G)`.
   rfl
-
-omit [Fintype G] in
-/-- Multiplying by the reduction of an integer is the scalar action of that integer. -/
-private theorem whiskerLeft_zmodReduction_trivialMul :
-    Rep.trivial ℤ G (ZMod n) ◁ zmodReduction G n ≫ Rep.trivialMul ℤ G (ZMod n) =
-      (ρ_ (Rep.trivial ℤ G (ZMod n))).hom := by
-  ext x
-  induction x using TensorProduct.inductionOn with
-  | tmul a m => simp [mul_comm]
-  | add x y hx hy => simp_all
 
 /-- Cup product with `u` is cup product with the integral periodicity class, read through the
 right unitor `ℤ/n ⊗ ℤ ≅ ℤ/n`. -/
@@ -297,8 +285,8 @@ private theorem cupMul_zmodPeriodicityClass {r r' : ℤ} (h : r + 2 = r')
     cupMul (ZMod n) r 2 r' h x (zmodPeriodicityClass hg) =
       (tateCohomologyFunctor r').map (ρ_ _).hom
         (cup _ (Rep.trivial ℤ G ℤ) r 2 r' h x (intPeriodicityClass hg)) := by
-  rw [← map_zmodReduction_intPeriodicityClass, cupMul_apply, cup_map_right,
-    ← ModuleCat.comp_apply, ← Functor.map_comp, whiskerLeft_zmodReduction_trivialMul]
+  rw [← map_trivialAlgebraMap_intPeriodicityClass, cupMul_apply, cup_map_right,
+    ← ModuleCat.comp_apply, ← Functor.map_comp, Rep.whiskerLeft_trivialAlgebraMap_trivialMul]
 
 /-- **Two-periodicity of `Ĥ*(G, ℤ/n)` by the periodicity class**: multiplication by `u` is a
 bijection `Ĥʳ(G, ℤ/n) → Ĥʳ⁺²(G, ℤ/n)` in every integer degree `r`. -/
@@ -307,7 +295,7 @@ theorem cupMul_zmodPeriodicityClass_bijective {r r' : ℤ} (h : r + 2 = r') :
       cupMul (ZMod n) r 2 r' h x (zmodPeriodicityClass hg) := by
   simp only [cupMul_zmodPeriodicityClass]
   exact ((tateCohomologyFunctor r').mapIso (ρ_ _)).toLinearEquiv.bijective.comp
-    (cup_groupCohomologyπEven_bijective hg _ h _ rfl)
+    (cup_intPeriodicityClass_bijective hg _ h)
 
 /-- The inverse `t ∈ Ĥ⁻²(G, ℤ/n)` of the periodicity class `u`: the unique class with `t u = 1`. -/
 def zmodPeriodicityClassInv : tateCohomology (Rep.trivial ℤ G (ZMod n)) (-2) :=
@@ -337,26 +325,6 @@ theorem cupMul_zmodPeriodicityClass_zmodPeriodicityClassInv :
       trivialOne (ZMod n) := by
   rw [cupMul_comm, Int.negOnePow_even _ ⟨-2, by norm_num⟩, one_smul,
     cupMul_zmodPeriodicityClassInv_zmodPeriodicityClass]
-
-omit [Fintype G] in
-/-- Multiplying the reduction of an integer on the left is the scalar action of that integer. -/
-private theorem whiskerRight_zmodReduction_trivialMul :
-    zmodReduction G n ▷ Rep.trivial ℤ G (ZMod n) ≫ Rep.trivialMul ℤ G (ZMod n) =
-      (λ_ (Rep.trivial ℤ G (ZMod n))).hom := by
-  ext x
-  induction x using TensorProduct.inductionOn with
-  | tmul m a => simp
-  | add x y hx hy => simp_all
-
-omit [Fintype G] in
-/-- Tensoring with `1 ∈ ℤ/n` and then multiplying out the left unitor is reduction modulo `n`. -/
-private theorem tensorInvariant_one_leftUnitor :
-    Rep.tensorInvariant (Rep.trivial ℤ G ℤ)
-        (⟨1, fun _ ↦ rfl⟩ : (Rep.trivial ℤ G (ZMod n)).ρ.invariants) ≫
-      (λ_ (Rep.trivial ℤ G (ZMod n))).hom = zmodReduction G n := by
-  rw [← whiskerRight_zmodReduction_trivialMul, ← Category.assoc,
-    ← Rep.hom_comp_tensorInvariant, Category.assoc, Rep.tensorInvariant_one_trivialMul,
-    Category.comp_id]
 
 /-- Multiplication by `u` is cup product on the left with the integral periodicity class, read
 through the left unitor. -/
@@ -427,7 +395,7 @@ private theorem bockstein_cupMul_zmodNormKernelClass_zmodPeriodicityClass [NeZer
         rw [δ_cup_intPeriodicityClass_zmodNormKernelClass]
     _ = zmodPeriodicityClass hg := by
         rw [trivialOne_def, cupH0_H0π, ← ModuleCat.comp_apply, ← Functor.map_comp,
-          tensorInvariant_one_leftUnitor, map_zmodReduction_intPeriodicityClass]
+          Rep.tensorInvariant_one_leftUnitor, map_trivialAlgebraMap_intPeriodicityClass]
 
 /-- **`t⁻¹e = b`**: the product of `e ∈ Ĥ⁻¹(G, ℤ/n)` with the periodicity class `u` is the class
 `b` of the homomorphism `g ↦ 1`. -/

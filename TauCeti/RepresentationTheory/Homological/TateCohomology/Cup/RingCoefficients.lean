@@ -26,11 +26,14 @@ of odd degree has square zero (`TauCeti.TateCohomology.cupMul_self_eq_zero`).
 ## Main definitions
 
 * `Rep.trivialMul`: multiplication `R ⊗ R ⟶ R` as a morphism of trivial representations.
+* `Rep.trivialAlgebraMap`: the algebra map `k ⟶ R` as a morphism of trivial representations.
 * `TauCeti.TateCohomology.trivialOne`: the class of `1` in `Ĥ⁰(G, R)`.
 * `TauCeti.TateCohomology.cupMul`: the product `Ĥᵖ(G, R) × Ĥ^q(G, R) → Ĥ^(p+q)(G, R)`.
 
 ## Main results
 
+* `Rep.whiskerLeft_trivialAlgebraMap_trivialMul`, `Rep.whiskerRight_trivialAlgebraMap_trivialMul`:
+  multiplying by the image of a scalar is the scalar action.
 * `TauCeti.TateCohomology.cupMul_trivialOne`, `TauCeti.TateCohomology.trivialOne_cupMul`: the
   class of `1` is a two-sided unit.
 * `TauCeti.TateCohomology.cupMul_assoc`: the product is associative.
@@ -100,6 +103,33 @@ theorem braiding_hom_trivialMul (R : Type u) [CommRing R] [Algebra k R] :
   | tmul a b => simp [mul_comm]
   | add x y hx hy => simp_all
 
+/-- The algebra map `k → R`, as a morphism `k ⟶ R` of trivial representations. -/
+def trivialAlgebraMap : trivial k G k ⟶ trivial k G R :=
+  (trivialFunctor k G).map (ModuleCat.ofHom (Algebra.linearMap k R))
+
+variable {k G R} in
+/-- `Rep.trivialAlgebraMap` is the algebra map. -/
+@[simp]
+theorem trivialAlgebraMap_hom_apply (c : k) :
+    (dsimp% ((trivialAlgebraMap k G R).hom c)) = algebraMap k R c := by
+  simp [trivialAlgebraMap]
+
+/-- Multiplying on the right by the image of a scalar is the scalar action: the right unitor. -/
+theorem whiskerLeft_trivialAlgebraMap_trivialMul :
+    trivial k G R ◁ trivialAlgebraMap k G R ≫ trivialMul k G R = (ρ_ (trivial k G R)).hom := by
+  ext x
+  induction x using TensorProduct.inductionOn with
+  | tmul a c => simp [Algebra.smul_def, Algebra.commutes]
+  | add x y hx hy => simp_all
+
+/-- Multiplying on the left by the image of a scalar is the scalar action: the left unitor. -/
+theorem whiskerRight_trivialAlgebraMap_trivialMul :
+    trivialAlgebraMap k G R ▷ trivial k G R ≫ trivialMul k G R = (λ_ (trivial k G R)).hom := by
+  ext x
+  induction x using TensorProduct.inductionOn with
+  | tmul c a => simp [Algebra.smul_def]
+  | add x y hx hy => simp_all
+
 end Monoid
 
 variable (k : Type u) (G : Type v) [CommRing k] [Group G] (R : Type u) [Ring R] [Algebra k R]
@@ -130,6 +160,14 @@ theorem tensorInvariant_one_braiding_trivialMul :
   ext a
   exact (tensorInvariant_one_comp_hom_apply ((β_ _ _).hom ≫ trivialMul k G R) a).trans
     (by simp)
+
+/-- Tensoring a scalar with `1 ∈ R` and multiplying out the left unitor is the algebra map. -/
+@[reassoc (attr := simp)]
+theorem tensorInvariant_one_leftUnitor :
+    tensorInvariant (trivial k G k) (⟨1, fun _ ↦ rfl⟩ : (trivial k G R).ρ.invariants) ≫
+      (λ_ (trivial k G R)).hom = trivialAlgebraMap k G R := by
+  rw [← whiskerRight_trivialAlgebraMap_trivialMul, ← Category.assoc,
+    ← hom_comp_tensorInvariant, Category.assoc, tensorInvariant_one_trivialMul, Category.comp_id]
 
 end Rep
 
