@@ -8,15 +8,17 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Density
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Pairing
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
+import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Pairing.Integral
 
 /-!
 # Dual-density tests from a pairing and a density
 
 Let `V` and `V'` be smooth real vector bundles over a manifold `M`, let `b` be a smooth field of
-bilinear forms pairing their fibres, `b x : V' x → V x → ℝ`, and let `ρ` be a smooth density without
-zeros. Then `v ↦ (w ↦ b(v, w) ρ)` maps `V'` into the dual-density bundle `Hom(V, |Λ|)` of `V`
-(`TauCeti.pairingDensityMap b ρ hρ x`), smoothly on total spaces
+bilinear forms pairing their fibres, `b x : V' x → V x → ℝ`, and let `ρ` be a smooth density. Then
+`v ↦ (w ↦ b(v, w) ρ)` maps `V'` into the dual-density bundle `Hom(V, |Λ|)` of `V`
+(`TauCeti.pairingDensityMap ρ b x`), smoothly on total spaces
 (`TauCeti.contMDiff_pairingDensityMap`), so it sends the tests of `V'` to dual-density tests of `V`
 (`TauCeti.BundleTest.pairingDensityCLM`). The distributional sections of `V` are the functionals on
 the dual-density tests, so this is how a measure-dependent pairing of the sections of `V` with
@@ -24,19 +26,24 @@ those of `V'` is read in the measure-free language of densities: if `μ` is the 
 density `ρ`, in the sense that `∫ f dμ` is the integral of the density `f ρ` for every continuous
 compactly supported function `f`, then the pairing of the dual-density test of `v` with a smooth
 section `u` of `V` integrates to `∫ b(v, u) dμ`
-(`TauCeti.BundleTest.integralDensity_pairingDensityCLM_apply`).
+(`TauCeti.BundleTest.integralDensity_pairingDensityCLM_apply`). For a complex pairing `β` of
+complex bundles, read through its real part `(v, w) ↦ Re β(w, v)` (`TauCeti.rePairingCLM`), the
+pairing of the dual-density test of `v` with `u` is the real part of `∫ β(u, v) dμ`
+(`TauCeti.BundleTest.integralDensity_pairingDensityCLM_rePairingCLM_apply`).
 
 For a fibre metric `g` this map is the identification `TauCeti.dualDensityEquiv g` of a bundle with
-its dual-density bundle.
+its dual-density bundle, when `ρ` has no zeros.
 
 ## Main declarations
 
-* `TauCeti.pairingDensityMap b ρ hρ x`: the fibre map `v ↦ (w ↦ b(v, w) ρ_x)`, smooth on total
+* `TauCeti.pairingDensityMap ρ b x`: the fibre map `v ↦ (w ↦ b(v, w) ρ_x)`, smooth on total
   spaces (`TauCeti.contMDiff_pairingDensityMap`).
-* `TauCeti.BundleTest.pairingDensityCLM b hb ρ hρ`: the induced continuous linear map from the tests
+* `TauCeti.BundleTest.pairingDensityCLM ρ b hb`: the induced continuous linear map from the tests
   of `V'` to the dual-density tests of `V`.
 * `TauCeti.BundleTest.integralDensity_pairingDensityCLM_apply`: its pairings with smooth sections
   are integrals of `b` against the measure of `ρ`.
+* `TauCeti.BundleTest.integralDensity_pairingDensityCLM_rePairingCLM_apply`: for a complex pairing
+  `β`, the dual-density test of `Re β` pairs with `u` to `Re ∫ β(u, v) dμ`.
 
 ## References
 
@@ -66,39 +73,32 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [FiberBundle F' V'] [VectorBundle ℝ F' V']
 
 variable (ρ) in
-/-- A field `b` of bilinear forms pairing `V'` with `V` and a density `ρ` without zeros send a
-vector `v ∈ V' x` to the dual density `w ↦ b(v, w) ρ_x` of `V`. -/
-def pairingDensityMap (b : ∀ x, V' x →L[ℝ] V x →L[ℝ] ℝ) (hρ : ∀ x, ρ x ≠ 0) (x : M) :
+/-- A field `b` of bilinear forms pairing `V'` with `V` and a density `ρ` send a vector
+`v ∈ V' x` to the dual density `w ↦ b(v, w) ρ_x` of `V`. -/
+def pairingDensityMap (b : ∀ x, V' x →L[ℝ] V x →L[ℝ] ℝ) (x : M) :
     V' x →ₗ[ℝ] (V x →L[ℝ] DensityBundle I M x) where
-  toFun v := (scalarDualDensityEquiv ρ hρ x 1).comp (b x v)
-  map_add' v w := by rw [map_add, ContinuousLinearMap.comp_add]
-  map_smul' c v := by rw [map_smul, ContinuousLinearMap.comp_smul, RingHom.id_apply]
+  toFun v := (b x v).smulRight (ρ x)
+  map_add' v w := ContinuousLinearMap.ext fun u ↦ by simp [add_smul]
+  map_smul' c v := ContinuousLinearMap.ext fun u ↦ by simp [mul_smul]
 
 omit [FiniteDimensional ℝ F'] in
 @[simp]
-theorem pairingDensityMap_apply_apply (b : ∀ x, V' x →L[ℝ] V x →L[ℝ] ℝ) (hρ : ∀ x, ρ x ≠ 0)
-    (x : M) (v : V' x) (w : V x) : pairingDensityMap ρ b hρ x v w = b x v w • ρ x := by
-  simp [pairingDensityMap, scalarDualDensityEquiv_apply_apply]
+theorem pairingDensityMap_apply_apply (b : ∀ x, V' x →L[ℝ] V x →L[ℝ] ℝ) (x : M) (v : V' x)
+    (w : V x) : pairingDensityMap ρ b x v w = b x v w • ρ x := by
+  simp [pairingDensityMap]
 
 /-- The map `v ↦ (w ↦ b(v, w) ρ)` from `V'` to the dual-density bundle of `V` is smooth on total
 spaces when the field of bilinear forms `b` is smooth. -/
 theorem contMDiff_pairingDensityMap {b : ∀ x, V' x →L[ℝ] V x →L[ℝ] ℝ}
     (hb : ContMDiff I (I.prod 𝓘(ℝ, F' →L[ℝ] F →L[ℝ] ℝ)) ∞ fun x ↦
-      TotalSpace.mk' (F' →L[ℝ] F →L[ℝ] ℝ) (E := fun y ↦ V' y →L[ℝ] V y →L[ℝ] ℝ) x (b x))
-    (hρ : ∀ x, ρ x ≠ 0) :
+      TotalSpace.mk' (F' →L[ℝ] F →L[ℝ] ℝ) (E := fun y ↦ V' y →L[ℝ] V y →L[ℝ] ℝ) x (b x)) :
     ContMDiff (I.prod 𝓘(ℝ, F')) (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞ fun p : TotalSpace F' V' ↦
       TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] DensityBundle I M x) p.proj
-        (pairingDensityMap ρ b hρ p.proj p.snd) := by
-  -- `v ↦ b(v, ·)` is a smooth bundle map into the dual bundle, and post-composing with the
-  -- smooth family of maps `t ↦ t ρ` from the trivial line to the density line is smooth.
-  have hb' := (contMDiff_hom_bundle_iff (fun x ↦ b x)).1 hb
-  have hψ : ContMDiff (I.prod 𝓘(ℝ, ℝ)) (I.prod 𝓘(ℝ, ℝ)) ∞ fun p : TotalSpace ℝ (Trivial M ℝ) ↦
-      TotalSpace.mk' ℝ (E := DensityBundle I M) p.proj
-        (scalarDualDensityEquiv ρ hρ p.proj 1 p.snd) :=
-    (contMDiff_hom_bundle_iff (fun x ↦ scalarDualDensityEquiv ρ hρ x 1)).1
-      ((contMDiff_scalarDualDensityEquiv hρ).comp
-        (Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, contMDiff_const⟩))
-  exact (contMDiff_clm_bundle_postcomp (fun x ↦ scalarDualDensityEquiv ρ hρ x 1) hψ).comp hb'
+        (pairingDensityMap ρ b p.proj p.snd) := fun p ↦
+  -- `v ↦ b(v, ·)` is a smooth bundle map into the dual bundle, and `ρ` is smooth along the
+  -- projection, so their product `w ↦ b(v, w) ρ` is smooth.
+  ((contMDiff_hom_bundle_iff (fun x ↦ b x)).1 hb p).clm_bundle_smulRight
+    (ρ.contMDiff.comp (Bundle.contMDiff_proj V') p)
 
 /-! ### Bundle tests -/
 
@@ -109,22 +109,21 @@ variable [ContMDiffVectorBundle ∞ F V I] [ContMDiffVectorBundle ∞ F' V' I]
 
 variable (ρ b) in
 /-- **Dual-density tests from a pairing.** A smooth field `b` of bilinear forms pairing `V'` with
-`V` and a density `ρ` without zeros send a test `v` of `V'` to the dual-density test
+`V` and a density `ρ` send a test `v` of `V'` to the dual-density test
 `x ↦ (w ↦ b(v x, w) ρ x)` of `V`, continuously for the test topologies. -/
 def pairingDensityCLM
     (hb : ContMDiff I (I.prod 𝓘(ℝ, F' →L[ℝ] F →L[ℝ] ℝ)) ∞ fun x ↦
-      TotalSpace.mk' (F' →L[ℝ] F →L[ℝ] ℝ) (E := fun y ↦ V' y →L[ℝ] V y →L[ℝ] ℝ) x (b x))
-    (hρ : ∀ x, ρ x ≠ 0) : BundleTest I F' V' →L[ℝ] DualDensityTest I M F V :=
-  mapCLM (pairingDensityMap ρ b hρ) (contMDiff_pairingDensityMap hb hρ)
+      TotalSpace.mk' (F' →L[ℝ] F →L[ℝ] ℝ) (E := fun y ↦ V' y →L[ℝ] V y →L[ℝ] ℝ) x (b x)) :
+    BundleTest I F' V' →L[ℝ] DualDensityTest I M F V :=
+  mapCLM (pairingDensityMap ρ b) (contMDiff_pairingDensityMap hb)
 
 variable {hb : ContMDiff I (I.prod 𝓘(ℝ, F' →L[ℝ] F →L[ℝ] ℝ)) ∞ fun x ↦
     TotalSpace.mk' (F' →L[ℝ] F →L[ℝ] ℝ) (E := fun y ↦ V' y →L[ℝ] V y →L[ℝ] ℝ) x (b x)}
-  {hρ : ∀ x, ρ x ≠ 0}
 
 /-- The dual-density test of a test `v` is `w ↦ b(v x, w) ρ x` at `x`. -/
 @[simp]
 theorem pairingDensityCLM_apply_apply (v : BundleTest I F' V') (x : M) (w : V x) :
-    pairingDensityCLM ρ b hb hρ v x w = b x (v x) w • ρ x := by
+    pairingDensityCLM ρ b hb v x w = b x (v x) w • ρ x := by
   rw [pairingDensityCLM, mapCLM_apply, pairingDensityMap_apply_apply]
 
 omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [FiniteDimensional ℝ F']
@@ -148,7 +147,7 @@ theorem integralDensity_pairingDensityCLM_apply [MeasurableSpace M] {μ : Measur
     (hμ : ∀ f : M → ℝ, Continuous f → HasCompactSupport f →
       ∫ x, f x ∂μ = integralDensity fun x ↦ f x • ρ x)
     (v : BundleTest I F' V') (u : Cₛ^∞⟮I; F, V⟯) :
-    integralDensity (fun x ↦ pairingDensityCLM ρ b hb hρ v x (u x)) =
+    integralDensity (fun x ↦ pairingDensityCLM ρ b hb v x (u x)) =
       ∫ x, b x (v x) (u x) ∂μ := by
   obtain ⟨hc, hs⟩ := continuous_apply_apply_and_hasCompactSupport (hb := hb) v u
   simp only [pairingDensityCLM_apply_apply]
@@ -186,13 +185,13 @@ theorem BundleTest.integralDensity_pairingDensityCLM_rePairingCLM_apply [Measura
     [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
     (hμ : ∀ f : M → ℝ, Continuous f → HasCompactSupport f →
       ∫ x, f x ∂μ = integralDensity fun x ↦ f x • ρ x)
-    (hρ : ∀ x, ρ x ≠ 0) (v : BundleTest I G' Y') (u : Cₛ^∞⟮I; G, Y⟯) :
-    integralDensity (fun x ↦ pairingDensityCLM ρ (rePairingCLM (V := G) (V' := G') β)
-        (contMDiff_rePairingCLM hβ) hρ v x (u x)) = (∫ x, β x (u x) (v x) ∂μ).re := by
+    (v : BundleTest I G' Y') (u : Cₛ^∞⟮I; G, Y⟯) :
+    integralDensity (fun x ↦ pairingDensityCLM ρ (rePairingCLM G G' β)
+        (contMDiff_rePairingCLM hβ) v x (u x)) = (∫ x, β x (u x) (v x) ∂μ).re := by
   let v' := (BundleTest.ofCompactlySupported I G' Y').symm v
   rw [integralDensity_pairingDensityCLM_apply hμ]
-  simpa using integral_re ((hβ u v'.val).continuous.integrable_of_hasCompactSupport (μ := μ)
-    (hasCompactSupport_pairing (.inr (ContMDiffSection.mem_compactlySupported.1 v'.property))))
+  simpa using integral_re (integrable_pairing_of_isCompact_tsupport (μ := μ) hβ
+    (.inr (ContMDiffSection.mem_compactlySupported.1 v'.property)))
 
 end Complex
 

@@ -364,11 +364,11 @@ private def rePairingLinearMap (β : ∀ x, E x →ₗ[ℂ] E' x →ₗ[ℂ] ℂ
     map_smul' c v := ContinuousLinearMap.ext fun u ↦ by
       simp [← algebraMap_smul ℂ c v, Algebra.algebraMap_eq_smul_one] }
 
+variable (V V') in
 /-- **The real part of a pairing.** A complex-bilinear pairing `β` of `E` with `E'` gives, at each
 point, the continuous real bilinear form `(v, w) ↦ Re β(w, v)` pairing `E'` with `E`. Its
-continuity comes from the finite dimension of the fibres. The model fibres `V` of `E` and `V'` of
-`E'` are not determined by the arguments; when the expected type does not fix them, supply them as
-named arguments `(V := V) (V' := V')`. -/
+continuity comes from the finite dimension of the fibres, through the model fibres `V` of `E` and
+`V'` of `E'`, which are explicit arguments since `β` does not determine them. -/
 def rePairingCLM (β : ∀ x, E x →ₗ[ℂ] E' x →ₗ[ℂ] ℂ) (x : M) : E' x →L[ℝ] E x →L[ℝ] ℝ :=
   have : FiniteDimensional ℝ V' := .complexToReal V'
   have := VectorBundle.finiteDimensional ℝ V' E' x
@@ -378,7 +378,7 @@ def rePairingCLM (β : ∀ x, E x →ₗ[ℂ] E' x →ₗ[ℂ] ℂ) (x : M) : E'
 omit [VectorBundle ℂ V E] in
 @[simp]
 theorem rePairingCLM_apply_apply (β : ∀ x, E x →ₗ[ℂ] E' x →ₗ[ℂ] ℂ) (x : M) (v : E' x)
-    (w : E x) : rePairingCLM (V := V) (V' := V') β x v w = (β x w v).re := by
+    (w : E x) : rePairingCLM V V' β x v w = (β x w v).re := by
   simp [rePairingCLM, rePairingLinearMap]
 
 variable [FiniteDimensional ℝ EM] [T2Space M] [IsManifold I ∞ M] [ContMDiffVectorBundle ∞ V' E' I]
@@ -390,7 +390,7 @@ include hβ in
 theorem contMDiff_rePairingCLM :
     ContMDiff I (I.prod 𝓘(ℝ, V' →L[ℝ] V →L[ℝ] ℝ)) ∞ fun x ↦
       TotalSpace.mk' (V' →L[ℝ] V →L[ℝ] ℝ) (E := fun y ↦ E' y →L[ℝ] E y →L[ℝ] ℝ) x
-        (rePairingCLM (V := V) (V' := V') β x) := by
+        (rePairingCLM V V' β x) := by
   refine (Manifold.contMDiff_hom_iff _).2 fun s' hs' ↦
     (Manifold.contMDiff_hom_iff (W := Bundle.Trivial M ℝ) _).2 fun s hs ↦
       Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, ?_⟩

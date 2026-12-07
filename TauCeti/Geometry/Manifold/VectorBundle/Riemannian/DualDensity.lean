@@ -92,14 +92,14 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 /-- A fibre metric and a density without zeros identify each fibre of `V` with its dual densities:
 the map is injective, since `g(v, v) > 0` for `v ≠ 0`, between spaces of the same dimension. -/
 private theorem bijective_dualDensityMap (g : ContMDiffRiemannianMetric I ∞ F V)
-    (hμ : ∀ x, μ x ≠ 0) (x : M) : Function.Bijective (pairingDensityMap μ g.inner hμ x) := by
+    (hμ : ∀ x, μ x ≠ 0) (x : M) : Function.Bijective (pairingDensityMap μ g.inner x) := by
   have := VectorBundle.finiteDimensional ℝ F V x
   have := FiberBundle.t2Space F V x
   have := VectorBundle.finiteDimensional ℝ ℝ (DensityBundle I M) x
   have : FiniteDimensional ℝ (V x →L[ℝ] DensityBundle I M x) :=
     (LinearMap.toContinuousLinearMap :
       (V x →ₗ[ℝ] DensityBundle I M x) ≃ₗ[ℝ] _).finiteDimensional
-  have hinj : Function.Injective (pairingDensityMap μ g.inner hμ x) := by
+  have hinj : Function.Injective (pairingDensityMap μ g.inner x) := by
     refine (injective_iff_map_eq_zero _).2 fun v hv ↦ by_contra fun hv₀ ↦ ?_
     have h : g.inner x v v = 0 := by
       simpa [pairingDensityMap_apply_apply, hμ x] using DFunLike.congr_fun hv v
@@ -142,8 +142,8 @@ theorem contMDiff_dualDensityEquiv (g : ContMDiffRiemannianMetric I ∞ F V)
       TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] DensityBundle I M x) p.proj
         (dualDensityEquiv g hμ p.proj p.snd) := by
   -- It is the map of the pairing `g` into the dual-density bundle.
-  refine (contMDiff_pairingDensityMap g.contMDiff hμ).congr fun p ↦ ?_
-  have h : dualDensityEquiv g hμ p.proj p.snd = pairingDensityMap μ g.inner hμ p.proj p.snd := by
+  refine (contMDiff_pairingDensityMap (ρ := μ) g.contMDiff).congr fun p ↦ ?_
+  have h : dualDensityEquiv g hμ p.proj p.snd = pairingDensityMap μ g.inner p.proj p.snd := by
     ext w
     simp [dualDensityEquiv_apply_apply]
   rw [h]
