@@ -139,10 +139,11 @@ public theorem exists_basis_iterate (Φ : V ≃ₛₗ[(σ : K →+* K)] V) [Fini
     ((injective_pow_iff_not_isOfFinOrder.mpr hσ).comp Fin.val_injective)
 
 /-- In a nonempty iterate basis, the coefficient of the cyclic vector in the first
-iterate beyond the basis is nonzero. Its negative is the constant coefficient
-of the monic scalar equation satisfied by that vector. -/
-public theorem repr_iterate_zero_ne_zero (Φ : V ≃ₛₗ[(σ : K →+* K)] V) {n : ℕ} [NeZero n]
-    (b : Basis (Fin n) K V) {v : V} (hb : ∀ i, b i = Φ^[i.val] v) :
+iterate beyond the basis is nonzero. Over a ring, its negative is the constant
+coefficient of the monic scalar equation satisfied by that vector. -/
+public theorem repr_iterate_zero_ne_zero {R M : Type*} [Semiring R] [Nontrivial R]
+    [AddCommMonoid M] [Module R M] {σ : R ≃+* R} (Φ : M ≃ₛₗ[(σ : R →+* R)] M)
+    {n : ℕ} [NeZero n] (b : Basis (Fin n) R M) {v : M} (hb : ∀ i, b i = Φ^[i.val] v) :
     b.repr (Φ^[n] v) 0 ≠ 0 := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (NeZero.ne n)
   intro h
