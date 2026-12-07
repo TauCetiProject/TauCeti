@@ -5,12 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Ring.Equiv
 public import Mathlib.NumberTheory.MulChar.Basic
 import Mathlib.Algebra.Group.Pi.Units
-import Mathlib.Algebra.Group.Units.Equiv
-import Mathlib.Algebra.GroupWithZero.Pi
-import Mathlib.Algebra.Ring.Pi
 
 /-!
 # Primitivity of multiplicative characters on product rings
@@ -32,42 +28,31 @@ namespace MulChar
 
 /-- The nontriviality test on `1 + (a)` for every nonzero `a` can be made in each coordinate
 of a product decomposition of the source ring. No finiteness of the product is needed. -/
-theorem forall_exists_isUnit_one_add_mul_iff_of_ringEquiv_pi
+theorem forall_exists_isUnit_one_add_mul_and_apply_ne_one_iff_of_ringEquiv_pi
     {R S ι : Type*} [CommSemiring R] [CommMonoidWithZero S] [DecidableEq ι]
     {A : ι → Type*} [∀ i, CommSemiring (A i)] (χ : MulChar R S) (e : R ≃+* ∀ i, A i) :
     (∀ a : R, a ≠ 0 → ∃ c : R, IsUnit (1 + c * a) ∧ χ (1 + c * a) ≠ 1) ↔
       ∀ (i : ι) (a : A i), a ≠ 0 → ∃ c : A i, IsUnit (1 + c * a) ∧
         χ (e.symm (Pi.mulSingle i (1 + c * a))) ≠ 1 := by
   have shift (i : ι) (x : A i) : 1 + Pi.single i x = Pi.mulSingle i (1 + x) := by
-    ext j
-    by_cases h : j = i
-    · subst j
-      simp
-    · simp [Pi.single_eq_of_ne h, Pi.mulSingle_eq_of_ne h]
+    simpa [Pi.single, Pi.mulSingle] using (Function.update_add 1 (0 : ∀ i, A i) i 1 x).symm
   constructor
   · intro h i a ha
-    have hne : e.symm (Pi.single i a) ≠ 0 := by
-      intro hzero
-      have := congrArg (fun x : R ↦ e x i) hzero
-      exact ha (by simpa using this)
+    have hne : e.symm (Pi.single i a) ≠ 0 :=
+      e.symm.map_ne_zero_iff.mpr (Pi.single_ne_zero_iff.mpr ha)
     obtain ⟨c, hc, hχ⟩ := h _ hne
     have he : e (1 + c * e.symm (Pi.single i a)) = Pi.mulSingle i (1 + e c i * a) := by
-      rw [map_add, map_one, map_mul, RingEquiv.apply_symm_apply, ← Pi.single_mul_right, shift]
+      simp [← Pi.single_mul_right, shift]
     refine ⟨e c i, ?_, ?_⟩
     · have hunit := hc.map e
       rw [he] at hunit
       simpa using hunit.apply i
     · rwa [← he, RingEquiv.symm_apply_apply]
   · intro h a ha
-    obtain ⟨i, hi⟩ : ∃ i, e a i ≠ 0 := by
-      by_contra! hzero
-      apply ha
-      apply e.injective
-      rw [map_zero]
-      exact funext hzero
+    obtain ⟨i, hi⟩ : ∃ i, e a i ≠ 0 := Function.ne_iff.mp (e.map_ne_zero_iff.mpr ha)
     obtain ⟨c, hc, hχ⟩ := h i (e a i) hi
     have he : e (1 + e.symm (Pi.single i c) * a) = Pi.mulSingle i (1 + c * e a i) := by
-      rw [map_add, map_one, map_mul, RingEquiv.apply_symm_apply, ← Pi.single_mul_left, shift]
+      simp [← Pi.single_mul_left, shift]
     refine ⟨e.symm (Pi.single i c), (MulEquiv.isUnit_map e).mp ?_, ?_⟩
     · rw [he]
       exact hc.map (MonoidHom.mulSingle A i)
@@ -76,12 +61,12 @@ theorem forall_exists_isUnit_one_add_mul_iff_of_ringEquiv_pi
 /-- For a ring that decomposes as a product of fields, the primitivity hypothesis for a
 determinant Gauss sum is equivalent to nontriviality on the units in each factor separately.
 The unit tuples used on the right have all other entries equal to one. -/
-theorem forall_exists_isUnit_one_add_mul_iff_of_ringEquiv_pi_field
+theorem forall_exists_isUnit_one_add_mul_and_apply_ne_one_iff_of_ringEquiv_pi_field
     {R S ι : Type*} [CommSemiring R] [CommMonoidWithZero S] [DecidableEq ι]
     {F : ι → Type*} [∀ i, Field (F i)] (χ : MulChar R S) (e : R ≃+* ∀ i, F i) :
     (∀ a : R, a ≠ 0 → ∃ c : R, IsUnit (1 + c * a) ∧ χ (1 + c * a) ≠ 1) ↔
       ∀ i, ∃ u : (F i)ˣ, χ (e.symm (Pi.mulSingle i (u : F i))) ≠ 1 := by
-  rw [χ.forall_exists_isUnit_one_add_mul_iff_of_ringEquiv_pi e]
+  rw [χ.forall_exists_isUnit_one_add_mul_and_apply_ne_one_iff_of_ringEquiv_pi e]
   constructor
   · intro h i
     obtain ⟨c, hc, hχ⟩ := h i 1 one_ne_zero
