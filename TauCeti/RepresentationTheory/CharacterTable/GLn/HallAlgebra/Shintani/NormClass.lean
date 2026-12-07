@@ -11,7 +11,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Shinta
 
 import TauCeti.GroupTheory.GroupAction.Effective
 import TauCeti.GroupTheory.SemidirectProduct.TwistedRoot
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ConjugacyDescent
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Descent
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.TwistedRoot
 import TauCeti.RepresentationTheory.CharacterTable.VirtualCharacter
 import TauCeti.RepresentationTheory.Induction.Character
@@ -46,8 +46,9 @@ the character induced from the trivial character of the normal subgroup `GL_m(k'
 
 * `TauCeti.HallAlgebra.shintaniNorm_def`: unfolding of `shintaniNorm` to `MonoidHom.twistedNorm`.
 * `TauCeti.HallAlgebra.inl_mul_inr_pow_orderOf_eq_shintaniNorm`,
-  `TauCeti.HallAlgebra.shintaniNorm_twisted_conj`: `(inl δ * inr σ) ^ orderOf σ = inl (Nm_σ(δ))`
-  and behavior of `Nm_σ` under `σ`-twisted conjugation.
+  `TauCeti.HallAlgebra.inl_mul_inl_mul_inv`,
+  `TauCeti.HallAlgebra.shintaniNorm_twisted_conj`: `(inl δ * inr σ) ^ orderOf σ = inl (Nm_σ(δ))`,
+  `inl`-conjugation, and behavior of `Nm_σ` under `σ`-twisted conjugation.
 * `TauCeti.HallAlgebra.exists_conj_pow_orderOf_eq_map`,
   `TauCeti.HallAlgebra.exists_isConj_map_shintaniNorm`: every `inl δ * inr σ` is conjugate by
   `GL_n(k')` to an element over `σ` whose `orderOf σ`-th power lies in `GL_n(k₀)`; in particular
@@ -102,6 +103,12 @@ theorem inl_mul_inr_pow_orderOf_eq_shintaniNorm (σ : k' ≃ₐ[k] k') (δ : GL 
     (inl δ * inr σ : GalSemidirect k k' n) ^ orderOf σ = inl (shintaniNorm σ δ) := by
   rw [TauCeti.inl_mul_inr_pow, pow_orderOf_eq_one, map_one, mul_one, shintaniNorm_def]
 
+/-- Conjugation by `inl g` inside `GalSemidirect k k' n` acts on `inl x` as conjugation by `g` in
+`GL_n(k')`. -/
+theorem inl_mul_inl_mul_inv (g x : GL n k') :
+    (inl g * inl x * (inl g)⁻¹ : GalSemidirect k k' n) = inl (g * x * g⁻¹) := by
+  simp only [map_mul, map_inv]
+
 /-- The Shintani norm of a `σ`-twisted conjugate of `δ` is conjugate to `shintaniNorm σ δ` in
 `GL_n(k')`. -/
 theorem shintaniNorm_twisted_conj (σ : k' ≃ₐ[k] k') (g δ : GL n k') :
@@ -113,9 +120,7 @@ theorem shintaniNorm_twisted_conj (σ : k' ≃ₐ[k] k') (g δ : GL n k') :
       inl g * (inl δ * inr σ : GalSemidirect k k' n) ^ orderOf σ * (inl g)⁻¹ := by
     rw [← conj_pow, ← TauCeti.inl_mul_inl_mul_inr_mul_inv]
   rw [inl_mul_inr_pow_orderOf_eq_shintaniNorm, inl_mul_inr_pow_orderOf_eq_shintaniNorm,
-    ← (SemidirectProduct.inl (φ := glMapMulAut n k' (k' ≃ₐ[k] k'))).map_inv,
-    ← (SemidirectProduct.inl (φ := glMapMulAut n k' (k' ≃ₐ[k] k'))).map_mul,
-    ← (SemidirectProduct.inl (φ := glMapMulAut n k' (k' ≃ₐ[k] k'))).map_mul] at hpow
+    inl_mul_inl_mul_inv] at hpow
   exact SemidirectProduct.inl_injective hpow
 
 variable [Finite k']
@@ -144,10 +149,7 @@ theorem exists_conj_pow_orderOf_eq_map (σ : k' ≃ₐ[k] k')
   have hconj : IsConj (γ.map (algebraMap k₀ k')) (shintaniNorm σ δ) := by
     refine isConj_iff.mpr ⟨g, ?_⟩
     have h' := congrArg (· ^ orderOf σ) hg
-    rw [conj_pow, hpow, inl_mul_inr_pow_orderOf_eq_shintaniNorm,
-      ← (SemidirectProduct.inl (φ := glMapMulAut n k' (k' ≃ₐ[k] k'))).map_inv,
-      ← (SemidirectProduct.inl (φ := glMapMulAut n k' (k' ≃ₐ[k] k'))).map_mul,
-      ← (SemidirectProduct.inl (φ := glMapMulAut n k' (k' ≃ₐ[k] k'))).map_mul] at h'
+    rw [conj_pow, hpow, inl_mul_inr_pow_orderOf_eq_shintaniNorm, inl_mul_inl_mul_inv] at h'
     exact SemidirectProduct.inl_injective h'
   exact ⟨g, inl (ρ γ₀) * inr σ, γ, hg, by simp, hpow, hconj⟩
 

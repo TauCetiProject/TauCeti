@@ -225,6 +225,15 @@ theorem card_eq_card_of_directSum [IsNoetherian A M] [IsArtinian A M]
   let ⟨e, _⟩ := exists_equiv_linearEquiv_of_directSum eN eQ hN hQ
   Nat.card_eq_of_bijective e e.bijective
 
+private noncomputable def funDirectSumEquiv {A M ι s : Type*} [Ring A] [AddCommGroup M]
+    [Module A M] [Fintype ι] [Fintype s]
+    {F : s → Type*} [∀ i, AddCommGroup (F i)] [∀ i, Module A (F i)]
+    (d : M ≃ₗ[A] ⨁ i : s, F i) : (ι → M) ≃ₗ[A] ⨁ p : (Σ _ : ι, s), F p.snd :=
+  (LinearEquiv.piCongrRight fun _ : ι ↦
+    d.trans (DirectSum.linearEquivFunOnFintype A s F)).trans <|
+    (LinearEquiv.piCurry A fun (_ : ι) (x : s) ↦ F x).symm.trans
+      (DirectSum.linearEquivFunOnFintype A (Σ _ : ι, s) fun p ↦ F p.snd).symm
+
 /-- **Krull-Schmidt cancellation of a finite nonempty power**: if `M` has finite length, `N` is
 Artinian, and `(ι → M) ≃ₗ[A] (ι → N)` for a finite nonempty index type `ι`, then `M ≃ₗ[A] N`. -/
 theorem nonempty_linearEquiv_of_fun_linearEquiv {N : Type*} [AddCommGroup N] [Module A N]
@@ -234,17 +243,8 @@ theorem nonempty_linearEquiv_of_fun_linearEquiv {N : Type*} [AddCommGroup N] [Mo
   let := Fintype.ofFinite ι
   obtain ⟨s, hs, ⟨d₁⟩⟩ := exists_linearEquiv_directSum_isIndecomposableModule (A := A) (M := M)
   obtain ⟨t, ht, ⟨d₂⟩⟩ := exists_linearEquiv_directSum_isIndecomposableModule (A := A) (M := N)
-  let eSumM : (ι → M) ≃ₗ[A] ⨁ p : (Σ _ : ι, s), (p.snd : Submodule A M) :=
-    (LinearEquiv.piCongrRight fun _ : ι ↦
-      d₁.trans (DirectSum.linearEquivFunOnFintype A s _)).trans <|
-      (LinearEquiv.piCurry A fun (_ : ι) (x : s) ↦ (x : Submodule A M)).symm.trans
-        (DirectSum.linearEquivFunOnFintype A (Σ _ : ι, s) _).symm
-  let eSumN : (ι → N) ≃ₗ[A] ⨁ q : (Σ _ : ι, t), (q.snd : Submodule A N) :=
-    (LinearEquiv.piCongrRight fun _ : ι ↦
-      d₂.trans (DirectSum.linearEquivFunOnFintype A t _)).trans <|
-      (LinearEquiv.piCurry A fun (_ : ι) (y : t) ↦ (y : Submodule A N)).symm.trans
-        (DirectSum.linearEquivFunOnFintype A (Σ _ : ι, t) _).symm
-  obtain ⟨eMatch, heMatch⟩ := exists_equiv_linearEquiv_of_directSum eSumM (e.trans eSumN)
+  obtain ⟨eMatch, heMatch⟩ := exists_equiv_linearEquiv_of_directSum
+    (funDirectSumEquiv (ι := ι) d₁) (e.trans (funDirectSumEquiv (ι := ι) d₂))
     (fun p : Σ _ : ι, s ↦ hs p.snd p.snd.property) (fun q : Σ _ : ι, t ↦ ht q.snd q.snd.property)
   let iso : Setoid (s ⊕ t) :=
     { r := fun a b ↦ match a, b with

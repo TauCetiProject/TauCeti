@@ -84,18 +84,13 @@ theorem isConj_of_isConj_map {γ₁ γ₂ : GL n k₀}
     have h' := congrArg (fun u : GL n k' ↦ (u : Matrix n n k')) (eq_mul_inv_iff_mul_eq.mp hP.symm)
     simpa [mul_assoc] using h'.symm
   let eP : (n → k') ≃ₗ[k₀] (n → k') :=
-    (LinearEquiv.ofLinearMap (P : Matrix n n k').mulVecLin
-      ((P⁻¹ : GL n k') : Matrix n n k').mulVecLin
-      (by rw [← Matrix.mulVecLin_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one,
-        Matrix.mulVecLin_one])
-      (by rw [← Matrix.mulVecLin_mul, ← Units.val_mul, inv_mul_cancel, Units.val_one,
-        Matrix.mulVecLin_one])).restrictScalars k₀
+    (LinearMap.GeneralLinearGroup.generalLinearEquiv k' (n → k')
+      (Matrix.GeneralLinearGroup.toLin P)).restrictScalars k₀
   obtain ⟨eG⟩ := AEval'.nonempty_linearEquiv_iff
     (f := ((γ₁.map (algebraMap k₀ k') : GL n k') : Matrix n n k').mulVecLin.restrictScalars k₀)
     (g := ((γ₂.map (algebraMap k₀ k') : GL n k') : Matrix n n k').mulVecLin.restrictScalars k₀)
     |>.mpr ⟨eP, fun v ↦ by
-      simp only [eP, LinearEquiv.restrictScalars_apply, LinearEquiv.coe_ofLinearMap,
-        LinearMap.restrictScalars_apply, Matrix.mulVecLin_apply, Matrix.mulVec_mulVec, hPmul]⟩
+      simpa [eP, Matrix.mulVec_mulVec] using congrArg (· *ᵥ v) hPmul⟩
   obtain ⟨e₁⟩ := nonempty_aeval_map_linearEquiv_fun (k' := k') γ₁
   obtain ⟨e₂⟩ := nonempty_aeval_map_linearEquiv_fun (k' := k') γ₂
   have : FiniteDimensional k₀ (AEval' f₁) := (AEval'.of f₁).finiteDimensional
@@ -110,18 +105,14 @@ theorem isConj_of_isConj_map {γ₁ γ₂ : GL n k₀}
   obtain ⟨e₀, he₀⟩ := AEval'.nonempty_linearEquiv_iff.mp
     (nonempty_linearEquiv_of_fun_linearEquiv (e₁.symm.trans (eG.trans e₂)))
   let Q : GL n k₀ :=
-    ⟨LinearMap.toMatrix' e₀.toLinearMap, LinearMap.toMatrix' e₀.symm.toLinearMap,
-      by rw [← LinearMap.toMatrix'_comp, LinearEquiv.comp_symm, LinearMap.toMatrix'_id],
-      by rw [← LinearMap.toMatrix'_comp, LinearEquiv.symm_comp, LinearMap.toMatrix'_id]⟩
-  have hcomp : e₀.toLinearMap.comp f₁ = f₂.comp e₀.toLinearMap := LinearMap.ext he₀
-  have hQmul : (Q : Matrix n n k₀) * (γ₁ : Matrix n n k₀) =
-      (γ₂ : Matrix n n k₀) * (Q : Matrix n n k₀) := by
-    have hmat := congrArg LinearMap.toMatrix' hcomp
-    rw [LinearMap.toMatrix'_comp, LinearMap.toMatrix'_comp] at hmat
-    simpa only [Q, f₁, f₂, Matrix.toMatrix'_mulVecLin] using hmat
-  refine isConj_iff.mpr ⟨Q, Units.ext ?_⟩
-  rw [Units.val_mul, Units.val_mul, hQmul, mul_assoc, ← Units.val_mul, mul_inv_cancel,
-    Units.val_one, mul_one]
+    Matrix.GeneralLinearGroup.toLin.symm (LinearMap.GeneralLinearGroup.ofLinearEquiv e₀)
+  have hQmul : Q * γ₁ = γ₂ * Q := by
+    apply Matrix.GeneralLinearGroup.toLin.injective
+    apply Units.ext
+    apply LinearMap.ext
+    intro v
+    simpa [Q, f₁, f₂] using he₀ v
+  exact isConj_iff.mpr ⟨Q, mul_inv_eq_iff_eq_mul.mpr hQmul⟩
 
 /-- Two elements of `GL_n(k₀)` are conjugate in `GL_n(k')` for a finite field extension `k₀ ⊆ k'`
 if and only if they are already conjugate in `GL_n(k₀)`. -/
