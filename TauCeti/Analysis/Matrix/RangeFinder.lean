@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Matrix.EckartYoung
 public import TauCeti.Analysis.Matrix.EuclideanLin.Projection
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
 import TauCeti.Analysis.InnerProductSpace.Operator.OrthogonalSum
-import TauCeti.Analysis.InnerProductSpace.RangeProjection
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.Matrix.L2OpNorm
 
@@ -61,15 +60,6 @@ namespace Matrix
 variable {𝕜 : Type*} [RCLike 𝕜] {m n l : Type*} [Fintype m] [Fintype n] [Fintype l]
   [DecidableEq m] [DecidableEq n] [DecidableEq l]
 
-omit [DecidableEq m] in
-/-- The truncated-SVD residual vanishes on the leading right singular subspace. -/
-private theorem toEuclideanLin_sub_truncSVD_comp_starProjection (A : Matrix m n 𝕜) (k : ℕ) :
-    toEuclideanLin (A - truncSVD A k) ∘ₗ
-      ((toEuclideanLin A).rightSingularBasis.spanIndices
-        {i | (i : ℕ) < k}).starProjection.toLinearMap = 0 := by
-  simp only [map_sub, toEuclideanLin_truncSVD, LinearMap.sub_comp,
-    LinearMap.comp_assoc, Submodule.starProjection_toLinearMap_comp_self, sub_self]
-
 /-- The range-finder residual is the complementary sample projection applied to the
 truncated-SVD residual minus its recovered leading coordinates. -/
 private theorem toEuclideanLin_sub_rangeProj_mul_eq_of_truncSVD (A : Matrix m n 𝕜)
@@ -94,18 +84,19 @@ private theorem toEuclideanLin_sub_rangeProj_mul_eq_of_truncSVD (A : Matrix m n 
       LinearMap.comp_assoc, hQ, K]
     abel
   rw [hid]
-  apply LinearMap.ext
-  intro x
-  simp only [LinearMap.comp_apply, LinearMap.sub_apply, ContinuousLinearMap.coe_coe,
-    Submodule.starProjection_orthogonal_val, map_sub, toLpLin_mul_same,
-    toEuclideanLin_rangeProj]
-  have hfix := ContinuousLinearMap.starProjection_range_apply
-    (toEuclideanLin (A * Ω)).toContinuousLinearMap
-    (toEuclideanLin R (K.starProjection x))
-  simp only [LinearMap.coe_toContinuousLinearMap, LinearMap.coe_toContinuousLinearMap',
-    toLpLin_mul_same, LinearMap.comp_apply] at hfix
-  rw [hfix]
-  abel
+  have hzero :
+      ((LinearMap.range (toEuclideanLin (A * Ω)))ᗮ.starProjection.toLinearMap) ∘ₗ
+        toEuclideanLin (A * Ω) = 0 := by
+    simpa only [ContinuousLinearMap.toLinearMap_comp, LinearMap.coe_toContinuousLinearMap,
+      ContinuousLinearMap.toLinearMap_zero] using
+      congrArg ContinuousLinearMap.toLinearMap
+        (ContinuousLinearMap.starProjection_orthogonal_range_comp
+          (toEuclideanLin (A * Ω)).toContinuousLinearMap)
+  rw [LinearMap.comp_sub, toLpLin_mul_same 2 (A * Ω) R, ← LinearMap.comp_assoc,
+    ← LinearMap.comp_assoc, hzero, LinearMap.zero_comp, LinearMap.zero_comp, sub_zero]
+  simp only [map_sub, toLpLin_mul_same, toEuclideanLin_rangeProj,
+    Submodule.starProjection_orthogonal, ContinuousLinearMap.toLinearMap_sub,
+    ContinuousLinearMap.coe_id, LinearMap.sub_comp, LinearMap.id_comp]
 
 section L2
 
@@ -133,17 +124,9 @@ theorem rangeFinder_error_le (A : Matrix m n 𝕜) (k : ℕ) (Ω : Matrix n l �
   have horth (x y : EuclideanSpace 𝕜 m) : ⟪E.adjoint x, G.adjoint y⟫_𝕜 = 0 := by
     rw [LinearMap.adjoint_inner_left, ← LinearMap.comp_apply, hEG,
       LinearMap.zero_apply, inner_zero_right]
-  have hsum := ContinuousLinearMap.norm_sum_le_sqrt_sum_norm_sq_of_orthogonal
-    ![E.adjoint.toContinuousLinearMap, G.adjoint.toContinuousLinearMap] Finset.univ
-    (by
-      intro i _ j _ hij x y
-      fin_cases i <;> fin_cases j
-      · exact (hij rfl).elim
-      · exact horth x y
-      · exact inner_eq_zero_symm.mpr (horth y x)
-      · exact (hij rfl).elim)
-  simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
-    ← map_add, LinearMap.adjoint_toContinuousLinearMap,
+  have hsum := ContinuousLinearMap.norm_add_le_sqrt_sum_norm_sq_of_orthogonal
+    E.adjoint.toContinuousLinearMap G.adjoint.toContinuousLinearMap horth
+  simp only [← map_add, LinearMap.adjoint_toContinuousLinearMap,
     ContinuousLinearMap.adjoint.norm_map] at hsum
   have hsum : N (E + G) ≤ √(N E ^ 2 + N G ^ 2) := by
     simpa only [N, TauCeti.UnitarilyInvariantSeminorm.opNorm_apply] using hsum
@@ -191,17 +174,12 @@ theorem rangeFinder_error_le_frobenius (A : Matrix m n 𝕜) (k : ℕ) (Ω : Mat
   set F := toEuclideanLin ((A - truncSVD A k) * Ω * R)
   have hEQ : E ∘ₗ K.starProjection.toLinearMap = 0 :=
     toEuclideanLin_sub_truncSVD_comp_starProjection A k
-  have hQE : K.starProjection.toLinearMap ∘ₗ E.adjoint = 0 := by
-    simpa only [LinearMap.adjoint_comp, K.starProjection_isSymmetric.adjoint_eq,
-      map_zero] using congrArg LinearMap.adjoint hEQ
   have horth : RCLike.re (LinearMap.trace 𝕜 _
       (E.adjoint ∘ₗ (-(F ∘ₗ K.starProjection.toLinearMap)))) = 0 := by
-    have htrace : LinearMap.trace 𝕜 _ (E.adjoint ∘ₗ (-(F ∘ₗ K.starProjection.toLinearMap))) =
-        -LinearMap.trace 𝕜 _ ((K.starProjection.toLinearMap ∘ₗ E.adjoint) ∘ₗ F) := by
-      rw [LinearMap.comp_neg, map_neg, ← LinearMap.comp_assoc,
-        LinearMap.trace_comp_comm', ← LinearMap.comp_assoc]
-    rw [htrace]
-    simp [hQE]
+    have htrace := LinearMap.trace_adjoint_comp_starProjection_comp_comm E (-F) ⊤ K
+    simpa only [Submodule.starProjection_top, ContinuousLinearMap.coe_id,
+      LinearMap.id_comp, LinearMap.neg_comp, hEQ, map_zero, LinearMap.zero_comp,
+      LinearMap.comp_zero] using congrArg RCLike.re htrace
   have hpyth := TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_add_of_re_trace_adjoint_comp_eq_zero
     horth
   rw [← frobenius_norm_sub_truncSVD_sq, ← frobenius_toEuclideanLin,

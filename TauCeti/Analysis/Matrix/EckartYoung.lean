@@ -152,6 +152,14 @@ theorem toEuclideanLin_truncSVD (A : Matrix m n 𝕜) (k : ℕ) :
     have hij : i ≠ j := by rintro rfl; exact hj (by simpa using hi)
     simp [OrthonormalBasis.inner_eq_zero _ hij]
 
+/-- The truncated-SVD residual vanishes on the leading right singular subspace. -/
+theorem toEuclideanLin_sub_truncSVD_comp_starProjection (A : Matrix m n 𝕜) (k : ℕ) :
+    toEuclideanLin (A - truncSVD A k) ∘ₗ
+      ((toEuclideanLin A).rightSingularBasis.spanIndices
+        {i | (i : ℕ) < k}).starProjection.toLinearMap = 0 := by
+  simp only [map_sub, toEuclideanLin_truncSVD, LinearMap.sub_comp,
+    LinearMap.comp_assoc, Submodule.starProjection_toLinearMap_comp_self, sub_self]
+
 /-- From the number of columns on, the truncated singular value expansion is `A` itself. -/
 @[simp]
 theorem truncSVD_eq_self_of_card_le (A : Matrix m n 𝕜) {k : ℕ} (hk : Fintype.card n ≤ k) :
