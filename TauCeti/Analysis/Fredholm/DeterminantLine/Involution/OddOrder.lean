@@ -127,6 +127,14 @@ private def negOneEigenspaceAlmostComplexStructure {τ K : E →L[ℝ] E} (hKτ 
     have hx : τ x = -x := by simpa using mem_eigenspace_iff.1 x.property
     simpa using hK x hx
 
+omit [CompleteSpace E] in
+/-- The almost complex structure induced by `K` on the `-1`-eigenspace of `τ` acts as `K`. -/
+private theorem coe_negOneEigenspaceAlmostComplexStructure_apply {τ K : E →L[ℝ] E}
+    (hKτ : K.comp τ = τ.comp K) (hK : ∀ x, τ x = -x → K (K x) = -x)
+    (x : eigenspace (τ : End ℝ E) (-1)) :
+    (negOneEigenspaceAlmostComplexStructure hKτ hK x : E) = K x :=
+  K.coe_restrictEigenspace_apply hKτ (-1) x
+
 omit [CompleteSpace E] [CompleteSpace F] in
 /-- A map intertwining `τE`, `τF` and `KE`, `KF` restricts to a complex-linear map between the
 `-1`-eigenspaces, for the almost complex structures induced there by `KE` and `KF`. -/
@@ -138,7 +146,8 @@ private theorem isComplexLinearMap_restrictEigenspace_neg_one {τE KE : E →L[�
       (negOneEigenspaceAlmostComplexStructure hKτF hKF)
       (C.restrictEigenspace hCτ (-1) : _ →ₗ[ℝ] _) :=
   (isComplexLinearMap_iff_apply _ _ _).2 fun x ↦ Subtype.ext <| by
-    simpa [negOneEigenspaceAlmostComplexStructure] using DFunLike.congr_fun hCK (x : E)
+    simpa only [coe_negOneEigenspaceAlmostComplexStructure_apply, coe_restrictEigenspace_apply,
+      ContinuousLinearMap.coe_coe, comp_apply] using DFunLike.congr_fun hCK (x : E)
 
 /-- **The determinant sign on the fixed part of an involution with a complex complement.** Let
 `A` be a Fredholm operator intertwining the almost complex structures `J` and `J'`, and `B` an
