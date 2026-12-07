@@ -180,7 +180,8 @@ private theorem pentagon_equiv :
     exact Finset.sum_comm (β := R) (s := .univ) (t := .univ)
   conv_rhs => enter [2, r, 2, k, 2, s, 2, m]; tactic =>
     exact Finset.sum_comm (β := R) (s := .univ) (t := .univ)
-  simp_rw [← Finset.sum_mul, P.pentagon]
+  simp_rw [← Finset.sum_mul,
+    (PreFSymbols.pentagonAt_iff _ A B C D E).mp (P.pentagon A B C D E)]
 
 -- Scalar coordinates let simp select a channel without dependent equalities between Fin types.
 omit [Fintype ι] [DecidableEq ι] in
