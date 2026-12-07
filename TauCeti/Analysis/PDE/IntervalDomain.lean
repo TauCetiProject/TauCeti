@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.EnergyForm.Sobolev
 public import TauCeti.Analysis.Sobolev.W1p.BoundaryPart
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.Sobolev.W1p.BoundaryPart.ChangeOfVariables
@@ -26,6 +27,8 @@ endpoint values.
 
 * `TauCeti.PDE.intervalDomain`: the interval `(a, b)` as an open subset of the Euclidean line.
 * `TauCeti.PDE.lineEquiv`: the isometry `t ↦ t e₀` of `ℝ` onto the Euclidean line.
+* `TauCeti.PDE.gradient_comp_ofLp_zero`, `TauCeti.PDE.holderOnWith_lineEquiv_comp_ofLp_zero`: the
+  gradient and the Hölder continuity of `x ↦ g (x 0)` on the line, read through `g`.
 * `TauCeti.PDE.isBounded_intervalDomain`: the interval domain is bounded, so it has finite volume.
 * `TauCeti.PDE.coe_intervalDomain_eq_ball`, `TauCeti.PDE.coe_intervalDomain_sub_add_eq_ball`: the
   interval domain is a ball of the line.
@@ -33,6 +36,8 @@ endpoint values.
   interval domain `(a, b)` has length `b - a`.
 * `TauCeti.PDE.setIntegral_intervalDomain`: integrals over the interval domain are integrals over
   the real interval.
+* `TauCeti.PDE.setIntegral_eq_setIntegral_Ioo_of_eq_zero`: an integral over an open set containing
+  the interval domain, of a function vanishing off it, is an integral over the real interval.
 * `TauCeti.PDE.measurePreserving_lineEquiv_restrict`: `TauCeti.PDE.lineEquiv` carries Lebesgue
   measure on `(a, b)` to Lebesgue measure on the interval domain.
 * `TauCeti.PDE.intervalDomainEquivL`: `W^{1,p}` of the interval domain is `W^{1,p}` of the real
@@ -64,6 +69,7 @@ namespace TauCeti
 namespace PDE
 
 open Bornology _root_.MeasureTheory Set TopologicalSpace
+open scoped Gradient
 
 /-- The open interval `(a, b)`, as an open subset of the Euclidean line `EuclideanSpace ℝ (Fin 1)`.
 -/
@@ -120,6 +126,29 @@ the simp lemma `TauCeti.PDE.lineEquiv_symm_apply`, this lets `simp` close
 @[simp] theorem lineEquiv_ofLp_zero (x : EuclideanSpace ℝ (Fin 1)) : lineEquiv (x 0) = x := by
   rw [← lineEquiv_symm_apply, LinearIsometryEquiv.apply_symm_apply]
 
+/-- The coordinate `x ↦ x 0` of the Euclidean line preserves distances. -/
+theorem dist_ofLp_zero (x y : EuclideanSpace ℝ (Fin 1)) : dist (x 0) (y 0) = dist x y := by
+  rw [← lineEquiv_symm_apply, ← lineEquiv_symm_apply, LinearIsometryEquiv.dist_map]
+
+/-- The gradient of `x ↦ g (x 0)` on the Euclidean line is `g' (x 0)` along the unit vector. -/
+theorem gradient_comp_ofLp_zero (g : ℝ → ℝ) (x : EuclideanSpace ℝ (Fin 1)) :
+    ∇ (fun y : EuclideanSpace ℝ (Fin 1) => g (y 0)) x = lineEquiv (deriv g (x 0)) := by
+  have h : (fun y : EuclideanSpace ℝ (Fin 1) => g (y 0)) = g ∘ lineEquiv.symm := by
+    funext y
+    simp [lineEquiv_symm_apply]
+  rw [h, gradient_comp_linearIsometryEquiv_right, LinearIsometryEquiv.symm_symm,
+    gradient_eq_deriv', lineEquiv_symm_apply]
+
+/-- A function `β`-Hölder on a set `T` of reals gives, read at the coordinate and embedded in the
+line by `TauCeti.PDE.lineEquiv`, a function `β`-Hölder with the same constant on every set `S` of
+the line whose points have their coordinate in `T`. -/
+theorem holderOnWith_lineEquiv_comp_ofLp_zero {S : Set (EuclideanSpace ℝ (Fin 1))} {T : Set ℝ}
+    {g : ℝ → ℝ} {K β : NNReal} (hg : HolderOnWith K β g T) (hST : ∀ x ∈ S, x 0 ∈ T) :
+    HolderOnWith K β (fun x => lineEquiv (g (x 0))) S := by
+  refine HolderOnWith.of_dist_le fun x hx y hy => ?_
+  rw [LinearIsometryEquiv.dist_map, ← dist_ofLp_zero]
+  exact hg.dist_le (hST x hx) (hST y hy)
+
 /-- The interval domain is the preimage of the real interval under the coordinate. -/
 theorem coe_intervalDomain_eq_preimage :
     (intervalDomain a b : Set (EuclideanSpace ℝ (Fin 1))) = lineEquiv.symm ⁻¹' Ioo a b := by
@@ -171,6 +200,14 @@ theorem coe_intervalDomain_sub_add_eq_ball (x₀ : EuclideanSpace ℝ (Fin 1)) (
       Metric.ball x₀ r := by
   rw [coe_intervalDomain_eq_ball, show (x₀ 0 - r + (x₀ 0 + r)) / 2 = x₀ 0 by ring,
     show (x₀ 0 + r - (x₀ 0 - r)) / 2 = r by ring, lineEquiv_ofLp_zero]
+
+/-- For `0 ≤ r`, the interval domain `(x₀ - r, x₀ + r)` lies in the ball `B(x₀, 2r)` of the line.
+-/
+theorem coe_intervalDomain_sub_add_subset_ball_two_mul (x₀ : EuclideanSpace ℝ (Fin 1)) {r : ℝ}
+    (hr : 0 ≤ r) :
+    (intervalDomain (x₀ 0 - r) (x₀ 0 + r) : Set (EuclideanSpace ℝ (Fin 1))) ⊆
+      Metric.ball x₀ (2 * r) :=
+  (coe_intervalDomain_sub_add_eq_ball x₀ r).trans_subset (Metric.ball_subset_ball (by linarith))
 
 /-- The interval domain `(a, b)` has finite volume. -/
 instance instIsFiniteMeasureRestrictIntervalDomain :
@@ -397,6 +434,17 @@ theorem setIntegral_intervalDomain_eq_setIntegral_Ioo {E : Type*} [NormedAddComm
       ∫ t in Ioo a b, F (lineEquiv t) := by
   rw [← setIntegral_intervalDomain]
   simp_rw [← lineEquiv_symm_apply, LinearIsometryEquiv.apply_symm_apply]
+
+/-- An integral over `Ω` of a function vanishing at the points whose coordinate lies outside
+`(c₀, c₁)` is an integral over the real interval `(c₀, c₁)`, when the interval domain lies in `Ω`.
+-/
+theorem setIntegral_eq_setIntegral_Ioo_of_eq_zero {Omega : Opens (EuclideanSpace ℝ (Fin 1))}
+    {c₀ c₁ : ℝ} (hB : intervalDomain c₀ c₁ ≤ Omega) {g : EuclideanSpace ℝ (Fin 1) → ℝ}
+    (hg : ∀ x, x 0 ∉ Ioo c₀ c₁ → g x = 0) :
+    ∫ x in Omega, g x = ∫ t in Ioo c₀ c₁, g (lineEquiv t) := by
+  rw [← setIntegral_intervalDomain_eq_setIntegral_Ioo,
+    setIntegral_eq_of_subset_of_forall_sdiff_eq_zero Omega.isOpen.measurableSet
+      (SetLike.coe_subset_coe.2 hB) fun x hx => hg x (by simpa using hx.2)]
 
 /-- The integral of `u` over the interval domain is the integral of its transfer over the real
 interval. -/

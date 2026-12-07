@@ -87,17 +87,6 @@ namespace TauCeti
 
 namespace PDE
 
-/-- An integral over `Ω` of a function vanishing at the points whose coordinate lies outside
-`(c₀, c₁)` is an integral over the real interval `(c₀, c₁)`, when the interval domain lies in `Ω`.
--/
-private theorem setIntegral_eq_setIntegral_Ioo_of_eq_zero
-    {Omega : Opens (EuclideanSpace ℝ (Fin 1))} {c₀ c₁ : ℝ} (hB : intervalDomain c₀ c₁ ≤ Omega)
-    {g : EuclideanSpace ℝ (Fin 1) → ℝ} (hg : ∀ x, x 0 ∉ Ioo c₀ c₁ → g x = 0) :
-    ∫ x in Omega, g x = ∫ t in Ioo c₀ c₁, g (lineEquiv t) := by
-  rw [← setIntegral_intervalDomain_eq_setIntegral_Ioo,
-    setIntegral_eq_of_subset_of_forall_sdiff_eq_zero Omega.isOpen.measurableSet
-      (SetLike.coe_subset_coe.2 hB) fun x hx => hg x (by simpa using hx.2)]
-
 /-- **The weak equation on the line, read on an interval.** If `u ∈ H¹(Ω)` solves
 `-(a u')' = f - G'` weakly on an open set `Ω` of the line, then its restriction to an interval
 domain `(c₀, c₁) ⊆ Ω`, transferred to the real interval, solves `-(a₀₀ v')' = f + F'` with
@@ -118,13 +107,13 @@ private theorem setIntegral_mul_gradient_mul_deriv_eq {Omega : Opens (EuclideanS
   have hmaps : MapsTo lineEquiv.toContinuousLinearEquiv (Ioo c₀ c₁) Omega := fun t ht =>
     hB (by simpa using ht)
   set φ := lineEquiv.toContinuousLinearEquiv.transportTestFunction ℝ hmaps ψ
-  have hφ : (φ : EuclideanSpace ℝ (Fin 1) → ℝ) = (ψ : ℝ → ℝ) ∘ lineEquiv.symm := by
+  have hφ : (φ : EuclideanSpace ℝ (Fin 1) → ℝ) = fun y => ψ (y 0) := by
     funext x
     simp [φ]
   have hgradφ (x : EuclideanSpace ℝ (Fin 1)) :
       ∇ (φ : EuclideanSpace ℝ (Fin 1) → ℝ) x = lineEquiv (deriv ψ (x 0)) := by
-    rw [hφ, gradient_comp_linearIsometryEquiv_right, LinearIsometryEquiv.symm_symm,
-      gradient_eq_deriv', lineEquiv_symm_apply]
+    rw [hφ]
+    exact gradient_comp_ofLp_zero ψ x
   -- `ψ'` vanishes off `(c₀, c₁)`.
   have hψ' {t : ℝ} (ht : t ∉ Ioo c₀ c₁) : deriv ψ t = 0 :=
     image_eq_zero_of_notMem_tsupport fun h => ht (ψ.tsupport_subset (tsupport_deriv_subset h))
@@ -260,25 +249,12 @@ private theorem eqOn_preciseRepresentative_gradient_and_abs_le
   refine hw.continuous.abs.continuousOn.le_of_ae_restrict_Ioo (μ := volume) hx ?_
   have hm := (measurePreserving_lineEquiv_restrict (a := x₀ 0 - r)
     (b := x₀ 0 + r)).quasiMeasurePreserving
-  have hB2 : (intervalDomain (x₀ 0 - r) (x₀ 0 + r) : Set (EuclideanSpace ℝ (Fin 1))) ⊆
-      ball x₀ (2 * r) := hrB ▸ ball_subset_ball (by linarith)
   filter_upwards [hvw, value_intervalDomainEquivL_ae (W1p.restrictL hB u),
-    hm.ae (W1p.value_restrictL_ae hB u), hm.ae (ae_restrict_of_ae_restrict_of_subset hB2 hMu)]
+    hm.ae (W1p.value_restrictL_ae hB u), hm.ae (ae_restrict_of_ae_restrict_of_subset
+      (coe_intervalDomain_sub_add_subset_ball_two_mul x₀ hr.le) hMu)]
     with t h1 h2 h3 h4
   rw [← h1, hv, h2, h3]
   exact h4
-
-/-- A function `β`-Hölder on `[x₀ - r, x₀ + r]` gives, read at the coordinate and embedded in the
-line by `TauCeti.PDE.lineEquiv`, a function `β`-Hölder on `B(x₀, r)` with the same constant. -/
-private theorem holderOnWith_lineEquiv_comp_ofLp_zero {x₀ : EuclideanSpace ℝ (Fin 1)} {r : ℝ}
-    {g : ℝ → ℝ} {K β : ℝ≥0} (hg : HolderOnWith K β g (Icc (x₀ 0 - r) (x₀ 0 + r)))
-    (hcoord : ∀ x ∈ ball x₀ r, x 0 ∈ Icc (x₀ 0 - r) (x₀ 0 + r)) :
-    HolderOnWith K β (fun x => lineEquiv (g (x 0))) (ball x₀ r) := by
-  refine HolderOnWith.of_dist_le fun x hx y hy => ?_
-  rw [LinearIsometryEquiv.dist_map]
-  have hxy : dist (x 0) (y 0) = dist x y := by
-    rw [← lineEquiv_symm_apply, ← lineEquiv_symm_apply, LinearIsometryEquiv.dist_map]
-  simpa only [hxy] using hg.dist_le (hcoord x hx) (hcoord y hy)
 
 /-- The data term of the interval estimate on `[x₀ - r, x₀ + r]`, of length `2r`, is at most
 `4 + 2^{1+α}` times the data term `M_u + r^γ N + r^{1+α} K_G` of the estimate on the ball, once the
@@ -358,9 +334,7 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le_
   intro Omega u a G f Ka KG x₀ r Mu h haK hGK hM hf hu hMu hr hball
   have hx : x₀ 0 - r < x₀ 0 + r := by linarith
   have hL : x₀ 0 + r - (x₀ 0 - r) = 2 * r := by ring
-  have hB2 : (intervalDomain (x₀ 0 - r) (x₀ 0 + r) : Set (EuclideanSpace ℝ (Fin 1))) ⊆
-      ball x₀ (2 * r) := (coe_intervalDomain_sub_add_eq_ball x₀ r).trans_subset
-    (ball_subset_ball (by linarith))
+  have hB2 := coe_intervalDomain_sub_add_subset_ball_two_mul x₀ hr.le
   have hB : intervalDomain (x₀ 0 - r) (x₀ 0 + r) ≤ Omega :=
     SetLike.coe_subset_coe.1 (hB2.trans hball)
   obtain ⟨hcoeff, haH, hFH, hf', hfN⟩ := interval_hypotheses_of_ball hr h haK hGK hf hB2
@@ -378,8 +352,7 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le_
     rw [W1p.intervalTraceL_apply, hwu, hwu]
     exact hwMu _ (right_mem_Icc.2 hx.le)
   have hcoord : ∀ x ∈ ball x₀ r, x 0 ∈ Icc (x₀ 0 - r) (x₀ 0 + r) := fun x hx =>
-    Ioo_subset_Icc_self (mem_intervalDomain.1
-      (by rwa [← SetLike.mem_coe, coe_intervalDomain_sub_add_eq_ball]))
+    Ioo_subset_Icc_self (EuclideanSpace.mem_ball_fin_one.1 hx)
   -- The data term of the interval estimate is controlled by that of the estimate on the ball.
   have hQ := add_add_le_mul_add_add (γ := 2 - 1 / q.toReal) (α := α) hr
     (by linarith [one_div_nonneg.2 (ENNReal.toReal_nonneg (a := q))]) hT₁ hT₂
