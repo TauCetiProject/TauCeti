@@ -129,11 +129,10 @@ private theorem exists_ne_zero_smul_cartanForm
   · set t := ℓ (cartanForm I ℝ V j w)
     -- `w - t • w₀` lies in the common kernel.
     have hk : cartanForm I ℝ V j (w - t • w₀) = 0 :=
-      hℓ _ (by rw [map_sub, map_smul, map_sub, map_smul, hw₀', smul_eq_mul, mul_one, sub_self])
-    have hk' := (hker _).2 hk
-    rw [map_sub, map_smul, map_sub, map_smul, sub_eq_zero] at hk'
-    refine sub_eq_zero.1 (hℓ _ ?_)
-    rw [map_sub, hk', map_smul, map_smul, smul_eq_mul, smul_eq_mul, mul_comm, sub_self]
+      hℓ _ (by simp only [map_sub, map_smul, smul_eq_mul, hw₀', mul_one, t, sub_self])
+    have hk' : l (A w) = t • l (A w₀) := by
+      simpa only [map_sub, map_smul, sub_eq_zero] using (hker _).2 hk
+    exact sub_eq_zero.1 (hℓ _ (by simp only [map_sub, map_smul, smul_eq_mul, hk']; ring))
 
 omit [FiniteDimensional ℝ F] [IsManifold J ∞ M] [FiniteDimensional ℝ E]
   [∀ q, IsTopologicalAddGroup (V q)] [∀ q, ContinuousSMul ℝ (V q)] in
