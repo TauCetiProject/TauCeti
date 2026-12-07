@@ -360,33 +360,58 @@ theorem mem_cycleCenters_iff {c : ℤ} :
     c ∈ cycleCenters n ↔ ∃ k < n.length, ∃ j : ℤ, c = (n.take k).sum + j * n.sum :=
   Iff.rfl
 
+/-- The centre at the given prefix index, shifted by the given number of periods. -/
+abbrev periodicCenter (n : List ℕ) (i : Fin n.length × ℤ) : ℤ :=
+  (n.take i.1.val).sum + i.2 * (n.sum : ℤ)
+
+private theorem center_add_two_le_of_period_lt (hdigits : ∀ d ∈ n, 2 ≤ d)
+    {k l : ℕ} (hk : k < n.length) {u v : ℤ} (huv : u < v) :
+    ((n.take k).sum : ℤ) + u * n.sum + 2 ≤ (n.take l).sum + v * n.sum := by
+  have hperiod : (u + 1) * (n.sum : ℤ) ≤ v * n.sum :=
+    mul_le_mul_of_nonneg_right (by omega) (Int.natCast_nonneg _)
+  have hprefix := List.sum_take_add_le_sum_take hdigits hk hk
+  rw [List.take_length] at hprefix
+  have hgap : ((n.take k).sum : ℤ) + 2 ≤ n.sum := by exact_mod_cast hprefix
+  have hnonneg : 0 ≤ ((n.take l).sum : ℤ) := Int.natCast_nonneg _
+  linarith only [hperiod, hgap, hnonneg]
+
+private theorem center_add_two_le_of_index_lt (hdigits : ∀ d ∈ n, 2 ≤ d)
+    {k l : ℕ} (hk : k < n.length) (hkl : k < l) (u : ℤ) :
+    ((n.take k).sum : ℤ) + u * n.sum + 2 ≤ (n.take l).sum + u * n.sum := by
+  have hgap : ((n.take k).sum : ℤ) + 2 ≤ (n.take l).sum := by
+    exact_mod_cast List.sum_take_add_le_sum_take hdigits hkl hk
+  linarith only [hgap]
+
 /-- If every digit is at least two, distinct cycle centres are at least two apart. -/
 theorem cycleCenters_separated (hdigits : ∀ d ∈ n, 2 ≤ d)
     {a b : ℤ} (ha : a ∈ cycleCenters n) (hb : b ∈ cycleCenters n) (hab : a ≠ b) :
     a + 2 ≤ b ∨ b + 2 ≤ a := by
   obtain ⟨i, hi, p, rfl⟩ := mem_cycleCenters_iff.mp ha
   obtain ⟨j, hj, q, rfl⟩ := mem_cycleCenters_iff.mp hb
-  have hcross {k l : ℕ} (hk : k < n.length) {u v : ℤ} (huv : u < v) :
-      ((n.take k).sum : ℤ) + u * n.sum + 2 ≤ (n.take l).sum + v * n.sum := by
-    have hperiod : (u + 1) * (n.sum : ℤ) ≤ v * n.sum :=
-      mul_le_mul_of_nonneg_right (by omega) (Int.natCast_nonneg _)
-    have hprefix := List.sum_take_add_le_sum_take hdigits hk hk
-    rw [List.take_length] at hprefix
-    have hgap : ((n.take k).sum : ℤ) + 2 ≤ n.sum := by exact_mod_cast hprefix
-    have hnonneg : 0 ≤ ((n.take l).sum : ℤ) := Int.natCast_nonneg _
-    linarith only [hperiod, hgap, hnonneg]
-  have hsame {k l : ℕ} (hk : k < n.length) (hkl : k < l) (u : ℤ) :
-      ((n.take k).sum : ℤ) + u * n.sum + 2 ≤ (n.take l).sum + u * n.sum := by
-    have hgap : ((n.take k).sum : ℤ) + 2 ≤ (n.take l).sum := by
-      exact_mod_cast List.sum_take_add_le_sum_take hdigits hkl hk
-    linarith only [hgap]
   rcases lt_trichotomy p q with hpq | rfl | hqp
-  · exact Or.inl (hcross hi hpq)
+  · exact Or.inl (center_add_two_le_of_period_lt hdigits hi hpq)
   · have hij : i ≠ j := fun h ↦ hab (by rw [h])
     rcases lt_or_gt_of_ne hij with h | h
-    · exact Or.inl (hsame hi h p)
-    · exact Or.inr (hsame hj h p)
-  · exact Or.inr (hcross hj hqp)
+    · exact Or.inl (center_add_two_le_of_index_lt hdigits hi h p)
+    · exact Or.inr (center_add_two_le_of_index_lt hdigits hj h p)
+  · exact Or.inr (center_add_two_le_of_period_lt hdigits hj hqp)
+
+/-- If every digit is at least two, distinct prefix-index and period pairs give centres at
+least two apart. -/
+theorem periodicCenter_separated (hdigits : ∀ d ∈ n, 2 ≤ d)
+    {i j : Fin n.length × ℤ} (hij : i ≠ j) :
+    periodicCenter n i + 2 ≤ periodicCenter n j ∨
+      periodicCenter n j + 2 ≤ periodicCenter n i := by
+  obtain ⟨i, p⟩ := i
+  obtain ⟨j, q⟩ := j
+  simp only [periodicCenter]
+  rcases lt_trichotomy p q with hpq | rfl | hqp
+  · exact Or.inl (center_add_two_le_of_period_lt hdigits i.isLt hpq)
+  · have hne : i ≠ j := fun h ↦ hij (by rw [h])
+    rcases lt_or_gt_of_ne hne with h | h
+    · exact Or.inl (center_add_two_le_of_index_lt hdigits i.isLt h p)
+    · exact Or.inr (center_add_two_le_of_index_lt hdigits j.isLt h p)
+  · exact Or.inr (center_add_two_le_of_period_lt hdigits j.isLt hqp)
 
 @[simp]
 theorem cycleCenters_nil : cycleCenters [] = ∅ := by
