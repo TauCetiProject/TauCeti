@@ -63,12 +63,17 @@ theorem mem_chartSet_iff {p : M} {Ω : Opens (EuclideanSpace ℝ (Fin (finrank �
   · rintro ⟨hxs, hxΩ⟩
     exact ⟨hxs, _, hxΩ, (finBasis ℝ E).euclideanEquivL.symm_apply_apply _⟩
 
+/-- The extended chart sends an inverse chart point to its coordinate vector in the model space. -/
+theorem extChartAt_chartInvMap {p : M} {y : EuclideanSpace ℝ (Fin (finrank ℝ E))}
+    (hy : (finBasis ℝ E).euclideanEquivL.symm y ∈ (extChartAt I p).target) :
+    extChartAt I p (chartInvMap (I := I) p y) = (finBasis ℝ E).euclideanEquivL.symm y :=
+  (extChartAt I p).right_inv hy
+
 /-- Reading an inverse chart point in coordinates returns the original point of the chart target. -/
 theorem euclideanEquivL_extChartAt_chartInvMap {p : M} {y : EuclideanSpace ℝ (Fin (finrank ℝ E))}
     (hy : (finBasis ℝ E).euclideanEquivL.symm y ∈ (extChartAt I p).target) :
     (finBasis ℝ E).euclideanEquivL (extChartAt I p (chartInvMap (I := I) p y)) = y := by
-  rw [chartInvMap_apply, (extChartAt I p).right_inv hy,
-    (finBasis ℝ E).euclideanEquivL.apply_symm_apply]
+  rw [extChartAt_chartInvMap hy, (finBasis ℝ E).euclideanEquivL.apply_symm_apply]
 
 /-- The inverse chart returns a point of the chart source from its Euclidean coordinates. -/
 theorem chartInvMap_euclideanEquivL_extChartAt {p x : M} (hx : x ∈ (extChartAt I p).source) :
@@ -181,7 +186,7 @@ theorem exists_testFunction_eq_chartInvMap [IsManifold I ∞ M]
   refine ⟨e.transportTestFunction ℝ hmaps ψ, fun y hy ↦ ?_⟩
   rw [ContinuousLinearEquiv.transportTestFunction_apply]
   have hy_mem : chartInvMap (I := I) p y ∈ c.source := c.map_target ⟨y, hy, rfl⟩
-  have hcy : c (chartInvMap (I := I) p y) = e.symm y := (extChartAt I p).right_inv (hUt hy)
+  have hcy : c (chartInvMap (I := I) p y) = e.symm y := extChartAt_chartInvMap (hUt hy)
   rw [← hcy, hψ _ hy_mem]
 
 end TauCeti.Manifold

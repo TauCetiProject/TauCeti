@@ -151,6 +151,24 @@ theorem posDef_chartMatrix (p : M) {y : EuclideanSpace ℝ (Fin (finrank ℝ E))
   rw [chartMatrix, chartInvGramMatrix_def]
   exact (posDef_chartGramMatrix p hyb).inv.smul (chartVolumeDensity_pos p hyb)
 
+private theorem aestronglyMeasurable_chartMatrix_of_mapsTo (p : M)
+    {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
+    (hΩt : MapsTo (finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target) :
+    AEStronglyMeasurable (chartMatrix (I := I) p) (volume.restrict (Ω : Set _)) := by
+  let : PseudoMetrizableSpace (Matrix (Fin (finrank ℝ E)) (Fin (finrank ℝ E)) ℝ) :=
+    inferInstanceAs (PseudoMetrizableSpace (Fin (finrank ℝ E) → Fin (finrank ℝ E) → ℝ))
+  exact (continuousOn_chartMatrix p hΩt).aestronglyMeasurable Ω.isOpen.measurableSet
+
+private theorem memLp_energyIntegrand_chartMatrix_of_uniformlyEllipticOn (p : M)
+    {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
+    (hΩt : MapsTo (finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target)
+    {lam Lam : ℝ} (hell : PDE.UniformlyEllipticOn (Ω : Set _) (chartMatrix (I := I) p) lam Lam) :
+    MemLp (fun y ↦ PDE.energyIntegrand (chartMatrix (I := I) p y) 0 0) ⊤
+      (volume.restrict (Ω : Set _)) :=
+  hell.memLp_energyIntegrand_zero_drift (gamma := 0)
+    (aestronglyMeasurable_chartMatrix_of_mapsTo p hΩt) aestronglyMeasurable_const
+    (fun _ _ ↦ by simp)
+
 end Coefficients
 
 section SmoothCoefficients
@@ -161,17 +179,17 @@ variable [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)
 /-- Smoothness of the coordinate coefficient matrix `chartMatrix p` when the Riemannian metric is
 smooth. -/
 theorem contDiffOn_chartMatrix (p : M)
-    {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
-    (hΩt : MapsTo (finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target)
+    {s : Set (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
+    (hs : MapsTo (finBasis ℝ E).euclideanEquivL.symm s (extChartAt I p).target)
     (i j : Fin (finrank ℝ E)) :
-    ContDiffOn ℝ ∞ (fun y ↦ chartMatrix (I := I) p y i j) Ω := by
+    ContDiffOn ℝ ∞ (fun y ↦ chartMatrix (I := I) p y i j) s := by
   have : IsManifold I ((∞ : ℕ∞ω) + 1) M := IsManifold.of_le (n := ∞) (by simp)
   have hG : ContDiffOn ℝ ∞
-      (fun y ↦ chartInvGramMatrix (I := I) p (chartInvMap (I := I) p y) i j) Ω :=
+      (fun y ↦ chartInvGramMatrix (I := I) p (chartInvMap (I := I) p y) i j) s :=
     ((contMDiffOn_chartInvGramMatrix_entry (I := I) (n := ∞) p i j).comp
-      (contMDiffOn_chartInvMap p hΩt) (mapsTo_chartInvMap_baseSet p hΩt)).contDiffOn
+      (contMDiffOn_chartInvMap p hs) (mapsTo_chartInvMap_baseSet p hs)).contDiffOn
   simpa only [chartMatrix, Matrix.smul_apply, smul_eq_mul] using
-    (contDiffOn_chartVolumeDensity_chartInvMap p hΩt).mul hG
+    (contDiffOn_chartVolumeDensity_chartInvMap p hs).mul hG
 
 end SmoothCoefficients
 
@@ -266,7 +284,8 @@ private theorem exists_contMDiff_of_testFunction [I.Boundaryless] [T2Space M] (p
     rw [image_eq_zero_of_notMem_tsupport fun h ↦ hxU (hΦ_U h), mul_zero]
   rw [integral_riemannianVolume_eq_setIntegral_chartWeighted p hΩt hf_supp]
   refine setIntegral_congr_fun Ω.isOpen.measurableSet fun y hy ↦ ?_
-  rw [chartWeighted_apply, chartWeighted_apply, hΦ_ψ y hy, mul_assoc]
+  change chartWeighted (I := I) p (f * (Φ : M → ℝ)) y = _
+  rw [chartWeighted_mul, Pi.mul_apply, Function.comp_apply, hΦ_ψ y hy]
 
 /-- Predicate asserting that `(Ω, T)` is a local divergence-form PDE chart at `p ∈ M` identifying
 `dirichletForm` on `H¹(M)` with the Euclidean divergence-form energy form
@@ -277,9 +296,6 @@ structure IsChartPDEData (p : M) (Ω : Opens (EuclideanSpace ℝ (Fin (finrank �
   mem_domain : (finBasis ℝ E).euclideanEquivL (extChartAt I p p) ∈ Ω
   /-- `(finBasis ℝ E).euclideanEquivL.symm` maps `Ω` into the chart target at `p`. -/
   mapsTo_target : MapsTo (finBasis ℝ E).euclideanEquivL.symm Ω (extChartAt I p).target
-  /-- The chart volume density read in coordinates is continuous on `Ω`. -/
-  continuousOn_density : ContinuousOn
-    (fun y ↦ chartVolumeDensity (I := I) p (chartInvMap (I := I) p y)) Ω
   /-- The chart volume density is bounded below by a positive constant on `Ω`. -/
   exists_pos_le_density : ∃ m > 0,
     ∀ y ∈ Ω, m ≤ chartVolumeDensity (I := I) p (chartInvMap (I := I) p y)
@@ -289,12 +305,6 @@ structure IsChartPDEData (p : M) (Ω : Opens (EuclideanSpace ℝ (Fin (finrank �
   /-- `chartMatrix p` is uniformly elliptic on `Ω`. -/
   exists_uniformlyEllipticOn : ∃ lam Lam,
     PDE.UniformlyEllipticOn (Ω : Set _) (chartMatrix (I := I) p) lam Lam
-  /-- Strong measurability of `chartMatrix p` on `Ω`. -/
-  aestronglyMeasurable_chartMatrix :
-    AEStronglyMeasurable (chartMatrix (I := I) p) (volume.restrict (Ω : Set _))
-  /-- Essential boundedness of the principal energy integrand on `Ω`. -/
-  memLp_energyIntegrand : MemLp (fun y ↦ PDE.energyIntegrand (chartMatrix (I := I) p y) 0 0) ⊤
-    (volume.restrict (Ω : Set _))
   /-- The value of `T w` agrees almost everywhere with `toLp w ∘ chartInvMap p`. -/
   value_ae_eq : ∀ w : SobolevH1 I M,
     W1p.value (T w) =ᵐ[volume.restrict (Ω : Set _)]
@@ -310,6 +320,32 @@ structure IsChartPDEData (p : M) (Ω : Opens (EuclideanSpace ℝ (Fin (finrank �
         (W1p.ofTestFunctionₗ volume Ω 2 φ)) ∧
     ∀ f : M → ℝ, ∫ x, f x * Φ x ∂riemannianVolume I M =
       ∫ y in (Ω : Set _), chartWeighted (I := I) p f y * φ y
+
+section ChartData
+
+variable {p : M} {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
+  {T : SobolevH1 I M →L[ℝ] W1p volume Ω 2} (d : IsChartPDEData (I := I) p Ω T)
+
+include d
+
+/-- The density is continuous on the coordinate domain of a PDE chart. -/
+theorem IsChartPDEData.continuousOn_density :
+    ContinuousOn (fun y ↦ chartVolumeDensity (I := I) p (chartInvMap (I := I) p y)) Ω :=
+  continuousOn_chartVolumeDensity_chartInvMap p d.mapsTo_target
+
+/-- The principal matrix is almost everywhere strongly measurable on the coordinate domain. -/
+theorem IsChartPDEData.aestronglyMeasurable_chartMatrix :
+    AEStronglyMeasurable (chartMatrix (I := I) p) (volume.restrict (Ω : Set _)) :=
+  aestronglyMeasurable_chartMatrix_of_mapsTo p d.mapsTo_target
+
+/-- Uniform ellipticity makes the principal energy integrand essentially bounded. -/
+theorem IsChartPDEData.memLp_energyIntegrand :
+    MemLp (fun y ↦ PDE.energyIntegrand (chartMatrix (I := I) p y) 0 0) ⊤
+      (volume.restrict (Ω : Set _)) := by
+  obtain ⟨_, _, hell⟩ := d.exists_uniformlyEllipticOn
+  exact memLp_energyIntegrand_chartMatrix_of_uniformlyEllipticOn p d.mapsTo_target hell
+
+end ChartData
 
 /-- At a fixed point and on a fixed coordinate domain, the value law determines the Sobolev
 chart map uniquely. -/
@@ -351,24 +387,15 @@ theorem exists_isChartPDEData [I.Boundaryless] [T2Space M] (p : M) :
   obtain ⟨lam, Lam, hell⟩ :=
     PDE.exists_uniformlyEllipticOn_of_isCompact_of_posDef hKcomp ha_cont ha_pos
   replace hell := hell.mono_set hΩK
-  let : PseudoMetrizableSpace (Matrix (Fin (finrank ℝ E)) (Fin (finrank ℝ E)) ℝ) :=
-    inferInstanceAs (PseudoMetrizableSpace (Fin (finrank ℝ E) → Fin (finrank ℝ E) → ℝ))
-  have ha_meas : AEStronglyMeasurable (chartMatrix (I := I) p) (volume.restrict (Ω : Set _)) :=
-    (ha_cont.mono hΩK).aestronglyMeasurable Ω.isOpen.measurableSet
   have hTg : ∀ u : C^∞⟮I, M; ℝ⟯, W1p.gradient ((W1p.restrictL hΩΩ₀).comp T₀ (ofSmooth u))
       =ᵐ[volume.restrict (Ω : Set _)] ∇ (fun y ↦ u (chartInvMap (I := I) p y)) := fun u ↦ by
     simp only [chartInvMap_apply]
     exact (W1p.gradient_restrictL_ae hΩΩ₀ (T₀ (ofSmooth u))).trans
       (ae_restrict_of_ae_restrict_of_subset hΩΩ₀ (hT₀s u).2)
-  -- The coefficients of the energy form are bounded.
-  have hcoeff : MemLp (fun y ↦ PDE.energyIntegrand (chartMatrix (I := I) p y) 0 0) ⊤
-      (volume.restrict (Ω : Set _)) :=
-    PDE.memLp_energyIntegrand_of_bounds (b := 0) (c := 0) (beta := 0) (gamma := 0)
-      hell.upper_nonneg ha_meas aestronglyMeasurable_const aestronglyMeasurable_const
-      (fun _ hy η ξ ↦ hell.upper_bound hy η ξ) (fun _ _ ↦ by simp) (fun _ _ ↦ by simp)
+  have hcoeff := memLp_energyIntegrand_chartMatrix_of_uniformlyEllipticOn p hΩt hell
   exact ⟨Ω, (W1p.restrictL hΩΩ₀).comp T₀,
-    ⟨mem_ball_self hδ, hΩt, hρ_contK.mono hΩK, ⟨_, hm_pos, fun y hy ↦ hρ_min (hΩK hy)⟩,
-      ⟨_, fun y hy ↦ hρ_max (hΩK hy)⟩, ⟨lam, Lam, hell⟩, ha_meas, hcoeff,
+    ⟨mem_ball_self hδ, hΩt, ⟨_, hm_pos, fun y hy ↦ hρ_min (hΩK hy)⟩,
+      ⟨_, fun y hy ↦ hρ_max (hΩK hy)⟩, ⟨lam, Lam, hell⟩,
       fun w ↦ by
         simp only [chartInvMap_apply]
         exact (W1p.value_restrictL_ae hΩΩ₀ (T₀ w)).trans
@@ -396,6 +423,17 @@ theorem IsChartPDEData.value_restrictL_ae {p : M}
       fun y ↦ toLp w (chartInvMap (I := I) p y) :=
   (W1p.value_restrictL_ae hUΩ (T w)).trans
     (ae_restrict_of_ae_restrict_of_subset hUΩ (d.value_ae_eq w))
+
+/-- On an open subset of the chart domain, the weak gradient of a restricted smooth reading
+agrees almost everywhere with its Euclidean gradient. -/
+theorem IsChartPDEData.gradient_ofSmooth_restrictL_ae {p : M}
+    {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
+    {T : SobolevH1 I M →L[ℝ] W1p volume Ω 2} (d : IsChartPDEData (I := I) p Ω T)
+    {U : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))} (hUΩ : U ≤ Ω) (u : C^∞⟮I, M; ℝ⟯) :
+    W1p.gradient (W1p.restrictL hUΩ (T (ofSmooth u))) =ᵐ[volume.restrict (U : Set _)]
+      ∇ (fun y ↦ u (chartInvMap (I := I) p y)) :=
+  (W1p.gradient_restrictL_ae hUΩ _).trans
+    (ae_restrict_of_ae_restrict_of_subset hUΩ (d.gradient_ofSmooth_ae_eq u))
 
 /-- The coordinate reading `ρ (V ∘ ψ)` of a continuous function `V` is bounded on the coordinate
 domain of the chart data `d`, since the chart density is bounded there and `V` is bounded on the
@@ -435,8 +473,8 @@ private theorem IsChartPDEData.energyFormH1_ofTestFunctionₗ_eq_of_dirichletFor
   rw [hmass, ← hD w, hVw]
   refine congrArg _ (integral_congr_ae ?_)
   filter_upwards [d.value_ae_eq w, W1p.value_ofTestFunctionₗ_ae (p := 2) φ] with y hy hφ
-  rw [hy, hφ, chartWeighted_apply, chartWeighted_apply]
-  ring
+  rw [hy, hφ]
+  exact congrArg (· * φ y) (congrFun (chartWeighted_mul (I := I) p V (toLp w : M → ℝ)) y).symm
 
 /-- **The weak equation `Δ⁺w + V w = f` in a chart.** Read in the coordinates of the chart data
 `d`, a weak solution `w ∈ H¹(M)` of `Δ⁺w + V w = f` with continuous `V` and `f ∈ L²(M)` weakly

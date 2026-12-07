@@ -162,8 +162,7 @@ private theorem IsChartPDEData.exists_abs_dirichletForm_le_of_wkp {p : M}
     exists_testFunction_eq_chartInvMap p hUt (HasCompactSupport.of_compactSpace _) hΦ
   have hD := dirichletForm_eq_energyFormH1_of_eq p hUt
     (d.memLp_energyIntegrand.mono_measure (Measure.restrict_mono hUΩ' le_rfl))
-    ((W1p.restrictL hUΩ').comp T) (fun u ↦ (W1p.gradient_restrictL_ae hUΩ' _).trans
-      (ae_restrict_of_ae_restrict_of_subset hUΩ' (d.gradient_ofSmooth_ae_eq u))) φ Φ
+    ((W1p.restrictL hUΩ').comp T) (d.gradient_ofSmooth_restrictL_ae hUΩ') φ Φ
     (fun y hy ↦ (hφ y hy).symm) hΦ w
   rw [ContinuousLinearMap.comp_apply, hTu,
     hg ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩] at hD

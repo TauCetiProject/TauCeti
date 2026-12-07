@@ -61,6 +61,21 @@ theorem chartWeighted_def (p : M) (g : M → ℝ) :
         g (chartInvMap (I := I) p y) :=
   (rfl)
 
+/-- The density-weighted chart reading preserves addition. -/
+theorem chartWeighted_add (p : M) (f g : M → ℝ) :
+    chartWeighted (I := I) p (f + g) =
+      chartWeighted (I := I) p f + chartWeighted (I := I) p g := by
+  funext y
+  simp only [chartWeighted_apply, Pi.add_apply, mul_add]
+
+/-- In the chart reading of a product, the first factor carries the density and the second
+factor is composed with the inverse chart. -/
+theorem chartWeighted_mul (p : M) (f g : M → ℝ) :
+    chartWeighted (I := I) p (f * g) =
+      chartWeighted (I := I) p f * (g ∘ chartInvMap (I := I) p) := by
+  funext y
+  simp only [chartWeighted_apply, Pi.mul_apply, Function.comp_apply, mul_assoc]
+
 /-- Bounds on the chart density and on a function at the inverse chart point multiply to bound
 its density-weighted coordinate value. -/
 theorem norm_chartWeighted_le_mul (p : M) {g : M → ℝ}
@@ -97,8 +112,7 @@ theorem setIntegral_chartSet_riemannianVolume_eq_setIntegral_chartWeighted (p : 
     · rintro ⟨x, hx, rfl⟩
       exact ⟨_, (mem_chartSet_iff.1 hx).2, (finBasis ℝ E).euclideanEquivL.symm_apply_apply _⟩
     · rintro ⟨y, hy, rfl⟩
-      exact ⟨_, chartInvMap_mem_chartSet hΩt hy, by rw [chartInvMap_apply,
-        (extChartAt I p).right_inv (hΩt hy)]⟩
+      exact ⟨_, chartInvMap_mem_chartSet hΩt hy, extChartAt_chartInvMap (hΩt hy)⟩
   rw [setIntegral_riemannianVolume_of_subset hUsub hUmeas, himg]
   simp only [smul_eq_mul]
   have hpre : (finBasis ℝ E).euclideanEquivL.symm ⁻¹' ΩE = (Ω : Set _) :=
@@ -143,9 +157,8 @@ theorem ae_eq_restrict_chartSet_iff (p : M)
     ext z
     constructor
     · rintro ⟨y, ⟨hyΩ, hne⟩, rfl⟩
-      have hzt : (finBasis ℝ E).euclideanEquivL.symm y ∈ (extChartAt I p).target := hΩt hyΩ
       exact ⟨chartInvMap (I := I) p y, ⟨chartInvMap_mem_chartSet hΩt hyΩ, hne⟩,
-        by rw [chartInvMap_apply, (extChartAt I p).right_inv hzt]⟩
+        extChartAt_chartInvMap (hΩt hyΩ)⟩
     · rintro ⟨x, ⟨hx, hne⟩, rfl⟩
       obtain ⟨hxs, hxΩ⟩ := mem_chartSet_iff.1 hx
       exact ⟨(finBasis ℝ E).euclideanEquivL (extChartAt I p x),

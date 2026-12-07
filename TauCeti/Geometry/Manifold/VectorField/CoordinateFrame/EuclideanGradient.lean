@@ -44,9 +44,6 @@ theorem gradient_comp_chartInvMap_apply [I.Boundaryless] [IsManifold I 1 M] (p :
   have hx_src : chartInvMap (I := I) p y ∈ (chartAt H p).source := by
     rw [← extChartAt_source (I := I), chartInvMap_apply]
     exact (extChartAt I p).map_target hy
-  have hz_eq : extChartAt I p (chartInvMap (I := I) p y) =
-      (finBasis ℝ E).euclideanEquivL.symm y := by
-    rw [chartInvMap_apply, (extChartAt I p).right_inv hy]
   have hcoord : ∇ (fun w ↦ u (chartInvMap (I := I) p w)) y k =
       ⟪∇ ((u ∘ (extChartAt I p).symm) ∘ (finBasis ℝ E).euclideanEquivL.symm) y,
         EuclideanSpace.single k (1 : ℝ)⟫_ℝ := by
@@ -54,8 +51,8 @@ theorem gradient_comp_chartInvMap_apply [I.Boundaryless] [IsManifold I 1 M] (p :
     simp only [chartInvMap_apply, Function.comp_def]
   rw [hcoord, gradient, InnerProductSpace.toDual_symm_apply,
     ContinuousLinearEquiv.comp_right_fderiv, ContinuousLinearMap.comp_apply,
-    ContinuousLinearEquiv.coe_coe, Module.Basis.euclideanEquivL_symm_single, ← hz_eq,
-    chartLocalFrame_def,
+    ContinuousLinearEquiv.coe_coe, Module.Basis.euclideanEquivL_symm_single,
+    ← extChartAt_chartInvMap hy, chartLocalFrame_def,
     (Module.finBasis ℝ E).mvfderiv_localFrame_trivializationAt_eq_fderivWithin p
       hx_src u k, I.range_eq_univ, fderivWithin_univ]
 
