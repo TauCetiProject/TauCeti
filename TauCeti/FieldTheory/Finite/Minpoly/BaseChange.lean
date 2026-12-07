@@ -33,8 +33,8 @@ cardinality `|k'| ^ (m / d) = |k| ^ lcm(m, l)` (`Irreducible.card_pow_natDegree_
 * `Irreducible.map_eq_C_leadingCoeff_mul_prod_minpoly_pow_card_pow` and
   `Irreducible.map_eq_prod_minpoly_pow_card_pow`: factorization of `P.map (algebraMap k k')` into
   the `gcd(m, l)` minimal polynomials `minpoly k' (x ^ |k| ^ i)`.
-* `Irreducible.card_pow_natDegree_minpoly`: `|k'| ^ deg(minpoly k' (x ^ |k|^i)) = |k| ^ lcm(m, l)`.
-* `Irreducible.card_pow_natDegree_minpoly_eq_of_dvd`: `|k'| ^ deg(minpoly k' (x ^ |k|^i)) = |k|^m`
+* `Irreducible.card_pow_natDegree_minpoly`: `|k'| ^ deg(minpoly k' x) = |k| ^ lcm(m, l)`.
+* `Irreducible.card_pow_natDegree_minpoly_eq_of_dvd`: `|k'| ^ deg(minpoly k' x) = |k| ^ m`
   when `Module.finrank k k' ∣ P.natDegree`.
 
 ## References
@@ -153,23 +153,20 @@ theorem map_eq_C_leadingCoeff_mul_prod_minpoly_pow_card_pow {P : k[X]} (hP : Irr
   rw [← hmap, Polynomial.map_mul, Polynomial.map_C, mul_left_comm, ← C_mul, ← map_mul,
     mul_inv_cancel₀ hlc, map_one, C_1, mul_one]
 
-/-- Every factor `minpoly k' (x ^ |k| ^ i)` of `P.map (algebraMap k k')` generates a field of
+/-- For any root `x ∈ K` of an irreducible `P ∈ k[X]`, `minpoly k' x` generates a field of
 cardinality `|k| ^ lcm(deg P, [k' : k])`. -/
-theorem card_pow_natDegree_minpoly {P : k[X]} (hP : Irreducible P) {x : K} (hx : aeval x P = 0)
-    (i : ℕ) :
-    Nat.card k' ^ (minpoly k' (x ^ (Nat.card k ^ i))).natDegree =
+theorem card_pow_natDegree_minpoly {P : k[X]} (hP : Irreducible P) {x : K} (hx : aeval x P = 0) :
+    Nat.card k' ^ (minpoly k' x).natDegree =
       Nat.card k ^ Nat.lcm P.natDegree (Module.finrank k k') := by
   have : Module.Finite k k' := Module.Finite.of_finite
-  rw [hP.natDegree_minpoly_baseChange (aeval_pow_card_pow_eq_zero hx i),
-    Module.natCard_eq_pow_finrank (K := k) (V := k'), ← pow_mul,
-    ← Nat.mul_div_assoc _ (Nat.gcd_dvd_left _ _), mul_comm (Module.finrank k k') P.natDegree,
-    Nat.lcm]
+  rw [hP.natDegree_minpoly_baseChange hx, Module.natCard_eq_pow_finrank (K := k) (V := k'),
+    ← pow_mul, Nat.gcd_comm, Nat.mul_div_gcd_eq_lcm, Nat.lcm_comm]
 
-/-- When `[k' : k] ∣ deg P`, every factor `minpoly k' (x ^ |k| ^ i)` of `P.map (algebraMap k k')`
-generates a field of the same cardinality `|k| ^ deg P`. -/
+/-- When `[k' : k] ∣ deg P`, for any root `x ∈ K` of `P`, `minpoly k' x` generates a field of
+the same cardinality `|k| ^ deg P`. -/
 theorem card_pow_natDegree_minpoly_eq_of_dvd {P : k[X]} (hP : Irreducible P)
-    (hdvd : Module.finrank k k' ∣ P.natDegree) {x : K} (hx : aeval x P = 0) (i : ℕ) :
-    Nat.card k' ^ (minpoly k' (x ^ (Nat.card k ^ i))).natDegree = Nat.card k ^ P.natDegree := by
-  rw [hP.card_pow_natDegree_minpoly hx i, Nat.lcm_eq_left hdvd]
+    (hdvd : Module.finrank k k' ∣ P.natDegree) {x : K} (hx : aeval x P = 0) :
+    Nat.card k' ^ (minpoly k' x).natDegree = Nat.card k ^ P.natDegree := by
+  rw [hP.card_pow_natDegree_minpoly hx, Nat.lcm_eq_left hdvd]
 
 end Irreducible

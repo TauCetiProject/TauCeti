@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import Mathlib.FieldTheory.Minpoly.Field
+import Mathlib.FieldTheory.IntermediateField.Algebraic
 
 /-!
 # Base change of irreducible polynomials along coprime-degree field extensions
@@ -76,11 +77,8 @@ theorem map_eq_minpoly_of_coprime_finrank [Module.Finite k k'] {P : k[X]} (hP : 
       (IntermediateField.subset_adjoin k' {x} (Set.mem_singleton x)))
   have : Module.Finite k' E := IntermediateField.adjoin.finiteDimensional hx_k'
   have : Module.Finite k E := Module.Finite.trans k' E
-  have hdvd_tower : Module.finrank k F ∣ Module.finrank k E := by
-    let e : F →ₐ[k] E := Subalgebra.inclusion hle
-    let : Algebra F E := e.toRingHom.toAlgebra
-    have : IsScalarTower k F E := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-    exact ⟨Module.finrank F E, (Module.finrank_mul_finrank k F E).symm⟩
+  have hdvd_tower : Module.finrank k F ∣ Module.finrank k E :=
+    IntermediateField.finrank_dvd_of_le_right hle
   have hdeg_dvd : P.natDegree ∣ (minpoly k' x).natDegree := by
     rw [IntermediateField.adjoin.finrank hx_k, hmin_k, ← Module.finrank_mul_finrank k k' E,
       IntermediateField.adjoin.finrank hx_k'] at hdvd_tower

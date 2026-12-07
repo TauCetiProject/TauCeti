@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Finite.Minpoly.BaseChange
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Basic
+import TauCeti.Data.Nat.GCD
 import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 
 /-!
@@ -116,8 +117,7 @@ theorem greenTau_minpoly_pow_card_pow (T : MulChar K ℂ) {P : k[X]} (hP : Irred
     Nat.div_pos (Nat.le_of_dvd Module.finrank_pos (Nat.gcd_dvd_right m l))
       (Nat.gcd_pos_of_pos_left l hP.natDegree_pos)
   have hcard : Nat.card k' ^ (m / d) = (Nat.card k ^ m) ^ (l / d) := by
-    rw [← hdeg, hP.card_pow_natDegree_minpoly hx i, ← pow_mul,
-      ← Nat.mul_div_assoc m (Nat.gcd_dvd_right m l), Nat.lcm]
+    rw [← hdeg, hP.card_pow_natDegree_minpoly hx_i, ← pow_mul, Nat.mul_div_gcd_eq_lcm]
   have hQ : 2 ≤ Nat.card k ^ m := Nat.one_lt_pow hP.natDegree_pos.ne' Finite.one_lt_card
   have hx_pow : x ^ (Nat.card k ^ m - 1) = 1 := hP.pow_card_pow_natDegree_sub_one_eq_one hx hP0
   rw [greenTau_eq T hQ_irr (minpoly.aeval k' _), hdeg]
@@ -165,9 +165,10 @@ theorem greenTau_minpoly_pow_card_pow_of_dvd (T : MulChar K ℂ) {P : k[X]} (hP 
   have hgen := greenTau_minpoly_pow_card_pow (k' := k') T hP hP0 hx i
   rw [Nat.gcd_eq_right hdvd, Nat.div_self Module.finrank_pos] at hgen
   simp only [Finset.range_one, Finset.sum_singleton, pow_zero, pow_one] at hgen
-  rw [hgen]
-  congr 3
-  funext z
-  exact (MulChar.pow_apply' _ (pow_ne_zero i Nat.card_pos.ne') z).symm
+  have hfun :
+      (fun z : K ↦ (T.thetaChar (Nat.card k ^ P.natDegree - 1) x z) ^ (Nat.card k ^ i)) =
+        ⇑((T.thetaChar (Nat.card k ^ P.natDegree - 1) x) ^ (Nat.card k ^ i)) :=
+    funext fun z ↦ (MulChar.pow_apply' _ (pow_ne_zero i Nat.card_pos.ne') z).symm
+  rw [hgen, hfun]
 
 end TauCeti.HallAlgebra
