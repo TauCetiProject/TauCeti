@@ -28,8 +28,9 @@ over `ℝ` and one over `ℂ`.
 
 * `TauCeti.gonality_le_gonality_of_constantCompositum_eq_top`: extending the constants does not
   increase the gonality.
-* `TauCeti.gonality_eq_gonality_of_algEquiv`: constant field extensions by `k`-isomorphic
-  algebraic extensions have the same gonality, when `F ⊗[k] k₁` is a domain.
+* `TauCeti.gonality_eq_gonality_of_constantCompositum_eq_top_of_algEquiv`: constant field
+  extensions by `k`-isomorphic algebraic extensions have the same gonality, when `F ⊗[k] k₁` is a
+  domain.
 * `TauCeti.gonality_eq_gonality_of_isAlgClosed_of_isAlgebraic`: over a perfect field with exact
   constants, the geometric gonality does not depend on the algebraic closure of the constants.
 
@@ -82,9 +83,9 @@ variable {k F k₁ k₂ F₁ F₂ : Type*} [Field k] [Field F] [Field k₁] [Fie
 /-- **The gonality after extending the constants depends only on the extension of constants**:
 if `F₁ = F · k₁` and `F₂ = F · k₂` for `k`-isomorphic algebraic extensions `k₁` and `k₂` of `k`,
 and `F ⊗[k] k₁` is a domain, then `gonality k₁ F₁ = gonality k₂ F₂`. -/
-theorem gonality_eq_gonality_of_algEquiv [Algebra.IsAlgebraic k k₁] [IsDomain (F ⊗[k] k₁)]
-    (h₁ : constantCompositum F k₁ F₁ = ⊤) (h₂ : constantCompositum F k₂ F₂ = ⊤)
-    (e : k₁ ≃ₐ[k] k₂) : gonality k₁ F₁ = gonality k₂ F₂ := by
+theorem gonality_eq_gonality_of_constantCompositum_eq_top_of_algEquiv [Algebra.IsAlgebraic k k₁]
+    [IsDomain (F ⊗[k] k₁)] (h₁ : constantCompositum F k₁ F₁ = ⊤)
+    (h₂ : constantCompositum F k₂ F₂ = ⊤) (e : k₁ ≃ₐ[k] k₂) : gonality k₁ F₁ = gonality k₂ F₂ := by
   obtain ⟨τ, -, hτ⟩ := exists_ringEquiv_of_constantCompositum_eq_top h₁ h₂ e
   exact gonality_eq_of_ringEquiv e.toRingEquiv τ hτ
 
@@ -98,7 +99,8 @@ theorem gonality_eq_gonality_of_isAlgClosed_of_isAlgebraic [PerfectField k] [IsA
   have : IsDomain (F ⊗[k] k₁) := isDomain_tensorProduct_of_isIntegrallyClosedIn hex k₁
   have : IsAlgClosure k k₁ := ⟨‹_›, ‹_›⟩
   have : IsAlgClosure k k₂ := ⟨‹_›, ‹_›⟩
-  exact gonality_eq_gonality_of_algEquiv h₁ h₂ (IsAlgClosure.equiv k k₁ k₂)
+  exact gonality_eq_gonality_of_constantCompositum_eq_top_of_algEquiv h₁ h₂
+    (IsAlgClosure.equiv k k₁ k₂)
 
 end Uniqueness
 
