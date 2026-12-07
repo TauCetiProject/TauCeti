@@ -25,6 +25,8 @@ which is the Riccati map `Matrix.riccatiMap` of the Kalman filter applied to the
 `(A kᵀ, B kᵀ)`. The regulator gain of a cost-to-go matrix `P` is
 `Matrix.lqrGain A B R P = -(R + Bᵀ P B)⁻¹ Bᵀ P A`.
 
+The state is `TauCeti.ltvState`, from `TauCeti.LinearAlgebra.Matrix.Control.DiscreteTime`.
+
 The theorem of this file is that, when `S` and the `Q k` are symmetric and every
 `M k = R k + B kᵀ P (k+1) B k` is positive definite, the least cost from `x₀` is `x₀ᵀ P 0 x₀`, and
 it is attained exactly by the state feedback `u k = lqrGain (A k) (B k) (R k) (P (k+1)) x k`. No
@@ -38,7 +40,6 @@ where `P'` is the control Riccati map of `P`, `K` its gain and `M = R + Bᵀ P B
 
 ## Main definitions
 
-* `TauCeti.ltvState A B x₀ u k`: the state at time `k` of the time-varying system.
 * `TauCeti.lqCost A B Q R S N x₀ u`: the cost over the horizon `N`.
 * `TauCeti.valueMatrix A B Q R S N k`: the cost-to-go matrix at time `k`.
 * `Matrix.lqrGain A B R P`: the regulator gain of a cost-to-go matrix `P`.
@@ -144,60 +145,13 @@ theorem dotProduct_mulVec_add_eq_riccatiMap_add (hP : P.IsSymm) (hR : R.IsSymm)
 
 end Matrix
 
-/-! ### The system, the cost and the cost-to-go matrices -/
+/-! ### The cost and the cost-to-go matrices -/
 
 open Matrix
 
 namespace TauCeti
 
 variable {n m : Type*} [Fintype n] [Fintype m]
-
-/-- The state at time `k` of the time-varying discrete-time system
-`x (k + 1) = A k x k + B k u k` with initial state `x₀` and input sequence `u`. -/
-def ltvState (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ) (x₀ : n → ℝ) (u : ℕ → m → ℝ) :
-    ℕ → n → ℝ
-  | 0 => x₀
-  | k + 1 => A k *ᵥ ltvState A B x₀ u k + B k *ᵥ u k
-
-section State
-
-variable {A : ℕ → Matrix n n ℝ} {B : ℕ → Matrix n m ℝ} {x₀ : n → ℝ} {u : ℕ → m → ℝ}
-
-@[simp]
-theorem ltvState_zero : ltvState A B x₀ u 0 = x₀ := by
-  simp [ltvState]
-
-@[simp]
-theorem ltvState_succ (k : ℕ) :
-    ltvState A B x₀ u (k + 1) = A k *ᵥ ltvState A B x₀ u k + B k *ᵥ u k := by
-  simp [ltvState]
-
-/-- For constant coefficients the state is that of the time-invariant system. -/
-theorem ltvState_const (A : Matrix n n ℝ) (B : Matrix n m ℝ) (x₀ : n → ℝ)
-    (u : ℕ → m → ℝ) : ltvState (fun _ => A) (fun _ => B) x₀ u = discreteState A B x₀ u := by
-  funext k
-  induction k with
-  | zero => simp
-  | succ k ih => simp [ih]
-
-/-- Every sequence of feedback gains is realized by an input sequence: for gains
-`K : ℕ → Matrix m n ℝ` some input `u` satisfies `u k = K k x k` at every time `k`, where `x` is
-the state driven by `u`. -/
-theorem exists_forall_eq_mulVec_ltvState (A : ℕ → Matrix n n ℝ) (B : ℕ → Matrix n m ℝ)
-    (K : ℕ → Matrix m n ℝ) (x₀ : n → ℝ) :
-    ∃ u : ℕ → m → ℝ, ∀ k, u k = K k *ᵥ ltvState A B x₀ u k := by
-  -- The input is the feedback along the closed-loop state, the free motion of `A k + B k K k`.
-  set xc := fun k => ltvState (fun k => A k + B k * K k) B x₀ 0 k
-  have hx : ∀ k, xc k = ltvState A B x₀ (fun k => K k *ᵥ xc k) k := by
-    intro k
-    induction k with
-    | zero => simp [xc]
-    | succ k ih =>
-      rw [ltvState_succ (u := fun k => K k *ᵥ xc k), ← ih]
-      simp [xc, add_mulVec, mulVec_mulVec]
-  exact ⟨fun k => K k *ᵥ xc k, fun k => congrArg (K k *ᵥ ·) (hx k)⟩
-
-end State
 
 /-- The cost over the horizon `N` of the input sequence `u` from the initial state `x₀`: the
 stage costs `x kᵀ Q k x k + u kᵀ R k u k` for `k < N` plus the terminal cost `x Nᵀ S x N`, along
@@ -382,13 +336,6 @@ private theorem lqCost_eq_add_sum_of_posDef (hS : S.IsHermitian)
     (isSymm_of_isSymm_add hS.isSymm hQ' fun k hk => (hM k hk).isHermitian.isSymm)
     (fun k hk => (hM k hk).isUnit) x₀ u
 
-omit [DecidableEq m] in
-/-- The quadratic form of a positive definite real matrix vanishes only at `0`. -/
-private theorem dotProduct_mulVec_eq_zero_iff {M : Matrix m m ℝ} (hM : M.PosDef) (w : m → ℝ) :
-    w ⬝ᵥ M *ᵥ w = 0 ↔ w = 0 := by
-  refine ⟨fun h => by_contra fun hw => ?_, fun h => by simp [h]⟩
-  simpa only [star_trivial, h, lt_self_iff_false] using hM.dotProduct_mulVec_pos hw
-
 /-- **The finite-horizon regulator: an input is optimal exactly when it is the regulator
 feedback.** If `S` and every `Q k` with `k < N` are symmetric and every
 `R k + B kᵀ P (k+1) B k` with `k < N` is positive definite, an input sequence `u` attains the cost
@@ -404,7 +351,8 @@ theorem lqCost_eq_iff (hS : S.IsHermitian) (hQ : ∀ k < N, (Q k).IsHermitian)
     sum_eq_zero_iff_of_nonneg fun k hk => by
       simpa only [star_trivial] using (hM k (mem_range.1 hk)).posSemidef.dotProduct_mulVec_nonneg _]
   simp only [mem_range]
-  exact forall₂_congr fun k hk => (dotProduct_mulVec_eq_zero_iff (hM k hk) _).trans sub_eq_zero
+  exact forall₂_congr fun k hk => by
+    simpa only [star_trivial] using (hM k hk).dotProduct_mulVec_eq_zero_iff.trans sub_eq_zero
 
 /-- **The finite-horizon regulator: the least cost.** If `S` and every `Q k` with `k < N` are
 symmetric and every `R k + B kᵀ P (k+1) B k` with `k < N` is positive definite, the least cost

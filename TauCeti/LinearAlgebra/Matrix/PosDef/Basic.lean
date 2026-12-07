@@ -73,6 +73,8 @@ its diagonal entries and order-two principal minors are positive.
   with `Tr M = Tr M⁻¹` are equal.
 * `Matrix.PosDef.mul_mul_conjTranspose_same_eq_zero_iff`: for positive definite `S`, the
   congruence `M S Mᴴ` vanishes exactly when `M` does.
+* `Matrix.PosDef.dotProduct_mulVec_eq_zero_iff`: the quadratic form of a positive definite matrix
+  vanishes only at `0`.
 * `Matrix.PosDef.inv_add_conjTranspose_mul_inv_mul`: for positive definite `P` and positive
   semidefinite `R`, the information matrix `P⁻¹ + Cᴴ R⁻¹ C` is positive definite.
 * `Matrix.PosSemidef.mul_mul_transpose_same`: over a ring with trivial star, a congruence
@@ -551,6 +553,13 @@ theorem mul_mul_conjTranspose_same_eq_zero_iff {S : Matrix n n R} (hS : S.PosDef
   have hrow : (Mᴴ)ᵀ i = star (M i) := by ext; simp
   rw [hrow] at hdiag
   simp [hdiag] at hpos
+
+/-- The quadratic form `star w ⬝ᵥ S *ᵥ w` of a positive definite matrix `S` vanishes only at
+`w = 0`. -/
+theorem dotProduct_mulVec_eq_zero_iff {S : Matrix n n R} (hS : S.PosDef) {w : n → R} :
+    star w ⬝ᵥ S *ᵥ w = 0 ↔ w = 0 := by
+  refine ⟨fun h ↦ by_contra fun hw ↦ ?_, fun h ↦ by simp [h]⟩
+  exact (hS.dotProduct_mulVec_pos hw).ne' h
 
 end MulMulConjTranspose
 
