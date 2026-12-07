@@ -13,7 +13,9 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 This file connects nondegenerate real Gaussian laws to `HasPDF` and identifies `pdf` at every
 variance, including the singular zero-variance boundary. It also computes the logarithm of the
 density and, for a nonzero variance, writes the real mass of a set as the integral of the density
-over it (`measureReal_gaussianReal_eq_setIntegral`).
+over it (`measureReal_gaussianReal_eq_setIntegral`), and shows that a weighted geometric mean of
+two Gaussian densities of a common variance is a multiple of a Gaussian density
+(`gaussianPDFReal_rpow_mul_rpow_one_sub`, `gaussianPDF_rpow_mul_rpow_one_sub`).
 -/
 public section
 noncomputable section
@@ -50,4 +52,31 @@ theorem measureReal_gaussianReal_eq_setIntegral (m : ℝ) {v : ℝ≥0} (hv : v 
     (gaussianReal m v).real s = ∫ t in s, gaussianPDFReal m v t := by
   rw [measureReal_def, gaussianReal_apply_eq_integral m hv,
     ENNReal.toReal_ofReal (integral_nonneg fun t => gaussianPDFReal_nonneg m v t)]
+/-- A weighted geometric mean of two Gaussian densities of a common nonzero variance `v` is a
+multiple of the Gaussian density at the weighted mean:
+`φ_{m₀}^α φ_{m₁}^(1-α) = exp (α (α - 1) (m₀ - m₁)² / (2v)) φ_{α m₀ + (1 - α) m₁}`, for every real
+`α`. This is completing the square in the exponent. -/
+theorem gaussianPDFReal_rpow_mul_rpow_one_sub (m₀ m₁ : ℝ) {v : ℝ≥0} (hv : v ≠ 0) (α y : ℝ) :
+    gaussianPDFReal m₀ v y ^ α * gaussianPDFReal m₁ v y ^ (1 - α) =
+      Real.exp (α * (α - 1) * (m₀ - m₁) ^ 2 / (2 * v)) *
+        gaussianPDFReal (α * m₀ + (1 - α) * m₁) v y := by
+  rw [Real.rpow_def_of_pos (gaussianPDFReal_pos _ _ _ hv),
+    Real.rpow_def_of_pos (gaussianPDFReal_pos _ _ _ hv), ← Real.exp_add,
+    ← Real.exp_log (gaussianPDFReal_pos (α * m₀ + (1 - α) * m₁) v y hv), ← Real.exp_add,
+    log_gaussianPDFReal, log_gaussianPDFReal, log_gaussianPDFReal]
+  congr 1
+  ring
+/-- The `ℝ≥0∞`-valued form of `gaussianPDFReal_rpow_mul_rpow_one_sub`:
+`φ_{m₀}^α φ_{m₁}^(1-α) = exp (α (α - 1) (m₀ - m₁)² / (2v)) φ_{α m₀ + (1 - α) m₁}` for a nonzero
+variance `v` and every real `α`. -/
+theorem gaussianPDF_rpow_mul_rpow_one_sub (m₀ m₁ : ℝ) {v : ℝ≥0} (hv : v ≠ 0) (α y : ℝ) :
+    gaussianPDF m₀ v y ^ α * gaussianPDF m₁ v y ^ (1 - α) =
+      ENNReal.ofReal (Real.exp (α * (α - 1) * (m₀ - m₁) ^ 2 / (2 * v))) *
+        gaussianPDF (α * m₀ + (1 - α) * m₁) v y := by
+  rw [gaussianPDF, gaussianPDF, gaussianPDF,
+    ENNReal.ofReal_rpow_of_pos (gaussianPDFReal_pos _ _ _ hv),
+    ENNReal.ofReal_rpow_of_pos (gaussianPDFReal_pos _ _ _ hv),
+    ← ENNReal.ofReal_mul (Real.rpow_nonneg (gaussianPDFReal_nonneg _ _ _) _),
+    ← ENNReal.ofReal_mul (Real.exp_pos _).le,
+    gaussianPDFReal_rpow_mul_rpow_one_sub m₀ m₁ hv]
 end TauCeti.Probability
