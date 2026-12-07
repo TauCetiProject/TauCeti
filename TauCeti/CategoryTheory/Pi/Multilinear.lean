@@ -55,11 +55,13 @@ variable {J : Type w} {C : J → Type u₁} [∀ j, Category.{v₁} (C j)] {D : 
 
 /-- A functor out of a product category sends the tuple of identities, which is the identity of
 the tuple, to the identity. -/
+@[simp]
 theorem map_pi_id (X : ∀ j, C j) : Φ.map (fun j ↦ 𝟙 (X j)) = 𝟙 (Φ.obj X) :=
   Φ.map_id X
 
 /-- A functor out of a product category sends the tuple of composites, which is the composite of
 the tuples, to the composite of the images. -/
+@[simp, reassoc]
 theorem map_pi_comp {X Y Z : ∀ j, C j} (f : ∀ j, X j ⟶ Y j) (g : ∀ j, Y j ⟶ Z j) :
     Φ.map (fun j ↦ f j ≫ g j) = Φ.map f ≫ Φ.map g :=
   Φ.map_comp f g
@@ -121,6 +123,7 @@ variable {R : Type*} [CommSemiring R] {J : Type w} [Fintype J] {C : J → Type u
 
 /-- An `R`-multilinear functor sends a tuple of scalar multiples of identities to the product of
 the scalars times the identity. -/
+@[simp]
 theorem map_pi_smul_id (X : ∀ j, C j) (c : J → R) :
     Φ.map (fun j ↦ c j • 𝟙 (X j)) = (∏ j, c j) • 𝟙 (Φ.obj X) := by
   rw [← mapMultilinearMap_apply R, MultilinearMap.map_smul_univ, mapMultilinearMap_apply,
