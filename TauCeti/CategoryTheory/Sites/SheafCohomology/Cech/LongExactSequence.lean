@@ -27,8 +27,10 @@ fixed-family complexes. `cechCohomologyι_app_δ` identifies it on every structu
 `δ_comp_toCechCohomology_app` extends the identification to every family refined by the system
 on which the Čech complexes are short exact, through `toCechCohomology`.
 The three exactness lemmas describe all positions in the long exact sequence, whose
-initial map in degree zero is monic. These sequences permit comparison of a presheaf
-with its sheafification using its locally zero kernel and cokernel.
+initial map in degree zero is monic. With exact products, a morphism of coefficients whose kernel
+and cokernel have no Čech cohomology therefore induces isomorphisms on Čech cohomology
+(`isIso_cechCohomology_map_of_isZero_kernel_of_isZero_cokernel`). This compares a presheaf with
+its sheafification using its locally zero kernel and cokernel.
 
 The construction follows the Stacks Project, Cohomology of Sheaves, §20.15 (tag 09UY).
 It uses Mathlib's `ShortComplex.ShortExact.δ` and its naturality, and exactness of colimits;
@@ -233,5 +235,25 @@ theorem isIso_cechCohomology_map_f_of_isZero
       exact (ShortComplex.exact_iff_mono _ ((h₃ n).eq_zero_of_src _)).1
         (cechCohomology_exact₁ E hE hS n)
   exact isIso_of_mono_of_epi _
+
+/-- **Čech cohomology inverts morphisms with Čech-acyclic kernel and cokernel.** With exact
+products, a morphism of coefficients whose kernel and cokernel have zero Čech cohomology in every
+degree induces isomorphisms on Čech cohomology. -/
+theorem isIso_cechCohomology_map_of_isZero_kernel_of_isZero_cokernel [AB4StarOfSize.{w} A]
+    {P Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) (hK : ∀ n, IsZero ((cechCohomology A E hE n).obj (kernel α)))
+    (hC : ∀ n, IsZero ((cechCohomology A E hE n).obj (cokernel α))) (n : ℕ) :
+    IsIso ((cechCohomology A E hE n).map α) := by
+  -- factor `α` through its coimage and image and use the long exact sequences of
+  -- `0 ⟶ ker α ⟶ P ⟶ coim α ⟶ 0` and `0 ⟶ im α ⟶ Q ⟶ coker α ⟶ 0`
+  let Sk := ShortComplex.mk (kernel.ι α) (Abelian.coimage.π α) (by simp)
+  have hSk : Sk.ShortExact := { exact := ShortComplex.exact_cokernel (kernel.ι α) }
+  have : IsIso ((cechCohomology A E hE n).map (Abelian.coimage.π α)) :=
+    isIso_cechCohomology_map_g_of_isZero E hE (fun _ ↦ hSk.map_of_exact _) hK n
+  let Sc := ShortComplex.mk (Abelian.image.ι α) (cokernel.π α) (by simp)
+  have hSc : Sc.ShortExact := { exact := ShortComplex.exact_kernel (cokernel.π α) }
+  have : IsIso ((cechCohomology A E hE n).map (Abelian.image.ι α)) :=
+    isIso_cechCohomology_map_f_of_isZero E hE (fun _ ↦ hSc.map_of_exact _) hC n
+  rw [← Abelian.coimage_image_factorisation α, Functor.map_comp, Functor.map_comp]
+  infer_instance
 
 end TauCeti.CategoryTheory

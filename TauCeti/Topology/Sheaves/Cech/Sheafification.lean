@@ -69,25 +69,8 @@ theorem isIso_cechCohomology_map_of_isIso_sheafification (α : P ⟶ Q)
   have hCH (m : ℕ) : IsZero ((cechCohomology X (ModuleCat.{u} R) m).obj (cokernel α)) :=
     isZero_cechCohomology_obj_of_isZero_sheafify _ hC₀
       (Functor.map_isZero (sheafToPresheaf _ _) hC) m
-  -- Factor through the coimage and image, keeping the actual kernel and cokernel of α.
-  let S : ShortComplex ((Opens X)ᵒᵖ ⥤ ModuleCat.{u} R) :=
-    ShortComplex.mk (kernel.ι α) (Abelian.coimage.π α) (by simp)
-  have hS : S.ShortExact := { exact := ShortComplex.exact_cokernel (kernel.ι α) }
-  have hS' (U : PointOpenCover X) :
-      (S.map (cechComplexFunctor U.opens)).ShortExact :=
-    hS.map_of_exact (cechComplexFunctor U.opens)
-  have : IsIso ((cechCohomology X (ModuleCat.{u} R) n).map (Abelian.coimage.π α)) :=
-    TauCeti.CategoryTheory.isIso_cechCohomology_map_g_of_isZero E hE hS' hKH n
-  let T : ShortComplex ((Opens X)ᵒᵖ ⥤ ModuleCat.{u} R) :=
-    ShortComplex.mk (Abelian.image.ι α) (cokernel.π α) (by simp)
-  have hT : T.ShortExact := { exact := ShortComplex.exact_kernel (cokernel.π α) }
-  have hT' (U : PointOpenCover X) :
-      (T.map (cechComplexFunctor U.opens)).ShortExact :=
-    hT.map_of_exact (cechComplexFunctor U.opens)
-  have : IsIso ((cechCohomology X (ModuleCat.{u} R) n).map (Abelian.image.ι α)) :=
-    TauCeti.CategoryTheory.isIso_cechCohomology_map_f_of_isZero E hE hT' hCH n
-  rw [← Abelian.coimage_image_factorisation α, Functor.map_comp, Functor.map_comp]
-  infer_instance
+  exact TauCeti.CategoryTheory.isIso_cechCohomology_map_of_isZero_kernel_of_isZero_cokernel E hE α
+    hKH hCH n
 
 /-- On a compact normal space, sheafification preserves the Čech cohomology of a module
 presheaf with zero empty-open value. This asserts invertibility of the map induced by
