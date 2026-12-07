@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Data.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Tensor.Basic
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Tensor.Product
 import TauCeti.Data.Fin.Cast
 
 /-!
@@ -50,7 +50,7 @@ commutative ring `R`.
   `q τ`, over every commutative ring `R`.
 * `TauCeti.DualWeylModule.tensorEmbedding_mul_submatrix_leadingWedgeMatrix`,
   `TauCeti.DualWeylModule.exists_tensorEmbedding_mulVec_eq_leadingWedgeMatrix`, and
-  `TauCeti.DualWeylModule.exists_kroneckerPi_tensorEmbedding_mulVec_eq`: matrix intertwining
+  `TauCeti.DualWeylModule.exists_prodTensorEmbedding_mulVec_eq`: matrix intertwining
   identity and tensor-image preservation for one place and for a finite family of places with
   independent cutoffs `q τ`, over every commutative ring `R`.
 
@@ -386,11 +386,12 @@ theorem kroneckerPi_leadingWedgeMatrix_mulVec_tensorEmbedding_evalVector [Fintyp
     (hμ : ∀ τ, (μ τ).colLen 0 ≤ q τ + n τ)
     (y : ∀ τ, Matrix (Fin (M τ)) (Fin (n τ)) R) :
     kroneckerPi (fun τ ↦ leadingWedgeMatrix R (q τ) (M τ) (μ τ)) *ᵥ
-        (kroneckerPi (fun τ ↦ tensorEmbedding R (M τ) ((μ τ).dropRows (q τ))) *ᵥ
-          fun U₀ ↦ ∏ τ, evalVector ((μ τ).dropRows (q τ))
-            (YoungDiagram.colLen_dropRows_le (hμ τ)) (y τ) (U₀ τ)) =
-      kroneckerPi (fun τ ↦ tensorEmbedding R (q τ + M τ) (μ τ)) *ᵥ
-        fun U ↦ ∏ τ, evalVector (μ τ) (hμ τ) (fromBlocksOne (q τ) (y τ)) (U τ) := by
+        (prodTensorEmbedding R M (fun τ ↦ (μ τ).dropRows (q τ)) *ᵥ
+          prodEvalVector (fun τ ↦ (μ τ).dropRows (q τ))
+            (fun τ ↦ YoungDiagram.colLen_dropRows_le (hμ τ)) y) =
+      prodTensorEmbedding R (fun τ ↦ q τ + M τ) μ *ᵥ
+        prodEvalVector μ hμ (fun τ ↦ fromBlocksOne (q τ) (y τ)) := by
+  simp only [prodTensorEmbedding_def, prodEvalVector_def]
   rw [kroneckerPi_mulVec_prod, kroneckerPi_mulVec_prod, kroneckerPi_mulVec_prod]
   funext S
   exact Finset.prod_congr rfl fun τ _ ↦
@@ -400,14 +401,15 @@ theorem kroneckerPi_leadingWedgeMatrix_mulVec_tensorEmbedding_evalVector [Fintyp
 independent row cutoffs `q τ`, `kroneckerPi` of `leadingWedgeMatrix` maps the image of the product
 tensor embedding of `fun τ ↦ (μ τ).dropRows (q τ)` into that of `μ` over every commutative ring
 `R`. -/
-theorem exists_kroneckerPi_tensorEmbedding_mulVec_eq [Fintype Φ] [DecidableEq Φ]
+theorem exists_prodTensorEmbedding_mulVec_eq [Fintype Φ] [DecidableEq Φ]
     {R : Type*} [CommRing R]
     [∀ τ, DecidableEq (ColumnStrictFilling (q τ + M τ) (μ τ))]
     (ζ : (∀ τ, BoundedSSYT (M τ) ((μ τ).dropRows (q τ))) → R) :
     ∃ η : (∀ τ, BoundedSSYT (q τ + M τ) (μ τ)) → R,
-      kroneckerPi (fun τ ↦ tensorEmbedding R (q τ + M τ) (μ τ)) *ᵥ η =
+      prodTensorEmbedding R (fun τ ↦ q τ + M τ) μ *ᵥ η =
         kroneckerPi (fun τ ↦ leadingWedgeMatrix R (q τ) (M τ) (μ τ)) *ᵥ
-          (kroneckerPi (fun τ ↦ tensorEmbedding R (M τ) ((μ τ).dropRows (q τ))) *ᵥ ζ) := by
+          (prodTensorEmbedding R M (fun τ ↦ (μ τ).dropRows (q τ)) *ᵥ ζ) := by
+  simp only [prodTensorEmbedding_def]
   refine ⟨kroneckerPi (fun τ ↦
       (leadingWedgeMatrix R (q τ) (M τ) (μ τ) *
         tensorEmbedding R (M τ) ((μ τ).dropRows (q τ))).submatrix ofBoundedSSYT id) *ᵥ ζ, ?_⟩
