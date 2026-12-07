@@ -558,43 +558,30 @@ loops `F` and then along the reversed homotopy `F.symm` gives back the cap. -/
 theorem transportAlong_symm_transportAlong {x : X} {γ₀ : Ω X x}
     (F : HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g => g 0 = g 1) (D : RawCap γ₀) :
     transportAlong F.symm (transportAlong F D) = D := by
-  -- The concatenation of `F` and `F.symm` is `F` at the time `1 - |2 r - 1|`. Scaling this time
-  -- down to `0` deforms it, through homotopies from `γ₀` to `γ₀`, to the constant homotopy.
-  have htent (r : I) : 0 ≤ 1 - |2 * (r : ℝ) - 1| ∧ 1 - |2 * (r : ℝ) - 1| ≤ 1 :=
-    ⟨sub_nonneg.2 (abs_le.2 ⟨by linarith [unitInterval.nonneg r],
-      by linarith [unitInterval.le_one r]⟩), by linarith [abs_nonneg (2 * (r : ℝ) - 1)]⟩
-  let ρ : I → I → I := fun μ r ↦ ⟨(1 - μ : ℝ) * (1 - |2 * (r : ℝ) - 1|),
-    mul_nonneg (sub_nonneg.2 (unitInterval.le_one μ)) (htent r).1,
-    (mul_le_of_le_one_left (htent r).1 (by linarith [unitInterval.nonneg μ])).trans (htent r).2⟩
-  have hρ : Continuous fun q : I × I ↦ ρ q.1 q.2 := by fun_prop
-  have hρ₀ (μ : I) : ρ μ 0 = 0 := by ext; norm_num [ρ]
-  have hρ₁ (μ : I) : ρ μ 1 = 0 := by ext; norm_num [ρ]
+  -- Mathlib's contraction of the path of times `Path.id.trans Path.id.symm` to the constant
+  -- time `0`, rel endpoints, deforms `F.trans F.symm`, through homotopies from `γ₀` to `γ₀`, to
+  -- the constant homotopy.
+  let H := (Path.Homotopy.reflTransSymm Path.id).symm
+  have hH₀ (r : I) : H (0, r) = (Path.id.trans Path.id.symm) r := H.apply_zero r
+  have hH₁ (r : I) : H (1, r) = 0 := H.apply_one r
   let Φ : I → HomotopyWith γ₀.toContinuousMap γ₀.toContinuousMap fun g => g 0 = g 1 := fun μ ↦
-    { toFun := fun q ↦ F (ρ μ q.1, q.2)
-      continuous_toFun := F.continuous.comp
-        ((hρ.comp (continuous_const.prodMk continuous_fst)).prodMk continuous_snd)
-      map_zero_left := fun t ↦ by simp [hρ₀]
-      map_one_left := fun t ↦ by simp [hρ₁]
-      prop' := fun r ↦ F.prop (ρ μ r) }
-  have hΦ (μ : I) (q : I × I) : Φ μ q = F (ρ μ q.1, q.2) := (rfl)
+    { toFun := fun q ↦ F (H (μ, q.1), q.2)
+      continuous_toFun := by fun_prop
+      map_zero_left := fun t ↦ by simp
+      map_one_left := fun t ↦ by simp
+      prop' := fun r ↦ F.prop (H (μ, r)) }
+  have hΦ (μ : I) (q : I × I) : Φ μ q = F (H (μ, q.1), q.2) := (rfl)
   have h₀ : Φ 0 = F.trans F.symm := HomotopyWith.ext fun q ↦ by
-    rw [hΦ, HomotopyWith.trans_apply]
-    split_ifs with h
-    · refine congrArg (fun r ↦ F (r, q.2)) (Subtype.ext ?_)
-      simp only [ρ, Set.Icc.coe_zero, sub_zero, one_mul]
-      rw [abs_of_nonpos (by linarith)]
-      ring
-    · rw [HomotopyWith.symm_apply]
-      refine congrArg (fun r ↦ F (r, q.2)) (Subtype.ext ?_)
-      simp only [ρ, Set.Icc.coe_zero, sub_zero, one_mul, coe_symm_eq]
-      rw [abs_of_nonneg (by linarith)]
+    rw [hΦ, hH₀, HomotopyWith.trans_apply, Path.trans_apply]
+    split_ifs <;> rfl
   have h₁ : Φ 1 = HomotopyWith.refl (P := fun g : C(I, X) => g 0 = g 1) γ₀.toContinuousMap
       (γ₀.source.trans γ₀.target.symm) := HomotopyWith.ext fun q ↦ by
-    have : ρ 1 q.1 = 0 := by ext; simp [ρ]
-    simp [hΦ, this]
-  rw [← transportAlong_trans, ← h₀, transportAlong_eq_of_continuous Φ (F.continuous.comp
-    ((hρ.comp (continuous_fst.prodMk (continuous_fst.comp continuous_snd))).prodMk
-      (continuous_snd.comp continuous_snd))) D, h₁, transportAlong_refl]
+    simp [hΦ, hH₁]
+  have hΦc : Continuous fun q : I × I × I ↦ Φ q.1 q.2 := by
+    simp only [hΦ]
+    fun_prop
+  rw [← transportAlong_trans, ← h₀, transportAlong_eq_of_continuous Φ hΦc D, h₁,
+    transportAlong_refl]
 
 /-- **The trivial cap is transported to the same cap along a continuous family of free homotopies
 of loops** from constant loops `Path.refl (c μ)`, at a moving point `c μ`, to a fixed loop `γ₁`. -/
