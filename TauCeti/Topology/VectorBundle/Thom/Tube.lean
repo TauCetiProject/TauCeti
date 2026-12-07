@@ -295,16 +295,10 @@ theorem singularHomologyFunctor_map_tubeHom (hΦf : ∀ b, Φ (zeroSection F E b
     ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map (tubeHom F E Φ) =
       ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map (thomPairProj F E) ≫
         ((AlgebraicTopology.singularHomologyFunctor C n).obj R).map (TopCat.ofHom f) := by
-  let e := VectorBundle.totalSpaceHomotopyEquiv F E
-  have hπ : TopCat.ofHom e.toFun = thomPairProj F E :=
-    TopCat.ext fun v ↦ (congrFun (VectorBundle.coe_totalSpaceHomotopyEquiv F E) v).trans
-      (thomPairProj_apply F E v).symm
-  have hs : TopCat.ofHom e.invFun = zeroSectionHom F E :=
-    TopCat.ext fun b ↦ (congrFun (VectorBundle.coe_totalSpaceHomotopyEquiv_symm F E) b).trans
-      (zeroSectionHom_apply F E b).symm
-  have h := (e.singularHomologyIso R n).hom_inv_id
+  have h := ((VectorBundle.totalSpaceHomotopyEquiv F E).singularHomologyIso R n).hom_inv_id
   rw [ContinuousMap.HomotopyEquiv.singularHomologyIso_hom,
-    ContinuousMap.HomotopyEquiv.singularHomologyIso_inv, hπ, hs] at h
+    ContinuousMap.HomotopyEquiv.singularHomologyIso_inv, ofHom_totalSpaceHomotopyEquiv_toFun,
+    ofHom_totalSpaceHomotopyEquiv_invFun] at h
   rw [← zeroSectionHom_comp_tubeHom F E hΦf, Functor.map_comp, ← Category.assoc]
   -- `h` lives on `TopCat.of (TotalSpace F E)`, the ambient space of the Thom pair only after
   -- unfolding, so it is applied by `erw`.
@@ -367,9 +361,9 @@ theorem tubeGysinMap_apply (hΦ : Topology.IsOpenEmbedding Φ)
   (rfl)
 
 /-- **The Gysin map sends `1` to the tubular extension of `u`.** For a Thom class `u` this is the
-class `i_!(1)` of the given tube; for a closed oriented submanifold and a tube compatible with
-the orientations, this is expected to be the Poincaré dual of the core, which is not proved
-here. -/
+class `i_!(1)` of the given tube. For manifolds `X` and `B` it is Poincaré dual to the image
+`f_* x` of some fundamental class `x` of `B`
+(`TauCeti.exists_isFundamentalClass_singularCap_tubeExtension_eq`). -/
 @[simp]
 theorem tubeGysinMap_one (hΦ : Topology.IsOpenEmbedding Φ)
     (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hf : IsClosed (range f)) {n : ℕ} (h : 0 + n = n)

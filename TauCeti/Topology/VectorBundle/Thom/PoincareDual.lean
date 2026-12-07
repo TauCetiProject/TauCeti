@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Cap.Kronecker
-public import TauCeti.AlgebraicTopology.Singular.Excision
-public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClass
 public import TauCeti.Topology.VectorBundle.Thom.Homology
 public import TauCeti.Topology.VectorBundle.Thom.Tube
@@ -52,7 +50,7 @@ of the Thom class; it is not determined here.
 
 **The self-intersection.** Evaluating cup products on `[X]` then reads
 `⟨η ⌣ β, [X]⟩ = ⟨f^* β, x⟩` for every `β ∈ Hᵖ(X; K)`
-(`TauCeti.singularKronecker_singularCup_tubeExtension_eq`), and for `p = n`, with
+(`TopCat.singularKronecker_singularCup_eq_of_singularCap_eq`), and for `p = n`, with
 `f^* η = e(u)` (`TauCeti.singularCohomologyMap_tubeExtension`),
 
 `⟨η ⌣ η, [X]⟩ = ⟨e(u), x⟩`
@@ -65,12 +63,9 @@ that the adjunction formula needs, up to the sign fixed by the orientations.
 
 ## Main results
 
-* `TauCeti.isIso_singularHomologyMap_tubePairMap`: excision onto a tube in homology.
-* `TauCeti.singularHomologyFunctor_map_tubeHom`: `Φ_* = f_* π_*` on homology.
 * `TauCeti.singularCap_tubeExtension`: `z ⌢ η = f_* Φ_u(z_E)`.
 * `TauCeti.exists_isFundamentalClass_singularCap_tubeExtension_eq`: `[X] ⌢ η = f_* x` for a
   fundamental class `x` of `B`.
-* `TauCeti.singularKronecker_singularCup_tubeExtension_eq`: `⟨η ⌣ β, [X]⟩ = ⟨f^* β, x⟩`.
 * `TauCeti.singularKronecker_singularCup_tubeExtension_self`: `⟨η ⌣ η, [X]⟩ = ⟨e(u), x⟩`.
 
 ## References
@@ -125,10 +120,12 @@ theorem singularCap_tubeExtension (A : ModuleCat.{w} K) (hΦ : IsOpenEmbedding �
     have := (tubeCohomologyIso (ModuleCat.of K K) K (ModuleCat.of K K) F E hΦ hΦf hf
       n).inv_hom_id_apply u
     rwa [tubeCohomologyIso_hom] at this
+  -- The target of the composite `tubeExtension_def` is the cohomology of `P.fst`, which is
+  -- `TopCat.of X` only up to unfolding, so `ConcreteCategory.comp_apply` is applied by `exact`.
   have hη : tubeExtension (ModuleCat.of K K) K (ModuleCat.of K K) F E hΦ hΦf hf n u =
       P.singularCohomologyπ (ModuleCat.of K K) K (ModuleCat.of K K) n u' := by
     rw [tubeExtension_def]
-    rfl
+    exact ConcreteCategory.comp_apply _ _ u
   -- Move the cap product from `X` to the pair `(X, X ∖ f(B))`, then to the Thom pair.
   have hcap := TopPair.singularCap_singularCohomologyπ P K (λ_ A).inv (λ_ A).hom n p m h u'
   have hnat := TopPair.singularCap_naturality g K (λ_ A).inv (λ_ A).hom n p m h u'
@@ -150,40 +147,18 @@ theorem singularCap_tubeExtension (A : ModuleCat.{w} K) (hΦ : IsOpenEmbedding �
     erw [hu] at this
     exact this
   refine step₁.trans (step₂.trans ?_)
-  rw [hπ, homologyThomMap_apply]
-  rfl
+  rw [hπ, homologyThomMap_apply, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply]
 
 section Kronecker
 
-variable {n p m : ℕ}
+variable {n m : ℕ}
   {u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) n}
   {μX : ((singularHomologyFunctor (ModuleCat.{w} K) m).obj (ModuleCat.of K K)).obj (TopCat.of X)}
-  {x : ((singularHomologyFunctor (ModuleCat.{w} K) p).obj (ModuleCat.of K K)).obj (TopCat.of B)}
 
-omit [NormedAddCommGroup F] [NormedSpace ℝ F] [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)]
-  [FiberBundle F E] [VectorBundle ℝ F E] in
-/-- **Poincaré duality in Kronecker form.** If capping `[X]` with the tubular extension `η` of
-`u ∈ Hⁿ(E, E₀; K)` gives `f_* x`, then evaluating cup products with `η` on `[X]` is evaluating
-pull-backs along the core on `x`: `⟨η ⌣ β, [X]⟩ = ⟨f^* β, x⟩` for every `β ∈ Hᵖ(X; K)`. -/
-theorem singularKronecker_singularCup_tubeExtension_eq (hΦ : IsOpenEmbedding Φ)
-    (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hf : IsClosed (range f)) (h : n + p = m)
-    (hx : (TopCat.of X).singularCap K (λ_ (ModuleCat.of K K)).inv (λ_ (ModuleCat.of K K)).hom
-        n p m h (tubeExtension (ModuleCat.of K K) K (ModuleCat.of K K) F E hΦ hΦf hf n u) μX =
-      ((singularHomologyFunctor (ModuleCat.{w} K) p).obj (ModuleCat.of K K)).map
-        (TopCat.ofHom f) x)
-    (β : (TopCat.of X).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) p) :
-    (TopCat.of X).singularKronecker K m ((TopCat.of X).singularCup K (λ_ (ModuleCat.of K K)).inv
-        (λ_ (ModuleCat.of K K)).hom n p m h
-        (tubeExtension (ModuleCat.of K K) K (ModuleCat.of K K) F E hΦ hΦf hf n u) β) μX =
-      (TopCat.of B).singularKronecker K p
-        (TopCat.singularCohomologyMap (TopCat.ofHom f) p β) x := by
-  rw [TopCat.singularKronecker_naturality, ← TopCat.singularCap_comp_singularKronecker,
-    ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, hx]
-
-/-- **The self-intersection of the core is the Euler number.** For a bundle whose rank `n` is the
-dimension of the base, if capping `[X]` with the tubular extension `η` of `u ∈ Hⁿ(E, E₀; K)` gives
-`f_* x`, then the cup square of `η` on `[X]`, the self-intersection number of `f_* x`, is the Euler
-class of `u` on `x`: `⟨η ⌣ η, [X]⟩ = ⟨e(u), x⟩`. -/
+/-- **The self-intersection of the core is the Euler number.** For `u ∈ Hⁿ(E, E₀; K)` with
+`n + n = m`, if capping a class `[X]` of degree `m` with the tubular extension `η` of `u` gives
+`f_* x` for a class `x` of degree `n`, then the cup square of `η` on `[X]`, the self-intersection
+number of `f_* x`, is the Euler class of `u` on `x`: `⟨η ⌣ η, [X]⟩ = ⟨e(u), x⟩`. -/
 theorem singularKronecker_singularCup_tubeExtension_self (hΦ : IsOpenEmbedding Φ)
     (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hf : IsClosed (range f)) (h : n + n = m)
     {x : ((singularHomologyFunctor (ModuleCat.{w} K) n).obj (ModuleCat.of K K)).obj (TopCat.of B)}
@@ -197,7 +172,7 @@ theorem singularKronecker_singularCup_tubeExtension_self (hΦ : IsOpenEmbedding 
         (tubeExtension (ModuleCat.of K K) K (ModuleCat.of K K) F E hΦ hΦf hf n u)) μX =
       (TopCat.of B).singularKronecker K n
         (eulerClass (ModuleCat.of K K) K (ModuleCat.of K K) F E n u) x := by
-  rw [singularKronecker_singularCup_tubeExtension_eq F E hΦ hΦf hf h hx,
+  rw [TopCat.singularKronecker_singularCup_eq_of_singularCap_eq (hx := hx),
     singularCohomologyMap_tubeExtension]
 
 end Kronecker
@@ -239,20 +214,19 @@ theorem exists_isFundamentalClass_singularCap_tubeExtension_eq (hm : finrank ℝ
           ((singularHomologyFunctor (ModuleCat.{w} K) p).obj (ModuleCat.of K K)).map
             (TopCat.ofHom f) x := by
   have : T1Space X := ChartedSpace.t1Space EX X
-  let A := ModuleCat.of K K
-  let P := TopPair.ofSubset (X := TopCat.of X) (range f)ᶜ
-  let g := tubePairMap F E Φ hΦ.injective hΦf
-  have hg := isIso_singularHomologyMap_tubePairMap A F E hΦ hΦf hf m
+  have hg := isIso_singularHomologyMap_tubePairMap (ModuleCat.of K K) F E hΦ hΦf hf m
   have hT := bijective_homologyThomMap p m h hu
-  let T := homologyThomMap F E A (finrank ℝ F) p m h u
+  let T := homologyThomMap F E (ModuleCat.of K K) (finrank ℝ F) p m h u
   -- The restriction of `[X]` to the tube, and its homology Thom image.
   obtain ⟨zE, hzE⟩ := ((ConcreteCategory.isIso_iff_bijective _).1 hg).2
-    (P.singularHomologyπ A m μX)
-  refine ⟨T zE, ?_, singularCap_tubeExtension F E A hΦ hΦf hf h u hzE⟩
+    ((TopPair.ofSubset (X := TopCat.of X) (range f)ᶜ).singularHomologyπ (ModuleCat.of K K) m μX)
+  refine ⟨T zE, ?_, singularCap_tubeExtension F E _ hΦ hΦf hf h u hzE⟩
   -- `T zE = c • [B]` and `zE = c • wE` with `T wE = [B]`; it remains to see that `c` is a unit.
   obtain ⟨c, hc, -⟩ := hμB.existsUnique_eq_smul hp (T zE)
   obtain ⟨wE, hwE⟩ := hT.2 μB
-  have hzw : zE = c • wE := hT.1 (hc.trans (by rw [map_smul, hwE]; rfl))
+  -- `hT` applies `T` through `.hom` and `hc` through the `ConcreteCategory` coercion; the two
+  -- agree by definition, so `hc` closes the goal by `exact`.
+  have hzw : zE = c • wE := hT.1 (by rw [map_smul, hwE]; exact hc)
   rw [hc]
   refine (isFundamentalClass_smul_iff_of_isUnit ?_).2 hμB
   -- At a point `f b` of the core, the local class of `[X]` is `c` times a local class, and it
@@ -261,10 +235,7 @@ theorem exists_isFundamentalClass_singularCap_tubeExtension_eq (hm : finrank ℝ
   have hloc := (isFundamentalClass_iff μX).1 hμX (f b)
   rw [singularHomologyToLocalHomology_eq_localHomologyRestriction (ModuleCat.of K K) (M := X)
     (S := range f) (mem_range_self b) μX] at hloc
-  have hzE' : ((TopPair.ofSubset ((range f)ᶜ : Set (TopCat.of X))).singularHomologyπ
-      (C := ModuleCat.{w} K) (ModuleCat.of K K) m).hom μX =
-      (TopPair.singularHomologyMap g (ModuleCat.of K K) m).hom zE := hzE.symm
-  rw [hzE', hzw, map_smul, map_smul] at hloc
+  rw [← hzE, hzw, map_smul, map_smul] at hloc
   have hunit := (localHomologySingletonLinearEquiv (ModuleCat.of K K) hm (LinearEquiv.refl K K)
     (f b)).span_singleton_eq_top_iff_isUnit.1 hloc
   rw [map_smul, smul_eq_mul] at hunit

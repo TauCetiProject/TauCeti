@@ -11,8 +11,8 @@ public import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
 public import TauCeti.Topology.Category.TopPair
 public import TauCeti.Topology.Category.TopPair.ContinuousLinearEquiv
 public import TauCeti.Topology.FiberBundle.ModelFiber
+public import TauCeti.Topology.VectorBundle.Smul
 public import TauCeti.Topology.VectorBundle.ZeroSection
-import TauCeti.Topology.VectorBundle.Smul
 
 /-!
 # Thom classes and Euler classes of vector bundles
@@ -793,6 +793,20 @@ theorem zeroSectionHom_comp_thomPairProj : zeroSectionHom F E ≫ thomPairProj F
     rw [ConcreteCategory.comp_apply, zeroSectionHom_apply, thomPairProj_apply]
     rfl
 
+/-- The forward map of the homotopy equivalence `TauCeti.VectorBundle.totalSpaceHomotopyEquiv` is
+the projection `TauCeti.thomPairProj`. -/
+theorem ofHom_totalSpaceHomotopyEquiv_toFun :
+    TopCat.ofHom (VectorBundle.totalSpaceHomotopyEquiv F E).toFun = thomPairProj F E :=
+  TopCat.ext fun v ↦ (congrFun (VectorBundle.coe_totalSpaceHomotopyEquiv F E) v).trans
+    (thomPairProj_apply F E v).symm
+
+/-- The homotopy inverse of the homotopy equivalence `TauCeti.VectorBundle.totalSpaceHomotopyEquiv`
+is the zero section `TauCeti.zeroSectionHom`. -/
+theorem ofHom_totalSpaceHomotopyEquiv_invFun :
+    TopCat.ofHom (VectorBundle.totalSpaceHomotopyEquiv F E).invFun = zeroSectionHom F E :=
+  TopCat.ext fun b ↦ (congrFun (VectorBundle.coe_totalSpaceHomotopyEquiv_symm F E) b).trans
+    (zeroSectionHom_apply F E b).symm
+
 variable (R k M) in
 /-- Pulling a class of the base back to the total space and then along the zero section gives the
 class back. -/
@@ -811,16 +825,10 @@ back along the zero section and then to the total space gives the class back. -/
 theorem singularCohomologyMap_zeroSectionHom_comp_singularCohomologyMap_thomPairProj (n : ℕ) :
     TopCat.singularCohomologyMap (R := R) (k := k) (M := M) (zeroSectionHom F E) n ≫
       TopCat.singularCohomologyMap (thomPairProj F E) n = 𝟙 _ := by
-  let e := VectorBundle.totalSpaceHomotopyEquiv F E
-  have hπ : TopCat.ofHom e.toFun = thomPairProj F E :=
-    TopCat.ext fun v ↦ (congrFun (VectorBundle.coe_totalSpaceHomotopyEquiv F E) v).trans
-      (thomPairProj_apply F E v).symm
-  have hs : TopCat.ofHom e.invFun = zeroSectionHom F E :=
-    TopCat.ext fun b ↦ (congrFun (VectorBundle.coe_totalSpaceHomotopyEquiv_symm F E) b).trans
-      (zeroSectionHom_apply F E b).symm
-  have h := (e.singularCohomologyIso R k M n).inv_hom_id
+  have h := ((VectorBundle.totalSpaceHomotopyEquiv F E).singularCohomologyIso R k M n).inv_hom_id
   rwa [ContinuousMap.HomotopyEquiv.singularCohomologyIso_hom,
-    ContinuousMap.HomotopyEquiv.singularCohomologyIso_inv, hπ, hs] at h
+    ContinuousMap.HomotopyEquiv.singularCohomologyIso_inv, ofHom_totalSpaceHomotopyEquiv_toFun,
+    ofHom_totalSpaceHomotopyEquiv_invFun] at h
 
 variable {F E} in
 @[simp]

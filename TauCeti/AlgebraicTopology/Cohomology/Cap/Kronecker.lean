@@ -43,7 +43,9 @@ cup product (`TopCat.singularCup_gradedComm`), it exchanges the two classes of s
 
 For a class `μ ∈ Hₙ(X; k)`, evaluating cup products on `μ` is the bilinear cup pairing
 `TopCat.singularCupPairing`, `(α, β) ↦ ⟨α ⌣ β, μ⟩`, and the identity above says that it is
-`⟨β, μ ⌢ α⟩` (`TopCat.singularCupPairing_eq_singularKronecker_singularCapLinearMap`). The cup
+`⟨β, μ ⌢ α⟩` (`TopCat.singularCupPairing_eq_singularKronecker_singularCapLinearMap`); so when
+`μ ⌢ α = f_* y` for a map `f : Y ⟶ X`, then `⟨α ⌣ β, μ⟩ = ⟨f^* β, y⟩`
+(`TopCat.singularKronecker_singularCup_eq_of_singularCap_eq`). The cup
 pairing is natural in `X` (`TopCat.singularCupPairing_naturality`), so in a middle degree its
 quadratic form against `g_* μ`, for a homeomorphism `g`, is equivalent to the one against `μ`
 (`TopCat.equivalent_toQuadraticMap_singularCupPairing_map`), and it is graded commutative
@@ -251,6 +253,23 @@ theorem singularCupPairing_naturality {X Y : TopCat.{w}} (f : X ⟶ Y) {p q n : 
         α β := by
   rw [singularCupPairing_apply, singularCupPairing_apply, singularCup_naturality,
     singularKronecker_naturality, ModuleCat.hom_comp, LinearMap.comp_apply]
+
+/-- **Kronecker pairings through a cap identity**, `⟨α ⌣ β, x⟩ = ⟨f^* β, y⟩`: if capping a class
+`x ∈ Hₙ(X; T)` with `α ∈ Hᵖ(X; R, k)` gives the push-forward `f_* y` of a class `y ∈ H_q(Y; S)`
+along a map `f : Y ⟶ X`, then evaluating cup products with `α` on `x` is evaluating pull-backs
+along `f` on `y`, for every class `β ∈ H^q(X; S, N)`. -/
+theorem singularKronecker_singularCup_eq_of_singularCap_eq {X Y : TopCat.{w}} (f : Y ⟶ X)
+    {R S T N : ModuleCat.{w} k} (u : T ⟶ R ⊗ S) {p q n : ℕ} (h : p + q = n)
+    {α : X.singularCohomology R k (𝟙_ (ModuleCat.{w} k)) p}
+    {x : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj T).obj X}
+    {y : ((singularHomologyFunctor (ModuleCat.{w} k) q).obj S).obj Y}
+    (hx : X.singularCap k u (λ_ S).hom p q n h α x =
+      ((singularHomologyFunctor (ModuleCat.{w} k) q).obj S).map f y)
+    (β : X.singularCohomology S k N q) :
+    X.singularKronecker k n (X.singularCup k u (λ_ N).hom p q n h α β) x =
+      Y.singularKronecker k q (TopCat.singularCohomologyMap f q β) y := by
+  rw [singularKronecker_naturality, ← singularCap_comp_singularKronecker,
+    ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, hx]
 
 /-- **Invariance of the quadratic form of the cup pairing under homeomorphisms**: for an
 isomorphism `g : X ≅ Y` in `TopCat` and `p + p = n`, the quadratic form `α ↦ ⟨α ⌣ α, g_* μ⟩` on
