@@ -503,13 +503,6 @@ theorem coe_farEndTransfer (x : CylinderSobolev.H1 V) :
         (x : Lp (V × V × V) 2 StripSobolev.stripMeasure) :=
   ConformalBandChart.coe_transferH1 _ _ _ _ _ x
 
-/-- The far-end transfer is bounded by any bound of the jet coefficient of the transfer. -/
-theorem norm_farEndTransfer_apply_le {τ : ℝ}
-    (hτ : ∀ ζ, ‖endLiftBandChart.transferCoeff (V := V) cylindricalWeight (endCutoff 1) ζ‖ ≤ τ)
-    (x : CylinderSobolev.H1 V) : ‖farEndTransfer x‖ ≤ τ * ‖x‖ := by
-  rw [← Submodule.norm_coe (farEndTransfer x), ← Submodule.norm_coe x, coe_farEndTransfer]
-  exact endLiftBandChart.norm_transfer_apply_le (memLp_transferCoeff_endCutoff 1) hτ _
-
 end EndCutoffTransfer
 
 end TauCeti.Floer.PSSPlane
