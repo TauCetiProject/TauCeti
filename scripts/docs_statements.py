@@ -183,10 +183,8 @@ def _bare(fragment: str) -> str:
 def _page_signatures(text: str, page: str) -> dict[str, tuple[str, str, bool]]:
     """`{name: (header text up to the type or `extends`, type text, has extends)}` from a module
     page, whitespace removed."""
-    marks = [(m.start(), html.unescape(m.group(1))) for m in facts._DECL_RE.finditer(text)]
     out = {}
-    for i, (pos, name) in enumerate(marks):
-        segment = text[pos:marks[i + 1][0] if i + 1 < len(marks) else len(text)]
+    for name, segment in facts._page_segments(text):
         header = _HEADER_RE.search(segment)
         _require(header is not None, f"{page}: declaration {name} has no signature; unrecognized markup")
         head, extends, _ = header.group(1).partition(_EXTENDS)

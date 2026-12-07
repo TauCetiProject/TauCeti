@@ -107,14 +107,19 @@ def _tree_blobs(repo, commit, root) -> dict[str, str]:
     return out
 
 
+def _page_segments(text: str):
+    """`[(name, markup)]`: each declaration of a module page with its stretch of the page."""
+    marks = [(m.start(), html.unescape(m.group(1))) for m in _DECL_RE.finditer(text)]
+    return [(name, text[pos:marks[i + 1][0] if i + 1 < len(marks) else len(text)])
+            for i, (pos, name) in enumerate(marks)]
+
+
 def _parse_page(text: str, page: str):
     """`(nav_source_url, [(name, kind, gh_link_href)])` from one rendered module page."""
     nav = _NAV_LINK_RE.search(text)
     _require(nav is not None, f"{page}: no source link in the navigation; unrecognized doc-gen4 markup")
-    marks = [(m.start(), html.unescape(m.group(1))) for m in _DECL_RE.finditer(text)]
     decls = []
-    for i, (pos, name) in enumerate(marks):
-        segment = text[pos:marks[i + 1][0] if i + 1 < len(marks) else len(text)]
+    for name, segment in _page_segments(text):
         kind = _KIND_RE.search(segment)
         link = _GH_LINK_RE.search(segment)
         _require(kind is not None and link is not None,
