@@ -339,6 +339,14 @@ theorem intersectionNumber_eq_card (h : IsAssocScheme rel) {i j k : Fin (d + 1)}
   rw [← mul_right_inj' hpos, card_mul_intersectionNumber, card_triples_eq_sum,
     sum_adjMat_mul_of_eq rel fun x' y' h' => by rw [h.card_eq i j x' y' x y (h'.trans hxy.symm)]]
 
+/-- On a scheme, `p^k_ij ≠ 0` for the class `k` of `(x, y)` exactly when some `z` satisfies
+`rel x z = i` and `rel z y = j`. -/
+theorem intersectionNumber_ne_zero_iff (h : IsAssocScheme rel) {i j : Fin (d + 1)} {x y : X} :
+    intersectionNumber rel i j (rel x y) ≠ 0 ↔ ∃ z, rel x z = i ∧ rel z y = j := by
+  rw [h.intersectionNumber_eq_card rfl, Nat.cast_ne_zero, ← Nat.pos_iff_ne_zero, card_pos,
+    filter_nonempty_iff]
+  simp
+
 /-- On a scheme, the `(x, y)` entry of `A_i A_j` is `p^k_ij` for the class `k` of `(x, y)`. -/
 theorem adjMat_mul_adjMat_apply (h : IsAssocScheme rel) (i j : Fin (d + 1)) (x y : X) :
     (adjMat rel i * adjMat rel j) x y = intersectionNumber rel i j (rel x y) := by
