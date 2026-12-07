@@ -256,20 +256,13 @@ theorem exists_eventually_norm_floerOperator_preglueAffineEnd_comp_le_of_exchang
         (fun p ↦ positiveEndHamiltonian H inf p.2)
         (fun ζ ↦ preglueAffineEnd c 1 inf x u v R (positiveEndChart inf ζ + (c, 0))) z‖ ≤
           C' * Real.exp (-(κ * R)) := by
-  -- Far out on the output end, the input-exchange datum recentred at `c` is `H_∞(t) dt`.
-  have hKH (w : ℂ) (y : V) (hw : 2 ≤ inf.endSign * (inf.endCoord w).re) :
-      (exchangePerturbation H c (c + 1 * w) y).comp (ContinuousLinearMap.mul ℝ ℂ 1) =
-        H inf (inf.endCoord w).im y • inf.endAngularForm w := by
-    rw [endSign_inf, neg_one_mul] at hw
-    rw [one_mul, add_comm, ← exchangePerturbation_add_eq_smul_endAngularForm hc₀ hc₁ hw y]
-    ext v
-    simp
   -- The recentred chart `w ↦ c + 1 w` is the translation by `(c, 0)`.
   have hA (z : ℝ × ℝ) : realChart (fun w ↦ (c : ℂ) + 1 * w) z = z + (c, 0) := by
     simp only [one_mul, realChart_ofReal_add]
   simp only [← hA] at hJq hu hfloer hu' hdu
   simpa only [comp_def, hA] using
-    ω.exists_eventually_norm_floerOperator_preglueAffineEnd_comp_le_of_floer one_ne_zero hKH hH
+    ω.exists_eventually_norm_floerOperator_preglueAffineEnd_comp_le_of_floer one_ne_zero
+      (exchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm hc₀ hc₁) hH
       hHs hJq hJc hu hfloer hx hxper hκ hu' hdu hvd hv hdv hvper hvF
 
 
@@ -350,14 +343,6 @@ eventually_le_mul_integral_floerLinearizationAdjoint_exchangePerturbation_preglu
     realChart_ofReal_add_one_mul c z
   have hA' (z : ℝ × ℝ) : realChart (fun w ↦ (w - c) / 1) z = z - (c, 0) :=
     TauCeti.Complex.realChart_sub_ofReal_div_one c z
-  -- Far out on the output end, the input-exchange datum recentred at `c` is `H_∞(t) dt`.
-  have hKH (w : ℂ) (y : V) (hw : 2 ≤ inf.endSign * (inf.endCoord w).re) :
-      (exchangePerturbation H c (c + 1 * w) y).comp (ContinuousLinearMap.mul ℝ ℂ 1) =
-        H inf (inf.endCoord w).im y • inf.endAngularForm w := by
-    rw [endSign_inf, neg_one_mul] at hw
-    rw [one_mul, add_comm, ← exchangePerturbation_add_eq_smul_endAngularForm hc₀ hc₁ hw y]
-    ext v
-    simp
   -- Beyond the height `2` the recentred output end lies on the pair of pants, where the
   -- input-exchange datum is smooth.
   have hS (ζ : ℝ × ℝ) (hζ : 2 < ζ.1) :
@@ -367,7 +352,8 @@ eventually_le_mul_integral_floerLinearizationAdjoint_exchangePerturbation_preglu
   -- The estimate at the output end moved by `w ↦ c + 1 w`.
   have h :=
   eventually_setIntegral_covectorPullback_le_mul_integral_floerLinearizationAdjoint_preglueAffineEnd
-    ω inf one_ne_zero hKH (hH inf) (hHs inf)
+    ω inf one_ne_zero (exchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm hc₀ hc₁)
+      (hH inf) (hHs inf)
     (fun ζ hζ y ↦ by
       rw [hA]
       exact contDiffAt_uncurry_exchangePerturbation hH hHs c (hS ζ hζ) y 1)

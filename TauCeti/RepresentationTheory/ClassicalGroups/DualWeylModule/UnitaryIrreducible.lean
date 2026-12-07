@@ -42,9 +42,10 @@ is irreducible whenever `(μ τ).colLen 0 ≤ N τ` for all `τ`
 
 * `TauCeti.DualWeylModule.isIrreducible_kroneckerPiSchurRep`: multi-place unitary irreducibility
   of `kroneckerPiSchurRep N μ e` when `(μ τ).colLen 0 ≤ N τ` for every `τ`.
-* `TauCeti.DualWeylModule.exists_eq_smul_one_of_commute_kroneckerPi_schurRep` and
-  `TauCeti.DualWeylModule.exists_eq_smul_one_of_commute_kroneckerPi_schurMatrix`: Schur's lemma
-  for multi-place `schurRep` and `schurMatrix` on `∏_τ U(N_τ)`.
+* `TauCeti.DualWeylModule.exists_eq_smul_one_of_commute_kroneckerPi_schurRep`,
+  `TauCeti.DualWeylModule.exists_eq_smul_one_of_commute_kroneckerPi_schurMatrix`, and
+  `TauCeti.DualWeylModule.exists_eq_smul_one_of_commute_schurMatrix`: Schur's lemma for
+  multi-place and single-place `schurRep` and `schurMatrix` on unitary groups.
 * `TauCeti.DualWeylModule.span_range_kroneckerPi_schurRep_mulVec_eq_top` and
   `TauCeti.DualWeylModule.span_range_kroneckerPi_schurRep_conj_mulVec_eq_top`: spanning of
   translates of any nonzero vector under `∏_τ U(N_τ)` and its entrywise complex conjugate.
@@ -162,6 +163,31 @@ theorem exists_eq_smul_one_of_commute_kroneckerPi_schurMatrix {N : Φ → ℕ} {
   refine exists_eq_smul_one_of_commute_kroneckerPi_schurRep 0 fun u ↦ ?_
   simpa only [Pi.zero_apply, coe_schurRep_apply, zpow_zero, Units.val_one, one_smul,
     Unitary.val_toUnits_apply] using hM u
+
+/-- **Schur's lemma for single-place `schurMatrix`:** any complex matrix commuting with
+`schurMatrix μ u` for all `u ∈ U(N)` is a scalar multiple of the identity. -/
+theorem exists_eq_smul_one_of_commute_schurMatrix {N : ℕ} {μ : YoungDiagram}
+    [DecidableEq (BoundedSSYT N μ)]
+    {M : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) ℂ}
+    (hM : ∀ u : unitaryGroup (Fin N) ℂ,
+      M * schurMatrix μ (u : Matrix _ _ ℂ) = schurMatrix μ (u : Matrix _ _ ℂ) * M) :
+    ∃ c : ℂ, M = c • 1 := by
+  have hcomm (u : Unit → unitaryGroup (Fin N) ℂ) :
+      M.reindex (Equiv.funUnique Unit _).symm (Equiv.funUnique Unit _).symm *
+        kroneckerPi (fun τ : Unit ↦ schurMatrix μ (u τ : Matrix _ _ ℂ)) =
+      kroneckerPi (fun τ : Unit ↦ schurMatrix μ (u τ : Matrix _ _ ℂ)) *
+        M.reindex (Equiv.funUnique Unit _).symm (Equiv.funUnique Unit _).symm := by
+    ext p q
+    simp only [Matrix.mul_apply, Matrix.reindex_apply, Matrix.submatrix_apply,
+      Matrix.kroneckerPi_apply, Equiv.symm_symm, Equiv.funUnique_apply,
+      Finset.univ_unique, Finset.prod_singleton]
+    have h1 := congrFun (congrFun (hM (u ())) (p ())) (q ())
+    simp only [Matrix.mul_apply] at h1
+    exact (Fintype.sum_equiv (Equiv.funUnique Unit _) _ _ fun _ ↦ rfl).trans
+      (h1.trans (Fintype.sum_equiv (Equiv.funUnique Unit _) _ _ fun _ ↦ rfl).symm)
+  obtain ⟨c, hc⟩ := exists_eq_smul_one_of_commute_kroneckerPi_schurMatrix hcomm
+  refine ⟨c, Matrix.ext fun T U ↦ ?_⟩
+  simpa [Matrix.one_apply, funext_iff] using congrFun (congrFun hc (fun _ ↦ T)) (fun _ ↦ U)
 
 /-- **Multi-place unitary irreducibility (spanning translates):** for any `e : Φ → ℤ` and any
 nonzero vector `v`, the translates of `v` under `∏_τ U(N_τ)` acting by `kroneckerPi` of `schurRep`

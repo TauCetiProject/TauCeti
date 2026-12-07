@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing.Adjoint
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing.Cokernel
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Sobolev
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Cokernel
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 
 /-!
@@ -44,11 +43,10 @@ of pants, `TauCeti.SymplecticForm.eventually_surjective_floerConformalSobolevOpe
   `isComplexLinearMap_perturbedFDeriv_preglueAffineEnd_positiveEndChart_inf_add` in the same
   namespace).
 * **The cokernel vanishes.** The injectivity estimate of the formal adjoint along `w_R`, uniform in
-  `R`
-  (`eventually_sum_setIntegral_le_floerLinearizationAdjoint_exchangePerturbation_preglueAffineEnd`
-  in the namespace `TauCeti.SymplecticForm`), controls in particular the `L²` norm on a truncation,
-  which kills the cokernel
-  (`orthogonal_range_floerConformalSobolevOperator_pairOfPants_eq_bot` in the same namespace).
+  `R`, kills the cokernel of `D_{w_R}` for long necks whenever its coefficient field is essentially
+  bounded
+  (`eventually_orthogonal_range_floerConformalSobolevOperator_preglueAffineEnd_eq_bot_of_exchange`
+  in the namespace `TauCeti.SymplecticForm`).
 * **The range is closed.** With the ends above, the coefficient field of `D_{w_R}` is essentially
   bounded (`memLp_floerConformalJetCoeff_exchangePerturbation_preglueAffineEnd`) and the range of
   `D_{w_R}` is closed
@@ -374,7 +372,6 @@ theorem eventually_surjective_floerConformalSobolevOperator_exchangePerturbation
       (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I)
       (preglueAffineEnd c 1 inf (x inf) u v R)) := by
-  have hS := isOpen_thricePuncturedSphereReal
   have hx₃ : ContDiff ℝ 3 (x inf) := ω.contDiff_of_hasDerivAt_hamiltonianVectorField (n := 2)
     (contDiff_uncurry_positiveEndHamiltonian ((hHs inf).of_le (by norm_num))) (hx inf)
   have hxc (q : Puncture) : Continuous (x q) :=
@@ -382,19 +379,13 @@ theorem eventually_surjective_floerConformalSobolevOperator_exchangePerturbation
   have hyc : Continuous y := continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt
   have hR₁ {r : ℝ} (hr : max R₁ 3 ≤ r) : R₁ ≤ r := (le_max_left _ _).trans hr
   have h2 {r : ℝ} (hr : max R₁ 3 ≤ r) : 2 < r := by linarith [le_max_right R₁ 3]
-  -- The injectivity estimate of the formal adjoint along `w_R`, uniform in `R`.
-  have hunif :=
-    eventually_sum_setIntegral_le_floerLinearizationAdjoint_exchangePerturbation_preglueAffineEnd ω
-      hH (fun q ↦ (hHs q).of_le (by norm_num)) hc₀ hc₁
-      (fun z hz y ↦ (hJ z hz y).of_le (by norm_num)) (hJe inf) hJeq_inf (hx inf) hxp
-      (hu.of_le (by norm_num)) (fun ζ hζ ↦ (hu.contDiffAt (hS.mem_nhds
-        (positiveEndChart_inf_add_mem_thricePuncturedSphereReal (abs_le.2 ⟨by linarith, hc₁⟩)
-          (by linarith)))).of_le (by norm_num)) hF_inf (hv.of_le (by norm_num)) hvp hvF hκ hux'
-      hdux' hvx hdvx hT hC₀ hCv hest hestv
-  filter_upwards [hunif, eventually_gt_atTop 2] with R hR hR2
-  have hw := contDiffOn_preglueAffineEnd_inf (n := 3) (c := c) one_ne_zero hx₃ hxp hv hvp
-    (by linarith) hS hu
-  -- The coefficient field of `D_{w_R}` is essentially bounded, so the estimate kills its cokernel.
+  -- The cokernel of `D_{w_R}` vanishes for long necks wherever its coefficient field is bounded.
+  have hcok :=
+    ω.eventually_orthogonal_range_floerConformalSobolevOperator_preglueAffineEnd_eq_bot_of_exchange
+      hH hHs hc₀ hc₁ hJ (hJe inf) hJeq_inf (hx inf) hxp hu hF_inf hv hvp hvF hκ hux' hdux' hvx hdvx
+      hT hC₀ hCv hest hestv
+  filter_upwards [hcok, eventually_gt_atTop 2] with R hR hR2
+  -- The coefficient field of `D_{w_R}` is essentially bounded, so its cokernel vanishes.
   have hM := ω.memLp_floerConformalJetCoeff_exchangePerturbation_preglueAffineEnd hH
     (fun q ↦ (hHs q).of_le (by norm_num)) hc₀ hc₁ (x := x) (fun q _ ↦ (hxc q).continuousOn)
     (hx₃.of_le (by norm_num)) hxp hyc.continuousOn (fun z hz y ↦ (hJ z hz y).of_le (by norm_num))
@@ -402,10 +393,7 @@ theorem eventually_surjective_floerConformalSobolevOperator_exchangePerturbation
     (fun ζ hζ ↦ hJeq_inf ζ (h2 hζ)) (hu.of_le (by norm_num))
     (fun q hq z hz hzR ↦ hF q hq z hz (hR₁ hzR)) hux hδ (hv.of_le (by norm_num)) hvp hvF hvy hδv
     hR2
-  have hperp := ω.orthogonal_range_floerConformalSobolevOperator_pairOfPants_eq_bot
-    (fun z hz ↦ hJ z hz _) (fun z hz ↦ contDiffAt_uncurry_exchangePerturbation hH hHs c hz _ 1)
-    (fun z hz ↦ contDiffAt_uncurry_exchangePerturbation hH hHs c hz _ Complex.I)
-    (fun z hz ↦ hw.contDiffAt (hS.mem_nhds hz)) hM hT hR
+  have hperp := hR hM
   -- Its range is closed, so it is onto.
   have hcl := ω.isClosed_range_floerConformalSobolevOperator_exchangePerturbation_preglueAffineEnd
     hH (fun q ↦ (hHs q).of_le (by norm_num)) hc₀ hc₁ hX hx hxp hnd hy hndy

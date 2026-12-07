@@ -12,8 +12,8 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Density
 import TauCeti.Analysis.Calculus.BumpFunction.Punctured.Plane
+import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Cokernel
-import TauCeti.Geometry.Symplectic.Floer.UniqueContinuation
 
 /-!
 # The adjoint injectivity estimate kills the cokernel on the pair of pants
@@ -28,44 +28,32 @@ with constant `C` if
 `E_u(η) ≤ C ∫ ρ⁻¹ ‖D_u^* η‖²`
 
 for every `C²` covector field `η` with compact support in `S`, where `E_u(η)` is the `W^{1,2}`
-energy of `η` read in end charts `φ_q` beyond a height `T ≥ 0` as the `(0, 1)`-forms
-`η'_q = η (φ_q ·) ∘ (a' + b' J)` (`TauCeti.Floer.covectorPullback`), plus the `W^{1,2}` energy of
-`η` on the truncation `S_T`. The charts are the positive end charts `φ'_q` for the pair-of-pants
-data, and a chart recentred on the output end for the input-exchange family. This file proves that
-the estimate forces the cokernel of `D_u` to vanish: the orthogonal complement of the range of
-`D_u` is zero
+energy of `η` read in the positive end charts `φ'_q` beyond a height `T ≥ 0` as the `(0, 1)`-forms
+`η'_q = η (φ'_q ·) ∘ (a' + b' J)` (`TauCeti.Floer.covectorPullback`), plus the `W^{1,2}` energy of
+`η` on the truncation `S_T`. This file proves that the estimate forces the cokernel of `D_u` to
+vanish: the orthogonal complement of the range of `D_u` is zero
 (`TauCeti.SymplecticForm.orthogonal_range_floerConformalSobolevOperator_pairOfPants_eq_bot`).
 This is the sense in which the injectivity estimate of the formal adjoint expresses that `D_u` is
 onto. When the range of `D_u` is closed, as it is when the ends of `u` converge to nondegenerate
 orbits (`TauCeti.SymplecticForm.isClosed_range_floerConformalSobolevOperator_pairOfPants`), the
 operator is then onto.
 
-Only the part `∫_{S_T} ‖η‖² ≤ C ∫ ρ⁻¹ ‖D_u^* η‖²` of the estimate on the truncation is used
-(`orthogonal_range_floerConformalSobolevOperator_pairOfPants_eq_bot_of_truncation` in the
-namespace `TauCeti.SymplecticForm`), so the charts `φ_q` are arbitrary.
+Only the part of the estimate on the truncation is needed: if
+`∫_{S_T} ‖η‖² ≤ C ∫ ρ⁻¹ ‖D_u^* η‖²` for every such `η`, the cokernel vanishes
+(`orthogonal_range_floerConformalSobolevOperator_pairOfPants_eq_bot_of_setIntegral_norm_sq_le`,
+in the namespace `TauCeti.SymplecticForm`). So the criterion also applies to energies read in
+other end charts, such as the recentred output end of the input-exchange family.
 
 * **Cokernel elements are regular.** An element `h ∈ L²(S, V)` orthogonal to the range is
   represented by a covector field `η`, `C²` on `S`, with `D_u^* η = 0` there
-  (`TauCeti.SymplecticForm.exists_contDiffOn_ae_eq_forall_floerLinearizationAdjoint_eq_zero`),
-  so the cokernel vanishes once `∫_S ‖η‖² ≤ 0` for every such `η`
-  (`orthogonal_range_floerConformalSobolevOperator_eq_bot_of_setIntegral_norm_sq_nonpos`, in the
-  namespace `TauCeti.SymplecticForm`).
+  (`TauCeti.SymplecticForm.exists_contDiffOn_ae_eq_forall_floerLinearizationAdjoint_eq_zero`).
 * **Cutoffs.** The weight satisfies `ρ^{-1/2} ≤ |w|` and `ρ^{-1/2} ≤ |w - 1|`, so the cutoffs of
   the plane minus the centers `0` and `1` (`TauCeti.exists_cutoff_puncturedPlaneHeight`) have
-  `ρ^{-1/2} |dχ_n|` bounded uniformly in `n`. The weighted norm of `D_u^*(χ_n η)` is then
-  controlled using a bound `B` of `J` along `u`. Such a bound exists because `J` is the leading
-  coefficient of `D_u`, whose coefficient field is essentially bounded, and `J` is continuous
-  along `u` (`TauCeti.SymplecticForm.exists_forall_norm_le_of_memLp_floerConformalJetCoeff`).
-  Applying the estimate to the cut-off fields `χ_n η`, which are `η` on `S_T` for large `n`, gives
-  `∫_{S_T} ‖η‖² = 0`
-  (`setIntegral_norm_sq_eq_zero_of_floerLinearizationAdjoint_eq_zero_of_cutoff` in the namespace
-  `TauCeti.SymplecticForm`).
-* **Unique continuation.** For `T ≥ 0` the truncation `S_T` has nonempty interior
-  (`TauCeti.ThricePuncturedSphere.nonempty_interior_truncation`), on which the continuous field
-  `η` therefore vanishes. Since `S` is connected and `D_u^* η = 0`, unique
-  continuation for the formal adjoint
-  (`TauCeti.SymplecticForm.eqOn_zero_of_floerLinearizationAdjoint_eq_zero_of_eqOn_zero`) gives
-  `η = 0` on `S`.
+  `ρ^{-1/2} |dχ_n|` bounded uniformly in `n`. Applying the estimate to the cut-off fields `χ_n η`
+  shows that `η` vanishes on the disc of radius `1/2` about `-1`, which lies in `S_T`.
+* **Unique continuation.** Since `S` is connected, `η` then vanishes on `S`
+  (`orthogonal_range_floerConformalSobolevOperator_eq_bot_of_setIntegral_norm_sq_le`, in the
+  namespace `TauCeti.SymplecticForm`).
 
 The target is a symplectic vector space.
 
@@ -143,19 +131,17 @@ private theorem exists_cutoff_pairOfPants :
   rintro n ⟨χ, hχ, h⟩
   exact ⟨χ, hχ.of_le (by simp), h⟩
 
-/-! ### Cokernel elements vanish on the truncation -/
+/-! ### The cokernel vanishes -/
 
-/-- **An injectivity estimate on a truncation kills the cokernel on the pair of pants.** Let `J` be
-`C³` and `K_s`, `K_t` be `C⁴` at the points `(z, u z)` along a map `u` that is `C³` on the pair of
-pants `S`, and let the coefficient field of the linearized Floer operator `D_u` on the conformal
-jets of the cylindrical weight `ρ` be essentially bounded on `S`. Suppose that for some `T ≥ 0`
-every `C²` covector field `η` with compact support in `S` satisfies
-`∫_{S_T} ‖η‖² ≤ C ∫ ρ⁻¹ ‖D_u^* η‖²` on the truncation `S_T`. Then the orthogonal complement of the
-range of the realization `D_u : W^{1,2}_0(S, V) → L²(S, V)` is zero.
-
-No estimate on the ends is needed: a cokernel element vanishes on the truncation by the estimate,
-hence on `S` by unique continuation. -/
-theorem orthogonal_range_floerConformalSobolevOperator_pairOfPants_eq_bot_of_truncation
+/-- **An injectivity estimate on a truncation kills the cokernel on the pair of pants.** Let `J`
+be `C³` and `K_s`, `K_t` be `C⁴` at the points `(z, u z)` along a map `u` that is `C³` on the
+pair of pants `S`, and let the coefficient field of the linearized Floer operator `D_u` on the
+conformal jets of the cylindrical weight `ρ` be essentially bounded on `S`. Suppose that for some
+`T ≥ 0` the formal adjoint bounds the `L²` norm on the truncation `S_T`,
+`∫_{S_T} ‖η‖² ≤ C ∫ ρ⁻¹ ‖D_u^* η‖²`, for every `C²` covector field `η` with compact support in
+`S`. Then the orthogonal complement of the range of the realization
+`D_u : W^{1,2}_0(S, V) → L²(S, V)` is zero. -/
+theorem orthogonal_range_floerConformalSobolevOperator_pairOfPants_eq_bot_of_setIntegral_norm_sq_le
     (ω : SymplecticForm V) {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
     {u : ℝ × ℝ → V}
     (hJ : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 3
@@ -174,69 +160,39 @@ theorem orthogonal_range_floerConformalSobolevOperator_pairOfPants_eq_bot_of_tru
           (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u η z‖ ^ 2) :
     (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).rangeᗮ = ⊥ := by
-  have hS := isOpen_thricePuncturedSphereReal
-  have hJ1 (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :=
-    (hJ z hz).of_le (by norm_num : (1 : WithTop ℕ∞) ≤ 3)
-  have hu1 (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :=
-    (hu z hz).of_le (by norm_num : (1 : WithTop ℕ∞) ≤ 3)
-  have hTS := preimage_truncation_subset_thricePuncturedSphereReal T
-  -- The constants: a bound of `J` along `u`, the cutoffs and an open set inside `S_T`.
-  obtain ⟨B, hB⟩ := exists_forall_norm_le_of_memLp_floerConformalJetCoeff ω hS
-    (fun z hz ↦ ((hJ1 z hz).comp₂ contDiffAt_id (hu1 z hz)).continuousAt.continuousWithinAt) hM
+  -- The disc of radius `1 / 2` about `-1`, in real coordinates, is a nonempty open subset of `S_T`.
+  set W := Complex.equivRealProdCLM.symm ⁻¹' Metric.ball (-1 : ℂ) (1 / 2)
+  have hWT : W ⊆ Complex.equivRealProdCLM.symm ⁻¹' truncation T :=
+    preimage_mono (ball_subset_truncation_zero.trans (truncation_mono hT))
+  have hWne : W.Nonempty := ⟨Complex.equivRealProdCLM (-1), by
+    rw [mem_preimage, ContinuousLinearEquiv.symm_apply_apply]
+    exact Metric.mem_ball_self (by norm_num)⟩
   obtain ⟨M, hcut⟩ := exists_cutoff_pairOfPants
-  -- The open set `O`, the interior of `S_T` in real coordinates, is nonempty.
-  set O := Complex.equivRealProdCLM.symm ⁻¹' interior (truncation T)
-  have hO : IsOpen O := isOpen_interior.preimage Complex.equivRealProdCLM.symm.continuous
-  have hOne : O.Nonempty := (nonempty_interior_truncation hT).preimage
-    Complex.equivRealProdCLM.symm.surjective
-  have hOT : O ⊆ Complex.equivRealProdCLM.symm ⁻¹' truncation T :=
-    preimage_mono interior_subset
-  refine ω.orthogonal_range_floerConformalSobolevOperator_eq_bot_of_setIntegral_norm_sq_nonpos
-    isWeight_cylindricalWeight hJ hKs hKt hu hM fun η hη hD hηi ↦ ?_
-  -- A cokernel element vanishes on the truncation, by the estimate applied to its cut-offs.
-  have hT0 := ω.setIntegral_norm_sq_eq_zero_of_floerLinearizationAdjoint_eq_zero_of_cutoff hS
-    (fun z hz ↦ isWeight_cylindricalWeight.pos z hz) hJ1 hu1 hB
-    (measurable_puncturedPlaneHeight finiteCenters) hcut (measurableSet_preimage_truncation T)
-    hTS (le_max_right C 0)
-    (fun g hg hgc hgS ↦ (hest hg hgc hgS).trans (mul_le_mul_of_nonneg_right (le_max_left C 0)
-      (integral_nonneg fun z ↦ by have := cylindricalWeight_nonneg z; positivity)))
-    hη hD hηi
-  -- Being continuous, it vanishes on the open set `O ⊆ S_T`.
-  have hηO : ContinuousOn (fun z ↦ ‖η z‖ ^ 2) O :=
-    ((hη.continuousOn.mono (hOT.trans hTS)).norm).pow 2
-  have hO0 : ∫ z in O, ‖η z‖ ^ 2 = 0 :=
-    le_antisymm ((setIntegral_mono_set (hηi.mono_set hTS) (ae_of_all _ fun z ↦ sq_nonneg _)
-      (ae_of_all _ hOT)).trans hT0.le) (setIntegral_nonneg hO.measurableSet fun _ _ ↦ sq_nonneg _)
-  have hηO0 : EqOn η 0 O := fun z hz ↦ by
-    have h := Measure.eqOn_open_of_ae_eq ((setIntegral_eq_zero_iff_of_nonneg_ae
-      (ae_of_all _ fun z ↦ sq_nonneg ‖η z‖) (hηi.mono_set (hOT.trans hTS))).1 hO0) hO hηO
-      continuousOn_const hz
-    simpa using h
-  -- By unique continuation it vanishes on `S`.
-  have hηS : EqOn η 0 thricePuncturedSphereReal :=
-    eqOn_zero_of_floerLinearizationAdjoint_eq_zero_of_eqOn_zero hS
-      isConnected_thricePuncturedSphereReal.isPreconnected hJ1 (fun z _ ↦ by ext v; simp)
-      (fun z hz ↦ (hKs z hz).of_le (by norm_num)) (fun z hz ↦ (hKt z hz).of_le (by norm_num))
-      (fun z hz ↦ (hu1 z hz).contDiffWithinAt) (hη.of_le one_le_two) hD hO hOne
-      (hOT.trans hTS) hηO0
-  calc ∫ z in thricePuncturedSphereReal, ‖η z‖ ^ 2 = ∫ _ in thricePuncturedSphereReal, (0 : ℝ) :=
-        setIntegral_congr_fun hS.measurableSet fun z hz ↦ by simp [hηS hz]
-    _ ≤ 0 := by simp
+  refine ω.orthogonal_range_floerConformalSobolevOperator_eq_bot_of_setIntegral_norm_sq_le
+    isConnected_thricePuncturedSphereReal.isPreconnected isWeight_cylindricalWeight hJ hKs hKt hu
+    hM (measurable_puncturedPlaneHeight finiteCenters) hcut
+    (Metric.isOpen_ball.preimage Complex.equivRealProdCLM.symm.continuous) hWne
+    (hWT.trans (preimage_truncation_subset_thricePuncturedSphereReal T)) (le_max_right C 0)
+    fun η hη hηc hηS ↦ ?_
+  -- The estimate on `S_T` restricts to the disc, and its constant may be taken nonnegative.
+  have hTc := isCompact_preimage_truncation T
+  refine (setIntegral_mono_set
+    ((hη.continuous.norm.pow 2).continuousOn.integrableOn_compact hTc)
+    (ae_of_all _ fun z ↦ sq_nonneg ‖η z‖) (ae_of_all _ fun z hz ↦ hWT hz)).trans
+    ((hest hη hηc hηS).trans (mul_le_mul_of_nonneg_right (le_max_left C 0) ?_))
+  exact integral_nonneg fun z ↦ mul_nonneg (inv_nonneg.2 (cylindricalWeight_nonneg z))
+    (sq_nonneg _)
 
 /-- **The injectivity estimate of the formal adjoint kills the cokernel on the pair of pants.** Let
 `J` be `C³` and `K_s`, `K_t` be `C⁴` at the points `(z, u z)` along a map `u` that is `C³` on the
 pair of pants `S`, and let the coefficient field of the linearized Floer operator `D_u` on the
-conformal jets of the cylindrical weight `ρ` be essentially bounded on `S`. Let `φ_q` be maps of the
-plane, one for each end `q`, such as the positive end charts `φ'_q`. Suppose that for some `T ≥ 0`
-the formal adjoint satisfies the injectivity estimate `E_u(η) ≤ C ∫ ρ⁻¹ ‖D_u^* η‖²` for every `C²`
-covector field `η` with compact support in `S`, where `E_u(η)` is the energy of the `(0, 1)`-forms
-`η'_q = η (φ_q ·) ∘ (a' + b' J)` on the half-cylinders `s > T` plus the `W^{1,2}` energy of `η` on
-the truncation `S_T`. Then the orthogonal complement of the range of the realization
-`D_u : W^{1,2}_0(S, V) → L²(S, V)` is zero. This is the case of
-`orthogonal_range_floerConformalSobolevOperator_pairOfPants_eq_bot_of_truncation` in which the
-estimate also controls the forms `η'_q`. -/
+conformal jets of the cylindrical weight `ρ` be essentially bounded on `S`. Suppose that for some
+`T ≥ 0` the formal adjoint satisfies the injectivity estimate
+`E_u(η) ≤ C ∫ ρ⁻¹ ‖D_u^* η‖²` for every `C²` covector field `η` with compact support in `S`, where
+`E_u(η)` is the energy of the `(0, 1)`-forms `η'_q = η (φ'_q ·) ∘ (a' + b' J)` on the half-cylinders
+`s > T` of the three ends plus the `W^{1,2}` energy of `η` on the truncation `S_T`. Then the
+orthogonal complement of the range of the realization `D_u : W^{1,2}_0(S, V) → L²(S, V)` is zero. -/
 theorem orthogonal_range_floerConformalSobolevOperator_pairOfPants_eq_bot (ω : SymplecticForm V)
-    {φ : Puncture → ℝ × ℝ → ℝ × ℝ}
     {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
     (hJ : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 3
       (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, u z))
@@ -249,21 +205,18 @@ theorem orthogonal_range_floerConformalSobolevOperator_pairOfPants_eq_bot (ω : 
     {T C : ℝ} (hT : 0 ≤ T)
     (hest : ∀ ⦃η : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiff ℝ 2 η → HasCompactSupport η →
       tsupport η ⊆ thricePuncturedSphereReal →
-      (∑ q, ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback (φ q)
+      (∑ q, ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback (positiveEndChart q)
           (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) u η) ζ) +
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation T, sobolevDensity η z ≤
       C * ∫ z, (cylindricalWeight z)⁻¹ * ‖ω.floerLinearizationAdjoint
         (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) Ks Kt u η z‖ ^ 2) :
     (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).rangeᗮ = ⊥ := by
-  refine ω.orthogonal_range_floerConformalSobolevOperator_pairOfPants_eq_bot_of_truncation hJ hKs
-    hKt hu hM hT fun η hη hηc hηS ↦ le_trans ?_ (hest hη hηc hηS)
-  -- The `L²` norm on the truncation is part of the energy.
-  have hTr := isCompact_preimage_truncation T
-  refine (setIntegral_mono_on ((hη.continuous.norm.pow 2).continuousOn.integrableOn_compact hTr)
-    ((continuous_sobolevDensity (hη.of_le one_le_two)).continuousOn.integrableOn_compact hTr)
-    hTr.measurableSet fun z _ ↦ norm_sq_le_sobolevDensity η z).trans
-    (le_add_of_nonneg_left (Finset.sum_nonneg fun q _ ↦ setIntegral_nonneg
-      (measurableSet_Ioi.prod measurableSet_Icc) fun ζ _ ↦ sobolevDensity_nonneg _ ζ))
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).rangeᗮ = ⊥ :=
+  ω.orthogonal_range_floerConformalSobolevOperator_pairOfPants_eq_bot_of_setIntegral_norm_sq_le hJ
+    hKs hKt hu hM hT fun _ hη hηc hηS ↦
+      ((setIntegral_norm_sq_le_adjointEnergy positiveEndChart _ u T
+        ((continuous_sobolevDensity (hη.of_le one_le_two)).continuousOn.integrableOn_compact
+          (isCompact_preimage_truncation T))).trans_eq (adjointEnergy_def _ _ _ _ _ _)).trans
+        (hest hη hηc hηS)
 
 end TauCeti.SymplecticForm

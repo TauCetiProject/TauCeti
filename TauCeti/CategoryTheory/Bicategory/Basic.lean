@@ -23,6 +23,10 @@ sources and targets agree with those of `B` only after unfolding definitions, su
 lemmas apply by unification. For the same reason the unit and composition conditions take the
 comparison `2`-cells `e` and `e'` as arguments, with hypotheses that they are identities.
 
+The formulas `Iso.inv_whiskerRight_whiskerLeft_eq_leftUnitor` and
+`Iso.whiskerLeft_inv_whiskerRight_eq_rightUnitor` reduce whiskering by an arrow isomorphic to an
+identity to left and right unitors.
+
 ## Main statements
 
 * `CategoryTheory.Bicategory.rightUnitor_trans_leftUnitor_symm_naturality`: naturality in `X`;
@@ -116,3 +120,25 @@ lemma rightUnitor_trans_leftUnitor_symm_naturality_leftUnitor {a b : B} (X : a �
   simp
 
 end CategoryTheory.Bicategory
+
+namespace CategoryTheory.Iso
+
+open Bicategory
+
+/-- Transporting left whiskering along an isomorphism `e : i ≅ 𝟙 a` reduces to left unitors. -/
+theorem inv_whiskerRight_whiskerLeft_eq_leftUnitor {B : Type*} [Bicategory B] {a d : B}
+    {i : a ⟶ a} (e : i ≅ 𝟙 a) {x y : a ⟶ d} (θ : x ⟶ y) :
+    e.inv ▷ x ≫ i ◁ θ ≫ e.hom ▷ y =
+      (λ_ x).hom ≫ θ ≫ (λ_ y).inv := by
+  rw [← whisker_exchange_assoc, ← comp_whiskerRight, Iso.inv_hom_id]
+  bicategory
+
+/-- Transporting right whiskering along an isomorphism `e : i ≅ 𝟙 d` reduces to right unitors. -/
+theorem whiskerLeft_inv_whiskerRight_eq_rightUnitor {B : Type*} [Bicategory B] {a d : B}
+    {i : d ⟶ d} (e : i ≅ 𝟙 d) {x y : a ⟶ d} (θ : x ⟶ y) :
+    x ◁ e.inv ≫ θ ▷ i ≫ y ◁ e.hom =
+      (ρ_ x).hom ≫ θ ≫ (ρ_ y).inv := by
+  rw [whisker_exchange_assoc, ← whiskerLeft_comp, Iso.inv_hom_id]
+  bicategory
+
+end CategoryTheory.Iso

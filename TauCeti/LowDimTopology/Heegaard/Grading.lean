@@ -100,12 +100,13 @@ differentials over `𝔽₂` are instances, and so are the signed differentials 
 
 The maps of the short exact sequences relating the flavors
 (`TauCeti.LowDimTopology.Heegaard.Flavor.ExactSequence`) are homogeneous: the inclusion of `CF⁻`
-into `CF^∞` (`isHomogeneous_mapRange_toLaurent`), the quotient map onto `CF⁺`
-(`TauCeti.InternalGrading.isHomogeneous_mkQ`) and setting `U = 0`
-(`isHomogeneous_mapRange_constantCoeff`) have degree `0`, and the inclusion of `CF̂` into
-`CF⁺` has degree `2` (`isHomogeneous_hatToPlus`), since it sends `x` to the class of `U⁻¹ x`. Our
-`CF⁻` is spanned by the `U ^ k x` with `k ≥ 0` rather than `k > 0`, which is why this map, of degree
-`0` in the conventions of Ozsváth and Szabó, has degree `2` here.
+into `CF^∞` (`isHomogeneous_mapRange_toLaurent`, `isHomogeneous_mapRange_toLaurent_minusGrading`),
+the quotient map onto `CF⁺` (`isHomogeneous_mkQ_plusGrading`, an instance of
+`TauCeti.InternalGrading.isHomogeneous_mkQ`) and setting `U = 0`
+(`isHomogeneous_mapRange_constantCoeff`, `reduceU_mem_hatGrading_piece`) have degree `0`, and the
+inclusion of `CF̂` into `CF⁺` has degree `2` (`isHomogeneous_hatToPlus`), since it sends `x` to the
+class of `U⁻¹ x`. Our `CF⁻` is spanned by the `U ^ k x` with `k ≥ 0` rather than `k > 0`, which is
+why this map, of degree `0` in the conventions of Ozsváth and Szabó, has degree `2` here.
 
 For a Maslov grading modulo `Λ`, coarsening these gradings along `ℚ → ℚ ⧸ Λ`
 (`TauCeti.InternalGrading.coarsen`) grades the chain groups by `ℚ ⧸ Λ`. In these gradings the four
@@ -706,6 +707,15 @@ theorem isHomogeneous_mapRange_toLaurent :
   rw [hb, add_zero, ← hi]
   exact single_T_mem_infinityGradedPiece x k
 
+/-- **The inclusion of `CF⁻` into `CF^∞` has degree `0`** for the gradings
+`TauCeti.HeegaardRegionSystem.minusGrading` and `TauCeti.HeegaardRegionSystem.infinityGrading`. -/
+theorem isHomogeneous_mapRange_toLaurent_minusGrading :
+    LinearMap.IsHomogeneous
+      (Finsupp.mapRange.linearMap (Algebra.linearMap R[X] R[T;T⁻¹]))
+      (H.minusGrading R gr).piece (H.infinityGrading R gr).piece 0 := by
+  rw [minusGrading_piece, infinityGrading_piece]
+  exact isHomogeneous_mapRange_toLaurent
+
 /-- **The inclusion of `CF⁻` into `CF^∞` preserves the degree after coarsening** along any map
 `f : ℚ → κ`, for instance modulo a subgroup of `ℚ`. -/
 theorem mapRange_toLaurent_mem_coarsenGrading_infinityGradedPiece {κ : Type*} [AddMonoid κ]
@@ -748,6 +758,14 @@ theorem mapRange_constantCoeff_mem_hatGrading_piece {q : ℚ} {c : H.Generator �
     ext x
     simp [coeff_zero_eq_eval_zero, constantCoeff_apply]
   simpa [heq] using isHomogeneous_mapRange_constantCoeff.map_mem hc
+
+/-- **Setting `U = 0` has degree `0`**: `TauCeti.HeegaardRegionSystem.reduceU` maps the degree-`p`
+piece of `CF⁻` to the degree-`p + 0` piece of `CF̂`. It is only semilinear, so this is stated on
+elements, in the form of the degree hypotheses of the homology-map lemmas. -/
+theorem reduceU_mem_hatGrading_piece ⦃p : ℚ⦄ ⦃c : H.Generator →₀ R[X]⦄
+    (hc : c ∈ (H.minusGrading R gr).piece p) : H.reduceU c ∈ (H.hatGrading R gr).piece (p + 0) := by
+  rw [minusGrading_piece] at hc
+  simpa only [reduceU_apply, add_zero] using mapRange_constantCoeff_mem_hatGrading_piece hc
 
 /-- The chains of `CF^∞` with polynomial coefficients are spanned by the chains `U ^ k x` with
 `k ≥ 0`. -/
@@ -819,6 +837,13 @@ theorem mk_mem_plusGrading_piece {q : ℚ} {c : H.Generator →₀ R[T;T⁻¹]}
     (Submodule.Quotient.mk c : (H.Generator →₀ R[T;T⁻¹]) ⧸ H.minusLattice R) ∈
       (H.plusGrading R gr).piece q :=
   InternalGrading.mk_mem_quotient_piece _ _ _ hc
+
+/-- **The quotient map of `CF^∞` onto `CF⁺` has degree `0`** for the gradings
+`TauCeti.HeegaardRegionSystem.infinityGrading` and `TauCeti.HeegaardRegionSystem.plusGrading`. -/
+theorem isHomogeneous_mkQ_plusGrading :
+    LinearMap.IsHomogeneous (H.minusLattice R).mkQ (H.infinityGrading R gr).piece
+      (H.plusGrading R gr).piece 0 :=
+  InternalGrading.isHomogeneous_mkQ _ _ _
 
 /-- **`U` lowers the degree of `CF⁺` by two.** -/
 theorem X_smul_mem_plusGrading_piece {q : ℚ}
