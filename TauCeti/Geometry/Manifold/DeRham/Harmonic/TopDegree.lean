@@ -103,6 +103,15 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 /-! ### The harmonic projection -/
 
+omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] [T2Space M] [CompactSpace M] in
+include o hk in
+/-- **Every top form is closed.** -/
+theorem mem_closedForms_top (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
+    φ ∈ closedForms 𝓘(ℝ, CoordinateSpace n) M (k + 1) :=
+  mem_closedForms_of_finrank_le _ (o.card_eq.symm.trans_le (by rw [Fintype.card_fin]; omega)) φ
+
 /-- **The harmonic projection** of smooth top forms on a compact oriented Riemannian manifold
 without boundary: the harmonic representative of the de Rham class of a top form, which is closed.
 It is the orthogonal projection onto the harmonic forms
@@ -111,8 +120,7 @@ def harmonicProjectionTop :
     SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1) →ₗ[ℝ] harmonicForms o hk :=
   (harmonicFormsEquivDeRhamCohomology o hk).symm.toLinearMap ∘ₗ
     deRhamCohomology.mk 𝓘(ℝ, CoordinateSpace n) (k + 1) ∘ₗ
-      LinearMap.codRestrict _ LinearMap.id (mem_closedForms_of_finrank_le _
-        (o.card_eq.symm.trans_le (by rw [Fintype.card_fin]; omega)))
+      LinearMap.codRestrict _ LinearMap.id (mem_closedForms_top o hk)
 
 /-- The inverse of the Hodge isomorphism sends the de Rham class of a top form to its harmonic
 projection. -/
@@ -142,9 +150,8 @@ theorem harmonicProjectionTop_eq_iff {φ : SmoothForm 𝓘(ℝ, CoordinateSpace 
     {η : harmonicForms o hk} :
     harmonicProjectionTop o hk φ = η ↔
       φ - η ∈ exactForms 𝓘(ℝ, CoordinateSpace n) M (k + 1) := by
-  have hφ : φ ∈ closedForms 𝓘(ℝ, CoordinateSpace n) M (k + 1) :=
-    mem_closedForms_of_finrank_le _ (o.card_eq.symm.trans_le (by rw [Fintype.card_fin]; omega)) φ
-  have h := harmonicForms.toDeRhamCohomology_harmonicProjectionTop o hk ⟨φ, hφ⟩
+  have h :=
+    harmonicForms.toDeRhamCohomology_harmonicProjectionTop o hk ⟨φ, mem_closedForms_top o hk φ⟩
   rw [Subtype.coe_mk] at h
   rw [← (harmonicForms.toDeRhamCohomology_injective o hk).eq_iff, h,
     harmonicForms.toDeRhamCohomology_apply, deRhamCohomology.mk_eq_mk_iff]
@@ -337,7 +344,7 @@ theorem hodgeLaplacian_greenOperatorTop (φ : SmoothForm 𝓘(ℝ, CoordinateSpa
 theorem harmonicProjectionTop_greenOperatorTop
     (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
     harmonicProjectionTop o hk (greenOperatorTop o hk φ) = 0 :=
-  LinearMap.mem_ker.1 (LinearMap.greenOperator_mem_ker _ _ _ _ _ φ)
+  LinearMap.apply_greenOperator_eq_zero _ _ _ _ _ φ
 
 /-- **The Hodge decomposition `φ = H φ + Δ (G φ)` of a top form.** -/
 theorem harmonicProjectionTop_add_hodgeLaplacian_greenOperatorTop

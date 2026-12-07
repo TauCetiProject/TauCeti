@@ -103,7 +103,7 @@ theorem hodgeLaplacian_greenOperator (φ : SmoothForm 𝓘(ℝ, CoordinateSpace 
 @[simp]
 theorem harmonicProjection_greenOperator (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
     harmonicProjection o hkl hkl' (greenOperator o hkl hkl' φ) = 0 :=
-  LinearMap.mem_ker.1 (LinearMap.greenOperator_mem_ker _ _ _ _ _ φ)
+  LinearMap.apply_greenOperator_eq_zero _ _ _ _ _ φ
 
 /-- **The Hodge decomposition `φ = H φ + Δ (G φ)`.** -/
 theorem harmonicProjection_add_hodgeLaplacian_greenOperator

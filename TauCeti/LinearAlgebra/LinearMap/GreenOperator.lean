@@ -28,9 +28,9 @@ projection. The Green operators of the Hodge Laplacian on smooth forms are built
 
 ## Main results
 
-* `LinearMap.apply_greenOperator`, `LinearMap.greenOperator_mem_ker`,
-  `LinearMap.greenOperator_eq_iff`: `Δ (G φ) = φ - H φ` and `H (G φ) = 0`, which characterize
-  `G φ`.
+* `LinearMap.apply_greenOperator`, `LinearMap.apply_greenOperator_eq_zero`,
+  `LinearMap.greenOperator_mem_ker`, `LinearMap.greenOperator_eq_iff`: `Δ (G φ) = φ - H φ` and
+  `H (G φ) = 0`, which characterize `G φ`.
 * `LinearMap.greenOperator_apply_apply`: `G (Δ β) = β - H β`.
 * `LinearMap.ker_greenOperator`, `LinearMap.range_greenOperator`: `G` has kernel `p` and range
   `ker H`.
@@ -85,6 +85,7 @@ def greenOperator : V →ₗ[R] V :=
       subRetraction H hH
 
 /-- **The Green operator inverts `Δ` up to `H`**: `Δ (G φ) = φ - H φ`. -/
+@[simp]
 theorem apply_greenOperator (φ : V) : Δ (Δ.greenOperator H hH hker hrange φ) = φ - H φ :=
   congrArg Subtype.val
     ((LinearEquiv.ofBijective _ (bijective_restrictKer Δ H hH hker hrange)).apply_symm_apply
@@ -93,6 +94,11 @@ theorem apply_greenOperator (φ : V) : Δ (Δ.greenOperator H hH hker hrange φ)
 /-- **The Green operator takes values in the kernel of `H`**: `H (G φ) = 0`. -/
 theorem greenOperator_mem_ker (φ : V) : Δ.greenOperator H hH hker hrange φ ∈ ker H :=
   Submodule.coe_mem _
+
+/-- **The retraction `H` vanishes on the Green operator**: `H (G φ) = 0`. -/
+@[simp]
+theorem apply_greenOperator_eq_zero (φ : V) : H (Δ.greenOperator H hH hker hrange φ) = 0 :=
+  mem_ker.1 (greenOperator_mem_ker Δ H hH hker hrange φ)
 
 /-- **Characterization of the Green operator**: `G φ` is the unique `β` with `H β = 0` and
 `Δ β = φ - H φ`. -/
@@ -111,6 +117,7 @@ theorem greenOperator_eq_iff {φ β : V} :
       Submodule.coe_zero]
 
 /-- **The Green operator inverts `Δ` on the kernel of `H`**: `G (Δ β) = β - H β`. -/
+@[simp]
 theorem greenOperator_apply_apply (β : V) :
     Δ.greenOperator H hH hker hrange (Δ β) = β - H β := by
   have hHβ : Δ (H β) = 0 := mem_ker.1 (hker.ge (H β).property)
