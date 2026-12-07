@@ -133,11 +133,11 @@ theorem IsSymm.equivalent_of_dvd_sub [IsDomain R] (π : R) [IsAdicComplete (Idea
   -- The two composites are isometries of nondegenerate forms, hence bijective.
   have hbij : Function.Bijective (ψ ∘ₗ ψ') :=
     TauCeti.BilinForm.IsIsometry.bijective
-      (separatingLeft_of_toMatrix_mul_eq_smul c (pow_ne_zero _ hπ) hH)
+      (separatingLeft_of_toMatrix_mul_eq_smul c (IsRegular.of_ne_zero (pow_ne_zero _ hπ)).left hH)
       ((TauCeti.BilinForm.isIsometry_iff (B := C)).mpr fun x y ↦ by simp [hψ, hψ'])
   have hbij' : Function.Bijective (ψ' ∘ₗ ψ) :=
     TauCeti.BilinForm.IsIsometry.bijective
-      (separatingLeft_of_toMatrix_mul_eq_smul b (pow_ne_zero _ hπ) hH')
+      (separatingLeft_of_toMatrix_mul_eq_smul b (IsRegular.of_ne_zero (pow_ne_zero _ hπ)).left hH')
       ((TauCeti.BilinForm.isIsometry_iff (B := C')).mpr fun x y ↦ by simp [hψ, hψ'])
   rw [LinearMap.coe_comp] at hbij hbij'
   have hψbij : Function.Bijective ψ := ⟨.of_comp hbij'.1, .of_comp hbij.2⟩

@@ -53,6 +53,9 @@ two-form on the plane under pullback.
   linear equivalence or as a linear map, including when `V × W` has no finite basis.
 * `LinearMap.det_eq_one_of_add_smul_eq_of_involutive`: an endomorphism of `V × V` conjugate by a
   shear to a block triangular map with an involution on both diagonal blocks has determinant one.
+* `LinearMap.det_toMatrix_conj_blockUpper_mul_pow`: conjugating `(x, t) ↦ (F x + S t, a • t)`
+  across `(V × T) ≃ₗ[R] P` satisfies `det ψ * a ^ card ι = a ^ card ν * det F` in any finite
+  bases of `P` and `V`, without assuming `T` is free.
 * `Module.End.det_blockTriangular`: the determinant of a block upper triangular endomorphism
   `a.blockTriangular b x` is `det a * det b`.
 -/
@@ -329,6 +332,60 @@ theorem det_eq_one_of_add_smul_eq_of_involutive {R V : Type*} [CommRing R] [AddC
       LinearEquiv.det_refl, Units.val_one]
   · exact det_eq_one_of_not_module_finite
       (fun _ ↦ hV (.of_surjective _ (fst_surjective (M₂ := V)))) L
+
+/-- **Determinant of a block upper triangular map on a direct summand.** Conjugating the map
+`(x, t) ↦ (F x + S t, a • t)` across `e : (V × T) ≃ₗ[R] P` satisfies
+`det ψ * a ^ card ι = a ^ card ν * det F` in any finite bases `d : Basis ν R P` and
+`bV : Basis ι R V`, without assuming `T` is free: swap the `V`-summand of `P` with an external
+copy of `V` on `P × V`. -/
+theorem det_toMatrix_conj_blockUpper_mul_pow {R V T P ι ν : Type*} [CommRing R] [AddCommMonoid V]
+    [Module R V] [AddCommMonoid T] [Module R T] [AddCommMonoid P] [Module R P] [Fintype ι]
+    [DecidableEq ι] [Fintype ν] [DecidableEq ν] (e : (V × T) ≃ₗ[R] P) (bV : Module.Basis ι R V)
+    (d : Module.Basis ν R P) (F : V →ₗ[R] V) (S : T →ₗ[R] V) (a : R) :
+    let L : (V × T) →ₗ[R] (V × T) :=
+      (F.comp (LinearMap.fst R V T) + S.comp (LinearMap.snd R V T)).prod
+        (a • LinearMap.snd R V T)
+    (LinearMap.toMatrix d d (e.toLinearMap ∘ₗ L ∘ₗ e.symm.toLinearMap)).det *
+        a ^ Fintype.card ι =
+      a ^ Fintype.card ν * (LinearMap.toMatrix bV bV F).det := by
+  intro L
+  let ψ : P →ₗ[R] P := e.toLinearMap ∘ₗ L ∘ₗ e.symm.toLinearMap
+  let swapV : ((V × T) × V) ≃ₗ[R] ((V × T) × V) :=
+    { toFun := fun ⟨⟨x, t⟩, w⟩ ↦ ⟨⟨w, t⟩, x⟩
+      invFun := fun ⟨⟨x, t⟩, w⟩ ↦ ⟨⟨w, t⟩, x⟩
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun _ _ ↦ rfl
+      left_inv := fun _ ↦ rfl
+      right_inv := fun _ ↦ rfl }
+  let σ : (P × V) ≃ₗ[R] (P × V) :=
+    (e.symm.prodCongr (.refl R V)).trans (swapV.trans (e.prodCongr (.refl R V)))
+  let G : (P × V) →ₗ[R] (P × V) :=
+    (a • LinearMap.fst R P V).prod
+      (F.comp (LinearMap.snd R P V) +
+        (S.comp (LinearMap.snd R V T ∘ₗ e.symm.toLinearMap)).comp (LinearMap.fst R P V))
+  have hconj :
+      σ.toLinearMap ∘ₗ LinearMap.prodMap ψ (a • LinearMap.id) ∘ₗ σ.symm.toLinearMap = G := by
+    refine LinearMap.ext fun ⟨p, x⟩ ↦ ?_
+    obtain ⟨⟨w, t⟩, rfl⟩ := e.surjective p
+    simp [σ, swapV, ψ, L, G, ← map_smul]
+  let D := d.prod bV
+  have hM1 : LinearMap.toMatrix D D (LinearMap.prodMap ψ (a • LinearMap.id)) =
+      Matrix.fromBlocks (LinearMap.toMatrix d d ψ) 0 0 (a • 1) := by
+    ext (i | i) (j | j) <;> simp [D, LinearMap.toMatrix_apply, Finsupp.single_apply,
+      Matrix.one_apply, eq_comm]
+  have hM2 : LinearMap.toMatrix D D G =
+      Matrix.fromBlocks (a • 1) 0
+        (LinearMap.toMatrix d bV (S ∘ₗ LinearMap.snd R V T ∘ₗ e.symm.toLinearMap))
+        (LinearMap.toMatrix bV bV F) := by
+    ext (i | i) (j | j) <;> simp [D, G, LinearMap.toMatrix_apply, Finsupp.single_apply,
+      Matrix.one_apply, eq_comm]
+  have hσM := congrArg (fun f ↦ (LinearMap.toMatrix D D f).det) hconj
+  rw [LinearMap.toMatrix_comp D D D, LinearMap.toMatrix_comp D D D, ← Matrix.mul_assoc,
+    Matrix.det_conj_of_mul_eq_one (by rw [← LinearMap.toMatrix_comp]; simp)
+      (by rw [← LinearMap.toMatrix_comp]; simp),
+    hM1, hM2, Matrix.det_fromBlocks_zero₂₁, Matrix.det_fromBlocks_zero₁₂,
+    Matrix.det_smul, Matrix.det_smul] at hσM
+  simpa using hσM
 
 end LinearMap
 

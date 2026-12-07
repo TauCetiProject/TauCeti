@@ -334,10 +334,12 @@ theorem IsJordanSplitting.equivalent_restrict_biSup_Ici_of_equivalent [IsDomain 
     TauCeti.biSup_Iic_ite_tsub_eq_biSup_Icc N' hjm] at hlow
   -- Back from the duals to `B` and `B'`, on the constituents of index in `[j + 1, m]`.
   obtain ⟨_, _, _, c, hc⟩ := exists_basis_restrict_biSup_toMatrix_mul_toMatrix_eq_smul
-    h.isInternal.submodule_iSupIndep h.apply_eq_zero hDo (Set.finite_Icc (j + 1) m) fun i hi ↦
+    (Set.finite_Icc (j + 1) m) (h.isInternal.submodule_iSupIndep.comp Subtype.val_injective)
+    (fun i _ i' _ ↦ h.apply_eq_zero i i') (fun i _ i' _ ↦ hDo i i') fun i hi ↦
       (hBD i hi.2).elim fun d hd ↦ ⟨_, _, _, d, hd⟩
   obtain ⟨_, _, _, c', hc'⟩ := exists_basis_restrict_biSup_toMatrix_mul_toMatrix_eq_smul
-    h'.isInternal.submodule_iSupIndep h'.apply_eq_zero hD'o (Set.finite_Icc (j + 1) m) fun i hi ↦
+    (Set.finite_Icc (j + 1) m) (h'.isInternal.submodule_iSupIndep.comp Subtype.val_injective)
+    (fun i _ i' _ ↦ h'.apply_eq_zero i i') (fun i _ i' _ ↦ hD'o i i') fun i hi ↦
       (hBD' i hi.2).elim fun d hd ↦ ⟨_, _, _, d, hd⟩
   rw [TauCeti.biSup_Ici_eq_biSup_Icc N htop, TauCeti.biSup_Ici_eq_biSup_Icc N' htop']
   exact (equivalent_iff_equivalent_of_toMatrix_mul_eq_smul c c' (pow_mem hπ' m) hc hc').mpr hlow
