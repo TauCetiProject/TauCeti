@@ -219,37 +219,37 @@ theorem eval_id (x : Fin 2 → K) : (HomogeneousLift.id K).eval x = x := by
   simp
 
 /-- The linear lift `(γ₀₀ X₀ + γ₀₁ X₁, γ₁₀ X₀ + γ₁₁ X₁)` of an invertible matrix `γ`, of degree
-one; its resultant is `det γ`. -/
+one, given by Mathlib's `Matrix.toMvPolynomial`; its resultant is `det γ`. -/
 noncomputable def ofGL (γ : GL (Fin 2) K) : HomogeneousLift K 1 where
-  forms i := C (γ i 0) * X 0 + C (γ i 1) * X 1
-  isHomogeneous_forms _ := (isHomogeneous_C_mul_X _ 0).add (isHomogeneous_C_mul_X _ 1)
+  forms := (γ : Matrix (Fin 2) (Fin 2) K).toMvPolynomial
+  isHomogeneous_forms := (γ : Matrix (Fin 2) (Fin 2) K).toMvPolynomial_isHomogeneous
   forms_ne_zero h := ne_zero_of_binaryResultant_ne_zero one_ne_zero
-    ((binaryResultant_C_mul_X_add_C_mul_X_eq_det _).trans_ne γ.det_ne_zero) (congrFun h 0)
+    ((Matrix.binaryResultant_toMvPolynomial _).trans_ne γ.det_ne_zero) (congrFun h 0)
   binaryResultant_forms_ne_zero :=
-    (binaryResultant_C_mul_X_add_C_mul_X_eq_det _).trans_ne γ.det_ne_zero
+    (Matrix.binaryResultant_toMvPolynomial _).trans_ne γ.det_ne_zero
 
 @[simp]
-theorem forms_ofGL (γ : GL (Fin 2) K) (i : Fin 2) :
-    (ofGL γ).forms i = C (γ i 0) * X 0 + C (γ i 1) * X 1 :=
+theorem forms_ofGL (γ : GL (Fin 2) K) :
+    (ofGL γ).forms = (γ : Matrix (Fin 2) (Fin 2) K).toMvPolynomial :=
   (rfl)
 
 /-- The resultant of the linear lift of `γ` is `det γ`. -/
 theorem binaryResultant_forms_ofGL (γ : GL (Fin 2) K) :
     ((ofGL γ).forms 0).binaryResultant ((ofGL γ).forms 1) 1 1 =
       (γ : Matrix (Fin 2) (Fin 2) K).det :=
-  binaryResultant_C_mul_X_add_C_mul_X_eq_det _
+  Matrix.binaryResultant_toMvPolynomial _
 
 /-- The linear lift of `γ` acts on `K²` by matrix multiplication. -/
 @[simp]
 theorem eval_ofGL (γ : GL (Fin 2) K) (x : Fin 2 → K) :
     (ofGL γ).eval x = (γ : Matrix (Fin 2) (Fin 2) K).mulVec x := by
   ext i
-  simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
+  simp [Matrix.toMvPolynomial_eval_eq_apply]
 
 @[simp]
 theorem ofGL_one : ofGL (1 : GL (Fin 2) K) = HomogeneousLift.id K := by
-  ext i : 2
-  fin_cases i <;> simp
+  ext1
+  simp
 
 /-- The lift `(p.homogenize n, X₁ ^ n)` of the polynomial map `z ↦ p(z)`, where `n` is the
 degree of `p` (Mathlib's `Polynomial.toTupleMvPolynomial`). Its resultant is
@@ -374,7 +374,7 @@ theorem map_ofConst (σ : K →+* L) (c : Fin 2 → K) (hc : c ≠ 0) :
 theorem map_ofGL (σ : K →+* L) (γ : GL (Fin 2) K) :
     (ofGL γ).map σ = ofGL (Matrix.GeneralLinearGroup.map σ γ) := by
   ext i : 2
-  simp [Matrix.GeneralLinearGroup.map_apply]
+  simp [Matrix.toMvPolynomial_map]
 
 end HomogeneousLift
 

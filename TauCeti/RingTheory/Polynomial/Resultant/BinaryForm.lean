@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.LinearMap.Polynomial
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 public import TauCeti.Algebra.Polynomial.Homogenize.Basic
 
@@ -57,8 +58,9 @@ behind canonical heights and escape rates of rational maps.
 * `MvPolynomial.binaryResultant_X_pow_X_pow`, `MvPolynomial.binaryResultant_C_mul_X_add_C_mul_X`,
   `Polynomial.binaryResultant_toTupleMvPolynomial`: the resultant of `(X₀ᵐ, X₁ⁿ)`, of two linear
   forms, and of the standard lift of a polynomial map.
-* `MvPolynomial.binaryResultant_C_mul_X_add_C_mul_X_eq_det`: the resultant of two linear forms is
-  the determinant of their coefficient matrix.
+* `Matrix.binaryResultant_toMvPolynomial`: the resultant of the two linear forms
+  `Matrix.toMvPolynomial M 0, Matrix.toMvPolynomial M 1` given by the rows of a `2 × 2` matrix `M`
+  is `det M`.
 * `MvPolynomial.IsHomogeneous.exists_mul_add_mul_eq_C_binaryResultant_mul`: for forms of degrees
   `m, n` with `m + n ≥ 1` and a form `H` of degree `m + n - 1`, the certificate
   `A F + B G = Res_{m,n}(F, G) · H`.
@@ -195,12 +197,6 @@ theorem binaryResultant_C_mul_X_add_C_mul_X (a b c e : R) :
       Polynomial.C c * Polynomial.X + Polynomial.C e := by simp
   rw [binaryResultant_def, h₀, h₁, resultant_C_mul_X_add_C_C_mul_X_add_C]
 
-/-- The resultant of the linear forms `(γ₀₀ X₀ + γ₀₁ X₁, γ₁₀ X₀ + γ₁₁ X₁)` is `det γ`. -/
-theorem binaryResultant_C_mul_X_add_C_mul_X_eq_det (γ : Matrix (Fin 2) (Fin 2) R) :
-    (C (γ 0 0) * X 0 + C (γ 0 1) * X 1 : MvPolynomial (Fin 2) R).binaryResultant
-      (C (γ 1 0) * X 0 + C (γ 1 1) * X 1) 1 1 = γ.det := by
-  rw [binaryResultant_C_mul_X_add_C_mul_X, Matrix.det_fin_two]
-
 /-- **Bimultiplicativity of the resultant**, in the first form: for binary forms `F₁, F₂`
 homogeneous of degrees `m₁, m₂` and any `G`,
 `Res_{m₁+m₂,n}(F₁ F₂, G) = Res_{m₁,n}(F₁, G) · Res_{m₂,n}(F₂, G)`. -/
@@ -322,3 +318,18 @@ theorem binaryResultant_toTupleMvPolynomial (p : R[X]) :
     aeval_homogenize_X_one _ le_rfl, h₁, resultant_one_right, coeff_natDegree]
 
 end Polynomial
+
+namespace Matrix
+
+variable {R : Type*} [CommRing R]
+
+/-- The resultant of the linear forms `(M₀₀ X₀ + M₀₁ X₁, M₁₀ X₀ + M₁₁ X₁)` given by the rows of a
+`2 × 2` matrix `M` is `det M`. -/
+theorem binaryResultant_toMvPolynomial (M : Matrix (Fin 2) (Fin 2) R) :
+    (M.toMvPolynomial 0).binaryResultant (M.toMvPolynomial 1) 1 1 = M.det := by
+  have h (i : Fin 2) : M.toMvPolynomial i =
+      .C (M i 0) * .X 0 + .C (M i 1) * .X 1 := by
+    simp [toMvPolynomial, Fin.sum_univ_two, MvPolynomial.C_mul_X_eq_monomial]
+  rw [h, h, MvPolynomial.binaryResultant_C_mul_X_add_C_mul_X, det_fin_two]
+
+end Matrix
