@@ -117,8 +117,9 @@ theorem exists_leftInverse_pi_baseChange_iff_baseChange_pi {κ : Type*} [Finite 
   have hcomp : (e : A ⊗[R] ((i : κ) → N i) → ((i : κ) → A ⊗[R] N i)) ∘
       ((LinearMap.pi f).baseChange A) = (LinearMap.pi fun i ↦ (f i).baseChange A) := by
     funext x i
-    simpa only [Function.comp_apply, e, LinearMap.pi_apply, LinearMap.baseChange_eq_lTensor] using
-      congrFun (congrFun (TensorProduct.piRight_comp_lTensor_pi (N := A) A f) x) i
+    simpa only [Function.comp_apply, e, TensorProduct.piRight_apply,
+      LinearMap.baseChange_eq_lTensor, LinearMap.pi_apply] using
+      congrFun (TensorProduct.piRightHom_lTensor_pi (N := A) A f x) i
   constructor
   · rintro ⟨Ψ, hΨ⟩
     exact ⟨Ψ ∘ₗ e.toLinearMap, fun x ↦ by simpa [← hcomp] using hΨ x⟩
@@ -163,11 +164,8 @@ theorem exists_leftInverse_pi_baseChange_iff_injective {κ : Type*} [Finite κ]
   refine ⟨fun ⟨_, hΨ⟩ ↦ hΨ.injective, fun hf ↦ ?_⟩
   rw [exists_leftInverse_pi_baseChange_iff_baseChange_pi,
     exists_leftInverse_baseChange_iff_injective K, LinearMap.baseChange_eq_lTensor]
-  have hf' : Function.Injective (LinearMap.pi fun i ↦ (f i).lTensor A) := fun x y hxy ↦
-    hf (funext fun i ↦ by
-      have hi := congrFun hxy i
-      simpa only [LinearMap.pi_apply, LinearMap.baseChange_eq_lTensor] using hi)
-  exact (TensorProduct.pi_lTensor_injective_iff (N := A) f).mp hf'
+  rw [TensorProduct.pi_baseChange_eq_pi_lTensor] at hf
+  exact (TensorProduct.pi_lTensor_injective_iff (N := A) f).mp hf
 
 /-- Flat base change of an injective `R`-linear map admits an `A`-linear left inverse when `A`
 carries a compatible `K`-module structure over a division ring `K`. -/

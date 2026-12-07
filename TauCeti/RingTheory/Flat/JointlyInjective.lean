@@ -72,9 +72,8 @@ finite family of `R₀`-linear maps `f i : T →ₗ[R₀] S i`. -/
 theorem TauCeti.pi_baseChange_injective_of_flat (f : ∀ i : κ, T →ₗ[R₀] S i)
     (hf : Function.Injective (LinearMap.pi f)) :
     Function.Injective (LinearMap.pi fun i ↦ (f i).baseChange B) := by
-  intro x y h
+  rw [TensorProduct.pi_baseChange_eq_pi_lTensor]
   exact TauCeti.pi_lTensor_injective_of_flat (M := B) f hf
-    (by simpa [LinearMap.pi_apply, LinearMap.baseChange_eq_lTensor, funext_iff] using h)
 
 /-- Over a flat `R₀`-algebra `B`, let `f i : T →ₗ[R₀] S i` (`i : κ`, `κ` finite) be a family of
 `R₀`-linear maps with `LinearMap.pi f` injective that intertwine coefficient actions
@@ -102,6 +101,8 @@ theorem Polynomial.eval₂_baseChange_eq_zero_of_jointly_injective {R' R : Type*
   have hcomp : ((f i).comp (c' a)).baseChange B = ((c i (φ a)).comp (f i)).baseChange B :=
     congrArg (LinearMap.baseChange B) (LinearMap.ext (hφ i a))
   rw [LinearMap.baseChange_comp, LinearMap.baseChange_comp] at hcomp
+  dsimp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    Module.End.baseChangeHom, AlgHom.ofLinearMap, LinearMap.baseChangeHom_apply]
   exact hcomp
 
 end FlatBaseChange
