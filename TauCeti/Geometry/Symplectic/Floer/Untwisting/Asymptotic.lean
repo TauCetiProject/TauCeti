@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.ContinuousMap.Family
 public import TauCeti.Geometry.Manifold.Diffeomorph.Tangent
-public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Global
+public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Path
 public import TauCeti.Geometry.Symplectic.Floer.Untwisting.Basic
 public import TauCeti.Topology.Homotopy.CylinderLoops
 
@@ -26,16 +25,16 @@ into Floer cylinders of `H` (`TauCeti.Geometry.Symplectic.Floer.Untwisting.Basic
 transports the behaviour at the ends `s → ±∞` along this dictionary, in both directions.
 
 * **Loops.** Moving paths `[0, 1] → M` by the flow, `γ ↦ (t ↦ φ_{r, t} (γ t))`, is a homeomorphism
-  of `C(I, M)` for the compact-open topology (`TauCeti.timeDependentFlowPathHomeomorph`), with
-  inverse `γ ↦ (t ↦ φ_{t, r} (γ t))`. The paths `t ↦ w(s, t)` are the images of the paths
-  `t ↦ v(s, t)` (`TauCeti.cylinderLoops_timeDependentFlowOf`), so along any filter, such as
-  `s → ±∞`, the paths of `w` converge to the image of `γ` exactly when those of `v` converge to
+  of `C(I, M)` for the compact-open topology (`TauCeti.timeDependentFlowPathHomeomorph`, in
+  `TauCeti.Geometry.Manifold.Flow.TimeDependent.Path`). The paths `t ↦ w(s, t)` are the images of
+  the paths `t ↦ v(s, t)` (`TauCeti.cylinderLoops_timeDependentFlowOf`), so along any filter, such
+  as `s → ±∞`, the paths of `w` converge to the image of `γ` exactly when those of `v` converge to
   `γ` (`TauCeti.tendsto_cylinderLoops_timeDependentFlowOf_iff`).
 * **Fixed points and orbits.** The constant path at the point `x r` of a `1`-periodic solution `x`
   is carried to the loop of `x` itself
-  (`TauCeti.timeDependentFlowPathHomeomorph_const_eq_orbitLoop`). So the paths of `v` converge to
-  the constant path at a fixed point of the return map exactly when the loops of `w` converge to
-  the loop of the corresponding periodic orbit
+  (`TauCeti.timeDependentFlowPathHomeomorph_const_eq_orbitLoop`, in the same file). So the paths
+  of `v` converge to the constant path at a fixed point of the return map exactly when the loops of
+  `w` converge to the loop of the corresponding periodic orbit
   (`TauCeti.tendsto_cylinderLoops_timeDependentFlowOf_orbitLoop_iff`): the asymptotic generators
   of the seamed equation are those of the Hamiltonian one.
 * **Closed loops.** For a `1`-periodic Hamiltonian and the flow from time `0`, the paths of `w`
@@ -57,11 +56,6 @@ transports the behaviour at the ends `s → ±∞` along this dictionary, in bot
 
 The convergence of the paths is uniform in `t ∈ [0, 1]`, as the compact-open topology of `C(I, M)`
 is; the convergence of the derivatives is stated at each fixed `t`.
-
-## Main definitions
-
-* `TauCeti.timeDependentFlowPathHomeomorph`: moving paths by the flow, as a homeomorphism of
-  `C(I, M)`.
 
 ## Main results
 
@@ -103,50 +97,6 @@ variable [CompleteSpace E] [IsManifold I 1 M] {X : ℝ → (x : M) → TangentSp
     (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
 include hc hX
 
-/-- The time-dependent flow from time `r` to the times of the unit interval, jointly in the time
-and the initial point. -/
-private def timeDependentFlowOfFrom (r : ℝ) : C(unitInterval × M, M) :=
-  ⟨fun p ↦ timeDependentFlowOf X r p.1 p.2,
-    (contMDiff_timeDependentFlowOf hc le_rfl hX).continuous.comp
-      (f := fun p : unitInterval × M ↦ (((r, (p.1 : ℝ)) : ℝ × ℝ), p.2))
-      ((continuous_const.prodMk (continuous_subtypeVal.comp continuous_fst)).prodMk
-        continuous_snd)⟩
-
-/-- The time-dependent flow from the times of the unit interval back to time `r`, jointly in the
-time and the initial point. -/
-private def timeDependentFlowOfTo (r : ℝ) : C(unitInterval × M, M) :=
-  ⟨fun p ↦ timeDependentFlowOf X p.1 r p.2,
-    (contMDiff_timeDependentFlowOf hc le_rfl hX).continuous.comp
-      (f := fun p : unitInterval × M ↦ ((((p.1 : ℝ), r) : ℝ × ℝ), p.2))
-      (((continuous_subtypeVal.comp continuous_fst).prodMk continuous_const).prodMk
-        continuous_snd)⟩
-
-/-- **Moving paths by the time-dependent flow.** For a jointly `C¹` time-dependent field `X` with
-complete suspension and an initial time `r`, the map `γ ↦ (t ↦ φ_{r, t} (γ t))` on paths
-`γ : [0, 1] → M` is a homeomorphism of `C(I, M)` with the compact-open topology; its inverse moves
-paths back, `γ ↦ (t ↦ φ_{t, r} (γ t))`. -/
-def timeDependentFlowPathHomeomorph (r : ℝ) : C(unitInterval, M) ≃ₜ C(unitInterval, M) where
-  toFun γ := (timeDependentFlowOfFrom hc hX r).comp ((ContinuousMap.id _).prodMk γ)
-  invFun γ := (timeDependentFlowOfTo hc hX r).comp ((ContinuousMap.id _).prodMk γ)
-  left_inv γ := ContinuousMap.ext fun t ↦ timeDependentFlowOf_symm hc hX r t (γ t)
-  right_inv γ := ContinuousMap.ext fun t ↦ timeDependentFlowOf_symm hc hX t r (γ t)
-  continuous_toFun := ContinuousMap.continuous_comp_prodMk _
-  continuous_invFun := ContinuousMap.continuous_comp_prodMk _
-
-/-- Moving a path by the flow from time `r` moves each of its points by the flow to its time. -/
-@[simp]
-theorem timeDependentFlowPathHomeomorph_apply (r : ℝ) (γ : C(unitInterval, M))
-    (t : unitInterval) :
-    timeDependentFlowPathHomeomorph hc hX r γ t = timeDependentFlowOf X r t (γ t) :=
-  (rfl)
-
-/-- The inverse of moving paths by the flow from time `r` moves each point back to time `r`. -/
-@[simp]
-theorem timeDependentFlowPathHomeomorph_symm_apply (r : ℝ) (γ : C(unitInterval, M))
-    (t : unitInterval) :
-    (timeDependentFlowPathHomeomorph hc hX r).symm γ t = timeDependentFlowOf X t r (γ t) :=
-  (rfl)
-
 /-- **The paths of a map moved by the flow.** The path `t ↦ φ_{r, t} (v(s, t))` of the map moved
 by the flow at height `s` is the path `t ↦ v(s, t)` of `v` moved by the flow. -/
 theorem cylinderLoops_timeDependentFlowOf (r : ℝ) {v : ℝ × ℝ → M} (hv : Continuous v)
@@ -169,19 +119,6 @@ theorem tendsto_cylinderLoops_timeDependentFlowOf_iff (r : ℝ) {v : ℝ × ℝ 
     (f := cylinderLoops v hv)]
   exact Iff.of_eq (congrArg (Tendsto · l _)
     (funext (cylinderLoops_timeDependentFlowOf hc hX r hv hw)))
-
-/-- **The constant path at a fixed point moves to the periodic orbit.** For a contractible
-`1`-periodic solution `x` of `X`, moving the constant path at `x r` by the flow from time `r` gives
-the loop of `x`: the point `x r` flows to `x t` at every time `t`. -/
-theorem timeDependentFlowPathHomeomorph_const_eq_orbitLoop (r : ℝ)
-    (x : contractiblePeriodicSolutions X 1) :
-    timeDependentFlowPathHomeomorph hc hX r (ContinuousMap.const unitInterval (x.val r)) =
-      (orbitLoop x).toContinuousMap :=
-  ContinuousMap.ext fun t ↦ by
-    rw [timeDependentFlowPathHomeomorph_apply, ContinuousMap.const_apply, Path.coe_toContinuousMap,
-      orbitLoop_apply]
-    exact timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX
-      (mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).1 r t
 
 /-- **Asymptotic orbits under untwisting.** For a contractible `1`-periodic solution `x` of `X`,
 the loops `t ↦ φ_{r, t} (v(s, t))` of the map moved by the flow converge along `l` in `C(I, M)` to
@@ -210,12 +147,14 @@ variable [FiniteDimensional ℝ E] [IsManifold I ∞ M] {σ : SmoothTwoForm I M}
 include hc hX
 
 /-- **Asymptotics of the derivatives under untwisting.** Fix a time `t` and a direction `e`, and
-let `v` be differentiable at the points `(s, t)`. Along any filter `l` of heights, such as
-`s → ±∞`, the perturbed derivatives `(dw - X_H dt)(e)` of `w(s', t) = φ_{r, t} (v(s', t))` at
-`(s, t)` converge in the tangent bundle to the image of a vector `q` under the tangent map of the
-time-`t` flow exactly when the derivatives `dv(e)` of `v` at `(s, t)` converge to `q`. -/
+let `l` be a filter of heights, such as `s → ±∞`, along which `v` is eventually differentiable at
+the points `(s, t)`. Then the perturbed derivatives `(dw - X_H dt)(e)` of
+`w(s', t) = φ_{r, t} (v(s', t))` at `(s, t)` converge in the tangent bundle to the image of a vector
+`q` under the tangent map of the time-`t` flow exactly when the derivatives `dv(e)` of `v` at
+`(s, t)` converge to `q`. -/
 theorem tendsto_perturbedMFDeriv_timeDependentFlowOf_iff (r t : ℝ) {v : ℝ × ℝ → M}
-    (hv : ∀ s, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I v (s, t)) (e : ℝ × ℝ) {l : Filter ℝ}
+    {l : Filter ℝ}
+    (hv : ∀ᶠ s in l, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I v (s, t)) (e : ℝ × ℝ)
     {q : TangentBundle I M} :
     Tendsto (fun s ↦ (⟨timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) r t
         (v (s, t)), σ.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2)
@@ -234,20 +173,21 @@ theorem tendsto_perturbedMFDeriv_timeDependentFlowOf_iff (r t : ℝ) {v : ℝ ×
     exact congrArg (tangentMap I I) (funext (timeDependentFlowDiffeomorph_apply hc le_rfl hX r t))
   rw [Φ.isInducing.tendsto_nhds_iff (f := fun s ↦ (⟨v (s, t),
     mfderiv 𝓘(ℝ, ℝ × ℝ) I v (s, t) e⟩ : TangentBundle I M)), hΦ]
-  refine Iff.of_eq (congrArg (Tendsto · l _) (funext fun s ↦ ?_))
+  refine tendsto_congr' (hv.mono fun s hs ↦ ?_)
   -- The perturbed derivative of `w` is the differential of the flow applied to that of `v`.
-  simp only [comp_apply, tangentMap, perturbedMFDeriv_timeDependentFlowOf hX hc r (hv s)]
+  simp only [comp_apply, tangentMap, perturbedMFDeriv_timeDependentFlowOf hX hc r hs]
   -- A composite of continuous linear maps applied to `e` is the second applied to the first; the
   -- tangent-space types block `ContinuousLinearMap.comp_apply` as a rewrite.
   rfl
 
-/-- **Decay of the derivatives under untwisting.** Fix a time `t` and a direction `e`, and let `v`
-be differentiable at the points `(s, t)`. Along any filter `l` of heights, the perturbed
-derivatives `(dw - X_H dt)(e)` of `w(s', t) = φ_{r, t} (v(s', t))` at `(s, t)` converge in the
-tangent bundle to the zero vector at `φ_{r, t} p` exactly when the derivatives `dv(e)` of `v`
+/-- **Decay of the derivatives under untwisting.** Fix a time `t` and a direction `e`, and let `l`
+be a filter of heights along which `v` is eventually differentiable at the points `(s, t)`. The
+perturbed derivatives `(dw - X_H dt)(e)` of `w(s', t) = φ_{r, t} (v(s', t))` at `(s, t)` converge in
+the tangent bundle to the zero vector at `φ_{r, t} p` exactly when the derivatives `dv(e)` of `v`
 converge to the zero vector at `p`. -/
 theorem tendsto_perturbedMFDeriv_timeDependentFlowOf_zero_iff (r t : ℝ) {v : ℝ × ℝ → M}
-    (hv : ∀ s, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I v (s, t)) (e : ℝ × ℝ) {l : Filter ℝ} (p : M) :
+    {l : Filter ℝ}
+    (hv : ∀ᶠ s in l, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I v (s, t)) (e : ℝ × ℝ) (p : M) :
     Tendsto (fun s ↦ (⟨timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) r t
         (v (s, t)), σ.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2)
           (fun w ↦ timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (H t)) r w.2 (v w))
