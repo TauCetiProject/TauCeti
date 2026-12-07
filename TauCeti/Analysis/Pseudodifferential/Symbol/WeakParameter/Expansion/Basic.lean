@@ -65,6 +65,9 @@ with the resolvent of an operator is not made here.
 * `TauCeti.WeakParameterSymbol.expansionRightNormalizedResolventTerms`,
   `TauCeti.WeakParameterSymbol.expansionLeftNormalizedResolventTerms`: the terms of the formal
   right and left parametrices of the expansion `1 - r (p + a₀ + a₁ + ⋯)`.
+* `TauCeti.WeakParameterSymbol.expansionRightSharpTermSum`,
+  `TauCeti.WeakParameterSymbol.expansionLeftSharpTermSum`: the composition terms of a given total
+  degree of the expansion with the earlier terms, which the recursions compose with the resolvent.
 * `exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum_expansionRight`,
   `exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum_expansionLeft`: the
   Balakrishnan integrals of the full parametrices are classical.
@@ -138,6 +141,43 @@ private theorem expansionRight_order_le' (N : ℕ) (j : Fin (N + 1)) (l : Fin (N
   push_cast
   linarith
 
+/-- The composition terms of total degree `N + 1` of the expansion `(p, a₀, a₁, …)`, of orders
+`d - l` for `p = a₋₁` and `aₗ`, with symbols `qⱼ` of frequency orders `-j`, `j ≤ N`:
+
+`∑_{j ≤ N} (sharpTerm p qⱼ (N + 1 - j) + ∑_{l ≤ N - j} sharpTerm aₗ qⱼ (N - j - l))`,
+
+a weakly parameter-dependent symbol of frequency order `d - (N + 1)`. The recursion for the formal
+right parametrix of an expansion composes it with the resolvent
+(`TauCeti.WeakParameterSymbol.expansionRightNormalizedResolventTerms`). -/
+def expansionRightSharpTermSum (p : Symbol n V V d)
+    (a : (l : ℕ) → Symbol n V V (d - ((l + 1 : ℕ) : ℝ))) (N : ℕ)
+    (t : (j : Fin (N + 1)) → WeakParameterSymbol n R V V d (-((j : ℕ) : ℝ))) :
+    WeakParameterSymbol n R V V d (d - ((N + 1 : ℕ) : ℝ)) :=
+  ∑ j : Fin (N + 1), (inclusion (expansionRight_order_le N j) le_rfl
+      ((ofSymbol p : WeakParameterSymbol n R V V d d).sharpTerm (t j) (N + 1 - j)) +
+    ∑ l : Fin (N + 1 - j), inclusion (expansionRight_order_le' N j l) le_rfl
+      ((ofSymbol (a l) : WeakParameterSymbol n R V V d _).sharpTerm (t j) (N - j - l)))
+
+/-- The coefficients of the composition terms of total degree `N + 1` of an expansion with the
+first `N + 1` terms of a sequence of symbols `qⱼ` of frequency orders `-j`. -/
+theorem coefficient_expansionRightSharpTermSum (p : Symbol n V V d)
+    (a : (l : ℕ) → Symbol n V V (d - ((l + 1 : ℕ) : ℝ))) (N : ℕ)
+    (t : (j : ℕ) → WeakParameterSymbol n R V V d (-(j : ℝ)))
+    (q : CoordinateSpace n × CoordinateSpace n) (r : ℂ) :
+    (expansionRightSharpTermSum p a N fun j ↦ t j).coefficient q r =
+      ∑ j ∈ range (N + 1),
+        (((ofSymbol p : WeakParameterSymbol n R V V d d).sharpTerm (t j) (N + 1 - j)).coefficient
+            q r +
+          ∑ l ∈ range (N + 1 - j), ((ofSymbol (a l) : WeakParameterSymbol n R V V d _).sharpTerm
+            (t j) (N - j - l)).coefficient q r) := by
+  simp only [expansionRightSharpTermSum, coefficient_inclusion, coefficient_sum, coefficient_add,
+    Finset.sum_apply, Pi.add_apply]
+  rw [← Fin.sum_univ_eq_sum_range]
+  refine Fintype.sum_congr _ _ fun j ↦ ?_
+  congr 1
+  exact Fin.sum_univ_eq_sum_range (fun l ↦ ((ofSymbol (a l) :
+    WeakParameterSymbol n R V V d _).sharpTerm (t j) (N - j - l)).coefficient q r) _
+
 /-- The terms `q₀, q₁, …` of the formal right parametrix of `1 - r (p + a₀ + a₁ + ⋯)`, for a
 parameter-elliptic symbol `p` of order `d` and symbols `aₗ` of orders `d - (l + 1)`, with `qⱼ`
 weakly parameter-dependent of frequency order `-j` and anisotropy `d`: `q₀ = (1 - r p)⁻¹` is the
@@ -156,13 +196,8 @@ def expansionRightNormalizedResolventTerms (p : Symbol n V V d) (hp : p.IsParame
     (N : ℕ) → WeakParameterSymbol n R V V d (-(N : ℝ))
   | 0 => inclusion (by simp) le_rfl (normalizedResolvent p hp)
   | N + 1 => inclusion (le_of_eq (by ring)) le_rfl
-      ((resolvent p hp).comp (∑ j : Fin (N + 1),
-        (inclusion (expansionRight_order_le N j) le_rfl
-          ((ofSymbol p : WeakParameterSymbol n R V V d d).sharpTerm
-            (expansionRightNormalizedResolventTerms p hp a j) (N + 1 - j)) +
-        ∑ l : Fin (N + 1 - j), inclusion (expansionRight_order_le' N j l) le_rfl
-          ((ofSymbol (a l) : WeakParameterSymbol n R V V d _).sharpTerm
-            (expansionRightNormalizedResolventTerms p hp a j) (N - j - l)))))
+      ((resolvent p hp).comp (expansionRightSharpTermSum p a N fun j ↦
+        expansionRightNormalizedResolventTerms p hp a j))
 decreasing_by exact j.isLt
 
 variable {p : Symbol n V V d} {hp : p.IsParameterElliptic R}
@@ -187,15 +222,7 @@ theorem coefficient_expansionRightNormalizedResolventTerms_succ (N : ℕ)
           ∑ l ∈ range (N + 1 - j), ((ofSymbol (a l) : WeakParameterSymbol n R V V d _).sharpTerm
             (expansionRightNormalizedResolventTerms p hp a j) (N - j - l)).coefficient q r) := by
   rw [expansionRightNormalizedResolventTerms]
-  simp only [coefficient_inclusion, coefficient_comp, coefficient_sum, coefficient_add,
-    Finset.sum_apply, Pi.add_apply]
-  congr 1
-  rw [← Fin.sum_univ_eq_sum_range]
-  refine Fintype.sum_congr _ _ fun j ↦ ?_
-  congr 1
-  exact Fin.sum_univ_eq_sum_range (fun l ↦ ((ofSymbol (a l) :
-    WeakParameterSymbol n R V V d _).sharpTerm (expansionRightNormalizedResolventTerms p hp a j)
-      (N - j - l)).coefficient q r) _
+  simp only [coefficient_inclusion, coefficient_comp, coefficient_expansionRightSharpTermSum]
 
 /-- **The right parametrix of a one-term expansion.** Without lower-order terms, the formal right
 parametrix of the expansion `1 - r (p + 0 + 0 + ⋯)` is that of `1 - r p`. -/
@@ -229,7 +256,7 @@ theorem isQuasiHomogeneousAbove_expansionRightNormalizedResolventTerms {ρ ρ' :
   · rw [expansionRightNormalizedResolventTerms]
     exact (((isQuasiHomogeneousAbove_normalizedResolvent hpd).mono hρ.le).inclusion _).congr_degree
       (by simp)
-  · rw [expansionRightNormalizedResolventTerms]
+  · rw [expansionRightNormalizedResolventTerms, expansionRightSharpTermSum]
     have hρ₁ : ρ < (ρ + ρ') / 2 := by linarith
     have hρ₂ : (ρ + ρ') / 2 < ρ' := by linarith
     refine ((IsQuasiHomogeneousAbove.comp (μ := d - (k + 1 : ℕ))
@@ -255,7 +282,7 @@ theorem hasParameterDecay_expansionRightNormalizedResolventTerms (N : ℕ) :
   rcases N with _ | N
   · rw [expansionRightNormalizedResolventTerms]
     exact (hasParameterDecay_normalizedResolvent hp).inclusion _
-  · rw [expansionRightNormalizedResolventTerms]
+  · rw [expansionRightNormalizedResolventTerms, expansionRightSharpTermSum]
     refine ((HasParameterDecay.sum _ fun j _ ↦ ?_).comp_right (resolvent p hp)).inclusion _
     exact (((ih j j.isLt).sharpTerm_right _ _).inclusion _).add
       (HasParameterDecay.sum _ fun l _ ↦ ((ih j j.isLt).sharpTerm_right _ _).inclusion _)
@@ -294,6 +321,43 @@ private theorem expansionLeft_order_le' (N : ℕ) (j : Fin (N + 1)) (l : Fin (N 
   push_cast
   linarith
 
+/-- The composition terms of total degree `N + 1` of symbols `qⱼ` of frequency orders `-j`,
+`j ≤ N`, with the expansion `(p, a₀, a₁, …)`, of orders `d - l` for `p = a₋₁` and `aₗ`:
+
+`∑_{j ≤ N} (sharpTerm qⱼ p (N + 1 - j) + ∑_{l ≤ N - j} sharpTerm qⱼ aₗ (N - j - l))`,
+
+a weakly parameter-dependent symbol of frequency order `d - (N + 1)`. The recursion for the formal
+left parametrix of an expansion composes it with the resolvent
+(`TauCeti.WeakParameterSymbol.expansionLeftNormalizedResolventTerms`). -/
+def expansionLeftSharpTermSum (p : Symbol n V V d)
+    (a : (l : ℕ) → Symbol n V V (d - ((l + 1 : ℕ) : ℝ))) (N : ℕ)
+    (t : (j : Fin (N + 1)) → WeakParameterSymbol n R V V d (-((j : ℕ) : ℝ))) :
+    WeakParameterSymbol n R V V d (d - ((N + 1 : ℕ) : ℝ)) :=
+  ∑ j : Fin (N + 1), (inclusion (expansionLeft_order_le N j) le_rfl
+      ((t j).sharpTerm (ofSymbol p : WeakParameterSymbol n R V V d d) (N + 1 - j)) +
+    ∑ l : Fin (N + 1 - j), inclusion (expansionLeft_order_le' N j l) le_rfl
+      ((t j).sharpTerm (ofSymbol (a l) : WeakParameterSymbol n R V V d _) (N - j - l)))
+
+/-- The coefficients of the composition terms of total degree `N + 1` of the first `N + 1` terms
+of a sequence of symbols `qⱼ` of frequency orders `-j` with an expansion. -/
+theorem coefficient_expansionLeftSharpTermSum (p : Symbol n V V d)
+    (a : (l : ℕ) → Symbol n V V (d - ((l + 1 : ℕ) : ℝ))) (N : ℕ)
+    (t : (j : ℕ) → WeakParameterSymbol n R V V d (-(j : ℝ)))
+    (q : CoordinateSpace n × CoordinateSpace n) (r : ℂ) :
+    (expansionLeftSharpTermSum p a N fun j ↦ t j).coefficient q r =
+      ∑ j ∈ range (N + 1),
+        (((t j).sharpTerm (ofSymbol p : WeakParameterSymbol n R V V d d) (N + 1 - j)).coefficient
+            q r +
+          ∑ l ∈ range (N + 1 - j), ((t j).sharpTerm
+            (ofSymbol (a l) : WeakParameterSymbol n R V V d _) (N - j - l)).coefficient q r) := by
+  simp only [expansionLeftSharpTermSum, coefficient_inclusion, coefficient_sum, coefficient_add,
+    Finset.sum_apply, Pi.add_apply]
+  rw [← Fin.sum_univ_eq_sum_range]
+  refine Fintype.sum_congr _ _ fun j ↦ ?_
+  congr 1
+  exact Fin.sum_univ_eq_sum_range (fun l ↦ ((t j).sharpTerm
+    (ofSymbol (a l) : WeakParameterSymbol n R V V d _) (N - j - l)).coefficient q r) _
+
 /-- The terms `q₀, q₁, …` of the formal left parametrix of `1 - r (p + a₀ + a₁ + ⋯)`, for a
 parameter-elliptic symbol `p` of order `d` and symbols `aₗ` of orders `d - (l + 1)`, with `qⱼ`
 weakly parameter-dependent of frequency order `-j` and anisotropy `d`: `q₀ = (1 - r p)⁻¹` is the
@@ -312,14 +376,8 @@ def expansionLeftNormalizedResolventTerms (p : Symbol n V V d) (hp : p.IsParamet
     (N : ℕ) → WeakParameterSymbol n R V V d (-(N : ℝ))
   | 0 => inclusion (by simp) le_rfl (normalizedResolvent p hp)
   | N + 1 => inclusion (le_of_eq (by ring)) le_rfl
-      ((∑ j : Fin (N + 1),
-        (inclusion (expansionLeft_order_le N j) le_rfl
-          ((expansionLeftNormalizedResolventTerms p hp a j).sharpTerm
-            (ofSymbol p : WeakParameterSymbol n R V V d d) (N + 1 - j)) +
-        ∑ l : Fin (N + 1 - j), inclusion (expansionLeft_order_le' N j l) le_rfl
-          ((expansionLeftNormalizedResolventTerms p hp a j).sharpTerm
-            (ofSymbol (a l) : WeakParameterSymbol n R V V d _) (N - j - l)))).comp
-        (resolvent p hp))
+      ((expansionLeftSharpTermSum p a N fun j ↦
+        expansionLeftNormalizedResolventTerms p hp a j).comp (resolvent p hp))
 decreasing_by exact j.isLt
 
 variable {p : Symbol n V V d} {hp : p.IsParameterElliptic R}
@@ -345,14 +403,7 @@ theorem coefficient_expansionLeftNormalizedResolventTerms_succ (N : ℕ)
             (ofSymbol (a l) : WeakParameterSymbol n R V V d _) (N - j - l)).coefficient q r)) ∘L
         (resolvent p hp).coefficient q r := by
   rw [expansionLeftNormalizedResolventTerms]
-  simp only [coefficient_inclusion, coefficient_comp, coefficient_sum, coefficient_add,
-    Finset.sum_apply, Pi.add_apply]
-  congr 1
-  rw [← Fin.sum_univ_eq_sum_range]
-  refine Fintype.sum_congr _ _ fun j ↦ ?_
-  congr 1
-  exact Fin.sum_univ_eq_sum_range (fun l ↦ ((expansionLeftNormalizedResolventTerms p hp a
-    j).sharpTerm (ofSymbol (a l) : WeakParameterSymbol n R V V d _) (N - j - l)).coefficient q r) _
+  simp only [coefficient_inclusion, coefficient_comp, coefficient_expansionLeftSharpTermSum]
 
 /-- **The left parametrix of a one-term expansion.** Without lower-order terms, the formal left
 parametrix of the expansion `1 - r (p + 0 + 0 + ⋯)` is that of `1 - r p`. -/
@@ -386,7 +437,7 @@ theorem isQuasiHomogeneousAbove_expansionLeftNormalizedResolventTerms {ρ ρ' : 
   · rw [expansionLeftNormalizedResolventTerms]
     exact (((isQuasiHomogeneousAbove_normalizedResolvent hpd).mono hρ.le).inclusion _).congr_degree
       (by simp)
-  · rw [expansionLeftNormalizedResolventTerms]
+  · rw [expansionLeftNormalizedResolventTerms, expansionLeftSharpTermSum]
     have hρ₁ : ρ < (ρ + ρ') / 2 := by linarith
     have hρ₂ : (ρ + ρ') / 2 < ρ' := by linarith
     refine ((IsQuasiHomogeneousAbove.comp (μ' := d - (k + 1 : ℕ))
@@ -412,7 +463,7 @@ theorem hasParameterDecay_expansionLeftNormalizedResolventTerms (N : ℕ) :
   rcases N with _ | N
   · rw [expansionLeftNormalizedResolventTerms]
     exact (hasParameterDecay_normalizedResolvent hp).inclusion _
-  · rw [expansionLeftNormalizedResolventTerms]
+  · rw [expansionLeftNormalizedResolventTerms, expansionLeftSharpTermSum]
     refine ((HasParameterDecay.sum _ fun j _ ↦ ?_).comp_left (resolvent p hp)).inclusion _
     exact (((ih j j.isLt).sharpTerm_left _ _).inclusion _).add
       (HasParameterDecay.sum _ fun l _ ↦ ((ih j j.isLt).sharpTerm_left _ _).inclusion _)
@@ -467,7 +518,7 @@ theorem exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum_e
           (hasParameterDecay_expansionRightNormalizedResolventTerms hp a j)).coefficient (x, ξ)) ∧
       ∀ x ξ, ρ ≤ ‖ξ‖ → ξ ≠ 0 → IsStrictlyPositive (p.coefficient (x, ξ)) →
         c.principal.coefficient (x, ξ) = p.coefficient (x, ξ) ^ (-σ) :=
-  exists_classicalSymbol_of_isDecayingAsymptoticSum hR hσ0 hσ1 hp
+  exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum hR hσ0 hσ1 hp
     (hasParameterDecay_expansionRightNormalizedResolventTerms hp a)
     (fun j _ hρ' ↦ isQuasiHomogeneousAbove_expansionRightNormalizedResolventTerms hpd had hρ' j)
     (funext fun q ↦ funext fun r ↦ coefficient_expansionRightNormalizedResolventTerms_zero q r)
@@ -492,7 +543,7 @@ theorem exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum_e
           (hasParameterDecay_expansionLeftNormalizedResolventTerms hp a j)).coefficient (x, ξ)) ∧
       ∀ x ξ, ρ ≤ ‖ξ‖ → ξ ≠ 0 → IsStrictlyPositive (p.coefficient (x, ξ)) →
         c.principal.coefficient (x, ξ) = p.coefficient (x, ξ) ^ (-σ) :=
-  exists_classicalSymbol_of_isDecayingAsymptoticSum hR hσ0 hσ1 hp
+  exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum hR hσ0 hσ1 hp
     (hasParameterDecay_expansionLeftNormalizedResolventTerms hp a)
     (fun j _ hρ' ↦ isQuasiHomogeneousAbove_expansionLeftNormalizedResolventTerms hpd had hρ' j)
     (funext fun q ↦ funext fun r ↦ coefficient_expansionLeftNormalizedResolventTerms_zero q r)

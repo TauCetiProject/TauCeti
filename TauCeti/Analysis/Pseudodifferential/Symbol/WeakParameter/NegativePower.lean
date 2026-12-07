@@ -369,7 +369,7 @@ integral of `b` is a classical symbol of order `-d σ`, whose homogeneous terms 
 the `tⱼ` at large frequencies and whose principal symbol is `p(x, ξ) ^ (-σ)` where `p(x, ξ)` is
 strictly positive. This is the common part of the classical integrals of the full left and right
 parametrices of `1 - r p` and of an expansion `1 - r (p + a₀ + a₁ + ⋯)`. -/
-theorem exists_classicalSymbol_of_isDecayingAsymptoticSum
+theorem exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum
     {t : ∀ j : ℕ, WeakParameterSymbol n R V V d (-(j : ℝ))} (ht : ∀ j, (t j).HasParameterDecay)
     (htq : ∀ j ρ', ρ < ρ' → (t j).IsQuasiHomogeneousAbove (-j) ρ')
     (ht0 : (t 0).coefficient = (normalizedResolvent p hp).coefficient)
@@ -433,7 +433,7 @@ theorem exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum_l
           (hasParameterDecay_leftNormalizedResolventTerms hp j)).coefficient (x, ξ)) ∧
       ∀ x ξ, ρ ≤ ‖ξ‖ → ξ ≠ 0 → IsStrictlyPositive (p.coefficient (x, ξ)) →
         a.principal.coefficient (x, ξ) = p.coefficient (x, ξ) ^ (-σ) :=
-  exists_classicalSymbol_of_isDecayingAsymptoticSum hR hσ0 hσ1 hp
+  exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum hR hσ0 hσ1 hp
     (hasParameterDecay_leftNormalizedResolventTerms hp)
     (fun j _ hρ' ↦ isQuasiHomogeneousAbove_leftNormalizedResolventTerms hpd hρ' j)
     (funext fun q ↦ funext fun r ↦ coefficient_leftNormalizedResolventTerms_zero q r) hpd hb
@@ -454,7 +454,7 @@ theorem exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum_r
           (hasParameterDecay_rightNormalizedResolventTerms hp j)).coefficient (x, ξ)) ∧
       ∀ x ξ, ρ ≤ ‖ξ‖ → ξ ≠ 0 → IsStrictlyPositive (p.coefficient (x, ξ)) →
         a.principal.coefficient (x, ξ) = p.coefficient (x, ξ) ^ (-σ) :=
-  exists_classicalSymbol_of_isDecayingAsymptoticSum hR hσ0 hσ1 hp
+  exists_classicalSymbol_balakrishnanIntegral_of_isDecayingAsymptoticSum hR hσ0 hσ1 hp
     (hasParameterDecay_rightNormalizedResolventTerms hp)
     (fun j _ hρ' ↦ isQuasiHomogeneousAbove_rightNormalizedResolventTerms hpd hρ' j)
     (funext fun q ↦ funext fun r ↦ coefficient_rightNormalizedResolventTerms_zero q r) hpd hb

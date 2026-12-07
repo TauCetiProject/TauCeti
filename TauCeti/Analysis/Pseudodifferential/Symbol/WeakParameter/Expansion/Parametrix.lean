@@ -37,8 +37,8 @@ they are parametrices of the symbol `1 - r (p + a₀ + a₁ + ⋯)`.
   most `d - min N K`.
 * **The full parametrices.** An asymptotic sum `b ∼ ∑ⱼ qⱼ` satisfies
   `∑_{k < K} sharpTerm c b(r) k = 1 + ρ(r) + r σ(r)` with `ρ` of frequency order `-K` and `σ` of
-  frequency order `d - K`
-  (`exists_sum_coefficient_sharpTerm_eq_add_of_isAsymptoticSum_expansionRight`).
+  frequency order `d - K`; this is
+`exists_sum_coefficient_sharpTerm_eq_add_of_isAsymptoticSum_expansionRightNormalizedResolventTerms`.
 
 The remainders are stated with the factor `r` in front, since `c` itself grows like `‖r‖`. The left
 parametrix satisfies the same identities with the factors of the compositions exchanged. These are
@@ -174,7 +174,7 @@ private theorem expansionRightRemainder_order_le (j u : ℕ) (l : Fin (u + 1)) :
 formal composition terms of total degree `j + u` of the expansion `(1 - r p, -r a₀, -r a₁, …)` with
 the term `qⱼ(r)` of its formal right parametrix are `r σⱼᵤ(r)` for `j + u ≥ 1`:
 `-(sharpTerm p qⱼ u + ∑_{l < u} sharpTerm aₗ qⱼ (u - 1 - l))` for `u ≥ 1`, and for `u = 0` the sum
-that the recursion composes with the resolvent to obtain `qⱼ`. -/
+`expansionRightSharpTermSum` that the recursion composes with the resolvent to obtain `qⱼ`. -/
 private def expansionRightRemainderTerms (p : Symbol n V V d) (hp : p.IsParameterElliptic R)
     (a : (l : ℕ) → Symbol n V V (d - ((l + 1 : ℕ) : ℝ))) :
     (j u : ℕ) → WeakParameterSymbol n R V V d (d - ((j + u : ℕ) : ℝ))
@@ -185,18 +185,7 @@ private def expansionRightRemainderTerms (p : Symbol n V V d) (hp : p.IsParamete
         ((ofSymbol (a l) : WeakParameterSymbol n R V V d _).sharpTerm
           (expansionRightNormalizedResolventTerms p hp a j) (u - l)))
   | j + 1, 0 => inclusion (le_of_eq (by simp)) le_rfl
-      (∑ i : Fin (j + 1),
-        (inclusion (m' := d - ((j + 1 : ℕ) : ℝ))
-          (by rw [Nat.cast_sub i.isLt.le]; push_cast; linarith) le_rfl
-          ((ofSymbol p : WeakParameterSymbol n R V V d d).sharpTerm
-            (expansionRightNormalizedResolventTerms p hp a i) (j + 1 - i)) +
-        ∑ l : Fin (j + 1 - i), inclusion (m' := d - ((j + 1 : ℕ) : ℝ)) (by
-            have := l.isLt
-            rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega)]
-            push_cast
-            linarith) le_rfl
-          ((ofSymbol (a l) : WeakParameterSymbol n R V V d _).sharpTerm
-            (expansionRightNormalizedResolventTerms p hp a i) (j - i - l))))
+      (expansionRightSharpTermSum p a j fun i ↦ expansionRightNormalizedResolventTerms p hp a i)
   | 0, 0 => 0
 
 /-- For `j + u ≥ 1`, the formal composition terms of total degree `j + u` of the expansion
@@ -217,15 +206,8 @@ private theorem sum_coefficient_sharpTerm_expansionRightNormalizedResolventTerms
       range_zero, sum_empty, add_zero, coefficient_expansionRightNormalizedResolventTerms_succ]
     rw [← ContinuousLinearMap.comp_assoc, ← ContinuousLinearMap.comp_assoc,
       coefficient_resolvent_comp_sub_eq hr]
-    congr 1
-    simp only [expansionRightRemainderTerms, coefficient_inclusion, coefficient_sum,
-      coefficient_add, Finset.sum_apply, Pi.add_apply]
-    rw [← Fin.sum_univ_eq_sum_range]
-    refine Fintype.sum_congr _ _ fun i ↦ ?_
-    congr 1
-    exact (Fin.sum_univ_eq_sum_range (fun l ↦ ((ofSymbol (a l) :
-      WeakParameterSymbol n R V V d _).sharpTerm (expansionRightNormalizedResolventTerms p hp a i)
-        (j - i - l)).coefficient q r) _).symm
+    simp only [expansionRightRemainderTerms, coefficient_inclusion,
+      coefficient_expansionRightSharpTermSum]
   · rw [Symbol.const_sharpTerm_succ, Symbol.coefficient_zero, Pi.zero_apply, zero_sub]
     simp only [← coefficient_ofSymbol_sharpTerm (hr := hr),
       expansionRightRemainderTerms, coefficient_neg, coefficient_add, coefficient_inclusion,
@@ -305,32 +287,6 @@ private theorem coefficient_sharpTerm_of_coefficient_eq_one_sub_smul_add {μ μ'
     Symbol.coefficient_sharpTerm_eq_sum_left (a₀ := (-r) • X) (univ : Finset Unit) (fun _ ↦ -r)
       (fun _ ↦ X) (by simp) b k, hX]
   simp [sub_eq_add_neg]
-  abel
-
-omit [CompleteSpace V] in
-/-- The bookkeeping of the lower-order terms of the truncated parametrices. For each `j`, the
-composition terms `f j l k` of the lower-order terms `aₗ` enter the formal composition equations at
-the total degrees `(l + 1) + k`, and the first `K + 1` composition terms with
-`p + a₀ + ⋯ + a_{K-1} + e` contain those with `l < K` and `k < K + 1`. The difference consists of
-the terms with `l < K` and `K - l ≤ k`, together with the composition terms `E j k` of `e`. -/
-private theorem sum_range_sum_range_sub_sum_range_sub_eq {M : Type*} [AddCommGroup M]
-    (f : ℕ → ℕ → ℕ → M) (E : ℕ → ℕ → M) (N K : ℕ) :
-    ∑ k ∈ range (K + 1), ∑ j ∈ range N,
-        (∑ l ∈ range k, f j l (k - 1 - l) - ∑ l ∈ range K, f j l k - E j k) =
-      -∑ j ∈ range N, ∑ l ∈ range K, ∑ i ∈ range (K + 1 - (K - l)), f j l (K - l + i) -
-        ∑ j ∈ range N, ∑ k ∈ range (K + 1), E j k := by
-  have h (j : ℕ) : ∑ k ∈ range (K + 1), ∑ l ∈ range k, f j l (k - 1 - l) =
-      ∑ l ∈ range K, ∑ k ∈ range (K - l), f j l k := by
-    rw [sum_range_succ', range_zero, sum_empty, add_zero, ← sum_range_diag_flip]
-    exact sum_congr rfl fun k _ ↦ sum_congr rfl fun l _ ↦ by
-      rw [show k + 1 - 1 - l = k - l by omega]
-  have h' (j : ℕ) : ∑ l ∈ range K, ∑ k ∈ range (K + 1), f j l k =
-      ∑ l ∈ range K, ∑ k ∈ range (K - l), f j l k +
-        ∑ l ∈ range K, ∑ i ∈ range (K + 1 - (K - l)), f j l (K - l + i) :=
-    Nat.sum_range_sum_range_eq_add (f j) le_rfl K.le_succ
-  rw [sum_comm]
-  simp only [sum_sub_distrib, h, sum_comm (s := range (K + 1)) (t := range K), h',
-    sum_add_distrib]
   abel
 
 /-- The orders of the composition terms of the lower-order terms `aₗ` with `qⱼ` left over in the
@@ -413,10 +369,9 @@ theorem exists_sum_coefficient_sharpTerm_expansionRightNormalizedResolventParame
   have hrest : ∑ k ∈ range (K + 1), ∑ j ∈ range N,
       (∑ l ∈ range k, A j l (k - 1 - l) - ∑ l ∈ range K, A j l k - E j k) =
         -σA.coefficient q r - σE.coefficient q r := by
-    rw [sum_range_sum_range_sub_sum_range_sub_eq A E]
-    simp only [σA, σE, coefficient_sum, coefficient_inclusion, Finset.sum_apply,
+    rw [Nat.sum_range_sum_range_sub_sum_range_sub_eq A E]
+    simp only [σA, σE, A, E, coefficient_sum, coefficient_inclusion, Finset.sum_apply,
       coefficient_ofSymbol_sharpTerm (hr := hr)]
-    rfl
   simp_rw [coefficient_sharpTerm_expansionRightNormalizedResolventParametrix hr, hsplit]
   rw [sum_congr rfl fun k _ ↦ sum_add_distrib, sum_add_distrib, hg]
   simp_rw [← smul_sum]
@@ -433,7 +388,8 @@ frequency order `d - K` such that at every parameter `r ∈ R` the first `K` com
 symbol `c` with coefficient `1 - r (p + a₀ + ⋯ + a_{K-2} + e)` with `b(r)` add up to
 
 `∑_{k < K} sharpTerm c b(r) k = 1 + ρ(r) + r σ(r)`. -/
-theorem exists_sum_coefficient_sharpTerm_eq_add_of_isAsymptoticSum_expansionRight
+theorem
+  exists_sum_coefficient_sharpTerm_eq_add_of_isAsymptoticSum_expansionRightNormalizedResolventTerms
     {b : WeakParameterSymbol n R V V d (-((0 : ℕ) : ℝ))}
     (hb : b.IsAsymptoticSum (expansionRightNormalizedResolventTerms p hp a)) {K : ℕ} (hK : K ≠ 0)
     (e : Symbol n V V (d - (K : ℝ))) :
@@ -581,7 +537,7 @@ private theorem expansionLeftRemainder_order_le (j u : ℕ) (l : Fin (u + 1)) :
 formal composition terms of total degree `j + u` of the term `qⱼ(r)` of the formal left parametrix
 with the expansion `(1 - r p, -r a₀, -r a₁, …)` are `r σⱼᵤ(r)` for `j + u ≥ 1`:
 `-(sharpTerm qⱼ p u + ∑_{l < u} sharpTerm qⱼ aₗ (u - 1 - l))` for `u ≥ 1`, and for `u = 0` the sum
-that the recursion composes with the resolvent to obtain `qⱼ`. -/
+`expansionLeftSharpTermSum` that the recursion composes with the resolvent to obtain `qⱼ`. -/
 private def expansionLeftRemainderTerms (p : Symbol n V V d) (hp : p.IsParameterElliptic R)
     (a : (l : ℕ) → Symbol n V V (d - ((l + 1 : ℕ) : ℝ))) :
     (j u : ℕ) → WeakParameterSymbol n R V V d (d - ((j + u : ℕ) : ℝ))
@@ -592,18 +548,7 @@ private def expansionLeftRemainderTerms (p : Symbol n V V d) (hp : p.IsParameter
         ((expansionLeftNormalizedResolventTerms p hp a j).sharpTerm
           (ofSymbol (a l) : WeakParameterSymbol n R V V d _) (u - l)))
   | j + 1, 0 => inclusion (le_of_eq (by simp)) le_rfl
-      (∑ i : Fin (j + 1),
-        (inclusion (m' := d - ((j + 1 : ℕ) : ℝ))
-          (by rw [Nat.cast_sub i.isLt.le]; push_cast; linarith) le_rfl
-          ((expansionLeftNormalizedResolventTerms p hp a i).sharpTerm
-            (ofSymbol p : WeakParameterSymbol n R V V d d) (j + 1 - i)) +
-        ∑ l : Fin (j + 1 - i), inclusion (m' := d - ((j + 1 : ℕ) : ℝ)) (by
-            have := l.isLt
-            rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega)]
-            push_cast
-            linarith) le_rfl
-          ((expansionLeftNormalizedResolventTerms p hp a i).sharpTerm
-            (ofSymbol (a l) : WeakParameterSymbol n R V V d _) (j - i - l))))
+      (expansionLeftSharpTermSum p a j fun i ↦ expansionLeftNormalizedResolventTerms p hp a i)
   | 0, 0 => 0
 
 /-- For `j + u ≥ 1`, the formal composition terms of total degree `j + u` of `qⱼ(r)` with the
@@ -622,15 +567,8 @@ private theorem sum_coefficient_sharpTerm_expansionLeftNormalizedResolventTerms_
     simp only [Symbol.coefficient_sharpTerm_zero, Symbol.coefficient_const, coefficient_toSymbol,
       range_zero, sum_empty, add_zero, coefficient_expansionLeftNormalizedResolventTerms_succ]
     rw [comp_coefficient_resolvent_comp_sub_eq hr]
-    congr 1
-    simp only [expansionLeftRemainderTerms, coefficient_inclusion, coefficient_sum,
-      coefficient_add, Finset.sum_apply, Pi.add_apply]
-    rw [← Fin.sum_univ_eq_sum_range]
-    refine Fintype.sum_congr _ _ fun i ↦ ?_
-    congr 1
-    exact (Fin.sum_univ_eq_sum_range (fun l ↦ ((expansionLeftNormalizedResolventTerms p hp a
-      i).sharpTerm (ofSymbol (a l) : WeakParameterSymbol n R V V d _)
-        (j - i - l)).coefficient q r) _).symm
+    simp only [expansionLeftRemainderTerms, coefficient_inclusion,
+      coefficient_expansionLeftSharpTermSum]
   · rw [Symbol.sharpTerm_const_succ, Symbol.coefficient_zero, Pi.zero_apply, zero_sub]
     simp only [← coefficient_sharpTerm_ofSymbol (hr := hr),
       expansionLeftRemainderTerms, coefficient_neg, coefficient_add, coefficient_inclusion,
@@ -784,10 +722,9 @@ theorem exists_sum_coefficient_sharpTerm_expansionLeftNormalizedResolventParamet
   have hrest : ∑ k ∈ range (K + 1), ∑ j ∈ range N,
       (∑ l ∈ range k, A j l (k - 1 - l) - ∑ l ∈ range K, A j l k - E j k) =
         -σA.coefficient q r - σE.coefficient q r := by
-    rw [sum_range_sum_range_sub_sum_range_sub_eq A E]
-    simp only [σA, σE, coefficient_sum, coefficient_inclusion, Finset.sum_apply,
+    rw [Nat.sum_range_sum_range_sub_sum_range_sub_eq A E]
+    simp only [σA, σE, A, E, coefficient_sum, coefficient_inclusion, Finset.sum_apply,
       coefficient_sharpTerm_ofSymbol (hr := hr)]
-    rfl
   simp_rw [coefficient_sharpTerm_expansionLeftNormalizedResolventParametrix hr, hsplit]
   rw [sum_congr rfl fun k _ ↦ sum_add_distrib, sum_add_distrib, hg]
   simp_rw [← smul_sum]
@@ -804,7 +741,8 @@ frequency order `d - K` such that at every parameter `r ∈ R` the first `K` com
 `b(r)` with any symbol `c` with coefficient `1 - r (p + a₀ + ⋯ + a_{K-2} + e)` add up to
 
 `∑_{k < K} sharpTerm b(r) c k = 1 + ρ(r) + r σ(r)`. -/
-theorem exists_sum_coefficient_sharpTerm_eq_add_of_isAsymptoticSum_expansionLeft
+theorem
+  exists_sum_coefficient_sharpTerm_eq_add_of_isAsymptoticSum_expansionLeftNormalizedResolventTerms
     {b : WeakParameterSymbol n R V V d (-((0 : ℕ) : ℝ))}
     (hb : b.IsAsymptoticSum (expansionLeftNormalizedResolventTerms p hp a)) {K : ℕ} (hK : K ≠ 0)
     (e : Symbol n V V (d - (K : ℝ))) :
