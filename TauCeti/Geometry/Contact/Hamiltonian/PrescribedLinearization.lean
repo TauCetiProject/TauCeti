@@ -26,9 +26,7 @@ with closed image. Along the image, prescribe a time-dependent family of endomor
 Since `dα` is nondegenerate on `ξ` and vanishes on the Reeb direction, the first two conditions
 say that `L u q` maps into `ξ`, kills the Reeb vector, and is infinitesimally symplectic on
 `(ξ, dα)`; with the third, it also takes values in the `dα`-orthogonal of the tangent space of the
-submanifold. The theorem below shows that every such family is the linearization along the
-submanifold of the contact Hamiltonian vector fields of a time-dependent Hamiltonian which vanishes
-together with its differential along it.
+submanifold.
 
 This file realizes any such family by a contactomorphism germ
 (`TauCeti.SmoothForm.IsContactForm.exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_eq`): for
@@ -150,10 +148,7 @@ on the tangent space of the submanifold. Then for all times `s` and `t` there is
 diffeomorphism `φ` of `M` whose source and target contain `i(Q)`, which fixes `i(Q)` pointwise,
 pulls `α` back to a positive multiple of `α` on its source and to `α` itself at the points of
 `i(Q)`, and whose differential at `i q` is `A(t)` for every solution `A` of `A' = L(u, q) A` with
-`A(s) = 1`.
-
-The germ is the time map from `s` to `t` of the contact Hamiltonian flow of a time-dependent
-Hamiltonian vanishing to first order along `i(Q)` with critical Hessians `-dα(L u q ·, ·)`. -/
+`A(s) = 1`. -/
 theorem exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_eq [SecondCountableTopology M]
     (hα : α.IsContactForm) (i : SmoothEmbedding J I ∞ Q M) (hi : _root_.IsClosed (range i))
     (L : ℝ → (q : Q) → TangentSpace I (i q) →L[ℝ] TangentSpace I (i q))
