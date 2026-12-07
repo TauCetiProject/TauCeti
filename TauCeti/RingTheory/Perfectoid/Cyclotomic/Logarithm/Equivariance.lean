@@ -14,10 +14,10 @@ import TauCeti.NumberTheory.Padics.RingHoms
 # Equivariance of the crystalline logarithm
 
 In the completed Fontaine envelope, the logarithm of a Teichmüller lift with untilt one
-is additive on products. Agreement at the `k`-th root of unity gives agreement of the
-logarithms modulo `p^k`: the difference is the logarithm of a `p^k`-th power of a system
-whose untilt is one. This proves the cyclotomic transformation law integrally, including at
-`p = 2`.
+is additive on products. Agreement at the level-`k` (`p^k`-th) roots of unity gives
+agreement of the logarithms modulo `p^k`: the difference is the logarithm of a `p^k`-th
+power of a system whose untilt is one. This proves the cyclotomic transformation law
+integrally, including at `p = 2`.
 
 ## References
 
@@ -43,7 +43,9 @@ local notation "F" => RingEquiv.symm (frobeniusEquiv S p)
 
 variable (hξ : RingHom.ker (fontaineTheta O p) = span {ξ})
 
-private def teichmullerSubOnePD (hξ : RingHom.ker (fontaineTheta O p) = span {ξ})
+/-- The image of the Teichmüller lift minus one in the divided-power ideal, for a tilt
+element with untilt one. -/
+def teichmullerSubOnePD (hξ : RingHom.ker (fontaineTheta O p) = span {ξ})
     (x : S) (hx : x.untilt = 1) : periodPDEnvelope.pdIdeal p W ξ :=
   ⟨algebraMap W D (mu p x), by
     have h : mu p x ∈ span {ξ} := by
@@ -54,16 +56,28 @@ private def teichmullerSubOnePD (hξ : RingHom.ker (fontaineTheta O p) = span {�
     exact mul_mem_right _ _ (periodPDEnvelope.xiIdeal_le_pdIdeal p W ξ
       (periodPDEnvelope.algebraMap_mem_xiIdeal p W ξ))⟩
 
+@[simp]
+theorem coe_teichmullerSubOnePD (x : S) (hx : x.untilt = 1) :
+    (teichmullerSubOnePD p hξ x hx : D) = algebraMap W D (mu p x) := by
+  simp [teichmullerSubOnePD]
+
 /-- The logarithm of the Teichmüller lift of a tilt element with untilt one, evaluated
 in the completed envelope of the chosen generator of Fontaine's kernel. -/
 def logTeichmuller (hξ : RingHom.ker (fontaineTheta O p) = span {ξ})
     (x : S) (hx : x.untilt = 1) : Dhat :=
   periodPDEnvelopeCompletion.logOneAdd p W ξ (teichmullerSubOnePD p hξ x hx)
 
+/-- The Teichmüller logarithm is the divided-power logarithm applied to the image of
+`[x] - 1` in the divided-power ideal. -/
+theorem logTeichmuller_eq_logOneAdd (x : S) (hx : x.untilt = 1) :
+    logTeichmuller p hξ x hx =
+      periodPDEnvelopeCompletion.logOneAdd p W ξ (teichmullerSubOnePD p hξ x hx) := by
+  rw [logTeichmuller]
+
 @[simp]
 theorem logTeichmuller_one : logTeichmuller p hξ 1 (map_one PreTilt.untilt) = 0 := by
   have hzero : teichmullerSubOnePD p hξ 1 (map_one PreTilt.untilt) = 0 :=
-    Subtype.ext (by simp [teichmullerSubOnePD])
+    Subtype.ext (by simp)
   rw [logTeichmuller, hzero, periodPDEnvelopeCompletion.logOneAdd_zero]
 
 /-- The crystalline logarithm sends multiplication of root systems to addition. -/
@@ -74,7 +88,7 @@ theorem logTeichmuller_mul (x y : S) (hx : x.untilt = 1) (hy : y.untilt = 1) :
   rw [← periodPDEnvelopeCompletion.logOneAdd_add_add_mul]
   congr 1
   apply Subtype.ext
-  simp only [teichmullerSubOnePD, Submodule.coe_add, Submodule.coe_smul, smul_eq_mul,
+  simp only [coe_teichmullerSubOnePD, Submodule.coe_add, Submodule.coe_smul, smul_eq_mul,
     mu_eq, map_sub, map_one, map_mul]
   ring
 
@@ -83,10 +97,10 @@ exponent. -/
 theorem logTeichmuller_pow (x : S) (hx : x.untilt = 1) (n : ℕ) :
     logTeichmuller p hξ (x ^ n) (by simp [hx]) = n • logTeichmuller p hξ x hx := by
   apply periodPDEnvelopeCompletion.logOneAdd_eq_nsmul
-  simp [teichmullerSubOnePD, mu_eq]
+  simp [mu_eq]
 
-/-- Agreement on the `k`-th roots of unity up to exponent `a` gives agreement of the
-crystalline logarithms up to that same multiple modulo `p^k`. -/
+/-- Agreement at the level-`k` (`p^k`-th) roots of unity up to exponent `a` gives agreement
+of the crystalline logarithms up to that same multiple modulo `p^k`. -/
 theorem logTeichmuller_sub_nsmul_mem (x y : S) (hx : x.untilt = 1) (hy : y.untilt = 1)
     {k a : ℕ} (ha : a ≤ p ^ k) (h : (F^[k] y).untilt = (F^[k] x).untilt ^ a) :
     logTeichmuller p hξ y hy - a • logTeichmuller p hξ x hx ∈
@@ -146,9 +160,9 @@ theorem logTeichmuller_eq_mul (x y : S) (hx : x.untilt = 1) (hy : y.untilt = 1) 
 theorem logTeichmuller_eq_cyclotomicLogarithm {ε : S}
     (hε : ε.untilt = 1) (hker : RingHom.ker (fontaineTheta O p) = span {xi p ε}) :
     logTeichmuller p hker ε hε = cyclotomicLogarithm p ε := by
-  rw [logTeichmuller, cyclotomicLogarithm_eq_logOneAdd]
+  rw [logTeichmuller_eq_logOneAdd, cyclotomicLogarithm_eq_logOneAdd]
   congr 1
-  exact Subtype.ext (by simp [teichmullerSubOnePD])
+  exact Subtype.ext (by simp)
 
 /-- A map of the coefficient ring induces a map of the completed envelope that carries the
 Teichmüller logarithm to the logarithm of the image system. -/
@@ -162,10 +176,10 @@ theorem map_logTeichmuller (f : O →+* O)
     (RingHom.isDPMorphism_mapPeriodPDEnvelope _ hf), logTeichmuller]
   congr 1
   apply Subtype.ext
-  simp [teichmullerSubOnePD, mu_eq, _root_.WittVector.map_teichmuller]
+  simp [mu_eq, _root_.WittVector.map_teichmuller]
 
-/-- If an endomorphism of the untilt acts by the reductions of `c` on the roots of the
-cyclotomic system, its extension to the completed envelope multiplies `log[ε]` by `c`. -/
+/-- If a ring endomorphism of `O` acts by the reductions of `c` on the finite-level roots of
+the cyclotomic system, its extension to the completed envelope multiplies `log[ε]` by `c`. -/
 theorem map_cyclotomicLogarithm_eq_mul {ε : S} (hε : ε.untilt = 1)
     (hker : RingHom.ker (fontaineTheta O p) = span {xi p ε}) (f : O →+* O)
     (hf : xi p ε ∣ _root_.WittVector.map (PreTilt.map p f) (xi p ε)) (c : ℤ_[p])

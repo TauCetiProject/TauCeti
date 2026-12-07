@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Padics.Complex
 public import TauCeti.NumberTheory.Padics.Complex.Basic
 public import TauCeti.NumberTheory.Padics.Complex.MaximalIdeal
 public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
+public import TauCeti.RingTheory.Perfectoid.Cyclotomic.RootSystem
 public import TauCeti.RingTheory.Perfectoid.Field
 public import TauCeti.RingTheory.Perfectoid.FontaineTheta
 public import TauCeti.RingTheory.Perfectoid.IsAlgClosed
@@ -147,3 +148,35 @@ theorem _root_.PadicComplexInt.fontaineTheta_padicIntHom_eq_integralCoefficientM
       (PadicComplex.integralCoefficientMap p)) x
 
 end TauCeti.Perfectoid
+
+namespace PadicComplexInt
+
+open TauCeti.Perfectoid
+
+variable {p : ℕ} [Fact p.Prime]
+
+/-- The valuation subring of `ℂ_p` is a ring of integral elements. -/
+theorem isRingOfIntegralElements :
+    IsRingOfIntegralElements (𝓞_ℂ_[p]).toSubring := by
+  have h : (𝓞_ℂ_[p]).toSubring = powerBoundedSubring ℂ_[p] := by
+    ext z
+    exact PadicComplexInt.mem_iff_norm_le_one.trans
+      (isPowerBounded_iff_norm_le_one.symm.trans mem_powerBoundedSubring.symm)
+  rw [h]
+  exact isRingOfIntegralElements_powerBoundedSubring ℂ_[p]
+
+/-- For a primitive compatible system of roots of unity in `𝓞_ℂ_[p]`, the cyclotomic
+period `ξ` generates Fontaine's kernel. -/
+theorem ker_fontaineTheta_eq_span_cyclotomicXi {ε : PreTilt 𝓞_ℂ_[p] p}
+    (hε : ε.IsPrimitiveRootSystem) :
+    RingHom.ker (WittVector.fontaineTheta 𝓞_ℂ_[p] p) = Ideal.span {xi p ε} := by
+  -- The subring and the valuation subring have the same subtype. Use the instances
+  -- registered for the valuation subring when the kernel theorem asks for subring instances.
+  have : Fact ¬IsUnit (p : (𝓞_ℂ_[p]).toSubring) :=
+    inferInstanceAs (Fact ¬IsUnit (p : 𝓞_ℂ_[p]))
+  have : IsAdicComplete (Ideal.span {(p : (𝓞_ℂ_[p]).toSubring)}) (𝓞_ℂ_[p]).toSubring :=
+    inferInstanceAs (IsAdicComplete (Ideal.span {(p : 𝓞_ℂ_[p])}) 𝓞_ℂ_[p])
+  exact ker_fontaineTheta_eq_span_xi_of_isRingOfIntegralElements isRingOfIntegralElements ε
+    hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm
+
+end PadicComplexInt
