@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Adjoint
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Smoothing
 public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Basic
 import TauCeti.Analysis.InnerProductSpace.Complex
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.IntegralPairing
@@ -126,6 +127,10 @@ with the Hermitian metrics in place of the complex-bilinear pairings.
 * `TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint`: a properly
   supported formal adjoint of a classical pseudodifferential operator of order `m` between vector
   bundles is a classical pseudodifferential operator of order `m`.
+* `TauCeti.mem_sectionSmoothingPseudodifferentialOperators_of_isFormalAdjoint`: likewise for
+  operators of order `-∞`.
+* `TauCeti.inner_complexCutoffPullback_smul_apply`: real chart cutoffs move across the pairing of
+  sections.
 * `TauCeti.inner_sectionClassicalPrincipalSymbol_eq_of_isFormalAdjoint`,
   `TauCeti.restrictScalars_sectionClassicalPrincipalSymbol_eq_adjoint_of_isFormalAdjoint`: its
   principal symbol is the adjoint of the principal symbol of `P`.
@@ -159,7 +164,7 @@ noncomputable section
 
 open Bundle Set MeasureTheory TauCeti
 open ContMDiffSection (complexInnerSection complexInnerSection_apply)
-open scoped ComplexConjugate ContDiff Manifold RealInnerProductSpace Topology
+open scoped ComplexConjugate ContDiff Distributions Manifold RealInnerProductSpace Topology
 
 namespace TauCeti
 
@@ -172,6 +177,26 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
   [∀ x, InnerProductSpace ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)]
   [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+
+/-! ### Real cutoffs and the pairing of sections -/
+
+section Cutoff
+
+variable [T2Space M]
+
+/-- A real cutoff read on `M` through a chart moves across the pairing of sections of a bundle
+whose fibres carry real inner products. This is `TauCeti.inner_mul_complexCutoffPullback_apply`
+for sections of a bundle. -/
+theorem inner_complexCutoffPullback_smul_apply {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (s σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M) :
+    ⟪(e.complexCutoffPullback he χ 1 • s) x, σ x⟫ =
+      ⟪s x, (e.complexCutoffPullback he χ 1 • σ) x⟫ := by
+  simp only [ContMDiffSection.smul_apply_of_normedAlgebra,
+    OpenPartialHomeomorph.complexCutoffPullback_one_apply,
+    ← Complex.coe_algebraMap, algebraMap_smul, real_inner_smul_left, real_inner_smul_right]
+
+end Cutoff
 
 /-! ### Formal adjoints -/
 
@@ -299,6 +324,25 @@ theorem mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint
     _ = _ := by
       rw [← h, Finset.mul_sum]
       exact Finset.sum_congr rfl fun i _ ↦ by ring
+
+/-- **Formal adjoints of operators of order `-∞` between bundles have order `-∞`.** Let `E` and
+`F` be smooth complex vector bundles whose fibres carry smooth real inner products invariant under
+multiplication by `i`, and let `μ` be a measure on `M`, finite on compact sets, with a smooth
+positive density. A properly supported formal adjoint `Q : Γ(F) → Γ(E)` of an operator
+`P : Γ(E) → Γ(F)` of order `-∞` has order `-∞`. -/
+theorem mem_sectionSmoothingPseudodifferentialOperators_of_isFormalAdjoint
+    [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] [MeasurableSpace M] [OpensMeasurableSpace M]
+    {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hE : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hF : ∀ x (v w : F x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+    (hP : P ∈ sectionSmoothingPseudodifferentialOperators) (hQ : IsSectionProperlySupported Q)
+    (hPQ : (P.restrictScalars ℝ).IsFormalAdjoint (Q.restrictScalars ℝ) μ) :
+    Q ∈ sectionSmoothingPseudodifferentialOperators :=
+  mem_sectionSmoothingPseudodifferentialOperators_iff.2 fun m ↦
+    mem_sectionClassicalPseudodifferentialOperators_of_isFormalAdjoint hμ hE hF
+      (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators m
+        hP) hQ hPQ
 
 /-! ### The principal symbol of a formal adjoint -/
 
