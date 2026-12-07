@@ -48,6 +48,8 @@ only depends on the class of `u` in `K₁(Q)`, and it defines a homomorphism.
 
 ## Main results
 
+* `TauCeti.UnitizationKOne.exists_isStarProjection_map_eq_of_map_eq_map_algebraMap`: a projection
+  over `A⁺` congruent to a scalar matrix modulo `J` is the image of a projection over `J⁺`.
 * `TauCeti.UnitizationKOne.coe_unitaryIndex_eq`: the index may be computed from any unitary lift of
   `diag(u, u⋆)`.
 * `TauCeti.UnitizationKOne.unitaryIndex_fromBlocks`, `TauCeti.UnitizationKOne.unitaryIndex_reindex`,
@@ -104,6 +106,30 @@ private theorem map_mul_fromBlocks_mul_star {u : Matrix n n (Unitization ℂ Q)}
   rw [Matrix.map_mul, Matrix.map_mul, star_map, hWu]
   simp [star_fromBlocks, fromBlocks_map, fromBlocks_multiply, Unitary.mul_star_self_of_mem hu]
 
+omit [DecidableEq n] in
+/-- **Projections congruent to scalars modulo `J`.** A projection over `A⁺` whose image over `Q⁺`
+is a scalar matrix is the image of a projection over `J⁺`. -/
+theorem exists_isStarProjection_map_eq_of_map_eq_map_algebraMap (hι : Function.Injective ι)
+    (h : Function.Exact ι π) {p : Matrix n n (Unitization ℂ A)} (hp : IsStarProjection p)
+    {N : Matrix n n ℂ}
+    (hpN : p.map (Unitization.starMap π) = N.map (algebraMap ℂ (Unitization ℂ Q))) :
+    ∃ f : Matrix n n (Unitization ℂ J), IsStarProjection f ∧
+      f.map (Unitization.starMap ι) = p :=
+  hp.exists_isStarProjection_matrix_map_eq (Unitization.starMap_injective hι)
+    (mem_range_starMap_of_map_starMap_eq_map_algebraMap (fun _ ↦ (h _).1) hpN)
+
+omit [DecidableEq n] in
+/-- A projection over `A⁺` that vanishes modulo `J` is the image of a projection over `J⁺`; for
+instance the defect projections `1 - v⋆v` and `1 - vv⋆` of a partial isometry `v` over `A⁺`
+lifting a unitary over `Q⁺`. -/
+theorem exists_isStarProjection_map_eq_of_map_eq_zero (hι : Function.Injective ι)
+    (h : Function.Exact ι π) {p : Matrix n n (Unitization ℂ A)} (hp : IsStarProjection p)
+    (hpπ : p.map (Unitization.starMap π) = 0) :
+    ∃ f : Matrix n n (Unitization ℂ J), IsStarProjection f ∧
+      f.map (Unitization.starMap ι) = p :=
+  exists_isStarProjection_map_eq_of_map_eq_map_algebraMap hι h hp (N := 0)
+    (by rw [hpπ, Matrix.map_zero _ (map_zero _)])
+
 /-- **The projection of the index.** If `W` is a unitary over `A⁺` lifting `diag(u, u⋆)`, then
 `W diag(1, 0) W⋆` is the image of a projection over `J⁺`, since it lifts the scalar projection
 `diag(1, 0)`. -/
@@ -119,29 +145,12 @@ theorem exists_isStarProjection_map_eq (hι : Function.Injective ι) (h : Functi
     exact Matrix.map_mem_unitary (Unitization.starMap π : Unitization ℂ A →+* Unitization ℂ Q)
       (map_star (Unitization.starMap π)) hW
   have hu := (fromBlocks_zero_zero_mem_unitary_iff.1 hWu').1
-  have hp : IsStarProjection
-      (fromBlocks (1 : Matrix n n (Unitization ℂ A)) 0 0 (0 : Matrix n n (Unitization ℂ A))) :=
-    (IsStarProjection.one _).fromBlocks_zero₁₂_zero₂₁ (.zero _)
-  refine (hp.isMurrayVonNeumannEquivalent_mul_mul_star hW).isStarProjection_right
-    |>.exists_isStarProjection_matrix_map_eq (Unitization.starMap_injective hι)
-      (mem_range_starMap_of_map_starMap_eq_map_algebraMap (fun _ ↦ (h _).1)
-        (N := fromBlocks 1 0 0 0) ?_)
-  -- `W diag(1, 0) W⋆` lifts the scalar matrix `diag(1, 0)`.
+  -- `W diag(1, 0) W⋆` is a projection lifting the scalar matrix `diag(1, 0)`.
+  refine exists_isStarProjection_map_eq_of_map_eq_map_algebraMap hι h
+    (IsStarProjection.fromBlocks_one_zero.isMurrayVonNeumannEquivalent_mul_mul_star
+      hW).isStarProjection_right (N := fromBlocks 1 0 0 0) ?_
   rw [map_mul_fromBlocks_mul_star hu hWu]
   simp [fromBlocks_map]
-
-omit [DecidableEq n] in
-/-- A projection over `A⁺` that vanishes modulo `J` is the image of a projection over `J⁺`; for
-instance the defect projections `1 - v⋆v` and `1 - vv⋆` of a partial isometry `v` over `A⁺`
-lifting a unitary over `Q⁺`. -/
-theorem exists_isStarProjection_map_eq_of_map_eq_zero (hι : Function.Injective ι)
-    (h : Function.Exact ι π) {p : Matrix n n (Unitization ℂ A)} (hp : IsStarProjection p)
-    (hpπ : p.map (Unitization.starMap π) = 0) :
-    ∃ f : Matrix n n (Unitization ℂ J), IsStarProjection f ∧
-      f.map (Unitization.starMap ι) = p :=
-  hp.exists_isStarProjection_matrix_map_eq (Unitization.starMap_injective hι)
-    (mem_range_starMap_of_map_starMap_eq_map_algebraMap (fun _ ↦ (h _).1) (N := 0)
-      (by rw [hpπ, Matrix.map_zero _ (map_zero _)]))
 
 variable [StarModule ℂ J] in
 /-- Two unitary lifts of `diag(u, u⋆)` give Murray–von Neumann equivalent projections over `J⁺`:
@@ -393,14 +402,11 @@ theorem unitaryIndex_eq_zero_of_map_eq (hι : Function.Injective ι)
   have hWu : (fromBlocks v 0 0 (star v)).map (Unitization.starMap π) =
       fromBlocks u 0 0 (star u) := by
     rw [fromBlocks_map, star_map, hvu, Matrix.map_zero _ (map_zero _)]
-  have he : IsStarProjection
-      (fromBlocks (1 : Matrix n n (Unitization ℂ J)) 0 0 (0 : Matrix n n (Unitization ℂ J))) :=
-    (IsStarProjection.one _).fromBlocks_zero₁₂_zero₂₁ (.zero _)
   have heW : (fromBlocks (1 : Matrix n n (Unitization ℂ J)) 0 0 0).map (Unitization.starMap ι) =
       fromBlocks v 0 0 (star v) * fromBlocks 1 0 0 0 * star (fromBlocks v 0 0 (star v)) := by
     simp [star_fromBlocks, fromBlocks_map, fromBlocks_multiply, Unitary.mul_star_self_of_mem hv]
   apply Subtype.ext
-  rw [coe_unitaryIndex_eq hι hπ h hu hW hWu he heW,
+  rw [coe_unitaryIndex_eq hι hπ h hu hW hWu .fromBlocks_one_zero heW,
     ProjectionMonoid.mk_fromBlocks_zero (IsStarProjection.one _), sub_self, ZeroMemClass.coe_zero]
 
 /-- The index of the identity vanishes. -/
@@ -601,17 +607,14 @@ theorem map_unitaryIndex_eq_zero (hι : Function.Injective ι) (hπ : Function.S
     (hu : u ∈ unitary (Matrix n n (Unitization ℂ Q))) :
     UnitizationKZero.map ι (unitaryIndex ι π hι hπ h u hu) = 0 := by
   obtain ⟨e, he, W, hW, hWu, heW⟩ := exists_lift hι hπ h hu
-  have hD : IsStarProjection
-      (fromBlocks (1 : Matrix n n (Unitization ℂ A)) 0 0 (0 : Matrix n n (Unitization ℂ A))) :=
-    (IsStarProjection.one _).fromBlocks_zero₁₂_zero₂₁ (.zero _)
   apply Subtype.ext
   rw [UnitizationKZero.coe_map, coe_unitaryIndex_eq hι hπ h hu hW hWu he heW, map_sub,
     ProjectionKZero.map_of_mk, ProjectionKZero.map_of_mk, ZeroMemClass.coe_zero, sub_eq_zero]
   congr 1
   rw [ProjectionMonoid.mk_eq_mk_iff, NonUnitalStarRingHom.coe_ofClass, heW,
     Matrix.map_one _ (map_zero _) (map_one _)]
-  exact (hD.isMurrayVonNeumannEquivalent_mul_mul_star hW).symm.trans
-    (IsStarProjection.one _).isMurrayVonNeumannEquivalent_fromBlocks_zero.symm
+  exact (IsStarProjection.fromBlocks_one_zero.isMurrayVonNeumannEquivalent_mul_mul_star
+    hW).symm.trans (IsStarProjection.one _).isMurrayVonNeumannEquivalent_fromBlocks_zero.symm
 
 /-- **`K₀(ι) ∘ δ₁ = 0`.** The index map followed by the map `K₀(J) → K₀(A)` is zero. -/
 theorem map_comp_indexMap_eq_zero (hι : Function.Injective ι) (hπ : Function.Surjective π)
@@ -670,10 +673,9 @@ theorem coe_unitaryIndex_eq_of_map_eq_one_sub (hι : Function.Injective ι)
   -- The final projection `vv⋆` lifts `uu⋆ = 1`, so it is the image of a projection `g` over `J⁺`.
   have hvv : (v * star v).map (Unitization.starMap π) = 1 := by
     rw [Matrix.map_mul, star_map, hvu, Unitary.mul_star_self_of_mem hu]
-  obtain ⟨g, hg, hgv⟩ := hv.isStarProjection_mul_star_self.exists_isStarProjection_matrix_map_eq
-    (Unitization.starMap_injective hι)
-    (mem_range_starMap_of_map_starMap_eq_map_algebraMap (fun _ ↦ (h _).1) (N := 1)
-      (by rw [hvv, Matrix.map_one _ (map_zero _) (map_one _)]))
+  obtain ⟨g, hg, hgv⟩ := exists_isStarProjection_map_eq_of_map_eq_map_algebraMap hι h
+    hv.isStarProjection_mul_star_self (N := 1)
+    (by rw [hvv, Matrix.map_one _ (map_zero _) (map_one _)])
   -- `g` and `f'` are orthogonal with sum `1`, so `[g] + [f'] = [1ₙ]`.
   have hinj := Matrix.map_injective (m := n) (n := n) (Unitization.starMap_injective hι)
   have hgf' : g * f' = 0 := hinj <| by

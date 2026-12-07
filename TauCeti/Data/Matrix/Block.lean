@@ -93,6 +93,7 @@ them.
   projection. Conversely, by `Matrix.isIdempotentElem_fromBlocks_zero₁₂_zero₂₁_iff` and
   `Matrix.isStarProjection_fromBlocks_zero₁₂_zero₂₁_iff`, so are the diagonal blocks of such a
   direct sum.
+* `IsStarProjection.fromBlocks_one_zero`: the block matrix `diag(1, 0)` is a star projection.
 * `Matrix.fromBlocks_one_sub_mul_self_of_mul_eq` and
   `Matrix.fromBlocks_one_sub_mul_fromBlocks_mul_fromBlocks_one_sub_of_mul_eq`: Murray–von Neumann
   equivalent idempotents are conjugate after stabilization.
@@ -496,6 +497,12 @@ public theorem IsStarProjection.fromBlocks_zero₁₂_zero₂₁ {m n α : Type*
   ⟨hp.isIdempotentElem.fromBlocks_zero₁₂_zero₂₁ hq.isIdempotentElem,
     (hp.isSelfAdjoint.isHermitian.fromBlocks Matrix.conjTranspose_zero
       hq.isSelfAdjoint.isHermitian).isSelfAdjoint⟩
+
+/-- The block matrix `diag(1, 0) = Matrix.fromBlocks 1 0 0 0` is a star projection. -/
+public theorem IsStarProjection.fromBlocks_one_zero {m n α : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] [NonAssocSemiring α] [StarRing α] :
+    IsStarProjection (Matrix.fromBlocks (1 : Matrix m m α) 0 0 (0 : Matrix n n α)) :=
+  (IsStarProjection.one _).fromBlocks_zero₁₂_zero₂₁ (.zero _)
 
 /-- This is the `iff` version of `IsIdempotentElem.fromBlocks_zero₁₂_zero₂₁`. -/
 @[simp]
