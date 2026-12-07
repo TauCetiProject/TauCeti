@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import TauCeti.Algebra.Category.ModuleCat.Algebra
 public import TauCeti.Algebra.Homology.Ext.Presentation
 public import TauCeti.Algebra.Module.AuslanderReiten.TransposeTensor
-import TauCeti.LinearAlgebra.LinearMap.Range
+import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.Defect.Basic
 
 /-!
 # `Ext¹` as a tensor product with the transpose
@@ -56,16 +56,6 @@ variable (k : Type w) [CommRing k] {A : Type u} [Ring A] [Algebra k A] [Small.{v
   [Module.Finite A S.X₁] [Module.Projective A S.X₁]
   [Module.Finite A S.X₂] [Module.Projective A S.X₂]
 
-/-- Morphisms out of the terms of `S` are linear maps: this carries the cokernel of restriction
-along the underlying linear map of `S.f` to the Hom cokernel of `S.f`. -/
-private noncomputable def linearHomCokernelEquiv (M : ModuleCat.{v} A) :
-    ((S.X₁ →ₗ[A] M) ⧸ LinearMap.range (S.f.hom.lcomp k M)) ≃ₗ[k] HomCokernel k S.f M :=
-  Submodule.Quotient.equiv _ _
-    (ModuleCat.homLinearEquivOfLinearEquiv k (LinearEquiv.refl A M) S.X₁).symm
-    (LinearMap.map_range_eq_range_of_comp_eq _
-      (ModuleCat.homLinearEquivOfLinearEquiv k (LinearEquiv.refl A M) S.X₂).symm.surjective
-      (ModuleCat.homLinearEquivOfLinearEquiv_symm_comp_lcomp k (LinearEquiv.refl A M) S.f).symm)
-
 /-- **`Ext¹` is a tensor product with the transpose.** For a short exact sequence
 `0 → P₁ → P₀ → X → 0` of left `A`-modules with `P₀` and `P₁` finitely generated projective, and a
 left `A`-module `M`, the tensor product of the Auslander--Reiten transpose of `P₁ → P₀` with `M`
@@ -74,7 +64,8 @@ is `Ext¹_A(X, M)`. The class of `[φ] ⊗ m` goes to the pushout of the sequenc
 noncomputable def transposeTensorEquivExt (M : ModuleCat.{v} A) :
     BalancedTensorProduct k A (AuslanderReitenTranspose S.f.hom) M ≃ₗ[k] Ext S.X₃ M 1 :=
   (AuslanderReitenTranspose.tensorEquiv k S.f.hom M).trans
-    ((linearHomCokernelEquiv k M).trans (homCokernelEquivExt k hS M))
+    ((ModuleCat.covariantDefectEquivHomQuotient k (LinearEquiv.refl A M) S.f).trans
+      (homCokernelEquivExt k hS M))
 
 /-- The class of `[φ] ⊗ m` is the pushout of the sequence along `x ↦ φ(x) • m`. -/
 @[simp]
@@ -82,7 +73,7 @@ theorem transposeTensorEquivExt_tmul (M : ModuleCat.{v} A) (φ : Module.Dual A S
     transposeTensorEquivExt k hS M
         (BalancedTensorProduct.tmul k A (AuslanderReitenTranspose.mk S.f.hom φ) m) =
       hS.extClass.comp (Ext.mk₀ (ModuleCat.ofHom (φ.smulRight m))) (add_zero 1) := by
-  simp [transposeTensorEquivExt, linearHomCokernelEquiv]
+  simp [transposeTensorEquivExt]
 
 /-- The comparison is natural in the module `M`: tensoring with a morphism `g : M ⟶ M'`
 corresponds to pushing extensions forward along `g`. -/
