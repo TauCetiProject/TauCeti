@@ -8,7 +8,7 @@ module
 public import Mathlib.Logic.Equiv.Basic
 
 /-!
-# Equivalences for dependent sums
+# Bounded-index prefix equivalences for dependent sums over `ℕ`
 
 For a family `β : ℕ → Type*`, restricting `Σ m : ℕ, β m` to indices `m ≤ k` produces finite-prefix
 dependent sums `{p : Σ m : ℕ, β m // p.1 ≤ k}`. At `k = 0` this subtype is equivalent to the
@@ -17,10 +17,6 @@ initial fiber `β 0` (`Equiv.sigmaFstLeZeroEquiv`), and at `k + 1` it splits int
 `β : Fin (k + 1) → Type*`, `Equiv.sigmaFinSucc` splits `Σ i : Fin (k + 1), β i` into the initial
 fiber `β 0` and the tail `Σ i : Fin k, β i.succ`. These recurrences identify stagewise cumulative
 cell or generator index sets along sequential towers.
-
-For an arbitrary index type `α` and family `β : Option α → Type*`, `Equiv.sigmaOptionEquivSum`
-splits `Σ x : Option α, β x` into the `none` fiber `β none` and the dependent sum
-`Σ x : α, β (some x)`.
 -/
 
 public section
@@ -96,36 +92,5 @@ def sigmaFinSucc {k : ℕ} (β : Fin (k + 1) → Type*) :
 @[simp] theorem sigmaFinSucc_symm_inr {k : ℕ} (β : Fin (k + 1) → Type*)
     (q : Σ j : Fin k, β j.succ) :
     (sigmaFinSucc β).symm (Sum.inr q) = ⟨q.fst.succ, q.snd⟩ := (rfl)
-
-/-- Canonical equivalence splitting a dependent sum over `Option α` into the `none` fiber and the
-dependent sum over `α`. -/
-def sigmaOptionEquivSum {α : Type*} (β : Option α → Type*) :
-    (Σ x : Option α, β x) ≃ β none ⊕ (Σ x : α, β (some x)) where
-  toFun
-    | ⟨none, y⟩ => Sum.inl y
-    | ⟨some x, y⟩ => Sum.inr ⟨x, y⟩
-  invFun
-    | Sum.inl y => ⟨none, y⟩
-    | Sum.inr ⟨x, y⟩ => ⟨some x, y⟩
-  left_inv
-    | ⟨none, _⟩ => rfl
-    | ⟨some _, _⟩ => rfl
-  right_inv
-    | Sum.inl _ => rfl
-    | Sum.inr ⟨_, _⟩ => rfl
-
-@[simp] theorem sigmaOptionEquivSum_none {α : Type*} (β : Option α → Type*) (y : β none) :
-    sigmaOptionEquivSum β ⟨none, y⟩ = Sum.inl y := by rfl
-
-@[simp] theorem sigmaOptionEquivSum_some {α : Type*} (β : Option α → Type*) (x : α)
-    (y : β (some x)) :
-    sigmaOptionEquivSum β ⟨some x, y⟩ = Sum.inr ⟨x, y⟩ := by rfl
-
-@[simp] theorem sigmaOptionEquivSum_symm_inl {α : Type*} (β : Option α → Type*) (y : β none) :
-    (sigmaOptionEquivSum β).symm (Sum.inl y) = ⟨none, y⟩ := by rfl
-
-@[simp] theorem sigmaOptionEquivSum_symm_inr {α : Type*} (β : Option α → Type*) (x : α)
-    (y : β (some x)) :
-    (sigmaOptionEquivSum β).symm (Sum.inr ⟨x, y⟩) = ⟨some x, y⟩ := by rfl
 
 end Equiv
