@@ -20,6 +20,9 @@ The factorial quotient formula for a binomial coefficient gives identities betwe
 inverse factorials in a characteristic-zero division semiring. These are the scalar identities
 used in the multiplication and binomial formulas for divided powers.
 
+`Nat.cast_add_choose_mul_factorial_mul_factorial` casts the identity
+`(m+n choose m) m! n! = (m+n)!` to any semiring.
+
 In any non-associative ring, `Nat.cast_choose_mul_sub` casts the recurrence
 `Nat.choose_succ_right_eq` with the subtraction `n - k` taken in the ring.
 
@@ -34,6 +37,12 @@ raising both indices by one or by two.
 public section
 
 namespace Nat
+
+/-- `(m+n choose m) m! n! = (m + n)!`, cast to any semiring. -/
+theorem cast_add_choose_mul_factorial_mul_factorial {R : Type*} [Semiring R] (m n : ℕ) :
+    ((m + n).choose m : R) * (m.factorial * n.factorial) = (m + n).factorial := by
+  rw [Nat.choose_symm_add, ← mul_assoc, ← Nat.cast_mul, ← Nat.cast_mul,
+    Nat.add_choose_mul_factorial_mul_factorial]
 
 /-- The binomial identity `(n choose k) (n - k) = (k + 1) (n choose (k + 1))` in a
 non-associative ring. When `n < k` both sides vanish. -/

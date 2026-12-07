@@ -14,8 +14,9 @@ import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.Complex.DoublePowerSeries
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Data.Nat.Choose.Bounds
+import TauCeti.Data.Nat.Choose.Cast
 import TauCeti.RingTheory.Polynomial.Pochhammer
-import TauCeti.Topology.Instances.Real.PowNearOne
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # Horn's series `G₂` and `G₃`
@@ -302,7 +303,7 @@ theorem summable_hornG2 {a a' b b' x y : ℂ} (h : (x, y) ∈ appellBidisc) :
       pochZ b ((p.2 : ℤ) - p.1) * pochZ b' ((p.1 : ℤ) - p.2) * x ^ p.1 * y ^ p.2 /
         (p.1 ! * p.2 ! : ℂ)‖ := by
   rw [mem_appellBidisc] at h
-  obtain ⟨σ, hσ, hσt⟩ := Real.exists_one_lt_pow_mul_lt (max_lt h.1 h.2) 3
+  obtain ⟨σ, hσ, hσt⟩ := TauCeti.exists_one_lt_pow_mul_lt (max_lt h.1 h.2) 3
   have hσx : σ ^ 3 * ‖x‖ < 1 := lt_of_le_of_lt (by gcongr; exact le_max_left _ _) hσt
   have hσy : σ ^ 3 * ‖y‖ < 1 := lt_of_le_of_lt (by gcongr; exact le_max_right _ _) hσt
   obtain ⟨A, hA, hA'⟩ := exists_norm_ascPochhammer_eval_le a hσ
@@ -365,7 +366,7 @@ theorem summable_hornG3 {a a' x y : ℂ} (h : (x, y) ∈ hornG3Domain) :
     Summable fun p : ℕ × ℕ => ‖pochZ a (2 * (p.2 : ℤ) - p.1) * pochZ a' (2 * (p.1 : ℤ) - p.2) *
       x ^ p.1 * y ^ p.2 / (p.1 ! * p.2 ! : ℂ)‖ := by
   rw [mem_hornG3Domain] at h
-  obtain ⟨σ, hσ, hσt⟩ := Real.exists_one_lt_pow_mul_lt (show 4 * (‖x‖ + ‖y‖) < 1 by linarith) 3
+  obtain ⟨σ, hσ, hσt⟩ := TauCeti.exists_one_lt_pow_mul_lt (show 4 * (‖x‖ + ‖y‖) < 1 by linarith) 3
   replace hσt : 4 * σ ^ 3 * (‖x‖ + ‖y‖) < 1 := by linarith
   obtain ⟨C, hC, hC'⟩ := exists_norm_pochZ_mul_pochZ_le a a' hσ
   refine TauCeti.summable_norm_of_norm_le_mul_pow_mul_pow (C := C)

@@ -10,7 +10,8 @@ public import TauCeti.Analysis.SpecialFunctions.Appell.Domains
 import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Data.Nat.Choose.Bounds
-import TauCeti.Topology.Instances.Real.PowNearOne
+import TauCeti.Data.Nat.Choose.Cast
+import TauCeti.Topology.Algebra.Order.Field
 
 /-!
 # Absolute convergence of the four Appell series
@@ -157,7 +158,7 @@ theorem summable_norm_mul_pow_mul_pow_of_forall_norm_le (c : ℕ → ℕ → ℂ
     (h : (x, y) ∈ appellBidisc) :
     Summable fun p : ℕ × ℕ => ‖c p.1 p.2 * x ^ p.1 * y ^ p.2‖ := by
   rw [mem_appellBidisc] at h
-  obtain ⟨σ, hσ, hσt⟩ := Real.exists_one_lt_pow_mul_lt (max_lt h.1 h.2) k
+  obtain ⟨σ, hσ, hσt⟩ := TauCeti.exists_one_lt_pow_mul_lt (max_lt h.1 h.2) k
   obtain ⟨C, hC⟩ := hc σ hσ
   have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0 0)
   have h0 : 0 ≤ σ ^ k * max ‖x‖ ‖y‖ := by positivity
@@ -181,7 +182,7 @@ theorem summable_norm_appellF1Coeff (a b b' c : ℂ) {x y : ℂ} (h : (x, y) ∈
 theorem summable_norm_appellF2Coeff (a b b' c c' : ℂ) {x y : ℂ} (h : (x, y) ∈ appellSimplex) :
     Summable fun p : ℕ × ℕ => ‖appellF2Coeff a b b' c c' p.1 p.2 * x ^ p.1 * y ^ p.2‖ := by
   rw [mem_appellSimplex] at h
-  obtain ⟨σ, hσ, hσt⟩ := Real.exists_one_lt_pow_mul_lt h 3
+  obtain ⟨σ, hσ, hσt⟩ := TauCeti.exists_one_lt_pow_mul_lt h 3
   obtain ⟨C, hC, hC'⟩ := exists_norm_appellF2Coeff_le a b b' c c' hσ
   have h0 : 0 ≤ σ ^ 3 * (‖x‖ + ‖y‖) := by positivity
   refine TauCeti.summable_norm_of_norm_le_mul_pow_mul_pow (C := C) h0 hσt h0 hσt
@@ -213,7 +214,7 @@ theorem summable_norm_appellF4Coeff (a b c c' : ℂ) {x y : ℂ} (h : (x, y) ∈
   have hu : 0 ≤ u := Real.sqrt_nonneg _
   have hv : 0 ≤ v := Real.sqrt_nonneg _
   have ht : (u + v) ^ 2 < 1 := by nlinarith
-  obtain ⟨σ, hσ, hσt⟩ := Real.exists_one_lt_pow_mul_lt ht 4
+  obtain ⟨σ, hσ, hσt⟩ := TauCeti.exists_one_lt_pow_mul_lt ht 4
   obtain ⟨C, hC, hC'⟩ := exists_norm_appellF4Coeff_le a b c c' hσ
   have h0 : 0 ≤ σ ^ 4 * (u + v) ^ 2 := by positivity
   refine TauCeti.summable_norm_of_norm_le_mul_pow_mul_pow (C := C) h0 hσt h0 hσt
