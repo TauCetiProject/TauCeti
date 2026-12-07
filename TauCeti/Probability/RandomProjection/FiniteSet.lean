@@ -18,27 +18,29 @@ import TauCeti.Probability.RandomProjection.Gaussian
 /-!
 # The Johnson–Lindenstrauss lemma for a finite set of points
 
-Let `x : ι → ℝ^d` be finitely many points. This file deduces, from a bound on the probability
-that a random matrix distorts the squared length of one vector, the classical
-Johnson–Lindenstrauss lemma: a linear map to a space of dimension of order `log n / ε²` keeps all
-squared distances between `n` points within a factor `[1 - ε, 1 + ε]`.
+Let `x : ι → n → ℝ` be finitely many points of `ℝ^d`. This file deduces, from a bound on the
+probability that a random matrix distorts the squared length of one vector, the classical
+Johnson–Lindenstrauss lemma: a linear map to a space of dimension of order `log N / ε²` keeps all
+squared distances between `N` points within a factor `[1 - ε, 1 + ε]`.
 
 * `TauCeti.Probability.measureReal_exists_jl_deviation_le` is the union bound: if, for every pair
   of points, the sketch `R(xᵢ - xⱼ) / √k` of a random `k × d` matrix `R` distorts the squared
   distance `‖xᵢ - xⱼ‖²` by more than `ε ‖xᵢ - xⱼ‖²` with probability at most `c`, then some pair is
-  so distorted with probability at most `(n choose 2) c`. Only unordered pairs of distinct points
+  so distorted with probability at most `(N choose 2) c`. Only unordered pairs of distinct points
   count, since the event for `(i, j)` is that for `(j, i)` and is empty for `i = j`. The
   hypothesis may come from any entry law with a distributional Johnson–Lindenstrauss bound.
 * `TauCeti.Probability.exists_jl_embedding` is the Johnson–Lindenstrauss lemma itself: for
-  `ε > 0` and `k ≥ 4 log n / g(ε)`, where `g(ε) = ε² / 2 - ε³ / 3`, some `k × d` matrix `L`
+  `ε > 0` and `k ≥ 4 log N / g(ε)`, where `g(ε) = ε² / 2 - ε³ / 3`, some `k × d` matrix `L`
   satisfies `(1 - ε) ‖xᵢ - xⱼ‖² ≤ ‖L(xᵢ - xⱼ)‖² ≤ (1 + ε) ‖xᵢ - xⱼ‖²` for all `i`, `j`. For
   `0 < ε < 1` it is a scaled outcome `R / √k` of a matrix with independent standard Gaussian
   entries: by the distributional lemma `TauCeti.Probability.gaussian_jl_tail` each pair fails with
-  probability at most `2 exp (-k g(ε) / 2) ≤ 2 / n²`, so some pair fails with probability at most
-  `n (n - 1) / n² < 1`. For `ε ≥ 1` the zero matrix works.
+  probability at most `2 exp (-k g(ε) / 2) ≤ 2 / N²`, so some pair fails with probability at most
+  `N (N - 1) / N² < 1`. For `ε ≥ 1` the zero matrix works.
 
-Squared Euclidean norms are written `v ⬝ᵥ v`, and the rows, columns and points may be indexed by
-arbitrary finite types, `k` being the number of rows and `n` the number of points.
+Squared Euclidean norms are written `v ⬝ᵥ v`. The points are indexed by a finite type `ι`, the
+rows of the matrices by a finite type `m` and the coordinates by a finite type `n`. In the prose,
+`N = Fintype.card ι` is the number of points, `k = Fintype.card m` the number of rows and
+`d = Fintype.card n` the dimension of the ambient space, so a `k × d` matrix is a `Matrix m n ℝ`.
 
 ## References
 
@@ -66,10 +68,11 @@ private lemma jl_deviation_neg (R : Matrix m n ℝ) (ε : ℝ) (y : n → ℝ) :
   simp [Matrix.mulVec_neg]
 
 /-- **The union bound for a Johnson–Lindenstrauss sketch of a finite set.** Let `R` be a random
-`k × d` matrix and `x` a family of `n` points of `ℝ^d`. If, for every pair of points, the squared
+`k × d` matrix and `x : ι → n → ℝ` a family of `N = Fintype.card ι` points of `ℝ^d`, where
+`k = Fintype.card m` and `d = Fintype.card n`. If, for every pair of points, the squared
 length `‖R(xᵢ - xⱼ)‖² / k` of the sketch of their difference differs from `‖xᵢ - xⱼ‖²` by more
 than `ε ‖xᵢ - xⱼ‖²` with probability at most `c`, then this happens for some pair with
-probability at most `(n choose 2) c`. -/
+probability at most `(N choose 2) c`. -/
 theorem measureReal_exists_jl_deviation_le [MeasurableSpace Ω] {μ : Measure Ω}
     {R : Ω → Matrix m n ℝ} (x : ι → n → ℝ) {ε c : ℝ}
     (htail : ∀ i j, μ.real {ω | ε * ((x i - x j) ⬝ᵥ (x i - x j)) <
@@ -106,14 +109,14 @@ theorem measureReal_exists_jl_deviation_le [MeasurableSpace Ω] {μ : Measure Ω
     _ = (Fintype.card ι).choose 2 * c := by
         rw [Fintype.card_product_filter_lt, nsmul_eq_mul]
 
-/-- For `n` points and `k g ≥ 4 log n`, the union bound `(n choose 2) · 2 exp (-k g / 2)` is
+/-- For `N` points and `k g ≥ 4 log N`, the union bound `(N choose 2) · 2 exp (-k g / 2)` is
 below `1`. -/
 private lemma choose_two_mul_exp_lt_one {N : ℕ} {k g : ℝ} (hk : 4 * log N ≤ k * g) :
     (N.choose 2 : ℝ) * (2 * exp (-k * g / 2)) < 1 := by
   rcases Nat.eq_zero_or_pos N with rfl | hN
   · simp
   have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  -- `exp (-k g / 2) ≤ exp (-2 log n) = 1 / n²`.
+  -- `exp (-k g / 2) ≤ exp (-2 log N) = 1 / N²`.
   have hexp : exp (-k * g / 2) ≤ ((N : ℝ) ^ 2)⁻¹ := by
     rw [← exp_log (pow_pos hN' 2), ← exp_neg, log_pow, exp_le_exp]
     push_cast
@@ -126,9 +129,10 @@ private lemma choose_two_mul_exp_lt_one {N : ℕ} {k g : ℝ} (hk : 4 * log N �
     _ = (N - 1) / N := by field_simp
     _ < 1 := by rw [div_lt_one hN']; linarith
 
-/-- **The Johnson–Lindenstrauss lemma.** For `n` points `x₁, …, xₙ` of `ℝ^d`, every `ε > 0` and
-every `k ≥ 4 log n / (ε² / 2 - ε³ / 3)`, some `k × d` matrix `L` keeps every squared distance
-between the points within the factor `[1 - ε, 1 + ε]`:
+/-- **The Johnson–Lindenstrauss lemma.** For `N = Fintype.card ι` points `x : ι → n → ℝ` of
+`ℝ^d`, where `d = Fintype.card n`, every `ε > 0` and every `k = Fintype.card m` with
+`k ≥ 4 log N / (ε² / 2 - ε³ / 3)`, some `k × d` matrix `L : Matrix m n ℝ` keeps every squared
+distance between the points within the factor `[1 - ε, 1 + ε]`:
 `(1 - ε) ‖xᵢ - xⱼ‖² ≤ ‖L(xᵢ - xⱼ)‖² ≤ (1 + ε) ‖xᵢ - xⱼ‖²` for all `i`, `j`. -/
 theorem exists_jl_embedding (x : ι → n → ℝ) {ε : ℝ} (hε : 0 < ε)
     (hk : 4 * log (Fintype.card ι) / (ε ^ 2 / 2 - ε ^ 3 / 3) ≤ Fintype.card m) :
