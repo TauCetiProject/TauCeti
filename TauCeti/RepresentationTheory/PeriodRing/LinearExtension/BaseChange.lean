@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.PeriodRing.BaseChange
 public import TauCeti.RepresentationTheory.PeriodRing.LinearExtension.Basic
+import TauCeti.Data.Finsupp.MapRange
 import TauCeti.LinearAlgebra.End.Aeval
 
 /-!
@@ -253,12 +254,20 @@ theorem periodBaseChangeEquiv_lsmul_baseChange_algebraMap (bS : Module.Basis ι 
     periodBaseChangeEquiv B bS
         ((Algebra.lsmul F F (S ⊗[R] V) (algebraMap R S r)).baseChange B x) i =
       (Algebra.lsmul F F V r).baseChange B (periodBaseChangeEquiv B bS x i) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul b w =>
-    induction w using TensorProduct.inductionOn with
-    | tmul s v => simp [TensorProduct.smul_tmul', mul_smul]
-    | add _ _ hw₁ hw₂ => simp only [TensorProduct.tmul_add, map_add, Finsupp.add_apply, hw₁, hw₂]
-  | add _ _ hx₁ hx₂ => simp [hx₁, hx₂]
+  have hS : (Algebra.lsmul F F (S ⊗[R] V) (algebraMap R S r)).baseChange B x =
+      TensorProduct.map (AlgHom.id F B).toLinearMap
+        (((Algebra.lsmul R R V r).baseChange S).restrictScalars F) x :=
+    LinearMap.congr_fun
+      (TensorProduct.ext' fun b w ↦ TensorProduct.inductionOn w
+        (fun s v ↦ by simp [TensorProduct.smul_tmul'])
+        fun _ _ h₁ h₂ ↦ by simp only [TensorProduct.tmul_add, map_add, h₁, h₂]) x
+  have hV : (Algebra.lsmul F F V r).baseChange B (periodBaseChangeEquiv B bS x i) =
+      TensorProduct.map (AlgHom.id F B).toLinearMap
+        ((Algebra.lsmul R R V r).restrictScalars F) (periodBaseChangeEquiv B bS x i) :=
+    LinearMap.congr_fun (TensorProduct.ext' fun b v ↦ by simp) _
+  rw [hS, hV]
+  exact periodBaseChangeEquiv_tensorMap_baseChange B bS (AlgHom.id F B)
+    (Algebra.lsmul R R V r) x i
 
 /-- `periodBaseChangeEquiv` intertwines evaluation of `P.map (algebraMap R S)` at the linear
 extension on `S ⊗[R] V` with coordinatewise evaluation of `P` at the linear extension on `V`. -/
@@ -281,14 +290,7 @@ theorem periodBaseChangeEquiv_eval₂_periodLinearExt (bS : Module.Basis ι R S)
         ((ρ.restrictScalars F).periodLinearExt B E hbij T) P (periodBaseChangeEquiv B bS y i) := by
   set cV : R →+* Module.End B (B ⊗[F] V) :=
     ((Module.End.baseChangeHom F B V).comp (Algebra.lsmul F F V)).toRingHom
-  -- Lift the `R`-action on `B ⊗[F] V` coordinatewise to `ι →₀ (B ⊗[F] V)`.
-  let cF : R →+* Module.End B (ι →₀ (B ⊗[F] V)) :=
-    { toFun := fun r ↦ Finsupp.mapRange.linearMap (cV r)
-      map_one' := LinearMap.ext fun _ ↦ Finsupp.ext fun _ ↦ by simp [cV]
-      map_mul' := fun _ _ ↦ LinearMap.ext fun _ ↦ Finsupp.ext fun _ ↦ by
-        simp [cV, mul_apply_eq_comp]
-      map_zero' := LinearMap.ext fun _ ↦ Finsupp.ext fun _ ↦ by simp [cV]
-      map_add' := fun _ _ ↦ LinearMap.ext fun _ ↦ Finsupp.ext fun _ ↦ by simp [cV] }
+  let cF : R →+* Module.End B (ι →₀ (B ⊗[F] V)) := Finsupp.mapRangeEndHom.comp cV
   -- Step 1: transport `eval₂` along `(periodBaseChangeEquiv B bS).symm` from `ι →₀ (B ⊗[F] V)`
   -- to `B ⊗[F] (S ⊗[R] V)`, mapping coefficients via `algebraMap R S`.
   have hβ : (periodBaseChangeEquiv B bS).symm.toLinearMap.comp
@@ -302,13 +304,10 @@ theorem periodBaseChangeEquiv_eval₂_periodLinearExt (bS : Module.Basis ι R S)
           (Algebra.lsmul F F (S ⊗[R] V))).toRingHom (algebraMap R S r)).comp
         (periodBaseChangeEquiv B bS).symm.toLinearMap := fun r ↦
     LinearMap.ext fun f ↦ (periodBaseChangeEquiv B bS).injective <| Finsupp.ext fun j ↦ by
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
-        Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply, cF, RingHom.coe_mk,
-        MonoidHom.coe_mk, OneHom.coe_mk]
-      have h := periodBaseChangeEquiv_lsmul_baseChange_algebraMap B bS r
-        ((periodBaseChangeEquiv B bS).symm f) j
-      rw [LinearEquiv.apply_symm_apply] at h
-      exact h.symm
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, RingHom.comp_apply,
+        Finsupp.mapRangeEndHom_apply, LinearEquiv.apply_symm_apply, cF]
+      exact Eq.symm <| (periodBaseChangeEquiv_lsmul_baseChange_algebraMap B bS r
+        ((periodBaseChangeEquiv B bS).symm f) j).trans (congrArg (cV r) (by simp))
   have hcomp := (periodBaseChangeEquiv B bS).symm.toLinearMap.comp_eval₂_eq_eval₂_map_comp
     hβ hc P
   -- Step 2: project the coordinatewise `eval₂` on `ι →₀ (B ⊗[F] V)` to coordinate `i`.
