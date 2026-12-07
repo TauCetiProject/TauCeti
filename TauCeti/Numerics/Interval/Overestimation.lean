@@ -20,7 +20,7 @@ import Mathlib.Analysis.Convex.Topology
 On the sub-boxes of a reference box on which the natural interval extension of an expression
 is admissible, and on which every unary function is Lipschitz on its argument enclosure, the
 width of the extension is at most a constant times the largest input width. Every value of
-the extension is within the same bound of a value attained by the expression on the box.
+the extension is within the same bound of every value attained by the expression on the box.
 
 The constant is built by induction on the expression: a variable contributes `1`, a constant
 `0`, a unary function its Lipschitz constant times the constant of its argument, and each
@@ -40,7 +40,7 @@ the operation is `C¹` there and hence Lipschitz.
 * `TauCeti.IntervalExpr.exists_diam_enclosure_le`: the diameter of the extension over a
   sub-box `Y ≤ X` is at most `L ‖w(Y)‖_∞`.
 * `TauCeti.IntervalExpr.exists_abs_sub_eval_le`: every value of the extension over a sub-box
-  is within `L ‖w(Y)‖_∞` of a value attained by the expression on that sub-box.
+  is within `L ‖w(Y)‖_∞` of every value attained by the expression on that sub-box.
 
 The linear order of overestimation for small radii is illustrated by the bounded ratios of
 widths in S. M. Rump, *Verification methods: rigorous results using floating-point arithmetic*,
@@ -218,17 +218,15 @@ theorem exists_diam_enclosure_le (e : IntervalExpr ι) (X : ι → NonemptyInter
 
 /-- **Distance from the natural extension to the range.** Under the hypotheses of
 `exists_enclosure_width_le`, there is `L ≥ 0` such that every value of the natural extension
-on a sub-box `Y ≤ X` is within `L` times the largest input width of a value attained by `e`
+on a sub-box `Y ≤ X` is within `L` times the largest input width of every value attained by `e`
 on that sub-box. -/
 theorem exists_abs_sub_eval_le (e : IntervalExpr ι)
     (X : ι → NonemptyInterval ℝ) (h : e.Admissible X) (hL : e.LipschitzOnEnclosures X) :
     ∃ L : ℝ, 0 ≤ L ∧ ∀ Y : ι → NonemptyInterval ℝ, (∀ i, Y i ≤ X i) →
-      ∀ s ∈ e.enclosure Y, ∃ x ∈ box Y,
+      ∀ s ∈ e.enclosure Y, ∀ x ∈ box Y,
         |s - e.eval x| ≤ L * ‖fun i ↦ (Y i).length‖ := by
   obtain ⟨L, hL0, hLe⟩ := e.exists_enclosure_width_le X h hL
-  refine ⟨L, hL0, fun Y hY s hs ↦ ?_⟩
-  exact ⟨fun i ↦ (Y i).fst, fst_mem_box Y,
-    hLe Y hY s hs _ (e.eval_mem_enclosure (fst_mem_box Y))⟩
+  exact ⟨L, hL0, fun Y hY s hs x hx ↦ hLe Y hY s hs _ (e.eval_mem_enclosure hx)⟩
 
 end IntervalExpr
 
