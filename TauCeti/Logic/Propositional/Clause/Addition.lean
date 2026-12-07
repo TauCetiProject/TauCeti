@@ -6,7 +6,6 @@ Authors: jcguu95
 module
 
 public import TauCeti.Logic.Propositional.Clause.Basic
-public import Mathlib.Logic.Function.Basic
 
 /-!
 # Satisfiability-preserving clause addition
@@ -44,25 +43,26 @@ theorem models_insert_or_models_update (hl : l ∈ C)
     Models τ (insert C S) ∨ Models (Function.update τ l.1 l.2) (insert C S) := by
   by_cases hC : Satisfies τ C
   · exact Or.inl (models_insert.mpr ⟨hC, hτ⟩)
+  obtain ⟨v, b⟩ := l
   right
   refine models_insert.mpr ⟨satisfies_of_mem hl (by simp), ?_⟩
-  have hlfalse : τ l.1 ≠ l.2 := fun h ↦ hC (satisfies_of_mem hl h)
+  have hlfalse : τ v ≠ b := fun h ↦ hC (satisfies_of_mem hl h)
   apply models_iff.mpr
   intro D hD
-  have hwitness : ∃ k ∈ D, k ≠ l.negate ∧ τ k.1 = k.2 := by
-    by_cases hn : l.negate ∈ D
-    · have hs := (satisfies_union.mp ((hR D hD hn).satisfies hτ)).resolve_left hC
-      obtain ⟨k, hk, hτk⟩ := satisfies_iff.mp hs
-      exact ⟨k, (Finset.mem_erase.mp hk).2, (Finset.mem_erase.mp hk).1, hτk⟩
-    · obtain ⟨k, hk, hτk⟩ := satisfies_iff.mp (hτ.satisfies hD)
-      exact ⟨k, hk, fun h ↦ hn (h ▸ hk), hτk⟩
-  obtain ⟨k, hk, hkne, hτk⟩ := hwitness
-  have hkv : k.1 ≠ l.1 := by
+  have hs : Satisfies τ (D.erase (v, b).negate) := by
+    by_cases hn : (v, b).negate ∈ D
+    · exact (satisfies_union.mp ((hR D hD hn).satisfies hτ)).resolve_left hC
+    · rw [Finset.erase_eq_of_notMem hn]
+      exact hτ.satisfies hD
+  obtain ⟨k, hk, hτk⟩ := satisfies_iff.mp hs
+  obtain ⟨hkne, hk⟩ := Finset.mem_erase.mp hk
+  rw [Literal.negate_mk] at hkne
+  have hkv : k.1 ≠ v := by
     intro hkv
-    have hkb : k.2 = !l.2 := by
+    have hkb : k.2 = !b := by
       rw [← hτk, hkv]
       exact Bool.eq_not_of_ne hlfalse
-    exact hkne (Prod.ext (by simpa using hkv) (by simpa using hkb))
+    exact hkne (Prod.ext hkv hkb)
   exact satisfies_of_mem hk (by simpa [Function.update_apply, hkv] using hτk)
 
 /-- Adding a clause whose pivot extensions are entailed preserves satisfiability. This need
