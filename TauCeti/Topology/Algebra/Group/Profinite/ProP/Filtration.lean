@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.FixedPoints
+import TauCeti.GroupTheory.PGroup.Basic
+import TauCeti.GroupTheory.Subgroup.CyclicExtension
 
 /-!
 # The trivial filtration of a finite `p`-primary module under a pro-`p` group
@@ -111,12 +114,13 @@ private theorem natCard_filtrationChain :
     have hcard := ih (Nat.le_of_succ_le hi)
     have hne : (filtrationChain hG htors i).val ≠ ⊤ := by
       intro htop
-      rw [htop, AddSubgroup.card_top,
-        htors.natCard_eq_pow_padicValNat_of_forall_exists_nsmul_eq_zero] at hcard
+      rw [htop, AddSubgroup.card_top, htors.natCard_eq_pow_padicValNat] at hcard
       have := Nat.pow_right_injective hp.out.two_le hcard
       omega
     obtain ⟨x, hx, hxN, hpx, -⟩ := filtrationStep_of_ne_top hG htors hne
-    rw [filtrationChain_succ, hx, natCard_sup_zmultiples_of_nsmul_mem hxN hpx, hcard, pow_succ']
+    rw [filtrationChain_succ, hx,
+      (filtrationChain hG htors i).val.natCard_sup_zmultiples_of_nsmul_mem hxN hpx,
+      hcard, pow_succ']
 
 include hG htors in
 /-- **The trivial-filtration theorem.** A finite discrete `p`-primary additive group `M` with a
@@ -137,12 +141,11 @@ theorem exists_filtration_of_isProP :
     monotone_filtrationChain hG htors, filtrationChain_eq_top_of_le hG htors ?_,
     fun i ↦ (filtrationChain hG htors i).property, hcard, fun i hi ↦ ?_⟩
   · rw [← AddSubgroup.card_eq_iff_eq_top, hcard _ le_rfl]
-    exact htors.natCard_eq_pow_padicValNat_of_forall_exists_nsmul_eq_zero.symm
+    exact htors.natCard_eq_pow_padicValNat.symm
   · have hne : (filtrationChain hG htors i).val ≠ ⊤ := by
       intro htop
       have := hcard i hi.le
-      rw [htop, AddSubgroup.card_top,
-        htors.natCard_eq_pow_padicValNat_of_forall_exists_nsmul_eq_zero] at this
+      rw [htop, AddSubgroup.card_top, htors.natCard_eq_pow_padicValNat] at this
       have := Nat.pow_right_injective hp.out.two_le this
       omega
     obtain ⟨x, hx, hxN, hpx, hgx⟩ := filtrationStep_of_ne_top hG htors hne
@@ -167,7 +170,7 @@ theorem exists_filtration_with_trivial_factors_of_isProP (hG : IsProP p G)
   obtain ⟨N, h0, hmono, htop, hN, hcard, hgen⟩ := exists_filtration_of_isProP hG htors
   refine ⟨N, hN, h0, hmono, htop, hcard, fun i hi ↦ ?_⟩
   obtain ⟨x, hx, hxN, hpx, hgx⟩ := hgen i hi
-  exact ⟨⟨subquotientEquivZModOfEqSupZmultiples hx hxN hpx⟩,
+  exact ⟨⟨AddSubgroup.subquotientEquivZModOfEqSupZmultiples hx hxN hpx⟩,
     subquotient_smul_eq_self_of_eq_sup_zmultiples (hN i) hx hgx⟩
 
 end TauCeti
