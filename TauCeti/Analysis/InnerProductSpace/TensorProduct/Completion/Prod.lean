@@ -101,8 +101,9 @@ private def evenOddLinearEquiv :
 private theorem evenOddLinearEquiv_tmul (x : WithLp 2 (V₀ × V₁)) (y : WithLp 2 (W₀ × W₁)) :
     evenOddLinearEquiv 𝕜 V₀ V₁ W₀ W₁ (x ⊗ₜ[𝕜] y) =
       WithLp.toLp 2 (WithLp.toLp 2 (x.fst ⊗ₜ[𝕜] y.fst, x.snd ⊗ₜ[𝕜] y.snd),
-        WithLp.toLp 2 (x.snd ⊗ₜ[𝕜] y.fst, x.fst ⊗ₜ[𝕜] y.snd)) :=
-  rfl
+        WithLp.toLp 2 (x.snd ⊗ₜ[𝕜] y.fst, x.fst ⊗ₜ[𝕜] y.snd)) := by
+  obtain ⟨⟨x₀, x₁⟩⟩ := x
+  simp [evenOddLinearEquiv]
 
 /-- The algebraic splitting preserves inner products: on pure tensors both sides expand to
 `(⟪x₀, x₀'⟫ + ⟪x₁, x₁'⟫) (⟪y₀, y₀'⟫ + ⟪y₁, y₁'⟫)`. -/
@@ -140,9 +141,8 @@ private theorem denseRange_evenOddInclusion : DenseRange (evenOddInclusion 𝕜 
     ((Completion.denseRange_coe (α := V₁ ⊗[𝕜] W₀)).withLpMap_prodMap (p := 2)
       (Completion.denseRange_coe (α := V₀ ⊗[𝕜] W₁)))
   convert h using 1
-  -- `LinearIsometry.withLpProdMap f g` is defined as `WithLp.map 2 (Prod.map f g)` on the
-  -- underlying linear maps, and `Completion.toComplₗᵢ` as the coercion.
-  rfl
+  funext x
+  simp [evenOddInclusion, LinearIsometry.withLpProdMap_apply, WithLp.map, Prod.ext_iff]
 
 variable (𝕜 V₀ V₁ W₀ W₁) in
 /-- The completed tensor product of the Hilbert sums `V₀ ⊕ V₁` and `W₀ ⊕ W₁` splits into its even
@@ -211,7 +211,7 @@ theorem evenOddIsometryCompletion_mapLCompletion_withLpProdMap_id_neg
   simp only [mapLCompletion_neg_left, mapLCompletion_neg_right, neg_neg, mapLCompletion_id,
     ContinuousLinearMap.withLpProdMap_apply, FunLike.coe_neg, Pi.neg_apply,
     ContinuousLinearMap.id_apply]
-  rfl
+  simp [WithLp.ext_iff, Prod.ext_iff]
 
 /-- **The even part.** A vector of `(V₀ ⊕ V₁) ⊗̂ (W₀ ⊕ W₁)` is fixed by the total grading
 `(1 ⊕ -1) ⊗ (1 ⊕ -1)` exactly when its components in `V₁ ⊗̂ W₀` and `V₀ ⊗̂ W₁` vanish. -/

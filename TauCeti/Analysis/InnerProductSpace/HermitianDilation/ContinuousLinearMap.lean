@@ -20,8 +20,9 @@ Hilbert direct sum `WithLp 2 (E × F)` with block matrix
 `D_A = [[0, A†], [A, 0]]`, `D_A (x, y) = (A† y, A x)`
 
 (`ContinuousLinearMap.hermitianDilation`), which is self-adjoint
-(`ContinuousLinearMap.isSelfAdjoint_hermitianDilation`). It is the everywhere defined case of the
-Hermitian dilation `LinearPMap.hermitianDilation` of a partially defined operator
+(`ContinuousLinearMap.isSelfAdjoint_hermitianDilation`) and squares to the block diagonal operator
+`A† A ⊕ A A†` (`ContinuousLinearMap.hermitianDilation_comp_self`). It is the everywhere defined
+case of the Hermitian dilation `LinearPMap.hermitianDilation` of a partially defined operator
 (`ContinuousLinearMap.toPMap_hermitianDilation`), defined in the same way as the direct sum
 `A ⊕ A†` followed by the swap of the two summands. With the grading
 `1 ⊕ -1` of `E ⊕ F`, which `D_A` anticommutes with, it is the odd operator whose even-to-odd part is
@@ -65,6 +66,19 @@ theorem isSelfAdjoint_hermitianDilation (A : E →L[𝕜] F) : IsSelfAdjoint A.h
   simp only [coe_coe, hermitianDilation_apply, WithLp.prod_inner_apply, adjoint_inner_left,
     adjoint_inner_right]
   exact add_comm _ _
+
+/-- The adjoint of the Hermitian dilation is itself. -/
+@[simp]
+theorem adjoint_hermitianDilation (A : E →L[𝕜] F) :
+    adjoint A.hermitianDilation = A.hermitianDilation :=
+  A.isSelfAdjoint_hermitianDilation.adjoint_eq
+
+/-- Squaring the Hermitian dilation yields the two Gram operators `A† A ⊕ A A†` on the diagonal. -/
+theorem hermitianDilation_comp_self (A : E →L[𝕜] F) :
+    A.hermitianDilation ∘L A.hermitianDilation =
+      (A.adjoint ∘L A).withLpProdMap 2 (A ∘L A.adjoint) := by
+  ext x
+  simp [withLpProdMap_apply]
 
 /-- The Hermitian dilation of a bounded operator `A` is the Hermitian dilation of `A` seen as an
 everywhere defined operator. -/

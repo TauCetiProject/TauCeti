@@ -33,7 +33,7 @@ whose components are `K` applied to those of `w`
 (`evenOddIsometryCompletion_rTensorCompletion_hermitianDilation_add_of_eq_self`, in the
 `ContinuousLinearMap` namespace).
 This is the identification of the even-to-odd block of `D` with the displayed matrix of Atiyah and
-Singer, whose index is `index A · index B`
+Singer, whose index, for Fredholm `A` and `B`, is `index A · index B`
 (`ContinuousLinearMap.index_externalProductBlockCompletion`).
 
 On a pure tensor `(x₀, x₁) ⊗ (y₀, y₁)` both sides send the even components `(x₀ ⊗ y₀, x₁ ⊗ y₁)` to
@@ -83,19 +83,10 @@ theorem evenOddIsometryCompletion_rTensorCompletion_hermitianDilation_add (A : V
     (l' := (externalProductBlockCompletion A B).hermitianDilation ∘L
       ((evenOddIsometryCompletion 𝕜 V₀ V₁ W₀ W₁).toContinuousLinearEquiv : _ →L[𝕜] _))
     fun x y ↦ by
-      simp only [comp_add, add_apply, comp_apply, rTensorCompletion_coe, rTensor_apply,
-        LinearMap.rTensor_tmul, coe_coe, hermitianDilation_apply, ContinuousLinearEquiv.coe_coe,
-        LinearIsometryEquiv.coe_toContinuousLinearEquiv, evenOddIsometryCompletion_coe_tmul,
-        WithLp.toLp_fst, WithLp.toLp_snd, mapLCompletion_coe, mapL_apply, coe_withLpProdMap, coe_id,
-        toLinearMap_neg, map_tmul, LinearMap.coe_withLpMap, WithLp.map, LinearMap.prodMap_apply,
-        WithLp.ofLp_fst, LinearMap.id_coe, id_eq, WithLp.ofLp_snd, LinearMap.neg_apply,
-        adjoint_externalProductBlockCompletion, externalProductBlockCompletion_apply_coe,
-        fst_externalProductBlock, map_neg, lTensor_neg, neg_apply, lTensor_apply,
-        LinearMap.lTensor_tmul, sub_neg_eq_add, snd_externalProductBlock, adjoint_adjoint]
       refine WithLp.ofLp_injective 2 (Prod.ext (WithLp.ofLp_injective 2 (Prod.ext ?_ ?_))
         (WithLp.ofLp_injective 2 (Prod.ext ?_ ?_))) <;>
-      simp only [WithLp.ofLp_add, Prod.fst_add, Prod.snd_add, Completion.coe_add,
-        Completion.coe_sub, neg_tmul, Completion.coe_neg] <;>
+      simp [externalProductBlockCompletion_apply_coe, Completion.coe_add, Completion.coe_sub,
+        Completion.coe_neg, neg_tmul] <;>
       abel
   exact congr($h w)
 
