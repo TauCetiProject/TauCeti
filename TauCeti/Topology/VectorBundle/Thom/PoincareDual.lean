@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cohomology.Cap.Kronecker
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClass
-public import TauCeti.Topology.VectorBundle.Thom.Homology
 public import TauCeti.Topology.VectorBundle.Thom.Tube
 
 /-!
@@ -15,58 +13,45 @@ public import TauCeti.Topology.VectorBundle.Thom.Tube
 
 Let `E → B` be a real vector bundle and `Φ : E → X` a tube around `f : B → X`: an open embedding
 restricting to `f` on the zero section, with closed image `f(B)`. For a relative class
-`u ∈ Hⁿ(E, E₀; K)` its tubular extension `η = i(u) ∈ Hⁿ(X; K)`
-(`TauCeti.tubeExtension`) is the class read on `(X, X ∖ f(B))` through the tube and forgotten to
-`X`. This file computes the cap product with `η` and deduces that, for a Thom class `u` and
-manifolds `X` and `B`, the class `η` is Poincaré dual to the image of a fundamental class of `B`.
-
-**The cap product with a tubular extension.** For a class `z ∈ Hₘ(X)` let `z_E ∈ Hₘ(E, E₀)` be a
-class carried by the tube onto the image of `z` in `Hₘ(X, X ∖ f(B))`; by excision onto the tube
-(`TauCeti.isIso_singularHomologyMap_tubePairMap`) it exists and is unique. Then
-
-`z ⌢ η = f_* Φ_u(z_E)`
-
-(`TauCeti.singularCap_tubeExtension`), where `Φ_u(z_E) = π_*(z_E ⌢ u)` is the homology Thom map
-(`TauCeti.homologyThomMap`). The proof moves the cap product from `X` to the pair
-(`TopPair.singularCap_singularCohomologyπ`), from the pair to the Thom pair through the tube
-(`TopPair.singularCap_naturality`), and then uses that the tube pushes forward as its core after
-the projection, `Φ_* = f_* π_*` (`TauCeti.singularHomologyFunctor_map_tubeHom`), since the
-projection is a homotopy equivalence with homotopy inverse the zero section.
+`u ∈ Hⁿ(E, E₀; K)` its tubular extension `η = i_!(u) ∈ Hⁿ(X; K)` (`TauCeti.tubeExtension`) is
+the class read on `(X, X ∖ f(B))` through the tube and forgotten to `X`, and the shriek map
+`i^! : Hₘ(X) ⟶ Hₚ(B)` of `u` (`TauCeti.tubeShriek`) restricts a class to `Hₘ(X, X ∖ f(B))`,
+reads it in `Hₘ(E, E₀)` and applies the homology Thom map. The cap formula
+`z ⌢ η = f_* i^!(z)` (`TauCeti.singularCap_tubeExtension_apply`) reduces Poincaré duality for `η`
+to a statement about `i^!`, proved here.
 
 **Poincaré duality.** Let `X` be an `m`-manifold with a fundamental class `[X]`, `B` a connected
 Hausdorff `p`-manifold with a fundamental class, and `u` a Thom class of a bundle of rank `n`,
-`n + p = m`. Then there is a fundamental class `x` of `B` with
+`n + p = m`. Then the shriek image `i^![X]` is a fundamental class of `B`
+(`TauCeti.isFundamentalClass_tubeShriek`), so that `[X] ⌢ η = f_* x` for a fundamental class `x`
+of `B` (`TauCeti.exists_isFundamentalClass_singularCap_tubeExtension_eq`). The class `i^![X]` is
+the homology Thom image of the restriction of `[X]` to the tube, and the homology Thom map is
+bijective (`TauCeti.bijective_homologyThomMap`). On the connected manifold `B` it is a multiple
+`c • [B]` of a fundamental class (`TauCeti.IsFundamentalClass.existsUnique_eq_smul`), and `c` is a
+unit because at a point of the core the restriction of `[X]` is `c` times a local class and
+generates the local homology of `X`, a copy of `K`. Which fundamental class `i^![X]` is, among the
+classes `±[B]` of a connected oriented `B` with integral coefficients, depends on the orientations
+of `X`, of `B` and of the Thom class; it is not determined here.
 
-`[X] ⌢ η = f_* x`
+**The self-intersection.** For `p = n`, the Kronecker form of the cap formula
+(`TauCeti.singularKronecker_singularCup_tubeExtension`) and `f^* η = e(u)`
+(`TauCeti.singularCohomologyMap_tubeExtension`) give
 
-(`TauCeti.exists_isFundamentalClass_singularCap_tubeExtension_eq`). The class `x` is the homology
-Thom image of the restriction of `[X]` to the tube, and the homology Thom map is bijective
-(`TauCeti.bijective_homologyThomMap`). On the connected manifold `B` it is a multiple `c • [B]` of
-a fundamental class (`TauCeti.IsFundamentalClass.existsUnique_eq_smul`), and `c` is a unit because
-at a point of the core the restriction of `[X]` is `c` times a local class and generates the local
-homology of `X`, a copy of `K`. Which fundamental class `x` is, among the classes `±[B]` of a
-connected oriented `B` with integral coefficients, depends on the orientations of `X`, of `B` and
-of the Thom class; it is not determined here.
+`⟨η ⌣ η, z⟩ = ⟨e(u), i^!(z)⟩`
 
-**The self-intersection.** Evaluating cup products on `[X]` then reads
-`⟨η ⌣ β, [X]⟩ = ⟨f^* β, x⟩` for every `β ∈ Hᵖ(X; K)`
-(`TopCat.singularKronecker_singularCup_eq_of_singularCap_eq`), and for `p = n`, with
-`f^* η = e(u)` (`TauCeti.singularCohomologyMap_tubeExtension`),
-
-`⟨η ⌣ η, [X]⟩ = ⟨e(u), x⟩`
-
-(`TauCeti.singularKronecker_singularCup_tubeExtension_self`): the cup square of the Poincaré
-dual of `f_* x` on `[X]`, the self-intersection number of `f_* x`, is the Euler number of the
-bundle on `x`. For a closed surface embedded in a closed four-manifold, with the normal bundle and
-its Thom class, this is the identification of the normal Euler number with the self-intersection
-that the adjunction formula needs, up to the sign fixed by the orientations.
+(`TauCeti.singularKronecker_singularCup_tubeExtension_self`). For `z = [X]` this is the cup square
+of the Poincaré dual of `f_* i^![X]` on `[X]`, the self-intersection number of `f_* i^![X]`, as the
+Euler number of the bundle on the fundamental class `i^![X]` of `B`. For a closed surface embedded
+in a closed four-manifold, with the normal bundle and its Thom class, this is the identification of
+the normal Euler number with the self-intersection that the adjunction formula needs, up to the
+sign fixed by the orientations.
 
 ## Main results
 
-* `TauCeti.singularCap_tubeExtension`: `z ⌢ η = f_* Φ_u(z_E)`.
+* `TauCeti.isFundamentalClass_tubeShriek`: `i^![X]` is a fundamental class of `B`.
 * `TauCeti.exists_isFundamentalClass_singularCap_tubeExtension_eq`: `[X] ⌢ η = f_* x` for a
   fundamental class `x` of `B`.
-* `TauCeti.singularKronecker_singularCup_tubeExtension_self`: `⟨η ⌣ η, [X]⟩ = ⟨e(u), x⟩`.
+* `TauCeti.singularKronecker_singularCup_tubeExtension_self`: `⟨η ⌣ η, z⟩ = ⟨e(u), i^!(z)⟩`.
 
 ## References
 
@@ -84,135 +69,59 @@ noncomputable section
 
 open Bundle CategoryTheory Limits MonoidalCategory Set Module AlgebraicTopology Topology
 
-universe w v u
+universe w
 
 namespace TauCeti
-
-section VectorBundle
-
-variable {B : Type w} [TopologicalSpace B] (F : Type*) [NormedAddCommGroup F] [NormedSpace ℝ F]
-  (E : B → Type w) [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)]
-  [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
-  {X : Type w} [TopologicalSpace X] {f : C(B, X)} {Φ : C(TotalSpace F E, X)}
-  {K : Type w} [CommRing K]
-
-/-- **The cap product with a tubular extension.** Let `Φ : E → X` be a tube around `f` with closed
-image and `u ∈ Hⁿ(E, E₀; K)`. For a class `z ∈ Hₘ(X)` and a class `z_E ∈ Hₘ(E, E₀)` carried by the
-tube onto the image of `z` in `Hₘ(X, X ∖ f(B))`, capping `z` with the tubular extension of `u` is
-pushing the homology Thom image `Φ_u(z_E) = π_*(z_E ⌢ u)` forward along `f`:
-`z ⌢ i(u) = f_* Φ_u(z_E)`. -/
-theorem singularCap_tubeExtension (A : ModuleCat.{w} K) (hΦ : IsOpenEmbedding Φ)
-    (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hf : IsClosed (range f)) {n p m : ℕ}
-    (h : n + p = m)
-    (u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) n)
-    {z : ((singularHomologyFunctor (ModuleCat.{w} K) m).obj A).obj (TopCat.of X)}
-    {zE : ((thomPair F E).singularHomology A m : ModuleCat.{w} K)}
-    (hz : TopPair.singularHomologyMap (tubePairMap F E Φ hΦ.injective hΦf) A m zE =
-      (TopPair.ofSubset (X := TopCat.of X) (range f)ᶜ).singularHomologyπ A m z) :
-    (TopCat.of X).singularCap K (λ_ A).inv (λ_ A).hom n p m h
-        (tubeExtension (ModuleCat.of K K) K (ModuleCat.of K K) F E hΦ hΦf hf n u) z =
-      ((singularHomologyFunctor (ModuleCat.{w} K) p).obj A).map (TopCat.ofHom f)
-        (homologyThomMap F E A n p m h u zE) := by
-  let P := TopPair.ofSubset (X := TopCat.of X) (range f)ᶜ
-  let g := tubePairMap F E Φ hΦ.injective hΦf
-  let u' := (tubeCohomologyIso (ModuleCat.of K K) K (ModuleCat.of K K) F E hΦ hΦf hf n).inv u
-  have hu : TopPair.singularCohomologyMap g n u' = u := by
-    have := (tubeCohomologyIso (ModuleCat.of K K) K (ModuleCat.of K K) F E hΦ hΦf hf
-      n).inv_hom_id_apply u
-    rwa [tubeCohomologyIso_hom] at this
-  -- The target of the composite `tubeExtension_def` is the cohomology of `P.fst`, which is
-  -- `TopCat.of X` only up to unfolding, so `ConcreteCategory.comp_apply` is applied by `exact`.
-  have hη : tubeExtension (ModuleCat.of K K) K (ModuleCat.of K K) F E hΦ hΦf hf n u =
-      P.singularCohomologyπ (ModuleCat.of K K) K (ModuleCat.of K K) n u' := by
-    rw [tubeExtension_def]
-    exact ConcreteCategory.comp_apply _ _ u
-  -- Move the cap product from `X` to the pair `(X, X ∖ f(B))`, then to the Thom pair.
-  have hcap := TopPair.singularCap_singularCohomologyπ P K (λ_ A).inv (λ_ A).hom n p m h u'
-  have hnat := TopPair.singularCap_naturality g K (λ_ A).inv (λ_ A).hom n p m h u'
-  rw [tubePairMap_fst] at hnat
-  have hπ := singularHomologyFunctor_map_tubeHom A F E hΦf p
-  have step₁ : (TopCat.of X).singularCap K (λ_ A).inv (λ_ A).hom n p m h
-        (tubeExtension (ModuleCat.of K K) K (ModuleCat.of K K) F E hΦ hΦf hf n u) z =
-      P.singularCap K (λ_ A).inv (λ_ A).hom n p m h u'
-        (TopPair.singularHomologyMap g A m zE) := by
-    rw [hη, hz]
-    exact congrArg (fun φ ↦ ModuleCat.Hom.hom φ z) hcap
-  have step₂ : P.singularCap K (λ_ A).inv (λ_ A).hom n p m h u'
-        (TopPair.singularHomologyMap g A m zE) =
-      ((singularHomologyFunctor (ModuleCat.{w} K) p).obj A).map (tubeHom F E Φ)
-        ((thomPair F E).singularCap K (λ_ A).inv (λ_ A).hom n p m h u zE) := by
-    have := (congrArg (fun φ ↦ ModuleCat.Hom.hom φ zE) hnat).symm
-    -- In `hnat` the cochain coefficients are the tensor unit `𝟙_ (ModuleCat K)`, which is
-    -- `ModuleCat.of K K` only up to unfolding, so `hu` is applied by `erw`.
-    erw [hu] at this
-    exact this
-  refine step₁.trans (step₂.trans ?_)
-  rw [hπ, homologyThomMap_apply, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply]
-
-section Kronecker
-
-variable {n m : ℕ}
-  {u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) n}
-  {μX : ((singularHomologyFunctor (ModuleCat.{w} K) m).obj (ModuleCat.of K K)).obj (TopCat.of X)}
-
-/-- **The self-intersection of the core is the Euler number.** For `u ∈ Hⁿ(E, E₀; K)` with
-`n + n = m`, if capping a class `[X]` of degree `m` with the tubular extension `η` of `u` gives
-`f_* x` for a class `x` of degree `n`, then the cup square of `η` on `[X]`, the self-intersection
-number of `f_* x`, is the Euler class of `u` on `x`: `⟨η ⌣ η, [X]⟩ = ⟨e(u), x⟩`. -/
-theorem singularKronecker_singularCup_tubeExtension_self (hΦ : IsOpenEmbedding Φ)
-    (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hf : IsClosed (range f)) (h : n + n = m)
-    {x : ((singularHomologyFunctor (ModuleCat.{w} K) n).obj (ModuleCat.of K K)).obj (TopCat.of B)}
-    (hx : (TopCat.of X).singularCap K (λ_ (ModuleCat.of K K)).inv (λ_ (ModuleCat.of K K)).hom
-        n n m h (tubeExtension (ModuleCat.of K K) K (ModuleCat.of K K) F E hΦ hΦf hf n u) μX =
-      ((singularHomologyFunctor (ModuleCat.{w} K) n).obj (ModuleCat.of K K)).map
-        (TopCat.ofHom f) x) :
-    (TopCat.of X).singularKronecker K m ((TopCat.of X).singularCup K (λ_ (ModuleCat.of K K)).inv
-        (λ_ (ModuleCat.of K K)).hom n n m h
-        (tubeExtension (ModuleCat.of K K) K (ModuleCat.of K K) F E hΦ hΦf hf n u)
-        (tubeExtension (ModuleCat.of K K) K (ModuleCat.of K K) F E hΦ hΦf hf n u)) μX =
-      (TopCat.of B).singularKronecker K n
-        (eulerClass (ModuleCat.of K K) K (ModuleCat.of K K) F E n u) x := by
-  rw [TopCat.singularKronecker_singularCup_eq_of_singularCap_eq (hx := hx),
-    singularCohomologyMap_tubeExtension]
-
-end Kronecker
-
-end VectorBundle
-
-section Manifold
 
 variable {B : Type w} [TopologicalSpace B] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {E : B → Type w} [TopologicalSpace (TotalSpace F E)] [∀ b, AddCommMonoid (E b)]
   [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)] [FiberBundle F E] [VectorBundle ℝ F E]
   {X : Type w} [TopologicalSpace X] {f : C(B, X)} {Φ : C(TotalSpace F E, X)}
   {K : Type w} [CommRing K]
-  {EX EB : Type w} [NormedAddCommGroup EX] [NormedSpace ℝ EX] [FiniteDimensional ℝ EX]
+
+/-- **The self-intersection of the core is the Euler number.** For a tube `Φ : E → X` around `f`
+and `u ∈ Hⁿ(E, E₀; K)` with `n + n = m`, the cup square of the tubular extension `η` of `u`,
+evaluated on a class `z ∈ Hₘ(X; K)`, is the Euler class of `u` evaluated on the shriek image
+`i^!(z)`: `⟨η ⌣ η, z⟩ = ⟨e(u), i^!(z)⟩`. For a fundamental class `z` this is the
+self-intersection number of `f_* i^!(z)`, the image of a fundamental class of the core
+(`TauCeti.isFundamentalClass_tubeShriek`). -/
+theorem singularKronecker_singularCup_tubeExtension_self (hΦ : IsOpenEmbedding Φ)
+    (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hf : IsClosed (range f)) {n m : ℕ} (h : n + n = m)
+    (u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) n)
+    (z : ((singularHomologyFunctor (ModuleCat.{w} K) m).obj (ModuleCat.of K K)).obj
+      (TopCat.of X)) :
+    (TopCat.of X).singularKronecker K m ((TopCat.of X).singularCup K (λ_ (ModuleCat.of K K)).inv
+        (λ_ (ModuleCat.of K K)).hom n n m h
+        (tubeExtension (ModuleCat.of K K) K (ModuleCat.of K K) F E hΦ hΦf hf n u)
+        (tubeExtension (ModuleCat.of K K) K (ModuleCat.of K K) F E hΦ hΦf hf n u)) z =
+      (TopCat.of B).singularKronecker K n
+        (eulerClass (ModuleCat.of K K) K (ModuleCat.of K K) F E n u)
+        (tubeShriek F E (ModuleCat.of K K) hΦ hΦf hf n n m h u z) := by
+  rw [singularKronecker_singularCup_tubeExtension, ConcreteCategory.comp_apply,
+    singularCohomologyMap_tubeExtension]
+
+section Manifold
+
+variable {EX EB : Type w} [NormedAddCommGroup EX] [NormedSpace ℝ EX] [FiniteDimensional ℝ EX]
   [ChartedSpace EX X] [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
   [ChartedSpace EB B] [T2Space B] [ConnectedSpace B] {p m : ℕ}
 
-/-- **The tubular extension of a Thom class is Poincaré dual to the core.** Let `X` be an
-`m`-manifold with a fundamental class `[X]`, `B` a connected Hausdorff `p`-manifold with a
+/-- **The shriek map of a Thom class sends a fundamental class to a fundamental class.** Let `X`
+be an `m`-manifold with a fundamental class `[X]`, `B` a connected Hausdorff `p`-manifold with a
 fundamental class, `u` a Thom class of a real vector bundle `E → B` of rank `n`, `n + p = m`, and
-`Φ : E → X` a tube around `f` with closed image. Then capping `[X]` with the tubular extension
-`η` of `u` gives the image `f_* x` of a fundamental class `x` of `B`: `[X] ⌢ η = f_* x`, with
-coefficients in any commutative ring `K`. -/
-theorem exists_isFundamentalClass_singularCap_tubeExtension_eq (hm : finrank ℝ EX = m)
-    (hp : finrank ℝ EB = p) (h : finrank ℝ F + p = m) (hΦ : IsOpenEmbedding Φ)
-    (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hf : IsClosed (range f))
+`Φ : E → X` a tube around `f` with closed image. Then the image `i^![X]` of `[X]` under the shriek
+map of the tube (`TauCeti.tubeShriek`) is a fundamental class of `B`, with coefficients in any
+commutative ring `K`. -/
+theorem isFundamentalClass_tubeShriek (hm : finrank ℝ EX = m) (hp : finrank ℝ EB = p)
+    (h : finrank ℝ F + p = m) (hΦ : IsOpenEmbedding Φ) (hΦf : ∀ b, Φ (zeroSection F E b) = f b)
+    (hf : IsClosed (range f))
     {u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) (finrank ℝ F)}
     (hu : IsThomClass F E u)
     {μB : ((singularHomologyFunctor (ModuleCat.{w} K) p).obj (ModuleCat.of K K)).obj
       (TopCat.of B)} (hμB : IsFundamentalClass μB)
     {μX : ((singularHomologyFunctor (ModuleCat.{w} K) m).obj (ModuleCat.of K K)).obj
       (TopCat.of X)} (hμX : IsFundamentalClass μX) :
-    ∃ x : ((singularHomologyFunctor (ModuleCat.{w} K) p).obj (ModuleCat.of K K)).obj (TopCat.of B),
-      IsFundamentalClass x ∧
-        (TopCat.of X).singularCap K (λ_ (ModuleCat.of K K)).inv (λ_ (ModuleCat.of K K)).hom
-            (finrank ℝ F) p m h
-            (tubeExtension (ModuleCat.of K K) K (ModuleCat.of K K) F E hΦ hΦf hf (finrank ℝ F) u)
-            μX =
-          ((singularHomologyFunctor (ModuleCat.{w} K) p).obj (ModuleCat.of K K)).map
-            (TopCat.ofHom f) x := by
+    IsFundamentalClass (tubeShriek F E (ModuleCat.of K K) hΦ hΦf hf (finrank ℝ F) p m h u μX) := by
   have : T1Space X := ChartedSpace.t1Space EX X
   have hg := isIso_singularHomologyMap_tubePairMap (ModuleCat.of K K) F E hΦ hΦf hf m
   have hT := bijective_homologyThomMap p m h hu
@@ -220,7 +129,7 @@ theorem exists_isFundamentalClass_singularCap_tubeExtension_eq (hm : finrank ℝ
   -- The restriction of `[X]` to the tube, and its homology Thom image.
   obtain ⟨zE, hzE⟩ := ((ConcreteCategory.isIso_iff_bijective _).1 hg).2
     ((TopPair.ofSubset (X := TopCat.of X) (range f)ᶜ).singularHomologyπ (ModuleCat.of K K) m μX)
-  refine ⟨T zE, ?_, singularCap_tubeExtension F E _ hΦ hΦf hf h u hzE⟩
+  rw [tubeShriek_eq_of_singularHomologyπ_eq F E hΦ hΦf hf h u hzE.symm]
   -- `T zE = c • [B]` and `zE = c • wE` with `T wE = [B]`; it remains to see that `c` is a unit.
   obtain ⟨c, hc, -⟩ := hμB.existsUnique_eq_smul hp (T zE)
   obtain ⟨wE, hwE⟩ := hT.2 μB
@@ -240,6 +149,30 @@ theorem exists_isFundamentalClass_singularCap_tubeExtension_eq (hm : finrank ℝ
     (f b)).span_singleton_eq_top_iff_isUnit.1 hloc
   rw [map_smul, smul_eq_mul] at hunit
   exact isUnit_of_mul_isUnit_left hunit
+
+/-- **The tubular extension of a Thom class is Poincaré dual to the core.** Under the hypotheses
+of `TauCeti.isFundamentalClass_tubeShriek`, capping `[X]` with the tubular extension `η` of `u`
+gives the image `f_* x` of a fundamental class `x` of `B`: `[X] ⌢ η = f_* x`, with coefficients in
+any commutative ring `K`. -/
+theorem exists_isFundamentalClass_singularCap_tubeExtension_eq (hm : finrank ℝ EX = m)
+    (hp : finrank ℝ EB = p) (h : finrank ℝ F + p = m) (hΦ : IsOpenEmbedding Φ)
+    (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hf : IsClosed (range f))
+    {u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) (finrank ℝ F)}
+    (hu : IsThomClass F E u)
+    {μB : ((singularHomologyFunctor (ModuleCat.{w} K) p).obj (ModuleCat.of K K)).obj
+      (TopCat.of B)} (hμB : IsFundamentalClass μB)
+    {μX : ((singularHomologyFunctor (ModuleCat.{w} K) m).obj (ModuleCat.of K K)).obj
+      (TopCat.of X)} (hμX : IsFundamentalClass μX) :
+    ∃ x : ((singularHomologyFunctor (ModuleCat.{w} K) p).obj (ModuleCat.of K K)).obj (TopCat.of B),
+      IsFundamentalClass x ∧
+        (TopCat.of X).singularCap K (λ_ (ModuleCat.of K K)).inv (λ_ (ModuleCat.of K K)).hom
+            (finrank ℝ F) p m h
+            (tubeExtension (ModuleCat.of K K) K (ModuleCat.of K K) F E hΦ hΦf hf (finrank ℝ F) u)
+            μX =
+          ((singularHomologyFunctor (ModuleCat.{w} K) p).obj (ModuleCat.of K K)).map
+            (TopCat.ofHom f) x :=
+  ⟨_, isFundamentalClass_tubeShriek hm hp h hΦ hΦf hf hu hμB hμX,
+    singularCap_tubeExtension_apply F E (ModuleCat.of K K) hΦ hΦf hf h u μX⟩
 
 end Manifold
 

@@ -80,6 +80,11 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   `|K| ^ rank` elements.
 * `Matrix.rank_conjAct_smul` and `Matrix.rank_neg`: conjugation by an invertible matrix and
   negation preserve the rank.
+* `Matrix.rank_mul_inv_sub_one` and `Matrix.finrank_range_mulVecLin_sub_mulVecLin`: for an
+  invertible `h`, the displacement `A h⁻¹ - 1` has the rank of the difference `A - h`, as a matrix
+  and as a linear map.
+* `Matrix.rank_mul_sub_one_comm`: for an invertible `X`, the displacements `X Y - 1` and `Y X - 1`
+  have the same rank.
 * `Matrix.rank_add_le`: over a field, the rank of a sum is at most the sum of the ranks.
 * `Matrix.rank_vecMulVec_eq_one_of_isUnit`: a rank-one product `vecMulVec w v` with a unit entry
   has rank exactly one.
@@ -613,6 +618,31 @@ theorem rank_inv_sub_inv {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
     rank_mul_eq_left_of_isUnit_det _ _ (isUnit_nonsing_inv_det _ hdetQ),
     rank_mul_eq_right_of_isUnit_det _ _ (isUnit_nonsing_inv_det _ hdetP),
     ← neg_sub P Q, rank_neg]
+
+/-- For an invertible `h`, the displacement `A h⁻¹ - 1` has the same rank as the difference
+`A - h`, which is the displacement multiplied on the right by `h`. -/
+theorem rank_mul_inv_sub_one {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    (A : Matrix n n R) (h : GL n R) : (A * (h⁻¹ : GL n R) - 1).rank = (A - h).rank := by
+  rw [← rank_mul_eq_left_of_isUnit_det (h : Matrix n n R) _ (isUnits_det_units h), Matrix.sub_mul,
+    Matrix.one_mul, Matrix.mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one,
+    Matrix.mul_one]
+
+/-- For an invertible `X`, the displacements `X Y - 1` and `Y X - 1` have the same rank: they are
+conjugate by `X`. -/
+theorem rank_mul_sub_one_comm {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    (X : GL n R) (Y : Matrix n n R) : ((X : Matrix n n R) * Y - 1).rank = (Y * X - 1).rank := by
+  rw [← rank_conjAct_smul (ConjAct.toConjAct X⁻¹), ConjAct.units_smul_def,
+    ConjAct.ofConjAct_toConjAct]
+  simp [Matrix.mul_sub, Matrix.sub_mul, ← Matrix.mul_assoc]
+
+/-- For an invertible `h`, the range of the linear map `A - h` has dimension the rank of the
+displacement `A h⁻¹ - 1`. -/
+theorem finrank_range_mulVecLin_sub_mulVecLin {n R : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] (A : Matrix n n R) (h : GL n R) :
+    Module.finrank R (A.mulVecLin - (h : Matrix n n R).mulVecLin).range =
+      (A * (h⁻¹ : GL n R) - 1).rank := by
+  rw [rank_mul_inv_sub_one, ← toLin'_apply', ← toLin'_apply', ← map_sub, toLin'_apply',
+    finrank_range_mulVecLin]
 
 end Conjugation
 

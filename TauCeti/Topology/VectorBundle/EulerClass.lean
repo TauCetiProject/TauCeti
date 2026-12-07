@@ -11,8 +11,9 @@ public import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
 public import TauCeti.Topology.Category.TopPair
 public import TauCeti.Topology.Category.TopPair.ContinuousLinearEquiv
 public import TauCeti.Topology.FiberBundle.ModelFiber
-public import TauCeti.Topology.VectorBundle.Smul
 public import TauCeti.Topology.VectorBundle.ZeroSection
+import TauCeti.AlgebraicTopology.Cohomology.Kronecker
+import TauCeti.Topology.VectorBundle.Smul
 
 /-!
 # Thom classes and Euler classes of vector bundles
@@ -74,7 +75,13 @@ of the Euler class maps, the pullback along the restriction `π₀ : E₀ → B`
 (`TauCeti.zeroSectionComplProjHom`) and the connecting morphisms of the pair
 (`TauCeti.exact_eulerClass_singularCohomologyMap_zeroSectionComplProjHom`,
 `TauCeti.exact_singularCohomologyMap_zeroSectionComplProjHom_singularCohomologyδ`,
-`TauCeti.exact_singularCohomologyδ_eulerClass`), the start of the Gysin sequence.
+`TauCeti.exact_singularCohomologyδ_eulerClass`), the start of the Gysin sequence. So the Euler
+class map `Hˡ⁺¹(E, E₀) ⟶ Hˡ⁺¹(B)` is injective as soon as `π₀^*` is onto `Hˡ(E₀)`
+(`TauCeti.injective_eulerClass_of_surjective`). For a line bundle whose nonzero vectors form a
+path-connected space this holds in degree `0`, so a nonzero class of `H¹(E, E₀)` has nonzero Euler
+class (`TauCeti.injective_eulerClass_of_pathConnectedSpace`). The nonzero vectors of the trivial
+line `B × ℝ` form two components, and its Euler class vanishes
+(`TauCeti.eulerClass_trivial_eq_zero`).
 
 Cohomology is the singular cohomology of `TauCeti/AlgebraicTopology/Cohomology/`, with the same
 general coefficients: `Hom(C(X; R), M)` in a `k`-linear abelian category `C`. Integral cohomology
@@ -793,20 +800,6 @@ theorem zeroSectionHom_comp_thomPairProj : zeroSectionHom F E ≫ thomPairProj F
     rw [ConcreteCategory.comp_apply, zeroSectionHom_apply, thomPairProj_apply]
     rfl
 
-/-- The forward map of the homotopy equivalence `TauCeti.VectorBundle.totalSpaceHomotopyEquiv` is
-the projection `TauCeti.thomPairProj`. -/
-theorem ofHom_totalSpaceHomotopyEquiv_toFun :
-    TopCat.ofHom (VectorBundle.totalSpaceHomotopyEquiv F E).toFun = thomPairProj F E :=
-  TopCat.ext fun v ↦ (congrFun (VectorBundle.coe_totalSpaceHomotopyEquiv F E) v).trans
-    (thomPairProj_apply F E v).symm
-
-/-- The homotopy inverse of the homotopy equivalence `TauCeti.VectorBundle.totalSpaceHomotopyEquiv`
-is the zero section `TauCeti.zeroSectionHom`. -/
-theorem ofHom_totalSpaceHomotopyEquiv_invFun :
-    TopCat.ofHom (VectorBundle.totalSpaceHomotopyEquiv F E).invFun = zeroSectionHom F E :=
-  TopCat.ext fun b ↦ (congrFun (VectorBundle.coe_totalSpaceHomotopyEquiv_symm F E) b).trans
-    (zeroSectionHom_apply F E b).symm
-
 variable (R k M) in
 /-- Pulling a class of the base back to the total space and then along the zero section gives the
 class back. -/
@@ -816,6 +809,20 @@ theorem singularCohomologyMap_thomPairProj_comp_singularCohomologyMap_zeroSectio
       TopCat.singularCohomologyMap (zeroSectionHom F E) n = 𝟙 _ := by
   rw [← TopCat.singularCohomologyMap_comp, zeroSectionHom_comp_thomPairProj,
     TopCat.singularCohomologyMap_id]
+
+/-- The projection of the homotopy equivalence between the total space and the base is the
+projection of the Thom pair. -/
+private theorem ofHom_totalSpaceHomotopyEquiv_toFun :
+    TopCat.ofHom (VectorBundle.totalSpaceHomotopyEquiv F E).toFun = thomPairProj F E :=
+  TopCat.ext fun v ↦ (congrFun (VectorBundle.coe_totalSpaceHomotopyEquiv F E) v).trans
+    (thomPairProj_apply F E v).symm
+
+/-- The inverse of the homotopy equivalence between the total space and the base is the zero
+section. -/
+private theorem ofHom_totalSpaceHomotopyEquiv_invFun :
+    TopCat.ofHom (VectorBundle.totalSpaceHomotopyEquiv F E).invFun = zeroSectionHom F E :=
+  TopCat.ext fun b ↦ (congrFun (VectorBundle.coe_totalSpaceHomotopyEquiv_symm F E) b).trans
+    (zeroSectionHom_apply F E b).symm
 
 variable (R k M) in
 /-- **The zero section induces an isomorphism on cohomology**, with inverse the pullback along the
@@ -828,6 +835,19 @@ theorem singularCohomologyMap_zeroSectionHom_comp_singularCohomologyMap_thomPair
   have h := ((VectorBundle.totalSpaceHomotopyEquiv F E).singularCohomologyIso R k M n).inv_hom_id
   rwa [ContinuousMap.HomotopyEquiv.singularCohomologyIso_hom,
     ContinuousMap.HomotopyEquiv.singularCohomologyIso_inv, ofHom_totalSpaceHomotopyEquiv_toFun,
+    ofHom_totalSpaceHomotopyEquiv_invFun] at h
+
+/-- **The projection induces an isomorphism on homology**, with inverse the push-forward along the
+zero section: the zero section after the projection is homotopic to the identity of the total
+space (`TauCeti.VectorBundle.totalSpaceHomotopyEquiv`), so pushing a class of the total space
+forward to the base and back along the zero section gives the class back. -/
+@[reassoc (attr := simp)]
+theorem singularHomologyFunctor_map_thomPairProj_comp_map_zeroSectionHom (N : C) (n : ℕ) :
+    ((AlgebraicTopology.singularHomologyFunctor C n).obj N).map (thomPairProj F E) ≫
+      ((AlgebraicTopology.singularHomologyFunctor C n).obj N).map (zeroSectionHom F E) = 𝟙 _ := by
+  have h := ((VectorBundle.totalSpaceHomotopyEquiv F E).singularHomologyIso N n).hom_inv_id
+  rwa [ContinuousMap.HomotopyEquiv.singularHomologyIso_hom,
+    ContinuousMap.HomotopyEquiv.singularHomologyIso_inv, ofHom_totalSpaceHomotopyEquiv_toFun,
     ofHom_totalSpaceHomotopyEquiv_invFun] at h
 
 variable {F E} in
@@ -1085,6 +1105,31 @@ theorem singularCohomologyδ_comp_eulerClass (l m : ℕ) (hl : l + 1 = m) :
     (thomPair F E).singularCohomologyδ R k M l m hl ≫ eulerClass R k M F E m = 0 := by
   ext y
   exact (exact_singularCohomologyδ_eulerClass R k M F E l m hl).apply_apply_eq_zero y
+
+/-- **The Euler class map is injective when `π₀^*` is onto.** If the pullback
+`Hˡ(B) ⟶ Hˡ(E₀)` along `π₀ : E₀ → B` is surjective, then the Euler class map
+`Hᵐ(E, E₀) ⟶ Hᵐ(B)`, `l + 1 = m`, is injective: by exactness a class with vanishing Euler class is
+the coboundary of a class of `Hˡ(E₀)`, which comes from `Hˡ(B)` and so has zero coboundary. -/
+theorem injective_eulerClass_of_surjective (l m : ℕ) (hl : l + 1 = m)
+    (h : Function.Surjective
+      (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) (zeroSectionComplProjHom F E) l)) :
+    Function.Injective (eulerClass R k M F E m) := by
+  refine (injective_iff_map_eq_zero (eulerClass R k M F E m).hom).2 fun u hu ↦ ?_
+  obtain ⟨y, rfl⟩ := (exact_singularCohomologyδ_eulerClass R k M F E l m hl u).1 hu
+  obtain ⟨x, rfl⟩ := h y
+  exact (exact_singularCohomologyMap_zeroSectionComplProjHom_singularCohomologyδ R k M F E l m
+    hl).apply_apply_eq_zero x
+
+/-- **The Euler class map of a line bundle with path-connected nonzero vectors is injective** in
+the degree `finrank ℝ F = 1` of Thom classes: `π₀^*` is onto `H⁰(E₀)`, since `E₀` is
+path-connected. -/
+theorem injective_eulerClass_of_pathConnectedSpace (hF : finrank ℝ F = 1)
+    [PathConnectedSpace (zeroSectionCompl F E)] :
+    Function.Injective (eulerClass R k M F E (finrank ℝ F)) :=
+  have : PathConnectedSpace (thomPair F E).snd :=
+    inferInstanceAs (PathConnectedSpace (zeroSectionCompl F E))
+  injective_eulerClass_of_surjective R k M F E 0 _ hF.symm
+    (TopCat.surjective_singularCohomologyMap_zero_of_pathConnectedSpace _ k)
 
 /-- Pulling the Euler class of a relative class `u ∈ Hⁿ(E, E₀)` back along the projection gives
 the image of `u` in `Hⁿ(E)`. -/
