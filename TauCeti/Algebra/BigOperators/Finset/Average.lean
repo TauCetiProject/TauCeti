@@ -12,6 +12,7 @@ public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Group.Action.Basic
+import Mathlib.Algebra.GroupWithZero.Invertible
 import Mathlib.Algebra.Module.NatInt
 import Mathlib.Algebra.Order.BigOperators.Expect
 import Mathlib.Data.Fintype.Order
@@ -26,7 +27,7 @@ projections) once the averaged terms have been shown to coincide.
 
 The mean of finitely many reals is at most their supremum.
 
-Over any division ring in which `#s ≠ 0`, the squared deviation from an average expands into the
+Over any ring in which `#s` is invertible, the squared deviation from an average expands into the
 double sum of centered products. This identity is useful for second-moment calculations without any
 independence assumptions.
 
@@ -36,7 +37,9 @@ independence assumptions.
 * `Fintype.invOf_card_smul_sum_const`: the same over all of a finite type.
 * `Fintype.expect_prod_type`: the mean over `α × β` is the iterated mean.
 * `Fintype.inv_card_mul_sum_le_iSup`: the mean of finitely many reals is at most their supremum.
-* `Finset.inv_card_mul_sum_sub_sq`: the squared deviation as a double sum.
+* `Finset.invOf_card_mul_sum_sub_sq`: the squared deviation as a double sum over any ring in which
+  `#s` is invertible.
+* `Finset.inv_card_mul_sum_sub_sq`: the division-ring form when `(#s : R) ≠ 0`.
 -/
 
 public section
@@ -79,6 +82,17 @@ theorem Fintype.inv_card_mul_sum_le_iSup {ι : Type*} [Fintype ι] (f : ι → �
 
 end Expect
 
+/-- **The squared deviation of an average, as a double sum.** Over any ring in which `#s` is
+invertible, the square of `⅟(#s) * ∑ i ∈ s, a i - b` is `⅟(#s) ^ 2` times the double sum of
+`(a i - b) * (a j - b)` over `s × s`. -/
+theorem Finset.invOf_card_mul_sum_sub_sq {ι R : Type*} [Ring R] (s : Finset ι)
+    [Invertible (s.card : R)] (a : ι → R) (b : R) :
+    (⅟(s.card : R) * (∑ i ∈ s, a i) - b) ^ 2 =
+      ⅟(s.card : R) ^ 2 * ∑ i ∈ s, ∑ j ∈ s, (a i - b) * (a j - b) := by
+  have h1 : ⅟(s.card : R) * (∑ i ∈ s, a i) - b = ⅟(s.card : R) * ∑ i ∈ s, (a i - b) := by
+    rw [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, mul_sub, invOf_mul_cancel_left]
+  rw [h1, (Nat.cast_commute _ _).invOf_left.mul_pow, sq (∑ i ∈ s, (a i - b)), Finset.sum_mul_sum]
+
 /-- **The squared deviation of an average, as a double sum.** Over a division ring in which
 `#s ≠ 0`, the square of `(#s)⁻¹ * ∑ i ∈ s, a i - b` is `(#s)⁻¹ ^ 2` times the double sum of
 `(a i - b) * (a j - b)` over `s × s`. -/
@@ -86,6 +100,5 @@ theorem Finset.inv_card_mul_sum_sub_sq {ι R : Type*} [DivisionRing R] (s : Fins
     (hs : (s.card : R) ≠ 0) (a : ι → R) (b : R) :
     ((s.card : R)⁻¹ * (∑ i ∈ s, a i) - b) ^ 2 =
       (s.card : R)⁻¹ ^ 2 * ∑ i ∈ s, ∑ j ∈ s, (a i - b) * (a j - b) := by
-  have h1 : (s.card : R)⁻¹ * (∑ i ∈ s, a i) - b = (s.card : R)⁻¹ * ∑ i ∈ s, (a i - b) := by
-    rw [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, mul_sub, inv_mul_cancel_left₀ hs]
-  rw [h1, (Nat.cast_commute _ _).inv_left₀.mul_pow, sq (∑ i ∈ s, (a i - b)), Finset.sum_mul_sum]
+  have : Invertible (s.card : R) := invertibleOfNonzero hs
+  simpa only [invOf_eq_inv] using s.invOf_card_mul_sum_sub_sq a b
