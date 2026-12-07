@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.SkewCMLine
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.SignPrescription
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Different
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
 
 /-!
 # Skew CM lines of prime-power cyclotomic fields
@@ -39,8 +40,6 @@ one that need not be prime.
 * `IsPrimitiveRoot.isSkewCMLine_one`: `(𝓞 K, (η - η⁻¹) / p ^ (k + 1))` is a skew CM line when
   `η ^ 2 = ζ ^ p ^ k`.
 * `IsCyclotomicExtension.Rat.exists_isSkewCMLine_one`: `𝓞 K` carries a skew CM line.
-* `IsPrimitiveRoot.exists_coe_eq_sub_inv_and_prime_norm`: for odd `p`, `ζ - ζ⁻¹` is an integer of
-  prime norm.
 * `IsCyclotomicExtension.Rat.exists_isSkewCMLine_pair_mul_eq`: for odd `p`, two skew CM lines of
   any prescribed CM type with ideal product `L (conj L)⁻¹`.
 
@@ -76,24 +75,6 @@ theorem isSkewCMLine_one (hζ : IsPrimitiveRoot ζ (p ^ (k + 1))) {η : K}
       (by rw [pow_mul, hη, ← pow_mul, ← pow_succ, hζ.pow_eq_one])
   rw [map_div₀, map_sub, map_inv₀, hconj, inv_inv, map_pow, map_natCast]
   ring
-
-omit [IsCMField K] in
-/-- For a primitive `p ^ (k + 1)`-th root of unity `ζ` with `p` odd, `ζ - ζ⁻¹ = ζ⁻¹ (ζ ^ 2 - 1)` is
-an integer whose norm to `ℤ` is prime. -/
-theorem exists_coe_eq_sub_inv_and_prime_norm (hζ : IsPrimitiveRoot ζ (p ^ (k + 1))) (hp : p ≠ 2) :
-    ∃ x : 𝓞 K, (x : K) = ζ - ζ⁻¹ ∧ Prime (Algebra.norm ℤ x) := by
-  have hcop : Nat.Coprime 2 (p ^ (k + 1)) := Nat.Coprime.pow_right _
-    ((Nat.coprime_primes Nat.prime_two Fact.out).mpr hp.symm)
-  have hζ2 := hζ.pow_of_coprime 2 hcop
-  have hu : IsUnit hζ.toInteger := hζ.toInteger_isPrimitiveRoot.isUnit (NeZero.ne _)
-  refine ⟨(hu.unit⁻¹ : (𝓞 K)ˣ) * (hζ2.toInteger - 1), ?_, ?_⟩
-  · have hζ0 : ζ ≠ 0 := hζ.ne_zero (NeZero.ne _)
-    have hcoe : algebraMap (𝓞 K) K hζ.toInteger = ζ := (rfl)
-    simp only [map_mul, map_units_inv, IsUnit.unit_spec, hcoe, map_sub, hζ2.coe_toInteger, map_one]
-    field_simp
-  · rw [map_mul, hζ2.norm_toInteger_sub_one_of_prime_ne_two hp]
-    exact (associated_unit_mul_left _ _ ((hu.unit⁻¹).isUnit.map _)).prime_iff.mpr
-      (Nat.prime_iff_prime_int.mp Fact.out)
 
 end IsPrimitiveRoot
 

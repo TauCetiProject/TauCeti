@@ -15,7 +15,6 @@ import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 import Mathlib.RingTheory.Norm.Transitivity
 import TauCeti.Data.SignType.Parity
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Kummer.Index
-import TauCeti.NumberTheory.LocalField.QuadraticForm.OddValuation
 import TauCeti.NumberTheory.NumberField.CMField.Extension
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
@@ -23,7 +22,6 @@ import TauCeti.NumberTheory.NumberField.Global.Ideles.IdealExtension
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Transport
 import TauCeti.NumberTheory.QuadraticForm.Global.SignPrescription
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 
 /-!
 # Sign prescription in a CM field
@@ -201,6 +199,38 @@ private theorem sign_eq_of_unitEmbedding_mul_ideleNormMap_eq {ε : InfinitePlace
   · exact sign_pos (lt_of_le_of_ne (not_lt.mp fun hn ↦ by simpa [h] using hT.mp (hneg.mp hn))
       hr0.symm)
 
+variable (L) in
+/-- A statement about `L` follows from its proof for some CM field in `Type` isomorphic to `L`.
+Such a field exists, namely the copy `Shrink L` of `L`; it is used to transport results that rely
+on the norm index theorem, which is available for fields in `Type`. -/
+private theorem of_ringEquiv_of_type {P : Prop}
+    (h : ∀ (L' : Type) [Field L'] [NumberField L'] [IsCMField L'], (L' ≃+* L) → P) : P := by
+  have : Small.{0} L := Module.Finite.small.{0} ℚ L
+  let e : Shrink.{0} L ≃+* L := Shrink.ringEquiv L
+  have : NumberField (Shrink.{0} L) := .of_ringEquiv L (Shrink.{0} L) e.symm
+  have : IsTotallyComplex (Shrink.{0} L) := ⟨fun w ↦ (isComplex_equivOfRingEquiv_iff e w).mp
+    (IsTotallyComplex.isComplex _)⟩
+  let : Algebra (Shrink.{0} L) L := e.toRingHom.toAlgebra
+  have : IsCMField (Shrink.{0} L) := of_algebra _ L
+  exact h _ e
+
+omit [NumberField L] [IsCMField L] in
+/-- Signs transported along a ring isomorphism `e : L' ≃+* L`: if `a ∈ L'ˣ` is real of sign
+`ε (equivOfRingEquiv e (mk φ))` under every complex embedding `φ` of `L'`, then `e a` is real of
+sign `ε (mk φ)` under every complex embedding `φ` of `L`. -/
+private theorem sign_map_ringEquiv {L' : Type*} [Field L'] (e : L' ≃+* L)
+    {ε : InfinitePlace L → SignType} {a : L'ˣ}
+    (ha : ∀ φ : L' →+* ℂ, (φ a).im = 0 ∧ SignType.sign (φ a).re = (ε ∘ equivOfRingEquiv e) (.mk φ))
+    (φ : L →+* ℂ) :
+    (φ (Units.map e.toMonoidHom a)).im = 0 ∧
+      SignType.sign (φ (Units.map e.toMonoidHom a)).re = ε (.mk φ) := by
+  have h1 : (φ.comp e.toRingHom).comp (e.symm : L →+* L') = φ := by
+    ext x
+    simp
+  have h := ha (φ.comp e.toRingHom)
+  rw [Function.comp_apply, equivOfRingEquiv_mk, h1, RingHom.comp_apply] at h
+  rwa [Units.coe_map]
+
 end General
 
 section TypeZero
@@ -261,27 +291,15 @@ theorem exists_sign_eq_and_algebraMap_mul_mul_star_eq_one (ε : InfinitePlace L 
     ∃ a : Lˣ, (∀ φ : L →+* ℂ, (φ a).im = 0 ∧ SignType.sign (φ a).re = ε (.mk φ)) ∧
       ∃ z : (FiniteAdeleRing (𝓞 L) L)ˣ,
         algebraMap L (FiniteAdeleRing (𝓞 L) L) a * z * star (z : FiniteAdeleRing (𝓞 L) L) = 1 := by
-  -- Transport the statement from the copy `Shrink L` of `L` in `Type`.
-  have : Small.{0} L := Module.Finite.small.{0} ℚ L
-  let e : Shrink.{0} L ≃+* L := Shrink.ringEquiv L
-  have : NumberField (Shrink.{0} L) := .of_ringEquiv L (Shrink.{0} L) e.symm
-  have : IsTotallyComplex (Shrink.{0} L) := ⟨fun w ↦ (isComplex_equivOfRingEquiv_iff e w).mp
-    (IsTotallyComplex.isComplex _)⟩
-  let : Algebra (Shrink.{0} L) L := e.toRingHom.toAlgebra
-  have : IsCMField (Shrink.{0} L) := of_algebra _ L
+  -- Transport the statement from a copy of `L` in `Type`.
+  refine of_ringEquiv_of_type L fun L' _ _ _ e ↦ ?_
   obtain ⟨a, ha, z, hz⟩ := exists_sign_eq_and_algebraMap_mul_mul_star_eq_one_zero
     (ε ∘ equivOfRingEquiv e) (((equivOfRingEquiv e).prod_comp ε).trans hε)
-  let f := finiteAdeleEquiv (Shrink.{0} L) L e
-  refine ⟨Units.map e.toMonoidHom a, fun φ ↦ ?_, Units.map f.toMonoidHom z, ?_⟩
-  · have h1 : (φ.comp e.toRingHom).comp (e.symm : L →+* Shrink.{0} L) = φ := by
-      ext x
-      simp
-    have h := ha (φ.comp e.toRingHom)
-    rw [Function.comp_apply, equivOfRingEquiv_mk, h1, RingHom.comp_apply] at h
-    rwa [Units.coe_map]
-  · have h := congrArg f hz
-    rw [map_mul, map_mul, e.finiteAdeleEquiv_star, finiteAdeleEquiv_algebraMap, map_one] at h
-    rwa [Units.coe_map, Units.coe_map]
+  let f := finiteAdeleEquiv L' L e
+  refine ⟨Units.map e.toMonoidHom a, sign_map_ringEquiv e ha, Units.map f.toMonoidHom z, ?_⟩
+  have h := congrArg f hz
+  rw [map_mul, map_mul, e.finiteAdeleEquiv_star, finiteAdeleEquiv_algebraMap, map_one] at h
+  rwa [Units.coe_map, Units.coe_map]
 
 /-- Prescribe signs along a finite family of embeddings inducing distinct infinite places,
 with a finite idele whose norm cancels the resulting principal idele. -/
@@ -322,7 +340,8 @@ private theorem exists_valuation_eq_exp_neg_one {x : 𝓞 L} (hx : complexConj L
   have hb : algebraMap K L b = x * x := rfl
   let β : 𝓞 K := ⟨b, (isIntegral_algebraMap_iff (R := ℤ) (A := K) (B := L)).mp
     (hb ▸ (x * x).isIntegral_coe)⟩
-  have hβ0 : β ≠ 0 := fun h ↦ hx0 (by rw [← hb, show b = 0 from congrArg Subtype.val h, map_zero])
+  have hβ : algebraMap (𝓞 K) K β = b := RingOfIntegers.map_mk _ _
+  have hβ0 : β ≠ 0 := fun h ↦ hx0 (by rw [← hb, ← hβ, h, map_zero, map_zero])
   -- `N_{L/ℚ}(x) = N_{L⁺/ℚ}(x · conj x) = N_{L⁺/ℚ}(-b)`, so `β` has prime norm up to sign.
   have hN : Algebra.norm K (x : L) = -b := by
     apply (algebraMap K L).injective
@@ -332,8 +351,7 @@ private theorem exists_valuation_eq_exp_neg_one {x : 𝓞 L} (hx : complexConj L
     have h1 : Algebra.norm ℚ (-1 : K) = (-1) ^ Module.finrank ℚ K := by
       simpa using Algebra.norm_algebraMap (S := K) (-1 : ℚ)
     rw [Algebra.coe_norm_int, Algebra.coe_norm_int, ← Algebra.norm_norm (S := K), hN,
-      neg_eq_neg_one_mul, map_mul, h1]
-    rfl
+      neg_eq_neg_one_mul, map_mul, h1, RingOfIntegers.coe_eq_algebraMap, hβ]
   have hnat : (Algebra.norm ℤ β).natAbs = (Algebra.norm ℤ x).natAbs := by
     have hnorm' : Algebra.norm ℤ x = (-1) ^ Module.finrank ℚ K * Algebra.norm ℤ β := by
       exact_mod_cast hnorm
@@ -343,35 +361,8 @@ private theorem exists_valuation_eq_exp_neg_one {x : 𝓞 L} (hx : complexConj L
     exact Int.prime_iff_natAbs_prime.mp hxp), by
     simpa using hβ0⟩
   refine ⟨Units.mk0 b fun h ↦ hβ0 (RingOfIntegers.ext h), v, hb, ?_⟩
-  rw [Units.val_mk0, show b = algebraMap (𝓞 K) K β from rfl,
-    HeightOneSpectrum.valuation_of_algebraMap,
+  rw [Units.val_mk0, ← hβ, HeightOneSpectrum.valuation_of_algebraMap,
     v.intValuation_singleton hβ0 rfl]
-
-omit [IsCMField L] in
-/-- At a finite place of `L⁺` at which `b` has valuation `exp (-1)`, for every `n` some local unit
-`c` has Hilbert symbol `(c, b)_v = (-1) ^ n`. -/
-private theorem exists_valued_eq_one_and_hilbertSymbol_eq_neg_one_pow {b : Kˣ}
-    {v : HeightOneSpectrum (𝓞 K)} (hv : v.valuation K (b : K) = WithZero.exp (-1)) (n : ℕ) :
-    ∃ c : (v.adicCompletion K)ˣ, Valued.v (c : v.adicCompletion K) = 1 ∧
-      hilbertSymbol c (v.unitAtFinitePlace b) = (-1) ^ n := by
-  let : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
-  have hodd : Odd (normalizedValuation (v.adicCompletion K) (v.unitAtFinitePlace b)).toAdd := by
-    have h := v.coe_normalizedValuation_unitsMap_algebraMap b
-    rw [hv, ← WithZero.exp_neg, neg_neg] at h
-    rw [show v.unitAtFinitePlace b = Units.map (algebraMap K (v.adicCompletion K) : K →* _) b
-      from Units.ext (by simp), WithZero.coe_inj.mp h]
-    exact odd_one
-  obtain ⟨u, hu0, hu⟩ := exists_hilbertSymbol_eq_neg_one_of_odd two_ne_zero hodd
-  have hu1 : Valued.v (u : v.adicCompletion K) = 1 := by
-    have h :=
-      HeightOneSpectrum.normalizedValuationWithZero_adicCompletion v (u : v.adicCompletion K)
-    rw [normalizedValuationWithZero_coe, show normalizedValuation (v.adicCompletion K) u = 1 from
-      toAdd_eq_zero.mp hu0, WithZero.coe_one, eq_comm, inv_eq_one] at h
-    exact h
-  -- `1` for even `n`, and the local non-norm unit `u` for odd `n`.
-  rcases Nat.even_or_odd n with h | h
-  · exact ⟨1, by simp, by rw [hilbertSymbol_one_left, h.neg_one_pow]⟩
-  · exact ⟨u, hu1, by rw [hilbertSymbol_comm, hu, h.neg_one_pow]⟩
 
 end Ramified
 
@@ -402,16 +393,22 @@ private theorem exists_sign_eq_and_mul_mul_star_mem_integralUnits_zero {x : 𝓞
   -- A local unit at `v` with symbol `(-1) ^ #T` corrects the parity of the signs `-1`.
   obtain ⟨c, hc1, hc⟩ := exists_valued_eq_one_and_hilbertSymbol_eq_neg_one_pow hv T.card
   let f := IdeleGroup.ofAdicCompletion (𝓞 K) K v c
+  -- The Hilbert character of `b` is `-1` at each place of `T`, as `b` is negative there, and
+  -- `(c, b)_v = (-1) ^ #T` at `v`.
+  have hr (w : InfinitePlace K) :
+      hilbertSymbol (r w) (Units.map (algebraMap K w.Completion).toMonoidHom b) = -1 :=
+    hilbertSymbol_completion_neg_one_left_eq_neg_one ⟨w, IsTotallyReal.isReal w⟩ (hbneg _)
+  have hchar : ideleHilbertCharacter b ((∏ w ∈ T, IdeleGroup.ofCompletion (𝓞 K) K w (r w)) * f) =
+      (-1) ^ T.card * (-1) ^ T.card := by
+    simp only [f, map_mul, map_prod, ideleHilbertCharacter_ofCompletion, hr, Finset.prod_const,
+      ideleHilbertCharacter_ofAdicCompletion, hc]
   have hmem : (∏ w ∈ T, IdeleGroup.ofCompletion (𝓞 K) K w (r w)) * f ∈
       IdeleGroup.principalSubgroup (𝓞 K) K ⊔ (ideleNormMap K L).range := by
     obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace K))
     rw [sup_range_ideleNormMap_eq_ker_ideleHilbertCharacter hbsq
       (dvd_of_eq (ClassFieldTheory.index_range_ideleClassNormMap_eq_two K L))
-      (.inr ⟨⟨w, IsTotallyReal.isReal w⟩, hbneg _⟩), MonoidHom.mem_ker, map_mul, map_prod,
-      Finset.prod_congr rfl fun w _ ↦ (ideleHilbertCharacter_ofCompletion b w _).trans
-        (hilbertSymbol_completion_neg_one_left_eq_neg_one ⟨w, IsTotallyReal.isReal w⟩ (hbneg _)),
-      Finset.prod_const, ideleHilbertCharacter_ofAdicCompletion, hc, ← pow_add, ← two_mul,
-      pow_mul, neg_one_sq, one_pow]
+      (.inr ⟨⟨w, IsTotallyReal.isReal w⟩, hbneg _⟩), MonoidHom.mem_ker, hchar]
+    exact Int.units_mul_self _
   obtain ⟨_, ⟨a, rfl⟩, _, ⟨y, rfl⟩, hxy⟩ := Subgroup.mem_sup.mp hmem
   refine ⟨Units.map (algebraMap K L).toMonoidHom a, fun φ ↦ ?_, IdeleGroup.toFiniteIdele (𝓞 L) L y,
     ?_⟩
@@ -424,12 +421,9 @@ private theorem exists_sign_eq_and_mul_mul_star_mem_integralUnits_zero {x : 𝓞
         ((∏ w ∈ T, IdeleGroup.ofCompletion (𝓞 K) K w (r w)) * f)) :=
     Units.ext (by simpa using algebraMap_mul_mul_star_eq hxy)
   rw [h, ← FiniteAdeleRing.ker_toFractionalIdeal, MonoidHom.mem_ker,
-    toFractionalIdeal_ideleExtension,
-    map_mul, show IdeleGroup.toFiniteIdele (𝓞 K) K
-      (∏ w ∈ T, IdeleGroup.ofCompletion (𝓞 K) K w (r w)) = 1 by simp, one_mul,
-    IdeleGroup.toFiniteIdele_ofAdicCompletion,
-    FiniteAdeleRing.toFractionalIdeal_unitsOfAdicCompletion, hc1, WithZero.log_one, neg_zero,
-    zpow_zero, map_one]
+    toFractionalIdeal_ideleExtension]
+  simp [f, IdeleGroup.toFiniteIdele_ofAdicCompletion,
+    FiniteAdeleRing.toFractionalIdeal_unitsOfAdicCompletion, hc1]
 
 end RamifiedTypeZero
 
@@ -445,40 +439,31 @@ private theorem exists_sign_eq_and_mul_mul_star_mem_integralUnits {x : 𝓞 L}
     ∃ a : Lˣ, (∀ φ : L →+* ℂ, (φ a).im = 0 ∧ SignType.sign (φ a).re = ε (.mk φ)) ∧
       ∃ z : (FiniteAdeleRing (𝓞 L) L)ˣ, FiniteAdeleRing.unitEmbedding (𝓞 L) L a * z * star z ∈
         FiniteAdeleRing.integralUnits (𝓞 L) L := by
-  -- Transport the statement from the copy `Shrink L` of `L` in `Type`.
-  have : Small.{0} L := Module.Finite.small.{0} ℚ L
-  let e : Shrink.{0} L ≃+* L := Shrink.ringEquiv L
-  have : NumberField (Shrink.{0} L) := .of_ringEquiv L (Shrink.{0} L) e.symm
-  have : IsTotallyComplex (Shrink.{0} L) := ⟨fun w ↦ (isComplex_equivOfRingEquiv_iff e w).mp
-    (IsTotallyComplex.isComplex _)⟩
-  let : Algebra (Shrink.{0} L) L := e.toRingHom.toAlgebra
-  have : IsCMField (Shrink.{0} L) := of_algebra _ L
-  let x₀ : 𝓞 (Shrink.{0} L) := RingOfIntegers.mapRingEquiv e.symm x
-  have hx₀ : complexConj (Shrink.{0} L) (x₀ : Shrink.{0} L) = -x₀ := e.injective (by
-    have h := complexConj_algebraMap (Shrink.{0} L) L (x₀ : Shrink.{0} L)
-    have hx₀e : e (x₀ : Shrink.{0} L) = x := by simp [x₀, RingOfIntegers.mapRingEquiv_apply]
+  -- Transport the statement from a copy of `L` in `Type`.
+  refine of_ringEquiv_of_type L fun L' _ _ _ e ↦ ?_
+  let : Algebra L' L := e.toRingHom.toAlgebra
+  let x₀ : 𝓞 L' := RingOfIntegers.mapRingEquiv e.symm x
+  have hx₀ : complexConj L' (x₀ : L') = -x₀ := e.injective (by
+    have h := complexConj_algebraMap L' L (x₀ : L')
+    have hx₀e : e (x₀ : L') = x := by simp [x₀, RingOfIntegers.mapRingEquiv_apply]
     rw [RingHom.algebraMap_toAlgebra, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
       hx₀e] at h
     rw [← h, map_neg, hx₀e, hx])
   have hx₀p : Prime (Algebra.norm ℤ x₀) := by
-    rwa [show x₀ = (RingOfIntegers.mapRingEquiv e.symm).toIntAlgEquiv x from rfl,
-      Algebra.norm_eq_of_algEquiv]
+    have h := Algebra.norm_eq_of_algEquiv (RingOfIntegers.mapRingEquiv e.symm).toIntAlgEquiv x
+    rw [RingEquiv.coe_toIntAlgEquiv] at h
+    rw [← h] at hxp
+    exact hxp
   obtain ⟨a, ha, z, hz⟩ := exists_sign_eq_and_mul_mul_star_mem_integralUnits_zero hx₀ hx₀p
     (ε ∘ equivOfRingEquiv e) fun w ↦ hε _
-  let f := finiteAdeleEquiv (Shrink.{0} L) L e
-  refine ⟨Units.map e.toMonoidHom a, fun φ ↦ ?_, Units.map f.toMonoidHom z, ?_⟩
-  · have h1 : (φ.comp e.toRingHom).comp (e.symm : L →+* Shrink.{0} L) = φ := by
-      ext x
-      simp
-    have h := ha (φ.comp e.toRingHom)
-    rw [Function.comp_apply, equivOfRingEquiv_mk, h1, RingHom.comp_apply] at h
-    rwa [Units.coe_map]
+  let f := finiteAdeleEquiv L' L e
+  refine ⟨Units.map e.toMonoidHom a, sign_map_ringEquiv e ha, Units.map f.toMonoidHom z, ?_⟩
   -- Transport of finite adeles preserves the integral units and commutes with conjugation.
   have hmap : FiniteAdeleRing.unitEmbedding (𝓞 L) L (Units.map e.toMonoidHom a) *
       Units.map f.toMonoidHom z * star (Units.map f.toMonoidHom z) =
-      Units.map f.toMonoidHom (FiniteAdeleRing.unitEmbedding (𝓞 (Shrink.{0} L)) (Shrink.{0} L) a *
-        z * star z) := Units.ext (by
-    simp [f, e.finiteAdeleEquiv_star, finiteAdeleEquiv_algebraMap])
+      Units.map f.toMonoidHom (FiniteAdeleRing.unitEmbedding (𝓞 L') L' a * z * star z) :=
+    Units.ext (by
+      simp [f, e.finiteAdeleEquiv_star, finiteAdeleEquiv_algebraMap])
   rw [FiniteAdeleRing.mem_integralUnits_iff_val_mem_and_inv_mem] at hz ⊢
   rw [hmap, ← map_inv]
   exact ⟨finiteAdeleEquiv_mem_integralAdeles e hz.1, finiteAdeleEquiv_mem_integralAdeles e hz.2⟩
