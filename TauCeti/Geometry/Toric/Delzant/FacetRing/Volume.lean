@@ -244,26 +244,6 @@ private theorem IsSmoothVertex.card_eq_finrank_real (hi : IsIntegralLattice i)
     (hs : (s : Set ι) = activeSet (facetPairing i u) c v) : s.card = finrank ℝ V :=
   (hv.card_eq_finrank hs).trans hi.finrank_eq
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- If `a e = 0`, the factors `g l + e` multiply `a` as the factors `g l` do. -/
-private theorem mul_prod_add_eq_of_mul_eq_zero {R : Type*} [CommRing R] {a e : R} (g : ι → R)
-    (h : a * e = 0) (T : Finset ι) : a * ∏ l ∈ T, (g l + e) = a * ∏ l ∈ T, g l := by
-  classical
-  induction T using Finset.induction_on with
-  | empty => rfl
-  | insert l T hl ih =>
-    rw [Finset.prod_insert hl, Finset.prod_insert hl]
-    linear_combination (g l + e) * ih + (∏ l ∈ T, g l) * h
-
-omit [Fintype ι] [DecidableEq ι] in
-/-- The sign of the self-intersection term: `(-ε)ⁿ (-1)ⁿ⁻¹ = -εⁿ` for `n ≠ 0`. -/
-private theorem neg_pow_mul_neg_one_pow_sub_one {R : Type*} [CommRing R] (a : R) {n : ℕ}
-    (hn : n ≠ 0) : (-a) ^ n * (-1) ^ (n - 1) = -a ^ n := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
-  rw [Nat.add_sub_cancel]
-  ring_nf
-  simp
-
 /-- With `E π(D j) = 0` for every `j`, the exceptional divisor satisfies
 `E ∏_{j ∈ T} D (some j) = (-1) ^ |T| E ^ (|T| + 1)` for every set `T` of corner facets. -/
 private theorem mk_X_none_mul_prod_X_some
@@ -317,7 +297,7 @@ theorem IsDelzant.eventually_mk_X_none_pow_cornerChop (hV : 0 < finrank ℝ V) :
   rw [← hΔ'.mk_activeMonomial_eq_pointClass hi ⟨x, hx⟩, activeMonomial_eq_prod hxA.symm,
     Finset.prod_insertNone, map_mul, map_prod, mk_X_none_mul_prod_X_some k hE
       (Finset.erase_subset _ _), Finset.card_erase_of_mem hj₀, hcard, Nat.sub_add_cancel hV]
-  rw [← smul_mul_assoc, ← smul_pow, neg_one_smul, neg_neg, one_pow, one_mul]
+  simp [← smul_mul_assoc, ← smul_pow]
 
 /-- **The blowdown pullback of the point class is the point class.** Let `v` be a vertex of a
 Delzant polytope `Δ` of dimension `n ≥ 1`, at which the facets `s` meet. For every sufficiently
@@ -364,7 +344,7 @@ theorem IsDelzant.eventually_mk_cornerChopPullback_eq_pointClass (hV : 0 < finra
   simp only [cornerChopPullback_X, hj's, ↓reduceIte, add_zero, map_mul, map_prod,
     Function.Embedding.some_apply]
   -- Since `D (some j') E = 0`, the factors `D (some l) + E` multiply `D (some j')` as `D (some l)`.
-  exact mul_prod_add_eq_of_mul_eq_zero _ hj'E _
+  exact Finset.mul_prod_add_eq_of_mul_eq_zero _ hj'E _
 
 omit [DecidableEq ι] in
 /-- **The volume identity for a small corner chop.** Let `v` be a vertex of a Delzant polytope `Δ`
