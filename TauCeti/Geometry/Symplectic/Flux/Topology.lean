@@ -138,10 +138,9 @@ topology induced from the `C^∞` topology on `G_σ`, any Hausdorff topological 
 on `H¹_dR(M)`, and the quotient topology on `H¹_dR(M) / Γ_σ`. So its inverse is continuous. -/
 theorem isOpenMap_quotientHamiltonianGroupEquiv (hσ : SmoothTwoForm.IsNondegenerate σ.val) :
     IsOpenMap (quotientHamiltonianGroupEquiv σ hσ) := by
-  intro U hU
   have hcomp : (quotientHamiltonianGroupEquiv σ hσ) ∘ QuotientGroup.mk = endpointFlux σ :=
     funext (quotientHamiltonianGroupEquiv_mk σ hσ)
-  rw [← Set.image_preimage_eq U QuotientGroup.mk_surjective, ← Set.image_comp, hcomp]
-  exact isOpenMap_endpointFlux hσ _ (hU.preimage QuotientGroup.continuous_mk)
+  exact IsOpenMap.of_comp QuotientGroup.continuous_mk QuotientGroup.mk_surjective
+    (hcomp ▸ isOpenMap_endpointFlux hσ)
 
 end TauCeti
