@@ -11,10 +11,12 @@ public import Mathlib.RingTheory.Spectrum.Maximal.Basic
 public import Mathlib.RingTheory.Trace.Defs
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.Real.Sqrt
+import Mathlib.Data.Set.Card
 import Mathlib.RingTheory.Artinian.Module
 import Mathlib.RingTheory.Idempotents
 import Mathlib.RingTheory.Trace.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
+import TauCeti.RingTheory.Trace.Form
 
 /-!
 # Twisted trace forms of finite-dimensional real algebras
@@ -68,17 +70,6 @@ namespace TauCeti
 
 variable {A : Type*} [CommRing A] [Algebra ℝ A]
 
-omit [Algebra ℝ A] in
-/-- Elements prescribed modulo finitely many distinct maximal ideals have a common lift: the
-Chinese remainder theorem for maximal ideals. -/
-private theorem exists_forall_mk_eq {ι : Type*} [Finite ι] {𝔪 : ι → MaximalSpectrum A}
-    (h𝔪 : Function.Injective 𝔪) (y : ∀ i, A ⧸ (𝔪 i).asIdeal) :
-    ∃ x : A, ∀ i, Ideal.Quotient.mk (𝔪 i).asIdeal x = y i := by
-  obtain ⟨x, hx⟩ := Ideal.quotientInfToPiQuotient_surj
-    (I := fun i ↦ (𝔪 i).asIdeal) (fun i j hij ↦ MaximalSpectrum.isCoprime_of_ne (h𝔪.ne hij)) y
-  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-  exact ⟨x, fun i ↦ congr_fun hx i⟩
-
 /-- The quadratic form of the trace form twisted by `h` is `x ↦ Tr (x h x)`. -/
 private theorem traceForm_compl₂_lmul_toQuadraticMap_apply (h x : A) :
     LinearMap.BilinMap.toQuadraticMap ((Algebra.traceForm ℝ A).compl₂ (Algebra.lmul ℝ A h)) x =
@@ -93,15 +84,6 @@ private theorem polar_traceForm_compl₂_lmul_toQuadraticMap (h x y : A) :
   simp [LinearMap.BilinMap.polar_toQuadraticMap, Algebra.traceForm_apply]
 
 variable [Module.Finite ℝ A]
-
-/-- An element of `A` lying in every maximal ideal is nilpotent, so its trace vanishes. -/
-private theorem trace_eq_zero_of_forall_mem {x : A}
-    (hx : ∀ 𝔪 : MaximalSpectrum A, x ∈ 𝔪.asIdeal) : Algebra.trace ℝ A x = 0 := by
-  have : IsArtinianRing A := IsArtinianRing.of_finite ℝ A
-  have hx' : x ∈ nilradical A := by
-    rw [IsArtinianRing.nilradical_eq_iInf]
-    exact Ideal.mem_iInf.2 hx
-  exact (Algebra.isNilpotent_trace_of_isNilpotent hx').eq_zero
 
 /-- An element of `A` that is `1` modulo the maximal ideal `𝔪` and lies in every other maximal
 ideal has positive trace: it differs by a nilpotent element from a nonzero idempotent, whose trace
@@ -128,7 +110,8 @@ private theorem trace_pos_of_mk_eq_one {𝔪 : MaximalSpectrum A} {y : A}
   -- `y - e` lies in every maximal ideal, so `y` and `e` have the same trace.
   have hye : Algebra.trace ℝ A y = Algebra.trace ℝ A e := by
     rw [← sub_eq_zero, ← map_sub]
-    exact trace_eq_zero_of_forall_mem (hker _ (by rw [RingHom.mem_ker, map_sub, hfe, sub_self]))
+    exact Algebra.trace_eq_zero_of_forall_mem
+      (hker _ (by rw [RingHom.mem_ker, map_sub, hfe, sub_self]))
   have he0 : e ≠ 0 := by
     have : Nontrivial (A ⧸ 𝔪.asIdeal) := Ideal.Quotient.nontrivial_iff.2 𝔪.isMaximal.ne_top
     rintro rfl
@@ -164,10 +147,10 @@ private theorem card_le_sigPos_traceForm_compl₂_lmul (h : A) :
     exact ⟨s⁻¹, by rw [hs]; field_simp⟩
   choose r hr using hr
   -- Lift `r` to an element `u 𝔪` of `A` lying in every other maximal ideal.
-  choose u hu using fun 𝔪 : P ↦ exists_forall_mk_eq Function.injective_id (Pi.single 𝔪.val (r 𝔪))
+  choose u hu using fun 𝔪 : P ↦ Ideal.pi_quotient_surjective
+    (fun _ _ h ↦ MaximalSpectrum.isCoprime_of_ne h) (Pi.single 𝔪.val (r 𝔪))
   have hu' (𝔪 : P) (𝔫 : MaximalSpectrum A) (h𝔫 : 𝔫 ≠ 𝔪.val) : u 𝔪 ∈ 𝔫.asIdeal := by
-    rw [← Ideal.Quotient.eq_zero_iff_mem]
-    exact (hu 𝔪 𝔫).trans (Pi.single_eq_of_ne h𝔫 _)
+    rw [← Ideal.Quotient.eq_zero_iff_mem, hu, Pi.single_eq_of_ne h𝔫]
   rw [Nat.card_eq_fintype_card]
   refine QuadraticForm.card_le_sigPos_of_isOrthoᵢ (v := u) (fun 𝔪 𝔫 hne ↦ ?_) fun 𝔪 ↦ ?_
   · -- `u 𝔪 h u 𝔫` lies in every maximal ideal, since `u 𝔪` or `u 𝔫` does.
@@ -178,12 +161,12 @@ private theorem card_le_sigPos_traceForm_compl₂_lmul (h : A) :
       · exact Ideal.mul_mem_left _ _ (Ideal.mul_mem_left _ _ (hu' 𝔟 _ hab))
       · exact Ideal.mul_mem_right _ _ (hu' 𝔞 𝔭 h𝔭)
     rw [Function.onFun_apply, polarBilin_apply_apply, polar_traceForm_compl₂_lmul_toQuadraticMap,
-      trace_eq_zero_of_forall_mem (hmem 𝔪 𝔫 hne'),
-      trace_eq_zero_of_forall_mem (hmem 𝔫 𝔪 hne'.symm), add_zero]
+      Algebra.trace_eq_zero_of_forall_mem (hmem 𝔪 𝔫 hne'),
+      Algebra.trace_eq_zero_of_forall_mem (hmem 𝔫 𝔪 hne'.symm), add_zero]
   · rw [traceForm_compl₂_lmul_toQuadraticMap_apply]
     refine trace_pos_of_mk_eq_one (𝔪 := 𝔪.val) ?_ fun 𝔫 h𝔫 ↦ Ideal.mul_mem_right _ _ (hu' 𝔪 𝔫 h𝔫)
-    have hu₀ : Ideal.Quotient.mk 𝔪.val.asIdeal (u 𝔪) = r 𝔪 :=
-      (hu 𝔪 𝔪.val).trans (Pi.single_eq_same _ _)
+    have hu₀ : Ideal.Quotient.mk 𝔪.val.asIdeal (u 𝔪) = r 𝔪 := by
+      rw [hu, Pi.single_eq_same]
     rw [map_mul, map_mul, hu₀]
     exact hr 𝔪
 
@@ -202,7 +185,8 @@ private theorem sigPos_add_sigNeg_traceForm_compl₂_lmul_le (h : A) :
   let f : A →ₗ[ℝ] ∀ 𝔪 : {𝔪 : MaximalSpectrum A // h ∉ 𝔪.asIdeal}, A ⧸ 𝔪.val.asIdeal :=
     LinearMap.pi fun 𝔪 ↦ (Ideal.Quotient.mkₐ ℝ 𝔪.val.asIdeal).toLinearMap
   have hf : Function.Surjective f := fun y ↦ by
-    obtain ⟨x, hx⟩ := exists_forall_mk_eq Subtype.val_injective y
+    obtain ⟨x, hx⟩ := Ideal.pi_quotient_surjective
+      (fun _ _ h ↦ MaximalSpectrum.isCoprime_of_ne (Subtype.val_injective.ne h)) y
     exact ⟨x, funext hx⟩
   -- For `x` in the kernel, `x h y` lies in every maximal ideal: in those containing `h` because
   -- `h` does, and in the others because `x` does.
@@ -216,10 +200,10 @@ private theorem sigPos_add_sigNeg_traceForm_compl₂_lmul_le (h : A) :
   have hker : LinearMap.ker f ≤ Q.radical := fun x hx ↦ by
     refine ⟨?_, LinearMap.ext fun y ↦ ?_⟩
     · rw [traceForm_compl₂_lmul_toQuadraticMap_apply]
-      exact trace_eq_zero_of_forall_mem fun 𝔭 ↦ (hmem hx x 𝔭).1
+      exact Algebra.trace_eq_zero_of_forall_mem fun 𝔭 ↦ (hmem hx x 𝔭).1
     · rw [polarBilin_apply_apply, LinearMap.zero_apply, polar_traceForm_compl₂_lmul_toQuadraticMap,
-        trace_eq_zero_of_forall_mem fun 𝔭 ↦ (hmem hx y 𝔭).1,
-        trace_eq_zero_of_forall_mem fun 𝔭 ↦ (hmem hx y 𝔭).2, add_zero]
+        Algebra.trace_eq_zero_of_forall_mem fun 𝔭 ↦ (hmem hx y 𝔭).1,
+        Algebra.trace_eq_zero_of_forall_mem fun 𝔭 ↦ (hmem hx y 𝔭).2, add_zero]
   have := QuadraticForm.sigPos_add_sigNeg_add_radical (Q := Q)
   have := LinearMap.finrank_range_add_finrank_ker f
   have := Submodule.finrank_mono hker
@@ -251,8 +235,9 @@ private theorem finrank_quotient_eq_ite_add_ite {h : A} {𝔪 : MaximalSpectrum 
 `ℝ`-algebra `A` and `h ∈ A`, the quadratic form `x ↦ Tr_{A/ℝ} (x h x)` has positive index the
 number of maximal ideals `𝔪` at which the residue of `h` is a nonzero square in `A ⧸ 𝔪`, and
 negative index the number at which the residue of `-h` is a nonzero square. The residue field is
-`ℝ` or `ℂ`; a maximal ideal with residue field `ℝ` is counted once, in the positive or the negative
-index according to the sign of `h` there, and one with residue field `ℂ` is counted in both. -/
+`ℝ` or `ℂ`; a maximal ideal not containing `h` is counted once if its residue field is `ℝ`, in the
+positive or the negative index according to the sign of `h` there, and in both if it is `ℂ`;
+maximal ideals containing `h` are not counted. -/
 theorem sigPos_sigNeg_traceForm_compl₂_lmul (h : A) :
     sigPos (LinearMap.BilinMap.toQuadraticMap
         ((Algebra.traceForm ℝ A).compl₂ (Algebra.lmul ℝ A h))) =
@@ -287,11 +272,11 @@ theorem sigPos_sigNeg_traceForm_compl₂_lmul (h : A) :
           h ∉ 𝔪.asIdeal ∧ IsSquare (-Ideal.Quotient.mk 𝔪.asIdeal h)} := by
     rw [finrank_pi_fintype,
       Finset.sum_congr rfl fun 𝔪 _ ↦ finrank_quotient_eq_ite_add_ite 𝔪.property,
-      Finset.sum_add_distrib, Finset.sum_boole, Finset.sum_boole,
-      ← Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter _ _),
-      ← Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter _ _), Nat.card_eq_fintype_card,
-      Nat.card_eq_fintype_card, Fintype.card_subtype, Fintype.card_subtype]
-    simp
+      ← Finset.sum_toFinset_eq_subtype (fun 𝔪 : MaximalSpectrum A ↦ h ∉ 𝔪.asIdeal) fun 𝔪 ↦
+        (if IsSquare (Ideal.Quotient.mk 𝔪.asIdeal h) then 1 else 0) +
+          if IsSquare (-Ideal.Quotient.mk 𝔪.asIdeal h) then 1 else 0]
+    simp [Finset.sum_add_distrib, Finset.filter_filter, Fintype.card_subtype,
+      Nat.card_eq_fintype_card]
   have h1 := card_le_sigPos_traceForm_compl₂_lmul h
   have h2 := card_le_sigPos_traceForm_compl₂_lmul (-h)
   have h3 := sigPos_add_sigNeg_traceForm_compl₂_lmul_le h
@@ -325,11 +310,10 @@ private theorem natCard_algHom_pos (h : A) [∀ 𝔪 : MaximalSpectrum A,
       (congr_arg Subtype.val hφψ)
     refine Subtype.ext (AlgHom.ext fun x ↦ ?_)
     have hx : x - algebraMap ℝ A (φ.val x) ∈ RingHom.ker ψ.val := by
-      rw [← hker, RingHom.mem_ker, map_sub, AlgHom.commutes, Algebra.algebraMap_self,
-        RingHom.id_apply, sub_self]
-    rw [RingHom.mem_ker, map_sub, AlgHom.commutes, Algebra.algebraMap_self, RingHom.id_apply,
-      sub_eq_zero] at hx
-    exact hx.symm
+      rw [← hker]
+      simp
+    rw [eq_comm, ← sub_eq_zero]
+    simpa using hx
   · -- A maximal ideal at which the residue of `-h` is not a square has residue field `ℝ`, not `ℂ`.
     rintro ⟨𝔪, hh, hsq𝔪, hnsq⟩
     let := Ideal.Quotient.field 𝔪.asIdeal
@@ -344,15 +328,6 @@ private theorem natCard_algHom_pos (h : A) [∀ 𝔪 : MaximalSpectrum A,
         lt_of_le_of_ne ?_ hne.symm⟩, Subtype.ext (MaximalSpectrum.ext hker)⟩
       exact Real.isSquare_iff.1 ((IsSquare.map_iff e).2 hsq𝔪)
     · exact absurd ((IsSquare.map_iff e).1 (IsAlgClosed.isSquare _)) hnsq
-
-/-- Splitting a finite subtype according to a second predicate. -/
-private theorem natCard_subtype_eq_add {α : Type*} [Finite α] (p q : α → Prop) :
-    Nat.card {x // p x} = Nat.card {x // p x ∧ q x} + Nat.card {x // p x ∧ ¬q x} := by
-  classical
-  rw [← Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter p q),
-    ← Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter p fun x ↦ ¬q x),
-    ← Nat.card_sum]
-  exact Nat.card_congr (Equiv.sumCompl fun x : {x // p x} ↦ q x.val).symm
 
 /-- **The signature of the trace form twisted by `h`.** For a finite-dimensional commutative
 `ℝ`-algebra `A` and `h ∈ A`, the signature of the quadratic form `x ↦ Tr_{A/ℝ} (x h x)` is the
@@ -374,19 +349,21 @@ theorem sigPos_sub_sigNeg_traceForm_compl₂_lmul (h : A) :
     exact Nat.card_congr (Equiv.subtypeEquivRight fun 𝔪 ↦ by
       rw [Ideal.neg_mem_iff, map_neg, neg_neg])
   -- Split each count according to whether the residue of the opposite sign is a square too.
-  have hP := natCard_subtype_eq_add
-    (fun 𝔪 : MaximalSpectrum A ↦ h ∉ 𝔪.asIdeal ∧ IsSquare (Ideal.Quotient.mk 𝔪.asIdeal h))
-    fun 𝔪 ↦ IsSquare (-Ideal.Quotient.mk 𝔪.asIdeal h)
-  have hN := natCard_subtype_eq_add
-    (fun 𝔪 : MaximalSpectrum A ↦ h ∉ 𝔪.asIdeal ∧ IsSquare (-Ideal.Quotient.mk 𝔪.asIdeal h))
-    fun 𝔪 ↦ IsSquare (Ideal.Quotient.mk 𝔪.asIdeal h)
+  have hP := Set.ncard_inter_add_ncard_sdiff_eq_ncard
+    {𝔪 : MaximalSpectrum A | h ∉ 𝔪.asIdeal ∧ IsSquare (Ideal.Quotient.mk 𝔪.asIdeal h)}
+    {𝔪 | IsSquare (-Ideal.Quotient.mk 𝔪.asIdeal h)}
+  have hN := Set.ncard_inter_add_ncard_sdiff_eq_ncard
+    {𝔪 : MaximalSpectrum A | h ∉ 𝔪.asIdeal ∧ IsSquare (-Ideal.Quotient.mk 𝔪.asIdeal h)}
+    {𝔪 | IsSquare (Ideal.Quotient.mk 𝔪.asIdeal h)}
+  simp only [← Nat.card_coe_set_eq, Set.inter_def, Set.sdiff_eq, Set.coe_ofPred,
+    Set.mem_ofPred_eq, Set.mem_compl_iff] at hP hN
   have hboth : Nat.card {𝔪 : MaximalSpectrum A // (h ∉ 𝔪.asIdeal ∧
         IsSquare (-Ideal.Quotient.mk 𝔪.asIdeal h)) ∧ IsSquare (Ideal.Quotient.mk 𝔪.asIdeal h)} =
       Nat.card {𝔪 : MaximalSpectrum A // (h ∉ 𝔪.asIdeal ∧
         IsSquare (Ideal.Quotient.mk 𝔪.asIdeal h)) ∧ IsSquare (-Ideal.Quotient.mk 𝔪.asIdeal h)} :=
     Nat.card_congr (Equiv.subtypeEquivRight fun _ ↦ by tauto)
   simp only [and_assoc] at hP hN hboth hneg'
-  rw [hpos, hneg, hP, hN, hboth, natCard_algHom_pos, hneg']
+  rw [hpos, hneg, ← hP, ← hN, hboth, natCard_algHom_pos, hneg']
   push_cast
   ring
 
