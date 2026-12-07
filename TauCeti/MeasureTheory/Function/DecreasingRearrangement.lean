@@ -477,6 +477,30 @@ theorem volume_restrict_setOf_lt_decreasingRearrangement (f : α → ℝ≥0∞)
         exact ⟨(ENNReal.ofReal_lt_iff_lt_toReal hs.le htop).2 h, hs⟩
     rw [this, Real.volume_Ioo, sub_zero, ENNReal.ofReal_toReal htop]
 
+/-- A band and the corresponding band of the rearrangement have the same measure. -/
+theorem volume_restrict_setOf_decreasingRearrangement_mem_Ioc
+    {f : α → ℝ≥0∞} {a b : ℝ≥0∞}
+    (hbMeas : NullMeasurableSet {x | b < f x} μ) (hb : μ {x | b < f x} ≠ ∞) :
+    (volume.restrict (Ioi 0)) {t | μ.decreasingRearrangement f t ∈ Ioc a b} =
+      μ {x | f x ∈ Ioc a b} := by
+  obtain hab | hab := le_or_gt a b
+  · have hmeas' : MeasurableSet {t | b < μ.decreasingRearrangement f t} :=
+      measurableSet_lt measurable_const (μ.measurable_decreasingRearrangement f)
+    have hfin' : (volume.restrict (Ioi 0)) {t | b < μ.decreasingRearrangement f t} ≠ ∞ := by
+      rwa [μ.volume_restrict_setOf_lt_decreasingRearrangement]
+    -- Express each band as a preimage of a difference of superlevel intervals.
+    change (volume.restrict (Ioi 0)) ((μ.decreasingRearrangement f) ⁻¹' Ioc a b) =
+      μ (f ⁻¹' Ioc a b)
+    simp only [← Ioi_sdiff_Ioi, preimage_sdiff]
+    rw [measure_sdiff (preimage_mono (Ioi_subset_Ioi hab)) hmeas'.nullMeasurableSet hfin',
+      measure_sdiff (preimage_mono (Ioi_subset_Ioi hab)) hbMeas hb]
+    -- The superlevel preimages are exactly the sets in the equimeasurability formula.
+    change (volume.restrict (Ioi 0)) {t | a < μ.decreasingRearrangement f t} -
+      (volume.restrict (Ioi 0)) {t | b < μ.decreasingRearrangement f t} =
+      μ {x | a < f x} - μ {x | b < f x}
+    simp only [μ.volume_restrict_setOf_lt_decreasingRearrangement]
+  · simp [Ioc_eq_empty_of_le hab.le]
+
 /-- The decreasing rearrangement has the same essential supremum on `(0, ∞)` as `f`. -/
 @[simp]
 theorem essSup_decreasingRearrangement (f : α → ℝ≥0∞) :
