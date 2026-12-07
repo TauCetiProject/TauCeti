@@ -7,8 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Basic
+import Mathlib.Analysis.Normed.Group.Completeness
 import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Integral
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
 # The Lions–Peetre second mean norm
@@ -53,6 +55,17 @@ This file sets up the second mean and its basic properties.
   (`TauCeti.CompatibleCouple.IsMeanRepresentation.tendsto_secondMean_sub_setIntegral_Icc`): the
   weighted norm with finite exponent of the discarded part tends to zero, the other one stays
   bounded, and the second mean is at most their geometric mean.
+* For `1 ≤ p₀, p₁` the weighted norms satisfy Minkowski's inequality for series
+  (`TauCeti.CompatibleCouple.meanENormFst_tsum_le`). For Banach endpoints and a Hausdorff ambient
+  space, mean representations whose weighted norms have finite sums add up almost everywhere to a
+  mean representation of the sum (`TauCeti.CompatibleCouple.IsMeanRepresentation.tsum`), so the
+  second mean is countably subadditive (`TauCeti.CompatibleCouple.secondMean_tsum_le`).
+* The elements of finite second mean form the space `TauCeti.CompatibleCouple.MeanSpace θ p₀ p₁`,
+  normed by the second mean for `0 < θ < 1` and `1 ≤ p₀, p₁`. It embeds continuously in the sum
+  space, contains the intersection, densely when one exponent is finite
+  (`TauCeti.CompatibleCouple.MeanSpace.denseRange_ofInter`), and it is a Banach space when `X₀`
+  and `X₁` are and the ambient space is Hausdorff: by countable subadditivity, absolutely
+  convergent series converge.
 
 ## Main definitions
 
@@ -61,6 +74,12 @@ This file sets up the second mean and its basic properties.
 * `TauCeti.CompatibleCouple.meanENormFst θ p₀ u`, `TauCeti.CompatibleCouple.meanENormSnd θ p₁ u`:
   the weighted norms `‖t ^ (-θ) u‖_{L^{p₀}(dt / t; X₀)}` and `‖t ^ (1 - θ) u‖_{L^{p₁}(dt / t; X₁)}`.
 * `TauCeti.CompatibleCouple.secondMean θ p₀ p₁ x`: the second mean, in `[0, ∞]`.
+* `TauCeti.CompatibleCouple.meanSpace θ p₀ p₁`: the elements of finite second mean, as a
+  submodule of the sum space.
+* `TauCeti.CompatibleCouple.MeanSpace θ p₀ p₁`: the same space as a type normed by the second
+  mean, Lions and Peetre's *espace de moyennes*, with the continuous inclusions
+  `TauCeti.CompatibleCouple.MeanSpace.toSum` into the sum space and
+  `TauCeti.CompatibleCouple.MeanSpace.ofInter` of the intersection.
 
 ## References
 
@@ -179,6 +198,95 @@ theorem meanENormSnd_eq_zero_iff (hp₁ : p₁ ≠ 0) :
     C.meanENormSnd θ p₁ u = 0 ↔ u =ᵐ[multHaar] 0 := by
   rw [meanENormSnd_def, eLpNorm_rpow_mul_norm_eq_zero_iff_multHaar hp₁]
   exact eventually_congr (.of_forall fun t ↦ map_eq_zero_iff _ C.interSnd_injective)
+
+/-- For `t > 0`, the weight `t ^ a` and a continuous linear map `L` pass through a pointwise series:
+`‖t ^ a ‖L (∑' n, f n)‖‖ₑ ≤ ∑' n, ‖t ^ a ‖L (f n)‖‖ₑ`, also where the series diverges and its
+sum is zero. -/
+private theorem eNorm_rpow_mul_norm_tsum_le {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    {t : ℝ} (ht : 0 < t) (a : ℝ) (L : C.inter →L[𝕜] E) (f : ℕ → C.inter) :
+    ‖t ^ a * ‖L (∑' n, f n)‖‖ₑ ≤ ∑' n, ‖t ^ a * ‖L (f n)‖‖ₑ := by
+  have h (v : E) : ‖t ^ a * ‖v‖‖ₑ = ENNReal.ofReal (t ^ a) * ‖v‖ₑ := by
+    rw [eNorm_mul, Real.eNorm_of_nonneg (Real.rpow_nonneg ht.le a), eNorm_norm]
+  simp only [h, ENNReal.tsum_mul_left]
+  gcongr
+  by_cases hf : Summable f
+  · rw [L.map_tsum hf]
+    exact eNorm_tsum_le_tsum_eNorm
+  · simp [tsum_eq_zero_of_not_summable hf]
+
+/-- **Minkowski's inequality for series** in the first weighted norm: for `1 ≤ p₀`, the first
+weighted norm of the pointwise sum `t ↦ ∑' n, u n t` is at most the sum of the first weighted norms
+of the `u n`. -/
+theorem meanENormFst_tsum_le (hp₀ : 1 ≤ p₀) {u : ℕ → ℝ → C.inter}
+    (hu : ∀ n, AEStronglyMeasurable (u n) multHaar)
+    (hs : AEStronglyMeasurable (fun t ↦ ∑' n, u n t) multHaar) :
+    C.meanENormFst θ p₀ (fun t ↦ ∑' n, u n t) ≤ ∑' n, C.meanENormFst θ p₀ (u n) := by
+  calc C.meanENormFst θ p₀ (fun t ↦ ∑' n, u n t)
+      ≤ eLpNorm (fun t ↦ ∑' n, ‖t ^ (-θ) * ‖C.interFst (u n t)‖‖ₑ) p₀ multHaar := by
+        refine eLpNorm_mono_eNorm_ae (aestronglyMeasurable_rpow_mul_norm_interFst hs _) ?_
+        filter_upwards [ae_pos_multHaar] with t ht
+        simpa only [eNorm_eq_self] using
+          eNorm_rpow_mul_norm_tsum_le ht (-θ) C.interFst fun n ↦ u n t
+    _ ≤ ∑' n, eLpNorm (fun t ↦ ‖t ^ (-θ) * ‖C.interFst (u n t)‖‖ₑ) p₀ multHaar :=
+        eLpNorm_tsum_le (fun n ↦ (aestronglyMeasurable_rpow_mul_norm_interFst (hu n) _).eNorm)
+          hp₀
+    _ = ∑' n, C.meanENormFst θ p₀ (u n) := by
+        simp only [eLpNorm_eNorm _ (aestronglyMeasurable_rpow_mul_norm_interFst (hu _) _),
+          meanENormFst_def]
+
+/-- **Minkowski's inequality for series** in the second weighted norm: for `1 ≤ p₁`, the second
+weighted norm of the pointwise sum `t ↦ ∑' n, u n t` is at most the sum of the second weighted
+norms of the `u n`. -/
+theorem meanENormSnd_tsum_le (hp₁ : 1 ≤ p₁) {u : ℕ → ℝ → C.inter}
+    (hu : ∀ n, AEStronglyMeasurable (u n) multHaar)
+    (hs : AEStronglyMeasurable (fun t ↦ ∑' n, u n t) multHaar) :
+    C.meanENormSnd θ p₁ (fun t ↦ ∑' n, u n t) ≤ ∑' n, C.meanENormSnd θ p₁ (u n) := by
+  calc C.meanENormSnd θ p₁ (fun t ↦ ∑' n, u n t)
+      ≤ eLpNorm (fun t ↦ ∑' n, ‖t ^ (1 - θ) * ‖C.interSnd (u n t)‖‖ₑ) p₁ multHaar := by
+        refine eLpNorm_mono_eNorm_ae (aestronglyMeasurable_rpow_mul_norm_interSnd hs _) ?_
+        filter_upwards [ae_pos_multHaar] with t ht
+        simpa only [eNorm_eq_self] using
+          eNorm_rpow_mul_norm_tsum_le ht (1 - θ) C.interSnd fun n ↦ u n t
+    _ ≤ ∑' n, eLpNorm (fun t ↦ ‖t ^ (1 - θ) * ‖C.interSnd (u n t)‖‖ₑ) p₁ multHaar :=
+        eLpNorm_tsum_le (fun n ↦ (aestronglyMeasurable_rpow_mul_norm_interSnd (hu n) _).eNorm)
+          hp₁
+    _ = ∑' n, C.meanENormSnd θ p₁ (u n) := by
+        simp only [eLpNorm_eNorm _ (aestronglyMeasurable_rpow_mul_norm_interSnd (hu _) _),
+          meanENormSnd_def]
+
+/-- For `p ≥ 1`, if the `Lᵖ(dt / t)` norms of the functions `t ↦ t ^ a ‖L (u n t)‖` have a finite
+sum, then `∑' n, ‖t ^ a ‖L (u n t)‖‖` is finite for almost every `t`. -/
+private theorem ae_tsum_eNorm_rpow_mul_lt_top {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {p : ℝ≥0∞} (hp : 1 ≤ p) (a : ℝ) (L : C.inter →L[𝕜] E) {u : ℕ → ℝ → C.inter}
+    (hu : ∀ n, AEStronglyMeasurable (u n) multHaar)
+    (h : ∑' n, eLpNorm (fun t ↦ t ^ a * ‖L (u n t)‖) p multHaar ≠ ⊤) :
+    ∀ᵐ t ∂multHaar, ∑' n, ‖t ^ a * ‖L (u n t)‖‖ₑ < ⊤ := by
+  have hm (n : ℕ) : AEStronglyMeasurable (fun t ↦ t ^ a * ‖L (u n t)‖) multHaar :=
+    (measurable_id.pow_const a).aestronglyMeasurable.mul
+      (L.continuous.comp_aestronglyMeasurable (hu n)).norm
+  have hL : MemLp (fun t ↦ ∑' n, ‖t ^ a * ‖L (u n t)‖‖ₑ) p multHaar := by
+    refine memLp_iff.2 ((eLpNorm_tsum_le (fun n ↦ (hm n).eNorm) hp).trans_lt ?_)
+    simpa only [eLpNorm_eNorm _ (hm _)] using h.lt_top
+  simpa only [eNorm_eq_self] using hL.ae_enorm_lt_top (one_pos.trans_le hp).ne'
+
+/-- For `t ↦ t ^ a ‖L (u t)‖` and `t ↦ t ^ a ‖L (v t)‖` of finite `Lᵖ(dt / t)` norm, so is
+`t ↦ t ^ a ‖L (u t + v t)‖`, for every exponent `p`. -/
+private theorem eLpNorm_rpow_mul_norm_add_lt_top {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {p : ℝ≥0∞} (a : ℝ) (L : C.inter →L[𝕜] E) {u v : ℝ → C.inter}
+    (hu : AEStronglyMeasurable u multHaar) (hv : AEStronglyMeasurable v multHaar)
+    (hu' : eLpNorm (fun t ↦ t ^ a * ‖L (u t)‖) p multHaar < ⊤)
+    (hv' : eLpNorm (fun t ↦ t ^ a * ‖L (v t)‖) p multHaar < ⊤) :
+    eLpNorm (fun t ↦ t ^ a * ‖L ((u + v) t)‖) p multHaar < ⊤ := by
+  have hm {w : ℝ → C.inter} (hw : AEStronglyMeasurable w multHaar) :
+      AEStronglyMeasurable (fun t ↦ t ^ a * ‖L (w t)‖) multHaar :=
+    (measurable_id.pow_const a).aestronglyMeasurable.mul
+      (L.continuous.comp_aestronglyMeasurable hw).norm
+  refine (eLpNorm_mono_ae_real (hm (hu.add hv)) (ae_pos_multHaar.mono fun t ht ↦ ?_)).trans_lt
+    (eLpNorm_add_lt_top (memLp_iff.2 hu') (memLp_iff.2 hv'))
+  have h0 : 0 ≤ t ^ a := Real.rpow_nonneg ht.le a
+  rw [Real.norm_of_nonneg (mul_nonneg h0 (norm_nonneg _)), Pi.add_apply, Pi.add_apply, map_add,
+    ← mul_add]
+  exact mul_le_mul_of_nonneg_left (norm_add_le _ _) h0
 
 end MeanENorm
 
@@ -326,6 +434,43 @@ private theorem tendsto_meanENormSnd_indicator_compl_Icc (hp₁ : p₁ ≠ ⊤)
 
 end Truncation
 
+/-! ### Pointwise convergence of series of representations -/
+
+section Summable
+
+variable [CompleteSpace X₀] [CompleteSpace X₁] [T2Space V] {C} {θ : ℝ} {p₀ p₁ : ℝ≥0∞}
+
+/-- For `1 ≤ p₀, p₁`, if the two weighted norms of strongly measurable intersection-valued
+functions `u n` have finite sums, then the series `∑ n, u n t` converges in `X₀ ∩ X₁` for almost
+every `t`. -/
+theorem ae_summable_of_tsum_meanENorm_ne_top (hp₀ : 1 ≤ p₀) (hp₁ : 1 ≤ p₁)
+    {u : ℕ → ℝ → C.inter} (hu : ∀ n, AEStronglyMeasurable (u n) multHaar)
+    (h₀ : ∑' n, C.meanENormFst θ p₀ (u n) ≠ ⊤) (h₁ : ∑' n, C.meanENormSnd θ p₁ (u n) ≠ ⊤) :
+    ∀ᵐ t ∂multHaar, Summable fun n ↦ u n t := by
+  filter_upwards [ae_pos_multHaar,
+    ae_tsum_eNorm_rpow_mul_lt_top hp₀ (-θ) C.interFst hu (by simpa only [meanENormFst_def]),
+    ae_tsum_eNorm_rpow_mul_lt_top hp₁ (1 - θ) C.interSnd hu (by simpa only [meanENormSnd_def])]
+    with t ht hf₀ hf₁
+  -- Removing the weights: `t ^ a ‖t ^ b r‖ = r` for `r ≥ 0` and `a + b = 0`.
+  have hw {a b : ℝ} (hab : a + b = 0) {r : ℝ} (hr : 0 ≤ r) :
+      ENNReal.ofReal (t ^ a) * ‖t ^ b * r‖ₑ = ENNReal.ofReal r := by
+    rw [Real.eNorm_of_nonneg (mul_nonneg (Real.rpow_nonneg ht.le b) hr),
+      ← ENNReal.ofReal_mul (Real.rpow_nonneg ht.le a), ← mul_assoc, ← Real.rpow_add ht, hab,
+      Real.rpow_zero, one_mul]
+  have hle (v : C.inter) : ‖v‖ₑ ≤ ENNReal.ofReal (t ^ θ) * ‖t ^ (-θ) * ‖C.interFst v‖‖ₑ +
+      ENNReal.ofReal (t ^ (θ - 1)) * ‖t ^ (1 - θ) * ‖C.interSnd v‖‖ₑ := by
+    rw [hw (add_neg_cancel θ) (norm_nonneg _), hw (by ring) (norm_nonneg _), ← ofReal_norm,
+      ← ENNReal.ofReal_add (norm_nonneg _) (norm_nonneg _)]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rw [C.norm_inter, interFst_apply, interSnd_apply]
+    exact max_le_add_of_nonneg (norm_nonneg _) (norm_nonneg _)
+  refine Summable.of_eNorm (ne_top_of_le_ne_top ?_ (tsum_le_tsum fun n ↦ hle (u n t)))
+  rw [tsum_add, ENNReal.tsum_mul_left, ENNReal.tsum_mul_left]
+  exact ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top ENNReal.ofReal_ne_top hf₀.ne,
+    ENNReal.mul_ne_top ENNReal.ofReal_ne_top hf₁.ne⟩
+
+end Summable
+
 /-! ### Mean representations and the second mean -/
 
 variable [NormedAlgebra ℝ 𝕜] [NormedSpace ℝ X₀] [IsScalarTower ℝ 𝕜 X₀] [NormedSpace ℝ X₁]
@@ -440,6 +585,15 @@ theorem le_secondMean {c : ℝ≥0∞}
       c ≤ max (C.meanENormFst θ p₀ u) (C.meanENormSnd θ p₁ u)) :
     c ≤ C.secondMean θ p₀ p₁ x :=
   le_iInf₂ h
+
+/-- If the second mean of `x` is less than `c`, then `x` has a mean representation whose two
+weighted norms are less than `c`. -/
+theorem exists_isMeanRepresentation_max_lt {c : ℝ≥0∞} (h : C.secondMean θ p₀ p₁ x < c) :
+    ∃ u, C.IsMeanRepresentation u x ∧ max (C.meanENormFst θ p₀ u) (C.meanENormSnd θ p₁ u) < c := by
+  rw [secondMean_def] at h
+  obtain ⟨u, hu⟩ := iInf_lt_iff.1 h
+  obtain ⟨hu, hlt⟩ := iInf_lt_iff.1 hu
+  exact ⟨u, hu, hlt⟩
 
 @[simp]
 theorem secondMean_zero : C.secondMean θ p₀ p₁ 0 = 0 :=
@@ -722,9 +876,7 @@ theorem exists_secondMean_sub_fstToSum_interFst_lt [CompleteSpace X₀] [Complet
     (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 ≤ p₀) (hp₁ : 1 ≤ p₁) (hp : p₀ ≠ ⊤ ∨ p₁ ≠ ⊤)
     (hx : C.secondMean θ p₀ p₁ x < ⊤) {ε : ℝ≥0∞} (hε : 0 < ε) :
     ∃ v : C.inter, C.secondMean θ p₀ p₁ (x - C.fstToSum (C.interFst v)) < ε := by
-  rw [secondMean_def] at hx
-  obtain ⟨u, hu⟩ := iInf_lt_iff.1 hx
-  obtain ⟨hu, hfin⟩ := iInf_lt_iff.1 hu
+  obtain ⟨u, hu, hfin⟩ := exists_isMeanRepresentation_max_lt hx
   have h₀ : C.meanENormFst θ p₀ u < ⊤ := (le_max_left _ _).trans_lt hfin
   have h₁ : C.meanENormSnd θ p₁ u < ⊤ := (le_max_right _ _).trans_lt hfin
   obtain ⟨n, hn⟩ := ((hu.tendsto_secondMean_sub_setIntegral_Icc hθ (one_pos.trans_le hp₀).ne'
@@ -741,6 +893,310 @@ theorem exists_secondMean_sub_fstToSum_interFst_lt [CompleteSpace X₀] [Complet
   exact ⟨v, hv ▸ hn⟩
 
 end Density
+
+/-! ### Countable subadditivity -/
+
+section Tsum
+
+variable [CompleteSpace X₀] [CompleteSpace X₁] [T2Space V]
+
+/-- **Summing mean representations.** For `0 < θ < 1` and `1 ≤ p₀, p₁`, let each `u n` be a mean
+representation of `x n`, and let the two weighted norms of the `u n` have finite sums. Then the
+pointwise sum `t ↦ ∑' n, u n t` is a mean representation of `∑' n, x n`; the series converges
+for almost every `t` (`TauCeti.CompatibleCouple.ae_summable_of_tsum_meanENorm_ne_top`), and the
+weighted norms of the sum are bounded by `TauCeti.CompatibleCouple.meanENormFst_tsum_le` and
+`TauCeti.CompatibleCouple.meanENormSnd_tsum_le`. -/
+theorem IsMeanRepresentation.tsum (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 ≤ p₀) (hp₁ : 1 ≤ p₁)
+    {u : ℕ → ℝ → C.inter} {x : ℕ → C.SumSpace} (hu : ∀ n, C.IsMeanRepresentation (u n) (x n))
+    (h₀ : ∑' n, C.meanENormFst θ p₀ (u n) ≠ ⊤) (h₁ : ∑' n, C.meanENormSnd θ p₁ (u n) ≠ ⊤) :
+    C.IsMeanRepresentation (fun t ↦ ∑' n, u n t) (∑' n, x n) := by
+  have hum (n : ℕ) : AEStronglyMeasurable (u n) multHaar := (hu n).aestronglyMeasurable
+  have hsum := ae_summable_of_tsum_meanENorm_ne_top hp₀ hp₁ hum h₀ h₁
+  have hmeas : AEStronglyMeasurable (fun t ↦ ∑' n, u n t) multHaar :=
+    aestronglyMeasurable_of_tendsto_ae atTop
+      (fun N ↦ Finset.aestronglyMeasurable_fun_sum (Finset.range N) fun n _ ↦ hum n)
+      (hsum.mono fun t ht ↦ ht.hasSum.tendsto_sum_nat)
+  refine ⟨hmeas, integrable_fstToSum_of_meanENorm_lt_top hθ hp₀ hp₁ hmeas
+    ((meanENormFst_tsum_le hp₀ hum hmeas).trans_lt h₀.lt_top)
+    ((meanENormSnd_tsum_le hp₁ hum hmeas).trans_lt h₁.lt_top), ?_⟩
+  -- The integral of the sum is the sum of the integrals, by absolute integrability.
+  have := ENNReal.HolderConjugate.conjExponent hp₀
+  have := ENNReal.HolderConjugate.conjExponent hp₁
+  have hθ' : 1 - θ ∈ Ioo 0 1 := ⟨by linarith [hθ.2], by linarith [hθ.1]⟩
+  have hlin : ∑' n, ∫⁻ t, ‖C.fstToSum (C.interFst (u n t))‖ₑ ∂multHaar ≠ ⊤ := by
+    refine ne_top_of_le_ne_top ?_ (tsum_le_tsum fun n ↦
+      lintegral_eNorm_fstToSum_interFst_le (θ := θ) (p₀ := p₀) (p₁ := p₁)
+        (q₀ := p₀.conjExponent) (q₁ := p₁.conjExponent) (hum n))
+    rw [tsum_add, ENNReal.tsum_mul_left, ENNReal.tsum_mul_left]
+    exact ENNReal.add_ne_top.2 ⟨ENNReal.mul_ne_top (kMethodConst_lt_top hθ' _).ne h₀,
+      ENNReal.mul_ne_top (kMethodConst_lt_top hθ' _).ne h₁⟩
+  calc ∫ t, C.fstToSum (C.interFst (∑' n, u n t)) ∂multHaar
+      = ∫ t, ∑' n, C.fstToSum (C.interFst (u n t)) ∂multHaar :=
+        integral_congr_ae (hsum.mono fun t ht ↦ (C.fstToSum.comp C.interFst).map_tsum ht)
+    _ = ∑' n, ∫ t, C.fstToSum (C.interFst (u n t)) ∂multHaar :=
+        integral_tsum (fun n ↦ (hu n).integrable.1) hlin
+    _ = ∑' n, x n := tsum_congr fun n ↦ (hu n).integral_eq
+
+/-- **Countable subadditivity of the second mean.** For `0 < θ < 1` and `1 ≤ p₀, p₁`, the second
+mean of `∑' n, x n` is at most `∑' n, S(x n)`. When the right side is finite the series converges
+in the sum space (`TauCeti.CompatibleCouple.summable_of_tsum_secondMean_ne_top`). -/
+theorem secondMean_tsum_le (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 ≤ p₀) (hp₁ : 1 ≤ p₁)
+    (x : ℕ → C.SumSpace) :
+    C.secondMean θ p₀ p₁ (∑' n, x n) ≤ ∑' n, C.secondMean θ p₀ p₁ (x n) := by
+  refine ENNReal.le_of_forall_pos_le_add fun ε hε hlt ↦ ?_
+  obtain ⟨δ, hδ, hδε⟩ := ENNReal.exists_pos_sum_of_countable' (ENNReal.coe_ne_zero.2 hε.ne') ℕ
+  -- Choose mean representations whose weighted norms exceed the second means by less than `δ n`.
+  choose u hu hlt' using fun n ↦ exists_isMeanRepresentation_max_lt
+    (ENNReal.lt_add_right (ne_top_of_tsum_ne_top hlt.ne n) (hδ n).ne')
+  have hbound : ∑' n, max (C.meanENormFst θ p₀ (u n)) (C.meanENormSnd θ p₁ (u n)) ≤
+      ∑' n, C.secondMean θ p₀ p₁ (x n) + ε :=
+    calc ∑' n, max (C.meanENormFst θ p₀ (u n)) (C.meanENormSnd θ p₁ (u n))
+        ≤ ∑' n, (C.secondMean θ p₀ p₁ (x n) + δ n) := tsum_le_tsum fun n ↦ (hlt' n).le
+      _ ≤ ∑' n, C.secondMean θ p₀ p₁ (x n) + ε := by
+          rw [tsum_add]
+          exact add_le_add le_rfl hδε.le
+  have h₀ := (tsum_le_tsum fun n ↦ le_max_left _ _).trans hbound
+  have h₁ := (tsum_le_tsum fun n ↦ le_max_right _ _).trans hbound
+  have hne : ∑' n, C.secondMean θ p₀ p₁ (x n) + ε ≠ ⊤ :=
+    ENNReal.add_ne_top.2 ⟨hlt.ne, ENNReal.coe_ne_top⟩
+  have hrep := IsMeanRepresentation.tsum hθ hp₀ hp₁ hu (ne_top_of_le_ne_top hne h₀)
+    (ne_top_of_le_ne_top hne h₁)
+  exact (secondMean_le hrep).trans (max_le
+    ((meanENormFst_tsum_le hp₀ (fun n ↦ (hu n).1) hrep.1).trans h₀)
+    ((meanENormSnd_tsum_le hp₁ (fun n ↦ (hu n).1) hrep.1).trans h₁))
+
+omit [T2Space V] in
+/-- For `0 < θ < 1` and `1 ≤ p₀, p₁`, a series in the sum space whose second means have a finite
+sum converges in the sum space. -/
+theorem summable_of_tsum_secondMean_ne_top (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 ≤ p₀) (hp₁ : 1 ≤ p₁)
+    {x : ℕ → C.SumSpace} (hx : ∑' n, C.secondMean θ p₀ p₁ (x n) ≠ ⊤) : Summable x := by
+  have := ENNReal.HolderConjugate.conjExponent hp₀
+  have := ENNReal.HolderConjugate.conjExponent hp₁
+  have hθ' : 1 - θ ∈ Ioo 0 1 := ⟨by linarith [hθ.2], by linarith [hθ.1]⟩
+  refine Summable.of_eNorm (ne_top_of_le_ne_top (ENNReal.mul_ne_top (ENNReal.add_ne_top.2
+    ⟨(kMethodConst_lt_top hθ' p₀.conjExponent).ne, (kMethodConst_lt_top hθ' p₁.conjExponent).ne⟩)
+    hx) ?_)
+  rw [← ENNReal.tsum_mul_left]
+  exact tsum_le_tsum fun n ↦
+    eNorm_le_secondMean (q₀ := p₀.conjExponent) (q₁ := p₁.conjExponent) hθ (x n)
+
+end Tsum
+
+/-! ### The second mean space -/
+
+section MeanSpace
+
+/-- The elements of finite second mean are closed under addition, for all exponents. -/
+private theorem secondMean_add_lt_top (hx : C.secondMean θ p₀ p₁ x < ⊤)
+    (hy : C.secondMean θ p₀ p₁ y < ⊤) : C.secondMean θ p₀ p₁ (x + y) < ⊤ := by
+  obtain ⟨u, hu, hu'⟩ := exists_isMeanRepresentation_max_lt hx
+  obtain ⟨v, hv, hv'⟩ := exists_isMeanRepresentation_max_lt hy
+  refine (secondMean_le (hu.add hv)).trans_lt (max_lt ?_ ?_)
+  · rw [meanENormFst_def]
+    exact eLpNorm_rpow_mul_norm_add_lt_top _ _ hu.1 hv.1
+      ((le_max_left _ _).trans_lt hu') ((le_max_left _ _).trans_lt hv')
+  · rw [meanENormSnd_def]
+    exact eLpNorm_rpow_mul_norm_add_lt_top _ _ hu.1 hv.1
+      ((le_max_right _ _).trans_lt hu') ((le_max_right _ _).trans_lt hv')
+
+variable (C) in
+/-- The domain of the second mean: the elements of the sum space `X₀ + X₁` of finite second mean,
+as a submodule. Normed by the second mean, it is `TauCeti.CompatibleCouple.MeanSpace`. -/
+def meanSpace (θ : ℝ) (p₀ p₁ : ℝ≥0∞) : Submodule 𝕜 C.SumSpace where
+  carrier := {x | C.secondMean θ p₀ p₁ x < ⊤}
+  zero_mem' := by simp
+  add_mem' := secondMean_add_lt_top
+  smul_mem' c x hx := by
+    simp only [mem_ofPred_eq, secondMean_smul]
+    exact ENNReal.mul_lt_top eNorm_lt_top hx
+
+theorem mem_meanSpace_iff : x ∈ C.meanSpace θ p₀ p₁ ↔ C.secondMean θ p₀ p₁ x < ⊤ :=
+  Iff.rfl
+
+/-- For `0 ≤ θ ≤ 1` the intersection lies in the domain of the second mean. -/
+theorem fstToSum_interFst_mem_meanSpace [CompleteSpace X₀] [CompleteSpace X₁] (hθ : θ ∈ Icc 0 1)
+    (v : C.inter) : C.fstToSum (C.interFst v) ∈ C.meanSpace θ p₀ p₁ :=
+  (secondMean_fstToSum_interFst_le hθ v).trans_lt
+    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top eNorm_lt_top)
+
+variable (C) in
+/-- Lions and Peetre's *espace de moyennes* `S(p₀, -θ, X₀; p₁, 1 - θ, X₁)`: the elements of
+`X₀ + X₁` of finite second mean, as a type normed by the second mean. The norm is defined for
+`0 < θ < 1` and `1 ≤ p₀, p₁`, given as `Fact` instances, where the second mean is a norm
+(`TauCeti.CompatibleCouple.secondMean_eq_zero_iff`). The space is then a normed space, and a
+Banach space when `X₀` and `X₁` are and the ambient space is Hausdorff. -/
+def MeanSpace (θ : ℝ) (p₀ p₁ : ℝ≥0∞) : Type _ :=
+  ↥(C.meanSpace θ p₀ p₁)
+
+namespace MeanSpace
+
+instance : AddCommGroup (C.MeanSpace θ p₀ p₁) :=
+  inferInstanceAs (AddCommGroup (C.meanSpace θ p₀ p₁))
+
+instance : Module 𝕜 (C.MeanSpace θ p₀ p₁) :=
+  inferInstanceAs (Module 𝕜 (C.meanSpace θ p₀ p₁))
+
+/-- The element of the second mean space given by an element of the sum space of finite second
+mean. -/
+def mk (x : C.SumSpace) (hx : x ∈ C.meanSpace θ p₀ p₁) : C.MeanSpace θ p₀ p₁ :=
+  (⟨x, hx⟩ : ↥(C.meanSpace θ p₀ p₁))
+
+/-- The inclusion of the second mean space into the sum space, as a linear map. `toSum` is its
+continuous version. -/
+def toSumₗ : C.MeanSpace θ p₀ p₁ →ₗ[𝕜] C.SumSpace :=
+  (C.meanSpace θ p₀ p₁).subtype
+
+@[simp]
+theorem toSumₗ_mk (x : C.SumSpace) (hx : x ∈ C.meanSpace θ p₀ p₁) : toSumₗ (mk x hx) = x :=
+  (rfl)
+
+theorem toSumₗ_mem (x : C.MeanSpace θ p₀ p₁) : toSumₗ x ∈ C.meanSpace θ p₀ p₁ :=
+  -- `MeanSpace` is by definition the subtype `↥(C.meanSpace θ p₀ p₁)`
+  (C.meanSpace θ p₀ p₁).coe_mem x
+
+@[simp]
+theorem mk_toSumₗ (x : C.MeanSpace θ p₀ p₁) : mk (toSumₗ x) (toSumₗ_mem x) = x :=
+  (rfl)
+
+theorem toSumₗ_injective : Function.Injective (toSumₗ : C.MeanSpace θ p₀ p₁ → C.SumSpace) :=
+  Subtype.val_injective
+
+@[ext]
+theorem ext {x y : C.MeanSpace θ p₀ p₁} (h : toSumₗ x = toSumₗ y) : x = y :=
+  toSumₗ_injective h
+
+private theorem secondMean_toSumₗ_lt_top (x : C.MeanSpace θ p₀ p₁) :
+    C.secondMean θ p₀ p₁ (toSumₗ x) < ⊤ :=
+  toSumₗ_mem x
+
+variable [hp₀ : Fact (1 ≤ p₀)] [hp₁ : Fact (1 ≤ p₁)] [hθ : Fact (θ ∈ Ioo 0 1)]
+
+instance : NormedAddCommGroup (C.MeanSpace θ p₀ p₁) :=
+  AddGroupNorm.toNormedAddCommGroup
+    { toFun x := (C.secondMean θ p₀ p₁ (toSumₗ x)).toReal
+      map_zero' := by simp
+      add_le' x y := by
+        rw [map_add, ← ENNReal.toReal_add (secondMean_toSumₗ_lt_top x).ne
+          (secondMean_toSumₗ_lt_top y).ne]
+        exact ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨(secondMean_toSumₗ_lt_top x).ne,
+          (secondMean_toSumₗ_lt_top y).ne⟩) (secondMean_add_le hp₀.out hp₁.out _ _)
+      neg' x := by simp
+      eq_zero_of_map_eq_zero' x hx := by
+        rw [ENNReal.toReal_eq_zero_iff, or_iff_left (secondMean_toSumₗ_lt_top x).ne,
+          secondMean_eq_zero_iff hθ.out hp₀.out hp₁.out] at hx
+        exact toSumₗ_injective (hx.trans (map_zero _).symm) }
+
+theorem norm_def (x : C.MeanSpace θ p₀ p₁) : ‖x‖ = (C.secondMean θ p₀ p₁ (toSumₗ x)).toReal :=
+  (rfl)
+
+theorem ofReal_norm (x : C.MeanSpace θ p₀ p₁) :
+    ENNReal.ofReal ‖x‖ = C.secondMean θ p₀ p₁ (toSumₗ x) :=
+  ENNReal.ofReal_toReal (secondMean_toSumₗ_lt_top x).ne
+
+theorem norm_mk (x : C.SumSpace) (hx : x ∈ C.meanSpace θ p₀ p₁) :
+    ‖mk x hx‖ = (C.secondMean θ p₀ p₁ x).toReal :=
+  (rfl)
+
+instance : NormedSpace 𝕜 (C.MeanSpace θ p₀ p₁) where
+  norm_smul_le c x := by
+    rw [norm_def, norm_def, map_smul, secondMean_smul, ENNReal.toReal_mul, toReal_eNorm]
+
+/-- The inclusion into the sum space is bounded: `‖x‖ ≤ (c_{1-θ,p₀'} + c_{1-θ,p₁'}) S(x)`, where
+`p₀'`, `p₁'` are the conjugate exponents and `c` is `TauCeti.CompatibleCouple.kMethodConst`. -/
+theorem norm_toSumₗ_le (x : C.MeanSpace θ p₀ p₁) :
+    ‖toSumₗ x‖ ≤ (kMethodConst (1 - θ) p₀.conjExponent +
+      kMethodConst (1 - θ) p₁.conjExponent).toReal * ‖x‖ := by
+  have := ENNReal.HolderConjugate.conjExponent hp₀.out
+  have := ENNReal.HolderConjugate.conjExponent hp₁.out
+  have hθ' : 1 - θ ∈ Ioo 0 1 := ⟨by linarith [hθ.out.2], by linarith [hθ.out.1]⟩
+  have hc : kMethodConst (1 - θ) p₀.conjExponent + kMethodConst (1 - θ) p₁.conjExponent ≠ ⊤ :=
+    ENNReal.add_ne_top.2 ⟨(kMethodConst_lt_top hθ' _).ne, (kMethodConst_lt_top hθ' _).ne⟩
+  calc ‖toSumₗ x‖ = ‖toSumₗ x‖ₑ.toReal := (toReal_eNorm _).symm
+    _ ≤ ((kMethodConst (1 - θ) p₀.conjExponent + kMethodConst (1 - θ) p₁.conjExponent) *
+          C.secondMean θ p₀ p₁ (toSumₗ x)).toReal :=
+        ENNReal.toReal_mono (ENNReal.mul_ne_top hc (secondMean_toSumₗ_lt_top x).ne)
+          (eNorm_le_secondMean hθ.out _)
+    _ = _ := by rw [ENNReal.toReal_mul, norm_def]
+
+/-- The continuous inclusion of the second mean space into the sum space. -/
+def toSum : C.MeanSpace θ p₀ p₁ →L[𝕜] C.SumSpace :=
+  LinearMap.mkContinuous toSumₗ _ norm_toSumₗ_le
+
+@[simp]
+theorem toSum_apply (x : C.MeanSpace θ p₀ p₁) : toSum x = toSumₗ x :=
+  (rfl)
+
+/-- **The second mean space of a couple of Banach spaces is a Banach space.** An absolutely
+convergent series converges in the sum space, and by countable subadditivity of the second mean
+(`TauCeti.CompatibleCouple.secondMean_tsum_le`) its tails tend to zero in the second mean. -/
+instance [CompleteSpace X₀] [CompleteSpace X₁] [T2Space V] :
+    CompleteSpace (C.MeanSpace θ p₀ p₁) := by
+  refine NormedAddCommGroup.completeSpace_of_summable_imp_tendsto fun y hy ↦ ?_
+  set S : ℕ → ℝ≥0∞ := fun n ↦ C.secondMean θ p₀ p₁ (toSumₗ (y n))
+  have hS : ∑' n, S n ≠ ⊤ := by
+    simp only [S, ← ofReal_norm]
+    rw [← ENNReal.ofReal_tsum_of_nonneg (fun n ↦ norm_nonneg _) hy]
+    exact ENNReal.ofReal_ne_top
+  have hsum : Summable fun n ↦ toSumₗ (y n) :=
+    summable_of_tsum_secondMean_ne_top hθ.out hp₀.out hp₁.out hS
+  -- The tails of the series are bounded by the tails of the series of second means.
+  have htail (N : ℕ) : C.secondMean θ p₀ p₁
+      ((∑' n, toSumₗ (y n)) - ∑ i ∈ Finset.range N, toSumₗ (y i)) ≤ ∑' n, S (n + N) := by
+    rw [← hsum.sum_add_tsum_nat_add N, add_sub_cancel_left]
+    exact secondMean_tsum_le hθ.out hp₀.out hp₁.out _
+  have hmem : ∑' n, toSumₗ (y n) ∈ C.meanSpace θ p₀ p₁ := by
+    rw [mem_meanSpace_iff]
+    simpa using (htail 0).trans_lt hS.lt_top
+  refine ⟨mk _ hmem, tendsto_iff_norm_sub_tendsto_zero.2 ?_⟩
+  have hlim : Tendsto (fun N ↦ (∑' n, S (n + N)).toReal) atTop (𝓝 0) := by
+    have h := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp (ENNReal.tendsto_sum_nat_add S hS)
+    rwa [ENNReal.toReal_zero] at h
+  refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun N ↦ ?_) hlim
+  rw [norm_sub_rev, norm_def, map_sub, map_sum, toSumₗ_mk]
+  exact ENNReal.toReal_mono (ne_top_of_le_ne_top hS
+    (tsum_comp_le_tsum_of_injective (add_left_injective N) S)) (htail N)
+
+variable [CompleteSpace X₀] [CompleteSpace X₁]
+
+private theorem norm_mk_fstToSum_interFst_le (v : C.inter) :
+    ‖mk (θ := θ) (p₀ := p₀) (p₁ := p₁) (C.fstToSum (C.interFst v))
+      (fstToSum_interFst_mem_meanSpace (Ioo_subset_Icc_self hθ.out) v)‖ ≤ Real.exp 1 * ‖v‖ := by
+  rw [norm_mk, ← toReal_eNorm v, ← ENNReal.toReal_ofReal (Real.exp_pos 1).le,
+    ← ENNReal.toReal_mul]
+  exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top eNorm_ne_top)
+    (secondMean_fstToSum_interFst_le (Ioo_subset_Icc_self hθ.out) v)
+
+variable (θ p₀ p₁) in
+/-- The continuous inclusion `X₀ ∩ X₁ → S(p₀, -θ, X₀; p₁, 1 - θ, X₁)`, of norm at most `e`. -/
+def ofInter : C.inter →L[𝕜] C.MeanSpace θ p₀ p₁ :=
+  LinearMap.mkContinuous
+    { toFun v := mk (C.fstToSum (C.interFst v))
+        (fstToSum_interFst_mem_meanSpace (Ioo_subset_Icc_self hθ.out) v)
+      map_add' v w := by ext; simp
+      map_smul' c v := by ext; simp }
+    (Real.exp 1) norm_mk_fstToSum_interFst_le
+
+@[simp]
+theorem toSumₗ_ofInter (v : C.inter) :
+    toSumₗ (ofInter θ p₀ p₁ v) = C.fstToSum (C.interFst v) :=
+  (rfl)
+
+theorem norm_ofInter_le (v : C.inter) : ‖ofInter θ p₀ p₁ v‖ ≤ Real.exp 1 * ‖v‖ :=
+  norm_mk_fstToSum_interFst_le v
+
+/-- **Density of the intersection** in the second mean space, when at least one exponent is
+finite (`TauCeti.CompatibleCouple.exists_secondMean_sub_fstToSum_interFst_lt`). -/
+theorem denseRange_ofInter (hp : p₀ ≠ ⊤ ∨ p₁ ≠ ⊤) : DenseRange (ofInter (C := C) θ p₀ p₁) := by
+  refine Metric.denseRange_iff.2 fun x ε hε ↦ ?_
+  obtain ⟨v, hv⟩ := exists_secondMean_sub_fstToSum_interFst_lt hθ.out hp₀.out hp₁.out hp
+    (toSumₗ_mem x) (ENNReal.ofReal_pos.2 hε)
+  refine ⟨v, ?_⟩
+  rw [dist_eq_norm, norm_def, map_sub, toSumₗ_ofInter]
+  exact ENNReal.toReal_lt_of_lt_ofReal hv
+
+end MeanSpace
+
+end MeanSpace
 
 end CompatibleCouple
 
