@@ -130,8 +130,9 @@ theorem actionAngleRescale_snd_apply
   -- `ℝ`; `change` states this, as the dependent tangent space types block `rw`.
   change mfderiv 𝓘(ℝ) 𝓘(ℝ) (AddCircle.diffeomorphAddCircle q p ∞) _ (v i) = (p / q) * v i
   rw [AddCircle.mfderiv_diffeomorphAddCircle, div_eq_inv_mul]
-  -- A scalar multiple of the identity of `ℝ` multiplies by the scalar.
-  rfl
+  -- Read the derivative as a map `ℝ →L[ℝ] ℝ`, so that the `ContinuousLinearMap` lemmas apply.
+  change ((q⁻¹ * p) • ContinuousLinearMap.id ℝ ℝ : ℝ →L[ℝ] ℝ) (v i) = _
+  rw [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul]
 
 /-- **The change of period multiplies the actions by `p / q`.** -/
 @[simp]
@@ -244,10 +245,10 @@ theorem actionAngleRescale_self :
 @[simp]
 theorem actionAngleRescale_symm :
     (actionAngleRescale (ι := ι) p q).symm = actionAngleRescale q p := by
-  rw [actionAngleRescale_def, Diffeomorph.cotangent_symm, Diffeomorph.piCongrRight_symm]
+  rw [actionAngleRescale_def, actionAngleRescale_def, Diffeomorph.cotangent_symm,
+    Diffeomorph.piCongrRight_symm]
   -- The inverse of the rescaling from `p` to `q` is the rescaling from `q` to `p`.
   simp only [AddCircle.diffeomorphAddCircle_symm]
-  rfl
 
 /-- Changing the period from `p` to `q` and then from `q` to `r` is changing it from `p` to
 `r`. -/
