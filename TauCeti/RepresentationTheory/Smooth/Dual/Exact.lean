@@ -69,7 +69,8 @@ theorem IntertwiningMap.smoothDualMap_exact (f : IntertwiningMap ρ σ)
       intro a b h
       apply LinearMap.dualMap_injective_of_surjective hg
       ext w
-      simpa only [LinearMap.dualMap_apply, IntertwiningMap.dualMap_apply_apply] using
+      simpa only [LinearMap.dualMap_apply, IntertwiningMap.dualMap_apply_apply,
+        IntertwiningMap.toLinearMap_apply] using
         congrArg (fun l ↦ l w) h
     have hsm : m ∈ τ.dual.smoothVectors := by
       rw [mem_smoothVectors_iff, ← g.dualMap.stabilizer_apply_of_injective hi, hm]
@@ -141,7 +142,8 @@ theorem IntertwiningMap.shortExact_smoothDual (f : IntertwiningMap ρ σ)
   apply Subtype.ext
   apply LinearMap.dualMap_injective_of_surjective hg
   ext w
-  simpa only [LinearMap.dualMap_apply, IntertwiningMap.smoothDualMap_apply_coe] using
+  simpa only [LinearMap.dualMap_apply, IntertwiningMap.smoothDualMap_apply_coe,
+    IntertwiningMap.toLinearMap_apply] using
     congrArg (fun a ↦ a.val w) h
 
 end Field
