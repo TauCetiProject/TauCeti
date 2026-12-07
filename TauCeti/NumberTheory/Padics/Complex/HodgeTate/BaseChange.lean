@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump
 public import TauCeti.Algebra.Module.LinearMap.CompHom
-public import TauCeti.RepresentationTheory.BaseChange
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
@@ -33,9 +32,6 @@ equivariance near `1`), extension of scalars preserves Hodge–Tate weight space
 * `PadicComplex.hodgeTateJump_baseChange` and `PadicComplex.hasHodgeTateJumps_baseChange`: under
   the hypotheses of `hodgeTateMaps.baseChangeEquiv`, `hodgeTateJump` is preserved and, for a given
   multiset `J`, `HasHodgeTateJumps j ρ' γ' J ↔ HasHodgeTateJumps j ρ γ J`.
-* `PadicComplex.hodgeTateMaps.baseChangeRepEquiv` (`_apply`, `_symm_apply`),
-  `PadicComplex.hodgeTateJump_baseChangeRep`, and `PadicComplex.hasHodgeTateJumps_baseChangeRep`:
-  specialization to the canonical tensor-product extension `ρ.baseChange R'` on `R' ⊗[R] T`.
 * `PadicComplex.hodgeTateJump_baseChange_of_isAlgebraic` and
   `PadicComplex.hasHodgeTateJumps_baseChange_of_isAlgebraic`: for an algebraic `ℚ_p`-algebra `R'`
   (such as `PadicAlgCl p`) and `γ' : R' →ₐ[ℚ_p] ℂ_p`, the fixed-scalar hypothesis is discharged
@@ -53,7 +49,6 @@ equivariance near `1`), extension of scalars preserves Hodge–Tate weight space
 public section
 
 open Topology Filter Module
-open scoped TensorProduct
 
 namespace PadicComplex
 
@@ -175,65 +170,6 @@ theorem hasHodgeTateJumps_baseChange [RingHomCompTriple (algebraMap R R') γ' γ
   simp only [hasHodgeTateJumps_iff, hodgeTateJump_baseChange _ h hbc hγ' hh]
 
 end BaseChange
-
-section BaseChangeRep
-
-variable {p : ℕ} [Fact p.Prime] {Γ R R' T : Type*} [Monoid Γ]
-  [CommSemiring R] [CommSemiring R'] [Algebra R R']
-  [AddCommMonoid T] [Module R T]
-  {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)}
-  {ρ : Representation R Γ T} {γ : R →+* ℂ_[p]} {γ' : R' →+* ℂ_[p]}
-
-private theorem eventually_baseChange_mk (x : T) :
-    ∀ᶠ g in comap j (𝓝 1),
-      TensorProduct.mk R R' T 1 (ρ g x) = ρ.baseChange R' g (TensorProduct.mk R R' T 1 x) :=
-  Eventually.of_forall fun g ↦ by
-    simp only [Representation.baseChange_apply, TensorProduct.mk_apply, LinearMap.baseChange_tmul]
-
-/-- Extension of scalars of a representation `ρ` to `R' ⊗[R] T` induces a `PadicAlgCl p`-linear
-equivalence on Hodge–Tate weight spaces whenever scalars `γ' r` are eventually fixed near `1`. -/
-noncomputable def hodgeTateMaps.baseChangeRepEquiv [RingHomCompTriple (algebraMap R R') γ' γ]
-    (u : ℤ) (hγ' : ∀ r : R', ∀ᶠ g in comap j (𝓝 1), j g • γ' r = γ' r) :
-    hodgeTateMaps j (ρ.baseChange R') γ' u ≃ₗ[PadicAlgCl p] hodgeTateMaps j ρ γ u :=
-  hodgeTateMaps.baseChangeEquiv u (TensorProduct.mk R R' T 1) (TensorProduct.isBaseChange R T R')
-    hγ' eventually_baseChange_mk
-
-@[simp]
-theorem hodgeTateMaps.baseChangeRepEquiv_apply [RingHomCompTriple (algebraMap R R') γ' γ]
-    (u : ℤ) (hγ' : ∀ r : R', ∀ᶠ g in comap j (𝓝 1), j g • γ' r = γ' r)
-    (f : hodgeTateMaps j (ρ.baseChange R') γ' u) (x : T) :
-    ((hodgeTateMaps.baseChangeRepEquiv u hγ' f : hodgeTateMaps j ρ γ u) : T →ₛₗ[γ] ℂ_[p]) x =
-      f.val (1 ⊗ₜ[R] x) :=
-  hodgeTateMaps.baseChangeEquiv_apply u (TensorProduct.mk R R' T 1)
-    (TensorProduct.isBaseChange R T R') hγ' eventually_baseChange_mk f x
-
-@[simp]
-theorem hodgeTateMaps.baseChangeRepEquiv_symm_apply [RingHomCompTriple (algebraMap R R') γ' γ]
-    (u : ℤ) (hγ' : ∀ r : R', ∀ᶠ g in comap j (𝓝 1), j g • γ' r = γ' r)
-    (f : hodgeTateMaps j ρ γ u) (x : T) :
-    (((hodgeTateMaps.baseChangeRepEquiv u hγ').symm f :
-        hodgeTateMaps j (ρ.baseChange R') γ' u) : R' ⊗[R] T →ₛₗ[γ'] ℂ_[p]) (1 ⊗ₜ[R] x) =
-      f.val x :=
-  hodgeTateMaps.baseChangeEquiv_symm_apply u (TensorProduct.mk R R' T 1)
-    (TensorProduct.isBaseChange R T R') hγ' eventually_baseChange_mk f x
-
-/-- Extension of scalars of a representation `ρ` to `R' ⊗[R] T` preserves Hodge–Tate jumps whenever
-scalars `γ' r` are eventually fixed near `1`. -/
-theorem hodgeTateJump_baseChangeRep [RingHomCompTriple (algebraMap R R') γ' γ] (u : ℤ)
-    (hγ' : ∀ r : R', ∀ᶠ g in comap j (𝓝 1), j g • γ' r = γ' r) :
-    hodgeTateJump j (ρ.baseChange R') γ' u = hodgeTateJump j ρ γ u :=
-  hodgeTateJump_baseChange u (TensorProduct.mk R R' T 1) (TensorProduct.isBaseChange R T R')
-    hγ' eventually_baseChange_mk
-
-/-- Extension of scalars of a representation `ρ` to `R' ⊗[R] T` preserves `HasHodgeTateJumps`
-whenever scalars `γ' r` are eventually fixed near `1`. -/
-theorem hasHodgeTateJumps_baseChangeRep [RingHomCompTriple (algebraMap R R') γ' γ]
-    (hγ' : ∀ r : R', ∀ᶠ g in comap j (𝓝 1), j g • γ' r = γ' r) (J : Multiset ℤ) :
-    HasHodgeTateJumps j (ρ.baseChange R') γ' J ↔ HasHodgeTateJumps j ρ γ J :=
-  hasHodgeTateJumps_baseChange (TensorProduct.mk R R' T 1) (TensorProduct.isBaseChange R T R')
-    hγ' eventually_baseChange_mk J
-
-end BaseChangeRep
 
 section AlgebraicBaseChange
 
