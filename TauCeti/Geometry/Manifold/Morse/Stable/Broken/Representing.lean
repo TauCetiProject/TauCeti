@@ -178,11 +178,7 @@ private theorem isCollared_morseBrokenTrajectorySpaceBoundary_of_le [Countable �
   rw [compl_range_subtypeVal_compl_morseBrokenTrajectorySpaceBoundary]
   rcases (by omega : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 1 ∨
       manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 2) with h₁ | h₂
-  · have : IsEmpty (hX.morseBrokenTrajectorySpaceBoundary c x y) := by
-      rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf h₁]
-      infer_instance
-    exact isCollared_iff.2 ⟨fun x ↦ isEmptyElim x.1, IsOpenEmbedding.of_isEmpty _,
-      fun x ↦ isEmptyElim x⟩
+  · exact h.isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one hf h₁
   · exact h.isCollared_morseBrokenTrajectorySpaceBoundary hf hc (hdense x y) h₂
 
 end Boundary
