@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.TemperedDistribution
+public import TauCeti.Analysis.Distribution.TemperateGrowth
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Topology.Order.AtTopBotIxx
-import TauCeti.Analysis.Distribution.TemperateGrowth
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 import TauCeti.Probability.Distributions.Cauchy.ApproximateIdentity
 
 /-!
@@ -117,8 +119,8 @@ private theorem norm_sub_comp_neg_div_le (x : ℝ) :
   have h₁ := norm_sub_comp_neg_le_seminorm_zero_one f x
   have h₂ := norm_sub_comp_neg_mul_abs_le_seminorm_one_zero f x
   have hx' : 0 < |x| := abs_pos.2 hx
-  rw [norm_div, norm_real, Real.norm_eq_abs, div_le_iff₀ hx', mul_right_comm, ← div_eq_mul_inv,
-    le_div_iff₀ (by positivity)]
+  simp only [norm_div, norm_real, Real.norm_eq_abs]
+  field_simp
   have h₃ : ‖f x - f (-x)‖ * x ^ 2 ≤ 2 * SchwartzMap.seminorm ℂ 1 0 f * |x| := by
     rw [← sq_abs x, pow_two, ← mul_assoc]
     exact mul_le_mul_of_nonneg_right h₂ (abs_nonneg x)
@@ -203,15 +205,6 @@ theorem principalValueInv_apply_of_odd {f : 𝓢(ℝ, ℂ)} (hf : ∀ x, f (-x) 
   rw [hf, sub_neg_eq_add, ← two_mul, mul_div_assoc]
 
 /-! ### Integrals against odd kernels -/
-
-/-- An integral over the line is the integral over `(0, ∞)` of the sum of the values at `x` and
-`-x`. -/
-private theorem integral_eq_setIntegral_Ioi_add_comp_neg {g : ℝ → ℂ} (hg : Integrable g) :
-    ∫ x, g x = ∫ x in Ioi 0, (g x + g (-x)) := by
-  rw [← intervalIntegral.integral_Iic_add_Ioi (b := 0) hg.integrableOn hg.integrableOn,
-    integral_add hg.integrableOn hg.comp_neg.integrableOn, add_comm]
-  congr 1
-  simpa only [neg_neg, neg_zero] using integral_comp_neg_Iic 0 fun x ↦ g (-x)
 
 /-- Integrating a Schwartz function against an odd kernel `k` only sees the odd part of the
 function: `∫ f k = ∫_{x > 0} (f(x) - f(-x)) k(x) dx`. -/
@@ -302,8 +295,8 @@ private theorem integrable_mul_conjugatePoisson (f : 𝓢(ℝ, ℂ)) {ε : ℝ} 
     Integrable fun x : ℝ ↦ f x * (x / (x ^ 2 + ε ^ 2) : ℝ) := by
   refine f.integrable.mul_bdd (c := ε⁻¹) (continuous_conjugatePoisson hε).aestronglyMeasurable
     (.of_forall fun x ↦ ?_)
-  rw [norm_real, Real.norm_eq_abs, abs_div, abs_of_pos (by positivity : 0 < x ^ 2 + ε ^ 2),
-    div_le_iff₀ (by positivity), le_inv_mul_iff₀ hε]
+  simp only [norm_real, Real.norm_eq_abs, abs_div, abs_of_pos (by positivity : 0 < x ^ 2 + ε ^ 2)]
+  field_simp
   nlinarith [sq_nonneg (|x| - ε), sq_abs x]
 
 /-- The Poisson kernel `ε / (x² + ε²)` times a Schwartz function is integrable. -/
@@ -311,9 +304,8 @@ private theorem integrable_mul_poisson (f : 𝓢(ℝ, ℂ)) {ε : ℝ} (hε : 0 
     Integrable fun x : ℝ ↦ f x * (ε / (x ^ 2 + ε ^ 2) : ℝ) := by
   refine f.integrable.mul_bdd (c := ε⁻¹) (continuous_ofReal.comp (continuous_const.div
     (by fun_prop) fun x ↦ by positivity)).aestronglyMeasurable (.of_forall fun x ↦ ?_)
-  rw [norm_real, Real.norm_eq_abs, abs_div, abs_of_pos hε,
-    abs_of_pos (by positivity : 0 < x ^ 2 + ε ^ 2), div_le_iff₀ (by positivity),
-    le_inv_mul_iff₀ hε]
+  rw [norm_real, Real.norm_of_nonneg (by positivity)]
+  field_simp
   nlinarith [sq_nonneg x]
 
 /-- The conjugate Poisson kernel `x / (x² + ε²)`, the real part of `1 / (x ± iε)`, integrates a
@@ -322,16 +314,16 @@ private theorem tendsto_integral_mul_conjugatePoisson (f : 𝓢(ℝ, ℂ)) :
     Tendsto (fun ε : ℝ ↦ ∫ x, f x * (x / (x ^ 2 + ε ^ 2) : ℝ)) (𝓝[>] 0)
       (𝓝 (principalValueInv f)) := by
   have hbound : ∀ ε, ∀ x > 0, ‖((x / (x ^ 2 + ε ^ 2) : ℝ) : ℂ)‖ ≤ x⁻¹ := fun ε x hx ↦ by
-    rw [norm_real, Real.norm_of_nonneg (by positivity), div_le_iff₀' (by positivity),
-      ← div_eq_mul_inv, le_div_iff₀ hx]
+    rw [norm_real, Real.norm_of_nonneg (by positivity)]
+    field_simp
     nlinarith [sq_nonneg ε]
   have hlim : ∀ x > 0, Tendsto (fun ε : ℝ ↦ ((x / (x ^ 2 + ε ^ 2) : ℝ) : ℂ)) (𝓝[>] 0)
       (𝓝 (x : ℂ)⁻¹) := fun x hx ↦ by
     have h : Tendsto (fun ε : ℝ ↦ ((x / (x ^ 2 + ε ^ 2) : ℝ) : ℂ)) (𝓝 0)
         (𝓝 ((x / (x ^ 2 + 0 ^ 2) : ℝ) : ℂ)) :=
       (continuous_ofReal.comp (continuous_const.div (by fun_prop) fun ε ↦ by positivity)).tendsto 0
-    rw [show ((x / (x ^ 2 + 0 ^ 2) : ℝ) : ℂ) = (x : ℂ)⁻¹ by
-      rw [zero_pow two_ne_zero, add_zero, pow_two, div_mul_cancel_left₀ hx.ne', ofReal_inv]] at h
+    have hx' : (x : ℂ) ≠ 0 := ofReal_ne_zero.2 hx.ne'
+    rw [show ((x / (x ^ 2 + 0 ^ 2) : ℝ) : ℂ) = (x : ℂ)⁻¹ by push_cast; field_simp; ring] at h
     exact h.mono_left nhdsWithin_le_nhds
   refine (tendsto_setIntegral_Ioi_mul_principalValueInv f
     (eventually_mem_nhdsWithin.mono fun ε (hε : 0 < ε) ↦
@@ -359,15 +351,6 @@ private theorem tendsto_integral_mul_poisson (f : 𝓢(ℝ, ℂ)) :
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
   field_simp
 
-/-- `1 / (x + iε) = x / (x² + ε²) - i ε / (x² + ε²)` for real `x` and `ε`. -/
-private theorem inv_add_mul_I_eq (x ε : ℝ) :
-    ((x : ℂ) + ε * I)⁻¹ =
-      ((x / (x ^ 2 + ε ^ 2) : ℝ) : ℂ) - ((ε / (x ^ 2 + ε ^ 2) : ℝ) : ℂ) * I := by
-  rw [inv_def, normSq_add_mul_I]
-  simp only [map_add, conj_ofReal, map_mul, conj_I]
-  push_cast
-  ring
-
 /-- **The Sokhotski–Plemelj formula, pairing form, for `1 / (x + i0)`.** For a Schwartz function
 `f`, `∫ f(x) / (x + iε) dx → PV(1/x) f - iπ f(0)` as `ε → 0⁺`. -/
 theorem tendsto_integral_mul_inv_add_mul_I (f : 𝓢(ℝ, ℂ)) :
@@ -382,7 +365,7 @@ theorem tendsto_integral_mul_inv_add_mul_I (f : 𝓢(ℝ, ℂ)) :
     ((integrable_mul_poisson f hε).mul_const I)]
   congr 1
   ext x
-  rw [inv_add_mul_I_eq]
+  rw [inv_ofReal_add_ofReal_mul_I]
   ring
 
 /-- **The Sokhotski–Plemelj formula, pairing form, for `1 / (x - i0)`.** For a Schwartz function
@@ -399,39 +382,10 @@ theorem tendsto_integral_mul_inv_sub_mul_I (f : 𝓢(ℝ, ℂ)) :
     ((integrable_mul_poisson f hε).mul_const I)]
   congr 1
   ext x
-  have h := inv_add_mul_I_eq x (-ε)
-  simp only [neg_sq, ofReal_neg, neg_mul, ← sub_eq_add_neg, neg_div, sub_neg_eq_add] at h
-  rw [h]
+  rw [inv_ofReal_sub_ofReal_mul_I]
   ring
 
-end TemperedDistribution
-
 /-! ### The boundary values `1 / (x ± i0)` -/
-
-namespace Function
-
-/-- For `ε ≠ 0`, the function `1 / (x + iε)` on the real line has temperate growth. -/
-theorem hasTemperateGrowth_inv_add_mul_I {ε : ℝ} (hε : ε ≠ 0) :
-    (fun x : ℝ ↦ ((x : ℂ) + ε * I)⁻¹).HasTemperateGrowth := by
-  have h := (_root_.Complex.hasTemperateGrowth_ofReal.sub (.const (ε * I))).mul
-    (_root_.Complex.hasTemperateGrowth_ofReal.comp
-      (TauCeti.hasTemperateGrowth_mul_norm_sq_add_rpow (H := ℝ) zero_le_one (pow_pos
-        (abs_pos.2 hε) 2) (-1)))
-  convert h using 1
-  ext x
-  simp only [Pi.mul_apply, Pi.sub_apply, Function.comp_apply, one_mul, Real.norm_eq_abs, sq_abs,
-    Real.rpow_neg_one]
-  rw [inv_def, normSq_add_mul_I]
-  simp [sub_eq_add_neg]
-
-/-- For `ε ≠ 0`, the function `1 / (x - iε)` on the real line has temperate growth. -/
-theorem hasTemperateGrowth_inv_sub_mul_I {ε : ℝ} (hε : ε ≠ 0) :
-    (fun x : ℝ ↦ ((x : ℂ) - ε * I)⁻¹).HasTemperateGrowth := by
-  simpa [sub_eq_add_neg] using hasTemperateGrowth_inv_add_mul_I (neg_ne_zero.2 hε)
-
-end Function
-
-namespace TemperedDistribution
 
 open Function
 
@@ -447,15 +401,23 @@ def invAddI0 : 𝓢'(ℝ, ℂ) :=
 def invSubI0 : 𝓢'(ℝ, ℂ) :=
   principalValueInv + (π * I) • delta 0
 
+/-- `1 / (x + i0) = PV(1/x) - iπ δ` as tempered distributions. -/
+theorem invAddI0_def : invAddI0 = principalValueInv - (π * I) • delta 0 :=
+  (rfl)
+
+/-- `1 / (x - i0) = PV(1/x) + iπ δ` as tempered distributions. -/
+theorem invSubI0_def : invSubI0 = principalValueInv + (π * I) • delta 0 :=
+  (rfl)
+
 /-- The value of `1 / (x + i0)` on a Schwartz function `f` is `PV(1/x) f - iπ f(0)`. -/
 @[simp]
 theorem invAddI0_apply (f : 𝓢(ℝ, ℂ)) : invAddI0 f = principalValueInv f - π * I * f 0 := by
-  simp [invAddI0]
+  simp [invAddI0_def]
 
 /-- The value of `1 / (x - i0)` on a Schwartz function `f` is `PV(1/x) f + iπ f(0)`. -/
 @[simp]
 theorem invSubI0_apply (f : 𝓢(ℝ, ℂ)) : invSubI0 f = principalValueInv f + π * I * f 0 := by
-  simp [invSubI0]
+  simp [invSubI0_def]
 
 /-- The jump of the boundary values of `1 / z` across the real axis:
 `1 / (x + i0) - 1 / (x - i0) = -2πi δ`. -/
@@ -516,7 +478,7 @@ theorem smulLeftCLM_principalValueInv :
 /-- `1 / (x + i0)` solves the division problem: `x · 1 / (x + i0) = 1`. -/
 theorem smulLeftCLM_invAddI0 :
     smulLeftCLM ℂ (fun x : ℝ ↦ (x : ℂ)) invAddI0 = volume.toTemperedDistribution := by
-  rw [invAddI0, map_sub, map_smul, smulLeftCLM_principalValueInv,
+  rw [invAddI0_def, map_sub, map_smul, smulLeftCLM_principalValueInv,
     smulLeftCLM_delta _root_.Complex.hasTemperateGrowth_ofReal]
   ext f
   simp
@@ -524,7 +486,7 @@ theorem smulLeftCLM_invAddI0 :
 /-- `1 / (x - i0)` solves the division problem: `x · 1 / (x - i0) = 1`. -/
 theorem smulLeftCLM_invSubI0 :
     smulLeftCLM ℂ (fun x : ℝ ↦ (x : ℂ)) invSubI0 = volume.toTemperedDistribution := by
-  rw [invSubI0, map_add, map_smul, smulLeftCLM_principalValueInv,
+  rw [invSubI0_def, map_add, map_smul, smulLeftCLM_principalValueInv,
     smulLeftCLM_delta _root_.Complex.hasTemperateGrowth_ofReal]
   ext f
   simp
