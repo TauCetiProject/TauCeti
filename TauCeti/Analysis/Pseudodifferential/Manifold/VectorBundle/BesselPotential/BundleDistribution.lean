@@ -130,26 +130,17 @@ private theorem extendBundleDistributionCLM_eq_localOperatorDualCLM_of_isFormalA
     densityTranspose_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint gE gF hgE hgF hP hQ hPQ,
     localOperatorDualCLM_apply, sectionPseudodifferentialDualCLM_apply,
     localOperatorDualCLM_apply, ← mapCLM_eq_localOperatorCLM, ← mapCLM_eq_localOperatorCLM]
-  -- The identification of the tests with the dual-density tests is the bundle map itself.
-  have hE (t : BundleTest 𝓘(ℝ, CoordinateSpace n) V E) (x : M) :
-      dualDensityCLE gE hρ t x = dualDensityEquiv gE hρ x (t x) :=
-    ContinuousLinearMap.ext fun v ↦ by
-      rw [dualDensityCLE_apply_apply, dualDensityEquiv_apply_apply]
-  have hF (t : BundleTest 𝓘(ℝ, CoordinateSpace n) W F) (x : M) :
-      dualDensityCLE gF hρ t x = dualDensityEquiv gF hρ x (t x) :=
-    ContinuousLinearMap.ext fun v ↦ by
-      rw [dualDensityCLE_apply_apply, dualDensityEquiv_apply_apply]
   obtain ⟨w, rfl⟩ := (dualDensityCLE gF hρ).surjective φ
   have hw : mapCLM (fun x ↦ (dualDensityEquiv gF hρ x).symm.toLinearMap)
       (contMDiff_bundle_symm (dualDensityEquiv gF hρ) (contMDiff_dualDensityEquiv gF hρ))
       (dualDensityCLE gF hρ w) = w :=
-    BundleTest.ext fun y ↦ by simp [mapCLM_apply, hF]
+    BundleTest.ext fun y ↦ by simp [mapCLM_apply, dualDensityCLE_apply]
   rw [hw]
   congr 1
   refine BundleTest.ext fun x ↦ ?_
   simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, ContinuousLinearEquiv.coe_coe,
-    ContinuousLinearEquiv.symm_apply_apply, hE, mapCLM_apply, LinearEquiv.coe_toLinearMap,
-    ContinuousLinearEquiv.coe_toLinearEquiv]
+    ContinuousLinearEquiv.symm_apply_apply, dualDensityCLE_apply, mapCLM_apply,
+    LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv]
 
 include hgE hgF hPQ in
 /-- Under the hypotheses of `densityTranspose_sectionPseudodifferentialCLM_eq_of_isFormalAdjoint`,
