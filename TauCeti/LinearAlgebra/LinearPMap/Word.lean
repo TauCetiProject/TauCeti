@@ -53,7 +53,6 @@ theorem applyWord_cons (S : I → E →ₗ.[R] E) (i : I) (w : List I) (x : E) :
 
 open Classical in
 /-- A single letter acts on its operator's domain and is undefined outside it. -/
-@[simp]
 theorem applyWord_singleton (S : I → E →ₗ.[R] E) (i : I) (x : E) :
     applyWord S [i] x = if hx : x ∈ (S i).domain then some (S i ⟨x, hx⟩) else none := by
   simp only [applyWord_cons, applyWord_nil, Option.bind_some]
@@ -140,26 +139,6 @@ theorem wordDomain_singleton (S : I → E →ₗ.[R] E) (i : I) :
   ext x
   by_cases hx : x ∈ (S i).domain <;> simp [mem_wordDomain, applyWord_singleton, hx]
 
-/-- Domain membership for a nonempty word is suffix admission followed by head admission. -/
-@[simp]
-theorem mem_wordDomain_cons {S : I → E →ₗ.[R] E} {i : I} {w : List I} {x : E} :
-    x ∈ wordDomain S (i :: w) ↔
-      ∃ y, applyWord S w x = some y ∧ y ∈ (S i).domain := by
-  rw [mem_wordDomain]
-  constructor
-  · rintro ⟨u, hu⟩
-    obtain ⟨y, hy, hyD, _⟩ := applyWord_cons_eq_some_iff.mp hu
-    exact ⟨y, hy, hyD⟩
-  · rintro ⟨y, hy, hyD⟩
-    exact ⟨S i ⟨y, hyD⟩, applyWord_cons_eq_some_iff.mpr ⟨y, hy, hyD, rfl⟩⟩
-
-/-- Admitting a nonempty word implies admitting its suffix. -/
-theorem wordDomain_cons_le (S : I → E →ₗ.[R] E) (i : I) (w : List I) :
-    wordDomain S (i :: w) ≤ wordDomain S w := by
-  intro x hx
-  obtain ⟨y, hy, _⟩ := mem_wordDomain_cons.mp hx
-  exact mem_wordDomain.mpr ⟨y, hy⟩
-
 /-- Concatenation acts by first evaluating the suffix, then the prefix,
 with a failed domain admission propagating as `none`. -/
 theorem applyWord_append (S : I → E →ₗ.[R] E) (u v : List I) (x : E) :
@@ -168,6 +147,36 @@ theorem applyWord_append (S : I → E →ₗ.[R] E) (u v : List I) (x : E) :
   induction u with
   | nil => simp [applyWord_nil]
   | cons i u ih => simp only [List.cons_append, applyWord_cons, ih, Option.bind_assoc]
+
+/-- A concatenated word admits exactly the suffix vectors whose value admits the prefix. -/
+@[simp]
+theorem mem_wordDomain_append {S : I → E →ₗ.[R] E} {u v : List I} {x : E} :
+    x ∈ wordDomain S (u ++ v) ↔
+      ∃ y, applyWord S v x = some y ∧ y ∈ wordDomain S u := by
+  rw [mem_wordDomain, applyWord_append]
+  cases applyWord S v x with
+  | none => simp
+  | some y => simp [mem_wordDomain]
+
+/-- Every vector admitted by a concatenated word is admitted by its suffix. -/
+theorem wordDomain_append_le (S : I → E →ₗ.[R] E) (u v : List I) :
+    wordDomain S (u ++ v) ≤ wordDomain S v := by
+  intro x hx
+  obtain ⟨y, hy, _⟩ := mem_wordDomain_append.mp hx
+  exact mem_wordDomain.mpr ⟨y, hy⟩
+
+/-- Domain membership for a nonempty word is the singleton-prefix case of concatenation. -/
+@[simp]
+theorem mem_wordDomain_cons {S : I → E →ₗ.[R] E} {i : I} {w : List I} {x : E} :
+    x ∈ wordDomain S (i :: w) ↔
+      ∃ y, applyWord S w x = some y ∧ y ∈ (S i).domain := by
+  simpa only [List.singleton_append, wordDomain_singleton] using
+    (mem_wordDomain_append (S := S) (u := [i]) (v := w) (x := x))
+
+/-- Admitting a nonempty word implies admitting its suffix. -/
+theorem wordDomain_cons_le (S : I → E →ₗ.[R] E) (i : I) (w : List I) :
+    wordDomain S (i :: w) ≤ wordDomain S w :=
+  wordDomain_append_le S [i] w
 
 /-- Repeating one letter has exactly the native iterated domain of its operator. -/
 @[simp]
@@ -186,16 +195,6 @@ theorem wordDomain_replicate (S : I → E →ₗ.[R] E) (i : I) (n : ℕ) :
         exact ⟨fun h ↦ ⟨hx, h⟩, fun ⟨_, h⟩ ↦ h⟩
       · have hstep : applyWord S [i] x = none := by simp [applyWord_singleton, hx]
         simp [hstep, hx]
-
-/-- A concatenated word admits exactly the suffix vectors whose value admits the prefix. -/
-@[simp]
-theorem mem_wordDomain_append {S : I → E →ₗ.[R] E} {u v : List I} {x : E} :
-    x ∈ wordDomain S (u ++ v) ↔
-      ∃ y, applyWord S v x = some y ∧ y ∈ wordDomain S u := by
-  rw [mem_wordDomain, applyWord_append]
-  cases applyWord S v x with
-  | none => simp
-  | some y => simp [mem_wordDomain]
 
 /-- The partial linear map with the actual word domain and the uniquely determined word value. -/
 def wordPMap (S : I → E →ₗ.[R] E) (w : List I) : E →ₗ.[R] E where
@@ -228,18 +227,26 @@ theorem applyWord_eq_some_wordPMap (S : I → E →ₗ.[R] E) (w : List I)
     (x : (wordPMap S w).domain) : applyWord S w x = some (wordPMap S w x) :=
   Classical.choose_spec (mem_wordDomain.mp x.property)
 
+/-- Evaluation agrees with the bundled action after any domain restriction. -/
+theorem applyWord_eq_some_domRestrict_wordPMap (S : I → E →ₗ.[R] E) (w : List I)
+    (p : Submodule R E) (x : ((wordPMap S w).domRestrict p).domain) :
+    applyWord S w x = some ((wordPMap S w).domRestrict p x) := by
+  rw [domRestrict_apply (f := wordPMap S w)
+    (x := x) (y := ⟨(x : E), x.property.2⟩) rfl]
+  exact applyWord_eq_some_wordPMap S w ⟨x, x.property.2⟩
+
 /-- A successful word evaluation is exactly its bundled action at a vector in the word domain. -/
 theorem applyWord_eq_some_iff {S : I → E →ₗ.[R] E} {w : List I} {x y : E} :
-    applyWord S w x = some y ↔ ∃ hx : x ∈ wordDomain S w,
-      wordPMap S w ⟨x, (domain_wordPMap S w).symm ▸ hx⟩ = y := by
+    applyWord S w x = some y ↔ ∃ hx : x ∈ (wordPMap S w).domain,
+      wordPMap S w ⟨x, hx⟩ = y := by
   constructor
   · intro h
     have hx := mem_wordDomain.mpr ⟨y, h⟩
     refine ⟨hx, ?_⟩
     exact Option.some.inj
-      ((applyWord_eq_some_wordPMap S w ⟨x, (domain_wordPMap S w).symm ▸ hx⟩).symm.trans h)
+      ((applyWord_eq_some_wordPMap S w ⟨x, hx⟩).symm.trans h)
   · rintro ⟨hx, hxy⟩
-    exact (applyWord_eq_some_wordPMap S w ⟨x, (domain_wordPMap S w).symm ▸ hx⟩).trans
+    exact (applyWord_eq_some_wordPMap S w ⟨x, hx⟩).trans
       (congrArg some hxy)
 
 /-- A word evaluation fails exactly outside its actual word domain. -/
@@ -276,60 +283,43 @@ theorem wordPMap_singleton (S : I → E →ₗ.[R] E) (i : I) :
   simpa only [applyWord_singleton, dite_eq_left hy] using
     (applyWord_eq_some_wordPMap S [i] ⟨x, hx⟩).symm
 
-/-- Restricting a suffix to the full word domain admits its value to the head operator. -/
-theorem wordPMap_cons_apply_mem (S : I → E →ₗ.[R] E) (i : I) (w : List I)
-    (x : ((wordPMap S w).domRestrict (wordDomain S (i :: w))).domain) :
-    (wordPMap S w).domRestrict (wordDomain S (i :: w)) x ∈ (S i).domain := by
-  obtain ⟨y, hy, hyD⟩ := mem_wordDomain_cons.mp x.property.1
-  have hv : applyWord S w x =
-      some ((wordPMap S w).domRestrict (wordDomain S (i :: w)) x) := by
-    rw [domRestrict_apply (f := wordPMap S w)
-      (x := x) (y := ⟨(x : E), x.property.2⟩) rfl]
-    exact applyWord_eq_some_wordPMap S w ⟨x, x.property.2⟩
-  rw [Option.some.inj (hv.symm.trans hy)]
-  exact hyD
+/-- Compute the concatenated domain from the two bundled factors, without its result domain. -/
+theorem domain_wordPMap_append (S : I → E →ₗ.[R] E) (u v : List I) :
+    (wordPMap S (u ++ v)).domain =
+      ((wordPMap S u).domain.comap (wordPMap S v).toFun).map
+        (wordPMap S v).domain.subtype := by
+  ext x
+  rw [domain_wordPMap, Submodule.mem_map]
+  constructor
+  · intro hx
+    obtain ⟨y, hy, hyD⟩ := mem_wordDomain_append.mp hx
+    have hxv : x ∈ (wordPMap S v).domain := mem_wordDomain.mpr ⟨y, hy⟩
+    refine ⟨⟨x, hxv⟩, ?_, rfl⟩
+    rw [Submodule.mem_comap]
+    have hvalue : wordPMap S v ⟨x, hxv⟩ = y :=
+      Option.some.inj ((applyWord_eq_some_wordPMap S v ⟨x, hxv⟩).symm.trans hy)
+    -- A LinearPMap acts by its bundled toFun; this is the defining application coercion.
+    change wordPMap S v ⟨x, hxv⟩ ∈ (wordPMap S u).domain
+    rw [hvalue]
+    exact hyD
+  · rintro ⟨z, hz, rfl⟩
+    exact mem_wordDomain_append.mpr
+      ⟨wordPMap S v z, applyWord_eq_some_wordPMap S v z, hz⟩
 
-/-- A nonempty word is the head composed with the suffix restricted to the full word domain. -/
-theorem wordPMap_cons (S : I → E →ₗ.[R] E) (i : I) (w : List I) :
-    wordPMap S (i :: w) =
-      (S i).comp ((wordPMap S w).domRestrict (wordDomain S (i :: w)))
-        (wordPMap_cons_apply_mem S i w) := by
-  apply LinearPMap.ext
-    (show wordDomain S (i :: w) = wordDomain S (i :: w) ⊓ wordDomain S w from
-      (inf_eq_left.mpr (wordDomain_cons_le S i w)).symm)
-  intro x hx hy
-  change x ∈ wordDomain S (i :: w) ⊓ (wordPMap S w).domain at hy
-  change wordPMap S (i :: w) ⟨x, hx⟩ =
-    S i ⟨(wordPMap S w).domRestrict (wordDomain S (i :: w)) ⟨x, hy⟩,
-      wordPMap_cons_apply_mem S i w ⟨x, hy⟩⟩
-  apply Option.some.inj
-  refine (applyWord_eq_some_wordPMap S (i :: w) ⟨x, hx⟩).symm.trans ?_
-  apply applyWord_cons_eq_some_iff.mpr
-  refine ⟨(wordPMap S w).domRestrict (wordDomain S (i :: w)) ⟨x, hy⟩,
-    ?_, wordPMap_cons_apply_mem S i w ⟨x, hy⟩, rfl⟩
-  have hvalue : (wordPMap S w).domRestrict (wordDomain S (i :: w)) ⟨x, hy⟩ =
-      wordPMap S w ⟨x, hy.2⟩ :=
-    domRestrict_apply (f := wordPMap S w) (x := ⟨x, hy⟩) (y := ⟨x, hy.2⟩) rfl
-  exact (applyWord_eq_some_wordPMap S w ⟨x, hy.2⟩).trans (congrArg some hvalue.symm)
-
-/-- Every vector admitted by a concatenated word is admitted by its suffix. -/
-theorem wordDomain_append_le (S : I → E →ₗ.[R] E) (u v : List I) :
-    wordDomain S (u ++ v) ≤ wordDomain S v := by
-  intro x hx
-  obtain ⟨y, hy, _⟩ := mem_wordDomain_append.mp hx
-  exact mem_wordDomain.mpr ⟨y, hy⟩
+/-- Compute a nonempty word's domain from the head and bundled suffix. -/
+theorem domain_wordPMap_cons (S : I → E →ₗ.[R] E) (i : I) (w : List I) :
+    (wordPMap S (i :: w)).domain =
+      ((S i).domain.comap (wordPMap S w).toFun).map (wordPMap S w).domain.subtype := by
+  simpa only [List.singleton_append, wordPMap_singleton] using
+    domain_wordPMap_append S [i] w
 
 /-- Restricting the suffix to the full concatenated-word domain admits its value to the prefix. -/
 theorem wordPMap_append_apply_mem (S : I → E →ₗ.[R] E) (u v : List I)
     (x : ((wordPMap S v).domRestrict (wordDomain S (u ++ v))).domain) :
     (wordPMap S v).domRestrict (wordDomain S (u ++ v)) x ∈ (wordPMap S u).domain := by
   obtain ⟨y, hy, hyD⟩ := mem_wordDomain_append.mp x.property.1
-  have hv : applyWord S v x =
-      some ((wordPMap S v).domRestrict (wordDomain S (u ++ v)) x) := by
-    rw [domRestrict_apply (f := wordPMap S v)
-      (x := x) (y := ⟨(x : E), x.property.2⟩) rfl]
-    exact applyWord_eq_some_wordPMap S v ⟨x, x.property.2⟩
-  rw [Option.some.inj (hv.symm.trans hy)]
+  rw [Option.some.inj
+    ((applyWord_eq_some_domRestrict_wordPMap S v _ x).symm.trans hy)]
   exact hyD
 
 /-- Concatenation composes the prefix with the suffix restricted to the full word domain. -/
@@ -338,25 +328,39 @@ theorem wordPMap_append (S : I → E →ₗ.[R] E) (u v : List I) :
       (wordPMap S u).comp ((wordPMap S v).domRestrict (wordDomain S (u ++ v)))
         (wordPMap_append_apply_mem S u v) := by
   apply LinearPMap.ext
-    (show wordDomain S (u ++ v) = wordDomain S (u ++ v) ⊓ wordDomain S v from
-      (inf_eq_left.mpr (wordDomain_append_le S u v)).symm)
-  intro x hx hy
-  change x ∈ wordDomain S (u ++ v) ⊓ (wordPMap S v).domain at hy
-  change wordPMap S (u ++ v) ⟨x, hx⟩ =
-    wordPMap S u ⟨(wordPMap S v).domRestrict (wordDomain S (u ++ v)) ⟨x, hy⟩,
-      wordPMap_append_apply_mem S u v ⟨x, hy⟩⟩
-  apply Option.some.inj
-  refine (applyWord_eq_some_wordPMap S (u ++ v) ⟨x, hx⟩).symm.trans ?_
-  rw [applyWord_append]
-  have hv : applyWord S v x =
-      some ((wordPMap S v).domRestrict (wordDomain S (u ++ v)) ⟨x, hy⟩) := by
-    have hvalue : (wordPMap S v).domRestrict (wordDomain S (u ++ v)) ⟨x, hy⟩ =
-        wordPMap S v ⟨x, hy.2⟩ :=
-      domRestrict_apply (f := wordPMap S v) (x := ⟨x, hy⟩) (y := ⟨x, hy.2⟩) rfl
-    exact (applyWord_eq_some_wordPMap S v ⟨x, hy.2⟩).trans (congrArg some hvalue.symm)
-  rw [hv, Option.bind_some]
-  exact applyWord_eq_some_wordPMap S u
-    ⟨_, wordPMap_append_apply_mem S u v ⟨x, hy⟩⟩
+  · -- In the selected mathlib version, comp, codRestrict and compPMap preserve the
+    -- second map's domain by definition; there is no separate comp_domain lemma.
+    change (wordPMap S (u ++ v)).domain =
+      ((wordPMap S v).domRestrict (wordDomain S (u ++ v))).domain
+    rw [domRestrict_domain, domain_wordPMap, domain_wordPMap,
+      inf_eq_left.mpr (wordDomain_append_le S u v)]
+  · intro x hx hy
+    -- comp is toFun.compPMap after codRestrict. Its application is definitionally
+    -- the prefix applied to the admitted suffix value; no comp_apply lemma is available.
+    change wordPMap S (u ++ v) ⟨x, hx⟩ =
+      wordPMap S u ⟨(wordPMap S v).domRestrict (wordDomain S (u ++ v)) ⟨x, hy⟩,
+        wordPMap_append_apply_mem S u v ⟨x, hy⟩⟩
+    apply Option.some.inj
+    refine (applyWord_eq_some_wordPMap S (u ++ v) ⟨x, hx⟩).symm.trans ?_
+    rw [applyWord_append,
+      applyWord_eq_some_domRestrict_wordPMap S v (wordDomain S (u ++ v)) ⟨x, hy⟩,
+      Option.bind_some]
+    exact applyWord_eq_some_wordPMap S u
+      ⟨_, wordPMap_append_apply_mem S u v ⟨x, hy⟩⟩
+
+/-- Restricting a suffix to the full word domain admits its value to the head operator. -/
+theorem wordPMap_cons_apply_mem (S : I → E →ₗ.[R] E) (i : I) (w : List I)
+    (x : ((wordPMap S w).domRestrict (wordDomain S (i :: w))).domain) :
+    (wordPMap S w).domRestrict (wordDomain S (i :: w)) x ∈ (S i).domain := by
+  simpa only [List.singleton_append, wordPMap_singleton] using
+    wordPMap_append_apply_mem S [i] w x
+
+/-- A nonempty word is the singleton-prefix case of bundled concatenation. -/
+theorem wordPMap_cons (S : I → E →ₗ.[R] E) (i : I) (w : List I) :
+    wordPMap S (i :: w) =
+      (S i).comp ((wordPMap S w).domRestrict (wordDomain S (i :: w)))
+        (wordPMap_cons_apply_mem S i w) := by
+  simpa only [List.singleton_append, wordPMap_singleton] using wordPMap_append S [i] w
 
 /-- A common invariant submodule contained in all generator domains admits every
 word, and the word value remains in that submodule. -/
@@ -388,12 +392,11 @@ theorem isInvariant_wordPMap {S : I → E →ₗ.[R] E} {D : Submodule R E}
   intro x hx
   obtain ⟨y, hy, hyD⟩ := exists_applyWord_mem hD hinv hx w
   obtain ⟨_hx, hxy⟩ := applyWord_eq_some_iff.mp hy
-  have hvalue : wordPMap S w x = y := hxy
-  rw [hvalue]
+  rw [hxy]
   exact hyD
 
 /-- The native restriction of a word to a common invariant submodule is everywhere defined. -/
-theorem wordPMap_restrict_domain {S : I → E →ₗ.[R] E} {D : Submodule R E}
+theorem wordPMap_restrict_domain_eq_top {S : I → E →ₗ.[R] E} {D : Submodule R E}
     (hD : ∀ i, D ≤ (S i).domain) (hinv : ∀ i, (S i).IsInvariant D) (w : List I) :
     ((wordPMap S w).restrict (isInvariant_wordPMap hD hinv w).apply_mem).domain = ⊤ := by
   apply (restrict_domain_eq_top_iff (isInvariant_wordPMap hD hinv w).apply_mem).mpr
@@ -410,5 +413,53 @@ theorem applyWord_eq_some_coe_restrict_wordPMap
   exact applyWord_eq_some_wordPMap S w
     ⟨((x : D) : E), (mem_restrict_domain
       (isInvariant_wordPMap hD hinv w).apply_mem).mp x.property⟩
+
+/-- Word evaluation on a common invariant submodule agrees with ambient evaluation. -/
+theorem applyWord_restrict_eq_some_iff
+    {S : I → E →ₗ.[R] E} {D : Submodule R E}
+    (hD : ∀ i, D ≤ (S i).domain) (hinv : ∀ i, (S i).IsInvariant D)
+    (w : List I) {x y : D} :
+    applyWord (fun i ↦ (S i).restrict (hinv i).apply_mem) w x = some y ↔
+      applyWord S w (x : E) = some (y : E) := by
+  induction w generalizing x y with
+  | nil => simp only [applyWord_nil, Option.some.injEq, Subtype.ext_iff]
+  | cons i w ih =>
+      rw [applyWord_cons_eq_some_iff, applyWord_cons_eq_some_iff]
+      constructor
+      · rintro ⟨z, hz, hzDom, hzy⟩
+        refine ⟨(z : E), ih.mp hz, (mem_restrict_domain (hinv i).apply_mem).mp hzDom, ?_⟩
+        exact (coe_restrict_apply (hinv i).apply_mem ⟨z, hzDom⟩).symm.trans
+          (congrArg Subtype.val hzy)
+      · rintro ⟨z, hz, hzDom, hzy⟩
+        obtain ⟨z', hz', hzD⟩ := exists_applyWord_mem hD hinv x.property w
+        have hzz' : z = z' := Option.some.inj (hz.symm.trans hz')
+        have hzD' : z ∈ D := hzz'.symm ▸ hzD
+        have hzRestrict : (⟨z, hzD'⟩ : D) ∈ ((S i).restrict (hinv i).apply_mem).domain :=
+          (mem_restrict_domain (hinv i).apply_mem).mpr hzDom
+        refine ⟨⟨z, hzD'⟩, ih.mpr hz, hzRestrict, ?_⟩
+        apply Subtype.ext
+        exact (coe_restrict_apply (hinv i).apply_mem ⟨⟨z, hzD'⟩, hzRestrict⟩).trans hzy
+
+/-- Restricting a word equals the full bundled word of the restricted generators. -/
+theorem wordPMap_restrict
+    {S : I → E →ₗ.[R] E} {D : Submodule R E}
+    (hD : ∀ i, D ≤ (S i).domain) (hinv : ∀ i, (S i).IsInvariant D) (w : List I) :
+    (wordPMap S w).restrict (isInvariant_wordPMap hD hinv w).apply_mem =
+      wordPMap (fun i ↦ (S i).restrict (hinv i).apply_mem) w := by
+  apply LinearPMap.ext
+  · rw [wordPMap_restrict_domain_eq_top hD hinv w]
+    symm
+    apply top_unique
+    intro x _hx
+    obtain ⟨y, hy, hyD⟩ := exists_applyWord_mem hD hinv x.property w
+    exact mem_wordDomain.mpr
+      ⟨⟨y, hyD⟩, (applyWord_restrict_eq_some_iff hD hinv w).mpr hy⟩
+  · intro x hx hy
+    apply Subtype.ext
+    apply Option.some.inj
+    exact (applyWord_eq_some_coe_restrict_wordPMap hD hinv w ⟨x, hx⟩).symm.trans
+      ((applyWord_restrict_eq_some_iff hD hinv w).mp
+        (applyWord_eq_some_wordPMap (fun i ↦ (S i).restrict (hinv i).apply_mem)
+          w ⟨x, hy⟩))
 
 end LinearPMap

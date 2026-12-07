@@ -100,16 +100,8 @@ theorem mem_restrict_domain {x : U} : x ∈ (A.restrict hUV).domain ↔ (x : E) 
 /-- A restriction is everywhere defined exactly when its source submodule lies in the original
 domain. No invariance or linearity beyond the semilinear restriction is needed. -/
 theorem restrict_domain_eq_top_iff : (A.restrict hUV).domain = ⊤ ↔ U ≤ A.domain := by
-  constructor
-  · intro h x hx
-    have hx' : (⟨x, hx⟩ : U) ∈ (A.restrict hUV).domain := by
-      rw [h]
-      exact Submodule.mem_top
-    exact (mem_restrict_domain hUV).mp hx'
-  · intro h
-    ext x
-    simp only [mem_restrict_domain, Submodule.mem_top, iff_true]
-    exact h x.property
+  rw [restrict_domain]
+  exact Submodule.comap_subtype_eq_top
 
 /-- The restriction acts as the original partial linear map. -/
 @[simp]
