@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.HalfOrder
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.SquareArgument
 
@@ -181,18 +182,24 @@ theorem sphericalBesselJ_eq_besselJ (n : ℕ) {z : ℂ} (hz : z ∈ slitPlane) :
 theorem sphericalBesselJ_eq_besselY (n : ℕ) {z : ℂ} (hz : z ∈ slitPlane) :
     sphericalBesselJ n z =
       (-1) ^ n * (π / (2 * z)) ^ (1 / 2 : ℂ) * besselY (-((n : ℂ) + 1 / 2)) z := by
-  have h1 : ((-1 : ℂ) ^ n) ^ 2 = 1 := by rw [← pow_mul, (even_two.mul_left n).neg_one_pow]
   rw [besselY_neg_natCast_add_one_half_eq_besselJ, sphericalBesselJ_eq_besselJ n hz]
-  linear_combination -((π / (2 * z)) ^ (1 / 2 : ℂ) * besselJ ((n : ℂ) + 1 / 2) z) * h1
+  linear_combination -((π / (2 * z)) ^ (1 / 2 : ℂ) * besselJ ((n : ℂ) + 1 / 2) z) *
+    TauCeti.neg_one_pow_mul_neg_one_pow (α := ℂ) n
+
+/-- The order `−n − 1/2` is `m + 1/2` for the integer `m = −n − 1`, and then the `₀F₁` parameter
+`m + 1/2 + 1` of `J_{m+1/2}` and `I_{m+1/2}` is `1/2 − n`. -/
+private theorem intCast_neg_add_one_add_one_half (n : ℕ) :
+    (((-((n : ℤ) + 1) : ℤ) : ℂ) + 1 / 2 = -((n : ℂ) + 1 / 2)) ∧
+      (((-((n : ℤ) + 1) : ℤ) : ℂ) + 1 / 2 + 1 = 1 / 2 - n) := by
+  constructor <;> push_cast <;> ring
 
 /-- On the slit plane, `y_n(z) = (−1)^{n+1} (π/(2z))^{1/2} J_{−n−1/2}(z)` (DLMF 10.47.4). -/
 theorem sphericalBesselY_eq_besselJ (n : ℕ) {z : ℂ} (hz : z ∈ slitPlane) :
     sphericalBesselY n z =
       (-1) ^ (n + 1) * (π / (2 * z)) ^ (1 / 2 : ℂ) * besselJ (-((n : ℂ) + 1 / 2)) z := by
-  have hμ : -((n : ℂ) + 1 / 2) = ((-((n : ℤ) + 1) : ℤ) : ℂ) + 1 / 2 := by push_cast; ring
-  rw [besselJ_def, mul_assoc, ← mul_assoc ((π / (2 * z)) ^ (1 / 2 : ℂ)), hμ,
-    pi_div_two_mul_cpow_one_half_mul_cpow hz, cpow_intCast, sphericalBesselY_def,
-    show (((-((n : ℤ) + 1) : ℤ) : ℂ) + 1 / 2 + 1) = 1 / 2 - n by push_cast; ring]
+  obtain ⟨hμ, hb⟩ := intCast_neg_add_one_add_one_half n
+  rw [besselJ_def, mul_assoc, ← mul_assoc ((π / (2 * z)) ^ (1 / 2 : ℂ)), ← hμ,
+    pi_div_two_mul_cpow_one_half_mul_cpow hz, cpow_intCast, sphericalBesselY_def, hb]
   ring
 
 /-- On the slit plane, the spherical Bessel function of the second kind is the Bessel function of
@@ -213,10 +220,9 @@ theorem modifiedSphericalBesselI1_eq_besselI (n : ℕ) {z : ℂ} (hz : z ∈ sli
 theorem modifiedSphericalBesselI2_eq_besselI (n : ℕ) {z : ℂ} (hz : z ∈ slitPlane) :
     modifiedSphericalBesselI2 n z =
       (π / (2 * z)) ^ (1 / 2 : ℂ) * besselI (-((n : ℂ) + 1 / 2)) z := by
-  have hμ : -((n : ℂ) + 1 / 2) = ((-((n : ℤ) + 1) : ℤ) : ℂ) + 1 / 2 := by push_cast; ring
-  rw [besselI_def, ← mul_assoc, hμ, pi_div_two_mul_cpow_one_half_mul_cpow hz, cpow_intCast,
-    modifiedSphericalBesselI2_def,
-    show (((-((n : ℤ) + 1) : ℤ) : ℂ) + 1 / 2 + 1) = 1 / 2 - n by push_cast; ring]
+  obtain ⟨hμ, hb⟩ := intCast_neg_add_one_add_one_half n
+  rw [besselI_def, ← mul_assoc, ← hμ, pi_div_two_mul_cpow_one_half_mul_cpow hz, cpow_intCast,
+    modifiedSphericalBesselI2_def, hb]
 
 /-! ### The spherical Bessel equations -/
 

@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.ComplexI
 public import TauCeti.Analysis.SpecialFunctions.Bessel.Y
-import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Algebra.CharZero.IntCast
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.SquareArgument
@@ -117,44 +118,26 @@ theorem besselJ_neg_one_half {z : ℂ} (hz : z.arg ≠ π) :
   rw [two_div_pi_mul_cpow_one_half hz,
     besselJ_neg_one_half_eq_cos_div, div_eq_mul_one_div, mul_comm]
 
-/-- `cos((n + 1/2)π) = 0` for a natural number `n`. -/
-private theorem cos_natCast_add_one_half_mul_pi (n : ℕ) : cos (((n : ℂ) + 1 / 2) * π) = 0 := by
-  rw [add_mul, one_div_mul_eq_div, cos_add_pi_div_two, sin_nat_mul_pi, neg_zero]
-
-/-- `sin((n + 1/2)π) = (−1)ⁿ` for a natural number `n`. -/
-private theorem sin_natCast_add_one_half_mul_pi (n : ℕ) :
-    sin (((n : ℂ) + 1 / 2) * π) = (-1) ^ n := by
-  rw [add_mul, one_div_mul_eq_div, sin_add_pi_div_two]
-  exact_mod_cast cos_int_mul_pi n
-
-/-- The half-odd number `n + 1/2` is not an integer. -/
-private theorem natCast_add_one_half_ne_intCast (n : ℕ) (k : ℤ) : (n : ℂ) + 1 / 2 ≠ k := by
-  intro h
-  have h' : (1 / 2 : ℝ) = ((k - n : ℤ) : ℝ) := by
-    push_cast
-    linarith [show (n : ℝ) + 1 / 2 = k from ofReal_injective (by push_cast; exact h)]
-  exact TauCeti.ne_intCast_of_mem_Ioo_zero_one ⟨by norm_num, by norm_num⟩ _ h'
-
 /-- At every complex argument, `Y_{n+1/2}(z) = (−1)^{n+1} J_{−n−1/2}(z)` for a natural number `n`:
 in the quotient DLMF 10.2.3, `cos((n + 1/2)π) = 0` and `sin((n + 1/2)π) = (−1)ⁿ`. -/
 theorem besselY_natCast_add_one_half_eq_besselJ (n : ℕ) (z : ℂ) :
     besselY (n + 1 / 2) z = (-1) ^ (n + 1) * besselJ (-(n + 1 / 2)) z := by
-  have h1 : ((-1 : ℂ) ^ n) ^ 2 = 1 := by rw [← pow_mul, (even_two.mul_left n).neg_one_pow]
-  rw [besselY_eq_div_sin (natCast_add_one_half_ne_intCast n), cos_natCast_add_one_half_mul_pi,
+  have hn : ∀ k : ℤ, (n : ℂ) + 1 / 2 ≠ k := fun k => by
+    simpa using TauCeti.intCast_add_one_half_ne_intCast (K := ℂ) n k
+  rw [besselY_eq_div_sin hn, cos_natCast_add_one_half_mul_pi,
     sin_natCast_add_one_half_mul_pi, div_eq_iff (pow_ne_zero _ (by norm_num))]
-  linear_combination besselJ (-(n + 1 / 2)) z * h1
+  linear_combination besselJ (-(n + 1 / 2)) z * TauCeti.neg_one_pow_mul_neg_one_pow (α := ℂ) n
 
 /-- At every complex argument, `Y_{−n−1/2}(z) = (−1)ⁿ J_{n+1/2}(z)` for a natural number `n`:
 in the quotient DLMF 10.2.3, `cos((n + 1/2)π) = 0` and `sin(−(n + 1/2)π) = −(−1)ⁿ`. -/
 theorem besselY_neg_natCast_add_one_half_eq_besselJ (n : ℕ) (z : ℂ) :
     besselY (-(n + 1 / 2)) z = (-1) ^ n * besselJ (n + 1 / 2) z := by
   have hn : ∀ k : ℤ, -((n : ℂ) + 1 / 2) ≠ k := fun k h =>
-    natCast_add_one_half_ne_intCast n (-k) (by push_cast; exact neg_eq_iff_eq_neg.mp h)
-  have h1 : ((-1 : ℂ) ^ n) ^ 2 = 1 := by rw [← pow_mul, (even_two.mul_left n).neg_one_pow]
+    TauCeti.intCast_add_one_half_ne_intCast (K := ℂ) n (-k) (by push_cast; linear_combination -h)
   rw [besselY_eq_div_sin hn, neg_mul, cos_neg, sin_neg, cos_natCast_add_one_half_mul_pi,
     sin_natCast_add_one_half_mul_pi, neg_neg,
     div_eq_iff (neg_ne_zero.mpr (pow_ne_zero _ (by norm_num)))]
-  linear_combination besselJ (n + 1 / 2) z * h1
+  linear_combination besselJ (n + 1 / 2) z * TauCeti.neg_one_pow_mul_neg_one_pow (α := ℂ) n
 
 /-- At every complex argument, `Y_{1/2}(z) = −J_{−1/2}(z)`: in the quotient DLMF 10.2.3,
 `cos(π/2) = 0` and `sin(π/2) = 1`. -/
