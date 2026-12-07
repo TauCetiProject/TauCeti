@@ -40,9 +40,9 @@ bounds the shape of `h` in the classification of exterior powers with Eulerian m
 * `TauCeti.weightHistogram_eq_card_weightFiber_of_lt` and
   `TauCeti.weightHistogram_eq_zero_of_lt`: the histogram of a lightest subset is full below its
   heaviest weight and zero above it; the primed versions are the duals for heaviest subsets.
-* `TauCeti.le_of_forall_sum_le_of_isGreatest_of_isLeast`: if `2 k ≤ m`, the heaviest weight
-  `v` of a lightest `k`-subset is at most the lightest weight `v'` of a heaviest one; this needs
-  only that the two subsets have at most `m` elements together.
+* `TauCeti.le_of_mem_image_of_forall_sum_le`: if `2 k ≤ m`, every member weight of a lightest
+  `k`-subset is at most every member weight of a heaviest one, so in particular `v ≤ v'`; this
+  needs only that the two subsets have at most `m` elements together.
 * `TauCeti.hasEulerianExteriorWeights.width_eq`: the width equation.
 
 ## References
@@ -203,17 +203,18 @@ theorem weightHistogram_eq_zero_of_lt' {v' : ℤ} (hv' : v' ∈ lowerBounds (w '
   have := hv' (Set.mem_image_of_mem w ha)
   omega
 
-/-- If `S` and `T` have at most `m` elements together, the heaviest weight `v` of a subset `S`
-of least total weight is at most the lightest weight `v'` of a subset `T` of greatest total
-weight. For `k`-subsets the size condition is `2 k ≤ m`. -/
-theorem le_of_forall_sum_le_of_isGreatest_of_isLeast (hcard : S.card + T.card ≤ m)
+/-- If `S` and `T` have at most `m` elements together, every member weight `v` of a subset `S`
+of least total weight is at most every member weight `v'` of a subset `T` of greatest total
+weight; in particular the heaviest weight of `S` is at most the lightest weight of `T`. For
+`k`-subsets the size condition is `2 k ≤ m`. -/
+theorem le_of_mem_image_of_forall_sum_le (hcard : S.card + T.card ≤ m)
     (hS : ∀ U : Finset (Fin m), U.card = S.card → ∑ a ∈ S, w a ≤ ∑ a ∈ U, w a)
     (hT : ∀ U : Finset (Fin m), U.card = T.card → ∑ a ∈ U, w a ≤ ∑ a ∈ T, w a)
-    {v v' : ℤ} (hv : IsGreatest (w '' S) v) (hv' : IsLeast (w '' T) v') : v ≤ v' := by
+    {v v' : ℤ} (hv : v ∈ w '' S) (hv' : v' ∈ w '' T) : v ≤ v' := by
   by_contra hlt
   rw [not_le] at hlt
-  obtain ⟨j, hj, rfl⟩ := hv.1
-  obtain ⟨j', hj', rfl⟩ := hv'.1
+  obtain ⟨j, hj, rfl⟩ := hv
+  obtain ⟨j', hj', rfl⟩ := hv'
   -- Every index is lighter than `w j` or heavier than `w j'`, so `S ∪ T` is everything,
   -- while `j` lies in both.
   have hunion : (Finset.univ : Finset (Fin m)) ⊆ S ∪ T := fun a _ => by
@@ -309,13 +310,14 @@ theorem width_eq (h : hasEulerianExteriorWeights w k n d s) (hS : S.card = k)
   rw [hlow, hhigh, hS, hT, hSs, hTs]
   ring
 
-/-- If `2 k ≤ m`, the heaviest weight `v` of a `k`-subset of the least weight `s` is at most the
-lightest weight `v'` of a `k`-subset of the greatest weight `s + n - 1`. -/
-theorem le_of_isGreatest_of_isLeast (h : hasEulerianExteriorWeights w k n d s)
+/-- If `2 k ≤ m`, every member weight `v` of a `k`-subset of the least weight `s` is at most
+every member weight `v'` of a `k`-subset of the greatest weight `s + n - 1`; in particular the
+heaviest weight of the first is at most the lightest weight of the second. -/
+theorem le_of_mem_image_of_sum_eq (h : hasEulerianExteriorWeights w k n d s)
     (hk : 2 * k ≤ m) (hS : S.card = k) (hSs : ∑ a ∈ S, w a = s) (hT : T.card = k)
-    (hTs : ∑ a ∈ T, w a = s + n - 1) {v v' : ℤ} (hv : IsGreatest (w '' S) v)
-    (hv' : IsLeast (w '' T) v') : v ≤ v' :=
-  le_of_forall_sum_le_of_isGreatest_of_isLeast (by omega) (h.forall_sum_le_of_sum_eq hS hSs)
+    (hTs : ∑ a ∈ T, w a = s + n - 1) {v v' : ℤ} (hv : v ∈ w '' S) (hv' : v' ∈ w '' T) :
+    v ≤ v' :=
+  le_of_mem_image_of_forall_sum_le (by omega) (h.forall_sum_le_of_sum_eq hS hSs)
     (h.forall_sum_le_of_sum_eq' hT hTs) hv hv'
 
 end hasEulerianExteriorWeights
