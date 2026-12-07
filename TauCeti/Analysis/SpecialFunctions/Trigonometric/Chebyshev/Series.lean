@@ -62,8 +62,8 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The Chebyshev coefficient `a_k = (c_k/π) ∫₀^π cos(kθ) f(cos θ) dθ` of `f`, with `c₀ = 1` and
-`c_k = 2` for `k ≥ 1`. When `θ ↦ f (cos θ)` is not integrable on `[0, π]` the integral, and so
-the coefficient, has the junk value `0`. -/
+`c_k = 2` for `k ≥ 1`. When the weighted integrand `θ ↦ cos (k * θ) • f (cos θ)` is not
+interval integrable on `[0, π]`, the integral, and so the coefficient, has the junk value `0`. -/
 def chebyshevCoeff (f : ℝ → E) (k : ℕ) : E :=
   ((if k = 0 then 1 else 2) / π) • ∫ θ in (0 : ℝ)..π, Real.cos (k * θ) • f (Real.cos θ)
 
@@ -93,7 +93,27 @@ theorem chebyshevCoeff_eq_integral_measureT (f : ℝ → ℝ) (k : ℕ) :
   rw [chebyshevCoeff_def, Chebyshev.integral_measureT_eq_integral_cos, smul_eq_mul]
   congr 1
   refine intervalIntegral.integral_congr fun θ _ => ?_
-  rw [smul_eq_mul, Chebyshev.T_real_cos, Int.cast_natCast, mul_comm]
+  simp [Chebyshev.T_real_cos, mul_comm]
+
+/-- Chebyshev coefficients preserve addition when both weighted integrands are integrable. -/
+theorem chebyshevCoeff_add {f g : ℝ → E} (k : ℕ)
+    (hf : IntervalIntegrable (fun θ ↦ Real.cos (k * θ) • f (Real.cos θ)) volume 0 π)
+    (hg : IntervalIntegrable (fun θ ↦ Real.cos (k * θ) • g (Real.cos θ)) volume 0 π) :
+    chebyshevCoeff (f + g) k = chebyshevCoeff f k + chebyshevCoeff g k := by
+  simp only [chebyshevCoeff_def, Pi.add_apply, smul_add, intervalIntegral.integral_add hf hg]
+
+/-- Chebyshev coefficients preserve subtraction when both weighted integrands are integrable. -/
+theorem chebyshevCoeff_sub {f g : ℝ → E} (k : ℕ)
+    (hf : IntervalIntegrable (fun θ ↦ Real.cos (k * θ) • f (Real.cos θ)) volume 0 π)
+    (hg : IntervalIntegrable (fun θ ↦ Real.cos (k * θ) • g (Real.cos θ)) volume 0 π) :
+    chebyshevCoeff (f - g) k = chebyshevCoeff f k - chebyshevCoeff g k := by
+  simp only [chebyshevCoeff_def, Pi.sub_apply, smul_sub, intervalIntegral.integral_sub hf hg]
+
+/-- Chebyshev coefficients commute with real scalar multiplication, without integrability
+assumptions. -/
+theorem chebyshevCoeff_smul (c : ℝ) (f : ℝ → E) (k : ℕ) :
+    chebyshevCoeff (c • f) k = c • chebyshevCoeff f k := by
+  simp only [chebyshevCoeff_def, Pi.smul_apply, smul_comm _ c, intervalIntegral.integral_smul]
 
 /-- The Chebyshev projection of degree `n`, the truncated Chebyshev series
 `f_n = ∑_{k ≤ n} a_k T_k`. -/
@@ -117,6 +137,38 @@ theorem chebyshevProj_succ (f : ℝ → E) (n : ℕ) (x : ℝ) :
       chebyshevProj f n x + (Chebyshev.T ℝ (n + 1 : ℕ)).eval x • chebyshevCoeff f (n + 1) := by
   rw [chebyshevProj_def, chebyshevProj_def, Finset.sum_range_succ]
 
+/-- Chebyshev projection preserves addition when all the weighted integrands used in the
+projection are integrable. -/
+theorem chebyshevProj_add {f g : ℝ → E} (n : ℕ)
+    (hf : ∀ k ≤ n,
+      IntervalIntegrable (fun θ ↦ Real.cos (k * θ) • f (Real.cos θ)) volume 0 π)
+    (hg : ∀ k ≤ n,
+      IntervalIntegrable (fun θ ↦ Real.cos (k * θ) • g (Real.cos θ)) volume 0 π) :
+    chebyshevProj (f + g) n = chebyshevProj f n + chebyshevProj g n := by
+  funext x
+  simp only [chebyshevProj_def, Pi.add_apply, ← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun k hk ↦ by
+    rw [chebyshevCoeff_add k (hf k (by simpa using hk)) (hg k (by simpa using hk)), smul_add]
+
+/-- Chebyshev projection preserves subtraction when all the weighted integrands used in the
+projection are integrable. -/
+theorem chebyshevProj_sub {f g : ℝ → E} (n : ℕ)
+    (hf : ∀ k ≤ n,
+      IntervalIntegrable (fun θ ↦ Real.cos (k * θ) • f (Real.cos θ)) volume 0 π)
+    (hg : ∀ k ≤ n,
+      IntervalIntegrable (fun θ ↦ Real.cos (k * θ) • g (Real.cos θ)) volume 0 π) :
+    chebyshevProj (f - g) n = chebyshevProj f n - chebyshevProj g n := by
+  funext x
+  simp only [chebyshevProj_def, Pi.sub_apply, ← Finset.sum_sub_distrib]
+  exact Finset.sum_congr rfl fun k hk ↦ by
+    rw [chebyshevCoeff_sub k (hf k (by simpa using hk)) (hg k (by simpa using hk)), smul_sub]
+
+/-- Chebyshev projection commutes with real scalar multiplication. -/
+theorem chebyshevProj_smul (c : ℝ) (f : ℝ → E) (n : ℕ) :
+    chebyshevProj (c • f) n = c • chebyshevProj f n := by
+  funext x
+  simp [chebyshevProj_def, chebyshevCoeff_smul, Finset.smul_sum, smul_comm _ c]
+
 /-- The Chebyshev interpolant of degree `n`: the interpolant of `f` in the Chebyshev points
 `cos(jπ/n)`, `j ≤ n`, written with the Lagrange basis so that `f` may take values in any real
 module. For `n = 0` the only point is `cos 0 = 1` and the interpolant is the constant `f 1`. -/
@@ -133,6 +185,36 @@ theorem chebyshevInterp_def {M : Type*} [AddCommMonoid M] [Module ℝ M] (f : �
         f (Chebyshev.node n j) :=
   (rfl)
 
+/-- The degree-zero Chebyshev interpolant is the constant value at `1`. -/
+@[simp]
+theorem chebyshevInterp_zero {M : Type*} [AddCommMonoid M] [Module ℝ M] (f : ℝ → M)
+    (x : ℝ) : chebyshevInterp f 0 x = f 1 := by
+  simp [chebyshevInterp_def, Chebyshev.node, Lagrange.basis_singleton]
+
+/-- Chebyshev interpolation preserves addition in any real module. -/
+theorem chebyshevInterp_add {M : Type*} [AddCommMonoid M] [Module ℝ M] (f g : ℝ → M)
+    (n : ℕ) : chebyshevInterp (f + g) n = chebyshevInterp f n + chebyshevInterp g n := by
+  funext x
+  simp [chebyshevInterp_def, smul_add, Finset.sum_add_distrib]
+
+/-- Chebyshev interpolation commutes with real scalar multiplication in any real module. -/
+theorem chebyshevInterp_smul {M : Type*} [AddCommMonoid M] [Module ℝ M] (c : ℝ) (f : ℝ → M)
+    (n : ℕ) : chebyshevInterp (c • f) n = c • chebyshevInterp f n := by
+  funext x
+  simp [chebyshevInterp_def, Finset.smul_sum, smul_comm _ c]
+
+/-- Chebyshev interpolation of degree `n` reproduces every real polynomial of degree at most
+`n`. -/
+theorem chebyshevInterp_eval_of_degree_le {p : ℝ[X]} (n : ℕ) (hp : p.degree ≤ n) :
+    chebyshevInterp (fun x ↦ p.eval x) n = fun x ↦ p.eval x := by
+  have hdeg : p.degree < (Finset.range (n + 1)).card := by
+    simp only [Finset.card_range]
+    exact hp.trans_lt (by exact_mod_cast Nat.lt_succ_self n)
+  have h := Lagrange.eq_interpolate (Chebyshev.strictAntiOn_node n).injOn hdeg
+  funext x
+  simpa [chebyshevInterp_def, Lagrange.interpolate_apply, eval_finsetSum, mul_comm] using
+    congrArg (fun q : ℝ[X] ↦ q.eval x) h.symm
+
 /-- The aliased index `m = |(k + n − 1) mod 2n − (n − 1)|` (Trefethen (4.4)): on the `n + 1`
 Chebyshev points, `T_k` agrees with `T_m`. For `n = 0` it is `k`. -/
 def chebyshevAlias (n k : ℕ) : ℕ :=
@@ -142,6 +224,11 @@ def chebyshevAlias (n k : ℕ) : ℕ :=
 theorem chebyshevAlias_def (n k : ℕ) :
     chebyshevAlias n k = Int.natAbs (((k : ℤ) + n - 1) % (2 * n) - (n - 1)) :=
   (rfl)
+
+/-- With degree zero, aliasing leaves every index unchanged. -/
+@[simp]
+theorem chebyshevAlias_zero_left (k : ℕ) : chebyshevAlias 0 k = k := by
+  simp [chebyshevAlias_def]
 
 /-- For `n ≠ 0` the aliased index lies in `[0, n]`. -/
 theorem chebyshevAlias_le {n : ℕ} (hn : n ≠ 0) (k : ℕ) : chebyshevAlias n k ≤ n := by
@@ -158,7 +245,7 @@ theorem eval_T_node_chebyshevAlias (n k j : ℕ) :
     (Chebyshev.T ℝ k).eval (Chebyshev.node n j) =
       (Chebyshev.T ℝ (chebyshevAlias n k)).eval (Chebyshev.node n j) := by
   rcases eq_or_ne n 0 with rfl | hn
-  · simp [chebyshevAlias_def]
+  · simp
   set r : ℤ := ((k : ℤ) + n - 1) % (2 * n) - (n - 1) with hr
   -- `k = 2n q + r`, with `q = (k + n − 1) / 2n`
   obtain ⟨q, hk⟩ : ∃ q : ℤ, (k : ℤ) = 2 * n * q + r := by
@@ -166,18 +253,20 @@ theorem eval_T_node_chebyshevAlias (n k j : ℕ) :
     exact ⟨((k : ℤ) + n - 1) / (2 * n), by omega⟩
   have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
   rw [Chebyshev.node, Chebyshev.T_real_cos, Chebyshev.T_real_cos, chebyshevAlias_def,
-    ← hr, Int.cast_natCast, Int.cast_natCast, Nat.cast_natAbs, Int.cast_abs]
+    ← hr]
+  push_cast
   -- `cos (|r| t) = cos (r t)`, and `cos (k t) = cos (r t)` since `k t = r t + qj 2π`
   have habs : Real.cos (|(r : ℝ)| * (j * π / n)) = Real.cos (r * (j * π / n)) := by
     rcases abs_choice (r : ℝ) with h | h <;> rw [h]
     rw [neg_mul, Real.cos_neg]
-  have hkt : ((k : ℤ) : ℝ) * (j * π / n) =
+  have hkt : (k : ℝ) * (j * π / n) =
       r * (j * π / n) + ((q * j : ℤ) : ℝ) * (2 * π) := by
-    rw [hk]
-    push_cast
+    have hk' := congrArg (Int.cast : ℤ → ℝ) hk
+    push_cast at hk' ⊢
+    rw [hk']
     field_simp
     ring
-  rw [habs, ← Int.cast_natCast k, hkt, Real.cos_add_int_mul_two_pi]
+  rw [habs, hkt, Real.cos_add_int_mul_two_pi]
 
 /-- **Aliasing** (Trefethen, Theorem 4.1 and (4.4)): for `n ≥ 1`, the aliased index of `k` is at
 most `n`, and `T_k` agrees with `T_m`, `m = chebyshevAlias n k`, on the `n + 1` Chebyshev
@@ -191,24 +280,24 @@ theorem eval_T_node_eq_chebyshevAlias {n : ℕ} (hn : 1 ≤ n) (k : ℕ) :
 /-- The aliased index of `k ≤ n` is `k` itself. -/
 theorem chebyshevAlias_of_le {n k : ℕ} (h : k ≤ n) : chebyshevAlias n k = k := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · rw [Nat.le_zero.1 h]
-    rfl
+  · simp
   · rw [chebyshevAlias_def, Int.emod_eq_of_lt (by omega) (by omega)]
     omega
 
 /-- Every point `cos(jπ/n)`, `j : ℕ`, is the Chebyshev point of index `chebyshevAlias n j`, which
 is at most `n` for `n ≠ 0`. -/
+@[simp]
 theorem node_chebyshevAlias (n j : ℕ) :
     Chebyshev.node n (chebyshevAlias n j) = Chebyshev.node n j := by
   -- `cos (iπ/n) = T_i (cos (π/n))`, and `T_j`, `T_m` agree at the Chebyshev point of index `1`
   have h (i : ℕ) : Chebyshev.node n i = (Chebyshev.T ℝ i).eval (Chebyshev.node n 1) := by
-    rw [Chebyshev.node, Chebyshev.node, Chebyshev.T_real_cos, Int.cast_natCast, Nat.cast_one,
-      one_mul, mul_div_assoc]
+    simp [Chebyshev.node, Chebyshev.T_real_cos, mul_div_assoc]
   rw [h, h j]
   exact (eval_T_node_chebyshevAlias n j 1).symm
 
 /-- The Chebyshev interpolant agrees with `f` at the Chebyshev points `cos(jπ/n)`; every `j : ℕ`
 is allowed, since `cos(jπ/n)` is the Chebyshev point of index `chebyshevAlias n j`. -/
+@[simp]
 theorem chebyshevInterp_node {M : Type*} [AddCommMonoid M] [Module ℝ M] (f : ℝ → M) (n j : ℕ) :
     chebyshevInterp f n (Chebyshev.node n j) = f (Chebyshev.node n j) := by
   -- reduce to an index `i ≤ n`
