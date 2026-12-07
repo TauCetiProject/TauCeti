@@ -210,6 +210,19 @@ theorem apply_hom_apply_eq_self_of_apply_eq_zero (hPP : ∀ y a, P y (P y a) = P
   rw [ha, map_zero] at h
   exact (sub_eq_zero.1 h.symm).symm
 
+/-- For a field of projections, `(∇_u P)(∇_v P)` maps the image of `P` into itself: `∇_v P` maps
+the image into the kernel, and `∇_u P` maps the kernel into the image. -/
+theorem apply_hom_apply_hom_apply_eq_self_of_apply_eq_self (hPP : ∀ y a, P y (P y a) = P y a)
+    {x : M}
+    (hP : MDiffAt
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)) x)
+    (u v : TangentSpace I x) {a : V x} (ha : P x a = a) :
+    P x (cov.hom cov P x u (cov.hom cov P x v a)) = cov.hom cov P x u (cov.hom cov P x v a) := by
+  refine cov.apply_hom_apply_eq_self_of_apply_eq_zero hPP hP u ?_
+  have h := cov.hom_apply_apply_eq_sub hPP hP v a
+  rw [ha] at h
+  rw [← sub_eq_self, ← h]
+
 /-- **The second fundamental form of the image of `P`.** If `P σ = σ` at `x`, then
 `∇ σ = ∇ᴾ σ + (∇P) σ` at `x`. -/
 theorem projected_apply_add_hom_apply_of_apply_eq_self {σ : Π x : M, V x} {x : M}
@@ -275,6 +288,33 @@ variable [FiniteDimensional ℝ E] [T2Space M] [ContMDiffCovariantDerivative cov
   (hPP : ∀ y a, P y (P y a) = P y a)
 include hP hPP
 
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- **Two projected derivatives on the image of `P`.** For a smooth field of projections `P`, a
+smooth section `σ` with `P σ = σ` and a smooth vector field `Y`,
+`∇ᴾ_u (∇ᴾ_Y σ) = P (∇_u (∇_Y σ) + (∇_u P)(∇_{Y x} P) σ)`. -/
+theorem projected_apply_projected_apply_of_apply_eq_self {σ : Π x : M, V x}
+    (hσ : CMDiff ∞ (T% σ)) (hPσ : ∀ y, P y (σ y) = σ y) {Y : Π x : M, TangentSpace I x}
+    (hY : CMDiff ∞ (T% Y)) (x : M) (u : TangentSpace I x) :
+    cov.projected P (fun y ↦ cov.projected P σ y (Y y)) x u =
+      P x (cov (fun y ↦ cov σ y (Y y)) x u + cov.hom cov P x u (cov.hom cov P x (Y x) (σ x))) := by
+  have hPd (y : M) := hP.mdifferentiable (by simp) y
+  -- The derivative `∇_Y σ` and its projection `∇ᴾ_Y σ = P (∇_Y σ)` are smooth.
+  have hτ : CMDiff ∞ (T% fun y ↦ cov σ y (Y y)) := cov.contMDiff_apply hY (by simpa using hσ)
+  have hψ : (fun y ↦ cov.projected P σ y (Y y)) = fun y ↦ P y (cov σ y (Y y)) :=
+    funext fun y ↦ cov.projected_apply_of_apply_eq_self hPσ (hPd y)
+      (hσ.mdifferentiable (by simp) y) (Y y)
+  have hPτ : CMDiff ∞ (T% fun y ↦ P y (cov σ y (Y y))) := hP.clm_bundle_apply hτ
+  rw [hψ, cov.projected_apply_of_apply_eq_self (fun y ↦ hPP y _) (hPd x)
+      (hPτ.mdifferentiable (by simp) x),
+    covariantDerivative_clm_apply cov cov (hPd x) (hτ.mdifferentiable (by simp) x)]
+  -- `∇_v σ = (∇_v P) σ + P (∇_v σ)`, and `P (∇_u P) P = 0`.
+  have hσv := covariantDerivative_clm_apply cov cov (hPd x) (hσ.mdifferentiable (by simp) x) (Y x)
+  rw [show (fun y ↦ P y (σ y)) = σ from funext hPσ] at hσv
+  have h0 := cov.apply_hom_apply_apply_eq_zero hPP (hPd x) u (cov σ x (Y x))
+  conv_lhs => rw [hσv]
+  simp only [map_add, hPP, h0]
+  abel
+
 /-- **The second covariant derivative of the projected connection on the image of `P`.** For a
 smooth field of projections `P` and a smooth section `σ` with `P σ = σ`,
 `∇ᴾ²σ(u, v) = P (∇²σ(u, v) + (∇_u P)(∇_v P) σ)`. -/
@@ -286,25 +326,12 @@ theorem secondCovariantDerivative_projected_of_apply_eq_self {σ : Π x : M, V x
         cov.hom cov P x u (cov.hom cov P x v (σ x))) := by
   have := ContMDiffCovariantDerivative.projected cov hP
   obtain ⟨Y, hY, rfl⟩ := exists_contMDiff_section_eq I E ∞ v
-  have hPd (y : M) := hP.mdifferentiable (by simp) y
-  -- The derivative `∇_Y σ` and its projection `∇ᴾ_Y σ = P (∇_Y σ)` are smooth.
-  have hτ : CMDiff ∞ (T% fun y ↦ cov σ y (Y y)) := cov.contMDiff_apply hY (by simpa using hσ)
-  have hψ : (fun y ↦ cov.projected P σ y (Y y)) = fun y ↦ P y (cov σ y (Y y)) :=
-    funext fun y ↦ cov.projected_apply_of_apply_eq_self hPσ (hPd y)
-      (hσ.mdifferentiable (by simp) y) (Y y)
-  have hPτ : CMDiff ∞ (T% fun y ↦ P y (cov σ y (Y y))) := hP.clm_bundle_apply hτ
-  rw [secondCovariantDerivative_apply _ covT hσ x hY u, hψ,
-    cov.projected_apply_of_apply_eq_self (fun y ↦ hPP y _) (hPd x)
-      (hPτ.mdifferentiable (by simp) x),
-    cov.projected_apply_of_apply_eq_self hPσ (hPd x) (hσ.mdifferentiable (by simp) x),
-    covariantDerivative_clm_apply cov cov (hPd x) (hτ.mdifferentiable (by simp) x),
+  rw [secondCovariantDerivative_apply _ covT hσ x hY u,
+    cov.projected_apply_projected_apply_of_apply_eq_self hP hPP hσ hPσ hY,
+    cov.projected_apply_of_apply_eq_self hPσ (hP.mdifferentiable (by simp) x)
+      (hσ.mdifferentiable (by simp) x),
     secondCovariantDerivative_apply cov covT hσ x hY u]
-  -- `∇_v σ = (∇_v P) σ + P (∇_v σ)`, and `P (∇_u P) P = 0`.
-  have hσv := covariantDerivative_clm_apply cov cov (hPd x) (hσ.mdifferentiable (by simp) x) (Y x)
-  rw [show (fun y ↦ P y (σ y)) = σ from funext hPσ] at hσv
-  have h0 := cov.apply_hom_apply_apply_eq_zero hPP (hPd x) u (cov σ x (Y x))
-  conv_lhs => rw [hσv]
-  simp only [map_add, map_sub, hPP, h0]
+  simp only [map_add, map_sub]
   abel
 
 /-- **The second covariant derivative of the projected connection on the kernel of `P`.** For a

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.CharacteristicSet
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Microlocality
 import TauCeti.Analysis.InnerProductSpace.Dual
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SymbolQuantization
 import TauCeti.Analysis.Pseudodifferential.ProperSupport.Adjoint
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
@@ -54,11 +55,14 @@ set with the definition by elliptic test operators
 (`TauCeti.BundleTest.notMem_waveFrontSet_iff_exists_sectionPseudodifferentialDualCLM`): `ξ ∉ WF(T)`
 exactly when such a `Q` exists.
 
-The same holds for the `H^s` wave front set: if `ξ` lies outside `WF_s(T)`, some such `Q` makes
-`T ∘ Q` microlocally `H^s` at every covector
+The same holds for the `H^s` wave front set, with test operators of any real order `m`: if `ξ` lies
+outside `WF_s(T)`, some classical pseudodifferential operator `Q : Γ(F) → Γ(F)` of order `m`,
+characteristic neither at `ξ` nor at `-ξ`, makes `T ∘ Q` microlocally `H^{s - m}` at every covector
 (`TauCeti.BundleTest.exists_sectionPseudodifferentialDualCLM_of_notMem_sobolevWaveFrontSet`), and
 with microlocal Sobolev elliptic regularity `ξ ∉ WF_s(T)` exactly when such a `Q` exists
-(`TauCeti.BundleTest.notMem_sobolevWaveFrontSet_iff_exists_sectionPseudodifferentialDualCLM`).
+(`TauCeti.BundleTest.notMem_sobolevWaveFrontSet_iff_exists_sectionPseudodifferentialDualCLM`). For
+`m = s` this is the classical description of `WF_s(T)` by operators of order `s` mapping `T` to a
+functional that is microlocally `L²` everywhere.
 
 The reflected characteristic set cannot be omitted. `T` is a real functional on complex sections,
 so its wave front set is symmetric (`TauCeti.BundleTest.mk_neg_mem_waveFrontSet_iff`), while the
@@ -106,7 +110,11 @@ lie in that region among those of `U`, so it is smooth. Hence the chart componen
 smooth over the support of `ψ₁`, outside which `T ∘ Q` vanishes. For the `H^s` wave front set the
 argument is the same, since `Op(cE)` does not enlarge `H^s` wave front sets either; the chart
 reading is shared through an invariant notion of microlocal regularity
-(`Distribution.IsInvariantMicrolocalRegularity`).
+(`Distribution.IsInvariantMicrolocalRegularity`). A test operator `Q₀` of order `0` gives one of
+order `m`, `Q₀ ∘ Λ` for an elliptic `Λ : Γ(F) → Γ(F)` of order `m`
+(`TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_isSectionClassicalElliptic`):
+`Λ` keeps the characteristic set of `Q₀`, and its transpose costs at most `m` orders of
+microlocal regularity.
 
 ## References
 
@@ -117,7 +125,8 @@ reading is shared through an invariant notion of microlocal regularity
   (`WF(u) ⊆ WF(Pu) ∪ Char(P)`, and Proposition 7.3 and Corollary 7.4: the wave front set by elliptic
   test operators).
 * L. Hörmander, *Lectures on Nonlinear Hyperbolic Differential Equations*, Springer, 1997,
-  §11.1 (the `H^s` wave front set).
+  §11.1 (the `H^s` wave front set, and its definition by operators of order `s` mapping into
+  `L²_loc`).
 -/
 
 public section
@@ -1198,13 +1207,9 @@ theorem notMem_waveFrontSet_iff_exists_sectionPseudodifferentialDualCLM [SigmaCo
   rw [hWF] at hmem
   exact hmem
 
-/-- **Elliptic test operators detect `H^s` regular covectors of functionals on bundle tests.** Let
-`T` be a real functional on the bundle tests of `F`, for instance a distributional section of a
-bundle, and `ξ` a covector at `x` outside the `H^s` wave front set of `T`. Some classical
-pseudodifferential operator `Q : Γ(F) → Γ(F)` of order `0`, characteristic neither at `ξ` nor at
-`-ξ`, makes the transpose `T ∘ Q` microlocally `H^s` at every covector. The covector `ξ` may be
-zero, as zero covectors are never characteristic. -/
-theorem exists_sectionPseudodifferentialDualCLM_of_notMem_sobolevWaveFrontSet
+/-- The test operator of order `0` of an `H^s` regular covector, from which those of every order
+are obtained by composing with an elliptic operator. -/
+private theorem exists_sectionPseudodifferentialDualCLM_zero_of_notMem_sobolevWaveFrontSet
     [SigmaCompactSpace M] {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ} {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} {s : ℝ}
     (hT : TotalSpace.mk x ξ ∉ sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) s T) :
@@ -1249,27 +1254,66 @@ theorem exists_sectionPseudodifferentialDualCLM_of_notMem_sobolevWaveFrontSet
   exact Distribution.isMicrolocallySobolevAt_re_inner_of_notMem_vectorSobolevWaveFrontSet trivial
     hη (hS ▸ notMem_empty _) (hS ▸ notMem_empty _) v
 
-/-- **The `H^s` wave front set of a functional on bundle tests by elliptic test operators.** A
-covector `ξ` at `x` lies outside the `H^s` wave front set of a real functional `T` on the
-bundle tests of `F` exactly when some classical pseudodifferential operator `Q : Γ(F) → Γ(F)` of
-order `0`, characteristic neither at `ξ` nor at `-ξ`, makes the transpose `T ∘ Q` microlocally
-`H^s` at every covector. This identifies the Fourier-decay definition of the `H^s` wave front set
-with the definition by elliptic test operators. -/
+/-- **Elliptic test operators of order `m` detect `H^s` regular covectors of functionals on bundle
+tests.** Let `T` be a real functional on the bundle tests of `F`, for instance a distributional
+section of a bundle, and `ξ` a covector at `x` outside the `H^s` wave front set of `T`. For every
+real `m`, some classical pseudodifferential operator `Q : Γ(F) → Γ(F)` of order `m`, characteristic
+neither at `ξ` nor at `-ξ`, makes the transpose `T ∘ Q` microlocally `H^{s - m}` at every covector.
+The covector `ξ` may be zero, as zero covectors are never characteristic. -/
+theorem exists_sectionPseudodifferentialDualCLM_of_notMem_sobolevWaveFrontSet
+    [SigmaCompactSpace M] {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ} {x : M}
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} {s : ℝ}
+    (hT : TotalSpace.mk x ξ ∉ sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) s T) (m : ℝ) :
+    ∃ (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+      (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m),
+      TotalSpace.mk x ξ ∉ sectionClassicalCharacteristicSet m Q ∧
+      TotalSpace.mk x (-ξ) ∉ sectionClassicalCharacteristicSet m Q ∧
+      sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) (s - m)
+        (sectionPseudodifferentialDualCLM Q hQ T) = ∅ := by
+  -- `Q = Q₀ ∘ Λ` for the test operator `Q₀` of order `0` and an elliptic `Λ` of order `m`, which
+  -- keeps the characteristic set of `Q₀` and costs `m` orders of microlocal regularity.
+  obtain ⟨Q₀, hQ₀, hQ₀ξ, hQ₀ξ', hWF⟩ :=
+    exists_sectionPseudodifferentialDualCLM_zero_of_notMem_sobolevWaveFrontSet hT
+  obtain ⟨Λ, hΛ, hΛe⟩ :=
+    exists_mem_sectionClassicalPseudodifferentialOperators_isSectionClassicalElliptic
+      (n := n) (V := W) (E := F) m
+  suffices h : ∃ (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ]
+      Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+      (hQ : Q ∈ sectionClassicalPseudodifferentialOperators (0 + m)),
+      TotalSpace.mk x ξ ∉ sectionClassicalCharacteristicSet (0 + m) Q ∧
+      TotalSpace.mk x (-ξ) ∉ sectionClassicalCharacteristicSet (0 + m) Q ∧
+      sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) (s - m)
+        (sectionPseudodifferentialDualCLM Q hQ T) = ∅ by
+    rwa [zero_add] at h
+  refine ⟨Q₀ ∘ₗ Λ, comp_mem_sectionClassicalPseudodifferentialOperators hQ₀ hΛ, ?_, ?_, ?_⟩
+  · rwa [sectionClassicalCharacteristicSet_comp_of_isSectionClassicalElliptic_right hQ₀ hΛ hΛe]
+  · rwa [sectionClassicalCharacteristicSet_comp_of_isSectionClassicalElliptic_right hQ₀ hΛ hΛe]
+  · rw [sectionPseudodifferentialDualCLM_comp hQ₀ hΛ, ContinuousLinearMap.comp_apply]
+    exact subset_empty_iff.1
+      (hWF ▸ sobolevWaveFrontSet_sectionPseudodifferentialDualCLM_subset hΛ s _)
+
+/-- **The `H^s` wave front set of a functional on bundle tests by elliptic test operators.** For
+every real `m`, a covector `ξ` at `x` lies outside the `H^s` wave front set of a real functional `T`
+on the bundle tests of `F` exactly when some classical pseudodifferential operator
+`Q : Γ(F) → Γ(F)` of order `m`, characteristic neither at `ξ` nor at `-ξ`, makes the transpose
+`T ∘ Q` microlocally `H^{s - m}` at every covector. This identifies the Fourier-decay definition of
+the `H^s` wave front set with the definition by elliptic test operators of any fixed order; for
+`m = s` the transpose `T ∘ Q` is microlocally `L²` at every covector. -/
 theorem notMem_sobolevWaveFrontSet_iff_exists_sectionPseudodifferentialDualCLM
     [SigmaCompactSpace M] {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ} {x : M}
-    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} {s : ℝ} :
+    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} {s : ℝ} (m : ℝ) :
     TotalSpace.mk x ξ ∉ sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) s T ↔
       ∃ (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
-        (hQ : Q ∈ sectionClassicalPseudodifferentialOperators 0),
-        TotalSpace.mk x ξ ∉ sectionClassicalCharacteristicSet 0 Q ∧
-        TotalSpace.mk x (-ξ) ∉ sectionClassicalCharacteristicSet 0 Q ∧
-        sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) s (sectionPseudodifferentialDualCLM Q hQ T) =
-          ∅ := by
-  refine ⟨exists_sectionPseudodifferentialDualCLM_of_notMem_sobolevWaveFrontSet,
+        (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m),
+        TotalSpace.mk x ξ ∉ sectionClassicalCharacteristicSet m Q ∧
+        TotalSpace.mk x (-ξ) ∉ sectionClassicalCharacteristicSet m Q ∧
+        sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) (s - m)
+          (sectionPseudodifferentialDualCLM Q hQ T) = ∅ := by
+  refine ⟨(exists_sectionPseudodifferentialDualCLM_of_notMem_sobolevWaveFrontSet · m),
     fun ⟨Q, hQ, hQξ, hQξ', hWF⟩ hp ↦ (mem_sobolevWaveFrontSet_iff.1 hp).2 ?_⟩
   have hξ : ξ ≠ 0 := (mem_sobolevWaveFrontSet_iff.1 hp).1
-  -- Microlocal Sobolev elliptic regularity for `Q`, of order `0`.
-  rw [← add_zero s]
+  -- Microlocal Sobolev elliptic regularity for `Q`, of order `m`.
+  rw [← sub_add_cancel s m]
   refine IsMicrolocallySobolevAt.of_sectionPseudodifferentialDualCLM_of_notMem hQ hξ hQξ hQξ'
     (not_not.1 fun h ↦ ?_)
   have hmem := (mem_sobolevWaveFrontSet_iff (p := TotalSpace.mk x ξ)).2 ⟨hξ, h⟩
