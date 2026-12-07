@@ -51,6 +51,8 @@ under the integral sign under the usual domination hypothesis.
   are self-dual for a bounded bilinear pairing of two integrable functions.
 * `MeasureTheory.Integrable.tendstoUniformly_fourier`: if integrable `gᵢ` tend to an integrable
   `f` in `L¹`, then `𝓕 gᵢ` tends to `𝓕 f` uniformly.
+* `MeasureTheory.Integrable.tendstoUniformly_fourier_indicator`: if measurable sets `sᵢ`
+  eventually contain almost every point, then `𝓕 (sᵢ.indicator f)` tends to `𝓕 f` uniformly.
 * `Real.continuous_fourierChar_inner_right`: the phase `ξ ↦ 𝐞 ⟪ξ, x⟫` is continuous.
 * `Real.hasDerivAt_fourierInv_of_dominated_loc_of_deriv_le`: differentiation in a real parameter
   under the inverse Fourier integral, for integrands whose parameter derivatives are dominated by
@@ -181,6 +183,26 @@ theorem tendstoUniformly_fourier {ι : Type*} {l : Filter ι} {g : ι → V → 
   refine (Real.norm_fourier_le_integral_norm _ _).trans_lt ?_
   rwa [integral_norm_eq_lintegral_eNorm ((hg i).1.sub hf.1),
     ← eLpNorm_one_eq_lintegral_eNorm ((hg i).1.sub hf.1)]
+
+/-- If measurable sets `sᵢ` eventually contain almost every point, the Fourier integrals of the
+cut-off functions `sᵢ.indicator f` of an integrable `f` tend to `𝓕 f` uniformly. -/
+theorem tendstoUniformly_fourier_indicator {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    {s : ι → Set V} (hf : Integrable f) (hs : ∀ i, MeasurableSet (s i))
+    (h : ∀ᵐ x, ∀ᶠ i in l, x ∈ s i) :
+    TendstoUniformly (fun i ↦ 𝓕 ((s i).indicator f)) (𝓕 f) l := by
+  refine tendstoUniformly_fourier hf (fun i ↦ hf.indicator (hs i)) ?_
+  -- By dominated convergence, `‖sᵢ.indicator f - f‖₁ → 0`.
+  have hint : Tendsto (fun i ↦ ∫ x, ‖((s i).indicator f - f) x‖) l (𝓝 (∫ _ : V, (0 : ℝ))) :=
+    tendsto_integral_filter_of_dominated_convergence (fun x ↦ ‖f x‖)
+      (.of_forall fun i ↦ ((hf.1.indicator (hs i)).sub hf.1).norm)
+      (.of_forall fun i ↦ ae_of_all _ fun x ↦ by
+        by_cases hx : x ∈ s i <;> simp [hx])
+      hf.norm (h.mono fun x hx ↦ tendsto_const_nhds.congr' (hx.mono fun i hi ↦ by simp [hi]))
+  have hlim := ENNReal.tendsto_ofReal hint
+  rw [integral_zero, ENNReal.ofReal_zero] at hlim
+  refine hlim.congr fun i ↦ ?_
+  rw [ofReal_integral_norm_eq_lintegral_eNorm ((hf.indicator (hs i)).sub hf),
+    eLpNorm_one_eq_lintegral_eNorm ((hf.1.indicator (hs i)).sub hf.1)]
 
 section Duality
 

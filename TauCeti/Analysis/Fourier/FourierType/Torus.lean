@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.AddCircleMulti
 public import TauCeti.Analysis.Fourier.FourierType.Basic
 public import TauCeti.Analysis.Fourier.PeriodicSinc
 import Mathlib.MeasureTheory.Function.Floor
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.FourierType.Duality
 import TauCeti.Analysis.Fourier.HausdorffYoung.UnitAddTorus
 import TauCeti.Analysis.Fourier.Monomial
@@ -387,32 +388,12 @@ private theorem norm_mFourierCoeff_comp_cubeRep
     (n : d → ℤ) :
     ‖mFourierCoeff (f ∘ cubeRep R) n‖ =
       (R ^ Fintype.card d)⁻¹ * ‖𝓕 ((cubeSet R).indicator f) (R⁻¹ • latticePoint n)‖ := by
-  set c : EuclideanSpace ℝ d := WithLp.toLp 2 fun _ ↦ (1 / 2 : ℝ)
-  set ξ : EuclideanSpace ℝ d := R⁻¹ • latticePoint n
-  set u : ℂ := ((𝐞 (-⟪c, latticePoint n⟫) : Circle) : ℂ)
-  set F : EuclideanSpace ℝ d → X := fun y ↦ u • (𝐞 (-⟪y, ξ⟫) • f y)
-  -- On the torus, `e₋ₙ (t) = 𝐞 (-⟪c, n⟫) 𝐞 (-⟪y, ξ⟫)` at the scaled representative `y` of `t`.
-  have hpt (t : UnitAddTorus d) : mFourier (-n) t • (f ∘ cubeRep R) t = F (cubeRep R t) := by
-    have hrep : toEuclideanSpaceIoc t = R⁻¹ • cubeRep R t + c := by
-      rw [cubeRep, inv_smul_smul₀ hR.ne', sub_add_cancel]
-    have hm : mFourier (-n) t = 𝐞 ⟪R⁻¹ • cubeRep R t + c, latticePoint (-n)⟫ := by
-      rw [← hrep, ← TauCeti.UnitAddTorus.mFourier_proj,
-        _root_.UnitAddTorus.proj_toEuclideanSpaceIoc]
-    simp only [hm, F, u, Function.comp_apply, Circle.smul_def, smul_smul, ← Circle.coe_mul,
-      ← AddChar.map_add_eq_mul]
-    congr 4
-    simp only [ξ, latticePoint_neg, inner_neg_right, inner_add_left, real_inner_smul_left,
-      real_inner_smul_right]
-    ring
-  have hF : AEStronglyMeasurable F (volume.map (cubeRep (d := d) R)) :=
-    aestronglyMeasurable_map_cubeRep ((((Real.continuous_fourierChar.comp
-      (by fun_prop)).aestronglyMeasurable).smul hf).const_smul u) hR
-  rw [TauCeti.UnitAddTorus.mFourierCoeff_eq_integral_volume, integral_congr_ae (ae_of_all _ hpt),
-    ← integral_map (aemeasurable_cubeRep R) hF, map_cubeRep_volume hR, integral_smul_measure,
-    integral_smul, ← integral_indicator (measurableSet_cubeSet R), Real.fourier_eq]
-  simp_rw [indicator_smul_apply]
-  rw [norm_smul, norm_smul, Circle.norm_coe, one_mul, ENNReal.toReal_ofReal (by positivity),
-    Real.norm_of_nonneg (by positivity)]
+  rw [show f ∘ cubeRep R = fun t ↦ f (R • (toEuclideanSpaceIoc t - WithLp.toLp 2 fun _ ↦ 1 / 2))
+    from rfl,
+    TauCeti.UnitAddTorus.mFourierCoeff_comp_smul_toEuclideanSpaceIoc_sub hf hR, norm_smul,
+    norm_smul, Circle.norm_coe, one_mul, Real.norm_of_nonneg (by positivity)]
+  -- The cube of the general statement is `cubeSet R` by definition.
+  rfl
 
 omit [NormedSpace ℂ X] [CompleteSpace X] in
 /-- Read on the torus through the scaled representatives, `f` has `Lᵖ` norm `R^(-d/p)` times the
@@ -436,52 +417,19 @@ private theorem map_floorIdx_volume {R : ℝ} (hR : 0 < R) :
   rw [hcomp, ← Measure.map_map (by fun_prop) (PiLp.volume_preserving_ofLp d).measurable,
     (PiLp.volume_preserving_ofLp d).map_eq, map_volume_floor_div (inv_pos.2 hR), inv_pow]
 
-omit [Fintype d] in
-/-- The lower left corners `R⁻¹ ⌊R ξ⌋` of the cells containing `ξ` tend to `ξ` as `R → ∞`. -/
-private theorem tendsto_inv_smul_latticePoint_floorIdx {R : ℕ → ℝ} (hR : Tendsto R atTop atTop)
-    (ξ : EuclideanSpace ℝ d) :
-    Tendsto (fun k ↦ (R k)⁻¹ • latticePoint (floorIdx (R k) ξ)) atTop (𝓝 ξ) := by
-  have hcoord (x : ℝ) : Tendsto (fun k ↦ (R k)⁻¹ * ⌊R k * x⌋) atTop (𝓝 x) := by
-    have hinv : Tendsto (fun k ↦ x - (R k)⁻¹) atTop (𝓝 x) := by
-      simpa using tendsto_const_nhds.sub (tendsto_inv_atTop_zero.comp hR)
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hinv tendsto_const_nhds ?_ ?_ <;>
-      filter_upwards [hR.eventually_gt_atTop 0] with k hk
-    · have hx : x - (R k)⁻¹ = (R k)⁻¹ * (R k * x - 1) := by field_simp
-      rw [hx]
-      exact mul_le_mul_of_nonneg_left (by linarith [Int.lt_floor_add_one (R k * x)])
-        (inv_nonneg.2 hk.le)
-    · have hx : x = (R k)⁻¹ * (R k * x) := by field_simp
-      conv_rhs => rw [hx]
-      exact mul_le_mul_of_nonneg_left (Int.floor_le _) (inv_nonneg.2 hk.le)
-  have h := ((PiLp.continuous_toLp 2 _).tendsto (WithLp.ofLp ξ)).comp
-    (tendsto_pi_nhds.2 fun i ↦ hcoord (ξ i))
-  convert h using 2 with k
-  ext i
-  simp [floorIdx, latticePoint_apply]
-
 omit [CompleteSpace X] in
 /-- As the cube `[-R/2, R/2]ᵈ` exhausts `ℝᵈ` and the frequencies converge, the Fourier transforms
-of the cut-off functions converge, by dominated convergence. -/
+of the cut-off functions converge, since they converge to `𝓕 f` uniformly. -/
 private theorem tendsto_fourier_indicator_cubeSet
     {f : EuclideanSpace ℝ d → X} (hf : Integrable f) {R : ℕ → ℝ} (hR : Tendsto R atTop atTop)
     {ξ : ℕ → EuclideanSpace ℝ d} {ξ₀ : EuclideanSpace ℝ d} (hξ : Tendsto ξ atTop (𝓝 ξ₀)) :
     Tendsto (fun k ↦ 𝓕 ((cubeSet (R k)).indicator f) (ξ k)) atTop (𝓝 (𝓕 f ξ₀)) := by
-  simp only [Real.fourier_eq]
-  refine tendsto_integral_of_dominated_convergence (fun y ↦ ‖f y‖)
-    (fun k ↦ ((Real.continuous_fourierChar.comp (by fun_prop)).aestronglyMeasurable).smul
-      (hf.1.indicator (measurableSet_cubeSet _))) hf.norm
-    (fun k ↦ ae_of_all _ fun y ↦ ?_) (ae_of_all _ fun y ↦ ?_)
-  · rw [Circle.norm_smul]
-    exact norm_indicator_le_norm_self f y
-  · have hmem : ∀ᶠ k in atTop, (cubeSet (R k)).indicator f y = f y := by
-      filter_upwards [hR.eventually_ge_atTop (2 * ‖y‖)] with k hk
-      refine indicator_of_mem (fun i ↦ abs_le.1 ?_) f
-      rw [← Real.norm_eq_abs]
-      linarith [PiLp.norm_apply_le y i]
-    have hlim := (((Real.continuous_fourierChar.comp (by fun_prop :
-      Continuous fun w : EuclideanSpace ℝ d ↦ -⟪y, w⟫)).tendsto ξ₀).comp hξ).smul
-        (tendsto_const_nhds (x := f y))
-    exact hlim.congr' (hmem.mono fun k hk ↦ by simp only [Function.comp_apply, hk])
+  refine (hf.tendstoUniformly_fourier_indicator (fun _ ↦ measurableSet_cubeSet _)
+    (ae_of_all _ fun y ↦ ?_)).tendsto_comp hf.continuous_fourier.continuousAt hξ
+  filter_upwards [hR.eventually_ge_atTop (2 * ‖y‖)] with k hk i
+  refine abs_le.1 ?_
+  rw [← Real.norm_eq_abs]
+  linarith [PiLp.norm_apply_le y i]
 
 omit [CompleteSpace X] in
 /-- **The Riemann sum step.** For `R > 0`, a torus bound `A` bounds the `L^q` norm of the step
@@ -545,7 +493,7 @@ theorem TorusBound.fourierBound [Fact (1 ≤ p)] [Fact (1 ≤ q)]
   set H : ℕ → EuclideanSpace ℝ d → X := fun k ξ ↦ 𝓕 ((cubeSet ((k : ℝ) + 1)).indicator f)
     (((k : ℝ) + 1)⁻¹ • latticePoint (floorIdx ((k : ℝ) + 1) ξ))
   have hlim (ξ : EuclideanSpace ℝ d) : Tendsto (fun k ↦ H k ξ) atTop (𝓝 (𝓕 f ξ)) :=
-    tendsto_fourier_indicator_cubeSet hf hR (tendsto_inv_smul_latticePoint_floorIdx hR ξ)
+    tendsto_fourier_indicator_cubeSet hf hR (tendsto_inv_smul_latticePoint_floor hR ξ)
   have hH (k : ℕ) : AEStronglyMeasurable (H k) volume :=
     ((StronglyMeasurable.of_discrete (f := fun n : d → ℤ ↦ 𝓕 ((cubeSet ((k : ℝ) + 1)).indicator f)
       (((k : ℝ) + 1)⁻¹ • latticePoint n))).comp_measurable
