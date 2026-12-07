@@ -19,9 +19,9 @@ neighbourhood of `a`, then `g b = f a` when both maps are continuous there and t
 Hausdorff. The points where a continuous map avoids finitely many continuously varying values
 form an open set; so if a continuous map `f` avoids at `x` the limits of finitely many converging
 values, it avoids the values themselves, eventually, on a whole neighbourhood of `x`, since the
-pairs `(c, y)` with `f y` off every `c i` form an open set. For the same reason a continuous map
-whose values lie on finitely many continuous branches through distinct points follows, near a
-point, the branch through its value there.
+pairs `(c, y)` with `f y` off every `c i` form an open set. For the same reason, finitely many
+maps continuous at a point and taking pairwise distinct values there stay pairwise distinct near
+that point.
 
 Mathlib's `image_closure_of_isCompact` identifies the image of a compact closure with the closure
 of the image; consequently a map into a Hausdorff space that is continuous on the closure of a
