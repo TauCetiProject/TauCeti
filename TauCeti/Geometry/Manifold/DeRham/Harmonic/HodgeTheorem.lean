@@ -147,8 +147,7 @@ theorem range_hodgeLaplacian_eq_ker_harmonicProjection :
       LinearMap.ker (harmonicProjection o hkl hkl') := by
   refine le_antisymm ?_ fun φ hφ ↦ ?_
   · rintro _ ⟨β, rfl⟩
-    rw [LinearMap.mem_ker, SmoothForm.hodgeLaplacian_add_one_add_one o hkl' hkl, map_add,
-      harmonicProjection_codifferential, harmonicProjection_mextDerivₗ, add_zero]
+    exact harmonicProjection_hodgeLaplacian o hkl hkl' β
   · obtain ⟨β, hβ⟩ := exists_hodgeLaplacian_eq_sub_harmonicProjection o hkl hkl' φ
     exact ⟨β, by rw [hβ, LinearMap.mem_ker.1 hφ, Submodule.coe_zero, sub_zero]⟩
 
