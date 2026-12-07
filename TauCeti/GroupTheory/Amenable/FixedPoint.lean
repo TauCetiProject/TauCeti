@@ -122,6 +122,7 @@ theorem coe_smul_mk_toWeakDual (g : G) (m : Mean G) :
   simp
 
 /-- The element `g` acts on the means in the weak-* dual by the transpose of `L_(g⁻¹)`. -/
+@[simp]
 theorem coe_smul_apply (g : G) (x : Set.range (toWeakDual : Mean G → WeakDual ℝ (UCB G)))
     (f : UCB G) :
     ((g • x : Set.range (toWeakDual : Mean G → WeakDual ℝ (UCB G))) : WeakDual ℝ (UCB G)) f =
@@ -144,7 +145,7 @@ theorem coe_smul_add_smul (g : G) (x y : Set.range (toWeakDual : Mean G → Weak
   refine DFunLike.ext _ _ fun f => ?_
   -- Evaluate through `WeakDual.toStrongDual`, whose values at sums and multiples are computed.
   rw [coe_smul_apply, ← WeakDual.toStrongDual_apply, ← WeakDual.toStrongDual_apply (_ + _)]
-  simp [coe_smul_apply]
+  simp
 
 /-- The action map of `G` on the means in the weak-* dual is jointly continuous. -/
 instance instContinuousSMulRangeToWeakDual :

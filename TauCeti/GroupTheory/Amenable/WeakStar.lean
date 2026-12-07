@@ -158,15 +158,7 @@ instance instContinuousEval : ContinuousEval (Mean G) (UCB G) ℝ where
     have hconst (f : UCB G) : Continuous fun m : Mean G => m f := by
       simpa only [Function.comp_def, id_eq, toWeakDual_apply] using
         (WeakDual.continuous_eval continuous_id f).comp continuous_toWeakDual
-    refine continuous_iff_continuousAt.2 fun p => ?_
-    -- Write `m f = m (f - f₀) + m f₀`, where `|m (f - f₀)| ≤ ‖f - f₀‖`.
-    have h₁ : Tendsto (fun q : Mean G × UCB G => q.1 (q.2 - p.2)) (𝓝 p) (𝓝 0) := by
-      refine squeeze_zero_norm (fun q => abs_apply_le_norm q.1 (q.2 - p.2)) ?_
-      simpa using ((continuous_snd.sub continuous_const).norm.tendsto p :
-        Tendsto (fun q : Mean G × UCB G => ‖q.2 - p.2‖) (𝓝 p) (𝓝 ‖p.2 - p.2‖))
-    have h₂ := h₁.add (((hconst p.2).comp continuous_fst).tendsto p)
-    rw [zero_add] at h₂
-    exact h₂.congr fun q => by simp
+    exact continuous_prod_of_continuous_lipschitzWith' _ 1 (fun m => m.lipschitzWith) hconst
 
 instance : T2Space (Mean G) :=
   isEmbedding_toWeakDual.t2Space
