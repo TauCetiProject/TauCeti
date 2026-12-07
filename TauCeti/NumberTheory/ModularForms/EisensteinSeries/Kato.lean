@@ -312,6 +312,18 @@ private lemma dft_singleRow (a : Fin 2 → ZMod N) (c m : ZMod N) :
       if c = a 0 then ZMod.stdAddChar (a 1 * m) else 0 := by
   simp [ZMod.dft_apply, Pi.single_apply, funext_iff, Fin.forall_fin_two, ite_and, mul_comm]
 
+/-- The discrete Fourier coefficient at `-m` of the folded rows `c` and `-c` of any weight `w`,
+as in `qExpansion_coeff_of_coe_eq_weightedEisensteinSeries`, split by linearity and the reflection
+`d ↦ -d` into the coefficients of the rows `c` at `-m` and `-c` at `m`. -/
+private lemma dft_row_fold (w : (Fin 2 → ZMod N) → ℂ) (c m : ZMod N) :
+    𝓕 (fun d ↦ w ![c, d] + (-1) ^ k * w ![-c, -d]) (-m) =
+      𝓕 (fun d ↦ w ![c, d]) (-m) + (-1) ^ k * 𝓕 (fun d ↦ w ![-c, d]) m := by
+  have h := congr_fun (ZMod.dft_comp_neg fun d ↦ w ![-c, d]) (-m)
+  rw [neg_neg] at h
+  rw [← h, ← smul_eq_mul, ← Pi.smul_apply, ← Pi.add_apply, ← map_smul, ← map_add]
+  -- the two summed functions agree pointwise by the definitions of `+` and `•` on functions
+  rfl
+
 /-- The discrete Fourier coefficients of the rows `c` and `-c` of the weight `Pi.single a 1` of
 `E^(k)`, folded together as in `qExpansion_coeff_of_coe_eq_weightedEisensteinSeries`. -/
 private lemma dft_singleRow_fold (a : Fin 2 → ZMod N) (c m : ZMod N) :
@@ -319,14 +331,10 @@ private lemma dft_singleRow_fold (a : Fin 2 → ZMod N) (c m : ZMod N) :
       (-1) ^ k * (Pi.single a 1 : (Fin 2 → ZMod N) → ℂ) ![-c, -d]) (-m) =
       (if c = a 0 then ZMod.stdAddChar (a 1 * m) else 0) +
         (-1) ^ k * if c = -a 0 then ZMod.stdAddChar (-(a 1 * m)) else 0 := by
-  have hfun : (fun d ↦ (Pi.single a 1 : (Fin 2 → ZMod N) → ℂ) ![c, d] +
-      (-1) ^ k * (Pi.single a 1 : (Fin 2 → ZMod N) → ℂ) ![-c, -d]) =
-      (fun d ↦ (Pi.single a 1 : (Fin 2 → ZMod N) → ℂ) ![c, d]) +
-        ((-1 : ℂ) ^ k) • fun d ↦ (Pi.single (-a) 1 : (Fin 2 → ZMod N) → ℂ) ![c, d] := by
-    ext d
-    simp [Pi.single_apply, funext_iff, Fin.forall_fin_two, neg_eq_iff_eq_neg]
-  rw [hfun, map_add, map_smul, Pi.add_apply, Pi.smul_apply, dft_singleRow, dft_singleRow]
-  simp
+  have h := dft_singleRow a (-c) (-m)
+  rw [neg_neg] at h
+  rw [dft_row_fold, dft_singleRow, h]
+  simp only [neg_eq_iff_eq_neg, mul_neg]
 
 /-- The symplectic character `x ↦ ζ_N^(a₁ x₀ - a₀ x₁)` on the row `x = (c, d)` is
 `ζ_N^(a₁ c) ζ_N^(-a₀ d)`. -/
@@ -355,18 +363,12 @@ private lemma dft_symplecticRow_fold (a : Fin 2 → ZMod N) (c m : ZMod N) :
         (a 1 * (![-c, -d] : Fin 2 → ZMod N) 0 - a 0 * (![-c, -d] : Fin 2 → ZMod N) 1)) (-m) =
       N * ((if m = a 0 then ZMod.stdAddChar (a 1 * c) else 0) +
         (-1) ^ k * if m = -a 0 then ZMod.stdAddChar (-(a 1 * c)) else 0) := by
-  have hfun : (fun d ↦ ZMod.stdAddChar (a 1 * (![c, d] : Fin 2 → ZMod N) 0 -
-      a 0 * (![c, d] : Fin 2 → ZMod N) 1) + (-1) ^ k * ZMod.stdAddChar
-        (a 1 * (![-c, -d] : Fin 2 → ZMod N) 0 - a 0 * (![-c, -d] : Fin 2 → ZMod N) 1)) =
-      (fun d ↦ ZMod.stdAddChar (a 1 * (![c, d] : Fin 2 → ZMod N) 0 -
-        a 0 * (![c, d] : Fin 2 → ZMod N) 1)) + ((-1 : ℂ) ^ k) • fun d ↦ ZMod.stdAddChar
-          ((-a) 1 * (![c, d] : Fin 2 → ZMod N) 0 - (-a) 0 * (![c, d] : Fin 2 → ZMod N) 1) := by
-    ext d
-    rw [Pi.add_apply, Pi.smul_apply, smul_eq_mul, stdAddChar_symplectic_row,
-      stdAddChar_symplectic_row, stdAddChar_symplectic_row]
-    simp only [Pi.neg_apply, mul_neg, neg_mul, neg_neg]
-  rw [hfun, map_add, map_smul, Pi.add_apply, Pi.smul_apply, dft_symplecticRow,
-    dft_symplecticRow, smul_eq_mul, Pi.neg_apply, Pi.neg_apply, neg_mul]
+  have h := dft_symplecticRow a (-c) (-m)
+  rw [neg_neg] at h
+  refine (dft_row_fold k (fun x : Fin 2 → ZMod N ↦ ZMod.stdAddChar (a 1 * x 0 - a 0 * x 1))
+    c m).trans ?_
+  rw [dft_symplecticRow, h]
+  simp only [neg_eq_iff_eq_neg, mul_neg]
   ring
 
 /-- **The `q`-expansion of `E^(k)`.** In `q_N = e^{2πiτ/N}`, the constant coefficient of
