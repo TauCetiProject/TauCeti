@@ -9,7 +9,9 @@ public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Analysis.Complex.Circle
 -- The remaining imports are proof-only: the circle exponential `Circle.exp` and its derivative,
 -- `z * conj z = 1` on the circle, the coefficients, roots and values of reflected polynomials,
--- and the factorization of a split polynomial through its roots.
+-- the factorization of a split polynomial through its roots, and polynomials from coefficient
+-- vectors.
+import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Algebra.Polynomial.Reverse
@@ -305,29 +307,28 @@ private lemma hasOuterFactor : ∀ (n : ℕ) (P : ℂ[X]), P ≠ 0 → P.natDegr
 
 /-- The polynomial `∑ k, a k X ^ (k + n)` attached to a trigonometric polynomial. -/
 private noncomputable def toPolynomial (n : ℕ) (a : ℤ → ℂ) : ℂ[X] :=
-  ∑ k ∈ Finset.Icc (-(n : ℤ)) n, C (a k) * X ^ (k + n).toNat
+  ofFn (2 * n + 1) fun i ↦ a ((i : ℕ) - n)
 
 /-- The polynomial attached to a trigonometric polynomial of degree `n` has degree at most
 `2 n`. -/
 private lemma natDegree_toPolynomial_le (n : ℕ) (a : ℤ → ℂ) :
-    (toPolynomial n a).natDegree ≤ 2 * n := by
-  refine natDegree_sum_le_of_forall_le _ _ fun k hk ↦ (natDegree_C_mul_X_pow_le _ _).trans ?_
-  rw [Finset.mem_Icc] at hk
-  omega
+    (toPolynomial n a).natDegree ≤ 2 * n :=
+  Nat.lt_succ_iff.1 (ofFn_natDegree_lt (by omega) _)
 
 /-- On the circle, the trigonometric polynomial is `conj z ^ n` times its attached polynomial. -/
 private lemma conj_pow_mul_eval_toPolynomial (n : ℕ) (a : ℤ → ℂ) (z : Circle) :
     conj (z : ℂ) ^ n * (toPolynomial n a).eval (z : ℂ) =
       ∑ k ∈ Finset.Icc (-(n : ℤ)) n, a k * (z : ℂ) ^ k := by
-  rw [toPolynomial, eval_finsetSum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k hk ↦ ?_
-  rw [Finset.mem_Icc] at hk
-  have hpow : (z : ℂ) ^ (k + n).toNat = (z : ℂ) ^ (k + n) := by
-    rw [← zpow_natCast, Int.toNat_of_nonneg (by omega)]
-  rw [eval_mul, eval_C, eval_pow, eval_X, hpow, ← zpow_natCast (conj (z : ℂ)) n, ← map_zpow₀,
-    mul_left_comm, mul_comm _ ((z : ℂ) ^ (k + n)),
+  have hn : ((n : ℤ) + 1 - -(n : ℤ)).toNat = 2 * n + 1 := by omega
+  rw [toPolynomial, ofFn_eq_sum_monomial, eval_finsetSum, Finset.mul_sum, Int.Icc_eq_finset_map,
+    Finset.sum_map, hn, ← Fin.sum_univ_eq_sum_range]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp only [eval_monomial, Function.Embedding.trans_apply, Nat.castEmbedding_apply,
+    addLeftEmbedding_apply]
+  rw [← zpow_natCast (conj (z : ℂ)) n, ← map_zpow₀, ← zpow_natCast (z : ℂ) i, mul_left_comm,
+    mul_comm _ ((z : ℂ) ^ ((i : ℕ) : ℤ)),
     Complex.zpow_mul_conj_zpow_of_mem_sphere (mem_sphere_zero_iff_norm.2 (Circle.norm_coe z)),
-    add_sub_cancel_right]
+    neg_add_eq_sub]
 
 /-! ### Uniqueness -/
 
