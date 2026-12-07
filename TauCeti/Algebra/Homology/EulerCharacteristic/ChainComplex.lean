@@ -97,6 +97,7 @@ theorem homologyEulerChar_eq_finsum_finrank :
   simp only [HomologicalComplex.homologyEulerChar, GradedObject.eulerChar,
     ComplexShape.eulerCharSignsDownNat_χ, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one]
 
+variable {K} in
 /-- A chain map of complexes of modules that is bijective in degree `q`, surjective in degree
 `q + 1` and injective in degree `q - 1` is a quasi-isomorphism in degree `q`. This is
 `HomologicalComplex.quasiIsoAt_of_epi_of_isIso_of_mono` for complexes of modules indexed by `ℕ`,
@@ -118,6 +119,7 @@ theorem quasiIsoAt_of_surjective_of_injective {L : ChainComplex (ModuleCat.{v} R
     exact (ModuleCat.mono_iff_injective _).2 hinj₁
   exact HomologicalComplex.quasiIsoAt_of_epi_of_isIso_of_mono f q
 
+variable {K} in
 /-- A chain map of complexes of modules that is bijective in degree `q`, surjective in degree
 `q + 1` and injective in degree `q - 1` keeps the rank of the homology in degree `q`. -/
 theorem finrank_homology_eq_of_surjective_of_injective {L : ChainComplex (ModuleCat.{v} R) ℕ}
@@ -125,7 +127,7 @@ theorem finrank_homology_eq_of_surjective_of_injective {L : ChainComplex (Module
     (hsurj : Function.Surjective (f.f q).hom) (hinj : Function.Injective (f.f q).hom)
     (hinj₁ : Function.Injective (f.f (q - 1)).hom) :
     finrank R (L.homology q) = finrank R (K.homology q) := by
-  have := quasiIsoAt_of_surjective_of_injective K f hsurj₁ hsurj hinj hinj₁
+  have := quasiIsoAt_of_surjective_of_injective f hsurj₁ hsurj hinj hinj₁
   exact (isoOfQuasiIsoAt f q).toLinearEquiv.finrank_eq.symm
 
 end Ring
@@ -207,6 +209,7 @@ theorem eulerChar_eq_homologyEulerChar [∀ n, Module.Finite k (K.X n)]
   exact K.eulerChar_eq_homologyEulerChar_of_finset (Finset.range (n + 1))
     (fun i hi ↦ hn i (by simp at hi; omega)) (fun _ _ ↦ inferInstance)
 
+variable {K} in
 /-- **Positive and negative cells.**  Let `f : K ⟶ L` be a map of chain complexes of
 finite-dimensional vector spaces, injective in every degree and surjective in every degree except
 `m + 1`, where the dimension goes up by one. Then either `dim H_{m+1}` goes up by one, or `dim H_m`
@@ -231,7 +234,7 @@ theorem finrank_homology_eq_add_one_or_add_one_eq [∀ n, Module.Finite k (K.X n
       finrank k (LinearMap.range (K.d i j).hom) := fun i j hi ↦
     HomologicalComplex.finrank_range_d_eq_of_surjective_of_injective f (hsurj i hi) (hinj j)
   have hq : ∀ q, q ≠ m → q ≠ m + 1 → finrank k (L.homology q) = finrank k (K.homology q) :=
-    fun q _ h₂ ↦ finrank_homology_eq_of_surjective_of_injective K f
+    fun q _ h₂ ↦ finrank_homology_eq_of_surjective_of_injective f
       (hsurj (q + 1) (by omega)) (hsurj q h₂) (hinj q) (hinj (q - 1))
   -- The rank of `L_{m+1} ⟶ L_m` exceeds that of `K_{m+1} ⟶ K_m` by `0` or `1`.
   have hB₁ := HomologicalComplex.finrank_range_d_le_finrank_range_d_of_injective f (i := m + 1)

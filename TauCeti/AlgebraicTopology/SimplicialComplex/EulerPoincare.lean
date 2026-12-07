@@ -190,7 +190,7 @@ theorem betti_insert_face [Finite ι] {K L : AbstractSimplicialComplex ι} {σ :
     fun τ hτ ↦ by
       rw [hL]
       exact Set.mem_insert_of_mem _ hτ
-  refine ChainComplex.finrank_homology_eq_add_one_or_add_one_eq _
+  refine ChainComplex.finrank_homology_eq_add_one_or_add_one_eq
     (TauCeti.orderedSimplicialChainComplexMap 𝕜
       (PreAbstractSimplicialComplex.SimplicialMap.inclusion hKL)) (m := p)
     (TauCeti.injective_orderedSimplicialChainComplexMap_inclusion_f 𝕜 hKL)
