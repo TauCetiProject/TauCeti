@@ -36,6 +36,9 @@ the value is the image of the germ of `s` under Mathlib's
   a smaller open through which the point factors.
 * `AlgebraicGeometry.Scheme.Hom.sectionValue_comp`: the value of `s` at `x ≫ g` is the value at `x`
   of the pull-back of `s` along `g`.
+* `AlgebraicGeometry.Scheme.Hom.sectionValue_comp_ι`: at a point `w` of the open subscheme `U`,
+  the value of a regular function on `U` is the pull-back along `w` of the corresponding global
+  function of `U`.
 * `AlgebraicGeometry.Scheme.Hom.sectionValue_specMap`: on `Spec A`, the value at the point of a
   ring homomorphism `φ : A ⟶ R` of the function of `a : A` is `φ a`.
 * `AlgebraicGeometry.Scheme.Hom.sectionValue_specMap_comp`: for a ring homomorphism `φ : R ⟶ S`,
@@ -142,6 +145,22 @@ theorem sectionValue_comp (g : X ⟶ Y) {V : Y.Opens} (s : Γ(Y, V)) :
   · rw [sectionValue_of_preimage_eq_top x h, sectionValue_of_preimage_eq_top (x ≫ g) h]
     exact congrArg (fun ψ ↦ (ψ ≫ (ΓSpecIso R).hom).hom s) (Scheme.Hom.comp_appLE x g V ⊤ h.ge)
   · rw [sectionValue_of_preimage_ne_top x h, sectionValue_of_preimage_ne_top (x ≫ g) h]
+
+/-- The value of a global function is its pull-back to `Γ(Spec R, ⊤) ≅ R`. -/
+theorem sectionValue_top (s : Γ(X, ⊤)) : x.sectionValue s = (ΓSpecIso R).hom (x.appTop s) := by
+  simp [sectionValue_of_preimage_eq_top x x.preimage_top, Hom.app_eq_appLE]
+
+/-- The value of a regular function on `U` at a point of the open subscheme `U` is the pull-back
+of the corresponding global function of `U`. -/
+theorem sectionValue_comp_ι (w : Spec R ⟶ U.toScheme) (s : Γ(X, U)) :
+    (w ≫ U.ι).sectionValue s = (ΓSpecIso R).hom (w.appTop (U.topIso.inv s)) := by
+  have e : U.toScheme.presheaf.map (homOfLE U.ι_preimage_self.ge).op (U.ι.app U s) =
+      U.topIso.inv s := by
+    rw [← CommRingCat.comp_apply, ← Hom.appLE, Opens.ι_appLE, Opens.topIso_inv]
+    -- Both sides restrict along a morphism `U.ι ''ᵁ ⊤ ⟶ U` of opens, and such morphisms are unique.
+    congr 3
+  rw [sectionValue_comp, ← sectionValue_res w (homOfLE U.ι_preimage_self.ge) w.preimage_top, e,
+    sectionValue_top]
 
 /-- On `Spec A`, the value at the point of a ring homomorphism `φ : A ⟶ R` of a global function is
 the image under `φ` of the corresponding element of `A`. -/
