@@ -20,13 +20,14 @@ negative powers `A^{-σ}` for `0 < σ < 1` as chart quantizations of classical s
 (`TauCeti.exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_classicalSymbol_sub`).
 This file passes from `A^{-σ}` to `A^{-(σ + 1)} = A^{-1} A^{-σ}` without a new contour integral.
 
-**The step.** Suppose that `A^{-σ} = ∑ᵢ θᵢ Op(cᵢ) φᵢ - S` for classical symbols `cᵢ` of order
-`a ≤ 0` vanishing at the positions outside closed sets `Kᵢ`, with `S : L²(M, μ) → H^{2 s}(M)` for
-every `s`. Let `p'ᵢ` be the symbols of `P` in the charts near the supports of cutoffs `ψᵢ` with
-`ψᵢ = 1` on `Kᵢ` and `θᵢ = 1` on the support of `ψᵢ`, with elliptic principal symbols. In each
-chart, dividing `cᵢ` by `p'ᵢ` (`TauCeti.ClassicalSymbol.exists_isSmoothing_sharp_sub`) gives
-classical symbols `c'ᵢ` of order `a - 2`, vanishing outside the support of `ψᵢ`, with principal
-symbol `σ(p'ᵢ)⁻¹ σ(cᵢ)`, such that `p'ᵢ # c'ᵢ - cᵢ` is smoothing. Since
+**The step.** This needs only that `P` is elliptic of order `2`. Suppose that
+`A^{-σ} = ∑ᵢ θᵢ Op(cᵢ) φᵢ - S` for classical symbols `cᵢ` of order `a ≤ 0` vanishing at the
+positions outside closed sets `Kᵢ`, with `S : L²(M, μ) → H^{2 s}(M)` for every `s`. Let `p'ᵢ`
+be the symbols of `P` in the charts near the supports of cutoffs `ψᵢ` with `ψᵢ = 1` on `Kᵢ` and
+`θᵢ = 1` on the support of `ψᵢ`, with elliptic principal symbols. In each chart, dividing `cᵢ`
+by `p'ᵢ` (`TauCeti.ClassicalSymbol.exists_isSmoothing_sharp_sub`) gives classical symbols `c'ᵢ`
+of order `a - 2`, vanishing outside the support of `ψᵢ`, with principal symbol `σ(p'ᵢ)⁻¹ σ(cᵢ)`,
+such that `p'ᵢ # c'ᵢ - cᵢ` is smoothing. Since
 `P ∘ ∑ᵢ θᵢ Op(c'ᵢ) φᵢ = ∑ᵢ θᵢ Op(p'ᵢ # c'ᵢ) φᵢ`
 (`TauCeti.chartSobolevExtension_comp_chartSobolevInclusion_comp_chartSobolevQuantization`), the
 operator `T = ∑ᵢ θᵢ Op(c'ᵢ) φᵢ` satisfies `A T = A^{-σ} + R` with `R` mapping `L²(M, μ)` into every
@@ -207,8 +208,9 @@ private theorem exists_classicalSymbol_coefficient_sharp_eq_add {κ : Type*} {k'
   rw [hbd, add_sub_cancel]
   simp only [Symbol.coefficient_sharp, hc'b]
 
-/-- **From `A^{-σ}` to `A^{-(σ + 1)}`.** Let `D`, `P`, the charts `eᵢ` and the cutoffs `φᵢ`, `θᵢ`
-be as in
+/-- **From `A^{-σ}` to `A^{-(σ + 1)}`.** Let `D` be a real differential operator of order at most
+`2` on `M` whose complexification `P` is elliptic of order `2` (Laplace type is not needed here),
+let the charts `eᵢ` and the cutoffs `φᵢ`, `θᵢ` be as in
 `TauCeti.exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_classicalSymbol_sub`,
 let the realization `A` of `P` in `L²(M, μ)` with domain `H²(M)` be self-adjoint, strictly positive
 and with compact resolvent, and let `p'ᵢ` be classical symbols of differential operators of order
@@ -226,8 +228,7 @@ symbols `σ(p'ᵢ)⁻¹ ∘ σ(cᵢ)`, such that for each `s ≥ 0`
 
 with an operator `S' : L²(M, μ) → H^{2 s}(M)`. -/
 theorem exists_negPow_add_one_chartSobolevRealization_eq_chartSobolevQuantization_sub
-    (hD : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
-      smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint D ξ < 0)
+    (hPe : IsClassicalElliptic 2 (ContMDiffMap.complexifyLinearMap D.val))
     (hθψ : ∀ i, ∀ x ∈ tsupport (ψ i), θ i x = 1)
     (hA : IsSelfAdjoint (chartSobolevRealization hμ he φ hφ
       (ContMDiffMap.complexifyLinearMap D.val) (zero_le_two : (0 : ℝ) ≤ 2)))
@@ -273,11 +274,6 @@ theorem exists_negPow_add_one_chartSobolevRealization_eq_chartSobolevQuantizatio
             chartSobolevToLp μ he φ hμ hφ (by positivity) ∘L S := by
   set A := chartSobolevRealization hμ he φ hφ (ContMDiffMap.complexifyLinearMap D.val)
     (zero_le_two : (0 : ℝ) ≤ 2)
-  have hPe : IsClassicalElliptic 2 (ContMDiffMap.complexifyLinearMap D.val) := by
-    have h2 := fun x ↦
-      (isClassicalEllipticAt_complexifyLinearMap_iff D.property x).2 fun ξ hξ ↦ (hD x ξ hξ).ne
-    rw [Nat.cast_ofNat] at h2
-    exact isClassicalElliptic_iff.2 h2
   -- In each chart, divide `cᵢ` by `p'ᵢ` within the support of `ψᵢ`.
   choose c' hc' hc'ψ hprin hsharp using fun i ↦ exists_classicalSymbol_coefficient_sharp_eq_add
     (hb' i) (hk' i) (hell i) (hK i) (ψ i).contDiff (ψ i).hasCompactSupport (hKψ i) (c i) (hcK i)
@@ -308,31 +304,6 @@ theorem exists_negPow_add_one_chartSobolevRealization_eq_chartSobolevQuantizatio
     mul_apply_eq_comp, add_apply, map_add, chartSobolevToLp_chartSobolevInclusion, hE]
   rw [← hT, ← hσ, map_add, map_add, LinearPMap.negPow_one hpos]
   abel
-
-/-- The principal symbols of two differential symbols of order at most `2` that agree at the
-position `x` agree there; in particular so do their summands of order `2`, when these are real
-multiples `q (x, ξ)`, `q' (x, ξ)` of the identity. -/
-private theorem eq_of_differentialSymbol_eq {κ κ' : Type*} {k : κ → ℕ} {s : Finset κ}
-    {v : ∀ α, Fin (k α) → CoordinateSpace n} {b : κ → CoordinateSpace n → ℂ →L[ℂ] ℂ}
-    (hb : ∀ α ∈ s, ContDiff ℝ ∞ (b α)) (hk : ∀ α ∈ s, k α ≤ 2) {k' : κ' → ℕ} {s' : Finset κ'}
-    {v' : ∀ α, Fin (k' α) → CoordinateSpace n} {b' : κ' → CoordinateSpace n → ℂ →L[ℂ] ℂ}
-    (hb' : ∀ α ∈ s', ContDiff ℝ ∞ (b' α)) (hk' : ∀ α ∈ s', k' α ≤ 2)
-    {q q' : CoordinateSpace n × CoordinateSpace n → ℝ}
-    (hq : ∀ x ξ, differentialSymbol {α ∈ s | k α = 2} v b (x, ξ) =
-      (q (x, ξ) : ℂ) • ContinuousLinearMap.id ℂ ℂ)
-    (hq' : ∀ x ξ, differentialSymbol {α ∈ s' | k' α = 2} v' b' (x, ξ) =
-      (q' (x, ξ) : ℂ) • ContinuousLinearMap.id ℂ ℂ)
-    {x : CoordinateSpace n} (h : ∀ η, differentialSymbol s v b (x, η) =
-      differentialSymbol s' v' b' (x, η)) {ξ : CoordinateSpace n} (hξ : ξ ≠ 0) :
-    q (x, ξ) = q' (x, ξ) := by
-  have hp := ClassicalSymbol.coefficient_principal_eq_of_forall_coefficient_eq_add
-    (a := ClassicalSymbol.ofDifferentialSymbol 2 s v b hb hk)
-    (b := ClassicalSymbol.ofDifferentialSymbol 2 s' v' b' hb' hk')
-    (t := (0 : Symbol n ℂ ℂ (2 - 1))) (by norm_num) (x := x)
-    (fun η ↦ by simp [ClassicalSymbol.coefficient_toSymbol_ofDifferentialSymbol, h η]) ξ
-  rw [ClassicalSymbol.coefficient_principal_ofDifferentialSymbol _ _ _ _ _ _ hξ,
-    ClassicalSymbol.coefficient_principal_ofDifferentialSymbol _ _ _ _ _ _ hξ, hq, hq'] at hp
-  simpa using congrArg (fun T : ℂ →L[ℂ] ℂ ↦ T 1) hp
 
 /-- Dividing the scalar symbol `ψ q ^ (-τ)` by `q > 0` gives `ψ q ^ (-(τ + 1))`. -/
 private theorem inverse_smul_id_comp_smul_id {q : ℝ} (hq : 0 < q) (ψ τ : ℝ) :
@@ -393,25 +364,13 @@ private theorem coefficient_principal_inverse_comp_smul_id {κ κ' : Type*} {k :
       (ψ x * q (x, ξ) ^ (-(τ + 1))) • ContinuousLinearMap.id ℂ ℂ := by
   rw [ClassicalSymbol.coefficient_principal_ofDifferentialSymbol _ _ _ _ _ _ hξ, hq]
   by_cases hx : x ∈ tsupport ψ
-  · rw [eq_of_differentialSymbol_eq hb hk hb' hk' hq₀ hq (heq x hx) hξ,
+  · have h := differentialSymbol_filter_eq_of_forall_eq hb hk hb' hk' (heq x hx) hξ
+    rw [hq₀, hq] at h
+    rw [show q₀ (x, ξ) = q (x, ξ) by simpa using congrArg (fun T : ℂ →L[ℂ] ℂ ↦ T 1) h,
       inverse_smul_id_comp_smul_id (hq0 x ξ hξ)]
   · have hψx : ψ x = 0 := image_eq_zero_of_notMem_tsupport hx
     ext
     simp [hψx]
-
-/-- The classical symbol of a differential operator of order at most `2` whose summands of order
-`2` make up `q • id`, with `q (x, ξ) ≥ μ' ‖ξ‖²` for some `μ' > 0`, is elliptic. -/
-private theorem isElliptic_principal_ofDifferentialSymbol {κ : Type*} {k : κ → ℕ}
-    {s : Finset κ} {v : ∀ α, Fin (k α) → CoordinateSpace n}
-    {b : κ → CoordinateSpace n → ℂ →L[ℂ] ℂ} (hb : ∀ α ∈ s, ContDiff ℝ ∞ (b α))
-    (hk : ∀ α ∈ s, k α ≤ 2) {q : CoordinateSpace n × CoordinateSpace n → ℝ}
-    (hq : ∀ x ξ, differentialSymbol {α ∈ s | k α = 2} v b (x, ξ) =
-      (q (x, ξ) : ℂ) • ContinuousLinearMap.id ℂ ℂ) (hq0 : ∀ x ξ, ξ ≠ 0 → 0 < q (x, ξ)) :
-    (ClassicalSymbol.ofDifferentialSymbol 2 s v b hb hk).principal.IsElliptic :=
-  ClassicalSymbol.isElliptic_def.1
-    ((ClassicalSymbol.isElliptic_ofDifferentialSymbol_iff _ _ _ _ _ _).2 fun x ξ hξ ↦ by
-      rw [hq x ξ, ContinuousLinearMap.isInvertible_smul_id_iff]
-      exact Complex.ofReal_ne_zero.2 (hq0 x ξ hξ).ne')
 
 /-- **The negative powers `1 < σ < 2` of an operator of Laplace type are chart quantizations of
 classical symbols.** Let `D`, `P`, the charts `eᵢ` and the cutoffs `φᵢ`, `ψᵢ`, `θᵢ` be as in
@@ -490,10 +449,18 @@ theorem
       hD hφψ (fun i x hx ↦ hθχ i x (hsuppψχ i hx)) hA h hpos hker hτ0 hτ1
   have hq0 (i : ι) (x ξ : CoordinateSpace n) (hξ : ξ ≠ 0) : 0 < q i (x, ξ) :=
     (mul_pos hμ' (pow_pos (norm_pos_iff.2 hξ) 2)).trans_le (hq i x ξ)
+  have hPe : IsClassicalElliptic 2 (ContMDiffMap.complexifyLinearMap D.val) := by
+    have h2 := fun x ↦
+      (isClassicalEllipticAt_complexifyLinearMap_iff D.property x).2 fun ξ hξ ↦ (hD x ξ hξ).ne
+    rw [Nat.cast_ofNat] at h2
+    exact isClassicalElliptic_iff.2 h2
   obtain ⟨c', hc', hc'χ, hprin', hS'⟩ :=
-    exists_negPow_add_one_chartSobolevRealization_eq_chartSobolevQuantization_sub hμ he hφ hD hθχ
+    exists_negPow_add_one_chartSobolevRealization_eq_chartSobolevQuantization_sub hμ he hφ hPe hθχ
       hA h hpos hker hb' hk' heq
-      (fun i ↦ isElliptic_principal_ofDifferentialSymbol (hb' i) (hk' i) (hpq i) (hq0 i))
+      (fun i ↦ ClassicalSymbol.isElliptic_def.1
+        (ClassicalSymbol.isElliptic_ofDifferentialSymbol_of_eq_smul_id (hb' i) (hk' i)
+          (q := fun p ↦ (q i p : ℂ)) (hpq i) fun x ξ hξ ↦
+            Complex.ofReal_ne_zero.2 (hq0 i x ξ hξ).ne'))
       (fun i ↦ isClosed_tsupport (ψ i)) hψχ
       (by linarith [τ.coe_nonneg]) hc₀ hc₀ψ hS₀
   have hord : -2 - 2 * τ + 2 - 2 = -2 - 2 * σ + 2 - ((0 : ℕ) : ℝ) := by rw [hτ]; push_cast; ring
