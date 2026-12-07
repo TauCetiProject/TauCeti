@@ -37,6 +37,16 @@ ranks, the homology bases also have finitely supported ranks
 Bases of two terms of a complex joined by a bijective differential have the same size
 (`HomologicalComplex.card_eq_card_of_bijective_d`).
 
+A chain map `f : C ⟶ D` commutes with the differentials as linear maps
+(`HomologicalComplex.hom_d_comp_hom_f`). If `f` is surjective in degree `i` and injective in degree
+`j`, the images of the differentials from `i` to `j` of `C` and `D` have the same rank
+(`HomologicalComplex.finrank_range_d_eq_of_surjective_of_injective`). Over a division ring, if `f`
+is injective in degree `j` and `D.X j` is finite-dimensional, the image for `D` has at least the
+dimension of that for `C`
+(`HomologicalComplex.finrank_range_d_le_finrank_range_d_of_injective`); if `f` is injective in
+degree `i` and `dim Dᵢ = dim Cᵢ + 1`, it has at most one more
+(`HomologicalComplex.finrank_range_d_le_finrank_range_d_add_one`).
+
 Let `C` be a homological complex of vector spaces over a field `F`. If `C.X j` is
 finite-dimensional, `C` is exact in degree `j` exactly when the dimensions of the images of the
 incoming and outgoing differentials add up to the dimension of `C.X j`
@@ -134,6 +144,53 @@ theorem finite_homology_of_finite {R : Type*} [Ring R] [Nontrivial R] {ι : Type
     have hC : C.ExactAt i := .of_isZero (ModuleCat.isZero_of_subsingleton _)
     have := ModuleCat.subsingleton_of_isZero hC.isZero_homology
     exact hi (Nat.eq_zero_of_not_pos fun hm ↦ (h i).ne_zero ⟨0, hm⟩ (Subsingleton.elim _ _))
+
+/-- The commutation of a chain map with the differentials, read on linear maps. -/
+theorem hom_d_comp_hom_f {R : Type*} [Ring R] {ι : Type*} {c : ComplexShape ι}
+    {C D : HomologicalComplex (ModuleCat R) c} (f : C ⟶ D) (i j : ι) :
+    (D.d i j).hom.comp (f.f i).hom = (f.f j).hom.comp (C.d i j).hom := by
+  rw [← ModuleCat.hom_comp, ← ModuleCat.hom_comp, f.comm]
+
+/-- If a chain map is surjective in degree `i` and injective in degree `j`, the differentials
+from degree `i` to degree `j` of its source and target have images of the same rank. -/
+theorem finrank_range_d_eq_of_surjective_of_injective {R : Type*} [Ring R] {ι : Type*}
+    {c : ComplexShape ι} {C D : HomologicalComplex (ModuleCat R) c} (f : C ⟶ D) {i j : ι}
+    (hi : Function.Surjective (f.f i).hom) (hj : Function.Injective (f.f j).hom) :
+    finrank R (LinearMap.range (D.d i j).hom) = finrank R (LinearMap.range (C.d i j).hom) := by
+  rw [← LinearMap.range_comp_of_range_eq_top (D.d i j).hom (LinearMap.range_eq_top.2 hi),
+    hom_d_comp_hom_f, LinearMap.range_comp]
+  exact (Submodule.equivMapOfInjective _ hj _).finrank_eq.symm
+
+/-- If a chain map of complexes of vector spaces is injective in degree `j`, and its target is
+finite-dimensional in degree `j`, the image of the differential from degree `i` to degree `j` of
+its target has at least the dimension of that of its source. -/
+theorem finrank_range_d_le_finrank_range_d_of_injective {k : Type*} [DivisionRing k] {ι : Type*}
+    {c : ComplexShape ι} {C D : HomologicalComplex (ModuleCat k) c} (f : C ⟶ D) {i j : ι}
+    [Module.Finite k (D.X j)] (hj : Function.Injective (f.f j).hom) :
+    finrank k (LinearMap.range (C.d i j).hom) ≤ finrank k (LinearMap.range (D.d i j).hom) := by
+  rw [(Submodule.equivMapOfInjective _ hj _).finrank_eq, ← LinearMap.range_comp,
+    ← hom_d_comp_hom_f]
+  exact Submodule.finrank_mono (LinearMap.range_comp_le_range _ _)
+
+/-- If a chain map of complexes of vector spaces is injective in degree `i`, where the dimension
+of its target exceeds that of its source by one, the image of the differential from degree `i` to
+degree `j` of its target has at most one more dimension than that of its source. -/
+theorem finrank_range_d_le_finrank_range_d_add_one {k : Type*} [DivisionRing k] {ι : Type*}
+    {c : ComplexShape ι} {C D : HomologicalComplex (ModuleCat k) c} (f : C ⟶ D) {i j : ι}
+    (hi : Function.Injective (f.f i).hom) (hX : finrank k (D.X i) = finrank k (C.X i) + 1) :
+    finrank k (LinearMap.range (D.d i j).hom) ≤
+      finrank k (LinearMap.range (C.d i j).hom) + 1 := by
+  have : Module.Finite k (D.X i) := Module.finite_of_finrank_pos (by omega)
+  have : Module.Finite k (C.X i) := Module.Finite.of_injective _ hi
+  have hker : (LinearMap.ker (C.d i j).hom).map (f.f i).hom ≤ LinearMap.ker (D.d i j).hom := by
+    rintro _ ⟨x, hx, rfl⟩
+    simp only [SetLike.mem_coe, LinearMap.mem_ker] at hx ⊢
+    rw [← LinearMap.comp_apply, hom_d_comp_hom_f, LinearMap.comp_apply, hx, map_zero]
+  have h₁ := (Submodule.equivMapOfInjective _ hi (LinearMap.ker (C.d i j).hom)).finrank_eq
+  have h₂ := Submodule.finrank_mono hker
+  have h₃ := (C.d i j).hom.finrank_range_add_finrank_ker
+  have h₄ := (D.d i j).hom.finrank_range_add_finrank_ker
+  omega
 
 variable {F : Type*} [Field F] {ι : Type*} {s : ComplexShape ι}
 
