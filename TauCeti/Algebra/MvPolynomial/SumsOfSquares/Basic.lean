@@ -7,9 +7,8 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
-import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Analysis.InnerProductSpace.Positive
 import TauCeti.Algebra.MvPolynomial.Support
+import TauCeti.Analysis.Matrix.GramFactorization
 
 /-!
 # Gram matrices of sums of squares of polynomials
@@ -25,12 +24,16 @@ Both directions rest on one identity, valid over any commutative semiring: the s
 squares of `∑_{α ∈ t} c_{iα} x^{e α}` is `∑_{α, β ∈ t} (∑ᵢ c_{iα} c_{iβ}) x^{e α + e β}`
 (`MvPolynomial.sum_sq_sum_monomial`). So a family of squares has the Gram matrix `Cᴴ C` (which is
 `Cᵀ C` over `ℝ`), where `C` is the matrix of the coefficients of its members; conversely a positive
-semidefinite `Q` is a sum `∑ₖ vₖ vₖᵀ` (Mathlib's `Matrix.posSemidef_iff_eq_sum_vecMulVec`), and `f`
-is then the sum of the squares of the polynomials `∑_{α ∈ M} vₖ(α) x^α`.
+semidefinite `Q` is `Bᴴ B` for a *square* matrix `B` indexed by `M`
+(`Matrix.posSemidef_iff_eq_conjTranspose_mul_self`), and `f` is then the sum of the `M.card`
+squares of the polynomials `∑_{α ∈ M} B_{βα} x^α` for `β ∈ M`
+(`MvPolynomial.exists_eq_sum_sq_of_posSemidef`).
 
 ## Main results
 
 * `MvPolynomial.sum_sq_sum_monomial`: the Gram expansion of a sum of squares of sums of monomials.
+* `MvPolynomial.exists_eq_sum_sq_of_posSemidef`: a polynomial with a positive semidefinite Gram
+  matrix indexed by `M` is a sum of `M.card` squares of polynomials with exponents in `M`.
 * `MvPolynomial.exists_sum_sq_iff_exists_posSemidef`: the Gram matrix criterion.
 
 ## References
@@ -60,6 +63,24 @@ theorem sum_sq_sum_monomial {R ι κ : Type*} [CommSemiring R] (s : Finset ι) (
   simp_rw [sq, sum_mul_sum, monomial_mul_monomial, map_sum]
   exact sum_comm.trans (sum_congr rfl fun _ _ ↦ sum_comm)
 
+/-- A real polynomial `f = ∑_{α, β ∈ M} Q_{αβ} x^{α + β}` with a positive semidefinite matrix `Q`
+indexed by a finite set `M` is a sum of exactly `M.card` squares of polynomials whose exponents lie
+in `M`, one for each element of `M` (some of them may be `0`) (Choi, Lam and Reznick 1995;
+Reznick 2000, §5b). -/
+theorem exists_eq_sum_sq_of_posSemidef (f : MvPolynomial σ ℝ) (M : Finset (σ →₀ ℕ))
+    {Q : Matrix M M ℝ} (hQ : Q.PosSemidef)
+    (hf : f = ∑ α : M, ∑ β : M, monomial ((α : σ →₀ ℕ) + (β : σ →₀ ℕ)) (Q α β)) :
+    ∃ q : M → MvPolynomial σ ℝ, (∀ i, (q i).support ⊆ M) ∧ f = ∑ i, q i ^ 2 := by
+  classical
+  obtain ⟨B, rfl⟩ := posSemidef_iff_eq_conjTranspose_mul_self.1 hQ
+  refine ⟨fun i ↦ ∑ α : M, monomial (α : σ →₀ ℕ) (B i α), fun i ↦ ?_, ?_⟩
+  · refine (support_sum_monomial_subset _ _ _).trans fun x hx ↦ ?_
+    obtain ⟨α, -, rfl⟩ := mem_image.1 hx
+    exact α.property
+  · refine hf.trans ?_
+    simpa [Matrix.mul_apply] using
+      (sum_sq_sum_monomial univ univ (fun α : M ↦ (α : σ →₀ ℕ)) fun i α ↦ B i α).symm
+
 /-- **The Gram matrix criterion.** A real polynomial `f` is a sum of squares of polynomials whose
 exponents lie in a finite set `M` if and only if `f = ∑_{α, β ∈ M} Q_{αβ} x^{α + β}` for a positive
 semidefinite real matrix `Q` indexed by `M` (Choi, Lam and Reznick 1995; Reznick 2000, §5b). -/
@@ -84,13 +105,10 @@ theorem exists_sum_sq_iff_exists_posSemidef (f : MvPolynomial σ ℝ) (M : Finse
       _ = _ := by
           rw [sum_sq_sum_monomial]
           simp [C, Matrix.mul_apply]
-  · rintro ⟨Q, hQ, rfl⟩
-    obtain ⟨m, v, rfl⟩ := posSemidef_iff_eq_sum_vecMulVec.1 hQ
-    refine ⟨m, fun i ↦ ∑ α : M, monomial (α : σ →₀ ℕ) (v i α), fun i ↦ ?_, ?_⟩
-    · refine (support_sum_monomial_subset _ _ _).trans fun x hx ↦ ?_
-      obtain ⟨α, -, rfl⟩ := mem_image.1 hx
-      exact α.property
-    · rw [sum_sq_sum_monomial]
-      simp [Matrix.sum_apply, vecMulVec_apply]
+  · rintro ⟨Q, hQ, hf⟩
+    -- Reindex the `M.card` squares by `Fin M.card`.
+    obtain ⟨q, hq, hfq⟩ := exists_eq_sum_sq_of_posSemidef f M hQ hf
+    let e := Fintype.equivFin M
+    exact ⟨_, q ∘ e.symm, fun i ↦ hq _, hfq.trans (e.symm.sum_comp fun i ↦ q i ^ 2).symm⟩
 
 end MvPolynomial
