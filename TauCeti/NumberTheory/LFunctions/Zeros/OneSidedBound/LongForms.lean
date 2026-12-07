@@ -24,49 +24,6 @@ The completion budget is that of `New.Data.mul_completion_cost_le` and
 
 public section
 
-namespace TauCeti.TwistedLattice
-
-open Module PrimePadicIso Set
-
-/-- At the near-spanning scales, the logarithmic squared-length and denominator costs of
-auxiliary vectors are absorbed by `b` per target dimension via `hcost`. The determinant-ratio
-height allowance is `dim V * (b + E - H)`. If `b ≤ E`, the original family's covolume plus
-twice its index is at least `dim V * (H - 3 * E)`, independently of how the scales were chosen.
-The scaled auxiliary lifts must be integral at both conjugate embeddings of each chosen twist. -/
-theorem covolume_add_two_mul_index_ge_of_near_spanning {T C V I : Type*} [One T] [Fintype C]
-    [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
-    [Fintype I] [DecidableEq I] {S : T → Type*}
-    [∀ t, NormedAddCommGroup (S t)] [∀ t, InnerProductSpace ℂ (S t)]
-    (L : TwistedLattice S C V) {y : I → V} (hy : LinearIndependent ℂ y)
-    {c δ b x₁ E H : ℝ} (hb : 0 ≤ b) (hcost : 4 / b ^ 2 * (2 * x₁ ^ 2 * b ^ 2 + b) ≤ b)
-    (hE : b ≤ E) (hnear : (1 - 4 / b ^ 2) * (finrank ℂ V : ℝ) ≤ Fintype.card I)
-    (hc : L.CovolumeLE y c) (hindex : IndexLe L.integralVectors y δ)
-    (t : PrimePadicIso → T) (ht : ∀ ι, L.allowed (t ι) ι.primeIndex)
-    (γ : PrimePadicIso → ℂˣ) (href : Function.Injective (L.lift 1))
-    (hinj : ∀ ι, Function.Injective (L.lift (t ι)))
-    {A : Set V} (hspan : Submodule.span ℂ (range y ∪ A) = ⊤)
-    (hconj : ∀ v ∈ A, ∀ ι,
-      L.lift (t ι) ((γ ι : ℂ) • v) ∈ L.integral (t ι) ι.conj (by simpa using ht ι))
-    (hint : ∀ v ∈ A, ∀ ι, L.lift (t ι) ((γ ι : ℂ) • v) ∈ L.integral (t ι) ι (ht ι))
-    (hshort : ∀ v ∈ A, ∀ σ : ℂ ≃+* ℂ, L.normSqAt σ v ≤ Real.exp (2 * x₁ ^ 2 * b ^ 2))
-    (hdenom : HeightLe (fun ι ↦ ((‖(γ ι : ℂ)‖ ^ 2 : ℝ) : ℂ)⁻¹) b)
-    (hratio : HeightLe (fun ι ↦ (((L.lift 1).normDet ^ 2 / (L.lift (t ι)).normDet ^ 2 : ℝ) : ℂ))
-      (finrank ℂ V * (b + E - H))) :
-    finrank ℂ V * (H - 3 * E) ≤ c + 2 * δ := by
-  have hprod := hc.add_two_mul_index_nonneg_of_span_union_eq_top hindex hy hspan t ht γ href hinj
-    (fun ι v hv ↦ ⟨hint v hv ι, hconj v hv ι⟩) (fun σ v hv ↦ hshort v hv σ) hdenom hratio
-  have hmissing : (finrank ℂ V : ℝ) - Fintype.card I ≤ 4 / b ^ 2 * finrank ℂ V := by
-    linarith only [hnear]
-  have hbudget : ((finrank ℂ V : ℝ) - Fintype.card I) * (2 * x₁ ^ 2 * b ^ 2 + b) ≤
-      finrank ℂ V * b := calc
-    _ ≤ (4 / b ^ 2 * finrank ℂ V) * (2 * x₁ ^ 2 * b ^ 2 + b) :=
-      mul_le_mul_of_nonneg_right hmissing (by positivity)
-    _ = finrank ℂ V * (4 / b ^ 2 * (2 * x₁ ^ 2 * b ^ 2 + b)) := by ring
-    _ ≤ _ := mul_le_mul_of_nonneg_left hcost (by positivity)
-  nlinarith only [hprod, hbudget, mul_le_mul_of_nonneg_left hE (Nat.cast_nonneg (finrank ℂ V))]
-
-end TauCeti.TwistedLattice
-
 namespace TauCeti.OneSidedBound
 
 open Module PrimePadicIso Real
@@ -166,9 +123,8 @@ theorem AdmissibleData.finrank_mul_sub_le_covolume_add_two_mul_index
       _ = 1 * (1 * (D.b : ℝ)) * 1 := by ring
       _ ≤ E := by exact mul_le_mul (mul_le_mul hf (mul_le_mul_of_nonneg_right hx (by positivity))
         (by positivity) (by positivity)) (one_le_pow₀ hlog) (by positivity) (by positivity)
-  exact L.covolume_add_two_mul_index_ge_of_near_spanning hy (by positivity)
-    (auxiliaryCompletionCost_le D) hbE hrank hc hindex t ht γ href hinj hA
-    (fun z hz ι ↦ (hint ι z hz).2) (fun z hz ι ↦ (hint ι z hz).1)
-    (fun z hz σ ↦ hshort σ z hz) hdenom hvolume
+  have h := hc.add_two_mul_index_ge_of_near_spanning hindex hy hA t ht γ href hinj
+    hint hshort hdenom hvolume hrank (by positivity) (auxiliaryCompletionCost_le D)
+  linarith only [h, mul_le_mul_of_nonneg_left hbE (Nat.cast_nonneg (finrank ℂ V))]
 
 end TauCeti.OneSidedBound
