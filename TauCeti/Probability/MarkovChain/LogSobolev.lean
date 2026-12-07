@@ -87,19 +87,16 @@ theorem le_logSobolevConstant {c : ℝ} (h : ∃ f : S → ℝ, μ.entropy (fun 
 
 variable [MeasurableSingletonClass S] [IsProbabilityMeasure μ]
 
-private theorem bddBelow_dirichletForm_div_entropy_sq :
-    BddBelow ((fun f : S → ℝ => κ.dirichletForm μ f / μ.entropy (fun x => f x ^ 2)) ''
-      {f | μ.entropy (fun x => f x ^ 2) ≠ 0}) :=
-  ⟨0, by
-    rintro _ ⟨f, -, rfl⟩
-    exact div_nonneg (κ.dirichletForm_nonneg μ f)
-      (μ.entropy_nonneg_finite fun x => sq_nonneg (f x))⟩
+private theorem zero_mem_lowerBounds_dirichletForm_div_entropy_sq :
+    0 ∈ lowerBounds ((fun f : S → ℝ => κ.dirichletForm μ f / μ.entropy (fun x => f x ^ 2)) ''
+      {f | μ.entropy (fun x => f x ^ 2) ≠ 0}) := by
+  rintro _ ⟨f, -, rfl⟩
+  exact div_nonneg (κ.dirichletForm_nonneg μ f) (μ.entropy_sq_nonneg_finite f)
 
 /-- For a probability measure, the logarithmic Sobolev constant is nonnegative. -/
 theorem logSobolevConstant_nonneg : 0 ≤ κ.logSobolevConstant μ := by
   rw [logSobolevConstant_def]
-  exact Real.sInf_nonneg fun _ ⟨f, _, hf⟩ => hf ▸
-    div_nonneg (κ.dirichletForm_nonneg μ f) (μ.entropy_nonneg_finite fun x => sq_nonneg (f x))
+  exact Real.sInf_nonneg (zero_mem_lowerBounds_dirichletForm_div_entropy_sq κ μ)
 
 /-- For a probability measure, the logarithmic Sobolev constant is at most the Rayleigh
 quotient of every function with nonzero squared entropy. -/
@@ -107,7 +104,7 @@ theorem logSobolevConstant_le_dirichletForm_div_entropy_sq {f : S → ℝ}
     (hf : μ.entropy (fun x => f x ^ 2) ≠ 0) :
     κ.logSobolevConstant μ ≤ κ.dirichletForm μ f / μ.entropy (fun x => f x ^ 2) := by
   rw [logSobolevConstant_def]
-  exact csInf_le (bddBelow_dirichletForm_div_entropy_sq κ μ) ⟨f, hf, rfl⟩
+  exact csInf_le ⟨0, zero_mem_lowerBounds_dirichletForm_div_entropy_sq κ μ⟩ ⟨f, hf, rfl⟩
 
 /-- For a probability measure, every function satisfies the logarithmic Sobolev inequality
 at the infimum constant. -/
@@ -116,7 +113,7 @@ theorem logSobolevConstant_mul_entropy_sq_le_dirichletForm (f : S → ℝ) :
   rcases eq_or_ne (μ.entropy (fun x => f x ^ 2)) 0 with he | he
   · rw [he, mul_zero]
     exact κ.dirichletForm_nonneg μ f
-  · have hpos := (μ.entropy_nonneg_finite fun x => sq_nonneg (f x)).lt_of_ne' he
+  · have hpos := (μ.entropy_sq_nonneg_finite f).lt_of_ne' he
     exact (le_div_iff₀ hpos).mp (κ.logSobolevConstant_le_dirichletForm_div_entropy_sq μ he)
 
 /-- For a probability measure, the coefficient in any logarithmic Sobolev inequality is at
@@ -126,8 +123,48 @@ theorem le_logSobolevConstant_of_mul_entropy_sq_le_dirichletForm {c : ℝ}
     (hc : ∀ f : S → ℝ, c * μ.entropy (fun x => f x ^ 2) ≤ κ.dirichletForm μ f) :
     c ≤ κ.logSobolevConstant μ := by
   refine κ.le_logSobolevConstant μ h fun f hf => ?_
-  have hpos := (μ.entropy_nonneg_finite fun x => sq_nonneg (f x)).lt_of_ne' hf
+  have hpos := (μ.entropy_sq_nonneg_finite f).lt_of_ne' hf
   exact (le_div_iff₀ hpos).mpr (hc f)
+
+private theorem exists_pos_and_sInf_positive_le_dirichletForm_div_entropy_sq
+    (f : S → ℝ) (hf : μ.entropy (fun x => f x ^ 2) ≠ 0) :
+    let B := (fun g : S → ℝ => κ.dirichletForm μ g / μ.entropy (fun x => g x ^ 2)) ''
+      {g | (∀ x, 0 < g x) ∧ μ.entropy (fun x => g x ^ 2) ≠ 0}
+    B.Nonempty ∧ sInf B ≤ κ.dirichletForm μ f / μ.entropy (fun x => f x ^ 2) := by
+  intro B
+  let E (g : S → ℝ) := μ.entropy (fun x => g x ^ 2)
+  let Q (g : S → ℝ) := κ.dirichletForm μ g / E g
+  let g : S → ℝ := fun x => |f x|
+  have he : E g = E f := by simp only [E, g, sq_abs]
+  let p (t : ℝ) (x : S) := g x + t
+  have hp0 : Tendsto p (𝓝[>] 0) (𝓝 g) := by
+    have hp : Continuous p := continuous_pi fun x => continuous_const.add continuous_id
+    have hp_zero : p 0 = g := by funext x; simp [p]
+    simpa only [hp_zero] using
+      (hp.continuousAt (x := 0)).tendsto.mono_left nhdsWithin_le_nhds
+  have hE : Continuous E :=
+    μ.continuous_entropy_finite.comp (continuous_pi fun x => (continuous_apply x).pow 2)
+  have hgE : E g ≠ 0 := by rwa [he]
+  have hpE : Tendsto (E ∘ p) (𝓝[>] 0) (𝓝 (E g)) :=
+    hE.continuousAt.tendsto.comp hp0
+  have hgmem : ∀ᶠ t in 𝓝[>] (0 : ℝ), Q (p t) ∈ B := by
+    filter_upwards [self_mem_nhdsWithin, hpE.eventually_ne hgE] with t ht htE
+    exact ⟨p t, ⟨fun x => add_pos_of_nonneg_of_pos (abs_nonneg _) ht, htE⟩, rfl⟩
+  have hQ : Tendsto (Q ∘ p) (𝓝[>] 0) (𝓝 (Q g)) :=
+    ((κ.continuous_dirichletForm μ).continuousAt.div hE.continuousAt hgE).tendsto.comp hp0
+  have hbd : BddBelow B := ⟨0, by
+    rintro _ ⟨v, hv, rfl⟩
+    exact (zero_mem_lowerBounds_dirichletForm_div_entropy_sq κ μ) ⟨v, hv.2, rfl⟩⟩
+  have hgQ : sInf B ≤ Q g :=
+    ge_of_tendsto hQ (hgmem.mono fun _ ht => csInf_le hbd ht)
+  have habs : LipschitzWith 1 (fun t : ℝ => |t|) := by
+    simpa only [Real.dist_eq, sub_zero] using (LipschitzWith.dist_left (0 : ℝ))
+  obtain ⟨t, ht⟩ := hgmem.exists
+  refine ⟨⟨Q (p t), ht⟩, hgQ.trans ?_⟩
+  dsimp only [Q]
+  rw [he]
+  exact div_le_div_of_nonneg_right (κ.dirichletForm_comp_le μ f habs)
+    (μ.entropy_sq_nonneg_finite f)
 
 /-- For a probability measure, strictly positive functions of nonzero squared entropy give
 the same logarithmic Sobolev infimum. -/
@@ -143,38 +180,11 @@ theorem logSobolevConstant_eq_sInf_positive :
   -- Use the local names of the full and strictly positive Rayleigh sets.
   change sInf A = sInf B
   have hBA : B ⊆ A := by rintro _ ⟨f, hf, rfl⟩; exact ⟨f, hf.2, rfl⟩
-  have hbd : BddBelow A := bddBelow_dirichletForm_div_entropy_sq κ μ
-  have hE : Continuous E :=
-    μ.continuous_entropy_finite.comp (continuous_pi fun x => (continuous_apply x).pow 2)
+  have hbd : BddBelow A := ⟨0, zero_mem_lowerBounds_dirichletForm_div_entropy_sq κ μ⟩
+  have hstep (f : S → ℝ) (hf : E f ≠ 0) : B.Nonempty ∧ sInf B ≤ Q f :=
+    exists_pos_and_sInf_positive_le_dirichletForm_div_entropy_sq κ μ f hf
   by_cases ha : A.Nonempty
-  · have hstep (f : S → ℝ) (hf : E f ≠ 0) : B.Nonempty ∧ sInf B ≤ Q f := by
-      let g : S → ℝ := fun x => |f x|
-      have he : E g = E f := by simp only [E, g, sq_abs]
-      let p (t : ℝ) (x : S) := g x + t
-      have hp0 : Tendsto p (𝓝[>] 0) (𝓝 g) := by
-        have hp : Continuous p := continuous_pi fun x => continuous_const.add continuous_id
-        have hp_zero : p 0 = g := by funext x; simp [p]
-        simpa only [hp_zero] using
-          (hp.continuousAt (x := 0)).tendsto.mono_left nhdsWithin_le_nhds
-      have hgE : E g ≠ 0 := by rwa [he]
-      have hpE : Tendsto (E ∘ p) (𝓝[>] 0) (𝓝 (E g)) :=
-        hE.continuousAt.tendsto.comp hp0
-      have hgmem : ∀ᶠ t in 𝓝[>] (0 : ℝ), Q (p t) ∈ B := by
-        filter_upwards [self_mem_nhdsWithin, hpE.eventually_ne hgE] with t ht htE
-        exact ⟨p t, ⟨fun x => add_pos_of_nonneg_of_pos (abs_nonneg _) ht, htE⟩, rfl⟩
-      have hQ : Tendsto (Q ∘ p) (𝓝[>] 0) (𝓝 (Q g)) :=
-        ((κ.continuous_dirichletForm μ).continuousAt.div hE.continuousAt hgE).tendsto.comp hp0
-      have hgQ : sInf B ≤ Q g :=
-        ge_of_tendsto hQ (hgmem.mono fun _ ht => csInf_le (hbd.mono hBA) ht)
-      have habs : LipschitzWith 1 (fun t : ℝ => |t|) := by
-        simpa only [Real.dist_eq, sub_zero] using (LipschitzWith.dist_left (0 : ℝ))
-      obtain ⟨t, ht⟩ := hgmem.exists
-      exact ⟨⟨Q (p t), ht⟩, hgQ.trans (by
-        dsimp only [Q]
-        rw [he]
-        exact div_le_div_of_nonneg_right (κ.dirichletForm_comp_le μ f habs)
-          (μ.entropy_nonneg_finite fun x => sq_nonneg (f x)))⟩
-    obtain ⟨_, f, hf, rfl⟩ := ha
+  · obtain ⟨_, f, hf, rfl⟩ := ha
     refine le_antisymm (le_csInf (hstep f hf).1 fun _ h => csInf_le hbd (hBA h))
       (le_csInf ⟨Q f, f, hf, rfl⟩ ?_)
     rintro _ ⟨g, hg, rfl⟩
@@ -219,10 +229,7 @@ private theorem two_mul_logSobolevConstant_le_spectralGap_of_probability :
   · push Not at hv
     have hc : ∀ f : S → ℝ, μ.entropy (fun x => f x ^ 2) = 0 := by
       intro f
-      have hfm : Measurable f := Measurable.of_discrete
-      have hf2 : MemLp f 2 μ :=
-        (memLp_two_iff_integrable_sq hfm.aestronglyMeasurable).mpr Integrable.of_finite
-      have hconst := ae_eq_integral_of_variance_eq_zero hf2 (hv f)
+      have hconst := ae_eq_integral_of_variance_eq_zero MemLp.of_discrete (hv f)
       have hs : (fun x => f x ^ 2) =ᵐ[μ] fun _ => (∫ x, f x ∂μ) ^ 2 := by
         filter_upwards [hconst] with x hx using congrArg (· ^ 2) hx
       rw [μ.entropy_congr_ae hs, μ.entropy_const_of_isProbabilityMeasure]
@@ -273,8 +280,8 @@ theorem two_mul_logSobolevConstant_le_spectralGap :
     · exact logSobolevConstant_nonpos_of_measure_univ_eq_top κ μ htop
     by_cases hzero : μ = 0
     · simp [hzero]
-    have hm0 : μ.real univ ≠ 0 := ENNReal.toReal_ne_zero.mpr
-      ⟨fun h => hzero (Measure.measure_univ_eq_zero.mp h), htop⟩
+    have hm0 : μ.real univ ≠ 0 :=
+      (measureReal_ne_zero_iff htop).mpr (fun h => hzero (Measure.measure_univ_eq_zero.mp h))
     have hm1 : μ.real univ ≠ 1 := by
       simpa only [measureReal_def, ENNReal.toReal_ne_one] using hprob
     have he : μ.entropy (fun _ => (1 : ℝ) ^ 2) ≠ 0 := by

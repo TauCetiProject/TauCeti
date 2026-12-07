@@ -45,4 +45,9 @@ theorem entropy_nonneg_finite (μ : Measure S) [IsProbabilityMeasure μ] {f : S 
     (hf : ∀ x, 0 ≤ f x) : 0 ≤ μ.entropy f :=
   μ.entropy_nonneg (Filter.Eventually.of_forall hf) Integrable.of_finite Integrable.of_finite
 
+/-- On a finite probability space, the square of any real observable has nonnegative entropy. -/
+theorem entropy_sq_nonneg_finite (μ : Measure S) [IsProbabilityMeasure μ] (f : S → ℝ) :
+    0 ≤ μ.entropy (fun x => f x ^ 2) :=
+  μ.entropy_nonneg_finite fun x => sq_nonneg (f x)
+
 end MeasureTheory.Measure

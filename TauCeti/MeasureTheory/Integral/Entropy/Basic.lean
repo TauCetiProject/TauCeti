@@ -155,7 +155,7 @@ theorem exists_entropy_sq_neg_of_singletons {α : Type*} [MeasurableSpace α]
   classical
   have hxy : x ≠ y := by
     rintro rfl
-    simp [Measure.real, hy] at hx
+    simp [measureReal_def, hy] at hx
   let f (z : α) : ℝ := if z = y then 1 else if z = x then 1 / 2 else 0
   refine ⟨f, ?_⟩
   have hno : ¬ Integrable (fun z => f z ^ 2) μ := by

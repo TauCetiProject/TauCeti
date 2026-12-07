@@ -11,7 +11,6 @@ public import Mathlib.Probability.Moments.Variance
 import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Analysis.Calculus.SecondOrderExpansion
-import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
 # Entropy at a constant function on a finite state space
@@ -75,17 +74,16 @@ theorem tendsto_entropy_sq_affine_div_sq {S : Type*} [Finite S] [MeasurableSpace
     have hdm : HasDerivAt dm (∑ x, w x * (2 * f x ^ 2)) 0 :=
       HasDerivAt.fun_sum fun x _ ↦ (hdg x).const_mul (w x)
     have h := (HasDerivAt.fun_sum (u := univ) fun x _ =>
-      ((hg x 0).log_add_one_mul_of_eq_one (hdg x) (by simp [g])).const_mul (w x)).sub
-        ((hm 0).log_add_one_mul_of_eq_one hdm hm0)
+      ((((hg x 0).log (by simp [g])).add_const 1).fun_mul (hdg x)).const_mul (w x)).sub
+        ((((hm 0).log (by simp [hm0])).add_const 1).fun_mul hdm)
     refine h.congr_deriv ?_
-    have hf2 : MemLp f 2 μ :=
-      (memLp_two_iff_integrable_sq Measurable.of_discrete.aestronglyMeasurable).2 .of_finite
     have hvar : Var[f; μ] = secondMoment - firstMoment ^ 2 := by
-      simp only [variance_eq_sub hf2, integral_fintype Integrable.of_finite,
-        Pi.pow_apply, smul_eq_mul, secondMoment, firstMoment, w]
+      simp only [variance_eq_sub (MemLp.of_discrete : MemLp f 2 μ), Pi.pow_apply,
+        integral_fintype Integrable.of_finite, smul_eq_mul, secondMoment, firstMoment, w]
+    have hg0 (x : S) : g x 0 = 1 := by simp [g]
     have hpoly (a : ℝ) : (2 * a) * (2 * a) + 2 * a ^ 2 = 6 * a ^ 2 := by ring
-    simp only [hdg0, hdm0, hpoly, sum_scale 6 (fun x => f x ^ 2),
-      sum_scale 2 (fun x => f x ^ 2), hvar, secondMoment]
+    simp only [hg0, hm0, Real.log_one, zero_add, div_one, one_mul, hdg0, hdm0, hpoly,
+      sum_scale 6 (fun x => f x ^ 2), sum_scale 2 (fun x => f x ^ 2), hvar, secondMoment]
     ring
   exact hD0.tendsto_div_sq_nhdsNE hD (by simp) (by simp [D, g, hm0, dm])
 
