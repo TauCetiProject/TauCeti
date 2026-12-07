@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Operator.Banach
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.PiProd
 public import Mathlib.Topology.Algebra.Module.Equiv.Submodule
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Restrict
@@ -22,9 +21,7 @@ The range of a product `f × g` of continuous linear maps is the product of thei
 topological modules (`ContinuousLinearMap.rangeProdMapEquiv`).
 
 A continuous linear map whose range is a complete submodule of a separated uniform space has closed
-range (`ContinuousLinearMap.isClosed_range_of_range_eq`). If moreover the map is injective,
-defined on a Banach space and the submodule is complete, it is an isomorphism onto that submodule
-(`ContinuousLinearMap.equivOfRangeEq`).
+range (`ContinuousLinearMap.isClosed_range_of_range_eq`).
 -/
 
 public section
@@ -59,32 +56,6 @@ theorem isClosed_range_of_range_eq {R₁ R₂ E G : Type*} [Semiring R₁] [Semi
     (h : LinearMap.range (T : E →ₛₗ[σ₁₂] G) = S) : IsClosed (Set.range T) := by
   rw [← coe_coe, ← LinearMap.coe_range, h]
   exact (completeSpace_coe_iff_isComplete.1 inferInstance).isClosed
-
-section equivOfRangeEq
-
-variable {𝕜 𝕜' E G : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜']
-  {σ : 𝕜 →+* 𝕜'} {σ' : 𝕜' →+* 𝕜} [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
-  [RingHomIsometric σ] [RingHomIsometric σ']
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
-  [NormedAddCommGroup G] [NormedSpace 𝕜' G] {T : E →SL[σ] G}
-  {S : Submodule 𝕜' G} [CompleteSpace S]
-
-/-- An injective continuous linear map `T` from a Banach space whose range is a complete submodule
-`S` of a normed space, as an isomorphism onto `S` (by the open mapping theorem). Unlike
-`ContinuousLinearMap.equivRange`, this needs no completeness of `G`. -/
-noncomputable def equivOfRangeEq (hT : Function.Injective T)
-    (h : LinearMap.range (T : E →ₛₗ[σ] G) = S) : E ≃SL[σ] S :=
-  ((LinearEquiv.ofInjective (T : E →ₛₗ[σ] G) hT).trans
-    (LinearEquiv.ofEq _ _ h)).toContinuousLinearEquivOfContinuous
-      (T.continuous.subtype_mk fun x ↦ h ▸ LinearMap.mem_range_self (T : E →ₛₗ[σ] G) x)
-
-/-- `equivOfRangeEq hT h` sends `x` to `T x`. -/
-@[simp]
-theorem coe_equivOfRangeEq_apply (hT : Function.Injective T)
-    (h : LinearMap.range (T : E →ₛₗ[σ] G) = S) (x : E) : (equivOfRangeEq hT h x : G) = T x :=
-  (rfl)
-
-end equivOfRangeEq
 
 section Prod
 

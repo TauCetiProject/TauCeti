@@ -446,7 +446,6 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_mul_of_ant
     hA.detLineSign_canonicalDetLineOrientation_eq_mul hσE hσF hJE hJF hAF hK hAσ hBσ,
     hA.detLineSign_canonicalDetLineOrientation_restrictEigenspace_neg_one_eq hσE hσF hJE hJF hAF
       hK hAσ hBσ hA' hA'F hK' hA'σ hB'σ hg hg' hgJ hg'J hAg hBg]
-
 /-- **The sign on the `1`-eigenspaces as the sign of a conjugate operator.** Let `A` be a Fredholm
 operator intertwining the almost complex structures `J` and `J'`, and `B` an operator with `B - A`
 compact, both intertwining the involutions `σE` and `σF`, which commute with `J` and `J'`. Let
@@ -477,10 +476,14 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigen
         (hK.restrictEigenspace_sub hAσ hBσ 1)).detLineSign =
       (hA₀.canonicalDetLineOrientation hA₀F hK₀).detLineSign := by
   -- `P` and `Q` are isomorphisms onto their ranges, the `1`-eigenspaces, which are closed.
-  let e₁ := ContinuousLinearMap.equivOfRangeEq hP hPr
-  let e₂ := ContinuousLinearMap.equivOfRangeEq hQ hQr
-  have he₁ (x : E₀) : (e₁ x : E) = P x := ContinuousLinearMap.coe_equivOfRangeEq_apply hP hPr x
-  have he₂ (y : F₀) : (e₂ y : F) = Q y := ContinuousLinearMap.coe_equivOfRangeEq_apply hQ hQr y
+  let e₁ := (P.equivRange hP (ContinuousLinearMap.isClosed_range_of_range_eq hPr)).trans
+    (ContinuousLinearEquiv.ofEq _ _ hPr)
+  let e₂ := (Q.equivRange hQ (ContinuousLinearMap.isClosed_range_of_range_eq hQr)).trans
+    (ContinuousLinearEquiv.ofEq _ _ hQr)
+  -- `equivRange` is the corestriction of `P` to its range and `ofEq` the identity on elements,
+  -- both by definition.
+  have he₁ (x : E₀) : (e₁ x : E) = P x := rfl
+  have he₂ (y : F₀) : (e₂ y : F) = Q y := rfl
   have key := IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation hA₀ hA₀F hK₀
     (hA.restrictEigenspace hJE hJF hAσ 1) (hAF.restrictEigenspace_one hσE hσF hAσ)
     (hK.restrictEigenspace_sub hAσ hBσ 1) e₁ e₂
