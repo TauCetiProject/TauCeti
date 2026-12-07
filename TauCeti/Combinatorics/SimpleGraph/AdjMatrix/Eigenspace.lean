@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.Covering
-public import Mathlib.Algebra.Order.Group.End
+public import Mathlib.Algebra.Order.Group.Action.End
+public import Mathlib.GroupTheory.GroupAction.DomAct.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RepresentationTheory.Basic
 
@@ -20,7 +21,8 @@ defines the representation on each eigenspace. These actions are intended for st
 automorphisms when the adjacency spectrum is simple.
 
 The adjacency calculation uses the pullback theorem for graph coverings. The eigenspaces and
-representations are Mathlib's `Module.End.eigenspace` and `Representation`.
+representations are Mathlib's `Module.End.eigenspace` and `Representation`. Each representation is
+the `Representation.subrepresentation` of Mathlib's `DomMulAct` action on functions `V → R`.
 
 ## References
 
@@ -49,25 +51,33 @@ theorem Iso.comp_symm_mem_adjEigenspace_iff {R : Type*} [CommRing R]
 variable (G) (R : Type*) [CommRing R]
 
 /-- The linear representation of graph automorphisms on an adjacency eigenspace.
-An automorphism acts by composition with its inverse. -/
+An automorphism acts by composition with its inverse. It is the subrepresentation, on the
+eigenspace, of the action of `(G ≃g G)ᵈᵐᵃ` on functions `V → R`, pulled back along inversion. -/
 def adjEigenspaceRepresentation (θ : R) :
-    Representation R (G ≃g G) (Module.End.eigenspace (G.adjMatrix R).mulVecLin θ) where
-  toFun φ := (LinearMap.funLeft R R φ.symm).restrict
-    (fun f hf ↦ by
-      simpa only [LinearMap.funLeft, LinearMap.coe_mk, AddHom.coe_mk] using
-        (φ.comp_symm_mem_adjEigenspace_iff θ f).mpr hf)
-  map_one' := by
-    ext f x
-    simp [LinearMap.coe_restrict_apply, LinearMap.funLeft_apply, RelIso.one_def]
-  map_mul' φ ψ := by
-    ext f x
-    simp only [mul_apply_eq_comp, LinearMap.restrict_apply, LinearMap.funLeft_apply,
-      Subtype.coe_mk, RelIso.mul_def, RelIso.symm_trans_apply]
+    Representation R (G ≃g G) (Module.End.eigenspace (G.adjMatrix R).mulVecLin θ) :=
+  Representation.subrepresentation
+    ((Representation.ofDistribMulAction R (G ≃g G)ᵈᵐᵃ (V → R)).comp
+      (MonoidHom.mk' (fun φ ↦ DomMulAct.mk φ⁻¹) fun φ ψ ↦ by
+        rw [_root_.mul_inv_rev, DomMulAct.mk_mul]))
+    _ fun φ f hf ↦ by
+      rw [Submodule.mem_comap, MonoidHom.comp_apply, MonoidHom.mk'_apply,
+        Representation.ofDistribMulAction_apply_apply]
+      convert (φ.comp_symm_mem_adjEigenspace_iff θ f).mpr hf using 1
+      ext x
+      rw [DomMulAct.smul_apply, Equiv.symm_apply_apply, RelIso.smul_def]
+      -- `φ⁻¹` is `φ.symm` by definition of the group structure on `G ≃g G`.
+      rfl
 
 /-- Evaluation of the automorphism representation on an adjacency eigenfunction. -/
 @[simp]
 theorem adjEigenspaceRepresentation_apply (θ : R) (φ : G ≃g G)
     (f : Module.End.eigenspace (G.adjMatrix R).mulVecLin θ) (x : V) :
-    (G.adjEigenspaceRepresentation R θ φ f : V → R) x = (f : V → R) (φ.symm x) := (rfl)
+    (G.adjEigenspaceRepresentation R θ φ f : V → R) x = (f : V → R) (φ.symm x) := by
+  rw [adjEigenspaceRepresentation, Representation.subrepresentation_apply,
+    LinearMap.coe_restrict_apply, MonoidHom.comp_apply, MonoidHom.mk'_apply,
+    Representation.ofDistribMulAction_apply_apply, DomMulAct.smul_apply,
+    Equiv.symm_apply_apply, RelIso.smul_def]
+  -- `φ⁻¹` is `φ.symm` by definition of the group structure on `G ≃g G`.
+  rfl
 
 end SimpleGraph
