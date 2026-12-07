@@ -26,7 +26,10 @@ compatibility for the induced connection on `Hom(V, W)`.
   preserves skew-adjointness of differentiable endomorphism sections
   (`CovariantDerivative.IsMetricCompatible.inner_hom_eq_neg`) and of differentiable bilinear
   sections `V →L[ℝ] W →L[ℝ] W` skew-adjoint in their last two slots
-  (`CovariantDerivative.IsMetricCompatible.inner_hom_hom_eq_neg`).
+  (`CovariantDerivative.IsMetricCompatible.inner_hom_hom_eq_neg`). It likewise preserves
+  self-adjointness of differentiable endomorphism sections
+  (`CovariantDerivative.IsMetricCompatible.inner_hom_eq`); both are cases of the preservation of
+  `⟪A a, b⟫ = c ⟪a, A b⟫` (`CovariantDerivative.IsMetricCompatible.inner_hom_eq_mul`).
 * If the connection on the Riemannian bundle `V` is metric, then the rank-one homomorphisms
   `v ↦ ⟪τ, v⟫ • σ` satisfy the Leibniz rule
   `∇(rankOne σ τ) = rankOne (∇σ) τ + rankOne σ (∇τ)`
@@ -66,6 +69,46 @@ variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimension
   [IsContMDiffRiemannianBundle I 1 G W]
   {covW : CovariantDerivative I G W}
 
+/-- **Covariant differentiation preserves `c`-symmetry.** If `⟪A a, b⟫ = c ⟪a, A b⟫` for a
+differentiable endomorphism section `A` near `x`, then the same holds for its covariant derivative
+under the induced Hom connection of a metric-compatible connection. The cases `c = -1` and `c = 1`
+are skew-adjointness (`CovariantDerivative.IsMetricCompatible.inner_hom_eq_neg`) and
+self-adjointness (`CovariantDerivative.IsMetricCompatible.inner_hom_eq`). -/
+theorem IsMetricCompatible.inner_hom_eq_mul (hcov : covW.IsMetricCompatible)
+    {A : Π x : M, W x →L[ℝ] W x} {x : M}
+    (hA : MDiffAt
+      (fun y ↦ TotalSpace.mk' (G →L[ℝ] G) (E := fun z ↦ W z →L[ℝ] W z) y (A y)) x)
+    {c : ℝ} (hsymm : ∀ᶠ y in 𝓝 x, ∀ a b, ⟪A y a, b⟫_ℝ = c * ⟪a, A y b⟫_ℝ)
+    (v : TangentSpace I x) (a b : W x) :
+    ⟪covW.hom covW A x v a, b⟫_ℝ = c * ⟪a, covW.hom covW A x v b⟫_ℝ := by
+  have hσ := mdifferentiableAt_extend I G a
+  have hτ := mdifferentiableAt_extend I G b
+  have hAσ := hA.clm_bundle_apply hσ
+  have hAτ := hA.clm_bundle_apply hτ
+  have hzero : (fun y ↦ ⟪A y (extend G a y), extend G b y⟫_ℝ -
+      c * ⟪extend G a y, A y (extend G b y)⟫_ℝ) =ᶠ[𝓝 x] fun _ ↦ 0 :=
+    hsymm.mono fun y hy ↦ by dsimp only; rw [hy, sub_self]
+  have hd : mvfderiv I (fun y ↦ ⟪A y (extend G a y), extend G b y⟫_ℝ -
+      c * ⟪extend G a y, A y (extend G b y)⟫_ℝ) x v = 0 := by
+    rw [hzero.mvfderiv_eq, mvfderiv_const, zero_apply]
+  have hg : MDiffAt (fun y ↦ ⟪extend G a y, A y (extend G b y)⟫_ℝ) x := hσ.inner_bundle hAτ
+  have hcg : MDiffAt (fun y ↦ c * ⟪extend G a y, A y (extend G b y)⟫_ℝ) x :=
+    mdifferentiableAt_const.mul hg
+  have hdcg : mvfderiv I (fun y ↦ c * ⟪extend G a y, A y (extend G b y)⟫_ℝ) x =
+      c • mvfderiv I (fun y ↦ ⟪extend G a y, A y (extend G b y)⟫_ℝ) x := by
+    rw [mvfderiv_fun_mul (f := fun _ ↦ c) mdifferentiableAt_const hg, mvfderiv_const, smul_zero,
+      add_zero]
+  rw [mvfderiv_fun_sub (hAσ.inner_bundle hτ) hcg, hdcg, sub_apply, smul_apply,
+    hcov.mvfderiv_inner_eq (fun _ ↦ v) hAσ hτ,
+    hcov.mvfderiv_inner_eq (fun _ ↦ v) hσ hAτ] at hd
+  have hevA := hom_apply_eq_extend covW covW hA v a
+  have hevB := hom_apply_eq_extend covW covW hA v b
+  have hsymmx := hsymm.self_of_nhds
+  simp only [extend_apply_self, hsymmx] at hd hevA hevB
+  rw [hevA, hevB]
+  simp only [inner_sub_left, inner_sub_right, hsymmx, smul_eq_mul] at hd ⊢
+  linear_combination hd
+
 /-- Skew-adjointness of a differentiable endomorphism section near `x` passes to its covariant
 derivative under the induced Hom connection of a metric-compatible connection. -/
 theorem IsMetricCompatible.inner_hom_eq_neg (hcov : covW.IsMetricCompatible)
@@ -75,26 +118,18 @@ theorem IsMetricCompatible.inner_hom_eq_neg (hcov : covW.IsMetricCompatible)
     (hskew : ∀ᶠ y in 𝓝 x, ∀ a b, ⟪A y a, b⟫_ℝ = -⟪a, A y b⟫_ℝ)
     (v : TangentSpace I x) (a b : W x) :
     ⟪covW.hom covW A x v a, b⟫_ℝ = -⟪a, covW.hom covW A x v b⟫_ℝ := by
-  have hσ := mdifferentiableAt_extend I G a
-  have hτ := mdifferentiableAt_extend I G b
-  have hAσ := hA.clm_bundle_apply hσ
-  have hAτ := hA.clm_bundle_apply hτ
-  have hzero : (fun y ↦ ⟪A y (extend G a y), extend G b y⟫_ℝ +
-      ⟪extend G a y, A y (extend G b y)⟫_ℝ) =ᶠ[𝓝 x] fun _ ↦ 0 :=
-    hskew.mono fun y hy ↦ by dsimp only; rw [hy, neg_add_cancel]
-  have hd : mvfderiv I (fun y ↦ ⟪A y (extend G a y), extend G b y⟫_ℝ +
-      ⟪extend G a y, A y (extend G b y)⟫_ℝ) x v = 0 := by
-    rw [hzero.mvfderiv_eq, mvfderiv_const, zero_apply]
-  rw [mvfderiv_fun_add (hAσ.inner_bundle hτ) (hσ.inner_bundle hAτ), add_apply,
-    hcov.mvfderiv_inner_eq (fun _ ↦ v) hAσ hτ,
-    hcov.mvfderiv_inner_eq (fun _ ↦ v) hσ hAτ] at hd
-  have hevA := hom_apply_eq_extend covW covW hA v a
-  have hevB := hom_apply_eq_extend covW covW hA v b
-  have hskewx := hskew.self_of_nhds
-  simp only [extend_apply_self, hskewx] at hd hevA hevB
-  rw [hevA, hevB]
-  simp only [inner_sub_left, inner_sub_right, hskewx]
-  linarith
+  simpa using hcov.inner_hom_eq_mul hA (c := -1) (by simpa using hskew) v a b
+
+/-- Self-adjointness of a differentiable endomorphism section near `x` passes to its covariant
+derivative under the induced Hom connection of a metric-compatible connection. -/
+theorem IsMetricCompatible.inner_hom_eq (hcov : covW.IsMetricCompatible)
+    {A : Π x : M, W x →L[ℝ] W x} {x : M}
+    (hA : MDiffAt
+      (fun y ↦ TotalSpace.mk' (G →L[ℝ] G) (E := fun z ↦ W z →L[ℝ] W z) y (A y)) x)
+    (hsymm : ∀ᶠ y in 𝓝 x, ∀ a b, ⟪A y a, b⟫_ℝ = ⟪a, A y b⟫_ℝ)
+    (v : TangentSpace I x) (a b : W x) :
+    ⟪covW.hom covW A x v a, b⟫_ℝ = ⟪a, covW.hom covW A x v b⟫_ℝ := by
+  simpa using hcov.inner_hom_eq_mul hA (c := 1) (by simpa using hsymm) v a b
 
 end Endomorphism
 

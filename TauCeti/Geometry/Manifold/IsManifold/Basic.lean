@@ -30,6 +30,8 @@ by `tangentSpaceCast`.
   written as the cast of the natural number `0`.
 * `TauCeti.finrank_tangentSpace`, `TauCeti.fact_finrank_tangentSpace`: the tangent space at any
   point has the dimension of the model vector space.
+* `TauCeti.norm_sum_fin_finrank_tangentSpace_le`: a sum indexed by the dimension of a tangent
+  space of terms of norm at most `A` has norm at most `dim E · A`.
 * `TauCeti.heq_tangentSpaceCast`: over equal base points, `tangentSpaceCast` is heterogeneously
   the identity.
 * `TauCeti.tangentSpaceCast_self`: identifying a tangent space with itself is the identity.
@@ -94,6 +96,14 @@ instance isManifold_natCast_zero (I : ModelWithCorners 𝕜 E H) (M : Type*) [To
 @[simp]
 theorem finrank_tangentSpace (x : M) : Module.finrank 𝕜 (TangentSpace I x) = Module.finrank 𝕜 E :=
   (tangentSpaceCastModel I x).toLinearEquiv.finrank_eq
+
+/-- A sum indexed by `Fin (finrank 𝕜 (T_x M))`, such as a sum over the standard orthonormal basis
+of a tangent space, of terms of norm at most `A` has norm at most `n A`, with `n` the dimension of
+the model space. -/
+theorem norm_sum_fin_finrank_tangentSpace_le (x : M) {W : Type*} [SeminormedAddCommGroup W]
+    {f : Fin (Module.finrank 𝕜 (TangentSpace I x)) → W} {A : ℝ} (hf : ∀ i, ‖f i‖ ≤ A) :
+    ‖∑ i, f i‖ ≤ Module.finrank 𝕜 E * A :=
+  (norm_sum_le_of_le _ fun i _ ↦ hf i).trans_eq (by simp)
 
 /-- The dimension `m` of the model space, as a `Fact`, is the dimension of every tangent space. -/
 theorem fact_finrank_tangentSpace {m : ℕ} [Fact (Module.finrank 𝕜 E = m)] (x : M) :
