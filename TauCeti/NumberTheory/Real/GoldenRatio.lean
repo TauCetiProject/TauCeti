@@ -20,9 +20,10 @@ The golden ratio `φ` and its conjugate `ψ` are the two roots of `X² - X - 1`.
 the complex root multiset of this polynomial, which is used to compute with the conjugates of `φ`,
 for instance to show that `φ` is a Pisot number and that the Mahler measure of `X² - X - 1` is `φ`.
 It also records the identity `φ⁻¹ = φ - 1`, which keeps computations with `φ⁻¹` inside `ℤ[φ]`, the
-integer and fractional parts of `φ` (so that `φ` is a fixed point of the Gauss map), the
-evaluation `TauCeti.goldenEval` of `ℤ[φ] = QuadraticAlgebra ℤ 1 1` at `φ`, the elementary bound
-`log φ < 1 / 2` (`φ² < e`), and the lower bound `1 ≤ |q * φ - p| * |q * ψ - p|` for integers `p`
+Fibonacci recurrence for the powers of `φ⁻¹`, the integer and fractional parts of `φ` (so that `φ`
+is a fixed point of the Gauss map), the evaluation `TauCeti.goldenEval` of
+`ℤ[φ] = QuadraticAlgebra ℤ 1 1` at `φ`, the elementary bound `log φ < 1 / 2` (`φ² < e`), and the
+lower bound `1 ≤ |q * φ - p| * |q * ψ - p|` for integers `p`
 and `q` that are not both zero, which holds because the product is the nonzero integer
 `p ^ 2 - p * q - q ^ 2`. Since `q * ψ - p = q * φ - p - q * √5`, this gives the bound
 `1 ≤ x * (x + |q| * √5)` on `x = |q * φ - p|`.
@@ -34,6 +35,9 @@ and `q` that are not both zero, which holds because the product is the nonzero i
   `x ↦ (Int.fract x)⁻¹`.
 * `TauCeti.aroots_X_sq_sub_X_sub_one`: the complex roots of `X² - X - 1` are `φ` and `ψ`.
 * `TauCeti.inv_goldenRatio_eq_goldenRatio_sub_one`: `φ⁻¹ = φ - 1`.
+* `TauCeti.inv_goldenRatio_pow_add_two_add_pow_add_one`,
+  `TauCeti.goldenRatio_sq_mul_inv_goldenRatio_pow_add_two`:
+  `φ⁻¹ ^ (n + 2) + φ⁻¹ ^ (n + 1) = φ⁻¹ ^ n` and `φ ^ 2 * φ⁻¹ ^ (n + 2) = φ⁻¹ ^ n`.
 * `TauCeti.goldenEval_apply`: the evaluation at `φ` sends `a + b ω` to `a + b φ`.
 * `TauCeti.log_goldenRatio_lt_one_half`: `Real.log Real.goldenRatio < 1 / 2`.
 * `TauCeti.one_le_abs_mul_goldenRatio_sub_mul_abs_mul_goldenConj_sub`: for integers `p` and `q`
@@ -54,6 +58,20 @@ open scoped goldenRatio
 /-- The inverse of the golden ratio is `φ⁻¹ = φ - 1`. -/
 theorem inv_goldenRatio_eq_goldenRatio_sub_one : φ⁻¹ = φ - 1 := by
   rw [Real.inv_goldenRatio, ← Real.one_sub_goldenConj]
+  ring
+
+/-- The powers of `φ⁻¹` satisfy the Fibonacci recurrence:
+`φ⁻¹ ^ (n + 2) + φ⁻¹ ^ (n + 1) = φ⁻¹ ^ n`. -/
+theorem inv_goldenRatio_pow_add_two_add_pow_add_one (n : ℕ) :
+    φ⁻¹ ^ (n + 2) + φ⁻¹ ^ (n + 1) = φ⁻¹ ^ n := by
+  rw [Real.inv_goldenRatio]
+  linear_combination (-ψ) ^ n * Real.goldenConj_sq
+
+/-- Multiplying by `φ ^ 2` lowers a power of `φ⁻¹` by two: `φ ^ 2 * φ⁻¹ ^ (n + 2) = φ⁻¹ ^ n`. -/
+theorem goldenRatio_sq_mul_inv_goldenRatio_pow_add_two (n : ℕ) :
+    φ ^ 2 * φ⁻¹ ^ (n + 2) = φ⁻¹ ^ n := by
+  rw [inv_pow, inv_pow]
+  field_simp [Real.goldenRatio_ne_zero]
   ring
 
 /-- Evaluation of `ℤ[φ] = QuadraticAlgebra ℤ 1 1`, whose generator `ω` satisfies `ω² = 1 + ω`, at
