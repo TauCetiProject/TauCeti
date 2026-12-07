@@ -87,24 +87,6 @@ namespace IsAdaptedPseudoGradient
 
 variable {hX : IsAdaptedPseudoGradient f X}
 
-/-! ### Levels -/
-
-omit [FiniteDimensional ℝ E] [T2Space M] in
-/-- The rational numbers that are not critical values of a Morse function are dense in `ℝ`. -/
-private theorem dense_range_levels (hf : IsMorse 𝓘(ℝ, E) f) :
-    Dense (range fun q : {q : ℚ // ∀ x : criticalPoints 𝓘(ℝ, E) f, (q : ℝ) ≠ f x} ↦
-      ((q : ℚ) : ℝ)) := by
-  have hrange : (range fun q : {q : ℚ // ∀ x : criticalPoints 𝓘(ℝ, E) f, (q : ℝ) ≠ f x} ↦
-      ((q : ℚ) : ℝ)) = range ((↑) : ℚ → ℝ) \ f '' criticalPoints 𝓘(ℝ, E) f := by
-    ext y
-    constructor
-    · rintro ⟨q, rfl⟩
-      exact ⟨⟨q, rfl⟩, fun ⟨x, hx, hxq⟩ ↦ q.property ⟨x, hx⟩ hxq.symm⟩
-    · rintro ⟨⟨q, rfl⟩, hy⟩
-      exact ⟨⟨q, fun x hx ↦ hy ⟨x, x.property, hx.symm⟩⟩, rfl⟩
-  rw [hrange]
-  exact Rat.denseRange_cast.sdiff_finite (hf.finite_criticalPoints.image f)
-
 /-! ### The path classes of recorded broken trajectories -/
 
 section PathClass
@@ -257,12 +239,14 @@ private theorem finsum_mem_brokenTrajectorySign_eq_zero_of_levels (𝔬 : MorseO
     ∑ᶠ c ∈ {c ∈ hX.morseBrokenTrajectorySet p r | ℓ c = γ}, hX.brokenTrajectorySign 𝔬 p r c =
       0 := by
   -- Record the broken trajectories on dense regular levels, two of which separate.
-  set ι := {q : ℚ // ∀ x : criticalPoints 𝓘(ℝ, E) f, (q : ℝ) ≠ f x}
-  set c : ι → ℝ := fun q ↦ ((q : ℚ) : ℝ)
-  have hd : closure (range c) = univ := (dense_range_levels hf).closure_eq
+  obtain ⟨S, hSc, hSd, hS⟩ := hf.exists_countable_dense_forall_apply_notMem
+  have := hSc.to_subtype
+  set c : S → ℝ := Subtype.val
+  have hd : closure (range c) = univ := by rw [Subtype.range_coe]; exact hSd.closure_eq
   have hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c) :=
     fun _ _ ↦ hd ▸ subset_univ _
-  have hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x := fun i ↦ i.property
+  have hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x :=
+    fun i x h ↦ hS x x.property (h ▸ i.property)
   obtain ⟨i₁, hi₁⟩ := exists_mem_Ioo_of_Ioo_subset_closure_range h₁p (hd ▸ subset_univ _)
   obtain ⟨i₂, hi₂⟩ := exists_mem_Ioo_of_Ioo_subset_closure_range hr₂ (hd ▸ subset_univ _)
   set j₁ : c ⁻¹' Ioo (f r) (f p) := ⟨i₁, (hr₂.trans h₂₁).trans hi₁.1, hi₁.2⟩
@@ -298,8 +282,7 @@ private theorem finsum_mem_brokenTrajectorySign_eq_zero_of_levels (𝔬 : MorseO
     rw [hΨ, hx, coe_morseBrokenTrajectorySpaceComp_apply,
       concatLevelRecords_of_lt (fun i ↦ hc i b.1) _ _ (show f b.1 < c j₁ from hfq.2),
       concatLevelRecords_of_gt (fun i ↦ hc i b.1) _ _ (show c j₂ < f b.1 from hfq.1)]
-    simp only [coe_morseBrokenTrajectorySpaceEquivSlice_symm_apply]
-    rfl
+    simp only [coe_morseBrokenTrajectorySpaceEquivSlice_symm_apply, Set.domRestrict_apply]
   rw [Function.comp_apply, hΨb,
     recordPathClass_morseBrokenTrajectorySpaceComp_symm hf hdense h hc b hb, hℓ ⟨b, hb⟩]
 
@@ -349,8 +332,8 @@ theorem finsum_brokenTrajectorySign_smul_transport_eq_zero (p r : criticalPoints
   rw [Finset.sum_congr rfl fun b hb ↦ by rw [(Finset.mem_filter.1 hb).2], ← Finset.sum_smul]
   have hsum := finsum_mem_brokenTrajectorySign_eq_zero_of_levels h hf (by omega) hr₂ h₂₁ h₁p hgap
     𝔬 ℓ hℓ γ
-  rw [← finsum_mem_coe_finset, Finset.coe_filter] at *
-  simp only [Set.Finite.mem_toFinset] at *
+  rw [← finsum_mem_coe_finset, Finset.coe_filter]
+  simp only [Set.Finite.mem_toFinset]
   rw [hsum, zero_smul]
 
 /-- **The Morse boundary with local coefficients squares to zero.** For a Morse function on a

@@ -709,8 +709,8 @@ theorem
     rw [← Set.ncard_union_eq ?_ (hBf.subset (sep_subset _ _)) (hBf.subset (sep_subset _ _))]
     · congr 1
       ext x
-      by_cases hx : g x = a <;> simp only [mem_ofPred_eq, mem_union, hx, true_and, not_true,
-        false_and, or_false, and_true, not_false_eq_true, and_false, false_or]
+      simp only [mem_ofPred_eq, mem_union]
+      tauto
     · rw [Set.disjoint_left]
       rintro x ⟨-, -, hx⟩ ⟨-, -, hx'⟩
       exact hx' hx
@@ -719,8 +719,8 @@ theorem
     rw [← hU]
     congr 1
     ext x
-    by_cases hx : g x = a <;> simp only [mem_ofPred_eq, hx, true_and, not_true, false_and,
-      or_false, not_false_eq_true, false_or]
+    simp only [mem_ofPred_eq]
+    tauto
   rw [hU, hU] at h₂
   rw [hP fun x ↦ IsLocalMax (φ x) x, hP fun x ↦ IsLocalMin (φ x) x] at h₁
   omega
