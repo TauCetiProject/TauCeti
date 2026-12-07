@@ -26,6 +26,17 @@ be distinct.
 ## Main statements
 
 * `TauCeti.exists_isSchurFunction_interpolating_iff`: Pick's theorem.
+* `TauCeti.pickMatrix_moebius_left_apply`, `TauCeti.pickMatrix_moebius_right_apply`: a disc
+  automorphism of the points or of the values changes the Pick matrix by a diagonal congruence,
+  so positive semidefiniteness (`TauCeti.posSemidef_pickMatrix_moebius_left_iff`,
+  `TauCeti.posSemidef_pickMatrix_moebius_right_iff`) and interpolation
+  (`TauCeti.exists_interpolating_moebius_left_iff`,
+  `TauCeti.exists_interpolating_moebius_right_iff`) do not change.
+* `TauCeti.pickMatrix_submatrix_optionEquivSumPUnit_symm`,
+  `TauCeti.pickMatrix_sub_ones_mul_conjTranspose_apply`: with the point and the value `0` added,
+  the Pick matrix is a block matrix whose Schur complement is a diagonal congruence of the Pick
+  matrix of the values `w j / z j` (`TauCeti.posSemidef_pickMatrix_option_zero_iff`,
+  `TauCeti.exists_interpolating_option_zero_iff`).
 
 ## Implementation notes
 
