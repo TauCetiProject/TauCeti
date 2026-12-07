@@ -110,10 +110,9 @@ theorem exists_polynomial_path_of_mem_intLieAlgebra {g : LinearMap.GeneralLinear
       mul_mem' := fun ⟨ha, ha'⟩ ⟨hb, hb'⟩ ↦ ⟨ha.mul hb, by rw [mul_inv_rev]; exact hb'.mul ha'⟩
       one_mem' := ⟨onPolynomialPath_one, by rw [inv_one]; exact onPolynomialPath_one⟩
       inv_mem' := fun ⟨ha, ha'⟩ ↦ ⟨ha', by rw [inv_inv]; exact ha⟩ }
-  have hS : intLieAlgebra K L ≤ S := intLieAlgebra_le_iff.2 fun x hx ↦ by
-    have hx' : IsNilpotent (ad K L (-x)) := by simpa using hx
-    exact ⟨onPolynomialPath_ofLinearEquiv_expAd hx, by
-      rw [inv_ofLinearEquiv_expAd x hx hx']; exact onPolynomialPath_ofLinearEquiv_expAd hx'⟩
+  have hS : intLieAlgebra K L ≤ S := intLieAlgebra_le_iff.2 fun x hx ↦
+    ⟨onPolynomialPath_ofLinearEquiv_expAd hx, by
+      rw [inv_ofLinearEquiv_expAd x hx]; exact onPolynomialPath_ofLinearEquiv_expAd (by simpa)⟩
   exact (hS hg).1
 
 end TauCeti

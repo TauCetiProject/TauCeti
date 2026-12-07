@@ -96,12 +96,14 @@ theorem coe_ofLinearEquiv_expAd (x : L) (hx : IsNilpotent (ad K L x)) :
 
 /-- The inverse of the generator `exp (ad x)` of `Int L` is the generator `exp (ad (-x))`: the
 form of `TauCeti.expAd_symm` in the general linear group. -/
-theorem inv_ofLinearEquiv_expAd (x : L) (hx : IsNilpotent (ad K L x))
-    (hx' : IsNilpotent (ad K L (-x))) :
+theorem inv_ofLinearEquiv_expAd (x : L) (hx : IsNilpotent (ad K L x)) :
     (ofLinearEquiv (expAd x hx.exists_pow_apply_eq_zero).toLinearEquiv)⁻¹ =
-      ofLinearEquiv (expAd (-x) hx'.exists_pow_apply_eq_zero).toLinearEquiv := by
+      ofLinearEquiv (expAd (-x) fun y ↦
+        (hx.exists_pow_apply_eq_zero y).imp fun _ ↦ ad_neg_pow_apply_eq_zero).toLinearEquiv := by
   refine inv_eq_of_mul_eq_one_right (Units.ext (LinearMap.ext fun y ↦ ?_))
-  change expAd x _ (expAd (-x) _ y) = y
+  -- in `GL(L)`, the product applied to `y` is `exp (ad x) (exp (ad (-x)) y)`
+  simp only [Units.val_mul, mul_apply_eq_comp, coe_ofLinearEquiv, LieEquiv.coe_toLinearEquiv,
+    Units.val_one, one_apply_eq_self]
   rw [← expAd_symm x hx.exists_pow_apply_eq_zero, LieEquiv.apply_symm_apply]
 
 /-- `Int L` lies in a subgroup `G` if and only if every generator `exp (ad x)` does. -/
