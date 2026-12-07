@@ -201,18 +201,6 @@ theorem hasFDerivAt_fderivModulation_of_ae_eq_fourierChar_inner_smul [FiniteDime
     HasFDerivAt u (fderivModulation hgh y) y :=
   hasFDerivAt_of_ae_eq_fourierChar_inner_smul hg hg₁ hu (coeFn_fderivModulation hgh y)
 
-omit [MeasurableSpace E] [OpensMeasurableSpace E] in
-/-- Multiplying by `2πi ⟪ζ, h⟫` costs one power of `‖ζ‖`, with constant `2π ‖h‖`. -/
-private theorem norm_pow_smul_inner_mul_smul_le (ζ h : E) (v : F) (k : ℕ) :
-    ‖‖ζ‖ ^ k • ((⟪ζ, h⟫ * (2 * π * Complex.I) : ℂ) • v)‖ ≤
-      2 * π * ‖h‖ * ‖‖ζ‖ ^ (k + 1) • v‖ := by
-  simp only [norm_smul, norm_pow, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_norm,
-    Complex.norm_ofNat, Complex.norm_I, abs_of_pos pi_pos, mul_one]
-  calc ‖ζ‖ ^ k * (|⟪ζ, h⟫| * (2 * π) * ‖v‖) ≤ ‖ζ‖ ^ k * (‖ζ‖ * ‖h‖ * (2 * π) * ‖v‖) := by
-        gcongr
-        exact abs_real_inner_le_norm ζ h
-    _ = 2 * π * ‖h‖ * (‖ζ‖ ^ (k + 1) * ‖v‖) := by ring
-
 /-- **Plane-wave modulations are smooth in `L²`.** Let `g` be a function whose moments
 `ζ ↦ ‖ζ‖ ^ k • g ζ`, `k ≤ j`, are square integrable. Then a family `u` of elements of `L²` that is
 almost everywhere the modulation `ζ ↦ 𝐞 ⟪ζ, y⟫ • g ζ` of `g` by the plane wave of frequency `y`
@@ -234,7 +222,14 @@ theorem contDiff_of_ae_eq_fourierChar_inner_smul [FiniteDimensional ℝ E] {j : 
       · exact (continuous_norm.pow k).aestronglyMeasurable.smul
           (((Complex.continuous_ofReal.comp (continuous_id.inner continuous_const)).mul
           continuous_const).aestronglyMeasurable.smul hg0.aestronglyMeasurable)
-      · exact norm_pow_smul_inner_mul_smul_le ζ h (g ζ) k
+      · -- Multiplying by `2πi ⟪ζ, h⟫` costs one power of `‖ζ‖`, with constant `2π ‖h‖`.
+        simp only [norm_smul, norm_pow, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_norm,
+          Complex.norm_ofNat, Complex.norm_I, abs_of_pos pi_pos, mul_one]
+        calc ‖ζ‖ ^ k * (|⟪ζ, h⟫| * (2 * π) * ‖g ζ‖)
+            ≤ ‖ζ‖ ^ k * (‖ζ‖ * ‖h‖ * (2 * π) * ‖g ζ‖) := by
+              gcongr
+              exact abs_real_inner_le_norm ζ h
+          _ = 2 * π * ‖h‖ * (‖ζ‖ ^ (k + 1) * ‖g ζ‖) := by ring
     have hgh0 (h : E) : MemLp (fun ζ ↦ (⟪ζ, h⟫ * (2 * π * Complex.I) : ℂ) • g ζ) 2 μ := by
       simpa using hgh h 0 (Nat.zero_le _)
     rw [Nat.cast_succ]
