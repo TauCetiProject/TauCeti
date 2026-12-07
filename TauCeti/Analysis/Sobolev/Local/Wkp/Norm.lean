@@ -182,8 +182,8 @@ variable {p : ℝ≥0∞} [Fact (1 ≤ p)] {Ω : Opens ℂ}
 whose `W^{k,p}(Ω)` norms are bounded by one constant have coordinates in a basis `b` bounded in
 the space `Wkp volume Ω p k`, uniformly in `n`. -/
 theorem exists_forall_wkp_repr_le {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    [FiniteDimensional ℝ V] {ι : Type*} (b : Module.Basis ι ℝ V) (i : ι) {k : ℕ}
-    {u : ℕ → ℂ → V} {R : ℝ≥0} (hR : ∀ n, eLpNormWkp p Ω k (u n) ≤ R) :
+    [FiniteDimensional ℝ V] {ι κ : Type*} (b : Module.Basis ι ℝ V) (i : ι) {k : ℕ}
+    {u : κ → ℂ → V} {R : ℝ≥0} (hR : ∀ n, eLpNormWkp p Ω k (u n) ≤ R) :
     ∃ R' : ℝ, ∀ n, ∃ y : Wkp volume Ω p k,
       ‖y‖ ≤ R' ∧ Wkp.value k y =ᵐ[volume.restrict Ω] fun z => b.repr (u n z) i := by
   let c : V →L[ℝ] ℝ := LinearMap.toContinuousLinearMap (b.coord i)

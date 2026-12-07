@@ -105,7 +105,8 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 /-- The base of the uniform estimates up to the real axis: images of compact subsets of
 `Ω ∩ {0 ≤ im}` in one compact set and bounds for the weak derivatives in `Lᵖ` on upper halves
 give bounds in `W^{1,p}(W ∩ {0 ≤ im})` for every `W` with compact closure in `Ω`. -/
-private theorem exists_eLpNormWkp_one_le_halfPlane {p : ℝ≥0∞} {Ω : Opens ℂ} {u : ℕ → ℂ → V}
+private theorem exists_eLpNormWkp_one_le_halfPlane {κ : Type*} {p : ℝ≥0∞} {Ω : Opens ℂ}
+    {u : κ → ℂ → V}
     (hu : ∀ n, ContinuousOn (u n) ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}))
     (hK : ∀ K ⊆ (Ω : Set ℂ) ∩ {z | 0 ≤ z.im}, IsCompact K →
       ∃ K' : Set V, IsCompact K' ∧ ∀ n, MapsTo (u n) K K')
@@ -142,9 +143,10 @@ private theorem exists_eLpNormWkp_one_le_halfPlane {p : ℝ≥0∞} {Ω : Opens 
 
 /-- The uniform estimates up to the real axis on a conjugation-invariant domain, from bounds in
 `W^{1,q}` on the closed upper parts of relatively compact open subsets of `Ω`. -/
-private theorem exists_eLpNormWkp_le_of_isWeakCauchyRiemannOn_halfPlane_of_mapsTo {q : ℝ≥0}
-    (hq : 2 < q) {ℓ : ℕ} {Ω : Opens ℂ} (hΩ : MapsTo (starRingEnd ℂ) Ω Ω) {R : V ≃ₗᵢ[ℝ] V}
-    (hR : Involutive R) {J : ℕ → ℂ → V → V →L[ℝ] V} {η : ℕ → ℂ → V → V} {u : ℕ → ℂ → V}
+private theorem exists_eLpNormWkp_le_of_isWeakCauchyRiemannOn_halfPlane_of_mapsTo {κ : Type*}
+    {q : ℝ≥0} (hq : 2 < q) {ℓ : ℕ} {Ω : Opens ℂ} (hΩ : MapsTo (starRingEnd ℂ) Ω Ω)
+    {R : V ≃ₗᵢ[ℝ] V} (hR : Involutive R) {J : κ → ℂ → V → V →L[ℝ] V} {η : κ → ℂ → V → V}
+    {u : κ → ℂ → V}
     (hJ : ∀ n, ContDiff ℝ ℓ (fun x : ℂ × V => J n x.1 x.2))
     (hη : ∀ n, ContDiff ℝ ℓ (fun x : ℂ × V => η n x.1 x.2))
     (hBJ : ∀ L : Set (ℂ × V), IsCompact L → ∃ B : ℝ, ∀ n, ∀ i ≤ ℓ, ∀ x ∈ L,
@@ -171,7 +173,7 @@ private theorem exists_eLpNormWkp_le_of_isWeakCauchyRiemannOn_halfPlane_of_mapsT
   -- The graphs over `Ω₁ ∩ {0 ≤ im}` lie in one compact set, where the data are bounded.
   obtain ⟨K', hK', hK'u⟩ := hK (closure (Ω₁ : Set ℂ) ∩ {z | 0 ≤ z.im})
     (inter_subset_inter_left _ hΩ₁Ω) (hΩ₁c.inter_right (Complex.isClosed_setOfPred_le_im 0))
-  have hg (n : ℕ) (z : ℂ) (hz : z ∈ (Ω₁ : Set ℂ) ∩ {z | 0 ≤ z.im}) :
+  have hg (n : κ) (z : ℂ) (hz : z ∈ (Ω₁ : Set ℂ) ∩ {z | 0 ≤ z.im}) :
       (z, u n z) ∈ closure (Ω₁ : Set ℂ) ×ˢ K' :=
     ⟨subset_closure hz.1, hK'u n ⟨subset_closure hz.1, hz.2⟩⟩
   obtain ⟨BJ, hBJ'⟩ := hBJ _ (hΩ₁c.prod hK')
@@ -197,9 +199,9 @@ anticommutes with `R`. Suppose that the images under the `u n` of each compact `
 compact set and that, on the upper half `W⁺` of each open `W` with compact closure in `Ω`, their
 weak derivatives are bounded in `Lᵖ(W⁺)`. Then on the closed upper part `U ∩ {0 ≤ im}` of every
 `U` with compact closure in `Ω` the `u n` are bounded in `W^{ℓ+1,p}`. -/
-theorem exists_eLpNormWkp_le_of_isWeakCauchyRiemannOn_halfPlane {p : ℝ≥0∞} (hp : 2 < p)
-    (hp' : p ≠ ⊤) {ℓ : ℕ} {Ω : Opens ℂ} {R : V ≃ₗᵢ[ℝ] V} (hR : Involutive R)
-    {J : ℕ → ℂ → V → V →L[ℝ] V} {η : ℕ → ℂ → V → V} {u : ℕ → ℂ → V}
+theorem exists_eLpNormWkp_le_of_isWeakCauchyRiemannOn_halfPlane {κ : Type*} {p : ℝ≥0∞}
+    (hp : 2 < p) (hp' : p ≠ ⊤) {ℓ : ℕ} {Ω : Opens ℂ} {R : V ≃ₗᵢ[ℝ] V} (hR : Involutive R)
+    {J : κ → ℂ → V → V →L[ℝ] V} {η : κ → ℂ → V → V} {u : κ → ℂ → V}
     (hJ : ∀ n, ContDiff ℝ ℓ (fun x : ℂ × V => J n x.1 x.2))
     (hη : ∀ n, ContDiff ℝ ℓ (fun x : ℂ × V => η n x.1 x.2))
     (hBJ : ∀ L : Set (ℂ × V), IsCompact L → ∃ B : ℝ, ∀ n, ∀ i ≤ ℓ, ∀ x ∈ L,
@@ -242,7 +244,7 @@ theorem exists_eLpNormWkp_le_of_isWeakCauchyRiemannOn_halfPlane {p : ℝ≥0∞}
   have hK₁ : ∀ K ⊆ (Ω₁ : Set ℂ) ∩ {z | 0 ≤ z.im}, IsCompact K →
       ∃ K' : Set V, IsCompact K' ∧ ∀ n, MapsTo (u n) K K' := by
     rwa [hH']
-  have hu₁ (n : ℕ) : ContinuousOn (u n) ((Ω₁ : Set ℂ) ∩ {z | 0 ≤ z.im}) := by
+  have hu₁ (n : κ) : ContinuousOn (u n) ((Ω₁ : Set ℂ) ∩ {z | 0 ≤ z.im}) := by
     rw [hH']
     exact (hu n).continuousOn
   obtain ⟨U₂, hUU₂, hU₂Ω, hU₂c⟩ := exists_inter_setOf_im_nonneg_subset_and_isCompact_closure
