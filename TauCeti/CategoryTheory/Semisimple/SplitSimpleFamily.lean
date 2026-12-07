@@ -21,13 +21,14 @@ needs no abelian structure. Over a field `k`, this file compares it with the def
 semisimple abelian categories (`TauCeti.IsFiniteSemisimpleCategory`) and of their simple classes
 (`TauCeti.SimpleClasses`).
 
-Over a field, every member of a split simple family is simple
-(`TauCeti.IsSplitSimpleFamily.simple`): a nonzero monomorphism `m` into `S i` is nonzero after
-precomposition with some morphism `f` out of a member, which must be `S i` itself, so `f ≫ m` is a
-nonzero scalar and `m` is a split epimorphism. Every simple object is isomorphic to a member
+Over any nontrivial commutative semiring, every simple object is isomorphic to a member
 (`TauCeti.IsSplitSimpleFamily.exists_nonempty_iso`), since it is a nonzero biproduct of members
-and the inclusion of any summand is a nonzero monomorphism. Hence simple objects have
-one-dimensional endomorphism algebras (`TauCeti.IsSplitSimpleFamily.finrank_end_eq_one`).
+and the inclusion of any summand is a nonzero monomorphism. Hence, over a commutative semiring with
+the strong rank condition, simple objects have one-dimensional endomorphism algebras
+(`TauCeti.IsSplitSimpleFamily.finrank_end_eq_one`). Over a field, every member of a split simple
+family is simple (`TauCeti.IsSplitSimpleFamily.simple`): a nonzero monomorphism `m` into `S i` is
+nonzero after precomposition with some morphism `f` out of a member, which must be `S i` itself, so
+`f ≫ m` is a nonzero scalar and `m` is a split epimorphism.
 
 In an abelian category, a family `S` with pairwise non-isomorphic members is a split simple family
 if and only if the category is finite semisimple, `S` represents the simple classes bijectively,
@@ -38,9 +39,10 @@ monomorphism `2 • 𝟙` of a rank-one module is not an isomorphism.
 
 ## Main declarations
 
-* `TauCeti.IsSplitSimpleFamily.simple`, `TauCeti.IsSplitSimpleFamily.exists_nonempty_iso` and
-  `TauCeti.IsSplitSimpleFamily.finrank_end_eq_one`: over a field the members are simple, every
-  simple object is isomorphic to a member, and simple objects have scalar endomorphisms.
+* `TauCeti.IsSplitSimpleFamily.exists_nonempty_iso` and
+  `TauCeti.IsSplitSimpleFamily.finrank_end_eq_one`: every simple object is isomorphic to a member,
+  so simple objects have scalar endomorphisms.
+* `TauCeti.IsSplitSimpleFamily.simple`: over a field the members are simple.
 * `TauCeti.IsSplitSimpleFamily.isFiniteSemisimpleCategory`: an abelian category with a split simple
   family is finite semisimple.
 * `TauCeti.IsSplitSimpleFamily.simpleClassesEquiv`: a split simple family with pairwise
@@ -69,6 +71,40 @@ universe w v u
 variable {k : Type w} [Field k]
 
 namespace IsSplitSimpleFamily
+
+section Semiring
+
+variable {R : Type w} [CommSemiring R]
+variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear R C] [HasFiniteBiproducts C]
+variable {ι : Type*} {S : ι → C} (hS : IsSplitSimpleFamily R S)
+include hS
+
+/-- **Every simple object is isomorphic to a member of a split simple family.** It is a nonzero
+finite biproduct of members, and the inclusion of any summand is a nonzero monomorphism. -/
+theorem exists_nonempty_iso [Nontrivial R] (X : C) [Simple X] : ∃ i, Nonempty (S i ≅ X) := by
+  obtain ⟨κ, _, f, ⟨e⟩⟩ := hS.exists_iso_biproduct X
+  cases isEmpty_or_nonempty κ with
+  | inl _ =>
+    exact absurd ((isZero_biproduct_of_isEmpty _).of_iso e) (Simple.not_isZero X)
+  | inr h =>
+    obtain ⟨l⟩ := h
+    let m : S (f l) ⟶ X := biproduct.ι (fun l ↦ S (f l)) l ≫ e.inv
+    have hm : m ≫ e.hom ≫ biproduct.π (fun l ↦ S (f l)) l = 𝟙 _ := by simp [m]
+    have : IsSplitMono m := IsSplitMono.mk' ⟨_, hm⟩
+    have hm0 : m ≠ 0 := fun h ↦ hS.id_ne_zero (f l) (by rw [← hm, h, zero_comp])
+    have := isIso_of_mono_of_ne_zero hm0
+    exact ⟨f l, ⟨asIso m⟩⟩
+
+/-- **Simple objects have one-dimensional endomorphism algebras** in a category with a split
+simple family over a commutative semiring with the strong rank condition, because each is
+isomorphic to a member. -/
+theorem finrank_end_eq_one [StrongRankCondition R] (X : C) [Simple X] :
+    Module.finrank R (End X) = 1 := by
+  obtain ⟨i, ⟨e⟩⟩ := hS.exists_nonempty_iso X
+  rw [← (End.linearEquiv.trans ((Linear.homCongr R e e).trans End.linearEquiv.symm)).finrank_eq]
+  exact Module.finrank_of_bijective_algebraMap (hS.bijective_algebraMap i)
+
+end Semiring
 
 section Linear
 
@@ -99,29 +135,6 @@ theorem simple (i : ι) : Simple (S i) where
     have : IsSplitEpi m := IsSplitEpi.mk' ⟨inv (f ≫ m) ≫ f, by simp⟩
     exact isIso_of_mono_of_isSplitEpi m
 
-/-- **Every simple object is isomorphic to a member of a split simple family.** It is a nonzero
-finite biproduct of members, and the inclusion of any summand is a nonzero monomorphism. -/
-theorem exists_nonempty_iso (X : C) [Simple X] : ∃ i, Nonempty (S i ≅ X) := by
-  obtain ⟨κ, _, f, ⟨e⟩⟩ := hS.exists_iso_biproduct X
-  cases isEmpty_or_nonempty κ with
-  | inl _ =>
-    exact absurd ((isZero_biproduct_of_isEmpty _).of_iso e) (Simple.not_isZero X)
-  | inr h =>
-    obtain ⟨l⟩ := h
-    let m : S (f l) ⟶ X := biproduct.ι (fun l ↦ S (f l)) l ≫ e.inv
-    have hm : m ≫ e.hom ≫ biproduct.π (fun l ↦ S (f l)) l = 𝟙 _ := by simp [m]
-    have : IsSplitMono m := IsSplitMono.mk' ⟨_, hm⟩
-    have hm0 : m ≠ 0 := fun h ↦ hS.id_ne_zero (f l) (by rw [← hm, h, zero_comp])
-    have := isIso_of_mono_of_ne_zero hm0
-    exact ⟨f l, ⟨asIso m⟩⟩
-
-/-- **Over a field, simple objects have one-dimensional endomorphism algebras** in a category
-with a split simple family, because each is isomorphic to a member. -/
-theorem finrank_end_eq_one (X : C) [Simple X] : Module.finrank k (End X) = 1 := by
-  obtain ⟨i, ⟨e⟩⟩ := hS.exists_nonempty_iso X
-  rw [← (End.linearEquiv.trans ((Linear.homCongr k e e).trans End.linearEquiv.symm)).finrank_eq]
-  exact Module.finrank_of_bijective_algebraMap (hS.bijective_algebraMap i)
-
 variable (hinj : ∀ i j, Nonempty (S i ≅ S j) → i = j)
 
 /-- A split simple family over a field with pairwise non-isomorphic members is indexed by the
@@ -139,8 +152,7 @@ def simpleClassesEquiv : ι ≃ SimpleClasses C :=
 theorem simpleClassesEquiv_eq_iff (i : ι) (T : SimpleClasses C) :
     hS.simpleClassesEquiv hinj i = T ↔ Nonempty (S i ≅ T.repr) := by
   have := hS.simple
-  -- By definition, the class indexed by `i` is `SimpleClasses.classOf (S i)`.
-  refine (Iff.rfl : _ ↔ SimpleClasses.classOf (S i) = T).trans ?_
+  simp only [simpleClassesEquiv]
   rw [SimpleClasses.eq_iff_nonempty_iso]
   exact ⟨fun ⟨φ⟩ ↦ ⟨(SimpleClasses.classOfReprIso (S i)).symm ≪≫ φ⟩,
     fun ⟨φ⟩ ↦ ⟨SimpleClasses.classOfReprIso (S i) ≪≫ φ⟩⟩
