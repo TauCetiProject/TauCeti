@@ -34,7 +34,7 @@ For this `q`, `W ⊗[V] V_p` is the localization of `W` at `q`
 (`IsLocalization.isLocalization_atPrime_tensorProduct_of_isGreatest_comap_le`) and the fibre
 `κ(p) ⊗[V] W` is `W_q ⧸ p W_q` (`Ideal.Fiber.algEquivQuotientLocalizationAtPrime`); these hold for
 any `V`-algebra `W` and are proved in `TauCeti.RingTheory.Localization.AtPrime.Extension` and
-`TauCeti.RingTheory.LocalRing.ResidueField.Fiber`. Together
+`TauCeti.RingTheory.LocalRing.ResidueField.Fiber.Basic`. Together
 with Mathlib's `Algebra.TensorProduct.quotIdealMapEquivTensorQuot`, identifying `W ⊗[V] (V ⧸ p)`
 with `W ⧸ p W`, they describe the base change along `f` of the prime-splitting square
 `V → V ⧸ p, V_p → κ(p)` in the case `ker f ≤ p`, `p W ≠ W`. This is what is needed to show

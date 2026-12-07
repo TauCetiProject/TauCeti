@@ -27,7 +27,9 @@ finite measure (`Continuous.integrable_of_compactSpace`, `ContinuousMap.integrab
 product with an integrable function against any measure
 (`MeasureTheory.Integrable.mul_continuous_of_compactSpace`). When the finite measure is positive on
 nonempty open sets, a continuous `u` with `∫ ⟪u, u⟫ dμ = 0` vanishes
-(`Continuous.eq_zero_of_integral_inner_self_eq_zero`). Integration against a finite
+(`Continuous.eq_zero_of_integral_inner_self_eq_zero`), and a pointwise bound
+`u + v ≤ C (p + q)` between continuous real functions integrates to the same bound on integrals
+(`TauCeti.integral_add_integral_le_mul_of_forall_le`). Integration against a finite
 measure is Lipschitz, hence continuous, in the integrand for the sup norm on `C(X, E)`
 (`MeasureTheory.Measure.lipschitzWith_integral_continuousMap`,
 `TauCeti.continuous_integral_continuousMap`). This is what lets an identity between integrals
@@ -94,6 +96,19 @@ theorem Continuous.eq_zero_of_integral_inner_self_eq_zero {𝕜 E : Type*} [RCLi
   by_contra hx
   exact ((hu.norm.pow 2).integral_pos_of_hasCompactSupport_nonneg_ne_zero (μ := μ) (x := x)
     (.of_compactSpace _) (fun _ ↦ sq_nonneg _) (by simpa using hx)).ne' h
+
+/-- On a compact space, a pointwise bound `u + v ≤ C (p + q)` between continuous real functions
+integrates to `∫ u + ∫ v ≤ C (∫ p + ∫ q)` against a finite measure. This is how pointwise bounds on
+a value and on its derivative give a bound on squared `H¹` norms. -/
+theorem TauCeti.integral_add_integral_le_mul_of_forall_le {μ : Measure X} [IsFiniteMeasure μ]
+    {u v p q : X → ℝ} (hu : Continuous u) (hv : Continuous v) (hp : Continuous p)
+    (hq : Continuous q) {C : ℝ} (h : ∀ x, u x + v x ≤ C * (p x + q x)) :
+    ∫ x, u x ∂μ + ∫ x, v x ∂μ ≤ C * (∫ x, p x ∂μ + ∫ x, q x ∂μ) := by
+  rw [← integral_add hu.integrable_of_compactSpace hv.integrable_of_compactSpace,
+    ← integral_add hp.integrable_of_compactSpace hq.integrable_of_compactSpace,
+    ← integral_const_mul]
+  exact integral_mono (hu.add hv).integrable_of_compactSpace
+    (continuous_const.mul (hp.add hq)).integrable_of_compactSpace h
 
 end Integrable
 

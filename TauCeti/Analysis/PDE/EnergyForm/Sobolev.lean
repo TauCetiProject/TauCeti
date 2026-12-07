@@ -65,7 +65,8 @@ is used anywhere.
   through its jet where the coefficients do not all vanish.
 * `TauCeti.PDE.aestronglyMeasurable_energyFormH1`: for coefficients jointly measurable in a
   parameter and in space, the energy form is a.e. strongly measurable in the parameter.
-* `TauCeti.PDE.energyFormH1_zero_zero_eq_setIntegral`: the energy form with no lower-order
+* `TauCeti.PDE.energyFormH1_zero_zero_eq_setIntegral`,
+  `TauCeti.PDE.energyFormH1_zero_zero_eq_setIntegral_inner`: the energy form with no lower-order
   terms is the integral of `⟨a ∇u, ∇v⟩`.
 * `TauCeti.PDE.energyFormH1_eq_zero_of_gradient_eq_zero`: with no mass term, a left argument
   with vanishing gradient has zero energy against everything.
@@ -559,6 +560,16 @@ theorem energyFormH1_zero_zero_eq_setIntegral (a : EuclideanSpace ℝ ι → Mat
   rw [energyFormH1_def]
   simp
 
+/-- The drift- and mass-free energy form on `H¹(Ω)` as the integral of `⟪a ∇u, ∇v⟫` over `Ω`. -/
+theorem energyFormH1_zero_zero_eq_setIntegral_inner [DecidableEq ι]
+    (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ) (u v : W1p mu Omega 2) :
+    energyFormH1 a 0 0 u v = ∫ x in Omega,
+      ⟪Matrix.toEuclideanCLM (𝕜 := ℝ) (a x) (W1p.gradient u x), W1p.gradient v x⟫_ℝ ∂mu := by
+  rw [energyFormH1_zero_zero_eq_setIntegral]
+  refine integral_congr_ae (.of_forall fun x => ?_)
+  dsimp only
+  rw [real_inner_comm, Matrix.inner_toEuclideanCLM, matrixBilinearForm_apply]
+
 /-- The constant-coefficient energy form of `w ∈ H¹(Ω)` against a test function `ψ` is
 `∑ⱼ ∫ (∂_{cⱼ} ψ) ∂ⱼw`, where `cⱼ = Aᵀ j` is the `j`-th column of `A`. -/
 theorem energyFormH1_ofTestFunctionₗ_eq_sum {A : Matrix ι ι ℝ} (w : W1p mu Omega 2)
@@ -608,13 +619,8 @@ theorem energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0 {a : EuclideanSpace ℝ
       ∫ x in Omega, f x * φ x ∂mu :=
     integral_congr_ae ((W1p.value_ofTestFunctionₗ_ae (p := 2) φ).mono fun x hx => by
       simp only [hx])
-  have h₂ : ∫ x in Omega, ⟪F x, W1p.gradient (W1p.ofTestFunctionₗ mu Omega 2 φ) x⟫_ℝ ∂mu =
-      ∫ x in Omega, ⟪F x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
-    rw [W1p.gradient_ofTestFunctionₗ]
-    exact integral_congr_ae ((gradientTestFunctionLp_apply_ae 2 φ).mono fun x hx => by
-      simp only [hx])
   dsimp only
-  rw [h₁, h₂]
+  rw [h₁, W1p.setIntegral_inner_gradient_ofTestFunctionₗ]
   simp only [Pi.neg_apply, inner_neg_left, integral_neg]
   ring
 
