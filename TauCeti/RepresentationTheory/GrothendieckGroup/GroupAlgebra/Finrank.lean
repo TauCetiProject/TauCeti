@@ -69,15 +69,14 @@ theorem finrankK0_indK0 (S : Subgroup G)
     (x : ExactK0 (finiteModulesExactStructure k[S])) :
     finrankK0 k k[G] (indK0 k S x) = (S.index : ℤ) * finrankK0 k k[S] x := by
   have h : (finrankK0 k k[G]).comp (indK0 k S) =
-      (AddMonoidHom.mulLeft (S.index : ℤ)).comp (finrankK0 k k[S]) := hom_ext_fdRep fun V ↦ by
+      (S.index : ℤ) • finrankK0 k k[S] := hom_ext_fdRep fun V ↦ by
     let : Module.Finite k[G] (Representation.asModule (indFDRep V).ρ) :=
       Module.Finite.of_restrictScalars_finite k k[G] _
-    simp only [AddMonoidHom.comp_apply, AddMonoidHom.mulLeft, AddMonoidHom.coe_mk,
-      ZeroHom.coe_mk, indK0_of_indFDRep]
+    simp only [AddMonoidHom.comp_apply, AddMonoidHom.smul_apply, smul_eq_mul, indK0_of_indFDRep]
     rw [← fdRepK0RingEquiv_of, ← fdRepK0RingEquiv_of, finrankK0_fdRepK0RingEquiv_of,
       finrankK0_fdRepK0RingEquiv_of, finrank_indFDRep, Nat.cast_mul]
-  simpa only [AddMonoidHom.comp_apply, AddMonoidHom.mulLeft, AddMonoidHom.coe_mk,
-    ZeroHom.coe_mk] using DFunLike.congr_fun h x
+  simpa only [AddMonoidHom.comp_apply, AddMonoidHom.smul_apply, smul_eq_mul] using
+    DFunLike.congr_fun h x
 
 /-- The dimension of an induced class is divisible by the subgroup index. -/
 theorem index_dvd_finrankK0_of_mem_range_indK0 (S : Subgroup G)
