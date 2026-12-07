@@ -17,10 +17,11 @@ public import Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes
 /-!
 # Worked example of the Schanuel–Street walking adjunction
 
-This file evaluates the universal property and all four simplicial hom-category models of
-`TauCeti.WalkingAdjunction` on the concrete adjunction `X ⊕ X ⊣ Y × Y` on `Type u`. The
-universal strict 2-functor `extension` into `Cat.{u, u + 1}` recovers the full unit and
-counit, exhibits the distinct unit insertions `(f ≫ g) ⟶ (f ≫ g) ≫ (f ≫ g)` from `Δ₊`,
+This file evaluates the universal property and simplicial models of all four hom-categories of
+`TauCeti.WalkingAdjunction`, including both `Δ₊ᵒᵖ` and `Δ_∂` for the negative endo-hom,
+on the concrete adjunction `X ↦ X ⊕ X ⊣ Y ↦ Y × Y` on `Type u`. The universal strict
+2-functor `extension` into `Cat.{u, u + 1}` recovers the full unit and counit, exhibits the
+distinct unit insertions `(f ≫ g) ⟶ (f ≫ g) ≫ (f ≫ g)` from `Δ₊`,
 verifies the negative endo-hom evaluations from `Δ₊ᵒᵖ` and `Δ_∂`, and confirms that the
 simplex triangle composites `[0] → [1] → [0]` in `Δ_bot` and `Δ_top` realize to identity
 natural transformations.
@@ -85,7 +86,7 @@ theorem diagProd_obj (Y : Type u) : diagProd.obj Y = (Y × Y) := (rfl)
 theorem diagProd_map_apply {X Y : Type u} (f : X ⟶ Y) (p : X × X) :
     diagProd.map f p = (f p.1, f p.2) := (rfl)
 
-/-- The adjunction `(· ⊕ ·) ⊣ (· × ·)` on `Type u`, with unit `x ↦ (inl x, inr x)` and
+/-- The adjunction `X ↦ X ⊕ X ⊣ Y ↦ Y × Y` on `Type u`, with unit `x ↦ (inl x, inr x)` and
 counit `Sum.elim fst snd`. -/
 def doubleSumAdj : doubleSum.{u} ⊣ diagProd.{u} :=
   Adjunction.mkOfUnitCounit {
@@ -291,7 +292,7 @@ theorem extension_map_intervalSimplex_zero :
     extension.{u}.map (intervalSimplex.obj (EndpointPreserving.mk 0)) = 𝟙 (Cat.of (Type u)) := by
   rw [intervalSimplex_obj_zero, extension_map_id_minus]
 
-private theorem extension_map₂_cast_counit_app {p q : minus ⟶ minus}
+private theorem extension_map₂_cast_counit_app_heq {p q : minus ⟶ minus}
     (hp : p = g ≫ f) (hq : 𝟙 minus = q) (Y : Type u) :
     (extension.{u}.map₂ (eqToHom hp ≫ counit ≫ eqToHom hq)).toNatTrans.app Y ≍
       (↾Sum.elim Prod.fst Prod.snd : (Y × Y) ⊕ (Y × Y) ⟶ Y) := by
@@ -313,7 +314,7 @@ theorem extension_map₂_minusSimplex_counit_app (Y : Type u) :
   -- Cat components live in the functor hom-category; erw unfolds that instance
   -- to match the ordinary categorical transport cancellation lemmas.
   erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-  exact extension_map₂_cast_counit_app _ _ Y
+  exact extension_map₂_cast_counit_app_heq _ _ Y
 
 /-- In `Δ_∂`, the unique map `[1] → [0]` realizes to `doubleSumAdj.counit`. -/
 theorem extension_map₂_intervalSimplex_toZero_app (Y : Type u) :
@@ -329,7 +330,7 @@ theorem extension_map₂_intervalSimplex_toZero_app (Y : Type u) :
   -- Cat components live in the functor hom-category; erw unfolds that instance
   -- to match the ordinary categorical transport cancellation lemmas.
   erw [heq_eqToHom_comp_iff, heq_comp_eqToHom_iff]
-  exact extension_map₂_cast_counit_app _ _ Y
+  exact extension_map₂_cast_counit_app_heq _ _ Y
 
 /-- In `Δ_bot`, the one-vertex ordinal `[0]` realizes to `doubleSum`. -/
 theorem extension_map_botSimplex_zero :
@@ -437,7 +438,7 @@ private theorem pathEvaluation_map₂_cast_heq
 
 /-- Evaluating the implicit extension on the generating unit recovers
 `x ↦ (Sum.inl x, Sum.inr x)`. -/
-theorem implicitExt_map₂_unit_app (X : Type u) :
+theorem implicitExt_map₂_unit_app_heq (X : Type u) :
     (TauCeti.Bicategory.Paths.pathCellEquiv _ _
       (((StrictDoubleCategory.GlobularDouble.inclusion TauCeti.WalkingAdjunction).comp
         implicitExt.{u}.toStrictPseudofunctor).map₂ unit).cell).toNatTrans.app X ≍
@@ -459,7 +460,7 @@ theorem implicitExt_map₂_unit_app (X : Type u) :
 
 /-- Evaluating the implicit extension on the generating counit recovers
 `Sum.elim Prod.fst Prod.snd`. -/
-theorem implicitExt_map₂_counit_app (Y : Type u) :
+theorem implicitExt_map₂_counit_app_heq (Y : Type u) :
     (TauCeti.Bicategory.Paths.pathCellEquiv _ _
       (((StrictDoubleCategory.GlobularDouble.inclusion TauCeti.WalkingAdjunction).comp
         implicitExt.{u}.toStrictPseudofunctor).map₂ counit).cell).toNatTrans.app Y ≍

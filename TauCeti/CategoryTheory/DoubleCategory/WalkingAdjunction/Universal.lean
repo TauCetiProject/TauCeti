@@ -17,8 +17,8 @@ public import TauCeti.CategoryTheory.Category.Cat
 A specified adjunction in a strict bicategory determines a strict 2-functor out
 of the presented walking adjunction. Its action on paths is the free-category
 extension, and its action on cells interprets the unit, counit and pastings.
-For ordinary adjunctions, Joël Riou's Mathlib conversion to `Cat` identifies the
-components of the interpreted generators with the chosen unit and counit.
+For ordinary adjunctions converted to `Cat` by Mathlib's `Adjunction.toCat` (Joël Riou),
+the components of the interpreted unit and counit are the chosen ordinary unit and counit.
 
 ## References
 

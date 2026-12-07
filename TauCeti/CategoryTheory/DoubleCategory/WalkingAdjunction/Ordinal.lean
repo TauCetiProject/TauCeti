@@ -230,18 +230,18 @@ private theorem plusOrdinal_map_toOrderHom_zero_of_eq_coface
   fin_cases i <;> decide
 
 /-- Inserting the unit after one pair sends the sole vertex of `[0]` to `1`. -/
-theorem plusOrdinal_map_whiskerLeft_unit_toOrderHom :
+theorem plusOrdinal_map_whiskerLeft_unit_toOrderHom_apply :
     toOrderHom (plusOrdinal.map ((f ≫ g) ◁ unit)) (0 : Fin 1) = (1 : Fin 2) :=
   plusOrdinal_map_toOrderHom_zero_of_eq_coface _ 0 plusOrdinal_map_whiskerLeft_unit
 
 /-- Inserting the unit before one pair sends the sole vertex of `[0]` to `0`. -/
-theorem plusOrdinal_map_unit_whiskerRight_toOrderHom :
+theorem plusOrdinal_map_unit_whiskerRight_toOrderHom_apply :
     toOrderHom (plusOrdinal.map (unit ▷ (f ≫ g))) (0 : Fin 1) = (0 : Fin 2) :=
   plusOrdinal_map_toOrderHom_zero_of_eq_coface _ 1 plusOrdinal_map_unit_whiskerRight
 
 /-- Every map `[0] ⟶ [1]` in the augmented simplex category is one of the two
 interpreted unit insertions `(f ≫ g) ⟶ (f ≫ g) ≫ (f ≫ g)`. -/
-theorem hom_of_zero_one_eq_unit_insertions
+theorem eq_map_unit_whiskerRight_or_eq_map_whiskerLeft_unit
     (α : (.of ⦋0⦌ : _root_.AugmentedSimplexCategory) ⟶ .of ⦋1⦌) :
     α = plusOrdinal.map (unit ▷ (f ≫ g)) ∨ α = plusOrdinal.map ((f ≫ g) ◁ unit) := by
   have hlt : (toOrderHom α (0 : Fin 1)).val < 2 := (toOrderHom α (0 : Fin 1)).isLt
@@ -250,7 +250,7 @@ theorem hom_of_zero_one_eq_unit_insertions
   · left
     apply SimplexCategory.Hom.ext_zero_left
     have h0 := Fin.ext (h.trans
-      (congrArg Fin.val plusOrdinal_map_unit_whiskerRight_toOrderHom).symm)
+      (congrArg Fin.val plusOrdinal_map_unit_whiskerRight_toOrderHom_apply).symm)
     -- The interpreted path boundaries are concrete ordinals only after unfolding
     -- plusOrdinal.obj, so erw is needed to apply the augmented-to-simplex bridge.
     erw [toOrderHom_of, toOrderHom_of] at h0
@@ -258,7 +258,7 @@ theorem hom_of_zero_one_eq_unit_insertions
   · right
     apply SimplexCategory.Hom.ext_zero_left
     have h0 := Fin.ext (h.trans
-      (congrArg Fin.val plusOrdinal_map_whiskerLeft_unit_toOrderHom).symm)
+      (congrArg Fin.val plusOrdinal_map_whiskerLeft_unit_toOrderHom_apply).symm)
     -- As above, expose the concrete ordinal boundaries before using the bridge.
     erw [toOrderHom_of, toOrderHom_of] at h0
     exact h0
