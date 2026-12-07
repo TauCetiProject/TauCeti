@@ -75,6 +75,8 @@ particular never `⊥`.
 * `TauCeti.boltzmannEntropy_eq_potentialEnergy_llr`: for `μ ≪ m`, the entropy is `∫ log ρ dμ`.
 * `TauCeti.boltzmannEntropy_smul_left`: rescaling the reference by `c` shifts the entropy by
   `-μ(X) log c`.
+* `TauCeti.boltzmannEntropy_withDensity_ofReal_left`: changing the reference to `g m` shifts the
+  entropy by `-∫ log g dμ`.
 * `TauCeti.boltzmannEntropy_tilted`, `TauCeti.klDiv_tilted_eq_boltzmannEntropy`: change of
   reference to a Gibbs measure.
 * `TauCeti.boltzmannEntropy_ne_bot_of_integrable_exp`: the entropy is not `⊥` when some `exp f`
@@ -406,6 +408,39 @@ theorem boltzmannEntropy_smul_left [SigmaFinite m] [IsFiniteMeasure μ] {c : ℝ
   simp_rw [sub_eq_add_neg]
   rw [potentialEnergy_add_of_integrable (measurable_llr μ m).aestronglyMeasurable
     (integrable_const _), integral_const, smul_eq_mul, mul_neg, EReal.coe_neg]
+
+/-- **Change of reference to a positive density.** If `g` is positive `m`-almost everywhere and
+`log g` is integrable against `μ`, then the entropy relative to the reference `g m` is
+`Ent_{g m}(μ) = Ent_m(μ) - ∫ log g dμ`, including the infinite values. Neither `m` nor `g m` needs
+to be finite; this is how a Jacobian factor enters the entropy of an image measure. -/
+theorem boltzmannEntropy_withDensity_ofReal_left [SigmaFinite m] [SigmaFinite μ] {g : X → ℝ}
+    (hgm : AEMeasurable g m) (hg : ∀ᵐ x ∂m, 0 < g x)
+    (hgμ : Integrable (fun x ↦ Real.log (g x)) μ) :
+    boltzmannEntropy (m.withDensity fun x ↦ ENNReal.ofReal (g x)) μ =
+      boltzmannEntropy m μ - ((∫ x, Real.log (g x) ∂μ : ℝ) : EReal) := by
+  by_cases hac : μ ≪ m
+  swap
+  · have hac' : ¬ μ ≪ m.withDensity fun x ↦ ENNReal.ofReal (g x) :=
+      fun h ↦ hac (h.trans (withDensity_absolutelyContinuous _ _))
+    rw [boltzmannEntropy_of_not_absolutelyContinuous hac,
+      boltzmannEntropy_of_not_absolutelyContinuous hac', EReal.top_sub_coe]
+  have hne : ∀ᵐ x ∂m, ENNReal.ofReal (g x) ≠ 0 :=
+    hg.mono fun x hx ↦ ENNReal.ofReal_pos.2 hx |>.ne'
+  have hac' : μ ≪ m.withDensity fun x ↦ ENNReal.ofReal (g x) :=
+    hac.trans (withDensity_absolutelyContinuous' hgm.ennreal_ofReal hne)
+  -- The density against `g m` is the density against `m` divided by `g`.
+  have hllr : llr μ (m.withDensity fun x ↦ ENNReal.ofReal (g x)) =ᵐ[μ]
+      fun x ↦ llr μ m x + -Real.log (g x) := by
+    filter_upwards [hac.ae_le (Measure.rnDeriv_withDensity_right_of_absolutelyContinuous hac
+        hgm.ennreal_ofReal hne (.of_forall fun _ ↦ ENNReal.ofReal_ne_top)), hac.ae_le hg,
+      Measure.rnDeriv_pos hac, hac.ae_le (Measure.rnDeriv_lt_top μ m)] with x hx hgx hpos hlt
+    rw [llr, llr, hx, ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_ofReal hgx.le,
+      Real.log_mul (inv_ne_zero hgx.ne') (ENNReal.toReal_pos hpos.ne' hlt.ne).ne', Real.log_inv,
+      add_comm]
+  rw [boltzmannEntropy_eq_potentialEnergy_llr hac', boltzmannEntropy_eq_potentialEnergy_llr hac,
+    potentialEnergy_congr_ae hllr, potentialEnergy_add_of_integrable (W := fun x ↦ -Real.log (g x))
+      (measurable_llr μ m).aestronglyMeasurable hgμ.neg, integral_neg, EReal.coe_neg,
+    ← sub_eq_add_neg]
 
 /-- **Change of reference for the Boltzmann entropy.** If `exp f` is integrable against `m`, so
 that the tilted measure `m.tilted f = Z⁻¹ exp(f) m` with `Z = ∫ exp f dm` is a finite reference
