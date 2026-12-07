@@ -31,15 +31,21 @@ comparison with `gaussPoint zero_lt_one le_rfl` is in
 
 ## Main results
 
-* `TauCeti.ValuationSpectrum.unitGaussPoint_vle_iff` and
+* `TauCeti.ValuationSpectrum.unitGaussPoint_vle_iff`,
+  `TauCeti.ValuationSpectrum.unitGaussPoint_vle_iff_gaussNorm`, and
   `TauCeti.ValuationSpectrum.unitGaussPoint_vle_iff_norm`: comparison rules for `unitGaussPoint`
-  in terms of `MvPowerSeries.gaussNorm` and the Gauss norm on `restrictedMvPowerSeriesGaussEquiv`.
+  in terms of `unitGaussValuation`, `MvPowerSeries.gaussNorm`, and the Gauss norm on
+  `restrictedMvPowerSeriesGaussEquiv`.
+* `TauCeti.ValuationSpectrum.unitGaussPoint_valuation_lt_one_iff`: the unit Gauss point takes a
+  value less than `1` exactly where `unitGaussValuation` does.
 * `TauCeti.ValuationSpectrum.supp_unitGaussPoint`: the support of `unitGaussPoint n K` is trivial.
 * `TauCeti.ValuationSpectrum.isUnitGaussPoint_iff_eq_unitGaussPoint`: `unitGaussPoint n K` is the
   unique point satisfying `IsUnitGaussPoint`.
-* `TauCeti.ValuationSpectrum.unitGaussPoint_ne_classicalPoint`: in positive dimension over a
-  complete field, `unitGaussPoint n K` is not classical.
-* `TauCeti.ValuationSpectrum.unitGaussPoint_zero_eq_classicalPoint`: in dimension `0`,
+* `TauCeti.ValuationSpectrum.unitGaussPoint_ne_classicalPoint` and
+  `TauCeti.ValuationSpectrum.unitGaussPoint_notMem_rationalPoints`: in positive dimension over a
+  complete field, `unitGaussPoint n K` is not `K`-rational.
+* `TauCeti.ValuationSpectrum.unitGaussPoint_zero_eq_classicalPoint` and
+  `TauCeti.ValuationSpectrum.unitGaussPoint_zero_mem_rationalPoints`: in dimension `0`,
   `unitGaussPoint 0 K` equals the unique classical point.
 
 ## References
@@ -98,29 +104,43 @@ variable {K : Type*} [NormedField K] [IsUltrametricDist K]
 `f ↦ max_ν ‖coeff ν f‖`. -/
 noncomputable def unitGaussPoint (n : ℕ) (K : Type*) [NormedField K] [IsUltrametricDist K] :
     closedPolydisc n K :=
-  ⟨ofValuation (weightedGaussValuation n (Valued.isContinuous_v (R := K))),
+  ⟨ofValuation (unitGaussValuation n K),
     (mem_closedPolydisc_iff n K _).mpr
-      ⟨(isContinuous_ofValuation_iff _).mpr (isContinuous_weightedGaussValuation _),
+      ⟨(isContinuous_ofValuation_iff _).mpr (isContinuous_unitGaussValuation n K),
         fun _ hf ↦ (vle_ofValuation _ _ _).mpr <| by
           rw [map_one]
-          exact weightedGaussValuation_le_one_of_mem_powerBoundedSubring n hf⟩⟩
+          exact unitGaussValuation_le_one_iff_mem_powerBoundedSubring.mpr hf⟩⟩
 
 /-- The underlying point of `unitGaussPoint n K` in `Spv K⟨T⟩` is the valuation spectrum point of
-the unit-radius Gauss valuation. -/
+the unit Gauss valuation `unitGaussValuation n K`. -/
 theorem unitGaussPoint_val (n : ℕ) (K : Type*) [NormedField K] [IsUltrametricDist K] :
-    (unitGaussPoint n K).val =
-      ofValuation (weightedGaussValuation n (Valued.isContinuous_v (R := K))) :=
+    (unitGaussPoint n K).val = ofValuation (unitGaussValuation n K) :=
   (rfl)
 
-/-- The unit Gauss point compares restricted power series by their unit Gauss norms. -/
+/-- The unit Gauss point compares restricted power series by their unit Gauss valuations. -/
 @[simp]
 theorem unitGaussPoint_vle_iff (n : ℕ)
     (f g : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight) :
     (unitGaussPoint n K).val.toValuativeRel.vle f g ↔
+      unitGaussValuation n K f ≤ unitGaussValuation n K g := by
+  rw [unitGaussPoint_val, vle_ofValuation]
+
+/-- The unit Gauss point takes a value less than `1` at a series exactly when the unit Gauss
+valuation does. -/
+theorem unitGaussPoint_valuation_lt_one_iff (n : ℕ)
+    (f : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight) :
+    (unitGaussPoint n K).val.valuation f < 1 ↔ unitGaussValuation n K f < 1 := by
+  simpa only [not_le, map_one] using
+    ((valuation_le_iff _ 1 f).trans (unitGaussPoint_vle_iff n 1 f)).not
+
+/-- The unit Gauss point compares restricted power series by their unit Gauss norms. -/
+theorem unitGaussPoint_vle_iff_gaussNorm (n : ℕ)
+    (f g : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight) :
+    (unitGaussPoint n K).val.toValuativeRel.vle f g ↔
       MvPowerSeries.gaussNorm norm (fun _ : Fin n ↦ (1 : ℝ)) (f : MvPowerSeries (Fin n) K) ≤
         MvPowerSeries.gaussNorm norm (fun _ : Fin n ↦ (1 : ℝ)) (g : MvPowerSeries (Fin n) K) := by
-  rw [unitGaussPoint_val, vle_ofValuation, ← NNReal.coe_le_coe,
-    coe_weightedGaussValuation_normedField, coe_weightedGaussValuation_normedField]
+  rw [unitGaussPoint_vle_iff, ← NNReal.coe_le_coe,
+    coe_unitGaussValuation, coe_unitGaussValuation]
 
 /-- The unit Gauss point compares restricted power series by the Gauss norms of their images under
 `restrictedMvPowerSeriesGaussEquiv`. -/
@@ -128,16 +148,15 @@ theorem unitGaussPoint_vle_iff_norm (n : ℕ)
     (f g : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight) :
     (unitGaussPoint n K).val.toValuativeRel.vle f g ↔
       ‖restrictedMvPowerSeriesGaussEquiv f‖ ≤ ‖restrictedMvPowerSeriesGaussEquiv g‖ := by
-  rw [unitGaussPoint_vle_iff, MvPowerSeries.norm_eq_gaussNorm, MvPowerSeries.norm_eq_gaussNorm,
-    coe_restrictedMvPowerSeriesGaussEquiv, coe_restrictedMvPowerSeriesGaussEquiv]
+  rw [unitGaussPoint_vle_iff, ← NNReal.coe_le_coe,
+    coe_unitGaussValuation_eq_norm, coe_unitGaussValuation_eq_norm]
 
 /-- The unit Gauss point sends a series to `0` if and only if the series is `0`. -/
 @[simp high]
 theorem unitGaussPoint_vle_zero_iff (n : ℕ)
     (f : weightedRestrictedSubring (fun _ : Fin n ↦ ({1} : Set K)) isWeightFamily_one_weight) :
     (unitGaussPoint n K).val.toValuativeRel.vle f 0 ↔ f = 0 := by
-  rw [unitGaussPoint_vle_iff_norm, map_zero, norm_zero, norm_le_zero_iff,
-    map_eq_zero_iff _ restrictedMvPowerSeriesGaussEquiv.injective]
+  rw [unitGaussPoint_vle_iff, map_zero, nonpos_iff_eq_zero, unitGaussValuation_eq_zero_iff]
 
 /-- The support of the unit Gauss point is trivial. -/
 @[simp]
@@ -149,7 +168,7 @@ theorem supp_unitGaussPoint (n : ℕ) (K : Type*) [NormedField K] [IsUltrametric
 /-- `unitGaussPoint n K` satisfies `IsUnitGaussPoint`. -/
 theorem isUnitGaussPoint_unitGaussPoint (n : ℕ) (K : Type*) [NormedField K] [IsUltrametricDist K] :
     IsUnitGaussPoint K n (unitGaussPoint n K) :=
-  fun f g ↦ unitGaussPoint_vle_iff n f g
+  fun f g ↦ unitGaussPoint_vle_iff_gaussNorm n f g
 
 /-- **Uniqueness of the unit Gauss point.** A point of `closedPolydisc n K` satisfies
 `IsUnitGaussPoint` if and only if it equals `unitGaussPoint n K`. -/
@@ -157,7 +176,7 @@ theorem isUnitGaussPoint_unitGaussPoint (n : ℕ) (K : Type*) [NormedField K] [I
 theorem isUnitGaussPoint_iff_eq_unitGaussPoint {n : ℕ} {η : closedPolydisc n K} :
     IsUnitGaussPoint K n η ↔ η = unitGaussPoint n K := by
   refine ⟨fun h ↦ Subtype.ext (ext' fun f g ↦ ?_), fun h ↦ h ▸ isUnitGaussPoint_unitGaussPoint n K⟩
-  rw [isUnitGaussPoint_def.mp h f g, unitGaussPoint_vle_iff]
+  rw [isUnitGaussPoint_def.mp h f g, unitGaussPoint_vle_iff_gaussNorm]
 
 /-- Over a complete ultrametric normed field, the unit Gauss point is not classical in positive
 dimension. -/
@@ -166,11 +185,29 @@ theorem unitGaussPoint_ne_classicalPoint [CompleteSpace K] {n : ℕ} [NeZero n]
     unitGaussPoint n K ≠ classicalPoint x a ha :=
   ne_classicalPoint_of_supp_eq_bot _ (supp_unitGaussPoint n K) x a ha
 
+/-- **In positive dimension over a complete field, the unit Gauss point is not in
+`rationalPoints n K`.** -/
+@[simp]
+theorem unitGaussPoint_notMem_rationalPoints [CompleteSpace K] {n : ℕ} [NeZero n] :
+    unitGaussPoint n K ∉ rationalPoints n K := by
+  rw [← range_normClassicalPoint_eq_rationalPoints, Set.mem_range]
+  rintro ⟨a, h⟩
+  rw [normClassicalPoint_def] at h
+  exact unitGaussPoint_ne_classicalPoint (normSpaPoint K) _ _ h.symm
+
 /-- **In dimension `0`, the unit Gauss point equals the unique classical point.** -/
 theorem unitGaussPoint_zero_eq_classicalPoint [CompleteSpace K]
     (x : spa (powerBoundedSubring K)) :
     unitGaussPoint 0 K = classicalPoint x Fin.elim0 (fun i ↦ i.elim0) :=
   eq_classicalPoint_zero x (unitGaussPoint 0 K)
+
+/-- **In dimension `0`, the unit Gauss point lies in `rationalPoints 0 K`**, over every complete
+ultrametric normed field. -/
+@[simp]
+theorem unitGaussPoint_zero_mem_rationalPoints [CompleteSpace K] :
+    unitGaussPoint 0 K ∈ rationalPoints 0 K := by
+  rw [unitGaussPoint_zero_eq_classicalPoint (normSpaPoint K)]
+  exact classicalPoint_mem_rationalPoints _ _ _
 
 end UnitGaussPoint
 

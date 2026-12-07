@@ -16,7 +16,7 @@ natural-number multiplicities and by named finite-set constructors. A finite col
 gives the divisor `Σ nₓ[x]`.
 
 The API records the coefficient, support, degree, weighted degree, pushforward, and degree-zero
-normal forms.
+normal forms, and that `ofFinsupp` is injective with every effective divisor in its image.
 
 No external mathematics is vendored; the proofs use Tau Ceti's `WeilDivisor.ofPoint`, `degree`,
 `weightedDegree`, and `pushforward` API together with Mathlib's finite-sum lemmas.
@@ -66,6 +66,17 @@ those multiplicities. -/
 @[simp]
 lemma support_ofFinsupp (m : X →₀ ℕ) : (ofFinsupp m : WeilDivisor X).support = m.support :=
   Finsupp.support_mapRange_of_injective (by simp) m Nat.cast_injective
+
+/-- Finitely supported natural multiplicities are determined by their divisor. -/
+lemma ofFinsupp_injective : Function.Injective (ofFinsupp : (X →₀ ℕ) → WeilDivisor X) :=
+  Finsupp.mapRange_injective _ Nat.cast_zero Nat.cast_injective
+
+/-- An effective divisor is the divisor of its coefficients read as natural numbers. -/
+lemma ofFinsupp_mapRange_toNat_of_nonneg {D : WeilDivisor X} (hD : 0 ≤ D) :
+    ofFinsupp (Finsupp.mapRange Int.toNat Int.toNat_zero D) = D :=
+  ext fun x ↦ by
+    rw [coeff_ofFinsupp, Finsupp.mapRange_apply, ← coeff_eq_apply]
+    exact Int.toNat_of_nonneg (coeff_nonneg hD x)
 
 /-- A divisor from finitely supported multiplicities is the corresponding sum of point divisors
 over the support. -/

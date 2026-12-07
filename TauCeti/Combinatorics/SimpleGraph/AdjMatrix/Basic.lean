@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Clique
+import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.Combinatorics.SimpleGraph.Finite
 
 /-!
@@ -15,8 +17,10 @@ import TauCeti.Combinatorics.SimpleGraph.Finite
 
 The adjacency matrix `G.adjMatrix R` and the degree matrix `G.degMatrix R` of a simple graph have
 entries built from `0`, `1` and natural-number casts, so applying a coefficient map entrywise
-gives the same matrix over the target ring. The entries of the square of the adjacency matrix
-count common neighbours, and the row sums of the adjacency matrix of a `d`-regular graph are `d`.
+gives the same matrix over the target ring; in particular an equality of characteristic
+polynomials of adjacency matrices over `ℚ` holds over every commutative ring. The entries of the
+square of the adjacency matrix count common neighbours, and the row sums of the adjacency matrix
+of a `d`-regular graph are `d`.
 
 The minors of the adjacency matrix of small order are read off the graph: along a family
 `f : Fin k → V` of vertices, which need not be injective, the minor of order `2` is `-1` if the
@@ -36,13 +40,26 @@ spectra under adding edges rest on this decomposition.
   and `1` to `1`.
 * `SimpleGraph.degMatrix_map`: the degree matrix is preserved by any additive map sending `1`
   to `1`.
+* `SimpleGraph.charpoly_adjMatrix_eq_of_rat`: two graphs whose rational adjacency matrices have
+  the same characteristic polynomial have this property over every commutative ring.
+* `SimpleGraph.adjMatrix_compl_eq_of_one_sub_one_sub_adjMatrix`: the adjacency matrix of the
+  complement is `J - I - A`, where `J` is the all-ones matrix.
+* `SimpleGraph.sum_filter_adjMatrix_apply`: the sum of row `v` of `A` over the vertices
+  satisfying `p` is the number of neighbours of `v` satisfying `p`.
+* `SimpleGraph.one_dotProduct_mulVec_adjMatrix_eq_two_mul_card_edgeFinset`: the adjacency
+  quadratic form at the all-ones vector counts each edge twice.
 * `SimpleGraph.adjMatrix_apply_nonneg`, `SimpleGraph.adjMatrix_apply_pos_iff`: the entries of
   the adjacency matrix are nonnegative, and positive exactly at the edges.
 * `SimpleGraph.adjMatrix_sq_apply`: the `(v, w)` entry of `A²` is the number of common neighbours
   of `v` and `w`.
-* `SimpleGraph.IsRegularOfDegree.adjMatrix_mul_of_one`: for a `d`-regular graph, `A J = d J`,
-  where `J` is the all-ones matrix; equivalently `(A - d I) J = 0`
+* `SimpleGraph.IsRegularOfDegree.adjMatrix_mul_of_one`,
+  `SimpleGraph.IsRegularOfDegree.of_one_mul_adjMatrix`: for a `d`-regular graph,
+  `A J = J A = d J`, where `J` is the all-ones matrix; equivalently `(A - d I) J = 0`
   (`SimpleGraph.IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one`).
+* `Matrix.of_one_mul_of_one`: the product of two all-ones matrices is `n J`, where `n` is the
+  inner dimension.
+* `SimpleGraph.submatrix_adjMatrix_induce`: a principal submatrix of the adjacency matrix is the
+  adjacency matrix of the induced graph.
 * `SimpleGraph.det_submatrix_adjMatrix_fin_two`, `SimpleGraph.det_submatrix_adjMatrix_fin_three`:
   the minors of the adjacency matrix along a family of two or three vertices.
 * `SimpleGraph.det_submatrix_adjMatrix_of_card_eq_one`,
@@ -63,6 +80,16 @@ namespace SimpleGraph
 
 variable {V R S F : Type*} {G : SimpleGraph V} [DecidableRel G.Adj] [FunLike F R S]
 
+/-- The entries of `A + 2I` are `2`, `1` and `0` at equal, adjacent and distinct nonadjacent
+pairs. -/
+theorem adjMatrix_add_two_apply [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (α : Type*) [AddMonoidWithOne α] (x y : V) :
+    (G.adjMatrix α + 2) x y = if x = y then 2 else if G.Adj x y then 1 else 0 := by
+  by_cases hxy : x = y
+  · subst hxy
+    simp [ofNat_apply]
+  · by_cases ha : G.Adj x y <;> simp [hxy, ha, ofNat_apply]
+
 /-- The adjacency matrix is preserved by any map sending `0` to `0` and `1` to `1`. -/
 @[simp]
 theorem adjMatrix_map [Zero R] [One R] [Zero S] [One S] [ZeroHomClass F R S] [OneHomClass F R S]
@@ -77,6 +104,52 @@ theorem degMatrix_map [AddMonoidWithOne R] [AddMonoidWithOne S] [AddMonoidHomCla
     (G.degMatrix R).map f = G.degMatrix S := by
   ext v w
   simp [degMatrix, diagonal_apply, apply_ite f, map_natCast' f (map_one f)]
+
+variable (R) in
+/-- Two graphs whose adjacency matrices over `ℚ` have the same characteristic polynomial have
+adjacency matrices with the same characteristic polynomial over every commutative ring `R`. -/
+theorem charpoly_adjMatrix_eq_of_rat [Fintype V] [DecidableEq V] {W : Type*} [Fintype W]
+    [DecidableEq W] {H : SimpleGraph W} [DecidableRel H.Adj]
+    (h : (G.adjMatrix ℚ).charpoly = (H.adjMatrix ℚ).charpoly) [CommRing R] :
+    (G.adjMatrix R).charpoly = (H.adjMatrix R).charpoly := by
+  -- both polynomials come from `ℤ[X]`, which injects into `ℚ[X]`
+  have hℤ : (G.adjMatrix ℤ).charpoly = (H.adjMatrix ℤ).charpoly := by
+    refine Polynomial.map_injective (Int.castRingHom ℚ) Int.cast_injective ?_
+    rw [← charpoly_map, ← charpoly_map, adjMatrix_map, adjMatrix_map, h]
+  rw [← adjMatrix_map (G := G) (R := ℤ) (Int.castRingHom R),
+    ← adjMatrix_map (G := H) (R := ℤ) (Int.castRingHom R), charpoly_map, charpoly_map, hℤ]
+
+/-- The adjacency matrix of the complement of `G` is `J - I - A`, where `J` is the all-ones matrix
+and `A` is the adjacency matrix of `G`. -/
+theorem adjMatrix_compl_eq_of_one_sub_one_sub_adjMatrix [DecidableEq V] [AddGroup R] [One R] :
+    Gᶜ.adjMatrix R = of 1 - 1 - G.adjMatrix R := by
+  ext v w
+  by_cases h : v = w
+  · simp [h]
+  · by_cases hG : G.Adj v w <;> simp [h, hG]
+
+open Finset in
+/-- The sum of row `v` of the adjacency matrix over the vertices satisfying `p` is the number of
+neighbours of `v` satisfying `p`. -/
+theorem sum_filter_adjMatrix_apply [Fintype V] [AddCommMonoidWithOne R] (p : V → Prop)
+    [DecidablePred p] (v : V) :
+    ∑ w with p w, G.adjMatrix R v w = (#{w ∈ G.neighborFinset v | p w} : R) := by
+  rw [neighborFinset_eq_filter, filter_filter]
+  simp [sum_boole, filter_filter, and_comm]
+
+open Finset in
+variable (G) in
+/-- The adjacency quadratic form at the all-ones vector counts each edge twice. -/
+theorem one_dotProduct_mulVec_adjMatrix_eq_two_mul_card_edgeFinset
+    [Fintype V] [NonAssocSemiring R] :
+    (1 : V → R) ⬝ᵥ (G.adjMatrix R *ᵥ 1) = 2 * (#G.edgeFinset : R) := by
+  classical
+  calc
+    (1 : V → R) ⬝ᵥ (G.adjMatrix R *ᵥ 1) = (G.adjMatrix R *ᵥ 1) ⬝ᵥ 1 := by
+      rw [one_dotProduct, dotProduct_one]
+    _ = (Fintype.card G.Dart : R) := (G.natCast_card_dart_eq_dotProduct (α := R)).symm
+    _ = 2 * (#G.edgeFinset : R) := by
+      rw [G.dart_card_eq_twice_card_edges, Nat.cast_mul, Nat.cast_ofNat]
 
 /-- The entries of the adjacency matrix are nonnegative in any order in which `0 ≤ 1`. -/
 theorem adjMatrix_apply_nonneg [Zero R] [One R] [Preorder R] [ZeroLEOneClass R] (v w : V) :
@@ -110,6 +183,14 @@ theorem IsRegularOfDegree.adjMatrix_mul_of_one [Fintype V] [NonAssocSemiring R] 
   ext v w
   simp [adjMatrix_mul_apply, hd v]
 
+/-- For a graph that is regular of degree `d`, the product of the all-ones matrix `J` with the
+adjacency matrix is `d • J`. -/
+theorem IsRegularOfDegree.of_one_mul_adjMatrix [Fintype V] [NonAssocSemiring R] {d : ℕ}
+    (hd : G.IsRegularOfDegree d) :
+    Matrix.of (fun _ _ ↦ (1 : R)) * G.adjMatrix R = (d : R) • Matrix.of (fun _ _ ↦ (1 : R)) := by
+  ext v w
+  simp [mul_adjMatrix_apply, hd w]
+
 /-- For a graph that is regular of degree `d`, `(A - d I) J = 0`, where `J` is the all-ones
 matrix. -/
 theorem IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one [Fintype V] [DecidableEq V] [Ring R]
@@ -117,7 +198,22 @@ theorem IsRegularOfDegree.adjMatrix_sub_smul_one_mul_of_one [Fintype V] [Decidab
     (G.adjMatrix R - (d : R) • 1) * Matrix.of (fun _ _ ↦ (1 : R)) = 0 := by
   simp [sub_mul, hd.adjMatrix_mul_of_one]
 
+/-- The product of two all-ones matrices is the all-ones matrix scaled by the inner dimension:
+`J J = n J`. -/
+theorem _root_.Matrix.of_one_mul_of_one {l m n : Type*} [Fintype m] [NonAssocSemiring R] :
+    Matrix.of (fun (_ : l) (_ : m) ↦ (1 : R)) * Matrix.of (fun (_ : m) (_ : n) ↦ (1 : R)) =
+      (Fintype.card m : R) • Matrix.of (fun _ _ ↦ (1 : R)) := by
+  ext
+  simp [Matrix.mul_apply]
+
 /-! ### Small minors -/
+
+/-- A principal submatrix of the adjacency matrix, on the rows and columns of a set `s` of
+vertices, is the adjacency matrix of the graph induced on `s`. -/
+@[simp]
+theorem submatrix_adjMatrix_induce [Zero R] [One R] (s : Set V) [DecidableRel (G.induce s).Adj] :
+    (G.adjMatrix R).submatrix ((↑) : s → V) (↑) = (G.induce s).adjMatrix R :=
+  (Embedding.induce s).submatrix_adjMatrix R
 
 section Minors
 

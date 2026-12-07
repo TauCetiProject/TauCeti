@@ -463,7 +463,7 @@ theorem exists_contMDiff_returnDerivative_add_smul_eq_exp_smul {v : (x : M) → 
   -- In a chart `φ` centred at `p`, `v` is the constant field `u` and the orbit runs along the axis
   -- segment `[0, σ] • u` up to time `σ`; the dilation acts across `[σ / 3, 2 * σ / 3]`.
   obtain ⟨φ, u, ℓ, r, σ, hpφ, hφp, hℓ, hφv, hrO, hσ, hσT, hball, hv_axis, hv_deriv⟩ :=
-    exists_partialDiffeomorph_axis hv hT₀ hmin hN
+    exists_partialDiffeomorph_axis hv (apply_ne_zero_of_forall_flowOf_ne hv1 hT₀ hmin) hT₀ hN
   have hσσ : σ ∈ Icc 0 σ := ⟨hσ.le, le_rfl⟩
   obtain ⟨Ψ, hΨ, hΨ₀, hΨ₁, -, Z, hZ, hZout, hZaxis, hZa⟩ :=
     exists_contDiff_hasFDerivAt_flowOf_add_smul (E := E) hℓ (s₀ := σ / 3) (s₁ := 2 * σ / 3)

@@ -207,9 +207,8 @@ theorem diffCircleToOrthogonal_orthogonalToDiffSphere (hn : n ≠ 0)
 /-- The orthogonal transformations of `S¹` are the conjugates of the isometries of `ℝ / ℤ`. -/
 private theorem range_orthogonalToDiffSphere_subset_preimage :
     Set.range (orthogonalToDiffSphere 1 n) ⊆
-      ((Diffeomorph.diffCongrContinuousMulEquiv (AddCircle.diffeomorphSphere 1 n)).symm :
-        C(Diff (𝓡 1) (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) n,
-          AddCircle (1 : ℝ) ≃ₘ^n⟮𝓘(ℝ), 𝓘(ℝ)⟯ AddCircle (1 : ℝ))) ⁻¹'
+      (ContinuousMap.ofClass
+        ((Diffeomorph.diffCongrContinuousMulEquiv (AddCircle.diffeomorphSphere 1 n)).symm)) ⁻¹'
         AddCircle.isometryDiffeomorphs 1 n := fun f hf ↦
   (Diffeomorph.diffCongr_mem_range_orthogonalToDiffSphere_iff _).1 (by simpa using hf)
 
@@ -224,12 +223,11 @@ noncomputable def diffCircleStraighteningHomotopy (hn : n ≠ 0) :
       ((continuousOrthogonalToDiffSphere 1 n).comp (diffCircleToOrthogonal hn))
       (Set.range (orthogonalToDiffSphere 1 n)) :=
   ((((AddCircle.straighteningHomotopy hn).precomp
-    ((Diffeomorph.diffCongrContinuousMulEquiv (AddCircle.diffeomorphSphere 1 n)).symm :
-      C(Diff (𝓡 1) (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) n,
-        AddCircle (1 : ℝ) ≃ₘ^n⟮𝓘(ℝ), 𝓘(ℝ)⟯ AddCircle (1 : ℝ)))).compContinuousMap
-    (Diffeomorph.diffCongrContinuousMulEquiv (AddCircle.diffeomorphSphere 1 n) :
-      C(AddCircle (1 : ℝ) ≃ₘ^n⟮𝓘(ℝ), 𝓘(ℝ)⟯ AddCircle (1 : ℝ),
-        Diff (𝓡 1) (sphere (0 : EuclideanSpace ℝ (Fin 2)) 1) n))).cast
+    (ContinuousMap.ofClass
+      ((Diffeomorph.diffCongrContinuousMulEquiv
+        (AddCircle.diffeomorphSphere 1 n)).symm))).compContinuousMap
+    (ContinuousMap.ofClass
+      (Diffeomorph.diffCongrContinuousMulEquiv (AddCircle.diffeomorphSphere 1 n)))).cast
       (ContinuousMap.ext (ContinuousMulEquiv.apply_symm_apply _))
       (ContinuousMap.ext fun f ↦ by simp [continuousOrthogonalToDiffSphere_apply,
         orthogonalToDiffSphere_diffCircleToOrthogonal])).mono

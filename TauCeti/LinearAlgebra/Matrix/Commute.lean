@@ -8,6 +8,11 @@ module
 -- `Matrix.scalar` occurs in the statements below, and the `2 × 2` entry lemma `Fin.sum_univ_two`
 -- in the proofs.
 public import Mathlib.LinearAlgebra.Matrix.Notation
+-- The line `K ∙ v` killed by a nonzero `2 × 2` matrix occurs in the statements below.
+public import Mathlib.LinearAlgebra.Span.Defs
+-- Non-public: a proper subspace of `Fin 2 → K` has dimension at most one, in the proofs only.
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+import Mathlib.LinearAlgebra.Matrix.ToLin
 -- Non-public: the entry equations are rearranged by `linear_combination`, in the proofs only.
 import Mathlib.Tactic.LinearCombination
 
@@ -29,6 +34,10 @@ Being scalar is recorded over a semiring. Computing the commutant divides by an 
 needs a field, but that the commutant is commutative only cancels one, so it holds over any
 commutative ring without zero divisors.
 
+Over a field, a nonzero `2 × 2` matrix `N` kills at most a line, so a square-zero matrix `M`
+commuting with `N` maps that line into itself, by a scalar whose square is zero: `M` kills the
+line too.
+
 The commutant computation is what determines the centralizers of elements of `GL (Fin 2) F` in
 `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Centralizer`.
 
@@ -43,6 +52,9 @@ The commutant computation is what determines the centralizers of elements of `GL
   exactly when it is of the form `a • 1 + b • M`.
 * `TauCeti.commute_of_commute_fin_two`: over a commutative ring without zero divisors, two matrices
   commuting with a common non-scalar `2 × 2` matrix commute with each other.
+* `Matrix.mem_span_singleton_of_mulVec_eq_zero_fin_two`: a nonzero `2 × 2` matrix over a field
+  kills at most a line, and `Matrix.mulVec_eq_zero_of_commute_of_sq_eq_zero_fin_two`: a
+  square-zero matrix commuting with it kills that line.
 -/
 
 public section
@@ -149,3 +161,38 @@ theorem commute_fin_two_iff (hM : M ∉ Set.range (Matrix.scalar (Fin 2))) :
 end Field
 
 end TauCeti
+
+namespace Matrix
+
+variable {K : Type*} [Field K]
+
+/-- A nonzero `2 × 2` matrix over a field kills at most a line: if `N ≠ 0` kills a nonzero
+vector `v`, every vector killed by `N` is a multiple of `v`. -/
+theorem mem_span_singleton_of_mulVec_eq_zero_fin_two {N : Matrix (Fin 2) (Fin 2) K} (hN : N ≠ 0)
+    {v u : Fin 2 → K} (hv : v ≠ 0) (hNv : N *ᵥ v = 0) (hNu : N *ᵥ u = 0) : u ∈ K ∙ v := by
+  have hker : LinearMap.ker (toLin' N) ≠ ⊤ := fun h ↦
+    hN (toLin'.injective (by rw [LinearMap.ker_eq_top.1 h, map_zero]))
+  have hlt := Submodule.finrank_lt hker
+  rw [Module.finrank_fin_fun] at hlt
+  have hle : K ∙ v ≤ LinearMap.ker (toLin' N) :=
+    (Submodule.span_singleton_le_iff_mem _ _).2 (by simpa using hNv)
+  have heq := Submodule.eq_of_le_of_finrank_le hle (by rw [finrank_span_singleton hv]; omega)
+  rw [heq]
+  simpa using hNu
+
+/-- Over a field, a square-zero `2 × 2` matrix commuting with a nonzero `2 × 2` matrix `N` kills
+every vector that `N` kills. -/
+theorem mulVec_eq_zero_of_commute_of_sq_eq_zero_fin_two {N M : Matrix (Fin 2) (Fin 2) K}
+    (hN : N ≠ 0) (hM : M ^ 2 = 0) (hNM : Commute N M) {v : Fin 2 → K} (hNv : N *ᵥ v = 0) :
+    M *ᵥ v = 0 := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · exact mulVec_zero M
+  -- `M v` is killed by `N`, so it is a multiple `d • v`; then `d ^ 2 • v = M ^ 2 *ᵥ v = 0`.
+  obtain ⟨d, hd⟩ := Submodule.mem_span_singleton.1
+    (mem_span_singleton_of_mulVec_eq_zero_fin_two hN hv hNv
+      (u := M *ᵥ v) (by rw [mulVec_mulVec, hNM.eq, ← mulVec_mulVec, hNv, mulVec_zero]))
+  have h : (d * d) • v = 0 := by
+    rw [← smul_smul, hd, ← mulVec_smul, hd, mulVec_mulVec, ← sq, hM, zero_mulVec]
+  rw [← hd, (smul_eq_zero.1 h).resolve_right hv |> mul_self_eq_zero.1, zero_smul]
+
+end Matrix

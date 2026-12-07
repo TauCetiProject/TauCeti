@@ -62,6 +62,8 @@ is used.
   isomorphic to the symplectic complement of the tangent space.
 * `TauCeti.SmoothEmbedding.symplecticNormalRepresentative`: the symplectic representative of a
   normal class, as a continuous linear map into the ambient tangent space.
+* `TauCeti.SmoothEmbedding.symplecticNormalSpaceForm`: the restriction of `σ` to the symplectic
+  complement, a linear symplectic form there.
 * `TauCeti.SmoothEmbedding.symplecticNormalForm`: the linear symplectic form on each normal space.
 
 ## Main results
@@ -152,6 +154,24 @@ theorem isSymplectic_symplecticNormalSpace (f : SmoothEmbedding I J n M N)
     (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) :
     (hσ.symplecticFormAt (f x)).IsSymplectic (f.symplecticNormalSpace hσ x hn) :=
   (isSymplectic_tangentRange f h x hn).orthogonal
+
+/-- The **fibre form of the symplectic normal space** of a symplectic submanifold embedding at
+`x`: the restriction of `σ_(f x)` to the symplectic complement of the tangent space, a linear
+symplectic form there. -/
+def symplecticNormalSpaceForm (f : SmoothEmbedding I J n M N)
+    (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) :
+    SymplecticForm (f.symplecticNormalSpace hσ x hn) :=
+  (hσ.symplecticFormAt (f x)).restrict _
+    (f.isSymplectic_symplecticNormalSpace h x hn).nondegenerate_restrict
+
+/-- The fibre form of the symplectic normal space evaluates as `σ`. -/
+@[simp]
+theorem symplecticNormalSpaceForm_apply (f : SmoothEmbedding I J n M N)
+    (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0)
+    (v w : f.symplecticNormalSpace hσ x hn) :
+    f.symplecticNormalSpaceForm h x hn v w = SmoothBundleForm.eval₂ σ (f x) v w := by
+  rw [symplecticNormalSpaceForm, SymplecticForm.restrict_apply,
+    IsNondegenerate.symplecticFormAt_apply]
 
 /-- In a finite-dimensional manifold, a symplectic tangent space and its symplectic complement,
 the symplectic normal space, are topological complements. -/
@@ -341,13 +361,13 @@ section NormalForm
 /-- The **normal symplectic form** of a symplectic submanifold embedding at `x`: the linear
 symplectic form on the normal space under which two normal classes pair as their symplectic
 representatives under `σ`. It is the restriction of `σ` to the symplectic complement of the
-tangent space, transported to the normal space. -/
+tangent space (`TauCeti.SmoothEmbedding.symplecticNormalSpaceForm`), transported to the normal
+space. -/
 def symplecticNormalForm (f : SmoothEmbedding I J n M N)
     (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) :
     SymplecticForm (f.isImmersion.NormalSpace x hn) :=
-  ((hσ.symplecticFormAt (f x)).restrict _
-    (f.isSymplectic_symplecticNormalSpace h x hn).nondegenerate_restrict).transport
-      (f.normalSpaceSymplecticComplementEquiv h x hn).symm.toLinearEquiv
+  (f.symplecticNormalSpaceForm h x hn).transport
+    (f.normalSpaceSymplecticComplementEquiv h x hn).symm.toLinearEquiv
 
 /-- The normal symplectic form pairs two normal classes as their symplectic representatives. -/
 @[simp]
@@ -357,8 +377,8 @@ theorem symplecticNormalForm_apply (f : SmoothEmbedding I J n M N)
     f.symplecticNormalForm h x hn v w =
       SmoothBundleForm.eval₂ σ (f x) (f.symplecticNormalRepresentative h x hn v)
         (f.symplecticNormalRepresentative h x hn w) := by
-  rw [symplecticNormalForm, SymplecticForm.transport_apply, SymplecticForm.restrict_apply,
-    IsNondegenerate.symplecticFormAt_apply, ContinuousLinearEquiv.coe_symm_toLinearEquiv,
+  rw [symplecticNormalForm, SymplecticForm.transport_apply, symplecticNormalSpaceForm_apply,
+    ContinuousLinearEquiv.coe_symm_toLinearEquiv,
     ContinuousLinearEquiv.symm_symm, ← symplecticNormalRepresentative_apply,
     ← symplecticNormalRepresentative_apply]
 

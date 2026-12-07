@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.GeckLattice.Generated.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free
 
 /-!
 # Arbitrary base change of the generated Geck subgroup

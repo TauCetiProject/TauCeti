@@ -15,10 +15,10 @@ import TauCeti.Analysis.Polynomial.Monic.RootBound
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Lebesgue.UniformConvergence
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 
 /-!
 # Compactness of coefficients solving the equation of elementary symmetric functions, and limits

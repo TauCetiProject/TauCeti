@@ -105,6 +105,9 @@ the weight normal form at a fixed point.
 * `TauCeti.map_nhds_eq_nhdsWithin_vadd_add_range_weightMomentMap`,
   `TauCeti.map_nhds_eq_nhdsWithin_apply_vadd_add_range_weightMomentMap`: the germ of its image is
   the germ of the local cone, which at a point of the zero section has its vertex there.
+* `TauCeti.range_prod_finsetCoord_eq_top`: the derivative of slice coordinates
+  `(Q ∘ D, (zₖ)_{k ∈ s})` is onto when `Q` maps the annihilator of the image of `i` onto its
+  target, and `D` is onto that annihilator and does not see the coordinates in `s`.
 * `TauCeti.exists_isConvexChart_of_comp_eq_weightMomentMap`: a map reading as the weight model
   along an injective `i : 𝔥 → 𝔱`, with derivative onto the annihilator of the image of `i`, has a
   convexity chart at the base point.
@@ -564,6 +567,32 @@ private theorem dualRestrict_apply (j : 𝔥 →L[ℝ] 𝔱) (ν : StrongDual �
   rfl
 
 omit [FiniteDimensional ℝ 𝔱] in
+/-- **The derivative of slice coordinates is onto.** Let `D` be onto the annihilator of the image
+of `i` and vanish on the vectors supported in `s`, and let `Q` map that annihilator onto `W`. Then
+`v ↦ (Q (D v), (zₖ)_{k ∈ s})` is onto. -/
+theorem range_prod_finsetCoord_eq_top {W : Type*} [AddCommGroup W] [Module ℝ W]
+    [TopologicalSpace W] {i : 𝔥 →L[ℝ] 𝔱} {Q : StrongDual ℝ 𝔱 →L[ℝ] W}
+    (hQ : ∀ w, ∃ ν : StrongDual ℝ 𝔱, ν.comp i = 0 ∧ Q ν = w) {s : Finset ι}
+    {D : (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) →L[ℝ] StrongDual ℝ 𝔱}
+    (hrange : ∀ ν : StrongDual ℝ 𝔱, ν.comp i = 0 → ∃ v, D v = ν)
+    (hvan : ∀ w : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι,
+      (∀ k ∉ s, w.1 k = 0 ∧ w.2 k = 0) → D w = 0) :
+    ((Q.comp D).prod (finsetCoord s)).range = ⊤ := by
+  classical
+  rw [LinearMap.range_eq_top]
+  rintro ⟨l, z⟩
+  obtain ⟨ν, hν, rfl⟩ := hQ l
+  obtain ⟨v, hv⟩ := hrange ν hν
+  have h0 (z) : D (extendFinsetCoord s z) = 0 :=
+    hvan _ fun _ hk ↦ extendFinsetCoord_apply_of_notMem s z hk
+  -- Correct `v` on the coordinates in `s`, which `D` does not see.
+  refine ⟨v - extendFinsetCoord s (finsetCoord s v) + extendFinsetCoord s z, ?_⟩
+  rw [map_add, map_sub]
+  refine Prod.ext ?_ ?_
+  · simp [h0, hv]
+  · simp
+
+omit [FiniteDimensional ℝ 𝔱] in
 /-- The derivative of the slice coordinates `(a, z)` is onto `(ker r)* × ℂ^s`: the covector part
 `D` is onto the annihilator of the image of `i` and vanishes on the vectors supported in `s`. -/
 private theorem range_prod_eq_top {i : 𝔥 →L[ℝ] 𝔱} {r : 𝔱 →L[ℝ] 𝔥}
@@ -573,21 +602,11 @@ private theorem range_prod_eq_top {i : 𝔥 →L[ℝ] 𝔱} {r : 𝔱 →L[ℝ] 
     (hvan : ∀ w : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι,
       (∀ k ∉ s, w.1 k = 0 ∧ w.2 k = 0) → D w = 0) :
     (((dualRestrict r.ker.subtypeL).comp D).prod (finsetCoord s)).range = ⊤ := by
-  classical
-  rw [LinearMap.range_eq_top]
-  rintro ⟨l, z⟩
   set e := ContinuousLinearMap.kerPrecompEquivOfLeftInverse ℝ i r hr
-  obtain ⟨v, hv⟩ := hrange (e.symm l) (LinearMap.mem_ker.1 (e.symm l).property)
-  have hl : dualRestrict r.ker.subtypeL (e.symm l) = l := by
-    ext m
-    simp [dualRestrict_apply, e]
-  have h0 (z) : D (extendFinsetCoord s z) = 0 :=
-    hvan _ fun _ hk ↦ extendFinsetCoord_apply_of_notMem s z hk
-  refine ⟨v - extendFinsetCoord s (finsetCoord s v) + extendFinsetCoord s z, ?_⟩
-  rw [map_add, map_sub]
-  refine Prod.ext ?_ ?_
-  · simp [h0, hv, hl]
-  · simp
+  refine range_prod_finsetCoord_eq_top (i := i) (fun l ↦ ⟨e.symm l,
+    LinearMap.mem_ker.1 (e.symm l).property, ?_⟩) hrange hvan
+  ext m
+  simp [dualRestrict_apply, e]
 
 omit [FiniteDimensional ℝ 𝔱] in
 /-- **Covectors restricting into a weight cone.** Let `r` be a left inverse of `i : 𝔥 → 𝔱`. The

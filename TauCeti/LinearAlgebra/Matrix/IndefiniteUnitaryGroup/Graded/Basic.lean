@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import TauCeti.LinearAlgebra.Matrix.FormAdjoint
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 public import TauCeti.LinearAlgebra.Matrix.RaisesDegree
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
@@ -51,6 +51,7 @@ pass to vectors with coefficients in any `E`-algebra, such as the finite adeles.
 
 ## Main definitions
 
+* `TauCeti.gradedStringGram s N`: the string block of the graded Gram matrix on `Fin s`.
 * `TauCeti.gradedGram X s N`: the graded Gram matrix.
 * `TauCeti.gradedGrade X s`: the grade of a basis vector.
 * `TauCeti.gradedShift X s N c`: the shift.
@@ -129,13 +130,18 @@ variable {R : Type*} (X X' : Type*) (s : ℕ)
 
 section Defs
 
+/-- The string block of the graded Gram matrix on `Fin s`: pairs `e_a` and `e_{s - 1 - a}` to `1`,
+except that the middle vector `e_a = e_{s - 1 - a}` of a string of odd length has norm `-N`. -/
+def gradedStringGram [Zero R] [One R] [Neg R] (N : R) : Matrix (Fin s) (Fin s) R :=
+  of fun a b ↦ if a.rev = b then if a = b then -N else 1 else 0
+
 /-- The **graded Gram matrix** on `X ⊕ Fin s`: the identity on `X`, `X` orthogonal to the
-string `e₀, …, e_{s-1}`, and on the string the antidiagonal matrix pairing `e_a` with
-`e_{s-1-a}` to `1`, except that the middle vector `e_a = e_{s-1-a}` of a string of odd length has
-norm `-N`. -/
+string `e₀, …, e_{s-1}`, and on the string the antidiagonal matrix `gradedStringGram s N` pairing
+`e_a` with `e_{s-1-a}` to `1`, except that the middle vector `e_a = e_{s-1-a}` of a string of odd
+length has norm `-N`. -/
 def gradedGram [Zero R] [One R] [Neg R] [DecidableEq X] (N : R) :
     Matrix (X ⊕ Fin s) (X ⊕ Fin s) R :=
-  fromBlocks 1 0 0 (of fun a b ↦ if a.rev = b then if a = b then -N else 1 else 0)
+  fromBlocks 1 0 0 (gradedStringGram s N)
 
 /-- The **grade** of a basis vector of `X ⊕ Fin s`: `0` on `X` and `s - 1 - 2a` on `e_a`. -/
 def gradedGrade : X ⊕ Fin s → ℤ :=
@@ -185,6 +191,10 @@ variable {X X' s}
 section Entries
 
 section Gram
+
+/-- Entry formula for `gradedStringGram`. -/
+@[simp] lemma gradedStringGram_apply [Zero R] [One R] [Neg R] (N : R) (a b : Fin s) :
+    gradedStringGram s N a b = if a.rev = b then if a = b then -N else 1 else 0 := (rfl)
 
 variable [Zero R] [One R] [Neg R] [DecidableEq X] (N : R)
 
@@ -357,10 +367,17 @@ theorem star_dotProduct_gradedGram_mulVec_eq_zero (hx : ∀ p, gradedGrade X s p
 
 end Pairings
 
-/-- The graded Gram matrix is block diagonal, with the identity on `X`. -/
+/-- The graded Gram matrix is block diagonal, with the identity on `X` and `gradedStringGram s N`
+on the string `Fin s`. -/
 theorem gradedGram_eq_fromBlocks [Zero R] [One R] [Neg R] (N : R) :
-    gradedGram X s N = fromBlocks 1 0 0 (gradedGram X s N).toBlocks₂₂ := by
-  ext (x | a) (y | b) <;> simp [Matrix.toBlocks₂₂]
+    gradedGram X s N = fromBlocks 1 0 0 (gradedStringGram s N) := by
+  rw [gradedGram]
+
+/-- The string block `(gradedGram X s N).toBlocks₂₂` equals `gradedStringGram s N`. -/
+@[simp]
+theorem toBlocks₂₂_gradedGram [Zero R] [One R] [Neg R] (N : R) :
+    (gradedGram X s N).toBlocks₂₂ = gradedStringGram s N := by
+  rw [gradedGram_eq_fromBlocks, toBlocks_fromBlocks₂₂]
 
 /-- The graded Gram matrix acts as the identity on the rows indexed by `X`. -/
 theorem gradedGram_mul_apply_inl [Fintype X] [NonAssocRing R] (N : R) {m : Type*}

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Manifold.Suspension.SeamFamily
+public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Seam.Family
 
 /-!
 # Naturality of the block almost complex structures of symplectic suspensions

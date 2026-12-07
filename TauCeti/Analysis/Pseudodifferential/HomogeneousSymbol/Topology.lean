@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Module.Seminorm.WeightedSup
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Homogeneous
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Topology
 import Mathlib.Analysis.Normed.Module.Normalize
+import TauCeti.Analysis.Calculus.CoordinateDeriv.Locality
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Parametric
 import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.IteratedFDeriv
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
@@ -49,6 +50,8 @@ lifts a homogeneous symbol to a symbol of order `m`, depends continuously on `a`
   seminorms `p_{K,α,β'}(a)` with `|β'| ≤ |β|`, with a constant depending only on `χ`, `m` and `β`.
 * `TauCeti.HomogeneousSymbol.cutoffSymbolCLM`: the cut-off term as a continuous linear map from
   the homogeneous symbols of degree `m` to the symbols of order `m`.
+* `TauCeti.HomogeneousSymbol.cutoffSymbolSubCLM`: the difference `(χ(ξ) - χ'(ξ)) a(x, ξ)` of the
+  cut-off terms for two cutoffs, a symbol of every order, as a continuous linear map.
 
 ## Implementation notes
 
@@ -240,6 +243,22 @@ def mixedDerivCLM (α β : List (Fin n)) (x : CoordinateSpace n) {ξ : Coordinat
 theorem mixedDerivCLM_apply (α β : List (Fin n)) (x : CoordinateSpace n) {ξ : CoordinateSpace n}
     (hξ : ξ ≠ 0) (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) :
     mixedDerivCLM V W m α β x hξ a = mixedDeriv α β a.coefficient x ξ := (rfl)
+
+/-- Transporting a homogeneous symbol along an equality of degrees does not change its
+seminorms. -/
+@[simp]
+theorem seminorm_castDegree {m' : ℝ} (h : m = m') (K : Compacts (CoordinateSpace n))
+    (α β : List (Fin n)) (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) :
+    HomogeneousSymbol.seminorm K α β (a.castDegree h) = HomogeneousSymbol.seminorm K α β a := by
+  subst h
+  simp
+
+/-- Transporting homogeneous symbols along an equality of degrees is continuous. -/
+theorem continuous_castDegree {m' : ℝ} (h : m = m') :
+    Continuous
+      (castDegree (X := CoordinateSpace n) (E := CoordinateSpace n) (V := V) (W := W) h) := by
+  subst h
+  exact (continuous_congr fun a => (castDegree_rfl a).symm).mp continuous_id
 
 end Topology
 
@@ -477,6 +496,45 @@ def cutoffSymbolCLM (χ : FrequencyCutoff (CoordinateSpace n)) :
 theorem cutoffSymbolCLM_apply (χ : FrequencyCutoff (CoordinateSpace n))
     (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) :
     cutoffSymbolCLM χ a = cutoffSymbol χ a := (rfl)
+
+variable {m' : ℝ} (χ χ' : FrequencyCutoff (CoordinateSpace n))
+
+/-- The difference `(χ(ξ) - χ'(ξ)) a(x, ξ)` of two cut-off terms vanishes at frequencies of
+norm at least `2`. -/
+private theorem coefficient_cutoffSymbol_sub_cutoffSymbol_eq_zero
+    (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) {x ξ : CoordinateSpace n}
+    (hξ : 2 ≤ ‖ξ‖) : (cutoffSymbol χ a - cutoffSymbol χ' a).coefficient (x, ξ) = 0 := by
+  simp [χ.apply_eq_one_of_two_le_norm hξ, χ'.apply_eq_one_of_two_le_norm hξ]
+
+variable (m') in
+/-- The difference `(χ(ξ) - χ'(ξ)) a(x, ξ)` of two cut-off terms, as a linear function of `a`
+with values in the symbols of an arbitrary order `m'`. -/
+private def cutoffSymbolSub :
+    HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m →ₗ[ℂ] Symbol n V W m' where
+  toFun a := Symbol.ofBoundedFrequencySupport (cutoffSymbol χ a - cutoffSymbol χ' a).coefficient
+    (cutoffSymbol χ a - cutoffSymbol χ' a).contDiff_coefficient 2
+    fun _ _ hξ => coefficient_cutoffSymbol_sub_cutoffSymbol_eq_zero χ χ' a hξ
+  map_add' a b := Symbol.ext <| funext fun p => by simp; abel
+  map_smul' c a := Symbol.ext <| funext fun p => by simp [smul_sub, smul_comm c]
+
+variable (m') in
+/-- **Changing the frequency cutoff.** The difference `(χ(ξ) - χ'(ξ)) a(x, ξ)` of the cut-off
+terms of a homogeneous symbol `a` of degree `m` vanishes at frequencies of norm at least `2`, so it
+is a symbol of every order `m'`. As such it depends continuously on `a`. -/
+def cutoffSymbolSubCLM :
+    HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m →L[ℂ] Symbol n V W m' where
+  toLinearMap := cutoffSymbolSub m' χ χ'
+  cont := Symbol.continuous_of_coefficient_eq_zero (cutoffSymbolCLM χ - cutoffSymbolCLM χ')
+    (cutoffSymbolSub m' χ χ') (fun a => by simp [cutoffSymbolSub])
+    fun a _ _ hξ => by simpa using coefficient_cutoffSymbol_sub_cutoffSymbol_eq_zero χ χ' a hξ
+
+@[simp]
+theorem coefficient_cutoffSymbolSubCLM
+    (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m)
+    (p : CoordinateSpace n × CoordinateSpace n) :
+    (cutoffSymbolSubCLM m' χ χ' a).coefficient p =
+      χ p.2 • a.coefficient p - χ' p.2 • a.coefficient p := by
+  simp [cutoffSymbolSubCLM, cutoffSymbolSub]
 
 end Cutoff
 

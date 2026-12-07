@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.HyperbolicSet.Basic
 import Mathlib.Algebra.Module.Submodule.Map
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.Diffeomorph.Semiconj
 import TauCeti.Geometry.Manifold.Riemannian.DerivativeBound
 
 /-!
@@ -46,58 +47,30 @@ variable {E F H G M N : Type*}
   [TopologicalSpace N] [ChartedSpace G N]
   {h : M ≃ₘ^1⟮I, J⟯ N} {Λ : Set M}
 
-/-- Pushing a tangent subspace through the conjugacy commutes with mapping it by the dynamics. -/
-private theorem map_mfderiv_map_mfderiv_of_semiconj {f : M → M} {g : N → N}
-    (hc : Semiconj h f g) (x : M) (V : Submodule ℝ (TangentSpace I x)) :
-    (V.map (mfderiv I J h x).toLinearMap).map (mfderiv J J g (h x)).toLinearMap =
-      (V.map (mfderiv I I f x).toLinearMap).map (mfderiv I J h (f x)).toLinearMap := by
-  -- The two sides are subspaces of the tangent spaces at `g (h x)` and `h (f x)`, equal points by
-  -- `hc x`; both tangent spaces are `F`, and the equation is stated in that common fibre.
-  rw [← Submodule.map_comp, ← Submodule.map_comp]
-  congr 1
-  ext v
-  exact h.mfderiv_apply_mfderiv_of_comp_eventuallyEq (by simp) (.of_forall hc) v
-
+open scoped Classical in
 /-- A conjugacy sends a tangent subspace family on a set to its derivative image over the image
-set. -/
+set: the pushforward `Diffeomorph.pushTangentSubspace` of the family extended by `⊥` off `Λ`. -/
 private noncomputable def pushSubspace
     (h : M ≃ₘ^1⟮I, J⟯ N) (V : ∀ x : Λ, Submodule ℝ (TangentSpace I (x : M)))
     (y : h '' Λ) : Submodule ℝ (TangentSpace J (y : N)) :=
-  let x := (h.toEquiv.image Λ).symm y
-  -- The image lies in the tangent space at `h x`, which is the point `y`. Every tangent space
-  -- `TangentSpace J z` is `F`, so it is used as a subspace at `y` directly; a cast along
-  -- `h x = y` would not reduce at `y = h x` and would only obstruct `pushSubspace_apply_image`.
-  (V x).map (mfderiv I J h x).toLinearMap
+  h.pushTangentSubspace (fun x ↦ if hx : x ∈ Λ then V ⟨x, hx⟩ else ⊥) y
 
 private theorem pushSubspace_apply_image
     (V : ∀ x : Λ, Submodule ℝ (TangentSpace I (x : M))) {x : M} (hx : x ∈ Λ) :
     pushSubspace h V ⟨h x, mem_image_of_mem h hx⟩ =
-      (V ⟨x, hx⟩).map (mfderiv I J h x).toLinearMap := by
-  -- Every tangent space `TangentSpace J z` is `F`, so a subspace of the tangent space at
-  -- `h z` is regarded as one at `h x`; this is intended, and `W ⟨x, hx⟩` is the right-hand side.
-  let W (z : Λ) : Submodule ℝ (TangentSpace J (h x)) :=
-    (V z).map (mfderiv I J h z).toLinearMap
-  exact congrArg W ((h.toEquiv.image Λ).symm_apply_apply ⟨x, hx⟩)
+      (V ⟨x, hx⟩).map (mfderiv I J h x).toLinearMap :=
+  (h.pushTangentSubspace_apply_image _ x).trans (by simp only [hx, ↓reduceDIte])
 
 /-- At an arbitrary point `y` of the image set, the pushed subspace is the preimage of the subspace
 at `h⁻¹ y` under `D(h⁻¹)_y`. -/
 private theorem pushSubspace_eq_comap
     (V : ∀ x : Λ, Submodule ℝ (TangentSpace I (x : M))) (y : h '' Λ) :
     pushSubspace h V y =
-      (V ⟨h.symm y, mem_image_equiv.mp y.property⟩).comap (mfderiv J I h.symm y).toLinearMap := by
-  obtain ⟨_, x, hx, rfl⟩ := y
-  -- `V` is evaluated at `h.symm (h x)`, which is the point `x`; every `TangentSpace I z` is `E`,
-  -- so the subspaces at the two base points are compared along `congrArg`, as intended.
-  let W (z : Λ) : Submodule ℝ (TangentSpace J (h x)) :=
-    (V z).comap (mfderiv J I h.symm (h x)).toLinearMap
-  have hsx : (⟨x, hx⟩ : Λ) = ⟨h.symm (h x), by simpa using hx⟩ :=
-    Subtype.ext (h.symm_apply_apply x).symm
-  refine Eq.trans ?_ (congrArg W hsx)
-  rw [pushSubspace_apply_image V hx]
-  ext v
-  refine ⟨?_, fun hv ↦ ⟨_, hv, h.mfderiv_apply_mfderiv_symm_apply (by simp) x v⟩⟩
-  rintro ⟨w, hw, rfl⟩
-  exact Submodule.mem_comap.mpr ((h.mfderiv_symm_apply_mfderiv_apply (by simp) x w).symm ▸ hw)
+      (V ⟨h.symm y, mem_image_equiv.mp y.property⟩).comap (mfderiv J I h.symm y).toLinearMap :=
+  (h.pushTangentSubspace_eq_comap one_ne_zero _ y).trans
+    (by split_ifs with hy
+        · rfl
+        · exact absurd (mem_image_equiv.mp y.property) hy)
 
 /-- Invariance of a subspace family transfers to its image under the conjugating derivative. -/
 private theorem map_pushSubspace {f : M → M} {g : N → N}
@@ -111,50 +84,15 @@ private theorem map_pushSubspace {f : M → M} {g : N → N}
   have hy : (⟨g (h x), hg (mem_image_of_mem h hx)⟩ : h '' Λ) =
       ⟨h (f x), mem_image_of_mem h (hf hx)⟩ := Subtype.ext (hc x).symm
   rw [hy, pushSubspace_apply_image V hx, pushSubspace_apply_image V (hf hx)]
-  -- As in `map_mfderiv_map_mfderiv_of_semiconj`, the fibres at `g (h x)` and `h (f x)` are
-  -- both `F`.
-  exact (map_mfderiv_map_mfderiv_of_semiconj hc x (V ⟨x, hx⟩)).trans
+  -- As in `Diffeomorph.map_mfderiv_map_mfderiv_of_semiconj`, the fibres at `g (h x)` and
+  -- `h (f x)` are both `F`.
+  exact (h.map_mfderiv_map_mfderiv_of_semiconj one_ne_zero hc x (V ⟨x, hx⟩)).trans
     (congrArg (fun W ↦ W.map (mfderiv I J h (f x)).toLinearMap) (hV ⟨x, hx⟩))
 
 section Norm
 
 variable [RiemannianBundle (TangentSpace I : M → Type _)]
   [RiemannianBundle (TangentSpace J : N → Type _)]
-
-/-- An estimate for one step through a conjugacy, using bounds for both conjugacy derivatives. -/
-private theorem norm_mfderiv_apply_le_of_semiconj {f : M → M} {g : N → N}
-    (hc : Semiconj h f g) {x : M} {v : TangentSpace I x} {A B C : ℝ}
-    (hforward : ‖mfderiv I J h (f x)‖ ≤ A)
-    (hbackward : ‖mfderiv J I h.symm (h x)‖ ≤ B)
-    (hv : ‖mfderiv I I f x v‖ ≤ C * ‖v‖) :
-    ‖mfderiv J J g (h x) (mfderiv I J h x v)‖ ≤ A * C * B * ‖mfderiv I J h x v‖ := by
-  by_cases hv0 : v = 0
-  · simp [hv0]
-  have hA : 0 ≤ A := (opNorm_nonneg _).trans hforward
-  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans hv) (norm_pos_iff.mpr hv0)
-  have hx : h (f x) = g (h x) := hc x
-  have heq := h.mfderiv_apply_mfderiv_of_comp_eventuallyEq (by simp) (.of_forall hc) v
-  -- The tangent spaces at `h (f x)` and `g (h x)` are both `F`, so after rewriting the base
-  -- point the norm of `heq`'s two sides is taken in the same fibre; this is intended.
-  have hnorm :
-      ‖mfderiv J J g (h x) (mfderiv I J h x v)‖ = ‖mfderiv I J h (f x) (mfderiv I I f x v)‖ := by
-    rw [← hx]
-    exact congrArg (fun w : TangentSpace J (h (f x)) ↦ ‖w‖) heq
-  have hinverse : ‖v‖ ≤ B * ‖mfderiv I J h x v‖ := by
-    have hlen :=
-      congrArg (fun w : TangentSpace I (h.symm (h x)) ↦ ‖w‖)
-        (h.mfderiv_symm_apply_mfderiv_apply (by simp) x v)
-    -- Every `TangentSpace I y` is `E`, so the fixed vector `v` is measured in the fibre over a
-    -- varying base point `y`; transporting along `h.symm (h x) = x` gives the norm at `x`.
-    have hbase := congrArg (fun y : M ↦ @norm (TangentSpace I y) inferInstance v)
-      (h.symm_apply_apply x)
-    exact (hlen.trans hbase).symm.le.trans (le_of_opNorm_le _ hbackward _)
-  rw [hnorm]
-  calc
-    _ ≤ A * ‖mfderiv I I f x v‖ := le_of_opNorm_le _ hforward _
-    _ ≤ A * (C * (B * ‖mfderiv I J h x v‖)) :=
-      mul_le_mul_of_nonneg_left (hv.trans (mul_le_mul_of_nonneg_left hinverse hC)) hA
-    _ = _ := by ring
 
 /-- A derivative estimate on a subspace family transfers to its image under the conjugating
 derivative, scaled by bounds for both conjugacy derivatives. -/
@@ -168,7 +106,7 @@ private theorem norm_mfderiv_le_of_mem_pushSubspace {a : M → M} {b : N → N}
   obtain ⟨_, x, hx, rfl⟩ := y
   rw [pushSubspace_apply_image V hx] at hv
   obtain ⟨w, hw, rfl⟩ := Submodule.mem_map.mp hv
-  exact norm_mfderiv_apply_le_of_semiconj hab (hAB (a x) (ha hx))
+  exact h.norm_mfderiv_apply_le_of_semiconj one_ne_zero hab (hAB (a x) (ha hx))
     (hBA (h x) (mem_image_of_mem h hx)) (hV ⟨x, hx⟩ w hw)
 
 namespace HyperbolicSplitting
@@ -202,10 +140,7 @@ noncomputable def map (S : HyperbolicSplitting I f Λ) (h : M ≃ₘ^1⟮I, J⟯
     (norm_mfderiv_le_of_mem_pushSubspace (hc.iterate_right n) (S.mapsTo.iterate n) hAB hBA
       S.stable (fun x ↦ S.norm_stable_le x n) y v hv).trans_eq (by ring)
   norm_unstable_le y n v hv := by
-    have hfsymm : MapsTo f.symm Λ Λ := by
-      rintro x hx
-      obtain ⟨a, ha, rfl⟩ := himage.symm ▸ hx
-      rwa [f.symm_apply_apply]
+    have hfsymm : MapsTo f.symm Λ Λ := (f.image_eq_preimage_symm Λ ▸ himage).ge
     have hcsymm : Semiconj h f.symm g.symm :=
       hc.inverses_right f.apply_symm_apply g.symm_apply_apply
     exact (norm_mfderiv_le_of_mem_pushSubspace (hcsymm.iterate_right n) (hfsymm.iterate n) hAB

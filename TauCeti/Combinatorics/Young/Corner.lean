@@ -197,6 +197,29 @@ theorem card_pos (h : IsCorner μ c) : 0 < μ.card :=
 
 /-! ### Rows and columns after erasure -/
 
+/-- The cells left after removing a corner are the original cells other than that corner. -/
+def eraseCellsEquiv (hc : μ.IsCorner c) :
+    ↥(μ.erase c).cells ≃ {d : ↥μ.cells // d ≠ ⟨c, hc.mem⟩} where
+  toFun d := ⟨⟨d.val, YoungDiagram.mem_of_mem_erase d.property⟩,
+    fun h => (hc.mem_erase_iff.mp d.property).2 (congrArg Subtype.val h)⟩
+  invFun d := ⟨d.val.val, hc.mem_erase_iff.mpr
+    ⟨d.val.property, fun h => d.property (Subtype.ext h)⟩⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- The corner-deletion equivalence preserves the coordinates of every remaining cell. -/
+@[simp]
+theorem eraseCellsEquiv_apply_coe (hc : μ.IsCorner c) (d : ↥(μ.erase c).cells) :
+    ((hc.eraseCellsEquiv d).val : ℕ × ℕ) = d.val :=
+  (rfl)
+
+/-- The inverse corner-deletion equivalence preserves cell coordinates. -/
+@[simp]
+theorem eraseCellsEquiv_symm_apply_coe (hc : μ.IsCorner c)
+    (d : {d : ↥μ.cells // d ≠ ⟨c, hc.mem⟩}) :
+    ((hc.eraseCellsEquiv).symm d : ℕ × ℕ) = d.val.val :=
+  (rfl)
+
 /-- Erasing a corner erases that cell from every row finset. Only its own row contains it. -/
 @[simp]
 theorem row_erase (h : IsCorner μ c) : (erase μ c).row i = (μ.row i).erase c := by

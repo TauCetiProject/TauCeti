@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Complex.Wirtinger.Mollification
 public import TauCeti.Analysis.Complex.Wirtinger.InteriorEstimate
 public import TauCeti.Analysis.Sobolev.TestFunctionLp.Basic
 import TauCeti.Data.ENNReal.Inv
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import Mathlib.Topology.MetricSpace.Thickening
 
@@ -43,6 +43,7 @@ open scoped ContDiff Convolution Distributions ENNReal NNReal Topology
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
   {p q : ℝ≥0∞} [p.HolderConjugate q]
 
+omit [CompleteSpace F] in
 private theorem eLpNorm_fderiv_indicator_convolution_le [Fact (1 ≤ p)]
     (hp_top : p ≠ (∞ : ℝ≥0∞)) {U : Opens ℂ} {W K : Set ℂ} {C : ℝ≥0}
     (hC : ∀ v : ℂ → F, ContDiffOn ℝ ∞ v W →
@@ -178,7 +179,7 @@ theorem exists_enorm_integral_lineDeriv_smul_le_of_integral_conjWirtingerDeriv_e
     let ψ : 𝓓(V, ℝ) := TestFunction.lineDerivCLM ℝ v φ
     have hψ := ψ.continuous.memLp_of_hasCompactSupport ψ.hasCompactSupport
       (p := q) (μ := (volume : Measure ℂ))
-    simpa only [ψ, TestFunction.coe_lineDerivCLM] using hψ
+    simpa only [ψ, TestFunction.coe_lineDerivCLM _ le_top] using hψ
   have hlim := tendsto_integral_smul_normed_convolution hρ hψ hu₀
   have hnormlim := (continuous_eNorm.tendsto _).comp hlim
   have hfinal := le_of_tendsto hnormlim (Filter.Eventually.of_forall htest)

@@ -122,6 +122,28 @@ theorem map_ν (f : DGAlgHom hA hB) (ν : ContinuationCocycle mP mQ) (x : P) (y 
     (ν.map f).ν x y = f (ν.ν x y) :=
   (rfl)
 
+/-- The image of the Kronecker continuation cocycle is the Kronecker continuation cocycle. -/
+@[simp]
+theorem map_refl [DecidableEq P] (f : DGAlgHom hA hB) (m : TwistingCocycle 𝒜 dA P ind) :
+    (refl hA.map_one_eq_zero m).map f = refl hB.map_one_eq_zero (m.map f) := by
+  ext x y
+  simp only [map_ν, refl_ν, Matrix.one_apply]
+  split_ifs <;> simp
+
+/-- The image of the zero continuation cocycle is zero. -/
+@[simp]
+theorem map_zero (f : DGAlgHom hA hB) : (0 : ContinuationCocycle mP mQ).map f = 0 := by
+  ext x y
+  simp
+
+/-- The image of a composite of continuation cocycles is the composite of their images. -/
+@[simp]
+theorem map_comp {S : Type*} {indS : S → ℤ} [Fintype S] {mS : TwistingCocycle 𝒜 dA S indS}
+    (f : DGAlgHom hA hB) (ν₁ : ContinuationCocycle mP mQ) (ν₂ : ContinuationCocycle mQ mS) :
+    (ν₁.comp hA ν₂).map f = (ν₁.map f).comp hB (ν₂.map f) := by
+  ext x y
+  simp [Matrix.mul_apply]
+
 end ContinuationCocycle
 
 namespace ParametrizedCocycle
@@ -223,7 +245,7 @@ noncomputable def twistedCochainComplexRestrictScalarsIso :
       apply Subtype.ext
       funext y
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
-        ModuleCat.hom_ofHom, LinearEquiv.coe_coe]
+        ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
       rw [twistedCochainComplexXEquiv_restrictScalarsXEquiv, twistedCochainComplexXEquiv_d,
         twistedCochainComplexXEquiv_d, restrictScalarsPiEquiv_apply,
         val_twistedDifferential_restrictScalars, twistedCochainComplexXEquiv_restrictScalarsXEquiv]
@@ -238,7 +260,7 @@ theorem twistedCochainComplexRestrictScalarsIso_hom_f_apply (n : ℤ)
     ((m.twistedCochainComplexRestrictScalarsIso f hM).hom.f n).hom g =
       m.twistedCochainComplexRestrictScalarsXEquiv f hM n g := by
   simp only [twistedCochainComplexRestrictScalarsIso, HomologicalComplex.Hom.isoOfComponents_hom_f,
-    LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_coe]
+    LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
 
 /-- The inverse isomorphism of twisted complexes is the inverse degreewise identification. -/
 @[simp]
@@ -247,7 +269,7 @@ theorem twistedCochainComplexRestrictScalarsIso_inv_f_apply (n : ℤ)
     ((m.twistedCochainComplexRestrictScalarsIso f hM).inv.f n).hom g =
       (m.twistedCochainComplexRestrictScalarsXEquiv f hM n).symm g := by
   simp only [twistedCochainComplexRestrictScalarsIso, HomologicalComplex.Hom.isoOfComponents_inv_f,
-    LinearEquiv.toModuleIso_inv, ModuleCat.hom_ofHom, LinearEquiv.coe_coe]
+    LinearEquiv.toModuleIso_inv, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
 
 end TwistingCocycle
 

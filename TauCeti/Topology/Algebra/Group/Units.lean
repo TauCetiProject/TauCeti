@@ -32,6 +32,7 @@ file records consequences of that definition.
   units is path-connected if and only if the topological group `Mˣ` is.
 * A homomorphism from a group with continuous inversion into `Mˣ` is continuous exactly when its
   values in `M` are, since its inverses are its values at inverses.
+* The isomorphism `ContinuousMulEquiv.piUnits : (Π i, M i)ˣ ≃ₜ* Π i, (M i)ˣ` acts on values.
 
 ## Main results
 
@@ -47,6 +48,8 @@ file records consequences of that definition.
 * `Topology.IsEmbedding.isPathConnected_isUnit_iff`: when `Units.val : Mˣ → M` is an embedding,
   `{m : M | IsUnit m}` is path-connected if and only if `Mˣ` is.
 * `MonoidHom.continuous_iff_continuous_val`: continuity of a homomorphism into the units.
+* `ContinuousMulEquiv.val_piUnits_apply`, `ContinuousMulEquiv.val_piUnits_symm_apply`: the
+  evaluation lemmas of `ContinuousMulEquiv.piUnits` and its inverse.
 -/
 
 public section
@@ -151,3 +154,24 @@ theorem IsEmbedding.isPathConnected_isUnit_iff {M : Type*} [Monoid M] [Topologic
   rw [← hrange, ← h.isInducing.isPathConnected_iff, pathConnectedSpace_iff_univ]
 
 end Topology
+
+namespace ContinuousMulEquiv
+
+variable {ι : Type*} {M : ι → Type*} [∀ i, Monoid (M i)] [∀ i, TopologicalSpace (M i)]
+
+/-- The coordinates of `ContinuousMulEquiv.piUnits x` are the coordinates of the unit `x` of the
+product. -/
+@[to_additive (attr := simp) /-- The coordinates of `ContinuousAddEquiv.piAddUnits x` are the
+coordinates of the additive unit `x` of the product. -/]
+theorem val_piUnits_apply (x : (Π i, M i)ˣ) (i : ι) :
+    ((piUnits x i : (M i)ˣ) : M i) = (x : Π i, M i) i :=
+  (rfl)
+
+/-- The inverse of `ContinuousMulEquiv.piUnits` assembles the values of a family of units. -/
+@[to_additive (attr := simp) /-- The inverse of `ContinuousAddEquiv.piAddUnits` assembles the
+values of a family of additive units. -/]
+theorem val_piUnits_symm_apply (y : Π i, (M i)ˣ) :
+    ((piUnits.symm y : (Π i, M i)ˣ) : Π i, M i) = fun i ↦ (y i : M i) :=
+  (rfl)
+
+end ContinuousMulEquiv

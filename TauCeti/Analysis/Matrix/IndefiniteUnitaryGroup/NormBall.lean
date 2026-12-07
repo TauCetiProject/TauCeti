@@ -201,11 +201,10 @@ theorem integrable_and_integral_norm_mul_rpow_neg_le (ν : Measure S) [ν.IsMulL
     (hj : AEMeasurable (fun r ↦ ‖((g * j r : unitaryGroupOf J) : GL n 𝕜).val‖) ν)
     (hν : ν {r | ‖((j r : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} ≠ ⊤)
     {A : ℝ} (hA : 2 * finrank ℝ (Matrix n n 𝕜) < A) :
-    let f := fun r ↦ ‖((g * j r : unitaryGroupOf J) : GL n 𝕜).val‖ ^ (-A)
-    Integrable f ν ∧ ∫ r, f r ∂ν ≤
-      (3 ^ finrank ℝ (Matrix n n 𝕜) * A / (A - 2 * finrank ℝ (Matrix n n 𝕜))) *
-        ν.real {r | ‖((j r : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} := by
-  dsimp only
+    Integrable (fun r ↦ ‖((g * j r : unitaryGroupOf J) : GL n 𝕜).val‖ ^ (-A)) ν ∧
+      ∫ r, ‖((g * j r : unitaryGroupOf J) : GL n 𝕜).val‖ ^ (-A) ∂ν ≤
+        (3 ^ finrank ℝ (Matrix n n 𝕜) * A / (A - 2 * finrank ℝ (Matrix n n 𝕜))) *
+          ν.real {r | ‖((j r : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} := by
   have hnonneg : 0 ≤ᵐ[ν] fun r ↦ ‖((g * j r : unitaryGroupOf J) : GL n 𝕜).val‖ ^ (-A) :=
     .of_forall fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _
   have hle := lintegral_norm_mul_rpow_neg_le ν hJ j g hA
@@ -247,9 +246,8 @@ theorem integrable_norm_mul_rpow_neg (ν : Measure S) [ν.IsMulLeftInvariant]
     (hν : ν {s | ‖(((j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} ≠ ⊤)
     (y : unitaryGroupOf J) {A : ℝ} (hA : 2 * finrank ℝ (Matrix n n 𝕜) < A) :
     Integrable (fun s ↦ ‖(((y * j s : unitaryGroupOf J) : GL n 𝕜) : Matrix n n 𝕜)‖ ^ (-A)) ν := by
-  refine ⟨((continuous_norm_val_mul hj y).aemeasurable.pow_const _).aestronglyMeasurable, ?_⟩
-  rw [hasFiniteIntegral_iff_ofReal (.of_forall fun s ↦ Real.rpow_nonneg (norm_nonneg _) _)]
-  exact (lintegral_norm_mul_rpow_neg_le ν hJ j y hA).trans_lt (by finiteness)
+  exact (integrable_and_integral_norm_mul_rpow_neg_le ν hJ j y
+    (continuous_norm_val_mul hj y).aemeasurable hν hA).1
 
 /-- **Integrability of inverse norm powers under a right-invariant measure.** Let `S` be a group
 with a topology whose open sets are measurable, `ν` a right-invariant measure on `S`, and
@@ -279,17 +277,7 @@ theorem integrable_norm_rpow_neg (μ : Measure (unitaryGroupOf J)) [μ.IsMulLeft
     [IsFiniteMeasureOnCompacts μ] (hJ : J ∈ unitary (Matrix n n 𝕜)) {A : ℝ}
     (hA : 2 * finrank ℝ (Matrix n n 𝕜) < A) :
     Integrable (fun g : unitaryGroupOf J ↦ ‖((g : GL n 𝕜) : Matrix n n 𝕜)‖ ^ (-A)) μ := by
-  have : ProperSpace (Matrix n n 𝕜) := FiniteDimensional.proper_rclike 𝕜 _
-  -- The unit ball around `1` is compact, as `unitaryGroupOf J` is closed in the matrices.
-  have hcpt : IsCompact {g : unitaryGroupOf J | ‖((g : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} := by
-    have hset : {g : unitaryGroupOf J | ‖((g : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} =
-        (fun g : unitaryGroupOf J ↦ ((g : GL n 𝕜) : Matrix n n 𝕜)) ⁻¹'
-          Metric.closedBall 1 1 := by
-      ext g
-      exact mem_closedBall_iff_norm.symm
-    rw [hset]
-    exact (isClosedEmbedding_val (Unitary.isUnit_coe (U := ⟨J, hJ⟩))).isCompact_preimage
-      (isCompact_closedBall (1 : Matrix n n 𝕜) 1)
+  have hcpt := isCompact_setOf_norm_sub_le (Unitary.isUnit_coe (U := ⟨J, hJ⟩)) 1 1
   simpa using integrable_norm_mul_rpow_neg μ hJ (j := .id _) continuous_id
     hcpt.measure_ne_top 1 hA
 

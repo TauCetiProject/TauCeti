@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.Complex.Euclidean.Prod
 public import TauCeti.Analysis.Normed.Lp.ProdLp.HemisphereGraph
 public import TauCeti.Geometry.Sphere.LinearIsometry
 
@@ -29,8 +30,6 @@ used by `D² × S¹` solid tori, so these graphs are the solid tori `S¹ × D²�
 
 ## Main definitions
 
-* `TauCeti.complexProdRealLinearIsometryEquiv`: the linear isometry `WithLp 2 (ℂ × ℝ) ≃ ℝ³`,
-  `(u, t) ↦ (Re u, Im u, t)`.
 * `TauCeti.hemisphereGraphPoint c u`: the point `(Re u, Im u, c √(1 - ‖u‖²))` of `ℝ³`.
 * `TauCeti.hemisphereGraph hc`: the hemisphere of sign `c` of `S²`, as a map from the closed unit
   disc of `ℂ`.
@@ -41,8 +40,8 @@ used by `D² × S¹` solid tori, so these graphs are the solid tori `S¹ × D²�
 * `TauCeti.hemisphereGraph_eq_of_norm_eq_one`: the hemispheres agree on the equator.
 * `TauCeti.norm_eq_one_of_hemisphereGraph_eq`: hemispheres of opposite signs meet only over the
   boundary of the disc.
-* `TauCeti.exists_hemisphereGraph_eq`: every point of `S²` lies on the hemisphere of the sign of
-  its last coordinate.
+* `TauCeti.exists_hemisphereGraph_eq_iff`: a point of `S²` lies on the hemisphere of sign `c`
+  exactly when `c` times its last coordinate is nonnegative.
 -/
 
 public section
@@ -52,44 +51,6 @@ noncomputable section
 open Metric
 
 namespace TauCeti
-
-/-- The linear isometry `WithLp 2 (ℂ × ℝ) ≃ₗᵢ[ℝ] ℝ³` sending `(u, t)` to `(Re u, Im u, t)`. -/
-def complexProdRealLinearIsometryEquiv : WithLp 2 (ℂ × ℝ) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 3) where
-  toFun x := !₂[x.fst.re, x.fst.im, x.snd]
-  invFun y := WithLp.toLp 2 (⟨y 0, y 1⟩, y 2)
-  map_add' x y := by
-    ext i
-    fin_cases i <;> simp
-  map_smul' c x := by
-    ext i
-    fin_cases i <;> simp
-  left_inv x := by
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
-      Matrix.tail_cons, Complex.eta, ← WithLp.ofLp_fst, ← WithLp.ofLp_snd, Prod.mk.eta,
-      WithLp.toLp_ofLp]
-  right_inv y := by
-    ext i
-    fin_cases i <;> simp
-  norm_map' x := by
-    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), WithLp.prod_norm_sq_eq_of_L2,
-      EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_three, Complex.sq_norm, Complex.normSq_apply]
-    simp only [LinearEquiv.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, PiLp.toLp_apply,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
-      Matrix.tail_cons, Real.norm_eq_abs, sq_abs]
-    ring
-
-/-- `TauCeti.complexProdRealLinearIsometryEquiv` sends `(u, t)` to `(Re u, Im u, t)`. -/
-@[simp]
-theorem complexProdRealLinearIsometryEquiv_apply (x : WithLp 2 (ℂ × ℝ)) :
-    complexProdRealLinearIsometryEquiv x = !₂[x.fst.re, x.fst.im, x.snd] :=
-  (rfl)
-
-/-- The inverse of `TauCeti.complexProdRealLinearIsometryEquiv` sends `(x₀, x₁, x₂)` to
-`(x₀ + i x₁, x₂)`. -/
-@[simp]
-theorem complexProdRealLinearIsometryEquiv_symm_apply (y : EuclideanSpace ℝ (Fin 3)) :
-    complexProdRealLinearIsometryEquiv.symm y = WithLp.toLp 2 (⟨y 0, y 1⟩, y 2) :=
-  (rfl)
 
 /-- The point `(Re u, Im u, c √(1 - ‖u‖²))` of `ℝ³`, the image of
 `TauCeti.prodHemisphereGraphPoint c u` under `TauCeti.complexProdRealLinearIsometryEquiv`; for
@@ -157,13 +118,13 @@ theorem norm_eq_one_of_hemisphereGraph_eq {c c' : ℝ} {hc : c ^ 2 = 1} {hc' : c
     (h : hemisphereGraph hc u = hemisphereGraph hc' v) : ‖(v : ℂ)‖ = 1 :=
   norm_eq_one_of_prodHemisphereGraph_eq hcc' (Equiv.injective _ h)
 
-/-- Every point of `S²` whose last coordinate `x₂` has `0 ≤ c x₂` lies on the hemisphere of sign
-`c`, over the point `x₀ + i x₁` of the disc. -/
-theorem exists_hemisphereGraph_eq {c : ℝ} (hc : c ^ 2 = 1)
-    (x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)
-    (hx : 0 ≤ c * (x : EuclideanSpace ℝ (Fin 3)) 2) : ∃ u, hemisphereGraph hc u = x := by
-  obtain ⟨u, hu⟩ := exists_prodHemisphereGraph_eq hc
-    (complexProdRealLinearIsometryEquiv.unitSphereEquiv.symm x) (by simpa using hx)
-  exact ⟨u, by rw [hemisphereGraph, hu, Equiv.apply_symm_apply]⟩
+/-- A point of `S²` lies on the hemisphere of sign `c` if and only if its last coordinate `x₂` has
+`0 ≤ c x₂`; it then lies over the point `x₀ + i x₁` of the disc. -/
+theorem exists_hemisphereGraph_eq_iff {c : ℝ} (hc : c ^ 2 = 1)
+    (x : sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :
+    (∃ u, hemisphereGraph hc u = x) ↔ 0 ≤ c * (x : EuclideanSpace ℝ (Fin 3)) 2 := by
+  simp_rw [hemisphereGraph, ← Equiv.eq_symm_apply]
+  simpa using exists_prodHemisphereGraph_eq_iff hc
+    (complexProdRealLinearIsometryEquiv.unitSphereEquiv.symm x)
 
 end TauCeti

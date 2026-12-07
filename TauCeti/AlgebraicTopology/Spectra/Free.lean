@@ -236,7 +236,7 @@ private lemma freeι_comp_freeZeroUnitHom :
 /-- The map `G₀ S⁰ ⟶ 𝟙` is an isomorphism: in level zero it is `S⁰ ≅ 𝟙₀` after the generator, and
 in positive levels both symmetric sequences are the point. -/
 private lemma isIso_freeZeroUnitHom : IsIso freeZeroUnitHom := by
-  refine DayFunctor.isIso_of_isIso_app freeZeroUnitHom ?_
+  refine (DayFunctor.Hom.isIso_iff_isIso_app freeZeroUnitHom).2 ?_
   rintro ⟨_ | m⟩
   · have : IsIso (freeι 0 (𝟙_ PointedSSet.{0}) ≫
         freeZeroUnitHom.natTrans.app (FiniteBijection.mk 0)) := by

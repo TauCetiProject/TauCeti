@@ -9,9 +9,8 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.ExactSequences
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.MayerVietoris
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
-public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 public import TauCeti.CategoryTheory.Sites.Pullback
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeYoneda
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Terminal
 
 /-!
 # Pullback of sheaf cohomology
@@ -77,6 +76,11 @@ statement about the cohomology of quasi-coherent sheaves from affine opens to th
 * `CategoryTheory.Sheaf.H'.cohomologyZeroSectionsEquiv_pullback_sheafPullback`: for a morphism
   of sites, the pullback in degree zero is the unit of `u^* ⊣ u_*` on sections over `U`,
   followed by restriction along `ψ`.
+* `CategoryTheory.Sheaf.cohomologyPresheafObjIsoH_hom_pullback_sheafPullback`: for a morphism of
+  sites and a terminal object `T` of `C` with `u(T)` terminal, the pullback over `T` agrees with
+  `Sheaf.H.pullback` under the terminal-object comparisons `Sheaf.cohomologyPresheafObjIsoH`. For
+  the inverse image along a continuous map `f`, with `T = ⊤`, this compares pullback on the
+  cohomology over the top open with pullback on the cohomology of the whole space.
 -/
 
 public section
@@ -228,25 +232,9 @@ lemma equiv₀_pullback_sheafPullback {T : C} (hT : IsTerminal T) (huT : IsTermi
         (H.equiv₀ G hT x) := by
   obtain ⟨f, rfl⟩ := Ext.addEquiv₀.symm.surjective x
   rw [equiv₀, equiv₀, AddEquiv.trans_apply, AddEquiv.trans_apply, AddEquiv.trans_apply,
-    AddEquiv.trans_apply, addEquiv₀_pullback, AddEquiv.apply_symm_apply]
-  have key := congrArg (fun α => α.app (op T))
-    (whiskerLeft_toSheafify_comp_sheafPullback_map (K := K) u G f)
-  have hM : (constantSheafAdj K AddCommGrpCat.{w} huT).homAddEquiv _ _
-      ((u.sheafPullbackConstantSheafIso AddCommGrpCat.{w} J K (of (ULift ℤ))).inv ≫
-        (u.sheafPullback AddCommGrpCat.{w} J K).map f) =
-      (constantSheafAdj J AddCommGrpCat.{w} hT).homAddEquiv _ _ f ≫
-        ((u.sheafAdjunctionContinuous AddCommGrpCat.{w} J K).unit.app G).hom.app (op T) := by
-    -- `constantSheafAdj` is the composite of `constantPresheafAdj` with sheafification, whose left
-    -- adjoint is `Functor.const _ ⋙ presheafToSheaf _ _`, the definition of `constantSheaf`.
-    -- Unfolding `constantSheaf` lets the lemmas on composite adjunctions match syntactically.
-    unfold constantSheaf at f key ⊢
-    simp only [Adjunction.homAddEquiv, constantSheafAdj, AddEquiv.coe_mk, Adjunction.comp_homEquiv,
-      Equiv.trans_apply, Adjunction.homEquiv_unit, Functor.comp_obj, Functor.op_obj,
-      Functor.const_obj_obj, Functor.whiskerLeft_comp, NatTrans.comp_app, Functor.whiskerLeft_app,
-      Functor.id_obj, Functor.flip_obj_obj, ObjectProperty.ι_obj, evaluation_obj_obj,
-      constantPresheafAdj_unit_app, evaluation_obj_map, Category.id_comp] at key ⊢
-    exact key.trans (Category.assoc _ _ _).symm
-  rw [hM]
+    AddEquiv.trans_apply, addEquiv₀_pullback, AddEquiv.apply_symm_apply,
+    Adjunction.homAddEquiv_apply, Adjunction.homAddEquiv_apply,
+    u.constantSheafAdj_homEquiv_sheafPullbackConstantSheafIso_inv_comp_map K hT huT]
   -- Both sides evaluate the same morphism `ℤ ⟶ (u^* G)(u(T))` at `1`.
   rfl
 
@@ -552,3 +540,85 @@ lemma cohomologyZeroSectionsEquiv_pullback_sheafPullback (G : Sheaf J AddCommGrp
       (Ext.addEquiv₀ (X := (freeYonedaSheafFunctor J).obj U) x)]
 
 end CategoryTheory.Sheaf.H'
+
+namespace CategoryTheory.Sheaf
+
+open TauCeti TauCeti.CategoryTheory
+
+universe v u₁ u₂
+
+variable {C : Type u₁} [Category.{v} C] {J : GrothendieckTopology C}
+  {D : Type u₂} [Category.{v} D] {K : GrothendieckTopology D}
+  [HasSheafify J AddCommGrpCat.{v}] [HasSheafify K AddCommGrpCat.{v}]
+  (u : C ⥤ D) [u.IsContinuous J K]
+  [(u.sheafPushforwardContinuous AddCommGrpCat.{v} J K).IsRightAdjoint] [u.Final]
+
+/-- At a terminal object `T` of `C` whose image `u(T)` is terminal, the comparison
+`ℤ[u(T)] ⟶ u^* ℤ[T]` of free abelian sheaves is the comparison `ℤ_K ⟶ u^* ℤ_J` of constant
+sheaves, under the identifications of free abelian sheaves on terminal objects with constant
+sheaves. -/
+private lemma freeYonedaSheafIsoConstant_inv_comp_freeYonedaSheafToSheafPullback_app {T : C}
+    (hT : IsTerminal T) (huT : IsTerminal (u.obj T)) :
+    huT.freeYonedaSheafIsoConstant.inv ≫ (u.freeYonedaSheafToSheafPullback J K).app T =
+      (u.sheafPullbackConstantSheafIso AddCommGrpCat.{v} J K _).inv ≫
+        (u.sheafPullback AddCommGrpCat.{v} J K).map hT.freeYonedaSheafIsoConstant.inv := by
+  apply ((constantSheafAdj K AddCommGrpCat.{v} huT).homEquiv _ _).injective
+  apply (AddCommGrpCat.uliftZMultiplesAddEquiv _).injective
+  refine (huT.freeYonedaSheafSectionsEquiv_inv_comp _ _).trans ?_
+  refine (Functor.freeYonedaSheafSectionsEquiv_freeYonedaSheafToSheafPullback_app J K u T).trans ?_
+  have h := hT.freeYonedaSheafSectionsEquiv_inv_comp ((freeYonedaSheafFunctor J).obj T) (𝟙 _)
+  rw [Category.comp_id] at h
+  have h' := u.constantSheafAdj_homEquiv_sheafPullbackConstantSheafIso_inv_comp_map K hT huT
+    (hT.freeYonedaSheafIsoConstant (J := J)).inv
+  -- Evaluation at one commutes with composing homomorphisms. The section functors and the
+  -- free-sheaf comparison present the sections of `u^* ℤ[T]` over `u(T)` differently.
+  exact (congrArg (fun s ↦ ((u.sheafAdjunctionContinuous AddCommGrpCat.{v} J K).unit.app
+    ((freeYonedaSheafFunctor J).obj T)).hom.app (op T) s) h).symm.trans
+    (congrArg (AddCommGrpCat.uliftZMultiplesAddEquiv _) h').symm
+
+variable [HasExt.{w} (Sheaf J AddCommGrpCat.{v})] [HasExt.{w} (Sheaf K AddCommGrpCat.{v})]
+  [PreservesFiniteLimits (u.sheafPullback AddCommGrpCat.{v} J K)]
+
+/-- For a morphism of sites `u` and a terminal object `T` of `C` whose image `u(T)` is terminal,
+pullback on the cohomology over `T` (`Sheaf.H'.pullback` along the identity of `u(T)`) agrees with
+pullback on the cohomology of the site (`Sheaf.H.pullback` along the inverse of
+`Functor.sheafPullbackConstantSheafIso`), under the terminal-object comparisons
+`Sheaf.cohomologyPresheafObjIsoH`. -/
+lemma cohomologyPresheafObjIsoH_hom_pullback_sheafPullback {T : C} (hT : IsTerminal T)
+    (huT : IsTerminal (u.obj T)) (G : Sheaf J AddCommGrpCat.{v}) (n : ℕ) (x : G.H' n T) :
+    (((u.sheafPullback AddCommGrpCat.{v} J K).obj G).cohomologyPresheafObjIsoH n huT).hom
+      (H'.pullback (u.sheafPullback AddCommGrpCat.{v} J K) (u.freeYonedaSheafToSheafPullback J K)
+        G n (𝟙 (u.obj T)) x) =
+      H.pullback (u.sheafPullback AddCommGrpCat.{v} J K)
+        (u.sheafPullbackConstantSheafIso AddCommGrpCat.{v} J K _).inv G n
+        ((G.cohomologyPresheafObjIsoH n hT).hom x) := by
+  -- Mathlib's cohomology carrier is a bundled abelian group. Use its `Ext` presentation
+  -- so the extension-composition lemmas match without unfolding the group wrapper.
+  change Ext ((freeYonedaSheafFunctor J).obj T) G n at x
+  let pb := u.sheafPullback AddCommGrpCat.{v} J K
+  let c := u.freeYonedaSheafToSheafPullback J K
+  let d := (u.sheafPullbackConstantSheafIso AddCommGrpCat.{v} J K
+    (AddCommGrpCat.of (ULift.{v} ℤ))).inv
+  let eT := hT.freeYonedaSheafIsoConstant (J := J)
+  let y := x.mapExactFunctor pb
+  -- Unfold both comparisons and both pullbacks to compositions of `Ext` classes. These steps
+  -- are applied as terms: rewriting would retype the class `x` between `H'` and `Ext`.
+  refine (cohomologyPresheafObjIsoH_hom_apply _ n huT _).trans ?_
+  refine (congrArg (fun z ↦ (Ext.mk₀ huT.freeYonedaSheafIsoConstant.inv).comp z (zero_add n))
+    (H'.pullback_apply pb c G n (𝟙 _) x)).trans ?_
+  refine Eq.trans ?_ (congrArg (H.pullback pb d G n)
+    (cohomologyPresheafObjIsoH_hom_apply G n hT x)).symm
+  have hs : huT.freeYonedaSheafIsoConstant.inv ≫
+      (freeYonedaSheafFunctor K).map (𝟙 (u.obj T)) ≫ c.app T = d ≫ pb.map eT.inv := by
+    rw [Functor.map_id, Category.id_comp]
+    exact freeYonedaSheafIsoConstant_inv_comp_freeYonedaSheafToSheafPullback_app u hT huT
+  refine (Ext.mk₀_comp_mk₀_assoc _ _ y).trans ?_
+  refine (congrArg (fun a ↦ (Ext.mk₀ a).comp y (zero_add n)) hs).trans ?_
+  have hr := congrArg ((Ext.mk₀ d).comp · (zero_add n))
+    (Ext.mapExactFunctor_comp pb (Ext.mk₀ eT.inv) x (zero_add n))
+  have hm := congrArg (fun a ↦ (Ext.mk₀ d).comp (a.comp y (zero_add n)) (zero_add n))
+    (Ext.mapExactFunctor_mk₀ pb eT.inv)
+  exact (hr.trans (hm.trans (Ext.mk₀_comp_mk₀_assoc d (pb.map eT.inv) y))).symm.trans
+    (H.pullback_apply pb d _).symm
+
+end CategoryTheory.Sheaf

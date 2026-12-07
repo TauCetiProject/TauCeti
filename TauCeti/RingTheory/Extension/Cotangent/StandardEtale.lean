@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Etale.StandardEtale
-import TauCeti.RingTheory.Etale.StandardEtaleQuotient
+import TauCeti.RingTheory.Etale.StandardEtale.Quotient
 import TauCeti.RingTheory.Extension.Cotangent.FlatLift
 import TauCeti.RingTheory.Extension.Cotangent.Rank
 import TauCeti.RingTheory.Extension.Cotangent.Smooth

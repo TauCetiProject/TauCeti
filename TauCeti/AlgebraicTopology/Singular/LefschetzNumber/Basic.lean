@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWType
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Zeta
 public import TauCeti.Topology.Homotopy.Contractible
+public import TauCeti.Topology.Homotopy.Homotopic.Iterate
 
 /-!
 # The Lefschetz number and the Lefschetz zeta function of a continuous map
@@ -29,7 +30,9 @@ The Lefschetz number depends only on the action of `f` on homology, so it is a h
 (`ContinuousMap.lefschetzNumber_eq_of_homotopic`). The trace identity `tr (g f) = tr (f g)` gives
 `L(g ∘ f) = L(f ∘ g)` for maps `f : X → Y` and `g : Y → X` between spaces whose homology is
 finite-dimensional in every degree, such as spaces of finite CW type
-(`ContinuousMap.lefschetzNumber_comp_comm`). The identity map has Lefschetz number the
+(`ContinuousMap.lefschetzNumber_comp_comm`). Conjugating `f` by a homeomorphism does not change its
+Lefschetz number, without any finiteness hypothesis
+(`ContinuousMap.lefschetzNumber_homeomorph_conj`). The identity map has Lefschetz number the
 Euler characteristic (`ContinuousMap.lefschetzNumber_id`), and every self-map of a contractible
 space has Lefschetz number one (`ContinuousMap.lefschetzNumber_of_contractibleSpace`), so its
 Lefschetz zeta function below is `(1 - t)⁻¹`.
@@ -41,8 +44,10 @@ of the traces of these powers. Over a field of characteristic zero the **Lefsche
 `ζ_f = exp (∑ₙ L(fⁿ) tⁿ / n)`
 
 (`ContinuousMap.lefschetzZeta`) is a formal power series defined for every continuous map, whether
-or not its fixed points are isolated. For a space of finite CW type it is the alternating product
-of the reversed characteristic polynomials `det (1 - t f_*)` of the actions of `f` on homology:
+or not its fixed points are isolated. Homotopic maps have homotopic iterates, so it is a homotopy
+invariant as well (`ContinuousMap.lefschetzZeta_eq_of_homotopic`). For a space of finite CW type
+it is the alternating product of the reversed characteristic polynomials `det (1 - t f_*)` of the
+actions of `f` on homology:
 
 `ζ_f = ∏ₙ det (1 - t f_* | Hₙ(X; k)) ^ (-1) ^ (n + 1)`
 
@@ -64,10 +69,15 @@ dynamical zeta function of `f`; that theorem is not proved here.
 * `ContinuousMap.lefschetzNumber_eq_sum`: the Lefschetz number as a finite alternating sum.
 * `ContinuousMap.lefschetzNumber_eq_of_homotopic`: homotopy invariance.
 * `ContinuousMap.lefschetzNumber_comp_comm`: `L(g ∘ f) = L(f ∘ g)`.
+* `ContinuousMap.lefschetzNumber_homeomorph_conj`: invariance under conjugation by a
+  homeomorphism.
 * `ContinuousMap.lefschetzNumber_id`: the Lefschetz number of the identity is the Euler
   characteristic.
 * `ContinuousMap.lefschetzNumber_of_contractibleSpace`: a self-map of a contractible space has
   Lefschetz number one.
+* `ContinuousMap.lefschetzNumber_iterate_eq_of_homotopic`,
+  `ContinuousMap.lefschetzZeta_eq_of_homotopic`: homotopy invariance of the Lefschetz numbers of
+  the iterates and of the Lefschetz zeta function.
 * `ContinuousMap.lefschetzZeta_eq_prod_odd_mul_inv`: the Lefschetz zeta function is the
   alternating product of the polynomials `det (1 - t f_* | Hₙ(X; k))`.
 * `ContinuousMap.lefschetzZeta_of_contractibleSpace`: on a contractible space it is `(1 - t)⁻¹`.
@@ -138,6 +148,26 @@ theorem lefschetzNumber_comp_comm
   simp_rw [lefschetzNumber_def, singularHomologyMap_comp']
   exact finsum_congr fun n ↦ by rw [LinearMap.trace_comp_comm']
 
+/-- **Invariance under conjugation by a homeomorphism.** For a homeomorphism `e : X ≃ₜ Y` and a
+self-map `f` of `X`, the self-map `e ∘ f ∘ e⁻¹` of `Y` has the Lefschetz number of `f`. Unlike
+`ContinuousMap.lefschetzNumber_comp_comm`, this needs no finiteness of the homology: `e_*` is an
+isomorphism in every degree, and the trace is invariant under conjugation by linear
+isomorphisms. -/
+theorem lefschetzNumber_homeomorph_conj (e : X ≃ₜ Y) (f : C(X, X)) :
+    (e.toContinuousMap.comp (f.comp e.symm.toContinuousMap)).lefschetzNumber k =
+      f.lefschetzNumber k := by
+  simp_rw [lefschetzNumber_def]
+  refine finsum_congr fun n ↦ congrArg _ ?_
+  -- `e_*` is a linear isomorphism with inverse `(e⁻¹)_*`.
+  let E : _ ≃ₗ[k] _ := LinearEquiv.ofLinearMap (singularHomologyMap k n e.toContinuousMap)
+    (singularHomologyMap k n e.symm.toContinuousMap)
+    (LinearMap.ext e.singularHomologyMap_apply_symm_apply)
+    (LinearMap.ext e.singularHomologyMap_symm_apply_apply)
+  rw [← LinearMap.trace_conj' _ E]
+  congr 1
+  simp only [E, LinearEquiv.conj_apply, LinearEquiv.toLinearMap_ofLinearMap,
+    LinearEquiv.symm_ofLinearMap, singularHomologyMap_comp', LinearMap.comp_assoc]
+
 /-- The Lefschetz number of the identity map of a space of finite CW type is its Euler
 characteristic. -/
 @[simp]
@@ -185,6 +215,19 @@ private theorem lefschetzZeta_eq_subst [Algebra ℚ k] {s : Finset ℕ}
     f.lefschetzZeta k = (PowerSeries.exp k).subst (PowerSeries.mk fun n ↦ (n : ℚ)⁻¹ •
       ∑ i ∈ s, (-1) ^ i * LinearMap.trace k _ (singularHomologyMap k i f ^ n)) := by
   simp_rw [lefschetzZeta_def, lefschetzNumber_eq_sum hs, singularHomologyMap_iterate]
+
+/-- Homotopic self-maps have iterates with the same Lefschetz numbers, since the iterates of
+homotopic maps are homotopic (`ContinuousMap.Homotopic.iterate`). -/
+theorem lefschetzNumber_iterate_eq_of_homotopic {f g : C(X, X)} (H : f.Homotopic g) (n : ℕ) :
+    (⟨f^[n], f.continuous.iterate n⟩ : C(X, X)).lefschetzNumber k =
+      (⟨g^[n], g.continuous.iterate n⟩ : C(X, X)).lefschetzNumber k :=
+  lefschetzNumber_eq_of_homotopic (H.iterate n)
+
+/-- **Homotopy invariance of the Lefschetz zeta function.** Homotopic self-maps have the same
+Lefschetz zeta function: their iterates have the same Lefschetz numbers. -/
+theorem lefschetzZeta_eq_of_homotopic [Algebra ℚ k] {f g : C(X, X)} (H : f.Homotopic g) :
+    f.lefschetzZeta k = g.lefschetzZeta k := by
+  simp_rw [lefschetzZeta_def, lefschetzNumber_iterate_eq_of_homotopic H]
 
 /-- **The Lefschetz zeta function as a product**, stated without inverses. Let `X` have
 finite-dimensional singular homology over a field `k` of characteristic zero, vanishing outside a

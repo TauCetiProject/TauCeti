@@ -7,12 +7,15 @@ module
 
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import TauCeti.RingTheory.DiscreteValuationRing.IntegralClosure.Basic
-public import TauCeti.RingTheory.Valuation.Discrete.Normalize
+public import TauCeti.RingTheory.Valuation.Discrete.HasExtension
+
 import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
+import TauCeti.RingTheory.Valuation.Discrete.Basic
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 import TauCeti.RingTheory.Valuation.Integral.Basic
+import TauCeti.RingTheory.Valuation.Surjective
 
 /-!
 # The normalized extension of a henselian discrete valuation to a finite extension
@@ -23,7 +26,8 @@ finite extension. There is exactly one surjective `ℤᵐ⁰`-valued valuation `
 most `1` on `R`. It is the *normalized extension* `Valuation.normalizedExtension v E hv` of `v`
 to `E`: its valuation ring is the integral closure of `R` in `E`, and on `F` its order function is
 a positive multiple of that of `v`, `ord_w a = e * ord_v a`. The multiple `e`, the ramification
-index, is the index `Valuation.ordIndex` of the restriction of `w` to `F`.
+index, is the value-group ramification index `w.ramificationIdx F` (which agrees with
+`Valuation.ordIndex` of the restriction of `w` to `F`).
 
 Neither `E / F` nor the residue field extension needs to be separable, and the residue field of
 `F` may be arbitrary. The construction is the adic valuation of the integral closure `S` of `R` in
@@ -42,23 +46,18 @@ equivalent to the normalized extension to `K`, and the ramification indices mult
 
 ## Main results
 
-* `Valuation.isDiscreteValuationRing_integralClosure`: the integral closure of the valuation ring
-  of `v` in `E` is a discrete valuation ring.
-* `Valuation.normalizedExtension_def`: the normalized extension is the adic valuation of the
-  integral closure.
-* `Valuation.normalizedExtension_surjective`: the normalized extension is surjective.
-* `Valuation.normalizedExtension_le_one_iff`: its valuation ring is the integral closure of the
-  valuation ring of `v`; `Valuation.valuationSubring_normalizedExtension` states this as an
-  equality of subrings.
-* `Valuation.isEquiv_comap_normalizedExtension`: its restriction to `F` is equivalent to `v`.
-* `Valuation.ord_normalizedExtension_algebraMap` and
-  `Valuation.ordIndex_comap_normalizedExtension_pos`: on `F` its order function is the positive
-  ramification index times the order function of `v`.
+* `Valuation.isDiscreteValuationRing_integralClosure`, `Valuation.normalizedExtension_def`,
+  `Valuation.normalizedExtension_surjective`, `Valuation.isRankOneDiscrete_normalizedExtension`,
+  `Valuation.normalizedExtension_le_one_iff`, `Valuation.valuationSubring_normalizedExtension`,
+  `Valuation.isEquiv_comap_normalizedExtension`, `Valuation.hasExtension_normalizedExtension`,
+  `Valuation.ord_normalizedExtension_algebraMap`, and
+  `Valuation.ramificationIdx_normalizedExtension_pos`: properties of the normalized extension.
 * `Valuation.eq_normalizedExtension_of_forall_le_one` and
   `Valuation.eq_normalizedExtension_of_isEquiv`: uniqueness among surjective valuations of `E`.
 * `Valuation.normalizedExtension_self`: the normalized extension to `F` itself is `v`.
-* `Valuation.isEquiv_comap_normalizedExtension_of_isScalarTower` and
-  `Valuation.ordIndex_comap_normalizedExtension_eq_mul`: compatibility with a finite tower, and
+* `Valuation.isEquiv_comap_normalizedExtension_of_isScalarTower`,
+  `Valuation.hasExtension_normalizedExtension_of_isScalarTower`, and
+  `Valuation.ramificationIdx_normalizedExtension_eq_mul`: compatibility with a finite tower, and
   multiplicativity of ramification indices.
 
 ## References
@@ -71,11 +70,12 @@ equivalent to the normalized extension to `K`, and the ramification indices mult
 
 public section
 
-open IsLocalRing IsDedekindDomain
-
 open scoped WithZero
 
 namespace Valuation
+
+
+open IsLocalRing IsDedekindDomain
 
 variable {F : Type*} [Field F] (v : Valuation F ℤᵐ⁰)
   [HenselianRing v.valuationSubring (maximalIdeal v.valuationSubring)]
@@ -119,6 +119,11 @@ theorem normalizedExtension_surjective : Function.Surjective (v.normalizedExtens
   rw [normalizedExtension_def]
   exact HeightOneSpectrum.valuation_surjective E _
 
+/-- The normalized extension is rank-one discrete. -/
+instance isRankOneDiscrete_normalizedExtension :
+    (v.normalizedExtension E hv).IsRankOneDiscrete :=
+  .of_surjective (normalizedExtension_surjective v E hv)
+
 /-- **The valuation ring of the normalized extension is the integral closure** of the valuation
 ring of `v` in `E`. -/
 theorem normalizedExtension_le_one_iff {x : E} :
@@ -145,19 +150,25 @@ theorem isEquiv_comap_normalizedExtension :
   isEquiv_iff_val_le_one.mpr fun {a} ↦ by
     rw [comap_apply, normalizedExtension_le_one_iff, isIntegral_algebraMap_iff_le_one]
 
+/-- The normalized extension extends `v` in the sense of `Valuation.HasExtension`. -/
+instance hasExtension_normalizedExtension : v.HasExtension (v.normalizedExtension E hv) :=
+  ⟨(isEquiv_comap_normalizedExtension v E hv).symm⟩
+
 /-- **On `F`, the order function of the normalized extension is the ramification index times
-that of `v`.** The ramification index is the index of the restriction of the normalized
-extension to `F`, which is positive by `Valuation.ordIndex_comap_normalizedExtension_pos`. -/
+that of `v`.** The ramification index is positive by
+`Valuation.ramificationIdx_normalizedExtension_pos`. -/
 theorem ord_normalizedExtension_algebraMap (a : F) :
     ord (v.normalizedExtension E hv) (algebraMap F E a) =
-      ordIndex ((v.normalizedExtension E hv).comap (algebraMap F E)) * ord v a := by
-  rw [← ord_comap]
-  exact IsEquiv.ord_eq_ordIndex_mul (isEquiv_comap_normalizedExtension v E hv) hv a
+      (v.normalizedExtension E hv).ramificationIdx F * ord v a := by
+  have := IsRankOneDiscrete.of_surjective hv
+  simpa [discreteNormalization_eq_self_of_surjective hv,
+    discreteNormalization_eq_self_of_surjective (normalizedExtension_surjective v E hv)] using
+    ord_discreteNormalization_algebraMap v (v.normalizedExtension E hv) a
 
 /-- **The ramification index of the normalized extension is positive.** -/
-theorem ordIndex_comap_normalizedExtension_pos :
-    0 < ordIndex ((v.normalizedExtension E hv).comap (algebraMap F E)) :=
-  (isEquiv_comap_normalizedExtension v E hv).ordIndex_pos hv
+theorem ramificationIdx_normalizedExtension_pos :
+    0 < (v.normalizedExtension E hv).ramificationIdx F :=
+  (v.normalizedExtension E hv).ramificationIdx_pos (K := F)
 
 /-- **Uniqueness of the normalized extension.** A surjective `ℤᵐ⁰`-valued valuation of `E` that is
 at most `1` on the valuation ring of `v` is the normalized extension. -/
@@ -207,15 +218,18 @@ theorem isEquiv_comap_normalizedExtension_of_isScalarTower :
     rw [comap_apply, normalizedExtension_le_one_iff, normalizedExtension_le_one_iff,
       isIntegral_algebraMap_iff]
 
+/-- In a tower `F ⊆ K ⊆ E` of finite extensions, the normalized extension to `E` extends the
+normalized extension to `K` in the sense of `Valuation.HasExtension`. -/
+instance hasExtension_normalizedExtension_of_isScalarTower :
+    (v.normalizedExtension K hv).HasExtension (v.normalizedExtension E hv) :=
+  ⟨(isEquiv_comap_normalizedExtension_of_isScalarTower v K E hv).symm⟩
+
 /-- **Ramification indices multiply in a tower** `F ⊆ K ⊆ E` of finite extensions. -/
-theorem ordIndex_comap_normalizedExtension_eq_mul :
-    ordIndex ((v.normalizedExtension E hv).comap (algebraMap F E)) =
-      ordIndex ((v.normalizedExtension E hv).comap (algebraMap K E)) *
-        ordIndex ((v.normalizedExtension K hv).comap (algebraMap F K)) := by
-  refine ordIndex_eq_mul_of_forall_ord_eq _ _ fun a ↦ ?_
-  rw [ord_comap, ord_comap, IsScalarTower.algebraMap_apply F K E, ← ord_comap _ (algebraMap K E)]
-  exact IsEquiv.ord_eq_ordIndex_mul (isEquiv_comap_normalizedExtension_of_isScalarTower v K E hv)
-    (normalizedExtension_surjective v K hv) _
+theorem ramificationIdx_normalizedExtension_eq_mul :
+    (v.normalizedExtension E hv).ramificationIdx F =
+      (v.normalizedExtension K hv).ramificationIdx F *
+        (v.normalizedExtension E hv).ramificationIdx K :=
+  ramificationIdx_tower F (v.normalizedExtension K hv) (v.normalizedExtension E hv)
 
 end Tower
 

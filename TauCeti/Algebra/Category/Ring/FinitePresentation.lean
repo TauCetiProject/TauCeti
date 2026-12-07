@@ -77,7 +77,11 @@ theorem exists_isPushout_of_finitePresentation
     (by simp [RingHom.algebraMap_toAlgebra]) (by simp) ?_
     (CommRingCat.ofHom_comp _ _).symm
   ext r
-  simpa [RingHom.algebraMap_toAlgebra] using e.commutes r
+  -- The tensor product's `SMul` is not found by unification against `Algebra.toSMul`, so name
+  -- the algebras of `e` explicitly.
+  simpa [RingHom.algebraMap_toAlgebra] using
+    AlgEquiv.commutes (R := cocone.pt) (A₁ := TensorProduct (diagram.obj i) cocone.pt B)
+      (A₂ := T) e r
 
 end TauCeti.CommRingCat
 

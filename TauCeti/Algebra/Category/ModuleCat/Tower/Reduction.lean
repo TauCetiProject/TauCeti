@@ -221,14 +221,14 @@ theorem quotientsObjEquiv_limπ_limReductionEquiv_symm (n : ℕ) (x : AdicComple
 theorem toLimReduction_eq :
     toLimReduction I M = (limReductionEquiv I M).symm.toLinearMap ∘ₗ AdicCompletion.of I M :=
   LinearMap.ext fun x ↦ by
-    rw [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.eq_symm_apply,
+    rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.eq_symm_apply,
       limReductionEquiv_toLimReduction]
 
 /-- The canonical map to the limit of the reduction is injective exactly when `M` is
 `I`-adically Hausdorff. -/
 theorem toLimReduction_injective_iff :
     Function.Injective (toLimReduction I M) ↔ IsHausdorff I M := by
-  rw [toLimReduction_eq, LinearMap.coe_comp, LinearEquiv.coe_coe]
+  rw [toLimReduction_eq, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
   exact ((limReductionEquiv I M).symm.toEquiv.comp_injective _).trans
     AdicCompletion.of_injective_iff
 
@@ -236,7 +236,7 @@ theorem toLimReduction_injective_iff :
 `I`-adically precomplete. -/
 theorem toLimReduction_surjective_iff :
     Function.Surjective (toLimReduction I M) ↔ IsPrecomplete I M := by
-  rw [toLimReduction_eq, LinearMap.coe_comp, LinearEquiv.coe_coe]
+  rw [toLimReduction_eq, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
   exact ((limReductionEquiv I M).symm.toEquiv.comp_surjective _).trans
     AdicCompletion.of_surjective_iff
 
@@ -320,6 +320,21 @@ theorem reductionMap_add (u v : M →ₗ[A] N) :
 theorem limMap_reductionMap_toLimReduction (u : M →ₗ[A] N) (x : M) :
     limMap (reductionMap I u) (toLimReduction I M x) = toLimReduction I N (u x) :=
   Subtype.ext <| funext fun n ↦ by simp
+
+/-- `limReductionEquiv` intertwines `limMap` of a reduced linear map with `AdicCompletion.map`. -/
+-- The same statement, proved the same way, is in
+-- [TauCeti PR #41469](https://github.com/TauCetiProject/TauCeti/pull/41469) by @chrisflav.
+@[simp]
+theorem limReductionEquiv_limMap_reductionMap (u : M →ₗ[A] N) (y : (reduction I M).lim) :
+    limReductionEquiv I N (limMap (reductionMap I u) y) =
+      AdicCompletion.map I u (limReductionEquiv I M y) := by
+  ext n
+  obtain ⟨m, hm⟩ := quotientsπ_surjective _ _ n ((reduction I M).limπ n y)
+  have hm' : (reduction I N).limπ n (limMap (reductionMap I u) y) = reductionπ I N n (u m) := by
+    rw [← LinearMap.comp_apply, limπ_comp_limMap, LinearMap.comp_apply, ← hm,
+      reductionMap_app_reductionπ]
+  rw [limReductionEquiv_apply_val I N hm', AdicCompletion.map_val_apply,
+    limReductionEquiv_apply_val I M hm.symm, LinearMap.reduceModIdeal_apply]
 
 /-- Reduction along `I` as a functor from `A`-modules to towers. -/
 @[expose, simps]

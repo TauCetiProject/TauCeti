@@ -14,7 +14,7 @@ public import TauCeti.RingTheory.AdjoinRoot.Factors
 public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.DedekindDomain.SelmerGroup
-import TauCeti.RingTheory.Valuation.RootMonic
+import TauCeti.RingTheory.Valuation.Root.Monic
 
 /-!
 # The bad primes of a Weierstrass curve, and the arithmetic away from them
@@ -69,7 +69,7 @@ puts the group theory back and reads it as membership in a Selmer group.
 The `Valuation` lemmas about the monic cubic `t³ + at² + bt + c` used to live here as `private`
 plumbing, on the grounds that this file and its sequel were their only consumers. The two public
 statements now sit with the general statements they specialize, in
-`TauCeti.RingTheory.Valuation.RootMonic`, and are used from here as `Valuation` dot notation; one
+`TauCeti.RingTheory.Valuation.Root.Monic`, and are used from here as `Valuation` dot notation; one
 of them, `map_cubic_eq_of_one_lt`, has since gained a consumer outside `MordellWeil/`. The
 coefficient helper they share stays `private` there.
 The `Core` section still lives in this file rather than in `SelmerGroupA` because it is the last
@@ -80,7 +80,7 @@ consumer of the `RingOfIntegers` estimates above.
 Adapted, with the author's proofs, from Michael Stoll's `EllipticCurves` project
 (`github.com/MichaelStollBayreuth/EllipticCurves`, Apache-2.0, at `66889eada51a`),
 `EllipticCurves/WeakMordellWeil.lean`, sections `BadPrimes`, `RingOfIntegers` and `Core` (the
-source's `Cubic` section is now in `TauCeti.RingTheory.Valuation.RootMonic`). The
+source's `Cubic` section is now in `TauCeti.RingTheory.Valuation.Root.Monic`). The
 source carries its own `HeightOneSpectrum.below`; at our Mathlib pin that map is
 `HeightOneSpectrum.under`, which is used here instead. The source is written against Lean
 `v4.32.0`; this is a forward port.
@@ -240,14 +240,9 @@ instance isDedekindDomain_ringOfIntegersFactor [W.IsElliptic] [W.IsCharNeTwoNF]
 raised to the ramification index. -/
 lemma valuation_algebraMap_eq [W.IsElliptic] [W.IsCharNeTwoNF] (p : W.f.Factors)
     (w : HeightOneSpectrum (W.ringOfIntegersFactor R p)) (z : K) :
-    (HeightOneSpectrum.under R w).valuation K z ^
-        ((HeightOneSpectrum.under R w).asIdeal.ramificationIdx' w.asIdeal) =
-      w.valuation (𝕃 p) (ι p z) := by
-  -- Mathlib's `valuation_liesOver` states the exponent as `w.asIdeal.ramificationIdx R`, which
-  -- `ramificationIdx'_eq_ramificationIdx` identifies with the `ramificationIdx'` used here.
-  rw [Ideal.ramificationIdx'_eq_ramificationIdx _ w.asIdeal
-    (HeightOneSpectrum.under R w).ne_bot]
-  exact HeightOneSpectrum.valuation_liesOver _ _ _ z
+    (HeightOneSpectrum.under R w).valuation K z ^ (w.asIdeal.ramificationIdx R) =
+      w.valuation (𝕃 p) (ι p z) :=
+  HeightOneSpectrum.valuation_liesOver _ _ _ z
 
 /-- If `z` is integral at the prime under `w`, then it is integral at `w`. -/
 lemma valuation_algebraMap_le_one [W.IsElliptic] [W.IsCharNeTwoNF] (p : W.f.Factors)

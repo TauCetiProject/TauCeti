@@ -55,7 +55,7 @@ stabilisation isomorphisms (`CategoryTheory.SpectralSequence.pageXIsoOfStabilise
 
 * `CategoryTheory.SpectralSequence.pagePresentation_self`,
   `CategoryTheory.SpectralSequence.pagePresentation_add_one`: the recursion defining the
-  presentations.
+  presentations; `CategoryTheory.SpectralSequence.pagePresentation_self_add_one` is its first step.
 * `CategoryTheory.SpectralSequence.cyclesSubobject_add_one`,
   `CategoryTheory.SpectralSequence.boundariesSubobject_add_one`: `Z_{r+1}` and `B_{r+1}` are the
   preimages of the kernel of the leaving differential and of the image of the entering one.
@@ -76,6 +76,9 @@ stabilisation isomorphisms (`CategoryTheory.SpectralSequence.pageXIsoOfStabilise
 * `CategoryTheory.SpectralSequence.pullback_cyclesSubobject_of_iso`,
   `CategoryTheory.SpectralSequence.pullback_boundariesSubobject_of_iso`: isomorphic spectral
   sequences have towers corresponding under the first-page isomorphism.
+* `CategoryTheory.SpectralSequence.stabilisesAt_of_cohomologicalNat`,
+  `CategoryTheory.SpectralSequence.stabilisesAt_of_homologicalNat`: on `ℕ × ℕ`, every position
+  stabilises once no differential of the page can leave or enter it inside `ℕ × ℕ`.
 
 ## References
 
@@ -125,6 +128,14 @@ lemma pagePresentation_add_one (r : ℤ) (hr : r₀ ≤ r) :
       ((E.pagePresentation pq r hr).trans ((E.page r).sc pq).homologyPresentation).mapIso
         (E.iso r (r + 1) pq) :=
   Int.leInduction_add_one _ _ r hr
+
+/-- On the page `r₀ + 1`, the presentation is the presentation of the homology of the first page
+at `pq`, transported along `E.iso r₀ (r₀ + 1) pq`. -/
+lemma pagePresentation_self_add_one :
+    E.pagePresentation pq (r₀ + 1) (Int.le_add_one le_rfl) =
+      ((E.page r₀).sc pq).homologyPresentation.mapIso (E.iso r₀ (r₀ + 1) pq) := by
+  rw [pagePresentation_add_one _ _ r₀ le_rfl, pagePresentation_self,
+    SubquotientPresentation.refl_trans]
 
 /-- The cycle tower `Z_r(pq)`: the subobject of the object at `pq` on the first page whose
 quotient by the boundary subobject `B_r(pq)` is the object at `pq` on the page `r`. It consists of
@@ -241,6 +252,42 @@ lemma boundariesSubobject_add_one_eq_iff (r : ℤ) (hr : r₀ ≤ r) :
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, imageSubobject_zero]⟩
   rw [← bot_factors_iff_zero, ← h]
   simpa using imageSubobject_factors_comp_self ((E.page r).dTo pq) (𝟙 _)
+
+/-- If the leaving differential at `pq` vanishes on all pages `t` with `s ≤ t < r`, then
+`Z_r(pq) = Z_s(pq)`. -/
+lemma cyclesSubobject_eq_of_dFrom_eq_zero {s r : ℤ} (hs : r₀ ≤ s) (hsr : s ≤ r)
+    (h : ∀ t (hst : s ≤ t), t < r → (E.page t (hs.trans hst)).dFrom pq = 0) :
+    E.cyclesSubobject pq r (hs.trans hsr) = E.cyclesSubobject pq s hs := by
+  induction r, hsr using Int.leInduction with
+  | base => rfl
+  | succ r hsr ih =>
+    rw [(E.cyclesSubobject_add_one_eq_iff pq r (hs.trans hsr)).2
+        (h r hsr (Int.lt_add_one_iff.2 le_rfl)),
+      ih (fun t hst htr ↦ h t hst (htr.trans (Int.lt_add_one_iff.2 le_rfl)))]
+
+/-- If the entering differential at `pq` vanishes on all pages `t` with `s ≤ t < r`, then
+`B_r(pq) = B_s(pq)`. -/
+lemma boundariesSubobject_eq_of_dTo_eq_zero {s r : ℤ} (hs : r₀ ≤ s) (hsr : s ≤ r)
+    (h : ∀ t (hst : s ≤ t), t < r → (E.page t (hs.trans hst)).dTo pq = 0) :
+    E.boundariesSubobject pq r (hs.trans hsr) = E.boundariesSubobject pq s hs := by
+  induction r, hsr using Int.leInduction with
+  | base => rfl
+  | succ r hsr ih =>
+    rw [(E.boundariesSubobject_add_one_eq_iff pq r (hs.trans hsr)).2
+        (h r hsr (Int.lt_add_one_iff.2 le_rfl)),
+      ih (fun t hst htr ↦ h t hst (htr.trans (Int.lt_add_one_iff.2 le_rfl)))]
+
+/-- If all leaving differentials at `pq` on pages `< r` vanish, then `Z_r(pq) = ⊤`. -/
+lemma cyclesSubobject_eq_top_of_dFrom_eq_zero {r : ℤ} (hr : r₀ ≤ r)
+    (h : ∀ t (ht : r₀ ≤ t), t < r → (E.page t ht).dFrom pq = 0) :
+    E.cyclesSubobject pq r hr = ⊤ := by
+  simpa using E.cyclesSubobject_eq_of_dFrom_eq_zero pq le_rfl hr h
+
+/-- If all entering differentials at `pq` on pages `< r` vanish, then `B_r(pq) = ⊥`. -/
+lemma boundariesSubobject_eq_bot_of_dTo_eq_zero {r : ℤ} (hr : r₀ ≤ r)
+    (h : ∀ t (ht : r₀ ≤ t), t < r → (E.page t ht).dTo pq = 0) :
+    E.boundariesSubobject pq r hr = ⊥ := by
+  simpa using E.boundariesSubobject_eq_of_dTo_eq_zero pq le_rfl hr h
 
 /-- The object at `pq` on the page `r` is zero exactly when its boundary and cycle subobjects
 agree. -/
@@ -469,28 +516,12 @@ lemma degeneratesAt_iff_forall_stabilisesAt (s : ℤ) (hs : r₀ ≤ s := by lia
     E.DegeneratesAt s hs ↔ ∀ pq : κ, E.StabilisesAt pq s hs :=
   ⟨fun h pq ↦ h.stabilisesAt pq, fun h _ hsr i j ↦ (h i).d_out hsr j⟩
 
-/-- If differentials leaving `pq` vanish from page `s` onward, `Z_r(pq) = Z_s(pq)` for `r ≥ s`. -/
-lemma cyclesSubobject_eq_of_forall_dFrom_eq_zero {s : ℤ} (hs : r₀ ≤ s)
-    (h : ∀ (r : ℤ) (hsr : s ≤ r), (E.page r (hs.trans hsr)).dFrom pq = 0) (r : ℤ) (hsr : s ≤ r) :
-    E.cyclesSubobject pq r (hs.trans hsr) = E.cyclesSubobject pq s hs := by
-  induction r, hsr using Int.leInduction with
-  | base => rfl
-  | succ t hst ih => rw [(E.cyclesSubobject_add_one_eq_iff pq t (hs.trans hst)).mpr (h t hst), ih]
-
-/-- If differentials entering `pq` vanish from page `s` onward, `B_r(pq) = B_s(pq)` for `r ≥ s`. -/
-lemma boundariesSubobject_eq_of_forall_dTo_eq_zero {s : ℤ} (hs : r₀ ≤ s)
-    (h : ∀ (r : ℤ) (hsr : s ≤ r), (E.page r (hs.trans hsr)).dTo pq = 0) (r : ℤ) (hsr : s ≤ r) :
-    E.boundariesSubobject pq r (hs.trans hsr) = E.boundariesSubobject pq s hs := by
-  induction r, hsr using Int.leInduction with
-  | base => rfl
-  | succ t hst ih =>
-    rw [(E.boundariesSubobject_add_one_eq_iff pq t (hs.trans hst)).mpr (h t hst), ih]
-
 /-- `E` is regular at `pq` if and only if the cycle tower `r ↦ Z_r(pq)` is eventually constant. -/
 lemma isRegularAt_iff_eventually_const_cyclesSubobject :
     E.IsRegularAt pq ↔ ∃ (s : ℤ) (hs : r₀ ≤ s), ∀ (r : ℤ) (hsr : s ≤ r),
       E.cyclesSubobject pq r (hs.trans hsr) = E.cyclesSubobject pq s hs :=
-  ⟨fun ⟨s, hs, h⟩ ↦ ⟨s, hs, E.cyclesSubobject_eq_of_forall_dFrom_eq_zero pq hs h⟩,
+  ⟨fun ⟨s, hs, h⟩ ↦
+      ⟨s, hs, fun r hsr ↦ E.cyclesSubobject_eq_of_dFrom_eq_zero pq hs hsr fun t hst _ ↦ h t hst⟩,
    fun ⟨s, hs, h⟩ ↦ ⟨s, hs, fun r hsr ↦ (E.cyclesSubobject_add_one_eq_iff pq r (hs.trans hsr)).mp
       (by rw [h (r + 1) (Int.le_add_one hsr), h r hsr])⟩⟩
 
@@ -498,7 +529,8 @@ lemma isRegularAt_iff_eventually_const_cyclesSubobject :
 lemma isCoregularAt_iff_eventually_const_boundariesSubobject :
     E.IsCoregularAt pq ↔ ∃ (s : ℤ) (hs : r₀ ≤ s), ∀ (r : ℤ) (hsr : s ≤ r),
       E.boundariesSubobject pq r (hs.trans hsr) = E.boundariesSubobject pq s hs :=
-  ⟨fun ⟨s, hs, h⟩ ↦ ⟨s, hs, E.boundariesSubobject_eq_of_forall_dTo_eq_zero pq hs h⟩,
+  ⟨fun ⟨s, hs, h⟩ ↦
+      ⟨s, hs, fun r hsr ↦ E.boundariesSubobject_eq_of_dTo_eq_zero pq hs hsr fun t hst _ ↦ h t hst⟩,
    fun ⟨s, hs, h⟩ ↦ ⟨s, hs, fun r hsr ↦
       (E.boundariesSubobject_add_one_eq_iff pq r (hs.trans hsr)).mp
         (by rw [h (r + 1) (Int.le_add_one hsr), h r hsr])⟩⟩
@@ -510,8 +542,8 @@ lemma stabilisesAt_iff_const_cyclesSubobject_and_boundariesSubobject (s : ℤ)
       E.cyclesSubobject pq r (hs.trans hsr) = E.cyclesSubobject pq s hs ∧
         E.boundariesSubobject pq r (hs.trans hsr) = E.boundariesSubobject pq s hs :=
   ⟨fun h r hsr ↦
-      ⟨E.cyclesSubobject_eq_of_forall_dFrom_eq_zero pq hs (fun _ ↦ h.dFrom_eq_zero) r hsr,
-       E.boundariesSubobject_eq_of_forall_dTo_eq_zero pq hs (fun _ ↦ h.dTo_eq_zero) r hsr⟩,
+      ⟨E.cyclesSubobject_eq_of_dFrom_eq_zero pq hs hsr (fun _ hst _ ↦ h.dFrom_eq_zero hst),
+       E.boundariesSubobject_eq_of_dTo_eq_zero pq hs hsr (fun _ hst _ ↦ h.dTo_eq_zero hst)⟩,
    fun h r hsr ↦ ⟨(E.cyclesSubobject_add_one_eq_iff pq r (hs.trans hsr)).mp
         (by rw [(h (r + 1) (Int.le_add_one hsr)).1, (h r hsr).1]),
       (E.boundariesSubobject_add_one_eq_iff pq r (hs.trans hsr)).mp
@@ -612,29 +644,15 @@ lemma StabilisesAt.boundariesSubobject_eq {pq : κ} {s : ℤ} {hs : r₀ ≤ s}
     E.boundariesSubobject pq r (hs.trans hsr) = E.boundariesSubobject pq s hs :=
   ((E.stabilisesAt_iff_const_cyclesSubobject_and_boundariesSubobject pq s hs).mp h r hsr).2
 
-/-- If differentials leaving `pq` vanish on all pages `r ≥ r₀`, then `Z_r(pq) = ⊤` for all
-`r ≥ r₀`. -/
-lemma cyclesSubobject_eq_top_of_forall_dFrom_eq_zero (pq : κ)
-    (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dFrom pq = 0) (r : ℤ) (hr : r₀ ≤ r := by lia) :
-    E.cyclesSubobject pq r hr = ⊤ := by
-  rw [E.cyclesSubobject_eq_of_forall_dFrom_eq_zero pq le_rfl h r hr, cyclesSubobject_self]
-
-/-- If differentials entering `pq` vanish on all pages `r ≥ r₀`, then `B_r(pq) = ⊥` for all
-`r ≥ r₀`. -/
-lemma boundariesSubobject_eq_bot_of_forall_dTo_eq_zero (pq : κ)
-    (h : ∀ (r : ℤ) (hr : r₀ ≤ r), (E.page r hr).dTo pq = 0) (r : ℤ) (hr : r₀ ≤ r := by lia) :
-    E.boundariesSubobject pq r hr = ⊥ := by
-  rw [E.boundariesSubobject_eq_of_forall_dTo_eq_zero pq le_rfl h r hr, boundariesSubobject_self]
-
 lemma DegeneratesAt.cyclesSubobject_eq_top (h : E.DegeneratesAt r₀ le_rfl) (pq : κ) (r : ℤ)
     (hr : r₀ ≤ r := by lia) : E.cyclesSubobject pq r hr = ⊤ :=
-  E.cyclesSubobject_eq_top_of_forall_dFrom_eq_zero pq
-    (fun _ hs ↦ (h.stabilisesAt pq).dFrom_eq_zero hs) r hr
+  E.cyclesSubobject_eq_top_of_dFrom_eq_zero pq hr
+    (fun _ hs _ ↦ (h.stabilisesAt pq).dFrom_eq_zero hs)
 
 lemma DegeneratesAt.boundariesSubobject_eq_bot (h : E.DegeneratesAt r₀ le_rfl) (pq : κ) (r : ℤ)
     (hr : r₀ ≤ r := by lia) : E.boundariesSubobject pq r hr = ⊥ :=
-  E.boundariesSubobject_eq_bot_of_forall_dTo_eq_zero pq
-    (fun _ hs ↦ (h.stabilisesAt pq).dTo_eq_zero hs) r hr
+  E.boundariesSubobject_eq_bot_of_dTo_eq_zero pq hr
+    (fun _ hs _ ↦ (h.stabilisesAt pq).dTo_eq_zero hs)
 
 /-- Naturality of `pageXIsoOfStabilises` with respect to morphisms of spectral sequences. -/
 @[reassoc]
@@ -674,6 +692,34 @@ lemma degeneratesAt_iff_of_iso (s : ℤ) (hs : r₀ ≤ s := by lia) :
   simp only [DegeneratesAt, page_d_eq_zero_iff_of_iso e]
 
 end
+
+section Nat
+
+/-- A spectral sequence on `ℕ × ℕ` whose page `r` has differentials of bidegree `(r, 1 - r)`
+stabilises at `(p, q)` from every page `s` with `p < s` and `q + 1 < s`: on a page `r ≥ s`, the
+differential leaving `(p, q)` would end in the row `q + 1 - r < 0` and the one entering it would
+start in the column `p - r < 0`. -/
+lemma stabilisesAt_of_cohomologicalNat
+    (E : SpectralSequence C (fun r ↦ ComplexShape.spectralSequenceNat ⟨r, 1 - r⟩) r₀)
+    (pq : ℕ × ℕ) {s : ℤ} (hs : r₀ ≤ s) (hp : pq.1 < s) (hq : pq.2 + 1 < s) :
+    E.StabilisesAt pq s hs := by
+  rw [stabilisesAt_iff_forall_d_eq_zero _ _ _ hs]
+  refine fun r hsr pq' ↦ ⟨(E.page r _).shape _ _ fun h ↦ ?_, (E.page r _).shape _ _ fun h ↦ ?_⟩ <;>
+    rw [ComplexShape.spectralSequenceNat_rel_iff] at h <;> lia
+
+/-- A spectral sequence on `ℕ × ℕ` whose page `r` has differentials of bidegree `(-r, r - 1)`
+stabilises at `(p, q)` from every page `s` with `p < s` and `q + 1 < s`: on a page `r ≥ s`, the
+differential leaving `(p, q)` would end in the column `p - r < 0` and the one entering it would
+start in the row `q + 1 - r < 0`. -/
+lemma stabilisesAt_of_homologicalNat
+    (E : SpectralSequence C (fun r ↦ ComplexShape.spectralSequenceNat ⟨-r, r - 1⟩) r₀)
+    (pq : ℕ × ℕ) {s : ℤ} (hs : r₀ ≤ s) (hp : pq.1 < s) (hq : pq.2 + 1 < s) :
+    E.StabilisesAt pq s hs := by
+  rw [stabilisesAt_iff_forall_d_eq_zero _ _ _ hs]
+  refine fun r hsr pq' ↦ ⟨(E.page r _).shape _ _ fun h ↦ ?_, (E.page r _).shape _ _ fun h ↦ ?_⟩ <;>
+    rw [ComplexShape.spectralSequenceNat_rel_iff] at h <;> lia
+
+end Nat
 
 end Stabilisation
 

@@ -219,6 +219,11 @@ theorem hessianCone_subset_hessianCone {n k j : ℕ} (hjk : j ≤ k) :
     hessianCone n k ⊆ hessianCone n j := fun _ hμ ↦ mem_hessianCone.2 fun i hi ↦
   mem_hessianCone.1 hμ i (mem_Icc.2 ⟨(mem_Icc.1 hi).1, (mem_Icc.1 hi).2.trans hjk⟩)
 
+/-- `Γ_{max(k, p)}` is the intersection of `Γ_k` and `Γ_p`. -/
+theorem hessianCone_max_eq_inter (n k p : ℕ) :
+    hessianCone n (max k p) = hessianCone n k ∩ hessianCone n p :=
+  Antitone.map_sup (fun _ _ h ↦ hessianCone_subset_hessianCone h) k p
+
 /-- `Γ_1` is the half-space `σ_1 = λ_1 + ⋯ + λ_n > 0`. -/
 theorem hessianCone_one (n : ℕ) : hessianCone n 1 = {μ : Fin n → ℝ | 0 < ∑ i, μ i} := by
   ext μ

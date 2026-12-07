@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.Analysis.Convolution
 import TauCeti.Analysis.Calculus.CoordinateDeriv.ParametricIntegral
-import TauCeti.Analysis.Fourier.Parametric
+import TauCeti.Analysis.Fourier.Parametric.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
@@ -22,9 +22,11 @@ stays in a compact set, is a left quantization. Its *left symbol*
 
 `c(x, ξ) = ∫ exp(2πi ⟪θ, x⟫) â(x, θ, ξ + 2πθ) dθ`,
 
-where `â(x, θ, ξ)` is the Fourier transform (with Mathlib's phase `exp(-2πi ⟪y, θ⟫)`) of the input
-slice `y ↦ a(x, y, ξ)`, is a symbol of order `m`, and its quantization is the quantization of the
-amplitude on Schwartz functions. In angular frequency,
+where `â(x, θ, ξ)` is the Fourier transform (with Mathlib's phase `exp(-2πi ⟪y, θ⟫)`) of the
+compactly supported input slice `y ↦ a(x, y, ξ)`, is a symbol of order `m` unconditionally on `V`
+and `W`; when `V` is complete, its quantization agrees with the quantization of `a` on Schwartz
+functions (`TauCeti.Amplitude.quantizeSchwartzValue_leftSymbol`, with both quantizations vanishing
+when `W` is incomplete). In angular frequency,
 `c(x, ξ) = (2π)⁻ⁿ ∫∫ exp(i ⟪x - y, η - ξ⟫) a(x, y, η) dy dη`.
 
 ## Main declarations
@@ -36,11 +38,12 @@ amplitude on Schwartz functions. In angular frequency,
   `TauCeti.Amplitude.coefficient_leftSymbol` and its derivatives
   `TauCeti.Amplitude.spatialDeriv_leftSymbol` (`∂_{x_j} c` is the left symbol of
   `∂_{x_j} a + ∂_{y_j} a`) and `TauCeti.Amplitude.frequencyDeriv_leftSymbol`.
-* `TauCeti.Amplitude.quantizeSchwartzValue_leftSymbol`: the reduction `Op(c) = Op(a)`, and
+* `TauCeti.Amplitude.quantizeSchwartzValue_leftSymbol`: the reduction `Op(c) = Op(a)` (for
+  complete `V`, with both quantizations vanishing when `W` is incomplete), and
   `TauCeti.Amplitude.coefficient_eq_coefficient_leftSymbol_of_forall_quantizeSchwartzValue_eq`:
-  `c` is the only symbol with this property.
+  `c` is the only symbol with this property (for complete `V` and `W`).
 * `TauCeti.Amplitude.leftSymbol_ofRight_ofSpatial`: the right quantization of multiplication by a
-  compactly supported `f(y)` has left symbol `f(x)`.
+  compactly supported `f(y)` has left symbol `f(x)` (for complete `W`).
 
 ## Proof outline
 
@@ -452,8 +455,8 @@ support, the symbol of order `m`
 `c(x, ξ) = ∫ exp(2πi ⟪θ, x⟫) â(x, θ, ξ + 2πθ) dθ`,
 
 where `â(x, θ, ξ)` is the Fourier transform of the input slice `y ↦ a(x, y, ξ)` at `θ`. Its
-quantization is the quantization of the amplitude
-(`TauCeti.Amplitude.quantizeSchwartzValue_leftSymbol`). -/
+quantization is the quantization of the amplitude when `V` is complete (with both quantizations
+vanishing when `W` is incomplete; `TauCeti.Amplitude.quantizeSchwartzValue_leftSymbol`). -/
 def leftSymbol (a : Amplitude n V W m) (ha : a.HasProperInputSupport) : Symbol n V W m where
   coefficient := leftCoeff a
   contDiff_coefficient := contDiff_infty.2 fun k ↦ ha.contDiff_leftCoeff k
@@ -494,7 +497,6 @@ theorem frequencyDeriv_leftSymbol {a : Amplitude n V W m} (ha : a.HasProperInput
   funext ⟨x, ξ⟩
   rw [Symbol.coefficient_frequencyDeriv]
   exact ha.coordinateDeriv_leftCoeff_snd j x ξ
-
 
 /-! ### The quantization of the left symbol -/
 
@@ -551,16 +553,19 @@ private theorem HasProperInputSupport.integrable_quantizeIntegrand {a : Amplitud
           (1 + ‖q.1 - q.2‖ ^ 2) ^ (-((n : ℝ) + 1) / 2) * ‖𝓕 u q.2‖ := by gcongr
     _ = _ := by ring
 
-/-- **Reduction of an amplitude to its left symbol.** For an amplitude `a` with proper input
-support, the quantization of the left symbol is the quantization of the amplitude: for every
+/-- **Reduction of an amplitude to its left symbol.** Requires `V` to be complete (when `W` is
+incomplete, both sides vanish by the Bochner integral convention); for an amplitude `a` with proper
+input support, the quantization of the left symbol is the quantization of the amplitude: for every
 Schwartz function `u`,
 
 `Op(c) u (x) = (2π)⁻ⁿ ∫∫ exp(i ⟪x - y, ξ⟫) a(x, y, ξ) u(y) dy dξ`, with `c = a.leftSymbol ha`. -/
-theorem quantizeSchwartzValue_leftSymbol [CompleteSpace V] [CompleteSpace W]
-    {a : Amplitude n V W m} (ha : a.HasProperInputSupport) (u : 𝓢(CoordinateSpace n, V))
-    (x : CoordinateSpace n) :
+theorem quantizeSchwartzValue_leftSymbol [CompleteSpace V] {a : Amplitude n V W m}
+    (ha : a.HasProperInputSupport) (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
     quantizeSchwartzValue (a.leftSymbol ha).coefficient u x =
       quantizeAmplitudeValue a.coefficient u x := by
+  by_cases hW : CompleteSpace W; swap
+  · simp only [quantizeSchwartzValue_of_not_completeSpace hW,
+      quantizeAmplitudeValue_of_not_completeSpace hW, Pi.zero_apply]
   set G : CoordinateSpace n → CoordinateSpace n → W := fun ζ ζ' ↦ 𝐞 ⟪ζ, x⟫ •
     𝓕 (fun y ↦ a.coefficient (x, y, (2 * π) • ζ)) (ζ - ζ') (𝓕 u ζ') with hGdef
   have hG : Integrable (fun q : CoordinateSpace n × CoordinateSpace n ↦ G q.1 q.2)
@@ -595,28 +600,26 @@ theorem coefficient_eq_coefficient_leftSymbol_of_forall_quantizeSchwartzValue_eq
   Symbol.coefficient_eq_of_forall_quantizeSchwartzValue_eq fun u hu ↦
     (h u hu).trans (funext fun x ↦ (quantizeSchwartzValue_leftSymbol ha u x).symm)
 
-
 /-- The right quantization of multiplication by a compactly supported smooth `f` is
-multiplication by `f`, so the left symbol of its amplitude `f(y)` is `f(x)`. -/
+multiplication by `f`, so when `W` is complete the left symbol of its amplitude `f(y)` is
+`f(x)`. -/
 @[simp]
-theorem leftSymbol_ofRight_ofSpatial [CompleteSpace V] [CompleteSpace W]
+theorem leftSymbol_ofRight_ofSpatial [CompleteSpace W]
     {f : CoordinateSpace n → V →L[ℂ] W} (hf : ContDiff ℝ ∞ f) (hfs : HasCompactSupport f) :
     (ofRight (Symbol.ofSpatial f hf)).leftSymbol
         ((Symbol.hasCompactSpatialSupport_ofSpatial_iff hf).2 hfs).hasProperInputSupport_ofRight =
       Symbol.ofSpatial f hf := by
-  refine Symbol.ext (coefficient_eq_coefficient_leftSymbol_of_forall_quantizeSchwartzValue_eq _
-    fun u _ ↦ funext fun x ↦ ?_).symm
-  have hg : HasCompactSupport fun y ↦ f y (u y) :=
-    hfs.mono fun y hy h ↦ hy (by simp [h])
-  have hsm : ContDiff ℝ ∞ fun y ↦ f y (u y) := by
-    have h := (Symbol.ofSpatial f hf).contDiff_quantizeSchwartzValue u
-    rwa [funext (Symbol.quantizeSchwartzValue_ofSpatial f hf u)] at h
-  set g := hg.toSchwartzMap hsm
-  have hgu : ⇑g = fun y ↦ f y (u y) := funext (HasCompactSupport.toSchwartzMap_toFun _ _)
-  rw [Symbol.quantizeSchwartzValue_ofSpatial, quantizeAmplitudeValue_def]
+  ext1
+  funext ⟨x, ξ⟩
+  rw [coefficient_leftSymbol, Symbol.coefficient_ofSpatial]
   simp only [coefficient_ofRight, Symbol.coefficient_ofSpatial]
-  rw [← hgu, ← SchwartzMap.fourier_coe, ← Real.fourierInv_eq, ← SchwartzMap.fourierInv_coe,
-    fourierInv_fourier_eq, hgu]
+  set g := hfs.toSchwartzMap hf
+  have hgf : ⇑g = f := funext (HasCompactSupport.toSchwartzMap_toFun _ _)
+  -- Express the integral as `𝓕⁻ (𝓕 g) x` and close by Fourier inversion on the Schwartz map `g`.
+  have hinv : (∫ θ, (𝐞 ⟪θ, x⟫ : ℂ) • 𝓕 f θ) = (𝓕⁻ (𝓕 g)) x := by
+    simp only [SchwartzMap.fourierInv_coe, Real.fourierInv_eq, Circle.smul_def,
+      SchwartzMap.fourier_coe, hgf]
+  rw [hinv, fourierInv_fourier_eq, hgf]
 
 end Amplitude
 

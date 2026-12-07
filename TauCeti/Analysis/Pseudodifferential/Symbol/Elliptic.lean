@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.CutoffInverse
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Frequency.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
@@ -58,6 +59,10 @@ Bessel weight `⟨ξ / 2π⟩^s` is uniformly elliptic of order `s`
   positions only.
 * `TauCeti.Symbol.IsEllipticAbove.comp`, `TauCeti.Symbol.IsUniformlyEllipticAbove.comp`: pointwise
   products of elliptic symbols are elliptic.
+* `ContinuousLinearMap.IsInvertible.isInvertible_and_norm_inverse_le_of_norm_sub_le_rpow_weight`:
+  a perturbation of order `m - 1` of an operator whose inverse is bounded by `C₀ ⟨ξ⟩^(-m)` is
+  invertible at large frequencies, with inverse bounded by `2 C₀ ⟨ξ⟩^(-m)`; this passes
+  ellipticity from a principal part to the full symbol.
 * `TauCeti.Symbol.HasCompactSpatialSupport.isCompact_closure_of_comp_eq_id`: a symbol with
   compact spatial support has a left inverse at large frequencies only at a relatively compact
   set of positions.
@@ -431,3 +436,48 @@ theorem isUniformlyEllipticAbove_besselPotential (s R : ℝ) :
 end Symbol
 
 end TauCeti
+
+namespace ContinuousLinearMap.IsInvertible
+
+open TauCeti
+
+variable {n : ℕ} {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup W]
+  [NormedSpace ℂ W] {m : ℝ}
+
+/-- **Perturbation of an inverse bounded by `C₀ ⟨ξ⟩^(-m)`.** If `‖A⁻¹‖ ≤ C₀ ⟨ξ⟩^(-m)` and
+`‖B - A‖ ≤ C₁ ⟨ξ⟩^(m - 1)` at a frequency of norm at least `R ≥ 2 C₀ C₁`, `R > 0`, then
+`C₀ ⟨ξ⟩^(-m) ‖B - A‖ ≤ 1 / 2`, so `B` is invertible with `‖B⁻¹‖ ≤ 2 C₀ ⟨ξ⟩^(-m)`. -/
+theorem isInvertible_and_norm_inverse_le_of_norm_sub_le_rpow_weight [CompleteSpace V]
+    {A B : V →L[ℂ] W} (hA : A.IsInvertible) {C₀ C₁ R : ℝ} {ξ : CoordinateSpace n}
+    (hR : 0 < R) (hCR : 2 * C₀ * C₁ ≤ R) (hξ : R ≤ ‖ξ‖)
+    (hM : ‖A.inverse‖ ≤ C₀ * (1 + ‖ξ‖ ^ 2) ^ (-m / 2))
+    (hBA : ‖B - A‖ ≤ C₁ * (1 + ‖ξ‖ ^ 2) ^ ((m - 1) / 2)) :
+    B.IsInvertible ∧ ‖B.inverse‖ ≤ 2 * C₀ * (1 + ‖ξ‖ ^ 2) ^ (-m / 2) := by
+  set M := C₀ * (1 + ‖ξ‖ ^ 2) ^ (-m / 2)
+  have hw₀ := rpow_weight_pos ξ (-m)
+  have hw₁ := rpow_weight_pos ξ (m - 1)
+  have hM0 : 0 ≤ M := (norm_nonneg _).trans hM
+  have hC₀ : 0 ≤ C₀ := nonneg_of_mul_nonneg_left hM0 hw₀
+  have hC₁ : 0 ≤ C₁ := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans hBA) hw₁
+  -- `⟨ξ⟩^(-m) ⟨ξ⟩^(m - 1) = ⟨ξ⟩^(-1) ≤ R⁻¹`.
+  have hw : (1 + ‖ξ‖ ^ 2) ^ (-m / 2) * (1 + ‖ξ‖ ^ 2) ^ ((m - 1) / 2) ≤ R⁻¹ := by
+    have h := rpow_weight_le_rpow_mul_rpow_weight (s := -1) (s' := 0) hR hξ (by norm_num)
+    rw [← one_add_norm_sq_rpow_add]
+    convert h using 2
+    · ring
+    · simp [Real.rpow_neg_one]
+  -- `M ‖B - A‖ ≤ C₀ C₁ ⟨ξ⟩^(-m) ⟨ξ⟩^(m - 1) ≤ C₀ C₁ R⁻¹ ≤ 1 / 2`.
+  have hsmall : M * ‖B - A‖ ≤ 1 / 2 := by
+    calc M * ‖B - A‖ ≤ M * (C₁ * (1 + ‖ξ‖ ^ 2) ^ ((m - 1) / 2)) := by gcongr
+      _ = C₀ * C₁ * ((1 + ‖ξ‖ ^ 2) ^ (-m / 2) * (1 + ‖ξ‖ ^ 2) ^ ((m - 1) / 2)) := by ring
+      _ ≤ C₀ * C₁ * R⁻¹ := by gcongr
+      _ ≤ 1 / 2 := by
+        rw [← div_eq_mul_inv, div_le_iff₀ hR]
+        linarith
+  have hlt : M * ‖B - A‖ < 1 := hsmall.trans_lt (by norm_num)
+  refine ⟨hA.of_mul_norm_sub_lt hM hlt,
+    (hA.norm_inverse_le_of_mul_norm_sub_lt hM hlt).trans ?_⟩
+  rw [div_le_iff₀ (sub_pos.2 hlt), mul_assoc]
+  nlinarith
+
+end ContinuousLinearMap.IsInvertible

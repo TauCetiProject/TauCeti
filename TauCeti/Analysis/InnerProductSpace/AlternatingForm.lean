@@ -257,7 +257,7 @@ def wedgeCovectorₗ (k : ℕ) :
 theorem wedgeCovectorₗ_apply (k : ℕ) (u : V) : wedgeCovectorₗ k u = wedgeCovector u k := by
   ext α : 1
   simp only [wedgeCovectorₗ, LinearMap.comp_apply, ExteriorAlgebra.wedgeLeftₗ_apply,
-    LinearEquiv.coe_coe, LinearMap.coe_toContinuousLinearMap', LinearEquiv.arrowCongr_apply,
+    LinearEquiv.coe_toLinearMap, LinearMap.coe_toContinuousLinearMap', LinearEquiv.arrowCongr_apply,
     wedgeCovector_apply]
 
 /-- Exterior multiplication by a covector is additive in the covector:
@@ -355,12 +355,12 @@ theorem alternatingFormEquiv_symm_alternatizeUncurryFin {ι : Type*} [Fintype ι
       innerₗ_apply_apply]
     ring
   rw [ContinuousAlternatingMap.alternatizeUncurryFin_apply, map_sum,
-    ContinuousAlternatingMap.sum_apply, Finset.sum_congr rfl fun i _ ↦ h i, Finset.sum_comm]
+    sum_apply, Finset.sum_congr rfl fun i _ ↦ h i, Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   -- Summing over the frame reassembles `vⱼ = ∑ᵢ ⟪eᵢ, vⱼ⟫ eᵢ`.
   conv_lhs => rw [← b.sum_repr' (v j)]
-  simp only [map_sum, map_smul, ContinuousAlternatingMap.sum_apply,
-    ContinuousAlternatingMap.smul_apply, smul_eq_mul, zsmul_eq_mul, Int.cast_pow, Int.cast_neg,
+  simp only [map_sum, map_smul, sum_apply,
+    smul_apply, smul_eq_mul, zsmul_eq_mul, Int.cast_pow, Int.cast_neg,
     Int.cast_one, Finset.mul_sum]
 
 /-- **Exterior multiplication as an alternation**: the alternation of `v ↦ ⟪u, v⟫ α` is the

@@ -33,12 +33,15 @@ law holds uniformly for every local field and every nontrivial additive characte
 
 Rescaling the measure instead of the function is simpler: for any measure `μ` and `c : ℝ≥0`, the
 transform for `c • μ` is `c` times the transform for `μ`
-(`VectorFourier.fourierIntegral_smul_nnreal_measure`).
+(`VectorFourier.fourierIntegral_smul_nnreal_measure`), and so is dilating the character: the
+transform for `x ↦ e (a * x)` at `w` is the transform for `e` at `a • w`
+(`VectorFourier.fourierIntegral_mulShift`).
 
 ## Main results
 
 * `VectorFourier.fourierIntegral_comp_smul`: the Fourier transform of `f (a • ·)`.
 * `VectorFourier.fourierIntegral_smul_nnreal_measure`: the Fourier transform for `c • μ`.
+* `VectorFourier.fourierIntegral_mulShift`: the Fourier transform for the character `e (a * ·)`.
 * `Fourier.fourierIntegral_comp_mul_right`: the Fourier transform of `f (· * a)` on a field.
 
 ## References
@@ -64,6 +67,15 @@ theorem fourierIntegral_smul_nnreal_measure {𝕜 V W E : Type*} [CommRing 𝕜]
   ext w
   rw [fourierIntegral, integral_smul_nnreal_measure, NNReal.smul_def, Pi.smul_apply,
     fourierIntegral]
+
+/-- **Fourier transform for a dilated character**: the transform for the character
+`x ↦ e (a * x)` at `w` is the transform for `e` at `a • w`. No assumption on `μ`, `L` or `f` is
+needed. -/
+theorem fourierIntegral_mulShift {𝕜 V W E : Type*} [CommRing 𝕜] [AddCommGroup V] [Module 𝕜 V]
+    [MeasurableSpace V] [AddCommGroup W] [Module 𝕜 W] [NormedAddCommGroup E] [NormedSpace ℂ E]
+    (e : AddChar 𝕜 Circle) (μ : Measure V) (L : V →ₗ[𝕜] W →ₗ[𝕜] 𝕜) (a : 𝕜) (f : V → E) (w : W) :
+    fourierIntegral (e.mulShift a) μ L f w = fourierIntegral e μ L f (a • w) := by
+  simp [fourierIntegral, AddChar.mulShift_apply]
 
 end VectorFourier
 

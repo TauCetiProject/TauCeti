@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive
-public import TauCeti.Geometry.Manifold.Riemannian.Codifferential
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
 
 /-!
 # Local harmonic primitives of closed and coclosed one-forms
@@ -46,7 +46,7 @@ theorem exists_local_harmonic_primitive {m l : ℕ} (o : Manifold.Orientation I 
   have hcod := codifferential_congr_of_eventuallyEq o hkl heq
   have hΔ := hodgeLaplacian_ofFunction_apply_zero (l := l + 1) o (by omega) f y
   rw [hodgeLaplacian_zero_add_one o _ hkl, hcod, hδ, Submodule.coe_zero, Pi.zero_apply,
-    ContinuousAlternatingMap.coe_zero, Pi.zero_apply] at hΔ
+    FunLike.coe_zero, Pi.zero_apply] at hΔ
   exact neg_eq_zero.1 hΔ.symm
 
 end TauCeti.SmoothForm

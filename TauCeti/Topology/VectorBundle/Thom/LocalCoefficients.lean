@@ -61,13 +61,26 @@ or `E'` is involved, and `R` is any commutative ring. For instance, the negative
 Morse–Bott critical submanifold for two choices of data, such as two fibre metrics, or `f ∘ σ` and
 `f` for a diffeomorphism `σ`, are identified by such a fibrewise isomorphism.
 
+At the chain level, a relative cocycle `ψ` of degree `n` of `(E, E₀)` twisted by `π^*o(E)` gives a
+chain map `C(E, E₀; π^*L) ⟶ C(B; o(E) ⊗ L)[n]`, `x ↦ (-1)^(n p) π_*(x ⌢ ψ)` in degree `n + p`
+(`TauCeti.twistedThomCapChainMap`), the twisted push-forward cap product
+`TopPair.twistedPushforwardCapChainMap` of the Thom pair. On homology it is the homology Thom map of
+the class of `ψ`, up to sign
+(`TauCeti.homologyMap_twistedThomCapChainMap_comp_extendHomologyIso_hom`). The Thom isomorphism with
+orientation-twisted constant coefficients over every commutative ring is induced by a chain map as
+well (`TauCeti.VectorBundleOrientationCover.thomPairTwistedChainMap`), built on the orientation
+double cover, so the two can be compared as chain maps.
+
 ## Main definitions
 
 * `TauCeti.twistedHomologyThomMap`: the homology Thom map `x ↦ π_*(x ⌢ u)` with coefficients in a
   local system `L` on the base twisted by the orientation system, `R`-linear in `u`.
+* `TauCeti.twistedThomCapChainMap`: the same at the chain level, for a relative cocycle `ψ`.
 
 ## Main results
 
+* `TauCeti.homologyMap_twistedThomCapChainMap_comp_extendHomologyIso_hom`: the chain-level Thom map
+  induces the homology Thom map of the class of the cocycle, up to sign.
 * `TauCeti.twistedHomologyThomMap_thomPairMapOfFiberwise`: the homology Thom map is natural in
   fibrewise isomorphisms of bundles.
 * `TauCeti.twistedHomologyThomMap_twistedThomClass_thomPairMapOfFiberwise`: the same for the Thom
@@ -145,6 +158,130 @@ lemma twistedHomologyThomMap_apply (L : LocalCoefficientSystem.{w, w, w} R (TopC
         ((thomPair F E).twistedCohomologyCoefficientMap R (ModuleCat.of R R)
           (eqToHom (thomPairSignLocalSystem_def hι).symm) n u) :=
   (rfl)
+
+section ChainMap
+
+open ComplexShape
+
+variable (F E R) in
+/-- **The homology Thom map with orientation-twisted coefficients at the chain level.** For a real
+vector bundle `E → B` with Thom pair `(E, E₀)`, projection `π` and orientation local system `o(E)`,
+a local system `L` on `B` and a relative cocycle `ψ` of degree `n` of `(E, E₀)` twisted by
+`π^*o(E)` with values in `R`, the chain map `C(E, E₀; π^*L) ⟶ C(B; o(E) ⊗ L)[n]` from the relative
+chains twisted by `π^*L` to the chains of `B` twisted by `o(E) ⊗ L`, placed `n` degrees higher,
+which sends a relative chain `x` of degree `n + p` to `(-1)^(n p) π_*(x ⌢ ψ)`. A chain twisted by
+`π^*L` is read as a chain twisted by `π^*o(E) ⊗ π^*(o(E) ⊗ L)` through the inverse of the pairing
+`o(E) ⊗ o(E) ≅ R`, as for `TauCeti.twistedHomologyThomMap`. It is
+`TopPair.twistedPushforwardCapChainMap` for the Thom pair, its projection and `o(E)`
+(`TauCeti.twistedThomCapChainMap_def`), and on homology it is `TauCeti.twistedHomologyThomMap` of
+the class of `ψ`, up to sign
+(`TauCeti.homologyMap_twistedThomCapChainMap_comp_extendHomologyIso_hom`). -/
+def twistedThomCapChainMap (L : LocalCoefficientSystem.{w, w, w} R (TopCat.of B)) (n : ℕ)
+    (ψ : ((thomPair F E).twistedChainComplex (thomPairSignLocalSystem F E R hι)).X n ⟶
+      ModuleCat.of R R)
+    (hψ : ((thomPair F E).twistedChainComplex (thomPairSignLocalSystem F E R hι)).d (n + 1) n ≫
+      ψ = 0) :
+    (thomPair F E).twistedChainComplex
+        ((LocalCoefficientSystem.pullback
+          (TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩).hom).obj L) ⟶
+      (signLocalSystem F E R hι ⊗ L).twistedChainComplex.extend (embeddingDownNatAdd n) :=
+  (thomPair F E).twistedPushforwardCapChainMap
+    (TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩) (signLocalSystem F E R hι)
+    ((constantTensorIso L).inv ≫
+      (((constantFunctor (TopCat.of B)).map
+          (ULift.moduleEquiv (R := R) (M := R)).toModuleIso.inv ≫
+        (signLocalSystemTensorIso hι).inv) ▷ L) ≫
+      (α_ _ _ _).hom) n
+    (((thomPair F E).twistedChainComplexCoefficientMap
+      (eqToHom (thomPairSignLocalSystem_def hι).symm)).f n ≫ ψ)
+    (HomologicalComplex.d_comp_f_comp_eq_zero _ hψ)
+
+/-- `TauCeti.twistedThomCapChainMap` is the twisted push-forward cap product with the cocycle, read
+with coefficients in `π^*o(E)`, along the copairing `L ⟶ o(E) ⊗ (o(E) ⊗ L)`. -/
+lemma twistedThomCapChainMap_def (L : LocalCoefficientSystem.{w, w, w} R (TopCat.of B)) (n : ℕ)
+    (ψ : ((thomPair F E).twistedChainComplex (thomPairSignLocalSystem F E R hι)).X n ⟶
+      ModuleCat.of R R)
+    (hψ : ((thomPair F E).twistedChainComplex (thomPairSignLocalSystem F E R hι)).d (n + 1) n ≫
+      ψ = 0) :
+    twistedThomCapChainMap F E R hι L n ψ hψ =
+      (thomPair F E).twistedPushforwardCapChainMap
+        (TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩) (signLocalSystem F E R hι)
+        ((constantTensorIso L).inv ≫
+          (((constantFunctor (TopCat.of B)).map
+              (ULift.moduleEquiv (R := R) (M := R)).toModuleIso.inv ≫
+            (signLocalSystemTensorIso hι).inv) ▷ L) ≫
+          (α_ _ _ _).hom) n
+        (((thomPair F E).twistedChainComplexCoefficientMap
+          (eqToHom (thomPairSignLocalSystem_def hι).symm)).f n ≫ ψ)
+        (HomologicalComplex.d_comp_f_comp_eq_zero _ hψ) :=
+  (rfl)
+
+/-- **The chain-level Thom map computes `TauCeti.twistedHomologyThomMap`**: for a relative cocycle
+`ψ` of degree `n` of the Thom pair twisted by `π^*o(E)`, the map induced by
+`TauCeti.twistedThomCapChainMap` on homology in degree `m = n + p`, read in `Hₚ(B; o(E) ⊗ L)`, is
+`(-1)^(n p)` times the homology Thom map `x ↦ π_*(x ⌢ u)` of the class `u` of `ψ`. -/
+theorem homologyMap_twistedThomCapChainMap_comp_extendHomologyIso_hom
+    (L : LocalCoefficientSystem.{w, w, w} R (TopCat.of B)) {n p m : ℕ} (h : n + p = m)
+    (ψ : ((thomPair F E).twistedCochainComplex (thomPairSignLocalSystem F E R hι) R
+      (ModuleCat.of R R)).cycles n) :
+    HomologicalComplex.homologyMap (twistedThomCapChainMap F E R hι L n
+          (((thomPair F E).twistedCochainComplex (thomPairSignLocalSystem F E R hι) R
+            (ModuleCat.of R R)).iCycles n ψ)
+          (TauCeti.ChainComplex.d_comp_linearYonedaObj_iCycles n (n + 1) ψ)) m ≫
+        ((signLocalSystem F E R hι ⊗ L).twistedChainComplex.extendHomologyIso
+          (embeddingDownNatAdd n) ((embeddingDownNatAdd_f n p).trans (by omega))).hom =
+      ((-1 : ℤ) ^ (n * p)) • twistedHomologyThomMap F E R hι L n p m h
+        (((thomPair F E).twistedCochainComplex (thomPairSignLocalSystem F E R hι) R
+          (ModuleCat.of R R)).homologyπ n ψ) := by
+  -- The cocycle read with coefficients in `π^*o(E)`, a cycle of the cochains twisted by `π^*o(E)`.
+  have hi : ((thomPair F E).twistedCochainComplex
+        ((LocalCoefficientSystem.pullback
+          (TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩).hom).obj
+          (signLocalSystem F E R hι)) R (ModuleCat.of R R)).iCycles n
+        (HomologicalComplex.cyclesMap ((thomPair F E).twistedCochainComplexCoefficientMap R
+          (ModuleCat.of R R) (eqToHom (thomPairSignLocalSystem_def hι).symm)) n ψ) =
+      ((thomPair F E).twistedChainComplexCoefficientMap
+        (eqToHom (thomPairSignLocalSystem_def hι).symm)).f n ≫
+        ((thomPair F E).twistedCochainComplex (thomPairSignLocalSystem F E R hι) R
+          (ModuleCat.of R R)).iCycles n ψ :=
+    ConcreteCategory.congr_hom (HomologicalComplex.cyclesMap_i _ n) ψ
+  have hπ : ((thomPair F E).twistedCochainComplex
+        ((LocalCoefficientSystem.pullback
+          (TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩).hom).obj
+          (signLocalSystem F E R hι)) R (ModuleCat.of R R)).homologyπ n
+        (HomologicalComplex.cyclesMap ((thomPair F E).twistedCochainComplexCoefficientMap R
+          (ModuleCat.of R R) (eqToHom (thomPairSignLocalSystem_def hι).symm)) n ψ) =
+      (thomPair F E).twistedCohomologyCoefficientMap R (ModuleCat.of R R)
+        (eqToHom (thomPairSignLocalSystem_def hι).symm) n
+        (((thomPair F E).twistedCochainComplex (thomPairSignLocalSystem F E R hι) R
+          (ModuleCat.of R R)).homologyπ n ψ) :=
+    (ConcreteCategory.congr_hom (HomologicalComplex.homologyπ_naturality _ n) ψ).symm
+  have hmap : twistedThomCapChainMap F E R hι L n
+      (((thomPair F E).twistedCochainComplex (thomPairSignLocalSystem F E R hι) R
+        (ModuleCat.of R R)).iCycles n ψ)
+      (TauCeti.ChainComplex.d_comp_linearYonedaObj_iCycles n (n + 1) ψ) =
+      (thomPair F E).twistedPushforwardCapChainMap
+        (TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩) (signLocalSystem F E R hι)
+        ((constantTensorIso L).inv ≫
+          (((constantFunctor (TopCat.of B)).map
+              (ULift.moduleEquiv (R := R) (M := R)).toModuleIso.inv ≫
+            (signLocalSystemTensorIso hι).inv) ▷ L) ≫
+          (α_ _ _ _).hom) n
+        (((thomPair F E).twistedCochainComplex
+          ((LocalCoefficientSystem.pullback
+            (TopCat.ofHom ⟨π F E, FiberBundle.continuous_proj F E⟩).hom).obj
+            (signLocalSystem F E R hι)) R (ModuleCat.of R R)).iCycles n
+          (HomologicalComplex.cyclesMap ((thomPair F E).twistedCochainComplexCoefficientMap R
+            (ModuleCat.of R R) (eqToHom (thomPairSignLocalSystem_def hι).symm)) n ψ))
+        (TauCeti.ChainComplex.d_comp_linearYonedaObj_iCycles n (n + 1) _) := by
+    refine (twistedThomCapChainMap_def hι L n _ _).trans ?_
+    congr 1
+    exact hi.symm
+  rw [hmap, twistedHomologyThomMap_apply, ← hπ]
+  exact (thomPair F E).homologyMap_twistedPushforwardCapChainMap_comp_extendHomologyIso_hom _ _ _
+    h _
+
+end ChainMap
 
 section Fiberwise
 

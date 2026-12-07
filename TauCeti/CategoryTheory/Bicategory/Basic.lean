@@ -28,7 +28,9 @@ comparison `2`-cells `e` and `e'` as arguments, with hypotheses that they are id
 * `CategoryTheory.Bicategory.rightUnitor_trans_leftUnitor_symm_naturality`: naturality in `X`;
 * `CategoryTheory.Bicategory.rightUnitor_trans_leftUnitor_symm_naturality_id`,
   `CategoryTheory.Bicategory.rightUnitor_trans_leftUnitor_symm_naturality_comp`: the unit and
-  composition conditions of a strong transformation with identity components.
+  composition conditions of a strong transformation with identity components;
+* `CategoryTheory.Bicategory.whiskerLeft_whiskerRight_heq`: double whiskering respects
+  equalities of `1`-cells and heterogeneous equality of `2`-cells.
 
 ## References
 
@@ -44,6 +46,17 @@ namespace CategoryTheory.Bicategory
 universe w v u
 
 variable {B : Type u} [Bicategory.{w, v} B]
+
+/-- Double whiskering in a bicategory respects equalities of `1`-cells and heterogeneous
+equality of `2`-cells. -/
+theorem whiskerLeft_whiskerRight_heq {a b c d : B}
+    {l₁ l₂ : a ⟶ b} {u₁ v₁ u₂ v₂ : b ⟶ c} {r₁ r₂ : c ⟶ d}
+    {α₁ : u₁ ⟶ v₁} {α₂ : u₂ ⟶ v₂}
+    (hl : l₁ = l₂) (hu : u₁ = u₂) (hv : v₁ = v₂) (hα : α₁ ≍ α₂) (hr : r₁ = r₂) :
+    (l₁ ◁ α₁) ▷ r₁ ≍ (l₂ ◁ α₂) ▷ r₂ := by
+  subst hl hu hv hr
+  obtain rfl := eq_of_heq hα
+  rfl
 
 /-- The isomorphisms `ρ_ X ≪≫ (λ_ X).symm : X ≫ 𝟙 b ≅ 𝟙 a ≫ X` are natural in `X`. -/
 lemma rightUnitor_trans_leftUnitor_symm_naturality {a b : B} {X Y : a ⟶ b} (Θ : X ⟶ Y) :

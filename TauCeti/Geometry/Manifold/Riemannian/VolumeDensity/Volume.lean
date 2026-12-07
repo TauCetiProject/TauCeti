@@ -169,6 +169,32 @@ theorem setIntegral_riemannianVolume_of_subset {F : Type*} [NormedAddCommGroup F
   rw [← Measure.restrict_restrict_of_subset hs, riemannianVolume_restrict_source,
     setIntegral_chartRiemannianVolume α hs', inter_eq_left.2 (by rwa [extChartAt_source])]
 
+/-- A function supported in a chart source is integrable for Riemannian volume
+exactly when its density-weighted coordinate expression is integrable on the chart target. -/
+theorem integrable_riemannianVolume_iff_of_support_subset {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {α : M} {g : M → F}
+    (hs : Function.support g ⊆ (chartAt H α).source) :
+    Integrable g (riemannianVolume I M) ↔ IntegrableOn
+      (fun z ↦ chartVolumeDensity (I := I) α ((extChartAt I α).symm z) •
+        g ((extChartAt I α).symm z))
+      (extChartAt I α).target (Module.finBasis ℝ E).addHaar := by
+  rw [← integrableOn_iff_integrable_of_support_subset hs, IntegrableOn,
+    riemannianVolume_restrict_source]
+  exact integrable_chartRiemannianVolume_iff α g
+
+/-- The Riemannian integral of a function supported in a chart source is its density-weighted
+coordinate integral over the chart target. -/
+theorem integral_riemannianVolume_eq_setIntegral_of_support_subset
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {α : M} {g : M → F}
+    (hs : Function.support g ⊆ (chartAt H α).source) :
+    ∫ x, g x ∂riemannianVolume I M =
+      ∫ z in (extChartAt I α).target,
+        chartVolumeDensity (I := I) α ((extChartAt I α).symm z) • g ((extChartAt I α).symm z)
+          ∂(Module.finBasis ℝ E).addHaar := by
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (Function.support_subset_iff'.1 hs),
+    setIntegral_riemannianVolume_of_subset subset_rfl (chartAt H α).open_source.measurableSet,
+    ← extChartAt_source (I := I), (extChartAt I α).image_source_eq_target]
+
 /-- **Integration in coordinates over an open coordinate set**: for an open set `Ω` of the chart
 target, the integral of `φ` over the chart preimage of `Ω` is the integral over `Ω` of `φ` read in
 the chart times the chart density. -/

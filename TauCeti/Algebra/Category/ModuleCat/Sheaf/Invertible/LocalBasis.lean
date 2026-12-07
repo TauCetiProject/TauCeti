@@ -76,9 +76,7 @@ theorem unitOverIsoOfBijectiveSMul_hom_val_app {X : C} (s : M.val.obj (op X))
     (unitOverIsoOfBijectiveSMul s hs).hom.val.app (op Y) r = r • M.val.map Y.hom.op s := by
   unfold unitOverIsoOfBijectiveSMul
   rw [asIso_hom]
-  -- As in the construction, the slice coefficient instances differ syntactically.
-  erw [unitHomEquiv_symm_val_app, _root_.SheafOfModules.overSectionsEquiv_symm_apply_eval]
-  rfl
+  exact unitHomEquiv_symm_overSectionsEquiv_symm_val_app s Y r
 
 variable [∀ Y : C, HasWeakSheafify (J.over Y) AddCommGrpCat.{u}]
   [∀ Y : C, (J.over Y).WEqualsLocallyBijective AddCommGrpCat.{u}]

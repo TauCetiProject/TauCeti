@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 public import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 public import TauCeti.Topology.VectorBundle.RestrictScalars
+import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
 
 /-!
 # Restricting scalars of smooth vector bundles
@@ -28,10 +30,18 @@ the scalar-restricted operator-valued transition function with the continuous li
 map `ContinuousLinearMap.restrictScalarsL`. Correspondingly, `ContMDiffSection.restrictScalars`
 regards a `C^n` section over `𝕜'` as a `C^n` section over `𝕜`; for instance, a holomorphic
 section is smooth.
+For a vector-bundle core whose transitions are `C^n` over the smaller field, the scalar-restricted
+bundle `VectorBundleCore.vectorBundleRestrictScalars` is a `C^n` vector bundle
+(`VectorBundleCore.contMDiffVectorBundle_restrictScalars_of_contMDiffOn_coordChange`).
 
 The groupoid inclusion `TauCeti.contMDiffFiberwiseLinear_le_restrictScalars` also shows
 that every compatible complex-linear bundle chart remains compatible over the smaller
 field. It applies to the maximal atlas, rather than only the designated trivializations.
+
+Conversely, a complex vector bundle over a real manifold whose underlying real bundle is `C^n`
+has `C^n` complex coordinate changes, as maps into the complex-linear operators of the model fibre
+(`contMDiffOn_coordChangeL_complex`): each is the complex-linear part
+(`ContinuousLinearMap.complexLinearPartL`) of the real coordinate change.
 
 ## References
 
@@ -115,6 +125,34 @@ theorem restrictScalars_modelWithCornersSelf
 
 end ContMDiffVectorBundle
 
+namespace VectorBundleCore
+
+variable {E H M ι : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [TopologicalSpace H]
+  {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
+  (Z : VectorBundleCore 𝕜' M F ι)
+
+attribute [local instance low] moduleFiberRestrictScalars vectorBundleRestrictScalars
+attribute [local instance] scalarTowerFiberRestrictScalars
+
+variable (𝕜) in
+/-- If the core transitions are `C^n` over the smaller field, the native bundle with restricted
+scalars is a `C^n` vector bundle. -/
+theorem contMDiffVectorBundle_restrictScalars_of_contMDiffOn_coordChange
+    (hZ : ∀ i j, ContMDiffOn I 𝓘(𝕜, F →L[𝕜'] F) n (Z.coordChange i j)
+      (Z.baseSet i ∩ Z.baseSet j)) :
+    ContMDiffVectorBundle n F Z.Fiber I := by
+  constructor
+  rintro - - ⟨i, rfl⟩ ⟨j, rfl⟩
+  let L := ContinuousLinearMap.restrictScalarsL 𝕜' F F 𝕜 𝕜
+  -- The atlas of `Z.Fiber` consists of the `FiberBundleCore` trivializations
+  -- `Z.toFiberBundleCore.localTriv i`, and `VectorBundleCore.localTriv` is defined as exactly
+  -- these; unfolding `localTriv` matches the goal with the transition lemma.
+  refine (L.contMDiff.comp_contMDiffOn (hZ i j)).congr fun x hx ↦ ?_
+  simpa only [L, ContinuousLinearMap.coe_restrict_scalarsL', Function.comp_apply, localTriv] using
+    Z.localTriv_coordChangeL_restrictScalars 𝕜 hx
+
+end VectorBundleCore
+
 namespace ContMDiffSection
 
 variable {HB B' : Type*} [TopologicalSpace HB] [TopologicalSpace B'] [ChartedSpace HB B']
@@ -136,3 +174,27 @@ theorem coe_restrictScalars (s : ContMDiffSection IB F n E') : ⇑(s.restrictSca
   (rfl)
 
 end ContMDiffSection
+
+section ComplexOverReal
+
+/-- **The complex coordinate changes of a complex bundle over a real base are `C^n`.** If the
+underlying real bundle of a complex vector bundle over a real manifold is `C^n`, then its
+coordinate changes are `C^n` as maps into the complex-linear operators of the model fibre: each is
+the complex-linear part of the corresponding real coordinate change. -/
+theorem contMDiffOn_coordChangeL_complex {B EB HB : Type*} [TopologicalSpace B]
+    [TopologicalSpace HB] [ChartedSpace HB B] [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+    {IB : ModelWithCorners ℝ EB HB} {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F] {E : B → Type*} [∀ x, AddCommGroup (E x)]
+    [∀ x, Module ℂ (E x)] [∀ x, Module ℝ (E x)] [∀ x, TopologicalSpace (E x)]
+    [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℂ F E]
+    [VectorBundle ℝ F E] [ContMDiffVectorBundle n F E IB]
+    (e e' : Trivialization F (π F E)) [MemTrivializationAtlas e] [MemTrivializationAtlas e'] :
+    ContMDiffOn IB 𝓘(ℝ, F →L[ℂ] F) n (fun b ↦ (e.coordChangeL ℂ e' b : F →L[ℂ] F))
+      (e.baseSet ∩ e'.baseSet) :=
+  ((contMDiffOn_const (c := ContinuousLinearMap.complexLinearPartL)).clm_apply
+    (contMDiffOn_coordChangeL (IB := IB) e e')).congr fun b _ ↦ by
+      rw [← Trivialization.restrictScalars_coordChangeL ℝ ℂ e e',
+        ContinuousLinearMap.complexLinearPartL_apply,
+        ContinuousLinearMap.complexLinearPart_restrictScalars]
+
+end ComplexOverReal

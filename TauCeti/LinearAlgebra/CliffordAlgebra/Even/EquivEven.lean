@@ -201,7 +201,7 @@ theorem associated_apply_eq_associated_sub_mul (x y : WithLp 2 (V × ℝ)) :
         (WithLp.ofLp x).2 * (WithLp.ofLp y).2 := by
   have hcomp : Q₁ = (Q' Q).comp (WithLp.linearEquiv 2 ℝ (V × ℝ)).toLinearMap :=
     QuadraticMap.ext fun x ↦ by
-      rw [hQ₁, QuadraticMap.comp_apply, LinearEquiv.coe_coe, WithLp.coe_linearEquiv]
+      rw [hQ₁, QuadraticMap.comp_apply, LinearEquiv.coe_toLinearMap, WithLp.coe_linearEquiv]
   rw [hcomp, QuadraticMap.associated_comp, QuadraticMap.associated_prod]
   simp [sub_eq_add_neg]
 

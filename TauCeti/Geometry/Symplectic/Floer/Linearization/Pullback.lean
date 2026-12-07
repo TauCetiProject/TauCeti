@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Adjoint
 public import TauCeti.Geometry.Symplectic.Floer.Pullback
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Density
 import TauCeti.Geometry.Symplectic.Cayley.Tangent
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
@@ -84,7 +85,9 @@ Let `dφ_w` be complex linear, so that it is multiplication by a complex number 
   the support of `η` (`TauCeti.Floer.covectorPullback_congr_map_of_support`). For a holomorphic
   chart the norms of
   `η'(w)` and `η (φ w)` agree up to the Jacobian and the factor `(1 + ‖J‖)²`
-  (`TauCeti.Floer.det_mul_norm_sq_le_and_norm_covectorPullback_realChart_sq_le`).
+  (`TauCeti.Floer.det_mul_norm_sq_le_and_norm_covectorPullback_realChart_sq_le`), so where
+  `det dφ > 0` and `‖J‖ ≤ B`, `|det dφ| ‖η ∘ φ‖²` is at most `(1 + B)²` times the energy density of
+  `η'` (`TauCeti.Floer.abs_det_mul_norm_sq_le_mul_sobolevDensity_realChart`).
 
 Away from solutions, `floerLinearization_perturbationPullback_eq_sub` gives the correction
 `-b (dJ ξ) F(u)` for endomorphism-valued families with `J² = -1` near the target point. For the
@@ -322,6 +325,26 @@ theorem det_mul_norm_sq_le_and_norm_covectorPullback_realChart_sq_le [FiniteDime
           pow_le_pow_left₀ (norm_nonneg _)
             ((θ.opNorm_comp_le _).trans (mul_le_mul_of_nonneg_left hM (norm_nonneg _))) 2
       _ = _ := by rw [← hr2]; ring
+
+/-- **The `L²` density on the band of a holomorphic chart.** Let `φ = realChart f` be the real chart
+of a map `f` with complex derivative at `ζ` and `det dφ > 0` there, and let `‖J‖ ≤ B` at `φ ζ`
+along `u`. Then `|det dφ| ‖η ∘ φ‖²` is at most `(1 + B)²` times the `W^{1,2}` energy density of the
+pulled-back form `η' = η (φ ·) ∘ (a + b J)` at `ζ`. This is the pointwise comparison by which the
+energy of `η'` on an end bounds the `L²` norm of `η` on the image of the end. -/
+theorem abs_det_mul_norm_sq_le_mul_sobolevDensity_realChart [FiniteDimensional ℝ V]
+    {f : ℂ → ℂ} {f' : ℂ} {ζ : ℝ × ℝ} (hf : HasDerivAt f f' (Complex.equivRealProdCLM.symm ζ))
+    (hdet : 0 < (fderiv ℝ (TauCeti.Complex.realChart f) ζ).det)
+    (J : ℝ × ℝ → V → AlmostComplexStructure V) (u : ℝ × ℝ → V) (η : ℝ × ℝ → V →L[ℝ] ℝ) {B : ℝ}
+    (hB : ‖(J (TauCeti.Complex.realChart f ζ)
+      (u (TauCeti.Complex.realChart f ζ))).toLinearMap.toContinuousLinearMap‖ ≤ B) :
+    |(fderiv ℝ (TauCeti.Complex.realChart f) ζ).det| *
+        ‖η (TauCeti.Complex.realChart f ζ)‖ ^ 2 ≤
+      (1 + B) ^ 2 * sobolevDensity (covectorPullback (TauCeti.Complex.realChart f)
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) u η) ζ := by
+  have hf' := Complex.normSq_pos.1 (by rw [← TauCeti.Complex.det_fderiv_realChart hf]; exact hdet)
+  exact abs_det_mul_norm_sq_le_mul_sobolevDensity hdet
+    (det_mul_norm_sq_le_and_norm_covectorPullback_realChart_sq_le hf hf' J u η).1 (norm_nonneg _)
+    hB
 
 end TauCeti.Floer
 

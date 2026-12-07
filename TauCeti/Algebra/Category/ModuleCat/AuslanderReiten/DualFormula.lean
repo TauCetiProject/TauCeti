@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.Defect
+public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.Defect.Basic
 public import TauCeti.Algebra.Module.AuslanderReiten.Defect.Formula
 public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.StableEquivalence
 
@@ -21,7 +21,7 @@ projectives, write `τX = D Tr X`. Then for every module `M`
 This is Auslander's defect formula `D δ^*(X) ≅ δ_*(τX)` for a short exact sequence `K ⟶ Q ⟶ M` with
 `Q` projective: its contravariant defect at `X` is the stable `Hom` from `X` to `M`, and its
 covariant defect at `τX` is `Ext¹(M, τX)`
-(`TauCeti/Algebra/Category/ModuleCat/AuslanderReiten/Defect.lean`). Here `Mod A / 𝒫` is the
+(`TauCeti/Algebra/Category/ModuleCat/AuslanderReiten/Defect/Basic.lean`). Here `Mod A / 𝒫` is the
 category of all modules modulo the maps through projectives.
 
 Over an Artin algebra, with `hE : Hom_R(R ⧸ 𝔪, E)` of length one for every maximal ideal `𝔪` of
@@ -125,7 +125,7 @@ private theorem ext1TranslateEquivDualStableHom_naturality_aux {a₁ : K ⟶ K'}
       ∘ₗ (contravariantDefectEquivStableHom R e he X).toLinearMap =
         (χ ∘ₗ (contravariantDefectEquivStableHom R e' he' X).toLinearMap) ∘ₗ
           contravariantDefectMap R k₂ X := LinearMap.ext fun x ↦ by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Linear.rightComp_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Linear.rightComp_apply]
     rw [contravariantDefectEquivStableHom_map R e he e' he' k₂]
   rw [hχ, Function.Exact.dualContravariantDefectEquivCovariantDefect_naturality _ _ _ _ _
     e'.shortExact.moduleCat_injective_f e'.shortExact.moduleCat_surjective_g
@@ -169,7 +169,7 @@ theorem ext1TranslateEquivDualStableHom_comap (ht₀ : P'.π ∘ₗ t₀ = t.hom
       ∘ₗ (contravariantDefectEquivStableHom R e he X').toLinearMap =
         (χ ∘ₗ (contravariantDefectEquivStableHom R e he X).toLinearMap) ∘ₗ
           contravariantDefectComap R e.g.hom t.hom := LinearMap.ext fun x ↦ by
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Linear.leftComp_apply]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Linear.leftComp_apply]
     rw [contravariantDefectEquivStableHom_comap]
   rw [hχ, Function.Exact.dualContravariantDefectEquivCovariantDefect_comap P.exact P.surjective
     P'.exact P'.surjective e.shortExact.moduleCat_injective_f e.shortExact.moduleCat_surjective_g

@@ -63,6 +63,10 @@ Floer data only through their values at that point
 equal the pair-of-pants data beyond the height `T`, as do the data of the families that modify the
 pair of pants away from its ends, such as the pair of pants with continuation necks.
 
+Along a map `u + d`, the operator is the operator along `u` of the data read at the target point
+moved by `d`, with `K_t` corrected by `-ω(∂t d, ·)`
+(`TauCeti.SymplecticForm.floerConformalSobolevOperator_pairOfPants_fun_add_eq_comp_add_right`).
+
 The bounds on `u` and on the slice defects on the ends are of the kind provided by the convergence
 of the ends of a Floer pair of pants to its asymptotic orbits. They are derived from that
 convergence, and the semi-Fredholm estimate of `D_u` in this norm with finite-dimensional kernel and
@@ -424,6 +428,29 @@ theorem memLp_floerConformalJetCoeff_pairOfPants (ω : SymplecticForm V)
     ((hu.differentiableOn one_ne_zero).differentiableAt
       (isOpen_thricePuncturedSphereReal.mem_nhds hz)) (hfl q ζ hζT)
     ((hBq q ζ hζI (hub q ζ hζT hζI) (hδ q ζ hζT hζI)).trans (hBqB q))
+
+/-- Along a map `u + d` with `u` and `d` differentiable on `S`, the pair-of-pants operator is the
+operator along `u` of the data read at the target point moved by `d`, with `K_t` corrected by
+`-ω(∂t d, ·)`. This is
+`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right` for `C²`
+Hamiltonians `K_t`. -/
+theorem floerConformalSobolevOperator_pairOfPants_fun_add_eq_comp_add_right
+    (ω : SymplecticForm V) {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ}
+    {u d : ℝ × ℝ → V} (hu : ∀ z ∈ thricePuncturedSphereReal, DifferentiableAt ℝ u z)
+    (hd : ∀ z ∈ thricePuncturedSphereReal, DifferentiableAt ℝ d z)
+    (hKt : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 2 (uncurry Kt) (z, u z + d z)) :
+    ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt (fun w ↦ u w + d w) =
+      ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
+        (fun z y ↦ (J z (y + d z)).toLinearMap.toContinuousLinearMap)
+        (fun z y ↦ Ks z (y + d z))
+        (fun z y ↦ Kt z (y + d z) - ω (fderiv ℝ d z stdComplexLineImag) y) u := by
+  have hKtd (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :
+      ∀ᶠ y in nhds (u z + d z), DifferentiableAt ℝ (Kt z) y :=
+    (((hKt z hz).comp (u z + d z) (contDiffAt_const.prodMk contDiffAt_id)).eventually
+      (by simp)).mono fun y hy ↦ hy.differentiableAt (by norm_num)
+  exact ω.floerConformalSobolevOperator_fun_add_eq_comp_add_right
+    isOpen_thricePuncturedSphereReal.measurableSet _ Ks Kt hu hd hKtd
 
 end SymplecticForm
 

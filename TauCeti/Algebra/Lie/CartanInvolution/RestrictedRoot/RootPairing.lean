@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Reflection
 public import Mathlib.LinearAlgebra.RootSystem.Finite.Nondegenerate
 public import Mathlib.LinearAlgebra.RootSystem.Basic
+public import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
 /-!
 # The restricted root pairing
@@ -32,6 +33,13 @@ The ingredients are:
 Over a field of characteristic zero, these imply that the coroots are compatible with the
 reflections and span `𝔞` (`RootPairing.mk''`, `RootPairing.isRootSystem_mk''`).
 
+The indivisible restricted roots, the `λ ∈ Σ` with `λ / 2 ∉ Σ`
+(`LieEquiv.IsCartanInvolution.isIndivisible_restrictedRootPairing_iff`), form a reduced root
+system with the same Weyl group (`RootPairing.indivisible`). For a regular `H₀ ∈ 𝔞`, one on which
+no restricted root vanishes, the positive system `Σ⁺ = {λ ∈ Σ | λ(H₀) > 0}` is the set of
+restricted roots that are nonnegative integer combinations of the simple roots of a base of this
+reduced root system, and every base arises from some regular `H₀` in this way.
+
 ## Main definitions
 
 * `LieEquiv.IsCartanInvolution.restrictedRootPairing`: the restricted root pairing, a
@@ -46,10 +54,15 @@ reflections and span `𝔞` (`RootPairing.mk''`, `RootPairing.isRootSystem_mk''`
   is crystallographic and a root system.
 * `LieEquiv.IsCartanInvolution.exists_restrictedRootPairing`: the restricted roots carry a
   crystallographic root system structure for the evaluation pairing of `𝔞*` with `𝔞`.
+* `LieEquiv.IsCartanInvolution.exists_base_restrictedRootPairing_indivisible_forall_pos_iff`:
+  the positive system of a regular `H₀` is cut out by a base of the indivisible restricted roots.
+* `LieEquiv.IsCartanInvolution.exists_forall_restrictedRoots_apply_pos_iff_mem_closure`: every
+  base of the indivisible restricted roots is the base of the positive system of a regular `H₀`.
 
 ## References
 
-* A. W. Knapp, *Lie Groups Beyond an Introduction*, 2nd ed., Chapter VI, §4, Corollary 6.53.
+* A. W. Knapp, *Lie Groups Beyond an Introduction*, 2nd ed., Chapter VI, §4, Corollary 6.53 and
+  §5.
 * S. Helgason, *Differential Geometry, Lie Groups, and Symmetric Spaces*, Chapter VII, §2.
 -/
 
@@ -218,5 +231,53 @@ theorem exists_restrictedRootPairing :
   ⟨hθ.restrictedRootPairing h𝔞, hθ.restrictedRootPairing_toLinearMap_apply h𝔞,
     hθ.restrictedRootPairing_root h𝔞,
     inferInstance, inferInstance⟩
+
+/-! ### Indivisible restricted roots and positive systems -/
+
+/-- A restricted root `λ` is indivisible in the restricted root pairing exactly when `λ / 2` is
+not a restricted root. -/
+@[simp]
+theorem isIndivisible_restrictedRootPairing_iff (μ : 𝔞.restrictedRoots) :
+    (hθ.restrictedRootPairing h𝔞).IsIndivisible μ ↔
+      (2 : ℝ)⁻¹ • (μ : Dual ℝ 𝔞) ∉ 𝔞.restrictedRoots := by
+  rw [← not_iff_not, not_not, RootPairing.not_isIndivisible_iff]
+  simp only [restrictedRootPairing_root]
+  refine ⟨fun ⟨ν, hν⟩ ↦ ?_, fun h ↦ ⟨⟨_, h⟩, ?_⟩⟩
+  · rw [hν, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
+    exact ν.property
+  · rw [smul_smul, mul_inv_cancel₀ two_ne_zero, one_smul]
+
+include hθ h𝔞 in
+/-- **The base of a positive system of restricted roots.** For a regular `H₀ ∈ 𝔞`, on which no
+restricted root vanishes, there is a base of the indivisible restricted roots, those `λ ∈ Σ` with
+`λ / 2 ∉ Σ`, such that the restricted roots positive at `H₀` are exactly the nonnegative integer
+combinations of its simple roots. -/
+theorem exists_base_restrictedRootPairing_indivisible_forall_pos_iff {H₀ : 𝔞}
+    (hH₀ : ∀ μ ∈ 𝔞.restrictedRoots, μ H₀ ≠ 0) :
+    ∃ b : (hθ.restrictedRootPairing h𝔞).indivisible.Base, ∀ μ ∈ 𝔞.restrictedRoots,
+      0 < μ H₀ ↔
+        μ ∈ AddSubmonoid.closure ((hθ.restrictedRootPairing h𝔞).indivisible.root '' b.support) := by
+  have : Finite 𝔞.restrictedRoots := (hθ.finite_restrictedRoots 𝔞).to_subtype
+  obtain ⟨b, hb⟩ := (hθ.restrictedRootPairing h𝔞).exists_base_indivisible_forall_pos_iff
+    (Dual.eval ℝ 𝔞 H₀) fun μ ↦ hH₀ μ μ.property
+  exact ⟨b, fun μ hμ ↦ by simpa using hb ⟨μ, hμ⟩⟩
+
+include hθ h𝔞 in
+/-- **The positive system of a base of restricted roots.** Every base of the indivisible
+restricted roots comes from a regular element: there is `H₀ ∈ 𝔞`, on which no restricted root
+vanishes, such that the restricted roots positive at `H₀` are exactly the nonnegative integer
+combinations of the simple roots. -/
+theorem exists_forall_restrictedRoots_apply_pos_iff_mem_closure
+    (b : (hθ.restrictedRootPairing h𝔞).indivisible.Base) :
+    ∃ H₀ : 𝔞, (∀ μ ∈ 𝔞.restrictedRoots, μ H₀ ≠ 0) ∧ ∀ μ ∈ 𝔞.restrictedRoots,
+      0 < μ H₀ ↔
+        μ ∈ AddSubmonoid.closure ((hθ.restrictedRootPairing h𝔞).indivisible.root '' b.support) := by
+  have := hθ.finiteDimensional
+  have : Finite 𝔞.restrictedRoots := (hθ.finite_restrictedRoots 𝔞).to_subtype
+  obtain ⟨f, hf₀, hf⟩ :=
+    (hθ.restrictedRootPairing h𝔞).exists_dual_forall_pos_iff_mem_closure_indivisible b
+  refine ⟨(evalEquiv ℝ 𝔞).symm f, fun μ hμ ↦ ?_, fun μ hμ ↦ ?_⟩
+  · simpa using hf₀ ⟨μ, hμ⟩
+  · simpa using hf ⟨μ, hμ⟩
 
 end LieEquiv.IsCartanInvolution

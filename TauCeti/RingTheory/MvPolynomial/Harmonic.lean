@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 public import TauCeti.RingTheory.MvPolynomial.Finrank
-public import TauCeti.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.Algebra.Polynomial.Monic
 
@@ -81,9 +81,12 @@ notation class `Laplacian`, so that this file stays purely algebraic.
 * `MvPolynomial.finrank_harmonicSubmodule_add_finrank`,
   `MvPolynomial.finrank_harmonicSubmodule_add_two`,
   `MvPolynomial.finrank_harmonicSubmodule_of_le_one`,
-  `MvPolynomial.finrank_harmonicSubmodule`, and
+  `MvPolynomial.finrank_harmonicSubmodule`,
+  `MvPolynomial.finrank_harmonicSubmodule_succ_eq_multichoose_add`, and
   `MvPolynomial.finrank_harmonicSubmodule_eq_choose_sub`: the dimension of `H_d`, in terms of
   multichoose numbers and binomial coefficients `C(m + d, d) - C(m + d - 2, d - 2)`.
+* `MvPolynomial.finrank_harmonicSubmodule_mul`: the factorial formula for the dimension of
+  `H_d` in at least three variables, after clearing denominators.
 
 ## References
 
@@ -653,6 +656,24 @@ theorem finrank_harmonicSubmodule (d : ℕ) :
   · rw [Nat.sub_zero, finrank_harmonicSubmodule_of_le_one (by omega)]
 
 omit [Nonempty σ] in
+/-- In `m + 1` variables over a characteristic-zero field, the dimension of
+`harmonicSubmodule σ K (d + 1)` is the sum of the multichoose numbers in `m` variables
+for degrees `d + 1` and `d`. -/
+theorem finrank_harmonicSubmodule_succ_eq_multichoose_add {m : ℕ}
+    (hσ : Fintype.card σ = m + 1) (d : ℕ) :
+    Module.finrank K (harmonicSubmodule σ K (d + 1)) =
+      m.multichoose (d + 1) + m.multichoose d := by
+  cases d with
+  | zero =>
+    rw [finrank_harmonicSubmodule_of_le_one (by omega), hσ, Nat.multichoose_succ_succ]
+    simp only [Nat.multichoose_zero_right]
+  | succ e =>
+    rw [finrank_harmonicSubmodule_add_two, hσ]
+    -- Apply Pascal’s rule twice to expose the term that is subtracted.
+    rw [Nat.multichoose_succ_succ m (e + 1), Nat.multichoose_succ_succ m e,
+      ← add_assoc, Nat.add_sub_cancel]
+
+omit [Nonempty σ] in
 /-- **Binomial dimension of the harmonic polynomials**: in `m + 1` variables (`m ≥ 0`), the space
 `H_d` of harmonic homogeneous polynomials of degree `d` over a field of characteristic zero has
 dimension `C(m + d, d) - C(m + d - 2, d - 2)`, where the subtracted term is `0` for `d < 2`. -/
@@ -666,6 +687,39 @@ theorem finrank_harmonicSubmodule_eq_choose_sub {m : ℕ} (hσ : Fintype.card σ
     have hsub : m + (e + 2) - 2 = m + e := by omega
     simp [Nat.multichoose_eq, hmul, hsub]
   · simp [Nat.multichoose_eq]
+
+omit [Nonempty σ] in
+open scoped Nat in
+/-- In `n ≥ 3` variables over a characteristic-zero field, the dimension of
+`harmonicSubmodule σ K l` is `(2l + n - 2)(l + n - 3)! / ((n - 2)! l!)`,
+stated after clearing denominators in `ℕ`. -/
+theorem finrank_harmonicSubmodule_mul
+    (hn : 3 ≤ Fintype.card σ) (l : ℕ) :
+    Module.finrank K (harmonicSubmodule σ K l) * ((Fintype.card σ - 2)! * l !) =
+      (2 * l + Fintype.card σ - 2) * (l + Fintype.card σ - 3)! := by
+  obtain ⟨m, hm⟩ : ∃ m, Fintype.card σ = m + 3 := ⟨Fintype.card σ - 3, by omega⟩
+  have hdenom : m + 3 - 2 = m + 1 := by omega
+  rw [hm, hdenom]
+  cases l with
+  | zero =>
+    rw [finrank_harmonicSubmodule_of_le_one (by omega)]
+    simp [Nat.factorial_succ]
+  | succ d =>
+    have hcard : Fintype.card σ = (m + 2) + 1 := by omega
+    have hdim := finrank_harmonicSubmodule_succ_eq_multichoose_add (K := K) hcard d
+    have htop (k : ℕ) : m + 1 + 1 + k - 1 = m + 1 + k := by omega
+    simp only [hdim, Nat.multichoose_eq, htop]
+    rw [add_mul, ← mul_assoc, Nat.add_choose_mul_factorial_mul_factorial]
+    calc
+      _ = (m + 1 + (d + 1))! + (d + 1) * (m + 1 + d)! := by
+        rw [← Nat.add_choose_mul_factorial_mul_factorial (m + 1) d, Nat.factorial_succ d]
+        ring
+      _ = _ := by
+        have hsucc : m + 1 + (d + 1) = m + 1 + d + 1 := by omega
+        have hfactorial : d + 1 + (m + 3) - 3 = m + 1 + d := by omega
+        have hcoeff : 2 * (d + 1) + (m + 3) - 2 = 2 * (d + 1) + (m + 1) := by omega
+        rw [hsucc, Nat.factorial_succ, hfactorial, hcoeff]
+        ring
 
 end Fischer
 

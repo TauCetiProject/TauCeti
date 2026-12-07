@@ -1,0 +1,498 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.Enumerative.Partition.Multiplicity
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HallInner
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.JacobiTrudi
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Monomial
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PowerSum
+
+/-!
+# The multiplicative bases and the forgotten basis of the symmetric functions
+
+For a partition `μ` the products `e_μ = ∏ᵢ e_{μᵢ}`, `h_μ = ∏ᵢ h_{μᵢ}` and `p_μ = ∏ᵢ p_{μᵢ}` of the
+elementary, complete homogeneous and power-sum symmetric functions over the parts of `μ` are
+symmetric functions of degree `|μ|`. This file defines `e_μ` and `h_μ` (`p_μ` is
+`TauCeti.stablePsumPart`) and proves that each family, over all partitions of all degrees, is a
+basis of the ring `Λ_R` of symmetric functions: the `e_μ` and the `h_μ` over every commutative
+ring, the `p_μ` over a `ℚ`-algebra.
+
+The proofs read the free generation of `Λ_R` by the `e_r`, by the `h_r` and, over a `ℚ`-algebra, by
+the `p_r` (`TauCeti.SymmetricFunction.esymmAlgEquiv`, `TauCeti.SymmetricFunction.hsymmAlgEquiv`,
+`TauCeti.SymmetricFunction.psumAlgEquiv`) through the monomial basis of the polynomial ring
+`R[X₀, X₁, …]`. The variable `X_r` stands for a generator of degree `r + 1`, so the monomial
+`∏ X_r ^ (s r)` is sent to the product over the partition with `s r` parts equal to `r + 1`, the
+correspondence `TauCeti.sigmaPartitionEquivFinsupp`.
+
+The involution `ω` sends the bases to each other or to themselves: `ω(e_μ) = h_μ` and
+`ω(p_μ) = ε_μ p_μ` with the sign `ε_μ = (-1)^(|μ| - ℓ(μ))`
+(`TauCeti.SymmetricFunction.omega_of_stablePsumPart`, `TauCeti.stableOmega_stablePsumPart`). The
+image of the monomial basis is the **forgotten basis** `f_μ = ω(m_μ)`. Finally `ω` permutes the
+Schur basis, which is orthonormal for the Hall inner product, so `ω` is an isometry of the Hall
+inner product.
+
+The `h_μ` and the `e_μ` expand in the Schur functions with Kostka numbers as coefficients:
+`h_μ = ∑_λ K_{λμ} s_λ`, read off in every finite alphabet from
+`TauCeti.hsymmPart_eq_sum_kostkaNumber_smul_schurPoly`, and `e_μ = ∑_λ K_{λᵗμ} s_λ`, its image
+under `ω`. Both hold over every commutative semiring; over a commutative ring they say that the
+Schur coordinates of `h_μ` and `e_μ` are these Kostka numbers.
+
+For partitions of the same `n`, the `h_μ` and the monomial symmetric functions `m_ν` are dual for
+the Hall inner product, `⟨h_μ, m_ν⟩ = δ_(μν)`: projection to `n` variables is an isometry, and
+there this is `TauCeti.hallInner_hsymmPart_msymm`. Applying the isometry `ω` gives
+`⟨e_μ, f_ν⟩ = δ_(μν)`.
+
+The `ℚ`-algebra hypothesis for the `p_μ` is needed: over `ℤ`, `p₁² - p₂ = 2 e₂`, while `e₂` is not
+an integral combination of the `p_μ`.
+
+## Main definitions
+
+* `TauCeti.stableEsymmPart R μ`, `TauCeti.stableHsymmPart R μ`: the symmetric functions `e_μ` and
+  `h_μ` of degree `n` of a partition `μ` of `n`.
+* `TauCeti.stableForgotten R μ`: the forgotten symmetric function `f_μ = ω(m_μ)`.
+* `TauCeti.SymmetricFunction.esymmPartBasis R`, `TauCeti.SymmetricFunction.hsymmPartBasis R`: the
+  bases `(e_μ)` and `(h_μ)` of `Λ_R`, indexed by `Σ n : ℕ, n.Partition`.
+* `TauCeti.SymmetricFunction.psumPartBasis R`: over a `ℚ`-algebra, the basis `(p_μ)` of `Λ_R`.
+* `TauCeti.stableForgottenBasis R n`, `TauCeti.SymmetricFunction.forgottenBasis R`: the forgotten
+  bases of the symmetric functions of degree `n` and of `Λ_R`.
+
+## Main results
+
+* `TauCeti.SymmetricFunction.of_stableEsymmPart`, `TauCeti.SymmetricFunction.of_stableHsymmPart`:
+  `e_μ = ∏ᵢ e_{μᵢ}` and `h_μ = ∏ᵢ h_{μᵢ}` in `Λ_R`.
+* `TauCeti.aeval_monomial_sigmaPartitionEquivFinsupp`: sending `X_r` to `g (r + 1)` evaluates the
+  monomial of the multiplicity vector of `μ` to the product of `g` over the parts of `μ`.
+* `TauCeti.SymmetricFunction.esymmAlgHom_monomial_sigmaPartitionEquivFinsupp`,
+  `TauCeti.SymmetricFunction.hsymmAlgHom_monomial_sigmaPartitionEquivFinsupp`,
+  `TauCeti.SymmetricFunction.psumAlgHom_monomial_sigmaPartitionEquivFinsupp`: the free generations
+  send the monomial of the multiplicity vector of `μ` to `e_μ`, `h_μ` and `p_μ`.
+* `TauCeti.SymmetricFunction.esymmPartBasis_apply`,
+  `TauCeti.SymmetricFunction.hsymmPartBasis_apply`, `TauCeti.SymmetricFunction.psumPartBasis_apply`:
+  the vectors of the multiplicative bases.
+* `TauCeti.SymmetricFunction.omega_of_stableEsymmPart`,
+  `TauCeti.SymmetricFunction.omega_of_stableHsymmPart`, `TauCeti.stableOmega_stableEsymmPart`,
+  `TauCeti.stableOmega_stableHsymmPart`: `ω(e_μ) = h_μ` and `ω(h_μ) = e_μ`, in `Λ_R` and in degree
+  `n`; `TauCeti.SymmetricFunction.esymmPartBasis_map_omega`: `ω` carries the basis `(e_μ)` to the
+  basis `(h_μ)`.
+* `TauCeti.SymmetricFunction.hallInner_omega_omega`, `TauCeti.stableHallInner_stableOmega`: `ω` is
+  an isometry of the Hall inner product.
+* `TauCeti.stableHsymmPart_eq_sum_kostkaNumber_smul_stableSchur`,
+  `TauCeti.stableEsymmPart_eq_sum_kostkaNumber_conjugate_smul_stableSchur`: `h_μ = ∑_λ K_{λμ} s_λ`
+  and `e_μ = ∑_λ K_{λᵗμ} s_λ`; `TauCeti.stableSchurBasis_repr_stableHsymmPart`,
+  `TauCeti.stableSchurBasis_repr_stableEsymmPart`: the same as Schur coordinates.
+* `TauCeti.stableSymmetricMap_stableEsymmPart`, `TauCeti.stableSymmetricMap_stableHsymmPart`:
+  changing the coefficients fixes `e_μ` and `h_μ`.
+* `TauCeti.stableHallInner_stableHsymmPart_stableMsymm`,
+  `TauCeti.stableHallInner_stableEsymmPart_stableForgotten`: `⟨h_μ, m_ν⟩ = δ_(μν)` and
+  `⟨e_μ, f_ν⟩ = δ_(μν)`.
+
+## References
+
+* [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
+  Section 2: the bases `(e_λ)`, `(h_λ)` and, over `ℚ`, `(p_λ)`, the action of `ω` on them and the
+  forgotten symmetric functions; Section 4: the duality (4.5) of the `h_λ` and the `m_λ`, and `ω`
+  is an isometry of the Hall inner product; Section 6: `h_μ = ∑_λ K_{λμ} s_λ` and
+  `e_μ = ∑_λ K_{λᵗμ} s_λ`.
+-/
+
+public section
+
+namespace TauCeti
+
+open MvPolynomial DirectSum
+
+section CommSemiring
+
+variable (R : Type*) [CommSemiring R] {n : ℕ}
+
+/-- **The elementary product symmetric function** `e_μ = e_(μ₁) e_(μ₂) ⋯` of a partition `μ` of
+`n`: the compatible family of the products `MvPolynomial.esymmPart` of elementary symmetric
+polynomials. -/
+noncomputable def stableEsymmPart (μ : n.Partition) : stableSymmetricSubmodule R n :=
+  ⟨fun d => ⟨esymmPart (Fin d) R μ, esymmPart_mem_symmetricHomogeneousSubmodule μ⟩,
+    mem_stableSymmetricSubmodule.mpr fun d => by
+      simp only [esymmPart, map_multiset_prod, Multiset.map_map]
+      exact congrArg _ (Multiset.map_congr rfl fun i _ => aeval_snoc_zero_esymm R d i)⟩
+
+/-- The elementary product symmetric function `e_μ`, read in `d` variables, is the product of the
+elementary symmetric polynomials of the parts of `μ`. -/
+@[simp]
+theorem coe_stableSymmetricProj_stableEsymmPart (μ : n.Partition) (d : ℕ) :
+    (stableSymmetricProj R n d (stableEsymmPart R μ) : MvPolynomial (Fin d) R) =
+      esymmPart (Fin d) R μ := by
+  rw [stableEsymmPart, stableSymmetricProj_mk]
+
+/-- The elementary product of the one-row partition `(n)` is the elementary symmetric function
+`e_n`. -/
+@[simp]
+theorem stableEsymmPart_indiscrete (n : ℕ) :
+    stableEsymmPart R (Nat.Partition.indiscrete n) = stableEsymm R n :=
+  stableSymmetricSubmodule_ext fun d => Subtype.ext <| by simp
+
+/-- **The complete homogeneous product symmetric function** `h_μ = h_(μ₁) h_(μ₂) ⋯` of a partition
+`μ` of `n`: the compatible family of the products `MvPolynomial.hsymmPart` of complete homogeneous
+symmetric polynomials. -/
+noncomputable def stableHsymmPart (μ : n.Partition) : stableSymmetricSubmodule R n :=
+  ⟨fun d => ⟨hsymmPart (Fin d) R μ, hsymmPart_mem_symmetricHomogeneousSubmodule μ⟩,
+    mem_stableSymmetricSubmodule.mpr fun d => by
+      simp only [hsymmPart, map_multiset_prod, Multiset.map_map]
+      exact congrArg _ (Multiset.map_congr rfl fun i _ => aeval_snoc_zero_hsymm d i)⟩
+
+/-- The complete homogeneous product symmetric function `h_μ`, read in `d` variables, is the
+product of the complete homogeneous symmetric polynomials of the parts of `μ`. -/
+@[simp]
+theorem coe_stableSymmetricProj_stableHsymmPart (μ : n.Partition) (d : ℕ) :
+    (stableSymmetricProj R n d (stableHsymmPart R μ) : MvPolynomial (Fin d) R) =
+      hsymmPart (Fin d) R μ := by
+  rw [stableHsymmPart, stableSymmetricProj_mk]
+
+/-- The complete homogeneous product of the one-row partition `(n)` is the complete homogeneous
+symmetric function `h_n`. -/
+@[simp]
+theorem stableHsymmPart_indiscrete (n : ℕ) :
+    stableHsymmPart R (Nat.Partition.indiscrete n) = stableHsymm R n :=
+  stableSymmetricSubmodule_ext fun d => Subtype.ext <| by simp
+
+/-- **Changing the coefficients fixes the elementary product symmetric functions.** -/
+@[simp]
+theorem stableSymmetricMap_stableEsymmPart {S : Type*} [CommSemiring S] (f : R →+* S)
+    (μ : n.Partition) : stableSymmetricMap f n (stableEsymmPart R μ) = stableEsymmPart S μ :=
+  stableSymmetricSubmodule_ext fun d => Subtype.ext <| by
+    simp [esymmPart, map_multiset_prod, Multiset.map_map, map_esymm]
+
+/-- **Changing the coefficients fixes the complete homogeneous product symmetric functions.** -/
+@[simp]
+theorem stableSymmetricMap_stableHsymmPart {S : Type*} [CommSemiring S] (f : R →+* S)
+    (μ : n.Partition) : stableSymmetricMap f n (stableHsymmPart R μ) = stableHsymmPart S μ :=
+  stableSymmetricSubmodule_ext fun d => Subtype.ext <| by
+    simp [hsymmPart, map_multiset_prod, Multiset.map_map, map_hsymm]
+
+/-- **Evaluating the monomial of a multiplicity vector**: sending each variable `X_r` to
+`g (r + 1)`, the monomial `∏ X_r ^ (s r)` of the multiplicity vector `s` of a partition `μ`
+evaluates to the product of the values of `g` at the parts of `μ`. -/
+theorem aeval_monomial_sigmaPartitionEquivFinsupp {A : Type*} [CommSemiring A] [Algebra R A]
+    (g : ℕ → A) (μ : Σ n : ℕ, n.Partition) :
+    aeval (fun r => g (r + 1)) (monomial (sigmaPartitionEquivFinsupp μ) (1 : R)) =
+      (μ.2.parts.map g).prod := by
+  rw [aeval_monomial, map_one, one_mul, prod_sigmaPartitionEquivFinsupp]
+
+namespace SymmetricFunction
+
+/-- **The elementary product symmetric function is the product of the elementary symmetric
+functions of its parts**: `e_μ = e_(μ₁) e_(μ₂) ⋯` in the ring of symmetric functions. -/
+theorem of_stableEsymmPart (μ : n.Partition) :
+    of _ n (stableEsymmPart R μ) = (μ.parts.map fun i => of _ i (stableEsymm R i)).prod := by
+  refine ext_specialization fun d => ?_
+  simp [map_multiset_prod, Multiset.map_map, esymmPart]
+
+/-- **The complete homogeneous product symmetric function is the product of the complete
+homogeneous symmetric functions of its parts**: `h_μ = h_(μ₁) h_(μ₂) ⋯` in the ring of symmetric
+functions. -/
+theorem of_stableHsymmPart (μ : n.Partition) :
+    of _ n (stableHsymmPart R μ) = (μ.parts.map fun i => of _ i (stableHsymm R i)).prod := by
+  refine ext_specialization fun d => ?_
+  simp [map_multiset_prod, Multiset.map_map, hsymmPart]
+
+/-- **The monomials in the elementary symmetric functions are the elementary products**: the
+monomial `∏ X_r ^ (s r)` is sent to `e_μ` for the partition `μ` with `s r` parts equal to
+`r + 1`. -/
+theorem esymmAlgHom_monomial_sigmaPartitionEquivFinsupp (μ : Σ n : ℕ, n.Partition) :
+    esymmAlgHom R (monomial (sigmaPartitionEquivFinsupp μ) 1) =
+      of _ μ.1 (stableEsymmPart R μ.2) := by
+  refine ext_specialization fun d => ?_
+  rw [specialization_esymmAlgHom, specialization_of, coe_stableSymmetricProj_stableEsymmPart]
+  exact aeval_monomial_sigmaPartitionEquivFinsupp R (esymm (Fin d) R) μ
+
+/-- **The monomials in the complete homogeneous symmetric functions are the complete homogeneous
+products**: the monomial `∏ X_r ^ (s r)` is sent to `h_μ` for the partition `μ` with `s r` parts
+equal to `r + 1`. -/
+theorem hsymmAlgHom_monomial_sigmaPartitionEquivFinsupp (μ : Σ n : ℕ, n.Partition) :
+    hsymmAlgHom R (monomial (sigmaPartitionEquivFinsupp μ) 1) =
+      of _ μ.1 (stableHsymmPart R μ.2) := by
+  refine ext_specialization fun d => ?_
+  rw [specialization_hsymmAlgHom, specialization_of, coe_stableSymmetricProj_stableHsymmPart]
+  exact aeval_monomial_sigmaPartitionEquivFinsupp R (hsymm (Fin d) R) μ
+
+/-- **The monomials in the power sums are the power-sum products**: the monomial `∏ X_r ^ (s r)` is
+sent to `p_μ` for the partition `μ` with `s r` parts equal to `r + 1`. -/
+theorem psumAlgHom_monomial_sigmaPartitionEquivFinsupp (μ : Σ n : ℕ, n.Partition) :
+    psumAlgHom R (monomial (sigmaPartitionEquivFinsupp μ) 1) =
+      of _ μ.1 (stablePsumPart R μ.2) := by
+  refine ext_specialization fun d => ?_
+  rw [specialization_psumAlgHom, specialization_of, coe_stableSymmetricProj_stablePsumPart]
+  exact aeval_monomial_sigmaPartitionEquivFinsupp R (psum (Fin d) R) μ
+
+end SymmetricFunction
+
+end CommSemiring
+
+section CommRing
+
+variable (R : Type*) [CommRing R] {n : ℕ}
+
+namespace SymmetricFunction
+
+/-- **The elementary basis of the ring of symmetric functions**: the elementary products `e_μ`,
+over all partitions `μ` of all degrees, form an `R`-basis of `Λ_R` over every commutative ring. It
+is the monomial basis of `R[X₀, X₁, …]` carried along the free generation by the `e_r`; its vectors
+are read off by `TauCeti.SymmetricFunction.esymmPartBasis_apply`. -/
+noncomputable def esymmPartBasis : Module.Basis (Σ n : ℕ, n.Partition) R (SymmetricFunction R) :=
+  ((basisMonomials ℕ R).map (esymmAlgEquiv R).toLinearEquiv).reindex
+    sigmaPartitionEquivFinsupp.symm
+
+/-- **The vectors of the elementary basis of `Λ_R` are the elementary products.** -/
+@[simp]
+theorem esymmPartBasis_apply (μ : Σ n : ℕ, n.Partition) :
+    esymmPartBasis R μ = of _ μ.1 (stableEsymmPart R μ.2) := by
+  simp [esymmPartBasis, esymmAlgHom_monomial_sigmaPartitionEquivFinsupp]
+
+/-- **The complete homogeneous basis of the ring of symmetric functions**: the complete homogeneous
+products `h_μ`, over all partitions `μ` of all degrees, form an `R`-basis of `Λ_R` over every
+commutative ring. It is the monomial basis of `R[X₀, X₁, …]` carried along the free generation by
+the `h_r`; its vectors are read off by `TauCeti.SymmetricFunction.hsymmPartBasis_apply`. -/
+noncomputable def hsymmPartBasis : Module.Basis (Σ n : ℕ, n.Partition) R (SymmetricFunction R) :=
+  ((basisMonomials ℕ R).map (hsymmAlgEquiv R).toLinearEquiv).reindex
+    sigmaPartitionEquivFinsupp.symm
+
+/-- **The vectors of the complete homogeneous basis of `Λ_R` are the complete homogeneous
+products.** -/
+@[simp]
+theorem hsymmPartBasis_apply (μ : Σ n : ℕ, n.Partition) :
+    hsymmPartBasis R μ = of _ μ.1 (stableHsymmPart R μ.2) := by
+  simp [hsymmPartBasis, hsymmAlgHom_monomial_sigmaPartitionEquivFinsupp]
+
+variable {R}
+
+/-- **`ω(e_μ) = h_μ`.** -/
+@[simp]
+theorem omega_of_stableEsymmPart (μ : n.Partition) :
+    omega R (of _ n (stableEsymmPart R μ)) = of _ n (stableHsymmPart R μ) := by
+  rw [of_stableEsymmPart, of_stableHsymmPart, map_multiset_prod, Multiset.map_map]
+  simp
+
+/-- **`ω(h_μ) = e_μ`.** -/
+@[simp]
+theorem omega_of_stableHsymmPart (μ : n.Partition) :
+    omega R (of _ n (stableHsymmPart R μ)) = of _ n (stableEsymmPart R μ) := by
+  rw [← omega_of_stableEsymmPart, omega_omega]
+
+/-- **`ω` carries the elementary basis to the complete homogeneous basis.** -/
+theorem esymmPartBasis_map_omega :
+    (esymmPartBasis R).map (omega R).toLinearEquiv = hsymmPartBasis R :=
+  Module.Basis.eq_of_apply_eq fun μ => by simp
+
+/-- **`ω` is an isometry of the Hall inner product.** It permutes the Schur basis, which is
+orthonormal, by partition conjugation. -/
+@[simp]
+theorem hallInner_omega_omega (x y : SymmetricFunction R) :
+    hallInner R (omega R x) (omega R y) = hallInner R x y := by
+  have h : (hallInner R).compl₁₂ (omega R).toLinearMap (omega R).toLinearMap = hallInner R := by
+    have hω (μ : Σ n : ℕ, n.Partition) :
+        omega R (schurBasis R μ) = schurBasis R ⟨μ.1, μ.2.conjugate⟩ := by
+      rw [schurBasis_apply, schurBasis_apply, omega_of_stableSchur]
+    have hinj : Function.Injective fun μ : Σ n : ℕ, n.Partition =>
+        (⟨μ.1, μ.2.conjugate⟩ : Σ n : ℕ, n.Partition) :=
+      Function.LeftInverse.injective (g := fun μ => ⟨μ.1, μ.2.conjugate⟩) fun μ => by
+        simp [_root_.Nat.Partition.conjugate_conjugate]
+    refine (schurBasis R).ext fun μ => (schurBasis R).ext fun ν => ?_
+    simp only [LinearMap.compl₁₂_apply, AlgEquiv.toLinearMap_apply, hω, hallInner_schurBasis,
+      hinj.eq_iff]
+  exact LinearMap.congr_fun₂ h x y
+
+end SymmetricFunction
+
+/-- **`ω(e_μ) = h_μ`** among the symmetric functions of degree `n`. -/
+@[simp]
+theorem stableOmega_stableEsymmPart (μ : n.Partition) :
+    stableOmega R n (stableEsymmPart R μ) = stableHsymmPart R μ := by
+  have h := SymmetricFunction.omega_of_stableEsymmPart (R := R) μ
+  rw [SymmetricFunction.omega_of] at h
+  exact DirectSum.of_injective n h
+
+/-- **`ω(h_μ) = e_μ`** among the symmetric functions of degree `n`. -/
+@[simp]
+theorem stableOmega_stableHsymmPart (μ : n.Partition) :
+    stableOmega R n (stableHsymmPart R μ) = stableEsymmPart R μ := by
+  rw [← stableOmega_stableEsymmPart, stableOmega_stableOmega]
+
+/-- **The involution `ω` in degree `n` is an isometry of the Hall inner product.** -/
+@[simp]
+theorem stableHallInner_stableOmega (f g : stableSymmetricSubmodule R n) :
+    stableHallInner R n (stableOmega R n f) (stableOmega R n g) = stableHallInner R n f g := by
+  rw [← SymmetricFunction.hallInner_of_of, ← SymmetricFunction.omega_of,
+    ← SymmetricFunction.omega_of, SymmetricFunction.hallInner_omega_omega,
+    SymmetricFunction.hallInner_of_of]
+
+/-- **The forgotten symmetric function** `f_μ = ω(m_μ)` of a partition `μ` of `n`, the image of the
+monomial symmetric function under the involution `ω`. -/
+noncomputable def stableForgotten (μ : n.Partition) : stableSymmetricSubmodule R n :=
+  stableOmega R n (stableMsymm R μ)
+
+/-- `ω` sends the monomial symmetric function `m_μ` to the forgotten symmetric function `f_μ`. -/
+@[simp]
+theorem stableOmega_stableMsymm (μ : n.Partition) :
+    stableOmega R n (stableMsymm R μ) = stableForgotten R μ :=
+  (rfl)
+
+/-- `ω` sends the forgotten symmetric function `f_μ` back to the monomial symmetric function
+`m_μ`. -/
+@[simp]
+theorem stableOmega_stableForgotten (μ : n.Partition) :
+    stableOmega R n (stableForgotten R μ) = stableMsymm R μ := by
+  rw [← stableOmega_stableMsymm, stableOmega_stableOmega]
+
+variable (n) in
+/-- **The forgotten basis of the symmetric functions of degree `n`**: the forgotten symmetric
+functions `f_μ` of the partitions `μ` of `n`, the image of the monomial basis under `ω`. -/
+noncomputable def stableForgottenBasis :
+    Module.Basis n.Partition R (stableSymmetricSubmodule R n) :=
+  (stableMsymmBasis R n).map (stableOmega R n)
+
+/-- **The vectors of the forgotten basis are the forgotten symmetric functions.** -/
+@[simp]
+theorem stableForgottenBasis_apply (μ : n.Partition) :
+    stableForgottenBasis R n μ = stableForgotten R μ := by
+  rw [stableForgottenBasis, Module.Basis.map_apply, stableMsymmBasis_apply, stableForgotten]
+
+/-- **The complete homogeneous products and the monomial symmetric functions are dual for the Hall
+inner product**: `⟨h_μ, m_ν⟩ = δ_(μν)` for partitions `μ` and `ν` of `n`. -/
+@[simp]
+theorem stableHallInner_stableHsymmPart_stableMsymm (μ ν : n.Partition) :
+    stableHallInner R n (stableHsymmPart R μ) (stableMsymm R ν) = if μ = ν then 1 else 0 := by
+  have hh : stableSymmetricProj R n n (stableHsymmPart R μ) =
+      ⟨hsymmPart (Fin n) R μ, hsymmPart_mem_symmetricHomogeneousSubmodule μ⟩ :=
+    Subtype.ext (coe_stableSymmetricProj_stableHsymmPart R μ n)
+  have hm : stableSymmetricProj R n n (stableMsymm R ν) =
+      ⟨msymm (Fin n) R ν, msymm_mem_symmetricHomogeneousSubmodule ν⟩ :=
+    Subtype.ext (coe_stableSymmetricProj_stableMsymm n ν)
+  rw [← hallInner_stableSymmetricProj le_rfl, hh, hm]
+  exact hallInner_hsymmPart_msymm μ ν (by simpa using μ.card_parts_le)
+
+/-- **The elementary products and the forgotten symmetric functions are dual for the Hall inner
+product**: `⟨e_μ, f_ν⟩ = δ_(μν)` for partitions `μ` and `ν` of `n`, the image under the isometry
+`ω` of `⟨h_μ, m_ν⟩ = δ_(μν)`. -/
+@[simp]
+theorem stableHallInner_stableEsymmPart_stableForgotten (μ ν : n.Partition) :
+    stableHallInner R n (stableEsymmPart R μ) (stableForgotten R ν) = if μ = ν then 1 else 0 := by
+  rw [← stableOmega_stableHsymmPart, ← stableOmega_stableMsymm, stableHallInner_stableOmega,
+    stableHallInner_stableHsymmPart_stableMsymm]
+
+namespace SymmetricFunction
+
+/-- **The forgotten basis of the ring of symmetric functions**: the forgotten symmetric functions
+`f_μ = ω(m_μ)`, over all partitions `μ` of all degrees, the image of the monomial basis under `ω`;
+its vectors are read off by `TauCeti.SymmetricFunction.forgottenBasis_apply`. -/
+noncomputable def forgottenBasis : Module.Basis (Σ n : ℕ, n.Partition) R (SymmetricFunction R) :=
+  (monomialBasis R).map (omega R).toLinearEquiv
+
+variable {R}
+
+/-- `ω(m_μ) = f_μ` in `Λ_R`. -/
+@[simp]
+theorem omega_of_stableMsymm (μ : n.Partition) :
+    omega R (of _ n (stableMsymm R μ)) = of _ n (stableForgotten R μ) := by
+  rw [omega_of, stableOmega_stableMsymm]
+
+/-- `ω(f_μ) = m_μ` in `Λ_R`. -/
+@[simp]
+theorem omega_of_stableForgotten (μ : n.Partition) :
+    omega R (of _ n (stableForgotten R μ)) = of _ n (stableMsymm R μ) := by
+  rw [omega_of, stableOmega_stableForgotten]
+
+/-- **The vectors of the forgotten basis of `Λ_R` are the forgotten symmetric functions.** -/
+@[simp]
+theorem forgottenBasis_apply (μ : Σ n : ℕ, n.Partition) :
+    forgottenBasis R μ = of _ μ.1 (stableForgotten R μ.2) := by
+  rw [forgottenBasis, Module.Basis.map_apply, monomialBasis_apply]
+  exact omega_of_stableMsymm _
+
+end SymmetricFunction
+
+end CommRing
+
+/-! ### The Schur expansions of `h_μ` and `e_μ` -/
+
+section Kostka
+
+variable (R : Type*) [CommSemiring R] {n : ℕ}
+
+/-- **`h_μ = ∑_λ K_{λμ} s_λ`**: the complete homogeneous product symmetric function of a partition
+`μ` of `n` expands in the Schur functions of degree `n`, with the Kostka numbers `K_{λμ}` as
+coefficients. -/
+theorem stableHsymmPart_eq_sum_kostkaNumber_smul_stableSchur (μ : n.Partition) :
+    stableHsymmPart R μ = ∑ ν : n.Partition, (kostkaNumber ν μ : R) • stableSchur R ν :=
+  stableSymmetricSubmodule_ext fun d => Subtype.ext <| by
+    simp [hsymmPart_eq_sum_kostkaNumber_smul_schurPoly]
+
+/-- **`e_μ = ∑_λ K_{λᵗμ} s_λ`**: the elementary product symmetric function of a partition `μ` of
+`n` expands in the Schur functions of degree `n`, the coefficient of `s_λ` being the Kostka number
+`K_{λᵗμ}` of the conjugate partition `λᵗ`. -/
+theorem stableEsymmPart_eq_sum_kostkaNumber_conjugate_smul_stableSchur (μ : n.Partition) :
+    stableEsymmPart R μ =
+      ∑ ν : n.Partition, (kostkaNumber ν.conjugate μ : R) • stableSchur R ν := by
+  -- Over `ℤ`, apply `ω` to `h_μ = ∑_λ K_{λμ} s_λ` and reindex the sum by conjugation.
+  have hℤ : stableEsymmPart ℤ μ =
+      ∑ ν : n.Partition, (kostkaNumber ν.conjugate μ : ℤ) • stableSchur ℤ ν := by
+    rw [← stableOmega_stableHsymmPart, stableHsymmPart_eq_sum_kostkaNumber_smul_stableSchur,
+      map_sum]
+    exact Fintype.sum_bijective _ (Function.Involutive.bijective
+      _root_.Nat.Partition.conjugate_conjugate) _ _ fun ν => by
+        simp [_root_.Nat.Partition.conjugate_conjugate]
+  -- The coefficients are natural numbers, so the identity descends to `ℕ`, where it is
+  -- transported to `R` by the change of coefficients.
+  have hℕ : stableEsymmPart ℕ μ =
+      ∑ ν : n.Partition, kostkaNumber ν.conjugate μ • stableSchur ℕ ν :=
+    stableSymmetricMap_injective (Nat.castRingHom ℤ) Nat.cast_injective (by simpa using hℤ)
+  simpa using congrArg (stableSymmetricMap (Nat.castRingHom R) n) hℕ
+
+end Kostka
+
+section KostkaCommRing
+
+variable (R : Type*) [CommRing R] {n : ℕ}
+
+/-- **The Schur coordinates of `h_μ` are the Kostka numbers**: the coordinate of `h_μ` at `s_λ` is
+`K_{λμ}`. -/
+@[simp]
+theorem stableSchurBasis_repr_stableHsymmPart (μ ν : n.Partition) :
+    (stableSchurBasis R n).repr (stableHsymmPart R μ) ν = kostkaNumber ν μ := by
+  simp [stableHsymmPart_eq_sum_kostkaNumber_smul_stableSchur, Finsupp.single_apply]
+
+/-- **The Schur coordinates of `e_μ` are Kostka numbers**: the coordinate of `e_μ` at `s_λ` is
+`K_{λᵗμ}`. -/
+@[simp]
+theorem stableSchurBasis_repr_stableEsymmPart (μ ν : n.Partition) :
+    (stableSchurBasis R n).repr (stableEsymmPart R μ) ν = kostkaNumber ν.conjugate μ := by
+  simp [stableEsymmPart_eq_sum_kostkaNumber_conjugate_smul_stableSchur, Finsupp.single_apply]
+
+end KostkaCommRing
+
+section Rat
+
+variable (R : Type*) [CommRing R] [Algebra ℚ R]
+
+namespace SymmetricFunction
+
+/-- **The power-sum basis of the ring of symmetric functions over a `ℚ`-algebra**: the power-sum
+products `p_μ`, over all partitions `μ` of all degrees, form an `R`-basis of `Λ_R`. It is the
+monomial basis of `R[X₀, X₁, …]` carried along the power-sum presentation; its vectors are read off
+by `TauCeti.SymmetricFunction.psumPartBasis_apply`. -/
+noncomputable def psumPartBasis : Module.Basis (Σ n : ℕ, n.Partition) R (SymmetricFunction R) :=
+  ((basisMonomials ℕ R).map (psumAlgEquiv R).toLinearEquiv).reindex
+    sigmaPartitionEquivFinsupp.symm
+
+/-- **The vectors of the power-sum basis of `Λ_R` are the power-sum products.** -/
+@[simp]
+theorem psumPartBasis_apply (μ : Σ n : ℕ, n.Partition) :
+    psumPartBasis R μ = of _ μ.1 (stablePsumPart R μ.2) := by
+  simp [psumPartBasis, psumAlgHom_monomial_sigmaPartitionEquivFinsupp]
+
+end SymmetricFunction
+
+end Rat
+
+end TauCeti

@@ -184,7 +184,7 @@ theorem orderSystem_ord (P : Place k F) (x : IdeleGroup k F) :
 /-- **The divisor homomorphism** `J_F → Div(F)`, `x ↦ ∑_P ord_P(x_P) · P`, in its additivized
 form: the principal-divisor homomorphism of `TauCeti.IdeleGroup.orderSystem`. -/
 def divisorHom : Additive (IdeleGroup k F) →+ Divisor k F :=
-  (orderSystem k F).principalHom
+  (orderSystem k F).principalDivisor
 
 /-- **The divisor** `div x = ∑_P ord_P(x_P) · P` of an idele. -/
 def divisor (x : IdeleGroup k F) : Divisor k F :=

@@ -14,7 +14,9 @@ import TauCeti.Analysis.Normed.Group.Prod
 
 Let `W` be a subspace of an inner product space `E` and `s` a set of vectors. A vector `y` is
 orthogonal to `W ⊔ span s` exactly when it is orthogonal to `W` and to every vector of `s`
-(`Submodule.mem_orthogonal_sup_span_iff`).
+(`Submodule.mem_orthogonal_sup_span_iff`). Adjoining a finite family to `W` lowers the dimension
+of `Wᗮ` by at most the number of vectors
+(`Submodule.finrank_orthogonal_sub_card_le_finrank_orthogonal_sup_span`).
 
 In a finite-dimensional real inner product space, the projection onto `K = W ⊔ span {aᵢ | i ∈ N}`
 is controlled by the projection onto `W` and the pairings with the `aᵢ`: there is `C` with
@@ -25,6 +27,10 @@ is controlled by the projection onto `W` and the pairings with the `aᵢ`: there
 ## Main results
 
 * `Submodule.mem_orthogonal_sup_span_iff`: membership in `(W ⊔ span s)ᗮ`.
+* `Submodule.finrank_orthogonal_sub_card_le_finrank_orthogonal_sup_span`:
+  `finrank (W ⊔ span (range v))ᗮ ≥ finrank Wᗮ - card ι` for a finite family `v : ι → E`. In a
+  finite-dimensional space these finranks are codimensions, so adjoining `v` lowers the
+  codimension of `W` by at most `card ι`.
 * `Submodule.exists_sq_norm_starProjection_sup_span_le`: the coercivity bound on
   `W ⊔ span {aᵢ | i ∈ N}`.
 -/
@@ -49,6 +55,31 @@ theorem mem_orthogonal_sup_span_iff {W : Submodule 𝕜 E} {s : Set E} {y : E} :
   have : span 𝕜 s ≤ (𝕜 ∙ y)ᗮ :=
     span_le.2 fun v hv ↦ mem_orthogonal_singleton_iff_inner_right.2 (h v hv)
   exact mem_orthogonal_singleton_iff_inner_right.1 (this hu)
+
+/-- Adjoining a finite family `v` to a subspace `W` lowers the dimension of the orthogonal
+complement by at most the number of vectors. -/
+theorem finrank_orthogonal_sub_card_le_finrank_orthogonal_sup_span {ι : Type*} [Fintype ι]
+    (W : Submodule 𝕜 E) (v : ι → E) :
+    Module.finrank 𝕜 Wᗮ - Fintype.card ι ≤
+      Module.finrank 𝕜 (W ⊔ span 𝕜 (Set.range v))ᗮ := by
+  by_cases hW : FiniteDimensional 𝕜 Wᗮ
+  swap
+  · simp [Module.finrank_of_not_finite hW]
+  -- The vectors of `Wᗮ` orthogonal to every `v i` form the kernel of a map to `ι → 𝕜`, and
+  -- they lie in `(W ⊔ span 𝕜 (range v))ᗮ`.
+  let f : Wᗮ →ₗ[𝕜] ι → 𝕜 := LinearMap.pi fun i ↦ (innerₛₗ 𝕜 (v i)).comp Wᗮ.subtype
+  have hker : (LinearMap.ker f).map Wᗮ.subtype ≤ (W ⊔ span 𝕜 (Set.range v))ᗮ := by
+    rintro _ ⟨x, hx, rfl⟩
+    refine mem_orthogonal_sup_span_iff.2 ⟨x.property, ?_⟩
+    rintro _ ⟨i, rfl⟩
+    exact inner_eq_zero_symm.1 (congr_fun hx i)
+  have := finiteDimensional_of_le
+    (orthogonal_le (le_sup_left (a := W) (b := span 𝕜 (Set.range v))))
+  have h₁ := (Submodule.finrank_mono hker).trans_eq' (finrank_map_subtype_eq _ _)
+  have h₂ := f.finrank_range_add_finrank_ker
+  have h₃ := (LinearMap.range f).finrank_le
+  rw [Module.finrank_fintype_fun_eq_card] at h₃
+  omega
 
 end RCLike
 

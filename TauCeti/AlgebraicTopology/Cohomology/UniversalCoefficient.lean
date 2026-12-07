@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Projective.Dimension
 public import TauCeti.Algebra.Homology.UniversalCoefficient.Naturality
 public import TauCeti.AlgebraicTopology.Cohomology.Kronecker
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
+import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import TauCeti.Algebra.Module.Projective.LinearMap
 import TauCeti.AlgebraicTopology.Singular.Reduced
 
@@ -68,6 +69,9 @@ free in that degree and zero above it, while in the top degree it need not be to
 * `TopCat.singularKroneckerLinearEquivOfProjectiveHomology` and
   `TopPair.singularKroneckerLinearEquivOfProjectiveHomology`: the same isomorphisms into the
   modules of `k`-linear maps `Hₙ(X; R) →ₗ[k] M` and `Hₙ(X, A; R) →ₗ[k] M`.
+* `TopCat.singularCohomologyLinearEquivOfHomologyLinearEquiv`: with homology projective below `n`
+  and `Hₙ(X; k) ≃ₗ[k] k`, evaluation on the homology class corresponding to `1` is an isomorphism
+  `Hⁿ(X; k, M) ≃ₗ[k] M`.
 * `TopCat.isZero_singularCohomology_of_projective_homology_lt`,
   `TopCat.finite_singularCohomology_of_projective_homology_lt` and
   `TopCat.free_singularCohomology_of_projective_homology_lt`: with projective homology below
@@ -309,6 +313,55 @@ lemma singularKronecker_singularKroneckerLinearEquivOfProjectiveHomology_symm (n
     ModuleCat.hom_ofHom]
 
 end ProjectiveHomology
+
+section HomologyLinearEquiv
+
+variable {k : Type w} [CommRing k] (X : TopCat.{w}) (M : ModuleCat.{w} k) {n : ℕ}
+  (hP : ∀ j < n,
+    Projective (((singularHomologyFunctor (ModuleCat.{w} k) j).obj (ModuleCat.of k k)).obj X))
+  (e : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (ModuleCat.of k k)).obj X ≃ₗ[k] k)
+
+/-- **The cohomology in a degree where the homology is free of rank one**: over a commutative ring
+`k`, if `Hⱼ(X; k)` is projective for `j < n` and `e : Hₙ(X; k) ≃ₗ[k] k`, then
+`Hⁿ(X; k, M) ≃ₗ[k] M` for every module `M`, evaluating a class on the homology class `e.symm 1`
+(`TopCat.singularCohomologyLinearEquivOfHomologyLinearEquiv_apply`). -/
+def singularCohomologyLinearEquivOfHomologyLinearEquiv :
+    X.singularCohomology (ModuleCat.of k k) k M n ≃ₗ[k] M :=
+  LinearEquiv.ofBijective _ (X.singularKronecker_bijective_of_projective_homology_lt M n hP) ≪≫ₗ
+    ModuleCat.homLinearEquiv ≪≫ₗ e.arrowCongr (LinearEquiv.refl k M) ≪≫ₗ
+      LinearMap.ringLmapEquivSelf k k M
+
+/-- `TopCat.singularCohomologyLinearEquivOfHomologyLinearEquiv` evaluates a class on the homology
+class corresponding to `1`. -/
+@[simp]
+lemma singularCohomologyLinearEquivOfHomologyLinearEquiv_apply
+    (α : X.singularCohomology (ModuleCat.of k k) k M n) :
+    X.singularCohomologyLinearEquivOfHomologyLinearEquiv M hP e α =
+      X.singularKronecker k n α (e.symm 1) := by
+  simp [singularCohomologyLinearEquivOfHomologyLinearEquiv]
+
+/-- The inverse of `TopCat.singularCohomologyLinearEquivOfHomologyLinearEquiv` sends `m` to the
+class taking the value `m` on the homology class corresponding to `1`. -/
+@[simp]
+lemma singularKronecker_singularCohomologyLinearEquivOfHomologyLinearEquiv_symm (m : M) :
+    X.singularKronecker k n ((X.singularCohomologyLinearEquivOfHomologyLinearEquiv M hP e).symm m)
+      (e.symm 1) = m := by
+  rw [← singularCohomologyLinearEquivOfHomologyLinearEquiv_apply X M hP,
+    LinearEquiv.apply_symm_apply]
+
+open MonoidalCategory in
+/-- With coefficients in the monoidal unit `𝟙_ (ModuleCat k)`, every class of `Hⁿ(X; k)` is a
+multiple of the generator: the inverse of
+`TopCat.singularCohomologyLinearEquivOfHomologyLinearEquiv` sends `c` to `c` times the class
+corresponding to `1`. -/
+lemma singularCohomologyLinearEquivOfHomologyLinearEquiv_symm_eq_smul (c : k) :
+    (X.singularCohomologyLinearEquivOfHomologyLinearEquiv (𝟙_ (ModuleCat.{w} k)) hP e).symm c =
+      c • (X.singularCohomologyLinearEquivOfHomologyLinearEquiv (𝟙_ (ModuleCat.{w} k)) hP e).symm
+        1 := by
+  -- The carrier of `𝟙_ (ModuleCat k)` is `k` acting on itself, so `c • 1` is `c * 1`.
+  rw [LinearEquiv.symm_apply_eq, map_smul, LinearEquiv.apply_symm_apply, smul_eq_mul, mul_one]
+
+end HomologyLinearEquiv
 
 section Hereditary
 

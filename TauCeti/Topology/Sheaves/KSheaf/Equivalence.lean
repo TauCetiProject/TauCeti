@@ -10,6 +10,7 @@ public import TauCeti.Topology.Sheaves.KSheaf.ToPresheaf
 import Mathlib.CategoryTheory.Limits.Types.Filtered
 import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 import TauCeti.Topology.Sets.Compacts
+import TauCeti.Topology.Sheaves.KSheaf.Basic
 
 /-!
 # Sheaves and K-sheaves

@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.Compactness.LocallyCompact
 import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
 # Topology of open subgroups and their coset spaces
@@ -44,8 +45,15 @@ A compact set meets only finitely many left cosets of an open subgroup
 * `OpenSubgroup.directedOn_ge_isCompact_and_le`, `OpenSubgroup.isCoinitial_isCompact_and_le`:
   compact open subgroups below a given open subgroup `U₀` are downward-directed, and when `U₀` is
   compact they form a coinitial family in `OpenSubgroup G`.
+* `MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen`: continuity of a homomorphism
+  can be tested on any open subgroup.
 * `IsCompact.finite_image_mk`: a compact set meets only finitely many left cosets of an open
   subgroup.
+* `QuotientGroup.countable_of_isOpen`, `QuotientAddGroup.countable_of_isOpen`: the discrete
+  quotient of a separable group by an open subgroup is countable, and
+  `QuotientGroup.countable_of_isOpen_of_lindelofSpace`,
+  `QuotientAddGroup.countable_of_isOpen_of_lindelofSpace` the same for a Lindelöf (for instance
+  σ-compact) group.
 * `Subgroup.isOpen_conjAct_smul_subgroupOf`: for `K` open, `H ∩ aKa⁻¹` is open in `H`.
 -/
 
@@ -135,14 +143,8 @@ theorem continuous_mk_inf_iff [SeparatelyContinuousMul G] {U V : OpenSubgroup G}
       (Continuous fun x ↦ (g x : G ⧸ U.toSubgroup)) ∧
       (Continuous fun x ↦ (g x : G ⧸ V.toSubgroup)) := by
   constructor
-  · intro h
-    have hU : Continuous (Subgroup.quotientMapOfLE
-        (inf_le_left : U.toSubgroup ⊓ V.toSubgroup ≤ U.toSubgroup)) :=
-      (QuotientGroup.isQuotientMap_mk _).continuous_iff.mpr QuotientGroup.continuous_mk
-    have hV : Continuous (Subgroup.quotientMapOfLE
-        (inf_le_right : U.toSubgroup ⊓ V.toSubgroup ≤ V.toSubgroup)) :=
-      (QuotientGroup.isQuotientMap_mk _).continuous_iff.mpr QuotientGroup.continuous_mk
-    exact ⟨hU.comp h, hV.comp h⟩
+  · exact fun h ↦ ⟨(Subgroup.continuous_quotientMapOfLE inf_le_left).comp h,
+      (Subgroup.continuous_quotientMapOfLE inf_le_right).comp h⟩
   · rintro ⟨hU, hV⟩
     apply IsLocallyConstant.continuous
     rw [IsLocallyConstant.iff_isOpen_fiber_apply]
@@ -190,12 +192,55 @@ theorem continuous_mk_comap_iff [SeparatelyContinuousMul H] (U : OpenSubgroup H)
 
 end OpenSubgroup
 
+/-- When left translations on the source and target are continuous, a group homomorphism is
+continuous if and only if its restriction to an open subgroup is continuous. -/
+theorem MonoidHom.continuous_iff_continuous_domRestrict_of_isOpen {G A : Type*}
+    [Group G] [TopologicalSpace G] [ContinuousConstSMul G G]
+    [MulOneClass A] [TopologicalSpace A] [ContinuousConstSMul A A]
+    (ψ : G →* A) {H : Subgroup G} (hH : IsOpen (H : Set G)) :
+    Continuous ψ ↔ Continuous (ψ.domRestrict H) := by
+  refine ⟨fun h ↦ h.comp continuous_subtypeVal, fun h ↦ ?_⟩
+  have h₁ : ContinuousAt ψ 1 :=
+    ((continuousWithinAt_iff_continuousAt_domRestrict ψ H.one_mem).mpr
+      (h.continuousAt (x := 1))).continuousAt (hH.mem_nhds H.one_mem)
+  refine continuous_iff_continuousAt.mpr fun x ↦ ?_
+  have htranslate : ContinuousAt (fun y ↦ x⁻¹ * y) x :=
+    (continuous_const_smul x⁻¹).continuousAt
+  have h₁' : ContinuousAt ψ (x⁻¹ * x) := by simpa using h₁
+  have hpull := h₁'.comp htranslate
+  simpa [Function.comp_def, smul_eq_mul, ← map_mul, mul_assoc] using
+    (continuous_const_smul (ψ x)).continuousAt.comp hpull
+
 /-- A compact set meets only finitely many left cosets of an open subgroup. -/
 theorem IsCompact.finite_image_mk {G : Type*} [Group G] [TopologicalSpace G]
     [SeparatelyContinuousMul G] {K : Set G} (hK : IsCompact K) (W : OpenSubgroup G) :
     (((↑) : G → G ⧸ (W : Subgroup G)) '' K).Finite := by
   have := QuotientGroup.discreteTopology W.isOpen
   exact (hK.image continuous_quotient_mk').finite_of_discrete
+
+/-- The discrete quotient `G ⧸ J` of a separable group with separately continuous multiplication
+by an open subgroup `J` is countable. -/
+@[to_additive /-- The discrete quotient `G ⧸ J` of a separable additive group with separately
+continuous addition by an open additive subgroup `J` is countable. -/]
+theorem QuotientGroup.countable_of_isOpen {G : Type*} [Group G] [TopologicalSpace G]
+    [SeparatelyContinuousMul G] [TopologicalSpace.SeparableSpace G] {J : Subgroup G}
+    (hJ : IsOpen (J : Set G)) : Countable (G ⧸ J) := by
+  have : DiscreteTopology (G ⧸ J) := QuotientGroup.discreteTopology hJ
+  have : TopologicalSpace.SeparableSpace (G ⧸ J) :=
+    QuotientGroup.mk_surjective.denseRange.separableSpace QuotientGroup.continuous_mk
+  exact TopologicalSpace.separableSpace_iff_countable.1 inferInstance
+
+/-- The discrete quotient `G ⧸ J` of a Lindelöf group with separately continuous multiplication
+by an open subgroup `J` is countable. This covers σ-compact groups, in particular the locally
+compact groups that are countable at infinity. -/
+@[to_additive /-- The discrete quotient `G ⧸ J` of a Lindelöf additive group with separately
+continuous addition by an open additive subgroup `J` is countable. -/]
+theorem QuotientGroup.countable_of_isOpen_of_lindelofSpace {G : Type*} [Group G]
+    [TopologicalSpace G] [SeparatelyContinuousMul G] [LindelofSpace G] {J : Subgroup G}
+    (hJ : IsOpen (J : Set G)) : Countable (G ⧸ J) := by
+  have : DiscreteTopology (G ⧸ J) := QuotientGroup.discreteTopology hJ
+  have : LindelofSpace (G ⧸ J) := Quotient.lindelofSpace
+  exact countable_of_Lindelof_of_discrete
 
 namespace Subgroup
 

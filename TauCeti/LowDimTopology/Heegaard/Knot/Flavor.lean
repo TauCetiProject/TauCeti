@@ -148,7 +148,7 @@ its image in `CF^∞`, forgetting the second index, has polynomial coefficients,
 `CF⁻`. -/
 theorem knotInfinityForget_mem_minusLattice_iff {c : H.Generator × ℤ × ℤ →₀ ZMod 2}
     (hc : c ∈ H.knotInfinityAlexanderSubmodule A) :
-    H.knotInfinityForget c ∈ H.minusLattice ↔
+    H.knotInfinityForget c ∈ H.minusLattice (ZMod 2) ↔
       c ∈ H.knotInfinityFiltration {p | p.1 ≤ 0} := by
   simp only [mem_minusLattice_iff, Set.mem_range, exists_toLaurent_eq_iff,
     coeff_knotInfinityForget_apply hc, mem_knotInfinityFiltration_iff, Set.mem_ofPred_eq]
@@ -185,7 +185,8 @@ theorem mem_knotInfinityMinusSubmodule_iff {c : H.knotInfinityAlexanderSubmodule
 
 /-- A chain of `CFK^∞` lies in `C{i ≤ 0}` exactly when its image in `CF^∞` lies in `CF⁻`. -/
 theorem knotInfinityAlexanderEquiv_mem_minusLattice_iff {c : H.knotInfinityAlexanderSubmodule A} :
-    H.knotInfinityAlexanderEquiv A c ∈ H.minusLattice ↔ c ∈ H.knotInfinityMinusSubmodule A := by
+    H.knotInfinityAlexanderEquiv A c ∈ H.minusLattice (ZMod 2) ↔
+      c ∈ H.knotInfinityMinusSubmodule A := by
   rw [knotInfinityAlexanderEquiv_apply]
   exact knotInfinityForget_mem_minusLattice_iff c.property
 
@@ -194,7 +195,7 @@ theorem map_knotInfinityMinusSubmodule :
     (H.knotInfinityMinusSubmodule A).map
         (H.knotInfinityAlexanderEquiv A :
           H.knotInfinityAlexanderSubmodule A →ₗ[ZMod 2] H.Generator →₀ (ZMod 2)[T;T⁻¹]) =
-      H.minusLattice.restrictScalars (ZMod 2) := by
+      (H.minusLattice (ZMod 2)).restrictScalars (ZMod 2) := by
   ext d
   rw [Submodule.mem_map_equiv, Submodule.restrictScalars_mem,
     ← knotInfinityAlexanderEquiv_mem_minusLattice_iff, LinearEquiv.apply_symm_apply]
@@ -296,8 +297,9 @@ chain to the class of its image in `CF^∞`, forgetting the second index. It is 
 noncomputable def knotInfinityPlusMap (A : H.Generator → ℤ) (w : Basepoint) :
     H.knotInfinityAlexanderSubmodule A →ₗ[ZMod 2]
       (H.Generator →₀ (ZMod 2)[T;T⁻¹]) ⧸
-        (H.withBasepoints fun _ : Unit => H.basepoint w).minusLattice :=
-  (H.withBasepoints fun _ : Unit => H.basepoint w).minusLattice.mkQ.restrictScalars (ZMod 2) ∘ₗ
+        (H.withBasepoints fun _ : Unit => H.basepoint w).minusLattice (ZMod 2) :=
+  ((H.withBasepoints fun _ : Unit => H.basepoint w).minusLattice (ZMod 2)).mkQ.restrictScalars
+      (ZMod 2) ∘ₗ
     (H.knotInfinityAlexanderEquiv A).toLinearMap
 
 variable {w : Basepoint}

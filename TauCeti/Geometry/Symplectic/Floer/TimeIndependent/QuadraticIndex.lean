@@ -149,7 +149,7 @@ private theorem index_scalarCauchyRiemannOperator_add_two_pi_mul_intCast_of_memL
     (scalarCauchyRiemannOperator F fun s ↦ c s + 2 * π * k).index =
       (scalarCauchyRiemannOperator F c).index := by
   rw [← funext fun z : ℝ × ℝ ↦ firstOrderJetCoeff_neg_comp_neg_smul (F := F) (c z.1)] at hM
-  have h := index_jetOperator_firstOrderJetCoeff_trivializedCoeff
+  have h := index_jetOperator_firstOrderJetCoeff_trivializedCoeff (p := 2)
     (contDiff_windingRotationLoop F k) (periodic_windingRotationLoop F k)
     (isInvertible_windingRotationLoop k) (J := fun _ ↦ complexI F) (J₀ := fun _ ↦ complexI F)
     (complexI_comp_windingRotationLoop k) (S := fun z ↦ -c z.1 • complexI F) hM

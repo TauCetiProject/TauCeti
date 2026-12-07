@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Noetherian.Defs
-public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.SelmerModule
+public import TauCeti.Algebra.Module.FunctionModule
+public import TauCeti.Algebra.MonoidAlgebra.RelationModule.TiedRows
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Selmer.Basic
+public import TauCeti.RingTheory.DiscreteValuationRing.BlockSolutions
 
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 import TauCeti.RingTheory.Ideal.ArtinRees
 
@@ -45,6 +49,14 @@ of the `z(g)`: for `k` large, an element of `N ∩ I ^ k M` is a combination `�
 `θ_g ∈ I`, so the corresponding combination of the `c(g)` lies in `I • V = 0`. In particular `c(g)`
 depends only on `z(g)` modulo `I ^ k M`.
 
+Ribet cocycles also arise from the rows of Ribet's method. Let `G` be a monoid, `R` an
+`O`-algebra, `𝔞` a left ideal of `R[G]`, and let the rows `z g ∈ R[G]^ι` be coordinates of the
+`g - 1` in the `gen i - 1` modulo `𝔞`. For an `O`-algebra map `f : R[G] → M_r(O)` and a solution
+`v ∈ (E^r)^ι` of the rows tied modulo `𝔞` through `f` (`TauCeti.blockSolutions` of
+`TauCeti.MonoidAlgebra.tiedRows`), the map `g ↦ ∑ i, f (z g i) • v i` is a Ribet cocycle for
+`g ↦ f(g)`: the cocycle rows and the rows of the relations in `𝔞` are tied. It takes the value
+`v i` at `gen i`, so the solution module is no longer than the module of Ribet cocycles.
+
 ## Main definitions
 
 * `TauCeti.ribetCocycles O V z ρ T`: the `ρ`-cocycles `G → V` vanishing on `T` that obey every
@@ -56,8 +68,13 @@ depends only on `z(g)` modulo `I ^ k M`.
 * `TauCeti.ribetCocycles_anti`: fewer vanishing conditions give a larger module.
 * `TauCeti.comp_mem_ribetCocycles`, `TauCeti.comp_mem_ribetCocycles_iff`: a linear map of
   coefficients preserves Ribet cocycles, and an injective one reflects them.
+* `TauCeti.ribetCocycles_comp_of_injective`: the Ribet cocycles relative to `z` depend only on the
+  scalar relations of `z`, which an injective linear map does not change.
 * `TauCeti.mem_cocycleSelmerModule_iff_isLocallyConstant_and_mem_ribetCocycles`: on a topological
   group, the locally constant Ribet cocycles form a Selmer module of cocycles.
+* `TauCeti.functionModule_le_ribetCocycles`: a module of relations containing the cocycle rows,
+  the rows at the points of `T` and the rows `∑_g θ_g • z g` of the scalar relations of `w` has a
+  module of functions (`Submodule.functionModule`) made of Ribet cocycles.
 * `TauCeti.exists_forall_linearCombination_eq_zero_of_mem_pow_smul_top`: over a noetherian ring and
   for `z` in a finite module, there is `k` such that every map `c` obeying the scalar relations of
   `z`, with values killed by `I`, kills every combination `θ` with `∑_g θ_g • z(g) ∈ I ^ k M`.
@@ -69,6 +86,12 @@ depends only on `z(g)` modulo `I ^ k M`.
 * `TauCeti.exists_submodule_injOn_fst_of_mem_ribetCocycles_matrix`: the same for a finite family of
   matrix representations `u_x`, with `z(g) = (u_x(g) - 1)_x`, and a Ribet cocycle with values in
   `(O / a)^d`.
+* `TauCeti.mem_ribetCocycles_of_mem_blockSolutions_tiedRows`: a solution of the tied rows
+  through `f` defines a Ribet cocycle for `g ↦ f(g)`.
+* `TauCeti.sum_smul_eq_of_mem_blockSolutions_tiedRows`: that cocycle takes the value `v i` at
+  `gen i`.
+* `TauCeti.length_blockSolutions_tiedRows_le_length_ribetCocycles`: the solution module of the
+  tied rows is no longer than the module of Ribet cocycles.
 
 ## References
 
@@ -90,6 +113,14 @@ submodule spanned by the pairs `(z(g), c(g))` and the Artin–Rees lemma) follow
 Apache 2.0, Copyright 2026 Anthropic, PBC). Here the family of matrix representations is
 generalised to any cocycle with values in a finite module, the element `a` to an ideal killing the
 coefficients, and the group to a type with a multiplication.
+
+The cocycle of a solution of the tied rows, its values at the generators and the resulting length
+bound follow the proof of `New.Selmer.exists_block_rows` (file
+`src/New/Congruences/FirstOrder/FittingBlock.lean`) in grh-lean, at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, where the cocycle is `Ψ ∘ z` for the linear form `Ψ`
+defined by a solution. Here the rows are tied modulo any left ideal of `R[G]`, the vanishing set is
+any set of points whose rows agree through `f` with tied rows, and the bound is between the two
+lengths.
 -/
 
 public section
@@ -190,6 +221,14 @@ theorem comp_mem_ribetCocycles_iff (hf : Function.Injective f) :
 
 end Map
 
+/-- **Ribet cocycles depend only on the scalar relations of `z`**: composing `z` with an injective
+linear map does not change them. -/
+theorem ribetCocycles_comp_of_injective {M' : Type*} [AddCommMonoid M'] [Module O M']
+    {f : M →ₗ[O] M'} (hf : Function.Injective f) :
+    ribetCocycles O V (f ∘ z) ρ T = ribetCocycles O V z ρ T := by
+  ext c
+  simp only [mem_ribetCocycles_iff, ← Finsupp.apply_linearCombination, map_eq_zero_iff f hf]
+
 /-- **Locally constant Ribet cocycles are a Selmer module.** On a topological `G`, the Selmer module
 of cocycles vanishing on `T` whose relations are the scalar relations of `z`, read in `A` through
 `algebraMap O A`, consists of the locally constant Ribet cocycles. -/
@@ -197,14 +236,40 @@ theorem mem_cocycleSelmerModule_iff_isLocallyConstant_and_mem_ribetCocycles [Top
     c ∈ cocycleSelmerModule O V ρ T (Finsupp.mapRange.linearMap (Algebra.linearMap O A) ''
         LinearMap.ker (Finsupp.linearCombination O z)) ↔
       IsLocallyConstant c ∧ c ∈ ribetCocycles O V z ρ T := by
-  have h (θ : G →₀ O) : Finsupp.linearCombination A c
-      (Finsupp.mapRange.linearMap (Algebra.linearMap O A) θ) =
-        Finsupp.linearCombination O c θ := by
-    simp [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index, algebraMap_smul]
   simp only [mem_cocycleSelmerModule_iff, mem_ribetCocycles_iff, Set.forall_mem_image,
-    SetLike.mem_coe, LinearMap.mem_ker, h]
+    SetLike.mem_coe, LinearMap.mem_ker, Finsupp.mapRange.linearMap_apply, Algebra.coe_linearMap,
+    Finsupp.linearCombination_mapRange_algebraMap]
 
 end Definition
+
+section FunctionModule
+
+variable {G : Type*} [Mul G] {O R F E M : Type*} [CommRing O] [Semiring R] [AddCommMonoid F]
+  [Module O F] [Module R F] [SMul O R] [IsScalarTower O R F] [AddCommGroup E] [Module O E]
+  [AddCommMonoid M] [Module O M]
+
+/-- **Modules of functions of cocycle relations consist of Ribet cocycles.** Let `N ⊆ F` be a
+module of relations along `Φ : E → F` and `z : G → E`, and let `χ : G → O` and `w : G → M`. If
+`N` contains the images under `Φ` of the cocycle rows `z (g h) - z g - χ g • z h`, of the `z t`
+for `t ∈ T`, and of every combination `∑_g θ_g • z g` with `∑_g θ_g • w g = 0`, then every member
+of the module of functions of `N` with values in `O ⧸ (p)` is a Ribet cocycle for `χ` relative to
+`w` that vanishes on `T`. -/
+theorem functionModule_le_ribetCocycles {N : Submodule R F} {Φ : E →ₗ[O] F} {z : G → E}
+    {χ : G → O} {w : G → M} {T : Set G}
+    (h_cocycle : ∀ g h, Φ (z (g * h) - z g - χ g • z h) ∈ N) (h_T : ∀ t ∈ T, Φ (z t) ∈ N)
+    (h_rel : ∀ θ : G →₀ O, Finsupp.linearCombination O w θ = 0 →
+      Φ (Finsupp.linearCombination O z θ) ∈ N) (p : O) :
+    N.functionModule Φ z p ≤ ribetCocycles O (O ⧸ Ideal.span {p}) w χ T := by
+  intro c hc
+  obtain ⟨Ψ, hΨ, hc⟩ := Submodule.mem_functionModule.mp hc
+  obtain rfl : Ψ ∘ z = c := funext hc
+  refine ⟨fun g h ↦ ?_, fun t ht ↦ hΨ _ (h_T t ht), fun θ hθ ↦ ?_⟩
+  · have h := hΨ _ (h_cocycle g h)
+    rwa [map_sub, map_sub, map_smul, sub_sub, sub_eq_zero] at h
+  · rw [← Finsupp.apply_linearCombination]
+    exact hΨ _ (h_rel θ hθ)
+
+end FunctionModule
 
 section ArtinRees
 
@@ -359,5 +424,101 @@ theorem exists_submodule_injOn_fst_of_mem_ribetCocycles_matrix {u : X → G → 
       Submodule.mem_top
 
 end Matrix
+
+section TiedRows
+
+open _root_.MonoidAlgebra
+open scoped Matrix.Module
+
+variable {O R G ι r E M : Type*} [CommRing O] [Ring R] [Algebra O R] [Monoid G] [Fintype ι]
+  [Fintype r] [DecidableEq r] [AddCommGroup E] [Module O E] [AddCommMonoid M]
+  [Module O M] {gen : ι → G} {𝔞 : Ideal R[G]} {z : G → ι → R[G]} (f : R[G] →ₐ[O] Matrix r r O)
+  {v : ι → r → E}
+
+/-- Pairing rows with `v` through `f`, `s ↦ ∑ i, f (s i) • v i`, as an `O`-linear map. -/
+private def pairing (v : ι → r → E) : (ι → R[G]) →ₗ[O] r → E where
+  toFun s := ∑ i, f (s i) • v i
+  map_add' s s' := by simp [add_smul, Finset.sum_add_distrib]
+  map_smul' c s := by simp [Finset.smul_sum, smul_assoc]
+
+private theorem pairing_apply (s : ι → R[G]) : pairing f v s = ∑ i, f (s i) • v i :=
+  (rfl)
+
+/-- A solution of the tied rows pairs every tied row to `0`. -/
+private theorem pairing_eq_zero (hv : v ∈ blockSolutions f (MonoidAlgebra.tiedRows gen 𝔞) E)
+    {s : ι → R[G]} (hs : s ∈ MonoidAlgebra.tiedRows gen 𝔞) : pairing f v s = 0 := by
+  rw [pairing_apply]
+  exact (mem_blockSolutions_iff_sum_smul_eq_zero f _).mp hv s hs
+
+/-- **A solution of the tied rows takes its own values at the generators.** If the rows `z g` are
+coordinates of the `g - 1` in the `gen i - 1` modulo `𝔞` and `v` is a solution of the rows tied
+modulo `𝔞` through `f`, then `∑ j, f (z (gen i) j) • v j = v i`. -/
+theorem sum_smul_eq_of_mem_blockSolutions_tiedRows
+    (hz : ∀ g, ∑ i, z g i * (single (gen i) 1 - 1) - (single g 1 - 1) ∈ 𝔞)
+    (hv : v ∈ blockSolutions f (MonoidAlgebra.tiedRows gen 𝔞) E) (i : ι) :
+    ∑ j, f (z (gen i) j) • v j = v i := by
+  classical
+  -- The generator row `z (gen i) - e_i` is tied, and `e_i` pairs to `v i`.
+  have h := pairing_eq_zero f hv (MonoidAlgebra.sub_single_mem_tiedRows_iff.mpr (hz (gen i)))
+  rw [map_sub, sub_eq_zero, pairing_apply, pairing_apply] at h
+  rw [h, Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp)]
+  simp
+
+/-- **Solutions of tied rows are Ribet cocycles.** Let the rows `z g` be coordinates of the `g - 1`
+in the `gen i - 1` modulo a left ideal `𝔞` of `R[G]` which contains `∑_g θ_g • (g - 1)` for every
+scalar relation `∑_g θ_g • w g = 0` of `w`. Let `T` consist of points `t` such that some tied row
+has, through the `O`-algebra map `f : R[G] → M_r(O)`, the image of `z t`. Then for every solution
+`v` of the tied rows through `f`, the map `g ↦ ∑ i, f (z g i) • v i` is a Ribet cocycle for
+`g ↦ f(g)` relative to `w` that vanishes on `T`. -/
+theorem mem_ribetCocycles_of_mem_blockSolutions_tiedRows
+    (hz : ∀ g, ∑ i, z g i * (single (gen i) 1 - 1) - (single g 1 - 1) ∈ 𝔞)
+    {w : G → M} (h_rel : ∀ θ : G →₀ O, Finsupp.linearCombination O w θ = 0 →
+      Finsupp.linearCombination O (fun g ↦ single g (1 : R) - 1) θ ∈ 𝔞)
+    {T : Set G} (hT : ∀ t ∈ T, ∃ s ∈ MonoidAlgebra.tiedRows gen 𝔞, ∀ i, f (s i) = f (z t i))
+    (hv : v ∈ blockSolutions f (MonoidAlgebra.tiedRows gen 𝔞) E) :
+    (fun g ↦ ∑ i, f (z g i) • v i) ∈ ribetCocycles O (r → E) w (fun g ↦ f (single g 1)) T := by
+  -- The map is `g ↦ pairing f v (z g)`.
+  have hc : (fun g ↦ ∑ i, f (z g i) • v i) = pairing f v ∘ z := funext fun g ↦ (pairing_apply f _)
+  rw [hc, mem_ribetCocycles_iff]
+  refine ⟨fun g h ↦ ?_, fun t ht ↦ ?_, fun θ hθ ↦ ?_⟩
+  · -- The cocycle row `z (g h) - z g - g z h` is tied.
+    have hrow := pairing_eq_zero f hv
+      (MonoidAlgebra.sub_sub_smul_mem_tiedRows (hz (g * h)) (hz g) (hz h))
+    have hgh : pairing f v (single g (1 : R) • z h) = f (single g 1) • pairing f v (z h) := by
+      simp [pairing_apply, mul_smul, Finset.smul_sum]
+    rwa [map_sub, map_sub, hgh, sub_sub, sub_eq_zero] at hrow
+  · obtain ⟨s, hs, hfs⟩ := hT t ht
+    rw [Function.comp_apply, pairing_apply, ← pairing_eq_zero f hv hs, pairing_apply]
+    simp [hfs]
+  · -- The row `∑_g θ_g z g` of the scalar relation `θ`, with coefficients moved to `R[G]`, is tied.
+    rw [← Finsupp.apply_linearCombination,
+      ← Finsupp.linearCombination_mapRange_algebraMap (A := R[G])]
+    exact pairing_eq_zero f hv (MonoidAlgebra.linearCombination_mem_tiedRows _
+      Finsupp.support_mapRange (fun g _ ↦ hz g)
+      (by rw [Finsupp.linearCombination_mapRange_algebraMap]; exact h_rel θ hθ))
+
+/-- **The solutions of the tied rows are no longer than the Ribet cocycles.** Under the hypotheses
+of `TauCeti.mem_ribetCocycles_of_mem_blockSolutions_tiedRows`, the solution module of the tied
+rows through `f` is no longer than the module of Ribet cocycles for `g ↦ f(g)` relative to `w`
+that vanish on `T`. -/
+theorem length_blockSolutions_tiedRows_le_length_ribetCocycles
+    (hz : ∀ g, ∑ i, z g i * (single (gen i) 1 - 1) - (single g 1 - 1) ∈ 𝔞)
+    {w : G → M} (h_rel : ∀ θ : G →₀ O, Finsupp.linearCombination O w θ = 0 →
+      Finsupp.linearCombination O (fun g ↦ single g (1 : R) - 1) θ ∈ 𝔞)
+    {T : Set G} (hT : ∀ t ∈ T, ∃ s ∈ MonoidAlgebra.tiedRows gen 𝔞, ∀ i, f (s i) = f (z t i)) :
+    Module.length O (blockSolutions f (MonoidAlgebra.tiedRows gen 𝔞) E) ≤
+      Module.length O (ribetCocycles O (r → E) w (fun g ↦ f (single g 1)) T) := by
+  let L : blockSolutions f (MonoidAlgebra.tiedRows gen 𝔞) E →ₗ[O]
+      ribetCocycles O (r → E) w (fun g ↦ f (single g 1)) T :=
+    { toFun v := ⟨_, mem_ribetCocycles_of_mem_blockSolutions_tiedRows f hz h_rel hT v.property⟩
+      map_add' v v' := by ext; simp [smul_add, Finset.sum_add_distrib]
+      map_smul' c v := by ext; simp [Finset.smul_sum, smul_comm c] }
+  -- The cocycle of `v` takes the value `v i` at `gen i`.
+  refine Module.length_le_of_injective L fun v v' h ↦ Subtype.ext (funext fun i ↦ ?_)
+  have h := congrFun (congrArg Subtype.val h) (gen i)
+  rwa [← sum_smul_eq_of_mem_blockSolutions_tiedRows f hz v.property,
+    ← sum_smul_eq_of_mem_blockSolutions_tiedRows f hz v'.property]
+
+end TiedRows
 
 end TauCeti
