@@ -121,12 +121,15 @@ theorem eval₂_rightCoadjointOrbitForm
 @[simp]
 theorem mpullback_equiv_rightCoadjointOrbitForm :
     SmoothForm.mpullback (LeftToRightAction.equiv G _) LeftToRightAction.contMDiff_equiv
-        ν.rightCoadjointOrbitForm = ν.coadjointOrbitForm :=
-  LeftToRightAction.mpullback_equiv_mpullback_equiv_symm _
+        ν.rightCoadjointOrbitForm = ν.coadjointOrbitForm := by
+  simpa [rightCoadjointOrbitForm] using
+    SmoothForm.mpullback_mpullback_symm (LeftToRightAction.diffeomorph _ ∞ G _) ν.coadjointOrbitForm
 
 /-- The KKS form on the right space is symplectic. -/
-theorem isSymplectic_rightCoadjointOrbitForm : ν.rightCoadjointOrbitForm.IsSymplectic :=
-  LeftToRightAction.isSymplectic_mpullback_equiv_symm_iff.2 ν.isSymplectic_coadjointOrbitForm
+theorem isSymplectic_rightCoadjointOrbitForm : ν.rightCoadjointOrbitForm.IsSymplectic := by
+  simpa [rightCoadjointOrbitForm] using
+    ((LeftToRightAction.diffeomorph _ ∞ G _).symm.isLocalDiffeomorph.isSymplectic_mpullback_iff
+      (LeftToRightAction.diffeomorph _ ∞ G _).symm.surjective).2 ν.isSymplectic_coadjointOrbitForm
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- **The orbit map is equivariant for the right actions**: for the right action

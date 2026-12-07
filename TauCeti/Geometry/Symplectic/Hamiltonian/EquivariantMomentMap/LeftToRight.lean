@@ -22,9 +22,11 @@ action is the opposite of the generator `ξ_M` of the left action
 (`TauCeti.LeftToRightAction.rightFundamentalVectorField_apply_eq_neg`), so a moment-map statement
 moved to the right action changes the sign of its contraction equation and keeps `σ` and `μ`:
 
-* the identity comparison preserves forms, `equiv^* σ' = σ`
-  (`TauCeti.LeftToRightAction.mpullback_equiv_mpullback_equiv_symm`), so `σ'` is symplectic
-  exactly when `σ` is (`TauCeti.LeftToRightAction.isSymplectic_mpullback_equiv_symm_iff`);
+* `σ'` evaluates as `σ` at the corresponding point
+  (`TauCeti.LeftToRightAction.eval₂_mpullback_equiv_symm`). Since `equiv` underlies the
+  diffeomorphism `TauCeti.LeftToRightAction.diffeomorph`, the general lemmas
+  `TauCeti.SmoothForm.mpullback_mpullback_symm` and `IsLocalDiffeomorph.isSymplectic_mpullback_iff`
+  show that `equiv^* σ' = σ` and that `σ'` is symplectic exactly when `σ` is;
 * if `μ` is a moment map, then `ξ♯` is the Hamiltonian vector field of `-⟨μ', ξ⟩` for `σ'`,
   `ι_(ξ♯) σ' = -d⟨μ', ξ⟩`
   (`TauCeti.SmoothTwoForm.IsMomentMap.isHamiltonianVectorField_rightFundamentalVectorField`);
@@ -59,15 +61,6 @@ variable {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [Topologic
   {I' : ModelWithCorners ℝ E' H'} {M : Type*} [TopologicalSpace M] [ChartedSpace H' M]
   [IsManifold I' ∞ M] {G : Type*}
 
-/-- **The identity comparison preserves forms**: a form on `M` carried to
-`LeftToRightAction G M` and pulled back along `equiv G M` is the original form. -/
-@[simp]
-theorem mpullback_equiv_mpullback_equiv_symm {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {k : ℕ} (β : SmoothForm I' M F k) :
-    SmoothForm.mpullback (equiv G M) contMDiff_equiv
-      (SmoothForm.mpullback (equiv G M).symm contMDiff_equiv_symm β) = β := by
-  simpa using SmoothForm.mpullback_mpullback_symm (diffeomorph I' ∞ G M) β
-
 /-- A two-form carried to `LeftToRightAction G M` evaluates as the original form at the
 corresponding point of `M`. -/
 theorem eval₂_mpullback_equiv_symm (σ : SmoothTwoForm I' M) (y : LeftToRightAction G M)
@@ -75,15 +68,6 @@ theorem eval₂_mpullback_equiv_symm (σ : SmoothTwoForm I' M) (y : LeftToRightA
     SmoothBundleForm.eval₂ (SmoothForm.mpullback (equiv G M).symm contMDiff_equiv_symm σ) y v w =
       SmoothBundleForm.eval₂ σ ((equiv G M).symm y) v w := by
   rw [SmoothForm.eval₂_mpullback, mfderiv_equiv_symm_apply, mfderiv_equiv_symm_apply]
-
-/-- A two-form carried to `LeftToRightAction G M` is symplectic exactly when the original form
-is. -/
-theorem isSymplectic_mpullback_equiv_symm_iff {σ : SmoothTwoForm I' M} :
-    SmoothTwoForm.IsSymplectic (SmoothForm.mpullback (equiv G M).symm contMDiff_equiv_symm σ) ↔
-      σ.IsSymplectic := by
-  have hf : IsLocalDiffeomorph I' I' ∞ (equiv G M).symm := by
-    simpa using (diffeomorph I' ∞ G M).symm.isLocalDiffeomorph
-  exact hf.isSymplectic_mpullback_iff (equiv G M).symm.surjective
 
 end LeftToRightAction
 
@@ -161,10 +145,11 @@ theorem eval₂_mpullback_equiv_symm_rightFundamentalVectorField (h : σ.IsEquiv
       μ ((LeftToRightAction.equiv G M).symm y) ⁅ξ, η⁆ := by
   rw [LeftToRightAction.eval₂_mpullback_equiv_symm,
     LeftToRightAction.rightFundamentalVectorField_apply_eq_neg,
-    LeftToRightAction.rightFundamentalVectorField_apply_eq_neg, SmoothBundleForm.eval₂_neg_left,
-    SmoothBundleForm.eval₂_neg_right, neg_neg, ← InfinitesimalAction.fundamental_apply,
-    ← InfinitesimalAction.fundamental_apply,
-    momentCocycle_eq_zero_iff.1 (h.momentCocycle_eq_zero _)]
+    LeftToRightAction.rightFundamentalVectorField_apply_eq_neg]
+  have hc := momentCocycle_eq_zero_iff.1
+    (h.momentCocycle_eq_zero ((LeftToRightAction.equiv G M).symm y)) ξ η
+  simpa only [SmoothBundleForm.eval₂_neg_left, SmoothBundleForm.eval₂_neg_right, neg_neg,
+    InfinitesimalAction.fundamental_apply] using hc
 
 end IsEquivariantMomentMap
 
