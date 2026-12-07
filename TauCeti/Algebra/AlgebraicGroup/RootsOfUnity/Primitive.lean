@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
 public import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Basic
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
+import TauCeti.RingTheory.Polynomial.Cyclotomic.AdjoinRoot
 
 /-!
 # The scheme of primitive `n`th roots of unity
@@ -83,9 +84,8 @@ variable (R : Type u) [CommRing R] (n : ℕ) [NeZero n]
 /-- The root of the cyclotomic polynomial `Φ_n` in `R[X]/(Φ_n)`, as an `n`th root of unity: the
 universal primitive `n`th root of unity. -/
 noncomputable def universalPrimitiveRoot : rootsOfUnity n (AdjoinRoot (cyclotomic n R)) :=
-  rootsOfUnity.mkOfPowEq (AdjoinRoot.root (cyclotomic n R)) <| by
-    rw [← sub_eq_zero]
-    simpa using AdjoinRoot.mk_eq_zero.mpr (cyclotomic.dvd_X_pow_sub_one n R)
+  rootsOfUnity.mkOfPowEq (AdjoinRoot.root (cyclotomic n R))
+    (root_adjoinRoot_cyclotomic_pow_eq_one R n)
 
 /-- The universal primitive `n`th root of unity is the root of `Φ_n`. -/
 @[simp]

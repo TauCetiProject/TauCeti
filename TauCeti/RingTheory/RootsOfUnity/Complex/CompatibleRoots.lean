@@ -23,12 +23,12 @@ These are not the roots `exp(2πi / m)`, which are not compatible: `ζ_6 = ζ_2 
 
 ## Main definitions
 
-* `TauCeti.compatibleRoots`: the family `m ↦ ζ_m`.
+* `TauCeti.compatibleRoot`: the family `m ↦ ζ_m`.
 
 ## Main results
 
-* `TauCeti.compatibleRoots_eq_exp`: `ζ_m = exp(2πi Σ_{p ∣ m} p ^ (-v_p(m)))`.
-* `TauCeti.isCompatiblePrimitiveRoots_compatibleRoots`: the roots `ζ_m` form a compatible system of
+* `TauCeti.compatibleRoot_eq_exp`: `ζ_m = exp(2πi Σ_{p ∣ m} p ^ (-v_p(m)))`.
+* `TauCeti.isCompatiblePrimitiveRoots_compatibleRoot`: the roots `ζ_m` form a compatible system of
   primitive roots of unity.
 
 ## References
@@ -43,62 +43,62 @@ open Complex Real
 
 namespace TauCeti
 
-/-- The compatible complex roots of unity: `compatibleRoots m` is the product, over the prime
+/-- The compatible complex roots of unity: `compatibleRoot m` is the product, over the prime
 factors `p` of `m`, of `exp(2πi / p ^ v_p(m))`. -/
-noncomputable def compatibleRoots (m : ℕ) : ℂ :=
+noncomputable def compatibleRoot (m : ℕ) : ℂ :=
   m.factorization.prod fun p k ↦ exp (2 * π * I / ↑(p ^ k))
 
-/-- `compatibleRoots m` is the product of `exp(2πi / p ^ v_p(m))` over the prime factors `p` of
+/-- `compatibleRoot m` is the product of `exp(2πi / p ^ v_p(m))` over the prime factors `p` of
 `m`. -/
-theorem compatibleRoots_eq_prod (m : ℕ) :
-    compatibleRoots m = ∏ p ∈ m.primeFactors, exp (2 * π * I / ↑(p ^ m.factorization p)) := by
-  rw [compatibleRoots, Nat.prod_factorization_eq_prod_primeFactors]
+theorem compatibleRoot_eq_prod (m : ℕ) :
+    compatibleRoot m = ∏ p ∈ m.primeFactors, exp (2 * π * I / ↑(p ^ m.factorization p)) := by
+  rw [compatibleRoot, Nat.prod_factorization_eq_prod_primeFactors]
 
-/-- `compatibleRoots m = exp(2πi Σ_{p ∣ m} p ^ (-v_p(m)))`. -/
-theorem compatibleRoots_eq_exp (m : ℕ) :
-    compatibleRoots m =
+/-- `compatibleRoot m = exp(2πi Σ_{p ∣ m} p ^ (-v_p(m)))`. -/
+theorem compatibleRoot_eq_exp (m : ℕ) :
+    compatibleRoot m =
       exp (2 * π * I * ∑ p ∈ m.primeFactors, ((p : ℂ) ^ m.factorization p)⁻¹) := by
-  rw [compatibleRoots_eq_prod, Finset.mul_sum, Complex.exp_sum]
+  rw [compatibleRoot_eq_prod, Finset.mul_sum, Complex.exp_sum]
   simp [div_eq_mul_inv]
 
 /-- The compatible root of order `1` is `1`. -/
-@[simp] theorem compatibleRoots_one : compatibleRoots 1 = 1 := by
-  simp [compatibleRoots]
+@[simp] theorem compatibleRoot_one : compatibleRoot 1 = 1 := by
+  simp [compatibleRoot]
 
 /-- The compatible root of a prime-power order `p ^ k` is `exp(2πi / p ^ k)`. -/
-theorem compatibleRoots_prime_pow {p : ℕ} (hp : p.Prime) (k : ℕ) :
-    compatibleRoots (p ^ k) = exp (2 * π * I / ↑(p ^ k)) := by
-  rw [compatibleRoots, hp.factorization_pow, Finsupp.prod_single_index (by simp)]
+theorem compatibleRoot_prime_pow {p : ℕ} (hp : p.Prime) (k : ℕ) :
+    compatibleRoot (p ^ k) = exp (2 * π * I / ↑(p ^ k)) := by
+  rw [compatibleRoot, hp.factorization_pow, Finsupp.prod_single_index (by simp)]
 
 /-- Compatible roots of coprime orders multiply to the compatible root of the product order. -/
-theorem compatibleRoots_mul_of_coprime {a b : ℕ} (h : a.Coprime b) :
-    compatibleRoots (a * b) = compatibleRoots a * compatibleRoots b := by
-  unfold compatibleRoots
+theorem compatibleRoot_mul_of_coprime {a b : ℕ} (h : a.Coprime b) :
+    compatibleRoot (a * b) = compatibleRoot a * compatibleRoot b := by
+  unfold compatibleRoot
   rw [Nat.factorization_mul_of_coprime h,
     Finsupp.prod_add_index_of_disjoint h.disjoint_primeFactors]
 
 /-- The `p`-th power of the compatible root of order `p ^ (k + 1)` is the compatible root of order
 `p ^ k`. -/
-theorem compatibleRoots_prime_pow_succ_pow {p : ℕ} (hp : p.Prime) (k : ℕ) :
-    compatibleRoots (p ^ (k + 1)) ^ p = compatibleRoots (p ^ k) := by
+theorem compatibleRoot_prime_pow_succ_pow {p : ℕ} (hp : p.Prime) (k : ℕ) :
+    compatibleRoot (p ^ (k + 1)) ^ p = compatibleRoot (p ^ k) := by
   have hk : k ≤ k + 1 := Nat.le_add_right k 1
-  rw [compatibleRoots_prime_pow hp, compatibleRoots_prime_pow hp,
+  rw [compatibleRoot_prime_pow hp, compatibleRoot_prime_pow hp,
     ← exp_two_pi_I_div_pow_div (pow_ne_zero (k + 1) hp.ne_zero) (pow_dvd_pow p hk),
     Nat.pow_div hk hp.pos, Nat.add_sub_cancel_left, pow_one]
 
 /-- The compatible complex roots of unity form a compatible system of primitive roots of unity. -/
-theorem isCompatiblePrimitiveRoots_compatibleRoots : IsCompatiblePrimitiveRoots compatibleRoots :=
-  .of_prime_pow (fun _ _ h ↦ compatibleRoots_mul_of_coprime h)
+theorem isCompatiblePrimitiveRoots_compatibleRoot : IsCompatiblePrimitiveRoots compatibleRoot :=
+  .of_prime_pow (fun _ _ h ↦ compatibleRoot_mul_of_coprime h)
     (fun p hp ↦ by
-      have h := compatibleRoots_prime_pow hp 1
+      have h := compatibleRoot_prime_pow hp 1
       rw [pow_one] at h
       rw [h]
       exact Complex.isPrimitiveRoot_exp p hp.ne_zero)
-    (fun _ hp k ↦ compatibleRoots_prime_pow_succ_pow hp k)
+    (fun _ hp k ↦ compatibleRoot_prime_pow_succ_pow hp k)
 
 /-- The compatible root of order `m ≠ 0` is a primitive `m`-th root of unity. -/
-theorem isPrimitiveRoot_compatibleRoots {m : ℕ} (hm : m ≠ 0) :
-    IsPrimitiveRoot (compatibleRoots m) m :=
-  isCompatiblePrimitiveRoots_compatibleRoots.isPrimitiveRoot hm
+theorem isPrimitiveRoot_compatibleRoot {m : ℕ} (hm : m ≠ 0) :
+    IsPrimitiveRoot (compatibleRoot m) m :=
+  isCompatiblePrimitiveRoots_compatibleRoot.isPrimitiveRoot hm
 
 end TauCeti

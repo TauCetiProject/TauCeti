@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import Mathlib.Data.Nat.ChineseRemainder
 import TauCeti.Data.ZMod.Divisibility
+import TauCeti.RingTheory.RootsOfUnity.Coprime
 
 /-!
 # Compatible systems of primitive roots of unity
@@ -40,8 +41,6 @@ cyclotomic algebras of different orders.
 
 * `IsPrimitiveRoot.of_pow`: if `ζ ^ p` is a primitive `p ^ k`-th root of unity with `k ≠ 0`,
   then `ζ` is a primitive `p ^ (k + 1)`-th root of unity.
-* `IsPrimitiveRoot.mul_of_coprime`: a product of primitive roots of unity of coprime orders is a
-  primitive root of unity of the product order.
 * `TauCeti.compatibleCyclotomicRoot p M`: a chosen sequence of `p`-power roots of unity in `M`.
 * `TauCeti.compatibleCyclotomicRoot_succ_pow`: `ρ (n + 1) ^ p = ρ n`.
 * `TauCeti.isPrimitiveRoot_compatibleCyclotomicRoot`: `ρ n` is a primitive `p ^ (n + 1)`-th root
@@ -91,13 +90,6 @@ theorem of_pow (hk : k ≠ 0) (h : IsPrimitiveRoot (ζ ^ p) (p ^ k)) :
   rw [pow_succ] at hm
   rw [pow_succ _ (j + 1)]
   exact mul_dvd_mul_left _ (Nat.dvd_of_mul_dvd_mul_left (pow_pos (Nat.pos_of_ne_zero hp) j) hm)
-
-/-- The product of a primitive `a`-th and a primitive `b`-th root of unity, for coprime `a` and
-`b`, is a primitive `a * b`-th root of unity. -/
-theorem mul_of_coprime {ξ : M} {a b : ℕ} (hζ : IsPrimitiveRoot ζ a) (hξ : IsPrimitiveRoot ξ b)
-    (h : a.Coprime b) : IsPrimitiveRoot (ζ * ξ) (a * b) := by
-  rw [hζ.eq_orderOf, hξ.eq_orderOf] at h ⊢
-  rw [IsPrimitiveRoot.iff_orderOf, (Commute.all ζ ξ).orderOf_mul_eq_mul_orderOf_of_coprime h]
 
 end IsPrimitiveRoot
 
@@ -357,7 +349,10 @@ theorem pow_cyclotomicTransitionExponent {m n : ℕ} (h : m ∣ n) (hn : n ≠ 0
   have hp' := Nat.prime_of_mem_primeFactors hp
   have hle := (Nat.factorization_le_iff_dvd hm hn).mpr h p
   have hone := (hζ.isPrimitiveRoot (pow_ne_zero (n.factorization p) hp'.ne_zero)).pow_eq_one
-  rw [pow_eq_pow_mod _ hone, cyclotomicTransitionExponent_val_modEq m n p, ← pow_eq_pow_mod _ hone]
+  have hmod : (cyclotomicTransitionExponent m n).val % p ^ n.factorization p =
+      p ^ (n.factorization p - m.factorization p) % p ^ n.factorization p :=
+    cyclotomicTransitionExponent_val_modEq m n p
+  rw [pow_eq_pow_mod _ hone, hmod, ← pow_eq_pow_mod _ hone]
   obtain ⟨j, hj⟩ := Nat.exists_eq_add_of_le hle
   rw [hj, Nat.add_sub_cancel_left]
   exact hζ.apply_prime_pow_add_pow hp' _ _

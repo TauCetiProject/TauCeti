@@ -27,22 +27,22 @@ open Polynomial AdjoinRoot Real
 namespace TauCeti.Examples
 
 /-- The compatible root of order `2` is `-1`. -/
-example : compatibleRoots 2 = -1 :=
-  (isPrimitiveRoot_compatibleRoots two_ne_zero).eq_neg_one_of_two_right
+example : compatibleRoot 2 = -1 :=
+  (isPrimitiveRoot_compatibleRoot two_ne_zero).eq_neg_one_of_two_right
 
 /-- `ζ_6 = ζ_2 ζ_3 = exp(5πi / 3)`. -/
-theorem compatibleRoots_six : compatibleRoots 6 = Complex.exp (5 * π * Complex.I / 3) := by
-  have h2 : compatibleRoots 2 = Complex.exp (2 * π * Complex.I / 2) := by
-    simpa using compatibleRoots_prime_pow Nat.prime_two 1
-  have h3 : compatibleRoots 3 = Complex.exp (2 * π * Complex.I / 3) := by
-    simpa using compatibleRoots_prime_pow Nat.prime_three 1
-  rw [(by norm_num : (6 : ℕ) = 2 * 3), compatibleRoots_mul_of_coprime (by norm_num), h2, h3,
+theorem compatibleRoot_six : compatibleRoot 6 = Complex.exp (5 * π * Complex.I / 3) := by
+  have h2 : compatibleRoot 2 = Complex.exp (2 * π * Complex.I / 2) := by
+    simpa using compatibleRoot_prime_pow Nat.prime_two 1
+  have h3 : compatibleRoot 3 = Complex.exp (2 * π * Complex.I / 3) := by
+    simpa using compatibleRoot_prime_pow Nat.prime_three 1
+  rw [(by norm_num : (6 : ℕ) = 2 * 3), compatibleRoot_mul_of_coprime (by norm_num), h2, h3,
     ← Complex.exp_add]
   ring_nf
 
 /-- `ζ_6` is not `exp(2πi / 6)`. -/
-example : compatibleRoots 6 ≠ Complex.exp (2 * π * Complex.I / 6) := by
-  rw [compatibleRoots_six]
+example : compatibleRoot 6 ≠ Complex.exp (2 * π * Complex.I / 6) := by
+  rw [compatibleRoot_six]
   intro h
   obtain ⟨k, hk⟩ := Complex.exp_eq_exp_iff_exists_int.mp h
   have hπI : (π : ℂ) * Complex.I ≠ 0 :=
@@ -53,10 +53,10 @@ example : compatibleRoots 6 ≠ Complex.exp (2 * π * Complex.I / 6) := by
   omega
 
 /-- `ζ_6 = ζ_2 ζ_3`, so `ζ_6 ^ 2 = ζ_3 ^ 2` is not `ζ_3`. -/
-example : compatibleRoots 6 ^ (6 / 3) ≠ compatibleRoots 3 := by
-  have h3 := isPrimitiveRoot_compatibleRoots (by norm_num : (3 : ℕ) ≠ 0)
-  rw [(by norm_num : (6 : ℕ) = 2 * 3), compatibleRoots_mul_of_coprime (by norm_num),
-    (isPrimitiveRoot_compatibleRoots two_ne_zero).eq_neg_one_of_two_right,
+example : compatibleRoot 6 ^ (6 / 3) ≠ compatibleRoot 3 := by
+  have h3 := isPrimitiveRoot_compatibleRoot (by norm_num : (3 : ℕ) ≠ 0)
+  rw [(by norm_num : (6 : ℕ) = 2 * 3), compatibleRoot_mul_of_coprime (by norm_num),
+    (isPrimitiveRoot_compatibleRoot two_ne_zero).eq_neg_one_of_two_right,
     (by norm_num : 2 * 3 / 3 = 2), neg_one_mul, neg_sq, sq]
   intro h
   refine h3.pow_ne_one_of_pos_of_lt one_ne_zero (by norm_num) ?_
@@ -73,16 +73,16 @@ theorem cyclotomicTransitionExponent_five_two_mul_five :
   decide
 
 /-- `ζ_5 = ζ_10 ^ 6`. -/
-example : compatibleRoots 10 ^ 6 = compatibleRoots 5 := by
-  have h := isCompatiblePrimitiveRoots_compatibleRoots.pow_cyclotomicTransitionExponent
+example : compatibleRoot 10 ^ 6 = compatibleRoot 5 := by
+  have h := isCompatiblePrimitiveRoots_compatibleRoot.pow_cyclotomicTransitionExponent
     (dvd_mul_left 5 2) (by norm_num)
   rw [cyclotomicTransitionExponent_five_two_mul_five] at h
   exact h
 
 /-- The root difference of the edge `5 → 10` is `ζ_10 - ζ_5 = -2 ζ_5`. -/
-example : compatibleRoots 10 - compatibleRoots 5 = -2 * compatibleRoots 5 := by
-  rw [(by norm_num : (10 : ℕ) = 2 * 5), compatibleRoots_mul_of_coprime (by norm_num),
-    (isPrimitiveRoot_compatibleRoots two_ne_zero).eq_neg_one_of_two_right]
+example : compatibleRoot 10 - compatibleRoot 5 = -2 * compatibleRoot 5 := by
+  rw [(by norm_num : (10 : ℕ) = 2 * 5), compatibleRoot_mul_of_coprime (by norm_num),
+    (isPrimitiveRoot_compatibleRoot two_ne_zero).eq_neg_one_of_two_right]
   ring
 
 /-- For the edge `4 → 12` at the prime `3`, the square of the root difference is associated to
