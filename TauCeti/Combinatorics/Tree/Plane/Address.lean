@@ -57,6 +57,20 @@ namespace TauCeti
 
 variable {α : Type*}
 
+/-- Replacing the entry `x` at position `j` of a list by `f x` changes the sum of the values of
+`g` by the difference `g (f x) - g x`. -/
+private theorem sum_map_modify_add {β M : Type*} [AddCommMonoid M] {l : List β} {j : ℕ} {x : β}
+    (h : l[j]? = some x) (f : β → β) (g : β → M) :
+    ((l.modify j f).map g).sum + g x = (l.map g).sum + g (f x) := by
+  induction l generalizing j with
+  | nil => simp at h
+  | cons y l ih =>
+    cases j with
+    | zero =>
+      obtain rfl : y = x := by simpa using h
+      simp [add_comm, add_left_comm]
+    | succ j => simp [add_assoc, ih (by simpa using h)]
+
 mutual
 /-- The Ulam–Harris addresses of the vertices of a plane tree, in depth-first order: the root is
 `[]`, and the `j`-th child of the vertex `u` is `u ++ [j]`, numbering children from `1`. -/
@@ -285,8 +299,7 @@ theorem append_singleton_mem_vertices_iff {t : PlaneTree α} {u : List ℕ} {j :
     u ++ [j] ∈ t.vertices ↔ 1 ≤ j ∧ j ≤ t.degreeAt u := by
   rw [mem_vertices_iff_isSome_fringe?, fringe?_append, degreeAt]
   rcases t.fringe? u with _ | ⟨b, cs⟩
-  · simp only [Option.bind_none, Option.isSome_none, Bool.false_eq_true, Option.map_none,
-      Option.getD_none, false_iff, not_and]
+  · simp
     omega
   · cases j with
     | zero => simp
@@ -308,22 +321,26 @@ theorem map_degreeAt_vertices_node (a : α) (ts : PlaneForest α) :
     children_node]
   exact congrArg (ts.length :: ·) h
 
+/-- The degree identity for a forest, from the degree identity for each of its trees. -/
+private theorem sum_flatMap_degreeAt_add_length_of_forall {f : PlaneForest α}
+    (h : ∀ t ∈ f, (t.vertices.map t.degreeAt).sum + 1 = t.size) :
+    (f.flatMap fun t ↦ t.vertices.map t.degreeAt).sum + f.length = (f.map size).sum := by
+  induction f with
+  | nil => simp
+  | cons t f ih =>
+    have ht := h t (by simp)
+    have hf := ih fun s hs ↦ h s (by simp [hs])
+    simp only [List.flatMap_cons, List.sum_append, List.length_cons, List.map_cons, List.sum_cons]
+    omega
+
 /-- The degrees of a plane tree add up to its number of vertices minus one:
 `∑_{v ∈ t} k_v(t) + 1 = |t|`. -/
 theorem sum_map_degreeAt_vertices_add_one (t : PlaneTree α) :
     (t.vertices.map t.degreeAt).sum + 1 = t.size := by
   induction t with
   | step a ts ih =>
+    have := sum_flatMap_degreeAt_add_length_of_forall ih
     rw [map_degreeAt_vertices_node, List.sum_cons, size_node]
-    have : (ts.flatMap fun t ↦ t.vertices.map t.degreeAt).sum + ts.length = (ts.map size).sum := by
-      clear a
-      induction ts with
-      | nil => simp
-      | cons t ts ih' =>
-        simp only [List.flatMap_cons, List.sum_append, List.map_cons, List.sum_cons,
-          List.length_cons]
-        rw [← ih t (by simp), ← ih' fun s hs ↦ ih s (by simp [hs])]
-        omega
     omega
 
 /-! ### Height and generation sizes -/
@@ -335,12 +352,12 @@ def height : PlaneTree α → ℕ
 
 /-- The height of `node a ts` is the largest value of `height t + 1` over its children `t`,
 and `0` when there are none. -/
-theorem height_node (a : α) (ts : PlaneForest α) :
+@[simp] theorem height_node (a : α) (ts : PlaneForest α) :
     (node a ts).height = (ts.map fun t ↦ t.height + 1).foldr max 0 := by
   rw [height]
 
 @[simp] theorem height_leaf (a : α) : (leaf a).height = 0 := by
-  simp [leaf_def, height_node]
+  simp [leaf_def]
 
 /-- The height of a tree with at least one child is one more than the largest height of its
 children. -/
@@ -377,7 +394,7 @@ theorem exists_mem_vertices_length_eq_height (t : PlaneTree α) :
   induction t with
   | step a ts ih =>
     rcases eq_or_ne ts [] with rfl | hts
-    · exact ⟨[], by simp, by simp [height_node]⟩
+    · exact ⟨[], by simp, by simp⟩
     · have hne : ts.map (fun t ↦ t.height + 1) ≠ [] := by simpa using hts
       obtain ⟨m, hm⟩ := Option.ne_none_iff_exists'.1 (List.maximum_ne_bot_of_ne_nil hne)
       obtain ⟨t, htm, rfl⟩ := List.mem_map.1 (List.maximum_mem hm)
@@ -403,14 +420,10 @@ def generationSize (t : PlaneTree α) (h : ℕ) : ℕ := t.vertices.countP (·.l
 /-- The vertices at depth `h + 1` of `node a ts` are those at depth `h` of its children. -/
 @[simp] theorem generationSize_node_succ (a : α) (ts : PlaneForest α) (h : ℕ) :
     (node a ts).generationSize (h + 1) = (ts.map fun t ↦ t.generationSize h).sum := by
-  rw [generationSize, vertices_node, List.countP_cons]
-  simp only [List.length_nil, Nat.right_eq_add, Nat.add_one_ne_zero, decide_false,
-    Bool.false_eq_true, ite_false, Nat.add_zero]
-  rw [List.countP_congr (q := fun u ↦ decide (u.tail.length = h))]
-  · have := List.countP_map (p := fun v : List ℕ ↦ decide (v.length = h)) (f := List.tail)
-      (l := PlaneForest.verticesFrom ts 1)
-    rw [PlaneForest.map_tail_verticesFrom, List.countP_flatMap] at this
-    simpa [generationSize, Function.comp_def] using this.symm
+  rw [generationSize, vertices_node, List.countP_cons, ite_eq_right (by simp), Nat.add_zero,
+    List.countP_congr (q := (fun v : List ℕ ↦ decide (v.length = h)) ∘ List.tail),
+    ← List.countP_map, PlaneForest.map_tail_verticesFrom, List.countP_flatMap]
+  · rfl
   · intro u hu
     obtain ⟨k, -, -, v, -, rfl⟩ := PlaneForest.mem_verticesFrom.1 hu
     grind
@@ -520,6 +533,26 @@ theorem graft_eq_self_of_fringe?_eq_some {t s : PlaneTree α} {u : List ℕ}
         simp [ht', ih hs]
       · simp [hk]
 
+/-- Grafting at an address that is not a vertex changes nothing. -/
+theorem graft_eq_self_of_notMem {t : PlaneTree α} {u : List ℕ} (h : u ∉ t.vertices)
+    (s : PlaneTree α) : t.graft u s = t := by
+  induction u generalizing t with
+  | nil => simp at h
+  | cons j u ih =>
+    obtain ⟨a, ts⟩ := t
+    cases j with
+    | zero => simp
+    | succ j =>
+      rw [graft_node_succ_cons, node.injEq]
+      refine ⟨rfl, List.ext_getElem? fun k ↦ ?_⟩
+      rw [List.getElem?_modify]
+      by_cases hk : j = k
+      · subst hk
+        cases ht : ts[j]? with
+        | none => simp
+        | some t' => simp [ih fun hu ↦ h (succ_cons_mem_vertices_node.2 ⟨t', ht, hu⟩)]
+      · simp [hk]
+
 /-- Grafting `s` in place of the fringe subtree `r` at `u` changes the number of vertices by
 `|s| - |r|`. -/
 theorem size_graft_add_size {t r : PlaneTree α} {u : List ℕ} (h : t.fringe? u = some r)
@@ -536,26 +569,9 @@ theorem size_graft_add_size {t r : PlaneTree α} {u : List ℕ} (h : t.fringe? u
       rw [fringe?_node_succ_cons, Option.bind_eq_some_iff] at h
       obtain ⟨t', ht', hr⟩ := h
       have key := ih hr
+      have hsum := sum_map_modify_add ht' (fun t ↦ t.graft u s) size
       simp only [graft_node_succ_cons, size_node]
-      -- Replacing the entry `t'` at position `j` by `t'.graft u s` changes the sum of sizes by
-      -- the difference of their sizes.
-      suffices ((ts.modify j fun t ↦ t.graft u s).map size).sum + t'.size =
-          (ts.map size).sum + (t'.graft u s).size by omega
-      clear a
-      induction ts generalizing j with
-      | nil => simp at ht'
-      | cons t₀ ts ih' =>
-        cases j with
-        | zero =>
-          simp only [List.getElem?_cons_zero, Option.some.injEq] at ht'
-          subst ht'
-          simp only [List.modify_zero_cons, List.map_cons, List.sum_cons]
-          omega
-        | succ j =>
-          simp only [List.getElem?_cons_succ] at ht'
-          simp only [List.modify_succ_cons, List.map_cons, List.sum_cons]
-          have := ih' j ht'
-          omega
+      omega
 
 /-- Grafting `s` at a leaf `u` of `t` gives a tree with `|t| + |s| - 1` vertices. -/
 theorem size_graft_add_one {t : PlaneTree α} {u : List ℕ} (hu : u ∈ t.vertices)
@@ -575,12 +591,9 @@ namespace PlaneForest
 degrees, listed tree after tree, add up to `n - r`. -/
 theorem sum_flatMap_degreeAt_add_length (f : PlaneForest α) :
     (f.flatMap fun t ↦ t.vertices.map t.degreeAt).sum + f.length = f.size := by
-  induction f with
-  | nil => simp
-  | cons t f ih =>
-    have := t.sum_map_degreeAt_vertices_add_one
-    simp only [List.flatMap_cons, List.sum_append, List.length_cons, size_cons]
-    omega
+  rw [size_def]
+  exact PlaneTree.sum_flatMap_degreeAt_add_length_of_forall fun t _ ↦
+    t.sum_map_degreeAt_vertices_add_one
 
 end PlaneForest
 
@@ -600,7 +613,7 @@ example : (node () [node () [node () []], node () []]).size = 4 := by
   simp
 
 example : (node () [node () [node () []], node () []]).height = 2 := by
-  simp [height_node]
+  simp
 
 example : (node () [node () [node () []], node () []]).degreeAt [] = 2 ∧
     (node () [node () [node () []], node () []]).degreeAt [1] = 1 ∧

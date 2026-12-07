@@ -125,6 +125,9 @@ variable {α : Type*}
 /-- The number of nodes of a forest: the sum of the sizes of its trees. -/
 def size (f : PlaneForest α) : ℕ := (f.map PlaneTree.size).sum
 
+/-- The number of nodes of a forest is the sum of the sizes of its trees. -/
+theorem size_def (f : PlaneForest α) : f.size = (f.map PlaneTree.size).sum := (rfl)
+
 @[simp] theorem size_nil : size ([] : PlaneForest α) = 0 := by
   simp [size]
 
