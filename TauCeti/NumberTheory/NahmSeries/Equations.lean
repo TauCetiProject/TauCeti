@@ -479,11 +479,7 @@ theorem nahmEq_two_goldenRatio_inv : NahmEq !![(2 : ℝ)] fun _ ↦ φ⁻¹ := b
   refine ⟨fun _ ↦ ⟨inv_pos.2 Real.goldenRatio_pos,
     inv_lt_one_of_one_lt₀ Real.one_lt_goldenRatio⟩, fun i ↦ ?_⟩
   fin_cases i
-  -- `φ` is reducible to `(1 + √5) / 2`; argue from `φ ^ 2 = φ + 1` for an opaque `t` instead.
-  have key (t : ℝ) (ht : t ^ 2 = t + 1) (h0 : t ≠ 0) : 1 - t⁻¹ = t⁻¹ ^ 2 := by
-    field_simp
-    linear_combination ht
-  simpa [Real.rpow_two] using key φ Real.goldenRatio_sq Real.goldenRatio_ne_zero
+  simpa [Real.rpow_two] using inv_goldenRatio_sq.symm
 
 /-- For `A = 1 / 2` the unsigned Nahm equation `1 - x = x ^ (1 / 2)` has the solution
 `x = 1 - φ⁻¹ = φ⁻²`, whose square root is `φ⁻¹`. -/
