@@ -126,10 +126,9 @@ theorem IsComputedResidual.exists_eq {rnd : ℝ → ℝ} {u c y : ℝ} {k : ℕ}
   -- The factor on the `i`-th product is its own rounding times the factor `1 + ε` of its leaf.
   refine ⟨θ₀, fun i ↦ (1 + δ i) * (1 + ε i.succ) - 1, hθ₀, fun i ↦ ?_, ?_⟩
   · have hk1 : 1 ≤ k := Nat.one_le_iff_ne_zero.2 (Fin.pos i).ne'
-    have hu1 : u < 1 := by
-      simpa using natCast_mul_lt_one_of_le (j := 1) hk1 hk
     have := abs_one_add_mul_one_add_sub_one_le (k := 1) (j := k - 1)
-      (by rwa [Nat.add_sub_cancel' hk1]) ((hδ i).trans (le_roundingGamma_one hu1))
+      (by rwa [Nat.add_sub_cancel' hk1])
+      ((hδ i).trans (le_roundingGamma_one (lt_one_of_natCast_mul_lt_one hk1 hk)))
       (hε i.succ (Fin.succ_ne_zero i))
     simpa [Nat.add_sub_cancel' hk1] using this
   · rw [heq, sum_map_leaves_eq_sum hperm, Fin.sum_univ_succ]
@@ -149,8 +148,7 @@ theorem IsComputedResidualQuotient.exists_eq {rnd : ℝ → ℝ} {u c d y : ℝ}
       d * y * (1 + θ₀) = c - ∑ i, a i * b i * (1 + θ i) := by
   obtain ⟨s, hs, δ, hδ, rfl⟩ := h
   have hu := (abs_nonneg δ).trans hδ
-  have hu1 : u < 1 := by
-    simpa using natCast_mul_lt_one_of_le (j := 1) (by omega) hk
+  have hu1 : u < 1 := lt_one_of_natCast_mul_lt_one (by omega) hk
   have hδ0 : 1 + δ ≠ 0 := by linarith [(abs_le.1 hδ).1]
   obtain ⟨θ₀, θ, hθ₀, hθ, heq⟩ := hs.exists_eq (natCast_mul_lt_one_of_le (by omega) hk)
   -- The rounding of the division joins the factor on `y` as `(1 + δ)⁻¹`.

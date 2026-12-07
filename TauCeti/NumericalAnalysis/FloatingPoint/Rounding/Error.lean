@@ -140,6 +140,11 @@ theorem natCast_mul_lt_one_of_le {u : ℝ} {j k : ℕ} (hjk : j ≤ k) (hk : (k 
   · exact (mul_le_mul_of_nonneg_right (Nat.cast_le.2 hjk) hu).trans_lt hk
   · exact (mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg j) hu).trans_lt one_pos
 
+/-- `u < 1` follows from `k u < 1` for `1 ≤ k`, for every sign of `u`. -/
+theorem lt_one_of_natCast_mul_lt_one {u : ℝ} {k : ℕ} (hk : 1 ≤ k) (h : (k : ℝ) * u < 1) :
+    u < 1 := by
+  simpa using natCast_mul_lt_one_of_le hk h
+
 /-- **Monotonicity**: `γ_j ≤ γ_k` for `0 ≤ u`, `j ≤ k` and `k u < 1`. -/
 theorem roundingGamma_mono {u : ℝ} {j k : ℕ} (hu : 0 ≤ u) (hjk : j ≤ k)
     (hk : (k : ℝ) * u < 1) : roundingGamma u j ≤ roundingGamma u k := by
@@ -295,9 +300,9 @@ gives `|(1 + θ)(1 + δ)⁻¹ - 1| ≤ γ_{k+1}`, for `(k + 1) u < 1`. -/
 theorem abs_one_add_mul_inv_one_add_sub_one_le {u θ δ : ℝ} {k : ℕ}
     (h : ((k + 1 : ℕ) : ℝ) * u < 1) (hθ : |θ| ≤ roundingGamma u k) (hδ : |δ| ≤ u) :
     |(1 + θ) * (1 + δ)⁻¹ - 1| ≤ roundingGamma u (k + 1) := by
-  have hu1 : u < 1 := by simpa using natCast_mul_lt_one_of_le (j := 1) (by omega) h
   have hinv : |(1 + δ)⁻¹ - 1| ≤ roundingGamma u 1 := by
-    simpa using abs_zpow_one_add_sub_one_le hu1 hδ (ρ := -1) (Or.inr rfl)
+    simpa using abs_zpow_one_add_sub_one_le (lt_one_of_natCast_mul_lt_one (by omega) h) hδ
+      (ρ := -1) (Or.inr rfl)
   simpa using abs_one_add_mul_one_add_sub_one_le h hθ hinv
 
 /-- **Products of rounding factors**: `∏ (1 + δᵢ) ^ ρᵢ = 1 + θ` with `|θ| ≤ γ_n`, for `|δᵢ| ≤ u`,
@@ -310,9 +315,7 @@ theorem hasRelativeError_prod_zpow {u : ℝ} {n : ℕ} (hn : (n : ℝ) * u < 1)
   | succ n ih =>
     have hu : 0 ≤ u := (abs_nonneg _).trans (hδ 0)
     have hn' : ((n + 1 : ℕ) : ℝ) * u < 1 := by exact_mod_cast hn
-    have hu1 : u < 1 := by
-      have := mul_le_mul_of_nonneg_right (show (1 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) by simp) hu
-      linarith
+    have hu1 : u < 1 := lt_one_of_natCast_mul_lt_one (by omega) hn'
     have htail : (n : ℝ) * u < 1 := by push_cast at hn'; nlinarith
     have ih' := hasRelativeError_one_left_iff.1 (ih htail (fun i ↦ hδ i.succ) fun i ↦ hρ i.succ)
     rw [hasRelativeError_one_left_iff, Fin.prod_univ_succ]

@@ -403,8 +403,7 @@ private theorem exists_mul_eq_sum_append_step {ls lo : List ι} {i₀ : ι} (hi�
       (Ss + So) * (1 + δ) * (1 + θ₀) =
         (ls.map fun i ↦ x i * (1 + ε i)).sum + (lo.map fun i ↦ x i * (1 + ε i)).sum := by
   classical
-  have hu1 : u < 1 := by
-    simpa using natCast_mul_lt_one_of_le (j := 1) (by omega) hn
+  have hu1 : u < 1 := lt_one_of_natCast_mul_lt_one (by omega) hn
   have hδ0 : 1 + δ ≠ 0 := by linarith [(abs_le.1 hδ).1]
   have hmono {j k : ℕ} (hjk : j ≤ k) (hk : k ≤ ns + no - 1) :
       roundingGamma u j ≤ roundingGamma u k :=
