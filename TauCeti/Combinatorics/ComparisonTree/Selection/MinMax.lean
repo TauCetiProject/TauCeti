@@ -147,9 +147,8 @@ private theorem totalWeight_update (mark : Fin n → Mark) (i : Fin n) (m : Mark
   -- Splitting both totals at `i` leaves the same sum over the other indices.
   have hrest : (∑ j ∈ Finset.univ.erase i, (Function.update mark i m j).weight) =
       ∑ j ∈ Finset.univ.erase i, (mark j).weight := by
-    apply Finset.sum_congr rfl
-    intro j hj
-    rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]
+    simp only [Function.apply_update (fun _ => Mark.weight)]
+    exact Finset.sum_update_of_notMem (Finset.notMem_erase i _) _ _
   have hbefore := Finset.sum_erase_add Finset.univ (fun j => (mark j).weight)
     (Finset.mem_univ i)
   have hafter := Finset.sum_erase_add Finset.univ (fun j => (Function.update mark i m j).weight)
