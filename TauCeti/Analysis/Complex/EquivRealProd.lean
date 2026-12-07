@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Topology.Algebra.Module.Equiv.Prod
 import Mathlib.Analysis.Normed.Module.Connected
+import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
 # Vanishing order along the real coordinates of `ℂ`
@@ -31,7 +32,9 @@ point compare in the same way (`TauCeti.norm_equivRealProdCLM_sub_le`,
 `TauCeti.norm_sub_equivRealProdCLM_symm_le_two_mul`), so discs and punctured discs map into the
 corresponding sup-norm balls (`TauCeti.mapsTo_equivRealProdCLM_ball`,
 `TauCeti.mapsTo_equivRealProdCLM_ball_diff_singleton`). Punctured neighbourhoods correspond
-(`TauCeti.map_equivRealProdCLM_nhdsNE`).
+(`TauCeti.map_equivRealProdCLM_nhdsNE`). The closed sup-norm ball of radius `r` about the real
+coordinates of `w` lies in the annulus `|w - w₀| - 2r ≤ |z - w₀| ≤ |w - w₀| + 2r`, read in the real
+coordinates (`TauCeti.closedBall_equivRealProdCLM_subset_preimage_setOf_le_norm_sub_le`).
 
 For a real normed space `E`, `TauCeti.imReProdEquiv E` reads `ℂ × E` in the real coordinates
 `(im z, (re z, y))`, with the imaginary part first, as used for half-space and graph-chart
@@ -158,6 +161,18 @@ theorem map_equivRealProdCLM_nhdsNE (p : ℝ × ℝ) :
     map Complex.equivRealProdCLM (𝓝[≠] (Complex.equivRealProdCLM.symm p)) = 𝓝[≠] p := by
   simpa using
     Complex.equivRealProdCLM.toHomeomorph.map_punctured_nhds_eq (Complex.equivRealProdCLM.symm p)
+
+/-- The closed sup-norm ball of radius `r` about the real coordinates of `w` lies in the annulus
+`|w - w₀| - 2r ≤ |z - w₀| ≤ |w - w₀| + 2r`, read in the real coordinates. -/
+theorem closedBall_equivRealProdCLM_subset_preimage_setOf_le_norm_sub_le (w₀ w : ℂ) (r : ℝ) :
+    Metric.closedBall (Complex.equivRealProdCLM w) r ⊆ Complex.equivRealProdCLM.symm ⁻¹'
+      {z : ℂ | ‖w - w₀‖ - 2 * r ≤ ‖z - w₀‖ ∧ ‖z - w₀‖ ≤ ‖w - w₀‖ + 2 * r} := by
+  intro z hz
+  rw [Metric.mem_closedBall, dist_eq_norm, norm_sub_rev] at hz
+  have hz' : Complex.equivRealProdCLM.symm z ∈ Metric.closedBall w (2 * r) := by
+    rw [Metric.mem_closedBall, dist_eq_norm, norm_sub_rev]
+    linarith [norm_sub_equivRealProdCLM_symm_le_two_mul w z]
+  exact closedBall_subset_setOf_le_norm_sub_le w₀ w _ hz'
 
 section ImReProd
 
