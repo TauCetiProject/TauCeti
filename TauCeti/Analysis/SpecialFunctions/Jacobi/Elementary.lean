@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Jacobi.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic.Bounds
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Elementary
 
 /-!
@@ -99,10 +100,19 @@ private theorem exp_mul_one_sub_tanh_cpow (s q : ℂ) (t : ℝ) :
   have h := exp_mul_one_add_tanh_cpow s q (-t)
   rwa [Real.cosh_neg, Real.tanh_neg, ofReal_neg, ← sub_eq_add_neg, ofReal_neg, mul_neg] at h
 
-/-- `‖tanh t‖ < 1`, which places `tanh² t` in the disc of convergence of the Gauss series. -/
-private theorem norm_ofReal_tanh_lt_one (t : ℝ) : ‖(Real.tanh t : ℂ)‖ < 1 := by
-  rw [norm_real, Real.norm_eq_abs]
-  exact Real.abs_tanh_lt_one t
+/-- `tanh t cosh t = sinh t`, read in `ℂ`. -/
+private theorem ofReal_tanh_mul_ofReal_cosh (t : ℝ) :
+    (Real.tanh t : ℂ) * Real.cosh t = Real.sinh t := by
+  rw [Real.tanh_eq_sinh_div_cosh, ofReal_div,
+    div_mul_cancel₀ _ (ofReal_ne_zero.2 (Real.cosh_pos t).ne')]
+
+/-- `exp(-n log cosh t) (cosh t)ⁿ = 1`: the prefactor `(cosh t)^{-n}` cancels against
+`(cosh t)ⁿ`. -/
+private theorem exp_neg_natCast_mul_log_cosh_mul_cosh_pow (n : ℕ) (t : ℝ) :
+    exp (-(n * (Real.log (Real.cosh t) : ℂ))) * (Real.cosh t : ℂ) ^ n = 1 := by
+  rw [exp_neg, exp_natCast_mul, ofReal_log (Real.cosh_pos t).le,
+    exp_log (ofReal_ne_zero.2 (Real.cosh_pos t).ne'),
+    inv_mul_cancel₀ (pow_ne_zero _ (ofReal_ne_zero.2 (Real.cosh_pos t).ne'))]
 
 /-- **The Fourier case**: `φ_λ^{(-1/2,-1/2)}(t) = cos λt`, the spherical function of the real
 line, for every complex `λ` and real `t`. -/
@@ -133,16 +143,13 @@ private theorem neg_I_mul_tanh_mul_exp_mul_Gamma_three_halves_mul_regularizedGau
   have hF := Gamma_one_half_mul_mul_regularizedGaussHGFun_add_one_half_three_halves_sq
     ((1 + I * lam) / 2) (norm_ofReal_tanh_lt_one t)
   rw [show 1 - 2 * ((1 + I * lam) / 2) = -(I * lam) by ring] at hF
-  have hΓ : Gamma (3 / 2) = Gamma (1 / 2) / 2 := by
-    rw [show (3 / 2 : ℂ) = 1 / 2 + 1 by norm_num, Gamma_add_one _ (by norm_num)]
-    ring
   -- The two powers of `1 ± tanh t` combine with the prefactor into
   -- `(cosh t)^{-(2s - iλ)} e^{∓iλt}`.
   have e₁ := exp_mul_one_add_tanh_cpow s (-(I * lam)) t
   have e₂ := exp_mul_one_sub_tanh_cpow s (-(I * lam)) t
   rw [← sub_eq_add_neg, show -(I * lam) * (t : ℂ) = -(lam * t) * I by ring] at e₁ e₂
   rw [show -(-(lam * t) * I) = (lam * t : ℂ) * I by ring] at e₂
-  rw [hΓ, sin]
+  rw [Gamma_three_halves_eq_Gamma_one_half_div_two, sin]
   linear_combination (1 / 2 : ℂ) * exp (-(2 * Real.log (Real.cosh t)) * s) * hF +
     (1 / 2 : ℂ) * e₁ - (1 / 2 : ℂ) * e₂ +
     (1 / 2 : ℂ) * exp (-((2 * s - I * lam) * Real.log (Real.cosh t))) *
@@ -163,11 +170,9 @@ theorem mul_sinh_mul_jacobiFunction_one_half_neg_one_half (lam : ℂ) (t : ℝ) 
   set φ := exp (-(2 * Real.log (Real.cosh t)) * ((1 + I * lam) / 2)) *
     (Gamma (3 / 2) * regularizedGaussHGFun ((1 + I * lam) / 2) ((1 + I * lam) / 2 + 1 / 2)
       (3 / 2) ((Real.tanh t : ℂ) ^ 2))
-  have hC : (Real.cosh t : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.cosh_pos t).ne'
-  have hexp : exp (-(Real.log (Real.cosh t) : ℂ)) * Real.cosh t = 1 := by
-    rw [exp_neg, ofReal_log (Real.cosh_pos t).le, exp_log hC, inv_mul_cancel₀ hC]
-  have htanh : (Real.tanh t : ℂ) * Real.cosh t = Real.sinh t := by
-    rw [Real.tanh_eq_sinh_div_cosh, ofReal_div, div_mul_cancel₀ _ hC]
+  have hexp := exp_neg_natCast_mul_log_cosh_mul_cosh_pow 1 t
+  rw [Nat.cast_one, one_mul, pow_one] at hexp
+  have htanh := ofReal_tanh_mul_ofReal_cosh t
   linear_combination (I * Real.cosh t) * h - lam * φ * htanh + sin (lam * t) * hexp +
     (lam * Real.tanh t * Real.cosh t * φ -
       Real.cosh t * exp (-(Real.log (Real.cosh t) : ℂ)) * sin (lam * t)) * I_sq
@@ -197,14 +202,9 @@ theorem mul_sinh_two_mul_mul_jacobiFunction_one_half_one_half (lam : ℂ) (t : �
   set φ := exp (-(2 * Real.log (Real.cosh t)) * ((1 + I * lam) / 2 + 1 / 2)) *
     (Gamma (3 / 2) * regularizedGaussHGFun ((1 + I * lam) / 2) ((1 + I * lam) / 2 + 1 / 2)
       (3 / 2) ((Real.tanh t : ℂ) ^ 2))
-  have hC : (Real.cosh t : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.cosh_pos t).ne'
-  have hexp : exp (-(2 * (Real.log (Real.cosh t) : ℂ))) * (Real.cosh t) ^ 2 = 1 := by
-    rw [show -(2 * (Real.log (Real.cosh t) : ℂ)) = -Real.log (Real.cosh t) +
-      -Real.log (Real.cosh t) by ring, exp_add, exp_neg, ofReal_log (Real.cosh_pos t).le,
-      exp_log hC]
-    field_simp
-  have htanh : (Real.tanh t : ℂ) * Real.cosh t = Real.sinh t := by
-    rw [Real.tanh_eq_sinh_div_cosh, ofReal_div, div_mul_cancel₀ _ hC]
+  have hexp := exp_neg_natCast_mul_log_cosh_mul_cosh_pow 2 t
+  rw [Nat.cast_ofNat] at hexp
+  have htanh := ofReal_tanh_mul_ofReal_cosh t
   rw [Real.sinh_two_mul, ofReal_mul, ofReal_mul, ofReal_ofNat]
   linear_combination (2 * I * (Real.cosh t : ℂ) ^ 2) * h -
     2 * lam * Real.cosh t * φ * htanh + 2 * sin (lam * t) * hexp +

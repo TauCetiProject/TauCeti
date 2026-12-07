@@ -31,6 +31,8 @@ With Pfaff's transformation they evaluate the Jacobi functions `φ_λ^{(α,β)}`
 
 ## Main results
 
+* `Complex.Gamma_three_halves_eq_Gamma_one_half_div_two`: `Γ(3/2) = Γ(1/2)/2`, which lets both
+  identities below carry the factor `Γ(1/2)`.
 * `Complex.Gamma_one_half_mul_regularizedGaussHGFun_add_one_half_one_half_sq`:
   `Γ(1/2) 𝐅(a, a + 1/2; 1/2; z²) = ((1 + z)^{-2a} + (1 - z)^{-2a}) / 2`.
 * `Complex.Gamma_one_half_mul_mul_regularizedGaussHGFun_add_one_half_three_halves_sq`:
@@ -45,6 +47,20 @@ With Pfaff's transformation they evaluate the Jacobi functions `φ_λ^{(α,β)}`
 public section
 
 namespace Complex
+
+/-- `Γ(3/2) = Γ(1/2)/2`, the functional equation `Γ(s + 1) = s Γ(s)` at `s = 1/2`. -/
+theorem Gamma_three_halves_eq_Gamma_one_half_div_two : Gamma (3 / 2) = Gamma (1 / 2) / 2 := by
+  rw [show (3 / 2 : ℂ) = 1 / 2 + 1 by norm_num, Gamma_add_one _ (by norm_num)]
+  ring
+
+/-- The leading factor `(k + 1)(c + k)` of the Gauss coefficient recurrence is nonzero when
+`0 < re c`. -/
+private theorem add_one_mul_add_natCast_ne_zero {c : ℂ} (hc : 0 < c.re) (k : ℕ) :
+    ((k : ℂ) + 1) * (c + k) ≠ 0 := by
+  refine mul_ne_zero (by exact_mod_cast k.succ_ne_zero) fun h => ?_
+  have := congrArg re h
+  simp only [add_re, natCast_re, zero_re] at this
+  linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
 
 /-- The even-indexed binomial coefficients of `(1 + y)^{-2a}` are the coefficients of
 `Γ(1/2) 𝐅(a, a + 1/2; 1/2; ·)`. -/
@@ -61,11 +77,7 @@ private theorem choose_neg_two_mul_two_mul (a : ℂ) (k : ℕ) :
       (1 / 2) k
     have h₁ := TauCeti.Ring.add_one_nsmul_choose_add_one (-2 * a) (2 * k)
     have h₂ := TauCeti.Ring.add_one_nsmul_choose_add_one (-2 * a) (2 * k + 1)
-    have hk : ((k : ℂ) + 1) * (1 / 2 + k) ≠ 0 := by
-      refine mul_ne_zero (by exact_mod_cast k.succ_ne_zero) fun h => ?_
-      have := congrArg re h
-      norm_num at this
-      linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
+    have hk := add_one_mul_add_natCast_ne_zero (c := 1 / 2) (by norm_num) k
     rw [show 2 * (k + 1) = 2 * k + 2 by ring]
     simp only [nsmul_eq_mul] at h₁ h₂
     push_cast at hrec h₁ h₂ ⊢
@@ -80,9 +92,7 @@ theorem Gamma_one_half_mul_regularizedGaussHGFun_add_one_half_one_half_sq (a : �
     (hz : ‖z‖ < 1) :
     Gamma (1 / 2) * regularizedGaussHGFun a (a + 1 / 2) (1 / 2) (z ^ 2) =
       ((1 + z) ^ (-2 * a) + (1 - z) ^ (-2 * a)) / 2 := by
-  have hz2 : ‖z ^ 2‖ < 1 := by
-    rw [norm_pow]
-    exact pow_lt_one₀ (norm_nonneg z) hz two_ne_zero
+  have hz2 : ‖z ^ 2‖ < 1 := (norm_pow z 2).trans_lt (pow_lt_one₀ (norm_nonneg z) hz two_ne_zero)
   -- The binomial series of `(1 + z)^{-2a} + (1 - z)^{-2a}` has only even terms.
   have hsum := (hasSum_ringChoose_mul_pow (-2 * a) hz).add
     (hasSum_ringChoose_mul_pow (-2 * a) (z := -z) (by rwa [norm_neg]))
@@ -109,24 +119,17 @@ private theorem two_mul_choose_one_sub_two_mul_two_mul_add_one (a : ℂ) (k : �
       Gamma (1 / 2) * (1 - 2 * a) *
         (regularizedGaussHGFunSeries a (a + 1 / 2) (3 / 2)).coeff k := by
   have hΓ : Gamma (1 / 2) ≠ 0 := Gamma_ne_zero_of_re_pos (by norm_num)
-  have hΓ32 : Gamma (3 / 2) = Gamma (1 / 2) / 2 := by
-    rw [show (3 / 2 : ℂ) = 1 / 2 + 1 by norm_num, Gamma_add_one _ (by norm_num)]
-    ring
   induction k with
   | zero =>
     simp only [mul_zero, zero_add, Ring.choose_one_right, coeff_regularizedGaussHGFunSeries_zero,
-      hΓ32]
+      Gamma_three_halves_eq_Gamma_one_half_div_two]
     field_simp
   | succ k ih =>
     have hrec := add_one_mul_mul_coeff_regularizedGaussHGFunSeries_add_one a (a + 1 / 2)
       (3 / 2) k
     have h₁ := TauCeti.Ring.add_one_nsmul_choose_add_one (1 - 2 * a) (2 * k + 1)
     have h₂ := TauCeti.Ring.add_one_nsmul_choose_add_one (1 - 2 * a) (2 * k + 2)
-    have hk : ((k : ℂ) + 1) * (3 / 2 + k) ≠ 0 := by
-      refine mul_ne_zero (by exact_mod_cast k.succ_ne_zero) fun h => ?_
-      have := congrArg re h
-      norm_num at this
-      linarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
+    have hk := add_one_mul_add_natCast_ne_zero (c := 3 / 2) (by norm_num) k
     rw [show 2 * (k + 1) + 1 = 2 * k + 1 + 2 by ring]
     simp only [nsmul_eq_mul] at h₁ h₂
     push_cast at hrec h₁ h₂ ⊢
@@ -141,9 +144,7 @@ theorem Gamma_one_half_mul_mul_regularizedGaussHGFun_add_one_half_three_halves_s
     {z : ℂ} (hz : ‖z‖ < 1) :
     Gamma (1 / 2) * ((1 - 2 * a) * z) * regularizedGaussHGFun a (a + 1 / 2) (3 / 2) (z ^ 2) =
       (1 + z) ^ (1 - 2 * a) - (1 - z) ^ (1 - 2 * a) := by
-  have hz2 : ‖z ^ 2‖ < 1 := by
-    rw [norm_pow]
-    exact pow_lt_one₀ (norm_nonneg z) hz two_ne_zero
+  have hz2 : ‖z ^ 2‖ < 1 := (norm_pow z 2).trans_lt (pow_lt_one₀ (norm_nonneg z) hz two_ne_zero)
   -- The binomial series of `(1 + z)^{1 - 2a} - (1 - z)^{1 - 2a}` has only odd terms.
   have hsum := (hasSum_ringChoose_mul_pow (1 - 2 * a) hz).sub
     (hasSum_ringChoose_mul_pow (1 - 2 * a) (z := -z) (by rwa [norm_neg]))
