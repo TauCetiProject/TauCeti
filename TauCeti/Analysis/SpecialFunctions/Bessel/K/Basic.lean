@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.ComplexI
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
-import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.Analysis.SpecialFunctions.Bessel.HalfOrder
 import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
@@ -23,11 +22,13 @@ For a complex order `ν` that is not an integer, the modified Bessel function of
 
 `K_ν(z) = ½π (I_{−ν}(z) − I_ν(z)) / sin νπ`          (DLMF 10.27.4),
 
-and at an integer order `n` it is
+and, for `z ≠ 0`, at an integer order `n` it is
 
 `K_n(z) = ½ (−1)^{n−1} (∂_ν I_ν(z)|_{ν=n} + ∂_ν I_ν(z)|_{ν=−n})`          (DLMF 10.27.5),
 
-with the principal power in `Complex.besselI`. As for `Complex.besselY`, the two cases glue
+with the principal power in `Complex.besselI`. The Lean definition uses totalized `deriv`: at
+`z = 0`, `deriv` in the order returns `0` everywhere, including its default value at `ν = 0`,
+where `I_ν(0)` is discontinuous. Thus `K_n(0) = 0`. As for `Complex.besselY`, the two cases glue
 together: for `z ≠ 0`, the numerator `I_{−ν}(z) − I_ν(z)` vanishes at each integer `n`, and
 `sin νπ` has a simple zero there. The integer value of `K_ν(z)` is `π/2` times the ratio of their
 slopes, giving the holomorphic extension with value 10.27.5. Thus `ν ↦ K_ν(z)` is entire.
@@ -87,7 +88,8 @@ namespace Complex
 open scoped Classical in
 /-- The modified Bessel function `K_ν(z)`: DLMF 10.27.4 off the integers, and DLMF 10.27.5,
 `K_n = ½ (−1)^{n−1} (∂_ν I_ν|_{ν=n} + ∂_ν I_ν|_{ν=−n})`, at an integer order `n`, with `(−1)^{n−1}`
-written `−cos(nπ)`. -/
+written `−cos(nπ)`. This is the classical formula for `z ≠ 0`; at `z = 0`, totalized `deriv`
+gives `K_n(0) = 0`, even though the order derivative of `I_ν(0)` does not exist at `ν = 0`. -/
 @[pp_nodot]
 def besselK (ν z : ℂ) : ℂ :=
   if ∃ n : ℤ, (n : ℂ) = ν then
@@ -102,7 +104,8 @@ theorem besselK_eq_div_sin {ν : ℂ} (hν : ∀ n : ℤ, ν ≠ n) (z : ℂ) :
   exact hν n rfl
 
 /-- At an integer order, `K_n(z) = ½ (−1)^{n−1} (∂_ν I_ν(z)|_{ν=n} + ∂_ν I_ν(z)|_{ν=−n})`
-(DLMF 10.27.5). -/
+(DLMF 10.27.5 for `z ≠ 0`). The identity holds for all `z` with Lean’s totalized `deriv`; at
+`z = 0` the derivatives and `K_n(0)` are `0`. -/
 theorem besselK_intCast (n : ℤ) (z : ℂ) :
     besselK n z = -(-1) ^ n / 2 *
       (deriv (fun μ => besselI μ z) n + deriv (fun μ => besselI μ z) (-n)) := by
@@ -193,8 +196,16 @@ theorem besselI_mul_besselI_neg_sub_one_sub (ν z : ℂ) :
   simp only [sub_add_cancel, add_assoc, one_add_one_eq_two, neg_add_eq_sub]
   rw [mul_comm ν]
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
-  rw [mul_mul_mul_comm, hp₁, mul_mul_mul_comm, hp₂, mul_assoc, ← mul_sub, hS, hΓ]
-  field_simp
+  calc
+    _ = 2 / z * (regularizedHGFun 0 {ν + 1} ((z / 2) ^ 2) *
+        regularizedHGFun 0 {-ν} ((z / 2) ^ 2) - (z / 2) ^ 2 *
+        (regularizedHGFun 0 {ν + 2} ((z / 2) ^ 2) *
+          regularizedHGFun 0 {1 - ν} ((z / 2) ^ 2))) := by
+      linear_combination
+        (regularizedHGFun 0 {ν + 1} ((z / 2) ^ 2) * regularizedHGFun 0 {-ν} ((z / 2) ^ 2)) * hp₁ -
+        (regularizedHGFun 0 {ν + 2} ((z / 2) ^ 2) * regularizedHGFun 0 {1 - ν} ((z / 2) ^ 2)) * hp₂
+    _ = 2 / z * ((Gamma (ν + 1))⁻¹ * (Gamma (-ν))⁻¹) := by rw [hS]
+    _ = _ := by rw [hΓ]; field_simp
 
 /-- **DLMF 10.28.1**, the Wronskian `𝒲{I_ν, I_{−ν}} = I_ν I′_{−ν} − I′_ν I_{−ν} = −2 sin(νπ)/(πz)`
 on the slit plane. -/
@@ -238,11 +249,16 @@ theorem besselI_mul_besselK_add (ν z : ℂ) :
 (DLMF 10.39.2); at `z = 0` both sides are `0`. -/
 theorem besselK_one_half {z : ℂ} (hz : z.arg ≠ π) :
     besselK (1 / 2) z = (π / (2 * z)) ^ (1 / 2 : ℂ) * exp (-z) := by
-  have hν : ∀ n : ℤ, (1 / 2 : ℂ) ≠ n := fun n h => TauCeti.ne_intCast_of_mem_Ioo_zero_one
-    (δ := (1 / 2 : ℝ)) ⟨by norm_num, by norm_num⟩ n (by simpa using congrArg re h)
   have hsin : sin (1 / 2 * π) = 1 := by
     rw [one_div, inv_mul_eq_div, sin_pi_div_two]
-  rw [besselK_eq_div_sin hν, hsin, div_one, besselI_neg_one_half hz, besselI_one_half hz,
-    pi_div_two_mul_cpow_one_half, ← cosh_sub_sinh, ← mul_sub, mul_assoc]
+  have hν : ∀ n : ℤ, (1 / 2 : ℂ) ≠ n := by
+    intro n hn
+    have h := hsin
+    rw [hn, sin_int_mul_pi] at h
+    exact zero_ne_one h
+  rw [besselK_eq_div_sin hν, hsin, div_one, besselI_neg_one_half hz, besselI_one_half hz]
+  calc
+    _ = π / 2 * (2 / (π * z)) ^ (1 / 2 : ℂ) * (cosh z - sinh z) := by ring
+    _ = _ := by rw [← pi_div_two_mul_cpow_one_half, cosh_sub_sinh]
 
 end Complex

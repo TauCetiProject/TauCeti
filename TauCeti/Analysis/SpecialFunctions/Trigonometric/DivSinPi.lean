@@ -20,7 +20,9 @@ import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 If `f` is entire and vanishes at every integer, then the quotient `f(ν) / sin νπ` has removable
 singularities at the integers: filled at each integer `n` by `(−1)ⁿ f′(n) / π`, the ratio of the
 slopes of numerator and denominator, it is entire. This is how the Bessel functions of the second
-kind `Y_ν` and `K_ν`, defined by such quotients off the integers, become entire in the order `ν`.
+kind `Y_ν` and `K_ν`, defined by such quotients off the integers, become entire in the order `ν`
+for each fixed `z ≠ 0`. For `K_ν`, the argument `z = 0` is handled separately, using its
+totalized value `K_ν(0) = 0`.
 
 ## Main results
 
