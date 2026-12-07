@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.FiberHomology
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSequence.Fibration
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.SpectralSequence.SecondPage
 public import TauCeti.AlgebraicTopology.Singular.Fibration.SerreLocalSystem
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Coefficients
 
 /-!
 # The second page of the Serre spectral sequence of a Hurewicz fibration
@@ -104,10 +105,10 @@ def serreSpectralSequenceSecondPageXIsoTwistedHomology (hp : IsHurewiczFibration
     brownModelTwistedCellularHomologyIso (X := TopCat.of B) τ PUnit.{1} hC _ (pq.1 + 2 * pq.2 + 1)
       (fiberLocalSystemCohomologyRepresentationEquivOfEq R Λ b q (by lia)) m pq.2 (by lia) ≪≫
     twistedCellularSingularHomologyIso C _ (m + 1 + 1) ≪≫
-    HomologicalComplex.homologyMapIso ((complexBasePair C).twistedChainComplexCoefficientIso
+    (complexBasePair C).twistedHomologyCoefficientIso
       ((LocalCoefficientSystem.pullback (X := TopCat.of C) (ContinuousMap.subtypeVal C)).mapIso
         (TopCat.serreFiberLocalSystemIsoFiberLocalSystem
-          (mem_serreFibrations (p := TopCat.ofHom p) hp) q Λ R).symm))
+          (mem_serreFibrations (p := TopCat.ofHom p) hp) q Λ R).symm)
       (m + 1 + 1)
 
 /-- `TauCeti.IsHurewiczFibration.serreSpectralSequenceSecondPageXIsoTwistedHomology` is the
@@ -132,11 +133,11 @@ theorem serreSpectralSequenceSecondPageXIsoTwistedHomology_eq (hp : IsHurewiczFi
             (p := TopCat.ofHom p) hp.nonempty_liftingFunction.some b q (by lia))
           m pq.2 (by lia) ≪≫
         twistedCellularSingularHomologyIso C _ (m + 1 + 1) ≪≫
-        HomologicalComplex.homologyMapIso ((complexBasePair C).twistedChainComplexCoefficientIso
+        (complexBasePair C).twistedHomologyCoefficientIso
           ((LocalCoefficientSystem.pullback (X := TopCat.of C) (ContinuousMap.subtypeVal C)).mapIso
             (TopCat.serreFiberLocalSystemIsoFiberLocalSystem
               (mem_serreFibrations (p := TopCat.ofHom p) hp) q hp.nonempty_liftingFunction.some
-              R).symm))
+              R).symm)
           (m + 1 + 1) :=
   (rfl)
 
