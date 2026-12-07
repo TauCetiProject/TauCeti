@@ -46,7 +46,8 @@ apply to all three ends.
   invert the positive end chart, up to an integer shift of the angular coordinate.
 * `TauCeti.Floer.positiveEndChart_positiveEndCoord`,
   `TauCeti.Floer.exists_positiveEndCoord_positiveEndChart`,
-  `TauCeti.Floer.fst_positiveEndCoord_positiveEndChart`: the positive end coordinates invert
+  `TauCeti.Floer.fst_positiveEndCoord_positiveEndChart`,
+  `TauCeti.Floer.endSign_mul_re_endCoord_positiveEndChart`: the positive end coordinates invert
   the positive end chart, up to an integer shift of `t`.
 * `TauCeti.Floer.endBandCoord`, `TauCeti.Floer.positiveEndChart_endBandCoord`,
   `TauCeti.Floer.endBandCoord_positiveEndChart`,
@@ -490,6 +491,13 @@ theorem fst_positiveEndCoord_positiveEndChart (q : Puncture) (ζ : ℝ × ℝ) :
     (positiveEndCoord q (positiveEndChart q ζ)).1 = ζ.1 := by
   obtain ⟨k, hk⟩ := exists_positiveEndCoord_positiveEndChart q ζ
   simp [hk]
+
+/-- The signed longitudinal coordinate `±Re ζ_q` of the end `q` at the point `φ'_q(ζ)` is
+`ζ.1`. -/
+@[simp]
+theorem endSign_mul_re_endCoord_positiveEndChart (q : Puncture) (ζ : ℝ × ℝ) :
+    q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm (positiveEndChart q ζ))).re = ζ.1 := by
+  rw [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart]
 
 /-- A map of period one in the angular coordinate, read in the positive end coordinates of an end
 and then in its positive end chart, is the map itself. -/
