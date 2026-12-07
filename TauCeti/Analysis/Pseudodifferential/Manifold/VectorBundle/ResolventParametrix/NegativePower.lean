@@ -260,21 +260,6 @@ local notation "𝒜" =>
     hρ₀ b.complexification hφ₀ hρ₀φ₀ (ContMDiffSection.complexifyLinearMap P.val)
     (zero_le_two : (0 : ℝ) ≤ 2)
 
-omit [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
-  [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
-/-- A real differential operator of order at most `2` on `V` whose geometric principal symbol is a
-negative scalar at every nonzero covector has an elliptic complexification of order `2`. -/
-private theorem isSectionClassicalElliptic_complexifyLinearMap_of_sectionPrincipalSymbol_eq_smul
-    (hP : ∀ (y : M) (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace n) y →L[ℝ] ℝ), ζ ≠ 0 →
-      ∃ q : ℝ, q < 0 ∧ sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n)
-        BoundarylessManifold.isInteriorPoint P ζ = q • LinearMap.id) :
-    IsSectionClassicalElliptic 2 (ContMDiffSection.complexifyLinearMap P.val) := by
-  refine (isSectionClassicalElliptic_complexifyLinearMap_iff P.property).2
-    (isSectionElliptic_iff.2 fun x ↦ isSectionEllipticAt_iff.2 fun _ ξ hξ ↦ ?_)
-  obtain ⟨q, hq, hPq⟩ := hP x ξ hξ
-  rw [hPq]
-  exact ⟨smul_right_injective _ hq.ne, fun v ↦ ⟨q⁻¹ • v, by simp [smul_smul, hq.ne]⟩⟩
-
 open ParameterSymbol in
 /-- **Negative powers on a vector bundle from Seeley's resolvent parametrix.** Let `P` be a real
 differential operator of order at most `2` on the smooth sections of `V` whose geometric principal
@@ -359,7 +344,8 @@ theorem exists_negPow_sectionChartSobolevRealization_eq_integral_sectionChartSob
   have hPm : ContMDiffSection.complexifyLinearMap P.val ∈
       sectionClassicalPseudodifferentialOperators 2 := by
     exact_mod_cast complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators P.property
-  have hPe := isSectionClassicalElliptic_complexifyLinearMap_of_sectionPrincipalSymbol_eq_smul hP
+  have hPe := isSectionClassicalElliptic_complexifyLinearMap_of_sectionPrincipalSymbol_eq_smul
+    fun y ζ hζ ↦ (hP y ζ hζ).imp fun _ hq ↦ ⟨hq.1.ne, hq.2⟩
   obtain ⟨μ', hμ', k', s', v', b', hb', hk', q, hq, hpq, heq, hR⟩ :=
     exists_sectionChartSobolevExtension_comp_sectionChartSobolevQuantization_sub_smul_eq_add b he₀
       hρ₀ he ht hρ hP hφ₀ hρ₀φ₀ hφ hφψ hθψ hρθ
@@ -483,16 +469,14 @@ theorem exists_negPow_sectionChartSobolevRealization_eq_sectionChartSobolevQuant
   set B : γ → ParameterSymbol n Λ (ι → ℂ) (ι → ℂ) (0 + -2) := fun i ↦
     (ofSpatial (fun x ↦ ψ i x • ContinuousLinearMap.id ℂ (ι → ℂ))
       ((ψ i).contDiff.smul contDiff_const)).comp (expansionRightParametrix
-        (cutoffExpansion (s' i) (v' i) (b' i) (hb' i) (hk' i)) (he' i) N) with hBdef
+        (cutoffExpansion (s' i) (v' i) (b' i) (hb' i) (hk' i)) (he' i) N)
   -- The symbols `Bᵢ` vanish at the positions outside the support of `ψᵢ`.
   set K : γ → Compacts (CoordinateSpace n) := fun i ↦
     ⟨tsupport (ψ i), (ψ i).hasCompactSupport.isCompact⟩
   have hBK (i : γ) (x : CoordinateSpace n) (hx : x ∉ K i) (ξ : CoordinateSpace n) (z : ℂ) :
       ((B i).map Φ).coefficient ((x, ξ), z) = 0 := by
-    refine ParameterSymbol.coefficient_map_eq_zero_of_coefficient_eq_zero _ ?_
-    by_cases hz : z ∈ Λ
-    · simp [hBdef, hz, image_eq_zero_of_notMem_tsupport hx]
-    · exact (B i).coefficient_of_notMem _ hz
+    exact ParameterSymbol.coefficient_map_eq_zero_of_coefficient_eq_zero _
+      (coefficient_ofSpatial_smul_id_comp_eq_zero_of_notMem_tsupport (ψ i).contDiff _ hx ξ z)
   obtain rfl : Q = fun z i ↦ (B i).toSymbol z := funext₂ hQB
   refine ⟨B, fun i ↦ rfl, fun i ↦ ?_, S, ?_⟩
   · rw [← ParameterSymbol.balakrishnanIntegral_map]

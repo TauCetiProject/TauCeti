@@ -43,6 +43,9 @@ A complex-linear operator that agrees with `D` on the real sections is `D_ℂ`
   the complexified fibres with the geometric symbol on the real fibres.
 * `TauCeti.isSectionClassicalEllipticAt_complexifyLinearMap_iff` and
   `TauCeti.isSectionClassicalElliptic_complexifyLinearMap_iff` compare ellipticity.
+* `TauCeti.isSectionClassicalElliptic_complexifyLinearMap_of_sectionPrincipalSymbol_eq_smul`: an
+  operator `Γ(V) → Γ(V)` whose geometric symbol is a nonzero real scalar at every nonzero covector
+  has an elliptic complexification.
 * `TauCeti.exact_sectionClassicalPrincipalSymbol_complexifyLinearMap_iff` compares exactness of
   symbol sequences at a nonzero covector, as needed for elliptic complexes.
 * `TauCeti.complexifyLinearMap_mem_sectionClassicalPseudodifferentialOperators`: the
@@ -161,6 +164,21 @@ theorem isSectionClassicalElliptic_complexifyLinearMap_iff
     IsSectionClassicalElliptic k (complexifyLinearMap D) ↔ IsSectionElliptic ⟨D, hD⟩ := by
   rw [isSectionClassicalElliptic_iff, isSectionElliptic_iff]
   exact forall_congr' (isSectionClassicalEllipticAt_complexifyLinearMap_iff hD)
+
+/-- A real differential operator `D : Γ(V) → Γ(V)` of order at most `k` whose geometric principal
+symbol is a nonzero real scalar at every nonzero covector has an elliptic complexification of
+order `k`. -/
+theorem isSectionClassicalElliptic_complexifyLinearMap_of_sectionPrincipalSymbol_eq_smul
+    {D : differentialOperators ℝ C^∞⟮I₀, M; ℝ⟯ Cₛ^∞⟮I₀; F, V⟯ Cₛ^∞⟮I₀; F, V⟯ k}
+    (hD : ∀ (x : M) (ξ : TangentSpace I₀ x →L[ℝ] ℝ), ξ ≠ 0 →
+      ∃ q : ℝ, q ≠ 0 ∧
+        sectionPrincipalSymbol I₀ BoundarylessManifold.isInteriorPoint D ξ = q • LinearMap.id) :
+    IsSectionClassicalElliptic k (complexifyLinearMap D.val) := by
+  refine (isSectionClassicalElliptic_complexifyLinearMap_iff D.property).2
+    (isSectionElliptic_iff.2 fun x ↦ isSectionEllipticAt_iff.2 fun _ ξ hξ ↦ ?_)
+  obtain ⟨q, hq, hDq⟩ := hD x ξ hξ
+  rw [hDq]
+  exact ⟨smul_right_injective _ hq, fun v ↦ ⟨q⁻¹ • v, by simp [smul_smul, hq]⟩⟩
 
 omit [FiniteDimensional ℝ F] [FiniteDimensional ℝ G] in
 /-- **Complexified differential operators are classical pseudodifferential operators.** The
