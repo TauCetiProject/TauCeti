@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Holder.OpenSet.Basic
+public import TauCeti.Analysis.Holder.LocalSpace
 public import TauCeti.MeasureTheory.Function.Campanato
 public import Mathlib.Basic.Real.Sign
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
@@ -27,7 +28,8 @@ import TauCeti.Topology.Instances.Real.Sign
 # Examples of Hölder and Campanato spaces
 
 This file computes the basic examples that calibrate the Hölder spaces `C^{k,α}(Ω)` on an open
-set (`TauCeti.CkHolderSpaceOn`) and the Campanato spaces `𝓛^{p,λ}(Ω)`
+set (`TauCeti.CkHolderSpaceOn`), their local counterparts `C^{k,α}_loc(Ω)`
+(`TauCeti.CkHolderSpaceLoc`) and the Campanato spaces `𝓛^{p,λ}(Ω)`
 (`TauCeti.MeasureTheory.campanatoSeminormPow`). They show what the definitions see and which
 hypotheses of the general theorems are needed.
 
@@ -42,9 +44,14 @@ hypotheses of the general theorems are needed.
   Hölder condition. It does not lie in `C^{0,α}(Ω)` for `α > 0`
   (`TauCeti.not_exists_ckHolderSpaceOn_zero_eq_sign`): its Hölder quotient across the gap is
   unbounded. So the inclusion `C^{1,α}(Ω) ⊆ C^{0,α}(Ω)`, which holds on convex open sets
-  (`TauCeti.CkHolderSpaceOn.inclusionSuccL`), fails on this non-convex set.
+  (`TauCeti.CkHolderSpaceOn.inclusionSuccL`), fails on this non-convex set. Being constant near
+  each point of `Ω`, the sign function lies in `C^{k,α}_loc(Ω)` for every `k` and every `α`
+  (`TauCeti.exists_ckHolderSpaceLoc_eq_sign`): local seminorms do not see across the gap.
 * **Boundedness.** `1/x` is smooth on `(0, 1)` but lies in no `C^{k,α}((0, 1))`, being unbounded
-  (`TauCeti.not_exists_ckHolderSpaceOn_eq_inv`).
+  (`TauCeti.not_exists_ckHolderSpaceOn_eq_inv`), while for `α ≤ 1` it lies in every
+  `C^{k,α}_loc((0, 1))` (`TauCeti.exists_ckHolderSpaceLoc_eq_inv`). Likewise `x²` lies in every
+  `C^{k,α}_loc(ℝ)` with `α ≤ 1` (`TauCeti.exists_ckHolderSpaceLoc_eq_sq`), but in no bounded space
+  `C_b^{k,α}(ℝ)` (`TauCeti.CkHolderSpace.not_exists_coe_eq_sq`).
 * **The supremum bound makes the exponents comparable.** For `β ≤ α` the inclusion
   `C^{k,α} ⊆ C^{k,β}` holds for functions with bounded derivatives on every normed space
   (`TauCeti.CkHolderSpace.inclusionL`). Without the supremum bound it fails on the whole space:
@@ -146,6 +153,16 @@ section Sign
 
 variable {Ω : Opens ℝ}
 
+/-- The sign function is constant near each point of `Ω = (-1, 0) ∪ (0, 1)`. -/
+private theorem eventuallyEq_sign (hΩ : (Ω : Set ℝ) = Ioo (-1) 0 ∪ Ioo 0 1) :
+    ∀ x ∈ (Ω : Set ℝ), Real.sign =ᶠ[𝓝 x] fun _ ↦ Real.sign x := by
+  intro x hx
+  rw [hΩ] at hx
+  refine Real.eventually_sign_eq_nhds ?_
+  rcases hx with hx | hx
+  · exact hx.2.ne
+  · exact hx.1.ne'
+
 /-- The sign function is not in `C^{0,α}(Ω)` on `Ω = (-1, 0) ∪ (0, 1)` for `α > 0`, although it is
 smooth on `Ω`: the `C^{0,α}(Ω)` seminorm is global on `Ω` and sees across the gap, where the
 Hölder quotient `2 / (2 t)^α` of the sign function at the points `±t` is unbounded. -/
@@ -183,14 +200,7 @@ shows that the inclusion `C^{1,α}(Ω) ⊆ C^{0,α}(Ω)` fails on this non-conve
 theorem exists_ckHolderSpaceOn_eq_sign {k : ℕ} (hk : 1 ≤ k) (α : ℝ≥0)
     (hΩ : (Ω : Set ℝ) = Ioo (-1) 0 ∪ Ioo 0 1) :
     ∃ f : CkHolderSpaceOn k α Ω ℝ, ∀ x : Ω, f x = Real.sign x := by
-  -- The sign function is locally constant on `Ω`.
-  have hloc : ∀ x ∈ (Ω : Set ℝ), Real.sign =ᶠ[𝓝 x] fun _ ↦ Real.sign x := by
-    intro x hx
-    rw [hΩ] at hx
-    refine Real.eventually_sign_eq_nhds ?_
-    rcases hx with hx | hx
-    · exact hx.2.ne
-    · exact hx.1.ne'
+  have hloc := eventuallyEq_sign hΩ
   have hcont : ContDiffOn ℝ k Real.sign Ω := fun x hx ↦
     (contDiffAt_const.congr_of_eventuallyEq (hloc x hx)).contDiffWithinAt
   have hderiv : ∀ i : ℕ, i ≠ 0 → ∀ x ∈ (Ω : Set ℝ), iteratedFDeriv ℝ i Real.sign x = 0 := by
@@ -211,6 +221,17 @@ theorem exists_ckHolderSpaceOn_eq_sign {k : ℕ} (hk : 1 ≤ k) (α : ℝ≥0)
   exact ⟨CkHolderSpaceOn.ofContDiffOn Real.sign hcont hbdd hholder,
     CkHolderSpaceOn.ofContDiffOn_apply _ _ _ _⟩
 
+/-- The sign function lies in `C^{k,α}_loc(Ω)` on `Ω = (-1, 0) ∪ (0, 1)` for every order `k` and
+every exponent `α`, being constant near each point of `Ω`. For `k = 0` and `α > 0` it lies in no
+`C^{0,α}(Ω)` (`TauCeti.not_exists_ckHolderSpaceOn_zero_eq_sign`), so `C^{0,α}(Ω)` is strictly
+smaller than `C^{0,α}_loc(Ω)` on this set. -/
+theorem exists_ckHolderSpaceLoc_eq_sign (k : ℕ) (α : ℝ≥0)
+    (hΩ : (Ω : Set ℝ) = Ioo (-1) 0 ∪ Ioo 0 1) :
+    ∃ f : CkHolderSpaceLoc k α Ω ℝ, ∀ x : Ω, f x = Real.sign x := by
+  obtain ⟨f, hf⟩ := CkHolderSpaceLoc.exists_eq_of_eventuallyEq (k := k) (α := α)
+    (eventuallyEq_sign hΩ)
+  exact ⟨f, fun x ↦ (hf x).symm⟩
+
 end Sign
 
 /-- The function `1/x` lies in no `C^{k,α}((0, 1))`: it is smooth on `(0, 1)` but unbounded, and
@@ -226,6 +247,25 @@ theorem not_exists_ckHolderSpaceOn_eq_inv {k : ℕ} {α : ℝ≥0} {Ω : Opens �
   have h := f.norm_apply_le ⟨_, ht⟩
   rw [hf, inv_inv, Real.norm_eq_abs, abs_of_pos (by positivity)] at h
   linarith
+
+/-- For `α ≤ 1`, the function `1/x` lies in `C^{k,α}_loc(Ω)` for every order `k` on every open
+`Ω ⊆ ℝ` not containing `0`, where it is smooth. On `Ω = (0, 1)` it lies in no `C^{k,α}((0, 1))`
+(`TauCeti.not_exists_ckHolderSpaceOn_eq_inv`), being unbounded. -/
+theorem exists_ckHolderSpaceLoc_eq_inv (k : ℕ) {α : ℝ≥0} (hα : α ≤ 1) {Ω : Opens ℝ}
+    (hΩ : (0 : ℝ) ∉ (Ω : Set ℝ)) :
+    ∃ f : CkHolderSpaceLoc k α Ω ℝ, ∀ x : Ω, f x = (x : ℝ)⁻¹ := by
+  obtain ⟨f, hf⟩ := CkHolderSpaceLoc.exists_eq_of_contDiffOn hα (g := fun x : ℝ ↦ x⁻¹)
+    fun x hx ↦ (contDiffAt_inv ℝ (ne_of_mem_of_not_mem hx hΩ)).contDiffWithinAt
+  exact ⟨f, fun x ↦ (hf x).symm⟩
+
+/-- For `α ≤ 1`, the function `x²` lies in `C^{k,α}_loc(Ω)` for every order `k` and every open
+`Ω ⊆ ℝ`. On `Ω = ℝ` it lies in no bounded space `C_b^{k,α}(ℝ)`
+(`TauCeti.CkHolderSpace.not_exists_coe_eq_sq`), being unbounded. -/
+theorem exists_ckHolderSpaceLoc_eq_sq (k : ℕ) {α : ℝ≥0} (hα : α ≤ 1) (Ω : Opens ℝ) :
+    ∃ f : CkHolderSpaceLoc k α Ω ℝ, ∀ x : Ω, f x = (x : ℝ) ^ 2 := by
+  obtain ⟨f, hf⟩ := CkHolderSpaceLoc.exists_eq_of_contDiffOn hα (g := fun x : ℝ ↦ x ^ 2)
+    (contDiff_id.pow 2).contDiffOn
+  exact ⟨f, fun x ↦ (hf x).symm⟩
 
 /-! ### The cusp in Campanato spaces -/
 
