@@ -41,9 +41,18 @@ For a map `u` of the pair of pants into a manifold `M`:
   (`TauCeti.Floer.rectangleIntegral_comp_endAnnulusChart`). These loops are the loops
   `t ↦ u(φ_q(±R + i t))` whose limits as `R → ∞` are the asymptotic orbits of a Floer pair of
   pants.
+* **The whole ends.** For a map `u` differentiable on `S`, the pullback of a two-form `φ` by the
+  reading `(s, t) ↦ u(φ_q(±s, t))` of the end `q` is integrable over the half-cylinder
+  `[0, ∞) × [0, 1]` exactly when `u^* φ` is integrable over the part of `S` beyond the height `0`
+  on that end (`TauCeti.Floer.integrableOn_comp_endChart_endSign_iff`), and then its integral there
+  is `±` the integral of `u^* φ` over that part
+  (`TauCeti.Floer.setIntegral_comp_endChart_endSign`).
 * **The truncation as core and annuli.** For `0 ≤ a ≤ b` the truncation `S_b` is the disjoint
   union of `S_a` and of the three annuli between the heights `a` and `b`
-  (`TauCeti.Floer.setIntegral_preimage_truncation_eq_add_sum`). With the core chart of
+  (`TauCeti.Floer.setIntegral_preimage_truncation_eq_add_sum`). More generally, every measurable
+  part of `S` containing `S_a`, such as `S` itself, is the disjoint union of `S_a` and of its
+  three parts beyond the height `a` on the ends
+  (`TauCeti.Floer.setIntegral_eq_setIntegral_preimage_truncation_add_sum`). With the core chart of
   `TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart`, which describes `S₀`, the integral of
   `u^* φ` over `S_R` is minus the integral over `u` composed with the core chart plus the signed
   integrals over `u` composed with the three end charts on `[0, ±R] × [0, 1]`
@@ -293,6 +302,161 @@ theorem rectangleIntegral_comp_endChart [IsManifold I 1 M] {φ : RoughForm I M F
     rw [setIntegral_image_endChart_eq_rectangleIntegral hφ hu q hP hPpos (neg_le_neg hab) hPae, h,
       neg_one_mul, neg_one_mul, rectangleIntegral_symm_fst, neg_one_smul]
 
+/-! ### The whole ends in their end charts -/
+
+section WholeEnd
+
+/-- The reading `(s, t) ↦ φ_q(±s, t)` of the end `q`, with the height `s ≥ 0` growing towards the
+puncture, maps the half-band `(0, ∞) × [0, 1)` onto the part of `S` beyond the height `0` on the
+end `q`. -/
+theorem image_endChart_endSign_mul_Ioi_prod_Ico (q : Puncture) :
+    (fun z : ℝ × ℝ ↦ endChart q (q.endSign * z.1, z.2)) '' (Ioi 0 ×ˢ Ico 0 1) =
+      thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord q z).1} := by
+  have h : (fun z : ℝ × ℝ ↦ endChart q (q.endSign * z.1, z.2)) '' (Ioi 0 ×ˢ Ico 0 1) =
+      endChart q '' ({s | 0 < q.endSign * s} ×ˢ Ico 0 1) := by
+    rw [← image_image (g := endChart q) (f := fun z : ℝ × ℝ ↦ (q.endSign * z.1, z.2))]
+    congr 1
+    ext ⟨s, t⟩
+    refine ⟨?_, fun ⟨hs, ht⟩ ↦ ⟨(q.endSign * s, t), ⟨?_, ht⟩, ?_⟩⟩
+    · rintro ⟨⟨s', t'⟩, ⟨hs', ht'⟩, h⟩
+      simp only [Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      exact ⟨by simpa [← mul_assoc] using hs', ht'⟩
+    · exact hs
+    · simp [← mul_assoc]
+  rw [h, image_endChart_prod_Ico fun s hs ↦ hs]
+  ext z
+  simp [fst_positiveEndCoord]
+
+/-- The reflection `(s, t) ↦ (±s, t)` of the plane by the sign of the end `q`. -/
+private def endSignMap (q : Puncture) : ℝ × ℝ →L[ℝ] ℝ × ℝ :=
+  (q.endSign • ContinuousLinearMap.id ℝ ℝ).prodMap (ContinuousLinearMap.id ℝ ℝ)
+
+private theorem endSignMap_apply (q : Puncture) (z : ℝ × ℝ) :
+    endSignMap q z = (q.endSign * z.1, z.2) :=
+  (rfl)
+
+private theorem det_endSignMap (q : Puncture) : (endSignMap q).det = q.endSign := by
+  simp [endSignMap, ContinuousLinearMap.det, LinearMap.det_prodMap]
+
+/-- The reading `(s, t) ↦ φ_q(±s, t)` of the end `q` has derivative `dφ_q ∘ (±1, 1)`. -/
+private theorem hasFDerivAt_endChart_endSign (q : Puncture) (z : ℝ × ℝ) :
+    HasFDerivAt (fun z : ℝ × ℝ ↦ endChart q (q.endSign * z.1, z.2))
+      ((fderiv ℝ (endChart q) (endSignMap q z)).comp (endSignMap q)) z := by
+  have h : (fun z : ℝ × ℝ ↦ endChart q (q.endSign * z.1, z.2)) = endChart q ∘ endSignMap q :=
+    funext fun z ↦ by rw [comp_apply, endSignMap_apply]
+  rw [h]
+  exact (((contDiff_endChart q 1).differentiable one_ne_zero) _).hasFDerivAt.comp z
+    (endSignMap q).hasFDerivAt
+
+/-- The Jacobian of the reading `(s, t) ↦ φ_q(±s, t)` of the end `q` is `±` that of `φ_q`. -/
+private theorem det_fderiv_endChart_comp_endSignMap (q : Puncture) (z : ℝ × ℝ) :
+    ((fderiv ℝ (endChart q) (endSignMap q z)).comp (endSignMap q)).det =
+      q.endSign * (fderiv ℝ (endChart q) (endSignMap q z)).det := by
+  rw [ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_comp, LinearMap.det_comp, mul_comm]
+  exact congrArg (· * _) (det_endSignMap q)
+
+/-- Along the reading `ψ(s, t) = φ_q(±s, t)` of the end `q`, the integrand of a two-form `φ`
+along `u ∘ ψ` is `±` the Jacobian-weighted integrand along `u`. -/
+private theorem endSign_smul_eq_abs_det_smul (φ : RoughForm I M F 2) {u : ℝ × ℝ → M}
+    (q : Puncture) {z : ℝ × ℝ}
+    (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (endChart q (q.endSign * z.1, z.2))) :
+    q.endSign • φ (u (endChart q (q.endSign * z.1, z.2)))
+        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ u (endChart q (q.endSign * z.1, z.2))) z (1, 0),
+          mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ u (endChart q (q.endSign * z.1, z.2))) z
+            (0, 1)] =
+      |(fderiv ℝ (fun z : ℝ × ℝ ↦ endChart q (q.endSign * z.1, z.2)) z).det| •
+        φ (u (endChart q (q.endSign * z.1, z.2)))
+          ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u (endChart q (q.endSign * z.1, z.2)) (1, 0),
+            mfderiv 𝓘(ℝ, ℝ × ℝ) I u (endChart q (q.endSign * z.1, z.2)) (0, 1)] := by
+  have h := mpullback_comp_apply_eq_det_smul φ (hasFDerivAt_endChart_endSign q z) hu
+  rw [comp_def] at h
+  rw [(hasFDerivAt_endChart_endSign q z).fderiv,
+    ← mpullback_apply_pair (I := 𝓘(ℝ, ℝ × ℝ)) u φ _ (1, 0) (0, 1),
+    ← mpullback_apply_pair (I := 𝓘(ℝ, ℝ × ℝ))
+      (fun z : ℝ × ℝ ↦ u (endChart q (q.endSign * z.1, z.2))) φ z (1, 0) (0, 1), h,
+    det_fderiv_endChart_comp_endSignMap, smul_smul, abs_mul, q.abs_endSign, one_mul,
+    abs_of_nonneg (det_fderiv_endChart_nonneg q _), ← mul_assoc, q.endSign_mul_self, one_mul]
+
+/-- The reading `(s, t) ↦ φ_q(±s, t)` of the end `q` is injective on the half-band
+`(0, ∞) × [0, 1)`. -/
+private theorem injOn_endChart_endSign (q : Puncture) :
+    InjOn (fun z : ℝ × ℝ ↦ endChart q (q.endSign * z.1, z.2)) (Ioi 0 ×ˢ Ico 0 1) := by
+  intro a ha b hb hab
+  have h := injOn_endChart_univ_prod_Ico q 0 ⟨mem_univ _, by simpa using ha.2⟩
+    ⟨mem_univ _, by simpa using hb.2⟩ hab
+  simp only [Prod.mk.injEq] at h
+  exact Prod.ext (mul_left_cancel₀ q.endSign_ne_zero h.1) h.2
+
+/-- The reading `(s, t) ↦ φ_q(±s, t)` of the end `q` sends the half-band `(0, ∞) × [0, 1)` into
+`S`. -/
+private theorem endChart_endSign_mem_thricePuncturedSphereReal (q : Puncture) {z : ℝ × ℝ}
+    (hz : z ∈ Ioi (0 : ℝ) ×ˢ Ico (0 : ℝ) 1) :
+    endChart q (q.endSign * z.1, z.2) ∈ thricePuncturedSphereReal :=
+  endChart_mem_thricePuncturedSphereReal (by
+    rw [← mul_assoc, q.endSign_mul_self, one_mul]; exact le_of_lt hz.1)
+
+variable {φ : RoughForm I M F 2} {u : ℝ × ℝ → M}
+
+/-- **Integrability over an end of the pair of pants, in its end chart.** Let `u` be differentiable
+on `S`. The pullback of a two-form `φ` by `u` is integrable over the part of `S` beyond the
+height `0` on the end `q` exactly when its pullback by the reading
+`(s, t) ↦ u(φ_q(±s, t))` of that end, with the height `s ≥ 0` growing towards the puncture, is
+integrable over the half-cylinder `[0, ∞) × [0, 1]`. -/
+theorem integrableOn_comp_endChart_endSign_iff
+    (hu : MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I u thricePuncturedSphereReal) (q : Puncture) :
+    IntegrableOn (fun z ↦ φ (u (endChart q (q.endSign * z.1, z.2)))
+        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ u (endChart q (q.endSign * z.1, z.2))) z (1, 0),
+          mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ u (endChart q (q.endSign * z.1, z.2))) z
+            (0, 1)]) (Ici 0 ×ˢ Icc 0 1) ↔
+      IntegrableOn (fun z ↦ φ (u z)
+          ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)])
+        (thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord q z).1}) := by
+  have hs : MeasurableSet (Ioi (0 : ℝ) ×ˢ Ico (0 : ℝ) 1) := measurableSet_Ioi.prod measurableSet_Ico
+  -- The half-band and the closed half-cylinder differ by a null set.
+  have hae : Ioi (0 : ℝ) ×ˢ Ico (0 : ℝ) 1 =ᵐ[volume] Ici 0 ×ˢ Icc 0 1 := by
+    rw [Measure.volume_eq_prod]
+    exact Measure.set_prod_ae_eq Ioi_ae_eq_Ici Ico_ae_eq_Icc
+  rw [← image_endChart_endSign_mul_Ioi_prod_Ico,
+    integrableOn_image_iff_of_eq_abs_det_smul hs (injOn_endChart_endSign q)
+      (fun z _ ↦ (hasFDerivAt_endChart_endSign q z).differentiableAt)
+      (fun z hz ↦ (endSign_smul_eq_abs_det_smul (z := z) φ q
+        (hu.mdifferentiableAt (isOpen_thricePuncturedSphereReal.mem_nhds
+          (endChart_endSign_mem_thricePuncturedSphereReal q hz))))),
+    ← integrableOn_congr_set_ae hae]
+  exact (integrable_smul_iff q.endSign_ne_zero _).symm
+
+/-- **The integral over an end of the pair of pants, in its end chart.** Let `u` be differentiable
+on `S`. The integral of the pullback of a two-form `φ` by the reading `(s, t) ↦ u(φ_q(±s, t))` of
+the end `q`, with the height `s ≥ 0` growing towards the puncture, over the half-cylinder
+`[0, ∞) × [0, 1]` is `±` the integral of its pullback by `u` over the part of `S` beyond the
+height `0` on that end, the sign `+` on the inputs `0`, `1` and `-` on the output `∞`: the end
+chart preserves orientation, and the reading of the output end reverses the height. This is the
+whole-end counterpart of `TauCeti.Floer.rectangleIntegral_comp_endChart`. -/
+theorem setIntegral_comp_endChart_endSign
+    (hu : MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I u thricePuncturedSphereReal) (q : Puncture) :
+    ∫ z in Ici 0 ×ˢ Icc 0 1, φ (u (endChart q (q.endSign * z.1, z.2)))
+        ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ u (endChart q (q.endSign * z.1, z.2))) z (1, 0),
+          mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ u (endChart q (q.endSign * z.1, z.2))) z
+            (0, 1)] =
+      q.endSign • ∫ z in thricePuncturedSphereReal ∩ {z | 0 < (positiveEndCoord q z).1},
+        φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
+  have hs : MeasurableSet (Ioi (0 : ℝ) ×ˢ Ico (0 : ℝ) 1) := measurableSet_Ioi.prod measurableSet_Ico
+  -- The half-band and the closed half-cylinder differ by a null set.
+  have hae : Ioi (0 : ℝ) ×ˢ Ico (0 : ℝ) 1 =ᵐ[volume] Ici 0 ×ˢ Icc 0 1 := by
+    rw [Measure.volume_eq_prod]
+    exact Measure.set_prod_ae_eq Ioi_ae_eq_Ici Ico_ae_eq_Icc
+  rw [← image_endChart_endSign_mul_Ioi_prod_Ico,
+    integral_image_eq_integral_of_eq_abs_det_smul hs (injOn_endChart_endSign q)
+      (fun z _ ↦ (hasFDerivAt_endChart_endSign q z).differentiableAt)
+      (fun z hz ↦ (endSign_smul_eq_abs_det_smul (z := z) φ q
+        (hu.mdifferentiableAt (isOpen_thricePuncturedSphereReal.mem_nhds
+          (endChart_endSign_mem_thricePuncturedSphereReal q hz))))),
+    integral_smul, smul_smul, q.endSign_mul_self, one_smul,
+    setIntegral_congr_set hae]
+
+end WholeEnd
+
 /-! ### The end annuli as cylinders -/
 
 /-- The **end annulus chart** of the end `q` between the heights `a` and `b`: the end chart of `q`
@@ -423,29 +587,27 @@ theorem rectangleIntegral_comp_endAnnulusChart [IsManifold I 1 M] {φ : RoughFor
 
 /-! ### The truncation as its core and its end annuli -/
 
-/-- **The truncation as a smaller truncation and annuli.** For heights `0 ≤ a ≤ b`, the truncation
-`S_b` of the pair of pants is the disjoint union of `S_a` and of the three annuli of the points of
-`S_b` beyond the height `a` on the end `q`, so the integral of every function integrable on `S_b`
-splits accordingly. -/
-theorem setIntegral_preimage_truncation_eq_add_sum {f : ℝ × ℝ → F} {a b : ℝ} (ha : 0 ≤ a)
-    (hab : a ≤ b) (hf : IntegrableOn f (Complex.equivRealProdCLM.symm ⁻¹' truncation b)) :
-    ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation b, f z =
+/-- **A truncation and the annuli around it.** Let `T` be a measurable part of the pair of pants
+`S` containing the truncation `S_a` at a height `a ≥ 0`, such as a larger truncation or `S`
+itself. Then `T` is the disjoint union of `S_a` and of the three parts of `T` beyond the height `a`
+on the ends `q`, so the integral over `T` of every function integrable on `T` splits
+accordingly. -/
+theorem setIntegral_eq_setIntegral_preimage_truncation_add_sum {f : ℝ × ℝ → F} {a : ℝ}
+    (ha : 0 ≤ a) {T : Set (ℝ × ℝ)} (hT : MeasurableSet T)
+    (haT : Complex.equivRealProdCLM.symm ⁻¹' truncation a ⊆ T)
+    (hTS : T ⊆ thricePuncturedSphereReal) (hf : IntegrableOn f T) :
+    ∫ z in T, f z =
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation a, f z) +
-        ∑ q : Puncture, ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation b ∩
-          {z | a < (positiveEndCoord q z).1}, f z := by
+        ∑ q : Puncture, ∫ z in T ∩ {z | a < (positiveEndCoord q z).1}, f z := by
   set Sa := Complex.equivRealProdCLM.symm ⁻¹' truncation a
-  set Sb := Complex.equivRealProdCLM.symm ⁻¹' truncation b
-  set A : Puncture → Set (ℝ × ℝ) := fun q ↦ Sb ∩ {z | a < (positiveEndCoord q z).1}
+  set A : Puncture → Set (ℝ × ℝ) := fun q ↦ T ∩ {z | a < (positiveEndCoord q z).1}
   have hA (q : Puncture) : MeasurableSet (A q) :=
-    (isCompact_preimage_truncation b).isClosed.measurableSet.inter
-      (measurableSet_lt measurable_const (measurable_positiveEndCoord q).fst)
-  have hsub : Sa ⊆ Sb := fun z hz ↦ truncation_mono hab hz
-  have hunion : Sb = Sa ∪ ⋃ q, A q := by
-    refine Subset.antisymm (fun z hz ↦ ?_) (union_subset hsub (iUnion_subset fun q ↦
+    hT.inter (measurableSet_lt measurable_const (measurable_positiveEndCoord q).fst)
+  have hunion : T = Sa ∪ ⋃ q, A q := by
+    refine Subset.antisymm (fun z hz ↦ ?_) (union_subset haT (iUnion_subset fun q ↦
       inter_subset_left))
     by_cases h : ∀ q : Puncture, (positiveEndCoord q z).1 ≤ a
-    · exact .inl (mem_preimage_truncation_iff.2
-        ⟨(mem_preimage_truncation_iff.1 hz).1, h⟩)
+    · exact .inl (mem_preimage_truncation_iff.2 ⟨hTS hz, h⟩)
     · simp only [not_forall, not_le] at h
       obtain ⟨q, hq⟩ := h
       exact .inr (mem_iUnion.2 ⟨q, hz, hq⟩)
@@ -459,8 +621,22 @@ theorem setIntegral_preimage_truncation_eq_add_sum {f : ℝ × ℝ → F} {a b :
       hzr.2)
   have hfA (q : Puncture) : IntegrableOn f (A q) := hf.mono_set inter_subset_left
   conv_lhs => rw [hunion]
-  rw [setIntegral_union hdisj (MeasurableSet.iUnion hA) (hf.mono_set hsub)
+  rw [setIntegral_union hdisj (MeasurableSet.iUnion hA) (hf.mono_set haT)
     (hf.mono_set (iUnion_subset fun q ↦ inter_subset_left)), integral_iUnion_fintype hA hpair hfA]
+
+/-- **The truncation as a smaller truncation and annuli.** For heights `0 ≤ a ≤ b`, the truncation
+`S_b` of the pair of pants is the disjoint union of `S_a` and of the three annuli of the points of
+`S_b` beyond the height `a` on the end `q`, so the integral of every function integrable on `S_b`
+splits accordingly. -/
+theorem setIntegral_preimage_truncation_eq_add_sum {f : ℝ × ℝ → F} {a b : ℝ} (ha : 0 ≤ a)
+    (hab : a ≤ b) (hf : IntegrableOn f (Complex.equivRealProdCLM.symm ⁻¹' truncation b)) :
+    ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation b, f z =
+      (∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation a, f z) +
+        ∑ q : Puncture, ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation b ∩
+          {z | a < (positiveEndCoord q z).1}, f z :=
+  setIntegral_eq_setIntegral_preimage_truncation_add_sum ha
+    (isCompact_preimage_truncation b).isClosed.measurableSet (fun _ hz ↦ truncation_mono hab hz)
+    (preimage_truncation_subset_thricePuncturedSphereReal b) hf
 
 /-- For a continuous two-form `φ` and a map `u` of the pair of pants which is `C¹` on `S`, the
 pullback `u^* φ` is integrable over each truncation `S_R`, a compact subset of `S`. -/
