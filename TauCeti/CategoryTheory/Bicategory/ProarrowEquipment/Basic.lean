@@ -103,14 +103,20 @@ theorem IsProarrowEquipment.comp_of_fullyFaithful
     (hobj : Function.Bijective G.obj)
     [∀ a b : L, (G.mapFunctor a b).Full]
     [∀ a b : L, (G.mapFunctor a b).Faithful] :
-    (F.comp G).IsProarrowEquipment where
-  bijective_obj := hobj.comp (IsProarrowEquipment.bijective_obj (F := F))
-  full_mapFunctor a b :=
-    inferInstanceAs (F.mapFunctor a b ⋙ G.mapFunctor (F.obj a) (F.obj b)).Full
-  faithful_mapFunctor a b :=
-    inferInstanceAs (F.mapFunctor a b ⋙ G.mapFunctor (F.obj a) (F.obj b)).Faithful
-  isLeftAdjoint_map f :=
-    IsLeftAdjoint.mk (G.mapAdjunction (Adjunction.ofIsLeftAdjoint (F.map f)))
+    (F.comp G).IsProarrowEquipment := by
+  -- `Pseudofunctor.comp` composes `PrelaxFunctor`s fieldwise, so `(F.comp G).mapFunctor a b`
+  -- is definitionally `F.mapFunctor a b ⋙ G.mapFunctor (F.obj a) (F.obj b)` and
+  -- `(F.comp G).map f` is definitionally `G.map (F.map f)`.
+  have hmap (a b : K) :
+      (F.comp G).mapFunctor a b = F.mapFunctor a b ⋙ G.mapFunctor (F.obj a) (F.obj b) := rfl
+  exact
+    { bijective_obj := hobj.comp (IsProarrowEquipment.bijective_obj (F := F))
+      full_mapFunctor a b :=
+        hmap a b ▸ Functor.Full.comp (F.mapFunctor a b) (G.mapFunctor (F.obj a) (F.obj b))
+      faithful_mapFunctor a b :=
+        hmap a b ▸ Functor.Faithful.comp (F.mapFunctor a b) (G.mapFunctor (F.obj a) (F.obj b))
+      isLeftAdjoint_map f :=
+        IsLeftAdjoint.mk (G.mapAdjunction (Adjunction.ofIsLeftAdjoint (F.map f))) }
 
 /-- Proarrow equipments are closed under composition of pseudofunctors. -/
 instance IsProarrowEquipment.comp
@@ -127,11 +133,15 @@ proarrow equipment. -/
 theorem IsProarrowEquipment.id_of_isLeftAdjoint
     (B : Type u₁) [Bicategory.{w₁, v₁} B]
     (h : ∀ {a b : B} (f : a ⟶ b), IsLeftAdjoint f) :
-    (Pseudofunctor.id B).IsProarrowEquipment where
-  bijective_obj := Function.bijective_id
-  full_mapFunctor a b := inferInstanceAs (𝟭 (a ⟶ b)).Full
-  faithful_mapFunctor a b := inferInstanceAs (𝟭 (a ⟶ b)).Faithful
-  isLeftAdjoint_map f := h f
+    (Pseudofunctor.id B).IsProarrowEquipment := by
+  -- `Pseudofunctor.id` wraps `PrelaxFunctor.id`, so `(Pseudofunctor.id B).mapFunctor a b` is
+  -- definitionally `𝟭 (a ⟶ b)` and `(Pseudofunctor.id B).map f` is definitionally `f`.
+  have hmap (a b : B) : (Pseudofunctor.id B).mapFunctor a b = 𝟭 (a ⟶ b) := rfl
+  exact
+    { bijective_obj := Function.bijective_id
+      full_mapFunctor a b := by rw [hmap]; exact Functor.Full.id
+      faithful_mapFunctor a b := by rw [hmap]; exact Functor.Faithful.id
+      isLeftAdjoint_map f := h f }
 
 end Closure
 
@@ -164,9 +174,12 @@ theorem Functor.isProarrowEquipment_toPseudofunctor
         Subsingleton.elim _ _⟩⟩
   faithful_mapFunctor _ _ := ⟨fun _ ↦ Subsingleton.elim _ _⟩
   isLeftAdjoint_map {a b} f := by
+    obtain ⟨a⟩ := a
+    obtain ⟨b⟩ := b
     obtain ⟨f⟩ := f
+    rw [Functor.toPseudofunctor_map]
     have : IsIso (Φ.map f) := hiso f
-    exact inferInstanceAs (IsLeftAdjoint (Φ.map f).toLoc)
+    exact Quiver.Hom.isLeftAdjoint_toLoc (Φ.map f)
 
 /-- The inclusion of the core groupoid of any category induces a proarrow equipment on locally
 discrete bicategories. -/
@@ -180,8 +193,11 @@ instance Pseudofunctor.isProarrowEquipment_coreInclusion (C : Type u₁) [Catego
 equipment. -/
 instance Pseudofunctor.isProarrowEquipment_id_locallyDiscrete (G : Type u₁) [Groupoid.{v₁} G] :
     (Pseudofunctor.id (LocallyDiscrete G)).IsProarrowEquipment :=
-  IsProarrowEquipment.id_of_isLeftAdjoint (LocallyDiscrete G) fun f ↦
-    inferInstanceAs (IsLeftAdjoint f.as.toLoc)
+  IsProarrowEquipment.id_of_isLeftAdjoint (LocallyDiscrete G) fun {a b} f ↦ by
+    obtain ⟨a⟩ := a
+    obtain ⟨b⟩ := b
+    rw [← Discrete.ext (Quiver.Hom.toLoc_as f.as)]
+    infer_instance
 
 end Witnesses
 

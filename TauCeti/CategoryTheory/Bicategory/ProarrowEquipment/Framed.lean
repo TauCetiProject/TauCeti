@@ -280,8 +280,10 @@ def ofHom₂ {a b : K} {m n : F.obj a ⟶ F.obj b} (φ : m ⟶ n) :
 @[simp]
 theorem ofHom₂_hom {a b : K} {m n : F.obj a ⟶ F.obj b} (φ : m ⟶ n) :
     (ofHom₂ F φ).hom =
-      m ◁ (F.mapId b).hom ≫ (ρ_ m).hom ≫ φ ≫ (λ_ n).inv ≫ (F.mapId a).inv ▷ n :=
-  by simp [ofHom₂, globularEquiv, homEquiv, Iso.homCongr]
+      m ◁ (F.mapId b).hom ≫ (ρ_ m).hom ≫ φ ≫ (λ_ n).inv ≫ (F.mapId a).inv ▷ n := by
+  simp only [ofHom₂, globularEquiv, Equiv.symm_trans_apply, homEquiv_symm_hom,
+    Iso.homCongr_symm, Iso.homCongr_apply, Iso.symm_hom, Iso.symm_inv,
+    Iso.trans_hom, Iso.trans_inv, whiskerLeftIso_hom, whiskerRightIso_inv, Category.assoc]
 
 /-- Extract the underlying `2`-morphism `m ⟶ n` from a globular framed cell. -/
 def toHom₂ {a b : K} {m n : F.obj a ⟶ F.obj b}
@@ -293,7 +295,8 @@ theorem toHom₂_def {a b : K} {m n : F.obj a ⟶ F.obj b}
     (α : F.ProarrowCell m n (𝟙 a) (𝟙 b)) :
     toHom₂ F α = (ρ_ m).inv ≫ m ◁ (F.mapId b).inv ≫ α.hom ≫
       (F.mapId a).hom ▷ n ≫ (λ_ n).hom := by
-  simp [toHom₂, globularEquiv, homEquiv, Iso.homCongr]
+  simp only [toHom₂, globularEquiv, Equiv.trans_apply, homEquiv_apply, Iso.homCongr_apply,
+    Iso.trans_hom, Iso.trans_inv, whiskerLeftIso_inv, whiskerRightIso_hom, Category.assoc]
 
 -- Cancel the inverse operations before expanding the coordinate formula.
 @[simp high]
@@ -620,13 +623,19 @@ theorem tightTwoCellEquiv_symm_apply {a b : K}
     (tightTwoCellEquiv F f g).symm η = ofHom₂ F (F.map₂ η) :=
   (rfl)
 
+/-- Extracting the tight `2`-cell of a mapped `2`-cell embedded as a globular cell recovers it. -/
+@[simp]
+theorem tightTwoCellEquiv_ofHom₂_map₂ {a b : K}
+    [(F.mapFunctor a b).Full] [(F.mapFunctor a b).Faithful] {f g : a ⟶ b} (η : f ⟶ g) :
+    tightTwoCellEquiv F f g (ofHom₂ F (F.map₂ η)) = η := by
+  rw [← tightTwoCellEquiv_symm_apply, Equiv.apply_symm_apply]
+
 /-- Extracting the tight `2`-cell of a tight identity cell gives the identity `2`-cell. -/
 @[simp]
 theorem tightTwoCellEquiv_cellId {a b : K}
     [(F.mapFunctor a b).Full] [(F.mapFunctor a b).Faithful] (f : a ⟶ b) :
     tightTwoCellEquiv F f f (cellId F (F.map f)) = 𝟙 f := by
-  apply (tightTwoCellEquiv F f f).symm.injective
-  simp
+  rw [← ofHom₂_id, ← F.map₂_id, tightTwoCellEquiv_ofHom₂_map₂]
 
 /-- Extracting tight `2`-cells preserves tight pasting as composition, with strict tight frames. -/
 @[simp]
@@ -639,8 +648,8 @@ theorem tightTwoCellEquiv_vcomp [Bicategory.Strict K] {a b : K}
   have hα := (tightTwoCellEquiv F f g).symm_apply_apply α
   have hβ := (tightTwoCellEquiv F g h).symm_apply_apply β
   simp only [tightTwoCellEquiv_symm_apply] at hα hβ
-  conv_lhs => rw [← hα, ← hβ, ofHom₂_comp, ← F.map₂_comp, ← tightTwoCellEquiv_symm_apply]
-  exact (tightTwoCellEquiv F f h).apply_symm_apply _
+  conv_lhs => rw [← hα, ← hβ, ofHom₂_comp, ← F.map₂_comp]
+  exact tightTwoCellEquiv_ofHom₂_map₂ F _
 
 /-- When `F` is locally full and faithful, framed cells `𝟙 (F.obj a) ⇒ 𝟙 (F.obj b)` with
 frames `(f, g)` correspond bijectively to `2`-morphisms `g ⟶ f` in `K`. -/
@@ -857,16 +866,18 @@ def extendEquiv {a b c d : K}
 theorem extendEquiv_apply {a b c d : K}
     {m : F.obj a ⟶ F.obj b} {n : F.obj c ⟶ F.obj d} {f : a ⟶ c} {g : b ⟶ d}
     {r_f : F.obj c ⟶ F.obj a} (adj_f : F.map f ⊣ r_f) (α : F.ProarrowCell m n f g) :
-    extendEquiv F adj_f α = (α_ r_f m (F.map g)).hom ≫ adj_f.homEquiv₁ α.hom :=
-  by simp [extendEquiv, homEquiv, Iso.homCongr]
+    extendEquiv F adj_f α = (α_ r_f m (F.map g)).hom ≫ adj_f.homEquiv₁ α.hom := by
+  simp only [extendEquiv, Equiv.trans_apply, homEquiv_apply, Iso.homCongr_apply,
+    Iso.symm_inv, Iso.refl_hom, Category.comp_id]
 
 @[simp]
 theorem extendEquiv_symm_hom {a b c d : K}
     {m : F.obj a ⟶ F.obj b} {n : F.obj c ⟶ F.obj d} {f : a ⟶ c} {g : b ⟶ d}
     {r_f : F.obj c ⟶ F.obj a} (adj_f : F.map f ⊣ r_f) (θ : (r_f ≫ m) ≫ F.map g ⟶ n) :
     ((extendEquiv F adj_f).symm θ).hom =
-      adj_f.homEquiv₁.symm ((α_ r_f m (F.map g)).inv ≫ θ) :=
-  by simp [extendEquiv, homEquiv, Iso.homCongr]
+      adj_f.homEquiv₁.symm ((α_ r_f m (F.map g)).inv ≫ θ) := by
+  simp only [extendEquiv, Equiv.symm_trans_apply, homEquiv_symm_hom, Iso.homCongr_symm,
+    Iso.homCongr_apply, Iso.symm_symm_eq, Iso.refl_symm, Iso.refl_hom, Category.comp_id]
 
 /-- Framed mate correspondence: framed cells `m ⇒ n` over `(f, g)` correspond bijectively to
 `2`-morphisms `r_f ≫ m ⟶ n ≫ r_g` in `M`. -/
@@ -964,8 +975,11 @@ theorem restrictLift_hom {a b c d : K} (f : a ⟶ c) (n : F.obj c ⟶ F.obj d)
         ((F.mapComp' h f f' hf).hom ▷ n) ▷ r_g ≫
         (α_ (F.map h) (F.map f) n).hom ▷ r_g ≫
         (α_ (F.map h) (F.map f ≫ n) r_g).hom := by
-  simp [restrictLift, restrictFactorEquiv, homEquiv, Iso.homCongr,
-    Adjunction.homEquiv₂_apply, comp_whiskerRight, Category.assoc]
+  simp only [restrictLift, restrictFactorEquiv, Equiv.trans_apply, homEquiv_apply,
+    homEquiv_symm_hom, Iso.homCongr_apply, Adjunction.homEquiv₂_apply,
+    Iso.trans_hom, Iso.trans_inv, Iso.symm_inv, Iso.refl_inv,
+    whiskerLeftIso_inv, whiskerRightIso_hom, Category.id_comp,
+    comp_whiskerRight, Category.assoc]
 
 /-- The cartesian factorization bijection computes the named cartesian lift. -/
 @[simp]
@@ -1075,8 +1089,11 @@ theorem extendDesc_hom {a b c d : K} {f : a ⟶ c} {r_f : F.obj c ⟶ F.obj a}
         (α_ r_f (F.map f) (F.map h ≫ p)).inv ≫
         adj_f.counit ▷ (F.map h ≫ p) ≫
         (λ_ (F.map h ≫ p)).hom := by
-  simp [extendDesc, extendFactorEquiv, homEquiv, Iso.homCongr,
-    Adjunction.homEquiv₁_apply, whiskerLeft_comp, Category.assoc]
+  simp only [extendDesc, extendFactorEquiv, Equiv.trans_apply, homEquiv_apply,
+    homEquiv_symm_hom, Iso.homCongr_apply, Adjunction.homEquiv₁_apply,
+    Iso.trans_hom, Iso.trans_inv, Iso.symm_inv, Iso.refl_hom,
+    whiskerLeftIso_inv, whiskerRightIso_hom, Category.comp_id]
+  bicategory
 
 /-- The opcartesian factorization bijection computes the named opcartesian descent. -/
 @[simp]
