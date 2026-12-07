@@ -9,9 +9,7 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Topology.Instances.Real.IcoScale
 public import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 import Mathlib.Tactic.NormNum
-import Mathlib.Topology.Compactness.Compact
 import Mathlib.Topology.LocalAtTarget
-import Mathlib.Topology.MetricSpace.Basic
 
 /-!
 # Global collar data
@@ -74,31 +72,6 @@ namespace IsCollar
 
 variable (h : IsCollar f c)
 include h
-
-/-- A collar of a compact base admits a uniformly positive initial depth whose
-image is contained in any given open neighborhood of its zero section. -/
-theorem exists_pos_image_depth_subset [CompactSpace N]
-    {U : Set M} (hU : IsOpen U) (hfU : range f ⊆ U) :
-    ∃ ε : ℝ, 0 < ε ∧ ε ≤ 1 ∧ c '' {p | (p.2 : ℝ) < ε} ⊆ U := by
-  let zero : Ico (0 : ℝ) 1 := ⟨0, by norm_num⟩
-  have hzero : (univ : Set N) ×ˢ ({zero} : Set (Ico (0 : ℝ) 1)) ⊆ c ⁻¹' U := by
-    rintro ⟨x, t⟩ ⟨_, ht⟩
-    have ht0 : t = zero := mem_singleton_iff.mp ht
-    subst t
-    exact hfU ⟨x, (h.apply_zero x).symm⟩
-  obtain ⟨V, W, _, hW, hNV, hzeroW, hVW⟩ :=
-    generalized_tube_lemma isCompact_univ isCompact_singleton
-      (hU.preimage h.isOpenEmbedding.continuous) hzero
-  have hzW : zero ∈ W := hzeroW (mem_singleton zero)
-  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hW zero hzW
-  refine ⟨min r 1, lt_min hr zero_lt_one, min_le_right _ _, ?_⟩
-  rintro _ ⟨⟨x, t⟩, ht, rfl⟩
-  have htball : t ∈ Metric.ball zero r := by
-    change dist (t : ℝ) 0 < r
-    simpa [Real.dist_eq, abs_of_nonneg t.property.1] using
-      (ht.trans_le (min_le_left r 1))
-  exact hVW ⟨hNV (mem_univ x), hball htball⟩
-
 
 /-- A collar witness implies that its boundary map admits a collar. -/
 theorem isCollared : IsCollared f := ⟨c, h⟩

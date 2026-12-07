@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.TotallyReal.Trivialization
 public import TauCeti.Topology.VectorBundle.RealForm
 public import TauCeti.Topology.Algebra.Module.ComplexSmulI
+import TauCeti.Geometry.Manifold.Boundary.Collar.Deformation
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
@@ -65,14 +66,14 @@ private theorem exists_uniformDepth {N : Type*} [TopologicalSpace N] [CompactSpa
     rintro _ ⟨y, rfl⟩
     simpa [g, e] using hzero y
   obtain ⟨ε, hε, hε1, hεU⟩ :=
-    (TauCeti.isCollar_prodMkLeft (N := N)).exists_pos_image_depth_subset
+    (TauCeti.isCollar_prodMkLeft (N := N)).exists_collarPart_subset
       (hU.preimage hg) hzero'
   refine ⟨ε / 2, half_pos hε, (half_lt_self hε).trans_le hε1, ?_⟩
   intro y t ht
   have htε : (e t : ℝ) < ε := by
     simpa only [e, coe_homeomorphNormalIioOpens] using
       ht.trans (half_lt_self hε)
-  have hp : g (y, e t) ∈ U := hεU ⟨(y, e t), htε, rfl⟩
+  have hp : g (y, e t) ∈ U := hεU (TauCeti.mem_collarPart_iff.mpr ⟨(y, e t), htε, rfl⟩)
   simpa [g] using hp
 
 
