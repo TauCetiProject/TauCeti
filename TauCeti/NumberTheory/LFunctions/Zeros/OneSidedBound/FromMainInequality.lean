@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cutoff
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TotalRemainder
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.IntegerEstimate
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Rate
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RealCutoffs
 
@@ -72,7 +71,7 @@ theorem AdmissibleData.primeRemainder_le_of_main_inequality {P : Parameters}
       (P.q₀.totient : ℝ) * log D.b ^ 6 / (2 : ℝ) ^ D.e +
         |primeRemainder P.d P.q₀ D.x₁| + log D.b * |primeRemainder P.d 1 D.x₁| := by
   have hsize : (D.aPlaces.card : ℝ) ≤ D.bPlaces.card * log D.b := by
-    rw [D.aPlaces_def, ← Fintype.card_subtype, P.card_unitsMap_q₁_fiber]
+    rw [D.card_aPlaces]
     exact D.towerDeg_le
   exact P.primeRemainder_le_of_totalRemainder_bound
     (mul_pos (Nat.cast_pos.mpr D.x_pos) (Nat.cast_pos.mpr D.b_pos))
