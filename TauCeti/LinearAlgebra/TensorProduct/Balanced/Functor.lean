@@ -323,12 +323,21 @@ noncomputable def functorForgetIsoOfIntIso :
         (Functor.whiskeringRight _ _ _).obj (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}) ≅ G :=
   NatIso.ofComponents
     (fun M ↦ NatIso.ofComponents (fun N ↦ tensorObjForgetIntIso R M N ≪≫ (φ M N).symm)
-      fun g ↦ (forgetIntIso_trans_symm_hom_naturality G φ hφ (𝟙 M) g).trans
-        (by rw [G.map_id, NatTrans.id_app, Category.id_comp]; rfl))
+      fun g ↦ by
+        have h := forgetIntIso_trans_symm_hom_naturality (R := R) G φ hφ (𝟙 M) g
+        rw [G.map_id, NatTrans.id_app, Category.id_comp] at h
+        simp only [Functor.comp_obj, Functor.whiskeringRight_obj_obj, Functor.comp_map,
+          functor_obj_map]
+        -- `h` is the goal up to `functor_obj_obj`, which holds by definition.
+        exact h)
     fun f ↦ by
       ext N : 2
-      exact (forgetIntIso_trans_symm_hom_naturality G φ hφ f (𝟙 N)).trans
-        (by rw [(G.obj _).map_id, Category.comp_id]; rfl)
+      have h := forgetIntIso_trans_symm_hom_naturality (R := R) G φ hφ f (𝟙 N)
+      rw [(G.obj _).map_id, Category.comp_id] at h
+      simp only [NatTrans.comp_app, Functor.comp_map, Functor.whiskeringRight_obj_map,
+        Functor.whiskerRight_app, functor_map_app]
+      -- `h` is the goal up to `functor_obj_obj`, which holds by definition.
+      exact h
 
 @[simp]
 theorem functorForgetIsoOfIntIso_hom_app_app (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A) :
