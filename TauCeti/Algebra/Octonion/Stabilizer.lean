@@ -43,7 +43,7 @@ nontrivial. The restriction of `graphAut` to `R × R` is its conjugation `(a, b)
 
 ## Main definitions
 
-* `TauCeti.Octonion.diagonalSubmodule R`: the split quadratic subalgebra `R × R` of `𝕆`.
+* `TauCeti.Octonion.diagonalSubalgebra R`: the split quadratic subalgebra `R × R` of `𝕆`.
 * `TauCeti.Octonion.graphAut`: the pinned involution exchanging the two diagonal idempotents.
 * `TauCeti.Octonion.specialLinearSemidirectAut`: the homomorphism `SL₃(R) ⋊ C₂ → Aut(𝕆)`.
 * `TauCeti.Octonion.specialLinearSemidirectEquivStabilizer`: over a domain, its corestriction
@@ -57,6 +57,8 @@ nontrivial. The restriction of `graphAut` to `R × R` is its conjugation `(a, b)
   pointwise stabilizer of `R × R`, over every commutative ring.
 * `TauCeti.Octonion.graphAut_mul_specialLinearAut_mul_graphAut`: conjugation by `graphAut`
   induces the pinned graph automorphism of `SL₃`.
+* `TauCeti.Octonion.range_specialLinearSemidirectAut_le_stabilizer`: over every commutative ring,
+  the image of `SL₃(R) ⋊ C₂` preserves `R × R`.
 * `TauCeti.Octonion.range_specialLinearSemidirectAut`: over a ring without zero divisors, the
   image of `SL₃(R) ⋊ C₂` is the setwise stabilizer of `R × R`.
 * `TauCeti.Octonion.specialLinearSemidirectAut_injective`: over a nontrivial ring the
@@ -83,25 +85,23 @@ variable {R : Type*} [CommRing R]
 
 variable (R) in
 /-- **The split quadratic subalgebra `R × R` of `𝕆`**: the diagonal Zorn matrices `⟨a, b, 0, 0⟩`,
-spanned by the two diagonal idempotents `⟨1, 0, 0, 0⟩` and `⟨0, 1, 0, 0⟩`. -/
-def diagonalSubmodule : Submodule R (Octonion R) where
+spanned by the two diagonal idempotents `⟨1, 0, 0, 0⟩` and `⟨0, 1, 0, 0⟩`. It contains `1`
+(`TauCeti.Octonion.one_mem_diagonalSubalgebra`); it is bundled as a `NonUnitalSubalgebra` because
+`𝕆` is not associative. -/
+def diagonalSubalgebra : NonUnitalSubalgebra R (Octonion R) where
   carrier := {x | x.v = 0 ∧ x.w = 0}
   add_mem' hx hy := ⟨by simp [hx.1, hy.1], by simp [hx.2, hy.2]⟩
   zero_mem' := ⟨rfl, rfl⟩
   smul_mem' _ _ hx := ⟨by simp [hx.1], by simp [hx.2]⟩
+  mul_mem' hx hy := ⟨by simp [hx.1, hx.2, hy.1, hy.2], by simp [hx.1, hx.2, hy.1, hy.2]⟩
 
 @[simp]
-theorem mem_diagonalSubmodule {x : Octonion R} :
-    x ∈ diagonalSubmodule R ↔ x.v = 0 ∧ x.w = 0 :=
+theorem mem_diagonalSubalgebra {x : Octonion R} :
+    x ∈ diagonalSubalgebra R ↔ x.v = 0 ∧ x.w = 0 :=
   Iff.rfl
 
-theorem one_mem_diagonalSubmodule : (1 : Octonion R) ∈ diagonalSubmodule R := by
+theorem one_mem_diagonalSubalgebra : (1 : Octonion R) ∈ diagonalSubalgebra R := by
   simp
-
-/-- The split quadratic subalgebra is closed under multiplication. -/
-theorem mul_mem_diagonalSubmodule {x y : Octonion R} (hx : x ∈ diagonalSubmodule R)
-    (hy : y ∈ diagonalSubmodule R) : x * y ∈ diagonalSubmodule R := by
-  simp_all
 
 /-! ### The pointwise stabilizer -/
 
@@ -221,15 +221,14 @@ theorem range_specialLinearAut_eq_stabilizer :
 theorem range_specialLinearAut_eq_fixingSubgroup :
     (specialLinearAut (R := R)).range =
       fixingSubgroup (automorphismGroup R (Octonion R))
-        (diagonalSubmodule R : Set (Octonion R)) := by
+        (diagonalSubalgebra R : Set (Octonion R)) := by
   ext g
   rw [mem_fixingSubgroup_iff, mem_range_specialLinearAut_iff]
   refine ⟨fun he x hx => ?_, fun h => h _ (by simp)⟩
   -- `x = x.a • e + x.b • (1 - e)`, and `g` fixes `e` and `1`.
-  rw [SetLike.mem_coe, mem_diagonalSubmodule] at hx
+  rw [SetLike.mem_coe, mem_diagonalSubalgebra] at hx
   rw [Subgroup.smul_def, LinearEquiv.smul_def, eq_peirce_decomposition x]
-  simp [hx, map_sub, he, map_one_of_mem_automorphismGroup g.property,
-    show (⟨0, 0, 0, 0⟩ : Octonion R) = 0 from rfl]
+  simp [hx, map_sub, he, map_one_of_mem_automorphismGroup g.property, mk_zero]
 
 /-! ### The pinned involution -/
 
@@ -244,11 +243,9 @@ private def graphEquiv : Octonion R ≃ₗ[R] Octonion R where
   map_smul' r x := by
     ext <;> simp [mulVec_smul]
   left_inv x := by
-    ext i <;> try rfl
-    all_goals fin_cases i <;> simp [coe_typeAGraphConjugator_two_mulVec]
+    ext <;> simp [mulVec_neg, mulVec_mulVec, ← GeneralLinearGroup.coe_mul]
   right_inv x := by
-    ext i <;> try rfl
-    all_goals fin_cases i <;> simp [coe_typeAGraphConjugator_two_mulVec]
+    ext <;> simp [mulVec_neg, mulVec_mulVec, ← GeneralLinearGroup.coe_mul]
 
 private theorem graphEquiv_mem_automorphismGroup :
     graphEquiv ∈ automorphismGroup R (Octonion R) := by
@@ -300,8 +297,8 @@ end graphAut
 /-- The pinned involution is an involution. -/
 @[simp]
 theorem graphAut_mul_self : (graphAut : automorphismGroup R (Octonion R)) * graphAut = 1 := by
-  ext x i <;> try rfl
-  all_goals fin_cases i <;> simp [coe_typeAGraphConjugator_two_mulVec]
+  ext x : 2
+  ext <;> simp [mulVec_neg, mulVec_mulVec, ← GeneralLinearGroup.coe_mul]
 
 @[simp]
 theorem graphAut_inv : (graphAut : automorphismGroup R (Octonion R))⁻¹ = graphAut :=
@@ -382,6 +379,20 @@ theorem specialLinearSemidirectAut_inr_ofAdd_one :
     specialLinearSemidirectAut (R := R) (.inr (.ofAdd 1)) = graphAut := by
   rw [specialLinearSemidirectAut, SemidirectProduct.lift_inr, graphAutHom_ofAdd_one]
 
+/-- `TauCeti.Octonion.specialLinearSemidirectAut` on an element `(A, 1)` of `SL₃(R) ⋊ C₂`. This is
+not `@[simp]`: `simp` rewrites `⟨A, c⟩` to `inl A * inr c` (`SemidirectProduct.mk_eq_inl_mul_inr`)
+and evaluates it through `specialLinearSemidirectAut_inl`. -/
+theorem specialLinearSemidirectAut_mk_one (A : SpecialLinearGroup (Fin 3) R) :
+    specialLinearSemidirectAut ⟨A, 1⟩ = specialLinearAut A := by
+  simp
+
+/-- `TauCeti.Octonion.specialLinearSemidirectAut` on an element `(A, σ)` of `SL₃(R) ⋊ C₂`, where
+`σ` generates `C₂`. This is not `@[simp]`, for the same reason as
+`TauCeti.Octonion.specialLinearSemidirectAut_mk_one`. -/
+theorem specialLinearSemidirectAut_mk_ofAdd_one (A : SpecialLinearGroup (Fin 3) R) :
+    specialLinearSemidirectAut ⟨A, .ofAdd 1⟩ = specialLinearAut A * graphAut := by
+  simp
+
 /-- The two diagonal idempotents are exchanged by the pinned involution. -/
 private theorem graphAut_apply_idempotent :
     (graphAut : automorphismGroup R (Octonion R)).val ⟨1, 0, 0, 0⟩ = 1 - ⟨1, 0, 0, 0⟩ := by
@@ -404,45 +415,50 @@ theorem specialLinearSemidirectAut_injective [Nontrivial R] :
       (LinearEquiv.congr_fun (congrArg Subtype.val h') (⟨1, 0, 0, 0⟩ : Octonion R))
     simp [graphAut_apply_idempotent] at this
 
-/-- The image of `SL₃(R) ⋊ C₂` lies in the setwise stabilizer of the split quadratic subalgebra:
-the long-root `SL₃` fixes it pointwise and the pinned involution preserves it. -/
-private theorem range_specialLinearSemidirectAut_le :
+/-- The pinned involution preserves the split quadratic subalgebra `R × R` setwise. -/
+theorem graphAut_mem_stabilizer_diagonalSubalgebra :
+    (graphAut : automorphismGroup R (Octonion R)) ∈
+      MulAction.stabilizer (automorphismGroup R (Octonion R))
+        (diagonalSubalgebra R : Set (Octonion R)) := by
+  rw [MulAction.mem_stabilizer_iff]
+  ext x
+  rw [Set.mem_smul_set]
+  refine ⟨?_, fun hx => ⟨(graphAut : automorphismGroup R (Octonion R)) • x, ?_, ?_⟩⟩
+  · rintro ⟨y, hy, rfl⟩
+    simp_all [Subgroup.smul_def]
+  · simp_all [Subgroup.smul_def]
+  · rw [smul_smul, graphAut_mul_self, one_smul]
+
+/-- **The image of `SL₃(R) ⋊ C₂` lies in the setwise stabilizer of the split quadratic
+subalgebra**, over every commutative ring: the long-root `SL₃` fixes it pointwise and the pinned
+involution preserves it. Over a ring without zero divisors this is an equality
+(`TauCeti.Octonion.range_specialLinearSemidirectAut`). -/
+theorem range_specialLinearSemidirectAut_le_stabilizer :
     (specialLinearSemidirectAut (R := R)).range ≤
       MulAction.stabilizer (automorphismGroup R (Octonion R))
-        (diagonalSubmodule R : Set (Octonion R)) := by
+        (diagonalSubalgebra R : Set (Octonion R)) := by
   rintro _ ⟨⟨A, c⟩, rfl⟩
   have hA : specialLinearAut A ∈ MulAction.stabilizer (automorphismGroup R (Octonion R))
-      (diagonalSubmodule R : Set (Octonion R)) := by
+      (diagonalSubalgebra R : Set (Octonion R)) := by
     have := MulAction.fixingSubgroup_le_stabilizer (automorphismGroup R (Octonion R))
-      (diagonalSubmodule R : Set (Octonion R))
+      (diagonalSubalgebra R : Set (Octonion R))
     exact this (range_specialLinearAut_eq_fixingSubgroup (R := R) ▸ ⟨A, rfl⟩)
-  have hσ : (graphAut : automorphismGroup R (Octonion R)) ∈
-      MulAction.stabilizer (automorphismGroup R (Octonion R))
-        (diagonalSubmodule R : Set (Octonion R)) := by
-    rw [MulAction.mem_stabilizer_iff]
-    ext x
-    rw [Set.mem_smul_set]
-    refine ⟨?_, fun hx => ⟨(graphAut : automorphismGroup R (Octonion R)) • x, ?_, ?_⟩⟩
-    · rintro ⟨y, hy, rfl⟩
-      simp_all [Subgroup.smul_def]
-    · simp_all [Subgroup.smul_def]
-    · rw [smul_smul, graphAut_mul_self, one_smul]
   rw [specialLinearSemidirectAut_apply]
   rcases graphAutHom_eq_one_or (R := R) c with ⟨-, hc⟩ | ⟨-, hc⟩ <;> rw [hc]
   · rwa [mul_one]
-  · exact mul_mem hA hσ
+  · exact mul_mem hA graphAut_mem_stabilizer_diagonalSubalgebra
 
 /-- An automorphism preserving the split quadratic subalgebra over a ring without zero divisors
 fixes `⟨1, 0, 0, 0⟩` or sends it to `⟨0, 1, 0, 0⟩`: its image is an idempotent of `R × R`
 different from `0` and `1`. -/
 private theorem map_idempotent_eq_or [NoZeroDivisors R] {g : automorphismGroup R (Octonion R)}
     (hg : g ∈ MulAction.stabilizer (automorphismGroup R (Octonion R))
-      (diagonalSubmodule R : Set (Octonion R))) :
+      (diagonalSubalgebra R : Set (Octonion R))) :
     g.val ⟨1, 0, 0, 0⟩ = ⟨1, 0, 0, 0⟩ ∨ g.val ⟨1, 0, 0, 0⟩ = 1 - ⟨1, 0, 0, 0⟩ := by
   rcases subsingleton_or_nontrivial R with hR | hR
   · exact .inl (Octonion.ext (Subsingleton.elim _ _) (Subsingleton.elim _ _)
       (Subsingleton.elim _ _) (Subsingleton.elim _ _))
-  have hmem : g • (⟨1, 0, 0, 0⟩ : Octonion R) ∈ diagonalSubmodule R := by
+  have hmem : g • (⟨1, 0, 0, 0⟩ : Octonion R) ∈ diagonalSubalgebra R := by
     rw [MulAction.mem_stabilizer_iff] at hg
     rw [← SetLike.mem_coe, ← hg]
     exact Set.smul_mem_smul_set (by simp)
@@ -480,8 +496,8 @@ becomes one after composing with the pinned involution. -/
 theorem range_specialLinearSemidirectAut [NoZeroDivisors R] :
     (specialLinearSemidirectAut (R := R)).range =
       MulAction.stabilizer (automorphismGroup R (Octonion R))
-        (diagonalSubmodule R : Set (Octonion R)) := by
-  refine le_antisymm range_specialLinearSemidirectAut_le fun g hg => ?_
+        (diagonalSubalgebra R : Set (Octonion R)) := by
+  refine le_antisymm range_specialLinearSemidirectAut_le_stabilizer fun g hg => ?_
   rcases map_idempotent_eq_or hg with he | he
   · obtain ⟨A, hA⟩ := mem_range_specialLinearAut_iff.2 he
     exact ⟨.inl A, by rw [specialLinearSemidirectAut_inl, hA]⟩
@@ -499,7 +515,7 @@ noncomputable def specialLinearSemidirectEquivStabilizer [IsDomain R] :
     SpecialLinearGroup (Fin 3) R ⋊[SpecialLinearGroup.typeAGraphAction 2 R]
       Multiplicative (ZMod 2) ≃*
       MulAction.stabilizer (automorphismGroup R (Octonion R))
-        (diagonalSubmodule R : Set (Octonion R)) :=
+        (diagonalSubalgebra R : Set (Octonion R)) :=
   (MonoidHom.ofInjective specialLinearSemidirectAut_injective).trans
     (MulEquiv.subgroupCongr range_specialLinearSemidirectAut)
 
@@ -519,7 +535,7 @@ example :
     let A : SpecialLinearGroup (Fin 3) ℚ :=
       ⟨diagonal ![2, 1 / 2, 1], by rw [det_diagonal, Fin.prod_univ_three]; norm_num⟩
     specialLinearAut A ∈
-      fixingSubgroup (automorphismGroup ℚ (Octonion ℚ)) (diagonalSubmodule ℚ : Set (Octonion ℚ)) ∧
+      fixingSubgroup (automorphismGroup ℚ (Octonion ℚ)) (diagonalSubalgebra ℚ : Set (Octonion ℚ)) ∧
     (2 : ℚ) • (1 : Octonion ℚ) ≠ 1 := by
   refine ⟨range_specialLinearAut_eq_fixingSubgroup (R := ℚ) ▸ ⟨_, rfl⟩, fun h => ?_⟩
   have := congrArg Octonion.a h
@@ -530,11 +546,11 @@ pointwise: it exchanges the two diagonal idempotents. -/
 example [Nontrivial R] :
     (graphAut : automorphismGroup R (Octonion R)) ∈
         MulAction.stabilizer (automorphismGroup R (Octonion R))
-          (diagonalSubmodule R : Set (Octonion R)) ∧
+          (diagonalSubalgebra R : Set (Octonion R)) ∧
       (graphAut : automorphismGroup R (Octonion R)) ∉
         fixingSubgroup (automorphismGroup R (Octonion R))
-          (diagonalSubmodule R : Set (Octonion R)) := by
-  refine ⟨range_specialLinearSemidirectAut_le ⟨.inr (.ofAdd 1), by simp⟩, fun h => ?_⟩
+          (diagonalSubalgebra R : Set (Octonion R)) := by
+  refine ⟨graphAut_mem_stabilizer_diagonalSubalgebra, fun h => ?_⟩
   have := congrArg Octonion.a ((mem_fixingSubgroup_iff _).1 h ⟨1, 0, 0, 0⟩ (by simp))
   simp [Subgroup.smul_def] at this
 
