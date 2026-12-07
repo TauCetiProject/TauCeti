@@ -66,9 +66,8 @@ theorem exists_mem_domain_norm_eq_of_graph_subset_closure
   classical
   let T := A.domRestrict D
   let f : T.domain → E × F := fun u ↦ ((u : E), T u)
-  have hg : (T.graph : Set (E × F)) = Set.range f := by
-    ext p
-    exact T.mem_graph_iff'
+  have hg : (T.graph : Set (E × F)) = Set.range f :=
+    Set.ext fun p ↦ T.mem_graph_iff'.trans Set.mem_range.symm
   have hp : ((x : E), A x) ∈ _root_.closure (Set.range f) := by
     rw [← hg]
     exact hD (A.mem_graph x)
@@ -122,10 +121,10 @@ theorem domain_eq_and_norm_eq_of_graph_subset_closure [CompleteSpace F]
   have hBA := B.exists_mem_domain_norm_eq_of_graph_subset_closure
     (fun u hu ↦ domRestrict_le.1 (hdomains.ge hu)) hD_B hA
     (fun u ↦ (hnorm ⟨u, hdomains.ge u.property⟩).symm)
-  refine ⟨le_antisymm (fun x hx ↦ (hAB ⟨x, hx⟩).choose)
-    (fun x hx ↦ (hBA ⟨x, hx⟩).choose), ?_⟩
+  refine ⟨le_antisymm (fun x hx ↦ (hAB ⟨x, hx⟩).fst)
+    (fun x hx ↦ (hBA ⟨x, hx⟩).fst), ?_⟩
   intro x hx _hy
-  exact (hAB ⟨x, hx⟩).choose_spec.symm
+  exact (hAB ⟨x, hx⟩).snd.symm
 
 end GraphDensity
 

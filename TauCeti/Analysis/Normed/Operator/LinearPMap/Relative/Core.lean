@@ -89,8 +89,8 @@ theorem isRelativelyBounded_of_graph_subset_closure (A : E →ₗ.[R] F)
     refine ⟨hx, ?_⟩
     rw [hvalue]
     exact le_of_tendsto_of_tendsto' hy.norm hlim (fun n ↦ hbound.norm_apply_le (z n))
-  refine ⟨fun x hx ↦ (hadmit ⟨x, hx⟩).choose, fun x ↦ ?_⟩
-  exact (hadmit x).choose_spec
+  refine ⟨fun x hx ↦ (hadmit ⟨x, hx⟩).fst, fun x ↦ ?_⟩
+  exact (hadmit x).snd
 
 end GraphDensity
 
