@@ -946,6 +946,7 @@ theorem floor_sqrt_two : ⌊√2⌋ = 1 := by
   simpa using floor_real_sqrt_eq_nat_sqrt (a := 2)
 
 /-- The fractional part of `√2` is `√2 - 1`. -/
+@[simp]
 theorem fract_sqrt_two : Int.fract √2 = √2 - 1 := by
   rw [← Int.self_sub_floor, floor_sqrt_two, Int.cast_one]
 

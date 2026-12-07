@@ -60,11 +60,11 @@ private theorem stream_sqrt_two (n : ℕ) : IntFractPair.stream √2 (n + 1) = s
   have hne : √2 - 1 ≠ 0 := by linarith [one_lt_sqrt_two]
   have hof : IntFractPair.of (√2 - 1)⁻¹ = ⟨2, √2 - 1⟩ := by
     have hfloor' : ⌊√2 + 1⌋ = 2 := by rw [Int.floor_add_one, Real.floor_sqrt_two]; norm_num
-    simp [IntFractPair.of, inv_sqrt_two_sub_one, hfloor', Real.fract_sqrt_two]
+    simp [IntFractPair.of, inv_sqrt_two_sub_one, hfloor']
   induction n with
   | zero =>
     rw [IntFractPair.stream_succ_of_some (p := ⟨1, √2 - 1⟩) _ hne, hof]
-    simp [IntFractPair.stream, IntFractPair.of, Real.fract_sqrt_two]
+    simp [IntFractPair.stream, IntFractPair.of]
   | succ n ih => rw [IntFractPair.stream_succ_of_some ih hne, hof]
 
 /-- Every partial denominator of the continued fraction of `√2` is `2`: the continued fraction is
