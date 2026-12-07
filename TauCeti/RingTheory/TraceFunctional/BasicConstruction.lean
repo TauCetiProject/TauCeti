@@ -52,6 +52,8 @@ the algebra of right `A`-linear endomorphisms of `B`, the finite-dimensional for
 * `Subalgebra.mul_traceExpectation_of_mem_basicConstruction`: the pull-down lemma.
 * `Subalgebra.toSubmodule_basicConstruction`: `⟨B, e_A⟩ = span (L B ∪ L B e_A L B)`.
 * `Subalgebra.apply_mul_of_mem_basicConstruction`: elements of `⟨B, e_A⟩` are right `A`-linear.
+* `Subalgebra.exists_sum_mul_eq_of_isSemisimpleRing`: the dual basis lemma for `B` as a right
+  module over a semisimple subalgebra `A`.
 * `Subalgebra.exists_sum_mul_traceExpectation_mul_eq`: existence of a finite quasi-basis.
 * `Subalgebra.mem_basicConstruction_iff`: for semisimple `A`, `⟨B, e_A⟩` is the algebra of right
   `A`-linear endomorphisms of `B`.
@@ -131,6 +133,10 @@ theorem basicConstruction_induction
     · exact traceExpectation
     · exact lmul x
   | algebraMap c =>
+    -- A scalar is the left multiplication `L (algebraMap K B c)` (`AlgHom.commutes`). The motive
+    -- `p` depends on the membership proof, so this equation cannot be rewritten into the goal
+    -- (the motive would not type check); instead generalize the operator together with its
+    -- membership proof and substitute.
     have key : ∀ m (hm : m ∈ A.basicConstruction τ),
         Algebra.lmul K B (algebraMap K B c) = m → p m hm := by
       rintro _ _ rfl
@@ -264,14 +270,13 @@ end Nondegenerate
 section Semisimple
 
 variable [FiniteDimensional K B] [IsSemisimpleRing A]
-  (hA : ∀ x ∈ A, (∀ y ∈ A, τ (x * y) = 0) → x = 0) (hB : ∀ x, (∀ y, τ (x * y) = 0) → x = 0)
-include hA hB
 
-/-- A quasi-basis (Pimsner–Popa basis) of the expectation onto a semisimple subalgebra: if `A` is
-semisimple and the trace pairing of `τ` is nondegenerate on `A` and on the finite-dimensional
-algebra `B`, there are finitely many `uᵢ, vᵢ : B` with `z = ∑ᵢ uᵢ E_A (vᵢ z)` for every `z : B`. -/
-theorem exists_sum_mul_traceExpectation_mul_eq :
-    ∃ (n : ℕ) (u v : Fin n → B), ∀ z, ∑ i, u i * A.traceExpectation τ (v i * z) = z := by
+/-- The dual basis lemma for `B` as a right module over a semisimple subalgebra `A`: there are
+finitely many `bᵢ : B` and right `A`-linear coordinates `φᵢ : B → A` with `z = ∑ᵢ bᵢ φᵢ(z)` for
+every `z : B`. -/
+theorem exists_sum_mul_eq_of_isSemisimpleRing :
+    ∃ (n : ℕ) (b : Fin n → B) (φ : Fin n → B →ₗ[K] A),
+      (∀ i z (a : A), φ i (z * a) = φ i z * a) ∧ ∀ z, ∑ i, b i * φ i z = z := by
   classical
   -- `B` is a right `A`-module, hence projective; split a free presentation by a `K`-basis.
   let _ : Module Aᵐᵒᵖ B := Module.compHom B (RingHom.op (A.val : A →+* B))
@@ -286,33 +291,43 @@ theorem exists_sum_mul_traceExpectation_mul_eq :
       ← Algebra.smul_def]
     exact b.sum_repr z
   obtain ⟨g, hg⟩ := π.exists_rightInverse_of_surjective hπ
-  have hg_mul (z : B) (a : A) (i) : ((g (z * a) i).unop : B) = (g z i).unop * a := by
+  have hg_mul (z : B) (a : A) (i) : (g (z * a) i).unop = (g z i).unop * a := by
     rw [← hsmul, map_smul]
     simp
   -- The coordinates of `g` are right `A`-linear maps `B → A`, so they are `K`-linear.
-  let φ (i : Fin (Module.finrank K B)) : B →ₗ[K] B :=
+  refine ⟨_, b, fun i ↦
     { toFun z := (g z i).unop
       map_add' z w := by simp
       map_smul' c z := by
-        simpa [Algebra.smul_def, Algebra.commutes] using hg_mul z (algebraMap K A c) i }
-  -- This unfolds the local definition of `φ`.
-  have hφ (i) (z : B) : φ i z = (g z i).unop := rfl
-  -- Each coordinate is represented through the trace pairing, `φᵢ z = E_A (vᵢ z)`.
-  have hnd : LinearMap.BilinForm.Nondegenerate ((LinearMap.mul K B).compr₂ τ) :=
-    .ofSeparatingLeft hB
-  let v i := (LinearMap.BilinForm.toDual _ hnd).symm (τ ∘ₗ φ i)
-  have hv (i) (z : B) : A.traceExpectation τ (v i * z) = φ i z := by
-    refine (traceExpectation_eq_iff hA (g z i).unop.property).mpr fun y hy ↦ ?_
-    have := LinearMap.BilinForm.apply_toDual_symm_apply (hB := hnd)
-      (τ ∘ₗ φ i) (z * y)
-    simp only [LinearMap.compr₂_apply, LinearMap.mul_apply', LinearMap.comp_apply] at this
-    rw [mul_assoc, this]
-    exact congrArg τ (hg_mul z ⟨y, hy⟩ i).symm
-  refine ⟨_, b, v, fun z ↦ ?_⟩
+        simpa [Algebra.smul_def, Algebra.commutes] using hg_mul z (algebraMap K A c) i },
+    fun i z a ↦ hg_mul z a i, fun z ↦ ?_⟩
   have hz := LinearMap.congr_fun hg z
   rw [LinearMap.comp_apply, LinearMap.id_apply] at hz
   conv_rhs => rw [← hz]
-  simp only [hv, hφ, π, Fintype.linearCombination_apply, ← hsmul, MulOpposite.op_unop]
+  simp only [π, Fintype.linearCombination_apply, LinearMap.coe_mk, AddHom.coe_mk, ← hsmul,
+    MulOpposite.op_unop]
+
+variable (hA : ∀ x ∈ A, (∀ y ∈ A, τ (x * y) = 0) → x = 0) (hB : ∀ x, (∀ y, τ (x * y) = 0) → x = 0)
+include hA hB
+
+/-- A quasi-basis (Pimsner–Popa basis) of the expectation onto a semisimple subalgebra: if `A` is
+semisimple and the trace pairing of `τ` is nondegenerate on `A` and on the finite-dimensional
+algebra `B`, there are finitely many `uᵢ, vᵢ : B` with `z = ∑ᵢ uᵢ E_A (vᵢ z)` for every `z : B`. -/
+theorem exists_sum_mul_traceExpectation_mul_eq :
+    ∃ (n : ℕ) (u v : Fin n → B), ∀ z, ∑ i, u i * A.traceExpectation τ (v i * z) = z := by
+  obtain ⟨n, b, φ, hφ, hbφ⟩ := exists_sum_mul_eq_of_isSemisimpleRing (A := A)
+  -- Each coordinate is represented through the trace pairing, `φᵢ z = E_A (vᵢ z)`.
+  have hnd : LinearMap.BilinForm.Nondegenerate ((LinearMap.mul K B).compr₂ τ) :=
+    .ofSeparatingLeft hB
+  let v i := (LinearMap.BilinForm.toDual _ hnd).symm (τ ∘ₗ A.val.toLinearMap ∘ₗ φ i)
+  have hv (i) (z : B) : A.traceExpectation τ (v i * z) = φ i z := by
+    refine (traceExpectation_eq_iff hA (φ i z).property).mpr fun y hy ↦ ?_
+    have := LinearMap.BilinForm.apply_toDual_symm_apply (hB := hnd)
+      (τ ∘ₗ A.val.toLinearMap ∘ₗ φ i) (z * y)
+    simp only [LinearMap.compr₂_apply, LinearMap.mul_apply', LinearMap.comp_apply] at this
+    rw [mul_assoc, this, hφ i z ⟨y, hy⟩]
+    rfl
+  exact ⟨n, b, v, fun z ↦ by simp only [hv, hbφ]⟩
 
 /-- For a semisimple subalgebra `A` of a finite-dimensional algebra `B`, with the trace pairing of
 `τ` nondegenerate on `A` and on `B`, the basic construction is exactly the algebra of right
