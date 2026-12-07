@@ -136,13 +136,38 @@ section Homotopy
 
 variable {X : Type*} [TopologicalSpace X] {u : ℝ × ℝ → X}
 
+/-- A family of maps continuous jointly on `Λ × S` gives a continuous map when composed with a
+continuous family of points of `S`. -/
+private theorem continuous_comp_of_continuousOn {Λ Z : Type*} [TopologicalSpace Λ]
+    [TopologicalSpace Z] {v : Λ → ℝ × ℝ → X}
+    (hv : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ v z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
+    {μ : Z → Λ} {g : Z → ℝ × ℝ} (hμ : Continuous μ) (hg : Continuous g)
+    (hgS : ∀ z, g z ∈ thricePuncturedSphereReal) : Continuous fun z ↦ v (μ z) (g z) :=
+  hv.comp_continuous (hμ.prodMk hg) fun z ↦ ⟨mem_univ _, hgS z⟩
+
+/-- A map continuous on the pair of pants is a family of maps indexed by `Unit`, continuous jointly
+in the member and the point. -/
+private theorem continuousOn_unit_family (hu : ContinuousOn u thricePuncturedSphereReal) :
+    ContinuousOn (fun z : Unit × ℝ × ℝ ↦ u z.2) (univ ×ˢ thricePuncturedSphereReal) :=
+  hu.comp continuousOn_snd fun _ hz ↦ hz.2
+
 /-! ### The input ends -/
+
+/-- The loops of a continuous family of maps along the circle of an input end at height `0` form
+a continuous family. -/
+private theorem continuous_apply_endChart_mk_zero_family {Λ : Type*} [TopologicalSpace Λ]
+    {v : Λ → ℝ × ℝ → X}
+    (hv : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ v z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
+    {q : Puncture} (hq : q ≠ .inf) : Continuous fun z : Λ × ℝ ↦ v z.1 (endChart q (0, z.2)) :=
+  continuous_comp_of_continuousOn hv continuous_fst
+    ((contDiff_endChart q 0).continuous.comp (by fun_prop))
+    fun _ ↦ endChart_mem_thricePuncturedSphereReal (by simp [Puncture.endSign_eq_one hq])
 
 /-- The loop of `u` along the circle of an end at height `0` is continuous. -/
 private theorem continuous_apply_endChart_mk_zero (hu : ContinuousOn u thricePuncturedSphereReal)
     {q : Puncture} (hq : q ≠ .inf) : Continuous fun t : ℝ ↦ u (endChart q (0, t)) :=
-  hu.comp_continuous ((contDiff_endChart q 0).continuous.comp (by fun_prop))
-    fun _ ↦ endChart_mem_thricePuncturedSphereReal (by simp [Puncture.endSign_eq_one hq])
+  (continuous_apply_endChart_mk_zero_family (v := fun _ ↦ u) (continuousOn_unit_family hu)
+    hq).comp (Continuous.prodMk_right ())
 
 /-- The **loop of an input end at height `0`**: for an input end `q` of the pair of pants and a
 map `u` continuous on the pair of pants, the loop `t ↦ u(φ_q(0, t))` of `u` along the circle of
@@ -165,11 +190,20 @@ the loop of `u` along the end at height `max (-s) 0`. -/
 private def inputEndMap (u : ℝ × ℝ → X) (q : Puncture) (z : ℝ × ℝ) : X :=
   u (endChart q (max (-z.1) 0, z.2))
 
+/-- The half-cylinders of an input end of a continuous family of maps form a continuous family. -/
+private theorem continuous_inputEndMap_family {Λ : Type*} [TopologicalSpace Λ]
+    {v : Λ → ℝ × ℝ → X}
+    (hv : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ v z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
+    {q : Puncture} (hq : q ≠ .inf) : Continuous fun z : Λ × ℝ × ℝ ↦ inputEndMap (v z.1) q z.2 :=
+  continuous_comp_of_continuousOn hv continuous_fst
+    ((contDiff_endChart q 0).continuous.comp (by fun_prop)) fun _ ↦
+      endChart_mem_thricePuncturedSphereReal
+        (by rw [Puncture.endSign_eq_one hq, one_mul]; exact le_max_right _ _)
+
 private theorem continuous_inputEndMap (hu : ContinuousOn u thricePuncturedSphereReal)
     {q : Puncture} (hq : q ≠ .inf) : Continuous (inputEndMap u q) :=
-  hu.comp_continuous ((contDiff_endChart q 0).continuous.comp (by fun_prop)) fun _ ↦
-    endChart_mem_thricePuncturedSphereReal
-      (by rw [Puncture.endSign_eq_one hq, one_mul]; exact le_max_right _ _)
+  (continuous_inputEndMap_family (v := fun _ ↦ u) (continuousOn_unit_family hu) hq).comp
+    (Continuous.prodMk_right ())
 
 omit [TopologicalSpace X] in
 /-- The half-cylinder of an input end is a cylinder of loops. -/
@@ -251,6 +285,16 @@ private theorem apply_pairOfPantsCoreChart_mk_zero (hu : ContinuousOn u thricePu
   exact loopwiseTrans_eq_collaredTrans (pairOfPantsInputLoop_apply hu _)
     (pairOfPantsInputLoop_apply hu _) t
 
+/-- The loops of a continuous family of maps along the core chart at `s = 0` form a continuous
+family. -/
+private theorem continuous_apply_pairOfPantsCoreChart_mk_zero_family {Λ : Type*}
+    [TopologicalSpace Λ] {v : Λ → ℝ × ℝ → X}
+    (hv : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ v z.1 z.2) (univ ×ˢ thricePuncturedSphereReal)) :
+    Continuous fun z : Λ × ℝ ↦ v z.1 (pairOfPantsCoreChart (0, z.2)) :=
+  continuous_comp_of_continuousOn hv continuous_fst
+    ((contDiff_pairOfPantsCoreChart (n := 0)).continuous.comp (by fun_prop))
+    fun _ ↦ pairOfPantsCoreChart_mem_thricePuncturedSphereReal _
+
 /-- The loops of a family of maps `v z` along the output sweep converge, as `s → -∞` and along a
 filter `l` of members, to the limit of their loops along the core chart at `s = 0`. -/
 private theorem tendsto_apply_pairOfPantsOutputSweep_atBot_family {Z : Type*} {l : Filter Z}
@@ -271,8 +315,8 @@ theorem tendsto_pairOfPantsOutputSweep_atBot (hu : ContinuousOn u thricePuncture
       (𝓝 ((pairOfPantsInputLoop hu (q := .zero) (by decide)).collaredTrans
         (pairOfPantsInputLoop hu (q := .one) (by decide)) t)) := by
   have hc : Continuous fun t : ℝ ↦ u (pairOfPantsCoreChart (0, t)) :=
-    hu.comp_continuous ((contDiff_pairOfPantsCoreChart (n := 0)).continuous.comp (by fun_prop))
-      fun _ ↦ pairOfPantsCoreChart_mem_thricePuncturedSphereReal _
+    (continuous_apply_pairOfPantsCoreChart_mk_zero_family (v := fun _ ↦ u)
+      (continuousOn_unit_family hu)).comp (Continuous.prodMk_right ())
   rw [← apply_pairOfPantsCoreChart_mk_zero hu t]
   exact (tendsto_apply_pairOfPantsOutputSweep_atBot_family (l := (⊤ : Filter Unit))
     (v := fun _ ↦ u) ((hc.tendsto (t : ℝ)).comp tendsto_snd)).comp
@@ -404,23 +448,6 @@ section Family
 
 variable {X : Type*} [TopologicalSpace X] {Λ : Type*} [TopologicalSpace Λ] {u : Λ → ℝ × ℝ → X}
 
-/-- A family of maps continuous jointly on `Λ × S` gives a continuous map when composed with a
-continuous family of points of `S`. -/
-private theorem continuous_comp_of_continuousOn {Z : Type*} [TopologicalSpace Z]
-    (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
-    {μ : Z → Λ} {g : Z → ℝ × ℝ} (hμ : Continuous μ) (hg : Continuous g)
-    (hgS : ∀ z, g z ∈ thricePuncturedSphereReal) : Continuous fun z ↦ u (μ z) (g z) :=
-  hU.comp_continuous (hμ.prodMk hg) fun z ↦ ⟨mem_univ _, hgS z⟩
-
-/-- The loops of a continuous family of maps along the circle of an input end at height `0` form
-a continuous family. -/
-private theorem continuous_apply_endChart_mk_zero_family
-    (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
-    {q : Puncture} (hq : q ≠ .inf) : Continuous fun z : Λ × ℝ ↦ u z.1 (endChart q (0, z.2)) :=
-  continuous_comp_of_continuousOn hU continuous_fst
-    ((contDiff_endChart q 0).continuous.comp (by fun_prop))
-    fun _ ↦ endChart_mem_thricePuncturedSphereReal (by simp [Puncture.endSign_eq_one hq])
-
 /-- **The input loops of a continuous family of maps** of the pair of pants at height `0` form a
 continuous family of loops. -/
 theorem continuous_pairOfPantsInputLoop_family
@@ -446,10 +473,7 @@ theorem continuous_pairOfPantsInputHomotopy_family
     (γ₀ := fun _ ↦ γ) (γ₁ := fun μ ↦ pairOfPantsInputLoop (hu μ) hq)
     (fun μ ↦ continuous_inputEndMap (hu μ) hq) (fun μ ↦ inputEndMap_mk_zero (u μ) q)
     (fun μ ↦ tendsto_inputEndMap_atBot (hγ μ)) (fun μ ↦ tendsto_inputEndMap_atTop (hu μ) hq)
-    (continuous_comp_of_continuousOn hU continuous_fst
-      ((contDiff_endChart q 0).continuous.comp (by fun_prop)) fun z ↦
-        endChart_mem_thricePuncturedSphereReal
-          (by rw [Puncture.endSign_eq_one hq, one_mul]; exact le_max_right _ _))
+    (continuous_inputEndMap_family hU hq)
     (γ.continuous.comp continuous_snd)
     (hloop₀.comp (continuous_fst.prodMk (continuous_subtypeVal.comp continuous_snd)))
     (fun μ t ↦ tendsto_inputEndMap_atBot_family (Hγ μ t))
@@ -466,10 +490,7 @@ theorem continuous_pairOfPantsOutputHomotopy_family
     (Hγ : ∀ μ (t : I), Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 (endChart .inf z.2))
       (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ t))) :
     Continuous fun w : Λ × I × I ↦ pairOfPantsOutputHomotopy (hu w.1) (hγ w.1) w.2 := by
-  have hcore : Continuous fun z : Λ × ℝ ↦ u z.1 (pairOfPantsCoreChart (0, z.2)) :=
-    continuous_comp_of_continuousOn hU continuous_fst
-      ((contDiff_pairOfPantsCoreChart (n := 0)).continuous.comp (by fun_prop))
-      fun _ ↦ pairOfPantsCoreChart_mem_thricePuncturedSphereReal _
+  have hcore := continuous_apply_pairOfPantsCoreChart_mk_zero_family hU
   refine continuous_asymptoticLoopHomotopy_family (w := fun μ ↦ u μ ∘ pairOfPantsOutputSweep)
     (γ₀ := fun μ ↦ (pairOfPantsInputLoop (hu μ) (q := .zero) (by decide)).collaredTrans
       (pairOfPantsInputLoop (hu μ) (q := .one) (by decide))) (γ₁ := fun _ ↦ γ)
