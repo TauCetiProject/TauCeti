@@ -19,12 +19,17 @@ It satisfies the left translation law
 `K (x + l, y) = χ (l)⁻¹ exp (-(B (l, x) + B (l, l) / 2)) K (x, y)` for `l ∈ L`
 (`TauCeti.IsHermitianAction.poincareKernel_add_left`), and when `V` is finite-dimensional and `L`
 is discrete its defining series converges to `K (x, y)`
-(`TauCeti.IsHermitianAction.hasSum_poincareKernel`). On the diagonal it is the Fourier series
+(`TauCeti.IsHermitianAction.hasSum_poincareKernel`), `K (x, ·)` is a theta function
+(`TauCeti.IsHermitianAction.poincareKernel_mem_thetaSpace`), and `K` is jointly continuous
+(`TauCeti.IsHermitianAction.continuous_poincareKernel`). On the diagonal it is the Fourier series
 `K (x, x) = ∑ l, χ (l)⁻¹ exp (-B (l, l) / 2) exp (2πi E (l, x))`
 (`TauCeti.IsHermitianAction.poincareKernel_self_eq_tsum`).
 When `R` is commutative, the left translation law and
 `TauCeti.AppellHumbertData.poincareSeries_add` cancel on the two sides, so
 `x ↦ K (F (star a) x, F a x)` is `L`-periodic (`TauCeti.IsHermitianAction.poincareKernel_map_add`).
+More generally, for `F (star c) z ∈ L` the normalised translation by `F c z` acts on
+`K (F (star c) x, ·)` at `F c x` as the shift `x ↦ x + z`
+(`TauCeti.IsHermitianAction.normalizedTranslate_poincareKernel_apply_map`).
 
 When `R` is commutative and `c ∈ R` with `κ = c - star c`, the quadratic Gauss factor
 `exp (B (x, F (κ (star β · κ - c)) x))` descends to `κ⁻¹ L ⧸ L`
@@ -39,6 +44,9 @@ finite-dimensional, `L` is discrete, and `F κ` is injective, reindexing the ser
 Adapted from `grh/src/Lib/Shimura/GoodReduction/GaussSums.lean` in grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC),
 stated here in terms of `TauCeti.IsHermitianAction` and `TauCeti.AppellHumbertData.poincareSeries`.
+`TauCeti.IsHermitianAction.normalizedTranslate_poincareKernel_apply_map` is adapted from the step
+`term` of `New.ThetaTori.IsHermitianAction.exists_sum_normShift_eq_smul`
+(`grh/src/Lib/Shimura/GoodReduction/MultiplicativeNorm.lean`, same repository and commit).
 -/
 
 public section
@@ -119,6 +127,23 @@ theorem hasSum_poincareKernel [FiniteDimensional ℂ V] [DiscreteTopology L] (x 
   have h1 := (h.isPositive.summable_factor_inv_mul_exp (B x) y).mul_left (exp (-B x x))
   exact (h1.congr (h.poincareKernel_term_eq x y)).hasSum
 
+/-- For a finite-dimensional space `V` and discrete subgroup `L`, `K (x, ·)` is a theta function. -/
+theorem poincareKernel_mem_thetaSpace [FiniteDimensional ℂ V] [DiscreteTopology L] (x : V) :
+    h.poincareKernel x ∈ h.appellHumbertData.thetaSpace := by
+  have hK : h.poincareKernel x = exp (-B x x) • h.appellHumbertData.poincareSeries (B x) :=
+    funext (h.poincareKernel_def x)
+  rw [hK]
+  exact Submodule.smul_mem _ _ (h.isPositive.poincareSeries_mem_thetaSpace (B x))
+
+/-- The Poincaré kernel is jointly continuous for a finite-dimensional space `V` and discrete
+subgroup `L`. -/
+theorem continuous_poincareKernel [FiniteDimensional ℂ V] [DiscreteTopology L] :
+    Continuous fun p : V × V ↦ h.poincareKernel p.1 p.2 := by
+  simp only [poincareKernel_def]
+  exact (by fun_prop : Continuous fun p : V × V ↦ exp (-B p.1 p.1)).mul
+    (h.isPositive.continuous_poincareSeries.comp
+      ((B.continuous.comp continuous_fst).prodMk continuous_snd))
+
 /-- On the diagonal the Poincaré kernel is a Fourier series on `V ⧸ L`:
 `K (x, x) = ∑' l, χ (l)⁻¹ exp (-B (l, l) / 2) exp (2πi E (l, x))`. -/
 theorem poincareKernel_self_eq_tsum (x : V) :
@@ -165,13 +190,34 @@ theorem poincareKernel_map_add (a : R) (x : V) {l : V} (hl : l ∈ L) :
     rw [h.riemannForm_apply_map, h.riemannForm_apply_map, star_star]
     simp only [← mul_apply_eq_comp, ← map_mul]
     congr 3; ring
-  have hB (u : V) : B (F (star a) l) (F (star a) u) = B (F a l) (F a u) := by
-    rw [h.apply_map, star_star, h.apply_map]
-    simp only [← mul_apply_eq_comp, ← map_mul, mul_comm (star a) a]
-  rw [hsemi, hB x, hB l]
+  rw [hsemi, h.apply_map_star_apply_map_star (Commute.all a (star a)) l x,
+    h.apply_map_star_apply_map_star (Commute.all a (star a)) l l]
   have hsc : (D.semichar ⟨F a l, h.map_mem a hl⟩ : ℂ) ≠ 0 := Circle.coe_ne_zero _
   rw [← mul_assoc, mul_mul_mul_comm, inv_mul_cancel₀ hsc, ← exp_add, neg_add_cancel, exp_zero,
     one_mul, one_mul]
+
+/-- For a commutative Hermitian action and `F (star c) z ∈ L`, the normalised translate by `F c z`
+of `K (F (star c) x, ·)`, evaluated at `F c x`, is `K (F (star c) (x + z), F c (x + z))`. -/
+theorem normalizedTranslate_poincareKernel_apply_map {c : R} {z : V} (hz : F (star c) z ∈ L)
+    (x : V) :
+    h.appellHumbertData.normalizedTranslate (F β) (F c z) (h.poincareKernel (F (star c) x))
+        (F c x) =
+      h.poincareKernel (F (star c) (x + z)) (F c (x + z)) := by
+  set D := h.appellHumbertData
+  -- the multipliers of `F (star c) z` and `F c z` agree, and so do the forms `B` on their images
+  -- (`apply_map_star_apply_map_star`)
+  have hsemi : (D.semichar ⟨F (star c) z, hz⟩ : ℂ) =
+      Circle.exp (π * D.riemannForm (F c z) (F β (F c z))) := by
+    rw [h.semichar_appellHumbertData_apply]
+    congr 3
+    rw [h.riemannForm_apply_map, h.riemannForm_apply_map, star_star]
+    simp only [← mul_apply_eq_comp, ← map_mul]
+    congr 3; ring
+  rw [AppellHumbertData.normalizedTranslate_apply, Pi.smul_apply,
+    AppellHumbertData.twistedTranslate_apply, h.form_appellHumbertData, map_add (F (star c)) x z,
+    map_add (F c) x z, h.poincareKernel_add_left _ _ hz, hsemi,
+    h.apply_map_star_apply_map_star (Commute.all c (star c)) z x,
+    h.apply_map_star_apply_map_star (Commute.all c (star c)) z z, smul_eq_mul, mul_assoc]
 
 /-- The quadratic Gauss factor `exp (B (x, F ((c - star c) * (star β * (c - star c) - c)) x))` on
 `(c - star c)⁻¹ L` is invariant under translation by `L`. -/

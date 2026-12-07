@@ -92,6 +92,8 @@ convention `E_B (u, v) = Im (B (u, v) - B (v, u)) / 2π = -E (u, v)`, the canoni
   `TauCeti.IsHermitianAction.riemannForm_apply_map`.
 * `TauCeti.IsHermitianAction.pullbackForm`: for a commutative ring, the pull-back
   `B (F c ·, F c ·)` of the form along an injective `F c` is again a form of a Hermitian action.
+* `TauCeti.IsHermitianAction.apply_map_star_apply_map_star`: when `a` commutes with `star a`,
+  `B (F (star a) u, F (star a) v) = B (F a u, F a v)`.
 * `TauCeti.IsHermitianAction.normalizedTranslate_finsum_eq_smul`: the character-weighted `finsum`
   of translates transforms by `ξ` (an eigenvector when nonzero), a case of
   `TauCeti.AppellHumbertData.normalizedTranslate_finsum_eq_smul`.
@@ -254,6 +256,13 @@ theorem riemannForm_apply_map (a : R) (u v : V) :
   simp only [riemannForm_appellHumbertData_apply]
   -- `B (v, F (a) u) = conj (B (F (a) u, v)) = conj (B (u, F (star a) v)) = B (F (star a) v, u)`.
   rw [← h.conj_apply (F a u) v, h.apply_map, h.conj_apply]
+
+/-- When `a` commutes with `star a`, `F (star a)` and `F a` pull `B` back to the same form:
+`B (F (star a) u, F (star a) v) = B (F a u, F a v)`. -/
+theorem apply_map_star_apply_map_star {a : R} (ha : Commute a (star a)) (u v : V) :
+    B (F (star a) u) (F (star a) v) = B (F a u) (F a v) := by
+  rw [h.apply_map, h.apply_map, star_star, ← mul_apply_eq_comp, ← map_mul, ha.eq,
+    map_mul, mul_apply_eq_comp]
 
 /-- The theta functions of the datum of a Hermitian action are the entire functions fixed by the
 normalised translations `N_l = χ (l)⁻¹ T_l`, `l ∈ L`. -/
@@ -505,8 +514,7 @@ theorem normalizedTranslate_map_star_comp_symm (h : IsHermitianAction L F B β) 
     h.appellHumbertData.normalizedTranslate (F β) (F (star c) w) (f ∘ F c ∘ e.symm) =
       h.appellHumbertData.normalizedTranslate (F β) (F c w) f ∘ F c ∘ e.symm := by
   have he_symm (x : V) : e.symm (F (star c) x) = x := by rw [← he, e.symm_apply_apply]
-  have hB (u v : V) : B (F (star c) u) (F (star c) v) = B (F c u) (F c v) := by
-    rw [h.apply_map, h.apply_map, star_star, F.map_apply_map_comm c (star c)]
+  have hB := h.apply_map_star_apply_map_star (Commute.all c (star c))
   have hE (u v : V) : h.appellHumbertData.riemannForm (F (star c) u) (F (star c) v) =
       h.appellHumbertData.riemannForm (F c u) (F c v) := by
     simp [riemannForm_appellHumbertData_apply, hB]
