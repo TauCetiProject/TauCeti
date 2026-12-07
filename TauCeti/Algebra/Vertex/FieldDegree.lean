@@ -18,6 +18,7 @@ needed. The n-th product adds field weights and subtracts n + 1.
 ## Main definitions
 
 * `VertexOperator.HasWeight`: modewise homogeneity of a field.
+* `VertexOperator.weightSubmodule`: the submodule of fields of fixed weight.
 
 ## Main results
 
