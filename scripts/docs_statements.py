@@ -175,9 +175,14 @@ def _db_signatures(db_path, wanted):
     return rows
 
 
+def _squash(text: str) -> str:
+    """`text` with every whitespace character removed."""
+    return _ANY_WHITESPACE.sub("", text)
+
+
 def _bare(fragment: str) -> str:
     """The text of an HTML fragment with every whitespace character removed."""
-    return _ANY_WHITESPACE.sub("", html.unescape(_TAG.sub("", fragment)))
+    return _squash(html.unescape(_TAG.sub("", fragment)))
 
 
 def _page_signatures(text: str, page: str) -> dict[str, tuple[str, str, bool]]:
@@ -217,8 +222,9 @@ def collect(doc_dir, db_path, repo, root, source_commit):
             head, shown_type, extends = shown[name]
             # The page is rendered from the same database, so a decoding error shows up here. The
             # page's markup adds whitespace of its own, hence the whitespace-free comparison.
-            expected_head = _bare(info["kind"] + name + "".join(a["binder"] for a in args))
-            _require(shown_type == _bare(type_text), f"{page}: type of {name} differs from the database")
+            # The database holds plain text, where `<$>` is an operator and `&lt;` is itself.
+            expected_head = _squash(info["kind"] + name + "".join(a["binder"] for a in args))
+            _require(shown_type == _squash(type_text), f"{page}: type of {name} differs from the database")
             _require(head == (expected_head if extends else expected_head + ":"),
                      f"{page}: arguments of {name} differ from the database")
             declarations[name] = {

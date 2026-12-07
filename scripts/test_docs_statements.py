@@ -13,6 +13,7 @@ revision. The blobs are therefore constructed, not recorded; see the fixture REA
 import contextlib
 import gzip
 import hashlib
+import html
 import io
 import json
 import pathlib
@@ -242,6 +243,18 @@ class ExportTests(unittest.TestCase):
         gamma = statements.collect(doc, db, self.ws.repo, "Demo", self.ws.analyzed)["declarations"]["Demo.Sub.gamma"]
         self.assertTrue(gamma["sorried"])
         self.assertTrue(gamma["args"][0]["implicit"])
+
+    def test_operators_and_entities_in_a_statement_are_text(self):
+        doc, db = self.ws.docs()
+        plain = "f <$> x = g <*> y ∧ s = \"&lt;\""
+        _sql(db, "UPDATE name_info SET type = ? WHERE name = 'Demo.Sub.gamma'", T(plain))
+        page = doc / "Demo" / "Sub" / "B.html"
+        text = page.read_text()
+        start = text.index('<div class="decl_type">', text.index('id="Demo.Sub.gamma"'))
+        end = text.index("</div>", start)
+        page.write_text(text[:start] + '<div class="decl_type">' + html.escape(plain, quote=False) + text[end:])
+        gamma = statements.collect(doc, db, self.ws.repo, "Demo", self.ws.analyzed)["declarations"]["Demo.Sub.gamma"]
+        self.assertEqual(gamma["type"], plain)
 
     def test_database_disagreeing_with_the_page_is_refused(self):
         cases = [
