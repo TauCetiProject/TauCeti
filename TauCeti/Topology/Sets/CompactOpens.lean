@@ -368,10 +368,10 @@ def compactOpensComap (f : SpectralMap X Y) :
     BoundedLatticeHom (CompactOpens Y) (CompactOpens X) where
   toFun U := ⟨⟨f ⁻¹' U, (map_spectral f).isCompact_preimage_of_isOpen U.isOpen U.isCompact⟩,
     U.isOpen.preimage (map_continuous f)⟩
-  map_sup' _ _ := (rfl)
-  map_inf' _ _ := (rfl)
-  map_top' := (rfl)
-  map_bot' := (rfl)
+  map_sup' _ _ := CompactOpens.ext Set.preimage_union
+  map_inf' _ _ := CompactOpens.ext Set.preimage_inter
+  map_top' := CompactOpens.ext Set.preimage_univ
+  map_bot' := CompactOpens.ext Set.preimage_empty
 
 @[simp]
 theorem coe_compactOpensComap (f : SpectralMap X Y) (U : CompactOpens Y) :
