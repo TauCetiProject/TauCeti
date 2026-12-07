@@ -20,7 +20,8 @@ public import TauCeti.Geometry.Manifold.Flow.Monodromy
 
 Let `α` be a contact form on a boundaryless smooth manifold `M`, with contact distribution
 `ξ = ker α` (`TauCeti.SmoothForm.kerDistribution`, equipped with its pointwise symplectic form
-`IsContactForm.kerSymplecticForm` in `TauCeti.Geometry.Contact.Distribution`), Reeb vector field
+`TauCeti.SmoothForm.kerSymplecticForm` for `dα`, in
+`TauCeti.Geometry.Contact.StableHamiltonian.Distribution`), Reeb vector field
 `R_α` (`TauCeti.SmoothForm.reebVectorField`), and complete Reeb flow `IsContactForm.reebFlow`
 (from `TauCeti.Geometry.Contact.Flow`). This file develops the periodic trajectories and
 unparametrized closed orbits of `reebFlow`, culminating in finiteness below any action bound `A`:
