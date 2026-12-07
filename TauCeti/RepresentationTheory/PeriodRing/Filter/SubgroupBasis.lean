@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.PeriodRing.Filter
+public import TauCeti.RepresentationTheory.PeriodRing.Filter.Basic
+import Mathlib.Order.CompactlyGenerated.Basic
 import Mathlib.RingTheory.Finiteness.Basic
 
 /-!
@@ -19,17 +20,17 @@ subgroups (such as the neighbourhood filter of `1` in a profinite Galois group `
 basis of open subgroups `G_L`), an element of `B ⊗[F] V` is fixed along `l` if and only if it is
 fixed by some `H i` with `p i`. Consequently:
 
-* `periodInvariantsFilter B E l` is the supremum (directed union) of the subgroup period
-  invariants `(ρ.comp (H i).subtype).periodInvariants B E` over `p i`.
+* `periodInvariantsFilter B E l` has carrier equal to the union of the subgroup period invariants
+  `(ρ.comp (H i).subtype).periodInvariants B E` over `p i`, and equals their supremum.
 * The range of `periodComparisonFilter B E l` is the supremum of the ranges of the subgroup
   comparison maps `(ρ.comp (H i).subtype).periodComparison B E`.
 * When `B ⊗[F] V` is finitely generated over `B` (for instance, whenever `V` is
   finite-dimensional over `F`), compactness of `⊤` (`Submodule.fg_iff_compact`) shows that
   `periodComparisonFilter B E l` is surjective if and only if
   `(ρ.comp (H i).subtype).periodComparison B E` is surjective for some `i` with `p i`.
-* When `B` is a regular period ring for every `H i` with `p i`, surjectivity of
-  `periodComparisonFilter B E l` is equivalent to bijectivity of
-  `(ρ.comp (H i).subtype).periodComparison B E` for some `i` with `p i`.
+* When additionally `B ⊗[F] V` is finitely generated over `B` and `B` is a regular period ring for
+  every `H i` with `p i`, surjectivity of `periodComparisonFilter B E l` is equivalent to
+  bijectivity of `(ρ.comp (H i).subtype).periodComparison B E` for some `i` with `p i`.
 
 ## Main results
 
@@ -40,14 +41,19 @@ fixed by some `H i` with `p i`. Consequently:
 * `Representation.mem_periodInvariantsFilter_iff_exists_subgroup`: membership in
   `periodInvariantsFilter B E l` equals membership in `(ρ.comp (H i).subtype).periodInvariants B E`
   for some `i` with `p i`.
+* `Representation.coe_periodInvariantsFilter_eq_biUnion`: carrier of
+  `periodInvariantsFilter B E l` as the indexed union of subgroup period invariants.
 * `Representation.periodInvariantsFilter_eq_biSup`: `periodInvariantsFilter B E l` as the
   supremum of subgroup period invariants.
 * `Representation.range_periodComparisonFilter_eq_biSup`: range of `periodComparisonFilter B E l`
   as the supremum of subgroup comparison ranges.
-* `Representation.periodComparisonFilter_surjective_iff_exists_subgroup`: filter admissibility
-  equals admissibility after restriction to some `H i` with `p i`.
-* `Representation.periodComparisonFilter_surjective_iff_exists_subgroup_bijective`: for regular
-  period rings on each `H i`, filter admissibility equals comparison bijectivity on some `H i`.
+* `Representation.periodComparisonFilter_surjective_iff_exists_subgroup`: under finite generation
+  of `B ⊗[F] V` over `B`, surjectivity of `periodComparisonFilter B E l` equals surjectivity of
+  `(ρ.comp (H i).subtype).periodComparison B E` for some `i` with `p i`.
+* `Representation.periodComparisonFilter_surjective_iff_exists_subgroup_bijective`: under finite
+  generation of `B ⊗[F] V` over `B` and regularity of `B` on each `H i`, surjectivity of
+  `periodComparisonFilter B E l` equals bijectivity of
+  `(ρ.comp (H i).subtype).periodComparison B E` for some `i` with `p i`.
 
 ## Provenance
 
@@ -85,7 +91,8 @@ theorem range_periodComparison_comp_subtype_anti (ρ : Representation F G V)
     LinearMap.range (periodComparison B (ρ.comp K₂.subtype) E) ≤
       LinearMap.range (periodComparison B (ρ.comp K₁.subtype) E) := by
   simp only [range_periodComparison, periodInvariants_comp_subtype]
-  exact Submodule.span_mono (ρ.periodInvariantsFilter_antitone (Filter.principal_mono.mpr h))
+  exact Submodule.span_mono
+    (ρ.periodInvariantsFilter_antitone (Filter.principal_mono.mpr (SetLike.coe_subset_coe.mpr h)))
 
 section Basis
 
@@ -100,16 +107,25 @@ theorem mem_periodInvariantsFilter_iff_exists_subgroup
   simp only [periodInvariants_comp_subtype, mem_periodInvariantsFilter_iff, hl.eventually_iff,
     Filter.eventually_principal]
 
+/-- When `l` has a basis of subgroups `H i` (`p i`), the underlying set of
+`periodInvariantsFilter B E l` is the union of the subgroup period invariants over `p i`. -/
+theorem coe_periodInvariantsFilter_eq_biUnion (hl : l.HasBasis p (fun i ↦ (H i : Set G)))
+    (ρ : Representation F G V) :
+    (ρ.periodInvariantsFilter B E l : Set (B ⊗[F] V)) =
+      ⋃ (i) (_ : p i), (periodInvariants B (ρ.comp (H i).subtype) E : Set (B ⊗[F] V)) := by
+  ext x
+  simp only [SetLike.mem_coe, Set.mem_iUnion,
+    mem_periodInvariantsFilter_iff_exists_subgroup B E hl ρ, exists_prop]
+
 /-- When `l` has a basis of subgroups `H i` (`p i`), `periodInvariantsFilter B E l` is the
 supremum of the subgroup period invariants over `p i`. -/
 theorem periodInvariantsFilter_eq_biSup (hl : l.HasBasis p (fun i ↦ (H i : Set G)))
     (ρ : Representation F G V) :
     ρ.periodInvariantsFilter B E l =
       ⨆ (i) (_ : p i), periodInvariants B (ρ.comp (H i).subtype) E := by
-  refine le_antisymm (fun x hx ↦ ?_) (iSup₂_le fun i hi x hx ↦ ?_)
-  · obtain ⟨i, hi, hxi⟩ := (mem_periodInvariantsFilter_iff_exists_subgroup B E hl ρ x).mp hx
-    exact Submodule.mem_iSup_of_mem i (Submodule.mem_iSup_of_mem hi hxi)
-  · exact (mem_periodInvariantsFilter_iff_exists_subgroup B E hl ρ x).mpr ⟨i, hi, hx⟩
+  rw [← Submodule.span_eq (ρ.periodInvariantsFilter B E l),
+    coe_periodInvariantsFilter_eq_biUnion B E hl ρ, Submodule.span_iUnion₂]
+  simp
 
 /-- When `l` has a basis of subgroups `H i` (`p i`), the range of `periodComparisonFilter B E l`
 is the supremum of the ranges of the subgroup comparison maps over `p i`. -/
@@ -117,13 +133,8 @@ theorem range_periodComparisonFilter_eq_biSup (hl : l.HasBasis p (fun i ↦ (H i
     (ρ : Representation F G V) :
     LinearMap.range (ρ.periodComparisonFilter B E l) =
       ⨆ (i) (_ : p i), LinearMap.range (periodComparison B (ρ.comp (H i).subtype) E) := by
-  simp only [range_periodComparisonFilter, range_periodComparison]
-  refine le_antisymm ?_ (iSup₂_le fun i hi ↦ Submodule.span_mono fun x hx ↦
-    (mem_periodInvariantsFilter_iff_exists_subgroup B E hl ρ x).mpr ⟨i, hi, hx⟩)
-  refine Submodule.span_le.mpr fun x hx ↦ ?_
-  obtain ⟨i, hi, hxi⟩ := (mem_periodInvariantsFilter_iff_exists_subgroup B E hl ρ x).mp hx
-  exact Submodule.mem_iSup_of_mem i
-    (Submodule.mem_iSup_of_mem hi (Submodule.subset_span hxi))
+  simp only [range_periodComparisonFilter, range_periodComparison,
+    coe_periodInvariantsFilter_eq_biUnion B E hl ρ, Submodule.span_iUnion₂]
 
 /-- When `l` has a basis of subgroups `H i` (`p i`) and `B ⊗[F] V` is finitely generated over `B`
 (in particular whenever `V` is finite-dimensional over `F`), `periodComparisonFilter B E l` is
@@ -143,14 +154,17 @@ theorem periodComparisonFilter_surjective_iff_exists_subgroup [Module.Finite B (
     rintro _ ⟨i, hi, rfl⟩ _ ⟨j, hj, rfl⟩
     obtain ⟨k, hk, hsub⟩ := hl.mem_iff.mp (Filter.inter_mem (hl.mem_of_mem hi) (hl.mem_of_mem hj))
     refine ⟨_, ⟨k, hk, rfl⟩,
-      range_periodComparison_comp_subtype_anti B E ρ (hsub.trans Set.inter_subset_left),
-      range_periodComparison_comp_subtype_anti B E ρ (hsub.trans Set.inter_subset_right)⟩
+      range_periodComparison_comp_subtype_anti B E ρ
+        (SetLike.coe_subset_coe.mp (hsub.trans Set.inter_subset_left)),
+      range_periodComparison_comp_subtype_anti B E ρ
+        (SetLike.coe_subset_coe.mp (hsub.trans Set.inter_subset_right))⟩
   have hsSup : ⊤ ≤ sSup S := by
     rw [← h]
     exact iSup₂_le fun i hi ↦ le_sSup ⟨i, hi, rfl⟩
   obtain ⟨M, ⟨i, hi, rfl⟩, hM⟩ :=
-    (Submodule.fg_iff_compact (⊤ : Submodule B (B ⊗[F] V))).mp Module.Finite.fg_top
-      S (sSup S) hne hdir (isLUB_sSup S) hsSup
+    (isCompactElement_iff_le_of_directed_sSup_le _).mp
+      ((Submodule.fg_iff_compact (⊤ : Submodule B (B ⊗[F] V))).mp Module.Finite.fg_top)
+      S hne hdir hsSup
   exact ⟨i, hi, eq_top_iff.mpr hM⟩
 
 /-- When `l` has a basis of subgroups `H i` (`p i`), `B ⊗[F] V` is finitely generated over `B`,
