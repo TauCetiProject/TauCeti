@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.TrigPolynomial
+public import TauCeti.Analysis.Fourier.Trig.Polynomial
 public import TauCeti.Analysis.Fourier.Aliasing
 public import TauCeti.Analysis.Fourier.FourierCoeffOn
-import TauCeti.Analysis.Fourier.ZMod
 import TauCeti.Algebra.CharP.Interval
 import TauCeti.Data.ZMod.Ico
 
@@ -147,9 +146,8 @@ private theorem trigInterp_node (N : ℕ) [NeZero N] (u : ℝ → ℂ) (j : ZMod
     rw [Int.sum_Ico_intCast_eq_sum_zmod (-(N : ℤ))
       (fun x : ZMod (2 * N) ↦ if x = r then ((2 * N : ℕ) : ℂ)⁻¹ * ZMod.dft Φ x else 0)]
     simp
-  rw [trigInterp_def, bandTrigPoly_def, ← node_eq, trigPoly_apply_node, hcoeff,
-    map_smul, Pi.smul_apply, smul_eq_mul, ZMod.dft.symm_apply_apply,
-    mul_inv_cancel_left₀ (Nat.cast_ne_zero.mpr (NeZero.ne (2 * N)))]
+  rw [trigInterp_def, bandTrigPoly_def, ← node_eq, trigPoly_apply_node, hcoeff]
+  simp [map_smul, smul_eq_mul, mul_assoc, hΦ, NeZero.ne]
 
 /-- The interpolant agrees with the sampled function at every sampling node. -/
 @[simp]

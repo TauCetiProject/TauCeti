@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.TrigPolynomial
+public import TauCeti.Analysis.Fourier.Trig.Polynomial
 public import Mathlib.Analysis.Fourier.ZMod
 public import Mathlib.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.FourierCoeffOn
@@ -70,9 +70,9 @@ theorem sampleDFT_eq_sum (N : ℕ) [NeZero N] (f : ℝ → ℂ) (k : ℤ) :
   rw [sampleDFT_def, ZMod.dft_apply, ← ZMod.sum_val_eq_sum_range fun j ↦
     f (2 * π * j / N) * cexp (-(k * (2 * π * j / N : ℝ) * I))]
   refine congrArg _ (Finset.sum_congr rfl fun j _ ↦ ?_)
-  rw [smul_eq_mul, mul_comm, ← mul_neg, ← Int.cast_neg,
-    ZMod.stdAddChar_mul_intCast_eq_exp]
-  simp only [Int.cast_neg, neg_mul]
+  simpa only [smul_eq_mul, Int.cast_neg, mul_neg, neg_mul, mul_comm] using
+    congrArg (fun z : ℂ ↦ z * f (2 * π * j.val / N))
+      (ZMod.stdAddChar_mul_intCast_eq_exp j (-k))
 
 /-- The values of a finite trigonometric polynomial at sampling nodes are the inverse DFT
 of its coefficients grouped by residue, scaled by the sample count. -/
@@ -96,8 +96,8 @@ theorem sampleDFT_trigPoly (N : ℕ) [NeZero N] (s : Finset ℤ) (d : ℤ → �
       (N : ℂ) • ZMod.dft.symm
         (fun r : ZMod N ↦ ∑ l ∈ s, if (l : ZMod N) = r then d l else 0) :=
     funext (trigPoly_apply_node N s d)
-  rw [sampleDFT_def, hs, map_smul, ZMod.dft.apply_symm_apply, Pi.smul_apply, smul_eq_mul,
-    inv_mul_cancel_left₀ (Nat.cast_ne_zero.mpr (NeZero.ne N))]
+  rw [sampleDFT_def, hs]
+  simp [map_smul, smul_eq_mul, NeZero.ne]
 
 /-- Sampled Fourier coefficients depend only on the values at the sampling nodes. -/
 theorem sampleDFT_congr (N : ℕ) [NeZero N] {f g : ℝ → ℂ}

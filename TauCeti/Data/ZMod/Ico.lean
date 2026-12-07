@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.Order.Interval.Finset.Nat
 public import Mathlib.Data.Int.Interval
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.Algebra.CharP.Interval
 
 /-!
 # The nonzero residues `1, …, n - 1`
@@ -57,8 +57,10 @@ end ZMod
 summed over them is its sum over `ZMod n`. -/
 theorem Int.sum_Ico_intCast_eq_sum_zmod {n : ℕ} [NeZero n] {M : Type*} [AddCommMonoid M] (a : ℤ)
     (f : ZMod n → M) : ∑ k ∈ Ico a (a + n), f k = ∑ x : ZMod n, f x := by
-  rw [Int.Ico_eq_finset_map, sum_map, add_sub_cancel_left, Int.toNat_natCast]
-  simp only [Function.Embedding.trans_apply, Nat.castEmbedding_apply, addLeftEmbedding_apply,
-    Int.cast_add, Int.cast_natCast]
-  simpa only [ZMod.natCast_zmod_val, add_sub_cancel] using
-    (ZMod.sum_val_sub_eq_sum_range (fun j ↦ f ((a : ZMod n) + j)) (a : ZMod n)).symm
+  have hinj : Set.InjOn (Int.cast : ℤ → ZMod n) ↑(Ico a (a + n)) := by
+    simpa only [coe_Ico] using
+      (CharP.intCast_injOn_Ico_iff (ZMod n) n a (a + n)).2 (by omega)
+  have hmap : Set.MapsTo (Int.cast : ℤ → ZMod n) ↑(Ico a (a + n)) ↑(univ : Finset (ZMod n)) :=
+    fun _ _ ↦ mem_univ _
+  exact sum_nbij (Int.cast : ℤ → ZMod n) hmap hinj
+    (surjOn_of_injOn_of_card_le _ hmap hinj (by simp)) (fun _ _ ↦ rfl)
