@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.IntervalDomain
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Basic
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Interval
 import TauCeti.Analysis.Sobolev.W1p.Interval.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Measure.OpenPos
@@ -74,26 +75,6 @@ its single entry. -/
 private theorem matrixBilinearForm_fin_one_apply (A : Matrix (Fin 1) (Fin 1) ℝ)
     (η ξ : EuclideanSpace ℝ (Fin 1)) : matrixBilinearForm A η ξ = η 0 * A 0 0 * ξ 0 := by
   simp [matrixBilinearForm_apply, dotProduct, Matrix.mulVec, mul_assoc]
-
-/-- The single entry of a `1 × 1` coefficient field is Hölder wherever its bilinear forms are, with
-the same constant. -/
-private theorem holderOnWith_apply_zero_zero {s : Set (EuclideanSpace ℝ (Fin 1))}
-    {a : EuclideanSpace ℝ (Fin 1) → Matrix (Fin 1) (Fin 1) ℝ} {K α : ℝ≥0}
-    (ha : HolderOnWith K α (fun x => matrixBilinearForm (a x)) s) :
-    HolderOnWith K α (fun x => a x 0 0) s := by
-  refine HolderOnWith.of_dist_le fun x hx y hy => ?_
-  -- The entry is the form evaluated at the unit vector `e₀ = lineEquiv 1`, a `1`-Lipschitz map.
-  have e : ∀ z, a z 0 0 = matrixBilinearForm (a z) (lineEquiv 1) (lineEquiv 1) := fun z => by
-    rw [matrixBilinearForm_fin_one_apply, lineEquiv_apply_zero, one_mul, mul_one]
-  calc dist (a x 0 0) (a y 0 0)
-      = ‖(matrixBilinearForm (a x) - matrixBilinearForm (a y)) (lineEquiv 1) (lineEquiv 1)‖ := by
-        rw [e x, e y, Real.dist_eq, Real.norm_eq_abs, sub_apply, sub_apply]
-    _ ≤ ‖matrixBilinearForm (a x) - matrixBilinearForm (a y)‖ * ‖lineEquiv 1‖ *
-        ‖lineEquiv (1 : ℝ)‖ := ContinuousLinearMap.le_opNorm₂ _ _ _
-    _ ≤ K * dist x y ^ (α : ℝ) := by
-        rw [LinearIsometryEquiv.norm_map, norm_one, mul_one, mul_one]
-        have hxy := ha.dist_le hx hy
-        rwa [dist_eq_norm] at hxy
 
 /-- The weak derivative of the transfer to `(x₁, x₂)` of the restriction of `u` is the coordinate
 of the weak gradient of `u` along `TauCeti.PDE.lineEquiv`. -/
@@ -200,8 +181,6 @@ private theorem eqOn_preciseRepresentative_gradient {Omega : Opens (EuclideanSpa
     EqOn (preciseRepresentative volume
         (W1p.gradient u : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1)))
       (fun x => lineEquiv (deriv w (x 0))) (intervalDomain x₁ x₂) := by
-  have : IsFiniteMeasure (volume.restrict
-      (intervalDomain x₁ x₂ : Set (EuclideanSpace ℝ (Fin 1)))) := inferInstance
   have hloc : LocallyIntegrableOn
       (W1p.gradient u : EuclideanSpace ℝ (Fin 1) → EuclideanSpace ℝ (Fin 1))
       (intervalDomain x₁ x₂) volume :=
@@ -258,8 +237,9 @@ private theorem le_apply_zero_zero_and_holderOnWith_comp_lineEquiv {I : Set ℝ}
     rw [LinearIsometryEquiv.norm_map, norm_one, one_pow, mul_one] at hlow
     refine ⟨hlow.trans_eq ?_, (le_abs_self _).trans (h.abs_apply_le (hI ht) 0 0)⟩
     simp [Matrix.toQuadraticForm'_apply, dotProduct, Matrix.mulVec]
-  · simpa [Function.comp_def] using (holderOnWith_apply_zero_zero haK).comp_lipschitzOnWith
-      lineEquiv.lipschitzWith.lipschitzOnWith hI
+  · simpa [Function.comp_def] using
+      (holderOnWith_apply_apply_of_matrixBilinearForm haK 0 0).comp_lipschitzOnWith
+        lineEquiv.lipschitzWith.lipschitzOnWith hI
   · have h1 := lineEquiv.symm.isometry.comp_holderOnWith
       (hGK.comp_lipschitzOnWith lineEquiv.lipschitzWith.lipschitzOnWith hI)
     rw [NNReal.one_rpow, mul_one] at h1
@@ -287,7 +267,7 @@ private theorem toReal_eLpNorm_comp_lineEquiv_le {x₁ x₂ : ℝ} {s : Set (Euc
       (eLpNorm f q (volume.restrict s)).toReal := by
   have hle : volume.restrict (intervalDomain x₁ x₂ : Set (EuclideanSpace ℝ (Fin 1))) ≤
       volume.restrict s := Measure.restrict_mono hs le_rfl
-  rw [show (fun t => f (lineEquiv t)) = f ∘ lineEquiv from rfl,
+  rw [← Function.comp_def,
     eLpNorm_comp_measurePreserving (hf.mono_measure hle).aestronglyMeasurable
       measurePreserving_lineEquiv_restrict]
   exact ENNReal.toReal_mono hf.eLpNorm_ne_top (eLpNorm_mono_measure _ hle)
