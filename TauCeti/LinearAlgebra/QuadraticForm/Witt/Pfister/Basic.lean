@@ -32,6 +32,8 @@ The positivity condition is necessary: `I(K)^0 = W(K)`, while the sole zero-fold
 
 ## Main results
 
+* `TauCeti.pfisterForm_cast_finProdFinEquiv`, `TauCeti.pfisterForm_map`: splitting off the first
+  slot of the diagonal weights, and their compatibility with ring homomorphisms.
 * `TauCeti.discr_pfisterFormClass`: Pfister forms of fold at least two have trivial
   discriminant.
 * `TauCeti.fundamentalIdeal_pow_eq_addClosure`: positive powers of the
@@ -115,6 +117,41 @@ theorem pfisterForm_two (a b : Kˣ) : pfisterForm ![a, b] = ![1, -a, -b, a * b] 
       apply Prod.ext <;> apply Fin.ext <;> simp [ij]
     rw [hij]
     simp [mul_comm]
+
+/-- Splitting off the first slot: the weight at the index `2 k + j` of the pair `(k, j)` is the
+weight of the remaining slots at `k` times the weight `![1, -(a 0)] j` of the first slot. -/
+theorem pfisterForm_cast_finProdFinEquiv {n : ℕ} (a : Fin (n + 1) → Kˣ) (k : Fin (2 ^ n))
+    (j : Fin 2) :
+    pfisterForm a (Fin.cast (pow_succ 2 n).symm (finProdFinEquiv (k, j))) =
+      pfisterForm (Fin.tail a) k * ![1, -(a 0)] j := by
+  simp [pfisterForm]
+
+/-- The first diagonal weight of a Pfister form, indexed by the empty set of slots, is `1`. -/
+@[simp]
+theorem pfisterForm_apply_zero {n : ℕ} (a : Fin n → Kˣ) :
+    pfisterForm a 0 = 1 := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    have h0 : (0 : Fin (2 ^ (n + 1))) = Fin.cast (pow_succ 2 n).symm (finProdFinEquiv (0, 0)) := by
+      ext
+      simp
+    rw [h0, pfisterForm_cast_finProdFinEquiv, ih]
+    simp
+
+/-- Mapping the slots of a Pfister form along a ring homomorphism maps its diagonal weights. -/
+theorem pfisterForm_map {L : Type*} [Field L] (f : K →+* L) {n : ℕ} (a : Fin n → Kˣ)
+    (k : Fin (2 ^ n)) :
+    pfisterForm (fun i ↦ Units.map (f : K →* L) (a i)) k =
+      Units.map (f : K →* L) (pfisterForm a k) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    obtain ⟨⟨k, j⟩, rfl⟩ := (finProdFinEquiv.trans (finCongr (pow_succ 2 n).symm)).surjective k
+    simp only [Equiv.trans_apply, finCongr_apply, pfisterForm_cast_finProdFinEquiv]
+    rw [map_mul, ← ih (Fin.tail a) k]
+    -- `Fin.tail` of the mapped slots is the mapped `Fin.tail`, by definition of `Fin.tail`
+    exact congrArg₂ (· * ·) rfl (by fin_cases j <;> simp)
 
 /-- Splitting off the first slot identifies the diagonal Pfister presentation with the tensor
 product of the remaining presentation and the corresponding one-fold presentation. -/
