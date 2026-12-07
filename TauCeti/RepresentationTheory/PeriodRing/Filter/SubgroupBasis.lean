@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.PeriodRing.Filter.Basic
-import Mathlib.Order.CompactlyGenerated.Basic
-import Mathlib.RingTheory.Finiteness.Basic
+import TauCeti.Algebra.Module.Submodule.Finite
 
 /-!
 # Filter-invariant periods and admissibility over a subgroup basis
@@ -25,7 +24,7 @@ fixed by some `H i` with `p i`. Consequently:
 * The range of `periodComparisonFilter B E l` is the supremum of the ranges of the subgroup
   comparison maps `(ρ.comp (H i).subtype).periodComparison B E`.
 * When `B ⊗[F] V` is finitely generated over `B` (for instance, whenever `V` is
-  finite-dimensional over `F`), compactness of `⊤` (`Submodule.fg_iff_compact`) shows that
+  finite-dimensional over `F`), compactness of `⊤` (`Submodule.FG.exists_le_of_le_iSup`) shows that
   `periodComparisonFilter B E l` is surjective if and only if
   `(ρ.comp (H i).subtype).periodComparison B E` is surjective for some `i` with `p i`.
 * When additionally `B ⊗[F] V` is finitely generated over `B` and `B` is a regular period ring for
@@ -145,27 +144,21 @@ theorem periodComparisonFilter_surjective_iff_exists_subgroup [Module.Finite B (
       ∃ i, p i ∧ Function.Surjective (periodComparison B (ρ.comp (H i).subtype) E) := by
   simp only [← LinearMap.range_eq_top, range_periodComparisonFilter_eq_biSup B E hl ρ]
   refine ⟨fun h ↦ ?_, fun ⟨i, hi, h⟩ ↦ eq_top_iff.mpr (h.ge.trans (le_iSup₂_of_le i hi le_rfl))⟩
-  let S : Set (Submodule B (B ⊗[F] V)) :=
-    {M | ∃ i, p i ∧ M = LinearMap.range (periodComparison B (ρ.comp (H i).subtype) E)}
-  have hne : S.Nonempty := by
+  have : Nonempty {i // p i} := by
     obtain ⟨i, hi, -⟩ := hl.mem_iff.mp Filter.univ_mem
-    exact ⟨_, i, hi, rfl⟩
-  have hdir : DirectedOn (· ≤ ·) S := by
-    rintro _ ⟨i, hi, rfl⟩ _ ⟨j, hj, rfl⟩
+    exact ⟨⟨i, hi⟩⟩
+  have hdir : Directed (· ≤ ·)
+      (fun i : {i // p i} ↦ LinearMap.range (periodComparison B (ρ.comp (H i.val).subtype) E)) := by
+    rintro ⟨i, hi⟩ ⟨j, hj⟩
     obtain ⟨k, hk, hsub⟩ := hl.mem_iff.mp (Filter.inter_mem (hl.mem_of_mem hi) (hl.mem_of_mem hj))
-    refine ⟨_, ⟨k, hk, rfl⟩,
+    exact ⟨⟨k, hk⟩,
       range_periodComparison_comp_subtype_anti B E ρ
         (SetLike.coe_subset_coe.mp (hsub.trans Set.inter_subset_left)),
       range_periodComparison_comp_subtype_anti B E ρ
         (SetLike.coe_subset_coe.mp (hsub.trans Set.inter_subset_right))⟩
-  have hsSup : ⊤ ≤ sSup S := by
-    rw [← h]
-    exact iSup₂_le fun i hi ↦ le_sSup ⟨i, hi, rfl⟩
-  obtain ⟨M, ⟨i, hi, rfl⟩, hM⟩ :=
-    (isCompactElement_iff_le_of_directed_sSup_le _).mp
-      ((Submodule.fg_iff_compact (⊤ : Submodule B (B ⊗[F] V))).mp Module.Finite.fg_top)
-      S hne hdir hsSup
-  exact ⟨i, hi, eq_top_iff.mpr hM⟩
+  obtain ⟨⟨i, hi⟩, hle⟩ := Submodule.FG.exists_le_of_le_iSup hdir Module.Finite.fg_top
+    (by rw [iSup_subtype]; exact h.ge)
+  exact ⟨i, hi, eq_top_iff.mpr hle⟩
 
 /-- When `l` has a basis of subgroups `H i` (`p i`), `B ⊗[F] V` is finitely generated over `B`,
 and `B` is a regular period ring for every `H i` with `p i`, surjectivity of
