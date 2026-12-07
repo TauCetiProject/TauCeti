@@ -50,6 +50,9 @@ The commutant computation is what determines the centralizers of elements of `GL
   equations.
 * `TauCeti.commute_fin_two_iff`: a matrix commutes with a non-scalar `2 × 2` matrix `M` over a field
   exactly when it is of the form `a • 1 + b • M`.
+* `TauCeti.eq_scalar_add_smul_of_commute_fin_two`: over any commutative ring, when the lower-left
+  entry of `M` is invertible, the coefficients `a` and `b` are explicit linear functions of the
+  first column of the commuting matrix.
 * `TauCeti.commute_of_commute_fin_two`: over a commutative ring without zero divisors, two matrices
   commuting with a common non-scalar `2 × 2` matrix commute with each other.
 * `Matrix.mem_span_singleton_of_mulVec_eq_zero_fin_two`: a nonzero `2 × 2` matrix over a field
@@ -128,6 +131,19 @@ theorem commute_of_commute_fin_two [NoZeroDivisors R]
       refine ⟨mul_left_cancel₀ hd ?_, mul_left_cancel₀ hd ?_, mul_left_cancel₀ hd ?_⟩ <;> grind
     · refine ⟨mul_left_cancel₀ h10 ?_, mul_left_cancel₀ h10 ?_, mul_left_cancel₀ h10 ?_⟩ <;> grind
   · refine ⟨mul_left_cancel₀ h01 ?_, mul_left_cancel₀ h01 ?_, mul_left_cancel₀ h01 ?_⟩ <;> grind
+
+/-- **Coordinates in the commutant of a `2 × 2` matrix with invertible lower-left entry**, over
+any commutative ring. If `u * M 1 0 = 1`, a matrix `N` commuting with `M` is
+`a • 1 + c • M` with `c = u * N 1 0` and `a = N 0 0 - c * M 0 0`: the vector `(1, 0)` is cyclic
+for `M`, and `N` is determined by its first column. -/
+theorem eq_scalar_add_smul_of_commute_fin_two {u : R} (hu : u * M 1 0 = 1) (h : Commute M N) :
+    N = Matrix.scalar (Fin 2) (N 0 0 - u * N 1 0 * M 0 0) + (u * N 1 0) • M := by
+  obtain ⟨h1, -, h3⟩ := commute_fin_two_iff_entries.mp h
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.scalar_apply]
+  · linear_combination (-N 0 1) * hu - u * h1
+  · linear_combination (-N 1 0) * hu
+  · linear_combination (N 0 0 - N 1 1) * hu - u * h3
 
 end CommRing
 
