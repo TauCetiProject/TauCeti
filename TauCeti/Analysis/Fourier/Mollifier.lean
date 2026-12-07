@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import Mathlib.Analysis.Fourier.FourierTransform
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Analysis.Fourier.FourierCharDeriv
+import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # Fourier transforms of mollifiers
@@ -23,6 +24,10 @@ nonnegative functions of integral one, concentrating at `0` tend to one at every
 Fourier picture, they approximate the point mass. For the normalized bump functions
 `ContDiffBump.normed` this is `ContDiffBump.tendsto_fourier_normed`, and their Fourier transforms
 are bounded by one (`ContDiffBump.norm_fourier_normed_le`).
+
+Without any support condition, the inverse Fourier transforms of the dilations
+`η_δ = δ⁻ᵈ η (δ⁻¹ •)` of an integrable real kernel `η` tend to `∫ η` at every point as `δ → 0⁺`
+(`MeasureTheory.Integrable.tendsto_fourierInv_comp_inv_smul`).
 -/
 
 public section
@@ -111,3 +116,29 @@ theorem tendsto_fourier_normed {ι : Type*} {l : Filter ι} {σ : ι → ContDif
     exact tendsto_const_nhds
 
 end ContDiffBump
+
+namespace MeasureTheory.Integrable
+
+open Module
+
+variable {D : Type*} [NormedAddCommGroup D] [InnerProductSpace ℝ D] [FiniteDimensional ℝ D]
+  [MeasurableSpace D] [BorelSpace D]
+
+/-- The inverse Fourier transforms of the dilations `η_δ = δ⁻ᵈ η (δ⁻¹ •)` of an integrable real
+kernel converge pointwise to `∫ η` as `δ → 0⁺`. -/
+theorem tendsto_fourierInv_comp_inv_smul {η : D → ℝ} (hη : Integrable η) (x : D) :
+    Tendsto (fun δ : ℝ ↦ 𝓕⁻ (fun ξ ↦ (((δ ^ finrank ℝ D)⁻¹ • η (δ⁻¹ • ξ) : ℝ) : ℂ)) x)
+      (𝓝[>] 0) (𝓝 ((∫ ξ, η ξ : ℝ) : ℂ)) := by
+  -- The dilations of `η` concentrate at `0`; test them against `ξ ↦ 𝐞 ⟪ξ, x⟫`.
+  have hg : Continuous fun ξ : D ↦ ((𝐞 ⟪ξ, x⟫ : Circle) : ℂ) := by fun_prop
+  have h := TauCeti.tendsto_integral_comp_inv_smul_smul (μ := volume) hη hg.aestronglyMeasurable
+    (C := 1) (ae_of_all _ fun ξ ↦ by simp) hg.continuousAt
+  rw [show ((∫ ξ, η ξ : ℝ) : ℂ) = (∫ ξ, η ξ) • ((𝐞 ⟪(0 : D), x⟫ : Circle) : ℂ) by simp]
+  refine h.congr fun δ ↦ ?_
+  rw [Real.fourierInv_eq]
+  refine integral_congr_ae (ae_of_all _ fun ξ ↦ ?_)
+  simp only [Circle.smul_def, smul_eq_mul, Complex.real_smul]
+  push_cast
+  ring
+
+end MeasureTheory.Integrable

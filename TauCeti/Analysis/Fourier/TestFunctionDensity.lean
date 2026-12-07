@@ -20,6 +20,7 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Convolution
+import TauCeti.Analysis.Fourier.Mollifier
 import TauCeti.MeasureTheory.Function.Lp.Convolution
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Dilation
@@ -29,9 +30,10 @@ import TauCeti.MeasureTheory.Integral.Dilation
 
 Let `V` be a finite-dimensional real inner product space, `E` a complex Banach space and
 `1 ≤ p < ∞`. The inverse Fourier transform `𝓕⁻ v` of an integrable `v : V → E` determines `v`
-(`Real.Lp.fourierTransformInvCLM_injective`), so the functions `𝓕⁻ v` lying in `Lᵖ(V; E)` form a
-space normed by the *joint norm* `‖v‖₁ + ‖𝓕⁻ v‖_p`. This file proves that smooth compactly
-supported functions are dense in it for both descriptions of its elements:
+up to almost-everywhere equality (`Real.Lp.fourierTransformInvCLM_injective`), so the functions
+`𝓕⁻ v` lying in `Lᵖ(V; E)` form a space normed by the *joint norm* `‖v‖₁ + ‖𝓕⁻ v‖_p`. This file
+proves that smooth compactly supported functions are dense in it for both descriptions of its
+elements:
 
 * inverse Fourier transforms of smooth compactly supported data are dense: there is a smooth
   compactly supported `ψ` with `‖v - ψ‖₁ + ‖𝓕⁻ v - 𝓕⁻ ψ‖_p < ε`
@@ -83,22 +85,26 @@ variable {V E : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteD
 
 namespace MeasureTheory.Integrable
 
-/-- The inverse Fourier transforms of the dilations `η_δ = δ⁻ᵈ η (δ⁻¹ •)` of an integrable real
-kernel converge pointwise to `∫ η` as `δ → 0⁺`. -/
-theorem tendsto_fourierInv_comp_inv_smul {η : V → ℝ} (hη : Integrable η) (x : V) :
-    Tendsto (fun δ : ℝ ↦ 𝓕⁻ (fun ξ ↦ (((δ ^ finrank ℝ V)⁻¹ • η (δ⁻¹ • ξ) : ℝ) : ℂ)) x)
-      (𝓝[>] 0) (𝓝 ((∫ ξ, η ξ : ℝ) : ℂ)) := by
-  -- The dilations of `η` concentrate at `0`; test them against `ξ ↦ 𝐞 ⟪ξ, x⟫`.
-  have hg : Continuous fun ξ : V ↦ ((𝐞 ⟪ξ, x⟫ : Circle) : ℂ) := by fun_prop
-  have h := TauCeti.tendsto_integral_comp_inv_smul_smul (μ := volume) hη hg.aestronglyMeasurable
-    (C := 1) (ae_of_all _ fun ξ ↦ by simp) hg.continuousAt
-  rw [show ((∫ ξ, η ξ : ℝ) : ℂ) = (∫ ξ, η ξ) • ((𝐞 ⟪(0 : V), x⟫ : Circle) : ℂ) by simp]
-  refine h.congr fun δ ↦ ?_
-  rw [Real.fourierInv_eq]
-  refine integral_congr_ae (ae_of_all _ fun ξ ↦ ?_)
-  simp only [Circle.smul_def, smul_eq_mul, Complex.real_smul]
-  push_cast
-  ring
+/-- If `‖c‖ + 1 ≤ C`, then `‖c • x - x‖ₑ ≤ C ‖x‖ₑ`: the pointwise domination used by both
+joint-convergence lemmas. -/
+private lemma eNorm_smul_sub_le {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] {c : ℂ}
+    {C : ℝ≥0} (hc : ‖c‖ + 1 ≤ C) (x : F) :
+    ‖c • x - x‖ₑ ≤ C * ‖x‖ₑ := by
+  rw [show c • x - x = (c - 1) • x by rw [sub_smul, one_smul], eNorm_smul]
+  gcongr
+  rw [← ofReal_norm, ← ENNReal.ofReal_coe_nnreal]
+  exact ENNReal.ofReal_le_ofReal ((norm_sub_le _ _).trans (by rwa [norm_one]))
+
+/-- The joint-norm triangle inequality: the joint distance from `(a, f)` to `(c, h)` is at most
+the joint distance from `(a, f)` to `(b, g)` plus that from `(b, g)` to `(c, h)`. -/
+private lemma eLpNorm_sub_add_eLpNorm_sub_le {α F G : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedAddCommGroup F] [NormedAddCommGroup G] [Fact (1 ≤ p)]
+    (a b c : α → F) (f g h : α → G) :
+    eLpNorm (a - c) 1 μ + eLpNorm (f - h) p μ ≤
+      (eLpNorm (a - b) 1 μ + eLpNorm (f - g) p μ) +
+        (eLpNorm (b - c) 1 μ + eLpNorm (g - h) p μ) := by
+  rw [add_add_add_comm, ← sub_add_sub_cancel a b c, ← sub_add_sub_cancel f g h]
+  exact add_le_add (eLpNorm_add_le le_rfl) (eLpNorm_add_le Fact.out)
 
 /-- **Mollifying an integrable datum converges in the joint norm.** Let `v` be integrable with
 `𝓕⁻ v ∈ Lᵖ`, `1 ≤ p < ∞`, and let `η` be an integrable real kernel with `∫ η = 1`. The convolutions
@@ -139,13 +145,7 @@ theorem tendsto_eLpNorm_convolution_sub_add_eLpNorm_fourierInv_convolution_sub
       (C := C) (Eventually.of_forall fun δ ↦ ae_of_all _ fun x ↦ ?_)
       (ae_of_all _ fun x ↦ ?_)
     · exact ((hmc δ).smul hv.continuous_fourierInv).aestronglyMeasurable
-    · have hsub : m δ x • 𝓕⁻ v x - 𝓕⁻ v x = (m δ x - 1) • 𝓕⁻ v x := by rw [sub_smul, one_smul]
-      rw [hsub, eNorm_eq_nnNorm, eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe,
-        ← NNReal.coe_le_coe, NNReal.coe_mul, coe_nnNorm, coe_nnNorm, norm_smul]
-      gcongr
-      refine (norm_sub_le _ _).trans ?_
-      rw [norm_one]
-      exact (by linarith [hm δ x] : ‖m δ x‖ + 1 ≤ 1 + ∫ ξ, ‖η ξ‖)
+    · exact eNorm_smul_sub_le (show ‖m δ x‖ + 1 ≤ 1 + ∫ ξ, ‖η ξ‖ by linarith [hm δ x]) _
     · have h := (hη.tendsto_fourierInv_comp_inv_smul x).smul_const (𝓕⁻ v x)
       rw [hη1, Complex.ofReal_one, one_smul] at h
       exact hm_def ▸ h
@@ -175,13 +175,8 @@ theorem tendsto_eLpNorm_smul_sub_add_eLpNorm_fourierInv_smul_sub [Fact (1 ≤ p)
       (Eventually.of_forall fun ε ↦ ?_) (memLp_one_iff_integrable.2 hv) (C := C)
       (Eventually.of_forall fun ε ↦ ae_of_all _ fun ξ ↦ ?_) (ae_of_all _ fun ξ ↦ ?_)
     · exact (hχ.comp (continuous_const_smul ε)).aestronglyMeasurable.smul hv.aestronglyMeasurable
-    · have hsub : χ (ε • ξ) • v ξ - v ξ = (χ (ε • ξ) - 1) • v ξ := by rw [sub_smul, one_smul]
-      rw [hsub, eNorm_eq_nnNorm, eNorm_eq_nnNorm, ← ENNReal.coe_mul, ENNReal.coe_le_coe,
-        ← NNReal.coe_le_coe, NNReal.coe_mul, coe_nnNorm, coe_nnNorm, norm_smul]
-      gcongr
-      refine (norm_sub_le _ _).trans ?_
-      rw [norm_one]
-      exact (by linarith [hχb (ε • ξ)] : ‖χ (ε • ξ)‖ + 1 ≤ 1 + ∫ y, ‖𝓕⁻ χ y‖)
+    · exact eNorm_smul_sub_le
+        (show ‖χ (ε • ξ)‖ + 1 ≤ 1 + ∫ y, ‖𝓕⁻ χ y‖ by linarith [hχb (ε • ξ)]) _
     · have hξ : Tendsto (fun ε : ℝ ↦ ε • ξ) (𝓝[>] 0) (𝓝 0) := by
         simpa using ((continuous_id.smul continuous_const).tendsto (0 : ℝ) (f := fun ε : ℝ ↦
           ε • ξ)).mono_left nhdsWithin_le_nhds
@@ -249,16 +244,7 @@ theorem exists_eLpNorm_sub_add_eLpNorm_fourierInv_sub_lt [Fact (1 ≤ p)]
     (Complex.ofRealCLM.contDiff.comp (φ.contDiff.comp (contDiff_const_smul ε'))).smul hw,
     ((φ.hasCompactSupport.comp_smul (ne_of_gt hε')).comp_left Complex.ofReal_zero).smul_right
       (f' := w), ?_⟩
-  calc eLpNorm (v - fun ξ ↦ χ (ε' • ξ) • w ξ) 1 volume +
-        eLpNorm (𝓕⁻ v - 𝓕⁻ fun ξ ↦ χ (ε' • ξ) • w ξ) p volume
-      ≤ (eLpNorm (v - w) 1 volume + eLpNorm (w - fun ξ ↦ χ (ε' • ξ) • w ξ) 1 volume) +
-        (eLpNorm (𝓕⁻ v - 𝓕⁻ w) p volume +
-          eLpNorm (𝓕⁻ w - 𝓕⁻ fun ξ ↦ χ (ε' • ξ) • w ξ) p volume) := by
-        rw [← sub_add_sub_cancel v w, ← sub_add_sub_cancel (𝓕⁻ v) (𝓕⁻ w)]
-        exact add_le_add (eLpNorm_add_le le_rfl) (eLpNorm_add_le Fact.out)
-    _ = (eLpNorm (v - w) 1 volume + eLpNorm (𝓕⁻ v - 𝓕⁻ w) p volume) +
-        (eLpNorm (w - fun ξ ↦ χ (ε' • ξ) • w ξ) 1 volume +
-          eLpNorm (𝓕⁻ w - 𝓕⁻ fun ξ ↦ χ (ε' • ξ) • w ξ) p volume) := add_add_add_comm ..
+  calc _ ≤ _ := eLpNorm_sub_add_eLpNorm_sub_le v w _ (𝓕⁻ v) (𝓕⁻ w) _
     _ < ε₀ + ε₀ := ENNReal.add_lt_add hδε hε'ε
     _ ≤ ε / 2 + ε / 2 := add_le_add (min_le_left _ _) (min_le_left _ _)
     _ = ε := ENNReal.add_halves ε
@@ -300,14 +286,8 @@ theorem exists_eLpNorm_sub_fourier_add_eLpNorm_fourierInv_sub_lt [Fact (1 ≤ p)
   have hFg : eLpNorm (ψ - 𝓕 ⇑g) 1 volume + eLpNorm (𝓕⁻ ψ - ⇑g) p volume = F g := by
     rw [eLpNorm_sub_comm ψ, eLpNorm_sub_comm (𝓕⁻ ψ), hfg, hfg₀, ← hg₀]
     simp only [F, FunLike.coe_sub]
-  calc eLpNorm (v - 𝓕 ⇑g) 1 volume + eLpNorm (𝓕⁻ v - ⇑g) p volume
-      ≤ (eLpNorm (v - ψ) 1 volume + eLpNorm (ψ - 𝓕 ⇑g) 1 volume) +
-        (eLpNorm (𝓕⁻ v - 𝓕⁻ ψ) p volume + eLpNorm (𝓕⁻ ψ - ⇑g) p volume) := by
-        rw [← sub_add_sub_cancel v ψ, ← sub_add_sub_cancel (𝓕⁻ v) (𝓕⁻ ψ)]
-        exact add_le_add (eLpNorm_add_le le_rfl) (eLpNorm_add_le Fact.out)
-    _ = (eLpNorm (v - ψ) 1 volume + eLpNorm (𝓕⁻ v - 𝓕⁻ ψ) p volume) + F g := by
-        rw [← hFg]
-        ring
+  calc _ ≤ _ := eLpNorm_sub_add_eLpNorm_sub_le v ψ _ (𝓕⁻ v) (𝓕⁻ ψ) _
+    _ = (eLpNorm (v - ψ) 1 volume + eLpNorm (𝓕⁻ v - 𝓕⁻ ψ) p volume) + F g := by rw [hFg]
     _ < ε / 2 + ε / 2 := ENNReal.add_lt_add hψε hgF
     _ = ε := ENNReal.add_halves ε
 
