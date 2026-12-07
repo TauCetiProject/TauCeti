@@ -113,8 +113,9 @@ theorem deg_comp_of_isIsogeny {f : A ⟶ B} {g : B ⟶ C} (hf : IsIsogeny f) (hg
 /-- An isomorphism of abelian varieties has degree one. -/
 @[simp]
 theorem deg_eq_one_of_isIso (f : A ⟶ B) [IsIso f] : deg f = 1 := by
-  have : IsIso f.hom := inferInstanceAs (IsIso
-    ((inducedFunctor (fun A : AbelianVariety K ↦ CommGrp.mk A.toOver)).map f))
+  have : IsIso f.hom := by
+    simpa only [inducedFunctor_map] using
+      Functor.map_isIso (inducedFunctor (fun A : AbelianVariety K ↦ CommGrp.mk A.toOver)) f
   let s : Spec (.of K) := IsLocalRing.closedPoint K
   have h := GroupScheme.isogenyOfDegree_one_of_isIso (f := (CommGrp.forget₂Grp _).map f.hom)
   exact (deg_eq_groupScheme_degree (isIsogeny_of_isIso f) s).trans (h.degree_eq s)

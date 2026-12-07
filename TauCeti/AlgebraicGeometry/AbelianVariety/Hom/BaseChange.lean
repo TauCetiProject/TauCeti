@@ -82,6 +82,9 @@ lemma forget₂Grp_map_baseChange {A B : AbelianVariety K} (f : A ⟶ B)
         (Over.pullback (Spec.map (CommRingCat.ofHom (algebraMap K L)))).mapCommGrp.map f.hom ≫
         eqToHom (commGrpMk_baseChange_toOver B L).symm) = _
   simp only [Functor.map_comp, eqToHom_map]
+  -- `forget₂Grp` is `inducedFunctor CommGrp.toGrp` and `mapCommGrp` maps by `homMk` of
+  -- `mapGrp`, so both sides agree definitionally; the source and target group objects
+  -- also agree only up to this unfolding, so no rewrite lemma can replace `rfl` here.
   rfl
 
 /-- The underlying morphism over `Spec L` of a base-changed homomorphism is the pullback of its
@@ -130,8 +133,7 @@ lemma isPullback_baseChangeπ (A : AbelianVariety K) (L : Type u) [Field L] [Alg
   refine (IsPullback.of_hasPullback A.toOver.hom _).of_iso'
     (eqToIso (congrArg Over.left (baseChange_toOver A L)))
     (Iso.refl _) (Iso.refl _) (Iso.refl _) ?_ ?_ (by simp) (by simp)
-  · simp only [baseChangeπ, Iso.refl_hom, Category.comp_id]
-    rfl
+  · simp only [baseChangeπ, Iso.refl_hom, Category.comp_id, eqToIso.hom]
   · rw [Iso.refl_hom, Category.comp_id]
     simpa only [Over.eqToHom_left, eqToIso.hom, Over.pullback_obj_hom] using
       Over.w (eqToHom (baseChange_toOver A L))
