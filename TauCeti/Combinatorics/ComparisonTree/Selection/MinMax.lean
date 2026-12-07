@@ -97,41 +97,17 @@ private theorem Bounded.next {clock : ℤ} {m : Mark} (h : m.Bounded clock) :
   rw [Bounded] at h ⊢
   omega
 
-private theorem Bounded.lose {clock : ℤ} {m : Mark} (h : m.Bounded clock) :
-    (m.lose (clock + 1)).Bounded (clock + 1) := by
-  have hnext := h.next
-  have hclock := h.nonneg
-  cases m with
-  | fresh => simpa only [Mark.lose, Bounded, position] using hnext
-  | low => exact hnext
-  | high =>
-    simp only [Mark.lose, Bounded, position]
-    omega
-  | middle _ => exact hnext
-
-private theorem Bounded.win {clock : ℤ} {m : Mark} (h : m.Bounded clock) :
-    (m.win (clock + 1)).Bounded (clock + 1) := by
-  have hnext := h.next
-  have hclock := h.nonneg
-  cases m with
-  | fresh => simpa only [Mark.win, Bounded, position] using hnext
-  | low =>
-    simp only [Mark.win, Bounded, position]
-    omega
-  | high => exact hnext
-  | middle _ => exact hnext
+private theorem Bounded.lose_win {clock : ℤ} {m : Mark} (h : m.Bounded clock) :
+    (m.lose (clock + 1)).Bounded (clock + 1) ∧ (m.win (clock + 1)).Bounded (clock + 1) := by
+  cases m <;> simp only [Bounded, lose, win, position] at h ⊢ <;> omega
 
 private def key (clock : ℤ) (m : Mark) (i : Fin n) : ℤ ×ₗ Fin n :=
   toLex (m.value clock, i)
 
 private theorem key_lt_key {clock : ℤ} {a b : Mark} {i j : Fin n} :
     a.key clock i < b.key clock j ↔
-      a.value clock < b.value clock ∨ a.value clock = b.value clock ∧ i < j :=
-  Prod.Lex.toLex_lt_toLex
-
-private theorem key_injective (clock : ℤ) (mark : Fin n → Mark) :
-    Function.Injective (fun i => (mark i).key clock i) :=
-  fun _ _ h => congrArg Prod.snd (toLex.injective h)
+      a.value clock < b.value clock ∨ a.value clock = b.value clock ∧ i < j := by
+  simp only [key, Prod.Lex.toLex_lt_toLex]
 
 private theorem weight_lose_add_weight_win {clock : ℤ} {a b : Mark} {i j : Fin n}
     (hclock : 0 ≤ clock) (h : a.key clock i < b.key clock j) :
@@ -142,10 +118,11 @@ private theorem weight_lose_add_weight_win {clock : ℤ} {a b : Mark} {i j : Fin
   cases a <;> cases b <;> simp_all [value, lose, win, weight] <;> omega
 
 private theorem key_lose_lt_key_win {clock : ℤ} {a b : Mark} {i j : Fin n}
-    (ha : a.Bounded clock) (hb : b.Bounded clock) (h : a.key clock i < b.key clock j) :
+    (hclock : 0 ≤ clock) (h : a.key clock i < b.key clock j) :
     (a.lose (clock + 1)).key (clock + 1) i < (b.win (clock + 1)).key (clock + 1) j := by
   rw [key_lt_key] at h ⊢
-  cases a <;> cases b <;> simp_all [Bounded, position, value, lose, win] <;> omega
+  -- Advancing the clock moves the losing key down and the winning key up, weakly.
+  cases a <;> cases b <;> simp_all [value, lose, win] <;> omega
 
 -- A low item that wins goes below the old middle items. A high item that loses
 -- goes above them. These changes preserve every recorded strict comparison.
@@ -167,13 +144,19 @@ private def totalWeight (mark : Fin n → Mark) : ℕ :=
 
 private theorem totalWeight_update (mark : Fin n → Mark) (i : Fin n) (m : Mark) :
     totalWeight (Function.update mark i m) + (mark i).weight = totalWeight mark + m.weight := by
-  have hmap : (fun j => (Function.update mark i m j).weight) =
-      Function.update (fun j => (mark j).weight) i m.weight :=
-    Function.comp_update Mark.weight mark i m
+  -- Splitting both totals at `i` leaves the same sum over the other indices.
+  have hrest : (∑ j ∈ Finset.univ.erase i, (Function.update mark i m j).weight) =
+      ∑ j ∈ Finset.univ.erase i, (mark j).weight := by
+    apply Finset.sum_congr rfl
+    intro j hj
+    rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]
+  have hbefore := Finset.sum_erase_add Finset.univ (fun j => (mark j).weight)
+    (Finset.mem_univ i)
+  have hafter := Finset.sum_erase_add Finset.univ (fun j => (Function.update mark i m j).weight)
+    (Finset.mem_univ i)
+  simp only [Function.update_self, hrest] at hafter
   unfold totalWeight
-  rw [hmap, Finset.sum_update_of_mem (Finset.mem_univ i), Finset.sdiff_singleton_eq_erase,
-    ← Finset.sum_erase_add (f := fun j => (mark j).weight) _ (Finset.mem_univ i)]
-  ac_rfl
+  omega
 
 private structure Play (n : ℕ) where
   clock : ℤ
@@ -192,8 +175,10 @@ private def key (s : Play n) (i : Fin n) : ℤ ×ₗ Fin n :=
 @[simp] private theorem key_def (s : Play n) (i : Fin n) :
     s.key i = (s.mark i).key s.clock i := rfl
 
-private theorem key_injective (s : Play n) : Function.Injective s.key :=
-  Mark.key_injective s.clock s.mark
+private theorem key_injective (s : Play n) : Function.Injective s.key := by
+  intro i j h
+  simp only [key_def, Mark.key] at h
+  exact congrArg Prod.snd (toLex.injective h)
 
 private structure Valid (s : Play n) : Prop where
   bounded : ∀ i, (s.mark i).Bounded s.clock
@@ -254,18 +239,19 @@ private theorem valid_step {s : Play n} (hs : s.Valid) {i j : Fin n}
     rw [clock_step]
     rcases s.mark_step_cases hij k with hk | hk | hk <;> rw [hk]
     · exact (hs.bounded k).next
-    · exact (hs.bounded k).lose
-    · exact (hs.bounded k).win
+    · exact (hs.bounded k).lose_win.1
+    · exact (hs.bounded k).lose_win.2
   · rw [Respects]
     intro p hp
     rw [comparisons_step] at hp
     rcases Finset.mem_insert.mp hp with rfl | hp
     · simp only [key_def, clock_step, s.mark_step_left hij, s.mark_step_right i j]
-      exact Mark.key_lose_lt_key_win (hs.bounded i) (hs.bounded j) h
+      exact Mark.key_lose_lt_key_win (hs.bounded i).nonneg (by simpa only [key_def] using h)
     · simp only [key_def, clock_step]
       exact Mark.key_lt_key_of_update (hs.bounded p.1) (hs.bounded p.2)
         ((hs.lost p.1).2 (Finset.mem_image_of_mem _ hp))
-        ((hs.won p.2).2 (Finset.mem_image_of_mem _ hp)) (hs.respects p hp)
+        ((hs.won p.2).2 (Finset.mem_image_of_mem _ hp))
+        (by simpa only [key_def] using hs.respects p hp)
         (s.mark_step_cases hij p.1) (s.mark_step_cases hij p.2)
   · intro k
     simp only [comparisons_step, Finset.image_insert, Finset.mem_insert]
@@ -282,10 +268,10 @@ private theorem valid_step {s : Play n} (hs : s.Valid) {i j : Fin n}
     · simp [s.mark_step_left hij, hs.won, hj]
     simp [s.mark_step_other hi hj, hs.won, hj]
 
-private theorem weight_step {s : Play n} (hs : s.Valid) {i j : Fin n}
+private theorem weight_step {s : Play n} (hclock : 0 ≤ s.clock) {i j : Fin n}
     (h : s.key i < s.key j) : totalWeight (s.step i j).mark ≤ totalWeight s.mark + 2 := by
   have hij : i ≠ j := fun he => h.ne (congrArg s.key he)
-  have hbudget := Mark.weight_lose_add_weight_win (hs.bounded i).nonneg h
+  have hbudget := Mark.weight_lose_add_weight_win hclock (by simpa only [key_def] using h)
   have hleft := totalWeight_update s.mark i ((s.mark i).lose (s.clock + 1))
   have hright := totalWeight_update
     (Function.update s.mark i ((s.mark i).lose (s.clock + 1)))
@@ -303,7 +289,7 @@ private def Follows (t : CompTree n α) (s : Play n) : Prop :=
     ∀ {β : Type} [LinearOrder β] (x : Fin n → β), Respects f.comparisons x →
       t.eval x = a ∧ t.cost x = c
 
-private theorem follows_prepend_comparison {s : Play n} (hs : s.Valid) {i j : Fin n}
+private theorem follows_prepend_comparison {s : Play n} (hclock : 0 ≤ s.clock) {i j : Fin n}
     {parent child : CompTree n α} (h : s.key i < s.key j)
     (hchild : Follows child (s.step i j))
     (hparent : ∀ {β : Type} [LinearOrder β] (x : Fin n → β), x i < x j →
@@ -315,7 +301,7 @@ private theorem follows_prepend_comparison {s : Play n} (hs : s.Valid) {i j : Fi
     apply hsub
     rw [Play.comparisons_step]
     exact Finset.mem_insert_of_mem hp
-  · have := Play.weight_step hs h
+  · have hstep := Play.weight_step hclock h
     omega
   · intro β _ x hx
     have hmem : (i, j) ∈ (s.step i j).comparisons := by
@@ -335,11 +321,12 @@ private theorem follows (t : CompTree n α) (s : Play n) (hs : s.Valid) : Follow
       intro β _ x hx
       obtain ⟨heval, hcost⟩ := hrun x hx
       simp [heval, hcost]
-    · rcases lt_or_gt_of_ne (fun h => hij (s.key_injective h)) with h | h
-      · refine follows_prepend_comparison hs h (ihl _ (Play.valid_step hs h)) ?_
+    · have hclock := (hs.bounded i).nonneg
+      rcases lt_or_gt_of_ne (fun h => hij (s.key_injective h)) with h | h
+      · refine follows_prepend_comparison hclock h (ihl _ (Play.valid_step hs h)) ?_
         intro β _ x hx
         simp [hx]
-      · refine follows_prepend_comparison hs h (ihr _ (Play.valid_step hs h)) ?_
+      · refine follows_prepend_comparison hclock h (ihr _ (Play.valid_step hs h)) ?_
         intro β _ x hx
         simp [hx.not_gt]
 
@@ -350,30 +337,23 @@ private def moveToEnd (s : Play n) (i : Fin n) (last : Bool) (j : Fin n) :
   toLex (if j = i then last else !last, s.key j)
 
 private theorem moveToEnd_injective (s : Play n) (i : Fin n) (last : Bool) :
-    Function.Injective (moveToEnd s i last) :=
-  fun _ _ h => s.key_injective (congrArg Prod.snd (toLex.injective h))
+    Function.Injective (moveToEnd s i last) := by
+  intro j k h
+  simp only [moveToEnd] at h
+  exact s.key_injective (congrArg Prod.snd (toLex.injective h))
 
-private theorem move_first_respects {s : Play n} (hs : s.Valid) {i : Fin n}
-    (hi : i ∉ s.comparisons.image Prod.snd) :
-    Respects s.comparisons (moveToEnd s i false) := by
+-- The moved item cannot be the upper endpoint when moved first, or the lower endpoint
+-- when moved last. All other comparisons are decided by their original keys.
+private theorem moveToEnd_respects {s : Play n} (hs : Respects s.comparisons s.key)
+    {i : Fin n} (last : Bool)
+    (hi : i ∉ s.comparisons.image (if last then Prod.fst else Prod.snd)) :
+    Respects s.comparisons (moveToEnd s i last) := by
   intro p hp
-  have hright : p.2 ≠ i := fun he => hi (he ▸ Finset.mem_image_of_mem _ hp)
-  rw [moveToEnd, moveToEnd, Prod.Lex.toLex_lt_toLex]
-  by_cases hleft : p.1 = i
-  · simp [hleft, hright, Bool.lt_iff]
-  · have hlt : s.key p.1 < s.key p.2 := hs.respects p hp
-    simpa [hleft, hright] using hlt
-
-private theorem move_last_respects {s : Play n} (hs : s.Valid) {i : Fin n}
-    (hi : i ∉ s.comparisons.image Prod.fst) :
-    Respects s.comparisons (moveToEnd s i true) := by
-  intro p hp
-  have hleft : p.1 ≠ i := fun he => hi (he ▸ Finset.mem_image_of_mem _ hp)
-  rw [moveToEnd, moveToEnd, Prod.Lex.toLex_lt_toLex]
-  by_cases hright : p.2 = i
-  · simp [hleft, hright, Bool.lt_iff]
-  · have hlt : s.key p.1 < s.key p.2 := hs.respects p hp
-    simpa [hleft, hright] using hlt
+  have hside : (if last then Prod.fst else Prod.snd) p ≠ i :=
+    fun he => hi (he ▸ Finset.mem_image_of_mem _ hp)
+  have hlt := hs p hp
+  cases last <;> by_cases hleft : p.1 = i <;> by_cases hright : p.2 = i <;>
+    simp_all [moveToEnd, Prod.Lex.toLex_lt_toLex, Bool.lt_iff]
 
 private theorem move_first_rank_ne_zero {s : Play n} {i a : Fin n} (h : i ≠ a)
     (ha : ((Tuple.sort (moveToEnd s i false)).symm a : ℕ) = 0) : False := by
@@ -406,7 +386,7 @@ private theorem terminalWeight (s : Play n) (a b : Fin n)
   have hexception (j : Fin n) : (∑ i : Fin n, if i = j then (2 : ℕ) else 0) = 2 := by
     simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   have hconstant : (∑ _ : Fin n, (3 : ℕ)) = n * 3 := by
-    rw [Finset.sum_const_nat (fun _ _ => rfl), Finset.card_univ, Fintype.card_fin]
+    simp
   have hsum := Finset.sum_le_sum (fun i (_ : i ∈ (Finset.univ : Finset (Fin n))) => hi i)
   simp only [Finset.sum_add_distrib, hconstant, hexception] at hsum
   unfold totalWeight
@@ -419,22 +399,24 @@ theorem Solves.exists_min_max_le_cost {t : CompTree n (Fin n × Fin n)}
     ∃ σ : Equiv.Perm (Fin n), (3 * n + 1) / 2 - 2 ≤ t.cost ⇑σ := by
   classical
   obtain ⟨f, a, c, hf, _, hweight, hrun⟩ := follows t _ (Play.valid_start n)
+  -- Every ranking that realizes the final comparisons must give this leaf's output.
   have correct {β : Type} [LinearOrder β] (x : Fin n → β) (hx : Function.Injective x)
       (he : Respects f.comparisons x) :
       ((Tuple.sort x).symm a.1 : ℕ) = 0 ∧ ((Tuple.sort x).symm a.2 : ℕ) + 1 = n := by
     have h := solves_iff.mp ht (Tuple.sort x).symm (Set.mem_univ _)
     rw [t.eval_sort_symm hx, (hrun x he).1] at h
     exact h
+  -- An item with no wins can still be first. An item with no losses can still be last.
   have hl i (hi : i ≠ a.1) : (f.mark i).won := by
     apply (hf.won i).2
     by_contra h
     exact move_first_rank_ne_zero hi
-      (correct _ (moveToEnd_injective f i false) (move_first_respects hf h)).1
+      (correct _ (moveToEnd_injective f i false) (moveToEnd_respects hf.respects false h)).1
   have hw i (hi : i ≠ a.2) : (f.mark i).lost := by
     apply (hf.lost i).2
     by_contra h
     exact move_last_rank_ne_top hi
-      (correct _ (moveToEnd_injective f i true) (move_last_respects hf h)).2
+      (correct _ (moveToEnd_injective f i true) (moveToEnd_respects hf.respects true h)).2
   have htotal := terminalWeight f a.1 a.2 hl hw
   have hstart : totalWeight (Play.start n).mark = 0 := by
     simp [totalWeight, Play.start, Mark.weight]
