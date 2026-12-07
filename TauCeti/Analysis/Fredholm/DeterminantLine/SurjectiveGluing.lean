@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Gluing
 public import TauCeti.LinearAlgebra.Determinant.Surjective
+import TauCeti.LinearAlgebra.Determinant.DirectSum.Bijective
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
@@ -57,25 +58,6 @@ variable {𝕜 E Λ F : Type*} [Field 𝕜] [AddCommGroup E] [Module 𝕜 E] [To
   [AddCommGroup Λ] [Module 𝕜 Λ] [TopologicalSpace Λ] [AddCommGroup F] [Module 𝕜 F]
   [TopologicalSpace F] [ContinuousAdd F] [Subsingleton Λ]
 
-variable (D₁ : E →L[𝕜] F) (D₂ : Λ →L[𝕜] F) in
-/-- **The kernel of an operator stabilized by a zero space.** If `Λ` is zero, the inclusion
-`x ↦ (x, 0)` of `ker D₁` into the kernel of `D₁.coprod D₂ : E × Λ →L[𝕜] F`
-(`ContinuousLinearMap.kerCoprodHom`) is an isomorphism. -/
-noncomputable def kerCoprodHomEquiv : D₁.ker ≃ₗ[𝕜] (D₁.coprod D₂).ker :=
-  LinearEquiv.ofBijective (kerCoprodHom D₁ D₂ : D₁.ker →ₗ[𝕜] (D₁.coprod D₂).ker)
-    ⟨kerCoprodHom_injective D₁ D₂, fun y ↦ ⟨⟨(y : E × Λ).1, by
-      have hy := y.property
-      rw [show (y : E × Λ) = ((y : E × Λ).1, 0) from Prod.ext rfl (Subsingleton.elim _ _),
-        LinearMap.mem_ker] at hy
-      simpa [LinearMap.mem_ker] using hy⟩,
-      Subtype.ext (Prod.ext (by simp) (Subsingleton.elim _ _))⟩⟩
-
-/-- `ContinuousLinearMap.kerCoprodHomEquiv` sends `x` to the pair `(x, 0)`. -/
-@[simp]
-theorem coe_kerCoprodHomEquiv_apply (D₁ : E →L[𝕜] F) (D₂ : Λ →L[𝕜] F) (x : D₁.ker) :
-    (kerCoprodHomEquiv D₁ D₂ x : E × Λ) = ((x : E), 0) :=
-  kerCoprodHom_apply D₁ D₂ x
-
 variable {D₁ : E →L[𝕜] F} {D₂ : Λ →L[𝕜] F} [FiniteDimensional 𝕜 D₁.ker] [FiniteDimensional 𝕜 Λ]
 
 /-- **Stabilizing a surjective operator by a zero space.** Let `D₁` be onto, with
@@ -113,8 +95,7 @@ theorem detLineEquivOfSurjective_detLineStabilizationEquiv (hD₁ : Function.Sur
         LinearMap.detLineEquivOfSurjective_apply hD₁ (parameterToCoker D₁ D₂ ∘ z), h₁, hcoker,
         zero_mul, pow_zero, one_smul]
     · rw [LinearEquiv.coe_detLineCongr_of_coe_eq_ιMulti _ (exteriorPower.ιMulti_apply_coe _ _ u),
-        TauCeti.ExteriorAlgebra.ιMulti_append_of_eq_zero_right hpar]
-      rfl
+        TauCeti.ExteriorAlgebra.ιMulti_append_of_eq_zero_right hpar, coe_kerCoprodHomEquiv]
     · rw [TauCeti.detLineEquivOfFinrankEqZero_symm_one, exteriorPower.ιMulti_apply_coe,
         TauCeti.ExteriorAlgebra.ιMulti_of_eq_zero hΛ, TauCeti.ExteriorAlgebra.ιMulti_of_eq_zero]
       rw [hpar, hcoker]
@@ -190,24 +171,14 @@ theorem detLineEquivOfSurjective_detLineGluingEquiv (hD₁ : Function.Surjective
   have hgg : ((kerCoprodHomEquiv D₁ ι₁).prodCongr (kerCoprodHomEquiv D₂ ι₂)).trans g =
       g'.trans (kerCoprodHomEquiv D j) :=
     LinearEquiv.ext fun k ↦ Subtype.ext (Prod.ext (by
-      rw [LinearEquiv.trans_apply, LinearEquiv.trans_apply, coe_kerCoprodHomEquiv_apply]
+      simp only [LinearEquiv.trans_apply, LinearEquiv.prodCongr_apply, coe_kerCoprodHomEquiv,
+        kerCoprodHom_apply]
       exact hg k) (Subsingleton.elim _ _))
   -- The product of the two functionals takes the value `1` at the empty exterior product.
   have hφ : TauCeti.detLineDualProdEquiv 𝕜 S₁ S₂ (φ₁ ⊗ₜ φ₂)
       ((TauCeti.detLineEquivOfFinrankEqZero finrank_zero_of_subsingleton).symm 1) = 1 := by
-    have hprod : (TauCeti.detLineEquivOfFinrankEqZero (finrank_zero_of_subsingleton :
-        finrank 𝕜 (S₁ × S₂) = 0)).symm 1 = TauCeti.detLineProdEquiv 𝕜 S₁ S₂
-          ((TauCeti.detLineEquivOfFinrankEqZero hS₁).symm 1 ⊗ₜ
-            (TauCeti.detLineEquivOfFinrankEqZero hS₂).symm 1) := by
-      refine Subtype.ext ?_
-      rw [TauCeti.detLineEquivOfFinrankEqZero_symm_one,
-        TauCeti.detLineEquivOfFinrankEqZero_symm_one, TauCeti.detLineEquivOfFinrankEqZero_symm_one,
-        TauCeti.coe_detLineProdEquiv_tmul,
-        exteriorPower.ιMulti_apply_coe, TauCeti.ExteriorAlgebra.ιMulti_of_eq_zero,
-        TauCeti.ExteriorAlgebra.ιMulti_of_eq_zero]
-      · rw [hS₁, hS₂]
-      · exact finrank_zero_of_subsingleton
-    rw [hprod, TauCeti.detLineDualProdEquiv_tmul_apply]
+    rw [← TauCeti.detLineProdEquiv_detLineEquivOfFinrankEqZero_symm_one_tmul_symm_one hS₁ hS₂,
+      TauCeti.detLineDualProdEquiv_tmul_apply]
     simp [φ₁, φ₂]
   rw [hpiece₁, hpiece₂, detLineGluingEquiv_detLineStabilizationEquiv_tmul]
   simp only [hS₁, zero_mul, pow_zero, one_smul]
