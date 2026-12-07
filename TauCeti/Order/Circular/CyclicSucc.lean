@@ -35,6 +35,7 @@ points where an attaching circle of a Heegaard diagram meets the curves of the o
   between `x` and `y`, and `y ≠ x` unless `s` has at most one point.
 * `Set.not_sbtw_cyclicSucc` and `Set.cyclicSucc_eq_self_iff`: the two halves of this
   characterization for the successor itself.
+* `Set.cyclicSucc_symm_eq_iff`: the same characterization of the cyclic predecessor.
 * `Set.isCycleOn_cyclicSucc`: the successor is a single cycle on `s`.
 * `Set.cyclicSucc_univ_fin`: in `Fin n` with its circular order, the successor in the whole type
   is `finRotate n`.
@@ -168,6 +169,13 @@ theorem cyclicSucc_eq_of_ne {x y : s} (hyx : y ≠ x) (hy : ∀ z ∈ s, ¬sbtw 
 theorem not_sbtw_cyclicSucc_symm (x : s) {z : α} (hz : z ∈ s) :
     ¬sbtw (s.cyclicSucc.symm x : α) z x := by
   simpa using not_sbtw_cyclicSucc (s.cyclicSucc.symm x) hz
+
+/-- The **characterization of the cyclic predecessor**: `y` is the predecessor of `x` exactly when
+no point of `s` lies strictly between `y` and `x`, and `y` differs from `x` unless `s` has at most
+one point. -/
+theorem cyclicSucc_symm_eq_iff {x y : s} :
+    s.cyclicSucc.symm x = y ↔ (y = x → s.Subsingleton) ∧ ∀ z ∈ s, ¬sbtw (y : α) z x := by
+  rw [Equiv.symm_apply_eq, eq_comm, cyclicSucc_eq_iff, eq_comm (a := x)]
 
 /-- Starting from a point `x` of `s`, the cyclic successor reaches every point `y` of `s`. -/
 theorem exists_pow_cyclicSucc_apply_eq (x y : s) : ∃ k : ℕ, (s.cyclicSucc ^ k) x = y := by

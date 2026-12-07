@@ -61,6 +61,8 @@ of each arc, depend on the surface and its orientation and are not extracted her
 
 * `TauCeti.CircleSystem.isCycleOn_next` and `TauCeti.CircleSystem.coe_next_curve_eq_curve_iff`:
   the successor runs once through the marked points of each circle, and is the next marked point.
+* `TauCeti.CircleSystem.coe_next_symm_curve_eq_curve_iff`: its inverse is the previous marked
+  point.
 * `TauCeti.HeegaardCurveSystem.alphaNext_isCycleOn` and
   `TauCeti.HeegaardCurveSystem.betaNext_isCycleOn`: the cycle conditions of a Heegaard region
   system.
@@ -170,6 +172,7 @@ noncomputable def markedEquiv (hP : P ⊆ S.support) : P ≃ Σ i, S.markedParam
   right_inv y := Sigma.subtype_ext (S.index_curve _ _ _) (S.param_curve _ _ _)
 
 /-- The marked point with parameter `θ` on the `i`-th circle corresponds to the pair `(i, θ)`. -/
+@[simp]
 theorem markedEquiv_curve (hP : P ⊆ S.support) {i : Fin n} {θ : C} (h : S.curve i θ ∈ P) :
     S.markedEquiv hP ⟨S.curve i θ, h⟩ = ⟨i, θ, S.mem_markedParams.2 h⟩ :=
   Sigma.subtype_ext (S.index_curve _ _ _) (S.param_curve _ _ _)
@@ -198,6 +201,18 @@ theorem coe_next_curve (hP : P ⊆ S.support) {i : Fin n} {θ : C} (h : S.curve 
       S.curve i ((S.markedParams P i).cyclicSucc ⟨θ, S.mem_markedParams.2 h⟩) := by
   simp only [next, Equiv.permCongr_apply, Equiv.symm_symm, S.markedEquiv_curve hP h,
     Equiv.sigmaCongrRight_apply, markedEquiv_symm_apply]
+
+/-- The predecessor of the marked point with parameter `θ` on the `i`-th circle is the marked
+point whose parameter is the cyclic predecessor of `θ` among the marked parameters on that circle.
+-/
+@[simp]
+theorem coe_next_symm_curve (hP : P ⊆ S.support) {i : Fin n} {θ : C} (h : S.curve i θ ∈ P) :
+    ((S.next hP).symm ⟨S.curve i θ, h⟩ : X) =
+      S.curve i ((S.markedParams P i).cyclicSucc.symm ⟨θ, S.mem_markedParams.2 h⟩) := by
+  set y := (S.markedParams P i).cyclicSucc.symm ⟨θ, S.mem_markedParams.2 h⟩
+  have hy : S.next hP ⟨S.curve i y, S.mem_markedParams.1 y.property⟩ = ⟨S.curve i θ, h⟩ :=
+    Subtype.ext (by rw [coe_next_curve, Equiv.apply_symm_apply])
+  rw [← hy, Equiv.symm_apply_apply]
 
 /-- The `k`-th iterate of the successor moves the parameter by the `k`-th iterate of the cyclic
 successor. -/
@@ -233,6 +248,26 @@ theorem coe_next_curve_eq_curve_iff (hP : P ⊆ S.support) {i : Fin n} {θ φ : 
       fun hφ => hs.1 (Subtype.ext hφ), fun ψ hψ => hs.2 ψ hψ⟩
   · rintro ⟨hφ, hφθ, hb⟩
     exact congrArg Subtype.val ((cyclicSucc_eq_iff (y := ⟨φ, hφ⟩)).2
+      ⟨fun e => hφθ (congrArg Subtype.val e), fun ψ hψ => hb ψ hψ⟩)
+
+/-- **The predecessor is the previous marked point.** The predecessor of the marked point with
+parameter `θ` on the `i`-th circle is the point with parameter `φ` exactly when that point is
+marked, no marked point of the circle lies strictly between `φ` and `θ`, and `φ ≠ θ` unless the
+circle carries at most one marked point. -/
+theorem coe_next_symm_curve_eq_curve_iff (hP : P ⊆ S.support) {i : Fin n} {θ φ : C}
+    (h : S.curve i θ ∈ P) :
+    ((S.next hP).symm ⟨S.curve i θ, h⟩ : X) = S.curve i φ ↔
+      S.curve i φ ∈ P ∧ (φ = θ → (S.markedParams P i).Subsingleton) ∧
+        ∀ ψ, S.curve i ψ ∈ P → ¬sbtw φ ψ θ := by
+  rw [coe_next_symm_curve, (S.curve_injective i).eq_iff]
+  constructor
+  · rintro rfl
+    have hs := cyclicSucc_symm_eq_iff.1
+      (rfl : (S.markedParams P i).cyclicSucc.symm ⟨θ, S.mem_markedParams.2 h⟩ = _)
+    exact ⟨((S.markedParams P i).cyclicSucc.symm ⟨θ, S.mem_markedParams.2 h⟩).property,
+      fun hφ => hs.1 (Subtype.ext hφ), fun ψ hψ => hs.2 ψ hψ⟩
+  · rintro ⟨hφ, hφθ, hb⟩
+    exact congrArg Subtype.val ((cyclicSucc_symm_eq_iff (y := ⟨φ, hφ⟩)).2
       ⟨fun e => hφθ (congrArg Subtype.val e), fun ψ hψ => hb ψ hψ⟩)
 
 /-- The successor of a marked point stays on its circle. -/
@@ -438,6 +473,48 @@ theorem coe_betaNext_curve_eq_curve_iff {j : Fin n} {θ φ : C}
         (φ = θ → (D.beta.markedParams D.intersectionPoints j).Subsingleton) ∧
           ∀ ψ, D.beta.curve j ψ ∈ D.intersectionPoints → ¬sbtw θ ψ φ :=
   D.beta.coe_next_curve_eq_curve_iff _ h
+
+/-- The predecessor of the intersection point with parameter `θ` on the `i`-th `α`-circle has as
+parameter the cyclic predecessor of `θ` among the parameters of the intersection points on that
+circle. -/
+@[simp]
+theorem coe_alphaNext_symm_curve {i : Fin n} {θ : C}
+    (h : D.alpha.curve i θ ∈ D.intersectionPoints) :
+    (D.alphaNext.symm ⟨D.alpha.curve i θ, h⟩ : X) =
+      D.alpha.curve i ((D.alpha.markedParams D.intersectionPoints i).cyclicSucc.symm
+        ⟨θ, D.alpha.mem_markedParams.2 h⟩) :=
+  D.alpha.coe_next_symm_curve _ h
+
+/-- The predecessor of the intersection point with parameter `θ` on the `j`-th `β`-circle has as
+parameter the cyclic predecessor of `θ` among the parameters of the intersection points on that
+circle. -/
+@[simp]
+theorem coe_betaNext_symm_curve {j : Fin n} {θ : C}
+    (h : D.beta.curve j θ ∈ D.intersectionPoints) :
+    (D.betaNext.symm ⟨D.beta.curve j θ, h⟩ : X) =
+      D.beta.curve j ((D.beta.markedParams D.intersectionPoints j).cyclicSucc.symm
+        ⟨θ, D.beta.mem_markedParams.2 h⟩) :=
+  D.beta.coe_next_symm_curve _ h
+
+/-- The predecessor along the `α`-circles is the previous intersection point along the circle: no
+intersection point of the circle lies strictly between a point's predecessor and the point. -/
+theorem coe_alphaNext_symm_curve_eq_curve_iff {i : Fin n} {θ φ : C}
+    (h : D.alpha.curve i θ ∈ D.intersectionPoints) :
+    (D.alphaNext.symm ⟨D.alpha.curve i θ, h⟩ : X) = D.alpha.curve i φ ↔
+      D.alpha.curve i φ ∈ D.intersectionPoints ∧
+        (φ = θ → (D.alpha.markedParams D.intersectionPoints i).Subsingleton) ∧
+          ∀ ψ, D.alpha.curve i ψ ∈ D.intersectionPoints → ¬sbtw φ ψ θ :=
+  D.alpha.coe_next_symm_curve_eq_curve_iff _ h
+
+/-- The predecessor along the `β`-circles is the previous intersection point along the circle: no
+intersection point of the circle lies strictly between a point's predecessor and the point. -/
+theorem coe_betaNext_symm_curve_eq_curve_iff {j : Fin n} {θ φ : C}
+    (h : D.beta.curve j θ ∈ D.intersectionPoints) :
+    (D.betaNext.symm ⟨D.beta.curve j θ, h⟩ : X) = D.beta.curve j φ ↔
+      D.beta.curve j φ ∈ D.intersectionPoints ∧
+        (φ = θ → (D.beta.markedParams D.intersectionPoints j).Subsingleton) ∧
+          ∀ ψ, D.beta.curve j ψ ∈ D.intersectionPoints → ¬sbtw φ ψ θ :=
+  D.beta.coe_next_symm_curve_eq_curve_iff _ h
 
 /-- The intersection points on each `α`-circle form a single cycle of the successor along the
 `α`-circles. -/
