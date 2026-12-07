@@ -53,8 +53,10 @@ modules and the identity type `DD` bimodule of the torus algebra
 (`TauCeti.LowDimTopology.Bordered.Torus.IdentityBox`); the two bounded cases supply it
 through `TauCeti.TypeDStructure.IsBounded.lTensorFinite` and
 `TauCeti.TypeDStructure.lTensorFinite_of_act_eq_zero`. Under this condition,
-`TauCeti.TypeDStructure.LTensorFinite`, the Leibniz rule and `∂ ∘ ∂ = 0` make `B ⊗ (M ⊠ N)` a
-differential `B`-module.
+`TauCeti.TypeDStructure.LTensorFinite`, the Leibniz rule
+(`TauCeti.TypeDStructure.LTensorFinite.typeABoxDifferential_lTensor_smul`) and `∂ ∘ ∂ = 0`
+(`TauCeti.TypeDStructure.LTensorFinite.typeABoxDifferential_typeABoxDifferential`) make
+`B ⊗ (M ⊠ N)` a differential `B`-module.
 
 When `M` is strictly unital, so is `B ⊗ M` for the idempotents `ιA s ⊗ ιB t` of the type `DD`
 structure (`TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.lTensor`). If moreover the
@@ -100,6 +102,9 @@ along `δ` and `d δ`.
 * `TauCeti.TypeDStructure.IsBounded.lTensorFinite`,
   `TauCeti.TypeDStructure.lTensorFinite_of_act_eq_zero`: when `N` or `M` is
   bounded, the operations of `B ⊗ M` vanish from some arity on along `δ` and `d δ`.
+* `TauCeti.TypeDStructure.LTensorFinite.typeABoxDifferential_lTensor_smul`,
+  `TauCeti.TypeDStructure.LTensorFinite.typeABoxDifferential_typeABoxDifferential`: under this
+  finiteness, the differential satisfies the Leibniz rule and squares to zero.
 * `TauCeti.TypeDStructure.toBoxRow_ofBoxRow`, `TauCeti.TypeDStructure.ofBoxRow_toBoxRow`: the row
   vectors fixed by the idempotents are those of functions on the generators.
 * `TauCeti.TypeDStructure.typeABoxTypeD_coeff`: the coefficients of `M ⊠ N`.
@@ -226,6 +231,26 @@ theorem lTensorFinite_of_act_eq_zero {K : ℕ} (hK : ∀ n, K ≤ n → Mm.act n
   ⟨K + 1, fun n hn F _ => by
     rw [(Mm.lTensor hB).matrixAct_eq_zero_of_act_eq_zero Y
       (Mm.lTensor_act_eq_zero_of_le hB hK n hn), _root_.zero_apply]⟩
+
+variable {hB Mm N}
+
+/-- **The box tensor differential with a type `DD` structure satisfies the Leibniz rule** for the
+left action of `B` when the operations of `B ⊗ M` vanish from some arity on along `N`:
+`∂ (b • φ) = b • ∂ φ + d_B b • φ`. -/
+theorem LTensorFinite.typeABoxDifferential_lTensor_smul (hbd : N.LTensorFinite hB Mm) (b : B)
+    (φ : Y → B ⊗[R] M) :
+    N.typeABoxDifferential (Mm.lTensor hB) (b • φ) =
+      b • N.typeABoxDifferential (Mm.lTensor hB) φ + dB b • φ :=
+  let ⟨_, hK⟩ := hbd
+  N.typeABoxDifferential_lTensor_smul hB Mm (fun n hn => hK n hn _ fun _ => Or.inl rfl) b φ
+
+/-- **The box tensor differential with a type `DD` structure squares to zero** when the operations
+of `B ⊗ M` vanish from some arity on along `N`: `∂ ∘ ∂ = 0` on the row vectors `Y → B ⊗ M`. -/
+theorem LTensorFinite.typeABoxDifferential_typeABoxDifferential (hbd : N.LTensorFinite hB Mm)
+    (φ : Y → B ⊗[R] M) :
+    N.typeABoxDifferential (Mm.lTensor hB) (N.typeABoxDifferential (Mm.lTensor hB) φ) = 0 :=
+  let ⟨_, hK⟩ := hbd
+  N.typeABoxDifferential_typeABoxDifferential_of_matrixAct_eq_zero _ hK φ
 
 end LTensor
 
@@ -492,11 +517,9 @@ private theorem boxInducedDifferential_smul (b : B)
     (φ : (ofIdem dB ιB fun p : N.boxGenerators σ => (N.idem p.val.2).2).inducedModule) :
     boxInducedDifferential hB hMm hιA hιB hbM (b • φ) =
       dB b • φ + b • boxInducedDifferential hB hMm hιA hιB hbM φ := by
-  obtain ⟨K, hK⟩ := hbd
   refine Subtype.ext ?_
   simp only [coe_boxInducedDifferential_apply, SetLike.val_smul, Submodule.coe_add, map_smul,
-    N.typeABoxDifferential_lTensor_smul hB Mm (fun n hn => hK n hn _ fun _ => Or.inl rfl),
-    map_add, ofBoxRow_toBoxRow]
+    hbd.typeABoxDifferential_lTensor_smul, map_add, ofBoxRow_toBoxRow]
   exact add_comm _ _
 
 include hbd in
@@ -504,10 +527,9 @@ private theorem boxInducedDifferential_boxInducedDifferential
     (φ : (ofIdem dB ιB fun p : N.boxGenerators σ => (N.idem p.val.2).2).inducedModule) :
     boxInducedDifferential hB hMm hιA hιB hbM (boxInducedDifferential hB hMm hιA hιB hbM φ) =
       0 := by
-  obtain ⟨K, hK⟩ := hbd
   refine Subtype.ext ?_
   rw [coe_boxInducedDifferential_apply, toBoxRow_coe_boxInducedDifferential,
-    N.typeABoxDifferential_typeABoxDifferential_of_matrixAct_eq_zero _ hK, map_zero,
+    hbd.typeABoxDifferential_typeABoxDifferential, map_zero,
     ZeroMemClass.coe_zero]
 
 variable [DecidableEq X]
