@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Basic
-public import TauCeti.Algebra.Category.ModuleCat.CartanMap.KZeroRestrictScalars
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.ScalarChange
 public import TauCeti.Algebra.MonoidAlgebra.Finite
 public import TauCeti.RepresentationTheory.GrothendieckGroup.Finrank
 
@@ -178,8 +178,9 @@ noncomputable def resProjK0 :
       S.subtype_injective
   exact (ExactK0.fromSplitEquiv.{u} (E := finiteProjectiveModulesExactStructure k[↥S])
       (finiteProjectiveModulesExactStructure_splitting k[↥S])).toAddMonoidHom.comp
-    (((MonoidAlgebra.mapDomainRingHom k S.subtype).finiteProjectiveModulesK0Restrict
-      hfin hproj).comp
+    ((SplitK0.map.{u, u}
+      ((MonoidAlgebra.mapDomainRingHom k S.subtype).finiteProjectiveModulesRestrictScalars
+        hfin hproj)).comp
       (ExactK0.fromSplitEquiv.{u} (E := finiteProjectiveModulesExactStructure k[G])
         (finiteProjectiveModulesExactStructure_splitting k[G])).symm.toAddMonoidHom)
 
@@ -197,7 +198,7 @@ theorem resProjK0_of (P : (finiteProjectiveModules k[G]).FullSubcategory) :
   simp only [resProjK0, AddMonoidHom.coe_comp, AddEquiv.coe_toAddMonoidHom,
     Function.comp_apply]
   rw [ExactK0.fromSplitEquiv_symm_of,
-    RingHom.finiteProjectiveModulesK0Restrict_of, ExactK0.fromSplitEquiv_apply,
+    SplitK0.map_of, ExactK0.fromSplitEquiv_apply,
     ExactK0.fromSplit_of]
   all_goals
     exact finiteProjectiveModulesExactStructure_splitting _

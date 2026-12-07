@@ -76,6 +76,23 @@ theorem resK0_cartanMap (x : ExactK0.{u} (finiteProjectiveModulesExactStructure 
     (finiteProjectiveModulesExactStructure_splitting k[G])]
   rw [ExactK0.fromSplitEquiv_apply.{u, u, u + 1}
     (finiteProjectiveModulesExactStructure_splitting k[↥S])]
+  -- The middle map of `resProjK0` is the `SplitK0.map` form of the transfer
+  -- `RingHom.finiteProjectiveModulesK0Restrict`; fold it back to the named
+  -- transfer so the pointwise Cartan computation applies.
+  have hbridge : (SplitK0.map
+      ((MonoidAlgebra.mapDomainRingHom k S.subtype).finiteProjectiveModulesRestrictScalars
+        (MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finite S.subtype)
+        (MonoidAlgebra.mapDomainRingHom_moduleProjective_of_injective S.subtype
+          S.subtype_injective)) :
+      SplitK0.{u} (finiteProjectiveModules k[G]).FullSubcategory →+
+        SplitK0.{u} (finiteProjectiveModules k[↥S]).FullSubcategory)
+      = (MonoidAlgebra.mapDomainRingHom k S.subtype).finiteProjectiveModulesK0Restrict
+        (MonoidAlgebra.mapDomainRingHom_moduleFinite_of_finite S.subtype)
+        (MonoidAlgebra.mapDomainRingHom_moduleProjective_of_injective S.subtype
+          S.subtype_injective) :=
+    SplitK0.hom_ext fun M => by
+      rw [SplitK0.map_of, RingHom.finiteProjectiveModulesK0Restrict_of]
+  rw [hbridge]
   exact (RingHom.cartanMap_fromSplit_finiteProjectiveModulesK0Restrict
     (MonoidAlgebra.mapDomainRingHom k S.subtype) _ _ y).symm
 
