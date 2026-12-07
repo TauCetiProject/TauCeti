@@ -73,16 +73,6 @@ section Power
 
 variable [AddCommMonoid R] [LinearOrder R] [IsOrderedCancelAddMonoid R]
 
-/-- If every closed walk weighs at most its length times `μ`, then `μ` bounds every cycle mean. -/
-theorem mem_upperBounds_cycleMeans_of_cycleWeight_le (A : Matrix n n (WithBot R)) {μ : R}
-    (h : ∀ (k : ℕ) (c : Fin (k + 1) → n), A.cycleWeight c ≤ ↑((k + 1) • μ)) :
-    μ ∈ upperBounds A.cycleMeans := by
-  intro ν hν
-  obtain ⟨k, c, hc⟩ := (A.mem_cycleMeans_iff ν).mp hν
-  have hle := h k c
-  rw [hc, WithBot.coe_le_coe] at hle
-  exact (nsmul_le_nsmul_iff_right (Nat.succ_ne_zero k)).mp hle
-
 /-- If every diagonal entry of each positive max-plus power is at most the exponent times `μ`,
 then `μ` bounds every cycle mean. -/
 theorem mem_upperBounds_cycleMeans_of_mpPow_apply_self_le [Fintype n] [DecidableEq n]
@@ -95,13 +85,6 @@ theorem mem_upperBounds_cycleMeans_of_mpPow_apply_self_le [Fintype n] [Decidable
 end Power
 
 variable [Field R] [LinearOrder R] [IsStrictOrderedRing R]
-
-omit [LinearOrder R] [IsStrictOrderedRing R] in
-/-- A closed walk of length `k + 1` and finite weight `v` has cycle mean `v / (k + 1)`. -/
-theorem div_mem_cycleMeans_of_cycleWeight_eq [CharZero R] (A : Matrix n n (WithBot R)) {k : ℕ}
-    {c : Fin (k + 1) → n} {v : R} (hc : A.cycleWeight c = ↑v) : v / (k + 1) ∈ A.cycleMeans := by
-  refine (A.mem_cycleMeans_iff _).mpr ⟨k, c, ?_⟩
-  rw [hc, nsmul_eq_mul, Nat.cast_succ, mul_div_cancel₀ _ (Nat.cast_add_one_ne_zero k)]
 
 /-- Every cycle mean is at most the mean of a cycle without repeated vertices.
 The index type need not be finite. -/
