@@ -45,7 +45,8 @@ which needs the error `F(w_R)` to be small. This file proves that it is.
   (`TauCeti.Floer.differentiableAt_preglue`), and of period one in `t` when they are
   (`TauCeti.Floer.periodic_preglue`). Its distance from `x` and the distance of its derivative from
   that of the stationary cylinder are controlled by those of `u` and `v`
-  (`TauCeti.Floer.norm_preglue_sub_le`, `TauCeti.Floer.norm_fderiv_preglue_sub_le`); for the
+  (`TauCeti.Floer.norm_preglue_sub_le`, `TauCeti.Floer.norm_fderiv_preglue_sub_le`), which bounds
+  the derivative of `w_R` (`TauCeti.Floer.norm_fderiv_preglue_le`); for the
   `t`-derivative no derivative of the cutoff enters
   (`TauCeti.Floer.norm_fderiv_preglue_apply_sub_le`), so bounds on the `t`-derivatives of `x`, `u`
   and `v` bound that of `w_R` uniformly in `R` (`TauCeti.Floer.norm_fderiv_preglue_apply_le`); in
@@ -367,6 +368,28 @@ theorem norm_fderiv_preglue_sub_le {x' : V} (hx : HasDerivAt x x' z.2)
     (norm_add_le_of_le (hρ _ _) (hfst _ _))).trans_eq ?_
   simp only [abs_neg]
   ring
+
+/-- **A bound on the derivative of the pre-glued map.** If the derivative `(σ, τ) ↦ τ x'` of the
+stationary cylinder is at most `D`, the derivatives of `u` at `(s + R, t)` and of `v` at
+`(s - R, t)` are at most `Bu` and `Bv`, and the cutoff terms of `norm_fderiv_preglue_sub_le` are at
+most `E₁` and `E₂`, then the derivative of the pre-glued map at `(s, t)` is at most
+`D + (E₁ + (Bu + D)) + (E₂ + (Bv + D))`. -/
+theorem norm_fderiv_preglue_le {x' : V} (hx : HasDerivAt x x' z.2)
+    (hu : DifferentiableAt ℝ u (z + (R, 0))) (hv : DifferentiableAt ℝ v (z - (R, 0)))
+    {D Bu Bv E₁ E₂ : ℝ} (hD : ‖(snd ℝ ℝ ℝ).smulRight x'‖ ≤ D)
+    (hBu : ‖fderiv ℝ u (z + (R, 0))‖ ≤ Bu) (hBv : ‖fderiv ℝ v (z - (R, 0))‖ ≤ Bv)
+    (hE₁ : |deriv pregluingCutoff z.1| * ‖u (z + (R, 0)) - x z.2‖ ≤ E₁)
+    (hE₂ : |deriv pregluingCutoff (-z.1)| * ‖v (z - (R, 0)) - x z.2‖ ≤ E₂) :
+    ‖fderiv ℝ (preglue x u v R) z‖ ≤ D + (E₁ + (Bu + D)) + (E₂ + (Bv + D)) := by
+  have h := norm_fderiv_preglue_sub_le hx hu hv
+  calc ‖fderiv ℝ (preglue x u v R) z‖ ≤ ‖(snd ℝ ℝ ℝ).smulRight x'‖ +
+        ‖fderiv ℝ (preglue x u v R) z - (snd ℝ ℝ ℝ).smulRight x'‖ :=
+        norm_le_norm_add_norm_sub' _ _
+    _ ≤ D + (E₁ + (Bu + D) + (E₂ + (Bv + D))) := by
+        gcongr
+        exact h.trans (add_le_add (add_le_add hE₁ ((norm_sub_le _ _).trans (add_le_add hBu hD)))
+          (add_le_add hE₂ ((norm_sub_le _ _).trans (add_le_add hBv hD))))
+    _ = D + (E₁ + (Bu + D)) + (E₂ + (Bv + D)) := by ring
 
 /-- **The `t`-derivative of the pre-glued map.** Measured against the derivative `x'(t)` of the
 loop, the `t`-derivative of the pre-glued map is bounded by the corresponding distances of the
