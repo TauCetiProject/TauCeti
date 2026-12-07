@@ -249,6 +249,12 @@ noncomputable def indOfMulActionQuotientEquiv :
             (indTrivialEquiv k D)))
 
 -- Pre-order simplification evaluates the map before `simp` unfolds `Representation.IndV.mk`.
+private lemma subgroupResTrivial_ρ :
+    (Rep.res (Subgroup.subgroupOfEquivOfLe h).symm.toMonoidHom
+      (Rep.trivial k (D.subgroupOf C) (ULift.{v} k))).ρ =
+      Representation.trivial k D (ULift.{v} k) := by
+  rfl
+
 /-- The generator computation rule for `TauCeti.indOfMulActionQuotientEquiv`: it sends
 `⟦single x 1 ⊗ₜ single ⟦c⟧ s⟧` to `single ⟦x⁻¹ * c⟧ s`. -/
 @[simp↓]
@@ -258,13 +264,13 @@ theorem indOfMulActionQuotientEquiv_apply_mk (x : G) (c : C) (s : k) :
           (MonoidAlgebra.single (QuotientGroup.mk c) s)) =
       MonoidAlgebra.single (QuotientGroup.mk (x⁻¹ * c) : G ⧸ D) s := by
   unfold indOfMulActionQuotientEquiv
-  simp only [Functor.comp_obj, Rep.indFunctor_obj, Rep.res_obj_ρ, Rep.of_ρ,
-    Representation.trivial, MonoidHom.one_comp]
+  simp only [Functor.comp_obj, Rep.indFunctor_obj]
   rw [Representation.Equiv.trans_apply, Representation.Equiv.ind_mk,
     Representation.Equiv.trans_apply, Representation.equivOfIso_toFun]
   dsimp only [ConcreteCategory.hom]
   rw [quotientIndTrivialEquiv_apply_single, map_smul, map_smul,
     Rep.indFunctorSubgroupOfIso_hom_app_hom_apply_mk_mk]
+  rw [subgroupResTrivial_ρ]
   rw [map_smul, map_smul, Representation.Equiv.ind_mk, indTrivialEquiv_apply_mk]
   simp [mul_inv_rev]
 
@@ -275,7 +281,8 @@ theorem indOfMulActionQuotientEquiv_symm_apply_single (x : G) (r : k) :
       r • IndV.mk C.subtype (Representation.ofMulAction k C (C ⧸ D.subgroupOf C)) x⁻¹
         (MonoidAlgebra.single (QuotientGroup.mk 1) 1) := by
   apply (indOfMulActionQuotientEquiv k h).toLinearEquiv.symm_apply_eq.mpr
-  rw [Representation.Equiv.toLinearEquiv_apply, map_smul,
+  rw [Representation.Equiv.toLinearEquiv_apply, Representation.Equiv.coe_toIntertwiningMap,
+    map_smul,
     indOfMulActionQuotientEquiv_apply_mk]
   simp
 
