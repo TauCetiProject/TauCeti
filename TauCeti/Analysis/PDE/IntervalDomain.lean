@@ -27,11 +27,14 @@ endpoint values.
 * `TauCeti.PDE.intervalDomain`: the interval `(a, b)` as an open subset of the Euclidean line.
 * `TauCeti.PDE.lineEquiv`: the isometry `t ↦ t e₀` of `ℝ` onto the Euclidean line.
 * `TauCeti.PDE.isBounded_intervalDomain`: the interval domain is bounded, so it has finite volume.
-* `TauCeti.PDE.coe_intervalDomain_eq_ball`: the interval domain is a ball of the line.
+* `TauCeti.PDE.coe_intervalDomain_eq_ball`: the interval domain is a ball of the line, and
+  `TauCeti.PDE.coe_intervalDomain_sub_add_eq_ball` writes the ball `B(x₀, ρ)` as an interval
+  domain; `TauCeti.PDE.mapsTo_lineEquiv_Icc_ball` carries closed intervals into larger balls.
 * `TauCeti.PDE.volume_intervalDomain`, `TauCeti.PDE.volume_real_intervalDomain_of_le`: the
   interval domain `(a, b)` has length `b - a`.
 * `TauCeti.PDE.setIntegral_intervalDomain`: integrals over the interval domain are integrals over
-  the real interval.
+  the real interval; `TauCeti.PDE.setIntegral_eq_setIntegral_Ioo_of_forall_notMem` does the same
+  for integrals over a larger open set of functions vanishing off the interval domain.
 * `TauCeti.PDE.measurePreserving_lineEquiv_restrict`: `TauCeti.PDE.lineEquiv` carries Lebesgue
   measure on `(a, b)` to Lebesgue measure on the interval domain.
 * `TauCeti.PDE.intervalDomainEquivL`: `W^{1,p}` of the interval domain is `W^{1,p}` of the real
@@ -40,7 +43,9 @@ endpoint values.
   their inverse forms `TauCeti.PDE.value_intervalDomainEquivL_symm_ae` and
   `TauCeti.PDE.gradient_intervalDomainEquivL_symm_ae`, the transfers of an a.e. formula for the
   value `TauCeti.PDE.value_intervalDomainEquivL_ae_comp` and
-  `TauCeti.PDE.value_intervalDomainEquivL_symm_ae_comp`,
+  `TauCeti.PDE.value_intervalDomainEquivL_symm_ae_comp`, the transfers of restrictions
+  `TauCeti.PDE.value_intervalDomainEquivL_restrictL_ae` and
+  `TauCeti.PDE.gradient_intervalDomainEquivL_restrictL_ae`,
   `TauCeti.PDE.setIntegral_value_intervalDomainEquivL`,
   `TauCeti.PDE.intervalDomainEquivL_mem_w1p0Submodule_iff`,
   `TauCeti.PDE.intervalDomainEquivL_mem_w1pVanishingOnSubmodule_iff`,
@@ -163,6 +168,25 @@ theorem coe_intervalDomain_eq_ball :
   simp only [LinearIsometryEquiv.symm_apply_apply, Real.dist_eq, abs_sub_lt_iff, SetLike.mem_coe,
     mem_intervalDomain, mem_Ioo, lineEquiv_symm_apply]
   constructor <;> intro h <;> constructor <;> linarith [h.1, h.2]
+
+/-- The interval domain `(c - ρ, c + ρ)` about the coordinate `c` of `x₀` is the ball
+`B(x₀, ρ)`. -/
+theorem coe_intervalDomain_sub_add_eq_ball (x₀ : EuclideanSpace ℝ (Fin 1)) (ρ : ℝ) :
+    (intervalDomain (x₀ 0 - ρ) (x₀ 0 + ρ) : Set (EuclideanSpace ℝ (Fin 1))) =
+      Metric.ball x₀ ρ := by
+  rw [coe_intervalDomain_eq_ball, show (x₀ 0 - ρ + (x₀ 0 + ρ)) / 2 = x₀ 0 by ring,
+    lineEquiv_ofLp_zero]
+  congr 1
+  ring
+
+/-- `TauCeti.PDE.lineEquiv` carries the closed interval `[c - ρ, c + ρ]` about the coordinate `c`
+of `x₀` into every ball `B(x₀, R)` with `ρ < R`. -/
+theorem mapsTo_lineEquiv_Icc_ball {x₀ : EuclideanSpace ℝ (Fin 1)} {ρ R : ℝ} (hρR : ρ < R) :
+    MapsTo lineEquiv (Icc (x₀ 0 - ρ) (x₀ 0 + ρ)) (Metric.ball x₀ R) := fun t ht => by
+  rw [Metric.mem_ball]
+  conv_lhs => rw [← lineEquiv_ofLp_zero x₀]
+  rw [LinearIsometryEquiv.dist_map, Real.dist_eq, abs_lt]
+  constructor <;> linarith [ht.1, ht.2]
 
 /-- The interval domain `(a, b)` has finite volume. -/
 instance instIsFiniteMeasureRestrictIntervalDomain :
@@ -309,6 +333,29 @@ theorem gradient_intervalDomainEquivL_symm_ae (w : W1p volume ⟨Ioo a b, isOpen
     LinearIsometryEquiv.toAffineIsometryEquiv_linearIsometryEquiv, LinearIsometryEquiv.symm_symm,
     LinearIsometryEquiv.coe_toAffineIsometryEquiv_symm, lineEquiv_symm_apply]
 
+/-- The value of the transfer to the real interval of the restriction of `u` to the interval
+domain `(a, b) ⊆ Ω` is the value of `u` along `TauCeti.PDE.lineEquiv`. -/
+theorem value_intervalDomainEquivL_restrictL_ae {Omega : Opens (EuclideanSpace ℝ (Fin 1))}
+    (hI : intervalDomain a b ≤ Omega) (u : W1p volume Omega p) :
+    W1p.value (intervalDomainEquivL a b p (W1p.restrictL hI u)) =ᵐ[volume.restrict (Ioo a b)]
+      fun t => W1p.value u (lineEquiv t) := by
+  filter_upwards [value_intervalDomainEquivL_ae (W1p.restrictL hI u),
+    measurePreserving_lineEquiv_restrict.quasiMeasurePreserving.ae
+      (W1p.value_restrictL_ae hI u)] with t h1 h2
+  rw [h1, h2]
+
+/-- The weak derivative of the transfer to the real interval of the restriction of `u` to the
+interval domain `(a, b) ⊆ Ω` is the coordinate of the weak gradient of `u` along
+`TauCeti.PDE.lineEquiv`. -/
+theorem gradient_intervalDomainEquivL_restrictL_ae {Omega : Opens (EuclideanSpace ℝ (Fin 1))}
+    (hI : intervalDomain a b ≤ Omega) (u : W1p volume Omega p) :
+    W1p.gradient (intervalDomainEquivL a b p (W1p.restrictL hI u)) =ᵐ[volume.restrict (Ioo a b)]
+      fun t => W1p.gradient u (lineEquiv t) 0 := by
+  filter_upwards [gradient_intervalDomainEquivL_ae (W1p.restrictL hI u),
+    measurePreserving_lineEquiv_restrict.quasiMeasurePreserving.ae
+      (W1p.gradient_restrictL_ae hI u)] with t h1 h2
+  rw [h1, h2]
+
 /-- The transfer to the real interval preserves the `Lᵖ` norm of the value. -/
 theorem norm_value_intervalDomainEquivL (u : W1p volume (intervalDomain a b) p) :
     ‖W1p.value (intervalDomainEquivL a b p u)‖ = ‖W1p.value u‖ :=
@@ -389,6 +436,15 @@ theorem setIntegral_intervalDomain_eq_setIntegral_Ioo {E : Type*} [NormedAddComm
       ∫ t in Ioo a b, F (lineEquiv t) := by
   rw [← setIntegral_intervalDomain]
   simp_rw [← lineEquiv_symm_apply, LinearIsometryEquiv.apply_symm_apply]
+
+/-- A function vanishing off the interval domain `(a, b) ⊆ Ω` has the same integral over `Ω` as
+its pullback along `TauCeti.PDE.lineEquiv` over the real interval `(a, b)`. -/
+theorem setIntegral_eq_setIntegral_Ioo_of_forall_notMem {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {Omega : Opens (EuclideanSpace ℝ (Fin 1))} (hI : intervalDomain a b ≤ Omega)
+    {F : EuclideanSpace ℝ (Fin 1) → E} (hF : ∀ x, x ∉ intervalDomain a b → F x = 0) :
+    ∫ x in Omega, F x = ∫ t in Ioo a b, F (lineEquiv t) := by
+  rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero Omega.isOpen.measurableSet hI
+    fun x hx => hF x hx.2, setIntegral_intervalDomain_eq_setIntegral_Ioo]
 
 /-- The integral of `u` over the interval domain is the integral of its transfer over the real
 interval. -/
