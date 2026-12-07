@@ -35,10 +35,13 @@ lattice as the lattice of quasi-compact open subsets of a spectral space.
 * `TauCeti.LatticeSpectrum L`: the space of prime filters of `L`.
 * `TauCeti.LatticeSpectrum.basicOpen a`: the prime filters containing `a`.
 * `TauCeti.LatticeSpectrum.ofIsPrime`: the point given by the complement of a prime ideal.
+* `TauCeti.LatticeSpectrum.asIdeal`: the prime ideal of a point, inverse to `ofIsPrime`.
 * `TauCeti.LatticeSpectrum.basicOpenHom`: `a ↦ basicOpen a`, a bounded lattice homomorphism to
   the compact opens.
 * `TauCeti.LatticeSpectrum.compactOpensOrderIso`: the order isomorphism from `L` onto the compact
   opens of its spectrum.
+* `TauCeti.LatticeSpectrum.comap`: the spectral map of spectra induced by a bounded lattice
+  homomorphism.
 
 ## Main results
 
@@ -145,9 +148,33 @@ noncomputable def ofIsPrime (I : Order.Ideal L) [I.IsPrime] : LatticeSpectrum L 
       map_bot' := by simp }
 
 @[simp]
-theorem ofIsPrime_toHom_apply_eq_true {I : Order.Ideal L} [I.IsPrime] {a : L} :
+theorem ofIsPrime_toHom_eq_true_iff {I : Order.Ideal L} [I.IsPrime] {a : L} :
     (ofIsPrime I).toHom a = true ↔ a ∉ I := by
   simp [ofIsPrime]
+
+/-- The prime ideal of a point `p` of the spectrum: the complement of its prime filter, the
+elements sent to `false`. -/
+def asIdeal (p : LatticeSpectrum L) : Order.Ideal L where
+  carrier := {a | p.toHom a = false}
+  lower' _ _ hba (ha : _ = false) := le_bot_iff.1 (ha ▸ OrderHomClass.mono p.toHom hba :)
+  nonempty' := ⟨⊥, map_bot p.toHom⟩
+  directed' a ha b hb := ⟨a ⊔ b, by simp_all, le_sup_left, le_sup_right⟩
+
+@[simp]
+theorem mem_asIdeal {p : LatticeSpectrum L} {a : L} : a ∈ asIdeal p ↔ p.toHom a = false :=
+  Iff.rfl
+
+instance (p : LatticeSpectrum L) : (asIdeal p).IsPrime :=
+  haveI : (asIdeal p).IsProper := Order.Ideal.isProper_of_notMem (p := ⊤) (by simp)
+  .of_mem_or_mem fun {a b} h ↦ by cases ha : p.toHom a <;> simp_all
+
+@[simp]
+theorem ofIsPrime_asIdeal (p : LatticeSpectrum L) : ofIsPrime (asIdeal p) = p :=
+  LatticeSpectrum.ext <| BoundedLatticeHom.ext fun a ↦ Bool.eq_iff_iff.2 (by simp)
+
+@[simp]
+theorem asIdeal_ofIsPrime (I : Order.Ideal L) [I.IsPrime] : asIdeal (ofIsPrime I) = I :=
+  SetLike.ext fun a ↦ by simp [← Bool.not_eq_true]
 
 /-- **The prime filter theorem**: if `a ≰ b`, some point of the spectrum lies in the basic open set
 of `a` but not in that of `b`. -/
@@ -195,7 +222,8 @@ private theorem isClosed_range_toBoolFun :
     · rintro ⟨p, rfl⟩
       exact ⟨⟨⟨fun a b ↦ map_sup p.toHom a b, fun a b ↦ map_inf p.toHom a b⟩,
         map_top p.toHom⟩, map_bot p.toHom⟩
-    · exact ⟨⟨⟨⟨⟨f, hsup⟩, hinf⟩, htop, hbot⟩⟩, rfl⟩
+    · exact ⟨⟨{ toFun := f, map_sup' := hsup, map_inf' := hinf, map_top' := htop,
+                map_bot' := hbot }⟩, rfl⟩
   have hc (g : Bool → Bool → Bool) (a b : L) : Continuous fun f : L → Bool ↦ g (f a) (f b) :=
     (continuous_of_discreteTopology (f := fun x : Bool × Bool ↦ g x.1 x.2)).comp
       (f := fun f : L → Bool ↦ (f a, f b)) ((continuous_apply a).prodMk (continuous_apply b))
@@ -279,6 +307,40 @@ noncomputable def compactOpensOrderIso : L ≃o CompactOpens (LatticeSpectrum L)
 
 @[simp]
 theorem compactOpensOrderIso_apply (a : L) : compactOpensOrderIso a = basicOpenHom a :=
+  (rfl)
+
+/-! ### Functoriality -/
+
+variable {M N : Type*} [DistribLattice M] [BoundedOrder M] [DistribLattice N] [BoundedOrder N]
+
+/-- Pulling prime filters back along a bounded lattice homomorphism `f : L → M`, a spectral map
+from the spectrum of `M` to that of `L`. -/
+def comap (f : BoundedLatticeHom L M) : SpectralMap (LatticeSpectrum M) (LatticeSpectrum L) where
+  toFun p := ⟨p.toHom.comp f⟩
+  -- the preimage of `basicOpen a` is `basicOpen (f a)`, by definition
+  spectral' := by
+    refine ⟨isTopologicalBasis_basicOpen.continuous_iff.2 ?_, fun U hU hUc ↦ ?_⟩
+    · rintro _ ⟨a, rfl⟩
+      exact isOpen_basicOpen (f a)
+    · obtain ⟨a, rfl⟩ := exists_basicOpen_eq hU hUc
+      exact isCompact_basicOpen (f a)
+
+@[simp]
+theorem toHom_comap (f : BoundedLatticeHom L M) (p : LatticeSpectrum M) :
+    (comap f p).toHom = p.toHom.comp f :=
+  (rfl)
+
+@[simp]
+theorem preimage_comap_basicOpen (f : BoundedLatticeHom L M) (a : L) :
+    comap f ⁻¹' basicOpen a = basicOpen (f a) :=
+  (rfl)
+
+@[simp]
+theorem comap_id : comap (BoundedLatticeHom.id L) = SpectralMap.id (LatticeSpectrum L) :=
+  (rfl)
+
+theorem comap_comp (g : BoundedLatticeHom M N) (f : BoundedLatticeHom L M) :
+    comap (g.comp f) = (comap f).comp (comap g) :=
   (rfl)
 
 end LatticeSpectrum

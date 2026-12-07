@@ -106,6 +106,29 @@ theorem hom_ofHom {X Y : Type u} [TopologicalSpace X] [SpectralSpace X] [Topolog
 theorem ofHom_hom {X Y : SpectralSpaceCat.{u}} (f : X ⟶ Y) : ofHom f.hom = f :=
   rfl
 
+@[simp]
+theorem ofHom_id {X : Type u} [TopologicalSpace X] [SpectralSpace X] :
+    ofHom (SpectralMap.id X) = 𝟙 (of X) :=
+  rfl
+
+@[simp]
+theorem ofHom_comp {X Y Z : Type u} [TopologicalSpace X] [SpectralSpace X] [TopologicalSpace Y]
+    [SpectralSpace Y] [TopologicalSpace Z] [SpectralSpace Z] (f : SpectralMap X Y)
+    (g : SpectralMap Y Z) :
+    ofHom (g.comp f) = ofHom f ≫ ofHom g :=
+  rfl
+
+theorem ofHom_apply {X Y : Type u} [TopologicalSpace X] [SpectralSpace X] [TopologicalSpace Y]
+    [SpectralSpace Y] (f : SpectralMap X Y) (x : X) : ofHom f x = f x :=
+  rfl
+
+theorem coe_id {X : SpectralSpaceCat.{u}} : (𝟙 X : X → X) = id :=
+  rfl
+
+theorem coe_comp {X Y Z : SpectralSpaceCat.{u}} {f : X ⟶ Y} {g : Y ⟶ Z} :
+    (f ≫ g : X → Z) = g ∘ f :=
+  rfl
+
 end SpectralSpaceCat
 
 end TauCeti

@@ -48,6 +48,8 @@ spectral map `X → Y` (`SpectralMap.compactOpensComapEquiv`).
   lattice of quasi-compact open sets.
 * `TauCeti.SpectralSpaceCat.stoneDuality`: Stone duality, the equivalence of the category of
   spectral spaces with the opposite of the category of bounded distributive lattices.
+* `TauCeti.SpectralSpaceCat.stoneDualityInverseObjIso`: the inverse of Stone duality sends a
+  lattice to its spectrum.
 
 ## References
 
@@ -102,6 +104,12 @@ theorem preimage_ofPoint_basicOpen (U : CompactOpens X) :
   ext x
   simp
 
+theorem continuous_ofPoint : Continuous (ofPoint : X → LatticeSpectrum (CompactOpens X)) :=
+  isTopologicalBasis_basicOpen.continuous_iff.2 <| by
+    rintro _ ⟨U, rfl⟩
+    rw [preimage_ofPoint_basicOpen]
+    exact U.isOpen
+
 /-- In a T₀ space with a basis of quasi-compact open sets, a point is determined by the
 quasi-compact open sets containing it. -/
 theorem ofPoint_injective [PrespectralSpace X] [T0Space X] :
@@ -109,15 +117,7 @@ theorem ofPoint_injective [PrespectralSpace X] [T0Space X] :
   intro x y h
   have hmem (U : CompactOpens X) : x ∈ U ↔ y ∈ U := by
     rw [← ofPoint_toHom_eq_true_iff, h, ofPoint_toHom_eq_true_iff]
-  -- an open set containing one of the points contains a quasi-compact open neighbourhood of it,
-  -- which then also contains the other point
-  have hopen {x y : X} (hxy : ∀ U : CompactOpens X, x ∈ U ↔ y ∈ U) {s : Set X} (hs : IsOpen s)
-      (hx : x ∈ s) : y ∈ s := by
-    obtain ⟨V, ⟨hVo, hVc⟩, hxV, hVs⟩ :=
-      PrespectralSpace.isTopologicalBasis.exists_subset_of_mem_open hx hs
-    exact hVs ((hxy ⟨⟨V, hVc⟩, hVo⟩).1 hxV)
-  exact (inseparable_iff_forall_isOpen.2 fun s hs ↦
-    ⟨hopen hmem hs, hopen (fun U ↦ (hmem U).symm) hs⟩).eq
+  exact PrespectralSpace.isTopologicalBasis.eq_iff.2 fun V ⟨hVo, hVc⟩ ↦ hmem ⟨⟨V, hVc⟩, hVo⟩
 
 /-- The closed set of points lying in no quasi-compact open set outside the prime filter `p`; in a
 spectral space its generic point is the point corresponding to `p`. -/
@@ -189,27 +189,30 @@ theorem ofPoint_bijective :
     Function.Bijective (ofPoint : X → LatticeSpectrum (CompactOpens X)) :=
   ⟨ofPoint_injective, ofPoint_surjective⟩
 
+@[simp]
+theorem image_ofPoint (U : CompactOpens X) :
+    (ofPoint : X → LatticeSpectrum (CompactOpens X)) '' U = basicOpen U := by
+  rw [← preimage_ofPoint_basicOpen, image_preimage_eq _ ofPoint_surjective]
+
+theorem isOpenMap_ofPoint : IsOpenMap (ofPoint : X → LatticeSpectrum (CompactOpens X)) :=
+  PrespectralSpace.isTopologicalBasis.isOpenMap_iff.2 fun V ⟨hVo, hVc⟩ ↦ by
+    simpa using (image_ofPoint (⟨⟨V, hVc⟩, hVo⟩ : CompactOpens X)).symm ▸ isOpen_basicOpen _
+
 variable (X) in
 /-- **Hochster**: a spectral space is homeomorphic to the spectrum of its lattice of
 quasi-compact open sets, through `x ↦ ofPoint x`. -/
-noncomputable def ofPointHomeomorph : X ≃ₜ LatticeSpectrum (CompactOpens X) where
-  toEquiv := Equiv.ofBijective _ ofPoint_bijective
-  continuous_toFun := isTopologicalBasis_basicOpen.continuous_iff.2 <| by
-    rintro _ ⟨U, rfl⟩
-    convert U.isOpen
-    exact preimage_ofPoint_basicOpen U
-  continuous_invFun := PrespectralSpace.isTopologicalBasis.continuous_iff.2 <| by
-    rintro V ⟨hVo, hVc⟩
-    convert isOpen_basicOpen (⟨⟨V, hVc⟩, hVo⟩ : CompactOpens X)
-    ext p
-    obtain ⟨x, rfl⟩ := ofPoint_surjective p
-    rw [mem_preimage, Equiv.invFun_as_coe, Equiv.ofBijective_symm_apply_apply, mem_basicOpen,
-      ofPoint_toHom_eq_true_iff]
-    exact Iff.rfl
+noncomputable def ofPointHomeomorph : X ≃ₜ LatticeSpectrum (CompactOpens X) :=
+  (Equiv.ofBijective _ ofPoint_bijective).toHomeomorphOfContinuousOpen continuous_ofPoint
+    isOpenMap_ofPoint
 
 @[simp]
 theorem ofPointHomeomorph_apply (x : X) : ofPointHomeomorph X x = ofPoint x :=
   (rfl)
+
+@[simp]
+theorem ofPoint_ofPointHomeomorph_symm (p : LatticeSpectrum (CompactOpens X)) :
+    ofPoint ((ofPointHomeomorph X).symm p) = p :=
+  (ofPointHomeomorph X).apply_symm_apply p
 
 end Points
 
@@ -233,10 +236,8 @@ theorem compactOpensComap_injective [CompactSpace Y] [QuasiSeparatedSpace Y] [Pr
     Function.Injective (compactOpensComap : SpectralMap X Y → _) := by
   intro f g h
   ext x
-  refine ofPoint_injective (LatticeSpectrum.ext <| BoundedLatticeHom.ext fun U ↦
-    Bool.eq_iff_iff.2 ?_)
-  rw [ofPoint_toHom_eq_true_iff, ofPoint_toHom_eq_true_iff, ← mem_compactOpensComap,
-    ← mem_compactOpensComap, h]
+  exact PrespectralSpace.isTopologicalBasis.eq_iff.2 fun V ⟨hVo, hVc⟩ ↦ by
+    simpa [← SetLike.mem_coe] using SetLike.ext_iff.1 (DFunLike.congr_fun h ⟨⟨V, hVc⟩, hVo⟩) x
 
 variable [SpectralSpace Y]
 
@@ -248,8 +249,7 @@ private noncomputable def ofCompactOpensHomFun
 private theorem ofCompactOpensHomFun_mem_iff
     {h : BoundedLatticeHom (CompactOpens Y) (CompactOpens X)} {x : X} {U : CompactOpens Y} :
     ofCompactOpensHomFun h x ∈ U ↔ x ∈ h U := by
-  rw [ofCompactOpensHomFun, ← ofPoint_toHom_eq_true_iff, ← ofPointHomeomorph_apply,
-    Homeomorph.apply_symm_apply, BoundedLatticeHom.comp_apply, ofPoint_toHom_eq_true_iff]
+  simp [ofCompactOpensHomFun, ← ofPoint_toHom_eq_true_iff]
 
 private theorem preimage_ofCompactOpensHomFun
     (h : BoundedLatticeHom (CompactOpens Y) (CompactOpens X)) (U : CompactOpens Y) :
@@ -313,10 +313,8 @@ spectral space to its lattice of quasi-compact open subsets and a spectral map t
 def compactOpensFunctor : SpectralSpaceCat.{u} ⥤ BddDistLat.{u}ᵒᵖ where
   obj X := op (BddDistLat.of (CompactOpens X))
   map f := (BddDistLat.ofHom f.hom.compactOpensComap).op
-  map_id X := by
-    rw [hom_id, SpectralMap.compactOpensComap_id, BddDistLat.ofHom_id, op_id]
-  map_comp f g := by
-    rw [hom_comp, SpectralMap.compactOpensComap_comp, BddDistLat.ofHom_comp, op_comp]
+  map_id X := by simp
+  map_comp f g := by simp [SpectralMap.compactOpensComap_comp]
 
 instance : compactOpensFunctor.{u}.Faithful where
   map_injective h := hom_ext <| SpectralMap.compactOpensComap_injective <|
@@ -341,5 +339,12 @@ noncomputable def stoneDuality : SpectralSpaceCat.{u} ≌ BddDistLat.{u}ᵒᵖ :
 @[simp]
 theorem stoneDuality_functor : stoneDuality.{u}.functor = compactOpensFunctor :=
   (rfl)
+
+/-- The inverse of Stone duality sends a bounded distributive lattice `L` to its spectrum
+`TauCeti.LatticeSpectrum L`. -/
+noncomputable def stoneDualityInverseObjIso (L : BddDistLat.{u}ᵒᵖ) :
+    stoneDuality.inverse.obj L ≅ of (LatticeSpectrum L.unop) :=
+  stoneDuality.inverse.mapIso (BddDistLat.Iso.mk LatticeSpectrum.compactOpensOrderIso).op.symm ≪≫
+    stoneDuality.unitIso.symm.app (of (LatticeSpectrum L.unop))
 
 end TauCeti.SpectralSpaceCat
