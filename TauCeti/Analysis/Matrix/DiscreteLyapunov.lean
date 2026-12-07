@@ -37,7 +37,7 @@ positive definiteness.
 * `Matrix.isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul`: if `A` is positive
   semidefinite and `A - Gᴴ * A * G` is positive definite, then `G ^ k → 0`.
 * `Matrix.eq_zero_of_isTopologicallyNilpotent_of_conjTranspose_mul_mul_eq`: if `G ^ k → 0`, then
-  `Gᴴ * S * G = S` forces `S = 0`, over any commutative Hausdorff topological star semiring.
+  `Gᴴ * S * G = S` forces `S = 0`, over any Hausdorff topological star semiring.
 * `Matrix.posDef_of_isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul`: conversely, if
   `G ^ k → 0` and `A - Gᴴ * A * G` is positive definite, then `A` is positive definite.
 
@@ -90,7 +90,7 @@ theorem isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul [DecidableE
 /-- If the powers of `G` tend to zero, then the only matrix `S` with `Gᴴ * S * G = S` is zero:
 `S = (G ^ k)ᴴ * S * G ^ k` for each `k`, and the right side tends to zero. -/
 theorem eq_zero_of_isTopologicallyNilpotent_of_conjTranspose_mul_mul_eq {R : Type*}
-    [CommSemiring R] [StarRing R] [TopologicalSpace R] [IsTopologicalSemiring R]
+    [Semiring R] [StarRing R] [TopologicalSpace R] [IsTopologicalSemiring R]
     [ContinuousStar R] [T2Space R] [DecidableEq ι] {G S : Matrix ι ι R}
     (hG : IsTopologicallyNilpotent G) (hS : Gᴴ * S * G = S) : S = 0 := by
   have hGc : Tendsto (fun k ↦ (G ^ k)ᴴ) atTop (𝓝 0) := by
