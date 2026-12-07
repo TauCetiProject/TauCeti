@@ -10,10 +10,13 @@ public import TauCeti.GroupTheory.Coxeter.Reye.ModTwo
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar.Quotient
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Module.Projective
+import Mathlib.Combinatorics.SimpleGraph.Connectivity.Finite
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Transvection.Basic
+import TauCeti.GroupTheory.Coxeter.Graph
 import TauCeti.GroupTheory.GroupExtension.Splitting
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Transvection
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 
 /-!
@@ -31,10 +34,16 @@ file determines the structure of that group: it is a split extension
 `1 → (H / rad(b))* → O_rad → Sp(H / rad(b)) → 1`.
 
 * The map to the symplectic group `Sp(H / rad(b))` of the induced alternating form
-  (`TauCeti.reyeSymplecticReduction`) is the action on the quotient.
-* Its kernel consists of the **shears** `T_ℓ(x) = x + ℓ([x]) u` for linear forms `ℓ` on
-  `H / rad(b)`, where `[x]` is the class of `x` (`TauCeti.reyeShear`,
-  `TauCeti.range_reyeShear`). Conjugation acts on them through the dual action
+  (`TauCeti.reyeSymplecticReduction`) is the action on the quotient. Composed with the action
+  `TauCeti.reyeRadicalFixingAction` of the T246 Coxeter group, it gives the action of that group
+  on `H / rad(b)` (`TauCeti.reyeSymplecticAction`), where the simple generators act by symplectic
+  transvections. Since the T246 diagram is connected and the induced form is nondegenerate, a
+  nonzero subspace of the dual `(H / rad(b))*` stable under precomposition with them is
+  everything (`TauCeti.eq_top_of_comp_reyeSymplecticAction_simple_mem`, an instance of the
+  general criterion `LinearMap.BilinForm.Nondegenerate.eq_top_of_comp_transvection_mem`).
+* The kernel of `reyeSymplecticReduction : O_rad → Sp(H / rad(b))` consists of the **shears**
+  `T_ℓ(x) = x + ℓ([x]) u` for linear forms `ℓ` on `H / rad(b)`, where `[x]` is the class of `x`
+  (`TauCeti.reyeShear`, `TauCeti.range_reyeShear`). Conjugation acts on them through the dual action
   `g · ℓ = ℓ ∘ [g]⁻¹`, where `[g]` is the induced map on `H / rad(b)`
   (`TauCeti.mul_reyeShear_mul_inv`).
 * A linear section `σ` of `H → H / rad(b)` (equivalently, a complement `V = range σ` of the
@@ -59,6 +68,7 @@ is the criterion for identifying the image of the T246 reflection group modulo `
 * `TauCeti.ReyeSymplecticQuotient`: the quotient `H / rad(b)`.
 * `TauCeti.reyeSymplecticReduction`: the action of `O_rad` (`TauCeti.reyeRadicalFixingSubgroup`)
   on `H / rad(b)`, as isometries of the induced alternating form.
+* `TauCeti.reyeSymplecticAction`: the induced action of the T246 Coxeter group on `H / rad(b)`.
 * `TauCeti.reyeShear`: the shears `x ↦ x + ℓ([x]) u`.
 * `TauCeti.reyeSymplecticSection`: the splitting determined by a linear section of the quotient
   map.
@@ -70,7 +80,14 @@ is the criterion for identifying the image of the T246 reflection group modulo `
   of `u`.
 * `TauCeti.finrank_reyeSymplecticQuotient`: `H / rad(b)` is eight-dimensional.
 * `TauCeti.mem_ker_reyeSymplecticReduction_iff`: an isometry acts trivially on `H / rad(b)` exactly
-  when all its displacements `g x - x` lie in the polar radical.
+  when all its displacements `g x - x` lie in the polar radical; likewise for an element of the
+  T246 Coxeter group (`TauCeti.mem_ker_reyeSymplecticAction_iff`).
+* `TauCeti.reyeSymplecticAction_simple_apply`: the simple generator `sᵢ` acts on `H / rad(b)` as
+  the symplectic transvection along `[eᵢ]`.
+* `TauCeti.ker_reyeReductionAction_le_ker_reyeSymplecticAction`: the kernel of the action on `H`
+  is contained in the kernel of the action on `H / rad(b)`.
+* `TauCeti.eq_top_of_comp_reyeSymplecticAction_simple_mem`: a nonzero subspace of the dual of
+  `H / rad(b)` stable under precomposition with the action of the simple generators is all of it.
 * `TauCeti.reyeShear_injective`, `TauCeti.range_reyeShear`: the shears form the kernel of the
   symplectic reduction, freely parametrized by the dual of `H / rad(b)`.
 * `TauCeti.mul_reyeShear_mul_inv`: conjugating a shear by `g` precomposes its linear form with
@@ -165,6 +182,108 @@ theorem mem_ker_reyeSymplecticReduction_iff {g : reyeRadicalFixingSubgroup} :
         LinearMap.ker (polarBilin reyeQuadratic) := by
   rw [MonoidHom.mem_ker, reyeSymplecticReduction, MonoidHom.comp_apply, ← MonoidHom.mem_ker,
     mem_ker_orthogonalGroupToPolarQuotient_iff, Subgroup.coe_subtype]
+
+/-- **The action of the T246 Coxeter group on the symplectic quotient** `H / rad(b)`, by isometries
+of the alternating form induced by the polar form. -/
+noncomputable def reyeSymplecticAction :
+    reyeDiagram.Group →* (polarQuotientBilin reyeQuadratic).isometryGroup :=
+  reyeSymplecticReduction.comp reyeRadicalFixingAction
+
+/-- The symplectic action factors through the action on `H` by isometries fixing the polar radical
+pointwise. -/
+theorem reyeSymplecticAction_def :
+    reyeSymplecticAction = reyeSymplecticReduction.comp reyeRadicalFixingAction :=
+  (rfl)
+
+/-- The symplectic action of `w` sends the class of `x` to the class of `w x`. -/
+@[simp]
+theorem reyeSymplecticAction_apply_mk (w : reyeDiagram.Group) (x : ReyeReduction) :
+    ((reyeSymplecticAction w : (polarQuotientBilin reyeQuadratic).isometryGroup) :
+        ReyeSymplecticQuotient ≃ₗ[ZMod 2] ReyeSymplecticQuotient) (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk
+        ((reyeReductionAction w : ReyeReduction ≃ₗ[ZMod 2] ReyeReduction) x) := by
+  rw [reyeSymplecticAction_def, MonoidHom.comp_apply, reyeSymplecticReduction_apply_mk,
+    coe_reyeRadicalFixingAction]
+
+/-- **The simple generators act on the symplectic quotient by transvections**: `sᵢ` acts as the
+symplectic transvection `y ↦ y + b(y, [eᵢ]) [eᵢ]` of the induced alternating form `b`. -/
+@[simp]
+theorem reyeSymplecticAction_simple_apply (i : Fin 10) (y : ReyeSymplecticQuotient) :
+    ((reyeSymplecticAction (reyeDiagram.simple i) :
+        (polarQuotientBilin reyeQuadratic).isometryGroup) :
+        ReyeSymplecticQuotient ≃ₗ[ZMod 2] ReyeSymplecticQuotient) y =
+      y + polarQuotientBilin reyeQuadratic y (Submodule.Quotient.mk (Pi.single i 1)) •
+        Submodule.Quotient.mk (Pi.single i 1) := by
+  induction y using Submodule.Quotient.induction_on with | H x => ?_
+  rw [reyeSymplecticAction_apply_mk, reyeReductionAction_simple_apply, polarQuotientBilin_mk,
+    Submodule.Quotient.mk_add, Submodule.Quotient.mk_smul]
+
+/-- **The kernel `Wbar(2)` of the symplectic action**: `w` acts trivially on `H / rad(b)` exactly
+when every displacement `w x - x` lies in the polar radical. -/
+theorem mem_ker_reyeSymplecticAction_iff {w : reyeDiagram.Group} :
+    w ∈ reyeSymplecticAction.ker ↔ ∀ x : ReyeReduction,
+      (reyeReductionAction w : ReyeReduction ≃ₗ[ZMod 2] ReyeReduction) x - x ∈
+        LinearMap.ker (polarBilin reyeQuadratic) := by
+  rw [reyeSymplecticAction_def, ← MonoidHom.comap_ker, Subgroup.mem_comap,
+    mem_ker_reyeSymplecticReduction_iff, coe_reyeRadicalFixingAction]
+
+/-- **`W(2) ≤ Wbar(2)`**: an element of the T246 Coxeter group acting trivially on `H` acts
+trivially on `H / rad(b)`. -/
+theorem ker_reyeReductionAction_le_ker_reyeSymplecticAction :
+    reyeReductionAction.ker ≤ reyeSymplecticAction.ker := by
+  rw [reyeSymplecticAction_def, ← MonoidHom.comap_ker, ← ker_reyeRadicalFixingAction]
+  exact MonoidHom.ker_le_comap _ _
+
+/-- Adjacent nodes `i`, `j` of the T246 diagram have `b([eᵢ], [eⱼ]) = 1`: their Coxeter entry is
+`3`, hence their Gram entry is `-1`, which is `1` modulo two. -/
+private theorem polarQuotientBilin_single_single_of_adj {i j : Fin 10}
+    (hij : reyeDiagram.graph.Adj i j) :
+    polarQuotientBilin reyeQuadratic (Submodule.Quotient.mk (Pi.single i 1))
+      (Submodule.Quotient.mk (Pi.single j 1)) = 1 := by
+  have h3 : reyeDiagram i j = 3 := by
+    obtain ⟨hne, h2⟩ := reyeDiagram.graph_adj.mp hij
+    simp only [reyeDiagram_apply, hne, ite_false] at h2 ⊢
+    split_ifs at h2 ⊢
+    · rfl
+    · exact absurd rfl h2
+  rw [polarQuotientBilin_mk, polar_reyeQuadratic_single_single,
+    reyeDiagram.integralGramMatrix_of_eq_three h3, map_neg, map_one]
+  exact CharTwo.neg_one_eq_one
+
+/-! ### Subspaces of the dual stable under the simple generators -/
+
+section Stable
+
+variable {S : Submodule (ZMod 2) (Module.Dual (ZMod 2) ReyeSymplecticQuotient)}
+  (hS : ∀ (i : Fin 10), ∀ ℓ ∈ S, ℓ ∘ₗ ((reyeSymplecticAction (reyeDiagram.simple i) :
+    (polarQuotientBilin reyeQuadratic).isometryGroup) :
+      ReyeSymplecticQuotient ≃ₗ[ZMod 2] ReyeSymplecticQuotient).toLinearMap ∈ S)
+include hS
+
+/-- **A nonzero subspace of the dual of `H / rad(b)` stable under the simple generators is
+everything**: if `S` is stable under precomposition with the action of every simple generator on
+`H / rad(b)` and contains a nonzero form, then `S` is the whole dual. This is
+`LinearMap.BilinForm.Nondegenerate.eq_top_of_comp_transvection_mem` for the classes `[eᵢ]`, which
+span `H / rad(b)`, joined by the T246 diagram, which is connected. -/
+theorem eq_top_of_comp_reyeSymplecticAction_simple_mem (hne : S ≠ ⊥) : S = ⊤ := by
+  -- The simple generator `sᵢ` acts on `H / rad(b)` as the transvection along `[eᵢ]`.
+  have hs (i : Fin 10) : ((reyeSymplecticAction (reyeDiagram.simple i) :
+      (polarQuotientBilin reyeQuadratic).isometryGroup) :
+        ReyeSymplecticQuotient ≃ₗ[ZMod 2] ReyeSymplecticQuotient).toLinearMap =
+      LinearMap.transvection ((polarQuotientBilin reyeQuadratic).flip
+        (Submodule.Quotient.mk (Pi.single i 1))) (Submodule.Quotient.mk (Pi.single i 1)) :=
+    LinearMap.ext fun y ↦ by simp [LinearMap.transvection.apply]
+  -- The classes `[eᵢ]` span `H / rad(b)`, as the `eᵢ` span `H`.
+  have hspan := congrArg (Submodule.map (LinearMap.ker (polarBilin reyeQuadratic)).mkQ)
+    (Pi.basisFun (ZMod 2) (Fin 10)).span_eq
+  rw [Submodule.map_span, Submodule.map_top, Submodule.range_mkQ, ← Set.range_comp] at hspan
+  refine LinearMap.BilinForm.Nondegenerate.eq_top_of_comp_transvection_mem
+    (nondegenerate_polarQuotientBilin reyeQuadratic) (by simpa [Function.comp_def] using hspan)
+    (G := reyeDiagram.graph) (by decide)
+    (fun i j hij ↦ by simp [polarQuotientBilin_single_single_of_adj hij])
+    (fun i ℓ hℓ ↦ hs i ▸ hS i ℓ hℓ) hne
+
+end Stable
 
 /-! ### Shears -/
 

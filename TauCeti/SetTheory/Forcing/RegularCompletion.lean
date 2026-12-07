@@ -46,6 +46,9 @@ Two conditions `p` and `q` are compatible when they have a common strengthening,
   `TauCeti.Forcing.CompletionMap.apply_le_iSup_apply_inf_iff`: the image of `p` lies below an
   implication, or below a supremum of images weighted by elements of `B`, exactly when the
   corresponding condition holds for (densely many) strengthenings of `p`.
+* `TauCeti.Forcing.CompletionMap.apply_le_iSup_iff`: the image of `p` lies below the supremum of a
+  family exactly when the conditions whose image lies below a member of the family are dense
+  below `p`.
 * `TauCeti.Forcing.CompletionMap.le_iSup₂_iff`: a set of conditions is predense below `p` exactly
   when the image of `p` lies below the supremum of its images.
 * `TauCeti.Forcing.CompletionMap.regularCompletionOrderIso`: a completion map into a complete
@@ -261,10 +264,14 @@ theorem exists_le (hb : b ≠ ⊥) : ∃ p, e p ≤ b :=
 theorem inf_ne_bot_iff : e p ⊓ e q ≠ ⊥ ↔ ∃ r, r ≤ p ∧ r ≤ q :=
   ⟨e.exists_le_le_of_inf_ne_bot' p q, (OrderHomClass.mono e).inf_ne_bot_of_exists_le_le e.ne_bot⟩
 
+/-- Two conditions are incompatible if and only if their images are disjoint. -/
+theorem disjoint_iff : Disjoint (e p) (e q) ↔ ¬∃ r, r ≤ p ∧ r ≤ q := by
+  rw [← e.inf_ne_bot_iff, _root_.disjoint_iff, not_not]
+
 /-- If `c` does not lie below `b`, some condition has its image below `c` and disjoint from `b`. -/
 theorem exists_le_le_compl_of_not_le (h : ¬c ≤ b) : ∃ p, e p ≤ c ∧ e p ≤ bᶜ := by
   obtain ⟨p, hp⟩ := e.exists_le (b := c ⊓ bᶜ) fun h' ↦
-    h (disjoint_compl_right_iff.1 (disjoint_iff.2 h'))
+    h (disjoint_compl_right_iff.1 (_root_.disjoint_iff.2 h'))
   exact ⟨p, le_inf_iff.1 hp⟩
 
 /-- An element `c` lies below `b` as soon as every condition whose image lies below `c` has its
@@ -389,6 +396,21 @@ theorem apply_le_apply_himp_iSup_apply_inf_iff {s : P} {ι : Sort*} {t : ι → 
     · exact ⟨r, le_rfl, fun hrs' ↦ (hrs ⟨r, le_rfl, hrs'⟩).elim⟩
   · obtain ⟨q', hq'r, hq'⟩ := h r (hrq.trans hq)
     exact ⟨q', hq'r, hq' ((hq'r.trans hrq).trans hqs)⟩
+
+/-- The image of `p` lies below the supremum of a family `c` of elements of `B` if and only if the
+conditions whose image lies below some member of the family are dense below `p`. -/
+theorem apply_le_iSup_iff {ι : Sort*} {c : ι → B} :
+    e p ≤ ⨆ i, c i ↔ ∀ q ≤ p, ∃ r ≤ q, ∃ i, e r ≤ c i := by
+  refine ⟨fun h q hq ↦ ?_, fun h ↦ e.le_of_forall_le_exists_le fun q hq ↦ ?_⟩
+  · have hq' : ¬Disjoint (e q) (⨆ i, c i) := fun hd ↦
+      e.inf_ne_bot_of_le ((OrderHomClass.mono e hq).trans h) hd.eq_bot
+    rw [disjoint_iSup_iff] at hq'
+    push Not at hq'
+    obtain ⟨i, hi⟩ := hq'
+    obtain ⟨r, hrq, hr⟩ := e.exists_le_apply_le_of_inf_ne_bot (_root_.disjoint_iff.not.1 hi)
+    exact ⟨r, hrq, i, hr⟩
+  · obtain ⟨r, hrq, i, hr⟩ := h q hq
+    exact ⟨r, hrq, hr.trans (le_iSup c i)⟩
 
 /-- A set `A` of conditions is predense below `p`, in the sense that every strengthening of `p` is
 compatible with a member of `A`, if and only if the image of `p` lies below the supremum of the
