@@ -36,7 +36,7 @@ def quotientEquivAnnihilator (H : Subgroup G) [H.Normal] :
   toFun χ := ⟨map (Subgroup.quotientMkContinuousMonoidHom H) χ,
     Subgroup.mem_pontryaginAnnihilator.mpr fun x hx ↦ by
       simpa only [map_apply, Subgroup.quotientMkContinuousMonoidHom_apply,
-        ContinuousMonoidHom.coe_comp, Function.comp_apply] using
+        MonoidHom.coe_ofClass, ContinuousMonoidHom.coe_comp, Function.comp_apply] using
         MonoidHom.mem_ker.mp (ContinuousMonoidHom.le_ker_comp_quotientMk χ hx)⟩
   invFun χ := ContinuousMonoidHom.quotientLift χ.val H fun x hx ↦
     MonoidHom.mem_ker.mpr (Subgroup.mem_pontryaginAnnihilator.mp χ.property x hx)
