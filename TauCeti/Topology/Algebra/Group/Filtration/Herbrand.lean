@@ -255,7 +255,19 @@ noncomputable def herbrandPsiOrderIso : ℝ ≃o ℝ :=
 
 @[simp]
 theorem coe_herbrandPsiOrderIso : ⇑(F.herbrandPsiOrderIso H) = F.herbrandPsi H :=
-  (rfl)
+  StrictMono.coe_orderIsoOfSurjective _ _ _
+
+/-- `ψ_H ∘ φ_H = id`. -/
+@[simp]
+theorem herbrandPsi_herbrandPsiOrderIso_symm (w : ℝ) :
+    F.herbrandPsi H ((F.herbrandPsiOrderIso H).symm w) = w :=
+  StrictMono.orderIsoOfSurjective_self_symm_apply _ _ _ w
+
+/-- `φ_H ∘ ψ_H = id`. -/
+@[simp]
+theorem herbrandPsiOrderIso_symm_herbrandPsi (u : ℝ) :
+    (F.herbrandPsiOrderIso H).symm (F.herbrandPsi H u) = u :=
+  StrictMono.orderIsoOfSurjective_symm_apply_self _ _ _ u
 
 /-- `φ_H`, the inverse of `ψ_H`, is the identity on `(-∞, 0]`. -/
 @[simp]
