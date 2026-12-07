@@ -82,7 +82,7 @@ theorem laplacianW1q0Regular_of_isLipschitzDomain {ι : Type*} [Fintype ι] [Dec
     (μ := mu) hΩ.isCompact_frontier one_pos
   refine laplacianW1q0Regular_iff.2 ⟨hlap, fun w hw H hwH hH => ?_⟩
   have hwq : MemLp (W1p.gradient w) q (mu.restrict Ω) :=
-    (hlap.eLpNorm_gradient_le hw hwH hH).trans_lt
+    memLp_iff.2 <| (hlap.eLpNorm_gradient_le hw hwH hH).trans_lt
       (ENNReal.mul_lt_top ENNReal.coe_lt_top hH.eLpNorm_lt_top)
   obtain ⟨u, hu0, -, hug⟩ :=
     W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_diff hq_top hΩ hθ
