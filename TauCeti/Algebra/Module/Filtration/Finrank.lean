@@ -12,7 +12,6 @@ public import Mathlib.LinearAlgebra.Quotient.Defs
 public import Mathlib.RingTheory.Finiteness.Defs
 
 import Mathlib.Order.SuccPred.Int
-import Mathlib.Data.Multiset.Fintype
 import Mathlib.LinearAlgebra.Dimension.DivisionRing
 import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.LinearAlgebra.Dimension.LinearMap
@@ -71,10 +70,8 @@ variable {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [Module.Finit
 /-- An exhaustive decreasing `ℤ`-indexed filtration on a finitely generated module reaches `⊤` at
 some finite index `a : ℤ`. -/
 theorem exists_eq_top_of_antitone_iSup_eq_top {Fil : ℤ → Submodule R M}
-    (hFil : Antitone Fil) (htop : ⨆ i, Fil i = ⊤) : ∃ a : ℤ, Fil a = ⊤ := by
-  have hdir : Directed (· ≤ ·) Fil := fun i j ↦
-    ⟨min i j, hFil (min_le_left i j), hFil (min_le_right i j)⟩
-  exact (Submodule.FG.exists_le_of_le_iSup hdir Module.Finite.fg_top htop.ge).imp fun _ h ↦
+    (hFil : Antitone Fil) (htop : ⨆ i, Fil i = ⊤) : ∃ a : ℤ, Fil a = ⊤ :=
+  (Submodule.FG.exists_le_of_le_iSup hFil.directed_le Module.Finite.fg_top htop.ge).imp fun _ h ↦
     top_le_iff.mp h
 
 end Finite
@@ -137,9 +134,9 @@ theorem card_filter_lt_eq_finrank_quotient_of_antitone {Fil : ℤ → Submodule 
     (J.filter (· < m)).card = Module.finrank K (M ⧸ Fil m) := by
   obtain ⟨a, ha⟩ := exists_eq_top_of_antitone_iSup_eq_top hFil htop
   rw [finrank_quotient_filtration_of_eq_top hFil ha m]
-  have hsub : (J.filter (· < m)).toFinset ⊆ Finset.Ico a m := by
+  have hsub : ∀ u ∈ J.filter (· < m), u ∈ Finset.Ico a m := by
     intro u hu
-    rw [Multiset.mem_toFinset, Multiset.mem_filter] at hu
+    rw [Multiset.mem_filter] at hu
     rw [Finset.mem_Ico]
     refine ⟨?_, hu.right⟩
     by_contra hlt
@@ -150,11 +147,8 @@ theorem card_filter_lt_eq_finrank_quotient_of_antitone {Fil : ℤ → Submodule 
       exact Module.finrank_zero_of_subsingleton
     exact (Multiset.count_pos.mpr hu.left).ne' hzero
   calc (J.filter (· < m)).card
-      = ∑ u ∈ (J.filter (· < m)).toFinset, (J.filter (· < m)).count u :=
-        (Multiset.toFinset_sum_count_eq _).symm
-    _ = ∑ u ∈ Finset.Ico a m, (J.filter (· < m)).count u :=
-        Finset.sum_subset hsub fun u _ hu ↦
-          Multiset.count_eq_zero.mpr (mt Multiset.mem_toFinset.mpr hu)
+      = ∑ u ∈ Finset.Ico a m, (J.filter (· < m)).count u :=
+        (Multiset.sum_count_eq_card hsub).symm
     _ = ∑ u ∈ Finset.Ico a m, J.count u :=
         Finset.sum_congr rfl fun u hu ↦ by
           simp only [Multiset.count_filter, (Finset.mem_Ico.mp hu).right, ↓reduceIte]
