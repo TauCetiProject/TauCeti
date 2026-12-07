@@ -122,16 +122,12 @@ private lemma map_cochainComplexEval₀_of_d_eq_zero (c : (cochainComplex L).X 0
   rw [cochainComplex_d_eval, Fin.sum_univ_two, map_zero] at hd
   simp only [Fin.val_zero, pow_zero, one_smul, Fin.val_one, pow_one, neg_smul,
     ← sub_eq_add_neg, sub_eq_zero] at hd
-  -- Along the simplex, the transport to the vertex `x` is the identity and to `y` is `γ`.
+  -- Along the simplex, the transport to the vertex `y` is `γ`.
   have he₀ := eqToHom_comp_vertexTransport_δ_zero_simplex₁ γ h₀
-  have hinv : inv (vertexTransport (δ 1).op σ) =
-      eqToHom h₁ ≫ eqToHom (initialVertex_simplex₁ γ).symm :=
-    IsIso.inv_eq_of_hom_inv_id (by
-      rw [← cancel_epi (eqToHom (initialVertex_simplex₁ γ).symm),
-        reassoc_of% eqToHom_comp_vertexTransport_δ_one_simplex₁ γ h₁, Category.comp_id])
   rw [← map_eqToHom_cochainComplexEval_zero L c _ h₀,
     ← map_eqToHom_cochainComplexEval_zero L c _ h₁]
-  simpa [hinv, ← he₀] using congrArg (L.map (vertexTransport (δ 0).op σ ≫ eqToHom h₀)) hd.symm
+  simpa [vertexTransport_eq_eqToHom (δ 1).op σ (δ_toOrderHom_zero one_ne_zero), ← he₀] using
+    congrArg (L.map (vertexTransport (δ 0).op σ ≫ eqToHom h₀)) hd.symm
 
 /-! ### The value of a class at a point -/
 
