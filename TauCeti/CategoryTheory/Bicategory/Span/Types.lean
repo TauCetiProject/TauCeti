@@ -74,7 +74,7 @@ def prodSpan (X Y : Type u) : Span (⊤ : MorphismProperty (Type u)) ⊤ X Y whe
   wr := trivial
 
 /-- Any span `X ← S → Y` in `Type u` has at most one morphism to `prodSpan X Y`. -/
-lemma _root_.CategoryTheory.Span.subsingleton_hom_prodSpan {X Y : Type u}
+instance _root_.CategoryTheory.Span.subsingleton_hom_prodSpan {X Y : Type u}
     (S : Span (⊤ : MorphismProperty (Type u)) ⊤ X Y) :
     Subsingleton (S ⟶ TauCeti.Span.prodSpan X Y) := by
   refine ⟨fun φ ψ ↦ ?_⟩
@@ -93,8 +93,7 @@ lemma _root_.CategoryTheory.Span.subsingleton_hom_prodSpan {X Y : Type u}
 @[instance_reducible]
 noncomputable def uniqueEndProdSpan (X Y : Type u) :
     Unique (prodSpan X Y ⟶ prodSpan X Y) :=
-  @Unique.mk _ ⟨𝟙 (prodSpan X Y)⟩
-    (fun φ ↦ (CategoryTheory.Span.subsingleton_hom_prodSpan (prodSpan X Y)).elim φ _)
+  ⟨⟨𝟙 (prodSpan X Y)⟩, fun φ ↦ Subsingleton.elim φ _⟩
 
 end Examples
 

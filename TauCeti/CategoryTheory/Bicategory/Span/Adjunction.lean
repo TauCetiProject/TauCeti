@@ -462,6 +462,13 @@ lemma isIso_right_r (adj : Bicategory.Adjunction L R) : IsIso R.r :=
 noncomputable def adjToHom (adj : Bicategory.Adjunction L R) : X.of ⟶ Y.of :=
   adj.unit.hom ≫ πₗ L R ≫ L.r
 
+/-- Extracting the morphism from the companion–conjoint adjunction recovers the original
+morphism. -/
+@[simp]
+lemma adjToHom_ofHomAdjunction (f : X.of ⟶ Y.of) (hᵣ : Wᵣ f) (hₗ : Wₗ f) :
+    adjToHom (ofHomAdjunction (Wₗ := Wₗ) (Wᵣ := Wᵣ) f hᵣ hₗ) = f := by
+  simp [adjToHom]
+
 lemma adjToHom_eq_right (adj : Bicategory.Adjunction L R) :
     adjToHom adj = adj.unit.hom ≫ πᵣ L R ≫ R.l := by
   rw [adjToHom, comp_comm]

@@ -53,12 +53,8 @@ section IsIso
 /-- A morphism of spans whose underlying morphism of apexes is an isomorphism is an isomorphism
 of spans. -/
 lemma isIso_of_isIso_hom {a b : C} {S₁ S₂ : Span Wₗ Wᵣ a b} (φ : S₁ ⟶ S₂) [IsIso φ.hom] :
-    IsIso φ := by
-  refine ⟨⟨⟨inv φ.hom, ?_, ?_⟩, ?_, ?_⟩⟩
-  · simp [IsIso.inv_comp_eq]
-  · simp [IsIso.inv_comp_eq]
-  · ext; simp
-  · ext; simp
+    IsIso φ :=
+  (Span.mkIso (asIso φ.hom) φ.hom_l φ.hom_r).isIso_hom
 
 /-- A morphism of spans is an isomorphism iff its underlying morphism of apexes is an
 isomorphism. -/
@@ -213,36 +209,21 @@ variable [Wₗ.ContainsIdentities] [Wᵣ.ContainsIdentities] [Wₗ.HasPullbacksA
   [Wₗ.IsStableUnderComposition] [Wᵣ.IsStableUnderComposition]
 
 /-- Horizontal composite of framed cells sharing a middle frame `g`, with outer frames
-`(f, h)` and top and bottom spans given by composition. -/
+`(f, h)` and top and bottom spans given by composition in `SpanBicat`. -/
 noncomputable def hcomp {a b c a' b' c' : C}
     {S₁ : Span Wₗ Wᵣ a b} {S₂ : Span Wₗ Wᵣ b c} {T₁ : Span Wₗ Wᵣ a' b'} {T₂ : Span Wₗ Wᵣ b' c'}
     {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'}
     (α : FramedHom S₁ T₁ f g) (β : FramedHom S₂ T₂ g h) :
-    FramedHom (S₁.comp S₂) (T₁.comp T₂) f h where
+    FramedHom (S₁ ≫ S₂ : (⟨a⟩ : SpanBicat C Wₗ Wᵣ) ⟶ ⟨c⟩)
+      (T₁ ≫ T₂ : (⟨a'⟩ : SpanBicat C Wₗ Wᵣ) ⟶ ⟨c'⟩) f h where
   hom := SpanBicat.compLiftApex (X := ⟨a'⟩) (Y := ⟨b'⟩) (Z := ⟨c'⟩) (S₁ := T₁) (S₂ := T₂)
     (SpanBicat.πₗ (X := ⟨a⟩) (Y := ⟨b⟩) (Z := ⟨c⟩) S₁ S₂ ≫ α.hom)
     (SpanBicat.πᵣ (X := ⟨a⟩) (Y := ⟨b⟩) (Z := ⟨c⟩) S₁ S₂ ≫ β.hom)
     (by
       rw [Category.assoc, α.hom_r, Category.assoc, β.hom_l]
       exact SpanBicat.comp_comm_assoc (X := ⟨a⟩) (Y := ⟨b⟩) (Z := ⟨c⟩) S₁ S₂ g)
-  hom_l := by
-    have hT : (T₁.comp T₂).l =
-        SpanBicat.πₗ (X := ⟨a'⟩) (Y := ⟨b'⟩) (Z := ⟨c'⟩) T₁ T₂ ≫ T₁.l :=
-      SpanBicat.comp_l (X := ⟨a'⟩) (Y := ⟨b'⟩) (Z := ⟨c'⟩) T₁ T₂
-    have hS : (S₁.comp S₂).l =
-        SpanBicat.πₗ (X := ⟨a⟩) (Y := ⟨b⟩) (Z := ⟨c⟩) S₁ S₂ ≫ S₁.l :=
-      SpanBicat.comp_l (X := ⟨a⟩) (Y := ⟨b⟩) (Z := ⟨c⟩) S₁ S₂
-    rw [hT, hS]
-    simp
-  hom_r := by
-    have hT : (T₁.comp T₂).r =
-        SpanBicat.πᵣ (X := ⟨a'⟩) (Y := ⟨b'⟩) (Z := ⟨c'⟩) T₁ T₂ ≫ T₂.r :=
-      SpanBicat.comp_r (X := ⟨a'⟩) (Y := ⟨b'⟩) (Z := ⟨c'⟩) T₁ T₂
-    have hS : (S₁.comp S₂).r =
-        SpanBicat.πᵣ (X := ⟨a⟩) (Y := ⟨b⟩) (Z := ⟨c⟩) S₁ S₂ ≫ S₂.r :=
-      SpanBicat.comp_r (X := ⟨a⟩) (Y := ⟨b⟩) (Z := ⟨c⟩) S₁ S₂
-    rw [hT, hS]
-    simp
+  hom_l := by simp
+  hom_r := by simp
 
 @[reassoc (attr := simp), grind =]
 lemma hcomp_hom_πₗ {a b c a' b' c' : C}
@@ -264,8 +245,8 @@ lemma hcomp_hom_πᵣ {a b c a' b' c' : C}
 
 @[simp]
 lemma id_hcomp_id {a b c : C} (S₁ : Span Wₗ Wᵣ a b) (S₂ : Span Wₗ Wᵣ b c) :
-    hcomp (id S₁) (id S₂) = id (S₁.comp S₂) := by
-  ext
+    hcomp (id S₁) (id S₂) = id (S₁ ≫ S₂ : (⟨a⟩ : SpanBicat C Wₗ Wᵣ) ⟶ ⟨c⟩) := by
+  apply FramedHom.ext
   apply SpanBicat.comp_hom_ext_apex (X := ⟨a⟩) (Y := ⟨b⟩) (Z := ⟨c⟩) <;> simp
 
 /-- Interchange law for tight and horizontal composition of framed span morphisms. -/
@@ -280,7 +261,7 @@ lemma interchange {a b c a' b' c' a'' b'' c'' : C}
     (β : FramedHom S₂ T₂ g h) (β' : FramedHom T₂ U₂ g' h')
     (hf : f ≫ f' = f'') (hg : g ≫ g' = g'') (hh : h ≫ h' = h'') :
     hcomp (vcomp α α' hf hg) (vcomp β β' hg hh) = vcomp (hcomp α β) (hcomp α' β') hf hh := by
-  ext
+  apply FramedHom.ext
   apply SpanBicat.comp_hom_ext_apex (X := ⟨a''⟩) (Y := ⟨b''⟩) (Z := ⟨c''⟩) <;> simp
 
 open CategoryTheory.Bicategory
@@ -331,45 +312,12 @@ lemma associator_naturality {a b c d a' b' c' d' : C}
         ((FramedHom.globularEquiv _ _).symm
           (@Bicategory.associator (SpanBicat C Wₗ Wᵣ) _ ⟨a⟩ ⟨b⟩ ⟨c⟩ ⟨d⟩ S₁ S₂ S₃).hom)
         (hcomp α (hcomp β γ)) (Category.id_comp f) (Category.id_comp k) := by
-  -- The hcomp projections use Span.comp, whereas the associator uses bicategory composition.
-  -- Unfold only CategoryStruct.comp below so rw sees the same span expressions in both APIs.
   apply FramedHom.ext
   apply SpanBicat.comp_hom_ext_apex (X := ⟨a'⟩) (Y := ⟨b'⟩) (Z := ⟨d'⟩)
     (S₁ := T₁) (S₂ := (T₂ : (⟨b'⟩ : SpanBicat C Wₗ Wᵣ) ⟶ ⟨c'⟩) ≫ T₃)
-  · simp only [vcomp_hom, FramedHom.globularEquiv_symm_apply_hom, Category.assoc]
-    rw [SpanBicat.associator_hom_hom_πₗ]
-    have hL := hcomp_hom_πₗ (S₁ := S₁.comp S₂) (S₂ := S₃) (T₁ := T₁.comp T₂) (T₂ := T₃)
-      (hcomp α β) γ
-    have hR := hcomp_hom_πₗ (S₁ := S₁) (S₂ := S₂.comp S₃) (T₁ := T₁) (T₂ := T₂.comp T₃)
-      α (hcomp β γ)
-    have aS := SpanBicat.associator_hom_hom_πₗ (W := ⟨a⟩) (X := ⟨b⟩) (Y := ⟨c⟩) (Z := ⟨d⟩)
-      S₁ S₂ S₃
-    dsimp only [CategoryStruct.comp] at hL hR aS ⊢
-    rw [← Category.assoc, hL, Category.assoc, hcomp_hom_πₗ α β, ← Category.assoc, ← aS,
-      Category.assoc, hR]
-  · apply SpanBicat.comp_hom_ext_apex (X := ⟨b'⟩) (Y := ⟨c'⟩) (Z := ⟨d'⟩) (S₁ := T₂) (S₂ := T₃)
-    · simp only [vcomp_hom, FramedHom.globularEquiv_symm_apply_hom, Category.assoc]
-      rw [SpanBicat.associator_hom_hom_πᵣ_πₗ]
-      have hL := hcomp_hom_πₗ (S₁ := S₁.comp S₂) (S₂ := S₃) (T₁ := T₁.comp T₂) (T₂ := T₃)
-        (hcomp α β) γ
-      have hR := hcomp_hom_πᵣ (S₁ := S₁) (S₂ := S₂.comp S₃) (T₁ := T₁) (T₂ := T₂.comp T₃)
-        α (hcomp β γ)
-      have aS := SpanBicat.associator_hom_hom_πᵣ_πₗ (W := ⟨a⟩) (X := ⟨b⟩) (Y := ⟨c⟩) (Z := ⟨d⟩)
-        S₁ S₂ S₃
-      dsimp only [CategoryStruct.comp] at hL hR aS ⊢
-      rw [← Category.assoc, hL, Category.assoc, hcomp_hom_πᵣ α β, ← Category.assoc, ← aS,
-        Category.assoc, reassoc_of% hR, hcomp_hom_πₗ β γ, Category.assoc]
-    · simp only [vcomp_hom, FramedHom.globularEquiv_symm_apply_hom, Category.assoc]
-      rw [SpanBicat.associator_hom_hom_πᵣ_πᵣ]
-      have hL := hcomp_hom_πᵣ (S₁ := S₁.comp S₂) (S₂ := S₃) (T₁ := T₁.comp T₂) (T₂ := T₃)
-        (hcomp α β) γ
-      have hR := hcomp_hom_πᵣ (S₁ := S₁) (S₂ := S₂.comp S₃) (T₁ := T₁) (T₂ := T₂.comp T₃)
-        α (hcomp β γ)
-      have aS := SpanBicat.associator_hom_hom_πᵣ_πᵣ (W := ⟨a⟩) (X := ⟨b⟩) (Y := ⟨c⟩) (Z := ⟨d⟩)
-        S₁ S₂ S₃
-      dsimp only [CategoryStruct.comp] at hL hR aS ⊢
-      rw [hL, ← Category.assoc, ← aS]
-      simp only [Category.assoc, reassoc_of% hR, hcomp_hom_πᵣ]
+  · simp
+  · apply SpanBicat.comp_hom_ext_apex (X := ⟨b'⟩) (Y := ⟨c'⟩) (Z := ⟨d'⟩)
+      (S₁ := T₂) (S₂ := T₃) <;> simp
 
 end HComp
 
