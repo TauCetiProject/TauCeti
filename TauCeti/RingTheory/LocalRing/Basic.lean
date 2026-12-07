@@ -12,7 +12,6 @@ public import Mathlib.RingTheory.LocalRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.Data.Int.GCD
 import Mathlib.Data.Nat.Factorization.Basic
-import Mathlib.Tactic.LinearCombination
 
 /-!
 # Basic facts about local rings
@@ -35,7 +34,7 @@ characteristic two the idempotent criterion identifies the zeros of the Artin–
   yields a unit.
 * `TauCeti.IsLocalRing.exists_isUnit_add_eq`: in a local ring, an element is the sum of two
   units when `2` is a unit or the element is not.
-* `TauCeti.IsLocalRing.exists_isUnit_sum_mul_eq_zero`: in a commutative local ring, weights of
+* `TauCeti.IsLocalRing.exists_isUnit_sum_mul_eq_zero`: in a local ring, weights of
   which two are units admit unit coefficients with `∑ w_k u_k = 0`, when `2` is a unit or the sum
   of the other weights is not.
 * `TauCeti.IsLocalRing.sq_add_self_eq_zero_iff`: in characteristic two, `t² + t = 0` exactly
@@ -146,10 +145,10 @@ theorem IsLocalRing.exists_isUnit_add_eq {R : Type*} [Ring R] [IsLocalRing R] (c
   · exact absurd (isUnit_sub_of_not_isUnit_of_isUnit hc isUnit_one) h1
 
 open Finset in
-/-- In a commutative local ring, weights `w` of which two, `w i` and `w j`, are units admit unit
+/-- In a local ring, weights `w` of which two, `w i` and `w j`, are units admit unit
 coefficients `u` with `∑ w_k u_k = 0`, when `2` is a unit or the sum of the other weights is not
 a unit. -/
-theorem IsLocalRing.exists_isUnit_sum_mul_eq_zero {R ι : Type*} [CommRing R] [IsLocalRing R]
+theorem IsLocalRing.exists_isUnit_sum_mul_eq_zero {R ι : Type*} [Ring R] [IsLocalRing R]
     [Fintype ι] [DecidableEq ι] (w : ι → R) {i j : ι} (hij : i ≠ j) (hi : IsUnit (w i))
     (hj : IsUnit (w j)) (h : IsUnit (2 : R) ∨ ¬IsUnit (∑ k ∈ (univ.erase i).erase j, w k)) :
     ∃ u : ι → R, (∀ k, IsUnit (u k)) ∧ ∑ k, w k * u k = 0 := by
@@ -172,7 +171,7 @@ theorem IsLocalRing.exists_isUnit_sum_mul_eq_zero {R ι : Type*} [CommRing R] [I
       simp [hkj, hki]
     rw [hrest]
     simp only [↓reduceIte, hij.symm, ← mul_assoc, IsUnit.mul_val_inv, one_mul]
-    linear_combination hst
+    rw [← add_assoc, hst, neg_add_cancel]
 
 /-- Over a local ring of characteristic two, the zeros of `t ↦ t² + t` are `0` and `1`. -/
 @[simp]
