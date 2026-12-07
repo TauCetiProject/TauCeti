@@ -33,15 +33,16 @@ generates the local homology of `X`, a copy of `K`. Which fundamental class `i^!
 classes `±[B]` of a connected oriented `B` with integral coefficients, depends on the orientations
 of `X`, of `B` and of the Thom class; it is not determined here.
 
-**The self-intersection.** For `p = n`, the Kronecker form of the cap formula
-(`TauCeti.singularKronecker_singularCup_tubeExtension`) and `f^* η = e(u)`
+**The self-intersection.** For any class `u` of degree `n` with `n + n = m`, the Kronecker form
+of the cap formula (`TauCeti.singularKronecker_singularCup_tubeExtension`) and `f^* η = e(u)`
 (`TauCeti.singularCohomologyMap_tubeExtension`) give
 
 `⟨η ⌣ η, z⟩ = ⟨e(u), i^!(z)⟩`
 
-(`TauCeti.singularKronecker_singularCup_tubeExtension_self`). For `z = [X]` this is the cup square
-of the Poincaré dual of `f_* i^![X]` on `[X]`, the self-intersection number of `f_* i^![X]`, as the
-Euler number of the bundle on the fundamental class `i^![X]` of `B`. For a closed surface embedded
+(`TauCeti.singularKronecker_singularCup_tubeExtension_self`). When moreover `u` is a Thom class and
+the hypotheses of the duality above hold (so `p = n`), for `z = [X]` this is the cup square of the
+Poincaré dual of `f_* i^![X]` on `[X]`, the self-intersection number of `f_* i^![X]`, as the Euler
+number of the bundle on the fundamental class `i^![X]` of `B`. For a closed surface embedded
 in a closed four-manifold, with the normal bundle and its Thom class, this is the identification of
 the normal Euler number with the self-intersection that the adjunction formula needs, up to the
 sign fixed by the orientations.
@@ -79,12 +80,12 @@ variable {B : Type w} [TopologicalSpace B] {F : Type*} [NormedAddCommGroup F] [N
   {X : Type w} [TopologicalSpace X] {f : C(B, X)} {Φ : C(TotalSpace F E, X)}
   {K : Type w} [CommRing K]
 
-/-- **The self-intersection of the core is the Euler number.** For a tube `Φ : E → X` around `f`
-and `u ∈ Hⁿ(E, E₀; K)` with `n + n = m`, the cup square of the tubular extension `η` of `u`,
-evaluated on a class `z ∈ Hₘ(X; K)`, is the Euler class of `u` evaluated on the shriek image
-`i^!(z)`: `⟨η ⌣ η, z⟩ = ⟨e(u), i^!(z)⟩`. For a fundamental class `z` this is the
-self-intersection number of `f_* i^!(z)`, the image of a fundamental class of the core
-(`TauCeti.isFundamentalClass_tubeShriek`). -/
+/-- **The cup square of a tubular extension is the Euler number on the shriek image.** For a tube
+`Φ : E → X` around `f` and any `u ∈ Hⁿ(E, E₀; K)` with `n + n = m`, the cup square of the tubular
+extension `η` of `u`, evaluated on a class `z ∈ Hₘ(X; K)`, is the Euler class of `u` evaluated on
+the shriek image `i^!(z)`: `⟨η ⌣ η, z⟩ = ⟨e(u), i^!(z)⟩`. When moreover `u` is a Thom class, `z`
+is a fundamental class and the hypotheses of `TauCeti.isFundamentalClass_tubeShriek` hold, this is
+the self-intersection number of `f_* i^!(z)`, the image of a fundamental class of the core. -/
 theorem singularKronecker_singularCup_tubeExtension_self (hΦ : IsOpenEmbedding Φ)
     (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hf : IsClosed (range f)) {n m : ℕ} (h : n + n = m)
     (u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) n)

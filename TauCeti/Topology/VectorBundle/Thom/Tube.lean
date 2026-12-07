@@ -62,11 +62,13 @@ proves the cap formula relating the two.
   `TauCeti.IsFramedTube.singularCap_pontryaginThomCollapse`.
 
 All of this is relative to the given tube, which need not be compatible with any orientation.
-For a Thom class `u` and manifolds `X` and `B`, the shriek map of `u` sends a fundamental class
-of `X` to some fundamental class of `B`, so `i_!(1)` is Poincaré dual to its image, and its cup
-square is the Euler number of `u` on that class (`TauCeti.Topology.VectorBundle.Thom.PoincareDual`).
-Which fundamental class occurs depends on the orientations, and the independence of the Gysin map
-from the tube is not proved here.
+Let `u` be a Thom class of a bundle of rank `n`, `X` an `m`-manifold with a fundamental class and
+`B` a connected Hausdorff `p`-manifold with a fundamental class, `n + p = m`. Then the shriek map
+of `u` sends the fundamental class of `X` to some fundamental class of `B`, so `i_!(1)` is
+Poincaré dual to its image, and for `n + n = m` its cup square on `[X]` is the Euler number of `u`
+on that class (`TauCeti.Topology.VectorBundle.Thom.PoincareDual`). Which fundamental class occurs
+depends on the orientations, and the independence of the Gysin map from the tube is not proved
+here.
 
 ## References
 
@@ -330,8 +332,9 @@ theorem tubeGysinMap_apply (hΦ : Topology.IsOpenEmbedding Φ)
   (rfl)
 
 /-- **The Gysin map sends `1` to the tubular extension of `u`.** For a Thom class `u` this is the
-class `i_!(1)` of the given tube. For manifolds `X` and `B` it is Poincaré dual to the image
-`f_* x` of some fundamental class `x` of `B`
+class `i_!(1)` of the given tube. For an `m`-manifold `X` and a connected Hausdorff `p`-manifold
+`B`, both with fundamental classes, and `n + p = m`, it is Poincaré dual to the image `f_* x` of
+some fundamental class `x` of `B`
 (`TauCeti.exists_isFundamentalClass_singularCap_tubeExtension_eq`). -/
 @[simp]
 theorem tubeGysinMap_one (hΦ : Topology.IsOpenEmbedding Φ)
