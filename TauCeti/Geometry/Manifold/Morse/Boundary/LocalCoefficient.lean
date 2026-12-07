@@ -42,8 +42,7 @@ The main results, all but the reversal and parity formulas under the Morse–Sma
   `N`-valued chains; for `N = R` it is `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundary`
   (`IsMorseSmale.twistedMorseBoundary_constant_eq_signedMorseBoundary`);
 * **naturality** (`IsMorseSmale.twistedMorseBoundary_naturality`): a morphism of local systems
-  commutes with the boundaries, so `∂ ∘ ∂ = 0` passes along isomorphisms of local systems
-  (`IsMorseSmale.twistedMorseBoundary_comp_twistedMorseBoundary_eq_zero_of_iso`);
+  commutes with the boundaries;
 * **reversal of orientations** (`twistedMorseBoundaryMap_reverse`, with no Morse–Smale
   hypothesis): reversing the orientations at the critical points of a set `S` changes the sign of
   the component from `p` to `q` once for each of `p` and `q` that lies in `S`;
@@ -966,25 +965,6 @@ theorem twistedMorseBoundary_piMap (η : L ⟶ K)
         (fun p : criticalPoints 𝓘(ℝ, E) f ↦ (η.app (FundamentalGroupoid.mk (p : M))).hom)
         (hX.twistedMorseBoundary 𝔬 L hf c) :=
   funext fun q ↦ (h.twistedMorseBoundary_naturality hf η c q).symm
-
-include h in
-/-- **`∂ ∘ ∂ = 0` passes along isomorphisms of local systems.** If the Morse boundary with
-coefficients in `L` squares to zero, so does the Morse boundary with coefficients in every local
-system isomorphic to `L`. -/
-theorem twistedMorseBoundary_comp_twistedMorseBoundary_eq_zero_of_iso (e : L ≅ K)
-    (hsq : hX.twistedMorseBoundary 𝔬 L hf ∘ₗ hX.twistedMorseBoundary 𝔬 L hf = 0) :
-    hX.twistedMorseBoundary 𝔬 K hf ∘ₗ hX.twistedMorseBoundary 𝔬 K hf = 0 := by
-  refine LinearMap.ext fun c ↦ ?_
-  -- Write `c` as the image under `e.hom` of the chain `e.inv c`.
-  have hc : LinearMap.piMap
-      (fun p : criticalPoints 𝓘(ℝ, E) f ↦ (e.hom.app (FundamentalGroupoid.mk (p : M))).hom)
-      (LinearMap.piMap
-        (fun p : criticalPoints 𝓘(ℝ, E) f ↦ (e.inv.app (FundamentalGroupoid.mk (p : M))).hom)
-        c) = c :=
-    funext fun p ↦ e.inv_hom_id_app_apply (FundamentalGroupoid.mk (p : M)) (c p)
-  rw [LinearMap.comp_apply, LinearMap.zero_apply, ← hc, h.twistedMorseBoundary_piMap hf,
-    h.twistedMorseBoundary_piMap hf, ← LinearMap.comp_apply (hX.twistedMorseBoundary 𝔬 L hf), hsq,
-    LinearMap.zero_apply, map_zero]
 
 end IsMorseSmale
 
