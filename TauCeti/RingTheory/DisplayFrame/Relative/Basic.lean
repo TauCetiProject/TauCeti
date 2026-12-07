@@ -37,15 +37,19 @@ For a unit `u` of `S'`, a *`u`-homomorphism* `(S, I, σ, σ₁) → (S', I', σ'
 map `α : S → S'` with `α I ⊆ I'`, `α ∘ σ = σ' ∘ α` and `u * α (σ₁ a) = σ₁' (α a)` for `a ∈ I`
 (`TauCeti.RelativeDisplayFrame.Hom`); it is *strict* when `u = 1`. It carries the frame constant
 `θ` to `u * θ'` (`TauCeti.RelativeDisplayFrame.Hom.map_constant`), and a `v`-homomorphism after a
-`u`-homomorphism `α` is a `v * α u`-homomorphism (`TauCeti.RelativeDisplayFrame.Hom.comp`).
+`u`-homomorphism `α` is a `v * α u`-homomorphism (`TauCeti.RelativeDisplayFrame.Hom.comp`); since
+`α 1 = 1`, strict homomorphisms compose to strict ones
+(`TauCeti.RelativeDisplayFrame.Hom.compStrict`). A homomorphism can be re-indexed along an equality
+of units (`TauCeti.RelativeDisplayFrame.Hom.copyUnit`), and up to this re-indexing composition is
+unital and associative.
 
 ## Main definitions
 
 * `TauCeti.RelativeDisplayFrame π q I`: the `O`-frame structures `(σ, σ₁)` on an `O`-algebra `S`
   with an ideal `I`.
 * `TauCeti.RelativeDisplayFrame.constant`: the frame constant `θ`.
-* `TauCeti.RelativeDisplayFrame.Hom F F' u`: `u`-homomorphisms of `O`-frames, with `id` and
-  `comp`.
+* `TauCeti.RelativeDisplayFrame.Hom F F' u`: `u`-homomorphisms of `O`-frames, with `id`, `comp`,
+  `copyUnit` and the strict composite `compStrict`.
 * `TauCeti.RelativeDisplayFrame.ofFrobeniusLift`: the `O`-frame `(S, π S, σ, σ₁)` with
   `σ₁ (π a) = σ a`, for `π` a non-zero-divisor of `S` in its Jacobson radical.
 * `TauCeti.RelativeDisplayFrame.toDisplayFrame`: an `O`-frame with `π = p` in `S` and `q = p` as a
@@ -131,12 +135,10 @@ theorem algebraMap_mem_jacobson (F : RelativeDisplayFrame π q I) :
 
 /-- An element of an `S`-module is determined by its multiples by the values of `σ₁`, because
 these values generate the unit ideal. -/
-theorem eq_of_forall_divFrobenius_smul_eq {M : Type w} [AddCommGroup M] [Module S M] {m m' : M}
-    (h : ∀ a : I, F.divFrobenius a • m = F.divFrobenius a • m') : m = m' := by
-  rw [← sub_eq_zero, ← Submodule.mem_bot S]
-  refine Submodule.mem_of_span_top_of_smul_mem _ _ F.span_range_divFrobenius _ ?_
-  rintro ⟨_, a, rfl⟩
-  rw [Submodule.mem_bot, smul_sub, h, sub_self]
+theorem eq_of_forall_divFrobenius_smul_eq {M : Type w} [AddCommMonoid M] [Module S M] {m m' : M}
+    (h : ∀ a : I, F.divFrobenius a • m = F.divFrobenius a • m') : m = m' :=
+  Submodule.eq_of_forall_smul_eq_of_span_eq_top F.span_range_divFrobenius
+    (Set.forall_mem_range.mpr h)
 
 /-- There is a unique `θ` with `σ a = θ * σ₁ a` for every `a ∈ I`. -/
 theorem existsUnique_constant :
@@ -220,21 +222,23 @@ theorem map_divFrobenius (f : Hom F F' u) (a : I) :
     F'.divFrobenius ⟨f a, f.map_mem a.property⟩ = u * f (F.divFrobenius a) :=
   f.map_divFrobenius' a
 
-/-- The images of the values of `σ₁` under a `u`-homomorphism generate the unit ideal. -/
-theorem span_range_map_divFrobenius (f : Hom F F' u) :
-    Ideal.span (Set.range fun a : I ↦ f (F.divFrobenius a)) = ⊤ := by
-  have := congrArg (Ideal.map (f : S →+* S')) F.span_range_divFrobenius
-  rwa [Ideal.map_span, Ideal.map_top, ← Set.range_comp] at this
-
 /-- A `u`-homomorphism carries the frame constant `θ` to `u * θ'`. -/
-theorem map_constant (f : Hom F F' u) : f F.constant = u * F'.constant := by
-  refine Ideal.eq_of_forall_mul_eq_of_span_eq_top f.span_range_map_divFrobenius
-    (Set.forall_mem_range.mpr fun a ↦ ?_)
-  have h₁ := F'.frobenius_eq_constant_mul ⟨f a, f.map_mem a.property⟩
-  have h₂ := congrArg f (F.frobenius_eq_constant_mul a)
-  rw [map_mul, map_frobenius] at h₂
-  rw [map_divFrobenius] at h₁
-  linear_combination h₁ - h₂
+@[simp]
+theorem map_constant (f : Hom F F' u) : f F.constant = u * F'.constant :=
+  (f : S →+* S').map_eq_mul_of_span_range_eq_top F.span_range_divFrobenius (fun _ ↦ f.map_mem)
+    f.map_frobenius f.map_divFrobenius F.frobenius_eq_constant_mul F'.frobenius_eq_constant_mul
+
+/-- A `u`-homomorphism as a `u'`-homomorphism, for `u = u'`; the underlying map is unchanged
+(`TauCeti.RelativeDisplayFrame.Hom.coe_copyUnit`). -/
+def copyUnit (f : Hom F F' u) {u' : S'ˣ} (h : u = u') : Hom F F' u' where
+  toAlgHom := f.toAlgHom
+  map_mem' := f.map_mem'
+  map_frobenius' := f.map_frobenius'
+  map_divFrobenius' a := h ▸ f.map_divFrobenius' a
+
+@[simp]
+theorem coe_copyUnit (f : Hom F F' u) {u' : S'ˣ} (h : u = u') : ⇑(f.copyUnit h) = f :=
+  (rfl)
 
 variable (F) in
 /-- The identity strict homomorphism. -/
@@ -266,6 +270,32 @@ def comp (g : Hom F' F'' v) (f : Hom F F' u) :
 theorem comp_apply (g : Hom F' F'' v) (f : Hom F F' u) (s : S) : g.comp f s = g (f s) :=
   (rfl)
 
+/-- Composition with the identity on the right, up to the unit `u * α 1 = u`. -/
+@[simp]
+theorem comp_id (f : Hom F F' u) : (f.comp (Hom.id F)).copyUnit (by simp) = f :=
+  (rfl)
+
+/-- Composition with the identity on the left, up to the unit `1 * u = u`. -/
+@[simp]
+theorem id_comp (f : Hom F F' u) : ((Hom.id F').comp f).copyUnit (by ext; simp) = f :=
+  (rfl)
+
+/-- Composition is associative, up to the equality of the two composite units. -/
+theorem comp_assoc {S''' : Type*} [CommRing S'''] [Algebra O S'''] {I''' : Ideal S'''}
+    {F''' : RelativeDisplayFrame π q I'''} {w : S'''ˣ} (h : Hom F'' F''' w) (g : Hom F' F'' v)
+    (f : Hom F F' u) :
+    ((h.comp g).comp f).copyUnit (by ext; simp [mul_assoc]) = h.comp (g.comp f) :=
+  (rfl)
+
+/-- The composite of two strict homomorphisms, as a strict homomorphism. -/
+def compStrict (g : Hom F' F'' 1) (f : Hom F F' 1) : Hom F F'' 1 :=
+  (g.comp f).copyUnit (by simp)
+
+@[simp]
+theorem compStrict_apply (g : Hom F' F'' 1) (f : Hom F F' 1) (s : S) :
+    g.compStrict f s = g (f s) :=
+  (rfl)
+
 end Hom
 
 section FrobeniusLift
@@ -279,15 +309,11 @@ noncomputable def ofFrobeniusLift (hπ : IsRegular (algebraMap O S π))
     (hσ : ∀ s, algebraMap O S π ∣ σ s - s ^ q) :
     RelativeDisplayFrame π q (Ideal.span {algebraMap O S π}) where
   frobenius := σ
-  divFrobenius := (σ : S →+* S).toSemilinearMap ∘ₛₗ
-    (LinearEquiv.toSpanSingletonOfInjective (algebraMap O S π) hπ.right).symm.toLinearMap
+  divFrobenius := (σ : S →+* S).divSpanSingleton hπ.right
   dvd_frobenius_sub_pow := hσ
   sup_span_le_jacobson := by
     rwa [sup_idem, Ideal.span_le, Set.singleton_subset_iff]
-  span_range_divFrobenius := by
-    refine Ideal.eq_top_of_isUnit_mem _ (Ideal.subset_span
-      ⟨LinearEquiv.toSpanSingletonOfInjective (algebraMap O S π) hπ.right 1, ?_⟩) isUnit_one
-    simp
+  span_range_divFrobenius := (σ : S →+* S).span_range_divSpanSingleton hπ.right
 
 variable (hπ : IsRegular (algebraMap O S π)) (hjac : algebraMap O S π ∈ Ring.jacobson S)
   (σ : S →ₐ[O] S) (hσ : ∀ s, algebraMap O S π ∣ σ s - s ^ q)
@@ -300,27 +326,19 @@ theorem ofFrobeniusLift_frobenius : (ofFrobeniusLift hπ hjac σ hσ).frobenius 
 theorem ofFrobeniusLift_divFrobenius_apply (x : Ideal.span {algebraMap O S π}) :
     (ofFrobeniusLift hπ hjac σ hσ).divFrobenius x =
       σ ((LinearEquiv.toSpanSingletonOfInjective (algebraMap O S π) hπ.right).symm x) :=
-  (rfl)
+  (σ : S →+* S).divSpanSingleton_apply hπ.right x
 
 /-- The divided Frobenius of `ofFrobeniusLift` sends `π a` to `σ a`. -/
 @[simp]
 theorem ofFrobeniusLift_divFrobenius_algebraMap_mul (a : S) :
     (ofFrobeniusLift hπ hjac σ hσ).divFrobenius
-      ⟨algebraMap O S π * a, Ideal.mul_mem_right a _ (Ideal.mem_span_singleton_self _)⟩ = σ a := by
-  have : (⟨algebraMap O S π * a, Ideal.mul_mem_right a _ (Ideal.mem_span_singleton_self _)⟩ :
-      Ideal.span {algebraMap O S π}) =
-        ⟨a • algebraMap O S π, Submodule.smul_mem _ a (Submodule.mem_span_singleton_self _)⟩ :=
-    Subtype.ext (mul_comm _ _)
-  rw [this, ofFrobeniusLift_divFrobenius_apply,
-    LinearEquiv.toSpanSingletonOfInjective_symm_mk_smul]
+      ⟨algebraMap O S π * a, Ideal.mul_mem_right a _ (Ideal.mem_span_singleton_self _)⟩ = σ a :=
+  (σ : S →+* S).divSpanSingleton_mul hπ.right a
 
 /-- The divided Frobenius of `ofFrobeniusLift` is determined by `π σ₁ x = σ x`. -/
 theorem algebraMap_mul_ofFrobeniusLift_divFrobenius (x : Ideal.span {algebraMap O S π}) :
-    algebraMap O S π * (ofFrobeniusLift hπ hjac σ hσ).divFrobenius x = σ x := by
-  have h := congrArg σ
-    (LinearEquiv.toSpanSingletonOfInjective_symm_apply_smul (algebraMap O S π) hπ.right x)
-  rw [smul_eq_mul, map_mul, AlgHom.commutes] at h
-  rw [ofFrobeniusLift_divFrobenius_apply, mul_comm, h]
+    algebraMap O S π * (ofFrobeniusLift hπ hjac σ hσ).divFrobenius x = σ x :=
+  (congrArg (· * _) (σ.commutes π).symm).trans ((σ : S →+* S).mul_divSpanSingleton hπ.right x)
 
 /-- The frame constant of `ofFrobeniusLift` is `π`. -/
 @[simp]
