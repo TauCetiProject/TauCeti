@@ -39,7 +39,7 @@ variable (R : Type u) (A : Type v) [CommSemiring R] [Ring A] [Algebra R A]
 noncomputable def dividedCommutator : A →ₗ[R] A →ₗ[R] A :=
   LinearMap.codRestrict₂ (LinearMap.mul R A - (LinearMap.mul R A).flip)
     (LinearMap.mul R A h)
-    (fun _ _ heq ↦ hregular (by simpa only [LinearMap.mul_apply'] using heq))
+    hregular
     fun x y ↦ by
       obtain ⟨q, hq⟩ := hdiv x y
       exact LinearMap.mem_range.mpr ⟨q, by
@@ -49,8 +49,8 @@ noncomputable def dividedCommutator : A →ₗ[R] A →ₗ[R] A :=
 @[simp]
 theorem mul_dividedCommutator (x y : A) :
     h * dividedCommutator R A h hregular hdiv x y = x * y - y * x := by
-  rw [← LinearMap.mul_apply' (R := R) h, dividedCommutator, LinearMap.codRestrict₂_apply]
-  simp only [LinearMap.mul_apply', LinearMap.sub_apply, LinearMap.flip_apply]
+  unfold dividedCommutator
+  exact LinearMap.codRestrict₂_apply _ _ _ _ x y
 
 /-- The divided commutator is characterized by its ambient multiplication equation. -/
 theorem dividedCommutator_eq_iff (x y q : A) :
@@ -78,6 +78,7 @@ theorem dividedCommutator_swap (x y : A) :
     dividedCommutator R A h hregular hdiv x y =
       -dividedCommutator R A h hregular hdiv y x := by
   apply hregular
+  dsimp only
   rw [mul_neg, mul_dividedCommutator, mul_dividedCommutator, neg_sub]
 
 @[simp]
@@ -116,6 +117,7 @@ theorem dividedCommutator_mul_right (x y z : A) (hy : Commute h y) :
       y * dividedCommutator R A h hregular hdiv x z +
         dividedCommutator R A h hregular hdiv x y * z := by
   apply hregular
+  dsimp only
   rw [mul_dividedCommutator, mul_add,
     mul_mul_dividedCommutator R A h hregular hdiv y x z hy, mul_dividedCommutator_mul]
   noncomm_ring
@@ -126,6 +128,7 @@ theorem dividedCommutator_mul_left (x y z : A) (hx : Commute h x) :
       x * dividedCommutator R A h hregular hdiv y z +
         dividedCommutator R A h hregular hdiv x z * y := by
   apply hregular
+  dsimp only
   rw [mul_dividedCommutator, mul_add,
     mul_mul_dividedCommutator R A h hregular hdiv x y z hx, mul_dividedCommutator_mul]
   noncomm_ring
