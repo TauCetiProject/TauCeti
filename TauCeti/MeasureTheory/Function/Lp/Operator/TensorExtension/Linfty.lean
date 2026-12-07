@@ -18,8 +18,9 @@ import TauCeti.MeasureTheory.Function.StronglyMeasurable.AEScalarTests
 Let `T : L∞(μ) → L^q(ν)` be a bounded operator between scalar Lebesgue spaces on σ-finite measure
 spaces, and let `X` be a Banach space. On `L∞(μ; X)` finitely valued simple functions are not dense,
 so the density argument used for finite source exponents does not extend `T` to `X`-valued
-functions. When `T` is the adjoint of an operator `V : Lʳ(ν) → L¹(μ)`, `q = r'`, it extends to
-countably valued functions instead, and these are dense.
+functions. When `T` is the adjoint of an operator `V : Lʳ(ν) → L¹(μ)`, `q = r'`, and `T` is
+moreover positive or `q = ∞`, it extends to countably valued functions instead, and these are
+dense.
 
 We assume that for every measurable `E` of finite `ν`-measure the functional `f ↦ ∫_E T f dν` is
 integration against some `w ∈ L¹(μ)` (for a preadjoint `V`, take `w = V 𝟙_E`, see
@@ -87,9 +88,9 @@ theorem norm_le_of_forall_compLp_eq (hT : T.IsPositiveOnLp ∨ q = ∞) {f : Lp 
         filter_upwards [l.coeFn_compLp f, Lp.ae_norm_le_norm_top f,
           Lp.coeFn_smul (‖f‖ : 𝕜) (linftyIndicator μ 𝕜 univ .univ),
           coeFn_linftyIndicator (μ := μ) (R := 𝕜) MeasurableSet.univ] with s h₁ h₂ h₃ h₄
-        rw [h₃, Pi.smul_apply, h₄, indicator_univ, Pi.one_apply, smul_eq_mul, mul_one,
-          ofReal_le_ofReal, h₁]
-        exact (l.le_of_opNorm_le hl _).trans (by rw [one_mul]; exact h₂)
+        simp only [b, h₃, h₄, h₁, Pi.smul_apply, indicator_univ, Pi.one_apply, smul_eq_mul,
+          mul_one, ofReal_le_ofReal]
+        exact ((l.le_of_opNorm_le hl _).trans_eq (one_mul _)).trans h₂
       filter_upwards [hre l, hT.ae_norm_le_re_of_ae_norm_le hlf] with t h₁ h₂
       exact h₁.trans h₂
     calc ‖F‖ ≤ ‖T b‖ := Lp.norm_le_norm_of_ae_le (hb.mono fun t ht => ht.trans (re_le_norm _))
@@ -292,8 +293,7 @@ theorem linftyExtension_toSpanSingleton_compLp [SigmaFinite μ] [SigmaFinite ν]
     (hT : T.IsPositiveOnLp ∨ q = ∞) (φ : Lp 𝕜 ∞ μ) (x : X) :
     T.linftyExtension X ((toSpanSingleton 𝕜 x).compLp φ) = (toSpanSingleton 𝕜 x).compLp (T φ) := by
   refine Lp.eq_of_forall_compLp_eq (𝕜 := 𝕜) fun l => ?_
-  rw [compLp_linftyExtension hw hT, compLp_compLp, compLp_compLp, compLp_comp_toSpanSingleton,
-    compLp_comp_toSpanSingleton, map_smul]
+  simp [compLp_linftyExtension hw hT, compLp_comp_toSpanSingleton]
 
 /-- Under the hypotheses of `ContinuousLinearMap.compLp_linftyExtension`, `T` has a tensor
 extension to `X`: `ContinuousLinearMap.linftyExtension` satisfies the tensor identity

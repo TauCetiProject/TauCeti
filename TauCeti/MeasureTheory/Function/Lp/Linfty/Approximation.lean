@@ -21,11 +21,12 @@ density at the exponent `∞`.
 * In the support-restricted space `L∞_σ` (`TauCeti.linftySigma`), bounded countably-valued
   functions `∑ₙ 𝟙_{Aₙ} cₙ`, with pairwise disjoint measurable `Aₙ` of finite measure, are norm
   dense. The approximant can be chosen with `‖cₙ‖ ≤ ‖f‖` and hence with norm at most `‖f‖`
-  (`TauCeti.exists_ae_eq_tsum_indicator_const_dist_lt`); for σ-finite `μ` these classes are dense
-  in all of native `L∞` (`TauCeti.dense_setOf_ae_hasSum_indicator`). Moreover the closure of
-  these classes is exactly `L∞_σ` (`TauCeti.closure_setOf_ae_eq_tsum_indicator_const`). In a
-  representation `f = ∑ₙ 𝟙_{Aₙ} xₙ` the values on sets of positive measure are bounded by `‖f‖`,
-  and the others can be replaced by zero (`TauCeti.exists_norm_le_ae_hasSum_indicator`).
+  (`MeasureTheory.AEFinStronglyMeasurable.exists_ae_eq_tsum_indicator_const_dist_lt`); for
+  σ-finite `μ` these classes are dense in all of native `L∞`
+  (`TauCeti.dense_setOf_ae_hasSum_indicator`). Moreover the closure of these classes is exactly
+  `L∞_σ` (`TauCeti.closure_setOf_ae_eq_tsum_indicator_const`). In a representation
+  `f = ∑ₙ 𝟙_{Aₙ} xₙ` the values on sets of positive measure are bounded by `‖f‖`, and the others
+  can be replaced by zero (`TauCeti.exists_norm_le_ae_hasSum_indicator`).
 * In native `L∞`, simple functions approximate locally in measure: on a set of finite measure and
   outside a set of arbitrarily small measure, a simple function of finite-measure support bounded
   by `‖f‖` is uniformly close to `f`
@@ -49,16 +50,14 @@ open scoped ENNReal Topology
 
 variable {α 𝕜 E : Type*} [MeasurableSpace α] [NormedAddCommGroup E] {μ : Measure α}
 
-namespace TauCeti
-
-variable [NormedField 𝕜] [NormedSpace 𝕜 E]
+namespace MeasureTheory.AEFinStronglyMeasurable
 
 /-- **Countably-valued approximation in `L∞_σ`.** Every class `f ∈ L∞_σ`, that is, every almost
 everywhere finitely strongly measurable class, is within `ε` of the class of a countable sum
 `∑ₙ 𝟙_{Aₙ} cₙ` over pairwise disjoint measurable sets of finite measure, with `‖cₙ‖ ≤ ‖f‖`. The
 approximating class lies in `L∞_σ` and has norm at most `‖f‖`. -/
-theorem exists_ae_eq_tsum_indicator_const_dist_lt {f : Lp E ∞ μ} (hf : AEFinStronglyMeasurable f μ)
-    {ε : ℝ} (hε : 0 < ε) :
+theorem exists_ae_eq_tsum_indicator_const_dist_lt {f : Lp E ∞ μ}
+    (hf : AEFinStronglyMeasurable f μ) {ε : ℝ} (hε : 0 < ε) :
     ∃ (A : ℕ → Set α) (c : ℕ → E), (∀ n, MeasurableSet (A n)) ∧ (∀ n, μ (A n) < ∞) ∧
       Pairwise (Disjoint on A) ∧ (∀ n, ‖c n‖ ≤ ‖f‖) ∧
       ∃ g : Lp E ∞ μ, AEFinStronglyMeasurable g μ ∧
@@ -85,6 +84,12 @@ theorem exists_ae_eq_tsum_indicator_const_dist_lt {f : Lp E ∞ μ} (hf : AEFinS
     filter_upwards [hae, hGmem.coeFn_toLp] with x hx hGx
     exact hGx ▸ hx.le
 
+end MeasureTheory.AEFinStronglyMeasurable
+
+namespace TauCeti
+
+variable [NormedField 𝕜] [NormedSpace 𝕜 E]
+
 /-- **Density of countably-valued functions in `L∞_σ`.** The closure in native `L∞` of the
 classes of countable sums `∑ₙ 𝟙_{Aₙ} cₙ`, over pairwise disjoint measurable sets of finite
 measure, is the support-restricted space `L∞_σ`. -/
@@ -98,7 +103,7 @@ theorem closure_setOf_ae_eq_tsum_indicator_const :
       (finStronglyMeasurable_tsum_indicator_const hA hμA hAd c).aefinStronglyMeasurable
   · refine Metric.mem_closure_iff.2 fun ε hε ↦ ?_
     obtain ⟨A, c, hA, hμA, hAd, -, g, -, hg, -, hfg⟩ :=
-      exists_ae_eq_tsum_indicator_const_dist_lt (mem_linftySigma_iff.1 hf) hε
+      (mem_linftySigma_iff.1 hf).exists_ae_eq_tsum_indicator_const_dist_lt hε
     exact ⟨g, ⟨A, c, hA, hμA, hAd, hg⟩, hfg⟩
 
 /-- **Density of countably-valued functions for σ-finite measures.** If `μ` is σ-finite, the
@@ -109,8 +114,9 @@ theorem dense_setOf_ae_hasSum_indicator [SigmaFinite μ] :
       (∀ n, μ (A n) < ∞) ∧ Pairwise (Disjoint on A) ∧
       ∀ᵐ x ∂μ, HasSum (fun n ↦ (A n).indicator (fun _ ↦ c n) x) (g x)} :=
   Metric.dense_iff.2 fun f r hr ↦ by
-    obtain ⟨A, c, hA, hμA, hAd, -, g, -, hg, -, hfg⟩ := exists_ae_eq_tsum_indicator_const_dist_lt
-      ((Lp.stronglyMeasurable f).finStronglyMeasurable μ).aefinStronglyMeasurable hr
+    obtain ⟨A, c, hA, hμA, hAd, -, g, -, hg, -, hfg⟩ :=
+      ((Lp.stronglyMeasurable f).finStronglyMeasurable μ).aefinStronglyMeasurable
+        |>.exists_ae_eq_tsum_indicator_const_dist_lt hr
     exact ⟨g, Metric.mem_ball.2 (by rwa [dist_comm]), A, c, hA, hμA, hAd,
       hg.mono fun x hx ↦ by rw [hx]; exact hAd.hasSum_indicator_apply (fun n _ ↦ c n) x⟩
 

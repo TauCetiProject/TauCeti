@@ -31,15 +31,15 @@ a countable family of pairwise disjoint measurable sets. A bounded countably val
   (`ContinuousLinearMap.ae_sum_norm_apply_linftyIndicator_le_opNorm`).
 * In either case, the partial sums have a common `L^q` majorant of seminorm at most `‖T‖`
   (`ContinuousLinearMap.exists_memLp_ae_sum_norm_le`). For `‖xᵢ‖ ≤ C`, the series
-  `∑ᵢ (T 𝟙_{Aᵢ}) xᵢ` converges absolutely almost everywhere to an element of `L^q(ν; X)` of
+  `∑ᵢ (T 𝟙_{Aᵢ}) xᵢ` converges almost everywhere to an element of `L^q(ν; X)` of
   norm at most `C ‖T‖` (`ContinuousLinearMap.exists_ae_hasSum_apply_linftyIndicator_smul`).
 * Positivity does not make `T` countably additive on partitions: an invariant mean on `ℓ∞(ℤ)` is
-  positive, takes `1` to `1` and vanishes on every singleton. Countable additivity holds when `ν`
-  is σ-finite and the functionals `f ↦ ∫_E T f dν`, for `E` of finite measure, are given by
-  integrable densities on the source, as they are when `T` has a preadjoint `V : Lʳ(ν) → L¹(μ)`
-  (`ContinuousLinearMap.exists_integrable_setIntegral_eq_of_preadjoint`). If moreover the partial
-  sums of `|T 𝟙_{Aᵢ}|` are dominated in `L^q(ν)`, then `T (∑ᵢ cᵢ 𝟙_{Aᵢ}) = ∑ᵢ cᵢ T 𝟙_{Aᵢ}` almost
-  everywhere for bounded coefficients `cᵢ`
+  positive, takes `1` to `1` and vanishes on every singleton. Countable additivity holds under two
+  conditions together: `ν` is σ-finite and the functionals `f ↦ ∫_E T f dν`, for `E` of finite
+  measure, are given by integrable densities on the source, as they are when `T` has a preadjoint
+  `V : Lʳ(ν) → L¹(μ)` (`ContinuousLinearMap.exists_integrable_setIntegral_eq_of_preadjoint`); and
+  the partial sums of `|T 𝟙_{Aᵢ}|` are dominated in `L^q(ν)`. Then
+  `T (∑ᵢ cᵢ 𝟙_{Aᵢ}) = ∑ᵢ cᵢ T 𝟙_{Aᵢ}` almost everywhere for bounded coefficients `cᵢ`
   (`ContinuousLinearMap.ae_hasSum_apply_linftyIndicator_mul`). For positive `T` this gives
   `∑ᵢ T 𝟙_{Aᵢ} = T 𝟙_{⋃ᵢ Aᵢ}` almost everywhere
   (`ContinuousLinearMap.IsPositiveOnLp.ae_hasSum_apply_linftyIndicator`, and
@@ -180,7 +180,7 @@ theorem exists_memLp_ae_sum_norm_le [Countable ι] (hT : T.IsPositiveOnLp ∨ q 
 /-- **The candidate image of a countably valued function under a bounded operator.** Let
 `T : L∞(μ) → L^q(ν)` be positive or let `q = ∞`, let `Aᵢ` be pairwise disjoint measurable sets,
 and let `xᵢ` be vectors of a Banach space with `‖xᵢ‖ ≤ C`. Then `∑ᵢ (T 𝟙_{Aᵢ}) xᵢ` converges
-absolutely almost everywhere to an element of `L^q(ν; X)` of norm at most `C ‖T‖`. -/
+almost everywhere to an element of `L^q(ν; X)` of norm at most `C ‖T‖`. -/
 theorem exists_ae_hasSum_apply_linftyIndicator_smul {X : Type*}
     [NormedAddCommGroup X] [NormedSpace 𝕜 X] [CompleteSpace X] [Countable ι]
     (hT : T.IsPositiveOnLp ∨ q = ∞) (hA : ∀ i, MeasurableSet (A i)) (hd : Pairwise (Disjoint on A))
