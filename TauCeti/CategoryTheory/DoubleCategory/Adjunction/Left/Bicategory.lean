@@ -323,11 +323,11 @@ theorem horizontalEvaluation_hWhiskerRight_toPath {B : Type u} [Bicategory.{w, v
   rw [(pathEvaluation B).map₂_whisker_right, StrictPseudofunctor.mapComp_eq_eqToIso,
     StrictPseudofunctor.mapComp_eq_eqToIso]
   simp only [pathEvaluation_map₂, eqToIso.hom, eqToIso.inv, Paths.eqToHom_def]
-  -- erw unfolds Paths morphisms inside the evaluation pseudofunctor.
-  erw [Paths.whiskerRight_def, Quiver.Path.whiskerRightEval_def, Quiver.Path.evalComp_toPath,
-    Quiver.Path.evalComp_toPath, Quiver.Path.evalCons_cons, Quiver.Path.evalCons_cons]
-  -- The remaining transports are reflexive after evaluating the singleton path.
-  change 𝟙 _ ≫ (𝟙 _ ≫ (horizontalEvaluation B a c).map α ▷ f ≫ 𝟙 _) ≫ 𝟙 _ = _
+  -- Unfold the evaluated globular endpoints to apply the path-whiskering formula.
+  erw [Paths.whiskerRight_toPath]
+  -- The strict path projection preserves concatenation definitionally, so its constraints
+  -- are reflexive; normalize only these outer comparison transports.
+  change 𝟙 _ ≫ (horizontalEvaluation B a c).map α ▷ f ≫ 𝟙 _ = _
   simp
 
 /-- Evaluating the recursive horizontal representation isomorphism gives the equality

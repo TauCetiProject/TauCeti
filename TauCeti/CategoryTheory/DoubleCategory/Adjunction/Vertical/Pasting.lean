@@ -102,16 +102,17 @@ theorem verticalEvaluation_hWhiskerRight_toPath {a b c b' d : B}
         (((leftAdjointDoubleCategory B).transpose.hWhiskerRight
           (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ f)).map α)).unop =
       ((verticalEvaluation B a c).map α).unop ▷ f := by
-  -- Identify vertical globular whiskering with the composition bifunctor on an identity.
+  -- Vertical globular whiskering is the composition bifunctor evaluated at an identity.
   change ((verticalEvaluation B a d).map
     ((leftAdjointDoubleCategory B).transpose.hCompFunctor.map
       (Prod.mkHom α (𝟙 _)))).unop = _
   rw [verticalEvaluation_vComp]
-  -- erw identifies evaluation objects with the specified adjunction composites.
-  erw [Path.evalAdjunctionComp_cons_toPath, Path.evalAdjunctionComp_cons_toPath]
-  erw [(verticalEvaluation B c d).map_id, unop_id, whiskerLeft_id]
-  -- The remaining comparison maps are identities on the evaluated composites.
-  change 𝟙 _ ≫ ((verticalEvaluation B a c).map α).unop ▷ f ≫ 𝟙 _ ≫ 𝟙 _ = _
+  -- Singleton comparison maps and functor identities live in evaluated adjunction
+  -- hom-categories; semireducible rewriting identifies those endpoint wrappers.
+  erw [Path.evalAdjunctionComp_cons_toPath, Path.evalAdjunctionComp_cons_toPath,
+    (verticalEvaluation B c d).map_id, unop_id]
+  -- Normalize the comparison identities and singleton evaluation before category simp.
+  change 𝟙 _ ≫ ((verticalEvaluation B a c).map α).unop ▷ f ≫ _ ◁ (𝟙 _) ≫ 𝟙 _ = _
   simp
 
 /-- Evaluating the recursive vertical representation isomorphism yields the opposite

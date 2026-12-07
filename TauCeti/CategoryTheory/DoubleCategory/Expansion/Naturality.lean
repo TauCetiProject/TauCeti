@@ -223,14 +223,31 @@ theorem expandExtractIso_extract_trans_extractExpandIso :
   -- Peel off the outer `extractExpandIso` cast before unfolding `expandExtractIso`.
   erw [StrictDoubleFunctor.comp_map, StrictDoubleFunctor.id_map, expandSquareEquiv_apply]
   refine (Cell.cast_heq (D := R.extract.toDoubleCategoryStruct) _ _ _ _ _).trans ?_
+  -- Extraction and expanded singleton cells use definitionally equal boundary wrappers.
   erw [RepresentedImplicitDoubleIso.extract_hom, RepresentedImplicitDoubleFunctor.extract_map,
-    ImplicitDoubleFunctor.mapSquare_def, expandExtractIso_hom_map, expandExtractCellEquiv_apply,
-    reduceCellEquiv_toPath]
-  exact Cell.cast_heq (D := D.toDoubleCategoryStruct) _ _ _ _ _
+    ImplicitDoubleFunctor.mapSquare_def]
+  exact R.expandExtractIso_hom_map_toPath_heq α
 
 section Comparison
 
 variable {E : StrictDoubleCategory.{s₂} O₂ H₂ V₂} (e : StrictDoubleIso R.extract E)
+
+/-- The composite comparison has the object map of the strict isomorphism. -/
+-- Use explicitly: the projection simp lemmas already simplify this composite.
+theorem expandExtractIso_trans_hom_obj (a : O) :
+    (R.expandExtractIso.trans e.expandRepresented).hom.obj a = e.hom.obj a := by
+  simp only [RepresentedImplicitDoubleIso.trans_hom,
+    RepresentedImplicitDoubleFunctor.comp_obj,
+    StrictDoubleIso.expandRepresented_hom, StrictDoubleFunctor.expandRepresented_obj]
+
+/-- Extracting the composite comparison recovers the given strict isomorphism after
+composing with the extraction-after-expansion comparison. -/
+-- Use explicitly: simp normalizes extraction of composites and right-associates trans.
+theorem expandExtractIso_trans_extract_trans_extractExpandIso :
+    (R.expandExtractIso.trans e.expandRepresented).extract.trans E.extractExpandIso = e := by
+  rw [RepresentedImplicitDoubleIso.extract_trans, StrictDoubleIso.trans_assoc,
+    StrictDoubleIso.extractExpandIso_naturality, ← StrictDoubleIso.trans_assoc,
+    expandExtractIso_extract_trans_extractExpandIso, StrictDoubleIso.refl_trans]
 
 /-- The composite comparison acts on horizontal paths by the expanded strict isomorphism. -/
 theorem expandExtractIso_trans_hom_hMap {a b : O} (p : @Quiver.Path O H a b) :

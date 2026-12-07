@@ -82,12 +82,9 @@ private theorem verticalCellEquiv_repIso_hom {b d : B} (r : @Path B (adjunctionQ
       eqToHom (by
         rw [Path.evalAdjunction_toPath]
         exact congrArg Adj.Hom.l (verticalRepresentation_rep B r)) := by
-  have h := congrArg (fun σ ↦ σ.unop.τl) (verticalRepresentation_repIso_hom r)
-  -- erw unfolds the transposed globular homEquiv and the evaluation objects in Adj.Hom.
-  erw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply, eqToHom_unop] at h
-  exact h.trans ((Adj.eqToHom_τl _).trans (by
-    apply eq_of_heq
-    exact TauCeti.eqToHom_congr_heq (by simp) _ _))
+  exact verticalCellEquiv_eqToHom B _ (by
+    simpa only [Path.evalAdjunction_toPath] using verticalRepresentation_rep B r)
+    (verticalRepresentation_repIso_hom r)
 
 private theorem verticalCellEquiv_repIso_inv {a c : B} (l : @Path B (adjunctionQuiver B) a c) :
     verticalCellEquiv
@@ -96,12 +93,9 @@ private theorem verticalCellEquiv_repIso_inv {a c : B} (l : @Path B (adjunctionQ
       eqToHom (by
         rw [Path.evalAdjunction_toPath]
         exact congrArg Adj.Hom.l (verticalRepresentation_rep B l).symm) := by
-  have h := congrArg (fun σ ↦ σ.unop.τl) (verticalRepresentation_repIso_inv l)
-  -- erw unfolds the same transposed globular homEquiv for the inverse evaluation map.
-  erw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply, eqToHom_unop] at h
-  exact h.trans ((Adj.eqToHom_τl _).trans (by
-    apply eq_of_heq
-    exact TauCeti.eqToHom_congr_heq (by simp) _ _))
+  exact verticalCellEquiv_eqToHom B _ (by
+    simpa only [Path.evalAdjunction_toPath] using (verticalRepresentation_rep B l).symm)
+    (verticalRepresentation_repIso_inv l)
 
 /-- Reducing all four path boundaries of a left-adjoint square to their chosen
 representatives preserves the evaluated 2-cell up to the evaluation equalities. -/
@@ -282,8 +276,7 @@ noncomputable def expandOrdinaryIso :
     ((representation B).expandExtractIso.trans (extractOrdinaryIso B).expandRepresented).hom
     (by
       intro _
-      simp only [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom,
-        RepresentedImplicitDoubleFunctor.comp_obj, StrictDoubleFunctor.expandRepresented_obj,
+      simp only [ImplicitDoubleCategory.Representation.expandExtractIso_trans_hom_obj,
         extractOrdinaryIso_hom_obj])
     (by exact fun _ ↦ trans_expand_hom_hMap B _)
     (by exact fun _ ↦ trans_expand_hom_vMap B _)
@@ -304,8 +297,7 @@ theorem expandOrdinaryIso_eq_trans :
       (representation B).expandExtractIso.trans (extractOrdinaryIso B).expandRepresented :=
   RepresentedImplicitDoubleIso.ofCellEquivOfHeq_eq _ _
     (fun _ ↦ by
-      simp only [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom,
-        RepresentedImplicitDoubleFunctor.comp_obj, StrictDoubleFunctor.expandRepresented_obj,
+      simp only [ImplicitDoubleCategory.Representation.expandExtractIso_trans_hom_obj,
         extractOrdinaryIso_hom_obj])
     (fun _ ↦ trans_expand_hom_hMap B _) (fun _ ↦ trans_expand_hom_vMap B _)
     (fun γ ↦ (representation B).expandExtractIso_trans_hom_map_heq (extractOrdinaryIso B) γ)
@@ -411,11 +403,8 @@ theorem extract_expandOrdinaryIso_trans_extractExpandIso :
     (expandOrdinaryIso B).extract.trans
       (ordinaryLeftAdjointDoubleCategory B).extractExpandIso =
       extractOrdinaryIso B := by
-  rw [expandOrdinaryIso_eq_trans, RepresentedImplicitDoubleIso.extract_trans,
-    StrictDoubleIso.trans_assoc, StrictDoubleIso.extractExpandIso_naturality,
-    ← StrictDoubleIso.trans_assoc,
-    ImplicitDoubleCategory.Representation.expandExtractIso_extract_trans_extractExpandIso,
-    StrictDoubleIso.refl_trans]
+  simpa only [expandOrdinaryIso_eq_trans] using
+    (representation B).expandExtractIso_trans_extract_trans_extractExpandIso (extractOrdinaryIso B)
 
 end leftAdjointDoubleCategory
 
@@ -448,8 +437,7 @@ noncomputable def expandOrdinaryIso :
     ((representation B).expandExtractIso.trans (extractOrdinaryIso B).expandRepresented).hom
     (by
       intro _
-      simp only [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom,
-        RepresentedImplicitDoubleFunctor.comp_obj, StrictDoubleFunctor.expandRepresented_obj,
+      simp only [ImplicitDoubleCategory.Representation.expandExtractIso_trans_hom_obj,
         extractOrdinaryIso_hom_obj])
     (by exact fun _ ↦ trans_expand_hom_hMap B _)
     (by exact fun _ ↦ trans_expand_hom_vMap B _)
@@ -470,8 +458,7 @@ theorem expandOrdinaryIso_eq_trans :
       (representation B).expandExtractIso.trans (extractOrdinaryIso B).expandRepresented :=
   RepresentedImplicitDoubleIso.ofCellEquivOfHeq_eq _ _
     (fun _ ↦ by
-      simp only [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom,
-        RepresentedImplicitDoubleFunctor.comp_obj, StrictDoubleFunctor.expandRepresented_obj,
+      simp only [ImplicitDoubleCategory.Representation.expandExtractIso_trans_hom_obj,
         extractOrdinaryIso_hom_obj])
     (fun _ ↦ trans_expand_hom_hMap B _) (fun _ ↦ trans_expand_hom_vMap B _)
     (fun γ ↦ (representation B).expandExtractIso_trans_hom_map_heq (extractOrdinaryIso B) γ)
@@ -548,11 +535,8 @@ theorem extract_expandOrdinaryIso_trans_extractExpandIso :
     (expandOrdinaryIso B).extract.trans
       (ordinaryRightAdjointDoubleCategory B).extractExpandIso =
       extractOrdinaryIso B := by
-  rw [expandOrdinaryIso_eq_trans, RepresentedImplicitDoubleIso.extract_trans,
-    StrictDoubleIso.trans_assoc, StrictDoubleIso.extractExpandIso_naturality,
-    ← StrictDoubleIso.trans_assoc,
-    ImplicitDoubleCategory.Representation.expandExtractIso_extract_trans_extractExpandIso,
-    StrictDoubleIso.refl_trans]
+  simpa only [expandOrdinaryIso_eq_trans] using
+    (representation B).expandExtractIso_trans_extract_trans_extractExpandIso (extractOrdinaryIso B)
 
 end rightAdjointDoubleCategory
 

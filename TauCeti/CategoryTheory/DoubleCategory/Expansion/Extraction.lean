@@ -268,6 +268,15 @@ attribute [simp] expandExtractIso_hom_obj expandExtractIso_hom_hMap expandExtrac
   expandExtractIso_inv_obj expandExtractIso_inv_hMap expandExtractIso_inv_vMap
   expandExtractIso_inv_hGenerator expandExtractIso_inv_vGenerator
 
+/-- The expansion-after-extraction comparison fixes singleton squares up to the
+boundary transports between extracted edges and their singleton paths. -/
+theorem expandExtractIso_hom_map_toPath_heq {a b c d : O}
+    {p : @Quiver.Hom O H a b} {q : @Quiver.Hom O H c d}
+    {l : @Quiver.Hom O V a c} {r : @Quiver.Hom O V b d} (α : D.Square p q l r) :
+    R.expandExtractIso.hom.map α ≍ α := by
+  rw [expandExtractIso_hom_map]
+  exact (R.expandExtractCellEquiv_heq α).trans (heq_of_eq (R.reduceCellEquiv_toPath α))
+
 -- Keep cell-map projection formulas explicit so forward/inverse composites retain
 -- their shape. The generic Equiv cancellation rules simplify both composites.
 
