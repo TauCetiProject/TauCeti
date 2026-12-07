@@ -12,6 +12,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Girth
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Set.Card.Arithmetic
 import Mathlib.Tactic.Ring.RingNF
+import TauCeti.Combinatorics.SimpleGraph.Diam
 import TauCeti.Combinatorics.SimpleGraph.Girth
 import TauCeti.Combinatorics.SimpleGraph.Metric
 
@@ -231,12 +232,12 @@ theorem Connected.card_le_mooreBound [Fintype V] [DecidableRel G.Adj] (hconn : G
 
 /-- Let `c` be a cycle through `x`. Suppose that each vertex at distance `1 ≤ j ≤ D` from `x` has
 only one neighbour at distance `j - 1`, and that no edge joins two vertices at the same distance
-`j < D` from `x`. Then `c` has length more than `2D`: a vertex of `c` at maximal distance from
-`x` contradicts one of the two conditions. -/
-theorem Walk.IsCycle.two_mul_lt_length {x : V} {c : G.Walk x x} (hc : c.IsCycle) {D : ℕ}
+`j < D` from `x` in the component of `x`. Then `c` has length more than `2D`: a vertex of `c` at
+maximal distance from `x` contradicts one of the two conditions. -/
+private theorem Walk.IsCycle.two_mul_lt_length {x : V} {c : G.Walk x x} (hc : c.IsCycle) {D : ℕ}
     (hpar : ∀ u u' w, G.Adj u w → G.Adj u' w → G.dist x u + 1 = G.dist x w →
       G.dist x u' + 1 = G.dist x w → G.dist x w ≤ D → u = u')
-    (hsib : ∀ v w, G.Adj v w → G.dist x v < D → G.dist x v ≠ G.dist x w) :
+    (hsib : ∀ v w, G.Adj v w → G.Reachable x v → G.dist x v < D → G.dist x v ≠ G.dist x w) :
     2 * D < c.length := by
   by_contra! hlen
   have h3 := hc.three_le_length
@@ -258,9 +259,9 @@ theorem Walk.IsCycle.two_mul_lt_length {x : V} {c : G.Walk x x} (hc : c.IsCycle)
   have he := hmax (i + 1 + 1) (mem_range.mpr (by omega))
   have := hle i; have := hle' (i + 1 + 1); have := hle (i + 1); have := hle' (i + 1)
   rcases hab.diff_dist_adj (u := x) with h | h | h
-  · exact hsib _ _ hab (by omega) h.symm
+  · exact hsib _ _ hab (c.take i).reachable (by omega) h.symm
   · rcases hbe.diff_dist_adj (u := x) with h' | h' | h'
-    · exact hsib _ _ hbe.symm (by omega) h'
+    · exact hsib _ _ hbe.symm (c.take (i + 1 + 1)).reachable (by omega) h'
     · omega
     · have heq := hpar _ _ _ hab hbe.symm h.symm (by omega) (by omega)
       rcases Nat.eq_zero_or_pos i with rfl | hi0
@@ -346,7 +347,7 @@ at distance `i + 1` from each vertex `x`. -/
 theorem card_dist_eq_add_one_of_card_eq_mooreBound (hdeg : ∀ v, G.degree v ≤ k)
     (hcard : Fintype.card V = mooreBound k G.diam) (x : V) {i : ℕ}
     (hi : i < G.diam) : #({v | G.dist x v = i + 1} : Finset V) = k * (k - 1) ^ i := by
-  have hconn : G.Connected := Not.imp_symm diam_eq_zero_of_not_connected (by omega)
+  have hconn : G.Connected := connected_of_diam_ne_zero (by omega)
   have := hconn.nonempty
   have hD : G.ediam ≠ ⊤ := connected_iff_ediam_ne_top.mp hconn
   have hle (j : ℕ) (_ : j ∈ range G.diam) :
@@ -380,8 +381,7 @@ theorem card_adj_eq_of_card_eq_mooreBound (hdeg : ∀ v, G.degree v ≤ k)
   · refine ⟨fun h ↦ absurd h (by omega), (card_adj_eq_of_mul_card_le (m := k) (fun v _ ↦ ?_)
       ?_).2⟩
     · have := hsplit v; have := hdeg v; omega
-    · have hconn : G.Connected := Not.imp_symm diam_eq_zero_of_not_connected (by omega)
-      rw [hconn.preconnected.card_dist_eq_zero_eq_one, hL]; simp
+    · rw [(connected_of_diam_ne_zero (by omega)).preconnected.card_dist_eq_zero_eq_one, hL]; simp
   · have hL' := card_dist_eq_add_one_of_card_eq_mooreBound hdeg hcard x (i := i) (by omega)
     have h := card_adj_eq_of_mul_card_le (G := G) (x := x) (i := i + 1) (m := k - 1)
       (fun v hv ↦ ?_) ?_
@@ -392,6 +392,25 @@ theorem card_adj_eq_of_card_eq_mooreBound (hdeg : ∀ v, G.degree v ≤ k)
     · rw [hL', hL, pow_succ]
       exact le_of_eq (by ring)
 
+/-- Let `G` be a graph whose degrees are at most `k` and which has `mooreBound k G.diam`
+vertices. Then no edge joins two vertices at the same distance `i < G.diam` from `x`. -/
+theorem dist_ne_of_adj_of_card_eq_mooreBound (hdeg : ∀ v, G.degree v ≤ k)
+    (hcard : Fintype.card V = mooreBound k G.diam) {x v w : V} (hvw : G.Adj v w)
+    (hv : G.dist x v < G.diam) : G.dist x v ≠ G.dist x w := by
+  intro heq
+  rcases Nat.eq_zero_or_pos (G.dist x v) with h0 | hpos
+  · obtain rfl :=
+      (((connected_of_diam_ne_zero (by omega)).preconnected x v).dist_eq_zero_iff).mp h0
+    have := dist_eq_one_iff_adj.mpr hvw
+    omega
+  · have hc := (card_adj_eq_of_card_eq_mooreBound hdeg hcard x hv).1 hpos v rfl
+    have := card_adj_dist_add_card_add_card_eq_degree (G := G) x v
+    have := one_le_card_adj_dist_add_one_eq (G := G) (x := x) (w := v) (by omega)
+    have : 1 ≤ #{z | G.Adj v z ∧ G.dist x z = G.dist x v} :=
+      one_le_card.mpr ⟨w, by simp [hvw, heq]⟩
+    have := hdeg v
+    omega
+
 /-- **The graphs attaining the Moore bound.** A finite graph of diameter `D ≥ 1` whose degrees are
 at most `k` has exactly `mooreBound k D` vertices if and only if it is `k`-regular and has no
 cycle of length at most `2D`. Such a graph is a Moore graph. The diameter condition makes the
@@ -399,27 +418,16 @@ graph connected, since Mathlib gives a disconnected graph the diameter `0`. -/
 theorem card_eq_mooreBound_iff (hdeg : ∀ v, G.degree v ≤ k) (hD : 1 ≤ G.diam) :
     Fintype.card V = mooreBound k G.diam ↔
       G.IsRegularOfDegree k ∧ ((2 * G.diam + 1 : ℕ) : ℕ∞) ≤ G.egirth := by
-  have hconn : G.Connected := Not.imp_symm diam_eq_zero_of_not_connected (by omega)
+  have hconn : G.Connected := connected_of_diam_ne_zero (by omega)
   refine ⟨fun hcard ↦ ⟨fun x ↦ ?_, le_egirth.mpr fun x c hc ↦ ?_⟩, fun ⟨hreg, hg⟩ ↦ ?_⟩
   · rw [← card_dist_eq_one_eq_degree]
     simpa using card_dist_eq_add_one_of_card_eq_mooreBound hdeg hcard x (i := 0) (by omega)
   · refine Nat.cast_le.mpr (hc.two_mul_lt_length (D := G.diam)
-      (fun u u' w hu hu' hdu hdu' hw ↦ ?_) fun v w hvw hv ↦ ?_)
+      (fun u u' w hu hu' hdu hdu' hw ↦ ?_) fun v w hvw _ hv ↦
+        dist_ne_of_adj_of_card_eq_mooreBound hdeg hcard hvw hv)
     · obtain ⟨i, hi⟩ : ∃ i, G.dist x w = i + 1 := ⟨G.dist x w - 1, by omega⟩
       have h1 := (card_adj_eq_of_card_eq_mooreBound hdeg hcard x (i := i) (by omega)).2 w hi
       exact card_le_one.mp h1.le u (by simp [hu.symm, hdu]) u' (by simp [hu'.symm, hdu'])
-    · intro heq
-      rcases Nat.eq_zero_or_pos (G.dist x v) with h0 | hpos
-      · obtain rfl := ((hconn.preconnected x v).dist_eq_zero_iff).mp h0
-        have := dist_eq_one_iff_adj.mpr hvw
-        omega
-      · have hc := (card_adj_eq_of_card_eq_mooreBound hdeg hcard x hv).1 hpos v rfl
-        have := card_adj_dist_add_card_add_card_eq_degree (G := G) x v
-        have := one_le_card_adj_dist_add_one_eq (G := G) (x := x) (w := v) (by omega)
-        have : 1 ≤ #{z | G.Adj v z ∧ G.dist x z = G.dist x v} :=
-          one_le_card.mpr ⟨w, by simp [hvw, heq]⟩
-        have := hdeg v
-        omega
   · have := hconn.nonempty
     exact le_antisymm (hconn.card_le_mooreBound hdeg)
       (mooreBound_le_card (fun v ↦ (hreg v).ge) hg)
