@@ -33,7 +33,7 @@ The transitions are natural in `B`, the identity from an order to itself, and th
 `l ∣ m ∣ n`, so iterated transitions along different chains of orders agree. They are compatible
 with realizing the roots by any compatible system `ζ` of primitive roots of unity
 (`TauCeti.IsCompatiblePrimitiveRoots`): realizing `ζ_n ^ e` at `ζ n` gives `ζ m`. Over `ℤ` the
-realization at the compatible complex roots `TauCeti.compatibleRoot` is injective
+realization at the compatible complex roots `TauCeti.complexCompatibleRoot` is injective
 (`Polynomial.lift_adjoinRoot_cyclotomic_injective`), and so are the transitions to orders `n ≠ 0`.
 
 For a prime `p` and `k = v_p(m)`, let `c = ζ_{p m} - ζ_m` in `B[X]/Φ_{p m}`, where `ζ_m` stands for
@@ -80,9 +80,9 @@ variable (B : Type*) [CommRing B] {l m n : ℕ}
 the power `ζ ^ e` of a primitive `n`-th root of unity `ζ` has order `m`. -/
 theorem div_gcd_cyclotomicTransitionExponent (h : m ∣ n) (hn : n ≠ 0) :
     n / n.gcd (cyclotomicTransitionExponent m n).val = m :=
-  ((isPrimitiveRoot_compatibleRoot hn).pow_div_gcd _ (Nat.gcd_ne_zero_left hn)).unique
-    (isCompatiblePrimitiveRoots_compatibleRoot.pow_cyclotomicTransitionExponent h hn ▸
-      isPrimitiveRoot_compatibleRoot (ne_zero_of_dvd_ne_zero hn h))
+  ((isPrimitiveRoot_complexCompatibleRoot hn).pow_div_gcd _ (Nat.gcd_ne_zero_left hn)).unique
+    (isCompatiblePrimitiveRoots_complexCompatibleRoot.pow_cyclotomicTransitionExponent h hn ▸
+      isPrimitiveRoot_complexCompatibleRoot (ne_zero_of_dvd_ne_zero hn h))
 
 /-- The transition `B[X]/Φ_m →ₐ[B] B[X]/Φ_n` for `m ∣ n`: it sends the root `ζ_m` to `ζ_n ^ e`, for
 the transition exponent `e = cyclotomicTransitionExponent m n`. -/
@@ -189,12 +189,14 @@ theorem cyclotomicTransition_injective (h : m ∣ n) (hn : n ≠ 0) :
   have hm := ne_zero_of_dvd_ne_zero hn h
   have : NeZero m := ⟨hm⟩
   have : NeZero n := ⟨hn⟩
-  have hm' := (isPrimitiveRoot_compatibleRoot hm).eval₂_cyclotomic (S := ℤ) (Int.castRingHom ℂ)
-  have hn' := (isPrimitiveRoot_compatibleRoot hn).eval₂_cyclotomic (S := ℤ) (Int.castRingHom ℂ)
-  refine Function.Injective.of_comp (f := lift (Int.castRingHom ℂ) (compatibleRoot n) hn') ?_
-  have hcomp : lift (Int.castRingHom ℂ) (compatibleRoot n) hn' ∘ cyclotomicTransition ℤ h =
-      lift (Int.castRingHom ℂ) (compatibleRoot m) hm' :=
-    funext <| lift_cyclotomicTransition _ isCompatiblePrimitiveRoots_compatibleRoot h hm' hn'
+  have hm' :=
+    (isPrimitiveRoot_complexCompatibleRoot hm).eval₂_cyclotomic (S := ℤ) (Int.castRingHom ℂ)
+  have hn' :=
+    (isPrimitiveRoot_complexCompatibleRoot hn).eval₂_cyclotomic (S := ℤ) (Int.castRingHom ℂ)
+  refine Function.Injective.of_comp (f := lift (Int.castRingHom ℂ) (complexCompatibleRoot n) hn') ?_
+  have hcomp : lift (Int.castRingHom ℂ) (complexCompatibleRoot n) hn' ∘ cyclotomicTransition ℤ h =
+      lift (Int.castRingHom ℂ) (complexCompatibleRoot m) hm' :=
+    funext <| lift_cyclotomicTransition _ isCompatiblePrimitiveRoots_complexCompatibleRoot h hm' hn'
   rw [hcomp]
   exact lift_adjoinRoot_cyclotomic_injective hm'
 
@@ -211,11 +213,12 @@ private theorem exists_root_eq_mul_and_cyclotomicTransition_root_eq (hp : p.Prim
       cyclotomicTransition ℤ (dvd_mul_left m p) (root (cyclotomic m ℤ)) = α ^ p * β := by
   have hpm : p * m ≠ 0 := mul_ne_zero hp.ne_zero hm
   have : NeZero (p * m) := ⟨hpm⟩
-  have hζ := isCompatiblePrimitiveRoots_compatibleRoot
-  have hev := (isPrimitiveRoot_compatibleRoot hpm).eval₂_cyclotomic (S := ℤ) (Int.castRingHom ℂ)
+  have hζ := isCompatiblePrimitiveRoots_complexCompatibleRoot
+  have hev :=
+    (isPrimitiveRoot_complexCompatibleRoot hpm).eval₂_cyclotomic (S := ℤ) (Int.castRingHom ℂ)
   have hinj := lift_adjoinRoot_cyclotomic_injective hev
-  have hpow {d : ℕ} (hd : d ∣ p * m) : lift (Int.castRingHom ℂ) (compatibleRoot (p * m)) hev
-      (root _ ^ (cyclotomicTransitionExponent d (p * m)).val) = compatibleRoot d := by
+  have hpow {d : ℕ} (hd : d ∣ p * m) : lift (Int.castRingHom ℂ) (complexCompatibleRoot (p * m)) hev
+      (root _ ^ (cyclotomicTransitionExponent d (p * m)).val) = complexCompatibleRoot d := by
     rw [map_pow, lift_root, hζ.pow_cyclotomicTransitionExponent hd hpm]
   -- Split `m = p ^ k * m'` and `p * m = p ^ (k + 1) * m'` with `p ∤ m'`.
   have hsplit := Nat.ordProj_mul_ordCompl_eq_self m p
@@ -231,7 +234,7 @@ private theorem exists_root_eq_mul_and_cyclotomicTransition_root_eq (hp : p.Prim
     root _ ^ (cyclotomicTransitionExponent (ordCompl[p] m) (p * m)).val,
     IsPrimitiveRoot.of_map_of_injective ?_ hinj, hinj ?_, hinj ?_⟩
   · rw [hpow hq]
-    exact isPrimitiveRoot_compatibleRoot (pow_ne_zero _ hp.ne_zero)
+    exact isPrimitiveRoot_complexCompatibleRoot (pow_ne_zero _ hp.ne_zero)
   · rw [map_mul, hpow hq, hpow hm', lift_root, ← hζ.map_mul_of_coprime (hcop.pow_left _), hsplit']
   · rw [cyclotomicTransition_root, hpow (dvd_mul_left m p), map_mul, map_pow, hpow hq, hpow hm',
       hζ.apply_prime_pow_succ_pow hp, ← hζ.map_mul_of_coprime (hcop.pow_left _), hsplit]
