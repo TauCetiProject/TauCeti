@@ -74,7 +74,8 @@ private theorem exists_intervalTest_integral_eq [NeZero ν] (hT : Measurable T) 
   set Z₁ := ∫ y, exp (η₁ * T y) ∂ν with hZ₁d
   set Z₂ := ∫ y, exp (η₂ * T y) ∂ν with hZ₂d
   obtain ⟨hZ₁, hZ₂⟩ : 0 < Z₁ ∧ 0 < Z₂ := by
-    have := And.intro (integral_exp_inner_pos hη₁) (integral_exp_inner_pos hη₂)
+    have := And.intro (integral_exp_pos (mem_naturalParameterSpace.mp hη₁))
+      (integral_exp_pos (mem_naturalParameterSpace.mp hη₂))
     simpa only [Real.inner_apply] using this
   -- The likelihood ratio `dP_{η₂} / dP_{η₁}` as a function of the statistic.
   set L : ℝ → ℝ := fun t ↦ exp ((η₂ - η₁) * t) * (Z₁ / Z₂) with hL

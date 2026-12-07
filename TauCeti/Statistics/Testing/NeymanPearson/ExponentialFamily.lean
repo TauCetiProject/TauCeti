@@ -79,8 +79,8 @@ theorem integral_le_of_exponentialFamily_neyman_pearson {θ ζ₁ ζ₂ : ℝ}
   -- Change of reference parameter for the densities.
   have hch (ζ : ℝ) (hζ : ζ ∈ naturalParameterSpace ν T) (K : ℝ) (x : X) :
       K * (Z ζ / Z θ) * p ζ x = p θ x * (K * exp ((ζ - θ) * T x)) := by
-    have hZζ := (integral_exp_inner_pos hζ).ne'
-    have hZθ := (integral_exp_inner_pos hθ).ne'
+    have hZζ := (integral_exp_pos (mem_naturalParameterSpace.mp hζ)).ne'
+    have hZθ := (integral_exp_pos (mem_naturalParameterSpace.mp hθ)).ne'
     simp only [hp, hZ]
     rw [show ⟪ζ, T x⟫ = ⟪θ, T x⟫ + (ζ - θ) * T x by simp only [Real.inner_apply]; ring, exp_add]
     field_simp
@@ -94,13 +94,16 @@ theorem integral_le_of_exponentialFamily_neyman_pearson {θ ζ₁ ζ₂ : ℝ}
     φ ψ (fun i ↦ hφ.integrable_mul (hf i)) hψ (ae_of_all _ fun x ↦ ?_) ?_
   · simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, hch ζ₁ hζ₁,
       hch ζ₂ hζ₂, ← mul_add]
-    have hpos : 0 < p θ x := div_pos (exp_pos _) (integral_exp_inner_pos hθ)
+    have hpos : 0 < p θ x :=
+      div_pos (exp_pos _) (integral_exp_pos (mem_naturalParameterSpace.mp hθ))
     exact ⟨fun h ↦ (hthr x).1 (by simpa using (mul_lt_iff_lt_one_right hpos).1 h),
       fun h ↦ (hthr x).2 (by simpa using (lt_mul_iff_one_lt_right hpos).1 h)⟩
   · have hZ₁ : 0 ≤ Z ζ₁ / Z θ :=
-      div_nonneg (integral_exp_inner_pos hζ₁).le (integral_exp_inner_pos hθ).le
+      div_nonneg (integral_exp_pos (mem_naturalParameterSpace.mp hζ₁)).le
+        (integral_exp_pos (mem_naturalParameterSpace.mp hθ)).le
     have hZ₂ : 0 ≤ Z ζ₂ / Z θ :=
-      div_nonneg (integral_exp_inner_pos hζ₂).le (integral_exp_inner_pos hθ).le
+      div_nonneg (integral_exp_pos (mem_naturalParameterSpace.mp hζ₂)).le
+        (integral_exp_pos (mem_naturalParameterSpace.mp hθ)).le
     rw [integral_exponentialFamilyMeasure_eq_integral_mul,
       integral_exponentialFamilyMeasure_eq_integral_mul] at h₁ h₂
     simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]

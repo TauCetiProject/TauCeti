@@ -23,8 +23,7 @@ reference measure forward by the statistic preserves the parameter space and the
 partition function, and gives the law of the statistic under each tilt. On the natural parameter
 space, integrability and a vanishing Bochner integral under the law are integrability and a
 vanishing Bochner integral of the exponentially weighted observable under the reference measure;
-for integrable observables the former is a zero mean. On the natural parameter space of a nonzero
-reference measure the normalizing integral is positive, and integrals under the law are reference
+for integrable observables the former is a zero mean. Integrals under the law are reference
 integrals against the density `e^{⟪η, T⟫} / ∫ e^{⟪η, T⟫} dν`. The log partition function is convex
 on the natural parameter space (`TauCeti.convexOn_logPartition`), by Hölder's inequality for the
 weights `exp (a ⟪η, T x⟫) = (exp ⟪η, T x⟫) ^ a`. In a minimal family it is strictly midpoint convex
@@ -96,8 +95,8 @@ integral against the density `e^{⟪η, T⟫} / ∫ e^{⟪η, T⟫} dν`. -/
 theorem integral_exponentialFamilyMeasure_eq_integral_mul (g : X → ℝ) :
     ∫ x, g x ∂exponentialFamilyMeasure ν T η =
       ∫ x, g x * (exp ⟪η, T x⟫ / ∫ y, exp ⟪η, T y⟫ ∂ν) ∂ν := by
-  rw [integral_exponentialFamilyMeasure_eq_div, ← integral_div]
-  exact integral_congr_ae (ae_of_all _ fun x ↦ by ring)
+  rw [exponentialFamilyMeasure_def, integral_tilted]
+  simp only [smul_eq_mul, mul_comm]
 
 /-- The density `e^{⟪η, T⟫} / ∫ e^{⟪η, T⟫} dν` of the exponential-family measure is integrable
 under the reference measure (off the natural parameter space it is the junk value `0`). -/
@@ -106,12 +105,6 @@ theorem integrable_exp_inner_div_integral (ν : Measure X) (T : X → E) (η : E
   by_cases hη : Integrable (fun x ↦ exp ⟪η, T x⟫) ν
   · exact hη.div_const _
   · simp [integral_undef hη]
-
-/-- On the natural parameter space of a nonzero reference measure the normalizing integral
-`∫ e^{⟪η, T⟫} dν` is positive. -/
-theorem integral_exp_inner_pos [NeZero ν] (hη : η ∈ naturalParameterSpace ν T) :
-    0 < ∫ x, exp ⟪η, T x⟫ ∂ν :=
-  integral_exp_pos (mem_naturalParameterSpace.mp hη)
 
 /-- On the natural parameter space, an observable with values in a real normed space is
 integrable under the exponential-family measure iff its product with the exponential weight is
