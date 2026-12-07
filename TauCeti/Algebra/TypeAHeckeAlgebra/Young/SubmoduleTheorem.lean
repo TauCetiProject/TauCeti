@@ -25,6 +25,8 @@ James.
 * *The submodule theorem.* Over a field, every Hecke submodule `U` of `M^μ` either contains
   `S^μ` or is orthogonal to it. If `y` does not kill `U`, then `U` contains a nonzero multiple of
   `e`; otherwise, since `y` is fixed by reversal, `U` is orthogonal to `H e`.
+* *Simplicity.* If the Hecke algebra is semisimple, the polytabloid is not isotropic, so the form
+  is nondegenerate on `S^μ` and the submodule theorem makes `S^μ` a simple module.
 
 No identification of `S^μ` with a cell module of a cellular basis is asserted here.
 
@@ -33,6 +35,9 @@ No identification of `S^μ` with a cell module of a cellular basis is asserted h
 * `TauCeti.TypeAHeckeAlgebra.parabolicEigenSum_smul_eq_smul_youngPolytabloid`: James's lemma.
 * `TauCeti.TypeAHeckeAlgebra.youngPolytabloidSubmodule_le_or_le_orthogonal`: the submodule
   theorem.
+* `TauCeti.TypeAHeckeAlgebra.youngPolytabloidSubmodule_inf_orthogonal_eq_bot` and
+  `TauCeti.TypeAHeckeAlgebra.isSimpleModule_youngPolytabloidSubmodule`: nondegeneracy and
+  simplicity in a semisimple Hecke algebra.
 
 ## References
 
@@ -126,5 +131,50 @@ theorem youngPolytabloidSubmodule_le_or_le_orthogonal {K : Type*} [Field K] {q :
     obtain ⟨a, rfl⟩ := (mem_youngPolytabloidSubmodule_iff q μ x).mp hx
     rw [youngPermutationModuleForm_smul, youngPolytabloid_def,
       youngPermutationModuleForm_parabolicEigenSum_smul, hex _ (U.smul_mem _ hv), map_zero]
+
+/-! ### Simplicity in the semisimple case -/
+
+section Simple
+
+variable {K : Type*} [Field K] {q : Kˣ} {μ : YoungDiagram}
+
+/-- **The form is nondegenerate on the Specht module.** In a semisimple Hecke algebra the
+polytabloid submodule meets its orthogonal complement only in zero. A complement of the
+intersection either contains the polytabloid submodule or is orthogonal to it, by the submodule
+theorem; in the second case the polytabloid would be isotropic. -/
+theorem youngPolytabloidSubmodule_inf_orthogonal_eq_bot
+    [IsSemisimpleRing (TypeAHeckeAlgebra K q μ.card)] :
+    youngPolytabloidSubmodule q μ ⊓
+        youngPermutationModuleOrthogonal q μ (youngPolytabloidSubmodule q μ) = ⊥ := by
+  set S := youngPolytabloidSubmodule q μ
+  set N := S ⊓ youngPermutationModuleOrthogonal q μ S
+  obtain ⟨P, hP⟩ := exists_isCompl N
+  rcases youngPolytabloidSubmodule_le_or_le_orthogonal P with hSP | hPS
+  · exact hP.disjoint.eq_bot_of_le (inf_le_left.trans hSP)
+  · refine absurd ?_ (youngPermutationModuleForm_youngPolytabloid_self_ne_zero (q := q) (μ := μ))
+    have htop : youngPermutationModuleOrthogonal q μ S = ⊤ :=
+      top_le_iff.mp (hP.sup_eq_top ▸ sup_le inf_le_right hPS)
+    exact ((mem_youngPermutationModuleOrthogonal q μ).mp (htop ▸ Submodule.mem_top))
+      _ (youngPolytabloid_mem_youngPolytabloidSubmodule q μ)
+
+/-- **The Hecke Specht module is simple in the semisimple case.** If the Hecke algebra is
+semisimple, the cyclic polytabloid submodule of the Young permutation module is a simple module:
+a proper submodule is orthogonal to it by the submodule theorem, hence zero by
+`youngPolytabloidSubmodule_inf_orthogonal_eq_bot`. -/
+theorem isSimpleModule_youngPolytabloidSubmodule
+    [IsSemisimpleRing (TypeAHeckeAlgebra K q μ.card)] :
+    IsSimpleModule (TypeAHeckeAlgebra K q μ.card) (youngPolytabloidSubmodule q μ) := by
+  rw [isSimpleModule_iff_isAtom]
+  refine ⟨fun h => youngPermutationModuleForm_youngPolytabloid_self_ne_zero (q := q) (μ := μ) ?_,
+    fun U hU => ?_⟩
+  · have he := youngPolytabloid_mem_youngPolytabloidSubmodule q μ
+    rw [h, Submodule.mem_bot] at he
+    rw [he, map_zero]
+  · rcases youngPolytabloidSubmodule_le_or_le_orthogonal U with hSU | hUS
+    · exact absurd hSU hU.not_ge
+    · rw [← le_bot_iff, ← youngPolytabloidSubmodule_inf_orthogonal_eq_bot]
+      exact le_inf hU.le hUS
+
+end Simple
 
 end TauCeti.TypeAHeckeAlgebra

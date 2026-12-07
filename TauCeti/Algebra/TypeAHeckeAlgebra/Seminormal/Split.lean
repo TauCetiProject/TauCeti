@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.RingTheory.Idempotents
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Reindex
+import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 import TauCeti.Algebra.Algebra.Subalgebra.Pi
 import TauCeti.Combinatorics.Young.RSK
 import TauCeti.Combinatorics.Young.StandardTableau.Separation
@@ -28,6 +29,7 @@ size `standardCount`.
 ## Main results
 
 * `seminormalPiEquiv` gives the decomposition with tableau-indexed matrix blocks.
+* `isSemisimpleRing_of_additiveContent_ne_zero`: the Hecke algebra is then semisimple.
 * `seminormalPiEquiv_apply` computes a partition block using its seminormal representation.
 * `seminormalPiEquiv_additiveJucysMurphy` and `seminormalPiEquiv_jucysMurphy` give the
   content diagonals of the additive and normalized Jucys–Murphy elements.
@@ -207,6 +209,13 @@ noncomputable def seminormalPiEquiv
       Matrix (StandardYoungTableau (YoungDiagram.ofPartition μ))
         (StandardYoungTableau (YoungDiagram.ofPartition μ)) K :=
   AlgEquiv.ofBijective (seminormalPi hn) (seminormalPi_bijective hn)
+
+/-- Under the split-semisimplicity criterion the Hecke algebra is semisimple, being a product of
+matrix algebras by `seminormalPiEquiv`. -/
+theorem isSemisimpleRing_of_additiveContent_ne_zero
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0) :
+    IsSemisimpleRing (TypeAHeckeAlgebra K q n) := by
+  classical exact (seminormalPiEquiv hn).symm.toRingEquiv.isSemisimpleRing
 
 /-- The native split equivalence has the prescribed seminormal matrix in each partition block.
 The cast only identifies the cardinality of the chosen partition diagram with `n`. -/

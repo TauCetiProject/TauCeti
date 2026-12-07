@@ -36,6 +36,12 @@ radius `b`. In a real inner product space it is smooth away from `c`
 * `TauCeti.norm_radialClamp_sub`: its distance from the center is the smooth lower truncation of
   the distance of the point; where that is positive, the clamp avoids the center
   (`TauCeti.radialClamp_ne_of_pos`).
+* `TauCeti.norm_radialClamp_sub_mem_Ioc`: for `0 < a` and `b ≤ a` it moves every point other than
+  the center into the punctured closed ball of radius `a`.
+  It maps every point, the center included, into the closed ball of radius `a`
+  (`TauCeti.norm_radialClamp_sub_le`).
+* `TauCeti.continuous_radialClamp`: for `0 < b < a` it is continuous, its center included, since
+  it is the identity near the center (`TauCeti.radialClamp_eventuallyEq_id`).
 -/
 
 public section
@@ -85,6 +91,53 @@ theorem radialClamp_ne_of_pos (hx : x ≠ c) (h : 0 < smoothLowerTruncation a b 
   have hn := norm_radialClamp_sub_of_pos hx h
   rw [he, sub_self, norm_zero] at hn
   exact h.ne hn
+
+/-- When the threshold `b` lies below `a > 0`, the radial clamp moves every point `x ≠ c` into the
+punctured closed ball of radius `a` about `c`. -/
+theorem norm_radialClamp_sub_mem_Ioc (ha : 0 < a) (hba : b ≤ a) (hx : x ≠ c) :
+    ‖radialClamp c a b x - c‖ ∈ Ioc 0 a := by
+  have hd : 0 < ‖x - c‖ := norm_pos_iff.2 (sub_ne_zero.2 hx)
+  -- The clamped distance lies between `‖x - c‖` and `a`, and is `a` beyond `a`.
+  have hg : smoothLowerTruncation a b ‖x - c‖ ∈ Ioc 0 a := by
+    rcases le_or_gt ‖x - c‖ a with h | h
+    · have hm := uIcc_of_ge h ▸ smoothLowerTruncation_mem_uIcc a b ‖x - c‖
+      exact ⟨hd.trans_le hm.1, hm.2⟩
+    · rw [smoothLowerTruncation_of_div_nonpos
+        (div_nonpos_of_nonneg_of_nonpos (by linarith) (by linarith))]
+      exact ⟨ha, le_rfl⟩
+  rw [norm_radialClamp_sub_of_pos hx hg.1]
+  exact hg
+
+/-- For `0 < a` and `b ≤ a` the radial clamp pulls everything into the closed ball of radius `a`
+about its center. -/
+theorem norm_radialClamp_sub_le (ha : 0 < a) (hba : b ≤ a) (x : E) :
+    ‖radialClamp c a b x - c‖ ≤ a := by
+  rcases eq_or_ne x c with rfl | hx
+  · simp [radialClamp, ha.le]
+  · exact (norm_radialClamp_sub_mem_Ioc ha hba hx).2
+
+/-- For `0 < b < a` the radial clamp is the identity near its center. -/
+theorem radialClamp_eventuallyEq_id (hb : 0 < b) (hba : b < a) :
+    radialClamp c a b =ᶠ[nhds c] id := by
+  filter_upwards [Metric.ball_mem_nhds c hb] with x hx
+  rw [Metric.mem_ball, dist_eq_norm] at hx
+  exact radialClamp_of_one_le ((one_le_div_of_neg (by linarith)).2 (by linarith))
+
+/-- **A radial clamp onto a sphere from outside is continuous.** For `0 < b < a` the clamp, which
+pulls everything outside the sphere of radius `a` onto it and is the identity inside the ball of
+radius `b`, is continuous everywhere, its center included. -/
+theorem continuous_radialClamp (c : E) (hb : 0 < b) (hba : b < a) :
+    Continuous (radialClamp c a b) := by
+  refine continuous_iff_continuousAt.2 fun x ↦ ?_
+  rcases eq_or_ne x c with rfl | hx
+  · exact continuousAt_id.congr (radialClamp_eventuallyEq_id hb hba).symm
+  · have hn : ‖x - c‖ ≠ 0 := norm_ne_zero_iff.2 (sub_ne_zero.2 hx)
+    have hs : ContinuousAt (fun y ↦ y - c) x := continuousAt_id.sub continuousAt_const
+    have hg : ContinuousAt (fun r ↦ smoothLowerTruncation a b r / r) ‖x - c‖ :=
+      ((contDiff_smoothLowerTruncation a b (n := 0)).continuous.continuousAt).div
+        continuousAt_id hn
+    simp only [funext (radialClamp_def c a b), radialRescale_apply]
+    exact continuousAt_const.add ((hg.comp (f := fun y ↦ ‖y - c‖) hs.norm).smul hs)
 
 end NormedSpace
 

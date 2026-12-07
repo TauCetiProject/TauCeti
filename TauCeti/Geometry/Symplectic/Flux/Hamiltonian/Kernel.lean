@@ -191,10 +191,13 @@ namespace Diffeotopy
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
 /-- A diffeotopy preserving `σ` at every time is homotopic through diffeomorphisms preserving `σ`,
 relative to both time ends, to a diffeotopy whose motion on `[0, 1]` is the restriction of a smooth
-family `φ_u`, `u ∈ ℝ`, of diffeomorphisms preserving `σ`, each of which is a time slice of `Φ`. -/
+family `φ_u`, `u ∈ ℝ`, of diffeomorphisms preserving `σ`, each of which is a time slice of `Φ`.
+That diffeotopy is a reparametrization of `Φ` fixing both ends of time. -/
 theorem exists_homotopicWith_apply_eq {σ : SmoothForm I M ℝ 2} {Φ : Diffeotopy I ∞ M}
     (hΦ : ∀ t, Φ.timeSlice t ∈ diffeomorphStabilizer σ) :
     ∃ (Φ' : Diffeotopy I ∞ M) (φ : ℝ → M ≃ M), HomotopicWith (diffeomorphStabilizer σ) Φ' Φ ∧
+      (∃ ρ : C^∞⟮𝓡∂ 1, unitInterval; 𝓡∂ 1, unitInterval⟯, ρ 0 = 0 ∧ ρ 1 = 1 ∧
+        Φ' = Φ.reparam ρ) ∧
       (∀ t, Φ'.timeSlice t ∈ diffeomorphStabilizer σ) ∧
       (∀ (s : unitInterval) (y : M), φ s y = Φ' (s, y)) ∧
       (∀ u, ∃ s : unitInterval, ∀ y, φ u y = Φ (s, y)) ∧
@@ -207,7 +210,8 @@ theorem exists_homotopicWith_apply_eq {σ : SmoothForm I M ℝ 2} {Φ : Diffeoto
   have hφ_symm (u : ℝ) (y : M) : (Φ.timeSlice (c u)).toEquiv.symm y = Φ.symm (c u, y) := by
     rw [← symm_timeSlice_apply, ← Diffeomorph.coe_toEquiv, Diffeomorph.symm_toEquiv]
   refine ⟨Φ.reparam ρ, fun u ↦ (Φ.timeSlice (c u)).toEquiv,
-    reparam_homotopicWith (mem_sliceSubgroup.2 hΦ) hρ₀ hρ₁, fun t ↦ hslice t ▸ hΦ _,
+    reparam_homotopicWith (mem_sliceSubgroup.2 hΦ) hρ₀ hρ₁, ⟨ρ, hρ₀, hρ₁, rfl⟩,
+    fun t ↦ hslice t ▸ hΦ _,
     fun s y ↦ ?_, fun u ↦ ⟨c u, fun y ↦ ?_⟩, hφ.congr fun p ↦ ?_,
     hφ'.congr fun p ↦ hφ_symm p.1 p.2, fun u ↦ ?_⟩
   · rw [hφ_coe, ← hslice, timeSlice_apply]
@@ -294,7 +298,7 @@ theorem exists_isHamiltonian_homotopicWith_of_flux_eq_zero (σ : closedForms I M
       HomotopicWith (diffeomorphStabilizer σ.val) Φ Ψ := by
   -- Replace `Φ` by a diffeotopy `Φ'`, homotopic to it through `G_σ` and read at all real times as
   -- the family `φ`, and correct `Φ'` by a contractible ordered flow `Ψ`.
-  obtain ⟨Φ', φ, hhom, hΦ'σ, hφΦ', -, hφ, hφ', hφσ⟩ := exists_homotopicWith_apply_eq hΦ
+  obtain ⟨Φ', φ, hhom, -, hΦ'σ, hφΦ', -, hφ, hφ', hφσ⟩ := exists_homotopicWith_apply_eq hΦ
   obtain ⟨Ψ, hΨ, hcorr⟩ := exists_homotopicWith_refl_isHamiltonian_trans_symm σ hσ hΦ'σ hφΦ' hφ
     hφ' hφσ ((hhom.homotopic.flux_eq σ (final_mem_diffeomorphStabilizer hΦ'σ) _).trans h)
   -- Then `φ'_t = ψ_t ∘ (ψ_t⁻¹ ∘ φ'_t)` is homotopic through `G_σ` to `ψ_t⁻¹ ∘ φ'_t`.

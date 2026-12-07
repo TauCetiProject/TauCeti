@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Category.Basic
+public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RingTheory.Finiteness.Prod
@@ -50,13 +50,17 @@ the restriction of `f` to `L`. Then `f` carries `M₁` into `M₁'` exactly when
 * `Submodule.NormalDecomposition.quotientEquivBaseChange`: `M ⧸ M₁ ≃ (S ⧸ I) ⊗[S] T` over `S ⧸ I`.
 * `TauCeti.NormalPair I`: the category of normal pairs over `(S, I)` with finite free summands, and
   linear maps preserving the distinguished submodules.
+* `TauCeti.NormalPair.forget I`: the forgetful functor `(M, M₁) ↦ M` to `S`-modules.
 
 ## Main results
 
 * `Submodule.NormalDecomposition.smul_top_le`, `Submodule.NormalDecomposition.eq_sup_smul_top`:
   `I M ⊆ M₁` and `M₁ = L ⊔ I M`.
 * `Submodule.NormalDecomposition.mem_iff`: `x ∈ M₁` exactly when the `T`-component of `x` lies in
-  `I T`.
+  `I T`; in a basis of `T`, its coordinates then lie in `I`
+  (`Submodule.NormalDecomposition.repr_projectionOnto_T_mem`).
+* `Submodule.NormalDecomposition.sum_repr_L_add_sum_repr_T`: every element is the sum of its
+  coordinates in finite bases of `L` and `T`.
 * `Submodule.NormalDecomposition.free_quotient`, `Submodule.NormalDecomposition.finrank_quotient`:
   for `T` free, `M ⧸ M₁` is free over `S ⧸ I`, and, when `S ⧸ I` is nontrivial, of the rank of `T`.
 * `Submodule.NormalDecomposition.finrank_T_eq`, `Submodule.NormalDecomposition.finrank_L_eq`: for
@@ -304,6 +308,25 @@ theorem finrank_L_eq [Nontrivial (S ⧸ I)] (D D' : M₁.NormalDecomposition I)
   have hT := finrank_T_eq D D'
   omega
 
+/-- For `x ∈ M₁` and a basis of `T`, the coordinates of the `T`-component of `x` along `L` lie
+in `I`. -/
+theorem repr_projectionOnto_T_mem {κ : Type*} (bT : Basis κ S D.T) {x : M} (hx : x ∈ M₁)
+    (k : κ) : bT.repr (D.T.projectionOnto D.L D.isCompl.symm x) k ∈ I := by
+  refine bT.mem_smul_top_iff.mp ?_ k
+  rw [← D.comap_subtype_T_eq, mem_comap, subtype_apply, coe_projectionOnto_apply]
+  exact D.smul_T_le (D.mem_iff.mp hx)
+
+/-- Every `y ∈ M` is the sum of its coordinates in finite bases of `L` and `T`. -/
+theorem sum_repr_L_add_sum_repr_T {ι κ : Type*} [Fintype ι] [Fintype κ] (bL : Basis ι S D.L)
+    (bT : Basis κ S D.T) (y : M) :
+    ∑ i, bL.repr (D.L.projectionOnto D.T D.isCompl y) i • (bL i : M) +
+      ∑ k, bT.repr (D.T.projectionOnto D.L D.isCompl.symm y) k • (bT k : M) = y := by
+  have hL := congrArg Subtype.val (bL.sum_repr (D.L.projectionOnto D.T D.isCompl y))
+  have hT := congrArg Subtype.val (bT.sum_repr (D.T.projectionOnto D.L D.isCompl.symm y))
+  push_cast at hL hT
+  rw [hL, hT, coe_projectionOnto_apply, coe_projectionOnto_apply,
+    projection_add_projection_eq_self]
+
 /-! ### Maps preserving the distinguished submodule -/
 
 variable {M' : Type w} [AddCommGroup M'] [Module S M'] {M₁' : Submodule S M'}
@@ -453,6 +476,13 @@ theorem id_toLinearMap (X : NormalPair.{u, v} I) : Hom.toLinearMap (𝟙 X) = Li
 theorem comp_toLinearMap {X Y Z : NormalPair.{u, v} I} (f : X ⟶ Y) (g : Y ⟶ Z) :
     (f ≫ g).toLinearMap = g.toLinearMap ∘ₗ f.toLinearMap :=
   (rfl)
+
+variable (I) in
+/-- The forgetful functor `(M, M₁) ↦ M` from normal pairs to modules. -/
+@[expose, simps]
+def forget : NormalPair.{u, v} I ⥤ ModuleCat.{v} S where
+  obj X := ModuleCat.of S X
+  map f := ModuleCat.ofHom f.toLinearMap
 
 end NormalPair
 

@@ -250,7 +250,7 @@ private theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_value_add_lowerOrder_o
   -- equation; since `c T ≥ 0`, `g = h₀ + T` is a nonnegative one, with `u ≤ g ≤ u + 2T`.
   set B : Opens (EuclideanSpace ℝ ι) := ⟨ball x₀ (8 * √(Fintype.card ι) * R), isOpen_ball⟩
   obtain ⟨h₀, hh₀, hbound⟩ :=
-    hsplit h ha hb hc hb_bound hc_bound hc_nonneg hf hF hu (by positivity) hball hβ
+    hsplit h ha hb hc hb_bound hc_bound hc_nonneg hf hF hu hball hβ
   have : IsFiniteMeasure (mu.restrict (B : Set (EuclideanSpace ℝ ι))) :=
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
   have hres : mu.restrict B ≤ mu.restrict Omega := Measure.restrict_mono hball le_rfl
@@ -336,7 +336,7 @@ private theorem exists_ae_ae_value_le_mul_value_add_lowerOrder_of_two_mul_mul_le
   -- and `g = h₀ + 2T` solves it with an adjusted mass coefficient, with `u ≤ g ≤ u + 3T`.
   set B : Opens (EuclideanSpace ℝ ι) := ⟨ball x₀ (16 * √(Fintype.card ι) * R), isOpen_ball⟩
   obtain ⟨h₀, hh₀, hbound⟩ :=
-    hsplit h ha hb hc hb_bound hc_bound hc_nonneg hf hF hu (by positivity) hball hβ
+    hsplit h ha hb hc hb_bound hc_bound hc_nonneg hf hF hu hball hβ
   have : IsFiniteMeasure (mu.restrict (B : Set (EuclideanSpace ℝ ι))) :=
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
   have hres : mu.restrict B ≤ mu.restrict Omega := Measure.restrict_mono hball le_rfl

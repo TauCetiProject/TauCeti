@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Holder.CompLinear
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.Analysis.Calculus.BumpFunction.Basic
-import TauCeti.Analysis.InnerProductSpace.Norm.Pow
 import TauCeti.Analysis.Holder.Localization
 import TauCeti.Analysis.SpecialFunctions.Pow.Regularity
 
@@ -55,8 +54,7 @@ theorem exists_ckHolderSpace_coe_eq_mul_abs_rpow (k : ℕ) {β : ℝ≥0} (hβ�
     {χ : ℝ → ℝ} (hχ : ContDiff ℝ (k + 1) χ) (hχc : HasCompactSupport χ) :
     ∃ g : CkHolderSpace k β ℝ ℝ, ⇑g = fun x ↦ χ x * |x| ^ ((k : ℝ) + β) := by
   have hkp : (k : ℝ) < k + β := lt_add_of_pos_right _ hβ₀
-  have hf : ContDiff ℝ k fun x : ℝ ↦ |x| ^ ((k : ℝ) + β) := by
-    simpa only [Real.norm_eq_abs] using contDiff_norm_rpow_of_lt (E := ℝ) hkp
+  have hf : ContDiff ℝ k fun x : ℝ ↦ |x| ^ ((k : ℝ) + β) := contDiff_abs_rpow_of_lt hkp
   simpa only [smul_eq_mul] using CkHolderSpace.exists_coe_eq_smul k hβ₁ hf
     (holderWith_iteratedFDeriv_abs_rpow k hβ₀ hβ₁) hχ hχc
 

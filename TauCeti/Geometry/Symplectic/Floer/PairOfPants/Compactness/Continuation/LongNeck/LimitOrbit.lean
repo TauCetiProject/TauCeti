@@ -34,8 +34,9 @@ pair-of-pants piece are known:
   `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Global`).
 
 This file puts the two together along one subsequence, and deduces that the limit breaks off a
-periodic orbit of the inner Hamiltonian `G_q` at each end `q`. Both are in the namespace
-`TauCeti.SmoothTwoForm.Compatible`.
+periodic orbit of the inner Hamiltonian `G_q` at each end `q` and, when these orbits are
+nondegenerate, converges to a single one along each whole end. All three results are in the
+namespace `TauCeti.SmoothTwoForm.Compatible`.
 
 * **One subsequence.** Apply the finite theorem, then the `C¹` theorem to the subsequence it gives.
   The second set `Z'` of bubbling points lies in the finite set `Z` of the first: near a point of
@@ -56,14 +57,20 @@ periodic orbit of the inner Hamiltonian `G_q` at each end `q`. Both are in the n
   of `G_q` and heights `s_n → ∞` such that the end loops `t ↦ v(φ_q(±s_n, t))` converge to `y_q`.
   This is the theorem
 `exists_pos_forall_exists_mem_periodicSolutions_endChart_off_finset_pantsContinuation_pairOfPants`.
+* **Convergence along the whole ends.** For inner Hamiltonians `G_q` of class `C⁴`, inner end
+  structures `J₁ q t` of class `C³` and nondegenerate orbits of every `G_q`, the end loops of `v`
+  converge, as `s → ∞`, to a single orbit of `G_q` along each whole end (the theorem
+  `exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_pairOfPants` in the
+  namespace `TauCeti.SmoothTwoForm.Compatible`, also in
+  `TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.PairOfPantsDatum`). For the limit at the
+  long-neck end this is the theorem
+  `exists_pos_forall_tendstoUniformly_endChart_atTop_off_finset_pantsContinuation_pairOfPants`.
 
-These are periodic orbits of `G_q` that the end loops of `v` approach along some sequence of
-heights; nothing here makes them unique or links them to the necks. Identifying them with the
-orbits at which the pair-of-pants level of the broken limit meets the levels that break off along
-the necks needs convergence along each whole end to a single orbit. That convergence, the
-continuation cylinders on the whole necks, the Floer cylinders of the inner Hamiltonians that break
-off between the pair of pants and the necks, and the bubbles at the points of `Z` are not treated
-here.
+These are the asymptotic orbits of the pair-of-pants level of the limit configuration, independent
+of any sequence of heights. Nothing here links them to the orbits at which the levels that break
+off along the necks begin: the continuation cylinders on the whole necks, the Floer cylinders of
+the inner Hamiltonians that break off between the pair of pants and the necks, and the bubbles at
+the points of `Z` are not treated here.
 
 ## References
 
@@ -378,5 +385,114 @@ theorem
   exact ⟨φ, Z, v, hφ, hZS, hcard, hconc, hbd, hvC1, hlim, hpt, hdconv, hvfl, hvint, hvE,
     fun q ↦ exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPants h₀ J₁ hJ₁
       hJ₁p hJ₁s q (hG q) ((hGs q).of_le (by norm_num)) he he_inj hde hJc hvC1 hvfl hvint⟩
+
+/-- **At the long-neck end of the continuation family, the limit on the whole pair of pants
+converges to an orbit of the inner Hamiltonian along each whole end.** Under the hypotheses of
+`exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_pantsContinuation_pairOfPants`,
+with inner end structures `J₁ q t` jointly `C³` on `ℝ × M`, inner Hamiltonians `G_q` of class `C⁴`,
+every `1`-periodic orbit of every `G_q` nondegenerate, and `e` with injective differential into a
+finite-dimensional normed space, there is a threshold `δ > 0` such that every sequence of solutions
+as there has a subsequence with all the conclusions of that theorem, whose limit `v` on `S \ Z`
+also converges along each whole end to a single orbit: for every end `q` there is a `1`-periodic
+orbit `y` of the Hamiltonian vector field of `G_q` such that the loops `t ↦ v(φ_q(±s, t))`
+converge to `y` as `s → ∞`, pointwise in `M` and uniformly after applying `e`.
+
+So the pair-of-pants level of the limit configuration at the long-neck end has well-defined
+asymptotic orbits of the inner Hamiltonians at its three ends, independent of any sequence of
+heights. -/
+theorem exists_pos_forall_tendstoUniformly_endChart_atTop_off_finset_pantsContinuation_pairOfPants
+    [FiniteDimensional ℝ F]
+    (h₀ : σ.Compatible J₀) (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
+    (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₂ : ∀ q t, σ.Tames (J₂ q t))
+    (hJ₁p : ∀ q, Periodic (J₁ q) 1)
+    (hJ₁s : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 3
+      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J₁ q p.1).toEndomorphism p.2)))
+    (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
+    (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (G q)))
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
+    (hnd : ∀ q, ∀ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (G q t)) 1,
+      IsNondegenerateFixedPt I
+        (timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (G q t)) 0 1) (y 0))
+    {B Δ : Puncture → ℝ} (hGB : ∀ q t x, |G q t x| ≤ B q) (hHB : ∀ q t x, |H q t x| ≤ B q)
+    (hΔ : ∀ q t x, |H q t x - G q t x| ≤ Δ q) (he : ContMDiff I 𝓘(ℝ, F) 1 e)
+    (he_inj : Injective e) (hde : ∀ x, Injective (mvfderiv I e x))
+    (hJc : ∀ C, IsCompact C → ∀ hCS : C ⊆ thricePuncturedSphereReal, ∃ c > 0, ∀ z, ∀ hz : z ∈ C,
+      ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ h₀.isNondegenerate.symplecticFormAt x v
+        ((h₀.pairOfPantsAlmostComplex J₁ hJ₁
+          ⟨equivRealProdCLM.symm z, hCS hz⟩).almostComplexStructureAt x v))
+    (hB : ∀ C, IsCompact C → C ⊆ thricePuncturedSphereReal → ∃ B', ∀ z ∈ C, ∀ x,
+      ‖mvfderiv I e x (σ.hamiltonianVectorField
+        (fun y ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) y 1) x)‖ ≤ B' ∧
+      ‖mvfderiv I e x (σ.hamiltonianVectorField
+        (fun y ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) y Complex.I) x)‖ ≤ B') :
+    ∃ δ > 0, ∀ ⦃L : ℕ → Puncture → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃x : ℕ → Puncture → ℝ → M⦄ ⦃A : ℝ⦄,
+      (∀ q, Tendsto (fun k ↦ L k q) atTop atTop) →
+      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) thricePuncturedSphereReal) →
+      (∀ k z (hz : z ∈ thricePuncturedSphereReal),
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+          ((h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (L k)
+            ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt (u k z))
+          (σ.perturbedMFDeriv
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x
+              Complex.I)
+            (u k) z).toLinearMap) →
+      (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
+        (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
+      (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ σ (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
+      (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ σ (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+          ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x k q t) ≤ A) →
+      ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M), StrictMono φ ∧
+        ↑Z ⊆ thricePuncturedSphereReal ∧ Z.card * δ ≤ A + ∑ q, (B q + Δ q) ∧
+        (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ thricePuncturedSphereReal,
+          σ.floerEnergyDensity
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (φ n))
+              (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (φ n))
+              (equivRealProdCLM.symm z) x Complex.I) (u (φ n)) y) ∧
+        (∀ y ∈ thricePuncturedSphereReal \ ↑Z, ∃ N ∈ 𝓝 y, ∃ A', ∀ᶠ n in atTop, ∀ w ∈ N,
+          σ.floerEnergyDensity (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
+            (u (φ n)) w ≤ A') ∧
+        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (thricePuncturedSphereReal \ ↑Z) ∧
+        TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop
+          (thricePuncturedSphereReal \ ↑Z) ∧
+        (∀ y ∈ thricePuncturedSphereReal \ ↑Z, Tendsto (fun n ↦ u (φ n) y) atTop (𝓝 (v y))) ∧
+        (∀ α, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u (φ n)))
+          (fderiv ℝ (extChartAt I α ∘ v)) atTop
+          ((thricePuncturedSphereReal \ ↑Z) ∩ v ⁻¹' (extChartAt I α).source)) ∧
+        (∀ y, ∀ hy : y ∈ thricePuncturedSphereReal \ ↑Z, IsComplexLinearMap
+          (AlmostComplexStructure.product ℝ) ((h₀.pairOfPantsAlmostComplex J₁ hJ₁
+            ⟨equivRealProdCLM.symm y, hy.1⟩).almostComplexStructureAt (v y))
+          (σ.perturbedMFDeriv (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
+            v y).toLinearMap) ∧
+        IntegrableOn (σ.floerEnergyDensity
+          (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I) v)
+          (thricePuncturedSphereReal \ ↑Z) ∧
+        ∫ y in thricePuncturedSphereReal \ ↑Z, σ.floerEnergyDensity
+          (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I) v y ≤
+            A + ∑ q, (B q + Δ q) ∧
+        ∀ q, ∃ y ∈ periodicSolutions (fun t ↦ σ.hamiltonianVectorField (G q t)) 1,
+          TendstoUniformly (fun s t ↦ e (v (endChart q (q.endSign * s, t)))) (e ∘ y) atTop ∧
+            ∀ t, Tendsto (fun s ↦ v (endChart q (q.endSign * s, t))) atTop (𝓝 (y t)) := by
+  obtain ⟨δ, hδ, h⟩ :=
+    exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_pantsContinuation_pairOfPants
+      h₀ J₁ J₂ hJ₁ hJ₂ hJ₁p (fun q ↦ (hJ₁s q).of_le (by norm_num)) hG hH
+      (fun q ↦ (hGs q).of_le (by norm_num)) hHs hGB hHB hΔ he he_inj hJc hB
+  refine ⟨δ, hδ, fun L u x A hL hu hfl hx harea htop ↦ ?_⟩
+  obtain ⟨φ, Z, v, hφ, hZS, hcard, hconc, hbd, hvC1, hlim, hpt, hdconv, hvfl, hvint, hvE⟩ :=
+    h hL hu hfl hx harea htop
+  exact ⟨φ, Z, v, hφ, hZS, hcard, hconc, hbd, hvC1, hlim, hpt, hdconv, hvfl, hvint, hvE,
+    fun q ↦ exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_pairOfPants h₀ J₁
+      hJ₁ hJ₁p hJ₁s hG hGs q (hnd q) he he_inj hde hJc hvC1 hvfl hvint⟩
 
 end TauCeti.SmoothTwoForm.Compatible

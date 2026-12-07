@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback
 public import TauCeti.Geometry.Symplectic.Manifold.Nijenhuis
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 public import TauCeti.Geometry.Symplectic.StandardCompatible
@@ -34,6 +36,9 @@ is stated on the real carrier `SmoothTwoForm I M` with `TauCeti.SmoothForm.IsClo
 * `TauCeti.SmoothTwoForm.isKahler_ofComplexManifold_iff`: on a complex manifold, a two-form is
   Kähler for the almost complex structure of the manifold exactly when it is closed and
   compatible, since that structure is integrable.
+* `TauCeti.SmoothTwoForm.IsKahler.mpullback_ofComplexManifold`: the pullback of a Kähler form
+  along a holomorphic immersion of complex manifolds, in particular its restriction to a complex
+  submanifold, is Kähler.
 * `TauCeti.SymplecticForm.isKahler_constSmooth_iff`: a constant pair on a vector space is Kähler
   exactly when the underlying linear pair is compatible.
 * `TauCeti.isKahler_constSmooth_stdSymplecticForm_product`: the flat Kähler structure
@@ -104,6 +109,23 @@ theorem isKahler_ofComplexManifold_iff :
     form.IsKahler (SmoothAlmostComplexStructure.ofComplexManifold E M) ↔
       form.IsClosed ∧ form.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E M) := by
   rw [isKahler_iff, SmoothAlmostComplexStructure.nijenhuis_ofComplexManifold, and_iff_left rfl]
+
+variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℂ E'] [FiniteDimensional ℂ E']
+  {M' : Type*} [TopologicalSpace M'] [ChartedSpace E' M'] [IsManifold 𝓘(ℂ, E') ∞ M']
+  {u : M' → M}
+
+/-- **Kähler forms pull back along holomorphic immersions.** If `form` is a Kähler form on the
+complex manifold `M` and `u : M' → M` is a holomorphic map of complex manifolds whose real
+derivative is injective at every point, then `u^* form` is a Kähler form on `M'`. In particular the
+restriction of a Kähler form to a complex submanifold is Kähler. -/
+theorem IsKahler.mpullback_ofComplexManifold
+    (hform : form.IsKahler (SmoothAlmostComplexStructure.ofComplexManifold E M))
+    (hu : ContMDiff 𝓘(ℝ, E') 𝓘(ℝ, E) ∞ u) (hhol : MDifferentiable 𝓘(ℂ, E') 𝓘(ℂ, E) u)
+    (hinj : ∀ x, Function.Injective (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E) u x)) :
+    IsKahler (SmoothForm.mpullback u hu form)
+      (SmoothAlmostComplexStructure.ofComplexManifold E' M') :=
+  isKahler_ofComplexManifold_iff.2 ⟨hform.isClosed.mpullback u hu, hform.compatible.mpullback hu
+    (isPseudoholomorphic_ofComplexManifold_iff.2 hhol) hinj⟩
 
 end SmoothTwoForm
 

@@ -413,6 +413,29 @@ theorem differentiableAt_comp_symm (ψ : PartialDiffeomorph I 𝓘(𝕜, G') M G
   mdifferentiableAt_iff_differentiableAt.1 <| (ψ.mdifferentiableAt hn hψ).comp_of_eq (φ x)
     (φ.symm.mdifferentiableAt hn (φ.map_source hφ)) (φ.left_inv hφ)
 
+/-- A map `f` which is `C^m` at a point `x` of the source of a `C^n` partial diffeomorphism `ψ`
+into a normed space, with `m ≤ n`, has a coordinate expression `f ∘ ψ⁻¹` which is `C^m` at
+`ψ x`. -/
+theorem contDiffAt_comp_symm (ψ : PartialDiffeomorph I 𝓘(𝕜, G') M G' n) {m : WithTop ℕ∞}
+    (hmn : m ≤ n) {f : M → G} {x : M} (hx : x ∈ ψ.source) (hf : ContMDiffAt I 𝓘(𝕜, G) m f x) :
+    ContDiffAt 𝕜 m (f ∘ ψ.symm) (ψ x) :=
+  contMDiffAt_iff_contDiffAt.1 <| hf.comp_of_eq
+    ((ψ.symm.contMDiffOn.contMDiffAt (ψ.open_target.mem_nhds (ψ.map_source hx))).of_le hmn)
+    (ψ.left_inv hx)
+
+/-- A map `f` which is critical at a point `x` of the source of a partial diffeomorphism `ψ` of
+nonzero regularity into a normed space has a coordinate expression `f ∘ ψ⁻¹` which is critical at
+`ψ x`. -/
+theorem fderiv_comp_symm_eq_zero (ψ : PartialDiffeomorph I 𝓘(𝕜, G') M G' n) (hn : n ≠ 0)
+    {f : M → G} {x : M} (hx : x ∈ ψ.source) (hf : MDifferentiableAt I 𝓘(𝕜, G) f x)
+    (hfx : mvfderiv I f x = 0) : fderiv 𝕜 (f ∘ ψ.symm) (ψ x) = 0 := by
+  rw [← ψ.left_inv hx] at hf hfx
+  have h0 : mvfderiv 𝓘(𝕜, G') (f ∘ ψ.symm) (ψ x) = 0 := ContinuousLinearMap.ext fun u ↦
+    (mvfderiv_comp_apply (ψ x) hf (ψ.symm.mdifferentiableAt hn (ψ.map_source hx)) u).trans
+      (by simp [hfx])
+  exact ContinuousLinearMap.ext fun u ↦
+    (TauCeti.mvfderiv_eq_fderiv_apply _ _ u).symm.trans congr($h0 u)
+
 /-- **The chain rule for transitions.** For partial diffeomorphisms `ψ`, `χ`, `φ` into normed
 spaces whose sources contain `x`, the derivative of the transition `ψ ∘ φ⁻¹` at `φ x` is the
 derivative of `χ ∘ φ⁻¹` at `φ x` followed by that of `ψ ∘ χ⁻¹` at `χ x`. -/

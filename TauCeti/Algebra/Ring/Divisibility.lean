@@ -33,6 +33,13 @@ Divisibility by a natural number `M` is a statement about the additive group: `M
 `a = M • c` for some `c`. Hence every additive homomorphism preserves it, whereas `map_dvd` needs a
 multiplicative map.
 
+## Divisibility along a recurrence twisted by a ring endomorphism
+
+A ring endomorphism `σ` fixes the natural numbers, so it carries multiples of `p : ℕ` to multiples
+of `p`. Hence if `p ∣ w 0` and `p ∣ w (k + 1) - σ (w k)` for every `k`, then `p` divides every
+`w k`. For a Frobenius lift `σ` and the ghost components `w k` of a Witt vector, this is the first
+step in reading divisibility by `p` off the ghost components.
+
 ## Divisibility of powers by successive integers
 
 If `p ∣ s ^ (p - 1)` for a prime `p` and every natural number prime to `p` is a unit, then
@@ -43,8 +50,11 @@ of a finite extension of `ℚ_p` with normalised valuation `v`, it asks `v(s) �
 ## Main results
 
 * `IsUnit.dvd_iff_of_eq_mul_add`: if `y = v * (x + a * z)` with `v` a unit, then `a ∣ y ↔ a ∣ x`.
+* `TauCeti.dvd_mul_add_of_dvd_mul`: if `a ∣ e * b`, then `a ∣ e * (a + b)`.
 * `AddMonoidHom.natCast_dvd_map`: an additive homomorphism carries `M ∣ a` to `M ∣ f a` for
   `M : ℕ`.
+* `RingHom.natCast_dvd_of_dvd_sub_map`: if `p ∣ w 0` and `p ∣ w (k + 1) - σ (w k)` for `k < n`,
+  then `p ∣ w k` for `k ≤ n`.
 * `TauCeti.natCast_add_one_dvd_pow`: a sufficient condition for `n + 1 ∣ sⁿ` for every `n`.
 * `TauCeti.exists_dvd_prod_Ico_pow_sub_one`: every product of positive-order factors `q ^ m - 1`
   divides a finite product of consecutive factors starting at any index.
@@ -67,7 +77,25 @@ theorem AddMonoidHom.natCast_dvd_map {T U : Type*} [Semiring T] [Semiring U] (f 
   obtain ⟨c, rfl⟩ := h
   exact ⟨f c, by rw [← nsmul_eq_mul, map_nsmul, nsmul_eq_mul]⟩
 
+/-- **Divisibility along a recurrence twisted by a ring endomorphism.** If `p ∣ w 0` and
+`p ∣ w (k + 1) - σ (w k)` for every `k < n`, then `p ∣ w k` for every `k ≤ n`, since the ring
+endomorphism `σ` carries multiples of the natural number `p` to multiples of `p`. -/
+theorem RingHom.natCast_dvd_of_dvd_sub_map {S : Type*} [Ring S] (σ : S →+* S) {p : ℕ}
+    {w : ℕ → S} {n : ℕ} (h₀ : (p : S) ∣ w 0) (h : ∀ k < n, (p : S) ∣ w (k + 1) - σ (w k)) :
+    ∀ k ≤ n, (p : S) ∣ w k := by
+  intro k hk
+  induction k with
+  | zero => exact h₀
+  | succ k ih =>
+    have hσ : (p : S) ∣ σ (w k) := by simpa using map_dvd σ (ih (by omega))
+    simpa using dvd_add (h k hk) hσ
+
 namespace TauCeti
+
+/-- If `a ∣ e * b` in a commutative semiring, then `a ∣ e * (a + b)`. -/
+theorem dvd_mul_add_of_dvd_mul {R : Type*} [CommSemiring R] {a b e : R} (h : a ∣ e * b) :
+    a ∣ e * (a + b) :=
+  mul_add e a b ▸ dvd_add (dvd_mul_left a e) h
 
 /-- **`n + 1` divides `sⁿ` for every `n`**, if `p ∣ s ^ (p - 1)` for a prime `p` and every natural
 number prime to `p` is a unit. -/

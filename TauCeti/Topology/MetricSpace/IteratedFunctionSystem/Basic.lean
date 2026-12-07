@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.MetricSpace.Contracting
 
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Data.Fintype.Order
 
 /-!
 # Iterated function systems and their attractors
@@ -129,6 +130,10 @@ theorem maxRatio_lt_one [Finite ι] : F.maxRatio < 1 := by
     rw [maxRatio, ← hi]
     exact F.ratio_lt_one i
 
+/-- For finitely many maps, the least ratio is positive. -/
+theorem iInf_ratio_pos [Finite ι] [Nonempty ι] : 0 < ⨅ i, F.ratio i :=
+  Finite.lt_ciInf_iff.2 F.ratio_pos
+
 /-! ### Words -/
 
 /-- The composite `F i₁ ∘ ⋯ ∘ F iₙ` of the maps along the word `w = [i₁, …, iₙ]`; the first letter
@@ -189,6 +194,12 @@ theorem wordRatio_le_maxRatio_pow (w : List ι) : F.wordRatio w ≤ F.maxRatio ^
   | nil => simp
   | cons i w ih =>
     simpa [pow_succ'] using mul_le_mul' (F.ratio_le_maxRatio i) ih
+
+/-- The ratio of a word is at most that of each of its prefixes. -/
+theorem wordRatio_le_of_prefix {v w : List ι} (h : v <+: w) : F.wordRatio w ≤ F.wordRatio v := by
+  obtain ⟨u, rfl⟩ := h
+  rw [wordRatio_append]
+  exact mul_le_of_le_one_right' (F.wordRatio_le_one u)
 
 /-- The composite of the maps along a word is Lipschitz with the ratio of the word. -/
 theorem lipschitzWith_wordMap (w : List ι) : LipschitzWith (F.wordRatio w) (F.wordMap w) := by

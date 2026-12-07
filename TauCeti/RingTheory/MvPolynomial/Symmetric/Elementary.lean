@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
+public import Mathlib.Algebra.Order.Antidiag.Finsupp
 public import Mathlib.Algebra.Order.Ring.Defs
 import Mathlib.Algebra.Order.BigOperators.Group.Multiset
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
@@ -37,6 +38,8 @@ product in elementary symmetric polynomials.
   `e₁(s t) = e₁(s) e₁(t)` for the product alphabet `s t`.
 * `MvPolynomial.esymm_card`: `e_n(X₁, …, X_n)` is the product of the variables, and
   `MvPolynomial.esymm_eq_zero_of_card_lt`: `e_k(X₁, …, X_n)` vanishes for `k > n`.
+* `MvPolynomial.constantCoeff_esymm`: `e_k(X₁, …, X_n)` has constant coefficient zero for
+  `k > 0`.
 * `MvPolynomial.map_rename_univ_val_map_X`, `MvPolynomial.map_aeval_snoc_zero_univ_val_map_X`:
   permuting the variables fixes the multiset of all variables, and setting the last of `d + 1`
   variables to zero turns it into that of the first `d` variables and a zero.
@@ -67,6 +70,8 @@ product in elementary symmetric polynomials.
   `∏_{y ∈ t} ∑ₖ eₖ(s) (y u)ᵏ`.
 * `TauCeti.prod_one_add_mul_eq_sum_esymm`: its evaluation at a family `μ`,
   `∏ᵢ (1 + t μᵢ) = ∑ₖ eₖ(μ) tᵏ`.
+* `TauCeti.aeval_esymm_prod_eq_sum_finsuppAntidiag`: `eₙ` of the products `fᵢ gⱼ` is
+  `∑_l ∏ⱼ gⱼ^{lⱼ} e_{lⱼ}(f)`, over the exponent vectors `l` of total degree `n`.
 * `TauCeti.mk_neg_one_pow_mul_esymm_eq_prod_one_sub_X`: its signed version
   `∑ₙ (-1)ⁿ eₙ tⁿ = ∏ᵢ (1 - xᵢ t)`.
 * `TauCeti.eval_add_smul_one_esymm`: the shift expansion
@@ -312,6 +317,17 @@ theorem MvPolynomial.esymm_eq_zero_of_card_lt {σ : Type*} [Fintype σ] {R : Typ
   rw [MvPolynomial.esymm_eq_multiset_esymm]
   exact Multiset.esymm_of_card_lt (by simpa using h)
 
+/-- The constant coefficient of an elementary symmetric polynomial is `1` in degree zero and
+`0` in positive degree. -/
+@[simp]
+theorem MvPolynomial.constantCoeff_esymm {σ : Type*} [Fintype σ] {R : Type*} [CommSemiring R]
+    (n : ℕ) : MvPolynomial.constantCoeff (MvPolynomial.esymm σ R n) = if n = 0 then 1 else 0 := by
+  split_ifs with hn
+  · simp [hn]
+  simp only [MvPolynomial.esymm, map_sum, map_prod, MvPolynomial.constantCoeff_X]
+  refine Finset.sum_eq_zero fun t ht ↦ ?_
+  rw [Finset.prod_const, (Finset.mem_powersetCard.1 ht).2, zero_pow hn]
+
 /-- Renaming the variables by a permutation fixes the multiset of all variables. -/
 theorem MvPolynomial.map_rename_univ_val_map_X {σ : Type*} [Fintype σ] {R : Type*}
     [CommSemiring R] (e : Equiv.Perm σ) :
@@ -539,6 +555,28 @@ theorem prod_one_add_mul_eq_sum_esymm (μ : σ → R) (t : R) :
   simp only [MvPolynomial.esymm, map_sum, map_prod, MvPolynomial.eval_X, Finset.sum_mul]
   refine Finset.sum_congr rfl fun s hs ↦ ?_
   rw [Finset.prod_mul_distrib, Finset.prod_const, (Finset.mem_powersetCard.mp hs).2, mul_comm]
+
+/-- **`eₙ` of the products `fᵢ gⱼ`, grouped by the second index**: substituting `fᵢ gⱼ` for the
+variable indexed by `(i, j)` in `eₙ` on the alphabet `σ × τ` gives `∑_l ∏ⱼ gⱼ^{lⱼ} e_{lⱼ}(f)`, the
+sum running over the exponent vectors `l` on `τ` of total degree `n`. In generating-function form,
+the product of the factors `1 + fᵢ gⱼ t` over all pairs is computed one `j` at a time, the factors
+with a fixed `j` multiplying to `∑ₘ gⱼᵐ eₘ(f) tᵐ`. -/
+theorem aeval_esymm_prod_eq_sum_finsuppAntidiag {τ S : Type*} [Fintype τ] [DecidableEq τ]
+    [CommSemiring S] [Algebra R S] (f : σ → S) (g : τ → S) (n : ℕ) :
+    MvPolynomial.aeval (fun p : σ × τ => f p.1 * g p.2) (MvPolynomial.esymm (σ × τ) R n) =
+      ∑ l ∈ Finset.finsuppAntidiag Finset.univ n,
+        ∏ j, g j ^ l j * MvPolynomial.aeval f (MvPolynomial.esymm σ R (l j)) := by
+  have hscale (j : τ) (m : ℕ) : g j ^ m * (Finset.univ.val.map f).esymm m =
+      (Finset.univ.val.map fun i => f i * g j).esymm m := by
+    rw [← smul_eq_mul, Multiset.pow_smul_esymm, Multiset.map_map]
+    simp only [Function.comp_def, smul_eq_mul, mul_comm (g j)]
+  have h : PowerSeries.mk (fun m => MvPolynomial.aeval (fun p : σ × τ => f p.1 * g p.2)
+      (MvPolynomial.esymm (σ × τ) R m)) =
+      ∏ j, PowerSeries.mk fun m => g j ^ m * MvPolynomial.aeval f (MvPolynomial.esymm σ R m) := by
+    simp only [MvPolynomial.aeval_esymm_eq_multiset_esymm, hscale,
+      mk_multiset_esymm_eq_prod_one_add_X, Fintype.prod_prod_type_right]
+  simpa only [PowerSeries.coeff_mk, PowerSeries.coeff_prod] using
+    congrArg (PowerSeries.coeff n) h
 
 end GeneratingFunction
 

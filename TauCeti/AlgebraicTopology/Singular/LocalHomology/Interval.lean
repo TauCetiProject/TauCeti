@@ -44,6 +44,8 @@ to the generator of `H₁(ℝ, ℝ ∖ {0}; k)` selected by the standard orienta
 ## Main results
 
 * `TauCeti.isOpenEmbedding_cubeOneInteriorEmbedding`: the interior is an open embedding.
+* `TauCeti.isCubicalRepresentative_ofCube_upCube_cubeOneInteriorClass`: the identity path
+  represents the class of the interval relative to its ends.
 * `TauCeti.span_localHomologyRestriction_cubeOneInteriorClass_eq_top`: the identity path
   generates the local homology at the midpoint.
 -/
@@ -130,6 +132,23 @@ theorem cubeOneInteriorClass_def :
           ((((cubeBoundaryPair.{0} 1).cubicalChainComplex k).homologyπ 1).hom
             (cubeBoundaryPairCycle k 0)) :=
   (rfl)
+
+/-- **The identity path represents the class of the unit interval relative to its ends**: the
+identity cube of the lifted one-cube is a relative cycle with class `TauCeti.cubeOneInteriorClass`.
+-/
+theorem isCubicalRepresentative_ofCube_upCube_cubeOneInteriorClass :
+    (TopPair.ofSubset (X := TopCat.of (ULift.{0} (I^(Fin 1)))) (range cubeOneInteriorEmbedding)ᶜ
+      ).IsCubicalRepresentative k (NormalizedCubicalChain.ofCube _ k (upCube.{0} 1))
+        (cubeOneInteriorClass k) := by
+  have hmaps : MapsTo (𝟙 (TopCat.of (ULift.{0} (I^(Fin 1)))))
+      (ULift.down ⁻¹' Cube.boundary (Fin 1)) (range cubeOneInteriorEmbedding)ᶜ :=
+    fun y hy ↦ (mem_compl_range_cubeOneInteriorEmbedding_iff y).2 hy
+  have hmap := (isCubicalRepresentative_ofCube_upCube k 0).map (ofSubsetMap _ hmaps)
+  rw [cubeOneInteriorClass_def]
+  -- The identity of the lifted one-cube carries the identity cube to itself.
+  convert hmap using 1
+  simp only [ofSubsetMap_fst]
+  exact (LinearMap.congr_fun (NormalizedCubicalChain.map_id k _) _).symm
 
 /-- The affine map `y ↦ 2y - 1` of the lifted one-cube onto `[-1, 1]`, the ambient map of
 `TauCeti.cubeBoundaryPairToComplZero`. -/

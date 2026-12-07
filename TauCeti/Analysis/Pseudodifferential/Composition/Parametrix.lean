@@ -84,8 +84,11 @@ microlocally there.
   parametrix symbol of `a`, and a symbol `p` with compact spatial support which agrees with `a`
   near the support of `ψ`, the composition symbol `q # p` is `ψ(x)` up to a smoothing symbol.
   `TauCeti.Symbol.isSmoothing_sharp_sub_of_isAsymptoticSum` is the same for a symbol `b` whose
-  formal composition with `a` is a symbol `c` of order `0`: then `q # p` is `ψ(x) c(x, ξ)` up to a
-  smoothing symbol.
+  formal composition with `a` is a symbol `c` of any order at most the sum of the orders of `b`
+  and `a`: then `q # p` is `ψ(x) c(x, ξ)` up to a smoothing symbol.
+  `TauCeti.Symbol.isSmoothing_smulLeft_sharp_sub_of_isAsymptoticSum` localizes a cutoff `χ` in the
+  right factor instead: if `c ∼ ∑ₖ sharpTerm a b k` and `χ = 1` near the support of `θ`, then
+  `θ (a # (χ b) - c)` is a smoothing symbol.
 * `TauCeti.Symbol.IsEllipticOn.exists_isAsymptoticSum_sharpTerm_left`,
   `TauCeti.Symbol.IsEllipticOn.exists_isAsymptoticSum_sharpTerm_right`: **microlocal left and
   right parametrix symbols** of a symbol elliptic on a set `S`, for a target symbol of order `0`
@@ -546,26 +549,29 @@ section Parametrix
 
 variable [CompleteSpace V] [CompleteSpace W]
 
+omit [CompleteSpace V] in
 /-- **The local parametrix modulo smoothing symbols, for a target symbol.** Let `b` be a symbol of
-order `-m` whose formal composition with the symbol `a` of order `m` is a symbol `c` of order `0`,
-`c ∼ ∑ₖ sharpTerm b a k`. Let `ψ` be a smooth function of the position, `q(x, ξ) = ψ(x) b(x, ξ)`,
-`e(x, ξ) = ψ(x) c(x, ξ)`, and `p` a symbol with compact spatial support which agrees with `a` at
-all positions near the support of `ψ`. Then the composition symbol `q # p` is `e` up to a
-smoothing symbol. -/
-theorem isSmoothing_sharp_sub_of_isAsymptoticSum {a : Symbol n V W m} {b : Symbol n W V (-m)}
-    {c : Symbol n V V 0}
-    (hab : IsAsymptoticSum (m := fun k : ℕ ↦ -m + m - k) (inclusion (by simp) c) (b.sharpTerm a))
-    {ψ : CoordinateSpace n → ℂ} (hψ : ContDiff ℝ ∞ ψ) {q : Symbol n W V (-m)}
+order `m'` whose formal composition with the symbol `a` of order `m` is a symbol `c` of order
+`m'' ≤ m' + m`, `c ∼ ∑ₖ sharpTerm b a k`. Let `ψ` be a smooth function of the position,
+`q(x, ξ) = ψ(x) b(x, ξ)`, `e(x, ξ) = ψ(x) c(x, ξ)`, and `p` a symbol with compact spatial support
+which agrees with `a` at all positions near the support of `ψ`. Then the composition symbol `q # p`
+is `e` up to a smoothing symbol. -/
+theorem isSmoothing_sharp_sub_of_isAsymptoticSum {U : Type*} [NormedAddCommGroup U]
+    [NormedSpace ℂ U] [CompleteSpace U] {m' m'' : ℝ} {a : Symbol n V W m} {b : Symbol n W U m'}
+    {c : Symbol n V U m''} (hm : m'' ≤ m' + m)
+    (hab : IsAsymptoticSum (m := fun k : ℕ ↦ m' + m - k) (inclusion (by simpa using hm) c)
+      (b.sharpTerm a))
+    {ψ : CoordinateSpace n → ℂ} (hψ : ContDiff ℝ ∞ ψ) {q : Symbol n W U m'}
     (hq : ∀ x ξ, q.coefficient (x, ξ) = ψ x • b.coefficient (x, ξ)) {p : Symbol n V W m}
     (hp : p.HasCompactSpatialSupport)
     (hpa : ∀ᶠ x in 𝓝ˢ (tsupport ψ), ∀ ξ, p.coefficient (x, ξ) = a.coefficient (x, ξ))
-    {e : Symbol n V V 0} (he : ∀ x ξ, e.coefficient (x, ξ) = ψ x • c.coefficient (x, ξ)) :
-    (q.sharp p hp - inclusion (neg_add_cancel m).ge e).IsSmoothing := by
+    {e : Symbol n V U m''} (he : ∀ x ξ, e.coefficient (x, ξ) = ψ x • c.coefficient (x, ξ)) :
+    (q.sharp p hp - inclusion hm e).IsSmoothing := by
   refine isSmoothing_iff.2 fun μ ↦ ?_
-  obtain ⟨N, hN⟩ := exists_nat_ge (-μ)
+  obtain ⟨N, hN⟩ := exists_nat_ge (m' + m - μ)
   obtain ⟨r, hr⟩ := isAsymptoticSum_iff.1 hab N
   -- `q # p - e = (q # p - ∑_{k < N} sharpTerm q p k) - ψ (c - ∑_{k < N} sharpTerm b a k)`.
-  refine ⟨inclusion (m := -m + m - N) (by linarith) (q.sharpRemainder p hp N) -
+  refine ⟨inclusion (m := m' + m - N) (by linarith) (q.sharpRemainder p hp N) -
     inclusion (by linarith) (smulLeft hψ r), ?_⟩
   funext ⟨x, ξ⟩
   have hr' := congrFun hr (x, ξ)
@@ -590,7 +596,31 @@ theorem isSmoothing_sharp_sub_ofSpatial {a : Symbol n V W m} {b : Symbol n W V (
     (q.sharp p hp - inclusion (neg_add_cancel m).ge
       (ofSpatial (fun x ↦ ψ x • ContinuousLinearMap.id ℂ V)
         (hψ.smul contDiff_const))).IsSmoothing :=
-  isSmoothing_sharp_sub_of_isAsymptoticSum hab hψ hq hp hpa fun x ξ ↦ by simp
+  isSmoothing_sharp_sub_of_isAsymptoticSum (neg_add_cancel m).ge hab hψ hq hp hpa fun x ξ ↦ by simp
+
+omit [CompleteSpace V] in
+/-- **A cutoff in the right factor of a composition symbol, localized.** Let
+`c ∼ ∑ₖ sharpTerm a b k`, let `θ` be a smooth function of the position and `χ` a function equal
+to `1` near the support of `θ`, and let `p` be a symbol with compact spatial support and
+`p(x, ξ) = χ(x) b(x, ξ)`. Then `θ (a # p - c)` is a smoothing symbol: near the support of `θ`, the
+factor `χ` is invisible to the terms of the composition expansion. -/
+theorem isSmoothing_smulLeft_sharp_sub_of_isAsymptoticSum {U : Type*} [NormedAddCommGroup U]
+    [NormedSpace ℂ U] [CompleteSpace U] {m' : ℝ} {a : Symbol n W U m'} {b : Symbol n V W m}
+    {c : Symbol n V U (m' + m)}
+    (hc : IsAsymptoticSum (m := fun k : ℕ ↦ m' + m - k) (inclusion (by simp) c) (a.sharpTerm b))
+    {θ χ : CoordinateSpace n → ℂ} (hθ : ContDiff ℝ ∞ θ) (hχθ : ∀ᶠ x in 𝓝ˢ (tsupport θ), χ x = 1)
+    {p : Symbol n V W m} (hp : p.HasCompactSpatialSupport)
+    (hpb : ∀ x ξ, p.coefficient (x, ξ) = χ x • b.coefficient (x, ξ)) :
+    (smulLeft hθ (a.sharp p hp - c)).IsSmoothing := by
+  have hs := isSmoothing_sharp_sub_of_isAsymptoticSum le_rfl hc hθ (q := smulLeft hθ a)
+    (fun x ξ ↦ coefficient_smulLeft hθ _ (x, ξ)) hp
+    (hχθ.mono fun x hx ξ ↦ by rw [hpb, hx, one_smul])
+    (e := smulLeft hθ c) fun x ξ ↦ coefficient_smulLeft hθ _ (x, ξ)
+  refine hs.of_coefficient_eq (funext fun ⟨x, ξ⟩ ↦ ?_).symm
+  rw [coefficient_sub, Pi.sub_apply, inclusion_self,
+    coefficient_sharp_of_coefficient_eq_smul (t := θ x) _
+      fun η ↦ coefficient_smulLeft hθ a (x, η)]
+  simp [smul_sub]
 
 end Parametrix
 

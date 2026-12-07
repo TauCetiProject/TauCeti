@@ -112,7 +112,7 @@ theorem eq_of_coefficientComparison_ne_zero_of_chern_eq_zero (hc : ∀ s, c s = 
   simpa [chern_eq_zero hc] using ha A hA
 
 /-- The Floer image of a matrix of constant series is the same matrix of constant series. -/
-private theorem map_algebraMap_coefficientComparison {ι : Type*} (M : Matrix ι ι R) :
+theorem map_algebraMap_coefficientComparison {ι : Type*} (M : Matrix ι ι R) :
     (M.map (algebraMap R (NovikovSeries R G ωG))).map (coefficientComparison q hq) =
       M.map (algebraMap R (NovikovRing R ω c)) := by
   ext i k
@@ -135,6 +135,32 @@ theorem algebraMap_mul_map_coefficientComparison_eq {ι₁ ι : Type*} [Fintype 
     M.map (algebraMap R (NovikovRing R ω c)) * Y.map (coefficientComparison q hq) =
       Y.map (coefficientComparison q hq) * X.map (coefficientComparison q hq) := by
   rw [← map_algebraMap_coefficientComparison q hq, ← Matrix.map_mul, ← Matrix.map_mul, h]
+
+/-- The Floer images of matrices of series satisfying a homotopy identity `X Y - 1 = Z W + W Z`
+satisfy the same identity over the Floer Novikov ring. -/
+theorem map_coefficientComparison_mul_sub_one {ι₁ ι : Type*} [Fintype ι₁] [Fintype ι]
+    [DecidableEq ι₁] {X : Matrix ι₁ ι (NovikovSeries R G ωG)}
+    {Y : Matrix ι ι₁ (NovikovSeries R G ωG)} {Z W : Matrix ι₁ ι₁ (NovikovSeries R G ωG)}
+    (h : X * Y - 1 = Z * W + W * Z) :
+    X.map (coefficientComparison q hq) * Y.map (coefficientComparison q hq) - 1 =
+      Z.map (coefficientComparison q hq) * W.map (coefficientComparison q hq) +
+        W.map (coefficientComparison q hq) * Z.map (coefficientComparison q hq) := by
+  have h' := congrArg (coefficientComparison q hq).mapMatrix h
+  simpa only [_root_.map_sub, _root_.map_one, _root_.map_add, RingHom.mapMatrix_apply,
+    Matrix.map_mul] using h'
+
+/-- The Floer images of matrices of series satisfying a homotopy identity
+`X Y - 1 = M W + W M` with a matrix `M` of constant series satisfy the same identity over the Floer
+Novikov ring, with the same matrix of constant series. -/
+theorem map_coefficientComparison_mul_sub_one_algebraMap {ι₁ ι : Type*} [Fintype ι₁]
+    [Fintype ι] [DecidableEq ι₁] {M : Matrix ι₁ ι₁ R} {X : Matrix ι₁ ι (NovikovSeries R G ωG)}
+    {Y : Matrix ι ι₁ (NovikovSeries R G ωG)} {W : Matrix ι₁ ι₁ (NovikovSeries R G ωG)}
+    (h : X * Y - 1 = M.map (algebraMap R _) * W + W * M.map (algebraMap R _)) :
+    X.map (coefficientComparison q hq) * Y.map (coefficientComparison q hq) - 1 =
+      M.map (algebraMap R (NovikovRing R ω c)) * W.map (coefficientComparison q hq) +
+        W.map (coefficientComparison q hq) * M.map (algebraMap R (NovikovRing R ω c)) := by
+  rw [← map_algebraMap_coefficientComparison q hq]
+  exact map_coefficientComparison_mul_sub_one q hq h
 
 variable {ι₁ ι : Type v} [Fintype ι₁] [Fintype ι] [DecidableEq ι₁] [DecidableEq ι]
   {e₁ : ι₁ → ℤ} {e : ι → ℤ} {M : Matrix ι ι R} (hM : ∀ i k, M i k ≠ 0 → e k = e i + 1)
@@ -176,17 +202,10 @@ def pssHomotopyEquivOfChernEqZero :
     (algebraMap_mul_map_coefficientComparison_eq q hq hΦD)
     (K'.map (coefficientComparison q hq))
     (fun i k h ↦ eq_of_coefficientComparison_ne_zero_of_chern_eq_zero q hq hc (hK' i k) h)
-    (by
-      have h := congrArg (coefficientComparison q hq).mapMatrix hΨΦ
-      simpa only [_root_.map_sub, _root_.map_one, _root_.map_add, RingHom.mapMatrix_apply,
-        Matrix.map_mul] using h)
+    (map_coefficientComparison_mul_sub_one q hq hΨΦ)
     (K.map (coefficientComparison q hq))
     (fun i k h ↦ eq_of_coefficientComparison_ne_zero_of_chern_eq_zero q hq hc (hK i k) h)
-    (by
-      have h := congrArg (coefficientComparison q hq).mapMatrix hΦΨ
-      rw [← map_algebraMap_coefficientComparison q hq]
-      simpa only [_root_.map_sub, _root_.map_one, _root_.map_add, RingHom.mapMatrix_apply,
-        Matrix.map_mul] using h)
+    (map_coefficientComparison_mul_sub_one_algebraMap q hq hΦΨ)
 
 /-- The forward map of `TauCeti.Floer.pssHomotopyEquivOfChernEqZero` is the chain map of the
 Floer image of the counts `Ψ`, from the orbits to the critical points. -/

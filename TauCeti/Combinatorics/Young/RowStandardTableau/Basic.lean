@@ -293,6 +293,17 @@ instance instNonempty (μ : YoungDiagram) : Nonempty (RowStandardTableau μ) :=
 
 end RowStandardTableau
 
+namespace StandardYoungTableau
+
+/-- The standard row-superstandard tableau, viewed as a row-standard tableau, is
+`RowStandardTableau.rowSuperstandard`. -/
+@[simp]
+theorem toRowStandard_rowSuperstandard (μ : YoungDiagram) :
+    (rowSuperstandard μ).toRowStandard = RowStandardTableau.rowSuperstandard μ :=
+  (rfl)
+
+end StandardYoungTableau
+
 namespace YoungTableau
 
 variable {μ : YoungDiagram}
