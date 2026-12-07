@@ -38,8 +38,7 @@ the rank of the bundle plus the dimension of the core is the dimension of the am
 tubular extension of a Thom class is Poincaré dual to the image of the fundamental class
 `x = i^![N]` of the core, the image of `[N]` under the shriek map of the tube; when moreover the
 rank equals the dimension of the core, its cup square on `[N]` is the Euler number on `x`
-(`TauCeti.isFundamentalClass_tubeShriek`,
-`TauCeti.exists_isFundamentalClass_singularCap_tubeExtension_eq`,
+(`TauCeti.isFundamentalClass_tubeShriek`, `TauCeti.singularCap_tubeExtension_apply`,
 `TauCeti.singularKronecker_singularCup_tubeExtension_self`). The class `η` here has coefficients
 `ULift ℤ` over `ℤ`, to which those statements are not transferred, and neither the compatibility
 of the chosen tube nor the identification of `x` with `[C]` is proved here.
