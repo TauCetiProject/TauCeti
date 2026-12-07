@@ -197,14 +197,9 @@ theorem HomogeneousSymbol.continuous_coefficient_adjoint_ringInverse_fderiv
       ((ContinuousLinearMap.adjoint.continuous.comp hinv).clm_apply continuous_const))
     fun p h0 ↦ hη ?_
   -- The adjoint of the invertible map `Dκ_p(z)⁻¹` is invertible, so it does not kill `η ≠ 0`.
-  obtain ⟨u, hu⟩ := (hκu p).ringInverse.star
-  have h0' : (u : CoordinateSpace n →L[ℝ] CoordinateSpace n) η = 0 := by
-    rw [hu, ContinuousLinearMap.star_eq_adjoint]
-    exact h0
-  calc η = ((↑u⁻¹ * ↑u : CoordinateSpace n →L[ℝ] CoordinateSpace n)) η := by simp
-    _ = (↑u⁻¹ : CoordinateSpace n →L[ℝ] CoordinateSpace n)
-        ((u : CoordinateSpace n →L[ℝ] CoordinateSpace n) η) := rfl
-    _ = 0 := by rw [h0', map_zero]
+  have hu := (hκu p).ringInverse.star
+  rw [ContinuousLinearMap.star_eq_adjoint] at hu
+  exact (ContinuousLinearMap.isUnit_iff_bijective.1 hu).1 (h0.trans (map_zero _).symm)
 
 omit [CompleteSpace V] in
 /-- If `v ∘ κ = ψ • u` on a set `N` containing the support of `ψ`, and `v` vanishes off the image of

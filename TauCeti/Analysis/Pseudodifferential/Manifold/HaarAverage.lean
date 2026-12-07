@@ -509,8 +509,30 @@ private theorem exists_transition_data
   obtain ⟨⟨hgc, hgL⟩, hgr⟩ := interior_subset hg
   exact ⟨hgc, hgL, fun y hy ↦ ⟨(hgr y hy).1, interior_subset (hgr y hy).2⟩⟩
 
-omit [CompactSpace M] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ G] [T2Space G] in
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpace M] [FiniteDimensional ℝ E]
+  [I.Boundaryless] [IsManifold I ∞ G] [T2Space G] [CompactSpace G] [MeasurableSpace G]
+  [OpensMeasurableSpace G] in
 open Classical in
+/-- The principal symbol of `a` transported by `κ_p`, at the chart coordinate `p` of `g` at `g₀`,
+read at the chart point of `(ρ g₀)⁻¹ x` and the chart frequency of `ξ ∘ d(ρ g₀)` and multiplied by
+the cutoffs `φ' ψ' ψ` there; it is `0` when `(ρ g₀)⁻¹ x` lies outside the chart `e`. -/
+private def transportedChartPrincipalSymbol {m : ℝ}
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)} (g₀ : G)
+    (φ' ψ' ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (a : ClassicalSymbol n ℂ ℂ m)
+    (κ : E → CoordinateSpace n ≃ₜ CoordinateSpace n) (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (g : G) : ℂ :=
+  if (ρ g₀).symm x ∈ e.source then
+    ((φ' (e ((ρ g₀).symm x)) * ψ' (e ((ρ g₀).symm x)) * ψ (e ((ρ g₀).symm x)) : ℝ) : ℂ) *
+      a.principal.coefficient (κ (extChartAt I g₀ g) (e ((ρ g₀).symm x)),
+        ContinuousLinearMap.adjoint
+          (Ring.inverse (fderiv ℝ (κ (extChartAt I g₀ g)) (e ((ρ g₀).symm x))))
+          ((InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
+            ((ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (ρ g₀)
+              ((ρ g₀).symm x))).comp
+                (mvfderiv 𝓘(ℝ, CoordinateSpace n) e ((ρ g₀).symm x)).inverse))) 1
+    else 0
+
+omit [CompactSpace M] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ G] [T2Space G] in
 /-- **The principal symbol of a moved chart quantization of an averaged symbol.** Let `b` be a
 classical symbol whose principal symbol is `ψ` times the average against `θ ν'` of the principal
 symbol of `a` transported by homeomorphisms `κ_p`, at the chart coordinates `p = ι g` of the group
@@ -531,16 +553,8 @@ private theorem classicalPrincipalSymbol_pushforwardOperator_chartQuantization_e
         ∂(ν'.withDensity fun g ↦ ((θ g).toNNReal : ℝ≥0∞))) (x : M)
     (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
     classicalPrincipalSymbol m ((ρ g₀).pushforwardOperator (e.chartQuantization he φ' ψ' b)) x ξ =
-      ∫ g, θ g • (if (ρ g₀).symm x ∈ e.source then
-        ((φ' (e ((ρ g₀).symm x)) * ψ' (e ((ρ g₀).symm x)) * ψ (e ((ρ g₀).symm x)) : ℝ) : ℂ) *
-          a.principal.coefficient (κ (extChartAt I g₀ g) (e ((ρ g₀).symm x)),
-            ContinuousLinearMap.adjoint
-              (Ring.inverse (fderiv ℝ (κ (extChartAt I g₀ g)) (e ((ρ g₀).symm x))))
-              ((InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-                ((ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (ρ g₀)
-                  ((ρ g₀).symm x))).comp
-                    (mvfderiv 𝓘(ℝ, CoordinateSpace n) e ((ρ g₀).symm x)).inverse))) 1
-        else 0) ∂ν' := by
+      ∫ g, θ g • transportedChartPrincipalSymbol (ρ := ρ) (I := I) g₀ φ' ψ' ψ a κ x ξ g ∂ν' := by
+  unfold transportedChartPrincipalSymbol
   have hθm : Measurable fun g ↦ (θ g).toNNReal := hθc.measurable.real_toNNReal
   have : IsFiniteMeasure (ν'.withDensity fun g ↦ ((θ g).toNNReal : ℝ≥0∞)) :=
     isFiniteMeasure_withDensity_ofReal
@@ -577,28 +591,17 @@ private theorem classicalPrincipalSymbol_pushforwardOperator_chartQuantization_e
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpace M] [FiniteDimensional ℝ E]
   [I.Boundaryless] [IsManifold I ∞ G] [T2Space G] [CompactSpace G] [MeasurableSpace G]
   [OpensMeasurableSpace G] in
-open Classical in
-/-- The principal symbol of `a` transported by `κ_p`, at the chart coordinate `p` of `g` at `g₀`
-and read as in
-`classicalPrincipalSymbol_pushforwardOperator_chartQuantization_eq_integral`, is continuous in `g`
+/-- The transported chart principal symbol `transportedChartPrincipalSymbol` is continuous in `g`
 on the source of the chart of `G` at `g₀`. -/
-private theorem continuousOn_coefficient_principal_extChartAt {m : ℝ}
+private theorem continuousOn_transportedChartPrincipalSymbol {m : ℝ}
     {e : OpenPartialHomeomorph M (CoordinateSpace n)} (g₀ : G)
     (φ' ψ' ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (a : ClassicalSymbol n ℂ ℂ m)
     {κ : E → CoordinateSpace n ≃ₜ CoordinateSpace n}
     (hκ : ContDiff ℝ ∞ fun q : CoordinateSpace n × E ↦ κ q.2 q.1)
     (hκu : ∀ p z, IsUnit (fderiv ℝ (κ p) z)) {U : Set G} (hU : U ⊆ (extChartAt I g₀).source)
     (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
-    ContinuousOn (fun g ↦ (if (ρ g₀).symm x ∈ e.source then
-        ((φ' (e ((ρ g₀).symm x)) * ψ' (e ((ρ g₀).symm x)) * ψ (e ((ρ g₀).symm x)) : ℝ) : ℂ) *
-          a.principal.coefficient (κ (extChartAt I g₀ g) (e ((ρ g₀).symm x)),
-            ContinuousLinearMap.adjoint
-              (Ring.inverse (fderiv ℝ (κ (extChartAt I g₀ g)) (e ((ρ g₀).symm x))))
-              ((InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-                ((ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (ρ g₀)
-                  ((ρ g₀).symm x))).comp
-                    (mvfderiv 𝓘(ℝ, CoordinateSpace n) e ((ρ g₀).symm x)).inverse))) 1
-        else 0)) U := by
+    ContinuousOn (transportedChartPrincipalSymbol (ρ := ρ) (I := I) g₀ φ' ψ' ψ a κ x ξ) U := by
+  unfold transportedChartPrincipalSymbol
   split_ifs
   · exact continuousOn_const.mul
       (((a.principal.continuous_coefficient_adjoint_ringInverse_fderiv (κ := fun p ↦ κ p)
@@ -654,8 +657,9 @@ private theorem exists_isOpen_forall_exists_mem_classical_integral_smul {m : ℝ
     (Ω := ⟨e.target, e.open_target⟩) ψ.hasCompactSupport.isCompact ψ.tsupport_subset
   obtain ⟨φ', hφ'1, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
     (Ω := ⟨e.target, e.open_target⟩) hL hLt
-  refine ⟨U, hUo, hgU, _, continuousOn_coefficient_principal_extChartAt (ρ := ρ) g₀ φ' ψ' ψ a hκ
-    hκu fun g hg ↦ (hU g hg).1, fun ν' _ θ hθc hθ0 hθU ↦ ?_⟩
+  refine ⟨U, hUo, hgU, transportedChartPrincipalSymbol (ρ := ρ) (I := I) g₀ φ' ψ' ψ a κ,
+    continuousOn_transportedChartPrincipalSymbol g₀ φ' ψ' ψ a hκ hκu fun g hg ↦ (hU g hg).1,
+    fun ν' _ θ hθc hθ0 hθU ↦ ?_⟩
   -- A continuous `ι : G → E` equal to the chart of `G` at `g₀` on the support of `θ`.
   obtain ⟨ι, hι⟩ := ContinuousMap.exists_restrict_eq (isClosed_tsupport θ)
     ⟨fun g ↦ extChartAt I g₀ g.val,
@@ -821,19 +825,33 @@ private theorem exists_mem_classical_integral_pushforwardOperator_mulLeft_comp_c
 
 /-! ### The principal symbol of the Haar average -/
 
-omit [CompactSpace M] [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- On a manifold of dimension `0` every covector is `0`, so every principal symbol vanishes. -/
-private theorem classicalPrincipalSymbol_eq_zero_of_eq_zero {m : ℝ} (hn : n = 0)
-    (R : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
-      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (y : M)
-    (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace n) y →L[ℝ] ℝ) :
-    classicalPrincipalSymbol m R y ζ = 0 := by
-  subst hn
-  have : Subsingleton (TangentSpace 𝓘(ℝ, CoordinateSpace 0) y) :=
-    inferInstanceAs (Subsingleton (EuclideanSpace ℝ (Fin 0)))
-  rw [show ζ = 0 from ContinuousLinearMap.ext fun v ↦ by simp [Subsingleton.elim v 0]]
-  exact classicalPrincipalSymbol_zero_covector y
+omit [CompactSpace M] [FiniteDimensional ℝ E] [I.Boundaryless] [TopologicalSpace G]
+  [ChartedSpace H G] [IsManifold I ∞ G] [T2Space G] [CompactSpace G] [MeasurableSpace G]
+  [OpensMeasurableSpace G] in
+/-- For a splitting `P = ∑ i, rᵢ P χᵢ` of `P` into pieces in charts, the principal symbols of the
+moved pieces `(ρ g)_* (rᵢ P χᵢ)` at `(x, ξ)` add up to the moved principal symbol
+`σ_m(P)((ρ g)⁻¹ x, ξ ∘ d(ρ g))`. -/
+private theorem sum_classicalPrincipalSymbol_pushforwardOperator_mulLeft_comp_comp_mulLeft
+    {m : ℝ} (hP : P ∈ classicalPseudodifferentialOperators m) {ι : Type*} [Fintype ι]
+    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (φ ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
+    (hsplit : P = ∑ i, LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (φ i) 1) ∘ₗ P ∘ₗ
+      LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (ψ i) 1))
+    (g : G) (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    ∑ i, classicalPrincipalSymbol m ((ρ g).pushforwardOperator
+        (LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (φ i) 1) ∘ₗ P ∘ₗ
+          LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (ψ i) 1))) x ξ =
+      classicalPrincipalSymbol m P ((ρ g).symm x)
+        (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (ρ g)
+          ((ρ g).symm x))) := by
+  rw [← classicalPrincipalSymbol_sum _ fun i _ ↦
+    pushforwardOperator_mem_classicalPseudodifferentialOperators _
+      (mulLeft_comp_mem_classicalPseudodifferentialOperators
+        (comp_mulLeft_mem_classicalPseudodifferentialOperators hP _) _), ← map_sum, ← hsplit,
+    classicalPrincipalSymbol_pushforwardOperator_apply]
 
+omit [MeasurableSpace G] [OpensMeasurableSpace G] in
 /-- **The moved principal symbol is continuous in the group element.** Let a compact boundaryless
 manifold `G` act on a compact manifold `M` by diffeomorphisms `ρ g`, with smooth inverse action
 `(g, x) ↦ (ρ g)⁻¹ x`. For a classical pseudodifferential operator `P` of order `m`, a point `x`
@@ -848,23 +866,17 @@ theorem continuous_classicalPrincipalSymbol_symm_comp_mfderiv {m : ℝ}
       (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (ρ g) ((ρ g).symm x))) := by
   -- In dimension `0` the function is `0`.
   rcases Nat.eq_zero_or_pos n with hn | hn
-  · exact continuous_const.congr fun g ↦ (classicalPrincipalSymbol_eq_zero_of_eq_zero hn P _ _).symm
+  · subst hn
+    exact continuous_const.congr fun g ↦ (classicalPrincipalSymbol_eq_zero_of_subsingleton _ _).symm
   have : NeZero n := ⟨hn.ne'⟩
+  -- The private piece lemmas average against a measure on `G`; use the Borel structure.
+  let _ : MeasurableSpace G := borel G
+  have : BorelSpace G := ⟨rfl⟩
   -- Split `P` exactly into finitely many pieces `rᵢ P χᵢ` in charts.
   obtain ⟨ι, _, e, he, φ, ψ, hsplit⟩ :=
     exists_forall_eq_sum_mulLeft_comp_comp_mulLeft (E := CoordinateSpace n) (M := M)
-  have h (g : G) : ∑ i, classicalPrincipalSymbol m ((ρ g).pushforwardOperator
-        (LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (φ i) 1) ∘ₗ P ∘ₗ
-          LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (ψ i) 1))) x ξ =
-      classicalPrincipalSymbol m P ((ρ g).symm x)
-        (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (ρ g)
-          ((ρ g).symm x))) := by
-    rw [← classicalPrincipalSymbol_sum _ fun i _ ↦
-      pushforwardOperator_mem_classicalPseudodifferentialOperators _
-        (mulLeft_comp_mem_classicalPseudodifferentialOperators
-          (comp_mulLeft_mem_classicalPseudodifferentialOperators hP _) _), ← map_sum, ← hsplit P,
-      classicalPrincipalSymbol_pushforwardOperator_apply]
-  simp_rw [← h]
+  simp_rw [← sum_classicalPrincipalSymbol_pushforwardOperator_mulLeft_comp_comp_mulLeft hP he φ ψ
+    (hsplit P)]
   exact continuous_finsetSum _ fun i _ ↦
     continuous_classicalPrincipalSymbol_pushforwardOperator_mulLeft_comp_comp_mulLeft hP (he i)
       (φ i) (ψ i) hρ x ξ
@@ -893,9 +905,10 @@ theorem classicalPrincipalSymbol_eq_integral_of_apply_eq_integral {m : ℝ}
         ∂ν := by
   -- In dimension `0` both sides are `0`.
   rcases Nat.eq_zero_or_pos n with hn | hn
-  · rw [classicalPrincipalSymbol_eq_zero_of_eq_zero hn]
+  · subst hn
+    rw [classicalPrincipalSymbol_eq_zero_of_subsingleton]
     exact (integral_eq_zero_of_ae (.of_forall fun g ↦
-      classicalPrincipalSymbol_eq_zero_of_eq_zero hn P _ _)).symm
+      classicalPrincipalSymbol_eq_zero_of_subsingleton _ _)).symm
   have : NeZero n := ⟨hn.ne'⟩
   -- Split `P` exactly into finitely many pieces `Tᵢ = rᵢ P χᵢ` in charts, and average each piece.
   obtain ⟨ι, _, e, he, φ, ψ, hsplit⟩ :=
@@ -917,13 +930,9 @@ theorem classicalPrincipalSymbol_eq_integral_of_apply_eq_integral {m : ℝ}
     Finset.sum_congr rfl fun i _ ↦ hQTσ i x ξ, ← integral_finsetSum _ fun i _ ↦
       (continuous_classicalPrincipalSymbol_pushforwardOperator_mulLeft_comp_comp_mulLeft hP (he i)
         (φ i) (ψ i) hρ x ξ).integrable_of_hasCompactSupport (.of_compactSpace _)]
-  refine integral_congr_ae (.of_forall fun g ↦ ?_)
-  dsimp only
-  rw [← classicalPrincipalSymbol_sum _ fun i _ ↦
-    pushforwardOperator_mem_classicalPseudodifferentialOperators _
-      (mulLeft_comp_mem_classicalPseudodifferentialOperators
-        (comp_mulLeft_mem_classicalPseudodifferentialOperators hP _) _), ← hpush g,
-    classicalPrincipalSymbol_pushforwardOperator_apply]
+  exact integral_congr_ae (.of_forall fun g ↦
+    sum_classicalPrincipalSymbol_pushforwardOperator_mulLeft_comp_comp_mulLeft hP he φ ψ (hsplit P)
+      g x ξ)
 
 omit [IsFiniteMeasure ν] in
 /-- **Haar averaging fixes invariant principal symbols.** If the principal symbol of a classical
