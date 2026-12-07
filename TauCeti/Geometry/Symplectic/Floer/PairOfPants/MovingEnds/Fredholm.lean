@@ -148,53 +148,46 @@ private theorem setIntegral_norm_sq_le_of_movingEnds (ha : ∀ i, a i ≠ 0)
   set S : Set (ℝ × ℝ) := Ioi T ×ˢ Ico 0 1
   have hTr := isCompact_preimage_puncturedSphereTruncation c a T
   have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
-  -- The charts of the ends: `none` is the output end, `some i` the input end `i`.
-  set Φ : Option ι → ℝ × ℝ → ℝ × ℝ := fun o ↦
-    o.elim (positiveEndChart inf) fun i ↦ realChart fun z ↦ c i + a i * zero.cylindricalEndLift z
+  -- The charts `movingEndChart c a` of the ends: `none` is the output end, `some i` the input
+  -- end `i`.
   have hcov : {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} ⊆
-      Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a T ∪ ⋃ o, Φ o '' S :=
+      Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a T ∪
+        ⋃ o, movingEndChart c a o '' S :=
     fun z hz ↦ by
       rcases subset_preimage_puncturedSphereTruncation_union ha T hz with h | h | h
       · exact Or.inl h
       · obtain ⟨i, hi⟩ := mem_iUnion.1 h
-        exact Or.inr (mem_iUnion.2 ⟨some i, hi⟩)
-      · exact Or.inr (mem_iUnion.2 ⟨none, h⟩)
+        exact Or.inr (mem_iUnion.2 ⟨some i, by rwa [movingEndChart_some]⟩)
+      · exact Or.inr (mem_iUnion.2 ⟨none, by rwa [movingEndChart_none]⟩)
   -- The pointwise comparison on the band of an end.
   have hFG (o : Option ι) (ζ : ℝ × ℝ) (hζ : ζ ∈ S) :
-      |(fderiv ℝ (Φ o) ζ).det| * ‖g (Φ o ζ)‖ ^ 2 ≤
-        (1 + B) ^ 2 * sobolevDensity (covectorPullback (Φ o) J' u g) ζ := by
+      |(fderiv ℝ (movingEndChart c a o) ζ).det| * ‖g (movingEndChart c a o ζ)‖ ^ 2 ≤
+        (1 + B) ^ 2 * sobolevDensity (covectorPullback (movingEndChart c a o) J' u g) ζ := by
     rcases o with _ | i
-    · exact abs_det_mul_norm_sq_le_mul_sobolevDensity_positiveEndChart J u g inf (hB _
+    · rw [movingEndChart_none]
+      exact abs_det_mul_norm_sq_le_mul_sobolevDensity_positiveEndChart J u g inf (hB _
         (equivRealProdCLM_symm_positiveEndChart_inf_ne
           (fun i ↦ (le_add_of_nonneg_right (by positivity)).trans (hout i))
           (hT.trans_lt hζ.1)))
-    · exact abs_det_mul_norm_sq_le_mul_sobolevDensity_of_movingEnds ha hsep hB g i
+    · rw [movingEndChart_some]
+      exact abs_det_mul_norm_sq_le_mul_sobolevDensity_of_movingEnds ha hsep hB g i
         ((zero_lt_one.trans_le hT).trans hζ.1)
   -- Change variables along the end charts on the bands, which cover the sphere with `Σ_T`.
   refine (setIntegral_le_sum_setIntegral_add_setIntegral_of_subset_union_iUnion_image volume
-    (φ := Φ) (φ' := fun o ζ ↦ fderiv ℝ (Φ o) ζ) hcov hTr.measurableSet
+    (φ := movingEndChart c a) (φ' := fun o ζ ↦ fderiv ℝ (movingEndChart c a o) ζ) hcov
+    hTr.measurableSet
     (measurableSet_Ioi.prod measurableSet_Ico).nullMeasurableSet
     (prod_mono subset_rfl Ico_subset_Icc_self) (fun o ζ _ ↦ ?_) (fun o ↦ ?_)
     (fun z ↦ sq_nonneg ‖g z‖) (fun z _ ↦ norm_sq_le_sobolevDensity g z)
     ((continuous_sobolevDensity hg).continuousOn.integrableOn_compact hTr) hFG
     (fun o ζ ↦ mul_nonneg (sq_nonneg _) (sobolevDensity_nonneg _ ζ)) (fun o ↦ ?_)).trans_eq ?_
-  · rcases o with _ | i
-    · exact ((contDiff_positiveEndChart inf 1).differentiable one_ne_zero
-        ζ).hasFDerivAt.hasFDerivWithinAt
-    · exact (TauCeti.Complex.hasFDerivAt_realChart (hasDerivAt_add_mul_cylindricalEndLift
-        (c i) (a i) _)).differentiableAt.hasFDerivAt.hasFDerivWithinAt
-  · rcases o with _ | i
-    · exact (injOn_positiveEndChart inf 0).mono (prod_mono (subset_univ _) (by norm_num))
-    · exact (injOn_realChart_add_mul_cylindricalEndLift (ha i)).mono
-        (prod_mono subset_rfl (by rw [zero_add]))
-  · rcases o with _ | i
-    · exact (integrableOn_sobolevDensity_covectorPullback_positiveEndChart_inf (J := J') (u := u)
-        (fun z hz ↦ hJ z (hgU hz)) (fun z hz ↦ hu z (hgU hz)) hg hgc T).const_mul _
-    · exact (integrableOn_sobolevDensity_covectorPullback_realChart_add_mul_cylindricalEndLift
-        (J := J') (u := u)
-        (fun z hz ↦ hJ z (hgU hz)) (fun z hz ↦ hu z (hgU hz)) hg (a i)
-        (equivRealProdCLM_notMem_of_subset hgU i) T).const_mul _
-  · simp only [Fintype.sum_option, integral_const_mul, ← Finset.mul_sum, Φ, Option.elim]
+  · exact ((contDiff_movingEndChart c a o (n := 1)).differentiable one_ne_zero
+      ζ).hasFDerivAt.hasFDerivWithinAt
+  · exact injOn_movingEndChart (fun i _ ↦ ha i) _
+  · exact (integrableOn_sobolevDensity_covectorPullback_movingEndChart (J := J') (w := u)
+      (fun z hz ↦ hJ z hz) (fun z hz ↦ hu z hz) o hg hgc hgU T).const_mul _
+  · simp only [Fintype.sum_option, integral_const_mul, ← Finset.mul_sum, movingEndChart_none,
+      movingEndChart_some]
     ring
 
 /-! ### `J` is bounded along `u` -/
@@ -462,7 +455,7 @@ private theorem
       hJoutq hK hKout hJ hKs hKt hu hu₂ hu₂out hc hF hFout hux hδ huxout hδout
       (w := fun z ↦ Kw * (movingEndsWeight c z)⁻¹)
       (fun z ↦ by have := movingEndsWeight_pos c z; positivity)
-      (continuousOn_const.mul (hρ.continuousOn.inv₀ fun z _ ↦ (movingEndsWeight_pos c z).ne'))
+      (continuousOn_const.mul (continuousOn_inv_movingEndsWeight c))
       (fun z _ ↦ by have := movingEndsWeight_pos c z; positivity) hwin hwout
   obtain ⟨B, hB⟩ := exists_forall_norm_le_of_movingEnds ha
     (fun i ↦ (continuous_iff_continuousAt.2 fun t ↦ (hx i t).continuousAt).continuousOn)
