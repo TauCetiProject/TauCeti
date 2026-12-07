@@ -185,11 +185,8 @@ theorem poincareKernel_map_add (a : R) (x : V) {l : V} (hl : l ∈ L) :
     AppellHumbertData.factor_def, h.form_appellHumbertData]
   have hsemi : D.semichar ⟨F (star a) l, h.map_mem (star a) hl⟩ =
       D.semichar ⟨F a l, h.map_mem a hl⟩ := by
-    rw [h.semichar_appellHumbertData_apply, h.semichar_appellHumbertData_apply]
-    congr 2
-    rw [h.riemannForm_apply_map, h.riemannForm_apply_map, star_star]
-    simp only [← mul_apply_eq_comp, ← map_mul]
-    congr 3; ring
+    rw [h.semichar_appellHumbertData_apply, h.semichar_appellHumbertData_apply,
+      h.riemannForm_apply_map_star_apply_map_star]
   rw [hsemi, h.apply_map_star_apply_map_star (Commute.all a (star a)) l x,
     h.apply_map_star_apply_map_star (Commute.all a (star a)) l l]
   have hsc : (D.semichar ⟨F a l, h.map_mem a hl⟩ : ℂ) ≠ 0 := Circle.coe_ne_zero _
@@ -205,14 +202,9 @@ theorem normalizedTranslate_poincareKernel_apply_map {c : R} {z : V} (hz : F (st
       h.poincareKernel (F (star c) (x + z)) (F c (x + z)) := by
   set D := h.appellHumbertData
   -- the multipliers of `F (star c) z` and `F c z` agree, and so do the forms `B` on their images
-  -- (`apply_map_star_apply_map_star`)
   have hsemi : (D.semichar ⟨F (star c) z, hz⟩ : ℂ) =
       Circle.exp (π * D.riemannForm (F c z) (F β (F c z))) := by
-    rw [h.semichar_appellHumbertData_apply]
-    congr 3
-    rw [h.riemannForm_apply_map, h.riemannForm_apply_map, star_star]
-    simp only [← mul_apply_eq_comp, ← map_mul]
-    congr 3; ring
+    rw [h.semichar_appellHumbertData_apply, h.riemannForm_apply_map_star_apply_map_star]
   rw [AppellHumbertData.normalizedTranslate_apply, Pi.smul_apply,
     AppellHumbertData.twistedTranslate_apply, h.form_appellHumbertData, map_add (F (star c)) x z,
     map_add (F c) x z, h.poincareKernel_add_left _ _ hz, hsemi,
