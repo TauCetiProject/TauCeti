@@ -41,9 +41,10 @@ power map `z ↦ z²` of the circle, which changes its character and period latt
   and `T'` themselves, read inside the Lie algebras of `SU(2)` and `SO(3)` through the Lie map of
   `toSO3`, the same index is
   `relIndex_map_lieSubalgebraOfSubgroupComapEquiv_periodLatticeOfSubgroup_toSO3SmoothHom`, in the
-  namespace `TauCeti.SU2` (`TauCeti.Geometry.Lie.Subgroup.Unitary.DoubleCover`). Its hypotheses
-  are proved here: `T'` is closed (`TauCeti.SU2.isClosed_range_rotationTorusHom`) and `T` is the
-  full preimage of `T'` (`TauCeti.SU2.comap_toSO3_range_rotationTorusHom`).
+  namespace `TauCeti.SU2` (`TauCeti.Geometry.Lie.Subgroup.Unitary.DoubleCover`). This file
+  supplies two of its inputs: `T'` is closed (`TauCeti.SU2.isClosed_range_rotationTorusHom`), and
+  its preimage is the diagonal maximal torus (`TauCeti.SU2.comap_toSO3_range_rotationTorusHom`),
+  which gives the commutativity and connectedness of `T` that the index theorem needs.
 
 ## Main definitions
 
