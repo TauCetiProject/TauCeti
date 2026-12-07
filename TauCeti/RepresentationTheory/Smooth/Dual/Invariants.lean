@@ -121,14 +121,14 @@ theorem IntertwiningMap.smoothDualInvariantsEquiv_invariantsMap_smoothDualMap
       (f.res U.toSubgroup.subtype).invariantsMap.dualMap
         (σ.smoothDualInvariantsEquiv U hU l) := by
   calc
-    _ = (invariants (ρ.comp U.toSubgroup.subtype)).dualRestrict (f.dualMap l.val.val) := by
+    _ = (invariants (ρ.comp U.toSubgroup.subtype)).dualRestrict
+        (f.toLinearMap.dualMap l.val.val) := by
       ext v
       simp
     _ = (f.res U.toSubgroup.subtype).invariantsMap.dualMap
         ((invariants (σ.comp U.toSubgroup.subtype)).dualRestrict l.val.val) :=
       by
-        simpa only [IntertwiningMap.toLinearMap_dualMap, IntertwiningMap.coe_toLinearMap,
-          IntertwiningMap.coe_res] using
+        simpa only [IntertwiningMap.toLinearMap_res] using
           (f.res U.toSubgroup.subtype).dualRestrict_dualMap_invariants l.val.val
     _ = _ := by
       ext v

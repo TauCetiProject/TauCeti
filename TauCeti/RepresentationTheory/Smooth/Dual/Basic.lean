@@ -128,6 +128,7 @@ def IntertwiningMap.smoothDualMap (f : IntertwiningMap ρ σ) :
   (f.dualMap.comp σ.dual.smoothVectors.subtype).codRestrict ρ.dual.smoothVectors fun l ↦ by
     simpa using f.dualMap_mem_smoothVectors l.property
 
+/-- The underlying functional of a smooth transpose is the algebraic transpose. -/
 @[simp]
 theorem IntertwiningMap.coe_smoothDualMap_apply (f : IntertwiningMap ρ σ)
     (l : σ.dual.smoothVectors.toSubmodule) :
