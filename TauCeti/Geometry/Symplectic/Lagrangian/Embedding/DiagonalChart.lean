@@ -139,40 +139,6 @@ variable {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [Complet
   [TopologicalSpace HP] {IP : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P]
   [IsManifold IP ∞ P] [BoundarylessManifold IP P]
 
-/-- Let `F (p, x)` be a smooth family of points of a manifold `X`, with every point of the slice at
-`p₀` in an open set `W`, and let `ψ : W → M` be a smooth map with `ψ (F (p₀, x)) = x`. Then for
-every `p` near `p₀` the whole slice `F (p, ·)` lies in `W`, and `x ↦ ψ (F (p, x))` is a
-diffeomorphism of `M`. -/
-private theorem eventually_exists_diffeomorph_comp_of_mem [CompactSpace M] [T2Space M]
-    {EX HX X : Type*} [NormedAddCommGroup EX] [NormedSpace ℝ EX] [TopologicalSpace HX]
-    {IX : ModelWithCorners ℝ EX HX} [TopologicalSpace X] [ChartedSpace HX X] {W : Opens X}
-    {F : P × M → X} (hF : ContMDiff (IP.prod I) IX ∞ F) {ψ : W → M} (hψ : ContMDiff IX I ∞ ψ)
-    {p₀ : P} (hW₀ : ∀ x, F (p₀, x) ∈ W) (hψ₀ : ∀ x, ψ ⟨F (p₀, x), hW₀ x⟩ = x) :
-    ∀ᶠ p in 𝓝 p₀, ∃ (hW : ∀ x, F (p, x) ∈ W) (f : M ≃ₘ⟮I, I⟯ M),
-      ∀ x, f x = ψ ⟨F (p, x), hW x⟩ := by
-  classical
-  -- On the open set `s` where the family lies in `W`, `ψ ∘ F` is a smooth family of maps,
-  -- extended by the second projection off `s`; it is the identity at `p₀`.
-  let s : Opens (P × M) := ⟨F ⁻¹' W, W.isOpen.preimage hF.continuous⟩
-  have hc : ContMDiff (IP.prod I) IX ∞ fun q : s ↦ (⟨F q, q.property⟩ : W) :=
-    (ContMDiff.subtypeVal_comp_iff W _).1 (hF.comp contMDiff_subtypeVal)
-  let Φ (q : P × M) : M := if h : F q ∈ W then ψ ⟨F q, h⟩ else q.2
-  have hΦ : ContMDiffOn (IP.prod I) I ∞ Φ s := fun q hq ↦ by
-    refine ((contMDiffAt_subtype_iff (U := s) (x := ⟨q, hq⟩)).1 ?_).contMDiffWithinAt
-    have heq : (fun z : s ↦ Φ z) = fun z : s ↦ ψ ⟨F z, z.property⟩ :=
-      funext fun z ↦ dite_eq_left z.property
-    rw [heq]
-    exact (hψ.comp hc).contMDiffAt
-  have hΦ₀ (x : M) : Φ (p₀, x) = Diffeomorph.refl I M ∞ x := by
-    simp only [Φ, dite_eq_left (hW₀ x), hψ₀, Diffeomorph.coe_refl, id_eq]
-  -- Near `p₀`, the whole slice lies in `W`.
-  have hW : ∀ᶠ p in 𝓝 p₀, ∀ x ∈ (univ : Set M), F (p, x) ∈ W :=
-    isCompact_univ.eventually_forall_of_forall_eventually fun x _ ↦
-      hF.continuous.continuousAt.preimage_mem_nhds (W.isOpen.mem_nhds (hW₀ x))
-  filter_upwards [hW, eventually_exists_diffeomorph_coe_eq hΦ s.isOpen (by simp) hW₀
-    (Diffeomorph.refl I M ∞) hΦ₀] with p hpW ⟨f, hf⟩
-  exact ⟨fun x ↦ hpW x (mem_univ x), f, fun x ↦ by rw [hf]; exact dite_eq_left _⟩
-
 /-- In a smooth family of one-forms `α_p` vanishing at `p₀`, for every `p` near `p₀` the graph of
 `α_p` lies in `V`, and its image under `φ⁻¹` followed by a smooth map `pr : M × M → M` which is
 the identity on the diagonal, such as either projection, is a diffeomorphism of `M`. -/
@@ -201,7 +167,8 @@ private theorem eventually_exists_diffeomorph_eq_comp_symm_section [CompactSpace
     rw [hpt, φ.symm_apply_apply]
   exact eventually_exists_diffeomorph_comp_of_mem hα
     (ψ := fun v : V ↦ pr (φ.symm v : M × M)) (hpr.comp (contMDiff_subtypeVal.comp
-      φ.symm.contMDiff)) hSV₀ fun x ↦ (congrArg pr (hsymm₀ x)).trans (hpr₀ x)
+      φ.symm.contMDiff)) (by simp) hSV₀ (Diffeomorph.refl I M ∞)
+      fun x ↦ (congrArg pr (hsymm₀ x)).trans (hpr₀ x)
 
 /-- **Graphs of small one-forms in the Weinstein chart of the diagonal are graphs of
 diffeomorphisms.** Let `M` be compact and let `φ : U ≃ V` be a chart from a neighbourhood of the
@@ -320,9 +287,10 @@ private theorem eventually_exists_diffeomorph_proj_graph [CompactSpace M] [T2Spa
   have hproj₀ (x : M) : (φ ⟨(x, k p₀ x), hGU₀ x⟩ : CotangentBundle I M).proj = x := by
     have hpt : (⟨(x, k p₀ x), hGU₀ x⟩ : U) = ⟨(x, x), (hφ₀ x).1⟩ := Subtype.ext (by simp [hk₀])
     rw [hpt, (hφ₀ x).2, Bundle.zeroSection_proj]
-  exact eventually_exists_diffeomorph_comp_of_mem (F := fun q : P × M ↦ (q.2, k q.1 q.2))
+  exact eventually_exists_diffeomorph_comp_of_mem (u := fun q : P × M ↦ (q.2, k q.1 q.2))
     (contMDiff_snd.prodMk hk) (ψ := fun u : U ↦ (φ u : CotangentBundle I M).proj)
-    ((Bundle.contMDiff_proj _).comp (contMDiff_subtypeVal.comp φ.contMDiff)) hGU₀ hproj₀
+    ((Bundle.contMDiff_proj _).comp (contMDiff_subtypeVal.comp φ.contMDiff)) (by simp) hGU₀
+    (Diffeomorph.refl I M ∞) hproj₀
 
 /-- **Maps near the identity are read in the Weinstein chart of the diagonal as one-forms.** Let `M`
 be compact and let `φ : U ≃ V` be a chart from a neighbourhood of the diagonal of `M × M` to a
