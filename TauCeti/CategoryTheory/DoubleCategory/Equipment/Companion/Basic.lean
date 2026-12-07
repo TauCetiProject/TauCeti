@@ -120,7 +120,7 @@ namespace Companion
 
 @[simp]
 theorem cast_loose {a b : D} {f g : a ⟶ b} (F : Companion f) (h : f = g) :
-    (F.cast h).loose = F.loose := (rfl)
+    (F.cast h).loose = F.loose := rfl
 
 @[simp]
 theorem cast_unit {a b : D} {f g : a ⟶ b} (F : Companion f) (h : f = g) :
@@ -158,7 +158,7 @@ namespace Conjoint
 
 @[simp]
 theorem cast_loose {a b : D} {f g : a ⟶ b} (G : Conjoint f) (h : f = g) :
-    (G.cast h).loose = G.loose := (rfl)
+    (G.cast h).loose = G.loose := rfl
 
 @[simp]
 theorem cast_unit {a b : D} {f g : a ⟶ b} (G : Conjoint f) (h : f = g) :
@@ -191,6 +191,18 @@ variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 
 namespace Companion
 
+/-- Reassociated vertical zigzag identity for a companion. -/
+@[simp]
+theorem unit_vcomp_counit_assoc {a b c d : D} {f : a ⟶ b} (F : Companion f)
+    {m : Loose c d} {g : b ⟶ c} {h : b ⟶ d} {fg : a ⟶ c} {fh : a ⟶ d}
+    (α : Cell (looseId b) m g h)
+    (hf₁ : f ≫ g = fg := by cat_disch) (hg₁ : 𝟙 b ≫ h = h := Category.id_comp _)
+    (hf₂ : 𝟙 a ≫ fg = fg := Category.id_comp _) (hg₂ : f ≫ h = fh := by cat_disch) :
+    vcomp F.unit (vcomp F.counit α hf₁ hg₁) hf₂ hg₂ =
+      vcomp (unitCell f) α hf₁ hg₂ := by
+  rw [← PseudoDoubleCategory.vcomp_assoc F.unit F.counit α (Category.id_comp f)
+    (Category.comp_id f) hf₁ hg₁ hf₁ hg₂ hf₂ hg₂, F.unit_vcomp_counit]
+
 /-- Rearranged horizontal zigzag law expressing `hcomp F.unit F.counit` via unitors. -/
 theorem hcomp_unit_counit {a b : D} {f : a ⟶ b} (F : Companion f) :
     hcomp F.unit F.counit =
@@ -217,7 +229,7 @@ theorem hcomp_unit_counit {a b : D} {f : a ⟶ b} (F : Companion f) :
   leftUnitorInv_vcomp_hcomp_unit_counit_vcomp_rightUnitor := by simp
 
 @[simp]
-theorem id_loose (a : D) : (Companion.id a).loose = looseId a := (rfl)
+theorem id_loose (a : D) : (Companion.id a).loose = looseId a := rfl
 
 @[simp]
 theorem id_unit (a : D) : (Companion.id a).unit = cellId (looseId a) := (rfl)
@@ -237,57 +249,28 @@ private theorem unit_vcomp_uniqueUpToIsoHom {a b : D} {f : a ⟶ b} (F₁ F₂ :
     vcomp F₁.unit (uniqueUpToIsoHom F₁ F₂) (Category.comp_id _) (Category.comp_id _) =
       F₂.unit := by
   -- Move the unit past the unitor, then interchange exposes the vertical zigzag.
-  calc
-    vcomp F₁.unit (uniqueUpToIsoHom F₁ F₂) (Category.comp_id _) (Category.comp_id _)
-      = vcomp (vcomp (vcomp F₁.unit (leftUnitorInv F₁.loose)
-            (Category.comp_id _) (Category.comp_id _))
-          (hcomp F₂.unit F₁.counit) (Category.id_comp _) (Category.comp_id _))
-          (rightUnitor F₂.loose) (Category.comp_id _) (Category.comp_id _) := by
-        unfold uniqueUpToIsoHom
-        rw [← PseudoDoubleCategory.vcomp_assoc (f₁₂ := 𝟙 a) (g₁₂ := f),
-          ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := 𝟙 a) (g₁₂ := f)]
-    _ = vcomp (vcomp (leftUnitorInv (looseId a))
-          (vcomp (hcomp (unitCell (𝟙 a)) F₁.unit) (hcomp F₂.unit F₁.counit)
-            (Category.id_comp _) (Category.comp_id _))
-          (Category.id_comp _) (Category.id_comp _))
-          (rightUnitor F₂.loose) (Category.comp_id _) (Category.comp_id _) := by
-        rw [PseudoDoubleCategory.leftUnitorInv_naturality]
-        conv_lhs => arg 1; rw [PseudoDoubleCategory.vcomp_assoc (f₂₃ := 𝟙 a) (g₂₃ := f)]
-    _ = vcomp (vcomp (leftUnitorInv (looseId a)) (hcomp F₂.unit (unitCell f))
-          (Category.id_comp _) (Category.id_comp _))
-          (rightUnitor F₂.loose) (Category.comp_id _) (Category.comp_id _) := by
-        rw [← PseudoDoubleCategory.interchange _ _ _ _ (Category.id_comp _) (Category.id_comp _)
-          (Category.comp_id _), PseudoDoubleCategory.unitCell_id, PseudoDoubleCategory.id_vcomp,
-          F₁.unit_vcomp_counit]
-    _ = F₂.unit := by
-        rw [leftUnitorInv_looseId_eq_rightUnitorInv_looseId,
-          rightUnitorInv_vcomp_hcomp_unitCell_vcomp_rightUnitor]
+  unfold uniqueUpToIsoHom
+  rw [← vcomp_vcomp_globular, ← vcomp_globular_vcomp,
+    PseudoDoubleCategory.leftUnitorInv_naturality, globular_vcomp_vcomp,
+    ← PseudoDoubleCategory.interchange _ _ _ _ (Category.id_comp _) (Category.id_comp _)
+      (Category.comp_id _),
+    PseudoDoubleCategory.unitCell_id, PseudoDoubleCategory.id_vcomp, F₁.unit_vcomp_counit,
+    leftUnitorInv_looseId_eq_rightUnitorInv_looseId,
+    rightUnitorInv_vcomp_hcomp_unitCell_vcomp_rightUnitor]
 
 private theorem uniqueUpToIsoHom_vcomp_counit {a b : D} {f : a ⟶ b} (F₁ F₂ : Companion f) :
     vcomp (uniqueUpToIsoHom F₁ F₂) F₂.counit (Category.id_comp _) (Category.id_comp _) =
       F₁.counit := by
   -- Move the counit past the unitor, then cancel the vertical zigzag by interchange.
-  calc
-    vcomp (uniqueUpToIsoHom F₁ F₂) F₂.counit (Category.id_comp _) (Category.id_comp _)
-      = vcomp (vcomp (leftUnitorInv F₁.loose)
-          (vcomp (hcomp F₂.unit F₁.counit) (hcomp F₂.counit (unitCell (𝟙 b)))
-            (Category.id_comp _) (Category.id_comp _))
-          (Category.id_comp _) (Category.id_comp _))
-          (rightUnitor (looseId b)) (Category.comp_id _) (Category.id_comp _) := by
-        unfold uniqueUpToIsoHom
-        rw [PseudoDoubleCategory.vcomp_assoc (f₂₃ := f) (g₂₃ := 𝟙 b),
-          ← PseudoDoubleCategory.rightUnitor_naturality F₂.counit,
-          ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := f) (g₁₂ := 𝟙 b)]
-        conv_lhs => arg 1; rw [PseudoDoubleCategory.vcomp_assoc (f₂₃ := f) (g₂₃ := 𝟙 b)]
-    _ = vcomp (vcomp (leftUnitorInv F₁.loose) (hcomp (unitCell f) F₁.counit)
-          (Category.id_comp _) (Category.id_comp _))
-          (rightUnitor (looseId b)) (Category.comp_id _) (Category.id_comp _) := by
-        rw [← PseudoDoubleCategory.interchange _ _ _ _ (Category.id_comp _) (Category.comp_id _)
-          (Category.id_comp _), F₂.unit_vcomp_counit, PseudoDoubleCategory.unitCell_id,
-          PseudoDoubleCategory.vcomp_id]
-    _ = F₁.counit := by
-        rw [← leftUnitor_looseId_eq_rightUnitor_looseId,
-          leftUnitorInv_vcomp_hcomp_unitCell_vcomp_leftUnitor]
+  unfold uniqueUpToIsoHom
+  rw [vcomp_globular_vcomp, ← PseudoDoubleCategory.rightUnitor_naturality F₂.counit,
+    ← vcomp_vcomp_globular]
+  conv_lhs => arg 1; rw [globular_vcomp_vcomp]
+  rw [← PseudoDoubleCategory.interchange _ _ _ _ (Category.id_comp _) (Category.comp_id _)
+      (Category.id_comp _),
+    F₂.unit_vcomp_counit, PseudoDoubleCategory.unitCell_id, PseudoDoubleCategory.vcomp_id,
+    ← leftUnitor_looseId_eq_rightUnitor_looseId,
+    leftUnitorInv_vcomp_hcomp_unitCell_vcomp_leftUnitor]
 
 private theorem eq_uniqueUpToIsoHom_of_unit {a b : D} {f : a ⟶ b} (F₁ F₂ : Companion f)
     (α : Globular F₁.loose F₂.loose)
@@ -299,11 +282,9 @@ private theorem eq_uniqueUpToIsoHom_of_unit {a b : D} {f : a ⟶ b} (F₁ F₂ :
   rw [← h, ← PseudoDoubleCategory.vcomp_id F₁.counit,
     PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.comp_id _)
       (hh := Category.id_comp _),
-    ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 b),
-    PseudoDoubleCategory.vcomp_assoc (f₂₃ := 𝟙 a) (g₂₃ := 𝟙 b),
-    ← PseudoDoubleCategory.unitCell_id,
-    PseudoDoubleCategory.rightUnitor_naturality α,
-    ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 b),
+    ← globular_vcomp_vcomp (hf := Category.id_comp _) (hg := Category.id_comp _),
+    vcomp_vcomp_globular, ← PseudoDoubleCategory.unitCell_id,
+    PseudoDoubleCategory.rightUnitor_naturality α, ← vcomp_globular_vcomp,
     F₁.leftUnitorInv_vcomp_hcomp_unit_counit_vcomp_rightUnitor, PseudoDoubleCategory.id_vcomp]
 
 private theorem eq_uniqueUpToIsoHom_of_counit {a b : D} {f : a ⟶ b} (F₁ F₂ : Companion f)
@@ -316,13 +297,12 @@ private theorem eq_uniqueUpToIsoHom_of_counit {a b : D} {f : a ⟶ b} (F₁ F₂
   rw [← h, ← PseudoDoubleCategory.id_vcomp F₂.unit,
     PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
       (hh := Category.id_comp _),
-    ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 b),
+    ← globular_vcomp_vcomp (hf := Category.id_comp _) (hg := Category.id_comp _),
     ← PseudoDoubleCategory.unitCell_id,
     ← PseudoDoubleCategory.leftUnitorInv_naturality α,
-    PseudoDoubleCategory.vcomp_assoc (f₂₃ := 𝟙 a) (g₂₃ := 𝟙 b),
-    PseudoDoubleCategory.vcomp_assoc (f₂₃ := 𝟙 a) (g₂₃ := 𝟙 b),
-    ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 b) (leftUnitorInv F₂.loose),
-    F₂.leftUnitorInv_vcomp_hcomp_unit_counit_vcomp_rightUnitor, PseudoDoubleCategory.vcomp_id]
+    globular_vcomp_vcomp, globular_vcomp_vcomp]
+  conv_rhs => arg 2; rw [← vcomp_vcomp_globular]
+  rw [F₂.leftUnitorInv_vcomp_hcomp_unit_counit_vcomp_rightUnitor, PseudoDoubleCategory.vcomp_id]
 
 /-- Canonical globular isomorphism between any two companions of the same tight arrow. -/
 def uniqueUpToIso {a b : D} {f : a ⟶ b} (F₁ F₂ : Companion f) : GlobularIso F₁.loose F₂.loose where
@@ -332,14 +312,12 @@ def uniqueUpToIso {a b : D} {f : a ⟶ b} (F₁ F₂ : Companion f) : GlobularIs
     symm
     refine (eq_uniqueUpToIsoHom_of_unit F₁ F₁ (cellId F₁.loose) (by simp)).trans ?_
     refine (eq_uniqueUpToIsoHom_of_unit F₁ F₁ _ ?_).symm
-    rw [← PseudoDoubleCategory.vcomp_assoc (f₁₂ := 𝟙 a) (g₁₂ := f),
-      unit_vcomp_uniqueUpToIsoHom, unit_vcomp_uniqueUpToIsoHom]
+    rw [← vcomp_vcomp_globular, unit_vcomp_uniqueUpToIsoHom, unit_vcomp_uniqueUpToIsoHom]
   inv_hom_id := by
     symm
     refine (eq_uniqueUpToIsoHom_of_unit F₂ F₂ (cellId F₂.loose) (by simp)).trans ?_
     refine (eq_uniqueUpToIsoHom_of_unit F₂ F₂ _ ?_).symm
-    rw [← PseudoDoubleCategory.vcomp_assoc (f₁₂ := 𝟙 a) (g₁₂ := f),
-      unit_vcomp_uniqueUpToIsoHom, unit_vcomp_uniqueUpToIsoHom]
+    rw [← vcomp_vcomp_globular, unit_vcomp_uniqueUpToIsoHom, unit_vcomp_uniqueUpToIsoHom]
 
 /-- The canonical comparison is the pasting of the two binding cells and unitors. -/
 theorem uniqueUpToIso_hom_def {a b : D} {f : a ⟶ b} (F₁ F₂ : Companion f) :
@@ -359,6 +337,19 @@ theorem unit_vcomp_uniqueUpToIso_hom {a b : D} {f : a ⟶ b} (F₁ F₂ : Compan
     vcomp F₁.unit (F₁.uniqueUpToIso F₂).hom (Category.comp_id _) (Category.comp_id _) =
       F₂.unit :=
   unit_vcomp_uniqueUpToIsoHom F₁ F₂
+
+/-- Reassociated unit compatibility of the canonical companion comparison. -/
+@[simp]
+theorem unit_vcomp_uniqueUpToIso_hom_assoc {a b c d : D} {f : a ⟶ b}
+    (F₁ F₂ : Companion f) {m : Loose c d} {g : a ⟶ c} {h : b ⟶ d} {fh : a ⟶ d}
+    (α : Cell F₂.loose m g h)
+    (hf₁ : 𝟙 a ≫ g = g := Category.id_comp _) (hg₁ : 𝟙 b ≫ h = h := Category.id_comp _)
+    (hf₂ : 𝟙 a ≫ g = g := Category.id_comp _) (hg₂ : f ≫ h = fh := by cat_disch) :
+    vcomp F₁.unit (vcomp (F₁.uniqueUpToIso F₂).hom α hf₁ hg₁) hf₂ hg₂ =
+      vcomp F₂.unit α hf₂ hg₂ := by
+  rw [← PseudoDoubleCategory.vcomp_assoc F₁.unit (F₁.uniqueUpToIso F₂).hom α
+    (Category.comp_id _) (Category.comp_id _) hf₁ hg₁ hf₂ hg₂ hf₂ hg₂,
+    unit_vcomp_uniqueUpToIso_hom]
 
 /-- The canonical comparison followed by the second counit is the first counit. -/
 @[simp]
@@ -403,8 +394,15 @@ theorem uniqueUpToIso_trans {a b : D} {f : a ⟶ b} (F₁ F₂ F₃ : Companion 
     (F₁.uniqueUpToIso F₂).trans (F₂.uniqueUpToIso F₃) = F₁.uniqueUpToIso F₃ := by
   apply CellIso.ext_hom
   refine eq_uniqueUpToIso_hom_of_unit F₁ F₃ _ ?_
-  rw [CellIso.trans_hom, ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := 𝟙 a) (g₁₂ := f),
-    unit_vcomp_uniqueUpToIso_hom, unit_vcomp_uniqueUpToIso_hom]
+  rw [CellIso.trans_hom]
+  simp
+
+/-- Globular composition of canonical comparison homs is the canonical comparison hom. -/
+@[simp]
+theorem uniqueUpToIso_trans_hom {a b : D} {f : a ⟶ b} (F₁ F₂ F₃ : Companion f) :
+    Globular.comp (F₁.uniqueUpToIso F₂).hom (F₂.uniqueUpToIso F₃).hom =
+      (F₁.uniqueUpToIso F₃).hom :=
+  (GlobularIso.trans_hom _ _).symm.trans (congrArg CellIso.hom (uniqueUpToIso_trans F₁ F₂ F₃))
 
 /-- Simultaneous transport preserves the canonical comparison. -/
 @[simp]
@@ -509,6 +507,18 @@ end Companion
 
 namespace Conjoint
 
+/-- Reassociated vertical zigzag identity for a conjoint. -/
+@[simp]
+theorem unit_vcomp_counit_assoc {a b c d : D} {f : a ⟶ b} (G : Conjoint f)
+    {m : Loose c d} {g : b ⟶ c} {h : b ⟶ d} {fg : a ⟶ c} {fh : a ⟶ d}
+    (α : Cell (looseId b) m g h)
+    (hf₁ : 𝟙 b ≫ g = g := Category.id_comp _) (hg₁ : f ≫ h = fh := by cat_disch)
+    (hf₂ : f ≫ g = fg := by cat_disch) (hg₂ : 𝟙 a ≫ fh = fh := Category.id_comp _) :
+    vcomp G.unit (vcomp G.counit α hf₁ hg₁) hf₂ hg₂ =
+      vcomp (unitCell f) α hf₂ hg₁ := by
+  rw [← PseudoDoubleCategory.vcomp_assoc G.unit G.counit α (Category.comp_id f)
+    (Category.id_comp f) hf₁ hg₁ hf₂ hg₁ hf₂ hg₂, G.unit_vcomp_counit]
+
 /-- Rearranged horizontal zigzag law expressing `hcomp G.counit G.unit` via unitors. -/
 theorem hcomp_counit_unit {a b : D} {f : a ⟶ b} (G : Conjoint f) :
     hcomp G.counit G.unit =
@@ -535,7 +545,7 @@ theorem hcomp_counit_unit {a b : D} {f : a ⟶ b} (G : Conjoint f) :
   rightUnitorInv_vcomp_hcomp_counit_unit_vcomp_leftUnitor := by simp
 
 @[simp]
-theorem id_loose (a : D) : (Conjoint.id a).loose = looseId a := (rfl)
+theorem id_loose (a : D) : (Conjoint.id a).loose = looseId a := rfl
 
 @[simp]
 theorem id_unit (a : D) : (Conjoint.id a).unit = cellId (looseId a) := (rfl)
@@ -555,57 +565,28 @@ private theorem unit_vcomp_uniqueUpToIsoHom {a b : D} {f : a ⟶ b} (G₁ G₂ :
     vcomp G₁.unit (uniqueUpToIsoHom G₁ G₂) (Category.comp_id _) (Category.comp_id _) =
       G₂.unit := by
   -- Move the unit past the unitor, then interchange exposes the vertical zigzag.
-  calc
-    vcomp G₁.unit (uniqueUpToIsoHom G₁ G₂) (Category.comp_id _) (Category.comp_id _)
-      = vcomp (vcomp (vcomp G₁.unit (rightUnitorInv G₁.loose)
-            (Category.comp_id _) (Category.comp_id _))
-          (hcomp G₁.counit G₂.unit) (Category.comp_id _) (Category.id_comp _))
-          (leftUnitor G₂.loose) (Category.comp_id _) (Category.comp_id _) := by
-        unfold uniqueUpToIsoHom
-        rw [← PseudoDoubleCategory.vcomp_assoc (f₁₂ := f) (g₁₂ := 𝟙 a),
-          ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := f) (g₁₂ := 𝟙 a)]
-    _ = vcomp (vcomp (rightUnitorInv (looseId a))
-          (vcomp (hcomp G₁.unit (unitCell (𝟙 a))) (hcomp G₁.counit G₂.unit)
-            (Category.comp_id _) (Category.id_comp _))
-          (Category.id_comp _) (Category.id_comp _))
-          (leftUnitor G₂.loose) (Category.comp_id _) (Category.comp_id _) := by
-        rw [PseudoDoubleCategory.rightUnitorInv_naturality]
-        conv_lhs => arg 1; rw [PseudoDoubleCategory.vcomp_assoc (f₂₃ := f) (g₂₃ := 𝟙 a)]
-    _ = vcomp (vcomp (rightUnitorInv (looseId a)) (hcomp (unitCell f) G₂.unit)
-          (Category.id_comp _) (Category.id_comp _))
-          (leftUnitor G₂.loose) (Category.comp_id _) (Category.comp_id _) := by
-        rw [← PseudoDoubleCategory.interchange _ _ _ _ (Category.comp_id _) (Category.id_comp _)
-          (Category.id_comp _), PseudoDoubleCategory.unitCell_id, PseudoDoubleCategory.id_vcomp,
-          G₁.unit_vcomp_counit]
-    _ = G₂.unit := by
-        rw [← leftUnitorInv_looseId_eq_rightUnitorInv_looseId,
-          leftUnitorInv_vcomp_hcomp_unitCell_vcomp_leftUnitor]
+  unfold uniqueUpToIsoHom
+  rw [← vcomp_vcomp_globular, ← vcomp_globular_vcomp,
+    PseudoDoubleCategory.rightUnitorInv_naturality, globular_vcomp_vcomp,
+    ← PseudoDoubleCategory.interchange _ _ _ _ (Category.comp_id _) (Category.id_comp _)
+      (Category.id_comp _),
+    PseudoDoubleCategory.unitCell_id, PseudoDoubleCategory.id_vcomp, G₁.unit_vcomp_counit,
+    ← leftUnitorInv_looseId_eq_rightUnitorInv_looseId,
+    leftUnitorInv_vcomp_hcomp_unitCell_vcomp_leftUnitor]
 
 private theorem uniqueUpToIsoHom_vcomp_counit {a b : D} {f : a ⟶ b} (G₁ G₂ : Conjoint f) :
     vcomp (uniqueUpToIsoHom G₁ G₂) G₂.counit (Category.id_comp _) (Category.id_comp _) =
       G₁.counit := by
   -- Move the counit past the unitor, then cancel the vertical zigzag by interchange.
-  calc
-    vcomp (uniqueUpToIsoHom G₁ G₂) G₂.counit (Category.id_comp _) (Category.id_comp _)
-      = vcomp (vcomp (rightUnitorInv G₁.loose)
-          (vcomp (hcomp G₁.counit G₂.unit) (hcomp (unitCell (𝟙 b)) G₂.counit)
-            (Category.id_comp _) (Category.id_comp _))
-          (Category.id_comp _) (Category.id_comp _))
-          (leftUnitor (looseId b)) (Category.id_comp _) (Category.comp_id _) := by
-        unfold uniqueUpToIsoHom
-        rw [PseudoDoubleCategory.vcomp_assoc (f₂₃ := 𝟙 b) (g₂₃ := f),
-          ← PseudoDoubleCategory.leftUnitor_naturality G₂.counit,
-          ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := 𝟙 b) (g₁₂ := f)]
-        conv_lhs => arg 1; rw [PseudoDoubleCategory.vcomp_assoc (f₂₃ := 𝟙 b) (g₂₃ := f)]
-    _ = vcomp (vcomp (rightUnitorInv G₁.loose) (hcomp G₁.counit (unitCell f))
-          (Category.id_comp _) (Category.id_comp _))
-          (leftUnitor (looseId b)) (Category.id_comp _) (Category.comp_id _) := by
-        rw [← PseudoDoubleCategory.interchange _ _ _ _ (Category.id_comp _) (Category.comp_id _)
-          (Category.id_comp _), G₂.unit_vcomp_counit, PseudoDoubleCategory.unitCell_id,
-          PseudoDoubleCategory.vcomp_id]
-    _ = G₁.counit := by
-        rw [leftUnitor_looseId_eq_rightUnitor_looseId,
-          rightUnitorInv_vcomp_hcomp_unitCell_vcomp_rightUnitor]
+  unfold uniqueUpToIsoHom
+  rw [vcomp_globular_vcomp, ← PseudoDoubleCategory.leftUnitor_naturality G₂.counit,
+    ← vcomp_vcomp_globular]
+  conv_lhs => arg 1; rw [globular_vcomp_vcomp]
+  rw [← PseudoDoubleCategory.interchange _ _ _ _ (Category.id_comp _) (Category.comp_id _)
+      (Category.id_comp _),
+    G₂.unit_vcomp_counit, PseudoDoubleCategory.unitCell_id, PseudoDoubleCategory.vcomp_id,
+    leftUnitor_looseId_eq_rightUnitor_looseId,
+    rightUnitorInv_vcomp_hcomp_unitCell_vcomp_rightUnitor]
 
 private theorem eq_uniqueUpToIsoHom_of_unit {a b : D} {f : a ⟶ b} (G₁ G₂ : Conjoint f)
     (α : Globular G₁.loose G₂.loose)
@@ -617,11 +598,9 @@ private theorem eq_uniqueUpToIsoHom_of_unit {a b : D} {f : a ⟶ b} (G₁ G₂ :
   rw [← h, ← PseudoDoubleCategory.vcomp_id G₁.counit,
     PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.comp_id _)
       (hh := Category.id_comp _),
-    ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := 𝟙 b) (g₁₂ := 𝟙 a),
-    PseudoDoubleCategory.vcomp_assoc (f₂₃ := 𝟙 b) (g₂₃ := 𝟙 a),
-    ← PseudoDoubleCategory.unitCell_id,
-    PseudoDoubleCategory.leftUnitor_naturality α,
-    ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := 𝟙 b) (g₁₂ := 𝟙 a),
+    ← globular_vcomp_vcomp (hf := Category.id_comp _) (hg := Category.id_comp _),
+    vcomp_vcomp_globular, ← PseudoDoubleCategory.unitCell_id,
+    PseudoDoubleCategory.leftUnitor_naturality α, ← vcomp_globular_vcomp,
     G₁.rightUnitorInv_vcomp_hcomp_counit_unit_vcomp_leftUnitor, PseudoDoubleCategory.id_vcomp]
 
 private theorem eq_uniqueUpToIsoHom_of_counit {a b : D} {f : a ⟶ b} (G₁ G₂ : Conjoint f)
@@ -634,13 +613,12 @@ private theorem eq_uniqueUpToIsoHom_of_counit {a b : D} {f : a ⟶ b} (G₁ G₂
   rw [← h, ← PseudoDoubleCategory.id_vcomp G₂.unit,
     PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
       (hh := Category.id_comp _),
-    ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := 𝟙 b) (g₁₂ := 𝟙 a),
+    ← globular_vcomp_vcomp (hf := Category.id_comp _) (hg := Category.id_comp _),
     ← PseudoDoubleCategory.unitCell_id,
     ← PseudoDoubleCategory.rightUnitorInv_naturality α,
-    PseudoDoubleCategory.vcomp_assoc (f₂₃ := 𝟙 b) (g₂₃ := 𝟙 a),
-    PseudoDoubleCategory.vcomp_assoc (f₂₃ := 𝟙 b) (g₂₃ := 𝟙 a),
-    ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := 𝟙 b) (g₁₂ := 𝟙 a) (rightUnitorInv G₂.loose),
-    G₂.rightUnitorInv_vcomp_hcomp_counit_unit_vcomp_leftUnitor, PseudoDoubleCategory.vcomp_id]
+    globular_vcomp_vcomp, globular_vcomp_vcomp]
+  conv_rhs => arg 2; rw [← vcomp_vcomp_globular]
+  rw [G₂.rightUnitorInv_vcomp_hcomp_counit_unit_vcomp_leftUnitor, PseudoDoubleCategory.vcomp_id]
 
 /-- Canonical globular isomorphism between any two conjoints of the same tight arrow. -/
 def uniqueUpToIso {a b : D} {f : a ⟶ b} (G₁ G₂ : Conjoint f) : GlobularIso G₁.loose G₂.loose where
@@ -650,14 +628,12 @@ def uniqueUpToIso {a b : D} {f : a ⟶ b} (G₁ G₂ : Conjoint f) : GlobularIso
     symm
     refine (eq_uniqueUpToIsoHom_of_unit G₁ G₁ (cellId G₁.loose) (by simp)).trans ?_
     refine (eq_uniqueUpToIsoHom_of_unit G₁ G₁ _ ?_).symm
-    rw [← PseudoDoubleCategory.vcomp_assoc (f₁₂ := f) (g₁₂ := 𝟙 a),
-      unit_vcomp_uniqueUpToIsoHom, unit_vcomp_uniqueUpToIsoHom]
+    rw [← vcomp_vcomp_globular, unit_vcomp_uniqueUpToIsoHom, unit_vcomp_uniqueUpToIsoHom]
   inv_hom_id := by
     symm
     refine (eq_uniqueUpToIsoHom_of_unit G₂ G₂ (cellId G₂.loose) (by simp)).trans ?_
     refine (eq_uniqueUpToIsoHom_of_unit G₂ G₂ _ ?_).symm
-    rw [← PseudoDoubleCategory.vcomp_assoc (f₁₂ := f) (g₁₂ := 𝟙 a),
-      unit_vcomp_uniqueUpToIsoHom, unit_vcomp_uniqueUpToIsoHom]
+    rw [← vcomp_vcomp_globular, unit_vcomp_uniqueUpToIsoHom, unit_vcomp_uniqueUpToIsoHom]
 
 /-- The canonical comparison is the pasting of the two binding cells and unitors. -/
 theorem uniqueUpToIso_hom_def {a b : D} {f : a ⟶ b} (G₁ G₂ : Conjoint f) :
@@ -677,6 +653,19 @@ theorem unit_vcomp_uniqueUpToIso_hom {a b : D} {f : a ⟶ b} (G₁ G₂ : Conjoi
     vcomp G₁.unit (G₁.uniqueUpToIso G₂).hom (Category.comp_id _) (Category.comp_id _) =
       G₂.unit :=
   unit_vcomp_uniqueUpToIsoHom G₁ G₂
+
+/-- Reassociated unit compatibility of the canonical conjoint comparison. -/
+@[simp]
+theorem unit_vcomp_uniqueUpToIso_hom_assoc {a b c d : D} {f : a ⟶ b}
+    (G₁ G₂ : Conjoint f) {m : Loose c d} {g : b ⟶ c} {h : a ⟶ d} {fg : a ⟶ c}
+    (α : Cell G₂.loose m g h)
+    (hf₁ : 𝟙 b ≫ g = g := Category.id_comp _) (hg₁ : 𝟙 a ≫ h = h := Category.id_comp _)
+    (hf₂ : f ≫ g = fg := by cat_disch) (hg₂ : 𝟙 a ≫ h = h := Category.id_comp _) :
+    vcomp G₁.unit (vcomp (G₁.uniqueUpToIso G₂).hom α hf₁ hg₁) hf₂ hg₂ =
+      vcomp G₂.unit α hf₂ hg₂ := by
+  rw [← PseudoDoubleCategory.vcomp_assoc G₁.unit (G₁.uniqueUpToIso G₂).hom α
+    (Category.comp_id _) (Category.comp_id _) hf₁ hg₁ hf₂ hg₂ hf₂ hg₂,
+    unit_vcomp_uniqueUpToIso_hom]
 
 /-- The canonical comparison followed by the second counit is the first counit. -/
 @[simp]
@@ -721,8 +710,15 @@ theorem uniqueUpToIso_trans {a b : D} {f : a ⟶ b} (G₁ G₂ G₃ : Conjoint f
     (G₁.uniqueUpToIso G₂).trans (G₂.uniqueUpToIso G₃) = G₁.uniqueUpToIso G₃ := by
   apply CellIso.ext_hom
   refine eq_uniqueUpToIso_hom_of_unit G₁ G₃ _ ?_
-  rw [CellIso.trans_hom, ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := f) (g₁₂ := 𝟙 a),
-    unit_vcomp_uniqueUpToIso_hom, unit_vcomp_uniqueUpToIso_hom]
+  rw [CellIso.trans_hom]
+  simp
+
+/-- Globular composition of canonical comparison homs is the canonical comparison hom. -/
+@[simp]
+theorem uniqueUpToIso_trans_hom {a b : D} {f : a ⟶ b} (G₁ G₂ G₃ : Conjoint f) :
+    Globular.comp (G₁.uniqueUpToIso G₂).hom (G₂.uniqueUpToIso G₃).hom =
+      (G₁.uniqueUpToIso G₃).hom :=
+  (GlobularIso.trans_hom _ _).symm.trans (congrArg CellIso.hom (uniqueUpToIso_trans G₁ G₂ G₃))
 
 /-- Simultaneous transport preserves the canonical comparison. -/
 @[simp]
