@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.RingTheory.DividedPowers.RationalPreEnvelope.Envelope
+import TauCeti.RingTheory.AdicCompletion.Extended
 import TauCeti.RingTheory.DividedPowers.DPMorphism
 import TauCeti.RingTheory.TensorProduct.Basic
 
@@ -129,11 +130,9 @@ noncomputable def quotientKerAlgEquiv (γ : DividedPowers I) (f : D →ₐ[T] T 
     (hgen : Algebra.adjoin T
       {d : D | ∃ x ∈ J, ∃ n : ℕ, d = γ.dpow n (algebraMap T D x)} = ⊤) :
     (D ⧸ RingHom.ker f) ≃ₐ[T] rationalPDPreEnvelope T J :=
-  (Ideal.quotientEquivAlgOfEq T (by
-      ext d
-      simp only [RingHom.mem_ker, Subtype.ext_iff, coe_comparisonHom_apply,
-        ZeroMemClass.coe_zero])).trans
-    (Ideal.quotientKerAlgEquivOfSurjective (comparisonHom_surjective γ f hJ hgen))
+  (Ideal.quotientKerEquivRange f).trans
+    (Subalgebra.equivOfEq f.range (rationalPDPreEnvelope T J)
+      (range_eq_of_adjoin_dpow γ f hJ hgen))
 
 @[simp]
 theorem quotientKerAlgEquiv_mk (γ : DividedPowers I) (f : D →ₐ[T] T ⊗[ℤ] ℚ)
@@ -142,7 +141,9 @@ theorem quotientKerAlgEquiv_mk (γ : DividedPowers I) (f : D →ₐ[T] T ⊗[ℤ
       {d : D | ∃ x ∈ J, ∃ n : ℕ, d = γ.dpow n (algebraMap T D x)} = ⊤) (d : D) :
     ((quotientKerAlgEquiv γ f hJ hgen (Ideal.Quotient.mk (RingHom.ker f) d) :
       rationalPDPreEnvelope T J) : T ⊗[ℤ] ℚ) = f d := by
-  simp [quotientKerAlgEquiv]
+  -- Mathlib's `Ideal.quotientKerEquivRange` has no `_mk` lemma; evaluate by definitional equality.
+  unfold quotientKerAlgEquiv
+  rfl
 
 /-- The `T`-algebra homomorphism from the `p`-adic completion of `D` to `completedPDEnvelope p J`
 induced by `comparisonHom`. -/
