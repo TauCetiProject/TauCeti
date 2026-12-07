@@ -62,8 +62,6 @@ not claimed to have differential `A` along `i(Q)`.
 * `PartialDiffeomorph.exists_eqOn_map_mfderiv_eq`: a partial diffeomorphism whose differential
   carries the first-order data of `ξ` to those of `ξ'` along `S` agrees on `S` with a partial
   diffeomorphism from a neighbourhood of `S` carrying `ξ` onto `ξ'`.
-* `PartialDiffeomorph.distributionLeviForm_restrict_mfderiv`: a partial diffeomorphism carrying
-  `ξ` onto `ξ'` preserves Levi forms.
 * `TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq`: an identification of
   the first-order data of two hyperplane fields along an embedded submanifold, over a map `g`,
   extends `g` to a partial diffeomorphism from a neighbourhood of the submanifold carrying one onto
@@ -272,31 +270,6 @@ theorem exists_eqOn_map_mfderiv_eq (Ψ : PartialDiffeomorph I K M N ∞)
   -- Both sides say that `dΨ w ∈ ξ' (Ψ (Θ y))`, the tangent spaces of `U` and `M` being `E`.
   exact Iff.rfl
 
-omit [I.Boundaryless] [T2Space M] [SecondCountableTopology M] in
-/-- **A contactomorphism of hyperplane fields preserves Levi forms.** The differential of a partial
-diffeomorphism `φ` carrying `ξ` onto `ξ'` carries the Levi form of `ξ` at a point `x` of its source
-to that of `ξ'` at `φ x`, through the map of contact lines it induces. The target point is read as
-any `y` equal to `φ x`, to avoid transporting tangent spaces along the equality. -/
-theorem distributionLeviForm_restrict_mfderiv (φ : PartialDiffeomorph I K M N ∞)
-    (hξ : IsContMDiffDistribution I ∞ (finrank ℝ E - 1) ξ)
-    (hξ' : IsContMDiffDistribution K ∞ (finrank ℝ F - 1) ξ')
-    (hφ : ∀ x ∈ φ.source, (ξ x).map (mfderiv I K φ x).toLinearMap = ξ' (φ x)) {x : M}
-    (hx : x ∈ φ.source) {y : N} (hy : φ x = y)
-    (hle : ξ x ≤ (ξ' y).comap (mfderiv I K φ x).toLinearMap) (u v : ξ x) :
-    distributionLeviForm ξ' y ((mfderiv I K φ x).toLinearMap.restrict hle u)
-        ((mfderiv I K φ x).toLinearMap.restrict hle v) =
-      (ξ x).mapQ (ξ' y) (mfderiv I K φ x).toLinearMap hle (distributionLeviForm ξ x u v) := by
-  subst hy
-  have hn : (∞ : ℕ∞ω) ≠ 0 := by simp
-  refine TauCeti.distributionLeviForm_restrict_mfderiv (hξ.of_le (by simp)) (hξ'.of_le (by simp))
-    ((φ.contMDiffOn _ hx).contMDiffAt (φ.open_source.mem_nhds hx)) (by simp)
-    (φ.isInvertible_mfderiv hn hx) _ ?_ u v
-  filter_upwards [φ.open_source.mem_nhds hx] with z hz w hw
-  rw [(φ.isLocalDiffeomorphAt I K ∞ hz).eq_comap_mfderiv_of_map_mfderiv_eq hn (hφ z hz),
-    Submodule.mem_comap, ContinuousLinearMap.coe_coe,
-    (φ.isInvertible_mfderiv hn hz).self_apply_inverse]
-  exact hw
-
 end PartialDiffeomorph
 
 namespace TauCeti.SmoothEmbedding
@@ -379,6 +352,7 @@ theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_iff (i : SmoothEmbeddin
   exact ⟨hg, hgi, fun q ↦ mfderiv I K φ (i q), hA, hAinv, hAi,
     fun q ↦ (φ.isLocalDiffeomorphAt I K ∞ (hiS q)).eq_comap_mfderiv_of_map_mfderiv_eq (by simp)
       (hφ _ (hiS q)),
-    fun q u v ↦ φ.distributionLeviForm_restrict_mfderiv hξ hξ' hφ (hiS q) rfl _ u v⟩
+    fun q u v ↦ φ.distributionLeviForm_restrict_mfderiv (hξ.of_le (by simp)) (hξ'.of_le (by simp))
+      (by simp) hφ (hiS q) rfl _ u v⟩
 
 end TauCeti.SmoothEmbedding

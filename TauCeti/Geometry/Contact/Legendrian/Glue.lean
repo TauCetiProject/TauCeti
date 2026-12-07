@@ -20,7 +20,7 @@ given by their hyperplanes alone, so that the contact lines `TM ⧸ ξ` and `TN 
 nontrivial. Let `i : Q → M` be a Legendrian embedding and `g : Q → N` a Legendrian immersion
 inducing the topology of `Q`, and fix linear maps `c q : T_{i q} M ⧸ ξ (i q) → T_{g q} N ⧸ ξ' (g q)`
 of contact lines along `Q`. This file proves a local-to-global principle for contact neighbourhood
-germs (`exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_isLegendrianImmersion`, in the
+germs (`exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_local`, in the
 namespace `TauCeti.SmoothEmbedding`): if every point of `Q` has an open neighbourhood `U` over
 which `g` extends to a partial diffeomorphism `φ_U` from a neighbourhood of `i(U)`, whose
 differential carries `ξ` onto `ξ'` and induces `c` on contact lines along `i(U)`, then `g` extends
@@ -55,7 +55,7 @@ between `M` and `N` that all induce the same `c` still have to be built from it.
 
 ## Main results
 
-* `exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_isLegendrianImmersion`, in the namespace
+* `exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_local`, in the namespace
   `TauCeti.SmoothEmbedding`: contact neighbourhood germs of a Legendrian embedding which induce the
   same map of contact lines glue to a global contact neighbourhood germ.
 
@@ -319,7 +319,8 @@ private theorem legendrianData_of_partialDiffeomorph
   · have hle : ξ (i q) ≤ (ξ' (g q)).comap (mfderiv I K φ (i q)).toLinearMap :=
       Submodule.le_comap_of_mkQ_apply_eq (hc q hq)
     rw [← Submodule.mapQ_eq_of_mkQ_apply_eq (hc q hq) hle]
-    exact φ.distributionLeviForm_restrict_mfderiv hξ hξ' hφ (hφU q hq).1 (hφU q hq).2 hle u v
+    exact φ.distributionLeviForm_restrict_mfderiv (hξ.of_le (by simp)) (hξ'.of_le (by simp))
+      (by simp) hφ (hφU q hq).1 (hφU q hq).2 hle u v
 
 /-! ### Gluing contact neighbourhood germs -/
 
@@ -336,7 +337,7 @@ onto `ξ'` at every point of its source and induces `c q` on contact lines at `i
 Then there is one partial diffeomorphism `φ` from `M` to `N` whose source contains `i(Q)`, with
 `φ ∘ i = g`, whose differential carries `ξ` onto `ξ'` at every point of its source. No contact
 form, coorientation or compactness is needed. -/
-theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_isLegendrianImmersion
+theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_local
     [I.Boundaryless] [T2Space M] [SecondCountableTopology M] [J.Boundaryless]
     [K.Boundaryless] [T2Space N] [SecondCountableTopology N] [Nonempty Q]
     (i : SmoothEmbedding J I ∞ Q M) (hξ : IsContMDiffDistribution I ∞ (finrank ℝ E - 1) ξ)
