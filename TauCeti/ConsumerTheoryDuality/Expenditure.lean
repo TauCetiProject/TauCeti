@@ -46,6 +46,8 @@ so form the upper contour set `{x | 0 ≤ x ∧ ū ≤ u x}`.
   degree one, and monotone in the prices.
 * `hicksianDemand_smul`: scaling the prices by a positive factor does not change the Hicksian
   demand.
+* `eventually_forall_pos_nhds`: prices near prices with positive coordinates have positive
+  coordinates.
 * `sub_dotProduct_sub_nonpos_of_mem_hicksianDemand`: the compensated law of demand. For every
   utility, a change of prices `q - p` and the change `y - x` of a bundle in the Hicksian demand
   have `(q - p) ⬝ᵥ (y - x) ≤ 0`.
@@ -83,6 +85,12 @@ noncomputable def expenditure (u : (ι → ℝ) → ℝ) (p : ι → ℝ) (ū : 
   sInf ((fun x => p ⬝ᵥ x) '' {x | 0 ≤ x ∧ ū ≤ u x})
 
 variable {u : (ι → ℝ) → ℝ} {p q x : ι → ℝ} {ū : ℝ}
+
+omit [Fintype ι] in
+/-- Prices near prices with positive coordinates have positive coordinates. -/
+theorem eventually_forall_pos_nhds [Finite ι] (hp : ∀ i, 0 < p i) : ∀ᶠ q in 𝓝 p, ∀ i, 0 < q i :=
+  eventually_all.2 fun i =>
+    (continuous_apply i).continuousAt.eventually (eventually_gt_nhds (hp i))
 
 /-- A bundle is in the Hicksian demand when it is nonnegative, reaches the level, and costs at most
 every nonnegative bundle reaching the level. -/
@@ -218,8 +226,8 @@ theorem hicksianDemand_smul (u : (ι → ℝ) → ℝ) (p : ι → ℝ) (ū : �
 
 /-- **The compensated law of demand**, for every utility and all prices: if `x` is in the Hicksian
 demand at `(p, ū)` and `y` in the Hicksian demand at `(q, ū)`, then
-`(q - p) ⬝ᵥ (y - x) ≤ 0`. A price change and the compensated demand change it causes point in
-opposite directions. -/
+`(q - p) ⬝ᵥ (y - x) ≤ 0`: the price change and the change between the two compensated demand
+bundles have nonpositive dot product. -/
 theorem sub_dotProduct_sub_nonpos_of_mem_hicksianDemand {y : ι → ℝ}
     (hx : x ∈ hicksianDemand u p ū) (hy : y ∈ hicksianDemand u q ū) :
     (q - p) ⬝ᵥ (y - x) ≤ 0 := by

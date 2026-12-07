@@ -32,9 +32,11 @@ the level `ū`, then the Hicksian demand at `(q, ū)` is the bundle `x q (e(q, �
 income `e(q, ū) = expenditure u q ū`, and its derivative in `q` at `p` is the Slutsky matrix at
 `(p, e(p, ū))`.
 
-Where the Hicksian demand near `p` is given by `x` in this way, the Slutsky matrix at
-`(p, e(p, ū))` is the second derivative of `e(·, ū)` at `p`. It is therefore symmetric, it is
-negative semidefinite, and it sends `p` to `0`.
+Where the Hicksian demand near `p` is given by `x` in this way and `x` is differentiable at
+`(p, e(p, ū))`, the Slutsky matrix at `(p, e(p, ū))` is the second derivative of `e(·, ū)` at `p`.
+It is therefore symmetric, it is negative semidefinite, and it sends `p` to `0`. Where `x` is not
+differentiable, the Slutsky matrix is `0`, so for a continuous utility whose Marshallian demand is
+given by `x` the three properties hold with no differentiability hypothesis.
 
 ## Main results
 
@@ -49,6 +51,10 @@ negative semidefinite, and it sends `p` to `0`.
   `(p, e(p, ū))`, then `q ↦ x q (e(q, ū))` has at `p` the derivative given by the Slutsky matrix.
 * `hasFDerivAt_hicksian_slutskyMatrix`: the Slutsky equation for a continuous utility whose
   Marshallian demand is given by `x`.
+* `dotProduct_apply_nonpos_of_hasFDerivAt_of_mem_hicksianDemand`,
+  `apply_self_eq_zero_of_hasFDerivAt_of_hicksianDemand_eq_singleton`: for every utility, the
+  derivative `D` at `p` of a selection `h` from the Hicksian demand near `p` satisfies
+  `w ⬝ᵥ D w ≤ 0`, and, when the Hicksian demand near `p` is the single bundle `h q`, `D p = 0`.
 * `isSymm_slutskyMatrix`, `dotProduct_slutskyMatrix_mulVec_nonpos`, `slutskyMatrix_mulVec_eq_zero`:
   for `u` upper semicontinuous on the orthant, if near `p` the Hicksian demand at `(q, ū)` is
   `{x q (e(q, ū))}` and `x` is differentiable at `(p, e(p, ū))`, then the Slutsky matrix `S` at
@@ -62,10 +68,10 @@ Shephard's lemma, by which `e(·, ū)` has gradient `x p (e(p, ū))` at `p`, wit
 derivatives, in the form `TauCeti.fderiv_dotProduct_comm_of_eventually_hasFDerivAt`. Negative
 semidefiniteness comes from the compensated law of demand
 `sub_dotProduct_sub_nonpos_of_mem_hicksianDemand`, by which the Hicksian demand moves against the
-prices: the slope of `t ↦ w ⬝ᵥ x (p + t • w) (e(p + t • w, ū))` at `0` is nonpositive, the
-argument of `ConvexOn.isPositive_of_hasFDerivAt_gradient`. The prices are in the kernel by Euler's
-identity, since the Hicksian demand does not change when all prices are scaled by the same
-positive factor.
+prices: for a selection `h` from the Hicksian demand, the slope of `t ↦ w ⬝ᵥ h (p + t • w)` at
+`0` is nonpositive, the argument of `ConvexOn.isPositive_of_hasFDerivAt_gradient`. The prices
+are in the kernel by Euler's identity, since the Hicksian demand does not change when all prices
+are scaled by the same positive factor.
 
 ## References
 
@@ -208,8 +214,7 @@ theorem isSymm_slutskyMatrix (hu : UpperSemicontinuousOn u (Ici 0)) (hp : ∀ i,
   have hf : ∀ᶠ q in 𝓝 p, HasFDerivAt (fun q => expenditure u q ū)
       (∑ i, x q (expenditure u q ū) i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i)
       q := by
-    filter_upwards [hh, eventually_all.2 fun i => (continuous_apply i).continuousAt.eventually
-      (eventually_gt_nhds (hp i))] with q hq hqpos
+    filter_upwards [hh, eventually_forall_pos_nhds hp] with q hq hqpos
     exact hasFDerivAt_expenditure hu hqpos hq
   -- ... whose derivative at `p` is the Slutsky matrix, by the Slutsky equation.
   have hD := hasFDerivAt_slutskyMatrix_of_hicksianDemand_eq_singleton hu hp hh.self_of_nhds hd
@@ -218,6 +223,50 @@ theorem isSymm_slutskyMatrix (hu : UpperSemicontinuousOn u (Ici 0)) (hp : ∀ i,
     (Pi.single i 1) (Pi.single j 1)
   simpa [hD.fderiv, mulVec_single_one] using this
 
+omit [DecidableEq ι] in
+/-- **The derivative of a Hicksian selection is negative semidefinite.** For every utility, if
+`h q` is in the Hicksian demand at `(q, ū)` for all prices `q` near `p` and `h` has derivative `D`
+at `p`, then `w ⬝ᵥ D w ≤ 0` for every `w`. -/
+theorem dotProduct_apply_nonpos_of_hasFDerivAt_of_mem_hicksianDemand {h : (ι → ℝ) → ι → ℝ}
+    {D : (ι → ℝ) →L[ℝ] ι → ℝ} (hh : ∀ᶠ q in 𝓝 p, h q ∈ hicksianDemand u q ū)
+    (hD : HasFDerivAt h D p) (w : ι → ℝ) : w ⬝ᵥ D w ≤ 0 := by
+  -- `φ t = w ⬝ᵥ h (p + t • w)` has derivative `w ⬝ᵥ D w` at `0` ...
+  have hline : HasDerivAt (fun t : ℝ => p + t • w) w 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const w).const_add p
+  have hφ : HasDerivAt (fun t : ℝ => w ⬝ᵥ h (p + t • w)) (w ⬝ᵥ D w) 0 := by
+    have := (∑ i, w i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i).hasFDerivAt
+      |>.comp_hasDerivAt (0 : ℝ) <| HasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ) hD hline (by simp)
+    simpa only [Function.comp_def, sum_smul_proj_apply] using this
+  -- ... and `φ t ≤ φ 0` for small `t > 0`, by the compensated law of demand.
+  have hcont : Tendsto (fun t : ℝ => p + t • w) (𝓝[>] 0) (𝓝 p) :=
+    (Continuous.tendsto' (by fun_prop) 0 p (by simp)).mono_left nhdsWithin_le_nhds
+  have hslope : ∀ᶠ t in 𝓝[>] (0 : ℝ),
+      t⁻¹ • (w ⬝ᵥ h (p + (0 + t) • w) - w ⬝ᵥ h (p + (0 : ℝ) • w)) ≤ 0 := by
+    filter_upwards [hcont.eventually hh, self_mem_nhdsWithin] with t ht (htpos : 0 < t)
+    have hlaw := sub_dotProduct_sub_nonpos_of_mem_hicksianDemand hh.self_of_nhds ht
+    rw [add_sub_cancel_left, smul_dotProduct, smul_eq_mul, dotProduct_sub] at hlaw
+    simp only [zero_add, zero_smul, add_zero, smul_eq_mul]
+    exact mul_nonpos_of_nonneg_of_nonpos (inv_nonneg.2 htpos.le)
+      (nonpos_of_mul_nonpos_right hlaw htpos)
+  exact le_of_tendsto hφ.tendsto_slope_zero_right hslope
+
+omit [DecidableEq ι] in
+/-- **The prices are in the kernel of the derivative of a Hicksian selection.** For every utility,
+if for all prices `q` near `p` the Hicksian demand at `(q, ū)` is the single bundle `h q` and `h`
+has derivative `D` at `p`, then `D p = 0`: scaling all prices by the same positive factor leaves the
+Hicksian demand unchanged. -/
+theorem apply_self_eq_zero_of_hasFDerivAt_of_hicksianDemand_eq_singleton {h : (ι → ℝ) → ι → ℝ}
+    {D : (ι → ℝ) →L[ℝ] ι → ℝ} (hh : ∀ᶠ q in 𝓝 p, hicksianDemand u q ū = {h q})
+    (hD : HasFDerivAt h D p) : D p = 0 := by
+  -- `h` is constant along the ray through `p`, so Euler's identity applies with degree `0`.
+  have hT : Tendsto (fun t : ℝ => t • p) (𝓝 1) (𝓝 p) := by
+    simpa using (tendsto_id (x := 𝓝 (1 : ℝ))).smul_const p
+  have hhom : (fun t : ℝ => h (t • p)) =ᶠ[𝓝 1] fun t => (fun _ : ℝ => (1 : ℝ)) t • h p := by
+    filter_upwards [hT.eventually hh, eventually_gt_nhds one_pos] with t ht htpos
+    rw [one_smul, ← singleton_eq_singleton_iff, ← ht, hicksianDemand_smul u p ū htpos,
+      hh.self_of_nhds]
+  simpa using hD.apply_self_eq_smul_of_eventuallyEq (hasDerivAt_const 1 1) hhom
+
 /-- **Negative semidefiniteness of the Slutsky matrix.** Under the hypotheses of
 `isSymm_slutskyMatrix`, the Slutsky matrix `S` of `x` at `(p, e(p, ū))` satisfies
 `w ⬝ᵥ S w ≤ 0` for every `w`. -/
@@ -225,31 +274,9 @@ theorem dotProduct_slutskyMatrix_mulVec_nonpos (hu : UpperSemicontinuousOn u (Ic
     (hp : ∀ i, 0 < p i) (hh : ∀ᶠ q in 𝓝 p, hicksianDemand u q ū = {x q (expenditure u q ū)})
     (hd : DifferentiableAt ℝ (Function.uncurry x) (p, expenditure u p ū)) (w : ι → ℝ) :
     w ⬝ᵥ (slutskyMatrix x p (expenditure u p ū) *ᵥ w) ≤ 0 := by
-  set h := fun q => x q (expenditure u q ū)
-  -- `φ t = w ⬝ᵥ h (p + t • w)` has derivative `w ⬝ᵥ S w` at `0` ...
-  have hline : HasDerivAt (fun t : ℝ => p + t • w) w 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const w).const_add p
-  have hφ : HasDerivAt (fun t : ℝ => w ⬝ᵥ h (p + t • w))
-      (w ⬝ᵥ (slutskyMatrix x p (expenditure u p ū) *ᵥ w)) 0 := by
-    have := (∑ i, w i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i).hasFDerivAt
-      |>.comp_hasDerivAt (0 : ℝ) <| HasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ)
-        (hasFDerivAt_slutskyMatrix_of_hicksianDemand_eq_singleton hu hp hh.self_of_nhds hd)
-        hline (by simp)
-    simpa only [Function.comp_def, sum_smul_proj_apply, LinearMap.coe_toContinuousLinearMap',
-      mulVecLin_apply] using this
-  -- ... and `φ t ≤ φ 0` for small `t > 0`, by the compensated law of demand.
-  have hcont : Tendsto (fun t : ℝ => p + t • w) (𝓝[>] 0) (𝓝 p) :=
-    (Continuous.tendsto' (by fun_prop) 0 p (by simp)).mono_left nhdsWithin_le_nhds
-  have hslope : ∀ᶠ t in 𝓝[>] (0 : ℝ),
-      t⁻¹ • (w ⬝ᵥ h (p + (0 + t) • w) - w ⬝ᵥ h (p + (0 : ℝ) • w)) ≤ 0 := by
-    filter_upwards [hcont.eventually hh, self_mem_nhdsWithin] with t ht (htpos : 0 < t)
-    have hlaw := sub_dotProduct_sub_nonpos_of_mem_hicksianDemand
-      (hh.self_of_nhds ▸ mem_singleton (h p)) (ht ▸ mem_singleton (h (p + t • w)))
-    rw [add_sub_cancel_left, smul_dotProduct, smul_eq_mul, dotProduct_sub] at hlaw
-    simp only [zero_add, zero_smul, add_zero, smul_eq_mul]
-    exact mul_nonpos_of_nonneg_of_nonpos (inv_nonneg.2 htpos.le)
-      (nonpos_of_mul_nonpos_right hlaw htpos)
-  exact le_of_tendsto hφ.tendsto_slope_zero_right hslope
+  simpa using dotProduct_apply_nonpos_of_hasFDerivAt_of_mem_hicksianDemand
+    (hh.mono fun q hq => hq ▸ mem_singleton _)
+    (hasFDerivAt_slutskyMatrix_of_hicksianDemand_eq_singleton hu hp hh.self_of_nhds hd) w
 
 /-- **The prices are in the kernel of the Slutsky matrix.** Under the hypotheses of
 `isSymm_slutskyMatrix`, the Slutsky matrix of `x` at `(p, e(p, ū))` sends `p` to `0`: scaling all
@@ -258,18 +285,9 @@ theorem slutskyMatrix_mulVec_eq_zero (hu : UpperSemicontinuousOn u (Ici 0)) (hp 
     (hh : ∀ᶠ q in 𝓝 p, hicksianDemand u q ū = {x q (expenditure u q ū)})
     (hd : DifferentiableAt ℝ (Function.uncurry x) (p, expenditure u p ū)) :
     slutskyMatrix x p (expenditure u p ū) *ᵥ p = 0 := by
-  -- The Hicksian demand function is constant along the ray through `p`, by Euler's identity.
-  have hT : Tendsto (fun t : ℝ => t • p) (𝓝 1) (𝓝 p) := by
-    simpa using (tendsto_id (x := 𝓝 (1 : ℝ))).smul_const p
-  have hhom : (fun t : ℝ => x (t • p) (expenditure u (t • p) ū)) =ᶠ[𝓝 1]
-      fun t => (fun _ : ℝ => (1 : ℝ)) t • x p (expenditure u p ū) := by
-    filter_upwards [hT.eventually hh, eventually_gt_nhds one_pos] with t ht htpos
-    rw [one_smul, ← singleton_eq_singleton_iff, ← ht, hicksianDemand_smul u p ū htpos,
-      hh.self_of_nhds]
-  simpa using (hasFDerivAt_slutskyMatrix_of_hicksianDemand_eq_singleton hu hp hh.self_of_nhds
-    hd).apply_self_eq_smul_of_eventuallyEq (hasDerivAt_const 1 1) hhom
+  simpa using apply_self_eq_zero_of_hasFDerivAt_of_hicksianDemand_eq_singleton hh
+    (hasFDerivAt_slutskyMatrix_of_hicksianDemand_eq_singleton hu hp hh.self_of_nhds hd)
 
-variable (ū) in
 /-- **The Slutsky matrix is symmetric and negative semidefinite, with the prices in its kernel.**
 Let `u` be continuous on the orthant, with Marshallian demand the single bundle `x q m'` at all
 prices `q` with positive coordinates and all incomes `m' ≥ 0`, and let `p` have positive
@@ -278,13 +296,11 @@ satisfies `w ⬝ᵥ S w ≤ 0` for every `w`, and sends `p` to `0`. No different
 where `x` is not differentiable, `S` is `0`. -/
 theorem slutskyMatrix_isSymm_negSemidef (hu : ContinuousOn u (Ici 0))
     (hx : ∀ q m', (∀ i, 0 < q i) → 0 ≤ m' → marshallianDemand u q m' = {x q m'})
-    (hp : ∀ i, 0 < p i) :
+    (hp : ∀ i, 0 < p i) (ū : ℝ) :
     (slutskyMatrix x p (expenditure u p ū)).IsSymm ∧
       (∀ w, w ⬝ᵥ (slutskyMatrix x p (expenditure u p ū) *ᵥ w) ≤ 0) ∧
       slutskyMatrix x p (expenditure u p ū) *ᵥ p = 0 := by
-  have hpos : ∀ᶠ q in 𝓝 p, ∀ i, 0 < q i :=
-    eventually_all.2 fun i => (continuous_apply i).continuousAt.eventually
-      (eventually_gt_nhds (hp i))
+  have hpos := eventually_forall_pos_nhds hp
   -- The Slutsky matrix `0` has the three properties.
   have hzero : slutskyMatrix x p (expenditure u p ū) = 0 →
       (slutskyMatrix x p (expenditure u p ū)).IsSymm ∧
