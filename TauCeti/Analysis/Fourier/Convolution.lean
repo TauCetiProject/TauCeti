@@ -26,7 +26,8 @@ function, which is how products are handled in Fourier-side Sobolev estimates.
 
 For a real kernel `k` and a function `f` with values in a complex Banach space, the plain
 convolution `k ⋆ f` has Fourier transform `𝓕 k • 𝓕 f`, with `k` viewed as complex valued
-(`Real.fourier_convolution_eq`).
+(`Real.fourier_convolution_eq`), and its inverse Fourier transform is `𝓕⁻ k • 𝓕⁻ f`
+(`Real.fourierInv_convolution_eq`).
 
 Finally, the inverse Fourier image of `L¹` is stable under convolution with integrable functions:
 for a bounded complex bilinear map `B` and integrable `u` and `v`,
@@ -68,6 +69,14 @@ theorem fourier_convolution_eq {F : Type*} [NormedAddCommGroup F] [NormedSpace �
     simp only [convolution_lsmul, Complex.coe_smul]
   have hki : Integrable (fun x ↦ (k x : ℂ)) := hk.ofReal
   rw [hk', fourier_smul_convolution_eq hki hf]
+
+/-- **The convolution theorem for the inverse Fourier transform and a real kernel.** For an
+integrable real kernel `k` and an integrable `f`, the inverse Fourier transform of `k ⋆ f` is
+`𝓕⁻ k • 𝓕⁻ f`, with `k` viewed as complex valued. -/
+theorem fourierInv_convolution_eq {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+    [CompleteSpace F] {k : E → ℝ} {f : E → F} (hk : Integrable k) (hf : Integrable f) (x : E) :
+    𝓕⁻ (k ⋆ f) x = 𝓕⁻ (fun ξ ↦ (k ξ : ℂ)) x • 𝓕⁻ f x := by
+  simp only [fourierInv_eq_fourier_neg, fourier_convolution_eq hk hf]
 
 section Bilinear
 
