@@ -162,7 +162,7 @@ theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq (q : Pun
       (fun _ ↦ exists_forall_le_fst_positiveEndBandChart_chart_notMem q)
       (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl) (hτ 1 le_rfl)
       (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
-      (fun ζ _ ↦ one_le_scale_mul_sqrt_positiveEndBandChart q ζ) hM hN
+      (fun ζ _ ↦ one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ) hM hN
       (by simpa only [positiveEndBandChart_chart] using hMG) hNG
       (by simpa only [positiveEndBandChart_bandCoord, endBandCoord_apply] using hι₁) hι₂ hQ₁ hQ₂ B
 
@@ -226,7 +226,7 @@ theorem exists_forall_ge_forall_endGluingKerMap_bijective (q : Puncture)
       (fun _ ↦ exists_forall_le_fst_positiveEndBandChart_chart_notMem q)
       (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl) (hτ 1 le_rfl)
       (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
-      (fun ζ _ ↦ one_le_scale_mul_sqrt_positiveEndBandChart q ζ) hM hN
+      (fun ζ _ ↦ one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ) hM hN
       (by simpa only [positiveEndBandChart_chart] using hMG) hNG
       (by simpa only [positiveEndBandChart_bandCoord, endBandCoord_apply] using hι₁) hι₂ hQ₁ hQ₂ B C
 
@@ -291,7 +291,7 @@ theorem exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective (q : 
       (fun _ ↦ exists_forall_le_fst_positiveEndBandChart_chart_notMem q)
       (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl) (hτ 1 le_rfl)
       (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
-      (fun ζ _ ↦ one_le_scale_mul_sqrt_positiveEndBandChart q ζ) hM hN
+      (fun ζ _ ↦ one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ) hM hN
       (by simpa only [positiveEndBandChart_chart] using hMG) hNG hQ₁ hQ₂ B C
 
 variable [CompleteSpace V]
@@ -345,7 +345,7 @@ theorem exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq (q : Punc
       (fun _ ↦ exists_forall_le_fst_positiveEndBandChart_chart_notMem q)
       (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl) (hτ 1 le_rfl)
       (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
-      (fun ζ _ ↦ one_le_scale_mul_sqrt_positiveEndBandChart q ζ) hM hN
+      (fun ζ _ ↦ one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ) hM hN
       (by simpa only [positiveEndBandChart_chart] using hMG) hNG hD hDN B
 
 end TauCeti.Floer

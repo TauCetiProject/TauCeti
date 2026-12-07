@@ -22,8 +22,9 @@ The chart `φ'_q` maps the band `ℝ × [0, 1)` onto the plane with the center `
 removed, with conformal scale `r = 2π |w - c_q|`. Since the cylindrical weight is at least
 `|w - c_q|⁻²`, the weighted conformal scale `r √ρ` is at least `2π` everywhere
 (`TauCeti.Floer.two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight`), in
-particular at least `1` (`TauCeti.Floer.one_le_scale_mul_sqrt_positiveEndBandChart`). The kernel
-bound for long necks
+particular at least `1`
+(`TauCeti.Floer.one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight`). The kernel bound
+for long necks
 (`TauCeti.Floer.exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le`) and the
 pre-gluing error estimate use this bound. So the `t`-derivative of a map in the cylindrical metric
 is at most `1 / 2π` times its derivative read in the end chart
@@ -75,7 +76,8 @@ theorem two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight (q :
 /-- On the whole end `q`, the conformal scale of the positive end chart and the cylindrical weight
 satisfy `r √ρ ≥ 1`, read through the positive end chart as a band chart: indeed `r √ρ ≥ 2π`
 (`TauCeti.Floer.two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight`). -/
-theorem one_le_scale_mul_sqrt_positiveEndBandChart (q : Puncture) (ζ : ℝ × ℝ) :
+theorem one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight (q : Puncture)
+    (ζ : ℝ × ℝ) :
     1 ≤ (positiveEndBandChart q).scale ζ *
       √(cylindricalWeight ((positiveEndBandChart q).chart ζ)) := by
   linarith [two_le_pi, two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ]

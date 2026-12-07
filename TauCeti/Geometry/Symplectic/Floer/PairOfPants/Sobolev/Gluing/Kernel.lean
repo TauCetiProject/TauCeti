@@ -134,7 +134,7 @@ theorem exists_forall_ge_forall_endGluingKerMap_injective (q : Puncture)
     (positiveEndBandChart q).exists_forall_ge_forall_endGluingKerMap_injective
     (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl) (hτ 1 le_rfl)
     (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
-    (fun ζ _ ↦ one_le_scale_mul_sqrt_positiveEndBandChart q ζ) hM hN
+    (fun ζ _ ↦ one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ) hM hN
     (by simpa only [positiveEndBandChart_chart] using hMG) hNG hι₂ B C
 
 variable [CompleteSpace W] in
@@ -195,7 +195,7 @@ theorem exists_forall_ge_finrank_add_finrank_le_finrank_ker_endGluing (q : Punct
     (positiveEndBandChart q).exists_forall_ge_finrank_add_finrank_le_finrank_ker_endGluing
     (coe_farEndTransfer q) (memLp_transferCoeff_endCutoff q le_rfl) (hτ 1 le_rfl)
     (fun _ hζ ↦ transferCoeff_endCutoff_of_add_one_le hζ)
-    (fun ζ _ ↦ one_le_scale_mul_sqrt_positiveEndBandChart q ζ) hM hN
+    (fun ζ _ ↦ one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ) hM hN
     (by simpa only [positiveEndBandChart_chart] using hMG) hNG hι₂ hQ₁ hQ₂ B
 
 end TauCeti.Floer
