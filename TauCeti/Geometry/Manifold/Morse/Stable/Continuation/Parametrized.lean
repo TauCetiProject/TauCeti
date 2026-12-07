@@ -547,16 +547,22 @@ theorem morseParametrizedSpaceBoundary_eq_iUnion_range (x : criticalPoints 𝓘(
     -- is a composite of continuation configurations along `Φ λ`, placed at `λ`.
     let uv : hX₀.morseContinuationSpace (Φ.curry w.val.1) hX₁ hf₁ c₀ c₁ x r :=
       ⟨w.val.2, mem_morseContinuationSpace.2 ((Φ.curry_apply _ _).trans w.property)⟩
+    -- Placed back at its parameter, `uv` is `w` (the pair `(w.val.1, w.val.2)` is `w.val`).
+    have hw : hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ w.val.1 x r uv = w := Subtype.ext rfl
     rcases (morseContinuationSpaceBoundary_eq_iUnion_range hc₀ hc₁ x r hdense₀ hdense₁).subset
       (mem_morseContinuationSpaceBoundary.2 h : uv ∈ _) with huv | huv
     · obtain ⟨y, ⟨a, u⟩, hau⟩ := mem_iUnion.1 huv
       exact Or.inl (Or.inr (mem_iUnion.2
         ⟨y, (a, hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ w.val.1 y r u),
-          congrArg (hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ w.val.1 x r) hau⟩))
+          (morseParametrizedSpaceIncl_morseContinuationSpaceSourceComp hX₀ Φ hX₁ hf₁ hc₀ _ x y r
+            a u).symm.trans
+            ((congrArg (hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ _ x r) hau).trans hw)⟩))
     · obtain ⟨y, ⟨u, b⟩, hub⟩ := mem_iUnion.1 huv
       exact Or.inr (mem_iUnion.2
         ⟨y, (hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ w.val.1 x y u, b),
-          congrArg (hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ w.val.1 x r) hub⟩)
+          (morseParametrizedSpaceIncl_morseContinuationSpaceTargetComp hX₀ Φ hX₁ hf₁ hc₁ _ x y r
+            u b).symm.trans
+            ((congrArg (hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ _ x r) hub).trans hw)⟩)
 
 end Boundary
 
