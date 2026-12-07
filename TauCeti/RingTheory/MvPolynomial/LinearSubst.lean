@@ -54,6 +54,7 @@ degree `d` it is the representation `TauCeti.polynomialRep` of the general linea
 * `MvPolynomial.aeval_linearSubst`: `linearSubst M p` evaluated at `x` is `p` evaluated at
   `M *ᵥ x`.
 * `MvPolynomial.linearSubst_mul`: the substitution is a right action.
+* `MvPolynomial.linearSubstAlgEquiv`: an invertible matrix gives an algebra automorphism.
 * `LinearMap.compMvPolynomial_toAffineMap`: precomposition of polynomials with a linear map, as an
   affine map, is the linear substitution by its matrix.
 * `MvPolynomial.linearSubst_zero`, `MvPolynomial.constantCoeff_linearSubst`,
@@ -263,6 +264,29 @@ theorem linearSubst_mul (M N : Matrix σ σ R) :
 theorem linearSubst_mul_apply (M N : Matrix σ σ R) (p : MvPolynomial σ R) :
     linearSubst (M * N) p = linearSubst N (linearSubst M p) := by
   rw [linearSubst_mul, AlgHom.comp_apply]
+
+/-- The change of variables by an invertible matrix, with inverse substitution by the inverse
+matrix. -/
+noncomputable def linearSubstAlgEquiv [DecidableEq σ] (M : GL σ R) :
+    MvPolynomial σ R ≃ₐ[R] MvPolynomial σ R :=
+  AlgEquiv.ofAlgHom (linearSubst M.val) (linearSubst M⁻¹.val)
+    (by rw [← linearSubst_mul, Units.inv_mul, linearSubst_one])
+    (by rw [← linearSubst_mul, Units.mul_inv, linearSubst_one])
+
+@[simp]
+theorem linearSubstAlgEquiv_toAlgHom [DecidableEq σ] (M : GL σ R) :
+    (linearSubstAlgEquiv M).toAlgHom = linearSubst M.val :=
+  AlgEquiv.toAlgHom_ofAlgHom _ _ _ _
+
+@[simp]
+theorem linearSubstAlgEquiv_apply [DecidableEq σ] (M : GL σ R) (p : MvPolynomial σ R) :
+    linearSubstAlgEquiv M p = linearSubst M.val p :=
+  congr($(linearSubstAlgEquiv_toAlgHom M) p)
+
+@[simp]
+theorem linearSubstAlgEquiv_symm [DecidableEq σ] (M : GL σ R) :
+    (linearSubstAlgEquiv M).symm = linearSubstAlgEquiv M⁻¹ := by
+  simp only [linearSubstAlgEquiv, AlgEquiv.ofAlgHom_symm, inv_inv]
 
 /-- A linear change of variables preserves homogeneity. -/
 theorem IsHomogeneous.linearSubst {p : MvPolynomial σ R} {n : ℕ} (hp : p.IsHomogeneous n)
