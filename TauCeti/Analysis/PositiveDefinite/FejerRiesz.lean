@@ -8,11 +8,12 @@ module
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.Analysis.Complex.Circle
 -- The remaining imports are proof-only: the circle exponential `Circle.exp` and its derivative,
--- `z * conj z = 1` on the circle, and the coefficients, roots and values of reflected
--- polynomials.
+-- `z * conj z = 1` on the circle, the coefficients, roots and values of reflected polynomials,
+-- and the factorization of a split polynomial through its roots.
 import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.Polynomial.Circle
 
@@ -318,145 +319,103 @@ private lemma natDegree_toPolynomial_le (n : ℕ) (a : ℤ → ℂ) :
 private lemma conj_pow_mul_eval_toPolynomial (n : ℕ) (a : ℤ → ℂ) (z : Circle) :
     conj (z : ℂ) ^ n * (toPolynomial n a).eval (z : ℂ) =
       ∑ k ∈ Finset.Icc (-(n : ℤ)) n, a k * (z : ℂ) ^ k := by
-  have hz0 : (z : ℂ) ≠ 0 := Circle.coe_ne_zero z
   rw [toPolynomial, eval_finsetSum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun k hk ↦ ?_
   rw [Finset.mem_Icc] at hk
   have hpow : (z : ℂ) ^ (k + n).toNat = (z : ℂ) ^ (k + n) := by
     rw [← zpow_natCast, Int.toNat_of_nonneg (by omega)]
-  rw [eval_mul, eval_C, eval_pow, eval_X, hpow, ← Complex.inv_eq_conj (Circle.norm_coe z),
-    zpow_add₀ hz0, zpow_natCast, inv_pow]
-  field_simp
+  rw [eval_mul, eval_C, eval_pow, eval_X, hpow, ← zpow_natCast (conj (z : ℂ)) n, ← map_zpow₀,
+    mul_left_comm, mul_comm _ ((z : ℂ) ^ (k + n)),
+    Complex.zpow_mul_conj_zpow_of_mem_sphere (mem_sphere_zero_iff_norm.2 (Circle.norm_coe z)),
+    add_sub_cancel_right]
 
 /-! ### Uniqueness -/
 
-/-- A root of `q₁` is a root of `q₂` when both have no zero in the open unit disc and
-`q₁ * reflect N (q₁.map conj) = q₂ * reflect N (q₂.map conj)`. -/
-private lemma eval_eq_zero_of_mul_reflect_eq {N : ℕ} {q₁ q₂ : ℂ[X]} (hq₂ : q₂.natDegree ≤ N)
+/-- For a nonzero `q` of degree at most `N` and `α ≠ 0`, the multiplicity of `α` as a root of
+`q * reflect N (q.map conj)` is the sum of the multiplicities of `α` and `(conj α)⁻¹` as roots
+of `q`. -/
+private lemma rootMultiplicity_mul_reflect {N : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤ N) (hq0 : q ≠ 0)
+    {α : ℂ} (hα : α ≠ 0) :
+    (q * reflect N (q.map (starRingEnd ℂ))).rootMultiplicity α =
+      q.rootMultiplicity α + q.rootMultiplicity (conj α)⁻¹ := by
+  have hr : reflect N (q.map (starRingEnd ℂ)) ≠ 0 := by
+    rw [Ne, reflect_eq_zero_iff]
+    exact Polynomial.map_ne_zero hq0
+  rw [rootMultiplicity_mul (mul_ne_zero hq0 hr),
+    rootMultiplicity_reflect_eq_inv _ (by rwa [natDegree_map]) hα,
+    eq_rootMultiplicity_map (starRingEnd ℂ).injective (conj α)⁻¹, map_inv₀, starRingEnd_self_apply]
+
+/-- Two nonzero polynomials `q₁`, `q₂` of degree at most `N` with no zero in the open unit disc
+and `q₁ * reflect N (q₁.map conj) = q₂ * reflect N (q₂.map conj)` have the same multiplicity at
+each point. -/
+private lemma rootMultiplicity_eq_of_mul_reflect_eq {N : ℕ} {q₁ q₂ : ℂ[X]}
+    (hq₁ : q₁.natDegree ≤ N) (hq₂ : q₂.natDegree ≤ N) (hq₁0 : q₁ ≠ 0) (hq₂0 : q₂ ≠ 0)
     (h₁ : ∀ w : ℂ, ‖w‖ < 1 → q₁.eval w ≠ 0) (h₂ : ∀ w : ℂ, ‖w‖ < 1 → q₂.eval w ≠ 0)
     (heq : q₁ * reflect N (q₁.map (starRingEnd ℂ)) = q₂ * reflect N (q₂.map (starRingEnd ℂ)))
-    {η : ℂ} (hη : q₁.eval η = 0) : q₂.eval η = 0 := by
-  have hη1 : 1 ≤ ‖η‖ := not_lt.1 fun h ↦ h₁ η h hη
-  have hη0 : η ≠ 0 := norm_pos_iff.1 (by linarith)
-  by_contra hne
-  have h := congrArg (eval η) heq
-  rw [eval_mul, eval_mul, hη, zero_mul] at h
-  have hroot : q₂.eval (conj η)⁻¹ = 0 := by
-    have h' : (reflect N (q₂.map (starRingEnd ℂ))).IsRoot η⁻¹⁻¹ := by
-      rw [inv_inv]; exact (mul_eq_zero.1 h.symm).resolve_left hne
-    rw [isRoot_reflect_inv_iff _ (by rwa [natDegree_map]) (inv_ne_zero hη0),
-      ← starRingEnd_self_apply η⁻¹, isRoot_map_iff (starRingEnd ℂ).injective, map_inv₀] at h'
-    exact h'
-  have hle : 1 ≤ ‖(conj η)⁻¹‖ := not_lt.1 fun h ↦ h₂ _ h hroot
-  rw [norm_inv, Complex.norm_conj] at hle
-  have hη1' : ‖η‖ = 1 := le_antisymm (by
-    by_contra h; exact absurd hle (not_le.2 (inv_lt_one_of_one_lt₀ (not_le.1 h)))) hη1
-  rw [inv_conj_eq_self hη1'] at hroot
-  exact hne hroot
-
-/-- Two constants `c₁`, `c₂` with `0 < c₁ * conj c₂` and equal products
-`C c * reflect N ((C c).map conj)` are equal. -/
-private lemma eq_of_mul_reflect_eq_C {N : ℕ} {c₁ c₂ : ℂ} (hc : 0 < c₁ * conj c₂)
-    (heq : C c₁ * reflect N ((C c₁).map (starRingEnd ℂ)) =
-      C c₂ * reflect N ((C c₂).map (starRingEnd ℂ))) : c₁ = c₂ := by
-  have h := congrArg (fun p : ℂ[X] ↦ p.coeff N) heq
-  simp only [map_C, reflect_C, ← mul_assoc, ← C_mul, coeff_C_mul_X_pow, ite_true] at h
-  rw [Complex.mul_conj', Complex.mul_conj'] at h
-  have hn : ‖c₁‖ = ‖c₂‖ := by
-    have : ‖c₁‖ ^ 2 = ‖c₂‖ ^ 2 := by exact_mod_cast h
-    exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 this
-  have hc₂ : conj c₂ ≠ 0 := fun h ↦ by rw [h, mul_zero] at hc; exact lt_irrefl _ hc
-  have hx := Complex.eq_coe_norm_of_nonneg hc.le
-  rw [norm_mul, Complex.norm_conj, hn, Complex.ofReal_mul, ← sq, ← Complex.mul_conj'] at hx
-  exact mul_right_cancel₀ hc₂ hx
-
-/-- A polynomial of degree at most `M + 1`, divided by `X - C η`, has degree at most `M`. -/
-private lemma natDegree_divByMonic_X_sub_C_le {M : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤ M + 1)
-    (η : ℂ) : (q /ₘ (X - C η)).natDegree ≤ M := by
-  rw [natDegree_divByMonic _ (monic_X_sub_C η), natDegree_X_sub_C]; omega
-
-/-- If `q₁`, `q₂` of degree at most `M + 1` share the root `η` and
-`q₁ * reflect (M + 1) (q₁.map conj) = q₂ * reflect (M + 1) (q₂.map conj)`, then the same identity
-holds with index `M` for the quotients `q₁ /ₘ (X - C η)` and `q₂ /ₘ (X - C η)`. -/
-private lemma mul_reflect_div_eq {M : ℕ} {q₁ q₂ : ℂ[X]} {η : ℂ} (hq₁ : q₁.natDegree ≤ M + 1)
-    (hq₂ : q₂.natDegree ≤ M + 1) (hη₁ : q₁.eval η = 0) (hη₂ : q₂.eval η = 0)
-    (heq : q₁ * reflect (M + 1) (q₁.map (starRingEnd ℂ)) =
-      q₂ * reflect (M + 1) (q₂.map (starRingEnd ℂ))) :
-    (q₁ /ₘ (X - C η)) * reflect M ((q₁ /ₘ (X - C η)).map (starRingEnd ℂ)) =
-      (q₂ /ₘ (X - C η)) * reflect M ((q₂ /ₘ (X - C η)).map (starRingEnd ℂ)) := by
-  have hfac : ∀ q : ℂ[X], q.natDegree ≤ M + 1 → q.eval η = 0 →
-      q * reflect (M + 1) (q.map (starRingEnd ℂ)) =
-        ((X - C η) * reflect 1 ((X - C η).map (starRingEnd ℂ))) *
-          ((q /ₘ (X - C η)) * reflect M ((q /ₘ (X - C η)).map (starRingEnd ℂ))) := by
-    intro q hq hqη
-    conv_lhs => rw [← mul_divByMonic_eq_iff_isRoot.2 hqη]
-    have hdeg := natDegree_divByMonic_X_sub_C_le hq η
-    rw [Polynomial.map_mul, add_comm M 1, reflect_mul _ _ (by simp) (by rwa [natDegree_map])]
-    ring
-  rw [hfac q₁ hq₁ hη₁, hfac q₂ hq₂ hη₂] at heq
-  refine mul_left_cancel₀ (mul_ne_zero (X_sub_C_ne_zero η) ?_) heq
-  rw [Ne, reflect_eq_zero_iff]
-  exact Polynomial.map_ne_zero (X_sub_C_ne_zero η)
-
-/-- Removing a common factor `X - C η` keeps `q₁ 0 * conj (q₂ 0)` positive. -/
-private lemma coeff_zero_mul_conj_pos {r₁ r₂ : ℂ[X]} {η : ℂ}
-    (hc : 0 < ((X - C η) * r₁).coeff 0 * conj (((X - C η) * r₂).coeff 0)) :
-    0 < r₁.coeff 0 * conj (r₂.coeff 0) := by
-  have hη : η ≠ 0 := by
-    rintro rfl
-    simp at hc
-  have hη0 : 0 < ‖η‖ ^ 2 := pow_pos (norm_pos_iff.2 hη) 2
-  have hcη : conj η ≠ 0 := (_root_.map_ne_zero _).2 hη
-  have hc' : r₁.coeff 0 * conj (r₂.coeff 0) = ((‖η‖ ^ 2)⁻¹ : ℝ) *
-      (((X - C η) * r₁).coeff 0 * conj (((X - C η) * r₂).coeff 0)) := by
-    simp only [mul_coeff_zero, coeff_sub, coeff_X_zero, coeff_C_zero, map_mul, map_sub, map_zero]
-    push_cast
-    rw [← Complex.mul_conj']
-    field_simp
-    ring
-  rw [hc']
-  exact mul_pos (by exact_mod_cast inv_pos.2 hη0) hc
+    (α : ℂ) : q₁.rootMultiplicity α = q₂.rootMultiplicity α := by
+  have hzero : ∀ q : ℂ[X], (∀ w : ℂ, ‖w‖ < 1 → q.eval w ≠ 0) → ∀ w : ℂ, ‖w‖ < 1 →
+      q.rootMultiplicity w = 0 := fun q hq w hw ↦ rootMultiplicity_eq_zero (hq w hw)
+  have h := congrArg (rootMultiplicity α) heq
+  rcases lt_trichotomy ‖α‖ 1 with hlt | h1 | hgt
+  · rw [hzero q₁ h₁ α hlt, hzero q₂ h₂ α hlt]
+  · -- on the circle, `(conj α)⁻¹ = α` and the multiplicity in the product is doubled
+    have hα : α ≠ 0 := norm_ne_zero_iff.1 (by rw [h1]; exact one_ne_zero)
+    rw [rootMultiplicity_mul_reflect hq₁ hq₁0 hα, rootMultiplicity_mul_reflect hq₂ hq₂0 hα,
+      inv_conj_eq_self h1] at h
+    omega
+  · -- outside the closed disc, `(conj α)⁻¹` lies in the open disc
+    have hα : α ≠ 0 := norm_pos_iff.1 (by linarith)
+    have hβ : ‖(conj α)⁻¹‖ < 1 := by
+      rw [norm_inv, Complex.norm_conj]
+      exact inv_lt_one_of_one_lt₀ hgt
+    rw [rootMultiplicity_mul_reflect hq₁ hq₁0 hα, rootMultiplicity_mul_reflect hq₂ hq₂0 hα,
+      hzero q₁ h₁ _ hβ, hzero q₂ h₂ _ hβ] at h
+    omega
 
 /-- Two polynomials `q₁`, `q₂` of degree at most `N` with no zero in the open unit disc,
 `0 < q₁.coeff 0 * conj (q₂.coeff 0)` and
 `q₁ * reflect N (q₁.map conj) = q₂ * reflect N (q₂.map conj)` are equal. -/
-private lemma eq_of_mul_reflect_eq : ∀ (N : ℕ) (q₁ q₂ : ℂ[X]), q₁.natDegree ≤ N →
-    q₂.natDegree ≤ N → (∀ w : ℂ, ‖w‖ < 1 → q₁.eval w ≠ 0) →
-    (∀ w : ℂ, ‖w‖ < 1 → q₂.eval w ≠ 0) → 0 < q₁.coeff 0 * conj (q₂.coeff 0) →
-    q₁ * reflect N (q₁.map (starRingEnd ℂ)) = q₂ * reflect N (q₂.map (starRingEnd ℂ)) →
+private lemma eq_of_mul_reflect_eq {N : ℕ} {q₁ q₂ : ℂ[X]} (hq₁ : q₁.natDegree ≤ N)
+    (hq₂ : q₂.natDegree ≤ N) (h₁ : ∀ w : ℂ, ‖w‖ < 1 → q₁.eval w ≠ 0)
+    (h₂ : ∀ w : ℂ, ‖w‖ < 1 → q₂.eval w ≠ 0) (hc : 0 < q₁.coeff 0 * conj (q₂.coeff 0))
+    (heq : q₁ * reflect N (q₁.map (starRingEnd ℂ)) = q₂ * reflect N (q₂.map (starRingEnd ℂ))) :
     q₁ = q₂ := by
-  intro N q₁ q₂ hq₁ hq₂ h₁ h₂ hc heq
-  by_cases hroot : ∃ η, q₁.eval η = 0
-  swap
-  · -- no root: both polynomials are constants
-    have hconst : ∀ q : ℂ[X], (¬∃ η, q.eval η = 0) → q = C (q.coeff 0) := fun q hq ↦
-      eq_C_of_degree_eq_zero (by_contra fun h ↦ hq (IsAlgClosed.exists_root q h))
-    have hroot₂ : ¬∃ η, q₂.eval η = 0 := fun ⟨η, hη⟩ ↦ hroot
-      ⟨η, eval_eq_zero_of_mul_reflect_eq hq₁ h₂ h₁ heq.symm hη⟩
-    rw [hconst q₁ hroot, hconst q₂ hroot₂] at heq ⊢
-    rw [eq_of_mul_reflect_eq_C hc heq]
-  obtain ⟨η, hη₁⟩ := hroot
-  have hη₂ := eval_eq_zero_of_mul_reflect_eq hq₂ h₁ h₂ heq hη₁
-  have hdvd : ∀ q : ℂ[X], q.eval η = 0 → q = (X - C η) * (q /ₘ (X - C η)) := fun q h ↦
-    (mul_divByMonic_eq_iff_isRoot.2 h).symm
-  cases N with
-  | zero =>
-    exfalso
-    have h0 : q₁ = C (q₁.coeff 0) := eq_C_of_natDegree_le_zero hq₁
-    rw [h0, eval_C] at hη₁
-    rw [hη₁, zero_mul] at hc
-    exact lt_irrefl _ hc
-  | succ M =>
-    rw [hdvd q₁ hη₁, hdvd q₂ hη₂]
-    congr 1
-    refine eq_of_mul_reflect_eq M _ _ ?_ ?_ (fun w hw ↦ ?_) (fun w hw ↦ ?_) ?_
-      (mul_reflect_div_eq hq₁ hq₂ hη₁ hη₂ heq)
-    · exact natDegree_divByMonic_X_sub_C_le hq₁ η
-    · exact natDegree_divByMonic_X_sub_C_le hq₂ η
-    · exact fun h ↦ h₁ w hw (by rw [hdvd q₁ hη₁, eval_mul, h, mul_zero])
-    · exact fun h ↦ h₂ w hw (by rw [hdvd q₂ hη₂, eval_mul, h, mul_zero])
-    · rw [hdvd q₁ hη₁, hdvd q₂ hη₂] at hc
-      exact coeff_zero_mul_conj_pos hc
+  have hc₁ : q₁.coeff 0 ≠ 0 := fun h ↦ by simp [h] at hc
+  have hc₂ : q₂.coeff 0 ≠ 0 := fun h ↦ by simp [h] at hc
+  have hq₁0 : q₁ ≠ 0 := fun h ↦ hc₁ (by rw [h, coeff_zero])
+  have hq₂0 : q₂ ≠ 0 := fun h ↦ hc₂ (by rw [h, coeff_zero])
+  -- both polynomials have the same roots, so they differ by their constant coefficients
+  have hroots : q₁.roots = q₂.roots := by
+    classical
+    ext α
+    rw [count_roots, count_roots]
+    exact rootMultiplicity_eq_of_mul_reflect_eq hq₁ hq₂ hq₁0 hq₂0 h₁ h₂ heq α
+  have e₁ := (IsAlgClosed.splits q₁).eq_C_mul_prod_roots_of_coeff_zero_ne_zero hc₁
+  have e₂ := (IsAlgClosed.splits q₂).eq_C_mul_prod_roots_of_coeff_zero_ne_zero hc₂
+  rw [hroots] at e₁
+  set c₁ := q₁.coeff 0
+  set c₂ := q₂.coeff 0
+  set Q := (q₂.roots.map fun α ↦ 1 - C α⁻¹ * X).prod
+  have hQ0 : Q ≠ 0 := fun hQ ↦ hq₁0 (by rw [e₁, hQ, mul_zero])
+  have hQ : Q * reflect N (Q.map (starRingEnd ℂ)) ≠ 0 := by
+    refine mul_ne_zero hQ0 ?_
+    rw [Ne, reflect_eq_zero_iff]
+    exact Polynomial.map_ne_zero hQ0
+  -- the constants have the same norm, and `c₁ * conj c₂` is positive
+  have hnorm : C (c₁ * conj c₁) * (Q * reflect N (Q.map (starRingEnd ℂ))) =
+      C (c₂ * conj c₂) * (Q * reflect N (Q.map (starRingEnd ℂ))) := by
+    rw [e₁, e₂, Polynomial.map_mul, Polynomial.map_mul, map_C, map_C, reflect_C_mul,
+      reflect_C_mul] at heq
+    rw [C_mul, C_mul]
+    linear_combination heq
+  have h := C_inj.1 (mul_right_cancel₀ hQ hnorm)
+  rw [Complex.mul_conj', Complex.mul_conj'] at h
+  have hn : ‖c₁‖ = ‖c₂‖ := by
+    have : ‖c₁‖ ^ 2 = ‖c₂‖ ^ 2 := by exact_mod_cast h
+    exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 this
+  have hx := Complex.eq_coe_norm_of_nonneg hc.le
+  rw [norm_mul, Complex.norm_conj, hn, Complex.ofReal_mul, ← sq, ← Complex.mul_conj'] at hx
+  rw [e₁, e₂, mul_right_cancel₀ ((_root_.map_ne_zero _).2 hc₂) hx]
 
 end FejerRiesz
 
@@ -512,7 +471,7 @@ theorem existsUnique_polynomial_fejerRiesz (n : ℕ) (a : ℤ → ℂ)
   refine ⟨q, hq, fun q' hq' ↦ ?_⟩
   obtain ⟨hq1, hq2, hq3, hq4⟩ := hq
   obtain ⟨hq'1, hq'2, hq'3, hq'4⟩ := hq'
-  refine eq_of_mul_reflect_eq n q' q hq'1 hq1 hq'2 hq2 ?_ ?_
+  refine eq_of_mul_reflect_eq hq'1 hq1 hq'2 hq2 ?_ ?_
   · rw [Complex.eq_coe_norm_of_nonneg hq3.le, Complex.conj_ofReal]
     exact mul_pos hq'3 (by exact_mod_cast norm_pos_iff.2 hq3.ne')
   · refine eq_of_eval_circle_eq fun z ↦ ?_
