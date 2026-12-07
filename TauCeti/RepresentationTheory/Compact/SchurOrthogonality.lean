@@ -14,18 +14,22 @@ import TauCeti.RepresentationTheory.Irreducible
 # Schur orthogonality for irreducible compact-group representations
 
 This file proves the first Schur orthogonality relation for matrix coefficients of a
-finite-dimensional irreducible unitary representation of a compact group. Haar-averaging a
-rank-one operator produces a self-intertwiner. Schur's lemma makes that intertwiner scalar, and
-preservation of the trace determines the scalar to be the reciprocal of the dimension.
+finite-dimensional irreducible strongly continuous representation of a compact group. Haar-averaging
+a rank-one operator produces a self-intertwiner. Schur's lemma makes that intertwiner scalar, and
+preservation of the trace determines the scalar to be the reciprocal of the dimension. Both the
+dual form for arbitrary linear forms (requiring no inner product or unitarity) and the
+inner-product form for unitary representations are proved.
 
-The coordinate-free result is accompanied by its orthonormal-basis form. The latter fixes both the
-order of the Kronecker deltas and the placement of complex conjugation in Mathlib's convention that
-the inner product is conjugate-linear in its first argument.
+The coordinate-free unitary result is accompanied by its orthonormal-basis form. The latter fixes
+both the order of the Kronecker deltas and the placement of complex conjugation in Mathlib's
+convention that the inner product is conjugate-linear in its first argument.
 
 The second relation, for a pair of representations, is proved in
 `TauCeti/RepresentationTheory/Compact/Intertwiner/Basic.lean` from the vanishing of the intertwiners
-between them; the last section here packages it with the hypothesis Schur's lemma actually
-discharges, namely that the two irreducibles are inequivalent.
+between them (both in unitary `L²` form and in dual arbitrary-linear-form versions); the
+`Inequivalent` and `DualInequivalent` sections here package those two versions with the hypothesis
+Schur's lemma actually discharges, namely that the two irreducibles are inequivalent (with no
+algebraic closedness assumption, and in the dual form no inner product or unitarity).
 
 ## Main statements
 
@@ -93,6 +97,19 @@ variable {𝕜 G V : Type*} [RCLike 𝕜] [IsAlgClosed 𝕜] [Group G] [Topologi
   [IsTopologicalGroup G] [CompactSpace G] [MeasurableSpace G] [BorelSpace G]
   [NormedAddCommGroup V] [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V]
 
+private noncomputable local instance (priority := low) instNormedSpaceRealDualSelf :
+    NormedSpace ℝ V :=
+  NormedSpace.restrictScalars ℝ 𝕜 V
+
+private local instance (priority := low) instIsScalarTowerRealDualSelf : IsScalarTower ℝ 𝕜 V :=
+  RestrictScalars.isScalarTower ℝ 𝕜 V
+
+private local instance (priority := low) instSMulCommClassRealDualSelf : SMulCommClass ℝ 𝕜 V :=
+  IsScalarTower.to_smulCommClass
+
+local instance instCompleteSpaceDualSelf : CompleteSpace V :=
+  FiniteDimensional.completeSpace 𝕜 V
+
 /-- **Dual Schur orthogonality for one irreducible representation.** For a finite-dimensional
 irreducible continuous representation `π` of a compact group `G` over an algebraically closed
 `RCLike` field `𝕜` (with no inner product or unitarity assumption), any linear forms
@@ -103,20 +120,13 @@ theorem integral_mul_eq_finrank_inv_mul (π : ContRepresentation 𝕜 G V)
     (ℓ φ : V →ₗ[𝕜] 𝕜) (b c : V) :
     ∫ g, ℓ (π g c) * φ (π g⁻¹ b) ∂haarProb G =
       (Module.finrank 𝕜 V : 𝕜)⁻¹ * φ c * ℓ b := by
-  let : NormedSpace ℝ V := NormedSpace.restrictScalars ℝ 𝕜 V
-  have : IsScalarTower ℝ 𝕜 V := RestrictScalars.isScalarTower ℝ 𝕜 V
-  have : SMulCommClass ℝ 𝕜 V := IsScalarTower.to_smulCommClass
-  have : CompleteSpace V := FiniteDimensional.completeSpace 𝕜 V
   have h := congrArg (fun T : V →L[𝕜] V ↦ φ.toContinuousLinearMap (T c))
     (π.averageOperator_eq_finrank_inv_mul_trace_smul_id hπ hirr
       (ℓ.toContinuousLinearMap.smulRight b))
-  rw [map_averageOperator] at h
+  rw [apply_averageOperator_apply] at h
   have htr : LinearMap.trace 𝕜 V
       ((ℓ.toContinuousLinearMap.smulRight b : V →L[𝕜] V) : V →ₗ[𝕜] V) = ℓ b := by
-    have : ((ℓ.toContinuousLinearMap.smulRight b : V →L[𝕜] V) : V →ₗ[𝕜] V) = ℓ.smulRight b := by
-      ext v
-      simp
-    rw [this, LinearMap.trace_smulRight]
+    simp [LinearMap.trace_smulRight]
   simp only [ContinuousLinearMap.smulRight_apply, map_smul, smul_apply,
     ContinuousLinearMap.id_apply, htr, LinearMap.coe_toContinuousLinearMap', smul_eq_mul] at h
   exact h.trans (by ring)
@@ -209,6 +219,9 @@ variable {𝕜 G V W : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G]
   [NormedAddCommGroup V] [NormedSpace 𝕜 V] [FiniteDimensional 𝕜 V]
   [NormedAddCommGroup W] [NormedSpace 𝕜 W] [FiniteDimensional 𝕜 W]
 
+local instance instCompleteSpaceDualInequivalentW : CompleteSpace W :=
+  FiniteDimensional.completeSpace 𝕜 W
+
 /-- **Dual Schur orthogonality for two inequivalent irreducible representations.** For
 finite-dimensional inequivalent irreducible continuous representations `π` and `ρ` of a compact
 group `G` over an `RCLike` field `𝕜` (with no inner product, unitarity, or algebraic closedness
@@ -221,17 +234,10 @@ theorem integral_mul_eq_zero (π : ContRepresentation 𝕜 G V)
     (hirrρ : Representation.IsIrreducible ρ.toRepresentation)
     (hne : IsEmpty (_root_.ContRepresentation.Equiv π ρ))
     (ℓ : V →ₗ[𝕜] 𝕜) (φ : W →ₗ[𝕜] 𝕜) (b : W) (c : V) :
-    ∫ g, ℓ (π g c) * φ (ρ g⁻¹ b) ∂haarProb G = 0 := by
-  let : NormedSpace ℝ W := NormedSpace.restrictScalars ℝ 𝕜 W
-  have : IsScalarTower ℝ 𝕜 W := RestrictScalars.isScalarTower ℝ 𝕜 W
-  have : SMulCommClass ℝ 𝕜 W := IsScalarTower.to_smulCommClass
-  have : CompleteSpace W := FiniteDimensional.completeSpace 𝕜 W
-  have hzero : averageIntertwiner π hπ ρ hρ (ℓ.toContinuousLinearMap.smulRight b) = 0 :=
-    ContRepresentation.eq_zero_of_isEmpty_equiv hirrπ hirrρ hne _
-  have h := congrArg (fun f : ContIntertwiningMap π ρ ↦
-    φ.toContinuousLinearMap (f.toContinuousLinearMap c)) hzero
-  rw [toContinuousLinearMap_averageIntertwiner, map_averageOperator] at h
-  simpa [smul_eq_mul] using h
+    ∫ g, ℓ (π g c) * φ (ρ g⁻¹ b) ∂haarProb G = 0 :=
+  integral_mul_eq_zero_of_forall_intertwiner_eq_zero π hπ ρ hρ
+    (fun f ↦ by simp [ContRepresentation.eq_zero_of_isEmpty_equiv hirrπ hirrρ hne f])
+    ℓ.toContinuousLinearMap φ.toContinuousLinearMap b c
 
 end DualInequivalent
 
