@@ -214,6 +214,24 @@ section InducedQuotient
 
 variable (k : Type u) [CommRing k] {G : Type v} [Group G] {C D : Subgroup G} (h : D ≤ C)
 
+private noncomputable def quotientIndTrivialEquiv :
+    (Representation.ofMulAction k C (C ⧸ D.subgroupOf C)).Equiv
+      ((Representation.trivial k (D.subgroupOf C) (ULift.{v} k)).ind
+        (D.subgroupOf C).subtype) :=
+  (indTrivialEquiv k (D.subgroupOf C)).symm.trans
+    ((Representation.Equiv.trivialCongr (D.subgroupOf C)
+      (ULift.moduleEquiv : ULift.{v} k ≃ₗ[k] k).symm).ind
+        (D.subgroupOf C).subtype)
+
+private theorem quotientIndTrivialEquiv_apply_single (c : C) (s : k) :
+    quotientIndTrivialEquiv k (C := C) (D := D)
+        (MonoidAlgebra.single (QuotientGroup.mk c) s) =
+      s • IndV.mk (D.subgroupOf C).subtype
+        (Representation.trivial k (D.subgroupOf C) (ULift.{v} k)) c⁻¹ (ULift.up 1) := by
+  rw [quotientIndTrivialEquiv, Representation.Equiv.trans_apply,
+    indTrivialEquiv_symm_apply_single, map_smul, Representation.Equiv.ind_mk]
+  simp
+
 include h in
 /-- **Induction of a coset permutation representation.** For subgroups `D ≤ C ≤ G`, inducing the
 permutation representation of `C` on its cosets `C ⧸ (D ⊓ C)` along `C.subtype` gives the
@@ -222,10 +240,7 @@ the identification of `k[C ⧸ ⊤]` with the trivial representation. -/
 noncomputable def indOfMulActionQuotientEquiv :
     ((Representation.ofMulAction k C (C ⧸ D.subgroupOf C)).ind C.subtype).Equiv
       (Representation.ofMulAction k G (G ⧸ D)) := by
-  exact (((indTrivialEquiv k (D.subgroupOf C)).symm.trans
-      ((Representation.Equiv.trivialCongr (D.subgroupOf C)
-        (ULift.moduleEquiv : ULift.{v} k ≃ₗ[k] k).symm).ind
-          (D.subgroupOf C).subtype)).ind C.subtype).trans
+  exact ((quotientIndTrivialEquiv k (C := C) (D := D)).ind C.subtype).trans
     ((Representation.equivOfIso
       ((Rep.indFunctorSubgroupOfIso.{u, v, 0} h).app
         (Rep.trivial k (D.subgroupOf C) (ULift.{v} k)))).trans
@@ -242,33 +257,11 @@ theorem indOfMulActionQuotientEquiv_apply_mk (x : G) (c : C) (s : k) :
         (IndV.mk C.subtype (Representation.ofMulAction k C (C ⧸ D.subgroupOf C)) x
           (MonoidAlgebra.single (QuotientGroup.mk c) s)) =
       MonoidAlgebra.single (QuotientGroup.mk (x⁻¹ * c) : G ⧸ D) s := by
-  have hi : ((indTrivialEquiv k (D.subgroupOf C)).symm.trans
-      ((Representation.Equiv.trivialCongr (D.subgroupOf C)
-        (ULift.moduleEquiv : ULift.{v} k ≃ₗ[k] k).symm).ind
-          (D.subgroupOf C).subtype))
-        (MonoidAlgebra.single (QuotientGroup.mk c) s) =
-      s • IndV.mk (D.subgroupOf C).subtype
-        (Representation.trivial k (D.subgroupOf C) (ULift.{v} k)) c⁻¹ (ULift.up 1) := by
-    rw [Representation.Equiv.trans_apply, indTrivialEquiv_symm_apply_single, map_smul,
-      Representation.Equiv.ind_mk]
-    simp
   unfold indOfMulActionQuotientEquiv
-  erw [Representation.Equiv.trans_apply, Representation.Equiv.ind_mk]
-  -- `equivOfIso` exposes the underlying component intertwiner only definitionally;
-  -- after this boundary the public subgroup-stage generator rule applies directly.
-  change (indTrivialEquiv k D) (((Representation.Equiv.trivialCongr D
-    (ULift.moduleEquiv : ULift.{v} k ≃ₗ[k] k).symm).symm.ind D.subtype)
-    (((Rep.indFunctorSubgroupOfIso.{u, v, 0} h).hom.app
-      (Rep.trivial k (D.subgroupOf C) (ULift.{v} k))).hom
-        (IndV.mk C.subtype
-          ((Representation.trivial k (D.subgroupOf C) (ULift.{v} k)).ind
-            (D.subgroupOf C).subtype) x
-            (((indTrivialEquiv k (D.subgroupOf C)).symm.trans
-              ((Representation.Equiv.trivialCongr (D.subgroupOf C)
-                (ULift.moduleEquiv : ULift.{v} k ≃ₗ[k] k).symm).ind
-                  (D.subgroupOf C).subtype))
-                (MonoidAlgebra.single (QuotientGroup.mk c) s))))) = _
-  rw [hi, map_smul, map_smul, Rep.indFunctorSubgroupOfIso_hom_app_hom_apply_mk_mk]
+  rw [Representation.Equiv.trans_apply, Representation.Equiv.ind_mk,
+    Representation.Equiv.trans_apply, Representation.equivOfIso_toFun,
+    quotientIndTrivialEquiv_apply_single, map_smul, map_smul,
+    Rep.indFunctorSubgroupOfIso_hom_app_hom_apply_mk_mk]
   -- Restricting a trivial representation is definitionally the trivial representation;
   -- this identifies the coefficient object expected by the final induced transport.
   change (indTrivialEquiv k D) (((Representation.Equiv.trivialCongr D
