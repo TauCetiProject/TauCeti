@@ -33,6 +33,8 @@ compact topological groups, `G₁` and `G₁^ι` are the groups whose completed 
 
 * `TauCeti.firstCongruenceSubgroup n p`: the kernel `G₁` of reduction modulo `p` on
   `SL n ℤ_[p]`.
+* `TauCeti.congruenceSubgroup n p k`: the kernel `G_k` of reduction modulo `p ^ k` on
+  `SL n ℤ_[p]`.
 * `TauCeti.firstCongruenceProduct n p ι`: the product `G₁^ι ≤ SL_n(ℤ_p)^ι`, as `Subgroup.pi`.
 * `TauCeti.firstCongruenceProduct.continuousMulEquivPi`: `G₁^ι`, with its topology as a subgroup
   of the product `SL_n(ℤ_p)^ι`, is the product of copies of `G₁`.
@@ -51,6 +53,11 @@ compact topological groups, `G₁` and `G₁^ι` are the groups whose completed 
 * `TauCeti.exists_setOf_pow_dvd_sub_one_subset`: every neighbourhood of `1` in `SL_n(ℤ_p)`, for
   instance an open subgroup, contains all matrices congruent to the identity modulo some power of
   `p`.
+* `TauCeti.mem_congruenceSubgroup_iff`, `TauCeti.congruenceSubgroup_one`,
+  `TauCeti.congruenceSubgroup_antitone`, `TauCeti.isOpen_congruenceSubgroup` and
+  `TauCeti.iInf_congruenceSubgroup`: the congruence filtration `G_k` consists of the matrices
+  congruent to the identity modulo `p ^ k`, starts at `G₁`, decreases, and is a filtration by open
+  subgroups with trivial intersection.
 * `TauCeti.firstCongruenceSubgroupQuotientEquiv`: reduction gives `SL_n(ℤ_p) / G₁ ≃* SL_n(𝔽_p)`.
 * `TauCeti.index_firstCongruenceSubgroup`: `[SL_n(ℤ_p) : G₁] = |SL_n(𝔽_p)|`;
   `TauCeti.index_firstCongruenceSubgroup_fin_two`: `[SL₂(ℤ_p) : G₁] = p(p² - 1)`.
@@ -159,6 +166,68 @@ theorem exists_setOf_pow_dvd_sub_one_subset {s : Set (SpecialLinearGroup n ℤ_[
     exact mul_le_of_le_one_right (by positivity) (norm_le_one c)
   obtain ⟨m, hm⟩ := (hlim.eventually hs).exists
   exact hgs m hm
+
+/-! ### The congruence filtration -/
+
+/-- The **congruence subgroup of level `p ^ k`** of `SL_n(ℤ_p)`: the kernel
+`G_k = ker(SL_n(ℤ_p) → SL_n(ℤ/p^k))` of reduction modulo `p ^ k`, that is the determinant-one
+matrices congruent to the identity modulo `p ^ k` (`mem_congruenceSubgroup_iff`). The first
+congruence subgroup is `G₁` (`congruenceSubgroup_one`), and the `G_k` decrease
+(`congruenceSubgroup_antitone`) to the trivial subgroup (`iInf_congruenceSubgroup`). -/
+noncomputable def congruenceSubgroup (k : ℕ) : Subgroup (SpecialLinearGroup n ℤ_[p]) :=
+  (SpecialLinearGroup.map (toZModPow (p := p) k)).ker
+
+instance (k : ℕ) : (congruenceSubgroup n p k).Normal :=
+  MonoidHom.normal_ker _
+
+variable {n p}
+
+/-- A determinant-one matrix `g` lies in the congruence subgroup of level `p ^ k` exactly when
+`p ^ k` divides every entry of `g - 1`. -/
+@[simp]
+theorem mem_congruenceSubgroup_iff {k : ℕ} {g : SpecialLinearGroup n ℤ_[p]} :
+    g ∈ congruenceSubgroup n p k ↔
+      ∀ i j, (p : ℤ_[p]) ^ k ∣ ((g : Matrix n n ℤ_[p]) - 1) i j := by
+  rw [congruenceSubgroup, MonoidHom.mem_ker, SpecialLinearGroup.ext_iff]
+  refine forall₂_congr fun i j ↦ ?_
+  rcases eq_or_ne i j with rfl | hij <;> simp [← toZModPow_eq_zero_iff_dvd, sub_eq_zero, *]
+
+/-- A determinant-one matrix lies in the congruence subgroup of level `p ^ k` exactly when it is
+`1 + p ^ k A` for some matrix `A`. -/
+theorem mem_congruenceSubgroup_iff_exists {k : ℕ} {g : SpecialLinearGroup n ℤ_[p]} :
+    g ∈ congruenceSubgroup n p k ↔
+      ∃ A : Matrix n n ℤ_[p], (g : Matrix n n ℤ_[p]) = 1 + (p : ℤ_[p]) ^ k • A := by
+  rw [mem_congruenceSubgroup_iff]
+  refine ⟨fun h ↦ ?_, fun ⟨A, hA⟩ i j ↦ ⟨A i j, by simp [hA]⟩⟩
+  choose A hA using h
+  exact ⟨Matrix.of A, by ext i j; simp [← hA]⟩
+
+variable (n p)
+
+/-- The congruence subgroup of level `p` is the first congruence subgroup. -/
+theorem congruenceSubgroup_one : congruenceSubgroup n p 1 = firstCongruenceSubgroup n p := by
+  ext g
+  rw [mem_congruenceSubgroup_iff, mem_firstCongruenceSubgroup_iff, pow_one]
+
+/-- The congruence subgroups decrease with the level. -/
+theorem congruenceSubgroup_antitone : Antitone (congruenceSubgroup n p) := fun _ _ hkl _ hg ↦
+  mem_congruenceSubgroup_iff.mpr fun i j ↦ (pow_dvd_pow _ hkl).trans
+    (mem_congruenceSubgroup_iff.mp hg i j)
+
+/-- The congruence subgroups are open: each is the preimage of `1` under the continuous reduction
+to the discrete group `SL_n(ℤ/p^k)`. -/
+theorem isOpen_congruenceSubgroup (k : ℕ) :
+    IsOpen (congruenceSubgroup n p k : Set (SpecialLinearGroup n ℤ_[p])) := by
+  rw [congruenceSubgroup, MonoidHom.coe_ker]
+  exact (isOpen_discrete {1}).preimage (continuous_toZModPow k).specialLinearGroup_map
+
+/-- The congruence subgroups intersect in the trivial subgroup: a matrix congruent to the identity
+modulo every power of `p` is the identity. -/
+theorem iInf_congruenceSubgroup : ⨅ k, congruenceSubgroup n p k = ⊥ := by
+  refine eq_bot_iff.mpr fun g hg ↦ Subgroup.mem_bot.mpr <| by_contra fun hne ↦ ?_
+  obtain ⟨m, hm⟩ := exists_setOf_pow_dvd_sub_one_subset
+    (isOpen_compl_singleton.mem_nhds (Ne.symm hne))
+  exact hm (mem_congruenceSubgroup_iff.mp (Subgroup.mem_iInf.mp hg m)) rfl
 
 /-- Reduction modulo `p` identifies the quotient by the first congruence subgroup with
 `SL_n(𝔽_p)`. -/
