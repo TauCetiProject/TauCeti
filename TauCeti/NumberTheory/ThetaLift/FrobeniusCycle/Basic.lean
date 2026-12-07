@@ -235,6 +235,11 @@ theorem even : Even N := by
   · simpa using hN
   · cases T.isEven 0 <;> simp_all
 
+include T in
+/-- A Frobenius cycle has at least two letters, since its length is even and nonzero. -/
+theorem two_le_numLetters : 2 ≤ N :=
+  Nat.one_lt_of_ne_zero_of_even T.neZero.ne T.even
+
 /-- The parity of every letter is determined by the parity of the letter `0`. The two cycles may
 have different target rings. -/
 theorem isEven_eq_of_isEven_zero_eq {S : Type*} [CommRing S] {T : FrobeniusCycle W R N}

@@ -64,9 +64,6 @@ homomorphism. -/
     exact ⟨hr, hk, hθ, hθ₁, by simpa only [map_q] using hn,
       by simpa only [map_q, map_P] using hlow⟩
 
-private theorem two_le_numLetters (T : FrobeniusCycle W R N) : 2 ≤ N :=
-  Nat.one_lt_of_ne_zero_of_even T.neZero.ne T.even
-
 /-- There are at least two variables per letter at large degree. -/
 theorem IsLargeDegree.two_le_numVariables {T : FrobeniusCycle W R N} {k n r : ℕ} {θ : ℝ}
     (h : T.IsLargeDegree k n r θ) : 2 ≤ k := by
@@ -169,8 +166,17 @@ theorem stepExponent_le_log_q (T : FrobeniusCycle W R N) : (T.e : ℝ) ≤ log T
 
 /-- The dimension-counting parameter `t = 3 * k * c` for the edge precision
 `c = 5 * N * (k² * e * N)`. The corresponding defect cutoff is `3 * t`. -/
-@[expose] def edgeDefectThreshold (T : FrobeniusCycle W R N) (k : ℕ) : ℕ :=
+def edgeDefectThreshold (T : FrobeniusCycle W R N) (k : ℕ) : ℕ :=
   3 * k * (5 * N * (k ^ 2 * T.e * N))
+
+/-- The edge threshold is `3 * k` times the edge precision. -/
+theorem edgeDefectThreshold_def (T : FrobeniusCycle W R N) (k : ℕ) :
+    T.edgeDefectThreshold k = 3 * k * (5 * N * (k ^ 2 * T.e * N)) := (rfl)
+
+/-- Changing the target ring leaves the edge threshold unchanged. -/
+@[simp] theorem map_edgeDefectThreshold (T : FrobeniusCycle W R N) {S : Type*} [CommRing S]
+    (f : R →+* S) (k : ℕ) : (T.map f).edgeDefectThreshold k = T.edgeDefectThreshold k := by
+  simp only [edgeDefectThreshold_def, map_e]
 
 /-- The natural dimension-counting parameter meets the lower bound required at an edge. -/
 theorem two_mul_succ_le_edgeDefectThreshold (T : FrobeniusCycle W R N) {k : ℕ} (hk : 0 < k) :
@@ -231,7 +237,7 @@ theorem mul_defectThreshold_le_mul_degree (T : FrobeniusCycle W R N) {k n r : �
       _ = _ := by field_simp
   calc
     _ = (120 * (N : ℝ) ^ 3 * k ^ 4 * T.e) * (T.P : ℝ) ^ (2 * r) := by
-      unfold edgeDefectThreshold
+      rw [T.edgeDefectThreshold_def]
       push_cast
       ring
     _ ≤ A ^ 5 * (T.P : ℝ) ^ (3 * r) := by gcongr; omega
