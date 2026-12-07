@@ -124,22 +124,14 @@ theorem interiorₗ_mem_compactlySupportedClosedForms_of_eulerianField {σ : Smo
     (hφK : ∀ u, ∀ x ∉ K, φ u x = x) (u : ℝ) {Z : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯}
     (hZ : ⇑Z = eulerianField I φ u) :
     σ.interiorₗ Z ∈ compactlySupportedClosedForms I M 1 := by
-  have hβ : (σ.interiorₗ Z : RoughForm I M ℝ 1) =
-      RoughForm.interior (eulerianField I φ u) σ.val := by
-    rw [SmoothTwoForm.coe_interiorₗ, hZ]
-  refine (mem_compactlySupportedClosedForms _).2 ⟨(mem_compactlySupportedForms _).2 ?_, ?_⟩
-  · -- `ι_(X_u) σ` is supported in `K`, where `X_u` vanishes.
-    refine hK.of_isClosed_subset (isClosed_tsupport _) ?_
-    rw [hβ]
-    refine (RoughForm.tsupport_interior_subset _ _).trans
-      (closure_minimal (fun x hx ↦ ?_) hK.isClosed)
-    by_contra hxK
-    exact hx (eulerianField_eq_zero_of_forall_apply_eq (hφK · x hxK))
-  · -- `ι_(X_u) σ` is closed, since every `φ_u` preserves `σ`.
-    rw [mem_closedForms, hβ]
+  -- `Z` is symplectic, since every `φ_u` preserves `σ`, and vanishes outside `K`.
+  refine SmoothTwoForm.interiorₗ_mem_compactlySupportedClosedForms ?_ hK fun x hx ↦ ?_
+  · rw [SmoothTwoForm.mem_symplecticVectorFields_iff, hZ]
     exact mextDeriv_interior_eulerianField_eq_zero (hφ.of_le (by simp)) (hφ'.of_le (by simp))
       (((isSmoothForm_def ∞ _).1 (SmoothForm.isSmoothForm σ)).mdifferentiable (by simp))
       ((isClosed_def σ).1 hσ) hφσ u
+  · rw [hZ]
+    exact eulerianField_eq_zero_of_forall_apply_eq (hφK · x hx)
 
 /-- **Compactly supported Hamiltonians of the velocity fields.** Let `φ_u`, `u ∈ ℝ`, be a smooth
 family of diffeomorphisms, with smooth inverses, all preserving a closed two-form `σ` and all
