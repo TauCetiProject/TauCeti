@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.ProperSupport.BesselPotential
+public import TauCeti.Analysis.Pseudodifferential.ProperSupport.EllipticRegularity
 
 /-!
 # Interior elliptic estimates for properly supported operators on distributions
@@ -60,7 +60,8 @@ since `Op(a)` is properly supported. So `u = χ T ∈ H^{r,p}` has `Op(ψ a) u =
 systems the first identity holds coordinate by coordinate: the component of `Op(ψ a) u` along a
 functional `ℓ` on `W` is a sum of scalar quantizations of the entries of `ψ a`
 (`TauCeti.Symbol.postcomp_toDistr_quantizeUniformBesselPotentialSpace`), the `H^{s,p}` form of
-`TauCeti.Symbol.postcomp_toDistr_quantizeSobolev`.
+`TauCeti.Symbol.postcomp_toDistr_quantizeSobolev`, so it is `ψ (ℓ ∘ Op(a) T)`
+(`TauCeti.Symbol.toDistr_postcomp_quantizeUniformBesselPotentialSpace_smulLeft`).
 
 ## References
 
@@ -82,37 +83,6 @@ namespace TauCeti.Symbol.HasNearDiagonalKernel
 variable {n : ℕ} {m R : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
   {φ ψ χ : 𝓓((⊤ : Opens (CoordinateSpace n)), ℂ)}
 
-/-- The test function `φ` as a compactly supported Schwartz function, and the localization `ψ a`
-of a symbol, which agrees with `a` near the support of `φ` when `ψ = 1` there. -/
-private theorem exists_schwartz_eq_and_smulLeft_eq {V W : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W] (a : Symbol n V W m)
-    (hψ : ∀ᶠ y in 𝓝ˢ (tsupport φ), ψ y = 1) :
-    ∃ φS : 𝓢(CoordinateSpace n, ℂ), (φS : CoordinateSpace n → ℂ) = φ ∧ HasCompactSupport φS ∧
-      ∀ᶠ y in 𝓝ˢ (tsupport φS), ∀ ξ,
-        (smulLeft ψ.contDiff a).coefficient (y, ξ) = a.coefficient (y, ξ) := by
-  have hφS : (φ.hasCompactSupport.toSchwartzMap φ.contDiff : CoordinateSpace n → ℂ) = φ :=
-    funext (φ.hasCompactSupport.toSchwartzMap_toFun φ.contDiff)
-  refine ⟨_, hφS, hφS ▸ φ.hasCompactSupport, ?_⟩
-  rw [hφS]
-  filter_upwards [hψ] with y hy ξ
-  rw [coefficient_smulLeft, hy, one_smul]
-
-/-- A test function equal to `1` near the support of `φ` has support containing that of `φ`. -/
-private theorem tsupport_subset_tsupport_of_eventually_eq_one
-    (hψ : ∀ᶠ y in 𝓝ˢ (tsupport φ), ψ y = 1) : tsupport φ ⊆ tsupport ψ := fun y hy ↦
-  subset_tsupport _ (by rw [Function.mem_support, hψ.self_of_nhdsSet y hy]; exact one_ne_zero)
-
-/-- A `W`-valued tempered distribution is determined by its coordinates in a basis of `W`. -/
-private theorem eq_of_forall_postcomp_coord_eq {W κ : Type*} [NormedAddCommGroup W]
-    [NormedSpace ℂ W] [FiniteDimensional ℂ W] (bW : Module.Basis κ ℂ W)
-    {S S' : 𝓢'(CoordinateSpace n, W)}
-    (h : ∀ k, PointwiseConvergenceCLM.postcomp _ (bW.coord k).toContinuousLinearMap S =
-      PointwiseConvergenceCLM.postcomp _ (bW.coord k).toContinuousLinearMap S') : S = S' := by
-  have := FiniteDimensional.fintypeBasisIndex bW
-  rw [← PointwiseConvergenceCLM.sum_postcomp_toSpanSingleton_coord bW S,
-    ← PointwiseConvergenceCLM.sum_postcomp_toSpanSingleton_coord bW S']
-  simp only [h]
-
 /-! ### Regularity -/
 
 /-- **Interior elliptic regularity on distributions, with cutoffs.** Let `1 < p < ∞`, let `Op(a)`
@@ -129,13 +99,13 @@ theorem memSobolev_cutoffTempered_of_memSobolev_cutoffTempered_quantizeDistribut
     (hT : (T.cutoffTempered χ).MemSobolev r p)
     (hPT : ((quantizeDistribution ha T).cutoffTempered ψ).MemSobolev s p) :
     (T.cutoffTempered φ).MemSobolev (s + m) p := by
-  obtain ⟨φS, hφS, hφSc, hca⟩ := exists_schwartz_eq_and_smulLeft_eq a hψ
+  obtain ⟨φS, hφS, hφSc, hca⟩ := exists_schwartz_eq_and_coefficient_smulLeft_eq a hψ
   have hc := hasCompactSpatialSupport_smulLeft ψ.contDiff ψ.hasCompactSupport a
   rw [← quantizeTempered_cutoffTempered ha hc.isUniform
     (fun x ξ ↦ coefficient_smulLeft ψ.contDiff a (x, ξ)) hχ T] at hPT
   have h := memSobolev_smulLeftCLM_of_memSobolev_quantizeTempered hab hφSc hc hca hp hp_top hT hPT
-  rwa [hφS, smulLeftCLM_cutoffTempered T fun y hy ↦
-    hχ y (self_subset_cthickening _ (tsupport_subset_tsupport_of_eventually_eq_one hψ hy))] at h
+  rwa [hφS, smulLeftCLM_cutoffTempered T fun y hy ↦ hχ y (self_subset_cthickening _
+    (tsupport_subset_tsupport_of_forall_eq_one (fun y hy ↦ hψ.self_of_nhdsSet y hy) hy))] at h
 
 /-! ### The estimate -/
 
@@ -173,29 +143,19 @@ theorem exists_norm_le_of_forall_postcomp_eq_cutoffTempered_quantizeDistribution
             v).toDistr =
           (mapCLM ((bV.coord j).toContinuousLinearMap.restrictScalars ℝ) T).cutoffTempered φ) →
           ‖v‖ ≤ C * (‖f‖ + ‖u‖) := by
-  have := FiniteDimensional.fintypeBasisIndex bV
-  obtain ⟨φS, hφS, hφSc, hca⟩ := exists_schwartz_eq_and_smulLeft_eq a hψ
+  obtain ⟨φS, hφS, hφSc, hca⟩ := exists_schwartz_eq_and_coefficient_smulLeft_eq a hψ
   have hc := hasCompactSpatialSupport_smulLeft ψ.contDiff ψ.hasCompactSupport a
   obtain ⟨C, hC⟩ := exists_norm_le_of_toDistr_eq_smulLeftCLM hab hφSc hc hca hp hp_top r s
   refine ⟨C, fun T u f v hu hf hv ↦ hC u f v ?_ ?_⟩
   · -- Coordinate by coordinate, `Op(ψ a) u` is `ψ Op(a) T`.
-    refine eq_of_forall_postcomp_coord_eq bW fun k ↦ ?_
-    rw [← BesselPotentialSpace.toDistr_postcomp, hf k,
-      postcomp_toDistr_quantizeUniformBesselPotentialSpace hc hp hp_top bV,
-      mapCLM_quantizeDistribution_eq_sum ha bV, cutoffTempered_sum]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [← BesselPotentialSpace.toDistr_postcomp, hu j, quantizeTempered_cutoffTempered
-        (ha.map (bW.coord k).toContinuousLinearMap _ (entryMap_apply _ (bV j)))
-        (hc.map _).isUniform (fun x ξ ↦ by simp [coefficient_smulLeft]) hχ]
+    refine PointwiseConvergenceCLM.ext_postcomp_coord bW fun k ↦ ?_
+    rw [← BesselPotentialSpace.toDistr_postcomp, hf k, ← BesselPotentialSpace.toDistr_postcomp,
+      toDistr_postcomp_quantizeUniformBesselPotentialSpace_smulLeft bV ha hχ hp hp_top T u hu]
   · -- Coordinate by coordinate, `φ u` is `φ T`.
-    refine eq_of_forall_postcomp_coord_eq bV fun j ↦ ?_
+    refine PointwiseConvergenceCLM.ext_postcomp_coord bV fun j ↦ ?_
     rw [← BesselPotentialSpace.toDistr_postcomp, hv j, hφS,
-      ← smulLeftCLM_cutoffTempered _ fun y hy ↦
-        hχ y (self_subset_cthickening _ (tsupport_subset_tsupport_of_eventually_eq_one hψ hy)),
-      ← hu j]
-    ext g
-    rw [TemperedDistribution.smulLeftCLM_apply_apply, BesselPotentialSpace.toDistr_postcomp_apply,
-      PointwiseConvergenceCLM.postcomp_apply_apply, TemperedDistribution.smulLeftCLM_apply_apply]
+      postcomp_smulLeftCLM_toDistr bV T (fun y hy ↦ hχ y (self_subset_cthickening _
+        (tsupport_subset_tsupport_of_forall_eq_one (fun y hy ↦ hψ.self_of_nhdsSet y hy) hy))) u hu]
 
 end Vector
 
