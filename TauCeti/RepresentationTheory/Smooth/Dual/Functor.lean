@@ -79,7 +79,6 @@ abbrev smoothDualFunctor : SmoothRep.{max u w} A G ⥤ (SmoothRep.{max u w} A G)
     simp
 
 /-- The underlying intertwiner of an unopped mapped morphism is its smooth transpose. -/
-@[simp]
 theorem smoothDualFunctor_map_unop_hom_hom {V W : SmoothRep.{max u w} A G} (f : V ⟶ W) :
     ((smoothDualFunctor A G).map f).unop.hom.hom = f.hom.hom.smoothDualMap := (rfl)
 
