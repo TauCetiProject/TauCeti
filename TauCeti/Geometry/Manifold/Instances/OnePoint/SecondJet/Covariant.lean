@@ -29,16 +29,18 @@ the target it picks up a term in `v ^ 2`. This file measures both against the ro
   (`OnePoint.covariantSecondDeriv`) is the derivative at `0` of `g_* ∂_z` along `g` for this
   connection.
 
-Both are invariant under the change of chart at the target: where `p` is finite and nonzero, the
-second-jet coordinates read in the inverted chart at `∞` are `(1 / p, -v / p ^ 2,
-2 v ^ 2 / p ^ 3 - w / p ^ 2)` (`OnePoint.val_pglSecondJetTrivialization_infty_apply_snd_fst`,
+Neither depends on a choice beyond the chart at the target, and both transform correctly under
+its change: where `p` is finite and nonzero, the second-jet coordinates read in the inverted chart
+at `∞` are `(1 / p, -v / p ^ 2, 2 v ^ 2 / p ^ 3 - w / p ^ 2)`
+(`OnePoint.val_pglSecondJetTrivialization_infty_apply_snd_fst`,
 `OnePoint.pglSecondJetTrivialization_infty_apply_snd_snd`), and in these coordinates the spherical
 derivative is unchanged (`OnePoint.sphericalDeriv_inv_neg_div`) while the covariant second
-derivative is multiplied by the derivative `-1 / p ^ 2` of the change of chart, as a tangent vector
-is (`OnePoint.covariantSecondDeriv_inv_neg_div`). So both are functions on the bundle of second
-jets over the sphere, independent of the chart at the target
-(`OnePoint.sphericalDeriv_pglSecondJetTrivialization_infty` and
-`OnePoint.covariantSecondDeriv_pglSecondJetTrivialization_infty`).
+derivative is multiplied by the derivative `-1 / p ^ 2` of the change of chart, as the first
+derivative `v` is (`OnePoint.covariantSecondDeriv_inv_neg_div`). So the spherical derivative is a
+function on the bundle of second jets over the sphere, independent of the chart at the target
+(`OnePoint.sphericalDeriv_pglSecondJetTrivialization_infty`), and the covariant second derivative
+is a tangent vector at `p`: a section of the pullback of the tangent bundle, unlike the second
+derivative `w` (`OnePoint.covariantSecondDeriv_pglSecondJetTrivialization_infty`).
 
 For the class of `!![a, b; c, d] ∈ SL(2, ℂ)` with `d ≠ 0`, the spherical derivative is
 `1 / (|b| ^ 2 + |d| ^ 2)` (`OnePoint.sphericalDeriv_pslSecondJetHomeomorph_mk`) and the covariant
@@ -216,25 +218,24 @@ theorem covariantSecondDeriv_pslSecondJetHomeomorph_mk :
         (A 1 1 ^ 2 * ((‖A 0 1‖ ^ 2 + ‖A 1 1‖ ^ 2 : ℝ) : ℂ)) := by
   have hd := coe_one_one_ne_zero hA
   have hcd : conj (A 1 1) ≠ 0 := (map_ne_zero _).2 hd
+  have hNc : ((‖A 0 1‖ ^ 2 + ‖A 1 1‖ ^ 2 : ℝ) : ℂ) =
+      A 0 1 * conj (A 0 1) + A 1 1 * conj (A 1 1) := by
+    rw [Complex.ofReal_add, Complex.ofReal_pow, Complex.ofReal_pow, Complex.mul_conj',
+      Complex.mul_conj']
   have hN : A 0 1 * conj (A 0 1) + A 1 1 * conj (A 1 1) ≠ 0 := by
-    rw [← SpecialLinearGroup.ofReal_sq_norm_add_sq_norm_fin_two]
+    rw [← hNc]
     exact Complex.ofReal_ne_zero.2 (SpecialLinearGroup.sq_norm_add_sq_norm_pos_fin_two A).ne'
   have hN₂ : conj (A 0 1) * A 0 1 + A 1 1 * conj (A 1 1) ≠ 0 := by
     rwa [mul_comm (conj (A 0 1))]
   rw [pslSecondJetHomeomorph_mk, covariantSecondDeriv, Units.val_mk0, Complex.ofReal_add,
-    Complex.ofReal_one, Complex.ofReal_pow, ← Complex.mul_conj',
-    SpecialLinearGroup.ofReal_sq_norm_add_sq_norm_fin_two,
-    map_div₀]
+    Complex.ofReal_one, Complex.ofReal_pow, ← Complex.mul_conj', hNc, map_div₀]
   have h1 : (1 : ℂ) + A 0 1 / A 1 1 * (conj (A 0 1) / conj (A 1 1)) =
       (A 0 1 * conj (A 0 1) + A 1 1 * conj (A 1 1)) / (A 1 1 * conj (A 1 1)) := by
     field_simp
     ring
   rw [h1]
   field_simp
-  have hdet : A 0 0 * A 1 1 - A 0 1 * A 1 0 = 1 := by
-    have h := A.property
-    rwa [det_fin_two] at h
-  linear_combination conj (A 0 1) * hdet
+  linear_combination conj (A 0 1) * SpecialLinearGroup.fin_two_mul_sub_mul_eq_one A
 
 end Matrix
 
