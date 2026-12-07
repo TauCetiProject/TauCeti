@@ -432,9 +432,9 @@ theorem topComponentCohomology_homologyMap_toRestrict (x : {x // ind x = q + 1})
         ((homologyMap ((ContinuationCocycle.toRestrict m h.map_one_eq_zero T hT).continuationHom
           hM) k).hom α) =
       m.topComponentCohomology dM hM hq x k α := by
-  rw [topComponentCohomology, topComponentCohomology,
+  simp only [topComponentCohomology,
     ← toRestrict_continuationHom_comp_topComponent dM m hM hq T hT x hx, homologyMap_comp,
-    ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply]
+    ModuleCat.hom_comp, LinearMap.comp_apply]
 
 end Restrict
 

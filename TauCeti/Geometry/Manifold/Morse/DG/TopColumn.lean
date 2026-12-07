@@ -60,14 +60,18 @@ boundary `{f ≥ b}`, so it is the Morse model of `{f ≥ b}` relative to its bo
 (`TauCeti.IsAdaptedPseudoGradient.dgMorseSuperlevelMaxComponent`) sends the class of a cycle to the
 class of its coefficient at `x_max`. Projecting onto the superlevel complex and then taking the
 component at the maximum is the component at the maximum of the whole manifold
-(`TauCeti.IsAdaptedPseudoGradient.dgMorseSuperlevelMaxComponent_homologyMap_g`): the component at
-the maximum factors through the projection onto every superlevel complex containing the maximum,
-so a class has nonzero component at the maximum exactly when its projection does. On the
-superlevel, the component at the only critical point of index `n` again vanishes exactly on the
-classes coming from the critical points of lower index
-(`TauCeti.IsAdaptedPseudoGradient.dgMorseSuperlevelMaxComponent_eq_zero_iff`), and it is natural
-in the coefficients
-(`coe_dgMorseSuperlevelMaxComponent_homologyMap_twistedCochainComplexMap`, in the namespace
+(`dgMorseSuperlevelMaxComponent_homologyMap_dgMorseStrictSublevelShortComplex_g`, in the namespace
+`TauCeti.IsAdaptedPseudoGradient`): the component at the maximum factors through the projection
+onto every superlevel complex containing the maximum, so a class has nonzero component at the
+maximum exactly when its projection does.
+On the superlevel, the component at the maximum vanishes on the class of a cycle exactly when the
+coefficient at `x_max` is a boundary
+(`TauCeti.IsAdaptedPseudoGradient.dgMorseSuperlevelMaxComponent_homologyπ_eq_zero_iff`). If
+`x_max` is the only critical point of index `n` at or above `b`, it vanishes exactly on the classes
+coming from the critical points of lower index
+(`TauCeti.IsAdaptedPseudoGradient.dgMorseSuperlevelMaxComponent_eq_zero_iff`). It is natural in the
+coefficients (`coe_dgMorseSuperlevelMaxComponent_homologyMap_twistedCochainComplexMap` and
+`dgMorseSuperlevelMaxComponent_homologyMap_ne_zero`, in the namespace
 `TauCeti.IsAdaptedPseudoGradient`).
 
 Barraud, Damian, Humilière and Oancea characterize the classes living over the fundamental class
@@ -99,11 +103,12 @@ not made here.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseMaxComponent_homologyMap_ne_zero`:
   a morphism of coefficients that keeps the component at the maximum nonzero sends the class to a
   class with nonzero component at the maximum.
-* `TauCeti.IsAdaptedPseudoGradient.dgMorseSuperlevelMaxComponent_homologyMap_g`: the component at
-  the maximum factors through the projection onto the superlevel DG Morse complex.
+* `dgMorseSuperlevelMaxComponent_homologyMap_dgMorseStrictSublevelShortComplex_g` (in the
+  namespace `TauCeti.IsAdaptedPseudoGradient`): the component at the maximum factors through the
+  projection onto the superlevel DG Morse complex.
 * `TauCeti.IsAdaptedPseudoGradient.dgMorseSuperlevelMaxComponent_eq_zero_iff`: on the superlevel,
-  the component at the only critical point of maximal index vanishes exactly on the classes coming
-  from the critical points of lower index.
+  the component at the only critical point of maximal index at or above `b` vanishes exactly on the
+  classes coming from the critical points of lower index.
 
 ## References
 
@@ -383,22 +388,46 @@ theorem coe_dgMorseSuperlevelMaxComponent_homologyπ {k : ℤ}
   rw [coe_dgMorseSuperlevelMaxComponent]
   exact TwistingCocycle.topComponentCohomology_homologyπ _ _ _ _ _ g hg
 
+/-- **The chain-level form of the component at the maximum of a superlevel.** The component at the
+maximum vanishes on the class of a cycle `g = Σ_{b ≤ f x} α_x ⊗ x` of the superlevel DG Morse
+complex exactly when the coefficient `α_{x_max}` is a boundary of `𝓕`. -/
+theorem dgMorseSuperlevelMaxComponent_homologyπ_eq_zero_iff {k : ℤ}
+    (g : (hX.dgMorseSuperlevelComplex hf hdense hθ hc S b 𝓕).X k)
+    (hg : ((hX.dgMorseSuperlevelComplex hf hdense hθ hc S b 𝓕).d k (k + 1)).hom g = 0) :
+    hX.dgMorseSuperlevelMaxComponent hf hdense hθ hc S 𝓕 hmax hb k
+        (((hX.dgMorseSuperlevelComplex hf hdense hθ hc S b 𝓕).homologyπ k).hom
+          ((hX.dgMorseSuperlevelComplex hf hdense hθ hc S b 𝓕).moduleCatCyclesMk g (k + 1)
+            (by simp) hg)) = 0 ↔
+      (twistedCochainComplexXEquiv
+          ((hX.barraudCorneaCocycle hf hdense hθ hc S).restrict {x | b ≤ f x}
+            ((hX.barraudCorneaCocycle hf hdense hθ hc S).mul_eq_zero_of_forall_eq_zero'
+              (hX.barraudCorneaCocycle_m_eq_zero_of_notMem_setOf_le hf hdense hθ hc S
+                b))).mem_graded
+          ((hX.barraudCorneaCocycle hf hdense hθ hc S).restrict {x | b ≤ f x}
+            ((hX.barraudCorneaCocycle hf hdense hθ hc S).mul_eq_zero_of_forall_eq_zero'
+              (hX.barraudCorneaCocycle_m_eq_zero_of_notMem_setOf_le hf hdense hθ hc S
+                b))).twisting 𝓕.isDGRightModule k g :
+            {x : criticalPoints 𝓘(ℝ, E) f | b ≤ f x} → 𝓕) ⟨xmax, hb⟩ ∈
+        LinearMap.range 𝓕.differential := by
+  rw [← Submodule.coe_eq_zero, coe_dgMorseSuperlevelMaxComponent, Submodule.coe_eq_zero]
+  exact TwistingCocycle.topComponentCohomology_homologyπ_eq_zero_iff _ _ _ _ _ g hg
+
 variable [DecidableEq (criticalPoints 𝓘(ℝ, E) f)]
 
 /-- **The component at the maximum factors through the superlevel.** For a level
 `b ≤ f(x_max)`, projecting a class of the DG Morse complex onto the superlevel DG Morse complex
 `𝓕 ⊗ ⟨Crit f ∩ {b ≤ f}⟩` and taking the component at the maximum there gives the component at the
 maximum of the class. In particular a class has nonzero component at the maximum exactly when its
-projection onto the superlevel does. -/
-theorem dgMorseSuperlevelMaxComponent_homologyMap_g {k : ℤ}
+projection onto the superlevel does. A pre-order `simp` lemma, so that it fires before
+`TauCeti.IsAdaptedPseudoGradient.dgMorseStrictSublevelShortComplex_g` rewrites the projection. -/
+@[simp↓]
+theorem dgMorseSuperlevelMaxComponent_homologyMap_dgMorseStrictSublevelShortComplex_g {k : ℤ}
     (α : (hX.dgMorseComplex hf hdense hθ hc S 𝓕).homology k) :
     hX.dgMorseSuperlevelMaxComponent hf hdense hθ hc S 𝓕 hmax hb k
         ((homologyMap (hX.dgMorseStrictSublevelShortComplex hf hdense hθ hc S b 𝓕).g k).hom α) =
       hX.dgMorseMaxComponent hf hdense hθ hc S 𝓕 hmax k α := by
   refine Subtype.ext ((hX.coe_dgMorseSuperlevelMaxComponent hf hdense hθ hc S 𝓕 hmax hb _).trans ?_)
-  rw [coe_dgMorseMaxComponent]
-  -- The projection onto the superlevel is the continuation morphism of
-  -- `TauCeti.ContinuationCocycle.toRestrict` (`dgMorseStrictSublevelShortComplex_g`).
+  rw [coe_dgMorseMaxComponent, dgMorseStrictSublevelShortComplex_g]
   exact congrArg Subtype.val
     (TwistingCocycle.topComponentCohomology_homologyMap_toRestrict 𝓕.differential
       (hX.barraudCorneaCocycle hf hdense hθ hc S) 𝓕.isDGRightModule
@@ -408,13 +437,13 @@ theorem dgMorseSuperlevelMaxComponent_homologyMap_g {k : ℤ}
 
 omit [DecidableEq (criticalPoints 𝓘(ℝ, E) f)] in
 /-- **The component at the only critical point of maximal index of a superlevel detects the
-classes that do not come from lower index.** If `x_max` is the only critical point of index `n`, a
-class of the superlevel DG Morse complex of a level `b ≤ f(x_max)` has zero component at `x_max`
-exactly when it comes from the subcomplex spanned by the critical points at or above `b` of index
-at most `n - 1`. -/
+classes that do not come from lower index.** If `x_max` is the only critical point of index `n` at
+or above a level `b ≤ f(x_max)`, a class of the superlevel DG Morse complex has zero component at
+`x_max` exactly when it comes from the subcomplex spanned by the critical points at or above `b` of
+index at most `n - 1`. Other critical points of index `n` below `b` are allowed. -/
 theorem dgMorseSuperlevelMaxComponent_eq_zero_iff
-    (huniq : ∀ x : criticalPoints 𝓘(ℝ, E) f, manifoldMorseIndex 𝓘(ℝ, E) f x = finrank ℝ E →
-      x = xmax)
+    (huniq : ∀ x : criticalPoints 𝓘(ℝ, E) f, b ≤ f x →
+      manifoldMorseIndex 𝓘(ℝ, E) f x = finrank ℝ E → x = xmax)
     {k : ℤ} (α : (hX.dgMorseSuperlevelComplex hf hdense hθ hc S b 𝓕).homology k) :
     hX.dgMorseSuperlevelMaxComponent hf hdense hθ hc S 𝓕 hmax hb k α = 0 ↔
       α ∈ LinearMap.range (homologyMap (((hX.barraudCorneaCocycle hf hdense hθ hc S).restrict
@@ -423,8 +452,8 @@ theorem dgMorseSuperlevelMaxComponent_eq_zero_iff
         |>.twistedIndexCochainComplexι 𝓕.isDGRightModule ((finrank ℝ E : ℤ) - 1)) k).hom := by
   rw [← Submodule.coe_eq_zero, coe_dgMorseSuperlevelMaxComponent, Submodule.coe_eq_zero]
   exact TwistingCocycle.topComponentCohomology_eq_zero_iff _ _ _ _ _
-    (fun y ↦ Subtype.ext (Subtype.ext
-      (eq_of_natCast_manifoldMorseIndex_eq huniq ⟨y.val.val, y.property⟩))) α
+    (fun y ↦ Subtype.ext (Subtype.ext (huniq _ y.val.property
+      (by exact_mod_cast y.property.trans (sub_add_cancel _ _))))) α
 
 omit [DecidableEq (criticalPoints 𝓘(ℝ, E) f)] in
 /-- **The component at the maximum of a superlevel is natural in the coefficients**: for a
@@ -446,6 +475,25 @@ theorem coe_dgMorseSuperlevelMaxComponent_homologyMap_twistedCochainComplexMap
   rw [coe_dgMorseSuperlevelMaxComponent]
   exact TwistingCocycle.coe_topComponentCohomology_homologyMap_twistedCochainComplexMap
     _ _ _ _ _ _ φ _ α
+
+omit [DecidableEq (criticalPoints 𝓘(ℝ, E) f)] in
+/-- **Push-forward of superlevel classes with a nonzero component at the maximum.** If a morphism
+`φ : 𝓕 → 𝓖` of DG local systems keeps the component at the maximum of a class of the superlevel
+DG Morse complex nonzero, then the image of the class has nonzero component at the maximum. -/
+theorem dgMorseSuperlevelMaxComponent_homologyMap_ne_zero
+    {𝓖 : DGLocalSystem Y y₀ R} (φ : 𝓕 ⟶ 𝓖) {k : ℤ}
+    (α : (hX.dgMorseSuperlevelComplex hf hdense hθ hc S b 𝓕).homology k)
+    (hα : DGRightModuleHom.cohomologyMap φ
+      (hX.dgMorseSuperlevelMaxComponent hf hdense hθ hc S 𝓕 hmax hb k α) ≠ 0) :
+    hX.dgMorseSuperlevelMaxComponent hf hdense hθ hc S 𝓖 hmax hb k
+      ((homologyMap (((hX.barraudCorneaCocycle hf hdense hθ hc S).restrict {x | b ≤ f x}
+        ((hX.barraudCorneaCocycle hf hdense hθ hc S).mul_eq_zero_of_forall_eq_zero'
+          (hX.barraudCorneaCocycle_m_eq_zero_of_notMem_setOf_le hf hdense hθ hc S
+            b))).twistedCochainComplexMap 𝓕.isDGRightModule 𝓖.isDGRightModule φ) k).hom α) ≠ 0 := by
+  intro h
+  apply hα
+  rw [← hX.coe_dgMorseSuperlevelMaxComponent_homologyMap_twistedCochainComplexMap hf hdense hθ hc
+    S 𝓕 hmax hb φ α, h, ZeroMemClass.coe_zero]
 
 end Superlevel
 
