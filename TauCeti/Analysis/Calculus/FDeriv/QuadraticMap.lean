@@ -57,6 +57,7 @@ theorem hasFDerivAt (Q : QuadraticMap 𝕜 E F) (x : E) :
   (Q.hasStrictFDerivAt x).hasFDerivAt
 
 /-- A quadratic map on a finite-dimensional space is differentiable. -/
+@[fun_prop]
 theorem differentiable (Q : QuadraticMap 𝕜 E F) : Differentiable 𝕜 Q :=
   fun x ↦ (Q.hasFDerivAt x).differentiableAt
 
@@ -73,6 +74,7 @@ theorem fderiv_zero (Q : QuadraticMap 𝕜 E F) : fderiv 𝕜 Q 0 = 0 :=
 
 /-- A quadratic map on a finite-dimensional space is `Cⁿ` for every `n`: it is `x ↦ B x x` for a
 continuous bilinear map `B`. -/
+@[fun_prop]
 theorem contDiff (Q : QuadraticMap 𝕜 E F) {n : WithTop ℕ∞} : ContDiff 𝕜 n Q := by
   obtain ⟨B, rfl⟩ := LinearMap.BilinMap.toQuadraticMap_surjective Q
   exact B.toContinuousBilinearMap.contDiff_apply_self

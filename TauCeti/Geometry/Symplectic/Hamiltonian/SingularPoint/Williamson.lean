@@ -244,12 +244,10 @@ theorem hasWilliamsonTypeAt_iff_of_fderiv_eq_zero (h0 : fderiv ℝ F x = 0) :
 theorem hasWilliamsonTypeAt_quadraticForm_iff {Q : QuadraticForm ℝ E} (h : fderiv ℝ Q x = 0) :
     ω.HasWilliamsonTypeAt Q x kₑ kₕ k_f ↔ ω.IsNondegenerateQuadraticFamily (fun _ : Unit ↦ Q) ∧
       ω.HasWilliamsonType (fun _ : Unit ↦ Q) kₑ kₕ k_f := by
-  have hspan : Submodule.span ℝ (Set.range fun ℓ : ℝ →L[ℝ] ℝ ↦ hessianQuadraticForm (ℓ ∘ Q) x) =
-      Submodule.span ℝ (Set.range fun _ : Unit ↦ Q) := by
-    rw [Set.range_const, span_range_hessianQuadraticForm_comp_quadraticForm]
   rw [hasWilliamsonTypeAt_iff_of_fderiv_eq_zero h,
     ← isNondegeneratePoint_iff_isNondegenerateRankZeroPoint h,
-    isNondegeneratePoint_quadraticForm_iff h, hasWilliamsonType_iff_of_span_eq hspan]
+    isNondegeneratePoint_quadraticForm_iff h,
+    hasWilliamsonType_iff_of_span_eq (span_range_hessianQuadraticForm_comp_quadraticForm Q x)]
 
 /-- **The Williamson type of a critical point fills the dimension.** At a critical point of
 Williamson type `(kₑ, kₕ, k_f)` on a space of dimension `2 n`, `kₑ + kₕ + 2 k_f = n`. -/

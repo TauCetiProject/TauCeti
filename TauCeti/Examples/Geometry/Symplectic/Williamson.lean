@@ -265,9 +265,9 @@ theorem fderiv_parabolicHamiltonian_eq_zero_iff {x : ℝ × ℝ} :
 linearization is nilpotent and nonzero, so the line contains no nonzero semisimple element. -/
 theorem not_isNondegenerateQuadraticFamily_parabolicForm :
     ¬ (stdSymplecticForm (V := ℝ)).IsNondegenerateQuadraticFamily fun _ : Unit ↦ parabolicForm :=
-  fun h ↦ hamiltonianEnd_parabolicForm_ne_zero <| by
-    simpa using eq_zero_of_isSemisimple_smul_hamiltonianEnd_parabolicForm (c := 1)
-      (by simpa using h.isSemisimple_hamiltonianEnd (Submodule.subset_span ⟨(), rfl⟩))
+  fun h ↦ hamiltonianEnd_parabolicForm_ne_zero <| Module.End.eq_zero_of_isNilpotent_isSemisimple
+    ⟨2, by rw [sq, hamiltonianEnd_parabolicForm_mul_self]⟩
+    (h.isSemisimple_hamiltonianEnd (Submodule.subset_span ⟨(), rfl⟩))
 
 /-- **A degenerate critical line.** No point of the critical line `q = 0` of `q² / 2` is a
 nondegenerate point: the Hessian there spans the line of `q² / 2`, which is not a Cartan
@@ -412,7 +412,7 @@ theorem hasWilliamsonTypeAt_focusFocusMap :
     funext fun y ↦ by simp [focusFocusMap]
   have hFc : ContDiffAt ℝ 2 focusFocusMap 0 := by
     rw [hF]
-    exact (focusFocusFirstForm.contDiff.prodMk focusFocusSecondForm.contDiff).contDiffAt
+    fun_prop
   have h0 : fderiv ℝ focusFocusMap 0 = 0 := by
     rw [hF, DifferentiableAt.fderiv_prodMk (focusFocusFirstForm.differentiable 0)
       (focusFocusSecondForm.differentiable 0), focusFocusFirstForm.fderiv_zero,

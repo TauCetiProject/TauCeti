@@ -591,11 +591,9 @@ theorem isNondegeneratePoint_iff_isNondegenerateRankZeroPoint (h : fderiv ℝ F 
 every point. -/
 theorem isNondegeneratePoint_quadraticForm_iff {Q : QuadraticForm ℝ E} (h : fderiv ℝ Q x = 0) :
     ω.IsNondegeneratePoint Q x ↔ ω.IsNondegenerateQuadraticFamily fun _ : Unit ↦ Q := by
-  have hspan : Submodule.span ℝ (Set.range fun ℓ : ℝ →L[ℝ] ℝ ↦ hessianQuadraticForm (ℓ ∘ Q) x) =
-      Submodule.span ℝ (Set.range fun _ : Unit ↦ Q) := by
-    rw [Set.range_const, span_range_hessianQuadraticForm_comp_quadraticForm]
   rw [isNondegeneratePoint_iff_isNondegenerateRankZeroPoint h,
-    ← isNondegenerateQuadraticFamily_iff_of_span_eq hspan]
+    ← isNondegenerateQuadraticFamily_iff_of_span_eq
+      (span_range_hessianQuadraticForm_comp_quadraticForm Q x)]
   exact ⟨fun hx ↦ hx.isNondegenerateQuadraticFamily, fun hQ ↦ ⟨Q.contDiff.contDiffAt, h, hQ⟩⟩
 
 omit [FiniteDimensional ℝ E] in

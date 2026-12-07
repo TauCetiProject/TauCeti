@@ -346,7 +346,8 @@ theorem hessianQuadraticForm_quadraticForm (Q : QuadraticForm ℝ E) (x : E) :
 /-- The Hessians of the functions `ℓ ∘ Q`, for `ℓ` a functional on `ℝ`, span the line of the
 quadratic form `Q`. -/
 theorem span_range_hessianQuadraticForm_comp_quadraticForm (Q : QuadraticForm ℝ E) (x : E) :
-    Submodule.span ℝ (range fun ℓ : ℝ →L[ℝ] ℝ ↦ hessianQuadraticForm (ℓ ∘ Q) x) = ℝ ∙ Q := by
+    Submodule.span ℝ (range fun ℓ : ℝ →L[ℝ] ℝ ↦ hessianQuadraticForm (ℓ ∘ Q) x) =
+      Submodule.span ℝ (range fun _ : Unit ↦ Q) := by
   -- Every functional on `ℝ` is a multiple of the identity.
   have hL : Submodule.span ℝ (range fun _ : Unit ↦ ContinuousLinearMap.id ℝ ℝ) = ⊤ := by
     rw [range_const, eq_top_iff]
@@ -354,7 +355,7 @@ theorem span_range_hessianQuadraticForm_comp_quadraticForm (Q : QuadraticForm �
   have hQ : (fun _ : Unit ↦ hessianQuadraticForm (ContinuousLinearMap.id ℝ ℝ ∘ Q) x) =
       fun _ ↦ (2 : ℝ) • Q :=
     funext fun _ ↦ hessianQuadraticForm_quadraticForm Q x
-  rw [span_range_hessianQuadraticForm_comp_left Q.contDiff.contDiffAt hL, hQ, range_const]
+  rw [span_range_hessianQuadraticForm_comp_left (by fun_prop) hL, hQ, range_const, range_const]
   exact Submodule.span_singleton_smul_eq (IsUnit.mk0 (2 : ℝ) two_ne_zero) Q
 
 /-- The Hessians of the functions `ℓ ∘ (Q₀, Q₁)`, for `ℓ` a functional on `ℝ × ℝ`, span the plane
@@ -367,7 +368,7 @@ theorem span_range_hessianQuadraticForm_prod_quadraticForm (Q : Fin 2 → Quadra
   have hQ : ![hessianQuadraticForm (Q 0) x, hessianQuadraticForm (Q 1) x] = (2 : ℝ) • Q := by
     ext i : 1
     fin_cases i <;> simp
-  rw [span_range_hessianQuadraticForm_prod ((Q 0).contDiff.prodMk (Q 1).contDiff).contDiffAt]
+  rw [span_range_hessianQuadraticForm_prod (by fun_prop)]
   rw [hQ, Pi.smul_def, range_smul,
     Submodule.span_smul_eq_of_isUnit _ _ (IsUnit.mk0 (2 : ℝ) two_ne_zero)]
 
