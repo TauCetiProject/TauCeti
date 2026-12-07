@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
@@ -22,8 +21,7 @@ for `n < s` and `R > 0`, the extended-valued bound
 `∫_{dist x y > R} dist x y ^ (-s) dx ≤ A 2ⁿ R ^ (n - s) / (1 - 2 ^ (n - s))`
 
 (`TauCeti.setLIntegral_ofReal_dist_rpow_neg_le`). When `A < ∞` the right-hand side is finite, so
-`dist x y ^ (-s)` is integrable on `{x | R < dist x y}`, and it lies in `Lᵖ` there when `n < s p`
-(`TauCeti.memLp_dist_rpow_neg`). The exponent `n` need not be an integer.
+`dist x y ^ (-s)` is integrable on `{x | R < dist x y}`. The exponent `n` need not be an integer.
 For an additive Haar measure on a finite-dimensional real normed space the growth bound holds with
 `n` the dimension and `A` the measure of the unit ball
 (`MeasureTheory.Measure.setLIntegral_ofReal_norm_rpow_neg_le`).
@@ -51,8 +49,6 @@ degenerate: if `A < ∞` the growth bound forces `μ = 0`, and if `A = ∞` the 
 ## Main declarations
 
 * `TauCeti.setLIntegral_ofReal_dist_rpow_neg_le`: the tail bound for `dist x y ^ (-s)`.
-* `TauCeti.memLp_dist_rpow_neg`: `dist x y ^ (-s)` is in `Lᵖ` on `{x | R < dist x y}` for
-  `n < s p`.
 * `TauCeti.setLIntegral_ofReal_dist_rpow_neg_mul_le`,
   `TauCeti.setLIntegral_ball_ofReal_dist_rpow_neg_mul_le`: the bounds against a weight, away from
   and near the pole.
@@ -175,26 +171,6 @@ theorem setLIntegral_ofReal_dist_rpow_neg_le {y : X} {A : ℝ≥0∞} {n s R : �
         exact lintegral_mono_set fun x (hx : R < dist x y) => hx.le
     _ ≤ _ := setLIntegral_ofReal_dist_rpow_neg_mul_le (g := 1)
         (fun r hr => by simpa using hμ r hr) hs hns hR
-
-/-- **A power of the distance is in `Lᵖ` away from the pole.** If the balls about `y` of radius
-`r > R` satisfy the growth bound `μ (ball y r) ≤ A rⁿ` with `A < ∞`, then for `0 < p < ∞`,
-`n < s p` and `R > 0`, the function `x ↦ dist x y ^ (-s)` is in `Lᵖ` on `{x | R < dist x y}`. -/
-theorem memLp_dist_rpow_neg {y : X} {A : ℝ≥0∞} {n s R : ℝ} {p : ℝ≥0∞} (hA : A ≠ ∞)
-    (hμ : ∀ r, R < r → μ (ball y r) ≤ A * ENNReal.ofReal (r ^ n))
-    (hp0 : p ≠ 0) (hp : p ≠ ∞) (hns : n < s * p.toReal) (hR : 0 < R) :
-    MemLp (fun x ↦ dist x y ^ (-s)) p (μ.restrict {x | R < dist x y}) := by
-  have hmeas : AEStronglyMeasurable (fun x ↦ dist x y ^ (-s)) (μ.restrict {x | R < dist x y}) :=
-    ((continuous_id.dist continuous_const).measurable.pow_const _).aestronglyMeasurable
-  refine (integrable_norm_rpow_iff hmeas hp0 hp).1
-    ⟨(hmeas.norm.aemeasurable.pow_const _).aestronglyMeasurable, ?_⟩
-  rw [hasFiniteIntegral_iff_ofReal (ae_of_all _ fun x ↦ by positivity)]
-  calc ∫⁻ x in {x | R < dist x y}, ENNReal.ofReal (‖dist x y ^ (-s)‖ ^ p.toReal) ∂μ
-      = ∫⁻ x in {x | R < dist x y}, ENNReal.ofReal (dist x y ^ (-(s * p.toReal))) ∂μ := by
-        refine lintegral_congr fun x ↦ ?_
-        rw [Real.norm_of_nonneg (by positivity), ← Real.rpow_mul dist_nonneg, neg_mul]
-    _ ≤ A * ENNReal.ofReal (2 ^ n / (1 - 2 ^ (n - s * p.toReal)) * R ^ (n - s * p.toReal)) :=
-        setLIntegral_ofReal_dist_rpow_neg_le hμ hns hR
-    _ < ∞ := ENNReal.mul_lt_top hA.lt_top ENNReal.ofReal_lt_top
 
 /-- On the annulus `ρ / 2^(k+1) < dist x y ≤ ρ / 2^k`, the kernel `dist x y ^ (-s)`, `s ≥ 0`, is at
 most its value `(ρ / 2^(k+1)) ^ (-s)` on the inner sphere, and the annulus lies in the closed ball

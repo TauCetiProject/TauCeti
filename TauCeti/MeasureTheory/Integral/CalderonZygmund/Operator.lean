@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.Exhaustion
 import TauCeti.MeasureTheory.Integral.CalderonZygmund.BoundedMeanOscillation
+import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -222,16 +223,21 @@ theorem integrable_smul_of_isOpen (h : HasStandardKernel T K C δ)
   set n : ℝ := (Module.finrank ℝ V : ℝ)
   have hn : 0 < n := Nat.cast_pos.2 Module.finrank_pos
   -- Off `B(x, ε / 2)`, `y ↦ dist y x ^ (-n)` is square integrable.
-  set S : Set V := {y | ε / 2 < dist y x}
-  have hg : MemLp (fun y ↦ dist y x ^ (-n)) 2 (volume.restrict S) :=
-    memLp_dist_rpow_neg measure_ball_lt_top.ne (fun r hr ↦ by
-      rw [Measure.addHaar_ball _ _ ((half_pos hε).le.trans hr.le), Real.rpow_natCast, mul_comm])
-      two_ne_zero ENNReal.ofNat_ne_top (by rw [ENNReal.toReal_ofNat]; linarith) (half_pos hε)
+  set S : Set V := (closedBall x (ε / 2))ᶜ
+  have hg : MemLp (fun y ↦ dist y x ^ (-n)) 2 (volume.restrict S) := by
+    -- Translate the bound for `‖y‖ ^ (-n)` off `closedBall 0 (ε / 2)` by `x`.
+    have h0 := (memLp_norm_rpow_compl_closedBall_iff (mu := (volume : Measure V)) (s := -n)
+      (half_pos hε) two_ne_zero ENNReal.ofNat_ne_top).2 (by rw [ENNReal.toReal_ofNat]; linarith)
+    have hS : (fun y ↦ y - x) ⁻¹' (closedBall (0 : V) (ε / 2))ᶜ = S := by
+      ext y
+      simp [S, dist_eq_norm]
+    simpa only [hS, dist_eq_norm, Function.comp_def] using h0.comp_measurePreserving
+      ((measurePreserving_sub_right volume x).restrict_preimage measurableSet_closedBall.compl)
   -- On `Uᶜ ⊆ S` the size estimate bounds the integrand by `C dist y x ^ (-n) ‖f y‖`.
   have hUc : MeasurableSet Uᶜ := hU.isClosed_compl.measurableSet
   have hUS : Uᶜ ⊆ S := fun y hy ↦ by
     have : ε ≤ dist y x := not_lt.1 fun h ↦ hy (hball (mem_ball.2 h))
-    simp only [S, mem_ofPred_eq]
+    simp only [S, mem_compl_iff, mem_closedBall, not_le]
     linarith
   have hprod : IntegrableOn (fun y ↦ C * dist y x ^ (-n) * ‖f y‖) S :=
     (hg.const_mul (C : ℝ)).integrable_mul ((Lp.memLp f).restrict S).norm
