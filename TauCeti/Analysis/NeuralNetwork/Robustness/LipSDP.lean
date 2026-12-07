@@ -229,7 +229,8 @@ theorem lipSDP_lipschitzWith_gap {σ : ℝ → ℝ} (hσ : SlopeRestricted α β
     ring
   refine LipschitzWith.of_dist_le_mul fun x x' ↦ ?_
   rw [key, key]
-  exact (PiLp.dist_apply_le _ _ ()).trans (h.dist_le_mul x x')
+  simpa only [PiLp.toLp_apply] using
+    (PiLp.dist_apply_le (WithLp.toLp 2 _) (WithLp.toLp 2 _) ()).trans (h.dist_le_mul x x')
 
 /-- **Schur form of LipSDP.** For slopes in `[0, 1]` and `ρ > 0`, the LipSDP matrix `M(ρ, t)` is
 positive semidefinite if and only if the `m × m` matrix
