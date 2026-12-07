@@ -110,10 +110,9 @@ differentials, `d₀ ∘ d₀ = 0` and `d₁ ∘ d₁ = 0`, and let `F` commute 
 theorem comp_eq_comp_of_comp_add_comp_eq_sub {d₀ : V →ₗ[R] V} {d₁ : W →ₗ[R] W}
     (h₀ : d₀ ∘ₗ d₀ = 0) (h₁ : d₁ ∘ₗ d₁ = 0) {K F G : V →ₗ[R] W} (hF : d₁ ∘ₗ F = F ∘ₗ d₀)
     (hK : d₁ ∘ₗ K + K ∘ₗ d₀ = F - G) : d₁ ∘ₗ G = G ∘ₗ d₀ := by
-  -- Solve the homotopy identity for `G` and use `d ∘ d = 0` on both sides.
-  obtain rfl : G = F - (d₁ ∘ₗ K + K ∘ₗ d₀) := by rw [hK, sub_sub_cancel]
-  rw [comp_sub, sub_comp, comp_add, add_comp, ← comp_assoc K d₁ d₁, h₁, zero_comp,
-    comp_assoc d₀ d₀ K, h₀, comp_zero, zero_add, add_zero, hF, comp_assoc]
+  -- This is the `+ G` form applied to `-G`.
+  simpa [comp_neg, neg_comp] using
+    comp_eq_comp_of_comp_add_comp_eq_add h₀ h₁ hF (hK.trans (sub_eq_add_neg F G))
 
 end Homotopy
 

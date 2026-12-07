@@ -345,7 +345,7 @@ theorem signedMorseBoundary_comp_signedDegreeOneMap_add_eq_comp_sub_of_prodVecto
     h.signedContinuationMap_eq_id_of_coe_eq_flow hf 𝔬 hΨ R,
     h.signedContinuationMap_eq_id_of_coe_eq_flow hf 𝔬 hΘ R, LinearMap.comp_zero,
     LinearMap.zero_comp, add_zero, LinearMap.id_comp]
-  exact LinearMap.ext fun x ↦ by rw [LinearMap.sub_apply, LinearMap.zero_apply, sub_self]
+  exact Eq.symm (sub_self (LinearMap.id : (_ →₀ R) →ₗ[R] _ →₀ R))
 
 end IsMorseSmale
 
