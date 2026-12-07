@@ -28,8 +28,9 @@ is `0` in both integrands. For a curve that is `C¹` on `[a, b]` the length is f
 form
 `TauCeti.norm_pathIntegral_le_mul_toReal_pathELength`.
 
-These bounds make integration along a fixed curve a bounded linear functional for the uniform norm
-of forms. They underlie the uniform estimates for the periods of closed forms in
+These bounds make integration along a fixed curve of finite length (for instance one that is
+`C¹` on `[a, b]`) a bounded linear functional for the uniform norm of forms. They underlie the
+uniform estimates for the periods of closed forms in
 `TauCeti.Geometry.Manifold.DeRham.FiniteDimensional.Estimate`.
 
 ## References
@@ -58,17 +59,12 @@ theorem enorm_pathIntegral_le_mul_pathELength {φ : RoughForm I M F 1} {C : ℝ�
     (hab : a ≤ b) :
     ‖pathIntegral φ γ a b‖ₑ ≤ C * Manifold.pathELength I γ a b := by
   rw [pathIntegral_def, intervalIntegral.integral_of_le hab,
-    Manifold.pathELength_eq_lintegral_mfderiv_Icc, ← restrict_Ioc_eq_restrict_Icc,
+    Manifold.pathELength_eq_setLIntegral_enorm_curveVelocity_Icc, ← restrict_Ioc_eq_restrict_Icc,
     ← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
   refine (eNorm_integral_le_lintegral_eNorm _).trans (lintegral_mono fun t ↦ ?_)
-  -- The integrand is the form on the velocity `γ'(t) = dγ_t(1)`, bounded by `C ‖γ'(t)‖`.
-  have hv : (fun _ : Fin 1 ↦ Manifold.curveVelocity I γ t) =
-      ![mfderiv 𝓘(ℝ, ℝ) I γ t (1 : ℝ)] := by
-    ext i
-    rw [Matrix.cons_val_fin_one, Manifold.curveVelocity_apply]
-  rw [hv, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_coe_nnreal,
-    ← ENNReal.ofReal_mul (by positivity)]
-  exact ENNReal.ofReal_le_ofReal (hφ _ _)
+  -- The integrand is the form on the velocity `γ'(t)`, bounded by `C ‖γ'(t)‖`.
+  simpa [← ofReal_norm, ENNReal.ofReal_mul, Matrix.vec_single_eq_const] using
+    ENNReal.ofReal_le_ofReal (hφ _ _)
 
 /-- **Line integrals along `C¹` curves are bounded by length.** If a `1`-form `φ` satisfies
 `‖φ_x(v)‖ ≤ C ‖v‖` for every tangent vector `v`, in the Riemannian norm, and `γ` is `C¹` on
@@ -81,9 +77,7 @@ theorem norm_pathIntegral_le_mul_toReal_pathELength [IsManifold I 1 M]
   have hfin : Manifold.pathELength I γ a b ≠ ∞ := by
     rw [hγ.pathELength_eq_ofReal_integral_norm_curveVelocityWithin subset_rfl]
     exact ENNReal.ofReal_ne_top
-  have h := enorm_pathIntegral_le_mul_pathELength hφ γ hab
-  rw [← ofReal_norm, ← ENNReal.ofReal_toReal hfin, ← ENNReal.ofReal_coe_nnreal,
-    ← ENNReal.ofReal_mul (by positivity)] at h
-  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 h
+  simpa [ENNReal.toReal_mul] using ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top hfin)
+    (enorm_pathIntegral_le_mul_pathELength hφ γ hab)
 
 end TauCeti

@@ -66,8 +66,11 @@ namespace TauCeti
 namespace deRhamCohomology
 
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} {M : Type} [TopologicalSpace M] [ChartedSpace H M]
-  [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M]
+  {I : ModelWithCorners ℝ E H} [FiniteDimensional ℝ E]
+
+section LinearMap
+
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
   [FiniteDimensional ℝ (deRhamCohomology I M 1)]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
@@ -124,6 +127,16 @@ theorem exists_forall_norm_apply_mk_le {V : Type*} [NormedAddCommGroup V] [Norme
         rw [Finset.mul_sum]
         exact Finset.sum_congr rfl fun i _ ↦ by rw [mul_assoc]
 
+end LinearMap
+
+section ClassCoordinates
+
+-- `classCoordinates` is defined only for `M : Type`, through its integral period classes.
+variable {M : Type} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
+  [FiniteDimensional ℝ (deRhamCohomology I M 1)]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+
 variable (I M) in
 /-- **The class coordinates are bounded for the uniform norm.** On a manifold with
 finite-dimensional `H¹_dR(M)` and a continuous Riemannian metric, there is a constant `D` such that
@@ -137,6 +150,8 @@ theorem exists_forall_norm_classCoordinates_le :
   refine ⟨D, fun α C hα ↦ ?_⟩
   rw [classCoordinates_eq_repr, ← Basis.equivFun_apply]
   exact hD α C hα
+
+end ClassCoordinates
 
 end deRhamCohomology
 
