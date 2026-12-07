@@ -35,7 +35,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω →
 
 /-- Every finite path event has the uniform sign-counting probability. The predicate may depend
 on the whole vector of the first `n` steps, rather than just their sum. -/
-theorem IsSimpleRandomWalk.measure_steps (h : IsSimpleRandomWalk P ξ) (n : ℕ)
+theorem IsSimpleRandomWalk.measure_steps_mem_eq_card (h : IsSimpleRandomWalk P ξ) (n : ℕ)
     (s : Set (Fin n → ℤ))
     [DecidablePred fun ε : Fin n → ℤˣ ↦ (fun i ↦ (ε i : ℤ)) ∈ s] :
     P {ω | (fun i : Fin n ↦ ξ i ω) ∈ s} =
@@ -54,7 +54,7 @@ theorem IsSimpleRandomWalk.measure_partialSum_eq_card
     P {ω | partialSum ξ n ω = x} =
       (Finset.univ.filter fun ε : Fin n → ℤˣ ↦ ∑ i, (ε i : ℤ) = x).card /
         (2 : ℝ≥0∞) ^ n := by
-  have hprob := h.measure_steps n {s | ∑ i, s i = x}
+  have hprob := h.measure_steps_mem_eq_card n {s | ∑ i, s i = x}
   convert hprob using 1
   congr 1
   ext ω
@@ -103,7 +103,7 @@ theorem IsSimpleRandomWalk.measure_partialSum_eq
     simp only [hempty, Finset.card_empty, Nat.cast_zero, ENNReal.zero_div]
 
 /-- At even times, the return probability is the central binomial coefficient divided by `4^n`. -/
-theorem IsSimpleRandomWalk.measure_partialSum_two_mul_eq_zero
+theorem IsSimpleRandomWalk.measure_partialSum_two_mul_eq_zero_eq_centralBinom_div
     (h : IsSimpleRandomWalk P ξ) (n : ℕ) :
     P {ω | partialSum ξ (2 * n) ω = 0} = (n.centralBinom : ℝ≥0∞) / 4 ^ n := by
   have hret := h.measure_partialSum_eq_sub_two_mul (2 * n) n
