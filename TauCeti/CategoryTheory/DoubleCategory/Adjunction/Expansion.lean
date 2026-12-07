@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.DoubleCategory.Expansion.Naturality
 import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Boundary
 import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Bicategory
 import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical.Pasting
+import TauCeti.CategoryTheory.EqToHom
 
 /-!
 # Expansion and extraction compatibility for strict double mates
@@ -55,15 +56,6 @@ variable {B : Type u} [CategoryTheory.Bicategory.{w, v} B]
 
 namespace leftAdjointDoubleCategory
 
-private theorem eqToHom_congr_heq {x y : B} {a₁ a₂ b₁ b₂ : x ⟶ y}
-    (ha : a₁ = a₂) (hb : b₁ = b₂) (h₁ : a₁ = b₁) (h₂ : a₂ = b₂) :
-    eqToHom h₁ ≍ eqToHom h₂ := by
-  subst ha hb; rfl
-
-private theorem eqToHom_τl {x y : Adj B} {f g : x ⟶ y} (e : f = g) :
-    (eqToHom e).τl = eqToHom (congrArg Adj.Hom.l e) := by
-  subst e; rfl
-
 private theorem horizontalEvaluation_repIso_inv {a b : B} (p : Path a b) :
     (horizontalEvaluation B a b).map ((horizontalRepresentation B).repIso p).inv =
       eqToHom (by
@@ -71,9 +63,8 @@ private theorem horizontalEvaluation_repIso_inv {a b : B} (p : Path a b) :
           horizontalRepresentation_rep p]) := by
   apply eq_of_heq
   exact (heq_of_eq (horizontalRepresentation_repIso_inv p)).trans
-    (eqToHom_congr_heq
-      ((Path.eval_toPath _).symm.trans (horizontalEvaluation_obj _).symm)
-      (horizontalEvaluation_obj { edge := p }).symm _ _)
+    (TauCeti.eqToHom_congr_heq
+      ((Path.eval_toPath _).symm.trans (horizontalEvaluation_obj _).symm) _ _)
 
 private theorem horizontalEvaluation_repIso_hom {c d : B} (q : Path c d) :
     (horizontalEvaluation B c d).map ((horizontalRepresentation B).repIso q).hom =
@@ -82,9 +73,7 @@ private theorem horizontalEvaluation_repIso_hom {c d : B} (q : Path c d) :
           horizontalRepresentation_rep q]) := by
   apply eq_of_heq
   exact (heq_of_eq (horizontalRepresentation_repIso_hom q)).trans
-    (eqToHom_congr_heq
-      (horizontalEvaluation_obj { edge := q }).symm
-      ((Path.eval_toPath _).symm.trans (horizontalEvaluation_obj _).symm) _ _)
+    (TauCeti.eqToHom_congr_heq (horizontalEvaluation_obj { edge := q }).symm _ _)
 
 private theorem verticalCellEquiv_repIso_hom {b d : B} (r : @Path B (adjunctionQuiver B) b d) :
     verticalCellEquiv r
@@ -96,9 +85,9 @@ private theorem verticalCellEquiv_repIso_hom {b d : B} (r : @Path B (adjunctionQ
   have h := congrArg (fun σ ↦ σ.unop.τl) (verticalRepresentation_repIso_hom r)
   -- Match the vertical-evaluation morphism inside `VerticalGlobular.homEquiv` up to `Adj.Hom`.
   erw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply, eqToHom_unop] at h
-  exact h.trans ((eqToHom_τl _).trans (by
+  exact h.trans ((Adj.eqToHom_τl _).trans (by
     apply eq_of_heq
-    exact eqToHom_congr_heq (by simp) (by simp) _ _))
+    exact TauCeti.eqToHom_congr_heq (by simp) _ _))
 
 private theorem verticalCellEquiv_repIso_inv {a c : B} (l : @Path B (adjunctionQuiver B) a c) :
     verticalCellEquiv
@@ -110,9 +99,9 @@ private theorem verticalCellEquiv_repIso_inv {a c : B} (l : @Path B (adjunctionQ
   have h := congrArg (fun σ ↦ σ.unop.τl) (verticalRepresentation_repIso_inv l)
   -- Match the inverse vertical-evaluation morphism inside `VerticalGlobular.homEquiv`.
   erw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply, eqToHom_unop] at h
-  exact h.trans ((eqToHom_τl _).trans (by
+  exact h.trans ((Adj.eqToHom_τl _).trans (by
     apply eq_of_heq
-    exact eqToHom_congr_heq (by simp) (by simp) _ _))
+    exact TauCeti.eqToHom_congr_heq (by simp) _ _))
 
 /-- Reducing all four path boundaries of a left-adjoint square to their chosen
 representatives preserves the evaluated 2-cell up to the evaluation equalities. -/
@@ -254,296 +243,6 @@ end Arbitrary
 
 section Strict
 
-section Helpers
-
-universe u₁ h₁ v₁ s₁
-
-private theorem hId_heq {O : Type u₁} {H : Quiver.{h₁} O} {V : Quiver.{v₁} O}
-    (D : ImplicitDoubleCategory.{s₁} O H V)
-    {a a' b b' : O} (ha : a' = a) (hb : b' = b)
-    {l : @Quiver.Path O V a b} {l' : @Quiver.Path O V a' b'} (hl : l' ≍ l) :
-    D.hId l' ≍ D.hId l := by
-  subst ha hb; cases hl; rfl
-
-private theorem vId_heq {O : Type u₁} {H : Quiver.{h₁} O} {V : Quiver.{v₁} O}
-    (D : ImplicitDoubleCategory.{s₁} O H V)
-    {a a' b b' : O} (ha : a' = a) (hb : b' = b)
-    {p : @Quiver.Path O H a b} {p' : @Quiver.Path O H a' b'} (hp : p' ≍ p) :
-    D.vId p' ≍ D.vId p := by
-  subst ha hb; cases hp; rfl
-
-private theorem hComp_heq {O : Type u₁} {H : Quiver.{h₁} O} {V : Quiver.{v₁} O}
-    (D : ImplicitDoubleCategory.{s₁} O H V)
-    {a a' b b' c c' d d' e e' f f' : O}
-    (ha : a' = a) (hb : b' = b) (hc : c' = c) (hd : d' = d) (he : e' = e) (hf : f' = f)
-    {p : @Quiver.Path O H a b} {p' : @Quiver.Path O H a' b'}
-    {q : @Quiver.Path O H b c} {q' : @Quiver.Path O H b' c'}
-    {r : @Quiver.Path O H d e} {r' : @Quiver.Path O H d' e'}
-    {t : @Quiver.Path O H e f} {t' : @Quiver.Path O H e' f'}
-    {l : @Quiver.Path O V a d} {l' : @Quiver.Path O V a' d'}
-    {m : @Quiver.Path O V b e} {m' : @Quiver.Path O V b' e'}
-    {n : @Quiver.Path O V c f} {n' : @Quiver.Path O V c' f'}
-    (hp : p' ≍ p) (hq : q' ≍ q) (hr : r' ≍ r) (ht : t' ≍ t)
-    (hl : l' ≍ l) (hm : m' ≍ m) (hn : n' ≍ n)
-    {α' : D.Cell p' r' l' m'} {α : D.Cell p r l m}
-    {β' : D.Cell q' t' m' n'} {β : D.Cell q t m n}
-    (hα : α' ≍ α) (hβ : β' ≍ β) :
-    D.hComp α' β' ≍ D.hComp α β := by
-  subst ha hb hc hd he hf
-  cases hp; cases hq; cases hr; cases ht; cases hl; cases hm; cases hn
-  cases eq_of_heq hα; cases eq_of_heq hβ
-  rfl
-
-private theorem vComp_heq {O : Type u₁} {H : Quiver.{h₁} O} {V : Quiver.{v₁} O}
-    (D : ImplicitDoubleCategory.{s₁} O H V)
-    {a a' b b' c c' d d' e e' f f' : O}
-    (ha : a' = a) (hb : b' = b) (hc : c' = c) (hd : d' = d) (he : e' = e) (hf : f' = f)
-    {p : @Quiver.Path O H a b} {p' : @Quiver.Path O H a' b'}
-    {q : @Quiver.Path O H c d} {q' : @Quiver.Path O H c' d'}
-    {r : @Quiver.Path O H e f} {r' : @Quiver.Path O H e' f'}
-    {l : @Quiver.Path O V a c} {l' : @Quiver.Path O V a' c'}
-    {m : @Quiver.Path O V b d} {m' : @Quiver.Path O V b' d'}
-    {n : @Quiver.Path O V c e} {n' : @Quiver.Path O V c' e'}
-    {t : @Quiver.Path O V d f} {t' : @Quiver.Path O V d' f'}
-    (hp : p' ≍ p) (hq : q' ≍ q) (hr : r' ≍ r)
-    (hl : l' ≍ l) (hm : m' ≍ m) (hn : n' ≍ n) (ht : t' ≍ t)
-    {α' : D.Cell p' q' l' m'} {α : D.Cell p q l m}
-    {β' : D.Cell q' r' n' t'} {β : D.Cell q r n t}
-    (hα : α' ≍ α) (hβ : β' ≍ β) :
-    D.vComp α' β' ≍ D.vComp α β := by
-  subst ha hb hc hd he hf
-  cases hp; cases hq; cases hr; cases hl; cases hm; cases hn; cases ht
-  cases eq_of_heq hα; cases eq_of_heq hβ
-  rfl
-
-private theorem unitIso_cell_heq {O : Type u₁} {H : Quiver.{h₁} O} {V : Quiver.{v₁} O}
-    {D : ImplicitDoubleCategory.{s₁} O H V} (S : D.HorizontalRepresentation)
-    {a a' : O} (ha : a' = a) :
-    (S.unitIso a').hom.cell ≍ (S.unitIso a).hom.cell := by
-  subst ha; rfl
-
-private theorem mulIso_cell_heq {O : Type u₁} {H : Quiver.{h₁} O} {V : Quiver.{v₁} O}
-    {D : ImplicitDoubleCategory.{s₁} O H V} (S : D.HorizontalRepresentation)
-    {a a' b b' c c' : O} (ha : a' = a) (hb : b' = b) (hc : c' = c)
-    {f : @Quiver.Hom O H a b} {f' : @Quiver.Hom O H a' b'}
-    {g : @Quiver.Hom O H b c} {g' : @Quiver.Hom O H b' c'}
-    (hf : f' ≍ f) (hg : g' ≍ g) :
-    (S.mulIso f' g').hom.cell ≍ (S.mulIso f g).hom.cell := by
-  subst ha hb hc; cases hf; cases hg; rfl
-
-private theorem mul_heq {O : Type u₁} {H : Quiver.{h₁} O} {V : Quiver.{v₁} O}
-    {D : ImplicitDoubleCategory.{s₁} O H V} (S : D.HorizontalRepresentation)
-    {a a' b b' c c' : O} (ha : a' = a) (hb : b' = b) (hc : c' = c)
-    {f : @Quiver.Hom O H a b} {f' : @Quiver.Hom O H a' b'}
-    {g : @Quiver.Hom O H b c} {g' : @Quiver.Hom O H b' c'}
-    (hf : f' ≍ f) (hg : g' ≍ g) :
-    S.mul f' g' ≍ S.mul f g := by
-  subst ha hb hc; cases hf; cases hg; rfl
-
-private theorem functor_hId_from_heq {O : Type u₁} {H : Quiver.{h₁} O} {V : Quiver.{v₁} O}
-    {D₁ : ImplicitDoubleCategory.{s₁} O H V} {R₁ : D₁.Representation}
-    {D₂ : ImplicitDoubleCategory.{s₁} O H V} {R₂ : D₂.Representation}
-    (E : RepresentedImplicitDoubleFunctor R₁ R₂)
-    (hobj : ∀ a, E.obj a = a) (hvMap : ∀ {a b} (l : @Quiver.Path O V a b), E.vMap l ≍ l)
-    {φ : ∀ {a b c d : O} {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d}
-      {l : @Quiver.Path O V a c} {r : @Quiver.Path O V b d}, D₁.Cell p q l r → D₂.Cell p q l r}
-    (hφ : ∀ {a b c d : O} {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d}
-      {l : @Quiver.Path O V a c} {r : @Quiver.Path O V b d} (α : D₁.Cell p q l r), φ α ≍ E.map α)
-    {a b : O} (l : @Quiver.Path O V a b) :
-    φ (D₁.hId l) = D₂.hId l := by
-  apply eq_of_heq
-  refine (hφ _).trans ((heq_of_eq (E.map_hId l)).trans ?_)
-  refine (DoubleCategoryStruct.Cell.cast_heq (D := D₂.toDoubleCategoryStruct) _ _ _ _ _).trans ?_
-  exact hId_heq D₂ (hobj _) (hobj _) (hvMap l)
-
-private theorem functor_vId_from_heq {O : Type u₁} {H : Quiver.{h₁} O} {V : Quiver.{v₁} O}
-    {D₁ : ImplicitDoubleCategory.{s₁} O H V} {R₁ : D₁.Representation}
-    {D₂ : ImplicitDoubleCategory.{s₁} O H V} {R₂ : D₂.Representation}
-    (E : RepresentedImplicitDoubleFunctor R₁ R₂)
-    (hobj : ∀ a, E.obj a = a) (hhMap : ∀ {a b} (p : @Quiver.Path O H a b), E.hMap p ≍ p)
-    {φ : ∀ {a b c d : O} {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d}
-      {l : @Quiver.Path O V a c} {r : @Quiver.Path O V b d}, D₁.Cell p q l r → D₂.Cell p q l r}
-    (hφ : ∀ {a b c d : O} {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d}
-      {l : @Quiver.Path O V a c} {r : @Quiver.Path O V b d} (α : D₁.Cell p q l r), φ α ≍ E.map α)
-    {a b : O} (p : @Quiver.Path O H a b) :
-    φ (D₁.vId p) = D₂.vId p := by
-  apply eq_of_heq
-  refine (hφ _).trans ((heq_of_eq (E.map_vId p)).trans ?_)
-  refine (DoubleCategoryStruct.Cell.cast_heq (D := D₂.toDoubleCategoryStruct) _ _ _ _ _).trans ?_
-  exact vId_heq D₂ (hobj _) (hobj _) (hhMap p)
-
-private theorem functor_hComp_from_heq {O : Type u₁} {H : Quiver.{h₁} O} {V : Quiver.{v₁} O}
-    {D₁ : ImplicitDoubleCategory.{s₁} O H V} {R₁ : D₁.Representation}
-    {D₂ : ImplicitDoubleCategory.{s₁} O H V} {R₂ : D₂.Representation}
-    (E : RepresentedImplicitDoubleFunctor R₁ R₂)
-    (hobj : ∀ a, E.obj a = a)
-    (hhMap : ∀ {a b} (p : @Quiver.Path O H a b), E.hMap p ≍ p)
-    (hvMap : ∀ {a b} (l : @Quiver.Path O V a b), E.vMap l ≍ l)
-    {φ : ∀ {a b c d : O} {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d}
-      {l : @Quiver.Path O V a c} {r : @Quiver.Path O V b d}, D₁.Cell p q l r → D₂.Cell p q l r}
-    (hφ : ∀ {a b c d : O} {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d}
-      {l : @Quiver.Path O V a c} {r : @Quiver.Path O V b d} (α : D₁.Cell p q l r), φ α ≍ E.map α)
-    {a b c d e' f : O} {p : @Quiver.Path O H a b} {q : @Quiver.Path O H b c}
-    {r : @Quiver.Path O H d e'} {t : @Quiver.Path O H e' f}
-    {l : @Quiver.Path O V a d} {m : @Quiver.Path O V b e'} {n : @Quiver.Path O V c f}
-    (α : D₁.Cell p r l m) (β : D₁.Cell q t m n) :
-    φ (D₁.hComp α β) = D₂.hComp (φ α) (φ β) := by
-  apply eq_of_heq
-  refine (hφ _).trans ((heq_of_eq (E.map_hComp α β)).trans ?_)
-  refine (DoubleCategoryStruct.Cell.cast_heq (D := D₂.toDoubleCategoryStruct) _ _ _ _ _).trans ?_
-  exact hComp_heq D₂ (hobj a) (hobj b) (hobj c) (hobj d) (hobj e') (hobj f)
-    (hhMap p) (hhMap q) (hhMap r) (hhMap t) (hvMap l) (hvMap m) (hvMap n)
-    (hφ α).symm (hφ β).symm
-
-private theorem functor_vComp_from_heq {O : Type u₁} {H : Quiver.{h₁} O} {V : Quiver.{v₁} O}
-    {D₁ : ImplicitDoubleCategory.{s₁} O H V} {R₁ : D₁.Representation}
-    {D₂ : ImplicitDoubleCategory.{s₁} O H V} {R₂ : D₂.Representation}
-    (E : RepresentedImplicitDoubleFunctor R₁ R₂)
-    (hobj : ∀ a, E.obj a = a)
-    (hhMap : ∀ {a b} (p : @Quiver.Path O H a b), E.hMap p ≍ p)
-    (hvMap : ∀ {a b} (l : @Quiver.Path O V a b), E.vMap l ≍ l)
-    {φ : ∀ {a b c d : O} {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d}
-      {l : @Quiver.Path O V a c} {r : @Quiver.Path O V b d}, D₁.Cell p q l r → D₂.Cell p q l r}
-    (hφ : ∀ {a b c d : O} {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d}
-      {l : @Quiver.Path O V a c} {r : @Quiver.Path O V b d} (α : D₁.Cell p q l r), φ α ≍ E.map α)
-    {a b c d e' f : O} {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d}
-    {r : @Quiver.Path O H e' f} {l : @Quiver.Path O V a c} {m : @Quiver.Path O V b d}
-    {n : @Quiver.Path O V c e'} {t : @Quiver.Path O V d f}
-    (α : D₁.Cell p q l m) (β : D₁.Cell q r n t) :
-    φ (D₁.vComp α β) = D₂.vComp (φ α) (φ β) := by
-  apply eq_of_heq
-  refine (hφ _).trans ((heq_of_eq (E.map_vComp α β)).trans ?_)
-  refine (DoubleCategoryStruct.Cell.cast_heq (D := D₂.toDoubleCategoryStruct) _ _ _ _ _).trans ?_
-  exact vComp_heq D₂ (hobj a) (hobj b) (hobj c) (hobj d) (hobj e') (hobj f)
-    (hhMap p) (hhMap q) (hhMap r) (hvMap l) (hvMap m) (hvMap n) (hvMap t)
-    (hφ α).symm (hφ β).symm
-
-private theorem preservesHorizontal_from_heq
-    {O : Type u₁} {H : Quiver.{h₁} O} {V : Quiver.{v₁} O}
-    {D₁ : ImplicitDoubleCategory.{s₁} O H V} {R₁ : D₁.Representation}
-    {D₂ : ImplicitDoubleCategory.{s₁} O H V} {R₂ : D₂.Representation}
-    (E : RepresentedImplicitDoubleFunctor R₁ R₂)
-    (hobj : ∀ a, E.obj a = a) (hhGen : ∀ {a b} (f : @Quiver.Hom O H a b), E.hGenerator f ≍ f)
-    {φ : ∀ {a b c d : O} {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d}
-      {l : @Quiver.Path O V a c} {r : @Quiver.Path O V b d}, D₁.Cell p q l r ≃ D₂.Cell p q l r}
-    {hHId : ∀ {a b} (l : @Quiver.Path O V a b), φ (D₁.hId l) = D₂.hId l}
-    {hVId : ∀ {a b} (p : @Quiver.Path O H a b), φ (D₁.vId p) = D₂.vId p}
-    {hHComp : ∀ {a b c d e' f : O} {p : @Quiver.Path O H a b} {q : @Quiver.Path O H b c}
-      {r : @Quiver.Path O H d e'} {t : @Quiver.Path O H e' f}
-      {l : @Quiver.Path O V a d} {m : @Quiver.Path O V b e'} {n : @Quiver.Path O V c f}
-      (α : D₁.Cell p r l m) (β : D₁.Cell q t m n), φ (D₁.hComp α β) = D₂.hComp (φ α) (φ β)}
-    {hVComp : ∀ {a b c d e' f : O} {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d}
-      {r : @Quiver.Path O H e' f} {l : @Quiver.Path O V a c} {m : @Quiver.Path O V b d}
-      {n : @Quiver.Path O V c e'} {t : @Quiver.Path O V d f}
-      (α : D₁.Cell p q l m) (β : D₁.Cell q r n t), φ (D₁.vComp α β) = D₂.vComp (φ α) (φ β)}
-    (hφ : ∀ {a b c d : O} {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d}
-      {l : @Quiver.Path O V a c} {r : @Quiver.Path O V b d} (α : D₁.Cell p q l r), φ α ≍ E.map α) :
-    ImplicitDoubleFunctor.PreservesHorizontalRepresentation
-      (ImplicitDoubleFunctor.ofCellEquiv φ hHId hVId hHComp hVComp)
-      R₁.horizontal R₂.horizontal where
-  map_unit a := eq_of_heq ((hhGen _).symm.trans ((heq_of_eq (E.horizontal.map_unit a)).trans
-    (congr_arg_heq R₂.horizontal.unit (hobj a))))
-  map_mul f g := eq_of_heq ((hhGen _).symm.trans ((heq_of_eq (E.horizontal.map_mul f g)).trans
-    (mul_heq R₂.horizontal (hobj _) (hobj _) (hobj _) (hhGen f) (hhGen g))))
-  map_unitIso_hom a := by
-    apply eq_of_heq
-    refine (hφ _).trans ((heq_of_eq (E.horizontal.map_unitIso_hom a)).trans ?_)
-    refine (DoubleCategoryStruct.Cell.cast_heq (D := D₂.toDoubleCategoryStruct) _ _ _ _ _).trans ?_
-    exact (unitIso_cell_heq R₂.horizontal (hobj a)).trans
-      (DoubleCategoryStruct.Cell.cast_heq (D := D₂.toDoubleCategoryStruct) _ _ _ _ _).symm
-  map_mulIso_hom f g := by
-    apply eq_of_heq
-    refine (hφ _).trans ((heq_of_eq (E.horizontal.map_mulIso_hom f g)).trans ?_)
-    refine (DoubleCategoryStruct.Cell.cast_heq (D := D₂.toDoubleCategoryStruct) _ _ _ _ _).trans ?_
-    exact (mulIso_cell_heq R₂.horizontal (hobj _) (hobj _) (hobj _)
-      (hhGen f) (hhGen g)).trans
-      (DoubleCategoryStruct.Cell.cast_heq (D := D₂.toDoubleCategoryStruct) _ _ _ _ _).symm
-
-private theorem preservesVertical_from_heq
-    {O : Type u₁} {H : Quiver.{h₁} O} {V : Quiver.{v₁} O}
-    {D₁ : ImplicitDoubleCategory.{s₁} O H V} {R₁ : D₁.Representation}
-    {D₂ : ImplicitDoubleCategory.{s₁} O H V} {R₂ : D₂.Representation}
-    (E : RepresentedImplicitDoubleFunctor R₁ R₂)
-    (hobj : ∀ a, E.obj a = a) (hvGen : ∀ {a b} (f : @Quiver.Hom O V a b), E.vGenerator f ≍ f)
-    {φ : ∀ {a b c d : O} {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d}
-      {l : @Quiver.Path O V a c} {r : @Quiver.Path O V b d}, D₁.Cell p q l r ≃ D₂.Cell p q l r}
-    {hHId : ∀ {a b} (l : @Quiver.Path O V a b), φ (D₁.hId l) = D₂.hId l}
-    {hVId : ∀ {a b} (p : @Quiver.Path O H a b), φ (D₁.vId p) = D₂.vId p}
-    {hHComp : ∀ {a b c d e' f : O} {p : @Quiver.Path O H a b} {q : @Quiver.Path O H b c}
-      {r : @Quiver.Path O H d e'} {t : @Quiver.Path O H e' f}
-      {l : @Quiver.Path O V a d} {m : @Quiver.Path O V b e'} {n : @Quiver.Path O V c f}
-      (α : D₁.Cell p r l m) (β : D₁.Cell q t m n), φ (D₁.hComp α β) = D₂.hComp (φ α) (φ β)}
-    {hVComp : ∀ {a b c d e' f : O} {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d}
-      {r : @Quiver.Path O H e' f} {l : @Quiver.Path O V a c} {m : @Quiver.Path O V b d}
-      {n : @Quiver.Path O V c e'} {t : @Quiver.Path O V d f}
-      (α : D₁.Cell p q l m) (β : D₁.Cell q r n t), φ (D₁.vComp α β) = D₂.vComp (φ α) (φ β)}
-    (hφ : ∀ {a b c d : O} {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d}
-      {l : @Quiver.Path O V a c} {r : @Quiver.Path O V b d} (α : D₁.Cell p q l r), φ α ≍ E.map α) :
-    ImplicitDoubleFunctor.PreservesHorizontalRepresentation
-      (ImplicitDoubleFunctor.ofCellEquiv φ hHId hVId hHComp hVComp).transpose
-      R₁.vertical R₂.vertical where
-  map_unit a := eq_of_heq ((hvGen _).symm.trans ((heq_of_eq (E.vertical.map_unit a)).trans
-    (congr_arg_heq R₂.vertical.unit (hobj a))))
-  map_mul f g := eq_of_heq ((hvGen _).symm.trans ((heq_of_eq (E.vertical.map_mul f g)).trans
-    (mul_heq R₂.vertical (hobj _) (hobj _) (hobj _) (hvGen f) (hvGen g))))
-  map_unitIso_hom a := by
-    apply eq_of_heq
-    refine (hφ _).trans ((heq_of_eq (E.vertical.map_unitIso_hom a)).trans ?_)
-    refine (DoubleCategoryStruct.Cell.cast_heq
-      (D := D₂.transpose.toDoubleCategoryStruct) _ _ _ _ _).trans ?_
-    exact (unitIso_cell_heq R₂.vertical (hobj a)).trans
-      (DoubleCategoryStruct.Cell.cast_heq
-        (D := D₂.transpose.toDoubleCategoryStruct) _ _ _ _ _).symm
-  map_mulIso_hom f g := by
-    apply eq_of_heq
-    refine (hφ _).trans ((heq_of_eq (E.vertical.map_mulIso_hom f g)).trans ?_)
-    refine (DoubleCategoryStruct.Cell.cast_heq
-      (D := D₂.transpose.toDoubleCategoryStruct) _ _ _ _ _).trans ?_
-    exact (mulIso_cell_heq R₂.vertical (hobj _) (hobj _) (hobj _) (hvGen f) (hvGen g)).trans
-      (DoubleCategoryStruct.Cell.cast_heq
-        (D := D₂.transpose.toDoubleCategoryStruct) _ _ _ _ _).symm
-
-private theorem ofCellEquiv_eq_of_heq
-    {O : Type u₁} {H : Quiver.{h₁} O} {V : Quiver.{v₁} O}
-    {D₁ : ImplicitDoubleCategory.{s₁} O H V} {R₁ : D₁.Representation}
-    {D₂ : ImplicitDoubleCategory.{s₁} O H V} {R₂ : D₂.Representation}
-    {E : RepresentedImplicitDoubleIso R₁ R₂}
-    {φ : ∀ {a b c d : O} {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d}
-      {l : @Quiver.Path O V a c} {r : @Quiver.Path O V b d}, D₁.Cell p q l r ≃ D₂.Cell p q l r}
-    (hHId : ∀ {a b} (l : @Quiver.Path O V a b), φ (D₁.hId l) = D₂.hId l)
-    (hVId : ∀ {a b} (p : @Quiver.Path O H a b), φ (D₁.vId p) = D₂.vId p)
-    (hHComp : ∀ {a b c d e' f : O} {p : @Quiver.Path O H a b} {q : @Quiver.Path O H b c}
-      {r : @Quiver.Path O H d e'} {t : @Quiver.Path O H e' f}
-      {l : @Quiver.Path O V a d} {m : @Quiver.Path O V b e'} {n : @Quiver.Path O V c f}
-      (α : D₁.Cell p r l m) (β : D₁.Cell q t m n),
-      φ (D₁.hComp α β) = D₂.hComp (φ α) (φ β))
-    (hVComp : ∀ {a b c d e' f : O} {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d}
-      {r : @Quiver.Path O H e' f} {l : @Quiver.Path O V a c} {m : @Quiver.Path O V b d}
-      {n : @Quiver.Path O V c e'} {t : @Quiver.Path O V d f}
-      (α : D₁.Cell p q l m) (β : D₁.Cell q r n t),
-      φ (D₁.vComp α β) = D₂.vComp (φ α) (φ β))
-    (horiz : ImplicitDoubleFunctor.PreservesHorizontalRepresentation
-      (ImplicitDoubleFunctor.ofCellEquiv φ hHId hVId hHComp hVComp) R₁.horizontal R₂.horizontal)
-    (vert : ImplicitDoubleFunctor.PreservesHorizontalRepresentation
-      (ImplicitDoubleFunctor.ofCellEquiv φ hHId hVId hHComp hVComp).transpose
-      R₁.vertical R₂.vertical)
-    (hobj : ∀ a, E.hom.obj a = a)
-    (hhMap : ∀ {a b} (p : @Quiver.Path O H a b), E.hom.hMap p ≍ p)
-    (hvMap : ∀ {a b} (l : @Quiver.Path O V a b), E.hom.vMap l ≍ l)
-    (hφ : ∀ {a b c d : O} {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d}
-      {l : @Quiver.Path O V a c} {r : @Quiver.Path O V b d} (α : D₁.Cell p q l r),
-      φ α ≍ E.hom.map α) :
-    RepresentedImplicitDoubleIso.ofCellEquiv φ hHId hVId hHComp hVComp horiz vert = E := by
-  apply RepresentedImplicitDoubleIso.ext
-  apply RepresentedImplicitDoubleFunctor.ext
-  apply ImplicitDoubleFunctor.ext
-  refine StrictDoubleFunctor.hext (fun a ↦ (hobj a).symm)
-    (fun {_ _} p ↦ (hhMap p).symm) (fun {_ _} l ↦ (hvMap l).symm) ?_
-  intro a b c d p q l r α
-  exact hφ α
-
-end Helpers
-
 variable (B : Type u) [CategoryTheory.Bicategory.{w, v} B] [Bicategory.Strict B]
 
 /-- Evaluating a horizontal path in the strict ambient bicategory's edge category agrees
@@ -615,12 +314,12 @@ private theorem expandExtractCellEquiv_trans_heq {a b c d : B}
 /-- Comparing the represented left-adjoint path double category with the expansion of
 ordinary left-adjoint squares, via extraction and the ordinary comparison. Its boundary
 maps are identity maps so forward and inverse cell maps compose directly on fixed paths. -/
-@[simps! -isSimp hom_obj hom_hMap hom_vMap hom_hGenerator hom_vGenerator
+@[expose, simps! -isSimp hom_obj hom_hMap hom_vMap hom_hGenerator hom_vGenerator
   inv_obj inv_hMap inv_vMap inv_hGenerator inv_vGenerator]
-noncomputable abbrev expandOrdinaryIso :
+noncomputable def expandOrdinaryIso :
     RepresentedImplicitDoubleIso (representation B)
       (ordinaryLeftAdjointDoubleCategory B).expandRepresentation :=
-  RepresentedImplicitDoubleIso.ofCellEquiv
+  RepresentedImplicitDoubleIso.ofCellEquivOfHeq
     (fun {a b c d p q l r} ↦
       ((representation B).expandExtractCellEquiv p q l r).trans
         { toFun := fun (γ : (representation B).extract.expand.Cell p q l r) ↦
@@ -629,48 +328,18 @@ noncomputable abbrev expandOrdinaryIso :
             (extractOrdinaryIso B).inv.map β
           left_inv := fun γ ↦ eq_of_heq ((extractOrdinaryIso B).inv_map_hom_map_heq γ)
           right_inv := fun β ↦ eq_of_heq ((extractOrdinaryIso B).hom_map_inv_map_heq β) })
+    ((representation B).expandExtractIso.trans (extractOrdinaryIso B).expandRepresented).hom
     (by
-      intro a b l
-      exact functor_hId_from_heq _ (fun _ ↦ by
-          rw [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom]; rfl)
-        (fun _ ↦ trans_expand_hom_vMap B _) (fun γ ↦ expandExtractCellEquiv_trans_heq B γ) l)
-    (by
-      intro a b p
-      exact functor_vId_from_heq _ (fun _ ↦ by
-          rw [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom]; rfl)
-        (fun _ ↦ trans_expand_hom_hMap B _) (fun γ ↦ expandExtractCellEquiv_trans_heq B γ) p)
-    (by
-      intro a b c d e' f p q r t l m n α β
-      exact functor_hComp_from_heq _ (fun _ ↦ by
-          rw [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom]; rfl)
-        (fun _ ↦ trans_expand_hom_hMap B _) (fun _ ↦ trans_expand_hom_vMap B _)
-        (fun γ ↦ expandExtractCellEquiv_trans_heq B γ) α β)
-    (by
-      intro a b c d e' f p q r l m n t α β
-      exact functor_vComp_from_heq _ (fun _ ↦ by
-          rw [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom]; rfl)
-        (fun _ ↦ trans_expand_hom_hMap B _) (fun _ ↦ trans_expand_hom_vMap B _)
-        (fun γ ↦ expandExtractCellEquiv_trans_heq B γ) α β)
-    (by
-      exact preservesHorizontal_from_heq _
-        (fun _ ↦ by
-          rw [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom]; rfl)
-        (fun _ ↦ by
-          rw [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom]
-          exact HEq.rfl)
-        (fun γ ↦ expandExtractCellEquiv_trans_heq B γ))
-    (by
-      exact preservesVertical_from_heq _
-        (fun _ ↦ by
-          rw [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom]; rfl)
-        (fun _ ↦ by
-          rw [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom]
-          exact HEq.rfl)
-        (fun γ ↦ expandExtractCellEquiv_trans_heq B γ))
+      intro _
+      rw [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom]; rfl)
+    (by exact fun _ ↦ trans_expand_hom_hMap B _)
+    (by exact fun _ ↦ trans_expand_hom_vMap B _)
+    (by exact fun γ ↦ expandExtractCellEquiv_trans_heq B γ)
 
-attribute [simp] expandOrdinaryIso_hom_obj expandOrdinaryIso_hom_hMap expandOrdinaryIso_hom_vMap
-  expandOrdinaryIso_hom_hGenerator expandOrdinaryIso_hom_vGenerator
-  expandOrdinaryIso_inv_obj expandOrdinaryIso_inv_hMap expandOrdinaryIso_inv_vMap
+-- Keep `hMap`/`vMap` projection lemmas non-simp: `ImplicitDoubleFunctor.{h,v}Map_eq_mapPath`
+-- is the simp normal form for path maps of non-reducible implicit double functors.
+attribute [simp] expandOrdinaryIso_hom_obj expandOrdinaryIso_hom_hGenerator
+  expandOrdinaryIso_hom_vGenerator expandOrdinaryIso_inv_obj
   expandOrdinaryIso_inv_hGenerator expandOrdinaryIso_inv_vGenerator
 
 /-- The direct expansion comparison equals the composite of expansion-after-extraction and
@@ -678,7 +347,7 @@ expanded ordinary extraction as full represented double isomorphisms. -/
 theorem expandOrdinaryIso_eq_trans :
     expandOrdinaryIso B =
       (representation B).expandExtractIso.trans (extractOrdinaryIso B).expandRepresented :=
-  ofCellEquiv_eq_of_heq _ _ _ _ _ _
+  RepresentedImplicitDoubleIso.ofCellEquivOfHeq_eq _ _
     (fun _ ↦ by
       rw [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom]; rfl)
     (fun _ ↦ trans_expand_hom_hMap B _) (fun _ ↦ trans_expand_hom_vMap B _)
@@ -688,12 +357,14 @@ variable {B} {a b c d : B} {p : Path a b} {q : Path c d}
   {l : @Path B (adjunctionQuiver B) a c} {r : @Path B (adjunctionQuiver B) b d}
 
 /-- Inverse after forward comparison fixes every left-adjoint path cell. -/
+@[simp]
 theorem expandOrdinaryIso_inv_map_hom_map
     (α : (leftAdjointDoubleCategory B).Cell p q l r) :
     (expandOrdinaryIso B).inv.map ((expandOrdinaryIso B).hom.map α) = α :=
   eq_of_heq ((expandOrdinaryIso B).toStrictDoubleIso.inv_map_hom_map_heq α)
 
 /-- Forward after inverse comparison fixes every expanded ordinary left-adjoint cell. -/
+@[simp]
 theorem expandOrdinaryIso_hom_map_inv_map
     (α : (ordinaryLeftAdjointDoubleCategory B).expand.Cell p q l r) :
     (expandOrdinaryIso B).hom.map ((expandOrdinaryIso B).inv.map α) = α :=
@@ -729,7 +400,7 @@ theorem cellEquiv_expandOrdinaryIso_hom_map
         (congrArg Adj.Hom.l (composePath_eq_evalAdjunction l))
         (composePath_eq_eval q)).symm := by
   apply (conj_eqToHom_iff_heq' _ _ _ _).2
-  dsimp only [Equiv.trans_apply, Equiv.coe_fn_mk]
+  dsimp only [expandOrdinaryIso, Equiv.trans_apply, Equiv.coe_fn_mk]
   -- Unfold expanded-cell indexing to match `cellEquiv_extractOrdinaryIso_hom_map`.
   erw [cellEquiv_extractOrdinaryIso_hom_map]
   rw [ImplicitDoubleCategory.Representation.expandExtractCellEquiv_apply]
@@ -838,57 +509,27 @@ private theorem expandExtractCellEquiv_trans_heq {a b c d : B}
 /-- Comparing the represented right-adjoint path double category with the expansion of
 ordinary right-adjoint squares, via extraction and the ordinary comparison. Its boundary
 maps are identity maps so forward and inverse cell maps compose directly on fixed paths. -/
-@[simps! -isSimp hom_obj hom_hMap hom_vMap hom_hGenerator hom_vGenerator
+@[expose, simps! -isSimp hom_obj hom_hMap hom_vMap hom_hGenerator hom_vGenerator
   inv_obj inv_hMap inv_vMap inv_hGenerator inv_vGenerator]
-noncomputable abbrev expandOrdinaryIso :
+noncomputable def expandOrdinaryIso :
     RepresentedImplicitDoubleIso (representation B)
       (ordinaryRightAdjointDoubleCategory B).expandRepresentation :=
-  RepresentedImplicitDoubleIso.ofCellEquiv
+  RepresentedImplicitDoubleIso.ofCellEquivOfHeq
     (fun {a b c d p q l r} ↦
       ((representation B).expandExtractCellEquiv p q l r).trans
         (Equiv.refl ((ordinaryRightAdjointDoubleCategory B).expand.Cell p q l r)))
+    ((representation B).expandExtractIso.trans (extractOrdinaryIso B).expandRepresented).hom
     (by
-      intro a b l
-      exact functor_hId_from_heq _ (fun _ ↦ by
-          rw [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom]; rfl)
-        (fun _ ↦ trans_expand_hom_vMap B _) (fun γ ↦ expandExtractCellEquiv_trans_heq B γ) l)
-    (by
-      intro a b p
-      exact functor_vId_from_heq _ (fun _ ↦ by
-          rw [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom]; rfl)
-        (fun _ ↦ trans_expand_hom_hMap B _) (fun γ ↦ expandExtractCellEquiv_trans_heq B γ) p)
-    (by
-      intro a b c d e' f p q r t l m n α β
-      exact functor_hComp_from_heq _ (fun _ ↦ by
-          rw [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom]; rfl)
-        (fun _ ↦ trans_expand_hom_hMap B _) (fun _ ↦ trans_expand_hom_vMap B _)
-        (fun γ ↦ expandExtractCellEquiv_trans_heq B γ) α β)
-    (by
-      intro a b c d e' f p q r l m n t α β
-      exact functor_vComp_from_heq _ (fun _ ↦ by
-          rw [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom]; rfl)
-        (fun _ ↦ trans_expand_hom_hMap B _) (fun _ ↦ trans_expand_hom_vMap B _)
-        (fun γ ↦ expandExtractCellEquiv_trans_heq B γ) α β)
-    (by
-      exact preservesHorizontal_from_heq _
-        (fun _ ↦ by
-          rw [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom]; rfl)
-        (fun _ ↦ by
-          rw [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom]
-          exact HEq.rfl)
-        (fun γ ↦ expandExtractCellEquiv_trans_heq B γ))
-    (by
-      exact preservesVertical_from_heq _
-        (fun _ ↦ by
-          rw [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom]; rfl)
-        (fun _ ↦ by
-          rw [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom]
-          exact HEq.rfl)
-        (fun γ ↦ expandExtractCellEquiv_trans_heq B γ))
+      intro _
+      rw [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom]; rfl)
+    (by exact fun _ ↦ trans_expand_hom_hMap B _)
+    (by exact fun _ ↦ trans_expand_hom_vMap B _)
+    (by exact fun γ ↦ expandExtractCellEquiv_trans_heq B γ)
 
-attribute [simp] expandOrdinaryIso_hom_obj expandOrdinaryIso_hom_hMap expandOrdinaryIso_hom_vMap
-  expandOrdinaryIso_hom_hGenerator expandOrdinaryIso_hom_vGenerator
-  expandOrdinaryIso_inv_obj expandOrdinaryIso_inv_hMap expandOrdinaryIso_inv_vMap
+-- Keep `hMap`/`vMap` projection lemmas non-simp: `ImplicitDoubleFunctor.{h,v}Map_eq_mapPath`
+-- is the simp normal form for path maps of non-reducible implicit double functors.
+attribute [simp] expandOrdinaryIso_hom_obj expandOrdinaryIso_hom_hGenerator
+  expandOrdinaryIso_hom_vGenerator expandOrdinaryIso_inv_obj
   expandOrdinaryIso_inv_hGenerator expandOrdinaryIso_inv_vGenerator
 
 /-- The direct expansion comparison equals the composite of expansion-after-extraction and
@@ -896,7 +537,7 @@ expanded ordinary extraction as full represented double isomorphisms. -/
 theorem expandOrdinaryIso_eq_trans :
     expandOrdinaryIso B =
       (representation B).expandExtractIso.trans (extractOrdinaryIso B).expandRepresented :=
-  ofCellEquiv_eq_of_heq _ _ _ _ _ _
+  RepresentedImplicitDoubleIso.ofCellEquivOfHeq_eq _ _
     (fun _ ↦ by
       rw [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom]; rfl)
     (fun _ ↦ trans_expand_hom_hMap B _) (fun _ ↦ trans_expand_hom_vMap B _)
@@ -906,12 +547,14 @@ variable {B} {a b c d : B} {p : Path a b} {q : Path c d}
   {l : @Path B (adjunctionQuiver B) a c} {r : @Path B (adjunctionQuiver B) b d}
 
 /-- Inverse after forward comparison fixes every right-adjoint path cell. -/
+@[simp]
 theorem expandOrdinaryIso_inv_map_hom_map
     (β : (rightAdjointDoubleCategory B).Cell p q l r) :
     (expandOrdinaryIso B).inv.map ((expandOrdinaryIso B).hom.map β) = β :=
   eq_of_heq ((expandOrdinaryIso B).toStrictDoubleIso.inv_map_hom_map_heq β)
 
 /-- Forward after inverse comparison fixes every expanded ordinary right-adjoint cell. -/
+@[simp]
 theorem expandOrdinaryIso_hom_map_inv_map
     (β : (ordinaryRightAdjointDoubleCategory B).expand.Cell p q l r) :
     (expandOrdinaryIso B).hom.map ((expandOrdinaryIso B).inv.map β) = β :=

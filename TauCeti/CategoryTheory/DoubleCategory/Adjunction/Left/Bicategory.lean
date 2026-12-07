@@ -305,6 +305,31 @@ theorem generatorEvaluation_comp_generatorInclusion :
   · intro a b f g α
     exact heq_of_eq ((fullyFaithfulGeneratorEvaluation B a b).preimage_map α)
 
+/-- Evaluating right whiskering of a horizontal globular cell between nonempty paths by a
+singleton path simply whiskers the evaluated 2-cell on the right by that arrow. -/
+@[simp]
+theorem horizontalEvaluation_hWhiskerRight_toPath {B : Type u} [Bicategory.{w, v} B]
+    {a b c b' d : B} {p : Quiver.Path a b} {g : b ⟶ c}
+    {q : Quiver.Path a b'} {h : b' ⟶ c}
+    (α : (⟨p.cons g⟩ : (leftAdjointDoubleCategory B).HorizontalGlobular a c) ⟶ ⟨q.cons h⟩)
+    (f : c ⟶ d) :
+    (horizontalEvaluation B a d).map
+        (((leftAdjointDoubleCategory B).hWhiskerRight f.toPath).map α) =
+      (horizontalEvaluation B a c).map α ▷ f := by
+  -- `hWhiskerRight` is bicategorical right whiskering in the horizontal globular bicategory.
+  change (pathEvaluation B).map₂
+    (@CategoryTheory.Bicategory.whiskerRight (leftAdjointDoubleCategory B).HorizontalBicategory
+      _ ⟨a⟩ ⟨c⟩ ⟨d⟩ _ _ α ⟨f.toPath⟩) = _
+  rw [(pathEvaluation B).map₂_whisker_right, StrictPseudofunctor.mapComp_eq_eqToIso,
+    StrictPseudofunctor.mapComp_eq_eqToIso]
+  simp only [pathEvaluation_map₂, eqToIso.hom, eqToIso.inv, Paths.eqToHom_def]
+  erw [Paths.whiskerRight_def, Quiver.Path.whiskerRightEval_def, Quiver.Path.evalComp_toPath,
+    Quiver.Path.evalComp_toPath, Quiver.Path.evalCons_cons, Quiver.Path.evalCons_cons]
+  simp only [Iso.refl_hom, Iso.refl_inv]
+  erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id, Category.id_comp,
+    Category.comp_id]
+  rfl
+
 /-- Evaluating the recursive horizontal representation isomorphism gives the equality
 isomorphism identifying the evaluated path with its representative. -/
 @[simp]
@@ -327,19 +352,9 @@ theorem horizontalRepresentation_repIso_hom {B : Type u} [Bicategory.{w, v} B]
     | cons p g =>
       erw [HorizontalRepresentation.repIso_cons_cons, Iso.trans_hom, Functor.map_comp,
         horizontalRepresentation_mulIso_hom, Category.comp_id]
-      -- `hWhiskerRight` is bicategorical right whiskering in the horizontal globular bicategory.
-      change (pathEvaluation B).map₂
-        (@CategoryTheory.Bicategory.whiskerRight (leftAdjointDoubleCategory B).HorizontalBicategory
-          _ ⟨a⟩ ⟨_⟩ ⟨_⟩ _ _ ((horizontalRepresentation B).repIso (p.cons g)).hom ⟨f.toPath⟩) = _
-      rw [(pathEvaluation B).map₂_whisker_right, StrictPseudofunctor.mapComp_eq_eqToIso,
-        StrictPseudofunctor.mapComp_eq_eqToIso]
-      simp only [pathEvaluation_map₂, eqToIso.hom, eqToIso.inv, Paths.eqToHom_def]
-      erw [Paths.whiskerRight_def, Quiver.Path.whiskerRightEval_def, Quiver.Path.evalComp_toPath,
-        Quiver.Path.evalComp_toPath, Quiver.Path.evalCons_cons, Quiver.Path.evalCons_cons]
-      simp only [Iso.refl_hom, Iso.refl_inv]
-      erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id, Category.id_comp,
-        Category.comp_id, ih, CategoryTheory.Bicategory.eqToHom_whiskerRight]
-      rfl
+      exact (horizontalEvaluation_hWhiskerRight_toPath (q := .nil)
+        ((horizontalRepresentation B).repIso (p.cons g)).hom f).trans
+        (by erw [ih, CategoryTheory.Bicategory.eqToHom_whiskerRight]; rfl)
 
 /-- Evaluating the inverse recursive horizontal comparison gives the opposite equality map. -/
 @[simp]

@@ -88,6 +88,30 @@ theorem verticalEvaluation_vComp
   erw [hCompFunctor_map_cell, DoubleCategoryStruct.transpose_hComp]
   exact verticalCellEquiv_vComp α.cell β.cell
 
+/-- Evaluating right whiskering of a vertical globular cell between nonempty adjunction paths
+by a singleton adjunction path simply whiskers the evaluated conjugate pair on the right. -/
+@[simp]
+theorem verticalEvaluation_hWhiskerRight_toPath {a b c b' d : B}
+    {l : @Path B (adjunctionQuiver B) a b} {g : Adj.Hom b c}
+    {r : @Path B (adjunctionQuiver B) a b'} {h : Adj.Hom b' c}
+    (α : (⟨@Path.cons B (adjunctionQuiver B) _ _ _ l g⟩ :
+        (leftAdjointDoubleCategory B).VerticalGlobular a c) ⟶
+      ⟨@Path.cons B (adjunctionQuiver B) _ _ _ r h⟩)
+    (f : Adj.Hom c d) :
+    ((verticalEvaluation B a d).map
+        (((leftAdjointDoubleCategory B).transpose.hWhiskerRight
+          (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ f)).map α)).unop =
+      ((verticalEvaluation B a c).map α).unop ▷ f := by
+  -- Identify vertical globular whiskering with the composition bifunctor on an identity.
+  change ((verticalEvaluation B a d).map
+    ((leftAdjointDoubleCategory B).transpose.hCompFunctor.map
+      (Prod.mkHom α (𝟙 _)))).unop = _
+  rw [verticalEvaluation_vComp]
+  erw [Path.evalAdjunctionComp_cons_toPath, Path.evalAdjunctionComp_cons_toPath,
+    (verticalEvaluation B c d).map_id, unop_id, Iso.refl_hom, Iso.refl_inv,
+    Category.id_comp, Category.comp_id, whiskerLeft_id, Category.comp_id]
+  rfl
+
 /-- Evaluating the recursive vertical representation isomorphism yields the opposite
 equality map identifying the evaluated adjunction with its representative. -/
 @[simp]
@@ -112,18 +136,11 @@ theorem verticalRepresentation_repIso_hom
       erw [HorizontalRepresentation.repIso_cons_cons, Iso.trans_hom, Functor.map_comp,
         verticalRepresentation_mulIso_hom, Category.comp_id]
       apply Quiver.Hom.unop_inj
-      -- Identify vertical globular whiskering with the composition bifunctor on an identity.
-      change ((verticalEvaluation B a _).map
-        ((leftAdjointDoubleCategory B).transpose.hCompFunctor.map
-          (Prod.mkHom ((verticalRepresentation B).repIso
-            (@Path.cons B (adjunctionQuiver B) _ _ _ l g)).hom (𝟙 _)))).unop = _
-      rw [verticalEvaluation_vComp]
-      -- Unfold singleton-path and functor-object wrappers in the vertical evaluation target.
-      erw [Path.evalAdjunctionComp_cons_toPath, Path.evalAdjunctionComp_cons_toPath,
-        (verticalEvaluation B _ _).map_id, unop_id, Iso.refl_hom, Iso.refl_inv,
-        Category.id_comp, Category.comp_id, whiskerLeft_id, Category.comp_id,
-        congrArg Quiver.Hom.unop ih, eqToHom_unop, eqToHom_unop, eqToHom_whiskerRight]
-      rfl
+      exact (verticalEvaluation_hWhiskerRight_toPath (r := @Path.nil B (adjunctionQuiver B) a)
+        ((verticalRepresentation B).repIso
+          (@Path.cons B (adjunctionQuiver B) _ _ _ l g)).hom f).trans
+        (by erw [congrArg Quiver.Hom.unop ih, eqToHom_unop, eqToHom_unop,
+          eqToHom_whiskerRight]; rfl)
 
 /-- Evaluating the inverse recursive vertical comparison gives the opposite equality map. -/
 @[simp]
