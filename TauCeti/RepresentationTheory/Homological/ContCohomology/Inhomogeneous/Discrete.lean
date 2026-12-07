@@ -316,7 +316,7 @@ theorem homogeneousCochainsLinearEquiv_cochainEquiv2 (c : C2 G M) :
     resolutionEval_zero_apply]
   refine (cochainEquiv2_apply G M c _ _ _).trans ?_
   have h₂ : Fin.partialProd g 2 = g 0 * g 1 := by
-    simpa [Fin.partialProd_one] using Fin.partialProd_succ g 1
+    simpa using Fin.partialProd_succ g 1
   simp only [Fin.tail, Fin.partialProd_zero, Fin.succ_zero_eq_one, Fin.succ_one_eq_two,
     Fin.partialProd_one, h₂, homogeneous2_apply, inv_one, one_mul, one_smul, inv_mul_cancel_left,
     finCochainEquiv2_apply_ofDiscreteModule]

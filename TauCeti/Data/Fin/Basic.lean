@@ -80,7 +80,8 @@ range, so the value is a `dite` rather than a plain application.
 * `Fin.forall_eq_prod_Iio_iff`, `Fin.forall_eq_sum_Iio_iff`: a family on `Fin k` is the family of
   partial products (sums) over `Finset.Iio` of `f` exactly when it starts at `1` (`0`) and each
   step multiplies by (adds) the corresponding value of `f`.
-* `Fin.partialProd_one`: the first partial product of a tuple in a monoid is its first entry.
+* `Fin.partialProd_one`, `Fin.partialSum_one`: the first partial product (sum) of a tuple in a
+  monoid is its first entry.
 * `Fin.partialProd_last_eq_mul_tail`, `Fin.partialProd_last_eq_init_mul`: the final partial
   product of a tuple in a monoid, split at its first or its last entry.
 * `Fin.castSucc_add_one_of_ne_last`, `Fin.castSucc_sub_one_of_ne_zero`: how `Fin.castSucc`
@@ -366,6 +367,8 @@ theorem prod_contractNth_castSucc {M : Type*} [CommMonoid M] {n : ℕ} (j : Fin 
     hlast]
 
 /-- The first partial product of a tuple is its first entry. -/
+@[to_additive (attr := simp) partialSum_one
+  /-- The first partial sum of a tuple is its first entry. -/]
 theorem partialProd_one {M : Type*} [Monoid M] {n : ℕ} (g : Fin (n + 1) → M) :
     partialProd g 1 = g 0 := by
   simpa using partialProd_succ g 0
