@@ -65,20 +65,4 @@ theorem tensorProductHomLeft_apply (a : V) :
 theorem tensorProductHomRight_apply (b : W) :
     A.tensorProductHomRight B b = A.vacuum ⊗ₜ[R] b := rfl
 
-/-- Restricting the tensor-product adjoint module to the left factor gives its lifted fields. -/
-@[simp]
-theorem adjointWeakModule_pullback_tensorProductHomLeft_field (a : V) :
-    ((A.tensorProduct B).adjointWeakModule.pullback (A.tensorProductHomLeft B)).field a =
-      (A.field a).rTensor W := by
-  simpa only [WeakModule.pullback_field, LinearMap.comp_apply, Hom.coe_toLinearMap,
-    adjointWeakModule_field, tensorProductHomLeft_apply] using A.tensorProduct_field_left B a
-
-/-- Restricting the tensor-product adjoint module to the right factor gives its lifted fields. -/
-@[simp]
-theorem adjointWeakModule_pullback_tensorProductHomRight_field (b : W) :
-    ((A.tensorProduct B).adjointWeakModule.pullback (A.tensorProductHomRight B)).field b =
-      (B.field b).lTensor V := by
-  simpa only [WeakModule.pullback_field, LinearMap.comp_apply, Hom.coe_toLinearMap,
-    adjointWeakModule_field, tensorProductHomRight_apply] using A.tensorProduct_field_right B b
-
 end TauCeti.FormalVertexAxioms
