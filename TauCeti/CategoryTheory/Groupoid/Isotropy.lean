@@ -217,7 +217,7 @@ theorem conj_comp (f : x ⟶ y) (g : y ⟶ z) : conj (f ≫ g) = (conj f).trans 
 
 /-- Conjugation along `f` is inverse to conjugation along `inv f`. -/
 @[simp]
-theorem symm_conj (f : x ⟶ y) : (conj f).symm = conj (inv f) :=
+theorem conj_symm (f : x ⟶ y) : (conj f).symm = conj (inv f) :=
   MulEquiv.ext fun k ↦ (MulEquiv.symm_apply_eq _).2 <| by
     rw [← MulEquiv.trans_apply, ← conj_comp, IsIso.inv_hom_id, conj_id, MulEquiv.refl_apply]
 

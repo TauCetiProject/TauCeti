@@ -281,7 +281,7 @@ noncomputable def isotropyConjDiffeomorph {x y : C} (f : x ⟶ y) :
     contMDiff_toFun := contMDiff_isotropyConj I J f
     contMDiff_invFun := by
       have h := contMDiff_isotropyConj I J (inv f)
-      rwa [← Isotropy.symm_conj, ← MulEquiv.coe_toEquiv_symm] at h }
+      rwa [← Isotropy.conj_symm, ← MulEquiv.coe_toEquiv_symm] at h }
 
 /-- The underlying map of the isotropy conjugation diffeomorphism is the group isomorphism
 `TauCeti.Isotropy.conj f`. -/
@@ -302,7 +302,7 @@ theorem isotropyConjDiffeomorph_symm {x y : C} (f : x ⟶ y) :
   letI := isotropyChartedSpace I J y
   Diffeomorph.ext fun g ↦ EquivLike.injective (isotropyConjDiffeomorph I J f) <| by
     rw [Diffeomorph.apply_symm_apply, coe_isotropyConjDiffeomorph, coe_isotropyConjDiffeomorph,
-      ← Isotropy.symm_conj, MulEquiv.apply_symm_apply]
+      ← Isotropy.conj_symm, MulEquiv.apply_symm_apply]
 
 /-- **The tangent space of the isotropy group.** Inside the tangent space of the arrows at an
 isotropy arrow `g`, the tangent space of the isotropy group is `ker ds_g ⊓ ker dt_g`. -/
