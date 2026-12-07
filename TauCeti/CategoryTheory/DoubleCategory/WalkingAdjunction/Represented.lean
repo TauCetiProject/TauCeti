@@ -288,9 +288,8 @@ private theorem pathCellEquiv_eqToHom_comp_eqToHom_heq
     HEq (TauCeti.Bicategory.Paths.pathCellEquiv p.edge q.edge
       (eqToHom hp ≫ α ≫ eqToHom hq).cell)
       (TauCeti.Bicategory.Paths.pathCellEquiv p'.edge q'.edge α.cell) := by
-  subst hp hq
-  simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
-  exact HEq.rfl
+  rw [TauCeti.Bicategory.Paths.pathCellEquiv_eqToHom_comp_eqToHom hp hq α]
+  exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
 
 /-- Evaluating `pathsAdjunctionEquiv` on the generating unit recovers `h.adj.unit` in `B`. -/
 @[simp]
