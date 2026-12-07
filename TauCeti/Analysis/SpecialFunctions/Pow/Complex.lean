@@ -19,7 +19,6 @@ import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
-import TauCeti.RingTheory.Binomial
 
 /-!
 # Principal complex powers: scaling, sector inversion, and estimates

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.RingTheory.Binomial.FilteredSpan
-import Mathlib.Tactic.NoncommRing
 
 /-!
 # Checks of bounded integral binomial expansions

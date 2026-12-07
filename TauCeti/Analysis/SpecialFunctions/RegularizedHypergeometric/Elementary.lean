@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
-import TauCeti.RingTheory.Binomial
 
 /-!
 # The Gauss function `𝐅(a, a + 1/2; c; z²)` at `c = 1/2` and `c = 3/2`
