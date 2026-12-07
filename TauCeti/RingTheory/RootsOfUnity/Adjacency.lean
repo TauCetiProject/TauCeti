@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Logic.Relation
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+public import TauCeti.Logic.ChainConnected
+import Mathlib.Algebra.Algebra.Rat
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+import TauCeti.Data.Nat.Factorization.ModEq
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Pow
 import TauCeti.RingTheory.RootsOfUnity.Closeness
@@ -30,17 +32,16 @@ Adjacent elements have a difference at which `R` is separated, since then
 roots has an order `d > 1` that is not a prime power, then `1 - ζ' / ζ` is a unit, and if
 `d = p ^ e` then `p` is a multiple of `1 - ζ' / ζ`.
 
-A set of elements is connected (`TauCeti.IsRootAdjConnected R Z`) when it is nonempty and any two
-of its members are joined by a chain of adjacent elements inside it. The primitive `n`-th roots of
-unity in a domain containing one are connected when the domain is separated at every odd prime
-dividing `n`, and at `2` when `4 ∣ n`: one changes the prime-power parts of the exponent of a
-primitive root one at a time. A factor `2` of `n` to the first power needs no hypothesis, since
-changing the `2`-part of an exponent prime to `n` then changes nothing.
+A set of roots is connected when it is nonempty and any two of its members are joined by a chain
+of adjacent roots inside it (`Relation.IsChainConnectedOn (TauCeti.RootAdjacent R) Z`). The
+primitive `n`-th roots of unity in a domain containing one are connected when the domain is
+separated at every odd prime dividing `n`, and at `2` when `4 ∣ n`: one changes the prime-power
+parts of the exponent of a primitive root one at a time. A factor `2` of `n` to the first power
+needs no hypothesis, since changing the `2`-part of an exponent prime to `n` then changes nothing.
 
 ## Main definitions
 
 * `TauCeti.RootAdjacent R ζ ζ'`: adjacency of two elements of `R`.
-* `TauCeti.IsRootAdjConnected R Z`: connectedness of a set of elements of `R`.
 
 ## Main results
 
@@ -48,9 +49,8 @@ changing the `2`-part of an exponent prime to `n` then changes nothing.
   elements.
 * `TauCeti.rootAdjacent_iff_isHausdorff_span_sub`: two roots of unity in a domain are adjacent
   exactly when the domain is separated at their difference.
-* `TauCeti.isRootAdjConnected_iff_exists`: a set is connected exactly when one of its members is
-  joined to every other member.
-* `TauCeti.isRootAdjConnected_setOf_isPrimitiveRoot`: the primitive `n`-th roots of unity in a
+* `TauCeti.rootAdjacent_iff_eq`: over a nonzero `ℚ`-algebra adjacency is equality.
+* `TauCeti.isChainConnectedOn_setOf_isPrimitiveRoot`: the primitive `n`-th roots of unity in a
   domain separated at every odd prime dividing `n`, and at `2` when `4 ∣ n`, are connected.
 
 ## References
@@ -74,12 +74,6 @@ def RootAdjacent (ζ ζ' : R) : Prop :=
   ζ = ζ' ∨ ∃ p : ℕ, p.Prime ∧ (∃ e : ℕ, ζ ^ p ^ e = ζ' ^ p ^ e) ∧
     IsHausdorff (Ideal.span {(p : R)}) R
 
-/-- A set of elements of `R` is connected when it is nonempty and any two of its members are
-joined by a chain of adjacent elements lying in the set. -/
-def IsRootAdjConnected (Z : Set R) : Prop :=
-  Z.Nonempty ∧ ∀ ζ ∈ Z, ∀ ζ' ∈ Z,
-    ReflTransGen (fun a b ↦ a ∈ Z ∧ b ∈ Z ∧ RootAdjacent R a b) ζ ζ'
-
 variable {R}
 
 /-- The defining property of `TauCeti.RootAdjacent`. -/
@@ -101,11 +95,28 @@ theorem RootAdjacent.symm {ζ ζ' : R} (h : RootAdjacent R ζ ζ') : RootAdjacen
 theorem rootAdjacent_comm {ζ ζ' : R} : RootAdjacent R ζ ζ' ↔ RootAdjacent R ζ' ζ :=
   ⟨.symm, .symm⟩
 
+instance : Std.Refl (RootAdjacent R) :=
+  ⟨RootAdjacent.refl⟩
+
+instance : Std.Symm (RootAdjacent R) :=
+  ⟨fun _ _ ↦ RootAdjacent.symm⟩
+
 /-- Elements with equal `p ^ e`-th powers are adjacent when `R` is separated at the prime `p`. -/
 theorem RootAdjacent.of_pow_prime_pow_eq {p e : ℕ} (hp : p.Prime) {ζ ζ' : R}
     (h : ζ ^ p ^ e = ζ' ^ p ^ e) (hR : IsHausdorff (Ideal.span {(p : R)}) R) :
     RootAdjacent R ζ ζ' :=
   .inr ⟨p, hp, ⟨e, h⟩, hR⟩
+
+/-- Over a nonzero `ℚ`-algebra adjacency is equality: every prime is a unit, so no prime
+separates the ring. -/
+@[simp]
+theorem rootAdjacent_iff_eq [Algebra ℚ R] [Nontrivial R] {ζ ζ' : R} :
+    RootAdjacent R ζ ζ' ↔ ζ = ζ' := by
+  refine ⟨fun h ↦ ?_, fun h ↦ .inl h⟩
+  obtain h | ⟨p, hp, -, hR⟩ := h
+  · exact h
+  · refine absurd ?_ hR.not_isUnit_of_span_singleton
+    simpa using (IsUnit.mk0 (p : ℚ) (Nat.cast_ne_zero.2 hp.ne_zero)).map (algebraMap ℚ R)
 
 /-- The ring is separated at the difference of two adjacent elements: if
 `ζ ^ p ^ e = ζ' ^ p ^ e`, then `(ζ - ζ') ^ p ^ e ∈ (p)`. -/
@@ -131,8 +142,7 @@ theorem rootAdjacent_iff_isHausdorff_span_sub [IsDomain R] {N : ℕ} (hN : N ≠
   have hωd : IsPrimitiveRoot ω (orderOf ω) := .orderOf ω
   have hu : u ^ N = 1 := Units.ext (by rw [Units.val_pow_eq_pow_val, hζ, Units.val_one])
   have hd : 0 < orderOf ω := orderOf_pos_iff.mpr (isOfFinOrder_iff_pow_eq_one.mpr
-    ⟨N, Nat.pos_of_ne_zero hN, by rw [hω, mul_pow, hζ', mul_one, ← Units.val_pow_eq_pow_val,
-      inv_pow, hu, inv_one, Units.val_one]⟩)
+    ⟨N, Nat.pos_of_ne_zero hN, by simp [hω, mul_pow, hζ', ← Units.val_pow_eq_pow_val, hu]⟩)
   have : NeZero (orderOf ω) := ⟨hd.ne'⟩
   have : NeZero ((orderOf ω : ℕ) : R) := hωd.neZero'
   rw [hζ'ω, ← mul_one_sub, Ideal.span_singleton_mul_left_unit u.isUnit] at hR
@@ -154,50 +164,16 @@ theorem rootAdjacent_iff_isHausdorff_span_sub [IsDomain R] {N : ℕ} (hN : N ≠
     exact absurd ((hωd.isRoot_cyclotomic hd).isUnit_one_sub_of_cyclotomic_of_not_isPrimePow hd1
       hpp) hR.not_isUnit_of_span_singleton
 
-/-! ### Connected sets -/
-
-/-- The defining property of `TauCeti.IsRootAdjConnected`. -/
-theorem isRootAdjConnected_iff {Z : Set R} :
-    IsRootAdjConnected R Z ↔ Z.Nonempty ∧ ∀ ζ ∈ Z, ∀ ζ' ∈ Z,
-      ReflTransGen (fun a b ↦ a ∈ Z ∧ b ∈ Z ∧ RootAdjacent R a b) ζ ζ' :=
-  Iff.rfl
-
-theorem IsRootAdjConnected.nonempty {Z : Set R} (h : IsRootAdjConnected R Z) : Z.Nonempty :=
-  h.1
-
-theorem IsRootAdjConnected.reflTransGen {Z : Set R} (h : IsRootAdjConnected R Z) {ζ ζ' : R}
-    (hζ : ζ ∈ Z) (hζ' : ζ' ∈ Z) :
-    ReflTransGen (fun a b ↦ a ∈ Z ∧ b ∈ Z ∧ RootAdjacent R a b) ζ ζ' :=
-  h.2 ζ hζ ζ' hζ'
-
-/-- A set is connected exactly when one of its members is joined to every member by a chain of
-adjacent elements inside the set. -/
-theorem isRootAdjConnected_iff_exists {Z : Set R} :
-    IsRootAdjConnected R Z ↔ ∃ ζ₀ ∈ Z, ∀ ζ ∈ Z,
-      ReflTransGen (fun a b ↦ a ∈ Z ∧ b ∈ Z ∧ RootAdjacent R a b) ζ₀ ζ := by
-  refine ⟨fun ⟨⟨ζ₀, hζ₀⟩, h⟩ ↦ ⟨ζ₀, hζ₀, fun ζ hζ ↦ h ζ₀ hζ₀ ζ hζ⟩, ?_⟩
-  rintro ⟨ζ₀, hζ₀, h⟩
-  -- Adjacency inside `Z` is symmetric, hence so are chains of it (`ReflTransGen.stdSymm`).
-  have : Std.Symm (fun a b ↦ a ∈ Z ∧ b ∈ Z ∧ RootAdjacent R a b) :=
-    ⟨fun _ _ h ↦ ⟨h.2.1, h.1, h.2.2.symm⟩⟩
-  exact ⟨⟨ζ₀, hζ₀⟩, fun ζ hζ ζ' hζ' ↦ (symm (h ζ hζ)).trans (h ζ' hζ')⟩
-
-@[simp]
-theorem not_isRootAdjConnected_empty : ¬IsRootAdjConnected R ∅ :=
-  fun h ↦ Set.not_nonempty_empty h.nonempty
-
-@[simp]
-theorem isRootAdjConnected_singleton (ζ : R) : IsRootAdjConnected R {ζ} :=
-  isRootAdjConnected_iff_exists.2 ⟨ζ, rfl, fun _ hξ ↦ Set.mem_singleton_iff.1 hξ ▸ .refl⟩
-
 /-! ### Primitive roots of unity -/
 
 section Primitive
 
 variable {n : ℕ} {ζ : R}
 
-/-- Changing the exponent of a primitive `n`-th root of unity by a multiple of the prime-to-`q`
-part of `n` gives an adjacent root, when `R` is separated at `q` or `q ^ 2 ∤ n`. -/
+/-- For exponents `a`, `b` prime to `n` that agree modulo the prime-to-`q` part
+`n / q ^ n.factorization q` of `n`, the powers `ζ ^ a`, `ζ ^ b` of a primitive `n`-th root of unity
+are adjacent, provided `R` is separated at `q` whenever `q ∣ n`, except when `q = 2` and
+`4 ∤ n`. -/
 private theorem rootAdjacent_pow_pow (hζ : IsPrimitiveRoot ζ n) {q a b : ℕ} (hq : q.Prime)
     (ha : a.Coprime n) (hb : b.Coprime n) (hab : a ≡ b [MOD n / q ^ n.factorization q])
     (hR : q ∣ n → (q ≠ 2 ∨ 4 ∣ n) → IsHausdorff (Ideal.span {(q : R)}) R) :
@@ -246,18 +222,8 @@ private theorem reflTransGen_pow_of_modEq_one [NeZero n] (hζ : IsPrimitiveRoot 
   induction S using Finset.induction_on generalizing a with
   | empty =>
     -- `a ≡ 1` modulo every prime power dividing `n`, hence modulo `n`, and `ζ ^ a = ζ`.
-    suffices h1 : 1 ≡ a [MOD n] by rw [pow_eq_pow_of_modEq h1.symm hζ.pow_eq_one, pow_one]
-    rcases Nat.eq_zero_or_pos a with rfl | ha0
-    · rw [Nat.coprime_zero_left] at ha
-      exact ha ▸ Nat.modEq_one
-    refine (Nat.modEq_iff_dvd' ha0).mpr ((Nat.dvd_iff_prime_pow_dvd_dvd _ _).mpr
-      fun p k hp hpk ↦ ?_)
-    rcases eq_or_ne k 0 with rfl | hk
-    · simp
-    have hpn : p ∈ n.primeFactors :=
-      Nat.mem_primeFactors.mpr ⟨hp, (dvd_pow_self p hk).trans hpk, hn0⟩
-    exact (Nat.pow_dvd_pow p ((hp.pow_dvd_iff_le_factorization hn0).mp hpk)).trans
-      ((Nat.modEq_iff_dvd' ha0).mp (h p hpn (by simp)).symm)
+    rw [pow_eq_pow_of_modEq ((Nat.modEq_iff_forall_ordProj hn0).mpr fun q hq ↦ h q hq
+      (Finset.notMem_empty q)) hζ.pow_eq_one, pow_one]
   | @insert q S hqS ih =>
     by_cases hq : q ∈ n.primeFactors
     swap
@@ -285,12 +251,13 @@ private theorem reflTransGen_pow_of_modEq_one [NeZero n] (hζ : IsPrimitiveRoot 
 
 /-- **The primitive roots are connected** (Habiro, Lemma 5.1). Let `R` be a domain containing a
 primitive `n`-th root of unity, with `n ≠ 0`, and separated at every odd prime dividing `n`, and
-at `2` when `4 ∣ n`. Then the primitive `n`-th roots of unity in `R` form a connected set. -/
-theorem isRootAdjConnected_setOf_isPrimitiveRoot [IsDomain R] [NeZero n]
+at `2` when `4 ∣ n`. Then any two primitive `n`-th roots of unity in `R` are joined by a chain of
+adjacent primitive `n`-th roots. -/
+theorem isChainConnectedOn_setOf_isPrimitiveRoot [IsDomain R] [NeZero n]
     (hζ : IsPrimitiveRoot ζ n)
     (hsep : ∀ p : ℕ, p.Prime → p ∣ n → (p ≠ 2 ∨ 4 ∣ n) → IsHausdorff (Ideal.span {(p : R)}) R) :
-    IsRootAdjConnected R {ξ : R | IsPrimitiveRoot ξ n} := by
-  refine isRootAdjConnected_iff_exists.mpr ⟨ζ, hζ, fun ξ hξ ↦ ?_⟩
+    IsChainConnectedOn (RootAdjacent R) {ξ : R | IsPrimitiveRoot ξ n} := by
+  refine isChainConnectedOn_iff_exists.mpr ⟨ζ, hζ, fun ξ hξ ↦ ?_⟩
   obtain ⟨a, -, rfl⟩ := hζ.eq_pow_of_pow_eq_one hξ.pow_eq_one
   exact reflTransGen_pow_of_modEq_one hζ hsep n.primeFactors a
     ((hζ.pow_iff_coprime (NeZero.pos n) a).mp hξ) fun _ hq hqS ↦ absurd hq hqS

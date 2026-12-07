@@ -9,6 +9,7 @@ public import Mathlib.Basic.Complex.Basic
 public import Mathlib.NumberTheory.Zsqrtd.GaussianInt
 public import TauCeti.RingTheory.RootsOfUnity.Adjacency
 
+import Mathlib.Algebra.Algebra.Rat
 import Mathlib.Data.Nat.Prime.Int
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Noetherian
@@ -18,10 +19,11 @@ import TauCeti.RingTheory.AdicCompletion.Noetherian
 
 Every root is adjacent to itself. Over `ℤ`, which is separated at `2`, the roots `1` and `-1` are
 adjacent, and so are the conjugate primitive fourth roots `i` and `-i` in the Gaussian integers.
-Over `ℂ`, which is separated at no prime, `i` and `-i` are not adjacent: the `2`-adic hypothesis
-for `4 ∣ n` cannot be dropped. For `n = 2` no hypothesis is needed: the primitive square roots of
-unity in a domain of characteristic zero form the singleton `{-1}`, connected over `ℚ`, although
-`ℚ` is separated at no prime.
+Over `ℂ`, which is separated at no prime, `i` and `-i` are not adjacent, so the primitive fourth
+roots of unity in `ℂ` are not connected: the `2`-adic hypothesis for `4 ∣ n` cannot be dropped.
+For `n = 2` no hypothesis is needed: the primitive square roots of unity in a domain of
+characteristic zero form the singleton `{-1}`, connected over `ℚ`, although `ℚ` is separated at
+no prime.
 -/
 
 public section
@@ -40,12 +42,15 @@ example : RootAdjacent ℤ 1 (-1) :=
 
 /-- The distinct complex roots `i` and `-i` are not adjacent: `ℂ` is separated at no prime. -/
 theorem not_rootAdjacent_I_neg_I : ¬RootAdjacent ℂ Complex.I (-Complex.I) := by
-  rw [rootAdjacent_iff]
-  rintro (h | ⟨p, hp, -, hR⟩)
-  · have h' := congrArg Complex.im h
-    norm_num at h'
-  · exact hR.not_isUnit_of_span_singleton
-      (isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr hp.ne_zero))
+  rw [rootAdjacent_iff_eq]
+  intro h
+  have h' := congrArg Complex.im h
+  norm_num at h'
+
+/-- The primitive fourth roots `i`, `-i` of unity in `ℂ` are not connected. -/
+example : ¬Relation.IsChainConnectedOn (RootAdjacent ℂ) {Complex.I, -Complex.I} := by
+  rw [Relation.isChainConnectedOn_pair_iff]
+  exact not_rootAdjacent_I_neg_I
 
 /-- The conjugate primitive fourth roots `i` and `-i` are adjacent in the Gaussian integers, which
 are separated at `2`. -/
@@ -61,8 +66,8 @@ example : {ξ : ℤ | IsPrimitiveRoot ξ 2} = {-1} :=
     fun h ↦ (Set.mem_singleton_iff.mp h) ▸ IsPrimitiveRoot.neg_one 0 (by norm_num)⟩
 
 /-- The primitive square roots of unity in `ℚ` are connected, with no separation hypothesis. -/
-example : IsRootAdjConnected ℚ {ξ : ℚ | IsPrimitiveRoot ξ 2} :=
-  isRootAdjConnected_setOf_isPrimitiveRoot (IsPrimitiveRoot.neg_one 0 (by norm_num))
+example : Relation.IsChainConnectedOn (RootAdjacent ℚ) {ξ : ℚ | IsPrimitiveRoot ξ 2} :=
+  isChainConnectedOn_setOf_isPrimitiveRoot (IsPrimitiveRoot.neg_one 0 (by norm_num))
     fun p hp hp2 h ↦ absurd h <| by
       obtain rfl := (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp hp2
       decide
