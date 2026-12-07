@@ -174,13 +174,22 @@ section Quotient
 
 variable (H : Subgroup G) [H.Normal]
 
+private theorem le_ker_iff_mem_pontryaginAnnihilator (χ : PontryaginDual G) :
+    H ≤ (χ : G →* Circle).ker ↔ χ ∈ H.pontryaginAnnihilator := by
+  rw [mem_pontryaginAnnihilator]
+  constructor
+  · intro h x hx
+    exact MonoidHom.mem_ker.mp (h hx)
+  · intro h x hx
+    exact MonoidHom.mem_ker.mpr (h x hx)
+
 open Set Filter Topology in
 private theorem continuous_quotientLift_of_compactLifts
     (hcompact : ∀ K : Set (G ⧸ H), IsCompact K →
       ∃ L : Set G, IsCompact L ∧ K ⊆ QuotientGroup.mk '' L) :
     Continuous fun χ : H.pontryaginAnnihilator ↦
       ContinuousMonoidHom.quotientLift χ.val H
-        (fun x hx ↦ MonoidHom.mem_ker.mpr (mem_pontryaginAnnihilator.mp χ.property x hx)) := by
+        ((le_ker_iff_mem_pontryaginAnnihilator H χ.val).mpr χ.property) := by
   apply (ContinuousMonoidHom.isInducing_toContinuousMap (G ⧸ H) Circle).continuous_iff.mpr
   apply continuous_iff_continuousAt.mpr
   intro χ
@@ -188,7 +197,7 @@ private theorem continuous_quotientLift_of_compactLifts
   intro K hK U hU hχ
   obtain ⟨L, hL, hcover⟩ := hcompact K hK
   let ψ := ContinuousMonoidHom.quotientLift χ.val H
-    (fun x hx ↦ MonoidHom.mem_ker.mpr (mem_pontryaginAnnihilator.mp χ.property x hx))
+    ((le_ker_iff_mem_pontryaginAnnihilator H χ.val).mpr χ.property)
   let M := L ∩ χ.val ⁻¹' (ψ '' K)
   have hM : IsCompact M :=
     hL.inter_right ((hK.image ψ.continuous).isClosed.preimage χ.val.continuous)
@@ -212,13 +221,7 @@ private def quotientCharacterEquiv : PontryaginDual (G ⧸ H) ≃ H.pontryaginAn
     ((Equiv.cast (by rfl) : (G →ₜ* Circle) ≃ PontryaginDual G).subtypeEquiv
       (p := fun f : G →ₜ* Circle ↦ H ≤ (f : G →* Circle).ker)
       (q := fun f : PontryaginDual G ↦ f ∈ H.pontryaginAnnihilator) fun f ↦ by
-        rw [mem_pontryaginAnnihilator]
-        change H ≤ (f : G →* Circle).ker ↔ ∀ x ∈ H, f x = 1
-        constructor
-        · intro h x hx
-          exact MonoidHom.mem_ker.mp (h hx)
-        · intro h x hx
-          exact MonoidHom.mem_ker.mpr (h x hx))
+        exact le_ker_iff_mem_pontryaginAnnihilator H (show PontryaginDual G from f))
 
 private theorem quotientCharacterEquiv_coe (χ : PontryaginDual (G ⧸ H)) :
     (quotientCharacterEquiv H χ : PontryaginDual G) =
@@ -233,7 +236,7 @@ private theorem quotientCharacterEquiv_coe (χ : PontryaginDual (G ⧸ H)) :
 
 private theorem quotientCharacterEquiv_symm (χ : H.pontryaginAnnihilator) :
     (quotientCharacterEquiv H).symm χ = ContinuousMonoidHom.quotientLift χ.val H
-      (fun x hx ↦ MonoidHom.mem_ker.mpr (mem_pontryaginAnnihilator.mp χ.property x hx)) := by
+      ((le_ker_iff_mem_pontryaginAnnihilator H χ.val).mpr χ.property) := by
   change (quotientContinuousMonoidHomEquiv H).symm _ = _
   exact quotientContinuousMonoidHomEquiv_symm_apply H _
 
@@ -247,12 +250,7 @@ def pontryaginDualQuotientEquivAnnihilator
   { quotientCharacterEquiv H with
     map_mul' := fun χ ψ ↦ by
       apply Subtype.ext
-      change (quotientCharacterEquiv H (χ * ψ) : PontryaginDual G) =
-        (quotientCharacterEquiv H χ : PontryaginDual G) *
-          (quotientCharacterEquiv H ψ : PontryaginDual G)
-      rw [quotientCharacterEquiv_coe, quotientCharacterEquiv_coe,
-        quotientCharacterEquiv_coe]
-      exact map_mul _ χ ψ
+      simp only [Subgroup.coe_mul, quotientCharacterEquiv_coe, map_mul]
     continuous_toFun :=
       ((PontryaginDual.map (quotientMkContinuousMonoidHom H)).continuous.subtype_mk
         (fun χ ↦ (quotientCharacterEquiv_coe H χ) ▸
