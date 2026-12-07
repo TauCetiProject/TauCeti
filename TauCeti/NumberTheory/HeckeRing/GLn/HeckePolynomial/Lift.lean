@@ -31,26 +31,11 @@ public section
 
 open Polynomial
 
-namespace TauCeti
-
-/-- The reciprocal `GL n` Hecke polynomial, reflected in degree `n` even when its leading
-coefficient vanishes. -/
-theorem reflect_glnHeckePolynomial {A : Type*} [Ring A] {n : ℕ}
-    (q : A) (T : Fin (n + 1) → A) :
-    (glnHeckePolynomial n q T).reflect n =
-      ∑ i : Fin (n + 1), C ((-1) ^ (i : ℕ) * q ^ (i : ℕ).choose 2 * T i) * X ^ (i : ℕ) := by
-  let r : A[X] →+ A[X] := ⟨⟨reflect n, reflect_zero⟩, fun p p' ↦ reflect_add p p' n⟩
-  calc
-    _ = ∑ i : Fin (n + 1), r (C ((-1) ^ (i : ℕ) * q ^ (i : ℕ).choose 2 * T i) * X ^ (n - i)) :=
-      (congrArg r (glnHeckePolynomial_def q T)).trans (map_sum r _ _)
-    _ = _ := Finset.sum_congr rfl fun i _ ↦
-      (reflect_C_mul_X_pow n (n - i)).trans
-        (by rw [revAt_le (Nat.sub_le ..), Nat.sub_sub_self i.is_le])
-
 section Operator
 
-variable {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V]
-  [AddCommGroup W] [Module R W]
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+
+namespace TauCeti
 
 /-- Evaluate the reciprocal Hecke polynomial at `x`, giving an endomorphism of the form space.
 The term for the operator `T i` is scaled by `(-x)^i * q^(i.choose 2)`. -/
@@ -87,6 +72,14 @@ theorem glnHeckePolynomialOperator_apply_of_forall_apply_eq_smul {n : ℕ} (q : 
   simp only [eval_mul, eval_C, eval_pow, eval_X]
   congr 1
   ring
+
+end TauCeti
+
+namespace LinearMap
+
+open TauCeti
+
+variable {W : Type*} [AddCommGroup W] [Module R W]
 
 /-- If the reciprocal Hecke polynomial of each lifted generator has the same extra
 `q`-Pochhammer factor and the same rescaling `c` of its source polynomial, then the evaluated
@@ -131,6 +124,6 @@ theorem range_le_ker_glnHeckePolynomialOperator_of_qPochhammer_dvd
     glnHeckePolynomialOperator_apply_of_forall_apply_eq_smul q U x (hU j),
     hp, eval_mul, eval_qPochhammer, eval_C, eval_X, hz, zero_mul, zero_smul, LinearMap.zero_apply]
 
-end Operator
+end LinearMap
 
-end TauCeti
+end Operator

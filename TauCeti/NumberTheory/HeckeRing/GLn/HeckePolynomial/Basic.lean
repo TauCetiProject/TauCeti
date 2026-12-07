@@ -100,6 +100,17 @@ theorem glnHeckePolynomial_def (q : A) (T : Fin (n + 1) → A) :
       ∑ i : Fin (n + 1), C ((-1) ^ (i : ℕ) * q ^ (i : ℕ).choose 2 * T i) * X ^ (n - i) :=
   (rfl)
 
+/-- The reciprocal `GL n` Hecke polynomial, reflected in degree `n` even when the leading
+coefficient of the original polynomial vanishes. -/
+theorem reflect_glnHeckePolynomial (q : A) (T : Fin (n + 1) → A) :
+    (glnHeckePolynomial n q T).reflect n =
+      ∑ i : Fin (n + 1), C ((-1) ^ (i : ℕ) * q ^ (i : ℕ).choose 2 * T i) * X ^ (i : ℕ) := by
+  rw [glnHeckePolynomial_def]
+  ext k
+  simp only [coeff_reflect, finsetSum_coeff]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← coeff_reflect, reflect_C_mul_X_pow, revAt_le (Nat.sub_le ..), Nat.sub_sub_self i.is_le]
+
 /-- Recursive formula for the `GL n` Hecke polynomial:
 `glnHeckePolynomial (n + 1) q T = X * glnHeckePolynomial n q (T ∘ Fin.castSucc) +
 C ((-1) ^ (n + 1) * q ^ (n + 1).choose 2 * T (Fin.last (n + 1)))`. -/
