@@ -41,9 +41,12 @@ the powers of `σ`, is an involution commuting with everything that commutes wit
   The sign of `B` is the product of the signs of `B₊` and `B₋`. The complex orientations of the
   bijective `A₋` for `J` and for `K` are both the orientation given by bijectivity
   (`TauCeti.IsComplexLinearMap.complexDetLineOrientation_of_bijective`), so the canonical
-  orientations of `B₋` built from `A₋` for `J` and for `K` agree. For `K` the reference can be
-  moved to `B₋` itself (`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation_congr`), where
-  the canonical orientation of the bijective `B₋` has sign `1`.
+  orientations of `B₋` built from `A₋` for `J` and for `K` agree. Here `K` is the almost complex
+  structure `TauCeti.AlmostComplexStructure.ofEigenspace`, for which `A₋` and `B₋` are
+  complex linear (`TauCeti.isComplexLinearMap_restrictEigenspace_ofEigenspace`). For `K` the
+  reference can be moved to `B₋` itself
+  (`TauCeti.IsComplexLinearMap.canonicalDetLineOrientation_congr`), where the canonical
+  orientation of the bijective `B₋` has sign `1`.
 * **Symmetries of odd order.** With `τ = 2 e(σ) - 1` and `K = f(σ)` this gives the statement for
   `σ ^ n = 1`, `n` odd
   (`TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_of_pow_eq_one`).
@@ -62,8 +65,6 @@ cokernel consist of constants, which the deck transformation fixes.
 
 ## Main results
 
-* `TauCeti.AlmostComplexStructure.aeval_apply_comm`: polynomials in a symmetry commuting with an
-  almost complex structure commute with it.
 * `TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_restrictEigenspace_one`:
   the general statement, for an involution and a complex structure on its `-1`-eigenspace.
 * `TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_of_pow_eq_one`: for a
@@ -87,51 +88,9 @@ open Module Module.End Polynomial ContinuousLinearMap Set
 
 namespace TauCeti
 
-/-- **Polynomials in a symmetry commute with an almost complex structure** that commutes with the
-symmetry: if `σ (J x) = J (σ x)` for all `x`, then `P(σ) (J x) = J (P(σ) x)` for every real
-polynomial `P` (`Function.Semiconj.aeval`). -/
-theorem AlmostComplexStructure.aeval_apply_comm {V : Type*} [TopologicalSpace V] [AddCommGroup V]
-    [Module ℝ V] [IsTopologicalAddGroup V] [ContinuousConstSMul ℝ V]
-    (J : AlmostComplexStructure V) {σ : V →L[ℝ] V} (hJ : ∀ x, σ (J x) = J (σ x)) (P : ℝ[X])
-    (x : V) : aeval σ P (J x) = J (aeval σ P x) :=
-  (Function.Semiconj.aeval (f := J.toLinearMap) (fun y ↦ (hJ y).symm) P x).symm
-
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
   {J : AlmostComplexStructure E} {J' : AlmostComplexStructure F} {A B : E →L[ℝ] F}
-
-/-- The almost complex structure on the `-1`-eigenspace of an involution `τ` induced by a
-continuous linear map `K` commuting with `τ` and squaring to `-1` there. -/
-private def negOneEigenspaceAlmostComplexStructure {τ K : E →L[ℝ] E} (hKτ : K.comp τ = τ.comp K)
-    (hK : ∀ x, τ x = -x → K (K x) = -x) :
-    AlmostComplexStructure (eigenspace (τ : End ℝ E) (-1)) where
-  toLinearMap := (K.restrictEigenspace hKτ (-1) : eigenspace (τ : End ℝ E) (-1) →ₗ[ℝ] _)
-  square_neg := by
-    ext x
-    have hx : τ x = -x := by simpa using mem_eigenspace_iff.1 x.property
-    simpa using hK x hx
-
-omit [CompleteSpace E] in
-/-- The almost complex structure induced by `K` on the `-1`-eigenspace of `τ` acts as `K`. -/
-private theorem coe_negOneEigenspaceAlmostComplexStructure_apply {τ K : E →L[ℝ] E}
-    (hKτ : K.comp τ = τ.comp K) (hK : ∀ x, τ x = -x → K (K x) = -x)
-    (x : eigenspace (τ : End ℝ E) (-1)) :
-    (negOneEigenspaceAlmostComplexStructure hKτ hK x : E) = K x :=
-  K.coe_restrictEigenspace_apply hKτ (-1) x
-
-omit [CompleteSpace E] [CompleteSpace F] in
-/-- A map intertwining `τE`, `τF` and `KE`, `KF` restricts to a complex-linear map between the
-`-1`-eigenspaces, for the almost complex structures induced there by `KE` and `KF`. -/
-private theorem isComplexLinearMap_restrictEigenspace_neg_one {τE KE : E →L[ℝ] E}
-    {τF KF : F →L[ℝ] F} (hKτE : KE.comp τE = τE.comp KE) (hKτF : KF.comp τF = τF.comp KF)
-    (hKE : ∀ x, τE x = -x → KE (KE x) = -x) (hKF : ∀ y, τF y = -y → KF (KF y) = -y)
-    {C : E →L[ℝ] F} (hCτ : C.comp τE = τF.comp C) (hCK : C.comp KE = KF.comp C) :
-    IsComplexLinearMap (negOneEigenspaceAlmostComplexStructure hKτE hKE)
-      (negOneEigenspaceAlmostComplexStructure hKτF hKF)
-      (C.restrictEigenspace hCτ (-1) : _ →ₗ[ℝ] _) :=
-  (isComplexLinearMap_iff_apply _ _ _).2 fun x ↦ Subtype.ext <| by
-    simpa only [coe_negOneEigenspaceAlmostComplexStructure_apply, coe_restrictEigenspace_apply,
-      ContinuousLinearMap.coe_coe, comp_apply] using DFunLike.congr_fun hCK (x : E)
 
 /-- **The determinant sign on the fixed part of an involution with a complex complement.** Let
 `A` be a Fredholm operator intertwining the almost complex structures `J` and `J'`, and `B` an
@@ -163,12 +122,18 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_restrictEi
     rw [h, mul_one]
   -- The restrictions `A₋`, `B₋` to the `-1`-eigenspaces are complex linear for the structures
   -- `K₁`, `K₂` induced by `KE`, `KF`.
-  let K₁ := negOneEigenspaceAlmostComplexStructure hKτE hKE
-  let K₂ := negOneEigenspaceAlmostComplexStructure hKτF hKF
+  have hKσE : ∀ x, τE (KE x) = KE (τE x) := fun x ↦ (DFunLike.congr_fun hKτE x).symm
+  have hKσF : ∀ y, τF (KF y) = KF (τF y) := fun y ↦ (DFunLike.congr_fun hKτF y).symm
+  have hKE' : ∀ x, τE x = (-1 : ℝ) • x → KE (KE x) = -x := fun x hx ↦ hKE x (by simpa using hx)
+  have hKF' : ∀ y, τF y = (-1 : ℝ) • y → KF (KF y) = -y := fun y hy ↦ hKF y (by simpa using hy)
+  let K₁ := AlmostComplexStructure.ofEigenspace (σ := (τE : End ℝ E)) (K := (KE : End ℝ E))
+    hKσE (-1) hKE'
+  let K₂ := AlmostComplexStructure.ofEigenspace (σ := (τF : End ℝ F)) (K := (KF : End ℝ F))
+    hKσF (-1) hKF'
   have hAm : IsComplexLinearMap K₁ K₂ (A.restrictEigenspace hAτ (-1) : _ →ₗ[ℝ] _) :=
-    isComplexLinearMap_restrictEigenspace_neg_one hKτE hKτF hKE hKF hAτ hAK
+    isComplexLinearMap_restrictEigenspace_ofEigenspace hKσE hKσF (-1) hKE' hKF' hAτ hAK
   have hBm : IsComplexLinearMap K₁ K₂ (B.restrictEigenspace hBτ (-1) : _ →ₗ[ℝ] _) :=
-    isComplexLinearMap_restrictEigenspace_neg_one hKτE hKτF hKE hKF hBτ hBK
+    isComplexLinearMap_restrictEigenspace_ofEigenspace hKσE hKσF (-1) hKE' hKF' hBτ hBK
   have hAFm := hAF.restrictEigenspace_neg_one hτE hτF hAτ
   have hKm := hK.restrictEigenspace_sub hAτ hBτ (-1)
   have hBFm : (B.restrictEigenspace hBτ (-1)).IsFredholm := by
@@ -183,7 +148,9 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_restrictEi
       complexDetLineOrientation_of_bijective _ hAc, complexDetLineOrientation_of_bijective _ hAc]
   -- For `K`, the reference can be moved from `A₋` to `B₋`, along which the segment is constant
   -- and bijective.
-  have hK₁ : Continuous K₁ := (KE.restrictEigenspace hKτE (-1)).continuous
+  have hK₁ : Continuous K₁ := continuous_induced_rng.2 <|
+    (KE.continuous.comp continuous_subtypeVal).congr fun x ↦
+      (AlmostComplexStructure.coe_ofEigenspace_apply hKσE (-1) hKE' x).symm
   have hK₀ :
       IsCompactOperator ⇑(B.restrictEigenspace hBτ (-1) - B.restrictEigenspace hBτ (-1)) := by
     rw [sub_self]

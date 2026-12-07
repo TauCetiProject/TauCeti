@@ -150,11 +150,6 @@ section RootsOfUnity
 
 variable {n r : ℕ}
 
-/-- Between `0` and `2 n`, the only multiple of `n` is `n`. -/
-private theorem dvd_iff_eq_of_pos_of_lt_two_mul {x : ℕ} (hx : 0 < x) (hx' : x < 2 * n) :
-    n ∣ x ↔ x = n :=
-  ⟨fun h ↦ Nat.eq_of_dvd_of_lt_two_mul hx.ne' h hx', fun h ↦ h ▸ dvd_rfl⟩
-
 /-- The value of the cyclic average at the root of unity `ζ ^ r`, `r < n`, of
 `ζ = exp (2π i / n)`: `1` at `r = 0` and `0` otherwise. -/
 theorem aeval_pow_cyclicAveragePoly (hr : r < n) :
@@ -241,36 +236,30 @@ theorem aeval_pow_cyclicComplexStructurePoly (hn : Odd n) (hr : r < n) :
     simp only [add_zero, h₁, h₂, ↓reduceIte, sub_self, mul_zero]
   · -- For `1 ≤ r ≤ m` only the term `j = r` of the first sum survives.
     rw [Finset.sum_eq_single r]
-    · have h₂ : 2 * m + 1 ∣ 2 * m + 1 - r + r :=
-        (dvd_iff_eq_of_pos_of_lt_two_mul (by omega) (by omega)).2 (by omega)
+    · have h₂ : 2 * m + 1 ∣ 2 * m + 1 - r + r := ⟨1, by omega⟩
       have h₃ : ¬ 2 * m + 1 ∣ r + r := Nat.not_dvd_of_pos_of_lt (by omega) (by omega)
       simp only [h₂, h₃, ↓reduceIte, sub_zero]
       rw [mul_left_comm, inv_mul_cancel₀ hN, mul_one]
     · intro j hj hjr
       simp only [Finset.mem_Icc] at hj
-      have h₂ : ¬ 2 * m + 1 ∣ 2 * m + 1 - j + r := by
-        rw [dvd_iff_eq_of_pos_of_lt_two_mul (by omega) (by omega)]
-        omega
+      have h₂ : ¬ 2 * m + 1 ∣ 2 * m + 1 - j + r := fun h ↦
+        absurd (Nat.eq_of_dvd_of_lt_two_mul (by omega) h (by omega)) (by omega)
       have h₃ : ¬ 2 * m + 1 ∣ j + r := Nat.not_dvd_of_pos_of_lt (by omega) (by omega)
       simp [h₂, h₃]
     · exact fun h ↦ absurd (Finset.mem_Icc.2 ⟨by omega, h₁⟩) h
   · -- For `m < r < 2 m + 1` only the term `j = 2 m + 1 - r` of the second sum survives.
     rw [Finset.sum_eq_single (2 * m + 1 - r)]
-    · have h₂ : ¬ 2 * m + 1 ∣ 2 * m + 1 - (2 * m + 1 - r) + r := by
-        rw [dvd_iff_eq_of_pos_of_lt_two_mul (by omega) (by omega)]
-        omega
-      have h₃ : 2 * m + 1 ∣ 2 * m + 1 - r + r :=
-        (dvd_iff_eq_of_pos_of_lt_two_mul (by omega) (by omega)).2 (by omega)
+    · have h₂ : ¬ 2 * m + 1 ∣ 2 * m + 1 - (2 * m + 1 - r) + r := fun h ↦
+        absurd (Nat.eq_of_dvd_of_lt_two_mul (by omega) h (by omega)) (by omega)
+      have h₃ : 2 * m + 1 ∣ 2 * m + 1 - r + r := ⟨1, by omega⟩
       simp only [h₂, h₃, ↓reduceIte, zero_sub, mul_neg]
       rw [mul_left_comm, inv_mul_cancel₀ hN, mul_one]
     · intro j hj hjr
       simp only [Finset.mem_Icc] at hj
-      have h₂ : ¬ 2 * m + 1 ∣ 2 * m + 1 - j + r := by
-        rw [dvd_iff_eq_of_pos_of_lt_two_mul (by omega) (by omega)]
-        omega
-      have h₃ : ¬ 2 * m + 1 ∣ j + r := by
-        rw [dvd_iff_eq_of_pos_of_lt_two_mul (by omega) (by omega)]
-        omega
+      have h₂ : ¬ 2 * m + 1 ∣ 2 * m + 1 - j + r := fun h ↦
+        absurd (Nat.eq_of_dvd_of_lt_two_mul (by omega) h (by omega)) (by omega)
+      have h₃ : ¬ 2 * m + 1 ∣ j + r := fun h ↦
+        absurd (Nat.eq_of_dvd_of_lt_two_mul (by omega) h (by omega)) (by omega)
       simp [h₂, h₃]
     · exact fun h ↦ absurd (Finset.mem_Icc.2 ⟨by omega, by omega⟩) h
 
