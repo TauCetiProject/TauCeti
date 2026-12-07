@@ -40,8 +40,8 @@ degree `k + 1` with `0 < k + 1 < m`:
   (`TauCeti.range_complexifyLinearMap_mextDerivSection_sup_ker_inf_ker_sup_range_eq_top`), and a
   section killed by `d_ℂ` is `d_ℂ α + h`
   (`TauCeti.ker_complexifyLinearMap_mextDerivSection_eq_range_sup_ker_inf_ker`), where `d_ℂ α` and
-  `h` are unique since exact sections are orthogonal to those killed by `d*_ℂ`
-  (`TauCeti.disjoint_range_complexifyLinearMap_mextDerivSection_ker`);
+  `h` are unique since exact sections are orthogonal to those killed by `d*_ℂ`, see
+`disjoint_range_complexifyLinearMap_mextDerivSection_ker_complexifyLinearMap_codifferentialSection`;
 * the cohomology `ker d_ℂ ⧸ range d_ℂ` of the complex of smooth sections
   (`TauCeti.complexifiedDeRhamCohomologySucc`) is isomorphic to the space of harmonic sections
   (`TauCeti.complexifiedDeRhamCohomologySuccEquivHarmonic`, an instance of
@@ -257,7 +257,9 @@ theorem range_complexifyLinearMap_mextDerivSection_sup_ker_inf_ker_sup_range_eq_
 /-- **Exact complex forms meet coclosed ones trivially.** On a compact oriented Riemannian manifold
 of dimension `m = k + 1 + l`, a smooth section of `ℂ ⊗ Λᵏ⁺¹ T*M` in the range of `d_ℂ` and killed by
 `d*_ℂ` vanishes, since `d*_ℂ` is the formal adjoint of `d_ℂ`. -/
-theorem disjoint_range_complexifyLinearMap_mextDerivSection_ker (hkl : k + 1 + l = m) :
+theorem
+  disjoint_range_complexifyLinearMap_mextDerivSection_ker_complexifyLinearMap_codifferentialSection
+    (hkl : k + 1 + l = m) :
     Disjoint (LinearMap.range (complexifyLinearMap (mextDerivSection I₀ M k)))
       (LinearMap.ker (complexifyLinearMap (codifferentialSection o hkl))) := by
   complexified_gram_metrics n M
