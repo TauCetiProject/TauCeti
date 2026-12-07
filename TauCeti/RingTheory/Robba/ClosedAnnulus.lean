@@ -754,7 +754,7 @@ theorem denseRange_annulusToClosedAnnulus (hrα : r < α) (hαβ : α ≤ β) (h
   let φ := annulusToClosedAnnulus (R := R) hrα hαβ hβ₁
   refine ClosedAnnulusRing.denseRange_ofLaurentPolynomial.mono ?_
   rintro _ ⟨p, rfl⟩
-  change ClosedAnnulusRing.ofLaurentPolynomial p ∈ φ.range
+  apply (AlgHom.mem_range φ).mp
   induction p using LaurentPolynomial.induction_on' with
   | add p q hp hq => simpa only [map_add] using φ.range.add_mem hp hq
   | C_mul_T n c =>
