@@ -182,24 +182,19 @@ theorem apply_opDualEvalEquiv_symm [Module.Finite A P] [Module.Projective A P]
     φ ((opDualEvalEquiv A P).symm F) = F φ :=
   LinearMap.congr_fun ((opDualEvalEquiv A P).apply_symm_apply F) φ
 
-/-- Evaluation into `Module.Dual Aᵐᵒᵖ (Module.Dual A P)` is bijective for a finitely generated
-projective module. -/
-theorem opDualDualEval_bijective [Module.Finite A P] [Module.Projective A P] :
-    Function.Bijective (opDualDualEval A P) := by
-  rw [opDualDualEval, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap]
-  exact (opDualCodomainEquiv A _).bijective.comp (opDualEval_bijective A P)
-
 /-- The canonical equivalence of a finitely generated projective left module with
-`Module.Dual Aᵐᵒᵖ (Module.Dual A P)`, the dual of its dual, given by evaluation
-`TauCeti.opDualDualEval`. It is semilinear along `A ≃+* Aᵐᵒᵖᵐᵒᵖ`. -/
+`Module.Dual Aᵐᵒᵖ (Module.Dual A P)`, the dual of its dual: the composite of `opDualEvalEquiv` and
+`opDualCodomainEquiv`, semilinear along `A ≃+* Aᵐᵒᵖᵐᵒᵖ`. Its underlying map is evaluation
+`TauCeti.opDualDualEval`. -/
 noncomputable def opDualDualEquiv [Module.Finite A P] [Module.Projective A P] :
     P ≃ₛₗ[RingHomClass.toRingHom (RingEquiv.opOp A)] Module.Dual Aᵐᵒᵖ (Module.Dual A P) :=
-  LinearEquiv.ofBijective (opDualDualEval A P) (opDualDualEval_bijective A P)
+  (opDualEvalEquiv A P).trans (opDualCodomainEquiv A (Module.Dual A P))
 
 /-- The equivalence with the double dual is evaluation. -/
 @[simp]
 theorem opDualDualEquiv_apply [Module.Finite A P] [Module.Projective A P] (x : P) :
     opDualDualEquiv A P x = opDualDualEval A P x := by
+  ext φ
   simp [opDualDualEquiv]
 
 /-- The inverse equivalence with the double dual recovers the vector represented by a
@@ -208,9 +203,7 @@ functional. -/
 theorem apply_opDualDualEquiv_symm [Module.Finite A P] [Module.Projective A P]
     (F : Module.Dual Aᵐᵒᵖ (Module.Dual A P)) (φ : Module.Dual A P) :
     φ ((opDualDualEquiv A P).symm F) = MulOpposite.unop (F φ) := by
-  obtain ⟨x, rfl⟩ := (opDualDualEquiv A P).surjective F
-  rw [LinearEquiv.symm_apply_apply]
-  simp
+  simp [opDualDualEquiv]
 
 /-- Taking opposite duals identifies maps into a finite projective module with maps out of
 its opposite dual. The source module need not be finite or projective. -/
