@@ -13,17 +13,22 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 /-!
 # Chebyshev coefficients, projections, interpolants and aliasing
 
-For a function `f : ℝ → E` with values in a real normed space, the Chebyshev coefficients are the
-cosine coefficients of `f ∘ cos`,
+For a function `f : ℝ → E` with values in a real normed space, we define Chebyshev coefficients by
 
-`a_k = (c_k/π) ∫₀^π cos(kθ) f(cos θ) dθ`, with `c₀ = 1` and `c_k = 2` for `k ≥ 1`,
+`a_k = (c_k/π) ∫₀^π cos(kθ) f(cos θ) dθ`, with `c₀ = 1` and `c_k = 2` for `k ≥ 1`.
 
-so that formally `f = ∑ a_k T_k` on `[-1, 1]`. For real `f` this is `(c_k/π) ∫ f T_k` against
+When `E` is complete and the weighted integrands are interval integrable, these are the cosine
+coefficients of `f ∘ cos`, so that formally `f = ∑ a_k T_k` on `[-1, 1]`.
+For real `f` this is `(c_k/π) ∫ f T_k` against
 Mathlib's Chebyshev measure `dx/√(1 - x²)` (`chebyshevCoeff_eq_integral_measureT`). The Chebyshev
 projection of degree `n` is the truncation `f_n = ∑_{k ≤ n} a_k T_k`, and the Chebyshev
 interpolant `p_n` of degree `n` interpolates `f` in the `n + 1` Chebyshev points
 `cos(jπ/n)`, `j ≤ n` (Mathlib's `Polynomial.Chebyshev.node`), written with the Lagrange basis so
 that `f` may be vector valued.
+
+The coefficients use Mathlib's Bochner integral: a coefficient is defined to be zero when its
+weighted integrand is not interval integrable. If `E` is incomplete, all coefficients and the
+projection are defined to be zero, even for nonzero constant functions.
 
 On the Chebyshev points of degree `n ≥ 1`, every Chebyshev polynomial `T_k` agrees with `T_m`
 for the aliased index `m = |(k + n − 1) mod 2n − (n − 1)|`, which lies in `[0, n]`.
@@ -62,8 +67,11 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The Chebyshev coefficient `a_k = (c_k/π) ∫₀^π cos(kθ) f(cos θ) dθ` of `f`, with `c₀ = 1` and
-`c_k = 2` for `k ≥ 1`. When the weighted integrand `θ ↦ cos (k * θ) • f (cos θ)` is not
-interval integrable on `[0, π]`, the integral, and so the coefficient, has the junk value `0`. -/
+`c_k = 2` for `k ≥ 1`. This is a cosine coefficient when `E` is complete and the weighted
+integrand `θ ↦ cos (k * θ) • f (cos θ)` is interval integrable on `[0, π]`. If `E` is
+incomplete or that integrand is not interval integrable, Mathlib's Bochner integral, and so
+the coefficient, is defined to be `0`, even for nonzero constant functions in an incomplete
+space. -/
 def chebyshevCoeff (f : ℝ → E) (k : ℕ) : E :=
   ((if k = 0 then 1 else 2) / π) • ∫ θ in (0 : ℝ)..π, Real.cos (k * θ) • f (Real.cos θ)
 
@@ -73,7 +81,8 @@ theorem chebyshevCoeff_def (f : ℝ → E) (k : ℕ) :
       ((if k = 0 then 1 else 2) / π) • ∫ θ in (0 : ℝ)..π, Real.cos (k * θ) • f (Real.cos θ) :=
   (rfl)
 
-/-- The coefficient `a₀ = π⁻¹ ∫₀^π f(cos θ) dθ` is the mean of `f ∘ cos` over `[0, π]`. -/
+/-- The coefficient `a₀ = π⁻¹ ∫₀^π f(cos θ) dθ`. When `E` is complete and `f ∘ cos` is
+interval integrable, this is its mean over `[0, π]`; otherwise it is defined to be `0`. -/
 @[simp]
 theorem chebyshevCoeff_zero (f : ℝ → E) :
     chebyshevCoeff f 0 = π⁻¹ • ∫ θ in (0 : ℝ)..π, f (Real.cos θ) := by
@@ -116,7 +125,8 @@ theorem chebyshevCoeff_smul (c : ℝ) (f : ℝ → E) (k : ℕ) :
   simp only [chebyshevCoeff_def, Pi.smul_apply, smul_comm _ c, intervalIntegral.integral_smul]
 
 /-- The Chebyshev projection of degree `n`, the truncated Chebyshev series
-`f_n = ∑_{k ≤ n} a_k T_k`. -/
+`f_n = ∑_{k ≤ n} a_k T_k`, with coefficients as defined by `chebyshevCoeff`.
+For incomplete `E` this is defined to be the zero function. -/
 def chebyshevProj (f : ℝ → E) (n : ℕ) (x : ℝ) : E :=
   ∑ k ∈ Finset.range (n + 1), (Chebyshev.T ℝ k).eval x • chebyshevCoeff f k
 
