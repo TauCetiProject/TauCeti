@@ -445,10 +445,20 @@ def toQuotientHomology (a b : ℤ) (ha : a ≤ s) (hb : b ≤ s + r) (n : ℕ) :
   𝓕.quotientHomologyClass (fun _ hx ↦ 𝓕.antitone n ha (𝓕.mem_F_of_mem_almostCycles hx))
     fun _ hx ↦ 𝓕.antitone (n + 1) hb (𝓕.d_mem_F_of_mem_almostCycles hx)
 
+/-- The class of an almost cycle in `Hⁿ(F^a/F^b)` is its class as an element of `F^a` whose
+differential lies in `F^b`. -/
+theorem toQuotientHomology_eq_quotientHomologyClass (a b : ℤ) (ha : a ≤ s) (hb : b ≤ s + r)
+    (n : ℕ) :
+    𝓕.toQuotientHomology a b ha hb n =
+      𝓕.quotientHomologyClass (fun _ hx ↦ 𝓕.antitone n ha (𝓕.mem_F_of_mem_almostCycles hx))
+        fun _ hx ↦ 𝓕.antitone (n + 1) hb (𝓕.d_mem_F_of_mem_almostCycles hx) :=
+  (rfl)
+
 /-- Every class of `Hⁿ(F^s/F^{s+r})` is the class of an almost cycle of depth `r`. -/
 theorem toQuotientHomology_surjective (a b : ℤ) (ha : a = s) (hb : b = s + r) (n : ℕ) :
     Function.Surjective (𝓕.toQuotientHomology a b ha.le hb.le n) := by
   subst a b
+  rw [toQuotientHomology_eq_quotientHomologyClass]
   exact 𝓕.quotientHomologyClass_surjective _ _ fun x hx hdx ↦
     𝓕.mem_almostCycles_iff.2 ⟨hx, hdx⟩
 
@@ -458,8 +468,8 @@ theorem homologyMap_quotientMap_toQuotientHomology {a b c d : ℤ} (hca : c ≤ 
     (ha : a ≤ s) (hb : b ≤ s + r) (n : ℕ) (x : 𝓕.almostCycles r s n) :
     homologyMap (𝓕.quotientMap hca hdb) n (𝓕.toQuotientHomology a b ha hb n x) =
       𝓕.toQuotientHomology c d (hca.trans ha) (hdb.trans hb) n x := by
-  unfold toQuotientHomology
-  rw [homologyMap_quotientMap_quotientHomologyClass _ _ _ _ _ _ _ le_rfl]
+  rw [toQuotientHomology_eq_quotientHomologyClass, toQuotientHomology_eq_quotientHomologyClass,
+    homologyMap_quotientMap_quotientHomologyClass _ _ _ _ _ _ _ le_rfl]
   exact congrArg _ (Subtype.ext (Submodule.coe_inclusion le_rfl x))
 
 /-- The class in `Hⁿ(F^{s-r+1}/F^{s+1})` of an almost cycle of filtration `s` and depth `r` vanishes
@@ -471,12 +481,13 @@ theorem toQuotientHomology_eq_zero_iff_mem_sup (hr : 1 ≤ r) (c d : ℤ) (hc : 
   subst c d
   cases n with
   | zero =>
-    rw [toQuotientHomology, quotientHomologyClass_eq_zero_iff_mem_F, almostBoundaries_zero,
-      sup_bot_eq]
+    rw [toQuotientHomology_eq_quotientHomologyClass, quotientHomologyClass_eq_zero_iff_mem_F,
+      almostBoundaries_zero, sup_bot_eq]
     exact ⟨fun h ↦ 𝓕.mem_almostCycles_iff.2 ⟨h, 𝓕.antitone 1 (by omega)
       (𝓕.d_mem_F_of_mem_almostCycles x.property)⟩, 𝓕.mem_F_of_mem_almostCycles⟩
   | succ m =>
-    rw [toQuotientHomology, quotientHomologyClass_eq_zero_iff_exists_sub_d_mem]
+    rw [toQuotientHomology_eq_quotientHomologyClass,
+      quotientHomologyClass_eq_zero_iff_exists_sub_d_mem]
     constructor
     · -- `x = (x - dw) + dw`, with `x - dw ∈ Z_{r-1}^{s+1}` and `w ∈ Z_{r-1}^{s-r+1}`.
       rintro ⟨w, hw, hxw⟩
