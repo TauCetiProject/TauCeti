@@ -123,7 +123,7 @@ theorem newtonFace_nonempty {P : SkewMonoidAlgebra L (Multiplicative ℤ)} (hP :
   exact ⟨a.toAdd, mem_newtonFace.mpr ⟨_, intSupportingValue_eq_of_forall_le_of_eq hle ha', ha'⟩⟩
 
 /-- For a nonzero operator, the infimum and supremum of its face are its contact endpoints. -/
-theorem isLeast_sInf_and_isGreatest_sSup_newtonFace {P : SkewMonoidAlgebra L (Multiplicative ℤ)}
+theorem isLeast_csInf_and_isGreatest_csSup_newtonFace {P : SkewMonoidAlgebra L (Multiplicative ℤ)}
     (hP : P ≠ 0) (v : AddValuation L (WithTop ℝ)) (σ : ℝ) :
     IsLeast (P.newtonFace v σ) (sInf (P.newtonFace v σ)) ∧
       IsGreatest (P.newtonFace v σ) (sSup (P.newtonFace v σ)) := by
@@ -314,8 +314,8 @@ theorem intSupportingValue_coeff_mul (hP : P ≠ 0) (hQ : Q ≠ 0) :
     intSupportingValue (fun n ↦ v ((P * Q).coeff (ofAdd n))) σ =
       intSupportingValue (fun n ↦ v (P.coeff (ofAdd n))) σ +
         intSupportingValue (fun n ↦ v (Q.coeff (ofAdd n))) σ := by
-  obtain ⟨hlP, huP⟩ := isLeast_sInf_and_isGreatest_sSup_newtonFace hP v σ
-  obtain ⟨hlQ, huQ⟩ := isLeast_sInf_and_isGreatest_sSup_newtonFace hQ v σ
+  obtain ⟨hlP, huP⟩ := isLeast_csInf_and_isGreatest_csSup_newtonFace hP v σ
+  obtain ⟨hlQ, huQ⟩ := isLeast_csInf_and_isGreatest_csSup_newtonFace hQ v σ
   obtain ⟨c, hc, _⟩ := mem_newtonFace.mp hlP.1
   obtain ⟨d, hd, _⟩ := mem_newtonFace.mp hlQ.1
   rw [hc, hd, ← EReal.coe_add]
@@ -327,8 +327,8 @@ Laurent operators when the coefficient action preserves the valuation. -/
 theorem newtonSlopeMultiplicity_mul (hP : P ≠ 0) (hQ : Q ≠ 0) :
     (P * Q).newtonSlopeMultiplicity v σ =
       P.newtonSlopeMultiplicity v σ + Q.newtonSlopeMultiplicity v σ := by
-  obtain ⟨hlP, huP⟩ := isLeast_sInf_and_isGreatest_sSup_newtonFace hP v σ
-  obtain ⟨hlQ, huQ⟩ := isLeast_sInf_and_isGreatest_sSup_newtonFace hQ v σ
+  obtain ⟨hlP, huP⟩ := isLeast_csInf_and_isGreatest_csSup_newtonFace hP v σ
+  obtain ⟨hlQ, huQ⟩ := isLeast_csInf_and_isGreatest_csSup_newtonFace hQ v σ
   obtain ⟨hl, hu⟩ := isLeast_add_and_isGreatest_add_newtonFace_mul hv hlP huP hlQ huQ
   rw [newtonSlopeMultiplicity_eq_of_isLeast_of_isGreatest hl hu,
     newtonSlopeMultiplicity_eq_of_isLeast_of_isGreatest hlP huP,
