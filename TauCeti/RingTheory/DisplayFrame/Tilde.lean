@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Flat.TorsionFree
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.RingTheory.DisplayFrame.Basic
 public import TauCeti.RingTheory.DisplayFrame.NormalPair
@@ -33,6 +34,15 @@ entries in `I` by the block criterion, induces the map with block matrix
 formula describes one map in every normal decomposition, and `τ M₁` is finite free of the rank of
 `M`.
 
+The tilde module maps to the Frobenius pullback `φ^* M` by the comparison map
+`j : [x]₁ ↦ 1 ⊗ x, [y] ↦ θ • (1 ⊗ y)` (`TauCeti.DisplayFrame.Tilde.toFrobeniusPullback`), natural
+in the pair, with normal matrix `diag(1, θ)`. The map `k : 1 ⊗ y ↦ [y]` in the other direction
+satisfies `j ∘ k = θ` and `k ∘ j = θ`, so `j` becomes an isomorphism once `θ` is inverted, and is
+injective when `θ` is a non-zero-divisor on `τ M₁`, for instance on a normal pair when `θ` is a
+non-zero-divisor of `S`. When `I M ⊆ M₁`, its image is the image of `φ^* M₁ → φ^* M`. In general `j`
+need not be injective, so `τ M₁` is kept as a module in its own right rather than identified with a
+submodule of `φ^* M`.
+
 Scalar extension `φ^* N` is Mathlib's `ModuleCat.extendScalars`. Its adjunction with restriction
 of scalars, which gives the universal property of `τ M₁`, needs the modules in the universe of `S`;
 accordingly the tilde functor is defined on `NormalPair.{u, u}`.
@@ -47,6 +57,10 @@ accordingly the tilde functor is defined on `NormalPair.{u, u}`.
 * `TauCeti.DisplayFrame.tildeEquivProd`: the identification `τ M₁ ≃ φ^* L × φ^* T` in normal
   coordinates.
 * `TauCeti.DisplayFrame.tildeFunctor`: the tilde functor on normal pairs.
+* `TauCeti.DisplayFrame.Tilde.toFrobeniusPullback`: the comparison map `j : τ M₁ → φ^* M`, and
+  `TauCeti.DisplayFrame.tildeToFrobeniusPullback`: the natural transformation it defines on normal
+  pairs.
+* `TauCeti.DisplayFrame.Tilde.ofFrobeniusPullback`: the map `k : φ^* M → τ M₁`, `1 ⊗ y ↦ [y]`.
 
 ## Main results
 
@@ -55,13 +69,23 @@ accordingly the tilde functor is defined on `NormalPair.{u, u}`.
 * `TauCeti.DisplayFrame.Tilde.toMatrix_map`: the four-block formula.
 * `TauCeti.DisplayFrame.finrank_tilde`, `TauCeti.NormalPair.finrank_tilde`: `τ M₁` is finite free
   of the rank of `M`.
+* `TauCeti.DisplayFrame.Tilde.toFrobeniusPullback_comp_ofFrobeniusPullback`,
+  `TauCeti.DisplayFrame.Tilde.ofFrobeniusPullback_comp_toFrobeniusPullback`: `j ∘ k = θ` and
+  `k ∘ j = θ`.
+* `TauCeti.DisplayFrame.Tilde.toMatrix_toFrobeniusPullback`: `j` has normal matrix `diag(1, θ)`.
+* `TauCeti.DisplayFrame.Tilde.bijective_map_toFrobeniusPullback`: `j[1/θ]` is an isomorphism.
+* `TauCeti.DisplayFrame.Tilde.toFrobeniusPullback_injective`,
+  `TauCeti.NormalPair.toFrobeniusPullback_injective`: `j` is injective when `θ` is a
+  non-zero-divisor on `τ M₁`, in particular on a normal pair when `θ` is a non-zero-divisor of `S`.
+* `TauCeti.DisplayFrame.Tilde.range_toFrobeniusPullback`: for `I M ⊆ M₁`, the image of `j` is the
+  image of `φ^* M₁ → φ^* M`.
 
 ## References
 
 * E. Lau, *Relations between Dieudonné displays and crystalline Dieudonné theory*, Algebra Number
-  Theory 8 (2014), §2A, p. 2214.
+  Theory 8 (2014), §2A, p. 2214, and Lemma 2.3, p. 2215.
 * M. Kisin, G. Pappas and R. Zhou, *Integral models of Shimura varieties with parahoric level
-  structure, II*, §5.1.2, (5.1.3).
+  structure, II*, §5.1.2, (5.1.3), §5.1.7.
 -/
 
 public noncomputable section
@@ -240,6 +264,150 @@ theorem map_comp (f : M →ₗ[S] M') (hf : M₁ ≤ M₁'.comap f) (g : M' →�
     (hg : M₁' ≤ M₁''.comap g) :
     map F (g ∘ₗ f) (fun _ hx ↦ hg (hf hx)) = map F g hg ∘ₗ map F f hf :=
   hom_ext F M₁ (fun _ ↦ by simp) (fun _ ↦ by simp)
+
+end Tilde
+
+/-! ### Comparison with the Frobenius pullback -/
+
+namespace Tilde
+
+/-- The comparison map `j : τ M₁ → φ^* M` with the Frobenius pullback of `M`: `[x]₁ ↦ 1 ⊗ x` and
+`[y] ↦ θ • (1 ⊗ y)`, with `θ` the frame constant. In normal coordinates it has the block matrix
+`diag(1, θ)` (`TauCeti.DisplayFrame.Tilde.toMatrix_toFrobeniusPullback`). -/
+def toFrobeniusPullback : F.Tilde M₁ →ₗ[S] (extendScalars F.frobenius).obj (of S M) :=
+  lift F M₁ (ExtendScalars.oneTmul F.frobenius (of S M) ∘ₛₗ M₁.subtype)
+    (F.constant • ExtendScalars.oneTmul F.frobenius (of S M)) fun a y hy ↦ by
+      rw [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.smul_apply, smul_smul,
+        mul_comm, ← F.frobenius_eq_constant_mul]
+      exact map_smulₛₗ _ _ _
+
+/-- The map `φ^* M → τ M₁`, `1 ⊗ y ↦ [y]`. It is an inverse of
+`TauCeti.DisplayFrame.Tilde.toFrobeniusPullback` up to the frame constant `θ`: both composites are
+multiplication by `θ`. -/
+def ofFrobeniusPullback : (extendScalars F.frobenius).obj (of S M) →ₗ[S] F.Tilde M₁ :=
+  ((extendScalarsHomEquivSemilinearMap F.frobenius (of S M) (of S (F.Tilde M₁))).symm
+    (mk F M₁)).hom
+
+@[simp]
+theorem toFrobeniusPullback_mk₁ (x : M₁) :
+    toFrobeniusPullback F M₁ (mk₁ F M₁ x) = ExtendScalars.oneTmul F.frobenius (of S M) x := by
+  simp [toFrobeniusPullback]
+
+@[simp]
+theorem toFrobeniusPullback_mk (y : M) :
+    toFrobeniusPullback F M₁ (mk F M₁ y) =
+      F.constant • ExtendScalars.oneTmul F.frobenius (of S M) y := by
+  simp [toFrobeniusPullback]
+
+@[simp]
+theorem ofFrobeniusPullback_oneTmul (y : M) :
+    ofFrobeniusPullback F M₁ (ExtendScalars.oneTmul F.frobenius (of S M) y) = mk F M₁ y :=
+  extendScalarsHomEquivSemilinearMap_symm_apply_oneTmul _ _ _
+
+/-- `j ∘ k = θ` on `φ^* M`, for `j` the comparison map and `k : 1 ⊗ y ↦ [y]`. -/
+theorem toFrobeniusPullback_comp_ofFrobeniusPullback :
+    toFrobeniusPullback F M₁ ∘ₗ ofFrobeniusPullback F M₁ = F.constant • LinearMap.id :=
+  LinearMap.ext_on (ExtendScalars.span_range_oneTmul F.frobenius (of S M)) (by
+    rintro _ ⟨y, rfl⟩
+    rw [LinearMap.comp_apply, ofFrobeniusPullback_oneTmul, toFrobeniusPullback_mk,
+      LinearMap.smul_apply, LinearMap.id_apply])
+
+/-- `k ∘ j = θ` on `τ M₁`, for `j` the comparison map and `k : 1 ⊗ y ↦ [y]`; on the generators
+`[x]₁` this is the relation `[x] = θ • [x]₁`. -/
+theorem ofFrobeniusPullback_comp_toFrobeniusPullback :
+    ofFrobeniusPullback F M₁ ∘ₗ toFrobeniusPullback F M₁ = F.constant • LinearMap.id :=
+  hom_ext F M₁
+    (fun x ↦ by rw [LinearMap.comp_apply, toFrobeniusPullback_mk₁, ofFrobeniusPullback_oneTmul,
+      mk_coe, LinearMap.smul_apply, LinearMap.id_apply])
+    (fun y ↦ by rw [LinearMap.comp_apply, toFrobeniusPullback_mk, map_smul,
+      ofFrobeniusPullback_oneTmul, LinearMap.smul_apply, LinearMap.id_apply])
+
+/-- If multiplication by the frame constant is injective on `τ M₁`, then so is the comparison map
+`j : τ M₁ → φ^* M`. -/
+theorem toFrobeniusPullback_injective (h : IsSMulRegular (F.Tilde M₁) F.constant) :
+    Function.Injective (toFrobeniusPullback F M₁) := fun x y hxy ↦ h <| by
+  have hk := LinearMap.congr_fun (ofFrobeniusPullback_comp_toFrobeniusPullback F M₁)
+  simp only [LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.id_apply] at hk
+  simp only [← hk, hxy]
+
+/-- When `I M ⊆ M₁`, the image of the comparison map `j : τ M₁ → φ^* M` is the image of
+`φ^* M₁ → φ^* M`. The generators `θ • (1 ⊗ y)` lie in it because `θ` lies in the ideal generated by
+`φ(I)`: `θ φ₁(a) = φ(a)` and the values of `φ₁` generate `S`. -/
+theorem range_toFrobeniusPullback (h : I • (⊤ : Submodule S M) ≤ M₁) :
+    LinearMap.range (toFrobeniusPullback F M₁) =
+      LinearMap.range ((extendScalars F.frobenius).map (ofHom M₁.subtype)).hom := by
+  set R := LinearMap.range ((extendScalars F.frobenius).map (ofHom M₁.subtype)).hom with hR_def
+  have hR (x : M₁) : ExtendScalars.oneTmul F.frobenius (of S M) x ∈ R :=
+    ⟨ExtendScalars.oneTmul F.frobenius (of S M₁) x, by
+      rw [ExtendScalars.map_oneTmul, hom_ofHom, Submodule.subtype_apply]⟩
+  refine le_antisymm ?_ ?_
+  · rw [LinearMap.range_eq_map, ← span_range_mk₁_union_range_mk F M₁, Submodule.map_span,
+      Submodule.span_le]
+    rintro _ ⟨_, ⟨x, rfl⟩ | ⟨y, rfl⟩, rfl⟩
+    · simpa using hR x
+    -- The scalars `s` with `s • θ • (1 ⊗ y) ∈ R` form an ideal containing every `φ₁ a`.
+    have hJ : Ideal.span (Set.range F.divFrobenius) ≤
+        R.comap (LinearMap.toSpanSingleton S _
+          (F.constant • ExtendScalars.oneTmul F.frobenius (of S M) y)) := by
+      rw [Ideal.span, Submodule.span_le]
+      rintro _ ⟨a, rfl⟩
+      rw [SetLike.mem_coe, Submodule.mem_comap, LinearMap.toSpanSingleton_apply, smul_smul,
+        mul_comm, ← F.frobenius_eq_constant_mul,
+        ← (ExtendScalars.oneTmul F.frobenius (of S M)).map_smulₛₗ]
+      exact hR ⟨(a : S) • y, h (Submodule.smul_mem_smul a.property trivial)⟩
+    have h₁ := hJ (F.span_range_divFrobenius ▸ Submodule.mem_top (x := (1 : S)))
+    rwa [Submodule.mem_comap, LinearMap.toSpanSingleton_apply, one_smul,
+      ← toFrobeniusPullback_mk] at h₁
+  · rw [hR_def, LinearMap.range_eq_map,
+      ← ExtendScalars.span_range_oneTmul F.frobenius (of S M₁), Submodule.map_span,
+      Submodule.span_le]
+    rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
+    exact ⟨mk₁ F M₁ x, by
+      rw [toFrobeniusPullback_mk₁, ExtendScalars.map_oneTmul, hom_ofHom, Submodule.subtype_apply]⟩
+
+/-- The comparison map `j : τ M₁ → φ^* M` becomes an isomorphism after inverting the frame
+constant `θ`: for localizations `f₁` of `τ M₁` and `f₂` of `φ^* M` at the powers of `θ`, the
+localized map `j[1/θ]` is bijective. -/
+theorem bijective_map_toFrobeniusPullback {N₁ N₂ : Type*} [AddCommGroup N₁] [Module S N₁]
+    [AddCommGroup N₂] [Module S N₂] (f₁ : F.Tilde M₁ →ₗ[S] N₁)
+    (f₂ : (extendScalars F.frobenius).obj (of S M) →ₗ[S] N₂)
+    [IsLocalizedModule (.powers F.constant) f₁] [IsLocalizedModule (.powers F.constant) f₂] :
+    Function.Bijective
+      (IsLocalizedModule.map (.powers F.constant) f₁ f₂ (toFrobeniusPullback F M₁)) := by
+  -- Both composites of `j[1/θ]` and `k[1/θ]` are multiplication by `θ`, which is invertible.
+  have hθ₁ : Function.Bijective (F.constant • · : N₁ → N₁) :=
+    (Module.End.isUnit_iff _).mp (IsLocalizedModule.map_units f₁ ⟨_, Submonoid.mem_powers _⟩)
+  have hθ₂ : Function.Bijective (F.constant • · : N₂ → N₂) :=
+    (Module.End.isUnit_iff _).mp (IsLocalizedModule.map_units f₂ ⟨_, Submonoid.mem_powers _⟩)
+  have h₁ := IsLocalizedModule.map_comp' (.powers F.constant) f₂ f₁ f₂
+    (ofFrobeniusPullback F M₁) (toFrobeniusPullback F M₁)
+  have h₂ := IsLocalizedModule.map_comp' (.powers F.constant) f₁ f₂ f₁
+    (toFrobeniusPullback F M₁) (ofFrobeniusPullback F M₁)
+  rw [toFrobeniusPullback_comp_ofFrobeniusPullback, map_smul, IsLocalizedModule.map_id] at h₁
+  rw [ofFrobeniusPullback_comp_toFrobeniusPullback, map_smul, IsLocalizedModule.map_id] at h₂
+  refine ⟨fun x y hxy ↦ hθ₁.injective ?_, fun z ↦ ?_⟩
+  · have := LinearMap.congr_fun h₂
+    simp only [LinearMap.smul_apply, LinearMap.id_apply, LinearMap.comp_apply] at this
+    simp only [this, hxy]
+  · obtain ⟨w, hw⟩ := hθ₂.surjective z
+    have := LinearMap.congr_fun h₁ w
+    simp only [LinearMap.smul_apply, LinearMap.id_apply, LinearMap.comp_apply] at this
+    exact ⟨_, this.symm.trans hw⟩
+
+variable {M₁} {M' : Type u} [AddCommGroup M'] [Module S M'] {M₁' : Submodule S M'}
+
+/-- Naturality of the comparison map: for `f : M → M'` carrying `M₁` into `M₁'`,
+`j ∘ τ(f) = φ^*(f) ∘ j`. -/
+theorem toFrobeniusPullback_comp_map (f : M →ₗ[S] M') (hf : M₁ ≤ M₁'.comap f) :
+    toFrobeniusPullback F M₁' ∘ₗ map F f hf =
+      ((extendScalars F.frobenius).map (ofHom f)).hom ∘ₗ toFrobeniusPullback F M₁ :=
+  hom_ext F M₁
+    (fun x ↦ by
+      simp only [LinearMap.comp_apply, map_mk₁, toFrobeniusPullback_mk₁]
+      rw [ExtendScalars.map_oneTmul, hom_ofHom])
+    (fun y ↦ by
+      simp only [LinearMap.comp_apply, map_mk, toFrobeniusPullback_mk, map_smul]
+      rw [ExtendScalars.map_oneTmul, hom_ofHom])
 
 end Tilde
 
@@ -427,6 +595,24 @@ theorem Tilde.toMatrix_map [DecidableEq ι] [DecidableEq κ] (f : M →ₗ[S] M'
           (D'.T.projectionOnto D'.L D'.isCompl.symm ∘ₗ f ∘ₗ D.T.subtype)).map F.frobenius) := by
   ext (i' | k') (i | k) <;> simp [LinearMap.toMatrix_apply]
 
+/-- In normal coordinates, the comparison map `j : τ M₁ → φ^* M` has the block matrix
+`diag(1, θ)`: in the bases `[lᵢ]₁, [tₖ]` of `τ M₁` and `1 ⊗ lᵢ, 1 ⊗ tₖ` of `φ^* M`, it sends
+`[lᵢ]₁ ↦ 1 ⊗ lᵢ` and `[tₖ] ↦ θ • (1 ⊗ tₖ)`. -/
+theorem Tilde.toMatrix_toFrobeniusPullback [DecidableEq ι] [DecidableEq κ] :
+    LinearMap.toMatrix (F.tildeBasis D bL bT)
+        (ExtendScalars.basis F.frobenius (M := of S M)
+          ((bL.prod bT).map (D.L.prodEquivOfIsCompl D.T D.isCompl)))
+        (Tilde.toFrobeniusPullback F M₁) =
+      Matrix.fromBlocks 1 0 0 (F.constant • 1) := by
+  set b := ExtendScalars.basis F.frobenius (M := of S M)
+    ((bL.prod bT).map (D.L.prodEquivOfIsCompl D.T D.isCompl))
+  have hL (i : ι) : ExtendScalars.oneTmul F.frobenius (of S M) (bL i) = b (.inl i) := by
+    simp [b]
+  have hT (k : κ) : ExtendScalars.oneTmul F.frobenius (of S M) (bT k) = b (.inr k) := by
+    simp [b]
+  ext (i' | k') (i | k) <;>
+    simp [LinearMap.toMatrix_apply, hL, hT, Matrix.one_apply, Finsupp.single_apply, eq_comm]
+
 /-- The tilde module of a pair with a normal decomposition into finite free summands is free. -/
 theorem free_tilde [Module.Free S D.L] [Module.Finite S D.L] [Module.Free S D.T]
     [Module.Finite S D.T] : Module.Free S (F.Tilde M₁) :=
@@ -527,6 +713,14 @@ theorem finrank_tilde (X : NormalPair.{u, u} I) :
   obtain ⟨D, _, _, _, _⟩ := X.exists_normalDecomposition
   exact F.finrank_tilde D
 
+/-- Over a frame whose constant `θ` is a non-zero-divisor, the comparison map
+`j : τ M₁ → φ^* M` of a normal pair is injective, since `τ M₁` is free. -/
+theorem toFrobeniusPullback_injective (X : NormalPair.{u, u} I)
+    (h : F.constant ∈ nonZeroDivisors S) :
+    Function.Injective (DisplayFrame.Tilde.toFrobeniusPullback F X.submodule) :=
+  DisplayFrame.Tilde.toFrobeniusPullback_injective F _
+    (Module.Flat.isSMulRegular_of_nonZeroDivisors h)
+
 end NormalPair
 
 namespace DisplayFrame
@@ -545,6 +739,19 @@ def tildeFunctor : NormalPair.{u, u} I ⥤ ModuleCat.{u} S where
     ext : 1
     simp only [NormalPair.comp_toLinearMap, ModuleCat.hom_ofHom, ModuleCat.hom_comp]
     exact Tilde.map_comp F _ _ _ _
+
+/-- The comparison map `j : τ M₁ → φ^* M` as a natural transformation from the tilde functor to
+the Frobenius pullback of the underlying module. -/
+@[expose, simps! app_hom]
+def tildeToFrobeniusPullback :
+    F.tildeFunctor ⟶ NormalPair.forget I ⋙ extendScalars F.frobenius where
+  -- The codomain `φ^* M` is not of the form `ModuleCat.of S _`, so `ModuleCat.ofHom` does not
+  -- apply; `ConcreteCategory.ofHom` takes the objects themselves.
+  app X := ConcreteCategory.ofHom (Tilde.toFrobeniusPullback F X.submodule)
+  naturality X Y f := by
+    ext : 1
+    simp only [tildeFunctor_map, Functor.comp_map, NormalPair.forget_map, ModuleCat.hom_comp]
+    exact Tilde.toFrobeniusPullback_comp_map F f.toLinearMap f.le_comap
 
 end DisplayFrame
 

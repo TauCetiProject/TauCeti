@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Category.Basic
+public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RingTheory.Finiteness.Prod
@@ -50,6 +50,7 @@ the restriction of `f` to `L`. Then `f` carries `M₁` into `M₁'` exactly when
 * `Submodule.NormalDecomposition.quotientEquivBaseChange`: `M ⧸ M₁ ≃ (S ⧸ I) ⊗[S] T` over `S ⧸ I`.
 * `TauCeti.NormalPair I`: the category of normal pairs over `(S, I)` with finite free summands, and
   linear maps preserving the distinguished submodules.
+* `TauCeti.NormalPair.forget I`: the forgetful functor `(M, M₁) ↦ M` to `S`-modules.
 
 ## Main results
 
@@ -475,6 +476,13 @@ theorem id_toLinearMap (X : NormalPair.{u, v} I) : Hom.toLinearMap (𝟙 X) = Li
 theorem comp_toLinearMap {X Y Z : NormalPair.{u, v} I} (f : X ⟶ Y) (g : Y ⟶ Z) :
     (f ≫ g).toLinearMap = g.toLinearMap ∘ₗ f.toLinearMap :=
   (rfl)
+
+variable (I) in
+/-- The forgetful functor `(M, M₁) ↦ M` from normal pairs to modules. -/
+@[expose, simps]
+def forget : NormalPair.{u, v} I ⥤ ModuleCat.{v} S where
+  obj X := ModuleCat.of S X
+  map f := ModuleCat.ofHom f.toLinearMap
 
 end NormalPair
 
