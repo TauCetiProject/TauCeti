@@ -174,6 +174,16 @@ theorem trajLaw_ofMarkov_map_eval_succ [Countable S] [MeasurableSingletonClass S
     Measure.map_prodMap_compProd_comap _ _ measurable_snd,
     Measure.map_map measurable_snd (by fun_prop)] at h
 
+/-- Under the Markov policy `ofMarkov π`, the pair at every time `n` has the law of the state at
+time `n` followed by `π n`: given that state, the action is drawn from `π n`. -/
+theorem trajLaw_ofMarkov_map_eval [Countable S] [MeasurableSingletonClass S]
+    {π : ℕ → S → PMF A} (n : ℕ) :
+    ((ofMarkov π).trajLaw κ s).map (fun x ↦ x n) =
+      ((ofMarkov π).trajLaw κ s).map (fun x ↦ (x n).1) ⊗ₘ Kernel.ofPMF (π n) := by
+  cases n with
+  | zero => rw [trajLaw_map_eval_zero, trajLaw_map_state_zero, ofMarkov_first]
+  | succ n => exact trajLaw_ofMarkov_map_eval_succ κ s n
+
 /-- Under a deterministic Markov policy, playing `PMF.pure (d n s)` at time `n` in the state `s`,
 the action at every time `n` is almost surely `d n` of the state at time `n`. -/
 theorem trajLaw_ofMarkov_ae_action_eq [Countable S] [MeasurableSingletonClass S]
@@ -181,17 +191,9 @@ theorem trajLaw_ofMarkov_ae_action_eq [Countable S] [MeasurableSingletonClass S]
     (hπ : ∀ n s, π n s = PMF.pure (d n s)) :
     ∀ᵐ x ∂(ofMarkov π).trajLaw κ s, ∀ n, (x n).2 = d n (x n).1 := by
   refine ae_all_iff.2 fun n ↦ ?_
-  cases n with
-  | zero =>
-    have h : ∀ᵐ p ∂(Measure.dirac s ⊗ₘ (ofMarkov π).first), p.2 = d 0 p.1 := by
-      rw [ofMarkov_first]
-      exact Kernel.ae_compProd_ofPMF_of_eq_pure (hπ 0)
-    rw [← (ofMarkov π).trajLaw_map_eval_zero κ s] at h
-    exact ae_of_ae_map (measurable_pi_apply 0).aemeasurable h
-  | succ n =>
-    have h := Kernel.ae_compProd_ofPMF_of_eq_pure
-      (μ := ((ofMarkov π).trajLaw κ s).map (fun x ↦ (x (n + 1)).1)) (hπ (n + 1))
-    rw [← trajLaw_ofMarkov_map_eval_succ κ s n] at h
-    exact ae_of_ae_map (measurable_pi_apply (n + 1)).aemeasurable h
+  have h := Kernel.ae_compProd_ofPMF_of_eq_pure
+    (μ := ((ofMarkov π).trajLaw κ s).map (fun x ↦ (x n).1)) (hπ n)
+  rw [← trajLaw_ofMarkov_map_eval κ s n] at h
+  exact ae_of_ae_map (measurable_pi_apply n).aemeasurable h
 
 end TauCeti.HistoryPolicy
