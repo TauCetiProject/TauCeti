@@ -18,7 +18,9 @@ arguments and localizing sequences when augmenting a filtration. Finite suprema 
 the stopping-time property, as does gluing two stopping times along an event measurable in both
 stopping σ-algebras (`MeasureTheory.IsStoppingTime.piecewise`); in particular, restricting a
 stopping time to an event known at that time by setting it to `⊤` outside (`piecewise_top`) yields
-a stopping time. For a stopping time with values in `WithTop ℕ`, the events `{τ = t}` and
+a stopping time. When the filtration is trivial at a time `i`, a stopping time is at most `i`
+either everywhere or nowhere (`MeasureTheory.IsStoppingTime.forall_le_or_forall_not_le_of_eq_bot`).
+For a stopping time with values in `WithTop ℕ`, the events `{τ = t}` and
 `{τ ≤ t}` at a natural time `t` are known at time `t`
 (`MeasureTheory.IsStoppingTime.measurableSet_le_natCast`), and under a probability measure
 `P(τ > t) = 1 - P(τ ≤ t)`.
@@ -120,6 +122,17 @@ theorem measureReal_setOf_lt_eq_one_sub {Ω : Type*} {mΩ : MeasurableSpace Ω}
   congr 1
   ext ω
   simp [not_le]
+
+/-- If the σ-algebra of a filtration at time `i` is trivial, a stopping time is either at most `i`
+at every outcome or at no outcome. -/
+theorem forall_le_or_forall_not_le_of_eq_bot {ι Ω : Type*} [Preorder ι] {mΩ : MeasurableSpace Ω}
+    {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) {i : ι}
+    (hi : ℱ i = ⊥) : (∀ ω, τ ω ≤ i) ∨ ∀ ω, ¬τ ω ≤ i := by
+  have h := hτ i
+  rw [hi, MeasurableSpace.measurableSet_bot_iff] at h
+  rcases h with h | h
+  · exact Or.inr (Set.eq_empty_iff_forall_notMem.1 h)
+  · exact Or.inl (Set.eq_univ_iff_forall.1 h)
 
 end IsStoppingTime
 
