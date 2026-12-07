@@ -75,7 +75,7 @@ the inclusion `C^{0,α'}(K) → C^{0,α}(K)` for `α < α'` on a compact set
 * `TemperedDistribution.MemSobolev.exists_toLpTop_eq`: a tempered distribution in `H^{s,p}` is
   given by a bounded `C^{k,α}` function.
 * `SchwartzMap.exists_eLpNorm_top_le_enorm_toBesselPotentialSpaceCLM`: the sup-norm bound
-  `‖u‖_∞ ≤ C ‖u‖_{H^{s,p}}` for Schwartz functions `u` when `s p > n`.
+  `‖u‖_∞ ≤ C ‖u‖_{H^{s,p}}` for Schwartz functions `u` when `s > n / p`.
 * `BesselPotentialSpace.restrictHolderSpace`,
   `BesselPotentialSpace.isCompactOperator_restrictHolderSpace`: the restriction of the
   representative to a compact set, compact into `C^{0,α}` at a strict margin.
@@ -177,20 +177,16 @@ namespace SchwartzMap
 
 open TauCeti
 
-/-- **The sup norm of a Schwartz function is bounded by its `H^{s,p}` norm** when `s p > n`, where
-`n` is the dimension of `E`: there is a constant `C` with `‖u‖_∞ ≤ C ‖u‖_{H^{s,p}}`. -/
-theorem exists_eLpNorm_top_le_enorm_toBesselPotentialSpaceCLM {p : ℝ≥0}
-    [Fact (1 ≤ (p : ℝ≥0∞))] (hsp : (finrank ℝ E : ℝ) < s * p) :
+/-- **The sup norm of a Schwartz function is bounded by its `H^{s,p}` norm** when `s > n / p`,
+where `n` is the dimension of `E`: there is a constant `C` with `‖u‖_∞ ≤ C ‖u‖_{H^{s,p}}`. -/
+theorem exists_eLpNorm_top_le_enorm_toBesselPotentialSpaceCLM
+    (hsp : (finrank ℝ E : ℝ) / p.toReal < s) :
     ∃ C : ℝ≥0, ∀ u : 𝓢(E, F),
       eLpNorm u ∞ volume ≤ C * ‖toBesselPotentialSpaceCLM s p u‖ₑ := by
-  have hp₀ : (0 : ℝ) < p :=
-    pos_of_mul_pos_right ((Nat.cast_nonneg _).trans_lt hsp) (pos_of_finrank_lt_mul hsp).le
-  have hgap : 0 < s - finrank ℝ E / (p : ℝ≥0∞).toReal := by
-    rw [ENNReal.coe_toReal, sub_pos, div_lt_iff₀ hp₀]
-    exact hsp
+  have hgap : 0 < s - finrank ℝ E / p.toReal := sub_pos.2 hsp
   -- A Hölder exponent `0 < α < 1` with `α ≤ s - n / p`.
-  set α : ℝ≥0 := Real.toNNReal (min (s - finrank ℝ E / (p : ℝ≥0∞).toReal) (1 / 2))
-  have hα : (α : ℝ) = min (s - finrank ℝ E / (p : ℝ≥0∞).toReal) (1 / 2) :=
+  set α : ℝ≥0 := Real.toNNReal (min (s - finrank ℝ E / p.toReal) (1 / 2))
+  have hα : (α : ℝ) = min (s - finrank ℝ E / p.toReal) (1 / 2) :=
     Real.coe_toNNReal _ (le_min hgap.le (by norm_num))
   have hα0 : 0 < α := by
     rw [← NNReal.coe_pos, hα]
@@ -198,7 +194,7 @@ theorem exists_eLpNorm_top_le_enorm_toBesselPotentialSpaceCLM {p : ℝ≥0}
   have hα1 : α < 1 := by
     rw [← NNReal.coe_lt_coe, hα, NNReal.coe_one]
     exact (min_le_right _ _).trans_lt (by norm_num)
-  have h : ((0 : ℕ) : ℝ) + α ≤ s - finrank ℝ E / (p : ℝ≥0∞).toReal := by
+  have h : ((0 : ℕ) : ℝ) + α ≤ s - finrank ℝ E / p.toReal := by
     rw [Nat.cast_zero, zero_add, hα]
     exact min_le_left _ _
   set T := BesselPotentialSpace.toCkHolderSpace F 0 hα0 hα1 h

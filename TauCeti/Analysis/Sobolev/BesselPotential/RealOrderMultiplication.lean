@@ -38,7 +38,7 @@ Two estimates for Schwartz functions `f : E → ℂ` and `g : E → K` combine:
 
 * the **fractional Leibniz rule** `‖f g‖_{H^{s,p}} ≤ C (‖f‖_∞ ‖g‖_{H^{s,p}} + ‖f‖_{H^{s,p}} ‖g‖_∞)`,
   valid for every `s > 0` (`TauCeti.exists_eLpNorm_fourierMultiplierCLM_smulLeftCLM_le`);
-* the **Sobolev embedding** `‖f‖_∞ ≤ C ‖f‖_{H^{s,p}}` for `s p > n`
+* the **Sobolev embedding** `‖f‖_∞ ≤ C ‖f‖_{H^{s,p}}` for `s > n / p`
   (`SchwartzMap.exists_eLpNorm_top_le_enorm_toBesselPotentialSpaceCLM`), read off the Hölder
   embedding `BesselPotentialSpace.toCkHolderSpace` at order zero.
 
@@ -91,8 +91,11 @@ theorem exists_norm_toBesselPotentialSpaceCLM_smulLeftCLM_le (hp : 1 < p)
         C * (‖toBesselPotentialSpaceCLM s p f‖ * ‖toBesselPotentialSpaceCLM s p g‖) := by
   obtain ⟨C₁, hC₁⟩ := TauCeti.exists_eLpNorm_fourierMultiplierCLM_smulLeftCLM_le (V := E) (F := K)
     (pos_of_finrank_lt_mul hsp) (p := p) (by exact_mod_cast hp) ENNReal.coe_ne_top
-  obtain ⟨Cf, hCf⟩ := exists_eLpNorm_top_le_enorm_toBesselPotentialSpaceCLM (F := ℂ) hsp
-  obtain ⟨Cg, hCg⟩ := exists_eLpNorm_top_le_enorm_toBesselPotentialSpaceCLM (F := K) hsp
+  have hsp' : (finrank ℝ E : ℝ) / (p : ℝ≥0∞).toReal < s := by
+    rw [ENNReal.coe_toReal, div_lt_iff₀ (zero_lt_one.trans (by exact_mod_cast hp))]
+    exact hsp
+  obtain ⟨Cf, hCf⟩ := exists_eLpNorm_top_le_enorm_toBesselPotentialSpaceCLM (F := ℂ) hsp'
+  obtain ⟨Cg, hCg⟩ := exists_eLpNorm_top_le_enorm_toBesselPotentialSpaceCLM (F := K) hsp'
   refine ⟨C₁ * (Cf + Cg), fun f g ↦ ?_⟩
   have key : ‖toBesselPotentialSpaceCLM s p (smulLeftCLM K (f : E → ℂ) g)‖ₑ ≤
       ↑(C₁ * (Cf + Cg)) *
