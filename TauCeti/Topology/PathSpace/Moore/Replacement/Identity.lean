@@ -60,21 +60,6 @@ theorem homotopic_proj_comp_pullbackSnd (g : C(B', B)) :
     ContinuousMap.ext fun z ↦ by simp
   rwa [ContinuousMap.id_comp, hsq] at h
 
-/-- The identity of `B` is a Hurewicz fibration. -/
-private theorem isHurewiczFibration_id : IsHurewiczFibration (ContinuousMap.id B) :=
-  (Homeomorph.refl B).isHurewiczFibration
-
-/-- The base change along `g` of the identity of `B` is `B'`: `(y, e) ↦ y`, with inverse
-`y ↦ (y, g y)`. -/
-private def pullbackIdHomeomorph (g : C(B', B)) :
-    Function.Pullback ⇑g ⇑(ContinuousMap.id B) ≃ₜ B' where
-  toFun z := z.val.1
-  invFun y := ⟨(y, g y), rfl⟩
-  left_inv z := Subtype.ext (Prod.ext rfl z.property)
-  right_inv _ := rfl
-  continuous_toFun := Function.Pullback.continuous_fst
-  continuous_invFun := (continuous_id.prodMk g.continuous).subtype_mk _
-
 /-- **The base change of the Moore-path replacement of the identity retracts onto the base**: for
 `g : B' → B`, the projection from the space of pairs `(y, (e, γ))` of a point `y ∈ B'` and a Moore
 path `γ` from `e` to `g y` onto `B'` is a homotopy equivalence, with homotopy inverse
@@ -82,8 +67,10 @@ path `γ` from `e` to `g y` onto `B'` is a homotopy equivalence, with homotopy i
 between `id` and its replacement. -/
 def pullbackIdHomotopyEquiv (g : C(B', B)) :
     ContinuousMap.HomotopyEquiv (MooreReplacementPullback (.id B) g) B' :=
-  ((fiberHomotopyEquiv isHurewiczFibration_id).symm.pullback ⇑g).toHomotopyEquiv.trans
-    (pullbackIdHomeomorph g).toHomotopyEquiv
+  -- `isHurewiczFibration_id` is about `id`, the coercion of `ContinuousMap.id B`
+  .trans ((fiberHomotopyEquiv (p := .id B)
+      (ContinuousMap.coe_id B ▸ isHurewiczFibration_id)).symm.pullback ⇑g).toHomotopyEquiv
+    (Homeomorph.pullbackId g).toHomotopyEquiv
 
 /-- The homotopy equivalence `TauCeti.MooreReplacement.pullbackIdHomotopyEquiv` is the projection
 `(y, (e, γ)) ↦ y`. -/
@@ -91,9 +78,9 @@ def pullbackIdHomotopyEquiv (g : C(B', B)) :
 theorem pullbackIdHomotopyEquiv_apply (g : C(B', B))
     (z : MooreReplacementPullback (.id B) g) :
     pullbackIdHomotopyEquiv g z = z.val.1 := by
-  rw [pullbackIdHomotopyEquiv, ContinuousMap.HomotopyEquiv.trans_apply,
-    Homeomorph.coe_toHomotopyEquiv, FiberHomotopyEquiv.toHomotopyEquiv_apply]
-  exact congrArg Prod.fst (FiberHomotopyEquiv.coe_pullback_toFun_apply _ _ z)
+  simp only [pullbackIdHomotopyEquiv, ContinuousMap.HomotopyEquiv.trans_apply,
+    Homeomorph.coe_toHomotopyEquiv, FiberHomotopyEquiv.toHomotopyEquiv_apply,
+    Homeomorph.pullbackId_apply, FiberHomotopyEquiv.coe_pullback_toFun_apply]
 
 /-- The homotopy inverse of `TauCeti.MooreReplacement.pullbackIdHomotopyEquiv` sends `y` to the
 constant path at `g y`. -/
@@ -101,11 +88,10 @@ constant path at `g y`. -/
 theorem coe_pullbackIdHomotopyEquiv_symm_apply (g : C(B', B)) (y : B') :
     ((pullbackIdHomotopyEquiv g).symm y : B' × MooreReplacement (.id B)) =
       (y, incl (.id B) (g y)) := by
-  rw [pullbackIdHomotopyEquiv, ContinuousMap.HomotopyEquiv.symm_trans,
+  simp only [pullbackIdHomotopyEquiv, ContinuousMap.HomotopyEquiv.symm_trans,
     ContinuousMap.HomotopyEquiv.trans_apply, ← Homeomorph.symm_toHomotopyEquiv,
     Homeomorph.coe_toHomotopyEquiv, FiberHomotopyEquiv.toHomotopyEquiv_symm_apply,
     FiberHomotopyEquiv.coe_pullback_invFun_apply, FiberHomotopyEquiv.symm_invFun,
-    fiberHomotopyEquiv_toFun]
-  rfl
+    fiberHomotopyEquiv_toFun, Homeomorph.coe_pullbackId_symm_apply]
 
 end TauCeti.MooreReplacement
