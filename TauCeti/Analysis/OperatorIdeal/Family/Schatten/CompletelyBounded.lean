@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.MapNorm
 import TauCeti.Analysis.InnerProductSpace.Amplification
+import TauCeti.Analysis.InnerProductSpace.PiL2
 
 /-!
 # Amplifications and completely bounded maps on Schatten classes
@@ -255,28 +256,31 @@ variable (p) in
 def schattenMapCbNorm (T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F') : ℝ≥0∞ :=
   ⨆ m : ℕ, schattenMapNorm p (amplify (Fin m) T)
 
+/-- Over a one-point index type, an operator has the Schatten gauges of its single block. -/
+theorem schattenGauge_block_default_of_unique [Unique ι]
+    (A : SchattenClass 𝕜 q (PiLp 2 fun _ : ι ↦ E) (PiLp 2 fun _ : ι ↦ F)) :
+    schattenGauge p (block default default A).toContinuousLinearMap =
+      schattenGauge p A.toContinuousLinearMap := by
+  conv_rhs => rw [eq_compCompₗ_block_of_unique A]
+  rw [toContinuousLinearMap_compCompₗ, schattenGauge_linearIsometry_comp_comp_adjoint]
+
 /-- **Amplification to a one-point index type** does not change the `S_p` norm. -/
 theorem schattenMapNorm_amplify_of_unique [Unique ι]
     (T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F') :
     schattenMapNorm p (amplify ι T) = schattenMapNorm p T := by
   refine le_antisymm (schattenMapNorm_le fun A hA ↦ ?_) (schattenMapNorm_le fun B hB ↦ ?_)
-  · have hA' : schattenGauge p (block default default A).toContinuousLinearMap ≤ 1 := by
-      rw [eq_compCompₗ_block_of_unique A, toContinuousLinearMap_compCompₗ,
-        schattenGauge_linearIsometry_comp_comp_adjoint] at hA
-      exact hA
-    rw [eq_compCompₗ_block_of_unique (amplify ι T A), block_amplify,
-      toContinuousLinearMap_compCompₗ, schattenGauge_linearIsometry_comp_comp_adjoint]
-    exact schattenGauge_apply_le_schattenMapNorm T hA'
+  · rw [← schattenGauge_block_default_of_unique, block_amplify]
+    exact schattenGauge_apply_le_schattenMapNorm T
+      ((schattenGauge_block_default_of_unique A).trans_le hA)
   · set A : SchattenClass 𝕜 2 (PiLp 2 fun _ : ι ↦ E) (PiLp 2 fun _ : ι ↦ F) :=
       compCompₗ (PiLp.singleLI 2 (fun _ : ι ↦ F) default).toContinuousLinearMap
         ((PiLp.singleLI 2 (fun _ : ι ↦ E) default).toContinuousLinearMap†) B
     have hblock : block default default A = B :=
       OperatorGauge.Carrier.ext <| ContinuousLinearMap.ext fun x ↦ by simp [A]
     have hA : schattenGauge p A.toContinuousLinearMap ≤ 1 := by
-      rwa [toContinuousLinearMap_compCompₗ, schattenGauge_linearIsometry_comp_comp_adjoint]
+      rwa [← schattenGauge_block_default_of_unique, hblock]
     have h := schattenGauge_apply_le_schattenMapNorm (amplify ι T) hA
-    rwa [eq_compCompₗ_block_of_unique (amplify ι T A), block_amplify, hblock,
-      toContinuousLinearMap_compCompₗ, schattenGauge_linearIsometry_comp_comp_adjoint] at h
+    rwa [← schattenGauge_block_default_of_unique, block_amplify, hblock] at h
 
 /-- **Monotonicity in the index type.** If `ι` embeds in `κ`, then
 `‖T^{(ι)}‖_p ≤ ‖T^{(κ)}‖_p`: compress to a corner. -/
@@ -284,11 +288,9 @@ theorem schattenMapNorm_amplify_le_of_embedding (f : ι ↪ κ)
     (T : SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E' F') :
     schattenMapNorm p (amplify ι T) ≤ schattenMapNorm p (amplify κ T) := by
   refine schattenMapNorm_le fun A hA ↦ ?_
-  have hU : ‖((LinearIsometry.piLpExtendByZero 2 𝕜 F' f).toContinuousLinearMap†)‖ ≤ 1 :=
-    (LinearIsometryEquiv.norm_map adjoint _).trans_le
-      (LinearIsometry.piLpExtendByZero 2 𝕜 F' f).norm_toContinuousLinearMap_le
   rw [amplify_apply_eq_compCompₗ_amplify f, toContinuousLinearMap_compCompₗ]
-  refine (schattenGauge_comp_comp_le_of_norm_le_one p hU
+  refine (schattenGauge_comp_comp_le_of_norm_le_one p
+    (LinearIsometry.piLpExtendByZero 2 𝕜 F' f).norm_adjoint_toContinuousLinearMap_le
     (LinearIsometry.piLpExtendByZero 2 𝕜 E' f).norm_toContinuousLinearMap_le _).trans ?_
   refine schattenGauge_apply_le_schattenMapNorm _ ?_
   rwa [toContinuousLinearMap_compCompₗ, schattenGauge_linearIsometry_comp_comp_adjoint]
@@ -432,12 +434,8 @@ theorem schattenGauge_amplify_compCompₗ_adjoint (U : F →ₗᵢ[𝕜] F') (U'
     schattenGauge p (amplify ι (compCompₗ U.toContinuousLinearMap
       (U'.toContinuousLinearMap†)) A).toContinuousLinearMap =
       schattenGauge p A.toContinuousLinearMap := by
-  have hU : ‖U.toContinuousLinearMap†‖ ≤ 1 :=
-    (LinearIsometryEquiv.norm_map adjoint _).trans_le U.norm_toContinuousLinearMap_le
-  have hU' : ‖U'.toContinuousLinearMap†‖ ≤ 1 :=
-    (LinearIsometryEquiv.norm_map adjoint _).trans_le U'.norm_toContinuousLinearMap_le
-  refine le_antisymm
-    (schattenGauge_amplify_compCompₗ_le_of_norm_le_one U.norm_toContinuousLinearMap_le hU' A) ?_
+  refine le_antisymm (schattenGauge_amplify_compCompₗ_le_of_norm_le_one
+    U.norm_toContinuousLinearMap_le U'.norm_adjoint_toContinuousLinearMap_le A) ?_
   have hinv : (compCompₗ (U.toContinuousLinearMap†) U'.toContinuousLinearMap ∘ₗ
       compCompₗ U.toContinuousLinearMap (U'.toContinuousLinearMap†) :
         SchattenClass 𝕜 2 E F →ₗ[𝕜] SchattenClass 𝕜 2 E F) = LinearMap.id :=
@@ -447,8 +445,8 @@ theorem schattenGauge_amplify_compCompₗ_adjoint (U : F →ₗᵢ[𝕜] F') (U'
           U'.toContinuousLinearMap) (amplify ι (compCompₗ U.toContinuousLinearMap
             (U'.toContinuousLinearMap†)) A)).toContinuousLinearMap := by
         rw [← LinearMap.comp_apply, ← amplify_comp, hinv, amplify_id, LinearMap.id_apply]
-    _ ≤ _ := schattenGauge_amplify_compCompₗ_le_of_norm_le_one hU
-        U'.norm_toContinuousLinearMap_le _
+    _ ≤ _ := schattenGauge_amplify_compCompₗ_le_of_norm_le_one
+        U.norm_adjoint_toContinuousLinearMap_le U'.norm_toContinuousLinearMap_le _
 
 /-- The identity has `‖id‖_{cb,p} ≤ 1`. -/
 theorem schattenMapCbNorm_id_le :

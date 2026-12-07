@@ -55,10 +55,12 @@ operator norm, the adjoints are again continuous
 (`ContinuousLinearEquiv.continuous_adjointEquiv`).
 For a finite-dimensional linear isometry, the adjoint returns its image vectors to their
 preimages (`LinearIsometry.adjoint_apply_apply`); for an isometry of a space to itself it is also
-a right inverse (`LinearIsometry.apply_adjoint_apply`). The inverse of a unitary operator undoes it
-on vectors (`Unitary.inv_apply_apply`, `Unitary.apply_inv_apply`), so it carries the images
-`g eᵢ` of a family back to `eᵢ` (`Unitary.inv_apply_eq_of_forall_apply_eq`), and conjugation by a
-unitary operator transports inner products (`Unitary.inner_inv_mul_mul_apply`).
+a right inverse (`LinearIsometry.apply_adjoint_apply`). The adjoint of any linear isometry is a
+contraction (`LinearIsometry.norm_adjoint_toContinuousLinearMap_le`). The inverse of a unitary
+operator undoes it on vectors (`Unitary.inv_apply_apply`, `Unitary.apply_inv_apply`), so it
+carries the images `g eᵢ` of a family back to `eᵢ` (`Unitary.inv_apply_eq_of_forall_apply_eq`),
+and conjugation by a unitary operator transports inner products
+(`Unitary.inner_inv_mul_mul_apply`).
 
 An isometric inclusion also identifies the operator algebra of its source isometrically with
 an orthogonal corner in the target's operator algebra: extend by zero using `e T e†`.
@@ -756,6 +758,11 @@ namespace LinearIsometry
 open ContinuousLinearMap
 
 variable [CompleteSpace E] [CompleteSpace F]
+
+/-- The adjoint of a linear isometry is a contraction. -/
+theorem norm_adjoint_toContinuousLinearMap_le (e : E →ₗᵢ[𝕜] F) :
+    ‖e.toContinuousLinearMap.adjoint‖ ≤ 1 :=
+  (adjoint.norm_map _).trans_le e.norm_toContinuousLinearMap_le
 
 /-- Extend an operator along an isometric inclusion by zero on the orthogonal complement.
 This is an isometric embedding of operator spaces, preserving composition and adjoints.
