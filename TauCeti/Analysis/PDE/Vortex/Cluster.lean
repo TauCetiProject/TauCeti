@@ -441,9 +441,7 @@ theorem norm_sectionValue_le_of_add {y : ℂ → EuclideanSpace ℝ (Fin 4)} {D�
     exists_contDiff_equation_eq_zero_isZeroMultiplicity (⟨D₂, rfl⟩ : Sym ℂ (Multiset.card D₂))
   have hy₂lim := tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hy₂fr
   have hy₂' : ContDiff ℝ 2 y₂ := hy₂.of_le (by simp)
-  have h₂ : ‖sectionValue y₂ z‖ ≤ 1 :=
-    (pow_le_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1
-      (sq_norm_sectionValue_le_one hy₂' hy₂sol hy₂lim z)
+  have h₂ : ‖sectionValue y₂ z‖ ≤ 1 := norm_sectionValue_le_one hy₂' hy₂sol hy₂lim z
   calc ‖sectionValue x z‖ ≤ ‖sectionValue y z‖ * ‖sectionValue y₂ z‖ :=
         norm_sectionValue_le_mul_of_add hx hy hy₂' hxsol hysol hy₂sol hxlim hylim hy₂lim hD hD₁
           hD₂ z

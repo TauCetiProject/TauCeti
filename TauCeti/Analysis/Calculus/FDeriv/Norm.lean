@@ -32,9 +32,11 @@ function that is nonincreasing in the norm has derivatives of equal norm at any 
 level where they do not vanish (`TauCeti.norm_fderiv_eq_of_antitone_norm`). Likewise, the
 `0`-homogeneous radial extension `TauCeti.sphereExtend f` has vanishing radial derivative everywhere
 (`TauCeti.fderiv_sphereExtend_self`). The norm itself, being `1`-Lipschitz, has derivative of norm
-at most `1` everywhere (`TauCeti.norm_fderiv_norm_le`). In any real normed space, a curve whose
-derivative is a multiple `c • f a` of its value has norm with derivative
-`c * ‖f a‖` (`HasDerivAt.norm_of_smul_self`).
+at most `1` everywhere (`TauCeti.norm_fderiv_norm_le`), and the squared norm of a map `f` into a
+real inner product space has derivative of norm at most `2 ‖f x‖ ‖D f(x)‖`
+(`TauCeti.norm_fderiv_norm_sq_le`). In any real normed space, a curve whose derivative is a
+multiple `c • f a` of its value has norm with derivative `c * ‖f a‖`
+(`HasDerivAt.norm_of_smul_self`).
 
 The squared norm of the derivative of a map from `ℂ` to a Euclidean space is at most twice the
 sum of the squared partial derivatives of its components along `1` and `I`
@@ -138,6 +140,15 @@ theorem norm_fderiv_eq_of_antitone_norm {v : F → ℝ} (hv : ∀ x y, ‖x‖ �
 norm is not differentiable and its derivative is `0` by definition. -/
 theorem norm_fderiv_norm_le (x : E) : ‖fderiv ℝ (‖·‖ : E → ℝ) x‖ ≤ 1 := by
   simpa using norm_fderiv_le_of_lipschitz ℝ (lipschitzWith_one_norm (E := E))
+
+/-- The squared norm of a map `f` into a real inner product space has derivative of norm at most
+`2 ‖f x‖ ‖D f(x)‖`, since that derivative is `2 ⟪f x, D f(x) ·⟫`. -/
+theorem norm_fderiv_norm_sq_le {f : E → F} {x : E} (hf : DifferentiableAt ℝ f x) :
+    ‖fderiv ℝ (fun y ↦ ‖f y‖ ^ 2) x‖ ≤ 2 * ‖f x‖ * ‖fderiv ℝ f x‖ := by
+  rw [hf.hasFDerivAt.norm_sq.fderiv, two_nsmul]
+  have := (innerSL ℝ (f x)).opNorm_comp_le (fderiv ℝ f x)
+  rw [innerSL_apply_norm] at this
+  exact (norm_add_le _ _).trans (by linarith)
 
 /-- At a local extremum `w` of `‖ψ‖`, the Fréchet derivative of `ψ` is orthogonal to `ψ w`. This
 covers a map whose norm is constant near `w`: the derivative of a map into a sphere is tangent to
