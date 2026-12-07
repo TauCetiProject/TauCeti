@@ -117,6 +117,8 @@ hypotheses, so the statements apply to any choice of realization of the coeffici
   determinant signs of the torus.
 * `TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker`: the untwisted case,
   `s' 0 = s 0 * s ι`.
+* `TauCeti.torusTwistSign_comp_inclusion_map_ker`: the same comparison for the twisted signs of
+  the pulled-back operator on the double cover, at the restricted sign characters.
 * `TauCeti.detLineSign_torusCanonicalDetLineOrientation_ne_neg_one_of_eq_map_ker`: a twist of the
   double cover by a sign character that is not a restriction has determinant sign `1` or `0`.
 * `TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_two_smul`: the determinant sign of
@@ -708,9 +710,11 @@ private theorem two_smul_eq_map_ker {ι χ : Λ →+ ZMod 2}
 include hν hμ in
 /-- **The twisted signs of a double cover at restricted characters.** For a nonzero sign character
 `ι` of a full lattice `Λ` and the double cover `ℂ ⧸ ker ι` carrying the pulled-back operator, the
-twisted determinant sign of the cover at the restriction of a sign character `χ` is
-`s χ * s (χ + ι)`. -/
-private theorem torusTwistSign_comp_inclusion_map_ker [IsZLattice ℝ Λ.toIntSubmodule]
+twisted determinant sign (`TauCeti.torusTwistSign`) of the cover at the restriction of a sign
+character `χ` is `s χ * s (χ + ι)`, where `s` are the twisted determinant signs of `ℂ ⧸ Λ`. This is
+`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict` read on the
+sign characters of `ι.ker.map Λ.subtype`. -/
+theorem torusTwistSign_comp_inclusion_map_ker [IsZLattice ℝ Λ.toIntSubmodule]
     {ι : Λ →+ ZMod 2} (hι : ι ≠ 0) [DiscreteTopology (ι.ker.map Λ.subtype)]
     [IsZLattice ℝ (ι.ker.map Λ.subtype).toIntSubmodule]
     (A₁ : FiniteBundleAtlas ℂ (ℂ ⧸ ι.ker.map Λ.subtype) ℂ (Trivial (ℂ ⧸ ι.ker.map Λ.subtype) ℂ))
