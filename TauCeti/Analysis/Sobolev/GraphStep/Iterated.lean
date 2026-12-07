@@ -236,8 +236,9 @@ omit [OpensMeasurableSpace E] in
 private theorem base_hasWeakIteratedLineDerivOn (u : Lp X p (μ.restrict Ω)) (v : Fin 0 → E) :
     HasWeakIteratedLineDerivOn μ Ω
       ((SobolevGraphStage.base : SobolevGraphStage μ Ω p X 0).value u)
-      (fun x => (SobolevGraphStage.base : SobolevGraphStage μ Ω p X 0).highest u x v) v :=
-  (hasWeakIteratedLineDerivOn_self (Lp.locallyIntegrableOn u Fact.out) v).congr_ae_deriv
+      (fun x => (SobolevGraphStage.base : SobolevGraphStage μ Ω p X 0).highest u x v) v := by
+  rw [SobolevGraphStage.base_value_apply]
+  exact (hasWeakIteratedLineDerivOn_self (Lp.locallyIntegrableOn u Fact.out) v).congr_ae_deriv
     (SobolevGraphStage.base_highest_apply_ae u v).symm
 
 /-- Adjoining a weak derivative preserves the property that the highest field gives the iterated
@@ -312,7 +313,10 @@ theorem memWkp_sobolevGraph_value {k : ℕ} (u : (sobolevGraph μ Ω p X k).Carr
 theorem sobolevGraph_value_injective [BorelSpace E] (k : ℕ) :
     Function.Injective (sobolevGraph μ Ω p X k).value := by
   induction k with
-  | zero => rw [sobolevGraph_zero]; exact Function.injective_id
+  | zero =>
+    rw [sobolevGraph_zero]
+    exact fun f g h => by rwa [SobolevGraphStage.base_value_apply,
+      SobolevGraphStage.base_value_apply] at h
   | succ k ih =>
     rw [sobolevGraph_succ]
     exact ih.comp (WeakDerivStep.prevL_injective _)
@@ -344,10 +348,10 @@ private theorem exists_memLp_hasWeakFDerivOn {f : E → X} (hf : MemWkp (n + 1) 
       T y w v = ∑ i, (∏ j, b.repr ((Fin.cons w v : Fin (n + 1) → E) j) (i j)) • y i := by
     simp only [hTdef, sum_apply]
     refine Finset.sum_congr rfl fun i _ => ?_
-    rw [← hc, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearMap.proj_apply, ContinuousLinearEquiv.coe_coe,
-      LinearIsometryEquiv.coe_toContinuousLinearEquiv, continuousMultilinearCurryLeftEquiv_apply,
-      ContinuousMultilinearMap.smulRightL_apply, ContinuousMultilinearMap.smulRight_apply]
+    simp only [← hc, curry, L, ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
+      ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+      continuousMultilinearCurryLeftEquiv_apply, ContinuousMultilinearMap.smulRightL_apply,
+      ContinuousMultilinearMap.smulRight_apply]
   -- The type of `hDLp` is left to the lemma: ascribing `MemLp (fun x => T fun i => g i x) ..`
   -- forces a costly unification of the two topologies on the operator space.
   have hDLp := (memLp_pi_iff.2 hgLp).continuousLinearMap_comp (𝕜 := ℝ)
