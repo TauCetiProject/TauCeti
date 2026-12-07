@@ -223,6 +223,24 @@ theorem sectionChartSobolevToLpSection_comp_sectionChartSobolevQuantization_bala
 
 end Balakrishnan
 
+-- The Hermitian metric of `ℂ ⊗ V` from `g`, the real structures `NormedSpace.complexToReal` on its
+-- fibres and model fibre with the real and smooth vector bundle structures for them, and the
+-- continuity of its fibre norm, installed in the statements and proofs below (see the module
+-- docstring on the real structure of `ℂ ⊗ V`).
+local macro "withComplexifiedMetric " F:term:max V:term:max n:term:max g:term:max " in "
+    t:term : term =>
+  `(letI : ∀ x, NormedAddCommGroup (ℂ ⊗[ℝ] $V x) := ($g).complexificationNormedAddCommGroup
+    letI : ∀ x, InnerProductSpace ℂ (ℂ ⊗[ℝ] $V x) := ($g).complexificationInnerProductSpace
+    letI : ∀ x, Module ℝ (ℂ ⊗[ℝ] $V x) := fun _ ↦ NormedSpace.complexToReal.toModule
+    letI : NormedSpace ℝ (Complexification $F) := NormedSpace.complexToReal
+    letI : VectorBundle ℝ (Complexification $F) (fun x ↦ ℂ ⊗[ℝ] $V x) :=
+      instVectorBundleRealComplexification $F $V
+    letI : ContMDiffVectorBundle ∞ (Complexification $F) (fun x ↦ ℂ ⊗[ℝ] $V x)
+        𝓘(ℝ, CoordinateSpace $n) :=
+      instContMDiffVectorBundleComplexification
+    haveI := ($g).continuousFiberNorm_complexification
+    $t)
+
 /-- The realization of the complexification of `P` in `L²(ℂ ⊗ V, μ)`, with domain `H²(M; ℂ ⊗ V)`
 read through the chart and frame data `e₀`, `φ₀`, `t₀`, `ρ₀` and the complexified basis `b_ℂ`. -/
 local notation "𝒜" => sectionChartSobolevRealization hμ he₀ φ₀ t₀ ρ₀ hρ₀ b.complexification hφ₀
@@ -259,16 +277,7 @@ theorem exists_negPow_sectionChartSobolevRealization_eq_integral_sectionChartSob
     (hθψ : ∀ i, ∀ x ∈ tsupport (ψ i), θ i x = 1)
     (hρθ : ∀ i, ∀ y ∈ tsupport (θ i), ρ i ((e i).symm y) = 1) {σ : ℝ≥0} (hσ : 0 < σ)
     (hσ1 : σ < 1) :
-    letI : ∀ x, NormedAddCommGroup (ℂ ⊗[ℝ] V x) := g.complexificationNormedAddCommGroup
-    letI : ∀ x, InnerProductSpace ℂ (ℂ ⊗[ℝ] V x) := g.complexificationInnerProductSpace
-    letI : ∀ x, Module ℝ (ℂ ⊗[ℝ] V x) := fun _ ↦ NormedSpace.complexToReal.toModule
-    letI : NormedSpace ℝ (Complexification F) := NormedSpace.complexToReal
-    letI : VectorBundle ℝ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) :=
-      instVectorBundleRealComplexification F V
-    letI : ContMDiffVectorBundle ∞ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x)
-        𝓘(ℝ, CoordinateSpace n) :=
-      instContMDiffVectorBundleComplexification
-    haveI := g.continuousFiberNorm_complexification
+    withComplexifiedMetric F V n g in
     ∀ (hA : IsSelfAdjoint 𝒜) (h : (𝒜).HasCompactResolvent)
       (_ : ∀ u : (𝒜).domain, 0 ≤ RCLike.re (inner ℂ (𝒜 u) (u : LpSection ℂ (Complexification F)
         (fun x ↦ ℂ ⊗[ℝ] V x) 2 μ)))
@@ -332,16 +341,7 @@ theorem exists_negPow_sectionChartSobolevRealization_eq_integral_sectionChartSob
     hR (N := N) fun hN ↦ by simp only [hN, Nat.cast_zero] at hsN; linarith [s.coe_nonneg]
   refine ⟨Q, hQ, hQdef, ?_⟩
   obtain ⟨C, hC⟩ := hTb 0
-  let : ∀ x, NormedAddCommGroup (ℂ ⊗[ℝ] V x) := g.complexificationNormedAddCommGroup
-  let : ∀ x, InnerProductSpace ℂ (ℂ ⊗[ℝ] V x) := g.complexificationInnerProductSpace
-  let : ∀ x, Module ℝ (ℂ ⊗[ℝ] V x) := fun _ ↦ NormedSpace.complexToReal.toModule
-  let : NormedSpace ℝ (Complexification F) := NormedSpace.complexToReal
-  let : VectorBundle ℝ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) :=
-    instVectorBundleRealComplexification F V
-  let : ContMDiffVectorBundle ∞ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x)
-      𝓘(ℝ, CoordinateSpace n) :=
-    instContMDiffVectorBundleComplexification
-  have := g.continuousFiberNorm_complexification
+  refine withComplexifiedMetric F V n g in ?_
   -- The parametrix lives on the real structure of the tensor products `ℂ ⊗[ℝ] V x`, which is
   -- definitionally the real structure `NormedSpace.complexToReal` installed above.
   refine IsSectionClassicalElliptic.exists_negPow_eq_integral_sub_of_sub_smul_eq_add hA h hpos ?_ ?_
@@ -396,16 +396,7 @@ theorem exists_negPow_sectionChartSobolevRealization_eq_sectionChartSobolevQuant
     (hθψ : ∀ i, ∀ x ∈ tsupport (ψ i), θ i x = 1)
     (hρθ : ∀ i, ∀ y ∈ tsupport (θ i), ρ i ((e i).symm y) = 1) {σ : ℝ≥0} (hσ : 0 < σ)
     (hσ1 : σ < 1) :
-    letI : ∀ x, NormedAddCommGroup (ℂ ⊗[ℝ] V x) := g.complexificationNormedAddCommGroup
-    letI : ∀ x, InnerProductSpace ℂ (ℂ ⊗[ℝ] V x) := g.complexificationInnerProductSpace
-    letI : ∀ x, Module ℝ (ℂ ⊗[ℝ] V x) := fun _ ↦ NormedSpace.complexToReal.toModule
-    letI : NormedSpace ℝ (Complexification F) := NormedSpace.complexToReal
-    letI : VectorBundle ℝ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) :=
-      instVectorBundleRealComplexification F V
-    letI : ContMDiffVectorBundle ∞ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x)
-        𝓘(ℝ, CoordinateSpace n) :=
-      instContMDiffVectorBundleComplexification
-    haveI := g.continuousFiberNorm_complexification
+    withComplexifiedMetric F V n g in
     ∀ (hA : IsSelfAdjoint 𝒜) (h : (𝒜).HasCompactResolvent)
       (_ : ∀ u : (𝒜).domain, 0 ≤ RCLike.re (inner ℂ (𝒜 u) (u : LpSection ℂ (Complexification F)
         (fun x ↦ ℂ ⊗[ℝ] V x) 2 μ)))
@@ -476,16 +467,7 @@ theorem exists_negPow_sectionChartSobolevRealization_eq_sectionChartSobolevQuant
   have hKσ (i : γ) := ((B i).map Φ).hasCompactSpatialSupport_balakrishnanIntegral hΛ' hσ1' hm
     (K i).isCompact (hBK i)
   refine ⟨B, fun i ↦ rfl, fun i ↦ by simpa only [balakrishnanIntegral_map] using hKσ i, S, ?_⟩
-  let : ∀ x, NormedAddCommGroup (ℂ ⊗[ℝ] V x) := g.complexificationNormedAddCommGroup
-  let : ∀ x, InnerProductSpace ℂ (ℂ ⊗[ℝ] V x) := g.complexificationInnerProductSpace
-  let : ∀ x, Module ℝ (ℂ ⊗[ℝ] V x) := fun _ ↦ NormedSpace.complexToReal.toModule
-  let : NormedSpace ℝ (Complexification F) := NormedSpace.complexToReal
-  let : VectorBundle ℝ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x) :=
-    instVectorBundleRealComplexification F V
-  let : ContMDiffVectorBundle ∞ (Complexification F) (fun x ↦ ℂ ⊗[ℝ] V x)
-      𝓘(ℝ, CoordinateSpace n) :=
-    instContMDiffVectorBundleComplexification
-  have := g.continuousFiberNorm_complexification
+  refine withComplexifiedMetric F V n g in ?_
   -- The Balakrishnan integral and the evaluations commute with transporting the matrix symbols to
   -- `F_ℂ`.
   rw [hS, sub_left_inj]
