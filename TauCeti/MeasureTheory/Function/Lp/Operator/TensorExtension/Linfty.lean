@@ -12,7 +12,6 @@ import TauCeti.MeasureTheory.Function.Lp.Linfty.Approximation
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.ScalarEvaluation
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.AEScalarTests
-import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # Extensions of adjoint operators on `L∞` to Bochner spaces
