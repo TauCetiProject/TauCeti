@@ -667,6 +667,18 @@ theorem coeFn_gaugeFixedKernelToLp (y : gaugeFixedKernel x) :
     gaugeFixedKernelToLp x y =ᵐ[volume] y :=
   (memLp_of_mem_gaugeFixedKernel y.property).coeFn_toLp
 
+/-- Postcomposition by an operator `T` of `ℝ⁴` sends the `L²` class of a kernel element `y` to that
+of a kernel element `y'` with `T ∘ y = y'`. -/
+theorem compLpL_gaugeFixedKernelToLp {x' : ℂ → EuclideanSpace ℝ (Fin 4)}
+    (T : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (y : gaugeFixedKernel x)
+    (y' : gaugeFixedKernel x')
+    (h : ∀ z, T ((y : ℂ → EuclideanSpace ℝ (Fin 4)) z) = (y' : ℂ → EuclideanSpace ℝ (Fin 4)) z) :
+    T.compLpL 2 (volume : Measure ℂ) (gaugeFixedKernelToLp x y) = gaugeFixedKernelToLp x' y' := by
+  refine Lp.ext ?_
+  filter_upwards [T.coeFn_compLpL (gaugeFixedKernelToLp x y), coeFn_gaugeFixedKernelToLp y,
+    coeFn_gaugeFixedKernelToLp y'] with z h₁ h₂ h₃
+  rw [h₁, h₃, h₂, h]
+
 /-- The `L²` norm of the class of a kernel element is the square root of the integral of its
 squared pointwise norm. -/
 theorem norm_gaugeFixedKernelToLp (y : gaugeFixedKernel x) :
