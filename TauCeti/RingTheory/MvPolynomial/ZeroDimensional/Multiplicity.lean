@@ -150,18 +150,11 @@ theorem finsum_mem_pointMultiplicity_eq_finrank [IsAlgClosed K] (I : Ideal (MvPo
     ∑ᶠ a ∈ zeroLocus K I, pointMultiplicity I a = Module.finrank K (MvPolynomial σ K ⧸ I) := by
   have : IsArtinianRing (MvPolynomial σ K ⧸ I) := IsArtinianRing.of_finite K _
   have : Fintype (PrimeSpectrum (MvPolynomial σ K ⧸ I)) := Fintype.ofFinite _
-  choose f hf hfP using fun P : PrimeSpectrum (MvPolynomial σ K ⧸ I) ↦
+  choose f _ hfP using fun P : PrimeSpectrum (MvPolynomial σ K ⧸ I) ↦
     Ideal.exists_mem_zeroLocus_comap_eq_vanishingIdeal P.asIdeal
   rw [IsArtinianRing.finrank_eq_sum_primeSpectrum _ K, ← finsum_eq_sum_of_fintype,
     ← finsum_mem_univ fun P : PrimeSpectrum _ ↦ Module.finrank K (Localization.AtPrime P.asIdeal)]
-  refine (finsum_mem_eq_of_bijOn f ⟨fun P _ ↦ hf P, fun P _ Q _ hPQ ↦ ?_, fun a ha ↦ ?_⟩
+  exact (finsum_mem_eq_of_bijOn f (bijOn_zeroLocus_of_comap_eq_vanishingIdeal hfP)
     fun P _ ↦ (pointMultiplicity_eq_finrank_localization P.asIdeal (hfP P)).symm).symm
-  · refine PrimeSpectrum.ext (Ideal.comap_injective_of_surjective _ Ideal.Quotient.mk_surjective ?_)
-    rw [hfP, hfP, hPQ]
-  · have : (RingHom.ker (Ideal.Quotient.liftₐ I (aeval a) (mem_zeroLocus_iff.mp ha))).IsPrime :=
-      RingHom.ker_isPrime _
-    let P : PrimeSpectrum (MvPolynomial σ K ⧸ I) := ⟨_, this⟩
-    exact ⟨P, Set.mem_univ _,
-      vanishingIdeal_singleton_injective ((hfP P).symm.trans (comap_ker_liftₐ_aeval ha))⟩
 
 end MvPolynomial

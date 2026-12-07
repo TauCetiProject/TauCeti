@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Nullstellensatz
+public import Mathlib.RingTheory.Spectrum.Prime.Defs
 
 /-!
 # The weak Nullstellensatz
@@ -32,6 +33,11 @@ condition checked at the points of `K^σ` gives an identity in `k[X_σ]`.
   of polynomials in `K[X_σ]` vanishing at it.
 * `MvPolynomial.comap_ker_liftₐ_aeval`: conversely, the kernel of evaluation at a point of the
   zero locus of `I` on `K[X_σ] ⧸ I` pulls back to the ideal of polynomials vanishing at it.
+* `MvPolynomial.mk_sub_algebraMap_eval_mem`: modulo an ideal of `K[X_σ] ⧸ I` that pulls back to
+  the ideal of polynomials vanishing at `a`, the class of `f` is congruent to the scalar `f(a)`.
+* `MvPolynomial.bijOn_zeroLocus_of_comap_eq_vanishingIdeal`: a choice, for each prime ideal of
+  `K[X_σ] ⧸ I`, of a point whose vanishing ideal is its preimage is a bijection from the prime
+  spectrum of `K[X_σ] ⧸ I` onto the zero locus of `I`.
 -/
 
 public section
@@ -56,6 +62,34 @@ theorem comap_ker_liftₐ_aeval {σ K : Type*} [Field K] {I : Ideal (MvPolynomia
       (Ideal.Quotient.mk I) = vanishingIdeal K {a} := by
   ext p
   simp [Ideal.Quotient.liftₐ_apply]
+
+/-- Modulo an ideal `P` of `MvPolynomial σ K ⧸ I` whose preimage in `MvPolynomial σ K` is the
+ideal of polynomials vanishing at `a`, the class of `f` is congruent to the scalar `f(a)`. -/
+theorem mk_sub_algebraMap_eval_mem {σ K : Type*} [Field K] {I : Ideal (MvPolynomial σ K)}
+    {P : Ideal (MvPolynomial σ K ⧸ I)} {a : σ → K}
+    (ha : P.comap (Ideal.Quotient.mk I) = vanishingIdeal K {a}) (f : MvPolynomial σ K) :
+    Ideal.Quotient.mk I f - algebraMap K _ (eval a f) ∈ P := by
+  rw [← Ideal.Quotient.mk_algebraMap, ← map_sub, ← Ideal.mem_comap, ha,
+    mem_vanishingIdeal_singleton_iff]
+  simp
+
+/-- If `a` assigns to each prime ideal `P` of `MvPolynomial σ K ⧸ I` a point whose ideal of
+vanishing polynomials is the preimage of `P` in `MvPolynomial σ K`, then `a` is a bijection from
+the prime spectrum of `MvPolynomial σ K ⧸ I` onto the zero locus of `I`. -/
+theorem bijOn_zeroLocus_of_comap_eq_vanishingIdeal {σ K : Type*} [Field K]
+    {I : Ideal (MvPolynomial σ K)} {a : PrimeSpectrum (MvPolynomial σ K ⧸ I) → σ → K}
+    (ha : ∀ P, P.asIdeal.comap (Ideal.Quotient.mk I) = vanishingIdeal K {a P}) :
+    Set.BijOn a Set.univ (zeroLocus K I) := by
+  refine ⟨fun P _ ↦ ?_, fun P _ Q _ hPQ ↦ ?_, fun x hx ↦ ?_⟩
+  · refine Set.singleton_subset_iff.mp (le_zeroLocus_iff_le_vanishingIdeal.mpr fun p hp ↦ ?_)
+    rw [← ha P, Ideal.mem_comap, Ideal.Quotient.eq_zero_iff_mem.mpr hp]
+    exact P.asIdeal.zero_mem
+  · refine PrimeSpectrum.ext (Ideal.comap_injective_of_surjective _ Ideal.Quotient.mk_surjective ?_)
+    rw [ha, ha, hPQ]
+  · have : (RingHom.ker (Ideal.Quotient.liftₐ I (aeval x) (mem_zeroLocus_iff.mp hx))).IsPrime :=
+      RingHom.ker_isPrime _
+    exact ⟨⟨_, this⟩, Set.mem_univ _,
+      vanishingIdeal_singleton_injective ((ha _).symm.trans (comap_ker_liftₐ_aeval hx))⟩
 
 /-- If the residue field at a maximal ideal `M` of the polynomial quotient by `I` is integral
 over an algebraically closed field `K`, reduction modulo `M` is evaluation at a point of
