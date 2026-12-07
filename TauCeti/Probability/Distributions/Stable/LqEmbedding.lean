@@ -95,9 +95,8 @@ private theorem norm_sum_smul_toLp_eq {S : Type*} [MeasurableSpace S] {ν : Meas
     filter_upwards [ae_all_iff.2 fun i ↦ (hWmem i).coeFn_toLp] with ω hω
     simp only [hω, smul_eq_mul]
   rw [Lp.norm_sum_smul_eq_toReal_eLpNorm, eLpNorm_congr_ae hw,
-    h.eLpNorm_eq_enorm_mul_of_map_mul, ENNReal.ofReal_toReal hq, hv,
-    Real.eNorm_of_nonneg NNReal.zero_le_coe, ENNReal.ofReal_coe_nnreal,
-    ENNReal.coe_toNNReal eNorm_ne_top, ENNReal.toReal_mul, mul_comm, toReal_eNorm]
+    h.eLpNorm_eq_enorm_mul_of_map_mul, ENNReal.ofReal_toReal hq, hv]
+  simp [ENNReal.toReal_mul, mul_comm]
 
 /-- **`L^q` inside `Lᵖ` through a stable random measure.** Let `1 ≤ p < q ≤ 2`. If the indicators
 of countably many sets of finite `ν`-measure span a dense subspace of the real space `L^q(ν)`,

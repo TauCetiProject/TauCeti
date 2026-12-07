@@ -191,14 +191,20 @@ private theorem isProjectiveMeasureFamily_stableFamily (hα : α ∈ Ioc 0 2)
   have := isProbabilityMeasure_stableFamily (ν := ν) (B := B) hα I
   let r : (I → ℝ) →L[ℝ] (J → ℝ) :=
     ContinuousLinearMap.pi fun j ↦ ContinuousLinearMap.proj ⟨j.val, hJI j.property⟩
-  have hr : ⇑r = Finset.restrict₂ (π := fun _ ↦ ℝ) hJI := rfl
+  -- `r` is the restriction map from `I`-indexed to `J`-indexed vectors.
+  have hr : ⇑r = Finset.restrict₂ (π := fun _ ↦ ℝ) hJI := by
+    ext z j
+    simp [r]
+  -- In particular `r` restricts the indicator vector of the sets indexed by `I` to the indicator
+  -- vector of those indexed by `J`.
+  have hind (x : S) : r (fun i : I ↦ (B i).indicator 1 x) = fun j : J ↦ (B j).indicator 1 x := by
+    ext j
+    simp [r]
   refine Measure.ext_of_charFunDual (funext fun L ↦ ?_)
   rw [charFunDual_eq_charFun_map_one, charFunDual_eq_charFun_map_one,
     map_map L.measurable (Finset.measurable_restrict₂ hJI), ← hr, ← ContinuousLinearMap.coe_comp,
     map_stableFamily hα hB hfin, map_stableFamily hα hB hfin]
-  -- Both scales are norms of the same function: `r` restricts the indicator vector of the sets
-  -- indexed by `I` to the indicator vector of those indexed by `J`.
-  rfl
+  simp only [ContinuousLinearMap.comp_apply, hind]
 
 end Family
 
