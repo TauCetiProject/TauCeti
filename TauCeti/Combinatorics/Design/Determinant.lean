@@ -55,23 +55,13 @@ theorem IsSymmetricDesign.det_sq [Fintype P] [DecidableEq P] [DecidableRel inc]
   let := Fintype.ofEquiv P e
   have hcard : Fintype.card P = v := by
     rw [← Nat.card_eq_fintype_card, h.card_points]
-  set N := incMatrix R inc
-  have hgram : N.submatrix id e * (N.submatrix id e)ᵀ =
-      ((k : R) - ℓ) • (1 : Matrix P P R) + vecMulVec (fun _ ↦ (ℓ : R)) fun _ ↦ 1 := by
-    rw [transpose_submatrix, submatrix_mul_equiv N Nᵀ id e id, submatrix_id_id]
-    have hJ : (ℓ : R) • (Matrix.of fun _ _ ↦ 1 : Matrix P P R) =
-        vecMulVec (fun _ ↦ (ℓ : R)) fun _ ↦ 1 := by
-      ext; simp [vecMulVec_apply]
-    rw [h.toIsTwoDesign.incMatrix_mul_transpose, h.replication_eq, hJ]
-  rw [sq]
-  nth_rewrite 2 [← det_transpose]
-  rw [← det_mul, hgram, det_smul_one_add_vecMulVec, hcard]
+  have hdet := det_sq_of_mul_transpose_eq (h.submatrix_mul_transpose (R := R) (Equiv.refl P) e)
+  rw [Equiv.coe_refl, hcard] at hdet
+  rw [hdet]
   obtain ⟨w, rfl⟩ : ∃ w, v = w + 1 := ⟨v - 1, by have := h.lt_card; omega⟩
   have hsq : ((k + ℓ * w : ℕ) : R) = ((k ^ 2 : ℕ) : R) := by
     rw [← add_tsub_cancel_right w 1, h.add_mul_sub_one_eq_sq]
-  push_cast at hsq
-  simp only [dotProduct, mul_one, Finset.sum_const, Finset.card_univ, hcard, nsmul_eq_mul,
-    add_tsub_cancel_right, Nat.cast_add, Nat.cast_one]
+  push_cast at hsq ⊢
   linear_combination ((k : R) - ℓ) ^ w * hsq
 
 /-- **The Bruck–Ryser–Chowla theorem, even case.** If a symmetric `2`-`(v, k, ℓ)` design exists
