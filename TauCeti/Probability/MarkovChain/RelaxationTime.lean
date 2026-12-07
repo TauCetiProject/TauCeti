@@ -56,6 +56,8 @@ absolute spectral gap is `γ / 2`.
 
 * `ProbabilityTheory.Kernel.Invariant.norm_pow_le_two_mul_tvToStationary`: `‖z‖ ^ t ≤ 2 d(t)` for
   every complex eigenvalue `z ≠ 1`.
+* `ProbabilityTheory.Kernel.Invariant.one_sub_absSpectralGap_pow_le_two_mul_tvToStationary`:
+  `(1 - γ⋆) ^ t ≤ 2 d(t)` for `t ≠ 0`, and also for `t = 0` when `γ⋆ < 1`.
 * `ProbabilityTheory.Kernel.Invariant.ceil_inv_absSpectralGap_sub_one_mul_log_le_mixingTime`: the
   spectral lower bound on the mixing time.
 * `ProbabilityTheory.Kernel.IsReversible.tvDist_pow_apply_sq_le`: the squared total variation
@@ -136,6 +138,22 @@ theorem Invariant.norm_pow_le_two_mul_tvToStationary [IsFiniteKernel κ] [IsFini
   linarith [le_of_mul_le_mul_right key hvx,
     tvDist_pow_apply_div_two_le_tvToStationary κ (π := π) (t := t) x]
 
+/-- For a finite kernel with a finite invariant measure `π`, `(1 - γ⋆) ^ t ≤ 2 d(t)`, where
+`1 - γ⋆` is the largest modulus of a complex eigenvalue of the transition matrix other than `1`.
+This holds for every `t ≠ 0`, and also for `t = 0` when `γ⋆ < 1`. Some condition is needed: for
+the Markov kernel on a single state and its invariant law, `γ⋆ = 1` and `d(0) = 0`. -/
+theorem Invariant.one_sub_absSpectralGap_pow_le_two_mul_tvToStationary [IsFiniteKernel κ]
+    [IsFiniteMeasure π] (hπ : κ.Invariant π) {t : ℕ} (ht : t ≠ 0 ∨ κ.absSpectralGap < 1) :
+    (1 - κ.absSpectralGap) ^ t ≤ 2 * κ.tvToStationary π t := by
+  by_cases h : ∃ z ∈ spectrum ℂ (κ.transitionMatrix.map (algebraMap ℝ ℂ)), z ≠ 1
+  · obtain ⟨z, hz, hz1, hnorm⟩ := exists_norm_eq_one_sub_absSpectralGap h
+    rw [← hnorm]
+    exact hπ.norm_pow_le_two_mul_tvToStationary hz hz1 t
+  · push Not at h
+    have hγ := absSpectralGap_eq_one_of_subset h
+    rw [hγ, sub_self, zero_pow (ht.resolve_right hγ.not_lt)]
+    exact mul_nonneg zero_le_two tvToStationary_nonneg
+
 /-- **Spectral lower bound on the mixing time.** For a finite kernel with a finite invariant
 measure `π` and a positive absolute spectral gap `γ⋆`, every accuracy `ε` satisfies
 `⌈(t_rel - 1) log (1 / (2 ε))⌉₊ ≤ t_mix(ε)`, where `t_rel = γ⋆⁻¹` is the relaxation time. -/
@@ -150,31 +168,25 @@ theorem Invariant.ceil_inv_absSpectralGap_sub_one_mul_log_le_mixingTime [IsFinit
   rw [← hu, Nat.cast_le]
   refine Nat.ceil_le.2 (le_trans ?_ (Nat.cast_le.2 htu))
   have hγ1 : κ.absSpectralGap ≤ 1 := absSpectralGap_le_one
-  by_cases h : ∃ z ∈ spectrum ℂ (κ.transitionMatrix.map (algebraMap ℝ ℂ)), z ≠ 1
-  · obtain ⟨z, hz, hz1, hnorm⟩ := exists_norm_eq_one_sub_absSpectralGap h
-    have hzt := hπ.norm_pow_le_two_mul_tvToStationary hz hz1 t
-    rw [hnorm] at hzt
-    rcases (sub_nonneg.2 hγ1).eq_or_lt with h0 | hlam
-    · -- If `γ⋆ = 1`, the coefficient `γ⋆⁻¹ - 1` vanishes.
-      rw [show κ.absSpectralGap = 1 by linarith]
-      simp
-    · -- From `(1 - γ⋆) ^ t ≤ 2 ε` and `log (1 / λ) ≤ 1 / λ - 1` for `λ = 1 - γ⋆ > 0`.
-      have hlog : Real.log (1 / (2 * ε)) ≤ t * Real.log (1 / (1 - κ.absSpectralGap)) := by
-        rw [one_div, one_div, Real.log_inv, Real.log_inv, mul_neg, neg_le_neg_iff,
-          ← Real.log_pow]
-        exact Real.log_le_log (pow_pos hlam t) (by linarith)
-      have hlog' := Real.log_le_sub_one_of_pos (one_div_pos.2 hlam)
-      have hcoef : 0 ≤ κ.absSpectralGap⁻¹ - 1 := sub_nonneg.2 ((one_le_inv₀ hγ).2 hγ1)
-      calc (κ.absSpectralGap⁻¹ - 1) * Real.log (1 / (2 * ε))
-          ≤ (κ.absSpectralGap⁻¹ - 1) * (t * (1 / (1 - κ.absSpectralGap) - 1)) :=
-            mul_le_mul_of_nonneg_left
-              (hlog.trans (mul_le_mul_of_nonneg_left hlog' (Nat.cast_nonneg t))) hcoef
-        _ = t := by
-            field_simp [hγ.ne', hlam.ne']
-            ring
-  · push Not at h
-    rw [absSpectralGap_eq_one_of_subset fun z hz => h z hz]
+  rcases hγ1.eq_or_lt with h1 | hγ1'
+  · -- If `γ⋆ = 1`, the coefficient `γ⋆⁻¹ - 1` vanishes.
+    rw [h1]
     simp
+  -- From `(1 - γ⋆) ^ t ≤ 2 ε` and `log (1 / λ) ≤ 1 / λ - 1` for `λ = 1 - γ⋆ > 0`.
+  have hzt := hπ.one_sub_absSpectralGap_pow_le_two_mul_tvToStationary (t := t) (.inr hγ1')
+  have hlam : 0 < 1 - κ.absSpectralGap := sub_pos.2 hγ1'
+  have hlog : Real.log (1 / (2 * ε)) ≤ t * Real.log (1 / (1 - κ.absSpectralGap)) := by
+    rw [one_div, one_div, Real.log_inv, Real.log_inv, mul_neg, neg_le_neg_iff, ← Real.log_pow]
+    exact Real.log_le_log (pow_pos hlam t) (by linarith)
+  have hlog' := Real.log_le_sub_one_of_pos (one_div_pos.2 hlam)
+  have hcoef : 0 ≤ κ.absSpectralGap⁻¹ - 1 := sub_nonneg.2 ((one_le_inv₀ hγ).2 hγ1)
+  calc (κ.absSpectralGap⁻¹ - 1) * Real.log (1 / (2 * ε))
+      ≤ (κ.absSpectralGap⁻¹ - 1) * (t * (1 / (1 - κ.absSpectralGap) - 1)) :=
+        mul_le_mul_of_nonneg_left
+          (hlog.trans (mul_le_mul_of_nonneg_left hlog' (Nat.cast_nonneg t))) hcoef
+    _ = t := by
+        field_simp [hγ.ne', hlam.ne']
+        ring
 
 end LowerBound
 

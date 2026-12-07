@@ -36,15 +36,29 @@ The residual character comes from
 `TauCeti.exists_algHom_adjoin_apply_eq_of_baseChange_apply_eq_smul`, and the occurrence step is
 `AlgHom.exists_ne_zero_forall_baseChange_lsmul_apply_eq_smul`.
 
+The same lemma descends residual characters of an algebra of operators. Let a commutative
+`O`-algebra `A`, such as a Hecke algebra or a polynomial algebra on Hecke operators, act on a
+finite torsion-free `O`-module `M`. A character `φ : A → κ` occurring on a nonzero vector of
+`κ ⊗[O] M`, or equivalently vanishing on the annihilator of `M` (for `A` finite over `O`: with
+kernel in the support of `M ⧸ ϖ M`), lifts to a character `ψ : A → V` with a nonzero eigenvector in
+`V ⊗[O] M`, reducing to `φ`. This is the passage from residual support to an integral
+characteristic-zero eigensystem with the same eigenvalues modulo the maximal ideal.
+
 ## Main results
 
 * `TauCeti.exists_valuationSubring_forall_baseChange_apply_eq_smul`: the Deligne–Serre eigenvalue
   lifting lemma.
+* `AlgHom.exists_valuationSubring_lift_of_baseChange_eq_smul`: a residual character of `A` with a
+  nonzero eigenvector in `κ ⊗[O] M` lifts to an integral character with an eigenvector in
+  `V ⊗[O] M`.
+* `AlgHom.exists_valuationSubring_lift_of_annihilator_le`: the same for a residual character
+  vanishing on the annihilator of `M`.
 
 ## References
 
 * P. Deligne and J.-P. Serre, *Formes modulaires de poids 1*, Ann. Sci. École Norm. Sup. (4) 7
   (1974), 507–530, Lemme 6.11 and its proof.
+* K. A. Ribet and W. A. Stein, *Lectures on Serre's conjectures*, §3.6.
 -/
 
 public section
@@ -110,3 +124,76 @@ theorem exists_valuationSubring_forall_baseChange_apply_eq_smul {ι : Type*}
 end DeligneSerre
 
 end TauCeti
+
+namespace AlgHom
+
+section EigenvalueDescent
+
+variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
+  (K : Type*) [Field K] [Algebra O K] [IsFractionRing O K]
+  {A M : Type*} [CommRing A] [Algebra O A] [AddCommGroup M] [Module A M] [Module O M]
+  [IsScalarTower O A M] [Module.Finite O M] [Module.IsTorsionFree O M]
+
+/-- **Lifting an occurring residual character.** Let `O` be a DVR with fraction field `K` and
+residue field `κ`, and let a commutative `O`-algebra `A` act on a finite torsion-free `O`-module
+`M`. If a character `φ : A →ₐ[O] κ` has a nonzero joint eigenvector in `κ ⊗[O] M`, then `φ` lifts
+to characteristic zero together with an eigenvector: there are a finite extension `L` of `K`
+inside an algebraic closure, a DVR `V` of `L` dominating `O` (its `O`-algebra structure being the
+inclusion `O → K → L`), an embedding `j : κ → κ_V` compatible with the residue maps, an
+`O`-algebra map `ψ : A →ₐ[O] V` and a nonzero `n : V ⊗[O] M` on which every `a : A` acts by
+`ψ a`, with `residue V (ψ a) = j (φ a)`. The algebra `A` need not be finite over `O`, the
+extension `L / K` need not be separable, and `n` need not reduce to the given eigenvector. -/
+theorem exists_valuationSubring_lift_of_baseChange_eq_smul (φ : A →ₐ[O] ResidueField O)
+    {v : ResidueField O ⊗[O] M} (hv : v ≠ 0)
+    (hφ : ∀ a : A, (Algebra.lsmul O O M a).baseChange (ResidueField O) v = φ a • v) :
+    ∃ (L : IntermediateField K (AlgebraicClosure K)) (V : ValuationSubring L)
+      (_ : Algebra O V) (j : ResidueField O →+* ResidueField V),
+      Module.Finite K L ∧ IsDiscreteValuationRing V ∧
+      Function.Injective (algebraMap O V) ∧ Function.Injective j ∧
+      (∀ x : O, (algebraMap O V x : L) = algebraMap K L (algebraMap O K x)) ∧
+      (residue V).comp (algebraMap O V) = j.comp (residue O) ∧
+      Ideal.comap (algebraMap O V) (maximalIdeal V) = maximalIdeal O ∧
+      ∃ (ψ : A →ₐ[O] V) (n : V ⊗[O] M), n ≠ 0 ∧
+        ∀ a, (Algebra.lsmul O O M a).baseChange V n = ψ a • n ∧ residue V (ψ a) = j (φ a) := by
+  obtain ⟨L, V, _, j, hL, hV, hinj, hj, hcompat, hres, hmax, b, n, hn0, hn⟩ :=
+    TauCeti.exists_valuationSubring_forall_baseChange_apply_eq_smul K
+      (fun a : A ↦ Algebra.lsmul O O M a) (fun a a' ↦ (Commute.all a a').map _) φ v hv hφ
+  -- The eigenvalues `b a` of the nonzero vector `n` of the torsion-free `V`-module `V ⊗[O] M`
+  -- form a character of `A`.
+  let ρ : A →ₐ[O] Module.End V (V ⊗[O] M) :=
+    (Module.End.baseChangeHom O V M).comp (Algebra.lsmul O O M)
+  let ψ := ρ.eigenvalueHomOfJointEigenvector b n hn0 fun a ↦
+    Module.End.mem_eigenspace_iff.2 (hn a).1
+  refine ⟨L, V, _, j, hL, hV, hinj, hj, hcompat, hres, hmax, ψ, n, hn0, fun a ↦ ?_⟩
+  rw [eigenvalueHomOfJointEigenvector_apply]
+  exact hn a
+
+/-- **Eigenvalue descent from residual support.** Let `O` be a DVR with fraction field `K` and
+residue field `κ`, and let a commutative `O`-algebra `A`, not necessarily finite over `O`, act on
+a finite torsion-free `O`-module `M`. Every character `φ : A →ₐ[O] κ` vanishing on the annihilator
+of `M` lifts to characteristic zero together with an eigenvector: there are a finite extension
+`L` of `K`, a DVR `V` of `L` dominating `O`, a compatible embedding `j : κ → κ_V` of residue
+fields, an `O`-algebra map `ψ : A →ₐ[O] V` and a nonzero `n : V ⊗[O] M` on which every `a : A`
+acts by `ψ a`, with `residue V (ψ a) = j (φ a)`.
+
+For `A` finite over `O`, the hypothesis says that the kernel of `φ` lies in the support of
+`M ⧸ ϖ M` for a uniformizer `ϖ`, by
+`AlgHom.exists_ne_zero_forall_baseChange_eq_smul_iff_mem_support_quotient`. -/
+theorem exists_valuationSubring_lift_of_annihilator_le (φ : A →ₐ[O] ResidueField O)
+    (h : Module.annihilator A M ≤ RingHom.ker φ) :
+    ∃ (L : IntermediateField K (AlgebraicClosure K)) (V : ValuationSubring L)
+      (_ : Algebra O V) (j : ResidueField O →+* ResidueField V),
+      Module.Finite K L ∧ IsDiscreteValuationRing V ∧
+      Function.Injective (algebraMap O V) ∧ Function.Injective j ∧
+      (∀ x : O, (algebraMap O V x : L) = algebraMap K L (algebraMap O K x)) ∧
+      (residue V).comp (algebraMap O V) = j.comp (residue O) ∧
+      Ideal.comap (algebraMap O V) (maximalIdeal V) = maximalIdeal O ∧
+      ∃ (ψ : A →ₐ[O] V) (n : V ⊗[O] M), n ≠ 0 ∧
+        ∀ a, (Algebra.lsmul O O M a).baseChange V n = ψ a • n ∧ residue V (ψ a) = j (φ a) := by
+  obtain ⟨v, hv, hφ⟩ :=
+    φ.exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le_of_isNoetherian h
+  exact φ.exists_valuationSubring_lift_of_baseChange_eq_smul K hv hφ
+
+end EigenvalueDescent
+
+end AlgHom

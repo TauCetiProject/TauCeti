@@ -163,9 +163,7 @@ theorem memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator
     MemLp (fun z ↦ (√(ρ z))⁻¹ • g z) p (areaMeasure U ρ) ∧
       eLpNorm (fun z ↦ (√(ρ z))⁻¹ • g z) p (areaMeasure U ρ) ≤
         (ENNReal.ofReal b * stripMeasure N) ^ p.toReal⁻¹ * ENNReal.ofReal (c / a) := by
-  have hac : areaMeasure U ρ ≪ volume.restrict U := by
-    rw [areaMeasure_def]
-    exact withDensity_absolutelyContinuous _ _
+  have hac : areaMeasure U ρ ≪ volume.restrict U := areaMeasure_absolutelyContinuous
   -- The function is measurable: `g` is read from `1_N h` along the band coordinates.
   have hgm : AEStronglyMeasurable g (volume.restrict U) :=
     ((Φ.continuous_scale.measurable.comp Φ.measurable_bandCoord).inv.aestronglyMeasurable.smul
