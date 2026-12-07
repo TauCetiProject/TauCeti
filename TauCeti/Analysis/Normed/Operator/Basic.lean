@@ -17,7 +17,9 @@ import TauCeti.Analysis.Normed.Module.Basic
 /-!
 # Basic facts about bounded operators
 
-A semilinear map into a normed space with bounded values vanishes
+A bounded semilinear map with a value of nonzero seminorm has an isometric scalar homomorphism
+(`LinearMap.ringHomIsometric_of_bound`). A semilinear map into a normed space with bounded
+values vanishes
 (`LinearMap.eq_zero_of_forall_norm_apply_le`). For continuous semilinear maps from a seminormed
 space to a normed space, zero operator norm forces the map to vanish. The corresponding normed
 group structure is available as an explicit construction, including for strong duals of
@@ -144,6 +146,31 @@ public section
 
 open scoped Topology
 open Filter
+
+/-- A bounded semilinear map with a value of nonzero seminorm forces its scalar homomorphism
+to be isometric. No continuity or density of scalar norms is required. -/
+theorem LinearMap.ringHomIsometric_of_bound
+    {𝕜 𝕜₂ E F : Type*} [NormedField 𝕜] [NormedField 𝕜₂]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F] {σ₁₂ : 𝕜 →+* 𝕜₂}
+    (f : E →ₛₗ[σ₁₂] F) {C : ℝ} (hC : ∀ x, ‖f x‖ ≤ C * ‖x‖) {y : E}
+    (hy : ‖f y‖ ≠ 0) : RingHomIsometric σ₁₂ := by
+  have hfy : 0 < ‖f y‖ := (norm_nonneg _).lt_of_ne' hy
+  have hle (c : 𝕜) : ‖σ₁₂ c‖ ≤ ‖c‖ := by
+    by_contra! hlt
+    have hc : 0 < ‖c‖ := norm_pos_iff.2 (by rintro rfl; simp at hlt)
+    obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (C * ‖y‖ / ‖f y‖) ((one_lt_div hc).2 hlt)
+    rw [div_pow, div_lt_div_iff₀ hfy (pow_pos hc n)] at hn
+    have := hC (c ^ n • y)
+    rw [map_smulₛₗ, norm_smul, norm_smul, map_pow, norm_pow, norm_pow] at this
+    linarith
+  exact ⟨fun {c} ↦ by
+    rcases eq_or_ne c 0 with rfl | hc
+    · simp
+    have := hle c⁻¹
+    rw [map_inv₀, norm_inv, norm_inv] at this
+    exact (hle c).antisymm ((inv_le_inv₀ (norm_pos_iff.2 ((map_ne_zero σ₁₂).2 hc))
+      (norm_pos_iff.2 hc)).1 this)⟩
 
 namespace LinearMap
 
