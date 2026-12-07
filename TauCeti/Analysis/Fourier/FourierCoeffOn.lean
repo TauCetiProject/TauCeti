@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
+public import TauCeti.Analysis.Fourier.TrigPolynomial
 import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Fourier.Uniqueness
 import TauCeti.Analysis.Fourier.AddCircle
@@ -26,8 +27,11 @@ on interval-integrable functions (`TauCeti.fourierCoeffOn_add`, `TauCeti.fourier
 the interval counterparts of Mathlib's `fourierCoeff.add`, bounds the coefficients by a sup bound
 on `(a, b]` (`TauCeti.norm_fourierCoeffOn_le`), and computes the coefficients of the
 Fourier monomials themselves (`TauCeti.fourierCoeffOn_fourier`), the interval counterpart of
-Mathlib's `fourierCoeff_fourier`, in particular for a circle `c + w e^{2πimt/(b-a)}`
-(`TauCeti.fourierCoeffOn_const_add_mul_fourier`). Conversely, a function continuous on `[a, b]`
+Mathlib's `fourierCoeff_fourier`, and of finite trigonometric polynomials
+(`TauCeti.fourierCoeffOn_trigPoly`). Their coefficients determine equality on the band
+(`TauCeti.bandTrigPoly_eq_iff`). In particular, the coefficients of a circle `c + w e^{2πimt/(b-a)}`
+are computed by `TauCeti.fourierCoeffOn_const_add_mul_fourier`. Conversely, a function continuous
+on `[a, b]`
 with values in a complete normed complex space is determined there by its Fourier coefficients
 (`TauCeti.eqOn_Icc_of_fourierCoeffOn_eq`); the endpoint `a`, which the coefficients do not see,
 is recovered by continuity. In particular, a complex function is a circle `c + w e^{2πist/(b-a)}`
@@ -336,5 +340,48 @@ theorem hasSum_fourierCoeffOn_circleMap_mul_zpow {φ : ℂ → ℂ}
     fourier_apply_eq_coe_toCircle_zpow, toCircle_arg_of_mem_sphere hw, smul_eq_mul] using this
 
 end UnitCircle
+
+/-- The continuous Fourier coefficients of a finite trigonometric polynomial are its given
+coefficients on the frequency set, and zero elsewhere. -/
+@[simp]
+theorem fourierCoeffOn_trigPoly (s : Finset ℤ) (d : ℤ → ℂ) (k : ℤ) :
+    AddCircle.fourierCoeffOn Real.two_pi_pos (trigPoly s d) k =
+      if k ∈ s then d k else 0 := by
+  let : Fact (0 < 2 * Real.pi) := ⟨Real.two_pi_pos⟩
+  let F : AddCircle (2 * Real.pi) → ℂ :=
+    ∑ l ∈ s, fun t ↦ d l * AddCircle.fourier l t
+  have hmode (l : ℤ) (x : ℝ) :
+      AddCircle.fourier l (x : AddCircle (2 * Real.pi)) =
+        Complex.exp (l * x * Complex.I) := by
+    rw [AddCircle.fourier_coe_apply]
+    congr 1
+    push_cast
+    field_simp
+  have hF : (fun x : ℝ ↦ F x) = trigPoly s d := by
+    funext x
+    simp only [F, Finset.sum_apply, hmode, trigPoly_def]
+  have hcoeffOn := fourierCoeff_eq_fourierCoeffOn (T := 2 * Real.pi) 0 F k
+  simp only [zero_add] at hcoeffOn
+  rw [← hF, ← hcoeffOn]
+  have hcoeff := AddCircle.fourierCoeff_sum s
+    (fun l (t : AddCircle (2 * Real.pi)) ↦ d l * AddCircle.fourier l t)
+    (fun l _ ↦ ((AddCircle.fourier l).continuous.integrable_of_hasCompactSupport
+      (HasCompactSupport.of_compactSpace _)).const_mul (d l))
+  simp only [F, hcoeff, Finset.sum_apply, AddCircle.fourierCoeff_const_mul,
+    AddCircle.fourierCoeff_fourier, Pi.single_apply]
+  simp
+
+/-- Two band polynomials agree exactly when their coefficients agree on the band. -/
+theorem bandTrigPoly_eq_iff (N : ℕ) (d e : ℤ → ℂ) :
+    bandTrigPoly N d = bandTrigPoly N e ↔ ∀ k ∈ band N, d k = e k := by
+  constructor
+  · intro h k hk
+    have hc := congrArg (fun f : ℝ → ℂ ↦
+      AddCircle.fourierCoeffOn Real.two_pi_pos f k) h
+    simpa only [bandTrigPoly_def, fourierCoeffOn_trigPoly, ite_eq_left hk] using hc
+  · intro h
+    funext x
+    simp only [bandTrigPoly_def, trigPoly_def]
+    exact Finset.sum_congr rfl fun k hk ↦ by rw [h k hk]
 
 end TauCeti

@@ -122,6 +122,16 @@ theorem stdAddChar_mul_intCast (j : ZMod N) (n : ℤ) :
   push_cast
   ring
 
+/-- The standard additive character at frequency `k`, written as the exponential at the
+sampling node `2πj.val/N`. -/
+theorem stdAddChar_mul_intCast_eq_exp (j : ZMod N) (k : ℤ) :
+    stdAddChar (j * (k : ZMod N)) =
+      Complex.exp (k * (2 * Real.pi * j.val / N : ℝ) * Complex.I) := by
+  rw [stdAddChar_mul_intCast, Real.fourierChar_apply]
+  congr 1
+  push_cast
+  ring
+
 /-- The residue representative `j.val / N` lies in the unit interval. -/
 theorem val_div_natCast_mem_Icc (j : ZMod N) : (j.val / (N : ℝ) : ℝ) ∈ Set.Icc 0 1 :=
   ⟨div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _),

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Fourier.TrigPolynomial
 public import Mathlib.Analysis.Fourier.ZMod
 public import Mathlib.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.FourierCoeffOn
@@ -70,10 +71,33 @@ theorem sampleDFT_eq_sum (N : ℕ) [NeZero N] (f : ℝ → ℂ) (k : ℤ) :
     f (2 * π * j / N) * cexp (-(k * (2 * π * j / N : ℝ) * I))]
   refine congrArg _ (Finset.sum_congr rfl fun j _ ↦ ?_)
   rw [smul_eq_mul, mul_comm, ← mul_neg, ← Int.cast_neg,
-    ZMod.stdAddChar_mul_intCast, Real.fourierChar_apply]
-  congr 2
-  push_cast
-  ring
+    ZMod.stdAddChar_mul_intCast_eq_exp]
+  simp only [Int.cast_neg, neg_mul]
+
+/-- The values of a finite trigonometric polynomial at sampling nodes are the inverse DFT
+of its coefficients grouped by residue, scaled by the sample count. -/
+theorem trigPoly_apply_node (N : ℕ) [NeZero N] (s : Finset ℤ) (d : ℤ → ℂ) (j : ZMod N) :
+    trigPoly s d (2 * π * j.val / N) =
+      (N : ℂ) * ZMod.dft.symm
+        (fun r : ZMod N ↦ ∑ l ∈ s, if (l : ZMod N) = r then d l else 0) j := by
+  rw [ZMod.invDFT_apply, smul_eq_mul, ← mul_assoc,
+    mul_inv_cancel₀ (Nat.cast_ne_zero.mpr (NeZero.ne N)), one_mul, trigPoly_def]
+  simp only [smul_eq_mul, Finset.mul_sum]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  simp [mul_comm, ZMod.stdAddChar_mul_intCast_eq_exp]
+
+/-- **Finite aliasing.** Sampling a finite trigonometric polynomial collects exactly the
+coefficients whose frequencies are congruent to `k` modulo the sample count `N`. -/
+theorem sampleDFT_trigPoly (N : ℕ) [NeZero N] (s : Finset ℤ) (d : ℤ → ℂ) (k : ℤ) :
+    sampleDFT N (trigPoly s d) k =
+      ∑ l ∈ s, if (l : ZMod N) = (k : ZMod N) then d l else 0 := by
+  have hs : (fun j : ZMod N ↦ trigPoly s d (2 * π * j.val / N)) =
+      (N : ℂ) • ZMod.dft.symm
+        (fun r : ZMod N ↦ ∑ l ∈ s, if (l : ZMod N) = r then d l else 0) :=
+    funext (trigPoly_apply_node N s d)
+  rw [sampleDFT_def, hs, map_smul, ZMod.dft.apply_symm_apply, Pi.smul_apply, smul_eq_mul,
+    inv_mul_cancel_left₀ (Nat.cast_ne_zero.mpr (NeZero.ne N))]
 
 /-- Sampled Fourier coefficients depend only on the values at the sampling nodes. -/
 theorem sampleDFT_congr (N : ℕ) [NeZero N] {f g : ℝ → ℂ}

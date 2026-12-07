@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Fourier.TrigPolynomial
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
@@ -46,14 +47,6 @@ open scoped Real ComplexConjugate
 
 namespace TauCeti
 
-/-- The trigonometric polynomial `x ↦ ∑_{|j| ≤ N} c_j e^{ijx}`. -/
-def fourierPoly (N : ℕ) (c : ℤ → ℂ) (x : ℝ) : ℂ :=
-  ∑ j ∈ Icc (-(N : ℤ)) N, c j * exp (j * x * I)
-
-/-- `fourierPoly N c x` is the sum `∑_{|j| ≤ N} c_j e^{ijx}`. -/
-theorem fourierPoly_def (N : ℕ) (c : ℤ → ℂ) (x : ℝ) :
-    fourierPoly N c x = ∑ j ∈ Icc (-(N : ℤ)) N, c j * exp (j * x * I) := (rfl)
-
 /-- The derivative of `∑_{|j| ≤ N} c_j e^{ijx}` is `∑_{|j| ≤ N} ij c_j e^{ijx}`. -/
 theorem hasDerivAt_fourierPoly (N : ℕ) (c : ℤ → ℂ) (x : ℝ) :
     HasDerivAt (fourierPoly N c) (fourierPoly N (fun j ↦ j * I * c j) x) x := by
@@ -63,6 +56,10 @@ theorem hasDerivAt_fourierPoly (N : ℕ) (c : ℤ → ℂ) (x : ℝ) :
     convert this using 1
     push_cast
     ring
+  have hpoly (e : ℤ → ℂ) :
+      fourierPoly N e = fun y : ℝ ↦ ∑ j ∈ Icc (-(N : ℤ)) N, e j * exp (j * y * I) :=
+    funext (fourierPoly_def N e)
+  rw [hpoly, hpoly]
   exact HasDerivAt.fun_sum fun j _ ↦ h j
 
 /-- A trigonometric polynomial is differentiable. -/

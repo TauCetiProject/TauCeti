@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Fourier.TrigPolynomial
 public import TauCeti.Analysis.Fourier.Aliasing
+public import TauCeti.Analysis.Fourier.FourierCoeffOn
 import TauCeti.Analysis.Fourier.ZMod
 import TauCeti.Algebra.CharP.Interval
 import TauCeti.Data.ZMod.Ico
@@ -23,8 +25,8 @@ The coefficients are `(2N)⁻¹` times the discrete Fourier transform of the sam
 frequencies of the band represent each residue modulo `2N` once, so the interpolant at the nodes
 is the inverse transform of the transform, using Mathlib's `ZMod.dft` and its inverse law
 `ZMod.dft.symm_apply_apply`. Conversely, the trapezoidal values of a trigonometric
-polynomial on the band are its coefficients, by Tau Ceti's averaged character orthogonality
-`ZMod.sum_inv_mul_stdAddChar_mul` modulo `2N`.
+polynomial on the band are its coefficients: finite aliasing groups frequencies modulo `2N`,
+and `ZMod.dft.apply_symm_apply` recovers the grouped coefficients.
 The band is half-open: the symmetric band `-N ≤ k ≤ N` has `2N + 1` frequencies, and
 `exp (iNx) - exp (-iNx)` vanishes at every node.
 
@@ -37,6 +39,7 @@ The band is half-open: the symmetric band `-N ≤ k ≤ N` has `2N + 1` frequenc
 ## Main results
 
 * `TauCeti.sampleDFT_two_mul_eq_sum`: `cₖ = (2N)⁻¹ ∑_{j < 2N} u(πj/N) exp (-ikπj/N)`.
+* `TauCeti.trigInterp_apply_node`: the interpolant agrees with the function at every node.
 * `TauCeti.sampleDFT_bandTrigPoly`: the coefficients of a trigonometric polynomial on the
   band are recovered from its values at the nodes.
 * `TauCeti.trigInterp_interpolates_and_unique`: `I_N u` interpolates `u` at the `2N` nodes, and it
@@ -46,7 +49,8 @@ The band is half-open: the symmetric band `-N ≤ k ≤ N` has `2N + 1` frequenc
 
 * C. Canuto, M. Y. Hussaini, A. Quarteroni and T. A. Zang, *Spectral Methods: Fundamentals in
   Single Domains*, Springer, 2006, (2.1.25) and (2.1.28), p. 48.
-* R. Kress, *Numerical Analysis*, Springer GTM 181, 1998, §11.3, p. 204.
+* R. Kress, *Linear Integral Equations*, 3rd ed., Applied Mathematical Sciences 82,
+  Springer, 2014, §11.3, pp. 204–205.
 * J. Stoer and R. Bulirsch, *Introduction to Numerical Analysis*, 3rd ed., Springer, 2002,
   Theorems (2.3.1.5) and (2.3.1.9), pp. 76–77.
 -/
@@ -56,52 +60,6 @@ public section
 open Complex Real Finset
 
 namespace TauCeti
-
-/-! ### The band and its trigonometric polynomials -/
-
-/-- The band `-N ≤ k < N` of `2N` frequencies. -/
-def band (N : ℕ) : Finset ℤ := Finset.Ico (-(N : ℤ)) N
-
-/-- The defining formula of `band`. -/
-theorem band_def (N : ℕ) : band N = Finset.Ico (-(N : ℤ)) N := (rfl)
-
-/-- Membership in the band. -/
-@[simp]
-theorem mem_band {N : ℕ} {k : ℤ} : k ∈ band N ↔ -(N : ℤ) ≤ k ∧ k < N := by
-  rw [band_def, Finset.mem_Ico]
-
-/-- The band has `2N` frequencies. -/
-@[simp]
-theorem card_band (N : ℕ) : (band N).card = 2 * N := by
-  rw [band_def, Int.card_Ico]
-  omega
-
-/-- The trigonometric polynomial `x ↦ ∑_{k ∈ band N} dₖ exp (ikx)` with coefficients `d` on the
-band; the values of `d` off the band do not enter. -/
-noncomputable def bandTrigPoly (N : ℕ) (d : ℤ → ℂ) (x : ℝ) : ℂ :=
-  ∑ k ∈ band N, d k * cexp (k * x * I)
-
-/-- The defining formula of `bandTrigPoly`. -/
-theorem bandTrigPoly_def (N : ℕ) (d : ℤ → ℂ) (x : ℝ) :
-    bandTrigPoly N d x = ∑ k ∈ band N, d k * cexp (k * x * I) := (rfl)
-
-/-- The trigonometric polynomial with zero coefficients vanishes. -/
-@[simp]
-theorem bandTrigPoly_zero (N : ℕ) : bandTrigPoly N 0 = 0 := by
-  funext x
-  simp [bandTrigPoly_def]
-
-/-- Trigonometric polynomials are additive in their coefficients. -/
-theorem bandTrigPoly_add (N : ℕ) (d e : ℤ → ℂ) :
-    bandTrigPoly N (d + e) = bandTrigPoly N d + bandTrigPoly N e := by
-  funext x
-  simp [bandTrigPoly_def, add_mul, sum_add_distrib]
-
-/-- Trigonometric polynomials are homogeneous in their coefficients. -/
-theorem bandTrigPoly_smul (N : ℕ) (c : ℂ) (d : ℤ → ℂ) :
-    bandTrigPoly N (c • d) = c • bandTrigPoly N d := by
-  funext x
-  simp [bandTrigPoly_def, smul_eq_mul, mul_assoc, mul_sum]
 
 /-! ### The interpolant -/
 
@@ -151,73 +109,54 @@ theorem trigInterp_congr (N : ℕ) [NeZero N] {u v : ℝ → ℂ}
   rw [trigInterp_def, trigInterp_def,
     sampleDFT_congr (2 * N) (by simpa only [node_eq] using h)]
 
-/-- At the node `πj/N`, a trigonometric polynomial on the band is a sum of characters modulo
-`2N`. -/
-private theorem bandTrigPoly_node (N : ℕ) [NeZero N] (d : ℤ → ℂ) (j : ZMod (2 * N)) :
-    bandTrigPoly N d (π * j.val / N) =
-      ∑ k ∈ band N, d k * ZMod.stdAddChar (j * (k : ZMod (2 * N))) := by
-  rw [bandTrigPoly_def]
-  refine sum_congr rfl fun k _ ↦ ?_
-  rw [ZMod.stdAddChar_mul_intCast, Real.fourierChar_apply]
-  congr 2
-  push_cast
-  field_simp
-
 /-- **Recovering the coefficients**: for `N ≥ 1`, the interpolation coefficients of a
 trigonometric polynomial on the band are its coefficients there. -/
 @[simp]
 theorem sampleDFT_bandTrigPoly (N : ℕ) [NeZero N] (d : ℤ → ℂ) {k : ℤ} (hk : k ∈ band N) :
     sampleDFT (2 * N) (bandTrigPoly N d) k = d k := by
-  have h (j : ZMod (2 * N)) : ((2 * N : ℕ) : ℂ)⁻¹ * (ZMod.stdAddChar (-(j * (k : ZMod (2 * N)))) *
-      bandTrigPoly N d (2 * π * j.val / ((2 * N : ℕ) : ℝ))) =
-      ∑ l ∈ band N, ((2 * N : ℕ) : ℂ)⁻¹ * (ZMod.stdAddChar (-(j * (k : ZMod (2 * N)))) *
-        (ZMod.stdAddChar (j * (l : ZMod (2 * N))) * d l)) := by
-    rw [node_eq, bandTrigPoly_node, mul_sum, mul_sum]
-    exact sum_congr rfl fun l _ ↦ by ring
-  rw [sampleDFT_def, ZMod.dft_apply, mul_sum]
-  simp only [smul_eq_mul]
-  rw [sum_congr rfl fun j _ ↦ h j, sum_comm]
-  simp_rw [ZMod.sum_inv_mul_stdAddChar_mul]
-  rw [sum_eq_single_of_mem k hk fun l hl hlk ↦ ?_]
+  rw [bandTrigPoly_def, sampleDFT_trigPoly]
+  rw [sum_eq_single_of_mem k hk]
   · simp
-  rw [ite_eq_right_iff]
-  intro hcast
-  have hinj := (CharP.intCast_injOn_Ico_iff (ZMod (2 * N)) (2 * N) (-(N : ℤ)) N).2
-    (by omega)
-  exact (hlk (hinj (mem_band.1 hl) (mem_band.1 hk)
-    (sub_eq_zero.1 (by simpa only [Int.cast_sub] using hcast)))).elim
+  · intro l hl hlk
+    have hinj := (CharP.intCast_injOn_Ico_iff (ZMod (2 * N)) (2 * N) (-(N : ℤ)) N).2
+      (by omega)
+    exact ite_eq_right fun h ↦ hlk (hinj (mem_band.1 hl) (mem_band.1 hk) h)
 
 /-- Interpolation reproduces every trigonometric polynomial on the band. -/
 @[simp]
 theorem trigInterp_bandTrigPoly (N : ℕ) [NeZero N] (d : ℤ → ℂ) :
     trigInterp N (bandTrigPoly N d) = bandTrigPoly N d := by
-  funext x
-  rw [trigInterp_def, bandTrigPoly_def, bandTrigPoly_def]
-  exact sum_congr rfl fun k hk ↦ by rw [sampleDFT_bandTrigPoly N d hk]
+  rw [trigInterp_def, bandTrigPoly_eq_iff]
+  exact fun k hk ↦ sampleDFT_bandTrigPoly N d hk
 
 /-- At the nodes the interpolant is the inverse discrete Fourier transform of the transform of
 the samples, that is the samples. -/
 private theorem trigInterp_node (N : ℕ) [NeZero N] (u : ℝ → ℂ) (j : ZMod (2 * N)) :
     trigInterp N u (π * j.val / N) = u (π * j.val / N) := by
   set Φ : ZMod (2 * N) → ℂ := fun i ↦ u (2 * π * i.val / ((2 * N : ℕ) : ℝ)) with hΦ
-  -- the band represents each residue modulo `2N` once
   have hband : band N = Ico (-(N : ℤ)) (-(N : ℤ) + ((2 * N : ℕ) : ℤ)) := by
     rw [band_def]
     congr 1
     push_cast
     ring
-  have h := congrFun (ZMod.dft.symm_apply_apply Φ) j
-  have hj : Φ j = u (π * j.val / N) := congrArg u (node_eq N j.val)
-  rw [ZMod.invDFT_apply, smul_eq_mul, mul_sum, hj] at h
-  rw [trigInterp_def, bandTrigPoly_node, hband]
-  simp_rw [sampleDFT_def]
-  rw [← hΦ]
-  -- reindex the band by the residues modulo `2N`; the summand is a function of the residue
-  refine (Int.sum_Ico_intCast_eq_sum_zmod (-(N : ℤ)) fun x : ZMod (2 * N) ↦
-    ((2 * N : ℕ) : ℂ)⁻¹ * ZMod.dft Φ x * ZMod.stdAddChar (j * x)).trans ?_
-  rw [← h]
-  exact sum_congr rfl fun x _ ↦ by
-    rw [smul_eq_mul, mul_comm x j, mul_assoc, mul_comm (ZMod.dft Φ x)]
+  have hcoeff : (fun r : ZMod (2 * N) ↦ ∑ l ∈ band N,
+      if (l : ZMod (2 * N)) = r then sampleDFT (2 * N) u l else 0) =
+      ((2 * N : ℕ) : ℂ)⁻¹ • ZMod.dft Φ := by
+    funext r
+    simp only [hband, sampleDFT_def, ← hΦ]
+    rw [Int.sum_Ico_intCast_eq_sum_zmod (-(N : ℤ))
+      (fun x : ZMod (2 * N) ↦ if x = r then ((2 * N : ℕ) : ℂ)⁻¹ * ZMod.dft Φ x else 0)]
+    simp
+  rw [trigInterp_def, bandTrigPoly_def, ← node_eq, trigPoly_apply_node, hcoeff,
+    map_smul, Pi.smul_apply, smul_eq_mul, ZMod.dft.symm_apply_apply,
+    mul_inv_cancel_left₀ (Nat.cast_ne_zero.mpr (NeZero.ne (2 * N)))]
+
+/-- The interpolant agrees with the sampled function at every sampling node. -/
+@[simp]
+theorem trigInterp_apply_node (N : ℕ) [NeZero N] (u : ℝ → ℂ) {j : ℕ} (hj : j < 2 * N) :
+    trigInterp N u (π * j / N) = u (π * j / N) := by
+  have h := trigInterp_node N u (j : ZMod (2 * N))
+  rwa [ZMod.val_natCast_of_lt hj] at h
 
 /-- **Trigonometric interpolation**: for `N ≥ 1`, the interpolant `I_N u` agrees with `u` at the
 `2N` nodes `πj/N`, `j < 2N`, and every trigonometric polynomial on the band `-N ≤ k < N` that
@@ -226,10 +165,8 @@ theorem trigInterp_interpolates_and_unique {N : ℕ} [NeZero N] (u : ℝ → ℂ
     (∀ j < 2 * N, trigInterp N u (π * j / N) = u (π * j / N)) ∧
       ∀ d : ℤ → ℂ, (∀ j < 2 * N, bandTrigPoly N d (π * j / N) = u (π * j / N)) →
         ∀ k ∈ band N, d k = sampleDFT (2 * N) u k := by
-  refine ⟨fun j hj ↦ ?_, fun d hd k hk ↦ ?_⟩
-  · have h := trigInterp_node N u (j : ZMod (2 * N))
-    rwa [ZMod.val_natCast_of_lt hj] at h
-  · rw [← sampleDFT_bandTrigPoly N d hk,
-      sampleDFT_congr (2 * N) (by simpa only [node_eq] using hd)]
+  refine ⟨fun _ hj ↦ trigInterp_apply_node N u hj, fun d hd k hk ↦ ?_⟩
+  rw [← sampleDFT_bandTrigPoly N d hk,
+    sampleDFT_congr (2 * N) (by simpa only [node_eq] using hd)]
 
 end TauCeti
