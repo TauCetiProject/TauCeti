@@ -93,7 +93,7 @@ example {X : Type*} [TopologicalSpace X] [T2Space X] {m n : ℕ} (K : Fin m → 
     (L : Fin n → CompactOpens X) [DecidableLE (CompactOpens X)] :
     ∃ P : Finpartition (Finset.univ.sup (Sum.elim K L)),
       (∀ i, {p ∈ P.parts | p ≤ K i}.sup id = K i) ∧ ∀ j, {p ∈ P.parts | p ≤ L j}.sup id = L j := by
-  obtain ⟨P, hP⟩ := Finpartition.exists_forall_le_or_disjoint Finset.univ (Sum.elim K L)
+  obtain ⟨P, hP⟩ := Finpartition.exists_forall_le_or_disjoint _ Finset.univ (Sum.elim K L)
   refine ⟨P, fun i => ?_, fun j => ?_⟩
   · exact P.sup_filter_le_eq (Finset.le_sup (f := Sum.elim K L) (Finset.mem_univ (Sum.inl i)))
       (hP (Sum.inl i) (Finset.mem_univ _))
