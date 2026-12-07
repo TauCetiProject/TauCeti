@@ -7,11 +7,9 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.l2Space
-public import TauCeti.Algebra.TypeAHeckeAlgebra.AtomicModel.Basic
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Star
+public import TauCeti.Algebra.TypeAHeckeAlgebra.SignedCheckedR
 public import TauCeti.Analysis.Normed.Lp.Diagonal.Basic
 public import TauCeti.Analysis.Normed.Lp.Finsupp
-import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 
 /-!
@@ -43,18 +41,9 @@ planes spanned by `w` and `w'` for `a < b`, on which it acts by the symmetric ma
 `(1 + Q)⁻¹ • (X + 1)` is then an orthogonal projection; it is the image of the eigenprojection
 `(T + s⁻¹) / (s + s⁻¹)` of the Hecke generator `T = s⁻¹ • X`.
 
-For a unit `q`, the rescaled operators `q⁻¹ • X` on adjacent strands give the representation
-`TauCeti.TypeAHeckeAlgebra.l2SignedChecked pos q` of the type-A Hecke algebra on `ℓ²`, which
-extends the algebraic representation `TauCeti.TypeAHeckeAlgebra.signedChecked pos q`. For real `q`
-it is a star representation: the self-adjoint generators `T i` act by self-adjoint operators.
-These are the operators of the atomic tensor models of the positive Markov traces on the Hecke
-algebras, on countable alphabets of positive and negative letters.
-
 ## Main definitions
 
 * `TauCeti.l2SignedCheckedR`: the signed checked R-matrix as a bounded operator on `ℓ²`.
-* `TauCeti.TypeAHeckeAlgebra.l2SignedChecked`: the representation of the type-A Hecke algebra on
-  `ℓ²` by the rescaled operators on adjacent strands.
 
 ## Main results
 
@@ -67,9 +56,6 @@ algebras, on countable alphabets of positive and negative letters.
 * `TauCeti.norm_l2SignedCheckedR_le`: for real `s` its norm is at most `max (s ^ 2) 1`.
 * `TauCeti.isStarProjection_smul_l2SignedCheckedR_add_one`: for real `s`, the operator
   `(1 + s ^ 2)⁻¹ • (X + 1)` is an orthogonal projection.
-* `TauCeti.TypeAHeckeAlgebra.l2SignedChecked_toLp`: the `ℓ²` representation extends the algebraic
-  one.
-* `TauCeti.TypeAHeckeAlgebra.l2SignedChecked_star`: for real `q` it is a star representation.
 
 ## References
 
@@ -108,6 +94,13 @@ noncomputable def l2SignedCheckedR (s : 𝕜) (j k : Fin n) :
       (LinearIsometryEquiv.lpCongrLeft 2 𝕜 𝕜
         ((Equiv.swap j k).arrowCongr (Equiv.refl ι))).toContinuousLinearEquiv.toContinuousLinearMap
 
+omit [LinearOrder ι] in
+/-- Exchanging the letters at the strands `j` and `k` of a word. -/
+private theorem arrowCongr_swap_refl_apply (j k : Fin n) (u : Fin n → ι) :
+    (Equiv.swap j k).arrowCongr (Equiv.refl ι) u = u ∘ Equiv.swap j k := by
+  ext
+  simp [Equiv.arrowCongr_apply]
+
 /-- The coefficient of a word `u` in the image of a vector `v` under the signed checked R-matrix
 on `ℓ²`. It only involves the coefficients of `v` at `u` and at the word `u ∘ Equiv.swap j k`
 exchanging the letters at `j` and `k`, as for the algebraic operator
@@ -117,17 +110,15 @@ theorem l2SignedCheckedR_apply (s : 𝕜) (j k : Fin n) (v : ℓ²(Fin n → ι,
       if u j = u k then (if pos (u j) then s ^ 2 else -1) * v u
       else if u j < u k then (s ^ 2 - 1) * v u - s * v (u ∘ Equiv.swap j k)
       else -(s * v (u ∘ Equiv.swap j k)) := by
-  have hu : (Equiv.swap j k).arrowCongr (Equiv.refl ι) u = u ∘ Equiv.swap j k := by
-    ext
-    simp [Equiv.arrowCongr_apply]
   simp only [l2SignedCheckedR, _root_.add_apply, ContinuousLinearMap.comp_apply,
     lp.coeFn_add, Pi.add_apply, lp.diagonalCLM_apply, ContinuousLinearEquiv.coe_coe,
     LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.lpCongrLeft_apply,
-    Equiv.arrowCongr_symm, Equiv.refl_symm, Equiv.symm_swap, hu]
+    Equiv.arrowCongr_symm, Equiv.refl_symm, Equiv.symm_swap, arrowCongr_swap_refl_apply]
   split_ifs <;> ring
 
 /-- **The signed checked R-matrix on `ℓ²` extends the algebraic one**: on a finitely supported
 vector it agrees with `TauCeti.signedCheckedR`. -/
+@[simp]
 theorem l2SignedCheckedR_toLp (s : 𝕜) (j k : Fin n) (f : (Fin n → ι) →₀ 𝕜) :
     l2SignedCheckedR pos s j k (toLp 2 f) = toLp 2 (signedCheckedR pos s j k f) := by
   ext u
@@ -213,9 +204,7 @@ theorem norm_l2SignedCheckedR_le {s : 𝕜} (hs : IsSelfAdjoint s) (j k : Fin n)
     ‖l2SignedCheckedR pos s j k‖ ≤ max (‖s‖ ^ 2) 1 := by
   set M := max (‖s‖ ^ 2) 1
   set σ : (Fin n → ι) ≃ (Fin n → ι) := (Equiv.swap j k).arrowCongr (Equiv.refl ι)
-  have hσ (u : Fin n → ι) : σ u = u ∘ Equiv.swap j k := by
-    ext
-    simp [σ, Equiv.arrowCongr_apply]
+  have hσ (u : Fin n → ι) : σ u = u ∘ Equiv.swap j k := arrowCongr_swap_refl_apply j k u
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
   set R := l2SignedCheckedR pos s j k
   -- Each word `u` is paired with `σ u`, exchanging its letters at `j` and `k`; on each pair the
@@ -272,75 +261,5 @@ theorem isStarProjection_smul_l2SignedCheckedR_add_one {s : 𝕜} (hs : IsSelfAd
   simp only [mul_apply_eq_comp, _root_.add_apply, _root_.smul_apply, one_apply_eq_self] at h ⊢
   simp only [map_smul, map_add, h]
   match_scalars <;> field_simp <;> ring
-
-namespace TypeAHeckeAlgebra
-
-variable (q : 𝕜ˣ)
-
-/-- The representation of the type-A Hecke algebra on `n` strands on the Hilbert space
-`ℓ²(Fin n → ι, 𝕜)` in which the generator `T i` acts by `q⁻¹` times the signed checked R-matrix on
-the strands `i` and `i + 1`. It extends the algebraic representation
-`TauCeti.TypeAHeckeAlgebra.signedChecked pos q` (`TauCeti.TypeAHeckeAlgebra.l2SignedChecked_toLp`).
--/
-noncomputable def l2SignedChecked :
-    TypeAHeckeAlgebra 𝕜 q n →ₐ[𝕜] ℓ²(Fin n → ι, 𝕜) →L[𝕜] ℓ²(Fin n → ι, 𝕜) :=
-  lift (fun i ↦ ((q⁻¹ : 𝕜ˣ) : 𝕜) •
-      l2SignedCheckedR pos (q : 𝕜) (BraidGroup.strand i) (BraidGroup.strandSucc i))
-    (fun i ↦ lp.ext_continuousLinearMap_toLp (by simp) fun f ↦ by
-      have h := congr(toLp 2 (signedChecked pos q $(T_mul_self (q := q) i) f))
-      simp only [map_mul, map_add, map_smul, map_one, mul_apply_eq_comp, LinearMap.add_apply,
-        LinearMap.smul_apply, one_apply_eq_self, signedChecked_T, toLp_smul] at h
-      simpa [mul_apply_eq_comp, l2SignedCheckedR_toLp] using h)
-    (fun h ↦ lp.ext_continuousLinearMap_toLp (by simp) fun f ↦ by
-      simpa [mul_apply_eq_comp, l2SignedCheckedR_toLp] using
-        congr(toLp 2 (signedChecked pos q $(T_braid (q := q) (.inl h)) f)))
-    (fun h ↦ lp.ext_continuousLinearMap_toLp (by simp) fun f ↦ by
-      simpa [mul_apply_eq_comp, l2SignedCheckedR_toLp] using
-        congr(toLp 2 (signedChecked pos q $((commute_T (q := q) (.inl h)).eq) f)))
-
-/-- In the representation on `ℓ²`, the generator `T i` acts by `q⁻¹` times the signed checked
-R-matrix on the strands `i` and `i + 1`. -/
-@[simp]
-theorem l2SignedChecked_T (i : Fin (n - 1)) :
-    l2SignedChecked pos q (T q i) =
-      ((q⁻¹ : 𝕜ˣ) : 𝕜) • l2SignedCheckedR pos (q : 𝕜) (BraidGroup.strand i)
-        (BraidGroup.strandSucc i) := by
-  rw [l2SignedChecked, lift_T]
-
-/-- **The representation on `ℓ²` extends the algebraic one**: on a finitely supported vector,
-every element of the Hecke algebra acts as in `TauCeti.TypeAHeckeAlgebra.signedChecked pos q`. -/
-theorem l2SignedChecked_toLp (x : TypeAHeckeAlgebra 𝕜 q n) (f : (Fin n → ι) →₀ 𝕜) :
-    l2SignedChecked pos q x (toLp 2 f) = toLp 2 (signedChecked pos q x f) := by
-  have hx : x ∈ Algebra.adjoin 𝕜 (Set.range (T (n := n) q)) := by
-    rw [adjoin_range_T]
-    trivial
-  induction hx using Algebra.adjoin_induction generalizing f with
-  | mem y hy =>
-    obtain ⟨i, rfl⟩ := hy
-    simp [l2SignedCheckedR_toLp]
-  | algebraMap r => simp [Algebra.algebraMap_eq_smul_one]
-  | add y z _ _ hy hz => simp only [map_add, _root_.add_apply, LinearMap.add_apply, hy, hz]
-  | mul y z _ _ hy hz => simp only [map_mul, mul_apply_eq_comp, hy, hz]
-
-/-- **The representation on `ℓ²` is a star representation** for a self-adjoint (real) parameter
-`q`: the self-adjoint generators `T i` act by self-adjoint operators. -/
-theorem l2SignedChecked_star [hq : Fact (IsSelfAdjoint (q : 𝕜))] (x : TypeAHeckeAlgebra 𝕜 q n) :
-    l2SignedChecked pos q (star x) = star (l2SignedChecked pos q x) := by
-  have hx : x ∈ Algebra.adjoin 𝕜 (Set.range (T (n := n) q)) := by
-    rw [adjoin_range_T]
-    trivial
-  induction hx using Algebra.adjoin_induction with
-  | mem y hy =>
-    obtain ⟨i, rfl⟩ := hy
-    have hinv : IsSelfAdjoint ((q⁻¹ : 𝕜ˣ) : 𝕜) := by
-      simpa only [Ring.inverse_unit] using hq.out.ringInverse
-    rw [star_T, l2SignedChecked_T,
-      (hinv.smul (isSelfAdjoint_l2SignedCheckedR pos hq.out _ _)).star_eq]
-  | algebraMap r => simp [← algebraMap_star_comm]
-  | add y z _ _ hy hz =>
-    simp only [star_add, map_add, hy, hz, ContinuousLinearMap.star_eq_adjoint]
-  | mul y z _ _ hy hz => simp only [star_mul, map_mul, hy, hz]
-
-end TypeAHeckeAlgebra
 
 end TauCeti
