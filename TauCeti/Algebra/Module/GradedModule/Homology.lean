@@ -56,6 +56,8 @@ pieces of the smaller one (`TauCeti.InternalGrading.quotientHomologyProdPieceEqu
   (`TauCeti.InternalGrading.isHomogeneous_homologyπ`).
 * `TauCeti.InternalGrading.smul_mem_homology_piece`: a scalar moving the degree of `M` by `q`
   moves the degree of the homology by `q`.
+* `TauCeti.InternalGrading.map_homology_restrictScalars_piece`: restricting the scalars of `d` to
+  `R` does not change the graded homology.
 * `TauCeti.InternalGrading.homologyMap_mem_homology_piece` and
   `TauCeti.InternalGrading.isHomogeneous_homologyMap`: a chain map moving degrees by `a` induces a
   map on homology moving degrees by `a`.
@@ -140,6 +142,23 @@ theorem smul_mem_homology_piece {s : S} {q : ι}
   obtain ⟨z, hz, rfl⟩ := (G.mem_homology_piece_iff hhom hd).mp hy
   rw [← map_smul]
   exact G.homologyπ_mem_homology_piece hhom hd (z := s • z) (hs hz)
+
+/-- **Restricting the scalars of `d` does not change the graded homology.** The identification
+`LinearMap.homologyRestrictScalarsEquiv` of the homology of `d`, viewed as an `R`-linear map, with
+the homology of `d` carries the degree-`p` piece of one homology grading onto that of the other. -/
+theorem map_homology_restrictScalars_piece
+    (hd' : d.restrictScalars R ∘ₗ d.restrictScalars R = 0) (p : ι) :
+    ((G.homology (hhom.restrictScalars R) hd').piece p).map
+        (d.homologyRestrictScalarsEquiv R hd).toLinearMap =
+      (G.homology hhom hd).piece p := by
+  ext y
+  simp only [Submodule.mem_map, G.mem_homology_piece_iff, LinearEquiv.coe_toLinearMap,
+    LinearMap.homologyπ_apply]
+  constructor
+  · rintro ⟨-, ⟨z, hz, rfl⟩, rfl⟩
+    exact ⟨⟨z, z.property⟩, hz, (d.homologyRestrictScalarsEquiv_mk R hd z).symm⟩
+  · rintro ⟨z, hz, rfl⟩
+    exact ⟨_, ⟨⟨z, z.property⟩, hz, rfl⟩, d.homologyRestrictScalarsEquiv_mk R hd _⟩
 
 end Ring
 
