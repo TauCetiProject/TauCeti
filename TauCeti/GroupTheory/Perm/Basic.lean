@@ -383,7 +383,8 @@ theorem IsCycle.exists_mul_zpow_inv_apply_eq_of_commute [Fintype α] [DecidableE
   obtain ⟨hts, j, hj⟩ := hgc.commute_iff.1 htg
   refine ⟨j, ?_, ?_⟩
   · intro z hz
-    have hw : (g ^ j)⁻¹ z ∈ g.supportFinset := by rwa [← _root_.zpow_neg, zpow_apply_mem_supportFinset]
+    have hw : (g ^ j)⁻¹ z ∈ g.supportFinset := by
+      rwa [← _root_.zpow_neg, zpow_apply_mem_supportFinset]
     rw [mul_apply, ← ofSubtype_subtypePerm_of_mem hts hw, ← hj, ← mul_apply,
       mul_inv_cancel, one_apply]
   · intro z hz
