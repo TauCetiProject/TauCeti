@@ -10,7 +10,6 @@ public import TauCeti.LinearAlgebra.IntegralLattice.RankOne.Basic
 public import TauCeti.NumberTheory.IntegralLattice.Dyadic.Symbol.JordanSplitting
 public import TauCeti.NumberTheory.IntegralLattice.JordanSplitting
 public import TauCeti.NumberTheory.IntegralLattice.Symbol.OddPrime
-import TauCeti.LinearAlgebra.PerfectPairing.Basis
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.NumberTheory.Padics.Squares
