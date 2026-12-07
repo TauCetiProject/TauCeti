@@ -41,7 +41,7 @@ open CategoryTheory StrictDoubleCategory DoubleCategoryStruct
 
 /-! ### Empty-boundary cells -/
 
-/-- A nontrivial quintet square whose four boundaries are the identity functor on
+/-- A quintet square whose four boundaries are the identity functor on
 `natCategory`, with constant natural transformation component `n`. -/
 noncomputable def emptyScalarSquare (n : ℕ) :
     (quintet Cat).Cell (𝟙 natCategory) (𝟙 natCategory) (𝟙 natCategory) (𝟙 natCategory) :=
@@ -98,7 +98,8 @@ theorem expandExtractIso_hom_map_expandedEmptySquare (n : ℕ) :
 
 /-- Applying the inverse nullary comparisons recovers `expandedEmptySquare n` on its four
 empty path boundaries. -/
-theorem expandExtractIso_inv_map_hom_map_expandedEmptySquare (n : ℕ) :
+theorem changeLeft_changeRight_changeTop_changeBottom_expandExtractIso_hom_map_expandedEmptySquare
+    (n : ℕ) :
     (quintet Cat).expand.changeLeft
         ((quintet Cat).expandRepresentation.vertical.unitIso natCategory).symm
       ((quintet Cat).expand.changeRight
@@ -141,7 +142,8 @@ theorem extractExpandIso_hom_map_expandedEmptySquare_component (n : ℕ) :
 
 /-- Triangle coherence on `expandedEmptySquare n`: composing `expandExtractIso` with the
 represented expansion of `extractExpandIso` fixes the empty-boundary cell. -/
-theorem extractExpandIso_expandRepresented_hom_map_expandedEmptySquare (n : ℕ) :
+theorem expandExtractIso_trans_extractExpandIso_expandRepresented_hom_map_expandedEmptySquare
+      (n : ℕ) :
     ((quintet Cat).expandRepresentation.expandExtractIso.trans
       (quintet Cat).extractExpandIso.expandRepresented).hom.map (expandedEmptySquare n) ≍
       expandedEmptySquare n := by
@@ -155,6 +157,11 @@ theorem extractExpandIso_expandRepresented_hom_map_expandedEmptySquare (n : ℕ)
 
 /-- The endofunctor induced by cubing natural numbers in `SingleObj ℕ`. -/
 def cubing : natCategory ⟶ natCategory := (powMonoidHom (α := ℕ) 3).toFunctor.toCatHom
+
+/-- Cubing acts on every morphism of the one-object category by its third power. -/
+@[simp]
+theorem cubing_map {x y : natCategory} (n : ℕ) :
+    cubing.toFunctor.map (X := x) (Y := y) n = (n ^ 3 : ℕ) := (rfl)
 
 /-- Singleton path on `cubing` in `Cat`. -/
 def cubingPath : Quiver.Path natCategory natCategory := cubing.toPath
@@ -201,9 +208,13 @@ theorem tripleRow_component :
   erw [quintet.cellEquiv_hComp, quintet.cellEquiv_hComp]
   simp only [Cat.Hom₂.comp_app, Cat.whiskerLeft_app, Cat.whiskerRight_app,
     Cat.associator_hom_app, Cat.associator_inv_app, cubingSquare_component]
-  dsimp [cubing, SingleObj.mapHom, MonoidHom.toFunctor, powMonoidHom]
-  norm_num [SingleObj.comp_as_mul, SingleObj.id_as_one]
-  rfl
+  simp only [Cat.Hom.comp_toFunctor, Functor.comp_obj, eqToHom_refl,
+    Category.id_comp, Category.comp_id]
+  -- Match the bundled category composition with multiplication on its morphisms.
+  repeat erw [SingleObj.comp_as_mul]
+  simp only [cubing_map]
+  -- Specify ℕ explicitly because the component type is still a bundled category hom.
+  exact (show ((3 * 2 ^ 3) ^ 3 * 5 : ℕ) = 69120 by norm_num)
 
 /-- Paste the three expanded cubing squares horizontally on length-three top and bottom
 paths. -/
@@ -266,15 +277,19 @@ theorem expandExtractIso_hom_map_expandedTripleRow :
                   ((quintet Cat).expand.changeLeft
                       ((quintet Cat).expandRepresentation.vertical.repIso cubingPath)
                     expandedTripleRow)))))) := by
-  rw [ImplicitDoubleCategory.Representation.expandExtractIso_hom_map_top_triple]
-  -- Unfold `repIso` on the length-three bottom path to expose both binary comparisons.
-  erw [HorizontalRepresentation.repIso_cons_cons, HorizontalRepresentation.repIso_cons_cons_nil,
-    (quintet Cat).expand.changeBottom_trans]
+  rw [ImplicitDoubleCategory.Representation.expandExtractIso_hom_map_bottom_cons_cons]
+  -- Reduce the two-edge prefix before expanding the remaining length-three boundary.
+  erw [HorizontalRepresentation.repIso_cons_cons_nil]
+  -- The top reduction is the same prefix recursion inside the bottom boundary changes.
+  erw [HorizontalRepresentation.repIso_cons_cons,
+    HorizontalRepresentation.repIso_cons_cons_nil, (quintet Cat).expand.changeTop_trans]
+  -- Singleton notation and the expanded cell family compute to the same boundary casts.
   rfl
 
 /-- Conjugating back by the inverse two-step comparisons cancels and recovers
 `expandedTripleRow`. -/
-theorem expandExtractIso_inv_map_hom_map_expandedTripleRow :
+theorem
+  changeLeft_changeRight_changeTop_changeBottom_cast_expandExtractIso_hom_map_expandedTripleRow :
     (quintet Cat).expand.changeLeft
         ((quintet Cat).expandRepresentation.vertical.repIso cubingPath).symm
       ((quintet Cat).expand.changeRight
@@ -322,8 +337,9 @@ theorem expandExtractIso_inv_map_hom_map_expandedTripleRow :
       expandedTripleRow := by
   have h := ImplicitDoubleCategory.Representation.expandExtractIso_inv_map_hom_map
     (quintet Cat).expandRepresentation expandedTripleRow
-  rw [ImplicitDoubleCategory.Representation.expandExtractIso_inv_map_top_triple] at h
-  -- Unfold `repIso` on the length-three bottom path in the inverse formula.
+  rw [ImplicitDoubleCategory.Representation.expandExtractIso_inv_map_top_cons_cons] at h
+  -- The prefix is a two-edge path; unfold it and the bottom comparison into binary steps.
+  erw [HorizontalRepresentation.repIso_cons_cons_nil] at h
   erw [HorizontalRepresentation.repIso_cons_cons, HorizontalRepresentation.repIso_cons_cons_nil,
     Iso.trans_symm, (quintet Cat).expand.changeBottom_trans] at h
   exact h
@@ -343,9 +359,14 @@ theorem tripleCol_component :
   erw [quintet.cellEquiv_vComp, quintet.cellEquiv_vComp]
   simp only [Cat.Hom₂.comp_app, Cat.whiskerLeft_app, Cat.whiskerRight_app,
     Cat.associator_hom_app, Cat.associator_inv_app, cubingSquare_component]
-  dsimp [cubing, SingleObj.mapHom, MonoidHom.toFunctor, powMonoidHom]
-  norm_num [SingleObj.comp_as_mul, SingleObj.id_as_one]
-  rfl
+  simp only [Cat.Hom.comp_toFunctor, Functor.comp_obj, eqToHom_refl,
+    Category.id_comp]
+  -- Match the bundled category composition with multiplication on its morphisms.
+  repeat erw [SingleObj.comp_as_mul]
+  repeat erw [SingleObj.id_as_one]
+  simp only [cubing_map]
+  -- Specify ℕ explicitly because the component type is still a bundled category hom.
+  exact (show ((3 * 2 ^ 3) ^ 3 * 5 : ℕ) = 69120 by norm_num)
 
 /-- Paste the three expanded cubing squares vertically on length-three left and right
 paths. -/
@@ -409,14 +430,13 @@ theorem expandExtractIso_hom_map_expandedTripleCol :
                       (((quintet Cat).expand.transpose.hWhiskerRight cubing.toPath).mapIso
                         ((quintet Cat).expandRepresentation.vertical.mulIso cubing cubing))
                     expandedTripleCol)))))) := by
-  rw [ImplicitDoubleCategory.Representation.expandExtractIso_hom_map,
-    ImplicitDoubleCategory.Representation.expandExtractCellEquiv_apply,
-    ImplicitDoubleCategory.Representation.reduceCellEquiv_apply]
-  -- Unfold `repIso` on the length-three left and right paths into two binary steps.
-  erw [HorizontalRepresentation.repIso_cons_cons, HorizontalRepresentation.repIso_cons_cons_nil,
-    (quintet Cat).expand.changeLeft_trans, (quintet Cat).expand.changeRight_trans]
-  apply eq_of_heq
-  exact (Cell.cast_heq _ _ _ _ _).trans (Cell.cast_heq _ _ _ _ _).symm
+  rw [ImplicitDoubleCategory.Representation.expandExtractIso_hom_map_right_cons_cons]
+  -- Reduce the two-edge prefix before expanding the remaining length-three boundary.
+  erw [HorizontalRepresentation.repIso_cons_cons_nil]
+  -- The left reduction is the transposed prefix recursion inside the right boundary changes.
+  erw [HorizontalRepresentation.repIso_cons_cons,
+    HorizontalRepresentation.repIso_cons_cons_nil, (quintet Cat).expand.changeLeft_trans]
+  exact eq_of_heq (Cell.cast_heq_cast _ _ _ _ _ _ _ _ _)
 
 /-- Applying the inverse of `expandExtractIso` recovers `expandedTripleCol` on its original
 length-three left and right boundaries. -/

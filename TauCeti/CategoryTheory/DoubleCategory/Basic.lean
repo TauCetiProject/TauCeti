@@ -151,6 +151,14 @@ theorem _root_.TauCeti.DoubleCategoryStruct.Cell.cast_heq
   subst hp hq hl hr
   rfl
 
+/-- Two transports of the same cell have the same underlying cell, even when their
+resulting boundaries differ. -/
+theorem _root_.TauCeti.DoubleCategoryStruct.Cell.cast_heq_cast
+    (hp : p = p') (hq : q = q') (hl : l = l') (hr : r = r')
+    (hp' : p = p'') (hq' : q = q'') (hl' : l = l'') (hr' : r = r'')
+    (α : D.Cell p q l r) : α.cast hp hq hl hr ≍ α.cast hp' hq' hl' hr' :=
+  (Cell.cast_heq hp hq hl hr α).trans (Cell.cast_heq hp' hq' hl' hr' α).symm
+
 theorem _root_.TauCeti.DoubleCategoryStruct.Cell.cast_eq_iff_heq
     (hp : p = p') (hq : q = q') (hl : l = l') (hr : r = r')
     (α : D.Cell p q l r) (β : D.Cell p' q' l' r') : α.cast hp hq hl hr = β ↔ α ≍ β := by

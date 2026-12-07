@@ -155,22 +155,6 @@ theorem reduceCellEquiv_vertical_repIso_hom {a b : O} (l : @Quiver.Path O V a b)
   simp only [StrictDoubleCategory.transpose_transpose] at ht
   exact h.trans ht.symm
 
-/-- Reducing a cell with four empty path boundaries pastes the four chosen nullary
-comparisons. -/
-theorem reduceCellEquiv_nil {a : O}
-    (α : D.Cell (@Quiver.Path.nil O H a) (@Quiver.Path.nil O H a)
-      (@Quiver.Path.nil O V a) (@Quiver.Path.nil O V a)) :
-    R.reduceCellEquiv (@Quiver.Path.nil O H a) (@Quiver.Path.nil O H a)
-      (@Quiver.Path.nil O V a) (@Quiver.Path.nil O V a) α =
-      D.changeBottom (R.horizontal.unitIso a)
-        (D.changeTop (R.horizontal.unitIso a)
-          (D.changeRight (R.vertical.unitIso a)
-            (D.changeLeft (R.vertical.unitIso a) α))) := by
-  -- Unfold semireducible path-representation definitions on empty paths.
-  erw [reduceCellEquiv_apply]
-  simp only [HorizontalRepresentation.repIso_nil]
-  rfl
-
 /-- The inverse reduction on a square whose four boundaries are chosen identity generators
 restores empty path boundaries via the four inverse nullary comparisons. -/
 theorem reduceCellEquiv_symm_nil {a : O}
@@ -217,90 +201,196 @@ theorem reduceCellEquiv_nil_horizontal {a c : O}
   simp only [HorizontalRepresentation.repIso_nil]
   rfl
 
-/-- Reducing a cell with a length-three top path factors its top boundary through the
-whiskered first binary comparison followed by the outer binary comparison. -/
-theorem reduceCellEquiv_top_triple {a b c d e g : O}
-    (f : @Quiver.Hom O H a b) (s : @Quiver.Hom O H b c) (h : @Quiver.Hom O H c d)
+/-- Reducing a cell with four empty path boundaries pastes the four chosen nullary
+comparisons. -/
+theorem reduceCellEquiv_nil {a : O}
+    (α : D.Cell (@Quiver.Path.nil O H a) (@Quiver.Path.nil O H a)
+      (@Quiver.Path.nil O V a) (@Quiver.Path.nil O V a)) :
+    R.reduceCellEquiv (@Quiver.Path.nil O H a) (@Quiver.Path.nil O H a)
+      (@Quiver.Path.nil O V a) (@Quiver.Path.nil O V a) α =
+      D.changeBottom (R.horizontal.unitIso a)
+        (D.changeTop (R.horizontal.unitIso a)
+          (D.changeRight (R.vertical.unitIso a)
+            (D.changeLeft (R.vertical.unitIso a) α))) := by
+  rw [R.reduceCellEquiv_nil_vertical]
+  simp only [HorizontalRepresentation.repIso_nil]
+  -- Empty-path representatives and singleton notation unfold to the unit boundaries.
+  rfl
+
+/-- Reducing a cell with a top path ending in two generators factors its top boundary through the
+whiskered prefix comparison followed by the outer binary comparison. -/
+theorem reduceCellEquiv_top_cons_cons {a b c d e g : O}
+    (t : @Quiver.Path O H a b) (s : @Quiver.Hom O H b c) (h : @Quiver.Hom O H c d)
     {q : @Quiver.Path O H e g} {l : @Quiver.Path O V a e} {r : @Quiver.Path O V d g}
     (α : D.Cell (@Quiver.Path.cons O H a c d
-      (@Quiver.Path.cons O H a b c (@Quiver.Path.cons O H a a b (@Quiver.Path.nil O H a) f) s) h)
+      (@Quiver.Path.cons O H a b c t s) h)
       q l r) :
     R.reduceCellEquiv (@Quiver.Path.cons O H a c d
-        (@Quiver.Path.cons O H a b c (@Quiver.Path.cons O H a a b (@Quiver.Path.nil O H a) f) s) h)
+        (@Quiver.Path.cons O H a b c t s) h)
         q l r α =
       D.changeBottom (R.horizontal.repIso q)
-        (D.changeTop (R.horizontal.mulIso (R.horizontal.mul f s) h)
+        (D.changeTop (R.horizontal.mulIso (R.horizontal.rep (@Quiver.Path.cons O H a b c t s)) h)
           (D.changeTop ((D.hWhiskerRight (@Quiver.Hom.toPath O H c d h)).mapIso
-              (R.horizontal.mulIso f s))
+              (R.horizontal.repIso (@Quiver.Path.cons O H a b c t s)))
             (D.changeRight (R.vertical.repIso r) (D.changeLeft (R.vertical.repIso l) α)))) := by
   -- Unfold semireducible path-composition and representative definitions when matching boundaries.
   erw [reduceCellEquiv_apply, HorizontalRepresentation.repIso_cons_cons,
-    HorizontalRepresentation.repIso_cons_cons_nil, D.changeTop_trans]
+    D.changeTop_trans]
   rfl
 
-/-- Inverse reduction of a square whose top generator is a triple composite restores the
-length-three top path via the inverse outer and whiskered binary comparisons. -/
-theorem reduceCellEquiv_symm_top_triple {a b c d e g : O}
-    (f : @Quiver.Hom O H a b) (s : @Quiver.Hom O H b c) (h : @Quiver.Hom O H c d)
+/-- Inverse reduction restores a top path ending in two generators via the inverse outer
+and whiskered prefix comparisons. -/
+theorem reduceCellEquiv_symm_top_cons_cons {a b c d e g : O}
+    (t : @Quiver.Path O H a b) (s : @Quiver.Hom O H b c) (h : @Quiver.Hom O H c d)
     {q : @Quiver.Path O H e g} {l : @Quiver.Path O V a e} {r : @Quiver.Path O V d g}
-    (α : D.Square (R.horizontal.mul (R.horizontal.mul f s) h) (R.horizontal.rep q)
+    (α : D.Square (R.horizontal.mul (R.horizontal.rep (@Quiver.Path.cons O H a b c t s)) h)
+      (R.horizontal.rep q)
       (R.vertical.rep l) (R.vertical.rep r)) :
     (R.reduceCellEquiv (@Quiver.Path.cons O H a c d
-        (@Quiver.Path.cons O H a b c (@Quiver.Path.cons O H a a b (@Quiver.Path.nil O H a) f) s) h)
+        (@Quiver.Path.cons O H a b c t s) h)
         q l r).symm α =
       D.changeLeft (R.vertical.repIso l).symm
         (D.changeRight (R.vertical.repIso r).symm
           (D.changeTop ((D.hWhiskerRight (@Quiver.Hom.toPath O H c d h)).mapIso
-              (R.horizontal.mulIso f s)).symm
-            (D.changeTop (R.horizontal.mulIso (R.horizontal.mul f s) h).symm
+              (R.horizontal.repIso (@Quiver.Path.cons O H a b c t s))).symm
+            (D.changeTop (R.horizontal.mulIso (R.horizontal.rep (@Quiver.Path.cons O H a b c t s))
+              h).symm
               (D.changeBottom (R.horizontal.repIso q).symm α)))) := by
   -- Unfold semireducible path-composition and representative definitions when matching boundaries.
   erw [reduceCellEquiv_symm_apply, HorizontalRepresentation.repIso_cons_cons,
-    HorizontalRepresentation.repIso_cons_cons_nil, ← D.changeTop_trans]
+    ← D.changeTop_trans]
   rfl
 
-/-- Reducing a cell with a length-three bottom path factors its bottom boundary through the
-whiskered first binary comparison followed by the outer binary comparison. -/
-theorem reduceCellEquiv_bottom_triple {a b c d e g : O}
+/-- Reducing a cell with a bottom path ending in two generators factors its bottom boundary
+through the whiskered prefix comparison followed by the outer binary comparison. -/
+theorem reduceCellEquiv_bottom_cons_cons {a b c d e g : O}
     {p : @Quiver.Path O H a b}
-    (f : @Quiver.Hom O H c d) (s : @Quiver.Hom O H d e) (h : @Quiver.Hom O H e g)
+    (t : @Quiver.Path O H c d) (s : @Quiver.Hom O H d e) (h : @Quiver.Hom O H e g)
     {l : @Quiver.Path O V a c} {r : @Quiver.Path O V b g}
     (α : D.Cell p (@Quiver.Path.cons O H c e g
-      (@Quiver.Path.cons O H c d e (@Quiver.Path.cons O H c c d (@Quiver.Path.nil O H c) f) s) h)
+      (@Quiver.Path.cons O H c d e t s) h)
       l r) :
     R.reduceCellEquiv p (@Quiver.Path.cons O H c e g
-        (@Quiver.Path.cons O H c d e (@Quiver.Path.cons O H c c d (@Quiver.Path.nil O H c) f) s) h)
+        (@Quiver.Path.cons O H c d e t s) h)
         l r α =
-      D.changeBottom (R.horizontal.mulIso (R.horizontal.mul f s) h)
+      D.changeBottom (R.horizontal.mulIso (R.horizontal.rep (@Quiver.Path.cons O H c d e t s)) h)
         (D.changeBottom ((D.hWhiskerRight (@Quiver.Hom.toPath O H e g h)).mapIso
-            (R.horizontal.mulIso f s))
+            (R.horizontal.repIso (@Quiver.Path.cons O H c d e t s)))
           (D.changeTop (R.horizontal.repIso p)
             (D.changeRight (R.vertical.repIso r) (D.changeLeft (R.vertical.repIso l) α)))) := by
   -- Unfold semireducible path-composition and representative definitions when matching boundaries.
   erw [reduceCellEquiv_apply, HorizontalRepresentation.repIso_cons_cons,
-    HorizontalRepresentation.repIso_cons_cons_nil, D.changeBottom_trans]
+    D.changeBottom_trans]
   rfl
 
-/-- Inverse reduction of a square whose bottom generator is a triple composite restores the
-length-three bottom path via the inverse outer and whiskered binary comparisons. -/
-theorem reduceCellEquiv_symm_bottom_triple {a b c d e g : O}
+/-- Inverse reduction restores a bottom path ending in two generators via the inverse outer
+and whiskered prefix comparisons. -/
+theorem reduceCellEquiv_symm_bottom_cons_cons {a b c d e g : O}
     {p : @Quiver.Path O H a b}
-    (f : @Quiver.Hom O H c d) (s : @Quiver.Hom O H d e) (h : @Quiver.Hom O H e g)
+    (t : @Quiver.Path O H c d) (s : @Quiver.Hom O H d e) (h : @Quiver.Hom O H e g)
     {l : @Quiver.Path O V a c} {r : @Quiver.Path O V b g}
-    (α : D.Square (R.horizontal.rep p) (R.horizontal.mul (R.horizontal.mul f s) h)
+    (α : D.Square (R.horizontal.rep p) (R.horizontal.mul (R.horizontal.rep (@Quiver.Path.cons O H
+      c d e t s)) h)
       (R.vertical.rep l) (R.vertical.rep r)) :
     (R.reduceCellEquiv p (@Quiver.Path.cons O H c e g
-        (@Quiver.Path.cons O H c d e (@Quiver.Path.cons O H c c d (@Quiver.Path.nil O H c) f) s) h)
+        (@Quiver.Path.cons O H c d e t s) h)
         l r).symm α =
       D.changeLeft (R.vertical.repIso l).symm
         (D.changeRight (R.vertical.repIso r).symm
           (D.changeTop (R.horizontal.repIso p).symm
             (D.changeBottom ((D.hWhiskerRight (@Quiver.Hom.toPath O H e g h)).mapIso
-                (R.horizontal.mulIso f s)).symm
-              (D.changeBottom (R.horizontal.mulIso (R.horizontal.mul f s) h).symm α)))) := by
+                (R.horizontal.repIso (@Quiver.Path.cons O H c d e t s))).symm
+              (D.changeBottom (R.horizontal.mulIso (R.horizontal.rep (@Quiver.Path.cons O H c d e
+                t s)) h).symm α)))) := by
   -- Unfold semireducible path-composition and representative definitions when matching boundaries.
   erw [reduceCellEquiv_symm_apply, HorizontalRepresentation.repIso_cons_cons,
-    HorizontalRepresentation.repIso_cons_cons_nil, ← D.changeBottom_trans]
+    ← D.changeBottom_trans]
+  rfl
+
+/-- Reduction factors a left path ending in two generators
+through the whiskered prefix comparison and the outer binary comparison. -/
+theorem reduceCellEquiv_left_cons_cons {a b c d e g : O}
+    (t : @Quiver.Path O V a b) (s : @Quiver.Hom O V b c) (h : @Quiver.Hom O V c d)
+    {p : @Quiver.Path O H a e} {q : @Quiver.Path O H d g}
+    {r : @Quiver.Path O V e g}
+    (α : D.Cell p q (@Quiver.Path.cons O V a c d (@Quiver.Path.cons O V a b c t s) h) r) :
+    R.reduceCellEquiv p q (@Quiver.Path.cons O V a c d (@Quiver.Path.cons O V a b c t s) h) r α =
+      D.changeBottom (R.horizontal.repIso q)
+        (D.changeTop (R.horizontal.repIso p)
+          (D.changeRight (R.vertical.repIso r)
+            (D.changeLeft (R.vertical.mulIso (R.vertical.rep (@Quiver.Path.cons O V a b c t s)) h)
+              (D.changeLeft ((D.transpose.hWhiskerRight (@Quiver.Hom.toPath O V c d h)).mapIso
+                  (R.vertical.repIso (@Quiver.Path.cons O V a b c t s))) α)))) := by
+  -- Unfold the vertical comparison through the transposed horizontal representation.
+  erw [reduceCellEquiv_apply, HorizontalRepresentation.repIso_cons_cons,
+    D.changeLeft_trans]
+  -- Singleton notation in the comparison computes to the same path boundaries.
+  rfl
+
+/-- Inverse reduction restores a left path ending in two generators
+through the whiskered prefix comparison and the outer binary comparison. -/
+theorem reduceCellEquiv_symm_left_cons_cons {a b c d e g : O}
+    (t : @Quiver.Path O V a b) (s : @Quiver.Hom O V b c) (h : @Quiver.Hom O V c d)
+    {p : @Quiver.Path O H a e} {q : @Quiver.Path O H d g}
+    {r : @Quiver.Path O V e g}
+    (α : D.Square (R.horizontal.rep p) (R.horizontal.rep q) (R.vertical.rep (@Quiver.Path.cons O V
+      a c d (@Quiver.Path.cons O V a b c t s) h)) (R.vertical.rep r)) :
+    (R.reduceCellEquiv p q (@Quiver.Path.cons O V a c d (@Quiver.Path.cons O V a b c t s) h)
+      r).symm α =
+      D.changeLeft (((D.transpose.hWhiskerRight (@Quiver.Hom.toPath O V c d h)).mapIso
+            (R.vertical.repIso (@Quiver.Path.cons O V a b c t s))).symm)
+        (D.changeLeft ((R.vertical.mulIso (R.vertical.rep (@Quiver.Path.cons O V a b c t s))
+          h).symm)
+          (D.changeRight ((R.vertical.repIso r).symm)
+            (D.changeTop ((R.horizontal.repIso p).symm)
+              (D.changeBottom ((R.horizontal.repIso q).symm) α)))) := by
+  -- Unfold the vertical comparison through the transposed horizontal representation.
+  erw [reduceCellEquiv_symm_apply, HorizontalRepresentation.repIso_cons_cons,
+    ← D.changeLeft_trans]
+  -- Singleton notation in the comparison computes to the same path boundaries.
+  rfl
+
+/-- Reduction factors a right path ending in two generators
+through the whiskered prefix comparison and the outer binary comparison. -/
+theorem reduceCellEquiv_right_cons_cons {a b c d e g : O}
+    (t : @Quiver.Path O V c d) (s : @Quiver.Hom O V d e) (h : @Quiver.Hom O V e g)
+    {p : @Quiver.Path O H a c} {q : @Quiver.Path O H b g}
+    {l : @Quiver.Path O V a b}
+    (α : D.Cell p q l (@Quiver.Path.cons O V c e g (@Quiver.Path.cons O V c d e t s) h)) :
+    R.reduceCellEquiv p q l (@Quiver.Path.cons O V c e g (@Quiver.Path.cons O V c d e t s) h) α =
+      D.changeBottom (R.horizontal.repIso q)
+        (D.changeTop (R.horizontal.repIso p)
+          (D.changeRight (R.vertical.mulIso (R.vertical.rep (@Quiver.Path.cons O V c d e t s)) h)
+            (D.changeRight ((D.transpose.hWhiskerRight (@Quiver.Hom.toPath O V e g h)).mapIso
+                (R.vertical.repIso (@Quiver.Path.cons O V c d e t s)))
+              (D.changeLeft (R.vertical.repIso l) α)))) := by
+  -- Unfold the vertical comparison through the transposed horizontal representation.
+  erw [reduceCellEquiv_apply, HorizontalRepresentation.repIso_cons_cons,
+    D.changeRight_trans]
+  -- Singleton notation in the comparison computes to the same path boundaries.
+  rfl
+
+/-- Inverse reduction restores a right path ending in two generators
+through the whiskered prefix comparison and the outer binary comparison. -/
+theorem reduceCellEquiv_symm_right_cons_cons {a b c d e g : O}
+    (t : @Quiver.Path O V c d) (s : @Quiver.Hom O V d e) (h : @Quiver.Hom O V e g)
+    {p : @Quiver.Path O H a c} {q : @Quiver.Path O H b g}
+    {l : @Quiver.Path O V a b}
+    (α : D.Square (R.horizontal.rep p) (R.horizontal.rep q) (R.vertical.rep l) (R.vertical.rep
+      (@Quiver.Path.cons O V c e g (@Quiver.Path.cons O V c d e t s) h))) :
+    (R.reduceCellEquiv p q l (@Quiver.Path.cons O V c e g (@Quiver.Path.cons O V c d e t s)
+      h)).symm α =
+      D.changeLeft ((R.vertical.repIso l).symm)
+        (D.changeRight (((D.transpose.hWhiskerRight (@Quiver.Hom.toPath O V e g h)).mapIso
+              (R.vertical.repIso (@Quiver.Path.cons O V c d e t s))).symm)
+          (D.changeRight ((R.vertical.mulIso (R.vertical.rep (@Quiver.Path.cons O V c d e t s))
+            h).symm)
+            (D.changeTop ((R.horizontal.repIso p).symm)
+              (D.changeBottom ((R.horizontal.repIso q).symm) α)))) := by
+  -- Unfold the vertical comparison through the transposed horizontal representation.
+  erw [reduceCellEquiv_symm_apply, HorizontalRepresentation.repIso_cons_cons,
+    ← D.changeRight_trans]
+  -- Singleton notation in the comparison computes to the same path boundaries.
   rfl
 
 variable [Bicategory.Strict R.horizontal.GeneratorBicategory]

@@ -181,6 +181,9 @@ theorem expandHorizontalRepresentation_repIso {a b : O}
         D.expand_vId, expandHorizontalIso_hom_cell, expandHorizontalIso_hom_cell,
         expandHorizontalIso_hom_cell]
       simp only [DoubleCategoryStruct.Cell.cast_cast]
+      -- Remove the outer transport, then evaluate the whiskered prefix comparison and
+      -- the outer binary comparison as identity cells. Horizontal composition combines
+      -- the two vertical identities; vertical composition cancels the remaining identity.
       apply eq_of_heq
       refine (DoubleCategoryStruct.Cell.cast_heq _ _ _ _ (D.vComp _ _)).trans ?_
       refine (DoubleCategoryStruct.vComp_heq (by simp) (by simp) (by simp) (by simp) rfl rfl
@@ -195,21 +198,6 @@ theorem expandHorizontalRepresentation_repIso {a b : O}
           ((heq_of_eq (D.vId_comp _ _).symm).trans
             ((congr_arg_heq D.vId (by simp)).trans
               (DoubleCategoryStruct.Cell.cast_heq _ _ _ _ (D.vId _)).symm)))
-
-/-- Recursive vertical path representation in an expansion is path evaluation in the
-original vertical category. -/
-@[simp]
-theorem expandRepresentation_vertical_rep {a b : O}
-    (l : Edge (pathCategory O V.toQuiver) a b) :
-    D.expandRepresentation.vertical.rep l = @composePath O V _ _ l := by
-  have transport {D₂ : StrictDoubleCategory.{s} O (pathCategory O V.toQuiver)
-      (pathCategory O H.toQuiver)} (e : D.transpose.expand = D₂)
-      (R : D.transpose.expand.HorizontalRepresentation) :
-      (e ▸ R).rep l = R.rep l := by
-    cases e
-    rfl
-  rw [expandRepresentation_vertical, transport D.expand_transpose]
-  exact D.transpose.expandHorizontalRepresentation_rep l
 
 /-- Every recursive vertical representation comparison in an expansion is the canonical
 comparison in the transposed expansion between the path and its evaluated singleton. -/
