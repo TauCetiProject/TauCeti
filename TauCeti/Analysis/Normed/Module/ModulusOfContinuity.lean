@@ -175,11 +175,12 @@ theorem modulusOfContinuity_natCast_mul_le (hs : Convex ℝ s) [CompactSpace s] 
   have hstep (k : ℕ) (hk : k < m) : dist (p k) (p (k + 1)) ≤ δ := by
     have hk0 : (k : ℝ) / m ≤ 1 := (div_le_one hm').2 (by exact_mod_cast hk.le)
     have hk1 : ((k + 1 : ℕ) : ℝ) / m ≤ 1 := (div_le_one hm').2 (by exact_mod_cast hk)
-    rw [Subtype.dist_eq, dist_lineMap_lineMap, min_eq_left hk0, min_eq_left hk1]
     -- Consecutive parameters are `1 / m` apart, and `dist x y ≤ m δ`.
-    simp [Real.dist_eq, ← sub_div, abs_div, abs_of_pos hm']
-    field_simp
-    exact hxy
+    have hd : ((k + 1 : ℕ) : ℝ) / m - k / m = 1 / m := by push_cast; ring
+    have hxy' : dist (x : E) y ≤ m * δ := hxy
+    rw [Subtype.dist_eq, dist_lineMap_lineMap, min_eq_left hk0, min_eq_left hk1, Real.dist_eq,
+      abs_sub_comm, hd, abs_of_pos (by positivity), one_div_mul_eq_div]
+    exact (div_le_iff₀ hm').2 (by linarith)
   calc dist (f x) (f y) = dist (f (p 0)) (f (p m)) := by rw [hp0, hpm]
     _ ≤ ∑ k ∈ Finset.range m, dist (f (p k)) (f (p (k + 1))) :=
       dist_le_range_sum_dist (fun k ↦ f (p k)) m
