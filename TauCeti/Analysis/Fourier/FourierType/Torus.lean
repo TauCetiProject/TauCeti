@@ -11,8 +11,8 @@ public import TauCeti.Analysis.Fourier.PeriodicSinc
 import TauCeti.Analysis.Fourier.FourierType.Duality
 import TauCeti.Analysis.Fourier.HausdorffYoung.UnitAddTorus
 import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Fourier.Torus.LatticeCube
-import TauCeti.Analysis.Normed.Lp.MeasurableSpace
 import TauCeti.MeasureTheory.Function.Lp.BochnerDual
 import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
@@ -45,8 +45,9 @@ Euclidean Fourier transform.
 * `TauCeti.FourierBound.latticeBound`: for conjugate exponents `1 < p < ∞` and `q`, a Fourier bound
   `A` for `X` on `ℝᵈ` gives the lattice bound `C_q^(-d/q) A`, where `C_q > 0` is the infimum over a
   period of the periodized `q`-th powers of `sinc` (`TauCeti.sincLower`). The function equal to
-  `c k` on the lattice cube `[0, 1]ᵈ - k` has `Lᵖ` norm `‖c‖_p`, and the `L^q` norm of its Fourier
-  transform is at least `C_q^(d/q) ‖∑ₙ eₙ • c n‖_q`
+  `c k` on the lattice cube `[0, 1]ᵈ - k` has `Lᵖ` norm `‖c‖_p`
+  (`TauCeti.eLpNorm_finsupp_sum_indicator_Ioc`), and the `L^q` norm of its Fourier transform is at
+  least `C_q^(d/q) ‖∑ₙ eₙ • c n‖_q`
   (`TauCeti.sincLower_rpow_mul_eLpNorm_le_eLpNorm_fourier_sum_indicator_cube`).
 * `TauCeti.FourierBound.torusBound`: under the same hypotheses, `A` gives the torus bound
   `C_q^(-d/q) A`. The Fourier bound passes to the dual `X⋆` (`TauCeti.FourierBound.strongDual`),
@@ -70,129 +71,19 @@ namespace TauCeti
 
 variable {d : Type*} [Fintype d] {X : Type*} [NormedAddCommGroup X]
 
-/-! ### The function constant on the unit lattice cubes -/
-
-omit [Fintype d] in
-/-- A point of the half-open unit cube `(0, 1]ᵈ`, translated by the lattice point `n`, lies in
-the half-open cube `(0, 1]ᵈ - k` exactly when `k = -n`. -/
-private theorem forall_add_latticePoint_add_mem_Ioc_iff {v : EuclideanSpace ℝ d}
-    (hv : ∀ j, v j ∈ Ioc (0 : ℝ) 1) (n k : d → ℤ) :
-    (∀ j, (v + latticePoint n) j + k j ∈ Ioc (0 : ℝ) 1) ↔ k = -n := by
-  simp only [funext_iff, Pi.neg_apply]
-  refine forall_congr' fun j ↦ ?_
-  obtain ⟨h₁, h₂⟩ := hv j
-  simp only [PiLp.add_apply, latticePoint_apply, mem_Ioc]
-  constructor
-  · rintro ⟨h₃, h₄⟩
-    have h₅ : (-1 : ℝ) < ((n j + k j : ℤ) : ℝ) := by push_cast; linarith
-    have h₆ : ((n j + k j : ℤ) : ℝ) < 1 := by push_cast; linarith
-    have h₇ : -1 < n j + k j := by exact_mod_cast h₅
-    have h₈ : n j + k j < 1 := by exact_mod_cast h₆
-    omega
-  · intro h
-    have h' : ((n j : ℤ) : ℝ) + k j = 0 := by exact_mod_cast (by omega : n j + k j = 0)
-    constructor <;> linarith
-
-/-- The closed lattice cube `[0, 1]ᵈ - k` agrees almost everywhere with the half-open cube
-`(0, 1]ᵈ - k`. -/
-private theorem setOf_forall_add_mem_Icc_ae_eq (k : d → ℤ) :
-    {u : EuclideanSpace ℝ d | ∀ j, u j + k j ∈ Icc (0 : ℝ) 1} =ᵐ[volume]
-      {u : EuclideanSpace ℝ d | ∀ j, u j + k j ∈ Ioc (0 : ℝ) 1} := by
-  have h0 : {v : EuclideanSpace ℝ d | ∀ j, v j ∈ Icc (0 : ℝ) 1} =ᵐ[volume]
-      {v : EuclideanSpace ℝ d | ∀ j, v j ∈ Ioc (0 : ℝ) 1} := by
-    have h := (PiLp.volume_preserving_ofLp d).quasiMeasurePreserving.preimage_ae_eq
-      (Measure.pi_Ioc_ae_eq_pi_Icc (s := univ) (f := fun _ ↦ (0 : ℝ)) (g := fun _ ↦ 1)).symm
-    convert h using 1 <;> ext v <;> simp only [mem_ofPred_eq, mem_preimage, mem_univ_pi]
-  convert (measurePreserving_add_right volume (latticePoint k)).quasiMeasurePreserving
-    |>.preimage_ae_eq h0 using 1 <;> ext u <;>
-    simp only [mem_ofPred_eq, mem_preimage, PiLp.add_apply, latticePoint_apply]
-
-omit [Fintype d] in
-/-- The half-open lattice cube `(0, 1]ᵈ - k` is measurable. -/
-private theorem measurableSet_setOf_forall_add_mem_Ioc [Countable d] (k : d → ℤ) :
-    MeasurableSet {u : EuclideanSpace ℝ d | ∀ j, u j + k j ∈ Ioc (0 : ℝ) 1} :=
-  PiLp.measurableSet_setOf_forall_mem (s := fun j ↦ (· + (k j : ℝ)) ⁻¹' Ioc 0 1) fun _ ↦
-    measurable_add_const _ measurableSet_Ioc
-
-/-- The half-open lattice cube `(0, 1]ᵈ - k` has volume one. -/
-private theorem volume_setOf_forall_add_mem_Ioc (k : d → ℤ) :
-    volume {u : EuclideanSpace ℝ d | ∀ j, u j + k j ∈ Ioc (0 : ℝ) 1} = 1 := by
-  -- The unit cube `(0, 1]ᵈ` has the volume of the torus.
-  have h := UnitAddTorus.lintegral_eq_setLIntegral_comp_proj (d := d) fun _ ↦ 1
-  rw [lintegral_const, measure_univ, one_mul, setLIntegral_const, one_mul,
-    ← measure_preimage_add_right volume (latticePoint k)] at h
-  simpa only [preimage_ofPred_eq, PiLp.add_apply, latticePoint_apply] using h.symm
-
-omit [Fintype d] in
-/-- The function equal to `c k` on the half-open cube `(0, 1]ᵈ - k` takes the value `c (-n)` on
-`(0, 1]ᵈ + n`. -/
-private theorem finsupp_sum_indicator_Ioc_add_latticePoint (c : (d → ℤ) →₀ X)
-    {v : EuclideanSpace ℝ d} (hv : ∀ j, v j ∈ Ioc (0 : ℝ) 1) (n : d → ℤ) :
-    (c.sum fun k y ↦ {u : EuclideanSpace ℝ d | ∀ j, u j + k j ∈ Ioc (0 : ℝ) 1}.indicator
-      (fun _ ↦ y) (v + latticePoint n)) = c (-n) := by
-  rw [Finsupp.sum_eq_single (-n)]
-  · exact indicator_of_mem ((forall_add_latticePoint_add_mem_Ioc_iff hv n (-n)).2 rfl) _
-  · exact fun k _ hk ↦ indicator_of_notMem
-      (fun h ↦ hk ((forall_add_latticePoint_add_mem_Ioc_iff hv n k).1 h)) _
-  · simp
-
-/-- The function equal to `c k` on the half-open cube `(0, 1]ᵈ - k` has the `Lᵖ` norm of `c` in
-`ℓᵖ(ℤᵈ)`, for `0 < p < ∞`. -/
-private theorem eLpNorm_finsupp_sum_indicator_Ioc {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
-    (c : (d → ℤ) →₀ X) :
-    eLpNorm (fun u : EuclideanSpace ℝ d ↦ c.sum fun k y ↦
-      {u : EuclideanSpace ℝ d | ∀ j, u j + k j ∈ Ioc (0 : ℝ) 1}.indicator (fun _ ↦ y) u) p volume =
-      eLpNorm c p Measure.count := by
-  have hcube : MeasurableSet {v : EuclideanSpace ℝ d | ∀ j, v j ∈ Ioc (0 : ℝ) 1} := by
-    simpa using measurableSet_setOf_forall_add_mem_Ioc (d := d) 0
-  have hmeas : StronglyMeasurable fun u : EuclideanSpace ℝ d ↦ c.sum fun k y ↦
-      {u : EuclideanSpace ℝ d | ∀ j, u j + k j ∈ Ioc (0 : ℝ) 1}.indicator (fun _ ↦ y) u := by
-    simp only [Finsupp.sum]
-    exact Finset.stronglyMeasurable_fun_sum _ fun k _ ↦
-      stronglyMeasurable_const.indicator (measurableSet_setOf_forall_add_mem_Ioc k)
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hmeas.aestronglyMeasurable,
-    eLpNorm_count_eq_tsum hp0 hp]
-  congr 1
-  -- Unfold the integral over `ℝᵈ` to the unit cube, on which the lattice translates take the
-  -- values `c (-n)`.
-  rw [UnitAddTorus.lintegral_eq_setLIntegral_tsum_add_latticePoint
-    (hmeas.eNorm.pow_const _).aemeasurable]
-  rw [setLIntegral_congr_fun hcube (g := fun _ ↦ ∑' n : d → ℤ, ‖c (-n)‖ₑ ^ p.toReal)
-    fun v hv ↦ by simp only [finsupp_sum_indicator_Ioc_add_latticePoint c hv]]
-  rw [setLIntegral_const, show volume {v : EuclideanSpace ℝ d | ∀ j, v j ∈ Ioc (0 : ℝ) 1} = 1 by
-    simpa using volume_setOf_forall_add_mem_Ioc (d := d) 0, mul_one]
-  exact (Equiv.neg (d → ℤ)).tsum_eq fun n ↦ ‖c n‖ₑ ^ p.toReal
-
-/-- The function equal to `c k` on the closed cube `[0, 1]ᵈ - k` agrees almost everywhere with the
-function equal to `c k` on the half-open cube `(0, 1]ᵈ - k`. -/
-private theorem finsupp_sum_indicator_Icc_ae_eq (c : (d → ℤ) →₀ X) :
-    (fun u : EuclideanSpace ℝ d ↦ c.sum fun k y ↦
-      {u : EuclideanSpace ℝ d | ∀ j, u j + k j ∈ Icc (0 : ℝ) 1}.indicator (fun _ ↦ y) u) =ᵐ[volume]
-      fun u ↦ c.sum fun k y ↦
-        {u : EuclideanSpace ℝ d | ∀ j, u j + k j ∈ Ioc (0 : ℝ) 1}.indicator (fun _ ↦ y) u := by
-  have h := (Filter.eventually_all_finset c.support).2 fun k _ ↦
-    indicator_ae_eq_of_ae_eq_set (f := fun _ ↦ c k) (setOf_forall_add_mem_Icc_ae_eq k)
-  filter_upwards [h] with u hu
-  exact Finset.sum_congr rfl hu
-
-/-- The function equal to `c k` on the closed cube `[0, 1]ᵈ - k` lies in every `Lʳ`. -/
-private theorem memLp_finsupp_sum_indicator_Icc (r : ℝ≥0∞) (c : (d → ℤ) →₀ X) :
-    MemLp (fun u : EuclideanSpace ℝ d ↦ c.sum fun k y ↦
-      {u : EuclideanSpace ℝ d | ∀ j, u j + k j ∈ Icc (0 : ℝ) 1}.indicator (fun _ ↦ y) u)
-      r volume := by
-  refine MemLp.ae_eq (finsupp_sum_indicator_Icc_ae_eq c).symm ?_
-  simp only [Finsupp.sum]
-  exact memLp_finsetSum _ fun k _ ↦ memLp_indicator_const r
-    (measurableSet_setOf_forall_add_mem_Ioc k).nullMeasurableSet (c k)
-    (.inr (by rw [volume_setOf_forall_add_mem_Ioc]; exact ENNReal.one_ne_top))
-
 /-! ### Torus and lattice bounds -/
 
 /-- `A` is a *torus bound* for the complex normed space `X` at the exponents `(p, q)` on the torus
 `𝕋ᵈ = (ℝ / ℤ)ᵈ` with its Haar probability measure: the Fourier coefficients of every
 `f ∈ Lᵖ(𝕋ᵈ; X)` satisfy `‖f̂‖_{ℓ^q(ℤᵈ; X)} ≤ A ‖f‖_{Lᵖ(𝕋ᵈ; X)}`. For `q = p'` the conjugate exponent
 this says that the Fourier coefficient map `Lᵖ(𝕋ᵈ; X) → ℓ^{p'}(ℤᵈ; X)` is bounded with norm at
-most `A`. -/
+most `A`.
+
+The notion is meant for Banach spaces. For an incomplete `X` the Bochner integral vanishes, so
+every Fourier coefficient is `0` and every `A` (even `0`) is a torus bound. As for
+`TauCeti.FourierBound`, the predicate itself does not assume `[CompleteSpace X]` because its body
+does not use it; the results below that need the Fourier coefficients to be meaningful assume
+it. -/
 def TorusBound (X : Type*) [NormedAddCommGroup X] [NormedSpace ℂ X] (d : Type*) [Fintype d]
     (p q : ℝ≥0∞) (A : ℝ≥0) : Prop :=
   ∀ f : UnitAddTorus d → X, MemLp f p →
@@ -319,17 +210,17 @@ private theorem finsupp_sum_apply_mFourierCoeff {f : UnitAddTorus d → X} (hf :
     (c : (d → ℤ) →₀ StrongDual ℂ X) :
     (c.sum fun n φ ↦ φ (mFourierCoeff f n)) =
       ∫ t, (c.sum fun n φ ↦ mFourier (-n) t • φ) (f t) := by
-  have hint (n : d → ℤ) : Integrable fun t ↦ mFourier (-n) t • f t :=
-    hf.bdd_smul 1 (mFourier (-n)).continuous.aestronglyMeasurable
+  have hint (n : d → ℤ) : Integrable fun t ↦ mFourier (-n) t • c n (f t) :=
+    ((c n).integrable_comp hf).bdd_smul 1 (mFourier (-n)).continuous.aestronglyMeasurable
       (Filter.Eventually.of_forall fun t ↦ (norm_mFourier_apply _ t).le)
   have hpt (t : UnitAddTorus d) : (c.sum fun n φ ↦ mFourier (-n) t • φ) (f t) =
-      ∑ n ∈ c.support, c n (mFourier (-n) t • f t) := by
+      ∑ n ∈ c.support, mFourier (-n) t • c n (f t) := by
     simp [Finsupp.sum]
   simp_rw [hpt]
-  rw [integral_finsetSum _ fun n _ ↦ (c n).integrable_comp (hint n)]
+  rw [integral_finsetSum _ fun n _ ↦ hint n]
   refine Finset.sum_congr rfl fun n _ ↦ ?_
   dsimp only
-  rw [UnitAddTorus.mFourierCoeff_eq_integral_volume, (c n).integral_comp_comm (hint n)]
+  rw [(c n).map_mFourierCoeff hf, UnitAddTorus.mFourierCoeff_eq_integral_volume]
 
 /-- **Lattice bounds for the dual give torus bounds.** For conjugate exponents `p` and `q`, a
 lattice bound `A` for the dual `X⋆` of a complex Banach space `X` at `(p, q)` is a torus bound
