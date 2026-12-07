@@ -81,13 +81,13 @@ def freeCumulant (n : ℕ) : ℝ :=
 
 /-- The free cumulants of `μ` are the coefficients of the free cumulant series of `x` for the
 moment functional of `μ`. -/
-private theorem coeff_freeCumulantSeries_eq_freeCumulant (n : ℕ) :
+theorem coeff_freeCumulantSeries_eq_freeCumulant (n : ℕ) :
     coeff n (freeCumulantSeries (fun p : ℝ[X] => ∫ x, p.eval x ∂μ) X) = μ.freeCumulant n := by
   rw [coeff_freeCumulantSeries, freeCumulant]
 
 /-- The free cumulant of the constant word `(x, …, x)` along a finite set `s` of positions, for
 the moment functional of `μ`, is `κ_{#s}(μ)`. -/
-private theorem freeCumulant_const_X {α : Type*} [LinearOrder α] (s : Finset α) :
+theorem freeCumulant_const_X {α : Type*} [LinearOrder α] (s : Finset α) :
     TauCeti.freeCumulant (fun p : ℝ[X] => ∫ x, p.eval x ∂μ) (fun _ => X) s =
       μ.freeCumulant #s := by
   rw [freeCumulant_const_eq_coeff_freeCumulantSeries, coeff_freeCumulantSeries_eq_freeCumulant]
