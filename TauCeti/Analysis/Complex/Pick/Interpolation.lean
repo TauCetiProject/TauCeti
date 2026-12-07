@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
-public import TauCeti.Analysis.Complex.Pick.SchurUnstep
+public import TauCeti.Analysis.Complex.Pick.InverseStep
 import Mathlib.Data.Fintype.Option
 import TauCeti.Analysis.Complex.Conformal.Moebius
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
