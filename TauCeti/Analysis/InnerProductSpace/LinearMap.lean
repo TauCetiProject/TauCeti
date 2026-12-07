@@ -111,16 +111,3 @@ theorem inner_map_map_of_norm_map_eq_mul {𝕜 E F : Type*} [RCLike 𝕜] [Norme
   ring
 
 end LinearMap
-
-namespace TauCeti
-
-/-- The real part of the quadratic form of a real scalar multiple of a vector. -/
-theorem re_inner_smul_real {S : Type*} [NormedAddCommGroup S] [InnerProductSpace ℂ S]
-    (v : S) (c : ℝ) :
-    RCLike.re ⟪v, (c : ℂ) • v⟫_ℂ = c * ‖v‖ ^ 2 := by
-  rw [inner_smul_right]
-  -- The real scalar action on the scalar field is multiplication by its real embedding.
-  change RCLike.re (RCLike.ofReal c * ⟪v, v⟫_ℂ) = _
-  rw [RCLike.re_ofReal_mul, inner_self_eq_norm_sq]
-
-end TauCeti

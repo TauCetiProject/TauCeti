@@ -9,8 +9,8 @@ public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Relation
 public import Mathlib.Analysis.InnerProductSpace.Basic
 
 import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.Analysis.InnerProductSpace.ReInner
 import Mathlib.Tactic.Linarith
-import TauCeti.Analysis.InnerProductSpace.LinearMap
 
 /-!
 # Compact Casimir expansion for factor actions
@@ -67,7 +67,8 @@ theorem le_eigenvalue_of_relationCasimirOf_slot_bounds {n ι H : Type*}
     (relationCasimirOf_sum_slots r A₀ B)
   dsimp only [Bsum] at hθ hrest
   simp only [LinearMap.add_apply, LinearMap.sub_apply, LinearMap.sum_apply, inner_add_right,
-    inner_sub_right, inner_sum, map_add, map_sub, map_sum, hθ, hC, re_inner_smul_real] at hform
+    inner_sub_right, inner_sum, map_add, map_sub, map_sum, hθ, hC,
+    re_inner_smul_real_self_right] at hform
   have hsum : (∑ _i : ι, δ * ‖z‖ ^ 2) ≤ ∑ i,
       (RCLike.re ⟪z, relationCasimirOf r (A₀ + B i) z⟫_ℂ - C * ‖z‖ ^ 2 -
         RCLike.re ⟪z, relationCasimirOf r (B i) z⟫_ℂ) :=

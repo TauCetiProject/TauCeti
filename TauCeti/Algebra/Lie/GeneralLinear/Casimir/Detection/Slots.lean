@@ -160,7 +160,7 @@ theorem glBlockDetectionCoordinates_section {s : ℕ} (i : Fin (s + 1)) (w : Fin
     glBlockDetectionCoordinates ρ ε x 1 (glBlockDetectionSection ρ ε x i w z) p =
       glBlockDetectionCoordinates ρ ε x (s + 1) z (i.insertNth (p 0) w) := by
   unfold glBlockDetectionSection
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
     LinearMap.funLeft_apply]
 
 private theorem wordProjection_perm [(glBlockSpan ρ ε x).HasOrthogonalProjection]
