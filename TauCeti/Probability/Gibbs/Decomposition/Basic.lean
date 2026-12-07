@@ -24,7 +24,8 @@ Gibbs probability measure is a mixture of extreme ones, with one mixing kernel f
 * `TauCeti.Specification.exists_extremalDecomposition`: there is a kernel `Q`, measurable for the
   tail σ-algebra, such that for every Gibbs probability measure `μ`, the measure `Q ω` is an extreme
   point of the Gibbs probability measures `𝒢(γ)` for `μ`-almost every `ω`, and
-  `μ(B) = ∫ Q ω (B) dμ(ω)` for every measurable `B`.
+  `μ(B) = ∫ Q ω (B) dμ(ω)` for every measurable `B`. Under an extreme Gibbs measure `ν`,
+  the kernel equals `ν` almost surely; thus it can recover the mixing law from a mixture.
 * `TauCeti.Specification.IsGibbs.ae_mem_extremePoints_condExpKernel`: in particular, the
   conditional law of a Gibbs probability measure given the tail is almost surely extreme.
 
@@ -303,19 +304,30 @@ private theorem IsGibbs.ae_limitMeasure_mem_extremePoints [IsFiniteMeasure μ]
 there is one kernel `Q`, measurable for the tail σ-algebra, that decomposes every finite Gibbs
 measure `μ`, in particular every Gibbs probability measure, into extreme ones: `Q ω` is an extreme
 point of the Gibbs probability measures for `μ`-almost every `ω`, and `μ(B) = ∫ Q ω (B) dμ(ω)` for
-every measurable `B`. -/
+every measurable `B`. Under each extreme Gibbs measure `ν`, the kernel equals `ν` almost
+surely. -/
 theorem exists_extremalDecomposition (γ : Specification X) :
     ∃ Q : Kernel[⨅ D : Finset I, X.exterior D] X X,
-      ∀ μ : Measure X, IsFiniteMeasure μ → γ.IsGibbs μ →
+      (∀ μ : Measure X, IsFiniteMeasure μ → γ.IsGibbs μ →
         (∀ᵐ ω ∂μ, Q ω ∈ extremePoints ℝ≥0∞ γ.gibbsMeasures) ∧
-          ∀ B, MeasurableSet B → μ B = ∫⁻ ω, Q ω B ∂μ := by
+          ∀ B, MeasurableSet B → μ B = ∫⁻ ω, Q ω B ∂μ) ∧
+      ∀ ν ∈ extremePoints ℝ≥0∞ γ.gibbsMeasures, ∀ᵐ ω ∂ν, Q ω = ν := by
   obtain ⟨Λ, hmono, hΛ⟩ := exists_seq_monotone_tendsto_atTop_atTop (Finset I)
   refine ⟨@Kernel.mk X X (⨅ D : Finset I, X.exterior D) _ (limitMeasure γ Λ)
-    (measurable_limitMeasure hmono hΛ), fun μ _ hγμ => ?_⟩
-  refine ⟨hγμ.ae_limitMeasure_mem_extremePoints hmono hΛ, fun B hB => ?_⟩
-  rw [Probability.measure_eq_lintegral_condExpKernel X.iInf_exterior_le hB]
-  exact lintegral_congr_ae ((hγμ.ae_limitMeasure_eq hmono hΛ).mono fun ω hω => by
-    simp only [Kernel.coe_mk, hω])
+    (measurable_limitMeasure hmono hΛ), ?_, ?_⟩
+  · intro μ _ hγμ
+    refine ⟨by simpa only [Kernel.coe_mk] using hγμ.ae_limitMeasure_mem_extremePoints hmono hΛ,
+      fun B hB => ?_⟩
+    rw [Probability.measure_eq_lintegral_condExpKernel X.iInf_exterior_le hB]
+    exact lintegral_congr_ae ((hγμ.ae_limitMeasure_eq hmono hΛ).mono fun ω hω => by
+      simp only [Kernel.coe_mk, hω])
+  · intro ν hν
+    obtain ⟨_, hγν⟩ := mem_gibbsMeasures_iff.1 hν.1
+    have htriv := (mem_extremePoints_gibbsMeasures_iff_measure_eq_zero_or_one hν.1).1 hν
+    filter_upwards [hγν.ae_limitMeasure_eq hmono hΛ,
+      Probability.ae_condExpKernel_eq_of_forall_zero_or_one X.iInf_exterior_le
+        (fun B hB => htriv B (MeasurableSpace.measurableSet_iInf.1 hB))] with ω h₁ h₂
+    simpa only [Kernel.coe_mk] using h₁.trans h₂
 
 /-- **Almost every conditional law given the tail is extreme.** For a finite Gibbs measure `μ` on
 a subshift over a countable index set and a finite alphabet, the regular conditional law of

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Algebra.Polynomial.Derivative
+public import Mathlib.Algebra.Polynomial.Eval.Degree
 public import Mathlib.Logic.Equiv.Fin.Rotate
 public import TauCeti.Data.Finsupp.Fin
 public import TauCeti.Logic.Equiv.Sigma
@@ -46,6 +47,14 @@ list, as happens to the coefficient ring of a grid complex when a grid diagram i
 * `MvPolynomial.uniqueAlgEquiv_pderiv`, `MvPolynomial.eval_uniqueAlgEquiv`: in one variable,
   `uniqueAlgEquiv` takes the partial derivative to the univariate polynomial derivative and
   evaluation at `x default` to `eval x`.
+* `MvPolynomial.optionEquivLeft_rename_some`: singling out the variable `none`, a polynomial in
+  the remaining variables becomes a constant polynomial.
+* `MvPolynomial.optionEquivLeft_aeval_elim`, `MvPolynomial.coeff_optionEquivLeft_aeval_elim`:
+  the substitution `X none ↦ e * X none`, `X (some j) ↦ φ (X j)` applies `φ` to the coefficients
+  in `X none` and multiplies the coefficient of `X none ^ q` by `e ^ q`.
+* `MvPolynomial.pow_sub_mul_coeff_optionEquivLeft_of_aeval_elim_eq`: if this substitution carries
+  `f` to `e ^ d * f'` with `e` left regular, then the coefficient of `X none ^ q` in `f'` is
+  `e ^ (-(d - q))` times the image of that of `f`, for `q ≤ d`.
 * `MvPolynomial.finSuccEquiv'_map`, `MvPolynomial.finSuccEquiv_map`: singling out a variable
   commutes with mapping the coefficients along a ring homomorphism.
 * `MvPolynomial.polynomial_eval_map_finSuccEquiv'`, `MvPolynomial.polynomial_eval_map_finSuccEquiv`:
@@ -264,6 +273,61 @@ theorem optionEquivRight_rename {σ τ : Type*} (f : σ → τ) (p : MvPolynomia
     ext i : 1
     cases i <;> simp
   exact DFunLike.congr_fun h p
+
+/-- Singling out the variable `none`, a polynomial in the variables `some j` becomes a constant
+polynomial. -/
+@[simp]
+theorem optionEquivLeft_rename_some {σ : Type*} (e : MvPolynomial σ R) :
+    optionEquivLeft R σ (rename some e) = Polynomial.C e := by
+  induction e using MvPolynomial.induction_on with
+  | C r => simp
+  | add p q hp hq => simp [hp, hq]
+  | mul_X p i hp => simp [hp]
+
+section ChartSubstitution
+
+variable {σ τ : Type*}
+
+/-- The substitution `z ↦ e z`, `xⱼ ↦ φ(xⱼ)`, read on the coefficients of `z`: it applies `φ` to
+each coefficient and then substitutes `e z` for `z`. -/
+theorem optionEquivLeft_aeval_elim (φ : MvPolynomial σ R →ₐ[R] MvPolynomial τ R)
+    (e : MvPolynomial τ R) (f : MvPolynomial (Option σ) R) :
+    optionEquivLeft R τ
+        (aeval (fun x ↦ x.elim (rename some e * X none) fun j ↦ rename some (φ (X j))) f) =
+      ((optionEquivLeft R σ f).map (φ : MvPolynomial σ R →+* MvPolynomial τ R)).comp
+        (Polynomial.C e * Polynomial.X) := by
+  induction f using MvPolynomial.induction_on with
+  | C r => simp
+  | add p q hp hq => simp [hp, hq, Polynomial.add_comp]
+  | mul_X p i hp => cases i <;> simp [hp, Polynomial.map_mul, Polynomial.mul_comp]
+
+/-- Under the substitution `z ↦ e z`, `xⱼ ↦ φ(xⱼ)`, the coefficient of `zᵠ` is `eᵠ` times the
+image of the original coefficient under `φ`. -/
+theorem coeff_optionEquivLeft_aeval_elim (φ : MvPolynomial σ R →ₐ[R] MvPolynomial τ R)
+    (e : MvPolynomial τ R) (f : MvPolynomial (Option σ) R) (q : ℕ) :
+    (optionEquivLeft R τ
+        (aeval (fun x ↦ x.elim (rename some e * X none) fun j ↦ rename some (φ (X j))) f)).coeff q =
+      e ^ q * φ ((optionEquivLeft R σ f).coeff q) := by
+  rw [optionEquivLeft_aeval_elim, Polynomial.comp_C_mul_X_coeff, Polynomial.coeff_map,
+    AlgHom.coe_toRingHom, mul_comm]
+
+/-- **Coefficients of a controlled transform.** If the substitution `z ↦ e z`, `xⱼ ↦ φ(xⱼ)`
+carries `f` to `e ^ d * f'`, and `e` is left regular, then for `q ≤ d` the coefficient of `zᵠ`
+in `f'` is `e ^ (-(d - q))` times the image of the coefficient of `zᵠ` in `f`. -/
+theorem pow_sub_mul_coeff_optionEquivLeft_of_aeval_elim_eq
+    {φ : MvPolynomial σ R →ₐ[R] MvPolynomial τ R} {e : MvPolynomial τ R} (he : IsLeftRegular e)
+    {f : MvPolynomial (Option σ) R} {f' : MvPolynomial (Option τ) R} {d : ℕ}
+    (h : aeval (fun x ↦ x.elim (rename some e * X none) fun j ↦ rename some (φ (X j))) f =
+      rename some e ^ d * f') {q : ℕ} (hq : q ≤ d) :
+    e ^ (d - q) * (optionEquivLeft R τ f').coeff q = φ ((optionEquivLeft R σ f).coeff q) := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hq
+  have := coeff_optionEquivLeft_aeval_elim φ e f q
+  simp only [h, map_mul, map_pow, optionEquivLeft_rename_some] at this
+  rw [← Polynomial.C_pow, Polynomial.coeff_C_mul, pow_add, mul_assoc] at this
+  rw [add_tsub_cancel_left]
+  exact he.pow q this
+
+end ChartSubstitution
 
 /-- Moving the polynomial variable into the coefficient ring maps a constant multivariate
 polynomial by the univariate constant-coefficient homomorphism. -/
