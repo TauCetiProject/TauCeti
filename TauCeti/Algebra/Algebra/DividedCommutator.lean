@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.Regular.Defs
 public import Mathlib.LinearAlgebra.BilinearMap
-import Mathlib.Algebra.Lie.OfAssociative
 import Mathlib.Tactic.NoncommRing
 
 /-!
@@ -184,7 +183,6 @@ theorem dividedCommutator_jacobi (x y z : A)
       dividedCommutator R A h hregular hdiv (dividedCommutator R A h hregular hdiv y z) x +
         dividedCommutator R A h hregular hdiv
           (dividedCommutator R A h hregular hdiv z x) y = 0 := by
-  let : LieRing A := LieRing.ofAssociativeRing
   apply hregular
   apply hregular
   simp only [mul_zero, mul_add, mul_dividedCommutator, mul_sub]
@@ -194,8 +192,6 @@ theorem dividedCommutator_jacobi (x y z : A)
     mul_mul_dividedCommutator R A h hregular hdiv x y z hx,
     mul_dividedCommutator_mul,
     mul_mul_dividedCommutator R A h hregular hdiv y z x hy]
-  simp only [← Ring.lie_def]
-  rw [← lie_skew ⁅x, y⁆ z, ← lie_skew ⁅y, z⁆ x, ← lie_skew ⁅z, x⁆ y,
-    ← neg_add, ← neg_add, neg_eq_zero, add_rotate, lie_jacobi]
+  noncomm_ring
 
 end TauCeti.Algebra
