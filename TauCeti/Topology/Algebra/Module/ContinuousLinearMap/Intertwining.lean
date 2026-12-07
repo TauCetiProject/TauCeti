@@ -33,7 +33,8 @@ intertwining two operators and their perturbations intertwine the segments betwe
 * `LinearMap.continuous_comp_sub_comp_of_continuous_sub`: products of maps intertwining `T`
   up to continuous errors again intertwine `T` up to a continuous error.
 * `Function.Semiconj.aeval`: a linear intertwiner intertwines every polynomial in the intertwined
-  continuous endomorphisms.
+  continuous endomorphisms; `ContinuousLinearMap.comp_aeval_eq_aeval_comp` is its composition
+  form for continuous intertwiners.
 * `ContinuousLinearMap.semiconj_of_split`: along a splitting, the inclusion of the first summand
   intertwines the diagonal block of an upper triangular operator with the operator.
 * `ContinuousLinearMap.semiconj_left_of_retract`, `ContinuousLinearMap.semiconj_right_of_retract`:
@@ -188,6 +189,23 @@ theorem aeval (hf : Function.Semiconj f u v) (P : Polynomial R) :
   exact (LinearMap.congr_fun hP x).symm
 
 end Function.Semiconj
+
+namespace ContinuousLinearMap
+
+variable {R M N : Type*} [CommSemiring R]
+  [TopologicalSpace M] [AddCommGroup M] [Module R M] [IsTopologicalAddGroup M]
+  [ContinuousConstSMul R M]
+  [TopologicalSpace N] [AddCommGroup N] [Module R N] [IsTopologicalAddGroup N]
+  [ContinuousConstSMul R N]
+
+/-- **Polynomials in intertwined operators**, in composition form: if `A ∘ u = v ∘ A`, then
+`A ∘ P(u) = P(v) ∘ A` for every polynomial `P` (`Function.Semiconj.aeval`). -/
+theorem comp_aeval_eq_aeval_comp {A : M →L[R] N} {u : M →L[R] M} {v : N →L[R] N}
+    (h : A.comp u = v.comp A) (P : Polynomial R) :
+    A.comp (Polynomial.aeval u P) = (Polynomial.aeval v P).comp A :=
+  ext <| Function.Semiconj.aeval (f := (A : M →ₗ[R] N)) (DFunLike.congr_fun h) P
+
+end ContinuousLinearMap
 
 namespace ContinuousLinearMap
 
