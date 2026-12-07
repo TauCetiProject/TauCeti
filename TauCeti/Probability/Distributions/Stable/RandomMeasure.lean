@@ -107,10 +107,15 @@ private def cellLaw (α : ℝ) (ν : Measure S) (B : κ → Set S) : Measure (κ
   (Measure.pi fun σ : κ → Bool ↦ stableMeasure α 0 (cellScale α ν B σ) 0).map
     fun y ↦ ∑ σ, y σ • cellVector σ
 
+omit [Fintype κ] [DecidableEq κ] in
+/-- The stable variable attached to each cell has a probability law. -/
+private theorem isProbabilityMeasure_cellStable (hα : α ∈ Ioc 0 2) (σ : κ → Bool) :
+    IsProbabilityMeasure (stableMeasure α 0 (cellScale α ν B σ) 0) :=
+  isProbabilityMeasure_stableMeasure hα (by norm_num) _ 0
+
 private theorem isProbabilityMeasure_cellLaw (hα : α ∈ Ioc 0 2) :
     IsProbabilityMeasure (cellLaw α ν B) := by
-  have := fun σ ↦
-    isProbabilityMeasure_stableMeasure hα (by norm_num : |(0 : ℝ)| ≤ 1) (cellScale α ν B σ) 0
+  have := isProbabilityMeasure_cellStable (ν := ν) (B := B) hα
   unfold cellLaw
   infer_instance
 
@@ -130,8 +135,8 @@ private theorem lintegral_enorm_rpow_indicatorVector (hα : 0 < α)
   by_cases hσ : L (cellVector σ) = 0
   · simp [hσ, ENNReal.zero_rpow_of_pos hα, NNReal.zero_rpow hα.ne']
   have hne := measure_cellPattern_preimage_ne_top hfin fun h ↦ hσ (by rw [h, map_zero])
-  rw [NNReal.mul_rpow, cellScale, NNReal.rpow_inv_rpow hα.ne', ENNReal.coe_mul,
-    ENNReal.coe_toNNReal hne, ENNReal.coe_rpow_of_nonneg _ hα.le, eNorm_eq_nnNorm]
+  rw [NNReal.mul_rpow, cellScale, NNReal.rpow_inv_rpow hα.ne']
+  simp [ENNReal.coe_toNNReal hne, ENNReal.coe_rpow_of_nonneg _ hα.le, eNorm_eq_nnNorm]
 
 /-- **One-dimensional laws of the finite stable random measure.** Every continuous linear
 functional `L` of `cellLaw α ν B` is centered symmetric `α`-stable, with scale the `L^α(ν)` norm
@@ -141,8 +146,7 @@ private theorem map_cellLaw (hα : α ∈ Ioc 0 2) (hB : ∀ i, MeasurableSet (B
     (cellLaw α ν B).map L = stableMeasure α 0
       (eLpNorm (fun x ↦ L (indicatorVector B x)) (ENNReal.ofReal α) ν).toNNReal 0 := by
   let Q : (κ → Bool) → Measure ℝ := fun σ ↦ stableMeasure α 0 (cellScale α ν B σ) 0
-  have := fun σ ↦
-    isProbabilityMeasure_stableMeasure hα (by norm_num : |(0 : ℝ)| ≤ 1) (cellScale α ν B σ) 0
+  have := isProbabilityMeasure_cellStable (ν := ν) (B := B) hα
   have hcomp : (L ∘ fun y : (κ → Bool) → ℝ ↦ ∑ σ, y σ • cellVector σ) =
       fun y ↦ ∑ σ ∈ Finset.univ, L (cellVector σ) * y σ := by
     funext y
@@ -157,8 +161,8 @@ private theorem map_cellLaw (hα : α ∈ Ioc 0 2) (hB : ∀ i, MeasurableSet (B
     L.measurable.comp (measurable_pi_iff.2 fun i ↦ measurable_one.indicator (hB i))
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal (by simp [hα.1]) ENNReal.ofReal_ne_top
     hmeas.aestronglyMeasurable, ENNReal.toReal_ofReal hα.1.le,
-    lintegral_enorm_rpow_indicatorVector hα.1 hB hfin L,
-    ← ENNReal.coe_rpow_of_nonneg _ (one_div_nonneg.2 hα.1.le), ENNReal.toNNReal_coe, one_div]
+    lintegral_enorm_rpow_indicatorVector hα.1 hB hfin L]
+  rw [ENNReal.toNNReal_rpow, ENNReal.toNNReal_coe, one_div]
 
 end Cells
 
