@@ -45,8 +45,8 @@ along each consecutive prime step, with no cocycle condition.
   `primeChain m d p` for a prime factor `p` of `m` and a divisor `d` of `m` prime to `p`.
 * `TauCeti.CyclotomicIndex.subset_divisors_of_mem_vertices`,
   `TauCeti.CyclotomicIndex.nonempty_of_mem_vertices`: vertices are nonempty sets of divisors.
-* `TauCeti.CyclotomicIndex.primeChain_eq_of_subset`: a chain at a prime factor of `m` is a
-  maximal vertex.
+* `TauCeti.CyclotomicIndex.primeChain_eq_of_subset`: a chain at a prime factor of `m` that is
+  contained in a vertex is equal to that vertex, so such a chain is a maximal vertex.
 * `TauCeti.CyclotomicIndex.height_one`: of two composable inclusions of vertices, one is an
   equality; `TauCeti.CyclotomicIndex.krullDim_le_one` states this as `Order.krullDim ≤ 1`.
 * `TauCeti.CyclotomicIndex.existsUnique_mem_vertices`: each consecutive prime step `d`, `p d` of
@@ -218,8 +218,8 @@ theorem existsUnique_mem_vertices (hm : m ≠ 0) (hp : p.Prime) (hpd : p * d ∣
     mem_primeChain.2 ⟨_, hk, by rw [pow_succ, ← mul_assoc, hd, mul_comm]⟩⟩,
     fun S ⟨hS, hdS, hpdS⟩ ↦ eq_primeChain_of_mem_of_mul_mem hS hp hdS hpdS⟩
 
-/-- A chain at a prime factor `p` of `m` is a maximal vertex: a vertex containing it is equal to
-it. -/
+/-- A chain at a prime factor `p` of `m` that is contained in a vertex is equal to that vertex, so
+such a chain is a maximal vertex. -/
 theorem primeChain_eq_of_subset {U : Finset ℕ} (hp : p ∈ m.primeFactors) (hU : U ∈ vertices m)
     (h : primeChain m d p ⊆ U) : primeChain m d p = U := by
   obtain ⟨hp', hpm, hm⟩ := Nat.mem_primeFactors.1 hp
@@ -236,7 +236,8 @@ theorem primeChain_eq_of_subset {U : Finset ℕ} (hp : p ∈ m.primeFactors) (hU
 
 /-- **The prime-chain index has height one.** Of two composable inclusions `S ⊆ T ⊆ U` of
 vertices, one is an equality: an inclusion of distinct vertices goes from a singleton to a chain,
-and a chain is contained in no other vertex (`TauCeti.CyclotomicIndex.primeChain_eq_of_subset`). -/
+and a vertex that is a chain is contained in no other vertex
+(`TauCeti.CyclotomicIndex.primeChain_eq_of_subset`). -/
 theorem height_one {S T U : Finset ℕ} (hS : S ∈ vertices m) (hT : T ∈ vertices m)
     (hU : U ∈ vertices m) (hST : S ⊆ T) (hTU : T ⊆ U) : S = T ∨ T = U := by
   rcases mem_vertices.1 hT with ⟨t, -, rfl⟩ | ⟨p, hp, d, -, -, rfl⟩
