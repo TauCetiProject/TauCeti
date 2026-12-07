@@ -115,6 +115,11 @@ theorem eval_smul (F : HomogeneousLift K d) (c : K) (x : Fin 2 → K) :
   ext i
   simp [(F.isHomogeneous_forms i).eval_smul]
 
+/-- The forms of a lift of degree zero are the constants given by its value. -/
+theorem forms_eq_C (F : HomogeneousLift K 0) (i : Fin 2) : F.forms i = C (F.eval 0 i) := by
+  rw [eval_apply, MvPolynomial.eval_zero, constantCoeff_eq]
+  exact totalDegree_eq_zero_iff_eq_C.mp (Nat.le_zero.mp (F.isHomogeneous_forms i).totalDegree_le)
+
 /-- **The forms of a lift generate a power of each variable.** For a homogeneous lift `F` of
 degree `d` and each variable `X_k` there are binary forms `qₖ₀, qₖ₁`, homogeneous of degree
 `d - 1`, with `qₖ₀ F₀ + qₖ₁ F₁ = X_k ^ (d - 1 + d)`. For `d ≥ 1` these are the resultant
@@ -124,20 +129,16 @@ theorem exists_sum_mul_forms_eq_X_pow (F : HomogeneousLift K d) :
       ∀ k, ∑ j, q (k, j) * F.forms j = X k ^ (d - 1 + d) := by
   rcases eq_or_ne d 0 with rfl | hd
   · -- In degree zero the forms are constants; divide by one that is nonzero.
-    have hC i : F.forms i = C ((F.forms i).coeff 0) :=
-      totalDegree_eq_zero_iff_eq_C.mp (Nat.le_zero.mp (F.isHomogeneous_forms i).totalDegree_le)
     obtain ⟨i, hi⟩ := Function.ne_iff.mp F.forms_ne_zero
-    set c := (F.forms i).coeff 0
-    have hFi : F.forms i = C c := hC i
-    have hc : c ≠ 0 := fun h ↦ hi (by rw [hFi, h, C_0, Pi.zero_apply])
+    obtain ⟨c, hFi⟩ : ∃ c, F.forms i = C c := ⟨_, F.forms_eq_C i⟩
+    have hc : c ≠ 0 := fun h ↦ hi (by simp [hFi, h])
     refine ⟨fun a ↦ if a.2 = i then C c⁻¹ else 0, fun a ↦ ?_, fun k ↦ ?_⟩
     · dsimp only
       split_ifs
       · exact isHomogeneous_C _ _
       · exact isHomogeneous_zero _ _ _
     · rw [Finset.sum_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp)]
-      simp only [↓reduceIte]
-      rw [hFi, ← C_mul, inv_mul_cancel₀ hc, C_1, Nat.zero_sub, zero_add, pow_zero]
+      simp [hFi, ← map_mul, hc]
   · have hcert k := (F.isHomogeneous_forms 0).exists_mul_add_mul_eq_C_binaryResultant_mul_X_pow
       (F.isHomogeneous_forms 1) (.inl hd) k
     choose A B hA hB hAB using hcert
@@ -147,12 +148,11 @@ theorem exists_sum_mul_forms_eq_X_pow (F : HomogeneousLift K d) :
       fin_cases j
       · simpa using (hA k).C_mul r⁻¹
       · simpa using (hB k).C_mul r⁻¹
-    · rw [Fin.sum_univ_two]
+    · have hr : C r⁻¹ * C r = (1 : MvPolynomial (Fin 2) K) := by
+        rw [← C_mul, inv_mul_cancel₀ F.binaryResultant_forms_ne_zero, C_1]
+      rw [Fin.sum_univ_two, show d - 1 + d = d + d - 1 by omega]
       simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
-      rw [mul_assoc, mul_assoc, ← mul_add, hAB k, ← mul_assoc, ← C_mul,
-        inv_mul_cancel₀ F.binaryResultant_forms_ne_zero, C_1, one_mul]
-      congr 1
-      omega
+      linear_combination C r⁻¹ * hAB k + X k ^ (d + d - 1) * hr
 
 /-- A homogeneous lift vanishes exactly at the zero vector, and only in positive degree; in
 degree zero it vanishes nowhere. -/
@@ -224,19 +224,31 @@ theorem eval_id (x : Fin 2 → K) : (HomogeneousLift.id K).eval x = x := by
   ext i
   simp
 
+/-- The resultant of the linear forms `(γ₀₀ X₀ + γ₀₁ X₁, γ₁₀ X₀ + γ₁₁ X₁)` is `det γ`. -/
+private theorem binaryResultant_ofGL_aux (γ : Matrix (Fin 2) (Fin 2) K) :
+    (C (γ 0 0) * X 0 + C (γ 0 1) * X 1 : MvPolynomial (Fin 2) K).binaryResultant
+      (C (γ 1 0) * X 0 + C (γ 1 1) * X 1) 1 1 = γ.det := by
+  rw [binaryResultant_C_mul_X_add_C_mul_X, Matrix.det_fin_two]
+
 /-- The linear lift `(γ₀₀ X₀ + γ₀₁ X₁, γ₁₀ X₀ + γ₁₁ X₁)` of an invertible matrix `γ`, of degree
 one; its resultant is `det γ`. -/
 noncomputable def ofGL (γ : GL (Fin 2) K) : HomogeneousLift K 1 where
   forms i := C (γ i 0) * X 0 + C (γ i 1) * X 1
-  isHomogeneous_forms i := (isHomogeneous_C_mul_X _ 0).add (isHomogeneous_C_mul_X _ 1)
-  forms_ne_zero := ne_zero_of_binaryResultant_ne_zero one_ne_zero (by
-    simpa [Matrix.det_fin_two] using γ.det_ne_zero)
-  binaryResultant_forms_ne_zero := by simpa [Matrix.det_fin_two] using γ.det_ne_zero
+  isHomogeneous_forms _ := (isHomogeneous_C_mul_X _ 0).add (isHomogeneous_C_mul_X _ 1)
+  forms_ne_zero := ne_zero_of_binaryResultant_ne_zero one_ne_zero
+    ((binaryResultant_ofGL_aux _).trans_ne γ.det_ne_zero)
+  binaryResultant_forms_ne_zero := (binaryResultant_ofGL_aux _).trans_ne γ.det_ne_zero
 
 @[simp]
 theorem forms_ofGL (γ : GL (Fin 2) K) (i : Fin 2) :
     (ofGL γ).forms i = C (γ i 0) * X 0 + C (γ i 1) * X 1 :=
   (rfl)
+
+/-- The resultant of the linear lift of `γ` is `det γ`. -/
+theorem binaryResultant_forms_ofGL (γ : GL (Fin 2) K) :
+    ((ofGL γ).forms 0).binaryResultant ((ofGL γ).forms 1) 1 1 =
+      (γ : Matrix (Fin 2) (Fin 2) K).det :=
+  binaryResultant_ofGL_aux _
 
 /-- The linear lift of `γ` acts on `K²` by matrix multiplication. -/
 @[simp]
@@ -282,10 +294,9 @@ so a polynomial map of positive degree fixes `∞`. -/
 theorem eval_ofPolynomial_one_zero (p : K[X]) :
     (ofPolynomial p).eval ![1, 0] = ![p.leadingCoeff, 0 ^ p.natDegree] := by
   refine funext (Fin.forall_fin_two.mpr ⟨?_, ?_⟩)
-  · have h := Polynomial.aeval_homogenize_one_zero (A := K) p p.natDegree
-    rw [Polynomial.coeff_natDegree, Algebra.algebraMap_self, RingHom.id_apply, aeval_eq_eval] at h
-    simpa only [eval_apply, forms_ofPolynomial, Polynomial.toTupleMvPolynomial_zero_eq,
-      Matrix.cons_val_zero] using h
+  · simpa [Polynomial.toTupleMvPolynomial_zero_eq, aeval_eq_eval,
+      -Polynomial.aeval_homogenize_one_zero] using
+      Polynomial.aeval_homogenize_one_zero (A := K) p p.natDegree
   · simp [Polynomial.toTupleMvPolynomial_one_eq]
 
 /-- The constant lift `(c₀, c₁)` of degree zero at a nonzero vector `c`, which defines the
@@ -311,12 +322,7 @@ theorem eval_ofConst (c : Fin 2 → K) (hc : c ≠ 0) (x : Fin 2 → K) :
 theorem eq_ofConst (F : HomogeneousLift K 0) :
     F = ofConst (F.eval 0) (by simp [eval_eq_zero_iff]) := by
   ext i : 2
-  have hC := totalDegree_eq_zero_iff_eq_C.mp
-    (Nat.le_zero.mp (F.isHomogeneous_forms i).totalDegree_le)
-  rw [forms_ofConst, eval_apply]
-  conv_lhs => rw [hC]
-  conv_rhs => rw [hC]
-  simp
+  exact F.forms_eq_C i
 
 /-! ### Base change -/
 
@@ -358,6 +364,21 @@ theorem map_smul (σ : K →+* L) (c : Kˣ) (F : HomogeneousLift K d) :
     (c • F).map σ = Units.map (σ : K →* L) c • F.map σ := by
   ext1
   simp [funext_iff, smul_eq_C_mul]
+
+/-- Base change of the identity lift is the identity lift. -/
+@[simp]
+theorem map_homogeneousLiftId (σ : K →+* L) :
+    (HomogeneousLift.id K).map σ = HomogeneousLift.id L := by
+  ext i : 2
+  simp
+
+/-- Base change of a constant lift is the constant lift at the image of its value. -/
+@[simp]
+theorem map_ofConst (σ : K →+* L) (c : Fin 2 → K) (hc : c ≠ 0) :
+    (ofConst c hc).map σ =
+      ofConst (σ ∘ c) fun h ↦ hc (funext fun i ↦ σ.injective (by simpa using congrFun h i)) := by
+  ext i : 2
+  simp
 
 @[simp]
 theorem map_ofGL (σ : K →+* L) (γ : GL (Fin 2) K) :

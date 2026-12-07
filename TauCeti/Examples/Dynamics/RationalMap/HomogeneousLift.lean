@@ -20,9 +20,6 @@ public import TauCeti.Dynamics.RationalMap.HomogeneousLift
 * `(X₀² + 2 X₁², X₀ X₁)` is a homogeneous lift over `ℚ` of `z ↦ (z² + 2) / z`, with resultant `2`
   (`TauCeti.Examples.HomogeneousLift.binaryResultant_X_sq_add_two_X_mul_X`), and it sends
   `(1, 1)` to `(3, 1)` (`TauCeti.Examples.HomogeneousLift.eval_sqAddTwoDiv_one_one`).
-
-These are the examples of J. H. Silverman, *Lecture Notes on Arithmetic Dynamics*, Arizona
-Winter School (2010), §6.1.
 -/
 
 open MvPolynomial
