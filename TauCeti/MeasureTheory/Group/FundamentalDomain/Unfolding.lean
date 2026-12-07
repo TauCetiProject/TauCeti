@@ -48,7 +48,8 @@ theorem measurePreserving_smul_prod_count (hD : IsFundamentalDomain Γ D μ) :
       rw [← lintegral_count]
       have hx := measurable_prodMk_left (x := x) (hm hs)
       rw [← lintegral_indicator_one hx]
-      rfl
+      exact lintegral_congr fun g ↦
+        Set.indicator_comp_right (fun g : Γ ↦ g • x) (g := (1 : X → ℝ≥0∞)) (x := g)
     _ = μ s := by
       have hsm (g : Γ) : Measurable (fun x ↦ s.indicator (1 : X → ℝ≥0∞) (g • x)) :=
         (measurable_const.indicator hs).comp (measurable_const_smul g)

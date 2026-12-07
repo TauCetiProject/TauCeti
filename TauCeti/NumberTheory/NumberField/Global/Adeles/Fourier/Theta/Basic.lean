@@ -11,7 +11,10 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SelfDual
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.One
 public import TauCeti.Topology.Algebra.InfiniteSum.Group
+import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
+import TauCeti.Algebra.Group.Units.Countable
 import TauCeti.Algebra.Module.Equiv.Basic
+import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.LatticeSum
 import TauCeti.Topology.Algebra.Module.Equiv.SMul
 
@@ -69,6 +72,8 @@ group (`continuous_adelicTheta`).
 * `TauCeti.GlobalNumberFields.continuous_tsum_comp_mul_add_algebraMap`: continuity of
   `(a, x) ↦ ∑_{ξ ∈ K} f (a (x + ξ))`.
 * `TauCeti.GlobalNumberFields.continuous_adelicTheta`: continuity of the adelic theta function.
+* `TauCeti.GlobalNumberFields.measurable_adelicTheta`: measurability for a function measurable on
+  the ideles, without any pointwise convergence assumption.
 
 ## References
 
@@ -275,5 +280,19 @@ theorem continuous_adelicTheta {f : 𝔸[K] → ℂ} (hf : f ∈ adeleSchwartzBr
   rw [tsum_comp_mul_algebraMap_eq_add_adelicTheta a hf, add_sub_cancel_left]
 
 end Continuity
+
+open MeasureTheory in
+/-- A test function measurable on the ideles has measurable adelic theta function on idele
+classes, with the series value zero on nonsummable orbits. -/
+theorem measurable_adelicTheta
+    [MeasurableSpace (IdeleGroup (𝓞 K) K)] [MeasurableMul (IdeleGroup (𝓞 K) K)]
+    {f : 𝔸[K] → ℂ} (hf : Measurable fun a : IdeleGroup (𝓞 K) K ↦ f (a : 𝔸[K])) :
+    Measurable (adelicTheta K f) := by
+  apply QuotientGroup.measurable_from_quotient.mpr
+  simp only [Function.comp_def, adelicTheta_mk]
+  refine (StronglyMeasurable.tsum fun (u : Kˣ) ↦ ?_).measurable
+  have hu := hf.comp (measurable_mul_const (IdeleGroup.unitEmbedding (𝓞 K) K u))
+  simpa only [Function.comp_def, Units.val_mul, IdeleGroup.val_unitEmbedding_apply] using
+    hu.stronglyMeasurable
 
 end TauCeti.GlobalNumberFields
