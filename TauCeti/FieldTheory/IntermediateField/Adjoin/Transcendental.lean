@@ -44,6 +44,9 @@ The statements below assert linear independence; the valuation estimates are sep
   transcendental extension is transcendental.
 * `IsAlgebraic.finrank_adjoin_eq_zero`: in a transcendental extension `F / k`, an
   element algebraic over `k` generates a subfield over which `F` has degree `0` by convention.
+* `Transcendental.algebraMap_mem_adjoin_simple_iff`: if `x` is transcendental over an
+  intermediate field `L` of a tower `K → L → E`, the elements of `L` lying in `K⟮x⟯` are those
+  of `K`.
 -/
 
 public section
@@ -121,5 +124,32 @@ theorem _root_.IsAlgebraic.finrank_adjoin_eq_zero [Algebra.Transcendental k F] {
   by_contra h
   have : Module.Finite k⟮z⟯ F := Module.finite_of_finrank_pos (Nat.pos_of_ne_zero h)
   exact (transcendental_of_isAlgebraic_adjoin (k := k) (F := F) (x := z)) hz
+
+open Polynomial in
+/-- **The constants of `K⟮x⟯` for `x` transcendental over a larger field.** In a tower
+`K → L → E` with `x` transcendental over `L`, an element `c` of `L` lies in `K⟮x⟯` exactly when it
+comes from `K`: writing `c = p(x) / q(x)` with `p, q ∈ K[X]` gives the polynomial relation
+`p(x) - c q(x) = 0` over `L`, which forces `p = c q` and hence `c ∈ K`. -/
+theorem _root_.Transcendental.algebraMap_mem_adjoin_simple_iff {K L E : Type*} [Field K]
+    [Field L] [Field E] [Algebra K L] [Algebra K E] [Algebra L E] [IsScalarTower K L E] {x : E}
+    (hx : Transcendental L x) {c : L} :
+    algebraMap L E c ∈ K⟮x⟯ ↔ c ∈ (algebraMap K L).range := by
+  refine ⟨fun hc ↦ ?_, ?_⟩
+  · obtain ⟨p, q, hpq⟩ := (IntermediateField.mem_adjoin_simple_iff K _).mp hc
+    by_cases hq : aeval x q = 0
+    · rw [hq, div_zero, map_eq_zero_iff _ (algebraMap L E).injective] at hpq
+      exact hpq ▸ zero_mem _
+    have hzero : aeval x (p.map (algebraMap K L) - C c * q.map (algebraMap K L)) = 0 := by
+      rw [map_sub, map_mul, aeval_C, aeval_map_algebraMap, aeval_map_algebraMap, hpq,
+        div_mul_cancel₀ _ hq, sub_self]
+    have hq0 : q.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr fun h ↦ hq (by simp [h])
+    have hcoeff := congrArg (fun P : L[X] ↦ P.coeff q.natDegree) (transcendental_iff.mp hx _ hzero)
+    simp only [coeff_sub, coeff_C_mul, coeff_map, coeff_natDegree, coeff_zero,
+      sub_eq_zero] at hcoeff
+    exact ⟨p.coeff q.natDegree / q.leadingCoeff, by
+      rw [map_div₀, hcoeff, mul_div_cancel_right₀ _ ((_root_.map_ne_zero _).mpr hq0)]⟩
+  · rintro ⟨a, rfl⟩
+    rw [← IsScalarTower.algebraMap_apply]
+    exact IntermediateField.algebraMap_mem _ a
 
 end TauCeti

@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.QExpansion
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Transcendental
 import TauCeti.RingTheory.LaurentSeries.Transcendence
 
 /-!
@@ -34,13 +35,14 @@ Rational constants are the only constants because the field is generated over `�
   coordinate in `t ^ N`.
 * `TauCeti.ModularForm.transcendental_laurentQExpansion_modularLambda`: the expansion is
   transcendental over `ℂ`.
-* `TauCeti.ModularForm.lambdaFieldEquivRatFunc`: `lambdaField N` is isomorphic to `ℚ(X)`, with
+* `TauCeti.ModularForm.ratFuncEquivLambdaField`: `lambdaField N` is isomorphic to `ℚ(X)`, with
   `X` sent to the expansion, and `TauCeti.ModularForm.mem_lambdaField_iff` describes its elements
   as rational functions with rational coefficients in the expansion.
 * `TauCeti.ModularForm.C_mem_lambdaField_iff`: the constant series in `lambdaField N` are the
   rational constants.
 * `TauCeti.ModularForm.map_expand_lambdaField`: the substitution `t ↦ t ^ d` maps
-  `lambdaField N` onto `lambdaField (d N)`.
+  `lambdaField N` onto `lambdaField (d N)`, and `TauCeti.ModularForm.lambdaFieldExpandEquiv` is
+  the resulting isomorphism.
 
 ## References
 
@@ -145,85 +147,62 @@ theorem lambdaField_eq_toSubfield_adjoin (N : ℕ) :
 
 /-- **`lambdaField N` is a rational function field over `ℚ`**: the isomorphism `ℚ(X) ≃ ℚ(λ)`
 sending `X` to the expansion of `λ` at period `2 N`. -/
-def lambdaFieldEquivRatFunc (N : ℕ+) : RatFunc ℚ ≃+* lambdaField N :=
+def ratFuncEquivLambdaField (N : ℕ+) : RatFunc ℚ ≃+* lambdaField N :=
   (RingEquiv.ofClass (RatFunc.algEquivOfTranscendental _
       ((transcendental_laurentQExpansion_modularLambda N).restrictScalars
         (algebraMap ℚ ℂ).injective))).trans
     (RingEquiv.subfieldCongr (lambdaField_eq_toSubfield_adjoin N).symm)
 
-/-- Unfolding `lambdaFieldEquivRatFunc`: the change of carrier by `RingEquiv.subfieldCongr` does
+/-- Unfolding `ratFuncEquivLambdaField`: the change of carrier by `RingEquiv.subfieldCongr` does
 not change the underlying Laurent series. -/
-private theorem coe_lambdaFieldEquivRatFunc_apply (N : ℕ+) (r : RatFunc ℚ) :
-    (lambdaFieldEquivRatFunc N r : LaurentSeries ℂ) =
+private theorem coe_ratFuncEquivLambdaField_apply (N : ℕ+) (r : RatFunc ℚ) :
+    (ratFuncEquivLambdaField N r : LaurentSeries ℂ) =
       (RatFunc.algEquivOfTranscendental _
         ((transcendental_laurentQExpansion_modularLambda N).restrictScalars
           (algebraMap ℚ ℂ).injective) r : LaurentSeries ℂ) :=
   (rfl)
 
-/-- `lambdaFieldEquivRatFunc` evaluates a polynomial with rational coefficients at the expansion
+/-- `ratFuncEquivLambdaField` evaluates a polynomial with rational coefficients at the expansion
 of `λ`. -/
 @[simp]
-theorem coe_lambdaFieldEquivRatFunc_algebraMap (N : ℕ+) (p : ℚ[X]) :
-    (lambdaFieldEquivRatFunc N (algebraMap ℚ[X] (RatFunc ℚ) p) : LaurentSeries ℂ) =
+theorem coe_ratFuncEquivLambdaField_algebraMap (N : ℕ+) (p : ℚ[X]) :
+    (ratFuncEquivLambdaField N (algebraMap ℚ[X] (RatFunc ℚ) p) : LaurentSeries ℂ) =
       aeval (TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ))
         fun τ : ℍ ↦ modularLambda τ) p := by
-  rw [coe_lambdaFieldEquivRatFunc_apply, RatFunc.algEquivOfTranscendental_algebraMap,
+  rw [coe_ratFuncEquivLambdaField_apply, RatFunc.algEquivOfTranscendental_algebraMap,
     IntermediateField.AdjoinSimple.coe_aeval_gen_apply]
 
-/-- `lambdaFieldEquivRatFunc` sends the variable `X` to the expansion of `λ`. -/
+/-- `ratFuncEquivLambdaField` sends the variable `X` to the expansion of `λ`. -/
 @[simp]
-theorem coe_lambdaFieldEquivRatFunc_X (N : ℕ+) :
-    (lambdaFieldEquivRatFunc N RatFunc.X : LaurentSeries ℂ) =
+theorem coe_ratFuncEquivLambdaField_X (N : ℕ+) :
+    (ratFuncEquivLambdaField N RatFunc.X : LaurentSeries ℂ) =
       TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) fun τ : ℍ ↦ modularLambda τ := by
-  rw [coe_lambdaFieldEquivRatFunc_apply, RatFunc.algEquivOfTranscendental_X]
+  rw [coe_ratFuncEquivLambdaField_apply, RatFunc.algEquivOfTranscendental_X]
 
 /-- The elements of `lambdaField N` are the quotients `p(λ) / q(λ)` of polynomials with rational
-coefficients in the expansion of `λ` at period `2 N`, with `q(λ) ≠ 0`. -/
-theorem mem_lambdaField_iff (N : ℕ+) {x : LaurentSeries ℂ} :
+coefficients in the expansion of `λ` at period `2 N`, with `q ≠ 0`. -/
+theorem mem_lambdaField_iff (N : ℕ) {x : LaurentSeries ℂ} :
     x ∈ lambdaField N ↔ ∃ p q : ℚ[X], q ≠ 0 ∧
-      x = aeval (TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ))
+      x = aeval (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N)
           fun τ : ℍ ↦ modularLambda τ) p /
-        aeval (TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ))
+        aeval (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N)
           fun τ : ℍ ↦ modularLambda τ) q := by
-  constructor
-  · intro hx
-    set r := (lambdaFieldEquivRatFunc N).symm ⟨x, hx⟩
-    refine ⟨r.num, r.denom, r.denom_ne_zero, ?_⟩
-    rw [← coe_lambdaFieldEquivRatFunc_algebraMap, ← coe_lambdaFieldEquivRatFunc_algebraMap,
-      ← Subfield.coe_div, ← map_div₀, RatFunc.num_div_denom, RingEquiv.apply_symm_apply]
-  · rintro ⟨p, q, -, rfl⟩
-    rw [← coe_lambdaFieldEquivRatFunc_algebraMap, ← coe_lambdaFieldEquivRatFunc_algebraMap]
-    exact div_mem (SetLike.coe_mem _) (SetLike.coe_mem _)
+  rw [lambdaField_eq_toSubfield_adjoin, IntermediateField.mem_toSubfield,
+    IntermediateField.mem_adjoin_simple_iff]
+  refine ⟨fun ⟨p, q, hx⟩ ↦ ?_, fun ⟨p, q, _, hx⟩ ↦ ⟨p, q, hx⟩⟩
+  rcases eq_or_ne q 0 with rfl | hq
+  · exact ⟨0, 1, one_ne_zero, by simpa using hx⟩
+  · exact ⟨p, q, hq, hx⟩
 
 /-- **The constants of `ℚ(λ)` are rational.** The constant Laurent series `c` lies in
 `lambdaField N` exactly when `c` is rational. -/
 theorem C_mem_lambdaField_iff (N : ℕ+) {c : ℂ} :
     HahnSeries.C c ∈ lambdaField N ↔ ∃ r : ℚ, (r : ℂ) = c := by
-  refine ⟨fun hc ↦ ?_, fun ⟨r, hr⟩ ↦ ?_⟩
-  · set s := TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ))
-      fun τ : ℍ ↦ modularLambda τ
-    set r := (lambdaFieldEquivRatFunc N).symm ⟨HahnSeries.C c, hc⟩
-    have hden : aeval s r.denom ≠ 0 := by
-      rw [← coe_lambdaFieldEquivRatFunc_algebraMap, ne_eq, ZeroMemClass.coe_eq_zero,
-        map_eq_zero_iff _ (lambdaFieldEquivRatFunc N).injective,
-        map_eq_zero_iff _ (IsFractionRing.injective ℚ[X] (RatFunc ℚ))]
-      exact r.denom_ne_zero
-    have hquot : HahnSeries.C c = aeval s r.num / aeval s r.denom := by
-      rw [← coe_lambdaFieldEquivRatFunc_algebraMap, ← coe_lambdaFieldEquivRatFunc_algebraMap,
-        ← Subfield.coe_div, ← map_div₀, RatFunc.num_div_denom, RingEquiv.apply_symm_apply]
-    -- Clearing the denominator gives a polynomial relation over `ℂ` satisfied by `s`.
-    have hzero :
-        aeval s (r.num.map (algebraMap ℚ ℂ) - C c * r.denom.map (algebraMap ℚ ℂ)) = 0 := by
-      rw [map_sub, map_mul, aeval_C, aeval_map_algebraMap, aeval_map_algebraMap,
-        LaurentSeries.algebraMap_apply, hquot, div_mul_cancel₀ _ hden, sub_self]
-    have hpoly := (transcendental_iff.mp (transcendental_laurentQExpansion_modularLambda N)) _
-      hzero
-    have hcoeff := congrArg (fun P : ℂ[X] ↦ P.coeff r.denom.natDegree) hpoly
-    simp only [coeff_sub, coeff_C_mul, coeff_map, coeff_natDegree, r.monic_denom.leadingCoeff,
-      map_one, mul_one, coeff_zero, sub_eq_zero, eq_ratCast] at hcoeff
-    exact ⟨_, hcoeff⟩
-  · rw [← hr, map_ratCast]
-    exact SubfieldClass.ratCast_mem _ r
+  rw [lambdaField_eq_toSubfield_adjoin, IntermediateField.mem_toSubfield,
+    ← LaurentSeries.algebraMap_apply,
+    (transcendental_laurentQExpansion_modularLambda N).algebraMap_mem_adjoin_simple_iff,
+    RingHom.mem_range]
+  simp only [eq_ratCast]
 
 /-- The substitution `t ↦ t ^ d` sends the expansion of `λ` at period `2 N` to its expansion at
 period `2 d N`. -/
@@ -236,7 +215,8 @@ theorem expand_laurentQExpansion_modularLambda (N d : ℕ+) :
     LaurentSeries.expand_expand]
 
 /-- **Raising the level.** The substitution `t ↦ t ^ d` maps `lambdaField N` onto
-`lambdaField (d N)`; since the substitution is injective, the two fields are isomorphic. -/
+`lambdaField (d N)`; since the substitution is injective, the two fields are isomorphic, see
+`lambdaFieldExpandEquiv`. -/
 theorem map_expand_lambdaField (N d : ℕ+) :
     (lambdaField N).map (LaurentSeries.expand ℂ d).toRingHom = lambdaField (d * N : ℕ+) := by
   rw [lambdaField, lambdaField, RingHom.map_field_closure, Set.image_singleton]
