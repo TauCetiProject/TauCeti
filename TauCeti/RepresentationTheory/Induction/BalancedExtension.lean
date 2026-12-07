@@ -87,6 +87,8 @@ private noncomputable def indInclude :
         exact h3.symm
       rw [hsm, map_smul, MonoidAlgebra.mapDomainRingHom_apply,
         MonoidAlgebra.mapDomain_single]
+      -- The change unfolds the `k[G]`-action on the induced module's `asModule`
+      -- into the `asAlgebraHom` application.
       change c • Representation.IndV.mk S.subtype
           (Representation.ofModule' (k := k) (G := S) M) 1
           ((Representation.ofModule' (k := k) (G := S) M) s m) =
@@ -206,15 +208,9 @@ private theorem indInv_mk (h : G) (m : M) :
     indInv S (Representation.IndV.mk S.subtype (Representation.ofModule' (k := k) (G := S) M) h
         m) =
       BalancedExtension.tmul (MonoidAlgebra.mapDomainRingHom k S.subtype)
-        (MonoidAlgebra.single h⁻¹ (1 : k)) m := by
-  have step : indInv S (Representation.Coinvariants.mk
-        (Representation.tprod ((Representation.leftRegular k G).comp S.subtype)
-          (Representation.ofModule' (k := k) (G := S) M))
-        ((MonoidAlgebra.single h (1 : k) : k[G]) ⊗ₜ[k] m)) =
-      BalancedExtension.tmul (MonoidAlgebra.mapDomainRingHom k S.subtype)
-        (MonoidAlgebra.single h⁻¹ (1 : k)) m := by
-    rw [indInv_mk_tensor, indInvTensor_single_tmul]
-  exact step
+        (MonoidAlgebra.single h⁻¹ (1 : k)) m :=
+  (indInv_mk_tensor S ((MonoidAlgebra.single h (1 : k) : k[G]) ⊗ₜ[k] m)).trans
+    (indInvTensor_single_tmul S h 1 m)
 
 omit [Finite G] in
 private theorem indInv_mk_single (h : G) (c : k) (m : M) :
@@ -228,14 +224,49 @@ private theorem indInv_mk_single (h : G) (c : k) (m : M) :
         c • (MonoidAlgebra.single h (1 : k) : k[G]) by
       rw [MonoidAlgebra.smul_single', mul_one], TensorProduct.smul_tmul,
       TensorProduct.tmul_smul]
-  have step : indInv S (Representation.Coinvariants.mk
-        (Representation.tprod ((Representation.leftRegular k G).comp S.subtype)
-          (Representation.ofModule' (k := k) (G := S) M))
-        ((MonoidAlgebra.single h (1 : k) : k[G]) ⊗ₜ[k] (c • m))) =
-      BalancedExtension.tmul (MonoidAlgebra.mapDomainRingHom k S.subtype)
-        (MonoidAlgebra.single h⁻¹ c) m := by
-    rw [indInv_mk_tensor, e2, indInvTensor_single_tmul]
-  exact step
+  exact (indInv_mk_tensor S ((MonoidAlgebra.single h (1 : k) : k[G]) ⊗ₜ[k] (c • m))).trans
+    (by rw [e2]; exact indInvTensor_single_tmul S h c m)
+
+omit [Finite G] in
+/-- The inverse identification commutes with the action of a monomial on a generator
+of the induced representation: this is the monomial case of the `map_smul'` computation
+for `indInvK0`. -/
+private theorem indInv_smul_mk (g : G) (c : k) (h : G) (m : M) :
+    indInv S ((Representation.ind S.subtype
+        (Representation.ofModule' (k := k) (G := S) M)).asAlgebraHom
+        (MonoidAlgebra.single g c)
+        (Representation.IndV.mk S.subtype
+          (Representation.ofModule' (k := k) (G := S) M) h m)) =
+      (MonoidAlgebra.single g c : k[G]) • indInv S
+        (Representation.IndV.mk S.subtype
+          (Representation.ofModule' (k := k) (G := S) M) h m) := by
+  calc indInv S ((Representation.ind S.subtype
+          (Representation.ofModule' (k := k) (G := S) M)).asAlgebraHom
+          (MonoidAlgebra.single g c)
+          (Representation.IndV.mk S.subtype
+            (Representation.ofModule' (k := k) (G := S) M) h m))
+      = indInv S (c • (Representation.IndV.mk S.subtype
+            (Representation.ofModule' (k := k) (G := S) M) (h * g⁻¹)) m) := by
+        rw [Representation.asAlgebraHom_single, LinearMap.smul_apply,
+          Representation.ind_mk]
+    _ = c • indInv S (Representation.IndV.mk S.subtype
+            (Representation.ofModule' (k := k) (G := S) M) (h * g⁻¹) m) :=
+        map_smul (indInv S) c _
+    _ = c • BalancedExtension.tmul (MonoidAlgebra.mapDomainRingHom k S.subtype)
+            (MonoidAlgebra.single (h * g⁻¹)⁻¹ (1 : k)) m := by
+        rw [indInv_mk]
+    _ = BalancedExtension.tmul (MonoidAlgebra.mapDomainRingHom k S.subtype)
+            (MonoidAlgebra.single (g * h⁻¹) c) m := by
+        rw [BalancedExtension.smul_tmul', MonoidAlgebra.smul_single, smul_eq_mul,
+          mul_one, mul_inv_rev, inv_inv]
+    _ = (MonoidAlgebra.single g c : k[G]) • BalancedExtension.tmul
+            (MonoidAlgebra.mapDomainRingHom k S.subtype)
+            (MonoidAlgebra.single h⁻¹ (1 : k)) m := by
+        rw [BalancedExtension.smul_tmul, MonoidAlgebra.single_mul_single, mul_one]
+    _ = (MonoidAlgebra.single g c : k[G]) • indInv S
+            (Representation.IndV.mk S.subtype
+              (Representation.ofModule' (k := k) (G := S) M) h m) := by
+        rw [indInv_mk]
 
 /-- The inverse identification, upgraded to a `k[G]`-linear map. -/
 private noncomputable def indInvK0 :
@@ -249,43 +280,6 @@ private noncomputable def indInvK0 :
     | zero => intro x; simp
     | add a b ha hb => intro x; simp only [add_smul, map_add, ha, hb]
     | single g c =>
-      have key : ∀ (h : G) (m : M),
-          indInv S ((Representation.ind S.subtype
-              (Representation.ofModule' (k := k) (G := S) M)).asAlgebraHom
-              (MonoidAlgebra.single g c)
-              (Representation.IndV.mk S.subtype
-                (Representation.ofModule' (k := k) (G := S) M) h m)) =
-            (MonoidAlgebra.single g c : k[G]) • indInv S
-              (Representation.IndV.mk S.subtype
-                (Representation.ofModule' (k := k) (G := S) M) h m) := by
-        intro h m
-        calc indInv S ((Representation.ind S.subtype
-                (Representation.ofModule' (k := k) (G := S) M)).asAlgebraHom
-                (MonoidAlgebra.single g c)
-                (Representation.IndV.mk S.subtype
-                  (Representation.ofModule' (k := k) (G := S) M) h m))
-            = indInv S (c • (Representation.IndV.mk S.subtype
-                  (Representation.ofModule' (k := k) (G := S) M) (h * g⁻¹)) m) := by
-              rw [Representation.asAlgebraHom_single, LinearMap.smul_apply,
-                Representation.ind_mk]
-          _ = c • indInv S (Representation.IndV.mk S.subtype
-                  (Representation.ofModule' (k := k) (G := S) M) (h * g⁻¹) m) :=
-              map_smul (indInv S) c _
-          _ = c • BalancedExtension.tmul (MonoidAlgebra.mapDomainRingHom k S.subtype)
-                  (MonoidAlgebra.single (h * g⁻¹)⁻¹ (1 : k)) m := by
-              rw [indInv_mk]
-          _ = BalancedExtension.tmul (MonoidAlgebra.mapDomainRingHom k S.subtype)
-                  (MonoidAlgebra.single (g * h⁻¹) c) m := by
-              rw [BalancedExtension.smul_tmul', MonoidAlgebra.smul_single, smul_eq_mul,
-                mul_one, mul_inv_rev, inv_inv]
-          _ = (MonoidAlgebra.single g c : k[G]) • BalancedExtension.tmul
-                  (MonoidAlgebra.mapDomainRingHom k S.subtype)
-                  (MonoidAlgebra.single h⁻¹ (1 : k)) m := by
-              rw [BalancedExtension.smul_tmul, MonoidAlgebra.single_mul_single, mul_one]
-          _ = (MonoidAlgebra.single g c : k[G]) • indInv S
-                  (Representation.IndV.mk S.subtype
-                    (Representation.ofModule' (k := k) (G := S) M) h m) := by
-              rw [indInv_mk]
       suffices hmaps : (indInv S ∘ₗ (Representation.ind S.subtype
             (Representation.ofModule' (k := k) (G := S) M)).asAlgebraHom
             (MonoidAlgebra.single g c)) =
@@ -293,6 +287,7 @@ private noncomputable def indInvK0 :
              map_add' := fun x y => by
                rw [map_add, smul_add],
              map_smul' := fun c' x => by
+               -- The change unfolds the `k[G]`-action on the balanced extension.
                change (MonoidAlgebra.single g c : k[G]) • indInv S (c' • x) =
                  c' • ((MonoidAlgebra.single g c : k[G]) • indInv S x)
                rw [map_smul, smul_comm] } :
@@ -305,7 +300,7 @@ private noncomputable def indInvK0 :
       intro h
       apply LinearMap.ext
       intro m
-      exact key h m
+      exact indInv_smul_mk S g c h m
 
 omit [Finite G] in
 private theorem indInvK0_apply (x : (Representation.ind S.subtype
@@ -328,6 +323,8 @@ noncomputable def indAsModuleEquivBalancedExtension :
           Representation.IndV.mk S.subtype (Representation.ofModule' (k := k) (G := S) M) 1 p := by
         simp only [indFwd, BalancedExtension.lift_tmul, one_smul]
         rfl
+      -- The change unfolds the equivalence applied after its own inverse into
+      -- `indInv S ∘ indFwd S`, through `indInvK0_apply`.
       change indInv S (indFwd S (BalancedExtension.tmul
           (MonoidAlgebra.mapDomainRingHom k S.subtype) (1 : k[G]) p)) =
         BalancedExtension.tmul (MonoidAlgebra.mapDomainRingHom k S.subtype) (1 : k[G]) p
@@ -340,6 +337,8 @@ noncomputable def indAsModuleEquivBalancedExtension :
             Representation.IndV.mk S.subtype (Representation.ofModule' (k := k) (G := S) M) h
               (d • m) := by
         intro h d m
+        -- The change unfolds the composite `indFwd S ∘ₗ indInvK0 S` at a generator
+        -- into `indFwd S (indInv S ·)`, through `indInvK0_apply`.
         change indFwd S (indInv S (Representation.IndV.mk S.subtype
             (Representation.ofModule' (k := k) (G := S) M) h (d • m))) =
           Representation.IndV.mk S.subtype (Representation.ofModule' (k := k) (G := S) M) h
@@ -355,6 +354,8 @@ noncomputable def indAsModuleEquivBalancedExtension :
         intro h
         apply LinearMap.ext
         intro m
+        -- The change unfolds the `k`-restricted composite at a generator into its
+        -- pointwise form.
         change (indFwd S ∘ₗ indInvK0 S) (Representation.IndV.mk S.subtype
             (Representation.ofModule' (k := k) (G := S) M) h m) =
           Representation.IndV.mk S.subtype (Representation.ofModule' (k := k) (G := S) M) h m

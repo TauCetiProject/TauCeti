@@ -146,6 +146,17 @@ theorem resK0_of_trivial (φ : H →* G) :
 
 end CommRing
 
+/-- Every conflation in the exact structure on finitely generated projective modules
+over a commutative ring splits: the exact structure is the split one
+(`TauCeti.finiteProjectiveModulesExactStructure_eq_split`). This is the hypothesis that
+`ExactK0.fromSplitEquiv` requires. -/
+theorem finiteProjectiveModulesExactStructure_splitting (R : Type u) [Ring R]
+    {S : ShortComplex (finiteProjectiveModules R).FullSubcategory}
+    (hS : (finiteProjectiveModulesExactStructure R).Conflation S) :
+    Nonempty S.Splitting := by
+  simpa only [finiteProjectiveModulesExactStructure_eq_split,
+    ExactStructure.split_conflation] using hS
+
 section Projective
 
 variable (k : Type u) [CommRing k] {G : Type u} [Group G] [Finite G] (S : Subgroup G)
@@ -166,13 +177,11 @@ noncomputable def resProjK0 :
     MonoidAlgebra.mapDomainRingHom_moduleProjective_of_injective S.subtype
       S.subtype_injective
   exact (ExactK0.fromSplitEquiv.{u} (E := finiteProjectiveModulesExactStructure k[↥S])
-      (fun hT ↦ by simpa only [finiteProjectiveModulesExactStructure_eq_split,
-        ExactStructure.split_conflation] using hT)).toAddMonoidHom.comp
+      (finiteProjectiveModulesExactStructure_splitting k[↥S])).toAddMonoidHom.comp
     (((MonoidAlgebra.mapDomainRingHom k S.subtype).finiteProjectiveModulesK0Restrict
       hfin hproj).comp
       (ExactK0.fromSplitEquiv.{u} (E := finiteProjectiveModulesExactStructure k[G])
-        (fun hT ↦ by simpa only [finiteProjectiveModulesExactStructure_eq_split,
-          ExactStructure.split_conflation] using hT)).symm.toAddMonoidHom)
+        (finiteProjectiveModulesExactStructure_splitting k[G])).symm.toAddMonoidHom)
 
 /-- Restriction of projective modules on `K₀`, evaluated on a generator: it is the class
 of the restriction of scalars of the generator. -/
@@ -187,11 +196,11 @@ theorem resProjK0_of (P : (finiteProjectiveModules k[G]).FullSubcategory) :
         ExactK0.{u} (finiteProjectiveModulesExactStructure k[↥S])) := by
   simp only [resProjK0, AddMonoidHom.coe_comp, AddEquiv.coe_toAddMonoidHom,
     Function.comp_apply]
-  rw [ExactK0.fromSplitEquiv_symm_of (fun hT ↦ by
-      simpa only [finiteProjectiveModulesExactStructure_eq_split,
-        ExactStructure.split_conflation] using hT),
+  rw [ExactK0.fromSplitEquiv_symm_of,
     RingHom.finiteProjectiveModulesK0Restrict_of, ExactK0.fromSplitEquiv_apply,
     ExactK0.fromSplit_of]
+  all_goals
+    exact finiteProjectiveModulesExactStructure_splitting _
 
 /-- Restriction of projective modules on `K₀`, evaluated on a generator: it is the class
 of any finitely generated projective `k[S]`-module isomorphic to the restricted module. -/
