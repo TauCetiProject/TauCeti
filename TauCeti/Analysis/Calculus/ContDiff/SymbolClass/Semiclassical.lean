@@ -30,13 +30,16 @@ quantization.
 ## Main results
 
 * `TauCeti.isSemiclassicalSymbol_iff`: the class in terms of explicit constants `C_k`;
+* `TauCeti.semiclassicalSymbolSeminorm_antitone`, `TauCeti.IsSemiclassicalSymbol.mono_order`:
+  `S^m_δ ⊆ S^n_δ` for `m ≤ n`, over any set of parameters;
 * `TauCeti.IsSemiclassicalSymbol.mono`: `S^m_δ ⊆ S^n_ε` for `m ≤ n` and `δ ≤ ε`, for parameters in
   `(0, 1]`;
 * `TauCeti.IsSemiclassicalSymbol.iteratedFDeriv`: a derivative of degree `r` maps `S^m_δ` to
   `h ^ (-δ r) S^(m - r)_δ`;
 * `TauCeti.semiclassicalSymbolSeminorm_bilinear_le`, `TauCeti.IsSemiclassicalSymbol.bilinear`:
   for a continuous bilinear map `B`, `(a, b) ↦ B (a h ·) (b h ·)` maps `S^m_δ × S^n_δ` to
-  `S^(m + n)_δ`, continuously;
+  `S^(m + n)_δ`, continuously; in particular pointwise products add orders
+  (`TauCeti.IsSemiclassicalSymbol.mul`);
 * `TauCeti.IsGlobalSymbol.isSemiclassicalSymbol_const`: a symbol of order `m` independent of `h`
   lies in every `S^m_δ` with `δ ≥ 0`, over parameters in `[0, 1]`;
 * `TauCeti.semiclassicalSymbolSeminorm_comp_smul_le`,
@@ -112,14 +115,44 @@ theorem semiclassicalSymbolSeminorm_neg (I : Set ℝ) (δ m : ℝ) (k : ℕ) (a 
     semiclassicalSymbolSeminorm I δ m k (-a) = semiclassicalSymbolSeminorm I δ m k a := by
   simp only [semiclassicalSymbolSeminorm, Pi.neg_apply, symbolSeminorm_neg]
 
+/-- The seminorms are subadditive on families of `C^k` maps. -/
+theorem semiclassicalSymbolSeminorm_add_le {a₁ a₂ : ℝ → E → F}
+    (h₁ : ∀ h ∈ I, ContDiff ℝ k (a₁ h)) (h₂ : ∀ h ∈ I, ContDiff ℝ k (a₂ h)) :
+    semiclassicalSymbolSeminorm I δ m k (a₁ + a₂) ≤
+      semiclassicalSymbolSeminorm I δ m k a₁ + semiclassicalSymbolSeminorm I δ m k a₂ := by
+  refine semiclassicalSymbolSeminorm_le_iff.2 fun h hh ↦ ?_
+  calc ENNReal.ofReal (h ^ (δ * k)) * symbolSeminorm m k ((a₁ + a₂) h)
+      ≤ ENNReal.ofReal (h ^ (δ * k)) * (symbolSeminorm m k (a₁ h) + symbolSeminorm m k (a₂ h)) :=
+        mul_le_mul_right (symbolSeminorm_add_le (h₁ h hh) (h₂ h hh)) _
+    _ ≤ _ := by
+        rw [mul_add]
+        exact add_le_add (ofReal_mul_symbolSeminorm_le_semiclassicalSymbolSeminorm hh)
+          (ofReal_mul_symbolSeminorm_le_semiclassicalSymbolSeminorm hh)
+
+/-- The seminorms are absolutely homogeneous on families of `C^k` maps. -/
+theorem semiclassicalSymbolSeminorm_const_smul (c : ℝ) (ha : ∀ h ∈ I, ContDiff ℝ k (a h)) :
+    semiclassicalSymbolSeminorm I δ m k (fun h ξ ↦ c • a h ξ) =
+      ‖c‖ₑ * semiclassicalSymbolSeminorm I δ m k a := by
+  simp only [semiclassicalSymbolSeminorm, ENNReal.mul_iSup]
+  refine iSup_congr fun h ↦ iSup_congr fun hh ↦ ?_
+  rw [symbolSeminorm_const_smul c (ha h hh), mul_left_comm]
+
+/-- **Raising the order lowers the seminorms**, over any set of parameters. -/
+theorem semiclassicalSymbolSeminorm_antitone (I : Set ℝ) (δ : ℝ) (k : ℕ) (a : ℝ → E → F) :
+    Antitone fun m : ℝ ↦ semiclassicalSymbolSeminorm I δ m k a := fun _ _ hmn ↦
+  semiclassicalSymbolSeminorm_le_iff.2 fun h hh ↦
+    (mul_le_mul' le_rfl (symbolSeminorm_antitone k (a h) hmn)).trans
+      (ofReal_mul_symbolSeminorm_le_semiclassicalSymbolSeminorm hh)
+
 /-- For parameters in `(0, 1]`, raising the order `m` and the type `δ` lowers the seminorms. -/
 theorem semiclassicalSymbolSeminorm_le_of_le (hI : I ⊆ Ioc 0 1) (hm : m ≤ n) (hδ : δ ≤ ε) :
     semiclassicalSymbolSeminorm I ε n k a ≤ semiclassicalSymbolSeminorm I δ m k a := by
+  refine le_trans ?_ (semiclassicalSymbolSeminorm_antitone I δ k a hm)
   refine semiclassicalSymbolSeminorm_le_iff.2 fun h hh ↦ le_trans ?_
     (ofReal_mul_symbolSeminorm_le_semiclassicalSymbolSeminorm hh)
   obtain ⟨h0, h1⟩ := hI hh
   exact mul_le_mul' (ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow_of_exponent_ge h0 h1
-    (mul_le_mul_of_nonneg_right hδ (Nat.cast_nonneg k)))) (symbolSeminorm_antitone k (a h) hm)
+    (mul_le_mul_of_nonneg_right hδ (Nat.cast_nonneg k)))) le_rfl
 
 /-- **The Leibniz bound, uniformly in the parameter.** For a continuous bilinear map `B` and
 families of `C^k` maps over positive parameters, the seminorm of order `m + n`, type `δ` and degree
@@ -228,6 +261,11 @@ theorem subset (ha : IsSemiclassicalSymbol I δ m a) (hJI : J ⊆ I) :
   ⟨fun h hh ↦ ha.1 h (hJI hh), fun k ↦
     ne_top_of_le_ne_top (ha.2 k) (semiclassicalSymbolSeminorm_mono hJI)⟩
 
+/-- **Inclusion in the order**: `S^m_δ ⊆ S^n_δ` when `m ≤ n`, over any set of parameters. -/
+theorem mono_order (ha : IsSemiclassicalSymbol I δ m a) (hm : m ≤ n) :
+    IsSemiclassicalSymbol I δ n a :=
+  ⟨ha.1, fun k ↦ ne_top_of_le_ne_top (ha.2 k) (semiclassicalSymbolSeminorm_antitone I δ k a hm)⟩
+
 /-- **Inclusion**: for parameters in `(0, 1]`, `S^m_δ ⊆ S^n_ε` when `m ≤ n` and `δ ≤ ε`. -/
 theorem mono (ha : IsSemiclassicalSymbol I δ m a) (hI : I ⊆ Ioc 0 1) (hm : m ≤ n) (hδ : δ ≤ ε) :
     IsSemiclassicalSymbol I ε n a :=
@@ -264,18 +302,11 @@ theorem zero : IsSemiclassicalSymbol I δ m (0 : ℝ → E → F) :=
   ⟨fun _ _ ↦ contDiff_const, fun k ↦ by simp⟩
 
 theorem add {a₁ a₂ : ℝ → E → F} (h₁ : IsSemiclassicalSymbol I δ m a₁)
-    (h₂ : IsSemiclassicalSymbol I δ m a₂) : IsSemiclassicalSymbol I δ m (a₁ + a₂) := by
-  refine ⟨fun h hh ↦ (h₁.1 h hh).add (h₂.1 h hh), fun k ↦ ?_⟩
-  refine ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨h₁.2 k, h₂.2 k⟩)
-    (semiclassicalSymbolSeminorm_le_iff.2 fun h hh ↦ ?_)
-  calc ENNReal.ofReal (h ^ (δ * k)) * symbolSeminorm m k ((a₁ + a₂) h)
-      ≤ ENNReal.ofReal (h ^ (δ * k)) * (symbolSeminorm m k (a₁ h) + symbolSeminorm m k (a₂ h)) :=
-        mul_le_mul_right (symbolSeminorm_add_le ((h₁.1 h hh).of_le (by simp))
-          ((h₂.1 h hh).of_le (by simp))) _
-    _ ≤ _ := by
-        rw [mul_add]
-        exact add_le_add (ofReal_mul_symbolSeminorm_le_semiclassicalSymbolSeminorm hh)
-          (ofReal_mul_symbolSeminorm_le_semiclassicalSymbolSeminorm hh)
+    (h₂ : IsSemiclassicalSymbol I δ m a₂) : IsSemiclassicalSymbol I δ m (a₁ + a₂) :=
+  ⟨fun h hh ↦ (h₁.1 h hh).add (h₂.1 h hh), fun k ↦
+    ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨h₁.2 k, h₂.2 k⟩)
+      (semiclassicalSymbolSeminorm_add_le (fun h hh ↦ (h₁.1 h hh).of_le (by simp))
+        (fun h hh ↦ (h₂.1 h hh).of_le (by simp)))⟩
 
 theorem neg (ha : IsSemiclassicalSymbol I δ m a) : IsSemiclassicalSymbol I δ m (-a) :=
   ⟨fun h hh ↦ (ha.1 h hh).neg, fun k ↦ by rw [semiclassicalSymbolSeminorm_neg]; exact ha.2 k⟩
@@ -284,6 +315,40 @@ theorem sub {a₁ a₂ : ℝ → E → F} (h₁ : IsSemiclassicalSymbol I δ m a
     (h₂ : IsSemiclassicalSymbol I δ m a₂) : IsSemiclassicalSymbol I δ m (a₁ - a₂) := by
   rw [sub_eq_add_neg]
   exact h₁.add h₂.neg
+
+end IsSemiclassicalSymbol
+
+/-- A constant family lies in `S^0_δ`, over any set of parameters and for any type `δ`. -/
+theorem isSemiclassicalSymbol_const (c : F) : IsSemiclassicalSymbol I δ 0 fun _ (_ : E) ↦ c := by
+  refine ⟨fun _ _ ↦ contDiff_const, fun k ↦ ne_top_of_le_ne_top (eNorm_ne_top (x := c))
+    (semiclassicalSymbolSeminorm_le_iff.2 fun h _ ↦ ?_)⟩
+  rw [symbolSeminorm_const]
+  split_ifs with hk
+  · simp [hk]
+  · simp
+
+namespace IsSemiclassicalSymbol
+
+/-- Over positive parameters, scalar multiples of a family in `S^n_δ` by a scalar family in
+`S^m_δ` lie in `S^(m + n)_δ`. -/
+theorem smul {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F]
+    [IsScalarTower ℝ 𝕜 F] {c : ℝ → E → 𝕜} (hc : IsSemiclassicalSymbol I δ m c)
+    (ha : IsSemiclassicalSymbol I δ n a) (hI : I ⊆ Ioi 0) :
+    IsSemiclassicalSymbol I δ (m + n) fun h ξ ↦ c h ξ • a h ξ :=
+  hc.bilinear ha hI (ContinuousLinearMap.lsmul ℝ 𝕜)
+
+/-- Over positive parameters, a constant multiple of a family in `S^m_δ` lies in `S^m_δ`. -/
+theorem const_smul {𝕜 : Type*} [NormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F]
+    [IsScalarTower ℝ 𝕜 F] (ha : IsSemiclassicalSymbol I δ m a) (hI : I ⊆ Ioi 0) (c : 𝕜) :
+    IsSemiclassicalSymbol I δ m fun h ξ ↦ c • a h ξ := by
+  simpa using (isSemiclassicalSymbol_const c).smul ha hI
+
+/-- Over positive parameters, pointwise products of families in `S^m_δ` and `S^n_δ` lie in
+`S^(m + n)_δ`. -/
+theorem mul {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] {a b : ℝ → E → A}
+    (ha : IsSemiclassicalSymbol I δ m a) (hb : IsSemiclassicalSymbol I δ n b) (hI : I ⊆ Ioi 0) :
+    IsSemiclassicalSymbol I δ (m + n) fun h ξ ↦ a h ξ * b h ξ :=
+  ha.bilinear hb hI (ContinuousLinearMap.mul ℝ A)
 
 end IsSemiclassicalSymbol
 

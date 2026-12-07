@@ -282,6 +282,10 @@ theorem bilinear (ha : IsGlobalSymbol m a) (hb : IsGlobalSymbol n b) (B : F →L
   exact ne_top_of_le_ne_top (ENNReal.mul_sum_choose_mul_mul_ne_top eNorm_ne_top ha.2 hb.2 k)
     (symbolSeminorm_bilinear_le B (ha.1.of_le (by simp)) (hb.1.of_le (by simp)))
 
+/-- The zero map is a symbol of every order. -/
+theorem zero : IsGlobalSymbol m (0 : E → F) :=
+  ⟨contDiff_zero_fun, fun k ↦ (symbolSeminorm_zero m k).trans_ne ENNReal.zero_ne_top⟩
+
 theorem add {a₁ a₂ : E → F} (h₁ : IsGlobalSymbol m a₁) (h₂ : IsGlobalSymbol m a₂) :
     IsGlobalSymbol m (a₁ + a₂) :=
   ⟨h₁.1.add h₂.1, fun k ↦ ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨h₁.2 k, h₂.2 k⟩)
@@ -300,10 +304,6 @@ end IsGlobalSymbol
 /-- Constants are symbols of order `0`. -/
 theorem isGlobalSymbol_const (c : F) : IsGlobalSymbol 0 fun _ : E ↦ c :=
   ⟨contDiff_const, fun k ↦ by rw [symbolSeminorm_const]; split_ifs <;> simp⟩
-
-/-- The zero map is a symbol of every order. -/
-theorem isGlobalSymbol_zero (m : ℝ) : IsGlobalSymbol m fun _ : E ↦ (0 : F) :=
-  ⟨contDiff_const, fun k ↦ (symbolSeminorm_zero m k).trans_ne ENNReal.zero_ne_top⟩
 
 /-- In positive dimension, a nonzero constant is not a symbol of negative order: it does not decay
 at infinity. -/
