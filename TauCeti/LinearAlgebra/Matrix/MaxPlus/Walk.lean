@@ -122,6 +122,16 @@ theorem cycleWeight_le_mpPow_apply_self (A : Matrix n n (WithBot R)) {k : ℕ}
     simp only [Finset.mem_filter, Finset.mem_univ, Fin.snoc_apply_zero (α := fun _ ↦ n),
       Fin.snoc_last, and_self])
 
+/-- Each diagonal entry of a positive max-plus power is the weight of a closed walk of that
+length through the index. -/
+theorem exists_cycleWeight_eq_mpPow_apply_self (A : Matrix n n (WithBot R)) (k : ℕ) (i : n) :
+    ∃ c : Fin (k + 1) → n, c 0 = i ∧ A.cycleWeight c = A.mpPow (k + 1) i i := by
+  obtain ⟨w, hw, hweight⟩ := (univ.filter fun w : Fin (k + 2) → n ↦
+    w 0 = i ∧ w (Fin.last (k + 1)) = i).exists_mem_eq_sup ⟨fun _ ↦ i, by simp⟩ A.walkWeight
+  obtain ⟨-, hfirst, hlast⟩ := Finset.mem_filter.mp hw
+  refine ⟨Fin.init w, by simpa [Fin.init] using hfirst, ?_⟩
+  rw [A.cycleWeight_init w (hlast.trans hfirst.symm), mpPow_apply, hweight]
+
 section Quiver
 
 variable [Quiver n]
