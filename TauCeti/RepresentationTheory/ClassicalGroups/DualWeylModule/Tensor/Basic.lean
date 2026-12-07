@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.Compound
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurMatrix
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Range
@@ -52,8 +53,10 @@ matrices (`TauCeti.DualWeylModule.tensorCompound μ g`), and the Cauchy–Binet 
   `TauCeti.DualWeylModule.tensorEmbedding_mulVec_injective`, and
   `TauCeti.DualWeylModule.tensorEmbedding_mul_left_cancel`: the rows of the semistandard
   tableaux form the identity matrix, so the embedding is injective and left-cancellable.
-* `TauCeti.DualWeylModule.tensorCompound_one` and `TauCeti.DualWeylModule.tensorCompound_mul`:
-  `Λ(1) = 1` and `Λ(g * h) = Λ(g) * Λ(h)`.
+* `TauCeti.DualWeylModule.tensorCompound_eq_kroneckerPi`,
+  `TauCeti.DualWeylModule.tensorCompound_one`, `TauCeti.DualWeylModule.tensorCompound_diagonal`,
+  and `TauCeti.DualWeylModule.tensorCompound_mul`: `Λ(g)` is the Kronecker product of the column
+  compounds, `Λ(1) = 1`, `Λ(diagonal d)` is diagonal, and `Λ(g * h) = Λ(g) * Λ(h)`.
 * `TauCeti.DualWeylModule.tensorCompound_map`: the action on tensors commutes with base change.
 * `TauCeti.DualWeylModule.tensorEmbedding_mul_schurMatrix`: `ι * S(g) = Λ(g) * ι`.
 
@@ -200,6 +203,14 @@ theorem tensorCompound_apply (g : Matrix (Fin N') (Fin N) R) (S : ColumnStrictFi
     tensorCompound μ g S T = ∏ j : Fin (μ.rowLen 0), g.compound (μ.colLen j) (S j) (T j) :=
   (rfl)
 
+/-- The tensor compound `Λ(g)` is the Kronecker product over the columns of `μ` of the column
+compounds `g.compound (μ.colLen j)`. -/
+theorem tensorCompound_eq_kroneckerPi (g : Matrix (Fin N') (Fin N) R) :
+    tensorCompound μ g =
+      Matrix.kroneckerPi fun j : Fin (μ.rowLen 0) ↦ g.compound (μ.colLen j) := by
+  ext S T
+  simp [tensorCompound_apply, Matrix.kroneckerPi_apply]
+
 /-- **Base change.** The action on tensors commutes with every homomorphism of commutative rings
 `φ : R → S`, applied entrywise. -/
 theorem tensorCompound_map {S : Type*} [CommRing S] (φ : R →+* S) (g : Matrix (Fin N') (Fin N) R) :
@@ -213,6 +224,19 @@ theorem tensorCompound_one [DecidableEq (ColumnStrictFilling N μ)] :
     tensorCompound μ (1 : Matrix (Fin N) (Fin N) R) = 1 := by
   ext S T
   simp [tensorCompound_apply, Matrix.one_apply, Fintype.prod_boole, funext_iff]
+
+/-- A diagonal matrix acts diagonally on the tensors, by the product of its entries over all
+columns of the filling. -/
+@[simp]
+theorem tensorCompound_diagonal [DecidableEq (ColumnStrictFilling N μ)] (d : Fin N → R) :
+    tensorCompound μ (diagonal d) =
+      diagonal fun S : ColumnStrictFilling N μ ↦
+        ∏ j : Fin (μ.rowLen 0), ∏ i ∈ (S j : Finset (Fin N)), d i := by
+  classical
+  rw [tensorCompound_eq_kroneckerPi]
+  simp_rw [Matrix.compound_diagonal]
+  convert Matrix.kroneckerPi_diagonal (fun j : Fin (μ.rowLen 0) ↦
+    fun s : Set.powersetCard (Fin N) (μ.colLen j) ↦ ∏ i ∈ (s : Finset (Fin N)), d i)
 
 /-- **The action on tensors is multiplicative**, for rectangular matrices too: by the Cauchy–Binet
 formula `Matrix.compound_mul` in each column. -/
