@@ -119,9 +119,6 @@ private lemma map_cochainComplexEval₀_of_d_eq_zero (c : (cochainComplex L).X 0
   have h₁ : initialVertex ((TopCat.toSSet.obj X).map (δ 1).op σ) = FundamentalGroupoid.mk x :=
     (initialVertex_zero _).trans (congrArg FundamentalGroupoid.mk
       ((toSSetObj₀Equiv_δ_one σ).trans ((source₁_simplex₁ γ.toContinuousMap).trans γ.source)))
-  have hmap {a b d : FundamentalGroupoid X} (f : a ⟶ b) (g : b ⟶ d) (v : L.obj a) :
-      L.map g (L.map f v) = L.map (f ≫ g) v := by
-    simp
   -- The coboundary on the singular `1`-simplex of `γ` compares the values at its two faces.
   have hd := congrArg (cochainComplexEval L 1 σ) hc
   rw [cochainComplex_d_eval, Fin.sum_univ_two, map_zero] at hd
@@ -136,8 +133,9 @@ private lemma map_cochainComplexEval₀_of_d_eq_zero (c : (cochainComplex L).X 0
       L.map (inv (eqToHom (initialVertex_simplex₁ γ).symm))
         (L.map (inv (vertexTransport (δ 1).op σ))
           (cochainComplexEval L 0 ((TopCat.toSSet.obj X).map (δ 1).op σ) c)) := by
-    rw [hmap, ← hA, IsIso.inv_hom_id_assoc]
-  rw [hc₁, ← hd, hmap, hmap]
+    rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← hA, IsIso.inv_hom_id_assoc]
+  rw [hc₁, ← hd, ← ConcreteCategory.comp_apply, ← Functor.map_comp, ← ConcreteCategory.comp_apply,
+    ← Functor.map_comp]
   simp
 
 /-! ### The value of a class at a point -/
@@ -200,7 +198,7 @@ private lemma cochainComplexEval_zeroCochainsLift (s : Cone L) (σ : (TopCat.toS
     (a : s.pt) :
     cochainComplexEval L 0 σ (zeroCochainsLift L s a) = s.π.app (initialVertex σ) a := by
   rw [zeroCochainsLift, ModuleCat.comp_apply, cochainComplexXIso_inv_eval]
-  rfl
+  simp
 
 private lemma zeroCochainsLift_d (s : Cone L) :
     zeroCochainsLift L s ≫ (cochainComplex L).d 0 1 = 0 := by

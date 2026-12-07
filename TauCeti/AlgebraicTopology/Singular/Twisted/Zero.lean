@@ -230,16 +230,17 @@ lemma eqToHom_comp_vertexTransport_δ_zero_simplex₁ {x y : X} (γ : Path x y)
       ht.symm).trans
     ((Path.Homotopic.Quotient.mk_cast _ _ _).symm.trans
       (congrArg Path.Homotopic.Quotient.mk hp))
+  have h₀ : TopCat.toSSetObj₀Equiv
+      ((TopCat.toSSet.obj X).map (δ 0).op (simplex₁ γ.toContinuousMap)) = y :=
+    (toSSetObj₀Equiv_δ_zero _).trans ht
   have he : eqToHom (initialVertex_simplex₁ γ).symm ≫
       edgeTransport (simplex₁ γ.toContinuousMap) 0 ≫
-        eqToHom (congrArg FundamentalGroupoid.mk ((toSSetObj₀Equiv_δ_zero _).trans ht)) =
-      Path.Homotopic.Quotient.mk γ := by
+        eqToHom (congrArg FundamentalGroupoid.mk h₀) = Path.Homotopic.Quotient.mk γ := by
     simpa only [edgeTransport_zero, Category.assoc, eqToHom_trans_assoc, eqToHom_trans]
       using hpath
-  -- `edgeTransport` is the transport followed by the identification of the face vertex; its face
-  -- is `SimplicialObject.δ`, which is `h`'s `map (δ 0).op` only up to unfolding, hence `erw`.
-  rw [edgeTransport, Category.assoc] at he
-  erw [eqToHom_trans] at he
+  -- `edgeTransport` is the transport followed by the identification of the face vertex.
+  simp only [edgeTransport, SimplicialObject.δ, Category.assoc] at he
+  rw [← eqToHom_trans (initialVertex_zero _) (congrArg FundamentalGroupoid.mk h₀)]
   exact he
 
 /-- Along the singular `1`-simplex of a path `γ` from `x` to `y`, the transport from its initial
@@ -249,15 +250,16 @@ lemma eqToHom_comp_vertexTransport_δ_one_simplex₁ {x y : X} (γ : Path x y)
       FundamentalGroupoid.mk x) :
     eqToHom (initialVertex_simplex₁ γ).symm ≫
         vertexTransport (δ 1).op (simplex₁ γ.toContinuousMap) ≫ eqToHom h = 𝟙 _ := by
+  have h₁ : TopCat.toSSetObj₀Equiv
+      ((TopCat.toSSet.obj X).map (δ 1).op (simplex₁ γ.toContinuousMap)) = x :=
+    (toSSetObj₀Equiv_δ_one _).trans ((source₁_simplex₁ γ.toContinuousMap).trans γ.source)
   have he : eqToHom (initialVertex_simplex₁ γ).symm ≫
       edgeTransport (simplex₁ γ.toContinuousMap) 1 ≫
-        eqToHom (congrArg FundamentalGroupoid.mk ((toSSetObj₀Equiv_δ_one _).trans
-          ((source₁_simplex₁ γ.toContinuousMap).trans γ.source))) = 𝟙 _ := by
+        eqToHom (congrArg FundamentalGroupoid.mk h₁) = 𝟙 _ := by
     rw [edgeTransport_one]
     simp
-  -- As for the zeroth face, `erw` identifies `SimplicialObject.δ` with `map (δ 1).op`.
-  rw [edgeTransport, Category.assoc] at he
-  erw [eqToHom_trans] at he
+  simp only [edgeTransport, SimplicialObject.δ, Category.assoc] at he
+  rw [← eqToHom_trans (initialVertex_zero _) (congrArg FundamentalGroupoid.mk h₁)]
   exact he
 
 /-- **The boundary of a path.** The twisted boundary of the singular `1`-simplex of a path `γ`
