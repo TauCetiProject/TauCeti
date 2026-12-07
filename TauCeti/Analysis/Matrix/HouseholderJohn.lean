@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Algebra.Spectrum
 public import TauCeti.Analysis.Matrix.JacobiSOR
 import TauCeti.Analysis.Matrix.DiscreteLyapunov
 import TauCeti.Analysis.Matrix.SpectralPower
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.Topology.Algebra.IsOpenUnits
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 import TauCeti.Topology.Instances.Matrix
@@ -71,22 +72,6 @@ section StarRing
 
 variable {R : Type*} [CommRing R] [StarRing R]
 
-omit [StarRing R] in
-/-- For a splitting `A = M - N` with `M` invertible, `M⁻¹ * N = 1 - M⁻¹ * A`. -/
-private theorem inv_mul_eq_one_sub_inv_mul {A M N : Matrix ι ι R} (hAMN : A = M - N)
-    (hM : IsUnit M) : M⁻¹ * N = 1 - M⁻¹ * A := by
-  rw [hAMN, Matrix.mul_sub, nonsing_inv_mul _ ((isUnit_iff_isUnit_det M).1 hM), sub_sub_cancel]
-
-omit [Fintype ι] [DecidableEq ι] in
-/-- For a splitting `A = M - N` with `Mᴴ + N` Hermitian, `A` is Hermitian. -/
-private theorem isHermitian_of_isHermitian_conjTranspose_add {A M N : Matrix ι ι R}
-    (hAMN : A = M - N) (hMN : (Mᴴ + N).IsHermitian) : A.IsHermitian := by
-  have h := hMN.eq
-  rw [conjTranspose_add, conjTranspose_conjTranspose] at h
-  have hN : Nᴴ = Mᴴ + N - M := by rw [← h]; abel
-  rw [IsHermitian, hAMN, conjTranspose_sub, hN]
-  abel
-
 /-- The energy identity of a splitting `A = M - N` of a Hermitian matrix with `M` invertible:
 with `G = M⁻¹ * N` and `Q = M⁻¹ * A`,
 `A - Gᴴ * A * G = Qᴴ * (Mᴴ + N) * Q`. -/
@@ -95,7 +80,7 @@ theorem sub_conjTranspose_inv_mul_mul_mul_inv_mul {A M N : Matrix ι ι R} (hAMN
     A - (M⁻¹ * N)ᴴ * A * (M⁻¹ * N) = (M⁻¹ * A)ᴴ * (Mᴴ + N) * (M⁻¹ * A) := by
   have hMd := (isUnit_iff_isUnit_det M).1 hM
   have hN : N = M - A := by rw [hAMN, sub_sub_cancel]
-  have hG := inv_mul_eq_one_sub_inv_mul hAMN hM
+  have hG : M⁻¹ * N = 1 - M⁻¹ * A := by rw [inv_mul_eq_one_sub_inv_mul hAMN hM, sub_sub_cancel]
   set Q := M⁻¹ * A
   have hMQ : M * Q = A := mul_nonsing_inv_cancel_left _ _ hMd
   calc A - (M⁻¹ * N)ᴴ * A * (M⁻¹ * N) = Qᴴ * A + A * Q - Qᴴ * A * Q := by
@@ -122,9 +107,8 @@ positive definite. -/
 theorem isTopologicallyNilpotent_inv_mul_iff_posDef {A M N : Matrix ι ι 𝕜} (hAMN : A = M - N)
     (hM : IsUnit M) (hMN : (Mᴴ + N).PosDef) :
     IsTopologicallyNilpotent (M⁻¹ * N) ↔ A.PosDef := by
-  have hA := isHermitian_of_isHermitian_conjTranspose_add hAMN hMN.isHermitian
-  have hQ : M⁻¹ * A = 1 - M⁻¹ * N := by
-    rw [inv_mul_eq_one_sub_inv_mul hAMN hM, sub_sub_cancel]
+  have hA : A.IsHermitian := hAMN ▸ hMN.isHermitian.sub_of_conjTranspose_add
+  have hQ := inv_mul_eq_one_sub_inv_mul hAMN hM
   -- If `M⁻¹ * A` is invertible, then `A - Gᴴ * A * G` is positive definite.
   have hP (hu : IsUnit (M⁻¹ * A)) : (A - (M⁻¹ * N)ᴴ * A * (M⁻¹ * N)).PosDef := by
     rw [sub_conjTranspose_inv_mul_mul_mul_inv_mul hAMN hM hA]
