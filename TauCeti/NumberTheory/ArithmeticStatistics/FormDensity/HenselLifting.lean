@@ -100,6 +100,18 @@ theorem cappedValuation_aeval_pderiv_eq_of_dvd_sub {r k : ℕ} {F : MvPolynomial
   rw [hsplit, ZMod.cappedValuation_add_of_lt hk fun i ↦ Ideal.mem_span_singleton.mp <|
     aeval_sub_aeval_mem (pderiv i F) fun j ↦ Ideal.mem_span_singleton.mpr (h j)]
 
+omit [DecidableEq σ] in
+/-- Modulo `p ^ r`, the value of `F` is affine along translations by multiples of `p ^ k`, when
+`r ≤ 2k`. -/
+private theorem aeval_add_smul_eq (F : MvPolynomial σ ℤ) {r k : ℕ} (hk : r ≤ 2 * k)
+    (T u : σ → ZMod (p ^ r)) :
+    aeval (T + (p : ZMod (p ^ r)) ^ k • u) F =
+      aeval T F + (p : ZMod (p ^ r)) ^ k * ∑ i, aeval T (pderiv i F) * u i := by
+  have h := sq_dvd_aeval_add_smul_sub_sum_pderiv F ((p : ZMod (p ^ r)) ^ k) T u
+  rw [← pow_mul, ZMod.natCast_pow_eq_zero_of_le p (by omega), zero_dvd_iff, sub_sub,
+    sub_eq_zero] at h
+  exact h
+
 /-- **Translation invariance.** If `2δ < m` and `ℓ + δ ≤ m`, the set `R_δ(p ^ m, A; p ^ ℓ)` is a
 union of cosets modulo `p ^ (m - δ)`. -/
 theorem add_smul_mem_gradientValuationSolutions [NeZero p] {F : MvPolynomial σ ℤ} {A : ℤ}
@@ -112,17 +124,14 @@ theorem add_smul_mem_gradientValuationSolutions [NeZero p] {F : MvPolynomial σ 
   have hgdvd (i : σ) : (p : ZMod (p ^ m)) ^ δ ∣ aeval t (pderiv i F) :=
     ((ZMod.le_cappedValuation_iff_natCast_pow_dvd _).mp hgrad.ge).2 i
   refine ⟨?_, ?_, fun i ↦ ?_⟩
-  · -- The Taylor error and the linear term both vanish modulo `p ^ m`.
-    have hdd : d ^ 2 = 0 := by
-      rw [← pow_mul]
-      exact ZMod.natCast_pow_eq_zero_of_le p (by omega)
+  · -- The linear term of the Taylor expansion vanishes modulo `p ^ m`.
     have hlin : d * ∑ i, aeval t (pderiv i F) * u i = 0 := by
       obtain ⟨w, hw⟩ : (p : ZMod (p ^ m)) ^ δ ∣ ∑ i, aeval t (pderiv i F) * u i :=
         dvd_sum fun i _ ↦ dvd_mul_of_dvd_left (hgdvd i) _
       rw [hw, ← mul_assoc, ← pow_add, ZMod.natCast_pow_eq_zero_of_le p (by omega), zero_mul]
-    have h := sq_dvd_aeval_add_smul_sub_sum_pderiv F d t u
-    rw [hdd, zero_dvd_iff, hlin, sub_zero, sub_eq_zero] at h
-    rw [h, hF]
+    have h : aeval (t + d • u) F = aeval t F + d * ∑ i, aeval t (pderiv i F) * u i :=
+      aeval_add_smul_eq F (by omega) t u
+    rw [h, hlin, add_zero, hF]
   · -- The point moves by a multiple of `p ^ (m - δ)`, beyond the gradient valuation `δ`.
     rw [cappedValuation_aeval_pderiv_eq_of_dvd_sub (t := t) (t' := t + d • u) (k := m - δ)
       (by omega) fun i ↦ by simp [d], hgrad]
@@ -138,12 +147,6 @@ section Lift
 private noncomputable abbrev red (p m : ℕ) : ZMod (p ^ (m + 1)) →+* ZMod (p ^ m) :=
   ZMod.castHom (pow_dvd_pow p m.le_succ) (ZMod (p ^ m))
 
-omit [Fintype σ] [DecidableEq σ] in
-/-- Reduction modulo `p ^ m` commutes with evaluating an integer polynomial. -/
-private theorem aeval_red_comp (T : σ → ZMod (p ^ (m + 1))) (P : MvPolynomial σ ℤ) :
-    aeval (red p m ∘ T) P = red p m (aeval T P) :=
-  (comp_aeval_apply T (red p m).toIntAlgHom P).symm
-
 /-- A residue modulo `p ^ (m + 1)` lies in `R_δ(p ^ (m + 1), A'; p ^ ℓ)` exactly when its reduction
 lies in `R_δ(p ^ m, A; p ^ ℓ)` and it solves `F = A'`, provided `A' ≡ A` and `δ < m`, `ℓ ≤ m`. -/
 private theorem mem_gradientValuationSolutions_succ_iff [NeZero p] {F : MvPolynomial σ ℤ} {A A' : ℤ}
@@ -154,13 +157,13 @@ private theorem mem_gradientValuationSolutions_succ_iff [NeZero p] {F : MvPolyno
   have hgrad : (fun i ↦ aeval (red p m ∘ T) (pderiv i F)) =
       red p m ∘ fun i ↦ aeval T (pderiv i F) := by
     funext i
-    exact aeval_red_comp T _
+    exact aeval_ringHom_comp (red p m) T _
   have hcong (i : σ) : (p : ZMod (p ^ m)) ^ ℓ ∣ (red p m ∘ T) i - a i ↔
       (p : ZMod (p ^ (m + 1))) ^ ℓ ∣ T i - a i := by
     simpa only [red, Function.comp_apply, map_sub, map_intCast] using
       ZMod.natCast_pow_dvd_castHom_iff hℓ m.le_succ (T i - (a i : ZMod (p ^ (m + 1))))
   simp only [mem_gradientValuationSolutions, hgrad, hcong]
-  rw [red, ZMod.cappedValuation_castHom_comp m.le_succ, ← red, aeval_red_comp]
+  rw [red, ZMod.cappedValuation_castHom_comp m.le_succ, ← red, aeval_ringHom_comp]
   constructor
   · rintro ⟨hF, hv, hc⟩
     exact ⟨⟨by rw [hF, map_intCast, hA], by omega, hc⟩, hF⟩
@@ -244,18 +247,6 @@ private theorem card_filter_mul_sum_eq [Fact p.Prime] (hδ : δ < m)
   rw [← hidx, ← φ.card_fiber_eq_card_ker hu₀, Nat.card_eq_fintype_card, Fintype.card_subtype]
   simp only [φ, mulSum_apply]
 
-omit [DecidableEq σ] in
-/-- Over solutions whose reduction lies in `R_δ(p ^ m, A; p ^ ℓ)`, the value of `F` is affine along
-translations by multiples of `p ^ (m - δ)` modulo `p ^ (m + 1)`, when `2δ < m`. -/
-private theorem aeval_add_smul_eq (F : MvPolynomial σ ℤ) (hδ : 2 * δ < m)
-    (T u : σ → ZMod (p ^ (m + 1))) :
-    aeval (T + (p : ZMod (p ^ (m + 1))) ^ (m - δ) • u) F =
-      aeval T F + (p : ZMod (p ^ (m + 1))) ^ (m - δ) * ∑ i, aeval T (pderiv i F) * u i := by
-  have h := sq_dvd_aeval_add_smul_sub_sum_pderiv F ((p : ZMod (p ^ (m + 1))) ^ (m - δ)) T u
-  rw [← pow_mul, ZMod.natCast_pow_eq_zero_of_le p (by omega), zero_dvd_iff, sub_sub,
-    sub_eq_zero] at h
-  exact h
-
 /-- Above a point of `R_δ(p ^ m, A; p ^ ℓ)`, a proportion `1 / p` of the translations by multiples
 of `p ^ (m - δ)` solve `F = A'` modulo `p ^ (m + 1)`, for every `A' ≡ A` modulo `p ^ m`. -/
 private theorem card_filter_aeval_add_smul_eq [Fact p.Prime] {F : MvPolynomial σ ℤ} {A A' : ℤ}
@@ -269,13 +260,14 @@ private theorem card_filter_aeval_add_smul_eq [Fact p.Prime] {F : MvPolynomial �
     rw [← hgrad]
     congr 1
     funext i
-    exact (aeval_red_comp T _).symm
+    exact (aeval_ringHom_comp (red p m) T _).symm
   have hy : red p m (A' - aeval T F) = 0 := by
-    rw [map_sub, ← aeval_red_comp, hF, map_intCast, hA, sub_self]
+    rw [map_sub, ← aeval_ringHom_comp, hF, map_intCast, hA, sub_self]
   rw [Fintype.card_fun, ZMod.card, ← pow_mul, ← card_filter_mul_sum_eq (by omega) hred hy]
   congr 2
   ext u
-  simp only [mem_filter, mem_univ, true_and, aeval_add_smul_eq F hδ, eq_sub_iff_add_eq']
+  simp only [mem_filter, mem_univ, true_and,
+    aeval_add_smul_eq F (show m + 1 ≤ 2 * (m - δ) by omega), eq_sub_iff_add_eq']
 
 /-- **Hensel lifting at a fixed gradient valuation.** Let `p` be prime, `2δ < m` and `ℓ + δ ≤ m`.
 Then for every `k ∈ ℤ`,
@@ -372,7 +364,7 @@ theorem mem_gradientValuationSolutions_iff_of_dvd_of_not_dvd [NeZero p] {F : MvP
   have hx : ZMod.cappedValuation (fun i ↦ aeval X (pderiv i F)) = e := by
     have heval (i : σ) : aeval X (pderiv i F) = (eval x (pderiv i F) : ZMod (p ^ M)) := by
       rw [← coe_aeval_eq_eval, ← eq_intCast (Int.castRingHom (ZMod (p ^ M)))]
-      exact (comp_aeval_apply x (Int.castRingHom (ZMod (p ^ M))).toIntAlgHom (pderiv i F)).symm
+      exact aeval_ringHom_comp (Int.castRingHom (ZMod (p ^ M))) x (pderiv i F)
     simp only [heval, ZMod.cappedValuation_eq_iff_natCast_pow_dvd_of_lt _ he, hint he.le,
       hint (Nat.succ_le_of_lt he)]
     exact ⟨hdvd, hndvd⟩
