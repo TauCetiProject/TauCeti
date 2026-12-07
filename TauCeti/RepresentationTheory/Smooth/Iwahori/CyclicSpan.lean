@@ -79,23 +79,13 @@ theorem IsExponent.map_apply_permutationGL_eq_zero_of_map_eq_zero [NoZeroSMulDiv
   let 𝒪 := (Valued.v (R := K)).valuationSubring
   by_contra hne
   have hσ (i : m) (ε : 𝒪ˣ) :
-      ξ (𝒪.unitDiag (Pi.mulSingle i ε)) = ξ (𝒪.unitDiag (Pi.mulSingle (σ i) ε)) := by
-    have hcomm : (𝒪.unitDiag (Pi.mulSingle (σ i) ε) : GL m K) * permutationGL σ =
-        permutationGL σ * (𝒪.unitDiag (Pi.mulSingle i ε) : GL m K) := by
-      have hmul (k : m) :
-          (fun j ↦ Units.map (algebraMap 𝒪 K : 𝒪 →* K) (Pi.mulSingle (M := fun _ : m ↦ 𝒪ˣ) k ε j)) =
-            Pi.mulSingle k (Units.map (algebraMap 𝒪 K : 𝒪 →* K) ε) :=
-        funext fun j ↦ Pi.apply_mulSingle
-          (fun _ : m ↦ (Units.map (algebraMap 𝒪 K : 𝒪 →* K) : 𝒪ˣ → Kˣ))
-          (fun _ ↦ map_one _) k ε j
-      rw [ValuationSubring.unitDiag_coe, ValuationSubring.unitDiag_coe, hmul, hmul]
-      exact (permutationGL_mul_diagGL_mulSingle (k := K) σ i _).symm
-    exact (hℓ.apply_eq_or_map_apply_eq_zero_of_conj_mem (t := 𝒪.unitDiag (Pi.mulSingle (σ i) ε))
+      ξ (𝒪.unitDiag (Pi.mulSingle i ε)) = ξ (𝒪.unitDiag (Pi.mulSingle (σ i) ε)) :=
+    (hℓ.apply_eq_or_map_apply_eq_zero_of_conj_mem (t := 𝒪.unitDiag (Pi.mulSingle (σ i) ε))
       (fun c hc ↦ by
         rw [ValuationSubring.unitDiag_coe]
         exact ((diagGL_mem_normalizer_map_iwahoriOne_iff (A := 𝒪)).mpr
           (fun _ _ ↦ by simp) c).mp hc)
-      hcomm (hτ i ε)).resolve_right hne |>.symm
+      (𝒪.unitDiag_mulSingle_mul_permutationGL σ i ε) (hτ i ε)).resolve_right hne |>.symm
   obtain ⟨c, hc⟩ := hP hσ
   exact hne (by rw [hc, map_smul, hlx, smul_zero])
 
