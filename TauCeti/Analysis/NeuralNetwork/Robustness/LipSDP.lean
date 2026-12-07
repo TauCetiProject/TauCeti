@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import TauCeti.Analysis.NeuralNetwork.Robustness.SlopeRestricted
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import Mathlib.Algebra.Order.Star.Real
 
 /-!
@@ -32,19 +33,21 @@ weighted term nonnegative, and the quadratic form is nonnegative. Their sum give
 `‖f x₁ - f x₂‖₂² ≤ ρ ‖x₁ - x₂‖₂²`, so `f` is `√ρ`-Lipschitz in `ℓ²`.
 
 For the matrix parameters `α = 0` and `ρ > 0`, the Schur complement of the positive definite
-block `ρ • 1` turns the condition into one on an `m × m` matrix, independent of the input
-dimension. Each activation that is slope-restricted in `[0, β]`, such as the ReLU for `β = 1`,
-can use these parameters.
+block `ρ • 1` reduces the positive semidefiniteness test from the `(n + m) × (n + m)` matrix
+`M(ρ, t)` to an `m × m` matrix. The entries of this `m × m` matrix still depend on the input
+weights, through `W₁ W₁ᵀ`. Each activation that is slope-restricted in `[0, β]`, such as the
+ReLU for `β = 1`, can use these parameters.
 
 ## Main declarations
 
 * `TauCeti.lipSDPMatrix`: the LipSDP matrix `M(ρ, t)`.
-* `TauCeti.lipSDPMatrix_def`, `TauCeti.toBlocks₁₁_lipSDPMatrix` and the other block lemmas,
-  `TauCeti.isSymm_lipSDPMatrix`: the blocks of `M(ρ, t)`, which is symmetric.
+* `TauCeti.toBlocks₁₁_lipSDPMatrix` and the other block lemmas, `TauCeti.isSymm_lipSDPMatrix`:
+  the blocks of `M(ρ, t)`, which is symmetric. The four block lemmas with
+  `Matrix.fromBlocks_toBlocks` give the full block formula.
 * `Matrix.PosSemidef.lipSDPMatrix_weights_nonneg`: the weights of a feasible point are
   nonnegative.
 * `TauCeti.dotProduct_mulVec_lipSDPMatrix`: the quadratic form of `M(ρ, t)` at a block vector.
-* `TauCeti.sum_sq_sub_le_of_posSemidef_lipSDPMatrix`: soundness,
+* `TauCeti.sum_sub_sq_le_of_posSemidef_lipSDPMatrix`: soundness,
   `‖f x - f x'‖₂² ≤ ρ ‖x - x'‖₂²` when `M(ρ, t)` is positive semidefinite.
 * `TauCeti.lipschitzWith_of_posSemidef_lipSDPMatrix`: the network is then `√ρ`-Lipschitz
   between Euclidean spaces (with `√ρ = 0` for `ρ < 0`).
@@ -85,14 +88,6 @@ noncomputable def lipSDPMatrix (W₁ : Matrix m n ℝ) (W₂ : Matrix o m ℝ) (
     (-(α + β) • (diagonal t * W₁)) ((2 : ℝ) • diagonal t - W₂ᵀ * W₂)
 
 variable {W₁ : Matrix m n ℝ} {W₂ : Matrix o m ℝ} {α β ρ : ℝ} {t : m → ℝ}
-
-omit [Fintype n] in
-/-- The LipSDP matrix as a block matrix. -/
-theorem lipSDPMatrix_def (W₁ : Matrix m n ℝ) (W₂ : Matrix o m ℝ) (α β ρ : ℝ) (t : m → ℝ) :
-    lipSDPMatrix W₁ W₂ α β ρ t =
-      fromBlocks (ρ • 1 + (2 * α * β) • (W₁ᵀ * diagonal t * W₁)) (-(α + β) • (W₁ᵀ * diagonal t))
-        (-(α + β) • (diagonal t * W₁)) ((2 : ℝ) • diagonal t - W₂ᵀ * W₂) :=
-  (rfl)
 
 omit [Fintype n] in
 /-- The input block of the LipSDP matrix. -/
@@ -171,7 +166,7 @@ theorem dotProduct_mulVec_lipSDPMatrix (x : n → ℝ) (y : m → ℝ) :
       (W₁ *ᵥ x) ⬝ᵥ (diagonal t *ᵥ (W₁ *ᵥ x)) :=
     dotProduct_transpose_mul_mul_mulVec (diagonal t) W₁ x
   have h₂ : x ⬝ᵥ ((W₁ᵀ * diagonal t) *ᵥ y) = (W₁ *ᵥ x) ⬝ᵥ (diagonal t *ᵥ y) := by
-    rw [← mulVec_mulVec, dotProduct_mulVec, vecMul_transpose]
+    rw [← mulVec_mulVec, dotProduct_transpose_mulVec W₁ x (diagonal t *ᵥ y), dotProduct_comm]
   have h₃ : y ⬝ᵥ ((diagonal t * W₁) *ᵥ x) = (W₁ *ᵥ x) ⬝ᵥ (diagonal t *ᵥ y) := by
     rw [← mulVec_mulVec, (isSymm_diagonal t).dotProduct_mulVec_comm]
   have h₄ : y ⬝ᵥ ((W₂ᵀ * W₂) *ᵥ y) = (W₂ *ᵥ y) ⬝ᵥ (W₂ *ᵥ y) := by
@@ -191,7 +186,7 @@ theorem dotProduct_mulVec_lipSDPMatrix (x : n → ℝ) (y : m → ℝ) :
 the LipSDP matrix `M(ρ, t)` is positive semidefinite, then the
 network `f x = W₂ *ᵥ σ (W₁ *ᵥ x + b₁) + b₂` satisfies `‖f x - f x'‖₂² ≤ ρ ‖x - x'‖₂²`, with
 `‖·‖₂` the Euclidean norm. -/
-theorem sum_sq_sub_le_of_posSemidef_lipSDPMatrix {σ : ℝ → ℝ} (hσ : SlopeRestricted α β σ)
+theorem sum_sub_sq_le_of_posSemidef_lipSDPMatrix {σ : ℝ → ℝ} (hσ : SlopeRestricted α β σ)
     (hM : (lipSDPMatrix W₁ W₂ α β ρ t).PosSemidef) (b₁ : m → ℝ) (b₂ : o → ℝ) (x x' : n → ℝ) :
     ∑ p, ((W₂ *ᵥ (fun q ↦ σ ((W₁ *ᵥ x + b₁) q)) + b₂) p -
         (W₂ *ᵥ (fun q ↦ σ ((W₁ *ᵥ x' + b₁) q)) + b₂) p) ^ 2 ≤
@@ -203,9 +198,12 @@ theorem sum_sq_sub_le_of_posSemidef_lipSDPMatrix {σ : ℝ → ℝ} (hσ : Slope
     (Sum.elim (x - x') ((fun q ↦ σ (u q)) - fun q ↦ σ (u' q)))
   rw [star_trivial, dotProduct_mulVec_lipSDPMatrix, hu] at hq
   have hc := hσ.sum_nonneg hM.lipSDPMatrix_weights_nonneg u u'
+  have hv : (W₂ *ᵥ (fun q ↦ σ (u q)) + b₂) - (W₂ *ᵥ (fun q ↦ σ (u' q)) + b₂) =
+      W₂ *ᵥ ((fun q ↦ σ (u q)) - fun q ↦ σ (u' q)) := by
+    simp [mulVec_sub]
   have hf : ∀ p, (W₂ *ᵥ (fun q ↦ σ (u q)) + b₂) p - (W₂ *ᵥ (fun q ↦ σ (u' q)) + b₂) p =
       (W₂ *ᵥ ((fun q ↦ σ (u q)) - fun q ↦ σ (u' q))) p := fun p ↦ by
-    rw [mulVec_sub, Pi.sub_apply, Pi.add_apply, Pi.add_apply, add_sub_add_right_eq_sub]
+    simpa only [Pi.sub_apply] using congrFun hv p
   have e₁ : ∀ v : o → ℝ, ∑ p, v p ^ 2 = v ⬝ᵥ v := fun v ↦ by simp [dotProduct, sq]
   have e₂ : ∑ q, (x q - x' q) ^ 2 = (x - x') ⬝ᵥ (x - x') := by simp [dotProduct, sq]
   simp only [hf]
@@ -222,14 +220,14 @@ theorem lipschitzWith_of_posSemidef_lipSDPMatrix {σ : ℝ → ℝ} (hσ : Slope
     LipschitzWith (NNReal.sqrt ρ.toNNReal) fun x : EuclideanSpace ℝ n ↦
       WithLp.toLp 2 (W₂ *ᵥ (fun q ↦ σ ((W₁ *ᵥ x + b₁) q)) + b₂) := by
   refine LipschitzWith.of_dist_le_mul fun x x' ↦ ?_
-  have h := sum_sq_sub_le_of_posSemidef_lipSDPMatrix hσ hM b₁ b₂ x x'
+  have h := sum_sub_sq_le_of_posSemidef_lipSDPMatrix hσ hM b₁ b₂ x x'
   have h' : ∑ p, ((W₂ *ᵥ (fun q ↦ σ ((W₁ *ᵥ x + b₁) q)) + b₂) p -
       (W₂ *ᵥ (fun q ↦ σ ((W₁ *ᵥ x' + b₁) q)) + b₂) p) ^ 2 ≤
       max ρ 0 * ∑ q, (x q - x' q) ^ 2 :=
     h.trans (mul_le_mul_of_nonneg_right (le_max_left _ _)
       (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _))
-  rw [EuclideanSpace.dist_eq, EuclideanSpace.dist_eq, Real.coe_sqrt, Real.coe_toNNReal',
-    ← Real.sqrt_mul (le_max_right _ _)]
+  simp only [EuclideanSpace.dist_eq]
+  rw [Real.coe_sqrt, Real.coe_toNNReal', ← Real.sqrt_mul (le_max_right _ _)]
   refine Real.sqrt_le_sqrt ?_
   simpa only [PiLp.toLp_apply, Real.dist_eq, sq_abs] using h'
 
@@ -247,11 +245,10 @@ theorem lipschitzWith_gap_of_posSemidef_lipSDPMatrix {σ : ℝ → ℝ} (hσ : S
   have h := lipschitzWith_of_posSemidef_lipSDPMatrix hσ hM b₁ fun _ ↦ b₂ i - b₂ j
   have key : ∀ s : m → ℝ, (W₂ *ᵥ s + b₂) i - (W₂ *ᵥ s + b₂) j =
       ((replicateRow Unit (W₂ i - W₂ j)) *ᵥ s + fun _ ↦ b₂ i - b₂ j : Unit → ℝ) () := fun s ↦ by
-    simp only [Pi.add_apply, replicateRow_mulVec_eq_const, Function.const_apply, sub_dotProduct,
-      mulVec_apply, row_apply']
-    ring
+    refine (congrFun (of_sub_mulVec_add_sub W₂ b₂ s i) j).symm.trans ?_
+    simp only [Pi.add_apply, replicateRow_mulVec_eq_const, Function.const_apply, mulVec, of_apply]
   refine LipschitzWith.of_dist_le_mul fun x x' ↦ ?_
-  rw [key, key]
+  simp only [key]
   simpa only [PiLp.toLp_apply] using
     (PiLp.dist_apply_le (WithLp.toLp 2 _) (WithLp.toLp 2 _) ()).trans (h.dist_le_mul x x')
 
@@ -300,8 +297,7 @@ theorem posSemidef_lipSDPMatrix_product_bound (W₁ : Matrix m n ℝ) (W₂ : Ma
   have e : ∑ p, 2 * ‖W₂‖ ^ 2 * (y p - 0 * u p) * (β * u p - y p) =
       ‖W₂‖ ^ 2 * β ^ 2 * ∑ p, u p ^ 2 - ‖W₂‖ ^ 2 * ∑ p, (β * u p - y p) ^ 2 -
         ‖W₂‖ ^ 2 * ∑ p, y p ^ 2 := by
-    rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib,
-      ← Finset.sum_sub_distrib]
+    simp only [Finset.mul_sum, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun p _ ↦ by ring
   rw [e]
   simp only [dotProduct, ← sq]
@@ -324,20 +320,21 @@ the network is the ReLU itself, which is not `K`-Lipschitz for `K < 1`. -/
 example {ρ : ℝ} {t : Fin 1 → ℝ}
     (hM : (lipSDPMatrix (1 : Matrix (Fin 1) (Fin 1) ℝ) (1 : Matrix (Fin 1) (Fin 1) ℝ) 0 1 ρ
       t).PosSemidef) : 1 ≤ ρ := by
-  simpa using sum_sq_sub_le_of_posSemidef_lipSDPMatrix slopeRestricted_relu hM 0 0 1 0
+  simpa using sum_sub_sq_le_of_posSemidef_lipSDPMatrix slopeRestricted_relu hM 0 0 1 0
 
 /-- For the per-pair form of the network with `W₁ = [[1, 0], [1, 1]]` and the output row
 `(1, -1)`, the point `ρ = 2`, `t = (2, 1)` is feasible: its Schur matrix is `diag(1, 0)`. -/
 example : (lipSDPMatrix !![(1 : ℝ), 0; 1, 1] (replicateRow Unit ![(1 : ℝ), -1]) 0 1 2
     ![2, 1]).PosSemidef := by
-  rw [posSemidef_lipSDPMatrix_iff _ _ two_pos]
-  -- `convert` leaves the matrix equality with `diagonal ![1, 0]` and the sign condition;
-  -- both are checked entry by entry.
-  convert PosSemidef.diagonal (d := ![(1 : ℝ), 0]) ?_ using 1
-  · ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [Matrix.mul_apply, Fin.sum_univ_two, diagonal_apply] <;> norm_num
-  · intro i
-    fin_cases i <;> simp
+  -- The output Gram term is the outer product of `(1, -1)` with itself, and the Schur
+  -- correction is a product of explicit `2 × 2` matrices.
+  rw [posSemidef_lipSDPMatrix_iff _ _ two_pos, transpose_replicateRow, ← vecMulVec_eq Unit,
+    diagonal_vec2, eta_fin_two (!![(1 : ℝ), 0; 1, 1]ᵀ)]
+  simp only [mul_fin_two]
+  -- `convert` leaves the equality of two explicit `2 × 2` matrices, which `norm_num` checks.
+  convert PosSemidef.diagonal (d := ![(1 : ℝ), 0]) (by simp [Pi.le_def, Fin.forall_fin_two])
+    using 1
+  rw [diagonal_vec2]
+  norm_num [vecHead, vecTail, funext_iff, Fin.forall_fin_two]
 
 end TauCeti
