@@ -25,10 +25,10 @@ theorem.
 
 ## Main results
 
-* `Representation.isSimpleModule_asModule_ofQuotient_ofModule'_iff`: if a normal subgroup
-  `Q` of `E` acts trivially on a `k[E]`-module `S`, then the descent of `S` to the quotient
-  group `E ⧸ Q` is simple over `k[E ⧸ Q]` if and only if `S` is simple over `k[E]`. No
-  hypothesis on `Q` beyond normality and the trivial action is needed.
+The simplicity criterion used below,
+`Representation.isSimpleModule_asModule_ofQuotient_ofModule'_iff`, lives in
+`TauCeti/RepresentationTheory/Induction/Restriction.lean`, beside the other quotient-descent
+results `Representation.isIrreducible_ofQuotient_iff` and `Rep.simple_ofQuotient_iff`.
 * `IsPGroup.exists_isSimpleModule_asModule_and_nonempty_linearEquiv_comp_mk'`: a simple
   `k[E]`-module descends to a simple `k[E ⧸ Q]`-module on the same carrier, linearly
   equivalent over `k[E]` to the inflation of the descent.

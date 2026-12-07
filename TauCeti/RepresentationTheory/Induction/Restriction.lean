@@ -55,6 +55,9 @@ restriction of an intertwiner, the functor laws, naturality — is used straight
 * `Representation.isIrreducible_ofQuotient_iff`, `Rep.simple_ofQuotient_iff`: a representation
   trivial on a normal subgroup `S` is irreducible, respectively simple, exactly when the
   representation of `G ⧸ S` it factors through is.
+* `Representation.isSimpleModule_asModule_ofQuotient_ofModule'_iff`: if a normal subgroup
+  `Q` of `G` acts trivially on a `k[G]`-module `S`, then the descent of `S` to the quotient
+  group `G ⧸ Q` is simple over `k[G ⧸ Q]` if and only if `S` is simple over `k[G]`.
 
 ## Implementation notes
 

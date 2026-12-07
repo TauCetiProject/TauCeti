@@ -51,9 +51,8 @@ a simple `k[E]`-module over a field `k` of characteristic `p`. Then the theorem 
 finitely generated over `k[E]`, and the class of `S` in `G₀(k[E])` is the class of that
 inflation. The linear equivalence over `k[E]` between `S` and the inflation is not part of
 this conclusion: it is the conclusion of the module-level descent theorem
-`IsPGroup.exists_isSimpleModule_asModule_and_nonempty_linearEquiv_comp_mk'`, and is used in
-the proof here to transport finiteness to the inflation. No finiteness hypothesis on `S`
-over `k` is needed. -/
+`IsPGroup.exists_isSimpleModule_asModule_and_nonempty_linearEquiv_comp_mk'`. No finiteness
+hypothesis on `S` over `k` is needed. -/
 theorem IsPGroup.exists_isSimpleModule_and_exactK0_eq_comp_mk' (hQ : IsPGroup p Q)
     [Q.Normal] [Finite Q]
     (S : Type u) [AddCommGroup S] [Module k S] [Module k[E] S] [IsScalarTower k k[E] S]
