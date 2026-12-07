@@ -397,4 +397,3 @@ theorem sum_softmax_mul_sq_dim_zero_lt
 end TauCeti
 
 end
-
