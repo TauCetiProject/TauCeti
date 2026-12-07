@@ -305,4 +305,16 @@ example {ρ : ℝ} {t : Fin 1 → ℝ}
       t).PosSemidef) : 1 ≤ ρ := by
   simpa using lipSDP_sound slopeRestricted_relu hM 0 0 1 0
 
+/-- For the per-pair form of the network with `W₁ = [[1, 0], [1, 1]]` and the output row
+`(1, -1)`, the point `ρ = 2`, `t = (2, 1)` is feasible: its Schur matrix is `diag(1, 0)`. -/
+example : (lipSDPMatrix !![(1 : ℝ), 0; 1, 1] (replicateRow Unit ![(1 : ℝ), -1]) 0 1 2
+    ![2, 1]).PosSemidef := by
+  rw [lipSDPMatrix_posSemidef_iff _ _ two_pos]
+  convert PosSemidef.diagonal (d := ![(1 : ℝ), 0]) ?_ using 1
+  · ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [Matrix.mul_apply, Fin.sum_univ_two, diagonal_apply] <;> norm_num
+  · intro i
+    fin_cases i <;> simp
+
 end TauCeti
