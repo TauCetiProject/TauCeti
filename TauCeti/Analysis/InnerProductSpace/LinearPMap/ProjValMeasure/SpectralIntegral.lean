@@ -9,7 +9,6 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Bound
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjointMaximal
 import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral.Mul
-import TauCeti.LinearAlgebra.LinearPMap.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 
@@ -19,6 +18,8 @@ import Mathlib.Tactic.Ring
 The integral of the real coordinate against the canonical spectral PVM equals the original
 self-adjoint partial operator, including its full domain. Bounded spectral cuts converge in
 the graph, and maximality of self-adjoint operators identifies the two partial maps.
+`IsSelfAdjoint.eq_spectralPVM_of_spectralIntegral_ofReal_eq` proves uniqueness of the PVM
+representing the whole coordinate operator by comparing resolvent matrix elements.
 
 ## References
 

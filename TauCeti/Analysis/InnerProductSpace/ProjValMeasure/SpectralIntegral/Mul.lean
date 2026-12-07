@@ -10,15 +10,15 @@ public import TauCeti.MeasureTheory.VectorMeasure.WithDensity
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.AdjointComp
 public import TauCeti.LinearAlgebra.LinearPMap.Basic
-import Mathlib.MeasureTheory.Function.L2Space
-import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
-import Mathlib.Tactic.NormNum
+
+import Mathlib.Tactic.Linarith
 
 /-!
 # Products of unbounded spectral integrals
 
 The adjoint product of a complex spectral integral is the integral of `star f * f`
-on its full fourth-moment domain. Bounded-product identities give graph points.
+on the full fourth-moment domain of `‖f‖`, equivalently the second-moment domain of
+`‖star f * f‖`, against the vector's diagonal measure. Bounded-product identities give graph points.
 
 The composition of two spectral integrals has domain equal to the domain of the
 right factor intersected with the domain of their product symbol. Its action there equals
@@ -74,21 +74,17 @@ theorem spectralIntegral_apply_spectralIntegral_apply (P : ProjValMeasure X H)
     (P.inner_spectralIntegral_apply (hf.mul hg)
       ⟨x, (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff hf hg x).mp hx⟩ y).symm
 
-/-- The full fourth-moment domain of `star f * f` is contained in the second-moment
-domain of `f`. -/
+/-- The fourth-moment domain of `‖f‖`, equivalently the second-moment domain of
+`‖star f * f‖` against the diagonal measure, is contained in the second-moment domain of `f`. -/
 theorem spectralIntegral_star_mul_self_domain_le (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) :
     (P.spectralIntegral (star f * f) ((continuous_star.measurable.comp hf).mul hf)).domain ≤
       (P.spectralIntegral f hf).domain := by
-  intro x hx
-  apply (P.mem_spectralIntegral_domain_iff_integrable_norm_sq hf x).2
-  have hi := (P.mem_spectralIntegral_domain_iff_integrable_norm_sq
-    ((continuous_star.measurable.comp hf).mul hf) x).1 hx
-  have hg : MemLp (fun t ↦ ‖f t‖ ^ 2) 2 (P.diag x) :=
-    (memLp_two_iff_integrable_sq (hf.norm.pow_const 2).aestronglyMeasurable).2 (by
-      simpa only [Pi.mul_apply, Pi.star_apply, Function.comp_apply, norm_mul, norm_star,
-        pow_two] using hi)
-  exact memLp_one_iff_integrable.1 (hg.mono_exponent (by norm_num))
+  apply P.spectralIntegral_domain_le_of_ae_norm_sq_le
+    ((continuous_star.measurable.comp hf).mul hf) hf (a := 1) (b := 1)
+  filter_upwards [] with t
+  simp only [Pi.mul_apply, Pi.star_apply, norm_mul, norm_star]
+  nlinarith [sq_nonneg (‖f t‖ ^ 2 - 1 / 2)]
 
 /-- The adjoint product of a complex spectral integral equals the spectral integral
 of `star f * f` on its full natural domain. -/
@@ -119,6 +115,20 @@ theorem adjointComp_spectralIntegral (P : ProjValMeasure X H)
     exact (LinearPMap.congr_fun hs hx₂ hm).trans
       (P.spectralIntegral_apply_spectralIntegral_apply
         (continuous_star.measurable.comp hf) hf ⟨x, hx₁⟩ hm)
+
+/-- The full adjoint product of a real spectral multiplier is the multiplier of its square. -/
+@[simp]
+theorem adjointComp_spectralIntegral_ofReal (P : ProjValMeasure X H)
+    {f : X → ℝ} (hf : Measurable f) :
+    (P.spectralIntegral (fun t ↦ (f t : ℂ))
+      (Complex.continuous_ofReal.measurable.comp hf)).adjointComp =
+      P.spectralIntegral (fun t ↦ (f t ^ 2 : ℂ))
+        (Complex.continuous_ofReal.measurable.comp (hf.pow_const 2)) := by
+  rw [P.adjointComp_spectralIntegral]
+  apply P.spectralIntegral_congr_ae _ _
+  filter_upwards [] with t
+  simp only [Pi.mul_apply, Pi.star_apply, Complex.star_def, Complex.conj_ofReal,
+    pow_two, Complex.ofReal_mul]
 
 /-- Bounded symbols `r` and `g` with `f * r = g` almost everywhere for `P.diag x` give
 graph points of the full spectral integral: `(r(P) x, g(P) x) ∈ graph(f(P))`. -/

@@ -594,6 +594,23 @@ theorem _root_.IsSelfAdjoint.spectralPVM_proj_Ioi_eq_zero_iff (hA : IsSelfAdjoin
   obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.mpr (Set.mem_Ioi.mp hs))
   exact Set.mem_iUnion.mpr ⟨n, Set.mem_Ici.mpr (by linarith)⟩
 
+/-- Spectral support below a real upper bound is equivalent to that upper bound on
+all original-domain diagonal forms. -/
+theorem _root_.IsSelfAdjoint.spectralPVM_ae_ge_iff (hA : IsSelfAdjoint A) (c : ℝ) :
+    (∀ᶠ t in (A.spectralPVM hA).ae, t ≤ c) ↔
+      ∀ x : A.domain, re ⟪A x, x⟫_ℂ ≤ c * ‖(x : H)‖ ^ 2 := by
+  constructor
+  · intro h
+    apply (hA.spectralPVM_proj_Ioi_eq_zero_iff c).1
+    apply ((A.spectralPVM hA).proj_eq_zero_iff_compl_mem_ae _ measurableSet_Ioi).2
+    filter_upwards [h] with t ht
+    exact not_lt.2 ht
+  · intro h
+    have hz := (hA.spectralPVM_proj_Ioi_eq_zero_iff c).2 h
+    filter_upwards [((A.spectralPVM hA).proj_eq_zero_iff_compl_mem_ae _
+      measurableSet_Ioi).1 hz] with t ht
+    exact not_lt.1 ht
+
 /-- **Uniqueness of the spectral measure.** A projection-valued measure `P` on `ℝ` is the spectral
 measure of a self-adjoint partial linear map `A` iff its diagonal measures represent the
 resolvent of `A` on the upper half-plane: `⟪ξ, R(z) ξ⟫ = ∫ (z - s)⁻¹ dP_ξ(s)` whenever `0 < im z`.
