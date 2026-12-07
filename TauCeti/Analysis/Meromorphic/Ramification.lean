@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Analysis.Meromorphic.PowerSubstitution
 public import TauCeti.Analysis.Meromorphic.Rescale
-public import TauCeti.RingTheory.LaurentSeries.Level.Basis
+public import TauCeti.RingTheory.LaurentSeries.Level.Kummer
 public import Mathlib.FieldTheory.Galois.Basic
-public import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Analysis.Analytic.OfScalars
 
 /-!
@@ -18,9 +17,10 @@ import TauCeti.Analysis.Analytic.OfScalars
 For the power substitution `z = u ^ d`, the Laurent coefficients of a meromorphic germ in `u`
 split into `d` convergent Laurent series in `z`, one for each exponent class modulo `d`.
 They are the coordinates in the basis `1, u, …, u ^ (d - 1)` of the ramified field.
-For complex germs the extension is Galois, with deck transformations given by the `d`-th
-roots of unity. Rescaling `u` by `p` extends the base rescaling by `p ^ d` and commutes
-with the deck transformations.
+When the coefficient field has `d` distinct `d`-th roots of unity, the extension is Galois,
+with deck transformations given by these roots. Laurent expansion intertwines the analytic
+and formal deck actions. Rescaling `u` by `p` extends the base rescaling by `p ^ d` and
+commutes with the deck transformations.
 
 This is the analytic counterpart of `TauCeti.LaurentSeries.Level`. The construction uses
 the formal Laurent decomposition from `TauCeti.RingTheory.LaurentSeries.Ramified`.
@@ -75,19 +75,16 @@ private theorem exists_laurentSeries_contract_mk {f : 𝕜 → 𝕜} (hf : Analy
   ext k
   rw [laurentSeries_mk_of_analyticAt hg.analyticAt, LaurentSeries.coeff_contract,
     laurentSeries_mk_of_analyticAt hp.analyticAt, PowerSeries.coeff_coe, PowerSeries.coeff_coe]
-  have hr : (r : ℤ) < d := by exact_mod_cast r.isLt
-  have hd : (0 : ℤ) < d := by exact_mod_cast d.pos
   rcases k with k | k
   · have hi : (d : ℤ) * (k : ℤ) + r = (((d : ℕ) * k + (r : ℕ) : ℕ) : ℤ) := by norm_cast
-    rw [Int.ofNat_eq_natCast, hi, ite_eq_right (Int.natCast_nonneg k).not_gt,
-      ite_eq_right (Int.natCast_nonneg _).not_gt, Int.natAbs_natCast, Int.natAbs_natCast,
-      hg.coeff_taylorSeries, hp.coeff_taylorSeries]
-    exact FormalMultilinearSeries.coeff_ofScalars
-  · have hk : Int.negSucc k ≤ -1 := by omega
-    have hmul : (d : ℤ) * Int.negSucc k ≤ -(d : ℤ) := by
-      simpa only [mul_neg_one] using mul_le_mul_of_nonneg_left hk hd.le
-    have hi : (d : ℤ) * Int.negSucc k + r < 0 := by omega
-    rw [ite_eq_left (Int.negSucc_lt_zero k), ite_eq_left hi]
+    rw [Int.ofNat_eq_natCast, hi]
+    simp only [not_lt.mpr (Int.natCast_nonneg _), ite_false, Int.natAbs_natCast,
+      hg.coeff_taylorSeries, hp.coeff_taylorSeries, s, FormalMultilinearSeries.coeff_ofScalars, c]
+  · have hr : (r : ℤ) < d := by exact_mod_cast r.isLt
+    have hi : (d : ℤ) * Int.negSucc k + r < 0 := by
+      rw [Int.negSucc_eq]
+      nlinarith only [hr, mul_nonneg (by positivity : 0 ≤ (d : ℤ)) (Int.natCast_nonneg k)]
+    simp [Int.negSucc_lt_zero, hi]
 
 private theorem exists_laurentSeries_contract (d : ℕ+) (f : meromorphicGerms 𝕜 0)
     (r : Fin d) :
@@ -102,9 +99,8 @@ private theorem exists_laurentSeries_contract (d : ℕ+) (f : meromorphicGerms �
   obtain ⟨g, hg⟩ := exists_laurentSeries_contract_mk hh d t
   refine ⟨coordinate 0 ^ (-(m : ℤ)) * g, ?_⟩
   ext k
-  rw [map_mul, map_zpow₀, laurentSeries_coordinate, ← RatFunc.single_zpow, hg,
-    coeff_single_mul, one_mul, LaurentSeries.coeff_contract, LaurentSeries.coeff_contract,
-    laurentSeries_eq hh hf, coeff_single_mul, one_mul, laurentSeries_mk_of_analyticAt hh]
+  simp [hg, laurentSeries_eq hh hf, laurentSeries_mk_of_analyticAt hh,
+    coeff_single_mul, LaurentSeries.coeff_contract]
   congr 1
   linear_combination -hdiv
 
@@ -133,18 +129,14 @@ namespace Ramified
 
 variable (𝕜 : Type*) [NontriviallyNormedField 𝕜] (d : ℕ+)
 
-instance : Field (Ramified 𝕜 d) :=
-  (⟨toGerm, ofGerm, fun _ ↦ rfl, fun _ ↦ rfl⟩ :
-    Ramified 𝕜 d ≃ meromorphicGerms 𝕜 0).field
+private def equivGerm : Ramified 𝕜 d ≃ meromorphicGerms 𝕜 0 :=
+  ⟨toGerm, ofGerm, fun _ ↦ rfl, fun _ ↦ rfl⟩
+
+@[no_expose]
+instance : Field (Ramified 𝕜 d) := (equivGerm 𝕜 d).field
 
 /-- View the ramified field in the coordinate `u`. -/
-def ringEquivGerm : Ramified 𝕜 d ≃+* meromorphicGerms 𝕜 0 where
-  toFun := toGerm
-  invFun := ofGerm
-  left_inv _ := rfl
-  right_inv _ := rfl
-  map_add' _ _ := rfl
-  map_mul' _ _ := rfl
+def ringEquivGerm : Ramified 𝕜 d ≃+* meromorphicGerms 𝕜 0 := (equivGerm 𝕜 d).ringEquiv
 
 /-- Reading a wrapped germ in its ramified coordinate gives the original germ. -/
 @[simp]
@@ -318,6 +310,15 @@ theorem ringEquivGerm_rescale (p : 𝕜ˣ) (f : Ramified 𝕜 d) :
       meromorphicGerms.rescale p (ringEquivGerm 𝕜 d f) := by
   simp [rescale]
 
+/-- The ramified shift multiplies the ramified coordinate by `p`. -/
+@[simp]
+theorem rescale_parameter (p : 𝕜ˣ) :
+    rescale 𝕜 d p (parameter 𝕜 d) =
+      algebraMap (meromorphicGerms 𝕜 0) (Ramified 𝕜 d) (algebraMap 𝕜 _ (p : 𝕜)) *
+        parameter 𝕜 d := by
+  apply (ringEquivGerm 𝕜 d).injective
+  simp
+
 /-- The ramified shift by `p` extends the base shift by `p ^ d`. -/
 theorem rescale_algebraMap (p : 𝕜ˣ) (f : meromorphicGerms 𝕜 0) :
     rescale 𝕜 d p (algebraMap (meromorphicGerms 𝕜 0) (Ramified 𝕜 d) f) =
@@ -350,6 +351,22 @@ theorem ringEquivGerm_kummer (η : rootsOfUnity (d : ℕ) 𝕜) (f : Ramified �
   simpa only [AlgEquiv.coe_toRingEquiv, ← kummer_toRingEquiv] using
     (ringEquivGerm_rescale 𝕜 d (η : 𝕜ˣ) f)
 
+/-- The deck transformation attached to `η` multiplies the ramified coordinate by `η`. -/
+@[simp]
+theorem kummer_parameter (η : rootsOfUnity (d : ℕ) 𝕜) :
+    kummer 𝕜 d η (parameter 𝕜 d) =
+      algebraMap (meromorphicGerms 𝕜 0) (Ramified 𝕜 d) (algebraMap 𝕜 _ ((η : 𝕜ˣ) : 𝕜)) *
+        parameter 𝕜 d :=
+  rescale_parameter 𝕜 d (η : 𝕜ˣ)
+
+/-- Laurent expansion intertwines the analytic and formal deck transformations. -/
+@[simp]
+theorem toLaurentLevel_kummer (η : rootsOfUnity (d : ℕ) 𝕜) (f : Ramified 𝕜 d) :
+    toLaurentLevel 𝕜 d (kummer 𝕜 d η f) =
+      LaurentSeries.Level.kummer 𝕜 d η (toLaurentLevel 𝕜 d f) := by
+  apply (LaurentSeries.Level.ringEquivLaurentSeries 𝕜 d).injective
+  simp
+
 /-- The deck transformations commute with the ramified shift, for any choice of its parameter. -/
 theorem commute_rescale_kummer (p : 𝕜ˣ) (η : rootsOfUnity (d : ℕ) 𝕜) :
     Commute (rescale 𝕜 d p) ((kummer 𝕜 d η).toRingEquiv) := by
@@ -359,40 +376,45 @@ theorem commute_rescale_kummer (p : 𝕜ˣ) (η : rootsOfUnity (d : ℕ) 𝕜) :
 /-- Different roots of unity induce different deck transformations. -/
 theorem kummer_injective : Function.Injective (kummer 𝕜 d) := by
   intro η ζ he
-  have hp := congrArg
-    (fun e ↦ (meromorphicGerms.laurentSeries 0
-      (ringEquivGerm 𝕜 d (e (parameter 𝕜 d)))).coeff 1) he
-  simp only [ringEquivGerm_kummer, ringEquivGerm_parameter, laurentSeries_rescale,
-    laurentSeries_coordinate, LaurentSeries.coeff_rescale, coeff_single_same, zpow_one,
-    mul_one] at hp
-  exact Subtype.ext (Units.ext hp)
+  have hp := DFunLike.congr_fun he (parameter 𝕜 d)
+  rw [kummer_parameter, kummer_parameter] at hp
+  have hu : parameter 𝕜 d ≠ 0 := fun h ↦ by
+    simpa [coordinate_ne_zero] using congrArg (ringEquivGerm 𝕜 d) h
+  apply Subtype.ext
+  apply Units.ext
+  apply (algebraMap 𝕜 (meromorphicGerms 𝕜 0)).injective
+  apply (algebraMap (meromorphicGerms 𝕜 0) (Ramified 𝕜 d)).injective
+  exact mul_right_cancel₀ hu hp
 
-private theorem card_gal_complex :
-    Nat.card Gal(Ramified ℂ d/meromorphicGerms ℂ 0) = d := by
+variable [CompleteSpace 𝕜] [HasEnoughRootsOfUnity 𝕜 (d : ℕ)]
+
+private theorem card_gal :
+    Nat.card Gal(Ramified 𝕜 d/meromorphicGerms 𝕜 0) = d := by
   have : NeZero (d : ℕ) := ⟨d.ne_zero⟩
   apply le_antisymm
-  · rw [← finrank ℂ d, Nat.card_eq_fintype_card]
+  · rw [← finrank 𝕜 d, Nat.card_eq_fintype_card]
     exact AlgEquiv.card_le
-  · rw [← Complex.card_rootsOfUnity (d : ℕ)]
-    exact Nat.card_le_card_of_injective _ (kummer_injective ℂ d)
+  · rw [← HasEnoughRootsOfUnity.natCard_rootsOfUnity 𝕜 (d : ℕ)]
+    exact Nat.card_le_card_of_injective _ (kummer_injective 𝕜 d)
 
-/-- The complex meromorphic-germ extension defined by `z = u ^ d` is Galois. -/
-instance : IsGalois (meromorphicGerms ℂ 0) (Ramified ℂ d) :=
-  IsGalois.of_card_aut_eq_finrank _ _ ((card_gal_complex d).trans (finrank ℂ d).symm)
+/-- With enough `d`-th roots of unity, the meromorphic-germ extension is Galois. -/
+instance : IsGalois (meromorphicGerms 𝕜 0) (Ramified 𝕜 d) :=
+  IsGalois.of_card_aut_eq_finrank _ _ ((card_gal 𝕜 d).trans (finrank 𝕜 d).symm)
 
-/-- The Galois group of the complex ramified extension identifies with the `d`-th roots of unity. -/
-def galEquivRootsOfUnity : Gal(Ramified ℂ d/meromorphicGerms ℂ 0) ≃* rootsOfUnity (d : ℕ) ℂ :=
+/-- The Galois group of the ramified extension identifies with the `d`-th roots of unity. -/
+def galEquivRootsOfUnity :
+    Gal(Ramified 𝕜 d/meromorphicGerms 𝕜 0) ≃* rootsOfUnity (d : ℕ) 𝕜 :=
   haveI : NeZero (d : ℕ) := ⟨d.ne_zero⟩
-  letI : Fintype (rootsOfUnity (d : ℕ) ℂ) := Fintype.ofFinite _
-  (MulEquiv.ofBijective (kummer ℂ d) ((Fintype.bijective_iff_injective_and_card _).mpr
-    ⟨kummer_injective ℂ d, by
+  letI : Fintype (rootsOfUnity (d : ℕ) 𝕜) := Fintype.ofFinite _
+  (MulEquiv.ofBijective (kummer 𝕜 d) ((Fintype.bijective_iff_injective_and_card _).mpr
+    ⟨kummer_injective 𝕜 d, by
       rw [← Nat.card_eq_fintype_card, ← Nat.card_eq_fintype_card,
-        Complex.card_rootsOfUnity, card_gal_complex]⟩)).symm
+        HasEnoughRootsOfUnity.natCard_rootsOfUnity, card_gal]⟩)).symm
 
 /-- The inverse Galois identification sends a root of unity to its deck transformation. -/
 @[simp]
-theorem galEquivRootsOfUnity_symm_apply (η : rootsOfUnity (d : ℕ) ℂ) :
-    (galEquivRootsOfUnity d).symm η = kummer ℂ d η := (rfl)
+theorem galEquivRootsOfUnity_symm_apply (η : rootsOfUnity (d : ℕ) 𝕜) :
+    (galEquivRootsOfUnity 𝕜 d).symm η = kummer 𝕜 d η := (rfl)
 
 end Ramified
 
