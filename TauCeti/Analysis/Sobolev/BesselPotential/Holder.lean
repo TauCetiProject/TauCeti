@@ -40,6 +40,9 @@ inequality; on bounded Lipschitz domains the higher-order statements are
 `TauCeti.Wkp.exists_morreyEmbeddingL_of_isLipschitzDomainWith` and
 `TauCeti.Wkp.exists_contDiffOn_holderOnWith_iteratedFDeriv_of_isLipschitzDomainWith_image`.
 
+In particular the elements of `H^{s,p}` are essentially bounded for `s > n / p`, with
+`‖u‖_∞ ≤ C ‖u‖_{H^{s,p}}` (`BesselPotentialSpace.exists_eLpNorm_inclusionLp_top_le`).
+
 At order zero the embedding is compact on compact sets, at a strict Hölder margin: for a compact
 `K ⊆ E`, a finite-dimensional `F` and `0 < α < 1` with `α < s - n / p`, restricting the continuous
 representative to `K` is a compact operator `H^{s,p}(E, F) → C^{0,α}(K, F)`
@@ -71,6 +74,8 @@ the inclusion `C^{0,α'}(K) → C^{0,α}(K)` for `α < α'` on a compact set
   `BesselPotentialSpace.toCkHolderSpace_eq_iff`.
 * `BesselPotentialSpace.toCkHolderSpace_apply_congr`: the representative does not depend on
   `k` and `α`.
+* `BesselPotentialSpace.exists_eLpNorm_inclusionLp_top_le`: the bound `‖u‖_∞ ≤ C ‖u‖_{H^{s,p}}`
+  for `s > n / p`.
 * `TemperedDistribution.MemSobolev.exists_toLpTop_eq`: a tempered distribution in `H^{s,p}` is
   given by a bounded `C^{k,α}` function.
 * `BesselPotentialSpace.restrictHolderSpace`,
@@ -157,6 +162,36 @@ theorem toCkHolderSpace_apply_congr {k' : ℕ} {α' : ℝ≥0} {hα0' : 0 < α'}
     (a₁ := (toCkHolderSpace F k hα0 hα1 h u).toBoundedContinuousFunction)
     (a₂ := (toCkHolderSpace F k' hα0' hα1' h' u).toBoundedContinuousFunction) (by simp)
   simpa using DFunLike.congr_fun this x
+
+variable (F) in
+/-- **Elements of `H^{s,p}` are essentially bounded** when `s > n / p`, where `n` is the dimension
+of `E`: there is a constant `C` with `‖u‖_∞ ≤ C ‖u‖_{H^{s,p}}` for the `Lᵖ` function of every
+`u ∈ H^{s,p}(E, F)`. The bound is the norm of the embedding into `C^{0,α}` for a Hölder exponent
+`0 < α < 1` with `α ≤ s - n / p`. -/
+theorem exists_eLpNorm_inclusionLp_top_le (hs : 0 ≤ s) (h : finrank ℝ E / p.toReal < s) :
+    ∃ C : ℝ≥0, ∀ u : H^{s, p}(E, F), eLpNorm (inclusionLp hs u) ∞ volume ≤ C * ‖u‖ₑ := by
+  -- Embed into `C^{0,α}` for an exponent `0 < α < 1` below the margin `s - n / p`.
+  set α : ℝ≥0 := Real.toNNReal (min (s - finrank ℝ E / p.toReal) (1 / 2))
+  have hα0 : 0 < α := Real.toNNReal_pos.2 (lt_min (sub_pos.2 h) one_half_pos)
+  have hα1 : α < 1 := Real.toNNReal_lt_one.2 ((min_le_right _ _).trans_lt one_half_lt_one)
+  have hαs : ((0 : ℕ) : ℝ) + α ≤ s - finrank ℝ E / p.toReal := by
+    rw [Nat.cast_zero, zero_add, Real.coe_toNNReal _ (lt_min (sub_pos.2 h) one_half_pos).le]
+    exact min_le_left _ _
+  set T := toCkHolderSpace F 0 hα0 hα1 hαs
+  refine ⟨‖T‖₊, fun u ↦ ?_⟩
+  -- The `Lᵖ` function of `u` is almost everywhere its continuous representative `T u`.
+  have hae : inclusionLp hs u =ᵐ[volume] T u := by
+    have hd := (Lp.toTemperedDistribution_eq_toTemperedDistribution_iff (μ := volume)).1
+      ((toTemperedDistribution_inclusionLp hs u).trans
+        (toLpTop_toCkHolderSpace (hα0 := hα0) (hα1 := hα1) (h := hαs) u).symm)
+    filter_upwards [hd, BoundedContinuousFunction.coeFn_toLpTop (𝕜 := ℂ) volume
+      (T u).toBoundedContinuousFunction] with x h₁ h₂
+    rw [h₁, h₂, CkHolderSpace.coe_toBoundedContinuousFunction]
+  rw [eLpNorm_exponent_top (Lp.aestronglyMeasurable _)]
+  refine (eLpNormEssSup_le_of_ae_bound (C := ‖T‖ * ‖u‖) (hae.mono fun x hx ↦ ?_)).trans_eq ?_
+  · rw [hx]
+    exact ((T u).norm_apply_le x).trans (T.le_opNorm u)
+  · simp [ENNReal.ofReal_mul, eNorm_eq_nnNorm]
 
 end BesselPotentialSpace
 
