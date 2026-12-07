@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.RepresentedFunctor.Basic
+import TauCeti.Combinatorics.Quiver.Prefunctor
 
 /-!
 # Represented double isomorphisms from cell equivalences
@@ -188,10 +189,7 @@ private theorem map_hId_of_heq (F : ImplicitDoubleFunctor D E)
   apply eq_of_heq
   refine (hφ _).trans ((heq_of_eq (F.map_hId l)).trans ?_)
   refine (Cell.cast_heq (D := E.toDoubleCategoryStruct) _ _ _ _ _).trans ?_
-  have hc : ∀ {a' b' : O}, a' = a → b' = b →
-      ∀ {l' : @Quiver.Path O V a' b'}, l' ≍ l → E.hId l' ≍ E.hId l := by
-    rintro _ _ rfl rfl _ rfl; rfl
-  exact hc (hobj a) (hobj b) (hvMap l)
+  exact hId_congr_heq E.toDoubleCategoryStruct l (hobj a) (hobj b) (hvMap l)
 
 private theorem map_vId_of_heq (F : ImplicitDoubleFunctor D E)
     (hobj : ∀ a, F.obj a = a) (hhMap : ∀ {a b} (p : @Quiver.Path O H a b), F.hMap p ≍ p)
@@ -202,10 +200,7 @@ private theorem map_vId_of_heq (F : ImplicitDoubleFunctor D E)
   apply eq_of_heq
   refine (hφ _).trans ((heq_of_eq (F.map_vId p)).trans ?_)
   refine (Cell.cast_heq (D := E.toDoubleCategoryStruct) _ _ _ _ _).trans ?_
-  have hc : ∀ {a' b' : O}, a' = a → b' = b →
-      ∀ {p' : @Quiver.Path O H a' b'}, p' ≍ p → E.vId p' ≍ E.vId p := by
-    rintro _ _ rfl rfl _ rfl; rfl
-  exact hc (hobj a) (hobj b) (hhMap p)
+  exact vId_congr_heq E.toDoubleCategoryStruct p (hobj a) (hobj b) (hhMap p)
 
 private theorem map_hComp_of_heq (F : ImplicitDoubleFunctor D E)
     (hobj : ∀ a, F.obj a = a)
@@ -222,19 +217,8 @@ private theorem map_hComp_of_heq (F : ImplicitDoubleFunctor D E)
   apply eq_of_heq
   refine (hφ _).trans ((heq_of_eq (F.map_hComp α β)).trans ?_)
   refine (Cell.cast_heq (D := E.toDoubleCategoryStruct) _ _ _ _ _).trans ?_
-  have hc : ∀ {a' b' c' d' e' f' : O},
-      a' = a → b' = b → c' = c → d' = d → e' = e → f' = f →
-      ∀ {p' : @Quiver.Path O H a' b'} {q' : @Quiver.Path O H b' c'}
-        {r' : @Quiver.Path O H d' e'} {t' : @Quiver.Path O H e' f'}
-        {l' : @Quiver.Path O V a' d'} {m' : @Quiver.Path O V b' e'} {n' : @Quiver.Path O V c' f'},
-      p' ≍ p → q' ≍ q → r' ≍ r → t' ≍ t → l' ≍ l → m' ≍ m → n' ≍ n →
-      ∀ {α' : E.Cell p' r' l' m'} {β' : E.Cell q' t' m' n'},
-      α' ≍ φ α → β' ≍ φ β → E.hComp α' β' ≍ E.hComp (φ α) (φ β) := by
-    rintro _ _ _ _ _ _ rfl rfl rfl rfl rfl rfl _ _ _ _ _ _ _ rfl rfl rfl rfl rfl rfl rfl _ _ hα hβ
-    cases eq_of_heq hα
-    cases eq_of_heq hβ
-    rfl
-  exact hc (hobj a) (hobj b) (hobj c) (hobj d) (hobj e) (hobj f)
+  exact hComp_congr_heq E.toDoubleCategoryStruct (φ α) (φ β)
+    (hobj a) (hobj b) (hobj c) (hobj d) (hobj e) (hobj f)
     (hhMap p) (hhMap q) (hhMap r) (hhMap t) (hvMap l) (hvMap m) (hvMap n)
     (hφ α).symm (hφ β).symm
 
@@ -253,19 +237,8 @@ private theorem map_vComp_of_heq (F : ImplicitDoubleFunctor D E)
   apply eq_of_heq
   refine (hφ _).trans ((heq_of_eq (F.map_vComp α β)).trans ?_)
   refine (Cell.cast_heq (D := E.toDoubleCategoryStruct) _ _ _ _ _).trans ?_
-  have hc : ∀ {a' b' c' d' e' f' : O},
-      a' = a → b' = b → c' = c → d' = d → e' = e → f' = f →
-      ∀ {p' : @Quiver.Path O H a' b'} {q' : @Quiver.Path O H c' d'}
-        {r' : @Quiver.Path O H e' f'} {l' : @Quiver.Path O V a' c'}
-        {m' : @Quiver.Path O V b' d'} {n' : @Quiver.Path O V c' e'} {t' : @Quiver.Path O V d' f'},
-      p' ≍ p → q' ≍ q → r' ≍ r → l' ≍ l → m' ≍ m → n' ≍ n → t' ≍ t →
-      ∀ {α' : E.Cell p' q' l' m'} {β' : E.Cell q' r' n' t'},
-      α' ≍ φ α → β' ≍ φ β → E.vComp α' β' ≍ E.vComp (φ α) (φ β) := by
-    rintro _ _ _ _ _ _ rfl rfl rfl rfl rfl rfl _ _ _ _ _ _ _ rfl rfl rfl rfl rfl rfl rfl _ _ hα hβ
-    cases eq_of_heq hα
-    cases eq_of_heq hβ
-    rfl
-  exact hc (hobj a) (hobj b) (hobj c) (hobj d) (hobj e) (hobj f)
+  exact vComp_congr_heq E.toDoubleCategoryStruct (φ α) (φ β)
+    (hobj a) (hobj b) (hobj c) (hobj d) (hobj e) (hobj f)
     (hhMap p) (hhMap q) (hhMap r) (hvMap l) (hvMap m) (hvMap n) (hvMap t)
     (hφ α).symm (hφ β).symm
 
@@ -275,13 +248,7 @@ private theorem hGenerator_heq_of_hMap_heq (F : ImplicitDoubleFunctor D E)
     {a b : O} (f : @Quiver.Hom O H a b) :
     F.hGenerator f ≍ f := by
   have h := (heq_of_eq (F.hMap_toPath f).symm).trans (hhMap (@Quiver.Hom.toPath O H a b f))
-  have hc : ∀ {a' b' : O}, a' = a → b' = b →
-      ∀ {g : @Quiver.Hom O H a' b'},
-        @Quiver.Hom.toPath O H a' b' g ≍ @Quiver.Hom.toPath O H a b f → g ≍ f := by
-    rintro _ _ rfl rfl g hg
-    cases eq_of_heq hg
-    rfl
-  exact hc (hobj a) (hobj b) h
+  exact @Quiver.Hom.heq_of_toPath_heq O H _ _ _ _ (hobj a) (hobj b) _ _ h
 
 private theorem preservesHorizontalRepresentation_of_heq
     (G F : ImplicitDoubleFunctor D E) {R : D.HorizontalRepresentation}
@@ -303,38 +270,25 @@ private theorem preservesHorizontalRepresentation_of_heq
     apply eq_of_heq
     refine (hGhGen _).trans ((hGenerator_heq_of_hMap_heq F hFobj hFhMap _).symm.trans
       ((heq_of_eq (hF.map_mul f g)).trans ?_))
-    have hc : ∀ {a' b' c' a'' b'' c'' : O}, a' = a'' → b' = b'' → c' = c'' →
-        ∀ {f' : @Quiver.Hom O H a' b'} {g' : @Quiver.Hom O H b' c'}
-          {f'' : @Quiver.Hom O H a'' b''} {g'' : @Quiver.Hom O H b'' c''},
-          f' ≍ f'' → g' ≍ g'' → S.mul f' g' ≍ S.mul f'' g'' := by
-      rintro _ _ _ _ _ _ rfl rfl rfl _ _ _ _ rfl rfl; rfl
-    exact hc (hFobj a) (hFobj b) (hFobj c)
+    exact S.mul_congr_heq (hFobj a) (hFobj b) (hFobj c)
       (hGenerator_heq_of_hMap_heq F hFobj hFhMap f)
       (hGenerator_heq_of_hMap_heq F hFobj hFhMap g) |>.trans
-      (hc (hGobj a).symm (hGobj b).symm (hGobj c).symm (hGhGen f).symm (hGhGen g).symm)
+      (S.mul_congr_heq (hGobj a).symm (hGobj b).symm (hGobj c).symm (hGhGen f).symm (hGhGen g).symm)
   map_unitIso_hom a := by
     apply eq_of_heq
     refine (hGF _).trans ((heq_of_eq (hF.map_unitIso_hom a)).trans ?_)
     refine (Cell.cast_heq (D := E.toDoubleCategoryStruct) _ _ _ _ _).trans ?_
-    have hc : ∀ {a' a'' : O}, a' = a'' →
-        (S.unitIso a').hom.cell ≍ (S.unitIso a'').hom.cell := by
-      rintro _ _ rfl; rfl
-    exact (hc (hFobj a)).trans ((hc (hGobj a).symm).trans
-      (Cell.cast_heq (D := E.toDoubleCategoryStruct) _ _ _ _ _).symm)
+    exact (congr_arg_heq (fun x ↦ (S.unitIso x).hom.cell) (hFobj a)).trans
+      ((congr_arg_heq (fun x ↦ (S.unitIso x).hom.cell) (hGobj a).symm).trans
+        (Cell.cast_heq (D := E.toDoubleCategoryStruct) _ _ _ _ _).symm)
   map_mulIso_hom {a b c} f g := by
     apply eq_of_heq
     refine (hGF _).trans ((heq_of_eq (hF.map_mulIso_hom f g)).trans ?_)
     refine (Cell.cast_heq (D := E.toDoubleCategoryStruct) _ _ _ _ _).trans ?_
-    have hc : ∀ {a' b' c' a'' b'' c'' : O}, a' = a'' → b' = b'' → c' = c'' →
-        ∀ {f' : @Quiver.Hom O H a' b'} {g' : @Quiver.Hom O H b' c'}
-          {f'' : @Quiver.Hom O H a'' b''} {g'' : @Quiver.Hom O H b'' c''},
-          f' ≍ f'' → g' ≍ g'' →
-          (S.mulIso f' g').hom.cell ≍ (S.mulIso f'' g'').hom.cell := by
-      rintro _ _ _ _ _ _ rfl rfl rfl _ _ _ _ rfl rfl; rfl
-    exact (hc (hFobj a) (hFobj b) (hFobj c)
+    exact (S.mulIso_hom_cell_congr_heq (hFobj a) (hFobj b) (hFobj c)
       (hGenerator_heq_of_hMap_heq F hFobj hFhMap f)
       (hGenerator_heq_of_hMap_heq F hFobj hFhMap g)).trans
-      ((hc (hGobj a).symm (hGobj b).symm (hGobj c).symm
+      ((S.mulIso_hom_cell_congr_heq (hGobj a).symm (hGobj b).symm (hGobj c).symm
         (hGhGen f).symm (hGhGen g).symm).trans
         (Cell.cast_heq (D := E.toDoubleCategoryStruct) _ _ _ _ _).symm)
 

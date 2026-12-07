@@ -83,7 +83,7 @@ private theorem verticalCellEquiv_repIso_hom {b d : B} (r : @Path B (adjunctionQ
         rw [Path.evalAdjunction_toPath]
         exact congrArg Adj.Hom.l (verticalRepresentation_rep B r)) := by
   have h := congrArg (fun σ ↦ σ.unop.τl) (verticalRepresentation_repIso_hom r)
-  -- Match the vertical-evaluation morphism inside `VerticalGlobular.homEquiv` up to `Adj.Hom`.
+  -- erw unfolds the transposed globular homEquiv and the evaluation objects in Adj.Hom.
   erw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply, eqToHom_unop] at h
   exact h.trans ((Adj.eqToHom_τl _).trans (by
     apply eq_of_heq
@@ -97,7 +97,7 @@ private theorem verticalCellEquiv_repIso_inv {a c : B} (l : @Path B (adjunctionQ
         rw [Path.evalAdjunction_toPath]
         exact congrArg Adj.Hom.l (verticalRepresentation_rep B l).symm) := by
   have h := congrArg (fun σ ↦ σ.unop.τl) (verticalRepresentation_repIso_inv l)
-  -- Match the inverse vertical-evaluation morphism inside `VerticalGlobular.homEquiv`.
+  -- erw unfolds the same transposed globular homEquiv for the inverse evaluation map.
   erw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply, eqToHom_unop] at h
   exact h.trans ((Adj.eqToHom_τl _).trans (by
     apply eq_of_heq
@@ -152,6 +152,7 @@ private theorem mates_map_reduceCellEquiv_heq
       (representedMatesDoubleIso B).hom.map
         ((leftAdjointDoubleCategory.representation B).reduceCellEquiv p q l r α) := by
     rw [representedMatesDoubleIso_hom_toImplicitDoubleFunctor]
+    -- The represented mates functor has exactly the same underlying cell map.
     rfl
   have h2 : (representedMatesDoubleIso B).hom.map
       ((leftAdjointDoubleCategory.representation B).reduceCellEquiv p q l r α) ≍
@@ -185,6 +186,7 @@ private theorem mates_map_reduceCellEquiv_heq
       ((representedMatesDoubleIso B).hom.toImplicitDoubleFunctor.map α) ≍
       (representation B).reduceCellEquiv p q l r ((matesDoubleIso B).hom.map α)
     rw [hfn]
+    -- Mates fixes objects and paths by definition; only its cell map is nonidentity.
     rfl
   exact h1.trans (h2.trans h3)
 
@@ -235,6 +237,7 @@ theorem reduceCellEquiv_apply
     (leftAdjointDoubleCategory.verticalRepresentation_rep B r)
     (leftAdjointDoubleCategory.cellEquiv p q l r α)).trans ?_
   rw [← hβ, mates_map]
+  -- The local abbreviation α is the inverse mates image of β.
   rfl
 
 end rightAdjointDoubleCategory
@@ -245,71 +248,19 @@ section Strict
 
 variable (B : Type u) [CategoryTheory.Bicategory.{w, v} B] [Bicategory.Strict B]
 
-/-- Evaluating a horizontal path in the strict ambient bicategory's edge category agrees
-with horizontal path evaluation. -/
-theorem composePath_eq_eval {B : Type u} [CategoryTheory.Bicategory.{w, v} B]
-    [Bicategory.Strict B] {a b : B} (p : Path a b) :
-    @composePath B (StrictBicategory.category B) _ _ p = p.eval :=
-  ((leftAdjointDoubleCategory.horizontalRepresentation B).rep_eq_composePath p).symm.trans
-    (leftAdjointDoubleCategory.horizontalRepresentation_rep p)
-
-/-- Evaluating a vertical path in the adjunction edge category agrees with adjunction path
-evaluation. -/
-theorem composePath_eq_evalAdjunction {B : Type u} [CategoryTheory.Bicategory.{w, v} B]
-    [Bicategory.Strict B] {a c : B} (l : @Path B (adjunctionQuiver B) a c) :
-    @composePath B (adjunctionCategory B) _ _ l = l.evalAdjunction :=
-  ((leftAdjointDoubleCategory.verticalRepresentation B).rep_eq_composePath l).symm.trans
-    (leftAdjointDoubleCategory.verticalRepresentation_rep B l)
-
 namespace leftAdjointDoubleCategory
 
 private theorem trans_expand_hom_hMap {a b : B} (p : Path a b) :
     ((representation B).expandExtractIso.trans (extractOrdinaryIso B).expandRepresented).hom.hMap
       p ≍ p := by
-  rw [RepresentedImplicitDoubleIso.trans_hom,
-    RepresentedImplicitDoubleFunctor.comp_toImplicitDoubleFunctor,
-    StrictDoubleIso.expandRepresented_hom,
-    StrictDoubleFunctor.expandRepresented_toImplicitDoubleFunctor]
-  -- Unfold composition of implicit double functors on horizontal paths.
-  change (extractOrdinaryIso B).hom.expand.hMap ((representation B).expandExtractIso.hom.hMap p) ≍ p
-  rw [(representation B).expandExtractIso_hom_hMap]
-  exact heq_of_eq (Prefunctor.mapPath_id p)
+  exact ((representation B).expandExtractIso_trans_hom_hMap (extractOrdinaryIso B) p).trans
+    (heq_of_eq (Prefunctor.mapPath_id p))
 
 private theorem trans_expand_hom_vMap {a b : B} (l : @Path B (adjunctionQuiver B) a b) :
     ((representation B).expandExtractIso.trans (extractOrdinaryIso B).expandRepresented).hom.vMap
       l ≍ l := by
-  rw [RepresentedImplicitDoubleIso.trans_hom,
-    RepresentedImplicitDoubleFunctor.comp_toImplicitDoubleFunctor,
-    StrictDoubleIso.expandRepresented_hom,
-    StrictDoubleFunctor.expandRepresented_toImplicitDoubleFunctor]
-  -- Unfold composition of implicit double functors on vertical paths.
-  change (extractOrdinaryIso B).hom.expand.vMap ((representation B).expandExtractIso.hom.vMap l) ≍ l
-  rw [(representation B).expandExtractIso_hom_vMap]
-  exact heq_of_eq (@Prefunctor.mapPath_id B (adjunctionQuiver B) _ _ l)
-
-private theorem expandExtractCellEquiv_trans_heq {a b c d : B}
-    {p : Path a b} {q : Path c d}
-    {l : @Path B (adjunctionQuiver B) a c} {r : @Path B (adjunctionQuiver B) b d}
-    (α : (leftAdjointDoubleCategory B).Cell p q l r) :
-    (((representation B).expandExtractCellEquiv p q l r).trans
-      { toFun := fun (γ : (representation B).extract.expand.Cell p q l r) ↦
-          (extractOrdinaryIso B).hom.map γ
-        invFun := fun (β : (ordinaryLeftAdjointDoubleCategory B).expand.Cell p q l r) ↦
-          (extractOrdinaryIso B).inv.map β
-        left_inv := fun γ ↦ eq_of_heq ((extractOrdinaryIso B).inv_map_hom_map_heq γ)
-        right_inv := fun β ↦
-          eq_of_heq ((extractOrdinaryIso B).hom_map_inv_map_heq β) }) α ≍
-      ((representation B).expandExtractIso.trans
-        (extractOrdinaryIso B).expandRepresented).hom.map α := by
-  rw [RepresentedImplicitDoubleIso.trans_hom,
-    RepresentedImplicitDoubleFunctor.comp_toImplicitDoubleFunctor,
-    StrictDoubleIso.expandRepresented_hom,
-    StrictDoubleFunctor.expandRepresented_toImplicitDoubleFunctor]
-  -- Expose the underlying expanded cell map before applying `StrictDoubleFunctor.expand_map`.
-  change _ ≍ (extractOrdinaryIso B).hom.expand.map ((representation B).expandExtractIso.hom.map α)
-  rw [StrictDoubleFunctor.expand_map, (representation B).expandExtractIso_hom_map]
-  exact (DoubleCategoryStruct.Cell.cast_heq
-    (D := (ordinaryLeftAdjointDoubleCategory B).toDoubleCategoryStruct) _ _ _ _ _).symm
+  exact ((representation B).expandExtractIso_trans_hom_vMap (extractOrdinaryIso B) l).trans
+    (heq_of_eq (@Prefunctor.mapPath_id B (adjunctionQuiver B) _ _ l))
 
 /-- Comparing the represented left-adjoint path double category with the expansion of
 ordinary left-adjoint squares, via extraction and the ordinary comparison. Its boundary
@@ -331,10 +282,14 @@ noncomputable def expandOrdinaryIso :
     ((representation B).expandExtractIso.trans (extractOrdinaryIso B).expandRepresented).hom
     (by
       intro _
-      rw [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom]; rfl)
+      simp only [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom,
+        RepresentedImplicitDoubleFunctor.comp_obj, StrictDoubleFunctor.expandRepresented_obj,
+        extractOrdinaryIso_hom_obj])
     (by exact fun _ ↦ trans_expand_hom_hMap B _)
     (by exact fun _ ↦ trans_expand_hom_vMap B _)
-    (by exact fun γ ↦ expandExtractCellEquiv_trans_heq B γ)
+    (by
+      exact fun γ ↦
+        (representation B).expandExtractIso_trans_hom_map_heq (extractOrdinaryIso B) γ)
 
 -- Keep `hMap`/`vMap` projection lemmas non-simp: `ImplicitDoubleFunctor.{h,v}Map_eq_mapPath`
 -- is the simp normal form for path maps of non-reducible implicit double functors.
@@ -349,9 +304,11 @@ theorem expandOrdinaryIso_eq_trans :
       (representation B).expandExtractIso.trans (extractOrdinaryIso B).expandRepresented :=
   RepresentedImplicitDoubleIso.ofCellEquivOfHeq_eq _ _
     (fun _ ↦ by
-      rw [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom]; rfl)
+      simp only [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom,
+        RepresentedImplicitDoubleFunctor.comp_obj, StrictDoubleFunctor.expandRepresented_obj,
+        extractOrdinaryIso_hom_obj])
     (fun _ ↦ trans_expand_hom_hMap B _) (fun _ ↦ trans_expand_hom_vMap B _)
-    (fun γ ↦ expandExtractCellEquiv_trans_heq B γ)
+    (fun γ ↦ (representation B).expandExtractIso_trans_hom_map_heq (extractOrdinaryIso B) γ)
 
 variable {B} {a b c d : B} {p : Path a b} {q : Path c d}
   {l : @Path B (adjunctionQuiver B) a c} {r : @Path B (adjunctionQuiver B) b d}
@@ -393,12 +350,12 @@ theorem cellEquiv_expandOrdinaryIso_hom_map
       (@composePath B (adjunctionCategory B) _ _ r)
       ((expandOrdinaryIso B).hom.map α) =
       eqToHom (congrArg₂ (fun x y ↦ x ≫ y)
-        (composePath_eq_eval p)
-        (congrArg Adj.Hom.l (composePath_eq_evalAdjunction r))) ≫
+        (p.composePath_eq_eval)
+        (congrArg Adj.Hom.l (r.composePath_eq_evalAdjunction))) ≫
       cellEquiv p q l r α ≫
       eqToHom (congrArg₂ (fun x y ↦ x ≫ y)
-        (congrArg Adj.Hom.l (composePath_eq_evalAdjunction l))
-        (composePath_eq_eval q)).symm := by
+        (congrArg Adj.Hom.l (l.composePath_eq_evalAdjunction))
+        (q.composePath_eq_eval)).symm := by
   apply (conj_eqToHom_iff_heq' _ _ _ _).2
   dsimp only [expandOrdinaryIso, Equiv.trans_apply, Equiv.coe_fn_mk]
   -- Unfold expanded-cell indexing to match `cellEquiv_extractOrdinaryIso_hom_map`.
@@ -422,26 +379,26 @@ theorem cellEquiv_expandOrdinaryIso_inv_map
     (α : (ordinaryLeftAdjointDoubleCategory B).expand.Cell p q l r) :
     cellEquiv p q l r ((expandOrdinaryIso B).inv.map α) =
       eqToHom (congrArg₂ (fun x y ↦ x ≫ y)
-        (composePath_eq_eval p).symm
-        (congrArg Adj.Hom.l (composePath_eq_evalAdjunction r).symm)) ≫
+        (p.composePath_eq_eval).symm
+        (congrArg Adj.Hom.l (r.composePath_eq_evalAdjunction).symm)) ≫
       ordinaryLeftAdjointDoubleCategory.cellEquiv
         (@composePath B (StrictBicategory.category B) _ _ p)
         (@composePath B (StrictBicategory.category B) _ _ q)
         (@composePath B (adjunctionCategory B) _ _ l)
         (@composePath B (adjunctionCategory B) _ _ r) α ≫
       eqToHom (congrArg₂ (fun x y ↦ x ≫ y)
-        (congrArg Adj.Hom.l (composePath_eq_evalAdjunction l).symm)
-        (composePath_eq_eval q).symm).symm := by
+        (congrArg Adj.Hom.l (l.composePath_eq_evalAdjunction).symm)
+        (q.composePath_eq_eval).symm).symm := by
   apply (conj_eqToHom_iff_heq' _ _ _ _).2
   have h := cellEquiv_expandOrdinaryIso_hom_map ((expandOrdinaryIso B).inv.map α)
   rw [expandOrdinaryIso_hom_map_inv_map] at h
   have hL : eqToHom (congrArg₂ (fun x y ↦ x ≫ y)
-        (composePath_eq_eval p)
-        (congrArg Adj.Hom.l (composePath_eq_evalAdjunction r))) ≫
+        (p.composePath_eq_eval)
+        (congrArg Adj.Hom.l (r.composePath_eq_evalAdjunction))) ≫
       cellEquiv p q l r ((expandOrdinaryIso B).inv.map α) ≫
       eqToHom (congrArg₂ (fun x y ↦ x ≫ y)
-        (congrArg Adj.Hom.l (composePath_eq_evalAdjunction l))
-        (composePath_eq_eval q)).symm ≍
+        (congrArg Adj.Hom.l (l.composePath_eq_evalAdjunction))
+        (q.composePath_eq_eval)).symm ≍
       cellEquiv p q l r ((expandOrdinaryIso B).inv.map α) :=
     (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
   exact ((heq_of_eq h).trans hL).symm
@@ -467,44 +424,14 @@ namespace rightAdjointDoubleCategory
 private theorem trans_expand_hom_hMap {a b : B} (p : Path a b) :
     ((representation B).expandExtractIso.trans (extractOrdinaryIso B).expandRepresented).hom.hMap
       p ≍ p := by
-  rw [RepresentedImplicitDoubleIso.trans_hom,
-    RepresentedImplicitDoubleFunctor.comp_toImplicitDoubleFunctor,
-    StrictDoubleIso.expandRepresented_hom,
-    StrictDoubleFunctor.expandRepresented_toImplicitDoubleFunctor]
-  -- Unfold composition of implicit double functors on horizontal paths.
-  change (extractOrdinaryIso B).hom.expand.hMap ((representation B).expandExtractIso.hom.hMap p) ≍ p
-  rw [(representation B).expandExtractIso_hom_hMap]
-  exact heq_of_eq (Prefunctor.mapPath_id p)
+  exact ((representation B).expandExtractIso_trans_hom_hMap (extractOrdinaryIso B) p).trans
+    (heq_of_eq (Prefunctor.mapPath_id p))
 
 private theorem trans_expand_hom_vMap {a b : B} (l : @Path B (adjunctionQuiver B) a b) :
     ((representation B).expandExtractIso.trans (extractOrdinaryIso B).expandRepresented).hom.vMap
       l ≍ l := by
-  rw [RepresentedImplicitDoubleIso.trans_hom,
-    RepresentedImplicitDoubleFunctor.comp_toImplicitDoubleFunctor,
-    StrictDoubleIso.expandRepresented_hom,
-    StrictDoubleFunctor.expandRepresented_toImplicitDoubleFunctor]
-  -- Unfold composition of implicit double functors on vertical paths.
-  change (extractOrdinaryIso B).hom.expand.vMap ((representation B).expandExtractIso.hom.vMap l) ≍ l
-  rw [(representation B).expandExtractIso_hom_vMap]
-  exact heq_of_eq (@Prefunctor.mapPath_id B (adjunctionQuiver B) _ _ l)
-
-private theorem expandExtractCellEquiv_trans_heq {a b c d : B}
-    {p : Path a b} {q : Path c d}
-    {l : @Path B (adjunctionQuiver B) a c} {r : @Path B (adjunctionQuiver B) b d}
-    (β : (rightAdjointDoubleCategory B).Cell p q l r) :
-    ((representation B).expandExtractCellEquiv p q l r).trans
-        (Equiv.refl ((ordinaryRightAdjointDoubleCategory B).expand.Cell p q l r)) β ≍
-      ((representation B).expandExtractIso.trans
-        (extractOrdinaryIso B).expandRepresented).hom.map β := by
-  rw [RepresentedImplicitDoubleIso.trans_hom,
-    RepresentedImplicitDoubleFunctor.comp_toImplicitDoubleFunctor,
-    StrictDoubleIso.expandRepresented_hom,
-    StrictDoubleFunctor.expandRepresented_toImplicitDoubleFunctor]
-  -- Expose the underlying expanded cell map before applying `StrictDoubleFunctor.expand_map`.
-  change _ ≍ (extractOrdinaryIso B).hom.expand.map ((representation B).expandExtractIso.hom.map β)
-  rw [StrictDoubleFunctor.expand_map, (representation B).expandExtractIso_hom_map]
-  exact (DoubleCategoryStruct.Cell.cast_heq
-    (D := (ordinaryRightAdjointDoubleCategory B).toDoubleCategoryStruct) _ _ _ _ _).symm
+  exact ((representation B).expandExtractIso_trans_hom_vMap (extractOrdinaryIso B) l).trans
+    (heq_of_eq (@Prefunctor.mapPath_id B (adjunctionQuiver B) _ _ l))
 
 /-- Comparing the represented right-adjoint path double category with the expansion of
 ordinary right-adjoint squares, via extraction and the ordinary comparison. Its boundary
@@ -521,10 +448,14 @@ noncomputable def expandOrdinaryIso :
     ((representation B).expandExtractIso.trans (extractOrdinaryIso B).expandRepresented).hom
     (by
       intro _
-      rw [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom]; rfl)
+      simp only [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom,
+        RepresentedImplicitDoubleFunctor.comp_obj, StrictDoubleFunctor.expandRepresented_obj,
+        extractOrdinaryIso_hom_obj])
     (by exact fun _ ↦ trans_expand_hom_hMap B _)
     (by exact fun _ ↦ trans_expand_hom_vMap B _)
-    (by exact fun γ ↦ expandExtractCellEquiv_trans_heq B γ)
+    (by
+      exact fun γ ↦
+        (representation B).expandExtractIso_trans_hom_map_heq (extractOrdinaryIso B) γ)
 
 -- Keep `hMap`/`vMap` projection lemmas non-simp: `ImplicitDoubleFunctor.{h,v}Map_eq_mapPath`
 -- is the simp normal form for path maps of non-reducible implicit double functors.
@@ -539,9 +470,11 @@ theorem expandOrdinaryIso_eq_trans :
       (representation B).expandExtractIso.trans (extractOrdinaryIso B).expandRepresented :=
   RepresentedImplicitDoubleIso.ofCellEquivOfHeq_eq _ _
     (fun _ ↦ by
-      rw [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom]; rfl)
+      simp only [RepresentedImplicitDoubleIso.trans_hom, StrictDoubleIso.expandRepresented_hom,
+        RepresentedImplicitDoubleFunctor.comp_obj, StrictDoubleFunctor.expandRepresented_obj,
+        extractOrdinaryIso_hom_obj])
     (fun _ ↦ trans_expand_hom_hMap B _) (fun _ ↦ trans_expand_hom_vMap B _)
-    (fun γ ↦ expandExtractCellEquiv_trans_heq B γ)
+    (fun γ ↦ (representation B).expandExtractIso_trans_hom_map_heq (extractOrdinaryIso B) γ)
 
 variable {B} {a b c d : B} {p : Path a b} {q : Path c d}
   {l : @Path B (adjunctionQuiver B) a c} {r : @Path B (adjunctionQuiver B) b d}
@@ -566,12 +499,12 @@ theorem expandOrdinaryIso_hom_map
     (β : (rightAdjointDoubleCategory B).Cell p q l r) :
     (expandOrdinaryIso B).hom.map β =
       eqToHom (congrArg₂ (fun x y ↦ x ≫ y)
-        (congrArg Adj.Hom.r (composePath_eq_evalAdjunction l))
-        (composePath_eq_eval p)) ≫
+        (congrArg Adj.Hom.r (l.composePath_eq_evalAdjunction))
+        (p.composePath_eq_eval)) ≫
       β ≫
       eqToHom (congrArg₂ (fun x y ↦ x ≫ y)
-        (composePath_eq_eval q)
-        (congrArg Adj.Hom.r (composePath_eq_evalAdjunction r))).symm := by
+        (q.composePath_eq_eval)
+        (congrArg Adj.Hom.r (r.composePath_eq_evalAdjunction))).symm := by
   apply (conj_eqToHom_iff_heq' _ _ _ _).2
   -- Expose the underlying cell equivalence `(representation B).expandExtractCellEquiv`.
   change (representation B).expandExtractCellEquiv p q l r β ≍ β
@@ -587,22 +520,22 @@ theorem expandOrdinaryIso_inv_map
     (β : (ordinaryRightAdjointDoubleCategory B).expand.Cell p q l r) :
     (expandOrdinaryIso B).inv.map β =
       eqToHom (congrArg₂ (fun x y ↦ x ≫ y)
-        (congrArg Adj.Hom.r (composePath_eq_evalAdjunction l).symm)
-        (composePath_eq_eval p).symm) ≫
+        (congrArg Adj.Hom.r (l.composePath_eq_evalAdjunction).symm)
+        (p.composePath_eq_eval).symm) ≫
       β ≫
       eqToHom (congrArg₂ (fun x y ↦ x ≫ y)
-        (composePath_eq_eval q).symm
-        (congrArg Adj.Hom.r (composePath_eq_evalAdjunction r).symm)).symm := by
+        (q.composePath_eq_eval).symm
+        (congrArg Adj.Hom.r (r.composePath_eq_evalAdjunction).symm)).symm := by
   apply (conj_eqToHom_iff_heq' _ _ _ _).2
   have h := expandOrdinaryIso_hom_map ((expandOrdinaryIso B).inv.map β)
   rw [expandOrdinaryIso_hom_map_inv_map] at h
   have hL : eqToHom (congrArg₂ (fun x y ↦ x ≫ y)
-        (congrArg Adj.Hom.r (composePath_eq_evalAdjunction l))
-        (composePath_eq_eval p)) ≫
+        (congrArg Adj.Hom.r (l.composePath_eq_evalAdjunction))
+        (p.composePath_eq_eval)) ≫
       (expandOrdinaryIso B).inv.map β ≫
       eqToHom (congrArg₂ (fun x y ↦ x ≫ y)
-        (composePath_eq_eval q)
-        (congrArg Adj.Hom.r (composePath_eq_evalAdjunction r))).symm ≍
+        (q.composePath_eq_eval)
+        (congrArg Adj.Hom.r (r.composePath_eq_evalAdjunction))).symm ≍
       (expandOrdinaryIso B).inv.map β :=
     (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
   exact ((heq_of_eq h).trans hL).symm

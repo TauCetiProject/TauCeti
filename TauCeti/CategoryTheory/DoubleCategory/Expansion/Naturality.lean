@@ -228,6 +228,50 @@ theorem expandExtractIso_extract_trans_extractExpandIso :
     reduceCellEquiv_toPath]
   exact Cell.cast_heq (D := D.toDoubleCategoryStruct) _ _ _ _ _
 
+section Comparison
+
+variable {E : StrictDoubleCategory.{s₂} O₂ H₂ V₂} (e : StrictDoubleIso R.extract E)
+
+/-- The composite comparison acts on horizontal paths by the expanded strict isomorphism. -/
+theorem expandExtractIso_trans_hom_hMap {a b : O} (p : @Quiver.Path O H a b) :
+    (R.expandExtractIso.trans e.expandRepresented).hom.hMap p ≍ e.hom.expand.hMap p := by
+  rw [RepresentedImplicitDoubleIso.trans_hom,
+    RepresentedImplicitDoubleFunctor.comp_toImplicitDoubleFunctor,
+    StrictDoubleIso.expandRepresented_hom,
+    StrictDoubleFunctor.expandRepresented_toImplicitDoubleFunctor]
+  -- Composition of implicit functors computes on the underlying strict path functors.
+  change e.hom.expand.hMap (R.expandExtractIso.hom.hMap p) ≍ _
+  rw [R.expandExtractIso_hom_hMap]
+
+/-- The composite comparison acts on vertical paths by the expanded strict isomorphism. -/
+theorem expandExtractIso_trans_hom_vMap {a b : O} (l : @Quiver.Path O V a b) :
+    (R.expandExtractIso.trans e.expandRepresented).hom.vMap l ≍ e.hom.expand.vMap l := by
+  rw [RepresentedImplicitDoubleIso.trans_hom,
+    RepresentedImplicitDoubleFunctor.comp_toImplicitDoubleFunctor,
+    StrictDoubleIso.expandRepresented_hom,
+    StrictDoubleFunctor.expandRepresented_toImplicitDoubleFunctor]
+  -- Composition of implicit functors computes on the underlying strict path functors.
+  change e.hom.expand.vMap (R.expandExtractIso.hom.vMap l) ≍ _
+  rw [R.expandExtractIso_hom_vMap]
+
+/-- The composite comparison first reduces a path cell and then applies the strict
+isomorphism; the expanded map only adds equality transports on evaluated boundaries. -/
+theorem expandExtractIso_trans_hom_map_heq {a b c d : O}
+    {p : @Quiver.Path O H a b} {q : @Quiver.Path O H c d}
+    {l : @Quiver.Path O V a c} {r : @Quiver.Path O V b d} (α : D.Cell p q l r) :
+    e.hom.map (R.expandExtractCellEquiv p q l r α) ≍
+      (R.expandExtractIso.trans e.expandRepresented).hom.map α := by
+  rw [RepresentedImplicitDoubleIso.trans_hom,
+    RepresentedImplicitDoubleFunctor.comp_toImplicitDoubleFunctor,
+    StrictDoubleIso.expandRepresented_hom,
+    StrictDoubleFunctor.expandRepresented_toImplicitDoubleFunctor]
+  -- Expose the underlying cell map to apply the expansion formula.
+  change _ ≍ e.hom.expand.map (R.expandExtractIso.hom.map α)
+  rw [StrictDoubleFunctor.expand_map, R.expandExtractIso_hom_map]
+  exact (Cell.cast_heq (D := E.toDoubleCategoryStruct) _ _ _ _ _).symm
+
+end Comparison
+
 end
 
 end ImplicitDoubleCategory.Representation

@@ -74,6 +74,15 @@ theorem length_cast {V : Type u} [Quiver.{v} V] {s t s' t' : V} (hs : s = s') (h
 
 end Quiver.Path
 
+/-- Singleton paths reflect heterogeneous equality of arrows with equal endpoints. -/
+theorem Quiver.Hom.heq_of_toPath_heq {V : Type u} [Quiver.{v} V] {a b a' b' : V}
+    (ha : a = a') (hb : b = b') {f : a ⟶ b} {g : a' ⟶ b'}
+    (h : f.toPath ≍ g.toPath) : f ≍ g := by
+  subst ha hb
+  cases eq_of_heq h
+  rfl
+
+
 namespace Prefunctor
 
 universe u u' u'' v v' v''

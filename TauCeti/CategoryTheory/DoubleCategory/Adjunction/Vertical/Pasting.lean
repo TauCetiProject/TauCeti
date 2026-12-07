@@ -107,10 +107,12 @@ theorem verticalEvaluation_hWhiskerRight_toPath {a b c b' d : B}
     ((leftAdjointDoubleCategory B).transpose.hCompFunctor.map
       (Prod.mkHom α (𝟙 _)))).unop = _
   rw [verticalEvaluation_vComp]
-  erw [Path.evalAdjunctionComp_cons_toPath, Path.evalAdjunctionComp_cons_toPath,
-    (verticalEvaluation B c d).map_id, unop_id, Iso.refl_hom, Iso.refl_inv,
-    Category.id_comp, Category.comp_id, whiskerLeft_id, Category.comp_id]
-  rfl
+  -- erw identifies evaluation objects with the specified adjunction composites.
+  erw [Path.evalAdjunctionComp_cons_toPath, Path.evalAdjunctionComp_cons_toPath]
+  erw [(verticalEvaluation B c d).map_id, unop_id, whiskerLeft_id]
+  -- The remaining comparison maps are identities on the evaluated composites.
+  change 𝟙 _ ≫ ((verticalEvaluation B a c).map α).unop ▷ f ≫ 𝟙 _ ≫ 𝟙 _ = _
+  simp
 
 /-- Evaluating the recursive vertical representation isomorphism yields the opposite
 equality map identifying the evaluated adjunction with its representative. -/
@@ -133,14 +135,18 @@ theorem verticalRepresentation_repIso_hom
         (verticalEvaluation B a _).map_id]
       rfl
     | cons l g =>
+      -- erw unfolds the transposed globular endpoints in the evaluation functor.
       erw [HorizontalRepresentation.repIso_cons_cons, Iso.trans_hom, Functor.map_comp,
         verticalRepresentation_mulIso_hom, Category.comp_id]
       apply Quiver.Hom.unop_inj
       exact (verticalEvaluation_hWhiskerRight_toPath (r := @Path.nil B (adjunctionQuiver B) a)
         ((verticalRepresentation B).repIso
           (@Path.cons B (adjunctionQuiver B) _ _ _ l g)).hom f).trans
-        (by erw [congrArg Quiver.Hom.unop ih, eqToHom_unop, eqToHom_unop,
-          eqToHom_whiskerRight]; rfl)
+        (by
+          -- Unop exposes the adjunction equality map and its right whiskering.
+          erw [congrArg Quiver.Hom.unop ih, eqToHom_unop, eqToHom_unop,
+            eqToHom_whiskerRight]
+          rfl)
 
 /-- Evaluating the inverse recursive vertical comparison gives the opposite equality map. -/
 @[simp]
@@ -149,20 +155,11 @@ theorem verticalRepresentation_repIso_inv
     (verticalEvaluation B a b).map ((verticalRepresentation B).repIso l).inv =
       eqToHom (congrArg (Opposite.op : ((⟨a⟩ : Adj B) ⟶ ⟨b⟩) → _)
         (verticalRepresentation_rep B l)) := by
-  apply Quiver.Hom.unop_inj
-  -- Cancel the inverse comparison inside the opposite hom-category `Adj B`.
-  have h : ((verticalEvaluation B a b).map ((verticalRepresentation B).repIso l).inv).unop ≫
-      ((verticalEvaluation B a b).map ((verticalRepresentation B).repIso l).hom).unop =
-      𝟙 l.evalAdjunction := by
-    rw [← unop_comp, ← Functor.map_comp, Iso.hom_inv_id]
-    exact congrArg Quiver.Hom.unop ((verticalEvaluation B a b).map_id _)
-  erw [verticalRepresentation_repIso_hom, eqToHom_unop] at h
-  erw [eqToHom_unop]
-  have h' : @eqToHom ((⟨a⟩ : Adj B) ⟶ ⟨b⟩) _ _ _ (verticalRepresentation_rep B l).symm ≫
-      @eqToHom ((⟨a⟩ : Adj B) ⟶ ⟨b⟩) _ _ _ (verticalRepresentation_rep B l) =
-      𝟙 l.evalAdjunction := by simp
-  exact (cancel_mono (@eqToHom ((⟨a⟩ : Adj B) ⟶ ⟨b⟩) _ _ _
-    (verticalRepresentation_rep B l))).1 (h.trans h'.symm)
+  have h : (verticalEvaluation B a b).mapIso ((verticalRepresentation B).repIso l) =
+      eqToIso (congrArg (Opposite.op : ((⟨a⟩ : Adj B) ⟶ ⟨b⟩) → _)
+        (verticalRepresentation_rep B l).symm) :=
+    Iso.ext (verticalRepresentation_repIso_hom l)
+  exact congrArg Iso.inv h
 
 end TauCeti.Bicategory.leftAdjointDoubleCategory
 

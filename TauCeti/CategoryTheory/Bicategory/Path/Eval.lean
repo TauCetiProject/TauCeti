@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.Strict.Basic
 public import Mathlib.Combinatorics.Quiver.Path
+public import Mathlib.CategoryTheory.PathCategory.Basic
 public import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
 
 /-!
@@ -91,6 +92,18 @@ example (f : a ⟶ b) (g : b ⟶ c) : (f.toPath.cons g).eval = f ≫ g := rfl
 
 example (f : a ⟶ b) (g : b ⟶ c) (h : c ⟶ d) :
     ((f.toPath.cons g).cons h).eval = (f ≫ g) ≫ h := rfl
+
+/-- In a strict bicategory, categorical path composition agrees with bicategorical
+path evaluation. -/
+theorem composePath_eq_eval [Bicategory.Strict B] (p : Path a b) :
+    @composePath B (StrictBicategory.category B) _ _ p = p.eval := by
+  induction p with
+  | nil => rfl
+  | cons p f ih =>
+    cases p with
+    | nil => exact Bicategory.Strict.id_comp f
+    | cons p g =>
+      simpa only [composePath_cons, eval_cons_cons] using congrArg (fun x ↦ x ≫ f) ih
 
 /-- The comparison `(p.cons f).eval ≅ p.eval ≫ f`: the inverse left unitor of `f` when `p` is
 empty, and the identity otherwise. -/
