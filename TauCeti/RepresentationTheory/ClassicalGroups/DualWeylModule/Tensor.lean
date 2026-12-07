@@ -52,8 +52,9 @@ matrices (`TauCeti.DualWeylModule.tensorCompound μ g`), and the Cauchy–Binet 
   `TauCeti.DualWeylModule.tensorEmbedding_mulVec_injective`, and
   `TauCeti.DualWeylModule.tensorEmbedding_mul_left_cancel`: the rows of the semistandard
   tableaux form the identity matrix, so the embedding is injective and left-cancellable.
-* `TauCeti.DualWeylModule.tensorCompound_one` and `TauCeti.DualWeylModule.tensorCompound_mul`:
-  `Λ(1) = 1` and `Λ(g * h) = Λ(g) * Λ(h)`.
+* `TauCeti.DualWeylModule.tensorCompound_one`, `TauCeti.DualWeylModule.tensorCompound_diagonal`,
+  and `TauCeti.DualWeylModule.tensorCompound_mul`: `Λ(1) = 1`, `Λ(diagonal d)` is diagonal, and
+  `Λ(g * h) = Λ(g) * Λ(h)`.
 * `TauCeti.DualWeylModule.tensorCompound_map`: the action on tensors commutes with base change.
 * `TauCeti.DualWeylModule.tensorEmbedding_mul_schurMatrix`: `ι * S(g) = Λ(g) * ι`.
 
@@ -213,6 +214,21 @@ theorem tensorCompound_one [DecidableEq (ColumnStrictFilling N μ)] :
     tensorCompound μ (1 : Matrix (Fin N) (Fin N) R) = 1 := by
   ext S T
   simp [tensorCompound_apply, Matrix.one_apply, Fintype.prod_boole, funext_iff]
+
+/-- A diagonal matrix acts diagonally on the tensors, by the product of its entries over all
+columns of the filling. -/
+theorem tensorCompound_diagonal [DecidableEq (ColumnStrictFilling N μ)] (d : Fin N → R) :
+    tensorCompound μ (diagonal d) =
+      diagonal fun S : ColumnStrictFilling N μ ↦
+        ∏ j : Fin (μ.rowLen 0), ∏ i ∈ (S j : Finset (Fin N)), d i := by
+  ext S T
+  by_cases hST : S = T
+  · subst hST
+    simp [tensorCompound_apply, Matrix.compound_diagonal]
+  · obtain ⟨j, hj⟩ : ∃ j, S j ≠ T j := by
+      by_contra h; push Not at h; exact hST (funext h)
+    simp only [tensorCompound_apply, Matrix.diagonal_apply_ne _ hST]
+    exact Finset.prod_eq_zero (Finset.mem_univ j) (by simp [Matrix.compound_diagonal, hj])
 
 /-- **The action on tensors is multiplicative**, for rectangular matrices too: by the Cauchy–Binet
 formula `Matrix.compound_mul` in each column. -/
