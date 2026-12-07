@@ -39,9 +39,10 @@ with `P.coeff 0 ≠ 0`, and an element `a : M` lies in the orbit attached to `P`
 * `TauCeti.IsFrobeniusRegular`: an element `a : M` is Frobenius-regular for `L / k` if `k` is
   finite, `L / k` is finite, and its `Module.finrank k L` Frobenius powers `a ^ (Nat.card k ^ i)`
   are pairwise distinct.
-* `TauCeti.regularFrobeniusOrbitEquiv`: given `e : M ≃* Lˣ`, the bijection between monic
-  irreducible polynomials `P ∈ k[X]` of degree `Module.finrank k L` with `P.coeff 0 ≠ 0` and
-  Frobenius orbits of regular elements of `M`.
+* `TauCeti.RegularFrobeniusPoly`: the subtype of monic irreducible polynomials `P ∈ k[X]` of
+  degree `Module.finrank k L` with `P.coeff 0 ≠ 0`.
+* `TauCeti.regularFrobeniusOrbitEquiv`: given `e : M ≃* Lˣ`, the bijection between
+  `TauCeti.RegularFrobeniusPoly k L` and Frobenius orbits of regular elements of `M`.
 
 ## Main results
 
@@ -85,21 +86,44 @@ theorem isFrobeniusRegular_def {M : Type*} [Monoid M] (a : M) :
         Function.Injective (fun i : Fin (Module.finrank k L) ↦ a ^ Nat.card k ^ (i : ℕ)) :=
   Iff.rfl
 
+/-- Monic irreducible polynomials `P ∈ k[X]` of degree `Module.finrank k L` with nonzero constant
+term (`P.coeff 0 ≠ 0`). -/
+abbrev RegularFrobeniusPoly :=
+  {P : k[X] // P.Monic ∧ Irreducible P ∧ P.natDegree = Module.finrank k L ∧ P.coeff 0 ≠ 0}
+
+namespace RegularFrobeniusPoly
+
+variable {k L}
+
+/-- A polynomial in `RegularFrobeniusPoly k L` is monic. -/
+theorem monic (P : RegularFrobeniusPoly k L) : P.val.Monic :=
+  let ⟨hPm, _, _, _⟩ := P.property; hPm
+
+/-- A polynomial in `RegularFrobeniusPoly k L` is irreducible. -/
+theorem irreducible (P : RegularFrobeniusPoly k L) : Irreducible P.val :=
+  let ⟨_, hPi, _, _⟩ := P.property; hPi
+
+/-- A polynomial in `RegularFrobeniusPoly k L` has degree `Module.finrank k L`. -/
+theorem natDegree_eq (P : RegularFrobeniusPoly k L) : P.val.natDegree = Module.finrank k L :=
+  let ⟨_, _, hPd, _⟩ := P.property; hPd
+
+/-- A polynomial in `RegularFrobeniusPoly k L` has nonzero constant term. -/
+theorem coeff_zero_ne_zero (P : RegularFrobeniusPoly k L) : P.val.coeff 0 ≠ 0 :=
+  let ⟨_, _, _, hP0⟩ := P.property; hP0
+
+end RegularFrobeniusPoly
+
 variable [Finite L]
 
-private theorem exists_unit_root
-    (P : {P : k[X] // P.Monic ∧ Irreducible P ∧ P.natDegree = Module.finrank k L ∧ P.coeff 0 ≠ 0}) :
+private theorem exists_unit_root (P : RegularFrobeniusPoly k L) :
     ∃ u : Lˣ, aeval (u : L) P.val = 0 :=
-  P.property.right.left.exists_unit_aeval_eq_zero_of_natDegree_dvd_finrank
-    P.property.right.right.right (dvd_of_eq P.property.right.right.left)
+  P.irreducible.exists_unit_aeval_eq_zero_of_natDegree_dvd_finrank
+    P.coeff_zero_ne_zero (dvd_of_eq P.natDegree_eq)
 
-private noncomputable def chosenUnitRoot
-    (P : {P : k[X] // P.Monic ∧ Irreducible P ∧ P.natDegree = Module.finrank k L ∧ P.coeff 0 ≠ 0}) :
-    Lˣ :=
+private noncomputable def chosenUnitRoot (P : RegularFrobeniusPoly k L) : Lˣ :=
   (exists_unit_root k L P).choose
 
-private theorem aeval_chosenUnitRoot
-    (P : {P : k[X] // P.Monic ∧ Irreducible P ∧ P.natDegree = Module.finrank k L ∧ P.coeff 0 ≠ 0}) :
+private theorem aeval_chosenUnitRoot (P : RegularFrobeniusPoly k L) :
     aeval (chosenUnitRoot k L P : L) P.val = 0 :=
   (exists_unit_root k L P).choose_spec
 
@@ -178,28 +202,25 @@ theorem IsFrobeniusRegular.natDegree_minpoly {M : Type*} [Monoid M] (e : M ≃* 
     (by simpa using hreg)
 
 private noncomputable def regularFrobeniusOrbitOfPoly {M : Type*} [Monoid M] (e : M ≃* Lˣ)
-    (P : {P : k[X] // P.Monic ∧ Irreducible P ∧ P.natDegree = Module.finrank k L ∧ P.coeff 0 ≠ 0}) :
+    (P : RegularFrobeniusPoly k L) :
     {O : Finset M // ∃ a : M, IsFrobeniusRegular k L a ∧
       O = frobeniusOrbit (Nat.card k) (Module.finrank k L) a} :=
   ⟨frobeniusOrbit (Nat.card k) (Module.finrank k L) (e.symm (chosenUnitRoot k L P)),
     ⟨e.symm (chosenUnitRoot k L P), by
       simpa [MulEquiv.coe_toMonoidHom] using
         IsFrobeniusRegular.of_irreducible_map k L (f := e.symm.toMonoidHom) e.symm.injective
-          P.property.right.left P.property.right.right.left (aeval_chosenUnitRoot k L P), rfl⟩⟩
+          P.irreducible P.natDegree_eq (aeval_chosenUnitRoot k L P), rfl⟩⟩
 
 private theorem regularFrobeniusOrbitOfPoly_eq_of_aeval_eq_zero {M : Type*} [Monoid M]
-    (e : M ≃* Lˣ)
-    (P : {P : k[X] // P.Monic ∧ Irreducible P ∧ P.natDegree = Module.finrank k L ∧ P.coeff 0 ≠ 0})
-    {u : Lˣ} (hu : aeval (u : L) P.val = 0) :
+    (e : M ≃* Lˣ) (P : RegularFrobeniusPoly k L) {u : Lˣ} (hu : aeval (u : L) P.val = 0) :
     (regularFrobeniusOrbitOfPoly k L e P).val =
       frobeniusOrbit (Nat.card k) (Module.finrank k L) (e.symm u) := by
-  have h := e.symm.toMonoidHom.frobeniusOrbit_map_eq_of_aeval_eq_zero P.property.right.left
+  have h := e.symm.toMonoidHom.frobeniusOrbit_map_eq_of_aeval_eq_zero P.irreducible
     (aeval_chosenUnitRoot k L P) hu
-  simpa [regularFrobeniusOrbitOfPoly, MulEquiv.coe_toMonoidHom, P.property.right.right.left] using h
+  simpa [regularFrobeniusOrbitOfPoly, MulEquiv.coe_toMonoidHom, P.natDegree_eq] using h
 
 private noncomputable def minpolyOfRegular {M : Type*} [Monoid M] (e : M ≃* Lˣ) {a : M}
-    (hreg : IsFrobeniusRegular k L a) :
-    {P : k[X] // P.Monic ∧ Irreducible P ∧ P.natDegree = Module.finrank k L ∧ P.coeff 0 ≠ 0} :=
+    (hreg : IsFrobeniusRegular k L a) : RegularFrobeniusPoly k L :=
   have hint : IsIntegral k (e a : L) := .of_finite k (e a : L)
   ⟨minpoly k (e a : L), minpoly.monic hint, minpoly.irreducible hint,
     hreg.natDegree_minpoly k L e, minpoly.coeff_zero_ne_zero hint (e a).ne_zero⟩
@@ -207,14 +228,13 @@ private noncomputable def minpolyOfRegular {M : Type*} [Monoid M] (e : M ≃* L�
 /-- Given `e : M ≃* Lˣ`, the bijection between monic irreducible polynomials `P ∈ k[X]` of degree
 `Module.finrank k L` with `P.coeff 0 ≠ 0` and Frobenius orbits of regular elements of `M`. -/
 noncomputable def regularFrobeniusOrbitEquiv {M : Type*} [Monoid M] (e : M ≃* Lˣ) :
-    {P : k[X] // P.Monic ∧ Irreducible P ∧ P.natDegree = Module.finrank k L ∧ P.coeff 0 ≠ 0} ≃
+    RegularFrobeniusPoly k L ≃
       {O : Finset M // ∃ a : M, IsFrobeniusRegular k L a ∧
         O = frobeniusOrbit (Nat.card k) (Module.finrank k L) a} where
   toFun := regularFrobeniusOrbitOfPoly k L e
   invFun O := minpolyOfRegular k L e O.property.choose_spec.left
   left_inv P := by
     apply Subtype.ext
-    obtain ⟨hPm, hPi, hPd, -⟩ := P.property
     obtain ⟨u, hu⟩ := exists_unit_root k L P
     set O := regularFrobeniusOrbitOfPoly k L e P
     set a := O.property.choose
@@ -224,11 +244,11 @@ noncomputable def regularFrobeniusOrbitEquiv {M : Type*} [Monoid M] (e : M ≃* 
         frobeniusOrbit (Nat.card k) P.val.natDegree (e.symm.toMonoidHom u) := by
       have ha : a ∈ O.val :=
         O.property.choose_spec.right ▸ mem_frobeniusOrbit_self Module.finrank_pos a
-      simpa [hPd, hO] using ha
+      simpa [P.natDegree_eq, hO] using ha
     have hint : IsIntegral k (e a : L) := .of_finite k (e a : L)
     exact (e.symm.toMonoidHom.eq_of_mem_frobeniusOrbit_map e.symm.injective
-      hPm hPi (minpoly.monic hint) (minpoly.irreducible hint) hu (minpoly.aeval k (e a : L))
-      hmem).symm
+      P.monic P.irreducible (minpoly.monic hint) (minpoly.irreducible hint) hu
+      (minpoly.aeval k (e a : L)) hmem).symm
   right_inv O := by
     apply Subtype.ext
     set a := O.property.choose
@@ -241,8 +261,7 @@ noncomputable def regularFrobeniusOrbitEquiv {M : Type*} [Monoid M] (e : M ≃* 
 /-- Evaluating `regularFrobeniusOrbitEquiv` on a polynomial `P` with any root `u : Lˣ` gives the
 Frobenius orbit of `e.symm u`. -/
 theorem regularFrobeniusOrbitEquiv_apply_of_aeval_eq_zero {M : Type*} [Monoid M] (e : M ≃* Lˣ)
-    (P : {P : k[X] // P.Monic ∧ Irreducible P ∧ P.natDegree = Module.finrank k L ∧ P.coeff 0 ≠ 0})
-    {u : Lˣ} (hu : aeval (u : L) P.val = 0) :
+    (P : RegularFrobeniusPoly k L) {u : Lˣ} (hu : aeval (u : L) P.val = 0) :
     (regularFrobeniusOrbitEquiv k L e P).val =
       frobeniusOrbit (Nat.card k) (Module.finrank k L) (e.symm u) :=
   regularFrobeniusOrbitOfPoly_eq_of_aeval_eq_zero k L e P hu
@@ -251,28 +270,26 @@ theorem regularFrobeniusOrbitEquiv_apply_of_aeval_eq_zero {M : Type*} [Monoid M]
 `regularFrobeniusOrbitEquiv k L e` if and only if `e a` is a root of `P`. -/
 @[simp]
 theorem mem_regularFrobeniusOrbitEquiv_iff {M : Type*} [Monoid M] (e : M ≃* Lˣ)
-    (P : {P : k[X] // P.Monic ∧ Irreducible P ∧ P.natDegree = Module.finrank k L ∧ P.coeff 0 ≠ 0})
-    (a : M) :
+    (P : RegularFrobeniusPoly k L) (a : M) :
     a ∈ (regularFrobeniusOrbitEquiv k L e P).val ↔ aeval (e a : L) P.val = 0 := by
   classical
-  obtain ⟨-, hPi, hPd, -⟩ := P.property
   obtain ⟨u, hu⟩ := exists_unit_root k L P
   have horb : frobeniusOrbit (Nat.card k) (Module.finrank k L) (e.symm u) =
       (frobeniusOrbit (Nat.card k) P.val.natDegree u).image e.symm := by
-    simpa [hPd, MulEquiv.coe_toMonoidHom] using
+    simpa [P.natDegree_eq, MulEquiv.coe_toMonoidHom] using
       (e.symm.toMonoidHom.image_frobeniusOrbit (Nat.card k) P.val.natDegree u).symm
   rw [regularFrobeniusOrbitEquiv_apply_of_aeval_eq_zero k L e P hu, horb, Finset.mem_image]
   constructor
   · rintro ⟨v, hv, rfl⟩
     have hv' : (v : L) ∈ (P.val.aroots L).toFinset := by
-      rw [← TauCeti.FiniteField.image_val_frobeniusOrbit_eq_aroots_toFinset hPi hu]
+      rw [← TauCeti.FiniteField.image_val_frobeniusOrbit_eq_aroots_toFinset P.irreducible hu]
       exact Finset.mem_image_of_mem Units.val hv
-    simpa [hPi.ne_zero] using Multiset.mem_toFinset.mp hv'
+    simpa [P.irreducible.ne_zero] using Multiset.mem_toFinset.mp hv'
   · intro ha
     have ha' : (e a : L) ∈ (frobeniusOrbit (Nat.card k) P.val.natDegree u).image Units.val := by
-      rw [TauCeti.FiniteField.image_val_frobeniusOrbit_eq_aroots_toFinset hPi hu,
+      rw [TauCeti.FiniteField.image_val_frobeniusOrbit_eq_aroots_toFinset P.irreducible hu,
         Multiset.mem_toFinset]
-      simpa [hPi.ne_zero] using ha
+      simpa [P.irreducible.ne_zero] using ha
     obtain ⟨v, hv, hveq⟩ := Finset.mem_image.mp ha'
     exact ⟨v, hv, by simpa using congrArg e.symm (Units.val_injective hveq)⟩
 

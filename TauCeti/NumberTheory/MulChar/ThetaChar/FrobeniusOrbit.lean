@@ -80,7 +80,7 @@ with `P.coeff 0 ≠ 0` and Frobenius orbits of regular multiplicative characters
 mediated by `T.thetaCharMulEquiv hT`. -/
 noncomputable def thetaCharRegularFrobeniusOrbitEquiv
     (hT : ∀ x : Lˣ, T (algebraMap L K x) = 1 → x = 1) :
-    {P : k[X] // P.Monic ∧ Irreducible P ∧ P.natDegree = Module.finrank k L ∧ P.coeff 0 ≠ 0} ≃
+    TauCeti.RegularFrobeniusPoly k L ≃
       {O : Finset (MulChar L ℂ) //
         ∃ χ : MulChar L ℂ, TauCeti.IsFrobeniusRegular k L χ ∧
           O = TauCeti.frobeniusOrbit (Nat.card k) (Module.finrank k L) χ} :=
@@ -90,7 +90,7 @@ noncomputable def thetaCharRegularFrobeniusOrbitEquiv
 gives the Frobenius orbit of `T.thetaCharHom u`. -/
 theorem thetaCharRegularFrobeniusOrbitEquiv_apply_of_aeval_eq_zero
     (hT : ∀ x : Lˣ, T (algebraMap L K x) = 1 → x = 1)
-    (P : {P : k[X] // P.Monic ∧ Irreducible P ∧ P.natDegree = Module.finrank k L ∧ P.coeff 0 ≠ 0})
+    (P : TauCeti.RegularFrobeniusPoly k L)
     {u : Lˣ} (hu : aeval (u : L) P.val = 0) :
     (T.thetaCharRegularFrobeniusOrbitEquiv hT P).val =
       TauCeti.frobeniusOrbit (Nat.card k) (Module.finrank k L) (T.thetaCharHom u) := by
@@ -103,7 +103,7 @@ of `P`. -/
 @[simp]
 theorem mem_thetaCharRegularFrobeniusOrbitEquiv_iff
     (hT : ∀ x : Lˣ, T (algebraMap L K x) = 1 → x = 1)
-    (P : {P : k[X] // P.Monic ∧ Irreducible P ∧ P.natDegree = Module.finrank k L ∧ P.coeff 0 ≠ 0})
+    (P : TauCeti.RegularFrobeniusPoly k L)
     (ψ : MulChar L ℂ) :
     ψ ∈ (T.thetaCharRegularFrobeniusOrbitEquiv hT P).val ↔
       aeval (T.thetaCharMulEquiv hT ψ : L) P.val = 0 :=
