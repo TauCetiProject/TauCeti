@@ -85,7 +85,7 @@ instance isSolvable_solvableRadical [Finite G] : Group.IsSolvable (solvableRadic
     intro _
     rw [sSup_empty]
     infer_instance
-  | @insert N s _ hs ih =>
+  | @insert N s _ _ ih =>
     intro h
     let := (h N (Set.mem_insert _ _)).2
     have hrest : ∀ M ∈ s, M.Normal ∧ Group.IsSolvable M :=
