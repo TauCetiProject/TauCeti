@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Projectivization.Collinear
-public import TauCeti.LinearAlgebra.Projectivization.Collineation
+public import TauCeti.LinearAlgebra.Projectivization.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
@@ -22,6 +22,8 @@ the classical configuration theorems rest.
 
 * `Projectivization.finrank_submodule_sup_submodule`: the line through two distinct points is
   two-dimensional.
+* `Projectivization.rep_mem_span_pair_iff_submodule_le`: `z` lies on the line through `x` and
+  `y` exactly when its representative lies in the span of their representatives.
 * `Projectivization.isCollinear_of_forall_submodule_le`: a set lying on the line through two
   points is collinear.
 * `Projectivization.IsCollinear.submodule_le_sup_of_mem_of_ne`: every point of a collinear set
@@ -57,6 +59,14 @@ theorem ne₁₃_of_not_isCollinear {x y z : ℙ K V} (h : ¬ IsCollinear {x, y,
 theorem ne₂₃_of_not_isCollinear {x y z : ℙ K V} (h : ¬ IsCollinear {x, y, z}) : y ≠ z := by
   rintro rfl
   simp [isCollinear_pair] at h
+
+/-- A triple whose third point repeats the first is collinear. -/
+theorem isCollinear_triple_left_self (x y : ℙ K V) : IsCollinear {x, y, x} := by
+  simp [isCollinear_pair]
+
+/-- A triple whose third point repeats the second is collinear. -/
+theorem isCollinear_triple_right_self (x y : ℙ K V) : IsCollinear {x, y, y} := by
+  simp [isCollinear_pair]
 
 /-- The line through two distinct points of `ℙ K V` is two-dimensional. -/
 theorem finrank_submodule_sup_submodule {x y : ℙ K V} (hxy : x ≠ y) :
@@ -99,6 +109,14 @@ theorem isCollinear_triple_iff_submodule_le_sup {x y z : ℙ K V} (hxy : x ≠ y
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp, forall_eq]
   exact ⟨le_sup_left, le_sup_right, h⟩
 
+/-- The representative of `z` lies in the span of the representatives of `x` and `y`
+exactly when its projective submodule lies in their supremum. -/
+theorem rep_mem_span_pair_iff_submodule_le (x y z : ℙ K V) :
+    z.rep ∈ Submodule.span K {x.rep, y.rep} ↔ z.submodule ≤ x.submodule ⊔ y.submodule := by
+  -- Turn both spans into submodule expressions before replacing the singleton spans.
+  rw [← Set.singleton_union, Submodule.span_union, ← Submodule.span_singleton_le_iff_mem]
+  simp only [← submodule_eq]
+
 /-- Three points given by nonzero vectors `u`, `v`, `w` are collinear when `w` lies in the span
 of `u` and `v`. -/
 theorem isCollinear_mk_of_mem_span {u v w : V} (hu : u ≠ 0) (hv : v ≠ 0) (hw : w ≠ 0)
@@ -107,6 +125,12 @@ theorem isCollinear_mk_of_mem_span {u v w : V} (hu : u ≠ 0) (hv : v ≠ 0) (hw
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff, forall_eq_or_imp, forall_eq,
     submodule_mk, ← Submodule.span_insert, Submodule.span_singleton_le_iff_mem]
   exact ⟨Submodule.subset_span (by simp), Submodule.subset_span (by simp), h⟩
+
+/-- The points given by nonzero vectors `u`, `v` and `u - v` are collinear. -/
+theorem isCollinear_mk_sub {u v : V} (hu : u ≠ 0) (hv : v ≠ 0) (huv : u - v ≠ 0) :
+    IsCollinear {mk K u hu, mk K v hv, mk K (u - v) huv} :=
+  isCollinear_mk_of_mem_span _ _ _ <|
+    Submodule.sub_mem _ (Submodule.subset_span (by simp)) (Submodule.subset_span (by simp))
 
 /-- Two lines, through the distinct points `x ≠ y` and `x' ≠ y'`, with the four points not
 collinear, meet in at most one point: a point collinear with `x, y` and with `x', y'` is

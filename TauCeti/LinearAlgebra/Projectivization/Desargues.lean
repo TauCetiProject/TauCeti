@@ -43,12 +43,9 @@ private theorem mk_sub_eq_of_isCollinear {o u v : V} {x y x' y' p : ℙ K V} (hu
     (h : ¬ IsCollinear {x, y, x', y'}) (hp : IsCollinear {x, y, p})
     (hp' : IsCollinear {x', y', p}) : mk K (u - v) huv = p := by
   subst hx hy hx' hy'
-  refine meet_unique hxy hxy' h ?_ ?_ hp hp'
-  · exact isCollinear_mk_of_mem_span _ _ _ <|
-      Submodule.sub_mem _ (Submodule.subset_span (by simp)) (Submodule.subset_span (by simp))
-  · refine isCollinear_mk_of_mem_span _ _ _ ?_
-    rw [show u - v = (o + u) - (o + v) by abel]
-    exact Submodule.sub_mem _ (Submodule.subset_span (by simp)) (Submodule.subset_span (by simp))
+  refine meet_unique hxy hxy' h (isCollinear_mk_sub hu hv huv) ?_ hp hp'
+  simpa only [add_sub_add_left_eq_sub] using
+    isCollinear_mk_sub (K := K) hu' hv' (by rwa [add_sub_add_left_eq_sub])
 
 /-- Desargues' theorem when the centre `O` is none of the vertices and no vertex is fixed. -/
 private theorem desargues_of_ne {O A B C A' B' C' X Y Z : ℙ K V}
@@ -78,9 +75,9 @@ private theorem desargues_of_ne {O A B C A' B' C' X Y Z : ℙ K V}
   rw [← mk_sub_eq_of_isCollinear hab ha hb ha' hb' hA hB hA' hB' hAB₁ hAB₂ hAB hX hX',
     ← mk_sub_eq_of_isCollinear hac ha hc ha' hc' hA hC hA' hC' hAC₁ hAC₂ hAC hY hY',
     ← mk_sub_eq_of_isCollinear hbc hb hc hb' hc' hB hC hB' hC' hBC₁ hBC₂ hBC hZ hZ']
-  refine isCollinear_mk_of_mem_span _ _ _ ?_
-  rw [show b - c = (a - c) - (a - b) by abel]
-  exact Submodule.sub_mem _ (Submodule.subset_span (by simp)) (Submodule.subset_span (by simp))
+  rw [Set.insert_comm]
+  simpa only [sub_sub_sub_cancel_left] using
+    isCollinear_mk_sub (K := K) hac hab (by rwa [sub_sub_sub_cancel_left])
 
 /-- Desargues' theorem when a vertex is fixed: the fixed vertex is the meet of the two sides
 through it, so two of the meets coincide. -/
@@ -94,18 +91,22 @@ private theorem desargues_of_fixed {A B C A' B' C' X Y Z : ℙ K V}
     (hY : IsCollinear {A, C, Y}) (hY' : IsCollinear {A', C', Y})
     (hZ : IsCollinear {B, C, Z}) (hZ' : IsCollinear {B', C', Z}) :
     IsCollinear {X, Y, Z} := by
-  have h₁ (x y : ℙ K V) : IsCollinear {x, y, x} := by simp [isCollinear_pair]
-  have h₂ (x y : ℙ K V) : IsCollinear {x, y, y} := by simp [isCollinear_pair]
   rcases hfix with rfl | rfl | rfl
-  · obtain rfl : A = X := meet_unique hAB₁ hAB₂ hAB (h₁ _ _) (h₁ _ _) hX hX'
-    obtain rfl : A = Y := meet_unique hAC₁ hAC₂ hAC (h₁ _ _) (h₁ _ _) hY hY'
+  · obtain rfl : A = X := meet_unique hAB₁ hAB₂ hAB
+      (isCollinear_triple_left_self _ _) (isCollinear_triple_left_self _ _) hX hX'
+    obtain rfl : A = Y := meet_unique hAC₁ hAC₂ hAC
+      (isCollinear_triple_left_self _ _) (isCollinear_triple_left_self _ _) hY hY'
     simp [isCollinear_pair]
-  · obtain rfl : B = X := meet_unique hAB₁ hAB₂ hAB (h₂ _ _) (h₂ _ _) hX hX'
-    obtain rfl : B = Z := meet_unique hBC₁ hBC₂ hBC (h₁ _ _) (h₁ _ _) hZ hZ'
-    exact h₁ _ _
-  · obtain rfl : C = Y := meet_unique hAC₁ hAC₂ hAC (h₂ _ _) (h₂ _ _) hY hY'
-    obtain rfl : C = Z := meet_unique hBC₁ hBC₂ hBC (h₂ _ _) (h₂ _ _) hZ hZ'
-    exact h₂ _ _
+  · obtain rfl : B = X := meet_unique hAB₁ hAB₂ hAB
+      (isCollinear_triple_right_self _ _) (isCollinear_triple_right_self _ _) hX hX'
+    obtain rfl : B = Z := meet_unique hBC₁ hBC₂ hBC
+      (isCollinear_triple_left_self _ _) (isCollinear_triple_left_self _ _) hZ hZ'
+    exact isCollinear_triple_left_self _ _
+  · obtain rfl : C = Y := meet_unique hAC₁ hAC₂ hAC
+      (isCollinear_triple_right_self _ _) (isCollinear_triple_right_self _ _) hY hY'
+    obtain rfl : C = Z := meet_unique hBC₁ hBC₂ hBC
+      (isCollinear_triple_right_self _ _) (isCollinear_triple_right_self _ _) hZ hZ'
+    exact isCollinear_triple_right_self _ _
 
 /-- Desargues' theorem when the centre `O` is a vertex: then the two other vertices of the other
 triangle lie on the sides through `O`, and they are two of the meets. -/
@@ -121,31 +122,38 @@ private theorem desargues_of_centre {O A B C A' B' C' X Y Z : ℙ K V}
     (hY : IsCollinear {A, C, Y}) (hY' : IsCollinear {A', C', Y})
     (hZ : IsCollinear {B, C, Z}) (hZ' : IsCollinear {B', C', Z}) :
     IsCollinear {X, Y, Z} := by
-  have h₁ (x y : ℙ K V) : IsCollinear {x, y, x} := by simp [isCollinear_pair]
-  have h₂ (x y : ℙ K V) : IsCollinear {x, y, y} := by simp [isCollinear_pair]
   -- Each collinear triple through the centre is used with its points reordered.
   have hcomm {x y z : ℙ K V} (h : IsCollinear {x, y, z}) : IsCollinear {y, x, z} := by
     rwa [Set.insert_comm]
   have hswap {x y z : ℙ K V} (h : IsCollinear {x, y, z}) : IsCollinear {x, z, y} := by
     rwa [Set.pair_comm]
   rcases hO with rfl | rfl | rfl | rfl | rfl | rfl
-  · obtain rfl : B' = X := meet_unique hAB₁ hAB₂ hAB hOB (h₂ _ _) hX hX'
-    obtain rfl : C' = Y := meet_unique hAC₁ hAC₂ hAC hOC (h₂ _ _) hY hY'
+  · obtain rfl : B' = X := meet_unique hAB₁ hAB₂ hAB hOB (isCollinear_triple_right_self _ _) hX hX'
+    obtain rfl : C' = Y := meet_unique hAC₁ hAC₂ hAC hOC (isCollinear_triple_right_self _ _) hY hY'
     exact hZ'
-  · obtain rfl : A' = X := meet_unique hAB₁ hAB₂ hAB (hcomm hOA) (h₁ _ _) hX hX'
-    obtain rfl : C' = Z := meet_unique hBC₁ hBC₂ hBC hOC (h₂ _ _) hZ hZ'
+  · obtain rfl : A' = X := meet_unique hAB₁ hAB₂ hAB
+      (hcomm hOA) (isCollinear_triple_left_self _ _) hX hX'
+    obtain rfl : C' = Z := meet_unique hBC₁ hBC₂ hBC hOC (isCollinear_triple_right_self _ _) hZ hZ'
     exact hswap hY'
-  · obtain rfl : A' = Y := meet_unique hAC₁ hAC₂ hAC (hcomm hOA) (h₁ _ _) hY hY'
-    obtain rfl : B' = Z := meet_unique hBC₁ hBC₂ hBC (hcomm hOB) (h₁ _ _) hZ hZ'
+  · obtain rfl : A' = Y := meet_unique hAC₁ hAC₂ hAC
+      (hcomm hOA) (isCollinear_triple_left_self _ _) hY hY'
+    obtain rfl : B' = Z := meet_unique hBC₁ hBC₂ hBC
+      (hcomm hOB) (isCollinear_triple_left_self _ _) hZ hZ'
     exact hcomm (hswap hX')
-  · obtain rfl : B = X := meet_unique hAB₁ hAB₂ hAB (h₂ _ _) (hswap hOB) hX hX'
-    obtain rfl : C = Y := meet_unique hAC₁ hAC₂ hAC (h₂ _ _) (hswap hOC) hY hY'
+  · obtain rfl : B = X := meet_unique hAB₁ hAB₂ hAB
+      (isCollinear_triple_right_self _ _) (hswap hOB) hX hX'
+    obtain rfl : C = Y := meet_unique hAC₁ hAC₂ hAC
+      (isCollinear_triple_right_self _ _) (hswap hOC) hY hY'
     exact hZ
-  · obtain rfl : A = X := meet_unique hAB₁ hAB₂ hAB (h₁ _ _) (hcomm (hswap hOA)) hX hX'
-    obtain rfl : C = Z := meet_unique hBC₁ hBC₂ hBC (h₂ _ _) (hswap hOC) hZ hZ'
+  · obtain rfl : A = X := meet_unique hAB₁ hAB₂ hAB
+      (isCollinear_triple_left_self _ _) (hcomm (hswap hOA)) hX hX'
+    obtain rfl : C = Z := meet_unique hBC₁ hBC₂ hBC
+      (isCollinear_triple_right_self _ _) (hswap hOC) hZ hZ'
     exact hswap hY
-  · obtain rfl : A = Y := meet_unique hAC₁ hAC₂ hAC (h₁ _ _) (hcomm (hswap hOA)) hY hY'
-    obtain rfl : B = Z := meet_unique hBC₁ hBC₂ hBC (h₁ _ _) (hcomm (hswap hOB)) hZ hZ'
+  · obtain rfl : A = Y := meet_unique hAC₁ hAC₂ hAC
+      (isCollinear_triple_left_self _ _) (hcomm (hswap hOA)) hY hY'
+    obtain rfl : B = Z := meet_unique hBC₁ hBC₂ hBC
+      (isCollinear_triple_left_self _ _) (hcomm (hswap hOB)) hZ hZ'
     exact hcomm (hswap hX)
 
 /-- **Desargues' theorem** in the projective space `ℙ K V` over a division ring `K`: two
