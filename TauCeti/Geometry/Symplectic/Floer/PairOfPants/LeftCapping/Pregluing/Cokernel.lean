@@ -86,7 +86,7 @@ operator along `w_R = preglueAffineEnd c 1 ∞ x u v R` on conformal jets is ess
 the capped surface, the orthogonal complement of the range of the realization
 `D_{w_R} : W^{1,2}_0(ℂ ∖ {1}, V) → L²(ℂ ∖ {1}, V)` is zero. -/
 theorem
-eventually_orthogonal_range_floerConformalSobolevOperator_preglueAffineEnd_eq_bot_of_cappedExchange
+eventually_orthogonal_range_floerConformalSobolevOperator_cappedExchange_preglueAffineEnd_eq_bot
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContDiff ℝ 4 (uncurry (H q))) {L : ℝ} (hL : 4 < L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
     {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V}
