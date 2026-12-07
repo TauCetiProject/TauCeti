@@ -38,16 +38,14 @@ private theorem ae_leftInverse_indexed (hi : Measurable iα) (hj : Measurable i�
     intro i
     have hj' : ∀ᵐ x ∂(μ.restrict (iα ⁻¹' {i})), iβ ((e i).toFun x) = i :=
       (e i).measurePreserving.quasiMeasurePreserving.ae
-        (ae_restrict_mem (hj (measurableSet_singleton i)))
-    filter_upwards [ae_restrict_mem (hi (measurableSet_singleton i)), hj', (e i).left_inv_ae]
+        (ν.ae_restrict_preimage_singleton hj i)
+    filter_upwards [μ.ae_restrict_preimage_singleton hi i, hj', (e i).left_inv_ae]
       with x hx hfx hleft
-    have hxi : iα x = i := mem_singleton_iff.mp hx
     -- Name the underlying maps to avoid rewriting the indices of the dependent isomorphisms.
     let F (i : ι) := (e i).toFun
     let G (i : ι) := (e i).invFun
     change G (iβ (F (iα x) x)) (F (iα x) x) = id x
-    have hfx' : iβ (F i x) = i := mem_singleton_iff.mp hfx
-    rw [hxi, hfx']
+    rw [hx, hfx]
     exact hleft
   exact (Measure.ae_sum_iff.2 hsum).filter_mono
     (le_of_eq (congrArg ae (μ.sum_restrict_preimage_singleton hi).symm))
@@ -89,8 +87,7 @@ def ofPartitions (hi : Measurable iα) (hj : Measurable iβ)
 theorem ofPartitions_toFun_ae_eq (hi : Measurable iα) (hj : Measurable iβ)
     (e : ∀ i, Mod0MeasureIso α β (μ.restrict (iα ⁻¹' {i})) (ν.restrict (iβ ⁻¹' {i}))) (i : ι) :
     (ofPartitions hi hj e).toFun =ᵐ[μ.restrict (iα ⁻¹' {i})] (e i).toFun := by
-  filter_upwards [ae_restrict_mem (hi (measurableSet_singleton i))] with x hx
-  have hxi : iα x = i := mem_singleton_iff.mp hx
+  filter_upwards [μ.ae_restrict_preimage_singleton hi i] with x hx
   subst i
   simp only [ofPartitions_toFun]
 
@@ -98,8 +95,7 @@ theorem ofPartitions_toFun_ae_eq (hi : Measurable iα) (hj : Measurable iβ)
 theorem ofPartitions_invFun_ae_eq (hi : Measurable iα) (hj : Measurable iβ)
     (e : ∀ i, Mod0MeasureIso α β (μ.restrict (iα ⁻¹' {i})) (ν.restrict (iβ ⁻¹' {i}))) (i : ι) :
     (ofPartitions hi hj e).invFun =ᵐ[ν.restrict (iβ ⁻¹' {i})] (e i).invFun := by
-  filter_upwards [ae_restrict_mem (hj (measurableSet_singleton i))] with y hy
-  have hyi : iβ y = i := mem_singleton_iff.mp hy
+  filter_upwards [ν.ae_restrict_preimage_singleton hj i] with y hy
   subst i
   simp only [ofPartitions_invFun]
 

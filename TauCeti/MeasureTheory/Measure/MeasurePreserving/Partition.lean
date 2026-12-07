@@ -39,8 +39,7 @@ theorem of_countable_fibres (hi : Measurable iα) (hj : Measurable iβ)
     ← ν.sum_restrict_preimage_singleton hj]
   congr 1
   funext i
-  exact ((hf i).congr hm ((ae_restrict_mem (hi (measurableSet_singleton i))).mono fun x hx ↦ by
-    have hxi : iα x = i := mem_singleton_iff.mp hx
-    simp only [hxi])).map_eq
+  exact ((hf i).congr hm ((μ.ae_restrict_preimage_singleton hi i).mono fun x hx ↦ by
+    simp only [hx])).map_eq
 
 end MeasureTheory.MeasurePreserving
