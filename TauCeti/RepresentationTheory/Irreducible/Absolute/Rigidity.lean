@@ -61,6 +61,8 @@ congruent to `1` have equivalent reductions but, in general, different determina
 
 * `Representation.isAbsolutelyIrreducible_baseChange_of_baseChange`: absolute irreducibility of one
   fibre of a representation on a finite free module passes to every field containing the ring.
+* `Representation.isAbsolutelyIrreducible_of_baseChange`: over a field, absolute irreducibility
+  descends from any extension of scalars.
 * `Representation.trace_eq_of_nonempty_equiv_baseChange_residueField`: representations with
   equivalent closed fibres over a ring with zero Jacobson radical have the same traces.
 * `Representation.IntertwiningMap.exists_eq_smul_and_baseChange_ne_zero`: over a principal ideal
@@ -248,5 +250,22 @@ theorem nonempty_equiv_of_nonempty_equiv_baseChange_residueField [IsDomain A]
   obtain ⟨-, φ, -, hφ⟩ := f.exists_eq_smul_and_baseChange_ne_zero hf
   exact φ.nonempty_equiv_of_baseChange_ne_zero (fun m _ ↦ (hρ m).isIrreducible)
     (fun m _ ↦ (hσ m).isIrreducible) hφ
+
+section Descent
+
+variable {k K G V : Type*} [Field k] [Field K] [Algebra k K] [Monoid G] [AddCommGroup V]
+  [Module k V]
+
+/-- **Absolute irreducibility descends along field extensions.** A representation over a field
+`k` that becomes absolutely irreducible after extending scalars to some field `K` is already
+absolutely irreducible. -/
+theorem isAbsolutelyIrreducible_of_baseChange {ρ : Representation k G V}
+    (h : (baseChange K ρ).IsAbsolutelyIrreducible) : ρ.IsAbsolutelyIrreducible :=
+  have : FiniteDimensional k V := Module.finite_of_finrank_pos <| by
+    simpa only [Module.finrank_baseChange] using h.finrank_pos
+  (Equiv.mk (_root_.TensorProduct.lid k V) fun g ↦ by ext; simp).isAbsolutelyIrreducible_iff.mp
+    (isAbsolutelyIrreducible_baseChange_of_baseChange (K := k) h)
+
+end Descent
 
 end Representation
