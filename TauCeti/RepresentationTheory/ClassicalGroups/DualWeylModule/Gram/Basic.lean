@@ -71,9 +71,11 @@ and that of its transpose `gᵀ` are adjoint, `⟨v, S(g) *ᵥ w⟩ = ⟨S(gᵀ)
 * `TauCeti.DualWeylModule.det_gramMatrix_eq_intCast` and
   `TauCeti.DualWeylModule.det_gramMatrix_ne_zero`: `det G` is the cast of the integer Gram
   determinant, and is nonzero in characteristic zero.
-* `TauCeti.DualWeylModule.gramMatrix_apply_highestWeight` and
-  `TauCeti.DualWeylModule.col_gramMatrix_highestWeight`: the highest-weight column of the Weyl
-  Gram matrix is the standard basis vector `Pi.single (BoundedSSYT.highestWeight μ hN) 1`.
+* `TauCeti.DualWeylModule.gramMatrix_apply_highestWeight`,
+  `TauCeti.DualWeylModule.gramMatrix_highestWeight_apply`,
+  `TauCeti.DualWeylModule.col_gramMatrix_highestWeight`, and
+  `TauCeti.DualWeylModule.row_gramMatrix_highestWeight`: the highest-weight column and row of the
+  Weyl Gram matrix are the standard basis vector `Pi.single (BoundedSSYT.highestWeight μ hN) 1`.
 
 ## References
 
@@ -452,6 +454,24 @@ theorem col_gramMatrix_highestWeight [DecidableEq (BoundedSSYT N μ)] (hN : μ.c
       Pi.single (BoundedSSYT.highestWeight μ hN) (1 : R) := by
   ext U
   simp [Matrix.col_apply, Pi.single_apply]
+
+/-- The highest-weight row of `gramMatrix R N μ` is the standard basis vector at
+`BoundedSSYT.highestWeight μ hN`, over every commutative ring `R`. -/
+@[simp]
+theorem gramMatrix_highestWeight_apply [DecidableEq (BoundedSSYT N μ)] (hN : μ.colLen 0 ≤ N)
+    (U : BoundedSSYT N μ) :
+    gramMatrix R N μ (BoundedSSYT.highestWeight μ hN) U =
+      if U = BoundedSSYT.highestWeight μ hN then 1 else 0 := by
+  rw [isSymm_gramMatrix.apply, gramMatrix_apply_highestWeight]
+
+/-- The highest-weight row of `gramMatrix R N μ` is the standard basis vector
+`Pi.single (BoundedSSYT.highestWeight μ hN) 1` over every commutative ring `R`. -/
+@[simp]
+theorem row_gramMatrix_highestWeight [DecidableEq (BoundedSSYT N μ)] (hN : μ.colLen 0 ≤ N) :
+    (gramMatrix R N μ).row (BoundedSSYT.highestWeight μ hN) =
+      Pi.single (BoundedSSYT.highestWeight μ hN) (1 : R) := by
+  ext U
+  simp [Matrix.row_apply, Pi.single_apply]
 
 end DualWeylModule
 
