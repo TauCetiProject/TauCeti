@@ -12,13 +12,17 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.AdjointComp
 import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral.Mul
 
 /-!
-# Recovering a self-adjoint operator from its spectral measure
+# Canonical spectral measures of self-adjoint operators and real multipliers
 
 The integral of the real coordinate against the canonical spectral PVM equals the original
 self-adjoint partial operator, including its full domain. Bounded spectral cuts converge in
 the graph, and maximality of self-adjoint operators identifies the two partial maps.
-`IsSelfAdjoint.eq_spectralPVM_of_spectralIntegral_ofReal_eq` proves uniqueness of the PVM
-representing the whole coordinate operator by comparing resolvent matrix elements.
+`IsSelfAdjoint.eq_spectralPVM_of_spectralIntegral_ofReal_eq` identifies any PVM representing
+the whole real coordinate operator with its canonical PVM.
+`IsSelfAdjoint.spectralPVM_eq_map_of_spectralIntegral_ofReal_eq` identifies the canonical PVM
+of a whole real multiplier with the pushforward PVM under that multiplier.
+`IsSelfAdjoint.spectralPVM_adjointComp_eq_map_sq` identifies the canonical PVM of `Q.adjointComp`
+with the pushforward of the self-adjoint `Q`'s PVM under `t ↦ t²`, without positivity of `Q`.
 
 ## References
 
@@ -110,11 +114,7 @@ theorem _root_.IsSelfAdjoint.eq_spectralPVM_of_spectralIntegral_ofReal_eq {A : H
   have hfg (t : ℝ) : (t : ℂ) * r t = g t := by
     simp only [r, g, BoundedBorelFunction.resolventSymbol_apply,
       _root_.smul_apply, _root_.sub_apply, _root_.one_apply, smul_eq_mul]
-    have hd : z - (t : ℂ) ≠ 0 := by
-      intro he
-      have hi := congrArg Complex.im he
-      simp only [Complex.sub_im, Complex.ofReal_im, sub_zero, Complex.zero_im] at hi
-      exact hz.ne' hi
+    have hd : z - (t : ℂ) ≠ 0 := sub_ofReal_ne_zero_of_mem_upperHalfPlaneSet hz t
     field_simp [hd]
     ring
   have hp := P.mk_integral_mem_graph_spectralIntegral_of_ae_mul_eq

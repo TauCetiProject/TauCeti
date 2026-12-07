@@ -39,19 +39,12 @@ namespace Real
 /-- The real square-root symbol, set to zero on the negative half-line. -/
 noncomputable def sqrtSymbol (t : ℝ) : ℂ := (Real.sqrt (max t 0) : ℂ)
 
-/-- The square root of the positive part of the real coordinate is measurable. -/
-theorem measurable_sqrt_max : Measurable (fun t : ℝ ↦ Real.sqrt (max t 0)) :=
-  (Real.continuous_sqrt.comp (continuous_id.max continuous_const)).measurable
-
 /-- The complex square-root symbol is measurable. -/
 theorem measurable_sqrtSymbol : Measurable sqrtSymbol :=
-  Complex.continuous_ofReal.measurable.comp measurable_sqrt_max
+  Complex.continuous_ofReal.measurable.comp (measurable_id.max measurable_const).sqrt
 
 /-- The square-root symbol is the complex inclusion of the square root of the positive part. -/
 theorem sqrtSymbol_apply (t : ℝ) : sqrtSymbol t = (Real.sqrt (max t 0) : ℂ) := (rfl)
-
-/-- The symbol equals its real-multiplier representation as a whole function. -/
-theorem sqrtSymbol_eq : sqrtSymbol = (fun t ↦ (Real.sqrt (max t 0) : ℂ)) := (rfl)
 
 /-- The squared norm of the square-root symbol is the positive part. -/
 @[simp]
@@ -99,16 +92,18 @@ private theorem sqrtPosPart_eq_spectralIntegral_ofReal {A : H →ₗ.[ℂ] H}
     (hA : IsSelfAdjoint A) :
     A.sqrtPosPart hA = (A.spectralPVM hA).spectralIntegral
       (fun t ↦ (Real.sqrt (max t 0) : ℂ))
-      (Complex.continuous_ofReal.measurable.comp Real.measurable_sqrt_max) := by
+      (Complex.continuous_ofReal.measurable.comp
+        (measurable_id.max measurable_const).sqrt) := by
   rw [hA.sqrtPosPart_eq_spectralIntegral]
   apply (A.spectralPVM hA).spectralIntegral_congr_ae _ _
-  exact Eventually.of_forall (congrFun Real.sqrtSymbol_eq)
+  exact Eventually.of_forall fun t ↦ Real.sqrtSymbol_apply t
 
 /-- The positive-part square root is self-adjoint for every self-adjoint operator. -/
 theorem _root_.IsSelfAdjoint.isSelfAdjoint_sqrtPosPart {A : H →ₗ.[ℂ] H}
     (hA : IsSelfAdjoint A) : IsSelfAdjoint (A.sqrtPosPart hA) := by
   rw [sqrtPosPart_eq_spectralIntegral_ofReal hA]
-  exact (A.spectralPVM hA).isSelfAdjoint_spectralIntegral_ofReal Real.measurable_sqrt_max
+  exact (A.spectralPVM hA).isSelfAdjoint_spectralIntegral_ofReal
+    (measurable_id.max measurable_const).sqrt
 
 /-- Matrix elements are the square-root symbol's polarized spectral integral. -/
 theorem _root_.IsSelfAdjoint.inner_sqrtPosPart_apply {A : H →ₗ.[ℂ] H}
@@ -127,12 +122,14 @@ theorem _root_.IsSelfAdjoint.re_inner_sqrtPosPart_apply_nonneg {A : H →ₗ.[�
   have he := sqrtPosPart_eq_spectralIntegral_ofReal hA
   have hx : (x : H) ∈ ((A.spectralPVM hA).spectralIntegral
       (fun t ↦ (Real.sqrt (max t 0) : ℂ))
-      (Complex.continuous_ofReal.measurable.comp Real.measurable_sqrt_max)).domain := by
+      (Complex.continuous_ofReal.measurable.comp
+        (measurable_id.max measurable_const).sqrt)).domain := by
     rw [← he]
     exact x.property
   rw [hA.isSelfAdjoint_sqrtPosPart.isFormalAdjoint x x, LinearPMap.congr_fun he x.property hx]
   exact (A.spectralPVM hA).re_inner_spectralIntegral_ofReal_nonneg
-    Real.measurable_sqrt_max ⟨x, hx⟩ (Eventually.of_forall fun t ↦ Real.sqrt_nonneg _)
+    (measurable_id.max measurable_const).sqrt ⟨x, hx⟩
+    (Eventually.of_forall fun t ↦ Real.sqrt_nonneg _)
 
 /-- The full adjoint product of the root is the positive-part spectral multiplier,
 without assuming positivity of the original self-adjoint operator. -/
@@ -143,7 +140,7 @@ theorem _root_.IsSelfAdjoint.adjointComp_sqrtPosPart_eq_spectralIntegral_max
       (Complex.continuous_ofReal.measurable.comp (measurable_id.max measurable_const)) := by
   rw [sqrtPosPart_eq_spectralIntegral_ofReal hA]
   refine ((A.spectralPVM hA).adjointComp_spectralIntegral_ofReal
-    Real.measurable_sqrt_max).trans ?_
+    (measurable_id.max measurable_const).sqrt).trans ?_
   apply (A.spectralPVM hA).spectralIntegral_congr_ae _ _
   exact Eventually.of_forall fun t ↦ congrArg Complex.ofReal (Real.sq_sqrt (le_max_right t 0))
 
@@ -251,7 +248,7 @@ theorem _root_.IsSelfAdjoint.sqrtPosPart_eq_of_adjointComp_eq {A Q : H →ₗ.[�
 
 /-- A positive self-adjoint operator has a unique positive self-adjoint root with the original
 full adjoint product, including equality of domains. -/
-theorem _root_.IsSelfAdjoint.existsUnique_positiveSqrt {A : H →ₗ.[ℂ] H}
+theorem _root_.IsSelfAdjoint.existsUnique_sqrtPosPart {A : H →ₗ.[ℂ] H}
     (hA : IsSelfAdjoint A) (hpos : ∀ x : A.domain, 0 ≤ (inner ℂ (A x) (x : H)).re) :
     ∃! Q : H →ₗ.[ℂ] H, IsSelfAdjoint Q ∧
       (∀ x : Q.domain, 0 ≤ (inner ℂ (Q x) (x : H)).re) ∧ Q.adjointComp = A := by
