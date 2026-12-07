@@ -11,12 +11,14 @@ public import TauCeti.GroupTheory.SpecificGroups.MotionGroup.Basic
 /-!
 # The spherical functions of the motion group
 
-For `λ ∈ ℂ` the function `φ_λ(a, k) = Ω_n(λ, |a|)` on the motion group `M(n) = ℝⁿ ⋊ SO(n)`,
-with `Ω_n` the zonal Bessel function `TauCeti.besselZonal`, is the spherical function of the
-Gel'fand pair `(M(n), SO(n))` with parameter `λ` (Dieudonné, §16, (188)–(192), pp. 55–56;
+For `λ ∈ ℂ` define the radial formula `φ_λ(a, k) = Ω_n(λ, |a|)` on the motion group
+`M(n) = ℝⁿ ⋊ SO(n)`, with `Ω_n` the zonal Bessel function `TauCeti.besselZonal`. For `n ≥ 2`,
+this is the spherical function of the Gel'fand pair `(M(n), SO(n))` with parameter `λ`
+(Dieudonné, §16, (188)–(192), pp. 55–56;
 Vilenkin–Klimyk, Vol. 2, §9.3.2 (8)–(10), p. 48). It depends only on the length of the
-translation part, equals `1` at the identity for `n ≥ 1`, and the parameter is determined up to
-sign: `φ_λ = φ_μ` exactly when `λ² = μ²`, since `Ω_n(λ, ·)` has second derivative `-λ²/n` at `0`.
+translation part and equals `1` at the identity for `n ≥ 1`. For `n ≥ 1`, the parameter is
+determined up to sign: `φ_λ = φ_μ` exactly when `λ² = μ²`, since `Ω_n(λ, ·)` has second
+derivative `-λ²/n` at `0`.
 
 ## Main definitions
 
@@ -48,14 +50,33 @@ public section
 
 namespace TauCeti
 
-/-- The spherical function `φ_λ(a, k) = Ω_n(λ, |a|)` of the motion group `M(n)` with parameter
-`λ ∈ ℂ`, where `Ω_n` is the zonal Bessel function. -/
+/-- The radial formula `φ_λ(a, k) = Ω_n(λ, |a|)` on the motion group `M(n)` with parameter
+`λ ∈ ℂ`, where `Ω_n` is the zonal Bessel function. For `n ≥ 2`, this is a spherical function
+of `(M(n), SO(n))`. -/
 noncomputable def motionSphericalFunction (n : ℕ) (lam : ℂ) (g : MotionGroup n) : ℂ :=
   besselZonal n lam ‖g.left.toAdd‖
 
 /-- Unfolding `motionSphericalFunction`. -/
 theorem motionSphericalFunction_def (n : ℕ) (lam : ℂ) (g : MotionGroup n) :
     motionSphericalFunction n lam g = besselZonal n lam ‖g.left.toAdd‖ := (rfl)
+
+/-- `φ_λ = 0` in dimension zero. -/
+@[simp]
+theorem motionSphericalFunction_zero (lam : ℂ) (g : MotionGroup 0) :
+    motionSphericalFunction 0 lam g = 0 := by
+  simp only [motionSphericalFunction_def, besselZonal_zero]
+
+/-- `φ_0(g) = 1` for `n ≥ 1`. -/
+@[simp]
+theorem motionSphericalFunction_zero_left {n : ℕ} (hn : 1 ≤ n) (g : MotionGroup n) :
+    motionSphericalFunction n 0 g = 1 := by
+  simp only [motionSphericalFunction_def, besselZonal_zero_left hn]
+
+/-- The radial formula is even in the frequency: `φ_{-λ}(g) = φ_λ(g)`. -/
+@[simp]
+theorem motionSphericalFunction_neg (n : ℕ) (lam : ℂ) (g : MotionGroup n) :
+    motionSphericalFunction n (-lam) g = motionSphericalFunction n lam g := by
+  simp only [motionSphericalFunction_def, besselZonal_neg_left]
 
 /-- `φ_λ(a, k) = Ω_n(λ, |a|)` at an explicit motion. This is not a simp lemma: simp rewrites
 `⟨a, k⟩` to `inl a * inr k` (`SemidirectProduct.mk_eq_inl_mul_inr`), which
@@ -76,10 +97,7 @@ theorem motionSphericalFunction_inl (n : ℕ) (lam : ℂ) (a : EuclideanSpace �
 theorem motionSphericalFunction_inv (n : ℕ) (lam : ℂ) (g : MotionGroup n) :
     motionSphericalFunction n lam g⁻¹ = motionSphericalFunction n lam g := by
   rw [motionSphericalFunction_def, motionSphericalFunction_def, MotionGroup.inv_left_toAdd,
-    norm_neg]
-  -- As a matrix, the unitary `Submonoid.inclusion _ k` is `k` itself, by definition.
-  exact congrArg _ (Matrix.UnitaryGroup.norm_toEuclideanLin
-    (Submonoid.inclusion Matrix.specialUnitaryGroup_le_unitaryGroup g.right⁻¹) _)
+    norm_neg, Matrix.SpecialUnitaryGroup.norm_toEuclideanLin]
 
 /-- `φ_λ(k g) = φ_λ(g)` for a rotation `k`. -/
 @[simp]
@@ -88,10 +106,8 @@ theorem motionSphericalFunction_inr_mul (n : ℕ) (lam : ℂ)
     motionSphericalFunction n lam (SemidirectProduct.inr k * g) =
       motionSphericalFunction n lam g := by
   rw [motionSphericalFunction_def, motionSphericalFunction_def, MotionGroup.mul_left_toAdd,
-    SemidirectProduct.left_inr, SemidirectProduct.right_inr, toAdd_one, zero_add]
-  -- As a matrix, the unitary `Submonoid.inclusion _ k` is `k` itself, by definition.
-  exact congrArg _ (Matrix.UnitaryGroup.norm_toEuclideanLin
-    (Submonoid.inclusion Matrix.specialUnitaryGroup_le_unitaryGroup k) _)
+    SemidirectProduct.left_inr, SemidirectProduct.right_inr, toAdd_one, zero_add,
+    Matrix.SpecialUnitaryGroup.norm_toEuclideanLin]
 
 /-- `φ_λ(g k) = φ_λ(g)` for a rotation `k`. -/
 @[simp]
@@ -108,6 +124,14 @@ theorem motionSphericalFunction_one {n : ℕ} (hn : 1 ≤ n) (lam : ℂ) :
     motionSphericalFunction n lam 1 = 1 := by
   rw [motionSphericalFunction_def, MotionGroup.one_left_toAdd, norm_zero,
     besselZonal_zero_right hn]
+
+/-- `φ_λ(k) = 1` for a pure rotation in dimension `n ≥ 1`. -/
+@[simp]
+theorem motionSphericalFunction_inr {n : ℕ} (hn : 1 ≤ n) (lam : ℂ)
+    (k : Matrix.specialOrthogonalGroup (Fin n) ℝ) :
+    motionSphericalFunction n lam (SemidirectProduct.inr k) = 1 := by
+  simpa only [one_mul, motionSphericalFunction_one hn] using
+    motionSphericalFunction_mul_inr n lam 1 k
 
 /-- **The parameter is determined up to sign**: for `n ≥ 1`, `φ_λ = φ_μ` exactly when
 `λ² = μ²`. -/
