@@ -71,6 +71,7 @@ permutation `σ` with `F ≤ H.comap σ`; when `H` has no more edges than `F`, i
 * `SimpleGraph.labelledCopyCount_eq_natCard_iso` and `SimpleGraph.labelledCopyCount_self`: if `H`
   has at most as many edges as `G`, the labelled copies of `G` in `H` are the isomorphisms
   `G ≃g H`; in particular those of `G` in itself are its automorphisms.
+* `SimpleGraph.natCard_iso_self_pos`: a graph on a finite vertex type has an automorphism.
 -/
 
 public section
@@ -376,6 +377,12 @@ omit [Fintype W] in
 /-- The labelled copies of a graph on a finite vertex type in itself are its automorphisms. -/
 theorem labelledCopyCount_self (G : SimpleGraph V) : G.labelledCopyCount G = Nat.card (G ≃g G) :=
   labelledCopyCount_eq_natCard_iso le_rfl
+
+omit [Fintype V] [Fintype W] in
+/-- A graph on a finite vertex type has at least one automorphism, the identity. -/
+theorem natCard_iso_self_pos [Finite V] (G : SimpleGraph V) : 0 < Nat.card (G ≃g G) :=
+  have := Fintype.ofFinite V
+  labelledCopyCount_self G ▸ labelledCopyCount_pos.2 .rfl
 
 end SameVertices
 

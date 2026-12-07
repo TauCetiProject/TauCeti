@@ -88,6 +88,7 @@ theorem arrowCount_def (G H F : SimpleGraph V) :
   (rfl)
 
 /-- The arrow count `arrowCount G H F` vanishes unless `F ≤ G`. -/
+@[simp]
 theorem arrowCount_eq_zero_of_not_le {G H F : SimpleGraph V} (h : ¬F ≤ G) :
     arrowCount G H F = 0 := by
   rw [arrowCount_def, Nat.card_eq_zero]
@@ -97,6 +98,7 @@ variable [Fintype V]
 
 /-- The permutations `σ` with `G ⊓ H.comap σ = G` are those with `G ≤ H.comap σ`, so
 `arrowCount G H G` is the number of labelled copies of `G` in `H`. -/
+@[simp]
 theorem arrowCount_eq_labelledCopyCount (G H : SimpleGraph V) :
     arrowCount G H G = H.labelledCopyCount G := by
   simp_rw [arrowCount_def, labelledCopyCount_eq_natCard_perm, inf_eq_left]
@@ -180,12 +182,6 @@ theorem IsEdgeHypomorphic.arrowCount_sub_arrowCount [Finite V] {G H F : SimpleGr
     rw [h.labelledCopyCount_eq X hlt, sub_self]
 
 /-! ### Nash-Williams' criteria -/
-
-omit [Fintype V] [DecidableEq V] in
-/-- A graph on a finite vertex type has at least one automorphism, the identity. -/
-private theorem natCard_iso_self_pos [Finite V] (G : SimpleGraph V) : 0 < Nat.card (G ≃g G) :=
-  have := Fintype.ofFinite V
-  labelledCopyCount_self G ▸ labelledCopyCount_pos.2 .rfl
 
 omit [Fintype V] [DecidableEq V] in
 /-- **Nash-Williams' first criterion.** If, for some spanning subgraph `F` of `G`, every graph `H`
