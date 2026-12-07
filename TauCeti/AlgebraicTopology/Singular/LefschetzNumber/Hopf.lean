@@ -46,9 +46,9 @@ is `sign π` or `0` (`TauCeti.OrderedSimplicialChain.tupleChain_vertexEmbedding_
 the simplices, the index of `|f|` is the alternating sum of the traces of `f_#` over every
 commutative ring
 (`PreAbstractSimplicialComplex.SimplicialMap.`
-`intCast_globalFixedPointIndex_realizationMap_eq_finsum_trace`), and the Hopf trace formula, with
-`f` as a simplicial approximation of `|f|`, identifies this sum with the Lefschetz number
-(`PreAbstractSimplicialComplex.SimplicialMap.IsSimplicialApproximation.`
+`intCast_globalFixedPointIndex_realizationMap_eq_finsum_neg_one_pow_trace`), and the Hopf trace
+formula, with `f` as a simplicial approximation of `|f|`, identifies this sum with the Lefschetz
+number (`PreAbstractSimplicialComplex.SimplicialMap.IsSimplicialApproximation.`
 `finsum_neg_one_pow_trace_eq_lefschetzNumber`).
 
 For a general continuous self-map `φ` of `|K|`, the same argument applies to the endomorphism
@@ -61,7 +61,7 @@ the subdivision operator `Sd^r`, which are not treated here.
 * `AbstractSimplicialComplex.intCast_hopfSimplexIndex_realizationMap`: the index of the Hopf
   modification of `|f|` on the open simplex of a `q`-cell `c` is `(-1) ^ q (f_#)_(c, c)`.
 * `PreAbstractSimplicialComplex.SimplicialMap.`
-  `intCast_globalFixedPointIndex_realizationMap_eq_finsum_trace`:
+  `intCast_globalFixedPointIndex_realizationMap_eq_finsum_neg_one_pow_trace`:
   `i(|f|) = ∑ₙ (-1) ^ n tr (f_# : Cₙ(K; R) → Cₙ(K; R))` over every commutative ring `R`.
 * `PreAbstractSimplicialComplex.SimplicialMap.`
   `intCast_globalFixedPointIndex_realizationMap_eq_lefschetzNumber`:
@@ -464,7 +464,8 @@ of `ψ` is the sum of its indices on the open simplices
 the open simplex of an `n`-cell `c` that index is `(-1) ^ n` times the diagonal entry of `f_#` at
 `c` (`AbstractSimplicialComplex.intCast_hopfSimplexIndex_realizationMap`), and the trace is the sum
 of the diagonal entries (`TauCeti.trace_hom_orderedSimplicialChainComplex_X_eq_sum`). -/
-theorem intCast_globalFixedPointIndex_realizationMap_eq_finsum_trace (R : Type*) [CommRing R] :
+theorem intCast_globalFixedPointIndex_realizationMap_eq_finsum_neg_one_pow_trace (R : Type*)
+    [CommRing R] :
     (f.realizationMap.globalFixedPointIndex : R) = ∑ᶠ n : ℕ, (-1 : R) ^ n *
       LinearMap.trace R _ ((TauCeti.orderedSimplicialChainComplexMap R f).f n).hom := by
   classical
@@ -505,7 +506,7 @@ Lefschetz number, over every field `k`:
 
 The index is the alternating sum of the traces of `f_#` on ordered chains
 (`PreAbstractSimplicialComplex.SimplicialMap.`
-`intCast_globalFixedPointIndex_realizationMap_eq_finsum_trace`),
+`intCast_globalFixedPointIndex_realizationMap_eq_finsum_neg_one_pow_trace`),
 and by the Hopf trace formula that sum is the Lefschetz number, `f` being a simplicial
 approximation of `|f|`
 (`PreAbstractSimplicialComplex.SimplicialMap.IsSimplicialApproximation.`
@@ -528,6 +529,6 @@ theorem intCast_globalFixedPointIndex_realizationMap_eq_lefschetzNumber {ι : Ty
     rw [hcomp]
     exact isSimplicialApproximation_realizationMap_iff.2 rfl
   rw [← hl.finsum_neg_one_pow_trace_eq_lefschetzNumber k hS ha, Category.id_comp,
-    intCast_globalFixedPointIndex_realizationMap_eq_finsum_trace]
+    intCast_globalFixedPointIndex_realizationMap_eq_finsum_neg_one_pow_trace]
 
 end PreAbstractSimplicialComplex.SimplicialMap
