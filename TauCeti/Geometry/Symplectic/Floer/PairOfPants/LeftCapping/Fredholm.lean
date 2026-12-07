@@ -171,8 +171,8 @@ private theorem abs_det_mul_norm_sq_le_mul_sobolevDensity_cappedEndChart (hc₀ 
       ((one.hasDerivAt_cylindricalEndLift _).comp _
         ((hasDerivAt_id (Complex.equivRealProdCLM.symm ζ)).const_mul (one.endSign : ℂ)))
       (by rw [← hφ, cappedEndChart_true]; exact det_fderiv_positiveEndChart_pos one ζ) J u g
-      (by rw [← hφ, cappedEndChart_true]; exact hB _ (by simpa [endCenter_one] using
-        equivRealProdCLM_symm_positiveEndChart_ne_endCenter one ζ))
+      (by rw [← hφ]
+          exact hB _ (mem_cappedDomain.1 (cappedEndChart_mem_cappedDomain hc₀ hc₁ true hζ)))
 
 /-- **The `L²` norm on the capped surface from the energies.** Let `J` and `u` be `C¹` along `u`
 on the capped surface, with `‖J(z, u z)‖ ≤ B` there, and let `T ≥ 0`. Then for every `C¹`

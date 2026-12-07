@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.Sobolev
+import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Decay
@@ -106,10 +107,8 @@ theorem memSobolev_toL1_iff_memLp_fourier {s : ℝ} {f : E → ℂ} (hf : Integr
   constructor
   · intro hmem
     obtain ⟨g, hg⟩ := memSobolev_iff_exists_smulLeftCLM_fourier.1 hmem
-    -- `fun_prop` times out on this goal with the imports of this file.
     have hw : (fun η : E ↦ (((1 + ‖η‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth :=
-      Complex.hasTemperateGrowth_ofReal.comp
-        (Function.hasTemperateGrowth_one_add_norm_sq_rpow E (s / 2))
+      TauCeti.hasTemperateGrowth_ofReal_one_add_norm_sq_rpow _
     have hcont : Continuous fun η ↦ (1 + ‖η‖ ^ 2) ^ (s / 2) • 𝓕 f η := by
       refine Continuous.smul (M := ℝ) ?_ hf.continuous_fourier
       exact (continuous_const.add (continuous_norm.pow 2)).rpow_const fun _ ↦
