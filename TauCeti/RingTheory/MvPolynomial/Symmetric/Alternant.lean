@@ -348,7 +348,7 @@ theorem aeval_pow_alternant {n : ℕ} {A : Type*} [CommRing A] [Algebra R A] (q 
     ← Fin.prod_univ_eq_prod_range (fun i => ∏ j ∈ Ico (i + 1) n, (q ^ α j - q ^ α i))]
   refine prod_congr rfl fun i _ => ?_
   rw [Ico_add_one_left_eq_Ioo, ← Fin.map_valEmbedding_Ioi, prod_map]
-  rfl
+  simp only [Fin.valEmbedding_apply]
 
 /-- **The power-sum multiplication rule for alternants**: multiplying `a_α` by the power sum
 `p_r = ∑ᵢ X_i ^ r` gives the sum of the alternants obtained from `α` by raising a single exponent

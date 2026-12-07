@@ -20,7 +20,6 @@ so is `[p]_{1 + X}`.
 
 ## Main results
 
-* `TauCeti.qInteger_X_ne_zero`: `[m]_X ≠ 0` for `m ≠ 0`, over every nontrivial semiring.
 * `TauCeti.qInteger_X_eq_cyclotomic`: `[p]_X = Φ_p`.
 * `TauCeti.qInteger_one_add_X_eq_cyclotomic_comp_X_add_one`: `[p]_{1 + X} = Φ_p(X + 1)`.
 * `TauCeti.isDistinguishedAt_qInteger_one_add_X`: `[p]_{1 + X}` is distinguished at every ideal
@@ -51,14 +50,6 @@ theorem qInteger_one_add_X_eq_cyclotomic_comp_X_add_one :
   simp [add_comm]
 
 end Ring
-
-/-- For `m ≠ 0` the `q`-integer `[m]_X = 1 + X + ⋯ + X ^ (m - 1)` is a nonzero polynomial over
-every nontrivial semiring: its constant coefficient is `1`. -/
-theorem qInteger_X_ne_zero [Semiring R] [Nontrivial R] {m : ℕ} (hm : m ≠ 0) :
-    QCrys.qInteger (X : R[X]) m ≠ 0 := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
-  intro h
-  simpa [QCrys.qInteger_eq_sum, coeff_X_pow] using congrArg (fun f : R[X] => f.coeff 0) h
 
 /-- The polynomial `[p]_{1 + X}` is distinguished at every ideal containing `p`: it is
 `Φ_p(X + 1)`. -/

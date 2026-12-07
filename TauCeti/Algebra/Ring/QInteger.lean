@@ -98,13 +98,10 @@ theorem qInteger_mul_sub_one [Ring R] (q : R) (n : ℕ) : qInteger q n * (q - 1)
 theorem pow_sub_pow_eq_one_sub_mul_pow_mul_qInteger [Ring R] (q : R) {m k : ℕ} (h : m ≤ k) :
     q ^ m - q ^ k = (1 - q) * q ^ m * qInteger q (k - m) := by
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le h
-  -- `1 - q` commutes with the powers of `q`, hence with `q ^ m` and with `[d]_q`
-  have h1q : Commute (1 - q) q := (Commute.one_left q).sub_left (Commute.refl q)
-  have hQ : Commute (1 - q) (qInteger q d) := by
-    rw [qInteger_eq_sum]
-    exact Commute.sum_right _ _ _ fun i _ => h1q.pow_right i
-  rw [Nat.add_sub_cancel_left, pow_add, (h1q.pow_right m).eq, mul_assoc, hQ.eq, ← neg_sub q 1,
-    mul_neg, qInteger_mul_sub_one, mul_neg, mul_sub, mul_one, neg_sub]
+  -- `1 - q` commutes with `q ^ m`, and `(1 - q) · [d]_q = 1 - q ^ d`
+  rw [Nat.add_sub_cancel_left, qInteger_eq_sum,
+    (((Commute.one_left q).sub_left (Commute.refl q)).pow_right m).eq, mul_assoc,
+    mul_neg_geom_sum, mul_sub, mul_one, pow_add]
 
 /-- `n ∈ ([n]_q, [n]_{q ^ n})` in every commutative ring. For `n = p` and `φ(q) = q ^ p` this is
 the condition `p ∈ I + φ(I) A` for the ideal `I = ([p]_q)` of the `q`-de Rham prism. -/

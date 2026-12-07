@@ -9,9 +9,9 @@ public import TauCeti.Algebra.Ring.QInteger
 public import TauCeti.Combinatorics.Young.HookLength.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
 import Mathlib.RingTheory.MvPolynomial.Tower
+import Mathlib.RingTheory.Polynomial.Basic
 import TauCeti.Combinatorics.Young.HookLength.BetaNumbers
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Bialternant
-import TauCeti.RingTheory.Polynomial.QInteger
 
 /-!
 # The hook-content formula
@@ -165,7 +165,9 @@ private theorem aeval_X_pow_diagramSchurPoly_mul_prod_qInteger_hookLength_int (n
     simpa only [F, YoungDiagram.betaNumber_bot] using this
   -- cancel the nonzero product `F ⊥ = ∏_i [δᵢ]_q!`
   have hF : F ⊥ ≠ 0 :=
-    prod_ne_zero_iff.mpr fun _ _ => prod_ne_zero_iff.mpr fun _ _ => qInteger_X_ne_zero (by omega)
+    prod_ne_zero_iff.mpr fun _ _ => prod_ne_zero_iff.mpr fun _ _ => by
+      rw [qInteger_eq_sum]
+      exact (Polynomial.monic_geom_sum_X (by omega)).ne_zero
   refine mul_right_cancel₀ hF ?_
   rw [← hbot, mul_right_comm, hsD]
   linear_combination q ^ (∑ c ∈ μ.cells, c.1) * (hhook - hcontent) -
