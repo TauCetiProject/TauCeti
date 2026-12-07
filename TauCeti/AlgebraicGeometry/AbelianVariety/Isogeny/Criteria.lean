@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
 public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Finite
-import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 
 /-!
 # Isogeny criteria over a field
@@ -56,8 +55,10 @@ theorem isIsogeny_comp_iff (f : A ⟶ B) (g : B ⟶ C) (hdim : B.dim ≤ A.dim) 
   have : IsFinite (Hom.toSchemeHom f) := IsFinite.of_comp _ (Hom.toSchemeHom g)
   have hf := isIsogeny_of_isFinite f hdim
   have := hf.surjective
-  have : LocallyQuasiFinite (Hom.toSchemeHom g) :=
-    LocallyQuasiFinite.of_comp_surjective (Hom.toSchemeHom f) (Hom.toSchemeHom g)
+  -- Each fibre of `g` is the image under the surjection `f` of a finite fibre of `f ≫ g`.
+  have : LocallyQuasiFinite (Hom.toSchemeHom g) := .of_finite_preimage_singleton _ fun z ↦ by
+    rw [← Set.image_preimage_eq (Hom.toSchemeHom g ⁻¹' {z}) (Hom.toSchemeHom f).surjective]
+    exact ((Hom.toSchemeHom f ≫ Hom.toSchemeHom g).finite_preimage_singleton z).image _
   have : IsFinite (Hom.toSchemeHom g) := IsFinite.of_isProper_of_locallyQuasiFinite _
   have hsurj := hfg.surjective
   rw [Hom.toSchemeHom_comp] at hsurj
