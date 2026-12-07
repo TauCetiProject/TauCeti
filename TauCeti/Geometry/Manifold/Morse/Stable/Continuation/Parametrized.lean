@@ -42,10 +42,13 @@ contain no critical points
 As for a single map, a configuration breaks at the source, along a broken trajectory of `X₀`
 (`TauCeti.IsAdaptedPseudoGradient.morseParametrizedSpaceSourceComp`), or at the target, along a
 broken trajectory of `X₁` (`TauCeti.IsAdaptedPseudoGradient.morseParametrizedSpaceTargetComp`);
-neither changes the parameter. With the composition maps `ι` and `ι'` of the trajectory spaces of
-`X₀` and of `X₁`, the composition maps `κ_λ` and `κ'_λ` of the continuation spaces along `Φ λ` and
-the end inclusions `j_λ`, they satisfy the laws that make the parametrized sum of a parametrized
-chain system a cycle (`TauCeti.cubicalChainDifferential_parametrizedChainSum`):
+neither changes the parameter. At the parameter `λ` they are the composition maps of the
+continuation space along `Φ λ`, placed at `λ`, so their laws are those of the continuation spaces
+(`TauCeti.IsAdaptedPseudoGradient.morseContinuationSpaceSourceComp_assoc` and its siblings).
+With the composition maps `ι` and `ι'` of the trajectory spaces of `X₀` and of `X₁`, the
+composition maps `κ_λ` and `κ'_λ` of the continuation spaces along `Φ λ` and the end inclusions
+`j_λ`, they satisfy the laws that make the parametrized sum of a parametrized chain system a cycle
+(`TauCeti.cubicalChainDifferential_parametrizedChainSum`):
 
 * `κH (ι (a, b), c) = κH (a, κH (b, c))`
   (`TauCeti.IsAdaptedPseudoGradient.morseParametrizedSpaceSourceComp_assoc`);
@@ -260,9 +263,7 @@ theorem exists_homeomorph_compl_morseParametrizedSpaceBoundary (p : M) (r : M') 
           Φ₀.symm.continuous.comp ((continuous_snd.comp continuous_subtypeVal).subtype_mk _)
         have hcont₁ : Continuous rec₁ :=
           Φ₁.symm.continuous.comp ((Φ.continuous.comp continuous_subtypeVal).subtype_mk _)
-        exact (((continuous_fst.comp continuous_subtypeVal).prodMk
-          (((continuous_subtypeVal.comp hcont₀).subtype_mk _).prodMk
-            ((continuous_subtypeVal.comp hcont₁).subtype_mk _))).subtype_mk _).subtype_mk _ },
+        fun_prop },
     fun _ ↦ rfl⟩
 
 end Space
@@ -342,24 +343,23 @@ variable (hX₀ : IsAdaptedPseudoGradient f₀ X₀) (Φ : C(I × M, M'))
   (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E') f₁), c₁ i ≠ f₁ x)
 
 /-- **The composition maps breaking at the source**: a broken trajectory of `X₀` from `x` to `y`,
-followed by a configuration from `y` to `r`, concatenated at `y` by the composition maps of the
-Latour cells of `X₀`, at the same parameter. -/
+followed by a configuration from `y` to `r` at the parameter `λ`, is their composite as a
+continuation configuration along `Φ λ`
+(`TauCeti.IsAdaptedPseudoGradient.morseContinuationSpaceSourceComp`), placed at `λ`: the
+trajectories are concatenated at `y` by the composition maps of the Latour cells of `X₀`. -/
 noncomputable def morseParametrizedSpaceSourceComp
     (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f₀), c₀ i ≠ f₀ x) (x y : criticalPoints 𝓘(ℝ, E) f₀)
     (r : M') :
     C(hX₀.morseBrokenTrajectorySpace c₀ x y × hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ y r,
       hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ x r) where
-  toFun w := ⟨(w.2.val.1, hX₀.morseLatourCellComp hc₀ x y (w.1, w.2.val.2.1), w.2.val.2.2),
-    mem_morseParametrizedSpace.2 <|
-      (congrArg (fun z ↦ Φ (w.2.val.1, z)) (congrArg Prod.fst
-        (hX₀.coe_morseLatourCellComp_apply hc₀ x y (w.1, w.2.val.2.1)))).trans w.2.property⟩
+  toFun w := hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ w.2.val.1 x r
+    (hX₀.morseContinuationSpaceSourceComp (Φ.curry w.2.val.1) hX₁ hf₁ hc₀ x y r
+      (w.1, ⟨w.2.val.2, mem_morseContinuationSpace.2 ((Φ.curry_apply _ _).trans w.2.property)⟩))
   continuous_toFun := by
-    refine Continuous.subtype_mk ?_ _
-    exact (continuous_fst.comp (continuous_subtypeVal.comp continuous_snd)).prodMk
-      (((hX₀.morseLatourCellComp hc₀ x y).continuous.comp (continuous_fst.prodMk
-        (continuous_fst.comp (continuous_snd.comp (continuous_subtypeVal.comp
-          continuous_snd))))).prodMk
-        (continuous_snd.comp (continuous_snd.comp (continuous_subtypeVal.comp continuous_snd))))
+    refine continuous_induced_rng.2 ?_
+    simp only [comp_def, coe_morseParametrizedSpaceIncl_apply,
+      coe_morseContinuationSpaceSourceComp_apply]
+    fun_prop
 
 /-- The configuration underlying a composite breaking at the source: the unchanged parameter, the
 composite in the Latour cell of `X₀`, and the unchanged half-trajectory of `-X₁`. -/
@@ -367,28 +367,29 @@ composite in the Latour cell of `X₀`, and the unchanged half-trajectory of `-X
 theorem coe_morseParametrizedSpaceSourceComp_apply (x y : criticalPoints 𝓘(ℝ, E) f₀) (r : M')
     (w : hX₀.morseBrokenTrajectorySpace c₀ x y × hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ y r) :
     (hX₀.morseParametrizedSpaceSourceComp Φ hX₁ hf₁ hc₀ x y r w).val =
-      (w.2.val.1, hX₀.morseLatourCellComp hc₀ x y (w.1, w.2.val.2.1), w.2.val.2.2) :=
-  (rfl)
+      (w.2.val.1, hX₀.morseLatourCellComp hc₀ x y (w.1, w.2.val.2.1), w.2.val.2.2) := by
+  simp only [morseParametrizedSpaceSourceComp, ContinuousMap.coe_mk,
+    coe_morseParametrizedSpaceIncl_apply, coe_morseContinuationSpaceSourceComp_apply]
 
-/-- **The composition maps breaking at the target**: a configuration from `p` to `y`, followed by
-a broken trajectory of `X₁` from `y` to `z`, at the same parameter. Read backwards, the trajectory
-is a broken trajectory of `-X₁` from `z` to `y`, put in front of the half-trajectory of `-X₁`
-leaving `y` by the composition maps of the Latour cells of `-X₁`. -/
+/-- **The composition maps breaking at the target**: a configuration from `p` to `y` at the
+parameter `λ`, followed by a broken trajectory of `X₁` from `y` to `z`, is their composite as a
+continuation configuration along `Φ λ`
+(`TauCeti.IsAdaptedPseudoGradient.morseContinuationSpaceTargetComp`), placed at `λ`. Read
+backwards, the trajectory is a broken trajectory of `-X₁` from `z` to `y`, put in front of the
+half-trajectory of `-X₁` leaving `y` by the composition maps of the Latour cells of `-X₁`. -/
 noncomputable def morseParametrizedSpaceTargetComp
     (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E') f₁), c₁ i ≠ f₁ x) (p : M)
     (y z : criticalPoints 𝓘(ℝ, E') f₁) :
     C(hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p y × hX₁.morseBrokenTrajectorySpace c₁ y z,
       hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ p z) where
-  toFun w := ⟨(w.1.val.1, w.1.val.2.1, (hX₁.neg hf₁).morseLatourCellComp
-      (neg_apply_ne_of_forall_criticalPoints_ne hc₁) (Set.equivOfEq criticalPoints_neg.symm z)
-      (Set.equivOfEq criticalPoints_neg.symm y)
-      (hX₁.morseBrokenTrajectorySpaceNegHomeomorph hf₁ c₁ y z w.2, w.1.val.2.2)),
-    mem_morseParametrizedSpace.2 <| w.1.property.trans
-      (congrArg Prod.fst ((hX₁.neg hf₁).coe_morseLatourCellComp_apply
-        (neg_apply_ne_of_forall_criticalPoints_ne hc₁) (Set.equivOfEq criticalPoints_neg.symm z)
-        (Set.equivOfEq criticalPoints_neg.symm y)
-        (hX₁.morseBrokenTrajectorySpaceNegHomeomorph hf₁ c₁ y z w.2, w.1.val.2.2))).symm⟩
-  continuous_toFun := by fun_prop
+  toFun w := hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ w.1.val.1 p z
+    (hX₀.morseContinuationSpaceTargetComp (Φ.curry w.1.val.1) hX₁ hf₁ hc₁ p y z
+      (⟨w.1.val.2, mem_morseContinuationSpace.2 ((Φ.curry_apply _ _).trans w.1.property)⟩, w.2))
+  continuous_toFun := by
+    refine continuous_induced_rng.2 ?_
+    simp only [comp_def, coe_morseParametrizedSpaceIncl_apply,
+      coe_morseContinuationSpaceTargetComp_apply]
+    fun_prop
 
 /-- The configuration underlying a composite breaking at the target: the unchanged parameter and
 half-trajectory of `X₀`, and the composite in the Latour cell of `-X₁` of the backward reading of
@@ -400,8 +401,11 @@ theorem coe_morseParametrizedSpaceTargetComp_apply (p : M) (y z : criticalPoints
       (w.1.val.1, w.1.val.2.1, (hX₁.neg hf₁).morseLatourCellComp
         (neg_apply_ne_of_forall_criticalPoints_ne hc₁) (Set.equivOfEq criticalPoints_neg.symm z)
         (Set.equivOfEq criticalPoints_neg.symm y)
-        (hX₁.morseBrokenTrajectorySpaceNegHomeomorph hf₁ c₁ y z w.2, w.1.val.2.2)) :=
-  (rfl)
+        (hX₁.morseBrokenTrajectorySpaceNegHomeomorph hf₁ c₁ y z w.2, w.1.val.2.2)) := by
+  simp only [morseParametrizedSpaceTargetComp, ContinuousMap.coe_mk,
+    coe_morseParametrizedSpaceIncl_apply, coe_morseContinuationSpaceTargetComp_apply]
+  -- The two sides differ only in proof arguments.
+  rfl
 
 /-- **The composition maps breaking at the source are associative** with the composition maps of
 the trajectory spaces of `X₀`, in the form of the hypothesis `hκH` of
@@ -413,7 +417,8 @@ theorem morseParametrizedSpaceSourceComp_assoc (x w z : criticalPoints 𝓘(ℝ,
         (hX₀.morseBrokenTrajectorySpaceComp hc₀ x w z (a, b), d) =
       hX₀.morseParametrizedSpaceSourceComp Φ hX₁ hf₁ hc₀ x w r
         (a, hX₀.morseParametrizedSpaceSourceComp Φ hX₁ hf₁ hc₀ w z r (b, d)) :=
-  Subtype.ext <| Prod.ext rfl <| Prod.ext (hX₀.morseLatourCellComp_assoc hc₀ x w z a b _) rfl
+  congrArg (hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ d.val.1 x r)
+    (hX₀.morseContinuationSpaceSourceComp_assoc (Φ.curry d.val.1) hX₁ hf₁ hc₀ x w z r a b _)
 
 /-- **The two kinds of composition maps commute**: breaking at the source and then at the target
 is breaking at the target and then at the source, in the form of the hypothesis `hκHκH'` of
@@ -426,8 +431,9 @@ theorem morseParametrizedSpaceTargetComp_sourceComp (x w : criticalPoints 𝓘(�
         (hX₀.morseParametrizedSpaceSourceComp Φ hX₁ hf₁ hc₀ x w z (a, b), d) =
       hX₀.morseParametrizedSpaceSourceComp Φ hX₁ hf₁ hc₀ x w y
         (a, hX₀.morseParametrizedSpaceTargetComp Φ hX₁ hf₁ hc₁ w z y (b, d)) :=
-  -- The source composite changes only the second component, the target composite only the third.
-  Subtype.ext <| Prod.ext rfl <| Prod.ext rfl rfl
+  congrArg (hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ b.val.1 x y)
+    (hX₀.morseContinuationSpaceTargetComp_sourceComp (Φ.curry b.val.1) hX₁ hf₁ hc₀ hc₁ x w z y a
+      _ d)
 
 /-- **The composition maps breaking at the target are associative** with the composition maps of
 the trajectory spaces of `X₁`, in the form of the hypothesis `hκH'` of
@@ -438,12 +444,9 @@ theorem morseParametrizedSpaceTargetComp_assoc (p : M) (w z y : criticalPoints �
     hX₀.morseParametrizedSpaceTargetComp Φ hX₁ hf₁ hc₁ p z y
         (hX₀.morseParametrizedSpaceTargetComp Φ hX₁ hf₁ hc₁ p w z (a, b), d) =
       hX₀.morseParametrizedSpaceTargetComp Φ hX₁ hf₁ hc₁ p w y
-        (a, hX₁.morseBrokenTrajectorySpaceComp hc₁ w z y (b, d)) := by
-  refine Subtype.ext <| Prod.ext rfl <| Prod.ext rfl ?_
-  simp only [coe_morseParametrizedSpaceTargetComp_apply hX₀ Φ hX₁ hf₁ hc₁]
-  rw [hX₁.morseBrokenTrajectorySpaceNegHomeomorph_comp hf₁ hc₁]
-  exact ((hX₁.neg hf₁).morseLatourCellComp_assoc (neg_apply_ne_of_forall_criticalPoints_ne hc₁)
-    _ _ _ _ _ _).symm
+        (a, hX₁.morseBrokenTrajectorySpaceComp hc₁ w z y (b, d)) :=
+  congrArg (hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ a.val.1 p y)
+    (hX₀.morseContinuationSpaceTargetComp_assoc (Φ.curry a.val.1) hX₁ hf₁ hc₁ p w z y _ b d)
 
 /-- **The slice inclusions commute with breaking at the source**: a continuation configuration
 along `Φ λ` broken at the source, placed at `λ`, is the configuration placed at `λ` broken at the
@@ -456,9 +459,7 @@ theorem morseParametrizedSpaceIncl_morseContinuationSpaceSourceComp (t : I)
         (hX₀.morseContinuationSpaceSourceComp (Φ.curry t) hX₁ hf₁ hc₀ x z r (u, v)) =
       hX₀.morseParametrizedSpaceSourceComp Φ hX₁ hf₁ hc₀ x z r
         (u, hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ t z r v) :=
-  Subtype.ext <| by
-    simp only [coe_morseParametrizedSpaceIncl_apply, coe_morseParametrizedSpaceSourceComp_apply,
-      coe_morseContinuationSpaceSourceComp_apply]
+  (rfl)
 
 /-- **The slice inclusions commute with breaking at the target**: a continuation configuration
 along `Φ λ` broken at the target, placed at `λ`, is the configuration placed at `λ` broken at the
@@ -472,11 +473,7 @@ theorem morseParametrizedSpaceIncl_morseContinuationSpaceTargetComp (t : I) (p :
         (hX₀.morseContinuationSpaceTargetComp (Φ.curry t) hX₁ hf₁ hc₁ p z y (u, v)) =
       hX₀.morseParametrizedSpaceTargetComp Φ hX₁ hf₁ hc₁ p z y
         (hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ t p z u, v) :=
-  Subtype.ext <| by
-    simp only [coe_morseParametrizedSpaceIncl_apply, coe_morseParametrizedSpaceTargetComp_apply,
-      coe_morseContinuationSpaceTargetComp_apply]
-    -- The two sides differ only in proof arguments.
-    rfl
+  (rfl)
 
 end Comp
 
@@ -496,8 +493,10 @@ theorem morseParametrizedSpaceSourceComp_mem_morseParametrizedSpaceBoundary
     {x y : criticalPoints 𝓘(ℝ, E) f₀} {r : M'} (hdense : Ioo (f₀ y) (f₀ x) ⊆ closure (range c₀))
     (w : hX₀.morseBrokenTrajectorySpace c₀ x y × hX₀.morseParametrizedSpace Φ hX₁ hf₁ c₀ c₁ y r) :
     hX₀.morseParametrizedSpaceSourceComp Φ hX₁ hf₁ hc₀ x y r w ∈
-      hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r :=
-  Or.inr (Or.inr (Or.inl (hX₀.morseLatourCellComp_mem_morseLatourCellBoundary hc₀ hdense _)))
+      hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ x r := by
+  refine Or.inr (Or.inr (Or.inl ?_))
+  rw [coe_morseParametrizedSpaceSourceComp_apply hX₀ Φ hX₁ hf₁ hc₀]
+  exact hX₀.morseLatourCellComp_mem_morseLatourCellBoundary hc₀ hdense _
 
 /-- **The composites breaking at the target lie in the boundary.** If the levels `c₁` are dense
 between `f₁ z` and `f₁ y`, a configuration broken at the target along a trajectory of `X₁` from `y`
@@ -508,6 +507,7 @@ theorem morseParametrizedSpaceTargetComp_mem_morseParametrizedSpaceBoundary {p :
     hX₀.morseParametrizedSpaceTargetComp Φ hX₁ hf₁ hc₁ p y z w ∈
       hX₀.morseParametrizedSpaceBoundary Φ hX₁ hf₁ c₀ c₁ p z := by
   refine Or.inr (Or.inr (Or.inr ?_))
+  rw [coe_morseParametrizedSpaceTargetComp_apply hX₀ Φ hX₁ hf₁ hc₁]
   -- The levels `-c₁` are dense between `-f₁ y` and `-f₁ z`.
   exact (hX₁.neg hf₁).morseLatourCellComp_mem_morseLatourCellBoundary
     (neg_apply_ne_of_forall_criticalPoints_ne hc₁) (x := Set.equivOfEq criticalPoints_neg.symm z)
@@ -538,34 +538,25 @@ theorem morseParametrizedSpaceBoundary_eq_iUnion_range (x : criticalPoints 𝓘(
       (morseParametrizedSpaceSourceComp_mem_morseParametrizedSpaceBoundary hc₀ (hdense₀ y))))
     (iUnion_subset fun y ↦ range_subset_iff.2
       (morseParametrizedSpaceTargetComp_mem_morseParametrizedSpaceBoundary hc₁ (hdense₁ y))))
-  rcases hw with h | h | h | h
+  rcases hw with h | h | h
   · -- At the end `λ = 0`: the slice there.
     exact Or.inl (Or.inl (Or.inl (by rw [range_morseParametrizedSpaceIncl]; exact h)))
   · -- At the end `λ = 1`: the slice there.
     exact Or.inl (Or.inl (Or.inr (by rw [range_morseParametrizedSpaceIncl]; exact h)))
-  · -- Broken at the source: split the half-trajectory of `X₀` at its first breaking point.
-    replace h := (hX₀.morseLatourCellBoundary_eq_iUnion_range hc₀ x hdense₀).subset h
-    obtain ⟨y, ⟨a, u⟩, hau⟩ := mem_iUnion.1 h
-    refine Or.inl (Or.inr (mem_iUnion.2 ⟨y, ⟨a, ⟨(w.val.1, u, w.val.2.2), ?_⟩⟩, ?_⟩))
-    · rw [mem_morseParametrizedSpace, ← w.property, ← hau, coe_morseLatourCellComp_apply]
-    · exact Subtype.ext (Prod.ext rfl (Prod.ext hau rfl))
-  · -- Broken at the target: split the half-trajectory of `-X₁` at its first breaking point, and
-    -- read the broken trajectory of `-X₁` backwards as a broken trajectory of `X₁`. The levels
-    -- `-c₁` are dense between the critical values of `-f₁`.
-    replace h := ((hX₁.neg hf₁).morseLatourCellBoundary_eq_iUnion_range
-      (neg_apply_ne_of_forall_criticalPoints_ne hc₁) (Set.equivOfEq criticalPoints_neg.symm r)
-        fun y ↦ Ioo_neg_neg_subset_closure_range_neg
-          (hdense₁ (Set.equivOfEq criticalPoints_neg y))).subset h
-    obtain ⟨y, ⟨a, v⟩, hav⟩ := mem_iUnion.1 h
-    obtain ⟨a, rfl⟩ :=
-      (hX₁.morseBrokenTrajectorySpaceNegHomeomorph hf₁ c₁ (Set.equivOfEq criticalPoints_neg y)
-        r).surjective a
-    refine Or.inr (mem_iUnion.2
-      ⟨Set.equivOfEq criticalPoints_neg y, ⟨⟨(w.val.1, w.val.2.1, v), ?_⟩, a⟩, ?_⟩)
-    · rw [mem_morseParametrizedSpace, w.property, ← hav, coe_morseLatourCellComp_apply]
-    · refine Subtype.ext (Prod.ext rfl (Prod.ext rfl ?_))
-      simp only [coe_morseParametrizedSpaceTargetComp_apply hX₀ Φ hX₁ hf₁ hc₁]
-      exact hav
+  · -- Broken: read in the continuation space along `Φ λ`, the configuration is broken there, so it
+    -- is a composite of continuation configurations along `Φ λ`, placed at `λ`.
+    let uv : hX₀.morseContinuationSpace (Φ.curry w.val.1) hX₁ hf₁ c₀ c₁ x r :=
+      ⟨w.val.2, mem_morseContinuationSpace.2 ((Φ.curry_apply _ _).trans w.property)⟩
+    rcases (morseContinuationSpaceBoundary_eq_iUnion_range hc₀ hc₁ x r hdense₀ hdense₁).subset
+      (mem_morseContinuationSpaceBoundary.2 h : uv ∈ _) with huv | huv
+    · obtain ⟨y, ⟨a, u⟩, hau⟩ := mem_iUnion.1 huv
+      exact Or.inl (Or.inr (mem_iUnion.2
+        ⟨y, (a, hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ w.val.1 y r u),
+          congrArg (hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ w.val.1 x r) hau⟩))
+    · obtain ⟨y, ⟨u, b⟩, hub⟩ := mem_iUnion.1 huv
+      exact Or.inr (mem_iUnion.2
+        ⟨y, (hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ w.val.1 x y u, b),
+          congrArg (hX₀.morseParametrizedSpaceIncl Φ hX₁ hf₁ c₀ c₁ w.val.1 x r) hub⟩)
 
 end Boundary
 
@@ -587,10 +578,7 @@ theorem IsMorseSmale.compactSpace_morseParametrizedSpace [Countable ι]
   have := isCompact_iff_compactSpace.1 ((h₁.neg hf₁).isCompact_morseLatourCell hf₁.neg
     (c := -c₁) (fun i y hy ↦ mfderiv_neg_eq_zero_iff.not.2 (hreg₁ i y (neg_injective hy))) r)
   refine isCompact_iff_compactSpace.1 (IsClosed.isCompact ?_)
-  exact isClosed_eq
-    (Φ.continuous.comp (continuous_fst.prodMk
-      (continuous_fst.comp (continuous_subtypeVal.comp (continuous_fst.comp continuous_snd)))))
-    (continuous_fst.comp (continuous_subtypeVal.comp (continuous_snd.comp continuous_snd)))
+  exact isClosed_eq (by fun_prop) (by fun_prop)
 
 end IsAdaptedPseudoGradient
 
