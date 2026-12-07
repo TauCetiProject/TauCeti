@@ -142,8 +142,8 @@ theorem f_eq_none_of_φ_eq_bot (hx : c.φ i x = ⊥) : c.f i x = none :=
 
 /-- Raising raises `φᵢ` by one. -/
 theorem φ_of_e_eq_some (h : c.e i x = some y) : c.φ i y = c.φ i x + 1 := by
-  rw [c.φ_eq_ε_add, c.φ_eq_ε_add, c.wt_of_e_eq_some h, ← c.ε_of_e_eq_some h, map_add,
-    LinearMap.add_apply, D.pairing_root_coroot, D.cartan_apply_self]
+  rw [c.φ_eq_ε_add, c.φ_eq_ε_add, c.wt_of_e_eq_some h, ← c.ε_of_e_eq_some h,
+    D.pairing_add_root_coroot_self]
   induction c.ε i y using WithBot.recBotCoe with
   | bot => simp
   | coe n => norm_cast; omega
@@ -280,8 +280,7 @@ def elementary : KashiwaraCrystal D ℤ where
   φ_eq_ε_add j n := by
     split_ifs with hj
     · subst hj
-      rw [map_zsmul, LinearMap.smul_apply, D.pairing_root_coroot, D.cartan_apply_self,
-        smul_eq_mul]
+      rw [map_zsmul, LinearMap.smul_apply, D.pairing_root_coroot_self, smul_eq_mul]
       norm_cast
       omega
     · rfl

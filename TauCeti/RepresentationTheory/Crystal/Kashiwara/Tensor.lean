@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Order.Monoid.Unbundled.MinMax
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Basic
+import Mathlib.Order.SuccPred.Int
+import TauCeti.Algebra.Order.SuccPred.WithBot
 
 /-!
 # Tensor products of Kashiwara crystals
@@ -66,19 +68,6 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] {D : CartanDatum ι 
 
 Each identity below is checked by splitting every variable into `−∞` and an integer. -/
 
-/-- If `a + 1 = b`, then `c < b` forces `c ≤ a`. -/
-private lemma le_of_lt_of_add_one_eq {a b c : WithBot ℤ} (h : a + 1 = b) (hc : c < b) :
-    c ≤ a := by
-  induction a using WithBot.recBotCoe <;> induction b using WithBot.recBotCoe <;>
-    induction c using WithBot.recBotCoe <;> simp_all [← WithBot.coe_add, ← WithBot.coe_one]
-  omega
-
-/-- If `a + 1 = b` with `b` finite, then `a < b`. -/
-private lemma lt_of_add_one_eq {a b : WithBot ℤ} (h : a + 1 = b) (hb : b ≠ ⊥) : a < b := by
-  induction a using WithBot.recBotCoe <;> induction b using WithBot.recBotCoe <;>
-    simp_all [← WithBot.coe_add, ← WithBot.coe_one]
-  omega
-
 /-- The identity behind `φᵢ = εᵢ + ⟨wt, hᵢ⟩` on a tensor product. -/
 private lemma max_add_add_coe_eq (a b : WithBot ℤ) (m n : ℤ) :
     max (a + (m : WithBot ℤ) + n) (b + n) =
@@ -126,14 +115,13 @@ def tensor : KashiwaraCrystal D (B₁ × B₂) where
       · obtain ⟨z, hz, hzy⟩ := Option.map_eq_some_iff.1 h
         obtain ⟨rfl, rfl⟩ := Prod.mk.inj hzy
         have hle : d.ε i x₂ ≤ c.φ i z :=
-          le_of_lt_of_add_one_eq (c.φ_of_f_eq_some hz) hx
+          WithBot.le_of_lt_add_one (by rwa [c.φ_of_f_eq_some hz])
         rw [ite_eq_left hle, c.e_eq_some_iff.2 hz, Option.map_some]
       · obtain ⟨z, hz, hzy⟩ := Option.map_eq_some_iff.1 h
         obtain ⟨rfl, rfl⟩ := Prod.mk.inj hzy
         have hlt : c.φ i x₁ < d.ε i z := by
           rw [d.ε_of_f_eq_some hz]
-          exact (not_lt.1 hx).trans_lt
-            (lt_of_add_one_eq rfl (by simpa using d.ε_ne_bot_of_f_eq_some hz))
+          exact (not_lt.1 hx).trans_lt (WithBot.lt_add_one (d.ε_ne_bot_of_f_eq_some hz))
         rw [ite_eq_right hlt.not_ge, d.e_eq_some_iff.2 hz, Option.map_some]
     · intro h
       split_ifs at h with hy
@@ -141,13 +129,12 @@ def tensor : KashiwaraCrystal D (B₁ × B₂) where
         obtain ⟨rfl, rfl⟩ := Prod.mk.inj hzx
         have hlt : d.ε i y₂ < c.φ i z := by
           rw [c.φ_of_e_eq_some hz]
-          refine hy.trans_lt (lt_of_add_one_eq rfl ?_)
-          simpa [c.φ_eq_bot_iff] using c.ε_ne_bot_of_e_eq_some hz
+          exact hy.trans_lt (WithBot.lt_add_one (mt c.φ_eq_bot_iff.1 (c.ε_ne_bot_of_e_eq_some hz)))
         rw [ite_eq_left hlt, c.f_eq_some_iff.2 hz, Option.map_some]
       · obtain ⟨z, hz, hzx⟩ := Option.map_eq_some_iff.1 h
         obtain ⟨rfl, rfl⟩ := Prod.mk.inj hzx
         have hle : c.φ i y₁ ≤ d.ε i z :=
-          le_of_lt_of_add_one_eq (d.ε_of_e_eq_some hz) (not_le.1 hy)
+          WithBot.le_of_lt_add_one (by rw [d.ε_of_e_eq_some hz]; exact not_le.1 hy)
         rw [ite_eq_right (not_lt.2 hle), d.f_eq_some_iff.2 hz, Option.map_some]
   wt_of_e_eq_some {i x y} h := by
     obtain ⟨x₁, x₂⟩ := x
@@ -163,8 +150,7 @@ def tensor : KashiwaraCrystal D (B₁ × B₂) where
     split_ifs at h with hx <;> rw [c.φ_eq_ε_add] at hx
     · obtain ⟨z, hz, rfl⟩ := Option.map_eq_some_iff.1 h
       rw [← c.ε_of_e_eq_some hz] at hx ⊢
-      rw [c.wt_of_e_eq_some hz, map_add, LinearMap.add_apply, D.pairing_root_coroot,
-        D.cartan_apply_self]
+      rw [c.wt_of_e_eq_some hz, D.pairing_add_root_coroot_self]
       exact max_add_one_of_le hx
     · obtain ⟨z, hz, rfl⟩ := Option.map_eq_some_iff.1 h
       rw [← d.ε_of_e_eq_some hz] at hx ⊢
