@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Young
+import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 
 /-!
@@ -34,13 +35,13 @@ localized symbols are Schwartz functions, hold on all of `L¹` rather than only 
 
 ## The argument
 
-The operator is Young's convolution operator `ContinuousLinearMap.convolutionLpL` for the
-exponents `∞`, `1`, `∞`, applied to the class of `𝓕⁻ σ` in `L^∞`. Agreement with the `L²`
+The operator is the convolution `MeasureTheory.Lp.convolutionL1Top` from `L¹` to `L^∞` with the
+class of `𝓕⁻ σ` in `L^∞`. Agreement with the `L²`
 multiplier is the kernel representation of the latter. The two maps `L¹ → 𝓢'`, `f ↦ σ(D) f` and
 `f ↦ 𝓕⁻ σ ⋆ f`, are continuous and agree on Schwartz functions, which lie in `L¹ ∩ L²`, by the
 agreement of the `L²` multiplier with Mathlib's multiplier
 (`MeasureTheory.Lp.fourierMultiplierCLM_toTemperedDistribution_eq`); Schwartz functions are dense
-in `L¹` (`SchwartzMap.denseRange_toLpCLM`).
+in `L¹` (`ContinuousLinearMap.ext_schwartzMap_toLp`).
 
 ## References
 
@@ -66,34 +67,27 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
 
 variable (F) in
 /-- The **Fourier multiplier with Schwartz symbol `σ` from `L¹` to `L^∞`**: convolution with the
-Schwartz kernel `𝓕⁻ σ`, `f ↦ (x ↦ ∫ 𝓕⁻ σ (x - y) • f y)`. It is the Young operator
-`ContinuousLinearMap.convolutionLpL` for the exponents `r = ∞`, `p = 1`, `q = ∞`, applied to the
-class of `𝓕⁻ σ` in `L^∞`. For complete `F` it is the multiplier `σ(D)` on integrable functions
+Schwartz kernel `𝓕⁻ σ`, `f ↦ (x ↦ ∫ 𝓕⁻ σ (x - y) • f y)`. It is the convolution operator
+`MeasureTheory.Lp.convolutionL1Top` with the class of `𝓕⁻ σ` in `L^∞`. For complete `F` it is
+the multiplier `σ(D)` on integrable functions
 (`SchwartzMap.fourierMultiplierL1_ae_eq_fourierMultiplierCLM`,
 `SchwartzMap.toTemperedDistribution_fourierMultiplierL1`). For incomplete `F`, where every Bochner
 integral vanishes, it is zero. -/
 def fourierMultiplierL1 (σ : 𝓢(E, ℂ)) :
     Lp F 1 (volume : Measure E) →L[ℂ] Lp F ∞ (volume : Measure E) :=
-  (ContinuousLinearMap.lsmul ℂ ℂ (E := F)).convolutionLpL volume
-    (by simp : (∞⁻¹ + 1⁻¹ : ℝ≥0∞) = 1 + ∞⁻¹) ((𝓕⁻ σ).toLp ∞)
+  Lp.convolutionL1Top F ((𝓕⁻ σ).toLp ∞)
 
 /-- `σ(D) f` is the convolution `x ↦ ∫ 𝓕⁻ σ (x - y) • f y` almost everywhere. -/
 theorem coeFn_fourierMultiplierL1 (σ : 𝓢(E, ℂ)) (f : Lp F 1 (volume : Measure E)) :
-    σ.fourierMultiplierL1 F f =ᵐ[volume] fun x ↦ ∫ y, 𝓕⁻ σ (x - y) • f y := by
-  refine (ContinuousLinearMap.coeFn_convolutionLpL _ _ _ f).trans (.of_forall fun x ↦ ?_)
-  rw [convolution_congr _ ((𝓕⁻ σ).coeFn_toLp ∞) .rfl, convolution_eq_swap]
-  simp only [ContinuousLinearMap.lsmul_apply]
+    σ.fourierMultiplierL1 F f =ᵐ[volume] fun x ↦ ∫ y, 𝓕⁻ σ (x - y) • f y :=
+  Lp.coeFn_convolutionL1Top ((𝓕⁻ σ).coeFn_toLp ∞) f
 
 /-- **The `L¹ → L^∞` bound**: if the kernel `𝓕⁻ σ` is bounded by `B`, then `σ(D)` has norm at most
 `B` from `L¹` to `L^∞`. -/
 theorem norm_fourierMultiplierL1_le (σ : 𝓢(E, ℂ)) {B : ℝ} (hB : ∀ x, ‖𝓕⁻ σ x‖ ≤ B) :
     ‖σ.fourierMultiplierL1 F‖ ≤ B := by
-  have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB 0)
-  refine ContinuousLinearMap.opNorm_le_bound _ hB0 fun f ↦
-    (ContinuousLinearMap.norm_convolutionLpL_apply_apply_le _ _ _ f).trans ?_
-  gcongr
-  refine (mul_le_mul ContinuousLinearMap.opNorm_lsmul_le
-    (Lp.norm_le_of_ae_bound_top hB0 ?_) (norm_nonneg _) zero_le_one).trans_eq (one_mul _)
+  refine (Lp.norm_convolutionL1Top_le _).trans
+    (Lp.norm_le_of_ae_bound_top ((norm_nonneg _).trans (hB 0)) ?_)
   filter_upwards [(𝓕⁻ σ).coeFn_toLp ∞] with x hx
   rw [hx]
   exact hB x
@@ -124,19 +118,15 @@ theorem toTemperedDistribution_fourierMultiplierL1 (σ : 𝓢(E, ℂ))
     (f : Lp F 1 (volume : Measure E)) :
     (σ.fourierMultiplierL1 F f : 𝓢'(E, F)) =
       TemperedDistribution.fourierMultiplierCLM F (σ : E → ℂ) (f : 𝓢'(E, F)) := by
-  -- Both sides are continuous in `f ∈ L¹`, and Schwartz functions are dense in `L¹`.
-  have hdense := SchwartzMap.denseRange_toLpCLM (E := E) (F := F) (p := 1) (μ := volume)
-    ENNReal.one_ne_top
-  refine congrFun (hdense.equalizer
-    ((Lp.toTemperedDistributionCLM F volume ∞).continuous.comp
-      (σ.fourierMultiplierL1 F).continuous)
-    ((TemperedDistribution.fourierMultiplierCLM F (σ : E → ℂ)).continuous.comp
-      (Lp.toTemperedDistributionCLM F volume 1).continuous) ?_) f
+  -- Both sides are continuous linear in `f ∈ L¹`, and Schwartz functions are dense in `L¹`.
+  refine DFunLike.congr_fun (ContinuousLinearMap.ext_schwartzMap_toLp ENNReal.one_ne_top
+    (A := (Lp.toTemperedDistributionCLM F volume ∞).comp (σ.fourierMultiplierL1 F))
+    (B := (TemperedDistribution.fourierMultiplierCLM F (σ : E → ℂ)).comp
+      (Lp.toTemperedDistributionCLM F volume 1)) fun φ ↦ ?_) f
   -- On a Schwartz function `φ`, both sides are the `L²` multiplier of `φ`.
-  funext φ
   have h₁₂ : (φ.toLp 1 : E → F) =ᵐ[volume] φ.toLp 2 :=
     (φ.coeFn_toLp 1 volume).trans (φ.coeFn_toLp 2 volume).symm
-  simp only [Function.comp_apply, SchwartzMap.toLpCLM_apply, Lp.toTemperedDistributionCLM_apply]
+  simp only [ContinuousLinearMap.comp_apply, Lp.toTemperedDistributionCLM_apply]
   rw [Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.2 h₁₂,
     Lp.fourierMultiplierCLM_toTemperedDistribution_eq _ σ.hasTemperateGrowth (σ.memLp ∞),
     Lp.toTemperedDistribution_eq_toTemperedDistribution_iff]
