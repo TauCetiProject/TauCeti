@@ -13,12 +13,12 @@ public import TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Minimum
 
 A positive definite form `A` of rank `n` is a lattice packing: in `FormSpace A`, where
 `‖x‖² = xᵀAx`, the open balls of radius `ρ(A) = √(min A) / 2` about the points of `ℤⁿ` are
-pairwise disjoint, and `ρ(A)` is the largest radius with this property. The *density*
-`Δ(A) = ω_n ρ(A)ⁿ / √(det A)`, with `ω_n` the volume `TauCeti.unitBallVolume n` of the unit
-ball, is the proportion of space covered by these balls, and the *center density*
+pairwise disjoint, and in positive rank `ρ(A)` is the largest radius with this property. The
+*density* `Δ(A) = ω_n ρ(A)ⁿ / √(det A)`, with `ω_n` the volume `TauCeti.unitBallVolume n` of the
+unit ball, is the proportion of space covered by these balls, and the *center density*
 `δ(A) = ρ(A)ⁿ / √(det A) = Δ(A) / ω_n` removes the factor `ω_n`. Since the lattice `ℤⁿ` has
-covolume `√(det A)`, the balls fill the fraction `Δ(A)` of every fundamental domain of `ℤⁿ`, so
-`Δ(A) ≤ 1`.
+covolume `√(det A)`, in positive rank the balls fill the fraction `Δ(A)` of every fundamental
+domain of `ℤⁿ`, so `Δ(A) ≤ 1`.
 
 The packing radius is multiplied by `√c` under the scaling `A ↦ c • A` and unchanged by the
 action of `GL_n(ℤ)`; both densities are similarity invariants. Maximizing the density over forms
@@ -46,6 +46,13 @@ square root. In rank zero there is no nonzero lattice vector, `ρ = 0`, and both
   densities are similarity invariants.
 * `TauCeti.PosDefForm.density_one`: the form `xᵀx` has density `ω_n / 2ⁿ`, and
   `TauCeti.PosDefForm.density_fin_one`: every form of rank one has density `1`.
+
+## Implementation notes
+
+The fundamental-domain identity `volume_iUnion_ball_packingRadius_inter`, and the containment of
+the packing balls in a fundamental domain used for `density_le_one`, follow Mathlib's proof of
+Blichfeldt's principle `MeasureTheory.exists_pair_mem_lattice_not_disjoint_vadd`, through
+`MeasureTheory.IsAddFundamentalDomain.measure_eq_tsum` and `MeasureTheory.measure_iUnion₀`.
 
 ## References
 
@@ -223,10 +230,12 @@ theorem volume_iUnion_ball_packingRadius_inter {F : Set (FormSpace A)}
     (hF : IsAddFundamentalDomain (stdLattice A) F) :
     volume (⋃ v : stdLattice A, ball (v : FormSpace A) A.packingRadius ∩ F) =
       volume (ball (0 : FormSpace A) A.packingRadius) := by
+  -- Mathlib provides these two instances for additive subgroups only; the action of the
+  -- submodule `stdLattice A` is definitionally that of its additive subgroup.
   have : MeasurableVAdd (stdLattice A) (FormSpace A) :=
-    (inferInstance : MeasurableVAdd (stdLattice A).toAddSubgroup (FormSpace A))
+    inferInstanceAs (MeasurableVAdd (stdLattice A).toAddSubgroup (FormSpace A))
   have : VAddInvariantMeasure (stdLattice A) (FormSpace A) volume :=
-    (inferInstance : VAddInvariantMeasure (stdLattice A).toAddSubgroup (FormSpace A) volume)
+    inferInstanceAs (VAddInvariantMeasure (stdLattice A).toAddSubgroup (FormSpace A) volume)
   rw [hF.measure_eq_tsum (ball 0 A.packingRadius), measure_iUnion₀]
   · refine tsum_congr fun v ↦ congrArg volume (congrArg (· ∩ F) ?_)
     ext y
@@ -242,10 +251,13 @@ theorem measureReal_iUnion_ball_packingRadius_inter_div [NeZero n] {F : Set (For
     (hF : IsAddFundamentalDomain (stdLattice A) F) :
     volume.real (⋃ v : stdLattice A, ball (v : FormSpace A) A.packingRadius ∩ F) /
       volume.real F = A.density := by
-  rw [← ZLattice.covolume_eq_measure_fundamentalDomain _ _ hF, covolume_stdLattice, measureReal_def,
-    volume_iUnion_ball_packingRadius_inter A hF,
-    volume_ball_eq_unitBallVolume_mul _ A.packingRadius_pos, finrank_formSpace,
-    ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_ofReal A.packingRadius_nonneg,
+  -- The balls meet `F` in the volume `ω_n ρ(A)ⁿ` of one ball, and `F` has volume `√(det A)`.
+  have hballs : volume.real (⋃ v : stdLattice A, ball (v : FormSpace A) A.packingRadius ∩ F) =
+      (unitBallVolume n).toReal * A.packingRadius ^ n := by
+    rw [measureReal_def, A.volume_iUnion_ball_packingRadius_inter hF,
+      volume_ball_eq_unitBallVolume_mul _ A.packingRadius_pos, finrank_formSpace]
+    simp [A.packingRadius_nonneg]
+  rw [hballs, ← ZLattice.covolume_eq_measure_fundamentalDomain _ _ hF, covolume_stdLattice,
     density_def, centerDensity_def, mul_div_assoc]
 
 /-- **The density of a lattice packing is at most one.** -/
@@ -262,10 +274,12 @@ theorem density_le_one : A.density ≤ 1 := by
 
 /-! ### The standard form -/
 
-/-- The form `xᵀx` of positive rank `n` has density `ω_n / 2ⁿ`: its packing balls have radius
-`1 / 2` and its lattice `ℤⁿ` has covolume `1`. -/
-theorem density_one [NeZero n] :
-    density (⟨1, .one⟩ : PosDefForm n) = (unitBallVolume n).toReal / 2 ^ n := by
+/-- The form `xᵀx` of rank `n` has density `ω_n / 2ⁿ`: in positive rank its packing balls have
+radius `1 / 2` and its lattice `ℤⁿ` has covolume `1`, and in rank zero both sides are `1`. -/
+theorem density_one : density (⟨1, .one⟩ : PosDefForm n) = (unitBallVolume n).toReal / 2 ^ n := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  have : NeZero n := ⟨hn.ne'⟩
   simp [density_def, centerDensity_def, packingRadius_def, minimum_one, div_eq_mul_inv]
 
 /-- Every form of rank one has density `1`, so `TauCeti.PosDefForm.density_le_one` is sharp. -/
