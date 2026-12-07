@@ -13,8 +13,10 @@ public import Mathlib.Logic.Equiv.Basic
 For a family `β : ℕ → Type*`, restricting `Σ m : ℕ, β m` to indices `m ≤ k` produces finite-prefix
 dependent sums `{p : Σ m : ℕ, β m // p.1 ≤ k}`. At `k = 0` this subtype is equivalent to the
 initial fiber `β 0` (`Equiv.sigmaFstLeZeroEquiv`), and at `k + 1` it splits into the prefix up to
-`k` together with the new fiber `β (k + 1)` (`Equiv.sigmaFstLeSuccEquiv`). These recurrences
-identify stagewise cumulative cell or generator index sets along sequential towers.
+`k` together with the new fiber `β (k + 1)` (`Equiv.sigmaFstLeSuccEquiv`). Similarly, for a family
+`β : Fin (k + 1) → Type*`, `Equiv.sigmaFinSucc` splits `Σ i : Fin (k + 1), β i` into the initial
+fiber `β 0` and the tail `Σ i : Fin k, β i.succ`. These recurrences identify stagewise cumulative
+cell or generator index sets along sequential towers.
 
 For an arbitrary index type `α` and family `β : Option α → Type*`, `Equiv.sigmaOptionEquivSum`
 splits `Σ x : Option α, β x` into the `none` fiber `β none` and the dependent sum
@@ -63,6 +65,37 @@ def sigmaFstLeSuccEquiv (β : ℕ → Type*) (k : ℕ) :
 
 @[simp] theorem sigmaFstLeSuccEquiv_symm_inr {β : ℕ → Type*} (k : ℕ) (x : β (k + 1)) :
     (sigmaFstLeSuccEquiv β k).symm (Sum.inr x) = ⟨⟨k + 1, x⟩, Nat.le_refl (k + 1)⟩ := (rfl)
+
+/-- Splitting a dependent sum indexed by `Fin (k + 1)` into the `0`-th fiber and the remaining `k`
+fibers indexed by `Fin k`. -/
+def sigmaFinSucc {k : ℕ} (β : Fin (k + 1) → Type*) :
+    (Σ i : Fin (k + 1), β i) ≃ β 0 ⊕ Σ i : Fin k, β i.succ where
+  toFun p := Fin.cases (motive := fun i ↦ β i → β 0 ⊕ Σ j : Fin k, β j.succ)
+    Sum.inl (fun j x ↦ Sum.inr ⟨j, x⟩) p.fst p.snd
+  invFun
+    | Sum.inl x => ⟨0, x⟩
+    | Sum.inr q => ⟨q.fst.succ, q.snd⟩
+  left_inv := fun ⟨i, x⟩ ↦ Fin.cases (fun _ ↦ rfl) (fun _ _ ↦ rfl) i x
+  right_inv
+    | Sum.inl _ => rfl
+    | Sum.inr ⟨_, _⟩ => rfl
+
+/-- Applying `Equiv.sigmaFinSucc` to an element of the `0`-th fiber gives `Sum.inl`. -/
+@[simp] theorem sigmaFinSucc_apply_zero {k : ℕ} (β : Fin (k + 1) → Type*) (x : β 0) :
+    sigmaFinSucc β ⟨0, x⟩ = Sum.inl x := (rfl)
+
+/-- Applying `Equiv.sigmaFinSucc` to an element of the `j.succ`-th fiber gives `Sum.inr`. -/
+@[simp] theorem sigmaFinSucc_apply_succ {k : ℕ} (β : Fin (k + 1) → Type*) (j : Fin k)
+    (x : β j.succ) : sigmaFinSucc β ⟨j.succ, x⟩ = Sum.inr ⟨j, x⟩ := (rfl)
+
+/-- Applying `(Equiv.sigmaFinSucc β).symm` to `Sum.inl x` recovers `⟨0, x⟩`. -/
+@[simp] theorem sigmaFinSucc_symm_inl {k : ℕ} (β : Fin (k + 1) → Type*) (x : β 0) :
+    (sigmaFinSucc β).symm (Sum.inl x) = ⟨0, x⟩ := (rfl)
+
+/-- Applying `(Equiv.sigmaFinSucc β).symm` to `Sum.inr q` recovers `⟨q.fst.succ, q.snd⟩`. -/
+@[simp] theorem sigmaFinSucc_symm_inr {k : ℕ} (β : Fin (k + 1) → Type*)
+    (q : Σ j : Fin k, β j.succ) :
+    (sigmaFinSucc β).symm (Sum.inr q) = ⟨q.fst.succ, q.snd⟩ := (rfl)
 
 /-- Canonical equivalence splitting a dependent sum over `Option α` into the `none` fiber and the
 dependent sum over `α`. -/

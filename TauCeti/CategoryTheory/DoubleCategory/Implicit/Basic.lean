@@ -116,6 +116,29 @@ namespace HorizontalRepresentation
 
 variable {D} (R : D.HorizontalRepresentation)
 
+/-- Chosen composites respect heterogeneous equality of generators and their endpoints. -/
+theorem mul_congr_heq {a b c a' b' c' : O}
+    (ha : a = a') (hb : b = b') (hc : c = c')
+    {f : @Quiver.Hom O H a b} {g : @Quiver.Hom O H b c}
+    {f' : @Quiver.Hom O H a' b'} {g' : @Quiver.Hom O H b' c'}
+    (hf : f ≍ f') (hg : g ≍ g') : R.mul f g ≍ R.mul f' g' := by
+  subst ha hb hc
+  cases hf
+  cases hg
+  rfl
+
+/-- Binary comparison cells respect heterogeneous generator and endpoint equalities. -/
+theorem mulIso_hom_cell_congr_heq {a b c a' b' c' : O}
+    (ha : a = a') (hb : b = b') (hc : c = c')
+    {f : @Quiver.Hom O H a b} {g : @Quiver.Hom O H b c}
+    {f' : @Quiver.Hom O H a' b'} {g' : @Quiver.Hom O H b' c'}
+    (hf : f ≍ f') (hg : g ≍ g') :
+    (R.mulIso f g).hom.cell ≍ (R.mulIso f' g').hom.cell := by
+  subst ha hb hc
+  cases hf
+  cases hg
+  rfl
+
 /-- Fold a horizontal path `q = [f₁, …, fₙ]` into a generator, starting from the generator `x`:
 the left-associated chosen composite `(⋯((x ⋆ f₁) ⋆ f₂) ⋯) ⋆ fₙ`. Its body is exposed because
 the type of `foldIso` computes with it. -/

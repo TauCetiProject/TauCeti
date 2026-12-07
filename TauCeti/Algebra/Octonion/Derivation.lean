@@ -711,12 +711,6 @@ theorem derivationOfTriple_injective :
 
 section Surjective
 
-/-- The vector matrix `⟨0, 0, v, 0⟩` with upper entry `v` and nothing else, as a linear map. -/
-private def upperVec : (Fin 3 → R) →ₗ[R] Octonion R where
-  toFun v := ⟨0, 0, v, 0⟩
-  map_add' _ _ := by refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
-  map_smul' _ _ := by refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
-
 /-- A derivation sends the diagonal idempotent `e = ⟨1, 0, 0, 0⟩` to a vector matrix with vanishing
 bottom-right entry: that entry is the norm-form pairing `⟨e, D e⟩`, which vanishes by skewness. -/
 private theorem derivation_apply_diagIdempotent_b (D : derivationLieAlgebra R (Octonion R)) :
@@ -750,12 +744,8 @@ private theorem apply_upperVec (v : Fin 3 → R) :
       ⟨0, 0, ((E : Module.End R (Octonion R)) ⟨0, 0, v, 0⟩).v, 0⟩ := by
   have h₁ := derivationLieAlgebra.leibniz E ⟨1, 0, 0, 0⟩ ⟨0, 0, v, 0⟩
   have h₂ := derivationLieAlgebra.leibniz E ⟨0, 0, v, 0⟩ ⟨1, 0, 0, 0⟩
-  have hl : (⟨1, 0, 0, 0⟩ : Octonion R) * ⟨0, 0, v, 0⟩ = ⟨0, 0, v, 0⟩ := by
-    refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
-  have hr : (⟨0, 0, v, 0⟩ : Octonion R) * ⟨1, 0, 0, 0⟩ = 0 := by
-    refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
-  rw [hl, hE, zero_mul, zero_add] at h₁
-  rw [hr, map_zero, hE, mul_zero, add_zero] at h₂
+  rw [diag_mul_upper, one_smul, hE, zero_mul, zero_add] at h₁
+  rw [upper_mul_diag, zero_smul, map_zero, hE, mul_zero, add_zero] at h₂
   exact Octonion.ext (by simpa using (congrArg Octonion.a h₂).symm)
     (by simpa using congrArg Octonion.b h₁) rfl (by simpa using congrArg Octonion.w h₁)
 
@@ -766,12 +756,8 @@ private theorem apply_lowerVec (w : Fin 3 → R) :
       ⟨0, 0, 0, ((E : Module.End R (Octonion R)) ⟨0, 0, 0, w⟩).w⟩ := by
   have h₁ := derivationLieAlgebra.leibniz E ⟨0, 0, 0, w⟩ ⟨1, 0, 0, 0⟩
   have h₂ := derivationLieAlgebra.leibniz E ⟨1, 0, 0, 0⟩ ⟨0, 0, 0, w⟩
-  have hr : (⟨0, 0, 0, w⟩ : Octonion R) * ⟨1, 0, 0, 0⟩ = ⟨0, 0, 0, w⟩ := by
-    refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
-  have hl : (⟨1, 0, 0, 0⟩ : Octonion R) * ⟨0, 0, 0, w⟩ = 0 := by
-    refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
-  rw [hr, hE, mul_zero, add_zero] at h₁
-  rw [hl, map_zero, hE, zero_mul, zero_add] at h₂
+  rw [lower_mul_diag, one_smul, hE, mul_zero, add_zero] at h₁
+  rw [diag_mul_lower, zero_smul, map_zero, hE, zero_mul, zero_add] at h₂
   exact Octonion.ext (by simpa using (congrArg Octonion.a h₂).symm)
     (by simpa using congrArg Octonion.b h₁) (by simpa using congrArg Octonion.v h₁) rfl
 
@@ -794,9 +780,8 @@ private theorem dotProduct_upper_add_dotProduct_lower (v w : Fin 3 → R) :
     ((E : Module.End R (Octonion R)) ⟨0, 0, v, 0⟩).v ⬝ᵥ w +
       v ⬝ᵥ ((E : Module.End R (Octonion R)) ⟨0, 0, 0, w⟩).w = 0 := by
   have h := derivationLieAlgebra.leibniz E ⟨0, 0, v, 0⟩ ⟨0, 0, 0, w⟩
-  have hp : (⟨0, 0, v, 0⟩ : Octonion R) * ⟨0, 0, 0, w⟩ = ⟨v ⬝ᵥ w, 0, 0, 0⟩ := by
-    refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
-  rw [hp, apply_diag_eq_zero hE, apply_upperVec hE v, apply_lowerVec hE w] at h
+  rw [upper_mul_lower, _root_.map_smul, hE, smul_zero, apply_upperVec hE v,
+    apply_lowerVec hE w] at h
   have ha := congrArg Octonion.a h
   simpa using ha.symm
 
@@ -808,9 +793,7 @@ private theorem lower_cross (v v' : Fin 3 → R) :
       ((E : Module.End R (Octonion R)) ⟨0, 0, v, 0⟩).v ⨯₃ v' +
         v ⨯₃ ((E : Module.End R (Octonion R)) ⟨0, 0, v', 0⟩).v := by
   have h := derivationLieAlgebra.leibniz E ⟨0, 0, v, 0⟩ ⟨0, 0, v', 0⟩
-  have hp : (⟨0, 0, v, 0⟩ : Octonion R) * ⟨0, 0, v', 0⟩ = ⟨0, 0, 0, v ⨯₃ v'⟩ := by
-    refine Octonion.ext ?_ ?_ ?_ ?_ <;> simp
-  rw [hp, apply_upperVec hE v, apply_upperVec hE v'] at h
+  rw [upper_mul_upper, apply_upperVec hE v, apply_upperVec hE v'] at h
   have hw := congrArg Octonion.w h
   simpa using hw
 
@@ -821,11 +804,10 @@ trace zero. -/
 private theorem exists_slDerivation_eq :
     ∃ M : LieAlgebra.SpecialLinear.sl (Fin 3) R, slDerivation M = E := by
   set M : Matrix (Fin 3) (Fin 3) R :=
-    LinearMap.toMatrix' (vₗ R ∘ₗ (E : Module.End R (Octonion R)) ∘ₗ upperVec) with hMdef
+    LinearMap.toMatrix' (vₗ R ∘ₗ (E : Module.End R (Octonion R)) ∘ₗ upperₗ R) with hMdef
   have hM : ∀ v, M *ᵥ v = ((E : Module.End R (Octonion R)) ⟨0, 0, v, 0⟩).v := fun v => by
-    rw [hMdef, LinearMap.toMatrix'_mulVec, LinearMap.comp_apply, LinearMap.comp_apply, vₗ_apply]
-    -- `upperVec v` is, by definition, `⟨0, 0, v, 0⟩`.
-    rfl
+    rw [hMdef, LinearMap.toMatrix'_mulVec, LinearMap.comp_apply, LinearMap.comp_apply, vₗ_apply,
+      upperₗ_apply]
   have hN : ∀ w, ((E : Module.End R (Octonion R)) ⟨0, 0, 0, w⟩).w = -(Mᵀ *ᵥ w) := fun w => by
     funext i
     have h := dotProduct_upper_add_dotProduct_lower hE (Pi.single i 1) w

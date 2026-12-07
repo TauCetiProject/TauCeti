@@ -347,7 +347,7 @@ theorem exists_forall_norm_sectionChartSobolevQuantization_le {α : Type*}
     exact ⟨C * ∑ β ∈ u, ‖Φ‖ * B β, fun a ha ↦ (hop _ _ fun x hx ξ ↦
       Symbol.coefficient_map_eq_zero_of_coefficient_eq_zero Φ (hTK a ha i x hx ξ)).trans
       (mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun β _ ↦
-        (Symbol.seminorm_map_le Φ (K i) β [] (T a i)).trans
+        (Symbol.seminorm_map_le Φ.opNorm_nonneg Φ.le_opNorm (K i) β [] (T a i)).trans
           (mul_le_mul_of_nonneg_left (hB β ⟨a, ha, rfl⟩) Φ.opNorm_nonneg)) hC)⟩
   choose C hC using hop
   refine ⟨∑ i, ∑ l, ∑ k, ‖sectionChartSobolevPullback he' φ t' χ hχ b' (hc i) (θ i)
