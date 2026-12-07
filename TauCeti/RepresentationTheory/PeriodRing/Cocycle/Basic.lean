@@ -26,7 +26,7 @@ representation `W` by `ρ`, preserving surjectivity of `periodComparison B E`.
 * `Representation.periodCocycles`, `Representation.mem_periodCocycles_iff`: the `F`-submodule of
   maps `G → V` becoming coboundaries in `B ⊗[F] V`.
 * `Representation.coboundary_mem_periodCocycles`, `Representation.comp_mem_periodCocycles`,
-  `Representation.comp_hom_mem_periodCocycles`,
+  `Representation.mem_periodCocycles_comp_of_mem`,
   `Representation.mem_periodCocycles_comp_iff_exists_comp_of_tmul_injective`,
   `Representation.mem_periodCocycles_comp_iff_exists_comp`:
   inclusion of coboundaries, functoriality under `G`-equivariant linear maps, and pullback
@@ -119,7 +119,7 @@ theorem comp_mem_periodCocycles {W : Type*} [AddCommGroup W] [Module F W]
 
 /-- Pulling back a `B`-trivialized cocycle of `ρ` along a compatible monoid homomorphism
 `φ : G' →* G` gives a `B`-trivialized cocycle of `ρ.comp φ`. -/
-theorem comp_hom_mem_periodCocycles {G' : Type*} [Monoid G'] [MulSemiringAction G' B]
+theorem mem_periodCocycles_comp_of_mem {G' : Type*} [Monoid G'] [MulSemiringAction G' B]
     [SMulCommClass G' F B] {ρ : Representation F G V} (φ : G' →* G)
     (hφ : ∀ (g' : G') (b : B), g' • b = φ g' • b) {c : G → V} (hc : c ∈ ρ.periodCocycles B) :
     c ∘ φ ∈ periodCocycles B (ρ.comp φ) := by
@@ -128,16 +128,16 @@ theorem comp_hom_mem_periodCocycles {G' : Type*} [Monoid G'] [MulSemiringAction 
 
 /-- When `v ↦ (1 : B) ⊗ₜ[F] v` is injective on `V` and `φ : G' →* G` is a surjective compatible
 monoid homomorphism, the `B`-trivialized cocycles of `ρ.comp φ` are precisely the pullbacks `c ∘ φ`
-of `B`-trivialized cocycles of `ρ`. Injectivity of `v ↦ 1 ⊗ v` is necessary over a general
-commutative ring: if a nonzero `v : V` lies in its kernel (for instance, `F`-torsion in `V` when
-`B` is torsion-free over `F`), any map `G' → {0, v}` lies in `periodCocycles B (ρ.comp φ)` with
-`y = 0` even when it does not factor through `φ`. -/
+of `B`-trivialized cocycles of `ρ`. Injectivity of `v ↦ 1 ⊗ v` cannot be dropped in general when
+`φ` is not injective: if a nonzero `v : V` lies in its kernel (for instance, `F`-torsion in `V`
+when `B` is divisible over `F`, e.g. `F = ℤ`, `B = ℚ`, `V = ℤ/pℤ`), any map `G' → {0, v}` lies in
+`periodCocycles B (ρ.comp φ)` with `y = 0` even when it does not factor through `φ`. -/
 theorem mem_periodCocycles_comp_iff_exists_comp_of_tmul_injective {G' : Type*} [Monoid G']
     [MulSemiringAction G' B] [SMulCommClass G' F B] {ρ : Representation F G V} (φ : G' →* G)
     (hφ : ∀ (g' : G') (b : B), g' • b = φ g' • b) (hφ_surj : Function.Surjective φ)
     (hinj : Function.Injective fun v : V ↦ (1 : B) ⊗ₜ[F] v) {c' : G' → V} :
     c' ∈ periodCocycles B (ρ.comp φ) ↔ ∃ c ∈ ρ.periodCocycles B, c ∘ φ = c' := by
-  refine ⟨fun hc' ↦ ?_, fun ⟨c, hc, hcc'⟩ ↦ hcc' ▸ comp_hom_mem_periodCocycles φ hφ hc⟩
+  refine ⟨fun hc' ↦ ?_, fun ⟨c, hc, hcc'⟩ ↦ hcc' ▸ mem_periodCocycles_comp_of_mem φ hφ hc⟩
   obtain ⟨y, hy⟩ := hc'
   have hdesc : ∀ g₁ g₂, φ g₁ = φ g₂ → c' g₁ = c' g₂ := fun g₁ g₂ h ↦ hinj <| by
     dsimp only
