@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.List.Rotate
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 public import TauCeti.NumberTheory.Modular.Relations
+import TauCeti.Algebra.Order.BigOperators.Group.List
 import TauCeti.Data.List.Rotate
 
 /-!
@@ -240,6 +241,12 @@ theorem coe_halfTurn_smul (c : ℤ) (z : ℍ) :
   rw [neg_add_eq_sub, inv_neg, one_div]
   ring
 
+/-- A half-turn inverts the squared distance to its real centre. -/
+theorem normSq_sub_halfTurn_smul (c : ℤ) (z : ℍ) :
+    Complex.normSq ((halfTurn c • z : ℍ) - (c : ℂ)) =
+      (Complex.normSq ((z : ℂ) - (c : ℂ)))⁻¹ := by
+  rw [coe_halfTurn_smul, sub_sub_cancel_left, one_div, Complex.normSq_neg, Complex.normSq_inv]
+
 /-- The half-turn about `c + i` fixes `c + i`. -/
 @[simp]
 theorem halfTurn_smul_vadd_I (c : ℤ) :
@@ -352,6 +359,34 @@ def cycleCenters (n : List ℕ) : Set ℤ :=
 theorem mem_cycleCenters_iff {c : ℤ} :
     c ∈ cycleCenters n ↔ ∃ k < n.length, ∃ j : ℤ, c = (n.take k).sum + j * n.sum :=
   Iff.rfl
+
+/-- If every digit is at least two, distinct cycle centres are at least two apart. -/
+theorem cycleCenters_separated (hdigits : ∀ d ∈ n, 2 ≤ d)
+    {a b : ℤ} (ha : a ∈ cycleCenters n) (hb : b ∈ cycleCenters n) (hab : a ≠ b) :
+    a + 2 ≤ b ∨ b + 2 ≤ a := by
+  obtain ⟨i, hi, p, rfl⟩ := mem_cycleCenters_iff.mp ha
+  obtain ⟨j, hj, q, rfl⟩ := mem_cycleCenters_iff.mp hb
+  have hcross {k l : ℕ} (hk : k < n.length) {u v : ℤ} (huv : u < v) :
+      ((n.take k).sum : ℤ) + u * n.sum + 2 ≤ (n.take l).sum + v * n.sum := by
+    have hperiod : (u + 1) * (n.sum : ℤ) ≤ v * n.sum :=
+      mul_le_mul_of_nonneg_right (by omega) (Int.natCast_nonneg _)
+    have hprefix := List.sum_take_add_le_sum_take hdigits hk hk
+    rw [List.take_length] at hprefix
+    have hgap : ((n.take k).sum : ℤ) + 2 ≤ n.sum := by exact_mod_cast hprefix
+    have hnonneg : 0 ≤ ((n.take l).sum : ℤ) := Int.natCast_nonneg _
+    linarith only [hperiod, hgap, hnonneg]
+  have hsame {k l : ℕ} (hk : k < n.length) (hkl : k < l) (u : ℤ) :
+      ((n.take k).sum : ℤ) + u * n.sum + 2 ≤ (n.take l).sum + u * n.sum := by
+    have hgap : ((n.take k).sum : ℤ) + 2 ≤ (n.take l).sum := by
+      exact_mod_cast List.sum_take_add_le_sum_take hdigits hkl hk
+    linarith only [hgap]
+  rcases lt_trichotomy p q with hpq | rfl | hqp
+  · exact Or.inl (hcross hi hpq)
+  · have hij : i ≠ j := fun h ↦ hab (by rw [h])
+    rcases lt_or_gt_of_ne hij with h | h
+    · exact Or.inl (hsame hi h p)
+    · exact Or.inr (hsame hj h p)
+  · exact Or.inr (hcross hj hqp)
 
 @[simp]
 theorem cycleCenters_nil : cycleCenters [] = ∅ := by

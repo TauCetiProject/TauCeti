@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Modular.CycleGroup
-import TauCeti.Algebra.Order.BigOperators.Group.List
+import TauCeti.Analysis.Complex.NormSq
 
 /-!
 # The translation stabilizer of a modular cycle group
@@ -29,39 +29,6 @@ open scoped MatrixGroups
 open _root_.ModularGroup UpperHalfPlane
 
 namespace TauCeti.ModularGroup
-
-private def periodicCenter (n : List ℕ) (i : Fin n.length × ℤ) : ℤ :=
-  (n.take i.1.val).sum + i.2 * (n.sum : ℤ)
-
-private theorem periodicCenter_separated {n : List ℕ} (hdigits : ∀ a ∈ n, 2 ≤ a)
-    {i j : Fin n.length × ℤ} (hij : i ≠ j) :
-    periodicCenter n i + 2 ≤ periodicCenter n j ∨
-      periodicCenter n j + 2 ≤ periodicCenter n i := by
-  have hcross (i j : Fin n.length) (p q : ℤ) (hpq : p < q) :
-      periodicCenter n (i, p) + 2 ≤ periodicCenter n (j, q) := by
-    have hp : (p + 1) * (n.sum : ℤ) ≤ q * (n.sum : ℤ) :=
-      mul_le_mul_of_nonneg_right (by omega) (Int.natCast_nonneg _)
-    have hprefix := List.sum_take_add_le_sum_take hdigits i.isLt i.isLt
-    rw [List.take_length] at hprefix
-    have hi : ((n.take i.val).sum : ℤ) + 2 ≤ (n.sum : ℤ) := by exact_mod_cast hprefix
-    have hj : 0 ≤ ((n.take j.val).sum : ℤ) := Int.natCast_nonneg _
-    simp only [periodicCenter]
-    linarith only [hp, hi, hj]
-  have hsame (i j : Fin n.length) (p : ℤ) (hij : i < j) :
-      periodicCenter n (i, p) + 2 ≤ periodicCenter n (j, p) := by
-    have hgap : ((n.take i.val).sum : ℤ) + 2 ≤ ((n.take j.val).sum : ℤ) := by
-      exact_mod_cast List.sum_take_add_le_sum_take hdigits hij i.isLt
-    simp only [periodicCenter]
-    linarith only [hgap]
-  rcases i with ⟨i, p⟩
-  rcases j with ⟨j, q⟩
-  rcases lt_trichotomy p q with hpq | rfl | hqp
-  · exact Or.inl (hcross i j p q hpq)
-  · have hne : i ≠ j := fun h => hij (by rw [h])
-    rcases lt_or_gt_of_ne hne with h | h
-    · exact Or.inl (hsame i j _ h)
-    · exact Or.inr (hsame j i _ h)
-  · exact Or.inr (hcross j i q p hqp)
 
 private theorem periodTranslation_zpow (n : List ℕ) (m : ℤ) :
     ((T : PSL(2, ℤ)) ^ n.sum) ^ m = (T : PSL(2, ℤ)) ^ (m * (n.sum : ℤ)) := by
@@ -139,43 +106,26 @@ private def centerNormSq (a : ℤ) (z : UpperHalfPlane) : ℝ :=
 
 private theorem centerNormSq_eq (a : ℤ) (z : UpperHalfPlane) :
     centerNormSq a z = (z.re - (a : ℝ)) ^ 2 + z.im ^ 2 := by
-  simp [centerNormSq, Complex.normSq_apply, pow_two]
+  rw [centerNormSq, ← Complex.ofReal_intCast, Complex.normSq_sub_ofReal, coe_re, coe_im]
 
 private theorem centerNormSq_halfTurn_lt_one (a : ℤ) (z : UpperHalfPlane)
     (hz : 1 < centerNormSq a z) : centerNormSq a (halfTurn a • z) < 1 := by
-  rw [centerNormSq, coe_halfTurn_smul]
-  simpa only [centerNormSq, sub_sub_cancel_left, one_div, Complex.normSq_neg,
-    Complex.normSq_inv] using inv_lt_one_of_one_lt₀ hz
+  rw [centerNormSq, normSq_sub_halfTurn_smul]
+  rw [centerNormSq] at hz
+  exact inv_lt_one_of_one_lt₀ hz
 
 private theorem one_lt_centerNormSq_of_one_lt_im (a : ℤ) {z : UpperHalfPlane} (hz : 1 < z.im) :
     1 < centerNormSq a z := by
   rw [centerNormSq_eq]
-  exact ((one_lt_sq_iff_one_lt_abs _).mpr (hz.trans_le (le_abs_self _))).trans_le
-    (le_add_of_nonneg_left (sq_nonneg _))
+  nlinarith [sq_nonneg (z.re - (a : ℝ))]
 
 private theorem one_lt_centerNormSq_of_separated {a b : ℤ} {z : UpperHalfPlane}
     (hsep : a + 2 ≤ b ∨ b + 2 ≤ a) (hz : centerNormSq b z < 1) : 1 < centerNormSq a z := by
   rw [centerNormSq_eq] at hz ⊢
-  have hre := abs_lt.mp ((sq_lt_one_iff_abs_lt_one _).mp
-    ((le_add_of_nonneg_right (sq_nonneg z.im)).trans_lt hz))
-  have hdist : 1 < |z.re - (a : ℝ)| := by
-    rcases hsep with hab | hba
-    · have hs : (a : ℝ) + 2 ≤ (b : ℝ) := by exact_mod_cast hab
-      have h : 1 < z.re - (a : ℝ) := by linarith only [hs, hre.1]
-      exact h.trans_le (le_abs_self _)
-    · have hs : (b : ℝ) + 2 ≤ (a : ℝ) := by exact_mod_cast hba
-      have h : 1 < -(z.re - (a : ℝ)) := by linarith only [hs, hre.2]
-      exact h.trans_le (neg_le_abs _)
-  exact ((one_lt_sq_iff_one_lt_abs _).mpr hdist).trans_le (le_add_of_nonneg_right (sq_nonneg _))
-
-private theorem cycleCenters_separated {n : List ℕ} (hdigits : ∀ a ∈ n, 2 ≤ a)
-    {a b : ℤ} (ha : a ∈ cycleCenters n) (hb : b ∈ cycleCenters n) (hab : a ≠ b) :
-    a + 2 ≤ b ∨ b + 2 ≤ a := by
-  obtain ⟨i, hi, p, rfl⟩ := mem_cycleCenters_iff.mp ha
-  obtain ⟨j, hj, q, rfl⟩ := mem_cycleCenters_iff.mp hb
-  have hne : ((⟨i, hi⟩ : Fin n.length), p) ≠ (⟨j, hj⟩, q) :=
-    fun heq ↦ hab (congrArg (periodicCenter n) heq)
-  simpa only [periodicCenter] using periodicCenter_separated hdigits hne
+  have hsep' : (a : ℝ) + 2 ≤ b ∨ (b : ℝ) + 2 ≤ a := by exact_mod_cast hsep
+  rcases hsep' with hab | hba
+  · nlinarith [sq_nonneg z.im, sq_nonneg (z.re - (a : ℝ) - 1), sq_nonneg (z.re - (b : ℝ) + 1)]
+  · nlinarith [sq_nonneg z.im, sq_nonneg (z.re - (a : ℝ) + 1), sq_nonneg (z.re - (b : ℝ) - 1)]
 
 private theorem centerNormSq_halfTurnWord_lt_one {n : List ℕ} (hdigits : ∀ a ∈ n, 2 ≤ a)
     {z : UpperHalfPlane} (hz : 1 < z.im) (a : ℤ) (l : List ℤ)
