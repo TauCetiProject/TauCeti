@@ -127,19 +127,17 @@ theorem eq_of_posSemidef_pickMatrix {z w : ι → ℂ} (hP : (pickMatrix z w).Po
 
 /-- Moving the points by the disc automorphism `φ_a(ξ) = (ξ - a) / (1 - conj a * ξ)` multiplies
 the entry `(i, j)` of the Pick matrix by `(1 - ‖a‖ ^ 2)⁻¹ * d i * conj (d j)`, where
-`d i = 1 - conj a * z i`. -/
-theorem pickMatrix_moebius_left_apply {a : ℂ} (ha : ‖a‖ < 1) {z : ι → ℂ}
-    (hz : ∀ i, ‖z i‖ < 1) (w : ι → ℂ) (i j : ι) :
+`d i = 1 - conj a * z i`, where `1 - ‖a‖ ^ 2`, `d i` and `d j` do not vanish. -/
+theorem pickMatrix_moebius_left_apply {a : ℂ} (ha : 1 - ‖a‖ ^ 2 ≠ 0) {z : ι → ℂ} (w : ι → ℂ)
+    {i j : ι} (hi : 1 - conj a * z i ≠ 0) (hj : 1 - conj a * z j ≠ 0) :
     pickMatrix (fun i ↦ (z i - a) / (1 - conj a * z i)) w i j =
       ((1 - ‖a‖ ^ 2)⁻¹ : ℝ) * ((1 - conj a * z i) * pickMatrix z w i j *
         conj (1 - conj a * z j)) := by
-  have hden i := one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hz i).le ha
-  have hr := one_sub_sq_norm_pos_of_norm_lt_one ha
   have ha' := one_sub_mul_conj_eq_ofReal a
-  have ha0 : 1 - a * conj a ≠ 0 := by rw [ha']; exact_mod_cast hr.ne'
-  have hj' : conj (1 - conj a * z j) ≠ 0 := (map_ne_zero _).mpr (hden j)
+  have ha0 : 1 - a * conj a ≠ 0 := by rw [ha']; exact_mod_cast ha
+  have hj' : conj (1 - conj a * z j) ≠ 0 := (map_ne_zero _).mpr hj
   rw [pickMatrix_apply, pickMatrix_apply,
-    one_sub_unitDiscMoebiusFormula_mul_conj_unitDiscMoebiusFormula (hden i) (hden j),
+    one_sub_unitDiscMoebiusFormula_mul_conj_unitDiscMoebiusFormula hi hj,
     Complex.ofReal_inv, ← ha']
   field_simp
 
@@ -151,21 +149,22 @@ theorem posSemidef_pickMatrix_moebius_left_iff {a : ℂ} (ha : ‖a‖ < 1)
       (pickMatrix z w).PosSemidef :=
   posSemidef_iff_of_apply_eq_mul_mul_conj (inv_pos.mpr (one_sub_sq_norm_pos_of_norm_lt_one ha))
     (fun i ↦ one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hz i).le ha)
-    (pickMatrix_moebius_left_apply ha hz w)
+    fun _ _ ↦ pickMatrix_moebius_left_apply (one_sub_sq_norm_pos_of_norm_lt_one ha).ne' w
+      (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hz _).le ha)
+      (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hz _).le ha)
 
 /-- Moving the values by the disc automorphism `φ_b(ξ) = (ξ - b) / (1 - conj b * ξ)` multiplies
 the entry `(i, j)` of the Pick matrix by `(1 - ‖b‖ ^ 2) * e i * conj (e j)`, where
-`e i = (1 - conj b * w i)⁻¹`, when every value lies in the closed unit disc. -/
-theorem pickMatrix_moebius_right_apply {b : ℂ} (hb : ‖b‖ < 1) {z w : ι → ℂ}
-    (hw : ∀ i, ‖w i‖ ≤ 1) (i j : ι) :
+`e i = (1 - conj b * w i)⁻¹`, where `1 - conj b * w i` and `1 - conj b * w j` do not vanish. -/
+theorem pickMatrix_moebius_right_apply {b : ℂ} {z w : ι → ℂ} {i j : ι}
+    (hi : 1 - conj b * w i ≠ 0) (hj : 1 - conj b * w j ≠ 0) :
     pickMatrix z (fun i ↦ (w i - b) / (1 - conj b * w i)) i j =
       ((1 - ‖b‖ ^ 2 : ℝ) : ℂ) * ((1 - conj b * w i)⁻¹ * pickMatrix z w i j *
         conj (1 - conj b * w j)⁻¹) := by
-  have hden i := one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hw i) hb
   have hb' := one_sub_mul_conj_eq_ofReal b
-  have hj' : conj (1 - conj b * w j) ≠ 0 := (map_ne_zero _).mpr (hden j)
+  have hj' : conj (1 - conj b * w j) ≠ 0 := (map_ne_zero _).mpr hj
   rw [pickMatrix_apply, pickMatrix_apply,
-    one_sub_unitDiscMoebiusFormula_mul_conj_unitDiscMoebiusFormula (hden i) (hden j),
+    one_sub_unitDiscMoebiusFormula_mul_conj_unitDiscMoebiusFormula hi hj,
     ← hb', map_inv₀]
   field_simp
 
@@ -178,7 +177,9 @@ theorem posSemidef_pickMatrix_moebius_right_iff {b : ℂ} (hb : ‖b‖ < 1)
       (pickMatrix z w).PosSemidef :=
   posSemidef_iff_of_apply_eq_mul_mul_conj (one_sub_sq_norm_pos_of_norm_lt_one hb)
     (fun i ↦ inv_ne_zero (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hw i) hb))
-    (pickMatrix_moebius_right_apply hb hw)
+    fun _ _ ↦ pickMatrix_moebius_right_apply
+      (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hw _) hb)
+      (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hw _) hb)
 
 /-- Interpolation is unchanged when the points are moved by the disc automorphism `φ_a`. -/
 theorem exists_interpolating_moebius_left_iff {a : ℂ} (ha : ‖a‖ < 1) {z : ι → ℂ}
@@ -257,19 +258,16 @@ theorem pickMatrix_submatrix_optionEquivSumPUnit_symm {z w : Option ι → ℂ} 
         (of fun _ _ ↦ 1 : Matrix ι PUnit ℂ)ᴴ 1 := by
   ext (i | i) (j | j) <;> simp [hz₀, hw₀]
 
-/-- For nonzero points `z i` of the open unit disc, the Schur complement of the corner entry `1`
-in the block matrix of `pickMatrix_submatrix_optionEquivSumPUnit_symm` has the entries
+/-- For nonzero points `z i`, `z j` with `1 - z i * conj (z j) ≠ 0`, the Schur complement of
+the corner entry `1` in the block matrix of `pickMatrix_submatrix_optionEquivSumPUnit_symm` has
+the entries
 `z i * pickMatrix z (w / z) i j * conj (z j)`. -/
-theorem pickMatrix_sub_ones_mul_conjTranspose_apply {z w : ι → ℂ} (hz₁ : ∀ i, ‖z i‖ < 1)
-    (hz : ∀ i, z i ≠ 0) (i j : ι) :
+theorem pickMatrix_sub_ones_mul_conjTranspose_apply {z w : ι → ℂ} {i j : ι} (hi : z i ≠ 0)
+    (hj : z j ≠ 0) (hij : 1 - z i * conj (z j) ≠ 0) :
     (pickMatrix z w - (of fun _ _ ↦ 1 : Matrix ι PUnit ℂ) * (1 : Matrix PUnit PUnit ℂ)⁻¹ *
         (of fun _ _ ↦ 1 : Matrix ι PUnit ℂ)ᴴ) i j =
       z i * pickMatrix z (fun j ↦ w j / z j) i j * conj (z j) := by
-  have hj : conj (z j) ≠ 0 := (map_ne_zero _).mpr (hz j)
-  have hi := hz i
-  have hij : 1 - z i * conj (z j) ≠ 0 := by
-    rw [mul_comm]
-    exact one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hz₁ i).le (hz₁ j)
+  have hj' : conj (z j) ≠ 0 := (map_ne_zero _).mpr hj
   simp only [inv_one, Matrix.mul_one, Matrix.sub_apply, pickMatrix_apply, Matrix.mul_apply,
     Finset.univ_unique, PUnit.default_eq_unit, of_apply, conjTranspose_apply, star_one, mul_one,
     Finset.sum_const, Finset.card_singleton, one_smul, map_div₀]
@@ -288,7 +286,11 @@ theorem posSemidef_pickMatrix_option_zero_iff {z w : Option ι → ℂ}
   rw [← posSemidef_submatrix_equiv (Equiv.optionEquivSumPUnit.{0} ι).symm,
     pickMatrix_submatrix_optionEquivSumPUnit_symm hz₀ hw₀, PosDef.fromBlocks₂₂ _ _ PosDef.one]
   refine posSemidef_iff_of_apply_eq_mul_mul_conj one_pos (fun j ↦ hz j) fun i j ↦ ?_
-  have h := pickMatrix_sub_ones_mul_conjTranspose_apply (z := z ∘ some) (w := w ∘ some) hz₁ hz i j
+  have hij : 1 - z (some i) * conj (z (some j)) ≠ 0 := by
+    rw [mul_comm]
+    exact one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hz₁ i).le (hz₁ j)
+  have h := pickMatrix_sub_ones_mul_conjTranspose_apply (z := z ∘ some) (w := w ∘ some)
+    (hz i) (hz j) hij
   simpa only [Function.comp_apply, RCLike.ofReal_one, one_mul] using h
 
 /-- Pick's theorem for every injective family `z` of points in the open unit disc. -/
