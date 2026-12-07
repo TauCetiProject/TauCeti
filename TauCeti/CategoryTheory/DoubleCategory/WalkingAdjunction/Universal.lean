@@ -24,6 +24,13 @@ extension, and its action on cells interprets the unit, counit and pastings.
 For ordinary adjunctions converted to `Cat` by Mathlib's `Adjunction.toCat` (Joël Riou),
 the components of the interpreted unit and counit are the chosen ordinary unit and counit.
 
+This universal property packages into a bijective correspondence `adjunctionEquiv` between
+specified adjunctions in a strict 2-category `B` and strict 2-functors out of
+`WalkingAdjunction`, compatible with postcomposition (`walkingExtension_comp`,
+`adjunctionEquiv_comp`, `adjunctionEquiv_symm_comp`). A strict 2-functor out of
+`WalkingAdjunction` is therefore determined by its images of the two objects, two generating
+arrows, unit, and counit (`ext_walkingAdjunction_unit_counit`).
+
 ## References
 
 * S. Schanuel and R. Street, *The free adjunction*, Cahiers de Topologie et
@@ -488,24 +495,17 @@ theorem _root_.CategoryTheory.StrictPseudofunctor.ext_walkingAdjunction_unit_cou
     (hf : HEq (H.map f) (K.map f)) (hg : HEq (H.map g) (K.map g))
     (hunit : HEq (H.map₂ unit) (K.map₂ unit))
     (hcounit : HEq (H.map₂ counit) (K.map₂ counit)) : H = K := by
-  have auxObj {a₁ a₂ b₁ b₂ : B} (ha : a₁ = a₂) (hb : b₁ = b₂)
-      {l₁ : a₁ ⟶ b₁} {l₂ : a₂ ⟶ b₂} {r₁ : b₁ ⟶ a₁} {r₂ : b₂ ⟶ a₂}
-      (hl : HEq l₁ l₂) (hr : HEq r₁ r₂) (A₁ : l₁ ⊣ r₁) (A₂ : l₂ ⊣ r₂)
-      (hu : HEq A₁.unit A₂.unit) (hc : HEq A₁.counit A₂.counit) : HEq A₁ A₂ := by
-    subst ha hb
-    obtain rfl := eq_of_heq hl
-    obtain rfl := eq_of_heq hr
-    exact heq_of_eq (Adjunction.ext (eq_of_heq hu) (eq_of_heq hc))
   refine ext_walkingAdjunction_generators hplus hminus hf hg ?_
-  refine auxObj hplus hminus hf hg _ _ ?_ ?_
-  · rw [StrictPseudofunctor.mapAdjunction_unit', StrictPseudofunctor.mapAdjunction_unit',
-      adjunction_unit]
-    exact (eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans (hunit.trans
-      ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).symm))
-  · rw [StrictPseudofunctor.mapAdjunction_counit', StrictPseudofunctor.mapAdjunction_counit',
-      adjunction_counit]
-    exact (eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans (hcounit.trans
-      ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).symm))
+  refine (Bicategory.Adjunction.heq_iff_unit_counit hplus hminus hf hg
+    (H.mapAdjunction adjunction) (K.mapAdjunction adjunction)).2 ⟨?_, ?_⟩
+  · have hu : HEq (H.map₂ adjunction.unit) (K.map₂ adjunction.unit) := by
+      simpa [adjunction_unit] using hunit
+    exact (H.mapAdjunction_unit_heq adjunction).trans
+      (hu.trans (K.mapAdjunction_unit_heq adjunction).symm)
+  · have hc : HEq (H.map₂ adjunction.counit) (K.map₂ adjunction.counit) := by
+      simpa [adjunction_counit] using hcounit
+    exact (H.mapAdjunction_counit_heq adjunction).trans
+      (hc.trans (K.mapAdjunction_counit_heq adjunction).symm)
 
 /-- Extending the generating adjunction inside the walking adjunction gives the identity
 strict 2-functor. -/
@@ -525,8 +525,12 @@ theorem _root_.CategoryTheory.Bicategory.Adjunction.walkingExtension_comp
   apply StrictPseudofunctor.ext_walkingAdjunction_generators
   · rfl
   · rfl
-  · exact heq_of_eq (by simp [A.walkingExtension_map_f]; rfl)
-  · exact heq_of_eq (by simp [A.walkingExtension_map_g]; rfl)
+  · -- `(A.walkingExtension.comp K).map f` is definitionally `K.map (A.walkingExtension.map f)`.
+    exact heq_of_eq ((congrArg K.map A.walkingExtension_map_f).trans
+      (K.mapAdjunction A).walkingExtension_map_f.symm)
+  · -- `(A.walkingExtension.comp K).map g` is definitionally `K.map (A.walkingExtension.map g)`.
+    exact heq_of_eq ((congrArg K.map A.walkingExtension_map_g).trans
+      (K.mapAdjunction A).walkingExtension_map_g.symm)
   · rw [StrictPseudofunctor.comp_mapAdjunction]
     exact (K.mapAdjunction_congr_heq A.walkingExtension_map_f A.walkingExtension_map_g
       A.walkingExtension_mapAdjunction_heq).trans
@@ -541,14 +545,10 @@ def adjunctionEquiv (B : Type u) [Bicategory.{w, v} B] [Bicategory.Strict B] :
   left_inv d := by
     rcases d with ⟨a, b, F⟩
     refine Sigma.ext rfl (heq_of_eq (Sigma.ext rfl (heq_of_eq ?_)))
-    have hA := F.adj.walkingExtension_mapAdjunction_heq
-    have aux {l₁ l₂ : a ⟶ b} {r₁ r₂ : b ⟶ a} (hl : l₁ = l₂) (hr : r₁ = r₂)
-        {A₁ : l₁ ⊣ r₁} {A₂ : l₂ ⊣ r₂} (h : HEq A₁ A₂) :
-        HEq A₁.unit A₂.unit ∧ HEq A₁.counit A₂.counit := by
-      subst hl hr
-      cases eq_of_heq h
-      exact ⟨HEq.rfl, HEq.rfl⟩
-    obtain ⟨hu, hc⟩ := aux F.adj.walkingExtension_map_f F.adj.walkingExtension_map_g hA
+    obtain ⟨hu, hc⟩ := (Bicategory.Adjunction.heq_iff_unit_counit rfl rfl
+      (heq_of_eq F.adj.walkingExtension_map_f) (heq_of_eq F.adj.walkingExtension_map_g)
+      ((F.adj.walkingExtension).mapAdjunction adjunction) F.adj).1
+      F.adj.walkingExtension_mapAdjunction_heq
     exact Adj.Hom.ext F.adj.walkingExtension_map_f F.adj.walkingExtension_map_g hu hc
   right_inv := StrictPseudofunctor.walkingAdjunction_extension_restrict
 

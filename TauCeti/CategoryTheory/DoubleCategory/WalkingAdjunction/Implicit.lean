@@ -19,6 +19,14 @@ uses only the empty-vertical presentation; it requires no representation or chos
 composites of generators. Forgetting the presentations recovers the universal
 extension of the full specified adjunction, including its unit and counit.
 
+Packaging the generating adjunction inside `implicitTwoCategory` as `implicitAdjunction`
+and `implicitSingletonAdjunction` yields direct unit and counit evaluation lemmas
+(`implicitExtension_map₂_unit`, `implicitExtension_map₂_counit`), a bijective
+correspondence `implicitAdjunctionEquiv` between horizontal singleton-path adjunctions
+in `D` and `ImplicitTwoFunctor implicitTwoCategory D` functorially in `D`
+(`implicitExtension_id`, `implicitExtension_comp`, `implicitAdjunctionEquiv_comp`), and
+extensionality from unit and counit images (`implicitTwoFunctor_ext_unit_counit`).
+
 ## References
 
 * S. Schanuel and R. Street, *The free adjunction*, Cahiers de Topologie et
@@ -299,7 +307,9 @@ theorem implicitExtension_comp {O₂ : Type u₂} {H₂ : Quiver.{h₂} O₂}
         (GlobularDouble.inclusion WalkingAdjunction).comp
           ((implicitExtension D F G A).comp K).toStrictPseudofunctor =
           A.walkingExtension.comp K.toStrictPseudofunctor := by
-      rw [← inclusion_comp_implicitExtension D F G A]
+      rw [ImplicitTwoFunctor.comp_toStrictPseudofunctor,
+        ← inclusion_comp_implicitExtension D F G A]
+      -- `StrictPseudofunctor.comp` is definitionally associative on underlying prelax functors.
       exact StrictPseudofunctor.ext rfl
     rw [hcomp, StrictPseudofunctor.comp_mapAdjunction]
     exact (K.toStrictPseudofunctor.mapAdjunction_congr_heq
@@ -370,21 +380,17 @@ theorem implicitTwoFunctor_ext_unit_counit
     (congrArg StrictDoubleCategory.HorizontalBicategory.obj hminus) hf hg ?_ ?_
   · have hu1 := ImplicitTwoFunctor.mapSingletonAdjunction_adj_unit K₁ implicitSingletonAdjunction
     have hu2 := ImplicitTwoFunctor.mapSingletonAdjunction_adj_unit K₂ implicitSingletonAdjunction
-    have hu : HEq (K₁.toStrictPseudofunctor.mapAdjunction implicitAdjunction).unit
-        (K₂.toStrictPseudofunctor.mapAdjunction implicitAdjunction).unit := by
-      rw [StrictPseudofunctor.mapAdjunction_unit', StrictPseudofunctor.mapAdjunction_unit']
-      exact (eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans (hunit.trans
-        ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).symm))
-    exact (heq_of_eq hu1).trans ((comp_eqToHom_heq _ _).trans (hu.trans
-      ((comp_eqToHom_heq _ _).symm.trans (heq_of_eq hu2.symm))))
+    exact (heq_of_eq hu1).trans ((comp_eqToHom_heq _ _).trans
+      ((K₁.toStrictPseudofunctor.mapAdjunction_unit_heq implicitAdjunction).trans
+        (hunit.trans
+          ((K₂.toStrictPseudofunctor.mapAdjunction_unit_heq implicitAdjunction).symm.trans
+            ((comp_eqToHom_heq _ _).symm.trans (heq_of_eq hu2.symm))))))
   · have hc1 := ImplicitTwoFunctor.mapSingletonAdjunction_adj_counit K₁ implicitSingletonAdjunction
     have hc2 := ImplicitTwoFunctor.mapSingletonAdjunction_adj_counit K₂ implicitSingletonAdjunction
-    have hc : HEq (K₁.toStrictPseudofunctor.mapAdjunction implicitAdjunction).counit
-        (K₂.toStrictPseudofunctor.mapAdjunction implicitAdjunction).counit := by
-      rw [StrictPseudofunctor.mapAdjunction_counit', StrictPseudofunctor.mapAdjunction_counit']
-      exact (eqToHom_comp_heq _ _).trans ((comp_eqToHom_heq _ _).trans (hcounit.trans
-        ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)).symm))
-    exact (heq_of_eq hc1).trans ((eqToHom_comp_heq _ _).trans (hc.trans
-      ((eqToHom_comp_heq _ _).symm.trans (heq_of_eq hc2.symm))))
+    exact (heq_of_eq hc1).trans ((eqToHom_comp_heq _ _).trans
+      ((K₁.toStrictPseudofunctor.mapAdjunction_counit_heq implicitAdjunction).trans
+        (hcounit.trans
+          ((K₂.toStrictPseudofunctor.mapAdjunction_counit_heq implicitAdjunction).symm.trans
+            ((eqToHom_comp_heq _ _).symm.trans (heq_of_eq hc2.symm))))))
 
 end TauCeti.WalkingAdjunction

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.TwoCategory
 public import TauCeti.CategoryTheory.DoubleCategory.Representation.Adjunction
-import TauCeti.CategoryTheory.Bicategory.Adj.Basic
 import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
 
 /-!
@@ -86,17 +85,17 @@ theorem ext_unit_counit {A₁ A₂ : HorizontalSingletonAdjunction D}
     (hl : HEq A₁.left A₂.left) (hr : HEq A₁.right A₂.right)
     (hunit : HEq A₁.adj.unit A₂.adj.unit)
     (hcounit : HEq A₁.adj.counit A₂.adj.counit) : A₁ = A₂ := by
-  refine ext hsrc hdst hl hr ?_
   rcases A₁ with ⟨s₁, d₁, l₁, r₁, adj₁⟩
   rcases A₂ with ⟨s₂, d₂, l₂, r₂, adj₂⟩
   cases hsrc
   cases hdst
   obtain rfl := eq_of_heq hl
   obtain rfl := eq_of_heq hr
-  exact heq_of_eq (Adjunction.ext (eq_of_heq hunit) (eq_of_heq hcounit))
+  exact ext rfl rfl HEq.rfl HEq.rfl
+    ((Adjunction.heq_iff_unit_counit rfl rfl HEq.rfl HEq.rfl adj₁ adj₂).2 ⟨hunit, hcounit⟩)
 
 /-- Package a horizontal singleton-path adjunction as an arrow in `Bicategory.Adj`.
-The body is exposed so the underlying adjoints and adjunction data compute. -/
+The body is exposed so `toAdjHom.l` and `toAdjHom.r` compute in the type of `toAdjHom_adj`. -/
 @[expose]
 def toAdjHom (A : HorizontalSingletonAdjunction D) :
     @Adj.Hom D.HorizontalBicategory _ ⟨A.src⟩ ⟨A.dst⟩ :=
@@ -200,35 +199,9 @@ def mapSingletonAdjunction (K : ImplicitTwoFunctor D₁ D₂)
   dst := (K.obj ⟨A.dst⟩).obj
   left := K.generator A.left
   right := K.generator A.right
-  adj :=
-    { unit := (K.toStrictPseudofunctor.mapAdjunction A.adj).unit ≫
-        eqToHom (congrArg₂ (· ≫ ·) (HorizontalGlobular.ext (K.map_singleton A.left))
-          (HorizontalGlobular.ext (K.map_singleton A.right)))
-      counit := eqToHom (congrArg₂ (· ≫ ·) (HorizontalGlobular.ext (K.map_singleton A.right))
-          (HorizontalGlobular.ext (K.map_singleton A.left))).symm ≫
-        (K.toStrictPseudofunctor.mapAdjunction A.adj).counit
-      left_triangle := by
-        have aux {x y : D₂.HorizontalBicategory} {l₁ l₂ : x ⟶ y} {r₁ r₂ : y ⟶ x}
-            (hl : l₁ = l₂) (hr : r₁ = r₂) (M : l₁ ⊣ r₁) :
-            leftZigzag (M.unit ≫ eqToHom (congrArg₂ (· ≫ ·) hl hr))
-              (eqToHom (congrArg₂ (· ≫ ·) hr hl).symm ≫ M.counit) =
-              (λ_ l₂).hom ≫ (ρ_ l₂).inv := by
-          subst hl hr
-          simp
-        exact aux (HorizontalGlobular.ext (K.map_singleton A.left))
-          (HorizontalGlobular.ext (K.map_singleton A.right))
-          (K.toStrictPseudofunctor.mapAdjunction A.adj)
-      right_triangle := by
-        have aux {x y : D₂.HorizontalBicategory} {l₁ l₂ : x ⟶ y} {r₁ r₂ : y ⟶ x}
-            (hl : l₁ = l₂) (hr : r₁ = r₂) (M : l₁ ⊣ r₁) :
-            rightZigzag (M.unit ≫ eqToHom (congrArg₂ (· ≫ ·) hl hr))
-              (eqToHom (congrArg₂ (· ≫ ·) hr hl).symm ≫ M.counit) =
-              (ρ_ r₂).hom ≫ (λ_ r₂).inv := by
-          subst hl hr
-          simp
-        exact aux (HorizontalGlobular.ext (K.map_singleton A.left))
-          (HorizontalGlobular.ext (K.map_singleton A.right))
-          (K.toStrictPseudofunctor.mapAdjunction A.adj) }
+  adj := (K.toStrictPseudofunctor.mapAdjunction A.adj).ofEq
+    (HorizontalGlobular.ext (K.map_singleton A.left))
+    (HorizontalGlobular.ext (K.map_singleton A.right))
 
 @[simp]
 theorem mapSingletonAdjunction_src (K : ImplicitTwoFunctor D₁ D₂)
@@ -258,7 +231,8 @@ theorem mapSingletonAdjunction_adj_unit (K : ImplicitTwoFunctor D₁ D₂)
     (K.mapSingletonAdjunction A).adj.unit =
       (K.toStrictPseudofunctor.mapAdjunction A.adj).unit ≫
         eqToHom (congrArg₂ (· ≫ ·) (HorizontalGlobular.ext (K.map_singleton A.left))
-          (HorizontalGlobular.ext (K.map_singleton A.right))) := (rfl)
+          (HorizontalGlobular.ext (K.map_singleton A.right))) :=
+  Adjunction.ofEq_unit _ _ _
 
 /-- The transported counit is the singleton-path comparison equality followed by the
 pseudofunctor-mapped counit. -/
@@ -268,23 +242,15 @@ theorem mapSingletonAdjunction_adj_counit (K : ImplicitTwoFunctor D₁ D₂)
     (K.mapSingletonAdjunction A).adj.counit =
       eqToHom (congrArg₂ (· ≫ ·) (HorizontalGlobular.ext (K.map_singleton A.right))
           (HorizontalGlobular.ext (K.map_singleton A.left))).symm ≫
-        (K.toStrictPseudofunctor.mapAdjunction A.adj).counit := (rfl)
+        (K.toStrictPseudofunctor.mapAdjunction A.adj).counit :=
+  Adjunction.ofEq_counit _ _ _
 
 /-- The transported adjunction is heterogeneously equal to `K.toStrictPseudofunctor.mapAdjunction`.
 -/
 theorem mapSingletonAdjunction_adj_heq (K : ImplicitTwoFunctor D₁ D₂)
     (A : HorizontalSingletonAdjunction D₁) :
-    HEq (K.mapSingletonAdjunction A).adj (K.toStrictPseudofunctor.mapAdjunction A.adj) := by
-  have aux {x y : D₂.HorizontalBicategory} {l₁ l₂ : x ⟶ y} {r₁ r₂ : y ⟶ x}
-      (hl : l₁ = l₂) (hr : r₁ = r₂) (M : l₁ ⊣ r₁) (N : l₂ ⊣ r₂)
-      (hu : N.unit = M.unit ≫ eqToHom (congrArg₂ (· ≫ ·) hl hr))
-      (hc : N.counit = eqToHom (congrArg₂ (· ≫ ·) hr hl).symm ≫ M.counit) : HEq N M := by
-    subst hl hr
-    exact heq_of_eq (Adjunction.ext (by simpa using hu) (by simpa using hc))
-  exact aux (HorizontalGlobular.ext (K.map_singleton A.left))
-    (HorizontalGlobular.ext (K.map_singleton A.right))
-    (K.toStrictPseudofunctor.mapAdjunction A.adj) (K.mapSingletonAdjunction A).adj
-    (mapSingletonAdjunction_adj_unit K A) (mapSingletonAdjunction_adj_counit K A)
+    HEq (K.mapSingletonAdjunction A).adj (K.toStrictPseudofunctor.mapAdjunction A.adj) :=
+  Adjunction.ofEq_heq _ _ _
 
 /-- The identity implicit 2-functor acts trivially on horizontal singleton-path adjunctions. -/
 @[simp]
