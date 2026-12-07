@@ -47,6 +47,19 @@ theorem rescale_apply (q : ℂˣ) (f : MeromorphicFunction ℂˣ) (z : ℂˣ) :
     rescale q f z = f (q * z) := by
   simp [rescale, smul_eq_mul]
 
+/-- The inverse of rescaling by `q` is rescaling by `q⁻¹`. -/
+-- Not `@[simp]`: `map_inv` and `AlgEquiv.coe_inv` rewrite `rescale q⁻¹ f` back to
+-- `(rescale q).symm f`, so simp evaluates inverse rescaling via `rescale_symm_apply` instead.
+theorem rescale_symm (q : ℂˣ) : (rescale q).symm = rescale q⁻¹ := by
+  rw [← AlgEquiv.aut_inv, ← map_inv]
+
+/-- The value of the inverse-rescaled meromorphic function at `z` is its original value at
+`q⁻¹ * z`. -/
+@[simp]
+theorem rescale_symm_apply (q : ℂˣ) (f : MeromorphicFunction ℂˣ) (z : ℂˣ) :
+    (rescale q).symm f z = f (q⁻¹ * z) := by
+  rw [rescale_symm, rescale_apply]
+
 /-- A function is fixed by rescaling exactly when it is constant along each orbit of the shift. -/
 theorem rescale_eq_self_iff_forall_zpow (q : ℂˣ) (f : MeromorphicFunction ℂˣ) :
     rescale q f = f ↔ ∀ (n : ℤ) (z : ℂˣ), f (q ^ n * z) = f z := by
