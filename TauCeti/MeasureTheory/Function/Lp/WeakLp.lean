@@ -20,6 +20,7 @@ the interpolation formula derived from `CompatibleCouple.ofReal_kFunctional_l1Li
 
 * `TauCeti.WeakLp`: weak Lebesgue space as the real interpolation space of `L¹` and `L^∞`.
 * `TauCeti.WeakLp.exists_ae_eq_iff_memLorentz`: identification with the weak Lorentz class.
+* `TauCeti.MemLorentz.toWeakLp`: construct a weak Lebesgue space element from a function.
 * `TauCeti.WeakLp.eNorm_eq_iSup_lintegral`: the norm as a supremum of weighted integrals
   of the decreasing rearrangement.
 
@@ -134,3 +135,21 @@ theorem eNorm_le_mul_eLorentzNorm (hp : 1 < p) (u : WeakLp E p μ) :
 end WeakLp
 
 end TauCeti
+
+namespace TauCeti.MemLorentz
+
+variable {α E : Type*} [MeasurableSpace α] [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {μ : Measure α} {p : ℝ} {f : α → E}
+
+/-- Bundle a function in the weak Lorentz class as an element of weak `Lᵖ`. -/
+def toWeakLp (hf : MemLorentz f (ENNReal.ofReal p) ∞ μ) (hp : 1 < p) :
+    TauCeti.WeakLp E p μ :=
+  ((TauCeti.WeakLp.exists_ae_eq_iff_memLorentz hp).2 hf).choose
+
+/-- The representative of the bundled weak `Lᵖ` element agrees almost everywhere with the
+original function. -/
+theorem coeFn_toWeakLp (hf : MemLorentz f (ENNReal.ofReal p) ∞ μ) (hp : 1 < p) :
+    ⇑(TauCeti.WeakLp.toAEEqFun (hf.toWeakLp hp)) =ᵐ[μ] f :=
+  ((TauCeti.WeakLp.exists_ae_eq_iff_memLorentz hp).2 hf).choose_spec
+
+end TauCeti.MemLorentz
