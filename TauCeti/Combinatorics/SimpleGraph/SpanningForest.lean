@@ -111,6 +111,11 @@ theorem Connected.isSpanningForest_iff_le_and_isTree (hG : G.Connected) :
 
 namespace IsSpanningForest
 
+/-- A spanning forest contained in another spanning forest of the same graph equals it. -/
+theorem eq_of_le (hF : F.IsSpanningForest G) (hF' : F'.IsSpanningForest G)
+    (h : F' ≤ F) : F' = F :=
+  (isSpanningForest_iff_maximal.mp hF').eq_of_le ⟨hF.le, hF.isAcyclic⟩ h
+
 /-- Two vertices are joined in a spanning forest of `G` exactly when they are joined in `G`. -/
 theorem reachable_iff (hF : F.IsSpanningForest G) : F.Reachable u v ↔ G.Reachable u v := by
   rw [hF.reachable_eq]
@@ -140,6 +145,12 @@ theorem ncard_edgeSet_add_card_connectedComponent [Finite V] (hF : F.IsSpanningF
   exact hF.isAcyclic.ncard_edgeSet_add_card_connectedComponent
 
 end IsSpanningForest
+
+/-- The edge set after exchanging an edge `f` for the edge between distinct vertices
+`u` and `v`. -/
+theorem edgeSet_deleteEdges_sup_edge {f : Sym2 V} (huv : u ≠ v) :
+    (F.deleteEdges {f} ⊔ edge u v).edgeSet = F.edgeSet \ {f} ∪ {s(u, v)} := by
+  rw [edgeSet_sup, edgeSet_deleteEdges, edgeSet_edge_of_ne huv]
 
 /-- **The exchange criterion.** Let `F` be a spanning forest of `G`, let `u`, `v` be adjacent in
 `G` and let `p` be the path of `F` from `u` to `v`. For an edge `f` of `F`, removing `f` from `F`

@@ -373,7 +373,7 @@ theorem W1p.exists_mem_w1p0Submodule_tendsto_of_cauchySeq_gradient [Nontrivial E
     obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 hcau (ε / (S + 1)) (by positivity)
     refine ⟨N, fun m hm n hn => ?_⟩
     have hd := hN m hm n hn
-    rw [dist_eq_norm, ← W1p.gradient_sub] at hd
+    rw [dist_eq_norm, ← map_sub] at hd
     rw [dist_eq_norm]
     calc ‖u m - u n‖ ≤ S * ‖W1p.gradient (u m - u n)‖ :=
           hS _ ((w1p0Submodule mu Omega p).toSubmodule.sub_mem (hu m) (hu n))

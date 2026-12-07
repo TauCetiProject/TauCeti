@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.GlobalActionAngle
 public import TauCeti.Geometry.Symplectic.Hamiltonian.SphericalPendulum.WindingNumber
+import Mathlib.Algebra.Group.Subgroup.Finsupp
+import Mathlib.LinearAlgebra.Matrix.Dual
 import TauCeti.Geometry.Manifold.MFDeriv.Opens
 
 /-!

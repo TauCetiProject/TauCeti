@@ -16,7 +16,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import TauCeti.Analysis.Convex.IntervalIntegral
+import TauCeti.Analysis.Convex.HermiteHadamard
 
 /-!
 # Cosecant sums and integrals
@@ -113,16 +113,16 @@ private theorem mul_sum_inv_sin_le_integral (q : ℕ) :
   have hmul : h * q = π := div_mul_cancel₀ _ hq₀.ne'
   have hstep (k : ℕ) : a (k + 1) - a k = h := by simp [a]; ring
   have hmid (k : ℕ) : (a k + a (k + 1)) / 2 = π * k / q := by simp [a, h]; ring
+  have hlt (k : ℕ) : a k < a (k + 1) := by linarith only [hstep k, hh]
   have hends (k : ℕ) (hk : k ∈ Finset.Ico 1 q) :
-      a k ∈ Ioo 0 π ∧ a (k + 1) ∈ Ioo 0 π ∧ a k ≤ a (k + 1) := by
+      a k ∈ Ioo 0 π ∧ a (k + 1) ∈ Ioo 0 π := by
     have hk₁ : (1 : ℝ) ≤ k := by exact_mod_cast (Finset.mem_Ico.mp hk).1
     have hkq : ((k + 1 : ℕ) : ℝ) ≤ q := by exact_mod_cast (Finset.mem_Ico.mp hk).2
     have ha : 0 < a k := mul_pos hh (by linarith)
     have hb : a (k + 1) < π := by
       rw [← hmul]
       exact mul_lt_mul_of_pos_left (by linarith) hh
-    have hab : a k ≤ a (k + 1) := by linarith [hstep k]
-    exact ⟨⟨ha, hab.trans_lt hb⟩, ⟨ha.trans_le hab, hb⟩, hab⟩
+    exact ⟨⟨ha, (hlt k).trans hb⟩, ⟨ha.trans (hlt k), hb⟩⟩
   have ha₁ : a 1 = π / (2 * q) := by simp [a, h]; ring
   have haq : a q = π - π / (2 * q) := calc
     a q = h * q - a 1 := by simp [a]; ring
@@ -130,13 +130,14 @@ private theorem mul_sum_inv_sin_le_integral (q : ℕ) :
   rw [← haq, ← ha₁, Finset.mul_sum,
     ← sum_integral_adjacent_intervals_Ico (a := a) (by omega : 1 ≤ q)]
   · refine Finset.sum_le_sum fun k hk ↦ ?_
-    obtain ⟨ha, hb, hab⟩ := hends k hk
+    obtain ⟨ha, hb⟩ := hends k hk
     have hsub : Icc (a k) (a (k + 1)) ⊆ Ioo 0 π := ordConnected_Ioo.out ha hb
     have hconv := convexOn_inv_sin_Ioo.subset hsub (convex_Icc _ _)
-    simpa only [hstep k, hmid k] using
-      hconv.sub_mul_le_intervalIntegral_midpoint (continuousOn_inv_sin_Ioo.mono hsub) hab
+    have hmidpoint := (TauCeti.hermite_hadamard (hlt k) hconv).1
+    rw [le_inv_mul_iff₀ (sub_pos.mpr (hlt k))] at hmidpoint
+    simpa only [hstep k, hmid k] using hmidpoint
   · intro k hk
-    obtain ⟨ha, hb, _⟩ := hends k (Finset.mem_Ico.mpr hk)
+    obtain ⟨ha, hb⟩ := hends k (Finset.mem_Ico.mpr hk)
     exact intervalIntegrable_inv_sin_of_mem_Ioo ha hb
 
 /-- The sum of cosecants at the nonzero frequencies of level `q` is strictly less than

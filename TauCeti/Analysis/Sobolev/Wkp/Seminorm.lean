@@ -9,10 +9,12 @@ public import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 public import TauCeti.Analysis.Sobolev.Wkp.Classical
 public import TauCeti.Analysis.Sobolev.Wkp.Exponent
 public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 
 /-!
 # Seminorms on arbitrary-order Sobolev spaces
@@ -45,6 +47,8 @@ Consequently `S(u)` and `‖u‖` are equivalent up to a universal factor of `�
 
 ## Main results
 
+* `TauCeti.Wkp.seminorm_one_apply`: the order-one seminorm is the `Lᵖ` norm of the weak gradient
+  of the first-order part.
 * `TauCeti.Wkp.seminorm_toOrderL`, `TauCeti.Wkp.seminorm_lowerOrder`,
   `TauCeti.Wkp.seminorm_zero_eq_zero_iff`, `TauCeti.Wkp.continuous_seminorm`: compatibility with
   order truncation, vanishing of the order-zero seminorm, and continuity.
@@ -58,6 +62,10 @@ Consequently `S(u)` and `‖u‖` are equivalent up to a universal factor of `�
   `TauCeti.Wkp.seminorm_lineDerivL_le`: monotonicity under subdomain restriction, Hölder scaling
   `μ(Ω) ^ (1/p - 1/q)` under exponent lowering, and componentwise bound under directional
   differentiation.
+* `TauCeti.Wkp.diam_rpow_mul_seminorm_ofExponentLEL_le`: on a bounded domain in dimension `n`, the
+  diameter-weighted seminorms `(diam Ω) ^ (j - n/p) |u|_{j,p}` grow by at most the factor
+  `μ(B(0, 1)) ^ (1/p - 1/q)` when the exponent is lowered from `q` to `p`.
+* `TauCeti.Wkp.norm_le_sum_seminorm`: the norm is at most the sum of the seminorms.
 * `TauCeti.Wkp.norm_eq_sqrt_sum_seminorm_sq`, `TauCeti.Wkp.norm_le_sqrt_two_mul`,
   `TauCeti.Wkp.sqrt_le_sqrt_two_mul_norm`, `TauCeti.Wkp.tendsto_iff_forall_seminorm_sub`: exact
   `p = 2` identity, sharp `√2` norm comparisons for every `k` and `p`, and characterization of
@@ -138,6 +146,13 @@ theorem seminorm_succ_apply (k j : ℕ) (h : j + 1 ≤ k) (u : Wkp mu Omega p k)
 theorem seminorm_succ_self_apply (k : ℕ) (h : k + 1 ≤ k + 1) (u : Wkp mu Omega p (k + 1)) :
     seminorm (k + 1) (k + 1) h u = ‖iteratedGradient k u‖ := by
   rw [seminorm_succ_apply, toOrderL_self, ContinuousLinearMap.id_apply]
+
+/-- On `W^{k+1,p}(Ω)`, the order-one seminorm is the `Lᵖ` norm of the weak gradient of the
+first-order part. -/
+theorem seminorm_one_apply (k : ℕ) (h : 1 ≤ k + 1) (u : Wkp mu Omega p (k + 1)) :
+    seminorm (k + 1) 1 h u = ‖W1p.gradient (firstOrder k u)‖ := by
+  rw [seminorm_succ_apply, toOrderL_one_left_apply]
+  exact congrArg norm (iteratedGradient_zero _)
 
 /-- Pulling back the order-`i` seminorm along truncation `toOrderL h₂` gives the order-`i` seminorm
 on the higher-order space. -/
@@ -232,6 +247,54 @@ theorem seminorm_ofExponentLEL_le [IsFiniteMeasure (mu.restrict (Omega : Set E))
         iteratedGradient_ofExponentLEL]
       simpa only [Measure.restrict_apply_univ] using
         Lp.norm_ofExponentLEL_apply_le (𝕜 := ℝ) hpq (iteratedGradient j (toOrderL h u))
+
+/-- **Lowering the exponent of diameter-weighted seminorms.** Let `Ω` be a bounded domain of
+finite measure in a space of dimension `n`, and let `p ≤ q`. Then
+`(diam Ω) ^ (j - n / p) |u|_{j,p} ≤ μ(B(0, 1)) ^ (1/p - 1/q) (diam Ω) ^ (j - n / q) |u|_{j,q}`
+for every `u ∈ W^{k,q}(Ω)` and `j ≤ k`, where `|u|_{j,p}` is the seminorm of the inclusion of `u`
+in `W^{k,p}(Ω)`, and `n / ∞` and `1 / ∞` are read as `0`. -/
+theorem diam_rpow_mul_seminorm_ofExponentLEL_le [IsFiniteMeasure (mu.restrict (Omega : Set E))]
+    (hΩ : Bornology.IsBounded (Omega : Set E)) (hpq : p ≤ q) {j k : ℕ} (h : j ≤ k)
+    (u : Wkp mu Omega q k) :
+    Metric.diam (Omega : Set E) ^ ((j : ℝ) - Module.finrank ℝ E / p.toReal) *
+        seminorm k j h (ofExponentLEL hpq k u) ≤
+      mu.real (Metric.ball 0 1) ^ (1 / p.toReal - 1 / q.toReal) *
+        Metric.diam (Omega : Set E) ^ ((j : ℝ) - Module.finrank ℝ E / q.toReal) *
+        seminorm k j h u := by
+  set D := Metric.diam (Omega : Set E)
+  set n := Module.finrank ℝ E
+  set a := 1 / p.toReal - 1 / q.toReal
+  have hD : 0 ≤ D := Metric.diam_nonneg
+  have ha : 0 ≤ a := by
+    rcases eq_or_ne q ⊤ with rfl | hq
+    · simp only [a, ENNReal.toReal_top, div_zero, sub_zero]
+      positivity
+    · have hp : 0 < p.toReal := ENNReal.toReal_pos
+        (one_pos.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne' (ne_top_of_le_ne_top hq hpq)
+      exact sub_nonneg.2 (one_div_le_one_div_of_le hp (ENNReal.toReal_mono hq hpq))
+  -- `μ(Ω) ≤ μ(B(0, 1)) (diam Ω) ^ n`, since `Ω` lies in a closed ball of radius `diam Ω`.
+  have hball : mu Omega ≤ mu (Metric.ball 0 1) * ENNReal.ofReal D ^ n := by
+    rw [show ENNReal.ofReal D = Metric.ediam (Omega : Set E) by
+      simp only [D, Metric.diam, ENNReal.ofReal_toReal hΩ.ediam_ne_top]]
+    exact (measure_mono subset_closure).trans (Measure.addHaar_closure_le_mul_ediam_pow mu _)
+  have hmeas : (mu Omega ^ a).toReal ≤ mu.real (Metric.ball 0 1) ^ a * D ^ ((n : ℝ) * a) := by
+    refine (ENNReal.toReal_mono (ENNReal.rpow_ne_top_of_nonneg ha
+      (ENNReal.mul_ne_top measure_ball_lt_top.ne (ENNReal.pow_ne_top ENNReal.ofReal_ne_top)))
+        (ENNReal.rpow_le_rpow hball ha)).trans_eq ?_
+    simp [measureReal_def, ← ENNReal.toReal_rpow, hD, Real.mul_rpow, Real.rpow_natCast_mul]
+  calc D ^ ((j : ℝ) - n / p.toReal) * seminorm k j h (ofExponentLEL hpq k u)
+      ≤ D ^ ((j : ℝ) - n / p.toReal) *
+          (mu.real (Metric.ball 0 1) ^ a * D ^ ((n : ℝ) * a) * seminorm k j h u) :=
+        mul_le_mul_of_nonneg_left ((seminorm_ofExponentLEL_le hpq h u).trans
+          (mul_le_mul_of_nonneg_right hmeas (apply_nonneg _ _))) (by positivity)
+    _ = mu.real (Metric.ball 0 1) ^ a * (D ^ ((j : ℝ) - n / p.toReal) * D ^ ((n : ℝ) * a)) *
+          seminorm k j h u := by ring
+    _ ≤ mu.real (Metric.ball 0 1) ^ a * D ^ ((j : ℝ) - n / q.toReal) * seminorm k j h u := by
+        gcongr
+        refine (Real.le_rpow_add hD _ _).trans_eq ?_
+        congr 1
+        simp only [a]
+        ring
 
 /-- Componentwise Sobolev seminorm bound for `lineDerivL`: for every `j ≤ k`,
 `|∂ᵥ u|_{j,p} ≤ ‖v‖ * |u|_{j+1,p}`. -/
@@ -329,6 +392,18 @@ every order `k`. -/
 theorem norm_eq_sqrt_sum_seminorm_sq (k : ℕ) (u : Wkp mu Omega 2 k) :
     ‖u‖ = √(∑ j : Fin (k + 1), seminorm k j j.is_le u ^ 2) := by
   rw [← norm_sq_eq_sum_seminorm_sq k u, Real.sqrt_sq (norm_nonneg u)]
+
+/-- For every order `k` and exponent `p`, the Sobolev norm is at most the sum of the seminorms. -/
+theorem norm_le_sum_seminorm :
+    ∀ (k : ℕ) (u : Wkp mu Omega p k), ‖u‖ ≤ ∑ j : Fin (k + 1), seminorm k j j.is_le u
+  | 0, u => by simp
+  | k + 1, u => by
+      rw [Fin.sum_univ_castSucc]
+      simp only [Fin.val_last, Fin.val_castSucc]
+      rw [seminorm_succ_self_apply]
+      refine (norm_le_norm_lowerOrder_add_norm_iteratedGradient k u).trans
+        (add_le_add_left ((norm_le_sum_seminorm k (lowerOrder k u)).trans_eq ?_) _)
+      exact Finset.sum_congr rfl fun j _ => seminorm_lowerOrder j.is_le u
 
 /-- For every order `k` and exponent `p`, the squared Sobolev norm is at most twice the sum of the
 squared seminorms. -/

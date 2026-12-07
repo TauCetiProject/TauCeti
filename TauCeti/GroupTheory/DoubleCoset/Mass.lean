@@ -191,7 +191,7 @@ theorem finsum_mem_inv_cardStabilizerOnOrbit_preimage {V U : Subgroup G} (hle : 
   · -- the stabilisers of the orbits above `p` are infinite too
     rw [hp, Nat.cast_zero, inv_zero, mul_zero]
     refine finsum_mem_of_eqOn_zero fun q hq ↦ ?_
-    induction q using Quotient.inductionOn' with | h x => ?_
+    induction q using Quotient.inductionOn with | h x => ?_
     rw [Set.mem_preimage, TauCeti.Setoid.map_of_le_mk, Set.mem_singleton_iff] at hq
     rw [← hq, cardStabilizerOnOrbit_mk] at hp
     rw [cardStabilizerOnOrbit_mk, Pi.zero_apply, inv_eq_zero, Nat.cast_eq_zero]
@@ -222,12 +222,12 @@ theorem orbitSum_comp_map_of_le {W : Type*} [AddCommGroup W] [Module ℚ W] {V U
   -- a `V`-orbit has finite stabiliser exactly when the `U`-orbit below it has
   have hsupp : Function.support fV = π ⁻¹' Function.support fU := by
     ext q
-    induction q using Quotient.inductionOn' with | h x => ?_
+    induction q using Quotient.inductionOn with | h x => ?_
     simp only [Function.mem_support, Set.mem_preimage, fV, fU, π, TauCeti.Setoid.map_of_le_mk,
       cardStabilizerOnOrbit_mk, ne_eq, smul_eq_zero, inv_eq_zero, Nat.cast_eq_zero, not_or]
     exact and_congr_left' (natCard_stabilizer_ne_zero_iff_of_le hle x)
   have hπ : Function.Surjective π := fun p ↦ by
-    induction p using Quotient.inductionOn' with | h x => exact ⟨Quotient.mk'' x, rfl⟩
+    induction p using Quotient.inductionOn with | h x => exact ⟨Quotient.mk'' x, rfl⟩
   have hfib (p : orbitRel.Quotient U α) : (π ⁻¹' {p}).Finite :=
     Set.finite_coe_iff.mp (finite_fiber_orbitRel_map_of_isFiniteRelIndex (X := α) hle p)
   by_cases hfin : (Function.support fU).Finite

@@ -17,9 +17,9 @@ positive square root.  It is obtained by applying the finite symmetric functiona
 the construction to the source Gram operator `A† A` of a rectangular map.
 
 The resulting `LinearMap.operatorAbs A` is the finite-dimensional operator modulus.  Its square is
-`A† A`, it has the same pointwise norms and kernel as `A`, and its range is `(ker A)ᗮ`.  A normal
-endomorphism commutes with its modulus.  These facts are the spectral input to finite-dimensional
-polar decomposition.
+`A† A`, it has the same pointwise norms and kernel as `A`, its range is `(ker A)ᗮ`, and it scales
+by `‖z‖` when `A` is scaled by `z`.  A normal endomorphism commutes with its modulus.  These facts
+are the spectral input to finite-dimensional polar decomposition.
 
 ## Main declarations
 
@@ -34,6 +34,7 @@ polar decomposition.
 * `LinearMap.norm_operatorAbs_apply`: `‖|A|x‖ = ‖Ax‖`.
 * `LinearMap.ker_operatorAbs`, `LinearMap.range_operatorAbs`: the kernel and range of the modulus.
 * `LinearMap.operatorAbs_injective_iff`: the modulus is injective exactly when the map is.
+* `LinearMap.operatorAbs_smul`, `LinearMap.operatorAbs_neg`: `|z A| = ‖z‖ |A|` and `|-A| = |A|`.
 * `LinearMap.commute_operatorAbs_of_commute`: an endomorphism commuting with `A† A` commutes
   with `|A|`.
 * `LinearMap.commute_operatorAbs`: a normal endomorphism commutes with its modulus.
@@ -225,6 +226,18 @@ theorem operatorAbs_injective_iff {A : E →ₗ[𝕜] F} :
 theorem range_operatorAbs (A : E →ₗ[𝕜] F) : A.operatorAbs.range = A.kerᗮ := by
   rw [operatorAbs, (isPositive_adjoint_comp_self A).range_sqrt,
     range_adjoint_comp_self, ← orthogonal_ker]
+
+/-- Scaling a map by `z` scales its modulus by `‖z‖`: `|z A| = ‖z‖ |A|`. -/
+@[simp]
+theorem operatorAbs_smul (z : 𝕜) (A : E →ₗ[𝕜] F) :
+    (z • A).operatorAbs = (‖z‖ : 𝕜) • A.operatorAbs := by
+  refine ((A.isPositive_operatorAbs.smul_of_nonneg (by simp)).eq_operatorAbs ?_).symm
+  simp only [smul_comp, comp_smul, operatorAbs_sq, map_smulₛₗ, smul_smul, RCLike.mul_conj, sq]
+
+/-- A map and its negative have the same modulus. -/
+@[simp]
+theorem operatorAbs_neg (A : E →ₗ[𝕜] F) : (-A).operatorAbs = A.operatorAbs :=
+  (A.isPositive_operatorAbs.eq_operatorAbs (by simp)).symm
 
 /-- An endomorphism commuting with the source Gram operator `A† A` commutes with the modulus. -/
 theorem commute_operatorAbs_of_commute {A : E →ₗ[𝕜] F} {S : E →ₗ[𝕜] E}

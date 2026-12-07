@@ -7,7 +7,12 @@ module
 
 public import TauCeti.Analysis.Matrix.SymplecticGroup.ConleyZehnder
 
+import Mathlib.Tactic.NoncommRing
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.Data.SignType.Parity
+import TauCeti.LinearAlgebra.Matrix.Determinant.Reindex
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
+import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
 import TauCeti.LinearAlgebra.SymplecticGroup
 
 /-!
@@ -25,7 +30,8 @@ matrices `A` and `B`, the index is an integer with `(-1) ^ CZ(Ψ) = sign (det (1
 `e^{πi CZ(Ψ)} = sign (det (1 - A) det (1 - B))` (`TauCeti.GLSymplectic.exp_conleyZehnderIndex`).
 
 For `n = 1`, the matrices with `det (1 - B) < 0` are the positive hyperbolic ones: their orbits have
-even index, and the elliptic and negative hyperbolic ones have odd index. The sign of `det (1 - B)`
+even index, and the elliptic and negative hyperbolic ones have odd index
+(`TauCeti.GLSymplectic.two_lt_trace_iff_even_conleyZehnderIndex_fin_one`). The sign of `det (1 - B)`
 is also the sign by which a fixed point of a map with linearization `B` counts in the Lefschetz
 number, so the parity of the index records the local fixed point index.
 
@@ -260,6 +266,73 @@ theorem exists_int_conleyZehnderIndex_eq_of_one {B : GLSymplectic n ℝ} (γ : P
   refine ⟨k, hk, ?_⟩
   rw [Int.negOnePow_sub, Units.val_mul, Int.cast_injective hsign, ← mul_assoc, ← Units.val_mul]
   simp
+
+/-- **The parity of the Conley–Zehnder index, from the identity**, for a known integer value. If a
+path `γ` of symplectic matrices of size `2n` from the identity to a matrix `B` without the
+eigenvalue `1` has index the integer `k`, then `sign det (1 - B) = (-1) ^ (n - k)`. -/
+theorem sign_det_one_sub_eq_negOnePow {B : GLSymplectic n ℝ} (γ : Path 1 B)
+    (hB : (1 - ((B : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)).det ≠ 0) {k : ℤ}
+    (hk : conleyZehnderIndex γ = k) :
+    (SignType.sign (1 - ((B : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)).det : ℤ) =
+      ((Fintype.card n : ℤ) - k).negOnePow := by
+  obtain ⟨k', hk', hsign⟩ := exists_int_conleyZehnderIndex_eq_of_one γ hB
+  rw [← hsign, Int.cast_injective (hk'.symm.trans hk)]
+
+/-- **The sign of `det (1 + B)` from the indices of `B` and `B ^ 2`.** Let `γ₁` and `γ₂` be paths
+of symplectic matrices from the identity to `B` and to `B ^ 2`, where `B ^ 2` has no eigenvalue
+`1`, with integer Conley–Zehnder indices `k₁` and `k₂`. Then `sign det (1 + B) = (-1) ^ (k₁ + k₂)`:
+since `det (1 - B ^ 2) = det (1 - B) det (1 + B)`, the parities of the two indices determine the
+sign of `det (1 + B)`, that is, whether `B` has an odd number of real eigenvalues less than `-1`,
+counted with algebraic multiplicity. -/
+theorem sign_det_one_add_eq_negOnePow {B : GLSymplectic n ℝ} (γ₁ : Path 1 B)
+    (γ₂ : Path 1 (B ^ 2))
+    (hB : (1 - ((B : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ) ^ 2).det ≠ 0) {k₁ k₂ : ℤ}
+    (h₁ : conleyZehnderIndex γ₁ = k₁) (h₂ : conleyZehnderIndex γ₂ = k₂) :
+    (SignType.sign (1 + ((B : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)).det : ℤ) =
+      (k₁ + k₂).negOnePow := by
+  set M := ((B : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ)
+  have hdet : (1 - M ^ 2).det = (1 - M).det * (1 + M).det := by
+    rw [← det_mul]
+    congr 1
+    noncomm_ring
+  have hB₁ : (1 - M).det ≠ 0 := fun h ↦ hB (by rw [hdet, h, zero_mul])
+  have hB₂ : (1 - (((B ^ 2 : GLSymplectic n ℝ) : GL (n ⊕ n) ℝ) :
+      Matrix (n ⊕ n) (n ⊕ n) ℝ)).det ≠ 0 := by
+    rwa [SubgroupClass.coe_pow, Units.val_pow_eq_pow_val]
+  have s₁ := sign_det_one_sub_eq_negOnePow γ₁ hB₁ h₁
+  have s₂ := sign_det_one_sub_eq_negOnePow γ₂ hB₂ h₂
+  simp only [SubgroupClass.coe_pow, Units.val_pow_eq_pow_val] at s₂
+  rw [hdet, sign_mul, SignType.coe_mul, s₁] at s₂
+  set u₁ := ((Fintype.card n : ℤ) - k₁).negOnePow
+  calc (SignType.sign (1 + M).det : ℤ) = (u₁ : ℤ) * u₁ * SignType.sign (1 + M).det := by
+        rw [← Units.val_mul, Int.units_mul_self, Units.val_one, one_mul]
+    _ = ((Fintype.card n : ℤ) - k₁ + ((Fintype.card n : ℤ) - k₂)).negOnePow := by
+        rw [mul_assoc, s₂, Int.negOnePow_add, Units.val_mul]
+    _ = (k₁ + k₂).negOnePow := by
+        rw [show (Fintype.card n : ℤ) - k₁ + ((Fintype.card n : ℤ) - k₂) =
+            k₁ + k₂ + 2 * ((Fintype.card n : ℤ) - k₁ - k₂) by ring,
+          Int.negOnePow_add, Int.negOnePow_two_mul, mul_one]
+
+/-- **Positive hyperbolic matrices have even index.** A real symplectic `2 × 2` matrix `B`, read in
+the coordinates `Fin 1 ⊕ Fin 1`, without the eigenvalue `1` is positive hyperbolic, `2 < trace B`,
+exactly when the Conley–Zehnder index `k` of a path from the identity to `B` is even. -/
+theorem two_lt_trace_iff_even_conleyZehnderIndex_fin_one {B : GLSymplectic (Fin 1) ℝ}
+    (γ : Path 1 B)
+    (hB : (1 - ((B : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ)).det ≠ 0)
+    {k : ℤ} (hk : conleyZehnderIndex γ = k) :
+    2 < ((B : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ).trace ↔
+      Even k := by
+  set M := ((B : GL (Fin 1 ⊕ Fin 1) ℝ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℝ)
+  have hdet : M.det = 1 := SymplecticGroup.det_eq_one (mem_iff_mem_symplecticGroup.1 B.property)
+  have h₁ : (1 - M).det = 2 - M.trace := by
+    have h := det_one_sub_reindex finSumFinEquiv M
+    rw [det_one_sub_eq_two_sub_trace_of_det_eq_one
+      (by rw [det_reindex_self, hdet]), trace_reindex_self] at h
+    exact h.symm
+  have hs := sign_det_one_sub_eq_negOnePow γ hB hk
+  rw [Fintype.card_fin, Nat.cast_one] at hs
+  rw [← sub_neg, ← h₁, ← sign_eq_neg_one_iff, SignType.eq_neg_one_iff_odd_of_coe_eq_negOnePow hs]
+  simp [Int.odd_sub, parity_simps]
 
 end GLSymplectic
 

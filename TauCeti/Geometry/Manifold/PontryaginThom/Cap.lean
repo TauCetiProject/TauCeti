@@ -11,6 +11,7 @@ import Mathlib.Analysis.Convex.Contractible
 import TauCeti.AlgebraicTopology.Cohomology.Excision
 import TauCeti.AlgebraicTopology.Cohomology.Local.Basic
 import TauCeti.AlgebraicTopology.Cohomology.Point
+import TauCeti.AlgebraicTopology.Singular.Homotopy.IntoSubspace
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 import Mathlib.AlgebraicTopology.SingularHomology.HomotopyInvariance
 
@@ -76,6 +77,10 @@ and `pr₂_*((o × x) ⌢ pr₁^* u) = ⟨u, o⟩ • x` because `V` is contract
   core is closed.
 * `TauCeti.IsFramedTube.tubePairMap_comp_pontryaginThomCollapsePairMap`: the collapse reads in the
   tube as the projection to the fibre.
+* `TauCeti.IsFramedTube.singularKronecker_pontryaginThomCollapse`: `⟨c^* u, z⟩ = ⟨u, c_* z⟩`, with
+  `z` read in `H(M, M ∖ f(S))`.
+* `TauCeti.IsFramedTube.map_comp_singularKronecker_pontryaginThomCollapse_eq_zero_of_homotopic`:
+  `⟨c^* u, f_* x⟩ = 0` when the core is homotopic to a map missing it.
 * `TauCeti.IsFramedTube.singularHomologyFunctor_map_tubePairMap`,
   `TauCeti.IsFramedTube.singularCohomologyMap_tubePairMap`: on singular homology and cohomology the
   tube induces the maps of `f ∘ pr₂`.
@@ -224,6 +229,63 @@ theorem tubePairMap_comp_pontryaginThomCollapsePairMap (h : IsFramedTube f τ) :
     ContinuousMap.coe_mk, coe_pontryaginThomCollapseMap]
   exact pontryaginThomCollapse_apply h.isOpenEmbedding.injective _ _
 
+/-- **Pulling back by the collapse commutes with forgetting the subspace**: reading the pull-back
+`c^* u ∈ Hⁿ(M, M ∖ f(S))` of `u ∈ Hⁿ(V⁺, V⁺ ∖ 0)` in absolute cohomology gives the pull-back
+along `c : M → V⁺` of the absolute class of `u`. -/
+theorem singularCohomologyπ_singularCohomologyMap_pontryaginThomCollapsePairMap
+    (h : IsFramedTube f τ) {C : Type*} [Category C] [Abelian C] [HasCoproducts.{w} C] {R N : C}
+    {k : Type*} [Ring k] [Linear k C] {n : ℕ}
+    (u : (onePointThomPair V).singularCohomology R k N n) :
+    (TopPair.ofSubset (X := TopCat.of M) (range f)ᶜ).singularCohomologyπ R k N n
+        (TopPair.singularCohomologyMap h.pontryaginThomCollapsePairMap n u) =
+      TopCat.singularCohomologyMap (TopCat.ofHom (pontryaginThomCollapseMap h.isOpenEmbedding)) n
+        ((onePointThomPair V).singularCohomologyπ R k N n u) := by
+  have hπ := ConcreteCategory.congr_hom (TopPair.singularCohomologyπ_naturality (R := R) (k := k)
+    (M := N) h.pontryaginThomCollapsePairMap n) u
+  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+    h.pontryaginThomCollapsePairMap_fst] at hπ
+  exact hπ.symm
+
+section Kronecker
+
+variable {C : Type*} [Category C] [Abelian C] [HasCoproducts.{w} C] {R N : C} (k : Type*) [Ring k]
+  [Linear k C] {n : ℕ}
+
+/-- **Evaluating the class pulled back by the collapse**: `⟨c^* u, z⟩ = ⟨u, c_* z⟩`, where `z` is
+first read in `H_n(M, M ∖ f(S))` and `c_*` is the collapse as a map of pairs
+`(M, M ∖ f(S)) → (V⁺, V⁺ ∖ 0)`. -/
+theorem singularKronecker_pontryaginThomCollapse (h : IsFramedTube f τ)
+    (u : (onePointThomPair V).singularCohomology R k N n) :
+    (TopCat.of M).singularKronecker k n (TopCat.singularCohomologyMap
+        (TopCat.ofHom (pontryaginThomCollapseMap h.isOpenEmbedding)) n
+        ((onePointThomPair V).singularCohomologyπ R k N n u)) =
+      (TopPair.ofSubset (X := TopCat.of M) (range f)ᶜ).singularHomologyπ R n ≫
+        TopPair.singularHomologyMap h.pontryaginThomCollapsePairMap R n ≫
+          (onePointThomPair V).singularKronecker k n u := by
+  have hπ := TopPair.singularHomologyπ_naturality h.pontryaginThomCollapsePairMap R n
+  rw [h.pontryaginThomCollapsePairMap_fst] at hπ
+  -- The ambient space of `(V⁺, V⁺ ∖ 0)` is `V⁺` only up to unfolding, so the equations are chained
+  -- by unification rather than by `rw`.
+  refine (TopCat.singularKronecker_naturality _ k n _).trans ?_
+  refine (congrArg (_ ≫ ·) (TopPair.singularKronecker_singularCohomologyπ _ k n u)).trans ?_
+  exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) hπ).trans (Category.assoc _ _ _))
+
+/-- **The class pulled back by the collapse vanishes on a core that moves off itself.** If the
+core `f` is homotopic to a map `g` that misses `f(S)`, then `⟨c^* u, f_* x⟩ = 0` for every class
+`x` of `S`. -/
+theorem map_comp_singularKronecker_pontryaginThomCollapse_eq_zero_of_homotopic
+    (h : IsFramedTube f τ) {g : C(S, M)} (H : ContinuousMap.Homotopic ⟨f, h.continuous⟩ g)
+    (hg : ∀ s, g s ∉ range f) (u : (onePointThomPair V).singularCohomology R k N n) :
+    ((singularHomologyFunctor C n).obj R).map (TopCat.ofHom ⟨f, h.continuous⟩) ≫
+      (TopCat.of M).singularKronecker k n (TopCat.singularCohomologyMap
+        (TopCat.ofHom (pontryaginThomCollapseMap h.isOpenEmbedding)) n
+        ((onePointThomPair V).singularCohomologyπ R k N n u)) = 0 := by
+  rw [h.singularKronecker_pontryaginThomCollapse k]
+  exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _)
+    (TopPair.map_comp_singularHomologyπ_eq_zero_of_homotopic H hg R n)).trans zero_comp)
+
+end Kronecker
+
 end IsFramedTube
 
 end Pairs
@@ -237,28 +299,12 @@ theorem isIso_singularCohomologyMap_onePointThomPairIncl {C : Type*} [Category.{
     [HasCoproducts.{w} C] [Abelian C] {R : C} {k : Type*} [Ring k] [Linear k C] {N : C}
     (V : Type w) [TopologicalSpace V] [T1Space V] [Zero V] (n : ℕ) :
     IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := N)
-      (onePointThomPairIncl V) n) := by
-  have hfst : ⇑(TopPair.Hom.fst (onePointThomPairIncl V)) = ((↑) : V → OnePoint V) :=
-    funext (TopPair.ofSubsetMap_fst_apply _ _)
-  refine TopPair.isIso_singularCohomologyMap_of_open_cover _
-    (by rw [hfst]; exact OnePoint.isOpenEmbedding_coe.isEmbedding) ?_
-    ![({((0 : V) : OnePoint V)}ᶜ : Set (OnePoint V)), range ((↑) : V → OnePoint V)] ?_ ?_ ?_ n
-  · intro x hx
-    simp only [TopPair.range_ofSubset_map, hfst] at hx ⊢
-    rintro rfl
-    exact hx rfl
-  · intro i
-    fin_cases i
-    exacts [(isClosed_singleton (x := ((0 : V) : OnePoint V))).isOpen_compl,
-      OnePoint.isOpen_range_coe]
-  · refine eq_univ_of_forall fun x ↦ mem_iUnion.2 ?_
-    induction x using OnePoint.rec with
-    | infty => exact ⟨0, (OnePoint.coe_ne_infty 0).symm⟩
-    | coe v => exact ⟨1, v, rfl⟩
-  · intro i
-    fin_cases i
-    · exact Or.inl fun x hx ↦ by rw [TopPair.range_ofSubset_map]; exact hx
-    · exact Or.inr fun x hx ↦ by rwa [hfst]
+      (onePointThomPairIncl V) n) :=
+  TopPair.isIso_singularCohomologyMap_ofSubsetMap_of_isOpenEmbedding
+    (f := TopCat.ofHom ⟨((↑) : V → OnePoint V), OnePoint.continuous_coe⟩)
+    OnePoint.isOpenEmbedding_coe _ (fun _ hv ↦ by simpa using hv)
+    (isClosed_singleton (x := ((0 : V) : OnePoint V))).isOpen_compl
+    (fun _ hx ↦ ⟨0, (not_not.1 hx).symm⟩) n
 
 /-- **A Thom class dual to a generator of the fibre.** Let `V` be a real normed space of finite
 dimension `d` and `o` a generator of `H_d(V, V ∖ 0; k)`. There is a class `u ∈ Hᵈ(V⁺, V⁺ ∖ 0; k)`
@@ -358,12 +404,9 @@ theorem singularCap_pontryaginThomCollapse (h : IsFramedTube f τ)
           (TopPair.singularCohomologyMap (onePointThomPairIncl V) (p + 1) u) o : k) •
         ((singularHomologyFunctor (ModuleCat.{w} k) q).obj L).map
           (TopCat.ofHom ⟨f, h.continuous⟩) x := by
-  have h₁ := ConcreteCategory.congr_hom (TopPair.singularCohomologyπ_naturality (R := R) (k := k)
-    (M := 𝟙_ (ModuleCat.{w} k)) h.pontryaginThomCollapsePairMap (p + 1)) u
-  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-    h.pontryaginThomCollapsePairMap_fst] at h₁
   refine (congrArg (fun a ↦ (TopCat.of M).singularCap k (𝟙 (R ⊗ L)) (λ_ L).hom (p + 1) q
-    (p + q + 1) (by omega) a z) h₁).trans ?_
+    (p + q + 1) (by omega) a z)
+    (h.singularCohomologyπ_singularCohomologyMap_pontryaginThomCollapsePairMap u).symm).trans ?_
   refine (ConcreteCategory.congr_hom (TopPair.singularCap_singularCohomologyπ
     (TopPair.ofSubset (X := TopCat.of M) (range f)ᶜ) k (𝟙 (R ⊗ L)) (λ_ L).hom (p + 1) q
     (p + q + 1) (by omega)

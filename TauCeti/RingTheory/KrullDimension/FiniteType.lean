@@ -283,7 +283,7 @@ theorem ringKrullDim_le_toENat_trdeg (A : Type*) [CommRing A] [Algebra k A] :
   -- Pick `x i` in the `(i + 1)`-st prime of the chain but not in the `i`-th. The chain contracts
   -- to a strict chain in `C = k[x]`, so `dim C` is at least the number of the `x i`, and the
   -- surjection `k[X₀, …, Xₙ₋₁] → C` is injective: the `x i` are algebraically independent.
-  choose x hx hx' using fun i ↦ IsConcreteLE.exists_of_lt
+  choose x hx hx' using fun i ↦ exists_mem_notMem_of_lt
     ((PrimeSpectrum.asIdeal_lt_asIdeal _ _).mpr (l.step i))
   let C := (MvPolynomial.aeval (R := k) x).range
   let l' : LTSeries (PrimeSpectrum C) :=
@@ -291,7 +291,7 @@ theorem ringKrullDim_le_toENat_trdeg (A : Type*) [CommRing A] [Algebra k A] :
       toFun i := ⟨(l i).asIdeal.comap C.val, inferInstance⟩
       step i := by
         refine (PrimeSpectrum.asIdeal_lt_asIdeal _ _).mp
-          (IsConcreteLE.lt_iff_le_and_exists.mpr ⟨Ideal.comap_mono (l.step i).le, ?_⟩)
+          (lt_iff_le_and_exists_mem_notMem.mpr ⟨Ideal.comap_mono (l.step i).le, ?_⟩)
         exact ⟨⟨x i, MvPolynomial.aeval_X (R := k) x i ▸ AlgHom.mem_range_self _ _⟩, hx i, hx' i⟩ }
   have hinj := RingHom.injective_of_surjective_of_natCard_le_ringKrullDim_mvPolynomial
     (MvPolynomial.aeval x).rangeRestrict.toRingHom (AlgHom.rangeRestrict_surjective _)

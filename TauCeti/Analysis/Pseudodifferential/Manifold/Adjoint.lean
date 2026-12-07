@@ -263,7 +263,7 @@ private theorem exists_eq_complexChartCompression_of_forall_integral_inner_eq
   have hk : ContDiff ℝ ∞ fun y ↦ (ψ' y : ℂ) • ContinuousLinearMap.id ℂ ℂ :=
     (Complex.ofRealCLM.contDiff.comp ψ'.contDiff).smul contDiff_const
   have hid : ∀ _ : CoordinateSpace n, (ContinuousLinearMap.id ℂ ℂ).IsInvertible := fun _ ↦
-    ContinuousLinearEquiv.coe_refl (R₁ := ℂ) (M₁ := ℂ) ▸ ContinuousLinearMap.isInvertible_equiv
+    ContinuousLinearMap.isInvertible_id
   refine ⟨a.weightedAdjoint ha' contDiff_const hid hk,
     quantizeSchwartzValue_weightedAdjoint_eq_complexChartCompression he hint hρpos hPQ hφ' hψ'
       hχ1 ha ha' hid hk, fun x hx ξ ↦ ?_⟩

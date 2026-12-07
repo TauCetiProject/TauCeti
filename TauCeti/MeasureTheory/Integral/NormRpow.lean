@@ -45,6 +45,8 @@ at most `|x - Re e| ^ s`.
 
 * `TauCeti.integrableOn_norm_rpow_ball`: integrability on a centred ball, and
   `TauCeti.integrableOn_norm_rpow_ball_iff`: its converse on a nontrivial space.
+* `TauCeti.integrable_norm_rpow_mul_of_support_subset_ball`: the kernel times a bounded cutoff
+  supported in a centred ball is integrable on the whole space.
 * `TauCeti.integral_norm_rpow_ball`: the exact radial integral.
 * `TauCeti.integrableOn_norm_rpow_compl_closedBall_iff`,
   `TauCeti.memLp_norm_rpow_compl_closedBall_iff`: integrability and `Lᵖ` membership outside a
@@ -59,6 +61,9 @@ at most `|x - Re e| ^ s`.
 * `TauCeti.integral_norm_sub_rpow_ball`: the exact integral with any centre.
 * `TauCeti.integral_norm_sub_inv_ball`: the exact integral of `‖x - y‖⁻¹` over a ball centred
   at `x`, in dimension at least two.
+* `TauCeti.integrable_norm_sub_rpow_mul_norm_and_integral_le`: for `-d < s ≤ 0`, the potential
+  `∫ ‖x - t‖ ^ s ‖κ t‖ dt` of a bounded integrable function `κ` is bounded uniformly in the pole
+  `x`.
 * `TauCeti.integrableOn_annulus_norm_sub_rpow`: every power of the distance to the centre is
   integrable on an annulus.
 * `TauCeti.integral_annulus_norm_rpow_neg_finrank`,
@@ -66,6 +71,8 @@ at most `|x - Re e| ^ s`.
   integral over the annulus `a < ‖x‖ < b` is `d * μ.real (ball 0 1) * log (b / a)`, with any
   centre.
 * `TauCeti.locallyIntegrable_norm_sub_rpow`: local integrability after translation.
+* `TauCeti.integrable_norm_rpow_smul`: for `s > -d`, `‖x‖ ^ s ψ(x)` is integrable for every
+  continuous compactly supported `ψ`.
 * `TauCeti.setLIntegral_closedBall_enorm_sub_rpow`: the lower integral with any centre, over a
   closed ball.
 * `TauCeti.lintegral_setLIntegral_enorm_sub_rpow_le`: an upper bound
@@ -89,6 +96,8 @@ at most `|x - Re e| ^ s`.
   dominated almost everywhere by `C ‖x - y‖ ^ s` is `Lʳ` for every finite `r` with `-d < s r`.
 * `Bornology.IsBounded.memLp_norm_inv_restrict`, `TauCeti.not_memLp_norm_inv_closedBall`:
   `‖x‖⁻¹` is `Lʳ` on bounded sets for `r < dim E`, and not near the origin for `r ≥ dim E`.
+* `TauCeti.not_memLp_norm_rpow_neg_smul`: if `‖χ‖ = 1` near the origin, `‖x‖ ^ (-b) χ(x)` is not
+  `L^q` when `dim E ≤ b q`.
 * `Bornology.IsBounded.memLp_norm_rpow_restrict`,
   `Bornology.IsBounded.memLp_norm_rpow_restrict_iff`: `‖x‖ ^ s` is `Lᵖ` on a bounded
   neighbourhood of the origin exactly when `-d < s p`.
@@ -160,6 +169,15 @@ theorem integrableOn_norm_rpow_ball {s : ℝ} (hs : -(Module.finrank ℝ E : ℝ
   · filter_upwards with x
     rw [neg_neg, one_mul, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg x) _)]
   · exact (by fun_prop : Measurable fun x : E => ‖x‖ ^ s).aestronglyMeasurable
+
+/-- When `-dim E < s`, the kernel `x ↦ ‖x‖ ^ s` times an almost everywhere bounded cutoff `c`
+supported in a centred ball is integrable on the whole space. -/
+theorem integrable_norm_rpow_mul_of_support_subset_ball {s : ℝ}
+    (hs : -(Module.finrank ℝ E : ℝ) < s) {R C : ℝ} {c : E → ℝ} (hc : AEStronglyMeasurable c mu)
+    (hcC : ∀ᵐ x ∂mu, ‖c x‖ ≤ C) (hcR : Function.support c ⊆ ball 0 R) :
+    Integrable (fun x : E => ‖x‖ ^ s * c x) mu :=
+  (integrableOn_iff_integrable_of_support_subset ((Function.support_mul_subset_right _ _).trans
+    hcR)).1 ((integrableOn_norm_rpow_ball hs).mul_bdd hc.restrict (ae_restrict_of_ae hcC))
 
 /-- On a nontrivial space, the kernel `x ↦ ‖x‖ ^ s` is integrable on a ball of positive radius
 centred at the origin exactly when `-dim E < s`. -/
@@ -329,6 +347,15 @@ theorem locallyIntegrable_norm_sub_rpow {s : ℝ} (hs : -(Module.finrank ℝ E :
   obtain ⟨R, hKR⟩ := hK.isBounded.subset_ball x
   exact (integrableOn_norm_sub_rpow_ball (mu := mu) hs x).mono_set hKR
 
+/-- For `s > -dim E` and a continuous compactly supported `ψ`, the cut-off power
+`x ↦ ‖x‖ ^ s ψ(x)` is integrable. -/
+theorem integrable_norm_rpow_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {s : ℝ}
+    (hs : -(Module.finrank ℝ E : ℝ) < s) {ψ : E → F} (hψ : Continuous ψ)
+    (hψc : HasCompactSupport ψ) : Integrable (fun x : E ↦ ‖x‖ ^ s • ψ x) mu := by
+  have := locallyIntegrable_norm_sub_rpow (mu := mu) hs 0
+  simp only [zero_sub, norm_neg] at this
+  exact this.integrable_smul_right_of_hasCompactSupport hψ hψc
+
 /-- The kernel with pole `x` and exponent `s > -dim E` is integrable on every bounded set. -/
 theorem integrableOn_norm_sub_rpow_of_isBounded {s : ℝ} (hs : -(Module.finrank ℝ E : ℝ) < s)
     {Ω : Set E} (hb : Bornology.IsBounded Ω) (x : E) :
@@ -365,6 +392,49 @@ theorem integral_norm_sub_inv_ball (hd : 1 < Module.finrank ℝ E) {R : ℝ} (hR
   have h := integral_norm_sub_rpow_ball (mu := mu) hs hR x
   simp only [Real.rpow_neg_one, ← sub_eq_add_neg] at h
   rw [h, ← Real.rpow_natCast, Nat.cast_sub hd.le, Nat.cast_one]
+
+omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- Where `‖κ t‖ ≤ A` and `s ≤ 0`, the integrand `‖x - t‖ ^ s * ‖κ t‖` is at most `A` times the
+kernel cut off to the unit ball about `x`, plus `‖κ t‖`. -/
+private theorem norm_sub_rpow_mul_norm_le_indicator_add {F : Type*} [NormedAddCommGroup F]
+    {κ : E → F} {A s : ℝ} (hs₀ : s ≤ 0) (x t : E) (hκ : ‖κ t‖ ≤ A) :
+    ‖x - t‖ ^ s * ‖κ t‖ ≤ A * (ball x 1).indicator (fun y ↦ ‖x - y‖ ^ s) t + ‖κ t‖ := by
+  by_cases ht : t ∈ ball x 1
+  · rw [indicator_of_mem ht]
+    nlinarith [Real.rpow_nonneg (norm_nonneg (x - t)) s, norm_nonneg (κ t)]
+  · rw [indicator_of_notMem ht, mul_zero, zero_add]
+    rw [mem_ball, dist_eq_norm, not_lt, norm_sub_rev] at ht
+    exact mul_le_of_le_one_left (norm_nonneg _) (Real.rpow_le_one_of_one_le_of_nonpos ht hs₀)
+
+/-- **The potential of a bounded integrable function against a singular power.** If `κ` is
+integrable and bounded by `A` almost everywhere, and `-dim E < s ≤ 0`, then for every pole `x` the
+function `t ↦ ‖x - t‖ ^ s * ‖κ t‖` is integrable, with integral at most
+`A * (d * μ.real (ball 0 1) / (d + s)) + ∫ ‖κ‖` in dimension `d`. The bound does not depend on
+the pole. -/
+theorem integrable_norm_sub_rpow_mul_norm_and_integral_le {F : Type*} [NormedAddCommGroup F]
+    {κ : E → F} (hκ : Integrable κ mu) {A : ℝ} (hA : ∀ᵐ t ∂mu, ‖κ t‖ ≤ A) {s : ℝ}
+    (hs₀ : s ≤ 0) (hs : -(Module.finrank ℝ E : ℝ) < s) (x : E) :
+    Integrable (fun t ↦ ‖x - t‖ ^ s * ‖κ t‖) mu ∧
+      ∫ t, ‖x - t‖ ^ s * ‖κ t‖ ∂mu ≤
+        A * ((Module.finrank ℝ E : ℝ) * mu.real (ball (0 : E) 1) /
+          ((Module.finrank ℝ E : ℝ) + s)) + ∫ t, ‖κ t‖ ∂mu := by
+  have hind : Integrable ((ball x 1).indicator fun y ↦ ‖x - y‖ ^ s) mu :=
+    (integrableOn_norm_sub_rpow_ball hs x).integrable_indicator measurableSet_ball
+  have hdom : Integrable
+      (fun t ↦ A * (ball x 1).indicator (fun y ↦ ‖x - y‖ ^ s) t + ‖κ t‖) mu :=
+    (hind.const_mul A).add hκ.norm
+  have hle : ∀ᵐ t ∂mu, ‖x - t‖ ^ s * ‖κ t‖ ≤
+      A * (ball x 1).indicator (fun y ↦ ‖x - y‖ ^ s) t + ‖κ t‖ :=
+    hA.mono fun t ht ↦ norm_sub_rpow_mul_norm_le_indicator_add hs₀ x t ht
+  have hint : Integrable (fun t ↦ ‖x - t‖ ^ s * ‖κ t‖) mu :=
+    hdom.mono' ((by fun_prop : Measurable fun t : E ↦ ‖x - t‖ ^ s).aestronglyMeasurable.mul
+      hκ.aestronglyMeasurable.norm) (hle.mono fun t ht ↦ by
+        rwa [Real.norm_of_nonneg (by positivity)])
+  refine ⟨hint, (integral_mono_ae hint hdom hle).trans_eq ?_⟩
+  rw [integral_add (hind.const_mul A) hκ.norm, integral_const_mul,
+    integral_indicator measurableSet_ball, integral_norm_sub_rpow_ball hs zero_le_one x,
+    Real.one_rpow]
+  ring
 
 /-- Every real power of the distance to `x` is integrable on the open annulus `a < ‖x - y‖ < b`
 around `x` with inner radius `a > 0`. -/
@@ -696,6 +766,29 @@ theorem not_memLp_norm_inv_closedBall [Nontrivial E] {ε : ℝ} (hε : 0 < ε) {
   simp only [← Real.rpow_neg_one] at h2
   exact lt_irrefl _ (((isBounded_closedBall.memLp_norm_rpow_restrict_iff
     (closedBall_mem_nhds 0 hε) (by simp)).1 h2).trans_eq (by simp))
+
+/-- A power singularity `‖x‖ ^ (-b)` with `b q ≥ dim E` is not in `L^q` near the origin: if
+`‖χ‖ = 1` near `0`, the function `‖x‖ ^ (-b) χ(x)` is not in `L^q`. -/
+theorem not_memLp_norm_rpow_neg_smul [Nontrivial E] {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {b : ℝ} {q : ℝ≥0∞} (hbq : Module.finrank ℝ E ≤ b * q.toReal) {χ : E → F}
+    (hχ : ∀ᶠ x in 𝓝 0, ‖χ x‖ = 1) :
+    ¬ MemLp (fun x : E ↦ ‖x‖ ^ (-b) • χ x) q mu := by
+  intro hmem
+  have hd : (0 : ℝ) < Module.finrank ℝ E := Nat.cast_pos.2 Module.finrank_pos
+  -- `q = ∞` would force `dim E ≤ 0`.
+  have hq : q ≠ ∞ := by
+    rintro rfl
+    rw [ENNReal.toReal_top, mul_zero] at hbq
+    linarith
+  obtain ⟨r, hr, hχr⟩ := Metric.eventually_nhds_iff_ball.1 hχ
+  -- On the ball where `χ = 1`, `‖f x‖ = ‖x‖ ^ (-b)`, which is `L^q` there only if
+  -- `-dim E < -b q`.
+  have h := (isBounded_ball.memLp_norm_rpow_restrict_iff (ball_mem_nhds (0 : E) hr) hq
+    (mu := mu) (s := -b)).1 <| (hmem.norm.restrict (ball 0 r)).ae_eq <|
+      (ae_restrict_mem measurableSet_ball).mono fun x hx ↦ by
+        rw [norm_smul, hχr x hx, mul_one, Real.norm_of_nonneg
+          (Real.rpow_nonneg (norm_nonneg x) _)]
+  linarith
 
 end Inverse
 

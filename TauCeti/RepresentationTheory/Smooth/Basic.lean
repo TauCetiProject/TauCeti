@@ -165,6 +165,15 @@ theorem stabilizer_torsionByIdeal (v : Submodule.torsionBySet A V I) :
 instance [IsSmooth ρ] : IsSmooth (ρ.torsionByIdeal I) :=
   ⟨fun v ↦ ρ.stabilizer_torsionByIdeal I v ▸ IsSmooth.isOpen_stabilizer (v : V)⟩
 
+/-- When `I` annihilates `V`, so that every vector is `I`-torsion, the representation on the
+`I`-torsion is smooth exactly when `ρ` is. -/
+theorem isSmooth_torsionByIdeal_iff (hI : I ≤ Module.annihilator A V) :
+    IsSmooth (ρ.torsionByIdeal I) ↔ IsSmooth ρ := by
+  refine ⟨fun _ ↦ ⟨fun v ↦ ?_⟩, fun _ ↦ inferInstance⟩
+  rw [← ρ.stabilizer_torsionByIdeal I
+    ⟨v, Submodule.torsionBySet_eq_top_of_subset_annihilator hI ▸ Submodule.mem_top⟩]
+  exact IsSmooth.isOpen_stabilizer _
+
 end IdealTorsion
 
 /-- The restriction of a smooth representation along a continuous homomorphism is smooth. -/
@@ -325,14 +334,6 @@ theorem mem_smoothVectors_iff_exists_openSubgroup {v : V} :
     v ∈ ρ.smoothVectors ↔ ∃ U : OpenSubgroup G, (U : Subgroup G) ≤ ρ.stabilizer v :=
   ⟨fun hv ↦ ⟨⟨ρ.stabilizer v, hv⟩, le_rfl⟩, fun ⟨_, hU⟩ ↦ Subgroup.isOpen_of_openSubgroup _ hU⟩
 
-/-- For a locally profinite group, a vector lies in `V^∞` exactly when it is fixed by a compact
-open subgroup. -/
-theorem mem_smoothVectors_iff_exists_isCompact_openSubgroup [NonarchimedeanGroup G]
-    [WeaklyLocallyCompactSpace G] {v : V} :
-    v ∈ ρ.smoothVectors ↔
-      ∃ U : OpenSubgroup G, IsCompact (U : Set G) ∧ (U : Subgroup G) ≤ ρ.stabilizer v :=
-  (ρ.stabilizer v).isOpen_iff_exists_isCompact_openSubgroup_le
-
 /-- Translates of smooth vectors are smooth. -/
 theorem apply_mem_smoothVectors {v : V} (hv : v ∈ ρ.smoothVectors) (g : G) :
     ρ g v ∈ ρ.smoothVectors :=
@@ -436,15 +437,6 @@ theorem isSmooth_iff_exists_openSubgroup :
     IsSmooth ρ ↔ ∀ v, ∃ U : OpenSubgroup G, (U : Subgroup G) ≤ ρ.stabilizer v := by
   simp only [isSmooth_iff_forall_mem_smoothVectors, mem_smoothVectors_iff_exists_openSubgroup]
 
-/-- For a locally profinite group, a representation is smooth exactly when every vector is fixed
-by a compact open subgroup. -/
-theorem isSmooth_iff_exists_isCompact_openSubgroup [NonarchimedeanGroup G]
-    [WeaklyLocallyCompactSpace G] :
-    IsSmooth ρ ↔
-      ∀ v, ∃ U : OpenSubgroup G, IsCompact (U : Set G) ∧ (U : Subgroup G) ≤ ρ.stabilizer v := by
-  simp only [isSmooth_iff_forall_mem_smoothVectors,
-    mem_smoothVectors_iff_exists_isCompact_openSubgroup]
-
 /-- `V^∞` is the largest smooth subrepresentation: a subrepresentation lies in it exactly when it
 is smooth. -/
 theorem le_smoothVectors_iff {ρ' : Subrepresentation ρ} :
@@ -466,6 +458,27 @@ theorem smoothVectors_eq_top [IsSmooth ρ] : ρ.smoothVectors = ⊤ :=
   smoothVectors_eq_top_iff.2 inferInstance
 
 end SmoothVectors
+
+section SmoothVectorsLocallyProfinite
+
+/-- For a locally profinite group, a vector lies in `V^∞` exactly when it is fixed by a compact
+open subgroup. -/
+theorem mem_smoothVectors_iff_exists_isCompact_openSubgroup [NonarchimedeanGroup G]
+    [WeaklyLocallyCompactSpace G] {v : V} :
+    v ∈ ρ.smoothVectors ↔
+      ∃ U : OpenSubgroup G, IsCompact (U : Set G) ∧ (U : Subgroup G) ≤ ρ.stabilizer v :=
+  (ρ.stabilizer v).isOpen_iff_exists_isCompact_openSubgroup_le
+
+/-- For a locally profinite group, a representation is smooth exactly when every vector is fixed
+by a compact open subgroup. -/
+theorem isSmooth_iff_exists_isCompact_openSubgroup [NonarchimedeanGroup G]
+    [WeaklyLocallyCompactSpace G] :
+    IsSmooth ρ ↔
+      ∀ v, ∃ U : OpenSubgroup G, IsCompact (U : Set G) ∧ (U : Subgroup G) ≤ ρ.stabilizer v := by
+  simp only [isSmooth_iff_forall_mem_smoothVectors,
+    mem_smoothVectors_iff_exists_isCompact_openSubgroup]
+
+end SmoothVectorsLocallyProfinite
 
 /-! ### Invariants of a basis of open subgroups -/
 
@@ -607,6 +620,12 @@ instance [IsSmooth ρ] (W : Submodule A V) (le_comap : ∀ g, W ≤ W.comap (ρ 
 /-- The quotient of a smooth representation by a subrepresentation is smooth. -/
 instance [IsSmooth ρ] (ρ' : Subrepresentation ρ) : IsSmooth ρ'.quotient :=
   inferInstanceAs (IsSmooth (ρ.quotient _ _))
+
+/-- The reduction modulo an ideal of a smooth representation is smooth. -/
+instance {A V : Type*} [CommRing A] [AddCommGroup V] [Module A V] (ρ : Representation A G V)
+    (I : Ideal A) [IsSmooth ρ] : IsSmooth (ρ.quotientSMulTop I) := by
+  rw [quotientSMulTop_def]
+  infer_instance
 
 end Quotient
 

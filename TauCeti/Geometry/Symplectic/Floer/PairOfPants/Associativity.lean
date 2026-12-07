@@ -39,9 +39,12 @@ stated, and `N`, `N'` are the neck data of the two compositions
 * for `L > 2` it is `H_i(t) dt` far out on every input end `i` and `Hout(t) dt` far out on the
   output end, in the end coordinates of the configuration at `τ`, for every `τ`
   (`TauCeti.Floer.associativityPerturbation_cylindricalEndLift_of_pos`,
-  `TauCeti.Floer.associativityPerturbation_cylindricalEndLift_inf_of_le`); there the neck data
-  vanish, and the family is the datum `Σ_τ` of the moving input ends on the part `s > 0` of every
-  input end and the part `s ≤ -1` of the output end
+  `TauCeti.Floer.associativityPerturbation_cylindricalEndLift_inf_of_le`), and exactly `H_i(t) dt`
+  and `Hout(t) dt` beyond the height `2`
+  (`TauCeti.Floer.associativityPerturbation_cylindricalEndLift_of_two_le`,
+  `TauCeti.Floer.associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two`); there the neck
+  data vanish, and the family is the datum `Σ_τ` of the moving input ends on the part `s > 0` of
+  every input end and the part `s ≤ -1` of the output end
   (`associativityPerturbation_add_mul_cylindricalEndLift_eq_puncturedSpherePerturbation`,
   `associativityPerturbation_cylindricalEndLift_inf_eq_puncturedSpherePerturbation`, in the
   namespace `TauCeti.Floer`). Read in the end chart `ψ_i = realChart (z ↦ c i + a i φ₀(z))` of
@@ -58,7 +61,9 @@ stated, and `N`, `N'` are the neck data of the two compositions
   point, away from the three moving input punctures
   (`TauCeti.Floer.contMDiffAt_associativityPerturbation`, with
   `TauCeti.Floer.contMDiffAt_uncurry_associativityPerturbation_apply` for its components jointly
-  in `τ`, the domain point in real coordinates and the target point, and
+  in `τ`, the domain point in real coordinates and the target point,
+  `TauCeti.Floer.differentiableAt_associativityPerturbation_domain` for their differentiability in
+  the domain point, and
   `TauCeti.Floer.contDiffAt_uncurry_associativityPerturbation` for its components on a normed
   space target, in real coordinates on the domain, with
   `TauCeti.Floer.contDiffAt_uncurry_associativityPerturbation_comp` jointly in a smooth family of
@@ -331,6 +336,27 @@ theorem associativityPerturbation_cylindricalEndLift_inf_of_le (hL : 2 < L) (τ 
       (Hb := associativityRightReceiving H Hout G') (q := one) (by decide) hL
       (by simpa using hHout) (smoothTransition (τ - 1)) hz x v
 
+/-- Beyond the height `2` on the input end `i`, read through its end lift, the associativity
+family is `H_i(t) dt`. -/
+theorem associativityPerturbation_cylindricalEndLift_of_two_le (hL : 2 < L) (τ : ℝ) {i : Fin 3}
+    (hH : Periodic (H i) 1) {z : ℂ} (hz : 2 ≤ z.re) (x : M) (w : ℂ) :
+    associativityPerturbation H Hout G G' L τ
+        (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i +
+          associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * zero.cylindricalEndLift z) x
+        (associativityScale (Real.exp (-(2 * π * L)) / 4) τ i *
+          (deriv zero.cylindricalEndLift z * w)) = w.im * H i z.im x := by
+  rw [associativityPerturbation_cylindricalEndLift_of_pos hL τ hH (by linarith) x w,
+    Real.smoothTransition.one_of_one_le (by linarith), one_mul]
+
+/-- Beyond the height `2` on the output end, read through its end lift, the associativity family
+is `Hout(t) dt`. -/
+theorem associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two (hL : 2 < L) (τ : ℝ)
+    (hHout : Periodic Hout 1) {z : ℂ} (hz : z.re ≤ -2) (x : M) (w : ℂ) :
+    associativityPerturbation H Hout G G' L τ (inf.cylindricalEndLift z) x
+        (deriv inf.cylindricalEndLift z * w) = w.im * Hout z.im x := by
+  rw [associativityPerturbation_cylindricalEndLift_inf_of_le hL τ hHout (by linarith) x w,
+    Real.smoothTransition.one_of_one_le (by linarith), one_mul]
+
 /-- **On the input ends the family is the datum of the moving input ends.** For `L > 2` and every
 `τ`, on the part `s > 0` of the input end `i` of the configuration at `τ`, the family is the datum
 `Σ_τ` of the moving input ends: both are `β(s - 1) H_i(t) dt` in the end coordinates, so the neck
@@ -591,6 +617,25 @@ theorem contMDiffAt_uncurry_associativityPerturbation_apply {n : ℕ∞}
         (contDiff_snd.contMDiff.contMDiffAt.comp _ contMDiffAt_fst)).prodMk contMDiffAt_snd)
   exact ((contMDiffAt_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's hL hq x).comp
     (q, x) hφ).clm_apply contMDiffAt_const
+
+/-- For `L > 4`, off the input punctures of the configuration at `τ`, a component of the
+associativity family, read in the real coordinates of the domain, is differentiable in the domain
+point. -/
+theorem differentiableAt_associativityPerturbation_domain (hH : ∀ i, Periodic (H i) 1)
+    (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H i))) (hHout : Periodic Hout 1)
+    (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry Hout)) (hG : Periodic G 1)
+    (hGs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry G)) (hG' : Periodic G' 1)
+    (hG's : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry G')) (hL : 4 < L) {z : ℝ × ℝ}
+    (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i) (x : M) (v : ℂ) :
+    DifferentiableAt ℝ (fun z' ↦ associativityPerturbation H Hout G G' L τ
+      (Complex.equivRealProdCLM.symm z') x v) z := by
+  have h := contMDiffAt_uncurry_associativityPerturbation_apply (n := 1) hH hHs hHout hHouts hG
+    hGs hG' hG's hL v (q := (τ, z)) hz x
+  have hg : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) (𝓘(ℝ, ℝ × (ℝ × ℝ)).prod I) 1
+      (fun z' : ℝ × ℝ ↦ ((τ, z'), x)) z :=
+    (contMDiffAt_const.prodMk_space contMDiffAt_id).prodMk contMDiffAt_const
+  exact ((h.comp z hg).mdifferentiableAt one_ne_zero).differentiableAt
 
 end Manifold
 

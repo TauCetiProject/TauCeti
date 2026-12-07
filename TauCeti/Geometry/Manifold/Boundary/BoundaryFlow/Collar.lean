@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Flow.Basic
 public import TauCeti.Geometry.Manifold.IntegralCurve.Interior
 import TauCeti.Geometry.Manifold.Boundary.BoundaryFlow.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.Boundary.Collar.Local
-import TauCeti.Geometry.Manifold.Flow.TimeDependent
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.IntegralCurve.Maximal
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective

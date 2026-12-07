@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Pullback
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 
 /-!
 # The linearized Floer operator on the ends of the pair of pants
@@ -28,9 +28,13 @@ linearized operator of a Floer half-cylinder. In the positive end chart the datu
 direction `ξ ∘ φ'_q` is that of the cylindrical datum `K_s = 0`, `K_t = H'_q(t)` with the
 structures `J(φ'_q(s, t), ·)`. It is `a D_u ξ - b J D_u ξ` at `φ'_q(s, t)`, where `a + i b` is
 the complex derivative of `φ'_q`
-(`TauCeti.SymplecticForm.floerLinearization_comp_positiveEndChart`). Only the regularity of the
-end Hamiltonian `H_q` in the target point is used: when it is `C²`, the Hamiltonian vector fields
-of the components of `K` on the end are differentiable
+(`TauCeti.SymplecticForm.floerLinearization_comp_positiveEndChart`). Away from solutions the
+Floer operators correspond in the same way
+(`TauCeti.SymplecticForm.floerOperator_comp_positiveEndChart`), and the zeroth-order parts of the
+linearized operators differ from this correspondence by the term `-b (dJ(·)) F(u)` in the Floer
+operator `F(u)` (`TauCeti.SymplecticForm.floerLinearizationCoeff_comp_positiveEndChart_eq_sub`).
+Only the regularity of the end Hamiltonian `H_q` in the target point is used: when it is `C²`, the
+Hamiltonian vector fields of the components of `K` on the end are differentiable
 (`TauCeti.SymplecticForm.differentiableAt_hamiltonianVectorField_perturbation_positiveEndChart`).
 Since `a - b J` multiplies the form
 `g(v, v) = ω(v, J v)` by `a² + b² = det dφ'_q`, the `L²` norms of the two operators, measured by
@@ -84,7 +88,7 @@ differentiable near the point `y`, as the transformation laws under `φ'_q` requ
 pullback of the perturbation along `φ'_q` at `ζ` is the cylindrical datum `H'_q(t) dt` of the end
 Hamiltonian. -/
 private theorem pairOfPantsPerturbation_positiveEndChart_of_two_le (ω : SymplecticForm V)
-    (hH : ∀ q, Periodic (H q) 1) {q : Puncture} (hHs : ∀ t, ContDiff ℝ 2 (H q t)) {ζ : ℝ × ℝ}
+    {q : Puncture} (hH : Periodic (H q) 1) (hHs : ∀ t, ContDiff ℝ 2 (H q t)) {ζ : ℝ × ℝ}
     (hζ : 2 ≤ ζ.1) (y : V) :
     (∀ v : ℂ, ∀ᶠ x in 𝓝 y, DifferentiableAt ℝ (fun x ↦
       pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm (positiveEndChart q ζ)) x v) x) ∧
@@ -106,7 +110,7 @@ private theorem pairOfPantsPerturbation_positiveEndChart_of_two_le (ω : Symplec
       (fun t ↦ (hHs t).differentiable (by norm_num)) hζ v),
     fun v ↦ ω.differentiableAt_hamiltonianVectorField_perturbation_positiveEndChart hKH hHs hζ v y,
     funext (perturbationPullback_positiveEndChart_stdComplexLineReal_of_le hKH hζ),
-    funext (perturbationPullback_positiveEndChart_stdComplexLineImag_of_le hKH (hH q) hζ)⟩
+    funext (perturbationPullback_positiveEndChart_stdComplexLineImag_of_le hKH hH hζ)⟩
 
 /-- **The linearized operator of the pair of pants on its ends.** Let `u` solve the Floer
 equation for the pair-of-pants perturbation of period-one Hamiltonians `H_q` at the point
@@ -143,7 +147,7 @@ theorem floerLinearization_comp_positiveEndChart (ω : SymplecticForm V)
             (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
             u ξ (positiveEndChart q ζ)) := by
   obtain ⟨hK, hX, h₀, hH'⟩ :=
-    ω.pairOfPantsPerturbation_positiveEndChart_of_two_le hH hHs hζ (u (positiveEndChart q ζ))
+    ω.pairOfPantsPerturbation_positiveEndChart_of_two_le (hH q) hHs hζ (u (positiveEndChart q ζ))
   -- The pullback along the positive end chart is the cylindrical datum `H'_q(t) dt` of the end
   -- Hamiltonian, and the linearized operator at `ζ` sees the datum only at `ζ`.
   refine Eq.trans ?_ (ω.floerLinearization_perturbationPullback
@@ -151,6 +155,50 @@ theorem floerLinearization_comp_positiveEndChart (ω : SymplecticForm V)
     (isComplexLinearMap_fderiv_positiveEndChart q ζ) hu hξ (hK 1) (hK Complex.I) (hX 1)
     (hX Complex.I) ((floerOperator_eq_zero_iff ω J _ _ u _).2 hfl))
   rw [floerLinearization_def, floerLinearization_def, h₀, hH']
+
+/-- **The zeroth-order part of the linearized operator on an end, off solutions.** Let `u` be
+differentiable at the point `φ'_q(ζ)` of the end `q`, with `ζ = (s, t)` and `s ≥ 2`, where the
+perturbation is the pair-of-pants perturbation of period-one Hamiltonians `H_q` with each `H_q(t)`
+of class `C²`. Read in the positive end chart, the zeroth-order part of the linearized operator of
+the end datum `H'_q(t) dt` along `u ∘ φ'_q` is `a C - b J C - b (dJ(·)) F(u)`, where `C` is the
+zeroth-order part in the coordinate of `ℂ`, `J = J(φ'_q ζ, u (φ'_q ζ))`, `dJ` is the target
+derivative of `J(φ'_q ζ, ·)`, `F(u)` is the Floer operator at `φ'_q ζ` and
+`(a, b) = dφ'_q (1, 0)`. The last term vanishes where `u` solves the Floer equation. -/
+theorem floerLinearizationCoeff_comp_positiveEndChart_eq_sub (ω : SymplecticForm V)
+    {q : Puncture} (hH : Periodic (H q) 1) (hHs : ∀ t, ContDiff ℝ 2 (H q t))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {u : ℝ × ℝ → V} {ζ : ℝ × ℝ}
+    (hζ : 2 ≤ ζ.1) (hu : DifferentiableAt ℝ u (positiveEndChart q ζ)) :
+    ω.floerLinearizationCoeff
+        (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) (fun ζ' ↦ positiveEndHamiltonian H q ζ'.2) (u ∘ positiveEndChart q) ζ =
+      (fderiv ℝ (positiveEndChart q) ζ stdComplexLineReal).1 • ω.floerLinearizationCoeff
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+          (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+          u (positiveEndChart q ζ) -
+        (fderiv ℝ (positiveEndChart q) ζ stdComplexLineReal).2 •
+          ((J (positiveEndChart q ζ)
+              (u (positiveEndChart q ζ))).toLinearMap.toContinuousLinearMap.comp
+            (ω.floerLinearizationCoeff (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+              (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
+              (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+              u (positiveEndChart q ζ))) -
+        (fderiv ℝ (positiveEndChart q) ζ stdComplexLineReal).2 •
+          (fderiv ℝ (fun y ↦ (J (positiveEndChart q ζ) y).toLinearMap.toContinuousLinearMap)
+            (u (positiveEndChart q ζ))).flip
+            (ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
+              (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
+              (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
+              u (positiveEndChart q ζ)) := by
+  obtain ⟨hK, hX, h₀, hH'⟩ :=
+    ω.pairOfPantsPerturbation_positiveEndChart_of_two_le hH hHs hζ (u (positiveEndChart q ζ))
+  -- The pullback along the positive end chart is the cylindrical datum `H'_q(t) dt`, and the
+  -- zeroth-order part at `ζ` sees the datum only at `ζ`.
+  refine Eq.trans ?_ (ω.floerLinearizationCoeff_perturbationPullback_eq_sub
+    ((contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ)
+    (isComplexLinearMap_fderiv_positiveEndChart q ζ) hu (hK 1) (hK Complex.I) (hX 1)
+    (hX Complex.I))
+  exact ω.floerLinearizationCoeff_congr_data _ rfl h₀.symm hH'.symm
 
 end TauCeti.SymplecticForm
 

@@ -46,8 +46,8 @@ canonically isomorphic to the chosen base change.
   isomorphism of pointed source curves commuting with the maps.
 * `TauCeti.AlgebraicGeometry.PrestableMap.autToCurve`: the injective homomorphism from the
   automorphism group of a prestable map to that of its pointed source curve.
-* `TauCeti.AlgebraicGeometry.PrestableMap.autConstMulEquiv`: the automorphisms of a constant
-  prestable map are those of its source curve.
+* `TauCeti.AlgebraicGeometry.PrestableMap.autConstMulEquiv`: the automorphisms of a prestable
+  map constant through a section of the target are those of its source curve.
 * `TauCeti.AlgebraicGeometry.PrestableMap.postcompFunctor`: postcomposition as a functor.
 * `TauCeti.AlgebraicGeometry.PrestableMap.postcompAut`: for a monomorphism of targets `h`, the
   identification `Aut F ≃* Aut (F ≫ h)`.
@@ -248,34 +248,34 @@ automorphism of the source curve commuting with a monomorphism to the target is 
 theorem subsingleton_aut_of_mono (F : PrestableMap q n) [Mono F.map] : Subsingleton (Aut F) :=
   ⟨fun _ _ ↦ Aut.ext <| Iso.ext <| Subsingleton.elim _ _⟩
 
-/-- Every automorphism of the source curve of a constant prestable map commutes with the map, so
-comes from an automorphism of the constant map. -/
-theorem autToCurve_const_surjective (P : PointedPrestableFamily S n) (σ : S ⟶ V)
-    (hσ : σ ≫ q = 𝟙 S) : Function.Surjective (autToCurve (const P σ hσ)) :=
+/-- Every automorphism of the source curve of a prestable map that is constant through a section
+`σ` of the target commutes with the map, so comes from an automorphism of the prestable map. -/
+theorem autToCurve_const_surjective (F : PrestableMap q n) (σ : S ⟶ V)
+    (hF : F.map = F.curve.toBase ≫ σ) : Function.Surjective (autToCurve F) :=
   fun e ↦ (mem_range_autToCurve_iff e).2 <| by
-    rw [const_map]
+    rw [hF]
     exact e.asIso.hom.hom_comp_toBase_assoc σ
 
-/-- **The automorphisms of a constant prestable map are those of its source curve**: forgetting
-the map is an isomorphism `Aut (const P σ) ≃* Aut P`. -/
-def autConstMulEquiv (P : PointedPrestableFamily S n) (σ : S ⟶ V) (hσ : σ ≫ q = 𝟙 S) :
-    Aut (const P σ hσ) ≃* Aut P :=
-  MulEquiv.ofBijective (autToCurve (const P σ hσ))
-    ⟨autToCurve_injective _, autToCurve_const_surjective P σ hσ⟩
+/-- **The automorphisms of a constant prestable map are those of its source curve**: for a
+prestable map `F` constant through a section `σ` of the target, such as `const P σ`, forgetting
+the map is an isomorphism `Aut F ≃* Aut F.curve`. -/
+def autConstMulEquiv (F : PrestableMap q n) (σ : S ⟶ V) (hF : F.map = F.curve.toBase ≫ σ) :
+    Aut F ≃* Aut F.curve :=
+  MulEquiv.ofBijective (autToCurve F) ⟨autToCurve_injective _, autToCurve_const_surjective F σ hF⟩
 
 /-- `autConstMulEquiv` keeps the automorphism of the source curve. -/
 @[simp]
-theorem autConstMulEquiv_apply_asIso_hom (P : PointedPrestableFamily S n) (σ : S ⟶ V)
-    (hσ : σ ≫ q = 𝟙 S) (e : Aut (const P σ hσ)) :
-    (autConstMulEquiv P σ hσ e).asIso.hom = e.asIso.hom.curve :=
+theorem autConstMulEquiv_apply_asIso_hom (F : PrestableMap q n) (σ : S ⟶ V)
+    (hF : F.map = F.curve.toBase ≫ σ) (e : Aut F) :
+    (autConstMulEquiv F σ hF e).asIso.hom = e.asIso.hom.curve :=
   autToCurve_apply_asIso_hom e
 
 /-- The inverse of `autConstMulEquiv` keeps the automorphism of the source curve. -/
 @[simp]
-theorem autConstMulEquiv_symm_apply_asIso_hom_curve (P : PointedPrestableFamily S n)
-    (σ : S ⟶ V) (hσ : σ ≫ q = 𝟙 S) (e : Aut P) :
-    ((autConstMulEquiv P σ hσ).symm e).asIso.hom.curve = e.asIso.hom := by
-  rw [← autConstMulEquiv_apply_asIso_hom, MulEquiv.apply_symm_apply]
+theorem autConstMulEquiv_symm_apply_asIso_hom_curve (F : PrestableMap q n) (σ : S ⟶ V)
+    (hF : F.map = F.curve.toBase ≫ σ) (e : Aut F.curve) :
+    ((autConstMulEquiv F σ hF).symm e).asIso.hom.curve = e.asIso.hom := by
+  rw [← autConstMulEquiv_apply_asIso_hom F σ hF, MulEquiv.apply_symm_apply]
 
 /-! ### Postcomposition -/
 

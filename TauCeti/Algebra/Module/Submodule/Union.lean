@@ -24,6 +24,12 @@ The file also shows that the range of a spanning additive map into a characteris
 space contains a vector outside finitely many proper subspaces, by B. H. Neumann's coset-cover
 lemma. This supplies directions in an integral lattice transverse to finitely many cells.
 
+Over an infinite field `k`, finitely many families `a : σ → M` in a `k`-module, with `σ` finite,
+are separated by one linear combination `a ↦ ∑ i, c i • a i` of their coordinates: for each pair
+`a ≠ b` the coefficient vectors `c` with `∑ i, c i • (a i - b i) = 0` form a proper subspace of
+`σ → k`. For points of `K^σ`, with `K` a field extension of `k`, this is the linear form in the
+coordinates that separates finitely many points.
+
 The local-ring proof reduces to the field case. Pick `yᵢ ∉ pᵢ` and let `L` be the finitely generated
 submodule they span. By Nakayama's lemma, each `pᵢ ∩ L + 𝔪 L` is still a proper submodule of `L`,
 so its image in the vector space `L / 𝔪 L` over the residue field is a proper subspace. An element
@@ -36,8 +42,11 @@ of `L` whose image avoids these finitely many subspaces avoids every `pᵢ`.
 * `AddMonoidHom.exists_forall_apply_notMem_of_span_eq_top`: an additive subgroup spanning a
   vector space in characteristic zero contains one vector outside a finite family of proper
   subspaces. This supplies a transverse direction in an integral lattice.
+* `Set.Finite.exists_injOn_sum_smul`: over an infinite field, a linear combination of the
+  coordinates is injective on a given finite set of families `σ → M`.
 
-The latter specialization of B. H. Neumann's coset-cover lemma is adapted from
+The specialization `AddMonoidHom.exists_forall_apply_notMem_of_span_eq_top` of B. H. Neumann's
+coset-cover lemma is adapted from
 `Mei/Algebra/Module/Submodule/Union.lean` in [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `9cf969cdee9748087aae45dbf4888a130890655c` (Apache 2.0).
 Original author and copyright: Codex and Mei contributors, respectively.
@@ -58,7 +67,7 @@ none of them. -/
 theorem exists_forall_notMem_of_forall_ne_top_of_isLocalRing (p : ι → Submodule R M)
     (h : ∀ i, p i ≠ ⊤) : ∃ x, ∀ i, x ∉ p i := by
   -- the finitely generated submodule `L` spanned by chosen elements `yᵢ ∉ pᵢ`
-  choose y hy using fun i ↦ (IsConcreteLE.exists_of_lt (lt_top_iff_ne_top.mpr (h i)))
+  choose y hy using fun i ↦ (exists_mem_notMem_of_lt (lt_top_iff_ne_top.mpr (h i)))
   set L := span R (Set.range y)
   have hL : (⊤ : Submodule R L).FG := by
     have : Module.Finite R L := Module.Finite.span_of_finite R (Set.finite_range y)
@@ -122,3 +131,32 @@ theorem exists_forall_apply_notMem_of_span_eq_top (i : N →+ V)
   exact ((p j).smul_mem_iff (Nat.cast_ne_zero.mpr ha.ne')).mp ham
 
 end AddMonoidHom
+
+end
+
+namespace Set.Finite
+
+variable {σ k M : Type*} [Fintype σ] [Field k] [Infinite k] [AddCommGroup M] [Module k M]
+
+/-- Over an infinite field `k`, finitely many families `a : σ → M` in a `k`-module, with `σ`
+finite, are separated by a single linear combination `a ↦ ∑ i, c i • a i` of their
+coordinates. -/
+theorem exists_injOn_sum_smul {S : Set (σ → M)} (hS : S.Finite) :
+    ∃ c : σ → k, S.InjOn fun a ↦ ∑ i, c i • a i := by
+  classical
+  have : Finite S := hS.to_subtype
+  -- The coefficient vectors that fail to separate the pair `p`.
+  let L : {p : S × S // p.1 ≠ p.2} → (σ → k) →ₗ[k] M := fun p ↦
+    Fintype.linearCombination k (p.val.1 : σ → M) - Fintype.linearCombination k (p.val.2 : σ → M)
+  obtain ⟨c, hc⟩ := Submodule.exists_forall_notMem_of_forall_ne_top
+    (fun p ↦ LinearMap.ker (L p)) fun ⟨⟨a, b⟩, hab⟩ htop ↦ by
+      obtain ⟨i, hi⟩ := Function.ne_iff.mp (Subtype.coe_ne_coe.mpr hab)
+      have hmem : Pi.single i 1 ∈ LinearMap.ker (L ⟨⟨a, b⟩, hab⟩) := htop ▸ Submodule.mem_top
+      simp only [LinearMap.mem_ker, L, LinearMap.sub_apply, sub_eq_zero,
+        Fintype.linearCombination_apply_single, one_smul] at hmem
+      exact hi hmem
+  refine ⟨c, fun a ha b hb hab ↦ by_contra fun hne ↦ hc ⟨⟨⟨a, ha⟩, ⟨b, hb⟩⟩, by simpa⟩ ?_⟩
+  simpa only [LinearMap.mem_ker, L, LinearMap.sub_apply, sub_eq_zero,
+    Fintype.linearCombination_apply] using hab
+
+end Set.Finite

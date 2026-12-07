@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.GramMatrix
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Matrix.Order
 public import TauCeti.LinearAlgebra.Matrix.Rank
 
@@ -25,6 +27,10 @@ exactly the Gram matrices of configurations of `n` points in `d`-dimensional spa
   of rank at most `Fintype.card m` is `Aᴴ * A` for some `A` with rows indexed by `m`.
 * `Matrix.posSemidef_and_rank_le_iff_eq_conjTranspose_mul_self`: `B` is positive semidefinite of
   rank at most `Fintype.card m` iff `B = Aᴴ * A` for some `A` with rows indexed by `m`.
+* `Matrix.conjTranspose_mul_self_eq_gram`: `Aᴴ * A` is the Gram matrix `Matrix.gram` of the
+  columns of `A`, as vectors of `EuclideanSpace 𝕜 m`.
+* `Matrix.posSemidef_iff_exists_eq_gram`: `B` is positive semidefinite iff it is the Gram matrix
+  of a family of vectors in a Euclidean space.
 
 ## Implementation notes
 
@@ -85,5 +91,21 @@ theorem posSemidef_and_rank_le_iff_eq_conjTranspose_mul_self [Finite n] {B : Mat
   rintro ⟨A, rfl⟩
   exact ⟨posSemidef_conjTranspose_mul_self A,
     (rank_conjTranspose_mul_self A).trans_le A.rank_le_card_height⟩
+
+omit [Fintype n] in
+/-- `Aᴴ * A` is the Gram matrix of the columns of `A`, viewed as vectors of `EuclideanSpace 𝕜 m`. -/
+theorem conjTranspose_mul_self_eq_gram (A : Matrix m n 𝕜) :
+    Aᴴ * A = gram 𝕜 fun j ↦ WithLp.toLp 2 fun k ↦ A k j := by
+  ext i j
+  rw [Matrix.mul_apply, gram_apply, EuclideanSpace.inner_toLp_toLp]
+  simp [dotProduct, mul_comm]
+
+/-- A square matrix is positive semidefinite exactly when it is the Gram matrix of a family of
+vectors of the Euclidean space `EuclideanSpace 𝕜 n`. -/
+theorem posSemidef_iff_exists_eq_gram {B : Matrix n n 𝕜} :
+    B.PosSemidef ↔ ∃ v : n → EuclideanSpace 𝕜 n, B = gram 𝕜 v := by
+  refine ⟨fun hB ↦ ?_, fun ⟨v, hv⟩ ↦ hv ▸ posSemidef_gram 𝕜 v⟩
+  obtain ⟨A, rfl⟩ := posSemidef_iff_eq_conjTranspose_mul_self.mp hB
+  exact ⟨_, conjTranspose_mul_self_eq_gram A⟩
 
 end Matrix

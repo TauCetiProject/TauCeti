@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.Measure.Monoid
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 import Mathlib.Topology.Algebra.Group.Units
+import Mathlib.Topology.AlexandrovDiscrete
 
 /-!
 # Integration of continuous characters and pushforward along homomorphisms
@@ -64,8 +65,9 @@ variable [Monoid G] [ContinuousMul G]
 eigenvalue `ν κ`. -/
 @[simp]
 theorem convolveFunRight_continuousMonoidHom (ν : D(G, R)) (κ : G →ₜ* R) :
-    convolveFunRight ν (κ : C(G, R)) = ν κ • (κ : C(G, R)) := by
-  simpa using convolveFunRight_eq_sum (s := {()}) ν (f := κ) (g := fun _ ↦ κ) (h := fun _ ↦ κ)
+    convolveFunRight ν κ.toContinuousMap = ν κ.toContinuousMap • κ.toContinuousMap := by
+  simpa using convolveFunRight_eq_sum (s := {()}) ν (f := κ.toContinuousMap)
+    (g := fun _ ↦ κ.toContinuousMap) (h := fun _ ↦ κ.toContinuousMap)
     (by simp)
 
 variable [LocallyCompactSpace G]
@@ -93,7 +95,7 @@ variable [Monoid G] [ContinuousMul G] [LocallyCompactSpace G]
 /-- Integration against a continuous character `κ : G →ₜ* R`, `μ ↦ μ κ`, as an `R`-algebra
 homomorphism from the convolution algebra `D(G, R)` to `R`. -/
 def characterIntegralAlgHom (κ : G →ₜ* R) : D(G, R) →ₐ[R] R where
-  toFun μ := μ κ
+  toFun μ := μ κ.toContinuousMap
   map_one' := by simp
   map_mul' μ ν := by simp [AbstractMeasure.mul_apply, mul_comm]
   map_zero' := rfl
@@ -103,7 +105,7 @@ def characterIntegralAlgHom (κ : G →ₜ* R) : D(G, R) →ₐ[R] R where
 /-- The character integral `characterIntegralAlgHom κ` evaluates a measure `μ` at `κ`. -/
 @[simp]
 theorem characterIntegralAlgHom_apply (κ : G →ₜ* R) (μ : D(G, R)) :
-    characterIntegralAlgHom κ μ = μ κ :=
+    characterIntegralAlgHom κ μ = μ κ.toContinuousMap :=
   (rfl)
 
 /-- The character integral of the Dirac measure at `g` is the value `κ g`. -/
@@ -135,7 +137,7 @@ variable [Monoid G] [ContinuousMul G] [LocallyCompactSpace G]
 /-- Pushforward of measures along a continuous monoid homomorphism `φ : G →ₜ* H`, as an
 `R`-algebra homomorphism between the convolution algebras. -/
 def mapAlgHom (φ : G →ₜ* H) : D(G, R) →ₐ[R] D(H, R) where
-  toFun := AbstractMeasure.map (φ : C(G, H))
+  toFun := AbstractMeasure.map φ.toContinuousMap
   map_one' := by simp [AbstractMeasure.one_def]
   map_mul' μ ν := by
     ext f
@@ -154,13 +156,13 @@ def mapAlgHom (φ : G →ₜ* H) : D(G, R) →ₐ[R] D(H, R) where
 /-- The algebra homomorphism `mapAlgHom φ` sends `μ` to its pushforward `map φ μ`. -/
 @[simp]
 theorem mapAlgHom_apply (φ : G →ₜ* H) (μ : D(G, R)) :
-    mapAlgHom φ μ = AbstractMeasure.map (φ : C(G, H)) μ :=
+    mapAlgHom φ μ = AbstractMeasure.map φ.toContinuousMap μ :=
   (rfl)
 
 /-- The linear map underlying `mapAlgHom φ` is the pushforward `map φ`. -/
 @[simp]
 theorem mapAlgHom_toLinearMap (φ : G →ₜ* H) :
-    (mapAlgHom φ).toLinearMap = (AbstractMeasure.map (φ : C(G, H)) : D(G, R) →ₗ[R] D(H, R)) :=
+    (mapAlgHom φ).toLinearMap = (AbstractMeasure.map φ.toContinuousMap : D(G, R) →ₗ[R] D(H, R)) :=
   (rfl)
 
 /-- Pushforward along the identity is the identity. -/

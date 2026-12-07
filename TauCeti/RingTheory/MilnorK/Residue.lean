@@ -58,6 +58,8 @@ since `Π y = (-1) ^ (n - 1) y Π` for `y ∈ K_{n-1}ᴹ(k)`, his residue is `(-
 * `Valuation.C_milnorSpecialization_add_C_milnorResidue_mul_X`: `d_t(x) = λ_t(x) + ∂_v(x) Π`.
 * `Valuation.milnorSpecialization_symbol`, `Valuation.milnorResidue_symbol_of_forall_ord_eq_zero`,
   `Valuation.milnorResidue_symbol_append_singleton`: the values on symbols.
+* `Valuation.milnorResidue_eq_zero_of_mem_span`: the residue kills the span of the symbols of
+  units of the valuation ring.
 * `Valuation.milnorResidue_ofUnit`, `Valuation.milnorResidue_ofUnit_mul_ofUnit`: in degree one the
   residue is the order, in degree two the tame symbol.
 * `Valuation.milnorSpecialization_mem_degree`, `Valuation.milnorResidue_mem_degree`: `λ_t`
@@ -286,6 +288,19 @@ theorem milnorResidue_ofUnit_mul_ofUnit (f g : Fˣ) :
 theorem milnorResidue_symbol_of_forall_ord_eq_zero {l : List Fˣ}
     (hl : ∀ f ∈ l, v.ord (f : F) = 0) : v.milnorResidue t ht (symbol l) = 0 := by
   simp [milnorResidue_apply, v.serreMap_symbol_of_forall_ord_eq_zero t ht hl]
+
+/-- The residue kills every integer combination of symbols whose entries all have order zero: it
+vanishes on the span of the symbols of a set `L` of lists of units of the valuation ring. -/
+theorem milnorResidue_eq_zero_of_mem_span {L : Set (List Fˣ)}
+    (hL : ∀ l ∈ L, ∀ f ∈ l, v.ord (f : F) = 0) {x : MilnorK F}
+    (hx : x ∈ Submodule.span ℤ (symbol '' L)) : v.milnorResidue t ht x = 0 := by
+  induction hx using Submodule.span_induction with
+  | mem _ hx =>
+    obtain ⟨l, hl, rfl⟩ := hx
+    exact v.milnorResidue_symbol_of_forall_ord_eq_zero t ht (hL l hl)
+  | zero => exact map_zero _
+  | add _ _ _ _ hx hy => rw [map_add, hx, hy, add_zero]
+  | smul n _ _ hx => rw [map_zsmul, hx, smul_zero]
 
 /-- `∂_v{u₁, …, uₙ, t} = {ū₁, …, ūₙ}` for units `uᵢ` of the valuation ring. -/
 theorem milnorResidue_symbol_append_singleton {l : List Fˣ}

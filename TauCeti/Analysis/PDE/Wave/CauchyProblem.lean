@@ -7,12 +7,15 @@ module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.HomogeneousLittlewoodPaley
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.Schwartz
-public import TauCeti.Analysis.PDE.Wave.DuhamelStrichartz
+public import TauCeti.Analysis.PDE.Wave.Classical.Basic
+public import TauCeti.Analysis.PDE.Wave.Duhamel.Strichartz
 import Mathlib.MeasureTheory.Function.LpSeminorm.Count
 import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.Analysis.Fourier.LittlewoodPaley
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Reconstruction
 import TauCeti.Analysis.PDE.Wave.DistributionalUniqueness
+import TauCeti.Analysis.PDE.Wave.WeakSolution
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Duality
@@ -98,7 +101,11 @@ When the data are `L²` functions `f₀`, `g₀` and the forcing is a function `
 integrable on `[0, T]`, with blocks `Gⱼ(s) = Pⱼ G₀(s)`, any such sum agrees with Duhamel's formula
 `waveDuhamelSolution ℂ f₀ g₀ G₀ t` for almost every `t ∈ [0, T]`
 (`ContDiffBump.ae_ae_eq_waveDuhamelSolution_of_tendsto`), so the series extends Duhamel's formula
-to these data and forcings.
+to these data and forcings. In particular, for Schwartz data `f₀`, `g₀` and zero forcing the sum is
+the classical solution `TauCeti.waveSolution f₀ g₀ t` for almost every `t ∈ [0, T]`
+(`ContDiffBump.ae_ae_eq_waveSolution_of_tendsto`). Schwartz functions lie in `\dot B^γ_{2,1}` for
+every `γ > -n / 2` (`SchwartzMap.memHomogeneousBesov_two`), so they are admissible data whenever
+`γ - 1 > -n / 2`, which holds at every wave-admissible pair in dimension `n ≥ 3`.
 
 For `1 < r ≤ ∞`, the sum `U` is the only weak solution of the Cauchy problem in
 `L¹([0, T]; L^r_x)`, and hence in each Strichartz class `L^q([0, T]; L^r_x)` above: every weak
@@ -141,6 +148,8 @@ and in `L^r` are both limits in measure, so they agree almost everywhere
   the pairs `(∞, r)`.
 * `ContDiffBump.ae_ae_eq_waveDuhamelSolution_of_tendsto`: for `L²` data and forcing the series sums
   to Duhamel's formula.
+* `ContDiffBump.ae_ae_eq_waveSolution_of_tendsto`: for Schwartz data and zero forcing the series
+  sums to the classical solution.
 * `ContDiffBump.hasSum_integral_mul_inner_of_tendsto_sum_waveDuhamelSolution_block`: the sum of
   the series solves the forced wave equation on `(0, T)` in the sense of distributions.
 * `ContDiffBump.hasSum_setIntegral_mul_inner_of_tendsto_sum_waveDuhamelSolution_block`: the sum of
@@ -453,9 +462,47 @@ theorem ae_ae_eq_waveDuhamelSolution_of_tendsto {r : ℝ≥0∞} [Fact (1 ≤ r)
     ((φ.tendsto_sum_fourierMultiplierCLM_littlewoodPaley hm _).congr fun N ↦ ?_)
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   -- The blocks of the Besov data are the `L²` blocks of `f₀` and `g₀`.
-  rw [fourierMultiplierCLM_waveDuhamelSolution _ _ _ hGt,
+  rw [fourierMultiplierCLM_waveDuhamelSolution _ _ _ hGt.waveSinPropagator_sub_apply,
     HomogeneousBesovSpace.block_eq_fourierMultiplierCLM hf (hm j),
     HomogeneousBesovSpace.block_eq_fourierMultiplierCLM hg (hm j)]
+
+/-- **For Schwartz data the dyadic series sums to the classical solution.** Let `f₀` and `g₀` be
+Schwartz functions, given as elements `f ∈ \dot B^γ_{2,b}` and `g ∈ \dot B^{γ'}_{2,b'}`; for
+`γ, γ' > -n / 2` and `b, b' ≠ 0` they are such elements by `SchwartzMap.memHomogeneousBesov_two`.
+If the dyadic series of the free wave equation
+
+`∑ⱼ (cos(tD) Pⱼ f + D⁻¹ sin(tD) Pⱼ g)`
+
+converges in `L^r` to `U(t)` for almost every `t ∈ [0, T]`, then `U(t)` is the classical solution
+`TauCeti.waveSolution f₀ g₀ t` of `∂ₜ²u = Δu`, `u(0) = f₀`, `∂ₜu(0) = g₀`, for almost every
+`t ∈ [0, T]`. So with zero forcing and Schwartz data, the sums of
+`ContDiffBump.exists_tendsto_eLpNorm_eLpNorm_sub_sum_waveDuhamelSolution_block` and
+`ContDiffBump.exists_tendsto_eLpNorm_top_eLpNorm_sub_sum_waveDuhamelSolution_block` are the
+classical solution. -/
+theorem ae_ae_eq_waveSolution_of_tendsto {r : ℝ≥0∞} [Fact (1 ≤ r)] {γ γ' : ℝ} {b b' : ℝ≥0∞}
+    {f : HomogeneousBesovSpace ℂ φ γ 2 b} {g : HomogeneousBesovSpace ℂ φ γ' 2 b'}
+    {f₀ g₀ : 𝓢(E, ℂ)} (hf : f.toDistr = f₀) (hg : g.toDistr = g₀) {T : ℝ}
+    {U : ℝ → Lp ℂ r (volume : Measure E)}
+    (hU : ∀ᵐ t ∂volume.restrict (Set.Icc 0 T), Tendsto (fun s : Finset ℤ ↦ eLpNorm (⇑(U t) -
+      ⇑(∑ j ∈ s, waveDuhamelSolution ℂ (f.block j) (g.block j) 0 t)) r volume) atTop (𝓝 0)) :
+    ∀ᵐ t ∂volume.restrict (Set.Icc 0 T), ⇑(U t) =ᵐ[volume] waveSolution f₀ g₀ t := by
+  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦ (φ.memLp_ofReal_littlewoodPaley j ∞).toLp _
+  have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
+    (φ.memLp_ofReal_littlewoodPaley j ∞).coeFn_toLp
+  have hf₀ : f.toDistr = ((f₀.toLp 2 : Lp ℂ 2 (volume : Measure E)) : 𝓢'(E, ℂ)) := by
+    rw [hf, Lp.toTemperedDistribution_toLp_eq]
+  have hg₀ : g.toDistr = ((g₀.toLp 2 : Lp ℂ 2 (volume : Measure E)) : 𝓢'(E, ℂ)) := by
+    rw [hg, Lp.toTemperedDistribution_toLp_eq]
+  have hU' : ∀ᵐ t ∂volume.restrict (Set.Icc 0 T), Tendsto (fun s : Finset ℤ ↦ eLpNorm (⇑(U t) -
+      ⇑(∑ j ∈ s, waveDuhamelSolution ℂ (f.block j) (g.block j)
+        (fun τ ↦ Lp.fourierMultiplierCLM ℂ (m j) ((0 : ℝ → Lp ℂ 2 (volume : Measure E)) τ)) t))
+        r volume) atTop (𝓝 0) := by
+    simpa only [Pi.zero_apply, map_zero, ← Pi.zero_def] using hU
+  have h := φ.ae_ae_eq_waveDuhamelSolution_of_tendsto hf₀ hg₀ hm
+    (integrableOn_zero : IntegrableOn (0 : ℝ → Lp ℂ 2 (volume : Measure E)) (Set.Icc 0 T)) hU'
+  filter_upwards [h] with t ht
+  rw [waveDuhamelSolution_zero_forcing] at ht
+  exact ht.trans (waveSolution_ae_eq_waveCosPropagator_add_waveSinPropagator f₀ g₀ t).symm
 
 omit [Nontrivial E] in
 /-- **The sum of the dyadic Duhamel series solves the forced wave equation.** Let
@@ -501,7 +548,8 @@ theorem hasSum_integral_mul_inner_of_tendsto_sum_waveDuhamelSolution_block {r q 
       ∑ j ∈ s, waveDuhamelSolution ℂ (f.block j) (g.block j) (G j) t =
         waveDuhamelSolution ℂ (∑ j ∈ s, f.block j) (∑ j ∈ s, g.block j) (∑ j ∈ s, G j) t :=
     (waveDuhamelSolution_sum s _ _ fun j _ ↦ ((hG j).mono_set
-      (Set.uIcc_subset_Icc ⟨le_rfl, ht.1.trans ht.2⟩ ht)).intervalIntegrable).symm
+      (Set.uIcc_subset_Icc ⟨le_rfl, ht.1.trans ht.2⟩ ht)).intervalIntegrable
+        |>.waveSinPropagator_sub_apply).symm
   have hae' : ∀ᵐ t ∂volume.restrict (Set.Icc 0 T), Tendsto (fun s : Finset ℤ ↦
       eLpNorm (⇑(U t) - ⇑(waveDuhamelSolution ℂ (∑ j ∈ s, f.block j) (∑ j ∈ s, g.block j)
         (∑ j ∈ s, G j) t)) r volume) atTop (𝓝 0) := by

@@ -90,14 +90,14 @@ structural step used when a Cartan--Dieudonne argument enlarges a fixed subspace
   remains perfect on a submodule complementary to its orthogonal complement.
 * `LinearMap.BilinForm.orthogonal_orthogonal_of_isCompl`: double orthogonality for an
   orthogonally split submodule over a commutative semiring.
+* `LinearMap.BilinForm.restrict_orthogonal_nondegenerate_iff`: for a nondegenerate reflexive form
+  in finite dimension, a subspace and its orthogonal complement are nondegenerate together.
 * `LinearMap.BilinForm.isCompl_span_singleton_orthogonal_of_dvd`: a vector whose self-pairing is
   a non-zero-divisor dividing all its pairings splits off.
 * `LinearMap.BilinForm.isCompl_span_singleton_orthogonal_of_isUnit`: a vector with unit
   self-pairing splits off.
 * `LinearMap.BilinForm.eq_of_apply_eq_of_forall_ker_orthogonal`: for an anisotropic form, a vector
   of a submodule orthogonal to the kernel of a linear map on it is determined by its image.
-* `LinearMap.BilinForm.IsAlt.sup_span_singleton_le_orthogonal`: adjoining an orthogonal vector
-  to an isotropic submodule preserves isotropy for an alternating form.
 * `LinearMap.BilinForm.IsAlt.linearIndependent_pair_of_mem_nonZeroDivisors`: two vectors whose
   value under an alternating form is a non-zero-divisor are linearly independent.
 * `LinearMap.BilinForm.IsAlt.isCompl_span_pair_orthogonal_of_dvd`: a pair `e, f` whose value
@@ -287,7 +287,7 @@ theorem equivalent_of_isInternal {M : Type*} [AddCommMonoid M] [Module K M] {ι 
         (DirectSum.coeLinearMap N' ∘ₗ e.toLinearMap) := by
     refine DirectSum.linearMap_ext K fun i ↦ LinearMap.ext fun x ↦
       DirectSum.linearMap_ext K fun j ↦ LinearMap.ext fun y ↦ ?_
-    simp only [LinearMap.comp_apply, LinearMap.compl₁₂_apply, LinearEquiv.coe_coe, e,
+    simp only [LinearMap.comp_apply, LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap, e,
       DirectSum.coe_congrLinearEquiv, DirectSum.lmap_lof, DirectSum.coeLinearMap_lof]
     by_cases hij : i = j
     · subst hij
@@ -338,7 +338,7 @@ theorem exists_forall_restrict_eq_of_isInternal {ι : Type*} [DecidableEq ι]
       refine DirectSum.linearMap_ext K fun i ↦ LinearMap.ext fun a ↦
         DirectSum.linearMap_ext K fun k ↦ LinearMap.ext fun b ↦ ?_
       simp only [LinearMap.comp_apply, LinearMap.flip_apply, LinearMap.compl₁₂_apply,
-        LinearEquiv.coe_coe, he]
+        LinearEquiv.coe_toLinearMap, he]
       rw [hD b.property, hD a.property]
       rcases eq_or_ne i k with rfl | hik
       · rw [hp_same a.property, hp_same b.property]
@@ -464,14 +464,6 @@ theorem eq_of_apply_eq_of_forall_ker_orthogonal {B : LinearMap.BilinForm R M}
   have hdd : B (c - c' : W) ((c : M) - c') = 0 := by rw [map_sub, hc _ hd, hc' _ hd, sub_zero]
   rw [← Submodule.coe_sub, ← LinearMap.BilinMap.toQuadraticMap_apply] at hdd
   exact sub_eq_zero.mp (Submodule.coe_eq_zero.mp (hB _ hdd))
-
-/-- Adjoining an orthogonal vector to an isotropic submodule preserves isotropy for an
-alternating form. No nondegeneracy or characteristic assumption is needed. This is the case of
-scalar values of `LinearMap.IsAlt.sup_span_singleton_le_orthogonalBilin`. -/
-theorem IsAlt.sup_span_singleton_le_orthogonal {B : LinearMap.BilinForm R M} (hB : B.IsAlt)
-    {W : Submodule R M} (hW : W ≤ B.orthogonal W) {v : M} (hv : v ∈ B.orthogonal W) :
-    W ⊔ R ∙ v ≤ B.orthogonal (W ⊔ R ∙ v) := by
-  simpa only [orthogonal] using LinearMap.IsAlt.sup_span_singleton_le_orthogonalBilin hB hW hv
 
 /-- For a reflexive form, the polar of the associated quadratic map vanishes between a submodule
 `W` and its orthogonal complement. -/
@@ -839,6 +831,16 @@ theorem orthogonal_inf (B : LinearMap.BilinForm K V) (hB : B.Nondegenerate)
   have := Submodule.finrank_le (S ⊔ T)
   have := Submodule.finrank_le (S ⊓ T)
   omega
+
+/-- For a nondegenerate reflexive form in finite dimension, the restriction to the orthogonal
+complement of a subspace is nondegenerate exactly when the restriction to the subspace is: both
+say that the subspace meets its orthogonal complement only in zero. -/
+theorem restrict_orthogonal_nondegenerate_iff (hB : B.Nondegenerate) (hB' : B.IsRefl)
+    {W : Submodule K V} :
+    (B.restrict (B.orthogonal W)).Nondegenerate ↔ (B.restrict W).Nondegenerate := by
+  rw [restrict_nondegenerate_iff_disjoint_orthogonal hB',
+    restrict_nondegenerate_iff_disjoint_orthogonal hB', orthogonal_orthogonal hB hB',
+    disjoint_comm]
 
 /-- The orthogonal complement of a vector with nonzero self-pairing has codimension one,
 without any symmetry or characteristic assumption on the bilinear form. -/

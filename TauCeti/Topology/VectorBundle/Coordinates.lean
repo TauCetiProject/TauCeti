@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.VectorBundle.Basic
+public import Mathlib.Topology.VectorBundle.Hom
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.Topology.Algebra.Module.Determinant
 
@@ -26,7 +27,11 @@ to smoothness of inversion of continuous linear maps.
 `ContinuousLinearMap.inCoordinates_eq_conjContinuousAlgEquiv` reads an endomorphism of a fibre
 in coordinates as its conjugate by the fibre equivalence of the trivialization, an algebra
 isomorphism, so that coordinate expressions of algebraic expressions in fibre endomorphisms are
-the same algebraic expressions in their coordinate expressions.
+the same algebraic expressions in their coordinate expressions;
+`ContinuousLinearMap.hom_trivializationAt_apply_snd_eq_conjContinuousAlgEquiv` says the same of
+the preferred trivialization of Mathlib's Hom bundle `End(V)`.
+Since conjugation preserves invertibility, invertibility of `1 + A` is an open condition on the
+total space of `End(V)` (`ContinuousLinearMap.isOpen_setOf_isUnit_one_add_snd`).
 `ContinuousLinearMap.isInvertible_inCoordinates_iff` reads invertibility of a fibre map
 off its coordinate expression, and `ContinuousLinearMap.hasLeftInverse_inCoordinates_iff` reads
 split injectivity (a continuous linear left inverse) the same way.
@@ -46,6 +51,8 @@ Among these `ContinuousLinearMap` statements, those about inverses, invertibilit
 the identity and endomorphisms concern continuous linear maps; the rest hold for continuous
 semilinear fibre maps.
 
+Every core trivialization lies in the trivialization atlas
+(`VectorBundleCore.memTrivializationAtlas_localTriv`).
 `VectorBundleCore.localTriv_coordChangeL` and
 `VectorBundleCore.trivializationAt_coordChangeL` identify transitions between actual
 trivializations with their core coordinate-change maps,
@@ -78,6 +85,15 @@ namespace VectorBundleCore
 
 variable {𝕜 B F κ : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace B]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- Every core trivialization belongs to the trivialization atlas of the core's bundle. -/
+instance memTrivializationAtlas_localTriv (Z : VectorBundleCore 𝕜 B F κ) (i : κ) :
+    MemTrivializationAtlas (Z.localTriv i) :=
+  ⟨⟨i, rfl⟩⟩
+
+/-- Every local trivialization of a vector bundle core belongs to its trivialization atlas. -/
+instance instMemTrivializationAtlasLocalTriv (Z : VectorBundleCore 𝕜 B F κ) (i : κ) :
+    MemTrivializationAtlas (Z.localTriv i) := ⟨⟨i, rfl⟩⟩
 
 /-- A transition between core trivializations is the core coordinate-change map. -/
 @[simp] theorem localTriv_coordChangeL (Z : VectorBundleCore 𝕜 B F κ) {i j : κ} {x : B}
@@ -124,7 +140,7 @@ theorem det_coordChangeL_localTriv (Z : VectorBundleCore 𝕜 B 𝕜 κ) {i j : 
     (hi : x ∈ Z.baseSet i) (hj : x ∈ Z.baseSet j) :
     LinearMap.det (((Z.localTriv i).coordChangeL 𝕜 (Z.localTriv j) x).toLinearEquiv :
       𝕜 →ₗ[𝕜] 𝕜) = Z.coordChange i j x 1 := by
-  rw [LinearMap.det_ring, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv]
+  rw [LinearMap.det_ring, LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv]
   exact Z.localTriv_coordChange_eq i j ⟨hi, hj⟩ 1
 
 /-- The coordinate change between the local trivializations `i` and `j` of a core, as a linear
@@ -482,6 +498,39 @@ theorem inCoordinates_eq_conjContinuousAlgEquiv {x₀ x : B}
     inCoordinates F V F V x₀ x x₀ x A =
       ((trivializationAt F V x₀).continuousLinearEquivAt 𝕜 x hx).conjContinuousAlgEquiv A := by
   simp only [inCoordinates_eq hx hx, ContinuousLinearEquiv.conjContinuousAlgEquiv_apply]
+
+/-- The preferred trivialization at `x₀` of the endomorphism bundle `End(V)` reads an endomorphism
+of `V x` as its conjugate by the fibre equivalence of the preferred trivialization of `V` at
+`x₀`. -/
+theorem hom_trivializationAt_apply_snd_eq_conjContinuousAlgEquiv [∀ x, ContinuousSMul 𝕜 (V x)]
+    {x₀ x : B} (hx : x ∈ (trivializationAt F V x₀).baseSet) (A : V x →L[𝕜] V x) :
+    (trivializationAt (F →L[𝕜] F) (fun x ↦ V x →L[𝕜] V x) x₀ ⟨x, A⟩).2 =
+      ((trivializationAt F V x₀).continuousLinearEquivAt 𝕜 x hx).conjContinuousAlgEquiv A := by
+  rw [hom_trivializationAt_apply]
+  exact inCoordinates_eq_conjContinuousAlgEquiv hx A
+
+/-- **Invertibility of `1 + A` is an open condition on the total space of `End(V)`.** In the
+trivialization at a point, an endomorphism `A` of a fibre is read as a conjugate `L A L⁻¹`, and
+`1 + L A L⁻¹` is invertible exactly when `1 + A` is. -/
+theorem isOpen_setOf_isUnit_one_add_snd [∀ x, ContinuousSMul 𝕜 (V x)] [CompleteSpace F] :
+    IsOpen {v : TotalSpace (F →L[𝕜] F) (fun x : B ↦ V x →L[𝕜] V x) | IsUnit (1 + v.snd)} := by
+  refine isOpen_iff_mem_nhds.mpr fun v hv ↦ ?_
+  let T := trivializationAt (F →L[𝕜] F) (fun x : B ↦ V x →L[𝕜] V x) v.proj
+  have key (w : TotalSpace (F →L[𝕜] F) (fun x : B ↦ V x →L[𝕜] V x)) (hw : w ∈ T.source) :
+      IsUnit (1 + (T w).2) ↔ IsUnit (1 + w.snd) := by
+    obtain ⟨x, A⟩ := w
+    have hx : x ∈ (trivializationAt F V v.proj).baseSet := by
+      rw [T.mem_source, hom_trivializationAt_baseSet] at hw
+      exact hw.1
+    rw [hom_trivializationAt_apply_snd_eq_conjContinuousAlgEquiv hx, ← map_one
+      ((trivializationAt F V v.proj).continuousLinearEquivAt 𝕜 x hx).conjContinuousAlgEquiv,
+      ← map_add, isUnit_map_iff]
+  have hO : IsOpen (T.source ∩ T ⁻¹' (Set.univ ×ˢ {A : F →L[𝕜] F | IsUnit (1 + A)})) :=
+    T.continuousOn.isOpen_inter_preimage T.open_source
+      (isOpen_univ.prod (Units.isOpen.preimage (continuous_const.add continuous_id)))
+  have hvT : v ∈ T.source := T.mem_source.mpr (FiberBundle.mem_baseSet_trivializationAt' _)
+  refine Filter.mem_of_superset (hO.mem_nhds ⟨hvT, Set.mem_univ _, (key v hvT).mpr hv⟩) ?_
+  exact fun w hw ↦ (key w hw.1).mp hw.2.2
 
 end Conj
 

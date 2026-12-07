@@ -14,6 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.PolarCoord
 import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Topology.Algebra.Module.Determinant
+import TauCeti.Topology.Instances.AddCircle.Annulus
 
 /-!
 # The area of a lift of an annulus map and the area-preserving correction of an isotopy
@@ -96,35 +97,6 @@ private theorem add_intCast_mem_strip {p : ℝ × ℝ} (hp : p ∈ univ ×ˢ Icc
     p + ((n : ℝ), 0) ∈ univ ×ˢ Icc (0 : ℝ) 1 :=
   ⟨mem_univ _, by simpa using hp.2⟩
 
-/-- A map commuting on the strip with the deck translation commutes there with its integer
-powers. -/
-private theorem apply_add_intCast
-    (hdeck : ∀ p ∈ univ ×ˢ Icc (0 : ℝ) 1, h (p + (1, 0)) = h p + (1, 0)) {p : ℝ × ℝ}
-    (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) (n : ℤ) : h (p + ((n : ℝ), 0)) = h p + ((n : ℝ), 0) := by
-  induction n using Int.induction_on with
-  | zero => simp [Prod.mk_zero_zero]
-  | succ n ih =>
-    have h₁ := hdeck _ (add_intCast_mem_strip hp n)
-    rw [show p + (((n + 1 : ℤ) : ℝ), (0 : ℝ)) = p + (((n : ℤ) : ℝ), (0 : ℝ)) + (1, 0) by
-      ext <;> simp [add_assoc], h₁, ih]
-    ext <;> simp [add_assoc]
-  | pred n ih =>
-    have h₁ := hdeck _ (add_intCast_mem_strip hp (-(n : ℤ) - 1))
-    have hshift : p + (((-(n : ℤ) - 1 : ℤ) : ℝ), (0 : ℝ)) + (1, 0) =
-        p + (((-(n : ℤ) : ℤ) : ℝ), (0 : ℝ)) := by
-      ext
-      · simp only [Prod.fst_add]
-        push_cast
-        ring
-      · simp
-    rw [hshift, ih] at h₁
-    rw [eq_sub_of_add_eq h₁.symm]
-    ext
-    · simp only [Prod.fst_add, Prod.fst_sub]
-      push_cast
-      ring
-    · simp
-
 /-- The translations by elements of the deck group `ℤ (1, 0)` preserve the area of the strip. -/
 private theorem measurePreserving_vadd_restrict (g : AddSubgroup.zmultiples ((1, 0) : ℝ × ℝ)) :
     MeasurePreserving (fun x : ℝ × ℝ ↦ g +ᵥ x) (volume.restrict (univ ×ˢ Icc (0 : ℝ) 1))
@@ -163,7 +135,8 @@ private theorem isAddFundamentalDomain_image
       rw [mem_Ico, hfst]
       exact ⟨Int.fract_nonneg q.1, Int.fract_lt_one q.1⟩
     refine ⟨⟨(((-⌊q.1⌋ : ℤ) : ℝ), 0), -⌊q.1⌋, by ext <;> simp⟩, _, hmem, ?_⟩
-    rw [apply_add_intCast hdeck hq, AddSubgroup.vadd_def, vadd_eq_add, add_comm]
+    rw [apply_add_intCast_of_apply_add_on_band (J := Icc 0 1)
+      (fun p hp ↦ hdeck p ⟨mem_univ _, hp⟩) _ hq.2, AddSubgroup.vadd_def, vadd_eq_add, add_comm]
   · -- If `(n, 0) + h q₁ = h q₂`, then `q₁ + (n, 0) = q₂` by injectivity, so `n = 0`.
     intro g hg
     refine Disjoint.aedisjoint (disjoint_left.2 ?_)
@@ -171,7 +144,8 @@ private theorem isAddFundamentalDomain_image
     obtain ⟨_, n, rfl⟩ := g
     have hn : (n • ((1, 0) : ℝ × ℝ)) = ((n : ℝ), 0) := by ext <;> simp
     simp only [AddSubgroup.vadd_def, vadd_eq_add, hn] at he
-    rw [add_comm, ← apply_add_intCast hdeck (hDS hq₁)] at he
+    rw [add_comm, ← apply_add_intCast_of_apply_add_on_band (J := Icc 0 1)
+      (fun p hp ↦ hdeck p ⟨mem_univ _, hp⟩) _ (hDS hq₁).2] at he
     have hq := hbij.injOn (hDS hq₂) (add_intCast_mem_strip (hDS hq₁) n) he
     have h₁ := congrArg Prod.fst hq
     simp only [Prod.fst_add] at h₁

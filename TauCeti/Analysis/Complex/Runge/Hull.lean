@@ -529,7 +529,7 @@ theorem connectedComponentIn_sdiff_subset_holomorphicHull {Ω K : Set ℂ}
 /-- For `K ⊆ Ω` with `Ω` open, the fill-in of `K` in `Ω` (`K` together with all relatively compact
 connected components of `Ω \ K` in `Ω`) lies inside `holomorphicHull Ω K`. -/
 theorem fillIn_subset_holomorphicHull {Ω K : Set ℂ} (hΩ : IsOpen Ω) (hKΩ : K ⊆ Ω) :
-    fillIn K Ω ⊆ holomorphicHull Ω K := fun z hz ↦ by
+    fillIn Ω K ⊆ holomorphicHull Ω K := fun z hz ↦ by
   rcases mem_fillIn_iff.mp hz with hzK | ⟨hz, hcpt, hcl⟩
   · exact subset_holomorphicHull hKΩ hzK
   · exact hΩ.connectedComponentIn_sdiff_subset_holomorphicHull hcpt hcl
@@ -628,7 +628,7 @@ theorem _root_.Bornology.IsBounded.holomorphicHull_univ_eq_self_iff_isPolynomial
   · obtain ⟨w, hw, hwz⟩ := h hz
     exact Function.const_injective hwz ▸ hw
   · intro z hz
-    exact subset_polynomialHull _ (mem_image_of_mem _ hz)
+    exact polynomialHull.le_closure _ (mem_image_of_mem _ hz)
 
 /-- The entire holomorphic hull of the real axis `ℝ ⊆ ℂ` is `ℝ` itself. -/
 @[simp]

@@ -104,6 +104,20 @@ theorem mapValue_comp {D : Type*} [Semiring D] [Algebra R D]
   ext d a
   simp [mapValue]
 
+/-- Counit-valued derivations are determined by their changes of coefficients along a jointly
+injective family of algebra homomorphisms. -/
+theorem eq_of_forall_mapValue_eq {ι : Type*} {C : ι → Type*} [∀ i, Semiring (C i)]
+    [∀ i, Algebra R (C i)] (phi : ∀ i, B →ₐ[R] C i)
+    (hphi : ∀ x y, (∀ i, phi i x = phi i y) → x = y)
+    {d d' : Derivation R A (Bialgebra.CounitAlgebra R A B)}
+    (h : ∀ i, mapValue (phi i) d = mapValue (phi i) d') : d = d' := by
+  ext a
+  refine hphi _ _ fun i => ?_
+  have hi := congr($(h i) a)
+  rw [mapValue_apply, mapValue_apply] at hi
+  -- `hi` is stated in the counit-algebra synonym of `C i`, the codomain of `phi i`.
+  exact hi
+
 open TrivSqZeroExt in
 /-- The counit coefficient of the constant dual-number lift of `e` is `e`. -/
 theorem fstHom_comp_mapValue_inlAlgHom (e : Derivation R A (Bialgebra.CounitAlgebra R A B)) :

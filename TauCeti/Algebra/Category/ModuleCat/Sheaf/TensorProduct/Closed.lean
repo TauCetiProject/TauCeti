@@ -130,6 +130,26 @@ theorem _root_.SheafOfModules.dualIso_inv
   apply IsIso.inv_eq_of_hom_inv_id
   rw [← NatTrans.comp_app, ← pre_map, e.hom_inv_id, pre_id, NatTrans.id_app]
 
+/-- Transport of the internal-Hom dual preserves identity isomorphisms. -/
+@[simp]
+theorem _root_.SheafOfModules.dualIso_refl
+    (M : _root_.SheafOfModules.{u} (ringCatSheaf R)) :
+    _root_.SheafOfModules.dualIso (R := R) (Iso.refl M) = Iso.refl M.dual := by
+  apply Iso.ext
+  simp [pre_id]
+
+/-- Transport of the internal-Hom dual preserves composition of isomorphisms. -/
+@[simp]
+theorem _root_.SheafOfModules.dualIso_trans
+    {M N P : _root_.SheafOfModules.{u} (ringCatSheaf R)} (e : M ≅ N) (e' : N ≅ P) :
+    _root_.SheafOfModules.dualIso (R := R) (e ≪≫ e') =
+      _root_.SheafOfModules.dualIso (R := R) e ≪≫ _root_.SheafOfModules.dualIso (R := R) e' := by
+  apply Iso.ext
+  rw [Iso.trans_hom, _root_.SheafOfModules.dualIso_hom (R := R) (e ≪≫ e'),
+    _root_.SheafOfModules.dualIso_hom (R := R) e,
+    _root_.SheafOfModules.dualIso_hom (R := R) e', Iso.trans_inv, pre_map]
+  rfl
+
 end SheafOfModules
 
 end

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Character
 import TauCeti.LinearAlgebra.Trace.Pi
+import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # The representation carried by a `k[G]`-module
@@ -28,6 +29,12 @@ is stated here, beside the comparison of modules it is read off from, rather tha
 self-contained criteria of `TauCeti.RepresentationTheory.Irreducible`, which say nothing about
 where the representation came from.
 
+The action of `G` on a `k[G]`-module `M` also commutes with every `k[G]`-linear endomorphism, so it
+is a representation over the ring `End_{k[G]}(M)` (`TauCeti.Representation.ofModuleEnd`). Its
+subrepresentations are `k[G]`-submodules (`TauCeti.Representation.ofModuleEnd_smul_mem`), so it is
+irreducible when `M` is simple
+(`TauCeti.Representation.isSimpleOrder_subrepresentation_ofModuleEnd`).
+
 Characters are read off in the same spirit: the character of `ofModule'` of a finite product of
 `k[G]`-modules is the sum of the characters of the factors
 (`TauCeti.Representation.char_ofModule'_pi`), and a factor `ρ.asModule` contributes the character
@@ -44,6 +51,12 @@ character of a direct sum of representations assembled as a `k[G]`-module.
   `k[G]`-module.
 * `TauCeti.Representation.isIrreducible_ofModule'_iff`: `ofModule' M` is irreducible exactly when
   `M` is simple.
+* `TauCeti.Representation.ofModuleEnd`: the action of `G` on a `k[G]`-module `M`, over
+  `End_{k[G]}(M)`.
+* `TauCeti.Representation.ofModuleEnd_smul_mem`: the subrepresentations of `ofModuleEnd k G M`
+  are `k[G]`-submodules.
+* `TauCeti.Representation.isSimpleOrder_subrepresentation_ofModuleEnd`: `ofModuleEnd k G M` is
+  irreducible when `M` is simple.
 * `TauCeti.Representation.char_ofModule'_pi`: the character of `ofModule'` of a finite product is
   the sum of the characters of the factors.
 * `Representation.char_ofModule'_asModule`: the character of `ofModule' ρ.asModule` is the
@@ -132,6 +145,80 @@ theorem map_ofModule'_comp (f : H →* G)
   rwa [hM, hN, MonoidAlgebra.mapDomainRingHom_apply, MonoidAlgebra.mapDomain_single] at this
 
 end Comp
+
+section End
+
+variable (k G : Type*) [CommSemiring k] [Monoid G]
+variable (M : Type*) [AddCommMonoid M] [Module k[G] M]
+
+/-- **The action of `G` on a `k[G]`-module `M`, over the ring `End_{k[G]}(M)`.** A group element
+`g` acts by the basis element `MonoidAlgebra.single g 1`, which commutes with every `k[G]`-linear
+endomorphism of `M`. -/
+noncomputable def ofModuleEnd : _root_.Representation (Module.End k[G] M) G M where
+  toFun g :=
+    { toFun v := MonoidAlgebra.single g (1 : k) • v
+      map_add' := smul_add _
+      map_smul' f v := (f.map_smul _ v).symm }
+  map_one' := by
+    ext v
+    simp [← MonoidAlgebra.one_def]
+  map_mul' g h := by
+    ext v
+    simp [smul_smul]
+
+variable {k G M}
+
+/-- A group element acts on `TauCeti.Representation.ofModuleEnd k G M` through the corresponding
+group-algebra basis element. -/
+@[simp]
+theorem ofModuleEnd_apply (g : G) (v : M) :
+    ofModuleEnd k G M g v = MonoidAlgebra.single g (1 : k) • v :=
+  (rfl)
+
+/-- **The subrepresentations of `ofModuleEnd k G M` are `k[G]`-submodules.** A group element acts
+by its basis element, and a scalar `c` by `MonoidAlgebra.single 1 c`, which is central in `k[G]`
+and so acts by an element of `End_{k[G]}(M)`. -/
+theorem ofModuleEnd_smul_mem {W : Subrepresentation (ofModuleEnd k G M)} (x : k[G]) {v : M}
+    (hv : v ∈ W) : x • v ∈ W := by
+  rw [← Subrepresentation.mem_toSubmodule] at hv ⊢
+  induction x using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => simpa [add_smul] using add_mem hx hy
+  | single g c =>
+    let f : Module.End k[G] M :=
+      { toFun w := MonoidAlgebra.single (1 : G) c • w
+        map_add' := smul_add _
+        map_smul' y w := by simp only [RingHom.id_apply, smul_smul, MonoidAlgebra.single_one_comm] }
+    have hf : MonoidAlgebra.single g c • v = f • ofModuleEnd k G M g v := by
+      simp [f, Module.End.smul_def, smul_smul, MonoidAlgebra.single_mul_single]
+    rw [hf]
+    exact W.toSubmodule.smul_mem f (W.apply_mem_toSubmodule g hv)
+
+end End
+
+section EndSimple
+
+variable {k G : Type*} [CommRing k] [Monoid G]
+variable {M : Type*} [AddCommGroup M] [Module k[G] M]
+
+/-- **The representation of `G` over `End_{k[G]}(M)` on a simple `k[G]`-module `M` is
+irreducible**, as its subrepresentations are `k[G]`-submodules
+(`TauCeti.Representation.ofModuleEnd_smul_mem`). -/
+instance isSimpleOrder_subrepresentation_ofModuleEnd [IsSimpleModule k[G] M] :
+    IsSimpleOrder (Subrepresentation (ofModuleEnd k G M)) where
+  __ := have := IsSimpleModule.nontrivial k[G] M; Subrepresentation.instNontrivial
+  eq_bot_or_eq_top W := by
+    let N : Submodule k[G] M :=
+      { carrier := W
+        add_mem' := W.toSubmodule.add_mem
+        zero_mem' := W.toSubmodule.zero_mem
+        smul_mem' x _ hv := ofModuleEnd_smul_mem x hv }
+    refine (IsSimpleOrder.eq_bot_or_eq_top N).imp (fun h ↦ ?_) (fun h ↦ ?_) <;>
+      refine SetLike.ext fun v ↦ ?_
+    · simpa [N] using SetLike.ext_iff.1 h v
+    · simpa [N] using SetLike.ext_iff.1 h v
+
+end EndSimple
 
 section Field
 

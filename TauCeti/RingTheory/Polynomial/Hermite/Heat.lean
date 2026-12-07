@@ -7,15 +7,25 @@ module
 
 public import TauCeti.RingTheory.Polynomial.Hermite.Derivative
 public import Mathlib.Algebra.Polynomial.Monic
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+import Mathlib.Algebra.BigOperators.NatAntidiagonal
+import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Nat.Choose.Sum
 
 /-!
 # Hermite polynomials with a variance parameter
 
 `hermiteHeat n t` is the probabilists' Hermite polynomial with variance parameter `t`.
 At `t = 1` it agrees with Mathlib's `Polynomial.hermite`; at `t = 0` it is `X ^ n`.
-The lowering identity, three-term recursion, differential equation and scaling identity
-are algebraic and hold over any commutative ring.
+The lowering identity, three-term recursion, differential equation, scaling identity and
+addition formula are algebraic and hold over any commutative ring.
+
+The addition formula `eval_hermiteHeat_add_add`,
+`Hₙ(x + y; s + t) = ∑_{m ≤ n} (n choose m) H_{n-m}(x; s) Hₘ(y; t)`, says that the family is of
+binomial type in the pair (point, variance). It is the algebraic content of the fact that for
+independent centred Gaussians `X` and `Y` the Hermite functionals of `X + Y` split into those of
+`X` and `Y`.
 
 Over the reals these polynomials solve the backward heat equation; the analytic statements
 are in `TauCeti.Analysis.SpecialFunctions.Hermite.Heat`. They give the space-time
@@ -188,5 +198,95 @@ theorem eval_hermiteHeat_sq_mul (n : ℕ) (a x : R) :
       a ^ n * Polynomial.aeval x (Polynomial.hermite n) := by
   have h := congrArg (fun p : R[X] ↦ p.eval x) (hermiteHeat_sq_mul_comp n a 1)
   simpa [eval_comp, hermiteHeat_one_right, ← algebraMap_int_eq, eval_map_algebraMap] using h
+
+/-- Evaluated form of `hermiteHeat_sq_mul_comp`: `Hₙ(a x; a² t) = aⁿ Hₙ(x; t)`. -/
+theorem eval_hermiteHeat_sq_mul_mul (n : ℕ) (a t x : R) :
+    (hermiteHeat n (a ^ 2 * t)).eval (a * x) = a ^ n * (hermiteHeat n t).eval x := by
+  simpa [eval_comp] using congrArg (fun p : R[X] ↦ p.eval x) (hermiteHeat_sq_mul_comp n a t)
+
+/-! ### The addition formula -/
+
+section Addition
+
+open Finset
+
+/-- The binomial convolution `∑_{i + j = n} (n choose i) aᵢ bⱼ` of two sequences. -/
+private def binomialConv (a b : ℕ → R) (n : ℕ) : R :=
+  ∑ ij ∈ antidiagonal n, (n.choose ij.1 : R) * (a ij.1 * b ij.2)
+
+private theorem binomialConv_comm (a b : ℕ → R) (n : ℕ) :
+    binomialConv a b n = binomialConv b a n := by
+  rw [binomialConv, ← Nat.sum_antidiagonal_swap, binomialConv]
+  refine sum_congr rfl fun ij hij => ?_
+  rw [mem_antidiagonal] at hij
+  rw [Prod.fst_swap, Prod.snd_swap, Nat.choose_symm_of_eq_add hij.symm, mul_comm (a _)]
+
+/-- Half of the Pascal splitting of `binomialConv a b (n + 1)`: raising the index of `a` through
+its recursion `a_{k+1} = x aₖ - s k a_{k-1}`. -/
+private theorem sum_choose_mul_succ (a b : ℕ → R) {x s : R}
+    (ha : ∀ k : ℕ, a (k + 1) = x * a k - s * (k * a (k - 1))) (n : ℕ) :
+    ∑ ij ∈ antidiagonal n, (n.choose ij.2 : R) * (a (ij.1 + 1) * b ij.2) =
+      x * binomialConv a b n - s * (n * binomialConv a b (n - 1)) := by
+  -- The lowering term is `n` times the convolution of order `n - 1`.
+  have hlow : ∑ ij ∈ antidiagonal n, (n.choose ij.1 : R) * (ij.1 * a (ij.1 - 1) * b ij.2) =
+      n * binomialConv a b (n - 1) := by
+    cases n with
+    | zero => simp
+    | succ N =>
+      have h := sum_antidiagonal_choose_succ_nsmul_nsmul (fun i j => a (i - 1) * b j) N
+      simp only [nsmul_eq_mul, add_tsub_cancel_right] at h
+      rw [binomialConv, add_tsub_cancel_right, ← h]
+      exact sum_congr rfl fun ij _ => by ring
+  rw [binomialConv, mul_sum, ← hlow, mul_sum, ← sum_sub_distrib]
+  refine sum_congr rfl fun ij hij => ?_
+  rw [mem_antidiagonal] at hij
+  rw [← Nat.choose_symm_of_eq_add hij.symm, ha]
+  ring
+
+/-- The binomial convolution of two solutions of the Hermite recursions with parameters `(x, s)`
+and `(y, t)` solves the Hermite recursion with parameters `(x + y, s + t)`. -/
+private theorem binomialConv_succ (a b : ℕ → R) {x y s t : R}
+    (ha : ∀ k : ℕ, a (k + 1) = x * a k - s * (k * a (k - 1)))
+    (hb : ∀ k : ℕ, b (k + 1) = y * b k - t * (k * b (k - 1))) (n : ℕ) :
+    binomialConv a b (n + 1) =
+      (x + y) * binomialConv a b n - (s + t) * (n * binomialConv a b (n - 1)) := by
+  have hswap : ∑ ij ∈ antidiagonal n, (n.choose ij.1 : R) * (a ij.1 * b (ij.2 + 1)) =
+      ∑ ij ∈ antidiagonal n, (n.choose ij.2 : R) * (b (ij.1 + 1) * a ij.2) := by
+    rw [← Nat.sum_antidiagonal_swap]
+    exact sum_congr rfl fun ij _ => by rw [Prod.fst_swap, Prod.snd_swap, mul_comm (a _)]
+  rw [binomialConv, sum_antidiagonal_choose_succ_mul (fun i j => a i * b j) n, hswap,
+    sum_choose_mul_succ b a hb, sum_choose_mul_succ a b ha, binomialConv_comm b a,
+    binomialConv_comm b a]
+  ring
+
+/-- **Addition formula for the variance-parameter Hermite polynomials.**
+`Hₙ(x + y; s + t) = ∑_{m ≤ n} (n choose m) H_{n-m}(x; s) Hₘ(y; t)`. At `s + t = 1` with `s = c²`,
+`t = d²` it is the rotation formula `Polynomial.hermite_aeval_mul_add_mul` written
+homogeneously, and at `s = t = 0` it is the binomial theorem. -/
+theorem eval_hermiteHeat_add_add (n : ℕ) (s t x y : R) :
+    (hermiteHeat n (s + t)).eval (x + y) =
+      ∑ m ∈ range (n + 1), (n.choose m : R) * (hermiteHeat (n - m) s).eval x *
+        (hermiteHeat m t).eval y := by
+  -- The raising recursion at a point, `H_{k+1}(z; r) = z Hₖ(z; r) - r k H_{k-1}(z; r)`.
+  have hrec (k : ℕ) (r z : R) : (hermiteHeat (k + 1) r).eval z =
+      z * (hermiteHeat k r).eval z - r * (k * (hermiteHeat (k - 1) r).eval z) := by
+    simp [hermiteHeat_succ]
+  set a : ℕ → R := fun k => (hermiteHeat k s).eval x
+  set b : ℕ → R := fun k => (hermiteHeat k t).eval y
+  have key : (hermiteHeat n (s + t)).eval (x + y) = binomialConv a b n := by
+    induction n using Nat.twoStepInduction with
+    | zero => simp [binomialConv, a, b]
+    | one => simp [binomialConv, a, b, Nat.antidiagonal_succ]; ring
+    | more n ih₀ ih₁ =>
+      have h := binomialConv_succ a b (fun k => hrec k s x)
+        (fun k => hrec k t y) (n + 1)
+      rw [add_tsub_cancel_right] at h
+      rw [hrec, ih₁, add_tsub_cancel_right, ih₀]
+      exact h.symm
+  rw [key, binomialConv_comm, binomialConv,
+    Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => (n.choose i : R) * (b i * a j))]
+  exact sum_congr rfl fun m _ => by ring
+
+end Addition
 
 end TauCeti

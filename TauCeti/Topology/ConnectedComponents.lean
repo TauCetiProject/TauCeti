@@ -21,6 +21,7 @@ import Mathlib.Topology.DiscreteSubset
 import Mathlib.Topology.Homeomorph.Lemmas
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.Connected.Basic
 
 /-!
 # Connected components
@@ -47,7 +48,9 @@ space by them.
 * `ConnectedComponents.clopensEquiv`: the clopen subsets of the space of connected components
   correspond to the clopen subsets of the space, by taking preimages.
 * `ConnectedComponents.opens`: in a locally connected space, the connected component indexed by a
-  point of the quotient, as an open set; these open sets partition the space.
+  point of the quotient, as an open set; these open sets are connected and partition the space.
+* `IsPreconnected.eq_connectedComponent_of_isClopen`: a preconnected clopen set is the connected
+  component of each of its points.
 * `Homeomorph.image_connectedComponent`: a homeomorphism maps a connected component onto
   the connected component of the image point.
 * `TauCeti.frontier_connectedComponentIn_subset_compl_interior` and
@@ -68,6 +71,8 @@ space by them.
 * `IsPreconnected.connectedComponentIn_eq_of_closure_inter_subset`: a preconnected set which is
   closed in a set `F` and is the part of `F` in an open set is the connected component in `F` of
   each of its points.
+* `Continuous.range_eq_connectedComponentIn_of_eq_inter`: a continuous image of a compact
+  preconnected space that is relatively open in a set is a connected component of that set.
 * `IsPreconnected.subset_connectedComponentIn_of_inter_closure_subset`: a preconnected set through
   a point of an open set `U` lies in the component of that point in `U`, as soon as it meets the
   closure of that component only inside `U`.
@@ -126,6 +131,10 @@ space by them.
   components is split into two disjoint nonempty open sets, these are its components.
 * `IsPreconnected.connectedComponentIn_union_eq_left`: a preconnected open set `u`, separated by a
   disjoint open set `v`, is a connected component of `u ∪ v`.
+* `IsPreconnected.connectedComponentIn_iUnion_eq`: a preconnected member of a pairwise disjoint
+  family of open sets is a connected component of their union.
+* `ConnectedComponents.equivOfIsOpenOfIsConnected`: the connected components of a union of
+  pairwise disjoint open connected sets are indexed by these sets.
 * `TauCeti.locallyFinite_connectedComponentIn_iff`: the distinct nonempty connected components of
   `s` are locally finite if and only if every point has a neighborhood meeting only finitely many
   components.
@@ -376,6 +385,14 @@ theorem coe_opens_mk (x : X) :
 theorem isClopen_opens (C : ConnectedComponents X) : IsClopen (C.opens : Set X) :=
   (isClopen_discrete {C}).preimage continuous_coe
 
+/-- A connected component of a locally connected space, as an open subspace, is connected. -/
+instance connectedSpace_opens (C : ConnectedComponents X) : ConnectedSpace C.opens := by
+  obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe C
+  have h : IsConnected ((mk x : ConnectedComponents X).opens : Set X) := by
+    rw [coe_opens_mk]
+    exact isConnected_connectedComponent
+  exact isConnected_iff_connectedSpace.1 h
+
 /-- Distinct connected components are disjoint. -/
 theorem pairwise_disjoint_opens :
     Pairwise (Disjoint on (opens : ConnectedComponents X → Opens X)) :=
@@ -405,6 +422,11 @@ theorem IsPreconnected.subset_carrierIn {s A : Set X} (hA : IsPreconnected A)
   obtain ⟨hzs, rfl⟩ := ConnectedComponents.mem_carrierIn_iff.mp hzc
   rw [ConnectedComponents.carrierIn_mk]
   exact hA.subset_connectedComponentIn hz hAs
+
+/-- A preconnected clopen set is the connected component of each of its points. -/
+theorem IsPreconnected.eq_connectedComponent_of_isClopen {s : Set X} (hs : IsPreconnected s)
+    (hsc : IsClopen s) {x : X} (hx : x ∈ s) : s = connectedComponent x :=
+  (hs.subset_connectedComponent hx).antisymm (hsc.connectedComponent_subset hx)
 
 namespace Homeomorph
 
@@ -578,6 +600,17 @@ theorem _root_.IsPreconnected.connectedComponentIn_eq_of_closure_inter_subset
         hwS (subset_closure (hUF ▸ ⟨hwU, connectedComponentIn_subset F x hw⟩))) with hCU | hCS
   · exact hUF ▸ ⟨hCU hz, hzF⟩
   · exact absurd (subset_closure hx) (hCS (mem_connectedComponentIn (hUF ▸ hx).2))
+
+/-- In a Hausdorff space, a continuous image of a compact preconnected space that is
+relatively open in a set is the connected component of each of its points in that set. -/
+theorem _root_.Continuous.range_eq_connectedComponentIn_of_eq_inter
+    {P : Type*} [TopologicalSpace P] [CompactSpace P] [PreconnectedSpace P] [T2Space X]
+    {e : P → X} (he : Continuous e) {F U : Set X} (hU : IsOpen U)
+    (hrange : range e = U ∩ F) (q : P) : range e = connectedComponentIn F (e q) := by
+  refine ((isPreconnected_range he).connectedComponentIn_eq_of_closure_inter_subset
+    (mem_range_self q) hU hrange.symm ?_).symm
+  rw [(isCompact_range he).isClosed.closure_eq]
+  exact inter_subset_left
 
 /-- The closure of a connected component in a set meets that set exactly in the component. -/
 @[simp]
@@ -1173,6 +1206,69 @@ theorem _root_.IsPreconnected.connectedComponentIn_union_eq_left {u v : Set X}
   (isPreconnected_connectedComponentIn.subset_left_of_subset_union hu hv huv
       (connectedComponentIn_subset _ x) ⟨x, mem_connectedComponentIn (Or.inl hx), hx⟩).antisymm
     (hu'.subset_connectedComponentIn hx subset_union_left)
+
+/-- A preconnected member `U k` of a pairwise disjoint family of open sets is a connected component
+of their union: it is the component in `⋃ i, U i` of each of its points. -/
+theorem _root_.IsPreconnected.connectedComponentIn_iUnion_eq {ι : Type*} {U : ι → Set X} {k : ι}
+    (hk : IsPreconnected (U k)) (hU : ∀ i, IsOpen (U i)) (hdisj : Pairwise (Disjoint on U))
+    {x : X} (hx : x ∈ U k) : connectedComponentIn (⋃ i, U i) x = U k :=
+  (isPreconnected_connectedComponentIn.subset_of_subset_iUnion hU hdisj
+      (connectedComponentIn_subset _ x)
+      ⟨x, mem_connectedComponentIn (subset_iUnion U k hx), hx⟩).antisymm
+    (hk.subset_connectedComponentIn hx (subset_iUnion U k))
+
+section DisjointOpenCover
+
+variable {ι : Type*} {s : Set X} {U : ι → Set X} (hopen : ∀ i, IsOpen (U i))
+  (hdisj : Pairwise (Disjoint on U)) (hunion : ⋃ i, U i = s) (hconn : ∀ i, IsConnected (U i))
+
+include hopen hdisj hunion hconn in
+/-- **The components of a disjoint union of open connected sets.** If `s` is the union of a
+pairwise disjoint family `U` of open connected sets, then the connected components of `s` are
+indexed by `U`: the component of `i` has the carrier `U i`
+(`ConnectedComponents.carrierIn_equivOfIsOpenOfIsConnected_symm_apply`). This is
+`ConnectedComponents.equivOfIsClopenOfIsConnected` for the traces of the `U i` on `s`. -/
+noncomputable def _root_.ConnectedComponents.equivOfIsOpenOfIsConnected :
+    ConnectedComponents s ≃ ι :=
+  have hsub (i : ι) : U i ⊆ s := hunion ▸ subset_iUnion U i
+  -- In `s`, the complement of the trace of `U i` is the trace of the other `U j`.
+  have hcompl (i : ι) : (((↑) : s → X) ⁻¹' U i)ᶜ = (↑) ⁻¹' ⋃ (j) (_ : j ≠ i), U j := by
+    ext ⟨x, hx⟩
+    obtain ⟨j, hj⟩ := mem_iUnion.1 (hunion ▸ hx)
+    simp only [mem_compl_iff, mem_preimage, mem_iUnion, exists_prop]
+    exact ⟨fun h ↦ ⟨j, fun hji ↦ h (hji ▸ hj), hj⟩,
+      fun ⟨l, hl, hxl⟩ hxi ↦ (hdisj hl).notMem_of_mem_left hxl hxi⟩
+  ConnectedComponents.equivOfIsClopenOfIsConnected (U := fun i ↦ ((↑) : s → X) ⁻¹' U i)
+    (fun i ↦ ⟨isOpen_compl_iff.1 (hcompl i ▸
+        (isOpen_iUnion fun j ↦ isOpen_iUnion fun _ ↦ hopen j).preimage continuous_subtypeVal),
+      (hopen i).preimage continuous_subtypeVal⟩)
+    (fun _ _ hij ↦ (hdisj hij).preimage _)
+    (by rw [← preimage_iUnion, hunion, Subtype.coe_preimage_self])
+    fun i ↦ by
+      obtain ⟨x, hx⟩ := (hconn i).nonempty
+      refine ⟨⟨⟨x, hsub i hx⟩, hx⟩, IsInducing.subtypeVal.isPreconnected_image.1 ?_⟩
+      rw [Subtype.image_preimage_coe, inter_eq_right.2 (hsub i)]
+      exact (hconn i).isPreconnected
+
+/-- A point of `U i` lies in the connected component of `s` indexed by `i`. -/
+theorem _root_.ConnectedComponents.equivOfIsOpenOfIsConnected_mk {i : ι} (x : s)
+    (hx : (x : X) ∈ U i) :
+    ConnectedComponents.equivOfIsOpenOfIsConnected hopen hdisj hunion hconn (.mk x) = i := by
+  rw [ConnectedComponents.equivOfIsOpenOfIsConnected]
+  exact ConnectedComponents.equivOfIsClopenOfIsConnected_mk _ _ _ _ x hx
+
+/-- The connected component of `s` indexed by `i` is `U i`. -/
+@[simp]
+theorem _root_.ConnectedComponents.carrierIn_equivOfIsOpenOfIsConnected_symm_apply (i : ι) :
+    ((ConnectedComponents.equivOfIsOpenOfIsConnected hopen hdisj hunion hconn).symm i).carrierIn =
+      U i := by
+  obtain ⟨x, hx⟩ := (hconn i).nonempty
+  subst hunion
+  rw [(Equiv.symm_apply_eq _).2 (ConnectedComponents.equivOfIsOpenOfIsConnected_mk hopen hdisj rfl
+      hconn ⟨x, mem_iUnion_of_mem i hx⟩ hx).symm, ConnectedComponents.carrierIn_mk]
+  exact (hconn i).isPreconnected.connectedComponentIn_iUnion_eq hopen hdisj hx
+
+end DisjointOpenCover
 
 /-- The distinct nonempty components meeting `U`, viewed as sets, are exactly the components
 of points in `s ∩ U`. -/

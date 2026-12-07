@@ -21,7 +21,9 @@ Rules on pairs that commute with restriction and respect this relation descend u
 sheaf morphisms out of the extended Hom sheaf. For the identity homomorphism, these torsors
 are naturally isomorphic to the
 original Isom
-torsors, compatibly with their actions and endpoint transport. The construction is the
+torsors, compatibly with their actions and endpoint transport. Along any isomorphism of coefficient
+sheaves the canonical morphism `toChangeBandHom` from the original Isom sheaf is an isomorphism.
+The construction is the
 Hom-sheaf part of change of band; composition and the pseudofunctor structure are not
 constructed here.
 
@@ -74,6 +76,12 @@ lemma toChangeBandHom_def (x y : F.obj (.mk (op U))) :
       (b.sheafHomTorsor x y (IsGerbe.exists_covering_iso _ _)).toMap
         ((abelianSheafToGrpSheaf (J.over U)).map
           ((J.overPullback AddCommGrpCat.{v'} U).map φ)) := (rfl)
+
+/-- Change of band along an isomorphism of coefficient sheaves does not change the Hom sheaves. -/
+instance isIso_toChangeBandHom [IsIso φ] (x y : F.obj (.mk (op U))) :
+    IsIso (b.toChangeBandHom φ x y) := by
+  rw [toChangeBandHom_def]
+  exact Sheaf.Torsor.isIso_toMap _ _
 
 /-- A local contracted-product representative `[p, c]` in an extended Hom torsor. -/
 def changeBandHomMk {x y : F.obj (.mk (op U))} {T : (Over U)ᵒᵖ}

@@ -39,8 +39,10 @@ Both constructions are natural under the diffeomorphisms `f` preserving `σ`. Co
 `σ`-preserving diffeotopy by such an `f` transports its flux by `(f⁻¹)^*`, so `Γ_σ` is invariant
 under `(f⁻¹)^*` (`TauCeti.map_symm_mem_fluxGroup`). Hence `(f⁻¹)^*` descends to
 `H¹_dR(M) / Γ_σ`, and the endpoint flux of `f φ f⁻¹` is the image of the endpoint flux of `φ`
-(`TauCeti.endpointFlux_mul_mul_inv`). For an exact form the flux depends only on the endpoint, so
-`Γ_σ = 0` (`TauCeti.fluxGroup_eq_bot_of_mem_exactForms`).
+(`TauCeti.endpointFlux_mul_mul_inv`). More generally, for a diffeomorphism `f : M ≃ P` between
+two manifolds and a closed two-form `τ` on `P`, the flux group of `f^* τ` is the image of that of
+`τ` under `f^* : H¹_dR(P) → H¹_dR(M)` (`TauCeti.fluxGroup_mpullback`). For an exact form the flux
+depends only on the endpoint, so `Γ_σ = 0` (`TauCeti.fluxGroup_eq_bot_of_mem_exactForms`).
 
 The diffeotopies here are those of `TauCeti.Diffeotopy`. They are not required to be constant near
 the ends of the time interval, and `G_σ` is defined by smooth isotopies, without reference to a
@@ -64,6 +66,8 @@ topology on the diffeomorphism group.
   symplectic manifold it is surjective.
 * `TauCeti.map_symm_mem_fluxGroup`, `TauCeti.endpointFlux_mul_mul_inv`: naturality under
   diffeomorphisms preserving `σ`.
+* `TauCeti.map_mem_fluxGroup_mpullback`, `TauCeti.fluxGroup_mpullback`: naturality of the flux
+  group under pullback along diffeomorphisms.
 * `TauCeti.fluxGroup_eq_bot_of_mem_exactForms`: the flux group of an exact form is trivial.
 
 ## References
@@ -150,6 +154,51 @@ theorem map_symm_mem_fluxGroup {f : M ≃ₘ⟮J, J⟯ M} (hf : f ∈ diffeomorp
     ?_⟩
   · rw [Diffeotopy.final_transDiffeomorph_eq_mul_mul_inv, hΦ₁, mul_one, mul_inv_cancel]
   · exact Φ.flux_transDiffeomorph_of_mem_diffeomorphStabilizer hf _ _
+
+section Pullback
+
+variable {P : Type*} [TopologicalSpace P] [ChartedSpace H P] [IsManifold J ∞ P]
+
+/-- The pullback along a diffeomorphism `f : M ≃ P` carries the flux group of a closed two-form
+`τ` on `P` into the flux group of `f^* τ`: it transports the flux of a loop `φ_t` of `P` to the
+flux of the loop `f⁻¹ ∘ φ_t ∘ f` of `M`. -/
+theorem map_mem_fluxGroup_mpullback (f : M ≃ₘ⟮J, J⟯ P) {τ : closedForms J P 2}
+    {c : deRhamCohomology J P 1} (hc : c ∈ fluxGroup τ) :
+    deRhamCohomology.map f f.contMDiff 1 c ∈
+      fluxGroup (closedForms.mpullback f f.contMDiff 2 τ) := by
+  obtain ⟨Φ, hΦ, hΦ₁, rfl⟩ := hc
+  -- The conjugated loop `f⁻¹ ∘ φ_t ∘ f` is intertwined with `φ_t` by `f`.
+  have hsemi : ∀ t, Function.Semiconj f ((Φ.transDiffeomorph f.symm).timeSlice t)
+      (Φ.timeSlice t) := Φ.semiconj_symm_timeSlice_transDiffeomorph f.symm
+  have hΨ : ∀ t, (Φ.transDiffeomorph f.symm).timeSlice t ∈
+      diffeomorphStabilizer (closedForms.mpullback f f.contMDiff 2 τ).val := fun t ↦ by
+    rw [closedForms.coe_mpullback]
+    exact mem_diffeomorphStabilizer_mpullback_of_semiconj f.contMDiff (hsemi t) (hΦ t)
+  refine ⟨Φ.transDiffeomorph f.symm, hΨ, ?_, ?_⟩
+  · rw [Diffeotopy.final_transDiffeomorph, hΦ₁]
+    ext x
+    simp
+  · exact Φ.flux_mpullback_of_semiconj f.contMDiff hsemi τ _ _
+
+/-- **Naturality of the flux group.** For a diffeomorphism `f : M ≃ P` and a closed two-form `τ`
+on `P`, the flux group of `f^* τ` is the image of the flux group of `τ` under the pullback
+`f^* : H¹_dR(P) → H¹_dR(M)`. So diffeomorphic symplectic manifolds have flux groups that
+correspond under the induced isomorphism of first de Rham cohomology. -/
+theorem fluxGroup_mpullback (f : M ≃ₘ⟮J, J⟯ P) (τ : closedForms J P 2) :
+    fluxGroup (closedForms.mpullback f f.contMDiff 2 τ) =
+      (fluxGroup τ).map (deRhamCohomology.map f f.contMDiff 1).toAddMonoidHom := by
+  refine le_antisymm (fun c hc ↦ ?_) (AddSubgroup.map_le_iff_le_comap.2
+    fun c hc ↦ map_mem_fluxGroup_mpullback f hc)
+  -- Pull the loop back again along `f⁻¹`, which returns `f^* τ` to `τ`.
+  have hτ : closedForms.mpullback f.symm f.symm.contMDiff 2
+      (closedForms.mpullback f f.contMDiff 2 τ) = τ :=
+    Subtype.ext (by simp only [closedForms.coe_mpullback, SmoothForm.mpullback_symm_mpullback])
+  have hc' := map_mem_fluxGroup_mpullback f.symm hc
+  rw [hτ] at hc'
+  refine ⟨_, hc', ?_⟩
+  simpa using (deRhamCohomology.equivOfDiffeomorph f 1).apply_symm_apply c
+
+end Pullback
 
 /-- **The flux group of an exact form is trivial.** For `σ = dθ` the flux of a diffeotopy is the
 class of `φ₁^* θ - θ`, which vanishes for a loop. -/
