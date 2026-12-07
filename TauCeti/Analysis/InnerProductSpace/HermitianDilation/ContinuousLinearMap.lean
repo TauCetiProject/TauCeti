@@ -62,6 +62,29 @@ theorem hermitianDilation_apply (A : E →L[𝕜] F) (x : WithLp 2 (E × F)) :
     A.hermitianDilation x = WithLp.toLp 2 (A.adjoint x.snd, A x.fst) := by
   simp [hermitianDilation, withLpProdMap_apply, LinearIsometryEquiv.withLpProdComm_apply]
 
+/-- The Hermitian dilation of the zero operator is zero. -/
+@[simp]
+theorem hermitianDilation_zero : hermitianDilation (0 : E →L[𝕜] F) = 0 := by
+  ext x; simp [WithLp.ext_iff]
+
+/-- The Hermitian dilation commutes with negation. -/
+@[simp]
+theorem hermitianDilation_neg (A : E →L[𝕜] F) :
+    hermitianDilation (-A) = -A.hermitianDilation := by
+  ext x; simp [WithLp.ext_iff]
+
+/-- The Hermitian dilation is additive. -/
+@[simp]
+theorem hermitianDilation_add (A B : E →L[𝕜] F) :
+    hermitianDilation (A + B) = A.hermitianDilation + B.hermitianDilation := by
+  ext x; simp [WithLp.ext_iff]
+
+/-- The Hermitian dilation commutes with subtraction. -/
+@[simp]
+theorem hermitianDilation_sub (A B : E →L[𝕜] F) :
+    hermitianDilation (A - B) = A.hermitianDilation - B.hermitianDilation := by
+  ext x; simp [WithLp.ext_iff]
+
 /-- **The Hermitian dilation is self-adjoint.** -/
 theorem isSelfAdjoint_hermitianDilation (A : E →L[𝕜] F) : IsSelfAdjoint A.hermitianDilation := by
   rw [isSelfAdjoint_iff_isSymmetric]
