@@ -103,7 +103,9 @@ readings of functions (`OpenPartialHomeomorph.eq_zero_of_forall_cutoffPushforwar
 When the fibres carry norms varying continuously (`TauCeti.ContinuousFiberNorm`), cut-off frame
 coefficients and fibre norms are comparable. Over the compact support of `ρ`, the coefficient
 `ρ ℓ(t u)` is bounded by a constant times the fibre norm of `u`, pointwise
-(`Bundle.Trivialization.exists_norm_cutoffFrameCoeff_apply_le`) and in `Lᵖ(μ)`
+(`Bundle.Trivialization.exists_norm_cutoffFrameCoeff_apply_le`, from the same bound for cut-off
+coordinates over any `RCLike` field in `TauCeti.Topology.VectorBundle.Riemannian.Hermitian`) and
+in `Lᵖ(μ)`
 (`Bundle.Trivialization.exists_eLpNorm_cutoffFrameCoeff_le`). Conversely, on a compact manifold
 the `Lᵖ(μ)` norm of the fibre norm of a section is bounded by those of finitely many of its cut-off
 frame coefficients (`TauCeti.exists_eLpNorm_le_sum_eLpNorm_cutoffFrameCoeff`).
@@ -873,21 +875,11 @@ theorem _root_.Bundle.Trivialization.exists_norm_cutoffFrameCoeff_apply_le
     (hρ : tsupport ρ ⊆ t.baseSet) (hρc : HasCompactSupport ρ) (ℓ : V →L[ℂ] ℂ) :
     ∃ D : ℝ≥0, ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M),
       ‖t.cutoffFrameCoeff ρ hρ ℓ u x‖ ≤ D * ‖u x‖ := by
-  obtain ⟨_, C', hC'⟩ := t.exists_norm_symm_le_and_norm_le_of_isCompact ℂ hρc hρ
-  obtain ⟨A, hA⟩ := ρ.contMDiff.continuous.bounded_above_of_compact_support hρc
-  refine ⟨A.toNNReal * ‖ℓ‖₊ * C', fun u x ↦ ?_⟩
+  obtain ⟨D, hD⟩ :=
+    t.exists_norm_mul_norm_continuousLinearMapAt_le ρ.contMDiff.continuous hρc hρ ℓ
+  refine ⟨D, fun u x ↦ ?_⟩
   rw [Trivialization.cutoffFrameCoeff_apply, norm_smul]
-  by_cases hx : x ∈ tsupport ρ
-  · have h1 := (hC' x hx (t.continuousLinearMapAt ℂ x (u x))).2
-    rw [← t.symmL_apply (R := ℂ) (hρ hx), t.symmL_continuousLinearMapAt (hρ hx)] at h1
-    calc ‖ρ x‖ * ‖ℓ (t.continuousLinearMapAt ℂ x (u x))‖
-        ≤ A.toNNReal * (‖ℓ‖ * ‖t.continuousLinearMapAt ℂ x (u x)‖) :=
-          mul_le_mul ((hA x).trans A.le_coe_toNNReal) (ℓ.le_opNorm _) (norm_nonneg _)
-            (NNReal.coe_nonneg _)
-      _ ≤ A.toNNReal * (‖ℓ‖ * (C' * ‖u x‖)) := by gcongr
-      _ = _ := by push_cast; ring
-  · rw [image_eq_zero_of_notMem_tsupport hx, norm_zero, zero_mul]
-    positivity
+  exact hD x (u x)
 
 /-- Over the support of `ρ`, assumed compact, the `Lᵖ(μ)` norm of the cut-off frame coefficient
 `ρ ℓ(t u)` of a section `u` is bounded by a constant times the `Lᵖ(μ)` norm of the fibre norm of

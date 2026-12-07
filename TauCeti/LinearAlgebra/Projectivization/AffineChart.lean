@@ -37,6 +37,9 @@ of complex projective space are built.
 * `Projectivization.affineChart i`: the affine chart `U_i ≃ Fin n → K` by homogeneous ratios.
 * `Projectivization.affineChart_mk` and `Projectivization.affineChart_symm_apply`: the chart and
   its inverse in homogeneous coordinates.
+* `Projectivization.mk_insertNth_affineChart` and
+  `Projectivization.insertNth_affineChart_affineChart_symm_removeNth`: normalized homogeneous
+  coordinates `Fin.insertNth i 1 (affineChart i x)` on the chart of `i`.
 * `Projectivization.rep_div_rep_eq_insertNth_affineChart`: homogeneous ratios on the chart of `j`
   as coordinates of `[Fin.insertNth j 1 z]`.
 * `Projectivization.affineChart_symm_zero`: the centre of the chart of `i` is the coordinate point
@@ -199,6 +202,22 @@ theorem affineChart_symm_apply (i : Fin (n + 1)) (z : Fin n → K) :
     (affineChart i).symm z = mk K (Fin.insertNth (α := fun _ ↦ K) i 1 z)
       (Fin.insertNth_one_ne_zero i z) :=
   (rfl)
+
+/-- A point of the standard affine open of `i` is spanned by its homogeneous coordinates normalized
+to have `i`-th entry `1`, namely `Fin.insertNth i 1 (affineChart i x)`. -/
+theorem mk_insertNth_affineChart {i : Fin (n + 1)} {x : ℙ K (Fin (n + 1) → K)}
+    (hx : x ∈ affineOpen i) :
+    mk K (Fin.insertNth (α := fun _ ↦ K) i 1 (affineChart i x)) (Fin.insertNth_one_ne_zero i _) =
+      x :=
+  (affineChart_symm_apply i _).symm.trans ((affineChart i).left_inv (by rwa [affineChart_source]))
+
+/-- Normalized homogeneous coordinates are recovered from the chart: reading a vector with `i`-th
+entry `1` in the chart of `i` and inserting the entry `1` again returns it. -/
+theorem insertNth_affineChart_affineChart_symm_removeNth {i : Fin (n + 1)} {a : Fin (n + 1) → K}
+    (ha : a i = 1) :
+    Fin.insertNth (α := fun _ ↦ K) i 1 (affineChart i ((affineChart i).symm (Fin.removeNth i a))) =
+      a := by
+  rw [(affineChart i).right_inv (by simp), ← ha, Fin.insertNth_self_removeNth]
 
 /-- The centre of the standard affine chart of `i` is the coordinate point `[eᵢ]`, the line spanned
 by the `i`-th standard basis vector. -/

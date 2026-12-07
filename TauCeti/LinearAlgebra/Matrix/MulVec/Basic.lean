@@ -124,6 +124,10 @@ An entrywise ring isomorphism `σ : R₁ ≃+* R₂` intertwines `M.mulVecLin` w
   with `b * e - c * d ≠ 0` is the identity.
 * `Matrix.mulVec_comp_eq_zero_of_eq_mul_map`: if `C = ρ * M.map g` and `M *ᵥ a = 0`, then
   `C *ᵥ (g ∘ a) = 0`.
+* `Matrix.mulVec_algebraMap_smul`: mapping `a • x` into an `R`-algebra scales `M *ᵥ x` by
+  `algebraMap R F a`.
+* `Matrix.map_mul_map_algebraMap_mulVec`: a matrix with entries in `K` moves from the matrix side
+  of `(A * g).map φ *ᵥ x` to the vector.
 
 ## Provenance
 
@@ -445,6 +449,39 @@ theorem mulVec_comp_eq_zero_of_eq_mul_map {l R S : Type*} [Fintype m] [Semiring 
   have hma : M.map g *ᵥ (g ∘ a) = 0 :=
     funext fun i ↦ by simp [← g.map_mulVec, ha]
   rw [hC, ← mulVec_mulVec, hma, mulVec_zero]
+
+section Algebra
+
+variable {R F : Type*} [CommSemiring R] [CommSemiring F] [Algebra R F]
+
+/-- Mapping a vector over `R` into an `R`-algebra `F` commutes with scaling by `a : R`, which then
+scales every matrix–vector product by `algebraMap R F a`. -/
+theorem mulVec_algebraMap_smul (M : Matrix m n F) (a : R) (x : n → R) :
+    (M *ᵥ fun j ↦ algebraMap R F ((a • x) j)) =
+      algebraMap R F a • (M *ᵥ fun j ↦ algebraMap R F (x j)) := by
+  rw [← mulVec_smul]
+  congr 1
+  funext j
+  simp
+
+/-- Moving a matrix `g` with entries in `K` across a ring homomorphism `φ : S →+* F` compatible with
+`K → S` and `K → L → F`: the image under `φ` of `A * g` acts on `x` as the image of `A` acts on
+`g x`. -/
+theorem map_mul_map_algebraMap_mulVec {K L S l : Type*} [CommSemiring K] [CommSemiring L]
+    [Semiring S] [Algebra K L] [Algebra K S] [Algebra L F] [Fintype m] (φ : S →+* F)
+    (hφ : ∀ c : K, φ (algebraMap K S c) = algebraMap L F (algebraMap K L c))
+    (A : Matrix l n S) (g : Matrix n m K) (x : m → L) :
+    ((A * g.map (algebraMap K S)).map φ *ᵥ fun j ↦ algebraMap L F (x j)) =
+      A.map φ *ᵥ fun j ↦ algebraMap L F ((g.map (algebraMap K L) *ᵥ x) j) := by
+  have hg : (g.map (algebraMap K S)).map φ = (g.map (algebraMap K L)).map (algebraMap L F) := by
+    ext i j
+    simp [hφ]
+  rw [Matrix.map_mul, hg, ← mulVec_mulVec]
+  congr 1
+  funext j
+  exact (RingHom.map_mulVec (algebraMap L F) _ x j).symm
+
+end Algebra
 
 
 section PiCongrRight

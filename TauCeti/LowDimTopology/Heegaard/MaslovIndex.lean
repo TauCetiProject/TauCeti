@@ -356,6 +356,12 @@ theorem maslovIndex_apply (χ : Region → ℤ) (x y : H.Generator) (D : Region 
       H.eulerMeasure χ D + H.generatorPointMeasure x D + H.generatorPointMeasure y D :=
   (rfl)
 
+/-- The Maslov index of a domain is symmetric in its two generators: the point measures of both
+corners enter `μ(D) = e(D) + n_x(D) + n_y(D)` alike. -/
+theorem maslovIndex_comm (χ : Region → ℤ) (x y : H.Generator) :
+    H.maslovIndex χ x y = H.maslovIndex χ y x :=
+  AddMonoidHom.ext fun D => by simp only [maslovIndex_apply, add_right_comm]
+
 /-- The Maslov index of the whole surface is `∑ χ(R) - #(α ∩ β) + 2n`, at any two generators. -/
 theorem maslovIndex_one (χ : Region → ℤ) (x y : H.Generator) :
     H.maslovIndex χ x y 1 = ∑ r, (χ r : ℚ) - Fintype.card Point + 2 * n := by
