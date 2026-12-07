@@ -239,6 +239,18 @@ theorem algHom_ext {f g : PointedNodeRing γ δ s t →ₐ[A] B}
 
 end Lift
 
+/-- Ring maps out of the pointed node ring agree if they agree on coefficients and on the two
+coordinates. -/
+theorem ringHom_ext {B : Type*} [Semiring B] {f g : PointedNodeRing γ δ s t →+* B}
+    (hA : ∀ a, f (algebraMap A _ a) = g (algebraMap A _ a))
+    (hX : f (coordX γ δ s t) = g (coordX γ δ s t))
+    (hY : f (coordY γ δ s t) = g (coordY γ δ s t)) : f = g := by
+  apply AdjoinRoot.ringHom_ext
+  · apply Polynomial.ringHom_ext
+    · simpa using hA
+    · simpa using hY
+  · exact hX
+
 /-- Evaluation at the section: the `A`-algebra map `R → A` sending `u ↦ s` and `v ↦ t`. -/
 def sectionEval : PointedNodeRing γ δ s t →ₐ[A] A :=
   lift γ δ s t s t (by simp)

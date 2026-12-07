@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Node.PointedSection
+public import TauCeti.RingTheory.Node.PointedSection.Basic
 public import TauCeti.RingTheory.Flat.MatrixFactorization
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 
