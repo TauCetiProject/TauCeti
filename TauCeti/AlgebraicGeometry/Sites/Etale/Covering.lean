@@ -11,6 +11,10 @@ public import TauCeti.AlgebraicGeometry.Sites.Small
 /-!
 # Covering sieves of the étale sites
 
+The big étale precoverage `precoverage @Etale` of `Scheme.{u}` is `u`-small
+(`AlgebraicGeometry.Scheme.small_precoverage_etale`) and stable under base change
+(`AlgebraicGeometry.Scheme.isStableUnderBaseChange_precoverage_etale`).
+
 On the small étale site of the empty scheme every sieve covers
 (`AlgebraicGeometry.Scheme.smallEtaleTopology_eq_top_of_isEmpty`).
 
@@ -27,6 +31,21 @@ universe u
 open CategoryTheory
 
 namespace AlgebraicGeometry.Scheme
+
+/-- The étale precoverage of `Scheme.{u}` is `u`-small: its covering families can be indexed by the
+points of the target. Mathlib's instance for `precoverage P` is not found for `P = @Etale`
+directly, whose binders differ from those of `MorphismProperty`, so it is instantiated by hand. -/
+instance small_precoverage_etale : Precoverage.Small.{u} (precoverage.{u} @Etale) :=
+  (fun (P : MorphismProperty Scheme.{u}) ↦
+    (inferInstance : Precoverage.Small.{u} (precoverage P))) @Etale
+
+/-- The étale precoverage is stable under base change. Mathlib's instance for `precoverage P` is
+not found for `P = @Etale` directly, whose binders differ from those of `MorphismProperty`, so it is
+instantiated by hand. -/
+instance isStableUnderBaseChange_precoverage_etale :
+    (precoverage.{u} @Etale).IsStableUnderBaseChange :=
+  (fun (P : MorphismProperty Scheme.{u}) [P.IsStableUnderBaseChange] ↦
+    (inferInstance : (precoverage P).IsStableUnderBaseChange)) @Etale
 
 variable (S : Scheme.{u})
 
