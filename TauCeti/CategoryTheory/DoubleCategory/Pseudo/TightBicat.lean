@@ -108,12 +108,14 @@ private theorem leftUnitorInv_vcomp_hcomp_leftUnitorInv_associator (a : D) :
         (Bicategory.leftUnitor (𝟙 (⟨a⟩ : LooseBicat D))).inv ≫
           (𝟙 (⟨a⟩ : LooseBicat D) ◁ (Bicategory.leftUnitor (𝟙 (⟨a⟩ : LooseBicat D))).inv) := by
     bicategory
-  -- Normalize the bicategory's induced hom-category and 1-cell operations to globular cell ops.
-  dsimp only [Quiver.Hom, CategoryStruct.comp, CategoryStruct.id, Bicategory.homCategory,
-    LooseHom.category, Bicategory.toCategoryStruct, LooseBicat.categoryStruct] at h
   rw [PseudoDoubleCategory.vcomp_assoc (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 a) (f₂₃ := 𝟙 a) (g₂₃ := 𝟙 a)]
+  -- The coherence tactic fixes the bicategory projection as the 1-cell instance;
+  -- id_def uses the standalone CategoryStruct, so normalize just that projection.
+  simp only [LooseHom.comp_def (a := a) (b := a)] at h
+  dsimp only [Quiver.Hom, CategoryStruct.id, Bicategory.toCategoryStruct,
+    LooseBicat.categoryStruct] at h
   simpa only [LooseBicat.leftUnitor_inv, LooseBicat.associator_hom, LooseBicat.whiskerLeft_def,
-    LooseBicat.whiskerRight_def, Globular.comp_def, Globular.whiskerLeft_def,
+    LooseBicat.whiskerRight_def, Globular.whiskerLeft_def,
     Globular.whiskerRight_def] using h
 
 private theorem associator_vcomp_hcomp_leftUnitor_vcomp_leftUnitor (a : D) :
@@ -131,11 +133,13 @@ private theorem associator_vcomp_hcomp_leftUnitor_vcomp_leftUnitor (a : D) :
         ((Bicategory.leftUnitor (𝟙 (⟨a⟩ : LooseBicat D))).hom ▷ 𝟙 (⟨a⟩ : LooseBicat D)) ≫
           (Bicategory.leftUnitor (𝟙 (⟨a⟩ : LooseBicat D))).hom := by
     bicategory
-  -- Normalize the bicategory's induced hom-category and 1-cell operations to globular cell ops.
-  dsimp only [Quiver.Hom, CategoryStruct.comp, CategoryStruct.id, Bicategory.homCategory,
-    LooseHom.category, Bicategory.toCategoryStruct, LooseBicat.categoryStruct] at h
+  -- The coherence tactic fixes the bicategory projection as the 1-cell instance;
+  -- id_def uses the standalone CategoryStruct, so normalize just that projection.
+  simp only [LooseHom.comp_def (a := a) (b := a)] at h
+  dsimp only [Quiver.Hom, CategoryStruct.id, Bicategory.toCategoryStruct,
+    LooseBicat.categoryStruct] at h
   simpa only [LooseBicat.leftUnitor_hom, LooseBicat.associator_hom, LooseBicat.whiskerLeft_def,
-    LooseBicat.whiskerRight_def, Globular.comp_def, Globular.whiskerLeft_def,
+    LooseBicat.whiskerRight_def, Globular.whiskerLeft_def,
     Globular.whiskerRight_def] using h
 
 private theorem hcomp_comp₂_right {a b : D} {f g h k : a ⟶ b}
@@ -196,14 +200,9 @@ private theorem comp₂_assoc_lhs {a b : D} {f g h k : a ⟶ b}
             (Category.id_comp _) (Category.id_comp _))
           (Category.comp_id _) (Category.comp_id _))
         (Category.id_comp _) (Category.id_comp _) := by
-  rw [PseudoDoubleCategory.vcomp_assoc (f₁₂ := k) (g₁₂ := f) (f₂₃ := k) (g₂₃ := f),
-    PseudoDoubleCategory.vcomp_assoc (f₁₂ := k) (g₁₂ := f) (f₂₃ := 𝟙 b) (g₂₃ := 𝟙 b),
-    PseudoDoubleCategory.vcomp_assoc (f₁₂ := k) (g₁₂ := f) (f₂₃ := k) (g₂₃ := f),
-    ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 a) (f₂₃ := k) (g₂₃ := f),
-    ← leftUnitorInv_vcomp_hcomp_leftUnitorInv_associator a,
-    PseudoDoubleCategory.vcomp_assoc (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 a) (f₂₃ := k) (g₂₃ := f),
-    ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := k) (g₁₂ := f) (f₂₃ := k) (g₂₃ := f)
-      (associator (looseId a) (looseId a) (looseId a))]
+  simp only [PseudoDoubleCategory.vcomp_assoc_globular_left,
+    PseudoDoubleCategory.vcomp_assoc_globular_middle,
+    leftUnitorInv_vcomp_hcomp_leftUnitorInv_associator]
 
 private theorem comp₂_assoc_rhs {a b : D} {f g h k : a ⟶ b}
     (α : Cell (looseId a) (looseId b) g f) (β : Cell (looseId a) (looseId b) h g)
@@ -228,13 +227,10 @@ private theorem comp₂_assoc_rhs {a b : D} {f g h k : a ⟶ b}
             (Category.comp_id _) (Category.comp_id _))
           (Category.id_comp _) (Category.id_comp _))
         (leftUnitor (looseId b)) (Category.comp_id _) (Category.comp_id _) := by
-  rw [← PseudoDoubleCategory.associator_naturality γ β α,
-    PseudoDoubleCategory.vcomp_assoc (f₁₂ := k) (g₁₂ := f) (f₂₃ := 𝟙 b) (g₂₃ := 𝟙 b),
-    associator_vcomp_hcomp_leftUnitor_vcomp_leftUnitor b,
-    PseudoDoubleCategory.vcomp_assoc (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 a) (f₂₃ := k) (g₂₃ := f),
-    ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := k) (g₁₂ := f) (f₂₃ := k) (g₂₃ := f),
-    ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := k) (g₁₂ := f) (f₂₃ := 𝟙 b) (g₂₃ := 𝟙 b),
-    ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := k) (g₁₂ := f) (f₂₃ := k) (g₂₃ := f)]
+  rw [← PseudoDoubleCategory.associator_naturality γ β α]
+  simp only [PseudoDoubleCategory.vcomp_assoc_right_globular_middle,
+    PseudoDoubleCategory.vcomp_assoc_right_globular_right,
+    associator_vcomp_hcomp_leftUnitor_vcomp_leftUnitor]
 
 private theorem comp₂_assoc_aux {a b : D} {f g h k : a ⟶ b}
     (α : Cell (looseId a) (looseId b) g f) (β : Cell (looseId a) (looseId b) h g)
@@ -309,42 +305,23 @@ private theorem whiskerLeft_comp_aux {a b c : TightBicat D} (p : a ⟶ b) {f g h
     ((vcomp (unitCell p.hom) α rfl rfl : p ≫ f ⟶ p ≫ g) ≫
         (vcomp (unitCell p.hom) β rfl rfl : p ≫ g ⟶ p ≫ h) : p ≫ f ⟶ p ≫ h) =
       vcomp (unitCell p.hom) (α ≫ β) rfl rfl := by
-  simp only [comp₂_def]
-  rw [PseudoDoubleCategory.interchange, PseudoDoubleCategory.hcomp_unitCell_self p.hom,
-    PseudoDoubleCategory.vcomp_assoc (f₁₂ := p.hom ≫ h.hom) (g₁₂ := p.hom ≫ f.hom)
-      (f₂₃ := p.hom ≫ h.hom) (g₂₃ := p.hom ≫ f.hom),
-    PseudoDoubleCategory.vcomp_assoc (f₁₂ := p.hom ≫ h.hom) (g₁₂ := p.hom ≫ f.hom)
-      (f₂₃ := h.hom) (g₂₃ := f.hom),
-    PseudoDoubleCategory.vcomp_assoc (f₁₂ := p.hom) (g₁₂ := p.hom)
-      (f₂₃ := h.hom) (g₂₃ := f.hom),
-    PseudoDoubleCategory.vcomp_assoc (f₁₂ := p.hom) (g₁₂ := p.hom)
-      (f₂₃ := p.hom ≫ h.hom) (g₂₃ := p.hom ≫ f.hom),
-    ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := 𝟙 a.obj) (g₁₂ := 𝟙 a.obj)
-      (f₂₃ := p.hom ≫ h.hom) (g₂₃ := p.hom ≫ f.hom)]
-  simp only [PseudoDoubleCategory.leftUnitorInv_vcomp, PseudoDoubleCategory.id_vcomp]
-  rw [← PseudoDoubleCategory.vcomp_assoc (f₁₂ := h.hom) (g₁₂ := f.hom)
-    (f₂₃ := h.hom) (g₂₃ := f.hom) (leftUnitorInv (looseId b.obj))]
+  simp only [comp₂_def, PseudoDoubleCategory.interchange,
+    PseudoDoubleCategory.hcomp_unitCell_self, PseudoDoubleCategory.vcomp_assoc_globular_left,
+    PseudoDoubleCategory.vcomp_assoc_globular_middle,
+    PseudoDoubleCategory.vcomp_assoc_globular_right, PseudoDoubleCategory.leftUnitorInv_vcomp,
+    PseudoDoubleCategory.id_vcomp]
 
 private theorem whiskerRight_comp_aux {a b c : TightBicat D} {f g h : a ⟶ b}
     (α : f ⟶ g) (β : g ⟶ h) (q : b ⟶ c) :
     ((vcomp α (unitCell q.hom) rfl rfl : f ≫ q ⟶ g ≫ q) ≫
         (vcomp β (unitCell q.hom) rfl rfl : g ≫ q ⟶ h ≫ q) : f ≫ q ⟶ h ≫ q) =
       vcomp (α ≫ β) (unitCell q.hom) rfl rfl := by
-  simp only [comp₂_def]
-  rw [PseudoDoubleCategory.interchange, PseudoDoubleCategory.hcomp_unitCell_self q.hom,
-    PseudoDoubleCategory.vcomp_assoc (f₁₂ := h.hom ≫ q.hom) (g₁₂ := f.hom ≫ q.hom)
-      (f₂₃ := h.hom ≫ q.hom) (g₂₃ := f.hom ≫ q.hom),
-    PseudoDoubleCategory.vcomp_assoc (f₁₂ := h.hom ≫ q.hom) (g₁₂ := f.hom ≫ q.hom)
-      (f₂₃ := q.hom) (g₂₃ := q.hom),
-    PseudoDoubleCategory.vcomp_assoc (f₁₂ := q.hom) (g₁₂ := q.hom)
-      (f₂₃ := 𝟙 c.obj) (g₂₃ := 𝟙 c.obj)]
-  simp only [PseudoDoubleCategory.leftUnitorInv_vcomp, PseudoDoubleCategory.vcomp_id]
-  rw [← PseudoDoubleCategory.vcomp_assoc (f₁₂ := h.hom) (g₁₂ := f.hom)
-      (f₂₃ := q.hom) (g₂₃ := q.hom),
-    ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := h.hom) (g₁₂ := f.hom)
-      (f₂₃ := h.hom ≫ q.hom) (g₂₃ := f.hom ≫ q.hom),
-    ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := h.hom) (g₁₂ := f.hom)
-      (f₂₃ := h.hom) (g₂₃ := f.hom)]
+  simp only [comp₂_def, PseudoDoubleCategory.interchange,
+    PseudoDoubleCategory.hcomp_unitCell_self,
+    PseudoDoubleCategory.vcomp_assoc_right_globular_left,
+    PseudoDoubleCategory.vcomp_assoc_right_globular_middle,
+    PseudoDoubleCategory.vcomp_assoc_right_globular_right,
+    PseudoDoubleCategory.leftUnitorInv_vcomp, PseudoDoubleCategory.vcomp_id]
 
 private theorem id_whiskerLeft_aux {a b : TightBicat D} {f g : a ⟶ b} (α : f ⟶ g) :
     eqToHom (hom_ext (Category.id_comp f.hom)) ≫ α ≫
@@ -448,36 +425,32 @@ private theorem whiskerRight_comp_whiskerLeft_aux {a b c : TightBicat D}
     ((vcomp α (unitCell g₁.hom) rfl rfl : f₁ ≫ g₁ ⟶ f₂ ≫ g₁) ≫
         (vcomp (unitCell f₂.hom) β rfl rfl : f₂ ≫ g₁ ⟶ f₂ ≫ g₂) : f₁ ≫ g₁ ⟶ f₂ ≫ g₂) =
       vcomp α β rfl rfl := by
-  simp only [comp₂_def]
-  rw [PseudoDoubleCategory.interchange,
-    ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := f₂.hom) (g₁₂ := f₁.hom)
-      (f₂₃ := f₂.hom ≫ g₂.hom) (g₂₃ := f₁.hom ≫ g₁.hom),
-    ← PseudoDoubleCategory.leftUnitorInv_naturality α,
-    PseudoDoubleCategory.vcomp_assoc (f₁₂ := f₂.hom) (g₁₂ := f₁.hom)
-      (f₂₃ := g₂.hom) (g₂₃ := g₁.hom),
-    PseudoDoubleCategory.vcomp_assoc (f₁₂ := f₂.hom ≫ g₂.hom) (g₁₂ := f₁.hom ≫ g₁.hom)
-      (f₂₃ := g₂.hom) (g₂₃ := g₁.hom),
+  simp only [comp₂_def, PseudoDoubleCategory.interchange]
+  simp only [PseudoDoubleCategory.vcomp_assoc_globular_left]
+  rw [← PseudoDoubleCategory.leftUnitorInv_naturality α]
+  simp only [PseudoDoubleCategory.vcomp_assoc_right_globular_left,
+    PseudoDoubleCategory.vcomp_assoc_right_globular_middle,
+    PseudoDoubleCategory.vcomp_assoc_right_globular_right,
     PseudoDoubleCategory.leftUnitorInv_looseId_eq_rightUnitorInv_looseId,
-    PseudoDoubleCategory.leftUnitor_looseId_eq_rightUnitor_looseId,
-    PseudoDoubleCategory.rightUnitorInv_vcomp_hcomp_unitCell_vcomp_rightUnitor β]
+    PseudoDoubleCategory.leftUnitor_looseId_eq_rightUnitor_looseId]
+  simp only [PseudoDoubleCategory.vcomp_assoc_globular_left,
+    PseudoDoubleCategory.rightUnitorInv_vcomp_hcomp_unitCell_vcomp_rightUnitor]
 
 private theorem whiskerLeft_comp_whiskerRight_aux {a b c : TightBicat D}
     {f₁ f₂ : a ⟶ b} {g₁ g₂ : b ⟶ c} (α : f₁ ⟶ f₂) (β : g₁ ⟶ g₂) :
     ((vcomp (unitCell f₁.hom) β rfl rfl : f₁ ≫ g₁ ⟶ f₁ ≫ g₂) ≫
         (vcomp α (unitCell g₂.hom) rfl rfl : f₁ ≫ g₂ ⟶ f₂ ≫ g₂) : f₁ ≫ g₁ ⟶ f₂ ≫ g₂) =
       vcomp α β rfl rfl := by
-  simp only [comp₂_def]
-  rw [PseudoDoubleCategory.interchange,
-    ← PseudoDoubleCategory.vcomp_assoc (f₁₂ := f₂.hom) (g₁₂ := f₁.hom)
-      (f₂₃ := f₂.hom ≫ g₂.hom) (g₂₃ := f₁.hom ≫ g₁.hom),
-    PseudoDoubleCategory.leftUnitorInv_looseId_eq_rightUnitorInv_looseId a.obj,
-    ← PseudoDoubleCategory.rightUnitorInv_naturality α,
-    PseudoDoubleCategory.vcomp_assoc (f₁₂ := f₂.hom) (g₁₂ := f₁.hom)
-      (f₂₃ := g₂.hom) (g₂₃ := g₁.hom),
-    PseudoDoubleCategory.vcomp_assoc (f₁₂ := f₂.hom ≫ g₂.hom) (g₁₂ := f₁.hom ≫ g₁.hom)
-      (f₂₃ := g₂.hom) (g₂₃ := g₁.hom),
-    ← PseudoDoubleCategory.leftUnitorInv_looseId_eq_rightUnitorInv_looseId b.obj,
-    PseudoDoubleCategory.leftUnitorInv_vcomp_hcomp_unitCell_vcomp_leftUnitor β]
+  simp only [comp₂_def, PseudoDoubleCategory.interchange]
+  simp only [PseudoDoubleCategory.vcomp_assoc_globular_left]
+  rw [PseudoDoubleCategory.leftUnitorInv_looseId_eq_rightUnitorInv_looseId a.obj]
+  rw [← PseudoDoubleCategory.rightUnitorInv_naturality α]
+  simp only [PseudoDoubleCategory.vcomp_assoc_right_globular_left,
+    PseudoDoubleCategory.vcomp_assoc_right_globular_middle,
+    PseudoDoubleCategory.vcomp_assoc_right_globular_right,
+    ← PseudoDoubleCategory.leftUnitorInv_looseId_eq_rightUnitorInv_looseId b.obj]
+  simp only [PseudoDoubleCategory.vcomp_assoc_globular_left,
+    PseudoDoubleCategory.leftUnitorInv_vcomp_hcomp_unitCell_vcomp_leftUnitor]
 
 /-- The strict bicategory structure on `TightBicat D`. -/
 instance instBicategory : Bicategory.{x, v} (TightBicat D) where

@@ -22,8 +22,8 @@ assembles into a pseudo double category `TauCeti.ProarrowDouble F` whose tight c
 `F.obj a ⟶ F.obj b` in `M`,
 and whose cells `Cell m n f g` are 2-morphisms `m ≫ F.map g ⟶ F.map f ≫ n` in `M`.
 
-When `F` is a proarrow equipment (`CategoryTheory.Pseudofunctor.IsProarrowEquipment`), every tight
-arrow has a companion and a conjoint and the source–target functor `srcTgt (ProarrowDouble F)` is
+When `F` is a proarrow equipment (`CategoryTheory.Pseudofunctor.IsProarrowEquipment`), the
+source–target functor `srcTgt (ProarrowDouble F)` is
 both a fibration and an opfibration (`IsFibered` and `.op.IsFibered`). The loose bicategory
 `LooseBicat (ProarrowDouble F)` compares strictly with `M` (isomorphic when `F.obj` is bijective),
 and when `F` is locally full and faithful, the tight 2-category `TightBicat (ProarrowDouble F)` is
@@ -137,18 +137,18 @@ theorem cell_ext {a b c d : ProarrowDouble F} {m : Loose a b} {n : Loose c d}
   Pseudofunctor.ProarrowCell.ext h
 
 @[simp]
-theorem looseId_eq (a : ProarrowDouble F) : looseId a = 𝟙 (F.obj a.obj) := (rfl)
+theorem looseId_def (a : ProarrowDouble F) : looseId a = 𝟙 (F.obj a.obj) := (rfl)
 
 @[simp]
-theorem looseComp_eq {a b c : ProarrowDouble F} (m : Loose a b) (n : Loose b c) :
+theorem looseComp_def {a b c : ProarrowDouble F} (m : Loose a b) (n : Loose b c) :
     m ⊙ n = m ≫ n := (rfl)
 
 @[simp]
-theorem cellId_eq {a b : ProarrowDouble F} (m : Loose a b) :
+theorem cellId_def {a b : ProarrowDouble F} (m : Loose a b) :
     cellId m = Pseudofunctor.ProarrowCell.cellId F m := (rfl)
 
 @[simp]
-theorem vcomp_eq {a b c d e e' : ProarrowDouble F} {m : Loose a b} {n : Loose c d}
+theorem vcomp_def {a b c d e e' : ProarrowDouble F} {m : Loose a b} {n : Loose c d}
     {p : Loose e e'} {f : a ⟶ c} {g : b ⟶ d} {f' : c ⟶ e} {g' : d ⟶ e'}
     {f'' : a ⟶ e} {g'' : b ⟶ e'} (α : Cell m n f g) (β : Cell n p f' g')
     (hf : f ≫ f' = f'') (hg : g ≫ g' = g'') :
@@ -156,41 +156,41 @@ theorem vcomp_eq {a b c d e e' : ProarrowDouble F} {m : Loose a b} {n : Loose c 
       (congrArg InducedCategory.Hom.hom hf) (congrArg InducedCategory.Hom.hom hg) := (rfl)
 
 @[simp]
-theorem unitCell_eq {a c : ProarrowDouble F} (f : a ⟶ c) :
+theorem unitCell_def {a c : ProarrowDouble F} (f : a ⟶ c) :
     unitCell f = Pseudofunctor.ProarrowCell.unitCell F f.hom := (rfl)
 
 @[simp]
-theorem hcomp_eq {a b c a' b' c' : ProarrowDouble F} {m : Loose a b} {m' : Loose b c}
+theorem hcomp_def {a b c a' b' c' : ProarrowDouble F} {m : Loose a b} {m' : Loose b c}
     {n : Loose a' b'} {n' : Loose b' c'} {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'}
     (α : Cell m n f g) (β : Cell m' n' g h) :
     hcomp α β = Pseudofunctor.ProarrowCell.hcomp α β := (rfl)
 
 @[simp]
-theorem leftUnitor_eq {a b : ProarrowDouble F} (m : Loose a b) :
+theorem leftUnitor_def {a b : ProarrowDouble F} (m : Loose a b) :
     PseudoDoubleCategoryStruct.leftUnitor m = Pseudofunctor.ProarrowCell.leftUnitorCell F m :=
   (rfl)
 
 @[simp]
-theorem leftUnitorInv_eq {a b : ProarrowDouble F} (m : Loose a b) :
+theorem leftUnitorInv_def {a b : ProarrowDouble F} (m : Loose a b) :
     leftUnitorInv m = Pseudofunctor.ProarrowCell.leftUnitorInvCell F m := (rfl)
 
 @[simp]
-theorem rightUnitor_eq {a b : ProarrowDouble F} (m : Loose a b) :
+theorem rightUnitor_def {a b : ProarrowDouble F} (m : Loose a b) :
     PseudoDoubleCategoryStruct.rightUnitor m = Pseudofunctor.ProarrowCell.rightUnitorCell F m :=
   (rfl)
 
 @[simp]
-theorem rightUnitorInv_eq {a b : ProarrowDouble F} (m : Loose a b) :
+theorem rightUnitorInv_def {a b : ProarrowDouble F} (m : Loose a b) :
     rightUnitorInv m = Pseudofunctor.ProarrowCell.rightUnitorInvCell F m := (rfl)
 
 @[simp]
-theorem associator_eq {a b c d : ProarrowDouble F}
+theorem associator_def {a b c d : ProarrowDouble F}
     (m : Loose a b) (n : Loose b c) (p : Loose c d) :
     PseudoDoubleCategoryStruct.associator m n p =
       Pseudofunctor.ProarrowCell.associatorCell F m n p := (rfl)
 
 @[simp]
-theorem associatorInv_eq {a b c d : ProarrowDouble F}
+theorem associatorInv_def {a b c d : ProarrowDouble F}
     (m : Loose a b) (n : Loose b c) (p : Loose c d) :
     associatorInv m n p = Pseudofunctor.ProarrowCell.associatorInvCell F m n p := (rfl)
 
@@ -202,8 +202,8 @@ variable {K : Type u₁} [Bicategory.{w₁, v₁} K] {M : Type u₂} [Bicategory
   (F : K ⥤ᵖ M) [Bicategory.Strict K]
 
 /-- The cartesian restriction lift in `LooseArrow (ProarrowDouble F)` of `n` along `(f, g)`
-associated to a right adjoint `r_g` of `F.map g.hom`. Exposed so `.cell` computes to
-`restrictCell` in `restrictHom_cell`. -/
+associated to a right adjoint `r_g` of `F.map g.hom`. -/
+-- Dependent projection statements need the object and boundary maps to reduce.
 @[expose]
 def restrictHom {a b c d : ProarrowDouble F} (f : a ⟶ c) (n : Loose c d) (g : b ⟶ d)
     {r_g : F.obj d.obj ⟶ F.obj b.obj} (adj_g : F.map g.hom ⊣ r_g) :
@@ -232,32 +232,6 @@ instance isHomLift_restrictHom {a b c d : ProarrowDouble F} (f : a ⟶ c) (n : L
       (CategoryTheory.Prod.mkHom f g) (restrictHom F f n g adj_g) :=
   (LooseArrow.isHomLift_srcTgt_iff _ _ _).mpr ⟨rfl, rfl⟩
 
-private theorem vcomp_cast_left_heq {D : Type*} [Category D] [PseudoDoubleCategoryStruct D]
-    {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : Loose e e'}
-    {f₁ f₂ : a ⟶ c} {g₁ g₂ : b ⟶ d} {f' : c ⟶ e} {g' : d ⟶ e'}
-    {f₁'' f₂'' : a ⟶ e} {g₁'' g₂'' : b ⟶ e'}
-    (α : Cell m n f₁ g₁) (β : Cell n p f' g')
-    (hf₁ : f₁ = f₂) (hg₁ : g₁ = g₂)
-    (hf : f₂ ≫ f' = f₁'') (hg : g₂ ≫ g' = g₁'')
-    (hf' : f₁ ≫ f' = f₂'') (hg' : g₁ ≫ g' = g₂'') :
-    vcomp (α.cast hf₁ hg₁) β hf hg ≍ vcomp α β hf' hg' := by
-  subst hf₁ hg₁
-  rw [Cell.cast_rfl]
-  exact PseudoDoubleCategory.vcomp_heq_vcomp α β hf hg hf' hg'
-
-private theorem vcomp_cast_right_heq {D : Type*} [Category D] [PseudoDoubleCategoryStruct D]
-    {a b c d e e' : D} {m : Loose a b} {n : Loose c d} {p : Loose e e'}
-    {f : a ⟶ c} {g : b ⟶ d} {f₁ f₂ : c ⟶ e} {g₁ g₂ : d ⟶ e'}
-    {f₁'' f₂'' : a ⟶ e} {g₁'' g₂'' : b ⟶ e'}
-    (α : Cell m n f g) (β : Cell n p f₁ g₁)
-    (hf₂ : f₁ = f₂) (hg₂ : g₁ = g₂)
-    (hf : f ≫ f₂ = f₁'') (hg : g ≫ g₂ = g₁'')
-    (hf' : f ≫ f₁ = f₂'') (hg' : g ≫ g₁ = g₂'') :
-    vcomp α (β.cast hf₂ hg₂) hf hg ≍ vcomp α β hf' hg' := by
-  subst hf₂ hg₂
-  rw [Cell.cast_rfl]
-  exact PseudoDoubleCategory.vcomp_heq_vcomp α β hf hg hf' hg'
-
 instance isStronglyCartesian_restrictHom {a b c d : ProarrowDouble F} (f : a ⟶ c) (n : Loose c d)
     (g : b ⟶ d) {r_g : F.obj d.obj ⟶ F.obj b.obj} (adj_g : F.map g.hom ⊣ r_g) :
     (PseudoDoubleCategory.srcTgt (ProarrowDouble F)).IsStronglyCartesian
@@ -265,6 +239,7 @@ instance isStronglyCartesian_restrictHom {a b c d : ProarrowDouble F} (f : a ⟶
   universal_property' {X'} fg' φ' hφ' := by
     rcases X' with ⟨x₁, x₂, m'⟩
     rcases fg' with ⟨f', g'⟩
+    -- Product hom components are tight arrows; these ascriptions expose their endpoints.
     let l' : x₁ ⟶ a := f'
     let r' : x₂ ⟶ b := g'
     obtain ⟨hleft, hright⟩ := (LooseArrow.isHomLift_srcTgt_iff _ _ φ').mp hφ'
@@ -280,7 +255,7 @@ instance isStronglyCartesian_restrictHom {a b c d : ProarrowDouble F} (f : a ⟶
       rw [← Pseudofunctor.ProarrowCell.restrictLift_vcomp_restrictCell
           F f.hom n adj_g (congrArg InducedCategory.Hom.hom hleft').symm
           (congrArg InducedCategory.Hom.hom hright').symm φ'.cell,
-        ← ProarrowDouble.vcomp_eq]
+        ← ProarrowDouble.vcomp_def]
       exact PseudoDoubleCategory.vcomp_heq_vcomp liftCell _ rfl rfl hleft'.symm hright'.symm
     · rintro χ ⟨hχlift, hχcomp⟩
       obtain ⟨hχl, hχr⟩ := (LooseArrow.isHomLift_srcTgt_iff _ _ χ).mp hχlift
@@ -292,8 +267,10 @@ instance isStronglyCartesian_restrictHom {a b c d : ProarrowDouble F} (f : a ⟶
       simp only [LooseArrow.comp_cell, restrictHom_cell] at hcell
       refine Pseudofunctor.ProarrowCell.restrictLift_unique F f.hom n adj_g _ _ φ'.cell _ ?_
       refine eq_of_heq (HEq.trans ?_ hcell)
-      rw [← ProarrowDouble.vcomp_eq]
-      exact vcomp_cast_left_heq χ.cell _ hχl' hχr' hleft'.symm hright'.symm rfl rfl
+      rw [← ProarrowDouble.vcomp_def]
+      exact (PseudoDoubleCategory.vcomp_cast_left χ.cell _ hχl' hχr'
+        hleft'.symm hright'.symm).heq.trans
+          (PseudoDoubleCategory.vcomp_heq_vcomp χ.cell _ _ _ rfl rfl)
 
 /-- If every 1-morphism in the image of `F` has a right adjoint in `M`, then
 `srcTgt (ProarrowDouble F)` is a fibration. -/
@@ -304,6 +281,7 @@ theorem isFibered_srcTgt_of_isLeftAdjoint
     rcases X with ⟨s, t, m⟩
     rcases Y with ⟨a, b⟩
     rcases fg with ⟨f, g⟩
+    -- Product hom components have the same underlying tight arrows.
     let f' : a ⟶ s := f
     let g' : b ⟶ t := g
     have : IsLeftAdjoint (F.map g'.hom) := h g'.hom
@@ -316,8 +294,8 @@ instance isFibered_srcTgt [F.IsProarrowEquipment] :
   isFibered_srcTgt_of_isLeftAdjoint F fun _ => inferInstance
 
 /-- The cocartesian extension lift in `LooseArrow (ProarrowDouble F)` of `m` along `(f, g)`
-associated to a right adjoint `r_f` of `F.map f.hom`. Exposed so `.cell` computes to
-`extendCell` in `extendHom_cell`. -/
+associated to a right adjoint `r_f` of `F.map f.hom`. -/
+-- Dependent projection statements need the object and boundary maps to reduce.
 @[expose]
 def extendHom {a b c d : ProarrowDouble F} {f : a ⟶ c} {r_f : F.obj c.obj ⟶ F.obj a.obj}
     (adj_f : F.map f.hom ⊣ r_f) (m : Loose a b) (g : b ⟶ d) :
@@ -353,6 +331,7 @@ instance isStronglyCocartesian_extendHom {a b c d : ProarrowDouble F} {f : a ⟶
   universal_property' {Y'} fg' φ' hφ' := by
     rcases Y' with ⟨y₁, y₂, p'⟩
     rcases fg' with ⟨f', g'⟩
+    -- Product hom components are tight arrows; these ascriptions expose their endpoints.
     let l' : c ⟶ y₁ := f'
     let r' : d ⟶ y₂ := g'
     obtain ⟨hleft, hright⟩ := (LooseArrow.isHomLift_srcTgt_iff _ _ φ').mp hφ'
@@ -368,7 +347,7 @@ instance isStronglyCocartesian_extendHom {a b c d : ProarrowDouble F} {f : a ⟶
       rw [← Pseudofunctor.ProarrowCell.extendCell_vcomp_extendDesc
           F adj_f m g.hom (congrArg InducedCategory.Hom.hom hleft').symm
           (congrArg InducedCategory.Hom.hom hright').symm φ'.cell,
-        ← ProarrowDouble.vcomp_eq]
+        ← ProarrowDouble.vcomp_def]
       exact PseudoDoubleCategory.vcomp_heq_vcomp _ descCell rfl rfl hleft'.symm hright'.symm
     · rintro χ ⟨hχlift, hχcomp⟩
       obtain ⟨hχl, hχr⟩ := (LooseArrow.isHomLift_srcTgt_iff _ _ χ).mp hχlift
@@ -380,8 +359,10 @@ instance isStronglyCocartesian_extendHom {a b c d : ProarrowDouble F} {f : a ⟶
       simp only [LooseArrow.comp_cell, extendHom_cell] at hcell
       refine Pseudofunctor.ProarrowCell.extendDesc_unique F adj_f m g.hom _ _ φ'.cell _ ?_
       refine eq_of_heq (HEq.trans ?_ hcell)
-      rw [← ProarrowDouble.vcomp_eq]
-      exact vcomp_cast_right_heq _ χ.cell hχl' hχr' hleft'.symm hright'.symm rfl rfl
+      rw [← ProarrowDouble.vcomp_def]
+      exact (PseudoDoubleCategory.vcomp_cast_right _ χ.cell hχl' hχr'
+        hleft'.symm hright'.symm).heq.trans
+          (PseudoDoubleCategory.vcomp_heq_vcomp _ χ.cell _ _ rfl rfl)
 
 /-- If every 1-morphism in the image of `F` has a right adjoint in `M`, then
 `srcTgt (ProarrowDouble F)` is an opfibration (its opposite is fibered). -/
@@ -392,6 +373,7 @@ theorem isFibered_srcTgt_op_of_isLeftAdjoint
     rcases X with ⟨s, t, m⟩
     rcases Y with ⟨c, d⟩
     rcases fg with ⟨f, g⟩
+    -- Product hom components have the same underlying tight arrows.
     let f' : s ⟶ c := f
     let g' : t ⟶ d := g
     have : IsLeftAdjoint (F.map f'.hom) := h f'.hom
@@ -412,6 +394,7 @@ variable {K : Type u₁} [Bicategory.{w₁, v₁} K] {M : Type u₂} [Bicategory
 
 /-- The strict pseudofunctor from `LooseBicat (ProarrowDouble F)` to `M`, sending `a` to
 `F.obj a.obj.obj`, 1-cells to themselves, and globular cells to their underlying 2-morphisms. -/
+-- Dependent projection statements need the object and boundary maps to reduce.
 @[expose]
 def looseBicatToTarget : StrictPseudofunctor (LooseBicat (ProarrowDouble F)) M :=
   StrictPseudofunctor.mk'
@@ -420,12 +403,12 @@ def looseBicatToTarget : StrictPseudofunctor (LooseBicat (ProarrowDouble F)) M :
       map₂ := fun {a b} {m n} (α : F.ProarrowCell m n (𝟙 a.obj.obj) (𝟙 b.obj.obj)) =>
         Pseudofunctor.ProarrowCell.toHom₂ F α
       map₂_id := fun {a b} (m : F.obj a.obj.obj ⟶ F.obj b.obj.obj) => by
-        rw [LooseHom.id_def (a := a.obj) (b := b.obj) m, cellId_eq,
+        rw [LooseHom.id_def (a := a.obj) (b := b.obj) m, cellId_def,
           ← Pseudofunctor.ProarrowCell.ofHom₂_id, Pseudofunctor.ProarrowCell.toHom₂_ofHom₂]
       map₂_comp := fun {a b} {m n p}
           (α : F.ProarrowCell m n (𝟙 a.obj.obj) (𝟙 b.obj.obj))
           (β : F.ProarrowCell n p (𝟙 a.obj.obj) (𝟙 b.obj.obj)) => by
-        rw [LooseHom.comp_def (a := a.obj) (b := b.obj) α β, vcomp_eq,
+        rw [LooseHom.comp_def (a := a.obj) (b := b.obj) α β, vcomp_def,
           ← Pseudofunctor.ProarrowCell.ofHom₂_toHom₂ F α,
           ← Pseudofunctor.ProarrowCell.ofHom₂_toHom₂ F β,
           Pseudofunctor.ProarrowCell.ofHom₂_comp]
@@ -433,7 +416,7 @@ def looseBicatToTarget : StrictPseudofunctor (LooseBicat (ProarrowDouble F)) M :
       map₂_whisker_left := fun {a b c} (m : F.obj a.obj.obj ⟶ F.obj b.obj.obj) {g g'}
           (η : F.ProarrowCell g g' (𝟙 b.obj.obj) (𝟙 c.obj.obj)) => by
         have hη := (Pseudofunctor.ProarrowCell.ofHom₂_toHom₂ F η).symm
-        simp only [LooseBicat.whiskerLeft_def, Globular.whiskerLeft_def, cellId_eq, hcomp_eq,
+        simp only [LooseBicat.whiskerLeft_def, Globular.whiskerLeft_def, cellId_def, hcomp_def,
           eqToHom_refl, Category.id_comp, Category.comp_id]
         rw [hη, ← Pseudofunctor.ProarrowCell.ofHom₂_id,
           Pseudofunctor.ProarrowCell.hcomp_ofHom₂, Pseudofunctor.ProarrowCell.toHom₂_ofHom₂]
@@ -442,19 +425,19 @@ def looseBicatToTarget : StrictPseudofunctor (LooseBicat (ProarrowDouble F)) M :
           (η : F.ProarrowCell f f' (𝟙 a.obj.obj) (𝟙 b.obj.obj))
           (g : F.obj b.obj.obj ⟶ F.obj c.obj.obj) => by
         have hη := (Pseudofunctor.ProarrowCell.ofHom₂_toHom₂ F η).symm
-        simp only [LooseBicat.whiskerRight_def, Globular.whiskerRight_def, cellId_eq, hcomp_eq,
+        simp only [LooseBicat.whiskerRight_def, Globular.whiskerRight_def, cellId_def, hcomp_def,
           eqToHom_refl, Category.id_comp, Category.comp_id]
         rw [hη, ← Pseudofunctor.ProarrowCell.ofHom₂_id,
           Pseudofunctor.ProarrowCell.hcomp_ofHom₂, Pseudofunctor.ProarrowCell.toHom₂_ofHom₂]
         simp
       map₂_left_unitor := fun {a b} (m : F.obj a.obj.obj ⟶ F.obj b.obj.obj) => by
-        simp [LooseBicat.leftUnitor_hom, leftUnitor_eq]
+        simp [LooseBicat.leftUnitor_hom, leftUnitor_def]
       map₂_right_unitor := fun {a b} (m : F.obj a.obj.obj ⟶ F.obj b.obj.obj) => by
-        simp [LooseBicat.rightUnitor_hom, rightUnitor_eq]
+        simp [LooseBicat.rightUnitor_hom, rightUnitor_def]
       map₂_associator := fun {a b c d} (m : F.obj a.obj.obj ⟶ F.obj b.obj.obj)
           (n : F.obj b.obj.obj ⟶ F.obj c.obj.obj)
           (p : F.obj c.obj.obj ⟶ F.obj d.obj.obj) => by
-        simp [LooseBicat.associator_hom, associator_eq] }
+        simp [LooseBicat.associator_hom, associator_def] }
 
 @[simp]
 theorem looseBicatToTarget_obj (a : LooseBicat (ProarrowDouble F)) :
@@ -473,18 +456,18 @@ theorem looseBicatToTarget_map₂ {a b : LooseBicat (ProarrowDouble F)}
       Pseudofunctor.ProarrowCell.toHom₂ F α := (rfl)
 
 /-- The inverse hom-category functor `(F.obj a.obj ⟶ F.obj b.obj) ⥤ LooseHom a b` on
-`ProarrowDouble F`. Exposed so `obj` and `map` compute to the target morphisms and framed
-2-cells in `looseHomIsoCat`. -/
+`ProarrowDouble F`. -/
+-- Dependent projection statements need the object and boundary maps to reduce.
 @[expose]
 def looseHomOfTarget (a b : ProarrowDouble F) :
     (F.obj a.obj ⟶ F.obj b.obj) ⥤ LooseHom a b where
   obj m := (m : LooseHom a b)
   map φ := (Pseudofunctor.ProarrowCell.ofHom₂ F φ : _ ⟶ _)
   map_id m := by
-    rw [LooseHom.id_def (a := a) (b := b) m, cellId_eq]
+    rw [LooseHom.id_def (a := a) (b := b) m, cellId_def]
     exact Pseudofunctor.ProarrowCell.ofHom₂_id F m
   map_comp {m n p} ψ θ := by
-    rw [LooseHom.comp_def (a := a) (b := b) (m := m) (n := n) (p := p), vcomp_eq]
+    rw [LooseHom.comp_def (a := a) (b := b) (m := m) (n := n) (p := p), vcomp_def]
     exact (Pseudofunctor.ProarrowCell.ofHom₂_comp (F := F) ψ θ).symm
 
 @[simp]
@@ -506,29 +489,17 @@ def looseHomIsoCat (a b : ProarrowDouble F) :
   counit_eq := Functor.hext (fun _ => rfl) fun _ _ φ =>
     heq_of_eq (Pseudofunctor.ProarrowCell.toHom₂_ofHom₂ F φ)
 
+/-- The loose comparison induces an isomorphism on every hom-category. -/
+instance isIso_looseBicatToTarget_mapFunctor (a b : LooseBicat (ProarrowDouble F)) :
+    ((looseBicatToTarget F).mapFunctor a b).IsIso :=
+  (looseHomIsoCat F a.obj b.obj).isIso_functor
+
+/-- The loose comparison is bijective on 2-cells. -/
 theorem looseBicatToTarget_map₂_bijective {a b : LooseBicat (ProarrowDouble F)}
     (m n : F.obj a.obj.obj ⟶ F.obj b.obj.obj) :
     Function.Bijective
-      ((looseBicatToTarget F).map₂ (a := a) (b := b) (f := m) (g := n)) := by
-  have h :
-      (looseBicatToTarget F).map₂ (a := a) (b := b) (f := m) (g := n) =
-        Pseudofunctor.ProarrowCell.globularEquiv F m n :=
-    funext fun α => (Pseudofunctor.ProarrowCell.globularEquiv_apply F α).symm
-  rw [h]
-  exact (Pseudofunctor.ProarrowCell.globularEquiv F m n).bijective
-
-instance full_looseBicatToTarget_mapFunctor (a b : LooseBicat (ProarrowDouble F)) :
-    ((looseBicatToTarget F).mapFunctor a b).Full :=
-  ⟨fun {m n} φ => ⟨(Pseudofunctor.ProarrowCell.ofHom₂ F φ :
-      (m : a ⟶ b) ⟶ (n : a ⟶ b)),
-    Pseudofunctor.ProarrowCell.toHom₂_ofHom₂ F φ⟩⟩
-
-instance faithful_looseBicatToTarget_mapFunctor (a b : LooseBicat (ProarrowDouble F)) :
-    ((looseBicatToTarget F).mapFunctor a b).Faithful :=
-  ⟨fun {m n} {α β} h => by
-    simp only [PrelaxFunctor.mapFunctor_map, looseBicatToTarget_map₂,
-      ← Pseudofunctor.ProarrowCell.globularEquiv_apply] at h
-    exact (Pseudofunctor.ProarrowCell.globularEquiv F m n).injective h⟩
+      ((looseBicatToTarget F).map₂ (a := a) (b := b) (f := m) (g := n)) :=
+  (Functor.FullyFaithful.ofFullyFaithful ((looseBicatToTarget F).mapFunctor a b)).map_bijective m n
 
 /-- If `M` is a strict bicategory, then `LooseBicat (ProarrowDouble F)` is strict. -/
 theorem strict_looseBicat_of_strict [Bicategory.Strict M] :
@@ -536,87 +507,6 @@ theorem strict_looseBicat_of_strict [Bicategory.Strict M] :
   (looseBicatToTarget F).strict_of_injective (fun _ _ _ _ h => h)
 
 section BijectiveObj
-
-private abbrev castHom {x x' y y' : M} (hx : x = x') (hy : y = y') (m : x ⟶ y) : x' ⟶ y' :=
-  match hx, hy with | rfl, rfl => m
-
-private theorem castHom_rfl {x y : M} (m : x ⟶ y) : castHom rfl rfl m = m := rfl
-
-private theorem castHom_heq {x x' y y' : M} (hx : x = x') (hy : y = y') (m : x ⟶ y) :
-    castHom hx hy m ≍ m := by
-  subst hx hy
-  rfl
-
-private theorem castHom_id {x x' : M} (hx : x = x') : castHom hx hx (𝟙 x) = 𝟙 x' := by
-  subst hx
-  rfl
-
-private theorem castHom_comp {x x' y y' z z' : M} (hx : x = x') (hy : y = y') (hz : z = z')
-    (m : x ⟶ y) (n : y ⟶ z) :
-    castHom hx hz (m ≫ n) = castHom hx hy m ≫ castHom hy hz n := by
-  subst hx hy hz
-  rfl
-
-private abbrev castHom₂ {x x' y y' : M} (hx : x = x') (hy : y = y') {m n : x ⟶ y}
-    (η : m ⟶ n) : castHom hx hy m ⟶ castHom hx hy n :=
-  match hx, hy with | rfl, rfl => η
-
-private theorem castHom₂_rfl {x y : M} {m n : x ⟶ y} (η : m ⟶ n) :
-    castHom₂ rfl rfl η = η := rfl
-
-private theorem castHom₂_heq {x x' y y' : M} (hx : x = x') (hy : y = y')
-    {m n : x ⟶ y} (η : m ⟶ n) : castHom₂ hx hy η ≍ η := by
-  subst hx hy
-  rfl
-
-private theorem castHom₂_id {x x' y y' : M} (hx : x = x') (hy : y = y') (m : x ⟶ y) :
-    castHom₂ hx hy (𝟙 m) = 𝟙 (castHom hx hy m) := by
-  subst hx hy
-  rfl
-
-private theorem castHom₂_comp {x x' y y' : M} (hx : x = x') (hy : y = y')
-    {m n p : x ⟶ y} (η : m ⟶ n) (θ : n ⟶ p) :
-    castHom₂ hx hy (η ≫ θ) = castHom₂ hx hy η ≫ castHom₂ hx hy θ := by
-  subst hx hy
-  rfl
-
-private theorem castHom₂_whiskerLeft {x x' y y' z z' : M} (hx : x = x') (hy : y = y')
-    (hz : z = z') (m : x ⟶ y) {n n' : y ⟶ z} (η : n ⟶ n') :
-    castHom₂ hx hz (m ◁ η) =
-      eqToHom (castHom_comp hx hy hz m n) ≫ castHom hx hy m ◁ castHom₂ hy hz η ≫
-        eqToHom (castHom_comp hx hy hz m n').symm := by
-  subst hx hy hz
-  simp
-
-private theorem castHom₂_whiskerRight {x x' y y' z z' : M} (hx : x = x') (hy : y = y')
-    (hz : z = z') {m m' : x ⟶ y} (η : m ⟶ m') (n : y ⟶ z) :
-    castHom₂ hx hz (η ▷ n) =
-      eqToHom (castHom_comp hx hy hz m n) ≫ castHom₂ hx hy η ▷ castHom hy hz n ≫
-        eqToHom (castHom_comp hx hy hz m' n).symm := by
-  subst hx hy hz
-  simp
-
-private theorem castHom₂_left_unitor {x x' y y' : M} (hx : x = x') (hy : y = y') (m : x ⟶ y) :
-    castHom₂ hx hy (λ_ m).hom =
-      eqToHom (by rw [castHom_comp hx hx hy, castHom_id hx]) ≫ (λ_ (castHom hx hy m)).hom := by
-  subst hx hy
-  simp
-
-private theorem castHom₂_right_unitor {x x' y y' : M} (hx : x = x') (hy : y = y') (m : x ⟶ y) :
-    castHom₂ hx hy (ρ_ m).hom =
-      eqToHom (by rw [castHom_comp hx hy hy, castHom_id hy]) ≫ (ρ_ (castHom hx hy m)).hom := by
-  subst hx hy
-  simp
-
-private theorem castHom₂_associator {x x' y y' z z' w w' : M}
-    (hx : x = x') (hy : y = y') (hz : z = z') (hw : w = w')
-    (m : x ⟶ y) (n : y ⟶ z) (p : z ⟶ w) :
-    castHom₂ hx hw (α_ m n p).hom =
-      eqToHom (by simp only [castHom_comp hx hz hw, castHom_comp hx hy hz]) ≫
-        (α_ (castHom hx hy m) (castHom hy hz n) (castHom hz hw p)).hom ≫
-        eqToHom (by simp only [castHom_comp hx hy hw, castHom_comp hy hz hw]) := by
-  subst hx hy hz hw
-  simp
 
 /-- When `F.obj` is bijective, `looseBicatToTarget F` is bijective on objects. -/
 theorem looseBicatToTarget_obj_bijective (hobj : Function.Bijective F.obj) :
@@ -630,26 +520,26 @@ theorem looseBicatToTarget_obj_bijective (hobj : Function.Bijective F.obj) :
       ⟨LooseBicat.mk (ProarrowDouble.mk (Classical.choose (hobj.surjective y))),
         Classical.choose_spec (hobj.surjective y)⟩⟩
 
-private theorem castHom_id_functor (hobj : Function.Bijective F.obj) (x : M) :
-    (castHom (M := M) (Classical.choose_spec (hobj.surjective x)).symm
-        (Classical.choose_spec (hobj.surjective x)).symm (𝟙 x) :
-        LooseBicat.mk (ProarrowDouble.mk (Classical.choose (hobj.surjective x))) ⟶
-          LooseBicat.mk (ProarrowDouble.mk (Classical.choose (hobj.surjective x)))) =
-      𝟙 (LooseBicat.mk (ProarrowDouble.mk (Classical.choose (hobj.surjective x)))) := by
-  rw [LooseBicat.id_def, looseId_eq]
-  exact castHom_id (Classical.choose_spec (hobj.surjective x)).symm
+private theorem castHom_id_functor (hobj : Function.Surjective F.obj) (x : M) :
+    (castHom (B := M) (Classical.choose_spec (hobj x)).symm
+        (Classical.choose_spec (hobj x)).symm (𝟙 x) :
+        LooseBicat.mk (ProarrowDouble.mk (Classical.choose (hobj x))) ⟶
+          LooseBicat.mk (ProarrowDouble.mk (Classical.choose (hobj x)))) =
+      𝟙 (LooseBicat.mk (ProarrowDouble.mk (Classical.choose (hobj x)))) := by
+  rw [LooseBicat.id_def, looseId_def]
+  exact castHom_id (Classical.choose_spec (hobj x)).symm
 
 omit [Bicategory.Strict K] in
-private theorem castHom_comp_functor (hobj : Function.Bijective F.obj) {x y z : M}
+private theorem castHom_comp_functor (hobj : Function.Surjective F.obj) {x y z : M}
     (m : x ⟶ y) (n : y ⟶ z) :
-    (castHom (M := M) (Classical.choose_spec (hobj.surjective x)).symm
-        (Classical.choose_spec (hobj.surjective z)).symm (m ≫ n) :
-        F.obj (Classical.choose (hobj.surjective x)) ⟶
-          F.obj (Classical.choose (hobj.surjective z))) =
-      (castHom (M := M) (Classical.choose_spec (hobj.surjective x)).symm
-          (Classical.choose_spec (hobj.surjective y)).symm m) ≫
-        (castHom (M := M) (Classical.choose_spec (hobj.surjective y)).symm
-          (Classical.choose_spec (hobj.surjective z)).symm n) :=
+    (castHom (B := M) (Classical.choose_spec (hobj x)).symm
+        (Classical.choose_spec (hobj z)).symm (m ≫ n) :
+        F.obj (Classical.choose (hobj x)) ⟶
+          F.obj (Classical.choose (hobj z))) =
+      (castHom (B := M) (Classical.choose_spec (hobj x)).symm
+          (Classical.choose_spec (hobj y)).symm m) ≫
+        (castHom (B := M) (Classical.choose_spec (hobj y)).symm
+          (Classical.choose_spec (hobj z)).symm n) :=
   castHom_comp _ _ _ m n
 
 private theorem toHom₂_eqToHom {a b : ProarrowDouble F} {m n : LooseHom a b} (h : m = n) :
@@ -657,7 +547,7 @@ private theorem toHom₂_eqToHom {a b : ProarrowDouble F} {m n : LooseHom a b} (
       @eqToHom (F.obj a.obj ⟶ F.obj b.obj)
         (Bicategory.homCategory (F.obj a.obj) (F.obj b.obj)).toCategoryStruct m n h := by
   subst h
-  rw [eqToHom_refl, eqToHom_refl, LooseHom.id_def, cellId_eq,
+  rw [eqToHom_refl, eqToHom_refl, LooseHom.id_def, cellId_def,
     ← Pseudofunctor.ProarrowCell.ofHom₂_id, Pseudofunctor.ProarrowCell.toHom₂_ofHom₂]
 
 private theorem toHom₂_comp {a b : ProarrowDouble F} {m n p : LooseHom a b}
@@ -666,113 +556,115 @@ private theorem toHom₂_comp {a b : ProarrowDouble F} {m n p : LooseHom a b}
       Pseudofunctor.ProarrowCell.toHom₂ F α ≫ Pseudofunctor.ProarrowCell.toHom₂ F β :=
   (looseBicatToTarget F).map₂_comp (a := ⟨a⟩) (b := ⟨b⟩) α β
 
-private theorem looseBicatOfTarget_whiskerLeft (hobj : Function.Bijective F.obj)
+private noncomputable abbrev targetObj (hobj : Function.Surjective F.obj) (x : M) :
+    LooseBicat (ProarrowDouble F) := ⟨⟨Classical.choose (hobj x)⟩⟩
+
+private noncomputable abbrev targetMap (hobj : Function.Surjective F.obj) {x y : M} (m : x ⟶ y) :
+    targetObj F hobj x ⟶ targetObj F hobj y :=
+  castHom (B := M) (Classical.choose_spec (hobj x)).symm (Classical.choose_spec (hobj y)).symm m
+
+private theorem looseBicatOfTarget_whiskerLeft (hobj : Function.Surjective F.obj)
     {x y z : M} (m : x ⟶ y) {n n' : y ⟶ z} (η : n ⟶ n') :
-    let hpre (w : M) : F.obj (Classical.choose (hobj.surjective w)) = w :=
-      Classical.choose_spec (hobj.surjective w)
-    let ob (w : M) : LooseBicat (ProarrowDouble F) :=
-      LooseBicat.mk (ProarrowDouble.mk (Classical.choose (hobj.surjective w)))
-    let mapH {u v : M} (k : u ⟶ v) : ob u ⟶ ob v :=
-      castHom (M := M) (hpre u).symm (hpre v).symm k
-    let η' : mapH n ⟶ mapH n' :=
-      Pseudofunctor.ProarrowCell.ofHom₂ F (castHom₂ (M := M) (hpre y).symm (hpre z).symm η)
+    let η' : targetMap F hobj n ⟶ targetMap F hobj n' :=
+      Pseudofunctor.ProarrowCell.ofHom₂ F
+        (castHom₂ (B := M) (Classical.choose_spec (hobj y)).symm
+          (Classical.choose_spec (hobj z)).symm η)
     (Pseudofunctor.ProarrowCell.ofHom₂ F
-        (castHom₂ (M := M) (hpre x).symm (hpre z).symm (m ◁ η)) :
-        mapH (m ≫ n) ⟶ mapH (m ≫ n')) =
-      (eqToHom (castHom_comp_functor F hobj m n) : mapH (m ≫ n) ⟶ mapH m ≫ mapH n) ≫
-        (mapH m ◁ η') ≫
-        (eqToHom (castHom_comp_functor F hobj m n').symm : mapH m ≫ mapH n' ⟶ mapH (m ≫ n')) := by
-  intro hpre ob mapH η'
-  dsimp only [ob, mapH, η']
+        (castHom₂ (B := M) (Classical.choose_spec (hobj x)).symm
+          (Classical.choose_spec (hobj z)).symm (m ◁ η)) :
+        targetMap F hobj (m ≫ n) ⟶ targetMap F hobj (m ≫ n')) =
+      (eqToHom (castHom_comp_functor F hobj m n) :
+        targetMap F hobj (m ≫ n) ⟶ targetMap F hobj m ≫ targetMap F hobj n) ≫
+        (targetMap F hobj m ◁ η') ≫
+        (eqToHom (castHom_comp_functor F hobj m n').symm :
+        targetMap F hobj m ≫ targetMap F hobj n' ⟶ targetMap F hobj (m ≫ n')) := by
+  intro η'
+  dsimp only [targetMap, η']
   apply (Pseudofunctor.ProarrowCell.globularEquiv F _ _).injective
   rw [Pseudofunctor.ProarrowCell.globularEquiv_apply,
     Pseudofunctor.ProarrowCell.globularEquiv_apply,
     Pseudofunctor.ProarrowCell.toHom₂_ofHom₂,
-    castHom₂_whiskerLeft (hy := (hpre y).symm),
+    castHom₂_whiskerLeft (hy := (Classical.choose_spec (hobj y)).symm),
     toHom₂_comp, toHom₂_comp, toHom₂_eqToHom, toHom₂_eqToHom]
-  simp [LooseBicat.whiskerLeft_def, Globular.whiskerLeft_def, cellId_eq, hcomp_eq,
+  simp [LooseBicat.whiskerLeft_def, Globular.whiskerLeft_def, cellId_def, hcomp_def,
     ← Pseudofunctor.ProarrowCell.ofHom₂_id, Pseudofunctor.ProarrowCell.hcomp_ofHom₂]
 
-private theorem looseBicatOfTarget_whiskerRight (hobj : Function.Bijective F.obj)
+private theorem looseBicatOfTarget_whiskerRight (hobj : Function.Surjective F.obj)
     {x y z : M} {m m' : x ⟶ y} (η : m ⟶ m') (n : y ⟶ z) :
-    let hpre (w : M) : F.obj (Classical.choose (hobj.surjective w)) = w :=
-      Classical.choose_spec (hobj.surjective w)
-    let ob (w : M) : LooseBicat (ProarrowDouble F) :=
-      LooseBicat.mk (ProarrowDouble.mk (Classical.choose (hobj.surjective w)))
-    let mapH {u v : M} (k : u ⟶ v) : ob u ⟶ ob v :=
-      castHom (M := M) (hpre u).symm (hpre v).symm k
-    let η' : mapH m ⟶ mapH m' :=
-      Pseudofunctor.ProarrowCell.ofHom₂ F (castHom₂ (M := M) (hpre x).symm (hpre y).symm η)
+    let η' : targetMap F hobj m ⟶ targetMap F hobj m' :=
+      Pseudofunctor.ProarrowCell.ofHom₂ F
+        (castHom₂ (B := M) (Classical.choose_spec (hobj x)).symm
+          (Classical.choose_spec (hobj y)).symm η)
     (Pseudofunctor.ProarrowCell.ofHom₂ F
-        (castHom₂ (M := M) (hpre x).symm (hpre z).symm (η ▷ n)) :
-        mapH (m ≫ n) ⟶ mapH (m' ≫ n)) =
-      (eqToHom (castHom_comp_functor F hobj m n) : mapH (m ≫ n) ⟶ mapH m ≫ mapH n) ≫
-        (η' ▷ mapH n) ≫
-        (eqToHom (castHom_comp_functor F hobj m' n).symm : mapH m' ≫ mapH n ⟶ mapH (m' ≫ n)) := by
-  intro hpre ob mapH η'
-  dsimp only [ob, mapH, η']
+        (castHom₂ (B := M) (Classical.choose_spec (hobj x)).symm
+          (Classical.choose_spec (hobj z)).symm (η ▷ n)) :
+        targetMap F hobj (m ≫ n) ⟶ targetMap F hobj (m' ≫ n)) =
+      (eqToHom (castHom_comp_functor F hobj m n) :
+        targetMap F hobj (m ≫ n) ⟶ targetMap F hobj m ≫ targetMap F hobj n) ≫
+        (η' ▷ targetMap F hobj n) ≫
+        (eqToHom (castHom_comp_functor F hobj m' n).symm :
+        targetMap F hobj m' ≫ targetMap F hobj n ⟶ targetMap F hobj (m' ≫ n)) := by
+  intro η'
+  dsimp only [targetMap, η']
   apply (Pseudofunctor.ProarrowCell.globularEquiv F _ _).injective
   rw [Pseudofunctor.ProarrowCell.globularEquiv_apply,
     Pseudofunctor.ProarrowCell.globularEquiv_apply,
     Pseudofunctor.ProarrowCell.toHom₂_ofHom₂,
-    castHom₂_whiskerRight (hy := (hpre y).symm),
+    castHom₂_whiskerRight (hy := (Classical.choose_spec (hobj y)).symm),
     toHom₂_comp, toHom₂_comp, toHom₂_eqToHom, toHom₂_eqToHom]
-  simp [LooseBicat.whiskerRight_def, Globular.whiskerRight_def, cellId_eq, hcomp_eq,
+  simp [LooseBicat.whiskerRight_def, Globular.whiskerRight_def, cellId_def, hcomp_def,
     ← Pseudofunctor.ProarrowCell.ofHom₂_id, Pseudofunctor.ProarrowCell.hcomp_ofHom₂]
 
-private theorem looseBicatOfTarget_associator (hobj : Function.Bijective F.obj)
+private theorem looseBicatOfTarget_associator (hobj : Function.Surjective F.obj)
     {x y z w : M} (m : x ⟶ y) (n : y ⟶ z) (p : z ⟶ w) :
-    let hpre (t : M) : F.obj (Classical.choose (hobj.surjective t)) = t :=
-      Classical.choose_spec (hobj.surjective t)
-    let ob (t : M) : LooseBicat (ProarrowDouble F) :=
-      LooseBicat.mk (ProarrowDouble.mk (Classical.choose (hobj.surjective t)))
-    let mapH {u v : M} (k : u ⟶ v) : ob u ⟶ ob v :=
-      castHom (M := M) (hpre u).symm (hpre v).symm k
     (Pseudofunctor.ProarrowCell.ofHom₂ F
-        (castHom₂ (M := M) (hpre x).symm (hpre w).symm (α_ m n p).hom) :
-        mapH ((m ≫ n) ≫ p) ⟶ mapH (m ≫ n ≫ p)) =
+        (castHom₂ (B := M) (Classical.choose_spec (hobj x)).symm
+          (Classical.choose_spec (hobj w)).symm (α_ m n p).hom) :
+        targetMap F hobj ((m ≫ n) ≫ p) ⟶ targetMap F hobj (m ≫ n ≫ p)) =
       (eqToHom (by
-          dsimp only [mapH, ob, LooseBicat.comp_def, looseComp_eq]
+          dsimp only [targetMap, targetObj, LooseBicat.comp_def, looseComp_def]
           rw [castHom_comp_functor F hobj (m ≫ n) p, castHom_comp_functor F hobj m n]
           rfl) :
-          mapH ((m ≫ n) ≫ p) ⟶ (mapH m ≫ mapH n) ≫ mapH p) ≫
-        (α_ (mapH m) (mapH n) (mapH p)).hom ≫
+          targetMap F hobj ((m ≫ n) ≫ p) ⟶
+          (targetMap F hobj m ≫ targetMap F hobj n) ≫ targetMap F hobj p) ≫
+        (α_ (targetMap F hobj m) (targetMap F hobj n) (targetMap F hobj p)).hom ≫
         (eqToHom (by
-          dsimp only [mapH, ob, LooseBicat.comp_def, looseComp_eq]
+          dsimp only [targetMap, targetObj, LooseBicat.comp_def, looseComp_def]
           rw [castHom_comp_functor F hobj m (n ≫ p), castHom_comp_functor F hobj n p]
           rfl) :
-          mapH m ≫ mapH n ≫ mapH p ⟶ mapH (m ≫ n ≫ p)) := by
-  intro hpre ob mapH
-  dsimp only [ob, mapH]
+          targetMap F hobj m ≫ targetMap F hobj n ≫ targetMap F hobj p ⟶
+          targetMap F hobj (m ≫ n ≫ p)) := by
+  dsimp only [targetMap]
   apply (Pseudofunctor.ProarrowCell.globularEquiv F _ _).injective
   rw [Pseudofunctor.ProarrowCell.globularEquiv_apply,
     Pseudofunctor.ProarrowCell.globularEquiv_apply,
     Pseudofunctor.ProarrowCell.toHom₂_ofHom₂,
-    castHom₂_associator (hy := (hpre y).symm) (hz := (hpre z).symm),
+    castHom₂_associator (hy := (Classical.choose_spec (hobj y)).symm)
+      (hz := (Classical.choose_spec (hobj z)).symm),
     toHom₂_comp, toHom₂_comp, toHom₂_eqToHom, toHom₂_eqToHom]
-  simp [LooseBicat.associator_hom, associator_eq]
+  simp [LooseBicat.associator_hom, associator_def]
 
-/-- When `F.obj` is bijective, the inverse strict pseudofunctor `M ⥤ LooseBicat (ProarrowDouble F)`.
+/-- When `F.obj` is surjective, a section strict pseudofunctor `M ⥤ LooseBicat (ProarrowDouble F)`.
 -/
-noncomputable def looseBicatOfTarget (hobj : Function.Bijective F.obj) :
+noncomputable def looseBicatOfTarget (hobj : Function.Surjective F.obj) :
     StrictPseudofunctor M (LooseBicat (ProarrowDouble F)) :=
-  let pre (x : M) : K := Classical.choose (hobj.surjective x)
-  let hpre (x : M) : F.obj (pre x) = x := Classical.choose_spec (hobj.surjective x)
+  let pre (x : M) : K := Classical.choose (hobj x)
+  let hpre (x : M) : F.obj (pre x) = x := Classical.choose_spec (hobj x)
   StrictPseudofunctor.mk'
-    { obj := fun x => LooseBicat.mk (ProarrowDouble.mk (pre x))
-      map := fun {x y} m => castHom (M := M) (hpre x).symm (hpre y).symm m
+    { obj := targetObj F hobj
+      map := targetMap F hobj
       map_id := fun x => castHom_id_functor F hobj x
       map_comp := fun {x y z} m n => by
-        rw [LooseBicat.comp_def, looseComp_eq]
+        rw [LooseBicat.comp_def, looseComp_def]
         exact castHom_comp_functor F hobj m n
       map₂ := fun {x y} {m n} η =>
-        Pseudofunctor.ProarrowCell.ofHom₂ F (castHom₂ (M := M) (hpre x).symm (hpre y).symm η)
+        Pseudofunctor.ProarrowCell.ofHom₂ F (castHom₂ (B := M) (hpre x).symm (hpre y).symm η)
       map₂_id := fun {x y} m => by
         rw [LooseHom.id_def (a := ProarrowDouble.mk (pre x)) (b := ProarrowDouble.mk (pre y)),
-          cellId_eq, castHom₂_id, Pseudofunctor.ProarrowCell.ofHom₂_id]
+          cellId_def, castHom₂_id, Pseudofunctor.ProarrowCell.ofHom₂_id]
       map₂_comp := fun {x y} {m n p} η θ => by
         rw [LooseHom.comp_def (a := ProarrowDouble.mk (pre x)) (b := ProarrowDouble.mk (pre y)),
-          vcomp_eq, castHom₂_comp]
+          vcomp_def, castHom₂_comp]
         exact (Pseudofunctor.ProarrowCell.ofHom₂_comp (F := F) _ _).symm
       map₂_whisker_left := fun {_ _ _} m {_ _} η =>
         looseBicatOfTarget_whiskerLeft F hobj m η
@@ -782,18 +674,51 @@ noncomputable def looseBicatOfTarget (hobj : Function.Bijective F.obj) :
         apply (Pseudofunctor.ProarrowCell.globularEquiv F _ _).injective
         rw [Pseudofunctor.ProarrowCell.globularEquiv_apply,
           Pseudofunctor.ProarrowCell.globularEquiv_apply,
-          Pseudofunctor.ProarrowCell.toHom₂_ofHom₂, castHom₂_left_unitor,
+          Pseudofunctor.ProarrowCell.toHom₂_ofHom₂,
+          castHom₂_left_unitor,
           toHom₂_comp, toHom₂_eqToHom]
-        simp [LooseBicat.leftUnitor_hom, leftUnitor_eq]
+        simp only [LooseBicat.leftUnitor_hom, leftUnitor_def, targetMap,
+          Pseudofunctor.ProarrowCell.leftUnitorCell_eq,
+          Pseudofunctor.ProarrowCell.toHom₂_ofHom₂]
+        rfl
       map₂_right_unitor := fun {x y} m => by
         apply (Pseudofunctor.ProarrowCell.globularEquiv F _ _).injective
         rw [Pseudofunctor.ProarrowCell.globularEquiv_apply,
           Pseudofunctor.ProarrowCell.globularEquiv_apply,
-          Pseudofunctor.ProarrowCell.toHom₂_ofHom₂, castHom₂_right_unitor,
+          Pseudofunctor.ProarrowCell.toHom₂_ofHom₂,
+          castHom₂_right_unitor,
           toHom₂_comp, toHom₂_eqToHom]
-        simp [LooseBicat.rightUnitor_hom, rightUnitor_eq]
+        simp only [LooseBicat.rightUnitor_hom, rightUnitor_def, targetMap,
+          Pseudofunctor.ProarrowCell.rightUnitorCell_eq,
+          Pseudofunctor.ProarrowCell.toHom₂_ofHom₂]
+        rfl
       map₂_associator := fun {_ _ _ _} m n p =>
         looseBicatOfTarget_associator F hobj m n p }
+
+/-- The section chooses an object preimage. -/
+@[simp]
+theorem looseBicatOfTarget_obj (hobj : Function.Surjective F.obj) (x : M) :
+    (looseBicatOfTarget F hobj).obj x = ⟨⟨Classical.choose (hobj x)⟩⟩ := (rfl)
+
+/-- The chosen object maps back to the original target object. -/
+theorem looseBicatToTarget_obj_looseBicatOfTarget_obj
+    (hobj : Function.Surjective F.obj) (x : M) :
+    (looseBicatToTarget F).obj ((looseBicatOfTarget F hobj).obj x) = x :=
+  Classical.choose_spec (hobj x)
+
+/-- The section transports arrows along the chosen endpoint equalities. -/
+theorem looseBicatOfTarget_map (hobj : Function.Surjective F.obj) {x y : M} (m : x ⟶ y) :
+    (looseBicatOfTarget F hobj).map m ≍
+      castHom (Classical.choose_spec (hobj x)).symm (Classical.choose_spec (hobj y)).symm m :=
+  HEq.rfl
+
+/-- The section turns transported 2-cells into globular framed cells. -/
+theorem looseBicatOfTarget_map₂ (hobj : Function.Surjective F.obj) {x y : M}
+    {m n : x ⟶ y} (η : m ⟶ n) :
+    (looseBicatOfTarget F hobj).map₂ η ≍
+      Pseudofunctor.ProarrowCell.ofHom₂ F
+        (castHom₂ (Classical.choose_spec (hobj x)).symm
+          (Classical.choose_spec (hobj y)).symm η) := HEq.rfl
 
 omit [Bicategory.Strict K] in
 private theorem ofHom₂_castHom₂_heq {a₁ a₂ b₁ b₂ : K} (ha : a₁ = a₂) (hb : b₁ = b₂)
@@ -803,46 +728,47 @@ private theorem ofHom₂_castHom₂_heq {a₁ a₂ b₁ b₂ : K} (ha : a₁ = a
   subst ha hb
   rfl
 
-/-- `looseBicatToTarget F` followed by `looseBicatOfTarget F hobj` is strictly the identity. -/
-theorem looseBicatToTarget_comp_ofTarget (hobj : Function.Bijective F.obj) :
-    (looseBicatToTarget F).comp (looseBicatOfTarget F hobj) =
+/-- `looseBicatToTarget F` followed by the section for `hobj.surjective` is the identity. -/
+theorem looseBicatToTarget_comp_looseBicatOfTarget (hobj : Function.Bijective F.obj) :
+    (looseBicatToTarget F).comp (looseBicatOfTarget F hobj.surjective) =
       StrictPseudofunctor.id (LooseBicat (ProarrowDouble F)) := by
   refine StrictPseudofunctor.hext (fun a => ?_) (fun {a b} m => ?_) (fun {a b} {m n} α => ?_)
   · have ha : Classical.choose (hobj.surjective (F.obj a.obj.obj)) = a.obj.obj :=
       hobj.injective (Classical.choose_spec (hobj.surjective (F.obj a.obj.obj)))
     exact congrArg (fun k => LooseBicat.mk (ProarrowDouble.mk k)) ha
-  · dsimp only [StrictPseudofunctor.comp, StrictlyUnitaryPseudofunctor.comp, Pseudofunctor.comp,
-      PrelaxFunctor.comp, PrelaxFunctorStruct.comp, StrictPseudofunctor.id,
-      StrictlyUnitaryPseudofunctor.id, Pseudofunctor.id, PrelaxFunctor.id, PrelaxFunctorStruct.id,
-      StrictPseudofunctor.mk', Prefunctor.comp, Prefunctor.id,
-      looseBicatToTarget, looseBicatOfTarget]
-    exact castHom_heq (M := M) _ _ m
+  · simp only [StrictPseudofunctor.comp_map, StrictPseudofunctor.id_map,
+      looseBicatToTarget_map]
+    dsimp only [looseBicatOfTarget]
+    exact castHom_heq (B := M) _ _ m
   · have ha : a.obj.obj = Classical.choose (hobj.surjective (F.obj a.obj.obj)) :=
       (hobj.injective (Classical.choose_spec (hobj.surjective (F.obj a.obj.obj)))).symm
     have hb : b.obj.obj = Classical.choose (hobj.surjective (F.obj b.obj.obj)) :=
       (hobj.injective (Classical.choose_spec (hobj.surjective (F.obj b.obj.obj)))).symm
-    dsimp only [StrictPseudofunctor.comp, StrictlyUnitaryPseudofunctor.comp,
-      PrelaxFunctorStruct.comp, looseBicatToTarget, looseBicatOfTarget]
+    simp only [StrictPseudofunctor.comp_map₂, StrictPseudofunctor.id_map₂,
+      looseBicatToTarget_map₂]
+    dsimp only [looseBicatOfTarget]
     exact (ofHom₂_castHom₂_heq F ha hb (Pseudofunctor.ProarrowCell.toHom₂ F α)).trans
       (heq_of_eq (Pseudofunctor.ProarrowCell.ofHom₂_toHom₂ F α))
 
 /-- `looseBicatOfTarget F hobj` followed by `looseBicatToTarget F` is strictly the identity. -/
-theorem looseBicatOfTarget_comp_toTarget (hobj : Function.Bijective F.obj) :
+theorem looseBicatOfTarget_comp_looseBicatToTarget (hobj : Function.Surjective F.obj) :
     (looseBicatOfTarget F hobj).comp (looseBicatToTarget F) = StrictPseudofunctor.id M := by
-  refine StrictPseudofunctor.hext (fun x => Classical.choose_spec (hobj.surjective x))
+  refine StrictPseudofunctor.hext (fun x => Classical.choose_spec (hobj x))
     (fun {x y} m => ?_) (fun {x y} {m n} η => ?_)
-  · dsimp only [StrictPseudofunctor.comp, StrictlyUnitaryPseudofunctor.comp,
-      PrelaxFunctorStruct.comp, looseBicatOfTarget, looseBicatToTarget]
-    exact castHom_heq (M := M) _ _ m
-  · dsimp only [StrictPseudofunctor.comp, StrictlyUnitaryPseudofunctor.comp,
-      PrelaxFunctorStruct.comp, looseBicatOfTarget, looseBicatToTarget]
+  · simp only [StrictPseudofunctor.comp_map, StrictPseudofunctor.id_map,
+      looseBicatToTarget_map]
+    dsimp only [looseBicatOfTarget]
+    exact castHom_heq (B := M) _ _ m
+  · simp only [StrictPseudofunctor.comp_map₂, StrictPseudofunctor.id_map₂,
+      looseBicatToTarget_map₂]
+    dsimp only [looseBicatOfTarget]
     exact (heq_of_eq (Pseudofunctor.ProarrowCell.toHom₂_ofHom₂ F _)).trans (castHom₂_heq _ _ η)
 
-/-- When `F.obj` is bijective, `LooseBicat (ProarrowDouble F)` is strict iff `M` is strict. -/
-theorem strict_looseBicat_iff (hobj : Function.Bijective F.obj) :
+/-- When `F.obj` is surjective, `LooseBicat (ProarrowDouble F)` is strict iff `M` is strict. -/
+theorem strict_looseBicat_iff (hobj : Function.Surjective F.obj) :
     Bicategory.Strict (LooseBicat (ProarrowDouble F)) ↔ Bicategory.Strict M :=
   ⟨fun _ => (looseBicatOfTarget F hobj).strict_of_comp_eq_id (looseBicatToTarget F)
-    (looseBicatOfTarget_comp_toTarget F hobj),
+    (looseBicatOfTarget_comp_looseBicatToTarget F hobj),
     fun _ => strict_looseBicat_of_strict F⟩
 
 end BijectiveObj
@@ -866,8 +792,8 @@ theorem unitBoundaryCellEquiv_comp₂ {a b : TightBicat (ProarrowDouble F)} {f g
   apply (F.mapFunctor a.obj.obj b.obj.obj).map_injective
   simp only [PrelaxFunctor.mapFunctor_map,
     Pseudofunctor.ProarrowCell.map₂_unitBoundaryCellEquiv, F.map₂_comp,
-    TightBicat.comp₂_def, ProarrowDouble.vcomp_eq, ProarrowDouble.hcomp_eq,
-    ProarrowDouble.leftUnitorInv_eq, ProarrowDouble.leftUnitor_eq,
+    TightBicat.comp₂_def, ProarrowDouble.vcomp_def, ProarrowDouble.hcomp_def,
+    ProarrowDouble.leftUnitorInv_def, ProarrowDouble.leftUnitor_def,
     Pseudofunctor.ProarrowCell.leftUnitorInvCell_eq,
     Pseudofunctor.ProarrowCell.leftUnitorCell_eq]
   rw [Pseudofunctor.ProarrowCell.vcomp_ofHom₂_hom,
@@ -877,35 +803,34 @@ theorem unitBoundaryCellEquiv_comp₂ {a b : TightBicat (ProarrowDouble F)} {f g
   bicategory
 
 /-- Extracting tight 2-cells commutes with left whiskering by a tight 1-morphism. -/
+@[simp]
 theorem unitBoundaryCellEquiv_whiskerLeft {a b c : TightBicat (ProarrowDouble F)}
     (p : a ⟶ b) {f g : b ⟶ c} (α : f ⟶ g) :
     Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F (p ≫ g).hom.hom (p ≫ f).hom.hom (p ◁ α) =
-      eqToHom rfl ≫
-        p.hom.hom ◁ Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g.hom.hom f.hom.hom α ≫
-        eqToHom rfl := by
+      p.hom.hom ◁ Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g.hom.hom f.hom.hom α := by
   have h := Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv_vcomp F
     (Pseudofunctor.ProarrowCell.unitCell F p.hom.hom) α
   simp only [Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv_unitCell, id_whiskerRight,
-    Category.id_comp, eqToHom_refl, Category.comp_id] at h ⊢
-  rw [TightBicat.whiskerLeft_def, ProarrowDouble.vcomp_eq, ProarrowDouble.unitCell_eq]
+    Category.id_comp] at h ⊢
+  rw [TightBicat.whiskerLeft_def, ProarrowDouble.vcomp_def, ProarrowDouble.unitCell_def]
   exact h
 
 /-- Extracting tight 2-cells commutes with right whiskering by a tight 1-morphism. -/
+@[simp]
 theorem unitBoundaryCellEquiv_whiskerRight {a b c : TightBicat (ProarrowDouble F)}
     {f g : a ⟶ b} (α : f ⟶ g) (q : b ⟶ c) :
     Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F (g ≫ q).hom.hom (f ≫ q).hom.hom (α ▷ q) =
-      eqToHom rfl ≫
-        Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g.hom.hom f.hom.hom α ▷ q.hom.hom ≫
-        eqToHom rfl := by
+      Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g.hom.hom f.hom.hom α ▷ q.hom.hom := by
   have h := Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv_vcomp F
     α (Pseudofunctor.ProarrowCell.unitCell F q.hom.hom)
   simp only [Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv_unitCell, whiskerLeft_id,
-    Category.id_comp, eqToHom_refl, Category.comp_id] at h ⊢
-  rw [TightBicat.whiskerRight_def, ProarrowDouble.vcomp_eq, ProarrowDouble.unitCell_eq]
+    Category.comp_id] at h ⊢
+  rw [TightBicat.whiskerRight_def, ProarrowDouble.vcomp_def, ProarrowDouble.unitCell_def]
   exact h
 
 /-- The strict pseudofunctor `TightBicat (ProarrowDouble F) ⥤ K` when `F` is locally full and
-faithful. Exposed so `obj`, `map`, and `map₂` compute in the strict equivalence with `K`. -/
+faithful. -/
+-- Dependent projection statements need the object and boundary maps to reduce.
 @[expose]
 noncomputable def tightBicatToDomain :
     StrictPseudofunctor (TightBicat (ProarrowDouble F)) K :=
@@ -918,9 +843,9 @@ noncomputable def tightBicatToDomain :
       map₂_comp := fun {a b} {f g h} (α : f ⟶ g) (β : g ⟶ h) =>
         unitBoundaryCellEquiv_comp₂ F α β
       map₂_whisker_left := fun {a b c} p {f g} (α : f ⟶ g) =>
-        unitBoundaryCellEquiv_whiskerLeft F p α
+        by simp
       map₂_whisker_right := fun {a b c} {f g} (α : f ⟶ g) q =>
-        unitBoundaryCellEquiv_whiskerRight F α q }
+        by simp }
 
 @[simp]
 theorem tightBicatToDomain_obj (a : TightBicat (ProarrowDouble F)) :
@@ -936,160 +861,136 @@ theorem tightBicatToDomain_map₂ {a b : TightBicat (ProarrowDouble F)} {f g : a
     (tightBicatToDomain F).map₂ (a := a) (b := b) (f := f) (g := g) α =
       Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g.hom.hom f.hom.hom α := (rfl)
 
+omit [∀ a b : K, (F.mapFunctor a b).Full] [∀ a b : K, (F.mapFunctor a b).Faithful] in
+private abbrev tightObj (a : K) : TightBicat (ProarrowDouble F) := ⟨⟨a⟩⟩
+
+omit [∀ a b : K, (F.mapFunctor a b).Full] [∀ a b : K, (F.mapFunctor a b).Faithful] in
+private abbrev tightMap {a b : K} (f : a ⟶ b) : tightObj F a ⟶ tightObj F b :=
+  ⟨InducedCategory.homMk f⟩
+
+omit [∀ a b : K, (F.mapFunctor a b).Full] [∀ a b : K, (F.mapFunctor a b).Faithful] in
+private def tightMap₂ {a b : K} {f g : a ⟶ b} (η : f ⟶ g) :
+    tightMap F f ⟶ tightMap F g :=
+  ⟨(λ_ (F.map f)).hom ≫ F.map₂ η ≫ (ρ_ (F.map g)).inv⟩
+
+omit [∀ a b : K, (F.mapFunctor a b).Full] [∀ a b : K, (F.mapFunctor a b).Faithful] in
 private theorem tightBicatOfDomain_map₂_comp {a b : K} {f g h : a ⟶ b}
     (η : f ⟶ g) (θ : g ⟶ h) :
-    let oa : TightBicat (ProarrowDouble F) := TightBicat.mk (ProarrowDouble.mk a)
-    let ob : TightBicat (ProarrowDouble F) := TightBicat.mk (ProarrowDouble.mk b)
-    let f' : oa ⟶ ob := ⟨InducedCategory.homMk (X := ProarrowDouble.mk a)
-      (Y := ProarrowDouble.mk b) f⟩
-    let g' : oa ⟶ ob := ⟨InducedCategory.homMk (X := ProarrowDouble.mk a)
-      (Y := ProarrowDouble.mk b) g⟩
-    let h' : oa ⟶ ob := ⟨InducedCategory.homMk (X := ProarrowDouble.mk a)
-      (Y := ProarrowDouble.mk b) h⟩
-    let η' : f' ⟶ g' := (Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g f).symm η
-    let θ' : g' ⟶ h' := (Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F h g).symm θ
-    let comp : f' ⟶ h' := (Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F h f).symm (η ≫ θ)
-    comp = η' ≫ θ' := by
-  intro oa ob f' g' h' η' θ' comp
-  apply (Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F h f).injective
-  have hc :
-      Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F h f (η' ≫ θ') = η ≫ θ :=
-    (unitBoundaryCellEquiv_comp₂ F η' θ').trans
-      (congrArg₂ (· ≫ ·)
-        (Equiv.apply_symm_apply (Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g f) η)
-        (Equiv.apply_symm_apply (Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F h g) θ))
-  exact (Equiv.apply_symm_apply (Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F h f)
-    (η ≫ θ)).trans hc.symm
+    tightMap₂ F (η ≫ θ) = tightMap₂ F η ≫ tightMap₂ F θ := by
+  apply Pseudofunctor.ProarrowCell.ext
+  simp only [tightMap₂, TightBicat.comp₂_def, ProarrowDouble.vcomp_def,
+    ProarrowDouble.hcomp_def, ProarrowDouble.leftUnitorInv_def, ProarrowDouble.leftUnitor_def,
+    Pseudofunctor.ProarrowCell.leftUnitorInvCell_eq,
+    Pseudofunctor.ProarrowCell.leftUnitorCell_eq, F.map₂_comp]
+  rw [Pseudofunctor.ProarrowCell.vcomp_ofHom₂_hom,
+    Pseudofunctor.ProarrowCell.ofHom₂_vcomp_hom,
+    Pseudofunctor.ProarrowCell.hcomp_hom]
+  dsimp only [tightMap]
+  bicategory
 
+omit [∀ a b : K, (F.mapFunctor a b).Full] [∀ a b : K, (F.mapFunctor a b).Faithful] in
 private theorem tightBicatOfDomain_map₂_whiskerLeft {a b c : K} (p : a ⟶ b) {f g : b ⟶ c}
     (η : f ⟶ g) :
-    let oa : TightBicat (ProarrowDouble F) := TightBicat.mk (ProarrowDouble.mk a)
-    let ob : TightBicat (ProarrowDouble F) := TightBicat.mk (ProarrowDouble.mk b)
-    let oc : TightBicat (ProarrowDouble F) := TightBicat.mk (ProarrowDouble.mk c)
-    let p' : oa ⟶ ob := ⟨InducedCategory.homMk (X := ProarrowDouble.mk a)
-      (Y := ProarrowDouble.mk b) p⟩
-    let f' : ob ⟶ oc := ⟨InducedCategory.homMk (X := ProarrowDouble.mk b)
-      (Y := ProarrowDouble.mk c) f⟩
-    let g' : ob ⟶ oc := ⟨InducedCategory.homMk (X := ProarrowDouble.mk b)
-      (Y := ProarrowDouble.mk c) g⟩
-    let pg' : oa ⟶ oc := ⟨InducedCategory.homMk (X := ProarrowDouble.mk a)
-      (Y := ProarrowDouble.mk c) (p ≫ g)⟩
-    let pf' : oa ⟶ oc := ⟨InducedCategory.homMk (X := ProarrowDouble.mk a)
-      (Y := ProarrowDouble.mk c) (p ≫ f)⟩
-    (Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F (p ≫ g) (p ≫ f)).symm (p ◁ η) =
-      (eqToHom rfl : pf' ⟶ p' ≫ f') ≫
-        (p' ◁ (Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g f).symm η) ≫
-        (eqToHom rfl : p' ≫ g' ⟶ pg') := by
-  intro oa ob oc p' f' g' pg' pf'
-  let η' : f' ⟶ g' := (Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g f).symm η
-  have hcast :
-      ∀ (x y : oa ⟶ oc) (hx : x = p' ≫ f') (hy : p' ≫ g' = y),
-        eqToHom hx ≫ (p' ◁ η') ≫ eqToHom hy ≍ p' ◁ η' := by
-    rintro _ _ rfl rfl
-    simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
-    rfl
-  have hw :
-      Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F (p ≫ g) (p ≫ f) (p' ◁ η') =
-        p ◁ η := by
-    have h := unitBoundaryCellEquiv_whiskerLeft F p' η'
-    simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at h
-    exact h.trans (congrArg (p ◁ ·)
-      (Equiv.apply_symm_apply (Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g f) η))
-  apply (Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F (p ≫ g) (p ≫ f)).injective
-  exact (Equiv.apply_symm_apply _ _).trans
-    (hw.symm.trans (congrArg _ (eq_of_heq (hcast _ _ rfl rfl)).symm))
+    tightMap₂ F (p ◁ η) = tightMap F p ◁ tightMap₂ F η := by
+  apply Pseudofunctor.ProarrowCell.ext
+  -- State the framed-cell equality before rewriting, so the induced-category wrappers
+  -- cannot hide the literal composite frames from the mapComp' rewrite.
+  change (λ_ (F.map (p ≫ f))).hom ≫ F.map₂ (p ◁ η) ≫ (ρ_ (F.map (p ≫ g))).inv =
+    (Pseudofunctor.ProarrowCell.vcomp (Pseudofunctor.ProarrowCell.unitCell F p)
+      (⟨(λ_ (F.map f)).hom ≫ F.map₂ η ≫ (ρ_ (F.map g)).inv⟩ :
+        F.ProarrowCell (𝟙 (F.obj b)) (𝟙 (F.obj c)) g f) rfl rfl).hom
+  simp only [Pseudofunctor.ProarrowCell.vcomp_hom,
+    Pseudofunctor.ProarrowCell.unitCell_hom, F.map₂_whisker_left, F.mapComp'_eq_mapComp]
+  bicategory
 
+omit [∀ a b : K, (F.mapFunctor a b).Full] [∀ a b : K, (F.mapFunctor a b).Faithful] in
 private theorem tightBicatOfDomain_map₂_whiskerRight {a b c : K} {f g : a ⟶ b}
     (η : f ⟶ g) (q : b ⟶ c) :
-    let oa : TightBicat (ProarrowDouble F) := TightBicat.mk (ProarrowDouble.mk a)
-    let ob : TightBicat (ProarrowDouble F) := TightBicat.mk (ProarrowDouble.mk b)
-    let oc : TightBicat (ProarrowDouble F) := TightBicat.mk (ProarrowDouble.mk c)
-    let f' : oa ⟶ ob := ⟨InducedCategory.homMk (X := ProarrowDouble.mk a)
-      (Y := ProarrowDouble.mk b) f⟩
-    let g' : oa ⟶ ob := ⟨InducedCategory.homMk (X := ProarrowDouble.mk a)
-      (Y := ProarrowDouble.mk b) g⟩
-    let q' : ob ⟶ oc := ⟨InducedCategory.homMk (X := ProarrowDouble.mk b)
-      (Y := ProarrowDouble.mk c) q⟩
-    let gq' : oa ⟶ oc := ⟨InducedCategory.homMk (X := ProarrowDouble.mk a)
-      (Y := ProarrowDouble.mk c) (g ≫ q)⟩
-    let fq' : oa ⟶ oc := ⟨InducedCategory.homMk (X := ProarrowDouble.mk a)
-      (Y := ProarrowDouble.mk c) (f ≫ q)⟩
-    (Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F (g ≫ q) (f ≫ q)).symm (η ▷ q) =
-      (eqToHom rfl : fq' ⟶ f' ≫ q') ≫
-        ((Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g f).symm η ▷ q') ≫
-        (eqToHom rfl : g' ≫ q' ⟶ gq') := by
-  intro oa ob oc f' g' q' gq' fq'
-  let η' : f' ⟶ g' := (Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g f).symm η
-  have hcast :
-      ∀ (x y : oa ⟶ oc) (hx : x = f' ≫ q') (hy : g' ≫ q' = y),
-        eqToHom hx ≫ (η' ▷ q') ≫ eqToHom hy ≍ η' ▷ q' := by
-    rintro _ _ rfl rfl
-    simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
-    rfl
-  have hw :
-      Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F (g ≫ q) (f ≫ q) (η' ▷ q') =
-        η ▷ q := by
-    have h := unitBoundaryCellEquiv_whiskerRight F η' q'
-    simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at h
-    exact h.trans (congrArg (· ▷ q)
-      (Equiv.apply_symm_apply (Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g f) η))
-  apply (Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F (g ≫ q) (f ≫ q)).injective
-  exact (Equiv.apply_symm_apply _ _).trans
-    (hw.symm.trans (congrArg _ (eq_of_heq (hcast _ _ rfl rfl)).symm))
+    tightMap₂ F (η ▷ q) = tightMap₂ F η ▷ tightMap F q := by
+  apply Pseudofunctor.ProarrowCell.ext
+  -- Expose literal framed-cell composites before simplifying their comparison maps.
+  change (λ_ (F.map (f ≫ q))).hom ≫ F.map₂ (η ▷ q) ≫ (ρ_ (F.map (g ≫ q))).inv =
+    (Pseudofunctor.ProarrowCell.vcomp
+      (⟨(λ_ (F.map f)).hom ≫ F.map₂ η ≫ (ρ_ (F.map g)).inv⟩ :
+        F.ProarrowCell (𝟙 (F.obj a)) (𝟙 (F.obj b)) g f)
+      (Pseudofunctor.ProarrowCell.unitCell F q) rfl rfl).hom
+  simp only [Pseudofunctor.ProarrowCell.vcomp_hom,
+    Pseudofunctor.ProarrowCell.unitCell_hom, F.map₂_whisker_right, F.mapComp'_eq_mapComp]
+  bicategory
 
-/-- The inverse strict pseudofunctor `K ⥤ TightBicat (ProarrowDouble F)` when `F` is locally
-full and faithful. Exposed so `obj`, `map`, and `map₂` compute in the strict equivalence with `K`.
--/
+omit [∀ a b : K, (F.mapFunctor a b).Full] [∀ a b : K, (F.mapFunctor a b).Faithful] in
+/-- The forward strict comparison from `K` to its induced tight 2-category. -/
+-- Dependent projection statements need the object and boundary maps to reduce.
 @[expose]
-noncomputable def tightBicatOfDomain :
-    StrictPseudofunctor K (TightBicat (ProarrowDouble F)) :=
+noncomputable def tightBicatOfDomain : StrictPseudofunctor K (TightBicat (ProarrowDouble F)) :=
   StrictPseudofunctor.mk''
     { obj := fun a => TightBicat.mk (ProarrowDouble.mk (F := F) a)
       map := fun {a b} f =>
         ⟨InducedCategory.homMk (X := ProarrowDouble.mk (F := F) a)
           (Y := ProarrowDouble.mk (F := F) b) f⟩
-      map₂ := fun {a b} {f g} η => (Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g f).symm η
-      map₂_id := fun {a b} f => by
-        apply (Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F f f).injective
-        rw [Equiv.apply_symm_apply]
-        exact (Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv_unitCell F f).symm
-      map₂_comp := fun {_ _} {_ _ _} η θ => by exact tightBicatOfDomain_map₂_comp F η θ
-      map₂_whisker_left := fun {_ _ _} p {_ _} η => by
-        exact tightBicatOfDomain_map₂_whiskerLeft F p η
-      map₂_whisker_right := fun {_ _ _} {_ _} η q => by
-        exact tightBicatOfDomain_map₂_whiskerRight F η q }
+      map_id := fun _ => rfl
+      map_comp := fun _ _ => rfl
+      map₂ := fun {a b} {f g} η =>
+        ⟨(λ_ (F.map f)).hom ≫ F.map₂ η ≫ (ρ_ (F.map g)).inv⟩
+      map₂_id := fun f => by
+        apply Pseudofunctor.ProarrowCell.ext
+        -- The identity in the induced tight category has underlying arrow f.
+        change (λ_ (F.map f)).hom ≫ F.map₂ (𝟙 f) ≫ (ρ_ (F.map f)).inv =
+          (Pseudofunctor.ProarrowCell.unitCell F f).hom
+        simp
+      map₂_comp := fun {_ _} {_ _ _} η θ => by
+        exact tightBicatOfDomain_map₂_comp F η θ
+      map₂_whisker_left := fun {a b c} p {f g} η => by
+        apply (conj_eqToHom_iff_heq' (C := (tightObj F a ⟶ tightObj F c)) _ _ _ _).2
+        exact (tightBicatOfDomain_map₂_whiskerLeft F p η).heq
+      map₂_whisker_right := fun {a b c} {f g} η q => by
+        apply (conj_eqToHom_iff_heq' (C := (tightObj F a ⟶ tightObj F c)) _ _ _ _).2
+        exact (tightBicatOfDomain_map₂_whiskerRight F η q).heq }
 
+omit [∀ a b : K, (F.mapFunctor a b).Full] [∀ a b : K, (F.mapFunctor a b).Faithful] in
 @[simp]
 theorem tightBicatOfDomain_obj (a : K) :
     (tightBicatOfDomain F).obj a = TightBicat.mk (ProarrowDouble.mk (F := F) a) := (rfl)
 
+omit [∀ a b : K, (F.mapFunctor a b).Full] [∀ a b : K, (F.mapFunctor a b).Faithful] in
 @[simp]
 theorem tightBicatOfDomain_map {a b : K} (f : a ⟶ b) :
     (tightBicatOfDomain F).map f =
       ⟨InducedCategory.homMk (X := ProarrowDouble.mk (F := F) a)
         (Y := ProarrowDouble.mk (F := F) b) f⟩ := (rfl)
 
+omit [∀ a b : K, (F.mapFunctor a b).Full] [∀ a b : K, (F.mapFunctor a b).Faithful] in
 @[simp]
 theorem tightBicatOfDomain_map₂ {a b : K} {f g : a ⟶ b} (η : f ⟶ g) :
-    (tightBicatOfDomain F).map₂ (a := a) (b := b) (f := f) (g := g) η =
-      (Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g f).symm η :=
-  (rfl)
+    ((tightBicatOfDomain F).map₂ η).hom =
+      (λ_ (F.map f)).hom ≫ F.map₂ η ≫ (ρ_ (F.map g)).inv := (rfl)
+
+private theorem tightBicatOfDomain_map₂_eq {a b : K} {f g : a ⟶ b} (η : f ⟶ g) :
+    (tightBicatOfDomain F).map₂ η =
+      (Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g f).symm η := by
+  apply Pseudofunctor.ProarrowCell.ext
+  simp only [tightBicatOfDomain_map₂, Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv_symm_hom]
+  rfl
 
 /-- `tightBicatToDomain F` followed by `tightBicatOfDomain F` is strictly the identity. -/
-theorem tightBicatToDomain_comp_ofDomain :
+theorem tightBicatToDomain_comp_tightBicatOfDomain :
     (tightBicatToDomain F).comp (tightBicatOfDomain F) =
       StrictPseudofunctor.id (TightBicat (ProarrowDouble F)) := by
   refine StrictPseudofunctor.hext (fun a => ?_) (fun {a b} f => ?_) (fun {a b} {f g} α => ?_)
   · cases a with | mk a => cases a; rfl
   · cases f with | mk f => cases f; rfl
-  · exact heq_of_eq
-      ((Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g.hom.hom f.hom.hom).symm_apply_apply α)
+  · exact (tightBicatOfDomain_map₂_eq F
+      (Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g.hom.hom f.hom.hom α)).heq.trans
+        ((Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g.hom.hom f.hom.hom).symm_apply_apply
+          α).heq
 
 /-- `tightBicatOfDomain F` followed by `tightBicatToDomain F` is strictly the identity. -/
-theorem tightBicatOfDomain_comp_toDomain :
+theorem tightBicatOfDomain_comp_tightBicatToDomain :
     (tightBicatOfDomain F).comp (tightBicatToDomain F) = StrictPseudofunctor.id K :=
-  StrictPseudofunctor.hext (fun _ => rfl) (fun _ => HEq.rfl) fun {_ _} {f g} η =>
-    heq_of_eq ((Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g f).apply_symm_apply η)
+  StrictPseudofunctor.hext (fun _ => rfl) (fun _ => HEq.rfl) fun {_ _} {f g} η => by
+    exact heq_of_eq ((congrArg (Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g f)
+      (tightBicatOfDomain_map₂_eq F η)).trans
+        ((Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g f).apply_symm_apply η))
 
 /-- `tightBicatToDomain F` induces a strict isomorphism on every hom-category of
 `TightBicat (ProarrowDouble F)`. -/
@@ -1098,17 +999,23 @@ noncomputable def tightHomIsoCat (a b : TightBicat (ProarrowDouble F)) :
   functor := (tightBicatToDomain F).mapFunctor a b
   inverse := (tightBicatOfDomain F).mapFunctor a.obj.obj b.obj.obj
   unit_eq := Functor.hext (fun f => by cases f with | mk f => cases f; rfl)
-    fun f g α => heq_of_eq
-      ((Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g.hom.hom f.hom.hom).symm_apply_apply
-        α).symm
-  counit_eq := Functor.hext (fun _ => rfl) fun f g η =>
-    heq_of_eq ((Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g f).apply_symm_apply η)
+    fun f g α => by
+      exact ((tightBicatOfDomain_map₂_eq F
+        (Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g.hom.hom f.hom.hom α)).heq.trans
+          ((Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g.hom.hom f.hom.hom).symm_apply_apply
+            α).heq).symm
+  counit_eq := Functor.hext (fun _ => rfl) fun f g η => by
+    exact heq_of_eq ((congrArg (Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g f)
+      (tightBicatOfDomain_map₂_eq F η)).trans
+        ((Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g f).apply_symm_apply η))
 
+/-- The tight comparison is bijective on objects. -/
 theorem tightBicatToDomain_obj_bijective :
     Function.Bijective (tightBicatToDomain F).obj :=
   ⟨fun a b h => by cases a with | mk a => cases b with | mk b => cases a; cases b; cases h; rfl,
     fun x => ⟨⟨⟨x⟩⟩, rfl⟩⟩
 
+/-- The tight comparison is bijective on 2-cells. -/
 theorem tightBicatToDomain_map₂_bijective {a b : TightBicat (ProarrowDouble F)} (f g : a ⟶ b) :
     Function.Bijective
       ((tightBicatToDomain F).map₂ (a := a) (b := b) (f := f) (g := g)) :=
@@ -1125,7 +1032,7 @@ theorem full_unit_iff_isLocallyDiscrete :
       { subsingleton := fun f g => ⟨fun η θ => by
           have h : (tightBicatOfDomain F).map₂ η = (tightBicatOfDomain F).map₂ θ :=
             Subsingleton.elim _ _
-          simp only [tightBicatOfDomain_map₂] at h
+          simp only [tightBicatOfDomain_map₂_eq] at h
           exact (Pseudofunctor.ProarrowCell.unitBoundaryCellEquiv F g f).symm.injective h⟩
         eq_of_hom := fun {f g} η => by
           have hfg := IsDiscrete.eq_of_hom ((tightBicatOfDomain F).map₂ η)

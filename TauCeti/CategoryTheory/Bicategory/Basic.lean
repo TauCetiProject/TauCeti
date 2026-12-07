@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.EqToHom
 public import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
 
 /-!
@@ -27,6 +28,7 @@ The formulas `Iso.inv_whiskerRight_whiskerLeft_eq_leftUnitor` and
 `Iso.whiskerLeft_inv_whiskerRight_eq_rightUnitor` reduce whiskering by an arrow isomorphic to an
 identity to left and right unitors.
 
+Endpoint transports `castHom` and `castHom₂` preserve composition, whiskering and coherence.
 The whiskering and associator congruence lemmas also compare 2-cells whose boundaries
 agree propositionally, without requiring explicit equality transports.
 
@@ -53,6 +55,102 @@ namespace CategoryTheory.Bicategory
 universe w v u
 
 variable {B : Type u} [Bicategory.{w, v} B]
+
+/-- Transport a 1-morphism along equalities of its endpoints. -/
+abbrev castHom {x x' y y' : B} (hx : x = x') (hy : y = y') (m : x ⟶ y) : x' ⟶ y' :=
+  match hx, hy with | rfl, rfl => m
+
+/-- Endpoint transport along reflexivity is the identity. -/
+theorem castHom_rfl {x y : B} (m : x ⟶ y) : castHom rfl rfl m = m := rfl
+
+/-- Endpoint transport preserves heterogeneous equality. -/
+theorem castHom_heq {x x' y y' : B} (hx : x = x') (hy : y = y') (m : x ⟶ y) :
+    castHom hx hy m ≍ m := by
+  subst hx hy
+  rfl
+
+/-- Endpoint transport preserves identities. -/
+theorem castHom_id {x x' : B} (hx : x = x') : castHom hx hx (𝟙 x) = 𝟙 x' := by
+  subst hx
+  rfl
+
+/-- Endpoint transport preserves composition. -/
+theorem castHom_comp {x x' y y' z z' : B} (hx : x = x') (hy : y = y') (hz : z = z')
+    (m : x ⟶ y) (n : y ⟶ z) :
+    castHom hx hz (m ≫ n) = castHom hx hy m ≫ castHom hy hz n := by
+  subst hx hy hz
+  rfl
+
+/-- Transport a 2-cell along equalities of its objects. -/
+abbrev castHom₂ {x x' y y' : B} (hx : x = x') (hy : y = y') {m n : x ⟶ y}
+    (η : m ⟶ n) : castHom hx hy m ⟶ castHom hx hy n :=
+  match hx, hy with | rfl, rfl => η
+
+/-- Endpoint transport along reflexivity is the identity. -/
+theorem castHom₂_rfl {x y : B} {m n : x ⟶ y} (η : m ⟶ n) :
+    castHom₂ rfl rfl η = η := rfl
+
+/-- Endpoint transport preserves heterogeneous equality. -/
+theorem castHom₂_heq {x x' y y' : B} (hx : x = x') (hy : y = y')
+    {m n : x ⟶ y} (η : m ⟶ n) : castHom₂ hx hy η ≍ η := by
+  subst hx hy
+  rfl
+
+/-- Endpoint transport preserves identities. -/
+theorem castHom₂_id {x x' y y' : B} (hx : x = x') (hy : y = y') (m : x ⟶ y) :
+    castHom₂ hx hy (𝟙 m) = 𝟙 (castHom hx hy m) := by
+  subst hx hy
+  rfl
+
+/-- Endpoint transport preserves composition. -/
+theorem castHom₂_comp {x x' y y' : B} (hx : x = x') (hy : y = y')
+    {m n p : x ⟶ y} (η : m ⟶ n) (θ : n ⟶ p) :
+    castHom₂ hx hy (η ≫ θ) = castHom₂ hx hy η ≫ castHom₂ hx hy θ := by
+  subst hx hy
+  rfl
+
+/-- Endpoint transport commutes with left whiskering. -/
+theorem castHom₂_whiskerLeft {x x' y y' z z' : B} (hx : x = x') (hy : y = y')
+    (hz : z = z') (m : x ⟶ y) {n n' : y ⟶ z} (η : n ⟶ n') :
+    castHom₂ hx hz (m ◁ η) =
+      eqToHom (castHom_comp hx hy hz m n) ≫ castHom hx hy m ◁ castHom₂ hy hz η ≫
+        eqToHom (castHom_comp hx hy hz m n').symm := by
+  subst hx hy hz
+  simp
+
+/-- Endpoint transport commutes with right whiskering. -/
+theorem castHom₂_whiskerRight {x x' y y' z z' : B} (hx : x = x') (hy : y = y')
+    (hz : z = z') {m m' : x ⟶ y} (η : m ⟶ m') (n : y ⟶ z) :
+    castHom₂ hx hz (η ▷ n) =
+      eqToHom (castHom_comp hx hy hz m n) ≫ castHom₂ hx hy η ▷ castHom hy hz n ≫
+        eqToHom (castHom_comp hx hy hz m' n).symm := by
+  subst hx hy hz
+  simp
+
+/-- Endpoint transport preserves the left unitor. -/
+theorem castHom₂_left_unitor {x x' y y' : B} (hx : x = x') (hy : y = y') (m : x ⟶ y) :
+    castHom₂ hx hy (λ_ m).hom =
+      eqToHom (by rw [castHom_comp hx hx hy, castHom_id hx]) ≫ (λ_ (castHom hx hy m)).hom := by
+  subst hx hy
+  simp
+
+/-- Endpoint transport preserves the right unitor. -/
+theorem castHom₂_right_unitor {x x' y y' : B} (hx : x = x') (hy : y = y') (m : x ⟶ y) :
+    castHom₂ hx hy (ρ_ m).hom =
+      eqToHom (by rw [castHom_comp hx hy hy, castHom_id hy]) ≫ (ρ_ (castHom hx hy m)).hom := by
+  subst hx hy
+  simp
+
+/-- Endpoint transport preserves the associator. -/
+theorem castHom₂_associator {x x' y y' z z' w w' : B}
+    (hx : x = x') (hy : y = y') (hz : z = z') (hw : w = w')
+    (m : x ⟶ y) (n : y ⟶ z) (p : z ⟶ w) :
+    castHom₂ hx hw (α_ m n p).hom =
+      eqToHom (by simp only [castHom_comp hx hz hw, castHom_comp hx hy hz]) ≫
+        (α_ (castHom hx hy m) (castHom hy hz n) (castHom hz hw p)).hom ≫
+        eqToHom (by simp only [castHom_comp hx hy hw, castHom_comp hy hz hw]) := by
+  subst hx hy hz hw
+  simp
 
 /-- Double whiskering in a bicategory respects equalities of `1`-cells and heterogeneous
 equality of `2`-cells. -/
