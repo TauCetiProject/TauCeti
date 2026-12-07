@@ -151,6 +151,15 @@ theorem N_assoc [Nontrivial R] (P : PreFSymbols R N) (a b c d : ι) :
     ∑ e, N.N a b e * N.N e c d = ∑ f, N.N b c f * N.N a f d := by
   simpa using Matrix.square_of_invertible _ _ (P.F_mul_Finv a b c d) (P.Finv_mul_F a b c d)
 
+/-- Invertible F-matrices imply associativity of fusion supports: a two-step channel in one
+parenthesization exists exactly when a two-step channel in the other does. The two parenthesizations
+are `(a ⊗ b) ⊗ c` and `a ⊗ (b ⊗ c)`, with total label `d`. -/
+theorem fusion_assoc_iff [Nontrivial R] (P : PreFSymbols R N) (a b c d : ι) :
+    (∃ e, N.N a b e ≠ 0 ∧ N.N e c d ≠ 0) ↔
+      ∃ f, N.N b c f ≠ 0 ∧ N.N a f d ≠ 0 := by
+  have h := congrArg (fun n : ℕ ↦ 0 < n) (P.N_assoc a b c d)
+  simpa [Finset.sum_pos_iff, mul_pos_iff, Nat.pos_iff_ne_zero] using h
+
 end PreFSymbols
 
 namespace FSymbols
