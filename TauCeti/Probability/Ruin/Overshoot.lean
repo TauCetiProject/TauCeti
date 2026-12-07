@@ -72,8 +72,7 @@ private theorem setIntegral_exp_stoppedValue_add_setIntegral_compl (hY : ∀ i, 
   have := hind.isProbabilityMeasure
   have hM := martingale_exp_mul_sum hY hind hident hmgf
   have hτ := isStoppingTime_ruinTime Y hY u
-  have hA : MeasurableSet {ω | ruinTime Y u ω ≤ n} :=
-    Filtration.le _ n _ (hτ.measurableSet_le n)
+  have hA := measurableSet_ruinTime_le Y hY u n
   have h := hM.stoppedValue_min_ae_eq_condExp (isStoppingTime_const _ n) hτ (n := n)
     fun _ ↦ le_rfl
   simp only [stoppedValue_comp, ← Nat.cast_withTop] at h
@@ -112,7 +111,6 @@ private theorem setIntegral_exp_mul_sum_lt_ruinTime_le (hY : ∀ i, Measurable (
       exp (R * u / 2) * mgf (Y 0) P (R / 2) ^ n := by
   have := hind.isProbabilityMeasure
   have hM := martingale_exp_mul_sum hY hind hident hmgf
-  have hτ := isStoppingTime_ruinTime Y hY u
   -- The moment-generating function of `Sₙ` at `R / 2` is the `n`-th power of that of `Y 0`.
   have hpow : mgf (fun ω ↦ ∑ i ∈ Finset.range n, Y i ω) P (R / 2) =
       mgf (Y 0) P (R / 2) ^ n := by
@@ -126,7 +124,7 @@ private theorem setIntegral_exp_mul_sum_lt_ruinTime_le (hY : ∀ i, Measurable (
       ≤ ∫ ω in {ω | ruinTime Y u ω ≤ n}ᶜ,
           exp (R * u / 2) * exp (R / 2 * ∑ i ∈ Finset.range n, Y i ω) ∂P := by
         refine setIntegral_mono_on (hM.integrable n).integrableOn
-          (hint.const_mul _).integrableOn (Filtration.le _ n _ (hτ.measurableSet_le n)).compl
+          (hint.const_mul _).integrableOn (measurableSet_ruinTime_le Y hY u n).compl
           fun ω hω ↦ ?_
         have hS := sum_le_of_lt_ruinTime (lt_of_not_ge hω)
         rw [← exp_add]
@@ -147,11 +145,10 @@ theorem setIntegral_exp_overshoot (hY : ∀ i, Measurable (Y i)) (hind : iIndepF
       exp (R * (stoppedValue (fun n ω ↦ ∑ i ∈ Finset.range n, Y i ω) (ruinTime Y u) ω - u)) ∂P =
       exp (-(R * u)) := by
   have := hind.isProbabilityMeasure
-  have hτ := isStoppingTime_ruinTime Y hY u
   set f : Ω → ℝ := fun ω ↦
     exp (R * stoppedValue (fun n ω ↦ ∑ i ∈ Finset.range n, Y i ω) (ruinTime Y u) ω)
   set A : ℕ → Set Ω := fun n ↦ {ω | ruinTime Y u ω ≤ n} with hA
-  have hAm (n : ℕ) : MeasurableSet (A n) := Filtration.le _ n _ (hτ.measurableSet_le n)
+  have hAm (n : ℕ) : MeasurableSet (A n) := measurableSet_ruinTime_le Y hY u n
   have hAmono : Monotone A := fun m n hmn ω (hω : ruinTime Y u ω ≤ m) ↦
     hω.trans (by exact_mod_cast hmn)
   have hAU : ⋃ n, A n = {ω | ruinTime Y u ω ≠ ⊤} := by
@@ -174,9 +171,8 @@ theorem setIntegral_exp_overshoot (hY : ∀ i, Measurable (Y i)) (hind : iIndepF
     rw [sub_zero] at h
     exact h.congr fun n ↦ by linarith [(hsplit n).2]
   -- By monotone convergence, `f` is integrable on the event of ruin.
-  have hfm : Measurable f := measurable_exp.comp <| measurable_const.mul <|
-    (measurable_stoppedValue (Filtration.stronglyAdapted_natural _
-      ).isStronglyProgressive_of_discrete hτ).mono hτ.measurableSpace_le le_rfl
+  have hfm : Measurable f :=
+    measurable_exp.comp <| measurable_const.mul <| measurable_stoppedValue_ruinTime Y hY u
   have hint : IntegrableOn f (⋃ n, A n) P := by
     refine ⟨hfm.aestronglyMeasurable, ?_⟩
     rw [HasFiniteIntegral, setLIntegral_iUnion_of_directed _ hAmono.directed_le]
