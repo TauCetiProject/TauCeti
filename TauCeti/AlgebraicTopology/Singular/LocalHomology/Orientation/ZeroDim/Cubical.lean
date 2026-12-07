@@ -79,10 +79,9 @@ private theorem localHomologyRestriction_uliftInt_fundamentalClassRel_ofUnits
           ((ofUnits hF s).fundamentalClassRel hF hι hιg hg)) =
       (s w : ℤ) • localHomologyPointClass (ModuleCat.of ℤ ℤ) {ι w} (ι w : TopCat.of X) 1 := by
   rw [localHomologyRestriction_uliftInt_fundamentalClassRel, coe_ofUnits_apply, map_zsmul,
-    TopPair.uliftIntSingularHomologyIso_hom, ← ModuleCat.comp_apply,
-    localHomologyPointClass_coefficient_naturality, ModuleCat.comp_apply, map_zsmul,
-    uliftIntIso_hom_apply, ← ModuleCat.comp_apply, localHomologyPointClass_map,
-    ContinuousMap.coe_mk, ULift.one_down]
+    TopPair.uliftIntSingularHomologyIso_hom, localHomologyPointClass_coefficient_naturality_apply,
+    map_zsmul, uliftIntIso_hom_apply, localHomologyPointClass_map_apply, ContinuousMap.coe_mk,
+    ULift.one_down]
 
 /-- A `0`-chain representing the relative fundamental class of the orientation of `N` by the signs
 `s` has coefficient `s x` at every point `ι x`: the forward direction of

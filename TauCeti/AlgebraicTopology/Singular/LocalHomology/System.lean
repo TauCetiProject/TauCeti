@@ -141,7 +141,7 @@ variable {R} in
 /-- **The class of a point in local homology is natural in the coefficients**: the map induced by
 a morphism of coefficients `ψ` sends the class of `x` in `H₀(M, M ∖ S; R)` with coefficient `r` to
 its class in `H₀(M, M ∖ S; R')` with coefficient `ψ r`. -/
-@[reassoc]
+@[reassoc, elementwise]
 theorem localHomologyPointClass_coefficient_naturality {R' : A} (ψ : R ⟶ R') (S : Set M) (x : M) :
     localHomologyPointClass R S x ≫
         (TopPair.ofSubset (Sᶜ : Set (TopCat.of M))).singularHomologyCoefficientMap ψ 0 =

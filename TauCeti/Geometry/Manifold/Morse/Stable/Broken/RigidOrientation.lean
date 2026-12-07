@@ -116,18 +116,21 @@ it gives every trajectory `u` its sign `ε(u)` for the orientations `𝔬` of th
 This is the integral form of the fundamental chains of the spaces of index difference one in
 Barraud, Damian, Humilière and Oancea's representing chain systems. -/
 theorem isCubicalRepresentative_cubicalFundamentalClassRel_rigidTrajectoryOrientation_iff
-    [CompactSpace (hX.morseBrokenTrajectorySpace c x y)]
     (a : NormalizedCubicalChain (TopCat.of (hX.morseBrokenTrajectorySpace c x y)) ℤ 0) :
+    -- The rigid trajectory space is finite, hence compact.
+    haveI := h.finite_morseBrokenTrajectorySpace_of_eq_add_one (c := c) hf hxy
     (TopPair.ofSubset ((range (Subtype.val :
         ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
           TopCat.of (hX.morseBrokenTrajectorySpace c x y)))ᶜ)).IsCubicalRepresentative ℤ a
       ((h.rigidTrajectoryOrientation hf hdense 𝔬 hxy hF).cubicalFundamentalClassRel hF
-        (h.isOpenEmbedding_subtypeVal_compl_morseBrokenTrajectorySpaceBoundary hf hxy.le)
+        (h.isOpenEmbedding_subtypeVal_compl_morseBrokenTrajectorySpaceBoundary_of_le_add_one
+          hf hxy.le)
         (by simp only [Subtype.range_coe])
         (h.isCollared_morseBrokenTrajectorySpaceBoundary_of_le_add_one hf hxy.le)) ↔
     ∀ u : hX.morseBrokenTrajectorySpace c x y, NormalizedCubicalChain.zeroEquiv _ ℤ a u =
       hX.trajectorySign (𝔬.chart x) (𝔬.chart y) (𝔬.orientation x) (𝔬.orientation y) hxy
         (h.morseBrokenTrajectorySpaceEquivSlice hf hdense hxy u) := by
+  have := h.finite_morseBrokenTrajectorySpace_of_eq_add_one (c := c) hf hxy
   -- No trajectory of index difference one is broken, so the trajectory space is the space of
   -- unbroken trajectories, which is discrete as a manifold modelled on the zero space `F`.
   have hB := h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one (c := c) hf hxy.le
