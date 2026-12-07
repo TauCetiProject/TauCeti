@@ -254,13 +254,16 @@ variable (hX₀ : IsAdaptedPseudoGradient f₀ X₀) (hX₁ : IsAdaptedPseudoGra
 /-- The record of a point `x` of a Y-slice: the point of its `X₀`-orbit on the level
 `max (f₀ x) c₀`, the point itself, and the points of its `X₁`- and `X₂`-orbits on the levels
 `min (f₁ x) c₁` and `min (f₂ x) c₂`. -/
-private noncomputable def yRecord (c₀ c₁ c₂ : ℝ) (x : M) : M × M × M × M :=
+noncomputable def yRecord (c₀ c₁ c₂ : ℝ) (x : M) : M × M × M × M :=
   (hX₀.upperLevelPoint c₀ x, x, hX₁.lowerLevelPoint c₁ x, hX₂.lowerLevelPoint c₂ x)
 
-private theorem yRecord_apply (c₀ c₁ c₂ : ℝ) (x : M) :
+/-- The record of a point is the quadruple of its upper level point for `X₀`, itself and its lower
+level points for `X₁` and `X₂`. -/
+@[simp]
+theorem yRecord_apply (c₀ c₁ c₂ : ℝ) (x : M) :
     hX₀.yRecord hX₁ hX₂ c₀ c₁ c₂ x =
       (hX₀.upperLevelPoint c₀ x, x, hX₁.lowerLevelPoint c₁ x, hX₂.lowerLevelPoint c₂ x) :=
-  rfl
+  (rfl)
 
 /-- The records of the Y-flow lines broken at the root: a point of a trajectory of `X₀` from `p` to
 a critical point `a` on the level `c₀`, a point `y` of the Y-slice from `a` to `q` and `r`, and the
