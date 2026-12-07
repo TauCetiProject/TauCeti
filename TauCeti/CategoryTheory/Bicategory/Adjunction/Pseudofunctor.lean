@@ -12,9 +12,10 @@ public import Mathlib.CategoryTheory.Bicategory.Adjunction.Adj
 # Pseudofunctors and composition of specified adjunctions
 
 A pseudofunctor preserves identity and composite adjunctions after inserting its identity
-and composition comparisons. The equations here compare the specified units and counits,
-rather than only the left and right adjoints. They apply in particular to the singleton
-inclusion of a represented path bicategory.
+and composition comparisons, and transports adjoint equivalences `a ≌ b` to `F.obj a ≌ F.obj b`
+via `CategoryTheory.Pseudofunctor.mapEquivalence`. The equations here compare the specified units
+and counits, rather than only the left and right adjoints. They apply in particular to the
+singleton inclusion of a represented path bicategory.
 
 ## References
 
@@ -160,5 +161,43 @@ theorem mapAdjunctionCompIso_inv_τl (adj₁ : f₁ ⊣ g₁) (adj₂ : f₂ ⊣
 @[simp]
 theorem mapAdjunctionCompIso_inv_τr (adj₁ : f₁ ⊣ g₁) (adj₂ : f₂ ⊣ g₂) :
     (F.mapAdjunctionCompIso adj₁ adj₂).inv.τr = (F.mapComp g₂ g₁).hom := (rfl)
+
+/-- A pseudofunctor carries an adjoint equivalence `a ≌ b` to an adjoint equivalence
+`F.obj a ≌ F.obj b`. -/
+-- The body is exposed so that the types of `mapEquivalence_unit` and `mapEquivalence_counit`,
+-- which mention the `1`-morphisms of `F.mapEquivalence e`, can be computed.
+@[expose] def mapEquivalence {a b : B} (e : a ≌ b) : F.obj a ≌ F.obj b where
+  hom := F.map e.hom
+  inv := F.map e.inv
+  unit := (F.mapId a).symm ≪≫ F.map₂Iso e.unit ≪≫ F.mapComp e.hom e.inv
+  counit := (F.mapComp e.inv e.hom).symm ≪≫ F.map₂Iso e.counit ≪≫ F.mapId b
+  left_triangle := by
+    apply Iso.ext
+    simpa [leftZigzagIso, bicategoricalIsoComp, leftZigzag, bicategoricalComp] using
+      (F.mapAdjunction e.adj).left_triangle
+
+@[simp]
+theorem mapEquivalence_hom {a b : B} (e : a ≌ b) : (F.mapEquivalence e).hom = F.map e.hom :=
+  (rfl)
+
+@[simp]
+theorem mapEquivalence_inv {a b : B} (e : a ≌ b) : (F.mapEquivalence e).inv = F.map e.inv :=
+  (rfl)
+
+@[simp]
+theorem mapEquivalence_unit {a b : B} (e : a ≌ b) :
+    (F.mapEquivalence e).unit = (F.mapId a).symm ≪≫ F.map₂Iso e.unit ≪≫ F.mapComp e.hom e.inv :=
+  (rfl)
+
+@[simp]
+theorem mapEquivalence_counit {a b : B} (e : a ≌ b) :
+    (F.mapEquivalence e).counit =
+      (F.mapComp e.inv e.hom).symm ≪≫ F.map₂Iso e.counit ≪≫ F.mapId b :=
+  (rfl)
+
+@[simp]
+theorem mapEquivalence_adj {a b : B} (e : a ≌ b) :
+    (F.mapEquivalence e).adj = F.mapAdjunction e.adj := by
+  ext <;> rfl
 
 end CategoryTheory.Pseudofunctor
