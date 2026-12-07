@@ -784,7 +784,8 @@ private theorem natCast_add_mem_crossingTimes (hs : poly.IsSimple ℝ) {i j : Fi
       (∀ t ∈ poly.crossingTimes p₀ d, edgeIndexAt n t = i → t = (i : ℕ) + r) ∧
       ∀ t ∈ poly.crossingTimes p₀ d, t ∈ uIcc (((j : ℕ) : ℝ) + s₀) (((j : ℕ) : ℝ) + s₁) →
         t = (j : ℕ) + s₀ := by
-  refine ⟨⟨(mem_crossingTimes_natCast_add_iff i ⟨hr.1.le, hr.2⟩).2 hxDP,
+  refine ⟨⟨(mem_crossingTimes_natCast_add_iff i ⟨hr.1.le, hr.2⟩).2
+    (by simpa only [edgePath] using hxDP),
     (mem_crossingTimes_natCast_add_iff j ⟨hs₀.1.le, hs₀.2⟩).2 hx'DP⟩,
     fun t ht hti ↦ ?_, fun t ht htu ↦ ?_⟩
   · obtain ⟨k, u, hu, rfl⟩ :=
@@ -792,19 +793,25 @@ private theorem natCast_add_mem_crossingTimes (hs : poly.IsSimple ℝ) {i j : Fi
     rw [edgeIndexAt_natCast_add _ hu] at hti
     subst hti
     have hDP := (mem_crossingTimes_natCast_add_iff k hu).1 ht
-    rw [lineMap_injective ℝ (hs.hasNondegenerateEdges k)
-      (hDPi _ ⟨u, Ico_subset_Icc_self hu, rfl⟩ hDP)]
-  · -- The parameter `t - j` lies between `s₀` and `s₁`.
+    have heq : poly.edgePath ℝ k u = lineMap (poly k) (poly (finRotate n k)) r :=
+      hDPi _ (poly.edgePath_mem_edgeSet k (Ico_subset_Icc_self hu)) hDP
+    have hur : u = r := lineMap_injective ℝ (hs.hasNondegenerateEdges k)
+      (by simpa only [edgePath] using heq)
+    rw [hur]
+  · -- Translate the unordered interval without choosing an endpoint order.
+    have hpre : t - (j : ℕ) ∈ (fun u : ℝ ↦ (j : ℕ) + u) ⁻¹'
+        uIcc (((j : ℕ) : ℝ) + s₀) (((j : ℕ) : ℝ) + s₁) := by
+      simpa only [mem_preimage, add_sub_cancel] using htu
     have hsu : t - (j : ℕ) ∈ uIcc s₀ s₁ := by
-      rw [mem_uIcc] at htu ⊢
-      rcases htu with h | h
-      exacts [.inl ⟨by linarith [h.1], by linarith [h.2]⟩,
-        .inr ⟨by linarith [h.1], by linarith [h.2]⟩]
-    have hbp : poly.boundaryParam t = poly.edgePath ℝ j (t - (j : ℕ)) := by
-      conv_lhs => rw [← add_sub_cancel ((j : ℕ) : ℝ) t]
-      exact boundaryParam_natCast_add _ _
-        (uIcc_subset_Icc (Ioo_subset_Icc_self hs₀) (Ioo_subset_Icc_self hs₁) hsu)
-    rw [← hDPj _ hsu (hbp ▸ (mem_crossingTimes.1 ht).2), add_sub_cancel]
+      simpa only [preimage_const_add_uIcc, add_sub_cancel_left] using hpre
+    have hu : t - (j : ℕ) ∈ Ico (0 : ℝ) 1 :=
+      Ioo_subset_Ico_self (ordConnected_Ioo.uIcc_subset hs₀ hs₁ hsu)
+    have ht' : ((j : ℕ) : ℝ) + (t - (j : ℕ)) ∈ poly.crossingTimes p₀ d := by
+      simpa only [add_sub_cancel] using ht
+    have hparam := hDPj _ hsu ((mem_crossingTimes_natCast_add_iff j hu).1 ht')
+    calc
+      t = ((j : ℕ) : ℝ) + (t - (j : ℕ)) := (add_sub_cancel _ _).symm
+      _ = (j : ℕ) + s₀ := congrArg (fun u : ℝ ↦ (j : ℕ) + u) hparam
 
 /-- A stage of `Polygon.gaussCode_insertVertex_of_crossing`, private to its proof: moving the
 crossing time `j + s₀` of `x'` to the time `j + s₁` of `y'` passes no other crossing time, so it is
