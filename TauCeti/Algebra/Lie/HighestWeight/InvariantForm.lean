@@ -59,7 +59,10 @@ theorem IsHighestWeightVector.flip_eq_smul_iff_restrict_of_lieInvariant
     (W : Submodule K M) (hW : B.restrict W ≠ 0) (s : K) :
     B.flip = s • B ↔ (B.restrict W).flip = s • B.restrict W := by
   have _i := isIrreducible_of_isHighestWeightVector_of_lieSpan_eq_top hv hgen
-  have hB : B ≠ 0 := fun h0 ↦ hW (by simp [h0])
+  have hB : B ≠ 0 := fun h0 ↦ hW (by
+    ext x y
+    change B x y = 0
+    simp only [h0, LinearMap.zero_apply])
   exact LinearMap.BilinForm.flip_eq_smul_iff_restrict_of_lieInvariant_of_forall_eq_smul_id
     (hv.exists_eq_smul_id hgen) (B.nondegenerate_of_lieInvariant_of_ne_zero hBL hB) hBL W hW s
 
