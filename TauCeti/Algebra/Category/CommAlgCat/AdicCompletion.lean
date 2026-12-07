@@ -293,11 +293,12 @@ noncomputable abbrev AdicCompleteAlg.restrictScalars :
     AdicCompleteAlg.{v, w} S (I.map (algebraMap R S)) ⥤ AdicCompleteAlg.{u, w} R I :=
   ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ CommAlgCat.restrictScalars (algebraMap R S))
     fun B ↦ by
+      have hring : algebraMap R ((CommAlgCat.restrictScalars (algebraMap R S)).obj B.obj) =
+          (algebraMap S B.obj).comp (algebraMap R S) :=
+        RingHom.ext fun r ↦ CommAlgCat.algebraMap_restrictScalarsObj (algebraMap R S) B.obj r
       have hmap : I.map (algebraMap R ((CommAlgCat.restrictScalars (algebraMap R S)).obj B.obj)) =
           (I.map (algebraMap R S)).map (algebraMap S B.obj) := by
-        rw [Ideal.map_map]
-        -- `algebraMap R` on `CommAlgCat.restrictScalars (algebraMap R S)` is `comp` with `R → S`
-        rfl
+        rw [hring, ← Ideal.map_map]
       simpa only [Functor.comp_obj, ObjectProperty.ι_obj, hmap] using B.property
 
 /-- Underlying object of `AdicCompleteAlg.restrictScalars`. -/
@@ -427,8 +428,8 @@ theorem isSMulRegular_completedExtendScalars_obj [Module.Flat R S] (a : R)
         (algebraMap S (S ⊗[R] A))) (S ⊗[R] A)) (algebraMap R S a) := by
     rw [hspan]
     exact (isSMulRegular_algebraMap_iff (A := S ⊗[R] A)).mp hcpl
-  -- Unfold the carrier of `completedExtendScalars` (`ObjectProperty.lift`, `⋙`, `adicCompletion`,
-  -- `extendScalars`) to the underlying `AdicCompletion` type of `S ⊗[R] A`.
+  rw [completedExtendScalars_obj_obj R S (Ideal.span {a}) (Submodule.fg_span_singleton a) A,
+    adicCompletion_obj, extendScalars_obj]
   exact hgoal
 
 end CompletedBaseChange
