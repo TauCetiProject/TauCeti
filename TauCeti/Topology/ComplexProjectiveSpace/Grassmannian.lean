@@ -48,6 +48,7 @@ public section
 noncomputable section
 
 open Metric
+open scoped LinearAlgebra.Projectivization
 
 namespace TauCeti.ComplexProjectiveSpace
 
@@ -66,6 +67,17 @@ theorem coe_homeomorphFiniteGrassmannian_mk (x : sphere (0 : EuclideanSpace ℂ 
       Submodule.span ℂ {WithLp.ofLp (x : EuclideanSpace ℂ (Fin (n + 1)))} := by
   rw [homeomorphFiniteGrassmannian, Homeomorph.trans_apply, homeomorphProjectivization_mk,
     finiteGrassmannian.coe_projectivizationHomeomorph, Projectivization.submodule_mk]
+
+/-- The homeomorphism `CPⁿ ≃ₜ Gr₁(ℂⁿ⁺¹)` sends the point of `CPⁿ` of a line `p` of
+`ℙ ℂ (Fin (n + 1) → ℂ)`, under `TauCeti.ComplexProjectiveSpace.homeomorphProjectivization`, to the
+line `p` itself. -/
+@[simp]
+theorem coe_homeomorphFiniteGrassmannian_homeomorphProjectivization_symm
+    (p : ℙ ℂ (Fin (n + 1) → ℂ)) :
+    (homeomorphFiniteGrassmannian n ((homeomorphProjectivization n).symm p)).val =
+      p.submodule := by
+  rw [homeomorphFiniteGrassmannian, Homeomorph.trans_apply, Homeomorph.apply_symm_apply,
+    finiteGrassmannian.coe_projectivizationHomeomorph]
 
 /-- The inverse of `CPⁿ ≃ₜ Gr₁(ℂⁿ⁺¹)` sends the line `ℂ ∙ x` of a unit vector `x` to its class. -/
 @[simp]
