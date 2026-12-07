@@ -52,7 +52,8 @@ The end may also move with the members of the family. If, read through an affine
 `Aₖ(w) = cₖ + aₖ w`, the member `k` is `H_q(t) dt` beyond the height `T` on the end `q`, as on the
 input ends of the associativity family or on the output end of the input-exchange family, recentred
 at its parameter, read the end through `Aₖ ∘ φ'_q`. Such a moved end may meet the other punctures
-for small `s`, so only its part `s > T` is assumed to lie in the domain `U` of the solutions. Beyond
+for small `s`, so only its part `s > T` is assumed to lie in the domain `Uₖ` of the member `k`,
+which may move with `k` as well, as the punctures of the associativity family do. Beyond
 `T` the readings are Floer half-cylinders of the same end data
 (`contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart` in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`), and the breaking of Floer half-cylinders applies again,
@@ -616,10 +617,10 @@ structures on the tangent spaces of `M`, of period one, tamed by `ω` and `C²` 
 and let `e : M → F` be an injective `C¹` map into a normed space, such as the Whitney embedding.
 There is a threshold `δ > 0` with the following property. Let `Aₖ(w) = cₖ + aₖ w`, `aₖ ≠ 0`, be
 affine maps of `ℂ`, and `Kₖ` data such that `w ↦ Kₖ(Aₖ w) ∘ (aₖ ·)` is `H_q(t) dt` beyond the height
-`T` of the end `q`. Let `U` be an open set containing the image under `Aₖ` of the part `s > T` of
-the positive end chart `φ'_q`, for every `k`, and let `uₖ` be smooth maps on `U` solving the Floer
+`T` of the end `q`. Let `Uₖ` be open sets, `Uₖ` containing the image under `Aₖ` of the part
+`s > T` of the positive end chart `φ'_q`, and let `uₖ` be smooth maps on `Uₖ` solving the Floer
 equation of `Kₖ` there for structures `Jₖ`, which beyond `T` are the end structures `J'_q(t)` in
-the chart `Aₖ ∘ φ'_q`, with energy over `U` at most `E₀ ≥ 0`. Let `Rₖ → ∞` be heights. Then there
+the chart `Aₖ ∘ φ'_q`, with energy over `Uₖ` at most `E₀ ≥ 0`. Let `Rₖ → ∞` be heights. Then there
 are a subsequence `φ`, a finite set `Z` in the strip `ℝ × [0, 1)` with `#Z * δ ≤ E₀`, and a map `v`
 of period one in `t` such that, along `φ`, for the translated ends
 `vₖ(z) = uₖ(Aₖ(φ'_q(z + (Rₖ, 0))))` and writing `G` for the complement of the translates
@@ -640,7 +641,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_realChart_add_mul_pos
     (hJq : ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α Jq) (univ ×ˢ (extChartAt I α).target))
     (hJqt : ∀ t x, (hω.symplecticFormAt x).Tames (Jq t x)) (hJqp : Periodic Jq 1)
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) :
-    ∃ δ > 0, ∀ ⦃T : ℝ⦄ ⦃c a : ℕ → ℂ⦄ ⦃K : ℕ → ℂ → M → ℂ →L[ℝ] ℝ⦄ ⦃U : Set (ℝ × ℝ)⦄
+    ∃ δ > 0, ∀ ⦃T : ℝ⦄ ⦃c a : ℕ → ℂ⦄ ⦃K : ℕ → ℂ → M → ℂ →L[ℝ] ℝ⦄ ⦃U : ℕ → Set (ℝ × ℝ)⦄
       ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃J : ℕ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)⦄
       ⦃R : ℕ → ℝ⦄ ⦃E₀ : ℝ⦄, (∀ k, a k ≠ 0) →
       (∀ k w x, T ≤ q.endSign * (q.endCoord w).re →
@@ -648,16 +649,16 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_realChart_add_mul_pos
           H q (q.endCoord w).im x • q.endAngularForm w) →
       (∀ k s t x, T ≤ s →
         J k (realChart (fun w ↦ c k + a k * w) (positiveEndChart q (s, t))) x = Jq t x) →
-      IsOpen U →
-      (∀ k ζ, T < ζ.1 → realChart (fun w ↦ c k + a k * w) (positiveEndChart q ζ) ∈ U) →
+      (∀ k, IsOpen (U k)) →
+      (∀ k ζ, T < ζ.1 → realChart (fun w ↦ c k + a k * w) (positiveEndChart q ζ) ∈ U k) →
       Tendsto R atTop atTop →
-      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) U) →
-      (∀ k, ∀ z ∈ U,
+      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) (U k)) →
+      (∀ k, ∀ z ∈ U k,
         IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J k z (u k z))
           (ω.perturbedMFDeriv (fun z x ↦ K k (equivRealProdCLM.symm z) x 1)
             (fun z x ↦ K k (equivRealProdCLM.symm z) x Complex.I) (u k) z).toLinearMap) →
       0 ≤ E₀ →
-      (∀ k, ∫⁻ z in U, ENNReal.ofReal (ω.floerEnergyDensity
+      (∀ k, ∫⁻ z in U k, ENNReal.ofReal (ω.floerEnergyDensity
         (fun z x ↦ K k (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K k (equivRealProdCLM.symm z) x Complex.I) (u k) z) ≤ ENNReal.ofReal E₀) →
       ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M), StrictMono φ ∧
@@ -696,7 +697,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_realChart_add_mul_pos
   -- The readings through `Aₖ ∘ φ'_q` are half-cylinders of these data beyond `T`.
   have h (k : ℕ) :=
     hω.contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart (ha k) (hKH k)
-      hH (hHs.of_le (by norm_num)) hU (hUq k) (n := (⊤ : ℕ∞)) (by simp) (hu k) (hJe k) hJqt
+      hH (hHs.of_le (by norm_num)) (hU k) (hUq k) (n := (⊤ : ℕ∞)) (by simp) (hu k) (hJe k) hJqt
       (hfl k) hE0 (hE k) (lt_add_one T)
   exact h1 (u := fun k ↦ (u k ∘ realChart fun w ↦ c k + a k * w) ∘ positiveEndChart q) hR
     (lt_add_one T) (fun k ↦ (h k).1) (fun k ↦ (h k).2.1) (fun k ↦ (h k).2.2.1)
@@ -709,10 +710,10 @@ moreover `H_q` be `C⁴`, the end structures `J'_q(t)` be `C³` in the charts of
 injective differential into a finite-dimensional space, and let every one-periodic orbit of the
 Hamiltonian `H'_q` of the positive end be nondegenerate. There is a threshold `δ > 0` with the
 following property. Let `Aₖ(w) = cₖ + aₖ w`, `aₖ ≠ 0`, be affine maps of `ℂ`, and `Kₖ` data such
-that `w ↦ Kₖ(Aₖ w) ∘ (aₖ ·)` is `H_q(t) dt` beyond the height `T` of the end `q`. Let `U` be an open
-set containing the image under `Aₖ` of the part `s > T` of the positive end chart `φ'_q`, for every
-`k`, let `uₖ` be smooth solutions on `U` of the Floer equation of `Kₖ` for structures `Jₖ`, equal to
-`J'_q(t)` beyond `T` in the chart `Aₖ ∘ φ'_q`, with energy over `U` at most `E₀ ≥ 0`, and let
+that `w ↦ Kₖ(Aₖ w) ∘ (aₖ ·)` is `H_q(t) dt` beyond the height `T` of the end `q`. Let `Uₖ` be open
+sets, `Uₖ` containing the image under `Aₖ` of the part `s > T` of the positive end chart `φ'_q`,
+let `uₖ` be smooth solutions on `Uₖ` of the Floer equation of `Kₖ` for structures `Jₖ`, equal to
+`J'_q(t)` beyond `T` in the chart `Aₖ ∘ φ'_q`, with energy over `Uₖ` at most `E₀ ≥ 0`, and let
 `Rₖ → ∞` be heights. Then there are a subsequence `φ`, a finite set `Z` in the strip `ℝ × [0, 1)`
 with `#Z * δ ≤ E₀`, and a map `v` of period one in `t`, `C¹` off the translates `Z + (0, n)` of `Z`
 and solving there the Floer equation of `H'_q(t) dt` and `J'_q(t)`, whose energy density is
@@ -732,7 +733,7 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_realChart_add_mul_positiv
       IsNondegenerateFixedPt I
         (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t))
           0 1) (x 0)) :
-    ∃ δ > 0, ∀ ⦃T : ℝ⦄ ⦃c a : ℕ → ℂ⦄ ⦃K : ℕ → ℂ → M → ℂ →L[ℝ] ℝ⦄ ⦃U : Set (ℝ × ℝ)⦄
+    ∃ δ > 0, ∀ ⦃T : ℝ⦄ ⦃c a : ℕ → ℂ⦄ ⦃K : ℕ → ℂ → M → ℂ →L[ℝ] ℝ⦄ ⦃U : ℕ → Set (ℝ × ℝ)⦄
       ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃J : ℕ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)⦄
       ⦃R : ℕ → ℝ⦄ ⦃E₀ : ℝ⦄, (∀ k, a k ≠ 0) →
       (∀ k w x, T ≤ q.endSign * (q.endCoord w).re →
@@ -740,16 +741,16 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_realChart_add_mul_positiv
           H q (q.endCoord w).im x • q.endAngularForm w) →
       (∀ k s t x, T ≤ s →
         J k (realChart (fun w ↦ c k + a k * w) (positiveEndChart q (s, t))) x = Jq t x) →
-      IsOpen U →
-      (∀ k ζ, T < ζ.1 → realChart (fun w ↦ c k + a k * w) (positiveEndChart q ζ) ∈ U) →
+      (∀ k, IsOpen (U k)) →
+      (∀ k ζ, T < ζ.1 → realChart (fun w ↦ c k + a k * w) (positiveEndChart q ζ) ∈ U k) →
       Tendsto R atTop atTop →
-      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) U) →
-      (∀ k, ∀ z ∈ U,
+      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) (U k)) →
+      (∀ k, ∀ z ∈ U k,
         IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J k z (u k z))
           (ω.perturbedMFDeriv (fun z x ↦ K k (equivRealProdCLM.symm z) x 1)
             (fun z x ↦ K k (equivRealProdCLM.symm z) x Complex.I) (u k) z).toLinearMap) →
       0 ≤ E₀ →
-      (∀ k, ∫⁻ z in U, ENNReal.ofReal (ω.floerEnergyDensity
+      (∀ k, ∫⁻ z in U k, ENNReal.ofReal (ω.floerEnergyDensity
         (fun z x ↦ K k (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K k (equivRealProdCLM.symm z) x Complex.I) (u k) z) ≤ ENNReal.ofReal E₀) →
       ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M), StrictMono φ ∧
@@ -784,7 +785,7 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_realChart_add_mul_positiv
   -- The readings through `Aₖ ∘ φ'_q` are half-cylinders of these data beyond `T`.
   have h (k : ℕ) :=
     hω.contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndChart (ha k) (hKH k)
-      hH (hHs.of_le (by norm_num)) hU (hUq k) (n := (⊤ : ℕ∞)) (by simp) (hu k) (hJe k) hJqt
+      hH (hHs.of_le (by norm_num)) (hU k) (hUq k) (n := (⊤ : ℕ∞)) (by simp) (hu k) (hJe k) hJqt
       (hfl k) hE0 (hE k) (lt_add_one T)
   exact h1 (u := fun k ↦ (u k ∘ realChart fun w ↦ c k + a k * w) ∘ positiveEndChart q) hR
     (lt_add_one T) (fun k ↦ (h k).1) (fun k ↦ (h k).2.1) (fun k ↦ (h k).2.2.1)

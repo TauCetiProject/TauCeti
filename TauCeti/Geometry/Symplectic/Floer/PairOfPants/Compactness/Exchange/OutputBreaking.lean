@@ -195,8 +195,9 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_endCha
   -- those of the end, and the recentred output end lies in `S`.
   have hk (k : ℕ) := outputEnd_exchangePerturbation (H := H) (hc₀ k) (hc₁ k) (hJe k)
   have h' := h (T := max T₀ 2) (c := fun k ↦ (c k : ℂ)) (a := fun _ ↦ 1)
-    (K := fun k ↦ exchangePerturbation H (c k)) (fun _ ↦ one_ne_zero) (fun k ↦ (hk k).1)
-    (fun k ↦ (hk k).2.1) isOpen_thricePuncturedSphereReal (fun k ↦ (hk k).2.2) hR hu hfl hE0 hE
+    (K := fun k ↦ exchangePerturbation H (c k)) (U := fun _ ↦ thricePuncturedSphereReal)
+    (fun _ ↦ one_ne_zero) (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1)
+    (fun _ ↦ isOpen_thricePuncturedSphereReal) (fun k ↦ (hk k).2.2) hR hu hfl hE0 hE
   simpa only [realChart_ofReal_add_one_mul, positiveEndChart_apply, endSign_inf, neg_one_smul,
     positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using h'
 
@@ -279,8 +280,9 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_off_translates_endChart_i
   -- those of the end, and the recentred output end lies in `S`.
   have hk (k : ℕ) := outputEnd_exchangePerturbation (H := H) (hc₀ k) (hc₁ k) (hJe k)
   have h' := h (T := max T₀ 2) (c := fun k ↦ (c k : ℂ)) (a := fun _ ↦ 1)
-    (K := fun k ↦ exchangePerturbation H (c k)) (fun _ ↦ one_ne_zero) (fun k ↦ (hk k).1)
-    (fun k ↦ (hk k).2.1) isOpen_thricePuncturedSphereReal (fun k ↦ (hk k).2.2) hR hu hfl hE0 hE
+    (K := fun k ↦ exchangePerturbation H (c k)) (U := fun _ ↦ thricePuncturedSphereReal)
+    (fun _ ↦ one_ne_zero) (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1)
+    (fun _ ↦ isOpen_thricePuncturedSphereReal) (fun k ↦ (hk k).2.2) hR hu hfl hE0 hE
   simpa only [realChart_ofReal_add_one_mul, positiveEndChart_apply, endSign_inf, neg_one_smul,
     positiveEndHamiltonian_of_endSign_eq_neg_one H endSign_inf] using h'
 
