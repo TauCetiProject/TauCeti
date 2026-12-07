@@ -845,13 +845,16 @@ theorem id_def (a : LooseBicat D) : (𝟙 a : a ⟶ a) = looseId a.obj := (rfl)
 theorem comp_def {a b c : LooseBicat D} (m : a ⟶ b) (n : b ⟶ c) :
     m ≫ n = m ⊙ n := (rfl)
 
-/-- Identity 2-morphism in `LooseBicat D` is the identity cell. -/
+/-- Identity 2-morphism in `LooseBicat D` is the identity cell.
+Unlike `LooseHom.id_def`, this matches the bicategory hom-category instance without unfolding it. -/
 @[simp]
 theorem hom_id_def {a b : LooseBicat D} (m : a ⟶ b) :
     𝟙 m = cellId m :=
   Globular.id_def m
 
-/-- Vertical composition of 2-morphisms in `LooseBicat D` is tight composition of cells. -/
+/-- Vertical composition of 2-morphisms in `LooseBicat D` is tight composition of cells.
+`LooseHom.comp_def` does not match this instance in `simp`; this bridge avoids unfolding the
+bicategory hom-category instance or the unexposed `Globular.comp`. -/
 @[simp]
 theorem hom_comp_def {a b : LooseBicat D} {m n p : a ⟶ b} (α : m ⟶ n) (β : n ⟶ p) :
     α ≫ β = vcomp α β (Category.id_comp _) (Category.id_comp _) :=

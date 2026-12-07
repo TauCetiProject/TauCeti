@@ -74,18 +74,10 @@ private theorem comp_binding_pasting {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
     pattern vcomp (vcomp F.unit _) _ _ _
     rw [← PseudoDoubleCategory.vcomp_assoc (vcomp F.unit _ _ _) _ G.unit
       (Category.id_comp f) (Category.comp_id f)]
-    arg 1
-    rw [vcomp_globular_vcomp]
-    arg 2
-    rw [← vcomp_vcomp_globular]
-    arg 1
-    rw [← PseudoDoubleCategory.rightUnitorInv_naturality F.counit]
-  conv_lhs =>
+    -- Isolate the binding pasting before the unitor, then use the named slide identity.
     pattern vcomp (vcomp F.unit _) _ _ _
-    rw [← vcomp_vcomp_globular]
-    pattern vcomp F.unit _ _ _
-    rw [← PseudoDoubleCategory.vcomp_assoc F.unit F.counit _
-      (Category.id_comp f) (Category.comp_id f), F.unit_vcomp_counit]
+    rw [← vcomp_vcomp_globular, PseudoDoubleCategory.unitCell_id,
+      unit_vcomp_rightUnitorInv_vcomp_hcomp_counit]
   conv_lhs =>
     pattern vcomp (vcomp (unitCell f) _) _ _ _
     rw [vcomp_vcomp_globular, ← leftUnitorInv_looseId_eq_rightUnitorInv_looseId,
@@ -115,14 +107,15 @@ private theorem comp_unit_vcomp_counit {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
         rw [← PseudoDoubleCategory.vcomp_assoc _ _ G.counit
           (Category.id_comp f) (Category.comp_id (f ≫ g)) rfl (Category.comp_id (𝟙 c))]
         conv_lhs =>
-          arg 1
+          -- Match the pasted units and counits by their cells, independently of argument positions.
+          pattern vcomp (vcomp (vcomp F.unit _) _) _ _ _
           rw [PseudoDoubleCategory.vcomp_assoc _ _
               (vcomp (hcomp F.counit (cellId G.loose)) (leftUnitor G.loose) _ _) _ _
               (Category.id_comp f) (Category.comp_id g)]
-          arg 2
+          pattern vcomp (hcomp (cellId F.loose) G.unit) _ _ _
           rw [← PseudoDoubleCategory.vcomp_assoc _ _ (leftUnitor G.loose)
             (Category.id_comp f) (Category.comp_id g)]
-          arg 1
+          pattern vcomp (hcomp (cellId F.loose) G.unit) (hcomp F.counit _) _ _
           rw [← PseudoDoubleCategory.interchange _ _ _ _ (Category.id_comp _) (Category.id_comp _)
             (Category.comp_id _), PseudoDoubleCategory.vcomp_id, PseudoDoubleCategory.id_vcomp,
             ← PseudoDoubleCategory.vcomp_id F.counit, ← PseudoDoubleCategory.id_vcomp G.unit,
@@ -262,18 +255,10 @@ private theorem comp_binding_pasting {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
     pattern vcomp (vcomp F.unit _) _ _ _
     rw [← PseudoDoubleCategory.vcomp_assoc (vcomp F.unit _ _ _) _ G.unit
       (Category.comp_id f) (Category.id_comp f)]
-    arg 1
-    rw [vcomp_globular_vcomp]
-    arg 2
-    rw [← vcomp_vcomp_globular]
-    arg 1
-    rw [← PseudoDoubleCategory.leftUnitorInv_naturality F.counit]
-  conv_lhs =>
+    -- Isolate the binding pasting before the unitor, then use the named slide identity.
     pattern vcomp (vcomp F.unit _) _ _ _
-    rw [← vcomp_vcomp_globular]
-    pattern vcomp F.unit _ _ _
-    rw [← PseudoDoubleCategory.vcomp_assoc F.unit F.counit _
-      (Category.comp_id f) (Category.id_comp f), F.unit_vcomp_counit]
+    rw [← vcomp_vcomp_globular, PseudoDoubleCategory.unitCell_id,
+      unit_vcomp_leftUnitorInv_vcomp_hcomp_counit]
   conv_lhs =>
     pattern vcomp (vcomp (unitCell f) _) _ _ _
     rw [vcomp_vcomp_globular, leftUnitorInv_looseId_eq_rightUnitorInv_looseId,
@@ -303,14 +288,15 @@ private theorem comp_unit_vcomp_counit {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
         rw [← PseudoDoubleCategory.vcomp_assoc _ _ G.counit
           (Category.comp_id (f ≫ g)) (Category.id_comp f) (Category.comp_id (𝟙 c)) rfl]
         conv_lhs =>
-          arg 1
+          -- Match the pasted units and counits by their cells, independently of argument positions.
+          pattern vcomp (vcomp (vcomp F.unit _) _) _ _ _
           rw [PseudoDoubleCategory.vcomp_assoc _ _
               (vcomp (hcomp (cellId G.loose) F.counit) (rightUnitor G.loose) _ _) _ _
               (Category.comp_id g) (Category.id_comp f)]
-          arg 2
+          pattern vcomp (hcomp G.unit (cellId F.loose)) _ _ _
           rw [← PseudoDoubleCategory.vcomp_assoc _ _ (rightUnitor G.loose)
             (Category.comp_id g) (Category.id_comp f)]
-          arg 1
+          pattern vcomp (hcomp G.unit (cellId F.loose)) (hcomp _ F.counit) _ _
           rw [← PseudoDoubleCategory.interchange _ _ _ _ (Category.comp_id _) (Category.id_comp _)
             (Category.id_comp _), PseudoDoubleCategory.vcomp_id, PseudoDoubleCategory.id_vcomp,
             ← PseudoDoubleCategory.id_vcomp G.unit, ← PseudoDoubleCategory.vcomp_id F.counit,
@@ -662,6 +648,24 @@ theorem uniqueUpToIso_comp {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
         (hcomp (cellId F₂.loose) G₂.unit) (Category.id_comp _) rfl := by
         rw [hnat, ← vcomp_vcomp_globular, unit_vcomp_uniqueUpToIso_hom]
 
+/-- Right whiskering preserves canonical comparison homs. -/
+@[simp]
+theorem whiskerRight_uniqueUpToIso_hom {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
+    (F₁ F₂ : Companion f) (G : Companion g) :
+    Globular.whiskerRight (F₁.uniqueUpToIso F₂).hom G.loose =
+      ((F₁.comp G).uniqueUpToIso (F₂.comp G)).hom := by
+  rw [Globular.whiskerRight_def, uniqueUpToIso_comp, CellIso.hcomp_hom,
+    uniqueUpToIso_self, CellIso.refl_hom]
+
+/-- Left whiskering preserves canonical comparison homs. -/
+@[simp]
+theorem whiskerLeft_uniqueUpToIso_hom {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
+    (F : Companion f) (G₁ G₂ : Companion g) :
+    Globular.whiskerLeft F.loose (G₁.uniqueUpToIso G₂).hom =
+      ((F.comp G₁).uniqueUpToIso (F.comp G₂)).hom := by
+  rw [Globular.whiskerLeft_def, uniqueUpToIso_comp, CellIso.hcomp_hom,
+    uniqueUpToIso_self, CellIso.refl_hom]
+
 /-- Left unitor identification for composites with `Companion.id`. -/
 @[simp]
 theorem uniqueUpToIso_id_comp {a b : D} {f : a ⟶ b} (F : Companion f) :
@@ -804,6 +808,24 @@ theorem uniqueUpToIso_comp {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
     _ = vcomp (vcomp F₂.unit (leftUnitorInv F₂.loose) (Category.comp_id _) (Category.comp_id _))
         (hcomp G₂.unit (cellId F₂.loose)) rfl (Category.id_comp _) := by
         rw [hnat, ← vcomp_vcomp_globular, unit_vcomp_uniqueUpToIso_hom]
+
+/-- Right whiskering preserves canonical comparison homs. -/
+@[simp]
+theorem whiskerRight_uniqueUpToIso_hom {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
+    (F : Conjoint f) (G₁ G₂ : Conjoint g) :
+    Globular.whiskerRight (G₁.uniqueUpToIso G₂).hom F.loose =
+      ((F.comp G₁).uniqueUpToIso (F.comp G₂)).hom := by
+  rw [Globular.whiskerRight_def, uniqueUpToIso_comp, CellIso.hcomp_hom,
+    uniqueUpToIso_self, CellIso.refl_hom]
+
+/-- Left whiskering preserves canonical comparison homs. -/
+@[simp]
+theorem whiskerLeft_uniqueUpToIso_hom {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
+    (F₁ F₂ : Conjoint f) (G : Conjoint g) :
+    Globular.whiskerLeft G.loose (F₁.uniqueUpToIso F₂).hom =
+      ((F₁.comp G).uniqueUpToIso (F₂.comp G)).hom := by
+  rw [Globular.whiskerLeft_def, uniqueUpToIso_comp, CellIso.hcomp_hom,
+    uniqueUpToIso_self, CellIso.refl_hom]
 
 /-- Right unitor identification for composites with `Conjoint.id` on the left. -/
 @[simp]

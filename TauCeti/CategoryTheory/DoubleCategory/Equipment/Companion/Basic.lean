@@ -203,6 +203,18 @@ theorem unit_vcomp_counit_assoc {a b c d : D} {f : a ⟶ b} (F : Companion f)
   rw [← PseudoDoubleCategory.vcomp_assoc F.unit F.counit α (Category.id_comp f)
     (Category.comp_id f) hf₁ hg₁ hf₁ hg₂ hf₂ hg₂, F.unit_vcomp_counit]
 
+/-- Slide a binding counit past the inverse right unitor and cancel the vertical zigzag. -/
+theorem unit_vcomp_rightUnitorInv_vcomp_hcomp_counit {a b : D} {f : a ⟶ b}
+    (F : Companion f) :
+    vcomp (vcomp F.unit (rightUnitorInv F.loose)
+        (Category.comp_id _) (Category.comp_id _))
+      (hcomp F.counit (cellId (looseId b))) (Category.id_comp f) (Category.comp_id f) =
+      vcomp (unitCell f) (rightUnitorInv (looseId b))
+        (Category.comp_id _) (Category.comp_id _) := by
+  rw [vcomp_globular_vcomp, ← PseudoDoubleCategory.unitCell_id b,
+    ← PseudoDoubleCategory.rightUnitorInv_naturality,
+    ← vcomp_vcomp_globular, F.unit_vcomp_counit]
+
 /-- Rearranged horizontal zigzag law expressing `hcomp F.unit F.counit` via unitors. -/
 theorem hcomp_unit_counit {a b : D} {f : a ⟶ b} (F : Companion f) :
     hcomp F.unit F.counit =
@@ -265,7 +277,8 @@ private theorem uniqueUpToIsoHom_vcomp_counit {a b : D} {f : a ⟶ b} (F₁ F₂
   unfold uniqueUpToIsoHom
   rw [vcomp_globular_vcomp, ← PseudoDoubleCategory.rightUnitor_naturality F₂.counit,
     ← vcomp_vcomp_globular]
-  conv_lhs => arg 1; rw [globular_vcomp_vcomp]
+  -- Reassociate the pasting beginning with the inverse unitor, before interchange.
+  rw [globular_vcomp_vcomp (leftUnitorInv F₁.loose)]
   rw [← PseudoDoubleCategory.interchange _ _ _ _ (Category.id_comp _) (Category.comp_id _)
       (Category.id_comp _),
     F₂.unit_vcomp_counit, PseudoDoubleCategory.unitCell_id, PseudoDoubleCategory.vcomp_id,
@@ -301,7 +314,8 @@ private theorem eq_uniqueUpToIsoHom_of_counit {a b : D} {f : a ⟶ b} (F₁ F₂
     ← PseudoDoubleCategory.unitCell_id,
     ← PseudoDoubleCategory.leftUnitorInv_naturality α,
     globular_vcomp_vcomp, globular_vcomp_vcomp]
-  conv_rhs => arg 2; rw [← vcomp_vcomp_globular]
+  -- Regroup the binding cells with their final unitor to expose the horizontal zigzag.
+  rw [← vcomp_vcomp_globular (γ := rightUnitor F₂.loose)]
   rw [F₂.leftUnitorInv_vcomp_hcomp_unit_counit_vcomp_rightUnitor, PseudoDoubleCategory.vcomp_id]
 
 /-- Canonical globular isomorphism between any two companions of the same tight arrow. -/
@@ -385,8 +399,7 @@ theorem uniqueUpToIso_self {a b : D} {f : a ⟶ b} (F : Companion f) :
 theorem uniqueUpToIso_symm {a b : D} {f : a ⟶ b} (F₁ F₂ : Companion f) :
     (F₁.uniqueUpToIso F₂).symm = F₂.uniqueUpToIso F₁ := by
   apply CellIso.ext_hom
-  rw [CellIso.symm_hom]
-  rfl
+  rw [CellIso.symm_hom, uniqueUpToIso_inv]
 
 /-- Canonical comparisons compose to the canonical comparison. -/
 @[simp]
@@ -403,17 +416,6 @@ theorem uniqueUpToIso_trans_hom {a b : D} {f : a ⟶ b} (F₁ F₂ F₃ : Compan
     Globular.comp (F₁.uniqueUpToIso F₂).hom (F₂.uniqueUpToIso F₃).hom =
       (F₁.uniqueUpToIso F₃).hom :=
   (GlobularIso.trans_hom _ _).symm.trans (congrArg CellIso.hom (uniqueUpToIso_trans F₁ F₂ F₃))
-
-/-- Simultaneous transport preserves the canonical comparison. -/
-@[simp]
-theorem uniqueUpToIso_cast {a b : D} {f g : a ⟶ b} (F₁ F₂ : Companion f) (h : f = g) :
-    (F₁.cast h).uniqueUpToIso (F₂.cast h) = F₁.uniqueUpToIso F₂ := by
-  subst h
-  apply CellIso.ext_hom
-  refine (eq_uniqueUpToIso_hom_of_unit (F₁.cast rfl) (F₂.cast rfl) (F₁.uniqueUpToIso F₂).hom
-    ?_).symm
-  simp only [cast_unit, Cell.cast_rfl]
-  exact unit_vcomp_uniqueUpToIso_hom F₁ F₂
 
 -- The loose endpoints depend on the cast argument, so cast_rfl cannot rewrite
 -- inside this comparison; characterize its hom by the unit instead.
@@ -435,6 +437,13 @@ theorem uniqueUpToIso_cast_self_right {a b : D} {f : a ⟶ b} (F₁ F₂ : Compa
   simp only [cast_unit, Cell.cast_rfl]
   exact unit_vcomp_uniqueUpToIso_hom F₁ F₂
 
+/-- Simultaneous transport preserves the canonical comparison. -/
+@[simp]
+theorem uniqueUpToIso_cast {a b : D} {f g : a ⟶ b} (F₁ F₂ : Companion f) (h : f = g) :
+    (F₁.cast h).uniqueUpToIso (F₂.cast h) = F₁.uniqueUpToIso F₂ := by
+  subst h
+  rw [uniqueUpToIso_cast_self_left, uniqueUpToIso_cast_self_right]
+
 /-- Moving a `cast` from the second argument of `uniqueUpToIso` to the first. -/
 theorem uniqueUpToIso_cast_right {a b : D} {f g : a ⟶ b} (h : f = g)
     (F₁ : Companion f) (F₂ : Companion g) :
@@ -450,6 +459,17 @@ theorem uniqueUpToIso_trans_cast_right {a b : D} {f g : a ⟶ b} (h : f = g)
       (F₁.cast h).uniqueUpToIso F₃ := by
   subst h
   simp
+
+/-- Composing canonical comparison homs absorbs an intervening transport. -/
+@[simp]
+theorem uniqueUpToIso_trans_cast_right_hom {a b : D} {f g : a ⟶ b} (h : f = g)
+    (F₁ F₂ : Companion f) (F₃ : Companion g) :
+    vcomp (F₁.uniqueUpToIso F₂).hom ((F₂.cast h).uniqueUpToIso F₃).hom
+        (Category.id_comp _) (Category.id_comp _) =
+      ((F₁.cast h).uniqueUpToIso F₃).hom :=
+  (Globular.comp_def _ _).symm.trans
+    ((GlobularIso.trans_hom _ _).symm.trans
+      (congrArg CellIso.hom (uniqueUpToIso_trans_cast_right h F₁ F₂ F₃)))
 
 /-- Two companions with the same loose arrow and matching units are equal. -/
 @[ext]
@@ -519,6 +539,18 @@ theorem unit_vcomp_counit_assoc {a b c d : D} {f : a ⟶ b} (G : Conjoint f)
   rw [← PseudoDoubleCategory.vcomp_assoc G.unit G.counit α (Category.comp_id f)
     (Category.id_comp f) hf₁ hg₁ hf₂ hg₁ hf₂ hg₂, G.unit_vcomp_counit]
 
+/-- Slide a binding counit past the inverse left unitor and cancel the vertical zigzag. -/
+theorem unit_vcomp_leftUnitorInv_vcomp_hcomp_counit {a b : D} {f : a ⟶ b}
+    (F : Conjoint f) :
+    vcomp (vcomp F.unit (leftUnitorInv F.loose)
+        (Category.comp_id _) (Category.comp_id _))
+      (hcomp (cellId (looseId b)) F.counit) (Category.comp_id f) (Category.id_comp f) =
+      vcomp (unitCell f) (leftUnitorInv (looseId b))
+        (Category.comp_id _) (Category.comp_id _) := by
+  rw [vcomp_globular_vcomp, ← PseudoDoubleCategory.unitCell_id b,
+    ← PseudoDoubleCategory.leftUnitorInv_naturality,
+    ← vcomp_vcomp_globular, F.unit_vcomp_counit]
+
 /-- Rearranged horizontal zigzag law expressing `hcomp G.counit G.unit` via unitors. -/
 theorem hcomp_counit_unit {a b : D} {f : a ⟶ b} (G : Conjoint f) :
     hcomp G.counit G.unit =
@@ -581,7 +613,8 @@ private theorem uniqueUpToIsoHom_vcomp_counit {a b : D} {f : a ⟶ b} (G₁ G₂
   unfold uniqueUpToIsoHom
   rw [vcomp_globular_vcomp, ← PseudoDoubleCategory.leftUnitor_naturality G₂.counit,
     ← vcomp_vcomp_globular]
-  conv_lhs => arg 1; rw [globular_vcomp_vcomp]
+  -- Reassociate the pasting beginning with the inverse unitor, before interchange.
+  rw [globular_vcomp_vcomp (rightUnitorInv G₁.loose)]
   rw [← PseudoDoubleCategory.interchange _ _ _ _ (Category.id_comp _) (Category.comp_id _)
       (Category.id_comp _),
     G₂.unit_vcomp_counit, PseudoDoubleCategory.unitCell_id, PseudoDoubleCategory.vcomp_id,
@@ -617,7 +650,8 @@ private theorem eq_uniqueUpToIsoHom_of_counit {a b : D} {f : a ⟶ b} (G₁ G₂
     ← PseudoDoubleCategory.unitCell_id,
     ← PseudoDoubleCategory.rightUnitorInv_naturality α,
     globular_vcomp_vcomp, globular_vcomp_vcomp]
-  conv_rhs => arg 2; rw [← vcomp_vcomp_globular]
+  -- Regroup the binding cells with their final unitor to expose the horizontal zigzag.
+  rw [← vcomp_vcomp_globular (γ := leftUnitor G₂.loose)]
   rw [G₂.rightUnitorInv_vcomp_hcomp_counit_unit_vcomp_leftUnitor, PseudoDoubleCategory.vcomp_id]
 
 /-- Canonical globular isomorphism between any two conjoints of the same tight arrow. -/
@@ -701,8 +735,7 @@ theorem uniqueUpToIso_self {a b : D} {f : a ⟶ b} (G : Conjoint f) :
 theorem uniqueUpToIso_symm {a b : D} {f : a ⟶ b} (G₁ G₂ : Conjoint f) :
     (G₁.uniqueUpToIso G₂).symm = G₂.uniqueUpToIso G₁ := by
   apply CellIso.ext_hom
-  rw [CellIso.symm_hom]
-  rfl
+  rw [CellIso.symm_hom, uniqueUpToIso_inv]
 
 /-- Canonical comparisons compose to the canonical comparison. -/
 @[simp]
@@ -719,17 +752,6 @@ theorem uniqueUpToIso_trans_hom {a b : D} {f : a ⟶ b} (G₁ G₂ G₃ : Conjoi
     Globular.comp (G₁.uniqueUpToIso G₂).hom (G₂.uniqueUpToIso G₃).hom =
       (G₁.uniqueUpToIso G₃).hom :=
   (GlobularIso.trans_hom _ _).symm.trans (congrArg CellIso.hom (uniqueUpToIso_trans G₁ G₂ G₃))
-
-/-- Simultaneous transport preserves the canonical comparison. -/
-@[simp]
-theorem uniqueUpToIso_cast {a b : D} {f g : a ⟶ b} (G₁ G₂ : Conjoint f) (h : f = g) :
-    (G₁.cast h).uniqueUpToIso (G₂.cast h) = G₁.uniqueUpToIso G₂ := by
-  subst h
-  apply CellIso.ext_hom
-  refine (eq_uniqueUpToIso_hom_of_unit (G₁.cast rfl) (G₂.cast rfl) (G₁.uniqueUpToIso G₂).hom
-    ?_).symm
-  simp only [cast_unit, Cell.cast_rfl]
-  exact unit_vcomp_uniqueUpToIso_hom G₁ G₂
 
 -- The loose endpoints depend on the cast argument, so cast_rfl cannot rewrite
 -- inside this comparison; characterize its hom by the unit instead.
@@ -751,6 +773,13 @@ theorem uniqueUpToIso_cast_self_right {a b : D} {f : a ⟶ b} (G₁ G₂ : Conjo
   simp only [cast_unit, Cell.cast_rfl]
   exact unit_vcomp_uniqueUpToIso_hom G₁ G₂
 
+/-- Simultaneous transport preserves the canonical comparison. -/
+@[simp]
+theorem uniqueUpToIso_cast {a b : D} {f g : a ⟶ b} (G₁ G₂ : Conjoint f) (h : f = g) :
+    (G₁.cast h).uniqueUpToIso (G₂.cast h) = G₁.uniqueUpToIso G₂ := by
+  subst h
+  rw [uniqueUpToIso_cast_self_left, uniqueUpToIso_cast_self_right]
+
 /-- Moving a `cast` from the second argument of `uniqueUpToIso` to the first. -/
 theorem uniqueUpToIso_cast_right {a b : D} {f g : a ⟶ b} (h : f = g)
     (G₁ : Conjoint f) (G₂ : Conjoint g) :
@@ -766,6 +795,17 @@ theorem uniqueUpToIso_trans_cast_right {a b : D} {f g : a ⟶ b} (h : f = g)
       (G₁.cast h).uniqueUpToIso G₃ := by
   subst h
   simp
+
+/-- Composing canonical comparison homs absorbs an intervening transport. -/
+@[simp]
+theorem uniqueUpToIso_trans_cast_right_hom {a b : D} {f g : a ⟶ b} (h : f = g)
+    (F₁ F₂ : Conjoint f) (F₃ : Conjoint g) :
+    vcomp (F₁.uniqueUpToIso F₂).hom ((F₂.cast h).uniqueUpToIso F₃).hom
+        (Category.id_comp _) (Category.id_comp _) =
+      ((F₁.cast h).uniqueUpToIso F₃).hom :=
+  (Globular.comp_def _ _).symm.trans
+    ((GlobularIso.trans_hom _ _).symm.trans
+      (congrArg CellIso.hom (uniqueUpToIso_trans_cast_right h F₁ F₂ F₃)))
 
 /-- Two conjoints with the same loose arrow and matching units are equal. -/
 @[ext]

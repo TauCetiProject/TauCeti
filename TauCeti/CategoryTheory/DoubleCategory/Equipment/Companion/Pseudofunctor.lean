@@ -65,15 +65,6 @@ theorem eqToHom_loose_eq_uniqueUpToIso_hom (C : ∀ {a b : D} (f : a ⟶ b), Com
   subst h
   simp
 
-private theorem uniqueUpToIso_trans_cast_right_hom {a b : D} {f g : a ⟶ b} (h : f = g)
-    (F₁ F₂ : Companion f) (F₃ : Companion g) :
-    vcomp (F₁.uniqueUpToIso F₂).hom ((F₂.cast h).uniqueUpToIso F₃).hom
-        (Category.id_comp _) (Category.id_comp _) =
-      ((F₁.cast h).uniqueUpToIso F₃).hom :=
-  (Globular.comp_def _ _).symm.trans
-    ((GlobularIso.trans_hom _ _).symm.trans
-      (congrArg CellIso.hom (uniqueUpToIso_trans_cast_right h F₁ F₂ F₃)))
-
 private theorem compIso_id_comp_hom {a b : D} {f : a ⟶ b}
     (F₀ : Companion (𝟙 a)) (F : Companion f) (FG : Companion (𝟙 a ≫ f)) :
     (compIso FG F₀ F).hom ≫
@@ -82,12 +73,12 @@ private theorem compIso_id_comp_hom {a b : D} {f : a ⟶ b}
   have h1 : (compIso FG F₀ F).hom = (FG.uniqueUpToIso (F₀.comp F)).hom := compIso_hom FG F₀ F
   have h2 : Globular.whiskerRight (idIso F₀).hom F.loose =
       ((F₀.comp F).uniqueUpToIso ((Companion.id a).comp F)).hom := by
-    rw [Globular.whiskerRight_def, uniqueUpToIso_comp, CellIso.hcomp_hom, idIso_hom,
-      uniqueUpToIso_self, CellIso.refl_hom]
-    rfl
+    rw [idIso_hom]
+    exact whiskerRight_uniqueUpToIso_hom F₀ (Companion.id a) F
   have h3 : leftUnitor F.loose =
       (((Companion.id a).comp F).uniqueUpToIso (F.cast (Category.id_comp f).symm)).hom :=
     (leftUnitorIso_hom F.loose).symm.trans (congrArg CellIso.hom (uniqueUpToIso_id_comp F)).symm
+  -- Compose at the comparison endpoints before translating back to cell pasting.
   have h123 : Globular.comp (FG.uniqueUpToIso (F₀.comp F)).hom
       (Globular.comp ((F₀.comp F).uniqueUpToIso ((Companion.id a).comp F)).hom
         (((Companion.id a).comp F).uniqueUpToIso (F.cast (Category.id_comp f).symm)).hom) =
@@ -106,12 +97,12 @@ private theorem compIso_comp_id_hom {a b : D} {f : a ⟶ b}
   have h1 : (compIso FG F F₀).hom = (FG.uniqueUpToIso (F.comp F₀)).hom := compIso_hom FG F F₀
   have h2 : Globular.whiskerLeft F.loose (idIso F₀).hom =
       ((F.comp F₀).uniqueUpToIso (F.comp (Companion.id b))).hom := by
-    rw [Globular.whiskerLeft_def, uniqueUpToIso_comp, CellIso.hcomp_hom, idIso_hom,
-      uniqueUpToIso_self, CellIso.refl_hom]
-    rfl
+    rw [idIso_hom]
+    exact whiskerLeft_uniqueUpToIso_hom F F₀ (Companion.id b)
   have h3 : rightUnitor F.loose =
       ((F.comp (Companion.id b)).uniqueUpToIso (F.cast (Category.comp_id f).symm)).hom :=
     (rightUnitorIso_hom F.loose).symm.trans (congrArg CellIso.hom (uniqueUpToIso_comp_id F)).symm
+  -- Compose at the comparison endpoints before translating back to cell pasting.
   have h123 : Globular.comp (FG.uniqueUpToIso (F.comp F₀)).hom
       (Globular.comp ((F.comp F₀).uniqueUpToIso (F.comp (Companion.id b))).hom
         ((F.comp (Companion.id b)).uniqueUpToIso (F.cast (Category.comp_id f).symm)).hom) =
@@ -136,20 +127,19 @@ private theorem compIso_assoc_hom {a b c d : D} {f : a ⟶ b} {g : b ⟶ c} {h :
     compIso_hom F₁₂₃ F₁₂ F₃
   have h2 : Globular.whiskerRight (compIso F₁₂ F₁ F₂).hom F₃.loose =
       ((F₁₂.comp F₃).uniqueUpToIso ((F₁.comp F₂).comp F₃)).hom := by
-    rw [Globular.whiskerRight_def, uniqueUpToIso_comp, CellIso.hcomp_hom, compIso_hom,
-      uniqueUpToIso_self, CellIso.refl_hom]
-    rfl
+    rw [compIso_hom]
+    exact whiskerRight_uniqueUpToIso_hom F₁₂ (F₁.comp F₂) F₃
   have h3 : associator F₁.loose F₂.loose F₃.loose =
       ((((F₁.comp F₂).comp F₃).cast (Category.assoc f g h)).uniqueUpToIso
         (F₁.comp (F₂.comp F₃))).hom := by
     rw [← associatorIso_hom, ← uniqueUpToIso_comp_assoc F₁ F₂ F₃, uniqueUpToIso_cast_right]
   have h4 : Globular.whiskerLeft F₁.loose (compIso F₂₃ F₂ F₃).inv =
       ((F₁.comp (F₂.comp F₃)).uniqueUpToIso (F₁.comp F₂₃)).hom := by
-    rw [Globular.whiskerLeft_def, uniqueUpToIso_comp, CellIso.hcomp_hom, compIso_inv,
-      uniqueUpToIso_self, CellIso.refl_hom, ← uniqueUpToIso_symm F₂₃ (F₂.comp F₃), CellIso.symm_hom]
-    rfl
+    rw [compIso_inv, uniqueUpToIso_inv]
+    exact whiskerLeft_uniqueUpToIso_hom F₁ (F₂.comp F₃) F₂₃
   have h5 : (compIso F'₁₂₃ F₁ F₂₃).inv = ((F₁.comp F₂₃).uniqueUpToIso F'₁₂₃).hom := by
-    rw [compIso_inv, ← uniqueUpToIso_symm F'₁₂₃ (F₁.comp F₂₃), CellIso.symm_hom]
+    rw [compIso_inv, uniqueUpToIso_inv]
+  -- First compose comparisons on the far side of the associativity transport.
   have h345 : Globular.comp
       ((((F₁.comp F₂).comp F₃).cast (Category.assoc f g h)).uniqueUpToIso
         (F₁.comp (F₂.comp F₃))).hom
@@ -158,6 +148,7 @@ private theorem compIso_assoc_hom {a b c d : D} {f : a ⟶ b} {g : b ⟶ c} {h :
       ((((F₁.comp F₂).comp F₃).cast (Category.assoc f g h)).uniqueUpToIso F'₁₂₃).hom := by
     rw [uniqueUpToIso_trans_hom, uniqueUpToIso_trans_hom]
   rw [Globular.comp_def, Globular.comp_def] at h345
+  -- The shared cast-composition law then absorbs the two comparisons before transport.
   have h2345 := uniqueUpToIso_trans_cast_right_hom (Category.assoc f g h)
     (F₁₂.comp F₃) ((F₁.comp F₂).comp F₃) F'₁₂₃
   have h12345 := uniqueUpToIso_trans_cast_right_hom (Category.assoc f g h)
@@ -185,15 +176,6 @@ theorem eqToHom_loose_eq_uniqueUpToIso_hom (C : ∀ {a b : D} (f : a ⟶ b), Con
   subst h
   simp
 
-private theorem uniqueUpToIso_trans_cast_right_hom {a b : D} {f g : a ⟶ b} (h : f = g)
-    (F₁ F₂ : Conjoint f) (F₃ : Conjoint g) :
-    vcomp (F₁.uniqueUpToIso F₂).hom ((F₂.cast h).uniqueUpToIso F₃).hom
-        (Category.id_comp _) (Category.id_comp _) =
-      ((F₁.cast h).uniqueUpToIso F₃).hom :=
-  (Globular.comp_def _ _).symm.trans
-    ((GlobularIso.trans_hom _ _).symm.trans
-      (congrArg CellIso.hom (uniqueUpToIso_trans_cast_right h F₁ F₂ F₃)))
-
 private theorem compIso_comp_id_hom {a b : D} {f : a ⟶ b}
     (F : Conjoint f) (F₀ : Conjoint (𝟙 b)) (FG : Conjoint (f ≫ 𝟙 b)) :
     (compIso FG F F₀).hom ≫
@@ -202,12 +184,12 @@ private theorem compIso_comp_id_hom {a b : D} {f : a ⟶ b}
   have h1 : (compIso FG F F₀).hom = (FG.uniqueUpToIso (F.comp F₀)).hom := compIso_hom FG F F₀
   have h2 : Globular.whiskerRight (idIso F₀).hom F.loose =
       ((F.comp F₀).uniqueUpToIso (F.comp (Conjoint.id b))).hom := by
-    rw [Globular.whiskerRight_def, uniqueUpToIso_comp, CellIso.hcomp_hom, idIso_hom,
-      uniqueUpToIso_self, CellIso.refl_hom]
-    rfl
+    rw [idIso_hom]
+    exact whiskerRight_uniqueUpToIso_hom F F₀ (Conjoint.id b)
   have h3 : leftUnitor F.loose =
       ((F.comp (Conjoint.id b)).uniqueUpToIso (F.cast (Category.comp_id f).symm)).hom :=
     (leftUnitorIso_hom F.loose).symm.trans (congrArg CellIso.hom (uniqueUpToIso_comp_id F)).symm
+  -- Compose at the comparison endpoints before translating back to cell pasting.
   have h123 : Globular.comp (FG.uniqueUpToIso (F.comp F₀)).hom
       (Globular.comp ((F.comp F₀).uniqueUpToIso (F.comp (Conjoint.id b))).hom
         ((F.comp (Conjoint.id b)).uniqueUpToIso (F.cast (Category.comp_id f).symm)).hom) =
@@ -226,12 +208,12 @@ private theorem compIso_id_comp_hom {a b : D} {f : a ⟶ b}
   have h1 : (compIso FG F₀ F).hom = (FG.uniqueUpToIso (F₀.comp F)).hom := compIso_hom FG F₀ F
   have h2 : Globular.whiskerLeft F.loose (idIso F₀).hom =
       ((F₀.comp F).uniqueUpToIso ((Conjoint.id a).comp F)).hom := by
-    rw [Globular.whiskerLeft_def, uniqueUpToIso_comp, CellIso.hcomp_hom, idIso_hom,
-      uniqueUpToIso_self, CellIso.refl_hom]
-    rfl
+    rw [idIso_hom]
+    exact whiskerLeft_uniqueUpToIso_hom F₀ (Conjoint.id a) F
   have h3 : rightUnitor F.loose =
       (((Conjoint.id a).comp F).uniqueUpToIso (F.cast (Category.id_comp f).symm)).hom :=
     (rightUnitorIso_hom F.loose).symm.trans (congrArg CellIso.hom (uniqueUpToIso_id_comp F)).symm
+  -- Compose at the comparison endpoints before translating back to cell pasting.
   have h123 : Globular.comp (FG.uniqueUpToIso (F₀.comp F)).hom
       (Globular.comp ((F₀.comp F).uniqueUpToIso ((Conjoint.id a).comp F)).hom
         (((Conjoint.id a).comp F).uniqueUpToIso (F.cast (Category.id_comp f).symm)).hom) =
@@ -256,9 +238,8 @@ private theorem compIso_assoc_hom {a b c d : D} {f : a ⟶ b} {g : b ⟶ c} {h :
     compIso_hom F₁₂₃ F₁ F₂₃
   have h2 : Globular.whiskerRight (compIso F₂₃ F₂ F₃).hom F₁.loose =
       ((F₁.comp F₂₃).uniqueUpToIso (F₁.comp (F₂.comp F₃))).hom := by
-    rw [Globular.whiskerRight_def, uniqueUpToIso_comp, CellIso.hcomp_hom, compIso_hom,
-      uniqueUpToIso_self, CellIso.refl_hom]
-    rfl
+    rw [compIso_hom]
+    exact whiskerRight_uniqueUpToIso_hom F₁ F₂₃ (F₂.comp F₃)
   have h3 : associator F₃.loose F₂.loose F₁.loose =
       (((F₁.comp (F₂.comp F₃)).cast (Category.assoc f g h).symm).uniqueUpToIso
         ((F₁.comp F₂).comp F₃)).hom := by
@@ -267,11 +248,11 @@ private theorem compIso_assoc_hom {a b c d : D} {f : a ⟶ b} {g : b ⟶ c} {h :
       CellIso.symm_hom, uniqueUpToIso_comp_assoc, CellIso.symm_inv, associatorIso_hom]
   have h4 : Globular.whiskerLeft F₃.loose (compIso F₁₂ F₁ F₂).inv =
       (((F₁.comp F₂).comp F₃).uniqueUpToIso (F₁₂.comp F₃)).hom := by
-    rw [Globular.whiskerLeft_def, uniqueUpToIso_comp, CellIso.hcomp_hom, compIso_inv,
-      uniqueUpToIso_self, CellIso.refl_hom, ← uniqueUpToIso_symm F₁₂ (F₁.comp F₂), CellIso.symm_hom]
-    rfl
+    rw [compIso_inv, uniqueUpToIso_inv]
+    exact whiskerLeft_uniqueUpToIso_hom (F₁.comp F₂) F₁₂ F₃
   have h5 : (compIso F'₁₂₃ F₁₂ F₃).inv = ((F₁₂.comp F₃).uniqueUpToIso F'₁₂₃).hom := by
-    rw [compIso_inv, ← uniqueUpToIso_symm F'₁₂₃ (F₁₂.comp F₃), CellIso.symm_hom]
+    rw [compIso_inv, uniqueUpToIso_inv]
+  -- First compose comparisons on the far side of the associativity transport.
   have h345 : Globular.comp
       (((F₁.comp (F₂.comp F₃)).cast (Category.assoc f g h).symm).uniqueUpToIso
         ((F₁.comp F₂).comp F₃)).hom
@@ -280,6 +261,7 @@ private theorem compIso_assoc_hom {a b c d : D} {f : a ⟶ b} {g : b ⟶ c} {h :
       (((F₁.comp (F₂.comp F₃)).cast (Category.assoc f g h).symm).uniqueUpToIso F'₁₂₃).hom := by
     rw [uniqueUpToIso_trans_hom, uniqueUpToIso_trans_hom]
   rw [Globular.comp_def, Globular.comp_def] at h345
+  -- The shared cast-composition law then absorbs the two comparisons before transport.
   have h2345 := uniqueUpToIso_trans_cast_right_hom (Category.assoc f g h).symm
     (F₁.comp F₂₃) (F₁.comp (F₂.comp F₃)) F'₁₂₃
   have h12345 := uniqueUpToIso_trans_cast_right_hom (Category.assoc f g h).symm
