@@ -47,8 +47,9 @@ finiteness enters only through the generators of `M`, via the Orzech property of
 
 ## References
 
-* C. Breuil, F. Herzig, Y. Hu, S. Morra, B. Schraen, *Conjectures and results on modular
-  representations of `GL_n(K)` for a `p`-adic field `K`*, Lemma 8.2.1.
+* C. Breuil, F. Herzig, Y. Hu, S. Morra, B. Schraen, *Gelfand–Kirillov dimension and mod `p`
+  cohomology for `GL2`*, Invent. Math. 234 (2023), 1–128,
+  [arXiv:2009.03127](https://arxiv.org/abs/2009.03127), Lemma 8.2.1 (p. 90).
 * [Stacks Project, Tag 05G8](https://stacks.math.columbia.edu/tag/05G8), for the fact that a
   surjective endomorphism of a finite module over a commutative ring is an isomorphism.
 -/
@@ -75,11 +76,13 @@ theorem isFreeOverSupport_iff :
   Iff.rfl
 
 /-- The annihilator of a nonempty power of `A ⧸ I` is `I`. -/
+@[simp]
 theorem annihilator_pi_quotient {ι : Type*} [Nonempty ι] (I : Ideal A) :
     annihilator A (ι → A ⧸ I) = I := by
   rw [annihilator_pi, iInf_const, Ideal.annihilator_quotient]
 
 /-- `r` copies of `A ⧸ I` are free of rank `r` over their support, for every ideal `I`. -/
+@[simp]
 theorem isFreeOverSupport_pi_quotient (I : Ideal A) (r : ℕ) :
     IsFreeOverSupport A (Fin r → A ⧸ I) r := by
   rcases r.eq_zero_or_pos with rfl | hr
@@ -116,6 +119,11 @@ theorem IsFreeOverSupport.subsingleton (h : IsFreeOverSupport A M 0) : Subsingle
   obtain ⟨e⟩ := h
   exact e.toEquiv.subsingleton
 
+/-- A module is free of rank `0` over its support exactly when it is zero. -/
+@[simp]
+theorem isFreeOverSupport_zero_iff : IsFreeOverSupport A M 0 ↔ Subsingleton M :=
+  ⟨IsFreeOverSupport.subsingleton, fun _ ↦ isFreeOverSupport_of_subsingleton 0⟩
+
 /-- A nonzero module has at most one rank over its support. -/
 theorem IsFreeOverSupport.rank_eq [Nontrivial M] {s : ℕ} (hr : IsFreeOverSupport A M r)
     (hs : IsFreeOverSupport A M s) : r = s := by
@@ -143,50 +151,57 @@ theorem IsFreeOverSupport.of_submodule_quotient {N : Submodule A M}
   obtain ⟨eN⟩ := hN
   obtain ⟨eMN⟩ := hMN
   obtain ⟨eI⟩ := hann
-  -- `f : Aʳ ↠ M` is given by the generators; it kills `Jʳ`.
+  -- `f : Aʳ ↠ M` is given by the generators.
   let f := Fintype.linearCombination A v
   have hf : Function.Surjective f := by
     rw [← LinearMap.range_eq_top, Fintype.range_linearCombination, hv]
-  have hJ : pi Set.univ (fun _ ↦ J) ≤ LinearMap.ker f := fun a ha ↦ by
-    simp only [LinearMap.mem_ker, f, Fintype.linearCombination_apply]
+  -- After composing `f` with a map `g : M → P`, coefficients in `Ann P` give zero.
+  have hkill (P : Type _) [AddCommGroup P] [Module A P] (g : M →ₗ[A] P) :
+      pi Set.univ (fun _ ↦ annihilator A P) ≤ LinearMap.ker (g ∘ₗ f) := fun a ha ↦ by
+    simp only [LinearMap.mem_ker, LinearMap.comp_apply, f, Fintype.linearCombination_apply,
+      map_sum, map_smul]
     exact Finset.sum_eq_zero fun i _ ↦ mem_annihilator.mp (ha i (Set.mem_univ i)) _
+  have hJ : pi Set.univ (fun _ ↦ J) ≤ LinearMap.ker f := hkill M LinearMap.id
   -- Step 1: the kernel of `Aʳ ↠ M ↠ M ⧸ N` is `Iʳ`, as `M ⧸ N ≅ (A ⧸ I)ʳ ≅ Aʳ ⧸ Iʳ`.
   let f₁ := N.mkQ ∘ₗ f
   have hf₁ : Function.Surjective f₁ := N.mkQ_surjective.comp hf
   have : Module.Finite A (M ⧸ N) := Module.Finite.of_surjective f₁ hf₁
-  have hker₁ : LinearMap.ker f₁ = pi Set.univ (fun _ ↦ I) := by
-    refine OrzechProperty.ker_eq_of_surjective hf₁ (fun a ha ↦ ?_) (eMN.trans (quotientPi _).symm)
-    simp only [LinearMap.mem_ker, f₁, LinearMap.comp_apply, f, Fintype.linearCombination_apply,
-      map_sum, map_smul]
-    exact Finset.sum_eq_zero fun i _ ↦ mem_annihilator.mp (ha i (Set.mem_univ i)) _
+  have hker₁ : LinearMap.ker f₁ = pi Set.univ (fun _ ↦ I) :=
+    OrzechProperty.ker_eq_of_surjective hf₁ (hkill (M ⧸ N) N.mkQ)
+      (eMN.trans (quotientPi _).symm)
+  have hmem₁ (a : Fin r → A) : a ∈ LinearMap.ker f₁ ↔ f a ∈ N := by
+    rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply, Quotient.mk_eq_zero]
   -- Step 2: `f` restricts to a surjection `f₂ : Iʳ ↠ N` killing `Jʳ`, whose kernel is exactly
   -- `Jʳ`, as `N ≅ (A ⧸ Ann N)ʳ ≅ (I ⧸ J)ʳ`.
-  let f₂ : (Fin r → I) →ₗ[A] N :=
-    LinearMap.codRestrict N (f ∘ₗ LinearMap.piMap fun _ ↦ I.subtype) fun b ↦ by
-      rw [← Quotient.mk_eq_zero]
-      exact hker₁.ge fun i _ ↦ (b i).property
+  let ι : (Fin r → I) →ₗ[A] Fin r → A := LinearMap.piMap fun _ ↦ I.subtype
+  let f₂ : (Fin r → I) →ₗ[A] N := LinearMap.codRestrict N (f ∘ₗ ι) fun b ↦
+    (hmem₁ _).mp (hker₁.ge fun i _ ↦ (b i).property)
+  have hmem₂ (b : Fin r → I) : b ∈ LinearMap.ker f₂ ↔ ι b ∈ LinearMap.ker f := by
+    rw [LinearMap.mem_ker, LinearMap.mem_ker, ← Subtype.coe_inj, LinearMap.codRestrict_apply,
+      LinearMap.comp_apply, ZeroMemClass.coe_zero]
+  -- `ι` sends the lift of a vector with entries in `I` back to that vector.
+  have hι (a : Fin r → A) (ha : a ∈ pi Set.univ (fun _ ↦ I)) :
+      ι (fun i ↦ ⟨a i, ha i (Set.mem_univ i)⟩) = a := by
+    rw [LinearMap.coe_piMap]
+    exact funext fun i ↦ Pi.map_apply _ _ i
   have hf₂ : Function.Surjective f₂ := by
     rintro ⟨m, hm⟩
     obtain ⟨a, rfl⟩ := hf m
-    have ha : a ∈ LinearMap.ker f₁ := by simpa [f₁] using hm
-    rw [hker₁] at ha
-    exact ⟨fun i ↦ ⟨a i, ha i (Set.mem_univ i)⟩, rfl⟩
+    have ha : a ∈ pi Set.univ (fun _ ↦ I) := hker₁ ▸ (hmem₁ a).mpr hm
+    refine ⟨fun i ↦ ⟨a i, ha i (Set.mem_univ i)⟩, Subtype.ext ?_⟩
+    rw [LinearMap.codRestrict_apply, LinearMap.comp_apply, hι a ha]
   have : Module.Finite A N := Module.Finite.of_surjective _ eN.symm.surjective
-  have hker₂ : LinearMap.ker f₂ = pi Set.univ (fun _ ↦ Submodule.comap I.subtype J) := by
-    refine OrzechProperty.ker_eq_of_surjective hf₂ (fun b hb ↦ ?_)
+  have hker₂ : LinearMap.ker f₂ = pi Set.univ (fun _ ↦ Submodule.comap I.subtype J) :=
+    OrzechProperty.ker_eq_of_surjective hf₂
+      (fun b hb ↦ (hmem₂ b).mpr (hJ fun i _ ↦ hb i (Set.mem_univ i)))
       (eN.trans ((LinearEquiv.piCongrRight fun _ ↦ eI.symm).trans (quotientPi _).symm))
-    rw [LinearMap.mem_ker, ← Subtype.coe_inj, LinearMap.codRestrict_apply]
-    exact hJ fun i _ ↦ hb i (Set.mem_univ i)
   -- Conclusion: the kernel of `f` is `Jʳ`, so `M ≅ Aʳ ⧸ Jʳ ≅ (A ⧸ J)ʳ`.
   have hker : LinearMap.ker f = pi Set.univ (fun _ ↦ J) := by
     refine le_antisymm (fun a ha ↦ ?_) hJ
-    have ha₁ : a ∈ LinearMap.ker f₁ := by
-      rw [LinearMap.mem_ker] at ha ⊢
-      simp [f₁, ha]
-    rw [hker₁] at ha₁
-    have hb : (fun i ↦ ⟨a i, ha₁ i (Set.mem_univ i)⟩ : Fin r → I) ∈ LinearMap.ker f₂ := by
-      rw [LinearMap.mem_ker, ← Subtype.coe_inj, LinearMap.codRestrict_apply]
-      exact ha
+    have ha₁ : a ∈ pi Set.univ (fun _ ↦ I) := by
+      rw [← hker₁, hmem₁, LinearMap.mem_ker.mp ha]
+      exact N.zero_mem
+    have hb := (hmem₂ fun i ↦ ⟨a i, ha₁ i (Set.mem_univ i)⟩).mpr (by rwa [hι a ha₁])
     rw [hker₂] at hb
     exact fun i _ ↦ hb i (Set.mem_univ i)
   exact ⟨(f.quotKerEquivOfSurjective hf).symm.trans
