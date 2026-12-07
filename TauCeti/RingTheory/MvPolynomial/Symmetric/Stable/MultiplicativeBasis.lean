@@ -213,12 +213,8 @@ exponents of `a`, since `h₀ = 1`. -/
 theorem prod_of_stableHsymm {d : ℕ} (a : Fin d →₀ ℕ) (ha : a.degree = n) :
     ∏ i, of _ (a i) (stableHsymm R (a i)) =
       (of _ n (stableHsymmPart R (weightPartition a ha)) : SymmetricFunction R) := by
-  have h0 (k : ℕ) (hk : k = 0) : of _ k (stableHsymm R k) = (1 : SymmetricFunction R) := by
-    subst hk
-    rw [stableHsymm_zero, of_stableSymmetricOne]
-  rw [of_stableHsymmPart, weightPartition_parts, Multiset.map_map, ← Finset.prod_eq_multiset_prod]
-  exact (Finset.prod_subset (Finset.subset_univ _) fun i _ hi =>
-    h0 _ (Finsupp.notMem_support_iff.mp hi)).symm
+  rw [of_stableHsymmPart, prod_map_weightPartition_parts
+    (φ := fun k => of _ k (stableHsymm R k)) (by rw [stableHsymm_zero, of_stableSymmetricOne])]
 
 /-- **The monomials in the elementary symmetric functions are the elementary products**: the
 monomial `∏ X_r ^ (s r)` is sent to `e_μ` for the partition `μ` with `s r` parts equal to
