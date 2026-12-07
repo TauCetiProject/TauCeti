@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Hankel.RepresentingMeasure
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.LinearAlgebra.Lagrange
-import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
 # Atomic representations of singular positive Hankel sequences
@@ -40,8 +39,6 @@ Lagrange basis `ℓ_x`, and `L_m(ℓ_x) = L_m(ℓ_x ^ 2) > 0`. The ranks follow 
 * `TauCeti.exists_atomic_of_not_posDef`: a positive semidefinite Hankel sequence with a section
   of size `n` that is not positive definite is the moment sequence of fewer than `n` positive
   point masses, and its sections have the ranks given by the number of atoms.
-* `TauCeti.rank_hankelMatrix_sum_mul_pow`: the section of size `N` of the moment sequence of
-  `∑_{x ∈ s} w x δ_x`, with weights positive on `s`, has rank `min N |s|`.
 
 ## References
 
@@ -156,21 +153,6 @@ private theorem exists_rieszFunctional_mul_eq_zero {n : ℕ}
     hp0, Nat.lt_succ_iff.mp ((natDegree_lt_iff_degree_lt hp0).mpr (by exact_mod_cast hpdeg)),
     rieszFunctional_mul_eq_zero_of_posSemidef_hankel hm
       (le_antisymm hpp ((posSemidef_hankel_iff m).mp hm p))⟩
-
-/-- **The ranks of an atomic moment sequence.** If the weights `w` are positive on the finite set
-`s`, the Hankel section of size `N` of the moment sequence `k ↦ ∑_{x ∈ s} w x * x ^ k` of
-`∑_{x ∈ s} w x δ_x` has rank `min N |s|`. -/
-theorem rank_hankelMatrix_sum_mul_pow {s : Finset ℝ} {w : ℝ → ℝ} (hw : ∀ x ∈ s, 0 < w x)
-    (N : ℕ) : (hankelMatrix (fun k => ∑ x ∈ s, w x * x ^ k) N).rank = min N s.card := by
-  cases N with
-  | zero => simpa using rank_le_width (hankelMatrix (fun k => ∑ x ∈ s, w x * x ^ k) 0)
-  | succ N =>
-    have hsupp := Measure.support_finset_sum_smul_dirac s fun x hx =>
-      (ENNReal.ofReal_pos.mpr (hw x hx)).ne'
-    have := ((represents_sum_smul_dirac s fun x hx => (hw x hx).le).representsUpTo
-      (2 * N)).rank_hankelMatrix_eq_min
-    rw [hsupp, Set.encard_coe_eq_coe_finsetCard] at this
-    exact_mod_cast this.trans (Nat.mono_cast.map_min (a := N + 1) (b := s.card)).symm
 
 /-- **Atomic representation of a singular positive Hankel sequence.** If the infinite Hankel
 matrix of `m` is positive semidefinite and its section of size `n` is not positive definite, then
