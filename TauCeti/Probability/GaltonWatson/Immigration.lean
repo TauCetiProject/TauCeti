@@ -41,6 +41,8 @@ immigrants arrive in each generation, the process is deterministic, equal to
   generation kernel of the Galton–Watson process.
 * `MeasureTheory.Measure.lintegral_immigrationKernel_pow_apply`: from `j` individuals, the mean
   after `n` generations is `j m ^ n + E Y (1 + m + ⋯ + m ^ (n - 1))` in `[0, ∞]`.
+* `MeasureTheory.Measure.integral_immigrationKernel_pow_apply`: the same mean as a real number,
+  when `m` and `E Y` are finite.
 * `MeasureTheory.Measure.IsGaltonWatsonImmigration.lintegral_eq`,
   `MeasureTheory.Measure.IsGaltonWatsonImmigration.integral_eq`: the mean of generation `n` of
   the process with immigration.
@@ -126,6 +128,7 @@ theorem lintegral_immigrationKernel_apply (j : ℕ) :
 /-- From `j` individuals, the mean size of generation `n` is
 `j m ^ n + E Y (1 + m + ⋯ + m ^ (n - 1))`, in `[0, ∞]`, for all offspring and immigration laws;
 here `0 ^ 0 = 1`. -/
+@[simp]
 theorem lintegral_immigrationKernel_pow_apply (n j : ℕ) :
     ∫⁻ k, (k : ℝ≥0∞) ∂(ν.immigrationKernel ρ ^ n) j =
       j * ν.offspringMean ^ n + (∫⁻ k, (k : ℝ≥0∞) ∂ρ) * ∑ i ∈ range n, ν.offspringMean ^ i := by
@@ -138,6 +141,23 @@ theorem lintegral_immigrationKernel_pow_apply (n j : ℕ) :
     rw [lintegral_add_right _ measurable_const, lintegral_mul_const _ (measurable_of_countable _),
       ih, lintegral_const, measure_univ, mul_one, Nat.add_comm 1 n, geom_sum_succ]
     ring
+
+/-- From `j` individuals, the mean size of generation `n`, as a real integral, is
+`j m ^ n + E Y (1 + m + ⋯ + m ^ (n - 1))` when the offspring and immigration means are finite;
+here `0 ^ 0 = 1`. -/
+theorem integral_immigrationKernel_pow_apply (hν : Integrable (fun k : ℕ => (k : ℝ)) ν)
+    (hρ : Integrable (fun k : ℕ => (k : ℝ)) ρ) (n j : ℕ) :
+    ∫ k, (k : ℝ) ∂(ν.immigrationKernel ρ ^ n) j =
+      j * (∫ k, (k : ℝ) ∂ν) ^ n + (∫ k, (k : ℝ) ∂ρ) * ∑ i ∈ range n, (∫ k, (k : ℝ) ∂ν) ^ i := by
+  have hm : ν.offspringMean ≠ ∞ := (offspringMean_lt_top_iff.mpr hν).ne
+  have hY : ρ.offspringMean ≠ ∞ := (offspringMean_lt_top_iff.mpr hρ).ne
+  rw [integral_natCast_eq_toReal_lintegral, lintegral_immigrationKernel_pow_apply]
+  simp only [integral_natCast_eq_toReal_lintegral, ← offspringMean_def]
+  have hsum : ∑ i ∈ range n, ν.offspringMean ^ i ≠ ∞ :=
+    ENNReal.sum_ne_top.2 fun i _ => ENNReal.pow_ne_top hm
+  rw [ENNReal.toReal_add (by finiteness) (ENNReal.mul_ne_top hY hsum), ENNReal.toReal_mul,
+    ENNReal.toReal_mul, ENNReal.toReal_sum fun i _ => ENNReal.pow_ne_top hm]
+  simp only [ENNReal.toReal_pow, ENNReal.toReal_natCast]
 
 end Mean
 
@@ -200,18 +220,14 @@ be integrable: if its mean is infinite, both sides are the junk value `0`. -/
 theorem IsGaltonWatsonImmigration.integral_eq (h : IsGaltonWatsonImmigration ν ρ Z μ)
     (hν : Integrable (fun k : ℕ => (k : ℝ)) ν) (n : ℕ) :
     ∫ ω, (Z n ω : ℝ) ∂μ = (∫ k, (k : ℝ) ∂ρ) * ∑ i ∈ range n, (∫ k, (k : ℝ) ∂ν) ^ i := by
-  -- real integrals of the identity on `ℕ` are the real parts of the corresponding lower integrals
-  have htoReal (σ : Measure ℕ) : ∫ k, (k : ℝ) ∂σ = (∫⁻ k, (k : ℝ≥0∞) ∂σ).toReal := by
-    rw [integral_eq_lintegral_of_nonneg_ae
-      (Filter.Eventually.of_forall fun k => Nat.cast_nonneg k)
-      (measurable_of_countable _).aestronglyMeasurable]
-    simp
   have hlaw := (h.hasLaw n).integral_comp (f := fun k : ℕ => (k : ℝ))
     (measurable_of_countable _).aestronglyMeasurable
   rw [Function.comp_def] at hlaw
   have hm : ν.offspringMean ≠ ∞ := (offspringMean_lt_top_iff.mpr hν).ne
-  rw [hlaw, htoReal, lintegral_immigrationKernel_pow_apply, Nat.cast_zero, zero_mul, zero_add,
-    ENNReal.toReal_mul, ENNReal.toReal_sum fun i _ => ENNReal.pow_ne_top hm, htoReal ρ, htoReal ν]
+  rw [hlaw, integral_natCast_eq_toReal_lintegral, lintegral_immigrationKernel_pow_apply,
+    Nat.cast_zero, zero_mul, zero_add, ENNReal.toReal_mul,
+    ENNReal.toReal_sum fun i _ => ENNReal.pow_ne_top hm, integral_natCast_eq_toReal_lintegral ρ,
+    integral_natCast_eq_toReal_lintegral ν]
   simp only [← offspringMean_def, ENNReal.toReal_pow]
 
 /-- If every individual has exactly `a` children and exactly `b` immigrants arrive in every
@@ -231,14 +247,9 @@ theorem IsGaltonWatsonImmigration.ae_eq_of_dirac {a b : ℕ}
   have hlaw : markovChainLaw (dirac 0) ((dirac a).immigrationKernel (dirac b)) = dirac c := by
     simp only [immigrationKernel_dirac_dirac, markovChainLaw_dirac_deterministic]
     exact congrArg dirac (funext horbit)
-  have hset : {x : ℕ → ℕ | ∀ n, x n = c n} = {c} := by
-    ext x
-    simp [funext_iff]
-  have hmeas : MeasurableSet {x : ℕ → ℕ | ∀ n, x n = c n} := hset ▸ measurableSet_singleton c
-  have hae : ∀ᵐ x ∂μ.map (fun ω n => Z n ω), ∀ n, x n = c n := by
-    rw [h.map_eq, hlaw, ae_dirac_iff hmeas]
-    exact fun n => rfl
-  exact (ae_map_iff h.aemeasurable hmeas).mp hae
+  have h' : HasLaw (fun ω n => Z n ω) (dirac c) μ := hlaw ▸ isGaltonWatsonImmigration_iff.1 h
+  filter_upwards [h'.ae_eq_of_dirac] with ω hω n
+  exact congrFun hω n
 
 end Process
 
