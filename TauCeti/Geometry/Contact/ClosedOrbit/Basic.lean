@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Dynamics.Flow.ClosedOrbit
 public import TauCeti.Geometry.Contact.Flow
+public import TauCeti.Geometry.Contact.StableHamiltonian.ClosedOrbit
 public import TauCeti.Geometry.Manifold.DifferentialForm.AddCircle
 public import TauCeti.Geometry.Manifold.VectorField.AddCircle
-import TauCeti.Dynamics.Flow.PeriodBound
-import TauCeti.Geometry.Manifold.Flow.NondegenerateOrbit
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Manifold.Flow.ClosedOrbit
 public import TauCeti.Geometry.Manifold.Flow.Monodromy
@@ -118,24 +117,20 @@ variable (hα : α.IsContactForm) (hc : IsCompleteVectorField α.reebVectorField
 /-- Construct a periodic Reeb trajectory from a base point `x` and a positive return time `T`
 with `hα.reebFlow hc T x = x`. Non-stationarity is automatic from `R_α ≠ 0`. -/
 def IsContactForm.reebTrajectory (x : M) {T : ℝ} (hT : 0 < T) (hfix : hα.reebFlow hc T x = x) :
-    Flow.PeriodicTrajectory (hα.reebFlow hc) where
-  point := x
-  period := T
-  period_pos := hT
-  apply_period := hfix
-  exists_apply_ne := hα.exists_reebFlow_ne hc x
+    Flow.PeriodicTrajectory (hα.reebFlow hc) :=
+  hα.isStableHamiltonian.characteristicTrajectory _ x hT hfix
 
 @[simp]
 theorem IsContactForm.point_reebTrajectory (x : M) {T : ℝ} (hT : 0 < T)
     (hfix : hα.reebFlow hc T x = x) :
     (hα.reebTrajectory hc x hT hfix).point = x :=
-  (rfl)
+  hα.isStableHamiltonian.point_characteristicTrajectory _ x hT hfix
 
 @[simp]
 theorem IsContactForm.period_reebTrajectory (x : M) {T : ℝ} (hT : 0 < T)
     (hfix : hα.reebFlow hc T x = x) :
     (hα.reebTrajectory hc x hT hfix).period = T :=
-  (rfl)
+  hα.isStableHamiltonian.period_characteristicTrajectory _ x hT hfix
 
 end PeriodicTrajectories
 
@@ -144,27 +139,17 @@ theorem IsContactForm.pathIntegral_periodicTrajectory (hα : α.IsContactForm)
     (hc : IsCompleteVectorField α.reebVectorField)
     (γ : Flow.PeriodicTrajectory (hα.reebFlow hc)) :
     pathIntegral α.val (fun t ↦ hα.reebFlow hc t γ.point) 0 γ.period = γ.period :=
-  hα.pathIntegral_zero_of_isMIntegralCurve (hα.isMIntegralCurve_reebFlow hc γ.point) γ.period
+  hα.isStableHamiltonian.pathIntegral_periodicTrajectory _ γ
 
 /-- The linearized Reeb return map of a parametrized periodic Reeb trajectory `γ`, acting on the
-contact hyperplane `ξ_(γ.point)`. -/
+contact hyperplane `ξ_(γ.point)`. It is
+`TauCeti.SmoothForm.IsStableHamiltonian.periodicLinearizedReturn` for the stable Hamiltonian
+structure `(α, dα)`. -/
 def IsContactForm.periodicLinearizedReturn (hα : α.IsContactForm)
     (hc : IsCompleteVectorField α.reebVectorField)
     (γ : Flow.PeriodicTrajectory (hα.reebFlow hc)) :
     Module.End ℝ (α.kerDistribution γ.point) :=
-  hα.linearizedReebReturn (hc.mem_flowDomain γ.period γ.point)
-    ((hα.reebFlow_apply hc γ.period γ.point).symm.trans γ.apply_period)
-
-/-- `periodicLinearizedReturn` is `linearizedReebReturn` at the trajectory's period and
-basepoint. -/
-theorem IsContactForm.periodicLinearizedReturn_def (hα : α.IsContactForm)
-    (hc : IsCompleteVectorField α.reebVectorField)
-    (γ : Flow.PeriodicTrajectory (hα.reebFlow hc)) :
-    hα.periodicLinearizedReturn hc γ =
-      hα.linearizedReebReturn (hc.mem_flowDomain γ.period γ.point)
-        ((hα.reebFlow_apply hc γ.period γ.point).symm.trans γ.apply_period) := by
-  unfold IsContactForm.periodicLinearizedReturn
-  rfl
+  hα.isStableHamiltonian.periodicLinearizedReturn _ γ
 
 /-- Evaluating `periodicLinearizedReturn` agrees with `mfderiv` of the period-time Reeb flow. -/
 @[simp]
@@ -174,7 +159,19 @@ theorem IsContactForm.coe_periodicLinearizedReturn_apply (hα : α.IsContactForm
     (v : α.kerDistribution γ.point) :
     (hα.periodicLinearizedReturn hc γ v : TangentSpace I γ.point) =
       mfderiv I I (flowOf α.reebVectorField γ.period) γ.point v := by
-  rw [hα.periodicLinearizedReturn_def, hα.coe_linearizedReebReturn_apply]
+  have h := hα.isStableHamiltonian.coe_periodicLinearizedReturn_apply _ γ v
+  rwa [characteristicVectorField_mextDerivₗ] at h
+
+/-- `periodicLinearizedReturn` is `linearizedReebReturn` at the trajectory's period and
+basepoint. -/
+theorem IsContactForm.periodicLinearizedReturn_def (hα : α.IsContactForm)
+    (hc : IsCompleteVectorField α.reebVectorField)
+    (γ : Flow.PeriodicTrajectory (hα.reebFlow hc)) :
+    hα.periodicLinearizedReturn hc γ =
+      hα.linearizedReebReturn (hc.mem_flowDomain γ.period γ.point)
+        ((hα.reebFlow_apply hc γ.period γ.point).symm.trans γ.apply_period) :=
+  LinearMap.ext fun v ↦ Subtype.ext <| by
+    rw [hα.coe_periodicLinearizedReturn_apply, hα.coe_linearizedReebReturn_apply]
 
 /-- The linearized Reeb return map of the `k`-fold iterate `γ.iterate k` has the same
 characteristic polynomial as the `k`-th power of that of `γ`. -/
@@ -182,24 +179,8 @@ theorem IsContactForm.charpoly_periodicLinearizedReturn_iterate (hα : α.IsCont
     (hc : IsCompleteVectorField α.reebVectorField)
     (γ : Flow.PeriodicTrajectory (hα.reebFlow hc)) (k : ℕ+) :
     (hα.periodicLinearizedReturn hc (γ.iterate k)).charpoly =
-      (hα.periodicLinearizedReturn hc γ ^ (k : ℕ)).charpoly := by
-  have hpt : flowOf α.reebVectorField 0 (γ.iterate k).point = γ.point :=
-    (flowOf_zero _ _).trans (γ.point_iterate k)
-  have hper : (γ.iterate k).period = (k : ℕ) * γ.period := γ.period_iterate k
-  have hpγ : flowOf α.reebVectorField γ.period γ.point = γ.point := by
-    rw [← hα.reebFlow_apply hc]
-    exact γ.apply_period
-  have hp₂ : flowOf α.reebVectorField (γ.iterate k).period γ.point = γ.point := by
-    rw [← γ.point_iterate k, ← hα.reebFlow_apply hc]
-    exact (γ.iterate k).apply_period
-  have hk₂ : flowOf α.reebVectorField ((k : ℕ) * γ.period) γ.point = γ.point :=
-    hper ▸ hp₂
-  simp_rw [hα.periodicLinearizedReturn_def]
-  refine (hα.charpoly_linearizedReebReturn_eq_of_flowOf (hc.mem_flowDomain 0 _) hpt _ _
-    (hc.mem_flowDomain _ γ.point) hp₂).trans ?_
-  refine congrArg LinearMap.charpoly ?_
-  refine (hα.linearizedReebReturn_congr_time _ hp₂ (hc.mem_flowDomain _ γ.point) hk₂ hper).trans ?_
-  exact hα.linearizedReebReturn_natCast_mul (hc.mem_flowDomain γ.period γ.point) hpγ (k : ℕ) _ hk₂
+      (hα.periodicLinearizedReturn hc γ ^ (k : ℕ)).charpoly :=
+  hα.isStableHamiltonian.charpoly_periodicLinearizedReturn_iterate _ γ k
 
 /-- The eigenvalues of `periodicLinearizedReturn` on `γ.iterate k` are those of the `k`-th power of
 `periodicLinearizedReturn` on `γ`. -/
@@ -207,9 +188,8 @@ theorem IsContactForm.hasEigenvalue_periodicLinearizedReturn_iterate_iff (hα : 
     (hc : IsCompleteVectorField α.reebVectorField)
     (γ : Flow.PeriodicTrajectory (hα.reebFlow hc)) (k : ℕ+) (μ : ℝ) :
     (hα.periodicLinearizedReturn hc (γ.iterate k)).HasEigenvalue μ ↔
-      (hα.periodicLinearizedReturn hc γ ^ (k : ℕ)).HasEigenvalue μ := by
-  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Module.End.hasEigenvalue_iff_isRoot_charpoly,
-    hα.charpoly_periodicLinearizedReturn_iterate hc γ k]
+      (hα.periodicLinearizedReturn hc γ ^ (k : ℕ)).HasEigenvalue μ :=
+  hα.isStableHamiltonian.hasEigenvalue_periodicLinearizedReturn_iterate_iff _ γ k μ
 
 /-- Two periodic Reeb trajectories representing the same unparametrized `ClosedOrbit` have
 linearized Reeb return maps with the same characteristic polynomial. -/
@@ -218,22 +198,8 @@ theorem IsContactForm.charpoly_periodicLinearizedReturn_eq_of_mk_eq (hα : α.Is
     {γ₁ γ₂ : Flow.PeriodicTrajectory (hα.reebFlow hc)}
     (h : Flow.ClosedOrbit.mk γ₁ = Flow.ClosedOrbit.mk γ₂) :
     (hα.periodicLinearizedReturn hc γ₁).charpoly =
-      (hα.periodicLinearizedReturn hc γ₂).charpoly := by
-  obtain ⟨s, hs⟩ := Flow.ClosedOrbit.mk_eq_mk_iff.1 h
-  have hpt : flowOf α.reebVectorField s γ₂.point = γ₁.point := by
-    rw [← hα.reebFlow_apply hc]
-    simpa using congrArg Flow.PeriodicTrajectory.point hs
-  have hper : γ₂.period = γ₁.period := by
-    simpa using congrArg Flow.PeriodicTrajectory.period hs
-  have h₁ : flowOf α.reebVectorField γ₂.period γ₁.point = γ₁.point := by
-    rw [hper, ← hα.reebFlow_apply hc]
-    exact γ₁.apply_period
-  simp_rw [hα.periodicLinearizedReturn_def]
-  refine (congrArg LinearMap.charpoly
-    (hα.linearizedReebReturn_congr_time _ _ (hc.mem_flowDomain γ₂.period γ₁.point) h₁
-      hper.symm)).trans ?_
-  exact (hα.charpoly_linearizedReebReturn_eq_of_flowOf (hc.mem_flowDomain s γ₂.point) hpt _ _
-    (hc.mem_flowDomain γ₂.period γ₁.point) h₁).symm
+      (hα.periodicLinearizedReturn hc γ₂).charpoly :=
+  hα.isStableHamiltonian.charpoly_periodicLinearizedReturn_eq_of_mk_eq _ h
 
 /-- Two periodic Reeb trajectories representing the same unparametrized `ClosedOrbit` have the same
 eigenvalues for their linearized Reeb return maps. -/
@@ -242,17 +208,17 @@ theorem IsContactForm.hasEigenvalue_periodicLinearizedReturn_iff_of_mk_eq (hα :
     {γ₁ γ₂ : Flow.PeriodicTrajectory (hα.reebFlow hc)}
     (h : Flow.ClosedOrbit.mk γ₁ = Flow.ClosedOrbit.mk γ₂) (μ : ℝ) :
     (hα.periodicLinearizedReturn hc γ₁).HasEigenvalue μ ↔
-      (hα.periodicLinearizedReturn hc γ₂).HasEigenvalue μ := by
-  rw [Module.End.hasEigenvalue_iff_isRoot_charpoly, Module.End.hasEigenvalue_iff_isRoot_charpoly,
-    hα.charpoly_periodicLinearizedReturn_eq_of_mk_eq hc h]
+      (hα.periodicLinearizedReturn hc γ₂).HasEigenvalue μ :=
+  hα.isStableHamiltonian.hasEigenvalue_periodicLinearizedReturn_iff_of_mk_eq _ h μ
 
 /-- An unparametrized closed Reeb orbit is **nondegenerate** when `1` is not an eigenvalue of the
-linearized Reeb return map of its representatives on the contact hyperplane. -/
+linearized Reeb return map of its representatives on the contact hyperplane. It is
+`TauCeti.SmoothForm.IsStableHamiltonian.IsNondegenerateOrbit` for the stable Hamiltonian
+structure `(α, dα)`. -/
 def IsContactForm.IsNondegenerateOrbit (hα : α.IsContactForm)
     (hc : IsCompleteVectorField α.reebVectorField)
     (γ : Flow.ClosedOrbit (hα.reebFlow hc)) : Prop :=
-  ∀ δ : Flow.PeriodicTrajectory (hα.reebFlow hc), Flow.ClosedOrbit.mk δ = γ →
-    ¬(hα.periodicLinearizedReturn hc δ).HasEigenvalue 1
+  hα.isStableHamiltonian.IsNondegenerateOrbit _ γ
 
 /-- Nondegeneracy of `ClosedOrbit.mk γ` is the absence of eigenvalue `1` for
 `periodicLinearizedReturn` at `γ`. -/
@@ -262,8 +228,7 @@ theorem IsContactForm.isNondegenerateOrbit_mk_iff (hα : α.IsContactForm)
     (γ : Flow.PeriodicTrajectory (hα.reebFlow hc)) :
     hα.IsNondegenerateOrbit hc (Flow.ClosedOrbit.mk γ) ↔
       ¬(hα.periodicLinearizedReturn hc γ).HasEigenvalue 1 :=
-  ⟨fun h ↦ h γ rfl, fun h _ hδ ↦
-    mt (hα.hasEigenvalue_periodicLinearizedReturn_iff_of_mk_eq hc hδ 1).1 h⟩
+  hα.isStableHamiltonian.isNondegenerateOrbit_mk_iff _ γ
 
 /-- A closed Reeb trajectory is nondegenerate iff some transverse local section at its base
 point has a return derivative without eigenvalue `1` for the branch at its specified period.
@@ -274,9 +239,9 @@ theorem IsContactForm.isNondegenerateOrbit_mk_iff_exists_not_hasEigenvalue_retur
     hα.IsNondegenerateOrbit hc (Flow.ClosedOrbit.mk δ) ↔
       ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g δ.point ∧
         mvfderiv I g δ.point (α.reebVectorField δ.point) ≠ 0 ∧
-        ¬(returnDerivative α.reebVectorField g δ.period δ.point).HasEigenvalue 1 := by
-  rw [hα.isNondegenerateOrbit_mk_iff, hα.periodicLinearizedReturn_def,
-    hα.not_hasEigenvalue_one_linearizedReebReturn_iff_exists_not_hasEigenvalue_returnDerivative]
+        ¬(returnDerivative α.reebVectorField g δ.period δ.point).HasEigenvalue 1 :=
+  (hα.isStableHamiltonian.isNondegenerateOrbit_mk_iff_exists_not_hasEigenvalue_returnDerivative
+    _ δ).trans (by simp only [characteristicVectorField_mextDerivₗ])
 
 /-- **Nondegeneracy of an iterate.** The `k`-fold iterate of a closed Reeb orbit is nondegenerate
 iff `1` is not an eigenvalue of the `k`-th power `(A_γ)^k` of its linearized Reeb return map. -/
@@ -284,9 +249,8 @@ theorem IsContactForm.isNondegenerateOrbit_iterate_mk_iff (hα : α.IsContactFor
     (hc : IsCompleteVectorField α.reebVectorField)
     (γ : Flow.PeriodicTrajectory (hα.reebFlow hc)) (k : ℕ+) :
     hα.IsNondegenerateOrbit hc ((Flow.ClosedOrbit.mk γ).iterate k) ↔
-      ¬(hα.periodicLinearizedReturn hc γ ^ (k : ℕ)).HasEigenvalue 1 := by
-  rw [Flow.ClosedOrbit.iterate_mk, hα.isNondegenerateOrbit_mk_iff,
-    hα.hasEigenvalue_periodicLinearizedReturn_iterate_iff]
+      ¬(hα.periodicLinearizedReturn hc γ ^ (k : ℕ)).HasEigenvalue 1 :=
+  hα.isStableHamiltonian.isNondegenerateOrbit_iterate_mk_iff _ γ k
 
 /-- **Double covers at eigenvalue `-1` are degenerate.** If `-1` is an eigenvalue of the linearized
 Reeb return map of `γ`, then its double cover `(ClosedOrbit.mk γ).iterate 2` is degenerate, even
@@ -295,9 +259,8 @@ theorem IsContactForm.not_isNondegenerateOrbit_iterate_two_of_hasEigenvalue_neg_
     (hα : α.IsContactForm) (hc : IsCompleteVectorField α.reebVectorField)
     {γ : Flow.PeriodicTrajectory (hα.reebFlow hc)}
     (hneg : (hα.periodicLinearizedReturn hc γ).HasEigenvalue (-1)) :
-    ¬hα.IsNondegenerateOrbit hc ((Flow.ClosedOrbit.mk γ).iterate 2) := by
-  rw [hα.isNondegenerateOrbit_iterate_mk_iff, not_not]
-  simpa using hneg.pow 2
+    ¬hα.IsNondegenerateOrbit hc ((Flow.ClosedOrbit.mk γ).iterate 2) :=
+  hα.isStableHamiltonian.not_isNondegenerateOrbit_iterate_two_of_hasEigenvalue_neg_one _ hneg
 
 /-- **Finiteness of nondegenerate closed Reeb orbits meeting a compact window below an action
 bound.** For any complete Reeb flow and compact subset `K ⊆ M`, if every closed Reeb orbit meeting
@@ -309,52 +272,8 @@ theorem IsContactForm.finite_closedOrbit_inter_nonempty_and_period_le (hα : α.
     (hnd : ∀ γ : Flow.ClosedOrbit (hα.reebFlow hc),
       (γ.support ∩ K).Nonempty → γ.period ≤ A → hα.IsNondegenerateOrbit hc γ) :
     {γ : Flow.ClosedOrbit (hα.reebFlow hc) |
-      (γ.support ∩ K).Nonempty ∧ γ.period ≤ A}.Finite := by
-  have hv := hα.contMDiff_reebVectorField.of_le (m := 1) (by simp)
-  obtain ⟨ε, hε, hlow⟩ :=
-    (hα.reebFlow hc).exists_pos_eventually_period_le_of_isCompact hK
-      fun x _ ↦ hα.exists_reebFlow_ne hc x
-  set S : Set (ℝ × M) := Icc ε A ×ˢ K
-  have hS : IsCompact S := isCompact_Icc.prod hK
-  have hSD : S ⊆ flowDomain α.reebVectorField := fun x _ ↦ hc.mem_flowDomain x.1 x.2
-  have hSnd : ∀ x ∈ S, flowOf α.reebVectorField x.1 x.2 = x.2 →
-      ∃ g : M → ℝ, ContMDiffAt I 𝓘(ℝ) 1 g x.2 ∧
-        mvfderiv I g x.2 (α.reebVectorField x.2) ≠ 0 ∧
-        ¬(returnDerivative α.reebVectorField g x.1 x.2).HasEigenvalue 1 := by
-    rintro ⟨t, z⟩ ⟨⟨htε, htA⟩, hzK⟩ htz
-    let δ := hα.reebTrajectory hc z (hε.trans_le htε) (by rwa [hα.reebFlow_apply])
-    have hmeet : ((Flow.ClosedOrbit.mk δ).support ∩ K).Nonempty :=
-      ⟨z, by simpa only [δ, hα.point_reebTrajectory] using Flow.ClosedOrbit.point_mem_support δ,
-        hzK⟩
-    have hδ := hnd (Flow.ClosedOrbit.mk δ) hmeet
-      (by simpa only [Flow.ClosedOrbit.period_mk, δ, hα.period_reebTrajectory] using htA)
-    have hsection :=
-      (hα.isNondegenerateOrbit_mk_iff_exists_not_hasEigenvalue_returnDerivative hc δ).mp hδ
-    rwa [hα.point_reebTrajectory, hα.period_reebTrajectory] at hsection
-  obtain ⟨F, -, hF⟩ := exists_finset_forall_fst_eq_and_exists_flowOf_eq_snd hv hS hSD hSnd
-  refine Flow.ClosedOrbit.finite_of_exists_finset (F := F) ?_
-  rintro γ ⟨⟨p, hpγ, hpK⟩, hγA⟩
-  induction γ using Flow.ClosedOrbit.ind with | h γ => ?_
-  rw [Flow.ClosedOrbit.period_mk] at hγA ⊢
-  rw [Flow.ClosedOrbit.support_mk] at hpγ
-  obtain ⟨r, rfl⟩ := (Flow.mem_orbit_iff _).1 hpγ
-  let γ' : Flow.PeriodicTrajectory (hα.reebFlow hc) := r +ᵥ γ
-  have hpoint : γ'.point = hα.reebFlow hc r γ.point := γ.point_vadd r
-  have hperiod : γ'.period = γ.period := γ.period_vadd r
-  have hpK' : γ'.point ∈ K := by rwa [hpoint]
-  have hεγ : ε ≤ γ.period := by
-    simpa only [hperiod] using
-      hlow.self_of_nhdsSet γ'.point hpK' γ'.period γ'.period_pos γ'.apply_period
-  have hper : flowOf α.reebVectorField γ.period γ'.point = γ'.point := by
-    rw [← hperiod, ← hα.reebFlow_apply hc]
-    exact γ'.apply_period
-  obtain ⟨y, hyF, hy1, s, -, hsy⟩ :=
-    hF (γ.period, γ'.point) ⟨⟨hεγ, hγA⟩, hpK'⟩ hper
-  refine ⟨y, hyF, hy1, ?_⟩
-  rw [← Flow.ClosedOrbit.mk_vadd r γ, Flow.ClosedOrbit.support_mk, Flow.mem_orbit_iff]
-  refine ⟨-s, ?_⟩
-  have hsy' : hα.reebFlow hc s y.2 = γ'.point := by rwa [hα.reebFlow_apply]
-  rw [← hsy', ← Flow.map_add, neg_add_cancel, Flow.map_zero_apply]
+      (γ.support ∩ K).Nonempty ∧ γ.period ≤ A}.Finite :=
+  hα.isStableHamiltonian.finite_closedOrbit_inter_nonempty_and_period_le _ hK A hnd
 
 /-- **Finiteness of nondegenerate closed Reeb orbits below an action bound.** On a compact
 boundaryless contact manifold, if every closed Reeb orbit of period (equivalently, contact action)
@@ -364,11 +283,8 @@ theorem IsContactForm.finite_closedOrbit_period_le [CompactSpace M] (hα : α.Is
     (hc : IsCompleteVectorField α.reebVectorField) (A : ℝ)
     (hnd : ∀ γ : Flow.ClosedOrbit (hα.reebFlow hc), γ.period ≤ A →
       hα.IsNondegenerateOrbit hc γ) :
-    {γ : Flow.ClosedOrbit (hα.reebFlow hc) | γ.period ≤ A}.Finite := by
-  refine (hα.finite_closedOrbit_inter_nonempty_and_period_le hc isCompact_univ A
-    fun γ _ ↦ hnd γ).subset fun γ hγ ↦ ⟨?_, hγ⟩
-  induction γ using Flow.ClosedOrbit.ind with | h γ => ?_
-  exact ⟨γ.point, Flow.ClosedOrbit.point_mem_support γ, mem_univ _⟩
+    {γ : Flow.ClosedOrbit (hα.reebFlow hc) | γ.period ≤ A}.Finite :=
+  hα.isStableHamiltonian.finite_closedOrbit_period_le _ A hnd
 
 end ClosedOrbit
 
@@ -427,7 +343,9 @@ nondegenerate, since the contact hyperplane `⊥` has no nonzero vectors. -/
 theorem isNondegenerateOrbit_timeForm (hc : IsCompleteVectorField (timeForm p).reebVectorField)
     (γ : Flow.ClosedOrbit ((isContactForm_timeForm p).reebFlow hc)) :
     (isContactForm_timeForm p).IsNondegenerateOrbit hc γ := by
-  rintro δ rfl h1
+  induction γ using Flow.ClosedOrbit.ind with | h δ => ?_
+  rw [IsContactForm.isNondegenerateOrbit_mk_iff]
+  intro h1
   obtain ⟨v, hv⟩ := h1.exists_hasEigenvector
   have hv0 : v.val ∈ (⊥ : Submodule ℝ (TangentSpace 𝓘(ℝ) δ.point)) :=
     kerDistribution_timeForm p δ.point ▸ v.property
@@ -523,14 +441,14 @@ theorem point_reebTrajectoryOfIntegralCurve {γ : ℝ → M}
     (hγ : IsMIntegralCurve γ α.reebVectorField) {T : ℝ} (hT : 0 < T)
     (hper : Function.Periodic γ T) :
     (hα.reebTrajectoryOfIntegralCurve hc hγ hT hper).point = γ 0 :=
-  (rfl)
+  hα.point_reebTrajectory hc _ hT _
 
 @[simp]
 theorem period_reebTrajectoryOfIntegralCurve {γ : ℝ → M}
     (hγ : IsMIntegralCurve γ α.reebVectorField) {T : ℝ} (hT : 0 < T)
     (hper : Function.Periodic γ T) :
     (hα.reebTrajectoryOfIntegralCurve hc hγ hT hper).period = T :=
-  (rfl)
+  hα.period_reebTrajectory hc _ hT _
 
 /-- Evaluating the circle parametrization of `reebTrajectoryOfIntegralCurve` at `(t : ℝ)` recovers
 `γ t`. (`Flow.PeriodicTrajectory.circleMap_coe` already simplifies the left-hand side.) -/
@@ -635,11 +553,8 @@ variable (hα : α.IsContactForm) (hc : IsCompleteVectorField α.reebVectorField
 nondegenerate. -/
 theorem isNondegenerateOrbit_of_iterate {γ : Flow.ClosedOrbit (hα.reebFlow hc)} {k : ℕ+}
     (hk : hα.IsNondegenerateOrbit hc (γ.iterate k)) :
-    hα.IsNondegenerateOrbit hc γ := by
-  induction γ using Flow.ClosedOrbit.ind with
-  | h c =>
-    rw [hα.isNondegenerateOrbit_iterate_mk_iff] at hk
-    exact (hα.isNondegenerateOrbit_mk_iff hc c).2 fun h1 ↦ hk (by simpa using h1.pow (k : ℕ))
+    hα.IsNondegenerateOrbit hc γ :=
+  hα.isStableHamiltonian.isNondegenerateOrbit_of_iterate _ hk
 
 /-- **Finiteness of primitive closed Reeb orbits below a period bound.** On a compact boundaryless
 contact manifold, if every closed Reeb orbit (including covered orbits) of period at most `T` is
@@ -648,7 +563,7 @@ nondegenerate, then there are only finitely many primitive closed Reeb orbits of
 theorem finite_setOf_closedOrbit_isPrimitive_and_period_le [CompactSpace M] (T : ℝ)
     (hnd : ∀ γ : Flow.ClosedOrbit (hα.reebFlow hc), γ.period ≤ T → hα.IsNondegenerateOrbit hc γ) :
     {γ : Flow.ClosedOrbit (hα.reebFlow hc) | γ.IsPrimitive ∧ γ.period ≤ T}.Finite :=
-  (hα.finite_closedOrbit_period_le hc T hnd).subset fun _ h ↦ h.2
+  hα.isStableHamiltonian.finite_setOf_closedOrbit_isPrimitive_and_period_le _ T hnd
 
 end Nondegenerate
 
