@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Space
 public import TauCeti.Geometry.Manifold.Morse.Stable.Pair
 import TauCeti.Geometry.Manifold.LinearSlice
+import TauCeti.Geometry.Manifold.ModelTransport.Finrank
 import TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Basic
 import TauCeti.Geometry.Manifold.TangentCone.Preimage
 
@@ -297,10 +298,8 @@ theorem nonempty_chartedSpace_compl_morseContinuationSpaceBoundary {φ : C(M, M'
     -- Change the model of the intersection from `L` to `ℝᵈ`, and carry its charts to the unbroken
     -- configurations.
     let := C
-    let : ChartedSpace (EuclideanSpace ℝ (Fin d)) L :=
-      (ContinuousLinearEquiv.ofFinrankEq hdL).toHomeomorph.symm.chartedSpace
-    let := ChartedSpace.comp (EuclideanSpace ℝ (Fin d)) L
-      ↥(hX₀.flow.unstableSet p ∩ φ ⁻¹' hX₁.flow.stableSet r)
+    let := ChartedSpace.ofFinrankEq (𝕜 := ℝ)
+      ↥(hX₀.flow.unstableSet p ∩ φ ⁻¹' hX₁.flow.stableSet r) hdL
     exact ⟨Φ.symm.chartedSpace⟩
   · -- Without continuation trajectories from `p` to `r`, every configuration is broken.
     have : IsEmpty ↥(hX₀.flow.unstableSet p ∩ φ ⁻¹' hX₁.flow.stableSet r) :=
