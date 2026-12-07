@@ -304,12 +304,12 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 /-- The norm of the model space of the orthogonal group, cached here: searching for it through the
 ambient Lie algebra of the units exceeds the default typeclass search budget. -/
-local instance instNormedAddCommGroupOrthogonalModel : NormedAddCommGroup 𝔬(V) :=
+private local instance instNormedAddCommGroupOrthogonalModel : NormedAddCommGroup 𝔬(V) :=
   Unitary.instNormedAddCommGroupModel
 
 /-- The real normed space structure of the model space of the orthogonal group, cached as
-`CovariantDerivative.instNormedAddCommGroupOrthogonalModel` is. -/
-local instance instNormedSpaceOrthogonalModel : NormedSpace ℝ 𝔬(V) :=
+`instNormedAddCommGroupOrthogonalModel` is. -/
+private local instance instNormedSpaceOrthogonalModel : NormedSpace ℝ 𝔬(V) :=
   Unitary.instNormedSpaceModel
 
 variable [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F E IB]
