@@ -11,6 +11,7 @@ import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Geometry.Manifold.Distribution.Diffeomorph
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Gluing contact neighbourhood germs along a Legendrian submanifold
@@ -40,10 +41,11 @@ Levi form in the same way. The tangent image of the Legendrian immersion `g` is 
 `A₁ - A₀` maps `ξ (i q)` into `d g_q (T_q Q)`, on which the Levi form of `ξ'` vanishes. Expanding
 the Levi form of `ξ'` on `A₀ + t (A₁ - A₀)`, the quadratic term in `t` vanishes, and the linear term
 vanishes because it does at `t = 1`. So the admissible data at each point form a convex set, and
-the local data `A_U = dφ_U ∘ d i` glue by a smooth partition of unity on `Q`. Admissible data are
-automatically invertible: a vector killed by `A q` lies in `ξ (i q)`, as `c q` is injective, and is
-Levi-orthogonal to `d i_q (T_q Q)`, so it lies in this maximal isotropic tangent image, on which
-`A q` is the injective `d g_q`; and `T_{i q} M` and `T_{g q} N` both have dimension `2 n + 1`.
+the local data `A_U(q) = d(φ_U)_{i q}`, which satisfy `A_U(q) ∘ d i_q = d g_q`, glue by a smooth
+partition of unity on `Q`. Admissible data are automatically invertible: a vector killed by `A q`
+lies in `ξ (i q)`, as `c q` is injective, and is Levi-orthogonal to `d i_q (T_q Q)`, so it lies in
+this maximal isotropic tangent image, on which `A q` is the injective `d g_q`; and `T_{i q} M` and
+`T_{g q} N` both have dimension `2 n + 1`.
 
 The resulting `φ` is not claimed to induce `c` on contact lines along `i(Q)`, since the
 neighbourhood theorem with prescribed first-order data does not control the differential of `φ`
@@ -235,9 +237,7 @@ private theorem isInvertible_of_mem_legendrianDataSet (hi : IsLegendrianImmersio
   have hdim : finrank ℝ (TangentSpace I (i q)) = finrank ℝ (TangentSpace K (g q)) := by
     rw [finrank_tangentSpace, finrank_tangentSpace, ← hi.two_mul_finrank_add_one,
       ← hg.two_mul_finrank_add_one]
-  have hsurj := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim
-    (f := A.toLinearMap)).1 hinj
-  exact ⟨(LinearEquiv.ofBijective A.toLinearMap ⟨hinj, hsurj⟩).toContinuousLinearEquiv, rfl⟩
+  exact (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq hdim).2 hinj
 
 omit [FiniteDimensional ℝ E'] [IsManifold J ∞ Q] in
 /-- An admissible `A` at `q` carries the Levi form of `ξ` to that of `ξ'` through the map of contact
