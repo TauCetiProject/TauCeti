@@ -142,7 +142,7 @@ private theorem dualMap_injective_of_surjective (f : IntertwiningMap ρ σ)
   rw [← IntertwiningMap.coe_toLinearMap, IntertwiningMap.toLinearMap_dualMap]
   exact LinearMap.dualMap_injective_of_surjective hf
 
-@[simp]
+/-- Pointwise evaluation of the smooth transpose. -/
 theorem IntertwiningMap.smoothDualMap_apply_coe (f : IntertwiningMap ρ σ)
     (l : σ.dual.smoothVectors.toSubmodule) (v : V) :
     (f.smoothDualMap l : Dual A V) v = (l : Dual A W) (f v) := by
