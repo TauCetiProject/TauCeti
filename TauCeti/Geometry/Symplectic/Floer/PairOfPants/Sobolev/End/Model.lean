@@ -791,8 +791,8 @@ theorem norm_sub_endModelRotation_comp_floerJetCoeff_le_of_chart (ω : Symplecti
       (fun _ _ ↦ 0) Hv (f ∘ positiveEndChart q) ζ =
       ω.floerOperator
         (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) Hv (f ∘ positiveEndChart q) ζ := by
-    simp only [floerOperator_def, hJ]
+        (fun _ _ ↦ 0) Hv (f ∘ positiveEndChart q) ζ :=
+    ω.floerOperator_congr_data _ (by simp only [hJ]) rfl rfl
   rw [e₁, e₂, endModelRotation_def]
   simpa only [Prod.mk.eta] using h
 

@@ -892,9 +892,8 @@ private theorem floerJetCoeff_and_floerOperator_preglueEnd_comp_of_add_one_lt
     funext fun w ↦ by simp
   rw [ev, eH, eJ] at hJ hF
   refine ⟨?_, ?_⟩
-  · rw [← hJ, floerJetCoeff_def, floerJetCoeff_def,
-      ω.floerLinearizationCoeff_congr_of_eventuallyEq _ _ _ hev, hev.eq_of_nhds]
-  · rw [← hF, floerOperator_def, floerOperator_def, hev.fderiv_eq, hev.eq_of_nhds]
+  · exact (ω.floerJetCoeff_congr_of_eventuallyEq _ _ _ hev).trans hJ
+  · exact (ω.floerOperator_congr_of_eventuallyEq _ _ _ hev).trans hF
 
 /-- **Beyond the neck the glued coefficient field is the translated cylinder field.** Let the data
 `(J, K'_s, K'_t)`, read in the end chart beyond the height `T₀` of the end `q`, differ from the
@@ -1093,8 +1092,8 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_
     ω.floerJetCoeff_congr_data v rfl rfl (hHvH ζ hζ)
   have hvF' (z : ℝ × ℝ) (hz : z.1 ≤ 0) :
       ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ positiveEndHamiltonian H q p.2) v z = 0 := by
-    rw [← hvF z, floerOperator_def, floerOperator_def, hHvH z hz]
+        (fun p ↦ positiveEndHamiltonian H q p.2) v z = 0 :=
+    (ω.floerOperator_congr_data v rfl rfl (hHvH z hz).symm).trans (hvF z)
   obtain ⟨hRot, -, hFv⟩ :=
     memLp_endModelRotation_and_floerJetCoeff_of_contDiff ω q hHv hJq hv hvB
   obtain ⟨BM, hMae⟩ : ∃ BM, ∀ᵐ z ∂volume.restrict thricePuncturedSphereReal,
