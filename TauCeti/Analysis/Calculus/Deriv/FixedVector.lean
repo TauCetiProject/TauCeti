@@ -9,11 +9,14 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.Topology.Algebra.Module.Determinant
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Shift
+import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Module.FiniteDimension
+import Mathlib.Topology.Instances.Sign
 
 /-!
 # Fixed vectors of a differentiable family of operators near the identity
@@ -30,6 +33,12 @@ statement needs only the first-order expansion, so it applies to the differentia
 map of a flow at a rest point, whose derivative in `t` at `t = 0` is the linearization of the vector
 field. This is how rest points with invertible linearization become nondegenerate fixed points of
 the short-time maps of the flow.
+
+Over `ℝ`, with `A 0 = 1` and `det L ≠ 0`, the determinant
+`det (1 - A t)` has for small `t ≠ 0` the sign of `(-t) ^ n * det L`, for `n` the dimension
+(`HasDerivAt.eventually_sign_det_one_sub_eq`), because `1 - A t = -t L + o(t)`. For the
+differential of the time-`t` map of a flow at a rest point this is the Lefschetz sign
+`sgn det (1 - dφ_t)` of the rest point as a fixed point of the short-time maps.
 
 If moreover `A` is a one-parameter group, `A (s + t) = A s ∘ A t` with `A 0 = 1`, then its
 generator `L` kills exactly the vectors fixed by every `A t`
@@ -83,6 +92,32 @@ theorem HasDerivAt.eventually_eq_zero_of_apply_eq_self [CompleteSpace 𝕜] [Fin
     ∀ᶠ t in 𝓝[≠] t₀, ∀ w, A t w = w → w = 0 := by
   obtain ⟨K, -, hK⟩ := (LinearMap.injective_iff_antilipschitz (L : E →ₗ[𝕜] E)).1 hinj
   exact hL.eventually_eq_zero_of_apply_eq_self_of_antilipschitzWith hA hK
+
+/-- **The sign of `det (1 - A t)` near the identity.** Let `A : ℝ → F →L[ℝ] F` have derivative `L`
+at `0`, with `A 0 = 1`, on a real normed space, and suppose `det L ≠ 0`. Then for every `t ≠ 0`
+close to `0`, the determinant of `1 - A t = -t L + o(t)` has the sign of `(-t) ^ dim F * det L`.
+In particular for small `t < 0` it has the sign of `det L`. (On an infinite-dimensional space every
+determinant is `1` by convention, and the statement holds trivially.) -/
+theorem HasDerivAt.eventually_sign_det_one_sub_eq {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {A : ℝ → F →L[ℝ] F} {L : F →L[ℝ] F}
+    (hL : HasDerivAt A L 0) (hA : A 0 = 1) (hdet : L.det ≠ 0) :
+    ∀ᶠ t in 𝓝[≠] 0, SignType.sign (1 - A t).det =
+      SignType.sign ((-t) ^ Module.finrank ℝ F * L.det) := by
+  -- The difference quotients `t⁻¹ • (A t - 1)` tend to `L`, so their determinants eventually have
+  -- the sign of `det L`.
+  have hsign : Tendsto (fun t ↦ SignType.sign (slope A 0 t).det) (𝓝[≠] 0)
+      (𝓝 (SignType.sign L.det)) :=
+    (continuousAt_sign_of_ne_zero hdet).tendsto.comp
+      ((ContinuousLinearMap.continuous_det.tendsto L).comp (hasDerivAt_iff_tendsto_slope.1 hL))
+  filter_upwards [hsign ((isOpen_discrete {SignType.sign L.det}).mem_nhds rfl), self_mem_nhdsWithin]
+    with t ht ht0
+  -- `1 - A t = (-t) • t⁻¹ • (A t - 1)`, and the determinant of `c • B` is `c ^ dim F * det B`.
+  have h : 1 - A t = (-t) • slope A 0 t := by
+    rw [slope_def_module, sub_zero, hA, smul_smul, neg_mul, mul_inv_cancel₀ ht0, neg_smul,
+      one_smul, neg_sub]
+  rw [h, ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_smul, LinearMap.det_smul,
+    sign_mul, sign_mul]
+  exact congrArg _ ht
 
 section OneParameterGroup
 

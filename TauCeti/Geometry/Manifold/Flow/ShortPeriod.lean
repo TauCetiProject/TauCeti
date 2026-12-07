@@ -8,7 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.Flow.Periodic
 import Mathlib.Geometry.Manifold.IntegralCurve.Transform
 import TauCeti.Analysis.ODE.Yorke
+import TauCeti.Dynamics.Flow.Basic
 import TauCeti.Geometry.Manifold.Flow.Basic
+import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 import TauCeti.Geometry.Manifold.IntegralCurve.SmoothDependence
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 
@@ -56,6 +58,8 @@ Hamiltonian that is a small multiple of a fixed function only on a compact regio
   periodic trajectories of period at most some `T₀ > 0` are constant.
 * `TauCeti.exists_pos_forall_mem_periodicSolutions_smul_eq_const`: on a compact manifold, for
   every small `ε > 0` the `1`-periodic solutions of `ε v` are constant.
+* `TauCeti.exists_pos_forall_flowOf_eq_self_iff`: on a compact manifold, for every small `t ≠ 0`
+  the time-`t` map of the flow fixes exactly the zeros of the field.
 
 ## References
 
@@ -197,5 +201,31 @@ theorem exists_pos_forall_mem_periodicSolutions_smul_eq_const
   obtain ⟨ε₀, hε₀, h⟩ :=
     exists_pos_forall_mem_periodicSolutions_smul_eq_const_of_isCompact hv isCompact_univ
   exact ⟨ε₀, hε₀, fun ε hε hεε₀ γ hγ ↦ h ε hε hεε₀ γ hγ (mem_univ _)⟩
+
+/-- **Short-time fixed points of the flow are rest points.** For a `C¹` vector field `v` on a
+compact boundaryless manifold modelled on a finite-dimensional space, there is `T₀ > 0` such that
+for every time `t` with `0 < |t| ≤ T₀` the time-`t` map of the flow fixes exactly the zeros of
+`v`. -/
+theorem exists_pos_forall_flowOf_eq_self_iff
+    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) :
+    ∃ T₀ > (0 : ℝ), ∀ t, t ≠ 0 → |t| ≤ T₀ → ∀ x, flowOf v t x = x ↔ v x = 0 := by
+  obtain ⟨T₀, hT₀, h⟩ := exists_pos_forall_isMIntegralCurve_eq_const_of_periodic hv
+  have hc := isCompleteVectorField_of_compactSpace hv
+  refine ⟨T₀, hT₀, fun t ht htT₀ x ↦ ?_⟩
+  rw [flowOf_eq_globalFlow hv hc, ← forall_globalFlow_eq_self_iff hv hc]
+  set ϕ := globalFlow v hv hc
+  refine ⟨fun hx ↦ ?_, fun hx ↦ hx t⟩
+  -- The flow line through `x` returns to `x` at time `|t|`, so it is `|t|`-periodic.
+  have hx' : ϕ |t| x = x := by
+    rcases abs_cases t with ⟨h, -⟩ | ⟨h, -⟩
+    · rwa [h]
+    · rw [h]
+      calc ϕ (-t) x = ϕ (-t) (ϕ t x) := by rw [hx]
+        _ = x := ϕ.map_neg_apply_map t x
+  have hper : Periodic (fun s ↦ ϕ s x) |t| := fun s ↦ by
+    simp only [ϕ.map_add, hx']
+  -- A periodic flow line of period at most `T₀` is constant.
+  have hconst := h _ (isMIntegralCurve_globalFlow hv hc x) |t| (abs_pos.2 ht) htT₀ hper
+  exact fun s ↦ (congrFun hconst s).trans (ϕ.map_zero_apply x)
 
 end TauCeti
