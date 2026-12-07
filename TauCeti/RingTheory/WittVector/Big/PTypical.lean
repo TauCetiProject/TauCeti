@@ -247,6 +247,15 @@ private theorem toTruncatedWittVectorFun_restrict_powers (x : BigWittVector (pow
   ext i
   simp [toTruncatedWittVectorFun]
 
+/-- A vector whose restriction to `Div(p ^ a)` agrees with that of a vector `z` indexed by all
+powers of `p` has the truncation of the `p`-typical coordinates of `z`. Every vector has such a
+lift, extending its coordinates by zero (`restrict_mk'_coeff`). -/
+private theorem toTruncatedWittVectorFun_eq_truncate (h : divisors (p ^ a) ≤ S)
+    {x : BigWittVector S R} {z : BigWittVector (powers p) R}
+    (hz : restrict (divisors_pow_le_powers p a) z = restrict h x) :
+    toTruncatedWittVectorFun a x = _root_.WittVector.truncate (a + 1) (toWittVector le_rfl z) := by
+  rw [← toTruncatedWittVectorFun_restrict h, ← hz, toTruncatedWittVectorFun_restrict_powers]
+
 -- On `W_{Div(p ^ a)}(R)`, a ring operation is preserved because every vector is the restriction
 -- of a vector indexed by all powers of `p`, where `toWittVector` preserves it.
 private theorem toTruncatedWittVectorFun_map₂ {A : Type u} [CommRing A]
@@ -257,20 +266,14 @@ private theorem toTruncatedWittVectorFun_map₂ {A : Type u} [CommRing A]
     toTruncatedWittVectorFun (p := p) a (op x y) =
       op (toTruncatedWittVectorFun a x) (toTruncatedWittVectorFun a y) := by
   have hTP := divisors_pow_le_powers p a
-  -- A vector whose restriction to `Div(p ^ a)` agrees with one indexed by all powers of `p` has
-  -- the truncation of the latter's `p`-typical coordinates.
-  have key (z : BigWittVector (powers p) A) (w : BigWittVector S A)
-      (hzw : restrict hTP z = restrict h w) :
-      toTruncatedWittVectorFun a w =
-        _root_.WittVector.truncate (a + 1) (toWittVector le_rfl z) := by
-    rw [← toTruncatedWittVectorFun_restrict h, ← hzw, toTruncatedWittVectorFun_restrict_powers]
   -- Lift `x` and `y` to the powers of `p` by extending their coordinates by zero.
   have hx := restrict_mk'_coeff hTP (restrict h x)
   have hy := restrict_mk'_coeff hTP (restrict h y)
   have hxy : restrict hTP (op (mk' (restrict h x).coeff) (mk' (restrict h y).coeff)) =
       restrict h (op x y) := by
     rw [hop (restrict hTP), hop (restrict h), hx, hy]
-  rw [key _ _ hxy, key _ _ hx, key _ _ hy, hop (toWittVector le_rfl),
+  rw [toTruncatedWittVectorFun_eq_truncate h hxy, toTruncatedWittVectorFun_eq_truncate h hx,
+    toTruncatedWittVectorFun_eq_truncate h hy, hop (toWittVector le_rfl),
     hop (_root_.WittVector.truncate (a + 1))]
 
 /-- For a truncation set `S` containing the divisors of `p ^ a`, the ring homomorphism
@@ -280,13 +283,11 @@ def toTruncatedWittVector (a : ℕ) (h : divisors (p ^ a) ≤ S) :
     BigWittVector S R →+* TruncatedWittVector p (a + 1) R where
   toFun := toTruncatedWittVectorFun a
   map_zero' := by
-    rw [← toTruncatedWittVectorFun_restrict h, map_zero,
-      ← map_zero (restrict (R := R) (divisors_pow_le_powers p a)),
-      toTruncatedWittVectorFun_restrict_powers, map_zero, map_zero]
+    rw [toTruncatedWittVectorFun_eq_truncate h (z := 0) (by rw [map_zero, map_zero]), map_zero,
+      map_zero]
   map_one' := by
-    rw [← toTruncatedWittVectorFun_restrict h, map_one,
-      ← map_one (restrict (R := R) (divisors_pow_le_powers p a)),
-      toTruncatedWittVectorFun_restrict_powers, map_one, map_one]
+    rw [toTruncatedWittVectorFun_eq_truncate h (z := 1) (by rw [map_one, map_one]), map_one,
+      map_one]
   map_add' := toTruncatedWittVectorFun_map₂ h (· + ·) map_add
   map_mul' := toTruncatedWittVectorFun_map₂ h (· * ·) map_mul
 
@@ -344,9 +345,8 @@ theorem ghostComponent_toTruncatedWittVector (h : divisors (p ^ a) ≤ S) (x : B
   obtain ⟨z, hz⟩ : ∃ z : BigWittVector (powers p) R, restrict hTP z = restrict h x :=
     ⟨_, restrict_mk'_coeff hTP _⟩
   have hx : toTruncatedWittVector a h x =
-      _root_.WittVector.truncate (a + 1) (toWittVector le_rfl z) := by
-    rw [truncate_toWittVector, ← toTruncatedWittVector_restrict le_rfl hTP, hz,
-      toTruncatedWittVector_restrict]
+      _root_.WittVector.truncate (a + 1) (toWittVector le_rfl z) :=
+    toTruncatedWittVectorFun_eq_truncate h hz
   have hghost := ghostMap_restrict hTP z ⟨_, hi⟩
   rw [hz, ghostMap_restrict] at hghost
   rw [hx, TruncatedWittVector.ghostComponent_wittVector_truncate, ghostComponent_toWittVector]
