@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Ungraded
 public import TauCeti.LowDimTopology.Bordered.TypeA.Morphism
 public import TauCeti.LowDimTopology.Bordered.TypeAA.BoxTypeD
+import TauCeti.Algebra.Homology.AInfinity.Module.Right.MatrixPath
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Pi.Sum
 
@@ -636,7 +637,7 @@ private theorem Bound.typeAABoxMapAct_cone_fromCols_apply_inl
   simp only [Finset.sum_apply, UngradedAInfinityBimodule.matrix_act,
     UngradedAInfinityBimodule.matrixAct_apply_eq, cone_coeff]
   exact sum_congr rfl fun n _ =>
-    ungradedMatrixAct_fromCols_apply_inr_inl N N' N'' (Mm.act i n b) F H G φ y
+    ungradedMatrixAct_fromCols_apply_inr_inl (Mm.act i n b) _ _ _ F H G φ y
 
 /-- The `N''`-components of the components of the map induced by `fromCols 0 H` into the mapping
 cone of `G` are the components of the map induced by `H`: a path starting in `X` never visits
@@ -657,7 +658,7 @@ private theorem Bound.typeAABoxMapAct_cone_fromCols_zero_apply_inr
   simp only [Finset.sum_apply, UngradedAInfinityBimodule.matrix_act,
     UngradedAInfinityBimodule.matrixAct_apply_eq, cone_coeff]
   exact sum_congr rfl fun n _ =>
-    ungradedMatrixAct_fromCols_zero_apply_inr_inr N N' N'' (Mm.act i n b) H G φ z
+    ungradedMatrixAct_fromCols_zero_apply_inr_inr (Mm.act i n b) _ _ _ H G φ z
 
 /-- The core of `TauCeti.TypeDStructure.typeAABoxCompHomotopyAct_stasheff`: the
 `X''`-components of the relations of `TauCeti.TypeDStructure.typeAABoxMapAct_stasheff` for the
