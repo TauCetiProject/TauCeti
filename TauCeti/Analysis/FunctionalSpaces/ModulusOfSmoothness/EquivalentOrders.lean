@@ -9,13 +9,12 @@ public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Count
 public import TauCeti.Analysis.FunctionalSpaces.ModulusOfSmoothness
 public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
-import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.Analysis.FunctionalSpaces.ModulusOfSmoothness.Marchaud
 import TauCeti.Analysis.MeanInequalities.DiscreteHardy
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
-import TauCeti.Analysis.SumIntegralComparisons.Dyadic
+import TauCeti.Analysis.SumIntegralComparisons.Dyadic.MultHaar
 import TauCeti.Basic.ENNReal.Real
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 
@@ -27,7 +26,10 @@ of smoothness `ω_r(f, t)_p` at `t = 0` is measured by the dyadic quasi-norm
 
 `‖f‖_p + ‖(2 ^ (n s) ω_r(f, 2 ^ (-n))_p)_{n ≥ 0}‖_{ℓ_q}`,
 
-the quasi-norm of the Besov space of `ω_r`. The `ℓ_q` quasi-norm of a sequence is its `L^q`
+a Besov-type quasi-norm of `f` defined using `ω_r`. For `s > 0`, `r > s`, `1 ≤ p, q ≤ ∞` and
+functions on `ℝ^d` this is the classical quasi-norm of the Besov space `B^s_{p,q}`, which motivates
+the results; the file itself makes no identification with Besov spaces and proves the comparisons
+below for every real `s` and all exponents. The `ℓ_q` quasi-norm of a sequence is its `L^q`
 seminorm for the counting measure on `ℕ`, so every `0 < p, q ≤ ∞` is covered, the quasi-normed
 range `p < 1` or `q < 1` included. This file proves that the quasi-norms of any two orders
 greater than `s` are equivalent, that is, each is bounded by a constant times the other (their
@@ -37,34 +39,44 @@ values may differ), and that each is equivalent to its continuous form
 
 with the `L^q` seminorm for the measure `dt / t` (`TauCeti.multHaar`) on `(0, 1]` in place of the
 integral (the essential supremum with respect to `dt / t` for `q = ∞`). The constants depend on
-`p`, `q`, `s` and the orders only. The measure is any translation-invariant measure on a
-measurable normed additive group `G`, so this covers `ℝ^d` and the torus alike. Raising the order
-and the comparison with the continuous form hold for functions with values in any normed additive
-group; lowering the order uses Marchaud's inequality and needs the values to lie in a real normed
-space.
+`p`, `q`, `s` and the orders only. The measure is any translation-invariant measure on a normed
+additive commutative group `G` with measurable addition, so this covers `ℝ^d` and the torus alike.
+Raising the order and the comparison with the continuous form hold for functions with values in
+any normed additive commutative group; lowering the order uses Marchaud's inequality and needs the
+values to lie in a real normed space.
 
 Raising the order is the elementary bound `ω_{r+k}(f, t)_p ≤ 2 ^ (k / ρ) ω_r(f, t)_p`,
 `ρ = min 1 p`, where the factor `(2 ^ k) ^ ρ⁻¹` is `1` for `p = 0`. Lowering it from `r` to `k`
-for `s < k < r` is where the work lies: the discrete form of Marchaud's inequality bounds
+for `s < k < r` is where the work lies: the discrete form of Marchaud's inequality at dyadic radii
+(`MeasureTheory.Measure.two_pow_mul_modulusOfSmoothness_rpow_min_le_sum`) bounds
 `(2 ^ (n k) ω_k(f, 2 ^ (-n))_p) ^ ρ` by a constant times
 `‖f‖_p ^ ρ + ∑_{1 ≤ j ≤ n} (2 ^ (j k) ω_r(f, 2 ^ (-j))_p) ^ ρ`, and the discrete Hardy inequality
-for partial sums with the geometric weight `2 ^ (-n (k - s))` turns this into a bound in `ℓ_q`.
+for partial sums with the geometric weight `2 ^ (-n (k - s))`
+(`TauCeti.exists_eLpNorm_two_rpow_neg_mul_rpow_sum_range_le`) turns this into a bound in `ℓ_q`.
 The continuous form follows from the monotonicity of `ω_r(f, ·)_p`, which compares it on each
-dyadic interval `[2 ^ (-(n + 1)), 2 ^ (-n)]` with its values at the ends; the value
+dyadic interval `[2 ^ (-(n + 1)), 2 ^ (-n)]` with its values at the ends
+(`Monotone.eLpNorm_rpow_neg_mul_multHaar_le`,
+`Monotone.ofReal_rpow_mul_eLpNorm_count_succ_le_eLpNorm_rpow_neg_mul_multHaar`); the value
 `ω_r(f, 1)_p` at the right end of `(0, 1]` is not seen by the integral and is bounded by
-`(2 ^ r) ^ ρ⁻¹ ‖f‖_p` (`MeasureTheory.Measure.modulusOfSmoothness_le_two_pow_mul`), where the
-factor is again `1` for `p = 0`.
+`(2 ^ r) ^ ρ⁻¹ ‖f‖_p` (`MeasureTheory.Measure.modulusOfSmoothness_le_two_pow_rpow_inv_mul`),
+where the factor is again `1` for `p = 0`.
 
 ## Main declarations
 
-* `MeasureTheory.Measure.eLpNorm_two_rpow_mul_modulusOfSmoothness_order_add_le`: raising the
-  order in the dyadic quasi-norm.
-* `MeasureTheory.Measure.exists_eLpNorm_two_rpow_mul_modulusOfSmoothness_le`: lowering the order
-  from `r` to `k` for `s < k ≤ r`.
-* `MeasureTheory.Measure.exists_eLpNorm_two_rpow_mul_modulusOfSmoothness_le_eLpNorm_multHaar`:
-  the dyadic quasi-norm is bounded by the continuous one. The converse bound is
-  `Monotone.eLpNorm_rpow_neg_mul_multHaar_le` applied to the monotone function
-  `ω_r(f, ·)_p` (`MeasureTheory.Measure.modulusOfSmoothness_mono`).
+All in the namespace `MeasureTheory.Measure`:
+
+* `eLpNorm_two_rpow_mul_modulusOfSmoothness_order_add_le`: raising the order in the dyadic
+  quasi-norm.
+* `exists_eLpNorm_two_rpow_mul_modulusOfSmoothness_le`: lowering the order from `r` to `k` for
+  `s < k ≤ r`.
+* `exists_eLpNorm_add_eLpNorm_two_rpow_mul_modulusOfSmoothness_le_mul_and_le_mul`: the full
+  quasi-norms of the orders `k` and `r` are equivalent for `s < k ≤ r`.
+* `exists_eLpNorm_two_rpow_mul_modulusOfSmoothness_le_mul_add_eLpNorm_multHaar`: the dyadic
+  quasi-norm is bounded by the continuous one. The converse bound is
+  `Monotone.eLpNorm_rpow_neg_mul_multHaar_le` applied to the monotone function `ω_r(f, ·)_p`
+  (`MeasureTheory.Measure.modulusOfSmoothness_mono`).
+* `exists_eLpNorm_add_eLpNorm_two_rpow_mul_modulusOfSmoothness_le_mul_and_le_mul_multHaar`: the
+  full dyadic and continuous quasi-norms are equivalent.
 
 ## References
 
@@ -105,64 +117,24 @@ theorem eLpNorm_two_rpow_mul_modulusOfSmoothness_order_add_le {μ : Measure G}
         exact modulusOfSmoothness_order_add_le f r k _
     _ = _ := by ring
 
-/-- The discrete form of Marchaud's inequality at the dyadic radius `2 ^ (-n)`, weighted by
-`2 ^ (n k)`: with `ρ = min 1 p`, `(2 ^ (n k) ω_k(f, 2 ^ (-n))_p) ^ ρ ≤ C ∑_{j ≤ n} a_j ^ ρ`, where
-`a_j = 2 ^ (j k) ω_r(f, 2 ^ (-j))_p` plus `‖f‖_p` at `j = 0`, and `C` is the constant of
-`MeasureTheory.Measure.modulusOfSmoothness_rpow_min_le_sum`. -/
-private theorem two_pow_mul_modulusOfSmoothness_rpow_min_le_sum [NormedSpace ℝ F]
-    {μ : Measure G} [μ.IsAddRightInvariant] {p : ℝ≥0∞} (hp : p ≠ 0) (f : G → F) {k r : ℕ}
-    (hkr : k < r) (n : ℕ) :
+/-- `MeasureTheory.Measure.two_pow_mul_modulusOfSmoothness_rpow_min_le_sum` with the norm term
+folded into the sum: with `ρ = min 1 p`, `(2 ^ (n k) ω_k(f, 2 ^ (-n))_p) ^ ρ ≤ C ∑_{j ≤ n} a_j ^ ρ`,
+where `a_j = 2 ^ (j k) ω_r(f, 2 ^ (-j))_p` plus `‖f‖_p` at `j = 0`. -/
+private theorem two_pow_mul_modulusOfSmoothness_rpow_min_le_sum_indicator [NormedSpace ℝ F]
+    {μ : Measure G} [μ.IsAddRightInvariant] {p : ℝ≥0∞} (f : G → F) {k r : ℕ} (hkr : k < r)
+    (n : ℕ) :
     ((2 : ℝ≥0∞) ^ (n * k) * μ.modulusOfSmoothness p k f ((2 ^ n)⁻¹)) ^ (min 1 p).toReal ≤
       (2 ^ r * (1 - (2⁻¹ : ℝ≥0∞) ^ (min 1 p).toReal)⁻¹) ^ (r - k) *
         ∑ j ∈ range (n + 1), ((2 : ℝ≥0∞) ^ (j * k) * μ.modulusOfSmoothness p r f ((2 ^ j)⁻¹) +
           ({0} : Set ℕ).indicator (fun _ ↦ eLpNorm f p μ) j) ^ (min 1 p).toReal := by
-  set ρ := (min 1 p).toReal
-  have hρ : 0 < ρ := ENNReal.toReal_min_one_pos hp
-  set W : ℝ≥0∞ := 2 ^ ρ
-  set A : ℝ≥0∞ := 2⁻¹ ^ ρ
-  set b : ℕ → ℝ≥0∞ := fun j ↦ (2 : ℝ≥0∞) ^ (j * k) * μ.modulusOfSmoothness p r f ((2 ^ j)⁻¹)
-  have hWA : W * A = 1 := by
-    rw [← ENNReal.mul_rpow_of_nonneg _ _ hρ.le, ENNReal.mul_inv_cancel two_ne_zero
-      ENNReal.ofNat_ne_top, ENNReal.one_rpow]
-  have hpow (m : ℕ) : ((2 : ℝ≥0∞) ^ m) ^ ρ = W ^ m := by
-    rw [← ENNReal.rpow_natCast_mul, mul_comm, ENNReal.rpow_mul_natCast]
-  -- the weight `2 ^ (n k ρ)` cancels `2 ^ (-m k ρ)` down to `2 ^ ((n - m) k ρ)`
-  have hweight {m : ℕ} (hm : m ≤ n) : W ^ (n * k) * A ^ (m * k) = W ^ ((n - m) * k) := by
-    obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le hm
-    rw [Nat.add_sub_cancel_left, add_mul, pow_add, mul_right_comm, ← mul_pow, hWA, one_pow,
-      one_mul]
-  -- the radius `2 ^ m 2 ^ (-n)` is `2 ^ (-(n - m))`
-  have hradius {m : ℕ} (hm : m ≤ n) : (2 : ℝ) ^ m * (2 ^ n)⁻¹ = (2 ^ (n - m))⁻¹ := by
-    obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le hm
-    rw [Nat.add_sub_cancel_left, pow_add, mul_inv, ← mul_assoc, mul_inv_cancel₀ (by positivity),
-      one_mul]
-  have hmarchaud := modulusOfSmoothness_rpow_min_le_sum (μ := μ) (p := p) f hkr n ((2 ^ n)⁻¹)
-  calc ((2 : ℝ≥0∞) ^ (n * k) * μ.modulusOfSmoothness p k f ((2 ^ n)⁻¹)) ^ ρ
-      = W ^ (n * k) * μ.modulusOfSmoothness p k f ((2 ^ n)⁻¹) ^ ρ := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ hρ.le, hpow]
-    _ ≤ W ^ (n * k) * ((2 ^ r * (1 - A)⁻¹) ^ (r - k) * (A ^ (n * k) * eLpNorm f p μ ^ ρ +
-          ∑ m ∈ range n, A ^ (m * k) * μ.modulusOfSmoothness p r f (2 ^ m * (2 ^ n)⁻¹) ^ ρ)) := by
-        gcongr
-    _ = (2 ^ r * (1 - A)⁻¹) ^ (r - k) * (eLpNorm f p μ ^ ρ +
-          ∑ m ∈ range n, b (n - m) ^ ρ) := by
-        rw [mul_left_comm, mul_add, ← mul_assoc, hweight le_rfl, Nat.sub_self, zero_mul, pow_zero,
-          one_mul, mul_sum]
-        congr 2
-        refine Finset.sum_congr rfl fun m hm ↦ ?_
-        have hm' := (mem_range.1 hm).le
-        rw [← mul_assoc, hweight hm', hradius hm', ← hpow, ← ENNReal.mul_rpow_of_nonneg _ _ hρ.le]
-    _ ≤ _ := by
-        refine mul_le_mul_right ?_ _
-        rw [sum_range_succ', add_comm (∑ _ ∈ _, _)]
-        refine add_le_add ?_ ?_
-        · -- the first term carries the norm
-          refine ENNReal.rpow_le_rpow ?_ hρ.le
-          simp
-        · -- the other terms are the higher-order moduli, reindexed by `j = n - m`
-          rw [← sum_range_reflect (fun m ↦ b (n - m) ^ ρ) n]
-          refine Finset.sum_le_sum fun m hm ↦ ENNReal.rpow_le_rpow ?_ hρ.le
-          rw [show n - (n - 1 - m) = m + 1 by have := mem_range.1 hm; omega]
-          exact le_self_add
+  refine (two_pow_mul_modulusOfSmoothness_rpow_min_le_sum f hkr n).trans
+    (mul_le_mul_right ?_ _)
+  rw [sum_range_succ', add_comm (∑ _ ∈ _, _)]
+  gcongr with j
+  · -- the first term carries the norm
+    simp
+  · -- the other terms are the higher-order moduli
+    simp
 
 /-- The dyadic weight `2 ^ (n s)` split as `2 ^ (-n (k - s)) 2 ^ (n k)`. -/
 private theorem two_rpow_mul_eq (n k : ℕ) (s : ℝ) :
@@ -173,7 +145,7 @@ private theorem two_rpow_mul_eq (n k : ℕ) (s : ℝ) :
 
 /-- Each dyadic term of order `k` is bounded by the corresponding term of the discrete Hardy
 inequality for partial sums: with `ρ = min 1 p` and `a_j` as in
-`two_pow_mul_modulusOfSmoothness_rpow_min_le_sum`,
+`two_pow_mul_modulusOfSmoothness_rpow_min_le_sum_indicator`,
 `2 ^ (n s) ω_k(f, 2 ^ (-n))_p ≤ C ^ (1 / ρ) 2 ^ (-n (k - s)) (∑_{j ≤ n} a_j ^ ρ) ^ (1 / ρ)`. -/
 private theorem two_rpow_mul_modulusOfSmoothness_le [NormedSpace ℝ F] {μ : Measure G}
     [μ.IsAddRightInvariant] {p : ℝ≥0∞} (hp : p ≠ 0) (f : G → F) (s : ℝ) {k r : ℕ}
@@ -188,7 +160,7 @@ private theorem two_rpow_mul_modulusOfSmoothness_le [NormedSpace ℝ F] {μ : Me
   rw [two_rpow_mul_eq n k s, mul_assoc, mul_left_comm _ (2 ^ (-((n : ℝ) * (k - s))))]
   refine mul_le_mul_right (ENNReal.le_rpow_inv_mul_of_rpow_le_mul_rpow hρ ?_) _
   rw [one_div, ENNReal.rpow_inv_rpow hρ.ne']
-  exact two_pow_mul_modulusOfSmoothness_rpow_min_le_sum hp f hkr n
+  exact two_pow_mul_modulusOfSmoothness_rpow_min_le_sum_indicator f hkr n
 
 /-- The bound behind `MeasureTheory.Measure.exists_eLpNorm_two_rpow_mul_modulusOfSmoothness_le`
 for `p ≠ 0` and `k < r`, with the constant `CH` of the discrete Hardy inequality for partial sums
@@ -216,8 +188,9 @@ private theorem eLpNorm_two_rpow_mul_modulusOfSmoothness_le_of_hardy [NormedSpac
     refine mul_le_of_le_one_left' ((ENNReal.rpow_le_rpow_of_exponent_le one_le_two ?_).trans_eq
       ENNReal.rpow_zero)
     exact neg_nonpos.2 (mul_nonneg n.cast_nonneg (sub_pos.2 hsk).le)
-  have hδ : eLpNorm δ q count ≤ eLpNorm f p μ :=
-    eLpNorm_count_indicator_singleton_le (fun _ : ℕ ↦ eLpNorm f p μ) 0 q
+  have hδ : eLpNorm δ q count ≤ eLpNorm f p μ := by
+    simpa only [eNorm_eq_self] using
+      eLpNorm_count_indicator_singleton_le (fun _ : ℕ ↦ eLpNorm f p μ) 0 q
   calc eLpNorm (fun n : ℕ ↦ (2 : ℝ≥0∞) ^ ((n : ℝ) * s) *
         μ.modulusOfSmoothness p k f ((2 ^ n)⁻¹)) q count
       ≤ eLpNorm (fun n : ℕ ↦ C * ((2 : ℝ≥0∞) ^ (-((n : ℝ) * (k - s))) *
@@ -244,7 +217,8 @@ private theorem eLpNorm_two_rpow_mul_modulusOfSmoothness_le_of_hardy [NormedSpac
 translation-invariant measure and every function with values in a real normed space,
 `‖(2 ^ (n s) ω_k(f, 2 ^ (-n))_p)_n‖_{ℓ_q} ≤ C (‖f‖_p + ‖(2 ^ (n s) ω_r(f, 2 ^ (-n))_p)_n‖_{ℓ_q})`.
 Together with `MeasureTheory.Measure.eLpNorm_two_rpow_mul_modulusOfSmoothness_order_add_le` this
-makes the dyadic quasi-norms of all orders `r > s` equivalent. -/
+makes the dyadic quasi-norms of all orders `r > s` equivalent
+(`exists_eLpNorm_add_eLpNorm_two_rpow_mul_modulusOfSmoothness_le_mul_and_le_mul`). -/
 theorem exists_eLpNorm_two_rpow_mul_modulusOfSmoothness_le [NormedSpace ℝ F] {s : ℝ} {k r : ℕ}
     (hsk : s < k) (hkr : k ≤ r) (p q : ℝ≥0∞) :
     ∃ C : ℝ≥0, ∀ (μ : Measure G) [μ.IsAddRightInvariant] (f : G → F),
@@ -261,7 +235,7 @@ theorem exists_eLpNorm_two_rpow_mul_modulusOfSmoothness_le [NormedSpace ℝ F] {
     rw [ENNReal.coe_one, one_mul]
     by_cases hf : AEStronglyMeasurable f μ
     · have h0 (n : ℕ) : μ.modulusOfSmoothness 0 k f ((2 ^ n)⁻¹) = 0 :=
-        le_antisymm ((modulusOfSmoothness_le_two_pow_mul (μ := μ) (p := 0) f k _).trans
+        le_antisymm ((modulusOfSmoothness_le_two_pow_rpow_inv_mul (μ := μ) (p := 0) f k _).trans
           (by simp [eLpNorm_exponent_zero hf])) bot_le
       simp [h0]
     · simp [eLpNorm_of_not_aestronglyMeasurable hf]
@@ -280,15 +254,73 @@ theorem exists_eLpNorm_two_rpow_mul_modulusOfSmoothness_le [NormedSpace ℝ F] {
   rw [ENNReal.coe_toNNReal hC]
   exact eLpNorm_two_rpow_mul_modulusOfSmoothness_le_of_hardy hp q f hsk hkr hCH
 
+/-- **Equivalence of orders in the dyadic quasi-norm**: for orders `k ≤ r` and a smoothness
+`s < k`, there is a constant `C`, depending on `s`, `k`, `r`, `p` and `q` only, such that for every
+translation-invariant measure and every function with values in a real normed space, each of
+`‖f‖_p + ‖(2 ^ (n s) ω_k(f, 2 ^ (-n))_p)_n‖_{ℓ_q}` and
+`‖f‖_p + ‖(2 ^ (n s) ω_r(f, 2 ^ (-n))_p)_n‖_{ℓ_q}` is at most `C` times the other. -/
+theorem exists_eLpNorm_add_eLpNorm_two_rpow_mul_modulusOfSmoothness_le_mul_and_le_mul
+    [NormedSpace ℝ F] {s : ℝ} {k r : ℕ} (hsk : s < k) (hkr : k ≤ r) (p q : ℝ≥0∞) :
+    ∃ C : ℝ≥0, ∀ (μ : Measure G) [μ.IsAddRightInvariant] (f : G → F),
+      eLpNorm f p μ + eLpNorm (fun n : ℕ ↦ (2 : ℝ≥0∞) ^ ((n : ℝ) * s) *
+          μ.modulusOfSmoothness p k f ((2 ^ n)⁻¹)) q count ≤
+        C * (eLpNorm f p μ + eLpNorm (fun n : ℕ ↦ (2 : ℝ≥0∞) ^ ((n : ℝ) * s) *
+          μ.modulusOfSmoothness p r f ((2 ^ n)⁻¹)) q count) ∧
+      eLpNorm f p μ + eLpNorm (fun n : ℕ ↦ (2 : ℝ≥0∞) ^ ((n : ℝ) * s) *
+          μ.modulusOfSmoothness p r f ((2 ^ n)⁻¹)) q count ≤
+        C * (eLpNorm f p μ + eLpNorm (fun n : ℕ ↦ (2 : ℝ≥0∞) ^ ((n : ℝ) * s) *
+          μ.modulusOfSmoothness p k f ((2 ^ n)⁻¹)) q count) := by
+  obtain ⟨C₁, hC₁⟩ := exists_eLpNorm_two_rpow_mul_modulusOfSmoothness_le (F := F) (G := G) hsk
+    hkr p q
+  set C₂ : ℝ≥0∞ := (2 ^ (r - k)) ^ (min 1 p).toReal⁻¹
+  have hC₂ : C₂ ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg (inv_nonneg.2 ENNReal.toReal_nonneg)
+    (ENNReal.pow_ne_top ENNReal.ofNat_ne_top)
+  refine ⟨1 + C₁ + C₂.toNNReal, fun μ _ f ↦ ?_⟩
+  rw [ENNReal.coe_add, ENNReal.coe_add, ENNReal.coe_one, ENNReal.coe_toNNReal hC₂]
+  constructor
+  · -- lower the order from `r` to `k`
+    calc _ ≤ eLpNorm f p μ + C₁ * (eLpNorm f p μ + eLpNorm (fun n : ℕ ↦
+            (2 : ℝ≥0∞) ^ ((n : ℝ) * s) * μ.modulusOfSmoothness p r f ((2 ^ n)⁻¹)) q count) := by
+          gcongr
+          exact hC₁ μ f
+      _ ≤ (1 + C₁) * (eLpNorm f p μ + eLpNorm (fun n : ℕ ↦
+            (2 : ℝ≥0∞) ^ ((n : ℝ) * s) * μ.modulusOfSmoothness p r f ((2 ^ n)⁻¹)) q count) := by
+          rw [add_mul, one_mul]
+          gcongr
+          exact le_self_add
+      _ ≤ _ := by
+          gcongr ?_ * _
+          exact le_self_add
+  · -- raise the order from `k` to `r = k + (r - k)`
+    have hraise := eLpNorm_two_rpow_mul_modulusOfSmoothness_order_add_le (μ := μ) (p := p) q f s
+      k (r - k)
+    rw [Nat.add_sub_cancel' hkr] at hraise
+    calc _ ≤ eLpNorm f p μ + C₂ * eLpNorm (fun n : ℕ ↦
+            (2 : ℝ≥0∞) ^ ((n : ℝ) * s) * μ.modulusOfSmoothness p k f ((2 ^ n)⁻¹)) q count := by
+          gcongr
+      _ ≤ (1 + C₂) * (eLpNorm f p μ + eLpNorm (fun n : ℕ ↦
+            (2 : ℝ≥0∞) ^ ((n : ℝ) * s) * μ.modulusOfSmoothness p k f ((2 ^ n)⁻¹)) q count) := by
+          rw [add_mul, one_mul]
+          gcongr ?_ + _ * ?_
+          · exact le_self_add
+          · exact le_add_self
+      _ ≤ _ := by
+          gcongr ?_ * _
+          rw [add_right_comm]
+          exact le_self_add
+
 /-- **The dyadic quasi-norm is bounded by its continuous form**: for every order `r`, smoothness
 `s` and exponents `p`, `q` there is a constant `C` such that for every translation-invariant
 measure,
 `‖(2 ^ (n s) ω_r(f, 2 ^ (-n))_p)_n‖_{ℓ_q}` is at most `C` times
 `‖f‖_p + ‖t ↦ t ^ (-s) ω_r(f, t)_p‖_{L_q((0, 1], dt / t)}`.
-The converse bound is `Monotone.eLpNorm_rpow_neg_mul_multHaar_le` applied to
+The tail `n ≥ 1` is bounded by
+`Monotone.ofReal_rpow_mul_eLpNorm_count_succ_le_eLpNorm_rpow_neg_mul_multHaar` and the term
+`n = 0` by `MeasureTheory.Measure.modulusOfSmoothness_le_two_pow_rpow_inv_mul`. The converse
+bound is `Monotone.eLpNorm_rpow_neg_mul_multHaar_le` applied to
 `MeasureTheory.Measure.modulusOfSmoothness_mono`. -/
-theorem exists_eLpNorm_two_rpow_mul_modulusOfSmoothness_le_eLpNorm_multHaar (s : ℝ) (r : ℕ)
-    (p q : ℝ≥0∞) :
+theorem exists_eLpNorm_two_rpow_mul_modulusOfSmoothness_le_mul_add_eLpNorm_multHaar (s : ℝ)
+    (r : ℕ) (p q : ℝ≥0∞) :
     ∃ C : ℝ≥0, ∀ (μ : Measure G) [μ.IsAddRightInvariant] (f : G → F),
       eLpNorm (fun n : ℕ ↦ (2 : ℝ≥0∞) ^ ((n : ℝ) * s) *
           μ.modulusOfSmoothness p r f ((2 ^ n)⁻¹)) q count ≤
@@ -312,11 +344,11 @@ theorem exists_eLpNorm_two_rpow_mul_modulusOfSmoothness_le_eLpNorm_multHaar (s :
     (TauCeti.multHaar.restrict (Set.Ioc 0 1))
   -- the first term is the modulus at `1`, bounded by `A = (2 ^ r) ^ ρ⁻¹` times the norm
   have ha₀ : ‖a 0‖ₑ ≤ A * eLpNorm f p μ := by
-    simpa [a] using modulusOfSmoothness_le_two_pow_mul (μ := μ) f r 1
+    simpa [a] using modulusOfSmoothness_le_two_pow_rpow_inv_mul (μ := μ) f r 1
   -- the tail is bounded by the integral
   have htail : eLpNorm (fun n ↦ a (n + 1)) q count ≤ B * I := by
     have h := (modulusOfSmoothness_mono (μ := μ) (p := p) (r := r) (f := f)
-      ).ofReal_rpow_mul_eLpNorm_count_le_eLpNorm_rpow_neg_mul_multHaar s q
+      ).ofReal_rpow_mul_eLpNorm_count_succ_le_eLpNorm_rpow_neg_mul_multHaar s q
     rw [mul_comm, ← ENNReal.le_div_iff_mul_le (Or.inl hL) (Or.inl (ENNReal.rpow_ne_top_of_nonneg
       (inv_nonneg.2 ENNReal.toReal_nonneg) ENNReal.ofReal_ne_top))] at h
     convert h using 1
@@ -331,5 +363,60 @@ theorem exists_eLpNorm_two_rpow_mul_modulusOfSmoothness_le_eLpNorm_multHaar (s :
         gcongr
         exacts [le_self_add, le_add_self]
     _ = _ := by ring
+
+/-- **Equivalence of the dyadic and continuous quasi-norms**: for every order `r`, smoothness `s`
+and exponents `p`, `q` there is a constant `C`, depending on `r`, `s`, `p` and `q` only, such that
+for every translation-invariant measure, each of
+`‖f‖_p + ‖(2 ^ (n s) ω_r(f, 2 ^ (-n))_p)_n‖_{ℓ_q}` and
+`‖f‖_p + ‖t ↦ t ^ (-s) ω_r(f, t)_p‖_{L_q((0, 1], dt / t)}` is at most `C` times the other. -/
+theorem exists_eLpNorm_add_eLpNorm_two_rpow_mul_modulusOfSmoothness_le_mul_and_le_mul_multHaar
+    (s : ℝ) (r : ℕ) (p q : ℝ≥0∞) :
+    ∃ C : ℝ≥0, ∀ (μ : Measure G) [μ.IsAddRightInvariant] (f : G → F),
+      eLpNorm f p μ + eLpNorm (fun n : ℕ ↦ (2 : ℝ≥0∞) ^ ((n : ℝ) * s) *
+          μ.modulusOfSmoothness p r f ((2 ^ n)⁻¹)) q count ≤
+        C * (eLpNorm f p μ + eLpNorm (fun t ↦ ENNReal.ofReal (t ^ (-s)) *
+          μ.modulusOfSmoothness p r f t) q (TauCeti.multHaar.restrict (Set.Ioc 0 1))) ∧
+      eLpNorm f p μ + eLpNorm (fun t ↦ ENNReal.ofReal (t ^ (-s)) *
+          μ.modulusOfSmoothness p r f t) q (TauCeti.multHaar.restrict (Set.Ioc 0 1)) ≤
+        C * (eLpNorm f p μ + eLpNorm (fun n : ℕ ↦ (2 : ℝ≥0∞) ^ ((n : ℝ) * s) *
+          μ.modulusOfSmoothness p r f ((2 ^ n)⁻¹)) q count) := by
+  obtain ⟨C₁, hC₁⟩ :=
+    exists_eLpNorm_two_rpow_mul_modulusOfSmoothness_le_mul_add_eLpNorm_multHaar (F := F) (G := G)
+      s r p q
+  set C₂ : ℝ≥0∞ := 2 ^ |s| * ENNReal.ofReal (Real.log 2) ^ q.toReal⁻¹
+  have hC₂ : C₂ ≠ ∞ := ENNReal.mul_ne_top
+    (ENNReal.rpow_ne_top_of_nonneg (abs_nonneg s) ENNReal.ofNat_ne_top)
+    (ENNReal.rpow_ne_top_of_nonneg (inv_nonneg.2 ENNReal.toReal_nonneg) ENNReal.ofReal_ne_top)
+  refine ⟨1 + C₁ + C₂.toNNReal, fun μ _ f ↦ ?_⟩
+  rw [ENNReal.coe_add, ENNReal.coe_add, ENNReal.coe_one, ENNReal.coe_toNNReal hC₂]
+  set I := eLpNorm (fun t ↦ ENNReal.ofReal (t ^ (-s)) * μ.modulusOfSmoothness p r f t) q
+    (TauCeti.multHaar.restrict (Set.Ioc 0 1))
+  set D := eLpNorm (fun n : ℕ ↦ (2 : ℝ≥0∞) ^ ((n : ℝ) * s) *
+    μ.modulusOfSmoothness p r f ((2 ^ n)⁻¹)) q count
+  constructor
+  · -- the dyadic quasi-norm is bounded by the continuous one
+    calc eLpNorm f p μ + D ≤ eLpNorm f p μ + C₁ * (eLpNorm f p μ + I) := by
+          gcongr
+          exact hC₁ μ f
+      _ ≤ (1 + C₁) * (eLpNorm f p μ + I) := by
+          rw [add_mul, one_mul]
+          gcongr
+          exact le_self_add
+      _ ≤ _ := by
+          gcongr ?_ * _
+          exact le_self_add
+  · -- the continuous quasi-norm is bounded by the dyadic one, by monotonicity
+    have hI : I ≤ C₂ * D := (modulusOfSmoothness_mono (μ := μ) (p := p) (r := r) (f := f)
+      ).eLpNorm_rpow_neg_mul_multHaar_le s q
+    calc eLpNorm f p μ + I ≤ eLpNorm f p μ + C₂ * D := by gcongr
+      _ ≤ (1 + C₂) * (eLpNorm f p μ + D) := by
+          rw [add_mul, one_mul]
+          gcongr ?_ + _ * ?_
+          · exact le_self_add
+          · exact le_add_self
+      _ ≤ _ := by
+          gcongr ?_ * _
+          rw [add_right_comm]
+          exact le_self_add
 
 end MeasureTheory.Measure

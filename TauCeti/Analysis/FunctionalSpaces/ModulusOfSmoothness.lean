@@ -70,9 +70,10 @@ across distinct translates. Rounding `a` up to an integer `m ≤ 1 + a` then giv
   costs at most a factor `2 ^ k` in the `ρ`-th power.
 * `MeasureTheory.Measure.modulusOfSmoothness_rpow_min_le_two_pow_mul`: the bound by `‖f‖_p`.
 * `MeasureTheory.Measure.modulusOfSmoothness_order_add_le`,
-  `MeasureTheory.Measure.modulusOfSmoothness_le_two_pow_mul`: the same two bounds for the modulus
-  itself, `ω_{r+k}(f, t)_p ≤ 2 ^ (k / ρ) ω_r(f, t)_p` and `ω_r(f, t)_p ≤ 2 ^ (r / ρ) ‖f‖_p`, where
-  the factors `(2 ^ k) ^ ρ⁻¹` and `(2 ^ r) ^ ρ⁻¹` are `1` for `p = 0`.
+  `MeasureTheory.Measure.modulusOfSmoothness_le_two_pow_rpow_inv_mul`: the same two bounds for
+  the modulus itself, `ω_{r+k}(f, t)_p ≤ 2 ^ (k / ρ) ω_r(f, t)_p` and
+  `ω_r(f, t)_p ≤ 2 ^ (r / ρ) ‖f‖_p`, where the factors `(2 ^ k) ^ ρ⁻¹` and `(2 ^ r) ^ ρ⁻¹` are
+  `1` for `p = 0`.
 * `MeasureTheory.Measure.modulusOfSmoothness_mul_rpow_min_le`: the dilation bound
   `ω_r(f, m t)_p ^ ρ ≤ m ^ r ω_r(f, t)_p ^ ρ` on a real normed space, from the general
   `MeasureTheory.Measure.modulusOfSmoothness_mul_rpow_min_le_of_forall_exists_nsmul_eq` and
@@ -358,7 +359,7 @@ variable (f) in
 /-- **The modulus is bounded by the function**: `ω_r(f, t)_p ≤ 2 ^ (r / ρ) ‖f‖_p`,
 `ρ = min 1 p`, for a translation-invariant measure. For `p = 0` the factor `(2 ^ r) ^ ρ⁻¹` is
 `1`. -/
-theorem modulusOfSmoothness_le_two_pow_mul (r : ℕ) (t : ℝ) :
+theorem modulusOfSmoothness_le_two_pow_rpow_inv_mul (r : ℕ) (t : ℝ) :
     μ.modulusOfSmoothness p r f t ≤ (2 ^ r) ^ (min 1 p).toReal⁻¹ * eLpNorm f p μ := by
   rcases eq_or_ne p 0 with rfl | hp
   · -- for `p = 0` the seminorm only records measurability, which differences preserve

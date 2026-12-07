@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Function.JacobianOneDim
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
+import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.MeasureTheory.Group.Arithmetic
 
 /-!
@@ -83,9 +84,10 @@ disjoint, each of `dt / t`-measure `|μ| log b`. Integrating over them compares 
 function that dominates its `j`-th term on the `j`-th interval: the sum of the sequence is at most
 `(|μ| log b)⁻¹` times the integral (`TauCeti.ofReal_mul_tsum_le_lintegral_multHaar`), and likewise
 for `ℓ^q` and `L^q(dt / t)` norms (`TauCeti.ofReal_rpow_mul_eLpNorm_count_le_eLpNorm_multHaar`).
-Conversely a function dominated on the `j`-th interval by the `j`-th term of a sequence has
-`L^q(dt / t)` norm on their union at most `(|μ| log b) ^ (1 / q)` times the `ℓ^q` norm of the
-sequence (`TauCeti.eLpNorm_multHaar_restrict_iUnion_le_ofReal_rpow_mul_eLpNorm_count`).
+Conversely a function that is a.e. strongly measurable on the union of the intervals and is
+dominated on the `j`-th interval by the `j`-th term of a sequence has `L^q(dt / t)` norm on their
+union at most `(|μ| log b) ^ (1 / q)` times the `ℓ^q` norm of the sequence
+(`TauCeti.eLpNorm_multHaar_restrict_iUnion_le_ofReal_rpow_mul_eLpNorm_count`).
 The intervals with `j ∈ ℤ` give the same comparison for two-sided sequences
 (`TauCeti.ofReal_mul_tsum_int_le_lintegral_multHaar`). This is how dyadic sums are bounded by
 integrals against `dt / t`.
@@ -568,46 +570,23 @@ theorem ofReal_rpow_mul_eLpNorm_count_le_eLpNorm_multHaar {b c μ : ℝ} {q : �
     simp only [eNorm_eq_self]
     exact ENNReal.rpow_le_rpow (h j r hr') hr.le
 
-/-- The converse of `ofReal_rpow_mul_eLpNorm_count_le_eLpNorm_multHaar`: for `1 ≤ b`, if
-`‖f‖ ≤ g j` on the interval `[c b ^ (μ j), c b ^ (μ j + |μ|))` for every `j ∈ ℕ`, then the
-`L^q(dt / t)` norm of `f` on the union of these intervals is at most `(|μ| log b) ^ (1 / q)` times
-the `ℓ^q` norm of `g`, written as its `L^q` seminorm for the counting measure. -/
+/-- The converse of `ofReal_rpow_mul_eLpNorm_count_le_eLpNorm_multHaar`: for `1 ≤ b` and
+`0 < c`, if `f` is a.e. strongly measurable on the union of the intervals
+`[c b ^ (μ j), c b ^ (μ j + |μ|))`, `j ∈ ℕ`, and `‖f‖ ≤ g j` on the `j`-th interval, then the
+`L^q(dt / t)` norm of `f` on their union is at most `(|μ| log b) ^ (1 / q)` times the `ℓ^q` norm
+of `g`, written as its `L^q` seminorm for the counting measure. This is
+`MeasureTheory.eLpNorm_restrict_iUnion_le_rpow_mul_eLpNorm_count` for these intervals. -/
 theorem eLpNorm_multHaar_restrict_iUnion_le_ofReal_rpow_mul_eLpNorm_count {b c μ : ℝ}
-    {q : ℝ≥0∞} (hb : 1 ≤ b) (hc : 0 < c) {ε : Type*} [TopologicalSpace ε] [ENorm ε] {f : ℝ → ε}
+    {q : ℝ≥0∞} (hb : 1 ≤ b) (hc : 0 < c) {ε : Type*} [TopologicalSpace ε] [ENorm ε]
+    {f : ℝ → ε}
     (hf : AEStronglyMeasurable f
       (multHaar.restrict (⋃ j : ℕ, Ico (c * b ^ (μ * j)) (c * b ^ (μ * j + |μ|)))))
     {g : ℕ → ℝ≥0∞} (h : ∀ j : ℕ, ∀ r ∈ Ico (c * b ^ (μ * j)) (c * b ^ (μ * j + |μ|)),
       ‖f r‖ₑ ≤ g j) :
     eLpNorm f q (multHaar.restrict (⋃ j : ℕ, Ico (c * b ^ (μ * j)) (c * b ^ (μ * j + |μ|)))) ≤
-      ENNReal.ofReal (|μ| * Real.log b) ^ q.toReal⁻¹ * eLpNorm g q count := by
-  set S : ℕ → Set ℝ := fun j ↦ Ico (c * b ^ (μ * j)) (c * b ^ (μ * j + |μ|))
-  rcases eq_or_ne q 0 with rfl | hq
-  · rw [eLpNorm_exponent_zero hf]
-    exact bot_le
-  rcases eq_or_ne q ∞ with rfl | hq_top
-  · -- `q = ∞`: almost every point of the union lies in one of the intervals
-    rw [ENNReal.toReal_top, inv_zero, ENNReal.rpow_zero, one_mul, eLpNorm_exponent_top hf,
-      eLpNorm_exponent_top .of_discrete, eLpNormEssSup_count]
-    refine eLpNormEssSup_le_of_ae_eNorm_bound ?_
-    filter_upwards [ae_restrict_mem (MeasurableSet.iUnion fun j ↦ measurableSet_Ico)]
-      with r hr
-    obtain ⟨j, hj⟩ := mem_iUnion.1 hr
-    exact (h j r hj).trans (le_iSup_of_le j le_rfl)
-  · -- finite `q`: integrate `‖f‖ ^ q ≤ g j ^ q` over each interval
-    have hr : 0 < q.toReal := ENNReal.toReal_pos hq hq_top
-    rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hq hq_top hf,
-      eLpNorm_eq_lintegral_rpow_eNorm_toReal hq hq_top .of_discrete, lintegral_count, one_div,
-      ← ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hr.le)]
-    refine ENNReal.rpow_le_rpow ?_ (inv_nonneg.2 hr.le)
-    calc ∫⁻ r in ⋃ j, S j, ‖f r‖ₑ ^ q.toReal ∂multHaar
-        ≤ ∑' j, ∫⁻ r in S j, ‖f r‖ₑ ^ q.toReal ∂multHaar := lintegral_iUnion_le _ _
-      _ ≤ ∑' j, ∫⁻ _ in S j, g j ^ q.toReal ∂multHaar :=
-          tsum_le_tsum fun j ↦ setLIntegral_mono' measurableSet_Ico fun r hr' ↦
-            ENNReal.rpow_le_rpow (h j r hr') hr.le
-      _ = ENNReal.ofReal (|μ| * Real.log b) * ∑' j, ‖g j‖ₑ ^ q.toReal := by
-          rw [← ENNReal.tsum_mul_left]
-          refine tsum_congr fun j ↦ ?_
-          rw [setLIntegral_const, multHaar_Ico_mul_rpow hb hc, mul_comm, eNorm_eq_self]
+      ENNReal.ofReal (|μ| * Real.log b) ^ q.toReal⁻¹ * eLpNorm g q count :=
+  eLpNorm_restrict_iUnion_le_rpow_mul_eLpNorm_count (fun _ ↦ measurableSet_Ico)
+    (fun _ ↦ (multHaar_Ico_mul_rpow hb hc _ μ).le) hf h
 
 end GeometricIntervals
 
