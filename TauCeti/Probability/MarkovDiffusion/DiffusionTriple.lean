@@ -330,6 +330,15 @@ theorem integral_mul_L_comm (hf : f ∈ T.A₀) (hg : g ∈ T.A₀) :
   rw [T.integral_mul_L g hg f hf, T.integral_mul_L f hf g hg,
     integral_congr_ae (T.Γ_comm g hg f hf)]
 
+/-- On `A₀`, `L f` depends only on the almost everywhere class of `f`. -/
+theorem L_congr_ae (hf : f ∈ T.A₀) (hg : g ∈ T.A₀) (hfg : f =ᵐ[T.μ] g) :
+    T.L f =ᵐ[T.μ] T.L g := by
+  refine ae_eq_of_forall_integral_mul_eq (T.L_mem f hf) (T.L_mem g hg) fun h hh ↦ ?_
+  rw [integral_mul_L_comm hh hf, integral_mul_L_comm hh hg]
+  refine integral_congr_ae ?_
+  filter_upwards [hfg] with x hx
+  rw [hx]
+
 /-! ### Smooth functions of test functions -/
 
 private theorem sum_fn_mem {ι : Type*} [Fintype ι] {a : ι → E → ℝ} (ha : ∀ i, a i ∈ T.A₀) :
