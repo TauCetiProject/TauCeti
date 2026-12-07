@@ -20,9 +20,12 @@ operator `P` on the smooth functions on `M`, for a measure `ν` on `G`, is the o
 
 `Q u (x) = ∫ ((ρ g)_* P) u (x) dν(g)`,
 
-where `(ρ g)_* P : u ↦ P (u ∘ ρ g) ∘ (ρ g)⁻¹` is the pushforward. When `G` is a compact manifold
-acting smoothly, `ν` is finite and `P` is a classical pseudodifferential operator of order `m`, the
-Haar average `Q` is again one
+where `(ρ g)_* P : u ↦ P (u ∘ ρ g) ∘ (ρ g)⁻¹` is the pushforward. Suppose that `M` has positive
+dimension and a measure `μ` with smooth nonvanishing densities in the charts, and that a compact
+boundaryless manifold `G` acts on `M` by diffeomorphisms preserving `μ`, with smooth inverse action
+`(g, x) ↦ (ρ g)⁻¹ x` (for instance a compact Lie group acting smoothly and preserving a Riemannian
+volume). If `ν` is finite and `P` is a classical pseudodifferential operator of order `m`, then
+the Haar average `Q` is again one
 (`TauCeti.exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_pushforwardOperator`),
 so it extends to `H^s(M) → H^t(M)` for `t ≤ s - m` (`TauCeti.chartSobolevExtension`).
 
@@ -76,9 +79,11 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 /-- **Haar averages are equivariant on the Sobolev scale.** Let `ν` be a left-invariant measure on
 a group `G` acting on `M` by diffeomorphisms `ρ g`, and let `Q` be the Haar average
 `Q u (x) = ∫ ((ρ g)_* P) u (x) dν(g)` of an operator `P`. If `Q` is a classical pseudodifferential
-operator of order `m`, as it is for a classical `P` and a compact group acting smoothly, then for
-chart partitions of `M` and `t ≤ s - m` the extension `H^s(M) → H^t(M)` of `Q` commutes with the
-action of every `ρ h` on the Sobolev spaces. -/
+operator of order `m` (for instance by
+`exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_pushforwardOperator`, for a
+classical `P` and a compact group acting smoothly and preserving a smooth positive density on `M`),
+then for chart partitions of `M` and `t ≤ s - m` the extension `H^s(M) → H^t(M)` of `Q` commutes
+with the action of every `ρ h` on the Sobolev spaces. -/
 theorem chartSobolevExtension_comp_chartSobolevCompEquiv_of_forall_apply_eq_integral
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
     (hψ' : ∀ x, ∑ i, (e' i).cutoffPullback (he' i) (ψ' i) 1 x = 1)
