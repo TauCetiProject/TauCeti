@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.Connecting
-import TauCeti.Geometry.Manifold.Submersion.PartitionOfUnity
+import TauCeti.Geometry.Manifold.Submersion.Basic
 
 /-!
 # The Chern class of a regular Lagrangian torus fibration

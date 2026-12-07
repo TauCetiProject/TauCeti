@@ -7,16 +7,10 @@ module
 
 public import Mathlib.Geometry.Manifold.Submersion
 public import Mathlib.Geometry.Manifold.PartitionOfUnity
-public import Mathlib.Topology.Sets.OpenCover
 import TauCeti.Geometry.Manifold.Submersion.Basic
-import TauCeti.Topology.Sets.OpenCover
 
 /-!
-# Local sections of a surjective submersion over an open cover
-
-A surjective `C^n` submersion `f : M → N` with boundaryless source has an open cover of `N`,
-indexed by the points of `N`, whose members carry `C^n` local sections of `f`
-(`Manifold.IsSubmersion.exists_isOpenCover_contMDiffOn_section_of_surjective`).
+# Local sections of a surjective submersion with a subordinate partition of unity
 
 A surjective `C^n` submersion `f : M → N` with boundaryless source over a Hausdorff `σ`-compact
 base admits global set-theoretic sections, each `C^n` on a member of an open cover of `N`, together
@@ -60,17 +54,5 @@ theorem IsSubmersion.exists_smoothPartitionOfUnity_sections_of_surjective [I.Bou
   split_ifs with h
   · exact hfs₀ i z h
   · exact surjInv_eq hsurj z
-
-omit [FiniteDimensional ℝ E''] [IsManifold J ∞ N] in
-/-- **Local sections of a surjective submersion over an open cover.** A surjective `C^n`
-submersion `f : M → N` with boundaryless source has an open cover `(U y)` of `N`, indexed by its
-points, together with sections `s y` of `f` over the `U y` which are `C^n` there. -/
-theorem IsSubmersion.exists_isOpenCover_contMDiffOn_section_of_surjective [I.Boundaryless]
-    (h : IsSubmersion I J n f) (hsurj : Surjective f) :
-    ∃ (U : N → TopologicalSpace.Opens N) (s : N → N → M), TopologicalSpace.IsOpenCover U ∧
-      (∀ i, ContMDiffOn J I n (s i) (U i)) ∧ ∀ i, ∀ y ∈ U i, f (s i y) = y := by
-  choose W hW hyW s hsm hs using h.exists_contMDiffOn_section_of_surjective hsurj
-  exact ⟨fun y ↦ ⟨W y, hW y⟩, s,
-    TopologicalSpace.IsOpenCover.of_forall_exists_mem fun y ↦ ⟨y, hyW y⟩, hsm, hs⟩
 
 end Manifold
