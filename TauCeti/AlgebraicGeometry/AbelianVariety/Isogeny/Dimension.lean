@@ -33,7 +33,6 @@ theorem isIsogeny_of_surjective_of_dim_eq {K : Type u} [Field K] {A B : AbelianV
   let : B.toScheme.Over (Spec (.of K)) := OverClass.fromOver B.toOver
   have : LocallyOfFiniteType (B.toScheme ↘ Spec (.of K)) :=
     inferInstanceAs (LocallyOfFiniteType B.toOver.hom)
-  have : IsProper (Hom.toSchemeHom f) := isProper_toSchemeHom f
   have : Flat (Hom.toSchemeHom f) := flat_of_surjective f
   exact (isIsogeny_iff f).mpr
     ⟨(Hom.toSchemeHom f).isFinite_of_generalizingMap_of_topologicalKrullDim_le K
