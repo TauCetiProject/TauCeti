@@ -109,17 +109,18 @@ noncomputable def adicCompletionHomEquiv (hI : I.FG) (A B : CommAlgCat.{w} R)
       ofHom ((AdicCompletion.ofAlgEquiv (I.map (algebraMap R B))).symm.toAlgHom.restrictScalars R)
   left_inv g := by
     apply hom_ext; apply AlgHom.toRingHom_injective
+    have hle : ∀ f : (adicCompletion.{u, w} R I).obj A →ₐ[R] B,
+        (I.map (algebraMap R A)).map (algebraMap A ((adicCompletion.{u, w} R I).obj A)) ≤
+          (I.map (algebraMap R B)).comap f.toRingHom := fun f ↦ by
+      rw [← AdicCompletion.map_algebraMap_eq_map_map]
+      exact Ideal.map_algebraMap_le_comap I f
     refine AdicCompletion.ringHom_ext (J := I.map (algebraMap R B))
-      (hI.map (algebraMap R A)) ?_ ?_ ?_
-    · rw [← AdicCompletion.map_algebraMap_eq_map_map]
-      exact Ideal.map_algebraMap_le_comap I _
-    · rw [← AdicCompletion.map_algebraMap_eq_map_map]
-      exact Ideal.map_algebraMap_le_comap I _
-    · ext x
-      simp only [RingHom.comp_apply, RingHom.coe_coe, hom_comp, AlgHom.comp_apply,
-        AdicCompletion.algebraMap_apply, hom_ofHom, AlgHom.coe_restrictScalars',
-        AlgEquiv.coe_toAlgHom, AdicCompletion.mapₐ_of]
-      exact AdicCompletion.ofAlgEquiv_symm_of (I.map (algebraMap R B)) (g.hom _)
+      (hI.map (algebraMap R A)) (hle _) (hle _) ?_
+    ext x
+    simp only [RingHom.comp_apply, RingHom.coe_coe, hom_comp, AlgHom.comp_apply,
+      AdicCompletion.algebraMap_apply, hom_ofHom, AlgHom.coe_restrictScalars',
+      AlgEquiv.coe_toAlgHom, AdicCompletion.mapₐ_of]
+    exact AdicCompletion.ofAlgEquiv_symm_of (I.map (algebraMap R B)) (g.hom _)
   right_inv f := hom_ext <| AlgHom.ext fun x ↦ by
     simp only [hom_comp, AlgHom.comp_apply, hom_ofHom, AlgHom.coe_restrictScalars',
       AlgEquiv.coe_toAlgHom]
@@ -407,6 +408,8 @@ theorem isSMulRegular_completedExtendScalars_obj [Module.Flat R S] (a : R)
         (algebraMap S (S ⊗[R] A))) (S ⊗[R] A)) (algebraMap R S a) := by
     rw [hspan]
     exact (isSMulRegular_algebraMap_iff (A := S ⊗[R] A)).mp hcpl
+  -- Unfold the carrier of `completedExtendScalars` (`ObjectProperty.lift`, `⋙`, `adicCompletion`,
+  -- `extendScalars`) to the underlying `AdicCompletion` type of `S ⊗[R] A`.
   exact hgoal
 
 end CompletedBaseChange
