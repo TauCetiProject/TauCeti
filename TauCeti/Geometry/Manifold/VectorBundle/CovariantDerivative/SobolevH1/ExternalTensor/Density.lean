@@ -48,10 +48,11 @@ smooth fibre metrics. The external tensor product `V ⊠ W` over `M × N` carrie
 The last statement is one inclusion of the bundle form of
 `TauCeti.Manifold.SobolevH1.mem_range_toLp_prod_iff`. The reverse inclusion is the convergence in
 `H¹(V ⊠ W)` of the orthogonal expansion `∑ aᵢⱼ uᵢ ⊗ vⱼ` below, which only uses the identities
-on pure tensors (`CovariantDerivative.SobolevH1.inner_externalTensor_add_inner_toLp`); it is not
-proved here. Together they identify `H¹(V ⊠ W)` with the common domain of the
-amplifications `D_P ⊗ 1` and `1 ⊗ D_Q` of first order elliptic operators on the two factors, the
-domain of the external product `D_P ⊗ 1 + Γ ⊗ D_Q`.
+on pure tensors (`CovariantDerivative.SobolevH1.inner_externalTensor_add_inner_toLp`). The two
+together identify `H¹(V ⊠ W)` with the common domain of the amplifications `D_P ⊗ 1` and
+`1 ⊗ D_Q` of first order elliptic operators on the two factors, the domain of the external product
+`D_P ⊗ 1 + Γ ⊗ D_Q`
+(`CovariantDerivative.SobolevH1.castₗᵢ_completedTensorProdEquiv_mem_range_toLp_iff`).
 
 ## Density
 

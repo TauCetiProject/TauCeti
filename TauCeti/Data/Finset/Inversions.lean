@@ -64,6 +64,8 @@ composition (`Finset.neg_one_pow_card_inversions_comp`).
 * `Finset.neg_one_pow_card_univ_inversions_comp_succAbove`: the inversion sign of a tuple compared
   with the inversion sign of the tuple with its entry at `k` deleted.
 * `Finset.card_univ_inversions_rev`: the reversal of `Fin n` has `n.choose 2` inversions.
+* `Finset.card_univ_inversions_single`: for `c > 0`, the indicator `Pi.single l c` on `Fin n` has
+  `n - 1 - l` inversions.
 * `Finset.neg_one_pow_card_univ_inversions_comp_rev`: reversing an injective tuple of length `n`
   multiplies its inversion sign by `(-1) ^ n.choose 2`.
 * `Equiv.Perm.inversions_swap_mul_of_lt`: swapping adjacent target values in increasing
@@ -410,6 +412,27 @@ theorem card_univ_inversions_rev (n : ℕ) : #(univ.inversions (Fin.rev : Fin n 
       univ.filter fun p : Fin n × Fin n ↦ p.1 < p.2 :=
     filter_congr fun p _ ↦ by simp
   rw [inversions_univ, h, Fintype.card_product_filter_lt, Fintype.card_fin]
+
+/-- **The inversions of an indicator.** For `c > 0`, the inversions of `Pi.single l c` are the
+pairs `(l, b)` with `l < b`, so there are `n - 1 - l` of them. -/
+theorem card_univ_inversions_single {M : Type*} [Zero M] [LinearOrder M] {c : M} (hc : 0 < c)
+    (l : Fin n) : #(univ.inversions (Pi.single l c : Fin n → M)) = n - 1 - l := by
+  rw [inversions_univ, ← Fin.card_Ioi]
+  -- A pair `a < b` counts exactly when `a = l`, and it is then determined by `b ∈ (l, n)`.
+  have hcount (p : Fin n × Fin n) :
+      (p.1 < p.2 ∧ (Pi.single l c : Fin n → M) p.2 < (Pi.single l c : Fin n → M) p.1) ↔
+        p.1 = l ∧ l < p.2 := by
+    by_cases h₁ : p.1 = l
+    · subst h₁
+      by_cases h₂ : p.2 = p.1 <;> simp [h₂, hc, lt_iff_le_and_ne]
+    · by_cases h₂ : p.2 = l <;> simp [h₁, h₂, hc.not_gt]
+  rw [filter_congr fun p _ ↦ hcount p]
+  refine card_bij (fun p _ ↦ p.2) (fun p hp ↦ ?_) (fun p hp q hq hpq ↦ ?_) fun b hb ↦ ?_
+  · rw [mem_filter] at hp
+    exact mem_Ioi.mpr hp.2.2
+  · rw [mem_filter] at hp hq
+    exact Prod.ext (hp.2.1.trans hq.2.1.symm) hpq
+  · exact ⟨(l, b), by simpa using mem_Ioi.mp hb, rfl⟩
 
 /-- **Reversing a tuple multiplies its inversion sign by the sign of the reversal.** For an
 injective tuple `k` of length `n`, the inversion sign of `k ∘ Fin.rev` is that of `k` times

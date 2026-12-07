@@ -82,6 +82,11 @@ up to these isomorphisms.
 * `TauCeti.torusFrameSobolevEquiv_almostComplexStructure`,
   `TauCeti.torusFrameZeroOneEquiv_almostComplexStructure`: the change of trivialization is complex
   linear on Sobolev sections and on `(0,1)`-forms.
+* `TauCeti.torusFrameSobolevEquiv_const_I`, `TauCeti.torusFrameZeroOneEquiv_const_I`: the change
+  of trivialization by the constant `i` is multiplication by `i`.
+* `TauCeti.torusCauchyRiemannSobolevL_almostComplexStructure_eq_almostComplexStructure_neg_coeff`:
+  the realization of `∂bar + ν + μ conj` applied to `i w` is `i` times that of `∂bar + ν - μ conj`
+  applied to `w`.
 * `TauCeti.torusLinearPhase_add_eq_neg`: the phase of a real linear form changes sign under
   translation by a half period.
 * `TauCeti.torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv_torusLinearPhase`: the phase
@@ -347,6 +352,36 @@ theorem torusFrameZeroOneEquiv_almostComplexStructure (he : ContMDiff 𝓘(ℝ, 
   zeroOneTransportEquivL_almostComplexStructure volume p 0 (contMDiff_torusFrameEquiv he he₀) A
     (A.closure_dom_subset_baseSet_trivial ℂ) w
 
+variable {A p} in
+/-- **Multiplication by `i` is a change of trivialization.** On `W^{1,p}` the multiplication by
+the constant function `i` (`TauCeti.torusFrameSobolevEquiv`) is the complex structure of Sobolev
+sections (`TauCeti.SobolevSection.almostComplexStructure`). -/
+theorem torusFrameSobolevEquiv_const_I (w : SobolevSection A volume p 1) :
+    torusFrameSobolevEquiv A p (e := fun _ ↦ Complex.I) contMDiff_const
+        (fun _ ↦ Complex.I_ne_zero) w =
+      SobolevSection.almostComplexStructure A volume p 1 w := by
+  obtain ⟨s, hs⟩ := w.exists_ae_eq_coord
+  rw [SobolevSection.almostComplexStructure_apply]
+  exact SobolevSection.eq_of_ae_eq_coord (s := fun x ↦ Complex.I • s x)
+    (chartValueL_torusFrameSobolevEquiv_ae_coord contMDiff_const (fun _ ↦ Complex.I_ne_zero) hs)
+    fun i ↦ SobolevSection.chartValueL_complexStructureL_ae_coord (hs i)
+
+variable {A p} in
+/-- **Multiplication by `i` on `(0,1)`-forms is a change of trivialization.** On
+`Lᵖ(ℂ ⧸ Λ, Λ^{0,1})` the multiplication by the constant function `i`
+(`TauCeti.torusFrameZeroOneEquiv`) is the complex structure of Sobolev `(0,1)`-forms
+(`TauCeti.zeroOneSobolevSections.almostComplexStructure`). -/
+theorem torusFrameZeroOneEquiv_const_I (w : zeroOneSobolevSections A volume p 0) :
+    torusFrameZeroOneEquiv A p (e := fun _ ↦ Complex.I) contMDiff_const
+        (fun _ ↦ Complex.I_ne_zero) w =
+      zeroOneSobolevSections.almostComplexStructure A volume p 0 w := by
+  obtain ⟨θ, hθ⟩ := (w : SobolevSection A.tangentHom volume p 0).exists_ae_eq_coord
+  have h₁ := chartValueL_torusFrameZeroOneEquiv_ae_coord contMDiff_const
+    (fun _ ↦ Complex.I_ne_zero) hθ
+  have h₂ (i : Fin A.n) := zeroOneSobolevSections.chartValueL_complexStructureL_ae_coord (hθ i)
+  rw [zeroOneSobolevSections.almostComplexStructure_apply]
+  exact Subtype.ext (SobolevSection.eq_of_ae_eq_coord h₁ h₂)
+
 end Frame
 
 /-! ### Conjugate realizations -/
@@ -406,6 +441,23 @@ theorem torusCauchyRiemannSobolevL_torusFrameSobolevEquiv
       torusFrameZeroOneEquiv A p he he₀ (torusCauchyRiemannSobolevL A hν's hμ's p w) := by
   simpa using congrArg (fun T ↦ T w)
     (torusCauchyRiemannSobolevL_comp_torusFrameSobolevEquiv A hν hμ hν's hμ's he he₀ hν' hμ' hp)
+
+/-- **The antilinear term anticommutes with `i`.** For `1 ≤ p < ∞` the realization of
+`D = ∂bar + ν + μ conj` applied to `i w` is `i` times the realization of `∂bar + ν - μ conj` applied
+to `w`, for every `w` in `W^{1,p}`: this is the change of trivialization by the constant `i`, which
+turns `μ` into `μ conj i / i = -μ`. -/
+theorem torusCauchyRiemannSobolevL_almostComplexStructure_eq_almostComplexStructure_neg_coeff
+    (hp : p ≠ ⊤) (w : SobolevSection A volume p 1) :
+    torusCauchyRiemannSobolevL A hν hμ p (SobolevSection.almostComplexStructure A volume p 1 w) =
+      zeroOneSobolevSections.almostComplexStructure A volume p 0
+        (torusCauchyRiemannSobolevL A hν hμ.neg p w) := by
+  rw [← torusFrameSobolevEquiv_const_I, ← torusFrameZeroOneEquiv_const_I]
+  refine torusCauchyRiemannSobolevL_torusFrameSobolevEquiv A hν hμ hν hμ.neg contMDiff_const
+    (fun _ ↦ Complex.I_ne_zero) (fun x ↦ ?_) (fun x ↦ ?_) hp w
+  · simp only [SmoothAlmostComplexStructure.dbarFunction_const]
+    -- The zero map is read on the tangent space `ℂ` at `x`.
+    exact (add_eq_left.2 (div_eq_zero_iff.2 (.inl rfl))).symm
+  · rw [Complex.conj_I, mul_neg, neg_div, mul_div_cancel_right₀ _ Complex.I_ne_zero]
 
 /-- **Kernels in two trivializations.** An element `w` of `W^{1,p}` lies in the kernel of the
 realization of `D'` exactly when `e w` lies in the kernel of the realization of `D`. -/

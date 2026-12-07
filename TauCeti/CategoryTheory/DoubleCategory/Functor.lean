@@ -184,6 +184,28 @@ theorem hext {F G : StrictDoubleFunctor D₁ D₂} (h_obj : ∀ a, F.obj a = G.o
     exact eq_of_heq (h_map α)
   rfl
 
+/-- Strict double functors into a double category with subsingleton objects, edges and
+cells are equal. -/
+theorem ext_of_subsingleton [Subsingleton O₂]
+    [∀ a b : O₂, Subsingleton (Edge H₂ a b)]
+    [∀ a b : O₂, Subsingleton (Edge V₂ a b)]
+    [∀ (a b c d : O₂) (p : Edge H₂ a b) (q : Edge H₂ c d)
+      (l : Edge V₂ a c) (r : Edge V₂ b d), Subsingleton (D₂.Cell p q l r)]
+    (F G : StrictDoubleFunctor D₁ D₂) : F = G := by
+  have ho : ∀ a, F.obj a = G.obj a := fun _ ↦ Subsingleton.elim _ _
+  have hh : ∀ {a b} (f : Edge H₁ a b), F.hMap f ≍ G.hMap f := by
+    intro a b f
+    apply Subsingleton.helim
+    congr 1 <;> exact ho _
+  have hv : ∀ {a b} (f : Edge V₁ a b), F.vMap f ≍ G.vMap f := by
+    intro a b f
+    apply Subsingleton.helim
+    congr 1 <;> exact ho _
+  apply hext ho hh hv
+  intro a b c d p q l r α
+  apply Subsingleton.helim
+  congr 1 <;> solve_by_elim
+
 /-- Equal strict double functors agree on objects. -/
 theorem congr_obj {F G : StrictDoubleFunctor D₁ D₂} (h : F = G) (a : O₁) : F.obj a = G.obj a := by
   rw [h]
@@ -626,6 +648,40 @@ theorem ofCellEquiv_hom_map_inv_map {a b c d : O₁} {p : Edge H₁ a b} {q : Ed
     (ofCellEquiv φ map_hId map_vId map_hComp map_vComp).hom.map
       ((ofCellEquiv φ map_hId map_vId map_hComp map_vComp).inv.map α) = α :=
   φ.apply_symm_apply α
+
+/-- The double isomorphism `ofCellEquiv` preserves horizontal identity cells without boundary
+casts. -/
+@[simp↓]
+theorem ofCellEquiv_hom_map_hId {a b : O₁} (f : Edge V₁ a b) :
+    (ofCellEquiv φ map_hId map_vId map_hComp map_vComp).hom.map (D.hId f) = D'.hId f :=
+  map_hId f
+
+/-- The double isomorphism `ofCellEquiv` preserves vertical identity cells without boundary
+casts. -/
+@[simp↓]
+theorem ofCellEquiv_hom_map_vId {a b : O₁} (f : Edge H₁ a b) :
+    (ofCellEquiv φ map_hId map_vId map_hComp map_vComp).hom.map (D.vId f) = D'.vId f :=
+  map_vId f
+
+/-- The double isomorphism `ofCellEquiv` preserves horizontal pasting without boundary casts. -/
+@[simp↓]
+theorem ofCellEquiv_hom_map_hComp {a b c d e f : O₁} {p : Edge H₁ a b} {q : Edge H₁ b c}
+    {r : Edge H₁ d e} {t : Edge H₁ e f} {l : Edge V₁ a d} {m : Edge V₁ b e} {n : Edge V₁ c f}
+    (α : D.Cell p r l m) (β : D.Cell q t m n) :
+    (ofCellEquiv φ map_hId map_vId map_hComp map_vComp).hom.map (D.hComp α β) =
+      D'.hComp ((ofCellEquiv φ map_hId map_vId map_hComp map_vComp).hom.map α)
+        ((ofCellEquiv φ map_hId map_vId map_hComp map_vComp).hom.map β) :=
+  map_hComp α β
+
+/-- The double isomorphism `ofCellEquiv` preserves vertical pasting without boundary casts. -/
+@[simp↓]
+theorem ofCellEquiv_hom_map_vComp {a b c d e f : O₁} {p : Edge H₁ a b} {q : Edge H₁ c d}
+    {r : Edge H₁ e f} {l : Edge V₁ a c} {m : Edge V₁ b d} {n : Edge V₁ c e} {t : Edge V₁ d f}
+    (α : D.Cell p q l m) (β : D.Cell q r n t) :
+    (ofCellEquiv φ map_hId map_vId map_hComp map_vComp).hom.map (D.vComp α β) =
+      D'.vComp ((ofCellEquiv φ map_hId map_vId map_hComp map_vComp).hom.map α)
+        ((ofCellEquiv φ map_hId map_vId map_hComp map_vComp).hom.map β) :=
+  map_vComp α β
 
 end OfCellEquiv
 

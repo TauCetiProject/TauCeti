@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.RegularValue
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Analysis.Calculus.Deriv.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Sum
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
@@ -155,8 +156,7 @@ theorem mem_criticalPoints_iff_fderiv_eq_zero {f : E → ℝ} {x : E} :
 /-- On the real line, a point is critical exactly when the derivative vanishes there. -/
 theorem mem_criticalPoints_iff_deriv_eq_zero {f : ℝ → ℝ} {x : ℝ} :
     x ∈ criticalPoints 𝓘(ℝ, ℝ) f ↔ deriv f x = 0 := by
-  rw [mem_criticalPoints_iff_fderiv_eq_zero, ← toSpanSingleton_deriv,
-    ← ContinuousLinearMap.toSpanSingleton_zero, ContinuousLinearMap.toSpanSingleton_inj]
+  rw [mem_criticalPoints_iff_fderiv_eq_zero, fderiv_eq_zero_iff_deriv_eq_zero]
 
 /-- On the real line, the only critical point of `y ↦ y ^ m` with `m ≥ 2` is `0`. -/
 theorem criticalPoints_pow {m : ℕ} (hm : 2 ≤ m) :
