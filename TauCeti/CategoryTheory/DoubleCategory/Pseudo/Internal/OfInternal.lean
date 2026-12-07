@@ -25,6 +25,8 @@ are morphisms of `D₁` projecting to `(f, g)` up to the endpoint identification
 * `TauCeti.InternalPseudoDoubleCategory.looseVal` and
   `TauCeti.InternalPseudoDoubleCategory.cellVal`: accessor projections recovering the underlying
   objects and morphisms of `D₁`.
+* `TauCeti.InternalPseudoDoubleCategory.looseMk` and
+  `TauCeti.InternalPseudoDoubleCategory.cellMk`: constructors with endpoint and frame equations.
 
 ## References
 
@@ -136,6 +138,27 @@ theorem looseVal_prop {a b : D₀}
     I.src.obj (I.looseVal m) = a ∧ I.tgt.obj (I.looseVal m) = b :=
   m.property
 
+/-- Construct a loose arrow from an internal object with specified endpoints.
+Its underlying object computes definitionally so it can be used in the type of `cellMk`. -/
+@[expose, reducible]
+def looseMk {a b : D₀} (m : D₁) (ha : I.src.obj m = a) (hb : I.tgt.obj m = b) :
+    (PseudoDoubleCategoryStruct.ofInternal I).Loose a b :=
+  ⟨m, ha, hb⟩
+
+@[simp]
+theorem looseVal_looseMk {a b : D₀} (m : D₁)
+    (ha : I.src.obj m = a) (hb : I.tgt.obj m = b) :
+    I.looseVal (I.looseMk m ha hb) = m := (rfl)
+
+/-- Loose arrows are determined by their underlying internal objects. -/
+theorem loose_ext {a b : D₀} {m n : (PseudoDoubleCategoryStruct.ofInternal I).Loose a b}
+    (h : I.looseVal m = I.looseVal n) : m = n :=
+  Subtype.ext h
+
+theorem looseMk_looseVal {a b : D₀} (m : (PseudoDoubleCategoryStruct.ofInternal I).Loose a b) :
+    I.looseMk (I.looseVal m) (I.looseVal_prop m).1 (I.looseVal_prop m).2 = m :=
+  I.loose_ext rfl
+
 /-- Underlying morphism in `D₁` of a cell in `PseudoDoubleCategoryStruct.ofInternal I`. -/
 @[expose, reducible]
 def cellVal {a b c d : D₀}
@@ -167,6 +190,37 @@ theorem cell_ext {a b c d : D₀}
     {α β : (PseudoDoubleCategoryStruct.ofInternal I).Cell m n f g}
     (h : I.cellVal α = I.cellVal β) : α = β :=
   Subtype.ext h
+
+/-- Construct a cell from an internal morphism satisfying the two frame equations. -/
+def cellMk {a b c d : D₀}
+    {m : (PseudoDoubleCategoryStruct.ofInternal I).Loose a b}
+    {n : (PseudoDoubleCategoryStruct.ofInternal I).Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} (α : I.looseVal m ⟶ I.looseVal n)
+    (hf : I.src.map α =
+      eqToHom (I.looseVal_prop m).1 ≫ f ≫ eqToHom (I.looseVal_prop n).1.symm)
+    (hg : I.tgt.map α =
+      eqToHom (I.looseVal_prop m).2 ≫ g ≫ eqToHom (I.looseVal_prop n).2.symm) :
+    (PseudoDoubleCategoryStruct.ofInternal I).Cell m n f g :=
+  ⟨α, hf, hg⟩
+
+@[simp]
+theorem cellVal_cellMk {a b c d : D₀}
+    {m : (PseudoDoubleCategoryStruct.ofInternal I).Loose a b}
+    {n : (PseudoDoubleCategoryStruct.ofInternal I).Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} (α : I.looseVal m ⟶ I.looseVal n)
+    (hf : I.src.map α =
+      eqToHom (I.looseVal_prop m).1 ≫ f ≫ eqToHom (I.looseVal_prop n).1.symm)
+    (hg : I.tgt.map α =
+      eqToHom (I.looseVal_prop m).2 ≫ g ≫ eqToHom (I.looseVal_prop n).2.symm) :
+    I.cellVal (I.cellMk α hf hg) = α := (rfl)
+
+@[simp]
+theorem cellMk_cellVal {a b c d : D₀}
+    {m : (PseudoDoubleCategoryStruct.ofInternal I).Loose a b}
+    {n : (PseudoDoubleCategoryStruct.ofInternal I).Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} (α : (PseudoDoubleCategoryStruct.ofInternal I).Cell m n f g) :
+    I.cellMk (I.cellVal α) (I.cellVal_prop α).1 (I.cellVal_prop α).2 = α :=
+  I.cell_ext rfl
 
 @[simp]
 theorem ofInternal_looseId_val (a : D₀) :
@@ -218,29 +272,29 @@ theorem ofInternal_hcomp_val {a b c a' b' c' : D₀}
 theorem ofInternal_leftUnitor_val {a b : D₀}
     (m : (PseudoDoubleCategoryStruct.ofInternal I).Loose a b) :
     I.cellVal ((PseudoDoubleCategoryStruct.ofInternal I).leftUnitor m) =
-      eqToHom (ofInternal_leftUnitor_obj_eq I m.val m.property.1).symm ≫
-        I.leftUnitor.hom.app m.val := (rfl)
+      eqToHom (ofInternal_leftUnitor_obj_eq I (I.looseVal m) (I.looseVal_prop m).1).symm ≫
+        I.leftUnitor.hom.app (I.looseVal m) := (rfl)
 
 @[simp]
 theorem ofInternal_leftUnitorInv_val {a b : D₀}
     (m : (PseudoDoubleCategoryStruct.ofInternal I).Loose a b) :
     I.cellVal ((PseudoDoubleCategoryStruct.ofInternal I).leftUnitorInv m) =
-      I.leftUnitor.inv.app m.val ≫
-        eqToHom (ofInternal_leftUnitor_obj_eq I m.val m.property.1) := (rfl)
+      I.leftUnitor.inv.app (I.looseVal m) ≫
+        eqToHom (ofInternal_leftUnitor_obj_eq I (I.looseVal m) (I.looseVal_prop m).1) := (rfl)
 
 @[simp]
 theorem ofInternal_rightUnitor_val {a b : D₀}
     (m : (PseudoDoubleCategoryStruct.ofInternal I).Loose a b) :
     I.cellVal ((PseudoDoubleCategoryStruct.ofInternal I).rightUnitor m) =
-      eqToHom (ofInternal_rightUnitor_obj_eq I m.val m.property.2).symm ≫
-        I.rightUnitor.hom.app m.val := (rfl)
+      eqToHom (ofInternal_rightUnitor_obj_eq I (I.looseVal m) (I.looseVal_prop m).2).symm ≫
+        I.rightUnitor.hom.app (I.looseVal m) := (rfl)
 
 @[simp]
 theorem ofInternal_rightUnitorInv_val {a b : D₀}
     (m : (PseudoDoubleCategoryStruct.ofInternal I).Loose a b) :
     I.cellVal ((PseudoDoubleCategoryStruct.ofInternal I).rightUnitorInv m) =
-      I.rightUnitor.inv.app m.val ≫
-        eqToHom (ofInternal_rightUnitor_obj_eq I m.val m.property.2) := (rfl)
+      I.rightUnitor.inv.app (I.looseVal m) ≫
+        eqToHom (ofInternal_rightUnitor_obj_eq I (I.looseVal m) (I.looseVal_prop m).2) := (rfl)
 
 @[simp]
 theorem ofInternal_associator_val {a b c d : D₀}
@@ -248,8 +302,9 @@ theorem ofInternal_associator_val {a b c d : D₀}
     (n : (PseudoDoubleCategoryStruct.ofInternal I).Loose b c)
     (p : (PseudoDoubleCategoryStruct.ofInternal I).Loose c d) :
     I.cellVal ((PseudoDoubleCategoryStruct.ofInternal I).associator m n p) =
-      I.associator.hom.app ⟨m.val, n.val, p.val,
-        m.property.2.trans n.property.1.symm, n.property.2.trans p.property.1.symm⟩ := (rfl)
+      I.associator.hom.app ⟨I.looseVal m, I.looseVal n, I.looseVal p,
+        (I.looseVal_prop m).2.trans (I.looseVal_prop n).1.symm,
+        (I.looseVal_prop n).2.trans (I.looseVal_prop p).1.symm⟩ := (rfl)
 
 @[simp]
 theorem ofInternal_associatorInv_val {a b c d : D₀}
@@ -257,8 +312,9 @@ theorem ofInternal_associatorInv_val {a b c d : D₀}
     (n : (PseudoDoubleCategoryStruct.ofInternal I).Loose b c)
     (p : (PseudoDoubleCategoryStruct.ofInternal I).Loose c d) :
     I.cellVal ((PseudoDoubleCategoryStruct.ofInternal I).associatorInv m n p) =
-      I.associator.inv.app ⟨m.val, n.val, p.val,
-        m.property.2.trans n.property.1.symm, n.property.2.trans p.property.1.symm⟩ := (rfl)
+      I.associator.inv.app ⟨I.looseVal m, I.looseVal n, I.looseVal p,
+        (I.looseVal_prop m).2.trans (I.looseVal_prop n).1.symm,
+        (I.looseVal_prop n).2.trans (I.looseVal_prop p).1.symm⟩ := (rfl)
 
 end OfInternalAccessors
 

@@ -77,8 +77,9 @@ and `D₁`. The theorems `looseArrowIsoCat_functor_comp_srcTgt`,
 `unit_comp_looseArrowIsoCat_functor`, and `composablePairIsoCat_functor_comp` express its
 compatibility with boundaries, units, and composition. The theorems
 `looseArrowIsoCat_functor_map_leftUnitor`, `looseArrowIsoCat_functor_map_rightUnitor`, and
-`looseArrowIsoCat_functor_map_associator` express componentwise coherence compatibility. -/
-@[expose, reducible]
+`looseArrowIsoCat_functor_map_associator` express componentwise coherence compatibility.
+The body is exposed so the object projections in the dependent morphism formulas compute. -/
+@[expose]
 def looseArrowIsoCat :
     @IsoCat
       (@LooseArrow D₀ _ (PseudoDoubleCategory.ofInternal I).toPseudoDoubleCategoryStruct)
@@ -91,22 +92,24 @@ def looseArrowIsoCat :
       map φ := I.cellVal φ.cell }
   inverse :=
     letI := PseudoDoubleCategory.ofInternal I
-    { obj m := ⟨I.src.obj m, I.tgt.obj m, ⟨m, rfl, rfl⟩⟩
-      map α := ⟨I.src.map α, I.tgt.map α, ⟨α, by simp, by simp⟩⟩
+    { obj m := ⟨I.src.obj m, I.tgt.obj m, I.looseMk m rfl rfl⟩
+      map α := ⟨I.src.map α, I.tgt.map α, I.cellMk α (by simp) (by simp)⟩
       map_id _ := LooseArrow.Hom.ext (by simp) (by simp)
         (I.cell_ext (by
           simp only [LooseArrow.id_cell]
-          rw [PseudoDoubleCategory.ofInternal_cell_cast_val]; rfl))
+          rw [PseudoDoubleCategory.ofInternal_cell_cast_val]
+          simp))
       map_comp _ _ := LooseArrow.Hom.ext (by simp) (by simp)
         (I.cell_ext (by
           simp only [LooseArrow.comp_cell]
-          rw [PseudoDoubleCategory.ofInternal_cell_cast_val, ofInternal_vcomp_val])) }
+          rw [PseudoDoubleCategory.ofInternal_cell_cast_val, ofInternal_vcomp_val]
+          simp)) }
   unit_eq := by
     let _inst := PseudoDoubleCategory.ofInternal I
     refine Functor.ext (fun X => ?_) fun {X Y} φ => ?_
     · exact LooseArrow.ext (I.looseVal_prop X.loose).1.symm
         (I.looseVal_prop X.loose).2.symm
-        (Subtype.ext (PseudoDoubleCategory.ofInternal_loose_cast_val I X.loose
+        (I.loose_ext (PseudoDoubleCategory.ofInternal_loose_cast_val I X.loose
           (I.looseVal_prop X.loose).1.symm (I.looseVal_prop X.loose).2.symm))
     · refine LooseArrow.Hom.ext ?_ ?_ ?_
       · simp only [Functor.id_map, Functor.comp_map, LooseArrow.comp_left,
@@ -120,7 +123,10 @@ def looseArrowIsoCat :
         rw [PseudoDoubleCategory.ofInternal_cell_cast_val, ofInternal_vcomp_val,
           ofInternal_vcomp_val, looseArrow_eqToHom_cell_val, looseArrow_eqToHom_cell_val]
         simp
-  counit_eq := rfl
+  counit_eq := Functor.hext (fun _ => rfl) fun _ _ _ => by
+    dsimp only [Functor.comp_map, Functor.id_map]
+    simp only [cellVal_cellMk]
+    rfl
 
 @[simp]
 theorem looseArrowIsoCat_functor_obj
@@ -144,7 +150,7 @@ theorem looseArrowIsoCat_functor_map
 theorem looseArrowIsoCat_inverse_obj (m : D₁) :
     (looseArrowIsoCat I).inverse.obj m =
       @LooseArrow.mk D₀ _ (PseudoDoubleCategory.ofInternal I).toPseudoDoubleCategoryStruct
-        (I.src.obj m) (I.tgt.obj m) ⟨m, rfl, rfl⟩ := by
+        (I.src.obj m) (I.tgt.obj m) (I.looseMk m rfl rfl) := by
   rfl
 
 @[simp]
@@ -166,8 +172,9 @@ theorem looseArrowIsoCat_inverse_map_cell_val {m n : D₁} (α : m ⟶ n) :
     I.cellVal (@LooseArrow.Hom.cell D₀ _
       (PseudoDoubleCategory.ofInternal I).toPseudoDoubleCategoryStruct
       ((looseArrowIsoCat I).inverse.obj m) ((looseArrowIsoCat I).inverse.obj n)
-      ((looseArrowIsoCat I).inverse.map α)) = α :=
-  rfl
+      ((looseArrowIsoCat I).inverse.map α)) = α := by
+  dsimp only [looseArrowIsoCat]
+  rw [cellVal_cellMk]
 
 /-- The inverse of `looseArrowIsoCat I` commutes strictly with `src`. -/
 theorem looseArrowIsoCat_inverse_comp_src :
@@ -227,8 +234,9 @@ theorem unit_comp_looseArrowIsoCat_inverse :
     unit_comp_looseArrowIsoCat_functor]
 
 /-- Strict isomorphism of categories between `LooseArrow.ComposablePair D₀` (for `ofInternal I`)
-and `InternalPseudoDoubleCategory.ComposablePair I.src I.tgt`. -/
-@[expose, reducible]
+and `InternalPseudoDoubleCategory.ComposablePair I.src I.tgt`.
+The body is exposed so the object projections in the dependent morphism formulas compute. -/
+@[expose]
 def composablePairIsoCat :
     @IsoCat
       (@LooseArrow.ComposablePair D₀ _
@@ -245,16 +253,16 @@ def composablePairIsoCat :
   inverse :=
     letI := PseudoDoubleCategory.ofInternal I
     { obj X := ⟨I.src.obj X.fst, I.tgt.obj X.fst, I.tgt.obj X.snd,
-        ⟨X.fst, rfl, rfl⟩, ⟨X.snd, X.eq.symm, rfl⟩⟩
+        I.looseMk X.fst rfl rfl, I.looseMk X.snd X.eq.symm rfl⟩
       map φ := ⟨I.src.map φ.fst, I.tgt.map φ.fst, I.tgt.map φ.snd,
-        ⟨φ.fst, by simp, by simp⟩,
-        ⟨φ.snd, by rw [φ.eq]; simp, by simp⟩⟩
+        I.cellMk φ.fst (by simp) (by simp),
+        I.cellMk φ.snd (by rw [φ.eq]; simp) (by simp)⟩
       map_id _ := LooseArrow.ComposablePair.Hom.ext' (by simp) (by simp) (by simp)
-        (cell_heq_of_val_eq I (by simp) (by simp) rfl)
-        (cell_heq_of_val_eq I (by simp) (by simp) rfl)
+        (cell_heq_of_val_eq I (by simp) (by simp) (by simp))
+        (cell_heq_of_val_eq I (by simp) (by simp) (by simp))
       map_comp _ _ := LooseArrow.ComposablePair.Hom.ext' (by simp) (by simp) (by simp)
-        (cell_heq_of_val_eq I (by simp) (by simp) rfl)
-        (cell_heq_of_val_eq I (by simp) (by simp) rfl) }
+        (cell_heq_of_val_eq I (by simp) (by simp) (by simp))
+        (cell_heq_of_val_eq I (by simp) (by simp) (by simp)) }
   unit_eq := by
     let _inst := PseudoDoubleCategory.ofInternal I
     refine Functor.hext (fun X => ?_) fun {X Y} φ => ?_
@@ -269,8 +277,12 @@ def composablePairIsoCat :
       have hfm : I.tgt.map cf = fm'' := by simpa using hf2
       have hfr : I.tgt.map cs = fr := by simpa using hs2
       subst hfl hfm hfr
-      exact heq_of_eq (LooseArrow.ComposablePair.Hom.ext' rfl rfl rfl HEq.rfl HEq.rfl)
-  counit_eq := rfl
+      exact heq_of_eq (LooseArrow.ComposablePair.Hom.ext' rfl rfl rfl
+        (heq_of_eq (I.cell_ext (by simp))) (heq_of_eq (I.cell_ext (by simp))))
+  counit_eq := by
+    refine Functor.hext (fun _ => rfl) fun X Y φ => ?_
+    apply heq_of_eq
+    exact ComposablePair.hom_ext (by simp) (by simp)
 
 @[simp]
 theorem composablePairIsoCat_functor_obj
@@ -312,7 +324,7 @@ theorem composablePairIsoCat_inverse_obj (X : ComposablePair I.src I.tgt) :
       @LooseArrow.ComposablePair.mk D₀ _
         (PseudoDoubleCategory.ofInternal I).toPseudoDoubleCategoryStruct
         (I.src.obj X.fst) (I.tgt.obj X.fst) (I.tgt.obj X.snd)
-        ⟨X.fst, rfl, rfl⟩ ⟨X.snd, X.eq.symm, rfl⟩ := by
+        (I.looseMk X.fst rfl rfl) (I.looseMk X.snd X.eq.symm rfl) := by
   rfl
 
 @[simp]
@@ -345,8 +357,9 @@ theorem composablePairIsoCat_inverse_map_fstCell_val {X Y : ComposablePair I.src
     I.cellVal (@LooseArrow.ComposablePair.Hom.fstCell D₀ _
       (PseudoDoubleCategory.ofInternal I).toPseudoDoubleCategoryStruct
       ((composablePairIsoCat I).inverse.obj X) ((composablePairIsoCat I).inverse.obj Y)
-      ((composablePairIsoCat I).inverse.map φ)) = φ.fst :=
-  rfl
+      ((composablePairIsoCat I).inverse.map φ)) = φ.fst := by
+  dsimp only [composablePairIsoCat]
+  rw [cellVal_cellMk]
 
 @[simp]
 theorem composablePairIsoCat_inverse_map_sndCell_val {X Y : ComposablePair I.src I.tgt}
@@ -354,8 +367,9 @@ theorem composablePairIsoCat_inverse_map_sndCell_val {X Y : ComposablePair I.src
     I.cellVal (@LooseArrow.ComposablePair.Hom.sndCell D₀ _
       (PseudoDoubleCategory.ofInternal I).toPseudoDoubleCategoryStruct
       ((composablePairIsoCat I).inverse.obj X) ((composablePairIsoCat I).inverse.obj Y)
-      ((composablePairIsoCat I).inverse.map φ)) = φ.snd :=
-  rfl
+      ((composablePairIsoCat I).inverse.map φ)) = φ.snd := by
+  dsimp only [composablePairIsoCat]
+  rw [cellVal_cellMk]
 
 /-- The forward category isomorphisms preserve loose composition. -/
 theorem composablePairIsoCat_functor_comp :
@@ -400,7 +414,8 @@ theorem looseArrowIsoCat_functor_map_associator (X : ComposableTriple I.src I.tg
         (@LooseArrow.ComposableTriple.mk D₀ _
           (PseudoDoubleCategory.ofInternal I).toPseudoDoubleCategoryStruct
           (I.src.obj X.fst) (I.tgt.obj X.fst) (I.tgt.obj X.snd) (I.tgt.obj X.thd)
-          ⟨X.fst, rfl, rfl⟩ ⟨X.snd, X.eq₁₂.symm, rfl⟩ ⟨X.thd, X.eq₂₃.symm, rfl⟩)) =
+          (I.looseMk X.fst rfl rfl) (I.looseMk X.snd X.eq₁₂.symm rfl)
+          (I.looseMk X.thd X.eq₂₃.symm rfl))) =
       I.associator.hom.app X := by
   rw [looseArrowIsoCat_functor_map, PseudoDoubleCategory.associatorNatIso_hom_app,
     ofInternal_associator_val]
@@ -414,12 +429,13 @@ variable (D : Type u) [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 
 /-- Loose arrows of `ofInternal (toInternal D)` between `a` and `b` are equivalent to loose arrows
 of `D` between `a` and `b`. -/
-@[expose]
 def ofInternalToInternalLooseEquiv (a b : D) :
     (PseudoDoubleCategory.ofInternal (PseudoDoubleCategory.toInternal D)).Loose a b ≃
       Loose a b where
-  toFun m := m.val.loose.cast m.property.left m.property.right
-  invFun m := ⟨⟨a, b, m⟩, rfl, rfl⟩
+  toFun m := ((PseudoDoubleCategory.toInternal D).looseVal m).loose.cast
+    ((PseudoDoubleCategory.toInternal D).looseVal_prop m).1
+    ((PseudoDoubleCategory.toInternal D).looseVal_prop m).2
+  invFun m := (PseudoDoubleCategory.toInternal D).looseMk ⟨a, b, m⟩ rfl rfl
   left_inv m := by
     rcases m with ⟨⟨sa, sb, sm⟩, ha, hb⟩
     dsimp at ha hb
@@ -431,85 +447,64 @@ def ofInternalToInternalLooseEquiv (a b : D) :
 theorem ofInternalToInternalLooseEquiv_apply {a b : D}
     (m : (PseudoDoubleCategory.ofInternal (PseudoDoubleCategory.toInternal D)).Loose a b) :
     ofInternalToInternalLooseEquiv D a b m =
-      m.val.loose.cast m.property.left m.property.right := (rfl)
+      ((PseudoDoubleCategory.toInternal D).looseVal m).loose.cast
+        ((PseudoDoubleCategory.toInternal D).looseVal_prop m).1
+        ((PseudoDoubleCategory.toInternal D).looseVal_prop m).2 := by
+  unfold ofInternalToInternalLooseEquiv
+  rfl
 
 @[simp]
 theorem ofInternalToInternalLooseEquiv_symm_apply {a b : D} (m : Loose a b) :
-    (ofInternalToInternalLooseEquiv D a b).symm m = ⟨⟨a, b, m⟩, rfl, rfl⟩ := (rfl)
+    (ofInternalToInternalLooseEquiv D a b).symm m =
+      (PseudoDoubleCategory.toInternal D).looseMk ⟨a, b, m⟩ rfl rfl := by
+  unfold ofInternalToInternalLooseEquiv
+  rfl
 
-/-- The left frame of a cell in the forward-backward construction is the original frame. -/
-theorem ofInternal_toInternal_cell_left {a b c d : D} {m : Loose a b} {n : Loose c d}
-    {f : a ⟶ c} {g : b ⟶ d}
-    (α : (PseudoDoubleCategory.ofInternal (PseudoDoubleCategory.toInternal D)).Cell
-      ((ofInternalToInternalLooseEquiv D a b).symm m)
-      ((ofInternalToInternalLooseEquiv D c d).symm n) f g) : α.val.left = f := by
-  have h := α.property.left
-  -- The cell subtype records the frame after transport along the two endpoint equalities.
-  change α.val.left = eqToHom (rfl : a = a) ≫ f ≫ eqToHom (rfl : c = c) at h
-  simpa only [eqToHom_refl, Category.id_comp, Category.comp_id] using h
-
-/-- The right frame of a cell in the forward-backward construction is the original frame. -/
-theorem ofInternal_toInternal_cell_right {a b c d : D} {m : Loose a b} {n : Loose c d}
-    {f : a ⟶ c} {g : b ⟶ d}
-    (α : (PseudoDoubleCategory.ofInternal (PseudoDoubleCategory.toInternal D)).Cell
-      ((ofInternalToInternalLooseEquiv D a b).symm m)
-      ((ofInternalToInternalLooseEquiv D c d).symm n) f g) : α.val.right = g := by
-  have h := α.property.right
-  -- The cell subtype records the frame after transport along the two endpoint equalities.
-  change α.val.right = eqToHom (rfl : b = b) ≫ g ≫ eqToHom (rfl : d = d) at h
-  simpa only [eqToHom_refl, Category.id_comp, Category.comp_id] using h
-
-/-- Cells of `ofInternal (toInternal D)` between `symm m` and `symm n` are equivalent to cells of
-`D` between `m` and `n`. -/
-@[expose]
+/-- Cells of `ofInternal (toInternal D)` between the canonical representatives of `m` and `n`
+are equivalent to cells of `D` between `m` and `n`. -/
 def ofInternalToInternalCellEquiv {a b c d : D} (m : Loose a b) (n : Loose c d)
     (f : a ⟶ c) (g : b ⟶ d) :
     (PseudoDoubleCategory.ofInternal (PseudoDoubleCategory.toInternal D)).Cell
-        ((ofInternalToInternalLooseEquiv D a b).symm m)
-        ((ofInternalToInternalLooseEquiv D c d).symm n) f g ≃
+        ((PseudoDoubleCategory.toInternal D).looseMk ⟨a, b, m⟩ rfl rfl)
+        ((PseudoDoubleCategory.toInternal D).looseMk ⟨c, d, n⟩ rfl rfl) f g ≃
       Cell m n f g where
-  toFun α := α.val.cell.cast
-    (ofInternal_toInternal_cell_left D α)
-    (ofInternal_toInternal_cell_right D α)
-  invFun α :=
-    ⟨⟨f, g, α⟩,
-      by
-        -- The chosen loose-arrow representatives have reflexive endpoint identifications.
-        change f = eqToHom (rfl : a = a) ≫ f ≫ eqToHom (rfl : c = c); simp,
-      by
-        -- The chosen loose-arrow representatives have reflexive endpoint identifications.
-        change g = eqToHom (rfl : b = b) ≫ g ≫ eqToHom (rfl : d = d); simp⟩
+  toFun α := ((PseudoDoubleCategory.toInternal D).cellVal α).cell.cast
+    (PseudoDoubleCategory.toInternal_cellVal_left D α)
+    (PseudoDoubleCategory.toInternal_cellVal_right D α)
+  invFun α := PseudoDoubleCategory.toInternalCellMk D α
   left_inv α := by
-    have hf := ofInternal_toInternal_cell_left D α
-    have hg := ofInternal_toInternal_cell_right D α
+    have hf := PseudoDoubleCategory.toInternal_cellVal_left D α
+    have hg := PseudoDoubleCategory.toInternal_cellVal_right D α
     rcases α with ⟨⟨fl, fr, fc⟩, _, _⟩
     dsimp only at hf hg
     subst hf hg
-    exact Subtype.ext (LooseArrow.Hom.ext rfl rfl (by simp))
-  right_inv α := Cell.cast_rfl α
+    apply (PseudoDoubleCategory.toInternal D).cell_ext
+    dsimp only
+    refine (PseudoDoubleCategory.cellVal_toInternalCellMk D _).trans ?_
+    exact LooseArrow.Hom.ext rfl rfl (by simp)
+  right_inv α := LooseArrow.cell_cast_eq_of_eq
+    (PseudoDoubleCategory.cellVal_toInternalCellMk D α)
 
 @[simp]
 theorem ofInternalToInternalCellEquiv_apply {a b c d : D} {m : Loose a b} {n : Loose c d}
     {f : a ⟶ c} {g : b ⟶ d}
     (α : (PseudoDoubleCategory.ofInternal (PseudoDoubleCategory.toInternal D)).Cell
-      ((ofInternalToInternalLooseEquiv D a b).symm m)
-      ((ofInternalToInternalLooseEquiv D c d).symm n) f g) :
+      ((PseudoDoubleCategory.toInternal D).looseMk ⟨a, b, m⟩ rfl rfl)
+      ((PseudoDoubleCategory.toInternal D).looseMk ⟨c, d, n⟩ rfl rfl) f g) :
     ofInternalToInternalCellEquiv D m n f g α =
-      α.val.cell.cast
-        (ofInternal_toInternal_cell_left D α)
-        (ofInternal_toInternal_cell_right D α) := (rfl)
+      ((PseudoDoubleCategory.toInternal D).cellVal α).cell.cast
+        (PseudoDoubleCategory.toInternal_cellVal_left D α)
+        (PseudoDoubleCategory.toInternal_cellVal_right D α) := by
+  unfold ofInternalToInternalCellEquiv
+  rfl
 
 @[simp]
 theorem ofInternalToInternalCellEquiv_symm_apply {a b c d : D} {m : Loose a b} {n : Loose c d}
     {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
     (ofInternalToInternalCellEquiv D m n f g).symm α =
-      ⟨⟨f, g, α⟩,
-        by
-          -- The chosen loose-arrow representatives have reflexive endpoint identifications.
-          change f = eqToHom (rfl : a = a) ≫ f ≫ eqToHom (rfl : c = c); simp,
-        by
-          -- The chosen loose-arrow representatives have reflexive endpoint identifications.
-          change g = eqToHom (rfl : b = b) ≫ g ≫ eqToHom (rfl : d = d); simp⟩ := (rfl)
+      PseudoDoubleCategory.toInternalCellMk D α := by
+  unfold ofInternalToInternalCellEquiv
+  rfl
 
 end ToInternalComparison
 

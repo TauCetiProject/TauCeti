@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Internal.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Internal.OfInternal
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.LooseArrow.Basic
 public import Mathlib.CategoryTheory.IsoCat
 
@@ -178,7 +178,9 @@ theorem composablePairIsoCat_inverse_map {X Y : ComposablePair (src D) (tgt D)} 
           (fst_right_heq_snd_left D φ).symm HEq.rfl⟩ := by
   rfl
 
-/-- The underlying `InternalPseudoDoubleCategoryData` for `PseudoDoubleCategory.toInternal D`. -/
+/-- The underlying `InternalPseudoDoubleCategoryData` for `PseudoDoubleCategory.toInternal D`.
+The boundary functors compute definitionally, so strict composable pairs and triples can be
+passed to the composition and coherence operations without transport. -/
 @[expose, reducible]
 def toInternalData :
     InternalPseudoDoubleCategoryData.{u, v, max u w, max v x} D (LooseArrow.{u, v, w, x} D) where
@@ -256,13 +258,17 @@ theorem toInternalAssociatorComponent_hom_of_mk {a b c d : D}
       ⟨⟨a, b, m⟩, ⟨b, c, n⟩, ⟨c, d, p⟩, rfl, rfl⟩).symm).mpr
     (((heq_of_eq h1).trans h2).symm)).symm
 
-private theorem toInternalAssociatorComponent_hom_left_eq_id
+/-- The left frame of the internal associator is the identity. -/
+@[simp]
+theorem toInternalAssociatorComponent_hom_left_eq_id
     (X : ComposableTriple (src D) (tgt D)) :
     (toInternalAssociatorComponent D X).hom.left = 𝟙 X.fst.src := by
   rcases ComposableTriple.exists_loose_mk D X with ⟨a, b, c, d, m, n, p, rfl⟩
   rw [toInternalAssociatorComponent_hom_of_mk]
 
-private theorem toInternalAssociatorComponent_hom_right_eq_id
+/-- The right frame of the internal associator is the identity. -/
+@[simp]
+theorem toInternalAssociatorComponent_hom_right_eq_id
     (X : ComposableTriple (src D) (tgt D)) :
     (toInternalAssociatorComponent D X).hom.right = 𝟙 X.thd.tgt := by
   rcases ComposableTriple.exists_loose_mk D X with ⟨a, b, c, d, m, n, p, rfl⟩
@@ -294,13 +300,8 @@ theorem toInternalAssociatorComponent_hom_cell_heq (X : ComposableTriple (src D)
   exact associator_heq_of_eq rfl (eq_of_heq (Loose.cast_heq _ _ _)).symm
     (eq_of_heq (Loose.cast_heq _ _ _)).symm
 
-private theorem toInternalData_comp_map_left {X Y : ComposablePair (src D) (tgt D)} (φ : X ⟶ Y) :
-    ((toInternalData D).comp.map φ).left = φ.fst.left := rfl
-
-private theorem toInternalData_comp_map_right {X Y : ComposablePair (src D) (tgt D)} (φ : X ⟶ Y) :
-    ((toInternalData D).comp.map φ).right = φ.snd.right := rfl
-
-private theorem toInternalData_comp_map_cell_heq
+/-- Internal composition acts on cells by horizontal composition with endpoint transport. -/
+theorem toInternalData_comp_map_cell_heq
     {X Y : ComposablePair (src D) (tgt D)} (φ : X ⟶ Y) :
     ((toInternalData D).comp.map φ).cell ≍
       hcomp φ.fst.cell (φ.snd.cell.castEndpoints X.eq.symm rfl Y.eq.symm rfl
@@ -584,7 +585,8 @@ theorem toInternal_triangle (X : ComposablePair (src D) (tgt D)) :
       rw [rightUnitorNatIso_hom_app]
       rfl
 
-/-- Package any `PseudoDoubleCategory D` as an `InternalPseudoDoubleCategory D (LooseArrow D)`. -/
+/-- Package any `PseudoDoubleCategory D` as an `InternalPseudoDoubleCategory D (LooseArrow D)`.
+The boundary functors compute definitionally, as in `toInternalData`. -/
 @[expose, reducible]
 def toInternal :
     InternalPseudoDoubleCategory.{u, v, max u w, max v x} D (LooseArrow.{u, v, w, x} D) where
@@ -649,6 +651,56 @@ theorem toInternal_rightUnitor_hom_app (X : LooseArrow.{u, v, w, x} D) :
 @[simp]
 theorem toInternal_associator_hom_app (X : ComposableTriple (src D) (tgt D)) :
     (toInternal D).associator.hom.app X = (toInternalAssociatorComponent D X).hom := (rfl)
+
+/-- Package an original cell as a cell between its canonical internal representatives. -/
+def toInternalCellMk {a b c d : D} {m : Loose a b} {n : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
+    (PseudoDoubleCategoryStruct.ofInternal (toInternal D)).Cell
+      ((toInternal D).looseMk ⟨a, b, m⟩ rfl rfl)
+      ((toInternal D).looseMk ⟨c, d, n⟩ rfl rfl) f g :=
+  -- Normalize the endpoint identifications of these canonical representatives.
+  (toInternal D).cellMk ⟨f, g, α⟩
+    (by
+      change f = eqToHom (rfl : a = a) ≫ f ≫ eqToHom (rfl : c = c)
+      simp)
+    (by
+      change g = eqToHom (rfl : b = b) ≫ g ≫ eqToHom (rfl : d = d)
+      simp)
+
+@[simp]
+theorem cellVal_toInternalCellMk {a b c d : D} {m : Loose a b} {n : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
+    (toInternal D).cellVal (toInternalCellMk D α) = ⟨f, g, α⟩ := by
+  unfold toInternalCellMk
+  exact (toInternal D).cellVal_cellMk _ _ _
+
+/-- A cell between canonical internal representatives has its specified left frame. -/
+@[simp]
+theorem toInternal_cellVal_left {a b c d : D} {m : Loose a b} {n : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d}
+    (α : (PseudoDoubleCategoryStruct.ofInternal (toInternal D)).Cell
+      ((toInternal D).looseMk ⟨a, b, m⟩ rfl rfl)
+      ((toInternal D).looseMk ⟨c, d, n⟩ rfl rfl) f g) :
+    ((toInternal D).cellVal α).left = f := by
+  have h := ((toInternal D).cellVal_prop α).1
+  -- Compute the frame projection at the canonical representatives inside its defining module.
+  change ((toInternal D).cellVal α).left =
+    eqToHom (rfl : a = a) ≫ f ≫ eqToHom (rfl : c = c) at h
+  simpa only [eqToHom_refl, Category.id_comp, Category.comp_id] using h
+
+/-- A cell between canonical internal representatives has its specified right frame. -/
+@[simp]
+theorem toInternal_cellVal_right {a b c d : D} {m : Loose a b} {n : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d}
+    (α : (PseudoDoubleCategoryStruct.ofInternal (toInternal D)).Cell
+      ((toInternal D).looseMk ⟨a, b, m⟩ rfl rfl)
+      ((toInternal D).looseMk ⟨c, d, n⟩ rfl rfl) f g) :
+    ((toInternal D).cellVal α).right = g := by
+  have h := ((toInternal D).cellVal_prop α).2
+  -- Compute the frame projection at the canonical representatives inside its defining module.
+  change ((toInternal D).cellVal α).right =
+    eqToHom (rfl : b = b) ≫ g ≫ eqToHom (rfl : d = d) at h
+  simpa only [eqToHom_refl, Category.id_comp, Category.comp_id] using h
 
 end ToInternal
 
