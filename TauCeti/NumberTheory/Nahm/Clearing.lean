@@ -53,6 +53,8 @@ transforms the clearing polynomials compatibly (`TauCeti.aeval_nahmClearingPolyn
 * `TauCeti.map_nahmClearingPolynomial`: compatibility with change of coefficients.
 * `TauCeti.aeval_nahmClearingPolynomial_smul`: compatibility with multiplying the denominator.
 * `TauCeti.aeval_pderiv_nahmClearingPolynomial`: the cleared Jacobian matrix at a zero.
+* `TauCeti.nahmClearedMatrix_eq_smul`: for `M = d A` the cleared matrix is
+  `d (diag(1 - yᵈ) A + diag(yᵈ))`.
 * `TauCeti.aeval_jacobian_nahmClearingPolynomial`: the cleared Jacobian determinant, with its
   sign `(-1) ^ N`.
 * `TauCeti.isIntegral_of_isUnit_det_nahmClearedMatrix`: the coordinates of a coherent solution
@@ -175,6 +177,13 @@ theorem nahmClearedMatrix_eq (y : ι → S) :
       diagonal (fun i ↦ 1 - y i ^ d) * M.map (Int.cast) + (d : S) • diagonal (fun i ↦ y i ^ d) := by
   ext i j
   rcases eq_or_ne i j with rfl | hij <;> simp [diagonal_mul, *]
+
+/-- If `M = d A`, the cleared matrix is `d (diag(1 - yᵈ) A + diag(yᵈ))`. -/
+theorem nahmClearedMatrix_eq_smul {A : Matrix ι ι S} (hM : M.map (Int.cast) = (d : S) • A)
+    (y : ι → S) :
+    nahmClearedMatrix M d y =
+      (d : S) • (diagonal (fun i ↦ 1 - y i ^ d) * A + diagonal fun i ↦ y i ^ d) := by
+  rw [nahmClearedMatrix_eq, hM, Matrix.mul_smul, smul_add]
 
 /-- `Xⱼ ∂Pᵢ/∂Xⱼ` as a polynomial identity: the Euler operator applied to the clearing polynomial
 `Pᵢ`. -/
