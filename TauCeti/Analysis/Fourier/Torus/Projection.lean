@@ -47,6 +47,9 @@ representative map takes a point of the torus, so it and its lemmas live in Math
 * `UnitAddTorus.measurableEmbedding_toEuclideanSpaceIoc`,
   `UnitAddTorus.measurePreserving_toEuclideanSpaceIoc`: the representative map is a measurable
   embedding carrying the measure of the torus onto the unit cube.
+* `UnitAddTorus.map_volume_smul_toEuclideanSpaceIoc_sub`: centred and scaled by `R > 0`, the
+  representative map carries the volume of the torus to `R⁻ᵈ` times Lebesgue measure on the cube
+  `[-R/2, R/2]ᵈ`.
 * `TauCeti.UnitAddTorus.setLIntegral_cube_comp_proj_add`,
   `TauCeti.UnitAddTorus.setLIntegral_box_comp_proj_le`: a periodic function integrates over every
   translate of the unit cube to its integral over the torus, and over the box `(-1, 2]ᵈ` to at
@@ -179,6 +182,40 @@ theorem _root_.UnitAddTorus.measurePreserving_toEuclideanSpaceIoc [Fintype d] :
     simp only [mem_ofPred_eq, mem_preimage, mem_univ_pi]
   rw [hpre] at h
   exact h.comp measurePreserving_coe_measurableEquivPiIoc
+
+/-- **The torus as a cube of side `R`.** For `R > 0`, the representative map, centred and scaled
+to `t ↦ R • (toEuclideanSpaceIoc t - (1/2, …, 1/2))`, carries the volume of the torus to `R⁻ᵈ`
+times Lebesgue measure on the cube `[-R/2, R/2]ᵈ`. -/
+theorem _root_.UnitAddTorus.map_volume_smul_toEuclideanSpaceIoc_sub [Fintype d] {R : ℝ}
+    (hR : 0 < R) :
+    (volume : Measure (UnitAddTorus d)).map
+        (fun t ↦ R • (toEuclideanSpaceIoc t - WithLp.toLp 2 fun _ ↦ (1 / 2 : ℝ))) =
+      ENNReal.ofReal ((R ^ Fintype.card d)⁻¹) •
+        volume.restrict {y : EuclideanSpace ℝ d | ∀ i, y i ∈ Icc (-(R / 2)) (R / 2)} := by
+  set c : EuclideanSpace ℝ d := WithLp.toLp 2 fun _ ↦ (1 / 2 : ℝ)
+  set ψ : EuclideanSpace ℝ d → EuclideanSpace ℝ d := fun y ↦ R • (y - c)
+  have hψ : Measurable ψ := (measurable_const_smul R).comp (measurable_sub_const c)
+  have hpre : ψ ⁻¹' {y : EuclideanSpace ℝ d | ∀ i, y i ∈ Icc (-(R / 2)) (R / 2)} =
+      {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Icc (0 : ℝ) 1} := by
+    ext y
+    simp only [ψ, c, mem_preimage, mem_ofPred_eq, mem_Icc, PiLp.smul_apply, PiLp.sub_apply,
+      smul_eq_mul]
+    refine forall_congr' fun i ↦ ⟨fun h ↦ ⟨?_, ?_⟩, fun h ↦ ⟨?_, ?_⟩⟩ <;> nlinarith [h.1, h.2]
+  have hrep : (volume : Measure (UnitAddTorus d)).map toEuclideanSpaceIoc =
+      volume.restrict {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Icc (0 : ℝ) 1} := by
+    rw [volume_eq_pi_haarAddCircle]
+    exact (measurePreserving_toEuclideanSpaceIoc (d := d)).map_eq
+  have hmap : (volume : Measure (EuclideanSpace ℝ d)).map ψ =
+      ENNReal.ofReal ((R ^ Fintype.card d)⁻¹) • volume := by
+    have h₁ : (volume : Measure (EuclideanSpace ℝ d)).map ψ =
+        ((volume : Measure (EuclideanSpace ℝ d)).map (· - c)).map (R • ·) :=
+      (Measure.map_map (measurable_const_smul R) (measurable_sub_const c)).symm
+    rw [h₁, map_sub_right_eq_self, Measure.map_addHaar_smul _ hR.ne', finrank_euclideanSpace,
+      abs_of_pos (by positivity)]
+  have hcomp : (fun t ↦ R • (toEuclideanSpaceIoc t - c)) = ψ ∘ toEuclideanSpaceIoc := rfl
+  rw [hcomp, ← Measure.map_map hψ measurableEmbedding_toEuclideanSpaceIoc.measurable, hrep, ← hpre,
+    ← Measure.restrict_map hψ (PiLp.measurableSet_setOf_forall_mem fun _ ↦ measurableSet_Icc),
+    hmap, Measure.restrict_smul]
 
 /-! ### Integrals of periodic functions over the unit cube -/
 

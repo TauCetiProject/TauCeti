@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Fourier.AddCircleMulti
 public import TauCeti.Analysis.Fourier.FourierType.Basic
 public import TauCeti.Analysis.Fourier.PeriodicSinc
 import Mathlib.MeasureTheory.Function.Floor
-import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Analysis.Fourier.FourierType.Duality
 import TauCeti.Analysis.Fourier.HausdorffYoung.UnitAddTorus
 import TauCeti.Analysis.Fourier.Monomial
@@ -21,6 +20,7 @@ import TauCeti.MeasureTheory.Function.Lp.Duality
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
+import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube
 
 /-!
 # Fourier type on the torus and on the lattice
@@ -370,30 +370,8 @@ private theorem measurable_floorIdx [Finite d] (R : ℝ) : Measurable (floorIdx 
 measure on the cube `[-R/2, R/2]ᵈ`. -/
 private theorem map_cubeRep_volume {R : ℝ} (hR : 0 < R) :
     (volume : Measure (UnitAddTorus d)).map (cubeRep R) =
-      ENNReal.ofReal ((R ^ Fintype.card d)⁻¹) • volume.restrict (cubeSet R) := by
-  set c : EuclideanSpace ℝ d := WithLp.toLp 2 fun _ ↦ (1 / 2 : ℝ)
-  set ψ : EuclideanSpace ℝ d → EuclideanSpace ℝ d := fun y ↦ R • (y - c)
-  have hψ : Measurable ψ := (measurable_const_smul R).comp (measurable_sub_const c)
-  have hpre : ψ ⁻¹' cubeSet R = {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Icc (0 : ℝ) 1} := by
-    ext y
-    simp only [cubeSet, ψ, c, mem_preimage, mem_ofPred_eq, mem_Icc, PiLp.smul_apply,
-      PiLp.sub_apply, smul_eq_mul]
-    refine forall_congr' fun i ↦ ⟨fun h ↦ ⟨?_, ?_⟩, fun h ↦ ⟨?_, ?_⟩⟩ <;> nlinarith [h.1, h.2]
-  have hrep : (volume : Measure (UnitAddTorus d)).map toEuclideanSpaceIoc =
-      volume.restrict {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Icc (0 : ℝ) 1} := by
-    rw [TauCeti.UnitAddTorus.volume_eq_pi_haarAddCircle]
-    exact (measurePreserving_toEuclideanSpaceIoc (d := d)).map_eq
-  have hmap : (volume : Measure (EuclideanSpace ℝ d)).map ψ =
-      ENNReal.ofReal ((R ^ Fintype.card d)⁻¹) • volume := by
-    have h₁ : (volume : Measure (EuclideanSpace ℝ d)).map ψ =
-        ((volume : Measure (EuclideanSpace ℝ d)).map (· - c)).map (R • ·) :=
-      (Measure.map_map (measurable_const_smul R) (measurable_sub_const c)).symm
-    rw [h₁, map_sub_right_eq_self, Measure.map_addHaar_smul _ hR.ne', finrank_euclideanSpace,
-      abs_of_pos (by positivity)]
-  -- By definition, `cubeRep R` is `ψ` after the representative map.
-  have hcomp : cubeRep R = ψ ∘ toEuclideanSpaceIoc := rfl
-  rw [hcomp, ← Measure.map_map hψ measurableEmbedding_toEuclideanSpaceIoc.measurable, hrep, ← hpre,
-    ← Measure.restrict_map hψ (measurableSet_cubeSet R), hmap, Measure.restrict_smul]
+      ENNReal.ofReal ((R ^ Fintype.card d)⁻¹) • volume.restrict (cubeSet R) :=
+  map_volume_smul_toEuclideanSpaceIoc_sub hR
 
 private theorem aestronglyMeasurable_map_cubeRep {Y : Type*} [TopologicalSpace Y]
     {f : EuclideanSpace ℝ d → Y} (hf : AEStronglyMeasurable f volume) {R : ℝ} (hR : 0 < R) :
@@ -452,21 +430,11 @@ private theorem eLpNorm_comp_cubeRep {f : EuclideanSpace ℝ d → X}
 private theorem map_floorIdx_volume {R : ℝ} (hR : 0 < R) :
     (volume : Measure (EuclideanSpace ℝ d)).map (floorIdx R) =
       ENNReal.ofReal ((R ^ Fintype.card d)⁻¹) • Measure.count := by
-  refine Measure.ext_of_singleton fun n ↦ ?_
-  have hpre : floorIdx R ⁻¹' {n} =
-      WithLp.ofLp ⁻¹' univ.pi fun i ↦ Ico ((n i : ℝ) / R) ((n i + 1) / R) := by
-    ext ξ
-    simp only [floorIdx, mem_preimage, mem_singleton_iff, funext_iff, mem_univ_pi, mem_Ico,
-      Int.floor_eq_iff, div_le_iff₀ hR, lt_div_iff₀ hR, mul_comm R]
-  rw [Measure.map_apply (measurable_floorIdx R) (measurableSet_singleton n), smul_apply,
-    Measure.count_singleton, smul_eq_mul, mul_one, hpre,
-    (PiLp.volume_preserving_ofLp d).measure_preimage
-      (MeasurableSet.univ_pi fun _ ↦ measurableSet_Ico).nullMeasurableSet, Real.volume_pi_Ico]
-  have hlen (i : d) : ((n i : ℝ) + 1) / R - n i / R = R⁻¹ := by
-    field_simp
-    ring
-  simp_rw [hlen]
-  rw [Finset.prod_const, Finset.card_univ, ← ENNReal.ofReal_pow (by positivity), inv_pow]
+  have hcomp : floorIdx R = (fun (x : d → ℝ) (i : d) ↦ ⌊x i / R⁻¹⌋) ∘ WithLp.ofLp := by
+    ext ξ i
+    simp [floorIdx, mul_comm]
+  rw [hcomp, ← Measure.map_map (by fun_prop) (PiLp.volume_preserving_ofLp d).measurable,
+    (PiLp.volume_preserving_ofLp d).map_eq, map_volume_floor_div (inv_pos.2 hR), inv_pow]
 
 omit [Fintype d] in
 /-- The lower left corners `R⁻¹ ⌊R ξ⌋` of the cells containing `ξ` tend to `ξ` as `R → ∞`. -/
