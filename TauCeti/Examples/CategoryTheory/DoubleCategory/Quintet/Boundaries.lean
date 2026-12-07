@@ -12,13 +12,13 @@ public import TauCeti.CategoryTheory.DoubleCategory.Expansion.Coherence
 # Empty and length-three boundary comparisons on quintet squares
 
 Using endofunctors on the one-object category `SingleObj ℕ`, this module tests both
-double-category comparisons on cells with empty path boundaries and cells with length-three
-path boundaries.
+double-category comparisons on cells with empty path boundaries, and `expandExtractIso` and
+its inverse on cells with length-three path boundaries.
 
 For empty boundaries, a scalar natural transformation on the identity endofunctor gives a
-nontrivial cell on four empty paths whose expansion-after-extraction image pastes the four
-chosen nullary comparisons, whose inverse cancels them, and on which both comparisons agree
-strictly with no boundary casts.
+scalar cell with component `n` on four empty paths whose expansion-after-extraction image
+pastes the four chosen nullary comparisons, whose inverse cancels them, and on which both
+comparisons agree strictly with no boundary casts. The instance with `n = 6` is nontrivial.
 
 For length-three boundaries, pasting three scalar squares on the cubing endofunctor
 horizontally or vertically gives nontrivial cells with component `69120` whose boundaries
@@ -117,7 +117,7 @@ theorem changeLeft_changeRight_changeTop_changeBottom_expandExtractIso_hom_map_e
 
 /-- Both comparisons compose to the identity on `expandedEmptySquare n` with no boundary
 casts. -/
-theorem extractExpandIso_hom_map_expandedEmptySquare (n : ℕ) :
+theorem extractExpandIso_hom_map_expandExtractIso_hom_map_expandedEmptySquare (n : ℕ) :
     (quintet Cat).extractExpandIso.hom.map
         ((quintet Cat).expandRepresentation.expandExtractIso.hom.map (expandedEmptySquare n)) =
       expandedEmptySquare n :=
@@ -130,14 +130,14 @@ theorem extractExpandIso_inv_map_emptyScalarSquare (n : ℕ) :
       (quintet Cat).expandRepresentation.expandExtractIso.hom.map (expandedEmptySquare n) :=
   (quintet Cat).extractExpandIso_inv_map_eq_expandExtractIso_hom_map_nil (emptyScalarSquare n)
 
-/-- The round-trip cell on empty boundaries retains its nontrivial component `n`. -/
-theorem extractExpandIso_hom_map_expandedEmptySquare_component (n : ℕ) :
+/-- The scalar round-trip cell on empty boundaries retains its component `n`. -/
+theorem extractExpandIso_hom_map_expandExtractIso_hom_map_expandedEmptySquare_component (n : ℕ) :
     (quintet.cellEquiv (𝟙 natCategory) (𝟙 natCategory) (𝟙 natCategory) (𝟙 natCategory)
       ((quintet Cat).extractExpandIso.hom.map
         ((quintet Cat).expandRepresentation.expandExtractIso.hom.map
           (expandedEmptySquare n)))).toNatTrans.app (SingleObj.star ℕ) = n := by
   -- Unfold `expandedEmptySquare` to identify the empty-path cell with `emptyScalarSquare`.
-  erw [extractExpandIso_hom_map_expandedEmptySquare]
+  erw [extractExpandIso_hom_map_expandExtractIso_hom_map_expandedEmptySquare]
   exact emptyScalarSquare_component n (SingleObj.star ℕ)
 
 /-- Triangle coherence on `expandedEmptySquare n`: composing `expandExtractIso` with the
