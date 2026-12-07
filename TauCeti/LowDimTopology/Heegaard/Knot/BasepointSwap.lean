@@ -17,7 +17,8 @@ nonnegative domains `D` of Maslov index one from `x` to `y`. The domains counted
 the basepoints, so exchanging the roles of `w` and `z` exchanges the two indices:
 
 * the knot coefficient of `(z, w)` is that of `(w, z)` with the variables `U` and `V` exchanged
-  (`TauCeti.HeegaardRegionSystem.rename_swap_knotCoefficient`);
+  (`TauCeti.HeegaardRegionSystem.rename_swap_knotCoefficient`, in
+  `TauCeti.LowDimTopology.Heegaard.Knot.Differential`);
 * the exchange of indices `[x, i, j] ↦ [x, j, i]`
   (`TauCeti.HeegaardRegionSystem.knotInfinityIndexSwap`) intertwines the infinity knot differential
   of `(w, z)` with that of `(z, w)`
@@ -45,8 +46,6 @@ horizontal maps of the knot surgery mapping cone are read
 
 ## Main results
 
-* `TauCeti.HeegaardRegionSystem.rename_swap_knotCoefficient`: exchanging the basepoints exchanges
-  the variables of the knot coefficient.
 * `TauCeti.HeegaardRegionSystem.knotInfinityDifferential_knotInfinityIndexSwap`: exchanging the
   indices intertwines the infinity knot differentials of `(w, z)` and `(z, w)`.
 * `TauCeti.HeegaardRegionSystem.knotInfinityIndexSwap_mem_knotInfinityFiltration_iff` and
@@ -72,26 +71,6 @@ universe u v w
 
 variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
   {H : HeegaardRegionSystem n Point Region Basepoint}
-
-section Coefficient
-
-variable [Fintype Point] [DecidableEq Region] [Fintype Region]
-
-variable {χ : Region → ℤ} {w z : Basepoint} {x y : H.Generator}
-
-/-- **Exchanging the basepoints exchanges the variables.** The knot coefficient of the diagram
-with the basepoints `z` and `w` in this order is that of `w` and `z` with `U` and `V` exchanged. -/
-theorem rename_swap_knotCoefficient :
-    rename (Equiv.swap (0 : Fin 2) 1) (H.knotCoefficient χ w z x y) =
-      H.knotCoefficient χ z w x y := by
-  by_cases hfin : (H.minusDomains χ x y).Finite
-  · rw [knotCoefficient_eq_sum hfin, knotCoefficient_eq_sum hfin, map_sum]
-    refine Finset.sum_congr rfl fun D _ => ?_
-    simp [mul_comm]
-  · rw [knotCoefficient_eq_zero_of_infinite hfin, knotCoefficient_eq_zero_of_infinite hfin,
-      map_zero]
-
-end Coefficient
 
 section Swap
 
@@ -163,11 +142,12 @@ theorem knotInfinityIndexSwap_mem_knotInfinityFiltration_iff {S : Set (ℤ × �
   exact ⟨fun h x i j hc => h x j i hc, fun h x i j hc => h x j i hc⟩
 
 /-- **Exchanging the indices negates the Alexander grading.** A chain with exchanged indices lies
-in `CFK^∞` for the Alexander grading `-A` exactly when the chain lies in `CFK^∞` for `A`. -/
+in `CFK^∞` for the Alexander grading `A` exactly when the chain lies in `CFK^∞` for `-A`. -/
+@[simp]
 theorem knotInfinityIndexSwap_mem_knotInfinityAlexanderSubmodule_iff {A : H.Generator → ℤ}
     {c : H.Generator × ℤ × ℤ →₀ ZMod 2} :
-    H.knotInfinityIndexSwap c ∈ H.knotInfinityAlexanderSubmodule (-A) ↔
-      c ∈ H.knotInfinityAlexanderSubmodule A := by
+    H.knotInfinityIndexSwap c ∈ H.knotInfinityAlexanderSubmodule A ↔
+      c ∈ H.knotInfinityAlexanderSubmodule (-A) := by
   simp only [mem_knotInfinityAlexanderSubmodule_iff, Finsupp.mem_support_iff, Prod.forall,
     knotInfinityIndexSwap_apply, Pi.neg_apply]
   refine ⟨fun h x i j hc => ?_, fun h x i j hc => ?_⟩
