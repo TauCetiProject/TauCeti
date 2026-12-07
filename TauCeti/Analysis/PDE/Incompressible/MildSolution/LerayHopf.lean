@@ -111,50 +111,6 @@ theorem two_div_four_add_finrank_div_eq_one (hE : finrank ℝ E = 3) (hr : r ≠
 
 /-! ### The Duhamel integrals -/
 
-/-- The operator `e^{ντΔ} ℙ div` on `L²`, applied to tensor products of `L⁴` fields, is bounded by
-a multiple of `τ^{-3/4}` for `0 < τ < T`: its norm is of order `τ^{-1/2}` in every dimension, and
-`τ^{1/4} ≤ T^{1/4}`. -/
-private theorem exists_norm_oseenConvolutionL_tensorLpL_le (hν : 0 < ν) :
-    ∃ K : ℝ≥0, ∀ τ ∈ Ioo 0 T, ∀ x y : Lp E 4 (volume : Measure E),
-      ‖oseenConvolutionL (le_refl (2 : ℝ≥0∞)) (ν * τ) (tensorLpL 2 x y)‖ ≤
-        K * τ ^ (-(1 - ((4 : ℝ≥0) : ℝ)⁻¹)) * (‖x‖ * ‖y‖) := by
-  obtain ⟨C, hC, hb⟩ := exists_norm_oseenConvolutionL_le E
-  refine ⟨(C * ν ^ (-(1 / 2 : ℝ)) * T ^ (1 / 4 : ℝ)).toNNReal, fun τ hτ x y ↦ ?_⟩
-  have hτ₀ := hτ.1
-  have h := hb (mul_pos hν hτ₀) (le_refl (2 : ℝ≥0∞))
-  -- On `L²` the exponent `-1/2 - (d/2)(1/2 - 1/2)` is `-1/2` in every dimension.
-  rw [sub_self, mul_zero, sub_zero, Real.mul_rpow hν.le hτ₀.le] at h
-  have hτe : τ ^ (-(1 / 2 : ℝ)) ≤ T ^ (1 / 4 : ℝ) * τ ^ (-(1 - ((4 : ℝ≥0) : ℝ)⁻¹)) := by
-    have hsplit : -(1 / 2 : ℝ) = 1 / 4 + -(1 - ((4 : ℝ≥0) : ℝ)⁻¹) := by norm_num
-    rw [hsplit, Real.rpow_add hτ₀]
-    gcongr
-    exact hτ.2.le
-  rw [Real.coe_toNNReal _ (by have := hτ₀.trans hτ.2; positivity)]
-  calc ‖oseenConvolutionL (le_refl (2 : ℝ≥0∞)) (ν * τ) (tensorLpL 2 x y)‖
-      ≤ C * (ν ^ (-(1 / 2 : ℝ)) * τ ^ (-(1 / 2 : ℝ))) * (‖x‖ * ‖y‖) :=
-        (le_of_opNorm_le _ h _).trans (mul_le_mul_of_nonneg_left (norm_tensorLpL_le x y)
-          (by positivity))
-    _ ≤ C * (ν ^ (-(1 / 2 : ℝ)) * (T ^ (1 / 4 : ℝ) * τ ^ (-(1 - ((4 : ℝ≥0) : ℝ)⁻¹)))) *
-        (‖x‖ * ‖y‖) := by
-        gcongr
-    _ = _ := by ring
-
-/-- For `V ∈ L⁴(0, T; L⁴)` the Duhamel integral
-`∫₀ᵗ e^{ν(t-s)Δ} ℙ div (V ⊗ V)(s) ds` converges in `L²` at almost every time `t ∈ (0, T)`. -/
-private theorem ae_intervalIntegrable_oseenConvolutionL_two (hν : 0 < ν)
-    {V : ℝ → Lp E 4 (volume : Measure E)} (hV : MemLp V 4 (volume.restrict (Ioo 0 T))) :
-    ∀ᵐ t ∂volume.restrict (Ioo 0 T), IntervalIntegrable
-      (fun s ↦ oseenConvolutionL (le_refl (2 : ℝ≥0∞)) (ν * (t - s)) (tensorLpL 2 (V s) (V s)))
-      volume 0 t := by
-  obtain ⟨K, hK⟩ := exists_norm_oseenConvolutionL_tensorLpL_le (E := E) (T := T) hν
-  have hV' : MemLp V ((4 : ℝ≥0) : ℝ≥0∞) (volume.restrict (Ioo 0 T)) := by
-    rwa [ENNReal.coe_ofNat]
-  exact ae_intervalIntegrable_clm_apply_bilin (X := Lp E 4 (volume : Measure E))
-    (Y := Lp (E →L[ℝ] E) 2 (volume : Measure E)) (W := Lp E 2 (volume : Measure E)) (q := 4)
-    (B := tensorLpL 2) (S := fun τ ↦ oseenConvolutionL (le_refl (2 : ℝ≥0∞)) (ν * τ))
-    (P₁ := .id ℝ _) (P₂ := .id ℝ _) (by norm_num)
-    (continuousOn_oseenConvolutionL_mul_apply le_rfl ENNReal.ofNat_ne_top hν) hK hV' hV'
-
 variable {u₀ : (solenoidalLp E 2 (volume : Measure E)).toSubmodule}
   {u : ℝ → WeakDerivStep volume ⊤ 2
     (ContinuousLinearMap.id ℝ (Lp E 2 ((volume : Measure E).restrict (⊤ : Opens E))))}
@@ -183,7 +139,8 @@ private theorem ae_subtypeₗᵢ_eq {ν : ℝ≥0} (hν : ν ≠ 0) {V : ℝ →
     (-tensorLpL (E := E) 2).memLp_of_bilin 2 hV hV
   filter_upwards [(isNavierStokesMildSolutionAE_iff _).1 hW', hvw,
     ae_restrict_mem measurableSet_Ioo,
-    ae_intervalIntegrable_oseenConvolutionL_two hν' hV,
+    ae_intervalIntegrable_oseenConvolutionL_tensorLpL_four hν' le_rfl ENNReal.ofNat_ne_top
+      (e := 1 / 4) (by norm_num) (by rw [ENNReal.toReal_ofNat]; ring) hV,
     ae_intervalIntegrable_oseenConvolutionL (p := p) (by norm_num) hqr hν' hW hW]
     with t hWt hwt ht h₂ hr
   -- Duhamel's formula for the linear Stokes solution, with its Oseen integral in `L²`.
