@@ -95,9 +95,8 @@ theorem exists_homologyMap_directMap_constContractibleLoop_sphere_two_eq_zero_an
   have := nontrivial_homotopyGroup_sphere (n := 0) finrank_euclideanSpace_fin x
   obtain ⟨f, hf, hf0⟩ :=
     BrownModel.exists_injective_homologyMap_directMap_constContractibleLoop_zero _ x M N ν hk_mem hk
-  have hf1 (d : ℤ) : f d = d • f 1 := by
-    rw [← map_zsmul, smul_eq_mul, mul_one]
-  exact ⟨f 1, hf0 1, fun d d' h ↦ hf ((hf1 d).trans (h.trans (hf1 d').symm))⟩
+  exact ⟨f 1, hf0 1, fun d d' h ↦
+    hf ((f.toAddMonoidHom.apply_int _ d).trans (h.trans (f.toAddMonoidHom.apply_int _ d').symm))⟩
 
 end TwoSphere
 
@@ -163,12 +162,10 @@ theorem exists_homologyMap_directMap_constContractibleLoop_sphere_eq_zero_and_in
   let φ : ℤ →+ _ := (kernel.ι i).hom.toAddMonoidHom.comp
     (kernelHomologyMapDirectMapConstContractibleLoopSphereAddEquivInt n x ν hk_mem
       hk).symm.toAddMonoidHom
-  have hφ (d : ℤ) : φ d = d • φ 1 := by
-    rw [← map_zsmul, smul_eq_mul, mul_one]
   have hinj : Function.Injective φ :=
     ((ModuleCat.mono_iff_injective _).1 inferInstance).comp (AddEquiv.injective _)
   exact ⟨φ 1, kernel.condition_apply i _, fun d d' h ↦
-    hinj ((hφ d).trans (h.trans (hφ d').symm))⟩
+    hinj ((φ.apply_int _ d).trans (h.trans (φ.apply_int _ d').symm))⟩
 
 end Sphere
 
