@@ -10,6 +10,7 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.PDE.HeatKernel.HolderSmoothing
 import TauCeti.Analysis.PDE.HeatKernel.TraceExamples
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
 /-!
 # The heat flow of the Lipschitz datum `min ‖x‖ 1` at positive times
@@ -315,14 +316,7 @@ theorem not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_le_rpow [Nontrivi
   have ht₀ : 0 < t := hδ.trans_le ht.1
   -- `t^(-γ) ≤ max 1 (L^(-γ)) δ^(-γ)` on the window `[δ, L δ]`.
   have htγ : t ^ (-γ) ≤ max 1 (L ^ (-γ)) * δ ^ (-γ) := by
-    rcases le_or_gt 0 (-γ) with hγ₀ | hγ₀
-    · calc t ^ (-γ) ≤ (L * δ) ^ (-γ) := rpow_le_rpow ht₀.le ht.2 hγ₀
-        _ = L ^ (-γ) * δ ^ (-γ) := mul_rpow (by linarith) hδ.le
-        _ ≤ max 1 (L ^ (-γ)) * δ ^ (-γ) :=
-          mul_le_mul_of_nonneg_right (le_max_right _ _) (rpow_nonneg hδ.le _)
-    · calc t ^ (-γ) ≤ δ ^ (-γ) := rpow_le_rpow_of_nonpos hδ ht.1 hγ₀.le
-        _ ≤ max 1 (L ^ (-γ)) * δ ^ (-γ) :=
-          le_mul_of_one_le_left (rpow_nonneg hδ.le _) (le_max_left _ _)
+    simpa using rpow_le_max_mul_rpow one_pos hδ.le (by simpa using ht.1) ht.2 (-γ)
   calc c * δ ^ (-(1 / 2 : ℝ)) ≤ _ := hct
     _ ≤ C * t ^ (-γ) := hC ht₀ (ht.2.trans hδL)
     _ ≤ C * (max 1 (L ^ (-γ)) * δ ^ (-γ)) := by gcongr
