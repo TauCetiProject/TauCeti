@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 
@@ -90,15 +91,6 @@ theorem isCyclicVector_iff_span_eq_top (M : FrobeniusModuleCat σ) (v : M.carrie
 end Definition
 
 section Helpers
-
-private theorem frobenius_iterate_smul {K : Type u} [CommRing K] {σ : K →+* K}
-    (M : FrobeniusModuleCat σ) (k : ℕ) (a : K) (x : M.carrier) :
-    M.frobenius^[k] (a • x) = (σ ^ k) a • M.frobenius^[k] x := by
-  induction k generalizing a x with
-  | zero => simp
-  | succ k ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih, map_smulₛₗ,
-      RingHom.coe_pow, RingHom.coe_pow, Function.iterate_succ_apply']
 
 /-- In any minimal linear dependence `Φʳ(v) = ∑_{j < r} dⱼ Φʲ(v)` over an invertible shift `σ`,
 the coefficient `d₀` of `v` is nonzero. -/
@@ -237,9 +229,11 @@ private theorem krylov_linear_term_ne_zero {K : Type u} [Field K] {σ : K ≃+* 
     congr 1
     · refine Finset.sum_congr rfl fun j _ ↦ ?_
       rw [det_krylovBase_updateCol_ne_last A d hcol hlast_diag hlast_cast j,
-        frobenius_iterate_smul, map_smul, Pi.smul_apply, smul_eq_mul]
+        TauCeti.iterate_map_smulₛₗ M.frobenius, map_smul, Pi.smul_apply, smul_eq_mul,
+        RingHom.coe_pow]
       simp only [g, Fin.lastCases_castSucc, Fin.val_castSucc]; ring
-    · rw [Fin.val_last, frobenius_iterate_smul, map_smul, Pi.smul_apply, smul_eq_mul]
+    · rw [Fin.val_last, TauCeti.iterate_map_smulₛₗ M.frobenius, map_smul, Pi.smul_apply,
+        smul_eq_mul, RingHom.coe_pow]
       simp only [g, Fin.lastCases_last]; ring
   simpa only [Matrix.of_apply, Fin.val_last] using hsum ▸ ha
 
@@ -308,12 +302,10 @@ private theorem exists_krylov_linearIndependent_succ {K : Type u} [Field K] {σ 
   have hcol_eq : (t • B + A).col =
       fun j : Fin (r + 1) ↦ ψ (M.frobenius^[j.val] (v + (t * a) • w)) := by
     ext j i
-    have htfix : ((σ : K →+* K) ^ j.val) t = t := by
-      rw [RingHom.coe_pow]
-      exact Function.iterate_fixed ht_fix j.val
+    have htfix : (σ : K →+* K)^[j.val] t = t := Function.iterate_fixed ht_fix j.val
     simp only [Matrix.col_apply, Matrix.add_apply, Matrix.smul_apply, B, A, Matrix.of_apply,
-      smul_eq_mul, iterate_map_add M.frobenius, frobenius_iterate_smul, map_mul, map_add, map_smul,
-      Pi.add_apply, Pi.smul_apply, htfix]
+      smul_eq_mul, iterate_map_add M.frobenius, TauCeti.iterate_map_smulₛₗ M.frobenius,
+      iterate_map_mul, Pi.add_apply, Pi.smul_apply, map_add, map_smul, htfix]
     ring
   exact ⟨v + (t * a) • w, (hcol_eq ▸ linearIndependent_cols_of_det_ne_zero hdet).of_comp ψ⟩
 

@@ -370,7 +370,9 @@ private def laurentReverseHom (e : R₁ ≃+* R₂)
       single_mul_single, one_mul, mul_one, one_smul]
     exact congrArg (single (ofAdd (-1))) (he r)
 
-private theorem laurentReverse_symm_cond (e : R₁ ≃+* R₂)
+/-- If a coefficient equivalence intertwines the forward shift with the backward shift,
+its inverse does as well. -/
+theorem _root_.RingEquiv.symm_intertwines_laurentShift (e : R₁ ≃+* R₂)
     (he : ∀ r, e (ofAdd (1 : ℤ) • r) = ofAdd (-1 : ℤ) • e r) (r : R₂) :
     e.symm (ofAdd (1 : ℤ) • r) = ofAdd (-1 : ℤ) • e.symm r :=
   e.injective <| by
@@ -382,7 +384,7 @@ private theorem laurentReverse_symm_cond (e : R₁ ≃+* R₂)
 
 private theorem laurentReverseHom_comp (e : R₁ ≃+* R₂)
     (he : ∀ r, e (ofAdd (1 : ℤ) • r) = ofAdd (-1 : ℤ) • e r) :
-    (laurentReverseHom e.symm (laurentReverse_symm_cond e he)).comp
+    (laurentReverseHom e.symm (e.symm_intertwines_laurentShift he)).comp
         (laurentReverseHom e he) = RingHom.id _ := by
   apply laurent_ringHom_ext
   · intro r
@@ -395,13 +397,11 @@ def laurentReverseEquiv (e : R₁ ≃+* R₂)
     (he : ∀ r, e (ofAdd (1 : ℤ) • r) = ofAdd (-1 : ℤ) • e r) :
     SkewMonoidAlgebra R₁ (Multiplicative ℤ) ≃+* SkewMonoidAlgebra R₂ (Multiplicative ℤ) :=
   let fwd := laurentReverseHom e he
-  let bwd := laurentReverseHom e.symm (laurentReverse_symm_cond e he)
+  let bwd := laurentReverseHom e.symm (e.symm_intertwines_laurentShift he)
   have h1 : bwd.comp fwd = RingHom.id _ := laurentReverseHom_comp e he
-  have h2 : fwd.comp bwd = RingHom.id _ := by
-    apply laurent_ringHom_ext
-    · intro r
-      simp [fwd, bwd, laurentReverseHom]
-    · simp [fwd, bwd, laurentReverseHom]
+  -- The inverse comparison is the same composition for `e.symm`, since `e.symm.symm = e`.
+  have h2 : fwd.comp bwd = RingHom.id _ :=
+    laurentReverseHom_comp e.symm (e.symm_intertwines_laurentShift he)
   { toFun := fwd
     invFun := bwd
     left_inv := RingHom.congr_fun h1
@@ -409,16 +409,23 @@ def laurentReverseEquiv (e : R₁ ≃+* R₂)
     map_mul' := fwd.map_mul
     map_add' := fwd.map_add }
 
+/-- The inverse of Laurent reversal is reversal along the inverse coefficient equivalence. -/
+@[simp]
+theorem laurentReverseEquiv_symm (e : R₁ ≃+* R₂)
+    (he : ∀ r, e (ofAdd (1 : ℤ) • r) = ofAdd (-1 : ℤ) • e r) :
+    (laurentReverseEquiv e he).symm = laurentReverseEquiv e.symm
+      (e.symm_intertwines_laurentShift he) := (rfl)
+
 @[simp]
 theorem laurentReverseEquiv_single (e : R₁ ≃+* R₂)
     (he : ∀ r, e (ofAdd (1 : ℤ) • r) = ofAdd (-1 : ℤ) • e r)
     (n : Multiplicative ℤ) (r : R₁) :
     laurentReverseEquiv e he (single n r) = single n⁻¹ (e r) := by
+  -- The forward map is the Laurent lift taking the shift to its inverse.
   have hdef : laurentReverseEquiv e he (single n r) = laurentReverseHom e he (single n r) := rfl
-  rw [hdef, laurentReverseHom, RingHom.skewLaurentLift_single, RingHom.comp_apply,
-    singleOneRingHom_apply, inv_zpow, ← zpow_neg, coe_shiftUnit_zpow, single_mul_single,
-    one_mul, one_smul, mul_one, ofAdd_neg, ofAdd_toAdd, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom]
+  rw [hdef, laurentReverseHom, RingHom.skewLaurentLift_single, inv_zpow, ← zpow_neg,
+    coe_shiftUnit_zpow]
+  simp [single_mul_single, ofAdd_neg]
 
 @[simp↓]
 theorem laurentReverseEquiv_shiftUnit (e : R₁ ≃+* R₂)
