@@ -7,13 +7,14 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Data.Fintype.Card
-public import Mathlib.Algebra.Module.NatInt
 public import Mathlib.Algebra.Group.Invertible.Defs
-public import Mathlib.Algebra.Order.BigOperators.Expect
+public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Group.Action.Basic
+import Mathlib.Algebra.Module.NatInt
+import Mathlib.Algebra.Order.BigOperators.Expect
 import Mathlib.Data.Fintype.Order
-import Mathlib.Order.ConditionallyCompleteLattice.Indexed
 
 /-!
 # Algebra of finite averages
@@ -25,8 +26,9 @@ projections) once the averaged terms have been shown to coincide.
 
 The mean of finitely many reals is at most their supremum.
 
-The squared deviation from an average also expands into the double sum of centered products.
-This identity is useful for second-moment calculations without any independence assumptions.
+Over any division ring in which `#s ≠ 0`, the squared deviation from an average expands into the
+double sum of centered products. This identity is useful for second-moment calculations without any
+independence assumptions.
 
 ## Main results
 
@@ -34,12 +36,14 @@ This identity is useful for second-moment calculations without any independence 
 * `Fintype.invOf_card_smul_sum_const`: the same over all of a finite type.
 * `Fintype.expect_prod_type`: the mean over `α × β` is the iterated mean.
 * `Fintype.inv_card_mul_sum_le_iSup`: the mean of finitely many reals is at most their supremum.
-* `TauCeti.average_sub_sq_eq_sum_sum`: the squared deviation as a double sum.
+* `Finset.inv_card_mul_sum_sub_sq`: the squared deviation as a double sum.
 -/
 
 public section
 
 open scoped BigOperators
+
+section Invertible
 
 variable {ι R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
 
@@ -51,7 +55,12 @@ theorem Finset.invOf_card_smul_sum_const (s : Finset ι) [Invertible (s.card : R
 /-- Averaging a constant over a finite type returns it. -/
 theorem Fintype.invOf_card_smul_sum_const [Fintype ι] [Invertible (Fintype.card ι : R)] (v : M) :
     ⅟(Fintype.card ι : R) • ∑ _i : ι, v = v := by
-  rw [Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul R, invOf_smul_smul]
+  let : Invertible (Finset.univ.card : R) := ‹_›
+  exact Finset.invOf_card_smul_sum_const (R := R) Finset.univ v
+
+end Invertible
+
+section Expect
 
 /-- The mean over a product of finite types is the iterated mean. -/
 theorem Fintype.expect_prod_type {α β N : Type*} [Fintype α] [Fintype β] [AddCommMonoid N]
@@ -60,28 +69,22 @@ theorem Fintype.expect_prod_type {α β N : Type*} [Fintype α] [Fintype β] [Ad
 
 /-- The mean `(card ι)⁻¹ * ∑ i, f i` of finitely many reals is at most their supremum. For an
 empty index type both sides are `0`. -/
-theorem Fintype.inv_card_mul_sum_le_iSup [Fintype ι] (f : ι → ℝ) :
+theorem Fintype.inv_card_mul_sum_le_iSup {ι : Type*} [Fintype ι] (f : ι → ℝ) :
     (Fintype.card ι : ℝ)⁻¹ * ∑ i, f i ≤ ⨆ i, f i := by
   cases isEmpty_or_nonempty ι
   · simp
-  have h := Finset.expect_le Finset.univ_nonempty fun i (_ : i ∈ Finset.univ) ↦
-    le_ciSup (Finite.bddAbove_range f) i
-  rwa [Fintype.expect_eq_sum_div_card, div_eq_inv_mul] at h
+  simpa only [Fintype.expect_eq_sum_div_card, div_eq_inv_mul] using
+    Finset.expect_le Finset.univ_nonempty fun i _ ↦ Finite.le_ciSup f i
 
-namespace TauCeti
+end Expect
 
-/-- **The squared deviation of an average, as a double sum.** For a nonempty finite index set `s`,
-the square of `(#s)⁻¹ * ∑ i ∈ s, a i - b` is `(#s)⁻¹ ^ 2` times the double sum of
+/-- **The squared deviation of an average, as a double sum.** Over a division ring in which
+`#s ≠ 0`, the square of `(#s)⁻¹ * ∑ i ∈ s, a i - b` is `(#s)⁻¹ ^ 2` times the double sum of
 `(a i - b) * (a j - b)` over `s × s`. -/
-theorem average_sub_sq_eq_sum_sum {ι R : Type*} [Field R] [CharZero R] {s : Finset ι}
-    (hs : s.Nonempty) (a : ι → R) (b : R) :
-    ((s.card : R)⁻¹ * (∑ i ∈ s, a i) - b) ^ 2
-      = (s.card : R)⁻¹ ^ 2 * ∑ i ∈ s, ∑ j ∈ s, (a i - b) * (a j - b) := by
-  -- both normalised sums are expectations, where subtracting a constant is `expect_const`
-  have hexp : ∀ f : ι → R, (s.card : R)⁻¹ * (∑ i ∈ s, f i) = 𝔼 i ∈ s, f i := fun f => by
-    rw [Finset.expect_eq_sum_div_card, div_eq_inv_mul]
+theorem Finset.inv_card_mul_sum_sub_sq {ι R : Type*} [DivisionRing R] (s : Finset ι)
+    (hs : (s.card : R) ≠ 0) (a : ι → R) (b : R) :
+    ((s.card : R)⁻¹ * (∑ i ∈ s, a i) - b) ^ 2 =
+      (s.card : R)⁻¹ ^ 2 * ∑ i ∈ s, ∑ j ∈ s, (a i - b) * (a j - b) := by
   have h1 : (s.card : R)⁻¹ * (∑ i ∈ s, a i) - b = (s.card : R)⁻¹ * ∑ i ∈ s, (a i - b) := by
-    rw [hexp, hexp, Finset.expect_sub_distrib, Finset.expect_const hs]
-  rw [h1, mul_pow, sq (∑ i ∈ s, (a i - b)), Finset.sum_mul_sum]
-
-end TauCeti
+    rw [Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, mul_sub, inv_mul_cancel_left₀ hs]
+  rw [h1, (Nat.cast_commute _ _).inv_left₀.mul_pow, sq (∑ i ∈ s, (a i - b)), Finset.sum_mul_sum]
