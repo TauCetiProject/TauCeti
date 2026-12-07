@@ -284,6 +284,11 @@ theorem compactOpensComap_ofCompactOpensHom
     (ofCompactOpensHom h).compactOpensComap = h :=
   BoundedLatticeHom.ext fun U ↦ CompactOpens.ext <| Set.ext fun x ↦ by simp
 
+@[simp]
+theorem ofCompactOpensHom_compactOpensComap (f : SpectralMap X Y) :
+    ofCompactOpensHom f.compactOpensComap = f :=
+  compactOpensComap_injective (compactOpensComap_ofCompactOpensHom _)
+
 variable (X Y) in
 /-- Spectral maps from a quasi-compact quasi-separated space `X` to a spectral space `Y` correspond
 to bounded lattice homomorphisms from the quasi-compact open subsets of `Y` to those of `X`, through
@@ -292,7 +297,7 @@ noncomputable def compactOpensComapEquiv :
     SpectralMap X Y ≃ BoundedLatticeHom (CompactOpens Y) (CompactOpens X) where
   toFun f := f.compactOpensComap
   invFun := ofCompactOpensHom
-  left_inv _ := compactOpensComap_injective (compactOpensComap_ofCompactOpensHom _)
+  left_inv := ofCompactOpensHom_compactOpensComap
   right_inv := compactOpensComap_ofCompactOpensHom
 
 @[simp]
