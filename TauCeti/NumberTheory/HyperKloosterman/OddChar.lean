@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.GaussSum
 public import TauCeti.NumberTheory.HyperKloosterman.OrthogonalSum
 public import TauCeti.NumberTheory.HyperKloosterman.QuadraticHypergeometric
 import TauCeti.Algebra.BigOperators.GroupWithZero.Units
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.GaussSum
 
@@ -68,11 +69,6 @@ namespace TauCeti
 
 variable {F : Type*} [Field F] [Fintype F] [DecidableEq F] {K : Type*} [CommRing K] [IsDomain K]
   {ψ : AddChar F K}
-
-omit [Fintype F] [DecidableEq F] in
-/-- In odd characteristic `4` is a unit. -/
-private theorem four_ne_zero_of_ringChar_ne_two (hF : ringChar F ≠ 2) : (4 : F) ≠ 0 := by
-  simpa [show (4 : F) = 2 * 2 by norm_num] using Ring.two_ne_zero hF
 
 /-- For a unit `b = 4a`, substituting `z = (1 + w) / 2`, so that `z (1 - z) = (1 - w²) / 4`, and
 grouping `w` by `v = w²`, which has `1 + ρ(v)` square roots, gives
