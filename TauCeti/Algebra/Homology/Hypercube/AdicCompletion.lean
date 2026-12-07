@@ -55,7 +55,9 @@ the completions of those for `H`.
 **Homology of the completion.** When `R` is Noetherian and every vertex module is finite, the
 homology of the total complex of the completed hypercube is the completion of the homology of the
 total complex of `H` (`TauCeti.ChainHypercube.homologyAdicCompletionEquiv`), by
-`LinearMap.homologyAdicCompletionEquiv` applied to the total differential. Consequently a map of
+`LinearMap.homologyAdicCompletionEquiv` applied to the total differential. This comparison is
+natural in maps of hypercubes
+(`TauCeti.ChainHypercube.Hom.homologyAdicCompletionEquiv_comp_homologyMap`), so a map of
 such hypercubes that is a quasi-isomorphism of total complexes completes to one
 (`TauCeti.ChainHypercube.Hom.bijective_homologyMap_total_adicCompletion`). Without finiteness the
 two homologies need not agree.
@@ -79,6 +81,8 @@ two homologies need not agree.
   `TauCeti.ChainHypercube.transfer_adicCompletion`: completion commutes with the transfer.
 * `TauCeti.ChainHypercube.homologyAdicCompletionEquiv_mk`: the homology comparison on classes of
   images of completed cycles.
+* `TauCeti.ChainHypercube.Hom.homologyAdicCompletionEquiv_comp_homologyMap`: the homology
+  comparison is natural in maps of hypercubes.
 * `TauCeti.ChainHypercube.Hom.bijective_homologyMap_total_adicCompletion`: completion preserves
   quasi-isomorphisms of hypercubes of finite modules over a Noetherian ring.
 
@@ -380,6 +384,30 @@ private theorem piEquivOfFintype_symm_total_apply (F : Hom H H')
 
 variable [IsNoetherianRing R] [∀ S, Module.Finite R (C S)] [∀ S, Module.Finite R (C' S)]
 
+/-- **Naturality of `homologyAdicCompletionEquiv`.** For a map `F` of hypercubes of finite modules
+over a Noetherian ring, the isomorphisms `ChainHypercube.homologyAdicCompletionEquiv` carry the map
+induced on the homology of the total complexes by the completion of `F` to the completion of the
+map induced by `F`. -/
+theorem homologyAdicCompletionEquiv_comp_homologyMap (F : Hom H H') :
+    (H'.homologyAdicCompletionEquiv I).toLinearMap ∘ₗ
+        homologyMap (F.adicCompletion I).total (H.adicCompletion I).total_comp_total
+          (H'.adicCompletion I).total_comp_total (F.adicCompletion I).total_comm.symm =
+      AdicCompletion.map I (homologyMap F.total H.total_comp_total H'.total_comp_total
+        F.total_comm.symm) ∘ₗ (H.homologyAdicCompletionEquiv I).toLinearMap := by
+  have hpi : (AdicCompletion.piEquivOfFintype I C').symm.toLinearMap ∘ₗ
+      (F.adicCompletion I).total =
+        AdicCompletion.map I F.total ∘ₗ (AdicCompletion.piEquivOfFintype I C).symm.toLinearMap :=
+    LinearMap.ext (piEquivOfFintype_symm_total_apply I F)
+  refine LinearMap.ext fun c ↦ ?_
+  have h := congr($(LinearMap.homologyAdicCompletionEquiv_comp_homologyMap I F.total
+    H.total_comp_total H'.total_comp_total F.total_comm.symm)
+    ((AdicCompletion.piEquivOfFintype I C).symm.homologyEquiv _ _
+      (piEquivOfFintype_symm_comp_total I H) c))
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_homologyEquiv,
+    homologyMap_homologyMap] at h
+  simp only [homologyAdicCompletionEquiv, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.trans_apply, LinearEquiv.coe_homologyEquiv, homologyMap_homologyMap, hpi, ← h]
+
 omit [DecidableEq ι] in
 /-- **Completion preserves quasi-isomorphisms of finite hypercubes.** If a map of hypercubes of
 finite modules over a Noetherian ring induces a bijection on the homology of the total complexes,
@@ -390,26 +418,10 @@ theorem bijective_homologyMap_total_adicCompletion (F : Hom H H')
     Bijective (homologyMap (F.adicCompletion I).total (H.adicCompletion I).total_comp_total
       (H'.adicCompletion I).total_comp_total (F.adicCompletion I).total_comm.symm) := by
   classical
-  -- Compare with the completion of the total map through the comparisons of the total complexes.
-  let E := (AdicCompletion.piEquivOfFintype I C).symm.homologyEquiv
-    (H.adicCompletion I).total_comp_total (AdicCompletion.map_comp_map_eq_zero I H.total_comp_total)
-    (piEquivOfFintype_symm_comp_total I H)
-  let E' := (AdicCompletion.piEquivOfFintype I C').symm.homologyEquiv
-    (H'.adicCompletion I).total_comp_total
-    (AdicCompletion.map_comp_map_eq_zero I H'.total_comp_total)
-    (piEquivOfFintype_symm_comp_total I H')
-  have hcomm : ⇑E' ∘ ⇑(homologyMap (F.adicCompletion I).total (H.adicCompletion I).total_comp_total
-      (H'.adicCompletion I).total_comp_total (F.adicCompletion I).total_comm.symm) =
-        ⇑(homologyMap (AdicCompletion.map I F.total)
-          (AdicCompletion.map_comp_map_eq_zero I H.total_comp_total)
-          (AdicCompletion.map_comp_map_eq_zero I H'.total_comp_total)
-          (AdicCompletion.map_comp_eq_comp_map I F.total_comm.symm)) ∘ ⇑E := by
-    funext c
-    obtain ⟨⟨x, hx⟩, rfl⟩ := homologyπ_surjective _ _ c
-    simp [E, E', piEquivOfFintype_symm_total_apply]
-  rw [← E'.bijective.of_comp_iff', hcomm]
-  exact (bijective_homologyMap_adicCompletionMap I F.total H.total_comp_total H'.total_comp_total
-    F.total_comm.symm hF).comp E.bijective
+  have h := congr(⇑$(homologyAdicCompletionEquiv_comp_homologyMap I F))
+  simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap] at h
+  rw [← (H'.homologyAdicCompletionEquiv I).bijective.of_comp_iff', h]
+  exact (AdicCompletion.map_bijective I hF).comp (H.homologyAdicCompletionEquiv I).bijective
 
 end Hom
 
