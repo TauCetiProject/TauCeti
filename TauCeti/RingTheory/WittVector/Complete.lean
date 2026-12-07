@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.WittVector.TeichmullerSeries
 public import TauCeti.RingTheory.Valuation.Integers
 public import TauCeti.Topology.Algebra.Valued.NormedValued
 import Mathlib.RingTheory.AdicCompletion.Functoriality
+import Mathlib.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.AdicCompletion.Finite
 import TauCeti.RingTheory.AdicCompletion.Sup
 import TauCeti.RingTheory.Ideal.Operations
@@ -33,6 +34,8 @@ with pair of definition `(A_inf, (p, [ϖ]))`.
   ideal `J` if and only if the first `n` coordinates of `x` and `y` are congruent modulo `J`.
 * `WittVector.pow_dvd_coeff_of_mem_span_p_teichmuller_pow`: the first `m` coordinates
   of an element of `(p, [ϖ]) ^ (m + n)` are divisible by `ϖ ^ n`.
+* `WittVector.exists_sub_eq_p_mul`: over a perfect ring of characteristic `p`, two Witt vectors
+  with the same zeroth coordinate differ by a multiple of `p`.
 * `WittVector.mem_span_p_teichmuller_pow_of_pow_dvd_coeff`: conversely, if `R` is
   perfect, a Witt vector whose `i`-th coordinate is divisible by `ϖ ^ ((n - i) * p ^ i)` for
   every `i < n` lies in `(p, [ϖ]) ^ n`.
@@ -140,6 +143,13 @@ theorem span_p_teichmuller_eq_top_iff {ϖ : R} :
 section PerfectRing
 
 variable [PerfectRing R p]
+
+/-- Over a perfect ring of characteristic `p`, two Witt vectors with the same zeroth coordinate
+differ by a multiple of `p`. -/
+theorem exists_sub_eq_p_mul {x y : 𝕎 R} (h : x.coeff 0 = y.coeff 0) :
+    ∃ z, x - y = (p : 𝕎 R) * z :=
+  Ideal.mem_span_singleton.mp ((mem_span_p_iff_coeff_zero_eq_zero (x - y)).mpr <| by
+    rw [← constantCoeff_apply, map_sub, constantCoeff_apply, constantCoeff_apply, h, sub_self])
 
 /-- If `R` is perfect and the `i`-th coordinate of `x` is divisible by `ϖ ^ ((n - i) * p ^ i)`
 for every `i < n`, then `x` lies in `(p, [ϖ]) ^ n`. -/

@@ -17,6 +17,7 @@ import Mathlib.RingTheory.WittVector.Teichmuller
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
 import TauCeti.RingTheory.Perfect.TensorProduct
+import TauCeti.RingTheory.WittVector.Complete
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 
 /-!
@@ -71,12 +72,6 @@ noncomputable section
 open scoped TensorProduct
 
 namespace WittVector
-
-private theorem exists_sub_eq_p_mul {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [CharP A p]
-    [PerfectRing A p] {x y : WittVector p A} (h : x.coeff 0 = y.coeff 0) :
-    ∃ z, x - y = (p : WittVector p A) * z :=
-  Ideal.mem_span_singleton.mp ((mem_span_p_iff_coeff_zero_eq_zero (x - y)).mpr <| by
-    rw [← constantCoeff_apply, map_sub, constantCoeff_apply, constantCoeff_apply, h, sub_self])
 
 private theorem mk_tmul_eq_of_coeff_zero_eq_left {p : ℕ} [Fact p.Prime] {k R B : Type*}
     [CommRing k] [CommRing R] [CommRing B]
