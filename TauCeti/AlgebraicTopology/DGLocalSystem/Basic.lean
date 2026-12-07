@@ -44,6 +44,8 @@ space do not depend on the chosen basepoints
 * `TauCeti.DGLocalSystem B b R`: DG local systems on `(B, b)`.
 * `TauCeti.DGLocalSystem.pullback R f hf`: the pullback along a based map.
 * `TauCeti.DGLocalSystem.pullbackId`, `TauCeti.DGLocalSystem.pullbackComp`: its functoriality.
+* `TauCeti.DGLocalSystem.pullbackCompOfEq`: the pullback along a map equal to a composite is the
+  composite of the pullbacks.
 * `TauCeti.DGLocalSystemFamily β R`: DG local systems on a space with chosen basepoints.
 * `TauCeti.DGLocalSystemFamily.pullback R f hf`: their pullback along a map preserving the chosen
   basepoints, with `pullbackId` and `pullbackComp`.
@@ -175,6 +177,21 @@ theorem pullbackComp_inv_app (g : C(B', B'')) (f : C(B, B')) (hg : g b' = b'') (
         eqToHom (by rw [pullback, loopChainMap_comp R g f hg hf]) := by
   rw [pullbackComp, Iso.trans_inv, NatTrans.comp_app, eqToIso.inv, eqToHom_app, ← Iso.app_inv,
     DGRightModuleCat.restrictScalarsComp_app]
+
+/-- The pullback along a map `χ` equal to a composite `g ∘ f` is isomorphic to the composite of
+the pullbacks along `g` and `f`: `TauCeti.DGLocalSystem.pullbackComp` read along `g ∘ f = χ`. -/
+def pullbackCompOfEq (g : C(B', B'')) (f : C(B, B')) (χ : C(B, B'')) (hg : g b' = b'')
+    (hf : f b = b') (hχ : χ b = b'') (h : g.comp f = χ) :
+    pullback.{uM} R χ hχ ≅ pullback R g hg ⋙ pullback R f hf :=
+  eqToIso (by subst h; rfl) ≪≫ pullbackComp R g f hg hf
+
+/-- Along the composite itself, `TauCeti.DGLocalSystem.pullbackCompOfEq` is
+`TauCeti.DGLocalSystem.pullbackComp`. -/
+@[simp]
+theorem pullbackCompOfEq_rfl (g : C(B', B'')) (f : C(B, B')) (hg : g b' = b'') (hf : f b = b')
+    (hχ : (g.comp f) b = b'') :
+    pullbackCompOfEq.{uM} R g f (g.comp f) hg hf hχ rfl = pullbackComp R g f hg hf := by
+  rw [pullbackCompOfEq, eqToIso_refl, Iso.refl_trans]
 
 /-- The inverse of `pullbackComp` is the identity of the underlying elements. -/
 theorem restrictScalarsEquiv_pullbackComp_inv_app_apply (g : C(B', B'')) (f : C(B, B'))

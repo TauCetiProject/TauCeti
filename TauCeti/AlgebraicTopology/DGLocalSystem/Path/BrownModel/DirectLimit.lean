@@ -52,8 +52,8 @@ stage instead of its Morse model.
 
 ## Main results
 
-* `TauCeti.BrownModel.homologyMap_directMap_pullbackFibrationHomologyIso_hom`: a direct map with
-  pulled-back coefficients is the map of homotopy pullbacks.
+* `TauCeti.BrownModel.pullbackDirectSystemMap_comp_pullbackFibrationHomologyIso_hom`: Brown's
+  isomorphisms carry the transition maps to the maps of base changes.
 * `TauCeti.BrownModel.isColimitPullbackDirectSystemCocone`: the homology of the total space is the
   colimit of the direct system.
 * `TauCeti.BrownModel.exists_isColimit_pullbackDirectSystemCocone`: the same with chosen Brown
@@ -75,144 +75,6 @@ namespace TauCeti
 open CategoryTheory Limits HomologicalComplex MooreReplacement Topology
 
 namespace BrownModel
-
-section Transition
-
-variable {E B B' X : Type} [TopologicalSpace E] [TopologicalSpace B] [TopologicalSpace B']
-  [TopologicalSpace X] [PathConnectedSpace B] [PathConnectedSpace B'] {b : B} {b' : B'} {x : X}
-  {H : Type*} {R : Type} [CommRing R] {P Q : Type} {ind : P → ℤ} {indQ : Q → ℤ}
-  (M : BrownModel B b H R P ind) (N : BrownModel B' b' H R Q indQ) {φ : C(B, B')} {hφ : φ b = b'}
-
-omit [PathConnectedSpace B] in
-/-- Coefficient maps of a Brown model compose, in homology. -/
-@[reassoc]
-private theorem homologyMap_coefficientCochainComplexMap_comp
-    {𝓐 𝓑 𝓒 : DGLocalSystem.{0} B b R} (a : 𝓐 ⟶ 𝓑) (c : 𝓑 ⟶ 𝓒) (i : ℤ) :
-    homologyMap (M.cocycle.coefficientCochainComplexMap _ _ (a ≫ c)) i =
-      homologyMap (M.cocycle.coefficientCochainComplexMap _ _ a) i ≫
-        homologyMap (M.cocycle.coefficientCochainComplexMap _ _ c) i := by
-  rw [DGRightModuleCat.comp_eq_comp, RowFiniteTwistingCocycle.coefficientCochainComplexMap_comp,
-    homologyMap_comp]
-
-omit [PathConnectedSpace B] [PathConnectedSpace B'] in
-/-- The direct map is natural in the coefficients, in homology. -/
-@[reassoc]
-private theorem homologyMap_pullback_map_directMap
-    (ν : RowFiniteContinuationCocycle (M.cocycle.map (loopChainMap R φ hφ)) N.cocycle)
-    {𝓖 𝓗 : DGLocalSystem.{0} B' b' R} (g : 𝓖 ⟶ 𝓗) (i : ℤ) :
-    homologyMap (M.cocycle.coefficientCochainComplexMap _ _
-        ((DGLocalSystem.pullback R φ hφ).map g)) i ≫ homologyMap (ν.directMap 𝓗) i =
-      homologyMap (ν.directMap 𝓖) i ≫
-        homologyMap (N.cocycle.coefficientCochainComplexMap _ _ g) i := by
-  rw [← homologyMap_comp, ← homologyMap_comp,
-    RowFiniteContinuationCocycle.coefficientCochainComplexMap_pullback_map_comp_directMap]
-
-/-- The transition lemma `TauCeti.BrownModel.homologyMap_directMap_pullbackFibrationHomologyIso_hom`
-for the Moore-path replacement `q' : E'_q → X` itself, through the quasi-isomorphisms of DG local
-systems of its base changes. -/
-private theorem homologyMap_directMap_fibrationHomologyIso_pullbackFst_hom
-    (ν : RowFiniteContinuationCocycle (M.cocycle.map (loopChainMap R φ hφ)) N.cocycle)
-    {k : P → cubicalChainModule (MoorePathFrom B' b') H R}
-    (hk_mem : ∀ x, k x ∈ cubicalChainModuleGrading (MoorePathFrom B' b') H R (-ind x - 1))
-    (hk : ∀ x, cubicalChainModuleDifferential (MoorePathFrom B' b') H R (k x) +
-        rowFiniteSignedMap (R := R) (A := loopChainAlgebra B' b' R)
-          (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R) k
-          ((M.cocycle.map (loopChainMap R φ hφ)).m x) =
-      cubicalChainModuleLinearMap R (MoorePathFrom.map φ hφ) (M.comparison x) -
-        Finsupp.linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x))
-    (ψ : C(B', X)) (hψ : ψ b' = x) (hχ : (ψ.comp φ) b = x) (q : C(E, X))
-    (h : TopCat.of {y : B × MooreReplacement q // (ψ.comp φ) y.1 = endpoint q y.2} ⟶
-      TopCat.of {y : B' × MooreReplacement q // ψ y.1 = endpoint q y.2})
-    (hsq : (TopCat.pullbackFst (TopCat.ofHom ψ) (TopCat.ofHom (endpoint q))).hom.comp h.hom =
-      φ.comp (TopCat.pullbackFst (TopCat.ofHom (ψ.comp φ)) (TopCat.ofHom (endpoint q))).hom)
-    (hh : h ≫ TopCat.pullbackSnd (TopCat.ofHom ψ) (TopCat.ofHom (endpoint q)) =
-      TopCat.pullbackSnd (TopCat.ofHom (ψ.comp φ)) (TopCat.ofHom (endpoint q))) (n : ℕ) :
-    homologyMap (M.cocycle.coefficientCochainComplexMap _ _
-        ((DGLocalSystem.pullbackComp R ψ φ hψ hφ).hom.app
-          (fibrationLocalSystem R (endpoint q) x))) (-n) ≫
-      homologyMap (ν.directMap ((DGLocalSystem.pullback R ψ hψ).obj
-        (fibrationLocalSystem R (endpoint q) x))) (-n) ≫
-        (isoOfQuasiIsoAt (N.cocycle.coefficientCochainComplexMap _ _
-          (fibrationLocalSystemPullbackSndMap R (endpoint q) ψ hψ)) (-n)).inv ≫
-          (N.fibrationHomologyIso
-            (TopCat.pullbackFst (TopCat.ofHom ψ) (TopCat.ofHom (endpoint q))).hom n).hom =
-      (isoOfQuasiIsoAt (M.cocycle.coefficientCochainComplexMap _ _
-          (fibrationLocalSystemPullbackSndMap R (endpoint q) (ψ.comp φ) hχ)) (-n)).inv ≫
-        (M.fibrationHomologyIso
-          (TopCat.pullbackFst (TopCat.ofHom (ψ.comp φ)) (TopCat.ofHom (endpoint q))).hom n).hom ≫
-          homologyMap ((normalizedCubicalChainComplex R).map h) n := by
-  -- Paste the base-change squares, move the direct map across the base change along `ψ`, and
-  -- read the direct map of the square of `h` as the map of total spaces.
-  rw [Iso.eq_inv_comp, isoOfQuasiIsoAt_hom, ← homologyMap_comp_assoc,
-    ← RowFiniteTwistingCocycle.coefficientCochainComplexMap_comp, ← DGRightModuleCat.comp_eq_comp,
-    fibrationLocalSystemPullbackSndMap_comp_pullbackComp_hom_app R (endpoint q) ψ φ hψ hφ hχ h
-      hsq hh, homologyMap_coefficientCochainComplexMap_comp, Category.assoc,
-    homologyMap_pullback_map_directMap_assoc, isoOfQuasiIsoAt_hom_inv_id_assoc,
-    fibrationHomologyIso_hom, fibrationHomologyIso_hom, ← homologyMap_comp_assoc,
-    ← homologyMap_comp_assoc, ← RowFiniteContinuationCocycle.fibrationDirectMap_eq_comp_directMap,
-    homologyMap_fibrationDirectMap_comp_projFibrationComparisonCochainMap M N ν hk_mem hk,
-    homologyMap_comp_assoc]
-  -- The source of `h` is the base change only up to unfolding the coercion of `TopCat.ofHom`,
-  -- which `rw` and `simp` do not see through.
-  exact congrArg (_ ≫ ·) (extendHomologyIso_hom_naturality
-    ((normalizedCubicalChainComplex R).map h) ComplexShape.embeddingDownNat rfl)
-
-/-- **Direct maps between stages are maps of homotopy pullbacks.** Let `φ : B → B'` be a map of
-path-connected spaces, `ψ : B' → X` and `χ = ψ ∘ φ` maps to a space `X`, `q : E → X` any map, `M`
-and `N` Brown models at `b` and `b'`, and `ν` a continuation cocycle lifting `φ` with its homotopy
-`k`, as given by `TauCeti.BrownModel.exists_rowFiniteContinuationCocycle_map_homotopy`. Under the
-isomorphisms `H(B; χ^* C_*(F'_q)) ≅ H_n(B ×_X E'_q)` and `H(B'; ψ^* C_*(F'_q)) ≅ H_n(B' ×_X E'_q)`
-(`TauCeti.BrownModel.pullbackFibrationHomologyIso`), the direct map `φ_*` with coefficients in
-`ψ^* C_*(F'_q)`, read through `χ^* = φ^* ψ^*`, is the map induced by the map
-`h : B ×_X E'_q → B' ×_X E'_q`, `(y, e) ↦ (φ y, e)`, of base changes of the Moore-path
-replacement `E'_q → X`. -/
-@[reassoc]
-theorem homologyMap_directMap_pullbackFibrationHomologyIso_hom
-    (ν : RowFiniteContinuationCocycle (M.cocycle.map (loopChainMap R φ hφ)) N.cocycle)
-    {k : P → cubicalChainModule (MoorePathFrom B' b') H R}
-    (hk_mem : ∀ x, k x ∈ cubicalChainModuleGrading (MoorePathFrom B' b') H R (-ind x - 1))
-    (hk : ∀ x, cubicalChainModuleDifferential (MoorePathFrom B' b') H R (k x) +
-        rowFiniteSignedMap (R := R) (A := loopChainAlgebra B' b' R)
-          (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R) k
-          ((M.cocycle.map (loopChainMap R φ hφ)).m x) =
-      cubicalChainModuleLinearMap R (MoorePathFrom.map φ hφ) (M.comparison x) -
-        Finsupp.linearCombination (loopChainAlgebra B' b' R) N.comparison (ν.ν x))
-    (ψ : C(B', X)) (hψ : ψ b' = x) (χ : C(B, X)) (hχ : χ b = x) (hψφ : ψ.comp φ = χ)
-    (q : C(E, X))
-    (h : TopCat.of {y : B × MooreReplacement q // χ y.1 = endpoint q y.2} ⟶
-      TopCat.of {y : B' × MooreReplacement q // ψ y.1 = endpoint q y.2})
-    (hh₁ : h ≫ TopCat.pullbackFst (TopCat.ofHom ψ) (TopCat.ofHom (endpoint q)) =
-      TopCat.pullbackFst (TopCat.ofHom χ) (TopCat.ofHom (endpoint q)) ≫ TopCat.ofHom φ)
-    (hh₂ : h ≫ TopCat.pullbackSnd (TopCat.ofHom ψ) (TopCat.ofHom (endpoint q)) =
-      TopCat.pullbackSnd (TopCat.ofHom χ) (TopCat.ofHom (endpoint q))) (n : ℕ) :
-    homologyMap (M.cocycle.coefficientCochainComplexMap _ _
-        ((DGLocalSystem.pullbackCompOfEq R ψ φ χ hψ hφ hχ hψφ).hom.app
-          (fibrationLocalSystem R q x))) (-n) ≫
-      homologyMap (ν.directMap ((DGLocalSystem.pullback R ψ hψ).obj
-        (fibrationLocalSystem R q x))) (-n) ≫
-        (N.pullbackFibrationHomologyIso ψ hψ q n).hom =
-      (M.pullbackFibrationHomologyIso χ hχ q n).hom ≫
-        homologyMap ((normalizedCubicalChainComplex R).map h) n := by
-  subst hψφ
-  set e := DGLocalSystem.pullbackComp R ψ φ hψ hφ
-  set ι := fibrationLocalSystemMap R (b := x) (incl q) (endpoint_comp_incl q)
-  -- Move the inclusion of `q` into its Moore-path replacement across the direct map and `e`.
-  have hnat : e.hom.app (fibrationLocalSystem R q x) ≫
-      (DGLocalSystem.pullback R φ hφ).map ((DGLocalSystem.pullback R ψ hψ).map ι) =
-      (DGLocalSystem.pullback R (ψ.comp φ) hχ).map ι ≫
-        e.hom.app (fibrationLocalSystem R (endpoint q) x) :=
-    (e.hom.naturality ι).symm
-  rw [DGLocalSystem.pullbackCompOfEq_rfl, pullbackFibrationHomologyIso_hom,
-    pullbackFibrationHomologyIso_hom, ← homologyMap_pullback_map_directMap_assoc,
-    ← homologyMap_coefficientCochainComplexMap_comp_assoc, hnat,
-    homologyMap_coefficientCochainComplexMap_comp, Category.assoc,
-    homologyMap_directMap_fibrationHomologyIso_pullbackFst_hom M N ν hk_mem hk ψ hψ hχ q h
-      (congrArg TopCat.Hom.hom hh₁) hh₂ n]
-  -- both sides now agree up to the local abbreviation `ι`
-  simp only [Category.assoc]
-  rfl
-
-end Transition
 
 section DirectLimit
 
@@ -294,6 +156,27 @@ variable [∀ n, PathConnectedSpace (F.obj n)]
         Finsupp.linearCombination (loopChainAlgebra (F.obj (n + 1)) (b (n + 1)) R)
           (M (n + 1)).comparison ((ν n).ν y))
 
+include hν in
+/-- **Brown's isomorphisms are natural along the direct system.** The transition map
+`TauCeti.BrownModel.pullbackDirectSystemMap` followed by Brown's isomorphism
+`H(Fₙ₊₁; dₙ₊₁^* C_*(F'_q)) ≅ H_k(Fₙ₊₁ ×_X E'_q)` is Brown's isomorphism at `Fₙ` followed by the map
+`Fₙ ×_X E'_q → Fₙ₊₁ ×_X E'_q` of base changes. -/
+@[reassoc]
+theorem pullbackDirectSystemMap_comp_pullbackFibrationHomologyIso_hom (n : ℕ) :
+    pullbackDirectSystemMap d q hb hx R M ν k n ≫
+        ((M (n + 1)).pullbackFibrationHomologyIso (d.ι.app (n + 1)).hom (hx (n + 1)) q k).hom =
+      ((M n).pullbackFibrationHomologyIso (d.ι.app n).hom (hx n) q k).hom ≫
+        homologyMap ((normalizedCubicalChainComplex R).map
+          ((d.pullbackFunctor (TopCat.ofHom (endpoint q))).map (homOfLE (n.le_add_right 1))))
+          k := by
+  obtain ⟨c, hc_mem, hc⟩ := hν n
+  rw [pullbackDirectSystemMap, Category.assoc]
+  -- The base changes along the legs are those of `Cocone.pullbackFunctor` only up to unfolding
+  -- the coercions of `TopCat.ofHom`, so the transition lemma is applied up to defeq.
+  exact homologyMap_directMap_pullbackFibrationHomologyIso_hom (M n) (M (n + 1)) (ν n) hc_mem hc _
+    (hx (n + 1)) _ (hx n) _ q _ (CommSq.pullbackMapOfCompEq_comp_pullbackFst _ _ _)
+    ((CommSq.pullbackMapOfCompEq_comp_pullbackSnd _ _ _).trans (Category.comp_id _)) k
+
 /-- The map `H(Fₙ; dₙ^* C_*(F'_q)) → H_k(E)` of the cocone
 `TauCeti.BrownModel.pullbackDirectSystemCocone`: Brown's theorem
 `H(Fₙ; dₙ^* C_*(F'_q)) ≅ H_k(Fₙ ×_X E'_q)` (`TauCeti.BrownModel.pullbackFibrationHomologyIso`),
@@ -324,16 +207,6 @@ theorem pullbackDirectSystemMap_comp_pullbackDirectSystemCoconeι (n : ℕ) :
     pullbackDirectSystemMap d q hb hx R M ν k n ≫
         pullbackDirectSystemCoconeι d q hx R M k (n + 1) =
       pullbackDirectSystemCoconeι d q hx R M k n := by
-  obtain ⟨c, hc_mem, hc⟩ := hν n
-  rw [pullbackDirectSystemMap, pullbackDirectSystemCoconeι, pullbackDirectSystemCoconeι,
-    Category.assoc]
-  -- The base changes along the legs are those of `Cocone.pullbackFunctor` only up to unfolding
-  -- the coercions of `TopCat.ofHom`, so the transition lemma is applied up to defeq.
-  refine (homologyMap_directMap_pullbackFibrationHomologyIso_hom_assoc (M n) (M (n + 1)) (ν n)
-    hc_mem hc _ (hx (n + 1)) _ (hx n) _ q
-    ((d.pullbackFunctor (TopCat.ofHom (endpoint q))).map (homOfLE (n.le_add_right 1)))
-    (CommSq.pullbackMapOfCompEq_comp_pullbackFst _ _ _)
-    ((CommSq.pullbackMapOfCompEq_comp_pullbackSnd _ _ _).trans (Category.comp_id _)) k _).trans ?_
   -- The map of base changes commutes with the projections to `E'_q`, hence to `E`.
   have hm : (d.pullbackFunctor (TopCat.ofHom (endpoint q))).map (homOfLE (n.le_add_right 1)) ≫
       TopCat.ofHom ((proj q).comp (TopCat.pullbackSnd (TopCat.ofHom (d.ι.app (n + 1)).hom)
@@ -342,8 +215,13 @@ theorem pullbackDirectSystemMap_comp_pullbackDirectSystemCoconeι (n : ℕ) :
         (TopCat.ofHom (endpoint q))).hom) :=
     congrArg (· ≫ TopCat.ofHom (proj q))
       ((CommSq.pullbackMapOfCompEq_comp_pullbackSnd _ _ _).trans (Category.comp_id _))
-  exact congrArg (_ ≫ ·) ((homologyMap_comp _ _ _).symm.trans (congrArg (homologyMap · k)
-    (((normalizedCubicalChainComplex R).map_comp _ _).symm.trans (congrArg _ hm))))
+  rw [pullbackDirectSystemCoconeι, pullbackDirectSystemCoconeι,
+    pullbackDirectSystemMap_comp_pullbackFibrationHomologyIso_hom_assoc d q hb hx R M ν k hν n,
+    ← hm]
+  -- Split the map of total spaces by functoriality of `H_k`. The base changes along the legs are
+  -- those of `Cocone.pullbackFunctor` only up to unfolding, so `rw` cannot do this step.
+  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
+    ((normalizedCubicalChainComplex R ⋙ homologyFunctor _ _ k).map_comp _ _).symm)
 
 include hν in
 /-- The cocone of the direct system `TauCeti.BrownModel.pullbackDirectSystem` over the homology
@@ -374,9 +252,9 @@ theorem pullbackDirectSystemCocone_ι_app (n : ℕ) :
 
 /-- **The direct-limit form of Brown's fibration theorem.** Let `Fₙ` be a sequence of
 path-connected `T1` spaces with embedded stages, `c` its colimit and `d` a cocone with apex `X`
-whose induced map `colim Fₙ → X` is a weak homotopy equivalence, as for the finite-dimensional
-approximations of a free loop space by broken geodesics. Let `q : E → X` be any map, `Mₙ` Brown
-models of the stages and `νₙ` continuation cocycles lifting the stage maps, with their homotopies.
+whose induced map `colim Fₙ → X` is a weak homotopy equivalence. Let `q : E → X` be any map, `Mₙ`
+Brown models of the stages and `νₙ` continuation cocycles lifting the stage maps, with their
+homotopies.
 Then `H_k(E)` is the colimit of the homologies `H(Fₙ; dₙ^* C_*(F'_q))` in degree `-k` along the
 direct maps of the `νₙ`, through Brown's theorem on each stage. -/
 def isColimitPullbackDirectSystemCocone {c : Cocone F} (hc : IsColimit c)
@@ -395,12 +273,8 @@ def isColimitPullbackDirectSystemCocone {c : Cocone F} (hc : IsColimit c)
         normalizedCubicalChainComplex R ⋙ HomologicalComplex.homologyFunctor _ _ k :=
     NatTrans.ofSequence
       (fun n ↦ ((M n).pullbackFibrationHomologyIso (d.ι.app n).hom (hx n) q k).hom) fun n ↦ by
-        obtain ⟨c, hc_mem, hc⟩ := hν n
-        rw [pullbackDirectSystem_map_homOfLE_succ, pullbackDirectSystemMap]
-        exact (Category.assoc _ _ _).trans (homologyMap_directMap_pullbackFibrationHomologyIso_hom
-          (M n) (M (n + 1)) (ν n) hc_mem hc _ (hx (n + 1)) _ (hx n) _ q _
-          (CommSq.pullbackMapOfCompEq_comp_pullbackFst _ _ _)
-          ((CommSq.pullbackMapOfCompEq_comp_pullbackSnd _ _ _).trans (Category.comp_id _)) k)
+        rw [pullbackDirectSystem_map_homOfLE_succ]
+        exact pullbackDirectSystemMap_comp_pullbackFibrationHomologyIso_hom d q hb hx R M ν k hν n
   have : ∀ n, IsIso (α.app n) := fun n ↦
     inferInstanceAs (IsIso ((M n).pullbackFibrationHomologyIso (d.ι.app n).hom (hx n) q k).hom)
   have : IsIso α := NatIso.isIso_of_isIso_app α
@@ -413,9 +287,9 @@ def isColimitPullbackDirectSystemCocone {c : Cocone F} (hc : IsColimit c)
     fun n ↦ ?_)
   -- The leg of the precomposed cocone is Brown's isomorphism followed by the projection
   -- `Fₙ ×_X E'_q → E'_q`; composing with `E'_q → E` gives the leg of the cocone.
-  rw [pullbackDirectSystemCocone_ι_app, pullbackDirectSystemCoconeι]
-  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) ((homologyMap_comp _ _ _).symm.trans
-    (congrArg (homologyMap · k) ((normalizedCubicalChainComplex R).map_comp _ _).symm)))
+  rw [pullbackDirectSystemCocone_ι_app, pullbackDirectSystemCoconeι, TopCat.ofHom_comp,
+    Functor.map_comp, homologyMap_comp]
+  rfl
 
 /-- **The direct-limit form of Brown's fibration theorem, with chosen models.** In the setting of
 `TauCeti.BrownModel.isColimitPullbackDirectSystemCocone`, Brown models of the path-connected stages

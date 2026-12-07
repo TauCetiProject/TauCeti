@@ -42,8 +42,6 @@ homology are computed from those of the original fibration.
   `C_*(F'_p) → g^* C_*(F'_{p'})` induced by a commutative square.
 * `TauCeti.fibrationLocalSystemPullbackSndMap R p' g hg`: the morphism induced by the base change
   square of `p'` along `g`.
-* `TauCeti.DGLocalSystem.pullbackCompOfEq`: the pullback along a map equal to a composite is the
-  composite of the pullbacks.
 
 ## Main results
 
@@ -75,30 +73,6 @@ open CategoryTheory MulOpposite ContinuousMap
 namespace TauCeti
 
 universe u
-
-namespace DGLocalSystem
-
-universe uM
-
-variable {B B' B'' : Type*} [TopologicalSpace B] [TopologicalSpace B'] [TopologicalSpace B'']
-  {b : B} {b' : B'} {b'' : B''} (R : Type*) [CommRing R]
-
-/-- The pullback along a map `χ` equal to a composite `g ∘ f` is isomorphic to the composite of
-the pullbacks along `g` and `f`: `TauCeti.DGLocalSystem.pullbackComp` read along `g ∘ f = χ`. -/
-def pullbackCompOfEq (g : C(B', B'')) (f : C(B, B')) (χ : C(B, B'')) (hg : g b' = b'')
-    (hf : f b = b') (hχ : χ b = b'') (h : g.comp f = χ) :
-    pullback.{uM} R χ hχ ≅ pullback R g hg ⋙ pullback R f hf :=
-  eqToIso (by subst h; rfl) ≪≫ pullbackComp R g f hg hf
-
-/-- Along the composite itself, `TauCeti.DGLocalSystem.pullbackCompOfEq` is
-`TauCeti.DGLocalSystem.pullbackComp`. -/
-@[simp]
-theorem pullbackCompOfEq_rfl (g : C(B', B'')) (f : C(B, B')) (hg : g b' = b'') (hf : f b = b')
-    (hχ : (g.comp f) b = b'') :
-    pullbackCompOfEq.{uM} R g f (g.comp f) hg hf hχ rfl = pullbackComp R g f hg hf := by
-  rw [pullbackCompOfEq, eqToIso_refl, Iso.refl_trans]
-
-end DGLocalSystem
 
 section SquareMap
 
