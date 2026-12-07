@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Category.ModuleCat.Finrank
 public import TauCeti.Algebra.Homology.ShortComplex.ModuleCat
 import Mathlib.Algebra.Category.ModuleCat.EpiMono
 import TauCeti.Algebra.Homology.EulerCharacteristic.Finite
+import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
 
 /-!
@@ -51,7 +52,8 @@ the dichotomy of positive and negative simplices. The homology dimension in degr
 change when `f` is bijective in degree `q`, surjective in degree `q + 1` and injective in degree
 `q - 1`, over any ring: `f` is then a quasi-isomorphism in degree `q`
 (`ChainComplex.quasiIsoAt_of_surjective_of_injective`,
-`ChainComplex.finrank_homology_eq_of_surjective_of_injective`).
+`ChainComplex.finrank_homology_eq_of_surjective_of_injective`). This is the case of complexes of
+modules indexed by `ℕ` of `HomologicalComplex.quasiIsoAt_of_epi_of_isIso_of_mono`.
 
 Over any ring, both Euler characteristics of a complex indexed by `ℕ` unfold to the alternating
 sums `∑ᶠ i, (-1)ⁱ · finrank` (`ChainComplex.eulerChar_eq_finsum_finrank` and
@@ -96,7 +98,9 @@ theorem homologyEulerChar_eq_finsum_finrank :
     ComplexShape.eulerCharSignsDownNat_χ, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one]
 
 /-- A chain map of complexes of modules that is bijective in degree `q`, surjective in degree
-`q + 1` and injective in degree `q - 1` is a quasi-isomorphism in degree `q`. -/
+`q + 1` and injective in degree `q - 1` is a quasi-isomorphism in degree `q`. This is
+`HomologicalComplex.quasiIsoAt_of_epi_of_isIso_of_mono` for complexes of modules indexed by `ℕ`,
+where the degrees around `q` are `q + 1` and `q - 1`. -/
 theorem quasiIsoAt_of_surjective_of_injective {L : ChainComplex (ModuleCat.{v} R) ℕ} (f : K ⟶ L)
     {q : ℕ} (hsurj₁ : Function.Surjective (f.f (q + 1)).hom)
     (hsurj : Function.Surjective (f.f q).hom) (hinj : Function.Injective (f.f q).hom)
@@ -105,13 +109,14 @@ theorem quasiIsoAt_of_surjective_of_injective {L : ChainComplex (ModuleCat.{v} R
     cases q with
     | zero => exact ChainComplex.next_nat_zero
     | succ n => exact ChainComplex.next_nat_succ n
-  rw [quasiIsoAt_iff' f (q + 1) q (q - 1) (ChainComplex.prev ℕ q) hk]
-  let φ := (HomologicalComplex.shortComplexFunctor' (ModuleCat.{v} R) (ComplexShape.down ℕ)
-    (q + 1) q (q - 1)).map f
-  have : Epi φ.τ₁ := (ModuleCat.epi_iff_surjective _).2 hsurj₁
-  have : IsIso φ.τ₂ := (ConcreteCategory.isIso_iff_bijective _).2 ⟨hinj, hsurj⟩
-  have : Mono φ.τ₃ := (ModuleCat.mono_iff_injective _).2 hinj₁
-  exact ShortComplex.quasiIso_of_epi_of_isIso_of_mono φ
+  have : Epi (f.f ((ComplexShape.down ℕ).prev q)) := by
+    rw [ChainComplex.prev ℕ q]
+    exact (ModuleCat.epi_iff_surjective _).2 hsurj₁
+  have : IsIso (f.f q) := (ConcreteCategory.isIso_iff_bijective _).2 ⟨hinj, hsurj⟩
+  have : Mono (f.f ((ComplexShape.down ℕ).next q)) := by
+    rw [hk]
+    exact (ModuleCat.mono_iff_injective _).2 hinj₁
+  exact HomologicalComplex.quasiIsoAt_of_epi_of_isIso_of_mono f q
 
 /-- A chain map of complexes of modules that is bijective in degree `q`, surjective in degree
 `q + 1` and injective in degree `q - 1` keeps the rank of the homology in degree `q`. -/

@@ -102,7 +102,9 @@ positive degrees, to one with the same properties
 (`CochainComplex.map_augmentation_comp_d`, `CochainComplex.map_augmentation_exact` and
 `CochainComplex.map_exactAt_succ`).
 Every morphism between acyclic complexes is a quasi-isomorphism
-(`HomologicalComplex.quasiIso_of_acyclic`).
+(`HomologicalComplex.quasiIso_of_acyclic`). A morphism of complexes that is an epimorphism in
+degree `c.prev i`, an isomorphism in degree `i` and a monomorphism in degree `c.next i` is a
+quasi-isomorphism in degree `i` (`HomologicalComplex.quasiIsoAt_of_epi_of_isIso_of_mono`).
 
 The native functorial cycles comparisons commute with cycle inclusions and homology projections.
 -/
@@ -944,5 +946,20 @@ lemma quasiIsoAt_map_of_preservesLeftHomologyOf {C D ι : Type*} [Category* C] [
   have : (F.mapShortComplex.obj ((shortComplexFunctor C c i).obj L)).HasHomology :=
     ‹((F.mapHomologicalComplex c).obj L).HasHomology i›
   exact ShortComplex.quasiIso_map_of_preservesLeftHomology F ((shortComplexFunctor C c i).map f)
+
+/-- A morphism of homological complexes that is an epimorphism in degree `c.prev i`, an
+isomorphism in degree `i` and a monomorphism in degree `c.next i` is a quasi-isomorphism in
+degree `i`. -/
+lemma quasiIsoAt_of_epi_of_isIso_of_mono {C ι : Type*} [Category* C] [HasZeroMorphisms C]
+    {c : ComplexShape ι} {K L : HomologicalComplex C c} (f : K ⟶ L) (i : ι) [K.HasHomology i]
+    [L.HasHomology i] [Epi (f.f (c.prev i))] [IsIso (f.f i)] [Mono (f.f (c.next i))] :
+    QuasiIsoAt f i := by
+  rw [quasiIsoAt_iff]
+  -- The three maps of `K.sc i ⟶ L.sc i` are `f.f (c.prev i)`, `f.f i` and `f.f (c.next i)`.
+  let φ := (shortComplexFunctor C c i).map f
+  have : Epi φ.τ₁ := by dsimp [φ]; infer_instance
+  have : IsIso φ.τ₂ := by dsimp [φ]; infer_instance
+  have : Mono φ.τ₃ := by dsimp [φ]; infer_instance
+  exact ShortComplex.quasiIso_of_epi_of_isIso_of_mono φ
 
 end HomologicalComplex
