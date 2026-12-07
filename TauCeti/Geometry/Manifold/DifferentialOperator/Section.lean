@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support.Local
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.VanishingIdeal
 public import TauCeti.RingTheory.Derivation.DifferentialOperator
 import Mathlib.Topology.Algebra.Module.FiniteDimension
@@ -47,14 +48,17 @@ terms of differential operators.
 
 * `TauCeti.differentialOperators_section_apply_eq_zero_of_eventuallyEq`: differential operators
   between sections are local.
-* `TauCeti.tsupport_apply_subset_of_local`: local operators do not enlarge the closed supports of
-  sections; in particular differential operators do not
-  (`TauCeti.tsupport_differentialOperators_section_apply_subset`). Composites and sums of local
+* `TauCeti.tsupport_differentialOperators_section_apply_subset`: differential operators do not
+  enlarge the closed supports of sections, since local maps do not
+  (`TauCeti.tsupport_apply_subset_of_local`). Composites and sums of local
   operators are local (`TauCeti.apply_eq_zero_of_local_comp`, `TauCeti.apply_eq_zero_of_local_add`).
 * `TauCeti.tsupport_smulCommutator_section_apply_subset`: commutators with multiplication by
   smooth functions preserve the property of not enlarging supports.
 * `TauCeti.mem_differentialOperators_section_iff_forall_apply_eq_zero`: a linear map between
   sections has order `r` exactly when it kills `I_x ^ (r + 1) Γ(V)` at every point `x`.
+* `TauCeti.mem_differentialOperators_section_of_forall_apply_eq_zero_of_iteratedFDeriv_eq_zero`:
+  an operator whose value at each point only depends on the derivatives of order at most `m` of
+  sections read in a chart and a frame has order `m`.
 * `TauCeti.mapLinearMap_mem_differentialOperators_zero`: `C^n` bundle maps act on `C^n` sections
   as operators of order `0`.
 * `TauCeti.mem_differentialOperators_zero_iff_exists_eq_mapLinearMap`: for `V` of finite rank, the
@@ -129,16 +133,6 @@ theorem differentialOperators_section_apply_eq_zero_of_eventuallyEq
     {s : Cₛ^∞⟮I; F, V⟯} {x : M} (hs : ∀ᶠ y in 𝓝 x, s y = 0) : P s x = 0 :=
   apply_eq_zero_of_mem_smoothVanishingIdeal_smul_top (apply_mem_smul_top_of_mem_pow_smul_top hP _
     (mem_smoothVanishingIdeal_pow_smul_top_of_eventuallyEq_zero hs (r + 1)))
-
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] in
-/-- A local operator does not enlarge closed supports: if `(P s) x = 0` whenever `s` vanishes near
-`x`, then the closed support of `P s` lies in that of `s`. -/
-theorem tsupport_apply_subset_of_local {P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯}
-    (hP : ∀ (s : Cₛ^∞⟮I; F, V⟯) (x : M), (∀ᶠ y in 𝓝 x, s y = 0) → P s x = 0)
-    (s : Cₛ^∞⟮I; F, V⟯) : (P s).tsupport ⊆ s.tsupport :=
-  ((P s).tsupport_subset_iff s.isClosed_tsupport).2 fun _ hx ↦ hP s _ <|
-    Filter.mem_of_superset (s.isClosed_tsupport.isOpen_compl.mem_nhds hx) fun _ hy ↦
-      s.eq_zero_of_notMem_tsupport hy
 
 /-- Differential operators between sections do not enlarge supports: the closed support of `P s`
 lies in that of `s`. -/
@@ -237,5 +231,41 @@ theorem mem_differentialOperators_zero_iff_exists_eq_mapLinearMap
   refine ⟨ϕ, htot.congr fun p ↦ by simp [hA], ?_⟩
   ext s x
   rw [ContMDiffSection.mapLinearMap_apply, hϕ]
+
+end TauCeti
+
+namespace TauCeti
+
+/-! ### Operators depending on jets in charts and frames -/
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
+  {W : M → Type*} [TopologicalSpace (TotalSpace F' W)]
+  [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
+  [FiberBundle F' W] [VectorBundle ℝ F' W] [ContMDiffVectorBundle ∞ F' W 𝓘(ℝ, E)]
+
+/-- **Operators between bundles depending on jets in charts are differential operators.** If every
+point `x` lies in the source of a chart `e` of the maximal atlas and in the base set of a frame `tV`
+of `V` such that `(P s)(x) = 0` whenever the frame coefficients `tV s ∘ e⁻¹` of `s`, read in the
+chart, have vanishing derivatives of order at most `m` at `e x`, then `P : Γ(V) → Γ(W)` is a
+differential operator of order at most `m` in Grothendieck's sense. -/
+theorem mem_differentialOperators_section_of_forall_apply_eq_zero_of_iteratedFDeriv_eq_zero
+    {P : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, E); F', W⟯} {m : ℕ}
+    (h : ∀ x : M, ∃ e ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M, x ∈ e.source ∧
+      ∃ (tV : Trivialization F (π F V)) (_ : MemTrivializationAtlas tV), x ∈ tV.baseSet ∧
+        ∀ s : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯, (∀ k ≤ m, iteratedFDeriv ℝ k
+          (fun y ↦ tV.continuousLinearMapAt ℝ (e.symm y) (s (e.symm y))) (e x) = 0) → P s x = 0) :
+    P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
+      Cₛ^∞⟮𝓘(ℝ, E); F', W⟯ m := by
+  refine mem_differentialOperators_section_iff_forall_apply_eq_zero.2 fun x s hs ↦ ?_
+  obtain ⟨e, he, hx, tV, _, hxV, hP⟩ := h x
+  exact hP s fun k hk ↦
+    e.iteratedFDeriv_continuousLinearMapAt_eq_zero_of_mem_smoothVanishingIdeal_pow_smul_top he tV
+      hx hxV hs hk
 
 end TauCeti

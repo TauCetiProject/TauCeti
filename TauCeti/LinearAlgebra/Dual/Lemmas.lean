@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 
+import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.Algebra.Module.Submodule.Union
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
@@ -97,6 +98,8 @@ space contains such a family, which gives coordinates on the space.
 * `Module.Dual.span_range_proj` and `LinearIndependent.exists_linearIndependent_sumElim_proj`: the
   coordinate forms span the dual of `Rⁱ`, so over a field a linearly independent family of forms
   extends by coordinate forms to a basis of the dual.
+* `LinearIndependent.exists_linearEquiv_pi_apply_eq`: finitely many linearly independent forms on a
+  finite-dimensional space are among the coordinates of a linear isomorphism with `Kⁿ`.
 * `Module.Dual.exists_ne_zero_apply_nonpos`: in a module of rank greater than one over a linearly
   ordered division ring, any two linear functionals are both nonpositive at some nonzero vector.
 * `Module.Dual.exists_bijective_pi_of_iInf_ker_eq_bot`: on a finite-dimensional space, a family
@@ -357,6 +360,20 @@ theorem span_range_comp_eq_top_of_injective {W : Type*} [AddCommGroup W] [Module
   simp_rw [← LinearMap.dualMap_apply', Set.range_comp', ← Submodule.map_span, hL,
     Submodule.map_top, LinearMap.range_eq_top]
   exact LinearMap.dualMap_surjective_of_injective hf
+
+/-- A linear form vanishing on the kernel of another linear form is a multiple of it. This is the
+case of a single form in `mem_span_of_iInf_ker_le_ker`. -/
+theorem mem_span_singleton_of_ker_le_ker {f g : Dual K V}
+    (h : LinearMap.ker f ≤ LinearMap.ker g) : g ∈ K ∙ f := by
+  simpa using mem_span_of_iInf_ker_le_ker (L := fun _ : Unit ↦ f) (by simpa using h)
+
+/-- If `ker f ≤ ker g`, then `g` is a multiple of `f`, so `f r * g v = g r * f v` for all vectors
+`r` and `v`. -/
+theorem mul_apply_eq_mul_apply_of_ker_le_ker {f g : Dual K V}
+    (h : LinearMap.ker f ≤ LinearMap.ker g) (r v : V) : f r * g v = g r * f v := by
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 (mem_span_singleton_of_ker_le_ker h)
+  simp only [LinearMap.smul_apply, smul_eq_mul]
+  ring
 
 end Field
 
@@ -632,6 +649,36 @@ theorem exists_linearIndependent_sumElim_proj {K ι τ : Type*} [Field K] [Finty
   · have hcard := Module.finrank_eq_card_basis (Basis.mk hli hspan.ge)
     rw [Subspace.dual_finrank_eq, Module.finrank_fintype_fun_eq_card, Fintype.card_sum] at hcard
     rw [hcard, Set.toFinset_card]
+
+/-- **Linearly independent forms are coordinates.** Finitely many linearly independent linear
+forms `l` on a space `V` of finite dimension `n` are among the coordinates of a linear isomorphism
+`A : V ≃ₗ[K] Fin n → K`: their indices are placed injectively by some `σ`, with `A v (σ i) = l i v`.
+-/
+theorem exists_linearEquiv_pi_apply_eq {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] [Finite ι] {l : ι → Module.Dual K V} (hl : LinearIndependent K l)
+    {n : ℕ} (hn : Module.finrank K V = n) :
+    ∃ (σ : ι → Fin n) (A : V ≃ₗ[K] (Fin n → K)), Function.Injective σ ∧
+      ∀ i v, A v (σ i) = l i v := by
+  classical
+  have := Fintype.ofFinite ι
+  -- Complete `l` to a basis of the dual by members of a basis of the dual.
+  let b := (Module.finBasis K V).dualBasis
+  obtain ⟨u, hli, hspan⟩ := hl.exists_linearIndependent_sumElim b.span_eq
+  have hcard : Fintype.card (ι ⊕ u) = n :=
+    (Module.finrank_eq_card_basis (Basis.mk hli hspan.ge)).symm.trans
+      (Subspace.dual_finrank_eq.trans hn)
+  let e : ι ⊕ u ≃ Fin n := Fintype.equivFinOfCardEq hcard
+  -- The members of the completed family, as many as the dimension, are coordinates.
+  let L : V →ₗ[K] (Fin n → K) := LinearMap.pi ((Sum.elim l fun j : u ↦ b j) ∘ e.symm)
+  have hinj : Function.Injective L :=
+    (injective_iff_map_eq_zero _).mpr fun v hv ↦
+      (hli.comp _ e.symm.injective).eq_zero_of_forall_apply_eq_zero (by simp [hn])
+        fun j ↦ congrFun hv j
+  have hsurj : Function.Surjective L :=
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by simp [hn])).mp hinj
+  refine ⟨fun i ↦ e (Sum.inl i), LinearEquiv.ofBijective L ⟨hinj, hsurj⟩,
+    e.injective.comp Sum.inl_injective, fun i v ↦ ?_⟩
+  exact (congrFun (LinearEquiv.ofBijective_apply L (hf := ⟨hinj, hsurj⟩) v) _).trans (by simp [L])
 
 /-- `#ι` linearly independent forms on `Kⁱ` assemble into a bijective endomorphism
 `LinearMap.pi l`. -/

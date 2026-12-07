@@ -7,8 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Biproduct
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Semilocal
-public import TauCeti.AlgebraicGeometry.VectorBundle.ProjectionFormula
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Tensor
+import TauCeti.AlgebraicGeometry.Modules.Biprod
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Modules.SchemeTheoreticSupport
 
@@ -69,37 +68,8 @@ theorem eulerCharBelow_tensor_pushforward (k : Type u) [Field k] [X.Over (Spec (
     (E : FiniteLocallyFreeSheaf.FixedRank X r) (G : Z.Modules) (n : ℕ) :
     eulerCharBelow k X (E.obj.obj ⊗ (pushforward f).obj G) n =
       r * eulerCharBelow k X ((pushforward f).obj G) n := by
-  -- Instance search does not find finite biproducts in the abelian categories `Z.Modules` and
-  -- `X.Modules`.
-  have : HasFiniteBiproducts Z.Modules := Abelian.hasFiniteBiproducts
-  have : HasFiniteBiproducts X.Modules := Abelian.hasFiniteBiproducts
-  have : HasBiproduct (C := Z.Modules) fun _ : ULift.{u} (Fin r) ↦ G :=
-    HasBiproduct.of_hasCoproduct _
-  -- `f^* E ≅ 𝒪_Z^r`, so `f^* E ⊗ G ≅ G ⊗ 𝒪_Z^r ≅ G^{⊕r}`.
-  obtain ⟨e⟩ := FiniteLocallyFreeSheaf.FixedRank.nonempty_iso_free_of_isAffine
-    ((FiniteLocallyFreeSheaf.FixedRank.pullback f).obj E)
-  let e₁ : ((FiniteLocallyFreeSheaf.pullback f).obj E.obj).obj ≅
-      SheafOfModules.free (R := Z.ringCatSheaf) (ULift.{u} (Fin r)) :=
-    eqToIso (congrArg (·.obj) (FiniteLocallyFreeSheaf.FixedRank.pullback_obj_obj f E).symm) ≪≫
-      (isFiniteLocallyFree Z).ι.mapIso
-        ((FiniteLocallyFreeSheaf.isConstantRank Z r).ι.mapIso e) ≪≫
-      eqToIso (by
-        rw [ObjectProperty.ι_obj, ObjectProperty.ι_obj, FiniteLocallyFreeSheaf.FixedRank.free_obj,
-          FiniteLocallyFreeSheaf.free_obj])
-  let e₂ : ((FiniteLocallyFreeSheaf.pullback f).obj E.obj).obj ⊗ G ≅
-      ⨁ fun _ : Fin r ↦ G :=
-    whiskerRightIso e₁ G ≪≫ β_ _ G ≪≫
-      -- `Z.ringCatSheaf` and `TauCeti.SheafOfModules.ringCatSheaf Z.sheaf` are definitionally
-      -- equal.
-      (G.biproductConstIsoTensorFree (R := Z.sheaf) (ULift.{u} (Fin r))).symm ≪≫
-      biproduct.whiskerEquiv (f := fun _ : ULift.{u} (Fin r) ↦ G)
-        (g := fun _ : Fin r ↦ G) Equiv.ulift fun _ ↦ Iso.refl _
-  -- The projection formula, then `f_*` preserving the finite biproduct.
-  let e₃ : E.obj.obj ⊗ (pushforward f).obj G ≅ ⨁ fun _ : Fin r ↦ (pushforward f).obj G :=
-    (FiniteLocallyFreeSheaf.pushforwardTensorLeftIso f E.obj).app G ≪≫
-      (pushforward f).mapIso e₂ ≪≫
-      (pushforward f).mapBiproduct _
-  rw [eulerCharBelow_congr k e₃, eulerCharBelow_biproduct_const, Fintype.card_fin]
+  rw [eulerCharBelow_congr k (f.tensorPushforwardIsoBiproduct E G),
+    eulerCharBelow_biproduct_const, Fintype.card_fin]
 
 end AlgebraicGeometry.Scheme.Hom
 

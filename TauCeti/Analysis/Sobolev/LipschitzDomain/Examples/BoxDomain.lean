@@ -18,12 +18,12 @@ The unit square box `TauCeti.PDE.boxDomain 0 1` in `EuclideanSpace ℝ (Fin 2)` 
 `TauCeti.openUnitSquare` by the affine isometry reading off the two coordinates. The open unit
 square is a Lipschitz domain (`TauCeti.isLipschitzDomainWith_openUnitSquare`), so the
 Rellich–Kondrachov theorem for Lipschitz domains
-(`TauCeti.W1p.isCompactOperator_valueL_of_isLipschitzDomainWith_of_affineIsometryEquiv`) makes
+(`TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomainWith_of_affineIsometryEquiv`) makes
 the value map `W^{1,p} → Lᵖ` on the box compact.
 
 ## Main declarations
 
-* `TauCeti.W1p.isCompactOperator_valueL_boxDomain_zero_one`: the value map
+* `TauCeti.W1p.isCompactOperator_value_boxDomain_zero_one`: the value map
   `W^{1,p}((0, 1)²) → Lᵖ((0, 1)²)` is compact.
 -/
 
@@ -39,8 +39,8 @@ namespace TauCeti.W1p
 /-- **Rellich compactness on the unit square.** For `1 ≤ p ≤ ∞`, the value map
 `W^{1,p}((0, 1)²) → Lᵖ((0, 1)²)` is compact. The square is a Lipschitz domain
 (`TauCeti.isLipschitzDomainWith_openUnitSquare`). -/
-theorem isCompactOperator_valueL_boxDomain_zero_one {p : ℝ≥0∞} [Fact (1 ≤ p)] :
-    IsCompactOperator (valueL (mu := volume)
+theorem isCompactOperator_value_boxDomain_zero_one {p : ℝ≥0∞} [Fact (1 ≤ p)] :
+    IsCompactOperator (value (mu := volume)
       (Omega := PDE.boxDomain (0 : Fin 2 → ℝ) 1) (p := p)) := by
   -- The coordinates `x ↦ (x₀, x₁)` carry the box onto `openUnitSquare`.
   set e : EuclideanSpace ℝ (Fin 2) ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × ℝ) :=
@@ -51,7 +51,7 @@ theorem isCompactOperator_valueL_boxDomain_zero_one {p : ℝ≥0∞} [Fact (1 �
   have hb : Bornology.IsBounded openUnitSquare := by
     rw [he]
     exact e.symm.isometry.antilipschitzWith.isBounded_preimage (PDE.isBounded_boxDomain _ _)
-  exact isCompactOperator_valueL_of_isLipschitzDomainWith_of_affineIsometryEquiv
+  exact isCompactOperator_value_of_isLipschitzDomainWith_of_affineIsometryEquiv
     (Ω := ⟨openUnitSquare, isOpen_openUnitSquare⟩) isLipschitzDomainWith_openUnitSquare hb e he
 
 end TauCeti.W1p

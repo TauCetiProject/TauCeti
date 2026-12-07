@@ -10,6 +10,7 @@ public import Mathlib.Analysis.PSeries
 public import TauCeti.Analysis.SpecialFunctions.Log.Base
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.NumberTheory.ZetaValues
@@ -28,9 +29,10 @@ inequalities and none of them wants `π` in the goal.
 Nothing here is specific to any application, and the file contains no number theory. The `m = 0`
 term is `0`, by the junk value of `0 ^ (-t)`.
 
-The file also records the value `π ^ 2 / 3` of `∑_{n ∈ ℤ} n⁻²`. The summability over `ℤ` of the
-shifted weights `(1 + |n|) ^ r` for `r < -1` is in `TauCeti.Analysis.PSeries.Shifted`, which
-needs none of the zeta values used here.
+The file also records the value `π ^ 2 / 3` of `∑_{n ∈ ℤ} n⁻²`, and the tail bound
+`∑_{k ∈ s} k⁻² ≤ 2 / (m + 1)` for a finite set `s` of natural numbers above `m`. The summability
+over `ℤ` of the shifted weights `(1 + |n|) ^ r` for `r < -1` is in
+`TauCeti.Analysis.PSeries.Shifted`, which needs none of the zeta values used here.
 
 A weighted family of radii with finite sublevel sets also has summable reciprocal powers
 when its weighted counts grow at a smaller exponent. The proof partitions the radii into
@@ -40,8 +42,12 @@ dyadic annuli and compares their contributions with a geometric series.
 
 * `TauCeti.tsum_nat_rpow_neg_le_two` — `∑' m : ℕ, m ^ (-t) ≤ 2` for `2 ≤ t`.
 * `TauCeti.hasSum_int_inv_sq` — `∑_{n ∈ ℤ} n⁻² = π ^ 2 / 3`.
+* `TauCeti.sum_inv_sq_le_two_div_of_forall_lt` — `∑_{k ∈ s} k⁻² ≤ 2 / (m + 1)` for a finite set
+  `s` of natural numbers `k > m`.
 * `TauCeti.summable_mul_rpow_of_count_growth` — weighted reciprocal powers are summable
   when sublevel counts grow at a smaller exponent.
+* `TauCeti.summable_natCast_rpow_neg_of_ncard_fiber_le` — `∑ N(i) ^ (-σ)` converges for
+  `σ > n + 1` when each nonzero value `q` of `N : ι → ℕ` is taken at most `C * q ^ n` times.
 * `TauCeti.summable_norm_inv_natCast_add_one_zpow` — `∑ k : ℕ, ‖((k + 1) ^ n)⁻¹‖` converges in
   an `RCLike` field for an integer exponent `n > 1`.
 * `TauCeti.not_summable_norm_zpow_neg_add_mul` — along a nonvanishing arithmetic progression
@@ -53,6 +59,16 @@ dyadic annuli and compares their contributions with a geometric series.
 public section
 
 namespace TauCeti
+
+/-- Shifting the natural index by one preserves the sum of its real powers. -/
+theorem tsum_nat_add_one_rpow (r : ℝ) :
+    (∑' n : ℕ, ((n + 1 : ℕ) : ℝ) ^ r) = ∑' n : ℕ, (n : ℝ) ^ r := by
+  obtain rfl | hr := eq_or_ne r 0
+  · simp only [Real.rpow_zero]
+  apply Nat.succ_injective.tsum_eq (f := fun n : ℕ ↦ (n : ℝ) ^ r)
+  rintro (_ | n) hn
+  · exact (hn (by simp [Real.zero_rpow hr])).elim
+  · exact ⟨n, rfl⟩
 
 /-- **The `p`-series over `ℕ` is at most `2` beyond exponent two.** For `2 ≤ t`,
 `∑' m : ℕ, m ^ (-t) ≤ 2`, the case `t = 2` being `ζ(2) = π ^ 2 / 6 < 2`.  The `m = 0` term is
@@ -84,6 +100,15 @@ theorem hasSum_int_inv_sq : HasSum (fun n : ℤ ↦ ((n : ℝ) ^ 2)⁻¹) (Real.
   convert HasSum.of_nat_of_neg (f := fun n : ℤ ↦ ((n : ℝ) ^ 2)⁻¹) h h' using 1
   simp only [Int.cast_zero, zero_pow two_ne_zero, inv_zero, sub_zero]
   ring
+
+/-- A finite set `s` of natural numbers `k > m` satisfies `∑_{k ∈ s} 1 / k ^ 2 ≤ 2 / (m + 1)`:
+Mathlib's `sum_Ioo_inv_sq_le`, for an arbitrary finite set above `m` in place of an interval. -/
+theorem sum_inv_sq_le_two_div_of_forall_lt {α : Type*} [Field α] [LinearOrder α]
+    [IsStrictOrderedRing α] {m : ℕ} {s : Finset ℕ} (hs : ∀ k ∈ s, m < k) :
+    ∑ k ∈ s, ((k : α) ^ 2)⁻¹ ≤ 2 / (m + 1) :=
+  (Finset.sum_le_sum_of_subset_of_nonneg
+    (fun k hk ↦ Finset.mem_Ioo.2 ⟨hs k hk, Nat.lt_succ_of_le (Finset.le_sup (f := id) hk)⟩)
+    fun _ _ _ ↦ by positivity).trans (sum_Ioo_inv_sq_le m (s.sup id + 1))
 
 open Filter Topology
 
@@ -153,6 +178,41 @@ theorem summable_mul_rpow_of_count_growth {ι : Type*} (r w : ι → ℝ)
       mul_le_mul_of_nonneg_right (hweight.trans hn) (by positivity)
     _ = (C * 2 ^ B) * q ^ n := by rw [mul_assoc, hscale]; ring
 
+/-- **Reciprocal powers are summable when the fibres grow polynomially.** Let `N : ι → ℕ` take
+each nonzero value `q` on a finite set of at most `C * q ^ n` indices. Then `∑ N(i) ^ (-σ)`
+converges for every `σ > n + 1`. Indices with `N i = 0` contribute `0`, by the junk value of
+`0 ^ (-σ)`. It applies to the Dirichlet series `∑_x N(x) ^ (-σ)` over the points `x` of a scheme
+of finite type over `ℤ`, with `N(x)` the size of the residue field. -/
+theorem summable_natCast_rpow_neg_of_ncard_fiber_le {ι : Type*} (N : ι → ℕ) {C n : ℕ}
+    (hfin : ∀ q ≠ 0, {i | N i = q}.Finite) (hcard : ∀ q ≠ 0, {i | N i = q}.ncard ≤ C * q ^ n)
+    {σ : ℝ} (hσ : n + 1 < σ) : Summable fun i ↦ (N i : ℝ) ^ (-σ) := by
+  classical
+  have hσ0 : -σ ≠ 0 := by linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]
+  -- The fibre over `q` contributes at most `C * q ^ n * q ^ (-σ) = C * q ^ (n - σ)`.
+  have hsum : Summable fun q : ℕ ↦ (C : ℝ) * ((q : ℝ) ^ n * (q : ℝ) ^ (-σ)) := by
+    have h := (Real.summable_nat_rpow (p := (n : ℝ) - σ)).mpr (by linarith)
+    refine (h.mul_left (C : ℝ)).congr fun q ↦ ?_
+    rw [sub_eq_add_neg, Real.rpow_add' q.cast_nonneg (by linarith), Real.rpow_natCast]
+  refine summable_of_sum_le (c := ∑' q : ℕ, (C : ℝ) * ((q : ℝ) ^ n * (q : ℝ) ^ (-σ)))
+    (fun i ↦ by positivity) fun u ↦ ?_
+  calc ∑ i ∈ u, (N i : ℝ) ^ (-σ)
+      = ∑ q ∈ u.image N, ((u.filter (N · = q)).card : ℝ) * (q : ℝ) ^ (-σ) := by
+        rw [Finset.sum_comp (fun q : ℕ ↦ (q : ℝ) ^ (-σ)) N]
+        simp only [nsmul_eq_mul]
+    _ ≤ ∑ q ∈ u.image N, (C : ℝ) * ((q : ℝ) ^ n * (q : ℝ) ^ (-σ)) := by
+        refine Finset.sum_le_sum fun q _ ↦ ?_
+        rcases eq_or_ne q 0 with rfl | hq
+        · simp [Real.zero_rpow hσ0]
+        rw [← mul_assoc]
+        refine mul_le_mul_of_nonneg_right ?_ (by positivity)
+        have hle : (u.filter (N · = q)).card ≤ C * q ^ n := by
+          rw [← Set.ncard_coe_finset]
+          exact (Set.ncard_le_ncard (fun i hi ↦ (Finset.mem_filter.mp hi).2) (hfin q hq)).trans
+            (hcard q hq)
+        exact_mod_cast hle
+    _ ≤ ∑' q : ℕ, (C : ℝ) * ((q : ℝ) ^ n * (q : ℝ) ^ (-σ)) :=
+        hsum.sum_le_tsum _ fun _ _ ↦ by positivity
+
 /-- **The shifted `p`-series in `𝕜`.** For an integer exponent `n > 1`, the norms of the
 reciprocals `((k + 1) ^ n)⁻¹` in an `RCLike` field `𝕜` are summable over `k : ℕ`. -/
 theorem summable_norm_inv_natCast_add_one_zpow (𝕜 : Type*) [RCLike 𝕜] {n : ℤ} (hn : 1 < n) :
@@ -201,26 +261,17 @@ theorem tsum_Ioi_le_of_le_rpow {b : ℕ → ℝ} {E e s : ℝ} {n₀ : ℕ} (hE 
     (hs : 1 < s) (hb0 : ∀ m, 0 ≤ b m) (hb : ∀ m, b m ≤ E * ((m + n₀ : ℕ) : ℝ) ^ (e - s))
     (n : ℕ) : ∑' m : Set.Ioi n, b m ≤
       E * (∑' m : ℕ, ((m + n₀ : ℕ) : ℝ) ^ (-s)) * ((n + 1 + n₀ : ℕ) : ℝ) ^ e := by
-  have hsumm₂ : Summable fun m : ℕ ↦ ((m + n₀ : ℕ) : ℝ) ^ (-s) :=
-    (summable_nat_add_iff n₀).2 (Real.summable_nat_rpow.2 (by linarith))
   have hbs : Summable b := (((summable_nat_add_iff n₀).2
     (Real.summable_nat_rpow.2 (by linarith))).mul_left E).of_nonneg_of_le hb0 hb
-  have hbound (m : Set.Ioi n) :
-      b m ≤ E * ((n + 1 + n₀ : ℕ) : ℝ) ^ e * ((m + n₀ : ℕ) : ℝ) ^ (-s) := by
-    have hm : n < (m : ℕ) := m.property
-    have hX : (0 : ℝ) < ((m + n₀ : ℕ) : ℝ) := by exact_mod_cast (by omega : 0 < (m : ℕ) + n₀)
-    refine (hb m).trans ?_
-    rw [sub_eq_add_neg, Real.rpow_add hX, ← mul_assoc]
-    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
-      (Real.rpow_le_rpow_of_nonpos (by positivity) (Nat.cast_le.2 (by omega)) he) hE)
-      (by positivity)
-  calc _ ≤ ∑' m : Set.Ioi n, E * ((n + 1 + n₀ : ℕ) : ℝ) ^ e * ((m + n₀ : ℕ) : ℝ) ^ (-s) :=
-        (hbs.subtype _).tsum_le_tsum hbound ((hsumm₂.subtype _).mul_left _)
-    _ ≤ E * ((n + 1 + n₀ : ℕ) : ℝ) ^ e * ∑' m : ℕ, ((m + n₀ : ℕ) : ℝ) ^ (-s) := by
-        rw [tsum_mul_left]
-        exact mul_le_mul_of_nonneg_left (hsumm₂.tsum_subtype_le _ _ fun m ↦ by positivity)
-          (by positivity)
-    _ = _ := by ring
+  -- reindex the tail over `m > n` as the shifted sum `∑ᵢ b (i + (n + 1))`
+  refine ((hbs.subtype _).tsum_le_tsum_of_inj (fun m : Set.Ioi n ↦ (m : ℕ) - (n + 1))
+    (fun m m' h ↦ ?_) (fun _ _ ↦ hb0 _) (fun m ↦ ?_) ((summable_nat_add_iff (n + 1)).2 hbs)).trans
+    (tsum_nat_add_le_of_le_rpow hE he hs hb0 hb (by omega))
+  · have := m.property.out
+    have := m'.property.out
+    exact Subtype.ext (by simp only at h; omega)
+  · have := m.property.out
+    exact le_of_eq (congrArg b (by omega))
 
 end TauCeti
 

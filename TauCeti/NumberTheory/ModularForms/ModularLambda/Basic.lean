@@ -8,7 +8,8 @@ module
 public import Mathlib.NumberTheory.ModularForms.SlashActions
 public import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 import Mathlib.NumberTheory.Modular
-import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.Analysis.Complex.Periodic
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GammaTwo
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Transformation
@@ -141,7 +142,7 @@ theorem modularLambda_eq_mul_tprod {τ : ℂ} (hτ : 0 < τ.im) :
     ring
   have hP : ∏' n : ℕ, (1 + cexp (2 * π * I * τ) ^ (n + 1)) =
       ∏' n : ℕ, (1 + cexp (π * I * τ) ^ (2 * n + 2)) := by
-    simp only [UpperHalfPlane.exp_two_pi_I_eq_exp_pi_I_sq, ← pow_mul, mul_add, mul_one]
+    simp only [Complex.exp_two_pi_mul_I_mul_eq_exp_pi_mul_I_mul_sq, ← pow_mul, mul_add, mul_one]
   have h : modularLambda τ = 16 * (cexp (-(π * I * τ / 24)) * cexp (π * I * τ / 12) ^ 2) ^ 8 *
       (∏' n : ℕ, (1 - cexp (π * I * τ) ^ (2 * n + 1))) ^ 8 *
         (∏' n : ℕ, (1 + cexp (2 * π * I * τ) ^ (n + 1))) ^ 16 := by
@@ -157,14 +158,13 @@ theorem modularLambda_eq_mul_tprod_div_tprod {τ : ℂ} (hτ : 0 < τ.im) :
         ∏' n : ℕ, (1 + cexp (π * I * τ) ^ (2 * n + 1))) ^ 8 := by
   rw [modularLambda_eq_mul_tprod hτ]
   set q := cexp (π * I * τ)
-  have hq : ‖q‖ < 1 := UpperHalfPlane.norm_exp_pi_I_lt_one hτ
-  have hq2 : ‖q ^ 2‖ < 1 := by simpa using pow_lt_one₀ (norm_nonneg q) hq two_ne_zero
-  have hE : Multipliable fun n : ℕ ↦ 1 + q ^ (2 * n + 2) :=
-    (multipliable_one_add_pow hq2).congr fun n ↦ by rw [← pow_mul, mul_add, mul_one]
+  have hq : ‖q‖ < 1 := TauCeti.Periodic.norm_exp_pi_mul_I_mul_lt_one_iff.mpr hτ
+  have hE : ∏' n : ℕ, (1 + q ^ (2 * n + 2)) = ∏' n : ℕ, (1 + (q ^ 2) ^ (n + 1)) := by
+    simp only [← pow_mul, mul_add, mul_one]
   -- Euler's identity, with `∏_{n ≥ 1} (1 + qⁿ)` split into its odd and even factors.
   have heuler : ((∏' n : ℕ, (1 + q ^ (2 * n + 1))) * ∏' n : ℕ, (1 + q ^ (2 * n + 2))) *
       ∏' n : ℕ, (1 - q ^ (2 * n + 1)) = 1 := by
-    rw [tprod_even_mul_odd (f := fun n ↦ 1 + q ^ (n + 1)) (multipliable_one_add_pow_odd hq) hE]
+    rw [hE, ← tprod_one_add_pow_eq_tprod_one_add_pow_odd_mul hq]
     exact tprod_one_add_pow_mul_tprod_one_sub_pow_odd hq
   rw [eq_inv_of_mul_eq_one_right heuler]
   field_simp [left_ne_zero_of_mul_eq_one heuler]

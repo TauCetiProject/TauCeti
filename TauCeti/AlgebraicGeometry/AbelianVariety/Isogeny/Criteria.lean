@@ -58,9 +58,7 @@ theorem isIsogeny_iff_dim_eq_and_isFinite_kernel (f : A ⟶ B) :
   have hg : g.hom.hom.left = Hom.toSchemeHom f := by
     simp only [g, Hom.homMulEquiv_apply, Hom.toSchemeHom, toOverHom_eq_forget₂Grp_map,
       CommGrp.forget₂Grp_map_hom]
-  have hproper : IsProper g.hom.hom.left := by
-    rw [hg]
-    infer_instance
+  have hproper : IsProper g.hom.hom.left := hg ▸ isProper_toSchemeHom f
   have hfin := Grp.isFinite_iff_isFinite_kernel g
   rw [hg] at hfin
   exact ⟨fun hf ↦ ⟨hf.dim_eq, hfin.mp hf.isFinite⟩, fun ⟨hdim, hk⟩ ↦
@@ -72,6 +70,7 @@ exactly when both factors are isogenies. -/
 theorem isIsogeny_comp_iff (f : A ⟶ B) (g : B ⟶ C) (hdim : B.dim ≤ A.dim) :
     IsIsogeny (f ≫ g) ↔ IsIsogeny f ∧ IsIsogeny g := by
   refine ⟨fun hfg ↦ ?_, fun ⟨hf, hg⟩ ↦ hf.comp hg⟩
+  have := isProper_toSchemeHom g
   have hcomp := hfg.isFinite
   rw [Hom.toSchemeHom_comp] at hcomp
   have : IsFinite (Hom.toSchemeHom f) := IsFinite.of_comp _ (Hom.toSchemeHom g)

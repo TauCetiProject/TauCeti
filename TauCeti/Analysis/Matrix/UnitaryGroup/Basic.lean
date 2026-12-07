@@ -35,6 +35,10 @@ unitary group. Rescaling by a scalar of modulus one keeps a matrix unitary, so n
   into unitarity.
 * `Matrix.forall_sq_norm_add_sq_norm_eq_iff_mem_unitaryGroup`: a complex `2 × 2` matrix is
   unitary exactly when it preserves the Hermitian norm of every vector `(z, 1)`.
+* `Matrix.mem_unitaryGroup_iff_of_unique`: a `1 × 1` matrix over `ℝ` or `ℂ` is unitary exactly
+  when its entry has norm one.
+* `Matrix.star_mul_self_eq_one_of_mem_unitaryGroup`: an eigenvalue `α` of a unitary matrix over
+  `ℝ` or `ℂ` has modulus one, `star α * α = 1`.
 * `Matrix.star_dotProduct_eq_zero_of_mem_unitaryGroup`: eigenvectors of a unitary matrix over
   `ℝ` or `ℂ` for distinct eigenvalues are orthogonal for the Hermitian dot product.
 * `Matrix.UnitaryGroup.transpose_mul_map_star`: the inverse of the transpose of a unitary matrix
@@ -46,7 +50,9 @@ unitary group. Rescaling by a scalar of modulus one keeps a matrix unitary, so n
 * `Matrix.UnitaryGroup.detCircle`: the determinant of a complex unitary matrix, as a continuous
   group morphism `U(n) →* Circle`. It is multiplicative on block-diagonal sums
   (`Matrix.UnitaryGroup.detCircle_sum`) and inverted by complex conjugation of the entries
-  (`Matrix.UnitaryGroup.detCircle_map_star`).
+  (`Matrix.UnitaryGroup.detCircle_map_star`). Its kernel is the special unitary group
+  (`Matrix.UnitaryGroup.mem_ker_detCircle_iff_mem_specialUnitaryGroup`), a closed subgroup of
+  `U(n)` (`Matrix.UnitaryGroup.isClosed_ker_detCircle`).
 -/
 
 public section
@@ -127,22 +133,37 @@ theorem forall_sq_norm_add_sq_norm_eq_iff_mem_unitaryGroup (A : Matrix (Fin 2) (
   · rintro ⟨⟨h00, h01⟩, h10, h11⟩ z
     linear_combination (conj z * z) * h00 + conj z * h01 + z * h10 + h11
 
+/-- **Recognizing `1 × 1` unitary matrices.** A matrix with a single entry is unitary exactly when
+that entry has norm one. -/
+theorem mem_unitaryGroup_iff_of_unique {𝕜 : Type*} [RCLike 𝕜] [Unique n] {A : Matrix n n 𝕜} :
+    A ∈ unitaryGroup n 𝕜 ↔ ‖A default default‖ = 1 := by
+  suffices (‖A default default‖ : 𝕜) ^ 2 = 1 ↔ ‖A default default‖ = 1 by
+    simpa [mem_unitaryGroup_iff', ← Matrix.ext_iff, Unique.forall_iff, Matrix.mul_apply,
+      RCLike.conj_mul]
+  norm_cast
+  exact pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero
+
 open scoped ComplexOrder in
+/-- An eigenvalue of a unitary matrix over `ℝ` or `ℂ` has modulus one: if `A x = α x` for a
+nonzero vector `x`, then `star α * α = 1`. -/
+theorem star_mul_self_eq_one_of_mem_unitaryGroup {𝕜 : Type*} [RCLike 𝕜] {A : Matrix n n 𝕜}
+    (hA : A ∈ unitaryGroup n 𝕜) {x : n → 𝕜} {α : 𝕜} (hx : A *ᵥ x = α • x) (hx0 : x ≠ 0) :
+    star α * α = 1 := by
+  have keyx := star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup hA x x
+  rw [hx, star_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul] at keyx
+  exact mul_right_cancel₀ (dotProduct_star_self_eq_zero.not.mpr hx0)
+    (by rw [one_mul, mul_assoc, keyx])
+
 /-- Eigenvectors of a unitary matrix for distinct eigenvalues are orthogonal for the Hermitian
 dot product. -/
 theorem star_dotProduct_eq_zero_of_mem_unitaryGroup {𝕜 : Type*} [RCLike 𝕜] {A : Matrix n n 𝕜}
     (hA : A ∈ unitaryGroup n 𝕜) {x y : n → 𝕜} {α β : 𝕜} (hx : A *ᵥ x = α • x)
     (hy : A *ᵥ y = β • y) (hαβ : α ≠ β) : star x ⬝ᵥ y = 0 := by
-  have key := star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup hA x y
-  have keyx := star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup hA x x
-  rw [hx, hy, star_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul] at key
-  rw [hx, star_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul] at keyx
   by_cases hx0 : x = 0
   · simp [hx0]
-  -- The eigenvalue `α` of the nonzero vector `x` has modulus one.
-  have hαα : star α * α = 1 := by
-    have hne : star x ⬝ᵥ x ≠ 0 := dotProduct_star_self_eq_zero.not.mpr hx0
-    exact mul_right_cancel₀ hne (by rw [one_mul, mul_assoc, keyx])
+  have hαα := star_mul_self_eq_one_of_mem_unitaryGroup hA hx hx0
+  have key := star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup hA x y
+  rw [hx, hy, star_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul] at key
   by_contra hxy
   have hαβ' : star α * β = 1 := mul_right_cancel₀ hxy (by rw [one_mul, mul_assoc, key])
   apply hαβ
@@ -200,6 +221,22 @@ theorem coe_detCircle (U : unitaryGroup n ℂ) : (detCircle U : ℂ) = (U : Matr
 /-- The determinant of a unitary matrix depends continuously on the matrix. -/
 theorem continuous_detCircle : Continuous (detCircle : unitaryGroup n ℂ → Circle) :=
   Continuous.subtype_mk (continuous_subtypeVal.matrix_det) _
+
+/-- A unitary matrix lies in the kernel of the determinant exactly when its determinant is `1`. -/
+theorem mem_ker_detCircle_iff {U : unitaryGroup n ℂ} :
+    U ∈ (detCircle : unitaryGroup n ℂ →* Circle).ker ↔ (U : Matrix n n ℂ).det = 1 := by
+  rw [MonoidHom.mem_ker, ← Circle.coe_eq_one, coe_detCircle]
+
+/-- The kernel of the determinant of `U(n)` is the special unitary group `SU(n)`. -/
+theorem mem_ker_detCircle_iff_mem_specialUnitaryGroup {U : unitaryGroup n ℂ} :
+    U ∈ (detCircle : unitaryGroup n ℂ →* Circle).ker ↔
+      (U : Matrix n n ℂ) ∈ specialUnitaryGroup n ℂ := by
+  rw [mem_ker_detCircle_iff, mem_specialUnitaryGroup_iff, and_iff_right U.property]
+
+/-- The special unitary group, the kernel of the determinant, is closed in `U(n)`. -/
+theorem isClosed_ker_detCircle :
+    IsClosed ((detCircle : unitaryGroup n ℂ →* Circle).ker : Set (unitaryGroup n ℂ)) :=
+  isClosed_singleton.preimage continuous_detCircle
 
 /-- The transpose of a unitary matrix is unitary, with inverse its entrywise conjugate:
 `Uᵀ conj(U) = 1`. -/

@@ -57,7 +57,7 @@ theorem integral_mul_sq_sub_sub_eq_zero (hB : IsFilteredPreBrownianReal ℱ B P)
     (∫ ω, Y ω * ((B t ω - B s ω) ^ 2 - ((t : ℝ) - s)) ∂P) = 0 := by
   rw [(indepFun_sq_sub_sub hB hst hY).integral_fun_mul_eq_mul_integral
     (hY.mono (ℱ.le s) le_rfl).aestronglyMeasurable
-      hB.toIsPreBrownianReal.memLp_sq_sub_sub.aestronglyMeasurable,
+      (hB.toIsPreBrownianReal.memLp_sq_sub_sub (p := 2) ENNReal.ofNat_ne_top).aestronglyMeasurable,
     hB.toIsPreBrownianReal.integral_sq_sub_sub_eq_zero hst,
     mul_zero]
 
@@ -67,7 +67,7 @@ theorem memLp_mul_sq_sub_sub (hB : IsFilteredPreBrownianReal ℱ B P)
     {s t : ℝ≥0} (hst : s ≤ t) {Y : Ω → ℝ} (hY : Measurable[ℱ s] Y) (hYi : MemLp Y 2 P) :
     MemLp (fun ω ↦ Y ω * ((B t ω - B s ω) ^ 2 - ((t : ℝ) - s))) 2 P := by
   exact (indepFun_sq_sub_sub hB hst hY).memLp_two_mul hYi
-    hB.toIsPreBrownianReal.memLp_sq_sub_sub
+    (hB.toIsPreBrownianReal.memLp_sq_sub_sub ENNReal.ofNat_ne_top)
 
 /-- The second moment of a past-weighted centered squared increment factors exactly,
 with no integrability assumption on the height. -/
@@ -82,7 +82,8 @@ theorem integral_sq_mul_sq_sub_sub (hB : IsFilteredPreBrownianReal ℱ B P)
       (measurable_id.pow_const 2)
   rw [hind.integral_fun_mul_eq_mul_integral
     ((hY.mono (ℱ.le s) le_rfl).pow_const 2).aestronglyMeasurable
-    hB.toIsPreBrownianReal.memLp_sq_sub_sub.integrable_sq.aestronglyMeasurable,
+    (hB.toIsPreBrownianReal.memLp_sq_sub_sub (p := 2)
+      ENNReal.ofNat_ne_top).integrable_sq.aestronglyMeasurable,
     hB.toIsPreBrownianReal.integral_sq_sq_sub_sub hst]
   ring
 
@@ -136,19 +137,10 @@ theorem memLp_sum_eval_mul_sq_sub_sub (hB : IsPreBrownianReal B P)
     (t : ℕ → ℝ≥0) (n : ℕ) :
     MemLp (fun ω ↦ ∑ i ∈ range n, B (t i) ω *
       ((B (t (i + 1)) ω - B (t i) ω) ^ 2 - ((t (i + 1) : ℝ) - t i))) 2 P := by
-  have := (hB.hasLaw_eval 0).isProbabilityMeasure
   let : ENNReal.HolderTriple 4 4 2 := .of_toReal (by norm_num [Real.holderTriple_iff])
-  apply memLp_finsetSum
-  intro i _
-  have hs : MemLp (fun ω ↦ (B (t (i + 1)) ω - B (t i) ω) ^ 2) 4 P := by
-    have h := ((hB.hasLaw_sub (t (i + 1)) (t i)).memLp
-      (memLp_id_gaussianReal' 8 (by norm_num))).norm_rpow_div 2
-    have he : (4 : ENNReal) = 8 / 2 :=
-      (ENNReal.eq_div_iff (by norm_num) (by norm_num)).2 (by norm_num)
-    simpa only [← he, ENNReal.toReal_ofNat, Real.rpow_two, Real.norm_eq_abs,
-      sq_abs, Pi.sub_apply] using h
-  exact (hB.memLp_eval (t i) (p := 4) (by norm_num)).fun_mul
-    (hs.sub (memLp_const _))
+  exact memLp_finsetSum _ fun i _ ↦
+    (hB.memLp_eval (t i) (p := 4) (by norm_num)).fun_mul
+      (hB.memLp_sq_sub_sub (p := 4) (by norm_num))
 
 /-- For heights equal to the Brownian left endpoint, the second moment of the centered
 quadratic error is `2 ∑ᵢ tᵢ (tᵢ₊₁ - tᵢ)²`, without a prescribed filtration. -/

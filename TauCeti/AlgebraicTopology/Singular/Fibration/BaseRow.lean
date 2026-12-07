@@ -41,6 +41,13 @@ spectral sequence of the skeletal filtration of `B`
   (`TauCeti.TopCat.serreSpectralSequenceIdSecondPageXIsoSingularHomology`): in degree `k` the
   filtration of `H_k(B; R)` jumps only at `k`.
 
+A map `f : E ⟶ E'` over `B` to a second such fibration `p'` followed by the projection of `p'` is
+the projection of `p`
+(`TauCeti.TopCat.serreSpectralSequenceMapOver_comp_serreSpectralSequenceProj`), so the morphism
+of Serre spectral sequences induced by `f` is the identity of `H_k(B; R)` on the row `q = 0` of the
+second page
+(`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoSingularHomology_hom_naturality`).
+
 The spectral sequences are indexed as in `TauCeti.filteredSpaceSpectralSequence`: the second page
 is the page numbered `3`, and the classical position `(k, q)` is `(a, b) = (1 - q - 2k, k - 1)`.
 So the row `q = 0` is the set of positions with `a + 2b = -1`.
@@ -56,6 +63,8 @@ So the row `q = 0` is the set of positions with `a + 2b = -1`.
 
 * `TauCeti.TopCat.isIso_serreSpectralSequenceProj_hom_three_f`: the projection is an isomorphism
   on the row `q = 0` of the second page.
+* `TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoSingularHomology_hom_naturality`: the
+  identification `E²_{k,0} ≅ H_k(B; R)` is natural in maps of fibrations over `B`.
 
 ## References
 
@@ -100,6 +109,18 @@ lemma serreSpectralSequenceProj_def :
       (monotone_preimageSkeleton p) (monotone_preimageSkeleton (𝟙 B)) p
       (mapsTo_preimageSkeleton (C := C) p fun _ ↦ rfl) :=
   (rfl)
+
+variable {p} in
+/-- A map `f` over `B` followed by the projection of the Serre spectral sequence of the target onto
+the base is the projection of the Serre spectral sequence of the source: `p' ∘ f = p`. -/
+@[reassoc (attr := simp)]
+lemma serreSpectralSequenceMapOver_comp_serreSpectralSequenceProj {E' : _root_.TopCat.{u}}
+    {p' : E' ⟶ B} {f : E ⟶ E'} (hf : f ≫ p' = p) :
+    serreSpectralSequenceMapOver C R hf ≫ serreSpectralSequenceProj p' R C =
+      serreSpectralSequenceProj p R C := by
+  subst hf
+  rw [serreSpectralSequenceProj_def, serreSpectralSequenceProj_def,
+    ← filteredSpaceSpectralSequenceMap_comp]
 
 end Proj
 
@@ -284,8 +305,9 @@ def serreSpectralSequenceIdSecondPageXIsoSingularHomology (k : ℕ) (pq : ℤ ×
     ((serreSpectralSequence univ (𝟙 B) R).page 3).X pq ≅
       ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) k).obj
         (ModuleCat.of R R)).obj B :=
-  ((serreSpectralSequence univ (𝟙 B) R).pageXIsoOfLEOfIsZero (r := 3) (by norm_num)
-      (isZero_serreSpectralSequence_id_page_three_X_of_rel R (by lia)) (k + 3) (by lia)).symm ≪≫
+  (serreSpectralSequence univ (𝟙 B) R).pageXIsoOfStabilises pq 3 (by norm_num)
+      ((serreSpectralSequence univ (𝟙 B) R).stabilisesAt_of_forall_isZero (by norm_num)
+        (isZero_serreSpectralSequence_id_page_three_X_of_rel R (by lia))) (k + 3) (by lia) ≪≫
     serreSpectralSequencePageXIsoGraded (MorphismProperty.id_mem _ B) R (K := univ)
       (subset_univ _) (k + 3) (by lia) pq (by lia) (by lia) ≪≫
     cokernelSerreSpectralObjectIdAbutmentFiltrationMapIso R k _ _ hb ha
@@ -298,8 +320,10 @@ that graded piece with `H_k(B; R)`
 lemma serreSpectralSequenceIdSecondPageXIsoSingularHomology_hom (k : ℕ) (pq : ℤ × ℤ)
     (hb : pq.2 = k - 1) (ha : pq.1 + pq.2 = -k) :
     (serreSpectralSequenceIdSecondPageXIsoSingularHomology R k pq hb ha).hom =
-      ((serreSpectralSequence univ (𝟙 B) R).pageXIsoOfLEOfIsZero (r := 3) (by norm_num)
-        (isZero_serreSpectralSequence_id_page_three_X_of_rel R (by lia)) (k + 3) (by lia)).inv ≫
+      ((serreSpectralSequence univ (𝟙 B) R).pageXIsoOfStabilises pq 3 (by norm_num)
+        ((serreSpectralSequence univ (𝟙 B) R).stabilisesAt_of_forall_isZero (by norm_num)
+          (isZero_serreSpectralSequence_id_page_three_X_of_rel R (by lia)))
+        (k + 3) (by lia)).hom ≫
       (serreSpectralSequencePageXIsoGraded (MorphismProperty.id_mem _ B) R (K := univ)
         (subset_univ _) (k + 3) (by lia) pq (by lia) (by lia)).hom ≫
       (cokernelSerreSpectralObjectIdAbutmentFiltrationMapIso R k _ _ hb ha).hom :=
@@ -337,6 +361,24 @@ lemma serreSpectralSequenceSecondPageXIsoSingularHomology_hom (hp : serreFibrati
       ((serreSpectralSequenceProj p R univ).hom 3).f pq ≫
         (serreSpectralSequenceIdSecondPageXIsoSingularHomology R k pq hb ha).hom :=
   (rfl)
+
+/-- **The identification `E²_{k,0} ≅ H_k(B; R)` is natural in maps over the base.** For a map `f`
+over `B` between Serre fibrations `p` and `p'` with path-connected fibres over a CW complex `B`, the
+morphism of Serre spectral sequences induced by `f` is, on the row `q = 0` of the second page, the
+identity of `H_k(B; R)` under the identifications
+`TauCeti.TopCat.serreSpectralSequenceSecondPageXIsoSingularHomology`. -/
+@[reassoc]
+theorem serreSpectralSequenceSecondPageXIsoSingularHomology_hom_naturality {E' : _root_.TopCat.{u}}
+    {p' : E' ⟶ B} {f : E ⟶ E'} (hf : f ≫ p' = p) (hp : serreFibrations p)
+    (hp' : serreFibrations p') (hconn : ∀ b, PathConnectedSpace (p.fiber b))
+    (hconn' : ∀ b, PathConnectedSpace (p'.fiber b)) (k : ℕ) (pq : ℤ × ℤ) (hb : pq.2 = k - 1)
+    (ha : pq.1 + pq.2 = -k) :
+    ((serreSpectralSequenceMapOver univ R hf).hom 3).f pq ≫
+        (serreSpectralSequenceSecondPageXIsoSingularHomology R hp' hconn' k pq hb ha).hom =
+      (serreSpectralSequenceSecondPageXIsoSingularHomology R hp hconn k pq hb ha).hom := by
+  rw [serreSpectralSequenceSecondPageXIsoSingularHomology_hom,
+    serreSpectralSequenceSecondPageXIsoSingularHomology_hom, ← HomologicalComplex.comp_f_assoc,
+    ← SpectralSequence.comp_hom, serreSpectralSequenceMapOver_comp_serreSpectralSequenceProj]
 
 end TopCat
 

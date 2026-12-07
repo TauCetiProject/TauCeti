@@ -11,13 +11,19 @@ public import Mathlib.RingTheory.DividedPowers.DPMorphism
 # Lemmas on divided power morphisms
 
 This file supplements `Mathlib.RingTheory.DividedPowers.DPMorphism` with list-product
-compatibility for divided power morphisms.
+compatibility for divided power morphisms, the image of a divided power under a ring map to a ring
+in which the relevant factorial is a unit, and a criterion for divided power morphisms to rings in
+which every factorial is a regular element.
 
 ## Main results
 
 * `DividedPowers.IsDPMorphism.map_list_prod_dpow`: a divided power morphism maps a finite product
   of divided powers of elements of `I` to the corresponding product of divided powers of their
   images.
+* `DividedPowers.map_dpow_eq_inverse_mul_pow`: if `n!` is a unit of `R`, a ring map `f : A →+* R`
+  sends the divided power `dpow n x` to `f x ^ n / n!`.
+* `DividedPowers.isDPMorphism_of_isSMulRegular_factorial`: a ring map which sends `I` into `J` is a
+  divided power morphism as soon as every factorial is a regular element of the target.
 -/
 
 public section
@@ -37,5 +43,26 @@ theorem IsDPMorphism.map_list_prod_dpow {f : R →+* S} (hf : IsDPMorphism hI hJ
   simp only [List.map_map]
   congr 1
   exact List.map_congr_left fun p hp ↦ hf.map_dpow (hl p hp)
+
+/-- If `n!` is a unit of `R`, a ring map `f : A →+* R` sends the divided power `hI.dpow n x` of an
+element `x ∈ I` to `f x ^ n / n!`, since `n! * hI.dpow n x = x ^ n`. -/
+theorem map_dpow_eq_inverse_mul_pow {A R : Type*} [CommSemiring A] [Semiring R] {I : Ideal A}
+    (hI : DividedPowers I) (f : A →+* R) {n : ℕ} (hn : IsUnit (n.factorial : R)) {x : A}
+    (hx : x ∈ I) : f (hI.dpow n x) = Ring.inverse (n.factorial : R) * f x ^ n := by
+  have h := congrArg f (hI.factorial_mul_dpow_eq_pow (n := n) hx)
+  rw [map_mul, map_natCast, map_pow] at h
+  rw [eq_comm, Ring.inverse_mul_eq_iff_eq_mul _ _ _ hn, h]
+
+/-- A ring map `f` which sends `I` into `J` is a divided power morphism as soon as every factorial
+is a regular element of the target: `n!` times either side of `f (hI.dpow n x) = hJ.dpow n (f x)`
+is `f x ^ n`. -/
+theorem isDPMorphism_of_isSMulRegular_factorial {A B : Type*} [CommSemiring A] [CommSemiring B]
+    {I : Ideal A} {J : Ideal B} (hI : DividedPowers I) (hJ : DividedPowers J) {f : A →+* B}
+    (hIJ : I.map f ≤ J) (h : ∀ n : ℕ, IsSMulRegular B (n.factorial : B)) :
+    IsDPMorphism hI hJ f :=
+  ⟨hIJ, fun {n} x hx ↦ h n <| by
+    dsimp only
+    rw [smul_eq_mul, smul_eq_mul, hJ.factorial_mul_dpow_eq_pow (hIJ (Ideal.mem_map_of_mem f hx)),
+      ← map_natCast f, ← map_mul, hI.factorial_mul_dpow_eq_pow hx, map_pow]⟩
 
 end DividedPowers

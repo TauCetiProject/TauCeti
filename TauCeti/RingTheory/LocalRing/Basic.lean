@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Two
+public import Mathlib.Data.Nat.Factorization.Defs
 public import Mathlib.RingTheory.Coprime.Basic
 public import Mathlib.RingTheory.LocalRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.Data.Int.GCD
+import Mathlib.Data.Nat.Factorization.Basic
 
 /-!
 # Basic facts about local rings
@@ -34,6 +36,8 @@ characteristic two the idempotent criterion identifies the zeros of the Artin–
   when `t = 0` or `t = 1`.
 * `Nat.Coprime.isUnit_natCast`: if a natural number is not a unit, every coprime natural
   number is a unit.
+* `Nat.Prime.exists_natCast_mul_eq_prime_pow`: a nonzero natural number divides a power of a
+  nonunit prime when the exponent bounds its prime multiplicity.
 * `IsCoprime.isUnit_or_isUnit`: of two coprime elements of a commutative local semiring, one is a
   unit.
 * `IsLocalRing.sub_one_mem_maximalIdeal_of_card_residueField_eq_two`: when the residue field has
@@ -44,11 +48,39 @@ characteristic two the idempotent criterion identifies the zeros of the Artin–
   noncommutative algebra to the residue field of a commutative local ring is a maximal ideal.
 * `TauCeti.IsLocalRing.algHom_residueField_eq_of_ker_eq`: two algebra maps to the residue field of
   a commutative local ring with the same kernel coincide.
+* `IsLocalRing.residue_eq_of_map_eq`: elements with equal images under a ring homomorphism to a
+  nontrivial ring have equal residues.
+* `IsLocalRing.isUnit_iff_map_ne_zero`: a ring homomorphism from a commutative local semiring to a
+  nontrivial semiring whose kernel contains the maximal ideal sends an element to a nonzero value
+  iff it is a unit.
 * `AlgHom.ker_residue_comp_eq_comap_maximalIdeal` and `AlgHom.comap_ker_residueField`: the kernel
   of a reduced retraction and the preimage of the kernel of an algebra map to the residue field.
 -/
 
 public section
+
+namespace IsLocalRing
+
+/-- In a commutative local semiring `R`, a ring homomorphism `θ : R →+* F` to a nontrivial semiring
+whose kernel contains `maximalIdeal R` satisfies `IsUnit r ↔ θ r ≠ 0`. -/
+theorem isUnit_iff_map_ne_zero {R F : Type*} [CommSemiring R] [IsLocalRing R] [Semiring F]
+    [Nontrivial F] (θ : R →+* F) (h : maximalIdeal R ≤ RingHom.ker θ) (r : R) :
+    IsUnit r ↔ θ r ≠ 0 := by
+  have hker : RingHom.ker θ = maximalIdeal R :=
+    ((maximalIdeal.isMaximal R).eq_of_le (RingHom.ker_ne_top θ) h).symm
+  exact not_iff_not.mp <|
+    (mem_maximalIdeal r).symm.trans <| by rw [← hker, RingHom.mem_ker, not_not]
+
+/-- If two elements of a commutative local ring have the same image under a ring homomorphism
+to a nontrivial ring, then they have the same residue. -/
+theorem residue_eq_of_map_eq {R S : Type*} [CommRing R] [IsLocalRing R] [Ring S] [Nontrivial S]
+    {f : R →+* S} {a a' : R} (h : f a = f a') :
+    IsLocalRing.residue R a = IsLocalRing.residue R a' := by
+  rw [← sub_eq_zero, ← map_sub, IsLocalRing.residue_eq_zero_iff, IsLocalRing.mem_maximalIdeal,
+    mem_nonunits_iff]
+  exact fun hu ↦ (hu.map f).ne_zero (by rw [map_sub, h, sub_self])
+
+end IsLocalRing
 
 /-- An idempotent of a possibly noncommutative local ring is `0` or `1`. -/
 theorem IsIdempotentElem.eq_zero_or_eq_one_of_isLocalRing {R : Type*} [Ring R] [IsLocalRing R]
@@ -125,6 +157,25 @@ theorem Nat.Coprime.isUnit_natCast {R : Type*} [Ring R] [IsLocalRing R] {m n : �
     exact_mod_cast congrArg (Int.cast : ℤ → R) hab.symm
   exact ((IsLocalRing.isUnit_or_isUnit_of_add_one hab').imp isUnit_of_mul_isUnit_left
     isUnit_of_mul_isUnit_left).resolve_right hn
+
+/-- In a local ring where the prime `p` is not a unit, a nonzero natural number `n` divides
+`p ^ e` if `e` is at least the multiplicity of `p` in `n`. -/
+theorem Nat.Prime.exists_natCast_mul_eq_prime_pow {R : Type*} [Ring R] [IsLocalRing R]
+    {n p e : ℕ} (hp : p.Prime) (hpR : ¬IsUnit (p : R)) (hn : n ≠ 0)
+    (he : n.factorization p ≤ e) : ∃ c : R, (n : R) * c = (p : R) ^ e := by
+  have hu : IsUnit ((n / p ^ n.factorization p : ℕ) : R) :=
+    (Nat.coprime_ordCompl hp hn).symm.isUnit_natCast hpR
+  obtain ⟨u, hu⟩ := hu
+  have hsplit : (n : R) = (p : R) ^ n.factorization p * ↑u := by
+    rw [hu]
+    simpa only [Nat.cast_mul, Nat.cast_pow] using
+      congrArg (Nat.cast : ℕ → R) (Nat.ordProj_mul_ordCompl_eq_self n p).symm
+  refine ⟨↑u⁻¹ * (p : R) ^ (e - n.factorization p), ?_⟩
+  calc
+    (n : R) * (↑u⁻¹ * (p : R) ^ (e - n.factorization p)) =
+        (p : R) ^ n.factorization p * (p : R) ^ (e - n.factorization p) := by
+      rw [hsplit, mul_assoc, ← mul_assoc (↑u : R), Units.mul_inv, one_mul]
+    _ = (p : R) ^ e := by rw [← pow_add, Nat.add_sub_of_le he]
 
 /-- When the residue field of a commutative local ring has two elements, every unit is congruent
 to `1` modulo the maximal ideal: its residue is a nonzero element of `𝔽₂`. -/

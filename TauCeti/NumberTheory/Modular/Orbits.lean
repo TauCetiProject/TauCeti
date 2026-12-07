@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Modular
+public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.Analysis.Complex.UpperHalfPlane.Rho
@@ -45,6 +46,8 @@ right of `i` — exactly once.
 * `TauCeti.ModularGroup.exists_smul_mem_fd_left`: every orbit meets that part of `𝒟`.
 * `ModularGroup.im_smul_eq_or_le_inv`: the imaginary part of an `SL(2, ℤ)`-translate of `z` is
   either `Im z` or at most `(Im z)⁻¹`.
+* `TauCeti.ModularGroup.im_smul_vadd_I_le_one`: every `PSL(2, ℤ)`-translate of a point `x + i`
+  has height at most `1`.
 
 ## References
 
@@ -70,7 +73,7 @@ namespace ModularGroup
 domain. -/
 lemma exists_rep_mem_fd (q : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ) :
     ∃ p : ℍ, Quotient.mk'' p = q ∧ p ∈ 𝒟 := by
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | h z =>
     obtain ⟨g, hg⟩ := _root_.ModularGroup.exists_smul_mem_fd z
     exact ⟨g • z, Quotient.sound' ⟨g, rfl⟩, hg⟩
@@ -113,7 +116,7 @@ The values of the corner points and of the finitely many group elements that can
 private lemma re_vadd_ρ : ((1 : ℝ) +ᵥ ρ : ℍ).re = 1 / 2 := by
   norm_num
 
-private lemma S_smul_I : _root_.ModularGroup.S • (I : ℍ) = I :=
+private lemma S_smul_I : _root_.ModularGroup.S • (UpperHalfPlane.I : ℍ) = UpperHalfPlane.I :=
   _root_.ModularGroup.stabilizer_I.mpr (by simp)
 
 private lemma ST_smul_ρ : (_root_.ModularGroup.S * _root_.ModularGroup.T) • (ρ : ℍ) = ρ :=
@@ -173,9 +176,10 @@ lemma S_smul_mem_fd_of_norm_eq_one {p : ℍ} (hre : |p.re| ≤ 1 / 2) (hnorm : �
 itself: the boundary identifications of `𝒟` fix `i`. -/
 @[simp]
 lemma orbit_mk_eq_I_iff {p : ℍ} (hp : p ∈ 𝒟) :
-    (Quotient.mk'' p : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ) = Quotient.mk'' I ↔ p = I := by
+    (Quotient.mk'' p : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ) = Quotient.mk'' UpperHalfPlane.I ↔
+      p = UpperHalfPlane.I := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
-  obtain ⟨g, rfl⟩ : ∃ g : SL(2, ℤ), g • (I : ℍ) = p := Quotient.exact' h
+  obtain ⟨g, rfl⟩ : ∃ g : SL(2, ℤ), g • (UpperHalfPlane.I : ℍ) = p := Quotient.exact' h
   rcases _root_.ModularGroup.cases_of_mem_fd_smul_mem_fd _root_.ModularGroup.I_mem_fd hp with
     hg | ⟨-, hre⟩ | ⟨-, hre⟩ | ⟨hg, -⟩ | ⟨-, hI⟩ | ⟨-, hI⟩ | ⟨-, hI⟩ | ⟨-, hI⟩ | ⟨-, hI⟩ | ⟨-, hI⟩
   · exact (smul_eq_smul_of_eq_or_eq_neg hg).trans (one_smul _ _)
@@ -212,7 +216,7 @@ lemma orbit_mk_eq_ρ_iff {p : ℍ} (hp : p ∈ 𝒟) :
 
 /-- **The two elliptic orbits are distinct.** -/
 theorem orbit_mk_I_ne_orbit_mk_ρ :
-    (Quotient.mk'' I : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ) ≠ Quotient.mk'' ρ :=
+    (Quotient.mk'' UpperHalfPlane.I : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ) ≠ Quotient.mk'' ρ :=
   fun h ↦ I_ne_ρ ((orbit_mk_eq_I_iff _root_.ModularGroup.ρ_mem_fd).mp h.symm).symm
 
 /-- The orbit map is injective on the part of `𝒟` left of the boundary identifications: the
@@ -292,5 +296,18 @@ theorem im_smul_eq_or_le_inv (g : SL(2, ℤ)) (z : ℍ) :
     nlinarith
 
 end ModularGroup
+
+namespace TauCeti.ModularGroup
+
+/-- Every translate of a point `x + i` by `PSL(2, ℤ)` has height at most `1`. -/
+theorem im_smul_vadd_I_le_one (g : PSL(2, ℤ)) (x : ℝ) : (g • (x +ᵥ UpperHalfPlane.I)).im ≤ 1 := by
+  obtain ⟨γ, rfl⟩ := QuotientGroup.mk_surjective g
+  rw [pslMk_smul]
+  rcases _root_.ModularGroup.im_smul_eq_or_le_inv γ (x +ᵥ UpperHalfPlane.I) with h | h
+  · rw [h]
+    simp
+  · simpa using h
+
+end TauCeti.ModularGroup
 
 end

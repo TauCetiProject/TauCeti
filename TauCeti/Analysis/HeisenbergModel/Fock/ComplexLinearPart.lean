@@ -20,8 +20,9 @@ in the harmonic matrix-coefficient formula for the Fock representation.
 We compute `det C(u) = det(u) * Δ_∞(u)^2` for `u ∈ U(ε)` and prove that `C(u)` is invertible.
 The determinant computation uses Jacobi's complementary-minor identity and the signed-unitary
 inverse formula. Nonvanishing follows from the already established triviality of the Fock
-cocycle. We also describe the blocks, addition, real scaling, conjugate transposition, and
-inversion of `C(u)`.
+cocycle. In particular the positive block of `u` has nonzero determinant
+(`TauCeti.Fock.det_posBlock_ne_zero`). We also describe the blocks, addition, real scaling,
+conjugate transposition, and inversion of `C(u)`.
 
 ## References
 
@@ -185,6 +186,14 @@ theorem det_complexLinearPart_ne_zero (g : unitaryGroup ε) :
   exact mul_ne_zero (Matrix.GeneralLinearGroup.det_ne_zero (g : GL ι ℂ))
     (pow_ne_zero _ (multiplier_ne_zero g))
 
+/-- The positive block of every signed unitary matrix has nonzero determinant: it is a factor
+of `det C(u) ≠ 0`. -/
+theorem det_posBlock_ne_zero (g : unitaryGroup ε) :
+    (posBlock ε ((g : GL ι ℂ) : Matrix ι ι ℂ)).det ≠ 0 := by
+  have h := det_complexLinearPart_ne_zero ε g
+  rw [det_complexLinearPart_eq] at h
+  exact right_ne_zero_of_mul h
+
 /-- The complex-linear part is invertible, so the inverse polynomial substitution is defined. -/
 theorem isUnit_complexLinearPart (g : unitaryGroup ε) :
     IsUnit (complexLinearPart ε ((g : GL ι ℂ) : Matrix ι ι ℂ)) := by
@@ -204,32 +213,6 @@ theorem inv_complexLinearPart_submatrix (u : Matrix ι ι ℂ)
   rw [← inv_submatrix_equiv, complexLinearPart_submatrix,
     inv_fromBlocks_zero₂₁_of_isUnit_iff _ _ _ (iff_of_true h.1 h.2)]
   simp
-
-/-- The inverse substitution does not mix coordinates of opposite signs, even when the
-complex-linear part is singular (when its nonsingular inverse is zero). -/
-@[simp]
-theorem inv_complexLinearPart_apply_of_ne (u : Matrix ι ι ℂ) {i j : ι} (h : ε i ≠ ε j) :
-    (complexLinearPart ε u)⁻¹ i j = 0 := by
-  by_cases hu : IsUnit (complexLinearPart ε u)
-  · let e := Equiv.sumCompl fun i ↦ ε i = -1
-    obtain ⟨i, rfl⟩ := e.surjective i
-    obtain ⟨j, rfl⟩ := e.surjective j
-    have hblocks := inv_complexLinearPart_submatrix ε u hu
-    cases i with
-    | inl i =>
-      cases j with
-      | inl j => exact (h (i.property.trans j.property.symm)).elim
-      | inr j =>
-        simpa [e, submatrix_apply] using congrFun (congrFun hblocks (Sum.inl i)) (Sum.inr j)
-    | inr i =>
-      cases j with
-      | inl j =>
-        simpa [e, submatrix_apply] using congrFun (congrFun hblocks (Sum.inr i)) (Sum.inl j)
-      | inr j =>
-        exact (h ((Int.units_eq_one_of_ne_neg_one i.property).trans
-          (Int.units_eq_one_of_ne_neg_one j.property).symm)).elim
-  · rw [nonsing_inv_apply_not_isUnit _ ((isUnit_iff_isUnit_det _).not.mp hu),
-      Matrix.zero_apply]
 
 /-- Between coordinates of sign `-1`, the inverse of an invertible complex-linear part is the
 inverse of the conjugate negative block. -/
@@ -257,8 +240,7 @@ This is a statement about the group inverse of `g`, rather than the matrix inver
 theorem complexLinearPart_inv (g : unitaryGroup ε) :
     complexLinearPart ε (((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ) =
       (complexLinearPart ε ((g : GL ι ℂ) : Matrix ι ι ℂ))ᴴ := by
-  rw [← complexLinearPart_conjTranspose, Subgroup.coe_inv,
-    val_inv_of_mem_unitaryGroupOf isUnit_signMatrix g.property, inv_signMatrix]
+  rw [← complexLinearPart_conjTranspose, val_inv_unitaryGroup]
   ext i j
   by_cases h : ε i = ε j
   · rw [complexLinearPart_apply, complexLinearPart_apply]

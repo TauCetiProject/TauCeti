@@ -44,10 +44,14 @@ from; see `TauCeti/Geometry/Lie/Subgroup/Unitary/Basic.lean`.
 * `TauCeti.isClosed_unitarySubgroup_units`: the unitary subgroup of `Mˣ` is closed.
 * `TauCeti.isCompact_unitarySubgroup_units_iff`: the unitary subgroup of `Mˣ` is compact exactly
   when `unitary M` is.
+* `TauCeti.continuous_starInv`: the automorphism `g ↦ (star g)⁻¹` of a topological star group is
+  continuous.
 * `Subgroup.isClosed_unitaryPart`: the unitary part of a closed subgroup of `Mˣ` is closed in
   `unitary M`.
 * `Subgroup.isCompact_unitaryPart`: the unitary part of a closed subgroup of `Mˣ` is compact when
   `unitary M` is.
+* `Subgroup.unitarySubgroupSubgroupOfContinuousMulEquiv`: the unitary elements of a subgroup `H`
+  of `Mˣ`, a subgroup of `H`, are isomorphic as topological groups to the unitary part of `H`.
 -/
 
 public section
@@ -134,6 +138,12 @@ theorem isCompact_unitarySubgroup_units_iff {M : Type*} [Monoid M] [StarMul M]
   · have : CompactSpace (unitary M) := isCompact_iff_compactSpace.mp h
     exact isCompact_range Unitary.continuous_toUnits
 
+/-- The automorphism `g ↦ (star g)⁻¹` of a topological star group is continuous. -/
+theorem continuous_starInv {G : Type*} [Group G] [StarMul G] [TopologicalSpace G]
+    [ContinuousStar G] [ContinuousInv G] : Continuous (starInv G) := by
+  rw [funext starInv_apply]
+  fun_prop
+
 end TauCeti
 
 namespace Subgroup
@@ -153,5 +163,38 @@ theorem isCompact_unitaryPart {M : Type*} [Monoid M] [StarMul M] [TopologicalSpa
     [ContinuousStar M] [CompactSpace (unitary M)] {H : Subgroup Mˣ}
     (hH : IsClosed (H : Set Mˣ)) : IsCompact (H.unitaryPart : Set (unitary M)) :=
   (isClosed_unitaryPart hH).isCompact
+
+/-- `Subgroup.unitarySubgroupSubgroupOfEquiv` as an isomorphism of topological groups: the unitary
+elements of a subgroup `H` of the units of a topological star monoid, a subgroup of `H`, are
+isomorphic as topological groups to the unitary part of `H`, keeping the underlying elements. -/
+def unitarySubgroupSubgroupOfContinuousMulEquiv {M : Type*} [Monoid M] [StarMul M]
+    [TopologicalSpace M] [ContinuousStar M] (H : Subgroup Mˣ) :
+    (unitarySubgroup Mˣ).subgroupOf H ≃ₜ* H.unitaryPart where
+  toMulEquiv := H.unitarySubgroupSubgroupOfEquiv
+  continuous_toFun := by
+    refine continuous_induced_rng.2 (continuous_induced_rng.2 ?_)
+    simpa [Function.comp_def] using
+      Units.continuous_val.comp (continuous_subtypeVal.comp (continuous_subtypeVal (X := H)))
+  continuous_invFun := by
+    refine continuous_induced_rng.2 (continuous_induced_rng.2 ?_)
+    simpa [Function.comp_def] using Unitary.continuous_toUnits.comp continuous_subtypeVal
+
+/-- The topological isomorphism `unitarySubgroupSubgroupOfContinuousMulEquiv` agrees with the
+group isomorphism `unitarySubgroupSubgroupOfEquiv`. -/
+@[simp]
+theorem unitarySubgroupSubgroupOfContinuousMulEquiv_apply {M : Type*} [Monoid M] [StarMul M]
+    [TopologicalSpace M] [ContinuousStar M] {H : Subgroup Mˣ}
+    (k : (unitarySubgroup Mˣ).subgroupOf H) :
+    H.unitarySubgroupSubgroupOfContinuousMulEquiv k = H.unitarySubgroupSubgroupOfEquiv k := by
+  rfl
+
+/-- The inverse of `unitarySubgroupSubgroupOfContinuousMulEquiv` agrees with the inverse of
+`unitarySubgroupSubgroupOfEquiv`. -/
+@[simp]
+theorem unitarySubgroupSubgroupOfContinuousMulEquiv_symm_apply {M : Type*} [Monoid M] [StarMul M]
+    [TopologicalSpace M] [ContinuousStar M] {H : Subgroup Mˣ} (u : H.unitaryPart) :
+    H.unitarySubgroupSubgroupOfContinuousMulEquiv.symm u =
+      H.unitarySubgroupSubgroupOfEquiv.symm u := by
+  rfl
 
 end Subgroup

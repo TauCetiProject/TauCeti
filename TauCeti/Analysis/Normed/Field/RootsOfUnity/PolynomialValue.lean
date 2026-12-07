@@ -83,7 +83,7 @@ omit [IsUltrametricDist K] in
 /-- **Pigeonhole over a window of levels.** If `0 < ‖p‖ < 1`, among the levels `m + 1` for `m`
 in a window of `#ι (D + #S) + 1` consecutive integers, one has, for each `f j`, a strictly
 dominant weighted coefficient norm at the radius `‖p‖ ^ (1 / φ(p ^ (m + 1)))`. -/
-private lemma exists_mem_Ico_forall_exists_lt [Fact p.Prime] (hp0 : 0 < ‖(p : K)‖)
+private lemma exists_mem_Ico_forall_exists_lt (hp0 : 0 < ‖(p : K)‖)
     (hp : ‖(p : K)‖ < 1) {ι : Type*} [Fintype ι] {D : ℕ} {S : Finset ℝ} {c : ℝ} (hc : 0 < c)
     (a : ℕ) (f : ι → K[X]) (hf : ∀ j, ∃ d ≤ D, c ≤ ‖(f j).coeff d‖)
     (hfS : ∀ j i, c ≤ ‖(f j).coeff i‖ → ‖(f j).coeff i‖ ∈ S) :
@@ -91,12 +91,17 @@ private lemma exists_mem_Ico_forall_exists_lt [Fact p.Prime] (hp0 : 0 < ‖(p : 
       ‖(f j).coeff i‖ * (‖(p : K)‖ ^ (((p ^ (m + 1)).totient : ℝ)⁻¹)) ^ i <
         ‖(f j).coeff k‖ * (‖(p : K)‖ ^ (((p ^ (m + 1)).totient : ℝ)⁻¹)) ^ k := by
   classical
-  have hp' : p.Prime := Fact.out
+  -- `p ≠ 0` as `‖p‖ ≠ 0`, and `p ≠ 1` as `‖p‖ ≠ 1`.
+  have hp1 : 1 < p := by
+    rcases p with _ | _ | p
+    · simp at hp0
+    · simp at hp
+    · omega
   set ρ : ℕ → ℝ := fun m ↦ ‖(p : K)‖ ^ (((p ^ (m + 1)).totient : ℝ)⁻¹)
   have hφ : ∀ m, (0 : ℝ) < (p ^ (m + 1)).totient := fun m ↦
-    Nat.cast_pos.2 (Nat.totient_pos.2 (pow_pos hp'.pos _))
-  -- the totients `φ(p ^ (m + 1)) = p ^ m (p - 1)` grow strictly with `m`
-  have htot := Nat.strictMono_totient_prime_pow_succ hp'
+    Nat.cast_pos.2 (Nat.totient_pos.2 (pow_pos (zero_lt_one.trans hp1) _))
+  -- the totients `φ(p ^ (m + 1)) = p ^ m φ(p)` grow strictly with `m`
+  have htot := Nat.strictMono_totient_pow_succ hp1
   have hρmono : StrictMono ρ := fun m m' h ↦ Real.rpow_lt_rpow_of_exponent_gt hp0 hp
     ((inv_lt_inv₀ (hφ m') (hφ m)).2 (by exact_mod_cast htot h))
   by_contra hcon

@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.DedekindDomain.FiniteAdeleRing
 public import Mathlib.RingTheory.DedekindDomain.SInteger
 public import Mathlib.Topology.Algebra.Algebra
+public import TauCeti.RingTheory.Valuation.Pair
 public import TauCeti.Topology.Algebra.Algebra.Subalgebra
 public import TauCeti.Topology.Algebra.RestrictedProduct.TopologicalSpace
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Approximation
@@ -57,8 +58,10 @@ approximates `a`.
   instance `compactSpace_integralAdeles`.
 * `IsDedekindDomain.FiniteAdeleRing.integralEmbedding`: the continuous embedding of the product of
   the local integer rings into the finite adeles, with range `integralAdeles`.
-* `IsDedekindDomain.FiniteAdeleRing.one_apply`, `add_apply`, `sub_apply`, and `mul_apply`: the
-  corresponding operations are computed place by place.
+* `IsDedekindDomain.FiniteAdeleRing.isValuationPair_integralAdeles`: the integral finite adeles
+  form a valuation pair (`Subring.IsValuationPair`) inside the finite adeles.
+* `IsDedekindDomain.FiniteAdeleRing.one_apply`, `add_apply`, `neg_apply`, `sub_apply`, and
+  `mul_apply`: the corresponding operations are computed place by place.
 * `IsDedekindDomain.FiniteAdeleRing.continuous_ofAdicCompletion`: the embedding of the completion
   at a finite place into the finite adeles is continuous.
 * `IsDedekindDomain.FiniteAdeleRing.sIntegralAdeles`: the `R`-subalgebra of `S`-integral finite
@@ -84,6 +87,8 @@ approximates `a`.
 * `IsDedekindDomain.FiniteAdeleRing.exists_sub_algebraMap_mem_integralAdeles`: every finite adele
   differs from a diagonal element by an integral finite adele.
 * `IsDedekindDomain.FiniteAdeleRing.denseRange_algebraMap`: `K` is dense in the finite adele ring.
+* `IsDedekindDomain.FiniteAdeleRing.eq_zero_of_forall_algebraMap_mul_mem_integralAdeles`: a finite
+  adele whose multiples by every element of `K` are integral is zero.
 * `IsDedekindDomain.FiniteAdeleRing.closure_image_algebraMap_integer` and
   `IsDedekindDomain.FiniteAdeleRing.closure_range_algebraMap`: the closure of the `S`-integers in
   the finite adele ring is the subalgebra of `S`-integral finite adeles, and the closure of `R` is
@@ -97,6 +102,11 @@ approximates `a`.
 
 * J. W. S. Cassels and A. Fröhlich, eds., *Algebraic Number Theory*, Chapter II, §§14–15.
 * J. Neukirch, *Algebraic Number Theory*, Chapter I, §3 (the Chinese remainder theorem).
+* grh-lean (https://github.com/lsernau/grh-lean at commit
+  72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic PBC), file
+  `grh/src/Lib/Adelic/Adeles/StrongApproximation.lean`:
+  `eq_zero_of_forall_algebraMap_mul_mem_integralAdeles` is adapted from
+  `New.eq_zero_of_forall_mul_integral`, stated there for the finite adeles of a number field.
 -/
 
 public section
@@ -128,6 +138,10 @@ variable {R K}
 /-- Addition of finite adeles is computed place by place. -/
 @[simp] theorem add_apply (a b : FiniteAdeleRing R K) (v : HeightOneSpectrum R) :
     (a + b) v = a v + b v := rfl
+
+/-- Negation of finite adeles is computed place by place. -/
+@[simp] theorem neg_apply (a : FiniteAdeleRing R K) (v : HeightOneSpectrum R) :
+    (-a) v = -a v := rfl
 
 /-- Subtraction of finite adeles is computed place by place. -/
 @[simp] theorem sub_apply (a b : FiniteAdeleRing R K) (v : HeightOneSpectrum R) :
@@ -201,6 +215,30 @@ theorem continuous_integralEmbedding :
 theorem range_integralEmbedding :
     Set.range (integralEmbedding (R := R) (K := K)) = integralAdeles R K :=
   RestrictedProduct.range_structureMap _ _
+
+variable (R K) in
+/-- The integral finite adeles `Ô` form a valuation pair inside the finite adeles: for any two
+finite adeles `a` and `b` there is an idempotent `e ∈ Ô` such that `a` and `b` are `Ô`-multiples
+of `a - e (a - b)`. -/
+theorem isValuationPair_integralAdeles : (integralAdeles R K).toSubring.IsValuationPair := by
+  -- the injection of `𝔸_f` into the full product of the completions
+  let f : FiniteAdeleRing R K →+* ∀ v : HeightOneSpectrum R, v.adicCompletion K :=
+    RingHom.pi (fun v ↦ RestrictedProduct.evalRingHom _ v)
+  have hf (a : FiniteAdeleRing R K) (v : HeightOneSpectrum R) : f a v = a v := rfl
+  let O : Subring (∀ v : HeightOneSpectrum R, v.adicCompletion K) :=
+    ⨅ v : HeightOneSpectrum R, (v.adicCompletionIntegers K).toSubring.comap (Pi.evalRingHom _ v)
+  have hO (x : ∀ v : HeightOneSpectrum R, v.adicCompletion K) :
+      x ∈ O ↔ ∀ v, x v ∈ v.adicCompletionIntegers K := by
+    simp [O, Subring.mem_iInf]
+  have hOf : O ≤ f.range := fun x hx ↦
+    ⟨integralEmbedding fun v ↦ ⟨x v, (hO x).1 hx v⟩, funext fun v ↦ by simp [hf]⟩
+  have hcomap : (integralAdeles R K).toSubring = O.comap f := by
+    ext a
+    simp [hO, hf]
+  rw [hcomap]
+  exact (Subring.IsValuationPair.pi fun v ↦
+    (v.adicCompletionIntegers K).isValuationPair_toSubring).comap
+      (fun a b h ↦ DFunLike.ext _ _ fun v ↦ by simpa [hf] using congrFun h v) hOf
 
 variable (K) in
 /-- The embedding of the completion at a finite place into the finite adele ring is continuous: it
@@ -333,6 +371,21 @@ theorem algebraMap_mem_sIntegralAdeles_iff (S : Set (HeightOneSpectrum R)) (x : 
     algebraMap K (FiniteAdeleRing R K) x ∈ sIntegralAdeles R K S ↔ x ∈ S.integer K := by
   simp only [mem_sIntegralAdeles, algebraMap_apply, mem_adicCompletionIntegers,
     valuedAdicCompletion_eq_valuation', Set.mem_integer_iff]
+
+/-- The diagonal reciprocal of `a ≠ 0` is integral outside `S` exactly when every height-one
+prime containing `a` belongs to `S`. -/
+theorem algebraMap_inv_mem_sIntegralAdeles_iff {a : R} (ha : a ≠ 0)
+    {S : Set (HeightOneSpectrum R)} :
+    algebraMap K (FiniteAdeleRing R K) (algebraMap R K a)⁻¹ ∈ sIntegralAdeles R K S ↔
+      {v : HeightOneSpectrum R | a ∈ v.asIdeal} ⊆ S := by
+  rw [algebraMap_mem_sIntegralAdeles_iff, Set.mem_integer_iff]
+  have hv (v : HeightOneSpectrum R) :
+      v.valuation K (algebraMap R K a)⁻¹ ≤ 1 ↔ a ∉ v.asIdeal := by
+    simpa only [map_one, one_div] using
+      v.valuation_div_le_one_iff K 1 ha (fun _ ↦ v.asIdeal.ne_top_iff_one.mp v.isPrime.ne_top)
+  simp only [hv, Set.subset_def, Set.mem_ofPred_eq]
+  exact ⟨fun h v hmem ↦ by_contra fun hvS ↦ h v hvS hmem,
+    fun h v hvS hmem ↦ hvS (h v hmem)⟩
 
 /-- The diagonal image of an element of `K` in the finite adele ring is integral exactly when the
 element lies in `R`: the integral finite adeles meet `K` in `R`. It takes priority over the
@@ -526,6 +579,33 @@ theorem exists_finset_forall_mem_of_mem_nhds_zero {U : Set (FiniteAdeleRing R K)
     exact integralEmbedding_apply w v
   rw [← heq]
   exact hIt hw
+
+/-- **A finite adele whose multiples by `K` are all integral is zero**: if `x z` is an integral
+finite adele for every `x ∈ K`, then `z = 0`. -/
+theorem eq_zero_of_forall_algebraMap_mul_mem_integralAdeles {z : FiniteAdeleRing R K}
+    (hz : ∀ x : K, algebraMap K (FiniteAdeleRing R K) x * z ∈ integralAdeles R K) : z = 0 := by
+  -- `z` lies in every neighbourhood `r Ô` of `0`, `r ∈ R` nonzero
+  refine pure_le_nhds_iff.mp (Filter.le_def.mpr fun U hU ↦ Filter.mem_pure.mpr ?_)
+  -- `U` contains the integral adeles that are divisible by `∏_{v ∈ I} v ^ n v`
+  obtain ⟨I, n, hIn⟩ := exists_finset_forall_mem_of_mem_nhds_zero hU
+  have hN : ∏ v ∈ I, v.asIdeal ^ n v ≠ ⊥ := by
+    rw [← Ideal.zero_eq_bot, Finset.prod_ne_zero_iff]
+    exact fun v _ ↦ pow_ne_zero _ (by rw [Ideal.zero_eq_bot]; exact v.ne_bot)
+  obtain ⟨r, hrN, hr0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hN
+  have hrK : algebraMap R K r ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective R K)).mpr hr0
+  -- `z = r * w` with `w = r⁻¹ z` integral
+  set w := algebraMap K (FiniteAdeleRing R K) (algebraMap R K r)⁻¹ * z
+  have hzw : z = algebraMap R (FiniteAdeleRing R K) r * w := by
+    rw [IsScalarTower.algebraMap_apply R K, ← mul_assoc, ← map_mul, mul_inv_cancel₀ hrK, map_one,
+      one_mul]
+  rw [hzw]
+  refine hIn _ (mul_mem ((integralAdeles R K).algebraMap_mem r) (hz _)) fun v hv ↦ ?_
+  have hrv : r ∈ v.asIdeal ^ n v := Ideal.le_of_dvd (Finset.dvd_prod_of_mem _ hv) hrN
+  have hwv : Valued.v (w v) ≤ 1 := mem_integralAdeles.mp (hz _) v
+  rw [mul_apply, IsScalarTower.algebraMap_apply R K, algebraMap_apply, map_mul,
+    valuedAdicCompletion_eq_valuation', valuation_of_algebraMap]
+  calc v.intValuation r * Valued.v (w v) ≤ v.intValuation r * 1 := by gcongr
+    _ ≤ _ := by rw [mul_one]; exact (v.intValuation_le_pow_iff_mem r (n v)).mpr hrv
 
 /-- **Strong approximation, neighbourhood form.** Every neighbourhood of a finite adele `a`
 contains the diagonal image of some `x : K` that differs from `a` by an integral finite adele. -/

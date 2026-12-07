@@ -566,6 +566,17 @@ theorem intSupportingValue_extend (a : ℕ → WithTop ℝ) (σ : ℝ) :
     · lift n to ℕ using hn
       simpa [Nat.cast_injective.extend_apply] using supportingValue_le a σ n
 
+/-- The supporting values of a single point `(n, v)`. -/
+@[simp]
+theorem intSupportingValue_update_top (n : ℤ) (v σ : ℝ) :
+    intSupportingValue (Function.update (⊤ : ℤ → WithTop ℝ) n (v : WithTop ℝ)) σ =
+      ((v - σ * n : ℝ) : EReal) := by
+  refine le_antisymm ((intSupportingValue_le _ σ n).trans (by simp)) ?_
+  refine coe_le_intSupportingValue_iff.2 fun m => ?_
+  rcases eq_or_ne m n with rfl | hm
+  · simp
+  · simp [Function.update_of_ne hm]
+
 /-! ### Examples -/
 
 /-- The heights `|n|` are convex on `ℤ`. -/

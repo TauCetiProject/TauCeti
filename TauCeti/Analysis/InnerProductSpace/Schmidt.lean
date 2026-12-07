@@ -50,6 +50,8 @@ are its right and left singular vectors.
   on vectors whose coordinates vanish outside or inside a set of indices.
 * `HilbertBasis.inner_eq_zero_of_apply_eq_zero`: the basis vectors with nonzero image are
   orthogonal to the kernel of `T`.
+* `HilbertBasis.adjoint_apply_apply`: between Hilbert spaces, each `bᵢ` is an eigenvector of
+  `T† T` with eigenvalue `‖T bᵢ‖²`.
 * `HilbertBasis.norm_sub_sum_rankOne_le`: the error of a finite truncation of the Schmidt series.
 * `Orthonormal.finite_setOf_le_norm_apply` and `Orthonormal.tendsto_norm_apply_cofinite`: for
   compact `T` and an orthonormal family `(vᵢ)`, only finitely many `‖T vᵢ‖` exceed any positive
@@ -244,6 +246,21 @@ theorem hasSum_rankOne (hTc : IsCompactOperator T)
   refine le_of_lt (not_le.mp fun h ↦ hi (hs ?_))
   rw [← Finset.mem_coe, hN]
   exact h
+
+/-- **The basis vectors are eigenvectors of `T† T`.** If `T` sends the Hilbert basis `(bᵢ)` to
+pairwise orthogonal vectors, then `T† T bᵢ = ‖T bᵢ‖² bᵢ`. So whenever `T bᵢ ≠ 0`, `‖T bᵢ‖` is a
+singular value of `T` with right singular vector `bᵢ`. -/
+theorem adjoint_apply_apply [CompleteSpace E] [CompleteSpace F]
+    (hT : Pairwise fun i j ↦ ⟪T (b i), T (b j)⟫_𝕜 = 0) (i : ι) :
+    ContinuousLinearMap.adjoint T (T (b i)) = ((‖T (b i)‖ ^ 2 : ℝ) : 𝕜) • b i := by
+  apply b.repr.injective
+  ext j
+  rw [b.repr_apply_apply, b.repr_apply_apply, ContinuousLinearMap.adjoint_inner_right,
+    inner_smul_right]
+  rcases eq_or_ne j i with rfl | hji
+  · rw [inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K, b.orthonormal.1 j]
+    simp
+  · rw [hT hji, b.orthonormal.inner_eq_zero hji, mul_zero]
 
 end HilbertBasis
 

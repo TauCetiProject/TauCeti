@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded
 import Mathlib.Algebra.Algebra.Bilinear
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Algebra.BigOperators.Ring.List
+import TauCeti.LinearAlgebra.Multilinear.Family
 import TauCeti.LinearAlgebra.Multilinear.TensorProduct
 import TauCeti.RingTheory.TensorProduct.Basic
 
@@ -131,11 +132,6 @@ private theorem lTensorAct_tmul_tmul (n : ℕ) (a : Fin n → A) (b : Fin n → 
       (b₀ * (List.ofFn b).prod) ⊗ₜ[R] Mm.act n a m + if n = 0 then dB b₀ ⊗ₜ[R] m else 0 := by
   cases n <;> simp [lTensorAct, lTensorEval_tmul_tmul, MultilinearMap.mkPiAlgebraFin_apply]
 
-private theorem act_congr {j j' : ℕ} (h : j = j') {a : Fin j → A} {a' : Fin j' → A}
-    (ha : ∀ l, a l = a' (Fin.cast h l)) : Mm.act j a = Mm.act j' a' := by
-  subst h
-  exact congrArg (Mm.act j) (funext ha)
-
 private theorem prod_ofFn_eq_one {j : ℕ} (hj : j = 0) (f : Fin j → B) : (List.ofFn f).prod = 1 := by
   subst hj
   simp
@@ -164,13 +160,13 @@ private theorem lTensorAct_comp_tmul (hB : IsUngradedDGAlgebra dB) {n : ℕ} (k 
   · congr 1
     split_ifs with h
     · have hact : Mm.act k (fun l => a ⟨l, by omega⟩) = Mm.act n a :=
-        Mm.act_congr h fun _ => rfl
+        multilinearFamily_congr Mm.act h fun _ => rfl
       rw [← hπ, prod_ofFn_eq_one (by omega) (fun l : Fin (n - k) => b ⟨k + l, by omega⟩),
         mul_one, hact]
     · rfl
   · split_ifs with h
     · have hact : Mm.act (n - k) (fun l => a ⟨k + l, by omega⟩) = Mm.act n a :=
-        Mm.act_congr (by omega) fun l => congrArg a (Fin.ext (by simp [h]))
+        multilinearFamily_congr Mm.act (by omega) fun l => congrArg a (Fin.ext (by simp [h]))
       rw [← hπ, prod_ofFn_eq_one h (fun l : Fin k => b ⟨l, by omega⟩), one_mul, hact]
     · rfl
 
@@ -228,8 +224,9 @@ private theorem lTensorAct_stasheff [CharP R 2] (hB : IsUngradedDGAlgebra dB) (n
     ← ungradedStasheffMulMultilinear_apply, ← LinearMap.add_apply, ← LinearMap.add_apply,
     ← _root_.add_apply, ← _root_.add_apply]
   suffices h : ungradedStasheffCompMultilinear (Mm.lTensorAct dB) n +
-      ungradedStasheffDiffMultilinear (Mm.lTensorAct dB) (ungradedTensorDifferential d dB) n +
-      ungradedStasheffMulMultilinear (Mm.lTensorAct dB) n = 0 by
+      ungradedStasheffDiffMultilinear (V := B ⊗[R] M →ₗ[R] B ⊗[R] M) (Mm.lTensorAct dB)
+        (ungradedTensorDifferential d dB) n +
+      ungradedStasheffMulMultilinear (V := B ⊗[R] M →ₗ[R] B ⊗[R] M) (Mm.lTensorAct dB) n = 0 by
     simp [h]
   refine MultilinearMap.ext_tmul (R := R) (ι := Fin n) (A := A) (B := B)
     (N := B ⊗[R] M →ₗ[R] B ⊗[R] M) fun a b => ?_
@@ -304,6 +301,18 @@ theorem lTensor_act_eq_zero {n : ℕ} (hn : n ≠ 0) (h : Mm.act n = 0) :
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   rw [lTensor_act, lTensorAct, h, MultilinearMap.tensorMap_zero_left,
     LinearMap.compMultilinearMap_zero]
+
+/-- The operations of `B ⊗ M` vanish from arity `K + 1` on when those of `M` vanish from arity `K`
+on. -/
+theorem lTensor_act_eq_zero_of_le {K : ℕ} (hK : ∀ k, K ≤ k → Mm.act k = 0) :
+    ∀ k, K + 1 ≤ k → (Mm.lTensor hB).act k = 0 :=
+  fun k hk => Mm.lTensor_act_eq_zero hB (by omega) (hK k (by omega))
+
+/-- The operations of `B ⊗ M` vanish from some arity on when those of `M` do. -/
+theorem exists_forall_ge_lTensor_act_eq_zero (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) :
+    ∃ K, ∀ k, K ≤ k → (Mm.lTensor hB).act k = 0 :=
+  let ⟨K, hK⟩ := hM
+  ⟨K + 1, Mm.lTensor_act_eq_zero_of_le hB hK⟩
 
 /-- **`B ⊗ M` is strictly unital when `M` is**: if the operations `m_{n+1}`, `n ≥ 2`, of `M`
 vanish on every input `ι s`, those of `B ⊗ M` vanish on every input `ι s ⊗ ι_B t`. -/

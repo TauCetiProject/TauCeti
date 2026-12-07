@@ -9,7 +9,7 @@ public import TauCeti.FieldTheory.Minpoly.Primitive
 public import TauCeti.Analysis.Polynomial.SupNorm.Roots
 public import Mathlib.NumberTheory.Height.NumberField
 import TauCeti.Algebra.Field.LinearFractional
-import TauCeti.Algebra.Polynomial.Homogenize
+import TauCeti.Algebra.Polynomial.Homogenize.Substitution
 import TauCeti.Analysis.Polynomial.L1Norm
 import TauCeti.Analysis.Polynomial.SupNorm.Factor
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Mobius
@@ -290,26 +290,30 @@ theorem naiveHeight_mul_add_div_mul_add_le (x : F) {a b c d : ℤ} (hdet : a * d
   set P : ℤ[X] := primitiveMinpoly x
   set g₁ : ℤ[X] := C d * X + C (-b)
   set g₂ : ℤ[X] := C (-c) * X + C a
-  set Q : ℤ[X] := MvPolynomial.aeval ![g₁, g₂] (P.homogenize P.natDegree)
+  set Q : ℤ[X] := P.homogSubst P.natDegree !![d, -b; -c, a]
+  have hQ : Q = MvPolynomial.aeval ![g₁, g₂] (P.homogenize P.natDegree) := by
+    simp [Q, homogSubst_eq_aeval, g₁, g₂]
   have hdet' : d * a - (-b) * (-c) ≠ 0 := fun h0 ↦ hdet (by linear_combination h0)
-  have hQ0 : Q ≠ 0 := aeval_linear_homogenize_ne_zero (primitiveMinpoly_ne_zero x) le_rfl hdet'
+  have hQ0 : Q ≠ 0 := by
+    rw [hQ]
+    exact aeval_linear_homogenize_ne_zero (primitiveMinpoly_ne_zero x) le_rfl hdet'
   have hdetF : (a : F) * d - b * c ≠ 0 := by exact_mod_cast hdet
   have hyQ : aeval y Q = 0 := by
-    rw [MvPolynomial.comp_aeval_apply, aeval_homogenize le_rfl _
+    rw [hQ, MvPolynomial.comp_aeval_apply, aeval_homogenize le_rfl _
       (by simpa [g₂] using neg_mul_moebius_add_ne_zero hdetF hpole)]
     have hdiv : aeval y g₁ / aeval y g₂ = x := by
       simpa [g₁, g₂, sub_eq_add_neg] using moebius_inv_moebius hdetF hpole
     simp [P, hdiv, aeval_primitiveMinpoly hx]
   have hdvd : primitiveMinpoly y ∣ Q := (primitiveMinpoly_dvd_iff (halg_iff.mpr hx)).mpr hyQ
-  have hQdeg : Q.natDegree ≤ P.natDegree := (isHomogeneous_homogenize P).natDegree_aeval_le
-    fun i ↦ by fin_cases i <;> exact natDegree_linear_le
+  have hQdeg : Q.natDegree ≤ P.natDegree := natDegree_homogSubst_le _ _ _
   have hg : g₁.l1Norm + g₂.l1Norm ≤ S := by
     have h₁ := l1Norm_C_mul_X_add_C_le d (-b)
     have h₂ := l1Norm_C_mul_X_add_C_le (-c) a
     simp only [Int.norm_eq_abs, Int.cast_neg, abs_neg] at h₁ h₂
     linarith
   have hQsup : Q.supNorm ≤ P.supNorm * S ^ P.natDegree :=
-    ((supNorm_le_l1Norm Q).trans (l1Norm_aeval_homogenize_le P P.natDegree g₁ g₂)).trans
+    ((supNorm_le_l1Norm Q).trans (hQ ▸
+      l1Norm_aeval_homogenize_le P P.natDegree g₁ g₂)).trans
       (mul_le_mul_of_nonneg_left
         (pow_le_pow_left₀ (add_nonneg g₁.l1Norm_nonneg g₂.l1Norm_nonneg) hg _) P.supNorm_nonneg)
   calc naiveHeight y = (primitiveMinpoly y).supNorm := naiveHeight_def y

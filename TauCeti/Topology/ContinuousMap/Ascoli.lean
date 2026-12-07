@@ -19,6 +19,7 @@ public import Mathlib.Topology.UnitInterval
 public import TauCeti.Topology.MetricSpace.Antilipschitz
 
 import Mathlib.Topology.ContinuousMap.Bounded.ArzelaAscoli
+import Mathlib.Topology.ContinuousMap.Ordered
 import Mathlib.Topology.MetricSpace.IsometricSMul
 import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Topology.MetricSpace.UniformConvergence
@@ -26,7 +27,6 @@ import Mathlib.Topology.UniformSpace.Completion
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Topology.MetricSpace.Holder
 import TauCeti.Topology.UniformSpace.Ascoli
-import Mathlib.Topology.MetricSpace.UniformConvergence
 
 /-!
 # The Arzelà–Ascoli theorem in `C(X, Y)`
@@ -46,6 +46,9 @@ and adds companion statements used for compactness and finite approximation of f
   set `D ⊆ X`: equicontinuity spreads total boundedness from `D` to every point
   (`EquicontinuousWithinAt.totallyBounded_range_eval`), and completeness turns it into
   compactness of the closure.
+* For an equicontinuous family into a complete locally compact target on a preconnected domain,
+  total boundedness of the values at one parameter propagates to every parameter. When the
+  domain is also compact, such a sequence has a uniformly convergent subsequence.
 * An equicontinuous family with pointwise totally bounded values has finite uniform
   approximations on compact sets, with approximants drawn from the family itself.
 * Conversely, on a weakly locally compact domain, a compact subset of `C(X, Y)` is equicontinuous.
@@ -70,16 +73,30 @@ and adds companion statements used for compactness and finite approximation of f
   which it is antilipschitz with a fixed constant (`TauCeti.AntilipschitzWithFrom`, the global
   self-point floor at an anchor) form a compact set.
 
-The pointwise hypothesis cannot be replaced by equicontinuity and a common starting point when `Y`
-is not proper. The curves `γₙ(t) = t • eₙ`, `t ∈ [0, 1]`, along the standard basis vectors of
-`ℓ²` are `1`-Lipschitz and all start at `0`, but no subsequence converges uniformly, because the
-endpoints `eₙ` stay at distance at least `1` from each other
+A common starting point supplies pointwise relative compactness for an equicontinuous sequence
+when the target is complete and locally compact and the domain is compact and preconnected.
+Local compactness of the target is needed. The curves `γₙ(t) = t • eₙ`, `t ∈ [0, 1]`, along the
+standard basis vectors of `ℓ²` are `1`-Lipschitz and all start at `0`. Their endpoints `eₙ` stay
+at distance at least `1` from each other, so no subsequence converges uniformly
 (`TauCeti.exists_lipschitzWith_one_not_isCompact_closure_range`).
 
 ## Main results
 
 * `ArzelaAscoli.isCompact_closure_range_of_equicontinuous`: equicontinuity and pointwise relative
   compactness give compact closure.
+* `ArzelaAscoli.exists_strictMono_tendsto`: in a first-countable compact-open topology,
+  an equicontinuous sequence with pointwise relatively compact values has a convergent
+  subsequence.
+* `EquicontinuousAt.exists_mem_nhds_isCompact_forall_apply_mem`: near a parameter with totally
+  bounded values, an equicontinuous family has values in one compact set.
+* `Equicontinuous.totallyBounded_range_eval_of_totallyBounded`: on a preconnected domain, one
+  totally bounded fiber suffices for a complete locally compact target.
+* `Equicontinuous.exists_tendstoUniformly_subseq_of_totallyBounded`: on a compact preconnected
+  domain, an equicontinuous sequence into a complete locally compact pseudometric space with one
+  totally bounded fiber has a uniformly convergent subsequence.
+* `Equicontinuous.exists_tendstoUniformlyOn_Icc_subseq_of_fixed_endpoints`: fixed-endpoint
+  equicontinuous paths into a complete locally compact metric space have a uniformly convergent
+  subsequence on the closed interval with a continuous extension preserving the endpoints.
 * `EquicontinuousOn.exists_finite_approx_of_isCompact`: finite uniform approximation on a compact
   set by members of the family.
 * `ContinuousMap.isClosedEmbedding_toUniformOnFunIsCompact`: `C(X, Y)` is a closed subspace of
@@ -121,7 +138,9 @@ endpoints `eₙ` stay at distance at least `1` from each other
 * `TauCeti.isCompact_setOfPred_lipschitzWith`: the uniformly Lipschitz maps into a compact space
   form a compact set, and
   `TauCeti.isCompact_setOfPred_lipschitzWith_antilipschitzWithFrom` adds an anchor with a
-  fixed antilipschitz constant.
+  fixed antilipschitz constant, and
+  `TauCeti.isCompact_setOfPred_lipschitzWith_antilipschitzWithFrom_le_infEDist` a lower bound on
+  the distance from the image of the anchor to a fixed set.
 * `TauCeti.isCompact_setOf_lipschitzWith_apply_eq`: for a proper target, uniformly Lipschitz
   maps with a common value at a fixed point form a compact set, with
   `TauCeti.isCompact_setOf_lipschitzWith_apply_eq_of_isCompact_closedBall` its interval form for
@@ -281,6 +300,16 @@ theorem IsCompact.equicontinuous [WeaklyLocallyCompactSpace X] [UniformSpace Y]
   obtain ⟨g, hg, hfg⟩ := mem_iUnion₂.mp (hcover hf)
   exact hVU ⟨g x', ⟨g x, hfg x (mem_of_mem_nhds hNx), hx' g hg⟩, hVsymm.symm _ _ (hfg x' hx'N)⟩
 
+/-- The indexed Ascoli theorem gives a convergent subsequence in the compact-open topology. -/
+theorem ArzelaAscoli.exists_strictMono_tendsto [UniformSpace Y]
+    [FirstCountableTopology C(X, Y)] {f : ℕ → C(X, Y)}
+    (hf : Equicontinuous fun n ↦ ⇑(f n))
+    (hQ : ∀ x, ∃ Q, IsCompact Q ∧ ∀ n, f n x ∈ Q) :
+    ∃ g : C(X, Y), ∃ φ : ℕ → ℕ, StrictMono φ ∧ Tendsto (f ∘ φ) atTop (𝓝 g) := by
+  obtain ⟨g, -, φ, hφ, hlim⟩ := (isCompact_closure_range_of_equicontinuous hf hQ).tendsto_subseq
+    (fun n ↦ subset_closure (mem_range_self n))
+  exact ⟨g, φ, hφ, hlim⟩
+
 /-- **Arzelà–Ascoli on an open set.** On an open subset `U` of a second-countable locally compact
 space, a sequence of maps into a uniform space with countably generated uniformity, for instance a
 pseudometric space, that is equicontinuous on `U`, with values at each point of `U` in a common
@@ -294,13 +323,108 @@ theorem EquicontinuousOn.exists_strictMono_tendstoLocallyUniformlyOn [LocallyCom
   have : LocallyCompactSpace U := hU.locallyCompactSpace
   -- A subsequence of the restrictions converges in `C(U, Y)`, that is, locally uniformly on `U`.
   set f : ℕ → C(U, Y) := fun n ↦ ⟨U.domRestrict (u n), (hequi.continuousOn n).domRestrict⟩
-  obtain ⟨a, -, φ, hφ, hconv⟩ := (ArzelaAscoli.isCompact_closure_range_of_equicontinuous (f := f)
-    ((equicontinuous_restrict_iff _).2 hequi) fun x ↦ hQ x x.property).tendsto_subseq
-    fun n ↦ subset_closure (mem_range_self n)
+  obtain ⟨a, φ, hφ, hconv⟩ := ArzelaAscoli.exists_strictMono_tendsto (f := f)
+    ((equicontinuous_restrict_iff _).2 hequi) (fun x ↦ hQ x x.property)
   refine ⟨φ, hφ, Function.extend Subtype.val a (u 0), ?_⟩
   rw [tendstoLocallyUniformlyOn_iff_tendstoLocallyUniformly_comp_coe,
     Function.extend_comp Subtype.val_injective]
   exact ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1 hconv
+
+/- The anchored compactness argument below is adapted from the path-tightness development in
+the public formalizations https://github.com/frenzymath/PoincareConjecture and
+https://github.com/frenzymath/lean-eval-submissions. -/
+/-- Equicontinuity at a parameter with totally bounded values gives a neighborhood whose
+values lie in a common compact set, for a complete locally compact target. -/
+theorem EquicontinuousAt.exists_mem_nhds_isCompact_forall_apply_mem {A X ι : Type*}
+    [TopologicalSpace A] [PseudoMetricSpace X] [CompleteSpace X] [LocallyCompactSpace X]
+    {f : ι → A → X} {t : A} (hf : EquicontinuousAt f t)
+    (ht : TotallyBounded (Set.range (fun i ↦ f i t))) :
+    ∃ U ∈ 𝓝 t, ∃ K : Set X, IsCompact K ∧ ∀ s ∈ U, ∀ i, f i s ∈ K := by
+  have hcompact := ht.closure.isCompact_of_isClosed isClosed_closure
+  obtain ⟨δ, hδ, hK⟩ := hcompact.exists_isCompact_cthickening
+  have hnear := Metric.equicontinuousAt_iff_right.mp hf δ hδ
+  refine ⟨{s | ∀ i, dist (f i t) (f i s) < δ}, hnear,
+    Metric.cthickening δ (closure (Set.range (fun i ↦ f i t))), hK, ?_⟩
+  intro s hs i
+  exact Metric.mem_cthickening_of_dist_le _ (f i t) _ _
+    (subset_closure (Set.mem_range_self i)) (by simpa only [dist_comm] using (hs i).le)
+
+/-- Total boundedness at one parameter propagates throughout a preconnected parameter space
+for an equicontinuous family into a complete locally compact target. -/
+theorem Equicontinuous.totallyBounded_range_eval_of_totallyBounded {A X ι : Type*}
+    [TopologicalSpace A] [PreconnectedSpace A]
+    [PseudoMetricSpace X] [CompleteSpace X] [LocallyCompactSpace X]
+    {f : ι → A → X} (hf : Equicontinuous f) (a : A)
+    (ha : TotallyBounded (Set.range (fun i ↦ f i a))) :
+    ∀ t, TotallyBounded (Set.range (fun i ↦ f i t)) := by
+  let P : Set A := {t | TotallyBounded (Set.range (fun i ↦ f i t))}
+  have hclosed : IsClosed P := by
+    apply isClosed_of_closure_subset
+    intro t ht
+    exact ((hf t).equicontinuousWithinAt P).totallyBounded_range_eval ht (fun _ hs ↦ hs)
+  have hopen : IsOpen P := by
+    apply isOpen_iff_mem_nhds.mpr
+    intro t ht
+    obtain ⟨U, hU, K, hK, hUK⟩ := (hf t).exists_mem_nhds_isCompact_forall_apply_mem ht
+    apply Filter.mem_of_superset hU
+    intro s hs
+    exact hK.totallyBounded.subset (by rintro _ ⟨i, rfl⟩; exact hUK s hs i)
+  have haP : a ∈ P := ha
+  have hP : P = Set.univ := IsClopen.eq_univ ⟨hclosed, hopen⟩ ⟨a, haP⟩
+  exact Set.eq_univ_iff_forall.mp hP
+
+/-- An equicontinuous sequence on a compact preconnected parameter space into a complete locally
+compact pseudometric target has a uniformly convergent subsequence with a continuous limit if its
+values at one parameter are totally bounded. -/
+theorem Equicontinuous.exists_tendstoUniformly_subseq_of_totallyBounded {A X : Type*}
+    [TopologicalSpace A] [CompactSpace A] [PreconnectedSpace A]
+    [PseudoMetricSpace X] [CompleteSpace X] [LocallyCompactSpace X]
+    {f : ℕ → A → X} (hf : Equicontinuous f) (a : A)
+    (ha : TotallyBounded (Set.range (fun i ↦ f i a))) :
+    ∃ g : C(A, X), ∃ φ : ℕ → ℕ, StrictMono φ ∧
+      TendstoUniformly (fun k ↦ f (φ k)) g atTop := by
+  have hfibers := hf.totallyBounded_range_eval_of_totallyBounded a ha
+  let F : ℕ → C(A, X) := fun k ↦ ⟨f k, hf.continuous k⟩
+  have hF : Equicontinuous fun n ↦ ⇑(F n) := by
+    simpa only [F, ContinuousMap.coe_mk] using hf
+  obtain ⟨g, φ, hφ, hlim⟩ := ArzelaAscoli.exists_strictMono_tendsto hF fun t ↦ by
+    refine ⟨closure (range (fun n ↦ f n t)),
+      (hfibers t).closure.isCompact_of_isClosed isClosed_closure, fun n ↦ ?_⟩
+    simpa only [F, ContinuousMap.coe_mk] using
+      subset_closure (mem_range_self n : f n t ∈ range (fun k ↦ f k t))
+  refine ⟨g, φ, hφ, ?_⟩
+  simpa only [F, Function.comp_apply, ContinuousMap.coe_mk] using
+    ContinuousMap.tendsto_iff_tendstoUniformly.1 hlim
+
+/-- Equicontinuous paths on a preconnected compact order interval with fixed endpoints in a
+complete locally compact metric space admit a uniformly convergent subsequence. The limit
+extends continuously to the ambient order and retains the endpoints. -/
+theorem Equicontinuous.exists_tendstoUniformlyOn_Icc_subseq_of_fixed_endpoints {A M : Type*}
+    [LinearOrder A] [TopologicalSpace A] [OrderTopology A] [CompactIccSpace A]
+    [MetricSpace M] [CompleteSpace M] [LocallyCompactSpace M]
+    {a b : A} {f : ℕ → A → M} {p q : M} (hab : a ≤ b)
+    (hIcc : IsPreconnected (Icc a b))
+    (hf : Equicontinuous (fun n ↦ (Icc a b).domRestrict (f n)))
+    (hp : ∀ n, f n a = p) (hq : ∀ n, f n b = q) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ v : A → M, Continuous v ∧ v a = p ∧ v b = q ∧
+      TendstoUniformlyOn (fun n ↦ f (φ n)) v atTop (Icc a b) := by
+  let left : Icc a b := ⟨a, le_rfl, hab⟩
+  let right : Icc a b := ⟨b, hab, le_rfl⟩
+  have hanchor : TotallyBounded (range fun n ↦ f n left) := by
+    simpa only [left, hp, range_const] using (totallyBounded_singleton (a := p))
+  have : PreconnectedSpace (Icc a b) := isPreconnected_iff_preconnectedSpace.mp hIcc
+  obtain ⟨v, φ, hφ, hlim⟩ := hf.exists_tendstoUniformly_subseq_of_totallyBounded left hanchor
+  have hvalue (x : Icc a b) (c : M) (hc : ∀ n, f n x = c) : v.IccExtend hab x = c := by
+    rw [ContinuousMap.coe_IccExtend, Set.IccExtend_val]
+    exact tendsto_nhds_unique
+      (by simpa only [Set.domRestrict_apply, hc] using hlim.tendsto_at x) tendsto_const_nhds
+  refine ⟨φ, hφ, v.IccExtend hab, (v.IccExtend hab).continuous, hvalue left p hp,
+    hvalue right q hq, ?_⟩
+  rw [tendstoUniformlyOn_iff_restrict]
+  have hrestrict : (Icc a b).domRestrict (v.IccExtend hab) = (v : Icc a b → M) := by
+    funext x
+    rw [Set.domRestrict_apply, ContinuousMap.coe_IccExtend, Set.IccExtend_val]
+  exact hrestrict.symm ▸ hlim
 
 namespace TauCeti
 
@@ -328,10 +452,8 @@ theorem exists_tendstoUniformly_subseq_of_periodic_of_modulus {M : Type*} [Pseud
       exact hmod n t₁ t₁.property t₂ t₂.property h
     · rw [abs_of_nonneg (sub_nonneg.2 h)]
       exact hmod n t₂ t₂.property t₁ t₁.property h
-  obtain ⟨g, -, ψ, hψ, hlim⟩ :=
-    (ArzelaAscoli.isCompact_closure_range_of_equicontinuous hGeq fun t ↦
-      ⟨K, hK, fun n ↦ hyK n t⟩).tendsto_subseq
-      (fun n ↦ subset_closure (mem_range_self n))
+  obtain ⟨g, ψ, hψ, hlim⟩ := ArzelaAscoli.exists_strictMono_tendsto hGeq
+    (fun t ↦ ⟨K, hK, fun n ↦ hyK n t⟩)
   have hunif := ContinuousMap.tendsto_iff_tendstoUniformly.1 hlim
   -- The limit loop, extended periodically.
   let p : ℝ → Icc (0 : ℝ) 1 := fun t ↦ ⟨Int.fract t, Int.fract_nonneg t, (Int.fract_lt_one t).le⟩
@@ -409,10 +531,9 @@ private theorem exists_subseq_tendstoLocallyUniformly_of_lipschitzOnWith_closedB
     rwa [mul_one, lipschitzOnWith_univ] at h
   -- A subsequence converges in `C(ℝ × ℝ, M)`.
   set G : ℕ → C(ℝ × ℝ, M) := fun n ↦ ⟨w' n, (hw' n).continuous⟩
-  obtain ⟨g, -, φ, hφ, hlim⟩ := (ArzelaAscoli.isCompact_closure_range_of_equicontinuous
+  obtain ⟨g, φ, hφ, hlim⟩ := ArzelaAscoli.exists_strictMono_tendsto
     (f := G) (LipschitzWith.uniformEquicontinuous w' L hw').equicontinuous
-    fun z ↦ ⟨K, hK, fun n ↦ hwK n (hpR n z)⟩).tendsto_subseq
-    (fun n ↦ subset_closure (mem_range_self n))
+    (fun z ↦ ⟨K, hK, fun n ↦ hwK n (hpR n z)⟩)
   have hgw := ContinuousMap.tendsto_iff_tendstoLocallyUniformly.1 hlim
   refine ⟨φ, hφ, g, ?_⟩
   -- On each compact set the clamped maps are eventually the maps themselves.
@@ -534,7 +655,7 @@ theorem exists_subseq_tendstoLocallyUniformlyOn_of_holderOnWith {Z M : Type*}
 section Lipschitz
 
 open ContinuousMap
-open scoped NNReal unitInterval
+open scoped ENNReal NNReal unitInterval
 
 /-- **Arzelà–Ascoli for Lipschitz maps.** The `C`-Lipschitz maps into a compact space form a
 compact subset of `C(X, Y)`. -/
@@ -558,6 +679,19 @@ theorem isCompact_setOfPred_lipschitzWith_antilipschitzWithFrom {X Y : Type*}
   simpa [ofPred_and, prod_univ] using
     ((isCompact_setOfPred_lipschitzWith (X := X) (Y := Y) C).prod isCompact_univ).inter_right
       (isClosed_setOfPred_antilipschitzWithFrom L)
+
+/-- Between compact spaces, the continuous maps that are `C`-Lipschitz and antilipschitz from an
+anchor point with constant `L`, the image of the anchor lying at extended distance at least `δ` from
+a set `s`, form, together with that point, a compact set. These are the compact pieces of the
+exhaustion of the curves with an injective point away from a fixed region `s`. -/
+theorem isCompact_setOfPred_lipschitzWith_antilipschitzWithFrom_le_infEDist {X Y : Type*}
+    [PseudoEMetricSpace X] [PseudoEMetricSpace Y] [CompactSpace X] [CompactSpace Y] (C L : ℝ≥0)
+    (δ : ℝ≥0∞) (s : Set Y) :
+    IsCompact {p : C(X, Y) × X | LipschitzWith C p.1 ∧ AntilipschitzWithFrom L p.1 p.2 ∧
+      δ ≤ Metric.infEDist (p.1 p.2) s} := by
+  simpa [ofPred_and, prod_univ] using
+    ((isCompact_setOfPred_lipschitzWith (X := X) (Y := Y) C).prod isCompact_univ).inter_right
+      (isClosed_setOfPred_antilipschitzWithFrom_and_le_infEDist L δ s)
 
 /-- The `C`-Lipschitz maps whose value at `x₀` lies in a closed set `K` form a compact subset
 of `C(X, Y)` when the closed `(C * dist x x₀)`-thickening of `K` is compact for every `x`. -/

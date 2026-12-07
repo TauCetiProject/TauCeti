@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.Weak
-import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
 import TauCeti.Analysis.Distribution.TestFunction.LinearEquiv
 import TauCeti.Analysis.Sobolev.Local.ChangeOfVariables
 
@@ -80,11 +80,7 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteS
   {Ω Ω' : Opens ℂ} {p q : ℝ≥0∞}
   {J S : ℂ → V →L[ℝ] V} {DJ : ℂ → ℂ →L[ℝ] V →L[ℝ] V}
 
-/-- The reflection `z ↦ -conj z` across the imaginary axis, as a real-linear equivalence. -/
-private def negConj : ℂ ≃L[ℝ] ℂ := Complex.conjCLE.trans (ContinuousLinearEquiv.neg ℝ)
-
-private theorem negConj_apply (z : ℂ) : negConj z = -conj z := by
-  simp [negConj]
+local notation "ρ" => Complex.negConjLIE.toContinuousLinearEquiv
 
 /-- The Hilbert adjoint on `V →L[ℝ] V`, as a real-linear equivalence. -/
 private def adjointCLE : (V →L[ℝ] V) ≃L[ℝ] V →L[ℝ] V :=
@@ -94,16 +90,10 @@ private theorem adjointCLE_apply (A : V →L[ℝ] V) :
     adjointCLE A = ContinuousLinearMap.adjoint A := by
   simp [adjointCLE]
 
-private theorem negConj_symm_apply (z : ℂ) : negConj.symm z = -conj z := by
-  rw [ContinuousLinearEquiv.symm_apply_eq, negConj_apply, map_neg, conj_conj, neg_neg]
-
-private theorem negConj_negConj (z : ℂ) : -conj (-conj z) = z := by
-  rw [map_neg, conj_conj, neg_neg]
-
 /-- The reflection `z ↦ -conj z` preserves Lebesgue integrals. -/
 private theorem integral_comp_negConj {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (g : ℂ → E) : ∫ z, g (-conj z) = ∫ z, g z := by
-  simpa using integral_comp (Complex.conjLIE.trans (LinearIsometryEquiv.neg ℝ (E := ℂ))) g
+  simpa using Complex.setIntegral_preimage_negConj g Set.univ
 
 /-! ### The reflected adjoint coefficients -/
 
@@ -117,7 +107,7 @@ coefficient `TauCeti.crReflectedAdjointCoeff J`, by the chain rule from a weak d
 `J`. -/
 def crReflectedAdjointDeriv (DJ : ℂ → ℂ →L[ℝ] V →L[ℝ] V) (z : ℂ) : ℂ →L[ℝ] V →L[ℝ] V :=
   -((adjointCLE (V := V) : (V →L[ℝ] V) →L[ℝ] V →L[ℝ] V).comp
-    ((DJ (-conj z)).comp (negConj : ℂ →L[ℝ] ℂ)))
+    ((DJ (-conj z)).comp (ρ : ℂ →L[ℝ] ℂ)))
 
 /-- The zeroth-order coefficient `S' z = (S (-conj z))ᵀ - (DJ (-conj z) I)ᵀ` of the reflected
 formal adjoint of `∂_s + J ∂_t + S`. The second term cancels the derivative of `J'` in the formal
@@ -131,7 +121,7 @@ theorem crReflectedAdjointCoeff_apply (z : ℂ) :
 
 theorem crReflectedAdjointDeriv_apply (z v : ℂ) :
     crReflectedAdjointDeriv DJ z v = -ContinuousLinearMap.adjoint (DJ (-conj z) (-conj v)) := by
-  simp [crReflectedAdjointDeriv, adjointCLE_apply, negConj_apply]
+  simp [crReflectedAdjointDeriv, adjointCLE_apply]
 
 theorem crReflectedAdjointZeroth_apply (z : ℂ) :
     crReflectedAdjointZeroth DJ S z =
@@ -140,27 +130,27 @@ theorem crReflectedAdjointZeroth_apply (z : ℂ) :
 
 /-- `J'` is `J` precomposed with the reflection and postcomposed with the negated adjoint. -/
 private theorem crReflectedAdjointCoeff_eq_comp (J : ℂ → V →L[ℝ] V) :
-    crReflectedAdjointCoeff J = fun z => -adjointCLE (J (negConj z)) := by
+    crReflectedAdjointCoeff J = fun z => -adjointCLE (J (ρ z)) := by
   funext z
-  simp [crReflectedAdjointCoeff_apply, adjointCLE_apply, negConj_apply]
+  simp [crReflectedAdjointCoeff_apply, adjointCLE_apply]
 
 /-- `DJ'` is `DJ` precomposed with the reflection in both arguments and postcomposed with the
 negated adjoint. -/
 private theorem crReflectedAdjointDeriv_eq_comp (DJ : ℂ → ℂ →L[ℝ] V →L[ℝ] V) :
     crReflectedAdjointDeriv DJ = fun z =>
       -(adjointCLE (V := V) : (V →L[ℝ] V) →L[ℝ] V →L[ℝ] V).comp
-        ((DJ (negConj z)).comp (negConj : ℂ →L[ℝ] ℂ)) := by
+        ((DJ (ρ z)).comp (ρ : ℂ →L[ℝ] ℂ)) := by
   funext z
   ext v : 1
-  simp [crReflectedAdjointDeriv_apply, adjointCLE_apply, negConj_apply]
+  simp [crReflectedAdjointDeriv_apply, adjointCLE_apply]
 
 /-- `S'` is assembled from `S` and `DJ` precomposed with the reflection and the adjoint. -/
 private theorem crReflectedAdjointZeroth_eq_comp (DJ : ℂ → ℂ →L[ℝ] V →L[ℝ] V)
     (S : ℂ → V →L[ℝ] V) :
     crReflectedAdjointZeroth DJ S = fun z =>
-      adjointCLE (S (negConj z)) - adjointCLE (DJ (negConj z) I) := by
+      adjointCLE (S (ρ z)) - adjointCLE (DJ (ρ z) I) := by
   funext z
-  simp [crReflectedAdjointZeroth_apply, adjointCLE_apply, negConj_apply]
+  simp [crReflectedAdjointZeroth_apply, adjointCLE_apply]
 
 @[simp]
 theorem crReflectedAdjointCoeff_zero : crReflectedAdjointCoeff (0 : ℂ → V →L[ℝ] V) = 0 := by
@@ -209,7 +199,7 @@ the reflected adjoint coefficient. -/
 theorem fderiv_crReflectedAdjointCoeff (J : ℂ → V →L[ℝ] V) :
     fderiv ℝ (crReflectedAdjointCoeff J) = crReflectedAdjointDeriv (fderiv ℝ J) := by
   have h : crReflectedAdjointCoeff J =
-      (adjointCLE.trans (ContinuousLinearEquiv.neg ℝ)) ∘ (J ∘ negConj) := by
+      (adjointCLE.trans (ContinuousLinearEquiv.neg ℝ)) ∘ (J ∘ ρ) := by
     simp [crReflectedAdjointCoeff_eq_comp, Function.comp_def]
   funext z
   rw [h, ContinuousLinearEquiv.comp_fderiv, ContinuousLinearEquiv.comp_right_fderiv,
@@ -227,12 +217,13 @@ theorem crFormalAdjoint_crReflectedAdjoint (φ : ℂ → V) (z : ℂ) :
       fderiv ℝ φ (-conj z) 1 + J (-conj z) (fderiv ℝ φ (-conj z) I) +
         S (-conj z) (φ (-conj z)) := by
   have hφ : fderiv ℝ (fun z => φ (-conj z)) z =
-      (fderiv ℝ φ (-conj z)).comp (negConj : ℂ →L[ℝ] ℂ) := by
-    simpa only [Function.comp_def, negConj_apply] using negConj.comp_right_fderiv (f := φ) (x := z)
+      (fderiv ℝ φ (-conj z)).comp (ρ : ℂ →L[ℝ] ℂ) := by
+    simpa only [Function.comp_def, LinearIsometryEquiv.coe_toContinuousLinearEquiv,
+      Complex.negConjLIE_apply] using (ρ).comp_right_fderiv (f := φ) (x := z)
   simp only [crFormalAdjoint_def, hφ, crReflectedAdjointCoeff_apply, crReflectedAdjointDeriv_apply,
     crReflectedAdjointZeroth_apply, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    negConj_apply, map_neg, map_sub, ContinuousLinearMap.adjoint_adjoint, conj_I, map_one,
-    neg_neg, neg_apply, sub_apply]
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv, Complex.negConjLIE_apply, map_neg, map_sub,
+    ContinuousLinearMap.adjoint_adjoint, conj_I, map_one, neg_neg, neg_apply, sub_apply]
   abel
 
 /-- The integral form of `TauCeti.crFormalAdjoint_crReflectedAdjoint`: since `ρ z = -conj z`
@@ -278,8 +269,8 @@ theorem HasWeakFDerivOn.crReflectedAdjoint (hJ : HasWeakFDerivOn volume Ω J DJ)
     (hΩ : MapsTo (fun z : ℂ => -conj z) Ω' Ω) :
     HasWeakFDerivOn volume Ω' (crReflectedAdjointCoeff J) (crReflectedAdjointDeriv DJ) := by
   rw [crReflectedAdjointCoeff_eq_comp, crReflectedAdjointDeriv_eq_comp]
-  simpa using (hJ.comp_continuousLinearEquiv_add negConj 0
-    (by simpa [negConj_apply] using hΩ)).clm_comp
+  simpa using (hJ.comp_continuousLinearEquiv_add ρ 0
+    (by simpa using hΩ)).clm_comp
     (-(adjointCLE (V := V) : (V →L[ℝ] V) →L[ℝ] V →L[ℝ] V))
 
 /-- Local Sobolev classes of every order transfer to the reflected adjoint coefficient: if `J` lies
@@ -289,8 +280,8 @@ theorem MemWkpLoc.crReflectedAdjointCoeff {U U' : Set ℂ} {k : ℕ} (hJ : MemWk
     (hU : MapsTo (fun z : ℂ => -conj z) U' U) :
     MemWkpLoc p U' k (TauCeti.crReflectedAdjointCoeff J) := by
   rw [crReflectedAdjointCoeff_eq_comp]
-  simpa using (hJ.comp_continuousLinearEquiv_add negConj 0
-    (by simpa [negConj_apply] using hU)).clm_comp
+  simpa using (hJ.comp_continuousLinearEquiv_add ρ 0
+    (by simpa using hU)).clm_comp
     (-(adjointCLE (V := V) : (V →L[ℝ] V) →L[ℝ] V →L[ℝ] V))
 
 /-- Local Sobolev classes of every order transfer to the reflected adjoint derivative, under the
@@ -299,9 +290,9 @@ theorem MemWkpLoc.crReflectedAdjointDeriv {U U' : Set ℂ} {k : ℕ} (hDJ : MemW
     (hU : MapsTo (fun z : ℂ => -conj z) U' U) :
     MemWkpLoc p U' k (TauCeti.crReflectedAdjointDeriv DJ) := by
   rw [crReflectedAdjointDeriv_eq_comp]
-  simpa using ((hDJ.comp_continuousLinearEquiv_add negConj 0
-    (by simpa [negConj_apply] using hU)).clm_comp (G := ℂ →L[ℝ] V →L[ℝ] V)
-      ((ContinuousLinearMap.compL ℝ ℂ ℂ (V →L[ℝ] V)).flip (negConj : ℂ →L[ℝ] ℂ))).clm_comp
+  simpa using ((hDJ.comp_continuousLinearEquiv_add ρ 0
+    (by simpa using hU)).clm_comp (G := ℂ →L[ℝ] V →L[ℝ] V)
+      ((ContinuousLinearMap.compL ℝ ℂ ℂ (V →L[ℝ] V)).flip (ρ : ℂ →L[ℝ] ℂ))).clm_comp
     (G := ℂ →L[ℝ] V →L[ℝ] V) (-ContinuousLinearMap.compL ℝ ℂ (V →L[ℝ] V) (V →L[ℝ] V)
       (adjointCLE (V := V) : (V →L[ℝ] V) →L[ℝ] V →L[ℝ] V))
 
@@ -310,11 +301,11 @@ the hypotheses of `TauCeti.MemWkpLoc.crReflectedAdjointCoeff` for `DJ` and `S`. 
 theorem MemWkpLoc.crReflectedAdjointZeroth {U U' : Set ℂ} {k : ℕ} (hDJ : MemWkpLoc p U k DJ)
     (hS : MemWkpLoc p U k S) (hU : MapsTo (fun z : ℂ => -conj z) U' U) :
     MemWkpLoc p U' k (TauCeti.crReflectedAdjointZeroth DJ S) := by
-  have hU' : MapsTo (fun z => negConj z + 0) U' U := by simpa [negConj_apply] using hU
+  have hU' : MapsTo (fun z => ρ z + 0) U' U := by simpa using hU
   rw [crReflectedAdjointZeroth_eq_comp]
-  simpa [Pi.sub_def] using ((hS.comp_continuousLinearEquiv_add negConj 0 hU').clm_comp
+  simpa [Pi.sub_def] using ((hS.comp_continuousLinearEquiv_add ρ 0 hU').clm_comp
     (adjointCLE (V := V) : (V →L[ℝ] V) →L[ℝ] V →L[ℝ] V)).sub
-    ((hDJ.comp_continuousLinearEquiv_add negConj 0 hU').clm_comp
+    ((hDJ.comp_continuousLinearEquiv_add ρ 0 hU').clm_comp
       ((adjointCLE (V := V) : (V →L[ℝ] V) →L[ℝ] V →L[ℝ] V) ∘L
         ContinuousLinearMap.apply ℝ (V →L[ℝ] V) I))
 
@@ -345,8 +336,8 @@ theorem _root_.ContDiffOn.crReflectedAdjointCoeff (hJ : ContDiffOn ℝ n J s)
     (hst : MapsTo (fun z : ℂ => -conj z) t s) :
     ContDiffOn ℝ n (crReflectedAdjointCoeff J) t := by
   rw [crReflectedAdjointCoeff_eq_comp]
-  exact ((hJ.comp (n := n) negConj.contDiff.contDiffOn
-    (by simpa [MapsTo, negConj_apply] using hst)).continuousLinearMap_comp
+  exact ((hJ.comp (n := n) (ρ).contDiff.contDiffOn
+    (by simpa [MapsTo] using hst)).continuousLinearMap_comp
     (adjointCLE (V := V) : (V →L[ℝ] V) →L[ℝ] V →L[ℝ] V)).neg
 
 /-- Smoothness transfers to the reflected adjoint derivative, under the hypotheses of
@@ -355,20 +346,20 @@ theorem _root_.ContDiffOn.crReflectedAdjointDeriv (hDJ : ContDiffOn ℝ n DJ s)
     (hst : MapsTo (fun z : ℂ => -conj z) t s) :
     ContDiffOn ℝ n (TauCeti.crReflectedAdjointDeriv DJ) t := by
   rw [crReflectedAdjointDeriv_eq_comp]
-  exact (contDiffOn_const.clm_comp ((hDJ.comp (n := n) negConj.contDiff.contDiffOn
-    (by simpa [MapsTo, negConj_apply] using hst)).clm_comp contDiffOn_const)).neg
+  exact (contDiffOn_const.clm_comp ((hDJ.comp (n := n) (ρ).contDiff.contDiffOn
+    (by simpa [MapsTo] using hst)).clm_comp contDiffOn_const)).neg
 
 /-- Smoothness transfers to the reflected zeroth-order coefficient, under the hypotheses of
 `ContDiffOn.crReflectedAdjointCoeff` for `DJ` and `S`. -/
 theorem _root_.ContDiffOn.crReflectedAdjointZeroth (hDJ : ContDiffOn ℝ n DJ s)
     (hS : ContDiffOn ℝ n S s) (hst : MapsTo (fun z : ℂ => -conj z) t s) :
     ContDiffOn ℝ n (TauCeti.crReflectedAdjointZeroth DJ S) t := by
-  have hst' : MapsTo negConj t s := by simpa [MapsTo, negConj_apply] using hst
+  have hst' : MapsTo ρ t s := by simpa [MapsTo] using hst
   rw [crReflectedAdjointZeroth_eq_comp]
   exact (adjointCLE.contDiff.comp_contDiffOn
-    (hS.comp (n := n) negConj.contDiff.contDiffOn hst')).sub
+    (hS.comp (n := n) (ρ).contDiff.contDiffOn hst')).sub
     ((adjointCLE.contDiff.comp (ContinuousLinearMap.apply ℝ (V →L[ℝ] V) I).contDiff).comp_contDiffOn
-      (hDJ.comp (n := n) negConj.contDiff.contDiffOn hst'))
+      (hDJ.comp (n := n) (ρ).contDiff.contDiffOn hst'))
 
 end ContDiffOn
 
@@ -388,28 +379,28 @@ theorem IsSobolevCRCoefficients.forall_integral_inner_eq_iff_isWeakCRSolution_cr
       IsWeakCRSolution q Ω' (crReflectedAdjointCoeff J) (crReflectedAdjointDeriv DJ)
         (crReflectedAdjointZeroth DJ S) (fun z => η (-conj z)) (fun z => ζ (-conj z)) := by
   have hρ : MapsTo (fun z : ℂ => -conj z) Ω' Ω := fun z hz => (hΩ z).1 hz
-  have hmaps : MapsTo negConj Ω' Ω := fun z hz => by simpa [negConj_apply] using hρ hz
-  have hmaps' : MapsTo negConj.symm Ω Ω' := fun z hz => (hΩ _).2 (by
-    simpa [negConj_symm_apply, negConj_negConj] using hz)
+  have hmaps : MapsTo ρ Ω' Ω := fun z hz => by simpa using hρ hz
+  have hmaps' : MapsTo (ρ).symm Ω Ω' := fun z hz => (hΩ _).2 (by
+    simpa using hz)
   have hηρ : MemLpLoc q Ω' (fun z => η (-conj z)) := by
-    simpa [negConj_apply] using
-      hη.comp_continuousLinearEquiv_add negConj 0 (by simpa [negConj_apply] using hρ)
+    simpa using
+      hη.comp_continuousLinearEquiv_add ρ 0 (by simpa using hρ)
   have hζρ : LocallyIntegrableOn (fun z => ζ (-conj z)) Ω' := by
-    simpa [negConj_apply] using hζ.comp_continuousLinearEquiv_of_mapsTo negConj hmaps
+    simpa using hζ.comp_continuousLinearEquiv_of_mapsTo ρ hmaps
   have hrhs (φ : ℂ → V) : ∫ z, ⟪φ (-conj z), ζ (-conj z)⟫_ℝ = ∫ z, ⟪φ z, ζ z⟫_ℝ :=
     integral_comp_negConj (fun w => ⟪φ w, ζ w⟫_ℝ)
   simp only [isWeakCRSolution_iff, hηρ, hζρ, true_and]
   constructor
   · intro h ψ
     refine ⟨(hc.crReflectedAdjoint hρ).integrable_inner_crFormalAdjoint hpq hηρ ψ, ?_⟩
-    have hψ : (ψ : ℂ → V) = fun z => (negConj.transportTestFunction ℝ hmaps ψ : ℂ → V) (-conj z) :=
-      funext fun z => by simp [negConj_symm_apply]
+    have hψ : (ψ : ℂ → V) = fun z => ((ρ).transportTestFunction ℝ hmaps ψ : ℂ → V) (-conj z) :=
+      funext fun z => by simp
     rw [hψ, integral_inner_crFormalAdjoint_crReflectedAdjoint, hrhs]
     exact h _
   · intro h φ
-    have hψ : (negConj.symm.transportTestFunction ℝ hmaps' φ : ℂ → V) = fun z => φ (-conj z) :=
-      funext fun z => by simp [negConj_apply]
-    have h' := (h (negConj.symm.transportTestFunction ℝ hmaps' φ)).2
+    have hψ : ((ρ).symm.transportTestFunction ℝ hmaps' φ : ℂ → V) = fun z => φ (-conj z) :=
+      funext fun z => by simp
+    have h' := (h ((ρ).symm.transportTestFunction ℝ hmaps' φ)).2
     rwa [hψ, integral_inner_crFormalAdjoint_crReflectedAdjoint, hrhs] at h'
 
 /-- **The annihilator of the range.** Under the hypotheses of

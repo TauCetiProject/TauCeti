@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Complex.Module
 public import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.ValuedQuiver
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.Algebra.Category.ModuleCat.Colimits
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.AlmostSplit.Minimal
 import TauCeti.RingTheory.Jacobson.Quotient
@@ -367,7 +368,8 @@ public theorem isAlmostSplit_sequence :
     (ShortComplex.cokernelSequence inclusion).IsAlmostSplit := by
   have := mono_inclusion
   have hS := TauCeti.cokernelSequence_shortExact inclusion
-  refine hS.isAlmostSplit_of_isLeftAlmostSplit isLeftAlmostSplit_inclusion (fun b hb => ?_)
+  refine hS.isAlmostSplit_of_isLeftAlmostSplit isLeftAlmostSplit_inclusion
+    (TauCeti.IsLeftMinimal.mk fun b hb ↦ ?_)
   obtain ⟨c, hc⟩ := secondColumnEndEquiv.surjective (End.of b)
   have he : scaleSecond c = b := congrArg End.asHom hc
   have hc₁ : c = 1 := by
@@ -457,10 +459,6 @@ private instance : Module.Finite T firstColumn :=
 
 private instance : Module.Finite T secondColumn :=
   Module.Finite.of_surjective _ secondColumn_toSpanSingleton_surjective
-
-private instance : Module.Finite T (↑(cokernel inclusion) : Type) :=
-  Module.Finite.of_surjective (cokernel.π inclusion).hom
-    ((ModuleCat.epi_iff_surjective _).mp inferInstance)
 
 /-- The second arrow of the same mesh has valuation `(2, 1)`. Its second entry
 counts the same middle summand as the first entry of the incoming map to the middle term. -/

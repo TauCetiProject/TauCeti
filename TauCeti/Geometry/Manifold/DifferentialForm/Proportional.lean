@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Geometry.Manifold.Algebra.Structures
+import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Proportional smooth one-forms
@@ -40,7 +41,7 @@ theorem contMDiff_of_eq_fun_smul (hα : ∀ x, α.val x ≠ 0)
     apply hα x
     ext w
     have hw : (fun _ : Fin 1 ↦ w 0) = w := funext fun i ↦ congrArg w (Subsingleton.elim _ _)
-    simpa only [degreeOneEquiv_apply_apply, hw, ContinuousAlternatingMap.coe_zero,
+    simpa only [degreeOneEquiv_apply_apply, hw, FunLike.coe_zero,
       Pi.zero_apply] using hn (w 0)
   let V := FiberBundle.extend E v
   have hV := FiberBundle.contMDiffAt_extend (k := ∞) I E v
@@ -53,7 +54,7 @@ theorem contMDiff_of_eq_fun_smul (hα : ∀ x, α.val x ≠ 0)
     simpa only [V, FiberBundle.extend_apply_self] using hv
   refine ((heval β).div₀ (heval α) hne).congr_of_eventuallyEq ?_
   filter_upwards [(heval α).continuousAt.eventually_ne hne] with y hy
-  simp only [degreeOneEquiv_apply_apply, hf, ContinuousAlternatingMap.smul_apply,
+  simp only [degreeOneEquiv_apply_apply, hf, _root_.smul_apply,
     smul_eq_mul]
   simpa only [degreeOneEquiv_apply_apply, Pi.div_apply] using
     (mul_div_cancel_right₀ (f y) hy).symm
@@ -71,17 +72,14 @@ theorem existsUnique_fun_smul_of_ker_le (hα : ∀ x, α.val x ≠ 0)
       have hv' : v ∈ RoughForm.ker α.val x := RoughForm.mem_ker.mpr
         ((degreeOneEquiv_coe_apply α x v).symm.trans hv)
       exact (degreeOneEquiv_coe_apply β x v).trans (RoughForm.mem_ker.mp (hker x hv'))
-    have hb : b ∈ Submodule.span ℝ ({a} : Set (Module.Dual ℝ (TangentSpace I x))) := by
-      simpa only [Set.range_const, iInf_const] using
-        (mem_span_of_iInf_ker_le_ker (L := fun _ : Unit ↦ a) (K := b)
-          (by simpa only [iInf_const] using hk))
-    obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp hb
+    obtain ⟨c, hc⟩ :=
+      Submodule.mem_span_singleton.mp (Module.Dual.mem_span_singleton_of_ker_le_ker hk)
     refine ⟨c, ?_⟩
     ext w
     have h := congrArg (fun L : Module.Dual ℝ (TangentSpace I x) ↦ L (w 0)) hc
     have hw : (fun _ : Fin 1 ↦ w 0) = w := funext fun i ↦ congrArg w (Subsingleton.elim _ _)
     simpa only [LinearMap.smul_apply, smul_eq_mul, a, b, ContinuousLinearMap.coe_coe,
-      degreeOneEquiv_apply_apply, hw, ContinuousAlternatingMap.smul_apply] using h.symm
+      degreeOneEquiv_apply_apply, hw, _root_.smul_apply] using h.symm
   choose f hf using hpoint
   refine ⟨f, ⟨contMDiff_of_eq_fun_smul hα hf, hf⟩, ?_⟩
   intro g hg

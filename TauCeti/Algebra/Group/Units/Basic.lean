@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.Units
 public import Mathlib.Algebra.Group.Even
 public import Mathlib.Algebra.Group.Units.Equiv
 
 /-!
 # Units in monoids
 
-This file lifts units in the range of a local monoid homomorphism to units of its source.
+This file lifts units in the range of a local monoid homomorphism to units of its source, and
+units whose inverses also lie in the range of an injective monoid homomorphism.
 It also rewrites a strictly negative integer power of a product `a * b` with `a` a unit as an
 inverse monomial with consecutive natural exponents, which lets the negative half of a bilateral
 sum over integer powers be expressed as a sum over natural numbers without requiring a zero in the
@@ -22,6 +24,8 @@ ambient monoid. The nonnegative half is `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow
 
 * `TauCeti.mem_range_iff_exists_units_map_eq`: a unit lies in the range of a local monoid
   homomorphism exactly when it is the image of a unit under `Units.map`.
+* `TauCeti.exists_units_map_eq_of_mem_range`: a unit which lies, together with its inverse, in the
+  range of an injective monoid homomorphism is the image of a unit under `Units.map`.
 * `TauCeti.isUnit_of_isUnit_mul_of_isUnit_mul`: in any monoid, if `y * x` and `x * y` are both
   units, then `x` is a unit.
 * `Units.mul_mul_inv_eq_iff_eq_of_commute`: for `z` commuting with a unit `u`, the conjugate of
@@ -31,6 +35,9 @@ ambient monoid. The nonnegative half is `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow
 * `Units.val_inv_mul_mul_mul_eq_one`: if `(a : M) = z`, then `(l * a)⁻¹ * l * z = 1`.
 * `Units.val_inv_mul_mul_inv_mul_eq_one`: if `(a : M) = z` and `l ^ 2 * z = b`, then
   `(l * a)⁻¹ * l⁻¹ * b = 1`.
+* `Units.smul_mul_inv_smul`: `(c • a) * (c⁻¹ • b) = a * b` for a unit `c`.
+* `Units.mul_unit_mul_eq_iff_mul_inv_mul_eq`: in a Dedekind-finite monoid, for any unit `K : Mˣ`,
+  `B * K * A = K ↔ A * K⁻¹ * B = K⁻¹`.
 * `IsUnit.mul_zpow_neg_natCast_succ_mul`: negative product powers give inverse monomials.
 -/
 
@@ -44,6 +51,16 @@ theorem mem_range_iff_exists_units_map_eq {M N F : Type*} [Monoid M] [Monoid N]
     (u : N) ∈ Set.range f ↔ ∃ a : Mˣ, Units.map (f : M →* N) a = u :=
   ⟨fun ⟨a, ha⟩ ↦ ⟨(IsUnit.of_map f a (ha ▸ u.isUnit)).unit, Units.ext (by simp [ha])⟩,
     fun ⟨a, ha⟩ ↦ ⟨a, by simp [← ha]⟩⟩
+
+/-- A unit which lies, together with its inverse, in the range of an injective monoid
+homomorphism comes from a unit of the source. -/
+theorem exists_units_map_eq_of_mem_range {M N F : Type*} [Monoid M] [Monoid N]
+    [FunLike F M N] [MonoidHomClass F M N] {f : F} (hf : Function.Injective f) {u : Nˣ}
+    (hu : (u : N) ∈ Set.range f) (hu' : ((u⁻¹ : Nˣ) : N) ∈ Set.range f) :
+    ∃ a : Mˣ, Units.map (f : M →* N) a = u := by
+  obtain ⟨a, ha⟩ := hu
+  obtain ⟨b, hb⟩ := hu'
+  exact ⟨⟨a, b, hf (by simp [ha, hb]), hf (by simp [ha, hb])⟩, Units.ext (by simpa using ha)⟩
 
 /-- In any monoid, if both `y * x` and `x * y` are units, then `x` is a unit. -/
 theorem isUnit_of_isUnit_mul_of_isUnit_mul {M : Type*} [Monoid M] {x y : M}
@@ -84,6 +101,28 @@ theorem val_inv_mul_mul_inv_mul_eq_one {M : Type*} [Monoid M] (a l : Mˣ) {z b :
     simp [sq, mul_assoc]
   simpa only [ha, hl, Units.val_mul, Units.val_pow_eq_pow_val, Units.val_one] using
     congrArg Units.val h
+
+/-- Scaling the left factor by a unit `c` and the right factor by `c⁻¹` leaves a product
+unchanged. -/
+theorem smul_mul_inv_smul {M α : Type*} [Monoid M] [Mul α] [MulAction M α]
+    [IsScalarTower M α α] [SMulCommClass M α α] (c : Mˣ) (a b : α) :
+    (c • a) * (c⁻¹ • b) = a * b := by
+  rw [Units.smul_def, Units.smul_def, smul_mul_smul_comm, Units.mul_inv, one_smul]
+
+/-- In a Dedekind-finite monoid, `B * K * A = K` holds if and only if `A * K⁻¹ * B = K⁻¹`,
+for any unit `K : Mˣ`. -/
+theorem mul_unit_mul_eq_iff_mul_inv_mul_eq {M : Type*} [Monoid M] [IsDedekindFiniteMonoid M]
+    (K : Mˣ) {A B : M} : B * (K : M) * A = K ↔ A * (↑K⁻¹ : M) * B = ↑K⁻¹ := by
+  constructor <;> intro h
+  · have h1 : A * (↑K⁻¹ * B * K) = 1 := _root_.mul_eq_one_comm.mp <| by
+      rw [mul_assoc, mul_assoc, ← mul_assoc B, h, Units.inv_mul]
+    calc A * ↑K⁻¹ * B = A * (↑K⁻¹ * B * K) * ↑K⁻¹ := by
+          simp only [mul_assoc, Units.mul_inv, mul_one]
+      _ = ↑K⁻¹ := by rw [h1, one_mul]
+  · have h1 : B * (K * A * ↑K⁻¹) = 1 := _root_.mul_eq_one_comm.mp <| by
+      rw [mul_assoc, mul_assoc, ← mul_assoc A, h, Units.mul_inv]
+    calc B * K * A = B * (K * A * ↑K⁻¹) * K := by simp only [mul_assoc, Units.inv_mul, mul_one]
+      _ = K := by rw [h1, one_mul]
 
 end Units
 

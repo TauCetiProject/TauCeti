@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.LinearAlgebra.Basis.Defs
+public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 /-!
@@ -107,7 +108,7 @@ def quotientTrace : A ⧸ τ.traceRadical hτ →ₗ[R] R :=
 @[simp]
 theorem quotientTrace_mk (x : A) :
     τ.quotientTrace hτ (Ideal.Quotient.mk (τ.traceRadical hτ) x) = τ x := by
-  simp only [quotientTrace, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [quotientTrace, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     ← Ideal.Quotient.mk_eq_mk,
     Submodule.Quotient.restrictScalarsEquiv_symm_mk, Submodule.liftQ_apply]
 
@@ -132,6 +133,32 @@ theorem quotientTrace_nondegenerate (x : A ⧸ τ.traceRadical hτ)
   intro y
   simpa only [← map_mul, Ideal.Quotient.mkₐ_eq_mk, quotientTrace_mk] using
     hx (Ideal.Quotient.mkₐ R (τ.traceRadical hτ) y)
+
+/-- Representatives of a linearly independent family in the trace quotient induce linearly
+independent multiplication-pairing functionals on the original algebra. -/
+theorem linearIndependent_trace_mul_of_quotient
+    {k A ι : Type*} [CommRing k] [Ring A] [Algebra k A]
+    (t : A →ₗ[k] k) (t_comm : ∀ x y, t (x * y) = t (y * x)) (s : ι → A)
+    (hs : LinearIndependent k (Ideal.Quotient.mk (t.traceRadical t_comm) ∘ s)) :
+    LinearIndependent k fun i y ↦ t (s i * y) := by
+  let pairing := ((LinearMap.mul k (A ⧸ t.traceRadical t_comm)).compr₂
+    (t.quotientTrace t_comm)).compl₂ (Ideal.Quotient.mkₐ k _).toLinearMap
+  have hker : ker pairing = ⊥ := by
+    apply LinearMap.ker_eq_bot'.mpr
+    intro x hx
+    apply t.quotientTrace_nondegenerate t_comm x
+    intro y
+    obtain ⟨y, rfl⟩ := Ideal.Quotient.mkₐ_surjective k (t.traceRadical t_comm) y
+    exact LinearMap.congr_fun hx y
+  have pairing_mk (a : A) :
+      ⇑(pairing (Ideal.Quotient.mk (t.traceRadical t_comm) a)) = (fun b ↦ t (a * b)) := by
+    funext b
+    simp only [pairing, LinearMap.compl₂_apply, LinearMap.compr₂_apply,
+      LinearMap.mul_apply', AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk,
+      ← map_mul, quotientTrace_mk]
+  have h_ltoFun : ker (ltoFun k A k k) = ⊥ := by aesop
+  simpa only [Function.comp_def, LinearMap.comp_apply, ltoFun_apply, pairing_mk] using
+    (hs.map' pairing hker).map' (ltoFun k A k k) h_ltoFun
 
 /-- A functional on the trace quotient is determined by its values on representatives. -/
 theorem eq_quotientTrace (σ : A ⧸ τ.traceRadical hτ →ₗ[R] R)

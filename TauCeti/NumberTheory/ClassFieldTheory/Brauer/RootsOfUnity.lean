@@ -35,6 +35,9 @@ unity `ζ`, the root identifies the trivial coefficients `ℤ/n` with `μₙ`, a
 ## Main definitions
 
 * `h2MuEquivZMod`: the normalized identification `H²(F, μₙ) ≃+ ZMod n`.
+* `explicitH2MuEquivZMod`: the normalized identification `H²(G_F, μₙ) ≃+ ZMod n` on explicit
+  degree-two cohomology classes
+  (`TauCeti.ContCohomology.H2 (AbsoluteGaloisGroup F) (KummerCoeff F n)`).
 * `h2EquivZModOfMuNRepIso`: its transport `H²(F, T) ≃+ ZMod n` along a coefficient isomorphism
   `μₙ ≅ T`.
 * `h2FpEquivZMod`: the normalized identification `H²(F, ℤ/n) ≃+ ZMod n` with trivial
@@ -43,7 +46,8 @@ unity `ζ`, the root identifies the trivial coefficients `ℤ/n` with `μₙ`, a
 ## Main results
 
 * `range_invMap_comp_h2MuToBr`: the Kummer classes have precisely the `n`-torsion invariants.
-* `toRatAddCircle_h2MuEquivZMod`: the forward identification respects the Brauer invariant.
+* `toRatAddCircle_h2MuEquivZMod`, `toRatAddCircle_explicitH2MuEquivZMod`: the forward
+  identifications respect the Brauer invariant.
 * `invMap_h2MuToBr_h2MuEquivZMod_symm`: the inverse has the prescribed Brauer invariant.
 * `h2MuEquivZMod_eq_iff`: the invariant characterizes each residue.
 * `h2MuEquivZMod_mixed`: the identification exists for every nonzero exponent in
@@ -145,6 +149,28 @@ by `p`. The witness is the normalized equivalence `h2MuEquivZMod`. -/
 theorem h2MuEquivZMod_mixed [CharZero F] (n : ℕ) (hn : n ≠ 0) :
     Nonempty (continuousCohomology 2 (muNRep n F) ≃+ ZMod n) :=
   ⟨h2MuEquivZMod F (Nat.cast_ne_zero.mpr hn).isUnit⟩
+
+/-- **The normalized local invariant on explicit `H²(G_F, μₙ)`** (`KummerCoeff F n`), for `n`
+invertible in `F`, obtained by composing `h2MuEquivZMod` with `galRepOfModuleH2Equiv`. -/
+def explicitH2MuEquivZMod (hn : IsUnit (n : F)) :
+    ContCohomology.H2 (AbsoluteGaloisGroup F) (KummerCoeff F n) ≃+ ZMod n :=
+  (galRepOfModuleH2Equiv (ZMod n) F (KummerCoeff F n)).trans (h2MuEquivZMod F hn)
+
+/-- `explicitH2MuEquivZMod` applies `galRepOfModuleH2Equiv` before `h2MuEquivZMod`. -/
+theorem explicitH2MuEquivZMod_apply (hn : IsUnit (n : F))
+    (x : ContCohomology.H2 (AbsoluteGaloisGroup F) (KummerCoeff F n)) :
+    explicitH2MuEquivZMod F hn x =
+      h2MuEquivZMod F hn (galRepOfModuleH2Equiv (ZMod n) F (KummerCoeff F n) x) :=
+  (rfl)
+
+/-- **Normalization of `explicitH2MuEquivZMod` in `ℚ/ℤ`**: embedding `explicitH2MuEquivZMod F hn x`
+in `ℚ/ℤ` via `k ↦ k/n` equals the Brauer invariant of the corresponding `H²(F, μₙ)` class. -/
+@[simp]
+theorem toRatAddCircle_explicitH2MuEquivZMod (hn : IsUnit (n : F))
+    (x : ContCohomology.H2 (AbsoluteGaloisGroup F) (KummerCoeff F n)) :
+    ZMod.toRatAddCircle n (explicitH2MuEquivZMod F hn x) =
+      invMap F (h2MuToBr n F (galRepOfModuleH2Equiv (ZMod n) F (KummerCoeff F n) x)) := by
+  rw [explicitH2MuEquivZMod_apply, toRatAddCircle_h2MuEquivZMod]
 
 /-! ### Coefficients identified with roots of unity -/
 

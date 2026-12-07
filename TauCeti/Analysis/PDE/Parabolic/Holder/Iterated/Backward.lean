@@ -35,6 +35,8 @@ and follow their proofs.
 
 * `TauCeti.ParabolicCkHolderSpace.backwardParabolicOperatorL`: the backward operator.
 * `TauCeti.ParabolicCkHolderSpace.terminalDataL`: the operator `u ↦ (P_back u, u(·, b))`.
+* `TauCeti.ParabolicCkHolderSpace.backwardParabolicOperatorL_restrictL`: the backward operator
+  commutes with restriction to a smaller slab.
 * `TauCeti.ParabolicCkHolderSpace.backwardParabolicOperatorL_sub_backwardParabolicOperatorL`,
   `terminalDataL_sub_terminalDataL` and `norm_terminalDataL_sub`: differences of backward and
   terminal-data operators in terms of the differences of the coefficients.
@@ -131,6 +133,18 @@ theorem norm_backwardParabolicOperatorL_le (hα : α ≤ 1)
       (‖A‖ + 8 * (k + 1) ^ 2 * ‖B‖ + 64 * (k + 1) ^ 2 * (k + 2) ^ 2 * ‖C‖) :=
   (norm_add_le _ _).trans (add_le_add norm_timeDerivL_le_one (norm_spatialOperatorL_le hα A B C))
 
+/-- The backward operator commutes with restriction to a smaller slab: restricting `u` and the
+coefficient fields `A`, `B`, `C` to `E × [a', b']` restricts `P_back u`. -/
+theorem backwardParabolicOperatorL_restrictL (hα : α ≤ 1)
+    (A : ParabolicCkHolderSpace k α E ((E →L[ℝ] E →L[ℝ] F) →L[ℝ] F) hab)
+    (B : ParabolicCkHolderSpace k α E ((E →L[ℝ] F) →L[ℝ] F) hab)
+    (C : ParabolicCkHolderSpace k α E (F →L[ℝ] F) hab) {a' b' : ℝ} (ha : a ≤ a') (hb : b' ≤ b)
+    (hab' : a' < b') (u : ParabolicCkHolderSpace (k + 2) α E F hab) :
+    backwardParabolicOperatorL hα (restrictL ha hb hab' A) (restrictL ha hb hab' B)
+        (restrictL ha hb hab' C) (restrictL ha hb hab' u) =
+      restrictL ha hb hab' (backwardParabolicOperatorL hα A B C u) :=
+  ext fun p ↦ by simp
+
 /-- The terminal-data operator `u ↦ (P_back u, u(·, b))` from `C_{par,b}^{(k+2)+α}` to
 `C_{par,b}^{k+α} × C_b^{k+2,α}`, for `α ≤ 1`: the forcing and the terminal spatial trace of `u`. -/
 def terminalDataL (hα : α ≤ 1)
@@ -166,7 +180,7 @@ theorem terminalDataL_snd (hα : α ≤ 1)
     (B : ParabolicCkHolderSpace k α E ((E →L[ℝ] F) →L[ℝ] F) hab)
     (C : ParabolicCkHolderSpace k α E (F →L[ℝ] F) hab)
     (u : ParabolicCkHolderSpace (k + 2) α E F hab) :
-    (terminalDataL hα A B C u).2 = u.spatialTrace ⟨b, right_mem_Icc.2 hab.le⟩ := by
+    (terminalDataL hα A B C u).2 = spatialTraceL ⟨b, right_mem_Icc.2 hab.le⟩ u := by
   simp [terminalDataL]
 
 section Coefficients
@@ -256,7 +270,7 @@ theorem initialDataL_timeReverseLIE
         (timeReverseLIE T ha hb C) (timeReverseLIE T ha hb u) =
       (-timeReverseLIE T ha hb (terminalDataL hα A B C u).1, (terminalDataL hα A B C u).2) := by
   rw [initialDataL_apply, terminalDataL_fst, terminalDataL_snd, parabolicOperatorL_timeReverseLIE,
-    spatialTrace_timeReverseLIE_left]
+    spatialTraceL_timeReverseLIE_left]
 
 /-- **Solvability of the terminal-value problem by time reversal.** With
 `R (x, s) = (x, T - s)`, the terminal-data operator `u ↦ (P_back u, u(·, b))` on `E × [a, b]` is
@@ -318,7 +332,7 @@ theorem coe_terminalDataL_inclusionOfLEL_snd (hα : α ≤ 1) {m : ℕ} (h : m �
     ⇑(terminalDataL hα (inclusionOfLEL hα h A) (inclusionOfLEL hα h B) (inclusionOfLEL hα h C)
         (inclusionOfLEL hα (Nat.add_le_add_right h 2) u)).2 =
       ⇑(terminalDataL hα A B C u).2 := by
-  rw [terminalDataL_snd, terminalDataL_snd, coe_spatialTrace_inclusionOfLEL]
+  rw [terminalDataL_snd, terminalDataL_snd, coe_spatialTraceL_inclusionOfLEL]
 
 /-! ### Time reversal of the coordinate coefficients on Euclidean space -/
 

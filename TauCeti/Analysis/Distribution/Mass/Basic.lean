@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Alternating.Basic
+public import Mathlib.Analysis.Normed.Module.Seminorm.Norm
 public import Mathlib.Topology.Semicontinuity.Basic
 public import TauCeti.Analysis.Distribution.TestFunction.NormDuality
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
@@ -29,7 +30,10 @@ an order-zero bound on the tests supported in each compact subset of `Ω`.
 
 ## Main declarations
 
-* `Distribution.mass`, `Distribution.localMass`: the extended mass and local mass.
+* `Distribution.localMassWithComass`: local mass with a pointwise seminorm field, with
+  monotonicity, subadditivity, homogeneity and weak lower semicontinuity.
+* `Distribution.mass`, `Distribution.localMass`: the extended mass and local mass for the
+  reference norm, recovered from `localMassWithComass` by `localMassWithComass_normSeminorm`.
 * `Distribution.enorm_apply_le_localMass_mul`: for linear `T`,
   `‖T φ‖ₑ ≤ localMass T U * ‖φ‖_∞` when `φ` is supported in `U`.
 * `Distribution.localMass_comp_le_of_enorm_apply_le`,
@@ -67,7 +71,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory TopologicalSpace Filter Set
+open MeasureTheory TopologicalSpace Filter Set TestFunction
 open scoped BoundedContinuousFunction NNReal ENNReal Distributions Topology
 
 namespace Distribution
@@ -75,6 +79,98 @@ namespace Distribution
 variable {E F V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup V]
   {Ω : Opens E} {n : ℕ∞}
+
+section VaryingComass
+
+local notation "Test" => 𝓓^{n}(Ω, F)
+
+/-- The supremum of `‖T φ‖ₑ` over `C^n` test functions supported in `U` with
+`p x (φ x) ≤ 1` for every `x ∈ U`. -/
+def localMassWithComass (p : E → Seminorm ℝ F) (T : Test → V)
+    (U : Set E) : ℝ≥0∞ :=
+  ⨆ (φ : Test) (_ : tsupport φ ⊆ U) (_ : ∀ x ∈ U, p x (φ x) ≤ 1), ‖T φ‖ₑ
+
+variable {p q : E → Seminorm ℝ F} {T S : 𝓓^{n}(Ω, F) → V} {U U' : Set E} {M : ℝ≥0∞}
+
+private theorem forall_comass_le_one_of_tsupport_subset {φ : Test}
+    (hφ : tsupport φ ⊆ U) (hφp : ∀ x ∈ U, p x (φ x) ≤ 1) : ∀ x, p x (φ x) ≤ 1 := by
+  intro x
+  by_cases hx : x ∈ U
+  · exact hφp x hx
+  · rw [image_eq_zero_of_notMem_tsupport (fun h ↦ hx (hφ h)), map_zero]
+    exact zero_le_one
+
+/-- Every admissible test is bounded by the local mass with the given comass. -/
+theorem enorm_le_localMassWithComass {φ : Test} (hφ : tsupport φ ⊆ U)
+    (hφp : ∀ x ∈ U, p x (φ x) ≤ 1) : ‖T φ‖ₑ ≤ localMassWithComass p T U :=
+  le_iSup₂_of_le φ hφ (le_iSup_of_le hφp le_rfl)
+
+/-- To bound the comass local mass it suffices to bound the action on all admissible tests. -/
+theorem localMassWithComass_le_iff :
+    localMassWithComass p T U ≤ M ↔
+      ∀ φ : Test, tsupport φ ⊆ U → (∀ x ∈ U, p x (φ x) ≤ 1) → ‖T φ‖ₑ ≤ M := by
+  simp only [localMassWithComass, iSup_le_iff]
+
+/-- Enlarging the set of allowed supports increases local mass. -/
+@[gcongr] theorem localMassWithComass_mono (h : U ⊆ U') :
+    localMassWithComass p T U ≤ localMassWithComass p T U' := by
+  exact localMassWithComass_le_iff.2 fun φ hφ hφp ↦
+    enorm_le_localMassWithComass (hφ.trans h)
+      (fun x _ ↦ forall_comass_le_one_of_tsupport_subset hφ hφp x)
+
+/-- Increasing the comass decreases its dual local mass. -/
+theorem localMassWithComass_antitone_comass (h : ∀ x ∈ U, q x ≤ p x) :
+    localMassWithComass p T U ≤ localMassWithComass q T U :=
+  localMassWithComass_le_iff.2 fun φ hφ hφp ↦
+    enorm_le_localMassWithComass hφ (fun x hx ↦ (h x hx (φ x)).trans (hφp x hx))
+
+/-- The zero function has zero local mass for any comass field. -/
+@[simp] theorem localMassWithComass_zero :
+    localMassWithComass p (0 : Test → V) U = 0 := by
+  simp [localMassWithComass]
+
+/-- Local mass with a fixed comass field is subadditive. -/
+theorem localMassWithComass_add_le :
+    localMassWithComass p (T + S) U ≤ localMassWithComass p T U + localMassWithComass p S U :=
+  localMassWithComass_le_iff.2 fun _ h h' ↦ (eNorm_add_le _ _).trans
+    (add_le_add (enorm_le_localMassWithComass h h') (enorm_le_localMassWithComass h h'))
+
+/-- Scalar multiplication of the functional scales its local mass by the scalar's norm. -/
+@[simp] theorem localMassWithComass_smul [NormedSpace ℝ V] (a : ℝ) :
+    localMassWithComass p (a • T) U = ‖a‖ₑ * localMassWithComass p T U := by
+  simp only [localMassWithComass, ENNReal.mul_iSup, Pi.smul_apply, eNorm_smul]
+
+/-- Negating the functional preserves its local mass. -/
+@[simp] theorem localMassWithComass_neg :
+    localMassWithComass p (-T) U = localMassWithComass p T U := by
+  simp only [localMassWithComass, Pi.neg_apply, eNorm_neg]
+
+/-- The local mass of a difference is bounded by the sum of the local masses. -/
+theorem localMassWithComass_sub_le :
+    localMassWithComass p (T - S) U ≤ localMassWithComass p T U + localMassWithComass p S U := by
+  simpa [sub_eq_add_neg] using localMassWithComass_add_le (p := p) (T := T) (S := -S) (U := U)
+
+/-- Local mass with a fixed comass field is lower semicontinuous in the topology of pointwise
+convergence on tests. -/
+theorem lowerSemicontinuous_localMassWithComass (p : E → Seminorm ℝ F) (U : Set E) :
+    LowerSemicontinuous fun T : Test → V ↦ localMassWithComass p T U :=
+  lowerSemicontinuous_biSup fun φ _ ↦ lowerSemicontinuous_iSup fun _ ↦
+    (continuous_eNorm.comp (continuous_apply φ)).lowerSemicontinuous
+
+/-- Weak convergence against test functions gives the local mass lower bound for a fixed
+comass field. -/
+theorem localMassWithComass_le_liminf_of_tendsto_apply
+    {ι : Type*} {l : Filter ι} {Tᵢ : ι → Test → V}
+    (hT : ∀ φ, Tendsto (fun i ↦ Tᵢ i φ) l (𝓝 (T φ))) :
+    localMassWithComass p T U ≤ liminf (fun i ↦ localMassWithComass p (Tᵢ i) U) l := by
+  calc
+    localMassWithComass p T U ≤ liminf (fun S ↦ localMassWithComass p S U) (𝓝 T) :=
+      LowerSemicontinuousAt.le_liminf (lowerSemicontinuous_localMassWithComass p U T)
+    _ ≤ liminf (fun S ↦ localMassWithComass p S U) (map Tᵢ l) :=
+      liminf_le_liminf_of_le (tendsto_pi_nhds.2 hT)
+    _ = _ := (liminf_comp _ _ _).symm
+
+end VaryingComass
 
 section Defs
 
@@ -110,6 +206,17 @@ theorem localMass_le_iff :
 theorem mass_le_iff : mass f ≤ c ↔ ∀ φ : 𝓓^{n}(Ω, F), (∀ x, ‖φ x‖ ≤ 1) → ‖f φ‖ₑ ≤ c := by
   simp only [mass, iSup_le_iff]
 
+/-- The locally constant norm field recovers the usual local mass. -/
+@[simp] theorem localMassWithComass_normSeminorm :
+    localMassWithComass (fun _ ↦ normSeminorm ℝ F) f U = localMass f U := by
+  apply le_antisymm
+  · exact localMassWithComass_le_iff.2 fun _ hφ hφp ↦
+      enorm_le_localMass hφ (by
+        simpa only [coe_normSeminorm] using forall_comass_le_one_of_tsupport_subset hφ hφp)
+  · exact localMass_le_iff.2 fun φ hφ hφp ↦
+      enorm_le_localMassWithComass hφ (fun x _ ↦ by
+        simpa only [coe_normSeminorm] using hφp x)
+
 /-- The local mass on any set containing `Ω` is the mass. -/
 theorem localMass_eq_mass_of_subset (h : (Ω : Set E) ⊆ U) : localMass f U = mass f :=
   le_antisymm (localMass_le_iff.2 fun _ _ hφ => enorm_le_mass hφ)
@@ -120,30 +227,34 @@ theorem localMass_univ : localMass f univ = mass f :=
   localMass_eq_mass_of_subset (subset_univ _)
 
 @[gcongr]
-theorem localMass_mono (h : U ⊆ U') : localMass f U ≤ localMass f U' :=
-  localMass_le_iff.2 fun _ hφU hφ => enorm_le_localMass (hφU.trans h) hφ
+theorem localMass_mono (h : U ⊆ U') : localMass f U ≤ localMass f U' := by
+  simpa only [localMassWithComass_normSeminorm] using
+    localMassWithComass_mono (p := fun _ ↦ normSeminorm ℝ F) (T := f) h
 
 theorem localMass_le_mass : localMass f U ≤ mass f :=
   localMass_univ (f := f) ▸ localMass_mono (subset_univ U)
 
 @[simp]
 theorem localMass_zero : localMass (0 : 𝓓^{n}(Ω, F) → V) U = 0 := by
-  simp [localMass]
+  simpa only [localMassWithComass_normSeminorm] using
+    (localMassWithComass_zero (p := fun _ ↦ normSeminorm ℝ F) (Ω := Ω) (n := n) (V := V)
+      (U := U))
 
 @[simp]
 theorem mass_zero : mass (0 : 𝓓^{n}(Ω, F) → V) = 0 := by
   simp [mass]
 
-theorem localMass_add_le : localMass (f + g) U ≤ localMass f U + localMass g U :=
-  localMass_le_iff.2 fun _ hφU hφ => (eNorm_add_le _ _).trans <|
-    add_le_add (enorm_le_localMass hφU hφ) (enorm_le_localMass hφU hφ)
+theorem localMass_add_le : localMass (f + g) U ≤ localMass f U + localMass g U := by
+  simpa only [localMassWithComass_normSeminorm] using
+    localMassWithComass_add_le (p := fun _ ↦ normSeminorm ℝ F) (T := f) (S := g) (U := U)
 
 theorem mass_add_le : mass (f + g) ≤ mass f + mass g := by
   simpa using localMass_add_le (f := f) (g := g) (U := univ)
 
 @[simp]
 theorem localMass_smul [NormedSpace ℝ V] (a : ℝ) : localMass (a • f) U = ‖a‖ₑ * localMass f U := by
-  simp only [localMass, ENNReal.mul_iSup, Pi.smul_apply, eNorm_smul]
+  simpa only [localMassWithComass_normSeminorm] using
+    localMassWithComass_smul (p := fun _ ↦ normSeminorm ℝ F) (T := f) (U := U) a
 
 @[simp]
 theorem mass_smul [NormedSpace ℝ V] (a : ℝ) : mass (a • f) = ‖a‖ₑ * mass f := by
@@ -151,14 +262,16 @@ theorem mass_smul [NormedSpace ℝ V] (a : ℝ) : mass (a • f) = ‖a‖ₑ * 
 
 @[simp]
 theorem localMass_neg : localMass (-f) U = localMass f U := by
-  simp only [localMass, Pi.neg_apply, eNorm_neg]
+  simpa only [localMassWithComass_normSeminorm] using
+    localMassWithComass_neg (p := fun _ ↦ normSeminorm ℝ F) (T := f) (U := U)
 
 @[simp]
 theorem mass_neg : mass (-f) = mass f := by
   simpa using localMass_neg (f := f) (U := univ)
 
 theorem localMass_sub_le : localMass (f - g) U ≤ localMass f U + localMass g U := by
-  simpa [sub_eq_add_neg] using localMass_add_le (f := f) (g := -g) (U := U)
+  simpa only [localMassWithComass_normSeminorm] using
+    localMassWithComass_sub_le (p := fun _ ↦ normSeminorm ℝ F) (T := f) (S := g) (U := U)
 
 theorem mass_sub_le : mass (f - g) ≤ mass f + mass g := by
   simpa [sub_eq_add_neg] using mass_add_le (f := f) (g := -g)
@@ -193,24 +306,25 @@ variable [NormedSpace ℝ V] {𝓕 : Type*} [FunLike 𝓕 𝓓^{n}(Ω, F) V] [Li
 /-- The mass bound: a linear map evaluated on a test supported in `U` is bounded by the local mass
 on `U` times the supremum norm of the test. -/
 theorem enorm_apply_le_localMass_mul (T : 𝓕) (hφU : tsupport φ ⊆ U) :
-    ‖T φ‖ₑ ≤ localMass T U * ‖(φ : E →ᵇ F)‖ₑ := by
-  set b := ‖(φ : E →ᵇ F)‖
-  rcases (norm_nonneg (φ : E →ᵇ F)).eq_or_lt with hb | hb
+    ‖T φ‖ₑ ≤ localMass T U * ‖φ.toBoundedContinuousFunction‖ₑ := by
+  set b := ‖φ.toBoundedContinuousFunction‖
+  rcases (norm_nonneg φ.toBoundedContinuousFunction).eq_or_lt with hb | hb
   · have hφ0 : φ = 0 := TestFunction.ext fun x => by
-      simpa using (BoundedContinuousFunction.norm_le le_rfl).1 hb.ge x
+      simpa [TestFunction.coe_toBoundedContinuousFunction] using
+        (BoundedContinuousFunction.norm_le le_rfl).1 hb.ge x
     simp [hφ0]
   -- The rescaled test `b⁻¹ • φ` has norm at most one and the same support.
   have hψU : tsupport (b⁻¹ • φ) ⊆ U := (tsupport_smul_subset_right _ _).trans hφU
   have hψ (x : E) : ‖(b⁻¹ • φ) x‖ ≤ 1 := by
     rw [smul_apply, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hb.le),
       inv_mul_le_one₀ hb]
-    exact BoundedContinuousFunction.norm_coe_le_norm (φ : E →ᵇ F) x
+    exact BoundedContinuousFunction.norm_coe_le_norm φ.toBoundedContinuousFunction x
   have hφ : φ = b • (b⁻¹ • φ) := by rw [smul_smul, mul_inv_cancel₀ hb.ne', one_smul]
   calc ‖T φ‖ₑ = ‖b‖ₑ * ‖T (b⁻¹ • φ)‖ₑ := by
         conv_lhs => rw [hφ]
         rw [map_smul, eNorm_smul]
     _ ≤ ‖b‖ₑ * localMass T U := by gcongr; exact enorm_le_localMass hψU hψ
-    _ = localMass T U * ‖(φ : E →ᵇ F)‖ₑ := by
+    _ = localMass T U * ‖φ.toBoundedContinuousFunction‖ₑ := by
         rw [mul_comm, Real.eNorm_of_nonneg hb.le, ← ofReal_norm]
 
 /-- The mass bound for a test bounded pointwise by `c` and supported in `U`. -/
@@ -237,7 +351,7 @@ theorem localMass_comp_le_of_enorm_apply_le {G : Type*} [NormedAddCommGroup G] [
   · simp [image_eq_zero_of_notMem_tsupport hx]
 
 theorem enorm_apply_le_mass_mul (T : 𝓕) (φ : 𝓓^{n}(Ω, F)) :
-    ‖T φ‖ₑ ≤ mass T * ‖(φ : E →ᵇ F)‖ₑ := by
+    ‖T φ‖ₑ ≤ mass T * ‖φ.toBoundedContinuousFunction‖ₑ := by
   simpa using enorm_apply_le_localMass_mul T (subset_univ (tsupport φ))
 
 /-- **Mass of a precomposition with a sup-bounded map.** If `P` sends every test of sup norm at most
@@ -249,8 +363,9 @@ theorem mass_comp_le_of_norm_apply_le {E' G : Type*} [NormedAddCommGroup E'] [No
     (hP : ∀ ψ : 𝓓^{m}(Ω', G), (∀ y, ‖ψ y‖ ≤ 1) → ∀ x, ‖P ψ x‖ ≤ c) :
     mass (T ∘ P) ≤ ENNReal.ofReal c * mass T := by
   refine mass_le_iff.2 fun ψ hψ => ?_
-  have hb : ‖(P ψ : E →ᵇ F)‖ ≤ c := (BoundedContinuousFunction.norm_le hc).2 (hP ψ hψ)
-  calc ‖T (P ψ)‖ₑ ≤ mass T * ‖(P ψ : E →ᵇ F)‖ₑ := enorm_apply_le_mass_mul T _
+  have hb : ‖(P ψ).toBoundedContinuousFunction‖ ≤ c :=
+    (BoundedContinuousFunction.norm_le hc).2 (hP ψ hψ)
+  calc ‖T (P ψ)‖ₑ ≤ mass T * ‖(P ψ).toBoundedContinuousFunction‖ₑ := enorm_apply_le_mass_mul T _
     _ ≤ mass T * ENNReal.ofReal c := by
         gcongr
         rw [← ofReal_norm]
@@ -259,14 +374,15 @@ theorem mass_comp_le_of_norm_apply_le {E' G : Type*} [NormedAddCommGroup E'] [No
 
 /-- A finite mass bound controls each evaluation by the supremum norm of the test. -/
 theorem norm_apply_le_of_mass_le (T : 𝓕) {C : ℝ≥0} (hT : mass T ≤ C)
-    (φ : 𝓓^{n}(Ω, F)) : ‖T φ‖ ≤ C * ‖(φ : E →ᵇ F)‖ := by
+    (φ : 𝓓^{n}(Ω, F)) : ‖T φ‖ ≤ C * ‖φ.toBoundedContinuousFunction‖ := by
   have h := (enorm_apply_le_mass_mul T φ).trans (mul_le_mul' hT le_rfl)
   simpa using ENNReal.toReal_mono (by finiteness) h
 
 /-- A mass bound by a multiple `c M` of a finite `M` controls each evaluation by
 `c M.toReal` times the supremum norm of the test. -/
 theorem norm_apply_le_mul_toReal_mul_of_mass_le (T : 𝓕) {c : ℝ≥0} {M : ℝ≥0∞} (hM : M ≠ ⊤)
-    (hT : mass T ≤ c * M) (φ : 𝓓^{n}(Ω, F)) : ‖T φ‖ ≤ c * M.toReal * ‖(φ : E →ᵇ F)‖ := by
+    (hT : mass T ≤ c * M) (φ : 𝓓^{n}(Ω, F)) :
+    ‖T φ‖ ≤ c * M.toReal * ‖φ.toBoundedContinuousFunction‖ := by
   simpa [ENNReal.coe_toNNReal_eq_toReal] using norm_apply_le_of_mass_le T (C := c * M.toNNReal)
     (hT.trans_eq (by rw [ENNReal.coe_mul, ENNReal.coe_toNNReal hM])) φ
 
@@ -342,9 +458,10 @@ section Semicontinuity
 /-- **Weak lower semicontinuity of local mass.** On the space of maps `𝓓^{n}(Ω, F) → V` with the
 topology of pointwise convergence, the local mass on any set is lower semicontinuous. -/
 theorem lowerSemicontinuous_localMass (U : Set E) :
-    LowerSemicontinuous fun f : 𝓓^{n}(Ω, F) → V => localMass f U :=
-  lowerSemicontinuous_biSup fun φ _ => lowerSemicontinuous_iSup fun _ =>
-    (continuous_eNorm.comp (continuous_apply φ)).lowerSemicontinuous
+    LowerSemicontinuous fun f : 𝓓^{n}(Ω, F) → V => localMass f U := by
+  simpa only [localMassWithComass_normSeminorm] using
+    lowerSemicontinuous_localMassWithComass (Ω := Ω) (n := n) (V := V)
+      (fun _ ↦ normSeminorm ℝ F) U
 
 /-- **Weak lower semicontinuity of mass.** -/
 theorem lowerSemicontinuous_mass :
@@ -373,7 +490,7 @@ theorem mass_comp_monoCLM {Ω' : Opens E} (h : Ω' ≤ Ω) :
   · exact enorm_le_localMass (f := f) (φ := ι ψ) (by rw [hι]; exact ψ.tsupport_subset)
       (by simpa [hι] using hψ)
   · -- A test on `Ω` supported in `Ω'` is the image of a test on `Ω'`.
-    obtain ⟨ψ, rfl⟩ := TestFunction.exists_monoCLM_eq_of_tsupport_subset h hφU
+    obtain ⟨ψ, rfl⟩ := TestFunction.exists_monoCLM_eq_of_tsupport_subset ℝ h hφU
     simpa using enorm_le_mass (f := f ∘ ι) (φ := ψ) (by simpa [h] using hφ)
 
 /-- Precomposing with `TestFunction.monoCLM` does not increase mass. This covers restriction to an
@@ -399,7 +516,7 @@ theorem localMass_comp_monoCLM {Ω' : Opens E} (f : 𝓓^{n}(Ω, F) → V) (h : 
       (by rw [hcoe]; exact subset_inter hψU ψ.tsupport_subset)
       (by simpa [hcoe] using hψ)
   · obtain ⟨ψ, rfl⟩ :=
-      TestFunction.exists_monoCLM_eq_of_tsupport_subset h (hφU.trans inter_subset_right)
+      TestFunction.exists_monoCLM_eq_of_tsupport_subset ℝ h (hφU.trans inter_subset_right)
     simpa [Function.comp_apply] using
       (enorm_le_localMass (f := f ∘ (TestFunction.monoCLM ℝ : 𝓓^{n}(Ω', F) →L[ℝ] _))
         (φ := ψ) (by simpa [hcoe] using hφU.trans inter_subset_left) (by simpa [hcoe] using hφ))
@@ -412,12 +529,12 @@ section LocallyFinite
 tests supported in each compact subset of `Ω`. -/
 def HasLocallyFiniteMass (f : 𝓓^{n}(Ω, F) → V) : Prop :=
   ∀ K : Set E, IsCompact K → K ⊆ Ω → ∃ C : ℝ, 0 ≤ C ∧
-    ∀ φ : 𝓓^{n}(Ω, F), tsupport φ ⊆ K → ‖f φ‖ ≤ C * ‖(φ : E →ᵇ F)‖
+    ∀ φ : 𝓓^{n}(Ω, F), tsupport φ ⊆ K → ‖f φ‖ ≤ C * ‖φ.toBoundedContinuousFunction‖
 
 /-- Unfolding `HasLocallyFiniteMass` into its order-zero bounds on compact subsets of `Ω`. -/
 theorem hasLocallyFiniteMass_def :
     HasLocallyFiniteMass f ↔ ∀ K : Set E, IsCompact K → K ⊆ Ω → ∃ C : ℝ, 0 ≤ C ∧
-      ∀ φ : 𝓓^{n}(Ω, F), tsupport φ ⊆ K → ‖f φ‖ ≤ C * ‖(φ : E →ᵇ F)‖ :=
+      ∀ φ : 𝓓^{n}(Ω, F), tsupport φ ⊆ K → ‖f φ‖ ≤ C * ‖φ.toBoundedContinuousFunction‖ :=
   Iff.rfl
 
 /-- On a compact `K ⊆ Ω`, an order-zero bound can be taken with a nonnegative constant and tested
@@ -428,9 +545,9 @@ theorem HasLocallyFiniteMass.exists_nonneg_bound (hf : HasLocallyFiniteMass f) {
       ‖f φ‖ ≤ C * c := by
   obtain ⟨C, hC0, hC⟩ := hasLocallyFiniteMass_def.1 hf K hK hKΩ
   refine ⟨C, hC0, fun φ hφ c hc => ?_⟩
-  have hφc : ‖(φ : E →ᵇ F)‖ ≤ c :=
+  have hφc : ‖φ.toBoundedContinuousFunction‖ ≤ c :=
     (BoundedContinuousFunction.norm_le ((norm_nonneg _).trans (hc 0))).2 fun x => by
-      simpa using hc x
+      simpa [TestFunction.coe_toBoundedContinuousFunction] using hc x
   exact (hC φ hφ).trans (mul_le_mul_of_nonneg_left hφc hC0)
 
 /-- Precomposing with `TestFunction.monoCLM` preserves locally finite mass: restricting to an open
@@ -448,7 +565,8 @@ theorem HasLocallyFiniteMass.comp_monoCLM {Ω' : Opens E} {m : ℕ∞} {f : 𝓓
     intro _ _ _
     have hf0 : f 0 = 0 := by
       have h0 := hfC 0 (by simp)
-      have hz : ((0 : 𝓓^{n}(Ω, F)) : E →ᵇ F) = 0 := by ext; simp
+      have hz : (0 : 𝓓^{n}(Ω, F)).toBoundedContinuousFunction = 0 := by
+        ext; simp [TestFunction.coe_toBoundedContinuousFunction]
       rw [hz, norm_zero, mul_zero] at h0
       exact norm_le_zero_iff.mp h0
     refine ⟨0, le_rfl, fun φ _ => ?_⟩
@@ -459,7 +577,10 @@ theorem HasLocallyFiniteMass.comp_monoCLM {Ω' : Opens E} {m : ℕ∞} {f : 𝓓
   refine ⟨C, hC, fun φ hφ => ?_⟩
   have hcoe : ⇑(TestFunction.monoCLM ℝ φ : 𝓓^{n}(Ω, F)) = φ :=
     TestFunction.coe_monoCLM_of_le h.1 h.2 φ
-  simpa [hcoe] using hfC (TestFunction.monoCLM ℝ φ) (by rwa [hcoe])
+  have hb : (TestFunction.monoCLM ℝ φ : 𝓓^{n}(Ω, F)).toBoundedContinuousFunction =
+      φ.toBoundedContinuousFunction :=
+    BoundedContinuousFunction.ext fun x => congrFun hcoe x
+  simpa [hb] using hfC (TestFunction.monoCLM ℝ φ) (by rwa [hcoe])
 
 theorem hasLocallyFiniteMass_zero : HasLocallyFiniteMass (0 : 𝓓^{n}(Ω, F) → V) :=
   fun _ _ _ => ⟨0, le_rfl, fun φ _ => by simp⟩
@@ -505,18 +626,19 @@ theorem HasLocallyFiniteMass.comp_of_norm_apply_le {G : Type*} [NormedAddCommGro
   obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn hb.continuousOn
   refine ⟨C * max M 0, by positivity, fun ψ hψ => ?_⟩
   -- On the support of `ψ` the weight is at most `max M 0`; off it both sides vanish.
-  have hLψ : ‖(L ψ : E →ᵇ F)‖ ≤ max M 0 * ‖(ψ : E →ᵇ G)‖ := by
+  have hLψ : ‖(L ψ).toBoundedContinuousFunction‖ ≤ max M 0 * ‖ψ.toBoundedContinuousFunction‖ := by
     refine (BoundedContinuousFunction.norm_le (by positivity)).2 fun x => ?_
     refine (hL ψ x).trans ?_
     by_cases hx : x ∈ tsupport ψ
     · have hbx : b x ≤ max M 0 := (le_abs_self _).trans <| (hM x (hψ hx)).trans (le_max_left _ _)
-      exact mul_le_mul hbx (BoundedContinuousFunction.norm_coe_le_norm (ψ : E →ᵇ G) x)
+      exact mul_le_mul hbx
+        (BoundedContinuousFunction.norm_coe_le_norm ψ.toBoundedContinuousFunction x)
         (norm_nonneg _) (le_max_right _ _)
     · rw [image_eq_zero_of_notMem_tsupport hx, norm_zero, mul_zero]
       positivity
-  calc ‖(T ∘ L) ψ‖ ≤ C * ‖(L ψ : E →ᵇ F)‖ := hTC _ ((hLs ψ).trans hψ)
-    _ ≤ C * (max M 0 * ‖(ψ : E →ᵇ G)‖) := by gcongr
-    _ = C * max M 0 * ‖(ψ : E →ᵇ G)‖ := (mul_assoc _ _ _).symm
+  calc ‖(T ∘ L) ψ‖ ≤ C * ‖(L ψ).toBoundedContinuousFunction‖ := hTC _ ((hLs ψ).trans hψ)
+    _ ≤ C * (max M 0 * ‖ψ.toBoundedContinuousFunction‖) := by gcongr
+    _ = C * max M 0 * ‖ψ.toBoundedContinuousFunction‖ := (mul_assoc _ _ _).symm
 
 variable [NormedSpace ℝ V] {𝓕 : Type*} [FunLike 𝓕 𝓓^{n}(Ω, F) V]
   [LinearMapClass 𝓕 ℝ 𝓓^{n}(Ω, F) V]
@@ -554,8 +676,10 @@ theorem HasLocallyFiniteMass.continuous {L : 𝓓^{n}(Ω, F) →ₗ[ℝ] V}
   let LK : 𝓓^{n}_{K}(E, F) →ₗ[ℝ] V := L ∘ₗ (TestFunction.ofSupportedInCLM ℝ hK).toLinearMap
   have hLK (ψ : 𝓓^{n}_{K}(E, F)) :
       ‖LK ψ‖ ≤ C * (({0} : Finset ℕ).sup fun i => N[ℝ]_{K, n, i}) ψ := by
-    have hψ : ((TestFunction.ofSupportedIn hK ψ : 𝓓^{n}(Ω, F)) : E →ᵇ F) = (ψ : E →ᵇ F) :=
-      BoundedContinuousFunction.ext fun x => by simp
+    have hψ : (TestFunction.ofSupportedIn hK ψ : 𝓓^{n}(Ω, F)).toBoundedContinuousFunction =
+        ψ.toBoundedContinuousFunction :=
+      BoundedContinuousFunction.ext fun x => by
+        simp [TestFunction.coe_toBoundedContinuousFunction]
     rw [Finset.sup_singleton, ← ContDiffMapSupportedIn.norm_toBoundedContinuousFunction ℝ, ← hψ]
     simpa [LK] using hC (TestFunction.ofSupportedIn hK ψ) (by simpa using ψ.tsupport_subset)
   exact (ContDiffMapSupportedIn.withSeminorms ℝ E F n K).continuous_normedSpace_rng V LK

@@ -49,8 +49,6 @@ namespace TauCeti.G2ShortRoot.PrimeField.Positive
 
 noncomputable section
 
-local instance : Fact (Nat.Prime 3) := ⟨by decide⟩
-
 /-- The coordinate algebras of the two positive simple-root subgroups and the weight torus. -/
 abbrev generatorCodomain : Fin 2 ⊕ Unit → CommHopfAlgCat (ZMod 3)
   | .inl i => PrimeField.generatorCodomain (.inl (.inl i))

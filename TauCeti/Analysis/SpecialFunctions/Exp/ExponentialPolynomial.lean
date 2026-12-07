@@ -45,6 +45,8 @@ auxiliary function `∑ₐ,ᵦ ηₐᵦ exp((a + bβ) λ z)` in his proof of the
 
 * `Finset.hasDerivAt_sum_eval_mul_exp`: the derivative of `∑ₖ pₖ(x) exp(γₖ x)` is again an
   exponential polynomial, `∑ₖ (pₖ' + γₖ pₖ)(x) exp(γₖ x)`.
+* `Finset.sum_mul_exp_sub_mul`, `Finset.sum_mul_cexp_sub_mul`: shifting every exponent of a real
+  or complex sum `∑ₖ aₖ exp(γₖ x)` by `-c` multiplies it by `exp(-c x)`.
 * `TauCeti.card_lt_of_sum_eval_mul_exp_eq_zero`: for a nonempty finite index set, pairwise
   distinct exponents `γₖ` and nonzero `pₖ`, a finite set of zeros of `∑ₖ pₖ(x) exp(γₖ x)` has
   fewer than `∑ₖ (deg pₖ + 1)` points.
@@ -87,6 +89,16 @@ theorem hasDerivAt_sum_eval_mul_exp {ι : Type*} (s : Finset ι) (γ : ι → �
   simp only [eval_add, eval_mul, eval_C, mul_one]
   ring
 
+/-- Shifting every exponent of `∑ₖ aₖ exp(γₖ x)` by `-c` multiplies it by `exp(-c x)`. -/
+theorem sum_mul_exp_sub_mul {ι : Type*} (s : Finset ι) (γ a : ι → ℝ) (c x : ℝ) :
+    ∑ i ∈ s, a i * Real.exp ((γ i - c) * x) =
+      Real.exp (-(c * x)) * ∑ i ∈ s, a i * Real.exp (γ i * x) := by
+  rw [mul_sum]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [mul_left_comm, ← Real.exp_add]
+  congr 2
+  ring
+
 end Finset
 
 namespace TauCeti
@@ -108,14 +120,10 @@ theorem card_lt_of_sum_eval_mul_exp_eq_zero {ι : Type*} {s : Finset ι} (hs : s
   induction hs using Finset.Nonempty.cons_induction generalizing γ p Z with
   | singleton a =>
     -- A single term `p(x) exp(γ x)` vanishes exactly at the roots of `p`.
-    have hpa := hp a (mem_singleton_self a)
-    have hsub : Z ⊆ (p a).roots.toFinset := fun x hx ↦ by
-      have := hZ x hx
-      rw [sum_singleton, mul_eq_zero, or_iff_left (Real.exp_ne_zero _)] at this
-      exact Multiset.mem_toFinset.2 ((mem_roots hpa).2 this)
-    rw [sum_singleton]
-    exact Nat.lt_succ_of_le ((card_le_card hsub).trans
-      ((Multiset.toFinset_card_le _).trans (card_roots' _)))
+    rw [sum_singleton, Nat.lt_succ_iff]
+    refine card_le_degree_of_subset_roots fun x hx ↦
+      (mem_roots (hp a (mem_singleton_self a))).2 ?_
+    simpa [Real.exp_ne_zero] using hZ x hx
   | cons a t hat _ ih =>
     simp only [Finset.mem_cons, forall_eq_or_imp] at hp
     have hγ' : Set.InjOn γ t := hγ.mono (by simp)
@@ -129,15 +137,12 @@ theorem card_lt_of_sum_eval_mul_exp_eq_zero {ι : Type*} {s : Finset ι} (hs : s
       simpa only [F, Function.iterate_succ_apply'] using
         (cons a t hat).hasDerivAt_sum_eval_mul_exp δ (fun i ↦ (D (δ i))^[n] (p i)) x
     have hF₀ : ∀ x ∈ Z, F 0 x = 0 := fun x hx ↦ by
-      have h : F 0 x = Real.exp (-(γ a * x)) *
-          ∑ i ∈ cons a t hat, (p i).eval x * Real.exp (γ i * x) := by
-        simp only [F, δ, Function.iterate_zero_apply, mul_sum]
-        refine sum_congr rfl fun i _ ↦ ?_
-        rw [mul_left_comm, ← Real.exp_add]
-        congr 2
-        ring
-      rw [h, hZ x hx, mul_zero]
-    obtain ⟨Z', hZ', hcard⟩ := exists_card_le_card_add_of_hasDerivAt hF hF₀
+      have h := sum_mul_exp_sub_mul (cons a t hat) γ (fun i ↦ (p i).eval x) (γ a) x
+      rw [hZ x hx, mul_zero] at h
+      simpa only [F, δ, Function.iterate_zero_apply] using h
+    obtain ⟨Z', -, hZ', hcard⟩ := exists_card_le_card_add_of_hasDerivAt (t := Set.univ)
+      (fun x _ ↦ (hF 0 (Nat.succ_pos _) x).continuousAt.continuousWithinAt)
+      (fun n hn x _ ↦ hF n hn x) (fun x _ ↦ Set.mem_univ x) hF₀
     -- The term of index `a` has exponent `0`, so it disappears after `N` differentiations.
     have hδ : ∀ i ∈ t, δ i ≠ 0 := fun i hi h ↦
       hat (hγ (by simp [hi]) (by simp) (sub_eq_zero.1 h) ▸ hi)
@@ -227,6 +232,16 @@ theorem hasDerivAt_sum_eval_mul_cexp {ι : Type*} (s : Finset ι) (γ : ι → �
   simp only [eval_add, eval_mul, eval_C, mul_one]
   ring
 
+/-- Shifting every exponent of `∑ₖ aₖ exp(γₖ z)` by `-c` multiplies it by `exp(-c z)`. -/
+theorem sum_mul_cexp_sub_mul {ι : Type*} (s : Finset ι) (γ a : ι → ℂ) (c z : ℂ) :
+    ∑ i ∈ s, a i * Complex.exp ((γ i - c) * z) =
+      Complex.exp (-(c * z)) * ∑ i ∈ s, a i * Complex.exp (γ i * z) := by
+  rw [mul_sum]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [mul_left_comm, ← Complex.exp_add]
+  congr 2
+  ring
+
 /-- Iterated differentiation of `∑ₖ pₖ(z) exp(γₖ z)` applies `r ↦ r' + γₖ r` to each coefficient
 polynomial `pₖ`. -/
 @[simp]
@@ -264,16 +279,9 @@ theorem eq_zero_of_sum_eval_mul_cexp_eq_zero_of_injOn {ι : Type*} {s : Finset �
     have hshift :
         (fun z ↦ ∑ i ∈ cons a t hat, (p i).eval z * Complex.exp (δ i * z)) = fun _ ↦ 0 := by
       funext z
-      have hz : ∑ i ∈ cons a t hat, (p i).eval z * Complex.exp (δ i * z) =
-          Complex.exp (-(γ a * z)) *
-            ∑ i ∈ cons a t hat, (p i).eval z * Complex.exp (γ i * z) := by
-        rw [mul_sum]
-        refine sum_congr rfl fun i _ ↦ ?_
-        rw [mul_left_comm, ← Complex.exp_add]
-        congr 2
-        simp only [δ]
-        ring
-      rw [hz, h z, mul_zero]
+      have hz := sum_mul_cexp_sub_mul (cons a t hat) γ (fun i ↦ (p i).eval z) (γ a) z
+      rw [h z, mul_zero] at hz
+      simpa only [δ] using hz
     have hN : ∀ z : ℂ, ∑ i ∈ t, ((D (δ i))^[N] (p i)).eval z * Complex.exp (δ i * z) = 0 := by
       intro z
       have hderiv := congrFun ((cons a t hat).iteratedDeriv_sum_eval_mul_cexp δ p N) z

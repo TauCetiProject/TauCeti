@@ -40,6 +40,8 @@ commutes with base change. For a commutative ring `R`, a commutative additive mo
   `MonoidAlgebra.scalarTensorEquiv_comp_includeRight`, with their additive versions: Mathlib's
   base change `S ⊗[R] R[M] ≃ₐ[S] S[M]`, restricted to `1 ⊗ R[M]`, is the coefficient change
   `R → S`.
+* `AddMonoidAlgebra.ext_threefold'`: linear maps out of `M ⊗ (R[G] ⊗ N)` are determined by
+  their values on `m ⊗ (single g 1 ⊗ n)`.
 * `AddMonoidAlgebra.quotientSpanOf'ImageTensorEquiv_tmul` and
   `AddMonoidAlgebra.quotientSpanOf'ImageTensorEquiv_symm_mk_single`: the base-change equivalence
   of monomial quotients on pure tensors, and its inverse on classes of monomials.
@@ -154,5 +156,24 @@ theorem quotientSpanOf'ImageTensorEquiv_symm_mk_single (m : M) (s : S) :
       s ⊗ₜ Ideal.Quotient.mk (Ideal.span (of' R M '' D)) (single m 1) := by
   rw [AlgEquiv.symm_apply_eq, quotientSpanOf'ImageTensorEquiv_tmul]
   simp
+
+end AddMonoidAlgebra
+
+namespace AddMonoidAlgebra
+
+open TensorProduct in
+/-- Linear maps out of `M ⊗ (R[G] ⊗ N)` agreeing on the vectors `m ⊗ (single g 1 ⊗ n)` are
+equal. -/
+theorem ext_threefold' {R G M N P : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R P]
+    {φ ψ : M ⊗[R] (AddMonoidAlgebra R G ⊗[R] N) →ₗ[R] P}
+    (h : ∀ m g n, φ (m ⊗ₜ (single g 1 ⊗ₜ n)) = ψ (m ⊗ₜ (single g 1 ⊗ₜ n))) : φ = ψ := by
+  refine TensorProduct.ext_threefold' fun m a n => ?_
+  induction a using AddMonoidAlgebra.induction_linear with
+  | zero => simp
+  | add a b ha hb => simp only [add_tmul, tmul_add, map_add, ha, hb]
+  | single g c =>
+    have hc : single g c = c • single g (1 : R) := by simp
+    rw [hc, ← smul_tmul', tmul_smul, map_smul, map_smul, h]
 
 end AddMonoidAlgebra

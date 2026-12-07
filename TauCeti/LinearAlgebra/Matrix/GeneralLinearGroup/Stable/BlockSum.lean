@@ -53,10 +53,16 @@ permutation matrix.
 * `TauCeti.reindexGL_finAddFlip_blockSumGL`, `TauCeti.permutationGL_mul_blockSumGL_mul_inv`:
   swapping the two blocks of `g ⊞ h` gives `h ⊞ g`, and at a common size this is conjugation by
   the block-swap permutation matrix.
+* `TauCeti.permutationGL_finRotate_mul_stabilizeGL`: the cyclic permutation matrix `c_(n+1)`
+  conjugates `diag(g, 1)` to `diag(1, g)`.
+* `TauCeti.stabilizeGL_permutationGL_finRotate`: the stabilization of `c_(n+1)` is
+  `c_(n+2) s_(n+2)`, where `s_(n+2)` exchanges the last two coordinates.
 * `TauCeti.blockSumGL_mem_elementarySubgroup`: the block sum of elementary matrices is
   elementary.
 * `TauCeti.StableGeneralLinearGroup.ofEquiv_eq_mul_mul_inv`: two enumerations of the indices of a
   matrix give images in `GL_∞(A)` conjugate by the image of a permutation matrix.
+* `TauCeti.StableGeneralLinearGroup.of_permutationGL_mul_of_diagGL_mul_inv`: conjugating a
+  stabilized diagonal matrix by a stabilized permutation matrix permutes its diagonal entries.
 * `TauCeti.AlgebraicK1.mk_reindexGL`: relabelling the indices does not change the class in `K₁`.
 * `TauCeti.AlgebraicK1.mk_blockSumGL`: `[g ⊞ h] = [g] [h]` in `K₁(A)`.
 
@@ -231,12 +237,50 @@ theorem permutationGL_mul_blockSumGL_mul_inv (u : GL (Fin m) A × GL (Fin n) A) 
   rw [permutationGL_mul_mul_inv, ← reindexGL_finAddFlip_blockSumGL,
     ← Equiv.reindexGL_trans_reindexGL, MulEquiv.trans_apply]
 
+/-- The cyclic permutation matrix `c_(n+1)`, sending the basis vector `e_i` to `e_(i+1)` and the
+last one to the first, conjugates the stabilization `diag(g, 1)` to the lower inclusion
+`diag(1, g)`. -/
+theorem permutationGL_finRotate_mul_stabilizeGL (g : GL (Fin n) A) :
+    permutationGL (finRotate (n + 1)) * stabilizeGL A (Nat.le_succ n) g =
+      (Fin.succEmb n).extendGL A g * permutationGL (finRotate (n + 1)) := by
+  rw [← mul_inv_eq_iff_eq_mul, permutationGL_mul_mul_inv, ← Function.Embedding.extendGL_castLEEmb]
+  rw [← MulEquiv.coe_toMonoidHom, ← Function.Embedding.extendGL_toEmbedding,
+    Function.Embedding.extendGL_extendGL]
+  congr 2
+  ext i
+  simp only [Function.Embedding.trans_apply, Equiv.coe_toEmbedding]
+  rw [coe_finRotate_of_ne_last (by simp [Fin.ext_iff]; omega)]
+  simp
+
+/-- The stabilization of the cyclic permutation matrix `c_(n+1)` is `c_(n+2) s_(n+2)`, where
+`s_(n+2)` exchanges the last two coordinates. -/
+theorem stabilizeGL_permutationGL_finRotate :
+    stabilizeGL A (Nat.le_succ (n + 1)) (permutationGL (finRotate (n + 1))) =
+      permutationGL (finRotate (n + 2)) *
+        permutationGL (Equiv.swap (Fin.last n).castSucc (Fin.last (n + 1))) := by
+  rw [← map_mul]
+  ext i j
+  simp only [coe_stabilizeGL_apply, permutationGL_coe, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply,
+    Equiv.toPEquiv_apply, Option.mem_def, Option.some.injEq, Equiv.Perm.inv_eq_iff_eq,
+    Equiv.Perm.mul_apply, Matrix.one_apply, Fin.ext_iff, coe_finRotate, Equiv.swap_apply_def,
+    Fin.val_last, Fin.val_castSucc]
+  split_ifs <;> simp_all <;> omega
+
 /-- The block sum `1 ⊞ h` is the stabilization `h ↦ h ⊕ 1` of `h` with its two blocks
 swapped, along `finAddFlip : Fin (n + m) ≃ Fin (m + n)`. -/
 theorem blockSumGL_one_left (h : GL (Fin n) A) :
     blockSumGL A ((1 : GL (Fin m) A), h) =
       finAddFlip.reindexGL A (stabilizeGL A (Nat.le_add_right n m) h) := by
   rw [← blockSumGL_one_right, reindexGL_finAddFlip_blockSumGL, Prod.swap_prod_mk]
+
+/-- The image in `GL_∞(A)` of the block sum `u ⊞ v = (u ⊞ 1)(1 ⊞ v)` is the product of the images
+of `u` and of `1 ⊞ v`, the stabilization of `v` with its two blocks swapped. -/
+theorem StableGeneralLinearGroup.of_blockSumGL (u : GL (Fin m) A) (v : GL (Fin n) A) :
+    of A (m + n) (blockSumGL A (u, v)) =
+      of A m u *
+        of A (m + n) (finAddFlip.reindexGL A (stabilizeGL A (Nat.le_add_right n m) v)) := by
+  rw [← Prod.fst_mul_snd (u, v), map_mul, map_mul, blockSumGL_one_right, blockSumGL_one_left,
+    of_stabilizeGL]
 
 /-- **Block sums of elementary matrices are elementary.** -/
 theorem blockSumGL_mem_elementarySubgroup {g : GL (Fin m) A} {h : GL (Fin n) A}
@@ -279,6 +323,16 @@ theorem ofEquiv_eq_mul_mul_inv {k : ℕ} (e e' : ι ≃ Fin k) (u : GL ι A) :
   congr 1
   ext : 1
   simp [Function.comp_def]
+
+variable {R : Type*} [Ring R]
+
+/-- Conjugating the class in `GL_∞(R)` of the diagonal matrix `diagGL s` by the class of the
+permutation matrix of `σ` gives the class of the diagonal matrix with entry `s (σ⁻¹ i)` at `i`. -/
+theorem of_permutationGL_mul_of_diagGL_mul_inv {n : ℕ} (σ : Equiv.Perm (Fin n))
+    (s : Fin n → Rˣ) :
+    of R n (permutationGL σ) * of R n (diagGL s) * (of R n (permutationGL σ))⁻¹ =
+      of R n (diagGL fun i ↦ s (σ⁻¹ i)) := by
+  rw [← map_inv, ← map_mul, ← map_mul, permutationGL_mul_diagGL_mul_inv]
 
 end StableGeneralLinearGroup
 

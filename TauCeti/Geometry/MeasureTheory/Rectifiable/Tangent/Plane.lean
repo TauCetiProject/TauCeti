@@ -8,9 +8,14 @@ module
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Approximate
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Uniqueness
 public import Mathlib.Order.LiminfLimsup
+public import Mathlib.Analysis.InnerProductSpace.NormDet
+import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.Normed.Module.FiniteDimension.Closedness
 import TauCeti.Geometry.Euclidean.Volume.Density
+import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
+import TauCeti.MeasureTheory.Function.Jacobian.Decomposition
+import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 
 /-!
 # Canonical approximate tangent planes and projections
@@ -105,7 +110,7 @@ theorem range_le_of_densityZeroOutsideCones (hf : HasFDerivWithinAt f A s x₀)
     (hdens : Tendsto (fun r => volume (s ∩ cb x₀ r) / volume (cb (0 : U) r)) 𝓝₊ (𝓝 1))
     (hQ : DensityZeroOutsideCones (finrank ℝ U) E (f x₀) Q) :
     LinearMap.range A.toLinearMap ≤ Q := by
-  by_contra hnot; obtain ⟨_, ⟨v, rfl⟩, hvQ⟩ := IsConcreteLE.not_le_iff_exists.mp hnot
+  by_contra hnot; obtain ⟨_, ⟨v, rfl⟩, hvQ⟩ := not_le_iff_exists_mem_notMem.mp hnot
   have hv0 : v ≠ 0 := fun h => hvQ (by simp [h])
   let u : U := ‖v‖⁻¹ • v; have hu : ‖u‖ = 1 := norm_smul_inv_norm hv0
   have hAu : A u ∉ Q := fun h => hvQ <| by
@@ -174,6 +179,48 @@ namespace TauCeti
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
     [MeasurableSpace V] [BorelSpace V] {k : ℕ} {E E₁ E₂ : Set V}
 
+/-- Almost everywhere on a measurable parameter domain, a plane with density zero outside
+its cones on the image equals the derivative range, provided the Jacobian is nonzero and the
+plane has dimension at most that of the domain. The predicate `P` localizes the cone hypothesis. -/
+theorem ae_eq_range_fderiv_of_densityZeroOutsideCones
+    {B : Set (EuclideanSpace ℝ (Fin k))} {f : EuclideanSpace ℝ (Fin k) → V}
+    (hB : MeasurableSet B) {Q : V → Submodule ℝ V} {P : V → Prop}
+    (htan : ∀ᵐ y ∂μHE[k], y ∈ f '' B → P y → DensityZeroOutsideCones k (f '' B) y (Q y)) :
+    ∀ᵐ u ∂volume.restrict B, (fderiv ℝ f u).normDet ≠ 0 → P (f u) →
+      finrank ℝ (Q (f u)) ≤ k → Q (f u) = (fderiv ℝ f u).range := by
+  let G := {u | DifferentiableAt ℝ f u ∧ (fderiv ℝ f u).normDet ≠ 0}
+  have hG : MeasurableSet G := measurableSet_setOf_differentiableAt_normDet_ne_zero f
+  obtain ⟨C, L, K, hC, -, hcov, hbi⟩ :=
+    exists_partition_lipschitz_antilipschitz_of_hasFDerivWithinAt (hB.inter hG)
+      (fun u hu ↦ hu.2.1.hasFDerivAt.hasFDerivWithinAt)
+      (fun u hu ↦ ((fderiv ℝ f u).toLinearMap.normDet_ne_zero_tfae.out 1 5).mp hu.2.2)
+  have hc (i : ℕ) : ∀ᵐ u ∂volume, u ∈ C i → P (f u) → finrank ℝ (Q (f u)) ≤ k →
+      Q (f u) = (fderiv ℝ f u).range := by
+    have hi := (hbi i).2
+    have hsub : C i ⊆ B ∩ G := hcov ▸ subset_iUnion C i
+    have hc' := (ae_restrict_iff' (hC i)).2
+      (hi.ae_addHaar_of_euclideanHausdorffMeasure_image volume (by
+        simpa only [finrank_euclideanSpace_fin] using htan.mono fun y hy h ↦
+          hy (image_mono (hsub.trans inter_subset_left) h)))
+    apply (ae_restrict_iff' (hC i)).1
+    filter_upwards [ae_restrict_mem (hC i), hc', Besicovitch.ae_tendsto_measure_inter_div volume
+      (C i)] with u hu hy hd hp hdim
+    have huG := (hsub hu).2
+    exact huG.1.hasFDerivAt.hasFDerivWithinAt.eq_range_of_densityZeroOutsideCones
+      (((fderiv ℝ f u).toLinearMap.normDet_ne_zero_tfae.out 1 5).mp huG.2) hi
+      (image_mono (hsub.trans inter_subset_left))
+      (by simpa only [Measure.addHaar_closedBall_center] using hd)
+      (by simpa only [finrank_euclideanSpace_fin] using hdim)
+      (by simpa only [finrank_euclideanSpace_fin] using hy hp)
+  filter_upwards [ae_restrict_mem hB, ae_restrict_of_ae (ae_all_iff.2 hc)] with u hu h hJ
+  have hd : DifferentiableAt ℝ f u := by
+    by_contra hn
+    cases k with
+    | zero => exact hn (hasFDerivAt_of_subsingleton f u (𝕜 := ℝ)).differentiableAt
+    | succ k => simp [fderiv_zero_of_not_differentiableAt hn, LinearMap.normDet_zero] at hJ
+  obtain ⟨i, hi⟩ := mem_iUnion.mp (hcov.symm.subset ⟨hu, hd, hJ⟩)
+  exact h i hi
+
 /-- If a set `E` contains the affine subspace `x + L`, where `L` is not contained in a subspace
 `P`, then `E` does not have `1`-dimensional density zero outside the cones about `P` at `x`. -/
 theorem not_densityZeroOutsideCones_of_not_le {x : V} {L P : Submodule ℝ V}
@@ -181,7 +228,7 @@ theorem not_densityZeroOutsideCones_of_not_le {x : V} {L P : Submodule ℝ V}
   -- Apply `HasFDerivWithinAt.range_le_of_densityZeroOutsideCones` to the parametrization
   -- `t ↦ x + t v` of the line through `x` in the direction of a vector `v ∈ L \ P`.
   intro h
-  obtain ⟨v, hvL, hvP⟩ := IsConcreteLE.not_le_iff_exists.mp hLP
+  obtain ⟨v, hvL, hvP⟩ := not_le_iff_exists_mem_notMem.mp hLP
   have hv0 : v ≠ 0 := fun hv ↦ hvP (hv ▸ P.zero_mem)
   let A : ℝ →L[ℝ] V := ContinuousLinearMap.toSpanSingleton ℝ v
   have hf : HasFDerivWithinAt (fun t : ℝ ↦ x + A t) A univ 0 :=

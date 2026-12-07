@@ -40,10 +40,10 @@ dimension. On an affine open `Spec A` of `X` this is the ring-level inequality
 `dim (κ(p) ⊗[R] A) ≤ dim (Frac R ⊗[R] A)` (`Ideal.ringKrullDim_fiber_le_ringKrullDim_fiber_bot`).
 
 Relative dimensions add up under composition of morphisms locally of finite type. The input is
-the fibrewise dimension inequality: if `f : X ⟶ Y` is a morphism of locally Noetherian schemes of
-relative dimension at most `d`, then `dim X ≤ dim Y + d`. On affine charts this is the bound
-`dim S ≤ dim R + d` for a Noetherian algebra `S` over a Noetherian ring `R` whose fibres
-`κ(p) ⊗[R] S` have dimension at most `d`
+the fibrewise dimension inequality: if `f : X ⟶ Y` is a morphism of relative dimension at most `d`
+with `X` locally Noetherian, then `dim X ≤ dim Y + d`. On affine charts this is the bound
+`dim S ≤ dim R + d` for a Noetherian algebra `S` over a ring `R` whose fibres `κ(p) ⊗[R] S` have
+dimension at most `d`
 (`ringKrullDim_le_ringKrullDim_add_of_ringKrullDim_fiber_le`). The fibre of `f ≫ g` over a point
 `z` is the base change of `f` along the fibre of `g` over `z`, a scheme locally of finite type
 over the field `κ(z)`, so the inequality bounds its dimension by `e + d`.
@@ -74,7 +74,7 @@ over the field `κ(z)`, so the inequality bounds its dimension by `e + d`.
   a flat morphism locally of finite type to the spectrum of a valuation ring has relative
   dimension at most `d` as soon as its generic fibre has dimension at most `d`.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_le_add_of_relativeDimensionLE`: for a morphism of
-  locally Noetherian schemes of relative dimension at most `d`, `dim X ≤ dim Y + d`.
+  relative dimension at most `d` from a locally Noetherian scheme, `dim X ≤ dim Y + d`.
 * `TauCeti.AlgebraicGeometry.RelativeDimensionLE.comp`: relative dimensions at most `d` and `e`
   compose to relative dimension at most `d + e` for morphisms locally of finite type.
 * `AlgebraicGeometry.Scheme.Hom.coheight_le_add_of_relativeDimensionLE`,
@@ -212,14 +212,13 @@ instance RelativeDimensionLE.isZariskiLocalAtSource (d : ℕ) :
   · have : RelativeDimensionLE d f := hf
     exact RelativeDimensionLE.isPreimmersion_comp U.ι f
   refine (relativeDimensionLE_iff_topologicalKrullDim_preimage_le f).mpr fun y ↦ ?_
-  have hcover (x : f ⁻¹' {y}) : ∃ i, x ∈ Set.range ((f ⁻¹' {y}).restrictPreimage (U i).ι) := by
-    have hx : x.val ∈ iSup U := by
-      rw [hU]
-      trivial
+  rw [topologicalKrullDim_eq_iSup_preimage_of_isOpenEmbedding (f ⁻¹' {y}) (fun i ↦ (U i).ι)
+    (fun i ↦ (U i).ι.isOpenEmbedding) ?_]
+  swap
+  · intro x _
+    have hx : x ∈ iSup U := by simp [hU]
     obtain ⟨i, hi⟩ := Opens.mem_iSup.mp hx
-    exact ⟨i, ⟨⟨x.val, hi⟩, x.property⟩, rfl⟩
-  rw [topologicalKrullDim_eq_iSup_of_isOpenEmbedding _
-    (fun i ↦ (U i).ι.isOpenEmbedding.restrictPreimage _) hcover]
+    exact ⟨i, ⟨x, hi⟩, rfl⟩
   refine iSup_le fun i ↦ ?_
   have := hf i
   rw [← Set.preimage_comp, ← TopCat.coe_comp, ← Scheme.Hom.comp_base]
@@ -328,20 +327,20 @@ theorem relativeDimensionLE_iff_topologicalKrullDim_preimage_genericPoint_le {R 
   exact (relativeDimensionLE_SpecMap_iff R Γ(X, U)).mpr fun p _ ↦
     (p.ringKrullDim_fiber_le_ringKrullDim_fiber_bot).trans hgen
 
-/-- A morphism `Spec S ⟶ Spec R` of spectra of Noetherian rings of relative dimension at most `d`
-satisfies `dim S ≤ dim R + d`. -/
+/-- A morphism `Spec S ⟶ Spec R` of relative dimension at most `d`, with `S` Noetherian, satisfies
+`dim S ≤ dim R + d`. -/
 private theorem ringKrullDim_le_add_of_relativeDimensionLE {R S : CommRingCat.{u}}
-    [IsNoetherianRing R] [IsNoetherianRing S] (φ : R ⟶ S) [RelativeDimensionLE d (Spec.map φ)] :
+    [IsNoetherianRing S] (φ : R ⟶ S) [RelativeDimensionLE d (Spec.map φ)] :
     ringKrullDim S ≤ ringKrullDim R + d := by
   let := φ.hom.toAlgebra
   -- `φ` is `CommRingCat.ofHom (algebraMap R S)` up to structure eta.
   exact ringKrullDim_le_ringKrullDim_add_of_ringKrullDim_fiber_le
     ((relativeDimensionLE_SpecMap_iff R S).mp ‹RelativeDimensionLE d (Spec.map φ)›)
 
-/-- If `f : X ⟶ Y` is a morphism of locally Noetherian schemes of relative dimension at most `d`,
-then the Krull dimension of `X` is at most the Krull dimension of `Y` plus `d`. -/
+/-- If `f : X ⟶ Y` is a morphism of relative dimension at most `d` from a locally Noetherian
+scheme, then the Krull dimension of `X` is at most the Krull dimension of `Y` plus `d`. -/
 theorem topologicalKrullDim_le_add_of_relativeDimensionLE [IsLocallyNoetherian X]
-    [IsLocallyNoetherian Y] (f : X ⟶ Y) [RelativeDimensionLE d f] :
+    (f : X ⟶ Y) [RelativeDimensionLE d f] :
     topologicalKrullDim X ≤ topologicalKrullDim Y + d := by
   -- Around every point of `X`, choose an affine open `V` mapping into an affine open `U` of `Y`.
   have (x : X) : ∃ (U : Y.Opens) (V : X.Opens), IsAffineOpen U ∧ IsAffineOpen V ∧ x ∈ V ∧
@@ -359,7 +358,6 @@ theorem topologicalKrullDim_le_add_of_relativeDimensionLE [IsLocallyNoetherian X
     rw [← relativeDimensionLE_comp_iff_of_injective _ (hU x).fromSpec
       (hU x).fromSpec.isEmbedding.injective, IsAffineOpen.SpecMap_appLE_fromSpec f (hU x) (hV x)]
     infer_instance
-  have := IsLocallyNoetherian.component_noetherian ⟨U x, hU x⟩
   have := IsLocallyNoetherian.component_noetherian ⟨V x, hV x⟩
   -- The underlying space of `Spec R` is `PrimeSpectrum R` by definition.
   calc topologicalKrullDim (Spec Γ(X, V x))
@@ -423,10 +421,10 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 universe u
 
-/-- Every point of a locally Noetherian scheme of relative dimension at most `d` over a locally
-Noetherian scheme of Krull dimension at most `e` has codimension at most `d + e`. -/
+/-- Every point of a locally Noetherian scheme of relative dimension at most `d` over a scheme of
+Krull dimension at most `e` has codimension at most `d + e`. -/
 theorem coheight_le_add_of_relativeDimensionLE {X Y : Scheme.{u}} [IsLocallyNoetherian X]
-    [IsLocallyNoetherian Y] (f : X ⟶ Y) {d : ℕ} [TauCeti.AlgebraicGeometry.RelativeDimensionLE d f]
+    (f : X ⟶ Y) {d : ℕ} [TauCeti.AlgebraicGeometry.RelativeDimensionLE d f]
     {e : ℕ} (hY : topologicalKrullDim Y ≤ e) (x : X) :
     Order.coheight x ≤ d + e := by
   have hx : (Order.coheight x : WithBot ℕ∞) ≤ ((d + e : ℕ) : WithBot ℕ∞) :=
@@ -436,9 +434,9 @@ theorem coheight_le_add_of_relativeDimensionLE {X Y : Scheme.{u}} [IsLocallyNoet
         ((add_le_add_left hY _).trans_eq (by rw [Nat.cast_add, add_comm])))
   exact_mod_cast hx
 
-/-- Every point of a locally Noetherian scheme of relative dimension at most `d` over a Noetherian
-ring of Krull dimension at most `e` has codimension at most `d + e`. -/
-theorem coheight_le_add_of_krullDimLE {R : Type u} [CommRing R] [IsNoetherianRing R] (e : ℕ)
+/-- Every point of a locally Noetherian scheme of relative dimension at most `d` over a ring of
+Krull dimension at most `e` has codimension at most `d + e`. -/
+theorem coheight_le_add_of_krullDimLE {R : Type u} [CommRing R] (e : ℕ)
     [Ring.KrullDimLE e R] {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R)) [IsLocallyNoetherian X]
     {d : ℕ} [TauCeti.AlgebraicGeometry.RelativeDimensionLE d toBase] (x : X) :
     Order.coheight x ≤ d + e :=
@@ -446,10 +444,10 @@ theorem coheight_le_add_of_krullDimLE {R : Type u} [CommRing R] [IsNoetherianRin
     ((PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim R).trans_le
       (Order.KrullDimLE.krullDim_le (n := e) (α := PrimeSpectrum R))) x
 
-/-- Every point of a locally Noetherian scheme of relative dimension at most `d` over a Noetherian
-ring of Krull dimension at most one has codimension at most `d + 1`. -/
-theorem coheight_le_add_one_of_krullDimLE {R : Type u} [CommRing R] [IsNoetherianRing R]
-    [Ring.KrullDimLE 1 R] {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R)) [IsLocallyNoetherian X]
+/-- Every point of a locally Noetherian scheme of relative dimension at most `d` over a ring of
+Krull dimension at most one has codimension at most `d + 1`. -/
+theorem coheight_le_add_one_of_krullDimLE {R : Type u} [CommRing R] [Ring.KrullDimLE 1 R]
+    {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R)) [IsLocallyNoetherian X]
     {d : ℕ} [TauCeti.AlgebraicGeometry.RelativeDimensionLE d toBase] (x : X) :
     Order.coheight x ≤ d + 1 :=
   toBase.coheight_le_add_of_krullDimLE 1 x

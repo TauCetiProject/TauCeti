@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Module.ZLattice.Complex
 public import TauCeti.Analysis.Complex.AppellHumbert.Basic
+public import TauCeti.Analysis.Complex.AppellHumbert.Positive
+public import TauCeti.Analysis.Complex.AppellHumbert.Translation
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import TauCeti.LinearAlgebra.Complex.Determinant
@@ -35,9 +37,9 @@ Appell–Humbert multiplier (`ZLattice.isAppellHumbertMultiplier_sigmaSign`). It
 quasi-periodicity `σ (z + l) = ε (l) exp (η (l) (z + l / 2)) σ (z)` of the Weierstrass sigma
 function (`PeriodPair.weierstrassSigma_add_coe_of_div_two_mem` and
 `PeriodPair.weierstrassSigma_add_coe_of_div_two_notMem`). The datum `ZLattice.sigmaSignData Λ` of
-`(H, ε)` is intended for the reduced sigma function `σ (z) exp (-s₂ z² / 2)`, for a suitable
-constant `s₂` of `Λ`, which is expected to be a theta function of degree one for it; this file does
-not prove that.
+`(H, ε)` is that of the reduced sigma function `σ (z) exp (-s₂ z² / 2)`, for a suitable constant
+`s₂` of `Λ`, which is a theta function of degree one for it
+(`PeriodPair.reducedSigma_mem_thetaSpace_sigmaSignData`, in the file of the reduced sigma function).
 
 The area of `Λ` is Mathlib's Lebesgue covolume `ZLattice.covolume Λ`, which for a `ℤ`-basis `a, b`
 is `|Im (ā b)|` (`ZLattice.covolume_eq_abs_im`); no separate notion of area is introduced. The
@@ -58,13 +60,23 @@ the theta functions, are the same in both conventions.
 
 * `ZLattice.hermitianForm`: the Hermitian form `H (z, u) = z ū / A` of a lattice in `ℂ`.
 * `ZLattice.exists_im_hermitianForm_eq_intCast`: `Im H` is integral on `Λ`.
+* `ZLattice.mem_of_forall_im_hermitianForm_eq_intCast`: `Λ` is self-dual for `Im H`.
 * `ZLattice.im_hermitianForm_basis_eq_one_or_eq_neg_one`: `Im H = ±1` on a basis.
 * `ZLattice.IsAppellHumbertMultiplier`, `ZLattice.appellHumbertData`: Appell–Humbert multipliers
   for `H` and their data.
+* `ZLattice.isPositive_appellHumbertData`: the Riemann form of `(H, χ)` is positive.
 * `ZLattice.sigmaSign`, `ZLattice.isAppellHumbertMultiplier_sigmaSign`, `ZLattice.sigmaSignData`:
-  the sign `ε` and the datum `(H, ε)`, whose semicharacter, form, Riemann form and factor are
-  `simp` lemmas (`ZLattice.semichar_sigmaSignData`, `ZLattice.form_sigmaSignData_apply`,
+  the sign `ε`, squaring to `1` (`ZLattice.sigmaSign_sq`), and the datum `(H, ε)`, whose
+  semicharacter, form, Riemann form and factor are `simp` lemmas
+  (`ZLattice.semichar_sigmaSignData`, `ZLattice.form_sigmaSignData_apply`,
   `ZLattice.riemannForm_sigmaSignData_apply`, `ZLattice.factor_sigmaSignData`).
+* `ZLattice.norm_twistedTranslate_appellHumbertData_apply_zero`,
+  `ZLattice.norm_twistedTranslate_sigmaSignData_apply_zero`: the norm of a twisted translate at `0`
+  is `‖(T_u f)(0)‖ = exp (-π ‖u‖² / (2 A)) ‖f u‖`.
+* `ZLattice.form_nsmul_sigmaSignData_mul_of_covolume_eq`,
+  `ZLattice.twistedTranslate_nsmul_sigmaSignData_comp_mul_of_covolume_eq`: if
+  `‖a‖² A = N A'`, then pulling back the degree-`n` form of `Λ'` along `z ↦ a z` gives the
+  degree-`n N` form of `Λ`, and twisted translations commute with pullback `z ↦ g (a z)`.
 
 ## Provenance
 
@@ -77,6 +89,12 @@ and `ZLattice.im_hermitianForm_basis_eq_one_or_eq_neg_one` are adapted from
 Apache 2.0, Copyright 2026 Anthropic, PBC). There the objects are attached to a period pair and
 the area is `|Im (conj(ω₁) ω₂)|`; here they are attached to the lattice, with the area its
 covolume. The isogenies of that file are in `TauCeti.Algebra.Module.ZLattice.Complex`.
+`ZLattice.mem_of_forall_im_hermitianForm_eq_intCast` is adapted from
+`New.riemannForm_periods_mul_eq_sub` and the second half of the proof of
+`New.addSubgroupOf_dualLattice_nsmul_eq_range`, in the same file.
+`ZLattice.twistedTranslate_nsmul_sigmaSignData_comp_mul_of_covolume_eq` is adapted from
+`New.CMLattice.twistedTranslate_comp_isogeny` in `grh/src/Lib/CM/Sigma/ThetaSections.lean` of
+the same repository and commit, generalized from CM lattices to arbitrary lattices in `ℂ`.
 
 ## References
 
@@ -123,6 +141,24 @@ theorem hermitianForm_self (u : ℂ) : hermitianForm Λ u u = (‖u‖ ^ 2 / cov
   push_cast
   ring
 
+/-- If scaling the source by `a` gives covolume `r` times the target covolume, pulling back
+the target's normalized Hermitian form along multiplication by `a` gives `r` times the
+source form. -/
+theorem hermitianForm_mul_of_covolume_eq {L M : Submodule ℤ ℂ} {a : ℂ} {r : ℝ}
+    (hL : covolume L ≠ 0) (hM : covolume M ≠ 0)
+    (hvol : ‖a‖ ^ 2 * covolume L = r * covolume M) (u v : ℂ) :
+    hermitianForm M (a * u) (a * v) = (r : ℂ) * hermitianForm L u v := by
+  have hdiv : ‖a‖ ^ 2 / covolume M = r / covolume L := (div_eq_div_iff hM hL).mpr hvol
+  have h₁ : a * u * conj (a * v) = (‖a‖ ^ 2 : ℂ) * (u * conj v) := by
+    rw [map_mul, ← mul_conj']
+    ring
+  have h₂ : (‖a‖ ^ 2 : ℂ) / (covolume M : ℂ) = (r : ℂ) / (covolume L : ℂ) := by
+    exact_mod_cast hdiv
+  calc
+    hermitianForm M (a * u) (a * v) = ((‖a‖ ^ 2 : ℂ) / covolume M) * (u * conj v) := by
+      rw [hermitianForm_apply, h₁, mul_div_right_comm]
+    _ = (r : ℂ) * hermitianForm L u v := by rw [h₂, hermitianForm_apply]; ring
+
 variable [DiscreteTopology Λ] [IsZLattice ℝ Λ]
 
 /-- `Im H (b 0, b 1) = ±1` for every `ℤ`-basis `b` of the lattice. -/
@@ -142,12 +178,17 @@ private theorem im_hermitianForm_periods (L : PeriodPair) (a b c d : ℤ) :
     (hermitianForm L.lattice (a * L.ω₁ + b * L.ω₂) (c * L.ω₁ + d * L.ω₂)).im = (a * d - b * c : ℤ) ∨
       (hermitianForm L.lattice (a * L.ω₁ + b * L.ω₂) (c * L.ω₁ + d * L.ω₂)).im =
         (-(a * d - b * c) : ℤ) := by
-  rw [im_hermitianForm, TauCeti.im_mul_conj_eq_neg_im_conj_mul,
-    TauCeti.im_conj_intCast_mul_add_mul_intCast_mul_add, ← mul_neg,
-    ← TauCeti.im_mul_conj_eq_neg_im_conj_mul, mul_div_assoc]
+  have h := TauCeti.im_conj_ofReal_mul_add_mul_ofReal_mul_add (ω₁ := L.ω₁) (ω₂ := L.ω₂) a b c d
+  push_cast at h
+  -- `E` scales by the determinant `a d - b c` under the change of basis.
+  have hscale : (hermitianForm L.lattice (a * L.ω₁ + b * L.ω₂) (c * L.ω₁ + d * L.ω₂)).im =
+      (a * d - b * c : ℤ) * (hermitianForm L.lattice L.ω₁ L.ω₂).im := by
+    rw [im_hermitianForm, im_hermitianForm, TauCeti.im_mul_conj_eq_neg_im_conj_mul,
+      TauCeti.im_mul_conj_eq_neg_im_conj_mul, h]
+    push_cast
+    ring
   rcases im_hermitianForm_basis_eq_one_or_eq_neg_one L.lattice L.latticeBasis with hk | hk <;>
-    rw [PeriodPair.latticeBasis_zero, PeriodPair.latticeBasis_one, im_hermitianForm] at hk <;>
-    rw [hk]
+    rw [PeriodPair.latticeBasis_zero, PeriodPair.latticeBasis_one] at hk <;> rw [hscale, hk]
   · exact Or.inl (mul_one _)
   · exact Or.inr (by push_cast; ring)
 
@@ -159,6 +200,28 @@ theorem exists_im_hermitianForm_eq_intCast (l m : Λ) :
   obtain ⟨c, d, hm⟩ := PeriodPair.mem_lattice.mp m.property
   rw [← hl, ← hm]
   rcases im_hermitianForm_periods L a b c d with h | h <;> exact ⟨_, h⟩
+
+variable {Λ} in
+/-- **A lattice is self-dual for its Riemann form**: a point `x ∈ ℂ` with `E (x, l) ∈ ℤ` for
+every `l ∈ Λ` lies in `Λ`. -/
+theorem mem_of_forall_im_hermitianForm_eq_intCast {x : ℂ}
+    (hx : ∀ l ∈ Λ, ∃ n : ℤ, (hermitianForm Λ x l).im = n) : x ∈ Λ := by
+  -- With `E (ω₁, ω₂) = k = ±1`, `k x = E (x, ω₂) ω₁ - E (x, ω₁) ω₂`.
+  obtain ⟨L, rfl⟩ := Submodule.exists_periodPair_lattice_eq_of_isZLattice Λ
+  obtain ⟨p, hp⟩ := hx _ L.ω₁_mem_lattice
+  obtain ⟨q, hq⟩ := hx _ L.ω₂_mem_lattice
+  have key : ((hermitianForm L.lattice L.ω₁ L.ω₂).im : ℂ) * x =
+      (hermitianForm L.lattice x L.ω₂).im * L.ω₁ - (hermitianForm L.lattice x L.ω₁).im * L.ω₂ := by
+    simp only [im_hermitianForm, ofReal_div]
+    linear_combination ((covolume L.lattice : ℂ))⁻¹ * TauCeti.im_mul_conj_mul L.ω₁ L.ω₂ x
+  rw [hp, hq] at key
+  push_cast at key
+  have hk := im_hermitianForm_basis_eq_one_or_eq_neg_one L.lattice L.latticeBasis
+  simp only [PeriodPair.latticeBasis_zero, PeriodPair.latticeBasis_one] at hk
+  refine PeriodPair.mem_lattice.mpr ?_
+  rcases hk with hk | hk <;> simp only [hk, ofReal_one, ofReal_neg, one_mul, neg_one_mul] at key
+  · exact ⟨q, -p, by push_cast; linear_combination -key⟩
+  · exact ⟨-q, p, by push_cast; linear_combination key⟩
 
 /-! ### Appell–Humbert multipliers -/
 
@@ -206,6 +269,11 @@ theorem riemannForm_appellHumbertData_I_mul_self_pos {u : ℂ} (hu : u ≠ 0) :
   simp only [riemannForm_appellHumbertData_apply, mul_assoc, mul_conj', ← ofReal_pow, I_mul_im,
     ofReal_re]
   exact div_pos (by positivity) (covolume_pos Λ)
+
+/-- The Riemann form `E = Im H` of the Appell–Humbert datum `(H, χ)` of a lattice is positive. -/
+theorem isPositive_appellHumbertData : (appellHumbertData Λ χ hχ).IsPositive :=
+  (TauCeti.AppellHumbertData.isPositive_iff _).mpr fun _ hu ↦ by
+    simpa [smul_eq_mul] using riemannForm_appellHumbertData_I_mul_self_pos hχ hu
 
 /-- The Riemann form of the Appell–Humbert datum of a lattice is `±1` on every `ℤ`-basis. -/
 theorem riemannForm_appellHumbertData_basis_eq_one_or_eq_neg_one (b : Basis (Fin 2) ℤ Λ) :
@@ -280,6 +348,14 @@ theorem coe_sigmaSign (l : Λ) :
   unfold sigmaSign
   split_ifs <;> simp
 
+omit [DiscreteTopology Λ] [IsZLattice ℝ Λ] in
+/-- The sign `ε` squares to `1`: `ε (l) ^ 2 = 1`. -/
+@[simp]
+theorem sigmaSign_sq (l : Λ) : sigmaSign Λ l ^ 2 = 1 := by
+  classical
+  unfold sigmaSign
+  split_ifs <;> simp
+
 variable (Λ) in
 /-- **The sign `ε` is an Appell–Humbert multiplier**: `ε (l + m) = (-1) ^ E (l, m) ε (l) ε (m)`
 for `l, m ∈ Λ`. -/
@@ -306,9 +382,9 @@ theorem isAppellHumbertMultiplier_sigmaSign : IsAppellHumbertMultiplier Λ (sigm
   grind [Int.even_add, Int.even_sub]
 
 variable (Λ) in
-/-- The **Appell–Humbert datum `(H, ε)`** of a lattice `Λ` in `ℂ`. Its intended use is the reduced
-sigma function `σ (z) exp (-s₂ z² / 2)` of `Λ`, expected to be a theta function of degree one for
-this datum; that is not proved here. -/
+/-- The **Appell–Humbert datum `(H, ε)`** of a lattice `Λ` in `ℂ`: the datum of the reduced sigma
+function `σ (z) exp (-s₂ z² / 2)` of `Λ`, which is a theta function of degree one for it
+(`PeriodPair.reducedSigma_mem_thetaSpace_sigmaSignData`). -/
 noncomputable def sigmaSignData : TauCeti.AppellHumbertData Λ :=
   appellHumbertData Λ (sigmaSign Λ) (isAppellHumbertMultiplier_sigmaSign Λ)
 
@@ -323,6 +399,33 @@ variable (Λ) in
 @[simp]
 theorem semichar_sigmaSignData : (sigmaSignData Λ).semichar = sigmaSign Λ := by
   rw [sigmaSignData_def, semichar_appellHumbertData]
+
+/-- The semicharacter `ε` of the datum `(H, ε)` squares to `1`. -/
+theorem semichar_sigmaSignData_sq (l : Λ) : (sigmaSignData Λ).semichar l ^ 2 = 1 := by
+  rw [semichar_sigmaSignData, sigmaSign_sq]
+
+open TauCeti.AppellHumbertData in
+/-- In the translated sigma datum at a half-period `t`, the semicharacter at `l` is the
+product of the sigma signs at `2t` and `2t + l`. -/
+theorem semichar_sigmaSignData_add_ofAddChar_riemannChar {t : ℂ} (ht : 2 * t ∈ Λ) (l : Λ) :
+    (sigmaSignData Λ + ofAddChar ((sigmaSignData Λ).riemannChar t)).semichar l =
+      sigmaSign Λ ⟨2 * t, ht⟩ * sigmaSign Λ (⟨2 * t, ht⟩ + l) := by
+  let D := sigmaSignData Λ
+  let w : Λ := ⟨2 * t, ht⟩
+  have he : π * D.riemannForm w l = 2 * π * D.riemannForm t l := by
+    simp only [w, two_mul, map_add, LinearMap.add_apply]
+    ring
+  have hsq : sigmaSign Λ w * sigmaSign Λ w = 1 := by
+    simpa only [pow_two] using sigmaSign_sq w
+  have hadd : sigmaSign Λ (w + l) =
+      Circle.exp (2 * π * D.riemannForm t l) * sigmaSign Λ w * sigmaSign Λ l := by
+    simpa only [he, D, semichar_sigmaSignData] using D.semichar_add_eq_circleExp_mul w l
+  simp only [semichar_add, Pi.mul_apply, semichar_ofAddChar, semichar_sigmaSignData,
+    riemannChar_apply]
+  calc
+    _ = (sigmaSign Λ w * sigmaSign Λ w) *
+        (sigmaSign Λ l * Circle.exp (2 * π * D.riemannForm t l)) := by rw [hsq, one_mul]
+    _ = sigmaSign Λ w * sigmaSign Λ (w + l) := by rw [hadd]; ac_rfl
 
 variable (Λ) in
 /-- The form of the datum `(H, ε)` is `B (l, z) = (π / A) conj(l) z`. -/
@@ -346,5 +449,65 @@ theorem factor_sigmaSignData (l : Λ) (z : ℂ) :
     (sigmaSignData Λ).factor l z =
       sigmaSign Λ l * exp (π * (z * conj (l : ℂ) + ‖(l : ℂ)‖ ^ 2 / 2) / covolume Λ) := by
   rw [sigmaSignData_def, factor_appellHumbertData]
+
+/-! ### Norms of twisted translates -/
+
+variable (Λ) in
+/-- Explicit norm of the twisted translate by `u` evaluated at `0` for a plane lattice
+Appell–Humbert datum: `‖(T_u f)(0)‖ = exp (-π ‖u‖² / (2 covolume Λ)) * ‖f u‖`. -/
+theorem norm_twistedTranslate_appellHumbertData_apply_zero (f : ℂ → ℂ) (u : ℂ) :
+    ‖(appellHumbertData Λ χ hχ).twistedTranslate u f 0‖ =
+      Real.exp (-(π * ‖u‖ ^ 2 / (2 * covolume Λ))) * ‖f u‖ := by
+  have hform : (appellHumbertData Λ χ hχ).form u u =
+      ((π * ‖u‖ ^ 2 / covolume Λ : ℝ) : ℂ) := by
+    rw [form_appellHumbertData_apply, Complex.conj_mul', ← Complex.ofReal_pow]
+    push_cast
+    ring
+  simp only [TauCeti.AppellHumbertData.twistedTranslate_apply, map_zero, zero_add, hform,
+    norm_mul, Complex.norm_exp]
+  congr 2
+  rw [neg_re, div_ofNat_re, ofReal_re]
+  ring
+
+variable (Λ) in
+/-- Explicit norm of the twisted translate by `u` evaluated at `0` for the datum `(H, ε)`:
+`‖(T_u f)(0)‖ = exp (-π ‖u‖² / (2 covolume Λ)) * ‖f u‖`. -/
+theorem norm_twistedTranslate_sigmaSignData_apply_zero (f : ℂ → ℂ) (u : ℂ) :
+    ‖(sigmaSignData Λ).twistedTranslate u f 0‖ =
+      Real.exp (-(π * ‖u‖ ^ 2 / (2 * covolume Λ))) * ‖f u‖ := by
+  rw [sigmaSignData_def, norm_twistedTranslate_appellHumbertData_apply_zero]
+
+
+/-! ### Pullback along multiplication maps -/
+
+section Pullback
+
+variable {Λ Λ' : Submodule ℤ ℂ} [DiscreteTopology Λ] [IsZLattice ℝ Λ] [DiscreteTopology Λ']
+  [IsZLattice ℝ Λ']
+
+/-- If `‖a‖² * covolume Λ = N * covolume Λ'`, the form of `(n * N) • (H, ε)` for `Λ` is the
+pullback along `z ↦ a * z` of the form of `n • (H', ε')` for `Λ'`. -/
+theorem form_nsmul_sigmaSignData_mul_of_covolume_eq {a : ℂ} {N : ℕ}
+    (hcov : ‖a‖ ^ 2 * covolume Λ = N * covolume Λ') (n : ℕ) (v w : ℂ) :
+    ((n * N) • sigmaSignData Λ).form v w = (n • sigmaSignData Λ').form (a * v) (a * w) := by
+  have hH := hermitianForm_mul_of_covolume_eq (covolume_pos Λ).ne' (covolume_pos Λ').ne' hcov w v
+  simp only [ofReal_natCast] at hH
+  simp only [TauCeti.AppellHumbertData.form_nsmul, ← Nat.cast_smul_eq_nsmul ℂ,
+    smul_apply, smul_eq_mul, form_sigmaSignData_apply, Nat.cast_mul]
+  calc
+    _ = (n : ℂ) * π * ((N : ℂ) * hermitianForm Λ w v) := by rw [hermitianForm_apply]; ring
+    _ = _ := by rw [← hH, hermitianForm_apply]; ring
+
+/-- Twisted translation commutes with pullback `z ↦ g (a * z)` when
+`‖a‖² * covolume Λ = N * covolume Λ'`. -/
+theorem twistedTranslate_nsmul_sigmaSignData_comp_mul_of_covolume_eq {a : ℂ} {N : ℕ}
+    (hcov : ‖a‖ ^ 2 * covolume Λ = N * covolume Λ') (n : ℕ) (g : ℂ → ℂ) (u : ℂ) :
+    ((n * N) • sigmaSignData Λ).twistedTranslate u (fun z ↦ g (a * z)) =
+      fun z ↦ (n • sigmaSignData Λ').twistedTranslate (a * u) g (a * z) := by
+  funext z
+  simp only [TauCeti.AppellHumbertData.twistedTranslate_apply,
+    form_nsmul_sigmaSignData_mul_of_covolume_eq hcov, mul_add]
+
+end Pullback
 
 end ZLattice

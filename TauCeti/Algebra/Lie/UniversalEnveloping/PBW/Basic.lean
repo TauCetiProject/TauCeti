@@ -115,6 +115,10 @@ theorem pbwFiltrationPrevious_le (k : ℕ) :
     pbwFiltrationPrevious R L k ≤ pbwFiltration R L k :=
   TauCeti.Algebra.wordFiltrationPrevious_le _ k
 
+/-- The preceding PBW filtration is increasing. -/
+theorem pbwFiltrationPrevious_mono : Monotone (pbwFiltrationPrevious R L) :=
+  TauCeti.Algebra.wordFiltrationPrevious_mono _
+
 /-- A word of at most `k` canonical Lie generators lies in PBW filtration degree `k`. -/
 theorem prod_map_ι_mem_pbwFiltration {k : ℕ} {l : List L} (hl : l.length ≤ k) :
     (l.map ⇑(_root_.UniversalEnvelopingAlgebra.ι R)).prod ∈ pbwFiltration R L k := by

@@ -8,13 +8,15 @@ module
 public import TauCeti.Analysis.MellinTransform.Continued
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import Mathlib.RingTheory.Polynomial.Pochhammer
+import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Asymptotics
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.PowerBounds
-import TauCeti.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -151,7 +153,7 @@ theorem repeatedIntegralAtTop_sub {g₁ g₂ : ℝ → E} {t : ℝ} {j : ℕ}
 
 /-- If `(τ - t)^j g(τ)` is integrable on `(t, ∞)`, then the repeated integral of order `j` is
 integrable on `(t, ∞)`. -/
-theorem integrableOn_repeatedIntegralAtTop [CompleteSpace E] {g : ℝ → E} {t : ℝ} {j : ℕ}
+theorem integrableOn_repeatedIntegralAtTop {g : ℝ → E} {t : ℝ} {j : ℕ}
     (hg : IntegrableOn (fun τ ↦ (τ - t) ^ j • g τ) (Ioi t)) :
     IntegrableOn (repeatedIntegralAtTop g j) (Ioi t) := by
   cases j with
@@ -164,7 +166,7 @@ theorem integrableOn_repeatedIntegralAtTop [CompleteSpace E] {g : ℝ → E} {t 
 /-- **Repeated integration** (Cauchy's formula, from `+∞`): if `(τ - t)^j g(τ)` is integrable on
 `(t, ∞)`, then the repeated integral of order `j + 1` at `t` is `-∫_t^∞` of the one of order
 `j`. -/
-theorem repeatedIntegralAtTop_succ_eq_neg_integral [CompleteSpace E] {g : ℝ → E} {t : ℝ} {j : ℕ}
+theorem repeatedIntegralAtTop_succ_eq_neg_integral {g : ℝ → E} {t : ℝ} {j : ℕ}
     (hg : IntegrableOn (fun τ ↦ (τ - t) ^ j • g τ) (Ioi t)) :
     repeatedIntegralAtTop g (j + 1) t = -∫ s in Ioi t, repeatedIntegralAtTop g j s := by
   cases j with
@@ -468,23 +470,16 @@ theorem fractionalIntegral_smul_const [CompleteSpace E] (μ : ℝ) (g : ℝ → 
 theorem fractionalIntegral_rpow {μ β : ℝ} (hμ : 0 < μ) (hβ : -1 < β) {x : ℝ} (hx : 0 < x) :
     fractionalIntegral μ (fun t ↦ t ^ β) x =
       Real.Gamma (β + 1) / Real.Gamma (β + μ + 1) * x ^ (β + μ) := by
-  have hsub : ∫ t in (0 : ℝ)..x, (x - t) ^ (μ - 1) • t ^ β =
-      x ^ (β + μ) * ∫ u in (0 : ℝ)..1, u ^ (β + 1 - 1) * (1 - u) ^ (μ - 1) := by
-    have h := intervalIntegral.smul_integral_comp_mul_left (a := 0) (b := 1)
-      (fun t ↦ (x - t) ^ (μ - 1) • t ^ β) x
-    simp only [mul_zero, mul_one] at h
-    rw [← h, smul_eq_mul, ← intervalIntegral.integral_const_mul,
-      ← intervalIntegral.integral_const_mul]
-    refine intervalIntegral.integral_congr fun u hu ↦ ?_
-    rw [uIcc_of_le zero_le_one] at hu
-    simp only [smul_eq_mul, add_sub_cancel_right]
-    have hxu : x - x * u = x * (1 - u) := by ring
-    rw [hxu, Real.mul_rpow hx.le (by linarith [hu.2]),
-      Real.mul_rpow hx.le hu.1, Real.rpow_add hx, Real.rpow_sub_one hx.ne']
-    field_simp
+  -- the beta integral on `(0, x)`
+  have hint : ∫ t in (0 : ℝ)..x, (x - t) ^ (μ - 1) • t ^ β =
+      ProbabilityTheory.beta (β + 1) μ * x ^ (β + μ) := by
+    have h := integral_Ioo_sub_rpow_mul_sub_rpow (c := 0) (by linarith : 0 < β + 1) hμ hx
+    simp only [sub_zero, add_sub_cancel_right] at h
+    rw [intervalIntegral.integral_of_le hx.le, integral_Ioc_eq_integral_Ioo,
+      show β + μ = β + 1 + μ - 1 by ring, ← h]
+    exact setIntegral_congr_fun measurableSet_Ioo fun t _ ↦ by rw [smul_eq_mul, mul_comm]
   have hβμ : β + 1 + μ = β + μ + 1 := by ring
-  rw [fractionalIntegral_def, smul_eq_mul, hsub, integral_rpow_mul_one_sub_rpow (by linarith) hμ,
-    ProbabilityTheory.beta, hβμ]
+  rw [fractionalIntegral_def, smul_eq_mul, hint, ProbabilityTheory.beta, hβμ]
   have hΓ : Real.Gamma μ ≠ 0 := (Real.Gamma_pos_of_pos hμ).ne'
   field_simp
 
@@ -842,7 +837,8 @@ private theorem mellinContAtTop_natCast_add_one_eq_integral_rem [CompleteSpace E
       =O[atTop] fun t ↦ (t : ℂ) ^ (-(((n + 1 : ℕ) : ℂ) + α))) :
     mellinContAtTop f a (fun k ↦ (k : ℂ) + α) (n + 1) ((n : ℂ) + 1) =
       ∫ t in Ioi (0 : ℝ), (t - 0) ^ n • rem f a α (n + 1) t := by
-  rw [mellinContAtTop_natCast_add_one_eq_integral hα₀ hα₁ hf hn]
+  rw [mellinContAtTop_natCast_add_one_eq_integral hα₀ hα₁ (hf.mono_set Ioi_subset_Ici_self)
+    ((hf.integrableOn_Ioc_of_Ici 1).pow_smul_Ioc n) hn]
   refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
   rw [sub_zero, sub_sum_cpow_smul_eq_rem (n + 1) ht.le, ← Complex.ofReal_pow, Complex.coe_smul]
 
@@ -875,7 +871,8 @@ private theorem fractionalIntegral_eq_aux [CompleteSpace E] {μ : ℝ} (hμ : 0 
           ((-1) ^ s / (s ! : ℝ) * (Real.Gamma (μ - s))⁻¹ * x ^ (μ - s - 1)) •
             mellinContAtTop f a (fun k ↦ (k : ℂ) + α) n ((s : ℂ) + 1) :=
       Finset.sum_congr rfl fun s hs ↦ by
-        rw [mellinContAtTop_succ_natCast_add_one hα₀ hf hn' (Finset.mem_range.mp hs)]
+        rw [mellinContAtTop_succ_natCast_add_one hα₀ (hf.mono_set Ioi_subset_Ici_self) hn'
+          (Finset.mem_range.mp hs)]
     rw [ih hn', Finset.sum_range_succ, Finset.sum_range_succ, hM,
       delta_succ hμ hα₀ hα₁ hf hfc (isBigO_rem hn) (isBigO_rem hn') hx, repeatedIntegralAtTop_succ,
       ← mellinContAtTop_natCast_add_one_eq_integral_rem hα₀ hα₁ hf hn,

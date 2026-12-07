@@ -8,6 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Fundamental
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import Mathlib.Data.Multiset.Bind
 
 /-!

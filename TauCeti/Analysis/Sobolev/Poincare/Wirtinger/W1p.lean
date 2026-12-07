@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.Sobolev.Poincare.Wirtinger.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 public import Mathlib.Topology.LocallyConstant.Basic
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Convex.Exhaustion
+import TauCeti.Analysis.Sobolev.WeakDeriv.Connected
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.Analysis.Sobolev.Wkp.Local.Approximation
 import TauCeti.MeasureTheory.Function.LocallyAEConst
@@ -16,7 +18,7 @@ import TauCeti.MeasureTheory.Function.Lp.Const
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.Lp.TendstoExponentTop
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Tendsto
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -61,7 +63,9 @@ measure, and letting `q → ∞` (`TauCeti.tendsto_eLpNorm_atTop`).
 * `TauCeti.W1p.eLpNorm_value_sub_setAverage_le_of_convex`: the inequality on `W^{1,p}(Ω)`.
 * `TauCeti.W1p.setAverage_norm_sub_setAverage_le_of_convex`: the mean oscillation of `u` over
   `Ω`, by Hölder's inequality.
-* `TauCeti.W1p.isClosed_range_gradientL_of_convex`: the weak gradients of the elements of
+* `TauCeti.W1p.exists_norm_le_mul_norm_gradient_of_integralL_eq_zero_of_convex`: the same
+  inequality for functions of mean zero, bounding the full `W^{1,p}` norm.
+* `TauCeti.W1p.isClosed_range_gradient_of_convex`: the weak gradients of the elements of
   `W^{1,p}(Ω)` form a closed subset of `Lᵖ(Ω)`.
 * `TauCeti.W1p.eLpNorm_value_sub_setAverage_le_of_eq_ball`: the constant on a ball of radius `R`
   is `2 ^ (n + 1) * R`.
@@ -183,16 +187,16 @@ private theorem eLpNorm_value_sub_setAverage_le_of_mem_closure (hp : p ≠ ∞) 
     have h1 : Continuous fun w : W1p mu U p ↦
         ‖W1p.value w - Lp.const p (mu.restrict (U : Set E)) (⨍ y in S, W1p.value w y ∂mu)‖ := by
       refine Continuous.norm (Continuous.sub ?_ ?_)
-      · have hcont : Continuous fun w : W1p mu U p ↦ W1p.valueL w :=
-          (W1p.valueL (mu := mu) (Omega := U) (p := p)).continuous
-        simpa only [W1p.valueL_apply] using hcont
+      · have hcont : Continuous fun w : W1p mu U p ↦ W1p.value w :=
+          (W1p.value (mu := mu) (Omega := U) (p := p)).continuous
+        exact hcont
       · exact (Lp.constL p (mu.restrict (U : Set E)) ℝ).continuous.comp
           (W1p.continuous_setAverage_value hSU)
     have h2 : Continuous fun w : W1p mu U p ↦ C * ‖W1p.gradient w‖ := by
       refine continuous_const.mul (Continuous.norm ?_)
-      have hcont : Continuous fun w : W1p mu U p ↦ W1p.gradientL w :=
-        (W1p.gradientL (mu := mu) (Omega := U) (p := p)).continuous
-      simpa only [W1p.gradientL_apply] using hcont
+      have hcont : Continuous fun w : W1p mu U p ↦ W1p.gradient w :=
+        (W1p.gradient (mu := mu) (Omega := U) (p := p)).continuous
+      exact hcont
     exact isClosed_le h1 h2
   -- Every test function satisfies it, by the `C¹` inequality on the convex set `U`.
   have hrange : (Set.range fun (phi : 𝓓(Omega, ℝ)) ↦
@@ -408,12 +412,40 @@ theorem W1p.setAverage_norm_sub_setAverage_le_of_convex
         rw [h, Real.rpow_neg_one]
         ring
 
+/-- **The Poincaré–Wirtinger inequality for functions of mean zero.** On a bounded convex open set
+`Ω`, an element of `W^{1,p}(Ω)` with vanishing integral over `Ω` has norm at
+most a constant times the `Lᵖ` norm of its weak gradient. -/
+theorem W1p.exists_norm_le_mul_norm_gradient_of_integralL_eq_zero_of_convex
+    [IsFiniteMeasure (mu.restrict (Omega : Set E))] (hconv : Convex ℝ (Omega : Set E))
+    (hb : Bornology.IsBounded (Omega : Set E)) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ v : W1p mu Omega p, W1p.integralL v = 0 →
+      ‖v‖ ≤ C * ‖W1p.gradient v‖ := by
+  rcases eq_or_ne (mu Omega) 0 with h0 | h0
+  · -- On a null set every class in `Lᵖ(Ω)` vanishes, so every element has norm zero.
+    have hfalse : ∀ᵐ _ ∂mu.restrict (Omega : Set E), False := ae_iff.2 (by simp [h0])
+    refine ⟨0, le_rfl, fun v _ ↦ ?_⟩
+    have h₁ : W1p.value v = 0 := Lp.ext (hfalse.mono fun _ h ↦ h.elim)
+    have h₂ : W1p.gradient v = 0 := Lp.ext (hfalse.mono fun _ h ↦ h.elim)
+    simpa [h₁, h₂] using W1p.norm_le_norm_value_add_norm_gradient v
+  set C : ℝ := mu.real (ball 0 1) * diam (Omega : Set E) ^ (finrank ℝ E + 1) / mu.real Omega
+  have hC : 0 ≤ C := by positivity
+  refine ⟨C + 1, by positivity, fun v hv ↦ ?_⟩
+  have hint : ∫ x in Omega, W1p.value v x ∂mu = 0 := by
+    rw [← W1p.integralL_apply]
+    exact hv
+  have hP := W1p.eLpNorm_value_sub_setAverage_le_of_convex hconv hb subset_rfl h0 v
+  simp only [setAverage_eq, hint, smul_zero, sub_zero] at hP
+  have hval : ‖W1p.value v‖ ≤ C * ‖W1p.gradient v‖ := by
+    rw [Lp.norm_def, ← toReal_eNorm, ← ENNReal.toReal_ofReal hC, ← ENNReal.toReal_mul]
+    exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top eNorm_ne_top) hP
+  linarith [W1p.norm_le_norm_value_add_norm_gradient v]
+
 /-- **The gradients of `W^{1,p}(Ω)` form a closed set.**  On a bounded convex open set `Ω`, a limit
 in `Lᵖ(Ω)` of weak gradients of elements of `W^{1,p}(Ω)` is again the weak gradient of an element of
 `W^{1,p}(Ω)`, for `1 ≤ p ≤ ∞`. -/
-theorem W1p.isClosed_range_gradientL_of_convex (hconv : Convex ℝ (Omega : Set E))
+theorem W1p.isClosed_range_gradient_of_convex (hconv : Convex ℝ (Omega : Set E))
     (hb : Bornology.IsBounded (Omega : Set E)) :
-    IsClosed (range (W1p.gradientL : W1p mu Omega p →L[ℝ] Lp E p (mu.restrict Omega))) := by
+    IsClosed (range (W1p.gradient : W1p mu Omega p →L[ℝ] Lp E p (mu.restrict Omega))) := by
   have : IsFiniteMeasure (mu.restrict (Omega : Set E)) :=
     isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
   rcases eq_or_ne (mu Omega) 0 with h0 | h0
@@ -428,37 +460,24 @@ theorem W1p.isClosed_range_gradientL_of_convex (hconv : Convex ℝ (Omega : Set 
     rw [map_sub, W1p.integralL_const, W1p.integralL_apply, setAverage_eq, smul_eq_mul,
       ← mul_assoc, mul_inv_cancel₀ hR, one_mul, sub_self]
   -- The Poincaré–Wirtinger inequality for functions of mean zero.
-  set C : ℝ := mu.real (ball 0 1) * diam (Omega : Set E) ^ (finrank ℝ E + 1) / mu.real Omega
-  have hC : 0 ≤ C := by positivity
-  have hbound : ∀ v : W1p mu Omega p, W1p.integralL v = 0 →
-      ‖v‖ ≤ (C + 1) * ‖W1p.gradientL v‖ := by
-    intro v hv
-    have hint : ∫ x in Omega, W1p.value v x ∂mu = 0 := by
-      rw [← W1p.integralL_apply]
-      exact hv
-    have hP := W1p.eLpNorm_value_sub_setAverage_le_of_convex hconv hb subset_rfl h0 v
-    simp only [setAverage_eq, hint, smul_zero, sub_zero] at hP
-    have hval : ‖W1p.value v‖ ≤ C * ‖W1p.gradient v‖ := by
-      rw [Lp.norm_def, ← toReal_eNorm, ← ENNReal.toReal_ofReal hC, ← ENNReal.toReal_mul]
-      exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top eNorm_ne_top) hP
-    rw [W1p.gradientL_apply]
-    linarith [W1p.norm_le_norm_value_add_norm_gradient v]
+  obtain ⟨C, hC, hbound⟩ :=
+    W1p.exists_norm_le_mul_norm_gradient_of_integralL_eq_zero_of_convex (mu := mu) (p := p) hconv hb
   -- On the closed set of mean-zero functions the gradient map is antilipschitz by `hbound`,
   -- so its range is closed, and subtracting the mean shows that this range is the whole range.
   set S : Set (W1p mu Omega p) := {v | W1p.integralL v = 0}
   have hS : ∀ v : S, W1p.integralL (v : W1p mu Omega p) = 0 := fun v => v.prop
   have : CompleteSpace S :=
     (isClosed_eq W1p.integralL.continuous continuous_const).completeSpace_coe
-  have hanti : AntilipschitzWith ⟨C + 1, by positivity⟩
-      fun v : S => W1p.gradientL (v : W1p mu Omega p) := by
+  have hanti : AntilipschitzWith ⟨C, hC⟩
+      fun v : S => W1p.gradient (v : W1p mu Omega p) := by
     refine AntilipschitzWith.of_le_mul_dist fun v w => ?_
     rw [Subtype.dist_eq, dist_eq_norm, dist_eq_norm, ← map_sub]
     exact hbound _ (by rw [map_sub, hS, hS, sub_self])
-  convert hanti.isClosed_range (W1p.gradientL.uniformContinuous.comp uniformContinuous_subtypeVal)
+  convert hanti.isClosed_range (W1p.gradient.uniformContinuous.comp uniformContinuous_subtypeVal)
     using 1
   ext g
   refine ⟨fun ⟨v, hv⟩ => ⟨⟨_, hmean v⟩, ?_⟩, fun ⟨v, hv⟩ => ⟨v, hv⟩⟩
-  simp only [← hv, map_sub, W1p.gradientL_apply, W1p.gradient_const, sub_zero]
+  simp only [← hv, map_sub, W1p.gradient_const, sub_zero]
 
 /-- **The Poincaré–Wirtinger inequality on a ball.**  On a ball of radius `R` the constant of
 `TauCeti.W1p.eLpNorm_value_sub_setAverage_le_of_convex` is `2 ^ (n + 1) * R`: the deviation of
@@ -580,36 +599,12 @@ theorem W1p.setIntegral_abs_value_sub_setAverage_le_of_ball_subset {c : E} {R : 
 
 /-! ### Functions with vanishing gradient -/
 
-/-- A Sobolev function with vanishing weak gradient is almost everywhere constant on every ball
-contained in its domain, by the `L¹` Poincaré–Wirtinger inequality on that ball. -/
-private theorem W1p.exists_value_ae_eq_const_ball_of_gradient_eq_zero {u : W1p mu Omega p}
-    (hu : W1p.gradient u = 0) {x : E} {r : ℝ} (hxr : ball x r ⊆ (Omega : Set E)) :
-    ∃ c : ℝ, ∀ᵐ y ∂mu.restrict (ball x r), W1p.value u y = c := by
-  have : IsFiniteMeasure (mu.restrict (ball x r)) :=
-    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  set m := ⨍ y in ball x r, W1p.value u y ∂mu
-  have hP := W1p.setIntegral_abs_value_sub_setAverage_le_of_ball_subset hxr u
-  have hgrad : ∫ y in ball x r, ‖W1p.gradient u y‖ ∂mu = 0 := by
-    refine integral_eq_zero_of_ae (ae_restrict_of_ae_restrict_of_subset hxr ?_)
+/-- A Sobolev function with vanishing weak gradient has weak derivative `0`. -/
+private theorem W1p.hasWeakFDerivOn_zero_of_gradient_eq_zero {u : W1p mu Omega p}
+    (hu : W1p.gradient u = 0) : HasWeakFDerivOn mu Omega (W1p.value u) 0 :=
+  (W1p.hasWeakFDerivOn u).congr_ae_deriv <| by
     filter_upwards [(Lp.ext_iff.1 hu).trans (Lp.coeFn_zero _ _ _)] with y hy
     simp [hy]
-  rw [hgrad, mul_zero] at hP
-  have hint : IntegrableOn (fun y ↦ |W1p.value u y - m|) (ball x r) mu :=
-    ((((Lp.memLp (W1p.value u)).mono_measure (Measure.restrict_mono hxr le_rfl)).integrable
-      Fact.out).sub (integrable_const m)).abs
-  have hzero := (integral_eq_zero_iff_of_nonneg (fun _ ↦ abs_nonneg _) hint).1
-    (hP.antisymm (integral_nonneg fun _ ↦ abs_nonneg _))
-  exact ⟨m, hzero.mono fun y hy ↦ sub_eq_zero.1 (abs_eq_zero.1 hy)⟩
-
-/-- A Sobolev function with vanishing weak gradient is almost everywhere constant near each point
-of its domain. -/
-private theorem W1p.forall_mem_exists_nhds_ae_eq_const_of_gradient_eq_zero
-    {u : W1p mu Omega p} (hu : W1p.gradient u = 0) :
-    ∀ x ∈ (Omega : Set E), ∃ c : ℝ, ∃ U ∈ 𝓝 x, ∀ᵐ y ∂mu.restrict U, W1p.value u y = c := by
-  intro x hx
-  obtain ⟨r, hr, hxr⟩ := Metric.isOpen_iff.1 Omega.isOpen x hx
-  obtain ⟨c, hc⟩ := W1p.exists_value_ae_eq_const_ball_of_gradient_eq_zero hu hxr
-  exact ⟨c, ball x r, ball_mem_nhds x hr, hc⟩
 
 /-- **A Sobolev function with vanishing gradient on a connected domain is constant.** If `Ω` is
 preconnected and the weak gradient of `u ∈ W^{1,p}(Ω)` vanishes, then `u` agrees almost everywhere
@@ -617,8 +612,7 @@ on `Ω` with a constant. -/
 theorem W1p.exists_value_ae_eq_const_of_gradient_eq_zero
     (hconn : IsPreconnected (Omega : Set E)) {u : W1p mu Omega p} (hu : W1p.gradient u = 0) :
     ∃ c : ℝ, ∀ᵐ x ∂mu.restrict Omega, W1p.value u x = c :=
-  hconn.exists_ae_eq_const_of_forall_nhds (HereditarilyLindelofSpace.isLindelof _)
-    (W1p.forall_mem_exists_nhds_ae_eq_const_of_gradient_eq_zero hu)
+  (W1p.hasWeakFDerivOn_zero_of_gradient_eq_zero hu).exists_ae_eq_const hconn
 
 /-- **A Sobolev function with vanishing gradient is locally constant.** If the weak gradient of
 `u ∈ W^{1,p}(Ω)` vanishes, then `u` agrees almost everywhere on `Ω` with a function that is
@@ -628,9 +622,7 @@ theorem W1p.exists_isLocallyConstant_ae_eq_of_gradient_eq_zero {u : W1p mu Omega
     (hu : W1p.gradient u = 0) :
     ∃ g : E → ℝ, IsLocallyConstant ((Omega : Set E).domRestrict g) ∧
       W1p.value u =ᵐ[mu.restrict Omega] g :=
-  IsOpen.exists_isLocallyConstant_ae_eq_of_forall_nhds Omega.isOpen
-    (HereditarilyLindelofSpace.isLindelof _)
-    (W1p.forall_mem_exists_nhds_ae_eq_const_of_gradient_eq_zero hu)
+  (W1p.hasWeakFDerivOn_zero_of_gradient_eq_zero hu).exists_isLocallyConstant_ae_eq
 
 /-- **A locally constant Sobolev function has vanishing gradient.** If `u ∈ W^{1,p}(Ω)` agrees
 almost everywhere on `Ω` with a function that is locally constant on `Ω`, then the weak gradient
@@ -674,7 +666,7 @@ theorem W1p.eq_zero_of_gradient_eq_zero_of_setIntegral_eq_zero
   rw [integral_congr_ae (ae_restrict_of_ae_restrict_of_subset hS hc), setIntegral_const,
     smul_eq_mul] at hint
   obtain rfl : c = 0 := (mul_eq_zero.1 hint).resolve_left hS0
-  exact W1p.ext_value (by rw [W1p.value_zero]; exact Lp.eq_zero_iff_ae_eq_zero.2 hc)
+  exact W1p.ext_value (by rw [map_zero]; exact Lp.eq_zero_iff_ae_eq_zero.2 hc)
 
 section IntegralL
 
@@ -715,6 +707,23 @@ theorem W1p.eq_zero_of_gradient_eq_zero [Nontrivial E] (hp : p ≠ ∞) {u : W1p
   filter_upwards [hc] with x hx
   simp [hx]
 
+/-- **Two Sobolev functions with the same gradient differ by a constant.** If `U ≤ V` with `U`
+preconnected, and the weak gradients of `u ∈ W^{1,p}(U)` and `v ∈ W^{1,p}(V)` agree almost
+everywhere on `U`, then `v` agrees almost everywhere on `U` with `u` plus a constant. -/
+theorem W1p.exists_value_ae_eq_add_const_of_gradient_ae_eq_of_le {V : Opens E} (hUV : U ≤ V)
+    (hU : IsPreconnected (U : Set E)) {u : W1p mu U p} {v : W1p mu V p}
+    (hgrad : (W1p.gradient v : E → E) =ᵐ[mu.restrict U] W1p.gradient u) :
+    ∃ e : ℝ, (W1p.value v : E → ℝ) =ᵐ[mu.restrict U] fun x ↦ W1p.value u x + e := by
+  have hd : W1p.gradient (W1p.restrictL hUV v - u) = 0 := by
+    rw [map_sub, sub_eq_zero]
+    exact Lp.ext ((W1p.gradient_restrictL_ae hUV v).trans hgrad)
+  obtain ⟨e, he⟩ := W1p.exists_value_ae_eq_const_of_gradient_eq_zero hU hd
+  refine ⟨e, ?_⟩
+  filter_upwards [he, W1p.value_sub_ae (W1p.restrictL hUV v) u, W1p.value_restrictL_ae hUV v]
+    with x h₁ h₂ h₃
+  rw [← h₃]
+  linarith [h₂ ▸ h₁, Pi.sub_apply (W1p.value (W1p.restrictL hUV v)) (W1p.value u) x]
+
 /-- **Integration up to a constant on a preconnected domain.** If `Ω` is preconnected and the weak
 gradient of `u ∈ W^{1,p}(Ω)` agrees almost everywhere on `Ω` with the classical gradient `∇ q` of
 a function `q` that is `C¹` on `Ω`, then `u` agrees almost everywhere on `Ω` with `q + c` for some
@@ -737,17 +746,12 @@ theorem W1p.exists_value_ae_eq_add_const_of_gradient_ae_eq
     obtain ⟨v, hvval, hvgrad⟩ :=
       W1p.exists_value_gradient_ae_eq_of_contDiffOn_of_isCompact (mu := mu) (Omega := B) (p := p)
         Omega.isOpen hq (isCompact_closedBall x r) ball_subset_closedBall hKsub
-    have hdiff_grad : W1p.gradient (W1p.restrictL hBO u - v) = 0 := by
-      rw [W1p.gradient_sub, sub_eq_zero]
-      apply Lp.ext
-      exact (W1p.gradient_restrictL_ae hBO u).trans <|
-        Filter.EventuallyEq.trans (ae_restrict_of_ae_restrict_of_subset hBO hgrad) hvgrad.symm
-    obtain ⟨c, hc⟩ := W1p.exists_value_ae_eq_const_of_gradient_eq_zero
-      (Omega := B) (convex_ball x r).isPreconnected hdiff_grad
+    obtain ⟨c, hc⟩ := W1p.exists_value_ae_eq_add_const_of_gradient_ae_eq_of_le hBO
+      (convex_ball x r).isPreconnected (u := v) (v := u)
+      (Filter.EventuallyEq.trans (ae_restrict_of_ae_restrict_of_subset hBO hgrad) hvgrad.symm)
     refine ⟨c, ball x r, ball_mem_nhds x hr, ?_⟩
-    filter_upwards [hc, W1p.value_sub_ae (W1p.restrictL hBO u) v,
-      W1p.value_restrictL_ae hBO u, hvval] with y hy hsub huB hvB
-    rw [← hy, hsub, Pi.sub_apply, huB, hvB]
+    filter_upwards [hc, hvval] with y huy hvy
+    rw [huy, hvy, add_sub_cancel_left]
   obtain ⟨c, hc⟩ := hloc
   refine ⟨c, hc.mono fun x hx ↦ ?_⟩
   linarith

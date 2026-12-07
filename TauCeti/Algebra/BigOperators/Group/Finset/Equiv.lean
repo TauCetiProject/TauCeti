@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 /-!
-# Reindexing iterated products along equivalences
+# Reindexing products along equivalences and injections
 
 `Fintype.prod_equiv` reindexes a product over a finite type along an equivalence. This file
 iterates it: an iterated product `∏ x, ∏ y, f x y`, whose inner index type may depend on the outer
@@ -16,6 +17,12 @@ index, is unchanged when the outer index is reindexed along `e` and each inner i
 along an equivalence with `Y' (e x)` (`Fintype.prod_equiv₂`); likewise for a four-fold product
 whose three inner index types depend on the outermost index (`Fintype.prod_equiv₄`). Additively,
 `Fintype.sum_equiv₂` and `Fintype.sum_equiv₄`.
+
+An injective map `e : ι → κ` of finite types is an equivalence of `ι` with its range, so a product
+over `κ` splits into the product of the values at the points `e i` and the product over the
+indices outside the range of `e` (`Function.Injective.prod_comp_mul_prod_subtype_notMem_range`,
+additively `Function.Injective.sum_comp_add_sum_subtype_notMem_range`). This is how a product of
+factors indexed by `κ` separates the factors selected by an embedding from the remaining ones.
 -/
 
 public section
@@ -48,3 +55,19 @@ theorem prod_equiv₄ {α α' : Type*} [Fintype α] [Fintype α'] {X Y Z : α �
   prod_equiv₂ e eX fun t x ↦ prod_equiv₂ (eY t) (fun _ ↦ eZ t) (h t x)
 
 end Fintype
+
+/-- A product over a finite type `κ` splits along an injective map `e : ι → κ`: it is the product
+of the values at the points `e i` times the product over the indices outside the range of `e`.
+This is `Fintype.prod_subtype_mul_prod_subtype` for the range of `e`, with the product over the
+range reindexed by `ι`. -/
+@[to_additive /-- A sum over a finite type `κ` splits along an injective map `e : ι → κ`: it is
+the sum of the values at the points `e i` plus the sum over the indices outside the range of `e`.
+This is `Fintype.sum_subtype_add_sum_subtype` for the range of `e`, with the sum over the range
+reindexed by `ι`. -/]
+theorem Function.Injective.prod_comp_mul_prod_subtype_notMem_range {ι κ M : Type*} [Fintype ι]
+    [Fintype κ] [CommMonoid M] {e : ι → κ} (he : Function.Injective e)
+    [Fintype {j // j ∉ Set.range e}] (f : κ → M) :
+    (∏ i, f (e i)) * ∏ j : {j // j ∉ Set.range e}, f j = ∏ j, f j := by
+  classical
+  convert Fintype.prod_subtype_mul_prod_subtype (· ∈ Set.range e) f
+  exact Fintype.prod_equiv (Equiv.ofInjective e he) _ _ fun _ ↦ rfl

@@ -12,6 +12,8 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Flow.Family
 public import TauCeti.Geometry.Manifold.Flow.Transport
 import TauCeti.Geometry.Contact.Family
 import TauCeti.Geometry.Manifold.Flow.Parametric
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Family
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
@@ -341,7 +343,7 @@ theorem strictContactMoserVectorField_eq_add :
       simp only [mextDeriv_eq_bilinFormAt, map_add, LinearMap.add_apply]
     rw [hadd, hα.mextDeriv_contactMoserVectorField_left,
       hα.mextDeriv_contactHamiltonianVectorField_left, hR]
-    simp only [neg_toRoughForm, Pi.neg_apply, ContinuousAlternatingMap.neg_apply]
+    simp only [neg_toRoughForm, Pi.neg_apply, _root_.neg_apply]
     ring
 
 end ReebDirection
@@ -366,12 +368,12 @@ theorem strictContactMoserVectorField_eq_contactHamiltonianVectorField {x : M}
     (hβ : β.val x = mvfderiv I h x (α.reebVectorField x) • α.val x) :
     α.strictContactMoserVectorField β h x = α.contactHamiltonianVectorField h x := by
   have hR : mvfderiv I h x (α.reebVectorField x) = β.val x ![α.reebVectorField x] := by
-    rw [hβ, ContinuousAlternatingMap.smul_apply, hα.apply_reebVectorField, smul_eq_mul, mul_one]
+    rw [hβ, _root_.smul_apply, hα.apply_reebVectorField, smul_eq_mul, mul_one]
   rw [hα.strictContactMoserVectorField_eq_add hR, add_eq_right,
     hα.contactMoserVectorField_eq_zero_iff]
   intro w hw
-  rw [neg_toRoughForm, Pi.neg_apply, ContinuousAlternatingMap.neg_apply, hβ,
-    ContinuousAlternatingMap.smul_apply, mem_kerDistribution.1 hw, smul_zero, neg_zero]
+  rw [neg_toRoughForm, Pi.neg_apply, _root_.neg_apply, hβ,
+    _root_.smul_apply, mem_kerDistribution.1 hw, smul_zero, neg_zero]
 
 /-- **Regularity of strict contact-Moser vector fields.** For a contact form on a
 finite-dimensional manifold, a smooth one-form `β` and a `C^(n+1)` function `h`, the strict
@@ -503,7 +505,7 @@ private theorem mvfderiv_eq_mpullback_neg_timeDeriv {t : ℝ} {x : M}
       ((mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).reebVectorField x) =
         (mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) (-α.timeDeriv)).val x
           ![(mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).reebVectorField x] := by
-  rw [map_neg, neg_toRoughForm, Pi.neg_apply, ContinuousAlternatingMap.neg_apply, hR]
+  rw [map_neg, neg_toRoughForm, Pi.neg_apply, _root_.neg_apply, hR]
 
 section Slice
 
@@ -542,7 +544,7 @@ theorem eq_strictMoserVectorField_iff {v : TangentSpace I x} :
                 ![w] := by
   rw [strictMoserVectorField_def,
     hc.eq_strictContactMoserVectorField_iff (mvfderiv_eq_mpullback_neg_timeDeriv hR)]
-  simp only [map_neg, neg_toRoughForm, Pi.neg_apply, ContinuousAlternatingMap.neg_apply]
+  simp only [map_neg, neg_toRoughForm, Pi.neg_apply, _root_.neg_apply]
 
 /-- **Vanishing of the strict Moser vector field.** If the slice `α_t` is a contact form and `h_t`
 solves the Reeb-direction equation `R_(α_t) h_t = -(∂_t α_t)(R_(α_t))` at `x`, the strict Moser
@@ -554,7 +556,7 @@ theorem strictMoserVectorField_eq_zero_iff :
         -(mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α.timeDeriv).val x ![w] := by
   rw [strictMoserVectorField_def,
     hc.strictContactMoserVectorField_eq_zero_iff (mvfderiv_eq_mpullback_neg_timeDeriv hR)]
-  simp only [map_neg, neg_toRoughForm, Pi.neg_apply, ContinuousAlternatingMap.neg_apply]
+  simp only [map_neg, neg_toRoughForm, Pi.neg_apply, _root_.neg_apply]
 
 end ReebDirection
 
@@ -612,7 +614,7 @@ theorem mlieDerivForm_strictMoserVectorField_add_apply
     (hc.mdifferentiable_strictContactMoserVectorField _ hh x)
     (hR.mono fun _ hy ↦ mvfderiv_eq_mpullback_neg_timeDeriv hy)
   rw [strictMoserVectorField_def, hL, map_neg, neg_toRoughForm, Pi.neg_apply,
-    ContinuousAlternatingMap.neg_apply, neg_add_cancel]
+    _root_.neg_apply, neg_add_cancel]
 
 /-- **The strict Moser equation for a family.** If the slice `α_t` is a contact form and `h_t` is
 `C²` and solves the Reeb-direction equation `R_(α_t) h_t = -(∂_t α_t)(R_(α_t))` everywhere, then
@@ -682,8 +684,8 @@ private theorem mpullback_prodMk_mlieDerivForm_add_mlieDerivForm_strictMoserVect
     (hh.comp ((contMDiff_const (c := t)).prodMk contMDiff_id)) hR (v 0)
   rw [hv]
   simp only [coe_mpullback, coe_timeDeriv] at hv0
-  simp only [Pi.add_apply, ContinuousAlternatingMap.add_apply,
-    ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+  simp only [Pi.add_apply, _root_.add_apply,
+    FunLike.coe_zero, Pi.zero_apply]
   rw [add_comm, hv0]
 
 variable (hR : ∀ t x, mvfderiv I (fun y ↦ h (t, y)) x

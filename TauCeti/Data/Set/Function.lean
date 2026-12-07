@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Set.Function
+import Mathlib.Data.Sym.Sym2
 
 /-!
 # Injectivity on a union, involutions and invariant sets of injective maps
@@ -18,18 +19,29 @@ public import Mathlib.Data.Set.Function
   `s ∩ f ⁻¹' t`.
 * `Set.mapsTo_preimage_of_apply_eq`: a map compatible with maps `q` and `q'` to a common type
   carries preimages under `q` into preimages under `q'`.
+* `Set.mem_univ_pi_sdiff_update_iff`: membership in `univ.pi A \ univ.pi (Function.update A k B)`.
 * `Set.bijOn_preimage_iff`: a map restricts to a bijection from the preimage of `t` onto `t` if
   and only if it is injective on that preimage and `t` is contained in its range.
 * `Set.BijOn.preimage_eq_of_injective`: an injective map carrying `s` bijectively onto `t` has
   `f ⁻¹' t = s`.
+* `Set.EqOn.eq_of_notMem`: functions that agree on `s` and both vanish off `s` are equal.
+* `Set.exists_subset_one_side_of_involutive`: chooses a one-sided section above a set `S ⊆ range f`
+  disjoint from the fixed points of an involution `conj`.
 * `Function.Injective.mapsTo_of_eq_self`: an injective self-map fixing every point outside a
   set `K` maps `K` into itself.
 * `Function.Injective.apply_mem_iff_of_eq_self`: such a map preserves membership in every set
   containing `K`.
 * `Function.Injective.apply_notMem_pair`: an injective map sends a point other than `b` and `c`
   outside the pair `{f b, f c}`.
+* `Function.eq_of_comp_eq_of_eqOn_compl`: two functions agreeing after precomposition with `f`
+  and outside `Set.range f` are equal.
+* `Function.Injective.extend_mem_of_notMem_image`: extending `f` along an injective map `e`
+  with a fallback taking values in `V` outside `Set.range e` lands in `V` off `e '' K` whenever
+  `Kᶜ ⊆ f ⁻¹' V`.
 * `Function.Injective.val_mem_of_subset_insert`: an injective map into a set `T ⊆ insert z₀ S`
   sends every point other than a preimage of `z₀` into `S`.
+* `Function.Injective.eq_of_apply_eq_of_range_inter_subset_singleton`: if `f` is injective,
+  `range f ∩ range g ⊆ {z}`, `f x₀ = z`, and `f x = g y`, then `x = x₀`.
 -/
 
 public section
@@ -61,6 +73,18 @@ theorem mapsTo_preimage_of_apply_eq {γ : Type*} (f : α → β) {q : α → γ}
     (hf : ∀ x, q' (f x) = q x) (S : Set γ) : MapsTo f (q ⁻¹' S) (q' ⁻¹' S) :=
   fun x hx ↦ by rw [mem_preimage, hf]; exact hx
 
+/-- Removing from a full product `univ.pi A` the subproduct with coordinate `k` updated to `B`
+leaves the tuples in `univ.pi A` whose `k`-th coordinate lies outside `B`. -/
+theorem mem_univ_pi_sdiff_update_iff {ι : Type*} [DecidableEq ι] {γ : ι → Type*}
+    (A : ∀ i, Set (γ i)) (k : ι) (B : Set (γ k)) {x : ∀ i, γ i} :
+    x ∈ univ.pi A \ univ.pi (Function.update A k B) ↔ (∀ i, x i ∈ A i) ∧ x k ∉ B := by
+  rw [mem_sdiff, mem_univ_pi, mem_univ_pi]
+  refine and_congr_right fun hx ↦ not_congr ?_
+  refine ⟨fun h ↦ by simpa only [Function.update_self] using h k, fun h i ↦ ?_⟩
+  rcases eq_or_ne i k with rfl | hik
+  · simpa only [Function.update_self] using h
+  · simpa only [Function.update_of_ne hik] using hx i
+
 /-- A map restricts to a bijection from the preimage of `t` onto `t` if and only if it is
 injective on that preimage and `t` is contained in its range. -/
 theorem bijOn_preimage_iff {t : Set β} :
@@ -73,11 +97,71 @@ theorem BijOn.preimage_eq_of_injective {t : Set β} (h : BijOn f s t)
     (hf : Function.Injective f) : f ⁻¹' t = s := by
   rw [← h.image_eq, preimage_image_eq _ hf]
 
+/-- Functions that agree on `s` and both vanish off `s` are equal. -/
+theorem EqOn.eq_of_notMem [Zero β] {g : α → β} (hfg : EqOn f g s) (hf : ∀ x ∉ s, f x = 0)
+    (hg : ∀ x ∉ s, g x = 0) : f = g :=
+  funext fun x ↦ by
+    by_cases hx : x ∈ s
+    · exact hfg hx
+    · rw [hf x hx, hg x hx]
+
+/-- Given a map `f : α → β`, an involution `conj : β → β`, and a set `S ⊆ range f` disjoint from
+the fixed points of `conj`, there exists `V : Set α` choosing exactly one preimage above each
+conjugate pair `{w, conj w}` (`w ∈ S`). -/
+theorem exists_subset_one_side_of_involutive {S : Set β} (hf : S ⊆ range f) {conj : β → β}
+    (hconj : Function.Involutive conj) (hS : ∀ w ∈ S, conj w ≠ w) :
+    ∃ V : Set α, (∀ u ∈ V, f u ∈ S) ∧ InjOn f V ∧
+      (∀ w ∈ f '' V, conj w ∉ f '' V) ∧ S ∪ conj '' S = f '' V ∪ conj '' (f '' V) := by
+  let pair : α → Sym2 β := fun u ↦ s(f u, conj (f u))
+  obtain ⟨V, hV, hbij⟩ := exists_subset_bijOn (f ⁻¹' S) pair
+  have hcover : ∀ w ∈ S, ∃ v ∈ V, f v = w ∨ f v = conj w := fun w hw ↦ by
+    obtain ⟨u, rfl⟩ := hf hw
+    obtain ⟨v, hv, hp⟩ := hbij.surjOn (mem_image_of_mem pair hw)
+    rcases Sym2.eq_iff.mp hp with ⟨h1, _⟩ | ⟨h1, _⟩
+    · exact ⟨v, hv, .inl h1⟩
+    · exact ⟨v, hv, .inr h1⟩
+  have hinj : InjOn f V := InjOn.of_comp (g := fun w : β ↦ s(w, conj w)) hbij.injOn
+  refine ⟨V, fun _ hu ↦ hV hu, hinj, ?_, subset_antisymm ?_ ?_⟩
+  · rintro _ ⟨u, hu, rfl⟩ ⟨v, hv, hvu⟩
+    have hp : pair v = pair u := by simp only [pair, hvu, hconj (f u), Sym2.eq_swap]
+    exact hS (f u) (hV hu) (hvu.symm.trans (congrArg f (hbij.injOn hv hu hp)))
+  · rintro w (hw | ⟨w', hw', rfl⟩)
+    · obtain ⟨v, hv, h1 | h2⟩ := hcover w hw
+      · exact .inl ⟨v, hv, h1⟩
+      · exact .inr ⟨f v, ⟨v, hv, rfl⟩, by rw [h2, hconj]⟩
+    · obtain ⟨v, hv, h1 | h2⟩ := hcover w' hw'
+      · exact .inr ⟨f v, ⟨v, hv, rfl⟩, h1 ▸ rfl⟩
+      · exact .inl ⟨v, hv, h2⟩
+  · rintro w (⟨v, hv, rfl⟩ | ⟨_, ⟨v, hv, rfl⟩, rfl⟩)
+    · exact .inl (hV hv)
+    · exact .inr ⟨f v, hV hv, rfl⟩
+
 end Set
 
 open Set
 
-namespace Function.Injective
+namespace Function
+
+/-- Two functions agreeing after precomposition with `f` and outside `Set.range f` are equal. -/
+theorem eq_of_comp_eq_of_eqOn_compl {ι : Sort*} {α β : Type*} (f : ι → α) {g₁ g₂ : α → β}
+    (h₁ : g₁ ∘ f = g₂ ∘ f) (h₂ : EqOn g₁ g₂ (range f)ᶜ) : g₁ = g₂ :=
+  (eqOn_univ g₁ g₂).mp <| union_compl_self (range f) ▸ (eqOn_range.mpr h₁).union h₂
+
+namespace Injective
+
+/-- Extending `f : α → γ` along an injective map `e : α → β` with fallback `g' : β → γ` lands in
+`V` at every `z ∉ e '' K` provided `Kᶜ ⊆ f ⁻¹' V` and `g'` takes values in `V` outside
+`Set.range e`. -/
+theorem extend_mem_of_notMem_image {α β γ : Type*} {e : α → β} (he : Injective e)
+    (f : α → γ) (g' : β → γ) {V : Set γ} {K : Set α} {z : β}
+    (hKV : Kᶜ ⊆ f ⁻¹' V) (hg' : ∀ y ∉ range e, g' y ∈ V) (hz : z ∉ e '' K) :
+    extend e f g' z ∈ V := by
+  by_cases hze : z ∈ range e
+  · obtain ⟨x, rfl⟩ := hze
+    rw [he.extend_apply]
+    exact hKV fun hx => hz (mem_image_of_mem e hx)
+  · rw [extend_apply' f g' z hze]
+    exact hg' z hze
 
 /-- An injective map fixing every point outside `K` maps `K` into itself. -/
 theorem mapsTo_of_eq_self {α : Type*} {f : α → α} (hf : Injective f) {K : Set α}
@@ -104,5 +188,11 @@ theorem val_mem_of_subset_insert {α : Sort*} {β : Type*} {T S : Set β} {z₀ 
     (he : Injective e) (hT : T ⊆ insert z₀ S) {a₀ a : α} (he₀ : (e a₀).val = z₀)
     (ha : a ≠ a₀) : (e a).val ∈ S :=
   mem_of_mem_insert_of_ne (hT (e a).property) fun h ↦ ha (he (Subtype.ext (h.trans he₀.symm)))
+
+/-- If `f` is injective, `range f ∩ range g ⊆ {z}`, `f x₀ = z`, and `f x = g y`, then `x = x₀`. -/
+theorem eq_of_apply_eq_of_range_inter_subset_singleton {α β : Sort*} {γ : Type*}
+    {f : α → γ} {g : β → γ} (hf : Injective f) {z : γ} {x₀ x : α} {y : β}
+    (hfg : range f ∩ range g ⊆ {z}) (hx₀ : f x₀ = z) (h : f x = g y) : x = x₀ :=
+  hf ((mem_singleton_iff.mp (hfg ⟨mem_range_self x, h ▸ mem_range_self y⟩)).trans hx₀.symm)
 
 end Function.Injective

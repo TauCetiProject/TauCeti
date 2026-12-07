@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.TriangleGroup.Basic
-public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Basic
 public import TauCeti.NumberTheory.Modular.Relations
+import TauCeti.Algebra.Group.Conj
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -25,6 +26,7 @@ We use Mathlib's quotient projection and coercion into `PSL(2, ℤ)` directly.
 The center is already described by
 `Matrix.SpecialLinearGroup.mem_center_iff_eq_one_or_eq_neg_one`, and the
 projective relations for `S` come from `TauCeti.NumberTheory.Modular.Relations`.
+Projectively, `S * T = R` and `S * R = T`, and `S` and `R` have finite order.
 
 ## References
 
@@ -146,6 +148,10 @@ theorem coe_U_pow_three : (U : PSL(2, ℤ)) ^ 3 = 1 := by
 theorem coe_R_sq : (R : PSL(2, ℤ)) ^ 2 = (R : PSL(2, ℤ))⁻¹ :=
   eq_inv_of_mul_eq_one_left (by rw [← pow_succ, coe_R_pow_three])
 
+/-- In `PSL(2, ℤ)`, the inverse of the order-three generator `U = S T⁻¹` is `U²`. -/
+theorem coe_U_inv : (U : PSL(2, ℤ))⁻¹ = (U : PSL(2, ℤ)) ^ 2 :=
+  inv_eq_of_mul_eq_one_right (by rw [← pow_succ', coe_U_pow_three])
+
 /-- The triangle relation in the convention with positive cusp translation. -/
 theorem coe_T_mul_coe_S_mul_coe_U : (T : PSL(2, ℤ)) * S * U = 1 := by
   rw [← QuotientGroup.mk_mul, ← QuotientGroup.mk_mul, T_mul_S_mul_U,
@@ -167,6 +173,19 @@ theorem coe_S_mul_coe_U_inv_mul_coe_S :
     _root_.mul_inv_rev, inv_inv, coe_S_inv, ← mul_assoc (S : PSL(2, ℤ)) T S,
     _root_.Matrix.ProjectiveSpecialLinearGroup.mul_coe_S_mul_coe_S]
 
+/-- In `PSL(2, ℤ)`, `U = S T⁻¹` is conjugate to `R² = (S T)⁻¹` (namely by `S`). -/
+@[simp high]
+theorem isConj_coe_U_coe_R_sq : IsConj (U : PSL(2, ℤ)) ((R : PSL(2, ℤ)) ^ 2) := by
+  rw [coe_R_sq]
+  exact (isConj_iff.mpr ⟨(S : PSL(2, ℤ)), coe_S_mul_coe_R_inv_mul_coe_S_inv⟩).symm
+
+/-- In `PSL(2, ℤ)`, `R = S T` is conjugate to `U² = (S T⁻¹)⁻¹` (namely by `S`). -/
+@[simp high]
+theorem isConj_coe_R_coe_U_sq : IsConj (R : PSL(2, ℤ)) ((U : PSL(2, ℤ)) ^ 2) := by
+  have h : IsConj (U : PSL(2, ℤ))⁻¹ ((R : PSL(2, ℤ))⁻¹)⁻¹ :=
+    TauCeti.isConj_inv_iff.mpr (coe_R_sq ▸ isConj_coe_U_coe_R_sq)
+  simpa [coe_U_inv] using h.symm
+
 /-- The projective class of `R` has exact order three. -/
 @[simp]
 theorem orderOf_coe_R : orderOf (R : PSL(2, ℤ)) = 3 := by
@@ -182,6 +201,23 @@ theorem orderOf_coe_U : orderOf (U : PSL(2, ℤ)) = 3 := by
   rw [ne_eq, QuotientGroup.eq_one_iff,
     SpecialLinearGroup.mem_center_iff_eq_one_or_eq_neg_one]
   decide
+
+/-- Projective decomposition `S * T = R`. -/
+theorem coe_S_mul_coe_T : (S : PSL(2, ℤ)) * T = R := by
+  rw [R_def, QuotientGroup.mk_mul]
+
+/-- Projective recovery `S * R = T`. -/
+@[simp]
+theorem coe_S_mul_coe_R : (S : PSL(2, ℤ)) * R = T := by
+  rw [← coe_S_mul_coe_T, ← mul_assoc, ← sq, coe_S_sq, one_mul]
+
+/-- `S` has finite order in `PSL(2, ℤ)`. -/
+theorem isOfFinOrder_coe_S : IsOfFinOrder (S : PSL(2, ℤ)) :=
+  orderOf_pos_iff.mp (by simp)
+
+/-- `R` has finite order in `PSL(2, ℤ)`. -/
+theorem isOfFinOrder_coe_R : IsOfFinOrder (R : PSL(2, ℤ)) :=
+  orderOf_pos_iff.mp (by simp)
 
 /-- The modular triangle homomorphism with `x ↦ U`, `y ↦ S` and `z ↦ T`. -/
 def modularHom : TriangleGroup 3 2 0 →* PSL(2, ℤ) :=

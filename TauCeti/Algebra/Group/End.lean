@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.End
+public import Mathlib.Algebra.Group.IsApply
+public import Mathlib.Algebra.Group.Subgroup.Defs
+public import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Algebra.Group.AddChar
 
 /-!
@@ -32,27 +35,78 @@ This is the shape of the iteration laws of an iterated Frobenius, `Frob_0 = id` 
 `Frob_(a + b) = Frob_a ∘ Frob_b`, and the lemma packages Mathlib's `AddChar.map_nsmul_eq_pow`
 for that shape once, so that each Chevalley carrier only supplies its two iteration laws.
 
+Over `ℤ`, a family `f : ℤ → M →* M` with `f 0 = id` and `f k ∘ f l = f (k + l)` consists of
+automorphisms, `TauCeti.MulAut.ofHomFamily`, whose products, inverses and powers are again members
+of the family.
+
 ## Main definitions
 
 * `MonoidHom.subtypePerm`: the restriction of a permutation representation to an invariant
   subset.
+* `MonoidHom.restrictMulAut`: restriction of a group action to a stable subgroup.
+* `TauCeti.MulAut.ofHomFamily`: the automorphisms given by a `ℤ`-indexed family of endomorphisms
+  that is additive in the index.
 
 ## Main results
 
 * `MulAut.toPerm_apply`: the permutation underlying an automorphism applies as the automorphism.
+* `MonoidHom.iterate_mulAut_orderOf_apply`: iterating the automorphism `φ g` for `orderOf g` steps
+  is the identity.
 * `MulAut.mul_conj_mul_inv`: `φ * conj g * φ⁻¹ = conj (φ g)`.
 * `MulAut.congr_conj`: transport along an isomorphism `e` sends `conj g` to `conj (e g)`.
 * `MulAut.congr_refl`, `MulAut.congr_symm`, `MulAut.congr_trans`: functoriality of `MulAut.congr`.
+* `Monoid.End.one_eq_id`, `Monoid.End.mul_eq_comp`: identification of the monoid unit and
+  multiplication on `Monoid.End M` with `MonoidHom.id` and `MonoidHom.comp`.
 * `TauCeti.Monoid.End.pow_eq_of_add_eq_comp`: `f k ^ m = f (k * m)` in `Monoid.End M`.
+* `TauCeti.MulAut.ofHomFamily_mul`, `TauCeti.MulAut.ofHomFamily_inv`,
+  `TauCeti.MulAut.ofHomFamily_pow`: products, inverses and powers within such a family.
 -/
 
 public section
+
+/-- A multiplicative equivalence transports multiplicative automorphisms by conjugation. -/
+def MulEquiv.mulAutCongr {M N : Type*} [Mul M] [Mul N] (e : M ≃* N) :
+    MulAut M ≃* MulAut N where
+  toFun f := e.symm.trans (f.trans e)
+  invFun f := e.trans (f.trans e.symm)
+  left_inv _ := by ext x; simp
+  right_inv _ := by ext x; simp
+  map_mul' _ _ := by ext x; simp
+
+/-- Transporting an automorphism amounts to conjugating by the equivalence. -/
+@[simp]
+theorem MulEquiv.mulAutCongr_apply_apply {M N : Type*} [Mul M] [Mul N]
+    (e : M ≃* N) (f : MulAut M) (x : N) :
+    e.mulAutCongr f x = e (f (e.symm x)) := by
+  unfold MulEquiv.mulAutCongr
+  rfl
+
+/-- Inverse transport amounts to conjugating by the inverse equivalence. -/
+@[simp]
+theorem MulEquiv.mulAutCongr_symm_apply_apply {M N : Type*} [Mul M] [Mul N]
+    (e : M ≃* N) (f : MulAut N) (x : M) :
+    e.mulAutCongr.symm f x = e.symm (f (e x)) := by
+  unfold MulEquiv.mulAutCongr
+  rfl
 
 namespace MulAut
 
 /-- The permutation underlying an automorphism acts as the automorphism does. -/
 @[simp]
 theorem toPerm_apply {M : Type*} [Mul M] (f : MulAut M) (x : M) : toPerm M f x = f x := rfl
+
+instance {M : Type*} [Mul M] : IsOneApplyEqSelf (MulAut M) where
+  one_apply_eq_self _ := rfl
+
+instance {M : Type*} [Mul M] : IsMulApplyEqComp (MulAut M) where
+  mul_apply_eq_comp := mul_apply M
+
+/-- Iterating the automorphism `φ g` for `orderOf g` steps is the identity. -/
+@[simp]
+theorem _root_.MonoidHom.iterate_mulAut_orderOf_apply {G M : Type*} [Monoid G] [Mul M]
+    (φ : G →* MulAut M) (g : G) (x : M) :
+    (φ g)^[orderOf g] x = x := by
+  simp [← pow_apply_eq_iterate, ← map_pow]
 
 section Group
 
@@ -110,7 +164,54 @@ theorem subtypePerm_apply_coe (ρ : Γ →* Perm α) (p : α → Prop) (h : ∀ 
     (g : Γ) (x : {x // p x}) : (ρ.subtypePerm p h g x : α) = ρ g x :=
   (rfl)
 
+variable {N Q : Type*} [Group N] [Group Q]
+
+/-- Restrict a group action `φ : Q →* MulAut N` to a `φ`-stable subgroup `H ≤ N`. -/
+def restrictMulAut (φ : Q →* MulAut N) (H : Subgroup N)
+    (hH : ∀ (q : Q) {x : N}, x ∈ H → φ q x ∈ H) : Q →* MulAut H where
+  toFun q :=
+    { toFun x := ⟨φ q x, hH q x.property⟩
+      invFun x := ⟨(φ q)⁻¹ x, by
+        have hinv : (φ q)⁻¹ x = φ q⁻¹ x := by simp
+        rw [hinv]
+        exact hH q⁻¹ x.property⟩
+      left_inv x := Subtype.ext ((φ q).symm_apply_apply x)
+      right_inv x := Subtype.ext ((φ q).apply_symm_apply x)
+      map_mul' x y := Subtype.ext ((φ q).map_mul x y) }
+  map_one' := by ext x; exact congrArg (· x.val) (map_one φ)
+  map_mul' q₁ q₂ := by ext x; simp
+
+/-- Evaluating `MonoidHom.restrictMulAut` agrees with `φ` on the underlying group `N`. -/
+@[simp]
+theorem restrictMulAut_apply_coe (φ : Q →* MulAut N) (H : Subgroup N)
+    (hH : ∀ (q : Q) {x : N}, x ∈ H → φ q x ∈ H) (q : Q) (x : H) :
+    (φ.restrictMulAut H hH q x : N) = φ q x :=
+  (rfl)
+
+/-- Evaluating the inverse of `MonoidHom.restrictMulAut` agrees with `(φ q).symm` on the
+underlying group `N`. -/
+@[simp]
+theorem restrictMulAut_symm_apply_coe (φ : Q →* MulAut N) (H : Subgroup N)
+    (hH : ∀ (q : Q) {x : N}, x ∈ H → φ q x ∈ H) (q : Q) (x : H) :
+    ((φ.restrictMulAut H hH q).symm x : N) = (φ q).symm x :=
+  (rfl)
+
 end MonoidHom
+
+namespace Monoid.End
+
+variable {M : Type*} [MulOne M]
+
+/-- The identity element of `Monoid.End M` is `MonoidHom.id M`. -/
+@[to_additive one_eq_id /-- The identity element of `AddMonoid.End M` is `AddMonoidHom.id M`. -/]
+theorem one_eq_id : (1 : Monoid.End M) = MonoidHom.id M := rfl
+
+/-- Multiplication in `Monoid.End M` is composition `MonoidHom.comp`. -/
+@[to_additive mul_eq_comp
+  /-- Multiplication in `AddMonoid.End M` is composition `AddMonoidHom.comp`. -/]
+theorem mul_eq_comp (f g : Monoid.End M) : f * g = f.comp g := rfl
+
+end Monoid.End
 
 namespace TauCeti
 
@@ -132,5 +233,49 @@ theorem Monoid.End.pow_eq_of_add_eq_comp (f : ℕ → M →* M) (h0 : f 0 = Mono
   change f (m * k) = (show Monoid.End M from f k) ^ m at hpow
   rw [Nat.mul_comm] at hpow
   exact hpow.symm
+
+section HomFamily
+
+variable {N : Type*} [MulOneClass N] (f : ℤ → N →* N)
+  (hf : ∀ k l, (f k).comp (f l) = f (k + l)) (h0 : f 0 = MonoidHom.id N)
+
+/-- A family of endomorphisms `f k` with `f k ∘ f l = f (k + l)` and `f 0 = id` consists of
+automorphisms, with `f (-k)` inverse to `f k`. -/
+def MulAut.ofHomFamily (k : ℤ) : MulAut N :=
+  MonoidHom.toMulEquiv (f k) (f (-k)) (by rw [hf, neg_add_cancel, h0])
+    (by rw [hf, add_neg_cancel, h0])
+
+@[simp]
+theorem MulAut.ofHomFamily_apply (k : ℤ) (x : N) : MulAut.ofHomFamily f hf h0 k x = f k x :=
+  (rfl)
+
+@[simp]
+theorem MulAut.ofHomFamily_mul (k l : ℤ) :
+    MulAut.ofHomFamily f hf h0 k * MulAut.ofHomFamily f hf h0 l =
+      MulAut.ofHomFamily f hf h0 (k + l) :=
+  MulEquiv.ext fun x ↦ DFunLike.congr_fun (hf k l) x
+
+@[simp]
+theorem MulAut.ofHomFamily_zero : MulAut.ofHomFamily f hf h0 0 = 1 :=
+  MulEquiv.ext fun x ↦ DFunLike.congr_fun h0 x
+
+@[simp]
+theorem MulAut.ofHomFamily_inv (k : ℤ) :
+    (MulAut.ofHomFamily f hf h0 k)⁻¹ = MulAut.ofHomFamily f hf h0 (-k) :=
+  inv_eq_of_mul_eq_one_right (by rw [ofHomFamily_mul, add_neg_cancel, ofHomFamily_zero])
+
+@[simp]
+theorem MulAut.ofHomFamily_symm (k : ℤ) :
+    (MulAut.ofHomFamily f hf h0 k).symm = MulAut.ofHomFamily f hf h0 (-k) := by
+  rw [← MulAut.inv_def, ofHomFamily_inv]
+
+@[simp]
+theorem MulAut.ofHomFamily_pow (k : ℤ) (n : ℕ) :
+    MulAut.ofHomFamily f hf h0 k ^ n = MulAut.ofHomFamily f hf h0 (n * k) := by
+  induction n with
+  | zero => rw [pow_zero, Nat.cast_zero, zero_mul, ofHomFamily_zero]
+  | succ n ih => rw [pow_succ, ih, ofHomFamily_mul, Nat.cast_succ, add_one_mul]
+
+end HomFamily
 
 end TauCeti

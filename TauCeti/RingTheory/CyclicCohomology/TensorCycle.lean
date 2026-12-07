@@ -124,7 +124,7 @@ theorem gradedTensorTrace_comm (τ₁ : Ω₁ →ₗ[R] M) (τ₂ : Ω₂ →ₗ
         ((TensorProduct.comm R M N).toLinearMap ∘ₗ gradedTensorTrace 𝒜₁ 𝒜₂ τ₁ τ₂ p q) := by
     refine gradedTensor_linearMap_ext 𝒜₁ 𝒜₂ fun i j a ha b hb ↦ ?_
     simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, LinearMap.smul_apply,
-      LinearEquiv.coe_coe]
+      LinearEquiv.coe_toLinearMap]
     rw [GradedTensorProduct.comm_coe_tmul_coe 𝒜₁ 𝒜₂ ⟨a, ha⟩ ⟨b, hb⟩, map_zsmul_unit]
     by_cases h : i = p ∧ j = q
     · obtain ⟨rfl, rfl⟩ := h

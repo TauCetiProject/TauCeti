@@ -11,11 +11,12 @@ public import TauCeti.LowDimTopology.Heegaard.Nice
 public import TauCeti.LowDimTopology.Heegaard.Twisted.Basic
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
-import Mathlib.Algebra.Ring.Regular
 import TauCeti.Algebra.Group.UniqueProds.TorsionFree
 import TauCeti.Algebra.Homology.SquareZero.Quotient
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.Exactness
+import TauCeti.LinearAlgebra.Finsupp.BaseChange
+import TauCeti.LinearAlgebra.Finsupp.MapRange
 
 /-!
 # The twisted hat complex of a connected sum with `S¹ × S²`
@@ -518,21 +519,9 @@ private theorem exact_lsmul_retractCoefficients :
         MonoidAlgebra (ZMod 2) (Multiplicative (H.sumCircleTimesSphere r₀).periodicDomains))
       (1 + single (Multiplicative.ofAdd (H.sumCircleTimesSpherePeriodicDomainsEquiv r₀ (0, 1)))
         (1 : ZMod 2)))
-      (H.retractCoefficients r₀) := by
-  intro c
-  constructor
-  · intro hc
-    have h (y : H.Generator) : c y ∈ Ideal.span {1 + single (Multiplicative.ofAdd
-        (H.sumCircleTimesSpherePeriodicDomainsEquiv r₀ (0, 1))) (1 : ZMod 2)} := by
-      rw [← ker_sumCircleTimesSphereTwistedRetraction, RingHom.mem_ker]
-      simpa using congr($hc y)
-    choose v hv using fun y => Ideal.mem_span_singleton'.1 (h y)
-    exact ⟨Finsupp.equivFunOnFinite.symm v, Finsupp.ext fun y => by simp [← hv y]; ring⟩
-  · rintro ⟨w, rfl⟩
-    exact Finsupp.ext fun y => by
-      simp only [LinearMap.lsmul_apply, retractCoefficients_apply, Finsupp.smul_apply,
-        smul_eq_mul, map_mul, sumCircleTimesSphereTwistedRetraction_one_add_single, zero_mul,
-        Finsupp.coe_zero, Pi.zero_apply]
+      (H.retractCoefficients r₀) :=
+  Finsupp.exact_smul_mapRange_of_ker_eq_span_singleton
+    (H.ker_sumCircleTimesSphereTwistedRetraction r₀)
 
 end Retraction
 
@@ -575,37 +564,19 @@ private noncomputable def extendedDifferential :
       MonoidAlgebra (ZMod 2) (Multiplicative (H.sumCircleTimesSphere r₀).periodicDomains)]
       H.Generator →₀
         MonoidAlgebra (ZMod 2) (Multiplicative (H.sumCircleTimesSphere r₀).periodicDomains) :=
-  Finsupp.linearCombination _ fun x => Finsupp.mapRange (H.sumCircleTimesSphereRingHom r₀)
-    (map_zero _) (H.twistedHatDifferential r χ (Finsupp.single x 1))
+  (H.twistedHatDifferential r χ).finsuppBaseChange (H.sumCircleTimesSphereRingHom r₀)
 
 private theorem extendedDifferential_single (x : H.Generator)
     (a : MonoidAlgebra (ZMod 2) (Multiplicative (H.sumCircleTimesSphere r₀).periodicDomains)) :
     H.extendedDifferential r₀ (χ := χ) r (Finsupp.single x a) =
       a • Finsupp.mapRange (H.sumCircleTimesSphereRingHom r₀) (map_zero _)
-        (H.twistedHatDifferential r χ (Finsupp.single x 1)) := by
-  simp [extendedDifferential]
-
-/-- Extending the coefficients is a chain map. -/
-private theorem extendedDifferential_mapRange
-    (c : H.Generator →₀ MonoidAlgebra (ZMod 2) (Multiplicative H.periodicDomains)) :
-    H.extendedDifferential r₀ (χ := χ) r
-        (Finsupp.mapRange (H.sumCircleTimesSphereRingHom r₀) (map_zero _) c) =
-      Finsupp.mapRange (H.sumCircleTimesSphereRingHom r₀) (map_zero _)
-        (H.twistedHatDifferential r χ c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add c c' hc hc' => simp only [Finsupp.mapRange_add (map_add _), map_add, hc, hc']
-  | single x a =>
-    ext y
-    simp [extendedDifferential_single, mul_comm]
+        (H.twistedHatDifferential r χ (Finsupp.single x 1)) :=
+  LinearMap.finsuppBaseChange_single _ _ x a
 
 private theorem extendedDifferential_comp_self
     (hd : H.twistedHatDifferential r χ ∘ₗ H.twistedHatDifferential r χ = 0) :
     H.extendedDifferential r₀ (χ := χ) r ∘ₗ H.extendedDifferential r₀ (χ := χ) r = 0 :=
-  Finsupp.lhom_ext fun x a => by
-    rw [LinearMap.comp_apply, extendedDifferential_single, map_smul, extendedDifferential_mapRange,
-      ← LinearMap.comp_apply, hd]
-    simp
+  LinearMap.finsuppBaseChange_comp_self_eq_zero _ hd
 
 variable {r₀} (hr₀ : r₀ ∈ Set.range H.basepoint) (hN : H.IsNice χ) (hW : H.WeaklyAdmissible)
 
@@ -634,7 +605,7 @@ private theorem addBasepointChainProdEquiv_comp_twistedHatDifferential :
         (H.addBasepointGenerator r₀ y m) = 0 :=
     Finsupp.mapDomain_of_notMem_range _ _ fun ⟨z, hz⟩ =>
       hkm ((H.addBasepointGenerator_inj r₀).mp hz).2
-  simp only [addBasepointGeneratorEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [addBasepointGeneratorEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     twistedHatDifferential_sumCircleTimesSphere_single H r hr₀ hN hW]
   fin_cases i <;> refine Prod.ext (Finsupp.ext fun y => ?_) (Finsupp.ext fun y => ?_)
   · simp [Finsupp.mapDomain_apply_of_injective (hinj 0),
@@ -648,12 +619,6 @@ private theorem addBasepointChainProdEquiv_comp_twistedHatDifferential :
   · simp [hout 1 0 (by decide)]
   · simp [Finsupp.mapDomain_apply_of_injective (hinj 1),
       extendedDifferential_single]
-
-private theorem lsmul_comp_extendedDifferential
-    (u : MonoidAlgebra (ZMod 2) (Multiplicative (H.sumCircleTimesSphere r₀).periodicDomains)) :
-    LinearMap.lsmul _ _ u ∘ₗ H.extendedDifferential r₀ (χ := χ) r =
-      H.extendedDifferential r₀ (χ := χ) r ∘ₗ LinearMap.lsmul _ _ u :=
-  LinearMap.ext fun c => by simp
 
 include hr₀ hN hW in
 /-- The twisted hat differential of the connected sum is the mapping cone of multiplication by
@@ -681,11 +646,12 @@ theorem twistedHatDifferential_sumCircleTimesSphere_comp_self_eq_zero
       (H.sumCircleTimesSphere r₀).twistedHatDifferential (r.sumCircleTimesSphere r₀)
         (sumCircleTimesSphereEuler χ r₀) = 0 := by
   have h2 := LinearMap.mappingCone_comp_self _ (H.extendedDifferential_comp_self r₀ r hd)
-    (H.extendedDifferential_comp_self r₀ r hd) (H.lsmul_comp_extendedDifferential r
+    (H.extendedDifferential_comp_self r₀ r hd)
+    (LinearMap.lsmul_comp_comm (H.extendedDifferential r₀ r)
       (1 + single (Multiplicative.ofAdd (H.sumCircleTimesSpherePeriodicDomainsEquiv r₀ (0, 1))) 1))
   rw [H.twistedHatDifferential_sumCircleTimesSphere_eq_conj r hr₀ hN hW]
   refine LinearMap.ext fun c => ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
     LinearMap.zero_apply]
   rw [← LinearMap.comp_apply (LinearMap.mappingCone _ _ _), h2, LinearMap.zero_apply, map_zero]
 
@@ -735,15 +701,14 @@ theorem homologyMap_sumCircleTimesSphereTwistedProjection_bijective
       (H.sumCircleTimesSphereTwistedProjection_comp_twistedHatDifferential r hr₀ hN hW)) := by
   set u : MonoidAlgebra (ZMod 2) (Multiplicative (H.sumCircleTimesSphere r₀).periodicDomains) :=
     1 + single (Multiplicative.ofAdd (H.sumCircleTimesSpherePeriodicDomainsEquiv r₀ (0, 1))) 1
-  have hu : IsRegular u := IsRegular.of_ne_zero' (one_add_single_ne_zero (by simp) _)
   have hD := H.twistedHatDifferential_sumCircleTimesSphere_comp_self_eq_zero r hr₀ hN hW hd
   have hext := H.extendedDifferential_comp_self r₀ r hd
-  have hsmul := H.lsmul_comp_extendedDifferential (χ := χ) r u
+  have hsmul := LinearMap.lsmul_comp_comm (H.extendedDifferential r₀ (χ := χ) r) u
   have hcone := LinearMap.mappingCone_comp_self _ hext hext hsmul
   have hc := H.addBasepointChainProdEquiv_comp_twistedHatDifferential r hr₀ hN hW
   have hinj : Injective (LinearMap.lsmul _ (H.Generator →₀
       MonoidAlgebra (ZMod 2) (Multiplicative (H.sumCircleTimesSphere r₀).periodicDomains)) u) :=
-    fun c c' h => Finsupp.ext fun y => hu.left (by simpa using congr($h y))
+    (isSMulRegular_one_add_single (by simp) _).finsupp
   have hexact := H.exact_lsmul_retractCoefficients (r₀ := r₀)
   have hπe := H.retractCoefficients_comp_extendedDifferential r₀ (χ := χ) r
   -- The cone projection induces a bijection on homology.

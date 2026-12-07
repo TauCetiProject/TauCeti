@@ -37,18 +37,19 @@ or connectivity hypothesis:
 * the universal property: a map `g : X → M` to a monoid with `g x₀ = 1` extends uniquely to a
   monoid homomorphism `J X →* M`, which is continuous when `g` is continuous and `M` is a
   topological monoid (`TauCeti.JamesReducedProduct.lift`);
-* the characterization of continuous maps, open sets and closed sets out of `J X`, its compact
-  generation, and the continuity of the letters (for compactly generated `X`) and of the
-  translations;
+* the characterization of continuous maps, open sets and closed sets out of `J X`, and of
+  continuous maps out of its products `J X × K` with locally compact spaces, its compact
+  generation, and the continuity of the letters (for compactly generated `X`);
+* the continuity of the multiplication on compactly generated spaces: the product of two
+  continuous maps `Z → J X` from a compactly generated space is continuous, so the multiplication
+  `k(J X × J X) → J X` on the compactly generated product is continuous and `J X` is a monoid in
+  compactly generated spaces, and a topological monoid whenever `J X × J X` is compactly generated;
 * the word-length filtration `J₀ X ⊆ J₁ X ⊆ ⋯`, where `J_r X` is the image of `Xʳ`; it is
   exhaustive, multiplicative, closed when the basepoint is closed, and compact when `X` is compact
   Hausdorff;
 * the functoriality of `J` in based continuous maps, by continuous monoid homomorphisms that
   preserve the filtration;
 * path-connectedness of `J X` for path-connected `X`.
-
-Continuity of the multiplication `k(J X × J X) → J X` on the compactly generated product is not
-established here; each left and right translation is continuous.
 
 ## Main definitions
 
@@ -67,6 +68,13 @@ established here; each left and right translation is continuous.
 * `TauCeti.JamesReducedProduct.continuous_iff`: a map out of `J X` is continuous if and only if
   its composites with the reduced words of the continuous families of words `S → Xⁿ` over compact
   Hausdorff spaces `S` are, and `J X` is compactly generated.
+* `TauCeti.JamesReducedProduct.continuous_prod_iff`: a map out of `J X × K`, for `K` locally
+  compact, is continuous if and only if its composites with the maps `S × K → J X × K` induced by
+  the continuous families of words `S → Xⁿ` over compact Hausdorff spaces `S` are.
+* `TauCeti.JamesReducedProduct.continuous_mul`,
+  `TauCeti.JamesReducedProduct.continuous_mul_compactlyGenerated`: the multiplication of `J X` is
+  continuous on compactly generated spaces, in particular on the compactly generated product
+  `k(J X × J X)`.
 * `TauCeti.JamesReducedProduct.range_mk`: the image of `Xʳ` is the set of reduced words of length
   at most `r`.
 * `TauCeti.JamesReducedProduct.isClosed_filtration`,
@@ -78,6 +86,17 @@ established here; each left and right translation is continuous.
   letter does not change the reduced word.
 * `TauCeti.JamesReducedProduct.mk_injOn`: words with no basepoint letter are determined by their
   reduced words.
+* `TauCeti.JamesReducedProduct.mk_mem_image_univ_pi`: a word of length at most `n` with letters in
+  a set containing the basepoint has the reduced word of a word of length `n` with letters there.
+* `TauCeti.JamesReducedProduct.monotone_image_mk_univ_pi_insert`,
+  `TauCeti.JamesReducedProduct.iUnion_image_mk_univ_pi_insert`: for an increasing sequence of sets
+  `A n` covering `X`, the reduced words of length at most `n` with letters in `A n` increase and
+  cover `J X`.
+* `TauCeti.JamesReducedProduct.mk_eq_one_iff`: a word has the empty reduced word exactly when all
+  its letters are the basepoint.
+* `TauCeti.JamesReducedProduct.mk_cons_eq_mk_cons_iff`: two words have the same reduced word
+  exactly when a first letter is the basepoint and deleting it leaves the same reduced word, or the
+  first letters agree and so do the reduced words of the rest.
 
 ## References
 
@@ -156,6 +175,11 @@ theorem freeMonoidEquiv_symm_of (x : {x : X // x ≠ x₀}) :
 theorem freeMonoidEquiv_letter_coe (x : {x : X // x ≠ x₀}) :
     freeMonoidEquiv X x₀ (letter x) = FreeMonoid.of x := by
   rw [letter_of_ne x.property, MulEquiv.apply_symm_apply]
+
+/-- For `x ≠ x₀`, the reduced word of `letter x * w` is `x` followed by the reduced word of `w`. -/
+theorem toList_freeMonoidEquiv_letter_mul {x : X} (hx : x ≠ x₀) (w : JamesReducedProduct X x₀) :
+    (freeMonoidEquiv X x₀ (letter x * w)).toList = ⟨x, hx⟩ :: (freeMonoidEquiv X x₀ w).toList := by
+  simp [freeMonoidEquiv_letter_coe ⟨x, hx⟩]
 
 @[simp]
 theorem letter_eq_one_iff {x : X} : (letter x : JamesReducedProduct X x₀) = 1 ↔ x = x₀ := by
@@ -323,6 +347,18 @@ theorem exists_mk_eq_of_length_le {w : JamesReducedProduct X x₀} {n : ℕ} (h 
 theorem exists_mk_eq (w : JamesReducedProduct X x₀) : ∃ (n : ℕ) (v : Fin n → X), mk v = w :=
   ⟨length w, exists_mk_eq_of_length_le le_rfl⟩
 
+/-- **Induction on reduced words**: a property of reduced words that holds for the empty word and
+passes from `w` to `letter x * w` for every point `x` other than the basepoint holds for every
+reduced word. -/
+@[elab_as_elim]
+theorem induction_on {motive : JamesReducedProduct X x₀ → Prop} (w : JamesReducedProduct X x₀)
+    (one : motive 1) (letter_mul : ∀ x, x ≠ x₀ → ∀ w, motive w → motive (letter x * w)) :
+    motive w := by
+  obtain ⟨u, rfl⟩ := (freeMonoidEquiv X x₀).symm.surjective w
+  induction u using FreeMonoid.inductionOn' with
+  | one => simpa using one
+  | of_mul x u ih => simpa using letter_mul x x.property _ ih
+
 /-- The letters of the reduced word of `v` are the letters of `v` different from the basepoint. -/
 theorem mem_toList_freeMonoidEquiv_mk {n : ℕ} (v : Fin n → X) (a : {x : X // x ≠ x₀}) :
     a ∈ (freeMonoidEquiv X x₀ (mk v)).toList ↔ ∃ i, v i = a := by
@@ -337,6 +373,50 @@ theorem mem_toList_freeMonoidEquiv_mk {n : ℕ} (v : Fin n → X) (a : {x : X //
     · rw [letter_of_ne h, MulEquiv.apply_symm_apply, FreeMonoid.toList_of, List.mem_singleton,
         Subtype.ext_iff, eq_comm]
 
+/-- A word of length at most `n` whose letters lie in a set `s` containing the basepoint has the
+reduced word of a word of length `n` with letters in `s`. -/
+theorem mk_mem_image_univ_pi {s : Set X} (hs : x₀ ∈ s) {m n : ℕ} (hmn : m ≤ n) {v : Fin m → X}
+    (hv : ∀ i, v i ∈ s) : (mk v : JamesReducedProduct X x₀) ∈ mk '' univ.pi fun _ : Fin n => s := by
+  obtain ⟨u, hu⟩ := exists_mk_eq_of_length_le (x₀ := x₀) ((length_mk_le v).trans hmn)
+  refine ⟨u, fun i _ => ?_, hu⟩
+  by_cases hi : u i = x₀
+  · exact hi ▸ hs
+  · -- A letter of `u` other than the basepoint is a letter of the reduced word of `v`.
+    obtain ⟨j, hj : v j = u i⟩ := (mem_toList_freeMonoidEquiv_mk v ⟨u i, hi⟩).1
+      (hu ▸ (mem_toList_freeMonoidEquiv_mk u ⟨u i, hi⟩).2 ⟨i, rfl⟩)
+    exact hj ▸ hv j
+
+/-- For an increasing sequence of sets `A n`, a word of length `m` with letters in `A N` has the
+reduced word of a word of length `max N m` with letters in `A (max N m)` or the basepoint. -/
+theorem mk_mem_image_univ_pi_insert_of_forall_mem {A : ℕ → Set X} (hA : Monotone A) {N m : ℕ}
+    {v : Fin m → X} (hv : ∀ i, v i ∈ A N) : (mk v : JamesReducedProduct X x₀) ∈
+      mk '' univ.pi fun _ : Fin (max N m) => insert x₀ (A (max N m)) :=
+  mk_mem_image_univ_pi (mem_insert _ _) (le_max_right N m) fun i =>
+    mem_insert_of_mem _ (hA (le_max_left N m) (hv i))
+
+/-- For an increasing sequence of sets `A n`, the reduced words of length at most `n` with letters
+in `A n` increase with `n`. -/
+theorem monotone_image_mk_univ_pi_insert {A : ℕ → Set X} (hA : Monotone A) :
+    Monotone fun n =>
+      (mk '' univ.pi fun _ : Fin n => insert x₀ (A n) : Set (JamesReducedProduct X x₀)) :=
+  monotone_nat_of_le_succ fun n => by
+    rintro _ ⟨v, hv, rfl⟩
+    exact mk_mem_image_univ_pi (mem_insert _ _) n.le_succ fun i =>
+      insert_subset_insert (hA n.le_succ) (hv i (mem_univ i))
+
+/-- If `X` is the union of an increasing sequence of sets `A n`, every reduced word has length at
+most `n` and letters in `A n` for some `n`. -/
+theorem iUnion_image_mk_univ_pi_insert {A : ℕ → Set X} (hA : Monotone A) (hAX : ⋃ n, A n = univ) :
+    ⋃ n, (mk '' univ.pi fun _ : Fin n => insert x₀ (A n) : Set (JamesReducedProduct X x₀)) =
+      univ := by
+  refine eq_univ_of_forall fun w => ?_
+  obtain ⟨m, v, rfl⟩ := exists_mk_eq w
+  -- The finitely many letters of `v` lie in some `A N`.
+  choose n hn using fun i => mem_iUnion.1 (hAX ▸ mem_univ (v i))
+  obtain ⟨N, hN⟩ := (finite_range n).bddAbove
+  exact mem_iUnion.2 ⟨_, mk_mem_image_univ_pi_insert_of_forall_mem hA fun i =>
+    hA (hN (mem_range_self i)) (hn i)⟩
+
 /-- Two words none of whose letters is the basepoint have the same reduced word only if they are
 equal. -/
 theorem mk_injOn {n : ℕ} :
@@ -349,6 +429,35 @@ theorem mk_injOn {n : ℕ} :
       ((congrArg (freeMonoidEquiv X x₀) h).trans (freeMonoidEquiv_mk_coe fun i => ⟨w i, hw i⟩))
   have h'' := List.ofFn_inj.1 (FreeMonoid.ofList.inj h')
   exact funext fun i => congrArg Subtype.val (congrFun h'' i)
+
+/-- A word has the empty reduced word exactly when all its letters are the basepoint. -/
+@[simp]
+theorem mk_eq_one_iff {n : ℕ} {v : Fin n → X} :
+    (mk v : JamesReducedProduct X x₀) = 1 ↔ ∀ i, v i = x₀ := by
+  classical
+  rw [← length_eq_zero_iff, length_mk, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  simp
+
+/-- Two words beginning with letters `x` and `y` have the same reduced word if and only if one of
+these letters is the basepoint and deleting it leaves the same reduced word, or the two letters
+agree and so do the reduced words of the rest. -/
+theorem mk_cons_eq_mk_cons_iff {m n : ℕ} {x y : X} {u : Fin m → X} {v : Fin n → X} :
+    (mk (Fin.cons x u) : JamesReducedProduct X x₀) = mk (Fin.cons y v) ↔
+      x = x₀ ∧ (mk u : JamesReducedProduct X x₀) = mk (Fin.cons y v) ∨
+        y = x₀ ∧ (mk (Fin.cons x u) : JamesReducedProduct X x₀) = mk v ∨
+        x = y ∧ (mk u : JamesReducedProduct X x₀) = mk v := by
+  refine ⟨fun h => ?_, ?_⟩
+  · by_cases hx : x = x₀
+    · exact Or.inl ⟨hx, by simpa [hx] using h⟩
+    by_cases hy : y = x₀
+    · exact Or.inr (Or.inl ⟨hy, by simpa [hy] using h⟩)
+    -- Both first letters are letters of the reduced words, whose lists of letters agree.
+    rw [mk_cons, mk_cons, letter_of_ne hx, letter_of_ne hy] at h
+    have h' := congrArg (fun w => FreeMonoid.toList (freeMonoidEquiv X x₀ w)) h
+    simp only [map_mul, MulEquiv.apply_symm_apply, FreeMonoid.toList_mul, FreeMonoid.toList_of,
+      List.singleton_append, List.cons.injEq, Subtype.mk.injEq] at h'
+    exact Or.inr (Or.inr ⟨h'.1, (freeMonoidEquiv X x₀).injective (FreeMonoid.ext h'.2)⟩)
+  · rintro (⟨rfl, h⟩ | ⟨rfl, h⟩ | ⟨rfl, h⟩) <;> simp [mk_cons, h]
 
 /-! ### The universal property among monoids -/
 
@@ -556,18 +665,75 @@ theorem isEmbedding_letter [CompactlyGeneratedSpace X] :
     · rw [mem_preimage, ← mk_fin_one (x₀ := x₀) (fun _ => x), hV]
       exact ⟨fun ⟨_, hx⟩ => hx, fun hx => ⟨0, hx⟩⟩
 
+/-! ### Continuity of the multiplication -/
+
+/-- The product `J X × K` of the James reduced product with a locally compact space `K` carries the
+final topology of the maps `k(Xⁿ) × K → J X × K`: a map out of it is continuous if and only if, for
+every `n`, its composite with the reduced words of every continuous family of words `S → Xⁿ`
+parametrized by a compact Hausdorff space `S`, times the identity of `K`, is continuous. -/
+theorem continuous_prod_iff {K : Type v} [TopologicalSpace K] [LocallyCompactSpace K]
+    {T : Type w} [TopologicalSpace T] {f : JamesReducedProduct X x₀ × K → T} :
+    Continuous f ↔ ∀ (n : ℕ) (S : CompHaus.{u}) (g : C(S, Fin n → X)),
+      Continuous fun p : S × K => f (mk (g p.1), p.2) := by
+  refine ⟨fun hf n S g => hf.comp (((continuous_mk g.continuous).comp continuous_fst).prodMk
+    continuous_snd), fun h => ?_⟩
+  -- Curry, as in `Topology.IsQuotientMap.continuous_lift_prod_left` for a single quotient map: `f`
+  -- is continuous once `w ↦ f (w, ·)` is continuous into `C(K, T)`, which can be tested on the
+  -- families of reduced words.
+  have hslice (w : JamesReducedProduct X x₀) : Continuous fun k => f (w, k) := by
+    obtain ⟨n, v, rfl⟩ := exists_mk_eq w
+    exact (h n (CompHaus.of PUnit) (.const _ v)).comp (Continuous.prodMk_right PUnit.unit)
+  refine ContinuousMap.continuous_uncurry_of_continuous
+    ⟨fun w => ⟨fun k => f (w, k), hslice w⟩, continuous_iff.2 fun n S g => ?_⟩
+  exact (ContinuousMap.curry ⟨_, h n S g⟩).continuous
+
+/-- Left multiplication by a continuous family of reduced words over a compact Hausdorff space is
+jointly continuous with the right factor. -/
+private theorem continuous_mk_mul {S : CompHaus.{u}} {m : ℕ} (g : C(S, Fin m → X)) :
+    Continuous fun p : JamesReducedProduct X x₀ × S => mk (g p.2) * p.1 := by
+  refine continuous_prod_iff.2 fun n S' g' => ?_
+  simp_rw [← mk_append]
+  exact continuous_mk ((Fin.continuous_append m n).comp
+    ((g.continuous.comp continuous_snd).prodMk (g'.continuous.comp continuous_fst)))
+
+/-- Right multiplication by a continuous family of reduced words over a locally compact space is
+jointly continuous with the left factor. -/
+private theorem continuous_mul_right {K : Type v} [TopologicalSpace K] [LocallyCompactSpace K]
+    {f : K → JamesReducedProduct X x₀} (hf : Continuous f) :
+    Continuous fun p : JamesReducedProduct X x₀ × K => p.1 * f p.2 :=
+  continuous_prod_iff.2 fun _ _ g =>
+    (continuous_mk_mul g).comp ((hf.comp continuous_snd).prodMk continuous_fst)
+
+/-- The product of two continuous families of reduced words over a compactly generated space is
+continuous. So the multiplication of `J X` is continuous on every compactly generated space mapping
+to `J X × J X`, such as a simplex, with no assumption that `J X × J X` is compactly generated. -/
+@[fun_prop]
+protected theorem continuous_mul {Z : Type v} [TopologicalSpace Z] [UCompactlyGeneratedSpace.{u} Z]
+    {f g : Z → JamesReducedProduct X x₀} (hf : Continuous f) (hg : Continuous g) :
+    Continuous fun z => f z * g z :=
+  continuous_from_uCompactlyGeneratedSpace _ fun _ h =>
+    (continuous_mul_right (hg.comp h.continuous)).comp ((hf.comp h.continuous).prodMk continuous_id)
+
+/-- The multiplication `k(J X × J X) → J X` is continuous on the compactly generated product: `J X`
+is a monoid in compactly generated spaces. -/
+theorem continuous_mul_compactlyGenerated :
+    Continuous[TopologicalSpace.compactlyGenerated.{u}
+      (JamesReducedProduct X x₀ × JamesReducedProduct X x₀), _] fun p => p.1 * p.2 :=
+  continuous_from_compactlyGenerated _ fun _ g =>
+    JamesReducedProduct.continuous_mul (continuous_fst.comp g.continuous)
+      (continuous_snd.comp g.continuous)
+
+/-- The James reduced product is a topological monoid whenever its square `J X × J X` is compactly
+generated. -/
+theorem continuousMul_of_uCompactlyGeneratedSpace_prod
+    [UCompactlyGeneratedSpace.{u} (JamesReducedProduct X x₀ × JamesReducedProduct X x₀)] :
+    ContinuousMul (JamesReducedProduct X x₀) :=
+  ⟨JamesReducedProduct.continuous_mul continuous_fst continuous_snd⟩
+
 /-- Left and right translations by a reduced word are continuous. -/
 instance : SeparatelyContinuousMul (JamesReducedProduct X x₀) where
-  continuous_const_mul {w} := by
-    obtain ⟨m, u, rfl⟩ := exists_mk_eq w
-    refine continuous_iff.2 fun n S g => ?_
-    simp_rw [← mk_append]
-    exact continuous_mk ((Fin.continuous_append m n).comp (continuous_const.prodMk g.continuous))
-  continuous_mul_const {w} := by
-    obtain ⟨m, u, rfl⟩ := exists_mk_eq w
-    refine continuous_iff.2 fun n S g => ?_
-    simp_rw [← mk_append]
-    exact continuous_mk ((Fin.continuous_append n m).comp (g.continuous.prodMk continuous_const))
+  continuous_const_mul := JamesReducedProduct.continuous_mul continuous_const continuous_id
+  continuous_mul_const := JamesReducedProduct.continuous_mul continuous_id continuous_const
 
 /-- The words of length `n` whose reduced word lies in `J_r X` form a closed subset of the power
 `Xⁿ` when the basepoint is closed. -/
@@ -719,6 +885,37 @@ theorem length_map_le (f : C(X, Y)) (hf : f x₀ = y₀) (w : JamesReducedProduc
   rw [map_mk, length_mk, length_mk]
   refine Finset.card_le_card fun i hi => Finset.mem_filter.2 ⟨Finset.mem_univ i, fun h => ?_⟩
   exact (Finset.mem_filter.1 hi).2 (by rw [Function.comp_apply, h, hf])
+
+/-- A based continuous map sending no point other than the basepoint to the basepoint preserves
+the length of reduced words. -/
+theorem length_map (f : C(X, Y)) (hf : f x₀ = y₀) (h : ∀ x, f x = y₀ → x = x₀)
+    (w : JamesReducedProduct X x₀) : length (map f hf w) = length w := by
+  classical
+  obtain ⟨n, v, rfl⟩ := exists_mk_eq w
+  rw [map_mk, length_mk, length_mk]
+  congr 1
+  ext i
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, Function.comp_apply]
+  exact ⟨fun hi hv => hi (by rw [hv, hf]), fun hi hv => hi (h _ hv)⟩
+
+/-- The homomorphism `map f hf` is injective on the reduced words whose letters lie in a set `s`
+containing the basepoint on which `f` is injective. -/
+theorem injOn_map (f : C(X, Y)) (hf : f x₀ = y₀) {s : Set X} (hs : x₀ ∈ s) (h : InjOn f s) :
+    InjOn (map f hf) {w | ∀ a ∈ (freeMonoidEquiv X x₀ w).toList, (a : X) ∈ s} := by
+  have : Nonempty X := ⟨x₀⟩
+  -- A left inverse of `map f hf` on these words, inverting `f` letter by letter on `s`.
+  let ψ : JamesReducedProduct Y y₀ →* JamesReducedProduct X x₀ :=
+    liftMonoidHom (fun y => letter (Function.invFunOn f s y))
+      (by rw [← hf, h.leftInvOn_invFunOn hs, letter_basepoint])
+  have hψ (w : JamesReducedProduct X x₀) (hw : ∀ a ∈ (freeMonoidEquiv X x₀ w).toList, ↑a ∈ s) :
+      ψ (map f hf w) = w := by
+    induction w using induction_on with
+    | one => rw [map_one, map_one]
+    | letter_mul x hx w ih =>
+      rw [toList_freeMonoidEquiv_letter_mul hx, List.forall_mem_cons] at hw
+      rw [map_mul, map_mul, map_letter, liftMonoidHom_letter, h.leftInvOn_invFunOn hw.1,
+        ih hw.2]
+  exact fun w hw w' hw' e => (hψ w hw).symm.trans ((congrArg ψ e).trans (hψ w' hw'))
 
 /-- The homomorphism `map f hf` induced by a based continuous map preserves each stage `J_r` of
 the word-length filtration. -/

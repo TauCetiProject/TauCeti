@@ -23,16 +23,16 @@ adjacency eigenvalues `λ_v` (counted with multiplicity, indexed by the vertices
 
 So the eigenvalues of `B` are `1` and `-1`, each at least `e - n = n (q - 1) / 2` times, and for
 each adjacency eigenvalue `λ` the two roots of `μ² - λ μ + q`, whose product is `q`. This is the
-starting point of the functional equation of the Ihara zeta function of a regular graph and of the
-equivalence between the Ramanujan property and the Riemann hypothesis for it.
+starting point of the equivalence between the Ramanujan property and the Riemann hypothesis for
+the Ihara zeta function of a regular graph.
 
-For a regular graph `D - 1 = q`, so Bass's three-term formula
-(`SimpleGraph.charpolyRev_eq_of_add_dartSymmMatrix_eq_of_card_le`) reads
-`det (1 - X B) = (1 - X²) ^ (e - n) det ((1 + q X²) - X A)`, and the spectral theorem factors the
-vertex side as `∏ᵥ (1 - λ_v X + q X²)`. Reversing, at the dimension `2e` of `B`, gives the
-characteristic polynomial. Connectivity is not used. The hypothesis `q ≥ 1` gives `n ≤ e`, which
-makes the natural subtraction `e - n` the true difference; for `q = 0` (a perfect matching, for
-instance `K₂`) `B = 0` and the formulas fail.
+For a regular graph `D - 1 = q`, so Bass's three-term formula reads
+`det (1 - X B) = (1 - X²) ^ (e - n) det ((1 + q X²) - X A)`
+(`SimpleGraph.charpolyRev_hashimotoMatrix_eq_pow_mul_det_of_isRegularOfDegree`), and the spectral
+theorem factors the vertex side as `∏ᵥ (1 - λ_v X + q X²)`. Reversing, at the dimension `2e` of
+`B`, gives the characteristic polynomial. Connectivity is not used. The hypothesis `q ≥ 1` gives
+`n ≤ e`, which makes the natural subtraction `e - n` the true difference; for `q = 0` (a perfect
+matching, for instance `K₂`) `B = 0` and the formulas fail.
 
 ## Main results
 
@@ -64,32 +64,26 @@ theorem charpolyRev_hashimotoMatrix_of_isRegularOfDegree (hG : G.IsRegularOfDegr
     (hq : 1 ≤ q) :
     (G.hashimotoMatrix ℝ).charpolyRev = (1 - X ^ 2) ^ (#G.edgeFinset - Fintype.card V) *
       ∏ v, (1 - C ((G.isHermitian_adjMatrix ℝ).eigenvalues v) * X + C (q : ℝ) * X ^ 2) := by
-  rw [charpolyRev_eq_of_add_dartSymmMatrix_eq_of_card_le G hashimotoMatrix_add_dartSymmMatrix
-    (hG.card_le_card_edgeFinset (by omega)), hG.degMatrix_eq ℝ[X]]
-  congr 1
   refine Polynomial.funext fun t ↦ ?_
-  have hM : (evalRingHom t).mapMatrix
-      (1 - (X : ℝ[X]) • G.adjMatrix ℝ[X] + (X ^ 2 : ℝ[X]) • (((q + 1 : ℕ) : Matrix V V ℝ[X]) - 1)) =
-      scalar V (1 + q * t ^ 2) - t • G.adjMatrix ℝ := by
-    ext i j
-    by_cases hij : i = j
-    · subst hij
-      simp [Matrix.natCast_apply, mul_comm]
-    · simp [one_apply_ne hij, Matrix.natCast_apply, hij, apply_ite (eval t)]
+  simp only [eval_mul, eval_pow, eval_prod, eval_add, eval_sub, eval_one, eval_C, eval_X]
   -- `c - t A = c (1 - (t / c) A)` for the unit `c = 1 + q t²`, and `1 - s A` is diagonalised by
   -- the spectral theorem.
   have hc : (1 + q * t ^ 2 : ℝ) ≠ 0 := by positivity
   have hsmul : scalar V (1 + q * t ^ 2) - t • G.adjMatrix ℝ =
       (1 + q * t ^ 2) • (1 - (t / (1 + q * t ^ 2)) • G.adjMatrix ℝ) := by
     rw [smul_sub, smul_smul, mul_div_cancel₀ _ hc, smul_one_eq_diagonal, scalar_apply]
-  rw [← coe_evalRingHom, RingHom.map_det, hM, hsmul, det_smul,
-    (G.isHermitian_adjMatrix ℝ).det_one_sub_smul, ← card_univ, ← prod_const, ← prod_mul_distrib,
-    map_prod]
-  refine prod_congr rfl fun v _ ↦ ?_
-  simp only [RCLike.ofReal_real_eq_id, id_eq, map_natCast, coe_evalRingHom, eval_add, eval_sub,
-    eval_one, eval_mul, eval_C, eval_X, eval_natCast, eval_pow]
-  field_simp
-  ring
+  rw [eval_charpolyRev_eq_det_one_sub_smul,
+    det_one_sub_smul_hashimotoMatrix_of_isRegularOfDegree hG hq, hsmul, det_smul,
+    (G.isHermitian_adjMatrix ℝ).det_one_sub_smul]
+  congr 1
+  calc (1 + q * t ^ 2) ^ Fintype.card V *
+        ∏ v, (1 - t / (1 + q * t ^ 2) * ((G.isHermitian_adjMatrix ℝ).eigenvalues v : ℝ))
+      = ∏ v, (1 + q * t ^ 2) *
+          (1 - t / (1 + q * t ^ 2) * ((G.isHermitian_adjMatrix ℝ).eigenvalues v : ℝ)) := by
+        rw [prod_mul_distrib, prod_const, card_univ]
+    _ = _ := prod_congr rfl fun v _ ↦ by
+        field_simp
+        ring
 
 /-- **The characteristic polynomial of the Hashimoto matrix of a regular graph.** If `G` is
 `(q + 1)`-regular with `q ≥ 1`, then `det (X - B) = (X² - 1) ^ (e - n) ∏ᵥ (X² - λ_v X + q)`,

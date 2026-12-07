@@ -9,8 +9,9 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Algebra.Module.LinearMap.Polynomial
 public import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.Algebra.MvPolynomial.AffineMap
 public import TauCeti.Algebra.MvPolynomial.PDeriv
-public import TauCeti.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 public import TauCeti.RingTheory.MvPolynomial.Rescale
 import Mathlib.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.MvPolynomial.Degrees
@@ -53,6 +54,11 @@ degree `d` it is the representation `TauCeti.polynomialRep` of the general linea
 * `MvPolynomial.aeval_linearSubst`: `linearSubst M p` evaluated at `x` is `p` evaluated at
   `M *ᵥ x`.
 * `MvPolynomial.linearSubst_mul`: the substitution is a right action.
+* `LinearMap.compMvPolynomial_toAffineMap`: precomposition of polynomials with a linear map, as an
+  affine map, is the linear substitution by its matrix.
+* `MvPolynomial.linearSubst_zero`, `MvPolynomial.constantCoeff_linearSubst`,
+  `MvPolynomial.coeff_zero_linearSubst`: substituting the zero matrix leaves the constant term,
+  and any linear substitution preserves the constant coefficient.
 * `MvPolynomial.linearSubst_injective_of_det_mem_nonZeroDivisors`,
   `MvPolynomial.linearSubst_injective`: linear substitutions with regular determinant (or
   nonzero determinant over a domain) are injective.
@@ -76,11 +82,14 @@ degree `d` it is the representation `TauCeti.polynomialRep` of the general linea
   of degree `n` by `cⁿ`.
 * `MvPolynomial.homogeneousComponent_linearSubst`: the substitution commutes with taking
   homogeneous components.
-* `MvPolynomial.eq_zero_of_add_self_eq_zero`: a polynomial is zero if adding it to itself is
-  zero and multiplication by `2` is injective on coefficients.
 * `TauCeti.polynomialAction_mul`: the substitution of standard vectors is a left action.
 * `TauCeti.polynomialAction_sum_C_mul_X`: on linear forms it is matrix-vector multiplication of
   the coefficient vector.
+* `Matrix.toMvPolynomial_eq_sum_smul_X` writes a row polynomial as a sum of scalar multiples of
+  variables, and `Matrix.pderiv_toMvPolynomial` computes its partial derivative using
+  `MvPolynomial.pderiv_X_self` and `MvPolynomial.pderiv_X_of_ne`.
+* `Matrix.toMvPolynomial_replicateRow_single`: every row equal to the basis vector
+  `Pi.single j 1` gives the coordinate variable `X j`.
 * `Matrix.eval_aeval_toMvPolynomial`: substituting the rows of a rectangular matrix `A` as linear
   forms gives the polynomial `x ↦ p(A x)`.
 -/
@@ -92,15 +101,6 @@ open Matrix MulOpposite
 namespace MvPolynomial
 
 variable {σ R : Type*} [Fintype σ] [CommSemiring R]
-
-omit [Fintype σ] in
-/-- A polynomial is zero if adding it to itself is zero and multiplication by `2` is injective
-on coefficients. -/
-theorem eq_zero_of_add_self_eq_zero (h2 : Function.Injective fun r : R ↦ 2 * r)
-    {p : MvPolynomial σ R} (h : p + p = 0) : p = 0 := by
-  ext m
-  apply h2
-  simpa [two_mul] using congrArg (fun q : MvPolynomial σ R ↦ q.coeff m) h
 
 /-- The linear change of variables `Xᵢ ↦ ∑ⱼ Mᵢⱼ Xⱼ` given by a square matrix `M`. -/
 noncomputable def linearSubst (M : Matrix σ σ R) : MvPolynomial σ R →ₐ[R] MvPolynomial σ R :=
@@ -231,6 +231,26 @@ theorem exists_aeval_pderiv_linearSubst_ne_zero [DecidableEq σ] {k K : Type*} [
 theorem linearSubst_one [DecidableEq σ] : linearSubst (1 : Matrix σ σ R) = AlgHom.id R _ :=
   algHom_ext fun i ↦ by simp [Matrix.one_apply]
 
+/-- Substituting the zero matrix kills all positive-degree monomials, leaving the constant term. -/
+@[simp]
+theorem linearSubst_zero (p : MvPolynomial σ R) :
+    linearSubst (0 : Matrix σ σ R) p = C (p.coeff 0) := by
+  have h0 : (fun i : σ ↦ ∑ j : σ, C ((0 : Matrix σ σ R) i j) * X j) = 0 :=
+    funext fun _ ↦ by simp
+  rw [linearSubst_eq_aeval, h0, aeval_zero, algebraMap_eq, constantCoeff_eq]
+
+/-- A linear change of variables preserves the constant coefficient. -/
+@[simp]
+theorem constantCoeff_linearSubst (M : Matrix σ σ R) (p : MvPolynomial σ R) :
+    constantCoeff (linearSubst M p) = constantCoeff p := by
+  rw [← eval_zero, eval_linearSubst, Matrix.mulVec_zero, eval_zero]
+
+/-- A linear change of variables preserves the constant coefficient. -/
+@[simp]
+theorem coeff_zero_linearSubst (M : Matrix σ σ R) (p : MvPolynomial σ R) :
+    (linearSubst M p).coeff 0 = p.coeff 0 :=
+  constantCoeff_linearSubst M p
+
 /-- The substitution is a right action of the matrix monoid: substituting along `M * N` is
 substituting along `M` and then along `N`. -/
 theorem linearSubst_mul (M N : Matrix σ σ R) :
@@ -315,6 +335,13 @@ theorem coe_linearSubstRep_apply [DecidableEq σ] {n : ℕ} (M : (Matrix σ σ R
   (rfl)
 
 end MvPolynomial
+
+/-- For a linear map, precomposition is the linear change of variables by its matrix. -/
+theorem LinearMap.compMvPolynomial_toAffineMap {R σ : Type*} [CommRing R] [Fintype σ]
+    [DecidableEq σ] (f : (σ → R) →ₗ[R] (σ → R)) :
+    f.toAffineMap.compMvPolynomial = MvPolynomial.linearSubst (LinearMap.toMatrix' f) := by
+  ext i
+  simp [AffineMap.toMvPolynomial_eq_sum, LinearMap.toMatrix'_apply]
 
 namespace TauCeti
 
@@ -430,6 +457,36 @@ end Action
 end TauCeti
 
 namespace Matrix
+
+/-- The linear polynomial associated to row `i` of `A` is the sum of its entries times
+the corresponding variables. -/
+theorem toMvPolynomial_eq_sum_smul_X {σ τ R : Type*} [CommSemiring R]
+    [Fintype τ] (A : Matrix σ τ R) (i : σ) :
+    A.toMvPolynomial i = ∑ j, A i j • MvPolynomial.X j := by
+  -- Mathlib defines the row polynomial using monomials rather than scalar multiples.
+  simp only [toMvPolynomial, MvPolynomial.smul_eq_C_mul, MvPolynomial.C_mul_X_eq_monomial]
+
+/-- Every row of the matrix whose rows all equal the basis vector `Pi.single j 1` gives the
+coordinate variable `X j`. -/
+@[simp]
+theorem toMvPolynomial_replicateRow_single {ι τ R : Type*} [CommSemiring R] [Fintype τ]
+    [DecidableEq τ] (j : τ) :
+    (replicateRow ι (Pi.single j (1 : R))).toMvPolynomial = fun _ ↦ MvPolynomial.X j := by
+  ext1 k
+  simp [toMvPolynomial_eq_sum_smul_X, Pi.single_apply]
+
+/-- The partial derivative of row `i` of `A` in variable `j` is the constant polynomial
+with value `A i j`. -/
+@[simp]
+theorem pderiv_toMvPolynomial {σ τ R : Type*} [CommSemiring R]
+    [Fintype τ] (A : Matrix σ τ R) (i : σ) (j : τ) :
+    MvPolynomial.pderiv j (A.toMvPolynomial i) = MvPolynomial.C (A i j) := by
+  classical
+  rw [A.toMvPolynomial_eq_sum_smul_X, map_sum, Finset.sum_eq_single j]
+  · rw [Derivation.map_smul, MvPolynomial.pderiv_X_self, MvPolynomial.smul_eq_C_mul, mul_one]
+  · intro k _ hkj
+    simp only [Derivation.map_smul, MvPolynomial.pderiv_X_of_ne hkj, smul_zero]
+  · exact fun hj ↦ (hj (Finset.mem_univ j)).elim
 
 /-- Substituting the linear forms `∑ⱼ Aᵢⱼ Xⱼ` given by the rows of a rectangular matrix `A` into
 `p` gives the polynomial `x ↦ p(A x)`: this is the pullback of polynomial functions along the

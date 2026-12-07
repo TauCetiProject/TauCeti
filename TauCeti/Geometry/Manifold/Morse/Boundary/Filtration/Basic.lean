@@ -70,6 +70,8 @@ identification of its graded pieces and abutment follow the singular constructio
 
 * `TauCeti.MorseBoundaryCoeffs`: coefficients of a Morse boundary lowering the index by one and
   the critical value strictly, and squaring to zero.
+* `TauCeti.MorseGenerators.negEquiv`: for a Morse function `f`, the generators of `f` with value
+  in `s` are those of `-f` with value in the image of `s` under `x ↦ -x`, in complementary indices.
 
 In the namespace `TauCeti.MorseBoundaryCoeffs`:
 
@@ -160,6 +162,37 @@ theorem coe_univEquiv_symm_apply {n : ℕ}
     ((univEquiv E f n).symm p).val = p.val :=
   (rfl)
 
+/-- There are no generators above the dimension: every Morse index is at most the dimension of the
+model space. -/
+theorem isEmpty_of_finrank_lt {n : ℕ} {s : Set ℝ} (hn : finrank ℝ E < n) :
+    IsEmpty (MorseGenerators E f n s) :=
+  ⟨fun p ↦ (manifoldMorseIndex_le_finrank.trans_lt hn).ne p.property.1⟩
+
+/-- **Generators of the opposite band.** Let `f` be a Morse function and `t` the image of `s` under
+`x ↦ -x`. For `i + k = dim M`, the critical points of `-f` of index `k` with value in `t` are the
+critical points of `f` of index `i` with value in `s`. -/
+def negEquiv {s t : Set ℝ} {i k : ℕ} (hf : IsMorse 𝓘(ℝ, E) f) (hst : ∀ x, -x ∈ t ↔ x ∈ s)
+    (hik : i + k = finrank ℝ E) : MorseGenerators E (-f) k t ≃ MorseGenerators E f i s :=
+  (Set.equivOfEq criticalPoints_neg).subtypeEquiv fun p ↦ and_congr (by
+    have := (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+      (by simpa using p.property)).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
+    simp only [Set.equivOfEq_apply]
+    omega) (hst _)
+
+/-- `TauCeti.MorseGenerators.negEquiv` does not move the underlying point. -/
+@[simp]
+theorem coe_negEquiv_apply {s t : Set ℝ} {i k : ℕ} (hf : IsMorse 𝓘(ℝ, E) f)
+    (hst : ∀ x, -x ∈ t ↔ x ∈ s) (hik : i + k = finrank ℝ E) (q : MorseGenerators E (-f) k t) :
+    ((negEquiv hf hst hik q).val : M) = q.val :=
+  (rfl)
+
+/-- The inverse of `TauCeti.MorseGenerators.negEquiv` does not move the underlying point. -/
+@[simp]
+theorem coe_negEquiv_symm_apply {s t : Set ℝ} {i k : ℕ} (hf : IsMorse 𝓘(ℝ, E) f)
+    (hst : ∀ x, -x ∈ t ↔ x ∈ s) (hik : i + k = finrank ℝ E) (p : MorseGenerators E f i s) :
+    (((negEquiv hf hst hik).symm p).val : M) = p.val :=
+  (rfl)
+
 end MorseGenerators
 
 variable (E f) in
@@ -237,7 +270,7 @@ theorem boundaryOn_single_apply {s : Set ℝ} {n : ℕ} (p : MorseGenerators E f
 
 /-- The Morse boundary with values in `s` as a sum over all critical points of index `n + 1` with
 value in `s`. -/
-private theorem boundaryOn_apply_eq_sum {s : Set ℝ} {n : ℕ}
+theorem boundaryOn_apply_eq_sum {s : Set ℝ} {n : ℕ}
     [Fintype (MorseGenerators E f (n + 1) s)] (c : MorseGenerators E f (n + 1) s →₀ R)
     (q : MorseGenerators E f n s) :
     C.boundaryOn s n c q = ∑ p, c p * C.coeff p.val q.val := by
@@ -329,6 +362,14 @@ theorem finrank_complexOn_X [StrongRankCondition R] (n : ℕ) :
   let _ := Fintype.ofFinite (MorseGenerators E f n s)
   -- The carrier of `ModuleCat.of R A` is `A` itself.
   exact (finrank_finsupp_self (R := R)).trans Nat.card_eq_fintype_card.symm
+
+/-- There are no Morse chains with value in `s` above the dimension: every Morse index is at most
+the dimension of the model space. -/
+theorem isZero_complexOn_X_of_finrank_lt {n : ℕ} (hn : finrank ℝ E < n) :
+    IsZero ((C.complexOn s).X n) := by
+  rw [complexOn_X, ModuleCat.isZero_iff_subsingleton]
+  have := MorseGenerators.isEmpty_of_finrank_lt (f := f) (s := s) hn
+  infer_instance
 
 /-- If all critical values of critical points in `s` agree, all coefficients between these critical
 points vanish, so the Morse boundary with values in `s` vanishes. -/
@@ -697,7 +738,7 @@ def filtrationCokernelIso (q : ℤ) :
         (homOfLE (CochainComplex.coe_le_coe_of_eq_add_one (rfl : q = q) rfl))) ≅
       (C.complexOn (Ioc (a q) (a (q + 1)))).extend ComplexShape.embeddingDownNat :=
   CochainComplex.cokernelFiltrationFunctorMapIsoOfIsColimit _ _
-    (fun q ↦ C.filtrationι (a q)) (C.filtration_eq_mk a) q _
+    (fun q ↦ C.filtrationι (a q)) (C.filtration_eq_mk a) (Int.le_add_one le_rfl : q ≤ q + 1) _
     (C.extendMap_complexOnInclusion_comp_filtrationι (ha (Int.le_add_one le_rfl))) _ _
     ((C.bandSequence_shortExact (ha (Int.le_add_one le_rfl))).extend
       ComplexShape.embeddingDownNat).gIsCokernel

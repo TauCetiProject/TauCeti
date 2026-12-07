@@ -5,14 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.Algebra.Homology.ShortComplex.Abelian
 public import Mathlib.CategoryTheory.ObjectProperty.ContainsZero
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 public import Mathlib.CategoryTheory.ObjectProperty.Kernels
+public import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
+import TauCeti.CategoryTheory.Exact.KernelCokernelPair
 
 /-!
 # Weak Serre subcategories, five-term exact sequences and closed classes
+
+A property closed under extensions is closed under binary products in a category with a zero
+object and binary biproducts. In a preadditive category, an extension-closed property containing
+zero is closed under isomorphisms, and under finite products when the category has them.
 
 Let `P` be a property of objects of an abelian category which is closed under kernels, cokernels
 and extensions; such a `P` is called a weak Serre subcategory. If `A ⟶ B ⟶ M ⟶ D ⟶ E` is exact at
@@ -52,6 +59,51 @@ namespace CategoryTheory.ObjectProperty
 
 open Limits
 
+/-- A property closed under extensions is closed under binary products when the category has a
+zero object and binary biproducts. Any binary product occurs as the middle term of a short exact
+sequence whose outer terms are its factors. -/
+theorem isClosedUnderBinaryProducts_of_isClosedUnderExtensions {C : Type*} [Category* C]
+    [HasZeroMorphisms C] [HasZeroObject C] [HasBinaryBiproducts C] (P : ObjectProperty C)
+    [P.IsClosedUnderExtensions] : P.IsClosedUnderBinaryProducts where
+  limitsOfShape_le := by
+    rintro B ⟨p⟩
+    let X := p.diag.obj ⟨WalkingPair.left⟩
+    let Y := p.diag.obj ⟨WalkingPair.right⟩
+    let e : (X ⊞ Y) ≅ B :=
+      (BinaryBiproduct.isLimit X Y).conePointsIsoOfNatIso p.isLimit (diagramIsoPair p.diag).symm
+    let T := ShortComplex.mk (biprod.inl : X ⟶ X ⊞ Y) (biprod.snd : X ⊞ Y ⟶ Y) (by simp)
+    let S := ShortComplex.mk (biprod.inl ≫ e.hom) (e.inv ≫ biprod.snd) (by simp)
+    have h : TauCeti.IsKernelCokernelPair T := .of_hasBinaryBiproduct X Y
+    have := h.hasHomology
+    let e' : T ≅ S :=
+      ShortComplex.isoMk (Iso.refl _) e (Iso.refl _) (by simp [T, S]) (by simp [T, S])
+    have hS : S.ShortExact := ShortComplex.shortExact_of_iso e' h.shortExact
+    exact P.prop_X₂_of_shortExact hS (p.prop_diag_obj ⟨WalkingPair.left⟩)
+      (p.prop_diag_obj ⟨WalkingPair.right⟩)
+
+/-- An extension-closed property containing zero is closed under isomorphisms: an object
+isomorphic to `X` is the middle term of a split short exact sequence from a zero object to `X`. -/
+theorem isClosedUnderIsomorphisms_of_isClosedUnderExtensions {C : Type*} [Category* C]
+    [Preadditive C] (P : ObjectProperty C) [P.ContainsZero] [P.IsClosedUnderExtensions] :
+    P.IsClosedUnderIsomorphisms := by
+  refine ⟨fun {X Y} e hX ↦ ?_⟩
+  obtain ⟨Z, hZ, hPZ⟩ := P.exists_prop_of_containsZero
+  have : HasZeroObject C := ⟨Z, hZ⟩
+  let S := ShortComplex.mk (0 : Z ⟶ Y) e.inv (by simp)
+  exact P.prop_X₂_of_shortExact
+    ((ShortComplex.Splitting.ofIsZeroOfIsIso S hZ
+      (inferInstanceAs (IsIso e.inv))).shortExact) hPZ hX
+
+/-- An extension-closed property containing zero is closed under finite products. -/
+instance isClosedUnderFiniteProducts_of_isClosedUnderExtensions {C : Type*} [Category* C]
+    [Preadditive C] [HasFiniteProducts C] (P : ObjectProperty C)
+    [P.ContainsZero] [P.IsClosedUnderExtensions] : P.IsClosedUnderFiniteProducts := by
+  have : HasFiniteBiproducts C := HasFiniteBiproducts.of_hasFiniteProducts
+  have : P.IsClosedUnderIsomorphisms := P.isClosedUnderIsomorphisms_of_isClosedUnderExtensions
+  have : HasBinaryBiproducts C := hasBinaryBiproducts_of_finite_biproducts C
+  have : P.IsClosedUnderBinaryProducts := P.isClosedUnderBinaryProducts_of_isClosedUnderExtensions
+  exact .mk'
+
 variable {C : Type*} [Category* C] [Abelian C] (P : ObjectProperty C)
   [P.IsClosedUnderKernels] [P.IsClosedUnderCokernels] [P.IsClosedUnderExtensions]
 
@@ -61,24 +113,10 @@ theorem prop_X₂_of_exact_of_exact_of_exact {S : ShortComplex C} (hS : S.Exact)
     {a : A ⟶ S.X₁} {e : S.X₃ ⟶ E} (wa : a ≫ S.f = 0) (we : S.g ≫ e = 0)
     (ha : (ShortComplex.mk a S.f wa).Exact) (he : (ShortComplex.mk S.g e we).Exact)
     (hA : P A) (h₁ : P S.X₁) (h₃ : P S.X₃) (hE : P E) : P S.X₂ := by
-  -- `S.X₂` is an extension of the kernel of `e` by the cokernel of `a`
-  let T := ShortComplex.mk (cokernel.desc a S.f wa) (kernel.lift e S.g we) (by ext; simp)
-  have : Mono T.f := ha.mono_cokernelDesc
-  have : Epi T.g := he.epi_kernelLift
-  -- exactness of `T` follows from that of `S`, via the short complex `cokernel a ⟶ S.X₂ ⟶ S.X₃`
-  let T' := ShortComplex.mk (cokernel.desc a S.f wa) S.g (by ext; simp)
-  let φ : S ⟶ T' := ShortComplex.homMk (cokernel.π a) (𝟙 _) (𝟙 _) (by simp [T']) (by simp [T'])
-  have : Epi φ.τ₁ := inferInstanceAs (Epi (cokernel.π a))
-  have : IsIso φ.τ₂ := inferInstanceAs (IsIso (𝟙 S.X₂))
-  have : Mono φ.τ₃ := inferInstanceAs (Mono (𝟙 S.X₃))
-  let ψ : T ⟶ T' := ShortComplex.homMk (𝟙 _) (𝟙 _) (kernel.ι e) (by simp [T, T'])
-    (by simp [T, T'])
-  have : Epi ψ.τ₁ := inferInstanceAs (Epi (𝟙 (cokernel a)))
-  have : IsIso ψ.τ₂ := inferInstanceAs (IsIso (𝟙 S.X₂))
-  have : Mono ψ.τ₃ := inferInstanceAs (Mono (kernel.ι e))
-  have hT : T.Exact := (ShortComplex.exact_iff_of_epi_of_isIso_of_mono ψ).2
-    ((ShortComplex.exact_iff_of_epi_of_isIso_of_mono φ).1 hS)
-  exact P.prop_X₂_of_shortExact (S := T) ⟨hT⟩ (P.prop_cokernel a hA h₁) (P.prop_kernel e h₃ hE)
+  exact P.prop_X₂_of_shortExact (S := ShortComplex.mk
+    (cokernel.desc a S.f wa) (kernel.lift e S.g we) (by ext; simp))
+    (hS.shortExact_cokernelDesc_kernelLift wa we ha he)
+    (P.prop_cokernel a hA h₁) (P.prop_kernel e h₃ hE)
 
 end CategoryTheory.ObjectProperty
 

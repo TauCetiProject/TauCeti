@@ -31,8 +31,7 @@ with the tangent space of `Sym^m ℂ` through the divisor variation
 
 `∂_v y_c = E⁻¹ v + d₀ u`
 
-for a phase `u` in `H^(k+2)`
-(`TauCeti.Vortex.exists_fderiv_normalizedVortex_eq_add_gaugeDirection`).
+for a phase `u` in `H^(k+2)`, which is unique: it is the gauge velocity below.
 So the abstract identification of `ker L_{y_c}` with the tangent space of the divisor space is the
 derivative of the family of vortices, up to an infinitesimal gauge transformation, collisions of
 zeros included. In particular the velocity is an infinitesimal gauge transformation only when
@@ -64,10 +63,32 @@ The proof assembles three facts about the velocity.
   variation zero (`TauCeti.Vortex.isDivisorVariation_gaugeDirection`), and `E` is characterized by
   the divisor variation (`TauCeti.Vortex.gaugeFixedKernelEquivDegreeLT_eq_iff`).
 
+**The gauge velocity.** The phase `u` is determined by the velocity: a `C²` phase tending to zero
+at infinity whose infinitesimal gauge transformation lies in the kernel of `L_{y_c}` vanishes,
+since it solves `d₀* d₀ u = -Δu + (|α|² / 4) u = 0`
+(`TauCeti.Vortex.eq_zero_of_gaugeAdjoint_gaugeDirection_eq_zero`). So there is exactly one such
+phase `u = u_c(v)`, the **gauge velocity** (`TauCeti.Vortex.gaugeVelocity`), with
+
+`∂_v y_c = E⁻¹ v + d₀ u_c(v)`
+
+(`TauCeti.Vortex.fderiv_normalizedVortex_eq_add_gaugeDirection_gaugeVelocity`,
+`TauCeti.Vortex.gaugeVelocity_eq_of_sub_gaugeDirection_mem_gaugeFixedKernel`). By uniqueness it is
+real-linear in `v`, and it lies in every Sobolev space `H^s(ℂ)`, so it is smooth
+(`TauCeti.Vortex.gaugeVelocity_mem_realSobolevFunctions`, `TauCeti.Vortex.contDiff_gaugeVelocity`).
+Since `E⁻¹ v` is in Coulomb gauge, `d₀* E⁻¹ v = 0`, the gauge velocity is the decaying solution of
+the gauge Laplacian equation `d₀* d₀ u = d₀* ∂_v y_c`
+(`TauCeti.Vortex.gaugeAdjoint_gaugeDirection_gaugeVelocity`,
+`TauCeti.Vortex.gaugeVelocity_eq_of_gaugeAdjoint_gaugeDirection_eq`), and it vanishes exactly when
+the velocity is itself in the kernel of `L_{y_c}` (`TauCeti.Vortex.gaugeVelocity_eq_zero_iff`).
+Along a moving divisor `σ`, the gauge velocities of `∂_s σ` and `∂_t σ` are the gauge part of the
+defect of the moving vortices
+(`TauCeti.SeibergWitten.pairedBaseCoupling_fderiv_normalizedVortex_eq`).
+
 ## Main definitions
 
 * `TauCeti.Vortex.normalizedVortexKernelEquiv`: the divisor coordinates
   `E : ker L_{y_c} ≃ ℂᵐ` of the kernel of the gauge-fixed operator at `y_c`.
+* `TauCeti.Vortex.gaugeVelocity`: the gauge velocity `u_c(v)`, real-linear in `v`.
 
 ## Main results
 
@@ -75,9 +96,16 @@ The proof assembles three facts about the velocity.
   direction `v` has divisor variation the polynomial with coefficients `v`.
 * `TauCeti.Vortex.fderiv_normalizedVortex_mem_sobolevFields`: the velocity of `y_c` lies in
   `H^s(ℂ)⁴` for every `s`.
-* `TauCeti.Vortex.exists_fderiv_normalizedVortex_eq_add_gaugeDirection`: `∂_v y_c = E⁻¹ v + d₀ u`.
 * `TauCeti.Vortex.exists_fderiv_normalizedVortex_eq_gaugeDirection_iff`: `∂_v y_c` is an
   infinitesimal gauge transformation exactly when `v = 0`.
+* `TauCeti.Vortex.fderiv_normalizedVortex_eq_add_gaugeDirection_gaugeVelocity`:
+  `∂_v y_c = E⁻¹ v + d₀ u_c(v)`.
+* `TauCeti.Vortex.gaugeVelocity_eq_of_sub_gaugeDirection_mem_gaugeFixedKernel`,
+  `TauCeti.Vortex.gaugeVelocity_eq_of_gaugeAdjoint_gaugeDirection_eq`: the gauge velocity is the
+  only decaying `C²` phase with `∂_v y_c - d₀ u ∈ ker L_{y_c}`, and the only decaying `C²` solution
+  of `d₀* d₀ u = d₀* ∂_v y_c`.
+* `TauCeti.Vortex.contDiff_gaugeVelocity`, `TauCeti.Vortex.gaugeVelocity_mem_realSobolevFunctions`:
+  it is smooth and lies in every `H^s(ℂ)`.
 
 ## References
 
@@ -103,16 +131,8 @@ section DivisorVariation
 
 variable {m : ℕ}
 
-open TauCeti.Polynomial in
-/-- The section of the normalized vortex `y_c` is `g_c exp (u_c) P_c`. -/
-private theorem sectionValue_normalizedVortex (c : Fin m → ℂ) (w : ℂ) :
-    sectionValue (normalizedVortex c) w =
-      ((polynomialGauge c w : ℂ) * (Real.exp (backgroundAmplitude (monicOfCoeff c).eval w +
-        reducedSolution (monicOfCoeff c) w) : ℂ)) * (monicOfCoeff c).eval w := by
-  rw [normalizedVortex_def, sectionValue_gaugeTransform, sectionValue_polynomialVortex, mul_assoc]
-
 /-- The normalized vortices are differentiable in the divisor coordinates at every point. -/
-private theorem differentiableAt_normalizedVortex_apply (c : Fin m → ℂ) (w : ℂ) :
+theorem differentiableAt_normalizedVortex_apply (c : Fin m → ℂ) (w : ℂ) :
     DifferentiableAt ℝ (fun c' ↦ normalizedVortex c' w) c :=
   (contDiff_normalizedVortex_uncurry.differentiable (by simp) (c, w)).hasFDerivAt_slice_fst
     |>.differentiableAt
@@ -125,19 +145,11 @@ coefficients `c`. -/
 theorem isDivisorVariation_fderiv_normalizedVortex (c v : Fin m → ℂ) :
     IsDivisorVariation (normalizedVortex c) (fun w ↦ fderiv ℝ (fun c' ↦ normalizedVortex c' w) c v)
       ((Sym.coeffEquiv ℂ m).symm c : Multiset ℂ) ((degreeLTEquiv ℂ m).symm v) := by
-  have hP : ContDiff ℝ ∞ fun p : (Fin m → ℂ) × ℂ ↦ (monicOfCoeff p.1).eval p.2 :=
-    (contDiff_eval_monicOfCoeff contDiff_fst contDiff_snd).restrict_scalars ℝ
-  refine isDivisorVariation_fderiv_of_sectionValue_eq_mul
-    (H := fun c' w ↦ (polynomialGauge c' w : ℂ) * (Real.exp (backgroundAmplitude
-      (monicOfCoeff c').eval w + reducedSolution (monicOfCoeff c') w) : ℂ))
-    (differentiableAt_normalizedVortex_apply c)
-    ?_ (fun w ↦ mul_ne_zero (Circle.coe_ne_zero _) (by exact_mod_cast (Real.exp_pos _).ne'))
-    sectionValue_normalizedVortex
+  refine isDivisorVariation_fderiv_of_sectionValue_eq_mul (H := normalizedVortexFactor)
+    (differentiableAt_normalizedVortex_apply c) (contDiff_normalizedVortexFactor.of_le (by simp))
+    (normalizedVortexFactor_ne_zero c) sectionValue_normalizedVortex
     (fun w ↦ ((hasFDerivAt_eval_monicOfCoeff c w).restrictScalars ℝ).differentiableAt)
     (fun w ↦ ?_) ?_
-  · exact (contDiff_polynomialGauge.mul (ofRealCLM.contDiff.comp (Real.contDiff_exp.comp
-      ((contDiff_parametric_backgroundAmplitude (f := fun c' ↦ (monicOfCoeff c').eval) hP).add
-        contDiff_reducedSolution_monicOfCoeff)))).of_le (by simp)
   · rw [((hasFDerivAt_eval_monicOfCoeff c w).restrictScalars ℝ).fderiv,
       ContinuousLinearMap.coe_restrictScalars', ← (hasFDerivAt_eval_monicOfCoeff c w).fderiv,
       fderiv_eval_monicOfCoeff_apply]
@@ -230,9 +242,10 @@ to gauge.** Let `y_c` be the normalized vortex with divisor coefficients `c ∈ 
 `E : ker L_{y_c} ≃ ℂᵐ` be the divisor coordinates of the kernel of its gauge-fixed operator
 (`TauCeti.Vortex.normalizedVortexKernelEquiv`). For every direction `v ∈ ℂᵐ` and every `k ≥ 3`, the
 velocity `∂_v y_c` of the family is the kernel field `E⁻¹ v` plus an infinitesimal gauge
-transformation `d₀ u` with `u ∈ H^(k+2)` of class `C³`. -/
-theorem exists_fderiv_normalizedVortex_eq_add_gaugeDirection (hm : 0 < m) {k : ℕ} (hk : 3 ≤ k)
-    (c v : Fin m → ℂ) :
+transformation `d₀ u` with `u ∈ H^(k+2)` of class `C³`. This only feeds the construction of the
+canonical phase `TauCeti.Vortex.gaugeVelocity`. -/
+private theorem exists_fderiv_normalizedVortex_eq_add_gaugeDirection (hm : 0 < m) {k : ℕ}
+    (hk : 3 ≤ k) (c v : Fin m → ℂ) :
     ∃ u ∈ realSobolevFunctions ℂ (k + 2) 2, ContDiff ℝ 3 u ∧
       (fun w ↦ fderiv ℝ (fun c' ↦ normalizedVortex c' w) c v) =
         ((normalizedVortexKernelEquiv hm c).symm v : ℂ → EuclideanSpace ℝ (Fin 4)) +
@@ -288,5 +301,201 @@ theorem exists_fderiv_normalizedVortex_eq_gaugeDirection_iff (hm : 0 < m) {k : �
     simp
 
 end NormalizedVortex
+
+/-! ### The gauge velocity -/
+
+section GaugeVelocity
+
+variable {m : ℕ}
+
+/-- A phase `u` of `exists_fderiv_normalizedVortex_eq_add_gaugeDirection` at the
+Sobolev order `k = 3`. It is unique (`gaugeVelocityAux_eq`), so `gaugeVelocity` is linear. -/
+private def gaugeVelocityAux (hm : 0 < m) (c v : Fin m → ℂ) : ℂ → ℝ :=
+  (exists_fderiv_normalizedVortex_eq_add_gaugeDirection hm le_rfl c v).choose
+
+private theorem gaugeVelocityAux_spec (hm : 0 < m) (c v : Fin m → ℂ) :
+    gaugeVelocityAux hm c v ∈ realSobolevFunctions ℂ ((3 : ℕ) + 2) 2 ∧
+      ContDiff ℝ 3 (gaugeVelocityAux hm c v) ∧
+      (fun w ↦ fderiv ℝ (fun c' ↦ normalizedVortex c' w) c v) =
+        ((normalizedVortexKernelEquiv hm c).symm v : ℂ → EuclideanSpace ℝ (Fin 4)) +
+          gaugeDirection (normalizedVortex c) (gaugeVelocityAux hm c v) :=
+  (exists_fderiv_normalizedVortex_eq_add_gaugeDirection hm le_rfl c v).choose_spec
+
+private theorem fderiv_normalizedVortex_apply_eq_gaugeVelocityAux (hm : 0 < m)
+    (c v : Fin m → ℂ) (z : ℂ) :
+    fderiv ℝ (fun c' ↦ normalizedVortex c' z) c v =
+      ((normalizedVortexKernelEquiv hm c).symm v : ℂ → EuclideanSpace ℝ (Fin 4)) z +
+        gaugeDirection (normalizedVortex c) (gaugeVelocityAux hm c v) z := by
+  simpa using congrFun (gaugeVelocityAux_spec hm c v).2.2 z
+
+private theorem tendsto_gaugeVelocityAux (hm : 0 < m) (c v : Fin m → ℂ) :
+    Tendsto (gaugeVelocityAux hm c v) (cocompact ℂ) (𝓝 0) :=
+  tendsto_cocompact_of_mem_realSobolevFunctions
+    (by rw [Complex.finrank_real_complex]; norm_num) (gaugeVelocityAux_spec hm c v).1
+    (gaugeVelocityAux_spec hm c v).2.1.continuous
+
+/-- The phase of `gaugeVelocityAux` is the only `C²` phase `u` tending to zero at infinity for
+which `∂_v y_c - d₀ u` lies in the kernel of `L_{y_c}`. -/
+private theorem gaugeVelocityAux_eq (hm : 0 < m) {c v : Fin m → ℂ} {u : ℂ → ℝ}
+    (hu : ContDiff ℝ 2 u) (hlim : Tendsto u (cocompact ℂ) (𝓝 0))
+    (hK : (fun w ↦ fderiv ℝ (fun c' ↦ normalizedVortex c' w) c v) -
+      gaugeDirection (normalizedVortex c) u ∈ gaugeFixedKernel (normalizedVortex c)) :
+    gaugeVelocityAux hm c v = u := by
+  set x := normalizedVortex c
+  set u₀ := gaugeVelocityAux hm c v
+  have hu₀ : ContDiff ℝ 2 u₀ := (gaugeVelocityAux_spec hm c v).2.1.of_le (by norm_num)
+  -- `d₀ (u₀ - u)` is the difference of two elements of the kernel of `L_x`.
+  have hd : gaugeDirection x (u₀ - u) =
+      ((fun w ↦ fderiv ℝ (fun c' ↦ normalizedVortex c' w) c v) - gaugeDirection x u) -
+        ((normalizedVortexKernelEquiv hm c).symm v : ℂ → EuclideanSpace ℝ (Fin 4)) := by
+    funext z
+    rw [gaugeDirection_sub x (hu₀.differentiable (by simp) z) (hu.differentiable (by simp) z)]
+    simp only [Pi.sub_apply, fderiv_normalizedVortex_apply_eq_gaugeVelocityAux hm c v z]
+    abel
+  have hK' : gaugeDirection x (u₀ - u) ∈ gaugeFixedKernel x := by
+    rw [hd]
+    exact sub_mem hK (Subtype.prop _)
+  refine sub_eq_zero.1 (eq_zero_of_gaugeAdjoint_gaugeDirection_eq_zero x (hu₀.sub hu)
+    (by simpa only [sub_zero, Pi.sub_def] using (tendsto_gaugeVelocityAux hm c v).sub hlim)
+    fun z ↦ ?_)
+  exact gaugeAdjoint_eq_zero_of_mem_gaugeFixedKernel hK' z
+
+/-- **The gauge velocity of the normalized vortices.** For `m ≥ 1`, the velocity `∂_v y_c` of the
+normalized vortices in a direction `v ∈ ℂᵐ` is the kernel field `E⁻¹ v` of its divisor coordinates
+plus an infinitesimal gauge transformation `d₀ u`
+(`TauCeti.Vortex.fderiv_normalizedVortex_eq_add_gaugeDirection_gaugeVelocity`). Among phases
+tending to zero at infinity, `u` is unique
+(`TauCeti.Vortex.gaugeVelocity_eq_of_sub_gaugeDirection_mem_gaugeFixedKernel`): it is the solution
+of the Coulomb condition `d₀* d₀ u = d₀* ∂_v y_c`
+(`TauCeti.Vortex.gaugeVelocity_eq_of_gaugeAdjoint_gaugeDirection_eq`). This is the phase `u`, as a
+real-linear function of the direction `v`. -/
+def gaugeVelocity (hm : 0 < m) (c : Fin m → ℂ) : (Fin m → ℂ) →ₗ[ℝ] ℂ → ℝ where
+  toFun := gaugeVelocityAux hm c
+  map_add' v v' := by
+    have hu := (gaugeVelocityAux_spec hm c v).2.1
+    have hu' := (gaugeVelocityAux_spec hm c v').2.1
+    refine gaugeVelocityAux_eq hm ((hu.add hu').of_le (by norm_num))
+      (by simpa only [add_zero, Pi.add_def] using
+        (tendsto_gaugeVelocityAux hm c v).add (tendsto_gaugeVelocityAux hm c v'))
+      ?_
+    convert Subtype.prop ((normalizedVortexKernelEquiv hm c).symm (v + v')) using 1
+    funext z
+    simp only [Pi.sub_apply, map_add, Submodule.coe_add, Pi.add_apply,
+      gaugeDirection_add _ (hu.differentiable (by simp) z) (hu'.differentiable (by simp) z),
+      fderiv_normalizedVortex_apply_eq_gaugeVelocityAux hm c v z,
+      fderiv_normalizedVortex_apply_eq_gaugeVelocityAux hm c v' z]
+    abel
+  map_smul' t v := by
+    have hu := (gaugeVelocityAux_spec hm c v).2.1
+    refine gaugeVelocityAux_eq hm ((hu.const_smul t).of_le (by norm_num))
+      (by simpa only [smul_zero, Pi.smul_def, RingHom.id_apply] using
+        (tendsto_gaugeVelocityAux hm c v).const_smul t) ?_
+    convert Subtype.prop ((normalizedVortexKernelEquiv hm c).symm (t • v)) using 1
+    funext z
+    simp only [Pi.sub_apply, map_smul, Submodule.coe_smul, Pi.smul_apply, gaugeDirection_smul,
+      fderiv_normalizedVortex_apply_eq_gaugeVelocityAux hm c v z, RingHom.id_apply, smul_add]
+    abel
+
+/-- The gauge velocity is computed by the private construction `gaugeVelocityAux`. -/
+private theorem gaugeVelocity_apply (hm : 0 < m) (c v : Fin m → ℂ) :
+    gaugeVelocity hm c v = gaugeVelocityAux hm c v :=
+  rfl
+
+/-- **The velocity of the normalized vortices in Coulomb gauge.** For `m ≥ 1`, the velocity
+`∂_v y_c` of the normalized vortices is the kernel field `E⁻¹ v` of its divisor coordinates plus
+the infinitesimal gauge transformation of the gauge velocity `u = gaugeVelocity hm c v`. -/
+theorem fderiv_normalizedVortex_eq_add_gaugeDirection_gaugeVelocity (hm : 0 < m)
+    (c v : Fin m → ℂ) :
+    (fun w ↦ fderiv ℝ (fun c' ↦ normalizedVortex c' w) c v) =
+      ((normalizedVortexKernelEquiv hm c).symm v : ℂ → EuclideanSpace ℝ (Fin 4)) +
+        gaugeDirection (normalizedVortex c) (gaugeVelocity hm c v) := by
+  rw [gaugeVelocity_apply]
+  exact (gaugeVelocityAux_spec hm c v).2.2
+
+/-- **Uniqueness of the gauge velocity.** For `m ≥ 1`, the gauge velocity is the only `C²` phase
+`u` tending to zero at infinity such that `∂_v y_c - d₀ u` lies in the kernel of the gauge-fixed
+operator at `y_c`. -/
+theorem gaugeVelocity_eq_of_sub_gaugeDirection_mem_gaugeFixedKernel (hm : 0 < m)
+    {c v : Fin m → ℂ} {u : ℂ → ℝ} (hu : ContDiff ℝ 2 u) (hlim : Tendsto u (cocompact ℂ) (𝓝 0))
+    (hK : (fun w ↦ fderiv ℝ (fun c' ↦ normalizedVortex c' w) c v) -
+      gaugeDirection (normalizedVortex c) u ∈ gaugeFixedKernel (normalizedVortex c)) :
+    gaugeVelocity hm c v = u := by
+  rw [gaugeVelocity_apply]
+  exact gaugeVelocityAux_eq hm hu hlim hK
+
+/-- The gauge velocity lies in every Sobolev space `H^s(ℂ)`. -/
+theorem gaugeVelocity_mem_realSobolevFunctions (hm : 0 < m) (c v : Fin m → ℂ) (s : ℝ) :
+    gaugeVelocity hm c v ∈ realSobolevFunctions ℂ s 2 := by
+  obtain ⟨k, hk⟩ := exists_nat_ge s
+  obtain ⟨u, hu, hu3, hδ⟩ :=
+    exists_fderiv_normalizedVortex_eq_add_gaugeDirection hm (k := k + 3) (by omega) c v
+  have hs : (finrank ℝ ℂ : ℝ) < 2 * (((k + 3 : ℕ) : ℝ) + 2) := by
+    rw [Complex.finrank_real_complex]
+    push_cast
+    linarith [k.cast_nonneg (α := ℝ)]
+  have heq : gaugeVelocity hm c v = u :=
+    gaugeVelocity_eq_of_sub_gaugeDirection_mem_gaugeFixedKernel hm (hu3.of_le (by norm_num))
+      (tendsto_cocompact_of_mem_realSobolevFunctions hs hu hu3.continuous)
+      (by rw [hδ, add_sub_cancel_right]; exact Subtype.prop _)
+  rw [heq]
+  exact realSobolevFunctions_mono (by norm_num) (by norm_num) (by push_cast; linarith) hu
+
+/-- The gauge velocity is smooth. -/
+theorem contDiff_gaugeVelocity (hm : 0 < m) (c v : Fin m → ℂ) :
+    ContDiff ℝ ∞ (gaugeVelocity hm c v) :=
+  contDiff_infty.2 fun n ↦ contDiff_of_mem_realSobolevFunctions (s := n + 2)
+    (by rw [Complex.finrank_real_complex]; push_cast; linarith)
+    (gaugeVelocity_mem_realSobolevFunctions hm c v _)
+    (gaugeVelocity_apply hm c v ▸ (gaugeVelocityAux_spec hm c v).2.1.continuous)
+
+/-- The gauge velocity tends to zero at infinity. -/
+theorem tendsto_gaugeVelocity (hm : 0 < m) (c v : Fin m → ℂ) :
+    Tendsto (gaugeVelocity hm c v) (cocompact ℂ) (𝓝 0) := by
+  rw [gaugeVelocity_apply]
+  exact tendsto_gaugeVelocityAux hm c v
+
+/-- **The Coulomb condition.** For `m ≥ 1`, the gauge velocity `u` solves
+`d₀* d₀ u = d₀* ∂_v y_c` at the normalized vortex `y_c`: the kernel field `E⁻¹ v` is in Coulomb
+gauge. -/
+theorem gaugeAdjoint_gaugeDirection_gaugeVelocity (hm : 0 < m) (c v : Fin m → ℂ) (z : ℂ) :
+    gaugeAdjoint (normalizedVortex c)
+        (gaugeDirection (normalizedVortex c) (gaugeVelocity hm c v)) z =
+      gaugeAdjoint (normalizedVortex c)
+        (fun w ↦ fderiv ℝ (fun c' ↦ normalizedVortex c' w) c v) z := by
+  have hκ := mem_gaugeFixedKernel.1 ((normalizedVortexKernelEquiv hm c).symm v).prop
+  have hd : ContDiff ℝ 2 (gaugeDirection (normalizedVortex c) (gaugeVelocity hm c v)) :=
+    contDiff_gaugeDirection ((contDiff_normalizedVortex c).of_le (by simp))
+      ((contDiff_gaugeVelocity hm c v).of_le (by simp))
+  rw [fderiv_normalizedVortex_eq_add_gaugeDirection_gaugeVelocity hm c v,
+    gaugeAdjoint_add _ (hκ.1.differentiable (by simp) z) (hd.differentiable (by simp) z)]
+  rw [gaugeAdjoint_eq_zero_of_mem_gaugeFixedKernel
+    ((normalizedVortexKernelEquiv hm c).symm v).prop z, zero_add]
+
+/-- **The gauge velocity solves the gauge Laplacian equation uniquely.** For `m ≥ 1`, the gauge
+velocity is the only `C²` phase `u` tending to zero at infinity with `d₀* d₀ u = d₀* ∂_v y_c` at the
+normalized vortex `y_c`. -/
+theorem gaugeVelocity_eq_of_gaugeAdjoint_gaugeDirection_eq (hm : 0 < m) {c v : Fin m → ℂ}
+    {u : ℂ → ℝ} (hu : ContDiff ℝ 2 u) (hlim : Tendsto u (cocompact ℂ) (𝓝 0))
+    (h : ∀ z, gaugeAdjoint (normalizedVortex c) (gaugeDirection (normalizedVortex c) u) z =
+      gaugeAdjoint (normalizedVortex c) (fun w ↦ fderiv ℝ (fun c' ↦ normalizedVortex c' w) c v) z) :
+    gaugeVelocity hm c v = u :=
+  eq_of_gaugeAdjoint_gaugeDirection_eq _ ((contDiff_gaugeVelocity hm c v).of_le (by simp)) hu
+    (tendsto_gaugeVelocity hm c v) hlim fun z ↦
+      (gaugeAdjoint_gaugeDirection_gaugeVelocity hm c v z).trans (h z).symm
+
+/-- For `m ≥ 1`, the gauge velocity in the direction `v` vanishes exactly when the velocity
+`∂_v y_c` lies in the kernel of the gauge-fixed operator at `y_c`, that is, when it is in Coulomb
+gauge. -/
+theorem gaugeVelocity_eq_zero_iff (hm : 0 < m) (c v : Fin m → ℂ) :
+    gaugeVelocity hm c v = 0 ↔
+      (fun w ↦ fderiv ℝ (fun c' ↦ normalizedVortex c' w) c v) ∈
+        gaugeFixedKernel (normalizedVortex c) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ gaugeVelocity_eq_of_sub_gaugeDirection_mem_gaugeFixedKernel hm
+    contDiff_zero_fun tendsto_const_nhds (by rwa [gaugeDirection_zero, sub_zero])⟩
+  rw [fderiv_normalizedVortex_eq_add_gaugeDirection_gaugeVelocity hm c v, h, gaugeDirection_zero,
+    add_zero]
+  exact Subtype.prop _
+
+end GaugeVelocity
 
 end TauCeti.Vortex

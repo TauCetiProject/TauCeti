@@ -83,8 +83,12 @@ being the image of the `C^m` vector field `[V, U]` under the `C^n` quotient map 
 * `TauCeti.distributionLeviForm_restrict_mfderiv`: naturality, for a `C²` map whose differentials
   carry `D` onto `D'` near a point: the differential carries the Levi form of `D` to that of `D'`,
   up to the induced map `T_x M ⧸ D x → T_(f x) M' ⧸ D' (f x)` of quotients.
-* `TauCeti.distributionLeviForm_standardContactDistribution_ne_zero`: the Levi form of the standard
-  contact distribution on `ℝ³` is nonzero at every point.
+* `PartialDiffeomorph.distributionLeviForm_restrict_mfderiv`: a partial diffeomorphism whose
+  differentials carry `D` onto `D'` preserves Levi forms.
+* `TauCeti.distributionLeviForm_standardContactDistribution_apply` and
+  `TauCeti.distributionLeviForm_standardContactDistribution_ne_zero`: the Levi form of the standard
+  contact distribution `ker (dz - x dy)` on `ℝ³` sends its frame `∂_x`, `∂_y + x ∂_z` to
+  `-∂_z mod ker (dz - x dy)`, so it is nonzero at every point.
 
 ## References
 
@@ -537,6 +541,31 @@ theorem distributionLeviForm_restrict_mfderiv (hD : IsContMDiffDistribution I 1 
       (hW'd.mpullback_vectorField hf hfx hn) hVD hWD]
   simp [hbracket]
 
+/-- **A partial diffeomorphism carrying `D` onto `D'` preserves Levi forms.** The differential of a
+`C²` partial diffeomorphism `φ` whose differentials carry `D` onto `D'` at every point of its source
+carries the Levi form of `D` at a point `x` of its source to that of `D'` at `φ x`, through the map
+of quotients it induces. The target point is read as any `y` equal to `φ x`, to avoid transporting
+tangent spaces along the equality. -/
+theorem _root_.PartialDiffeomorph.distributionLeviForm_restrict_mfderiv
+    (φ : PartialDiffeomorph I I' M M' n) (hD : IsContMDiffDistribution I 1 k D)
+    (hD' : IsContMDiffDistribution I' 1 k' D') (hn : 2 ≤ n)
+    (hφ : ∀ x ∈ φ.source, (D x).map (mfderiv I I' φ x).toLinearMap = D' (φ x)) {x : M}
+    (hx : x ∈ φ.source) {y : M'} (hy : φ x = y)
+    (hle : D x ≤ (D' y).comap (mfderiv I I' φ x).toLinearMap) (u v : D x) :
+    distributionLeviForm D' y ((mfderiv I I' φ x).toLinearMap.restrict hle u)
+        ((mfderiv I I' φ x).toLinearMap.restrict hle v) =
+      (D x).mapQ (D' y) (mfderiv I I' φ x).toLinearMap hle (distributionLeviForm D x u v) := by
+  subst hy
+  have hn0 : n ≠ 0 := (lt_of_lt_of_le (by norm_num) hn).ne'
+  refine TauCeti.distributionLeviForm_restrict_mfderiv hD hD'
+    ((φ.contMDiffOn _ hx).contMDiffAt (φ.open_source.mem_nhds hx)) hn
+    (φ.isInvertible_mfderiv hn0 hx) _ ?_ u v
+  filter_upwards [φ.open_source.mem_nhds hx] with z hz w hw
+  rw [(φ.isLocalDiffeomorphAt I I' n hz).eq_comap_mfderiv_of_map_mfderiv_eq hn0 (hφ z hz),
+    Submodule.mem_comap, ContinuousLinearMap.coe_coe,
+    (φ.isInvertible_mfderiv hn0 hz).self_apply_inverse]
+  exact hw
+
 end NaturalityInvertible
 
 /-! ### The Levi form as a section of the quotient bundle -/
@@ -602,35 +631,39 @@ theorem IsContMDiffDistribution.contMDiff_totalSpace_distributionLeviForm
 
 end QuotientBundle
 
+/-- **The Levi form of the standard contact distribution on its frame.** At every point
+`p = (x, y, z)` of `ℝ³`, the Levi form of `ξ = ker (dz - x dy)` sends the values `(1, 0, 0)` and
+`(0, 1, x)` of the frame fields `∂_x` and `∂_y + x ∂_z` of `ξ` to the class of `-(0, 0, 1)` modulo
+`ξ_p`, since the Lie bracket of these two fields is `∂_z`. -/
+theorem distributionLeviForm_standardContactDistribution_apply (p : ℝ × ℝ × ℝ) :
+    distributionLeviForm (I := 𝓘(ℝ, ℝ × ℝ × ℝ)) (standardContactDistribution ℝ) p
+        ⟨((1, 0, 0) : ℝ × ℝ × ℝ), mem_standardContactDistribution.mpr (by simp)⟩
+        ⟨((0, 1, p.1) : ℝ × ℝ × ℝ), mem_standardContactDistribution.mpr (by simp)⟩ =
+      -Submodule.mkQ _ (((0, 0, 1) : ℝ × ℝ × ℝ) : TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) p) := by
+  let V : Π q : ℝ × ℝ × ℝ, TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) q := fun _ ↦ ((1, 0, 0) : ℝ × ℝ × ℝ)
+  let W : Π q : ℝ × ℝ × ℝ, TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) q := fun q ↦ ((0, 1, q.1) : ℝ × ℝ × ℝ)
+  have hW : DifferentiableAt ℝ (fun q : ℝ × ℝ × ℝ ↦ ((0, 1, q.1) : ℝ × ℝ × ℝ)) p := by fun_prop
+  have hbracket : mlieBracket 𝓘(ℝ, ℝ × ℝ × ℝ) V W p = ((0, 0, 1) : ℝ × ℝ × ℝ) := by
+    rw [mlieBracket_eq_lieBracket]
+    exact lieBracket_standardContactFrame p
+  rw [← hbracket]
+  exact distributionLeviForm_apply (isContMDiffDistribution_standardContactDistribution 1) le_rfl
+    (mdifferentiableAt_vectorSpace_iff_differentiableAt (V := V).mpr (differentiableAt_const _))
+    (mdifferentiableAt_vectorSpace_iff_differentiableAt (V := W).mpr hW)
+    (Eventually.of_forall fun q ↦ mem_standardContactDistribution.mpr (by simp [V]))
+    (Eventually.of_forall fun q ↦ mem_standardContactDistribution.mpr (by simp [W]))
+
 /-- The Levi form of the standard contact distribution `ker (dz - x dy)` on `ℝ³` is nonzero at
 every point: it sends the values of the tangent fields `(1, 0, 0)` and `(0, 1, x)` to the class of
 `-(0, 0, 1)`, which is not tangent to the distribution. -/
 theorem distributionLeviForm_standardContactDistribution_ne_zero (p : ℝ × ℝ × ℝ) :
     distributionLeviForm (I := 𝓘(ℝ, ℝ × ℝ × ℝ)) (standardContactDistribution ℝ) p ≠ 0 := by
-  have hW : HasFDerivAt (fun q : ℝ × ℝ × ℝ ↦ ((0, 1, q.1) : ℝ × ℝ × ℝ))
-      ((0 : ℝ × ℝ × ℝ →L[ℝ] ℝ).prod ((0 : ℝ × ℝ × ℝ →L[ℝ] ℝ).prod
-        (ContinuousLinearMap.fst ℝ ℝ (ℝ × ℝ)))) p :=
-    (hasFDerivAt_const _ _).prodMk ((hasFDerivAt_const _ _).prodMk hasFDerivAt_fst)
-  let V : Π q : ℝ × ℝ × ℝ, TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) q := fun _ ↦ ((1, 0, 0) : ℝ × ℝ × ℝ)
-  let W : Π q : ℝ × ℝ × ℝ, TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) q := fun q ↦ ((0, 1, q.1) : ℝ × ℝ × ℝ)
-  have hbracket : mlieBracket 𝓘(ℝ, ℝ × ℝ × ℝ) V W p = ((0, 0, 1) : ℝ × ℝ × ℝ) := by
-    rw [mlieBracket_eq_lieBracket]
-    simp [V, W, lieBracket_eq, hW.fderiv]
-    -- The two sides are `(0, 0, 1)`, typed as a tangent vector and as a point of `ℝ³`.
-    rfl
   intro h
-  have hmem := (distributionLeviForm_apply_eq_zero_iff
-    (isContMDiffDistribution_standardContactDistribution 1) le_rfl (V := V) (W := W)
-    (mdifferentiableAt_vectorSpace_iff_differentiableAt (V := V).mpr (differentiableAt_const _))
-    (mdifferentiableAt_vectorSpace_iff_differentiableAt (V := W).mpr hW.differentiableAt)
-    (Eventually.of_forall fun q ↦ mem_standardContactDistribution.mpr (by simp [V]))
-    (Eventually.of_forall fun q ↦ mem_standardContactDistribution.mpr (by simp [W]))).mp
-    -- Both sides are zero, the zero bilinear map being evaluated pointwise.
-    (by rw [h]; rfl)
-  rw [hbracket] at hmem
-  -- The tangent spaces of `ℝ³` are `ℝ³` itself, by definition.
-  have h01 : ((0, 0, 1) : ℝ × ℝ × ℝ).2.2 = p.1 * ((0, 0, 1) : ℝ × ℝ × ℝ).2.1 :=
-    mem_standardContactDistribution.mp hmem
-  simp at h01
+  have h001 := distributionLeviForm_standardContactDistribution_apply p
+  rw [h] at h001
+  -- `h001` says that the class of `-(0, 0, 1)` is the value `0` of the zero bilinear map.
+  have hmem : ((0, 0, 1) : TangentSpace 𝓘(ℝ, ℝ × ℝ × ℝ) p) ∈ standardContactDistribution ℝ p :=
+    (Submodule.Quotient.mk_eq_zero _).mp (neg_eq_zero.mp (h001.symm.trans rfl))
+  simpa using mem_standardContactDistribution.mp hmem
 
 end TauCeti

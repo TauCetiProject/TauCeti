@@ -14,6 +14,7 @@ import Mathlib.Analysis.Normed.Operator.NormedSpace
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 
 /-!
 # Precomposition by a map with dominated pushforward
@@ -36,9 +37,10 @@ The same domination pushes integrals over balls forward along a Lipschitz map:
 
 For `p = ∞` no bound on the pushforward is needed: precomposition with a quasi-measure-preserving
 map, such as the projection `Prod.fst` from a product of σ-finite measures, preserves `L^∞`
-(`MeasureTheory.MemLp.comp_quasiMeasurePreserving_top`). Conversely, pushing forward along
-`f ∈ Lᵖ(μ)` makes the identity lie in `Lᵖ(μ.map f)` on any Borel pseudometrizable codomain, with
-no separability assumption (`MeasureTheory.MemLp.id_map`).
+(`MeasureTheory.MemLp.comp_quasiMeasurePreserving_top`). For an arbitrary measure on a product, a
+bounded function of the first coordinate is still in `L^∞` (`MeasureTheory.memLp_top_comp_fst`).
+Conversely, pushing forward along `f ∈ Lᵖ(μ)` makes the identity lie in `Lᵖ(μ.map f)` on any Borel
+pseudometrizable codomain, with no separability assumption (`MeasureTheory.MemLp.id_map`).
 
 ## Main declarations
 
@@ -54,12 +56,16 @@ no separability assumption (`MeasureTheory.MemLp.id_map`).
   sending `s` into a measurable set `t` satisfies `‖g ∘ f‖_{Lᵖ(s)} ≤ ‖g‖_{Lᵖ(t)}`.
 * `MeasureTheory.MemLp.comp_quasiMeasurePreserving_top`: precomposition with a
   quasi-measure-preserving map preserves `L^∞`.
+* `MeasureTheory.memLp_top_comp_fst`: for any measure on a product, a bounded function of the
+  first coordinate is in `L^∞`.
 * `MeasureTheory.MemLp.id_map`: if `f ∈ Lᵖ(μ)` takes values in a Borel pseudometrizable space,
   then `id ∈ Lᵖ(μ.map f)`.
 * `ContinuousLinearMap.eLpNorm_comp_le`: postcomposition with a continuous semilinear map scales
   `eLpNorm` by at most its operator norm, with no measurability assumption.
 * `MeasureTheory.MemLp.comp_of_norm_le_mul_one_add`: over a finite measure, postcomposition with a
   strongly measurable map of linear growth preserves `Lᵖ`.
+* `LipschitzWith.comp_memLp_of_isFiniteMeasure`: over a finite measure, postcomposition with a
+  Lipschitz map preserves `Lᵖ`.
 * `MeasureTheory.MeasurePreserving.eLpNorm_clm_comp_restrict_le_of_mapsTo`: for a
   measure-preserving map sending `s` into a measurable set `t` and a continuous semilinear map `L`
   of norm at most `κ`, `‖L ∘ g ∘ f‖_{Lᵖ(s)} ≤ κ ‖g‖_{Lᵖ(t)}`.
@@ -131,6 +137,15 @@ theorem MemLp.comp_quasiMeasurePreserving_top (hg : MemLp g ∞ ν)
   rw [memLp_iff, eLpNorm_exponent_top (hgm.comp_quasiMeasurePreserving hf)]
   exact (eLpNormEssSup_le_of_ae_eNorm_bound (hf.ae ae_le_eLpNormEssSup)).trans_lt hg
 
+/-- **Bounded functions of the first coordinate are in `L^∞`.** For every measure `μ` on a
+product, if `g` is almost everywhere strongly measurable and bounded by `C` for the first
+marginal `μ.map Prod.fst`, then `(x, y) ↦ g x` lies in `L^∞(μ)`. -/
+theorem memLp_top_comp_fst {E : Type*} [NormedAddCommGroup E] {μ : Measure (α × β)}
+    {g : α → E} (hg : AEStronglyMeasurable g (μ.map Prod.fst)) {C : ℝ}
+    (hC : ∀ᵐ x ∂μ.map Prod.fst, ‖g x‖ ≤ C) : MemLp (fun z ↦ g z.1) ∞ μ :=
+  memLp_top_of_bound (hg.comp_measurable measurable_fst) C
+    (ae_of_ae_map measurable_fst.aemeasurable hC)
+
 /-- **Pushforward into `Lᵖ` of the law.** If `f` lies in `Lᵖ(μ)` with values in a Borel
 pseudometrizable space, then the identity lies in `Lᵖ(μ.map f)`. No separability assumption on the
 codomain is needed. -/
@@ -151,14 +166,13 @@ theorem _root_.ContinuousLinearMap.eLpNorm_comp_le {𝕜 𝕜₂ E F : Type*} [N
   · exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' p (A.continuous.comp_aestronglyMeasurable hu)
       (.of_forall fun x => A.le_opENorm (u x))
   by_cases hA : ‖A‖ₑ = 0
-  · -- Each `A (u x)` has norm zero, so is inseparable from `0`: the constant function `0`
-    -- approximates `A ∘ u`, which is thus strongly measurable with `eLpNorm` zero.
+  · -- Each `A (u x)` has norm zero, so is inseparable from `0`: `A ∘ u` is thus a.e. strongly
+    -- measurable, like the constant function `0`, with `eLpNorm` zero.
     have h0 (x : α) : ‖A (u x)‖ₑ = 0 := by simpa [hA] using A.le_opENorm (u x)
-    have hm : StronglyMeasurable fun x => A (u x) := ⟨fun _ => 0, fun x => by
-      have : ‖A (u x)‖ = 0 := by simpa [eNorm_eq_nnNorm, ← NNReal.coe_eq_zero] using h0 x
-      rw [(inseparable_zero_iff_norm.2 this).nhds_eq]
-      exact tendsto_const_nhds⟩
-    simp [eLpNorm_zero_of_ae_eNorm_zero' hm.aestronglyMeasurable (.of_forall h0)]
+    have hm : AEStronglyMeasurable (fun x => A (u x)) μ :=
+      aestronglyMeasurable_const.congr_inseparable (.of_forall fun x ↦ (inseparable_zero_iff_norm.2
+        (by simpa [eNorm_eq_nnNorm, ← NNReal.coe_eq_zero] using h0 x)).symm)
+    simp [eLpNorm_zero_of_ae_eNorm_zero' hm (.of_forall h0)]
   rw [eLpNorm_of_not_aestronglyMeasurable hu, ENNReal.mul_top hA]
   exact le_top
 
@@ -175,6 +189,21 @@ theorem MemLp.comp_of_norm_le_mul_one_add {E F : Type*} [NormedAddCommGroup E] [
     (.of_forall fun a ↦ ?_)
   rw [Real.norm_eq_abs]
   exact (hvC (u a)).trans (le_abs_self _)
+
+/-- **Postcomposition with a Lipschitz map.** Over a finite measure, a `K`-Lipschitz map `g`
+sends `Lᵖ` into `Lᵖ`, whatever its value at `0`: for `u ∈ Lᵖ(μ; E)`, the function `g ∘ u` lies in
+`Lᵖ(μ; F)`. Mathlib's `LipschitzWith.comp_memLp` needs `g 0 = 0` instead of a finite measure. -/
+theorem _root_.LipschitzWith.comp_memLp_of_isFiniteMeasure {E F : Type*}
+    [NormedAddCommGroup E] [NormedAddCommGroup F] [IsFiniteMeasure μ] {p : ℝ≥0∞}
+    {K : ℝ≥0} {g : E → F} (hg : LipschitzWith K g) {u : α → E} (hu : MemLp u p μ) :
+    MemLp (fun x ↦ g (u x)) p μ := by
+  have hm : AEStronglyMeasurable (fun x ↦ g (u x)) μ :=
+    hg.continuous.comp_aestronglyMeasurable hu.aestronglyMeasurable
+  refine ((hu.norm.const_mul K).add (memLp_const ‖g 0‖)).of_le hm (.of_forall fun x ↦ ?_)
+  have h := hg.norm_sub_le (u x) 0
+  rw [sub_zero] at h
+  rw [Pi.add_apply, Real.norm_of_nonneg (by positivity)]
+  linarith [norm_sub_norm_le (g (u x)) (g 0)]
 
 /-- **Weighted measure-preserving change of variables into a set.** If `f` carries `μ` to `ν` and
 maps `s` into a measurable set `t`, and `L` is a continuous semilinear map of norm at most `κ`,

@@ -440,7 +440,7 @@ theorem exists_eval_eq_addChar {κ : AddChar ℤ_[p] K} (hκ : Continuous κ) :
     ∃ h, ∃ f : AnalyticStage p h K, ‖f‖ = 1 ∧ ⇑(eval S f) = κ := by
   have hlim := AddChar.tendsto_eval_one_sub_pow hκ
   have hnorm := tendsto_pow_atTop_nhds_zero_iff_norm_lt_one.mp hlim
-  obtain ⟨h, ht⟩ := (tendsto_amiceRadius (p := p)).eventually (lt_mem_nhds hnorm) |>.exists
+  obtain ⟨h, ht⟩ := exists_lt_amiceRadius (p := p) hnorm
   refine ⟨h, addCharExpansion p h _ ht, norm_addCharExpansion ht, ?_⟩
   rw [eval_addCharExpansion S ht hlim,
     ← PadicInt.eq_addChar_of_value_at_one hlim hκ (by abel)]

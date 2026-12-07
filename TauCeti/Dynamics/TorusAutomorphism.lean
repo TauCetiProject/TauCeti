@@ -28,8 +28,9 @@ finite group isomorphic to `ℤⁿ / (1 - A) ℤⁿ`, with `|det (1 - A)|` eleme
 (`Matrix.infinite_ker_smulVecHom`). Hence `x ↦ A • x` has finitely many fixed points exactly when
 `det (1 - A) ≠ 0` (`AddCircle.finite_fixedPoints_generalLinearGroup_smul_iff`), and in all cases
 the `Nat.card` of the set of fixed points, `0` for an infinite set, is `|det (1 - A)|`. Applied to
-`Aⁿ`, the map has finitely many periodic points of period `n` exactly when `det (1 - Aⁿ) ≠ 0`
-(`AddCircle.finite_ptsOfPeriod_generalLinearGroup_smul_iff`).
+`Aⁿ`, the periodic points of period `n` are the kernel of the map induced by `1 - Aⁿ`
+(`AddCircle.ptsOfPeriod_generalLinearGroup_smul_eq_ker`), so the map has finitely many of them
+exactly when `det (1 - Aⁿ) ≠ 0` (`AddCircle.finite_ptsOfPeriod_generalLinearGroup_smul_iff`).
 
 The derivative of `x ↦ A • x` is the matrix `A` at every point
 (`AddCircle.mfderiv_generalLinearGroup_smul_apply`), so at every fixed point the fixed-point
@@ -82,10 +83,17 @@ every period.
   equal to `|det (1 - A)|`.
 * `AddCircle.finite_fixedPoints_generalLinearGroup_smul_iff`: they are finite exactly when
   `det (1 - A) ≠ 0`.
+* `AddCircle.ptsOfPeriod_generalLinearGroup_smul_eq_ker`: the periodic points of period `n` are
+  the kernel of the map of the torus induced by `1 - Aⁿ`.
+* `AddCircle.mem_ker_smulVecHom_of_isPeriodicPt`,
+  `AddCircle.isPeriodicPt_generalLinearGroup_smul_zero`: a periodic point lies in this kernel, and
+  the origin has every period.
 * `AddCircle.finite_ptsOfPeriod_generalLinearGroup_smul_iff`: the periodic points of period `n` are
   finite exactly when `det (1 - Aⁿ) ≠ 0`.
 * `AddCircle.det_id_sub_fixedPointDerivative_generalLinearGroup_smul`: `det (1 - df_x) =
   det (1 - A)` at every fixed point.
+* `AddCircle.det_id_sub_fixedPointDerivative_iterate_generalLinearGroup_smul`:
+  `det (1 - d(f^[n])_x) = det (1 - Aⁿ)` at every fixed point of the `n`-th iterate.
 * `AddCircle.isNondegenerateFixedPt_generalLinearGroup_smul_iff`: a fixed point is nondegenerate
   exactly when `det (1 - A) ≠ 0`.
 * `AddCircle.finsum_sign_det_id_sub_fixedPointDerivative_generalLinearGroup_smul`: the signed
@@ -160,16 +168,49 @@ theorem finite_fixedPoints_generalLinearGroup_smul_iff (A : GL ι ℤ) :
   rw [fixedPoints_generalLinearGroup_smul_eq_ker, ← Set.finite_coe_iff, SetLike.coe_sort_coe,
     finite_ker_smulVecHom_iff]
 
+/-- The periodic points of period `n` of `x ↦ A • x` are the kernel of the map of the torus
+induced by the integer matrix `1 - Aⁿ`. -/
+theorem ptsOfPeriod_generalLinearGroup_smul_eq_ker (A : GL ι ℤ) (n : ℕ) :
+    ptsOfPeriod (fun x : ι → AddCircle p ↦ A • x) n =
+      ((1 - (A : Matrix ι ι ℤ) ^ n).smulVecHom (AddCircle p) :
+        (ι → AddCircle p) →+ (ι → AddCircle p)).ker := by
+  -- The periodic points of period `n` are the fixed points of `x ↦ Aⁿ • x`.
+  have h : ptsOfPeriod (fun x : ι → AddCircle p ↦ A • x) n = fixedPoints fun x ↦ (A ^ n) • x := by
+    ext x
+    simp [IsPeriodicPt, IsFixedPt, smul_iterate]
+  rw [h, fixedPoints_generalLinearGroup_smul_eq_ker, Units.val_pow_eq_pow_val]
+
+variable {p} in
+/-- A periodic point of period `n` of `x ↦ A • x` lies in the kernel of the map of the torus
+induced by `1 - Aⁿ`, the domain of its torsion label `Matrix.torsionLabel`. -/
+theorem mem_ker_smulVecHom_of_isPeriodicPt {A : GL ι ℤ} {n : ℕ} {x : ι → AddCircle p}
+    (hx : IsPeriodicPt (fun x ↦ A • x) n x) :
+    x ∈ ((1 - (A : Matrix ι ι ℤ) ^ n).smulVecHom (AddCircle p) :
+      (ι → AddCircle p) →+ (ι → AddCircle p)).ker := by
+  rw [← SetLike.mem_coe, ← ptsOfPeriod_generalLinearGroup_smul_eq_ker]
+  exact hx
+
+/-- The origin is a periodic point of `x ↦ A • x` of every period. -/
+theorem isPeriodicPt_generalLinearGroup_smul_zero (A : GL ι ℤ) (n : ℕ) :
+    IsPeriodicPt (fun x : ι → AddCircle p ↦ A • x) n 0 := by
+  simp [IsPeriodicPt, IsFixedPt, smul_iterate]
+
 /-- **Finitely many periodic points of a given period.** The toral automorphism `x ↦ A • x` has
 finitely many periodic points of period `n` exactly when `det (1 - Aⁿ) ≠ 0`. -/
 theorem finite_ptsOfPeriod_generalLinearGroup_smul_iff (A : GL ι ℤ) (n : ℕ) :
     (ptsOfPeriod (fun x : ι → AddCircle p ↦ A • x) n).Finite ↔
       (1 - (A : Matrix ι ι ℤ) ^ n).det ≠ 0 := by
-  -- The periodic points of period `n` are the fixed points of `x ↦ Aⁿ • x`.
-  have h : ptsOfPeriod (fun x : ι → AddCircle p ↦ A • x) n = fixedPoints fun x ↦ (A ^ n) • x := by
-    ext x
-    simp [IsPeriodicPt, IsFixedPt, smul_iterate]
-  rw [h, finite_fixedPoints_generalLinearGroup_smul_iff, Units.val_pow_eq_pow_val]
+  rw [ptsOfPeriod_generalLinearGroup_smul_eq_ker, ← Set.finite_coe_iff, SetLike.coe_sort_coe,
+    finite_ker_smulVecHom_iff]
+
+/-- The points of period `n` of the toral automorphism `x ↦ A • x` are the kernel of the map of the
+torus induced by the integer matrix `1 - Aⁿ`. -/
+theorem isPeriodicPt_generalLinearGroup_smul_iff (A : GL ι ℤ) (n : ℕ) {x : ι → AddCircle p} :
+    IsPeriodicPt (fun x : ι → AddCircle p ↦ A • x) n x ↔
+      x ∈ ((1 - (A : Matrix ι ι ℤ) ^ n).smulVecHom (AddCircle p) :
+        (ι → AddCircle p) →+ (ι → AddCircle p)).ker := by
+  rw [← SetLike.mem_coe, ← Units.val_pow_eq_pow_val, ← fixedPoints_generalLinearGroup_smul_eq_ker]
+  simp [IsPeriodicPt, IsFixedPt, smul_iterate]
 
 /-- **The number of fixed points of a toral automorphism.** For `p ≠ 0`, the set of fixed points of
 the map `x ↦ A • x` of the torus `ι → AddCircle p` has `Nat.card` equal to `|det (1 - A)|`. When
@@ -195,11 +236,26 @@ theorem det_id_sub_fixedPointDerivative_generalLinearGroup_smul (A : GL ι ℤ)
   have hdet : LinearMap.det (LinearMap.id -
       (LinearMap.toContinuousLinearMap (Matrix.toLin' ((A : Matrix ι ι ℤ).map ((↑) : ℤ → ℝ))) :
         (ι → ℝ) →ₗ[ℝ] ι → ℝ)) = ((1 - (A : Matrix ι ι ℤ)).det : ℝ) := by
-    rw [LinearMap.coe_toContinuousLinearMap, ← Matrix.toLin'_one, ← map_sub,
-      LinearMap.det_toLin', ← map_one_sub, ← Int.cast_det]
+    have h1 : Matrix.toLin' (1 : Matrix ι ι ℝ) = LinearMap.id := by
+      rw [Matrix.toLin'_apply', Matrix.mulVecLin_one]
+    rw [LinearMap.coe_toContinuousLinearMap, ← h1, ← map_sub,
+      Matrix.toLin'_apply', Matrix.det_mulVecLin, ← map_one_sub, ← Int.cast_det]
   rw [h]
   -- The tangent spaces of the torus are `ι → ℝ`.
   exact hdet
+
+/-- At every fixed point of the `n`-th iterate of the toral automorphism `x ↦ A • x`,
+`det (1 - d(f^[n])_x) = det (1 - Aⁿ)`. -/
+theorem det_id_sub_fixedPointDerivative_iterate_generalLinearGroup_smul (A : GL ι ℤ) (n : ℕ)
+    (x : {x : ι → AddCircle p // (fun y ↦ A • y)^[n] x = x}) :
+    LinearMap.det (LinearMap.id -
+        fixedPointDerivative (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (fun y ↦ A • y)^[n] x) =
+      ((1 - (A : Matrix ι ι ℤ) ^ n).det : ℝ) := by
+  revert x
+  rw [smul_iterate]
+  intro x
+  rw [det_id_sub_fixedPointDerivative_generalLinearGroup_smul p (A ^ n) x,
+    Units.val_pow_eq_pow_val]
 
 /-- A fixed point of the toral automorphism `x ↦ A • x` is nondegenerate exactly when
 `det (1 - A) ≠ 0`. -/

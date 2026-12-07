@@ -43,6 +43,8 @@ lozenges may stick out of `R` by one face. A plane tiling is a tiling of `Set.un
 * `TauCeti.isTiling_vadd_iff`, `TauCeti.isTiling_rot_iff`, `TauCeti.isFreeTiling_vadd_iff`,
   `TauCeti.isFreeTiling_rot_iff`: translations and `ρ` map tilings and free tilings to those of the
   image region.
+* `TauCeti.isTiling_univ_image_iff`: permutations of the edges carrying faces to faces map plane
+  tilings to plane tilings.
 * `TauCeti.IsTiling.image_rot`: `ρ` maps plane tilings to plane tilings.
 * `TauCeti.isTiling_edgesOfDir`: the edges of a single direction form a plane tiling.
 * `TauCeti.isTiling_iff_placedTile`: tilings are the families of placed tiles of
@@ -88,6 +90,13 @@ theorem isTiling_iff_subset_interiorEdges :
 theorem isTiling_univ_iff :
     IsTiling Set.univ M ↔ ∀ f : TriFace, ∃! e, e ∈ M ∧ e ∈ f.edges := by
   simp [IsTiling]
+
+/-- A plane tiling, read as a configuration `ω : TriEdge → Bool`, has exactly one edge of each
+face. -/
+theorem isTiling_univ_setOf_iff {ω : TriEdge → Bool} :
+    IsTiling Set.univ {e | ω e = true} ↔ ∀ f : TriFace, ∃! k : Fin 3, ω (f.edge k) = true := by
+  rw [isTiling_univ_iff]
+  exact forall_congr' fun f => TriFace.existsUnique_mem_edges_iff f {e | ω e = true}
 
 /-- The empty tiling is the only tiling of the empty region. -/
 @[simp] theorem isTiling_empty_iff : IsTiling ∅ M ↔ M = ∅ := by
@@ -323,6 +332,14 @@ private theorem image_iff (φ : Equiv.Perm TriFace) (ψ : Equiv.Perm TriEdge)
     IsTiling (TriFace.rot '' R) (TriEdge.rot '' M) ↔ IsTiling R M := by
   rw [isTiling_iff_subset_interiorEdges, isTiling_iff_subset_interiorEdges]
   exact image_iff _ _ (fun _ _ => TriEdge.rot_mem_edges_rot) interiorEdges (interiorEdges_rot R)
+
+/-- A permutation `π` of the edges carrying faces to faces, along a permutation `σ` of the faces,
+carries plane tilings to plane tilings. -/
+theorem isTiling_univ_image_iff {π : Equiv.Perm TriEdge} {σ : Equiv.Perm TriFace}
+    (hπσ : ∀ e f, π e ∈ (σ f).edges ↔ e ∈ f.edges) :
+    IsTiling Set.univ (π '' M) ↔ IsTiling Set.univ M := by
+  simpa [isTiling_univ_iff] using image_iff (R := Set.univ) (M := M) σ π hπσ (fun _ => Set.univ)
+    (Set.image_univ_of_surjective π.surjective).symm
 
 /-- `ρ` maps plane tilings to plane tilings. -/
 theorem IsTiling.image_rot (h : IsTiling Set.univ M) : IsTiling Set.univ (TriEdge.rot '' M) := by

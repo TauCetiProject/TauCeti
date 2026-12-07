@@ -117,7 +117,11 @@ spaces or of the scalar field is required.
   is onto exactly when the parameter directions span the cokernel of `D₁`.
 * `ContinuousLinearMap.exact_of_linearEquiv_ker_coprod`: for a surjective total linearization,
   the exact sequence `0 → ker D₁ → X → Λ → F ⧸ range D₁ → 0` read through an identification
-  `X ≃ ker (D₁.coprod D₂)`, and its splitting when the middle map vanishes.
+  `X ≃ ker (D₁.coprod D₂)`, and its splitting when the middle map vanishes; its pieces, which need
+  no surjectivity, are `ContinuousLinearMap.exact_symm_comp_kerCoprodHom_parameterProj_comp`,
+  `ContinuousLinearMap.exact_parameterProj_comp_parameterToCoker`,
+  `ContinuousLinearMap.surjective_symm_comp_kerCoprodHom_iff` and
+  `ContinuousLinearMap.parameterToCoker_injective_iff`.
 * `ContinuousLinearMap.quotientRangeParameterProjEquiv`: for a surjective total linearization, the
   cokernel of the projection is the cokernel of `D₁`.
 * `ContinuousLinearMap.parameterProj_surjective_iff`: for a surjective total linearization, the
@@ -135,6 +139,8 @@ spaces or of the scalar field is required.
   `ContinuousLinearMap.surjective_mkQ_comp_parameterProj`: for `ι : Λ → Λ'` with `D₂' ∘ ι = D₂`,
   the short exact sequence `0 → ker (D₁.coprod D₂) → ker (D₁.coprod D₂') → Λ' ⧸ range ι → 0`
   when `ι` is injective and `D₁.coprod D₂` is onto.
+* `ContinuousLinearMap.rightInverse_prodMap_comp_coprod`: for `κ : Λ → Λ'` with `D₂' ∘ κ = D₂`,
+  a right inverse `Q` of `D₁.coprod D₂` gives the right inverse `(id × κ) ∘ Q` of `D₁.coprod D₂'`.
 * `ContinuousLinearMap.surjective_coprod_prodMap` and
   `ContinuousLinearMap.kerCoprodProdMapEquiv`: the direct sum of two stabilized operators is the
   stabilization of the direct sum by the direct sum of the stabilizers, onto when both are, and
@@ -328,14 +334,58 @@ theorem parameterToCoker_surjective_iff_coprod_surjective :
   rw [hcoprod, ← LinearMap.range_eq_top, parameterToCoker, LinearMap.range_comp,
     Submodule.map_mkQ_eq_top, range_coprod]
 
+/-! ### The exact sequence read through an identification of the kernel -/
+
+section KernelIdentification
+
+variable {X : Type*} [AddCommMonoid X] [Module 𝕜 X]
+
+/-- Through an identification `e : X ≃ₗ[𝕜] ker (D₁.coprod D₂)`, the map `x ↦ e⁻¹ (x, 0)` from
+`ker D₁` to `X` is injective. -/
+theorem injective_symm_comp_kerCoprodHom (e : X ≃ₗ[𝕜] (D₁.coprod D₂).ker) :
+    Function.Injective (e.symm.toLinearMap ∘ₗ (kerCoprodHom D₁ D₂).toLinearMap) :=
+  e.symm.injective.comp (kerCoprodHom_injective D₁ D₂)
+
+/-- Through an identification `e : X ≃ₗ[𝕜] ker (D₁.coprod D₂)`, the sequence
+`ker D₁ → X → Λ`, with maps `x ↦ e⁻¹ (x, 0)` and the parameter projection of `e`, is exact. -/
+theorem exact_symm_comp_kerCoprodHom_parameterProj_comp (e : X ≃ₗ[𝕜] (D₁.coprod D₂).ker) :
+    Function.Exact (e.symm.toLinearMap ∘ₗ (kerCoprodHom D₁ D₂).toLinearMap)
+      ((parameterProj D₁ D₂).toLinearMap ∘ₗ e.toLinearMap) :=
+  (LinearEquiv.conj_symm_exact_iff_exact _ _ e).2 (exact_kerCoprodHom_parameterProj D₁ D₂)
+
+/-- Through a surjection `g : X → ker (D₁.coprod D₂)`, the sequence `X → Λ → F ⧸ range D₁`, with
+maps the parameter projection of `g` and `ContinuousLinearMap.parameterToCoker`, is exact. -/
+theorem exact_parameterProj_comp_parameterToCoker {g : X →ₗ[𝕜] (D₁.coprod D₂).ker}
+    (hg : Function.Surjective g) :
+    Function.Exact ((parameterProj D₁ D₂).toLinearMap ∘ₗ g) (parameterToCoker D₁ D₂) :=
+  (Function.Surjective.comp_exact_iff_exact hg).2 (exact_parameterProj_parameterToCoker D₁ D₂)
+
+/-- **Splitting of the kernel.** Through an identification `e : X ≃ₗ[𝕜] ker (D₁.coprod D₂)`, the
+map `x ↦ e⁻¹ (x, 0)` from `ker D₁` to `X` is onto exactly when the parameter projection of `e`
+vanishes. -/
+theorem surjective_symm_comp_kerCoprodHom_iff (e : X ≃ₗ[𝕜] (D₁.coprod D₂).ker) :
+    Function.Surjective (e.symm.toLinearMap ∘ₗ (kerCoprodHom D₁ D₂).toLinearMap) ↔
+      (parameterProj D₁ D₂).toLinearMap ∘ₗ e.toLinearMap = 0 := by
+  rw [← LinearMap.ker_eq_top,
+    (exact_symm_comp_kerCoprodHom_parameterProj_comp D₁ D₂ e).linearMap_ker_eq,
+    LinearMap.range_eq_top]
+
+/-- **Splitting of the cokernel.** Through a surjection `g : X → ker (D₁.coprod D₂)`, the map
+`Λ → F ⧸ range D₁` is injective exactly when the parameter projection of `g` vanishes. -/
+theorem parameterToCoker_injective_iff {g : X →ₗ[𝕜] (D₁.coprod D₂).ker}
+    (hg : Function.Surjective g) :
+    Function.Injective (parameterToCoker D₁ D₂) ↔ (parameterProj D₁ D₂).toLinearMap ∘ₗ g = 0 := by
+  rw [← LinearMap.ker_eq_bot, (exact_parameterProj_comp_parameterToCoker D₁ D₂ hg).linearMap_ker_eq,
+    LinearMap.range_eq_bot]
+
 /-- **The exact sequence of a surjective total linearization, read through an identification of
 its kernel.** Let `e : X ≃ₗ[𝕜] ker (D₁.coprod D₂)` identify a module `X` with the kernel of a
 surjective total linearization. Then the sequence `0 → ker D₁ → X → Λ → F ⧸ range D₁ → 0`, with
 maps `x ↦ e⁻¹ (x, 0)`, the parameter projection of `e` and
 `ContinuousLinearMap.parameterToCoker`, is exact. When the middle map vanishes, the first map is an
 isomorphism `ker D₁ ≃ X` and the last one an isomorphism `Λ ≃ F ⧸ range D₁`. -/
-theorem exact_of_linearEquiv_ker_coprod {X : Type*} [AddCommMonoid X] [Module 𝕜 X]
-    (e : X ≃ₗ[𝕜] (D₁.coprod D₂).ker) (hD : Function.Surjective (D₁.coprod D₂)) :
+theorem exact_of_linearEquiv_ker_coprod (e : X ≃ₗ[𝕜] (D₁.coprod D₂).ker)
+    (hD : Function.Surjective (D₁.coprod D₂)) :
     Function.Injective (e.symm.toLinearMap ∘ₗ (kerCoprodHom D₁ D₂).toLinearMap) ∧
       Function.Exact (e.symm.toLinearMap ∘ₗ (kerCoprodHom D₁ D₂).toLinearMap)
         ((parameterProj D₁ D₂).toLinearMap ∘ₗ e.toLinearMap) ∧
@@ -344,23 +394,16 @@ theorem exact_of_linearEquiv_ker_coprod {X : Type*} [AddCommMonoid X] [Module �
       Function.Surjective (parameterToCoker D₁ D₂) ∧
       ((parameterProj D₁ D₂).toLinearMap ∘ₗ e.toLinearMap = 0 →
         Function.Bijective (e.symm.toLinearMap ∘ₗ (kerCoprodHom D₁ D₂).toLinearMap) ∧
-          Function.Bijective (parameterToCoker D₁ D₂)) := by
-  have ha := (LinearEquiv.conj_symm_exact_iff_exact _ _ e).2
-    (exact_kerCoprodHom_parameterProj D₁ D₂)
-  have hb := (LinearEquiv.precomp_exact_iff_exact (e := e)).2
-    (exact_parameterProj_parameterToCoker D₁ D₂)
+          Function.Bijective (parameterToCoker D₁ D₂)) :=
   have hc := (parameterToCoker_surjective_iff_coprod_surjective D₁ D₂).2 hD
-  have hi := e.symm.injective.comp (kerCoprodHom_injective D₁ D₂)
-  refine ⟨hi, ha, hb, hc, fun h ↦ ?_⟩
-  -- The middle map vanishes exactly when the parameter projection does, and then exactness at
-  -- `ker (D₁.coprod D₂)` and at `Λ` gives the two isomorphisms.
-  have h0 : (parameterProj D₁ D₂ : (D₁.coprod D₂).ker →ₗ[𝕜] Λ) = 0 :=
-    (LinearMap.cancel_right e.surjective).1 (h.trans (LinearMap.zero_comp _).symm)
-  exact ⟨e.symm.bijective.comp ⟨kerCoprodHom_injective D₁ D₂,
-    (LinearMap.surjective_iff_eq_zero_of_exact (f := (kerCoprodHom D₁ D₂ : D₁.ker →ₗ[𝕜] _))
-      (exact_kerCoprodHom_parameterProj D₁ D₂)).2 h0⟩,
-    (LinearMap.injective_iff_eq_zero_of_exact (g := parameterToCoker D₁ D₂)
-      (exact_parameterProj_parameterToCoker D₁ D₂)).2 h0, hc⟩
+  ⟨injective_symm_comp_kerCoprodHom D₁ D₂ e,
+    exact_symm_comp_kerCoprodHom_parameterProj_comp D₁ D₂ e,
+    exact_parameterProj_comp_parameterToCoker D₁ D₂ e.surjective, hc, fun h ↦
+      ⟨⟨injective_symm_comp_kerCoprodHom D₁ D₂ e,
+        (surjective_symm_comp_kerCoprodHom_iff D₁ D₂ e).2 h⟩,
+        (parameterToCoker_injective_iff D₁ D₂ e.surjective).2 h, hc⟩⟩
+
+end KernelIdentification
 
 /-! ### Exactness at the original cokernel -/
 
@@ -520,6 +563,20 @@ theorem surjective_coprod_of_comp (hι : ∀ l, D₂' (ι l) = D₂ l)
   intro y
   obtain ⟨⟨x, l⟩, rfl⟩ := h y
   exact ⟨(x, ι l), by simp [hι]⟩
+
+/-- If the parameter directions `D₂` factor as `D₂' ∘ κ`, then `D₁.coprod D₂'` takes at
+`(x, κ l)` the value that `D₁.coprod D₂` takes at `(x, l)`. -/
+theorem coprod_apply_prodMap {κ : Λ →L[𝕜] Λ'} (hκ : ∀ l, D₂' (κ l) = D₂ l) (x : E × Λ) :
+    D₁.coprod D₂' ((ContinuousLinearMap.id 𝕜 E).prodMap κ x) = D₁.coprod D₂ x := by
+  simp [hκ]
+
+/-- **Enlarging the parameters of a right inverse.** If the parameter directions `D₂` factor as
+`D₂' ∘ κ`, a right inverse `Q` of `D₁.coprod D₂` gives the right inverse `(id × κ) ∘ Q` of
+`D₁.coprod D₂'`. -/
+theorem rightInverse_prodMap_comp_coprod {κ : Λ →L[𝕜] Λ'} (hκ : ∀ l, D₂' (κ l) = D₂ l)
+    {Q : F →L[𝕜] E × Λ} (hQ : Function.RightInverse Q (D₁.coprod D₂)) :
+    Function.RightInverse (((ContinuousLinearMap.id 𝕜 E).prodMap κ).comp Q) (D₁.coprod D₂') :=
+  fun y ↦ by rw [comp_apply, coprod_apply_prodMap hκ, hQ y]
 
 variable (D₁) in
 /-- The map `(x, l) ↦ (x, ι l)` between the kernels of two total linearizations with
@@ -807,6 +864,14 @@ theorem index_eq_finrank_ker_coprod_sub_of_surjective [FiniteDimensional 𝕜 D�
   have hi := index_coprod D₁ D₂
   rw [index_of_surjective _ h] at hi
   omega
+
+/-- **The kernel of a surjective stabilization.** If adjoining finitely many domain variables makes
+`D₁` surjective, the kernel of the extension has dimension the index of `D₁` plus the number of
+variables, provided the kernel of `D₁` is finite dimensional. -/
+theorem finrank_ker_coprod_eq_index_add_of_surjective [FiniteDimensional 𝕜 D₁.ker]
+    [FiniteDimensional 𝕜 Λ] (h : Function.Surjective (D₁.coprod D₂)) :
+    (finrank 𝕜 (D₁.coprod D₂).ker : ℤ) = D₁.index + finrank 𝕜 Λ := by
+  rw [index_eq_finrank_ker_coprod_sub_of_surjective D₁ D₂ h, sub_add_cancel]
 
 end Dimension
 

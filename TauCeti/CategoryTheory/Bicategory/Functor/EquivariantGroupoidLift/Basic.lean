@@ -245,6 +245,25 @@ lemma jointActCommIso_inv_app {p q : Γ} (g : p ⟶ q) (a : SingleObj.star H ⟶
     (by simp [← Quiver.Hom.comp_toLoc])]
   rfl
 
+/-- The commuting isomorphism `jointActCommIso g a` of the joint functors, stated through the
+composition comparisons `mapComp'` of the joint pseudofunctor at arrows `x` and `x'` equal to
+identities, such as `ψ.map (𝟙 l)` for a functor `ψ`. -/
+lemma mapComp'_inv_comp_mapComp'_hom_app {p q : Γ} (g : p ⟶ q) (x : p ⟶ p)
+    (x' : q ⟶ q) (hx : x = 𝟙 p) (hx' : x' = 𝟙 q) (a : SingleObj.star H ⟶ SingleObj.star H)
+    (Y : L.jointFiber p) :
+    (L.joint.mapComp' (x ×ₘ a).toLoc (g ×ₘ 𝟙 (SingleObj.star H)).toLoc (g ×ₘ a).toLoc
+          (by subst hx; simp [← Quiver.Hom.comp_toLoc])).inv.toNatTrans.app Y ≫
+        (L.joint.mapComp' (g ×ₘ 𝟙 (SingleObj.star H)).toLoc (x' ×ₘ a).toLoc (g ×ₘ a).toLoc
+          (by subst hx'; simp [← Quiver.Hom.comp_toLoc])).hom.toNatTrans.app Y =
+      (L.jointMap g).map (eqToHom (by subst hx; rfl :
+          (L.joint.map (x ×ₘ a).toLoc).toFunctor.obj Y = (L.jointAct p a).obj Y)) ≫
+        (L.jointActCommIso g a).hom.app Y ≫ eqToHom (by subst hx'; rfl :
+          (L.jointAct q a).obj ((L.jointMap g).obj Y) =
+            (L.joint.map (x' ×ₘ a).toLoc).toFunctor.obj ((L.jointMap g).obj Y)) := by
+  subst hx hx'
+  simp only [eqToHom_refl, CategoryTheory.Functor.map_id, Category.id_comp, Category.comp_id]
+  exact (L.jointActCommIso_hom_app g a Y).symm
+
 /-- The transport functor `E_g = e_p⁻¹ ⋙ F (g, 1) ⋙ e_q : C p ⥤ C q` of an arrow `g : p ⟶ q`,
 expressed on the prescribed fibers. -/
 @[expose] noncomputable def transport {p q : Γ} (g : p ⟶ q) : fiber actions p ⥤ fiber actions q :=
@@ -907,6 +926,45 @@ lemma transportCommIso_actId {p q : Γ} (g : p ⟶ q) (X : fiber actions p) :
   simp only [Category.assoc]
   rw [L.comparisonNaturality_actId, ← Functor.map_comp, Category.assoc,
     L.jointActCommIso_actId, ← Functor.map_comp, L.actInverseIso_actId]
+
+/-- On the image of the fiber comparison, the isomorphism commuting transport along `g` with the
+action of `a` is the commuting isomorphism of the joint functors, conjugated by the unit of the
+fiber comparison and by the naturality isomorphisms of the fiber comparisons at `p` and `q`. -/
+@[reassoc]
+lemma unit_comp_transport_map_comparisonNaturality_comp_transportCommIso {p q : Γ}
+    (g : p ⟶ q) (a : SingleObj.star H ⟶ SingleObj.star H) (Y : L.jointFiber p) :
+    (L.fiberEquivalence q).functor.map ((L.jointMap g).map
+        ((L.fiberEquivalence p).unit.app ((L.jointAct p a).obj Y))) ≫
+      (L.transport g).map ((L.comparisonNaturality p a).hom.app Y) ≫
+        (L.transportCommIso g a).hom.app ((L.fiberEquivalence p).functor.obj Y) =
+    (L.fiberEquivalence q).functor.map ((L.jointActCommIso g a).hom.app Y) ≫
+      (L.comparisonNaturality q a).hom.app ((L.jointMap g).obj Y) ≫
+        (act actions q a).map ((L.fiberEquivalence q).functor.map ((L.jointMap g).map
+          ((L.fiberEquivalence p).unit.app Y))) := by
+  have hu : (L.fiberEquivalence p).unit.app ((L.jointAct p a).obj Y) ≫
+      (L.fiberEquivalence p).inverse.map ((L.comparisonNaturality p a).hom.app Y) ≫
+        (L.actInverseIso p a).hom.app ((L.fiberEquivalence p).functor.obj Y) =
+      (L.jointAct p a).map ((L.fiberEquivalence p).unit.app Y) := by
+    rw [← cancel_mono ((L.jointAct p a).map ((L.fiberEquivalence p).unitInv.app Y))]
+    simp only [Category.assoc, L.inverse_map_comparisonNaturality_hom_app_comp]
+    simp [← Functor.map_comp]
+  have hκ := (L.jointActCommIso g a).hom.naturality ((L.fiberEquivalence p).unit.app Y)
+  have hc := (L.comparisonNaturality q a).hom.naturality
+    ((L.jointMap g).map ((L.fiberEquivalence p).unit.app Y))
+  dsimp only [Functor.comp_obj, Functor.comp_map, Functor.id_obj] at hκ hc
+  calc _ = (L.fiberEquivalence q).functor.map ((L.jointMap g).map
+          ((L.fiberEquivalence p).unit.app ((L.jointAct p a).obj Y) ≫
+            (L.fiberEquivalence p).inverse.map ((L.comparisonNaturality p a).hom.app Y) ≫
+              (L.actInverseIso p a).hom.app ((L.fiberEquivalence p).functor.obj Y)) ≫
+            (L.jointActCommIso g a).hom.app
+              ((L.fiberEquivalence p).inverse.obj ((L.fiberEquivalence p).functor.obj Y))) ≫
+          (L.comparisonNaturality q a).hom.app ((L.jointMap g).obj
+            ((L.fiberEquivalence p).inverse.obj ((L.fiberEquivalence p).functor.obj Y))) := by
+        simp only [transport_map, transportCommIso_hom_app, Functor.map_comp, Category.assoc]
+        -- The two sides now agree up to the presentation of the objects of the transported
+        -- fibers, which `transport_obj` and `act` give only up to unfolding.
+        rfl
+    _ = _ := by rw [hu, hκ, Functor.map_comp, Category.assoc, hc]
 
 /-! ### The transport pseudofunctor and the action of the endomorphism monoid of an object -/
 

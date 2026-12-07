@@ -9,6 +9,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 public import Mathlib.Combinatorics.SimpleGraph.VertexCover
 public import Mathlib.Logic.Equiv.Bool
 import TauCeti.Combinatorics.SimpleGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.CycleGraph
+import TauCeti.Data.Fin.Parity
 
 /-!
 # Bipartite restrictions and two-colourings
@@ -45,6 +47,10 @@ two-colouring exactly when it has an even number of vertices or a single vertex;
 of the two happens is read off the parity of the number of steps the endomorphism moves a single
 vertex.
 
+A graph is bipartite exactly when it has no cycle of odd length. A non-bipartite graph has a
+closed walk of odd length, and a shortest one is a cycle: a repeated vertex would split it into
+two shorter closed walks, one of them of odd length.
+
 ## Main results
 
 * `SimpleGraph.top_between_compl_adj`, `SimpleGraph.symmDiff_top_between_compl_adj`: adjacency in
@@ -61,8 +67,18 @@ vertex.
   `SimpleGraph.IsBipartiteWith.isVertexCover_right`,
   `SimpleGraph.IsBipartiteWith.isVertexCover_sdiff_union_biUnion_neighborSet`: vertex covers
   associated with a bipartition.
+* `SimpleGraph.exists_odd_cycleGraph_isContained_of_not_isBipartite`: a graph that is not
+  bipartite contains a cycle graph of odd length at least three.
+* `SimpleGraph.isBipartite_iff_forall_isCycle_even_length`: a graph is bipartite exactly when
+  all its cycles have even length.
 * `SimpleGraph.IsBipartite.exists_sign`: a bipartite graph carries a sign `±1` changing along
   every edge.
+* `SimpleGraph.Reachable.eq_zero_of_forall_adj_add_eq_zero`,
+  `SimpleGraph.ConnectedComponent.isBipartite_induce_supp_of_forall_adj_add_eq_zero` and
+  `SimpleGraph.exists_ne_zero_forall_adj_add_eq_zero_iff`: over a nontrivial linearly ordered
+  additive group, a nonzero function whose values add to zero along every edge exists exactly
+  when some connected component is bipartite; its sign is a proper `2`-colouring of each
+  component where it does not vanish.
 * `SimpleGraph.Coloring.eq_or_eq_recolorOfEquiv_boolNot`: on a preconnected graph, two
   `Bool`-colourings agree or differ by exchanging the colours.
 * `SimpleGraph.Coloring.forall_apply_eq_or_forall_apply_eq_not`: on a preconnected graph, an
@@ -74,6 +90,11 @@ vertex.
   `SimpleGraph.Coloring.cycleGraph_forall_apply_eq_not_iff_odd_val_apply_zero`: colours alternate
   around a cycle, so an endomorphism of a cycle preserves the colours exactly when it moves `0` an
   even number of steps, and exchanges them exactly when it moves `0` an odd number of steps.
+
+The results on functions adding to zero along every edge are adapted from
+`ASGT/GraphSpectra/SpectralTheory.lean` (`eq_zero_of_reachable_of_forall_adj_add_eq_zero` and
+`ConnectedComponent.isBipartite_of_exists_ne_zero_of_forall_adj_add_eq_zero`) of the project
+`lean-ASGT` (https://github.com/bjbraams/lean-ASGT).
 -/
 
 public section
@@ -246,6 +267,80 @@ theorem isBipartite_cycleGraph_iff {n : ℕ} : (cycleGraph n).IsBipartite ↔ Ev
     · exact IsBipartite.cycleGraph_of_even h
     · exact (colorable_of_fintype _).mono (by simp)
 
+/-- A closed sequence `f 0, f 1, …, f k = f 0` of odd length `k` whose consecutive terms are
+adjacent contains a cycle graph of odd length at least three. If a vertex repeats at positions
+`a < b < k`, the sequence splits into closed sequences of lengths `b - a` and `k - (b - a)`, one
+of which is odd and shorter; otherwise the sequence is itself a cycle. -/
+private theorem exists_odd_cycleGraph_isContained {G : SimpleGraph V} (k : ℕ) (hk : Odd k)
+    (f : ℕ → V) (hf : ∀ i < k, G.Adj (f i) (f (i + 1))) (hfk : f k = f 0) :
+    ∃ n, Odd n ∧ 2 < n ∧ cycleGraph n ⊑ G := by
+  induction k using Nat.strong_induction_on generalizing f with
+  | _ k ih =>
+  by_cases hrep : ∃ a b, a < b ∧ b < k ∧ f a = f b
+  · obtain ⟨a, b, hab, hbk, he⟩ := hrep
+    rcases Nat.even_or_odd (b - a) with hev | hodd
+    · -- skipping from position `a` to position `b` leaves a closed sequence of odd length
+      refine ih (k - (b - a)) (by omega) (Nat.Odd.sub_even (by omega) hk hev)
+        (fun i ↦ if i ≤ a then f i else f (i + (b - a))) (fun i hi ↦ ?_) ?_
+      · split_ifs with h₁ h₂ h₂
+        · exact hf i (by omega)
+        · -- the step from position `a` jumps to position `b + 1`
+          have hia : i = a := by omega
+          have hjump : a + 1 + (b - a) = b + 1 := by omega
+          rw [hia, he, hjump]
+          exact hf b hbk
+        · omega
+        · rw [Nat.add_right_comm i 1 (b - a)]
+          exact hf _ (by omega)
+      · have hlast : ¬k - (b - a) ≤ a := by omega
+        have hend : k - (b - a) + (b - a) = k := by omega
+        simp only [hlast, Nat.zero_le, ↓reduceIte, hend, hfk]
+    · -- the closed sequence from position `a` to position `b` has odd length
+      refine ih (b - a) (by omega) hodd (fun i ↦ f (a + i)) (fun i hi ↦ hf (a + i) (by omega)) ?_
+      have hend : a + (b - a) = b := by omega
+      simp only [add_zero, hend, he]
+  · push Not at hrep
+    have hk₁ : k ≠ 1 := by
+      rintro rfl
+      exact (hf 0 one_pos).ne (by simpa using hfk.symm)
+    refine ⟨k, hk, by obtain ⟨m, rfl⟩ := hk; omega,
+      ⟨⟨⟨fun i ↦ f i, fun {i j} hij ↦ ?_⟩, fun i j hij ↦ ?_⟩⟩⟩
+    · rcases (TauCeti.cycleGraph_adj_iff_val hk₁).1 hij with h | h | ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
+      · rw [h]
+        exact hf i i.isLt
+      · rw [h]
+        exact (hf j j.isLt).symm
+      · -- wraparound: `i` is the first position and `j` the last
+        have := hf j (by omega)
+        rw [h₂, hfk, ← h₁] at this
+        exact this.symm
+      · have := hf i (by omega)
+        rw [h₂, hfk, ← h₁] at this
+        exact this
+    · by_contra hne
+      rcases Fin.lt_or_lt_of_ne hne with h | h
+      · exact hrep i j h j.isLt hij
+      · exact hrep j i h i.isLt hij.symm
+
+/-- **A graph that is not bipartite contains a cycle graph of odd length at least three**: a
+shortest closed walk of odd length is a cycle. -/
+theorem exists_odd_cycleGraph_isContained_of_not_isBipartite {G : SimpleGraph V}
+    (hG : ¬G.IsBipartite) : ∃ n, Odd n ∧ 2 < n ∧ cycleGraph n ⊑ G := by
+  rw [isBipartite_iff_forall_walk_even_length] at hG
+  push Not at hG
+  obtain ⟨v, p, hp⟩ := hG
+  exact exists_odd_cycleGraph_isContained p.length hp p.getVert
+    (fun i hi ↦ p.adj_getVert_succ hi) (by simp)
+
+/-- **A graph is bipartite exactly when all its cycles have even length** (Kőnig). -/
+theorem isBipartite_iff_forall_isCycle_even_length {G : SimpleGraph V} :
+    G.IsBipartite ↔ ∀ ⦃v : V⦄ (p : G.Walk v v), p.IsCycle → Even p.length := by
+  refine ⟨fun h v p _ ↦ isBipartite_iff_forall_walk_even_length.1 h v p, fun h ↦ ?_⟩
+  by_contra hG
+  obtain ⟨n, hn, hn₂, hc⟩ := exists_odd_cycleGraph_isContained_of_not_isBipartite hG
+  obtain ⟨u, q, hq, rfl⟩ := (cycleGraph_isContained_iff hn₂).1 hc
+  exact Nat.not_even_iff_odd.2 hn (h q hq)
+
 /-- **The sign of a two-colouring.** A bipartite graph carries a sign `ε v = ±1`, with values in
 any type with one and an involutive negation, which changes along every edge. -/
 theorem IsBipartite.exists_sign {R : Type*} [One R] [InvolutiveNeg R] {G : SimpleGraph V}
@@ -260,6 +355,62 @@ theorem IsBipartite.exists_sign {R : Type*} [One R] [InvolutiveNeg R] {G : Simpl
     fin_cases x <;> fin_cases y <;> simp
   · beta_reduce
     split_ifs <;> simp
+
+/-- A function whose values add to zero along every edge vanishes throughout the connected
+component of each of its zeros. -/
+theorem Reachable.eq_zero_of_forall_adj_add_eq_zero {R : Type*} [AddZeroClass R]
+    {G : SimpleGraph V} {u : V → R} {x y : V} (h : G.Reachable x y)
+    (hu : ∀ ⦃a b⦄, G.Adj a b → u a + u b = 0) (hx : u x = 0) : u y = 0 := by
+  obtain ⟨p⟩ := h
+  induction p with
+  | nil => exact hx
+  | cons hadj _ ih => exact ih (by simpa [hx] using hu hadj)
+
+/-- If a function with values in a linearly ordered additive monoid adds to zero
+along every edge and does not vanish at some vertex of a connected component, then that
+component is bipartite: the sign of the function is a proper `2`-colouring of it. -/
+theorem ConnectedComponent.isBipartite_induce_supp_of_forall_adj_add_eq_zero {R : Type*}
+    [AddCommMonoid R] [LinearOrder R] [IsOrderedAddMonoid R] {G : SimpleGraph V}
+    (c : G.ConnectedComponent) {u : V → R} (hu : ∀ ⦃a b⦄, G.Adj a b → u a + u b = 0) {x : V}
+    (hx : x ∈ c.supp) (hux : u x ≠ 0) : (G.induce c.supp).IsBipartite := by
+  have hne (y : c.supp) : u y ≠ 0 := fun hy ↦ hux <|
+    (ConnectedComponent.eq.mp (y.property.trans hx.symm)).eq_zero_of_forall_adj_add_eq_zero hu hy
+  refine ⟨Coloring.mk (fun y ↦ if 0 < u y then 0 else 1) fun {a b} hab ↦ ?_⟩
+  have hab' : u a + u b = 0 := hu (induce_adj.mp hab)
+  -- Two values of the same strict sign cannot add to zero.
+  rcases (hne a).lt_or_gt with ha | ha
+  · have hb : 0 < u (b : V) := (hne b).lt_or_gt.resolve_left fun hb ↦
+      ((add_le_of_nonpos_left ha.le).trans_lt hb).ne hab'
+    simp [ha.not_gt, hb]
+  · have hb : ¬0 < u (b : V) := fun hb ↦
+      (hb.trans_le (le_add_of_nonneg_left ha.le)).ne' hab'
+    simp [ha, hb]
+
+/-- **Bipartite components and sign-alternating functions.** Over a nontrivial linearly ordered
+additive group, a graph carries a nonzero function whose values add to zero along every edge
+exactly when some connected component of the graph is bipartite. -/
+theorem exists_ne_zero_forall_adj_add_eq_zero_iff (G : SimpleGraph V) {R : Type*} [AddCommGroup R]
+    [LinearOrder R] [IsOrderedAddMonoid R] [Nontrivial R] :
+    (∃ u : V → R, u ≠ 0 ∧ ∀ ⦃a b⦄, G.Adj a b → u a + u b = 0) ↔
+      ∃ c : G.ConnectedComponent, (G.induce c.supp).IsBipartite := by
+  refine ⟨fun ⟨u, hu0, hu⟩ ↦ ?_, fun ⟨c, hc⟩ ↦ ?_⟩
+  · obtain ⟨x, hx⟩ := Function.ne_iff.mp hu0
+    exact ⟨G.connectedComponentMk x,
+      (G.connectedComponentMk x).isBipartite_induce_supp_of_forall_adj_add_eq_zero hu rfl hx⟩
+  · obtain ⟨r, hr⟩ := exists_ne (0 : R)
+    obtain ⟨ε, hε, hε1⟩ := hc.exists_sign (R := ℤ)
+    obtain ⟨x, hx⟩ := c.nonempty_supp
+    classical
+    refine ⟨fun v ↦ if h : v ∈ c.supp then ε ⟨v, h⟩ • r else 0, Function.ne_iff.mpr ⟨x, ?_⟩,
+      fun a b hab ↦ ?_⟩
+    · rcases hε1 ⟨x, hx⟩ with h | h <;> simp [hx, h, hr]
+    · by_cases ha : a ∈ c.supp
+      · have hb : b ∈ c.supp := (c.mem_supp_congr_adj hab).mp ha
+        simp only [ha, hb, dite_true, ← add_smul,
+          hε (induce_adj.mpr hab : (G.induce c.supp).Adj ⟨a, ha⟩ ⟨b, hb⟩), neg_add_cancel,
+          zero_smul]
+      · have hb : b ∉ c.supp := fun hb ↦ ha ((c.mem_supp_congr_adj hab).mpr hb)
+        simp [ha, hb]
 
 end SimpleGraph
 
@@ -322,15 +473,13 @@ is `SimpleGraph.Coloring.cycleGraph_apply_add_eq_iff_even_val` before reducing `
 length. -/
 private theorem apply_add_natCast_eq_iff_even (c : (cycleGraph (n + 2)).Coloring Bool)
     (v : Fin (n + 2)) (m : ℕ) : c (v + (m : Fin (n + 2))) = c v ↔ Even m := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    set w : Fin (n + 2) := v + (m : Fin (n + 2))
-    have hne := c.valid (show (cycleGraph (n + 2)).Adj w (w + 1) by simp [cycleGraph_adj])
-    rw [Nat.cast_succ, ← add_assoc, Nat.even_add_one, ← ih]
-    revert hne
-    generalize c w = a, c (w + 1) = b, c v = d
-    decide +revert
+  -- The colours of the first `m + 1` nodes from `v` alternate, as consecutive nodes are adjacent.
+  have h := Fin.apply_eq_apply_zero_iff_even (b := fun t : Fin (m + 1) ↦ c (v + (t : ℕ)))
+    (fun t ↦ by
+      have hadj : (cycleGraph (n + 2)).Adj (v + (t : ℕ)) (v + (t : ℕ) + 1) := by
+        simp [cycleGraph_adj]
+      simpa [add_assoc] using c.valid hadj) (Fin.last m)
+  simpa using h
 
 /-- **Colours along a cycle alternate**: in a two-colouring of a cycle graph, moving `k` steps
 around the cycle keeps the colour exactly when `k` is even. -/
