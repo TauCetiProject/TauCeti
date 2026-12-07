@@ -43,8 +43,8 @@ operators over an `RCLike` field, with the structure an instance provides in a c
   preserves the scalar tower with `R`.
 * `AlgHom.lsmul_compHom`: for the module structure defined by a representation
   `φ : A →ₐ[R] Module.End R M`, the action `Algebra.lsmul R R M` is `φ`.
-* `AlgHom.exists_linearEquiv_iff_nonempty_linearEquiv`: linear equivalences intertwining two
-  representations correspond to isomorphisms of the modules they define.
+* `AlgHom.exists_linearEquiv_iff_nonempty_linearEquiv`: a linear equivalence intertwining two
+  representations exists if and only if the modules they define are isomorphic.
 * `IsScalarTower.linearMap_eq_restrictScalars_comp`: in a tower `R → S → A`, the structure map
   `R → A` is the composite of `R → S` and `S → A` as `R`-linear maps.
 * `Submodule.annihilator_restrictScalars_span`: extending an `A`-submodule `N` by an `A`-algebra
@@ -121,8 +121,8 @@ theorem AlgHom.lsmul_compHom {R A M : Type*} [CommSemiring R] [Semiring A] [Alge
   rw [Algebra.lsmul_coe]
   exact MulAction.compHom_smul_def _ _ _
 
-/-- A `R`-linear equivalence intertwining two representations `φ` and `ψ` of `A` is the same as an
-isomorphism of the `A`-modules they define through `Module.compHom`. -/
+/-- An `R`-linear equivalence intertwining two representations `φ` and `ψ` of `A` exists if and
+only if the `A`-modules they define through `Module.compHom` are isomorphic. -/
 theorem AlgHom.exists_linearEquiv_iff_nonempty_linearEquiv {R A M N : Type*} [CommSemiring R]
     [Semiring A] [Algebra R A] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
     (φ : A →ₐ[R] Module.End R M) (ψ : A →ₐ[R] Module.End R N) :

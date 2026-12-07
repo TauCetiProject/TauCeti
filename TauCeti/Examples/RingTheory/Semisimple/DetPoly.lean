@@ -20,9 +20,9 @@ import Mathlib.Algebra.CharP.Lemmas
   determinant polynomials do (`IsSemisimpleModule.nonempty_linearEquiv_iff_detPoly_eq`).
 * For the matrix algebra `M₂(R)` over a commutative ring `R`, with its basis of matrix units, the
   determinant polynomial of the standard module `R²` is the generic determinant
-  `X₀₀ X₁₁ - X₀₁ X₁₀`, and that of two copies of the standard module is its square. For this
-  noncommutative simple algebra, the determinant polynomial of the simple module is the generic
-  `2 × 2` determinant.
+  `X₀₀ X₁₁ - X₀₁ X₁₀`, and that of two copies of the standard module is its square. When `R` is a
+  field, `M₂(R)` is a noncommutative simple algebra and `R²` is its simple module, whose
+  determinant polynomial is therefore the generic `2 × 2` determinant.
 -/
 
 public section
