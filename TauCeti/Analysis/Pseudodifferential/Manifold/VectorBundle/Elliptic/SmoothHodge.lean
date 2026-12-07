@@ -6,9 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.HilbertComplex
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Cokernel
+public import TauCeti.Geometry.Manifold.DifferentialOperator.Complexification.Section
+public import TauCeti.Geometry.Manifold.DifferentialOperator.FormalAdjoint.Complexification
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjointMaximal
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Complex
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Complexification
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
+import TauCeti.LinearAlgebra.Submodule.Compl
 
 /-!
 # The smooth Hodge theory of an elliptic complex on a compact manifold
@@ -54,6 +59,29 @@ regularity for this realization then gives the Hodge theory of the complex of sm
   the space of smooth harmonic sections
   (`TauCeti.IsSectionClassicalElliptic.finrank_ker_quotient_range`).
 
+**Real fibre metrics.** The complexification `ℂ ⊗ V` of a real bundle with a Riemannian metric
+carries the complexified metric `g_ℂ(s + i t, s' + i t') = g(s, s') + g(t, t')`, a real inner
+product invariant under `i`
+(`Bundle.ContMDiffRiemannianMetric.complexificationRealInnerProductSpace`). Its real structure is
+that of `ℂ ⊗ V`, not the restriction of scalars of a Hermitian metric, so the statements above do
+not apply to it. For fibres with real inner products, that of `F` invariant
+under `i`, and formal adjoints for them (`LinearMap.IsFormalAdjoint`), the formally self-adjoint
+Laplacian `Δ = P P' + Q' Q`, elliptic of some order, splits the smooth sections as
+`Γ(F) = Δ Γ(F) ⊕ ker Δ` (`TauCeti.IsSectionClassicalElliptic.isCompl_range_ker_of_isFormalAdjoint`)
+with `ker Δ = ker P' ∩ ker Q`. Hence `ker Q = range P + ker P' ∩ ker Q`
+(`TauCeti.IsSectionClassicalElliptic.ker_eq_range_sup_ker_inf_ker_of_isFormalAdjoint`), and the
+cohomology `ker Q ⧸ range P` has the dimension of the smooth harmonic sections
+(`TauCeti.IsSectionClassicalElliptic.finrank_ker_quotient_range_of_isFormalAdjoint`).
+
+**Complexifications of real complexes.** Let `Γ(V) --P--> Γ(W) --Q--> Γ(U)` be a complex of real
+operators between real bundles with smooth Riemannian metrics, with formal adjoints `P'` and `Q'`,
+whose complexified Laplacian is elliptic. A complex section is killed by `P'_ℂ` and `Q_ℂ` exactly
+when its real and imaginary parts are killed by `P'` and `Q`, so the cohomology
+`ker Q_ℂ ⧸ range P_ℂ` of the complexified complex has complex dimension the real dimension of the
+real harmonic sections
+(`TauCeti.IsSectionClassicalElliptic.finrank_ker_quotient_range_complexifyLinearMap`). For the de
+Rham complex this is `TauCeti.finrank_ker_complexifyLinearMap_mextDerivSection_quotient_range`.
+
 ## Main results
 
 * `TauCeti.toLp_mem_domain_hodgeLaplacian`, `TauCeti.hodgeLaplacian_toLp`: on smooth sections
@@ -73,6 +101,12 @@ regularity for this realization then gives the Hodge theory of the complex of sm
   `TauCeti.IsSectionClassicalElliptic.finiteDimensional_ker_quotient_range`,
   `TauCeti.IsSectionClassicalElliptic.finrank_ker_quotient_range`: the smooth cohomology is finite
   dimensional and represented by the smooth harmonic sections.
+* `TauCeti.IsSectionClassicalElliptic.ker_eq_range_sup_ker_inf_ker_of_isFormalAdjoint`,
+  `TauCeti.IsSectionClassicalElliptic.finrank_ker_quotient_range_of_isFormalAdjoint`: the same for
+  real fibre metrics invariant under `i`.
+* `TauCeti.IsSectionClassicalElliptic.finrank_ker_quotient_range_complexifyLinearMap`: the smooth
+  cohomology of the complexification of a real elliptic complex has the dimension of its real
+  harmonic sections.
 
 ## References
 
@@ -746,5 +780,231 @@ theorem IsSectionClassicalElliptic.finrank_ker_quotient_range
 
 
 end SmoothHodge
+
+/-! ### Fibres with real inner products invariant under `i` -/
+
+section IsFormalAdjoint
+
+open scoped RealInnerProductSpace
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ]
+  (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+  {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+  {E : M → Type*} [TopologicalSpace (TotalSpace V E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, InnerProductSpace ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, IsScalarTower ℝ ℂ (E x)]
+  [FiberBundle V E] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E]
+  {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+  {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, NormedAddCommGroup (F x)]
+  [∀ x, InnerProductSpace ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, IsScalarTower ℝ ℂ (F x)]
+  [FiberBundle W F] [VectorBundle ℝ W F] [VectorBundle ℂ W F]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F]
+  {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [FiniteDimensional ℂ X]
+  {G : M → Type*} [TopologicalSpace (TotalSpace X G)] [∀ x, NormedAddCommGroup (G x)]
+  [∀ x, InnerProductSpace ℝ (G x)] [∀ x, Module ℂ (G x)] [∀ x, IsScalarTower ℝ ℂ (G x)]
+  [FiberBundle X G] [VectorBundle ℝ X G] [VectorBundle ℂ X G]
+  [ContMDiffVectorBundle ∞ X G 𝓘(ℝ, CoordinateSpace n)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ X G]
+  {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+  {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+  {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); X, G⟯}
+  {Q' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); X, G⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {r : ℝ}
+  (hF : ∀ x (v w : F x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
+
+include hμ hF
+
+omit [FiniteDimensional ℂ V] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [FiniteDimensional ℂ X] [ContMDiffVectorBundle ∞ X G 𝓘(ℝ, CoordinateSpace n)] in
+/-- **Closed smooth sections are exact up to harmonic ones**, for fibres with real inner products
+invariant under `i`. On a compact manifold with a finite measure `μ` having a smooth positive
+density, let `Γ(E) --P--> Γ(F) --Q--> Γ(G)` be a complex, `Q ∘ P = 0`, of complex-linear
+operators between bundles with smooth real fibre metrics, that of `F` invariant under `i`, with
+formal adjoints `P'` and `Q'` for `μ` and these metrics, whose Laplacian `P P' + Q' Q` is an
+elliptic classical pseudodifferential operator of some order `r`. Then a smooth section `f` of `F`
+with `Q f = 0` is the sum of an element of the range of `P` and a smooth harmonic section, killed
+by `P'` and `Q`.
+
+This is `TauCeti.IsSectionClassicalElliptic.ker_eq_range_sup_ker_inf_ker` for real fibre metrics
+invariant under `i`, the form in which the complexifications of real bundles carry their metrics
+(`Bundle.ContMDiffRiemannianMetric.complexificationRealInnerProductSpace`). The real structure of
+such fibres is that of `ℂ ⊗ V`, not the restriction of scalars of a Hermitian metric, so the
+Hermitian statement does not apply to them. -/
+theorem IsSectionClassicalElliptic.ker_eq_range_sup_ker_inf_ker_of_isFormalAdjoint
+    (hΔ : IsSectionClassicalElliptic r (P ∘ₗ P' + Q' ∘ₗ Q))
+    (hΔr : P ∘ₗ P' + Q' ∘ₗ Q ∈ sectionClassicalPseudodifferentialOperators r)
+    (hPP' : (P.restrictScalars ℝ).IsFormalAdjoint (P'.restrictScalars ℝ) μ)
+    (hQQ' : (Q.restrictScalars ℝ).IsFormalAdjoint (Q'.restrictScalars ℝ) μ) (hQP : Q ∘ₗ P = 0) :
+    LinearMap.ker Q = LinearMap.range P ⊔ (LinearMap.ker P' ⊓ LinearMap.ker Q) := by
+  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := V) (V := E)
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := W) (V := F)
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := X) (V := G)
+  -- The Laplacian `Δ = P P' + Q' Q` is its own formal adjoint.
+  have hΔΔ : ((P ∘ₗ P' + Q' ∘ₗ Q).restrictScalars ℝ).IsFormalAdjoint
+      ((P ∘ₗ P' + Q' ∘ₗ Q).restrictScalars ℝ) μ := by
+    rw [LinearMap.restrictScalars_add, LinearMap.restrictScalars_comp,
+      LinearMap.restrictScalars_comp]
+    exact hPP'.isFormalAdjoint_comp_add_comp hQQ'
+  refine le_antisymm (fun f hf ↦ ?_) (sup_le (LinearMap.range_le_ker_iff.2 hQP) inf_le_right)
+  -- Decompose `f = Δ w + h` with `Δ h = 0`, so that `P' h = 0` and `Q h = 0`.
+  obtain ⟨_, ⟨w, rfl⟩, h, hh, rfl⟩ := Submodule.mem_sup.1
+    ((hΔ.isCompl_range_ker_of_isFormalAdjoint hμ hF hF hΔr hΔΔ).sup_eq_top ▸
+      Submodule.mem_top (x := f))
+  have hh' : h ∈ LinearMap.ker P' ⊓ LinearMap.ker Q := by
+    have h' : h ∈ LinearMap.ker (P.restrictScalars ℝ ∘ₗ P'.restrictScalars ℝ +
+        Q'.restrictScalars ℝ ∘ₗ Q.restrictScalars ℝ) := hh
+    rw [hPP'.ker_comp_add_comp_eq_inf_ker hQQ'] at h'
+    exact h'
+  -- `Q' (Q w)` lies in the range of `Q'` and, since `Q f = 0`, in the kernel of `Q`, so it is `0`.
+  have hQw : Q' (Q w) = 0 := by
+    refine Submodule.disjoint_def.1 hQQ'.symm.disjoint_range_ker _ ⟨Q w, rfl⟩ ?_
+    have hQPw : Q (P (P' w)) = 0 := by simpa using LinearMap.congr_fun hQP (P' w)
+    have h0 := LinearMap.mem_ker.1 hf
+    simp only [LinearMap.add_apply, LinearMap.comp_apply, map_add, hQPw, zero_add,
+      LinearMap.mem_ker.1 hh'.2, add_zero] at h0
+    simpa using h0
+  simp only [LinearMap.add_apply, LinearMap.comp_apply, hQw, add_zero]
+  exact Submodule.add_mem_sup ⟨_, rfl⟩ hh'
+
+omit [FiniteDimensional ℂ V] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
+  [FiniteDimensional ℂ X] [ContMDiffVectorBundle ∞ X G 𝓘(ℝ, CoordinateSpace n)] in
+/-- **The smooth cohomology of an elliptic complex is represented by harmonic sections**, for
+fibres with real inner products invariant under `i`. Under the hypotheses of
+`TauCeti.IsSectionClassicalElliptic.ker_eq_range_sup_ker_inf_ker_of_isFormalAdjoint`, the
+cohomology `ker Q ⧸ range P` of the complex of smooth sections at `F` has the dimension of the
+space of smooth harmonic sections, killed by `P'` and `Q`. This is
+`TauCeti.IsSectionClassicalElliptic.finrank_ker_quotient_range` for real fibre metrics. -/
+theorem IsSectionClassicalElliptic.finrank_ker_quotient_range_of_isFormalAdjoint
+    (hΔ : IsSectionClassicalElliptic r (P ∘ₗ P' + Q' ∘ₗ Q))
+    (hΔr : P ∘ₗ P' + Q' ∘ₗ Q ∈ sectionClassicalPseudodifferentialOperators r)
+    (hPP' : (P.restrictScalars ℝ).IsFormalAdjoint (P'.restrictScalars ℝ) μ)
+    (hQQ' : (Q.restrictScalars ℝ).IsFormalAdjoint (Q'.restrictScalars ℝ) μ) (hQP : Q ∘ₗ P = 0) :
+    Module.finrank ℂ (LinearMap.ker Q ⧸ (LinearMap.range P).comap (LinearMap.ker Q).subtype) =
+      Module.finrank ℂ ↥(LinearMap.ker P' ⊓ LinearMap.ker Q) := by
+  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+    (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) (F := W) (V := F)
+  have hker := hΔ.ker_eq_range_sup_ker_inf_ker_of_isFormalAdjoint hμ hF hΔr hPP' hQQ' hQP
+  -- Inside `ker Q`, the range of `P` and the harmonic sections are complementary.
+  have hc : IsCompl ((LinearMap.range P).comap (LinearMap.ker Q).subtype)
+      ((LinearMap.ker P' ⊓ LinearMap.ker Q).comap (LinearMap.ker Q).subtype) := by
+    refine Submodule.isCompl_comap_subtype_iff.2 ⟨?_, ?_⟩
+    · refine Submodule.disjoint_def.2 fun x hx hx' ↦ ?_
+      obtain ⟨u, rfl⟩ := hx.2
+      exact Submodule.disjoint_def.1 hPP'.disjoint_range_ker _ ⟨u, rfl⟩ hx'.2.1
+    · rw [inf_eq_right.2 (LinearMap.range_le_ker_iff.2 hQP),
+        inf_eq_right.2 (inf_le_right : LinearMap.ker P' ⊓ LinearMap.ker Q ≤ _)]
+      exact hker.le
+  rw [(Submodule.quotientEquivOfIsCompl _ _ hc).finrank_eq,
+    (Submodule.comapSubtypeEquivOfLe inf_le_right).finrank_eq]
+
+end IsFormalAdjoint
+
+/-! ### Complexifications of real complexes -/
+
+section Complexification
+
+open ContMDiffSection
+open scoped TensorProduct RealInnerProductSpace
+
+variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
+  [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
+  [MeasurableSpace M] [BorelSpace M] {μ : Measure M} [IsFiniteMeasure μ]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)]
+  [∀ x, ContinuousSMul ℝ (V x)] [FiberBundle F V] [VectorBundle ℝ F V]
+  [∀ x, TopologicalSpace (ℂ ⊗[ℝ] V x)] [∀ x, IsComplexificationTopology (V x)]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+  {W : M → Type*} [TopologicalSpace (TotalSpace G W)] [∀ x, AddCommGroup (W x)]
+  [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)] [∀ x, IsTopologicalAddGroup (W x)]
+  [∀ x, ContinuousSMul ℝ (W x)] [FiberBundle G W] [VectorBundle ℝ G W]
+  [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, CoordinateSpace n)]
+  [∀ x, TopologicalSpace (ℂ ⊗[ℝ] W x)] [∀ x, IsComplexificationTopology (W x)]
+  {K : Type*} [NormedAddCommGroup K] [NormedSpace ℝ K]
+  {U : M → Type*} [TopologicalSpace (TotalSpace K U)] [∀ x, AddCommGroup (U x)]
+  [∀ x, Module ℝ (U x)] [∀ x, TopologicalSpace (U x)] [∀ x, IsTopologicalAddGroup (U x)]
+  [∀ x, ContinuousSMul ℝ (U x)] [FiberBundle K U] [VectorBundle ℝ K U]
+  [∀ x, TopologicalSpace (ℂ ⊗[ℝ] U x)] [∀ x, IsComplexificationTopology (U x)]
+  {gV : ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ F V}
+  {gW : ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ G W}
+  {gU : ContMDiffRiemannianMetric 𝓘(ℝ, CoordinateSpace n) ∞ K U}
+  {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯}
+  {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯}
+  {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); K, U⟯}
+  {Q' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); K, U⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); G, W⟯} {r : ℝ}
+
+/-- **The smooth cohomology of the complexification of a real elliptic complex.** On a compact
+manifold with a finite measure `μ` having a smooth positive density, let
+`Γ(V) --P--> Γ(W) --Q--> Γ(U)` be a complex, `Q ∘ P = 0`, of real operators between real bundles
+with smooth Riemannian metrics `gV`, `gW`, `gU`, with formal adjoints `P'` and `Q'` for `μ` and
+these metrics, such that the complexification of the Laplacian `P P' + Q' Q` is an elliptic
+classical pseudodifferential operator of some order `r`. Then the cohomology
+`ker Q_ℂ ⧸ range P_ℂ` at `ℂ ⊗ W` of the complexified complex of smooth sections has complex
+dimension the real dimension of the space of smooth real harmonic sections, killed by `P'` and
+`Q`.
+
+The complexified Laplacian is formally self-adjoint for the complexified metrics
+`g_ℂ(s + i t, s' + i t') = g(s, s') + g(t, t')`, which are invariant under `i`, so
+`TauCeti.IsSectionClassicalElliptic.finrank_ker_quotient_range_of_isFormalAdjoint` identifies this
+cohomology with the complex harmonic sections, killed by `P'_ℂ` and `Q_ℂ`. These are the sections
+whose real and imaginary parts are real harmonic sections, the complexification of the real
+harmonic sections (`ContMDiffSection.finrank_eq_finrank_of_forall_mem_iff`). -/
+theorem IsSectionClassicalElliptic.finrank_ker_quotient_range_complexifyLinearMap
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hΔ : IsSectionClassicalElliptic r (complexifyLinearMap (P ∘ₗ P' + Q' ∘ₗ Q)))
+    (hΔr : complexifyLinearMap (P ∘ₗ P' + Q' ∘ₗ Q) ∈ sectionClassicalPseudodifferentialOperators r)
+    (hPP' : ((WithFiberMetric.contMDiffSectionEquiv (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
+        gW.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
+        gV.toContinuousRiemannianMetric).symm.toLinearMap).IsFormalAdjoint
+      ((WithFiberMetric.contMDiffSectionEquiv (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
+        gV.toContinuousRiemannianMetric).toLinearMap ∘ₗ P' ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
+        gW.toContinuousRiemannianMetric).symm.toLinearMap) μ)
+    (hQQ' : ((WithFiberMetric.contMDiffSectionEquiv (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
+        gU.toContinuousRiemannianMetric).toLinearMap ∘ₗ Q ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
+        gW.toContinuousRiemannianMetric).symm.toLinearMap).IsFormalAdjoint
+      ((WithFiberMetric.contMDiffSectionEquiv (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
+        gW.toContinuousRiemannianMetric).toLinearMap ∘ₗ Q' ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
+        gU.toContinuousRiemannianMetric).symm.toLinearMap) μ)
+    (hQP : Q ∘ₗ P = 0) :
+    Module.finrank ℂ (LinearMap.ker (complexifyLinearMap Q) ⧸
+        (LinearMap.range (complexifyLinearMap P)).comap
+          (LinearMap.ker (complexifyLinearMap Q)).subtype) =
+      Module.finrank ℝ ↥(LinearMap.ker P' ⊓ LinearMap.ker Q) := by
+  -- Install the complexified metrics on the fibres of `ℂ ⊗ V`, `ℂ ⊗ W` and `ℂ ⊗ U`, keeping
+  -- their topologies and their real and complex module structures.
+  let : ∀ x, NormedAddCommGroup (ℂ ⊗[ℝ] V x) := gV.complexificationNormedAddCommGroup
+  let : ∀ x, InnerProductSpace ℝ (ℂ ⊗[ℝ] V x) := gV.complexificationRealInnerProductSpace
+  let : ∀ x, NormedAddCommGroup (ℂ ⊗[ℝ] W x) := gW.complexificationNormedAddCommGroup
+  let : ∀ x, InnerProductSpace ℝ (ℂ ⊗[ℝ] W x) := gW.complexificationRealInnerProductSpace
+  let : ∀ x, NormedAddCommGroup (ℂ ⊗[ℝ] U x) := gU.complexificationNormedAddCommGroup
+  let : ∀ x, InnerProductSpace ℝ (ℂ ⊗[ℝ] U x) := gU.complexificationRealInnerProductSpace
+  have := gV.isContMDiffRiemannianBundle_complexification
+  have := gW.isContMDiffRiemannianBundle_complexification
+  have := gU.isContMDiffRiemannianBundle_complexification
+  -- The complexified metric of `W` is invariant under multiplication by `i`.
+  have hI (x : M) (v w : ℂ ⊗[ℝ] W x) : ⟪Complex.I • v, Complex.I • w⟫_ℝ = ⟪v, w⟫_ℝ := by
+    rw [gW.complexificationRealInnerProductSpace_inner,
+      gW.complexificationRealInnerProductSpace_inner, gW.complexification_inner_smul_I]
+  rw [map_add, complexifyLinearMap_comp, complexifyLinearMap_comp] at hΔ hΔr
+  rw [hΔ.finrank_ker_quotient_range_of_isFormalAdjoint hμ hI hΔr
+    hPP'.isFormalAdjoint_complexifyLinearMap hQQ'.isFormalAdjoint_complexifyLinearMap
+    (by rw [← complexifyLinearMap_comp, hQP, map_zero])]
+  refine finrank_eq_finrank_of_forall_mem_iff fun s ↦ ?_
+  simp only [Submodule.mem_inf, mem_ker_complexifyLinearMap_iff]
+  tauto
+
+end Complexification
 
 end TauCeti

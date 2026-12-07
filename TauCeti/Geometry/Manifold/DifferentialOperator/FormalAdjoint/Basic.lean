@@ -60,6 +60,10 @@ every compactly supported smooth function `φ`.
   on compactly supported sections.
 * `LinearMap.IsFormalAdjoint.ker_comp_add_comp_eq_inf_ker`: on a compact manifold, the kernel of a
   Laplacian `P Q + R' R` built from formal adjoints is `ker Q ⊓ ker R`.
+* `LinearMap.IsFormalAdjoint.disjoint_range_ker`,
+  `LinearMap.IsFormalAdjoint.isFormalAdjoint_comp_add_comp`: on a compact manifold, the range of
+  an operator meets the kernel of its formal adjoint only in `0`, and Laplacians are formally
+  self-adjoint.
 * `LinearMap.IsFormalAdjoint.unique`: uniqueness of formal adjoints.
 * `LinearMap.IsFormalAdjoint.formalAdjoint_eq`,
   `LinearMap.IsFormalAdjoint.formalAdjoint_formalAdjoint`: the formal adjoint is characterized by
@@ -318,6 +322,41 @@ theorem IsFormalAdjoint.ker_comp_add_comp_eq_inf_ker (hPQ : P.IsFormalAdjoint Q 
   exact ⟨ContMDiffSection.eq_zero_of_integral_inner_self_eq_zero
       (Q u).isClosed_tsupport.isCompact h'.1,
     ContMDiffSection.eq_zero_of_integral_inner_self_eq_zero (R u).isClosed_tsupport.isCompact h'.2⟩
+
+omit [IsContinuousRiemannianBundle F V] [IsContinuousRiemannianBundle F'' U] in
+/-- **The range of an operator meets the kernel of its formal adjoint trivially.** Over a compact
+manifold, if `Q` is a formal adjoint of `P : Γ(V) → Γ(W)`, then `Q (P u) = 0` forces `P u = 0`,
+since `∫ ‖P u‖² dμ = ∫ ⟪u, Q (P u)⟫ dμ`. -/
+theorem IsFormalAdjoint.disjoint_range_ker (hPQ : P.IsFormalAdjoint Q μ) :
+    Disjoint (range P) (ker Q) := by
+  rw [Submodule.disjoint_def]
+  rintro _ ⟨u, rfl⟩ hu
+  refine ContMDiffSection.eq_zero_of_integral_inner_self_eq_zero (μ := μ)
+    (P u).isClosed_tsupport.isCompact ?_
+  rw [hPQ.integral_inner_eq (.inl u.isClosed_tsupport.isCompact), mem_ker.1 hu]
+  simp
+
+omit [μ.IsOpenPosMeasure] [IsContinuousRiemannianBundle F V] [IsContinuousRiemannianBundle F'' U]
+  in
+/-- **Laplacians are formally self-adjoint on a compact manifold.** If `Q` is a formal adjoint of
+`P : Γ(V) → Γ(W)` and `R'` one of `R : Γ(W) → Γ(U)`, then the Laplacian `P Q + R' R` at `W` is its
+own formal adjoint: both sides of the adjoint identity are `∫ ⟪Q s, Q t⟫ dμ + ∫ ⟪R s, R t⟫ dμ`.
+Unlike `LinearMap.IsFormalAdjoint.comp`, this needs no hypothesis on supports, since every section
+of a bundle over a compact manifold has compact support. -/
+theorem IsFormalAdjoint.isFormalAdjoint_comp_add_comp (hPQ : P.IsFormalAdjoint Q μ)
+    (hRR' : R.IsFormalAdjoint R' μ) :
+    (P ∘ₗ Q + R' ∘ₗ R).IsFormalAdjoint (P ∘ₗ Q + R' ∘ₗ R) μ := by
+  intro s t _
+  have hs := s.isClosed_tsupport.isCompact
+  have ht := t.isClosed_tsupport.isCompact
+  simp only [LinearMap.add_apply, LinearMap.comp_apply, ContMDiffSection.coe_add, Pi.add_apply,
+    inner_add_left, inner_add_right]
+  rw [integral_add (ContMDiffSection.integrable_inner (.inr ht))
+      (ContMDiffSection.integrable_inner (.inr ht)),
+    integral_add (ContMDiffSection.integrable_inner (.inl hs))
+      (ContMDiffSection.integrable_inner (.inl hs)),
+    hPQ.integral_inner_eq (.inr ht), hRR'.symm.integral_inner_eq (.inr ht),
+    ← hPQ.symm.integral_inner_eq (.inl hs), ← hRR'.integral_inner_eq (.inl hs)]
 
 end Laplacian
 

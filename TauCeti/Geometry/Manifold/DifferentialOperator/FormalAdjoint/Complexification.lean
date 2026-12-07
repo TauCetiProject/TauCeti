@@ -77,6 +77,9 @@ and `i P_ℂ σ = P_ℂ (i σ)`, so the second identity is the first one applied
 * `LinearMap.IsFormalAdjoint.integral_complexification_inner_complexifyLinearMap`: for operators
   not enlarging supports, the adjoint identity for the complexified metrics `g_ℂ` when one of the
   two sections has compact support.
+* `LinearMap.IsFormalAdjoint.isFormalAdjoint_complexifyLinearMap`: on a compact manifold, the
+  complexifications are formal adjoints of each other for the complexified metrics, the real parts
+  of the Hermitian metrics.
 * `LinearMap.IsFormalAdjoint.integral_complexificationInnerProductSpace_inner_complexifyLinearMap`:
   for operators not enlarging supports, the Hermitian adjoint identity when one of the two
   sections has compact support.
@@ -256,6 +259,60 @@ theorem isFormalAdjoint_iff_forall_integral_inner_complexifyLinearMap_eq [Compac
     coe_zero, Pi.zero_apply, inner_zero_left, inner_zero_right, add_zero, sub_zero,
     Complex.ofReal_zero, mul_zero, integral_complex_ofReal, Complex.ofReal_inj] at h₁
   simpa [eV, eW] using h₁
+
+/-- **Complexified formal adjoints for the complexified metrics.** On a compact manifold, let `Q`
+be a formal adjoint of `P` for the Riemannian metrics `gV` on `V` and `gW` on `W` and the measure
+`μ`, that is, on the copies of `V` and `W` carrying these metrics. Then `Q_ℂ` is a formal adjoint
+of `P_ℂ`, as real operators, for `μ` and the complexified metrics
+`g_ℂ(s + i t, s' + i t') = g(s, s') + g(t, t')` on `ℂ ⊗ V` and `ℂ ⊗ W`, the real parts of their
+Hermitian metrics. This is the form of `LinearMap.IsFormalAdjoint.complexifyLinearMap` for metrics
+given as data rather than as the inner products of the fibres. -/
+theorem IsFormalAdjoint.isFormalAdjoint_complexifyLinearMap [CompactSpace M] [MeasurableSpace M]
+    [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
+    {gV : ContMDiffRiemannianMetric I n F V} {gW : ContMDiffRiemannianMetric I n G W}
+    {P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; G, W⟯} {Q : Cₛ^∞⟮I; G, W⟯ →ₗ[ℝ] Cₛ^∞⟮I; F, V⟯}
+    (h : ((WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        gW.toContinuousRiemannianMetric).toLinearMap ∘ₗ P ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        gV.toContinuousRiemannianMetric).symm.toLinearMap).IsFormalAdjoint
+      ((WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        gV.toContinuousRiemannianMetric).toLinearMap ∘ₗ Q ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        gW.toContinuousRiemannianMetric).symm.toLinearMap) μ) :
+    letI : ∀ x, NormedAddCommGroup (ℂ ⊗[ℝ] V x) := gV.complexificationNormedAddCommGroup
+    letI : ∀ x, InnerProductSpace ℝ (ℂ ⊗[ℝ] V x) := gV.complexificationRealInnerProductSpace
+    letI : ∀ x, NormedAddCommGroup (ℂ ⊗[ℝ] W x) := gW.complexificationNormedAddCommGroup
+    letI : ∀ x, InnerProductSpace ℝ (ℂ ⊗[ℝ] W x) := gW.complexificationRealInnerProductSpace
+    ((complexifyLinearMap P).restrictScalars ℝ).IsFormalAdjoint
+      ((complexifyLinearMap Q).restrictScalars ℝ) μ := by
+  set eV := WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+    gV.toContinuousRiemannianMetric
+  set eW := WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+    gW.toContinuousRiemannianMetric
+  -- The real adjoint identity, read on the copies carrying the metrics.
+  have key (a : Cₛ^∞⟮I; F, V⟯) (b : Cₛ^∞⟮I; G, W⟯) :
+      ∫ x, ⟪eW (P a) x, eW b x⟫_ℝ ∂μ = ∫ x, ⟪eV a x, eV (Q b) x⟫_ℝ ∂μ := by
+    simpa [eV, eW] using h.integral_inner_eq (s := eV a) (t := eW b)
+      (.inl (eV a).isClosed_tsupport.isCompact)
+  have hV (a b : Cₛ^∞⟮I; F, V⟯) (x : M) : gV.inner x (a x) (b x) = ⟪eV a x, eV b x⟫_ℝ := by
+    simp [eV]
+  have hW (a b : Cₛ^∞⟮I; G, W⟯) (x : M) : gW.inner x (a x) (b x) = ⟪eW a x, eW b x⟫_ℝ := by
+    simp [eW]
+  let : ∀ x, NormedAddCommGroup (ℂ ⊗[ℝ] V x) := gV.complexificationNormedAddCommGroup
+  let : ∀ x, InnerProductSpace ℝ (ℂ ⊗[ℝ] V x) := gV.complexificationRealInnerProductSpace
+  let : ∀ x, NormedAddCommGroup (ℂ ⊗[ℝ] W x) := gW.complexificationNormedAddCommGroup
+  let : ∀ x, InnerProductSpace ℝ (ℂ ⊗[ℝ] W x) := gW.complexificationRealInnerProductSpace
+  refine isFormalAdjoint_iff.2 fun s t _ ↦ ?_
+  simp only [LinearMap.restrictScalars_apply,
+    ContMDiffRiemannianMetric.complexificationRealInnerProductSpace_inner,
+    ContMDiffRiemannianMetric.complexification_inner, ← realPartLinearMap_apply,
+    ← imaginaryPartLinearMap_apply, realPartLinearMap_complexifyLinearMap,
+    imaginaryPartLinearMap_complexifyLinearMap, hV, hW]
+  -- Every smooth section over the compact `M` has compact support.
+  have hK (σ : Cₛ^∞⟮I; G, W⟯) : IsCompact (eW σ).tsupport := (eW σ).isClosed_tsupport.isCompact
+  have hK' (σ : Cₛ^∞⟮I; F, V⟯) : IsCompact (eV σ).tsupport := (eV σ).isClosed_tsupport.isCompact
+  rw [integral_add (integrable_inner (.inr (hK _))) (integrable_inner (.inr (hK _))),
+    integral_add (integrable_inner (.inl (hK' _))) (integrable_inner (.inl (hK' _))), key, key]
 
 end LinearMap
 

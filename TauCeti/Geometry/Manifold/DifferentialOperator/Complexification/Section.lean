@@ -20,7 +20,12 @@ complexification. For a complex multiplier, decompose it into its real part plus
 imaginary part and use complex linearity of the commutator in the multiplier.
 
 If the complexified operator has a finite-dimensional kernel, so does the original one
-(`ContMDiffSection.finiteDimensional_ker_of_complexifyLinearMap`).
+(`ContMDiffSection.finiteDimensional_ker_of_complexifyLinearMap`). More precisely, a section lies
+in the kernel of the complexified operator exactly when its real and imaginary parts lie in the
+kernel of the original one (`ContMDiffSection.mem_ker_complexifyLinearMap_iff`), and a complex
+space of sections cut out by its real and imaginary parts in this way is the complexification of
+the real space, of complex dimension its real dimension
+(`ContMDiffSection.finrank_eq_finrank_of_forall_mem_iff`).
 -/
 
 public noncomputable section
@@ -126,6 +131,53 @@ theorem finiteDimensional_ker_of_complexifyLinearMap {D : Cₛ^r⟮I; F, V⟯ �
   · simp [complexifyLinearMap_oneTmulLinearMap, LinearMap.mem_ker.1 hs]
   · intro s t hst
     simpa using congrArg (realPartLinearMap I F r V ∘ Subtype.val) hst
+
+/-- A section of the complexified bundle is killed by the complexification of `D` exactly when
+its real and imaginary parts are killed by `D`. -/
+theorem mem_ker_complexifyLinearMap_iff {D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] Cₛ^r'⟮I; G, W⟯}
+    {s : Γℂ⟮F, V; r⟯} :
+    s ∈ LinearMap.ker (complexifyLinearMap D) ↔
+      realPartLinearMap I F r V s ∈ LinearMap.ker D ∧
+        imaginaryPartLinearMap I F r V s ∈ LinearMap.ker D := by
+  simp only [LinearMap.mem_ker, ← realPartLinearMap_complexifyLinearMap,
+    ← imaginaryPartLinearMap_complexifyLinearMap]
+  refine ⟨fun h ↦ by simp [h], fun ⟨h₁, h₂⟩ ↦ ?_⟩
+  rw [← oneTmulLinearMap_realPartLinearMap_add_ITmulLinearMap_imaginaryPartLinearMap
+    (complexifyLinearMap D s), h₁, h₂, map_zero, map_zero, add_zero]
+
+/-- **Dimension of a complexified space of sections.** If a complex subspace `P` of the sections
+of the complexified bundle `ℂ ⊗ V` consists of the sections whose real and imaginary parts lie in
+a real subspace `p` of the sections of `V`, then `P` is the complexification `ℂ ⊗ p` of `p`, so its
+complex dimension is the real dimension of `p`. -/
+theorem finrank_eq_finrank_of_forall_mem_iff {P : Submodule ℂ Γℂ⟮F, V; r⟯}
+    {p : Submodule ℝ Cₛ^r⟮I; F, V⟯}
+    (h : ∀ s, s ∈ P ↔ realPartLinearMap I F r V s ∈ p ∧ imaginaryPartLinearMap I F r V s ∈ p) :
+    Module.finrank ℂ P = Module.finrank ℝ p := by
+  -- `z ⊗ a ↦ z • (1 ⊗ a)` is an isomorphism from `ℂ ⊗ p` onto `P`.
+  let f : ℂ ⊗[ℝ] p →ₗ[ℂ] Γℂ⟮F, V; r⟯ :=
+    ((oneTmulLinearMap I F r V).restrictScalars ℝ ∘ₗ p.subtype).liftBaseChange ℂ
+  have hf (a b : p) : f (1 ⊗ₜ a + Complex.I ⊗ₜ b) =
+      oneTmulLinearMap I F r V a + ITmulLinearMap I F r V b := by
+    simp [f, I_smul_oneTmulLinearMap]
+  have hinj : Function.Injective f := by
+    refine (injective_iff_map_eq_zero f).2 fun u hu ↦ ?_
+    obtain ⟨a, b, rfl⟩ := exists_one_tmul_add_I_tmul u
+    rw [hf] at hu
+    have ha := congrArg (realPartLinearMap I F r V) hu
+    have hb := congrArg (imaginaryPartLinearMap I F r V) hu
+    simp only [map_add, realPartLinearMap_oneTmulLinearMap, realPartLinearMap_ITmulLinearMap,
+      imaginaryPartLinearMap_oneTmulLinearMap, imaginaryPartLinearMap_ITmulLinearMap, map_zero,
+      add_zero, zero_add, ZeroMemClass.coe_eq_zero] at ha hb
+    simp [ha, hb]
+  have hrange : LinearMap.range f = P := by
+    ext s
+    refine ⟨?_, fun hs ↦ ?_⟩
+    · rintro ⟨u, rfl⟩
+      obtain ⟨a, b, rfl⟩ := exists_one_tmul_add_I_tmul u
+      simp [h, hf]
+    · obtain ⟨ha, hb⟩ := (h s).1 hs
+      exact ⟨1 ⊗ₜ ⟨_, ha⟩ + Complex.I ⊗ₜ ⟨_, hb⟩, by simp [hf]⟩
+  rw [← hrange, ← (LinearEquiv.ofInjective f hinj).finrank_eq, Module.finrank_baseChange]
 
 /-- Complexification commutes with composition of section operators. -/
 theorem complexifyLinearMap_comp {r'' : ℕ∞ω} {K : Type*} [NormedAddCommGroup K] [NormedSpace ℝ K]
