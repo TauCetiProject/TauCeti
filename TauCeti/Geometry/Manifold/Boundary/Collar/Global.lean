@@ -69,6 +69,11 @@ theorem isCollared_prodMkLeft :
 /-- An existential collar is precisely a map together with collar data. -/
 theorem isCollared_iff : IsCollared f ↔ ∃ c, IsCollar f c := Iff.rfl
 
+/-- A map out of an empty space, such as the inclusion of an empty boundary, is collared by the
+empty map. -/
+theorem isCollared_of_isEmpty [IsEmpty N] (f : N → M) : IsCollared f :=
+  ⟨fun p ↦ isEmptyElim p.1, IsOpenEmbedding.of_isEmpty _, fun x ↦ isEmptyElim x⟩
+
 namespace IsCollar
 
 variable (h : IsCollar f c)
