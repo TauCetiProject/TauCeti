@@ -376,6 +376,24 @@ lemma Rep.indFunctorMulEquivIso_hom_app_hom_apply_mk_one (e : G ≃* H)
     rfl
   exact transport _ hid
 
+-- The subgroup inclusions agree pointwise, but their composite homomorphisms are semireducible.
+-- Keep the categorical transport explicit and give its action on a generator its own equation.
+private noncomputable def Rep.indFunctorSubgroupOfCompEqIso {S T : Subgroup G} (h : S ≤ T) :
+    Rep.indFunctor.{max u v z} k (T.subtype.comp (S.subgroupOf T).subtype) ≅
+      Rep.indFunctor.{max u v z} k
+        (S.subtype.comp (Subgroup.subgroupOfEquivOfLe h).toMonoidHom) :=
+  eqToIso (congrArg (Rep.indFunctor.{max u v z} k)
+    (show T.subtype.comp (S.subgroupOf T).subtype =
+      S.subtype.comp (Subgroup.subgroupOfEquivOfLe h).toMonoidHom from rfl))
+
+private lemma Rep.indFunctorSubgroupOfCompEqIso_hom_app_hom_apply_mk {S T : Subgroup G}
+    (h : S ≤ T) (A : Rep.{max u v z} k (S.subgroupOf T)) (g : G) (a : A) :
+    ((Rep.indFunctorSubgroupOfCompEqIso.{u, v, z} h).hom.app A).hom
+        (Representation.IndV.mk (T.subtype.comp (S.subgroupOf T).subtype) A.ρ g a) =
+      Representation.IndV.mk
+        (S.subtype.comp (Subgroup.subgroupOfEquivOfLe h).toMonoidHom) A.ρ g a := by
+  rfl
+
 /-- **Induction in stages through an intermediate subgroup.** For subgroups `S ≤ T` of `G`,
 inducing a representation of `S`, viewed as the subgroup `S.subgroupOf T` of `T`, first to `T`
 and then to `G` is inducing it from `S` to `G` directly. The identification of `S.subgroupOf T`
@@ -386,6 +404,7 @@ noncomputable def Rep.indFunctorSubgroupOfIso {S T : Subgroup G} (h : S ≤ T) :
       Rep.resFunctor.{max u v z} (Subgroup.subgroupOfEquivOfLe h).symm.toMonoidHom ⋙
         Rep.indFunctor.{max u v z} k S.subtype :=
   Rep.indFunctorCompIso.{u, v, v, v, z} (S.subgroupOf T).subtype T.subtype ≪≫
+    Rep.indFunctorSubgroupOfCompEqIso.{u, v, z} h ≪≫
     (Rep.indFunctorCompIso.{u, v, v, v, z}
       (Subgroup.subgroupOfEquivOfLe h).toMonoidHom S.subtype).symm ≪≫
     Functor.isoWhiskerRight
@@ -406,6 +425,7 @@ lemma Rep.indFunctorSubgroupOfIso_hom_app_hom_apply_mk_mk {S T : Subgroup G} (h 
     Rep.hom_comp, Representation.IntertwiningMap.comp_apply, Iso.symm_hom,
     Functor.isoWhiskerRight_hom, Functor.whiskerRight_app, Rep.indFunctor_map]
   rw [Rep.indFunctorCompIso_hom_app_hom_apply_mk_mk]
+  rw [Rep.indFunctorSubgroupOfCompEqIso_hom_app_hom_apply_mk]
   rw [Rep.indFunctorCompIso_inv_app_hom_apply_mk]
   simp only [Rep.indFunctor_obj]
   rw [Rep.indMap_hom_mk S.subtype
