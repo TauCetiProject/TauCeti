@@ -141,11 +141,10 @@ theorem factorial_mul_tmul_factorial_inv {R A B : Type*} [CommSemiring R] [Semir
 subsingleton. -/
 theorem subsingleton_of_natCast_eq_zero {R A B : Type*} [CommSemiring R] [Semiring A]
     [DivisionSemiring B] [Algebra R A] [Algebra R B] {p : ℕ} (hp : (p : B) ≠ 0) (h0 : (p : A) = 0) :
-    Subsingleton (A ⊗[R] B) := by
-  refine subsingleton_of_zero_eq_one ?_
-  have hp0 : (p : A ⊗[R] B) = 0 := by
-    rw [← nsmul_one, one_def, TensorProduct.smul_tmul', nsmul_one, h0, TensorProduct.zero_tmul]
-  simpa [hp0, one_def] using natCast_mul_tmul_natCast_inv (R := R) (B := B) hp (1 : A)
+    Subsingleton (A ⊗[R] B) :=
+  subsingleton_of_zero_eq_one <| by
+    simpa [Algebra.TensorProduct.natCast_def, h0, one_def] using
+      natCast_mul_tmul_natCast_inv (R := R) (B := B) hp (1 : A)
 
 end Algebra.TensorProduct
 

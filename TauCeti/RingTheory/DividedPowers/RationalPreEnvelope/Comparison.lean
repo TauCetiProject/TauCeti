@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.RingTheory.DividedPowers.RationalPreEnvelope.Envelope
 import TauCeti.RingTheory.AdicCompletion.Extended
@@ -28,8 +27,6 @@ When `D` is generated as a `T`-algebra by the divided powers `γ.dpow n (algebra
 
 * `TauCeti.rationalPDPreEnvelope.comparisonHom`: the surjective `T`-algebra homomorphism
   `D →ₐ[T] rationalPDPreEnvelope T J` (`comparisonHom_surjective`).
-* `TauCeti.rationalPDPreEnvelope.quotientKerAlgEquiv`: the `T`-algebra isomorphism
-  `D ⧸ RingHom.ker f ≃ₐ[T] rationalPDPreEnvelope T J`.
 * `TauCeti.rationalPDPreEnvelope.completedComparisonHom`,
   `TauCeti.rationalPDPreEnvelope.completedComparisonHom_of`, and
   `TauCeti.rationalPDPreEnvelope.completedComparisonHom_surjective`: the induced `T`-algebra
@@ -121,29 +118,6 @@ theorem comparisonHom_surjective (γ : DividedPowers I) (f : D →ₐ[T] T ⊗[�
   rw [← range_eq_of_adjoin_dpow γ f hJ hgen] at hy
   rcases hy with ⟨d, rfl⟩
   exact ⟨d, Subtype.ext (coe_comparisonHom_apply γ f hJ hgen d)⟩
-
-/-- When `D` is generated over `T` by the divided powers of `J`, any `T`-algebra map
-`f : D →ₐ[T] T ⊗[ℤ] ℚ` induces a `T`-algebra isomorphism
-`D ⧸ RingHom.ker f ≃ₐ[T] rationalPDPreEnvelope T J`. -/
-noncomputable def quotientKerAlgEquiv (γ : DividedPowers I) (f : D →ₐ[T] T ⊗[ℤ] ℚ)
-    (hJ : ∀ x ∈ J, algebraMap T D x ∈ I)
-    (hgen : Algebra.adjoin T
-      {d : D | ∃ x ∈ J, ∃ n : ℕ, d = γ.dpow n (algebraMap T D x)} = ⊤) :
-    (D ⧸ RingHom.ker f) ≃ₐ[T] rationalPDPreEnvelope T J :=
-  (Ideal.quotientKerEquivRange f).trans
-    (Subalgebra.equivOfEq f.range (rationalPDPreEnvelope T J)
-      (range_eq_of_adjoin_dpow γ f hJ hgen))
-
-@[simp]
-theorem quotientKerAlgEquiv_mk (γ : DividedPowers I) (f : D →ₐ[T] T ⊗[ℤ] ℚ)
-    (hJ : ∀ x ∈ J, algebraMap T D x ∈ I)
-    (hgen : Algebra.adjoin T
-      {d : D | ∃ x ∈ J, ∃ n : ℕ, d = γ.dpow n (algebraMap T D x)} = ⊤) (d : D) :
-    ((quotientKerAlgEquiv γ f hJ hgen (Ideal.Quotient.mk (RingHom.ker f) d) :
-      rationalPDPreEnvelope T J) : T ⊗[ℤ] ℚ) = f d := by
-  -- Mathlib's `Ideal.quotientKerEquivRange` has no `_mk` lemma; evaluate by definitional equality.
-  unfold quotientKerAlgEquiv
-  rfl
 
 /-- The `T`-algebra homomorphism from the `p`-adic completion of `D` to `completedPDEnvelope p J`
 induced by `comparisonHom`. -/

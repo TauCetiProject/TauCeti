@@ -210,9 +210,8 @@ theorem mapₐ_surjective {I : Ideal S} {I' : Ideal S'} (f : S →ₐ[R] S') (hf
     obtain ⟨a, rfl⟩ := Submodule.mkQ_surjective _ y
     obtain ⟨s, hs⟩ := hsurj (Ideal.Quotient.mk (I.map f) a)
     refine ⟨s, ?_⟩
-    rw [LinearMap.comp_apply, Algebra.linearMap_apply, RingHom.algebraMap_toAlgebra,
-      Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq, Ideal.smul_top_eq_map,
-      Submodule.restrictScalars_mem, RingHom.algebraMap_toAlgebra]
+    suffices f s - a ∈ I.map f.toRingHom by
+      simpa [Submodule.Quotient.eq, Ideal.smul_top_eq_map, RingHom.algebraMap_toAlgebra]
     exact Ideal.Quotient.eq.mp hs
   have hmap := map_surjective_of_mkQ_comp_surjective hmkQ
   have hcomp : ⇑(mapₐ f hf) =
