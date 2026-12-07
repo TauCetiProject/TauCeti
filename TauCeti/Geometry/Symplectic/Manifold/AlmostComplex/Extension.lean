@@ -79,7 +79,8 @@ weight `ρ n`; elsewhere, `K₀ n`. -/
 def cutoffInterp (n : N) : AlmostComplexStructure (TangentSpace I (f n)) :=
   if h : n ∈ W then (hK₀ n).cayleyInterp (V := E) (hK₁ n h) (hρ n) else K₀ n
 
-/-- Over `W`, cutoff interpolation is the compatible Cayley interpolation. -/
+/-- Over `W`, cutoff interpolation is the Cayley interpolation from the compatible background
+`K₀ n` towards the tame prescribed `K₁ n` with weight `ρ n`. -/
 theorem cutoffInterp_of_mem {n : N} (h : n ∈ W) :
     cutoffInterp hσn hK₀ hK₁ ρ hρ n = (hK₀ n).cayleyInterp (V := E) (hK₁ n h) (hρ n) :=
   dite_eq_left h
