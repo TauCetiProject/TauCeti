@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Amplitude.Integral
 public import TauCeti.Analysis.Pseudodifferential.CoordinateChange.Basic
 import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Extension
+import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.SmulLeft
 
@@ -36,7 +37,10 @@ derivative of `κ_{ι y}` on the segment from `z` to `x` is invertible whenever 
 `z` lies in the support of `ψ`.
 
 The function `y ↦ Op(a) v_y (κ_{ι y} x)` is integrable, so the average may be split along a
-partition of unity of `Y`.
+partition of unity of `Y`. The integrand `y ↦ σ(a)(κ_y x, (Dκ_y(x)*)⁻¹ ξ)` of the principal
+symbol is continuous for homeomorphisms `κ_y` with invertible derivatives depending continuously
+on `y` together with their derivatives at `x`
+(`TauCeti.ClassicalSymbol.continuous_coefficient_principal_adjoint_ringInverse_fderiv`).
 
 This is how averaging over a compact group acting by diffeomorphisms is read in a chart: each
 conjugate `g · P · g⁻¹` of a pseudodifferential operator `P` is, in coordinates, a transported
@@ -273,5 +277,27 @@ theorem ClassicalSymbol.exists_isOpen_forall_integral_smul_quantizeSchwartzValue
     simp [Complex.coe_smul]
   rw [heq, toSymbol_smulLeft hφ' b, Symbol.quantizeSchwartzValue_smulLeft, ← he, integral_smul]
   exact ⟨hi.smul _, by rw [Function.comp_apply, Complex.ofRealCLM_apply]⟩
+
+omit [CompleteSpace V] [CompleteSpace W] in
+/-- For homeomorphisms `κ g` of `ℝⁿ` with invertible derivatives, depending continuously on `g`
+together with their derivatives at a point `z`, the principal symbol of a classical symbol `a`,
+transported to `κ g z` and the frequency `(Dκ_g(z)*)⁻¹ η`, depends continuously on `g`. -/
+theorem ClassicalSymbol.continuous_coefficient_principal_adjoint_ringInverse_fderiv {X : Type*}
+    [TopologicalSpace X] (a : ClassicalSymbol n V W m)
+    {κ : X → CoordinateSpace n ≃ₜ CoordinateSpace n} {z η : CoordinateSpace n}
+    (hκc : ∀ z, Continuous fun g ↦ κ g z) (hκd : ∀ z, Continuous fun g ↦ fderiv ℝ (κ g) z)
+    (hκu : ∀ g z, IsUnit (fderiv ℝ (κ g) z)) :
+    Continuous fun g ↦ a.principal.coefficient (κ g z,
+      ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (κ g) z)) η) := by
+  by_cases hη : η = 0
+  · simpa [hη] using continuous_const
+  have hinv : Continuous fun g ↦ Ring.inverse (fderiv ℝ (κ g) z) :=
+    continuous_iff_continuousAt.2 fun g ↦ ContinuousAt.ringInverse (hκd z).continuousAt (hκu g z)
+  -- The transported frequency is nonzero, since the inverse adjoint of `Dκ_g(z)` is invertible.
+  have hne (g : X) : ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (κ g) z)) η ≠ 0 := by
+    have hU := ContinuousLinearMap.isUnit_adjoint_iff.2 (hκu g z).ringInverse
+    exact fun h ↦ hη ((ContinuousLinearEquiv.unitsEquiv ℝ _ hU.unit).injective (by simpa using h))
+  exact a.principal.continuousOn_coefficient.comp_continuous ((hκc z).prodMk
+    ((ContinuousLinearMap.adjoint.continuous.comp hinv).clm_apply continuous_const)) hne
 
 end TauCeti

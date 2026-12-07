@@ -18,6 +18,7 @@ import TauCeti.Analysis.Calculus.ApproximatesLinearOn.NearIdentity
 import TauCeti.Analysis.Pseudodifferential.CoordinateChange.Average
 import TauCeti.Analysis.Pseudodifferential.Manifold.SymbolQuantization
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
+import TauCeti.Geometry.Manifold.Diffeomorph.ChartCovector
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 
 /-!
@@ -100,8 +101,10 @@ Kuranishi's trick also gives the principal symbol of the averaged symbol: it is 
 principal symbol of the chart symbol of `r_x P χ_x` transported by the cotangent maps of the
 transition maps `κ`. Since `κ` is the transition map `e ∘ (ρ g)⁻¹ ∘ ρ g₀ ∘ e⁻¹`, the chain rule
 reads these transported principal symbols on `M` as the principal symbols of the
-`(ρ g)_* (r_x P χ_x)` (`TauCeti.classicalPrincipalSymbol_pushforwardOperator`). They depend
-continuously on `g`, hence are integrable. Adding up over the partition of unity and over the
+`(ρ g)_* (r_x P χ_x)` (`Diffeomorph.innerSL_adjoint_ringInverse_fderiv_comp_mvfderiv`,
+`TauCeti.classicalPrincipalSymbol_pushforwardOperator`). They depend continuously on `g`
+(`TauCeti.ClassicalSymbol.continuous_coefficient_principal_adjoint_ringInverse_fderiv`), hence are
+integrable. Adding up over the partition of unity and over the
 chart pieces, and since operators of order `-∞` have principal symbol `0`, the principal symbol of
 the Haar average is the average of the principal symbols of the `(ρ g)_* P`.
 
@@ -444,83 +447,6 @@ private theorem integrable_and_pushforwardOperator_chartQuantization_eq_integral
     ← integral_smul, integral_withDensity_eq_integral_smul hθm]
   exact integral_congr_ae (.of_forall fun g ↦ (hpt g).symm)
 
-/-- A covector `ζ` at `y`, read as a frequency in a chart `e` at `y` and transported by the inverse
-adjoint of the derivative of `e ∘ Φ ∘ e⁻¹` at `e y`, is the covector `ζ ∘ d(Φ⁻¹)_x` at
-`x = Φ y` read in `e`: the chain rule for the chart `e ∘ Φ⁻¹`. -/
-private theorem innerSL_adjoint_ringInverse_fderiv_comp_mvfderiv
-    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
-    (Φ : M ≃ₘ^∞⟮𝓘(ℝ, CoordinateSpace n), 𝓘(ℝ, CoordinateSpace n)⟯ M)
-    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) {x y : M}
-    (hxy : Φ.symm x = y) (hx : x ∈ e.source) (hy : y ∈ e.source)
-    (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace n) y →L[ℝ] ℝ) :
-    (innerSL ℝ (ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (e ∘ Φ ∘ e.symm) (e y)))
-        ((InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
-          (ζ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e y).inverse)))).comp
-      (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x) =
-      ζ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) Φ.symm x) := by
-  subst hxy
-  have he' : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M :=
-    IsManifold.maximalAtlas_subset_of_le (by simp) he
-  -- The chart `e₁ = e ∘ Φ⁻¹`, whose transition map to `e` is `e ∘ Φ ∘ e⁻¹`.
-  set e₁ := Φ.symm.toHomeomorph.transOpenPartialHomeomorph e
-  have he₁ : e₁ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) 1 M :=
-    IsManifold.maximalAtlas_subset_of_le (by simp)
-      (Φ.symm.transOpenPartialHomeomorph_mem_maximalAtlas le_rfl he)
-  have hx₁ : x ∈ e₁.source := by simpa [e₁] using hy
-  have he₁x : e₁ x = e (Φ.symm x) := by simp [e₁]
-  have htr : (e₁.symm.trans e : CoordinateSpace n → CoordinateSpace n) = e ∘ Φ ∘ e.symm := by
-    funext z
-    simp [e₁]
-  have hchain : mvfderiv 𝓘(ℝ, CoordinateSpace n) e₁ x =
-      (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (Φ.symm x)).comp
-        (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) Φ.symm x) :=
-    (Φ.symm.isLocalDiffeomorph x).mvfderiv_comp (by simp) e
-  rw [← he₁x, ← htr, ← toDual_symm_comp_inverse_mvfderiv he₁ he' hx₁ hx,
-    innerSL_toDual_symm_comp_inverse_mvfderiv he' hx, hchain, ← ContinuousLinearMap.comp_assoc,
-    innerSL_toDual_symm_comp_inverse_mvfderiv he' hy]
-
-/-- The chain rule `mfderiv_comp_of_eq` read on a covector `ξ` at `Φ₀ y`: if `F = Φ₀ ∘ Ψ` and
-`Ψ x = y`, then `(ξ ∘ dΦ₀_y) ∘ dΨ_x = ξ ∘ dF_x`. The point equation is substituted before the
-derivatives are composed, so that `ξ ∘ dΦ₀_y` is read at `Ψ x`. -/
-private theorem comp_mfderiv_comp_mfderiv_of_eq {Φ₀ Ψ F : M → M} {x y : M} (h : Ψ x = y)
-    (hF : F = Φ₀ ∘ Ψ) (hΦ₀ : MDifferentiableAt 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) Φ₀ y)
-    (hΨ : MDifferentiableAt 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) Ψ x)
-    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) (Φ₀ y) →L[ℝ] ℝ) :
-    (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) Φ₀ y)).comp
-        (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) Ψ x) =
-      ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) F x) := by
-  subst h hF
-  rw [mfderiv_comp x hΦ₀ hΨ, ContinuousLinearMap.comp_assoc]
-
-/-- For homeomorphisms `κ g` of `ℝⁿ` with invertible derivatives, depending continuously on `g`
-together with their derivatives at a point `z`, the principal symbol of a classical symbol `a`,
-transported to `κ g z` and the frequency `(Dκ_g(z)*)⁻¹ η`, depends continuously on `g`. -/
-private theorem continuous_coefficient_principal_adjoint_ringInverse_fderiv {m : ℝ} {X : Type*}
-    [TopologicalSpace X] (a : ClassicalSymbol n ℂ ℂ m)
-    {κ : X → CoordinateSpace n ≃ₜ CoordinateSpace n} {z η : CoordinateSpace n}
-    (hκc : ∀ z, Continuous fun g ↦ κ g z) (hκd : ∀ z, Continuous fun g ↦ fderiv ℝ (κ g) z)
-    (hκu : ∀ g z, IsUnit (fderiv ℝ (κ g) z)) :
-    Continuous fun g ↦ a.principal.coefficient (κ g z,
-      ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (κ g) z)) η) 1 := by
-  by_cases hη : η = 0
-  · simpa [hη] using continuous_const
-  have hinv : Continuous fun g ↦ Ring.inverse (fderiv ℝ (κ g) z) :=
-    continuous_iff_continuousAt.2 fun g ↦ ContinuousAt.comp' (g := Ring.inverse)
-      (by rw [← (hκu g z).unit_spec]; exact NormedRing.inverse_continuousAt _)
-      (hκd z).continuousAt
-  -- The transported frequency is nonzero, since the inverse adjoint of `Dκ_g(z)` is invertible.
-  have hne (g : X) : ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (κ g) z)) η ≠ 0 := by
-    intro h
-    obtain ⟨u, hu⟩ := (hκu g z).ringInverse.star
-    rw [ContinuousLinearMap.star_eq_adjoint] at hu
-    have hη' := congrArg (fun A : CoordinateSpace n →L[ℝ] CoordinateSpace n ↦ A η) u.inv_mul
-    simp [hu, h] at hη'
-    exact hη hη'.symm
-  exact (a.principal.continuousOn_coefficient.comp_continuous ((hκc z).prodMk
-    ((ContinuousLinearMap.adjoint.continuous.comp hinv).clm_apply continuous_const)) hne).clm_apply
-    continuous_const
-
 /-- **The transported principal symbol, at one group element.** In the setting of
 `pushforwardOperator_mulLeft_comp_comp_mulLeft_apply_eq_smul`, let `ψ = 1` on the `δ`-thickening
 of the support of `χ`, with support in the interior of `L`. For `y` in the chart source and a
@@ -580,17 +506,30 @@ private theorem smul_coefficient_principal_eq_classicalPrincipalSymbol_pushforwa
   -- Near `e y`, `κ` is the transition map `e ∘ Φ ∘ e⁻¹` for `Φ = (ρ g)⁻¹ ∘ ρ g₀`, which maps `y`
   -- to `w`, and `ρ g = ρ g₀ ∘ Φ⁻¹`.
   set Φ := (ρ g₀).trans (ρ g).symm
+  have hΦw : Φ.symm w = y := by
+    have hΦy : Φ y = w := by simp only [Φ, Diffeomorph.coe_trans, comp_apply, hw]
+    rw [← hΦy, Φ.symm_apply_apply]
+  have hρ : ρ g₀ ∘ Φ.symm = ρ g := by
+    funext z
+    obtain ⟨z, rfl⟩ : ∃ z', Φ z' = z := ⟨Φ.symm z, Φ.apply_symm_apply z⟩
+    rw [comp_apply, Φ.symm_apply_apply]
+    simp [Φ]
   have hfd : fderiv ℝ κ (e y) = fderiv ℝ (e ∘ Φ ∘ e.symm) (e y) :=
     Filter.EventuallyEq.fderiv_eq (Filter.eventually_of_mem
       (isOpen_interior.mem_nhds (hδχ hyδ)) fun z hz ↦ (hκL z (interior_subset hz)).2)
-  have hcov := (innerSL_adjoint_ringInverse_fderiv_comp_mvfderiv Φ he (Φ.symm_apply_apply y) hws hy
-    (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (ρ g₀) y))).trans
-    (comp_mfderiv_comp_mfderiv_of_eq (Φ.symm_apply_apply y)
-      (funext fun z ↦ ((ρ g₀).apply_symm_apply (ρ g z)).symm)
-      ((ρ g₀).contMDiff.mdifferentiable (by simp) y)
-      (Φ.symm.contMDiff.mdifferentiable (by simp) w) ξ)
-  have hΦy : Φ y = w := rfl
-  rw [← hfd, hΦy] at hcov
+  -- The chain rule for `ρ g = ρ g₀ ∘ Φ⁻¹` at `w`, read on the covector `ξ`.
+  have hchain : (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (ρ g₀) y)).comp
+      (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) Φ.symm w) =
+      ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (ρ g) w) := by
+    ext v
+    have h := mfderiv_comp_apply_of_eq w ((ρ g₀).contMDiff.mdifferentiable (by simp) y)
+      (Φ.symm.contMDiff.mdifferentiable (by simp) w) hΦw v
+    rw [hρ] at h
+    exact congrArg ξ h.symm
+  have hcov := (Φ.innerSL_adjoint_ringInverse_fderiv_comp_mvfderiv (by simp)
+    (IsManifold.maximalAtlas_subset_of_le (by simp) he) hΦw hws hy
+    (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (ρ g₀) y))).trans hchain
+  rw [← hfd] at hcov
   rw [hcov, ← hw]
   simp [OpenPartialHomeomorph.complexCutoffPullback_apply_of_mem he _ _ hws]
 
@@ -683,7 +622,8 @@ private theorem integrable_and_classicalPrincipalSymbol_pushforwardOperator_eq_i
         (hgood g hg).1 (hgood g hg).2 (hκδ g) hδχ hψ hψL hys ξ]
     · simp [image_eq_zero_of_notMem_tsupport hg]
   have hF : Continuous F :=
-    continuous_coefficient_principal_adjoint_ringInverse_fderiv a hκc hκd hκu
+    (a.continuous_coefficient_principal_adjoint_ringInverse_fderiv hκc hκd hκu).clm_apply
+      continuous_const
   refine ⟨(Continuous.integrable_of_hasCompactSupport (f := fun g ↦ θ g • (ψ (e y) • F g))
     (hθc.smul (hF.const_smul (ψ (e y)))) (.of_compactSpace _)).congr
       (.of_forall fun g ↦ (hpt g).symm), ?_⟩
