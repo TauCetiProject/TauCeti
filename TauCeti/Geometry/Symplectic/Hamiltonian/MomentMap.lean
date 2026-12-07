@@ -86,7 +86,10 @@ Hence the moment map is conserved along the integral curves of `X` on which `df`
 (`TauCeti.SmoothTwoForm.IsMomentMap.apply_eq_of_isMIntegralCurveOn`). For a nondegenerate form
 and a subspace `S` of `𝔤`, the `σ_x`-orthogonal of the orbit directions `S · x` consists of the
 `v` with `dμ_x(v)` vanishing on `S`
-(`TauCeti.SmoothTwoForm.IsMomentMap.mem_orthogonal_map_eval_iff`).
+(`TauCeti.SmoothTwoForm.IsMomentMap.mem_orthogonal_map_eval_iff`). Differentials of moment
+maps related along maps `i : Z → M` and `p : Z → Q` by `ν' ∘ p = ν ∘ i` agree:
+`dν'_(p z) ∘ dp_z = dν_(i z) ∘ di_z`
+(`TauCeti.SmoothTwoForm.IsMomentMap.differential_mfderiv_eq_of_comp_eq`).
 
 The failure of a moment map to be infinitesimally equivariant is measured by its **cocycle**, the
 Lie algebra `2`-cochain `c(Z, Z') = σ(Z_M, Z'_M) - μ_{⁅Z, Z'⁆}` on `𝔤` at each point, with values
@@ -504,6 +507,27 @@ theorem differential_eq_differential (h : σ.IsMomentMap a μ) (h' : σ.IsMoment
 theorem differential_add_const (h : σ.IsMomentMap a μ) (ν : Module.Dual ℝ 𝔤) :
     (h.add_const ν).differential = h.differential :=
   (h.add_const ν).differential_eq_differential h
+
+/-- **Differentials of related moment maps.** Let `i : Z → M` and `p : Z → Q`. If `ν` and `ν'` are
+moment maps on `M` and on `Q` with `ν' ∘ p = ν ∘ i`, then their differentials agree along `Z`:
+`dν'_(p z) (dp v) = dν_(i z) (di v)` for every tangent vector `v` of `Z` at `z`. For the moment
+map of a symmetry descended to a reduced space, this computes the differential of the reduced
+moment map; for `p = id`, it is the chain rule `dν'_z = dν_(i z) ∘ di_z` for `ν' = ν ∘ i`. -/
+theorem differential_mfderiv_eq_of_comp_eq {E' H' Q E₀ H₀ Z : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace Q]
+    [ChartedSpace H' Q] [IsManifold J ∞ Q] [NormedAddCommGroup E₀] [NormedSpace ℝ E₀]
+    [TopologicalSpace H₀] {I₀ : ModelWithCorners ℝ E₀ H₀} [TopologicalSpace Z] [ChartedSpace H₀ Z]
+    {η : SmoothTwoForm J Q} {b : InfinitesimalAction 𝔤 J Q} {ν : M → Module.Dual ℝ 𝔤}
+    {ν' : Q → Module.Dual ℝ 𝔤} {i : Z → M} {p : Z → Q}
+    (hν : σ.IsMomentMap a ν) (hν' : η.IsMomentMap b ν') (hνν' : ν' ∘ p = ν ∘ i) (z : Z)
+    (hi : MDifferentiableAt I₀ I i z) (hp : MDifferentiableAt I₀ J p z) (v : TangentSpace I₀ z) :
+    hν'.differential (p z) (mfderiv I₀ J p z v) = hν.differential (i z) (mfderiv I₀ I i z v) := by
+  ext ξ
+  have hcomp : (fun q ↦ ν' q ξ) ∘ p = (fun x ↦ ν x ξ) ∘ i :=
+    funext fun y ↦ congrArg (· ξ) (congrFun hνν' y)
+  rw [differential_apply, differential_apply,
+    ← mvfderiv_comp_apply z (hν'.mdifferentiableAt ξ (p z)) hp, hcomp,
+    mvfderiv_comp_apply z (hν.mdifferentiableAt ξ (i z)) hi]
 
 /-- **Regular values transfer between moment maps along an inclusion of levels.** Two moment
 maps of the same action have the same differential, so if the level `μ⁻¹(c)` lies in the level
