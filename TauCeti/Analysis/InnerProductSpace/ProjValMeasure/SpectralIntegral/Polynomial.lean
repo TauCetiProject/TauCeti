@@ -51,9 +51,12 @@ theorem domainPow_spectralIntegral (P : ProjValMeasure X H) {f : X → ℂ}
       (P.spectralIntegral (fun t ↦ f t ^ n) (hf.pow_const n)).domain := by
   induction n with
   | zero =>
-      simp only [LinearPMap.domainPow_zero, pow_zero]
-      change ⊤ = (P.spectralIntegral 1 measurable_const).domain
-      exact (congrArg LinearPMap.domain P.spectralIntegral_one).symm
+      rw [LinearPMap.domainPow_zero]
+      have hzero : P.spectralIntegral (fun t ↦ f t ^ 0) (hf.pow_const 0) =
+          P.spectralIntegral 1 measurable_const :=
+        P.spectralIntegral_congr_ae (hf.pow_const 0) measurable_const
+          (Filter.Eventually.of_forall fun t ↦ pow_zero (f t))
+      rw [hzero, P.spectralIntegral_one, LinearMap.toPMap_domain]
   | succ n ih =>
       ext x
       rw [LinearPMap.mem_domainPow_succ, ih]
@@ -65,14 +68,21 @@ theorem domainPow_spectralIntegral (P : ProjValMeasure X H) {f : X → ℂ}
       · intro hx
         have hfn := (P.mem_spectralIntegral_domain_iff_memLp (hf.pow_const (n + 1)) x).mp hx
         have hfm := hfn.polynomial_eval_of_degree_le hf.aestronglyMeasurable
-          Polynomial.X (by simpa using (show (1 : WithBot ℕ) ≤ (↑(n + 1) : WithBot ℕ) by
-            exact_mod_cast Nat.succ_le_succ (Nat.zero_le n)))
+          Polynomial.X (Polynomial.degree_X_le.trans (by exact_mod_cast n.succ_pos))
         have hxf : x ∈ (P.spectralIntegral f hf).domain :=
           (P.mem_spectralIntegral_domain_iff_memLp hf x).mpr (by simpa using hfm)
         refine ⟨hxf, ?_⟩
         apply (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff
           (hf.pow_const n) hf ⟨x, hxf⟩).mpr
         simpa [pow_succ] using hx
+
+/-- Membership in a full iterate domain admits every lower spectral power. -/
+theorem mem_spectralIntegral_pow_domain_of_le (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) {j n : ℕ} {x : H} (hjn : j ≤ n)
+    (hx : x ∈ (P.spectralIntegral f hf).domainPow n) :
+    x ∈ (P.spectralIntegral (fun t ↦ f t ^ j) (hf.pow_const j)).domain := by
+  rw [← P.domainPow_spectralIntegral hf j]
+  exact (P.spectralIntegral f hf).domainPow_antitone hjn hx
 
 /-- A polynomial spectral integral has precisely the full iterate domain indexed by its
 natural degree. In particular a constant, including zero, has domain `⊤`. -/
@@ -91,15 +101,12 @@ theorem spectralIntegral_polynomial_eval_apply (P : ProjValMeasure X H)
     P.spectralIntegral (fun t ↦ p.eval (f t)) (p.continuous.measurable.comp hf)
       ⟨(x : H), by rw [P.spectralIntegral_polynomial_eval_domain hf p]; exact x.property⟩ =
       ∑ j : p.support, p.coeff j • P.spectralIntegral (fun t ↦ f t ^ (j : ℕ)) (hf.pow_const (j : ℕ))
-          ⟨(x : H), by
-            rw [← P.domainPow_spectralIntegral hf (j : ℕ)]
-            exact (P.spectralIntegral f hf).domainPow_antitone
-              (Polynomial.le_natDegree_of_mem_supp (j : ℕ) j.property) x.property⟩ := by
+          ⟨(x : H), P.mem_spectralIntegral_pow_domain_of_le hf
+            (Polynomial.le_natDegree_of_mem_supp (j : ℕ) j.property) x.property⟩ := by
   classical
   let hxj (j : p.support) : (x : H) ∈
-      (P.spectralIntegral (fun t ↦ f t ^ (j : ℕ)) (hf.pow_const (j : ℕ))).domain := by
-    rw [← P.domainPow_spectralIntegral hf (j : ℕ)]
-    exact (P.spectralIntegral f hf).domainPow_antitone
+      (P.spectralIntegral (fun t ↦ f t ^ (j : ℕ)) (hf.pow_const (j : ℕ))).domain :=
+    P.mem_spectralIntegral_pow_domain_of_le hf
       (Polynomial.le_natDegree_of_mem_supp (j : ℕ) j.property) x.property
   have heval (t : X) : p.eval (f t) = ∑ j : p.support, p.coeff j * f t ^ (j : ℕ) := by
     rw [Polynomial.eval_eq_sum, Polynomial.sum_def]
