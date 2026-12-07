@@ -151,12 +151,13 @@ section ClosedRange
 variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
   {A : X →ₗ.[𝕜] X}
 
-/-- **An operator with compact resolvent has closed range.** At a point `lambda` of the resolvent
-set, the range of `A` is the range of `1 - lambda R(lambda)`, a compact perturbation of the
-identity, since `A x = (1 - lambda R(lambda)) (A x - lambda x)` for `x` in the domain and
-`(1 - lambda R(lambda)) z = A (-R(lambda) z)`. -/
+/-- **An operator with compact resolvent has closed range**, on a normed space. -/
 theorem HasCompactResolvent.isClosed_range (h : A.HasCompactResolvent) :
     _root_.IsClosed (LinearMap.range A.toFun : Set X) := by
+  -- At a point `lambda` of the resolvent set, the range of `A` is the range of the compact
+  -- perturbation `1 - lambda R(lambda)` of the identity, which is closed: for `x` in the domain,
+  -- `A x = (1 - lambda R(lambda)) (A x - lambda x)`, and
+  -- `(1 - lambda R(lambda)) z = A (-R(lambda) z)`.
   obtain ⟨lambda, hl, hc⟩ := h
   have hK : IsCompactOperator (lambda • A.resolvent lambda) := by
     rw [FunLike.coe_smul]

@@ -16,8 +16,8 @@ import TauCeti.Topology.LocallyConstant.ConnectedComponents
 
 Let `M` be a compact oriented Riemannian manifold without boundary, modelled on `ℝⁿ`, with a
 smooth metric, of dimension `m`. This file proves the **Hodge theorem**: every de Rham class of
-`M`, in every degree, has exactly one harmonic representative, and the de Rham cohomology of `M`
-is finite-dimensional.
+`M`, in every degree `k ≤ m`, has exactly one harmonic representative, and the de Rham cohomology
+of `M` is finite-dimensional in every degree `k ≤ m`.
 
 The analytic input is the **Poisson equation** in the intermediate degrees `0 < k + 1 < m`: for
 a smooth `(k + 1)`-form `φ` with harmonic projection `H φ` (`TauCeti.harmonicProjection`), there
@@ -35,12 +35,14 @@ Writing `Δβ = d d*β + d* dβ` gives the **Hodge decomposition** of smooth for
 `φ = H φ + d(d*β) + d*(dβ)`, so that the harmonic, exact and coexact forms span all forms
 (`TauCeti.harmonicForms_sup_exactForms_sup_coexactForms_eq_top`). If `φ` is closed, the coexact
 summand `d*dβ` is closed too, hence zero (`TauCeti.disjoint_closedForms_coexactForms`), and
-`φ - H φ = d(d*β)` is exact (`TauCeti.sub_harmonicProjection_mem_exactForms`). So sending a
+`φ - H φ = d(d*β)` is exact (`TauCeti.sub_harmonicProjection_mem_exactForms`), so `H φ` represents
+the class of `φ` (`TauCeti.harmonicForms.toDeRhamCohomology_harmonicProjection`). So sending a
 harmonic form to its de Rham class is surjective, and it is injective in every degree
 (`TauCeti.harmonicForms.toDeRhamCohomology_injective`). With the degrees `0` and `m`, where the
 harmonic forms are the locally constant functions and their multiples of the volume form, this
 gives the Hodge theorem in every degree (`TauCeti.harmonicForms.toDeRhamCohomology_bijective`,
-`TauCeti.harmonicFormsEquivDeRhamCohomology`).
+`TauCeti.harmonicFormsEquivDeRhamCohomology`), whose inverse sends the class of a closed form to
+its harmonic projection (`TauCeti.harmonicFormsEquivDeRhamCohomology_symm_mk`).
 The harmonic forms are finite-dimensional (`TauCeti.finiteDimensional_harmonicForms`): in the
 intermediate degrees they are the `L²` harmonic space, the kernel of an operator with compact
 resolvent, and in the extreme degrees a compact manifold has finitely many connected components.
@@ -57,9 +59,13 @@ each class of positive degree by a closed form annihilated by the codifferential
   forms.
 * `TauCeti.sub_harmonicProjection_mem_exactForms`: a closed form differs from its harmonic
   projection by an exact form.
+* `TauCeti.harmonicForms.toDeRhamCohomology_harmonicProjection`: the harmonic projection of a
+  closed form represents its de Rham class.
 * `TauCeti.harmonicForms.toDeRhamCohomology_bijective`,
   `TauCeti.harmonicFormsEquivDeRhamCohomology`: the Hodge theorem, every de Rham class has exactly
   one harmonic representative.
+* `TauCeti.harmonicFormsEquivDeRhamCohomology_symm_mk`: the harmonic representative of the class of
+  a closed form is its harmonic projection.
 * `TauCeti.finiteDimensional_harmonicForms`, `TauCeti.finiteDimensional_deRhamCohomology`: the
   harmonic forms and the de Rham cohomology are finite-dimensional.
 * `TauCeti.hodge_theorem_deRham`: the de Rham cohomology in positive degree is finite-dimensional,
@@ -168,6 +174,17 @@ theorem sub_harmonicProjection_mem_exactForms
   rw [← hβ, hc, zero_add, exactForms_succ]
   exact ⟨_, rfl⟩
 
+/-- **The harmonic projection of a closed form represents its de Rham class.** On a compact
+oriented Riemannian manifold without boundary, if the smooth `(k + 1)`-form `φ` in an intermediate
+degree is closed, then `H φ` and `φ` have the same de Rham class. -/
+theorem harmonicForms.toDeRhamCohomology_harmonicProjection
+    (φ : closedForms 𝓘(ℝ, CoordinateSpace n) M (k + 1)) :
+    harmonicForms.toDeRhamCohomology o hkl' (harmonicProjection o hkl hkl' φ) =
+      deRhamCohomology.mk 𝓘(ℝ, CoordinateSpace n) (k + 1) φ := by
+  rw [harmonicForms.toDeRhamCohomology_apply, ← sub_eq_zero, ← map_sub,
+    deRhamCohomology.mk_eq_zero_iff]
+  simpa using neg_mem (sub_harmonicProjection_mem_exactForms o hkl hkl' φ.property)
+
 end Poisson
 
 /-! ### The Hodge decomposition and the Hodge theorem -/
@@ -197,7 +214,7 @@ theorem harmonicForms_sup_exactForms_sup_coexactForms_eq_top (hkl : k + 1 + (l +
   exact ⟨_, rfl⟩
 
 /-- **The Hodge theorem.** On a compact oriented Riemannian manifold without boundary, every de Rham
-class of every degree has exactly one harmonic representative. -/
+class of every degree `k ≤ m` has exactly one harmonic representative. -/
 theorem harmonicForms.toDeRhamCohomology_bijective (hkl : k + l = m) :
     Function.Bijective (harmonicForms.toDeRhamCohomology o hkl) := by
   rcases k with _ | k
@@ -211,10 +228,7 @@ theorem harmonicForms.toDeRhamCohomology_bijective (hkl : k + l = m) :
   have hkl' : k + 1 + 1 + l = m := by omega
   -- The harmonic projection of a closed representative represents the same class.
   obtain ⟨φ, rfl⟩ := deRhamCohomology.mk_surjective 𝓘(ℝ, CoordinateSpace n) (k + 1) c
-  refine ⟨harmonicProjection o hkl' hkl φ, ?_⟩
-  rw [harmonicForms.toDeRhamCohomology_apply, ← sub_eq_zero, ← map_sub,
-    deRhamCohomology.mk_eq_zero_iff]
-  simpa using neg_mem (sub_harmonicProjection_mem_exactForms o hkl' hkl φ.property)
+  exact ⟨_, harmonicForms.toDeRhamCohomology_harmonicProjection o hkl' hkl φ⟩
 
 /-- **The Hodge isomorphism**: on a compact oriented Riemannian manifold without boundary, sending a
 harmonic form to its de Rham class is a linear isomorphism onto the de Rham cohomology. -/
@@ -227,6 +241,18 @@ def harmonicFormsEquivDeRhamCohomology (hkl : k + l = m) :
 theorem harmonicFormsEquivDeRhamCohomology_apply (hkl : k + l = m) (α : harmonicForms o hkl) :
     harmonicFormsEquivDeRhamCohomology o hkl α = harmonicForms.toDeRhamCohomology o hkl α :=
   (rfl)
+
+/-- The inverse of the Hodge isomorphism sends the de Rham class of a closed form in an
+intermediate degree to its harmonic projection, the harmonic representative of the class. -/
+@[simp]
+theorem harmonicFormsEquivDeRhamCohomology_symm_mk [MeasurableSpace M] [BorelSpace M]
+    [SecondCountableTopology M] (hkl : k + 1 + 1 + l = m) (hkl' : k + 1 + (l + 1) = m)
+    (φ : closedForms 𝓘(ℝ, CoordinateSpace n) M (k + 1)) :
+    (harmonicFormsEquivDeRhamCohomology o hkl').symm
+        (deRhamCohomology.mk 𝓘(ℝ, CoordinateSpace n) (k + 1) φ) =
+      harmonicProjection o hkl hkl' φ :=
+  (LinearEquiv.symm_apply_eq _).2
+    (harmonicForms.toDeRhamCohomology_harmonicProjection o hkl hkl' φ).symm
 
 /-! ### Finite dimensionality -/
 

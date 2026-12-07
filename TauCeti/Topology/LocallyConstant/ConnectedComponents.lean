@@ -51,8 +51,8 @@ infinitely many components.
   the connected components are the locally constant functions.
 * `LocallyConstant.finrank_eq_natCard_connectedComponents`: on a locally connected space, the
   locally constant `K`-valued functions have dimension the number of connected components.
-* `LocallyConstant.instFiniteDimensionalOfCompactSpace`: on a compact locally connected space,
-  which has finitely many connected components, they form a finite-dimensional space.
+* `LocallyConstant.instFiniteDimensional`: on a locally connected space with finitely many
+  connected components, for instance a compact one, they form a finite-dimensional space.
 -/
 
 public section
@@ -185,9 +185,9 @@ theorem finrank_eq_natCard_connectedComponents (K : Type*) [DivisionRing K] :
   · rw [Nat.card_eq_zero_of_infinite, Module.finrank, rank_fun_infinite]
     exact Cardinal.toNat_apply_of_aleph0_le (Cardinal.infinite_iff.mp inferInstance)
 
-/-- **Locally constant functions on a compact locally connected space form a finite-dimensional
-space**, since such a space has finitely many connected components. -/
-instance instFiniteDimensionalOfCompactSpace [CompactSpace X] (K : Type*) [DivisionRing K] :
+/-- **Locally constant functions on a locally connected space with finitely many connected
+components form a finite-dimensional space**, for instance on a compact locally connected space. -/
+instance instFiniteDimensional [Finite (ConnectedComponents X)] (K : Type*) [DivisionRing K] :
     FiniteDimensional K (LocallyConstant X K) :=
   (connectedComponentsLinearEquiv K K).finiteDimensional
 
