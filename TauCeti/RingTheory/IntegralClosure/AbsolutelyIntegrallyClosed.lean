@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import TauCeti.Algebra.CharP.Frobenius.Fixed
@@ -41,6 +42,8 @@ be stable under the quotients and localizations used to cut a valuation ring int
   and only if every monic polynomial over `A` is a product of monic linear factors.
 * `TauCeti.IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq`: every element has `n`-th roots for
   all `n > 0`.
+* `PerfectRing.of_isAbsolutelyIntegrallyClosed`: a reduced absolutely integrally closed ring of
+  prime characteristic `p` is perfect.
 * `TauCeti.IsAbsolutelyIntegrallyClosed.natCard_frobeniusFixedSubring`: in an absolutely
   integrally closed domain of characteristic `p`, the subring fixed by the `p ^ n`-power
   Frobenius, `n ≠ 0`, has exactly `p ^ n` elements.
@@ -118,6 +121,13 @@ theorem exists_pow_nat_eq [IsAbsolutelyIntegrallyClosed A] (x : A) {n : ℕ} (hn
   obtain ⟨z, hz⟩ := exists_root (X ^ n - C x) (monic_X_pow_sub_C x hn.ne')
     (by rwa [natDegree_X_pow_sub_C])
   exact ⟨z, by simpa [sub_eq_zero] using hz⟩
+
+/-- A reduced absolutely integrally closed ring of prime characteristic `p` is perfect. -/
+theorem _root_.PerfectRing.of_isAbsolutelyIntegrallyClosed (A : Type*) (p : ℕ) [CommRing A]
+    [IsAbsolutelyIntegrallyClosed A] [IsReduced A] [Fact p.Prime] [CharP A p] :
+    PerfectRing A p :=
+  PerfectRing.ofSurjective A p fun x ↦
+    IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq x (Fact.out : p.Prime).pos
 
 /-- **The field of `q` elements inside an absolutely integrally closed domain.** In an absolutely
 integrally closed domain of characteristic `p` and for `n ≠ 0`, the subring of elements fixed by the
