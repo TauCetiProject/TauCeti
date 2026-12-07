@@ -120,16 +120,15 @@ variable {β : EG →L[ℝ] EG →L[ℝ] EG}
 omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [IG.Boundaryless] in
 /-- **The covariant derivative of a central section is its exterior derivative**: for a zero-form
 `ξ` with values in the centre `𝔷` of the Lie algebra and any `𝔤`-valued one-form `A`, the bracket
-term of `d_A ξ = dξ + [A, ξ]` vanishes. -/
+term of `d_A ξ = dξ + [A, ξ]` vanishes. This is the case of central values of
+`TauCeti.gaugeCovariantDeriv_val_eq_mextDeriv`. -/
 theorem gaugeCovariantDeriv_val_eq_mextDeriv_of_mem_center
     (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
     (hz : ∀ x, ξ.val x 0 ∈ LieAlgebra.center ℝ (GroupLieAlgebra IG G))
     (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) :
-    (gaugeCovariantDeriv β A ξ).val = mextDeriv ξ.val := by
-  refine funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_
-  have h : β (A.val x v) (ξ.val x 0) = 0 := (hβ _ _).trans ((LieModule.mem_maxTrivSubmodule ℝ
-    (GroupLieAlgebra IG G) (GroupLieAlgebra IG G) _).1 (hz x) _)
-  rw [gaugeCovariantDeriv_val, h, add_zero]
+    (gaugeCovariantDeriv β A ξ).val = mextDeriv ξ.val :=
+  gaugeCovariantDeriv_val_eq_mextDeriv β A fun x a ↦ (hβ _ _).trans
+    ((LieModule.mem_maxTrivSubmodule ℝ (GroupLieAlgebra IG G) (GroupLieAlgebra IG G) _).1 (hz x) a)
 
 namespace IsAdTensorialForm
 
