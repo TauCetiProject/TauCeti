@@ -24,8 +24,10 @@ For invertible `A` the sensitivity converges, and the condition number has the c
 bound is the componentwise forward error bound `Matrix.norm_sub_le_of_componentwise`; the lower
 bound is attained to first order by the perturbation `ΔA = -ε D₁ E D₂`, `Δb = ε D₁ f`, with the
 sign matrices `D₁ = diag(sign (A⁻¹)ₖⱼ)` and `D₂ = diag(sign xⱼ)` at a row `k` where the closed
-form is largest. Both bounds hold at every level `ε` with `ε ‖ |A⁻¹| E ‖∞ < 1`
-(`Matrix.componentwiseSensitivity_le_ofReal`, `Matrix.ofReal_le_componentwiseSensitivity`).
+form is largest. The upper bound holds at every level `ε` with `ε ‖ |A⁻¹| E ‖∞ < 1`
+(`Matrix.componentwiseSensitivity_le_ofReal`), and for nonnegative tolerances the lower bound holds
+at every such level with `0 < ε` (`Matrix.ofReal_le_componentwiseSensitivity`). The perturbed
+matrix stays invertible by `Matrix.isUnit_add_of_abs_le`.
 
 For the tolerances `E = |A|` and `f = |b|` of a componentwise relative backward error, the
 condition number lies between Skeel's condition number `cond(A, x)` and twice it
@@ -103,26 +105,11 @@ theorem componentwiseSensitivity_le_iff {A E : Matrix n n ℝ} {x f : n → ℝ}
           ENNReal.ofReal (‖Δx‖ / (ε * ‖x‖)) ≤ c := by
   simp only [componentwiseSensitivity, iSup_le_iff]
 
-/-- If `0 ≤ ε` and `|ΔA| ≤ ε E` entrywise, then `‖B ΔA z‖∞ ≤ ε ‖ |B| E ‖∞ ‖z‖∞`. -/
-private theorem norm_mulVec_mulVec_le {B ΔA E : Matrix n n ℝ} {z : n → ℝ} {ε : ℝ} (hε : 0 ≤ ε)
-    (hΔA : ∀ i j, |ΔA i j| ≤ ε * E i j) :
-    ‖B *ᵥ (ΔA *ᵥ z)‖ ≤ ε * ‖B.map abs * E‖ * ‖z‖ := by
-  have hle : |B *ᵥ (ΔA *ᵥ z)| ≤ ε • ((B.map abs * E) *ᵥ |z|) := fun i ↦ by
-    calc |(B *ᵥ (ΔA *ᵥ z)) i| ≤ (B.map abs *ᵥ |ΔA *ᵥ z|) i := abs_mulVec_le _ _ i
-      _ ≤ (B.map abs *ᵥ ((ε • E) *ᵥ |z|)) i := by
-          refine dotProduct_le_dotProduct_of_nonneg_left (fun l ↦ ?_) fun l ↦ abs_nonneg _
-          exact (abs_mulVec_le ΔA z l).trans <|
-            dotProduct_le_dotProduct_of_nonneg_right (fun j ↦ by simpa using hΔA l j)
-              (abs_nonneg z)
-      _ = (ε • ((B.map abs * E) *ᵥ |z|)) i := by
-          rw [smul_mulVec, mulVec_smul, ← mulVec_mulVec]
-  calc ‖B *ᵥ (ΔA *ᵥ z)‖ ≤ ‖ε • ((B.map abs * E) *ᵥ |z|)‖ :=
-        norm_le_norm_of_abs_le_abs (hle.trans (le_abs_self _))
-    _ ≤ ε * (‖B.map abs * E‖ * ‖|z|‖) := by
-        rw [norm_smul, Real.norm_of_nonneg hε]
-        gcongr
-        exact linfty_opNorm_mulVec _ _
-    _ = ε * ‖B.map abs * E‖ * ‖z‖ := by rw [norm_abs_eq_norm, mul_assoc]
+/-- For entrywise nonnegative `E`, the vector `|B| E |z|` is entrywise nonnegative. -/
+private theorem map_abs_mul_mulVec_abs_nonneg (B : Matrix n n ℝ) {E : Matrix n n ℝ}
+    (hE : ∀ i j, 0 ≤ E i j) (z : n → ℝ) : 0 ≤ (B.map abs * E) *ᵥ |z| := fun _ ↦
+  dotProduct_nonneg_of_nonneg
+    (fun j ↦ dotProduct_nonneg_of_nonneg (fun _ ↦ abs_nonneg _) fun l ↦ hE l j) (abs_nonneg z)
 
 variable [DecidableEq n]
 
@@ -172,24 +159,6 @@ private theorem inv_mulVec_signPerturbation_apply (A E : Matrix n n ℝ) (x f : 
   rw [hx, ← self_mul_sign (A⁻¹ k i)]
   ring
 
-/-- A perturbation with `|ΔA| ≤ ε E`, `0 ≤ ε` and `ε ‖ |A⁻¹| E ‖∞ < 1` keeps `A` invertible. -/
-private theorem isUnit_add_of_abs_le {A ΔA E : Matrix n n ℝ} {ε : ℝ} (hA : IsUnit A)
-    (hε₀ : 0 ≤ ε) (hΔA : ∀ i j, |ΔA i j| ≤ ε * E i j) (hε : ε * ‖A⁻¹.map abs * E‖ < 1) :
-    IsUnit (A + ΔA) := by
-  -- A vector `d` in the kernel satisfies `d = -A⁻¹ ΔA d`, so `‖d‖ ≤ ε ‖ |A⁻¹| E ‖ ‖d‖`.
-  refine mulVec_injective_iff_isUnit.mp fun z w hzw ↦ ?_
-  rw [← sub_eq_zero]
-  have hd : z - w = -(A⁻¹ *ᵥ (ΔA *ᵥ (z - w))) := by
-    have : A *ᵥ (z - w) = -(ΔA *ᵥ (z - w)) := by
-      rw [add_mulVec, add_mulVec] at hzw
-      rw [mulVec_sub, mulVec_sub]
-      linear_combination hzw
-    rw [← mulVec_neg, ← this, mulVec_mulVec, nonsing_inv_mul A ((isUnit_iff_isUnit_det A).mp hA),
-      one_mulVec]
-  have hle := norm_mulVec_mulVec_le (B := A⁻¹) (z := z - w) hε₀ hΔA
-  rw [← norm_neg, ← hd] at hle
-  exact norm_eq_zero.mp (le_antisymm (by nlinarith [norm_nonneg (z - w)]) (norm_nonneg _))
-
 /-- For an admissible perturbation, the first-order change `A⁻¹ (Δb - ΔA x)` is at most
 `(1 + ε ‖ |A⁻¹| E ‖∞) ‖Δx‖∞`, since it equals `Δx + A⁻¹ ΔA Δx`. -/
 private theorem norm_inv_mulVec_sub_le {A ΔA E : Matrix n n ℝ} {x Δb Δx : n → ℝ} {ε : ℝ}
@@ -203,14 +172,11 @@ private theorem norm_inv_mulVec_sub_le {A ΔA E : Matrix n n ℝ} {x Δb Δx : n
     rw [this, mulVec_add, mulVec_mulVec, nonsing_inv_mul A ((isUnit_iff_isUnit_det A).mp hA),
       one_mulVec]
   rw [hΔx, add_mul, one_mul]
-  exact (norm_add_le _ _).trans (add_le_add_right (norm_mulVec_mulVec_le hε₀ hΔA) _)
+  exact (norm_add_le _ _).trans (add_le_add_right (norm_mulVec_mulVec_le_of_abs_le hε₀ hΔA) _)
 
 /-- **Lower bound for the componentwise sensitivity.** For invertible `A`, nonnegative
 tolerances and `0 < ε` with `ε ‖ |A⁻¹| E ‖∞ < 1`, the sensitivity at the level `ε` is at least
-`‖ |A⁻¹| E |x| + |A⁻¹| f ‖∞ / ((1 + ε ‖ |A⁻¹| E ‖∞) ‖x‖∞)`: the perturbation
-`ΔA = -ε D₁ E D₂`, `Δb = ε D₁ f` with the sign matrices `D₁ = diag(sign (A⁻¹)ₖᵢ)` and
-`D₂ = diag(sign xⱼ)`, at a row `k` where `|A⁻¹| E |x| + |A⁻¹| f` is largest, changes `x` by at
-least this relative amount. -/
+`‖ |A⁻¹| E |x| + |A⁻¹| f ‖∞ / ((1 + ε ‖ |A⁻¹| E ‖∞) ‖x‖∞)`. -/
 theorem ofReal_le_componentwiseSensitivity {A E : Matrix n n ℝ} {x f : n → ℝ} {ε : ℝ}
     (hA : IsUnit A) (hE : ∀ i j, 0 ≤ E i j) (hf : ∀ i, 0 ≤ f i) (hε₀ : 0 < ε)
     (hε : ε * ‖A⁻¹.map abs * E‖ < 1) :
@@ -223,10 +189,8 @@ theorem ofReal_le_componentwiseSensitivity {A E : Matrix n n ℝ} {x f : n → �
   · simp [Subsingleton.elim x 0] at hx
   -- A row `k` where the nonnegative vector `v` is largest, so that `‖v‖ ≤ v k`.
   obtain ⟨k, hk⟩ := Finite.exists_max fun i ↦ v i
-  have hvnn (i : n) : 0 ≤ v i := add_nonneg
-    (Finset.sum_nonneg fun j _ ↦ mul_nonneg (Finset.sum_nonneg fun l _ ↦
-      mul_nonneg (abs_nonneg _) (hE l j)) (abs_nonneg _))
-    (Finset.sum_nonneg fun j _ ↦ mul_nonneg (abs_nonneg _) (hf j))
+  have hvnn (i : n) : 0 ≤ v i := add_nonneg (map_abs_mul_mulVec_abs_nonneg A⁻¹ hE x i)
+    (dotProduct_nonneg_of_nonneg (fun _ ↦ abs_nonneg _) hf)
   have hv : ‖v‖ ≤ v k := (pi_norm_le_iff_of_nonneg (hvnn k)).2 fun i ↦ by
     rw [Real.norm_of_nonneg (hvnn i)]
     exact hk i
@@ -309,10 +273,9 @@ theorem skeelCond_le_componentwiseCond (A : Matrix n n ℝ) (x : n → ℝ) :
     refine ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right ?_ (norm_nonneg _))
     refine norm_le_norm_of_abs_le_abs fun i ↦ ?_
     have h₁ : 0 ≤ ((A⁻¹.map abs * A.map abs) *ᵥ |x|) i :=
-      Finset.sum_nonneg fun j _ ↦ mul_nonneg (Finset.sum_nonneg fun l _ ↦
-        mul_nonneg (abs_nonneg _) (abs_nonneg _)) (abs_nonneg _)
+      map_abs_mul_mulVec_abs_nonneg A⁻¹ (fun i j ↦ abs_nonneg (A i j)) x i
     have h₂ : 0 ≤ (A⁻¹.map abs *ᵥ |A *ᵥ x|) i :=
-      Finset.sum_nonneg fun j _ ↦ mul_nonneg (abs_nonneg _) (abs_nonneg _)
+      dotProduct_nonneg_of_nonneg (fun _ ↦ abs_nonneg _) (abs_nonneg _)
     simp only [Pi.abs_apply, Pi.add_apply, abs_of_nonneg h₁, abs_of_nonneg (add_nonneg h₁ h₂)]
     linarith
   · simp [skeelCond_of_not_isUnit hA]
@@ -328,12 +291,11 @@ theorem componentwiseCond_le_two_mul_skeelCond {A : Matrix n n ℝ} (hA : IsUnit
     ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two, ← mul_div_assoc]
   refine ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right ?_ (norm_nonneg _))
   set w := (A⁻¹.map abs * A.map abs) *ᵥ |x| with hw_def
-  have hw : ∀ i, 0 ≤ w i := fun i ↦ Finset.sum_nonneg fun j _ ↦ mul_nonneg
-    (Finset.sum_nonneg fun l _ ↦ mul_nonneg (abs_nonneg _) (abs_nonneg _)) (abs_nonneg _)
+  have hw : 0 ≤ w := map_abs_mul_mulVec_abs_nonneg A⁻¹ (fun i j ↦ abs_nonneg (A i j)) x
   calc ‖w + A⁻¹.map abs *ᵥ |A *ᵥ x|‖ ≤ ‖(2 : ℝ) • w‖ := by
         refine norm_le_norm_of_abs_le_abs fun i ↦ ?_
         have h₂ : 0 ≤ (A⁻¹.map abs *ᵥ |A *ᵥ x|) i :=
-          Finset.sum_nonneg fun j _ ↦ mul_nonneg (abs_nonneg _) (abs_nonneg _)
+          dotProduct_nonneg_of_nonneg (fun _ ↦ abs_nonneg _) (abs_nonneg _)
         -- `|A⁻¹| |A x| ≤ |A⁻¹| |A| |x|` entrywise.
         have h₃ : (A⁻¹.map abs *ᵥ |A *ᵥ x|) i ≤ w i := by
           rw [hw_def, ← mulVec_mulVec]
