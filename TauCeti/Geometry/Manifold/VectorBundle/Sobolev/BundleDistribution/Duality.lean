@@ -186,19 +186,6 @@ theorem localization_ofSection (i : Fin A.n) (j : Fin (finrank ℝ (F →L[ℝ] 
     φ.contMDiff.continuous.locallyIntegrableSection 𝓘(ℝ, E)
   set α := A.center i
   set v := finBasis ℝ (F →L[ℝ] ℝ) j
-  -- The component of `ofSection φ` in the chart data of `𝒫` is the function `v (φ read at y)`.
-  have key : ∀ p : ContMDiffSection.ChartTestData 𝓘(ℝ, E) (F →L[ℝ] ℝ)
-      (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) ⊤,
-      p.trivialization = trivializationAt (F →L[ℝ] ℝ)
-        (fun x ↦ V x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x) α →
-      (∀ x ∈ p.chart.source, p.chart x = extChartAt 𝓘(ℝ, E) α x) →
-      p.trivialization.chartComponent p.chart p.contMDiffOn_chart p.source_subset
-        (BundleDistribution.ofSection 𝓘(ℝ, E) F φ) v =
-      Distribution.ofFun ⟨p.chart.target, p.chart.open_target⟩
-        (fun y ↦ (v (FirstJetBundle.localRep 𝓘(ℝ, E) F φ α y) : ℂ)) (finBasis ℝ E).addHaar ⊤ := by
-    rintro ⟨t, c, hc, hct⟩ ht hcα
-    subst ht
-    exact chartComponent_ofSection c hc hct hcα hφ v
   have hcα : ∀ x ∈ ((𝒫).chartData i).chart.source,
       ((𝒫).chartData i).chart x = extChartAt 𝓘(ℝ, E) α x := fun x _ ↦ by
     simp [α, A.dualDensityCenterChart_apply]
@@ -214,7 +201,9 @@ theorem localization_ofSection (i : Fin A.n) (j : Fin (finrank ℝ (F →L[ℝ] 
         (volume : Measure E) :=
     Measure.isAddLeftInvariant_eq_smul _ _
   ext ψ
-  rw [SquareChartPartition.localization_apply, key _ (by simp [α]) hcα,
+  -- The component of `ofSection φ` in the chart data of `𝒫` is the function `v (φ read at y)`.
+  rw [SquareChartPartition.localization_apply,
+    ContMDiffSection.ChartTestData.chartComponent_ofSection _ (by simp [α]) hcα hφ v,
     Distribution.cutoffTempered_def, Distribution.complexPairing_ofFun hloc,
     SchwartzMap.coe_apply, hμ, integral_smul_nnreal_measure, NNReal.smul_def, ← integral_smul]
   refine integral_congr_ae (Filter.Eventually.of_forall fun y ↦ ?_)

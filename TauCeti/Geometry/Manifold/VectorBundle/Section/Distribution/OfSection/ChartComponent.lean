@@ -17,8 +17,10 @@ distributional section. In a restriction `c` of the preferred chart at `α` and 
 of the dual-density bundle `W →L |Λ|`, the component of `ofSection I G u` along a covector
 `v : G →L[ℝ] ℝ` (`Bundle.Trivialization.chartComponent`) is the regular distribution of
 `y ↦ v (u read at y)`, Mathlib's `Distribution.ofFun`, for the Haar measure of the fixed basis of
-the model (`TauCeti.chartComponent_ofSection`). This is the form in which local regularity of
-`ofSection I G u` (`TauCeti.BundleTest.IsLocallySobolevAt`) is read off from the readings of `u`.
+the model (`TauCeti.chartComponent_ofSection`, and
+`ContMDiffSection.ChartTestData.chartComponent_ofSection` for chart data in this chart and frame).
+This is the form in which local regularity of `ofSection I G u`
+(`TauCeti.BundleTest.IsLocallySobolevAt`) is read off from the readings of `u`.
 
 As a consequence, `ofSection` determines a locally integrable section almost everywhere: two
 locally integrable sections with the same distributional section have readings agreeing almost
@@ -73,6 +75,32 @@ theorem chartComponent_ofSection (hcα : ∀ x ∈ c.source, c x = extChartAt I 
     chartDistributionCLM_ofSection_apply_apply c hc hct hcα hu, Distribution.ofFun_apply hloc,
     ← integral_complex_ofReal]
   simp [Complex.real_smul]
+
+section ChartTestData
+
+attribute [local instance] ContMDiffSection.ChartTestData.memTrivializationAtlas
+
+/-- **Chart components of `ofSection` in chart data.** In chart data whose frame is the preferred
+frame of the dual-density bundle at `α` and whose chart is a restriction of the preferred chart at
+`α`, the component along `v` of the distributional section of a locally integrable section `u` is
+the regular distribution of `y ↦ v (u read at y)`, for the Haar measure of the fixed basis of the
+model (`TauCeti.chartComponent_ofSection`). -/
+theorem _root_.ContMDiffSection.ChartTestData.chartComponent_ofSection
+    (p : ContMDiffSection.ChartTestData I (G →L[ℝ] ℝ) (fun x ↦ W x →L[ℝ] DensityBundle I M x) ⊤)
+    (hpt : p.trivialization =
+      trivializationAt (G →L[ℝ] ℝ) (fun x ↦ W x →L[ℝ] DensityBundle I M x) α)
+    (hpc : ∀ x ∈ p.chart.source, p.chart x = extChartAt I α x)
+    (hu : LocallyIntegrableSection I G u) (v : G →L[ℝ] ℝ) :
+    p.trivialization.chartComponent p.chart p.contMDiffOn_chart p.source_subset
+        (BundleDistribution.ofSection I G u) v =
+      Distribution.ofFun ⟨p.chart.target, p.chart.open_target⟩
+        (fun y ↦ (v (FirstJetBundle.localRep I G u α y) : ℂ)) (Module.finBasis ℝ E).addHaar ⊤ := by
+  obtain ⟨t, d, hd, hdt⟩ := p
+  dsimp only at hpt hpc ⊢
+  subst hpt
+  exact TauCeti.chartComponent_ofSection d hd hdt hpc hu v
+
+end ChartTestData
 
 omit [MeasurableSpace E] [BorelSpace E] [T2Space M] [SigmaCompactSpace M]
   [FiniteDimensional ℝ G] [ContMDiffVectorBundle ∞ G W I] in

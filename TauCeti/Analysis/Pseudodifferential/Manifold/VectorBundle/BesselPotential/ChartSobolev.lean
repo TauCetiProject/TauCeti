@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
-public import TauCeti.Analysis.Sobolev.BesselPotential.Conjugation
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.BesselPotential.Smooth
 import TauCeti.Analysis.Distribution.OfFun
+import TauCeti.Analysis.Sobolev.BesselPotential.Conjugation
 import TauCeti.Analysis.Sobolev.BesselPotential.MatrixMultiplier
+import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.BaseSetChart
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ChartComponent
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
@@ -45,30 +46,28 @@ Both spaces contain the smooth sections as a dense subspace (`LinearMap.denseRan
 `TauCeti.SquareChartPartition.denseRange_ofContMDiffSection`), so it suffices to give continuous
 linear maps in both directions that are mutually inverse on smooth sections. They are built for one
 square chart partition `P` whose charts are restrictions of the preferred charts at points `αᵢ` and
-whose frames are the preferred frames of `Hom(E, |Λ|)` there, and transported to every square chart
+whose frames are the preferred frames of `Hom(E, |Λ|)` there
+(`TauCeti.FiniteBundleAtlas.dualDensitySquareChartPartition`), and transported to every square chart
 partition by `TauCeti.SquareChartPartition.sobolevSpaceCongr`. In such a chart and frame the
 component of the distributional section of a smooth section `u` along a covector `bⱼ` of the model
-fibre `V →L[ℝ] ℝ` is the function `y ↦ bⱼ(t_{αᵢ} u(y))` (`TauCeti.chartComponent_ofSection`), for
+fibre `V →L[ℝ] ℝ` is the function `y ↦ bⱼ(t_{αᵢ} u(y))`
+(`ContMDiffSection.ChartTestData.chartComponent_ofSection`), for
 the Haar measure of the fixed basis of `ℝⁿ`. So, up to the ratio of that measure to the volume, the
 localization of `u` in the slot `(i, j)` is `y ↦ χᵢ(y) Re ℓⱼ(t_{αᵢ} u(y))`, where `ℓⱼ` is the
 complex-linear functional on `V` with real part `bⱼ` (`StrongDual.extendRCLike`).
 
 * **From `H^s(M; E)` to `H^s(P)`.** Reading an element of `H^s(M; E)` in a chart and a frame through
   a cutoff `θ` and the functional `ℓⱼ` is a bounded map `H^s(M; E) → H^s(ℝⁿ)`
-  (`TauCeti.sectionChartSobolevReading`). Its real part (`BesselPotentialSpace.reCLM`), multiplied
-  by the cutoff `χᵢ`, gives the localizations. The image lies in the closed subspace `H^s(P)`
-  because the image of every smooth section does.
+  (`TauCeti.sectionChartSobolevReading`). Its real part (`BesselPotentialSpace.ofRealReCLM`),
+  multiplied by the cutoff `χᵢ`, gives the localizations. The image lies in the closed subspace
+  `H^s(P)` because the image of every smooth section does.
 * **From `H^s(P)` to `H^s(M; E)`.** The slot `(i, j)` is pulled back from the chart along the smooth
-  section `χᵢ t_{αᵢ}⁻¹ wⱼ` (`TauCeti.sectionChartSobolevPullback`), where `(wⱼ)` are the vectors of
-  `V` dual to the covectors `(bⱼ)`. On the localizations of a smooth section `u` the sum of these
-  pullbacks is `∑ᵢ χᵢ² u = u`.
-
-The real part `u ↦ (u + conj u) / 2` on `H^{s,p}(E)` for every real order `s`
-(`BesselPotentialSpace.reCLM`) is built from the conjugation `BesselPotentialSpace.conjPostcomp`.
+  section `χᵢ t_{αᵢ}⁻¹ wⱼ` (`TauCeti.sectionChartSobolevPullback`), where `(wⱼ)` is the basis of
+  `V` dual to the covectors `(bⱼ)` (`Module.Basis.dualBasis`). On the localizations of a smooth
+  section `u` the sum of these pullbacks is `∑ᵢ χᵢ² u = u`.
 
 ## Main definitions
 
-* `BesselPotentialSpace.reCLM`: the real part on `H^{s,p}(E)`, as a real-linear operator.
 * `TauCeti.SquareChartPartition.sectionChartSobolevSpaceEquiv`: the equivalence
   `H^s(M; E) ≃ H^s(A)`.
 
@@ -77,7 +76,9 @@ The real part `u ↦ (u + conj u) / 2` on `H^{s,p}(E)` for every real order `s`
 * `TauCeti.SquareChartPartition.sectionChartSobolevSpaceEquiv_toSectionChartSobolevSpace`,
   `TauCeti.SquareChartPartition.sectionChartSobolevSpaceEquiv_symm_ofContMDiffSection`: the
   equivalence and its inverse on smooth sections.
-* `TauCeti.SquareChartPartition.sectionChartSobolevSpaceEquiv_trans_sobolevSpaceCongr`:
+* `TauCeti.SquareChartPartition.sectionChartSobolevSpaceEquiv_trans_sobolevSpaceCongr`,
+  `TauCeti.SquareChartPartition.sectionChartSobolevSpaceEquiv_sobolevSpaceCongr_apply`,
+  `TauCeti.SquareChartPartition.sectionChartSobolevSpaceEquiv_symm_sobolevSpaceCongr_apply`:
   compatibility with the change of square chart partition.
 
 ## References
@@ -96,51 +97,6 @@ noncomputable section
 open Bundle Set MeasureTheory
 open scoped Manifold ContDiff Distributions SchwartzMap BesselPotentialSpace ENNReal
 
-namespace BesselPotentialSpace
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] (s : ℝ) (p : ℝ≥0∞) [Fact (1 ≤ p)]
-
-/-- The **real part** `u ↦ (u + conj u) / 2` on the Bessel-potential space `H^{s,p}(E)`, for every
-real order `s`, as a real-linear operator. On Schwartz functions it takes the real part of the
-values (`BesselPotentialSpace.reCLM_toBesselPotentialSpaceCLM`). -/
-def reCLM : H^{s, p}(E) →L[ℝ] H^{s, p}(E) where
-  toFun u := (2⁻¹ : ℂ) • (u + conjPostcomp E s p (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap u)
-  map_add' u v := by
-    rw [map_add, ← smul_add]
-    congr 1
-    abel
-  map_smul' a u := by
-    rw [RingHom.id_apply, ← Complex.coe_smul, map_smulₛₗ, Complex.conj_ofReal, ← smul_add,
-      ← Complex.coe_smul, smul_comm]
-  cont := continuous_const_smul _ |>.comp (continuous_id.add (map_continuous _))
-
-/-- The real part on `H^{s,p}(E)` is `(u + conj u) / 2`. -/
-theorem reCLM_apply (u : H^{s, p}(E)) :
-    reCLM s p u =
-      (2⁻¹ : ℂ) • (u + conjPostcomp E s p (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap u) :=
-  (rfl)
-
-/-- On a Schwartz function `u`, the real part on `H^{s,p}(E)` is the Schwartz function
-`x ↦ (u x).re`. -/
-@[simp]
-theorem reCLM_toBesselPotentialSpaceCLM (u : 𝓢(E, ℂ)) :
-    reCLM s p (SchwartzMap.toBesselPotentialSpaceCLM s p u) =
-      SchwartzMap.toBesselPotentialSpaceCLM s p
-        (SchwartzMap.postcompCLM (Complex.ofRealCLM ∘L Complex.reCLM) u) := by
-  have h : SchwartzMap.postcompCLM (Complex.ofRealCLM ∘L Complex.reCLM) u =
-      (2⁻¹ : ℂ) • (u + SchwartzMap.conjCLM u) := by
-    ext1 x
-    simp only [SchwartzMap.postcompCLM_apply, ContinuousLinearMap.comp_apply,
-      Complex.reCLM_apply, Complex.ofRealCLM_apply, smul_apply,
-      add_apply, SchwartzMap.conjCLM_apply, smul_eq_mul, Complex.add_conj]
-    push_cast
-    ring
-  rw [h, map_smul, map_add, SchwartzMap.conjCLM_eq_conjPostcompCLM,
-    SchwartzMap.toBesselPotentialSpaceCLM_conjPostcompCLM, reCLM_apply]
-
-end BesselPotentialSpace
-
 namespace TauCeti
 
 attribute [local instance] ContMDiffSection.ChartTestData.memTrivializationAtlas
@@ -152,28 +108,12 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   [∀ x, Module ℝ (E x)] [∀ x, Module ℂ (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
   [VectorBundle ℝ V E] [VectorBundle ℂ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
 
-/-! ### Components of a smooth section in preferred charts -/
+/-- The ratio of the Haar measure of the fixed basis of the model space to its volume. -/
+local notation "haarFactor" =>
+  (Measure.addHaarScalarFactor (Module.Basis.addHaar (Module.finBasis ℝ (CoordinateSpace n)))
+    volume : ℝ)
 
-omit [∀ x, Module ℂ (E x)] [VectorBundle ℂ V E] in
-/-- The component of the distributional section of a smooth section `u`, in chart data whose frame
-is the preferred frame of the dual-density bundle at `α` and whose chart is a restriction of the
-extended chart at `α`. -/
-private theorem chartComponent_ofSection_of_eq
-    (p : ContMDiffSection.ChartTestData 𝓘(ℝ, CoordinateSpace n) (V →L[ℝ] ℝ)
-      (fun x ↦ E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x) ⊤) {α : M}
-    (hpt : p.trivialization = trivializationAt (V →L[ℝ] ℝ)
-      (fun x ↦ E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x) α)
-    (hpc : ∀ x ∈ p.chart.source, p.chart x = extChartAt 𝓘(ℝ, CoordinateSpace n) α x)
-    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (v : V →L[ℝ] ℝ) :
-    p.trivialization.chartComponent p.chart p.contMDiffOn_chart p.source_subset
-        (BundleDistribution.ofSection 𝓘(ℝ, CoordinateSpace n) V u) v =
-      Distribution.ofFun ⟨p.chart.target, p.chart.open_target⟩
-        (fun y ↦ (v (FirstJetBundle.localRep 𝓘(ℝ, CoordinateSpace n) V u α y) : ℂ))
-        (Module.finBasis ℝ (CoordinateSpace n)).addHaar ⊤ := by
-  obtain ⟨tr, c, hc, hct⟩ := p
-  dsimp only at hpt hpc ⊢
-  subst hpt
-  exact chartComponent_ofSection c hc hct hpc (u.contMDiff.continuous.locallyIntegrableSection _) v
+/-! ### Components of a smooth section in preferred charts -/
 
 omit [∀ x, Module ℂ (E x)] [VectorBundle ℂ V E] in
 /-- The cut-off component of the distributional section of a smooth section `u`, in chart data
@@ -191,8 +131,7 @@ private theorem cutoffTempered_chartComponent_ofSection_of_eq
     (hG : ∀ y, φ y * (v (FirstJetBundle.localRep 𝓘(ℝ, CoordinateSpace n) V u α y) : ℂ) = G y) :
     (p.trivialization.chartComponent p.chart p.contMDiffOn_chart p.source_subset
         (BundleDistribution.ofSection 𝓘(ℝ, CoordinateSpace n) V u) v).cutoffTempered φ =
-      ((Measure.addHaarScalarFactor (Module.finBasis ℝ (CoordinateSpace n)).addHaar volume : ℝ) :
-        ℂ) • (G : 𝓢'(CoordinateSpace n, ℂ)) := by
+      (haarFactor : ℂ) • (G : 𝓢'(CoordinateSpace n, ℂ)) := by
   have hloc : LocallyIntegrableOn
       (fun y ↦ (v (FirstJetBundle.localRep 𝓘(ℝ, CoordinateSpace n) V u α y) : ℂ)) p.chart.target
       volume := by
@@ -204,7 +143,8 @@ private theorem cutoffTempered_chartComponent_ofSection_of_eq
           (G := V)).locallyIntegrableOn_target p.chart (hpt ▸ p.source_subset) hpc)
     rw [Measure.isAddLeftInvariant_eq_smul volume (Module.finBasis ℝ (CoordinateSpace n)).addHaar]
     exact h.smul_measure ENNReal.coe_ne_top
-  rw [chartComponent_ofSection_of_eq p hpt hpc u v,
+  rw [ContMDiffSection.ChartTestData.chartComponent_ofSection p hpt hpc
+      (u.contMDiff.continuous.locallyIntegrableSection _) v,
     Distribution.ofFun_addHaar_eq_smul _ _ volume, ← Complex.coe_smul,
     Distribution.cutoffTempered_smul,
     Distribution.cutoffTempered_ofFun_eq hloc φ (g := G.toLp 2 volume)
@@ -212,29 +152,6 @@ private theorem cutoffTempered_chartComponent_ofSection_of_eq
     Lp.toTemperedDistribution_toLp_eq]
 
 /-! ### A square chart partition in preferred charts -/
-
-/-- The real coordinate functionals of the fixed basis of `V →L[ℝ] ℝ` have dual vectors: every
-`v ∈ V` is `∑ⱼ bⱼ(v) wⱼ`. -/
-private theorem exists_sum_finBasis_smul_eq :
-    ∃ w : Fin (Module.finrank ℝ (V →L[ℝ] ℝ)) → V,
-      ∀ v, ∑ j, Module.finBasis ℝ (V →L[ℝ] ℝ) j v • w j = v := by
-  set B := Module.finBasis ℝ (V →L[ℝ] ℝ)
-  let L : V →ₗ[ℝ] (Fin (Module.finrank ℝ (V →L[ℝ] ℝ)) → ℝ) :=
-    LinearMap.pi fun j ↦ (B j : V →L[ℝ] ℝ).toLinearMap
-  have hL : LinearMap.ker L = ⊥ := by
-    refine LinearMap.ker_eq_bot'.2 fun v hv ↦ ?_
-    refine SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℝ) fun f ↦ ?_
-    rw [← B.sum_repr f, FunLike.coe_sum, Finset.sum_apply]
-    refine Finset.sum_eq_zero fun j _ ↦ ?_
-    rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_zero]
-    exact Or.inr (congr_fun hv j)
-  obtain ⟨g, hg⟩ := L.exists_leftInverse_of_injective hL
-  refine ⟨fun j ↦ g (Pi.single j 1), fun v ↦ ?_⟩
-  have hLv : L v = ∑ j, B j v • (Pi.single j 1 : Fin _ → ℝ) := by
-    ext k
-    simp [L, Finset.sum_apply, Pi.single_apply]
-  calc ∑ j, B j v • g (Pi.single j 1) = g (L v) := by rw [hLv, map_sum]; simp [map_smul]
-    _ = v := LinearMap.congr_fun hg v
 
 variable (n M V E) in
 /-- A square chart partition of the dual-density bundle of `E` whose charts are restrictions of the
@@ -261,56 +178,18 @@ private structure PreferredPartition where
   w : Fin (Module.finrank ℝ (V →L[ℝ] ℝ)) → V
   sum_smul_w : ∀ v, ∑ j, Module.finBasis ℝ (V →L[ℝ] ℝ) j v • w j = v
 
-omit [T2Space M] [CompactSpace M] [FiniteDimensional ℂ V] [∀ x, Module ℂ (E x)]
-  [VectorBundle ℂ V E] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
-/-- The preferred chart at `x`, restricted to the base sets of the preferred trivializations of `E`
-and of its dual-density bundle at `x`. -/
-private theorem exists_restr_chartAt (x : M) :
-    ∃ c : OpenPartialHomeomorph M (CoordinateSpace n),
-      c ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M ∧ x ∈ c.source ∧
-      c.source ⊆ (trivializationAt (V →L[ℝ] ℝ)
-        (fun x ↦ E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x) x).baseSet ∩
-          (trivializationAt V E x).baseSet ∧
-      (∀ y ∈ c.source, c y = extChartAt 𝓘(ℝ, CoordinateSpace n) x y) ∧
-      ∀ z ∈ c.target, c.symm z = (extChartAt 𝓘(ℝ, CoordinateSpace n) x).symm z := by
-  set S := (trivializationAt (V →L[ℝ] ℝ)
-    (fun x ↦ E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x) x).baseSet ∩
-      (trivializationAt V E x).baseSet
-  have hS : IsOpen S := (trivializationAt (V →L[ℝ] ℝ)
-    (fun x ↦ E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x) x).open_baseSet.inter
-      (trivializationAt V E x).open_baseSet
-  have hsrc := OpenPartialHomeomorph.restr_source' (chartAt (CoordinateSpace n) x) S hS
-  refine ⟨(chartAt (CoordinateSpace n) x).restr S,
-    restr_mem_maximalAtlas _ (IsManifold.chart_mem_maximalAtlas x) hS, ?_,
-    hsrc.trans_subset inter_subset_right, fun y _ ↦ by simp, fun z _ ↦ by simp⟩
-  rw [hsrc]
-  exact ⟨mem_chart_source _ x, FiberBundle.mem_baseSet_trivializationAt' x,
-    FiberBundle.mem_baseSet_trivializationAt' x⟩
-
 omit [∀ x, Module ℂ (E x)] [VectorBundle ℂ V E]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
 private theorem nonempty_preferredPartition : Nonempty (PreferredPartition n M V E) := by
-  choose c hcmem hx hcS hcE hcE' using exists_restr_chartAt (n := n) (M := M) (V := V) (E := E)
-  obtain ⟨B, hB⟩ := FiniteBundleAtlas.exists_closure_dom_subset (E := CoordinateSpace n) (F := V)
-    (V := E) (fun x ↦ (c x).source) (fun x ↦ (c x).open_source) hx
+  obtain ⟨B⟩ := FiniteBundleAtlas.nonempty (E := CoordinateSpace n) (M := M) (F := V) (V := E)
   obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, CoordinateSpace n)
     isClosed_univ B.dom B.isOpen_dom fun y _ ↦ B.iUnion_dom.symm ▸ mem_univ y
-  set cd : Fin B.n → ContMDiffSection.ChartTestData 𝓘(ℝ, CoordinateSpace n) (V →L[ℝ] ℝ)
-      (fun x ↦ E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x) ⊤ := fun i ↦
-    { trivialization := trivializationAt (V →L[ℝ] ℝ)
-        (fun x ↦ E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x) (B.center i)
-      chart := c (B.center i)
-      contMDiffOn_chart := contMDiffOn_of_mem_maximalAtlas (hcmem _)
-      source_subset := (hcS _).trans inter_subset_left }
-  set A := SquareChartPartition.ofIsSubordinate B ρ hρ cd
-    (fun i ↦ contMDiffOn_symm_of_mem_maximalAtlas (hcmem _)) fun i ↦ subset_closure.trans (hB i)
-  have hA (i : Fin B.n) : A.chartData i = cd i := by
-    simp only [A, SquareChartPartition.ofIsSubordinate_chartData]
+  set A := B.dualDensitySquareChartPartition ρ hρ
   have hsrcE (i : Fin B.n) :
       (A.chartData i).chart.source ⊆ (trivializationAt V E (B.center i)).baseSet := by
-    rw [hA]
-    exact (hcS _).trans inter_subset_right
-  -- The cutoffs `θᵢ` and `ρ₀ᵢ`, and the vectors `wⱼ` dual to the basis of `V →L[ℝ] ℝ`.
+    rw [FiniteBundleAtlas.dualDensitySquareChartPartition_chartData_chart]
+    exact B.dualDensityCenterChart_source_subset_baseSet i
+  -- The cutoffs `θᵢ` and `ρ₀ᵢ`, and the basis `w` of `V` dual to the basis of `V →L[ℝ] ℝ`.
   choose θ hθ _ using fun i ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
     (Ω := ⟨(A.chartData i).chart.target, (A.chartData i).chart.open_target⟩)
     (A.chartSupport i).isCompact (A.chartSupport_subset_target i)
@@ -318,15 +197,24 @@ private theorem nonempty_preferredPartition : Nonempty (PreferredPartition n M V
     𝓘(ℝ, CoordinateSpace n) (A.isCompact_tsupport_cutoff i)
     (trivializationAt V E (B.center i)).open_baseSet
     ((A.tsupport_cutoff_subset i).trans (hsrcE i))
-  obtain ⟨w, hw⟩ := exists_sum_finBasis_smul_eq (V := V)
+  let w := ((Module.finBasis ℝ (V →L[ℝ] ℝ)).map
+    LinearMap.toContinuousLinearMap.symm).dualBasis.map (Module.evalEquiv ℝ V).symm
   exact ⟨{
     m := B.n
     A := A
     center := B.center
-    trivialization_eq := fun i ↦ by rw [hA]
-    chart_mem := fun i ↦ by rw [hA]; exact hcmem _
-    chart_eq := fun i ↦ by rw [hA]; exact hcE _
-    chart_symm_eq := fun i ↦ by rw [hA]; exact hcE' _
+    trivialization_eq := fun i ↦
+      FiniteBundleAtlas.dualDensitySquareChartPartition_chartData_trivialization B ρ hρ i
+    chart_mem := fun i ↦ by
+      rw [FiniteBundleAtlas.dualDensitySquareChartPartition_chartData_chart]
+      exact baseSetChart_mem_maximalAtlas _ _
+    chart_eq := fun i x _ ↦ by
+      rw [FiniteBundleAtlas.dualDensitySquareChartPartition_chartData_chart]
+      exact B.dualDensityCenterChart_apply i x
+    chart_symm_eq := fun i y hy ↦ by
+      rw [FiniteBundleAtlas.dualDensitySquareChartPartition_chartData_chart] at hy ⊢
+      rw [B.dualDensityCenterChart_symm_apply i hy]
+      simp
     source_subset := hsrcE
     θ := θ
     θ_eq_one := fun i y hy ↦ (hθ i).self_of_nhdsSet y hy
@@ -336,7 +224,7 @@ private theorem nonempty_preferredPartition : Nonempty (PreferredPartition n M V
       rw [(hf i).self_of_nhdsSet x hx]
       exact one_ne_zero)))
     w := w
-    sum_smul_w := hw }⟩
+    sum_smul_w := fun v ↦ by simpa [w] using w.sum_repr v }⟩
 
 /-! ### The localizations of a smooth section in the preferred partition -/
 
@@ -346,10 +234,6 @@ private def coordFunctional (j : Fin (Module.finrank ℝ (V →L[ℝ] ℝ))) : V
   StrongDual.extendRCLike (𝕜 := ℂ) (Module.finBasis ℝ (V →L[ℝ] ℝ) j)
 
 namespace PreferredPartition
-
-/-- The ratio of the Haar measure of the fixed basis of the model space to its volume. -/
-private abbrev haarFactor : ℝ :=
-  (Measure.addHaarScalarFactor (Module.finBasis ℝ (CoordinateSpace n)).addHaar volume : ℝ)
 
 /-- The `i`-th cutoff read in the `i`-th chart, as a Schwartz function. -/
 private def chartCutoffSchwartz (P : PreferredPartition n M V E)
@@ -361,7 +245,7 @@ omit [T2Space M] [CompactSpace M] [∀ x, Module ℂ (E x)] [VectorBundle ℂ V 
 private theorem chartCutoffSchwartz_apply (P : PreferredPartition n M V E)
     (i : Fin P.m) (y : CoordinateSpace n) :
     P.chartCutoffSchwartz i y = P.A.chartCutoff i y :=
-  (rfl)
+  HasCompactSupport.toSchwartzMap_toFun _ _ y
 
 omit [T2Space M] [CompactSpace M] [∀ x, Module ℂ (E x)] [VectorBundle ℂ V E]
   [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
@@ -427,7 +311,7 @@ private theorem localization_ofSection (P : PreferredPartition n M V E)
     (i : Fin P.m) (j : Fin (Module.finrank ℝ (V →L[ℝ] ℝ)))
     (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
     P.A.localization i j (BundleDistribution.ofSection 𝓘(ℝ, CoordinateSpace n) V u) =
-      (haarFactor (n := n) : ℂ) • (P.localSchwartz i j u : 𝓢'(CoordinateSpace n, ℂ)) := by
+      (haarFactor : ℂ) • (P.localSchwartz i j u : 𝓢'(CoordinateSpace n, ℂ)) := by
   rw [SquareChartPartition.localization_apply]
   exact cutoffTempered_chartComponent_ofSection_of_eq _
     (P.trivialization_eq i) (P.chart_eq i) u _ _ fun y ↦ (P.localSchwartz_apply i j u y).symm
@@ -452,9 +336,9 @@ private def toSobolev (P : PreferredPartition n M V E) (s : ℝ) :
     sectionChartSobolevSpace he ψ t ρ hρ b s →L[ℝ]
       PiLp 2 fun _ : Fin P.m × Fin (Module.finrank ℝ (V →L[ℝ] ℝ)) ↦ H^{s}(CoordinateSpace n, ℂ) :=
   (PiLp.continuousLinearEquiv 2 ℝ _).symm.toContinuousLinearMap ∘L
-    ContinuousLinearMap.pi fun k ↦ (haarFactor (n := n) : ℂ) •
+    ContinuousLinearMap.pi fun k ↦ (haarFactor : ℂ) •
       (((BesselPotentialSpace.smulLeftCLM s (P.chartCutoffSchwartz k.1)).restrictScalars ℝ) ∘L
-        BesselPotentialSpace.reCLM s 2 ∘L
+        BesselPotentialSpace.ofRealReCLM s 2 ∘L
           (sectionChartSobolevReading he ψ t ρ hρ b (P.chart_mem k.1) (P.θ k.1)
             (trivializationAt V E (P.center k.1)) (P.ρ₀ k.1) (P.tsupport_ρ₀ k.1)
             (coordFunctional k.2) s).restrictScalars ℝ)
@@ -468,7 +352,7 @@ private theorem toSobolev_toSectionChartSobolevSpace (P : PreferredPartition n M
     (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯)
     (k : Fin P.m × Fin (Module.finrank ℝ (V →L[ℝ] ℝ))) :
     P.toSobolev he ψ t ρ hρ b s (toSectionChartSobolevSpace he ψ t ρ hρ b s u) k =
-      (haarFactor (n := n) : ℂ) •
+      (haarFactor : ℂ) •
         SchwartzMap.toBesselPotentialSpaceCLM s 2 (P.localSchwartz k.1 k.2 u) := by
   simp only [toSobolev, ContinuousLinearMap.coe_comp, Function.comp_apply,
     ContinuousLinearEquiv.coe_coe, PiLp.continuousLinearEquiv_symm_apply,
@@ -479,7 +363,7 @@ private theorem toSobolev_toSectionChartSobolevSpace (P : PreferredPartition n M
     sectionChartSobolevReading_toSectionChartSobolevSpace he ψ t ρ hρ b (P.chart_mem k.1)
       (P.θ k.1) (trivializationAt V E (P.center k.1)) (P.ρ₀ k.1)
       (P.tsupport_ρ₀ k.1) (coordFunctional k.2) hψ hρψ,
-    BesselPotentialSpace.reCLM_toBesselPotentialSpaceCLM,
+    BesselPotentialSpace.ofRealReCLM_toBesselPotentialSpaceCLM,
     BesselPotentialSpace.smulLeftCLM_toBesselPotentialSpaceCLM, localSchwartz]
 
 private theorem toSobolev_mem_sobolevSpace_of_smooth (P : PreferredPartition n M V E)
@@ -541,11 +425,23 @@ pullbacks through `θᵢ` in the `i`-th chart along `frameSection i j`, divided 
 private def ofSobolev (P : PreferredPartition n M V E) (s : ℝ) :
     (PiLp 2 fun _ : Fin P.m × Fin (Module.finrank ℝ (V →L[ℝ] ℝ)) ↦
       H^{s}(CoordinateSpace n, ℂ)) →L[ℝ] sectionChartSobolevSpace he ψ t ρ hρ b s :=
-  ((haarFactor (n := n) : ℂ))⁻¹ • ∑ k,
+  ((haarFactor : ℂ))⁻¹ • ∑ k,
     ((sectionChartSobolevPullback he ψ t ρ hρ b (P.chart_mem k.1) (P.θ k.1)
       (P.frameSection k.1 k.2) s).restrictScalars ℝ) ∘L
         PiLp.proj (𝕜 := ℝ) 2 (fun _ : Fin P.m × Fin (Module.finrank ℝ (V →L[ℝ] ℝ)) ↦
           H^{s}(CoordinateSpace n, ℂ)) k
+
+omit [T2Space M] [CompactSpace M] [FiniteDimensional ℂ V]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] in
+/-- A real scalar passes through the complex-linear inverse of a trivialization of `E`, the fibres
+of `E` being real and complex vector spaces separately. -/
+private theorem real_smul_symmL_apply {α x : M} (hx : x ∈ (trivializationAt V E α).baseSet)
+    (r : ℝ) (v : V) :
+    r • (trivializationAt V E α).symmL ℂ x v =
+      (trivializationAt V E α).symmL ℂ x ((r : ℂ) • v) := by
+  rw [Trivialization.symmL_apply (R := ℂ) _ hx, Trivialization.symmL_apply (R := ℂ) _ hx,
+    ← Trivialization.symmL_apply (R := ℝ) _ hx, ← Trivialization.symmL_apply (R := ℝ) _ hx,
+    ← map_smul, Complex.coe_smul]
 
 omit [CompactSpace M] in
 /-- In the slot `(i, j)`, the pullback of the localization of a smooth section `u` along the frame
@@ -574,10 +470,9 @@ private theorem pullback_smul_frameSection_apply (P : PreferredPartition n M V E
     SquareChartPartition.chartCutoff_apply_of_mem _ ((P.A.chartData i).chart.map_source hxc),
     (P.A.chartData i).chart.left_inv hxc, FirstJetBundle.localRep_apply,
     ← P.chart_symm_eq i _ ((P.A.chartData i).chart.map_source hxc),
-    (P.A.chartData i).chart.left_inv hxc,
-    ← Trivialization.symmL_apply (R := ℝ) _ hxb, ← map_smul,
-    Trivialization.symmL_apply (R := ℝ) _ hxb, ← Trivialization.symmL_apply (R := ℂ) _ hxb,
-    ← map_smul, ← map_smul, ← Complex.coe_smul, smul_smul, smul_smul]
+    (P.A.chartData i).chart.left_inv hxc]
+  rw [← Trivialization.symmL_apply (R := ℂ) _ hxb, real_smul_symmL_apply hxb, ← map_smul,
+    ← map_smul, smul_smul, smul_smul]
   congr 2
   ring
 
@@ -605,7 +500,8 @@ private theorem sum_pullback_smul_frameSection (P : PreferredPartition n M V E)
   simp_rw [hi, ← Finset.sum_smul, ← Complex.ofReal_sum, P.A.sum_sq_cutoff, Complex.ofReal_one,
     one_smul]
 
-private theorem haarFactor_ne_zero : haarFactor (n := n) ≠ 0 :=
+omit [T2Space M] [CompactSpace M] in
+private theorem haarFactor_ne_zero : haarFactor ≠ 0 :=
   NNReal.coe_ne_zero.2 (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure _ _).ne'
 
 omit [CompactSpace M] in
@@ -734,6 +630,34 @@ theorem sectionChartSobolevSpaceEquiv_trans_sobolevSpaceCongr
     (LinearMap.denseRange_toRangeClosure (sectionChartReading he ψ t ρ hρ b s)).induction_on w
       (isClosed_eq (by fun_prop) (by fun_prop)) fun u ↦ B.toDistribution_injective s ?_
   simp
+
+/-- The identification `H^s(A) ≃ H^s(B)` of `TauCeti.SquareChartPartition.sobolevSpaceCongr` sends
+the image of `w ∈ H^s(M; E)` in `H^s(A)` to its image in `H^s(B)`. -/
+@[simp]
+theorem sectionChartSobolevSpaceEquiv_sobolevSpaceCongr_apply
+    (B : SquareChartPartition κ' 𝓘(ℝ, CoordinateSpace n) (V →L[ℝ] ℝ)
+      (fun x ↦ E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (s : ℝ)
+    (w : sectionChartSobolevSpace he ψ t ρ hρ b s) :
+    A.sobolevSpaceCongr B s (A.sectionChartSobolevSpaceEquiv he ψ t ρ hρ b hψ hρψ s w) =
+      B.sectionChartSobolevSpaceEquiv he ψ t ρ hρ b hψ hρψ s w := by
+  rw [← ContinuousLinearEquiv.trans_apply,
+    sectionChartSobolevSpaceEquiv_trans_sobolevSpaceCongr]
+
+/-- The inverses of the equivalences `H^s(M; E) ≃ H^s(A)` and `H^s(M; E) ≃ H^s(B)` agree through
+the identification `H^s(A) ≃ H^s(B)` of `TauCeti.SquareChartPartition.sobolevSpaceCongr`. -/
+@[simp]
+theorem sectionChartSobolevSpaceEquiv_symm_sobolevSpaceCongr_apply
+    (B : SquareChartPartition κ' 𝓘(ℝ, CoordinateSpace n) (V →L[ℝ] ℝ)
+      (fun x ↦ E x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x))
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (s : ℝ) (T : A.sobolevSpace s) :
+    (B.sectionChartSobolevSpaceEquiv he ψ t ρ hρ b hψ hρψ s).symm (A.sobolevSpaceCongr B s T) =
+      (A.sectionChartSobolevSpaceEquiv he ψ t ρ hρ b hψ hρψ s).symm T := by
+  rw [ContinuousLinearEquiv.symm_apply_eq,
+    ← A.sectionChartSobolevSpaceEquiv_sobolevSpaceCongr_apply B hψ hρψ s,
+    ContinuousLinearEquiv.apply_symm_apply]
 
 end SquareChartPartition
 
