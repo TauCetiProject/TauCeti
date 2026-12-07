@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.ChartQuantization.Basic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Quantization
-public import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
 # Chart quantizations of Balakrishnan integrals of weakly parameter-dependent symbols
@@ -36,8 +35,9 @@ chart parametrices, and the left side the chart quantization of the single symbo
 whose classical expansions are studied in
 `TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.NegativePower`.
 In each chart this is `TauCeti.WeakParameterSymbol.quantizeSobolev_balakrishnanIntegral`, moved
-through the readings in and pullbacks from the charts. It is the counterpart for the weakly
-parametric calculus, suited to operators of any order `d`, of
+through the readings in and pullbacks from the charts
+(`TauCeti.comp_chartSobolevQuantization_comp_eq_smul_integral`). It is the counterpart for the
+weakly parametric calculus, suited to operators of any order `d`, of
 `TauCeti.comp_chartSobolevQuantization_balakrishnanIntegral_comp` for the strongly parametric
 calculus of second-order differential operators.
 
@@ -55,6 +55,8 @@ calculus of second-order differential operators.
   288–307.
 * G. Grubb and L. Hansen, *Complex powers of resolvents of pseudodifferential operators*,
   Comm. Partial Differential Equations 27 (2002), §4.
+* G. Grubb and R. T. Seeley, *Weakly parametric pseudodifferential operators and Atiyah–Patodi–
+  Singer boundary problems*, Invent. Math. 121 (1995), 481–529.
 -/
 
 public section
@@ -101,31 +103,10 @@ theorem comp_chartSobolevQuantization_balakrishnanIntegral_comp
         (P ∘L chartSobolevQuantization he φ θ ψ
           (fun i ↦ Symbol.inclusion hm'.le ((B i).eval (-(t : ℂ)⁻¹)))
           (fun i ↦ ((B i).hasCompactSpatialSupport_eval (K i).isCompact (hBK i) _).inclusion
-            hm'.le) s ∘L Q) := by
-  -- The operator is `∑ᵢ Pᵢ Op(B_σ(Bᵢ)) Qᵢ` for the reading `Qᵢ` through `ψᵢ`, preceded by `Q`,
-  -- and the pullback `Pᵢ` through `θᵢ`, followed by `P`.
-  have hsum {k : ℝ} (F : ι → H^{s}(CoordinateSpace n, ℂ) →L[ℂ] H^{k}(CoordinateSpace n, ℂ))
-      (P' : chartSobolevSpace he φ k →L[ℂ] G) :
-      P' ∘L (∑ i, chartSobolevPullback he φ (he i) (θ i) k ∘L F i ∘L
-        chartSobolevReading he φ (he i) (ψ i) s) ∘L Q =
-      ∑ i, (P' ∘L chartSobolevPullback he φ (he i) (θ i) k) ∘L F i ∘L
-        (chartSobolevReading he φ (he i) (ψ i) s ∘L Q) := by
-    simp only [ContinuousLinearMap.finsetSum_comp, ContinuousLinearMap.comp_finsetSum,
-      ContinuousLinearMap.comp_assoc]
-  have hsmul (c : ℝ) (F : ι → H^{s}(CoordinateSpace n, ℂ) →L[ℂ] H^{s - m'}(CoordinateSpace n, ℂ)) :
-      c • ∑ i, (P ∘L chartSobolevPullback he φ (he i) (θ i) (s - m')) ∘L F i ∘L
-        (chartSobolevReading he φ (he i) (ψ i) s ∘L Q) =
-      ∑ i, (P ∘L chartSobolevPullback he φ (he i) (θ i) (s - m')) ∘L (c • F i) ∘L
-        (chartSobolevReading he φ (he i) (ψ i) s ∘L Q) := by
-    simp only [Finset.smul_sum, ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul]
-  have hint (i : ι) :=
-    integrableOn_smul_quantizeSobolev_eval hR hσ0 hσ1 (hB i) hm' hmd (K i) (hBK i) s
-  simp only [chartSobolevQuantization_def, hsum, hsmul]
-  rw [integral_finsetSum univ fun i _ ↦ (hint i).clm_comp_comp _ _, Finset.smul_sum]
-  refine sum_congr rfl fun i _ ↦ ?_
-  rw [quantizeSobolev_balakrishnanIntegral hR hσ0 hσ1 (hB i) hm' hmd (K i) (hBK i) s,
-    ContinuousLinearMap.integral_comp_comp _ _ (hint i)]
-  exact ContinuousLinearMap.ext fun x ↦ by simp
+            hm'.le) s ∘L Q) :=
+  comp_chartSobolevQuantization_comp_eq_smul_integral he φ θ ψ _ _ _ _ _ _ s
+    (fun i ↦ integrableOn_smul_quantizeSobolev_eval hR hσ0 hσ1 (hB i) hm' hmd (K i) (hBK i) s)
+    (fun i ↦ quantizeSobolev_balakrishnanIntegral hR hσ0 hσ1 (hB i) hm' hmd (K i) (hBK i) s) P Q
 
 end WeakParameterSymbol
 

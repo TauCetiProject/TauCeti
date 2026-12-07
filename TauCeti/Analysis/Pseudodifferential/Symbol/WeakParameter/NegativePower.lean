@@ -289,32 +289,6 @@ private theorem exists_balakrishnanIntegral_eq_add_of_coefficient_eq_sum
     (fun j ↦ ht (j + 1)) hb hab]
   simp [Symbol.coefficient_sum]
 
-/-- The bookkeeping shared by the truncated left and right parametrices, against a full
-parametrix: if the coefficients of `a` are those of `∑_{j < N} tⱼ`, for decaying symbols `tⱼ` of
-frequency orders `-j`, and `b ∼ ∑ⱼ tⱼ` with remainders decaying in the parameter, then the
-Balakrishnan integral of `a` is that of `b` minus a symbol of order `-N - d σ`, the integral of the
-remainder `b - ∑_{j < N} tⱼ`. -/
-private theorem exists_balakrishnanIntegral_eq_sub_of_isDecayingAsymptoticSum
-    {t : ∀ j : ℕ, WeakParameterSymbol n R V W d (-(j : ℝ))} (ht : ∀ j, (t j).HasParameterDecay)
-    {a : WeakParameterSymbol n R V W d 0} (ha : a.HasParameterDecay) {N : ℕ}
-    (h : a.coefficient = ∑ j ∈ range N, (t j).coefficient)
-    {b : WeakParameterSymbol n R V W d (-((0 : ℕ) : ℝ))} (hb : b.IsDecayingAsymptoticSum t) :
-    ∃ e : Symbol n V W (-N - d * σ),
-      balakrishnanIntegral hR hσ0 hσ1 ha =
-        Symbol.inclusion (le_of_eq (by simp))
-            (balakrishnanIntegral hR hσ0 hσ1 hb.hasParameterDecay) -
-          Symbol.inclusion (by linarith [Nat.cast_nonneg (α := ℝ) N]) e := by
-  obtain ⟨c, hc, hbc⟩ := isDecayingAsymptoticSum_iff.1 hb N
-  refine ⟨balakrishnanIntegral hR hσ0 hσ1 hc, Symbol.ext ?_⟩
-  -- Both `b - ∑_{j < N} tⱼ = c` and `a - ∑_{j < N} tⱼ = 0` pass to the integrals.
-  have hb' := coefficient_balakrishnanIntegral_sub_sum hR hσ0 hσ1 (range N) hb.hasParameterDecay ht
-    hc hbc
-  have ha' := coefficient_balakrishnanIntegral_sub_sum hR hσ0 hσ1 (range N) ha ht
-    (hasParameterDecay_zero (m := 0)) (by rw [h, sub_self, coefficient_zero])
-  rw [balakrishnanIntegral_zero, Symbol.coefficient_zero, sub_eq_zero] at ha'
-  rw [Symbol.coefficient_sub, Symbol.coefficient_inclusion, Symbol.coefficient_inclusion, ← hb',
-    ha', sub_sub_cancel]
-
 variable [CompleteSpace V] {p : Symbol n V V d} (hp : p.IsParameterElliptic R)
 
 /-- **The Balakrishnan integral of the truncated left parametrix.** For every `N` the Balakrishnan
@@ -361,9 +335,9 @@ theorem
         Symbol.inclusion (le_of_eq (by simp))
             (balakrishnanIntegral hR hσ0 hσ1 hb.hasParameterDecay) -
           Symbol.inclusion (by linarith [Nat.cast_nonneg (α := ℝ) N]) e :=
-  exists_balakrishnanIntegral_eq_sub_of_isDecayingAsymptoticSum hR hσ0 hσ1
-    (hasParameterDecay_leftNormalizedResolventTerms hp) _
-    (coefficient_leftNormalizedResolventParametrix N) hb
+  hb.exists_balakrishnanIntegral_sum_eq_sub hR hσ0 hσ1 (by simp)
+    (neg_nonpos.2 (Nat.cast_nonneg N)) (hasParameterDecay_leftNormalizedResolventTerms hp) _
+    (coefficient_leftNormalizedResolventParametrix N)
 
 /-- **The truncated and the full right parametrix.** If `b ∼ ∑ⱼ qⱼ` is an asymptotic sum, with
 remainders decaying in the parameter, of the terms of the formal right parametrix of `1 - r p`
@@ -381,9 +355,9 @@ theorem
         Symbol.inclusion (le_of_eq (by simp))
             (balakrishnanIntegral hR hσ0 hσ1 hb.hasParameterDecay) -
           Symbol.inclusion (by linarith [Nat.cast_nonneg (α := ℝ) N]) e :=
-  exists_balakrishnanIntegral_eq_sub_of_isDecayingAsymptoticSum hR hσ0 hσ1
-    (hasParameterDecay_rightNormalizedResolventTerms hp) _
-    (coefficient_rightNormalizedResolventParametrix N) hb
+  hb.exists_balakrishnanIntegral_sum_eq_sub hR hσ0 hσ1 (by simp)
+    (neg_nonpos.2 (Nat.cast_nonneg N)) (hasParameterDecay_rightNormalizedResolventTerms hp) _
+    (coefficient_rightNormalizedResolventParametrix N)
 
 end Integral
 

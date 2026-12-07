@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Sobolev
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Evaluation
 public import TauCeti.Geometry.Manifold.Sobolev.Completion
+public import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
 /-!
 # Chart quantizations on the Sobolev spaces of a manifold
@@ -22,7 +23,10 @@ readings in and pullbacks from the charts. Its norm is controlled by those of th
 `Op(Tᵢ) : H^r(ℝⁿ) → H^{r - m}(ℝⁿ)`, so it is bounded uniformly for symbols with uniformly bounded
 seminorms (`TauCeti.exists_forall_norm_chartSobolevQuantization_le`), and it depends continuously
 on parameter-dependent symbols, viewed as symbols of any larger order
-(`TauCeti.continuousOn_chartSobolevInclusion_comp_chartSobolevQuantization_toSymbol`).
+(`TauCeti.continuousOn_chartSobolevInclusion_comp_chartSobolevQuantization_toSymbol`). An
+integral formula `Op(Tᵢ) = c ∫ g(t) Op(Tᵢ(t)) dμ(t)` holding in every chart holds for the chart
+quantizations, composed with fixed operators on both sides
+(`TauCeti.comp_chartSobolevQuantization_comp_eq_smul_integral`).
 
 ## Main definitions
 
@@ -43,6 +47,8 @@ on parameter-dependent symbols, viewed as symbols of any larger order
 * `TauCeti.exists_forall_norm_chartSobolevQuantization_le`,
   `TauCeti.continuousOn_chartSobolevInclusion_comp_chartSobolevQuantization_toSymbol`: uniform
   bounds and continuity in the symbols.
+* `TauCeti.comp_chartSobolevQuantization_comp_eq_smul_integral`: integral formulas in the charts
+  pass to the chart quantization.
 -/
 
 public section
@@ -50,7 +56,7 @@ public section
 noncomputable section
 
 open Finset Set TopologicalSpace OpenPartialHomeomorph
-open scoped ContDiff Manifold Distributions SchwartzMap
+open scoped ContDiff Manifold Distributions SchwartzMap BesselPotentialSpace
 
 namespace TauCeti
 
@@ -219,6 +225,47 @@ theorem continuousOn_chartSobolevInclusion_comp_chartSobolevQuantization_toSymbo
     (a := fun z : Λ ↦ Symbol.inclusion h.le ((B i).toSymbol z))
     (continuousOn_iff_continuous_domRestrict.1 ((B i).continuousOn_inclusion_toSymbol h))
     (fun z ↦ hBK' i z) r
+
+open MeasureTheory in
+/-- **Integral formulas in the charts, between fixed operators.** Suppose that in every chart the
+operator `Op(Tᵢ) : H^r(ℝⁿ) → H^{r - m}(ℝⁿ)` is `c ∫ g(t) Op(Tᵢ(t)) dμ(t)`, a Bochner integral of
+an integrable family of operators. Then for bounded operators `P : H^{r - m}(M) → G` and
+`Q : G' → H^r(M)`, the chart quantizations satisfy
+
+`P Op(T) Q = c ∫ g(t) P Op(T(t)) Q dμ(t)`,
+
+a Bochner integral of operators `G' → G`. -/
+theorem comp_chartSobolevQuantization_comp_eq_smul_integral {X : Type*} [MeasurableSpace X]
+    {μ : Measure X} {G G' : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [CompleteSpace G]
+    [NormedAddCommGroup G'] [NormedSpace ℂ G'] (T : ι → Symbol n ℂ ℂ m)
+    (hT : ∀ i, (T i).HasCompactSpatialSupport) (T' : X → ι → Symbol n ℂ ℂ m)
+    (hT' : ∀ t i, (T' t i).HasCompactSpatialSupport) (c : ℝ) (g : X → ℝ) (r : ℝ)
+    (hint : ∀ i, Integrable (fun t ↦ g t • (T' t i).quantizeSobolev (hT' t i) r) μ)
+    (heq : ∀ i, (T i).quantizeSobolev (hT i) r =
+      c • ∫ t, g t • (T' t i).quantizeSobolev (hT' t i) r ∂μ)
+    (P : chartSobolevSpace he φ (r - m) →L[ℂ] G) (Q : G' →L[ℂ] chartSobolevSpace he φ r) :
+    P ∘L chartSobolevQuantization he φ θ ψ T hT r ∘L Q =
+      c • ∫ t, g t • (P ∘L chartSobolevQuantization he φ θ ψ (T' t) (hT' t) r ∘L Q) ∂μ := by
+  -- The operator is `∑ᵢ Pᵢ Op(Tᵢ) Qᵢ` for the reading `Qᵢ` through `ψᵢ`, preceded by `Q`,
+  -- and the pullback `Pᵢ` through `θᵢ`, followed by `P`.
+  have hsum (F : ι → H^{r}(CoordinateSpace n, ℂ) →L[ℂ] H^{r - m}(CoordinateSpace n, ℂ)) :
+      P ∘L (∑ i, chartSobolevPullback he φ (he i) (θ i) (r - m) ∘L F i ∘L
+        chartSobolevReading he φ (he i) (ψ i) r) ∘L Q =
+      ∑ i, (P ∘L chartSobolevPullback he φ (he i) (θ i) (r - m)) ∘L F i ∘L
+        (chartSobolevReading he φ (he i) (ψ i) r ∘L Q) := by
+    simp only [ContinuousLinearMap.finsetSum_comp, ContinuousLinearMap.comp_finsetSum,
+      ContinuousLinearMap.comp_assoc]
+  have hsmul (a : ℝ) (F : ι → H^{r}(CoordinateSpace n, ℂ) →L[ℂ] H^{r - m}(CoordinateSpace n, ℂ)) :
+      a • ∑ i, (P ∘L chartSobolevPullback he φ (he i) (θ i) (r - m)) ∘L F i ∘L
+        (chartSobolevReading he φ (he i) (ψ i) r ∘L Q) =
+      ∑ i, (P ∘L chartSobolevPullback he φ (he i) (θ i) (r - m)) ∘L (a • F i) ∘L
+        (chartSobolevReading he φ (he i) (ψ i) r ∘L Q) := by
+    simp only [Finset.smul_sum, ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul]
+  simp only [chartSobolevQuantization_def, hsum, hsmul]
+  rw [integral_finsetSum univ fun i _ ↦ (hint i).clm_comp_comp _ _, Finset.smul_sum]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rw [heq i, ContinuousLinearMap.integral_comp_comp _ _ (hint i)]
+  exact ContinuousLinearMap.ext fun x ↦ by simp
 
 end ChartSobolevQuantization
 
