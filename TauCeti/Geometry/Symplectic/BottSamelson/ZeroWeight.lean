@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.BottSamelson.Restriction
 import TauCeti.Geometry.Manifold.Projectivization.Map
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
+import TauCeti.LinearAlgebra.ExtendByZero
+import TauCeti.LinearAlgebra.Projectivization.CoordinateHyperplane
 
 /-!
 # The word `121` Bott–Samelson variety at the boundary weight `a = 0`
@@ -43,9 +45,9 @@ the smooth map
 from `ℂP¹`, with injective derivative
 (`TauCeti.BottSamelson.injective_mfderiv_exceptionalFiber`), along which `π` is constant
 (`TauCeti.BottSamelson.flagPoint_exceptionalFiber`). So `ω_(0,b,c)` vanishes on every exceptional
-fibre (`TauCeti.BottSamelson.mpullback_exceptionalFiber_varietyForm_zero_left`), and its tangent
-lines lie in the kernel of `ω_(0,b,c)`: at every point of the exceptional locus `P = P₀` the form
-`ω_(0,b,c)` is degenerate
+fibre (`TauCeti.BottSamelson.mpullback_exceptionalFiber_varietyForm_zero_left_eq_zero`), and its
+tangent lines lie in the kernel of `ω_(0,b,c)`: at every point of the exceptional locus `P = P₀`
+the form `ω_(0,b,c)` is degenerate
 (`TauCeti.BottSamelson.exists_ne_zero_forall_eval₂_varietyForm_zero_left_eq_zero`). In particular
 `ω_(0,b,c)` is not symplectic, for any weights `b` and `c`
 (`TauCeti.BottSamelson.not_isSymplectic_varietyForm_zero_left`), although it is closed
@@ -66,8 +68,8 @@ the flags and the surjectivity of `π`, not a consequence of a symplectic theore
   `π` from `b σ₂ + c σ₁`.
 * `TauCeti.BottSamelson.eval₂_varietyForm_zero_left_eq_zero`: the kernel of the derivative of `π`
   lies in the kernel of the form.
-* `TauCeti.BottSamelson.mpullback_exceptionalFiber_varietyForm_zero_left`: the form vanishes on the
-  exceptional fibres.
+* `TauCeti.BottSamelson.mpullback_exceptionalFiber_varietyForm_zero_left_eq_zero`: the form
+  vanishes on the exceptional fibres.
 * `TauCeti.BottSamelson.exists_ne_zero_forall_eval₂_varietyForm_zero_left_eq_zero`,
   `TauCeti.BottSamelson.not_isSymplectic_varietyForm_zero_left`: the form is degenerate along the
   exceptional locus, so it is not symplectic.
@@ -105,6 +107,17 @@ def flagPoint (x : variety) : ComplexProjectiveSpace 2 × ComplexProjectiveSpace
 
 theorem flagPoint_def (x : variety) : flagPoint x = (ambientPoint x).2 :=
   (rfl)
+
+/-- The flag point of `(L₁, P, L)` is `(P^⊥, L)`: the plane `P` is read through the conjugation of
+`CP²`, and the line `L` through the identification `ℙ ℂ (Fin 3 → ℂ) ≃ CP²`. -/
+@[simp]
+theorem flagPoint_apply (x : variety) :
+    flagPoint x =
+      (conjugation 2 ((homeomorphProjectivization 2).symm
+          (x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ)).2.1),
+        (homeomorphProjectivization 2).symm
+          (x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ)).2.2) := by
+  rw [flagPoint_def, ambientPoint_apply]
 
 /-- The flag point is smooth for the underlying real manifolds. -/
 theorem contMDiff_flagPoint :
@@ -153,54 +166,40 @@ theorem mpullback_varietyForm_zero_left_eq_zero {E' H' N : Type*} [NormedAddComm
 
 /-! ### The exceptional fibres -/
 
+private theorem extendByZero_castSucc_injective :
+    Injective (Function.ExtendByZero.linearMap ℂ ℂ (Fin.castSucc : Fin 2 → Fin 3)) :=
+  extend_injective (Fin.castSucc_injective 2) 0
+
 /-- The inclusion `(u₀, u₁) ↦ (u₀, u₁, 0)` of `ℂ²` onto the plane `P₀ = ker e₂`, extension by
 zero along `Fin.castSucc`. -/
 private theorem extendByZero_castSucc_apply (u : Fin 2 → ℂ) :
     Function.ExtendByZero.linearMap ℂ ℂ (Fin.castSucc : Fin 2 → Fin 3) u = ![u 0, u 1, 0] := by
+  rw [Function.ExtendByZero.linearMap_castSucc_apply]
   ext i
-  fin_cases i
-  · exact (Fin.castSucc_injective 2).extend_apply u 0 0
-  · exact (Fin.castSucc_injective 2).extend_apply u 0 1
-  · exact extend_apply' _ _ _ fun ⟨j, hj⟩ ↦ Fin.castSucc_ne_last j hj
+  fin_cases i <;> rfl
 
-private theorem extendByZero_castSucc_injective :
-    Injective (Function.ExtendByZero.linearMap ℂ ℂ (Fin.castSucc : Fin 2 → Fin 3)) :=
-  extend_injective (Fin.castSucc_injective 2) 0
+/-- The vector `(u₀, u₁, 0)` is nonzero when `(u₀, u₁)` is, by injectivity of the inclusion. -/
+private theorem vecCons_zero_ne_zero {u : Fin 2 → ℂ} (hu : u ≠ 0) : ![u 0, u 1, 0] ≠ 0 := by
+  rw [← extendByZero_castSucc_apply]
+  exact (map_ne_zero_iff _ extendByZero_castSucc_injective).2 hu
 
 /-- The covector `e₂`, whose kernel is the plane `P₀`, is nonzero. -/
 private theorem single_two_ne_zero : (Pi.single 2 1 : Fin 3 → ℂ) ≠ 0 := by
   simp
 
-/-- The points of `ℂP²` orthogonal to `[e₂]`, the lines of `P₀`, are the images of `ℂP¹` under the
-inclusion `[u₀ : u₁] ↦ [u₀ : u₁ : 0]`. -/
-private theorem exists_map_extendByZero_castSucc_eq {x : ℙ ℂ (Fin 3 → ℂ)}
-    (hx : x.orthogonal (mk ℂ (Pi.single 2 1) single_two_ne_zero)) :
-    ∃ y, map (Function.ExtendByZero.linearMap ℂ ℂ Fin.castSucc) extendByZero_castSucc_injective y =
-      x := by
-  induction x with | h v hv => ?_
-  have h₂ : v 2 = 0 := by
-    simpa [orthogonal_mk, dotProduct_single] using hx
-  have hv' : ![v 0, v 1] ≠ 0 := fun h ↦ hv <| by
-    ext i
-    fin_cases i
-    · simpa using congrFun h 0
-    · simpa using congrFun h 1
-    · simpa using h₂
-  refine ⟨mk ℂ ![v 0, v 1] hv', ?_⟩
-  rw [map_mk, mk_eq_mk_iff']
-  refine ⟨1, ?_⟩
-  rw [one_smul, extendByZero_castSucc_apply]
-  ext i
-  fin_cases i <;> simp [h₂]
+/-- The inclusion `[u₀ : u₁] ↦ [u₀ : u₁ : 0]` of `ℂP¹` in `ℂP²` is a smooth embedding for the
+underlying real manifolds. -/
+private theorem isSmoothEmbedding_map_extendByZero_castSucc :
+    Manifold.IsSmoothEmbedding 𝓘(ℝ, Fin 1 → ℂ) 𝓘(ℝ, Fin 2 → ℂ) ∞
+      (map (Function.ExtendByZero.linearMap ℂ ℂ Fin.castSucc) extendByZero_castSucc_injective) :=
+  isSmoothEmbedding_map (𝕜' := ℝ) _ _ (by simp)
 
 /-- A point of the exceptional fibre over `(L, P₀)` lies in the variety. -/
 private theorem mem_variety_exceptionalFiber {L : ℙ ℂ (Fin 3 → ℂ)}
     (hL : (mk ℂ (Pi.single 2 1) single_two_ne_zero).orthogonal L) (y : ℙ ℂ (Fin 2 → ℂ)) :
     (map (Function.ExtendByZero.linearMap ℂ ℂ Fin.castSucc) extendByZero_castSucc_injective y,
       mk ℂ (Pi.single 2 1) single_two_ne_zero, L) ∈ variety := by
-  induction y with | h u hu => ?_
-  have h : Function.ExtendByZero.linearMap ℂ ℂ Fin.castSucc u ⬝ᵥ Pi.single 2 1 = 0 := by
-    simp [extendByZero_castSucc_apply, dotProduct_single]
+  have h := range_map_extendByZero_castSucc extendByZero_castSucc_injective ▸ Set.mem_range_self y
   exact (mem_variety_iff _).2 ⟨h, orthogonal_comm.1 h, hL⟩
 
 /-- The **exceptional fibre** over a flag `(L, P₀)`, for a line `L` of `P₀ = ker e₂`: the map
@@ -211,10 +210,14 @@ def exceptionalFiber {L : ℙ ℂ (Fin 3 → ℂ)}
     (hL : (mk ℂ (Pi.single 2 1) (by simp)).orthogonal L) (y : ℙ ℂ (Fin 2 → ℂ)) : variety :=
   ⟨_, mem_variety_exceptionalFiber hL y⟩
 
-private theorem coe_exceptionalFiber {L : ℙ ℂ (Fin 3 → ℂ)}
+/-- The exceptional fibre over `(L, P₀)` sends a point `y` of `ℂP¹` to the triple `(ι y, P₀, L)`,
+where `ι` is the inclusion `[u₀ : u₁] ↦ [u₀ : u₁ : 0]` of `ℂP¹` in `ℂP²` induced by extension by
+zero along `Fin.castSucc`. -/
+theorem coe_exceptionalFiber {L : ℙ ℂ (Fin 3 → ℂ)}
     (hL : (mk ℂ (Pi.single 2 1) (by simp)).orthogonal L) (y : ℙ ℂ (Fin 2 → ℂ)) :
     (exceptionalFiber hL y : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ)) =
-      (map (Function.ExtendByZero.linearMap ℂ ℂ Fin.castSucc) extendByZero_castSucc_injective y,
+      (map (Function.ExtendByZero.linearMap ℂ ℂ Fin.castSucc)
+          (by exact extendByZero_castSucc_injective) y,
         mk ℂ (Pi.single 2 1) (by simp), L) :=
   (rfl)
 
@@ -224,21 +227,20 @@ private theorem coe_exceptionalFiber {L : ℙ ℂ (Fin 3 → ℂ)}
 theorem coe_exceptionalFiber_mk {L : ℙ ℂ (Fin 3 → ℂ)}
     (hL : (mk ℂ (Pi.single 2 1) (by simp)).orthogonal L) (u : Fin 2 → ℂ) (hu : u ≠ 0) :
     (exceptionalFiber hL (mk ℂ u hu) : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ)) =
-      (mk ℂ ![u 0, u 1, 0] fun h ↦ hu <| by
-          ext i
-          fin_cases i
-          · simpa using congrFun h 0
-          · simpa using congrFun h 1,
-        mk ℂ (Pi.single 2 1) (by simp), L) := by
+      (mk ℂ ![u 0, u 1, 0] (by exact vecCons_zero_ne_zero hu), mk ℂ (Pi.single 2 1) (by simp),
+        L) := by
   rw [coe_exceptionalFiber, map_mk]
   refine Prod.ext ((mk_eq_mk_iff' ℂ _ _ _ _).2 ⟨1, ?_⟩) rfl
   rw [one_smul, extendByZero_castSucc_apply]
 
-/-- The projection to the flags is constant on the exceptional fibre over `(L, P₀)`. -/
+/-- The projection to the flags sends every point of the exceptional fibre over `(L, P₀)` to the
+flag `(L, P₀)`, read in the ambient model as the point `(P₀^⊥, L)` of `CP² × CP²`. -/
 theorem flagPoint_exceptionalFiber {L : ℙ ℂ (Fin 3 → ℂ)}
-    (hL : (mk ℂ (Pi.single 2 1) (by simp)).orthogonal L) (y y' : ℙ ℂ (Fin 2 → ℂ)) :
-    flagPoint (exceptionalFiber hL y) = flagPoint (exceptionalFiber hL y') := by
-  simp only [flagPoint_def, ambientPoint_apply, coe_exceptionalFiber]
+    (hL : (mk ℂ (Pi.single 2 1) (by simp)).orthogonal L) (y : ℙ ℂ (Fin 2 → ℂ)) :
+    flagPoint (exceptionalFiber hL y) =
+      (conjugation 2 ((homeomorphProjectivization 2).symm (mk ℂ (Pi.single 2 1) (by simp))),
+        (homeomorphProjectivization 2).symm L) := by
+  rw [flagPoint_apply, coe_exceptionalFiber]
 
 /-- The exceptional fibre is smooth for the underlying real manifolds. -/
 theorem contMDiff_exceptionalFiber {L : ℙ ℂ (Fin 3 → ℂ)}
@@ -246,18 +248,14 @@ theorem contMDiff_exceptionalFiber {L : ℙ ℂ (Fin 3 → ℂ)}
     ContMDiff 𝓘(ℝ, Fin 1 → ℂ) 𝓘(ℝ, Fin 3 → ℂ) ∞ (exceptionalFiber hL) := by
   rw [(isSmoothEmbedding_subtypeVal_variety_real ∞).contMDiff_iff_comp]
   -- In the ambient product the fibre is `y ↦ ([u₀ : u₁ : 0], P₀, L)`.
-  exact (isSmoothEmbedding_map (𝕜' := ℝ) (Function.ExtendByZero.linearMap ℂ ℂ Fin.castSucc)
-    extendByZero_castSucc_injective
-    (r := ∞) (by simp)).contMDiff.prodMk (contMDiff_const.prodMk contMDiff_const)
+  exact isSmoothEmbedding_map_extendByZero_castSucc.contMDiff.prodMk
+    (contMDiff_const.prodMk contMDiff_const)
 
 /-- **The exceptional fibre is an immersion**: its derivative is injective at every point, since
 its first component `[u₀ : u₁] ↦ [u₀ : u₁ : 0]` is a smooth embedding of `ℂP¹` in `ℂP²`. -/
 theorem injective_mfderiv_exceptionalFiber {L : ℙ ℂ (Fin 3 → ℂ)}
     (hL : (mk ℂ (Pi.single 2 1) (by simp)).orthogonal L) (y : ℙ ℂ (Fin 2 → ℂ)) :
     Injective (mfderiv 𝓘(ℝ, Fin 1 → ℂ) 𝓘(ℝ, Fin 3 → ℂ) (exceptionalFiber hL) y) := by
-  have hι := isSmoothEmbedding_map (𝕜' := ℝ) (Function.ExtendByZero.linearMap ℂ ℂ Fin.castSucc)
-    extendByZero_castSucc_injective
-    (r := ∞) (by simp)
   have hval : ContMDiff 𝓘(ℝ, Fin 3 → ℂ) 𝓘(ℝ, Fin 2 → ℂ) ∞
       (fun x : variety ↦ (x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ)).1) :=
     contMDiff_fst.comp (isSmoothEmbedding_subtypeVal_variety_real ∞).contMDiff
@@ -266,7 +264,7 @@ theorem injective_mfderiv_exceptionalFiber {L : ℙ ℂ (Fin 3 → ℂ)}
       (x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ)).1) ∘ exceptionalFiber hL =
       map (Function.ExtendByZero.linearMap ℂ ℂ Fin.castSucc) extendByZero_castSucc_injective :=
     funext fun y ↦ by rw [comp_apply, coe_exceptionalFiber]
-  have hinj := hι.isImmersion.mfderiv_injective (by simp) y
+  have hinj := isSmoothEmbedding_map_extendByZero_castSucc.isImmersion.mfderiv_injective (by simp) y
   rw [← hcomp, mfderiv_comp y (hval.mdifferentiableAt (by simp))
     ((contMDiff_exceptionalFiber hL).mdifferentiableAt (by simp)),
     ContinuousLinearMap.coe_comp] at hinj
@@ -275,12 +273,11 @@ theorem injective_mfderiv_exceptionalFiber {L : ℙ ℂ (Fin 3 → ℂ)}
 /-- **The form at `a = 0` vanishes on the exceptional fibres.** The restriction of
 `0 σ₁ + b σ₂ + c σ₁` to the Bott–Samelson variety pulls back to zero along the exceptional fibre
 `[u₀ : u₁] ↦ ([u₀ : u₁ : 0], P₀, L)`, since the flag point is constant along it. -/
-theorem mpullback_exceptionalFiber_varietyForm_zero_left {L : ℙ ℂ (Fin 3 → ℂ)}
+theorem mpullback_exceptionalFiber_varietyForm_zero_left_eq_zero {L : ℙ ℂ (Fin 3 → ℂ)}
     (hL : (mk ℂ (Pi.single 2 1) (by simp)).orthogonal L) :
     SmoothForm.mpullback (exceptionalFiber hL) (contMDiff_exceptionalFiber hL)
       (varietyForm 0 b c) = 0 :=
-  mpullback_varietyForm_zero_left_eq_zero _
-    fun y ↦ flagPoint_exceptionalFiber hL y (mk ℂ (Pi.single 0 1) (by simp))
+  mpullback_varietyForm_zero_left_eq_zero _ (flagPoint_exceptionalFiber hL)
 
 /-! ### Degeneracy along the exceptional locus -/
 
@@ -293,7 +290,7 @@ private theorem mfderiv_flagPoint_mfderiv_exceptionalFiber {L : ℙ ℂ (Fin 3 �
         (exceptionalFiber hL y)
         (mfderiv 𝓘(ℝ, Fin 1 → ℂ) 𝓘(ℝ, Fin 3 → ℂ) (exceptionalFiber hL) y u) = 0 := by
   have hconst : flagPoint ∘ exceptionalFiber hL = fun _ ↦ flagPoint (exceptionalFiber hL y) :=
-    funext fun y' ↦ flagPoint_exceptionalFiber hL y' y
+    funext fun y' ↦ by rw [comp_apply, flagPoint_exceptionalFiber, flagPoint_exceptionalFiber]
   rw [← mfderiv_comp_apply y (contMDiff_flagPoint.mdifferentiableAt (by simp))
     ((contMDiff_exceptionalFiber hL).mdifferentiableAt (by simp)), hconst, mfderiv_const]
   -- the zero map sends `u` to the zero of `T(ℂP² × ℂP²)`, which is the zero of `ℂ² × ℂ²`
@@ -311,7 +308,8 @@ theorem exists_ne_zero_forall_eval₂_varietyForm_zero_left_eq_zero {x : variety
   have hL : (mk ℂ (Pi.single 2 1) (by simp)).orthogonal
       (x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ)).2.2 :=
     hx ▸ hxX.2.2
-  obtain ⟨y, hy⟩ := exists_map_extendByZero_castSucc_eq hxX.1
+  obtain ⟨y, hy⟩ : x.val.1 ∈ Set.range (map _ extendByZero_castSucc_injective) :=
+    range_map_extendByZero_castSucc extendByZero_castSucc_injective ▸ hxX.1
   -- The point is the image of `y` under the exceptional fibre over `(L, P₀)`.
   have hxF : exceptionalFiber hL y = x := Subtype.ext (by rw [coe_exceptionalFiber, hy, ← hx])
   rw [← hxF]
