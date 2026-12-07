@@ -74,6 +74,9 @@ In the namespace `CochainComplex.SubmoduleFiltration`:
 * `pageHomology`: the cohomology `ker d_r / im d_r` of page `r`, an instance of
   `TauCeti.BigradedDifferential.homology`.
 * `pageSuccEquiv`: the isomorphism of page `r + 1` with the cohomology of page `r`.
+* `toQuotientHomology`: the class in `Hⁿ(F^a/F^b)` of an almost cycle `x ∈ Z_r^{s,n}`, for
+  `a ≤ s` and `b ≤ s + r`; for `a = s - r + 1` and `b = s + 1` it vanishes exactly when `x`
+  vanishes on page `r` (`toQuotientHomology_eq_zero_iff_mem_sup`).
 * `pageOneEquiv`: the isomorphism of page `1` with `E₁ = H(F^s/F^{s+1})`.
 * `pageMap`: the map of pages `r` induced by a filtered map.
 
@@ -429,6 +432,75 @@ theorem pageSuccEquiv_mk (r s : ℤ) (n : ℕ) (x : 𝓕.almostCycles (r + 1) s 
 
 end Succ
 
+/-! ### The class of an almost cycle in the cohomology of a quotient complex -/
+
+section QuotientHomology
+
+variable {r s : ℤ}
+
+/-- The class in `Hⁿ(F^a/F^b)` of an almost cycle of filtration `s` and depth `r`, for `a ≤ s` and
+`b ≤ s + r`. -/
+def toQuotientHomology (a b : ℤ) (ha : a ≤ s) (hb : b ≤ s + r) (n : ℕ) :
+    𝓕.almostCycles r s n →ₗ[R] (𝓕.quotient a b).homology n :=
+  𝓕.quotientHomologyClass (fun _ hx ↦ 𝓕.antitone n ha (𝓕.mem_F_of_mem_almostCycles hx))
+    fun _ hx ↦ 𝓕.antitone (n + 1) hb (𝓕.d_mem_F_of_mem_almostCycles hx)
+
+/-- Every class of `Hⁿ(F^s/F^{s+r})` is the class of an almost cycle of depth `r`. -/
+theorem toQuotientHomology_surjective (a b : ℤ) (ha : a = s) (hb : b = s + r) (n : ℕ) :
+    Function.Surjective (𝓕.toQuotientHomology a b ha.le hb.le n) := by
+  subst a b
+  exact 𝓕.quotientHomologyClass_surjective _ _ fun x hx hdx ↦
+    𝓕.mem_almostCycles_iff.2 ⟨hx, hdx⟩
+
+/-- The map `Hⁿ(F^a/F^b) → Hⁿ(F^c/F^d)` induced by the inclusions sends the class of an almost
+cycle to its class. -/
+theorem homologyMap_quotientMap_toQuotientHomology {a b c d : ℤ} (hca : c ≤ a) (hdb : d ≤ b)
+    (ha : a ≤ s) (hb : b ≤ s + r) (n : ℕ) (x : 𝓕.almostCycles r s n) :
+    homologyMap (𝓕.quotientMap hca hdb) n (𝓕.toQuotientHomology a b ha hb n x) =
+      𝓕.toQuotientHomology c d (hca.trans ha) (hdb.trans hb) n x := by
+  unfold toQuotientHomology
+  rw [homologyMap_quotientMap_quotientHomologyClass _ _ _ _ _ _ _ le_rfl]
+  exact congrArg _ (Subtype.ext (Submodule.coe_inclusion le_rfl x))
+
+/-- The class in `Hⁿ(F^{s-r+1}/F^{s+1})` of an almost cycle of filtration `s` and depth `r` vanishes
+exactly when the almost cycle vanishes on page `r`. -/
+theorem toQuotientHomology_eq_zero_iff_mem_sup (hr : 1 ≤ r) (c d : ℤ) (hc : c = s - r + 1)
+    (hd : d = s + 1) {n : ℕ} (x : 𝓕.almostCycles r s n) :
+    𝓕.toQuotientHomology c d (by omega) (by omega) n x = 0 ↔
+      (x : K.X n) ∈ 𝓕.almostCycles (r - 1) (s + 1) n ⊔ 𝓕.almostBoundaries (r - 1) s n := by
+  subst c d
+  cases n with
+  | zero =>
+    rw [toQuotientHomology, quotientHomologyClass_eq_zero_iff_mem_F, almostBoundaries_zero,
+      sup_bot_eq]
+    exact ⟨fun h ↦ 𝓕.mem_almostCycles_iff.2 ⟨h, 𝓕.antitone 1 (by omega)
+      (𝓕.d_mem_F_of_mem_almostCycles x.property)⟩, 𝓕.mem_F_of_mem_almostCycles⟩
+  | succ m =>
+    rw [toQuotientHomology, quotientHomologyClass_eq_zero_iff_exists_sub_d_mem]
+    constructor
+    · -- `x = (x - dw) + dw`, with `x - dw ∈ Z_{r-1}^{s+1}` and `w ∈ Z_{r-1}^{s-r+1}`.
+      rintro ⟨w, hw, hxw⟩
+      have hdw : (K.d m (m + 1)).hom w ∈ 𝓕.F s (m + 1) := by
+        rw [← sub_sub_cancel (x : K.X (m + 1)) ((K.d m (m + 1)).hom w)]
+        exact sub_mem (𝓕.mem_F_of_mem_almostCycles x.property) (𝓕.antitone (m + 1) (by omega) hxw)
+      refine Submodule.mem_sup.2 ⟨_, 𝓕.mem_almostCycles_iff.2 ⟨hxw, ?_⟩, _,
+        (𝓕.mem_almostBoundaries_succ_iff).2 ⟨w, 𝓕.mem_almostCycles_iff.2
+          ⟨by rwa [show s - (r - 1) = s - r + 1 by omega], ?_⟩, rfl⟩, sub_add_cancel _ _⟩
+      · rw [map_sub, K.d_comp_d_apply m (m + 1) (m + 1 + 1), sub_zero,
+          show s + 1 + (r - 1) = s + r by omega]
+        exact 𝓕.d_mem_F_of_mem_almostCycles x.property
+      · rwa [show s - (r - 1) + (r - 1) = s by omega]
+    · -- `x = a + dw` with `a ∈ F^{s+1}` and `w ∈ F^{s-r+1}`.
+      intro h
+      obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.1 h
+      obtain ⟨w, hw, rfl⟩ := (𝓕.mem_almostBoundaries_succ_iff).1 hb
+      refine ⟨w, by simpa [show s - (r - 1) = s - r + 1 by omega] using
+        𝓕.mem_F_of_mem_almostCycles hw, ?_⟩
+      rw [← hab, add_sub_cancel_right]
+      exact 𝓕.mem_F_of_mem_almostCycles ha
+
+end QuotientHomology
+
 /-! ### The first page -/
 
 section FirstPage
@@ -466,24 +538,9 @@ page `1`, that is, when it lies in `F^{s+1} + d F^s`. -/
 theorem toFirstPage_eq_zero_iff {s : ℤ} {n : ℕ} (x : 𝓕.almostCycles 1 s n) :
     𝓕.toFirstPage s n x = 0 ↔
       (x : K.X n) ∈ 𝓕.almostCycles 0 (s + 1) n ⊔ 𝓕.almostBoundaries 0 s n := by
-  rw [𝓕.almostCycles_eq_F_of_nonpos le_rfl]
-  cases n with
-  | zero =>
-    rw [toFirstPage, quotientHomologyClass_eq_zero_iff_mem_F, almostBoundaries_zero, sup_bot_eq]
-  | succ n =>
-    rw [toFirstPage, quotientHomologyClass_eq_zero_iff_exists_sub_d_mem]
-    constructor
-    · -- `x = (x - dw) + dw` with `x - dw ∈ F^{s+1}` and `w ∈ F^s`.
-      rintro ⟨w, hw, hxw⟩
-      refine Submodule.mem_sup.2 ⟨_, hxw, _, (𝓕.mem_almostBoundaries_succ_iff).2 ⟨w, ?_, rfl⟩,
-        sub_add_cancel _ _⟩
-      rwa [sub_zero, 𝓕.almostCycles_eq_F_of_nonpos le_rfl]
-    · intro h
-      obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.1 h
-      obtain ⟨w, hw, rfl⟩ := (𝓕.mem_almostBoundaries_succ_iff).1 hb
-      rw [sub_zero, 𝓕.almostCycles_eq_F_of_nonpos le_rfl] at hw
-      refine ⟨w, hw, ?_⟩
-      rwa [← hab, add_sub_cancel_right]
+  -- The case `r = 1` of `toQuotientHomology_eq_zero_iff_mem_sup`, where `s - 1 + 1 = s`.
+  have h := 𝓕.toQuotientHomology_eq_zero_iff_mem_sup le_rfl s (s + 1) (by omega) rfl x
+  rwa [sub_self] at h
 
 /-- **The first page** is the cohomology of the graded pieces: the image in `F^s/F^{s+1}` of an
 almost cycle of depth `1` induces an isomorphism `E₁^{s,n} ≅ Hⁿ(F^s K / F^{s+1} K)`. -/
