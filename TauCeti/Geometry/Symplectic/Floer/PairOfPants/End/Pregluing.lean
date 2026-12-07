@@ -343,6 +343,57 @@ theorem tendstoUniformlyOn_sliceDefect_preglueEnd_positiveEndChart {q : Puncture
         (positiveEndChart_mem_thricePuncturedSphereReal hζ)
         (by rwa [fst_positiveEndCoord_positiveEndChart]) hR) (hδ p hpq)
 
+variable {T₀ : ℝ}
+
+/-- **Pre-gluing through a common stationary piece, below the neck.** Suppose that `u ∘ φ'_q`
+is the loop `x` beyond the height `T₀` of the end `q`, and that `v` is `x` for `s ≤ 0`. For
+`R ≥ T₀ + 1`, the pre-glued pair of pants `preglueEnd q x u v R` is `u` at every point whose
+signed longitudinal coordinate on `q` is at most `2R`: on the neck both pieces are `x`. -/
+theorem preglueEnd_eq_of_fst_positiveEndCoord_le (hT₀ : 0 ≤ T₀)
+    (hux : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → u (positiveEndChart q ζ) = x ζ.2)
+    (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2) (hR : T₀ + 1 ≤ R) {z : ℝ × ℝ}
+    (hz : Complex.equivRealProdCLM.symm z ≠ q.endCenter) (h : (positiveEndCoord q z).1 ≤ 2 * R) :
+    preglueEnd q x u v R z = u z := by
+  rcases le_or_gt (positiveEndCoord q z).1 (R - 1) with h₁ | h₁
+  · exact preglueEnd_of_le h₁
+  rw [fst_positiveEndCoord] at h h₁
+  have hz' := positiveEndChart_endSign_mul_endCoord hz
+  set σ := q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re
+  set τ := q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).im
+  have huz : u z = x τ := by
+    rw [← hz']
+    exact hux (σ, τ) (by dsimp only; linarith)
+  have h₂ : (u ∘ positiveEndChart q) ((σ - R, τ) + (R, 0)) = x τ := by
+    rw [Prod.mk_add_mk, sub_add_cancel, add_zero, comp_apply, hz', huz]
+  have h₃ : v ((σ - R, τ) - (R, 0)) = x τ := by
+    rw [Prod.mk_sub_mk, sub_zero]
+    exact hvx _ (by dsimp only; linarith)
+  have hp := preglue_sub x (u ∘ positiveEndChart q) v R (σ - R, τ)
+  rw [h₂, h₃, sub_self, smul_zero, smul_zero, add_zero, sub_eq_zero] at hp
+  rw [preglueEnd_def, ite_eq_left (show 0 < σ by linarith), hp, huz]
+
+/-- **Pre-gluing through a common stationary piece, beyond the height `T₀`.** Under the hypotheses
+of `TauCeti.Floer.preglueEnd_eq_of_fst_positiveEndCoord_le`, with `x` and `v` of period one in `t`,
+the pre-glued pair of pants read in the positive end chart of `q` is the translate
+`v(s - 2R, t)` at every point `(s, t)` with `s ≥ T₀`. -/
+theorem preglueEnd_positiveEndChart_of_le (hxp : Periodic x 1)
+    (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hT₀ : 0 < T₀)
+    (hux : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → u (positiveEndChart q ζ) = x ζ.2)
+    (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2) (hR : T₀ + 1 ≤ R) {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) :
+    preglueEnd q x u v R (positiveEndChart q ζ) = v (ζ.1 - 2 * R, ζ.2) := by
+  rcases le_or_gt (R + 1) ζ.1 with h | h
+  · exact preglueEnd_positiveEndChart_of_add_one_le hxp hvp (by linarith) h ζ.2
+  have h₂ : (u ∘ positiveEndChart q) ((ζ.1 - R, ζ.2) + (R, 0)) = x ζ.2 := by
+    rw [Prod.mk_add_mk, sub_add_cancel, add_zero, comp_apply]
+    exact hux _ hζ
+  have h₃ : v ((ζ.1 - R, ζ.2) - (R, 0)) = x ζ.2 := by
+    rw [Prod.mk_sub_mk, sub_zero]
+    exact hvx _ (by dsimp only; linarith)
+  have hv₂ : v (ζ.1 - 2 * R, ζ.2) = x ζ.2 := hvx _ (by dsimp only; linarith)
+  have hp := preglue_sub x (u ∘ positiveEndChart q) v R (ζ.1 - R, ζ.2)
+  rw [h₂, h₃, sub_self, smul_zero, smul_zero, add_zero, sub_eq_zero] at hp
+  rw [preglueEnd_positiveEndChart hxp hvp (by linarith), hp, hv₂]
+
 end Floer
 
 namespace SymplecticForm
