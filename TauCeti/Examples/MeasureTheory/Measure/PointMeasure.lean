@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.Instances.Int
-public import TauCeti.MeasureTheory.Measure.PointMeasure
+public import TauCeti.MeasureTheory.Measure.PointMeasure.Basic
 
 /-!
 # Worked examples: point measures and counts

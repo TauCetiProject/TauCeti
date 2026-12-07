@@ -36,7 +36,12 @@ In the end coordinates `(s, t)` of the plane the perturbation is the continuatio
 outside the collar `1 ≤ ε s ≤ 2`
 (`SmoothTwoForm.hamiltonianCurvature_pssPlaneEndComponent_eq_zero`). The integrated curvature
 may be computed in any chart (`SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_image`), and the
-end lift `z ↦ exp (2π ε z)` maps a band of height one bijectively onto `ℂ ∖ {0}`. Since `β' ≥ 0`
+end lift `z ↦ exp (2π ε z)` maps a band of height one bijectively onto `ℂ ∖ {0}`; so a continuous
+function vanishing along the end lift vanishes
+(`TauCeti.Floer.PSSPlane.eq_zero_of_forall_apply_realChart_cylindricalEndLift_eq_zero`), and an
+integrable function on the plane, read along the end lift and multiplied by its Jacobian, is
+integrable on every band `S × [0, 1]`
+(`TauCeti.Floer.PSSPlane.integrableOn_det_mul_comp_realChart_cylindricalEndLift`). Since `β' ≥ 0`
 has total integral `1`, if `|H| ≤ B` then
 
 `∫_ℂ |R_K(z, u(z))| dz ≤ B`
@@ -544,6 +549,45 @@ theorem setIntegral_det_mul_comp_realChart_cylindricalEndLift_le_integral (p : P
     _ ≤ _ := setIntegral_det_mul_comp_le_integral hs hinj
         (fun ζ _ ↦ (contDiff_realChart (n := 1) p.contDiff_cylindricalEndLift).differentiable
           one_ne_zero ζ) (fun ζ _ ↦ (p.det_fderiv_realChart_cylindricalEndLift_pos ζ).le) hg hgi
+
+/-- **Integrability along the end lift.** For an integrable function `g` on the plane,
+`det (dφ) · g ∘ φ` is integrable on every band `S × [0, 1]` of the cylinder: the end lift `φ` maps
+`S × [0, 1)` injectively into the plane, and the line `t = 1` is a null set. -/
+theorem integrableOn_det_mul_comp_realChart_cylindricalEndLift (p : PSSPlane) {g : ℝ × ℝ → ℝ}
+    (hg : Integrable g) {S : Set ℝ} (hS : MeasurableSet S) :
+    IntegrableOn (fun ζ ↦ (fderiv ℝ (realChart p.cylindricalEndLift) ζ).det *
+      g (realChart p.cylindricalEndLift ζ)) (S ×ˢ Icc 0 1) := by
+  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
+  have hφ : ContDiff ℝ 1 (realChart p.cylindricalEndLift) :=
+    contDiff_realChart p.contDiff_cylindricalEndLift
+  have hS' : MeasurableSet (S ×ˢ Ico (0 : ℝ) 1) := hS.prod measurableSet_Ico
+  have hinj : InjOn (realChart p.cylindricalEndLift) (S ×ˢ Ico (0 : ℝ) 1) :=
+    (p.injOn_realChart_cylindricalEndLift 0).mono
+      (prod_mono (subset_univ _) (by rw [zero_add]))
+  have h := (integrableOn_image_iff_integrableOn_abs_det_fderiv_smul volume hS'
+    (fun ζ _ ↦ ((hφ.differentiable one_ne_zero) ζ).hasFDerivAt.hasFDerivWithinAt) hinj g).1
+    hg.integrableOn
+  refine (h.congr_fun (fun ζ _ ↦ by
+    simp only [smul_eq_mul, abs_of_pos (p.det_fderiv_realChart_cylindricalEndLift_pos ζ)])
+    hS').congr_set_ae ?_
+  rw [Measure.volume_eq_prod]
+  exact Measure.set_prod_ae_eq (Eventually.of_forall fun _ ↦ Iff.rfl) Ico_ae_eq_Icc.symm
+
+/-- **The end lift covers the punctured plane.** A continuous function on the plane that vanishes
+along the end lift of a PSS plane vanishes: the end lift covers every point but the pole, and the
+pole is in the closure of its complement. -/
+theorem eq_zero_of_forall_apply_realChart_cylindricalEndLift_eq_zero (p : PSSPlane) {E : Type*}
+    [TopologicalSpace E] [T2Space E] [Zero E] {f : ℝ × ℝ → E} (hf : Continuous f)
+    (h : ∀ ζ, f (realChart p.cylindricalEndLift ζ) = 0) : f = 0 := by
+  refine Continuous.ext_on (dense_compl_singleton 0) hf continuous_const fun z hz ↦ ?_
+  have hw : Complex.equivRealProdCLM.symm z ≠ 0 := by
+    simpa using hz
+  have hz' : realChart p.cylindricalEndLift
+      (Complex.equivRealProdCLM (p.endCoord (Complex.equivRealProdCLM.symm z))) = z := by
+    rw [realChart_apply, ContinuousLinearEquiv.symm_apply_apply, p.cylindricalEndLift_endCoord hw,
+      ContinuousLinearEquiv.apply_symm_apply]
+  rw [← hz']
+  exact h _
 
 end Floer.PSSPlane
 

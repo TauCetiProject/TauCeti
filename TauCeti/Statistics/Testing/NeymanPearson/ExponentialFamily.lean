@@ -86,12 +86,12 @@ theorem integral_le_of_exponentialFamily_neyman_pearson {θ ζ₁ ζ₂ : ℝ}
     field_simp
   rw [integral_exponentialFamilyMeasure_eq_integral_mul,
     integral_exponentialFamilyMeasure_eq_integral_mul]
+  have hf (i : Fin 2) : Integrable (![p ζ₁, p ζ₂] i) ν := by
+    fin_cases i
+    exacts [integrable_exp_inner_div_integral ν T ζ₁, integrable_exp_inner_div_integral ν T ζ₂]
   refine integral_le_of_generalized_neyman_pearson (ι := Fin 2) ν (p θ) ![p ζ₁, p ζ₂]
-    ![K₁ * (Z ζ₁ / Z θ), K₂ * (Z ζ₂ / Z θ)] (integrable_exp_inner_div_integral ν T θ)
-    (fun i ↦ by
-      fin_cases i
-      exacts [integrable_exp_inner_div_integral ν T ζ₁, integrable_exp_inner_div_integral ν T ζ₂])
-    φ ψ hφ hψ (ae_of_all _ fun x ↦ ?_) ?_
+    ![K₁ * (Z ζ₁ / Z θ), K₂ * (Z ζ₂ / Z θ)] (integrable_exp_inner_div_integral ν T θ) hf
+    φ ψ (fun i ↦ hφ.integrable_mul (hf i)) hψ (ae_of_all _ fun x ↦ ?_) ?_
   · simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, hch ζ₁ hζ₁,
       hch ζ₂ hζ₂, ← mul_add]
     have hpos : 0 < p θ x := div_pos (exp_pos _) (integral_exp_inner_pos hθ)

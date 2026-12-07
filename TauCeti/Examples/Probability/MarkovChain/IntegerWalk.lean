@@ -103,7 +103,8 @@ example : ∑' n : ℕ, (n.centralBinom : ℝ≥0∞) * ((2 / 9 : ℝ≥0) : ℝ
 -- So the walk started at `0` visits `0` three times on average, counting time zero, which is
 -- `1 / (1 - ρ)` for the return probability `ρ = 2/3`.
 example : ∑' n : ℕ, (integerWalk p ^ n) 0 {0} = 3 := by
-  rw [integerWalk_tsum_pow_apply_self_eq_inv, hp, show |2 * (2 / 3 : ℝ) - 1| = 3⁻¹ by norm_num]
+  have hdrift : |2 * (2 / 3 : ℝ) - 1| = 3⁻¹ := by norm_num
+  rw [integerWalk_tsum_pow_apply_self_eq_inv, hp, hdrift]
   simp
 
 -- From any initial law, almost every realization of the walk visits each integer finitely
