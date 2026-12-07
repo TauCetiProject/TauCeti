@@ -25,7 +25,7 @@ When `Y ⟶ Spec R` is separated, this field-level relation propagates to every 
 `T ⧸ 𝔭` of characteristic `p` containing the image of `𝔴`
 (`FrobeniusCongruence.fiberCancels_quotient`), via dominance of `Spec κ(𝔭) ⟶ Spec (T ⧸ 𝔭)` and
 `ext_of_isDominant_of_isSeparated`, and then pulls back to any characteristic-`p` ring `D` along a
-map annihilating `𝔭` (`FrobeniusCongruence.fiberCancels_of_spec_map_comp_eq`).
+map annihilating `𝔭` (`FrobeniusCongruence.fiberCancels_of_eq_zero`).
 
 ## Main definitions and results
 
@@ -38,8 +38,7 @@ map annihilating `𝔭` (`FrobeniusCongruence.fiberCancels_of_spec_map_comp_eq`)
   modulo `𝔴 ⊆ R`, their defining equivalence, modulus monotonicity/ideal-span equivalence, and
   functoriality in `W` and `Y`.
 * `TauCeti.AlgebraicGeometry.FrobeniusCongruence.fiberCancels_quotient`,
-  `TauCeti.AlgebraicGeometry.FrobeniusCongruence.fiberCancels_of_spec_map_comp_eq`: propagation
-  to prime
+  `TauCeti.AlgebraicGeometry.FrobeniusCongruence.fiberCancels_of_eq_zero`: propagation to prime
   quotients `T ⧸ 𝔭` and pullback to characteristic-`p` rings `D` for separated `Y ⟶ Spec R`.
 
 ## References
@@ -155,37 +154,31 @@ theorem fiberCancels_quotient {p : ℕ} [Fact p.Prime] {m : I → ℤ} {a : I �
   exact ext_of_isDominant_of_isSeparated Y.hom h_base ι h_pull
 
 /-- **Pullback to characteristic-`p` rings.** Under the hypotheses of `fiberCancels_quotient`, if
-`Spec β ≫ t = x` and `ρ : S →+* D` maps into a characteristic-`p` ring `D` killing `β(𝔮)`, then
-the Frobenius-twisted `D`-points `Spec (Frob^{a i} ∘ ρ) ≫ x ≫ u i` cancel with weights `m`. -/
-theorem fiberCancels_of_spec_map_comp_eq {p : ℕ} [Fact p.Prime] {m : I → ℤ} {a : I → ℕ}
+`ρ : T →+* D` maps into a characteristic-`p` ring `D` killing `𝔮`, then the Frobenius-twisted
+`D`-points `Spec (Frob^{a i} ∘ ρ) ≫ t ≫ u i` cancel with weights `m`. -/
+theorem fiberCancels_of_eq_zero {p : ℕ} [Fact p.Prime] {m : I → ℤ} {a : I → ℕ}
     {u : I → (W ⟶ Y)} [IsSeparated Y.hom] {𝔴 : Set R}
-    (h : FrobeniusCongruence m 𝔴 p a u) {T S : CommRingCat.{u}}
+    (h : FrobeniusCongruence m 𝔴 p a u) {T : CommRingCat.{u}}
     (t : Spec T ⟶ W.left) (𝔮 : Ideal T) [𝔮.IsPrime]
     (h𝔴 : ∀ r ∈ 𝔴, (Spec.preimage (t ≫ W.hom)).hom r ∈ 𝔮) [CharP (T ⧸ 𝔮) p]
-    (β : T ⟶ S) {x : Spec S ⟶ W.left} (hβ : Spec.map β ≫ t = x)
-    {D : Type u} [CommRing D] [CharP D p] (ρ : S →+* D) (hρ : ∀ r ∈ 𝔮, ρ (β.hom r) = 0) :
+    {D : Type u} [CommRing D] [CharP D p] (ρ : T →+* D) (hρ : ∀ r ∈ 𝔮, ρ r = 0) :
     FiberCancels m fun i : I ↦
-      Spec.map (CommRingCat.ofHom ((iterateFrobenius D p (a i)).comp ρ)) ≫ x ≫ (u i).left := by
-  let lift : T ⧸ 𝔮 →+* D := Ideal.Quotient.lift 𝔮 (ρ.comp β.hom) hρ
+      Spec.map (CommRingCat.ofHom ((iterateFrobenius D p (a i)).comp ρ)) ≫ t ≫ (u i).left := by
+  let lift : T ⧸ 𝔮 →+* D := Ideal.Quotient.lift 𝔮 ρ hρ
   have h_point (i : I) :
-      Spec.map (CommRingCat.ofHom ((iterateFrobenius D p (a i)).comp ρ)) ≫ x ≫ (u i).left =
+      Spec.map (CommRingCat.ofHom ((iterateFrobenius D p (a i)).comp ρ)) ≫ t ≫ (u i).left =
         Spec.map (CommRingCat.ofHom lift) ≫
           Spec.map (CommRingCat.ofHom ((iterateFrobenius (T ⧸ 𝔮) p (a i)).comp
             (Ideal.Quotient.mk 𝔮))) ≫ t ≫ (u i).left := by
     have h_comm : Spec.map (CommRingCat.ofHom lift) ≫
         Spec.map (CommRingCat.ofHom ((iterateFrobenius (T ⧸ 𝔮) p (a i)).comp
           (Ideal.Quotient.mk 𝔮))) =
-        Spec.map (CommRingCat.ofHom (iterateFrobenius D p (a i))) ≫
-          Spec.map (CommRingCat.ofHom (ρ.comp β.hom)) := by
-      simpa only [lift, Ideal.Quotient.lift_comp_mk] using
-        Scheme.Spec_map_comp_iterateFrobenius_comp (A := CommRingCat.of (T ⧸ 𝔮))
-          (B := CommRingCat.of D) (C := T) p (a i) lift (Ideal.Quotient.mk 𝔮)
-    have h_split : Spec.map (CommRingCat.ofHom ((iterateFrobenius D p (a i)).comp ρ)) ≫
-        Spec.map β = Spec.map (CommRingCat.ofHom (iterateFrobenius D p (a i))) ≫
-          Spec.map (CommRingCat.ofHom (ρ.comp β.hom)) := by
-      rw [← Spec.map_comp, ← Spec.map_comp]
-      exact congrArg Spec.map (CommRingCat.hom_ext (by simp [RingHom.comp_assoc]))
-    simp only [← hβ, reassoc_of% h_split, reassoc_of% h_comm, Category.assoc]
+        Spec.map (CommRingCat.ofHom ((iterateFrobenius D p (a i)).comp ρ)) := by
+      rw [Scheme.Spec_map_comp_iterateFrobenius_comp (A := CommRingCat.of (T ⧸ 𝔮))
+        (B := CommRingCat.of D) (C := T) p (a i) lift (Ideal.Quotient.mk 𝔮),
+        ← Spec.map_comp, ← CommRingCat.ofHom_comp]
+      simp only [lift, Ideal.Quotient.lift_comp_mk]
+    simp only [reassoc_of% h_comm]
   simp_rw [h_point]
   exact (h.fiberCancels_quotient t 𝔮 h𝔴).comp (Spec.map (CommRingCat.ofHom lift) ≫ ·)
 
