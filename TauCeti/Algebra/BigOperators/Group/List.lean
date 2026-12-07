@@ -30,6 +30,9 @@ When the images pairwise commute, the product of their `n`-th powers is the `n`-
 product. The components of a product along a list of pairs are the products of the components,
 for any multiplication and unit on the factors.
 
+In a commutative monoid, replacing the entry `x` at position `j` by `f x` multiplies the product
+of the images under `g` by `g (f x) / g x` (`List.prod_map_modify_mul`, written without division).
+
 In a commutative monoid (and additively in an `AddCommMonoid`), products indexed by the positions
 `i : Fin l.length` of a list split across concatenation (`List.prod_get_append`), reduce on a
 replicated list to a `Finset.range` product (`List.prod_get_replicate`), and decompose a `flatMap`
@@ -64,6 +67,8 @@ element commuting with the `xᵢ` collect in front of the ordered product of the
   pairwise commute.
 * `Prod.fst_list_prod`, `Prod.snd_list_prod` (and their additive counterparts): the components of
   a product along a list of pairs.
+* `List.prod_map_modify_mul`, `List.sum_map_modify_add`: modifying one entry of a list changes the
+  product (sum) of the images by the ratio (difference) of the new and old images.
 * `List.prod_get_append`, `List.prod_get_replicate`, `List.prod_get_flatMap_replicate_range` (and
   their additive counterparts): position-indexed products over appended, replicated, and
   block-replicated lists.
@@ -170,6 +175,28 @@ theorem prod_map_pow_of_pairwise_commute {l : List ι} {f : ι → M}
     rw [pairwise_cons] at hl
     rw [map_cons, prod_cons, map_cons, prod_cons, ih hl.2,
       (Commute.list_prod_right _ _ (forall_mem_map.2 hl.1)).mul_pow]
+
+section Modify
+
+variable {β N : Type*} [CommMonoid N]
+
+/-- Replacing the entry `x` at position `j` of a list by `f x` multiplies the product of the
+values of `g` by `g (f x) / g x`, in the form `(∏ g (l.modify j f)) * g x = (∏ g l) * g (f x)`. -/
+@[to_additive /-- Replacing the entry `x` at position `j` of a list by `f x` changes the sum of
+the values of `g` by `g (f x) - g x`, in the form
+`∑ g (l.modify j f) + g x = ∑ g l + g (f x)`. -/]
+theorem prod_map_modify_mul {l : List β} {j : ℕ} {x : β} (h : l[j]? = some x) (f : β → β)
+    (g : β → N) : ((l.modify j f).map g).prod * g x = (l.map g).prod * g (f x) := by
+  induction l generalizing j with
+  | nil => simp at h
+  | cons y l ih =>
+    cases j with
+    | zero =>
+      obtain rfl : y = x := by simpa using h
+      simp [mul_comm, mul_left_comm]
+    | succ j => simp [mul_assoc, ih (by simpa using h)]
+
+end Modify
 
 section Indexed
 

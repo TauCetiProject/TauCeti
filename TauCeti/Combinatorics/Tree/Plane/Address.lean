@@ -10,6 +10,8 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 public import Mathlib.Data.List.Lex
 public import Mathlib.Data.List.MinMax
 public import Mathlib.Order.Nat
+import TauCeti.Algebra.BigOperators.Group.List
+import TauCeti.Data.List.Modify
 
 /-!
 # Ulam–Harris addresses in plane trees
@@ -56,20 +58,6 @@ public section
 namespace TauCeti
 
 variable {α : Type*}
-
-/-- Replacing the entry `x` at position `j` of a list by `f x` changes the sum of the values of
-`g` by the difference `g (f x) - g x`. -/
-private theorem sum_map_modify_add {β M : Type*} [AddCommMonoid M] {l : List β} {j : ℕ} {x : β}
-    (h : l[j]? = some x) (f : β → β) (g : β → M) :
-    ((l.modify j f).map g).sum + g x = (l.map g).sum + g (f x) := by
-  induction l generalizing j with
-  | nil => simp at h
-  | cons y l ih =>
-    cases j with
-    | zero =>
-      obtain rfl : y = x := by simpa using h
-      simp [add_comm, add_left_comm]
-    | succ j => simp [add_assoc, ih (by simpa using h)]
 
 mutual
 /-- The Ulam–Harris addresses of the vertices of a plane tree, in depth-first order: the root is
@@ -423,7 +411,7 @@ def generationSize (t : PlaneTree α) (h : ℕ) : ℕ := t.vertices.countP (·.l
   rw [generationSize, vertices_node, List.countP_cons, ite_eq_right (by simp), Nat.add_zero,
     List.countP_congr (q := (fun v : List ℕ ↦ decide (v.length = h)) ∘ List.tail),
     ← List.countP_map, PlaneForest.map_tail_verticesFrom, List.countP_flatMap]
-  · rfl
+  · simp [generationSize, Function.comp_def]
   · intro u hu
     obtain ⟨k, -, -, v, -, rfl⟩ := PlaneForest.mem_verticesFrom.1 hu
     grind
@@ -525,13 +513,9 @@ theorem graft_eq_self_of_fringe?_eq_some {t s : PlaneTree α} {u : List ℕ}
     | succ j =>
       rw [fringe?_node_succ_cons, Option.bind_eq_some_iff] at h
       obtain ⟨t', ht', hs⟩ := h
-      rw [graft_node_succ_cons, node.injEq]
-      refine ⟨rfl, List.ext_getElem? fun k ↦ ?_⟩
-      rw [List.getElem?_modify]
-      by_cases hk : j = k
-      · subst hk
-        simp [ht', ih hs]
-      · simp [hk]
+      rw [graft_node_succ_cons, List.modify_eq_self_of_getElem? fun x hx ↦ ?_]
+      rw [hx, Option.some.injEq] at ht'
+      exact ht' ▸ ih hs
 
 /-- Grafting at an address that is not a vertex changes nothing. -/
 theorem graft_eq_self_of_notMem {t : PlaneTree α} {u : List ℕ} (h : u ∉ t.vertices)
@@ -543,15 +527,8 @@ theorem graft_eq_self_of_notMem {t : PlaneTree α} {u : List ℕ} (h : u ∉ t.v
     cases j with
     | zero => simp
     | succ j =>
-      rw [graft_node_succ_cons, node.injEq]
-      refine ⟨rfl, List.ext_getElem? fun k ↦ ?_⟩
-      rw [List.getElem?_modify]
-      by_cases hk : j = k
-      · subst hk
-        cases ht : ts[j]? with
-        | none => simp
-        | some t' => simp [ih fun hu ↦ h (succ_cons_mem_vertices_node.2 ⟨t', ht, hu⟩)]
-      · simp [hk]
+      rw [graft_node_succ_cons, List.modify_eq_self_of_getElem? fun t' ht ↦
+        ih fun hu ↦ h (succ_cons_mem_vertices_node.2 ⟨t', ht, hu⟩)]
 
 /-- Grafting `s` in place of the fringe subtree `r` at `u` changes the number of vertices by
 `|s| - |r|`. -/
@@ -569,7 +546,7 @@ theorem size_graft_add_size {t r : PlaneTree α} {u : List ℕ} (h : t.fringe? u
       rw [fringe?_node_succ_cons, Option.bind_eq_some_iff] at h
       obtain ⟨t', ht', hr⟩ := h
       have key := ih hr
-      have hsum := sum_map_modify_add ht' (fun t ↦ t.graft u s) size
+      have hsum := List.sum_map_modify_add ht' (fun t ↦ t.graft u s) size
       simp only [graft_node_succ_cons, size_node]
       omega
 
