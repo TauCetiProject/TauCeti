@@ -25,7 +25,10 @@ in `M × M`. Since `φ⁻¹` carries `ω` to `pr₂^* σ - pr₁^* σ` and `s_α
 `f₂^* σ - f₁^* σ = -dα`
 
 (`Diffeomorph.mpullback_snd_sub_mpullback_fst_symm_section`). No smallness is needed for this
-identity, only that the graph lies in `V`.
+identity, only that the graph lies in `V`. It is the case `S = s_α` of the identity
+`S₂^* σ - S₁^* σ = S^* ω` for the components of `φ⁻¹ ∘ S`, where `S` is any smooth map into `T*M`
+with values in `V`, for instance a family of graphs
+(`Diffeomorph.mpullback_snd_sub_mpullback_fst_symm_comp`).
 
 When `α` is small, both components are diffeomorphisms, and the image of the graph of `α` is then
 the graph of the diffeomorphism `h = f₂ ∘ f₁⁻¹`: it consists of the points `(f₁ x, h (f₁ x))`. The
@@ -43,6 +46,8 @@ graphs are the images of the graphs of `t α`
 
 ## Main results
 
+* `Diffeomorph.mpullback_snd_sub_mpullback_fst_symm_comp`: the two components of the image of a
+  map `S` into `V` pull `σ` back to forms differing by `S^* ω`.
 * `Diffeomorph.mpullback_snd_sub_mpullback_fst_symm_section`: the two components of the image of
   the graph of `α` pull `σ` back to forms differing by `-dα`.
 * `Diffeomorph.eventually_exists_symm_section_eq_graph`: in a smooth family of one-forms vanishing
@@ -74,12 +79,16 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {σ : SmoothTwoForm I M} {U : Opens (M × M)} {V : Opens (CotangentBundle I M)}
   (φ : U ≃ₘ⟮I.prod I, I.prod 𝓘(ℝ, E →L[ℝ] ℝ)⟯ V)
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- The graph of a one-form `α` lying in an open set `V` of `T*M` is a smooth map into `V`. -/
-private theorem contMDiff_section_mem {α : SmoothForm I M ℝ 1}
-    (hα : ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv α x) ∈ V) :
-    ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ fun x ↦ (⟨_, hα x⟩ : V) :=
-  (ContMDiff.subtypeVal_comp_iff V _).1 (SmoothForm.degreeOneEquiv α).contMDiff
+variable {EX HX X : Type*} [NormedAddCommGroup EX] [NormedSpace ℝ EX] [TopologicalSpace HX]
+  {IX : ModelWithCorners ℝ EX HX} [TopologicalSpace X] [ChartedSpace HX X] [IsManifold IX ∞ X]
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold IX ∞ X] in
+/-- The image under the inverse of a chart `φ : U ≃ V` of a smooth map into `T*M` with values in
+`V` is a smooth map into `M × M`. -/
+theorem contMDiff_symm_comp {S : X → CotangentBundle I M}
+    (hS : ContMDiff IX (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ S) (hSV : ∀ y, S y ∈ V) :
+    ContMDiff IX (I.prod I) ∞ fun y ↦ (φ.symm ⟨S y, hSV y⟩ : M × M) :=
+  contMDiff_subtypeVal.comp (φ.symm.contMDiff.comp ((ContMDiff.subtypeVal_comp_iff V _).1 hS))
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- The image under the inverse of a chart `φ : U ≃ V` of the graph of a one-form `α` lying in
@@ -87,7 +96,38 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 theorem contMDiff_symm_section {α : SmoothForm I M ℝ 1}
     (hα : ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv α x) ∈ V) :
     ContMDiff I (I.prod I) ∞ fun x ↦ (φ.symm ⟨_, hα x⟩ : M × M) :=
-  contMDiff_subtypeVal.comp (φ.symm.contMDiff.comp (contMDiff_section_mem hα))
+  φ.contMDiff_symm_comp (SmoothForm.degreeOneEquiv α).contMDiff hα
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+/-- **The Weinstein chart reads maps into `T*M` as pairs of maps.** Let `φ : U ≃ V` pull the
+restriction of the canonical form `ω` of `T*M` back to the restriction of `pr₂^* σ - pr₁^* σ`, and
+let `S : X → T*M` be a smooth map with values in `V`. Then the two components `S₁, S₂ : X → M` of
+`φ⁻¹ ∘ S` satisfy `S₂^* σ - S₁^* σ = S^* ω`. -/
+theorem mpullback_snd_sub_mpullback_fst_symm_comp
+    (hφσ : SmoothForm.mpullback φ φ.contMDiff
+        (SmoothForm.mpullback (Subtype.val : V → CotangentBundle I M) contMDiff_subtypeVal
+          (CotangentBundle.symplecticForm I M)) =
+      SmoothForm.mpullback (Subtype.val : U → M × M) contMDiff_subtypeVal (-σ.twistedProd σ))
+    {S : X → CotangentBundle I M} (hS : ContMDiff IX (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ S)
+    (hSV : ∀ y, S y ∈ V) :
+    SmoothForm.mpullback (fun y ↦ (φ.symm ⟨S y, hSV y⟩ : M × M).2)
+        (contMDiff_snd.comp (φ.contMDiff_symm_comp hS hSV)) σ -
+      SmoothForm.mpullback (fun y ↦ (φ.symm ⟨S y, hSV y⟩ : M × M).1)
+        (contMDiff_fst.comp (φ.contMDiff_symm_comp hS hSV)) σ =
+      SmoothForm.mpullback S hS (CotangentBundle.symplecticForm I M) := by
+  -- Pull the chart equation back along `S`, read in `V`.
+  have h := congrArg (SmoothForm.mpullback _
+    ((ContMDiff.subtypeVal_comp_iff V fun y ↦ (⟨S y, hSV y⟩ : V)).1 hS))
+    (SmoothForm.mpullback_symm_eq_of_mpullback_eq hφσ)
+  rw [SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback,
+    SmoothForm.mpullback_mpullback] at h
+  -- The left side is `-(pr₁^* σ - pr₂^* σ)` pulled back along `φ⁻¹ ∘ S`, the right side is `S^* ω`.
+  refine Eq.trans ?_ (h.trans (SmoothForm.mpullback_congr _ _ (funext fun _ ↦ rfl) _))
+  rw [SmoothTwoForm.twistedProd_def, map_neg, map_sub, SmoothForm.mpullback_mpullback,
+    SmoothForm.mpullback_mpullback, neg_sub]
+  -- Both sides pull `σ` back along the same maps, written as composites on the right.
+  exact congrArg₂ (· - ·) (SmoothForm.mpullback_congr _ _ (funext fun _ ↦ rfl) σ)
+    (SmoothForm.mpullback_congr _ _ (funext fun _ ↦ rfl) σ)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- **The Weinstein chart reads graphs of one-forms as pairs of maps.** Let `φ : U ≃ V` pull the
@@ -105,20 +145,9 @@ theorem mpullback_snd_sub_mpullback_fst_symm_section
         (contMDiff_snd.comp (φ.contMDiff_symm_section hα)) σ -
       SmoothForm.mpullback (fun x ↦ (φ.symm ⟨_, hα x⟩ : M × M).1)
         (contMDiff_fst.comp (φ.contMDiff_symm_section hα)) σ =
-      -mextDerivₗ I 1 α := by
-  -- Pull the chart equation back along the graph of `α`, read in `V`.
-  have h := congrArg (SmoothForm.mpullback _ (contMDiff_section_mem hα))
-    (SmoothForm.mpullback_symm_eq_of_mpullback_eq hφσ)
-  rw [SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback,
-    SmoothForm.mpullback_mpullback] at h
-  -- The left side is `-(pr₁^* σ - pr₂^* σ)` pulled back along the image of the graph, the right
-  -- side is `ω` pulled back along the graph, which is `-dα`.
-  refine Eq.trans ?_ (h.trans (CotangentBundle.mpullback_symplecticForm α))
-  rw [SmoothTwoForm.twistedProd_def, map_neg, map_sub, SmoothForm.mpullback_mpullback,
-    SmoothForm.mpullback_mpullback, neg_sub]
-  -- Both sides pull `σ` back along the same maps, written as composites on the right.
-  exact congrArg₂ (· - ·) (SmoothForm.mpullback_congr _ _ (funext fun _ ↦ rfl) σ)
-    (SmoothForm.mpullback_congr _ _ (funext fun _ ↦ rfl) σ)
+      -mextDerivₗ I 1 α :=
+  (φ.mpullback_snd_sub_mpullback_fst_symm_comp hφσ _ hα).trans
+    (CotangentBundle.mpullback_symplecticForm α)
 
 variable {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [CompleteSpace EP]
   [TopologicalSpace HP] {IP : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P]
@@ -241,15 +270,8 @@ theorem eventually_exists_symm_section_smul_eq_graph [CompactSpace M] [T2Space M
         (SmoothForm.degreeOneEquiv (t • α) x) ∈ V) (f h : M ≃ₘ⟮I, I⟯ M),
       (∀ x, (φ.symm ⟨_, hV x⟩ : M × M) = (f x, h (f x))) ∧
       SmoothForm.mpullback h h.contMDiff σ = σ := by
-  -- The sections of `t • α` form a smooth family in `(t, x)`.
-  have hfam : ContMDiff (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ fun q : ℝ × M ↦
-      TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) q.2
-        (SmoothForm.degreeOneEquiv (q.1 • α) q.2) := by
-    refine (contMDiff_fst.smul_totalSpace (𝕜' := ℝ) (n := ∞)
-      ((SmoothForm.degreeOneEquiv α).contMDiff.comp contMDiff_snd)).congr fun q ↦ ?_
-    simp [map_smul]
-  filter_upwards [φ.eventually_exists_symm_section_eq_graph hφ₀ hφσ (α := fun t : ℝ ↦ t • α) hfam
-    (zero_smul ℝ α)]
+  filter_upwards [φ.eventually_exists_symm_section_eq_graph hφ₀ hφσ (α := fun t : ℝ ↦ t • α)
+    (CotangentBundle.contMDiff_smul_section α) (zero_smul ℝ α)]
     with t ht
   obtain ⟨hV, f, h, hgraph, -, hiff⟩ := ht
   refine ⟨hV, f, h, hgraph, hiff.2 ?_⟩
