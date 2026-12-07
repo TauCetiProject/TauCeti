@@ -26,6 +26,9 @@ For any real `C^n` vector bundle `E : B → Type*` with model fibre `F` whose co
 `TauCeti.contMDiff_complexification_section_iff`, `TauCeti.tmulConjDiffeomorph`,
 `TauCeti.complexificationTotalSpaceDiffeomorphProd`, `ContMDiffSection.complexificationEquiv`,
 `ContMDiffSection.complexificationEquivProd`, and `ContMDiffSection.conjEquiv`.
+A complex space of sections cut out by its real and imaginary parts lying in a real space of
+sections is the complexification of the real space, of complex dimension its real dimension
+(`ContMDiffSection.finrank_eq_finrank_of_forall_mem_iff`).
 The real sections identify with the existing native fixed-point submodule through
 `ContMDiffSection.realPointsConjEquiv`; real/imaginary pairs compute multiplication by `I` and
 conjugation without any extra smooth-bundle assumptions.
@@ -546,6 +549,32 @@ theorem complexificationEquiv_tmul_eq_smul (z : ℂ) (s : Cₛ^n⟮IB; F, E⟯) 
     conjEquiv IB F n E (complexificationEquiv IB F n E u) =
       complexificationEquiv IB F n E (tmulConj Cₛ^n⟮IB; F, E⟯ u) := by
   obtain ⟨s, t, rfl⟩ := exists_one_tmul_add_I_tmul u; ext x; simp [TensorProduct.neg_tmul]
+
+/-- **Dimension of a complexified space of sections.** If a complex subspace `P` of the sections
+of the complexified bundle `ℂ ⊗ E` consists of the sections whose real and imaginary parts lie in
+a real subspace `p` of the sections of `E`, then `P` is the complexification `ℂ ⊗ p` of `p`, so its
+complex dimension is the real dimension of `p`. -/
+theorem finrank_eq_finrank_of_forall_mem_iff
+    {P : Submodule ℂ Cₛ^n⟮IB; Complexification F, fun x ↦ ℂ ⊗[ℝ] E x⟯}
+    {p : Submodule ℝ Cₛ^n⟮IB; F, E⟯}
+    (h : ∀ s, s ∈ P ↔ realPartLinearMap IB F n E s ∈ p ∧ imaginaryPartLinearMap IB F n E s ∈ p) :
+    Module.finrank ℂ P = Module.finrank ℝ p := by
+  -- `ContMDiffSection.complexificationEquiv` maps `ℂ ⊗ p` isomorphically onto `P`.
+  let f : ℂ ⊗[ℝ] p →ₗ[ℂ] Cₛ^n⟮IB; Complexification F, fun x ↦ ℂ ⊗[ℝ] E x⟯ :=
+    (complexificationEquiv IB F n E).toLinearMap ∘ₗ p.subtype.baseChange ℂ
+  have hinj : Function.Injective f :=
+    (complexificationEquiv IB F n E).injective.comp
+      (Module.Flat.lTensor_preserves_injective_linearMap _ p.injective_subtype)
+  have hrange : LinearMap.range f = P := by
+    ext s
+    refine ⟨?_, fun hs ↦ ?_⟩
+    · rintro ⟨u, rfl⟩
+      obtain ⟨a, b, rfl⟩ := exists_one_tmul_add_I_tmul u
+      simp [f, h]
+    · obtain ⟨ha, hb⟩ := (h s).1 hs
+      refine ⟨1 ⊗ₜ ⟨_, ha⟩ + Complex.I ⊗ₜ ⟨_, hb⟩, ?_⟩
+      simp [f, ← complexificationEquiv_symm_apply]
+  rw [← hrange, ← (LinearEquiv.ofInjective f hinj).finrank_eq, Module.finrank_baseChange]
 
 /-- In real/imaginary coordinates, multiplication by `I` is the quarter-turn `(s, t) ↦ (-t, s)`. -/
 theorem complexificationEquivProd_I_smul

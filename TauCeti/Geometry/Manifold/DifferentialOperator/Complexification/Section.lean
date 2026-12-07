@@ -22,10 +22,7 @@ imaginary part and use complex linearity of the commutator in the multiplier.
 If the complexified operator has a finite-dimensional kernel, so does the original one
 (`ContMDiffSection.finiteDimensional_ker_of_complexifyLinearMap`). More precisely, a section lies
 in the kernel of the complexified operator exactly when its real and imaginary parts lie in the
-kernel of the original one (`ContMDiffSection.mem_ker_complexifyLinearMap_iff`), and a complex
-space of sections cut out by its real and imaginary parts in this way is the complexification of
-the real space, of complex dimension its real dimension
-(`ContMDiffSection.finrank_eq_finrank_of_forall_mem_iff`).
+kernel of the original one (`ContMDiffSection.mem_ker_complexifyLinearMap_iff`).
 -/
 
 public noncomputable section
@@ -144,31 +141,6 @@ theorem mem_ker_complexifyLinearMap_iff {D : Cₛ^r⟮I; F, V⟯ →ₗ[ℝ] C�
   refine ⟨fun h ↦ by simp [h], fun ⟨h₁, h₂⟩ ↦ ?_⟩
   rw [← oneTmulLinearMap_realPartLinearMap_add_ITmulLinearMap_imaginaryPartLinearMap
     (complexifyLinearMap D s), h₁, h₂, map_zero, map_zero, add_zero]
-
-/-- **Dimension of a complexified space of sections.** If a complex subspace `P` of the sections
-of the complexified bundle `ℂ ⊗ V` consists of the sections whose real and imaginary parts lie in
-a real subspace `p` of the sections of `V`, then `P` is the complexification `ℂ ⊗ p` of `p`, so its
-complex dimension is the real dimension of `p`. -/
-theorem finrank_eq_finrank_of_forall_mem_iff {P : Submodule ℂ Γℂ⟮F, V; r⟯}
-    {p : Submodule ℝ Cₛ^r⟮I; F, V⟯}
-    (h : ∀ s, s ∈ P ↔ realPartLinearMap I F r V s ∈ p ∧ imaginaryPartLinearMap I F r V s ∈ p) :
-    Module.finrank ℂ P = Module.finrank ℝ p := by
-  -- `ContMDiffSection.complexificationEquiv` maps `ℂ ⊗ p` isomorphically onto `P`.
-  let f : ℂ ⊗[ℝ] p →ₗ[ℂ] Γℂ⟮F, V; r⟯ :=
-    (complexificationEquiv I F r V).toLinearMap ∘ₗ p.subtype.baseChange ℂ
-  have hinj : Function.Injective f :=
-    (complexificationEquiv I F r V).injective.comp
-      (Module.Flat.lTensor_preserves_injective_linearMap _ p.injective_subtype)
-  have hrange : LinearMap.range f = P := by
-    ext s
-    refine ⟨?_, fun hs ↦ ?_⟩
-    · rintro ⟨u, rfl⟩
-      obtain ⟨a, b, rfl⟩ := exists_one_tmul_add_I_tmul u
-      simp [f, h]
-    · obtain ⟨ha, hb⟩ := (h s).1 hs
-      refine ⟨1 ⊗ₜ ⟨_, ha⟩ + Complex.I ⊗ₜ ⟨_, hb⟩, ?_⟩
-      simp [f, ← complexificationEquiv_symm_apply]
-  rw [← hrange, ← (LinearEquiv.ofInjective f hinj).finrank_eq, Module.finrank_baseChange]
 
 /-- Complexification commutes with composition of section operators. -/
 theorem complexifyLinearMap_comp {r'' : ℕ∞ω} {K : Type*} [NormedAddCommGroup K] [NormedSpace ℝ K]

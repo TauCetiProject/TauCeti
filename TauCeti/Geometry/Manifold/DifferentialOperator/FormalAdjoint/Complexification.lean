@@ -265,8 +265,8 @@ be a formal adjoint of `P` for the Riemannian metrics `gV` on `V` and `gW` on `W
 `μ`, that is, on the copies of `V` and `W` carrying these metrics. Then `Q_ℂ` is a formal adjoint
 of `P_ℂ`, as real operators, for `μ` and the complexified metrics
 `g_ℂ(s + i t, s' + i t') = g(s, s') + g(t, t')` on `ℂ ⊗ V` and `ℂ ⊗ W`, the real parts of their
-Hermitian metrics. This is the form of `LinearMap.IsFormalAdjoint.complexifyLinearMap` for metrics
-given as data rather than as the inner products of the fibres. -/
+Hermitian metrics. For the inner products of the fibres this is
+`LinearMap.IsFormalAdjoint.complexifyLinearMap`, which is derived from it. -/
 theorem IsFormalAdjoint.isFormalAdjoint_complexifyLinearMap [CompactSpace M] [MeasurableSpace M]
     [OpensMeasurableSpace M] {μ : Measure M} [IsFiniteMeasureOnCompacts μ]
     {gV : ContMDiffRiemannianMetric I n F V} {gW : ContMDiffRiemannianMetric I n G W}
