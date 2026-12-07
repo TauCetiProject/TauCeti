@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.PeriodicPts.Resonance
-public import TauCeti.Geometry.Symplectic.JHolomorphic.Bifurcation.TwistSign
+public import TauCeti.Geometry.Symplectic.JHolomorphic.Bifurcation.Basic
 public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Weight
 
 import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
@@ -21,11 +21,12 @@ map `P` gives an orbit torus `S¹ × γ` in `S¹ × Y_φ`, with the four-twist s
 `γ` only. These signs are all nonzero unless `P` has the eigenvalue `1` or `-1`
 (`TauCeti.forall_orbitTorusTwistSign_ne_zero_iff`), so the torus of a fixed point stays
 nondegenerate when its return map passes through another root of unity `e^(2π i k / n)`, `n ≥ 3`.
-It is the `n`-fold cover of the torus that degenerates there: an elliptic fixed point sheds a pair
-of orbits of period `n`, the island chain of the resonance, whose tori lie in `n` times the class
-of the torus of the fixed point. Taubes's count of embedded tori is invariant under this
-bifurcation of covered tori. This file derives it from the fixed-point index of the plane return
-maps, assuming, as for period doubling (`TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.`
+It is the `n`-fold cover of the torus that degenerates there. In the one-sided case, generic for
+`n ≥ 5` and for one of the two generic cases with `n = 4`, an elliptic fixed point sheds a pair of
+orbits of period `n`, the island chain of the resonance, whose tori lie in `n` times the class of
+the torus of the fixed point. Taubes's count of embedded tori is invariant under this bifurcation
+of covered tori. This file derives it from the fixed-point index of the plane return maps,
+assuming, as for period doubling (`TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.`
 `PeriodDoubling`), the finite-dimensional reduction that identifies the tori near the bifurcation
 with these fixed points (not formalized here): the weights of the tori are hypotheses, required to
 be the labels that the return maps prescribe.
@@ -53,6 +54,10 @@ instance an elliptic fixed point, of local series `1 / (1 - t)`, stays elliptic 
 elliptic orbit of period `n`, of series `1 / (1 - tⁿ)` in the class of the torus of the fixed
 point, and a positive hyperbolic one, of series `1 - tⁿ` in that class: their product is `1`.
 Read backwards, the same statement covers a pair of orbits of period `n` dying into a fixed point.
+The generic resonance with `n = 3` and the transcritical case with `n = 4`, in which orbits of
+period `n` pass through the fixed point from one side to the other, are not of this form
+(`ContinuousMap.Homotopy.IsResonantBifurcation` requires `p₀` to be the only fixed point of
+`φ₀^[n]` in `U`) and are not treated here.
 
 As in `TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Weight`, the labels here are those that
 the signs of `det (1 ∓ P)` prescribe; that these are the determinant signs of the twisted normal

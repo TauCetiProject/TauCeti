@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Basic
 public import TauCeti.Topology.Algebra.Module.Determinant
 
+import TauCeti.Logic.Function.Iterate
 import TauCeti.Topology.Algebra.Module.Determinant.LinearMap
 
 /-!
@@ -133,14 +134,8 @@ theorem ne_and_ne (hH : H.IsPeriodDoubling U p₀ p₁ q) : p₁ ≠ q ∧ p₁ 
 
 /-- The only point of `U` fixed by `φ₀` is `p₀`. -/
 theorem setOf_apply_left (hH : H.IsPeriodDoubling U p₀ p₁ q) :
-    {z | z ∈ U ∧ φ₀ z = z} = {p₀} := by
-  ext z
-  refine ⟨fun ⟨hzU, hz⟩ ↦ ?_, fun hz ↦ ?_⟩
-  · -- A fixed point of `φ₀` is a fixed point of `φ₀²`.
-    have hz' : z ∈ {z | z ∈ U ∧ φ₀ (φ₀ z) = z} := ⟨hzU, by rw [hz, hz]⟩
-    rwa [hH.setOf_left] at hz'
-  · rw [Set.mem_singleton_iff] at hz
-    exact hz ▸ ⟨hH.mem_left, hH.apply_left⟩
+    {z | z ∈ U ∧ φ₀ z = z} = {p₀} :=
+  Function.setOf_mem_and_apply_eq_of_iterate (n := 2) hH.setOf_left hH.apply_left
 
 /-- The only point of `U` fixed by `φ₁` is `p₁`: the points `q` and `φ₁ q` of the orbit of period
 two are not fixed. -/
@@ -223,30 +218,11 @@ invertible, have `sign det (1 - P₁) = sign det (1 - P₀)`. -/
 theorem sign_det_one_sub_eq (hH : H.IsPeriodDoubling U p₀ p₁ q) {P₀ P₁ : E →L[ℝ] E}
     (hP₀ : HasFDerivAt φ₀ P₀ p₀) (hP₁ : HasFDerivAt φ₁ P₁ p₁) (hP₀' : (1 - P₀).det ≠ 0)
     (hP₁' : (1 - P₁).det ≠ 0) :
-    SignType.sign (1 - P₁).det = SignType.sign (1 - P₀).det := by
-  let G := H.compContinuousMap U.subtypeVal
-  -- A fixed point of `φ_τ` is a fixed point of `φ_τ²`, so the fixed set of `G` is compact.
-  have hG : IsCompact {p : unitInterval × U | G p = p.2} := by
-    refine hH.isCompact.of_isClosed_subset
-      (isClosed_eq G.continuous (continuous_subtypeVal.comp continuous_snd)) fun p hp ↦ ?_
-    simp only [Set.mem_ofPred_eq, G, compContinuousMap_apply, Opens.subtypeVal_apply] at hp ⊢
-    rw [hp, hp]
-  have h := ContinuousMap.fixedPointIndex_eq_of_homotopy G hG
-  -- The only fixed points are `p₀` at `τ = 0` and `p₁` at `τ = 1`.
-  have h₀ : {z | φ₀.comp U.subtypeVal z = z} = {⟨p₀, hH.mem_left⟩} := by
-    ext z
-    simpa [Subtype.ext_iff] using Set.ext_iff.1 hH.setOf_apply_left z
-  have h₁ : {z | φ₁.comp U.subtypeVal z = z} = {⟨p₁, hH.mem_right⟩} := by
-    ext z
-    simpa [Subtype.ext_iff] using Set.ext_iff.1 hH.setOf_apply_right z
-  rw [ContinuousMap.fixedPointIndex_eq_localFixedPointIndex _ h₀,
-    ContinuousMap.fixedPointIndex_eq_localFixedPointIndex _ h₁,
-    ContinuousMap.localFixedPointIndex_eq_sign_det (φ := φ₀) hH.apply_left
-      (.of_forall fun _ ↦ by simp) hP₀ hP₀',
-    ContinuousMap.localFixedPointIndex_eq_sign_det (φ := φ₁) hH.apply_right
-      (.of_forall fun _ ↦ by simp) hP₁ hP₁'] at h
-  -- Signs are determined by their values in `ℤ`.
-  exact (by decide : ∀ a b : SignType, (a : ℤ) = b → a = b) _ _ h.symm
+    SignType.sign (1 - P₁).det = SignType.sign (1 - P₀).det :=
+  -- A fixed point of `φ_τ` is a fixed point of `φ_τ²`.
+  H.sign_det_one_sub_eq_of_isCompact hH.isCompact
+    (fun _ (hp : H (_, _) = _) ↦ show H (_, H (_, _)) = _ by rw [hp, hp])
+    hH.setOf_apply_left hH.setOf_apply_right hP₀ hP₁ hP₀' hP₁'
 
 /-- The signs of `det (1 - P₁)`, `det (1 + P₁)` and `det (1 - B A)` from those at `τ = 0`. -/
 private theorem sign_det_aux (hH : H.IsPeriodDoubling U p₀ p₁ q) {P₀ P₁ A B : E →L[ℝ] E}
