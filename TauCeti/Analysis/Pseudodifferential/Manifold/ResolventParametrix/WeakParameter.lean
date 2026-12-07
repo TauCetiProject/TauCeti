@@ -83,6 +83,8 @@ loses only `d` orders.
   sector.
 * `TauCeti.patchedRightNormalizedResolventParametrix`: the sum of these local parametrices over
   finitely many charts.
+* `TauCeti.exists_norm_chartReading_patchedRightNormalizedResolventParametrix_le`: the patched
+  parametrix is bounded on every `H^s(M)`, uniformly in `r`.
 * `TauCeti.exists_isParameterElliptic_patchedRightNormalizedResolventParametrix_sub_smul_sub_le`:
   over a finite atlas, the patched parametrix is a right parametrix of `1 - r P` on a compact
   manifold, with remainder gaining `N - d` orders uniformly in `r`.
@@ -738,6 +740,37 @@ theorem patchedRightNormalizedResolventParametrix_apply {ι : Type*} [Fintype ι
               (hr i)).coefficient ((e i).cutoffPushforwardSchwartz (he i) (φ i) u))
         (Symbol.contDiff_quantizeSchwartzValue _ _)) :=
   (rfl)
+
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- **The patched parametrix is bounded uniformly in the parameter.** For every real `s` the
+operators `G(r)` of `TauCeti.patchedRightNormalizedResolventParametrix` are bounded on `H^s(M)`,
+in the chart Sobolev norms of any finite atlas, uniformly in the parameters `r` in every `Rᵢ`: the
+truncated parametrices `Bₙ,ᵢ(r)` are weakly parametric of frequency order `0`. -/
+theorem exists_norm_chartReading_patchedRightNormalizedResolventParametrix_le
+    {κ : Type*} [Fintype κ] {c : κ → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (hc : ∀ j, c j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {Φ : ∀ j, 𝓓(⟨(c j).target, (c j).open_target⟩, ℝ)}
+    (hΦ : ∀ x, ∑ j, (c j).cutoffPullback (hc j) (Φ j) 1 x = 1) {ι : Type*} [Fintype ι]
+    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (φ ψ₁ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) {R : ι → Opens ℂ}
+    {p : ι → Symbol n ℂ ℂ d} (hp : ∀ i, (p i).IsParameterElliptic (R i)) (N : ℕ) (s : ℝ) :
+    ∃ C, ∀ (r : ℂ) (hr : ∀ i, r ∈ R i) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯),
+      ‖chartReading hc Φ s (patchedRightNormalizedResolventParametrix he φ ψ₁ θ hp N r hr u)‖ ≤
+        C * ‖chartReading hc Φ s u‖ := by
+  choose C hC using fun i ↦ exists_norm_chartReading_complexCutoffPullback_toSymbol_le hΦ (he i)
+    (φ i) (θ i) (ψ₁ i).hasCompactSupport.isCompact ((WeakParameterSymbol.ofSymbol
+      (R := R i) (Symbol.ofSpatial (fun x ↦ ψ₁ i x • ContinuousLinearMap.id ℂ ℂ)
+        ((ψ₁ i).contDiff.smul contDiff_const))).comp
+          (WeakParameterSymbol.rightNormalizedResolventParametrix (p i) (hp i) N))
+    (fun r x hx ξ ↦ by
+      simp [WeakParameterSymbol.toSymbol_comp, WeakParameterSymbol.toSymbol_ofSymbol,
+        image_eq_zero_of_notMem_tsupport hx]) s
+  refine ⟨∑ i, C i, fun r hr u ↦ ?_⟩
+  rw [patchedRightNormalizedResolventParametrix_apply, map_sum, Finset.sum_mul]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+  have h := hC i ⟨r, hr i⟩ u
+  rwa [show s - (0 + 0) = s by ring] at h
 
 /-- **The weakly parametric resolvent parametrix of a positive elliptic operator on a compact
 manifold.** Let `P` be a classical pseudodifferential operator of order `d` on `M` whose principal
