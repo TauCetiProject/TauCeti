@@ -674,7 +674,7 @@ theorem isIso_coefficientFunctor_map_iff_of_isLocalization (R : Type v) [CommRin
 /-- An integral homomorphism becomes invertible with rational coefficients exactly when another
 integral homomorphism composes with it on both sides to multiplication by the same nonzero
 integer. -/
-theorem isIso_rational_coefficientFunctor_map_iff (f : A ⟶ B) :
+theorem isIso_rat_coefficientFunctor_map_iff (f : A ⟶ B) :
     IsIso ((coefficientFunctor ℚ).map f) ↔
       ∃ (n : ℤ) (g : B ⟶ A), n ≠ 0 ∧ f ≫ g = mulBy A n ∧ g ≫ f = mulBy B n := by
   rw [isIso_coefficientFunctor_map_iff_of_isLocalization ℚ ℤ⁰]

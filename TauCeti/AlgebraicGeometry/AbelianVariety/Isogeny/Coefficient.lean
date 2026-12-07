@@ -50,7 +50,7 @@ theorem IsIsogeny.isIso_coefficientFunctor_map (R : Type v) [CommRing R] [Algebr
   exact hf.isIso_coefficientFunctor_map_of_isUnit_finrank R (isUnit_natCast_of_ne_zero ℚ hpos.ne')
 
 /-- Every isogeny becomes an isomorphism in the rational coefficient category. -/
-theorem IsIsogeny.isIso_rational_coefficientFunctor_map {f : A ⟶ B} (hf : IsIsogeny f) :
+theorem IsIsogeny.isIso_rat_coefficientFunctor_map {f : A ⟶ B} (hf : IsIsogeny f) :
     IsIso ((coefficientFunctor ℚ).map f) :=
   hf.isIso_coefficientFunctor_map ℚ
 

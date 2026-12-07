@@ -31,17 +31,6 @@ variable {K : Type u} [Field K] {A B : AbelianVariety K}
 
 open scoped Hom CategoryTheory.MonObj
 
-private lemma intCast_asHom_eq_mulBy_hom (X : AbelianVariety K) (n : ℤ) :
-    (n : CategoryTheory.End (CommGrp.mk X.toOver)).asHom = (mulBy X n).hom := by
-  apply CommGrp.hom_ext
-  calc
-    _ = (𝟙 X.toOver) ^ n := CommGrp.intCast_hom_hom_hom _ _
-    _ = (Hom.toOverHom (𝟙 X)) ^ n := by rw [Hom.toOverHom_id]
-    _ = Hom.toOverHom (mulBy X n) := by
-      simp only [mulBy_eq_zpow, toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom,
-        ← Hom.homMulEquiv_apply, map_zpow, Grp.Hom.hom_hom_zpow]
-    _ = _ := by rw [toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom]
-
 /-- An isogeny admits a homomorphism in the reverse direction whose two composites with the
 isogeny are multiplication by its rank at the target identity. -/
 theorem IsIsogeny.exists_comp_eq_mulBy_finrank {f : A ⟶ B} (hf : IsIsogeny f) :
@@ -75,12 +64,10 @@ theorem IsIsogeny.exists_comp_eq_mulBy_finrank {f : A ⟶ B} (hf : IsIsogeny f) 
         rw [hmap, hzero]
         exact congrArg (Hom.toSchemeHom f).finrank B.zeroPoint_def.symm
   let g : B ⟶ A := InducedCategory.homMk (GroupScheme.factorisationDual f.hom hd)
-  have hcast (X : AbelianVariety K) :
-      (d : CategoryTheory.End (CommGrp.mk X.toOver)).asHom = (mulBy X d).hom := by
-    rw [← Int.cast_natCast]
-    exact intCast_asHom_eq_mulBy_hom X d
   exact ⟨g,
-    InducedCategory.hom_ext ((GroupScheme.comp_factorisationDual f.hom hd).trans (hcast A)),
-    InducedCategory.hom_ext ((GroupScheme.factorisationDual_comp f.hom hd).trans (hcast B))⟩
+    InducedCategory.hom_ext ((GroupScheme.comp_factorisationDual f.hom hd).trans
+      (natCast_asHom_eq_mulBy_hom A d)),
+    InducedCategory.hom_ext ((GroupScheme.factorisationDual_comp f.hom hd).trans
+      (natCast_asHom_eq_mulBy_hom B d))⟩
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
