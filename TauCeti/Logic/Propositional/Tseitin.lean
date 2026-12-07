@@ -54,6 +54,66 @@ def defClauses : Bool → PropForm V → CNF (PropForm V)
 def tseitin (φ : PropForm V) : CNF (PropForm V) :=
   insert {(φ, true)} (φ.defClauses true ∪ φ.defClauses false)
 
+/-- A variable contributes no definitional clauses at either polarity. -/
+@[simp]
+theorem defClauses_var (v : V) (b : Bool) : (var v).defClauses b = ∅ := (rfl)
+
+/-- Truth contributes no clauses at positive polarity. -/
+@[simp]
+theorem defClauses_true_tru : (tru : PropForm V).defClauses true = ∅ := (rfl)
+
+/-- Truth at negative polarity asserts its name. -/
+@[simp]
+theorem defClauses_false_tru : (tru : PropForm V).defClauses false = {{(tru, true)}} := (rfl)
+
+/-- Falsehood at positive polarity denies its name. -/
+@[simp]
+theorem defClauses_true_fls : (fls : PropForm V).defClauses true = {{(fls, false)}} := (rfl)
+
+/-- Falsehood contributes no clauses at negative polarity. -/
+@[simp]
+theorem defClauses_false_fls : (fls : PropForm V).defClauses false = ∅ := (rfl)
+
+/-- Positive negation relates the two negative names and reverses the child polarity. -/
+@[simp]
+theorem defClauses_true_neg (φ : PropForm V) :
+    (neg φ).defClauses true = insert {(neg φ, false), (φ, false)} (φ.defClauses false) :=
+  (rfl)
+
+/-- Negative negation relates the two positive names and reverses the child polarity. -/
+@[simp]
+theorem defClauses_false_neg (φ : PropForm V) :
+    (neg φ).defClauses false = insert {(neg φ, true), (φ, true)} (φ.defClauses true) :=
+  (rfl)
+
+/-- Positive conjunction requires both child names and their positive definitions. -/
+@[simp]
+theorem defClauses_true_and (φ ψ : PropForm V) :
+    (and φ ψ).defClauses true = insert {(and φ ψ, false), (φ, true)}
+      (insert {(and φ ψ, false), (ψ, true)} (φ.defClauses true ∪ ψ.defClauses true)) := (rfl)
+
+/-- Negative conjunction requires one negative child name and both negative definitions. -/
+@[simp]
+theorem defClauses_false_and (φ ψ : PropForm V) :
+    (and φ ψ).defClauses false = insert {(and φ ψ, true), (φ, false), (ψ, false)}
+      (φ.defClauses false ∪ ψ.defClauses false) := (rfl)
+
+/-- Positive disjunction requires one positive child name and both positive definitions. -/
+@[simp]
+theorem defClauses_true_or (φ ψ : PropForm V) :
+    (or φ ψ).defClauses true = insert {(or φ ψ, false), (φ, true), (ψ, true)}
+      (φ.defClauses true ∪ ψ.defClauses true) := (rfl)
+
+/-- Negative disjunction requires both negative child names and their negative definitions. -/
+@[simp]
+theorem defClauses_false_or (φ ψ : PropForm V) :
+    (or φ ψ).defClauses false = insert {(or φ ψ, true), (φ, false)}
+      (insert {(or φ ψ, true), (ψ, false)} (φ.defClauses false ∪ ψ.defClauses false)) := (rfl)
+
+/-- Unfold the full transformation into its root assertion and both definition polarities. -/
+theorem tseitin_def (φ : PropForm V) :
+    φ.tseitin = insert {(φ, true)} (φ.defClauses true ∪ φ.defClauses false) := (rfl)
+
 /-- The two polarities of negation enforce the root equation and both child polarities. -/
 theorem models_defClauses_neg_iff (σ : PropForm V → Bool) (φ : PropForm V) :
     Models σ ((neg φ).defClauses true ∪ (neg φ).defClauses false) ↔
@@ -167,11 +227,11 @@ theorem satisfiable_tseitin_iff (φ : PropForm V) :
     exact ⟨fun ψ ↦ ψ.eval τ, models_tseitin_eval τ φ hφ⟩
 
 /-- Two Tseitin models agreeing on the root's original variables agree on its subformulas. -/
-theorem models_tseitin_eq_on_subformulas (φ : PropForm V) (σ σ' : PropForm V → Bool)
+theorem eqOn_subformulas_of_models_tseitin (φ : PropForm V) (σ σ' : PropForm V → Bool)
     (hσ : Models σ φ.tseitin) (hσ' : Models σ' φ.tseitin)
-    (hvar : ∀ v ∈ φ.vars, σ (var v) = σ' (var v))
-    (ψ : PropForm V) (hψ : ψ ∈ φ.subformulas) :
-    σ ψ = σ' ψ := by
+    (hvar : ∀ v ∈ φ.vars, σ (var v) = σ' (var v)) :
+    Set.EqOn σ σ' (φ.subformulas : Set (PropForm V)) := by
+  intro ψ hψ
   calc
     σ ψ = ψ.eval (σ ∘ var) := ((models_tseitin_iff σ φ).mp hσ).1 ψ hψ
     _ = ψ.eval (σ' ∘ var) := by
