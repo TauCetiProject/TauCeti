@@ -93,10 +93,9 @@ private theorem smul_id_eq_sum (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) 
           (t i).cutoffFrameCoeff (ρ i) (hρ i) (b.coord k).toContinuousLinearMap := by
   -- `ρᵢ = 1` wherever `Ψᵢ = ψᵢ ∘ eᵢ` does not vanish.
   have hΨρ (i : κ) (x : M) (hx : (e i).cutoffPullback (he i) (ψ i) 1 x ≠ 0) : ρ i x = 1 := by
-    by_cases hxe : x ∈ (e i).source
-    · rw [cutoffPullback_one_apply_of_mem (he i) _ hxe] at hx
-      simpa [(e i).left_inv hxe] using hρψ i _ (subset_tsupport _ hx)
-    · exact absurd (cutoffPullback_apply_of_notMem (he i) _ _ hxe) hx
+    obtain ⟨y, hy, rfl⟩ :=
+      (e i).tsupport_cutoffPullback_subset (he i) (ψ i) 1 (subset_tsupport _ hx)
+    exact hρψ i y hy
   ext u x
   have hdec (i : κ) := congrArg (fun w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ ↦ g • w)
     ((t i).smul_eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection (ρ i) (hρ i) _ (hΨρ i) b u)
