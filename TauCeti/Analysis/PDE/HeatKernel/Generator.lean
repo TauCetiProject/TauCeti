@@ -42,8 +42,8 @@ The generator is then identified completely: it is the Laplacian in the sense of
 `TauCeti.weakLaplacianLp`, whose domain is `{f ∈ Lᵖ : Δf ∈ Lᵖ}`
 (`TauCeti.generator_heatSemigroup_eq_weakLaplacianLp`). For scalar-valued functions and
 `1 < p < ∞` this domain is the Sobolev space `W^{2,p}`, by the Calderón–Zygmund estimates, while
-for `p = 1` and `dim E ≥ 2` it is strictly larger than `W^{2,1}`; neither identification is made
-here.
+for `p = 1` and `dim E ≥ 2` it is strictly larger than `W^{2,1}`. Both facts are proved in
+`TauCeti.Analysis.PDE.HeatKernel.SobolevDomain`, not here.
 
 One inclusion comes from mollification. For a kernel `ρ` of class `C²` with compact support,
 convolution with `ρ` commutes with the heat semigroup, and the difference quotients of the
