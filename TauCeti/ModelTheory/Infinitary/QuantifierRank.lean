@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.ModelTheory.Complexity
 public import TauCeti.ModelTheory.Infinitary.LanguageMap
 public import Mathlib.SetTheory.Cardinal.Aleph
 public import Mathlib.SetTheory.Ordinal.Family
@@ -37,6 +38,8 @@ and `⊥` have rank `0`; this includes an empty source carrier, where every bran
   `Ordinal.lift`.
 * `FirstOrder.Language.BoundedFormulaInf.qrank_toInf`: the rank of a finitary formula does not
   depend on the carrier, up to `Ordinal.lift`.
+* `FirstOrder.Language.BoundedFormulaInf.qrank_toInf_eq_foRank`: the rank of a finitary formula is
+  its first-order quantifier rank `FirstOrder.Language.BoundedFormula.foRank`.
 * `FirstOrder.Language.BoundedFormulaInf.qrank_toInf_lt_omega0`: the rank of a finitary formula is
   finite.
 * `FirstOrder.Language.BoundedFormulaInf.qrank_lt_omega_one`: the rank of an infinitary formula
@@ -226,6 +229,23 @@ theorem qrank_toInf : ∀ {n} (φ : L.BoundedFormula α n),
   | all φ ih =>
     rw [BoundedFormula.toInf_all, BoundedFormula.toInf_all, qrank_all, qrank_all]
     simp only [Order.succ_eq_add_one, Ordinal.lift_add_one, ih]
+
+/-- **The ordinal rank of a finitary formula is its first-order rank**
+`FirstOrder.Language.BoundedFormula.foRank`, at every carrier. -/
+@[simp]
+theorem qrank_toInf_eq_foRank : ∀ {n} (φ : L.BoundedFormula α n),
+    (BoundedFormula.toInf (ι := ι) φ).qrank = φ.foRank := by
+  intro n φ
+  induction φ with
+  | falsum => simp
+  | equal t₁ t₂ => simp
+  | rel R ts => simp
+  | imp φ ψ ihφ ihψ =>
+    rw [BoundedFormula.toInf_imp, qrank_imp, ihφ, ihψ, BoundedFormula.foRank_imp,
+      (Monotone.map_max fun _ _ h => Nat.cast_le.mpr h)]
+  | all φ ih =>
+    rw [BoundedFormula.toInf_all, qrank_all, ih, BoundedFormula.foRank_all, Order.succ_eq_add_one,
+      Nat.cast_add_one]
 
 /-- **The rank of a finitary formula is finite.** -/
 theorem qrank_toInf_lt_omega0 : ∀ {n} (φ : L.BoundedFormula α n),
