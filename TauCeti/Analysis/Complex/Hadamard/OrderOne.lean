@@ -11,6 +11,7 @@ import TauCeti.Analysis.Analytic.IsolatedZeros
 import TauCeti.Analysis.Calculus.FDeriv.ConstantDirection
 import TauCeti.Analysis.Complex.DivisorFactorization
 import TauCeti.Analysis.Complex.GrowthOrder.Zero.Summability
+import TauCeti.Analysis.Complex.IteratedDeriv
 import TauCeti.Analysis.Complex.Liouville
 import TauCeti.Analysis.Complex.LocalLogDeriv
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.LogDeriv
@@ -39,6 +40,8 @@ uniformly on the complement of the zeros.
   `TauCeti.OrderLE.summable_norm_divisor_mul_one_div_sub_add_one_div`, and
   `TauCeti.OrderLE.hasSumLocallyUniformlyOn_logDeriv_sub`: the partial-fraction expansion of
   the logarithmic derivative; absolute convergence holds at every point for every order below two.
+* `TauCeti.OrderLE.hasSum_iteratedDeriv_logDeriv`: differentiated termwise, for `k ≥ 1`,
+  `(logDeriv f)⁽ᵏ⁾(z) = ∑_ρ m_ρ (-1)^k k! / (z - ρ)^(k + 1)` off the zeros.
 * `TauCeti.OrderLE.summable_divisor_toNat_mul_re_one_div_sub_iff`,
   `TauCeti.OrderLE.summable_divisor_toNat_mul_re_one_div`,
   `TauCeti.OrderLE.summable_divisor_toNat_mul_re_one_div_sub`, and
@@ -418,6 +421,58 @@ theorem OrderLE.hasSumLocallyUniformlyOn_logDeriv_sub (h : OrderLE f 1)
     (fun _ ↦ le_of_eq (Function.notMem_support.mp hz))
     ((divisorProductOne_eq_zero_iff hf hf0 hsum z).mpr hfz)
   rw [h.logDeriv_eq_add_logDeriv_divisorProductOne hf hf0 hfz, add_sub_cancel_left]
+
+/-- The `k`-th derivative, `k ≥ 1`, of a partial-fraction term `c (1 / (z - ρ) + 1 / ρ)` is
+`c (-1)^k k! / (z - ρ)^(k + 1)`. -/
+private theorem iteratedDeriv_mul_one_div_sub_add_one_div {k : ℕ} (hk : 1 ≤ k) (c ρ z : ℂ) :
+    iteratedDeriv k (fun w ↦ c * (1 / (w - ρ) + 1 / ρ)) z =
+      c * ((-1) ^ k * k.factorial / (z - ρ) ^ (k + 1)) := by
+  have hfun : (fun w ↦ c * (1 / (w - ρ) + 1 / ρ)) = fun w ↦ c / ρ + c * (1 * w - ρ)⁻¹ := by
+    funext w
+    simp only [one_mul]
+    ring
+  have hexp : (-1 - k : ℤ) = -((k + 1 : ℕ) : ℤ) := by push_cast; ring
+  rw [hfun, iteratedDeriv_const_add (f := fun w ↦ c * (1 * w - ρ)⁻¹) (by omega),
+    iteratedDeriv_const_mul_field, iteratedDeriv_eq_iterate, iter_deriv_inv_linear_sub, hexp]
+  simp only [one_pow, mul_one, one_mul]
+  rw [zpow_neg, zpow_natCast, div_eq_mul_inv]
+
+/-- **Higher derivatives of the logarithmic derivative.** For an entire function `f` of order at
+most one with `f 0 ≠ 0`, at every point `z` off its zeros and for every `k ≥ 1`, the `k`-th
+derivative of `logDeriv f` is the sum over the zeros
+`(logDeriv f)⁽ᵏ⁾(z) = ∑_ρ m_ρ (-1)^k k! / (z - ρ)^(k + 1)`. -/
+theorem OrderLE.hasSum_iteratedDeriv_logDeriv (h : OrderLE f 1) (hf : Differentiable ℂ f)
+    (hf0 : f 0 ≠ 0) {k : ℕ} (hk : 1 ≤ k) {z : ℂ} (hz : f z ≠ 0) :
+    HasSum (fun ρ : (MeromorphicOn.divisor f Set.univ).support ↦
+        ((MeromorphicOn.divisor f Set.univ ρ).toNat : ℂ) *
+          ((-1) ^ k * k.factorial / (z - ρ) ^ (k + 1)))
+      (iteratedDeriv k (logDeriv f) z) := by
+  set U : Set ℂ := {w | f w ≠ 0}
+  have hU : IsOpen U := isOpen_ne_fun hf.continuous continuous_const
+  -- each partial-fraction term is smooth off its own zero, hence on `U`
+  have hterm : ∀ (ρ : (MeromorphicOn.divisor f Set.univ).support), ∀ w ∈ U,
+      ContDiffAt ℂ ⊤ (fun w ↦ ((MeromorphicOn.divisor f Set.univ ρ).toNat : ℂ) *
+        (1 / (w - ρ) + 1 / ρ)) w := by
+    rintro ρ w hw
+    have hwρ : w - ρ ≠ 0 := sub_ne_zero.mpr fun hwρ ↦
+      hw (hwρ ▸ (hf.analyticAt _).apply_eq_zero_of_divisor_ne_zero ρ.property)
+    exact contDiffAt_const.mul ((contDiffAt_const.div (contDiffAt_id.sub contDiffAt_const)
+      hwρ).add contDiffAt_const)
+  -- the partial sums converge locally uniformly on `U`, so their derivatives converge at `z`
+  have hT := (hasSumLocallyUniformlyOn_iff_tendstoLocallyUniformlyOn.mp
+    (h.hasSumLocallyUniformlyOn_logDeriv_sub hf hf0)).mono (s' := U)
+      fun w hw ↦ (hf.analyticAt _).notMem_divisor_support_of_ne_zero hw
+  have hD := (hT.iteratedDeriv (Eventually.of_forall fun S ↦ DifferentiableOn.fun_sum
+    fun ρ _ w hw ↦ ((hterm ρ w hw).differentiableAt (by simp)).differentiableWithinAt)
+      hU k).tendsto_at hz
+  have hc : iteratedDeriv k (fun w ↦ logDeriv f w - logDeriv f 0) z =
+      iteratedDeriv k (logDeriv f) z := by
+    simp_rw [sub_eq_neg_add]
+    exact iteratedDeriv_const_add (by omega) _
+  rw [hc] at hD
+  refine hD.congr fun S ↦ ?_
+  rw [iteratedDeriv_fun_sum fun ρ _ ↦ (hterm ρ z hz).of_le le_top]
+  exact Finset.sum_congr rfl fun ρ _ ↦ iteratedDeriv_mul_one_div_sub_add_one_div hk _ _ _
 
 /-! ### Vertical-strip zero location and real-part unpairing -/
 

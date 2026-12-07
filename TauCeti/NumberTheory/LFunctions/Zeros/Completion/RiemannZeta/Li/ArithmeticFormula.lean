@@ -29,7 +29,8 @@ coefficients `η_j` of `-ζ'/ζ(1 + t) = 1/t + ∑ η_j t^j` (`TauCeti.zetaLogDe
   `  = 1 - (n/2)(γ + log 4π) + ∑_{j=2}^{n} (-1)^j C(n, j)(1 - 2^(-j)) ζ(j)`
   `    - ∑_{j=1}^{n} C(n, j) η_{j-1}`.
 
-Combined with Li's derivative formula this is the Bombieri–Lagarias arithmetic formula for `λₙ`.
+Combined with Li's derivative formula (`TauCeti.LFunctions.liCoeff_eq_iteratedDeriv`) this is the
+Bombieri–Lagarias arithmetic formula for `λₙ` (`TauCeti.LFunctions.liCoeff_eq_arithmetic`).
 
 Near `1`, `ξ(s) = ½ s Γℝ(s) ζ₁(s)` with `ζ₁ = riemannZeta₁ = (s - 1) ζ(s)`, so
 `ξ'/ξ = 1/s + Γℝ'/Γℝ + ζ₁'/ζ₁`. The Taylor coefficients at `1` of the three terms are `(-1)^m`,
@@ -46,6 +47,8 @@ contribution of `1/s`.
 * `TauCeti.LFunctions.logDeriv_riemannXi_one`: `ξ'/ξ(1) = 1 + γ/2 - ½ log 4π`.
 * `TauCeti.LFunctions.iteratedDeriv_logDeriv_riemannXi_one`: for `m ≥ 1`,
   `(ξ'/ξ)⁽ᵐ⁾(1) = m! ((-1)^m + (-1)^(m+1)(1 - 2^(-(m+1))) ζ(m + 1) - η_m)`.
+* `TauCeti.LFunctions.iteratedDeriv_pow_mul_log_riemannXi_one_div_factorial_eq_sum`: Leibniz's
+  rule, `(1/N!) dᴺ⁺¹/dsᴺ⁺¹ [s^N log ξ(s)]_{s = 1} = ∑_{k=0}^{N} C(N + 1, k + 1) (ξ'/ξ)⁽ᵏ⁾(1)/k!`.
 * `TauCeti.LFunctions.iteratedDeriv_pow_mul_log_riemannXi_one_div_factorial`: the closed form above.
 
 ## References
@@ -130,6 +133,18 @@ private theorem iteratedDeriv_succ_log_riemannXi_one (k : ℕ) :
     (isOpen_slitPlane.mem_nhds h1)] with s hs
   rw [((differentiable_riemannXi s).hasDerivAt.clog hs).deriv, logDeriv_apply]
 
+/-- **Leibniz's rule at `s = 1`.** `(1/N!) dᴺ⁺¹/dsᴺ⁺¹ [s^N log ξ(s)]` at `s = 1` is
+`∑_{k=0}^{N} C(N + 1, k + 1) (ξ'/ξ)⁽ᵏ⁾(1)/k!`. -/
+theorem iteratedDeriv_pow_mul_log_riemannXi_one_div_factorial_eq_sum (N : ℕ) :
+    iteratedDeriv (N + 1) (fun s ↦ s ^ N * log (riemannXi s)) 1 / (N ! : ℂ) =
+      ∑ k ∈ range (N + 1), ((N + 1).choose (k + 1) / k ! : ℂ) *
+        iteratedDeriv k (logDeriv riemannXi) 1 := by
+  have hlog : ContDiffAt ℂ (N + 1) (fun s ↦ log (riemannXi s)) 1 :=
+    ((differentiable_riemannXi.analyticAt 1).clog (by simp [mem_slitPlane_iff])).contDiffAt
+  have hL := TauCeti.inv_factorial_smul_iteratedDeriv_succ_pow_smul N hlog
+  simp only [smul_eq_mul, one_pow, mul_one, iteratedDeriv_succ_log_riemannXi_one] at hL
+  rw [div_eq_inv_mul, hL]
+
 /-- The terms `k ≥ 1` of Leibniz's rule: `C(N + 1, k + 2) (ξ'/ξ)⁽ᵏ⁺¹⁾(1)/(k + 1)!` in terms of
 `ζ(k + 2)` and `η_{k+1}`. -/
 private theorem choose_div_factorial_mul_iteratedDeriv_logDeriv_riemannXi_one (N k : ℕ) :
@@ -173,11 +188,6 @@ theorem iteratedDeriv_pow_mul_log_riemannXi_one_div_factorial {n : ℕ} (hn : 1 
         ∑ j ∈ Icc 2 n, (-1) ^ j * (n.choose j : ℂ) * (1 - 1 / 2 ^ j) * riemannZeta j -
         ∑ j ∈ range n, (n.choose (j + 1) : ℂ) * zetaLogDerivCoeff j := by
   obtain ⟨N, rfl⟩ : ∃ N, n = N + 1 := ⟨n - 1, by omega⟩
-  have hlog : ContDiffAt ℂ (N + 1) (fun s ↦ log (riemannXi s)) 1 :=
-    ((differentiable_riemannXi.analyticAt 1).clog (by simp [mem_slitPlane_iff])).contDiffAt
-  -- Leibniz's rule: the left side is `∑_{k ≤ N} C(N + 1, k + 1) (ξ'/ξ)⁽ᵏ⁾(1)/k!`
-  have hL := TauCeti.inv_factorial_smul_iteratedDeriv_succ_pow_smul N hlog
-  simp only [smul_eq_mul, one_pow, mul_one, iteratedDeriv_succ_log_riemannXi_one] at hL
   have halt := sum_range_choose_add_two_mul_neg_one_pow N
   have hIcc : ∑ j ∈ Icc 2 (N + 1), (-1) ^ j * ((N + 1).choose j : ℂ) * (1 - 1 / 2 ^ j) *
       riemannZeta j = ∑ k ∈ range N, (-1) ^ (k + 2) * ((N + 1).choose (k + 2) : ℂ) *
@@ -206,7 +216,9 @@ theorem iteratedDeriv_pow_mul_log_riemannXi_one_div_factorial {n : ℕ} (hn : 1 
     simp only [zero_add, zetaLogDerivCoeff_zero, Nat.choose_one_right]
     push_cast
     ring
-  rw [Nat.add_sub_cancel, div_eq_inv_mul, hL, hsum, hη, hIcc, logDeriv_riemannXi_one]
+  -- Leibniz's rule: the left side is `∑_{k ≤ N} C(N + 1, k + 1) (ξ'/ξ)⁽ᵏ⁾(1)/k!`
+  rw [Nat.add_sub_cancel, iteratedDeriv_pow_mul_log_riemannXi_one_div_factorial_eq_sum, hsum, hη,
+    hIcc, logDeriv_riemannXi_one]
   push_cast
   linear_combination halt
 
