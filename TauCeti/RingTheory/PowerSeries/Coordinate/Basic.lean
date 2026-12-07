@@ -376,6 +376,12 @@ theorem linearCoeff_map (f : R →+* S) (φ : FormalCoordinate R) :
     linearCoeff (map f φ) = Units.map f (linearCoeff φ) :=
   Units.ext <| by simp
 
+/-- Base change of coefficients maps strict coordinates to strict coordinates. -/
+theorem ker_linearCoeff_le_comap_map (f : R →+* S) :
+    (linearCoeff (R := R)).ker ≤ (linearCoeff (R := S)).ker.comap (map f) := by
+  intro φ hφ
+  rw [Subgroup.mem_comap, MonoidHom.mem_ker, linearCoeff_map, MonoidHom.mem_ker.mp hφ, map_one]
+
 /-- Substitution is natural in the coefficients: base change along `f` carries `p (φ)` to the
 substitution of the base-changed coordinate into the base-changed series. -/
 theorem map_substAlgEquiv (f : R →+* S) (φ : FormalCoordinate R) (p : R⟦X⟧) :

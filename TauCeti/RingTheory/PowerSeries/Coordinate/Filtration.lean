@@ -27,10 +27,12 @@ addition to first order: for `φ ∈ K_N` and `ψ ∈ K_M`,
 * The filtration is central: `⁅K_N, K_M⁆ ≤ K_(N + M)`.
 * For `N ≥ 1` the coefficient of `X ^ (N + 1)` is a surjective homomorphism from `K_N` onto the
   additive group of `R` with kernel `K_(N + 1)`, so that `K_N / K_(N + 1) ≃ 𝔾_a(R)`, naturally in
-  `R`. Conjugation by the homothety `X ↦ u X` acts on this quotient through the character `u ^ N`.
+  `R`. The coordinate `u⁻¹ φ(u X)`, that is `homothety u⁻¹ * φ * homothety u`, has `u ^ N` times
+  the leading coefficient of `φ`; so conjugation `φ ↦ u φ(u⁻¹ X)` by the homothety `X ↦ u X`
+  acts on this quotient through the character `u⁻ᴺ`.
 
-Finally the filtration is separated, `⨅ N, K_N = ⊥`, and `Aut(O)(R)` is the inverse limit of its
-jet groups (`TauCeti.FormalCoordinate.jetLimitEquiv`).
+Finally the filtration is separated, `⨅ N, K_N = ⊥` (`TauCeti.FormalCoordinate.iInf_jetKernel`),
+and `Aut(O)(R)` is the inverse limit of its jet groups (`TauCeti.FormalCoordinate.jetLimitEquiv`).
 
 ## Main definitions
 
@@ -46,12 +48,11 @@ jet groups (`TauCeti.FormalCoordinate.jetLimitEquiv`).
 * `TauCeti.FormalCoordinate.X_pow_dvd_toPowerSeries_mul_sub_add`: if `φ ∈ K_N` and `ψ ∈ K_M`,
   then `φ ∘ ψ ≡ φ + ψ - X` modulo `X ^ (N + M + 1)`.
 * `TauCeti.FormalCoordinate.commutator_jetKernel_le`: `⁅K_N, K_M⁆ ≤ K_(N + M)`.
-* `TauCeti.FormalCoordinate.iInf_jetKernel`: `⨅ N, K_N = ⊥`.
 * `TauCeti.FormalCoordinate.ker_jetKernelLeadingCoeff`,
   `TauCeti.FormalCoordinate.jetKernelLeadingCoeff_surjective`: the leading coefficient of
   `K_N` is onto with kernel `K_(N + 1)`.
-* `TauCeti.FormalCoordinate.jetKernelLeadingCoeff_homothety_conj`: conjugation by the homothety
-  `X ↦ u X` multiplies the leading coefficient by `u ^ N`.
+* `TauCeti.FormalCoordinate.jetKernelLeadingCoeff_homothety_inv_mul_mul_homothety`: the
+  coordinate `u⁻¹ φ(u X)` has `u ^ N` times the leading coefficient of `φ`.
 
 ## References
 
@@ -119,7 +120,7 @@ theorem X_pow_dvd_toPowerSeries_mul_sub_mul {N M : ℕ} {φ ψ : FormalCoordinat
   rw [add_comm M N, add_comm ψ.toPowerSeries] at h
   simpa using dvd_sub (X_pow_dvd_toPowerSeries_mul_sub_add hφ hψ) h
 
-/-! ### The filtration is central and separated -/
+/-! ### The filtration is central -/
 
 /-- The commutator of a coordinate congruent to `X` modulo `X ^ (N + 1)` and one congruent to
 `X` modulo `X ^ (M + 1)` is congruent to `X` modulo `X ^ (N + M + 1)`. -/
@@ -155,15 +156,6 @@ theorem isNilpotent_jetKernel_one_quotient (N : ℕ) :
     exact commutatorElement_mem_jetKernel ha b.property
   · rw [Subgroup.map_eq_bot_iff, QuotientGroup.ker_mk']
     exact Subgroup.subgroupOf_mono _ (jetKernel_mono N.le_succ)
-
-variable (R) in
-/-- **The congruence filtration is separated**: a coordinate congruent to `X` modulo every power
-of `X` is `X`. -/
-theorem iInf_jetKernel : ⨅ N, jetKernel R N = ⊥ := by
-  refine (Subgroup.eq_bot_iff_forall _).mpr fun φ hφ ↦ ?_
-  refine jets_injective (funext fun N ↦ ?_)
-  rw [jets_apply, jets_apply, map_one, ← MonoidHom.mem_ker, ker_jet]
-  exact Subgroup.mem_iInf.mp hφ N
 
 /-! ### The graded pieces -/
 
@@ -258,13 +250,13 @@ theorem jetKernelLeadingCoeff_map {S : Type*} [CommRing S] (f : R →+* S) (φ :
   rw [toAdd_jetKernelLeadingCoeff_apply, toAdd_jetKernelLeadingCoeff_apply, toAdd_ofAdd,
     toPowerSeries_map, coeff_map]
 
-/-- Conjugation by the homothety `X ↦ u X` acts on the leading coefficient of `jetKernel R N`
-through the character `u ^ N`. -/
-theorem jetKernelLeadingCoeff_homothety_conj (u : Rˣ) (φ : jetKernel R N) :
+/-- The coordinate `u⁻¹ φ(u X)`, that is `homothety u⁻¹ * φ * homothety u`, has `u ^ N` times the
+leading coefficient of `φ`. So conjugation `φ ↦ u φ(u⁻¹ X)` by the homothety `X ↦ u X` acts on
+the leading coefficient through the character `u⁻ᴺ`. -/
+theorem jetKernelLeadingCoeff_homothety_inv_mul_mul_homothety (u : Rˣ) (φ : jetKernel R N) :
     (jetKernelLeadingCoeff R N
-        ⟨homothety u⁻¹ * φ * homothety u, by
-          simpa using
-            (inferInstance : (jetKernel R N).Normal).conj_mem _ φ.property (homothety u⁻¹)⟩).toAdd =
+        ⟨homothety u⁻¹ * φ * homothety u,
+          homothety_inv_mul_mul_homothety_mem_jetKernel u φ.property⟩).toAdd =
       (u : R) ^ (N : ℕ) * (jetKernelLeadingCoeff R N φ).toAdd := by
   rw [toAdd_jetKernelLeadingCoeff_apply, toAdd_jetKernelLeadingCoeff_apply,
     coeff_homothety_inv_mul_mul_homothety, pow_succ', ← mul_assoc, Units.inv_mul, one_mul]

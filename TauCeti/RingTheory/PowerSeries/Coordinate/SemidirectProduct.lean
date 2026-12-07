@@ -114,6 +114,9 @@ noncomputable def semidirectProductMulEquiv :
     (linearCoeff (R := R)).ker ⋊[homothetyConj R] Rˣ ≃* FormalCoordinate R :=
   (homothetySplitting R).semidirectProductMulEquiv
 
+-- Mathlib has no `_apply` lemmas for `GroupExtension.Splitting.semidirectProductMulEquiv`, so the
+-- next two lemmas unfold the `toFun` and `invFun` of
+-- `GroupExtension.Splitting.semidirectProductToGroupExtensionEquiv` by `rfl`.
 @[simp]
 theorem semidirectProductMulEquiv_apply (x : (linearCoeff (R := R)).ker ⋊[homothetyConj R] Rˣ) :
     semidirectProductMulEquiv R x = x.left * homothety x.right :=
@@ -135,19 +138,13 @@ theorem coe_semidirectProductMulEquiv_symm_apply_left (φ : FormalCoordinate R) 
   rw [MulEquiv.apply_symm_apply, semidirectProductMulEquiv_symm_apply_right] at h
   rw [map_inv, eq_mul_inv_iff_mul_eq, ← h]
 
-/-- Base change of coefficients along `f` maps strict coordinates to strict coordinates. -/
-theorem map_mem_ker_linearCoeff {S : Type*} [CommRing S] (f : R →+* S) {φ : FormalCoordinate R}
-    (hφ : φ ∈ (linearCoeff (R := R)).ker) : map f φ ∈ (linearCoeff (R := S)).ker := by
-  rw [MonoidHom.mem_ker] at hφ ⊢
-  rw [linearCoeff_map, hφ, map_one]
-
 /-- **The decomposition `Aut(O) = 𝔾_m ⋉ Aut⁺(O)` is natural in the coefficients**: base change
 along `f` sends the coordinate of a pair `(φ, u)` to the coordinate of `(map f φ, f u)`. -/
 theorem map_semidirectProductMulEquiv {S : Type*} [CommRing S] (f : R →+* S)
     (x : (linearCoeff (R := R)).ker ⋊[homothetyConj R] Rˣ) :
     map f (semidirectProductMulEquiv R x) =
       semidirectProductMulEquiv S
-        ⟨⟨map f x.left, map_mem_ker_linearCoeff f x.left.property⟩, Units.map f x.right⟩ := by
+        ⟨⟨map f x.left, ker_linearCoeff_le_comap_map f x.left.property⟩, Units.map f x.right⟩ := by
   rw [semidirectProductMulEquiv_apply, semidirectProductMulEquiv_apply, map_mul, map_homothety]
 
 end TauCeti.FormalCoordinate
