@@ -25,10 +25,9 @@ of the pieces, the sections of `S₁` must stay away from the neck, far out on t
   vanish beyond a common height `T` on each of the three ends: where the longitudinal positive end
   coordinate (`TauCeti.Floer.positiveEndCoord`) of some end exceeds `T`. The stabilized operator
   has a bounded linear right inverse
-  (`ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero_pairOfPants`). The parts of
-  `S` beyond the height `n` on some end decrease to the empty set, since a point of `S` has finite
-  end coordinates, so this is an instance of the general
-  `ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_antitone`.
+  (`ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero_pairOfPants`). This is the
+  general `ContinuousLinearMap.IsFredholm.exists_isTopCompl_forall_ae_eq_zero_of_measurable` for
+  the largest of the three longitudinal end coordinates.
 * **Gluing Fredholm pieces into an end.** Let `D` be a first-order operator on the pair of pants
   and `D_N` one on the cylinder `ℝ × S¹`, Fredholm from `W^{1,2}` to `L²`, with ends matching at the
   end `q`. Stabilizers `S₁` of `D` of bounded support and `S₂` of `D_N` vanishing for `|s|` large
@@ -78,27 +77,13 @@ theorem IsFredholm.exists_isTopCompl_forall_ae_eq_zero_pairOfPants
         ∀ q, T < (positiveEndCoord q z).1 → η z = 0) ∧
       ∃ Q : Lp W p (volume.restrict thricePuncturedSphereReal) →L[ℝ] E × S₁,
         (D.coprod S₁.subtypeL).comp Q = ContinuousLinearMap.id ℝ _ := by
-  -- The parts of `S` beyond the height `n` on some end.
-  set s : ℕ → Set (ℝ × ℝ) :=
-    fun n ↦ thricePuncturedSphereReal ∩ ⋃ q, {z | (n : ℝ) < (positiveEndCoord q z).1}
-  have hs (n : ℕ) : MeasurableSet (s n) :=
-    isOpen_thricePuncturedSphereReal.measurableSet.inter (MeasurableSet.iUnion fun q ↦
-      measurableSet_lt measurable_const (measurable_positiveEndCoord q).fst)
-  have hanti : Antitone s := fun m n hmn ↦ inter_subset_inter_right _ (iUnion_mono fun _ ↦
-    ofPred_subset_ofPred.2 fun _ ↦ (Nat.cast_le.2 hmn).trans_lt)
-  -- A point of `S` lies below some height on every end.
-  have hempty : ⋂ n, s n = ∅ := by
-    refine eq_empty_of_forall_notMem fun z hz ↦ ?_
-    obtain ⟨b, hb⟩ := (finite_range fun q ↦ (positiveEndCoord q z).1).bddAbove
-    obtain ⟨n, hn⟩ := exists_nat_ge b
-    obtain ⟨-, hz⟩ := mem_iInter.1 hz n
-    obtain ⟨q, hq⟩ := mem_iUnion.1 hz
-    exact (lt_irrefl _) ((hn.trans_lt hq).trans_le (hb (mem_range_self q)))
-  obtain ⟨S₁, hS, hfin, ⟨n, hn⟩, Q, hQ⟩ :=
-    hD.exists_isTopCompl_forall_ae_eq_zero_of_antitone hs hanti hempty hp
-  refine ⟨S₁, hS, hfin, ⟨n, fun η hη ↦ ?_⟩, Q, hQ⟩
-  filter_upwards [hn η hη, ae_restrict_mem isOpen_thricePuncturedSphereReal.measurableSet] with
-    z hz hzS q hq using hz ⟨hzS, mem_iUnion.2 ⟨q, hq⟩⟩
+  -- The height of a point is the largest of its longitudinal coordinates on the three ends.
+  obtain ⟨S₁, hS, hfin, ⟨T, hT⟩, Q, hQ⟩ := hD.exists_isTopCompl_forall_ae_eq_zero_of_measurable
+    (Finset.measurable_sup' ⟨Puncture.zero, Finset.mem_univ _⟩ fun q _ ↦
+      (measurable_positiveEndCoord q).fst) hp
+  refine ⟨S₁, hS, hfin, ⟨T, fun η hη ↦ ?_⟩, Q, hQ⟩
+  filter_upwards [hT η hη] with z hz q hq using
+    hz (hq.trans_le (Finset.le_sup' (fun q z ↦ (positiveEndCoord q z).1) (Finset.mem_univ q) z))
 
 end ContinuousLinearMap
 
