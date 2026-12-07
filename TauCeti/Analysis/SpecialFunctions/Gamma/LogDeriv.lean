@@ -70,15 +70,8 @@ theorem logDeriv_Gammaℝ {s : ℂ} (hs : ∀ n : ℕ, s ≠ -(2 * n)) :
 shifting `s` by two, away from the poles of `Gammaℝ`. -/
 theorem logDeriv_Gammaℝ_add_two {s : ℂ} (hs : Gammaℝ s ≠ 0) :
     logDeriv Gammaℝ (s + 2) = logDeriv Gammaℝ s + s⁻¹ := by
-  have hnp : ∀ n : ℕ, s ≠ -(2 * n) := by
-    simpa only [Ne, Gammaℝ_eq_zero_iff, not_exists] using hs
-  have hs₀ : s ≠ 0 := by simpa using hnp 0
-  have hshift : Gammaℝ (s + 2) ≠ 0 := by
-    rw [Gammaℝ_add_two hs₀]
-    exact div_ne_zero (div_ne_zero (mul_ne_zero hs hs₀) two_ne_zero)
-      (ofReal_ne_zero.mpr Real.pi_ne_zero)
-  have hnp' : ∀ n : ℕ, s + 2 ≠ -(2 * n) := by
-    simpa only [Ne, Gammaℝ_eq_zero_iff, not_exists] using hshift
+  have hnp := ne_neg_two_mul_of_Gammaℝ_ne_zero hs
+  have hnp' := ne_neg_two_mul_of_Gammaℝ_ne_zero (Gammaℝ_add_two_ne_zero hs)
   have hhalf : ∀ n : ℕ, s / 2 ≠ -(n : ℂ) := by
     intro n hn
     apply hnp n
@@ -135,16 +128,14 @@ theorem analyticAt_logDeriv_Gammaℂ {s : ℂ} (hs : Gammaℂ s ≠ 0) :
 `ψ⁽ᵐ⁾(s/2)/2ᵐ⁺¹`, where `ψ⁽ᵐ⁾ = Complex.polygamma m`. -/
 theorem iteratedDeriv_logDeriv_Gammaℝ {m : ℕ} (hm : 1 ≤ m) {s : ℂ} (hs : Gammaℝ s ≠ 0) :
     iteratedDeriv m (logDeriv Gammaℝ) s = polygamma m (s / 2) / 2 ^ (m + 1) := by
-  have hpole {z : ℂ} (hz : Gammaℝ z ≠ 0) : ∀ n : ℕ, z ≠ -(2 * n) := by
-    simpa only [Ne, Gammaℝ_eq_zero_iff, not_exists] using hz
   -- near `s`, `Γℝ'/Γℝ` is `z ↦ ψ(2⁻¹ z)/2` up to a constant
   have heq : logDeriv Gammaℝ =ᶠ[nhds s]
       fun z ↦ digamma (2⁻¹ * z) / 2 - (Real.log Real.pi : ℂ) / 2 := by
     filter_upwards [(analyticAt_Gammaℝ_of_ne_zero hs).continuousAt.eventually_ne hs] with z hz
-    rw [logDeriv_Gammaℝ (hpole hz), inv_mul_eq_div]
+    rw [logDeriv_Gammaℝ (ne_neg_two_mul_of_Gammaℝ_ne_zero hz), inv_mul_eq_div]
   have hhalf : ∀ n : ℕ, 2⁻¹ * s ≠ -n := by
     intro n hn
-    exact hpole hs n (by linear_combination 2 * hn)
+    exact ne_neg_two_mul_of_Gammaℝ_ne_zero hs n (by linear_combination 2 * hn)
   have hψ : ContDiffAt ℂ m (fun z ↦ digamma (2⁻¹ * z) / 2) s := by
     rw [← polygamma_zero]
     exact (((analyticAt_polygamma 0 hhalf).comp (f := fun z : ℂ ↦ 2⁻¹ * z) (x := s)
