@@ -143,6 +143,21 @@ theorem hilbertGNSEquiv_symm_apply_self :
     (φ.hilbertGNSEquiv π ξ hcyc hf).symm ξ = φ.hilbertCyclicVector := by
   rw [LinearIsometryEquiv.symm_apply_eq, hilbertGNSEquiv_hilbertCyclicVector]
 
+/-- The GNS unitary intertwines the GNS representation with `π`. -/
+@[simp]
+theorem hilbertGNSEquiv_boundedRepresentation (hA : ∀ a : A, Continuous (φ.leftMul a)) (a : A)
+    (v : φ.HilbertGNS) :
+    φ.hilbertGNSEquiv π ξ hcyc hf (φ.boundedRepresentation hA a v) =
+      π a (φ.hilbertGNSEquiv π ξ hcyc hf v) := by
+  rw [boundedRepresentation_apply, hilbertGNSEquiv_hilbertLeftMul]
+
+/-- The inverse GNS unitary intertwines `π` with the GNS representation. -/
+theorem hilbertGNSEquiv_symm_apply_apply_eq_boundedRepresentation
+    (hA : ∀ a : A, Continuous (φ.leftMul a)) (a : A) (w : H) :
+    (φ.hilbertGNSEquiv π ξ hcyc hf).symm (π a w) =
+      φ.boundedRepresentation hA a ((φ.hilbertGNSEquiv π ξ hcyc hf).symm w) := by
+  rw [boundedRepresentation_apply, hilbertGNSEquiv_symm_apply_apply]
+
 include hcyc hf in
 /-- **Uniqueness of the GNS representation.** A unital cyclic realization `(π, ξ)` of `φ` is
 unitarily equivalent to the GNS representation of `φ`, through a unique unitary sending the
@@ -152,12 +167,11 @@ theorem existsUnique_hilbertGNSEquiv :
       ∀ (a : A) (v : φ.HilbertGNS),
         U (φ.boundedRepresentation (φ.continuous_leftMul_of_inner_apply_eq π ξ hf) a v) =
           π a (U v) := by
-  refine ⟨φ.hilbertGNSEquiv π ξ hcyc hf, ⟨by simp, fun a v => ?_⟩, ?_⟩
-  · rw [boundedRepresentation_apply]
-    exact φ.hilbertGNSEquiv_hilbertLeftMul π ξ hcyc hf _ v
-  · rintro U ⟨hvec, hinter⟩
-    refine φ.eq_hilbertGNSEquiv π ξ hcyc hf U fun a => ?_
-    simpa [hvec] using hinter a φ.hilbertCyclicVector
+  refine ⟨φ.hilbertGNSEquiv π ξ hcyc hf,
+    ⟨by simp, φ.hilbertGNSEquiv_boundedRepresentation π ξ hcyc hf _⟩, ?_⟩
+  rintro U ⟨hvec, hinter⟩
+  refine φ.eq_hilbertGNSEquiv π ξ hcyc hf U fun a => ?_
+  simpa [hvec] using hinter a φ.hilbertCyclicVector
 
 end Unital
 

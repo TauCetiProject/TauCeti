@@ -68,11 +68,8 @@ theorem apply_star_mul_star_mul_mul_le (a b : A) :
   have hψ (x : A) : ψ x = φ (star b * x * b) := by simp [ψ]
   have hre := ψ.re_apply_le_of_isSelfAdjoint (IsSelfAdjoint.star_mul_self a)
   rw [hψ, hψ, mul_one] at hre
-  have him₁ : (φ (star b * star a * a * b)).im = 0 := by
-    simpa [mul_assoc] using (φ.square_nonneg (a * b)).2.symm
-  have him₂ : (φ (star b * b)).im = 0 := (φ.square_nonneg b).2.symm
-  rw [Complex.le_def, Complex.re_ofReal_mul, Complex.im_ofReal_mul, him₁, him₂, mul_zero]
-  exact ⟨by simpa [mul_assoc] using hre, rfl⟩
+  rw [φ.apply_star_mul_star_mul_mul_le_iff_re]
+  simpa [mul_assoc] using hre
 
 /-- On a unital complex Banach star algebra with continuous involution, left multiplication by
 any element is continuous on the GNS space of a positive functional. -/
