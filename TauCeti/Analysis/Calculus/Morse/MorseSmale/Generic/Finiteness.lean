@@ -211,7 +211,7 @@ theorem isCompact_sublevel_logPeriodicWell (c : ℝ) :
     IsCompact {x | logPeriodicWell x ≤ c} := by
   refine (isCompact_Icc (a := -(|c| + 1)) (b := |c| + 1)).of_isClosed_subset
     (isClosed_le (contDiff_logPeriodicWell (n := 0)).continuous continuous_const) fun x hx ↦ ?_
-  have hx' : logPeriodicWell x ≤ c := hx
+  have hx' : logPeriodicWell x ≤ c := by simpa using hx
   have hge := one_add_sq_le_logPeriodicWell x
   constructor <;> nlinarith [abs_nonneg c, le_abs_self c]
 
@@ -376,7 +376,7 @@ theorem not_isMorseSmale_saddlePairChainPotential_add
     have hz' : z ∉ tsupport g := fun hmem ↦ by
       have h := hR hmem
       rw [Metric.mem_closedBall, dist_zero_right] at h
-      exact (show R < |z.fst| from hz).not_ge ((WithLp.norm_fst_le (x := z)).trans h)
+      exact (by simpa [U] using hz : R < |z.fst|).not_ge ((WithLp.norm_fst_le (x := z)).trans h)
     simp [image_eq_zero_of_notMem_tsupport hz']
   -- The two saddles over `a`, of Morse index `ind a + 1`.
   have hpA := isNondegenerateCriticalPoint_logPeriodicWell ha
