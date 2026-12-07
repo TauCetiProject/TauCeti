@@ -8,10 +8,11 @@ module
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.RepresentationTheory.Semisimple
+import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
-# Invariant vectors under intertwining maps
+# Invariant vectors of the image of a semisimple representation
 
 An intertwining map `f : ρ → σ` of representations of a group `G` sends invariant vectors to
 invariant vectors (`Representation.IntertwiningMap.map_invariants_le`), so the image of the
@@ -32,7 +33,6 @@ differential of a coadjoint-equivariant moment map.
 
 ## Main results
 
-* `Representation.IntertwiningMap.map_invariants_le`: intertwining maps preserve invariants.
 * `Representation.IntertwiningMap.map_invariants_eq_range_inf_invariants`: out of a semisimple
   representation, the image of the invariants is the invariant part of the range.
 -/
@@ -43,12 +43,6 @@ namespace Representation.IntertwiningMap
 
 variable {k G V W : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V] [AddCommGroup W]
   [Module k W] {ρ : Representation k G V} {σ : Representation k G W}
-
-/-- An intertwining map sends invariant vectors to invariant vectors. -/
-theorem map_invariants_le (f : IntertwiningMap ρ σ) :
-    ρ.invariants.map f.toLinearMap ≤ σ.invariants := by
-  rintro _ ⟨v, hv, rfl⟩ g
-  rw [toLinearMap_apply, ← f.isIntertwining, hv g]
 
 /-- **The invariants of the image of a semisimple representation.** An intertwining map out of a
 semisimple representation maps the invariant vectors onto the invariant vectors of its range. -/

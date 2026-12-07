@@ -117,6 +117,8 @@ Subgroup invariants restrict along subgroup inclusions via `Rep.invariantsInclus
 * `Representation.exists_invariant_preimage_of_surjective_of_projective`: a surjective
   equivariant additive map, possibly between representations over different coefficient rings,
   lifts invariant vectors when its target is projective over the target group algebra.
+* `Representation.IntertwiningMap.map_invariants_le`: an intertwining map sends invariant vectors
+  to invariant vectors.
 * `Representation.IntertwiningMap.invariantsMap`: an intertwining map induces a linear map on
   invariants, injective when the intertwining map is, functorially
   (`Representation.IntertwiningMap.invariantsMap_id`, `invariantsMap_comp`); for an equivalence it
@@ -640,10 +642,16 @@ namespace Representation.IntertwiningMap
 variable {k G V W : Type*} [CommRing k] [Group G] [AddCommGroup V] [Module k V]
   [AddCommGroup W] [Module k W] {ρ : Representation k G V} {σ : Representation k G W}
 
+/-- An intertwining map sends invariant vectors to invariant vectors. -/
+theorem map_invariants_le (f : ρ.IntertwiningMap σ) :
+    ρ.invariants.map f.toLinearMap ≤ σ.invariants := by
+  rintro _ ⟨v, hv, rfl⟩ g
+  rw [toLinearMap_apply, ← f.isIntertwining, hv g]
+
 /-- **An intertwining map preserves invariants.** The linear map `V^G → W^G` induced by an
 intertwining map `V → W`. -/
 noncomputable def invariantsMap (f : ρ.IntertwiningMap σ) : ρ.invariants →ₗ[k] σ.invariants :=
-  f.toLinearMap.restrict fun v hv g ↦ by simpa [f.isIntertwining] using congrArg f (hv g)
+  f.toLinearMap.restrict fun _ hv ↦ f.map_invariants_le (Submodule.mem_map_of_mem hv)
 
 @[simp]
 theorem coe_invariantsMap_apply (f : ρ.IntertwiningMap σ) (x : ρ.invariants) :

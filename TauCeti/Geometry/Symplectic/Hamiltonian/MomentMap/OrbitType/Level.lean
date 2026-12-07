@@ -14,12 +14,13 @@ public import TauCeti.Geometry.Symplectic.Manifold.Invariants.OrbitType
 import TauCeti.Geometry.Lie.Subgroup.Stabilizer
 import TauCeti.Geometry.Manifold.GroupAction.EquivariantSlice
 import TauCeti.Geometry.Manifold.ConstantRank.Level
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 import TauCeti.Geometry.Manifold.SmoothEmbedding.Diffeomorph
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.RegularLevel
 import TauCeti.Geometry.Symplectic.Lagrangian.Presymplectic
-import TauCeti.RepresentationTheory.Intertwining.Invariants
+import TauCeti.RepresentationTheory.Invariants.Semisimple
 
 /-!
 # Orbit-type pieces of a moment level
@@ -34,8 +35,8 @@ fixed spaces, when `K` acts by isometries and preserves `σ`
 smooth piece: this file shows that `μ⁻¹(c) ∩ M_K` is an embedded submanifold of `M_K`, with tangent
 spaces `ker dμ_x ∩ (T_x M)^K`, on which `σ` restricts to a form whose null directions are the
 orbit directions `𝔤_c · x ∩ (T_x M)^K` of the coadjoint stabilizer `𝔤_c`. In the theory of
-singular reduction of Lerman and Sjamaar, the strata of the reduced space `μ⁻¹(c) / G` are the
-quotients of such pieces by the free action of `N(K) / K`.
+singular reduction of Lerman and Sjamaar, for the level `c = 0`, which `G` preserves, the strata of
+the reduced space `μ⁻¹(0) / G` are the quotients of such pieces by the free action of `N(K) / K`.
 
 **The image of the fixed vectors.** At a point `x` with compact stabilizer, the differential `dμ_x`
 intertwines the tangent representation of `G_x` with the coadjoint representation
@@ -224,9 +225,10 @@ private theorem ker_mfderiv_components_comp (hι : ContMDiff J I' ∞ ι) (z : N
   rw [LinearMap.mem_ker, Submodule.mem_comap, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
     h.mfderiv_components_comp_apply hι z w]
   refine ⟨fun hw ↦ (Module.finBasis ℝ _).ext fun i ↦ congrFun hw i, fun hw ↦ funext fun i ↦ ?_⟩
-  have hw' : h.toIsMomentMap.differential (ι z) (mfderiv J I' ι z w) = 0 := hw
-  rw [hw']
-  rfl
+  rw [ContinuousLinearMap.coe_coe] at hw
+  simp only [hw, LinearMap.zero_apply]
+  -- The right-hand side is the `i`-th coordinate of the zero vector of `Fin _ → ℝ`.
+  exact (Pi.zero_apply (M := fun _ ↦ ℝ) i).symm
 
 omit [FiniteDimensional ℝ F] [J.Boundaryless] [IsManifold J ∞ N] in
 include h in
@@ -279,7 +281,10 @@ theorem exists_isSmoothEmbedding_coe_setOf_apply_eq (hσ : σ.IsNondegenerate)
   obtain ⟨a, hman, hemb, htan⟩ := exists_constantRankFiber_smoothEmbedding (c := fun i ↦ c (b i))
     (r := finrank ℝ V)
     hf.contMDiffOn isOpen_univ (by simp) (fun _ _ ↦ Set.mem_univ _)
-    (fun y _ ↦ by rw [mfderivRank_def, hV y]; rfl)
+    (fun y _ ↦ by
+      rw [mfderivRank_def]
+      exact congrArg (fun W : Submodule ℝ (Fin (finrank ℝ (GroupLieAlgebra I G)) → ℝ) ↦
+        finrank ℝ W) (hV y))
   let e : {y : N // μ (ι y) = c} ≃ₜ {y : N // f y = fun i ↦ c (b i)} :=
     (Homeomorph.refl N).subtype hp
   let := a
@@ -289,23 +294,28 @@ theorem exists_isSmoothEmbedding_coe_setOf_apply_eq (hσ : σ.IsNondegenerate)
   have hD : (Subtype.val : {y : N // μ (ι y) = c} → N) = Subtype.val ∘ D := by
     funext z
     rw [Function.comp_apply, Homeomorph.coe_pullbackDiffeomorph]
+    -- `e` is `Homeomorph.subtype` of `Homeomorph.refl N`, which acts on underlying points by
+    -- `Equiv.subtypeEquiv (Equiv.refl N)`; Mathlib states no `apply` lemma for it, and both sides
+    -- are `z.val` by unfolding these definitions.
     rfl
   have := e.pullback_isManifold 𝓘(ℝ, Fin (finrank ℝ F - finrank ℝ V) → ℝ) ∞
   refine ⟨finrank ℝ F - finrank ℝ V, inferInstance, inferInstance, ?_, fun z ↦ ?_⟩
   · rw [hD]
     exact isSmoothEmbedding_comp_diffeomorph D hemb
-  -- `D` has surjective differential, and `dι` maps `T (level) = ker df = dι⁻¹ (ker dμ)` onto
-  -- `im dι ∩ ker dμ`.
-  rw [hD, ← Function.comp_assoc,
-    mfderiv_comp z (((hι.comp hemb.contMDiff) (D z)).mdifferentiableAt (by simp))
-      (D.contMDiff.mdifferentiableAt (by simp)), ContinuousLinearMap.toLinearMap_comp,
-    LinearMap.range_comp, LinearMap.range_eq_top.2 (D.isInvertible_mfderiv (by simp)).surjective,
-    Submodule.map_top, mfderiv_comp (D z) ((hι (D z).val).mdifferentiableAt (by simp))
-      (hemb.contMDiff.mdifferentiableAt (by simp)), ContinuousLinearMap.toLinearMap_comp,
-    LinearMap.range_comp, htan, h.ker_mfderiv_components_comp hι, Submodule.map_comap_eq,
-    inf_comm, hrange]
-  -- What remains is `(D z).val = z.val`.
-  rfl
+  -- On the level of `f`, `dι` maps `T (level) = ker df = dι⁻¹ (ker dμ)` onto `im dι ∩ ker dμ`.
+  have hlevel (w : {y : N // f y = fun i ↦ c (b i)}) (x : N) (hx : w.val = x) :
+      LinearMap.range (mfderiv 𝓘(ℝ, Fin (finrank ℝ F - finrank ℝ V) → ℝ) I' (ι ∘ Subtype.val)
+          w).toLinearMap =
+        LinearMap.ker (h.toIsMomentMap.differential (ι x)) ⊓ fixedTangentSubspace I' K (ι x) := by
+    subst hx
+    rw [mfderiv_comp w ((hι w.val).mdifferentiableAt (by simp))
+        (hemb.contMDiff.mdifferentiableAt (by simp)), ContinuousLinearMap.toLinearMap_comp,
+      LinearMap.range_comp, htan, h.ker_mfderiv_components_comp hι, Submodule.map_comap_eq,
+      hrange, inf_comm]
+  -- Precomposing with the diffeomorphism `D` does not change the tangent image.
+  conv_lhs => rw [hD, ← Function.comp_assoc]
+  rw [(D.isLocalDiffeomorph z).range_mfderiv_comp (by simp)]
+  exact hlevel (D z) z (congrFun hD z).symm
 
 end Level
 

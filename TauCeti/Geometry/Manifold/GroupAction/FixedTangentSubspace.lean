@@ -233,7 +233,7 @@ theorem invariants_tangentRepresentation_eq_fixedTangentSubspace_of_stabilizer_e
   ext v
   rw [mem_invariants_tangentRepresentation_iff,
     mem_fixedTangentSubspace_iff_of_coe_eq_image (f := id) (S := K) (by simp) hy, hK]
-  rfl
+  simp only [SetLike.mem_coe, id_eq]
 
 end Image
 
