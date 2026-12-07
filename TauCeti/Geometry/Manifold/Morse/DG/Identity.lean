@@ -27,13 +27,14 @@ collapse maps, it is the direct map of the identity
 The continuation spaces along the identity are those of the identity matrix: empty between
 distinct critical points `p`, `r` with `ind p ≤ ind r`, and a single constant configuration from
 `p` to itself (`IsMorseSmale.morseContinuationSpace_id_eq_empty` and
-`IsMorseSmale.morseContinuationSpace_id_self` in `TauCeti.IsAdaptedPseudoGradient`). So the
-continuation cocycle vanishes between distinct critical points of equal index, and its diagonal
-entry at `p` is the `0`-chain `T(p, p)` of a point pushed into the Moore loops at `y₀`. Read in the
-group ring `R[π₁(Y, y₀)]`, that entry is the augmentation of `T(p, p)` times the class of a loop,
-a unit when the augmentation is a unit. A fundamental chain of the point `N(p, p)` has this
-property: it represents a generator of `H₀(pt; R) ≅ R`, which the augmentation identifies with a
-unit of `R`. The augmentation of the diagonal chains is the only datum of `T` the argument uses.
+`IsMorseSmale.morseContinuationSpace_id_self_eq_singleton` in
+`TauCeti.IsAdaptedPseudoGradient`). So the continuation cocycle vanishes between distinct critical
+points of equal index, and its diagonal entry at `p` is the `0`-chain `T(p, p)` of a point pushed
+into the Moore loops at `y₀`. Read in the group ring `R[π₁(Y, y₀)]`, that entry is the
+augmentation of `T(p, p)` times the class of a loop, a unit when the augmentation is a unit. A
+fundamental chain of the point `N(p, p)` has this property: it represents a generator of
+`H₀(pt; R) ≅ R`, which the augmentation identifies with a unit of `R`. The augmentation of the
+diagonal chains is the only datum of `T` the argument uses.
 
 Under that hypothesis the continuation map along the identity is a quasi-isomorphism for every DG
 local system, by the criterion for continuation cocycles with unit diagonal
@@ -49,7 +50,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
 * `morseContinuationCocycle_id_ν_eq_zero`: the continuation cocycle along the identity vanishes
   from `p` to `r ≠ p` when `ind p ≤ ind r`;
-* `isUnit_loopChainToGroupAlgebra_morseContinuationCocycle_id_ν_self`: its diagonal entries are
+* `loopChainToGroupAlgebra_morseContinuationCocycle_id_ν_self`: its diagonal entry at `p`, read
+  in the group ring, is the augmentation of `T(p, p)` times the class of a loop;
+* `isUnit_loopChainToGroupAlgebra_morseContinuationCocycle_id_ν_self`: so the diagonal entries are
   units of the group ring when the diagonal chains have unit augmentation;
 * `quasiIso_dgMorseComplexContinuationHom_id`: the continuation map along the identity is a
   quasi-isomorphism;
@@ -119,41 +122,52 @@ theorem morseContinuationCocycle_id_ν_eq_zero {p r : criticalPoints 𝓘(ℝ, E
     isEmpty_coe_sort.2 (h.morseContinuationSpace_id_eq_empty hf (Subtype.coe_ne_coe.2 hpr) hle)
   rw [morseContinuationCocycle_ν, Subsingleton.elim (T.chain p r) 0, map_zero]
 
+/-- **The diagonal of the continuation cocycle along the identity.** The continuation space along
+the identity from `p` to itself is a single point `u`, so the diagonal entry at `p` is the
+`0`-chain `T(p, p)` pushed to the point chain of the Moore loop at `y₀` that `u` evaluates to. In
+the group ring `R[π₁(Y, y₀)]` it is the augmentation of `T(p, p)` times the class of that loop. -/
+theorem loopChainToGroupAlgebra_morseContinuationCocycle_id_ν_self
+    (p : criticalPoints 𝓘(ℝ, E) f)
+    (u : hX.morseContinuationSpace (ContinuousMap.id M) hX hf c₀ c₁ p p) :
+    loopChainToGroupAlgebra Y y₀ R
+        ((hX.morseContinuationCocycle (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁ hθφ
+          hθ T).ν p p) =
+      algebraMap R _ (NormalizedCubicalChain.augment _ R (T.chain p p 0)) *
+        MonoidAlgebra.of R _ (MooreLoopSpace.fundamentalGroupHom y₀
+          (hX.morseContinuationEvaluation (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁
+            hθφ hθ p p u)) := by
+  -- The continuation space from `p` to itself is a single point, on which the evaluation into
+  -- Moore loops is constant.
+  have hs : (hX.morseContinuationSpace (ContinuousMap.id M) hX hf c₀ c₁ p p).Subsingleton := by
+    rw [h.morseContinuationSpace_id_self_eq_singleton hf
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property)]
+    exact subsingleton_singleton
+  have he : hX.morseContinuationEvaluation (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁
+      hθφ hθ p p = ContinuousMap.const _ (hX.morseContinuationEvaluation (ContinuousMap.id M) hX h h
+        hf hf hc₀ hc₁ hdense₀ hdense₁ hθφ hθ p p u) :=
+    ContinuousMap.ext fun u' ↦ congrArg _ (Subtype.ext (hs u'.property u.property))
+  -- The chain of the diagonal has degree `0`, so it is the image of its `0`-dimensional part.
+  have hmem : T.chain p p ∈ cubicalChainGrading _ R (-((0 : ℕ) : ℤ)) := by
+    simpa using T.mem_graded p p
+  rw [morseContinuationCocycle_ν]
+  conv_lhs => rw [← cubicalChainLof_apply_self_of_mem hmem]
+  rw [he, cubicalChainSumMap_lof, NormalizedCubicalChain.map_const_zero, map_smul, map_smul,
+    loopChainToGroupAlgebra_lof_zero, loopZeroChainToGroupAlgebra_ofCube, SingularCube.point_apply,
+    Algebra.smul_def, ← MonoidAlgebra.of_apply, ContinuousMap.const_apply]
+
 /-- **The diagonal of the continuation cocycle along the identity is a unit in the group ring.**
-The continuation space along the identity from `p` to itself is a single point, so the diagonal
-entry at `p` is the `0`-chain `T(p, p)` pushed to the point chain of one Moore loop at `y₀`. In the
-group ring `R[π₁(Y, y₀)]` it is the augmentation of `T(p, p)` times the class of that loop, a unit
-when the augmentation is a unit. -/
+By `IsMorseSmale.loopChainToGroupAlgebra_morseContinuationCocycle_id_ν_self`, the diagonal entry
+at `p`, read in the group ring `R[π₁(Y, y₀)]`, is the augmentation of `T(p, p)` times the class of
+a loop, a unit when the augmentation is a unit. -/
 theorem isUnit_loopChainToGroupAlgebra_morseContinuationCocycle_id_ν_self
     (p : criticalPoints 𝓘(ℝ, E) f)
     (hT : IsUnit (NormalizedCubicalChain.augment _ R (T.chain p p 0))) :
     IsUnit (loopChainToGroupAlgebra Y y₀ R
       ((hX.morseContinuationCocycle (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁ hθφ
         hθ T).ν p p)) := by
-  -- The chain of the diagonal has degree `0`, so it is the image of its `0`-dimensional part.
-  have hlof : T.chain p p = cubicalChainLof _ R 0 (T.chain p p 0) := by
-    have hmem := T.mem_graded p p
-    rw [sub_self] at hmem
-    rcases (mem_cubicalChainGrading_iff _ R).1 hmem with hz | ⟨n, y, hn, hy⟩
-    · rw [hz, DirectSum.zero_apply, map_zero]
-    · obtain rfl : n = 0 := by omega
-      rw [← hy, DirectSum.lof_apply]
-  -- The continuation space from `p` to itself is a single point, on which the evaluation into
-  -- Moore loops is constant.
-  obtain ⟨u₀, hu₀⟩ : ∃ u₀ : hX.morseContinuationSpace (ContinuousMap.id M) hX hf c₀ c₁ p p,
-      ∀ u, u = u₀ := by
-    have hsing := h.morseContinuationSpace_id_self hf (c₀ := c₀) (c₁ := c₁)
-      ((mem_criticalPoints_iff_mfderiv_eq_zero).1 p.property)
-    exact ⟨⟨_, hsing.symm ▸ mem_singleton _⟩,
-      fun u ↦ Subtype.ext (mem_singleton_iff.1 (hsing ▸ u.property))⟩
-  have he : hX.morseContinuationEvaluation (ContinuousMap.id M) hX h h hf hf hc₀ hc₁ hdense₀ hdense₁
-      hθφ hθ p p = ContinuousMap.const _ (hX.morseContinuationEvaluation (ContinuousMap.id M) hX h h
-        hf hf hc₀ hc₁ hdense₀ hdense₁ hθφ hθ p p u₀) :=
-    ContinuousMap.ext fun u ↦ congrArg _ (hu₀ u)
-  rw [morseContinuationCocycle_ν, hlof, he, cubicalChainSumMap_lof,
-    NormalizedCubicalChain.map_const_zero, map_smul, map_smul, loopChainToGroupAlgebra_lof_zero,
-    loopZeroChainToGroupAlgebra_ofCube, SingularCube.point_apply, Algebra.smul_def,
-    ← MonoidAlgebra.of_apply]
+  rw [h.loopChainToGroupAlgebra_morseContinuationCocycle_id_ν_self hf hc₀ hc₁ hdense₀ hdense₁ hθφ hθ
+    T p ⟨_, (eq_singleton_iff_unique_mem.1 (h.morseContinuationSpace_id_self_eq_singleton hf
+      (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property))).1⟩]
   exact (hT.map _).mul ((Group.isUnit _).map _)
 
 /-- **The continuation map along the identity is a quasi-isomorphism.** For a continuation chain

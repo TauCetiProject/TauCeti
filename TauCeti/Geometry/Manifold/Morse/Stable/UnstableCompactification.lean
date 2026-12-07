@@ -66,6 +66,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `morseBrokenUnstableRecords`: the broken half-trajectories from `p`, recorded on the levels `c`.
 * `exists_homeomorph_morseUnstableRecords`: the records of the points of `W^u(p)` form a copy of
   `W^u(p)`.
+* `mk_self_mem_morseBrokenUnstableRecords`: a critical point records the constant half-trajectory.
 * `exists_mem_morseBrokenUnstableRecords`: every broken half-trajectory has a record on regular
   levels.
 * `apply_flow_le_of_chain`: the orbit of the end of a broken half-trajectory stays below its chain.
@@ -79,6 +80,13 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `IsMorseSmale.isCompact_morseBrokenUnstableRecords`,
   `IsMorseSmale.image_fst_morseBrokenUnstableRecords`: it is compact, and its ends form the closure
   of `W^u(p)`.
+* `IsMorseSmale.exists_of_mem_morseBrokenUnstableRecords`: the end of a broken half-trajectory
+  from `p` lies in the unstable manifold of a critical point of index at most that of `p`, with no
+  break when the indices are equal.
+* `IsMorseSmale.manifoldMorseIndex_le_of_mem_morseBrokenUnstableRecords_neg`,
+  `IsMorseSmale.eq_of_mem_morseBrokenUnstableRecords_neg_of_le`: a broken half-trajectory of `X`
+  leaving `p` and one of `-X` leaving `r` with a common end have `ind r ≤ ind p`, with equality
+  only for `r = p` and constant half-trajectories.
 
 ## References
 
@@ -144,6 +152,15 @@ theorem mem_morseBrokenUnstableRecords {p : M} {c : ι → ℝ} {yw : M × (ι �
         ∀ i, f (yw.2 i) = max (f yw.1) (c i) ∧
           ((∃ j t, hX.flow t (z j) = yw.2 i) ∨ ∃ t, hX.flow t yw.1 = yw.2 i) :=
   Iff.rfl
+
+/-- **A critical point records the constant half-trajectory**: on levels at most `f p`, the pair
+`(p, fun _ ↦ p)` records the broken half-trajectory leaving `p` with no break that rests at `p`. -/
+theorem mk_self_mem_morseBrokenUnstableRecords {p : M} (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0)
+    {c : ι → ℝ} (hc : ∀ i, c i ≤ f p) :
+    (p, fun _ ↦ p) ∈ hX.morseBrokenUnstableRecords p c :=
+  hX.mem_morseBrokenUnstableRecords.2 ⟨0, fun _ ↦ p, Fin.elim0, rfl, fun _ ↦ hp, fun j ↦ j.elim0,
+    fun j ↦ j.elim0, (hX.mem_unstableSet_inter_stableSet_self hp).1,
+    fun i ↦ ⟨(max_eq_left (hc i)).symm, Or.inr ⟨0, Flow.map_zero_apply _ _⟩⟩⟩
 
 /-- **A point of `W^u(p)` is recorded by its upper level points.** -/
 theorem mk_mem_morseUnstableRecords {p y : M} (hy : y ∈ hX.flow.unstableSet p) (c : ι → ℝ) :
@@ -514,6 +531,92 @@ theorem image_fst_morseBrokenUnstableRecords [Countable ι] {p : M} {c : ι → 
   rw [← h.closure_morseUnstableRecords hf hreg hc,
     ← continuous_fst.isClosedMap.closure_image_eq_of_continuous continuous_fst,
     hX.image_fst_morseUnstableRecords]
+
+/-! ### Broken half-trajectories of `X` and of `-X` with a common end -/
+
+/-- The end of a broken half-trajectory of `X` leaving `p` lies in the unstable manifold of a
+critical point `a` of index at most that of `p`; if the index of `a` is that of `p`, the
+half-trajectory has no break, `a = p`, and every recorded point lies on the orbit of the end. -/
+theorem exists_of_mem_morseBrokenUnstableRecords {p : M} {c : ι → ℝ} {yw : M × (ι → M)}
+    (hyw : yw ∈ hX.morseBrokenUnstableRecords p c) :
+    ∃ a, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f a = 0 ∧ yw.1 ∈ hX.flow.unstableSet a ∧
+      manifoldMorseIndex 𝓘(ℝ, E) f a ≤ manifoldMorseIndex 𝓘(ℝ, E) f p ∧
+      (manifoldMorseIndex 𝓘(ℝ, E) f p ≤ manifoldMorseIndex 𝓘(ℝ, E) f a →
+        a = p ∧ ∀ i, ∃ t, hX.flow t yw.1 = yw.2 i) := by
+  obtain ⟨k, x, z, rfl, hcrit, hne, hz, hy, hrec⟩ := hX.mem_morseBrokenUnstableRecords.1 hyw
+  have hanti := h.strictAnti_manifoldMorseIndex_of_chain hf hne hz
+  refine ⟨x (Fin.last k), hcrit _, hy, hanti.antitone (Fin.zero_le _), fun hle ↦ ?_⟩
+  -- Every break lowers the index, so a chain ending at the index of its start has no break.
+  obtain rfl : k = 0 := by
+    by_contra hk
+    exact (hanti (Fin.lt_def.2 (by simpa using Nat.pos_of_ne_zero hk))).not_ge hle
+  exact ⟨rfl, fun i ↦ ((hrec i).2.resolve_left fun ⟨j, _⟩ ↦ j.elim0)⟩
+
+/-- The end of a broken half-trajectory of `-X` leaving `r` lies in the stable manifold for `X` of
+a critical point `b` of index at least that of `r`; if the index of `b` is that of `r`, the
+half-trajectory has no break, `b = r`, and every recorded point lies on the orbit of the end for
+`-X`. -/
+private theorem exists_of_mem_morseBrokenUnstableRecords_neg {r : M} {c : ι → ℝ} {yw : M × (ι → M)}
+    (hyw : yw ∈ (hX.neg hf).morseBrokenUnstableRecords r c) :
+    ∃ b, yw.1 ∈ hX.flow.stableSet b ∧
+      manifoldMorseIndex 𝓘(ℝ, E) f r ≤ manifoldMorseIndex 𝓘(ℝ, E) f b ∧
+      (manifoldMorseIndex 𝓘(ℝ, E) f b ≤ manifoldMorseIndex 𝓘(ℝ, E) f r →
+        b = r ∧ ∀ i, ∃ t, (hX.neg hf).flow t yw.1 = yw.2 i) := by
+  obtain ⟨k, x, z, rfl, -, hne, hz, hy, hrec⟩ := (hX.neg hf).mem_morseBrokenUnstableRecords.1 hyw
+  -- Read backwards, each component of the chain of `-X` is a trajectory of `X`, along which the
+  -- index drops, so the index rises along the chain.
+  have hmono : StrictMono fun j ↦ manifoldMorseIndex 𝓘(ℝ, E) f (x j) := by
+    refine Fin.strictMono_iff_lt_succ.2 fun j ↦ h.manifoldMorseIndex_lt hf (hne j).symm ⟨z j, ?_⟩
+    rw [hX.unstableSet_eq_stableSet_neg hf, hX.stableSet_eq_unstableSet_neg hf]
+    exact (hz j).symm
+  refine ⟨x (Fin.last k), by rwa [hX.stableSet_eq_unstableSet_neg hf],
+    hmono.monotone (Fin.zero_le _), fun hle ↦ ?_⟩
+  obtain rfl : k = 0 := by
+    by_contra hk
+    exact (hmono (Fin.lt_def.2 (by simpa using Nat.pos_of_ne_zero hk))).not_ge hle
+  exact ⟨rfl, fun i ↦ ((hrec i).2.resolve_left fun ⟨j, _⟩ ↦ j.elim0)⟩
+
+/-- **The index drops from `p` to `r` through a common end.** Under the Morse–Smale condition, if
+a broken half-trajectory of `X` leaving `p` and a broken half-trajectory of `-X` leaving `r` end at
+the same point, then the Morse index of `r` is at most that of `p`: together they form a broken
+trajectory of `X` from `p` to `r`. -/
+theorem manifoldMorseIndex_le_of_mem_morseBrokenUnstableRecords_neg
+    {p r y : M} {c : ι → ℝ} {ι' : Type*} {c' : ι' → ℝ} {w : ι → M} {w' : ι' → M}
+    (hu : (y, w) ∈ hX.morseBrokenUnstableRecords p c)
+    (hv : (y, w') ∈ (hX.neg hf).morseBrokenUnstableRecords r c') :
+    manifoldMorseIndex 𝓘(ℝ, E) f r ≤ manifoldMorseIndex 𝓘(ℝ, E) f p := by
+  obtain ⟨a, -, ha, hap, -⟩ := h.exists_of_mem_morseBrokenUnstableRecords hf hu
+  obtain ⟨b, hb, hrb, -⟩ := h.exists_of_mem_morseBrokenUnstableRecords_neg hf hv
+  rcases eq_or_ne a b with rfl | hab
+  · exact hrb.trans hap
+  · exact hrb.trans ((h.manifoldMorseIndex_lt hf hab ⟨y, ha, hb⟩).le.trans hap)
+
+/-- **Through a common end, the index can only stay constant along constant half-trajectories.**
+Under the Morse–Smale condition, if a broken half-trajectory of `X` leaving `p` and a broken
+half-trajectory of `-X` leaving `r` end at the same point `y`, and the index of `p` is at most that
+of `r`, then `r = p`, `y = p`, and both half-trajectories are constant at `p`. -/
+theorem eq_of_mem_morseBrokenUnstableRecords_neg_of_le
+    {p r y : M} {c : ι → ℝ} {ι' : Type*} {c' : ι' → ℝ} {w : ι → M} {w' : ι' → M}
+    (hu : (y, w) ∈ hX.morseBrokenUnstableRecords p c)
+    (hv : (y, w') ∈ (hX.neg hf).morseBrokenUnstableRecords r c')
+    (hle : manifoldMorseIndex 𝓘(ℝ, E) f p ≤ manifoldMorseIndex 𝓘(ℝ, E) f r) :
+    r = p ∧ y = p ∧ w = (fun _ ↦ p) ∧ w' = fun _ ↦ p := by
+  obtain ⟨a, hacrit, ha, hap, hpa⟩ := h.exists_of_mem_morseBrokenUnstableRecords hf hu
+  obtain ⟨b, hb, hrb, hbr⟩ := h.exists_of_mem_morseBrokenUnstableRecords_neg hf hv
+  -- The two ends meet at one critical point: otherwise the index would drop between them.
+  obtain rfl : a = b := by
+    by_contra hab
+    have := h.manifoldMorseIndex_lt hf hab ⟨y, ha, hb⟩
+    omega
+  obtain ⟨rfl, hw⟩ := hpa (hle.trans hrb)
+  obtain ⟨rfl, hw'⟩ := hbr (hap.trans hle)
+  obtain rfl : y = a := hX.eq_of_mem_unstableSet_inter_stableSet ⟨ha, hb⟩
+  refine ⟨rfl, rfl, funext fun i ↦ ?_, funext fun i ↦ ?_⟩
+  · obtain ⟨t, ht⟩ := hw i
+    exact ht.symm.trans (hX.flow_apply_of_mfderiv_eq_zero hacrit t)
+  · obtain ⟨t, ht⟩ := hw' i
+    exact ht.symm.trans
+      ((hX.neg hf).flow_apply_of_mfderiv_eq_zero (mfderiv_neg_eq_zero_iff.2 hacrit) t)
 
 end IsMorseSmale
 
