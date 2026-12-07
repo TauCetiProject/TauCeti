@@ -80,13 +80,15 @@ theorem boundary_apply (c : E →₀ ℤ) :
     boundary src tgt c = c.mapDomain tgt - c.mapDomain src := by
   have : boundary src tgt = Finsupp.lmapDomain ℤ ℤ tgt - Finsupp.lmapDomain ℤ ℤ src :=
     Finsupp.lhom_ext fun e r => by simp [smul_sub]
-  rw [this]
-  rfl
+  rw [this, LinearMap.sub_apply, Finsupp.lmapDomain_apply, Finsupp.lmapDomain_apply]
 
 /-- The integral cycle lattice `H₁(Γ, ℤ)` of a multigraph: the chains on the edges with zero
 signed incidence boundary. -/
 noncomputable def cycleLattice : Submodule ℤ (E →₀ ℤ) :=
   LinearMap.ker (boundary src tgt)
+
+theorem cycleLattice_def : cycleLattice src tgt = LinearMap.ker (boundary src tgt) :=
+  (rfl)
 
 @[simp] theorem mem_cycleLattice_iff (c : E →₀ ℤ) :
     c ∈ cycleLattice src tgt ↔ boundary src tgt c = 0 :=
@@ -124,7 +126,7 @@ theorem map_cycleLattice :
     (cycleLattice src tgt).map
         (Finsupp.domLCongr (R := ℤ) (SerreGraph.ofEndsPositiveEquiv src tgt)).toLinearMap =
       (SerreGraph.ofEnds src tgt).cycleLattice (SerreGraph.ofEndsPositive src tgt) := by
-  rw [cycleLattice, ← incidenceBoundary_comp_domLCongr, LinearMap.ker_comp,
+  rw [cycleLattice_def, ← incidenceBoundary_comp_domLCongr, LinearMap.ker_comp,
     Submodule.map_comap_eq_of_surjective (LinearEquiv.surjective _), SerreGraph.cycleLattice_def]
 
 end Boundary

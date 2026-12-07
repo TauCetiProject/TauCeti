@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.PNat.Basic
 public import TauCeti.AlgebraicGeometry.Curves.DualGraph.Incidence
 public import TauCeti.LinearAlgebra.LatticePairing.Basic
+import TauCeti.Data.Finsupp.Sum
 
 /-!
 # Weighted graphs and their discriminant groups
@@ -182,20 +183,8 @@ and along the targets both vanish. -/
 theorem mem_bipartiteDouble_H1 (c : E →₀ ℤ) :
     c ∈ G.bipartiteDouble.H1 ↔ c.mapDomain G.src = 0 ∧ c.mapDomain G.tgt = 0 := by
   rw [H1_def, DualGraph.mem_cycleLattice_iff_mapDomain_eq, bipartiteDouble_src,
-    bipartiteDouble_tgt, Finsupp.mapDomain_comp, Finsupp.mapDomain_comp]
-  constructor
-  · intro h
-    constructor
-    · ext v
-      simpa [Finsupp.mapDomain_apply_of_injective Sum.inl_injective,
-        Finsupp.mapDomain_of_notMem_range _ _ (by simp : Sum.inl v ∉ Set.range Sum.inr)] using
-        congrArg (· (Sum.inl v)) h
-    · ext v
-      simpa [Finsupp.mapDomain_apply_of_injective Sum.inr_injective,
-        Finsupp.mapDomain_of_notMem_range _ _ (by simp : Sum.inr v ∉ Set.range Sum.inl)] using
-        congrArg (· (Sum.inr v)) h.symm
-  · rintro ⟨hs, ht⟩
-    simp [hs, ht]
+    bipartiteDouble_tgt, Finsupp.mapDomain_comp, Finsupp.mapDomain_comp,
+    Finsupp.mapDomain_inl_eq_mapDomain_inr_iff]
 
 /-- The bipartite double of a loop has no cycles, although every chain on the loop itself is a
 cycle. -/
