@@ -46,24 +46,25 @@ theorem finrank_ker_toBlocks₁₂_le [DecidableEq p] [DecidableEq q]
   rw [← fromBlocks_toBlocks N, ← fromBlocks_toBlocks M, fromBlocks_multiply, ← fromBlocks_one,
     fromBlocks_inj] at hNM
   obtain ⟨-, h₁₂, -, h₂₂⟩ := hNM
+  have hker (x : LinearMap.ker M.toBlocks₁₂.mulVecLin) : M.toBlocks₁₂ *ᵥ (x : q → K) = 0 := by
+    simpa only [LinearMap.mem_ker, mulVecLin_apply] using x.property
   have hmem (x : LinearMap.ker M.toBlocks₁₂.mulVecLin) :
       M.toBlocks₂₂ *ᵥ (x : q → K) ∈ LinearMap.ker N.toBlocks₁₂.mulVecLin := by
-    have hx : M.toBlocks₁₂ *ᵥ (x : q → K) = 0 := x.property
     have := congrArg (· *ᵥ (x : q → K)) h₁₂
-    simp only [add_mulVec, ← mulVec_mulVec, hx, mulVec_zero, zero_add, zero_mulVec] at this
-    exact this
+    simpa only [LinearMap.mem_ker, mulVecLin_apply, add_mulVec, ← mulVec_mulVec, hker x,
+      mulVec_zero, zero_add, zero_mulVec] using this
   let f : LinearMap.ker M.toBlocks₁₂.mulVecLin →ₗ[K] LinearMap.ker N.toBlocks₁₂.mulVecLin :=
     LinearMap.codRestrict _ (M.toBlocks₂₂.mulVecLin ∘ₗ Submodule.subtype _) hmem
   refine LinearMap.finrank_le_finrank_of_injective (f := f) fun x y hxy => ?_
+  -- The value of `f x` is `M₂₂ *ᵥ x` by `LinearMap.codRestrict_apply` and `mulVecLin_apply`,
+  -- both proved by `rfl`.
   have hxy' : M.toBlocks₂₂ *ᵥ (x : q → K) = M.toBlocks₂₂ *ᵥ (y : q → K) :=
     congrArg Subtype.val hxy
-  have hx : M.toBlocks₁₂ *ᵥ (x : q → K) = 0 := x.property
-  have hy : M.toBlocks₁₂ *ᵥ (y : q → K) = 0 := y.property
   have key (z : q → K) : z = N.toBlocks₂₁ *ᵥ (M.toBlocks₁₂ *ᵥ z) +
       N.toBlocks₂₂ *ᵥ (M.toBlocks₂₂ *ᵥ z) := by
     rw [mulVec_mulVec, mulVec_mulVec, ← add_mulVec, h₂₂, one_mulVec]
   ext1
-  rw [key x, key y, hx, hy, hxy']
+  rw [key x, key y, hker x, hker y, hxy']
 
 /-- **The nullity theorem.** If `M` on `m ⊕ n` by `p ⊕ q` and `N` on `p ⊕ q` by `m ⊕ n` are
 inverse to each other, the corner `M₁₂` (rows `m`, columns `q`) and the complementary corner
