@@ -81,7 +81,10 @@ The torsor class is taken in the Čech cohomology of a fixed cover. Its common i
 cohomology `H¹(B; Z¹/Λ)` of `B`, independent of the cover, is
 `IsLagrangianTorusFibration.lagrangianClass` in
 `TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.CechClass`. The relation with
-the Chern class through the connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)` is not treated here.
+the Chern class through the connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)` is in
+`TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.ChernClass`; it uses that two
+smooth local sections, Lagrangian or not, differ by a section of the sheaf `Ω¹/Λ` of smooth sections
+of `T*B/Λ` (`IsLagrangianTorusFibration.fiberVSub_mem_formModSections`).
 
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
 
@@ -307,6 +310,71 @@ private theorem eval₂_mpullback_restrictSection_sub_mextDerivₗ (hsm : ContMD
 
 include hσc
 
+/-- **Two local sections differ by a local one-form.** If `s` and `s'` are smooth sections of `π`
+over an open set `V`, then near every point `b` of `V` the differences `s' y -ᵥ s y` are the
+classes of the values of a smooth one-form `γ` on `B`, whose differential there is
+`s^* σ - s'^* σ`, read on `V`. -/
+private theorem exists_eventually_mextDerivₗ_eq_and_fiberVSub_eq_mk {s' : B → M}
+    (hsm : ContMDiffOn J I ∞ s V) (hs : ∀ b ∈ V, π (s b) = b) (hs'm : ContMDiffOn J I ∞ s' V)
+    (hs' : ∀ b ∈ V, π (s' b) = b) {b : B} (hb : b ∈ V) :
+    ∃ γ : SmoothForm J B ℝ 1, ∀ᶠ y : V in 𝓝 ⟨b, hb⟩,
+      (SmoothForm.mpullback (Subtype.val : V → B) contMDiff_subtypeVal
+          (mextDerivₗ J 1 γ)).val y =
+        (SmoothForm.mpullback (h.restrictSection hs) (h.contMDiff_restrictSection hsm hs)
+          (SmoothForm.mpullback (Subtype.val : V.comap ⟨π, h.contMDiff.continuous⟩ → M)
+            contMDiff_subtypeVal σ)).val y -
+        (SmoothForm.mpullback (h.restrictSection hs') (h.contMDiff_restrictSection hs'm hs')
+          (SmoothForm.mpullback (Subtype.val : V.comap ⟨π, h.contMDiff.continuous⟩ → M)
+            contMDiff_subtypeVal σ)).val y ∧
+      h.fiberVSub hσc y ⟨s' y, hs' y y.property⟩ ⟨s y, hs y y.property⟩ =
+        QuotientAddGroup.mk (SmoothForm.degreeOneEquiv γ y) := by
+  have h' := h.restrictPreimage V
+  have hσc' := hσc.mpullback (Subtype.val : V.comap ⟨π, h.contMDiff.continuous⟩ → M)
+    contMDiff_subtypeVal
+  -- Over `V`, `s'` is `s` moved by a one-form `a` on `V` with `da = s^* σ - s'^* σ` near `b`.
+  obtain ⟨a, ha⟩ := h'.exists_eventually_sectionMapGraph_eq hσc' (h.proj_restrictSection hs)
+    (h.contMDiff_restrictSection hsm hs) (h.contMDiff_restrictSection hs'm hs')
+    (h.proj_restrictSection hs') ⟨b, hb⟩
+  -- Near `b`, `a` is the restriction of a one-form `γ` on `B`.
+  obtain ⟨γ, hγ⟩ := SmoothForm.exists_eventually_mpullback_subtype_val_eq a ⟨b, hb⟩
+  refine ⟨γ, ?_⟩
+  filter_upwards [ha, eventually_eventually_nhds.2 hγ, hγ] with y hy hyγ hyγ'
+  refine ⟨?_, ?_⟩
+  · -- `dγ = da = s^* σ - s'^* σ` at `y`.
+    rw [← SmoothForm.mextDerivₗ_mpullback, mextDerivₗ_apply, mextDeriv_congr_of_eventuallyEq hyγ,
+      ← mextDerivₗ_apply, hy.2]
+  · -- The values of `γ` and `a` at `y` are the same covector.
+    have hγa : SmoothForm.degreeOneEquiv γ (y : B) = SmoothForm.degreeOneEquiv a y :=
+      ((SmoothForm.degreeOneEquiv_mpullback contMDiff_subtypeVal γ y).trans
+        (SmoothForm.degreeOneEquiv γ y).comp_mfderiv_subtype_val).symm.trans
+        (SmoothForm.degreeOneEquiv_apply_inj.2 hyγ')
+    -- Over `V`, `s' y` is `(-a_y) • s y`; `coe_restrictSection` reads the restricted sections
+    -- as `s` and `s'`.
+    have hy1 : (h.fiberAction hσc y (-SmoothForm.degreeOneEquiv a y) ⟨s y, hs y y.property⟩ :
+        M) = s' y :=
+      (congrArg (fun x ↦ (h.fiberAction hσc y (-SmoothForm.degreeOneEquiv a y) x : M))
+        (Subtype.ext (h.coe_restrictSection hs y))).symm.trans <|
+      (h.coe_fiberAction_restrictPreimage hσc V y _ _).symm.trans <|
+        (congrArg Subtype.val ((h'.sectionMap_mk hσc' (h.proj_restrictSection hs) y _).symm.trans
+          ((h'.sectionMapGraph_apply hσc' (h.proj_restrictSection hs) a y).symm.trans
+            hy.1))).trans (h.coe_restrictSection hs' y)
+    refine (h.fiberVSub_eq_mk_iff hσc).2 (Subtype.ext ?_)
+    rw [hγa]
+    exact hy1
+
+/-- **Two local sections differ by a local one-form.** If `s` and `s'` are smooth sections of `π`
+over an open set `V`, then near every point `b` of `V` the differences `s' y -ᵥ s y` are the
+classes of the values of a smooth one-form on `B`. -/
+private theorem exists_eventually_fiberVSub_eq_mk_of_contMDiffOn {s' : B → M}
+    (hsm : ContMDiffOn J I ∞ s V) (hs : ∀ b ∈ V, π (s b) = b) (hs'm : ContMDiffOn J I ∞ s' V)
+    (hs' : ∀ b ∈ V, π (s' b) = b) {b : B} (hb : b ∈ V) :
+    ∃ γ : SmoothForm J B ℝ 1, ∀ᶠ y in 𝓝 b, ∀ hy : y ∈ V,
+      h.fiberVSub hσc y ⟨s' y, hs' y hy⟩ ⟨s y, hs y hy⟩ =
+        QuotientAddGroup.mk (SmoothForm.degreeOneEquiv γ y) := by
+  obtain ⟨γ, hev⟩ := h.exists_eventually_mextDerivₗ_eq_and_fiberVSub_eq_mk hσc hsm hs hs'm hs' hb
+  rw [nhds_subtype_eq_comap, eventually_comap] at hev
+  exact ⟨γ, hev.mono fun y hy hyV ↦ (hy ⟨y, hyV⟩ rfl).2⟩
+
 /-- **Two local Lagrangian sections differ by a local closed one-form.** If `s` and `s'` are smooth
 sections of `π` over an open set `V` pulling `σ` back to zero there, then near every point `b` of
 `V` the differences `s' y -ᵥ s y` are the classes of the values of a smooth one-form `γ` on `B`
@@ -322,48 +390,15 @@ private theorem exists_eventually_fiberVSub_eq_mk {s' : B → M} (hsm : ContMDif
     ∃ γ : SmoothForm J B ℝ 1, (∀ᶠ y in 𝓝 b, (mextDerivₗ J 1 γ).val y = 0) ∧
       ∀ᶠ y in 𝓝 b, ∀ hy : y ∈ V, h.fiberVSub hσc y ⟨s' y, hs' y hy⟩ ⟨s y, hs y hy⟩ =
         QuotientAddGroup.mk (SmoothForm.degreeOneEquiv γ y) := by
-  have h' := h.restrictPreimage V
-  have hσc' := hσc.mpullback (Subtype.val : V.comap ⟨π, h.contMDiff.continuous⟩ → M)
-    contMDiff_subtypeVal
-  -- Over `V`, `s'` is `s` moved by a one-form `a` on `V`, closed near `b`.
-  obtain ⟨a, ha⟩ := h'.exists_eventually_sectionMapGraph_eq hσc' (h.proj_restrictSection hs)
-    (h.contMDiff_restrictSection hsm hs) (h.contMDiff_restrictSection hs'm hs')
-    (h.proj_restrictSection hs') ⟨b, hb⟩
-  -- Near `b`, `a` is the restriction of a one-form `γ` on `B`.
-  obtain ⟨γ, hγ⟩ := SmoothForm.exists_eventually_mpullback_subtype_val_eq a ⟨b, hb⟩
-  have hev : ∀ᶠ y : V in 𝓝 ⟨b, hb⟩, (mextDerivₗ J 1 γ).val y = 0 ∧
-      h.fiberVSub hσc y ⟨s' y, hs' y y.property⟩ ⟨s y, hs y y.property⟩ =
-        QuotientAddGroup.mk (SmoothForm.degreeOneEquiv γ y) := by
-    filter_upwards [ha, eventually_eventually_nhds.2 hγ, hγ] with y hy hyγ hyγ'
-    refine ⟨?_, ?_⟩
-    · -- `dγ = da = s^* σ - s'^* σ = 0` at `y`.
-      rw [← SmoothForm.coe_mpullback_subtype_val_apply, ← SmoothForm.mextDerivₗ_mpullback,
-        mextDerivₗ_apply, mextDeriv_congr_of_eventuallyEq hyγ, ← mextDerivₗ_apply, hy.2,
-        h.mpullback_restrictSection_apply_eq_zero hsm hs hL,
-        h.mpullback_restrictSection_apply_eq_zero hs'm hs' hL', sub_zero]
-      exact val_zero_opens (k := 1 + 1) y
-    · -- The values of `γ` and `a` at `y` are the same covector.
-      have hγa : SmoothForm.degreeOneEquiv γ (y : B) = SmoothForm.degreeOneEquiv a y :=
-        ((SmoothForm.degreeOneEquiv_mpullback contMDiff_subtypeVal γ y).trans
-          (SmoothForm.degreeOneEquiv γ y).comp_mfderiv_subtype_val).symm.trans
-          (SmoothForm.degreeOneEquiv_apply_inj.2 hyγ')
-      -- Over `V`, `s' y` is `(-a_y) • s y`; `coe_restrictSection` reads the restricted sections
-      -- as `s` and `s'`.
-      have hy1 : (h.fiberAction hσc y (-SmoothForm.degreeOneEquiv a y) ⟨s y, hs y y.property⟩ :
-          M) = s' y :=
-        (congrArg (fun x ↦ (h.fiberAction hσc y (-SmoothForm.degreeOneEquiv a y) x : M))
-          (Subtype.ext (h.coe_restrictSection hs y))).symm.trans <|
-        (h.coe_fiberAction_restrictPreimage hσc V y _ _).symm.trans <|
-          (congrArg Subtype.val ((h'.sectionMap_mk hσc' (h.proj_restrictSection hs) y _).symm.trans
-            ((h'.sectionMapGraph_apply hσc' (h.proj_restrictSection hs) a y).symm.trans
-              hy.1))).trans (h.coe_restrictSection hs' y)
-      refine (h.fiberVSub_eq_mk_iff hσc).2 (Subtype.ext ?_)
-      rw [hγa]
-      exact hy1
+  obtain ⟨γ, hev⟩ := h.exists_eventually_mextDerivₗ_eq_and_fiberVSub_eq_mk hσc hsm hs hs'm hs' hb
   rw [nhds_subtype_eq_comap, eventually_comap] at hev
   refine ⟨γ, ?_, hev.mono fun y hy hyV ↦ (hy ⟨y, hyV⟩ rfl).2⟩
   filter_upwards [hev, V.isOpen.mem_nhds hb] with y hy hyV
-  exact (hy ⟨y, hyV⟩ rfl).1
+  -- `dγ = s^* σ - s'^* σ = 0` at `y`, both sections being Lagrangian.
+  rw [← SmoothForm.coe_mpullback_subtype_val_apply (x := ⟨y, hyV⟩), (hy ⟨y, hyV⟩ rfl).1,
+    h.mpullback_restrictSection_apply_eq_zero hsm hs hL,
+    h.mpullback_restrictSection_apply_eq_zero hs'm hs' hL', sub_zero]
+  exact val_zero_opens (k := 1 + 1) ⟨y, hyV⟩
 
 /-- **Moving a local Lagrangian section by a one-form.** Let `s` be a smooth section of `π` over
 an open set `V` pulling `σ` back to zero there, and let `g` be `s` moved by a one-form `γ` on `B`:
@@ -441,6 +476,21 @@ theorem fiberVSub_mem_closedFormModSections {V : Opens (TopCat.of B)} {s s' : B 
   obtain ⟨γ, hγ, hγs⟩ := h.exists_eventually_fiberVSub_eq_mk hσc (V := V) hsm hs hL hs'm hs' hL'
     b.property
   exact ⟨γ, hγ.mono fun y hy ↦ mem_closedAtForms_iff_mextDerivₗ.2 hy,
+    ((continuous_subtypeVal.tendsto b).eventually hγs).mono fun y hy ↦ hy y.property⟩
+
+include hσc in
+/-- **Two local sections differ by a section of `Ω¹/Λ`.** If `s` and `s'` are smooth sections of
+`π` over an open set `V`, the differences `s' y -ᵥ s y`, `y ∈ V`, are, near every point of `V`, the
+classes of a smooth one-form: a smooth section over `V` of the torus bundle `T*B/Λ`. -/
+theorem fiberVSub_mem_formModSections {V : Opens (TopCat.of B)} {s s' : B → M}
+    (hsm : ContMDiffOn J I ∞ s V) (hs : ∀ b ∈ V, π (s b) = b)
+    (hs'm : ContMDiffOn J I ∞ s' V) (hs' : ∀ b ∈ V, π (s' b) = b) :
+    (fun y : (V : Set B) ↦ h.fiberVSub hσc y ⟨s' y, hs' y y.property⟩ ⟨s y, hs y y.property⟩) ∈
+      formModSections J (fun _ ↦ ⊤) (h.periodLatticeFamily hσc) (V : Set B) := by
+  refine mem_formModSections_iff.2 fun b ↦ ?_
+  obtain ⟨γ, hγs⟩ := h.exists_eventually_fiberVSub_eq_mk_of_contMDiffOn hσc (V := V) hsm hs hs'm
+    hs' b.property
+  exact ⟨γ, Eventually.of_forall fun _ ↦ AddSubgroup.mem_top _,
     ((continuous_subtypeVal.tendsto b).eventually hγs).mono fun y hy ↦ hy y.property⟩
 
 include hσc in
