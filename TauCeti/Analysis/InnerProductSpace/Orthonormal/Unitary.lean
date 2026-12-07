@@ -35,10 +35,28 @@ product of the norms of the vectors.
 In particular the special Lagrangian forms `Re (e^(-iθ) Ω)` of a form `Ω` of modulus at most one
 on unitary frames have comass at most one.
 
+A positive bound `C` on the comass is attained on a frame `v` of vectors of norm at most one only
+when `⟪J vᵢ, vⱼ⟫ = 0` for all `i` and `j`
+(`ContinuousAlternatingMap.norm_apply_lt_of_inner_ne_zero`). If `c = ⟪J vᵢ, vⱼ⟫` is nonzero,
+then `i ≠ j`, and replacing `vⱼ` by `vⱼ - c J vᵢ` does not change `Ω v`, because `Ω` is
+complex-linear in its `j`-th argument and vanishes when `vᵢ` is repeated. The new vector has norm
+at most `√(1 - c²) < 1`, so `‖Ω v‖ < C`. Hence a complex-linear form of modulus `C > 0` on the
+unitary frames has modulus `C` on an orthonormal frame exactly when the frame is unitary
+(`ContinuousAlternatingMap.norm_apply_eq_iff_forall_inner_eq_zero`). This is the equality case
+behind the special Lagrangian condition: the frames calibrated by `Re (e^(-iθ) Ω)` span
+Lagrangian planes.
+
 ## Main results
 
 * `ContinuousAlternatingMap.opNorm_le_iff_le_unitary`: a nonnegative `C` bounds the comass of a
   complex-linear form exactly when it bounds the norms of its values on unitary frames.
+* `ContinuousAlternatingMap.norm_apply_lt_of_inner_ne_zero`: on a frame `v` of vectors of norm at
+  most one with `⟪J vᵢ, vⱼ⟫ ≠ 0` for some `i` and `j` (in particular on any orthonormal frame
+  which is not unitary), a complex-linear form stays strictly below a positive bound on its
+  comass.
+* `ContinuousAlternatingMap.norm_apply_eq_iff_forall_inner_eq_zero`: a complex-linear form of
+  modulus `C > 0` on the unitary frames has modulus `C` on an orthonormal frame exactly when the
+  frame is unitary.
 
 ## References
 
@@ -135,5 +153,67 @@ theorem opNorm_le_iff_le_unitary (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫)
     _ ≤ C * ∏ i, ‖v i‖ := by
       gcongr
       exact le_of_eq (by simp [w])
+
+/-- **Strict comass inequality off the unitary frames.** Let `J` preserve the inner product, let
+`Ω` be complex-linear in each argument for `J`, and let `0 < C` bound its comass. On a frame `v` of
+vectors of norm at most one with `⟪J vᵢ, vⱼ⟫ ≠ 0` for some `i` and `j`, `‖Ω v‖ < C`. In
+particular `‖Ω v‖ < C` on every orthonormal frame which is not unitary. -/
+theorem norm_apply_lt_of_inner_ne_zero (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫)
+    {Ω : V [⋀^Fin n]→L[ℝ] F}
+    (hΩ : ∀ (v : Fin n → V) (i : Fin n), Ω (Function.update v i (J (v i))) = Complex.I • Ω v)
+    {C : ℝ} (hC : 0 < C) (hΩC : ‖Ω‖ ≤ C) {v : Fin n → V} (hv : ∀ k, ‖v k‖ ≤ 1) {i j : Fin n}
+    (hij : ⟪J (v i), v j⟫ ≠ 0) : ‖Ω v‖ < C := by
+  have hne : i ≠ j := by
+    rintro rfl
+    exact hij (J.inner_apply_self hJ (v i))
+  set c := ⟪J (v i), v j⟫ with hc
+  set u := v j - c • J (v i)
+  -- `Ω` vanishes when `J vᵢ` sits in slot `j`: it is `I` times `Ω` of a frame repeating `vᵢ`.
+  have hJ0 : Ω (Function.update v j (J (v i))) = 0 := by
+    have h0 : Ω (Function.update v j (v i)) = 0 :=
+      Ω.map_eq_zero_of_eq _ (by rw [Function.update_of_ne hne, Function.update_self]) hne
+    have h := hΩ (Function.update v j (v i)) j
+    rwa [Function.update_self, Function.update_idem, h0, smul_zero] at h
+  have hu : Ω (Function.update v j u) = Ω v := by
+    rw [Ω.map_update_sub, Ω.map_update_smul, hJ0, smul_zero, sub_zero, Function.update_eq_self]
+  -- `‖u‖² = ‖vⱼ‖² - 2c² + c²‖vᵢ‖² ≤ 1 - c² < 1`.
+  have hlt : ‖u‖ < 1 := by
+    have hnorm : ‖u‖ ^ 2 = ‖v j‖ ^ 2 - 2 * c ^ 2 + c ^ 2 * ‖v i‖ ^ 2 := by
+      simp only [u, norm_sub_sq_real, norm_smul, J.norm_apply hJ, real_inner_smul_right,
+        real_inner_comm (J (v i)), ← hc, Real.norm_eq_abs, mul_pow, sq_abs]
+      ring
+    have hc2 : 0 < c ^ 2 := lt_of_le_of_ne (sq_nonneg c) (Ne.symm (pow_ne_zero 2 hij))
+    have hvi : ‖v i‖ ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg _) (hv i)
+    have hvj : ‖v j‖ ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg _) (hv j)
+    refine (sq_lt_one_iff₀ (norm_nonneg _)).1 ?_
+    rw [hnorm]
+    nlinarith
+  have hprod : ∏ k, ‖Function.update v j u k‖ ≤ ‖u‖ := by
+    rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ j), Function.update_self]
+    refine mul_le_of_le_one_right (norm_nonneg _) (Finset.prod_le_one₀ (fun _ _ ↦ norm_nonneg _)
+      fun k hk ↦ ?_)
+    rw [Function.update_of_ne (Finset.ne_of_mem_erase hk)]
+    exact hv k
+  calc ‖Ω v‖ = ‖Ω (Function.update v j u)‖ := by rw [hu]
+    _ ≤ ‖Ω‖ * ∏ k, ‖Function.update v j u k‖ := Ω.le_opNorm _
+    _ ≤ C * ‖u‖ := mul_le_mul hΩC hprod (by positivity) hC.le
+    _ < C := mul_lt_of_lt_one_right hC hlt
+
+/-- **Equality in the comass bound on the unitary frames.** Let `J` preserve the inner product
+and let `Ω` be complex-linear in each argument for `J`, of modulus `C > 0` on every unitary frame.
+Then an orthonormal frame `v` has `‖Ω v‖ = C` exactly when it is unitary, `⟪J vᵢ, vⱼ⟫ = 0` for
+all `i` and `j`. -/
+theorem norm_apply_eq_iff_forall_inner_eq_zero (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫)
+    {Ω : V [⋀^Fin n]→L[ℝ] F}
+    (hΩ : ∀ (v : Fin n → V) (i : Fin n), Ω (Function.update v i (J (v i))) = Complex.I • Ω v)
+    {C : ℝ} (hC : 0 < C)
+    (hΩC : ∀ u : Fin n → V, Orthonormal ℝ u → (∀ i j, ⟪J (u i), u j⟫ = 0) → ‖Ω u‖ = C)
+    {v : Fin n → V} (hv : Orthonormal ℝ v) :
+    ‖Ω v‖ = C ↔ ∀ i j, ⟪J (v i), v j⟫ = 0 := by
+  refine ⟨fun h i j ↦ ?_, hΩC v hv⟩
+  by_contra hij
+  have hle : ‖Ω‖ ≤ C :=
+    (opNorm_le_iff_le_unitary hJ hΩ hC.le).2 fun u hu huJ ↦ (hΩC u hu huJ).le
+  exact (norm_apply_lt_of_inner_ne_zero hJ hΩ hC hle (fun k ↦ (hv.1 k).le) hij).ne h
 
 end ContinuousAlternatingMap

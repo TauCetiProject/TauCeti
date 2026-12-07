@@ -411,15 +411,8 @@ theorem locallyIntegrableOn_Ioi_setAverage_sphere [Nontrivial E] (c : E) {f : E 
 theorem integral_fun_norm_eq_roundSphereVolume_smul [Nontrivial E] (f : ℝ → F) :
     ∫ x : E, f ‖x‖ =
       roundSphereVolume (finrank ℝ E - 1) • ∫ y in Ioi (0 : ℝ), y ^ (finrank ℝ E - 1) • f y := by
-  -- The area of the unit sphere is `n` times the volume of the unit ball.
-  have hS : (finrank ℝ E : ℝ) * volume.real (ball (0 : E) 1) =
-      roundSphereVolume (finrank ℝ E - 1) := by
-    have h := euclideanHausdorffMeasure_sphere_zero_one (E := E)
-    rw [euclideanHausdorffMeasure_sphere_eq_ofReal_roundSphereVolume
-      (Nat.sub_add_cancel finrank_pos).symm] at h
-    rw [measureReal_def, ← ENNReal.toReal_natCast, ← ENNReal.toReal_mul, ← h,
-      ENNReal.toReal_ofReal (roundSphereVolume_pos _).le]
-  rw [integral_fun_norm_addHaar volume f, ← hS, mul_smul, Nat.cast_smul_eq_nsmul]
+  rw [integral_fun_norm_addHaar volume f, ← finrank_mul_volume_real_ball_eq_roundSphereVolume,
+    mul_smul, Nat.cast_smul_eq_nsmul]
 
 /-- **Polar coordinates** on `Fin n → ℝ` for an integrand depending on the squared Euclidean norm
 `∑ vᵢ²`: `∫ G(∑ vᵢ²) dv = |Sⁿ⁻¹| ∫₀^∞ r^{n-1} G(r²) dr`. -/

@@ -15,7 +15,11 @@ public import TauCeti.Topology.EMetricSpace.BoundedVariation
 Cumulative signed variation controls distances between values of a metric-valued function.
 In particular, the function is constant on each fibre of cumulative variation, allowing an
 arclength factorization even when the original curve has pauses. For locally bounded-variation
-functions, continuity of cumulative variation is equivalent to continuity of the function.
+functions, continuity of cumulative variation is equivalent to continuity of the function, and on a
+closed interval `[c, d] ⊆ s` on which the function is continuous, cumulative variation is continuous
+(`LocallyBoundedVariationOn.continuousOn_variationOnFromTo_Icc`). On an interval `[c, x] ⊆ s`
+cumulative variation at `x` is its value at `c` plus the variation on `[c, x]`
+(`LocallyBoundedVariationOn.variationOnFromTo_eq_add_toReal_eVariationOn_Icc`).
 
 The file also records that cumulative variation only depends on the function on `s`
 (`variationOnFromTo.eq_of_eqOn`), and the antitone counterpart
@@ -25,6 +29,12 @@ Any two lower (resp. upper) bounds of `s` give the same cumulative variation
 Cumulative variation on a subsingleton set vanishes (`variationOnFromTo.eq_zero_of_subsingleton`),
 and on `Icc a b` the cumulative variation from `a` to `b` is the total variation
 (`variationOnFromTo.eq_toReal_eVariationOn_Icc`).
+
+For real-parameter curves, adding the parameter to cumulative variation gives the strictly
+increasing variation clock `t ↦ variationOnFromTo γ s a t + (t - a)`
+(`LocallyBoundedVariationOn.strictMonoOn_variationOnFromTo_add_sub`), whose increments split as
+the increments of cumulative variation plus those of the parameter
+(`LocallyBoundedVariationOn.abs_sub_variationOnFromTo_add_sub`).
 -/
 
 public section
@@ -177,6 +187,50 @@ theorem edist_le_ofReal_variationOnFromTo_sub (hf : LocallyBoundedVariationOn f 
     ENNReal.ofReal_toReal (hf x y hx hy)]
   exact eVariationOn.edist_le f ⟨hx, le_rfl, hxy⟩ ⟨hy, hxy, le_rfl⟩
 
+/-- On an interval `[c, x] ⊆ s`, `c ≤ x`, the cumulative variation from `a ∈ s` at `x` is its value
+at `c` plus the variation on `[c, x]`. -/
+theorem variationOnFromTo_eq_add_toReal_eVariationOn_Icc (hf : LocallyBoundedVariationOn f s)
+    {a c x : α} (ha : a ∈ s) (hcx : Icc c x ⊆ s) (hle : c ≤ x) :
+    variationOnFromTo f s a x = variationOnFromTo f s a c + (eVariationOn f (Icc c x)).toReal := by
+  rw [← variationOnFromTo.add hf ha (hcx (left_mem_Icc.2 hle)) (hcx (right_mem_Icc.2 hle)),
+    variationOnFromTo.eq_of_le _ _ hle, inter_eq_right.2 hcx]
+
+end LocallyBoundedVariationOn
+
+/-! ### The variation clock
+
+Adding the parameter to cumulative variation gives the strictly increasing clock
+`t ↦ variationOnFromTo γ s a t + (t - a)`. Unlike cumulative variation alone, it does not stop
+while the curve pauses. -/
+
+namespace LocallyBoundedVariationOn
+
+variable {X : Type*} [TopologicalSpace X] [WeakPseudoEMetricSpace X] {γ : ℝ → X} {s : Set ℝ}
+  {a : ℝ}
+
+/-- The variation clock `t ↦ variationOnFromTo γ s a t + (t - a)` of a curve of locally bounded
+variation is strictly increasing on `s`. -/
+theorem strictMonoOn_variationOnFromTo_add_sub (hγ : LocallyBoundedVariationOn γ s)
+    (ha : a ∈ s) : StrictMonoOn (fun t ↦ variationOnFromTo γ s a t + (t - a)) s := by
+  intro x hx y hy hxy
+  have := variationOnFromTo.monotoneOn hγ ha hx hy hxy.le
+  dsimp only
+  linarith
+
+/-- The increment of the variation clock is the increment of cumulative variation plus the
+increment of the parameter, in absolute value. -/
+theorem abs_sub_variationOnFromTo_add_sub (hγ : LocallyBoundedVariationOn γ s)
+    (ha : a ∈ s) {x y : ℝ} (hx : x ∈ s) (hy : y ∈ s) :
+    |(variationOnFromTo γ s a x + (x - a)) - (variationOnFromTo γ s a y + (y - a))| =
+      |variationOnFromTo γ s a x - variationOnFromTo γ s a y| + |x - y| := by
+  rcases le_total x y with hxy | hyx
+  · have := variationOnFromTo.monotoneOn hγ ha hx hy hxy
+    rw [abs_of_nonpos (by linarith), abs_of_nonpos (by linarith), abs_of_nonpos (by linarith)]
+    ring
+  · have := variationOnFromTo.monotoneOn hγ ha hy hx hyx
+    rw [abs_of_nonneg (by linarith), abs_of_nonneg (by linarith), abs_of_nonneg (by linarith)]
+    ring
+
 end LocallyBoundedVariationOn
 
 namespace LocallyBoundedVariationOn
@@ -242,6 +296,28 @@ theorem continuousWithinAt_variationOnFromTo_iff
       simp only [Function.comp_apply]
       rw [← variationOnFromTo.eq_of_le f s hy.2.le,
         variationOnFromTo.add hf ha hx hy.1]
+
+/-- On a closed interval `[c, d] ⊆ s` on which a function of locally bounded variation on `s` is
+continuous, its cumulative variation from a basepoint `a ∈ s` is continuous. Only continuity
+within `[c, d]` is asked, not within `s`: on `[c, d]` the cumulative variation is its value at `c`
+plus the cumulative variation within `[c, d]` from `c`. -/
+theorem continuousOn_variationOnFromTo_Icc (hf : LocallyBoundedVariationOn f s) {a c d : α}
+    (ha : a ∈ s) (hcd : Icc c d ⊆ s) (hcont : ContinuousOn f (Icc c d)) :
+    ContinuousOn (variationOnFromTo f s a) (Icc c d) := by
+  intro x hx
+  have hc : c ∈ Icc c d := left_mem_Icc.2 (hx.1.trans hx.2)
+  have hf' : LocallyBoundedVariationOn f (Icc c d) := fun y z hy hz ↦
+    (hf y z (hcd hy) (hcd hz)).mono (inter_subset_inter_left _ hcd)
+  -- On `[c, d]` both cumulative variations add the variation on `[c, y]` to their value at `c`.
+  have heq : EqOn (fun y ↦ variationOnFromTo f s a c + variationOnFromTo f (Icc c d) c y)
+      (variationOnFromTo f s a) (Icc c d) := fun y hy ↦ by
+    have hcy : Icc c y ⊆ Icc c d := Icc_subset_Icc_right hy.2
+    dsimp only
+    rw [hf.variationOnFromTo_eq_add_toReal_eVariationOn_Icc ha (hcy.trans hcd) hy.1,
+      hf'.variationOnFromTo_eq_add_toReal_eVariationOn_Icc hc hcy hy.1, variationOnFromTo.self,
+      zero_add]
+  exact (continuousWithinAt_const.add ((hf'.continuousWithinAt_variationOnFromTo_iff hc hx).2
+    (hcont x hx))).congr (fun y hy ↦ (heq hy).symm) (heq hx).symm
 
 end LocallyBoundedVariationOn
 
