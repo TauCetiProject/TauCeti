@@ -13,9 +13,14 @@ import Mathlib.MeasureTheory.Integral.Bochner.Basic
 # The canonical pseudometric of a random field
 
 The canonical pseudometric of a real random field `f : T → Ω → ℝ` under a measure `P` is
-`d(s, t) = (E (f s − f t)²)^{1/2}`, the `L²(P)` distance between `f s` and `f t`. It is the
-metric for which the sample-path regularity of a Gaussian field is measured: covering numbers,
-metric entropy and moduli of continuity of a field are all taken with respect to `d`.
+`d(s, t) = (E (f s − f t)²)^{1/2}`. For a second-order field it is the `L²(P)` distance between
+`f s` and `f t` (`TauCeti.IsSecondOrderField.canonicalDist_eq_dist`). It is the metric for which
+the sample-path regularity of a Gaussian field is measured: covering numbers, metric entropy and
+moduli of continuity of a field are all taken with respect to `d`.
+
+The definition uses the Bochner integral, so when `(f s − f t)²` is not integrable it gives the
+junk value `d(s, t) = 0` rather than `∞`. The intended meaning of `d` and of everything built
+from it is therefore the one for second-order fields.
 
 ## Main definitions
 
@@ -50,7 +55,9 @@ variable {Ω T : Type*} [MeasurableSpace Ω] {f : T → Ω → ℝ} {P : Measure
 
 /-- The **canonical pseudometric** `d(s, t) = (E (f s − f t)²)^{1/2}` of a real random field
 `f` under `P`. It is a pseudometric on `T` when `f` is a second-order field
-(`TauCeti.IsSecondOrderField.canonicalPseudoMetricSpace`). -/
+(`TauCeti.IsSecondOrderField.canonicalPseudoMetricSpace`), and then it is the `L²(P)` distance
+between `f s` and `f t` (`TauCeti.IsSecondOrderField.canonicalDist_eq_dist`). When
+`(f s − f t)²` is not integrable, `canonicalDist f P s t` takes the junk value `0`. -/
 def canonicalDist (f : T → Ω → ℝ) (P : Measure Ω) (s t : T) : ℝ :=
   √(∫ ω, (f s ω - f t ω) ^ 2 ∂P)
 
@@ -82,11 +89,9 @@ namespace IsSecondOrderField
 between `f s` and `f t`. -/
 theorem canonicalDist_eq_dist (hf : IsSecondOrderField f P) (s t : T) :
     canonicalDist f P s t = dist ((hf.memLp s).toLp (f s)) ((hf.memLp t).toLp (f t)) := by
-  rw [dist_eq_norm, ← MemLp.toLp_sub, Lp.norm_toLp,
-    ((hf.memLp s).sub (hf.memLp t)).eLpNorm_eq_integral_rpow_norm two_ne_zero
-      ENNReal.ofNat_ne_top, ENNReal.toReal_ofReal (by positivity), canonicalDist_def,
-    Real.sqrt_eq_rpow]
-  simp
+  rw [canonicalDist_def, dist_eq_norm, ← MemLp.toLp_sub]
+  simp (disch := positivity) [Lp.norm_toLp, ENNReal.toReal_ofReal, Real.sqrt_eq_rpow,
+    ((hf.memLp s).sub (hf.memLp t)).eLpNorm_eq_integral_rpow_norm two_ne_zero ENNReal.ofNat_ne_top]
 
 /-- The **triangle inequality** for the canonical distance of a second-order field. -/
 theorem canonicalDist_triangle (hf : IsSecondOrderField f P) (r s t : T) :

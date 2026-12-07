@@ -26,6 +26,11 @@ for `d` on which the sample-path theory of Gaussian fields rests:
 * `TauCeti.entropyIntegral f P δ`: the entropy integral `∫_0^δ H(ε)^{1/2} dε`, a lower
   Lebesgue integral valued in `ℝ≥0∞`.
 
+These quantities have their intended meaning only for second-order fields: `canonicalDist`
+takes the junk value `0` on increments `f s − f t` that are not square integrable, so for other
+fields they can degenerate (for instance the diameter can be `0`, giving `N(ε) = 1` and a zero
+entropy integral).
+
 The entropy integral is the quantity in Dudley's bound on the expected supremum of a centred
 Gaussian field and in the continuity criteria derived from it.
 
@@ -63,7 +68,8 @@ variable {Ω T : Type*} [MeasurableSpace Ω] {f : T → Ω → ℝ} {P : Measure
 /-! ### The diameter -/
 
 /-- The diameter `sup_{s, t} d(s, t)` of the index set of a field `f` for its canonical
-pseudometric `d`, in `[0, ∞]`. -/
+pseudometric `d`, in `[0, ∞]`. It is infinite only when `d` is unbounded; increments that are
+not square integrable contribute the junk value `d = 0` rather than `∞`. -/
 def canonicalDiam (f : T → Ω → ℝ) (P : Measure Ω) : ℝ≥0∞ :=
   ⨆ (s : T) (t : T), ENNReal.ofReal (canonicalDist f P s t)
 
@@ -109,11 +115,18 @@ theorem le_canonicalCoveringNumber_iff {ε : ℝ} {n : ℕ∞} :
       ∀ C : Finset T, (∀ t, ∃ c ∈ C, canonicalDist f P t c ≤ ε) → n ≤ C.card :=
   le_iInf₂_iff
 
+/-- The covering number is less than `n` exactly when there is a cover by fewer than `n` closed
+balls of radius `ε`. -/
+theorem canonicalCoveringNumber_lt_iff {ε : ℝ} {n : ℕ∞} :
+    canonicalCoveringNumber f P ε < n ↔
+      ∃ C : Finset T, (∀ t, ∃ c ∈ C, canonicalDist f P t c ≤ ε) ∧ (C.card : ℕ∞) < n := by
+  simp [canonicalCoveringNumber, iInf_lt_iff]
+
 /-- The covering number is finite exactly when there is a finite cover. -/
 theorem canonicalCoveringNumber_lt_top_iff {ε : ℝ} :
     canonicalCoveringNumber f P ε < ⊤ ↔
       ∃ C : Finset T, ∀ t, ∃ c ∈ C, canonicalDist f P t c ≤ ε := by
-  simp [canonicalCoveringNumber, iInf_lt_iff]
+  simp [canonicalCoveringNumber_lt_iff]
 
 /-- The covering number `N` is antitone in the radius. -/
 theorem canonicalCoveringNumber_antitone : Antitone (canonicalCoveringNumber f P) :=
@@ -149,9 +162,8 @@ at most `2ε`. -/
 theorem IsSecondOrderField.canonicalDiam_le_of_canonicalCoveringNumber_le_one
     (hf : IsSecondOrderField f P) {ε : ℝ} (h : canonicalCoveringNumber f P ε ≤ 1) :
     canonicalDiam f P ≤ ENNReal.ofReal (2 * ε) := by
-  obtain ⟨C, hC, hcard⟩ : ∃ C : Finset T, (∀ t, ∃ c ∈ C, canonicalDist f P t c ≤ ε) ∧
-      (C.card : ℕ∞) < 2 := by
-    simpa [canonicalCoveringNumber, iInf_lt_iff] using h.trans_lt (by norm_num : (1 : ℕ∞) < 2)
+  obtain ⟨C, hC, hcard⟩ :=
+    canonicalCoveringNumber_lt_iff.mp (h.trans_lt (by norm_num : (1 : ℕ∞) < 2))
   have hC1 : C.card ≤ 1 := by
     have : C.card < 2 := by exact_mod_cast hcard
     omega
@@ -179,19 +191,29 @@ theorem sqrtEntropy_of_ne_top {ε : ℝ} (h : canonicalCoveringNumber f P ε ≠
     sqrtEntropy f P ε = ENNReal.ofReal √(Real.log (canonicalCoveringNumber f P ε).toNat) := by
   simp [sqrtEntropy, h]
 
+/-- A lower bound `n ≤ N(ε)` on the covering number gives the lower bound `(log n)^{1/2}` on
+`H(ε)^{1/2}`. -/
+theorem ofReal_sqrt_log_le_sqrtEntropy {ε : ℝ} {n : ℕ}
+    (h : (n : ℕ∞) ≤ canonicalCoveringNumber f P ε) :
+    ENNReal.ofReal √(Real.log n) ≤ sqrtEntropy f P ε := by
+  by_cases hN : canonicalCoveringNumber f P ε = ⊤
+  · exact (sqrtEntropy_eq_top_iff.mpr hN).symm ▸ le_top
+  rw [sqrtEntropy_of_ne_top hN]
+  refine ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt ?_)
+  have hn : n ≤ (canonicalCoveringNumber f P ε).toNat := by
+    simpa using ENat.toNat_le_toNat h hN
+  rcases Nat.eq_zero_or_pos n with rfl | h0
+  · simpa using Real.log_natCast_nonneg _
+  · exact Real.log_le_log (by exact_mod_cast h0) (by exact_mod_cast hn)
+
 /-- `H^{1/2}` is antitone in the radius. -/
 theorem sqrtEntropy_antitone : Antitone (sqrtEntropy f P) := by
   intro ε ε' hεε'
-  by_cases h : canonicalCoveringNumber f P ε = ⊤
-  · exact (sqrtEntropy_eq_top_iff.mpr h).symm ▸ le_top
   have hle := canonicalCoveringNumber_antitone (f := f) (P := P) hεε'
-  have h' : canonicalCoveringNumber f P ε' ≠ ⊤ := ne_top_of_le_ne_top h hle
-  rw [sqrtEntropy_of_ne_top h, sqrtEntropy_of_ne_top h']
-  refine ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt ?_)
-  have hn := ENat.toNat_le_toNat hle h
-  rcases Nat.eq_zero_or_pos (canonicalCoveringNumber f P ε').toNat with h0 | h0
-  · simpa [h0] using Real.log_natCast_nonneg _
-  · exact Real.log_le_log (by exact_mod_cast h0) (by exact_mod_cast hn)
+  by_cases h' : canonicalCoveringNumber f P ε' = ⊤
+  · exact (sqrtEntropy_eq_top_iff.mpr (top_unique (h' ▸ hle))).symm ▸ le_top
+  rw [sqrtEntropy_of_ne_top h']
+  exact ofReal_sqrt_log_le_sqrtEntropy ((ENat.natCast_toNat h').trans_le hle)
 
 /-- `H(ε)^{1/2} = 0` once `ε ≥ diam T`. -/
 theorem sqrtEntropy_eq_zero_of_canonicalDiam_le {ε : ℝ} (hε : 0 ≤ ε)
@@ -281,13 +303,7 @@ theorem IsSecondOrderField.canonicalDiam_lt_top_of_entropyIntegral_lt_top
       by_contra! hlt
       exact (hf.canonicalDiam_le_of_canonicalCoveringNumber_le_one
         (Order.le_of_lt_add_one hlt)).not_gt (htop ▸ ENNReal.ofReal_lt_top)
-    by_cases hN : canonicalCoveringNumber f P ε = ⊤
-    · exact (sqrtEntropy_eq_top_iff.mpr hN).symm ▸ le_top
-    rw [sqrtEntropy_of_ne_top hN]
-    have h2' : 2 ≤ (canonicalCoveringNumber f P ε).toNat := by
-      simpa using ENat.toNat_le_toNat h2 hN
-    exact ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt
-      (Real.log_le_log two_pos (by exact_mod_cast h2')))
+    exact_mod_cast ofReal_sqrt_log_le_sqrtEntropy (n := 2) (by exact_mod_cast h2)
   refine h.ne (ENNReal.eq_top_of_forall_nnreal_le fun r ↦ ?_)
   calc (r : ℝ≥0∞) = ENNReal.ofReal √(Real.log 2) * ENNReal.ofReal (r / √(Real.log 2)) := by
         rw [← ENNReal.ofReal_mul hlog.le, mul_div_cancel₀ _ hlog.ne', ENNReal.ofReal_coe_nnreal]
