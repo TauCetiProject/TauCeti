@@ -7,7 +7,10 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.LU
 
-import TauCeti.Algebra.BigOperators.Finset.PartialSum
+public import TauCeti.Algebra.BigOperators.Finset.PartialSum
+
+import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.Order.Fin.Basic
 
 /-!
 # Gaussian elimination without pivoting
@@ -21,7 +24,8 @@ row `i > k` the multiple `A i k / A k k` of row `k`, in the columns `j ≥ k`. A
 A stage changes only the entries `(i, j)` with `k < i` and `k ≤ j`. So row `i` is final after
 stage `i`, and column `j` is final after stage `j`; when the pivot of stage `j` is nonzero, that
 stage clears column `j` below the diagonal. Accumulating the stages gives, for every row `i` and
-every `m ≤ i`, the identity `A i c = (gaussReduced A m) i c + ∑_{j < m} l_ij u_jc` with
+every `m ≤ i`, the identity `A i c = (gaussReduced A m) i c + ∑_{j < m} l_ij u_jc` (a
+`TauCeti.prefixSum`) with
 `u = gaussReduced A n`, provided the pivots of the stages before `m - 1` are nonzero. Taking
 `m = i` gives `A = gaussLower A * gaussReduced A n` row by row, and taking `m = k` for the rows
 below `k` gives the Schur complement form of the reduced matrix.
@@ -35,7 +39,7 @@ below `k` gives the Schur complement form of the reduced matrix.
 
 ## Main results
 
-* `Matrix.apply_eq_gaussReduced_add_sum`: the accumulated stages, row by row.
+* `Matrix.apply_eq_gaussReduced_add_prefixSum`: the accumulated stages, row by row.
 * `Matrix.isLU_gaussLower_gaussReduced`: if the first `n - 1` pivots are nonzero, then
   `A = gaussLower A * gaussReduced A n` is an LU factorization.
 * `Matrix.isLU_leadingBlock_gaussLower_gaussReduced`: while the earlier pivots are nonzero, the
@@ -101,7 +105,8 @@ theorem gaussStep_apply_of_lt_of_le (A : Matrix (Fin n) (Fin n) K) {k i j : Fin 
 theorem gaussStep_eq_self_of_apply_self_eq_zero (A : Matrix (Fin n) (Fin n) K) {k : Fin n}
     (h : A k k = 0) : gaussStep A k = A := by
   ext i j
-  rw [gaussStep_apply, h, div_zero, zero_mul, sub_zero, ite_self]
+  rw [gaussStep_apply, h]
+  simp
 
 /-- The matrix after `k` stages of Gaussian elimination without pivoting; `gaussReduced A 0` is
 `A`, and the stages beyond `n` change nothing. -/
@@ -208,17 +213,8 @@ theorem gaussReduced_apply_self (A : Matrix (Fin n) (Fin n) K) {m : ℕ} {i : Fi
 theorem gaussReduced_apply_eq_zero (A : Matrix (Fin n) (Fin n) K) {m : ℕ} {i j : Fin n}
     (hji : j < i) (hjm : (j : ℕ) < m) (hp : gaussPivot A j ≠ 0) : gaussReduced A m i j = 0 := by
   rw [gaussReduced_apply_of_lt A hjm, gaussReduced_succ A j.isLt, Fin.eta,
-    gaussStep_apply_of_lt_of_le _ hji le_rfl, ← gaussPivot_def, div_mul_cancel₀ _ hp, sub_self]
-
-/-- If the first `n - 1` pivots are nonzero, then the matrix after `n` stages is upper
-triangular. -/
-theorem isUpperTriangular_gaussReduced (A : Matrix (Fin n) (Fin n) K)
-    (h : ∀ k : Fin n, (k : ℕ) + 1 < n → gaussPivot A k ≠ 0) :
-    (gaussReduced A n).IsUpperTriangular := by
-  intro i j hji
-  -- `IsUpperTriangular` is `BlockTriangular id`, so `hji` compares `id`-images
-  have hji : j < i := hji
-  exact gaussReduced_apply_eq_zero A hji j.isLt (h j (by have := i.isLt; omega))
+    gaussStep_apply_of_lt_of_le _ hji le_rfl, ← gaussPivot_def]
+  simp [div_mul_cancel₀ _ hp]
 
 /-! ### Elimination computes the LU factorization -/
 
@@ -233,8 +229,8 @@ private theorem gaussReduced_succ_apply_eq_sub (A : Matrix (Fin n) (Fin n) K) {m
   have hpi : (⟨m, hmn⟩ : Fin n) < i := Fin.lt_def.2 hmi
   rcases lt_or_ge (c : ℕ) m with hc | hc
   · rw [gaussReduced_succ_apply_of_lt A hc,
-      gaussReduced_apply_eq_zero A (Fin.lt_def.2 hc : c < ⟨m, hmn⟩) c.isLt (h c hc), mul_zero,
-      sub_zero]
+      gaussReduced_apply_eq_zero A (Fin.lt_def.2 hc : c < ⟨m, hmn⟩) c.isLt (h c hc)]
+    simp
   · rw [gaussReduced_succ A hmn, gaussStep_apply_of_lt_of_le _ hpi (Fin.le_def.2 hc),
       gaussLower_apply_of_lt A hpi, gaussPivot_def,
       gaussReduced_apply_of_le A (m := n) (i := ⟨m, hmn⟩) hmn.le]
@@ -242,23 +238,17 @@ private theorem gaussReduced_succ_apply_eq_sub (A : Matrix (Fin n) (Fin n) K) {m
 /-- **Accumulated elimination.** If the pivots of the stages `j` with `j + 1 < m` are nonzero,
 then for every row `i ≥ m`, `A i c` is the entry of the matrix after `m` stages plus the sum over
 the stages `j < m` of the multiplier `l_ij` times the entry `(j, c)` of the final matrix. -/
-theorem apply_eq_gaussReduced_add_sum (A : Matrix (Fin n) (Fin n) K) {m : ℕ} {i : Fin n}
+theorem apply_eq_gaussReduced_add_prefixSum (A : Matrix (Fin n) (Fin n) K) {m : ℕ} {i : Fin n}
     (hm : m ≤ (i : ℕ)) (h : ∀ j : Fin n, (j : ℕ) + 1 < m → gaussPivot A j ≠ 0) (c : Fin n) :
     A i c = gaussReduced A m i c +
-      ∑ j : Fin n, if (j : ℕ) < m then gaussLower A i j * gaussReduced A n j c else 0 := by
+      TauCeti.prefixSum m fun j ↦ gaussLower A i j * gaussReduced A n j c := by
   induction m with
   | zero => simp
   | succ m ih =>
     have hmn : m < n := by have := i.isLt; omega
-    set p : Fin n := ⟨m, hmn⟩
-    have hsplit (j : Fin n) :
-        (if (j : ℕ) < m + 1 then gaussLower A i j * gaussReduced A n j c else 0) =
-          (if (j : ℕ) < m then gaussLower A i j * gaussReduced A n j c else 0) +
-            if j = p then gaussLower A i j * gaussReduced A n j c else 0 := by
-      split_ifs <;> simp_all [p, Fin.ext_iff] <;> omega
     rw [ih (by omega) fun j hj ↦ h j (by omega),
-      gaussReduced_succ_apply_eq_sub A (by omega) (fun j hj ↦ h j (by omega)) c]
-    simp only [hsplit, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+      gaussReduced_succ_apply_eq_sub A (by omega) (fun j hj ↦ h j (by omega)) c,
+      TauCeti.prefixSum_succ hmn]
     abel
 
 /-- If the pivots of the stages `j` with `j + 1 < i` are nonzero, then row `i` of `A` is row `i`
@@ -266,31 +256,13 @@ of `gaussLower A * gaussReduced A n`. -/
 theorem apply_eq_gaussLower_mul_gaussReduced_apply (A : Matrix (Fin n) (Fin n) K) {i : Fin n}
     (h : ∀ j : Fin n, (j : ℕ) + 1 < i → gaussPivot A j ≠ 0) (c : Fin n) :
     A i c = (gaussLower A * gaussReduced A n) i c := by
-  have hsplit (j : Fin n) : gaussLower A i j * gaussReduced A n j c =
-      (if (j : ℕ) < i then gaussLower A i j * gaussReduced A n j c else 0) +
-        if j = i then gaussReduced A n j c else 0 := by
-    rcases lt_trichotomy j i with hj | rfl | hj
-    · simp [Fin.lt_def.1 hj, hj.ne]
-    · simp
-    · simp [gaussLower_apply_eq_zero_of_lt A hj, not_lt.2 (Fin.le_def.1 hj.le), hj.ne']
-  rw [apply_eq_gaussReduced_add_sum A le_rfl h c, Matrix.mul_apply,
-    Finset.sum_congr rfl fun j _ ↦ hsplit j]
-  simp only [Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-  rw [gaussReduced_apply_of_le A i.isLt.le, add_comm]
-
-/-- **Elimination computes the LU factorization.** If elimination without pivoting meets no zero
-pivot in its first `n - 1` stages, then `A = gaussLower A * gaussReduced A n` is an LU
-factorization. -/
-theorem isLU_gaussLower_gaussReduced (A : Matrix (Fin n) (Fin n) K)
-    (h : ∀ k : Fin n, (k : ℕ) + 1 < n → gaussPivot A k ≠ 0) :
-    IsLU A (gaussLower A) (gaussReduced A n) where
-  isLowerTriangular := isLowerTriangular_gaussLower A
-  left_apply_self := gaussLower_apply_self A
-  isUpperTriangular := isUpperTriangular_gaussReduced A h
-  mul_eq := by
-    ext i c
-    exact (apply_eq_gaussLower_mul_gaussReduced_apply A
-      (fun j hj ↦ h j (by have := i.isLt; omega)) c).symm
+  -- The terms with `i < j` vanish, since `gaussLower A` is lower triangular.
+  rw [Matrix.mul_apply, ← Finset.sum_filter_of_ne (p := fun j : Fin n ↦ (j : ℕ) < i + 1)
+      fun j _ hne ↦ by_contra fun hj ↦ hne (by
+        rw [gaussLower_apply_eq_zero_of_lt A (Fin.lt_def.2 (by omega)), zero_mul]),
+    ← TauCeti.prefixSum_def, TauCeti.prefixSum_succ i.isLt, Fin.eta, gaussLower_apply_self,
+    one_mul, apply_eq_gaussReduced_add_prefixSum A le_rfl h c,
+    gaussReduced_apply_of_le A i.isLt.le, add_comm]
 
 /-- If the pivots of the stages `j` with `j + 1 < k` are nonzero, then the leading principal block
 of order `k` of `A` is the product of those of `gaussLower A` and `gaussReduced A n`. -/
@@ -329,6 +301,21 @@ theorem isLU_leadingBlock_gaussLower_gaussReduced (A : Matrix (Fin n) (Fin n) K)
   isUpperTriangular := isUpperTriangular_leadingBlock_gaussReduced A k hk h
   mul_eq := (leadingBlock_eq_gaussLower_mul_gaussReduced A k hk h).symm
 
+/-- If the first `n - 1` pivots are nonzero, then the matrix after `n` stages is upper
+triangular. -/
+theorem isUpperTriangular_gaussReduced (A : Matrix (Fin n) (Fin n) K)
+    (h : ∀ k : Fin n, (k : ℕ) + 1 < n → gaussPivot A k ≠ 0) :
+    (gaussReduced A n).IsUpperTriangular := by
+  simpa only [leadingBlock_self] using isUpperTriangular_leadingBlock_gaussReduced A n le_rfl h
+
+/-- **Elimination computes the LU factorization.** If elimination without pivoting meets no zero
+pivot in its first `n - 1` stages, then `A = gaussLower A * gaussReduced A n` is an LU
+factorization. -/
+theorem isLU_gaussLower_gaussReduced (A : Matrix (Fin n) (Fin n) K)
+    (h : ∀ k : Fin n, (k : ℕ) + 1 < n → gaussPivot A k ≠ 0) :
+    IsLU A (gaussLower A) (gaussReduced A n) := by
+  simpa only [leadingBlock_self] using isLU_leadingBlock_gaussLower_gaussReduced A n le_rfl h
+
 end DivisionRing
 
 /-! ### Pivots, leading minors and Schur complements -/
@@ -355,12 +342,12 @@ theorem gaussPivot_ne_zero_of_det_leadingBlock_ne_zero (A : Matrix (Fin n) (Fin 
     (hk : (k : ℕ) < m) : gaussPivot A k ≠ 0 := by
   induction k using WellFoundedLT.induction with
   | _ k ih =>
-    have hdet := h (k + 1) k.isLt hk
-    rw [det_leadingBlock_eq_prod_gaussPivot A (k + 1) k.isLt fun i hi ↦
-      ih i (Fin.lt_def.2 (by omega)) (by omega)] at hdet
-    have hlast : Fin.castLE k.isLt (Fin.last k) = k := Fin.ext (by simp)
-    have := Finset.prod_ne_zero_iff.1 hdet (Fin.last k) (Finset.mem_univ _)
-    rwa [hlast] at this
+    -- The last diagonal entry of the factorization of the leading block of order `k + 1`.
+    have hU := (isLU_leadingBlock_gaussLower_gaussReduced A (k + 1) k.isLt fun i hi ↦
+      ih i (Fin.lt_def.2 (by omega)) (by omega)).right_apply_self_ne_zero (Fin.last k)
+      (by simpa only [Fin.val_last, leadingBlock_self] using h (k + 1) k.isLt hk)
+    rwa [leadingBlock_apply, gaussReduced_apply_self A (Fin.castLE _ _).isLt.le,
+      show Fin.castLE k.isLt (Fin.last k) = k from Fin.ext (by simp)] at hU
 
 /-- **Pivots and minors.** Elimination without pivoting meets no zero pivot in its first `n - 1`
 stages exactly when the proper leading principal minors, of orders `0, …, n - 1`, are
@@ -373,22 +360,6 @@ theorem gaussPivot_ne_zero_iff (A : Matrix (Fin n) (Fin n) K) :
     exact Finset.prod_ne_zero_iff.2 fun i _ ↦ h _ (by simp only [Fin.val_castLE]; omega)
   · exact gaussPivot_ne_zero_of_det_leadingBlock_ne_zero A
       (fun j hj hjm ↦ h j (by omega)) k (m := n - 1) (by omega)
-
-/-- The rows `b < k` of `A` in terms of the leading blocks of order `k` of the factors, while the
-pivots of the stages `j` with `j + 1 < k` are nonzero. -/
-private theorem apply_castLE_eq_sum_gaussLower_mul (A : Matrix (Fin n) (Fin n) K) (k : ℕ)
-    (hk : k ≤ n) (h : ∀ c : Fin n, (c : ℕ) + 1 < k → gaussPivot A c ≠ 0) (b : Fin k)
-    (j : Fin n) : A (Fin.castLE hk b) j = ∑ b' : Fin k, gaussLower A (Fin.castLE hk b)
-      (Fin.castLE hk b') * gaussReduced A n (Fin.castLE hk b') j := by
-  rw [apply_eq_gaussLower_mul_gaussReduced_apply A
-    (fun c hc ↦ h c (by simp only [Fin.val_castLE] at hc; omega)) j, Matrix.mul_apply]
-  -- The terms with `k ≤ j'` vanish, since `gaussLower A` is lower triangular.
-  rw [← Finset.sum_filter_of_ne (p := fun j' : Fin n ↦ (j' : ℕ) < k) fun j' _ hne ↦ ?_,
-    ← TauCeti.prefixSum_def, TauCeti.prefixSum_eq_sum_castLE hk]
-  by_contra hkj
-  rw [gaussLower_apply_eq_zero_of_lt A (Fin.lt_def.2 (by simp only [Fin.val_castLE]; omega)),
-    zero_mul] at hne
-  exact hne rfl
 
 /-- **Reduced matrices are Schur complements.** If the leading principal minors of the orders
 `j ≤ k` are nonzero, then after `k` stages the rows `i ≥ k` of the reduced matrix are the rows of
@@ -405,42 +376,39 @@ theorem gaussReduced_eq_schurComplement (A : Matrix (Fin n) (Fin n) K) (k : ℕ)
   have hH : ∀ c : Fin n, (c : ℕ) + 1 < k → gaussPivot A c ≠ 0 := fun c hc ↦ hp c (by omega)
   set L := (gaussLower A).leadingBlock k hk
   set U := (gaussReduced A n).leadingBlock k hk
-  have hLU := leadingBlock_eq_gaussLower_mul_gaussReduced A k hk hH
-  have hL : L.det = 1 :=
-    (isLU_leadingBlock_gaussLower_gaussReduced A k hk hH).blockUnitriangular.det_eq_one
+  have hLU := isLU_leadingBlock_gaussLower_gaussReduced A k hk hH
+  have hL : IsUnit L.det := by rw [hLU.blockUnitriangular.det_eq_one]; exact isUnit_one
   have hU : IsUnit U.det := by
     have := h k le_rfl
-    rw [hLU, det_mul, hL, one_mul] at this
-    exact this.isUnit
+    rw [← hLU.mul_eq, det_mul] at this
+    exact (right_ne_zero_of_mul this).isUnit
   -- the multipliers of row `i` and column `j` of the final matrix, on the first `k` indices
   set x : Fin k → K := fun b ↦ gaussLower A i (Fin.castLE hk b)
   set y : Fin k → K := fun b ↦ gaussReduced A n (Fin.castLE hk b) j
-  have hsum (c : Fin n) : (∑ j' : Fin n, if (j' : ℕ) < k then
-      gaussLower A i j' * gaussReduced A n j' c else 0) =
-        ∑ b : Fin k, x b * gaussReduced A n (Fin.castLE hk b) c := by
-    rw [← Finset.sum_filter, ← TauCeti.prefixSum_def, TauCeti.prefixSum_eq_sum_castLE hk]
   have hrow (a : Fin k) : A i (Fin.castLE hk a) = (x ᵥ* U) a := by
-    rw [apply_eq_gaussReduced_add_sum A hi hH, gaussReduced_apply_eq_zero A
+    rw [apply_eq_gaussReduced_add_prefixSum A hi hH, gaussReduced_apply_eq_zero A
       (Fin.lt_def.2 (by simp only [Fin.val_castLE]; omega)) (by simp) (hp _ (by simp)),
-      zero_add, hsum]
-    simp [vecMul, dotProduct, U]
+      zero_add, TauCeti.prefixSum_eq_sum_castLE hk]
+    simp [vecMul, dotProduct, U, x]
   have hcol (b : Fin k) : A (Fin.castLE hk b) j = (L *ᵥ y) b := by
-    rw [apply_castLE_eq_sum_gaussLower_mul A k hk hH b j]
-    simp [mulVec, dotProduct, L, y]
-  have hM : U * (A.leadingBlock k hk)⁻¹ * L = 1 := by
-    rw [hLU, Matrix.mul_inv_rev, ← Matrix.mul_assoc, mul_nonsing_inv _ hU, Matrix.one_mul,
-      nonsing_inv_mul _ (by rw [hL]; exact isUnit_one)]
+    -- the first `k` rows of `gaussLower A * gaussReduced A n` only see the leading block of
+    -- `gaussLower A`
+    have := congrFun (congrFun ((isLowerTriangular_gaussLower A).submatrix_mul (gaussReduced A n)
+      (Fin.castLE_injective hk) (Fin.isLowerSet_range_castLE hk) id) b) j
+    rw [apply_eq_gaussLower_mul_gaussReduced_apply A
+      (fun c hc ↦ hH c (by simp only [Fin.val_castLE] at hc; omega)) j]
+    simpa [mulVec, dotProduct, L, y, leadingBlock_eq_submatrix, Matrix.mul_apply] using this
+  have hM : U * ((A.leadingBlock k hk)⁻¹ * L) = 1 := by
+    rw [← hLU.mul_eq, mul_inv_rev, Matrix.mul_assoc, mul_nonsing_inv_cancel_left U _ hU,
+      nonsing_inv_mul _ hL]
   have hdouble : ∑ a : Fin k, ∑ b : Fin k,
       A i (Fin.castLE hk a) * (A.leadingBlock k hk)⁻¹ a b * A (Fin.castLE hk b) j = x ⬝ᵥ y := by
     simp_rw [hrow, hcol]
-    have h2 (u v : Fin k → K) (M : Matrix (Fin k) (Fin k) K) :
-        ∑ a, ∑ b, u a * M a b * v b = u ⬝ᵥ (M *ᵥ v) := by
-      simp only [dotProduct, mulVec, Finset.mul_sum, mul_assoc]
-    rw [h2, ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec, hM, one_mulVec]
-  have hT := apply_eq_gaussReduced_add_sum A hi hH j
-  rw [hsum] at hT
+    rw [Finset.sum_comm, ← dot_mulVec_eq_sum_sum, ← dotProduct_mulVec]
+    simp only [mulVec_mulVec, hM, one_mulVec]
+  have hT := apply_eq_gaussReduced_add_prefixSum A hi hH j
+  rw [TauCeti.prefixSum_eq_sum_castLE hk] at hT
   rw [hdouble]
-  simp only [dotProduct, y]
   exact eq_sub_of_add_eq hT.symm
 
 end Field
