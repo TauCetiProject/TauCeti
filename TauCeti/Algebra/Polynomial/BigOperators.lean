@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Antidiag.Finsupp
 public import Mathlib.Algebra.Polynomial.BigOperators
 public import Mathlib.Algebra.Polynomial.Monic
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Tactic.Abel
 
 /-!
@@ -20,6 +22,11 @@ factors in the degrees `n i`. Mathlib proves this for a uniform bound `n`
 (`Polynomial.coeff_mul_add_eq_of_natDegree_le`); here the bounds may vary with the factor. This is
 what is needed to read off the top coefficient of a determinant whose columns have different
 degree bounds.
+
+Without degree bounds, the coefficient of `Xⁿ` in a finite product is the sum, over the ways of
+writing `n` as a sum of degrees `l i` indexed by the factors (`Finset.finsuppAntidiag`), of the
+products of the coefficients `(f i).coeff (l i)` (`Polynomial.coeff_prod`), as for power series
+(`PowerSeries.coeff_prod`).
 
 A product of monomials over a list is the monomial of the summed degrees and the ordered product
 of the coefficients.
@@ -146,6 +153,15 @@ theorem coeff_prod_sum_eq_of_natDegree_le (s : Finset ι) (f : ι → R[X]) (n :
     rw [prod_insert ha, sum_insert ha, prod_insert ha,
       coeff_mul_add_eq_of_natDegree_le (h a (mem_insert_self a s))
         ((natDegree_prod_le (s := s) (f := f)).trans (sum_le_sum hs)), ih hs]
+
+/-- The coefficient of `Xⁿ` in a finite product of polynomials is the sum, over the ways of
+writing `n` as a sum of degrees `l i` indexed by the factors, of the products of the coefficients
+`(f i).coeff (l i)`. -/
+theorem coeff_prod [DecidableEq ι] (f : ι → R[X]) (n : ℕ) (s : Finset ι) :
+    (∏ i ∈ s, f i).coeff n = ∑ l ∈ s.finsuppAntidiag n, ∏ i ∈ s, (f i).coeff (l i) := by
+  -- Read the product as a power series, where `PowerSeries.coeff_prod` computes the coefficient.
+  rw [← coeff_coe, ← coeToPowerSeries.ringHom_apply, map_prod, PowerSeries.coeff_prod]
+  simp only [coeToPowerSeries.ringHom_apply, coeff_coe]
 
 section ProductGrouping
 
