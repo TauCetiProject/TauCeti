@@ -218,28 +218,26 @@ private theorem exists_weakDerivStep_mollification (hp : p ≠ ∞) (φ : ContDi
         ((support_fderiv_subset ℝ).trans htsupp) hc₁ f)
   -- The mollification is the field of an element `w` of `W^{1,p}`.
   have hρi : Integrable ρ μ := hρ.continuous.integrable_of_hasCompactSupport hρc
-  have hρ'i : Integrable (fderiv ℝ ρ) μ :=
-    (hρ.continuous_fderiv one_ne_zero).integrable_of_hasCompactSupport (hρc.fderiv ℝ)
   have hDg : fderiv ℝ g = fderiv ℝ ρ ⋆[(lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F).precompL E, μ] f :=
     funext fun x ↦ (hd x).fderiv
-  obtain ⟨w, hw, hwD⟩ := WeakDerivStep.exists_prev_ae_eq_and_weakFDeriv_ae_eq_of_differentiableOn
-    (mu := μ) (Omega := ⊤) (p := p) (g := g) (fun x _ ↦ (hd x).differentiableAt)
-    (by simpa using hρi.memLp_convolution (lsmul ℝ ℝ) (Lp.memLp f) Fact.out)
-    (by simpa [hDg] using hρ'i.memLp_convolution ((lsmul ℝ ℝ).precompL E) (Lp.memLp f) Fact.out)
+  obtain ⟨w, hw, hwD⟩ := WeakDerivStep.exists_topBaseL_eq_convolutionLp hp hρc hρ f
   have hA' (c : ℝ) : ENNReal.ofReal c * A ≠ ∞ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top hA
   refine ⟨w, ?_, ?_, ?_⟩
   · have hdiff : f - WeakDerivStep.topBaseL _ w =ᵐ[μ] -fun x ↦ g x - f x := by
-      filter_upwards [Lp.coeFn_sub f (WeakDerivStep.topBaseL _ w),
-        hw.filter_mono Measure.ae_le_ae_restrict_coe_opens_top] with x hx hwx
-      rw [hx, Pi.sub_apply, WeakDerivStep.coeFn_topBaseL, ContinuousLinearMap.id_apply, hwx,
-        Pi.neg_apply, neg_sub]
+      rw [hw]
+      filter_upwards [Lp.coeFn_sub f (convolutionLp hp ρ μ f),
+        convolutionLp_ae_eq_convolution_coeFn hp hρi f] with x hx hwx
+      rw [hx, Pi.sub_apply, hwx, Pi.neg_apply, neg_sub]
     rw [Lp.norm_def, eLpNorm_congr_ae hdiff, eLpNorm_neg]
     simpa only [ENNReal.toReal_mul, ENNReal.toReal_ofReal ((norm_nonneg _).trans (hc₀ 0))] using
       ENNReal.toReal_mono (hA' _) hval
-  · rw [Lp.norm_def, eLpNorm_congr_ae hw, Measure.restrict_coe_opens_top, Lp.norm_def]
-    exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top f)
-      (eLpNorm_normed_convolution_le hp φ (Lp.memLp f))
-  · rw [Lp.norm_def, eLpNorm_congr_ae hwD, Measure.restrict_coe_opens_top]
+  · have h := WeakDerivStep.norm_topBaseL _ w
+    rw [hw, ← normedBumpLp_eq_convolutionLp, ContinuousLinearMap.id_apply] at h
+    rw [← h]
+    simpa using (normedBumpLp hp φ μ).le_of_opNorm_le (norm_normedBumpLp_le_one hp φ) f
+  · rw [Lp.norm_def,
+      eLpNorm_congr_ae ((hwD.filter_mono ae_restrict_le).trans hDg.symm.eventuallyEq),
+      Measure.restrict_coe_opens_top]
     simpa only [ENNReal.toReal_mul, ENNReal.toReal_ofReal ((norm_nonneg _).trans (hc₁ 0))] using
       ENNReal.toReal_mono (hA' _) hder
 
