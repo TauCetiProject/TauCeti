@@ -106,13 +106,11 @@ theorem infty_le_of_le_map_of_tendsto_iterate
     (mono : ∀ ⦃v w : lp (fun _ : ι ↦ ℝ) ∞⦄, (∀ i, v i ≤ w i) → ∀ i, T v i ≤ T w i)
     {v w : lp (fun _ : ι ↦ ℝ) ∞} (hv : ∀ i, v i ≤ T v i)
     (hw : Tendsto (fun k ↦ T^[k] v) atTop (𝓝 w)) (i : ι) : v i ≤ w i := by
-  have h (k : ℕ) (j : ι) : v j ≤ T^[k] v j := by
-    induction k generalizing j with
-    | zero => exact le_rfl
-    | succ k ih =>
-      rw [Function.iterate_succ_apply']
-      exact (hv j).trans (mono ih j)
-  exact ge_of_tendsto' (((lipschitzWith_one_eval ∞ i).continuous.tendsto _).comp hw) (h · i)
+  -- By definition, `≤` of the lifted preorder is the pointwise `≤` of the coercions.
+  let : Preorder (lp (fun _ : ι ↦ ℝ) ∞) := Preorder.lift fun u : lp (fun _ : ι ↦ ℝ) ∞ ↦ ⇑u
+  have hm : Monotone T := fun _ _ h ↦ mono h
+  exact ge_of_tendsto' (((lipschitzWith_one_eval ∞ i).continuous.tendsto _).comp hw)
+    fun k ↦ hm.monotone_iterate_of_le_map hv (Nat.zero_le k) i
 
 end lp
 

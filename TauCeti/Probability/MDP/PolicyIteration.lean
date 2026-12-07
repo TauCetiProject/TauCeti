@@ -38,6 +38,8 @@ policies, so the sequence is constant and optimal from step `|A|^|S| - 1` on.
 
 * `MDP.bellman_value_le_value_ofDet_of_isGreedy`, `MDP.value_le_value_ofDet_of_isGreedy`: a
   deterministic policy greedy for `V^σ` has value at least `T V^σ ≥ V^σ`;
+  `MDP.value_lt_value_ofDet_of_isGreedy`: for deterministic `σ`, strictly more wherever the
+  action of `σ` does not maximize the one-step value;
   `MDP.norm_value_ofDet_sub_optimalValue_le_of_isGreedy_value`: its distance to `V⋆` is at most
   `γ` times that of `V^σ`.
 * `MDP.exists_isPolicyIteration`: policy iteration can be started from every deterministic
@@ -97,6 +99,24 @@ theorem value_le_value_ofDet_of_isGreedy (hγ : γ < 1) (σ : S → PMF A) {π :
     (hπ : M.IsGreedy γ (M.value γ σ) π) (s : S) :
     M.value γ σ s ≤ M.value γ (ofDet π) s :=
   (M.value_le_bellman_value hγ σ s).trans (M.bellman_value_le_value_ofDet_of_isGreedy hγ σ hπ s)
+
+omit [Nonempty A] in
+/-- For `γ < 1`, a deterministic policy `π` greedy for the value of a deterministic policy `σ`
+does strictly better than `σ` at every state where the action of `σ` does not maximize the
+one-step value of `V^σ`. -/
+theorem value_lt_value_ofDet_of_isGreedy (hγ : γ < 1) (σ : S → A) {π : S → A}
+    (hπ : M.IsGreedy γ (M.value γ (ofDet σ)) π) {s : S} {a : A}
+    (ha : M.reward s (σ s) + γ * M.expect (M.value γ (ofDet σ)) s (σ s) <
+      M.reward s a + γ * M.expect (M.value γ (ofDet σ)) s a) :
+    M.value γ (ofDet σ) s < M.value γ (ofDet π) s := by
+  set V := M.value γ (ofDet σ)
+  have hV (s : S) : V s = M.reward s (σ s) + γ * M.expect V s (σ s) := by
+    rw [← M.bellmanEval_ofDet_apply, M.bellmanEval_value hγ]
+  refine M.lt_value_of_lt_bellmanEval hγ _ (fun s ↦ ?_) ?_
+  · rw [hV s, M.bellmanEval_ofDet_apply]
+    exact (M.isGreedy_iff γ V _).1 hπ s (σ s)
+  · rw [hV s, M.bellmanEval_ofDet_apply]
+    exact ha.trans_le ((M.isGreedy_iff γ V _).1 hπ s a)
 
 /-- **One step of policy iteration.** For `γ < 1`, a deterministic policy greedy for the value of
 a randomized stationary policy `σ` is at least `γ` times closer to the optimal value than `σ`. -/
@@ -178,22 +198,6 @@ theorem tendsto_value (hπ : M.IsPolicyIteration γ π) (hγ : γ < 1) :
   simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one γ.coe_nonneg
     (NNReal.coe_lt_one.2 hγ)).mul_const ‖M.value γ (ofDet (π 0)) - M.optimalValue γ‖
 
-omit [Nonempty A] in
-/-- For `γ < 1`, policy iteration improves the value strictly at every state where the current
-action does not maximize the one-step value of the current value. -/
-theorem value_lt_value_succ (hπ : M.IsPolicyIteration γ π) (hγ : γ < 1) {k : ℕ} {s : S}
-    {a : A} (ha : M.reward s (π k s) + γ * M.expect (M.value γ (ofDet (π k))) s (π k s) <
-      M.reward s a + γ * M.expect (M.value γ (ofDet (π k))) s a) :
-    M.value γ (ofDet (π k)) s < M.value γ (ofDet (π (k + 1))) s := by
-  set V := M.value γ (ofDet (π k))
-  have hV (s : S) : V s = M.reward s (π k s) + γ * M.expect V s (π k s) := by
-    rw [← M.bellmanEval_ofDet_apply, M.bellmanEval_value hγ]
-  refine M.lt_value_of_lt_bellmanEval hγ _ (fun s ↦ ?_) ?_
-  · rw [hV s, M.bellmanEval_ofDet_apply]
-    exact (M.isGreedy_iff γ V _).1 (hπ k) s (π k s)
-  · rw [hV s, M.bellmanEval_ofDet_apply]
-    exact ha.trans_le ((M.isGreedy_iff γ V _).1 (hπ k) s a)
-
 /-- For `γ < 1`, a policy of policy iteration that is not changed by the next step is optimal. -/
 theorem value_eq_optimalValue_of_apply_succ_eq (hπ : M.IsPolicyIteration γ π) (hγ : γ < 1)
     {k : ℕ} (hk : π (k + 1) = π k) : M.value γ (ofDet (π k)) = M.optimalValue γ := by
@@ -237,7 +241,7 @@ theorem apply_succ_eq_of_card_pow_le (hπ : M.IsPolicyIteration γ π) (hγ : γ
       fun h ↦ hs (htie j s h)
     simp only [not_forall, not_le] at h
     obtain ⟨a, ha⟩ := h
-    exact ⟨s, hπ.value_lt_value_succ hγ ha⟩
+    exact ⟨s, M.value_lt_value_ofDet_of_isGreedy hγ _ (hπ j) ha⟩
   have hinj : Function.Injective fun i : Fin (k + 2) ↦ π i := by
     intro i j hij
     by_contra h
