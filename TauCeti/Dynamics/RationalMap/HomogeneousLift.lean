@@ -420,9 +420,7 @@ theorem eval_aeval_forms (G : HomogeneousLift K e) (P : MvPolynomial (Fin 2) K) 
   simpa using aeval_aeval_forms G P x
 
 /-- The composite `F ∘ G = (F₀(G₀, G₁), F₁(G₀, G₁))` of homogeneous lifts of degrees `d` and `e`:
-a homogeneous lift of degree `d * e` of the composite self-map of `ℙ¹`. Its resultant is nonzero
-because a common zero `x ≠ 0` of its forms over an algebraic closure of `K` would give the common
-zero `G(x) ≠ 0` of the forms of `F`. -/
+a homogeneous lift of degree `d * e` of the composite self-map of `ℙ¹`. -/
 noncomputable def comp (F : HomogeneousLift K d) (G : HomogeneousLift K e) :
     HomogeneousLift K (d * e) where
   forms i := aeval G.forms (F.forms i)
