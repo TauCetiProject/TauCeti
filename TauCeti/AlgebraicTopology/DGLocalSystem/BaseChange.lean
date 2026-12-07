@@ -42,12 +42,17 @@ homology are computed from those of the original fibration.
   `C_*(F'_p) → g^* C_*(F'_{p'})` induced by a commutative square.
 * `TauCeti.fibrationLocalSystemPullbackSndMap R p' g hg`: the morphism induced by the base change
   square of `p'` along `g`.
+* `TauCeti.DGLocalSystem.pullbackCompOfEq`: the pullback along a map equal to a composite is the
+  composite of the pullbacks.
 
 ## Main results
 
 * `TauCeti.fibrationLocalSystemSquareMap_id`, `TauCeti.fibrationLocalSystemSquareMap_comp`:
   over the identity of the base it is `TauCeti.fibrationLocalSystemMap`, and pasting squares
   composes the induced morphisms.
+* `TauCeti.fibrationLocalSystemPullbackSndMap_comp_pullbackComp_hom_app`: the base-change square
+  along a composite is the paste of a square over the first map and the base-change square along
+  the second.
 * `TauCeti.isQuasiIso_fibrationLocalSystemSquareMap`: for Hurewicz fibrations, it is a
   quasi-isomorphism when `h` is a homotopy equivalence on the fibres.
 * `TauCeti.isQuasiIso_fibrationLocalSystemPullbackSndMap`: the DG local system of the base
@@ -70,6 +75,30 @@ open CategoryTheory MulOpposite ContinuousMap
 namespace TauCeti
 
 universe u
+
+namespace DGLocalSystem
+
+universe uM
+
+variable {B B' B'' : Type*} [TopologicalSpace B] [TopologicalSpace B'] [TopologicalSpace B'']
+  {b : B} {b' : B'} {b'' : B''} (R : Type*) [CommRing R]
+
+/-- The pullback along a map `χ` equal to a composite `g ∘ f` is isomorphic to the composite of
+the pullbacks along `g` and `f`: `TauCeti.DGLocalSystem.pullbackComp` read along `g ∘ f = χ`. -/
+def pullbackCompOfEq (g : C(B', B'')) (f : C(B, B')) (χ : C(B, B'')) (hg : g b' = b'')
+    (hf : f b = b') (hχ : χ b = b'') (h : g.comp f = χ) :
+    pullback.{uM} R χ hχ ≅ pullback R g hg ⋙ pullback R f hf :=
+  eqToIso (by subst h; rfl) ≪≫ pullbackComp R g f hg hf
+
+/-- Along the composite itself, `TauCeti.DGLocalSystem.pullbackCompOfEq` is
+`TauCeti.DGLocalSystem.pullbackComp`. -/
+@[simp]
+theorem pullbackCompOfEq_rfl (g : C(B', B'')) (f : C(B, B')) (hg : g b' = b'') (hf : f b = b')
+    (hχ : (g.comp f) b = b'') :
+    pullbackCompOfEq.{uM} R g f (g.comp f) hg hf hχ rfl = pullbackComp R g f hg hf := by
+  rw [pullbackCompOfEq, eqToIso_refl, Iso.refl_trans]
+
+end DGLocalSystem
 
 section SquareMap
 
@@ -158,6 +187,36 @@ abbrev fibrationLocalSystemPullbackSndMap (p' : C(E', B')) (g : C(B, B')) (hg : 
       (DGLocalSystem.pullback R g hg).obj (fibrationLocalSystem R p' b') :=
   fibrationLocalSystemSquareMap R (TopCat.pullbackSnd (TopCat.ofHom g) (TopCat.ofHom p')).hom g
     (TopCat.comp_pullbackSnd_eq_comp_pullbackFst (TopCat.ofHom g) (TopCat.ofHom p')) hg
+
+/-- **Pasting a square with a base-change square.** Let `q : E → X` be a map, `φ : B → B'` and
+`ψ : B' → X`, and let `h : B ×_X E → B' ×_X E` be a map of the base changes of `q` along `ψ ∘ φ`
+and `ψ` lying over `φ` and commuting with the projections to `E`. Then the morphism of DG local
+systems induced by the base-change square along `ψ ∘ φ`, read through
+`TauCeti.DGLocalSystem.pullbackComp`, is the one induced by the square of `h` over `φ` followed by
+the pullback along `φ` of the one induced by the base-change square along `ψ`. -/
+theorem fibrationLocalSystemPullbackSndMap_comp_pullbackComp_hom_app {X : Type u}
+    [TopologicalSpace X] {x : X} (q : C(E, X)) (ψ : C(B', X)) (φ : C(B, B')) (hψ : ψ b' = x)
+    (hφ : φ b = b') (hχ : (ψ.comp φ) b = x)
+    (h : TopCat.of {y : B × E // (ψ.comp φ) y.1 = q y.2} ⟶ TopCat.of {y : B' × E // ψ y.1 = q y.2})
+    (hsq : (TopCat.pullbackFst (TopCat.ofHom ψ) (TopCat.ofHom q)).hom.comp h.hom =
+      φ.comp (TopCat.pullbackFst (TopCat.ofHom (ψ.comp φ)) (TopCat.ofHom q)).hom)
+    (hh : h ≫ TopCat.pullbackSnd (TopCat.ofHom ψ) (TopCat.ofHom q) =
+      TopCat.pullbackSnd (TopCat.ofHom (ψ.comp φ)) (TopCat.ofHom q)) :
+    fibrationLocalSystemPullbackSndMap R q (ψ.comp φ) hχ ≫
+        (DGLocalSystem.pullbackComp R ψ φ hψ hφ).hom.app (fibrationLocalSystem R q x) =
+      fibrationLocalSystemSquareMap R h.hom φ hsq hφ ≫
+        (DGLocalSystem.pullback R φ hφ).map (fibrationLocalSystemPullbackSndMap R q ψ hψ) := by
+  -- The base-change square along `ψ ∘ φ` is the square of `pullbackSnd ψ ∘ h` over `ψ ∘ φ`, whose
+  -- top map is `pullbackSnd (ψ ∘ φ)` only propositionally.
+  have hcongr : ∀ (h₁ h₂ : C(TopCat.of {y : B × E // (ψ.comp φ) y.1 = q y.2}, E)) (_ : h₁ = h₂)
+      hsq₁ hsq₂, fibrationLocalSystemSquareMap R (p := (TopCat.pullbackFst (TopCat.ofHom
+        (ψ.comp φ)) (TopCat.ofHom q)).hom) (p' := q) h₁ (ψ.comp φ) hsq₁ hχ =
+        fibrationLocalSystemSquareMap R h₂ (ψ.comp φ) hsq₂ hχ := by
+    rintro _ _ rfl _ _
+    rfl
+  refine Eq.trans ?_ (fibrationLocalSystemSquareMap_comp R h.hom φ _ ψ hsq
+    (TopCat.comp_pullbackSnd_eq_comp_pullbackFst _ _) hφ hψ)
+  exact congrArg (· ≫ _) (hcongr _ _ (congrArg TopCat.Hom.hom hh).symm _ _)
 
 end SquareMap
 
