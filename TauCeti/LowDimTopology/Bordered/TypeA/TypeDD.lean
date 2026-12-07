@@ -46,8 +46,14 @@ are the row vectors `φ : Y → B ⊗ M`, standing for `∑ y, φ y ⊗ y`, and 
   (`TauCeti.TypeDStructure.typeABoxDifferential_typeABoxDifferential_lTensor_of_act_eq_zero`),
   since `B ⊗ M` is then bounded as well.
 
-Together, the Leibniz rule and `∂ ∘ ∂ = 0` make `B ⊗ (M ⊠ N)` a differential `B`-module whenever
-`M` or `N` is bounded.
+Both only use that the operations of `B ⊗ M` vanish from some arity on along the coefficient matrix
+`δ` of `N` and its derivative `d δ`. This also holds when neither `M` nor `N` is bounded but the
+higher operations of `M` vanish on the particular coefficients of `N`, as for the solid-torus
+modules and the identity type `DD` bimodule of the torus algebra
+(`TauCeti.LowDimTopology.Bordered.Torus.IdentityBox`); the two bounded cases supply it
+through `TauCeti.TypeDStructure.IsBounded.exists_lTensor_matrixAct_eq_zero` and
+`TauCeti.TypeDStructure.exists_lTensor_matrixAct_eq_zero_of_act_eq_zero`. Under this condition the
+Leibniz rule and `∂ ∘ ∂ = 0` make `B ⊗ (M ⊠ N)` a differential `B`-module.
 
 When `M` is strictly unital, so is `B ⊗ M` for the idempotents `ιA s ⊗ ιB t` of the type `DD`
 structure (`TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.lTensor`). If moreover the
@@ -71,7 +77,8 @@ multiplication by the `B`-idempotent of `y`. Transporting the box tensor differe
 with `N`, a Leibniz differential of square zero, along them gives a type `D` structure over `B`
 (`TauCeti.TypeDStructure.ofInducedDifferential`): this is `M ⊠ N`
 (`TauCeti.TypeDStructure.typeABoxTypeD`). It requires `M` strictly unital, the idempotents of `A`
-and `B` cycles, those of `B` idempotent, and `M` or `N` bounded.
+and `B` cycles, those of `B` idempotent, and the operations of `B ⊗ M` to vanish from some arity on
+along `δ` and `d δ`.
 
 ## Main definitions
 
@@ -87,6 +94,9 @@ and `B` cycles, those of `B` idempotent, and `M` or `N` bounded.
   of `B`.
 * `TauCeti.TypeDStructure.typeABoxDifferential_typeABoxDifferential_lTensor_of_act_eq_zero`: the
   differential squares to zero when `M` is bounded.
+* `TauCeti.TypeDStructure.IsBounded.exists_lTensor_matrixAct_eq_zero`,
+  `TauCeti.TypeDStructure.exists_lTensor_matrixAct_eq_zero_of_act_eq_zero`: when `N` or `M` is
+  bounded, the operations of `B ⊗ M` vanish from some arity on along `δ` and `d δ`.
 * `TauCeti.TypeDStructure.toBoxRow_ofBoxRow`, `TauCeti.TypeDStructure.ofBoxRow_toBoxRow`: the row
   vectors fixed by the idempotents are those of functions on the generators.
 * `TauCeti.TypeDStructure.typeABoxTypeD_coeff`: the coefficients of `M ⊠ N`.
@@ -178,6 +188,27 @@ theorem typeABoxDifferential_typeABoxDifferential_lTensor_of_act_eq_zero {K : �
     N.typeABoxDifferential (Mm.lTensor hB) (N.typeABoxDifferential (Mm.lTensor hB) φ) = 0 :=
   N.typeABoxDifferential_typeABoxDifferential_of_act_eq_zero (Mm.lTensor hB)
     (Mm.lTensor_act_eq_zero_of_le hB hK) φ
+
+variable {N} in
+/-- **Along a bounded type `DD` structure, the operations of `B ⊗ M` vanish from some arity on**,
+on every tuple of copies of the coefficient matrix `δ` and of its derivative `d δ`. -/
+theorem IsBounded.exists_lTensor_matrixAct_eq_zero (hN : N.IsBounded) :
+    ∃ K, ∀ n, K ≤ n → ∀ F : Fin n → Matrix Y Y (A ⊗[R] B),
+      (∀ l, F l = N.coeff ∨ F l = N.coeff.map (ungradedTensorDifferential dA dB)) →
+        (Mm.lTensor hB).matrixAct Y n F = 0 :=
+  (N.isBounded_iff.mp hN).imp fun _ hK n hn _ hF =>
+    N.matrixAct_eq_zero_of_iteratedCoeff_eq_zero (Mm.lTensor hB) (hK n hn) hF
+
+/-- **For a bounded type `A` module `M`, the operations of `B ⊗ M` vanish from some arity on**, on
+every tuple of matrices, in particular along the coefficients of `N` and their derivatives. -/
+theorem exists_lTensor_matrixAct_eq_zero_of_act_eq_zero {K : ℕ}
+    (hK : ∀ n, K ≤ n → Mm.act n = 0) :
+    ∃ K, ∀ n, K ≤ n → ∀ F : Fin n → Matrix Y Y (A ⊗[R] B),
+      (∀ l, F l = N.coeff ∨ F l = N.coeff.map (ungradedTensorDifferential dA dB)) →
+        (Mm.lTensor hB).matrixAct Y n F = 0 :=
+  ⟨K + 1, fun n hn F _ => by
+    rw [(Mm.lTensor hB).matrixAct_eq_zero_of_act_eq_zero Y
+      (Mm.lTensor_act_eq_zero_of_le hB hK n hn), _root_.zero_apply]⟩
 
 end LTensor
 
@@ -385,29 +416,10 @@ theorem toBoxRow_mem_typeABoxTensor
 
 variable [DecidableEq Y]
 
-omit [DecidableEq S] in
-include hB in
-/-- The box tensor differential of `B ⊗ M` with `N` satisfies the Leibniz rule for the left action
-of `B` when `M` or `N` is bounded. -/
-private theorem typeABoxDifferential_lTensor_smul_of_or
-    (hbd : N.IsBounded ∨ ∃ K, ∀ n, K ≤ n → Mm.act n = 0) (b : B) (ψ : Y → B ⊗[R] M) :
-    N.typeABoxDifferential (Mm.lTensor hB) (b • ψ) =
-      b • N.typeABoxDifferential (Mm.lTensor hB) ψ + dB b • ψ := by
-  rcases hbd with hN | ⟨K, hK⟩
-  · exact N.typeABoxDifferential_lTensor_smul_of_isBounded hB Mm hN b ψ
-  · exact N.typeABoxDifferential_lTensor_smul_of_act_eq_zero hB Mm hK b ψ
-
-omit [DecidableEq S] in
-include hB in
-/-- The box tensor differential of `B ⊗ M` with `N` squares to zero when `M` or `N` is bounded. -/
-private theorem typeABoxDifferential_typeABoxDifferential_lTensor_of_or
-    (hbd : N.IsBounded ∨ ∃ K, ∀ n, K ≤ n → Mm.act n = 0) (ψ : Y → B ⊗[R] M) :
-    N.typeABoxDifferential (Mm.lTensor hB) (N.typeABoxDifferential (Mm.lTensor hB) ψ) = 0 := by
-  rcases hbd with hN | ⟨K, hK⟩
-  · exact N.typeABoxDifferential_typeABoxDifferential_of_isBounded (Mm.lTensor hB) hN ψ
-  · exact N.typeABoxDifferential_typeABoxDifferential_lTensor_of_act_eq_zero hB Mm hK ψ
-
-variable (hMm : Mm.IsStrictlyUnital ιA) (hbd : N.IsBounded ∨ ∃ K, ∀ n, K ≤ n → Mm.act n = 0)
+variable (hMm : Mm.IsStrictlyUnital ιA)
+  (hbd : ∃ K, ∀ n, K ≤ n → ∀ F : Fin n → Matrix Y Y (A ⊗[R] B),
+    (∀ l, F l = N.coeff ∨ F l = N.coeff.map (ungradedTensorDifferential dA dB)) →
+      (Mm.lTensor hB).matrixAct Y n F = 0)
   (hιA : ∀ s, dA (ιA s) = 0) (hidemB : ∀ t, IsIdempotentElem (ιB t)) (hιB : ∀ t, dB (ιB t) = 0)
   (hbM : ∀ x s, Mm.act 1 (fun _ => ιA s) (bM x) = if σ x = s then bM x else 0)
 
@@ -465,28 +477,34 @@ private theorem boxInducedDifferential_smul (b : B)
     (φ : (ofIdem dB ιB fun p : N.boxGenerators σ => (N.idem p.val.2).2).inducedModule) :
     boxInducedDifferential hB hMm hιA hιB hbM (b • φ) =
       dB b • φ + b • boxInducedDifferential hB hMm hιA hιB hbM φ := by
+  obtain ⟨K, hK⟩ := hbd
   refine Subtype.ext ?_
   simp only [coe_boxInducedDifferential_apply, SetLike.val_smul, Submodule.coe_add, map_smul,
-    typeABoxDifferential_lTensor_smul_of_or hB hbd, map_add, ofBoxRow_toBoxRow]
+    N.typeABoxDifferential_lTensor_smul hB Mm (fun n hn => hK n hn _ fun _ => Or.inl rfl),
+    map_add, ofBoxRow_toBoxRow]
   exact add_comm _ _
 
 include hbd in
 private theorem boxInducedDifferential_boxInducedDifferential
     (φ : (ofIdem dB ιB fun p : N.boxGenerators σ => (N.idem p.val.2).2).inducedModule) :
-    boxInducedDifferential hB hMm hιA hιB hbM (boxInducedDifferential hB hMm hιA hιB hbM φ) = 0 :=
-  Subtype.ext (by
-    rw [coe_boxInducedDifferential_apply, toBoxRow_coe_boxInducedDifferential,
-      typeABoxDifferential_typeABoxDifferential_lTensor_of_or hB hbd, map_zero,
-      ZeroMemClass.coe_zero])
+    boxInducedDifferential hB hMm hιA hιB hbM (boxInducedDifferential hB hMm hιA hιB hbM φ) =
+      0 := by
+  obtain ⟨K, hK⟩ := hbd
+  refine Subtype.ext ?_
+  rw [coe_boxInducedDifferential_apply, toBoxRow_coe_boxInducedDifferential,
+    N.typeABoxDifferential_typeABoxDifferential_of_matrixAct_eq_zero _ hK, map_zero,
+    ZeroMemClass.coe_zero]
 
 variable [DecidableEq X]
 
 variable (N) in
 /-- **The box tensor product `M ⊠ N` of a type `A` module with a type `DD` structure, as a type `D`
 structure over `B`.** Let `M` be a strictly unital `A∞` module over `A` with a basis `(e_x)` adapted
-to the idempotents, `m₂(e_x, ιA s) = e_x` if `σ x = s` and `0` otherwise, and let `M` or `N` be
-bounded. Its generators are the pairs `e_x ⊗ y` with `σ x` the `A`-idempotent of `y`
-(`TauCeti.TypeDStructure.boxGenerators`), with the `B`-idempotent of `y`, and its structure map is
+to the idempotents, `m₂(e_x, ιA s) = e_x` if `σ x = s` and `0` otherwise, and let the operations
+of `B ⊗ M` vanish from some arity on along the coefficient matrix `δ` of `N` and its derivative
+`d δ`, for instance when `M` or `N` is bounded. Its generators are the pairs `e_x ⊗ y` with `σ x`
+the `A`-idempotent of `y` (`TauCeti.TypeDStructure.boxGenerators`), with the `B`-idempotent of `y`,
+and its structure map is
 
 `δ¹(e_x ⊗ y) = ∑ₖ ∑_{y = y₀ → ⋯ → yₖ} b₁ ⋯ bₖ ⊗ m_{k+1}(e_x, a₁, …, aₖ) ⊗ yₖ`
 
