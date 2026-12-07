@@ -31,9 +31,10 @@ for all Schwartz functions `f : V → ℂ` and `g : V → F`
 derivatives in turn while the other one enters only through its supremum. For `p = 2` this is the
 tame product estimate `TemperedDistribution.exists_norm_toBesselPotentialSpace_smul_le`. For `p ≠ 2`
 the Besov norms do not see `H^{s,p}`, and the estimate goes through the Littlewood–Paley square
-function instead. Together with a bound `‖u‖_∞ ≤ C ‖J^s u‖_p`, it bounds products in `H^{s,p}` for
-every order `s > 0`, including the orders `0 < s < 1`, which interpolation between integer orders
-does not reach (see `TemperedDistribution.MemSobolev.exists_memSobolev_bilin_of_one_le`).
+function instead. Together with the bound `‖u‖_∞ ≤ C ‖J^s u‖_p` for `s > n / p`, it bounds
+products in `H^{s,p}` for every order `s > n / p`, including the orders `0 < s < 1`, which
+interpolation between integer orders does not reach
+(`TemperedDistribution.MemSobolev.exists_memSobolev_complexBilin`).
 
 ## The argument
 
