@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Composition.Associativity
+public import TauCeti.Analysis.Pseudodifferential.Composition.Classical
 public import TauCeti.Analysis.Pseudodifferential.Composition.Uniform.Basic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.Elliptic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Classical.SmulLeft
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Elliptic
 
 /-!
@@ -86,6 +88,9 @@ microlocally there.
   `TauCeti.Symbol.isSmoothing_sharp_sub_of_isAsymptoticSum` is the same for a symbol `b` whose
   formal composition with `a` is a symbol `c` of any order at most the sum of the orders of `b`
   and `a`: then `q # p` is `ψ(x) c(x, ξ)` up to a smoothing symbol.
+  `TauCeti.ClassicalSymbol.isSmoothing_toSymbol_smulLeft_sharp_smulLeft_sub` is its form for
+  classical symbols cut off by `θ` and `χ` with `χ = 1` near the support of `θ`:
+  `θ (a # (χ b) - c)` is smoothing when `c ∼ ∑ₖ sharpTerm a b k`.
 * `TauCeti.Symbol.IsEllipticOn.exists_isAsymptoticSum_sharpTerm_left`,
   `TauCeti.Symbol.IsEllipticOn.exists_isAsymptoticSum_sharpTerm_right`: **microlocal left and
   right parametrix symbols** of a symbol elliptic on a set `S`, for a target symbol of order `0`
@@ -796,6 +801,30 @@ theorem IsElliptic.exists_isAsymptoticSum_sharpTerm_left {a : ClassicalSymbol n 
       simp [b₀, coefficient_cutoffSymbol, χ.apply_eq_one_of_two_le_norm hξ, h]) (-1)
   refine ⟨t + Symbol.inclusion (by simp) (b₀.comp (a.remainder χ 1)), funext fun p ↦ ?_⟩
   simp [ht, b₀, coefficient_principal]
+
+omit [CompleteSpace V] in
+/-- **Localized composition symbols modulo smoothing symbols.** Let `θ` and `χ` be smooth
+functions of the position with `χ = 1` near the support of `θ`, and let `c ∼ ∑ₖ sharpTerm a b k` be
+a classical symbol with the composition expansion of `a` and `b`. Then `θ (a # (χ b))` is `θ c` up
+to a smoothing symbol: near the support of `θ`, the factor `χ` is invisible to the terms of the
+expansion. -/
+theorem isSmoothing_toSymbol_smulLeft_sharp_smulLeft_sub {U : Type*} [NormedAddCommGroup U]
+    [NormedSpace ℂ U] [CompleteSpace U] [CompleteSpace W] {m' : ℝ} {θ χ : CoordinateSpace n → ℂ}
+    (hθ : ContDiff ℝ ∞ θ) (hχ : ContDiff ℝ ∞ χ) (hχθ : ∀ᶠ y in 𝓝ˢ (tsupport θ), χ y = 1)
+    (a : ClassicalSymbol n W U m') (b : ClassicalSymbol n V W m)
+    (hb : (smulLeft hχ b).toSymbol.HasCompactSpatialSupport) {c : ClassicalSymbol n V U (m' + m)}
+    (hc : Symbol.IsAsymptoticSum (m := fun k : ℕ ↦ m' + m - k)
+      (Symbol.inclusion (by simp) c.toSymbol) (a.toSymbol.sharpTerm b.toSymbol)) :
+    (smulLeft hθ (a.sharp (smulLeft hχ b) hb - c)).toSymbol.IsSmoothing := by
+  have hs := Symbol.isSmoothing_sharp_sub_of_isAsymptoticSum le_rfl hc hθ
+    (q := Symbol.smulLeft hθ a.toSymbol) (fun x ξ ↦ Symbol.coefficient_smulLeft hθ _ (x, ξ)) hb
+    (hχθ.mono fun y hy ξ ↦ by rw [toSymbol_smulLeft, Symbol.coefficient_smulLeft, hy, one_smul])
+    (e := Symbol.smulLeft hθ c.toSymbol) fun x ξ ↦ Symbol.coefficient_smulLeft hθ _ (x, ξ)
+  refine hs.of_coefficient_eq (funext fun ⟨x, ξ⟩ ↦ ?_).symm
+  rw [Symbol.coefficient_sub, Pi.sub_apply, Symbol.inclusion_self,
+    Symbol.coefficient_sharp_of_coefficient_eq_smul (t := θ x) _
+      fun η ↦ Symbol.coefficient_smulLeft hθ a.toSymbol (x, η)]
+  simp [toSymbol_sharp, smul_sub]
 
 end ClassicalSymbol
 

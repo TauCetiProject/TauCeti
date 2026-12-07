@@ -46,8 +46,8 @@ output `t'⁻¹ (χ Op(b) w)` of the right factor back in the frame `t'` with th
 `χ Op(b) w`, since `t'` is a trivialization over the image of the support of `χ`. Finally, for a
 smooth `θ` equal to `1` on the support of `φ` and with `χ = 1` near the support of `θ`, the symbol
 `a # (χ b)` may be replaced by `(θ a) # (χ b)` where `φ ≠ 0`, and this is `θ c` up to a smoothing
-symbol (`TauCeti.Symbol.isSmoothing_sharp_sub_of_isAsymptoticSum`). Chart quantizations of
-smoothing symbols have order `-∞`
+symbol (`TauCeti.ClassicalSymbol.isSmoothing_toSymbol_smulLeft_sharp_smulLeft_sub`). Chart
+quantizations of smoothing symbols have order `-∞`
 (`OpenPartialHomeomorph.sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators`).
 
 ## Main results
@@ -194,19 +194,9 @@ theorem sectionChartQuantization_sharp_smulLeft_sub_mem_sectionSmoothingPseudodi
   refine e.sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators he t t'' φ ψ
     hφ hψ ?_
   -- `(θ a) # (χ b)` is `θ c` up to a smoothing symbol, since `χ b = b` near the support of `θ`.
-  have hχθ : ∀ᶠ y in 𝓝ˢ (tsupport (Complex.ofRealCLM ∘ θ)), (Complex.ofRealCLM ∘ χ) y = 1 :=
-    mem_nhdsSet_iff_exists.2 ⟨N, hN, (tsupport_comp_subset Complex.ofReal_zero _).trans hθN,
-      fun y hy ↦ by simp [hNχ hy]⟩
-  have hs := Symbol.isSmoothing_sharp_sub_of_isAsymptoticSum le_rfl hc hθc
-    (q := Symbol.smulLeft hθc a.toSymbol) (fun x ξ ↦ Symbol.coefficient_smulLeft hθc _ (x, ξ)) hcs
-    (hχθ.mono fun y hy ξ ↦ by
-      rw [ClassicalSymbol.toSymbol_smulLeft, Symbol.coefficient_smulLeft, hy, one_smul])
-    (e := Symbol.smulLeft hθc c.toSymbol) fun x ξ ↦ Symbol.coefficient_smulLeft hθc _ (x, ξ)
-  refine hs.of_coefficient_eq (funext fun ⟨x, ξ⟩ ↦ ?_).symm
-  rw [Symbol.coefficient_sub, Pi.sub_apply, Symbol.inclusion_self,
-    Symbol.coefficient_sharp_of_coefficient_eq_smul (t := (Complex.ofRealCLM ∘ θ) x) _
-      fun η ↦ Symbol.coefficient_smulLeft hθc a.toSymbol (x, η)]
-  simp [d, ClassicalSymbol.toSymbol_sharp, smul_sub]
+  exact ClassicalSymbol.isSmoothing_toSymbol_smulLeft_sharp_smulLeft_sub hθc hχc
+    (mem_nhdsSet_iff_exists.2 ⟨N, hN, (tsupport_comp_subset Complex.ofReal_zero _).trans hθN,
+      fun y hy ↦ by simp [hNχ hy]⟩) a b hcs hc
 
 end OpenPartialHomeomorph
 
