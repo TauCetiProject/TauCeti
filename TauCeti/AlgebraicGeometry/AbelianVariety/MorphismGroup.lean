@@ -26,7 +26,8 @@ Jacobian this pointwise product is the tensor product of line bundles.
 * `AbelianVariety.Hom.instCommGroup`: the commutative group structure on `A ⟶ B`
   (a `scoped instance`);
 * `AbelianVariety.Hom.homMulEquiv`: the identification of `A ⟶ B` with homomorphisms of the
-  underlying commutative group objects as a multiplicative equivalence;
+  underlying commutative group objects as a multiplicative equivalence, with
+  `AbelianVariety.toSchemeHom_eq_homMulEquiv` recovering the underlying scheme morphism;
 * `AbelianVariety.Hom.toOverHom_mul`, `toOverHom_one`, `toOverHom_inv`, `toOverHom_div`: the
   underlying morphism over `Spec K` is a homomorphism of these groups;
 * `AbelianVariety.Hom.toSchemeHom_one`: the underlying scheme morphism of the identity element of
@@ -217,6 +218,12 @@ def rightComp (A : AbelianVariety K) {B C : AbelianVariety K} (g : B ⟶ C) : (A
   simpa using (rightComp A g).map_zpow f n
 
 end Hom
+
+/-- The underlying scheme morphism of a homomorphism of abelian varieties is that of the
+corresponding commutative-group-object homomorphism `Hom.homMulEquiv A B f`. -/
+lemma toSchemeHom_eq_homMulEquiv {A B : AbelianVariety K} (f : A ⟶ B) :
+    Hom.toSchemeHom f = (Hom.homMulEquiv A B f).hom.hom.left := by
+  rw [← Hom.toOverHom_eq_homMulEquiv]
 
 end
 

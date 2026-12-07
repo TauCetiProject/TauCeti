@@ -36,9 +36,8 @@ its scheme-theoretic kernel is finite over the base field. -/
 theorem isIsogeny_iff_dim_eq_and_isFinite_kernel (f : A ⟶ B) :
     IsIsogeny f ↔ A.dim = B.dim ∧ IsFinite (kernel (Hom.homMulEquiv A B f)).X.hom := by
   let g := Hom.homMulEquiv A B f
-  have hg : g.hom.hom.left = Hom.toSchemeHom f := by
-    simp only [g, Hom.homMulEquiv_apply, Hom.toSchemeHom, toOverHom_eq_forget₂Grp_map,
-      CommGrp.forget₂Grp_map_hom]
+  have hg : g.hom.hom.left = Hom.toSchemeHom f :=
+    (toSchemeHom_eq_homMulEquiv f).symm
   have hproper : IsProper g.hom.hom.left := hg ▸ isProper_toSchemeHom f
   have hfin := Grp.isFinite_iff_isFinite_kernel g
   rw [hg] at hfin
