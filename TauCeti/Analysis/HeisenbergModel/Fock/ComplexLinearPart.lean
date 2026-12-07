@@ -20,8 +20,9 @@ in the harmonic matrix-coefficient formula for the Fock representation.
 We compute `det C(u) = det(u) * Δ_∞(u)^2` for `u ∈ U(ε)` and prove that `C(u)` is invertible.
 The determinant computation uses Jacobi's complementary-minor identity and the signed-unitary
 inverse formula. Nonvanishing follows from the already established triviality of the Fock
-cocycle. We also describe the blocks, addition, real scaling, conjugate transposition, and
-inversion of `C(u)`.
+cocycle. In particular the positive block of `u` has nonzero determinant
+(`TauCeti.Fock.det_posBlock_ne_zero`). We also describe the blocks, addition, real scaling,
+conjugate transposition, and inversion of `C(u)`.
 
 ## References
 
@@ -184,6 +185,14 @@ theorem det_complexLinearPart_ne_zero (g : unitaryGroup ε) :
   rw [det_complexLinearPart]
   exact mul_ne_zero (Matrix.GeneralLinearGroup.det_ne_zero (g : GL ι ℂ))
     (pow_ne_zero _ (multiplier_ne_zero g))
+
+/-- The positive block of every signed unitary matrix has nonzero determinant: it is a factor
+of `det C(u) ≠ 0`. -/
+theorem det_posBlock_ne_zero (g : unitaryGroup ε) :
+    (posBlock ε ((g : GL ι ℂ) : Matrix ι ι ℂ)).det ≠ 0 := by
+  have h := det_complexLinearPart_ne_zero ε g
+  rw [det_complexLinearPart_eq] at h
+  exact right_ne_zero_of_mul h
 
 /-- The complex-linear part is invertible, so the inverse polynomial substitution is defined. -/
 theorem isUnit_complexLinearPart (g : unitaryGroup ε) :
