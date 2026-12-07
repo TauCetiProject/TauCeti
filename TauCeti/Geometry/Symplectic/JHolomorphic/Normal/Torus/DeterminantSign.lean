@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Expon
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Orientation
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.ComplexReference
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.FrameChange
+import TauCeti.Geometry.Manifold.ContMDiff.LineMap
 
 /-!
 # The determinant sign of the normal operator of a torus
@@ -435,8 +436,8 @@ theorem detLineSign_torusCanonicalDetLineOrientation_eq_of_forall_bijective {ν'
     (torusCanonicalDetLineOrientation A hν hμ hp hp_top).detLineSign =
       (torusCanonicalDetLineOrientation A hν' hμ' hp hp_top).detLineSign := by
   -- The segment of coefficients, whose realizations are the segment of operators.
-  have hνt := contMDiff_add_mul_sub hν hν'
-  have hμt := contMDiff_add_mul_sub hμ hμ'
+  have hνt (t : ℝ) := hν.add_mul_sub hν' (t : ℂ)
+  have hμt (t : ℝ) := hμ.add_mul_sub hμ' (t : ℂ)
   have hseg (t : ℝ) := torusCauchyRiemannSobolevL_add_smul_sub A hν hμ p hν' hμ' t (hνt t) (hμt t)
   have hc : ContinuousOn (fun t : ℝ ↦ torusCauchyRiemannSobolevL A (hνt t) (hμt t) p)
       (uIcc 0 1) := by

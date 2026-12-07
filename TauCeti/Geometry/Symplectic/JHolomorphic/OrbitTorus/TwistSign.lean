@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Weight
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import Mathlib.Data.ZMod.IntUnitsPower
 import TauCeti.Analysis.Complex.Inner
-import TauCeti.Geometry.Symplectic.JHolomorphic.OrbitTorus.Weight.Real
 
 /-!
 # The degenerate twists of the normal operator of an orbit torus

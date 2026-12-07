@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.FrameChange
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Index
 public import TauCeti.Geometry.Symplectic.JHolomorphic.SignCharacter.Basic
 public import TauCeti.Geometry.Symplectic.JHolomorphic.TorusWeight
+import TauCeti.Geometry.Manifold.ContMDiff.LineMap
 
 /-!
 # The twisted determinant signs of the normal operator of a torus
@@ -270,10 +271,10 @@ theorem torusTwistSign_eq_of_forall_eq_bot {ν' μ' : ℂ ⧸ Λ → ℂ}
   rw [torusTwistSign_def, torusTwistSign_def]
   refine detLineSign_torusCanonicalDetLineOrientation_eq_of_forall_bijective (hφν hν') (hφμ hμ')
     hp hp_top fun t ht ↦ ?_
-  have hνt := contMDiff_add_mul_sub hν hν' t
-  have hμt := contMDiff_add_mul_sub hμ hμ' t
-  have hφνt := contMDiff_add_mul_sub (hφν hν) (hφν hν') t
-  have hφμt := contMDiff_add_mul_sub (hφμ hμ) (hφμ hμ') t
+  have hνt := hν.add_mul_sub hν' t
+  have hμt := hμ.add_mul_sub hμ' t
+  have hφνt := (hφν hν).add_mul_sub (hφν hν') t
+  have hφμt := (hφμ hμ).add_mul_sub (hφμ hμ') t
   rw [← torusCauchyRiemannSobolevL_add_smul_sub A (hφν hν) (hφμ hμ) p (hφν hν') (hφμ hμ') t hφνt
     hφμt]
   -- The operator at `t` in the phase frame is the operator at `t` twisted by `χ`, which is
