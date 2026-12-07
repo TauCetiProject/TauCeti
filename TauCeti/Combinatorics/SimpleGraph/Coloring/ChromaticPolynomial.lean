@@ -7,24 +7,23 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
 public import Mathlib.RingTheory.Polynomial.Pochhammer
+public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.Combinatorics.Enumerative.InclusionExclusion
 import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Data.Fintype.Lattice
-import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
 # The chromatic polynomial
 
-For a set `A` of edges, `SimpleGraph.numComponents A` is the number of connected components of
-the graph on all of `V` with edge set `A`; isolated vertices count. The chromatic polynomial of a
-graph `G` with finitely many edges is Whitney's expansion
+For a set `A` of edges, `SimpleGraph.numComponents A` is the number `c(A)` of connected
+components of the graph on all of `V` with edge set `A`; isolated vertices count. The chromatic
+polynomial of a graph `G` with finitely many edges is Whitney's expansion
 `P_G(q) = ∑_{A ⊆ E(G)} (-1)^|A| q^c(A)` in `ℤ[X]`.
 
 ## Main definitions
 
-* `SimpleGraph.numComponents`: the number `c(A)` of components of the graph with edge set `A`.
 * `SimpleGraph.chromaticPolynomial`: the chromatic polynomial `P_G`.
 
 ## Main statements
@@ -59,35 +58,15 @@ namespace SimpleGraph
 
 variable {V W : Type*}
 
-/-- The number of connected components of the graph on all of `V` with edge set `A`. Isolated
-vertices count, so `numComponents ∅` is the number of vertices. -/
-noncomputable def numComponents (A : Set (Sym2 V)) : ℕ :=
-  Nat.card (fromEdgeSet A).ConnectedComponent
-
-/-- With no edges, every vertex is its own component. -/
-@[simp]
-theorem numComponents_empty : numComponents (∅ : Set (Sym2 V)) = Nat.card V := by
-  rw [numComponents, fromEdgeSet_empty]
-  exact (Nat.card_congr (Equiv.ofBijective (⊥ : SimpleGraph V).connectedComponentMk
-    ⟨fun _ _ h ↦ reachable_bot.mp (ConnectedComponent.exact h),
-      fun c ↦ c.ind fun v ↦ ⟨v, rfl⟩⟩)).symm
-
-/-- The number of components is invariant under a relabelling of the vertices. -/
-theorem numComponents_image_map (e : V ≃ W) (A : Set (Sym2 V)) :
-    numComponents (Sym2.map e '' A) = numComponents A := by
-  have hinj : Function.Injective (Sym2.map e) := Sym2.map.injective e.injective
-  let φ : fromEdgeSet A ≃g fromEdgeSet (Sym2.map e '' A) :=
-    { toEquiv := e
-      map_rel_iff' := by
-        intro v w
-        simp only [fromEdgeSet_adj, ne_eq, EmbeddingLike.apply_eq_iff_eq,
-          ← Sym2.map_mk, hinj.mem_set_image] }
-  exact (Nat.card_congr φ.connectedComponentEquiv).symm
-
 /-- The chromatic polynomial of `G` in Whitney's form,
 `P_G(q) = ∑_{A ⊆ E(G)} (-1)^|A| q^c(A)`. -/
 noncomputable def chromaticPolynomial (G : SimpleGraph V) [Fintype G.edgeSet] : ℤ[X] :=
   ∑ A ∈ G.edgeFinset.powerset, (-1) ^ #A * X ^ numComponents (A : Set (Sym2 V))
+
+/-- The chromatic polynomial is Whitney's sum over the sets of edges. -/
+theorem chromaticPolynomial_def (G : SimpleGraph V) [Fintype G.edgeSet] :
+    G.chromaticPolynomial =
+      ∑ A ∈ G.edgeFinset.powerset, (-1) ^ #A * X ^ numComponents (A : Set (Sym2 V)) := (rfl)
 
 /-- The functions `V → Fin k` that are constant on every edge of `A` number `k ^ c(A)`. -/
 private lemma card_inf_isDiag [Fintype V] [DecidableEq V] (k : ℕ) (A : Finset (Sym2 V)) :
@@ -95,7 +74,7 @@ private lemma card_inf_isDiag [Fintype V] [DecidableEq V] (k : ℕ) (A : Finset 
       k ^ numComponents (A : Set (Sym2 V)) := by
   have h := natCard_subtype_forall_adj_eq (fromEdgeSet (A : Set (Sym2 V))) (Fin k)
   rw [Nat.card_fin] at h
-  rw [numComponents, ← h, ← Nat.card_eq_finsetCard]
+  rw [numComponents_def, ← h, ← Nat.card_eq_finsetCard]
   refine Nat.card_congr (Equiv.subtypeEquivRight fun f ↦ ?_)
   simp only [Finset.mem_inf, Finset.mem_filter, Finset.mem_univ, true_and, fromEdgeSet_adj,
     Finset.mem_coe]
@@ -202,23 +181,16 @@ theorem chromaticPolynomial_of_isEmpty [IsEmpty V] (G : SimpleGraph V) [Fintype 
   obtain rfl : G = ⊥ := Subsingleton.elim _ _
   simp
 
-/-- A vertex type on which the complete graph has finitely many edges is finite. -/
-private lemma finite_of_finite_edgeSet_top [Finite (⊤ : SimpleGraph V).edgeSet] : Finite V := by
-  rcases isEmpty_or_nonempty V with hV | hV
-  · infer_instance
-  obtain ⟨v₀⟩ := hV
-  classical
-  refine Finite.of_injective (fun v ↦ if h : v = v₀ then none else
-    some (⟨s(v₀, v), (mem_edgeSet _).2 ((top_adj _ _).2 (Ne.symm h))⟩ :
-      (⊤ : SimpleGraph V).edgeSet)) fun v w hvw ↦ ?_
-  by_cases hv : v = v₀ <;> by_cases hw : w = v₀ <;> simp_all
-
 /-- The complete graph on `n` vertices has chromatic polynomial the falling factorial
 `X (X - 1) ⋯ (X - n + 1)`. -/
 theorem chromaticPolynomial_top [Fintype (⊤ : SimpleGraph V).edgeSet] :
     (⊤ : SimpleGraph V).chromaticPolynomial = descPochhammer ℤ (Nat.card V) := by
   classical
-  have := finite_of_finite_edgeSet_top (V := V)
+  have : Finite V := by
+    by_contra hV
+    have := not_finite_iff_infinite.1 hV
+    exact infinite_edgeSet_iff_infinite_support.2 (support_top_of_nontrivial (V := V) ▸
+      Set.infinite_univ) (Set.toFinite _)
   have := Fintype.ofFinite V
   refine eq_of_infinite_eval_eq _ _ <| Set.infinite_of_injective_forall_mem Nat.cast_injective
     fun k ↦ ?_

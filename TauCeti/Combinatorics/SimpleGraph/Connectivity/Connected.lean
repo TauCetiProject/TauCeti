@@ -31,6 +31,8 @@ Deleting any vertex leaves each connected component not containing it as a singl
   functions on the vertices that are constant along the edges.
 * `SimpleGraph.natCard_subtype_forall_adj_eq`: with finitely many components, those functions
   number `Nat.card β` raised to the number of components.
+* `SimpleGraph.numComponents`: the number of components of the graph on all of `V` with a given
+  edge set, and `SimpleGraph.numComponents_empty`: with no edges it is the number of vertices.
 * `SimpleGraph.connected_of_exists_adj_lt`: a graph on a type with a well-founded `<`, in which
   every vertex other than `v₀` has an adjacent vertex below it, is connected.
 * `SimpleGraph.ConnectedComponent.exists_adj_toSimpleGraph`: in a nontrivial connected component,
@@ -201,6 +203,41 @@ theorem natCard_subtype_forall_adj_eq {V : Type*} (G : SimpleGraph V) (β : Type
     Nat.card {f : V → β // ∀ ⦃v w : V⦄, G.Adj v w → f v = f w} =
       Nat.card β ^ Nat.card G.ConnectedComponent := by
   rw [← Nat.card_congr (ConnectedComponent.funEquiv G β), Nat.card_fun]
+
+section NumComponents
+
+variable {V : Type*}
+
+/-- The number of connected components of the graph on all of `V` with edge set `A`. Isolated
+vertices count, so `numComponents ∅` is the number of vertices. -/
+noncomputable def numComponents (A : Set (Sym2 V)) : ℕ :=
+  Nat.card (fromEdgeSet A).ConnectedComponent
+
+/-- `numComponents A` is the number of components of `fromEdgeSet A`. -/
+theorem numComponents_def (A : Set (Sym2 V)) :
+    numComponents A = Nat.card (fromEdgeSet A).ConnectedComponent := (rfl)
+
+/-- With no edges, every vertex is its own component. -/
+@[simp]
+theorem numComponents_empty : numComponents (∅ : Set (Sym2 V)) = Nat.card V := by
+  rw [numComponents, fromEdgeSet_empty]
+  exact (Nat.card_congr (Equiv.ofBijective (⊥ : SimpleGraph V).connectedComponentMk
+    ⟨fun _ _ h ↦ reachable_bot.mp (ConnectedComponent.exact h),
+      fun c ↦ c.ind fun v ↦ ⟨v, rfl⟩⟩)).symm
+
+/-- The number of components is invariant under a relabelling of the vertices. -/
+theorem numComponents_image_map {W : Type*} (e : V ≃ W) (A : Set (Sym2 V)) :
+    numComponents (Sym2.map e '' A) = numComponents A := by
+  have hinj : Function.Injective (Sym2.map e) := Sym2.map.injective e.injective
+  let φ : fromEdgeSet A ≃g fromEdgeSet (Sym2.map e '' A) :=
+    { toEquiv := e
+      map_rel_iff' := by
+        intro v w
+        simp only [fromEdgeSet_adj, ne_eq, EmbeddingLike.apply_eq_iff_eq,
+          ← Sym2.map_mk, hinj.mem_set_image] }
+  exact (Nat.card_congr φ.connectedComponentEquiv).symm
+
+end NumComponents
 
 section
 
