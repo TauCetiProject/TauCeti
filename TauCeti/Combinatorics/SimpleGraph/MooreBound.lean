@@ -298,16 +298,18 @@ theorem card_dist_eq_mul_le_card_dist_eq_add_one {x : V} {d i : ℕ} (hi : 1 ≤
     have := hpar v (by omega)
     have := hdeg v
     omega
-  calc #({v | G.dist x v = i} : Finset V) * (d - 1)
-      ≤ ∑ v ∈ ({v | G.dist x v = i} : Finset V),
-          #{z | G.Adj v z ∧ G.dist x z = G.dist x v + 1} := by
-        rw [← smul_eq_mul, ← sum_const]; exact sum_le_sum hchild
-    _ = ∑ w ∈ ({w | G.dist x w = i + 1} : Finset V),
-          #{z | G.Adj w z ∧ G.dist x z + 1 = G.dist x w} :=
-        sum_card_adj_dist_eq_add_one_eq_sum x i
-    _ ≤ ∑ _w ∈ ({w | G.dist x w = i + 1} : Finset V), 1 :=
-        sum_le_sum fun w hw ↦ hpar w (mem_filter.mp hw).2.le
-    _ = #({w | G.dist x w = i + 1} : Finset V) := by simp
+  have key := card_mul_le_card_mul (r := G.Adj) (m := d - 1) (n := 1)
+    (s := ({v | G.dist x v = i} : Finset V)) (t := ({w | G.dist x w = i + 1} : Finset V))
+    (fun v hv ↦ (hchild v hv).trans (card_le_card fun z hz ↦ by
+      simp only [mem_filter, mem_univ, true_and] at hv hz
+      simp only [bipartiteAbove, mem_filter, mem_univ, true_and]
+      exact ⟨by omega, hz.1⟩))
+    (fun w hw ↦ (card_le_card fun z hz ↦ by
+      simp only [mem_filter, mem_univ, true_and] at hw
+      simp only [bipartiteBelow, mem_filter, mem_univ, true_and] at hz
+      simp only [mem_filter, mem_univ, true_and]
+      exact ⟨hz.2.symm, by omega⟩).trans (hpar w (mem_filter.mp hw).2.le))
+  rwa [mul_one] at key
 
 /-- If all degrees are at least `d` and no cycle has length at most `2t`, then for `i < t` at
 least `d (d - 1) ^ i` vertices lie at distance `i + 1` from `x`. -/
