@@ -45,8 +45,7 @@ than reproving Smith normal form.
 * `TauCeti.IntegralLattice.isUnimodular_neg_iff`: form negation preserves unimodularity.
 * `TauCeti.IntegralLattice.isUnimodular_orthogonalSum_iff`: an orthogonal sum is unimodular
   exactly when both summands are.
-* `TauCeti.IntegralLattice.isUnimodular_hyperbolicPlane`: the hyperbolic plane is unimodular,
-  hence nondegenerate (`TauCeti.IntegralLattice.instIsNondegenerateHyperbolicPlane`).
+* `TauCeti.IntegralLattice.isUnimodular_hyperbolicPlane`: the hyperbolic plane is unimodular.
 
 ## References
 
@@ -249,10 +248,6 @@ end DeterminantCriteria
 /-- The hyperbolic plane is unimodular. -/
 theorem isUnimodular_hyperbolicPlane : hyperbolicPlane.IsUnimodular :=
   hyperbolicPlane.isUnimodular_iff_discriminant_eq_one.mpr hyperbolicPlane_discriminant
-
-/-- The hyperbolic plane is nondegenerate. -/
-instance instIsNondegenerateHyperbolicPlane : hyperbolicPlane.IsNondegenerate :=
-  ⟨isUnimodular_hyperbolicPlane.nondegenerate⟩
 
 end IntegralLattice
 

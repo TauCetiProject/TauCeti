@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Enriques.NumericalLattice
-public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Group
 public import TauCeti.LinearAlgebra.IntegralLattice.Overlattice.Graph
 public import TauCeti.LinearAlgebra.IntegralLattice.PrimitiveEmbedding
-import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.Cardinality
 
 /-!
 # The K3 lattice and its Enriques involution
