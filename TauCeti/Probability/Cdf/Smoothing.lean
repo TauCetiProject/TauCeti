@@ -70,7 +70,7 @@ private theorem le_integral_polyaMeasure_of_le (hm : 0 < m) (hL : 0 < L)
   have hS : MeasurableSet S := measurableSet_lt continuous_abs.measurable measurable_const
   have hSc : Sᶜ = {y | δ ≤ |y|} := by ext; simp [S]
   have hSodd : ∫ y in S, y ∂P = 0 :=
-    setIntegral_eq_zero_of_odd hS (by ext; simp [S]) (ae_of_all _ fun _ ↦ rfl)
+    setIntegral_eq_zero_of_odd (by ext; simp [S]) (ae_of_all _ fun _ ↦ rfl)
   have hidOn : IntegrableOn (fun y : ℝ ↦ y) S P :=
     (Continuous.integrableOn_Icc continuous_id (a := -δ) (b := δ)).mono_set
       fun y hy ↦ ⟨(abs_lt.1 hy).1.le, (abs_lt.1 hy).2.le⟩
