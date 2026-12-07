@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Field.Basic
 public import TauCeti.Analysis.Matrix.JacobiSOR
 import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.Analysis.Matrix.DiscreteLyapunov
+import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 
 /-!
 # The theorem of Ostrowski and Reich
@@ -85,9 +86,7 @@ theorem sub_conjTranspose_sorMatrix_mul_mul_sorMatrix {A : Matrix ι ι R} (hA :
     mul_nonsing_inv_cancel_left _ _ (isUnit_det_diagonal_add_smul_strictLowerPart hAd ω)
   -- `Nᴴ = D + ω • U`, since `D` is self-adjoint and `Lᴴ = U` for Hermitian `A`.
   have hND : N + Nᴴ = 2 • diagonal A.diag + ω • (strictLowerPart A + strictUpperPart A) := by
-    have hD : (diagonal A.diag)ᴴ = diagonal A.diag :=
-      (isHermitian_diagonal_of_self_adjoint A.diag (funext fun i ↦ hA.apply i i)).eq
-    simp only [N, conjTranspose_add, conjTranspose_smul, hω.star_eq, hD,
+    simp only [N, conjTranspose_add, conjTranspose_smul, hω.star_eq, hA.diagonal_diag.eq,
       conjTranspose_strictLowerPart, hA.eq]
     module
   have hA' : A = diagonal A.diag + (strictLowerPart A + strictUpperPart A) := by

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import TauCeti.Analysis.Matrix.JacobiSOR
 import TauCeti.Analysis.Matrix.IterativeMethods.HouseholderJohn
 import TauCeti.Analysis.Matrix.SpectralPower
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.Basic
 
 /-!
@@ -53,14 +54,12 @@ positive definite. -/
 theorem isTopologicallyNilpotent_jacobiMatrix_iff_posDef {𝕜 : Type*} [RCLike 𝕜]
     {A : Matrix ι ι 𝕜} (hA : A.PosDef) :
     IsTopologicallyNilpotent (jacobiMatrix A) ↔ ((2 : 𝕜) • diagonal A.diag - A).PosDef := by
-  have hDJ := diagonal_diag_mul_jacobiMatrix fun i ↦ hA.diag_pos.ne'.isUnit
   set D := diagonal A.diag
-  have hDd : IsUnit D.det := isUnit_det_diagonal_diag fun i ↦ hA.diag_pos.ne'.isUnit
-  have hD : IsUnit D := (isUnit_iff_isUnit_det D).2 hDd
-  have hDh : Dᴴ = D :=
-    (isHermitian_diagonal_of_self_adjoint A.diag (funext fun i ↦ hA.isHermitian.apply i i)).eq
+  have hDp : D.PosDef := posDef_diagonal_iff.2 fun _ ↦ hA.diag_pos
+  have hD : IsUnit D := hDp.isUnit
+  have hDh : Dᴴ = D := hDp.isHermitian.eq
   have hJ : jacobiMatrix A = D⁻¹ * (D - A) := by
-    rw [← hDJ, nonsing_inv_mul_cancel_left _ _ hDd]
+    rw [jacobiMatrix_def, inv_mul_eq_one_sub_inv_mul (sub_sub_cancel D A).symm hD, sub_sub_cancel]
   refine ⟨fun hJ' ↦ ?_, fun h ↦ ?_⟩
   · -- The splitting `2 • D - A = D - (A - D)` has `Dᴴ + (A - D) = A` and iteration matrix
     -- `D⁻¹ * (A - D) = -jacobiMatrix A`.

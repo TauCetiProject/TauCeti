@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.Star.SelfAdjoint
 public import Mathlib.Data.Fintype.Prod
+import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Module
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.Algebra.Ring.Involution
 
@@ -141,8 +141,8 @@ theorem IsSelfAdjoint.of_mul_eq_one {A : Type*} [Monoid A] [StarMul A] {R Rinv :
 
 /-- The energy identity of a relaxed splitting: if `A` and `ω` are self-adjoint and `M * B = A`,
 then `A - star (1 - ω • B) * A * (1 - ω • B) = star B * (ω • (M + star M) - (ω * ω) • A) * B`. -/
-theorem IsSelfAdjoint.sub_star_one_sub_smul_mul_mul_one_sub_smul {S T : Type*} [CommRing S]
-    [StarRing S] [Ring T] [StarRing T] [Module S T] [StarModule S T] [IsScalarTower S T T]
+theorem IsSelfAdjoint.sub_star_one_sub_smul_mul_mul_one_sub_smul {S T : Type*} [Monoid S]
+    [Star S] [Ring T] [StarRing T] [DistribMulAction S T] [StarModule S T] [IsScalarTower S T T]
     [SMulCommClass S T T] {A M B : T} (hA : IsSelfAdjoint A) (hMB : M * B = A) {ω : S}
     (hω : IsSelfAdjoint ω) :
     A - star (1 - ω • B) * A * (1 - ω • B) = star B * (ω • (M + star M) - (ω * ω) • A) * B := by
@@ -154,12 +154,13 @@ theorem IsSelfAdjoint.sub_star_one_sub_smul_mul_mul_one_sub_smul {S T : Type*} [
   calc A - star (1 - ω • B) * A * (1 - ω • B)
       = ω • (A * B) + ω • (star B * A) - (ω * ω) • (star B * A * B) := by
         simp only [star_sub, star_one, star_smul, hω.star_eq, sub_mul, mul_sub, one_mul, mul_one,
-          smul_mul_assoc, mul_smul_comm, mul_assoc]
-        module
+          smul_mul_assoc, mul_smul_comm, mul_assoc, smul_sub, smul_smul]
+        abel
     _ = star B * (ω • (M + star M) - (ω * ω) • A) * B := by
         rw [hAB, hBA]
-        simp only [sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, add_mul, mul_add, mul_assoc]
-        module
+        simp only [smul_add, sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, add_mul, mul_add,
+          mul_assoc]
+        abel
 
 /-- The commutator `ξ H - H ξ` of a skew-adjoint `ξ` with a self-adjoint `H` is self-adjoint. -/
 theorem IsSelfAdjoint.mul_sub_mul_of_mem_skewAdjoint {R : Type*} [NonUnitalRing R] [StarRing R]

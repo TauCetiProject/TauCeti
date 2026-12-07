@@ -62,13 +62,6 @@ namespace Matrix
 
 variable {ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜]
 
-/-- The form of `A - Gᴴ * A * G` at `x` is the decrement of the form of `A` from `x` to
-`G *ᵥ x`. -/
-private theorem star_dotProduct_sub_conjTranspose_mul_mul_mulVec {R : Type*} [NonUnitalRing R]
-    [StarRing R] (A G : Matrix ι ι R) (x : ι → R) :
-    star x ⬝ᵥ (A - Gᴴ * A * G) *ᵥ x = star x ⬝ᵥ A *ᵥ x - star (G *ᵥ x) ⬝ᵥ A *ᵥ (G *ᵥ x) := by
-  rw [sub_mulVec, dotProduct_sub, star_dotProduct_conjTranspose_mul_mul_mulVec]
-
 /-- If `A` is positive semidefinite and `A - Gᴴ * A * G` is positive definite, then the powers of
 `G` tend to zero: the form `x ↦ re (star x ⬝ᵥ A *ᵥ x)` strictly decreases under `G`, and this
 forces `G` to be topologically nilpotent. -/
@@ -105,15 +98,14 @@ theorem _root_.IsTopologicallyNilpotent.posDef_of_posDef_sub_conjTranspose_mul_m
     A.PosDef := by
   -- The skew part `Aᴴ - A` satisfies `Gᴴ * (Aᴴ - A) * G = Aᴴ - A`, so it is zero.
   have hA : A.IsHermitian := by
+    rw [IsHermitian]
     refine sub_eq_zero.1 (hG.eq_zero_of_star_mul_mul_eq ?_)
     rw [star_eq_conjTranspose]
     have h := hP.isHermitian.eq
     simp only [conjTranspose_sub, conjTranspose_mul, conjTranspose_conjTranspose,
       Matrix.mul_assoc] at h
     simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc]
-    rw [← sub_eq_zero] at h ⊢
-    rw [← neg_eq_zero, ← h]
-    abel
+    linear_combination (norm := abel) -h
   set q : (ι → R) → R := fun x ↦ star x ⬝ᵥ A *ᵥ x
   -- The form of `A - Gᴴ * A * G` is the decrement of `q` under `G`.
   have hstep (x : ι → R) : star x ⬝ᵥ (A - Gᴴ * A * G) *ᵥ x = q x - q (G *ᵥ x) := by
