@@ -57,11 +57,11 @@ theorem detLinearForm_vsub_eq_zero_of_projAlong_lineMap_eq
 
 variable [LinearOrder K] [IsStrictOrderedRing K]
 
-/-- The supporting lines AC and CB have opposite signed determinants at two
+/-- The supporting lines AC and CB have a negative product of determinants at two
 projected coincidences with one external line when r < 1, 0 < t, and the
 AC crossing determinant is nonzero. The external line parameters are
 unrestricted and may occur in either order. -/
-theorem det_mul_det_neg_and_sign_det_eq_neg_of_projAlong_lineMap_eq (b : Basis (Fin 3) K V)
+theorem det_mul_det_neg_of_projAlong_lineMap_eq (b : Basis (Fin 3) K V)
     {A B C E F p₀ : P} {d : V} {r t s₀ s₁ : K}
     (hr : r < 1) (ht : 0 < t)
     (hπ₀ : Polygon.projAlong K p₀ d (lineMap A C r) =
@@ -69,12 +69,27 @@ theorem det_mul_det_neg_and_sign_det_eq_neg_of_projAlong_lineMap_eq (b : Basis (
     (hπ₁ : Polygon.projAlong K p₀ d (lineMap C B t) =
       Polygon.projAlong K p₀ d (lineMap E F s₁))
     (hne : b.det ![C -ᵥ A, F -ᵥ E, d] ≠ 0) :
-    b.det ![C -ᵥ A, F -ᵥ E, d] * b.det ![B -ᵥ C, F -ᵥ E, d] < 0 ∧
-      SignType.sign (b.det ![B -ᵥ C, F -ᵥ E, d]) =
-        -SignType.sign (b.det ![C -ᵥ A, F -ᵥ E, d]) := by
+    b.det ![C -ᵥ A, F -ᵥ E, d] * b.det ![B -ᵥ C, F -ᵥ E, d] < 0 := by
   have hchord := detLinearForm_vsub_eq_zero_of_projAlong_lineMap_eq b hπ₀ hπ₁
   simpa only [Module.Basis.detLinearForm_apply] using
-    (b.detLinearForm (F -ᵥ E) d).mul_neg_and_sign_eq_neg_of_lineMap hr ht hchord
+    (b.detLinearForm (F -ᵥ E) d).mul_neg_of_lineMap hr ht hchord
+      (by simpa only [Module.Basis.detLinearForm_apply] using hne)
+
+/-- The supporting lines AC and CB have opposite determinant signs at two projected coincidences
+with one external line. Its parameters are unrestricted and may occur in either order. -/
+theorem sign_det_eq_neg_of_projAlong_lineMap_eq (b : Basis (Fin 3) K V)
+    {A B C E F p₀ : P} {d : V} {r t s₀ s₁ : K}
+    (hr : r < 1) (ht : 0 < t)
+    (hπ₀ : Polygon.projAlong K p₀ d (lineMap A C r) =
+      Polygon.projAlong K p₀ d (lineMap E F s₀))
+    (hπ₁ : Polygon.projAlong K p₀ d (lineMap C B t) =
+      Polygon.projAlong K p₀ d (lineMap E F s₁))
+    (hne : b.det ![C -ᵥ A, F -ᵥ E, d] ≠ 0) :
+    SignType.sign (b.det ![B -ᵥ C, F -ᵥ E, d]) =
+      -SignType.sign (b.det ![C -ᵥ A, F -ᵥ E, d]) := by
+  have hchord := detLinearForm_vsub_eq_zero_of_projAlong_lineMap_eq b hπ₀ hπ₁
+  simpa only [Module.Basis.detLinearForm_apply] using
+    (b.detLinearForm (F -ᵥ E) d).sign_eq_neg_of_lineMap hr ht hchord
       (by simpa only [Module.Basis.detLinearForm_apply] using hne)
 
 end Polygon

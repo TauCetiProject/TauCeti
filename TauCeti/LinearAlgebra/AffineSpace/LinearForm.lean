@@ -49,14 +49,13 @@ namespace LinearMap
 variable {K V P : Type*} [CommRing K] [AddCommGroup V] [Module K V]
   [AddTorsor V P] [LinearOrder K] [IsStrictOrderedRing K]
 
-/-- A linear form has opposite signs on AC and CB when it vanishes on the difference
+/-- A linear form has a negative product on AC and CB when it vanishes on the difference
 between lineMap A C r and lineMap C B t, with r < 1, 0 < t, and a nonzero value on AC. -/
-theorem mul_neg_and_sign_eq_neg_of_lineMap {A B C : P} {r t : K}
+theorem mul_neg_of_lineMap {A B C : P} {r t : K}
     (L : V →ₗ[K] K) (hr : r < 1) (ht : 0 < t)
     (hchord : L (lineMap C B t -ᵥ lineMap A C r) = 0)
     (hne : L (C -ᵥ A) ≠ 0) :
-    L (C -ᵥ A) * L (B -ᵥ C) < 0 ∧
-      SignType.sign (L (B -ᵥ C)) = -SignType.sign (L (C -ᵥ A)) := by
+    L (C -ᵥ A) * L (B -ᵥ C) < 0 := by
   have hbalance : (1 - r) * L (C -ᵥ A) + t * L (B -ᵥ C) = 0 := by
     rw [← vsub_add_vsub_cancel (lineMap C B t) C (lineMap A C r)] at hchord
     simp only [lineMap_vsub_left, right_vsub_lineMap, map_add, map_smul,
@@ -71,10 +70,17 @@ theorem mul_neg_and_sign_eq_neg_of_lineMap {A B C : P} {r t : K}
         t * (L (C -ᵥ A) * L (B -ᵥ C)) = 0 := by
       linear_combination (L (C -ᵥ A)) * hbalance
     linarith
-  have heq : t * L (B -ᵥ C) = -((1 - r) * L (C -ᵥ A)) := by
-    linarith [hbalance]
-  refine ⟨hproduct, ?_⟩
-  simpa [Left.sign_neg, sign_mul, sign_pos ht, sign_pos (sub_pos.mpr hr)] using
-    congrArg SignType.sign heq
+  exact hproduct
+
+/-- A linear form has opposite signs on AC and CB under the line-map chord hypotheses. -/
+theorem sign_eq_neg_of_lineMap {A B C : P} {r t : K}
+    (L : V →ₗ[K] K) (hr : r < 1) (ht : 0 < t)
+    (hchord : L (lineMap C B t -ᵥ lineMap A C r) = 0)
+    (hne : L (C -ᵥ A) ≠ 0) :
+    SignType.sign (L (B -ᵥ C)) = -SignType.sign (L (C -ᵥ A)) := by
+  have hproduct := L.mul_neg_of_lineMap hr ht hchord hne
+  rcases mul_neg_iff.mp hproduct with ⟨hAC, hCB⟩ | ⟨hAC, hCB⟩
+  · simp [sign_neg hCB, sign_pos hAC]
+  · simp [sign_pos hCB, sign_neg hAC]
 
 end LinearMap
