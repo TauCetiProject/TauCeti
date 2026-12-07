@@ -7,17 +7,17 @@ module
 
 public import TauCeti.RepresentationTheory.PeriodRing.BaseChange
 public import TauCeti.RepresentationTheory.PeriodRing.LinearExtension.Basic
-import TauCeti.Data.Finsupp.MapRange
 import TauCeti.LinearAlgebra.End.Aeval
+import TauCeti.LinearAlgebra.Finsupp.MapRange
 
 /-!
 # Scalar extension of linear extensions on Fontaine's period invariants
 
 For a representation `ρ : Representation R G V` over an `F`-algebra `R`, a free `R`-algebra `S`
-(with no finiteness hypothesis, covering infinite coefficient-field extensions such as
-`R = L`, `S = ℚ_p^alg` for a finite extension `L/ℚ_p`), and a period ring `B` over `F` with `G`-invariant scalar subring `E`, this file
-shows how `Representation.periodLinearExt` and annihilating polynomials behave under scalar
-extension from `R` to `S`.
+(with no finiteness hypothesis, covering infinite coefficient-field extensions such as `R = L`,
+`S = ℚ_p^alg` for a finite extension `L/ℚ_p`), and a period ring `B` over `F` with `G`-invariant
+scalar subring `E`, this file shows how `Representation.periodLinearExt` and annihilating
+polynomials behave under scalar extension from `R` to `S`.
 
 First, for any `R`-representation `ρ`, the commuting `R`-action on `B ⊗[F] V` preserves `D_B(ρ)`,
 giving a ring homomorphism `ρ.periodInvariantsLsmul B E : R →+* Module.End E D_B(ρ)` whose
