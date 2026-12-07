@@ -155,12 +155,17 @@ theorem implicitExtension_unique (K : ImplicitTwoFunctor implicitTwoCategory D)
 
 /-- The generating adjunction `f ⊣ g` inside the empty-vertical implicit 2-category
 presentation of the walking adjunction. -/
-@[expose]
 def implicitAdjunction :
     CategoryTheory.Bicategory.Adjunction (B := implicitTwoCategory.HorizontalBicategory)
       (a := ⟨plus⟩) (b := ⟨minus⟩)
       (HorizontalGlobular.mk f) (HorizontalGlobular.mk g) :=
   (GlobularDouble.inclusion WalkingAdjunction).mapAdjunction adjunction
+
+/-- `implicitAdjunction` is the image of `WalkingAdjunction.adjunction` under the globular
+inclusion. -/
+theorem implicitAdjunction_eq :
+    implicitAdjunction =
+      (GlobularDouble.inclusion WalkingAdjunction).mapAdjunction adjunction := (rfl)
 
 private theorem cellEquiv_eqToHom_inclusion_map₂_eqToHom
     {a b : WalkingAdjunction} {p q p₀ q₀ : a ⟶ b}
@@ -188,8 +193,7 @@ private theorem cellEquiv_eqToHom_inclusion_map₂_eqToHom
 theorem implicitAdjunction_unit_cell :
     GlobularDouble.cellEquiv WalkingAdjunction (𝟙 plus) (f ≫ g)
       implicitAdjunction.unit.cell = unit := by
-  dsimp only [implicitAdjunction]
-  rw [StrictPseudofunctor.mapAdjunction_unit']
+  rw [implicitAdjunction_eq, StrictPseudofunctor.mapAdjunction_unit']
   exact cellEquiv_eqToHom_inclusion_map₂_eqToHom _ _ adjunction.unit (heq_of_eq adjunction_unit)
 
 /-- Removing the empty-vertical presentation from `implicitAdjunction`'s counit recovers
@@ -198,8 +202,7 @@ theorem implicitAdjunction_unit_cell :
 theorem implicitAdjunction_counit_cell :
     GlobularDouble.cellEquiv WalkingAdjunction (g ≫ f) (𝟙 minus)
       implicitAdjunction.counit.cell = counit := by
-  dsimp only [implicitAdjunction]
-  rw [StrictPseudofunctor.mapAdjunction_counit']
+  rw [implicitAdjunction_eq, StrictPseudofunctor.mapAdjunction_counit']
   exact cellEquiv_eqToHom_inclusion_map₂_eqToHom _ _ adjunction.counit (heq_of_eq adjunction_counit)
 
 /-- Evaluating the implicit generating adjunction recovers `WalkingAdjunction.adjunction`. -/
@@ -207,8 +210,10 @@ theorem implicitAdjunction_counit_cell :
 theorem evaluation_mapAdjunction_implicitAdjunction :
     (GlobularDouble.evaluation WalkingAdjunction).mapAdjunction implicitAdjunction =
       adjunction := by
+  rw [implicitAdjunction_eq]
   apply eq_of_heq
-  have h : HEq ((GlobularDouble.evaluation WalkingAdjunction).mapAdjunction implicitAdjunction)
+  have h : HEq ((GlobularDouble.evaluation WalkingAdjunction).mapAdjunction
+        ((GlobularDouble.inclusion WalkingAdjunction).mapAdjunction adjunction))
       (((GlobularDouble.inclusion WalkingAdjunction).comp
         (GlobularDouble.evaluation WalkingAdjunction)).mapAdjunction adjunction) :=
     heq_of_eq (StrictPseudofunctor.comp_mapAdjunction _ _ _).symm
@@ -297,11 +302,9 @@ theorem implicitExtension_restrict (K : ImplicitTwoFunctor implicitTwoCategory D
   refine implicitExtension_unique D _ _ _ K rfl rfl
     (heq_of_eq (HorizontalGlobular.ext (K.map_singleton .f)))
     (heq_of_eq (HorizontalGlobular.ext (K.map_singleton .g))) ?_
-  dsimp only [implicitAdjunction]
-  refine (heq_of_eq (StrictPseudofunctor.comp_mapAdjunction _ _ _)).trans ?_
   have h := (ImplicitTwoFunctor.mapSingletonAdjunction_adj_heq K implicitSingletonAdjunction).symm
-  rw [implicitSingletonAdjunction_adj] at h
-  exact h
+  rw [implicitSingletonAdjunction_adj, implicitAdjunction_eq] at h
+  exact (heq_of_eq (StrictPseudofunctor.comp_mapAdjunction _ _ _)).trans h
 
 /-- Extending the generating singleton-path adjunction inside `implicitTwoCategory` gives the
 identity implicit 2-functor. -/

@@ -226,6 +226,10 @@ private abbrev liftedAdj {a b : B} (h : Adj.Hom a b) :
     (a := ⟨a⟩) (b := ⟨b⟩) (f := h.l) (g := h.r)
     (TauCeti.Bicategory.Paths.fullyFaithfulGeneratorEvaluation B) h.adj
 
+private abbrev liftedSingletonAdj {a b : B} (h : Adj.Hom a b) :=
+  (TauCeti.Bicategory.Paths.horizontalRepresentation B).singletonAdjunctionEquiv.symm
+    (liftedAdj h)
+
 private theorem pathCellEquiv_comp_generator_comp {x : B}
     {p₁ p₂ p₃ p₄ : (TauCeti.Bicategory.Paths.implicitDoubleCategory B).HorizontalGlobular x x}
     (u : p₁ ⟶ p₂) (w : p₂ ⟶ p₃) (v : p₃ ⟶ p₄)
@@ -240,47 +244,47 @@ private theorem pathCellEquiv_comp_generator_comp {x : B}
     hu, hw, hv]
   exact eq_of_heq ((eqToHom_comp_heq _ h1).trans ((comp_eqToHom_heq _ h4).trans hγ))
 
+private theorem generatorEvaluation_map₂_liftedAdj_unit {a b : B} (h : Adj.Hom a b) :
+    (TauCeti.Bicategory.Paths.generatorEvaluation B).toPseudofunctor.map₂ (liftedAdj h).unit =
+      h.adj.unit := by
+  refine (Pseudofunctor.map₂_liftAdjunction_unit _ _ _).trans ?_
+  simp only [TauCeti.Bicategory.Paths.generatorEvaluation_mapId, Iso.refl_hom,
+    TauCeti.Bicategory.Paths.generatorEvaluation_mapComp, Iso.refl_inv]
+  exact (Category.id_comp _).trans (Category.comp_id _)
+
+private theorem generatorEvaluation_map₂_liftedAdj_counit {a b : B} (h : Adj.Hom a b) :
+    (TauCeti.Bicategory.Paths.generatorEvaluation B).toPseudofunctor.map₂ (liftedAdj h).counit =
+      h.adj.counit := by
+  refine (Pseudofunctor.map₂_liftAdjunction_counit _ _ _).trans ?_
+  simp only [TauCeti.Bicategory.Paths.generatorEvaluation_mapId, Iso.refl_hom,
+    TauCeti.Bicategory.Paths.generatorEvaluation_mapComp, Iso.refl_inv]
+  exact (Category.id_comp _).trans (Category.comp_id _)
+
 private theorem pathCellEquiv_singleton_unit {a b : B} (h : Adj.Hom a b) :
     TauCeti.Bicategory.Paths.pathCellEquiv (Quiver.Path.nil : Quiver.Path a a)
-      (h.l.toPath.comp h.r.toPath)
-      ((TauCeti.Bicategory.Paths.horizontalRepresentation B).singletonAdjunctionEquiv.symm
-        (liftedAdj h)).unit.cell =
-      h.adj.unit := by
+      (h.l.toPath.comp h.r.toPath) (liftedSingletonAdj h).unit.cell = h.adj.unit := by
   rw [HorizontalRepresentation.singletonAdjunctionEquiv_symm_unit]
-  have hunit : (TauCeti.Bicategory.Paths.generatorEvaluation B).toPseudofunctor.map₂
-      (liftedAdj h).unit = h.adj.unit := by
-    refine (Pseudofunctor.map₂_liftAdjunction_unit _ _ _).trans ?_
-    simp only [TauCeti.Bicategory.Paths.generatorEvaluation_mapId, Iso.refl_hom,
-      TauCeti.Bicategory.Paths.generatorEvaluation_mapComp, Iso.refl_inv]
-    exact (Category.id_comp _).trans (Category.comp_id _)
   exact pathCellEquiv_comp_generator_comp
     ((TauCeti.Bicategory.Paths.horizontalRepresentation B).unitIso a).hom
     ((TauCeti.Bicategory.Paths.horizontalRepresentation B).singletonPseudofunctor.map₂
       (liftedAdj h).unit)
     ((TauCeti.Bicategory.Paths.horizontalRepresentation B).mulIso h.l h.r).inv rfl rfl
     (TauCeti.Bicategory.Paths.horizontalRepresentation_unitIso_hom a)
-    (TauCeti.Bicategory.Paths.horizontalRepresentation_mulIso_inv h.l h.r) hunit HEq.rfl
+    (TauCeti.Bicategory.Paths.horizontalRepresentation_mulIso_inv h.l h.r)
+    (generatorEvaluation_map₂_liftedAdj_unit h) HEq.rfl
 
 private theorem pathCellEquiv_singleton_counit {a b : B} (h : Adj.Hom a b) :
     TauCeti.Bicategory.Paths.pathCellEquiv (h.r.toPath.comp h.l.toPath)
-      (Quiver.Path.nil : Quiver.Path b b)
-      ((TauCeti.Bicategory.Paths.horizontalRepresentation B).singletonAdjunctionEquiv.symm
-        (liftedAdj h)).counit.cell =
-      h.adj.counit := by
+      (Quiver.Path.nil : Quiver.Path b b) (liftedSingletonAdj h).counit.cell = h.adj.counit := by
   rw [HorizontalRepresentation.singletonAdjunctionEquiv_symm_counit]
-  have hcounit : (TauCeti.Bicategory.Paths.generatorEvaluation B).toPseudofunctor.map₂
-      (liftedAdj h).counit = h.adj.counit := by
-    refine (Pseudofunctor.map₂_liftAdjunction_counit _ _ _).trans ?_
-    simp only [TauCeti.Bicategory.Paths.generatorEvaluation_mapId, Iso.refl_hom,
-      TauCeti.Bicategory.Paths.generatorEvaluation_mapComp, Iso.refl_inv]
-    exact (Category.id_comp _).trans (Category.comp_id _)
   exact pathCellEquiv_comp_generator_comp
     ((TauCeti.Bicategory.Paths.horizontalRepresentation B).mulIso h.r h.l).hom
     ((TauCeti.Bicategory.Paths.horizontalRepresentation B).singletonPseudofunctor.map₂
       (liftedAdj h).counit)
     ((TauCeti.Bicategory.Paths.horizontalRepresentation B).unitIso b).inv rfl rfl
     (TauCeti.Bicategory.Paths.horizontalRepresentation_mulIso_hom h.r h.l)
-    (TauCeti.Bicategory.Paths.horizontalRepresentation_unitIso_inv b) hcounit HEq.rfl
+    (TauCeti.Bicategory.Paths.horizontalRepresentation_unitIso_inv b)
+    (generatorEvaluation_map₂_liftedAdj_counit h) HEq.rfl
 
 private theorem pathCellEquiv_eqToHom_comp_eqToHom_heq
     {x y : (TauCeti.Bicategory.Paths.implicitDoubleCategory B).HorizontalBicategory}
@@ -291,47 +295,56 @@ private theorem pathCellEquiv_eqToHom_comp_eqToHom_heq
   rw [TauCeti.Bicategory.Paths.pathCellEquiv_eqToHom_comp_eqToHom hp hq α]
   exact (eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _)
 
+private theorem pathsAdjunctionEquiv_eq_implicitExtension {a b : B} (h : Adj.Hom a b) :
+    pathsAdjunctionEquiv B ⟨a, b, h⟩ =
+      implicitExtension (TauCeti.Bicategory.Paths.implicitDoubleCategory B) h.l h.r
+        (liftedSingletonAdj h) :=
+  pathsAdjunctionEquiv_apply ⟨a, b, h⟩
+
+private theorem pathCellEquiv_pathsAdjunctionEquiv_map₂ {a b : B} (h : Adj.Hom a b)
+    {x y : implicitTwoCategory.HorizontalBicategory} {p q : x ⟶ y} (α : p ⟶ q)
+    {p' q' : (implicitExtension (TauCeti.Bicategory.Paths.implicitDoubleCategory B) h.l h.r
+        (liftedSingletonAdj h)).obj x ⟶
+      (implicitExtension (TauCeti.Bicategory.Paths.implicitDoubleCategory B) h.l h.r
+        (liftedSingletonAdj h)).obj y}
+    {hp : (implicitExtension (TauCeti.Bicategory.Paths.implicitDoubleCategory B) h.l h.r
+        (liftedSingletonAdj h)).map p = p'}
+    {hq : q' = (implicitExtension (TauCeti.Bicategory.Paths.implicitDoubleCategory B) h.l h.r
+        (liftedSingletonAdj h)).map q}
+    {β : p' ⟶ q'}
+    (hmap : (implicitExtension (TauCeti.Bicategory.Paths.implicitDoubleCategory B) h.l h.r
+        (liftedSingletonAdj h)).map₂ α = eqToHom hp ≫ β ≫ eqToHom hq)
+    {γ : ((pathsAdjunctionEquiv B ⟨a, b, h⟩).map p).edge.eval ⟶
+      ((pathsAdjunctionEquiv B ⟨a, b, h⟩).map q).edge.eval}
+    (hβ : HEq (TauCeti.Bicategory.Paths.pathCellEquiv p'.edge q'.edge β.cell) γ) :
+    TauCeti.Bicategory.Paths.pathCellEquiv _ _
+      ((pathsAdjunctionEquiv B ⟨a, b, h⟩).map₂ α).cell = γ := by
+  have h0 := congr_arg_heq
+    (fun K : ImplicitTwoFunctor implicitTwoCategory
+        (TauCeti.Bicategory.Paths.implicitDoubleCategory B) ↦
+      TauCeti.Bicategory.Paths.pathCellEquiv _ _ (K.map₂ α).cell)
+    (pathsAdjunctionEquiv_eq_implicitExtension h)
+  have h1 := congrArg (fun θ ↦ TauCeti.Bicategory.Paths.pathCellEquiv _ _ θ.cell) hmap
+  exact eq_of_heq (h0.trans ((heq_of_eq h1).trans
+    ((pathCellEquiv_eqToHom_comp_eqToHom_heq hp hq β).trans hβ)))
+
 /-- Evaluating `pathsAdjunctionEquiv` on the generating unit recovers `h.adj.unit` in `B`. -/
 @[simp]
 theorem pathCellEquiv_pathsAdjunctionEquiv_map₂_unit {a b : B} (h : Adj.Hom a b) :
     TauCeti.Bicategory.Paths.pathCellEquiv _ _
       ((pathsAdjunctionEquiv B ⟨a, b, h⟩).map₂ implicitAdjunction.unit).cell =
-      h.adj.unit := by
-  let A := (TauCeti.Bicategory.Paths.horizontalRepresentation B).singletonAdjunctionEquiv.symm
-    (liftedAdj h)
-  have hK : pathsAdjunctionEquiv B ⟨a, b, h⟩ =
-      implicitExtension (TauCeti.Bicategory.Paths.implicitDoubleCategory B) h.l h.r A :=
-    pathsAdjunctionEquiv_apply ⟨a, b, h⟩
-  have h0 := congr_arg_heq
-    (fun K : ImplicitTwoFunctor implicitTwoCategory
-        (TauCeti.Bicategory.Paths.implicitDoubleCategory B) ↦
-      TauCeti.Bicategory.Paths.pathCellEquiv _ _ (K.map₂ implicitAdjunction.unit).cell) hK
-  have h1 := congrArg (fun α ↦ TauCeti.Bicategory.Paths.pathCellEquiv _ _ α.cell)
-    (implicitExtension_map₂_unit (TauCeti.Bicategory.Paths.implicitDoubleCategory B) h.l h.r A)
-  exact eq_of_heq (h0.trans ((heq_of_eq h1).trans
-    ((pathCellEquiv_eqToHom_comp_eqToHom_heq _ _ A.unit).trans
-      (heq_of_eq (pathCellEquiv_singleton_unit h)))))
+      h.adj.unit :=
+  pathCellEquiv_pathsAdjunctionEquiv_map₂ h implicitAdjunction.unit
+    (implicitExtension_map₂_unit _ _ _ _) (heq_of_eq (pathCellEquiv_singleton_unit h))
 
 /-- Evaluating `pathsAdjunctionEquiv` on the generating counit recovers `h.adj.counit` in `B`. -/
 @[simp]
 theorem pathCellEquiv_pathsAdjunctionEquiv_map₂_counit {a b : B} (h : Adj.Hom a b) :
     TauCeti.Bicategory.Paths.pathCellEquiv _ _
       ((pathsAdjunctionEquiv B ⟨a, b, h⟩).map₂ implicitAdjunction.counit).cell =
-      h.adj.counit := by
-  let A := (TauCeti.Bicategory.Paths.horizontalRepresentation B).singletonAdjunctionEquiv.symm
-    (liftedAdj h)
-  have hK : pathsAdjunctionEquiv B ⟨a, b, h⟩ =
-      implicitExtension (TauCeti.Bicategory.Paths.implicitDoubleCategory B) h.l h.r A :=
-    pathsAdjunctionEquiv_apply ⟨a, b, h⟩
-  have h0 := congr_arg_heq
-    (fun K : ImplicitTwoFunctor implicitTwoCategory
-        (TauCeti.Bicategory.Paths.implicitDoubleCategory B) ↦
-      TauCeti.Bicategory.Paths.pathCellEquiv _ _ (K.map₂ implicitAdjunction.counit).cell) hK
-  have h1 := congrArg (fun α ↦ TauCeti.Bicategory.Paths.pathCellEquiv _ _ α.cell)
-    (implicitExtension_map₂_counit (TauCeti.Bicategory.Paths.implicitDoubleCategory B) h.l h.r A)
-  exact eq_of_heq (h0.trans ((heq_of_eq h1).trans
-    ((pathCellEquiv_eqToHom_comp_eqToHom_heq _ _ A.counit).trans
-      (heq_of_eq (pathCellEquiv_singleton_counit h)))))
+      h.adj.counit :=
+  pathCellEquiv_pathsAdjunctionEquiv_map₂ h implicitAdjunction.counit
+    (implicitExtension_map₂_counit _ _ _ _) (heq_of_eq (pathCellEquiv_singleton_counit h))
 
 private theorem eqToHom_pathEvaluation_map₂_eqToHom
     {x y : (TauCeti.Bicategory.Paths.implicitDoubleCategory B).HorizontalBicategory}
@@ -356,25 +369,23 @@ theorem inclusion_comp_pathsAdjunctionEquiv_comp_pathEvaluation {a b : B} (h : A
       (pathsAdjunctionEquiv B ⟨a, b, h⟩).toStrictPseudofunctor).comp
         (TauCeti.Bicategory.Paths.pathEvaluation B) =
       h.adj.toPaths.walkingExtension := by
-  let A := (TauCeti.Bicategory.Paths.horizontalRepresentation B).singletonAdjunctionEquiv.symm
-    (liftedAdj h)
-  have hK : pathsAdjunctionEquiv B ⟨a, b, h⟩ =
-      implicitExtension (TauCeti.Bicategory.Paths.implicitDoubleCategory B) h.l h.r A :=
-    pathsAdjunctionEquiv_apply ⟨a, b, h⟩
   have h1 : (GlobularDouble.inclusion WalkingAdjunction).comp
-      (pathsAdjunctionEquiv B ⟨a, b, h⟩).toStrictPseudofunctor = A.walkingExtension :=
+      (pathsAdjunctionEquiv B ⟨a, b, h⟩).toStrictPseudofunctor =
+      (liftedSingletonAdj h).walkingExtension :=
     (congrArg (fun K ↦ (GlobularDouble.inclusion WalkingAdjunction).comp K.toStrictPseudofunctor)
-      hK).trans (inclusion_comp_implicitExtension _ _ _ _)
+      (pathsAdjunctionEquiv_eq_implicitExtension h)).trans
+      (inclusion_comp_implicitExtension _ _ _ _)
   refine (congrArg (fun F ↦ F.comp (TauCeti.Bicategory.Paths.pathEvaluation B)) h1).trans ?_
   rw [Bicategory.Adjunction.walkingExtension_comp]
-  have hadj : (TauCeti.Bicategory.Paths.pathEvaluation B).mapAdjunction A = h.adj.toPaths := by
+  have hadj : (TauCeti.Bicategory.Paths.pathEvaluation B).mapAdjunction (liftedSingletonAdj h) =
+      h.adj.toPaths := by
     ext
     · rw [StrictPseudofunctor.mapAdjunction_unit']
-      exact eqToHom_pathEvaluation_map₂_eqToHom _ _ A.unit
+      exact eqToHom_pathEvaluation_map₂_eqToHom _ _ (liftedSingletonAdj h).unit
         (heq_of_eq ((pathCellEquiv_singleton_unit h).trans
           (Bicategory.Adjunction.toPaths_unit h.adj).symm))
     · rw [StrictPseudofunctor.mapAdjunction_counit']
-      exact eqToHom_pathEvaluation_map₂_eqToHom _ _ A.counit
+      exact eqToHom_pathEvaluation_map₂_eqToHom _ _ (liftedSingletonAdj h).counit
         (heq_of_eq ((pathCellEquiv_singleton_counit h).trans
           (Bicategory.Adjunction.toPaths_counit h.adj).symm))
   rw [hadj]

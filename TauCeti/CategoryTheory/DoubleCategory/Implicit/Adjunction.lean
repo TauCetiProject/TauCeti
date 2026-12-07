@@ -91,8 +91,7 @@ theorem ext_unit_counit {A₁ A₂ : HorizontalSingletonAdjunction D}
   cases hdst
   obtain rfl := eq_of_heq hl
   obtain rfl := eq_of_heq hr
-  exact ext rfl rfl HEq.rfl HEq.rfl
-    ((Adjunction.heq_iff_unit_counit rfl rfl HEq.rfl HEq.rfl adj₁ adj₂).2 ⟨hunit, hcounit⟩)
+  exact ext rfl rfl HEq.rfl HEq.rfl (Adjunction.hext rfl rfl hunit hcounit)
 
 /-- Package a horizontal singleton-path adjunction as an arrow in `Bicategory.Adj`.
 The body is exposed so `toAdjHom.l` and `toAdjHom.r` compute in the type of `toAdjHom_adj`. -/

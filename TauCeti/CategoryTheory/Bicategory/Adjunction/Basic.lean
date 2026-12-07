@@ -81,14 +81,14 @@ theorem heq_iff_unit_counit {a₁ a₂ b₁ b₂ : B} (ha : a₁ = a₂) (hb : b
     (hl : HEq l₁ l₂) (hr : HEq r₁ r₂) (adj₁ : l₁ ⊣ r₁) (adj₂ : l₂ ⊣ r₂) :
     HEq adj₁ adj₂ ↔ HEq adj₁.unit adj₂.unit ∧ HEq adj₁.counit adj₂.counit := by
   subst ha hb
-  obtain rfl := eq_of_heq hl
-  obtain rfl := eq_of_heq hr
   constructor
   · intro h
+    obtain rfl := eq_of_heq hl
+    obtain rfl := eq_of_heq hr
     cases eq_of_heq h
     exact ⟨HEq.rfl, HEq.rfl⟩
   · rintro ⟨hu, hc⟩
-    exact heq_of_eq (Adjunction.ext (eq_of_heq hu) (eq_of_heq hc))
+    exact hext (eq_of_heq hl) (eq_of_heq hr) hu hc
 
 /-- Transport a specified adjunction along equalities of its left and right adjoints,
 conjugating its unit and counit by the induced equality 2-cells. -/
