@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Diffeomorphism.Congr
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Component
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge
-import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Stabilizer
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer
 import TauCeti.Geometry.Manifold.FiberBundle.LocallyConnected
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Affine
 import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
@@ -23,8 +22,8 @@ by pullback, `A ↦ Φ_u^* A = Ad(u⁻¹) A + u^* θ`
 **ineffective kernel** of this action (`TauCeti.PrincipalBundle.gaugeIneffectiveKernel`) is the
 normal subgroup of the gauge functions fixing every connection form: the intersection of the
 **stabilizers** `TauCeti.PrincipalBundle.gaugeStabilizer A` of the connection forms `A`, the
-subgroups of gauge functions `u` with `Φ_u^* A = A`. Stabilizers along a gauge orbit are
-conjugate (`TauCeti.PrincipalBundle.mem_gaugeStabilizer_mpullback_gaugeMap_iff`).
+subgroups of gauge functions `u` with `Φ_u^* A = A`. It is normal because stabilizers along a
+gauge orbit are conjugate (`TauCeti.PrincipalBundle.mem_gaugeStabilizer_mpullback_gaugeMap_iff`).
 
 Over a Hausdorff σ-compact finite-dimensional base of positive dimension, it consists exactly of
 the locally constant gauge functions
@@ -83,8 +82,6 @@ locally constant.
 
 ## Main definitions
 
-* `TauCeti.PrincipalBundle.gaugeStabilizer`: the stabilizer of a form on the total space in the
-  gauge group.
 * `TauCeti.PrincipalBundle.gaugeIneffectiveKernel`: the subgroup of gauge functions fixing every
   connection form, the intersection of their stabilizers.
 * `TauCeti.PrincipalBundle.evalGaugeIneffectiveKernel`: evaluation of the ineffective kernel at a
@@ -94,8 +91,6 @@ locally constant.
 
 ## Main results
 
-* `TauCeti.PrincipalBundle.mem_gaugeStabilizer_mpullback_gaugeMap_iff`: stabilizers along a gauge
-  orbit are conjugate.
 * `TauCeti.PrincipalBundle.gaugeIneffectiveKernel_normal`: the ineffective kernel is normal.
 * `TauCeti.PrincipalBundle.mem_gaugeIneffectiveKernel_iff_isLocallyConstant`: over a base of
   positive dimension it consists of the locally constant gauge functions.
@@ -148,58 +143,6 @@ variable {B G : Type*} [Group G] {P : B → Type*} [TopologicalSpace (TotalSpace
   {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG} [ChartedSpace HG G]
   [PrincipalBundle G P] [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
-
-omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
-/-- Conjugating the automorphism of `u` by that of `v` gives the automorphism of `v u v⁻¹`,
-`Φ_v ∘ Φ_u ∘ Φ_v⁻¹ = Φ_{v u v⁻¹}`. -/
-theorem diffCongr_gaugeDiffeomorph (u v : gaugeGroup G P IB IG) :
-    Diffeomorph.diffCongr (gaugeDiffeomorph v) (gaugeDiffeomorph u) =
-      gaugeDiffeomorph (v * u * v⁻¹) := by
-  simp only [Diffeomorph.diffCongr_apply, gaugeDiffeomorph_symm, gaugeDiffeomorph_mul,
-    Diffeomorph.trans_assoc]
-
-/-! ### The stabilizer of a form -/
-
-section Stabilizer
-
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
-
-/-- The **stabilizer of a form in the gauge group**: the gauge functions `u` with `Φ_u^* φ = φ`,
-for the pullback along `Φ_u(x) = x · u(x)`, the preimage of the stabilizer of `φ` in the
-diffeomorphism group under `u ↦ Φ_u`. For a connection form `A` this is the isotropy group of the
-gauge action on connections at `A`. -/
-def gaugeStabilizer (φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) F k) :
-    Subgroup (gaugeGroup G P IB IG) :=
-  (SmoothForm.diffeomorphStabilizer φ).comap (gaugeDiffeomorphHom G P IB IG)
-
-/-- A gauge function lies in the stabilizer of `φ` exactly when its automorphism `Φ_u` does. -/
-theorem mem_gaugeStabilizer_iff_gaugeDiffeomorph_mem
-    {φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) F k} {u : gaugeGroup G P IB IG} :
-    u ∈ gaugeStabilizer φ ↔ gaugeDiffeomorph u ∈ SmoothForm.diffeomorphStabilizer φ := by
-  rw [gaugeStabilizer, Subgroup.mem_comap, gaugeDiffeomorphHom_apply]
-
-/-- A gauge function lies in the stabilizer of `φ` exactly when it fixes `φ`. -/
-theorem mem_gaugeStabilizer_iff {φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) F k}
-    {u : gaugeGroup G P IB IG} :
-    u ∈ gaugeStabilizer φ ↔ SmoothForm.mpullback (gaugeMap u)
-      (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)) φ = φ := by
-  rw [mem_gaugeStabilizer_iff_gaugeDiffeomorph_mem, SmoothForm.mem_diffeomorphStabilizer,
-    SmoothForm.mpullback_congr _ (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property))
-      (coe_gaugeDiffeomorph u)]
-
-/-- **Stabilizers along a gauge orbit are conjugate**: `u` fixes `Φ_v^* φ` exactly when `v u v⁻¹`
-fixes `φ`, since `Φ_v ∘ Φ_u = Φ_{v u v⁻¹} ∘ Φ_v`. -/
-theorem mem_gaugeStabilizer_mpullback_gaugeMap_iff
-    {φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) F k} {u v : gaugeGroup G P IB IG} :
-    u ∈ gaugeStabilizer (SmoothForm.mpullback (gaugeMap v)
-        (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup v.property)) φ) ↔
-      v * u * v⁻¹ ∈ gaugeStabilizer φ := by
-  rw [mem_gaugeStabilizer_iff_gaugeDiffeomorph_mem, mem_gaugeStabilizer_iff_gaugeDiffeomorph_mem,
-    ← diffCongr_gaugeDiffeomorph]
-  exact (Diffeomorph.diffCongr_mem_diffeomorphStabilizer_iff _
-    (SmoothForm.mpullback_congr _ _ (coe_gaugeDiffeomorph v) φ)).symm
-
-end Stabilizer
 
 /-! ### The ineffective kernel -/
 
