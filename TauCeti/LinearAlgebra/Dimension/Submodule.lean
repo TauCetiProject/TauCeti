@@ -70,7 +70,9 @@ An increasing family `V` and a decreasing family `W` of `k` subspaces with
 `dim (V l ⊓ W j) ≥ l - j + 1` for `j ≤ l` admit a `k`-dimensional subspace `U` meeting each `V j`
 in dimension at least `j + 1` and each `W j` in dimension at least `k - j`
 (`TauCeti.exists_submodule_le_finrank_inf`); this is the dimension count behind Wielandt's
-lemma on flags of complementary dimensions.
+lemma on flags of complementary dimensions. Its step adds one vector `u ∉ U` to a
+finite-dimensional `U`, which raises the dimension by one in any ambient space
+(`TauCeti.finrank_sup_span_singleton_eq_add_one`).
 
 `TauCeti.finrank_biSup_range_le` is adapted from grh-lean (https://github.com/lsernau/grh-lean,
 Apache 2.0, Copyright 2026 Anthropic PBC), file `src/New/Spanning/SecondMoment/FewTranslates.lean`,
@@ -611,6 +613,16 @@ namespace TauCeti
 
 variable {K E : Type*} [DivisionRing K] [AddCommGroup E] [Module K E]
 
+/-- Adding a vector `u ∉ U` to a finite-dimensional subspace `U` raises its dimension by one.
+Unlike `Submodule.finrank_sup_span_singleton`, the ambient space need not be finite-dimensional. -/
+theorem finrank_sup_span_singleton_eq_add_one {U : Submodule K E} [FiniteDimensional K U] {u : E}
+    (hu : u ∉ U) : finrank K (U ⊔ K ∙ u : Submodule K E) = finrank K U + 1 := by
+  have hu0 : u ≠ 0 := fun h0 ↦ hu (h0 ▸ U.zero_mem)
+  have h := Submodule.finrank_sup_add_finrank_inf_eq U (K ∙ u)
+  rw [((Submodule.disjoint_span_singleton' hu0).2 hu).eq_bot, finrank_bot,
+    finrank_span_singleton hu0] at h
+  omega
+
 /-- If an increasing family `V` and a decreasing family `W` of `k` subspaces satisfy
 `dim (V l ⊓ W j) ≥ l - j + 1` for `j ≤ l`, then some `k`-dimensional subspace `U`, contained in
 the largest `V j`, meets each `V j` in dimension at least `j + 1` and each `W j` in dimension at
@@ -648,11 +660,7 @@ theorem exists_submodule_le_finrank_inf : ∀ {k : ℕ} {V W : Fin k → Submodu
     have hU'V : U ⊔ K ∙ u ≤ V (Fin.last k) :=
       sup_le hUlast ((Submodule.span_singleton_le_iff_mem _ _).2 huV)
     have hU' : finrank K (U ⊔ K ∙ u : Submodule K E) = k + 1 := by
-      have hu0 : u ≠ 0 := fun h0 ↦ huU (h0 ▸ U.zero_mem)
-      have h1 := Submodule.finrank_sup_add_finrank_inf_eq U (K ∙ u)
-      rw [((Submodule.disjoint_span_singleton' hu0).2 huU).eq_bot, finrank_bot,
-        finrank_span_singleton hu0, hU] at h1
-      omega
+      rw [finrank_sup_span_singleton_eq_add_one huU, hU]
     refine ⟨U ⊔ K ∙ u, inferInstance, hU', hU'V.trans (le_iSup V _), fun j ↦ ⟨?_, ?_⟩⟩
     · refine Fin.lastCases ?_ (fun j ↦ ?_) j
       · rw [inf_eq_left.2 hU'V, hU', Fin.val_last]
