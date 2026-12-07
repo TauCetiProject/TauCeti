@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -321,15 +322,10 @@ theorem forall_enorm_firstVariation_le_iff (hV : HasLocallyBoundedFirstVariation
   · have hle := firstVariationMeasure_le_smul h
     refine ⟨?_, Measure.eq_zero_of_absolutelyContinuous_of_mutuallySingular ?_
       mutuallySingular_generalizedBoundaryMeasure⟩
-    · -- Compare `|H_V| ‖V‖ ≤ ‖δV‖ ≤ Λ ‖V‖` on sets.
-      have : ∀ᵐ x ∂(weight V).comap (↑), ‖generalizedMeanCurvature V x‖ₑ ≤ Λ :=
-        ae_le_of_forall_setLIntegral_le_of_sigmaFinite
-          stronglyMeasurable_generalizedMeanCurvature.measurable.eNorm fun s hs _ ↦ by
-            rw [← withDensity_apply _ hs, setLIntegral_const, mul_comm]
-            exact (withDensity_generalizedMeanCurvature_le s).trans
-              ((hle s).trans_eq (by simp [mul_comm]))
-      filter_upwards [this] with x hx
-      rwa [eNorm_le_coe, ← NNReal.coe_le_coe, coe_nnNorm] at hx
+    · filter_upwards [Measure.rnDeriv_le_of_le_smul (μ := firstVariationMeasure V) (c := Λ)
+        (by rwa [ENNReal.smul_def] at hle), ae_enorm_generalizedMeanCurvature_eq_rnDeriv]
+        with x hx hH
+      rwa [← hH, eNorm_le_coe, ← NNReal.coe_le_coe, coe_nnNorm] at hx
     · exact (Measure.absolutelyContinuous_of_le (generalizedBoundaryMeasure_le.trans hle)).trans
         (Measure.AbsolutelyContinuous.rfl.smul_left _)
   · rw [firstVariation_eq_neg_integral_add_integral hV, hσ, integral_zero_measure, add_zero,
