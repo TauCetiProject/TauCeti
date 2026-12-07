@@ -8,9 +8,11 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.Sphere.SelfProduct
 public import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient.Field
 public import TauCeti.Geometry.Diffeomorphism.HomologyAction
+public import TauCeti.Geometry.Manifold.DeRham.PoincarePairing.Basic
+public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.RiemannSphere
 public import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.Equiv
 public import TauCeti.Geometry.Symplectic.Manifold.Prod.Stabilizer
-public import TauCeti.Geometry.Symplectic.Manifold.Sphere.SplitFormClass
+public import TauCeti.Topology.Compactification.OnePoint.Sphere
 
 /-!
 # Equal-area symplectomorphisms of `S² × S²` act on homology by the identity or the swap
