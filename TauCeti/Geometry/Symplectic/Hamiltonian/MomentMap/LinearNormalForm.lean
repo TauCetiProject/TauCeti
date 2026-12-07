@@ -865,15 +865,17 @@ theorem exists_continuousLinearEquiv_of_symplecticSlice
         (hσ₂.symplecticSliceRepresentation hσG₂)).comp f)
       (fun k ↦ toLinearMapMonoidHom_comp_symplecticSliceRepresentation_mk hσ₂ hσG₂ (f k)) hker B hB
       fun k v ↦ by
-        have hk : MulEquiv.subgroupCongr hstab k = ⟨k, hstab ▸ k.property⟩ := Subtype.ext rfl
+        have hk : MulEquiv.subgroupCongr hstab k = ⟨k, hstab ▸ k.property⟩ :=
+          Subtype.ext (MulEquiv.subgroupCongr_apply hstab k)
         simpa [f, hk] using hBK k v
   refine ⟨A.toContinuousLinearEquiv, fun v w ↦ by simpa using hA.apply v w,
     fun ξ ↦ by simpa using hAρ ξ, fun k hk v ↦ ?_⟩
   -- Read the two tangent representations as the derivatives of `k • ·` at `x` and `x₂`.
+  have hfk : ((f ⟨k, hk⟩ : stabilizer G x₂) : G) = k := MulEquiv.subgroupCongr_apply hstab ⟨k, hk⟩
   have h := hAK ⟨k, hk⟩ v
   rw [ContRepresentation.toRepresentation_apply, MonoidHom.comp_apply,
     ContRepresentation.toRepresentation_apply, tangentRepresentation_apply,
-    tangentRepresentation_apply] at h
+    tangentRepresentation_apply, hfk] at h
   exact h
 
 end SmoothTwoForm.IsNondegenerate
