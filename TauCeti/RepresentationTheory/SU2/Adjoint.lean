@@ -360,14 +360,12 @@ theorem mem_center_iff {g : SU2} :
 /-- **The center `{1, -1}` of `SU(2)` has two elements**, so the double cover `SU(2) → SO(3)`
 is two-to-one (`TauCeti.SU2.ker_toSO3`). -/
 theorem natCard_center : Nat.card (Subgroup.center SU2) = 2 := by
-  have hcoe : (torusHom (-1) : Matrix (Fin 2) (Fin 2) ℂ) = -1 := by
-    rw [coe_torusHom, torusMatrix_neg, torusMatrix_one]
   have hne : (1 : SU2) ≠ torusHom (-1) := fun h ↦ by
     simpa [← h] using orderOf_torusHom_neg_one
   have hcenter : (Subgroup.center SU2 : Set SU2) = {1, torusHom (-1)} := by
     ext z
     rw [SetLike.mem_coe, mem_center_iff, Set.mem_insert_iff, Set.mem_singleton_iff,
-      Subtype.ext_iff, Subtype.ext_iff, hcoe, OneMemClass.coe_one]
+      Subtype.ext_iff, Subtype.ext_iff, coe_torusHom_neg_one, OneMemClass.coe_one]
   rw [← SetLike.coe_sort_coe, hcenter, Nat.card_coe_set_eq, Set.ncard_pair hne]
 
 /-- An element of `SU(2)` squares to `1` exactly when it is central, that is, `1` or `-1`

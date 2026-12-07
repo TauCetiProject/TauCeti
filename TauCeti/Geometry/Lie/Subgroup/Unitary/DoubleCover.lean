@@ -180,10 +180,8 @@ theorem relIndex_map_lieSubalgebraOfSubgroupComapEquiv_periodLatticeOfSubgroup_t
   -- The preimage `T` is the image of the connected circle, and the kernel is the center `{±1}`.
   have hconn : IsPreconnected
       ((rotationTorusHom.range.comap toSO3SmoothHom.toMonoidHom : Subgroup SU2) : Set SU2) := by
-    have htorus : (torus : Set SU2) = Set.range torusHom :=
-      Set.ext fun _ ↦ mem_torus_iff_exists_torusHom
-    rw [toMonoidHom_toSO3SmoothHom, comap_toSO3_range_rotationTorusHom, htorus]
-    exact isPreconnected_range continuous_torusHom
+    rw [toMonoidHom_toSO3SmoothHom, comap_toSO3_range_rotationTorusHom]
+    exact isConnected_torus.isPreconnected
   have hker : toSO3SmoothHom.ker = Subgroup.center SU2 := by
     rw [← ker_toSO3, ← toMonoidHom_toSO3SmoothHom]
   rw [Lie.relIndex_map_lieSubalgebraOfSubgroupComapEquiv_periodLatticeOfSubgroup _ _ _ hconn, hker,
