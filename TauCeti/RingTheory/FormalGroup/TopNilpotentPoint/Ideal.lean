@@ -102,13 +102,8 @@ noncomputable def additiveFormalGroupPointEquiv (I : Ideal A)
   left_inv _ := rfl
   right_inv _ := rfl
   map_add' x y := by
-    let _ : UniformSpace R := ⊥
     ext
-    simp only [AddSubgroup.coe_add, TopNilpotentPoint.val_add_eq_eval₂, 𝔾ₐ_toPowerSeries,
-      Submodule.coe_add]
-    rw [← MvPowerSeries.coe_eval₂Hom continuous_of_discreteTopology
-      (MvPowerSeries.hasEval_finTwo x.val.hasEval y.val.hasEval), map_add]
-    simp [MvPowerSeries.coe_eval₂Hom]
+    exact TopNilpotentPoint.val_add_𝔾ₐ x.val y.val
 
 @[simp]
 theorem coe_additiveFormalGroupPointEquiv (I : Ideal A) (hI : ∀ x ∈ I, IsTopologicallyNilpotent x)
