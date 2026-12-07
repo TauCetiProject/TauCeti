@@ -14,7 +14,10 @@ import TauCeti.Geometry.Manifold.Algebra.SMul
 
 If the derivative of a smooth map is surjective, the kernel of a pulled-back two-form is the
 preimage of the original kernel under that derivative
-(`TauCeti.SmoothTwoForm.ker_bilinFormAt_mpullback`). This identity supports the nondegeneracy
+(`TauCeti.SmoothTwoForm.ker_bilinFormAt_mpullback`). This holds pointwise for any map whose
+derivative carries one form to the other at a point
+(`TauCeti.SmoothTwoForm.ker_bilinFormAt_of_eval₂_mfderiv_eq`), such as a partial
+diffeomorphism matching two forms on its source. This identity supports the nondegeneracy
 criterion for descended symplectic forms. If the derivative is bijective, for instance for a
 diffeomorphism, the pullback is nondegenerate at a point exactly when the original form is
 nondegenerate at its image (`TauCeti.SmoothTwoForm.nondegenerate_bilinFormAt_mpullback_iff`).
@@ -43,24 +46,33 @@ variable {E H Z E' H' Q : Type*}
   [TopologicalSpace Q] [ChartedSpace H' Q] [IsManifold J ∞ Q]
   {p : Z → Q}
 
+/-- If the derivative of `p` at `z` is surjective and carries `η` to `θ` at `z`, as tensors on
+`T_z Z`, the null space of `θ` at `z` is the preimage under `dp_z` of the null space of `η` at
+`p z`. -/
+theorem ker_bilinFormAt_of_eval₂_mfderiv_eq {θ : SmoothTwoForm I Z} {η : SmoothTwoForm J Q} {z : Z}
+    (hdp : Surjective (mfderiv I J p z))
+    (h : ∀ v w : TangentSpace I z,
+      η.eval₂ (p z) (mfderiv I J p z v) (mfderiv I J p z w) = θ.eval₂ z v w) :
+    LinearMap.ker (θ.bilinFormAt z) =
+      (LinearMap.ker (η.bilinFormAt (p z))).comap (mfderiv I J p z).toLinearMap := by
+  ext v
+  simp only [LinearMap.mem_ker, Submodule.mem_comap, ContinuousLinearMap.coe_coe]
+  refine ⟨fun hv ↦ LinearMap.ext fun u ↦ ?_, fun hv ↦ LinearMap.ext fun w ↦ ?_⟩
+  · obtain ⟨w, rfl⟩ := hdp u
+    have hw := LinearMap.congr_fun hv w
+    simp only [SmoothForm.bilinFormAt_apply, LinearMap.zero_apply] at hw ⊢
+    rw [h, hw]
+  · have hw := LinearMap.congr_fun hv (mfderiv I J p z w)
+    simp only [SmoothForm.bilinFormAt_apply, LinearMap.zero_apply] at hw ⊢
+    rw [← h, hw]
+
 /-- If the derivative of `p` at `z` is surjective, the null space of the pullback `p^* η` at `z`
 is the preimage under `dp_z` of the null space of `η` at `p z`. -/
 theorem ker_bilinFormAt_mpullback (hp : ContMDiff I J ∞ p) (η : SmoothTwoForm J Q) {z : Z}
     (hdp : Surjective (mfderiv I J p z)) :
     LinearMap.ker ((SmoothForm.mpullback p hp η).bilinFormAt z) =
-      (LinearMap.ker (η.bilinFormAt (p z))).comap (mfderiv I J p z).toLinearMap := by
-  ext v
-  simp only [LinearMap.mem_ker, Submodule.mem_comap, ContinuousLinearMap.coe_coe]
-  refine ⟨fun h ↦ LinearMap.ext fun u ↦ ?_, fun h ↦ LinearMap.ext fun w ↦ ?_⟩
-  · obtain ⟨w, rfl⟩ := hdp u
-    have hw := LinearMap.congr_fun h w
-    simp only [SmoothForm.bilinFormAt_apply, SmoothForm.eval₂_mpullback,
-      LinearMap.zero_apply] at hw ⊢
-    exact hw
-  · have hw := LinearMap.congr_fun h (mfderiv I J p z w)
-    simp only [SmoothForm.bilinFormAt_apply, SmoothForm.eval₂_mpullback,
-      LinearMap.zero_apply] at hw ⊢
-    exact hw
+      (LinearMap.ker (η.bilinFormAt (p z))).comap (mfderiv I J p z).toLinearMap :=
+  ker_bilinFormAt_of_eval₂_mfderiv_eq hdp fun _ _ ↦ (SmoothForm.eval₂_mpullback _ _ _ _ _ _).symm
 
 /-- If the derivative of `p` at `z` is bijective and carries `η` at `p z` to `θ` at `z`,
 `η (dp_z v) (dp_z w) = θ v w`, then `θ` is nondegenerate at `z` exactly when `η` is nondegenerate

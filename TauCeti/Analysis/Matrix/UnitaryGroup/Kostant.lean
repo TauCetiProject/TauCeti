@@ -116,6 +116,15 @@ theorem coe_unitaryTorusLieMap_apply (θ : ι → ℝ) :
     (unitaryTorusLieMap ι θ : Matrix ι ι ℂ) = diagonal fun k => I * θ k :=
   (rfl)
 
+/-- The skew-Hermitian matrix `i diag(θ)` acts on `y ∈ ℂⁿ` by `y ↦ (i θₖ yₖ)ₖ`. -/
+theorem toEuclideanCLM_unitaryTorusLieMap (θ : ι → ℝ) (y : EuclideanSpace ℂ ι) :
+    toEuclideanCLM (𝕜 := ℂ) (unitaryTorusLieMap ι θ : Matrix ι ι ℂ) y =
+      WithLp.toLp 2 fun k => (θ k : ℂ) * I * y k := by
+  ext k
+  rw [toEuclideanCLM_apply_apply, coe_unitaryTorusLieMap_apply,
+    Finset.sum_eq_single k (fun l _ hl => by simp [diagonal_apply_ne _ hl.symm]) (by simp)]
+  simp [mul_comm I]
+
 /-- **The Lie algebra of the diagonal torus is the diagonal part of `𝔲(n)`**: an element of `𝔲(n)`
 is of the form `i diag(θ)` exactly when it is a diagonal matrix. -/
 theorem mem_range_unitaryTorusLieMap_iff {X : unitaryLieAlgebra ι} :
