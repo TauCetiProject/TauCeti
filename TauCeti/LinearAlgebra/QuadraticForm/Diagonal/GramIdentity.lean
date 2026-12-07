@@ -48,16 +48,9 @@ namespace QuadraticMap
 variable {K : Type*} [Field K] {n : ℕ}
 
 /-- The map `(x, t) ↦ (Nᵀ x, t)` on `Kⁿ × K = K^(n+1)`. -/
-private def gramMap (N : Matrix (Fin n) (Fin n) K) : (Fin (n + 1) → K) →ₗ[K] Fin (n + 1) → K where
-  toFun z := Fin.snoc (α := fun _ ↦ K) (Nᵀ *ᵥ Fin.init z) (z (Fin.last n))
-  map_add' z w := by
-    ext i
-    induction i using Fin.lastCases <;>
-      simp [Fin.init, mulVec, dotProduct, mul_add, Finset.sum_add_distrib]
-  map_smul' c z := by
-    ext i
-    induction i using Fin.lastCases <;>
-      simp [Fin.init, mulVec, dotProduct, Finset.mul_sum, mul_left_comm]
+private def gramMap (N : Matrix (Fin n) (Fin n) K) : (Fin (n + 1) → K) →ₗ[K] Fin (n + 1) → K :=
+  LinearMap.pi <| Fin.lastCases (LinearMap.proj (Fin.last n))
+    fun j ↦ LinearMap.proj j ∘ₗ (Nᵀ).mulVecLin ∘ₗ LinearMap.funLeft K K Fin.castSucc
 
 /-- The map `(x, t) ↦ (x - (σ / n) 𝟙 + t 𝟙, k σ / n)` on `Kⁿ × K = K^(n+1)`, where `σ` is the sum
 of the entries of `x`. -/
@@ -76,7 +69,9 @@ private def shiftMap (k : K) : (Fin (n + 1) → K) →ₗ[K] Fin (n + 1) → K w
 @[simp]
 private theorem gramMap_apply_castSucc (N : Matrix (Fin n) (Fin n) K) (z : Fin (n + 1) → K)
     (j : Fin n) : gramMap N z j.castSucc = (Nᵀ *ᵥ Fin.init z) j := by
-  simp [gramMap]
+  simp [gramMap, mulVec_transpose]
+  -- `LinearMap.funLeft K K Fin.castSucc z` is `Fin.init z` by definition.
+  rfl
 
 /-- The last coordinate of `gramMap N z` is `t`. -/
 @[simp]
