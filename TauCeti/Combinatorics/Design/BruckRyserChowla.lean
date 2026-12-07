@@ -11,7 +11,9 @@ public import TauCeti.Combinatorics.Design.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Combinatorics.Design.Determinant
 import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
+import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 
 /-!
 # The rational congruence of a symmetric design
@@ -79,12 +81,29 @@ private def shiftMap (k : K) : (Fin (n + 1) → K) →ₗ[K] Fin (n + 1) → K w
     ext i
     induction i using Fin.lastCases <;> simp [Fin.init, ← Finset.mul_sum] <;> ring
 
-/-- A diagonal form on `K^(n+1)` with weight `a` on the first `n` coordinates and `b` on the last
-one. -/
-private theorem weightedSumSquares_ite_apply (a b : K) (z : Fin (n + 1) → K) :
-    weightedSumSquares K (fun i : Fin (n + 1) ↦ if (i : ℕ) < n then a else b) z =
-      a * (∑ j, Fin.init z j ^ 2) + b * z (Fin.last n) ^ 2 := by
-  simp [weightedSumSquares_apply, Fin.sum_univ_castSucc, Finset.mul_sum, Fin.init, pow_two]
+/-- The first `n` coordinates of `gramMap N z` are `Nᵀ x`. -/
+@[simp]
+private theorem gramMap_apply_castSucc (N : Matrix (Fin n) (Fin n) K) (z : Fin (n + 1) → K)
+    (j : Fin n) : gramMap N z j.castSucc = (Nᵀ *ᵥ Fin.init z) j := by
+  simp [gramMap]
+
+/-- The last coordinate of `gramMap N z` is `t`. -/
+@[simp]
+private theorem gramMap_apply_last (N : Matrix (Fin n) (Fin n) K) (z : Fin (n + 1) → K) :
+    gramMap N z (Fin.last n) = z (Fin.last n) := by
+  simp [gramMap]
+
+/-- The first `n` coordinates of `shiftMap k z` are `x - (σ / n) 𝟙 + t 𝟙`. -/
+@[simp]
+private theorem shiftMap_apply_castSucc (k : K) (z : Fin (n + 1) → K) (j : Fin n) :
+    shiftMap k z j.castSucc = Fin.init z j - (∑ i, Fin.init z i) / n + z (Fin.last n) := by
+  simp [shiftMap]
+
+/-- The last coordinate of `shiftMap k z` is `k σ / n`. -/
+@[simp]
+private theorem shiftMap_apply_last (k : K) (z : Fin (n + 1) → K) :
+    shiftMap k z (Fin.last n) = k * (∑ i, Fin.init z i) / n := by
+  simp [shiftMap]
 
 /-- The value of `⟨1, …, 1, m n⟩` at `(Nᵀ x, t)`. -/
 private theorem weightedSumSquares_gramMap {N : Matrix (Fin n) (Fin n) K} {m ℓ : K}
@@ -99,11 +118,12 @@ private theorem weightedSumSquares_gramMap {N : Matrix (Fin n) (Fin n) K} {m ℓ
     have hJ : (Matrix.of fun (_ _ : Fin n) ↦ (1 : K)) *ᵥ Fin.init z =
         fun _ ↦ ∑ j, Fin.init z j := by
       ext; simp [mulVec, dotProduct]
-    rw [this, hN, add_mulVec, smul_mulVec, smul_mulVec, one_mulVec, hJ, dotProduct_add,
-      dotProduct_smul, dotProduct_smul, smul_eq_mul, smul_eq_mul]
+    rw [this, hN]
+    simp only [add_mulVec, smul_mulVec, one_mulVec, hJ, dotProduct_add, dotProduct_smul,
+      smul_eq_mul]
     simp [dotProduct, pow_two, Finset.sum_mul]
-  simp only [weightedSumSquares_ite_apply, gramMap, LinearMap.coe_mk, AddHom.coe_mk, Fin.init_snoc,
-    Fin.snoc_last, hgram, one_mul]
+  simp only [weightedSumSquares_fin_succ_ite_apply, gramMap_apply_castSucc, gramMap_apply_last,
+    hgram, one_mul]
 
 /-- The value of `⟨m, …, m, n⟩` at `(x - (σ / n) 𝟙 + t 𝟙, k σ / n)`, when `m + n ℓ = k²`. -/
 private theorem weightedSumSquares_shiftMap {m ℓ k : K} (hn : (n : K) ≠ 0)
@@ -111,8 +131,7 @@ private theorem weightedSumSquares_shiftMap {m ℓ k : K} (hn : (n : K) ≠ 0)
     weightedSumSquares K (fun i : Fin (n + 1) ↦ if (i : ℕ) < n then m else (n : K))
         (shiftMap k z) =
       m * (∑ j, Fin.init z j ^ 2) + ℓ * (∑ j, Fin.init z j) ^ 2 + m * n * z (Fin.last n) ^ 2 := by
-  simp only [weightedSumSquares_ite_apply, shiftMap, LinearMap.coe_mk, AddHom.coe_mk,
-    Fin.init_snoc, Fin.snoc_last]
+  simp only [weightedSumSquares_fin_succ_ite_apply, shiftMap_apply_castSucc, shiftMap_apply_last]
   set σ := ∑ j, Fin.init z j
   set t := z (Fin.last n)
   have hsum : ∑ j, (Fin.init z j - σ / n + t) ^ 2 =
@@ -120,31 +139,10 @@ private theorem weightedSumSquares_shiftMap {m ℓ k : K} (hn : (n : K) ≠ 0)
     have hj (j : Fin n) : (Fin.init z j - σ / n + t) ^ 2 =
         Fin.init z j ^ 2 + 2 * (t - σ / n) * Fin.init z j + (t - σ / n) ^ 2 := by
       ring
-    rw [Finset.sum_congr rfl fun j _ ↦ hj j, Finset.sum_add_distrib, Finset.sum_add_distrib,
-      ← Finset.mul_sum, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    simp [hj, Finset.sum_add_distrib, ← Finset.mul_sum, σ]
   rw [hsum]
   field_simp
   linear_combination (-σ ^ 2) * hrel
-
-/-- A square matrix with `N Nᵀ = m I + ℓ J`, `m ≠ 0` and `m + n ℓ = k² ≠ 0` is invertible, since
-`det (N Nᵀ) = m ^ (n - 1) (m + n ℓ)`. -/
-private theorem isUnit_det_of_mul_transpose_eq {N : Matrix (Fin n) (Fin n) K} {m ℓ k : K}
-    (hN : N * Nᵀ = m • 1 + ℓ • Matrix.of fun _ _ ↦ 1) (hm : m ≠ 0) (hk : k ≠ 0)
-    (hn : (n : K) ≠ 0) (hrel : m + n * ℓ = k ^ 2) : IsUnit N.det := by
-  obtain ⟨w, rfl⟩ : ∃ w, n = w + 1 := Nat.exists_eq_succ_of_ne_zero (by rintro rfl; simp at hn)
-  have hJ : ℓ • (Matrix.of fun (_ _ : Fin (w + 1)) ↦ (1 : K)) =
-      vecMulVec (fun _ ↦ ℓ) fun _ ↦ 1 := by
-    ext; simp [vecMulVec_apply]
-  have hsq : N.det ^ 2 = m ^ w * k ^ 2 := by
-    rw [pow_two]
-    nth_rewrite 2 [← det_transpose]
-    rw [← det_mul, hN, hJ, det_smul_one_add_vecMulVec, Fintype.card_fin, add_tsub_cancel_right]
-    simp only [dotProduct, mul_one, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-      nsmul_eq_mul]
-    linear_combination m ^ w * hrel
-  refine isUnit_iff_ne_zero.2 fun h0 ↦ ?_
-  rw [h0, pow_two, zero_mul] at hsq
-  exact mul_ne_zero (pow_ne_zero w hm) (pow_ne_zero 2 hk) hsq.symm
 
 /-- `(x, t) ↦ (Nᵀ x, t)` is injective when `N` is invertible. -/
 private theorem gramMap_injective {N : Matrix (Fin n) (Fin n) K} (hN : IsUnit N.det) :
@@ -154,10 +152,10 @@ private theorem gramMap_injective {N : Matrix (Fin n) (Fin n) K} (hN : IsUnit N.
     mulVec_injective_iff_isUnit.2 ((isUnit_iff_isUnit_det _).2 (by rwa [det_transpose]))
   have hinit : Fin.init z = 0 := hT <| by
     ext j
-    simpa [gramMap] using congrFun hz j.castSucc
+    simpa using congrFun hz j.castSucc
   ext i
   induction i using Fin.lastCases with
-  | last => simpa [gramMap] using congrFun hz (Fin.last n)
+  | last => simpa using congrFun hz (Fin.last n)
   | cast j => exact congrFun hinit j
 
 /-- `(x, t) ↦ (x - (σ / n) 𝟙 + t 𝟙, k σ / n)` is injective when `k ≠ 0` and `n ≠ 0`. -/
@@ -165,11 +163,10 @@ private theorem shiftMap_injective {k : K} (hk : k ≠ 0) (hn : (n : K) ≠ 0) :
     Function.Injective (shiftMap (n := n) k) := by
   refine (injective_iff_map_eq_zero _).2 fun z hz ↦ ?_
   have hσ : ∑ i, Fin.init z i = 0 := by
-    simpa [shiftMap, hk, hn] using congrFun hz (Fin.last n)
+    simpa [hk, hn] using congrFun hz (Fin.last n)
   have hj (j : Fin n) : Fin.init z j = -z (Fin.last n) := by
     have := congrFun hz j.castSucc
-    simp only [shiftMap, LinearMap.coe_mk, AddHom.coe_mk, Fin.snoc_castSucc, hσ, zero_div,
-      sub_zero, Pi.zero_apply] at this
+    simp only [shiftMap_apply_castSucc, hσ, zero_div, sub_zero, Pi.zero_apply] at this
     linear_combination this
   have ht : z (Fin.last n) = 0 := by
     have : (n : K) * z (Fin.last n) = 0 := by
@@ -188,9 +185,15 @@ theorem equivalent_weightedSumSquares_of_mul_transpose_eq {N : Matrix (Fin n) (F
     (hn : (n : K) ≠ 0) (hrel : m + n * ℓ = k ^ 2) :
     (weightedSumSquares K fun i : Fin (n + 1) ↦ if (i : ℕ) < n then 1 else m * n).Equivalent
       (weightedSumSquares K fun i : Fin (n + 1) ↦ if (i : ℕ) < n then m else (n : K)) := by
+  -- `N` is invertible, since `(det N)² = m ^ (n - 1) (m + n ℓ) = m ^ (n - 1) k²`.
+  have hdet : IsUnit N.det := by
+    obtain ⟨w, rfl⟩ : ∃ w, n = w + 1 := Nat.exists_eq_succ_of_ne_zero (by rintro rfl; simp at hn)
+    have hsq := det_sq_of_mul_transpose_eq hN
+    rw [Fintype.card_fin, add_tsub_cancel_right] at hsq
+    refine isUnit_iff_ne_zero.2 fun h0 ↦ mul_ne_zero (pow_ne_zero w hm) (pow_ne_zero 2 hk) ?_
+    linear_combination -m ^ w * hrel - hsq + N.det * h0
   -- Both forms pull back to the same form along the two injective endomorphisms.
-  let E₁ := LinearEquiv.ofInjectiveEndo _
-    (gramMap_injective (isUnit_det_of_mul_transpose_eq hN hm hk hn hrel))
+  let E₁ := LinearEquiv.ofInjectiveEndo _ (gramMap_injective hdet)
   let E₂ := LinearEquiv.ofInjectiveEndo _ (shiftMap_injective (n := n) hk hn)
   have h₁ : ⇑E₁ = gramMap N := LinearEquiv.coe_ofInjectiveEndo _ _
   have h₂ : ⇑E₂ = shiftMap k := LinearEquiv.coe_ofInjectiveEndo _ _
@@ -223,10 +226,7 @@ theorem IsSymmetricDesign.equivalent_weightedSumSquares (h : IsSymmetricDesign i
   have hv : 1 ≤ v := by have := h.lt_card; omega
   refine equivalent_weightedSumSquares_of_mul_transpose_eq
     (N := (incMatrix ℚ inc).submatrix eP eL) (ℓ := ℓ) (k := k) ?_ ?_ ?_ ?_ ?_
-  · rw [transpose_submatrix, submatrix_mul_equiv _ _ eP eL eP,
-      h.toIsTwoDesign.incMatrix_mul_transpose, h.replication_eq]
-    ext i j
-    by_cases hij : i = j <;> simp [hij]
+  · exact h.submatrix_mul_transpose eP eL
   · exact sub_ne_zero.2 (by exact_mod_cast hℓk.ne')
   · exact Nat.cast_ne_zero.2 (by have := h.two_le; omega)
   · exact Nat.cast_ne_zero.2 (by omega)

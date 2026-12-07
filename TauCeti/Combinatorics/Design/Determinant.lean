@@ -29,6 +29,8 @@ no symmetric `2`-`(22, 7, 2)` design exists, although `7 · 6 = 2 · 21`.
 
 ## Main results
 
+* `TauCeti.Design.IsSymmetricDesign.submatrix_mul_transpose`: the Gram identity
+  `N Nᵀ = (k - ℓ) I + ℓ J` of the square incidence matrix.
 * `TauCeti.Design.IsSymmetricDesign.det_sq`: `(det N)² = k² (k - ℓ) ^ (v - 1)`.
 * `TauCeti.Design.IsSymmetricDesign.isSquare_of_even`: if `v` is even, `k - ℓ` is a square.
 
@@ -46,6 +48,21 @@ namespace TauCeti.Design
 
 variable {P L : Type*} {inc : P → L → Prop} {v k ℓ : ℕ}
 
+/-- **The Gram identity of a square incidence matrix.** For a symmetric `2`-`(v, k, ℓ)` design,
+ordering the points by `e₁` and the blocks by `e₂` gives a square incidence matrix `N` with
+`N Nᵀ = (k - ℓ) • 1 + ℓ • J`. -/
+theorem IsSymmetricDesign.submatrix_mul_transpose [DecidableRel inc]
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {R : Type*} [NonAssocRing R]
+    (h : IsSymmetricDesign inc v k ℓ) (e₁ : ι ≃ P) (e₂ : ι ≃ L) :
+    (incMatrix R inc).submatrix e₁ e₂ * ((incMatrix R inc).submatrix e₁ e₂)ᵀ =
+      ((k : R) - ℓ) • (1 : Matrix ι ι R) + (ℓ : R) • Matrix.of fun _ _ ↦ 1 := by
+  classical
+  let := Fintype.ofEquiv ι e₂
+  rw [transpose_submatrix, submatrix_mul_equiv _ _ e₁ e₂ e₁,
+    h.toIsTwoDesign.incMatrix_mul_transpose, h.replication_eq]
+  ext i j
+  by_cases hij : i = j <;> simp [hij]
+
 /-- **The determinant of a symmetric design.** For a symmetric `2`-`(v, k, ℓ)` design and any
 bijection `e` from the points to the blocks, the square incidence matrix `N` with columns ordered
 by `e` satisfies `(det N)² = k² (k - ℓ) ^ (v - 1)` over every commutative ring. -/
@@ -55,23 +72,13 @@ theorem IsSymmetricDesign.det_sq [Fintype P] [DecidableEq P] [DecidableRel inc]
   let := Fintype.ofEquiv P e
   have hcard : Fintype.card P = v := by
     rw [← Nat.card_eq_fintype_card, h.card_points]
-  set N := incMatrix R inc
-  have hgram : N.submatrix id e * (N.submatrix id e)ᵀ =
-      ((k : R) - ℓ) • (1 : Matrix P P R) + vecMulVec (fun _ ↦ (ℓ : R)) fun _ ↦ 1 := by
-    rw [transpose_submatrix, submatrix_mul_equiv N Nᵀ id e id, submatrix_id_id]
-    have hJ : (ℓ : R) • (Matrix.of fun _ _ ↦ 1 : Matrix P P R) =
-        vecMulVec (fun _ ↦ (ℓ : R)) fun _ ↦ 1 := by
-      ext; simp [vecMulVec_apply]
-    rw [h.toIsTwoDesign.incMatrix_mul_transpose, h.replication_eq, hJ]
-  rw [sq]
-  nth_rewrite 2 [← det_transpose]
-  rw [← det_mul, hgram, det_smul_one_add_vecMulVec, hcard]
+  have hdet := det_sq_of_mul_transpose_eq (h.submatrix_mul_transpose (R := R) (Equiv.refl P) e)
+  rw [Equiv.coe_refl, hcard] at hdet
+  rw [hdet]
   obtain ⟨w, rfl⟩ : ∃ w, v = w + 1 := ⟨v - 1, by have := h.lt_card; omega⟩
   have hsq : ((k + ℓ * w : ℕ) : R) = ((k ^ 2 : ℕ) : R) := by
     rw [← add_tsub_cancel_right w 1, h.add_mul_sub_one_eq_sq]
-  push_cast at hsq
-  simp only [dotProduct, mul_one, Finset.sum_const, Finset.card_univ, hcard, nsmul_eq_mul,
-    add_tsub_cancel_right, Nat.cast_add, Nat.cast_one]
+  push_cast at hsq ⊢
   linear_combination ((k : R) - ℓ) ^ w * hsq
 
 /-- **The Bruck–Ryser–Chowla theorem, even case.** If a symmetric `2`-`(v, k, ℓ)` design exists
