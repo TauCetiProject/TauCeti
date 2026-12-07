@@ -510,11 +510,9 @@ theorem IsMaximalTorus.lieSubalgebraOfSubgroup_centralizer {T : Subgroup G}
     rw [MonoidHom.range_eq_map]
     infer_instance
   have hS : IsTorus φ.range.topologicalClosure :=
-    { isCompact := φ.range.isClosed_topologicalClosure.isCompact
-      isConnected := by
-        rw [Subgroup.topologicalClosure_coe, MonoidHom.coe_range]
-        exact (isConnected_range hφ).closure
-      isMulCommutative := Subgroup.isMulCommutative_topologicalClosure _ }
+    isTorus_topologicalClosure <| by
+      rw [MonoidHom.coe_range]
+      exact (isConnected_range hφ).isPreconnected
   have hTS : T ≤ φ.range.topologicalClosure := fun t ht =>
     Subgroup.le_topologicalClosure _ ⟨(⟨t, ht⟩, 1), by simp [φ]⟩
   intro s
