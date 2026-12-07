@@ -24,6 +24,9 @@ by the words in the `θᵢ` of multidegree `ν` (`TauCeti.halfSerreGradedPiece`)
 
 Each piece is finite-dimensional, since only finitely many words have a given multidegree, and the
 piece of degree `0` is the line `K · 1`, nonzero because `T / I_S` is nontrivial.
+The piece of degree `αᵢ` is `K · θᵢ`. Diagonal scaling by `c : ι → K` acts on the piece of degree
+`ν` by the scalar `∏ⱼ cⱼ ^ νⱼ`. For the simple-root scaling at `i` with `qᵢ ≠ 0`, this scalar is
+`qᵢ ^ ⟨hᵢ, ν⟩`, where `qᵢ = q ^ D.symmetrizer i`.
 The pieces multiply according to the grading, and they form an internal direct sum for every `q`:
 each quantum Serre relation is homogeneous, of multidegree `(1 - aᵢⱼ) αᵢ + αⱼ`, so the algebra map
 sending `θᵢ` to its own summand of `⨁ ν, halfSerreGradedPiece D q ν` is well defined.
@@ -39,6 +42,11 @@ sending `θᵢ` to its own summand of `⨁ ν, halfSerreGradedPiece D q ν` is w
 * `TauCeti.instFiniteDimensionalHalfSerreGradedPiece`: each piece is finite-dimensional.
 * `TauCeti.halfSerreGradedPiece_zero`, `TauCeti.finrank_halfSerreGradedPiece_zero`: the piece of
   degree `0` is `K · 1`, of dimension one.
+* `TauCeti.halfSerreGradedPiece_single`: the piece of degree `αᵢ` is `K · θᵢ`.
+* `TauCeti.halfSerreScale_of_mem_gradedPiece`: diagonal scaling acts on each piece by the monomial
+  of its multidegree.
+* `TauCeti.halfSerreScale_cartanBraiding_of_mem_gradedPiece`: for `qᵢ ≠ 0`, simple-root scaling
+  acts by the power of `qᵢ` given by the simple coroot pairing.
 
 The finiteness and the degree-`0` piece are instances of the general facts
 `TauCeti.GradedAlgebra.finite_wordSpan_single` and `TauCeti.GradedAlgebra.wordSpan_single_zero`
