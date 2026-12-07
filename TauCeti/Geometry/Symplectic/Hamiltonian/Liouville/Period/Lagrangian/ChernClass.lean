@@ -41,17 +41,18 @@ class.
   sections to their smooth torsor cocycle
   (`IsLagrangianTorusFibration.cocyclesMap₁OfHom_torsorCocycle`), and the Lagrangian class to the
   torus-bundle class
-  (`IsLagrangianTorusFibration.cechCohomology_map_formModPresheafInclusion_lagrangianClass`). The
+  (`cechCohomology_map_formModPresheafInclusion_lagrangianClass_eq_torusBundleClass`). The
   inclusion is the last component of a morphism of short exact sequences from Duistermaat's sequence
   `0 → Λ → Z¹ → Z¹/Λ → 0` to `0 → Λ → Ω¹ → Ω¹/Λ → 0` (`TauCeti.formModSequenceMap`), whose first
   component compares the two copies of `Λ`, so naturality of connecting maps gives:
   **the connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)` sends the Lagrangian class to minus the Chern
-  class** (`IsLagrangianTorusFibration.cechCohomology_map_cechCohomologyδ_lagrangianClass`).
+  class** (`cechCohomology_map_cechCohomologyδ_lagrangianClass_eq_neg_chernClass`).
 
 The connecting map of Čech cohomology is available for sheaves of modules over a ring in the
 universe of the space, so for the Chern class `B` and its model space live in `Type`.
 
-All declarations are in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
+All declarations are in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`.
 
 ## Main definitions
 
@@ -64,9 +65,9 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
 
 * `IsLagrangianTorusFibration.toCechCohomology_toHomology_smoothTorsorCocycle`: every open cover
   with smooth local sections computes the torus-bundle class.
-* `IsLagrangianTorusFibration.cechCohomology_map_formModPresheafInclusion_lagrangianClass`: the
-  inclusion `Z¹/Λ → Ω¹/Λ` sends the Lagrangian class to the torus-bundle class.
-* `IsLagrangianTorusFibration.cechCohomology_map_cechCohomologyδ_lagrangianClass`: the image of the
+* `cechCohomology_map_formModPresheafInclusion_lagrangianClass_eq_torusBundleClass`: the inclusion
+  `Z¹/Λ → Ω¹/Λ` sends the Lagrangian class to the torus-bundle class.
+* `cechCohomology_map_cechCohomologyδ_lagrangianClass_eq_neg_chernClass`: the image of the
   Lagrangian class under the connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)` is minus the Chern class.
 
 ## References
@@ -136,11 +137,7 @@ theorem smoothTorsorCochain_mem_cocycles₁ :
   refine formModPresheaf.ext fun y ↦ ?_
   simp only [formModPresheaf_add_apply, formModPresheaf_sub_apply,
     formModPresheaf_map_apply, smoothTorsorCochain_apply, formModPresheaf_zero_apply]
-  let _ := h.fiberAddTorsor hσc (y : B)
-  simp only [← fiberAddTorsor_vsub]
-  rw [← vsub_add_vsub_cancel (⟨s k y, hs k y y.property.2⟩ : π ⁻¹' {(y : B)})
-      ⟨s j y, hs j y y.property.1.2⟩ ⟨s i y, hs i y y.property.1.1⟩]
-  abel
+  rw [sub_add_eq_add_sub, fiberVSub_add_fiberVSub_cancel, sub_self]
 
 /-- **The smooth torsor cocycle** of smooth local sections `s i` of `π` over the members `U i`.
 When the `U i` cover `B`, its class in the Čech cohomology of the cover represents the
@@ -183,14 +180,7 @@ theorem exists_d₀₁_eq_smoothTorsorCochain_sub_smoothTorsorCochain {s' : ι �
   refine funext fun i ↦ funext fun j ↦ formModPresheaf.ext fun y ↦ ?_
   simp only [formModPresheaf_d₀₁_apply, formModPresheaf.val_mk, Pi.sub_apply,
     formModPresheaf_sub_apply, smoothTorsorCochain_apply]
-  -- Read every difference from the base point `s' i y`.
-  let _ := h.fiberAddTorsor hσc (y : B)
-  simp only [← fiberAddTorsor_vsub]
-  rw [← vsub_sub_vsub_cancel_right (⟨s j y, hs j y y.property.2⟩ : π ⁻¹' {(y : B)})
-      ⟨s' j y, hs' j y y.property.2⟩ ⟨s' i y, hs' i y y.property.1⟩,
-    ← vsub_sub_vsub_cancel_right (⟨s j y, hs j y y.property.2⟩ : π ⁻¹' {(y : B)})
-      ⟨s i y, hs i y y.property.1⟩ ⟨s' i y, hs' i y y.property.1⟩]
-  abel
+  exact h.fiberVSub_sub_fiberVSub_comm hσc _ _ _ _
 
 end Torsor
 
@@ -307,7 +297,7 @@ theorem torusBundleClass_eq_zero_of_section {s₀ : B → M} (hs₀ : ∀ b, π 
 /-- **The inclusion `Z¹/Λ → Ω¹/Λ` sends the Lagrangian class to the torus-bundle class.** Local
 Lagrangian sections over an open cover compute both classes, the first through their torsor cocycle
 with values in `Z¹/Λ` and the second through its image in `Ω¹/Λ`. -/
-theorem cechCohomology_map_formModPresheafInclusion_lagrangianClass :
+theorem cechCohomology_map_formModPresheafInclusion_lagrangianClass_eq_torusBundleClass :
     (Topology.cechCohomology (TopCat.of B) (ModuleCat.{max u v} ℤ) 1).map
         (formModPresheafInclusion J (h.periodLatticeFamily hσc) fun _ ↦ le_top)
         (h.lagrangianClass hσc) =
@@ -350,10 +340,17 @@ def chernClass :
   -(formModSequence_shortExact J (fun _ ↦ ⊤) (h.periodLatticeFamily hσc)).cechCohomologyδ 1
     (h.torusBundleClass hσc)
 
+/-- The Chern class is `-δ[t]`, for `[t]` the torus-bundle class and `δ` the connecting map of
+`0 → Λ → Ω¹ → Ω¹/Λ → 0`. -/
+theorem chernClass_eq :
+    h.chernClass hσc = -(formModSequence_shortExact J (fun _ ↦ ⊤)
+      (h.periodLatticeFamily hσc)).cechCohomologyδ 1 (h.torusBundleClass hσc) :=
+  (rfl)
+
 /-- **The Chern class vanishes for a fibration with a smooth section.** -/
 theorem chernClass_eq_zero_of_section {s₀ : B → M} (hs₀ : ∀ b, π (s₀ b) = b)
     (hs₀m : ContMDiff J I ∞ s₀) : h.chernClass hσc = 0 := by
-  rw [chernClass, h.torusBundleClass_eq_zero_of_section hσc hs₀ hs₀m]
+  rw [chernClass_eq, h.torusBundleClass_eq_zero_of_section hσc hs₀ hs₀m]
   exact neg_eq_zero.2 (map_zero _)
 
 /-- **The connecting map sends the Lagrangian class to minus the Chern class.** For a regular
@@ -361,13 +358,14 @@ Lagrangian torus fibration `π` over a compact base, the image of the Lagrangian
 connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)` of Duistermaat's sequence `0 → Λ → Z¹ → Z¹/Λ → 0` is minus
 the Chern class, once the copy of `Λ` in this sequence is compared with the one in
 `0 → Λ → Ω¹ → Ω¹/Λ → 0` by the first component of `TauCeti.formModSequenceMap`. -/
-theorem cechCohomology_map_cechCohomologyδ_lagrangianClass :
+theorem cechCohomology_map_cechCohomologyδ_lagrangianClass_eq_neg_chernClass :
     (Topology.cechCohomology (TopCat.of B) (ModuleCat ℤ) 2).map
         (formModSequenceMap J (h.periodLatticeFamily hσc) fun _ ↦ le_top).τ₁.hom
         ((formModSequence_shortExact J (closedAtForms J 1)
           (h.periodLatticeFamily hσc)).cechCohomologyδ 1 (h.lagrangianClass hσc)) =
       -h.chernClass hσc := by
-  rw [chernClass, neg_neg, ← h.cechCohomology_map_formModPresheafInclusion_lagrangianClass hσc]
+  rw [chernClass_eq, neg_neg,
+    ← h.cechCohomology_map_formModPresheafInclusion_lagrangianClass_eq_torusBundleClass hσc]
   -- Naturality of the connecting maps along the morphism of short exact sequences.
   have hnat := ConcreteCategory.congr_hom
     ((formModSequence_shortExact J (closedAtForms J 1)

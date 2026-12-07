@@ -196,6 +196,23 @@ theorem fiberAddTorsor_vsub (x' x : π ⁻¹' {b}) :
     (letI := h.fiberAddTorsor hσc b; x' -ᵥ x) = h.fiberVSub hσc b x' x :=
   rfl
 
+/-- **Chasles's relation for fibre differences**: `(x'' -ᵥ x') + (x' -ᵥ x) = x'' -ᵥ x`. -/
+@[simp]
+theorem fiberVSub_add_fiberVSub_cancel (x'' x' x : π ⁻¹' {b}) :
+    h.fiberVSub hσc b x'' x' + h.fiberVSub hσc b x' x = h.fiberVSub hσc b x'' x := by
+  let _ := h.fiberAddTorsor hσc b
+  simp only [← fiberAddTorsor_vsub]
+  exact vsub_add_vsub_cancel x'' x' x
+
+/-- Differences of fibre differences can be regrouped:
+`(x₁ -ᵥ x₂) - (x₃ -ᵥ x₄) = (x₁ -ᵥ x₃) - (x₂ -ᵥ x₄)`. -/
+theorem fiberVSub_sub_fiberVSub_comm (x₁ x₂ x₃ x₄ : π ⁻¹' {b}) :
+    h.fiberVSub hσc b x₁ x₂ - h.fiberVSub hσc b x₃ x₄ =
+      h.fiberVSub hσc b x₁ x₃ - h.fiberVSub hσc b x₂ x₄ := by
+  let _ := h.fiberAddTorsor hσc b
+  simp only [← fiberAddTorsor_vsub]
+  exact vsub_sub_vsub_comm x₁ x₂ x₃ x₄
+
 /-- **The characterization of the difference**: `x' -ᵥ x` is the class of `ξ` exactly when
 `x' = (-ξ) • x`. -/
 theorem fiberVSub_eq_mk_iff {x' x : π ⁻¹' {b}} {ξ : TangentSpace J b →L[ℝ] ℝ} :
@@ -579,11 +596,7 @@ theorem torsorCochain_mem_cocycles₁ :
   refine formModPresheaf.ext fun y ↦ ?_
   simp only [formModPresheaf_add_apply, formModPresheaf_sub_apply,
     formModPresheaf_map_apply, torsorCochain_apply, formModPresheaf_zero_apply]
-  let _ := h.fiberAddTorsor hσc (y : B)
-  simp only [← fiberAddTorsor_vsub]
-  rw [← vsub_add_vsub_cancel (⟨s k y, hs k y y.property.2⟩ : π ⁻¹' {(y : B)})
-      ⟨s j y, hs j y y.property.1.2⟩ ⟨s i y, hs i y y.property.1.1⟩]
-  abel
+  rw [sub_add_eq_add_sub, fiberVSub_add_fiberVSub_cancel, sub_self]
 
 /-- **The torsor cocycle** of local Lagrangian sections `s i` over the members `U i`. When the
 `U i` cover `B`, its class in the Čech cohomology of the cover represents the Lagrangian class of
@@ -632,14 +645,7 @@ theorem exists_d₀₁_eq_torsorCochain_sub_torsorCochain {s' : ι → B → M}
   refine funext fun i ↦ funext fun j ↦ formModPresheaf.ext fun y ↦ ?_
   simp only [formModPresheaf_d₀₁_apply, formModPresheaf.val_mk, Pi.sub_apply,
     formModPresheaf_sub_apply, torsorCochain_apply]
-  -- Read every difference from the base point `s' i y`.
-  let _ := h.fiberAddTorsor hσc (y : B)
-  simp only [← fiberAddTorsor_vsub]
-  rw [← vsub_sub_vsub_cancel_right (⟨s j y, hs j y y.property.2⟩ : π ⁻¹' {(y : B)})
-      ⟨s' j y, hs' j y y.property.2⟩ ⟨s' i y, hs' i y y.property.1⟩,
-    ← vsub_sub_vsub_cancel_right (⟨s j y, hs j y y.property.2⟩ : π ⁻¹' {(y : B)})
-      ⟨s i y, hs i y y.property.1⟩ ⟨s' i y, hs' i y y.property.1⟩]
-  abel
+  exact h.fiberVSub_sub_fiberVSub_comm hσc _ _ _ _
 
 /-- A coboundary `β` of the torsor cochain minus the primitive cochain of local primitives `α i`
 of `η` glues the points at difference `-β_i - [α_i]` from the local Lagrangian sections `s i` into

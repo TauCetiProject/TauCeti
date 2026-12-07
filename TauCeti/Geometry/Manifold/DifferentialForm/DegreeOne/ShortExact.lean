@@ -270,6 +270,12 @@ def formModSequenceMap (hP : ∀ b, P b ≤ P' b) :
   comm₁₂ := kernel.lift_ι _ _ _
   comm₂₃ := formModSheafInclusion_comp_formModSheafMap J hP _
 
+/-- The middle component of `TauCeti.formModSequenceMap` is the inclusion `P/0 ⟶ P'/0`. -/
+@[simp]
+theorem formModSequenceMap_τ₂ (hP : ∀ b, P b ≤ P' b) :
+    (formModSequenceMap J Λ hP).τ₂ = formModSheafInclusion J _ hP :=
+  (rfl)
+
 /-- The last component of `TauCeti.formModSequenceMap` is the inclusion `P/Λ ⟶ P'/Λ`. -/
 @[simp]
 theorem formModSequenceMap_τ₃ (hP : ∀ b, P b ≤ P' b) :

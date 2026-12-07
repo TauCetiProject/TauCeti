@@ -37,7 +37,7 @@ The class `δ[t]` is exactly the obstruction to a smooth section of `π`
 
 The comparison of `δ[t]` with the topological Chern class of `π` in `H²(B; Λ)`, the class `-δ[t']`
 of the transition cocycle `t'` of smooth local sections in `Ω¹/Λ`, is
-`IsLagrangianTorusFibration.cechCohomology_map_cechCohomologyδ_lagrangianClass` in
+`IsLagrangianTorusFibration.cechCohomology_map_cechCohomologyδ_lagrangianClass_eq_neg_chernClass` in
 `TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.ChernClass`.
 
 The connecting map of Čech cohomology is available for sheaves of modules over a ring in the
