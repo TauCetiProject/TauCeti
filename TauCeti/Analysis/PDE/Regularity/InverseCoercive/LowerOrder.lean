@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.EnergyForm.InverseCoercive
 public import TauCeti.Analysis.PDE.MaximumPrinciple.Strong
 public import TauCeti.Analysis.PDE.Regularity.Harnack.Inhomogeneous
-public import TauCeti.Analysis.PDE.Regularity.LowerOrder
+public import TauCeti.Analysis.PDE.Regularity.LowerOrder.SignChangingMass
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.PDE.Regularity.LocalBoundedness.LowerOrder
 
@@ -41,7 +41,18 @@ exponents and the dimension, and on the normalization of the Haar measure. All o
   (`TauCeti.PDE.IsUniformlyEllipticAE.exists_holderOnWith_preciseRepresentative_lowerOrder`),
   and with a right-hand side `f + ∂ᵢFⁱ`, `f ∈ Lʳ`, `r > 1`, `r > n/2`, `F ∈ L^q`, `q > 2`, `q > n`,
   the data enter through `‖f‖_{Lʳ} / λ` and `‖F‖_{L^q} / λ` with their Morrey gains
-  (Gilbarg–Trudinger, Theorem 8.24). In particular the precise representative is continuous on `Ω`
+  (Gilbarg–Trudinger, Theorem 8.24).
+* **De Giorgi's estimates for a mass coefficient of either sign.** On balls with `βR ≤ σλ` and
+  `γR² ≤ σλ`, with no sign condition on `c` and a right-hand side `f + ∂ᵢFⁱ` as above, a weak
+  solution satisfies
+  `|u| ≤ D (R^(-n/2) ‖u‖_{L²(B(x₀, R))} + (R^(2-n/r) ‖f‖_{Lʳ} + R^(1-n/q) ‖F‖_{L^q}) / λ)` on
+  `B(x₀, R/2)`, and its precise representative is `α`-Hölder on every set `K` whose closed
+  `R`-thickening lies in `Ω`, with constant
+  `C R^(-α) (R^(-n/2) ‖u‖_{L²(Ω)} + (R^(2-n/r) ‖f‖_{Lʳ} + R^(1-n/q) ‖F‖_{L^q}) / λ)`
+  (Gilbarg–Trudinger, Theorems 8.17 and 8.24; in the same namespace, the theorems with the suffix
+  `_lowerOrder_of_memLp_add_divergence_of_mul_sq_le`, and for `f = 0`, `F = 0`,
+  `exists_holderOnWith_preciseRepresentative_lowerOrder_of_mul_sq_le`). In particular the
+  precise representative of a weak solution of the homogeneous equation is continuous on `Ω`
   (`TauCeti.PDE.IsUniformlyEllipticAE.continuousOn_preciseRepresentative_lowerOrder`).
 * **Moser's weak Harnack and Harnack inequalities.** On balls with `βr ≤ σλ` and `γr² ≤ σλ`, a
   nonnegative weak supersolution satisfies `(⨍_{B(x₀, r)} u^s)^{1/s} ≤ C u(x)` for
@@ -342,10 +353,10 @@ theorem exists_holderOnWith_preciseRepresentative_lowerOrder
   simpa only [div_mul_div_one] using key
 
 /-- **Continuity of weak solutions with lower-order terms under inverse-coercive ellipticity.**
-Let `a` be measurable and uniformly elliptic on `Ω` in the inverse-coercive sense, let `b` be
-measurable and bounded, let `c` be measurable and bounded with `c ≥ 0` on `Ω`, and let
-`u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = 0`. Then the precise
-representative of `u`, which agrees with `u` almost everywhere on `Ω`, is continuous on `Ω`. -/
+Let `a` be measurable and uniformly elliptic on `Ω` in the inverse-coercive sense, let `b` and
+`c` be measurable and bounded on `Ω`, `c` of either sign, and let `u ∈ H¹(Ω)` be a weak solution
+of `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = 0`. Then the precise representative of `u`, which agrees with
+`u` almost everywhere on `Ω`, is continuous on `Ω`. -/
 theorem continuousOn_preciseRepresentative_lowerOrder {lam Lam : ℝ}
     {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
     {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ} {beta gamma : ℝ}
@@ -356,14 +367,13 @@ theorem continuousOn_preciseRepresentative_lowerOrder {lam Lam : ℝ}
     (hc : AEStronglyMeasurable c (mu.restrict Omega))
     (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
     (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), 0 ≤ c x)
     (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) = 0) :
     ContinuousOn (preciseRepresentative mu (W1p.value u)) Omega := by
   obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_eq_zero
     (ratio := Lam / lam) (div_mul_cancel₀ _ h.pos.ne').ge ha hu
   exact PDE.continuousOn_preciseRepresentative_lowerOrder h' ha' (hb.const_smul lam⁻¹)
     (hc.const_smul lam⁻¹) (norm_inv_smul_apply_le h.pos hb_bound)
-    (norm_inv_smul_apply_le h.pos hc_bound) (inv_smul_apply_nonneg h.pos.le hc_nonneg) hu'
+    (norm_inv_smul_apply_le h.pos hc_bound) hu'
 
 /-! ### A right-hand side `f + ∂ᵢFⁱ` -/
 
@@ -481,6 +491,166 @@ theorem exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_diverg
   simp only [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, norm_inv,
     Real.norm_of_nonneg h.pos.le, div_one] at key
   exact key.mono_const (Real.toNNReal_le_toNNReal (le_of_eq (by ring)))
+
+/-! ### A right-hand side and a mass coefficient of either sign -/
+
+/-- **Local boundedness with a right-hand side and a mass coefficient of either sign under
+inverse-coercive ellipticity** (Gilbarg–Trudinger, Theorem 8.17). Let `n ≥ 1` be the dimension,
+let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, and fix a bound `ratio` for the ellipticity
+ratio and a bound `σ` for `βR/λ` and `γR²/λ`. There is `D > 0`, depending only on `ratio`, `σ`,
+`n`, `r`, `q` and the normalization of `mu`, such that the following holds. Let `a` be measurable
+and uniformly elliptic on `Ω` in the inverse-coercive sense with constants `λ, Λ`,
+`Λ ≤ ratio · λ`, not necessarily symmetric, let `b` and `c` be measurable with `‖b‖ ≤ β` and
+`|c| ≤ γ` on `Ω`, `c` of either sign, and let `u ∈ H¹(Ω)` be a weak solution of
+`-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = f + ∂ᵢFⁱ` with `f ∈ Lʳ(B(x₀, R))` and `F ∈ L^q(B(x₀, R); ℝⁿ)`. If
+`B(x₀, R) ⊆ Ω`, `βR ≤ σλ` and `γR² ≤ σλ`, then almost everywhere on `B(x₀, R/2)`
+
+`|u| ≤ D (R^(-n/2) ‖u‖_{L²(B(x₀, R))} + (R^(2 - n/r) ‖f‖_{Lʳ(B(x₀, R))} +
+  R^(1 - n/q) ‖F‖_{L^q(B(x₀, R))}) / λ)`.
+
+For `c ≥ 0` the condition on `γ` is not needed and `D` does not depend on it: see
+`exists_ae_abs_value_le_mul_add_lowerOrder_of_memLp_add_divergence` in this namespace. -/
+theorem exists_ae_abs_value_le_mul_add_lowerOrder_of_memLp_add_divergence_of_mul_sq_le
+    [Nonempty ι] {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r)
+    (hq : 2 < (q : ℝ)) (hqn : (Fintype.card ι : ℝ) < q) (ratio σ : ℝ) :
+    ∃ D : ℝ, 0 < D ∧ ∀ {lam Lam : ℝ} {Omega : Opens (EuclideanSpace ℝ ι)}
+      {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+      {c : EuclideanSpace ℝ ι → ℝ} {beta gamma : ℝ} {f : EuclideanSpace ℝ ι → ℝ}
+      {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u : W1p mu Omega 2}
+      {x₀ : EuclideanSpace ℝ ι} {R : ℝ},
+      IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam → Lam ≤ ratio * lam →
+      AEStronglyMeasurable a (mu.restrict Omega) →
+      AEStronglyMeasurable b (mu.restrict Omega) →
+      AEStronglyMeasurable c (mu.restrict Omega) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma) →
+      MemLp f r (mu.restrict (ball x₀ R)) → MemLp F q (mu.restrict (ball x₀ R)) →
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
+        ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu -
+          ∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu) →
+      0 < R → ball x₀ R ⊆ (Omega : Set (EuclideanSpace ℝ ι)) → beta * R ≤ σ * lam →
+      gamma * R ^ 2 ≤ σ * lam →
+      ∀ᵐ x ∂mu.restrict (ball x₀ (R / 2)), |W1p.value u x| ≤
+        D * (R ^ (-(Fintype.card ι : ℝ) / 2) * √(∫ x in ball x₀ R, W1p.value u x ^ 2 ∂mu) +
+          (R ^ (2 - (Fintype.card ι : ℝ) / r) * (eLpNorm f r (mu.restrict (ball x₀ R))).toReal +
+            R ^ (1 - (Fintype.card ι : ℝ) / q) *
+              (eLpNorm F q (mu.restrict (ball x₀ R))).toReal) / lam) := by
+  obtain ⟨D, hD, hbound⟩ :=
+    PDE.exists_ae_abs_value_le_mul_add_lowerOrder_of_memLp_add_divergence_of_mul_sq_le
+      (mu := mu) (lam := 1) (Lam := ratio) hr hrn hq hqn σ
+  refine ⟨D, hD, fun {lam Lam Omega a b c beta gamma f F u x₀ R} h hratio ha hb hc hbb hcb hf
+    hF hu hR hball hβ hγ => ?_⟩
+  obtain ⟨a', h', ha', hu'⟩ :=
+    h.exists_uniformlyEllipticOn_energyFormH1_eq_add_divergence hratio ha hu
+  refine (hbound h' ha' (hb.const_smul lam⁻¹) (hc.const_smul lam⁻¹)
+    (norm_inv_smul_apply_le h.pos hbb) (norm_inv_smul_apply_le h.pos hcb) (hf.const_smul lam⁻¹)
+    (hF.const_smul lam⁻¹) hu' hR hball (div_mul_le_mul_one h.pos hβ)
+    (div_mul_le_mul_one h.pos hγ)).mono fun x hx => hx.trans_eq ?_
+  -- The normalized data `λ⁻¹ f` and `λ⁻¹ F` have norms `‖f‖ / λ` and `‖F‖ / λ`.
+  simp only [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, norm_inv,
+    Real.norm_of_nonneg h.pos.le]
+  ring
+
+/-- **De Giorgi's theorem with a right-hand side and a mass coefficient of either sign under
+inverse-coercive ellipticity** (Gilbarg–Trudinger, Theorem 8.24). Let `n ≥ 1` be the dimension,
+let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, and fix a bound `ratio` for the ellipticity
+ratio and a bound `σ` for `βR/λ` and `γR²/λ`. There are `α ∈ (0, 1]` and `C > 0`, depending only
+on `ratio`, `σ`, `n`, `r`, `q` and the normalization of the additive Haar measure `mu`, such that
+the following holds. Let `a` be measurable and uniformly elliptic on `Ω` in the inverse-coercive
+sense with constants `λ, Λ`, `Λ ≤ ratio · λ`, not necessarily symmetric, let `b` and `c` be
+measurable with `‖b‖ ≤ β` and `|c| ≤ γ` on `Ω`, `c` of either sign, let `f ∈ Lʳ(Ω)` and
+`F ∈ L^q(Ω; ℝⁿ)`, and let `u ∈ H¹(Ω)` be a weak solution of
+`-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = f + ∂ᵢFⁱ`. If the closed `R`-thickening of a set `K` lies in `Ω`,
+`βR ≤ σλ` and `γR² ≤ σλ`, then the precise representative of `u` is Hölder continuous on `K`
+with exponent `α` and constant
+
+`C R^(-α) (R^(-n/2) ‖u‖_{L²(Ω)} + (R^(2 - n/r) ‖f‖_{Lʳ(Ω)} + R^(1 - n/q) ‖F‖_{L^q(Ω)}) / λ)`.
+
+The precise representative agrees with `u` almost everywhere on `Ω`
+(`TauCeti.W1p.ae_eq_preciseRepresentative`). For `c ≥ 0` the condition on `γ` is not needed, at
+the cost of the factor `1 + γR²/λ` in the constant: see
+`exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence` in this namespace. -/
+theorem exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence_of_mul_sq_le
+    [Nonempty ι] {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r)
+    (hq : 2 < (q : ℝ)) (hqn : (Fintype.card ι : ℝ) < q) (ratio σ : ℝ) :
+    ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ α ≤ 1 ∧ 0 < C ∧ ∀ {lam Lam : ℝ}
+      {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+      {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ} {beta gamma : ℝ}
+      {f : EuclideanSpace ℝ ι → ℝ} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+      {u : W1p mu Omega 2} {K : Set (EuclideanSpace ℝ ι)} {R : ℝ},
+      IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam → Lam ≤ ratio * lam →
+      AEStronglyMeasurable a (mu.restrict Omega) →
+      AEStronglyMeasurable b (mu.restrict Omega) →
+      AEStronglyMeasurable c (mu.restrict Omega) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma) →
+      MemLp f r (mu.restrict Omega) → MemLp F q (mu.restrict Omega) →
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
+        ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu -
+          ∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu) →
+      0 < R → cthickening R K ⊆ (Omega : Set (EuclideanSpace ℝ ι)) → beta * R ≤ σ * lam →
+      gamma * R ^ 2 ≤ σ * lam →
+        HolderOnWith (C * R ^ (-(α : ℝ)) *
+          (R ^ (-(Fintype.card ι : ℝ) / 2) * √(∫ y in Omega, W1p.value u y ^ 2 ∂mu) +
+            (R ^ (2 - (Fintype.card ι : ℝ) / r) * (eLpNorm f r (mu.restrict Omega)).toReal +
+              R ^ (1 - (Fintype.card ι : ℝ) / q) *
+                (eLpNorm F q (mu.restrict Omega)).toReal) / lam)).toNNReal α
+          (preciseRepresentative mu (W1p.value u)) K := by
+  obtain ⟨α, C, hα, hα1, hC, hhol⟩ :=
+    PDE.exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence_of_mul_sq_le
+      (mu := mu) (lam := 1) (Lam := ratio) hr hrn hq hqn σ
+  refine ⟨α, C, hα, hα1, hC, fun {lam Lam Omega a b c beta gamma f F u K R} h hratio ha hb hc hbb
+    hcb hf hF hu hR hRK hβ hγ => ?_⟩
+  obtain ⟨a', h', ha', hu'⟩ :=
+    h.exists_uniformlyEllipticOn_energyFormH1_eq_add_divergence hratio ha hu
+  have key := hhol h' ha' (hb.const_smul lam⁻¹) (hc.const_smul lam⁻¹)
+    (norm_inv_smul_apply_le h.pos hbb) (norm_inv_smul_apply_le h.pos hcb) (hf.const_smul lam⁻¹)
+    (hF.const_smul lam⁻¹) hu' hR hRK (div_mul_le_mul_one h.pos hβ) (div_mul_le_mul_one h.pos hγ)
+  -- The normalized data `λ⁻¹ f` and `λ⁻¹ F` have norms `‖f‖ / λ` and `‖F‖ / λ`.
+  simp only [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, norm_inv,
+    Real.norm_of_nonneg h.pos.le, div_one] at key
+  exact key.mono_const (Real.toNNReal_le_toNNReal (le_of_eq (by ring)))
+
+/-- **De Giorgi's theorem with lower-order terms and a mass coefficient of either sign under
+inverse-coercive ellipticity.** Fix a bound `ratio` for the ellipticity ratio and a bound `σ` for
+`βR/λ` and `γR²/λ`. There are `α ∈ (0, 1]` and `C > 0`, depending only on `ratio`, `σ`, the
+dimension and the normalization of the additive Haar measure `mu`, such that the following holds.
+Let `a` be measurable and uniformly elliptic on `Ω` in the inverse-coercive sense with constants
+`λ, Λ`, `Λ ≤ ratio · λ`, not necessarily symmetric, let `b` and `c` be measurable with `‖b‖ ≤ β`
+and `|c| ≤ γ` on `Ω`, `c` of either sign, and let `u ∈ H¹(Ω)` be a weak solution of
+`-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = 0`. If the closed `R`-thickening of a set `K` lies in `Ω`,
+`βR ≤ σλ` and `γR² ≤ σλ`, then the precise representative of `u` is Hölder continuous on `K` with
+exponent `α` and constant `C R^(-α) R^(-n/2) ‖u‖_{L²(Ω)}`.
+
+For `c ≥ 0` the condition on `γ` is not needed, at the cost of the factor `1 + γR²/λ` in the
+constant: `TauCeti.PDE.IsUniformlyEllipticAE.exists_holderOnWith_preciseRepresentative_lowerOrder`.
+-/
+theorem exists_holderOnWith_preciseRepresentative_lowerOrder_of_mul_sq_le (ratio σ : ℝ) :
+    ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ α ≤ 1 ∧ 0 < C ∧ ∀ {lam Lam : ℝ}
+      {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+      {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ} {beta gamma : ℝ}
+      {u : W1p mu Omega 2} {K : Set (EuclideanSpace ℝ ι)} {R : ℝ},
+      IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam → Lam ≤ ratio * lam →
+      AEStronglyMeasurable a (mu.restrict Omega) →
+      AEStronglyMeasurable b (mu.restrict Omega) →
+      AEStronglyMeasurable c (mu.restrict Omega) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma) →
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) = 0) →
+      0 < R → cthickening R K ⊆ (Omega : Set (EuclideanSpace ℝ ι)) → beta * R ≤ σ * lam →
+      gamma * R ^ 2 ≤ σ * lam →
+        HolderOnWith (C * R ^ (-(α : ℝ)) * (R ^ (-(Fintype.card ι : ℝ) / 2) *
+            √(∫ y in Omega, W1p.value u y ^ 2 ∂mu))).toNNReal α
+          (preciseRepresentative mu (W1p.value u)) K := by
+  obtain ⟨α, C, hα, hα1, hC, hhol⟩ :=
+    PDE.exists_holderOnWith_preciseRepresentative_lowerOrder_of_mul_sq_le (mu := mu) (lam := 1)
+      (Lam := ratio) σ
+  refine ⟨α, C, hα, hα1, hC, fun {lam Lam Omega a b c beta gamma u K R} h hratio ha hb hc hbb hcb
+    hu hR hRK hβ hγ => ?_⟩
+  obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_eq_zero hratio ha hu
+  exact hhol h' ha' (hb.const_smul lam⁻¹) (hc.const_smul lam⁻¹)
+    (norm_inv_smul_apply_le h.pos hbb) (norm_inv_smul_apply_le h.pos hcb) hu' hR hRK
+    (div_mul_le_mul_one h.pos hβ) (div_mul_le_mul_one h.pos hγ)
 
 /-! ### The Harnack inequalities -/
 

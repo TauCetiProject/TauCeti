@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.W1p.LipschitzRepresentative
+public import TauCeti.Analysis.Sobolev.W1p.Restriction
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
 
 /-!
@@ -16,7 +17,11 @@ The precise representative of a whole-space `W^{1,∞}` class is bounded and Lip
 continuous functions. Its supremum norm equals the essential supremum norm of the value
 component, and it is Lipschitz with constant at most the essential supremum norm of the weak
 gradient.
-This permits restriction to boundary sets after extending a Sobolev function to the whole space.
+This permits restriction to boundary sets after extending a Sobolev function to the whole space:
+on an open set `Ω` with a bounded linear extension operator `X : W^{1,∞}(Ω) → W^{1,∞}(E)`, every
+`u ∈ W^{1,∞}(Ω)` agrees almost everywhere on `Ω` with a function on `E` which is Lipschitz with
+constant `‖X‖ ‖u‖` and bounded by `‖X‖ ‖u‖`
+(`TauCeti.W1p.exists_lipschitzWith_ae_eq_of_restrictL_comp_eq_id`).
 
 ## References
 
@@ -105,5 +110,35 @@ theorem lipschitzWith_boundedContinuousRepresentativeL (u : W1p μ (⊤ : Opens 
     LipschitzWith ‖gradient u‖₊ (boundedContinuousRepresentativeL u) := by
   rw [funext (boundedContinuousRepresentativeL_apply u)]
   exact lipschitzWith_preciseRepresentative u
+
+section Extension
+
+variable {Ω : Opens E} {X : W1p μ Ω ∞ →L[ℝ] W1p μ (⊤ : Opens E) ∞}
+
+/-- **Lipschitz representatives from an extension operator.** If `X` is a bounded linear extension
+operator from `W^{1,∞}(Ω)` to `W^{1,∞}` of the whole space, then every `u ∈ W^{1,∞}(Ω)` agrees
+almost everywhere on `Ω` with a function on the whole space which is Lipschitz with constant
+`‖X‖ ‖u‖` and bounded by `‖X‖ ‖u‖`. -/
+theorem exists_lipschitzWith_ae_eq_of_restrictL_comp_eq_id
+    (hX : (restrictL le_top).comp X = ContinuousLinearMap.id ℝ (W1p μ Ω ∞))
+    (u : W1p μ Ω ∞) :
+    ∃ f : E → ℝ, LipschitzWith (‖X‖₊ * ‖u‖₊) f ∧ (∀ x, ‖f x‖ ≤ ‖X‖₊ * ‖u‖) ∧
+      value u =ᵐ[μ.restrict (Ω : Set E)] f := by
+  refine ⟨boundedContinuousRepresentativeL (X u), ?_, fun x ↦ ?_, ?_⟩
+  · refine (lipschitzWith_boundedContinuousRepresentativeL (X u)).weaken ?_
+    rw [← NNReal.coe_le_coe]
+    push_cast
+    exact (norm_gradient_le (X u)).trans (X.le_opNorm u)
+  · calc
+      ‖boundedContinuousRepresentativeL (X u) x‖ ≤
+          ‖boundedContinuousRepresentativeL (X u)‖ :=
+        BoundedContinuousFunction.norm_coe_le_norm _ x
+      _ = ‖value (X u)‖ := norm_boundedContinuousRepresentativeL _
+      _ ≤ ‖X u‖ := norm_value_le _
+      _ ≤ ‖X‖₊ * ‖u‖ := X.le_opNorm u
+  · exact (value_ae_eq_of_restrictL_comp_eq_id (le_top : Ω ≤ ⊤) hX u).symm.trans
+      (ae_restrict_of_ae (value_ae_eq_boundedContinuousRepresentativeL (X u)))
+
+end Extension
 
 end TauCeti.W1p

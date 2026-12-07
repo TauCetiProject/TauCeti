@@ -24,7 +24,7 @@ back, `σ ↦ σ ∘ f` (`TauCeti.SobolevSection.compLocalDiffeomorphL`), and on
 realizations of two such operators whenever it intertwines the operators themselves. The
 translations and the covers are treated in
 `TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Translation` and
-`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.CoverPullback`.
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Cover.Pullback`.
 
 If `D' (σ ∘ f) = (D σ) ∘ f` for normal operators `D` on `ℂ ⧸ Λ` and `D'` on `ℂ ⧸ Λ'`, then for
 `1 ≤ p < ∞` their realizations intertwine the pullback of Sobolev sections along `f` with the
