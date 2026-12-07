@@ -92,6 +92,42 @@ theorem expand_changeTop {a b c d : O}
       rw [expandHorizontalEval_mapIso]
       exact D.changeTop_eqToIso _ α
 
+/-- Evaluating a cell after changing its empty top boundary to the singleton identity
+generator gives the original cell with boundary transport. -/
+theorem expandEval_map_changeTop_unitIso {a c d : O}
+    {q : Edge (pathCategory O H.toQuiver) c d}
+    {l : Edge (pathCategory O V.toQuiver) a c}
+    {r : Edge (pathCategory O V.toQuiver) a d}
+    (α : D.expand.Cell (@Quiver.Path.nil O H.toQuiver a) q l r) :
+    D.expandEval.map
+      (D.expand.changeTop (D.expandRepresentation.horizontal.unitIso a) α) =
+      Cell.cast (D := D.toDoubleCategoryStruct)
+        (composePath_toPath (edgeId H a)).symm rfl rfl rfl α := by
+  rw [expandEval_map]
+  -- Rewriting the representation record would vary its dependent boundary indices.
+  -- Fix the horizontal comparison first, then use its characterization.
+  change D.expand.changeTop (D.expandHorizontalRepresentation.unitIso a) α = _
+  rw [expandHorizontalRepresentation_unitIso]
+  simp only [edgeId, Quiver.pathCategory_id]
+  -- The comparison endpoints contain the semireducible chosen unit generator.
+  erw [expand_changeTop]
+  -- Empty paths evaluate to identities; the cast proofs are proof-irrelevant.
+  rfl
+
+/-- Evaluating the horizontal identity after changing its empty top boundary to the
+singleton identity generator gives the original horizontal identity, with boundary transport. -/
+theorem expandEval_map_changeTop_unitIso_hId {a b : O} (l : Edge V a b) :
+    D.expandEval.map
+      (D.expand.changeTop (D.expandRepresentation.horizontal.unitIso a)
+        (D.expand.hId (@Quiver.Hom.toPath O V.toQuiver a b l))) =
+      Cell.cast (D := D.toDoubleCategoryStruct)
+        (composePath_toPath (edgeId H a)).symm rfl
+        (composePath_toPath l).symm (composePath_toPath l).symm (D.hId l) := by
+  rw [expandEval_map_changeTop_unitIso, expand_hId]
+  rw [← D.toDoubleCategoryStruct.cast_hId (composePath_toPath l), Cell.cast_cast]
+  -- Empty paths evaluate to identities; the remaining cast proofs are proof-irrelevant.
+  rfl
+
 /-- Changing an expanded bottom boundary by its canonical comparison evaluates to equality
 transport in the original double category. -/
 @[simp]
