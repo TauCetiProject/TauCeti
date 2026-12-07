@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.WittVector.Compare
 public import TauCeti.RingTheory.WittVector.ArtinSchreier.Basic
 public import TauCeti.RingTheory.WittVector.Truncated.Basic
 
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Units
@@ -375,7 +376,7 @@ variable {p R}
 theorem equivTruncated_mk (x : 𝕎 p R) :
     equivTruncated p R n (QuotientAddGroup.mk x) =
       QuotientAddGroup.mk (_root_.WittVector.truncate n x) := by
-  simp [equivTruncated, QuotientAddGroup.quotientKerEquivOfSurjective]
+  simp [equivTruncated, TauCeti.QuotientAddGroup.quotientKerEquivOfSurjective_apply_mk]
 
 @[simp]
 theorem equivTruncated_symm_mk (x : 𝕎 p R) :
@@ -405,7 +406,7 @@ variable {p}
 theorem zmodEquiv_mk (x : 𝕎 p (ZMod p)) :
     zmodEquiv p n (QuotientAddGroup.mk x) =
       (TruncatedWittVector.zmodEquivTrunc p n).symm (_root_.WittVector.truncate n x) := by
-  simp [zmodEquiv, QuotientAddGroup.quotientKerEquivOfSurjective]
+  simp [zmodEquiv, TauCeti.QuotientAddGroup.quotientKerEquivOfSurjective_apply_mk]
 
 theorem zmodEquiv_mk_one : zmodEquiv p n (QuotientAddGroup.mk (1 : 𝕎 p (ZMod p))) = 1 := by
   rw [zmodEquiv_mk, map_one, map_one]
