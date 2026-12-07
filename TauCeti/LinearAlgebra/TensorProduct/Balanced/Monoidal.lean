@@ -228,11 +228,18 @@ def functorIsoTensoringLeft :
     (fun X ↦ NatIso.ofComponents (tensorObjIsoTensorObj X) fun g ↦ by
       have h := tensorHom_comp_tensorObjIsoTensorObj_hom (𝟙 X) g
       rw [CategoryTheory.Functor.map_id, id_tensorHom] at h
+      simp only [Functor.comp_obj, functor_obj_map, curriedTensor_obj_map]
+      -- The goal and `h` now differ only in the implicit objects of `≫`, which agree by the `rfl`
+      -- lemmas `functor_obj_obj` and `curriedTensor_obj_obj`.
       exact h)
     fun f ↦ by
       ext N : 2
       have h := tensorHom_comp_tensorObjIsoTensorObj_hom f (𝟙 N)
       rw [MonoidalCategory.tensorHom_id] at h
+      simp only [NatTrans.comp_app, Functor.comp_map, functor_map_app, curriedTensor_map_app]
+      -- The components `(NatIso.ofComponents _ _).hom.app N` of the goal are
+      -- `(tensorObjIsoTensorObj _ N).hom` by the `rfl` lemma `NatIso.ofComponents_hom_app`, and
+      -- the implicit objects of `≫` agree as above.
       exact h
 
 @[simp]
