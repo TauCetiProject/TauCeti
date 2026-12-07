@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.AlgebraicGeometry.Morphisms.RamificationLocus
+public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.AlgebraicGeometry.FiniteEtale.BranchPurity
 import TauCeti.AlgebraicGeometry.Morphisms.BranchLocus
@@ -61,7 +62,10 @@ no proper generization in it has `dim 𝒪_{X,z} = 1`: as the locus is closed an
 generic point, `dim 𝒪_{X,z} ≥ 1`, and if it were at least two, every codimension-one
 generization of `z` would be unramified, so purity of the branch locus would make `f` étale at
 `z`. Since `dim 𝒪_{X,z} = dim 𝒪_{Y,f z}` for such morphisms, the maximal points of the branch locus
-have codimension one as well. The hypothesis on the ramification locus cannot be dropped: the
+have codimension one as well. Every ramified point generizes to such a maximal one, so the
+ramification locus is the union of the closures of its codimension-one points. So is the branch
+locus when `f` is a closed map, for instance a finite morphism: the branch locus is then empty or
+of pure codimension one. The hypothesis on the ramification locus cannot be dropped: the
 relative Frobenius of the affine line in characteristic `p` is ramified everywhere. As a global
 consequence, such a morphism, unramified at the generic point of `X`, is étale as soon as it is
 unramified at every point of codimension one, since a ramified point would generize to a maximal
@@ -80,6 +84,9 @@ one, of codimension one.
 * `Scheme.Hom.ringKrullDim_stalk_eq_one_of_maximal_ramificationLocus`,
   `Scheme.Hom.ringKrullDim_stalk_eq_one_of_maximal_branchLocus`: the maximal points of the
   ramification and branch loci have codimension one (SGA 1, Exposé X, Théorème 3.1).
+* `Scheme.Hom.mem_ramificationLocus_iff_exists_codimensionOnePoint`,
+  `Scheme.Hom.mem_branchLocus_iff_exists_codimensionOnePoint`: the ramification locus, and the
+  branch locus of a closed map such as a finite morphism, have pure codimension one.
 * `Scheme.Hom.etale_iff_formallyUnramified_stalk_codimOne`: a dominant, locally finite type,
   locally quasi-finite morphism from a normal integral scheme to a regular scheme, unramified at
   the generic point, is étale iff it is unramified at every point of codimension one.
@@ -266,6 +273,63 @@ theorem ringKrullDim_stalk_eq_one_of_maximal_branchLocus
     f.exists_maximal_ramificationLocus_over_of_maximal_branchLocus hmax hx hxy
   rw [← f.ringKrullDim_stalk_eq_of_quasiFiniteAt (f.quasiFiniteAt z)]
   exact f.ringKrullDim_stalk_eq_one_of_maximal_ramificationLocus hR hz hzmax (f.quasiFiniteAt z)
+
+/-- **The ramification locus has pure codimension one.** Let `f : X ⟶ Y` be a dominant morphism,
+locally of finite type and locally quasi-finite, from a normal integral scheme to a regular
+scheme, whose ramification locus is not all of `X`. Then a point of `X` is ramified exactly when
+it is a specialization of a ramified point of codimension one: the closed ramification locus is
+the union of the closures of its codimension-one points. -/
+theorem mem_ramificationLocus_iff_exists_codimensionOnePoint
+    [IsIntegral X] [IsDominant f] [LocallyOfFiniteType f] [LocallyQuasiFinite f]
+    [TauCeti.AlgebraicGeometry.IsNormalScheme X] [TauCeti.AlgebraicGeometry.IsRegular Y]
+    (hR : f.ramificationLocus ≠ Set.univ) {x : X} :
+    x ∈ f.ramificationLocus ↔ ∃ p : TauCeti.AlgebraicGeometry.CodimensionOnePoint X,
+      (p : X) ∈ f.ramificationLocus ∧ (p : X) ⤳ x := by
+  refine ⟨fun hx ↦ ?_, fun ⟨p, hp, hpx⟩ ↦ hpx.mem_closed f.isClosed_ramificationLocus hp⟩
+  have := f.irreducibleSpace_of_isDominant
+  have : IsIntegral Y := isIntegral_of_irreducibleSpace_of_isReduced Y
+  -- A ramified point generizes to a maximal ramified point, which has codimension one by purity.
+  obtain ⟨z, hz, hzx, hzmax⟩ := f.exists_maximal_ramificationLocus_specializes hx
+  have h := f.ringKrullDim_stalk_eq_one_of_maximal_ramificationLocus hR hz hzmax
+    (f.quasiFiniteAt z)
+  rw [ringKrullDim_stalk_eq_coheight] at h
+  exact ⟨⟨z, mod_cast h⟩, hz, hzx⟩
+
+/-- **Branch points generize from codimension-one branch points.** Let `f : X ⟶ Y` be a dominant
+morphism, locally of finite type and locally quasi-finite, from a normal integral scheme to a
+regular scheme, whose ramification locus is not all of `X`. Then every point of the branch locus
+is a specialization of a point of the branch locus of codimension one. No closedness of the
+branch locus is needed; `mem_branchLocus_iff_exists_codimensionOnePoint` adds the converse when
+`f` is a closed map. -/
+theorem exists_codimensionOnePoint_of_mem_branchLocus
+    [IsIntegral X] [IsDominant f] [LocallyOfFiniteType f] [LocallyQuasiFinite f]
+    [TauCeti.AlgebraicGeometry.IsNormalScheme X] [TauCeti.AlgebraicGeometry.IsRegular Y]
+    (hR : f.ramificationLocus ≠ Set.univ) {y : Y} (hy : y ∈ f.branchLocus) :
+    ∃ p : TauCeti.AlgebraicGeometry.CodimensionOnePoint Y,
+      (p : Y) ∈ f.branchLocus ∧ (p : Y) ⤳ y := by
+  have := f.irreducibleSpace_of_isDominant
+  have : IsIntegral Y := isIntegral_of_irreducibleSpace_of_isReduced Y
+  -- Lift `y` to a ramified point, generize it to a codimension-one ramified point and push it
+  -- forward: a quasi-finite dominant morphism preserves the dimension of local rings.
+  obtain ⟨x, hx, rfl⟩ := mem_branchLocus_iff.mp hy
+  obtain ⟨p, hp, hpx⟩ := (f.mem_ramificationLocus_iff_exists_codimensionOnePoint hR).mp hx
+  have h := f.ringKrullDim_stalk_eq_of_quasiFiniteAt (f.quasiFiniteAt p.val)
+  rw [ringKrullDim_stalk_eq_coheight, ringKrullDim_stalk_eq_coheight, p.property] at h
+  exact ⟨⟨f p, mod_cast h.symm⟩, mem_branchLocus_iff.mpr ⟨p, hp, rfl⟩, hpx.map f.continuous⟩
+
+/-- **The branch locus has pure codimension one.** Let `f : X ⟶ Y` be a dominant closed map (for
+instance a finite morphism), locally of finite type and locally quasi-finite, from a normal
+integral scheme to a regular scheme, whose ramification locus is not all of `X`. Then a point of
+`Y` lies in the branch locus exactly when it is a specialization of a branch point of codimension
+one: the closed branch locus is empty or of pure codimension one. -/
+theorem mem_branchLocus_iff_exists_codimensionOnePoint
+    [IsIntegral X] [IsDominant f] [LocallyOfFiniteType f] [LocallyQuasiFinite f]
+    [TauCeti.AlgebraicGeometry.IsNormalScheme X] [TauCeti.AlgebraicGeometry.IsRegular Y]
+    (hf : IsClosedMap f) (hR : f.ramificationLocus ≠ Set.univ) {y : Y} :
+    y ∈ f.branchLocus ↔ ∃ p : TauCeti.AlgebraicGeometry.CodimensionOnePoint Y,
+      (p : Y) ∈ f.branchLocus ∧ (p : Y) ⤳ y :=
+  ⟨f.exists_codimensionOnePoint_of_mem_branchLocus hR,
+    fun ⟨_, hp, hpy⟩ ↦ hpy.mem_closed (f.isClosed_branchLocus_of_isClosedMap hf) hp⟩
 
 /-- **Étaleness is detected in codimension one.** Let `f : X ⟶ Y` be a dominant morphism, locally
 of finite type and locally quasi-finite, from a normal integral scheme to a regular scheme,
