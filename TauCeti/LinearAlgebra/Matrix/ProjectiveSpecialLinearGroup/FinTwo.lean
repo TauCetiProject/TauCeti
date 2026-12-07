@@ -50,9 +50,6 @@ them; that classification, which runs through the action on the projective line,
   upper-triangular matrix rescales translations by the square of its top-left entry;
   `mul_zpow_mul_inv_eq_upperRightHom`: a conjugate of a translation by `w` has its `n`-th power
   conjugate to the translation by `n * w`.
-* `Matrix.ProjectiveSpecialLinearGroup.coe_eq_upperRightHom_of_toGL_eq`: `upperRightHom` is
-  Mathlib's `Matrix.GeneralLinearGroup.upperRightHom` followed by the projection to `PSL(2, R)`,
-  through `Matrix.SpecialLinearGroup.toGL_transvection_zero_one`.
 
 * `Matrix.ProjectiveSpecialLinearGroup.mk_eq_upperRightHom`: an upper-triangular matrix with
   equal diagonal entries represents the translation by the product of its top-row entries.
@@ -254,26 +251,6 @@ omit [NoZeroDivisors R] in
 theorem upperRightHom_apply (x : R) :
     upperRightHom x = (SpecialLinearGroup.transvection (zero_ne_one' (Fin 2)) x : PSL(2, R)) :=
   (rfl)
-
-omit [NoZeroDivisors R] in
-/-- The image in `GL(2, R)` of the transvection `!![1, b; 0, 1]` is Mathlib's translation
-`Matrix.GeneralLinearGroup.upperRightHom b`. -/
-theorem _root_.Matrix.SpecialLinearGroup.toGL_transvection_zero_one (h : (0 : Fin 2) ≠ 1)
-    (b : R) :
-    SpecialLinearGroup.toGL (SpecialLinearGroup.transvection h b) =
-      GeneralLinearGroup.upperRightHom b := by
-  ext : 1
-  simp
-
-omit [NoZeroDivisors R] in
-/-- `upperRightHom` is Mathlib's `Matrix.GeneralLinearGroup.upperRightHom` followed by the
-projection `SL(2, R) → PSL(2, R)`: a matrix of `SL(2, R)` whose image in `GL(2, R)` is
-`GeneralLinearGroup.upperRightHom x` represents `upperRightHom x`. -/
-theorem coe_eq_upperRightHom_of_toGL_eq {g : SL(2, R)} {x : R}
-    (hg : SpecialLinearGroup.toGL g = GeneralLinearGroup.upperRightHom x) :
-    (g : PSL(2, R)) = upperRightHom x := by
-  rw [upperRightHom_apply, SpecialLinearGroup.toGL_injective
-    (hg.trans (SpecialLinearGroup.toGL_transvection_zero_one _ x).symm)]
 
 omit [NoZeroDivisors R] in
 /-- Distinct translations are distinct in `PSL(2, R)`: if the classes of two transvections are

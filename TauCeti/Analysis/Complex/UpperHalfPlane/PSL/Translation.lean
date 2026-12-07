@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Extended
 public import Mathlib.Algebra.Group.Action.Sum
 public import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection.FinTwo
 
 /-!
 # Projective translations of the upper half-plane
@@ -45,10 +46,9 @@ namespace TauCeti.UpperHalfPlane
 /-- The projective upper unipotent matrix acts by real translation. -/
 @[simp]
 theorem upperRightHom_smul (x : ℝ) (z : ℍ) : upperRightHom x • z = x +ᵥ z := by
-  rw [upperRightHom_apply, pslMk_smul, ← _root_.UpperHalfPlane.upperRightHom_smul,
-    ← Matrix.SpecialLinearGroup.toGL_transvection_zero_one]
-  -- `SL(2, ℝ)` acts on `ℍ` through its image in `GL(2, ℝ)`
-  rfl
+  rw [upperRightHom_apply, pslMk_smul, MulAction.compHom_smul_def,
+    Matrix.SpecialLinearGroup.mapGL_transvection_zero_one, Algebra.algebraMap_self_apply,
+    _root_.UpperHalfPlane.upperRightHom_smul]
 
 /-- The image of `T` in `PSL(2, ℝ)` is the translation `z ↦ z + 1`. -/
 theorem psl2zToPSL2R_T :
