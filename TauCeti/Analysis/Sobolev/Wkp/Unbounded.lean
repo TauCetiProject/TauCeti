@@ -68,8 +68,8 @@ Translated into a ball inside `Ω`, the `f_N` are test functions bounded in `W^{
   bounded in `W^{k,p}(Ω)` whose `l`-th derivatives at a point of `Ω` tend to infinity.
 * `TauCeti.Wkp.not_exists_forall_norm_iteratedFDeriv_le_mul_norm_ofTestFunctionₗ`: no bound
   `‖Dˡ φ(x)‖ ≤ C ‖φ‖_{W^{k,p}(Ω)}` for test functions.
-* `TauCeti.Wkp.norm_iteratedFDeriv_le_norm_ofTestFunctionₗ_top`: the `l`-th derivative of a test
-  function is bounded pointwise by its `W^{l,∞}(Ω)` norm.
+* `TauCeti.Wkp.norm_iteratedFDeriv_le_norm_ofTestFunctionₗ_top`: the `i`-th derivative of a test
+  function, for `i ≤ k`, is bounded pointwise by its `W^{k,∞}(Ω)` norm.
 * `TauCeti.Wkp.not_exists_continuousLinearMap_apply_ofTestFunctionₗ_eq_ofTestFunctionₗ`: no
   continuous linear map `W^{k,p}(Ω) → W^{l,∞}(Ω)` is the identity on test functions.
 
@@ -94,16 +94,6 @@ open scoped ContDiff Distributions ENNReal Topology
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-! ### The profile -/
-
-/-- The `l`-th derivative of `z ↦ (L z) ^ l` takes the value `l! (L v) ^ l` on `(v, …, v)`. -/
-private theorem iteratedFDeriv_pow_apply (L : E →L[ℝ] ℝ) (l : ℕ) (z v : E) :
-    iteratedFDeriv ℝ l (fun z => L z ^ l) z (fun _ => v) = l.factorial * L v ^ l := by
-  have h := L.iteratedFDeriv_comp_right (f := fun t : ℝ => t ^ l) (n := ∞) (by fun_prop) z
-    (i := l) (by exact_mod_cast le_top)
-  simp only [Function.comp_def] at h
-  rw [h, ContinuousMultilinearMap.compContinuousLinearMap_apply,
-    iteratedFDeriv_apply_eq_iteratedDeriv_mul_prod, iteratedDeriv_pow]
-  simp [Nat.descFactorial_self, mul_comm]
 
 /-- A smooth profile vanishing off `closedBall 0 (r / 3)` whose `l`-th derivative at `0` does not
 vanish, and whose derivatives of every order above `l` are carried by the annulus
@@ -439,23 +429,23 @@ theorem not_exists_forall_norm_iteratedFDeriv_le_mul_norm_ofTestFunctionₗ [Non
       (mul_le_mul_of_nonneg_left (hB N) (le_max_right C 0))
   linarith
 
-/-- The `l`-th derivative of a test function on `Ω` is bounded at every point by its
-`W^{l,∞}(Ω)` norm. -/
-theorem norm_iteratedFDeriv_le_norm_ofTestFunctionₗ_top {Omega : Opens E} (l : ℕ)
+/-- The `i`-th derivative of a test function on `Ω`, for `i ≤ k`, is bounded at every point by its
+`W^{k,∞}(Ω)` norm. -/
+theorem norm_iteratedFDeriv_le_norm_ofTestFunctionₗ_top {Omega : Opens E} {i k : ℕ} (hi : i ≤ k)
     (φ : 𝓓(Omega, ℝ)) (x : E) :
-    ‖iteratedFDeriv ℝ l φ x‖ ≤ ‖ofTestFunctionₗ (mu := mu) (p := ⊤) l φ‖ := by
-  have hcont : Continuous (iteratedFDeriv ℝ l (φ : E → ℝ)) :=
+    ‖iteratedFDeriv ℝ i φ x‖ ≤ ‖ofTestFunctionₗ (mu := mu) (p := ⊤) k φ‖ := by
+  have hcont : Continuous (iteratedFDeriv ℝ i (φ : E → ℝ)) :=
     φ.contDiff.continuous_iteratedFDeriv (by exact_mod_cast le_top)
   by_cases hx : x ∈ Omega
-  · have hmem : MemLp (iteratedFDeriv ℝ l (φ : E → ℝ)) ⊤ (mu.restrict Omega) :=
-      (hcont.memLp_top_of_hasCompactSupport (φ.hasCompactSupport.iteratedFDeriv l) mu).restrict _
-    refine le_trans ?_ (lpNorm_iteratedFDeriv_le_of_contDiffOn l _
-      (φ.contDiff.of_le (by exact_mod_cast le_top)).contDiffOn (value_ofTestFunctionₗ_ae l φ) l
-      le_rfl)
+  · have hmem : MemLp (iteratedFDeriv ℝ i (φ : E → ℝ)) ⊤ (mu.restrict Omega) :=
+      (hcont.memLp_top_of_hasCompactSupport (φ.hasCompactSupport.iteratedFDeriv i) mu).restrict _
+    refine le_trans ?_ (lpNorm_iteratedFDeriv_le_of_contDiffOn k _
+      (φ.contDiff.of_le (by exact_mod_cast le_top)).contDiffOn (value_ofTestFunctionₗ_ae k φ) i
+      hi)
     rw [← toReal_eLpNorm, ← ENNReal.ofReal_le_iff_le_toReal hmem.eLpNorm_ne_top, ofReal_norm]
     exact hcont.continuousWithinAt.eNorm_le_eLpNorm_top_restrict (Omega.isOpen.mem_nhds hx)
   · rw [image_eq_zero_of_notMem_tsupport fun h =>
-      hx (φ.tsupport_subset (tsupport_iteratedFDeriv_subset l h)), norm_zero]
+      hx (φ.tsupport_subset (tsupport_iteratedFDeriv_subset i h)), norm_zero]
     exact norm_nonneg _
 
 /-- **The critical embedding misses `W^{l,∞}`.** For a nonempty open set `Ω` in a space of
@@ -470,7 +460,7 @@ theorem not_exists_continuousLinearMap_apply_ofTestFunctionₗ_eq_ofTestFunction
   refine not_exists_forall_norm_iteratedFDeriv_le_mul_norm_ofTestFunctionₗ (mu := mu) hΩ hp1 hkl
     ⟨‖T‖, fun φ x => ?_⟩
   calc ‖iteratedFDeriv ℝ l φ x‖ ≤ ‖ofTestFunctionₗ (mu := mu) (p := ⊤) l φ‖ :=
-        norm_iteratedFDeriv_le_norm_ofTestFunctionₗ_top l φ x
+        norm_iteratedFDeriv_le_norm_ofTestFunctionₗ_top le_rfl φ x
     _ = ‖T (ofTestFunctionₗ k φ)‖ := by rw [hT]
     _ ≤ ‖T‖ * ‖ofTestFunctionₗ k φ‖ := T.le_opNorm _
 
