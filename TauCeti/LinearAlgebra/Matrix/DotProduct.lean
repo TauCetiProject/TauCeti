@@ -64,6 +64,8 @@ Over an ordered field, if the form of a symmetric matrix `M` is nonpositive at `
 * `Matrix.star_smul_dotProduct_smul`: `(c x)* (c y) = c c* (x* y)`.
 * `Matrix.star_dotProduct_mulVec_self_mem_skewAdjoint`: `x* S x` is skew-adjoint for a
   skew-hermitian `S`.
+* `Matrix.star_dotProduct_add_conjTranspose_mulVec`: the form of `A + Aᴴ` at `v` is
+  `v* A v + star (v* A v)`.
 * `TauCeti.dotProduct_mem`: a dot product of vectors with coordinates in a subsemiring lies in it.
 * `Matrix.dotProduct_self_nonneg`: over an ordered ring `v ⬝ᵥ v` is nonnegative.
 * `Matrix.dotProduct_mem_neg_one_zero_one_of_dotProduct_self_eq_two`: over an ordered ring, two
@@ -179,6 +181,15 @@ theorem Matrix.star_dotProduct_mulVec_self_mem_skewAdjoint {n α : Type*} [Finty
     star x ⬝ᵥ S *ᵥ x ∈ skewAdjoint α := by
   rw [skewAdjoint.mem_iff, ← star_dotProduct_star, star_star, star_mulVec, ← dotProduct_mulVec,
     ← star_eq_conjTranspose, skewAdjoint.mem_iff.1 hS, neg_mulVec, dotProduct_neg]
+
+/-- The sesquilinear form of `A + Aᴴ` is the form of `A` plus its star:
+`star v ⬝ᵥ (A + Aᴴ) *ᵥ v = star v ⬝ᵥ A *ᵥ v + star (star v ⬝ᵥ A *ᵥ v)`. Over `ℂ` this is
+`2 Re (v* A v)`. -/
+theorem Matrix.star_dotProduct_add_conjTranspose_mulVec {n α : Type*} [Fintype n]
+    [NonUnitalSemiring α] [StarRing α] (A : Matrix n n α) (v : n → α) :
+    star v ⬝ᵥ (A + Aᴴ) *ᵥ v = star v ⬝ᵥ A *ᵥ v + star (star v ⬝ᵥ A *ᵥ v) := by
+  rw [add_mulVec, dotProduct_add, mulVec_conjTranspose, dotProduct_star, ← dotProduct_mulVec,
+    star_star]
 
 /-- A dot product of vectors whose coordinates lie in a set closed under addition and
 multiplication, such as a subsemiring, lies in it. -/
