@@ -1,0 +1,369 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Complex.Polynomial.Basic
+public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
+public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+
+/-!
+# The Fejér–Riesz theorem
+
+DOC
+-/
+
+public section
+
+open Polynomial ComplexConjugate Filter Topology Set
+open scoped ComplexOrder
+
+namespace TauCeti
+
+namespace FejerRiesz
+
+/-- The value of the conjugate reflection of a polynomial at a nonzero point. -/
+private lemma eval_reflect_map_conj {P : ℂ[X]} {N : ℕ} (hP : P.natDegree ≤ N) {x : ℂ}
+    (hx : x ≠ 0) :
+    (reflect N (P.map (starRingEnd ℂ))).eval x = x ^ N * conj (P.eval (conj x)⁻¹) := by
+  let _ : Invertible x⁻¹ := invertibleOfNonzero (inv_ne_zero hx)
+  have h := eval₂_reflect_mul_pow (RingHom.id ℂ) x⁻¹ N (P.map (starRingEnd ℂ))
+    (by rwa [natDegree_map])
+  rw [invOf_eq_inv, inv_inv, ← eval, ← eval, eval_map] at h
+  have h2 : eval₂ (starRingEnd ℂ) x⁻¹ P = conj (P.eval (conj x)⁻¹) := by
+    rw [← map_inv₀, ← eval₂_hom, starRingEnd_self_apply]
+  rw [h2] at h
+  rw [← h, mul_comm, mul_assoc, ← mul_pow, inv_mul_cancel₀ hx, one_pow, mul_one]
+
+/-- On the circle, the conjugate reflection of `q` of index `N` takes the value
+`z ^ N * conj (q z)`. -/
+private lemma eval_reflect_map_conj_circle {P : ℂ[X]} {N : ℕ} (hP : P.natDegree ≤ N)
+    (z : Circle) :
+    (reflect N (P.map (starRingEnd ℂ))).eval (z : ℂ) = (z : ℂ) ^ N * conj (P.eval (z : ℂ)) := by
+  have hz : (z : ℂ) ≠ 0 := Circle.coe_ne_zero z
+  rw [eval_reflect_map_conj hP hz, ← map_inv₀, Complex.inv_eq_conj (Circle.norm_coe z),
+    starRingEnd_self_apply]
+
+/-- The circle contains infinitely many complex numbers. -/
+private lemma infinite_range_circle : (range ((↑) : Circle → ℂ)).Infinite := by
+  have h : ((fun t : ℝ ↦ ((Circle.exp t : Circle) : ℂ)) '' Icc 0 1).Infinite :=
+    (Icc_infinite zero_lt_one).image
+      (Circle.coe_injective.comp_injOn (Circle.exp_injOn_Icc (by linarith [Real.two_le_pi])))
+  exact h.mono (by rintro _ ⟨t, -, rfl⟩; exact mem_range_self _)
+
+/-- A polynomial of degree at most `2 n` whose twisted values `conj z ^ n * P z` are
+nonnegative on the circle equals its conjugate reflection of index `2 n`. -/
+private lemma reflect_map_conj_eq {n : ℕ} {P : ℂ[X]} (hP : P.natDegree ≤ 2 * n)
+    (hnn : ∀ z : Circle, 0 ≤ conj (z : ℂ) ^ n * P.eval (z : ℂ)) :
+    reflect (2 * n) (P.map (starRingEnd ℂ)) = P := by
+  suffices h : ∀ z : Circle,
+      (reflect (2 * n) (P.map (starRingEnd ℂ))).eval (z : ℂ) = P.eval (z : ℂ) by
+    refine eq_of_infinite_eval_eq _ _ (infinite_range_circle.mono ?_)
+    rintro _ ⟨z, rfl⟩
+    exact h z
+  intro z
+  rw [eval_reflect_map_conj_circle hP]
+  have hreal := Complex.conj_eq_iff_im.2 (Complex.nonneg_iff.1 (hnn z)).2.symm
+  rw [map_mul, map_pow, starRingEnd_self_apply] at hreal
+  have hone : (z : ℂ) * conj (z : ℂ) = 1 := by
+    rw [Complex.mul_conj', Circle.norm_coe]; norm_num
+  calc (z : ℂ) ^ (2 * n) * conj (P.eval (z : ℂ))
+      = (z : ℂ) ^ n * ((z : ℂ) ^ n * conj (P.eval (z : ℂ))) := by ring
+    _ = ((z : ℂ) * conj (z : ℂ)) ^ n * P.eval (z : ℂ) := by rw [hreal]; ring
+    _ = P.eval (z : ℂ) := by rw [hone, one_pow, one_mul]
+
+/-- The top coefficient of a polynomial as in `reflect_map_conj_eq` is the conjugate of its
+constant coefficient. -/
+private lemma coeff_two_mul_eq {n : ℕ} {P : ℂ[X]} (hP : P.natDegree ≤ 2 * n)
+    (hnn : ∀ z : Circle, 0 ≤ conj (z : ℂ) ^ n * P.eval (z : ℂ)) :
+    P.coeff (2 * n) = conj (P.coeff 0) := by
+  conv_lhs => rw [← reflect_map_conj_eq hP hnn]
+  rw [coeff_reflect, revAt_le le_rfl, Nat.sub_self, coeff_map]
+
+/-- The roots of a polynomial as in `reflect_map_conj_eq` come in pairs `ζ`, `(conj ζ)⁻¹`. -/
+private lemma eval_inv_conj_eq_zero {n : ℕ} {P : ℂ[X]} (hP : P.natDegree ≤ 2 * n)
+    (hnn : ∀ z : Circle, 0 ≤ conj (z : ℂ) ^ n * P.eval (z : ℂ)) {ζ : ℂ} (hζ : ζ ≠ 0)
+    (hroot : P.eval ζ = 0) : P.eval (conj ζ)⁻¹ = 0 := by
+  rw [← reflect_map_conj_eq hP hnn,
+    eval_reflect_map_conj hP (inv_ne_zero ((_root_.map_ne_zero _).2 hζ)), map_inv₀,
+    starRingEnd_self_apply, inv_inv, hroot, map_zero, mul_zero]
+
+/-- The point `z * exp (t I)` of the circle differs from `z` for `0 < t < 1`. -/
+private lemma mul_exp_ne (z : Circle) {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
+    ((z * Circle.exp t : Circle) : ℂ) ≠ z := by
+  intro h
+  have h1 : Circle.exp t = Circle.exp 0 := by
+    rw [Circle.exp_zero]; exact mul_eq_left.1 (Circle.ext h)
+  have := Circle.exp_injOn_Icc (by linarith [Real.two_le_pi]) ⟨ht.1.le, ht.2.le⟩
+    ⟨le_rfl, zero_le_one⟩ h1
+  exact ht.1.ne' this
+
+/-- Nonnegativity of `conj z ^ n * P z` on the circle minus one point extends to the whole
+circle, by continuity. -/
+private lemma nonneg_of_forall_ne {n : ℕ} {P : ℂ[X]} (η : ℂ)
+    (h : ∀ z : Circle, (z : ℂ) ≠ η → 0 ≤ conj (z : ℂ) ^ n * P.eval (z : ℂ)) (z : Circle) :
+    0 ≤ conj (z : ℂ) ^ n * P.eval (z : ℂ) := by
+  by_cases hz : (z : ℂ) = η
+  swap
+  · exact h z hz
+  let f : ℝ → ℂ := fun t ↦
+    conj ((z * Circle.exp t : Circle) : ℂ) ^ n * P.eval ((z * Circle.exp t : Circle) : ℂ)
+  have hf : Continuous f := by fun_prop
+  have h0 : f 0 = conj (z : ℂ) ^ n * P.eval (z : ℂ) := by simp [f]
+  rw [← h0]
+  refine ge_of_tendsto (hf.continuousAt.tendsto.mono_left nhdsWithin_le_nhds :
+    Tendsto f (𝓝[>] 0) _) ?_
+  filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 by norm_num)] with t ht
+  exact h _ (hz ▸ mul_exp_ne z ht)
+
+/-- The derivative of `t ↦ ζ exp (t I)` at `0`. -/
+private lemma hasDerivAt_mul_exp (ζ : ℂ) :
+    HasDerivAt (fun t : ℝ ↦ ζ * Complex.exp (t * Complex.I)) (ζ * Complex.I) 0 := by
+  simpa using ((((hasDerivAt_id (0 : ℝ)).ofReal_comp).mul_const Complex.I).cexp).const_mul ζ
+
+/-- A root `ζ` on the circle of a polynomial `P` with `conj z ^ n * P z ≥ 0` on the circle is
+a root of `P /ₘ (X - C ζ)`: the twisted values would change sign at `ζ` otherwise. -/
+private lemma eval_divByMonic_eq_zero {n : ℕ} {P : ℂ[X]} (ζ : Circle)
+    (hnn : ∀ z : Circle, 0 ≤ conj (z : ℂ) ^ n * P.eval (z : ℂ)) (hroot : P.eval (ζ : ℂ) = 0) :
+    (P /ₘ (X - C (ζ : ℂ))).eval (ζ : ℂ) = 0 := by
+  set R := P /ₘ (X - C (ζ : ℂ))
+  have hPR : P = (X - C (ζ : ℂ)) * R := (mul_divByMonic_eq_iff_isRoot.2 hroot).symm
+  let γ : ℝ → ℂ := fun t ↦ (ζ : ℂ) * Complex.exp (t * Complex.I)
+  have hγ : ∀ t, γ t = ((ζ * Circle.exp t : Circle) : ℂ) := fun t ↦ by simp [γ, Circle.coe_exp]
+  let k : ℝ → ℂ := fun t ↦ conj (γ t) ^ n * R.eval (γ t)
+  have hk : Continuous k := by fun_prop
+  have hlim : Tendsto (fun t ↦ slope γ 0 t * k t) (𝓝[≠] 0) (𝓝 ((ζ : ℂ) * Complex.I * k 0)) :=
+    (hasDerivAt_iff_tendsto_slope.1 (hasDerivAt_mul_exp (ζ : ℂ))).mul
+      (hk.continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
+  have heq : ∀ t, slope γ 0 t * k t =
+      ((t⁻¹ : ℝ) : ℂ) * (conj (γ t) ^ n * P.eval (γ t)) := by
+    intro t
+    rw [slope_def_module, hPR, eval_mul]
+    simp [γ, k, Complex.real_smul]
+    ring
+  have hnn' : ∀ t, 0 ≤ conj (γ t) ^ n * P.eval (γ t) := fun t ↦ by rw [hγ]; exact hnn _
+  have hge : 0 ≤ (ζ : ℂ) * Complex.I * k 0 := by
+    refine ge_of_tendsto (hlim.mono_left (nhdsWithin_mono _ fun t ht ↦ ne_of_gt (mem_Ioi.1 ht))) ?_
+    filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
+    rw [heq]
+    exact mul_nonneg (by exact_mod_cast (inv_pos.2 ht).le) (hnn' t)
+  have hle : (ζ : ℂ) * Complex.I * k 0 ≤ 0 := by
+    refine le_of_tendsto (hlim.mono_left (nhdsWithin_mono _ fun t ht ↦ ne_of_lt (mem_Iio.1 ht))) ?_
+    filter_upwards [self_mem_nhdsWithin] with t (ht : t < 0)
+    rw [heq]
+    exact mul_nonpos_of_nonpos_of_nonneg (by exact_mod_cast (inv_neg''.2 ht).le) (hnn' t)
+  have h0 : k 0 = 0 := by
+    have := le_antisymm hle hge
+    simpa [Circle.coe_ne_zero, Complex.I_ne_zero] using this
+  simpa [k, γ, Circle.coe_ne_zero] using h0
+
+/-- Two roots, the second one a root of the quotient, give a factorization. -/
+private lemma eq_mul_mul_of_eval_eq_zero {P : ℂ[X]} {η η' : ℂ} (h : P.eval η = 0)
+    (h' : (P /ₘ (X - C η)).eval η' = 0) :
+    P = (X - C η) * ((X - C η') * ((P /ₘ (X - C η)) /ₘ (X - C η'))) := by
+  rw [mul_divByMonic_eq_iff_isRoot.2 h', mul_divByMonic_eq_iff_isRoot.2 h]
+
+/-- On the circle, dividing by `(X - C η) * (X - C (conj η)⁻¹)` divides the twisted values by
+`‖z - η‖ ^ 2` and lowers the twist by one. -/
+private lemma conj_pow_mul_eval_eq {n : ℕ} {η : ℂ} (hη : η ≠ 0) (R : ℂ[X]) (z : Circle) :
+    conj (z : ℂ) ^ (n + 1) * ((X - C η) * ((X - C (conj η)⁻¹) * R)).eval (z : ℂ) =
+      ((‖(z : ℂ) - η‖ ^ 2 : ℝ) : ℂ) * (conj (z : ℂ) ^ n * (C (-(conj η)⁻¹) * R).eval (z : ℂ)) := by
+  have hzw : conj (z : ℂ) * (z : ℂ) = 1 := by
+    rw [mul_comm, Complex.mul_conj', Circle.norm_coe]; norm_num
+  have hc : conj η * (conj η)⁻¹ = 1 := mul_inv_cancel₀ ((_root_.map_ne_zero _).2 hη)
+  push_cast
+  rw [← Complex.mul_conj', map_sub]
+  simp only [eval_mul, eval_sub, eval_X, eval_C]
+  linear_combination (conj (z : ℂ) ^ n * ((z : ℂ) - η) * R.eval (z : ℂ)) * hzw -
+    (conj (z : ℂ) ^ n * ((z : ℂ) - η) * R.eval (z : ℂ)) * hc
+
+/-- `P` has an outer factor of degree at most `n`: a polynomial `q` of degree at most `n` with no
+zero in the open unit disc and `conj z ^ n * P z = ‖q z‖ ^ 2` on the circle. -/
+private def HasOuterFactor (n : ℕ) (P : ℂ[X]) : Prop :=
+  ∃ q : ℂ[X], q.natDegree ≤ n ∧ (∀ w : ℂ, ‖w‖ < 1 → q.eval w ≠ 0) ∧
+    ∀ z : Circle, conj (z : ℂ) ^ n * P.eval (z : ℂ) = ((‖q.eval (z : ℂ)‖ ^ 2 : ℝ) : ℂ)
+
+/-- The case `n = 0`: a positive constant is the square of the norm of its square root. -/
+private lemma hasOuterFactor_zero {P : ℂ[X]} (hP0 : P ≠ 0) (hP : P.natDegree ≤ 0)
+    (hnn : ∀ z : Circle, 0 ≤ conj (z : ℂ) ^ 0 * P.eval (z : ℂ)) : HasOuterFactor 0 P := by
+  rw [eq_C_of_natDegree_le_zero hP] at hP0 hnn ⊢
+  set c := P.coeff 0
+  have hc : 0 ≤ c := by simpa using hnn 1
+  have hc0 : c ≠ 0 := fun h ↦ hP0 (by rw [h, C_0])
+  have hcre : c = (c.re : ℂ) := Complex.ext rfl (by simpa using (Complex.nonneg_iff.1 hc).2.symm)
+  have hpos : 0 < c.re := lt_of_le_of_ne (Complex.nonneg_iff.1 hc).1
+    (fun h ↦ hc0 (by rw [hcre, ← h, Complex.ofReal_zero]))
+  refine ⟨C (Real.sqrt c.re : ℂ), by simp, fun w _ ↦ ?_, fun z ↦ ?_⟩
+  · rw [eval_C]; exact_mod_cast (Real.sqrt_pos.2 hpos).ne'
+  · rw [eval_C, eval_C, Complex.norm_real, Real.norm_of_nonneg (Real.sqrt_nonneg _),
+      Real.sq_sqrt hpos.le, pow_zero, one_mul, ← hcre]
+
+/-- The step when the constant coefficient vanishes: then `P = X * P₁` with `P₁` of degree at
+most `2 n`. -/
+private lemma hasOuterFactor_of_coeff_zero {n : ℕ}
+    (ih : ∀ P : ℂ[X], P ≠ 0 → P.natDegree ≤ 2 * n →
+      (∀ z : Circle, 0 ≤ conj (z : ℂ) ^ n * P.eval (z : ℂ)) → HasOuterFactor n P)
+    {P : ℂ[X]} (hP0 : P ≠ 0) (hP : P.natDegree ≤ 2 * (n + 1))
+    (hnn : ∀ z : Circle, 0 ≤ conj (z : ℂ) ^ (n + 1) * P.eval (z : ℂ)) (h0 : P.coeff 0 = 0) :
+    HasOuterFactor (n + 1) P := by
+  have htop : P.coeff (2 * (n + 1)) = 0 := by rw [coeff_two_mul_eq hP hnn, h0, map_zero]
+  have hdeg : P.natDegree ≤ 2 * n + 1 := by
+    by_contra hlt
+    have : P.natDegree = 2 * (n + 1) := by omega
+    exact hP0 (leadingCoeff_eq_zero.1 (by rw [leadingCoeff, this, htop]))
+  obtain ⟨P₁, rfl⟩ := X_dvd_iff.2 h0
+  have hP₁ : P₁ ≠ 0 := right_ne_zero_of_mul hP0
+  rw [natDegree_mul X_ne_zero hP₁, natDegree_X] at hdeg
+  have heq : ∀ z : Circle,
+      conj (z : ℂ) ^ (n + 1) * (X * P₁).eval (z : ℂ) = conj (z : ℂ) ^ n * P₁.eval (z : ℂ) := by
+    intro z
+    have hone : conj (z : ℂ) * (z : ℂ) = 1 := by
+      rw [mul_comm, Complex.mul_conj', Circle.norm_coe]; norm_num
+    rw [eval_mul, eval_X, pow_succ]
+    linear_combination (conj (z : ℂ) ^ n * P₁.eval (z : ℂ)) * hone
+  obtain ⟨q, hq1, hq2, hq3⟩ := ih P₁ hP₁ (by omega) (fun z ↦ heq z ▸ hnn z)
+  exact ⟨q, hq1.trans n.le_succ, hq2, fun z ↦ by rw [heq, hq3]⟩
+
+/-- A polynomial as in `reflect_map_conj_eq` with nonzero constant coefficient has a root `η`
+with `1 ≤ ‖η‖` such that `X - C η` and `X - C (conj η)⁻¹` both divide it, with product. -/
+private lemma exists_eq_mul_root_pair {n : ℕ} {P : ℂ[X]} (hP : P.natDegree ≤ 2 * (n + 1))
+    (hnn : ∀ z : Circle, 0 ≤ conj (z : ℂ) ^ (n + 1) * P.eval (z : ℂ)) (h0 : P.coeff 0 ≠ 0) :
+    ∃ (η : ℂ) (R : ℂ[X]), 1 ≤ ‖η‖ ∧ P = (X - C η) * ((X - C (conj η)⁻¹) * R) := by
+  have htop : P.coeff (2 * (n + 1)) ≠ 0 := by
+    rw [coeff_two_mul_eq hP hnn]; exact (_root_.map_ne_zero _).2 h0
+  have hdeg : P.degree ≠ 0 := by
+    intro h
+    have h0 : P.natDegree = 0 := natDegree_eq_of_degree_eq_some h
+    exact htop (coeff_eq_zero_of_natDegree_lt (by omega))
+  obtain ⟨ζ, hζ⟩ := IsAlgClosed.exists_root P hdeg
+  have hζ0 : ζ ≠ 0 := by rintro rfl; exact h0 (by rw [coeff_zero_eq_eval_zero]; exact hζ)
+  -- a root of norm at least `1`
+  obtain ⟨η, hη1, hη0, hη⟩ : ∃ η : ℂ, 1 ≤ ‖η‖ ∧ η ≠ 0 ∧ P.eval η = 0 := by
+    by_cases h1 : 1 ≤ ‖ζ‖
+    · exact ⟨ζ, h1, hζ0, hζ⟩
+    · refine ⟨(conj ζ)⁻¹, ?_, inv_ne_zero ((_root_.map_ne_zero _).2 hζ0),
+        eval_inv_conj_eq_zero hP hnn hζ0 hζ⟩
+      rw [norm_inv, Complex.norm_conj]
+      exact one_le_inv₀ (norm_pos_iff.2 hζ0) |>.2 (not_le.1 h1).le
+  refine ⟨η, _, hη1, eq_mul_mul_of_eval_eq_zero hη ?_⟩
+  rcases hη1.lt_or_eq with hlt | heq
+  · -- `η` and `(conj η)⁻¹` are distinct roots
+    have h' := eval_inv_conj_eq_zero hP hnn hη0 hη
+    have hne : (conj η)⁻¹ - η ≠ 0 := by
+      refine sub_ne_zero.2 fun h ↦ ?_
+      have : ‖(conj η)⁻¹‖ = ‖η‖ := by rw [h]
+      rw [norm_inv, Complex.norm_conj] at this
+      have := inv_lt_one_of_one_lt₀ hlt
+      linarith
+    rw [← mul_divByMonic_eq_iff_isRoot.2 hη, eval_mul, eval_sub, eval_X, eval_C] at h'
+    exact (mul_eq_zero.1 h').resolve_left hne
+  · -- a root on the circle is a double root
+    let ζ' : Circle := ⟨η, mem_sphere_zero_iff_norm.2 heq.symm⟩
+    have hconj : (conj η)⁻¹ = η := by
+      rw [← map_inv₀, Complex.inv_eq_conj heq.symm, starRingEnd_self_apply]
+    rw [hconj]
+    exact eval_divByMonic_eq_zero ζ' hnn hη
+
+/-- The step that divides out a pair of roots `η`, `(conj η)⁻¹` with `1 ≤ ‖η‖`. -/
+private lemma hasOuterFactor_of_eq_mul {n : ℕ}
+    (ih : ∀ P : ℂ[X], P ≠ 0 → P.natDegree ≤ 2 * n →
+      (∀ z : Circle, 0 ≤ conj (z : ℂ) ^ n * P.eval (z : ℂ)) → HasOuterFactor n P)
+    {P R : ℂ[X]} {η : ℂ} (hη : 1 ≤ ‖η‖) (hPR : P = (X - C η) * ((X - C (conj η)⁻¹) * R))
+    (hP0 : P ≠ 0) (hP : P.natDegree ≤ 2 * (n + 1))
+    (hnn : ∀ z : Circle, 0 ≤ conj (z : ℂ) ^ (n + 1) * P.eval (z : ℂ)) :
+    HasOuterFactor (n + 1) P := by
+  have hη0 : η ≠ 0 := norm_pos_iff.1 (by linarith)
+  have hR0 : R ≠ 0 := by rintro rfl; exact hP0 (by rw [hPR, mul_zero, mul_zero])
+  have hdeg : R.natDegree ≤ 2 * n := by
+    rw [hPR, natDegree_mul (X_sub_C_ne_zero η) (mul_ne_zero (X_sub_C_ne_zero _) hR0),
+      natDegree_mul (X_sub_C_ne_zero _) hR0, natDegree_X_sub_C, natDegree_X_sub_C] at hP
+    omega
+  have hc : -(conj η)⁻¹ ≠ 0 := neg_ne_zero.2 (inv_ne_zero ((_root_.map_ne_zero _).2 hη0))
+  have hnn₁ : ∀ z : Circle, 0 ≤ conj (z : ℂ) ^ n * (C (-(conj η)⁻¹) * R).eval (z : ℂ) := by
+    refine nonneg_of_forall_ne η fun z hz ↦ ?_
+    have h := hnn z
+    rw [hPR, conj_pow_mul_eval_eq hη0] at h
+    have hpos : 0 < ‖(z : ℂ) - η‖ ^ 2 := pow_pos (norm_pos_iff.2 (sub_ne_zero.2 hz)) 2
+    have h' := mul_nonneg
+      (show (0 : ℂ) ≤ ((‖(z : ℂ) - η‖ ^ 2)⁻¹ : ℝ) by exact_mod_cast (inv_pos.2 hpos).le) h
+    rwa [← mul_assoc, ← Complex.ofReal_mul, inv_mul_cancel₀ hpos.ne', Complex.ofReal_one,
+      one_mul] at h'
+  obtain ⟨q, hq1, hq2, hq3⟩ := ih _ (mul_ne_zero (C_ne_zero.2 hc) hR0)
+    ((natDegree_C_mul_le _ _).trans hdeg) hnn₁
+  refine ⟨q * (X - C η), ?_, fun w hw ↦ ?_, fun z ↦ ?_⟩
+  · exact (natDegree_mul_le).trans (add_le_add hq1 (natDegree_X_sub_C η).le)
+  · rw [eval_mul, eval_sub, eval_X, eval_C]
+    refine mul_ne_zero (hq2 w hw) (sub_ne_zero.2 fun h ↦ ?_)
+    rw [h] at hw
+    linarith
+  · rw [hPR, conj_pow_mul_eval_eq hη0, hq3, eval_mul, eval_sub, eval_X, eval_C, norm_mul]
+    push_cast
+    ring
+
+/-- Existence of the outer factor in polynomial form, by induction on `n`. -/
+private lemma hasOuterFactor : ∀ (n : ℕ) (P : ℂ[X]), P ≠ 0 → P.natDegree ≤ 2 * n →
+    (∀ z : Circle, 0 ≤ conj (z : ℂ) ^ n * P.eval (z : ℂ)) → HasOuterFactor n P
+  | 0, _, hP0, hP, hnn => hasOuterFactor_zero hP0 hP hnn
+  | n + 1, P, hP0, hP, hnn => by
+    by_cases h0 : P.coeff 0 = 0
+    · exact hasOuterFactor_of_coeff_zero (hasOuterFactor n) hP0 hP hnn h0
+    · obtain ⟨η, R, hη, hPR⟩ := exists_eq_mul_root_pair hP hnn h0
+      exact hasOuterFactor_of_eq_mul (hasOuterFactor n) hη hPR hP0 hP hnn
+
+/-- The polynomial `∑ k, a k X ^ (k + n)` attached to a trigonometric polynomial. -/
+private noncomputable def toPolynomial (n : ℕ) (a : ℤ → ℂ) : ℂ[X] :=
+  ∑ k ∈ Finset.Icc (-(n : ℤ)) n, C (a k) * X ^ (k + n).toNat
+
+private lemma natDegree_toPolynomial_le (n : ℕ) (a : ℤ → ℂ) :
+    (toPolynomial n a).natDegree ≤ 2 * n := by
+  refine natDegree_sum_le_of_forall_le _ _ fun k hk ↦ (natDegree_C_mul_X_pow_le _ _).trans ?_
+  rw [Finset.mem_Icc] at hk
+  omega
+
+private lemma conj_pow_mul_eval_toPolynomial (n : ℕ) (a : ℤ → ℂ) (z : Circle) :
+    conj (z : ℂ) ^ n * (toPolynomial n a).eval (z : ℂ) =
+      ∑ k ∈ Finset.Icc (-(n : ℤ)) n, a k * (z : ℂ) ^ k := by
+  have hz0 : (z : ℂ) ≠ 0 := Circle.coe_ne_zero z
+  rw [toPolynomial, eval_finsetSum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  rw [Finset.mem_Icc] at hk
+  have hpow : (z : ℂ) ^ (k + n).toNat = (z : ℂ) ^ (k + n) := by
+    rw [← zpow_natCast, Int.toNat_of_nonneg (by omega)]
+  rw [eval_mul, eval_C, eval_pow, eval_X, hpow, ← Complex.inv_eq_conj (Circle.norm_coe z),
+    zpow_add₀ hz0, zpow_natCast, inv_pow]
+  field_simp
+
+end FejerRiesz
+
+open FejerRiesz
+
+/-- **The Fejér–Riesz theorem**, existence. A trigonometric polynomial
+`∑_{|k| ≤ n} a k z ^ k` that is nonnegative on the circle and not identically zero there is
+`‖q z‖ ^ 2` on the circle for a polynomial `q` of degree at most `n` with no zero in the open
+unit disc and a positive constant coefficient. -/
+theorem exists_polynomial_fejerRiesz (n : ℕ) (a : ℤ → ℂ)
+    (hnonneg : ∀ z : Circle, 0 ≤ ∑ k ∈ Finset.Icc (-(n : ℤ)) n, a k * (z : ℂ) ^ k)
+    (hne : ∃ z : Circle, ∑ k ∈ Finset.Icc (-(n : ℤ)) n, a k * (z : ℂ) ^ k ≠ 0) :
+    ∃ q : ℂ[X], q.natDegree ≤ n ∧ (∀ w : ℂ, ‖w‖ < 1 → q.eval w ≠ 0) ∧ 0 < q.coeff 0 ∧
+      ∀ z : Circle,
+        ∑ k ∈ Finset.Icc (-(n : ℤ)) n, a k * (z : ℂ) ^ k = ((‖q.eval (z : ℂ)‖ ^ 2 : ℝ) : ℂ) := by
+  have hP0 : toPolynomial n a ≠ 0 := by
+    obtain ⟨z, hz⟩ := hne
+    intro h
+    rw [← conj_pow_mul_eval_toPolynomial, h, eval_zero, mul_zero] at hz
+    exact hz rfl
+  obtain ⟨q₀, hq1, hq2, hq3⟩ := hasOuterFactor n _ hP0 (natDegree_toPolynomial_le n a)
+    (fun z ↦ by rw [conj_pow_mul_eval_toPolynomial]; exact hnonneg z)
+  have hc : q₀.coeff 0 ≠ 0 := by rw [coeff_zero_eq_eval_zero]; exact hq2 0 (by simp)
+  set u : ℂ := (‖q₀.coeff 0‖ : ℂ) / q₀.coeff 0
+  have hu : ‖u‖ = 1 := by simp [u, hc]
+  refine ⟨C u * q₀, (natDegree_C_mul_le _ _).trans hq1, fun w hw ↦ ?_, ?_, fun z ↦ ?_⟩
+  · rw [eval_mul, eval_C]
+    exact mul_ne_zero (norm_ne_zero_iff.1 (by rw [hu]; exact one_ne_zero)) (hq2 w hw)
+  · rw [coeff_C_mul, div_mul_cancel₀ _ hc]
+    exact_mod_cast norm_pos_iff.2 hc
+  · rw [← conj_pow_mul_eval_toPolynomial, hq3, eval_mul, eval_C, norm_mul, hu, one_mul]
+
+end TauCeti
