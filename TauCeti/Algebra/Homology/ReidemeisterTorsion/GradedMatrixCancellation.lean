@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Homology.ModuleCat.GradedMatrix
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Cancellation
 
-import TauCeti.Algebra.Ring.Int.Units
 
 /-!
 # The torsion after cancelling a pair of generators of a graded matrix complex
@@ -42,7 +41,7 @@ bases of generators enumerated with the cancelled generator first; changing to a
 enumeration multiplies the sign-refined torsion by a sign of `ℤ`
 (`HomologicalComplex.componentwiseSignRefinedParityTorsion_reindex_eq_reindex_mul_sign`). The
 identities for the torsions follow, since each sign-refined torsion is the torsion times an element
-`ε` with `ε * ε = 1` (`HomologicalComplex.exists_componentwiseSignRefinedParityTorsion_eq_mul`).
+`ε` with `ε * ε = 1` (`HomologicalComplex.exists_componentwiseParityTorsion_eq_mul_of_signRefined`).
 
 ## Main results
 
@@ -337,30 +336,6 @@ theorem exists_componentwiseSignRefinedParityTorsion_gradedMatrixComplex_eq_of_c
 
 /-! ### The torsion after cancelling a pair -/
 
-omit [Fintype ι] [DecidableEq ι] in
-/-- A sign-refined torsion identity up to a global sign gives the torsion identity up to an
-element `ε` with `ε * ε = 1`, since each sign-refined torsion is such an element times the
-torsion. -/
-private theorem exists_componentwiseParityTorsion_eq_of_signRefined
-    {C C' : HomologicalComplex (ModuleCat R) (ComplexShape.up (ZMod 2))} {m m' : ZMod 2 → ℕ}
-    {c : ∀ k, Basis (Fin (m k)) R (C.X k)} {c' : ∀ k, Basis (Fin (m' k)) R (C'.X k)} {x : Q}
-    (h : ∃ s : ℤˣ, C.componentwiseSignRefinedParityTorsion c f =
-      ((s : ℤ) : Q) * x * C'.componentwiseSignRefinedParityTorsion c' f) :
-    ∃ ε : Q, ε * ε = 1 ∧
-      C.componentwiseParityTorsion c f = ε * x * C'.componentwiseParityTorsion c' f := by
-  obtain ⟨s, h⟩ := h
-  obtain ⟨ε, hε, hC⟩ :=
-    HomologicalComplex.exists_componentwiseSignRefinedParityTorsion_eq_mul (C := C) (c := c)
-      (f := f)
-  obtain ⟨ε', hε', hC'⟩ :=
-    HomologicalComplex.exists_componentwiseSignRefinedParityTorsion_eq_mul (C := C') (c := c')
-      (f := f)
-  rw [hC, hC'] at h
-  refine ⟨ε * s * ε', ?_, ?_⟩
-  · linear_combination ((s : ℤ) : Q) * ((s : ℤ) : Q) * ε' * ε' * hε +
-      ε' * ε' * Int.cast_units_mul_self (R := Q) s + hε'
-  · linear_combination ε * h - C.componentwiseParityTorsion c f * hε
-
 /-- **The torsion after cancelling a pair joined by the odd-to-even differential.** Let the
 generator `p` be odd and let the entry `a = D p q` be a unit. Then, for the componentwise torsions
 along `f` of the complex of `D` and of the complex of the Schur complement `S` of `a`, in any
@@ -372,7 +347,7 @@ theorem exists_componentwiseParityTorsion_gradedMatrixComplex_eq_of_cancel_odd
       ε * f (Ring.inverse (D p q)) *
         (gradedMatrixComplex (e ∘ Subtype.val) S hS hSS).componentwiseParityTorsion
           (fun k ↦ (gradedMatrixComplexBasis (e ∘ Subtype.val) S hS hSS k).reindex (τ k)) f :=
-  exists_componentwiseParityTorsion_eq_of_signRefined f
+  HomologicalComplex.exists_componentwiseParityTorsion_eq_mul_of_signRefined
     (exists_componentwiseSignRefinedParityTorsion_gradedMatrixComplex_eq_of_cancel_odd σ τ f hSD ha
       hp)
 
@@ -386,7 +361,7 @@ theorem exists_componentwiseParityTorsion_gradedMatrixComplex_eq_of_cancel_even
         (fun k ↦ (gradedMatrixComplexBasis e D hD hDD k).reindex (σ k)) f =
       ε * f (D p q) * (gradedMatrixComplex (e ∘ Subtype.val) S hS hSS).componentwiseParityTorsion
           (fun k ↦ (gradedMatrixComplexBasis (e ∘ Subtype.val) S hS hSS k).reindex (τ k)) f :=
-  exists_componentwiseParityTorsion_eq_of_signRefined f
+  HomologicalComplex.exists_componentwiseParityTorsion_eq_mul_of_signRefined
     (exists_componentwiseSignRefinedParityTorsion_gradedMatrixComplex_eq_of_cancel_even σ τ f hSD ha
       hp)
 
