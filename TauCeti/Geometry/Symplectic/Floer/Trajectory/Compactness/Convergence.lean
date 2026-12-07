@@ -129,22 +129,6 @@ private theorem IsLevel.comp {u : ℕ → ℝ × ℝ → M} {σ : ℕ → ℝ} {
   exact ⟨hg, hgper, hconv.comp_tendsto hψ.tendsto_atTop, fun z ↦ (hpt z).comp hψ.tendsto_atTop,
     fun α ↦ (hd α).comp_tendsto hψ.tendsto_atTop, hgfl, hgint, hns⟩
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- Two limits of translates of the same sequence, at shifts whose differences converge to `δ`, are
-translates of each other by `δ`. -/
-private theorem eq_comp_add_of_tendsto_sub (he : Continuous e) (he_inj : Injective e)
-    {u : ℕ → ℝ × ℝ → M} {σ σ' : ℕ → ℝ} {g g' : ℝ × ℝ → M} (hg : Continuous g)
-    (hconv : TendstoLocallyUniformly (fun k ↦ e ∘ fun z ↦ u k (z + (σ k, 0))) (e ∘ g) atTop)
-    (hpt' : ∀ z, Tendsto (fun k ↦ u k (z + (σ' k, 0))) atTop (𝓝 (g' z))) {δ : ℝ}
-    (hδ : Tendsto (fun k ↦ σ' k - σ k) atTop (𝓝 δ)) (z : ℝ × ℝ) :
-    g' z = g (z + (δ, 0)) := by
-  refine he_inj (tendsto_nhds_unique (((he.tendsto _).comp (hpt' z)).congr fun k ↦ ?_)
-    (hconv.tendsto_comp (he.comp hg).continuousAt
-      (tendsto_const_nhds.add (hδ.prodMk_nhds tendsto_const_nhds))))
-  simp only [Function.comp_apply]
-  congr 2
-  ext <;> simp [add_assoc]
-
 /-- **The end actions of a sequence of Floer cylinders.** Along a subsequence, the actions of the
 loops of nonstationary Floer cylinders `u_k` of finite energy all tend to the same critical value
 `a₀` at `s → -∞` and to the same critical value `a₁ < a₀` at `s → ∞`, when the critical values form
@@ -367,7 +351,8 @@ private theorem translate_or_meet [T2Space M]
   obtain ⟨hg'₂, hg'per, hconv', hpt', hd', hg'fl, hg'int, -⟩ := hg'
   rcases h with ⟨δ, hδ⟩ | hσ
   · -- Converging shifts: `g'` is a translate of `g`, so it starts wherever `g` does.
-    have heq := eq_comp_add_of_tendsto_sub he.continuous he_inj hg₂.continuous hconv hpt' hδ
+    have heq := hconv.apply_eq_apply_add_prodMk_zero_of_tendsto_sub he.continuous he_inj
+      hg₂.continuous hpt' hδ
     refine Or.inl ⟨⟨δ, hδ⟩, fun y hy ↦ ?_⟩
     simpa [Function.comp_def, heq] using
       hy.comp_tendsto (tendsto_atBot_add_const_right atBot δ tendsto_id)

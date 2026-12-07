@@ -67,7 +67,11 @@ continuous convergence at every point of the set
 group it therefore survives translations of the domain that converge, to the translated limit on the
 translated set (`TendstoLocallyUniformlyOn.comp_sub_of_tendsto`), and more generally
 reparametrizations `gᵢ` converging jointly in the point to `g` carry it to `Fᵢ ∘ gᵢ → f ∘ g`
-(`TendstoLocallyUniformlyOn.comp_of_tendsto`). Convergence of
+(`TendstoLocallyUniformlyOn.comp_of_tendsto`). Consequently, on a product `E × E'`, if the
+translates `z ↦ e (u i (z + (σ i, 0)))` converge locally uniformly to `e ∘ g` for a continuous
+injective `e`, the pointwise limit of the translates at shifts `σ' i` with `σ' i - σ i → δ` is the
+translate of `g` by `(δ, 0)`
+(`TendstoLocallyUniformly.apply_eq_apply_add_prodMk_zero_of_tendsto_sub`). Convergence of
 `Fᵢ ∘ g` on an open set `s`, for an open map `g` injective on `s`, is convergence of `Fᵢ` on
 `g '' s` (`TendstoLocallyUniformlyOn.image_of_isOpenMap`). Locally uniform limits on open windows
 `Uᵢ \ Zᵢ` glue to a locally uniform limit on `(⋃ᵢ Uᵢ) \ Z` for every closed set `Z` containing
@@ -196,6 +200,29 @@ theorem TendstoLocallyUniformly.comp_tendsto {ι ι' α β : Type*} [Topological
     (h : TendstoLocallyUniformly F f p) (hψ : Tendsto ψ q p) :
     TendstoLocallyUniformly (fun i ↦ F (ψ i)) f q :=
   tendstoLocallyUniformlyOn_univ.1 ((tendstoLocallyUniformlyOn_univ.2 h).comp_tendsto hψ)
+
+/-- **Limits of translates in the first coordinate, after an injective map.** Let `u i` be maps on
+a product `E × E'` of topological additive groups, `e` a continuous injective map, and `σ i`,
+`σ' i` shifts whose difference `σ' i - σ i` tends to `δ`. If the translates
+`z ↦ e (u i (z + (σ i, 0)))` converge locally uniformly to `e ∘ g` for a continuous `g`, and the
+translates `z ↦ u i (z + (σ' i, 0))` converge pointwise to `g'`, then `g'` is the translate
+`z ↦ g (z + (δ, 0))`. -/
+theorem TendstoLocallyUniformly.apply_eq_apply_add_prodMk_zero_of_tendsto_sub
+    {ι E E' M F : Type*} [AddCommGroup E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [AddCommGroup E'] [TopologicalSpace E'] [IsTopologicalAddGroup E'] [TopologicalSpace M]
+    [UniformSpace F] [T2Space F] {l : Filter ι} [l.NeBot] {e : M → F} {u : ι → E × E' → M}
+    {σ σ' : ι → E} {g g' : E × E' → M}
+    (hconv : TendstoLocallyUniformly (fun i ↦ e ∘ fun z ↦ u i (z + (σ i, 0))) (e ∘ g) l)
+    (he : Continuous e) (he_inj : Injective e) (hg : Continuous g)
+    (hg' : ∀ z, Tendsto (fun i ↦ u i (z + (σ' i, 0))) l (𝓝 (g' z))) {δ : E}
+    (hδ : Tendsto (fun i ↦ σ' i - σ i) l (𝓝 δ)) (z : E × E') :
+    g' z = g (z + (δ, 0)) := by
+  refine he_inj (tendsto_nhds_unique (((he.tendsto _).comp (hg' z)).congr fun i ↦ ?_)
+    (hconv.tendsto_comp (he.comp hg).continuousAt
+      (tendsto_const_nhds.add (hδ.prodMk_nhds tendsto_const_nhds))))
+  simp only [Function.comp_apply]
+  congr 2
+  ext <;> simp [add_assoc]
 
 /-- Locally uniform convergence of the maps `Fᵢ ∘ g` on an open set `s`, for an open map `g`
 injective on `s`, is locally uniform convergence of the maps `Fᵢ` on `g '' s`, to the limit read
