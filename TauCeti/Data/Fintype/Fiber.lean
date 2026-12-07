@@ -263,7 +263,9 @@ theorem exists_equiv_of_sigma_equiv {ι s t : Type*} [Finite ι] [Nonempty ι] [
     rw [← Function.occCount_sigma_snd clsL c, ← Function.occCount_sigma_snd clsR c,
       Function.occCount_def, Function.occCount_def]
     exact Nat.card_congr (Equiv.subtypeEquiv eMatch fun p ↦ by
-      rw [show clsL p.snd = clsR (eMatch p).snd from Quotient.sound (heMatch p)])
+      have hcls : clsL p.snd = clsR (eMatch p).snd := by
+        simpa only [clsL, clsR] using Quotient.sound (heMatch p)
+      rw [hcls])
   obtain ⟨e, he⟩ := Function.exists_equiv_of_occCount_eq hocc
   exact ⟨e, fun i ↦ Quotient.exact (congrFun he i).symm⟩
 

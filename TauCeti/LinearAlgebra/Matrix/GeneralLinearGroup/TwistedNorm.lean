@@ -90,9 +90,9 @@ theorem twistedNorm_diagGL_val (σ : R →+* R) (p : ℕ) (u : n → Rˣ) :
 
 end Matrix.GeneralLinearGroup
 
-namespace TauCeti
+namespace AlgEquiv
 
-open Matrix SemidirectProduct
+open Matrix SemidirectProduct TauCeti
 
 section ShintaniNorm
 
@@ -105,22 +105,22 @@ noncomputable def shintaniNorm (σ : k' ≃ₐ[k] k') (δ : GL n k') : GL n k' :
 
 /-- Unfolding lemma for `shintaniNorm` in terms of `MonoidHom.twistedNorm`. -/
 theorem shintaniNorm_def (σ : k' ≃ₐ[k] k') (δ : GL n k') :
-    shintaniNorm σ δ =
+    σ.shintaniNorm δ =
       MonoidHom.twistedNorm (glMapMulAut n k' (k' ≃ₐ[k] k') σ).toMonoidHom (orderOf σ) δ :=
   (rfl)
 
-/-- Inside `GL_n(k') ⋊ Gal(k'/k)`, `(inl δ * inr σ) ^ orderOf σ = inl (shintaniNorm σ δ)`. -/
+/-- Inside `GL_n(k') ⋊ Gal(k'/k)`, `(inl δ * inr σ) ^ orderOf σ = inl (σ.shintaniNorm δ)`. -/
 @[simp]
 theorem inl_mul_inr_pow_orderOf_eq_shintaniNorm (σ : k' ≃ₐ[k] k') (δ : GL n k') :
     (inl δ * inr σ : GL n k' ⋊[glMapMulAut n k' (k' ≃ₐ[k] k')] (k' ≃ₐ[k] k')) ^ orderOf σ =
-      inl (shintaniNorm σ δ) := by
+      inl (σ.shintaniNorm δ) := by
   rw [TauCeti.inl_mul_inr_pow, pow_orderOf_eq_one, map_one, mul_one, shintaniNorm_def]
 
-/-- The Shintani norm of a `σ`-twisted conjugate of `δ` is conjugate to `shintaniNorm σ δ` in
+/-- The Shintani norm of a `σ`-twisted conjugate of `δ` is conjugate to `σ.shintaniNorm δ` in
 `GL_n(k')`. -/
 theorem shintaniNorm_twisted_conj (σ : k' ≃ₐ[k] k') (g δ : GL n k') :
-    shintaniNorm σ (g * δ * (glMapMulAut n k' (k' ≃ₐ[k] k') σ g)⁻¹) =
-      g * shintaniNorm σ δ * g⁻¹ := by
+    σ.shintaniNorm (g * δ * (glMapMulAut n k' (k' ≃ₐ[k] k') σ g)⁻¹) =
+      g * σ.shintaniNorm δ * g⁻¹ := by
   have hit (m : ℕ) : ((glMapMulAut n k' (k' ≃ₐ[k] k') σ).toMonoidHom^[m]) g =
       (glMapMulAut n k' (k' ≃ₐ[k] k') σ ^ m) g := by
     induction m with
@@ -134,4 +134,4 @@ theorem shintaniNorm_twisted_conj (σ : k' ≃ₐ[k] k') (g δ : GL n k') :
 
 end ShintaniNorm
 
-end TauCeti
+end AlgEquiv

@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.KrullSchmidt.Existence
 public import TauCeti.RingTheory.KrullSchmidt.Uniqueness
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
 import TauCeti.Data.Fintype.Fiber
+import TauCeti.LinearAlgebra.DirectSum.Pi
 
 /-!
 # The Krull-Schmidt theorem for external direct sums
@@ -40,9 +41,9 @@ external direct sums.
 * `TauCeti.exists_equiv_linearEquiv_of_directSumEquiv`: the same for a family `N` of modules with
   local endomorphism rings and a finite family `Q` of indecomposable modules, compared by an
   isomorphism `(⨁ i, N i) ≃ₗ[A] ⨁ j, Q j`, with no ambient module.
-* `TauCeti.nonempty_linearEquiv_of_fun_linearEquiv`:
+* `LinearEquiv.nonempty_linearEquiv_of_fun_linearEquiv`:
   Krull-Schmidt cancellation of a finite nonempty direct-power factor `(ι → M) ≃ₗ[A] (ι → N)` for a
-  finite-length module `M` and an Artinian module `N`.
+  finite-length module `M`.
 
 ## Implementation notes
 
@@ -225,26 +226,29 @@ theorem card_eq_card_of_directSum [IsNoetherian A M] [IsArtinian A M]
   let ⟨e, _⟩ := exists_equiv_linearEquiv_of_directSum eN eQ hN hQ
   Nat.card_eq_of_bijective e e.bijective
 
-private noncomputable def funDirectSumEquiv {A M ι s : Type*} [Ring A] [AddCommGroup M]
-    [Module A M] [Fintype ι] [Fintype s]
-    {F : s → Type*} [∀ i, AddCommGroup (F i)] [∀ i, Module A (F i)]
-    (d : M ≃ₗ[A] ⨁ i : s, F i) : (ι → M) ≃ₗ[A] ⨁ p : (Σ _ : ι, s), F p.snd :=
-  (LinearEquiv.piCongrRight fun _ : ι ↦
-    d.trans (DirectSum.linearEquivFunOnFintype A s F)).trans <|
-    (LinearEquiv.piCurry A fun (_ : ι) (x : s) ↦ F x).symm.trans
-      (DirectSum.linearEquivFunOnFintype A (Σ _ : ι, s) fun p ↦ F p.snd).symm
+end TauCeti
 
-/-- **Krull-Schmidt cancellation of a finite nonempty power**: if `M` has finite length, `N` is
-Artinian, and `(ι → M) ≃ₗ[A] (ι → N)` for a finite nonempty index type `ι`, then `M ≃ₗ[A] N`. -/
-theorem nonempty_linearEquiv_of_fun_linearEquiv {N : Type*} [AddCommGroup N] [Module A N]
-    [IsNoetherian A M] [IsArtinian A M] [IsArtinian A N]
+namespace LinearEquiv
+
+open TauCeti
+
+/-- **Krull-Schmidt cancellation of a finite nonempty power**: if `M` has finite length and
+`(ι → M) ≃ₗ[A] (ι → N)` for a finite nonempty index type `ι`, then `M ≃ₗ[A] N`. -/
+theorem nonempty_linearEquiv_of_fun_linearEquiv {A M N ι : Type*} [Ring A]
+    [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N]
+    [IsNoetherian A M] [IsArtinian A M]
     [Finite ι] [Nonempty ι] (e : (ι → M) ≃ₗ[A] (ι → N)) : Nonempty (M ≃ₗ[A] N) := by
   classical
   let := Fintype.ofFinite ι
+  have : IsArtinian A (ι → N) := isArtinian_of_surjective (ι → M) e.toLinearMap e.surjective
+  obtain ⟨i₀⟩ := ‹Nonempty ι›
+  have : IsArtinian A N :=
+    isArtinian_of_surjective (ι → N) (LinearMap.proj (R := A) (φ := fun _ : ι ↦ N) i₀)
+      (Function.surjective_eval i₀)
   obtain ⟨s, hs, ⟨d₁⟩⟩ := exists_linearEquiv_directSum_isIndecomposableModule (A := A) (M := M)
   obtain ⟨t, ht, ⟨d₂⟩⟩ := exists_linearEquiv_directSum_isIndecomposableModule (A := A) (M := N)
   obtain ⟨eMatch, heMatch⟩ := exists_equiv_linearEquiv_of_directSum
-    (funDirectSumEquiv (ι := ι) d₁) (e.trans (funDirectSumEquiv (ι := ι) d₂))
+    (d₁.piDirectSum (ι := ι)) (e.trans (d₂.piDirectSum (ι := ι)))
     (fun p : Σ _ : ι, s ↦ hs p.snd p.snd.property) (fun q : Σ _ : ι, t ↦ ht q.snd q.snd.property)
   let iso : Setoid (s ⊕ t) :=
     { r := fun a b ↦ match a, b with
@@ -262,4 +266,4 @@ theorem nonempty_linearEquiv_of_fun_linearEquiv {N : Type*} [AddCommGroup N] [Mo
       (heST (eST.symm j)).some.trans (LinearEquiv.ofEq _ _ (by rw [eST.apply_symm_apply]))).trans
       d₂.symm⟩
 
-end TauCeti
+end LinearEquiv

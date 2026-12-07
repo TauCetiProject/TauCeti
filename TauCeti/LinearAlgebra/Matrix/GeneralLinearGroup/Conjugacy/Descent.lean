@@ -21,7 +21,7 @@ two elements of `GL_n(k₀)` that are conjugate in `GL_n(k')` are already conjug
 The proof restricts scalars of the associated `k'[X]`-module `Module.AEval'` to `k₀[X]`,
 identifies it with `[k' : k₀]` copies of the base evaluation module
 (`Matrix.nonempty_aeval_map_linearEquiv_fun`), and cancels the direct-power factor by
-Krull–Schmidt (`TauCeti.nonempty_linearEquiv_of_fun_linearEquiv`).
+Krull–Schmidt (`LinearEquiv.nonempty_linearEquiv_of_fun_linearEquiv`).
 
 ## Main results
 
@@ -95,16 +95,13 @@ theorem exists_gl_mul_eq_mul_of_map {A B : Matrix n n k₀}
   obtain ⟨e₁⟩ := nonempty_aeval_map_linearEquiv_fun (k' := k') A
   obtain ⟨e₂⟩ := nonempty_aeval_map_linearEquiv_fun (k' := k') B
   have : FiniteDimensional k₀ (AEval' A.mulVecLin) := (AEval'.of A.mulVecLin).finiteDimensional
-  have : FiniteDimensional k₀ (AEval' B.mulVecLin) := (AEval'.of B.mulVecLin).finiteDimensional
   have : IsNoetherian k₀[X] (AEval' A.mulVecLin) :=
     isNoetherian_of_tower k₀ (inferInstance : IsNoetherian k₀ (AEval' A.mulVecLin))
   have : IsArtinian k₀[X] (AEval' A.mulVecLin) :=
     isArtinian_of_tower k₀ (inferInstance : IsArtinian k₀ (AEval' A.mulVecLin))
-  have : IsArtinian k₀[X] (AEval' B.mulVecLin) :=
-    isArtinian_of_tower k₀ (inferInstance : IsArtinian k₀ (AEval' B.mulVecLin))
   have : Nonempty (Fin (Module.finrank k₀ k')) := Fin.pos_iff_nonempty.mp Module.finrank_pos
   obtain ⟨e₀, he₀⟩ := AEval'.nonempty_linearEquiv_iff.mp
-    (nonempty_linearEquiv_of_fun_linearEquiv (e₁.symm.trans (eG.trans e₂)))
+    (e₁.symm.trans (eG.trans e₂)).nonempty_linearEquiv_of_fun_linearEquiv
   let Q : GL n k₀ :=
     Matrix.GeneralLinearGroup.toLin.symm (LinearMap.GeneralLinearGroup.ofLinearEquiv e₀)
   have hQ : (Q : Matrix n n k₀).mulVecLin = e₀.toLinearMap :=

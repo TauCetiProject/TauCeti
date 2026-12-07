@@ -15,25 +15,25 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.TwistedRoot
 # Shintani lift and characterization of Shintani descent
 
 For an extension of finite fields `k ⊆ k'`, `Γ = Gal(k'/k)`, and `σ ∈ Γ` with fixed field `k₀`,
-by `TauCeti.exists_isConj_map_shintaniNorm` the Shintani norm `Nm_σ(δ)` (`TauCeti.shintaniNorm`)
+by `AlgEquiv.exists_isConj_map_shintaniNorm` the Shintani norm `Nm_σ(δ)` (`AlgEquiv.shintaniNorm`)
 of every `δ ∈ GL_n(k')` is conjugate in `GL_n(k')` to an element `γ ∈ GL_n(k₀)`. By conjugacy
 descent (`Matrix.GeneralLinearGroup.isConj_of_isConj_map`), this element `γ` is unique up to
 conjugacy in `GL_n(k₀)`, so for any `X ∈ HallAlgebra k₀` the *Shintani lift*
-`shintaniLift σ hσ X δ := X(γ)` is well-defined and independent of the choice of `γ`.
+`σ.shintaniLift hσ X δ := X(γ)` is well-defined and independent of the choice of `γ`.
 
 A function `Ψ` on `GalSemidirect k k' n` invariant under conjugation by `GL_n(k')` descends to `X`
-over the coset of `σ` if and only if `Ψ(δσ) = shintaniLift σ hσ X δ` for every `δ ∈ GL_n(k')`.
+over the coset of `σ` if and only if `Ψ(δσ) = σ.shintaniLift hσ X δ` for every `δ ∈ GL_n(k')`.
 
 ## Main definitions
 
-* `TauCeti.HallAlgebra.shintaniLift`: the Shintani lift `Sh_σ(X)(δ) = X(γ_δ)` of `X` along `σ`.
+* `AlgEquiv.shintaniLift`: the Shintani lift `Sh_σ(X)(δ) = X(γ_δ)` of `X` along `σ`.
 
 ## Main results
 
-* `TauCeti.HallAlgebra.shintaniLift_eq_of_isConj`, `TauCeti.HallAlgebra.shintaniLift_eq_of_eq`,
-  `TauCeti.HallAlgebra.shintaniLift_twisted_conj`: independence of `Sh_σ(X)(δ)` from the chosen
+* `AlgEquiv.shintaniLift_eq_of_isConj`, `AlgEquiv.shintaniLift_eq_of_eq`,
+  `AlgEquiv.shintaniLift_twisted_conj`: independence of `Sh_σ(X)(δ)` from the chosen
   norm-class representative `γ ∈ GL_n(k₀)` and invariance under `σ`-twisted conjugation.
-* `TauCeti.HallAlgebra.forall_pow_orderOf_eq_map_iff_forall_shintaniLift`,
+* `AlgEquiv.forall_pow_orderOf_eq_map_iff_forall_shintaniLift`,
   `TauCeti.HallAlgebra.descendsTo_iff_forall_shintaniLift`: characterization of coset descent and
   `DescendsTo` in terms of `shintaniLift`.
 
@@ -50,9 +50,9 @@ commit `72fead102f663d5c7a407964a13dc0cf9d977207`).
 
 public section
 
-open Matrix SemidirectProduct
+open Matrix SemidirectProduct TauCeti TauCeti.HallAlgebra
 
-namespace TauCeti.HallAlgebra
+namespace AlgEquiv
 
 section NormClasses
 
@@ -65,17 +65,17 @@ fixed field `k₀`, where `γ_δ ∈ GL_n(k₀)` is any element whose image in `
 noncomputable def shintaniLift (σ : k' ≃ₐ[k] k')
     (hσ : Set.range (algebraMap k₀ k') = Function.fixedPoints σ)
     (X : HallAlgebra k₀) (δ : GL n k') : ℂ :=
-  (X.toClassFunction n).val (exists_isConj_map_shintaniNorm σ hσ δ).choose
+  (X.toClassFunction n).val (σ.exists_isConj_map_shintaniNorm hσ δ).choose
 
-/-- `shintaniLift σ hσ X δ` evaluates `X` at any `γ ∈ GL_n(k₀)` whose image in `GL_n(k')` is
+/-- `σ.shintaniLift hσ X δ` evaluates `X` at any `γ ∈ GL_n(k₀)` whose image in `GL_n(k')` is
 conjugate to `Nm_σ(δ)`. -/
 theorem shintaniLift_eq_of_isConj (σ : k' ≃ₐ[k] k')
     (hσ : Set.range (algebraMap k₀ k') = Function.fixedPoints σ)
     (X : HallAlgebra k₀) {δ : GL n k'} {γ : GL n k₀}
-    (hγ : IsConj (γ.map (algebraMap k₀ k')) (shintaniNorm σ δ)) :
-    shintaniLift σ hσ X δ = (X.toClassFunction n).val γ := by
+    (hγ : IsConj (γ.map (algebraMap k₀ k')) (σ.shintaniNorm δ)) :
+    σ.shintaniLift hσ X δ = (X.toClassFunction n).val γ := by
   have : Module.Finite k₀ k' := Module.Finite.of_finite
-  have hchoose := (exists_isConj_map_shintaniNorm σ hσ δ).choose_spec
+  have hchoose := (σ.exists_isConj_map_shintaniNorm hσ δ).choose_spec
   exact ClassFunction.eq_of_isConj (X.toClassFunction n)
     (GeneralLinearGroup.isConj_of_isConj_map (hchoose.trans hγ.symm))
 
@@ -83,20 +83,20 @@ theorem shintaniLift_eq_of_isConj (σ : k' ≃ₐ[k] k')
 theorem shintaniLift_eq_of_eq (σ : k' ≃ₐ[k] k')
     (hσ : Set.range (algebraMap k₀ k') = Function.fixedPoints σ)
     (X : HallAlgebra k₀) {δ : GL n k'} {γ : GL n k₀}
-    (hγ : shintaniNorm σ δ = γ.map (algebraMap k₀ k')) :
-    shintaniLift σ hσ X δ = (X.toClassFunction n).val γ :=
-  shintaniLift_eq_of_isConj σ hσ X (hγ ▸ IsConj.refl _)
+    (hγ : σ.shintaniNorm δ = γ.map (algebraMap k₀ k')) :
+    σ.shintaniLift hσ X δ = (X.toClassFunction n).val γ :=
+  σ.shintaniLift_eq_of_isConj hσ X (hγ ▸ IsConj.refl _)
 
 /-- The Shintani lift `Sh_σ(X)` is invariant under `σ`-twisted conjugation on `GL_n(k')`. -/
 theorem shintaniLift_twisted_conj (σ : k' ≃ₐ[k] k')
     (hσ : Set.range (algebraMap k₀ k') = Function.fixedPoints σ)
     (X : HallAlgebra k₀) (g δ : GL n k') :
-    shintaniLift σ hσ X (g * δ * (glMapMulAut n k' (k' ≃ₐ[k] k') σ g)⁻¹) =
-      shintaniLift σ hσ X δ := by
-  obtain ⟨γ, hγ⟩ := exists_isConj_map_shintaniNorm σ hσ δ
-  rw [shintaniLift_eq_of_isConj σ hσ X hγ]
-  exact shintaniLift_eq_of_isConj σ hσ X
-    (by rw [shintaniNorm_twisted_conj]; exact hγ.trans (isConj_iff.mpr ⟨g, rfl⟩))
+    σ.shintaniLift hσ X (g * δ * (glMapMulAut n k' (k' ≃ₐ[k] k') σ g)⁻¹) =
+      σ.shintaniLift hσ X δ := by
+  obtain ⟨γ, hγ⟩ := σ.exists_isConj_map_shintaniNorm hσ δ
+  rw [σ.shintaniLift_eq_of_isConj hσ X hγ]
+  exact σ.shintaniLift_eq_of_isConj hσ X
+    (by rw [σ.shintaniNorm_twisted_conj]; exact hγ.trans (isConj_iff.mpr ⟨g, rfl⟩))
 
 /-- A function `Ψ` on `GalSemidirect k k' n` invariant under conjugation by `GL_n(k')` agrees with
 `X` at every `s` over `σ` with `s ^ orderOf σ = inl (γ.map (algebraMap k₀ k'))` if and only if
@@ -109,18 +109,27 @@ theorem forall_pow_orderOf_eq_map_iff_forall_shintaniLift (σ : k' ≃ₐ[k] k')
     (∀ (s : GalSemidirect k k' n) (γ : GL n k₀),
       s.right = σ → s ^ orderOf σ = inl (γ.map (algebraMap k₀ k')) →
       Ψ s = (X.toClassFunction n).val γ) ↔
-      ∀ δ : GL n k', Ψ (inl δ * inr σ) = shintaniLift σ hσ X δ := by
+      ∀ δ : GL n k', Ψ (inl δ * inr σ) = σ.shintaniLift hσ X δ := by
   constructor
   · intro hdesc δ
-    obtain ⟨g, s₀, γ, hg, hs₀, hpow, hconj⟩ := exists_conj_pow_orderOf_eq_map σ hσ δ
-    rw [shintaniLift_eq_of_isConj σ hσ X hconj, ← hg, hΨ]
+    obtain ⟨g, s₀, γ, hg, hs₀, hpow, hconj⟩ := σ.exists_conj_pow_orderOf_eq_map hσ δ
+    rw [σ.shintaniLift_eq_of_isConj hσ X hconj, ← hg, hΨ]
     exact hdesc s₀ γ hs₀ hpow
   · intro hval s γ hs hpow
     have hs_eq : s = inl s.left * inr σ := by
       rw [← hs]; exact (SemidirectProduct.inl_left_mul_inr_right s).symm
     rw [hs_eq] at hpow ⊢
-    rw [inl_mul_inr_pow_orderOf_eq_shintaniNorm] at hpow
-    rw [hval, shintaniLift_eq_of_eq σ hσ X (SemidirectProduct.inl_injective hpow)]
+    rw [σ.inl_mul_inr_pow_orderOf_eq_shintaniNorm] at hpow
+    rw [hval, σ.shintaniLift_eq_of_eq hσ X (SemidirectProduct.inl_injective hpow)]
+
+end NormClasses
+
+end AlgEquiv
+
+namespace TauCeti.HallAlgebra
+
+variable {k k' k₀ n : Type*} [Field k] [Field k'] [Field k₀] [Algebra k k'] [Algebra k₀ k']
+  [Fintype n] [DecidableEq n] [Finite k']
 
 /-- A function `Ψ` on `GalSemidirect k k' n` invariant under conjugation by `GL_n(k')` satisfies
 `DescendsTo Ψ X` if and only if `Ψ (inl δ * inr σ) = Sh_σ(X)(δ)` for every `σ` with fixed field
@@ -130,11 +139,9 @@ theorem descendsTo_iff_forall_shintaniLift {Ψ : GalSemidirect k k' n → ℂ}
     {X : HallAlgebra k₀} :
     DescendsTo Ψ X ↔
       ∀ (σ : k' ≃ₐ[k] k') (hσ : Set.range (algebraMap k₀ k') = Function.fixedPoints σ)
-        (δ : GL n k'), Ψ (inl δ * inr σ) = shintaniLift σ hσ X δ := by
+        (δ : GL n k'), Ψ (inl δ * inr σ) = σ.shintaniLift hσ X δ := by
   rw [descendsTo_iff_forall]
   exact forall_congr' fun σ ↦ forall_congr' fun hσ ↦
-    forall_pow_orderOf_eq_map_iff_forall_shintaniLift σ hσ hΨ
-
-end NormClasses
+    σ.forall_pow_orderOf_eq_map_iff_forall_shintaniLift hσ hΨ
 
 end TauCeti.HallAlgebra
