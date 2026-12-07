@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Coadjoint.Height.TangentModel
+public import TauCeti.Geometry.Symplectic.AlmostComplex.Pi
 public import TauCeti.Geometry.Symplectic.Coadjoint
 public import TauCeti.Geometry.Symplectic.Orientation
 public import TauCeti.Geometry.Symplectic.Transport
@@ -25,15 +26,17 @@ computes the symplectic orientation of the Kirillov–Kostant–Souriau form
   product of the planes `E_i` with `α_i(p) ≠ 0` to `L ⧸ L_ν` is a linear isomorphism
   (`TauCeti.IsRootPlaneDecomposition.tangentModelEquiv`), in which the KKS form is
   `ω_ν(u, v) = ∑ α_i(p) B(J_i u_i, v_i)`
-  (`TauCeti.IsRootPlaneDecomposition.kksForm_tangentModelEquiv`).
+  (`TauCeti.IsRootPlaneDecomposition.kksForm_tangentModelEquiv`). These algebraic facts hold over
+  any linearly ordered field and are proved in `TauCeti.Algebra.Lie.Coadjoint.Height.TangentModel`.
 * **The chamber complex structure.** Rotating the plane `E_i` by `sign(α_i(p)) J_i` defines an
   almost complex structure `J_p` on `L ⧸ L_ν`
   (`TauCeti.IsRootPlaneDecomposition.chamberComplexStructure`,
   `TauCeti.IsRootPlaneDecomposition.chamberComplexStructure_mk`). On each plane it reads `p` only
   through the sign of `α_i(p)`, that is, through the Weyl chamber of `p`.
 * **The KKS form is compatible with it.** For `u` in the product of the planes,
-  `ω_ν(u, J_p u) = ∑ |α_i(p)| B(u_i, u_i)`, which is positive for `u ≠ 0`
-  (`TauCeti.IsRootPlaneDecomposition.tames_chamberComplexStructure`), and `ω_ν` is
+  `ω_ν(u, J_p u) = ∑ |α_i(p)| B(u_i, u_i)`
+  (`TauCeti.IsRootPlaneDecomposition.kksForm_tangentModelEquiv_sign_smul`), which is positive for
+  `u ≠ 0` (`TauCeti.IsRootPlaneDecomposition.tames_chamberComplexStructure`), and `ω_ν` is
   `J_p`-invariant (`TauCeti.IsRootPlaneDecomposition.compatible_chamberComplexStructure`). Hence
   the KKS orientation of the tangent model is the complex orientation of `J_p`
   (`TauCeti.IsRootPlaneDecomposition.orientation_kksSymplecticForm`).
@@ -54,14 +57,11 @@ manifold is made in `TauCeti.Geometry.Symplectic.Coadjoint.ComplexProjectiveSpac
 
 ## Main definitions
 
-* `TauCeti.IsRootPlaneDecomposition.tangentModelEquiv`: the identification of the product of the
-  planes `E_i` with `α_i(p) ≠ 0` with the tangent model `L ⧸ L_ν`.
 * `TauCeti.IsRootPlaneDecomposition.chamberComplexStructure`: the almost complex structure
   `J_p = ⊕ sign(α_i(p)) J_i` on the tangent model.
 
 ## Main results
 
-* `TauCeti.IsRootPlaneDecomposition.kksForm_tangentModelEquiv`: the KKS form in the planes.
 * `TauCeti.IsRootPlaneDecomposition.tames_chamberComplexStructure`,
   `TauCeti.IsRootPlaneDecomposition.compatible_chamberComplexStructure`: the KKS form tames `J_p`
   and is compatible with it.
@@ -84,135 +84,29 @@ namespace TauCeti
 
 namespace IsRootPlaneDecomposition
 
-variable {L ι : Type*} [LieRing L] [LieAlgebra ℝ L] [Fintype ι]
+variable {L ι : Type*} [LieRing L] [LieAlgebra ℝ L] [FiniteDimensional ℝ L] [Fintype ι]
   {B : LinearMap.BilinForm ℝ L} {t : Submodule ℝ L} {α : ι → Dual ℝ t} {E : ι → Submodule ℝ L}
   {J : (i : ι) → Module.End ℝ (E i)}
 
-/-! ### The tangent model as a sum of root planes -/
+/-! ### The chamber complex structure -/
 
-/-- The map `u ↦ [∑ u_i]` from the product of the planes `E_i` with `α_i(p) ≠ 0` to the tangent
-model `L ⧸ L_ν`, `ν = B p`. -/
-private noncomputable def toTangentModel (B : LinearMap.BilinForm ℝ L) (α : ι → Dual ℝ t)
-    (E : ι → Submodule ℝ L) (p : t) :
-    ((i : {i // α i p ≠ 0}) → E i) →ₗ[ℝ] L ⧸ (lieAnnihilator ℝ L (B p)).toSubmodule :=
-  (lieAnnihilator ℝ L (B p)).toSubmodule.mkQ ∘ₗ
-    ∑ i : {i // α i p ≠ 0}, (E i).subtype ∘ₗ LinearMap.proj (φ := fun i : {i // α i p ≠ 0} ↦ E i) i
+/-- The sign of a nonzero real number squares to `1`. -/
+private theorem sign_mul_sign_of_ne_zero {a : ℝ} (ha : a ≠ 0) :
+    (SignType.sign a : ℝ) * SignType.sign a = 1 := by
+  rcases ha.lt_or_gt with h | h <;> simp [h]
 
-private theorem toTangentModel_apply (p : t) (u : (i : {i // α i p ≠ 0}) → E i) :
-    toTangentModel B α E p u = Submodule.Quotient.mk (∑ i, (u i : L)) := by
-  simp [toTangentModel, ← Submodule.mkQ_apply, map_sum]
-
-/-- The KKS form in the planes: `ω_ν([∑ u_i], [∑ v_i]) = ∑ α_i(p) B(J_i u_i, v_i)`. Distinct planes
-are orthogonal, and on one plane the Kirillov form is `α_i(p) B(J_i ·, ·)`
-(`TauCeti.IsRootPlane.apply_lie`). -/
-private theorem kksForm_toTangentModel (hD : IsRootPlaneDecomposition B t α E J)
-    (hB : B.lieInvariant L) (p : t) (u v : (i : {i // α i p ≠ 0}) → E i) :
-    Dual.kksForm (B p) (toTangentModel B α E p u) (toTangentModel B α E p v) =
-      ∑ i : {i // α i p ≠ 0}, α i p * B (J i (u i)) (v i) := by
-  classical
-  rw [toTangentModel_apply, toTangentModel_apply, Dual.kksForm_mk, sum_lie, map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [(hD.isRootPlane i).apply_lie hB, map_sum,
-    Finset.sum_eq_single i (fun j _ hji ↦ hD.apply_eq_zero (Subtype.coe_ne_coe.mpr hji.symm)
-      (J i (u i)).property (v j).property) (by simp)]
+/-- The rotation `sign(α_i(p)) J_i` of a plane `E_i` with `α_i(p) ≠ 0`. -/
+private noncomputable def chamberPlaneRotation (hD : IsRootPlaneDecomposition B t α E J) (p : t)
+    (i : {i // α i p ≠ 0}) : AlmostComplexStructure (E i) where
+  toLinearMap := (SignType.sign (α i p) : ℝ) • J i
+  square_neg := by
+    ext v : 1
+    simp [← mul_smul, sign_mul_sign_of_ne_zero i.property, (hD.isRootPlane i).apply_apply]
 
 /-- The rotation `u ↦ (sign(α_i(p)) J_i u_i)_i` of the product of the planes with `α_i(p) ≠ 0`. -/
 private noncomputable def chamberRotation (hD : IsRootPlaneDecomposition B t α E J) (p : t) :
-    AlmostComplexStructure ((i : {i // α i p ≠ 0}) → E i) where
-  toLinearMap := LinearMap.pi fun i ↦ (SignType.sign (α i p) : ℝ) • (J i ∘ₗ LinearMap.proj i)
-  square_neg := by
-    ext u i : 2
-    have hs : (SignType.sign (α i p) : ℝ) * SignType.sign (α i p) = 1 := by
-      rcases i.property.lt_or_gt with h | h <;> simp [h]
-    simp [← mul_smul, hs, (hD.isRootPlane i).apply_apply]
-
-omit [Fintype ι] in
-private theorem chamberRotation_apply (hD : IsRootPlaneDecomposition B t α E J) (p : t)
-    (u : (i : {i // α i p ≠ 0}) → E i) (i : {i // α i p ≠ 0}) :
-    hD.chamberRotation p u i = (SignType.sign (α i p) : ℝ) • J i (u i) :=
-  (rfl)
-
-/-- The taming quantity in the planes: `ω_ν(u, J_p u) = ∑ |α_i(p)| B(u_i, u_i)`. -/
-private theorem kksForm_toTangentModel_chamberRotation (hD : IsRootPlaneDecomposition B t α E J)
-    (hB : B.lieInvariant L) (p : t) (u : (i : {i // α i p ≠ 0}) → E i) :
-    Dual.kksForm (B p) (toTangentModel B α E p u)
-        (toTangentModel B α E p (hD.chamberRotation p u)) =
-      ∑ i : {i // α i p ≠ 0}, |α i p| * B (u i) (u i) := by
-  rw [hD.kksForm_toTangentModel hB]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [chamberRotation_apply, Submodule.coe_smul, map_smul, smul_eq_mul,
-    (hD.isRootPlane i).apply_map_map, ← mul_assoc, self_mul_sign]
-
-/-- The taming quantity `∑ |α_i(p)| B(u_i, u_i)` is positive for `u ≠ 0`. -/
-private theorem sum_abs_mul_apply_pos (hD : IsRootPlaneDecomposition B t α E J) (p : t)
-    {u : (i : {i // α i p ≠ 0}) → E i} (hu : u ≠ 0) :
-    0 < ∑ i : {i // α i p ≠ 0}, |α i p| * B (u i) (u i) := by
-  obtain ⟨i, hi⟩ := Function.ne_iff.mp hu
-  refine Finset.sum_pos' (fun j _ ↦ mul_nonneg (abs_nonneg _) (hD.apply_self_nonneg (u j).property))
-    ⟨i, Finset.mem_univ _, mul_pos (abs_pos.mpr i.property) (hD.pos _ (u i).property ?_)⟩
-  exact fun h ↦ hi (Subtype.ext h)
-
-private theorem injective_toTangentModel (hD : IsRootPlaneDecomposition B t α E J)
-    (hB : B.lieInvariant L) (p : t) : Function.Injective (toTangentModel B α E p) := by
-  refine (injective_iff_map_eq_zero _).mpr fun u hu ↦ by_contra fun hu0 ↦ ?_
-  have h := hD.kksForm_toTangentModel_chamberRotation hB p u
-  rw [hu, map_zero, LinearMap.zero_apply] at h
-  exact (hD.sum_abs_mul_apply_pos p hu0).ne h
-
-variable [FiniteDimensional ℝ L]
-
-omit [Fintype ι] in
-private theorem finrank_pi_eq_finrank_quotient [Finite ι] (hD : IsRootPlaneDecomposition B t α E J)
-    (hB : B.lieInvariant L) (hsep : B.SeparatingLeft) (p : t) :
-    finrank ℝ ((i : {i // α i p ≠ 0}) → E i) =
-      finrank ℝ (L ⧸ (lieAnnihilator ℝ L (B p)).toSubmodule) := by
-  classical
-  have := Fintype.ofFinite ι
-  rw [Module.finrank_pi_fintype, hD.finrank_quotient_lieAnnihilator hB hsep p]
-  exact (Finset.sum_subtype _ (fun i ↦ by simp) (fun i ↦ finrank ℝ (E i))).symm
-
-/-- **The tangent model of the orbit through a torus point.** For a separating invariant form and
-`p ∈ t`, the map `u ↦ [∑ u_i]` is a linear isomorphism from the product of the planes `E_i` with
-`α_i(p) ≠ 0` onto the algebraic tangent model `L ⧸ L_ν` of the coadjoint orbit through `ν = B p`
-(`TauCeti.IsRootPlaneDecomposition.tangentModelEquiv_apply`). -/
-noncomputable def tangentModelEquiv (hD : IsRootPlaneDecomposition B t α E J)
-    (hB : B.lieInvariant L) (hsep : B.SeparatingLeft) (p : t) :
-    ((i : {i // α i p ≠ 0}) → E i) ≃ₗ[ℝ] L ⧸ (lieAnnihilator ℝ L (B p)).toSubmodule :=
-  (toTangentModel B α E p).linearEquivOfInjective (hD.injective_toTangentModel hB p)
-    (hD.finrank_pi_eq_finrank_quotient hB hsep p)
-
-@[simp]
-theorem tangentModelEquiv_apply (hD : IsRootPlaneDecomposition B t α E J)
-    (hB : B.lieInvariant L) (hsep : B.SeparatingLeft) (p : t)
-    (u : (i : {i // α i p ≠ 0}) → E i) :
-    hD.tangentModelEquiv hB hsep p u = Submodule.Quotient.mk (∑ i, (u i : L)) :=
-  toTangentModel_apply p u
-
-private theorem coe_tangentModelEquiv (hD : IsRootPlaneDecomposition B t α E J)
-    (hB : B.lieInvariant L) (hsep : B.SeparatingLeft) (p : t) :
-    ⇑(hD.tangentModelEquiv hB hsep p) = toTangentModel B α E p :=
-  funext fun u ↦ (hD.tangentModelEquiv_apply hB hsep p u).trans (toTangentModel_apply p u).symm
-
-/-- A vector `v` of a plane `E_i` with `α_i(p) ≠ 0` is the image of the family that is `v` at `i`
-and zero elsewhere. -/
-theorem tangentModelEquiv_single [DecidableEq ι] (hD : IsRootPlaneDecomposition B t α E J)
-    (hB : B.lieInvariant L) (hsep : B.SeparatingLeft) (p : t) (i : {i // α i p ≠ 0})
-    (v : E i) :
-    hD.tangentModelEquiv hB hsep p (Pi.single i v) = Submodule.Quotient.mk (v : L) := by
-  rw [tangentModelEquiv_apply, Finset.sum_eq_single i (fun j _ hji ↦ by simp [hji]) (by simp),
-    Pi.single_eq_same]
-
-/-- **The KKS form in the root planes.** For a separating invariant form and `p ∈ t`, the KKS form
-of `ν = B p`, read through the identification of the tangent model with the planes moved by `p`,
-is `ω_ν(u, v) = ∑ α_i(p) B(J_i u_i, v_i)`. -/
-theorem kksForm_tangentModelEquiv (hD : IsRootPlaneDecomposition B t α E J)
-    (hB : B.lieInvariant L) (hsep : B.SeparatingLeft) (p : t)
-    (u v : (i : {i // α i p ≠ 0}) → E i) :
-    Dual.kksForm (B p) (hD.tangentModelEquiv hB hsep p u) (hD.tangentModelEquiv hB hsep p v) =
-      ∑ i : {i // α i p ≠ 0}, α i p * B (J i (u i)) (v i) :=
-  hD.kksForm_toTangentModel hB p u v
-
-/-! ### The chamber complex structure -/
+    AlmostComplexStructure ((i : {i // α i p ≠ 0}) → E i) :=
+  AlmostComplexStructure.pi (hD.chamberPlaneRotation p)
 
 /-- **The chamber complex structure** `J_p` on the algebraic tangent model `L ⧸ L_ν` of the
 coadjoint orbit through `ν = B p`, for `p ∈ t` and a separating invariant form: it rotates the class
@@ -233,7 +127,7 @@ theorem chamberComplexStructure_tangentModelEquiv (hD : IsRootPlaneDecomposition
       hD.tangentModelEquiv hB hsep p fun i ↦ (SignType.sign (α i p) : ℝ) • J i (u i) := by
   rw [chamberComplexStructure, AlmostComplexStructure.transport_apply,
     LinearEquiv.symm_apply_apply]
-  exact congrArg _ (funext (chamberRotation_apply hD p u))
+  exact congrArg _ (funext (AlmostComplexStructure.pi_apply _ u))
 
 /-- **The chamber complex structure on a root plane.** For a vector `v` of a plane `E_i` with
 `α_i(p) ≠ 0`, `J_p [v] = [sign(α_i(p)) J_i v]`. -/
@@ -275,14 +169,8 @@ theorem tames_chamberComplexStructure (hD : IsRootPlaneDecomposition B t α E J)
     (Dual.kksSymplecticForm (B p)).Tames (hD.chamberComplexStructure hB hsep p) := by
   intro x hx
   obtain ⟨u, rfl⟩ := (hD.tangentModelEquiv hB hsep p).surjective x
-  have hu : u ≠ 0 := by rintro rfl; exact hx (map_zero _)
-  have hJu : (fun i : {i // α i p ≠ 0} ↦ (SignType.sign (α i p) : ℝ) • J i (u i)) =
-      hD.chamberRotation p u :=
-    funext fun i ↦ (chamberRotation_apply hD p u i).symm
-  rw [chamberComplexStructure_tangentModelEquiv, hJu]
-  simp only [Dual.kksSymplecticForm_toBilinForm, coe_tangentModelEquiv]
-  rw [hD.kksForm_toTangentModel_chamberRotation hB]
-  exact hD.sum_abs_mul_apply_pos p hu
+  rw [chamberComplexStructure_tangentModelEquiv, Dual.kksSymplecticForm_toBilinForm]
+  exact hD.kksForm_tangentModelEquiv_sign_smul_pos hB hsep p fun hu ↦ hx (by rw [hu, map_zero])
 
 /-- **The KKS form is compatible with the chamber complex structure.** For `p ∈ t` and a separating
 invariant form, the KKS form of `ν = B p` is invariant under `J_p`, `ω_ν(J_p x, J_p y) = ω_ν(x, y)`,
@@ -297,14 +185,9 @@ theorem compatible_chamberComplexStructure (hD : IsRootPlaneDecomposition B t α
   simp only [chamberComplexStructure_tangentModelEquiv, Dual.kksSymplecticForm_toBilinForm,
     kksForm_tangentModelEquiv]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have hs : (SignType.sign (α i p) : ℝ) * SignType.sign (α i p) = 1 := by
-    rcases i.property.lt_or_gt with h | h <;> simp [h]
-  -- The rotation `J_i` preserves `B` up to the skew identity `B(J J u, J v) = B(J u, v)`.
-  have hJ : B (J i (J i (u i))) (J i (v i)) = B (J i (u i)) (v i) := by
-    rw [(hD.isRootPlane i).apply_left, (hD.isRootPlane i).apply_apply, Submodule.coe_neg, map_neg,
-      neg_neg]
-  simp only [map_smul, Submodule.coe_smul, LinearMap.smul_apply, smul_eq_mul, hJ]
-  linear_combination α i p * B (J i (u i)) (v i) * hs
+  simp only [map_smul, Submodule.coe_smul, LinearMap.smul_apply, smul_eq_mul,
+    (hD.isRootPlane i).apply_map_map (J i (u i)) (v i)]
+  linear_combination α i p * B (J i (u i)) (v i) * sign_mul_sign_of_ne_zero i.property
 
 /-- **The KKS orientation at a torus point.** For `p ∈ t` and a separating invariant form, the
 symplectic orientation of the KKS form on the tangent model `L ⧸ L_ν`, `ν = B p`, is the complex
