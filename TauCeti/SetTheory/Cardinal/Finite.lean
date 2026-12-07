@@ -73,6 +73,18 @@ public section
 
 namespace Nat
 
+/-- The function-space cardinality is bounded by the codomain cardinality raised to the
+cardinality of the domain, even when the domain is infinite. In that case the exponent is zero
+and the function space is either subsingleton or infinite. -/
+theorem card_fun_le {α β : Type*} : Nat.card (α → β) ≤ Nat.card β ^ Nat.card α := by
+  rcases finite_or_infinite α with hα | hα
+  · rw [Nat.card_fun]
+  · rw [Nat.card_eq_zero_of_infinite (α := α), pow_zero]
+    rcases subsingleton_or_nontrivial β with hβ | hβ
+    · exact Finite.card_le_one_iff_subsingleton.mpr inferInstance
+    · rw [Nat.card_eq_zero_of_infinite]
+      exact Nat.zero_le _
+
 /-- The cardinality of a product over an arbitrary index type is the product of the
 cardinalities of the factors over a finite set `s`, when every factor outside `s` has exactly one
 element. -/
