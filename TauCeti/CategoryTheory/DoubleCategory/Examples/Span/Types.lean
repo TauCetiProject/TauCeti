@@ -48,6 +48,8 @@ theorem not_isThin_looseHom_type :
     ¬ Quiver.IsThin (LooseHom (⟨PUnit.{u + 1}⟩ : SpanDbl (Type u)) ⟨PUnit.{u + 1}⟩) :=
   fun _ => not_subsingleton_boolSpan_end.{u} inferInstance
 
+/-- Every globular endomorphism of the product span `X ← X × Y → Y` in `SpanDbl (Type u)`
+is its identity cell. -/
 theorem eq_cellId_of_endProdSpan {X Y : Type u}
     (α : Globular (D := SpanDbl (Type u)) (TauCeti.Span.prodSpan X Y)
       (TauCeti.Span.prodSpan X Y)) :

@@ -667,7 +667,7 @@ theorem isIso_globular_iff_isIso_hom {a b : LooseBicat (SpanDbl C)} {m n : a ⟶
       (Span.isIso_iff_isIso_hom ((toSpanBicat C).map₂ α)).mpr hα
     have h := (toSpanBicatMapIsoCat a b).inverse.map_isIso ((toSpanBicat C).map₂ α)
     rw [toSpanBicatMapIsoCat_inverse] at h
-    exact h
+    exact (FramedHom.globularEquiv _ _).symm_apply_apply α ▸ h
 
 end SpanBicatComparison
 

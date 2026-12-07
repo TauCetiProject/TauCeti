@@ -565,12 +565,14 @@ private theorem ofSpanBicat_mapAdjunction_unit_hom {x y : SpanBicat C ⊤ ⊤}
     {l : x ⟶ y} {r : y ⟶ x} (adj : Bicategory.Adjunction l r) :
     FramedHom.hom ((ofSpanBicatStrict C).mapAdjunction adj).unit = adj.unit.hom := by
   rw [StrictPseudofunctor.mapAdjunction_unit']
+  -- `globularEquiv.symm` preserves the apex morphism definitionally.
   exact looseHom_eqToHom_comp_eq _ _ HEq.rfl
 
 private theorem ofSpanBicat_mapAdjunction_counit_hom {x y : SpanBicat C ⊤ ⊤}
     {l : x ⟶ y} {r : y ⟶ x} (adj : Bicategory.Adjunction l r) :
     FramedHom.hom ((ofSpanBicatStrict C).mapAdjunction adj).counit = adj.counit.hom := by
   rw [StrictPseudofunctor.mapAdjunction_counit']
+  -- `globularEquiv.symm` preserves the apex morphism definitionally.
   exact looseHom_eqToHom_comp_eq _ _ HEq.rfl
 
 @[reassoc (attr := simp)]
@@ -770,7 +772,7 @@ an isomorphism. -/
 theorem isIso_companionAdjunction_counit_iff_isIso {a b : SpanDbl C} (f : a ⟶ b) :
     IsIso (companionAdjunction f).counit ↔ IsIso f := by
   rw [isIso_globular_iff_isIso_hom, companionAdjunction_counit_hom, isIso_iff]
-  have : IsIso (companion f).l := inferInstanceAs (IsIso (𝟙 a.of))
+  have : IsIso (companion f).l := (companion_l f).symm ▸ inferInstanceAs (IsIso (𝟙 a.of))
   have hπ : IsIso (SpanBicat.πₗ (X := ⟨b.of⟩) (Y := ⟨a.of⟩) (Z := ⟨b.of⟩)
       (conjoint f) (companion f)) :=
     (SpanBicat.isPullback_compPullbackCone (X := ⟨b.of⟩) (Y := ⟨a.of⟩) (Z := ⟨b.of⟩)
