@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Analysis.Complex.Euclidean.Prod
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.Graph
 import TauCeti.Analysis.Calculus.FDeriv.Norm
@@ -39,6 +40,8 @@ The planar case `E = ℝ` is the disc, whose Sobolev consequences are recorded i
 
 * `TauCeti.isLipschitzDomainWith_ball`: a ball of positive radius is a Lipschitz domain with
   every positive constant.
+* `TauCeti.isLipschitzDomain_complexBall`: a disc of `ℂ` is a Lipschitz domain, transported
+  along `Complex.equivRealProdL2`.
 * `TauCeti.exists_contDiff_graph_of_mem_frontier_ball`: at every frontier point a ball is the region
   above the graph of a `Cᵏ` function in rigid coordinates.
 
@@ -105,6 +108,16 @@ theorem isLipschitzDomainWith_ball (c : WithLp 2 (ℝ × E)) {r : ℝ} (hr : 0 <
       (by simp [hr.ne'])), ?_, he⟩
   simpa using ((hasFDerivAt_sqrt_sub_norm_sq (x := (0 : E)) (a := r ^ 2)
     (by simp [hr.ne'])).const_sub r).fderiv
+
+/-- A disc of `ℂ` is a Lipschitz domain: `Complex.equivRealProdL2` maps it onto a ball of the
+model space `WithLp 2 (ℝ × ℝ)`. For a nonpositive radius the disc is empty. -/
+theorem isLipschitzDomain_complexBall (c : ℂ) (r : ℝ) : (ball c r).IsLipschitzDomain ℝ := by
+  rw [← isLipschitzDomain_image_iff Complex.equivRealProdL2.toAffineIsometryEquiv,
+    LinearIsometryEquiv.coe_toAffineIsometryEquiv, Complex.equivRealProdL2.image_ball]
+  rcases lt_or_ge 0 r with hr | hr
+  · exact (isLipschitzDomainWith_ball _ hr one_pos).isLipschitzDomain
+  · rw [ball_eq_empty.2 hr]
+    exact ((isLipschitzDomainWith_iff _ 1).2 ⟨isOpen_empty, by simp⟩).isLipschitzDomain
 
 /-- **Balls have smooth boundary charts.** At every frontier point `x` of a ball of positive
 radius in `WithLp 2 (ℝ × E)` there are rigid coordinates `e` with `e x = 0` and a graph function
