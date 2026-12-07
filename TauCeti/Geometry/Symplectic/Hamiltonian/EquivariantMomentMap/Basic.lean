@@ -472,13 +472,9 @@ theorem isEquivariantMomentMap_iff_exists_eq_add [PreconnectedSpace M]
 
 end IsEquivariantMomentMap
 
-end Complete
-
 /-! ### The shifting identity at a point -/
 
 namespace IsMomentMap
-
-variable [FiniteDimensional ℝ E] [CompleteSpace E']
 
 /-- **The shifting identity at a point.** Let `g` act by a symplectomorphism. Then for
 `ξ, η ∈ 𝔤` and `v, w ∈ T_x M`,
@@ -511,6 +507,8 @@ theorem eval₂_mfderiv_smul_add_fundamentalVectorField
   ring
 
 end IsMomentMap
+
+end Complete
 
 /-! ### The infinitesimal defect -/
 
