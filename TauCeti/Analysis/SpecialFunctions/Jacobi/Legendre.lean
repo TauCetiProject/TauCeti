@@ -122,7 +122,7 @@ theorem shiftedLegendre_eval₂_succ_succ {R : Type*} [Ring R] (n : ℕ) (u : R)
   have h := congrArg (eval₂RingHom' (Int.castRingHom R) u fun a => Int.cast_commute a u)
     (shiftedLegendre_succ_succ n)
   simp only [map_mul, map_sub, map_add, map_natCast, map_ofNat, map_one] at h
-  simpa using h
+  simpa only [eval₂RingHom'_apply, eval₂_X] using h
 
 
 /-- **The Christoffel–Darboux formula** for the shifted Legendre polynomials, evaluated in any

@@ -123,6 +123,11 @@ theorem legendreLinearizationCoeff_zero_zero (m : ℕ) : legendreLinearizationCo
   have : (m.centralBinom : ℚ) ≠ 0 := by exact_mod_cast m.centralBinom_ne_zero
   field_simp
 
+/-- The coefficient of `Pₙ` in `P₀ Pₙ = Pₙ` is `1`. -/
+@[simp]
+theorem legendreLinearizationCoeff_zero_left (n : ℕ) : legendreLinearizationCoeff 0 n 0 = 1 := by
+  rw [legendreLinearizationCoeff_comm, legendreLinearizationCoeff_zero_zero]
+
 /-- `legendreLinearizationCoeff` in the gap indices `a = m - r`, `b = n - r`, `k = r`. -/
 private def gapCoeff (a b k : ℕ) : ℚ := legendreLinearizationCoeff (a + k) (b + k) k
 
@@ -173,6 +178,16 @@ section Recurrence
 
 variable {P : ℕ → ℚ} {y : ℚ}
 
+/-- Bonnet's recurrence solved for multiplication by the variable. -/
+private theorem mul_eq_add_of_bonnet
+    (hrec : ∀ k : ℕ, (k + 2 : ℚ) * P (k + 2) = (2 * k + 3) * y * P (k + 1) - (k + 1) * P k)
+    (k : ℕ) :
+    y * P (k + 1) = (k + 2 : ℚ) / (2 * k + 3) * P (k + 2) +
+      (k + 1) / (2 * k + 3) * P k := by
+  have hden : (2 * k + 3 : ℚ) ≠ 0 := by positivity
+  rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, eq_div_iff hden]
+  linear_combination -hrec k
+
 /-- The term of `P (p + 2i + 2)` in `(2n + 3) y cᵢ P (p + 2i + 1)` given by Bonnet's recurrence,
 with `cᵢ` the coefficient of `x = (k, i)` in the expansion of `P (p + n + 2) P (n + 1)`. -/
 private def upTerm (P : ℕ → ℚ) (n p : ℕ) (x : ℕ × ℕ) : ℚ :=
@@ -194,16 +209,16 @@ private theorem mul_sum_eq_sum_upTerm_add_downTerm
         ∑ x ∈ antidiagonal (n + 1), downTerm P n p x := by
   rw [mul_sum, ← sum_add_distrib]
   refine sum_congr rfl fun x _ => ?_
-  have hb := hrec (p + 2 * x.2)
-  -- Match the sequence index in the summand before applying the scalar recurrence.
-  rw [show p + 2 * x.2 + 1 = p + 1 + 2 * x.2 by ring] at hb
-  have hden : (2 * p + 4 * x.2 + 3 : ℚ) ≠ 0 := by positivity
-  have e := mul_inv_cancel₀ hden
-  simp only [upTerm, downTerm]
-  push_cast at hb ⊢
-  linear_combination (-(2 * n + 3 : ℚ) * gapCoeff (p + 1 + x.2) x.2 x.1 *
-      (2 * p + 4 * x.2 + 3 : ℚ)⁻¹) * hb -
-    (2 * n + 3 : ℚ) * gapCoeff (p + 1 + x.2) x.2 x.1 * y * P (p + 1 + 2 * x.2) * e
+  calc
+    _ = (2 * n + 3) * gapCoeff (p + 1 + x.2) x.2 x.1 * (y * P (p + 2 * x.2 + 1)) := by
+      -- Match the sequence index to the divided recurrence before rearranging the factors.
+      rw [show p + 2 * x.2 + 1 = p + 1 + 2 * x.2 by omega]
+      ring
+    _ = _ := by
+      rw [mul_eq_add_of_bonnet hrec]
+      simp only [upTerm, downTerm]
+      push_cast
+      ring
 
 /-- The coefficient recurrences, summed: `(n + 2)` times the expansion of degree `n + 2` is the
 sum of the terms `upTerm`, `downTerm` minus `(n + 1)` times the expansion of degree `n`. -/
@@ -275,17 +290,14 @@ private theorem mul_eq_sum_antidiagonal (hP₀ : P 0 = 1) (hP₁ : P 1 = y)
   induction n using Nat.twoStepInduction generalizing p with
   | zero => simp [hP₀, gapCoeff]
   | one =>
-    have hden : (2 * p + 3 : ℚ) ≠ 0 := by positivity
     have ht := gapCoeff_top (p + 1) 0
     have hb := gapCoeff_bottom p 0
     simp only [gapCoeff, add_zero, zero_add, legendreLinearizationCoeff_zero_zero] at ht hb
     rw [Nat.sum_antidiagonal_succ, Nat.antidiagonal_zero, sum_singleton, hP₁]
     simp only [gapCoeff, add_zero, zero_add, mul_zero, mul_one]
+    rw [mul_comm (P (p + 1)), mul_eq_add_of_bonnet hrec]
     push_cast at ht hb ⊢
-    have e := mul_inv_cancel₀ hden
-    rw [div_eq_mul_inv] at ht hb
-    linear_combination -P (p + 2) * ht - P p * hb - (2 * p + 3 : ℚ)⁻¹ * hrec p -
-      y * P (p + 1) * e
+    linear_combination -P (p + 2) * ht - P p * hb
   | more n ih₀ ih₁ =>
     -- The induction hypotheses use the smaller degree, with the offset increased by one or two.
     refine linearization_step hrec p n ?_ ?_
