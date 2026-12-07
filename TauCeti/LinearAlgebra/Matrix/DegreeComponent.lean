@@ -41,6 +41,34 @@ def degreeComponent [Zero A] (M : Matrix κ ι A) (src : ι → ℤ) (dst : κ �
     (dst : κ → ℤ) (d : ℤ) (i : κ) (j : ι) :
     M.degreeComponent src dst d i j = if dst i = src j + d then M i j else 0 := (rfl)
 
+/-- Every degree component of the zero matrix is zero. -/
+@[simp] theorem degreeComponent_zero [Zero A] (src : ι → ℤ) (dst : κ → ℤ) (d : ℤ) :
+    (0 : Matrix κ ι A).degreeComponent src dst d = 0 := by
+  ext i j
+  simp
+
+/-- Taking a degree component commutes with matrix addition. -/
+@[simp] theorem degreeComponent_add [AddZeroClass A] (M N : Matrix κ ι A) (src : ι → ℤ)
+    (dst : κ → ℤ) (d : ℤ) :
+    (M + N).degreeComponent src dst d = M.degreeComponent src dst d +
+      N.degreeComponent src dst d := by
+  ext i j
+  by_cases h : dst i = src j + d <;> simp [h]
+
+/-- Taking a degree component commutes with scalar multiplication. -/
+@[simp] theorem degreeComponent_smul {R : Type*} [Zero A] [SMulZeroClass R A] (r : R)
+    (M : Matrix κ ι A) (src : ι → ℤ) (dst : κ → ℤ) (d : ℤ) :
+    (r • M).degreeComponent src dst d = r • M.degreeComponent src dst d := by
+  ext i j
+  by_cases h : dst i = src j + d <;> simp [h]
+
+/-- Taking the same degree component twice leaves it unchanged. -/
+@[simp] theorem degreeComponent_degreeComponent [Zero A] (M : Matrix κ ι A) (src : ι → ℤ)
+    (dst : κ → ℤ) (d : ℤ) :
+    (M.degreeComponent src dst d).degreeComponent src dst d = M.degreeComponent src dst d := by
+  ext i j
+  by_cases h : dst i = src j + d <;> simp [h]
+
 /-- The degree component is determined by the entries in that degree and is zero elsewhere. -/
 theorem degreeComponent_eq_iff [Zero A] {M B : Matrix κ ι A} {src : ι → ℤ} {dst : κ → ℤ}
     {d : ℤ} : M.degreeComponent src dst d = B ↔
