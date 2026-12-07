@@ -13,12 +13,11 @@ public import Mathlib.Topology.Bases
 
 Two stochastic processes on a separable topological index space taking values in a Hausdorff space
 that are modifications of each other and have almost surely continuous sample paths are
-indistinguishable. Neither finiteness of the measure nor measurability of the processes is needed.
+indistinguishable (`TauCeti.indist_of_ae_continuous`). Neither finiteness of the measure nor
+measurability of the processes is needed.
 
-## Main results
-
-* `TauCeti.indist_of_ae_continuous`: almost surely continuous modifications on a separable index
-  space into a `T₂` space are indistinguishable.
+Conversely, indistinguishability transports almost-sure sample-path continuity without
+measurability or filtration assumptions (`ProbabilityTheory.Indistinguishable.ae_continuous`).
 -/
 
 public section
@@ -41,3 +40,16 @@ theorem indist_of_ae_continuous {ι Ω E : Type*} [TopologicalSpace ι] [Separab
   exact fun t ↦ congr_fun (Continuous.ext_on hDd hXω hYω hDω) t
 
 end TauCeti
+
+namespace ProbabilityTheory.Indistinguishable
+
+variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X Y : ι → Ω → E}
+
+/-- Indistinguishability transports almost-sure sample-path continuity. -/
+theorem ae_continuous [TopologicalSpace ι] [TopologicalSpace E]
+    (h : X ≡ᵐ[P] Y) (hX : ∀ᵐ ω ∂P, Continuous (X · ω)) :
+    ∀ᵐ ω ∂P, Continuous (Y · ω) := by
+  filter_upwards [h, hX] with ω hω hc
+  simpa only [funext hω] using hc
+
+end ProbabilityTheory.Indistinguishable

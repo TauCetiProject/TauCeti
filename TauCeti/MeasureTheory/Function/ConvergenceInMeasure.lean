@@ -8,9 +8,9 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Integral.Indicator
-import Mathlib.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.OuterMeasure.AE
 import TauCeti.Probability.Moments.Chebyshev
 
@@ -71,9 +71,12 @@ complements have small measure the functions agree with families converging in m
   finite measure space to a measurable family dominated eventually in the filter for almost every
   sample point.
 * `MeasureTheory.tendsto_measure_lintegral_mono`,
+  `MeasureTheory.eventuallyEq_measure_lintegral_of_ae_prod`,
+  `MeasureTheory.tendsto_measure_lintegral_enorm_sub_sq_of_ae_prod`,
   `MeasureTheory.tendsto_measure_lintegral_enorm_sq_bdd_mul`, and
-  `MeasureTheory.tendsto_measure_lintegral_enorm_add_sq`: inner-measure monotonicity transfer
-  and algebraic stability for convergence in measure of slice square lower integrals.
+  `MeasureTheory.tendsto_measure_lintegral_enorm_add_sq`: inner-measure monotonicity,
+  product-a.e. eventual equality and square-error transfer, and algebraic stability for
+  convergence in measure of slice square lower integrals.
 * `MeasureTheory.tendsto_measure_ge_of_eventually_le`: tail-measure convergence transfers
   along any filter from a dominating family to a family dominated outside exceptional sets of
   vanishing measure.
@@ -833,6 +836,34 @@ theorem tendsto_measure_lintegral_mono {α β ι : Type*}
     Tendsto (fun i ↦ ν {y | ε ≤ ∫⁻ x, f i x y ∂μ₁}) l (𝓝 0) :=
   tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (he ε hε)
     (fun _ ↦ zero_le) fun _ ↦ measure_mono fun _ hω ↦ hω.trans (lintegral_mono' hμ le_rfl)
+
+/-- Product-a.e. congruence gives eventual equality of threshold measures of lower integrals
+`y ↦ ∫⁻ x, f i x y ∂μ` and `y ↦ ∫⁻ x, g i x y ∂μ` for s-finite measures `μ` and `ν`. -/
+theorem eventuallyEq_measure_lintegral_of_ae_prod {α β ι : Type*}
+    [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α} {ν : Measure β}
+    [SFinite μ] [SFinite ν] {l : Filter ι} {f g : ι → α → β → ℝ≥0∞} {ε : ℝ≥0∞}
+    (hfg : ∀ᶠ i in l, Function.uncurry (f i) =ᵐ[μ.prod ν] Function.uncurry (g i)) :
+    (fun i ↦ ν {y | ε ≤ ∫⁻ x, f i x y ∂μ}) =ᶠ[l]
+      fun i ↦ ν {y | ε ≤ ∫⁻ x, g i x y ∂μ} := by
+  refine hfg.mono fun i hi ↦ measure_congr ?_
+  have hsec : ∀ᵐ y ∂ν, (fun x ↦ f i x y) =ᵐ[μ] fun x ↦ g i x y :=
+    Measure.ae_ae_snd_of_ae_prod μ ν hi
+  filter_upwards [hsec] with y hy
+  rw [lintegral_congr_ae hy]
+
+/-- Product-a.e. agreement of `H` and `K` transfers convergence to `0` in `ν`-measure of the
+slice square errors `y ↦ ∫⁻ x, ‖L i x y - H x y‖ₑ ^ 2 ∂μ` to `K`, for s-finite `μ` and `ν`. -/
+theorem tendsto_measure_lintegral_enorm_sub_sq_of_ae_prod {α β ι E : Type*}
+    [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α} {ν : Measure β}
+    [SFinite μ] [SFinite ν] [SeminormedAddCommGroup E] {l : Filter ι}
+    {L : ι → α → β → E} {H K : α → β → E}
+    (hHK : Function.uncurry H =ᵐ[μ.prod ν] Function.uncurry K) {ε : ℝ≥0∞}
+    (he : Tendsto (fun i ↦ ν {y | ε ≤ ∫⁻ x, ‖L i x y - H x y‖ₑ ^ 2 ∂μ}) l (𝓝 0)) :
+    Tendsto (fun i ↦ ν {y | ε ≤ ∫⁻ x, ‖L i x y - K x y‖ₑ ^ 2 ∂μ}) l (𝓝 0) :=
+  he.congr'
+    (eventuallyEq_measure_lintegral_of_ae_prod
+      (.of_forall fun i ↦ hHK.mono fun p hp ↦
+        congrArg (‖L i p.1 p.2 - ·‖ₑ ^ 2) hp))
 
 /-- If `‖f i x y‖ₑ ≤ ‖ξ y‖ₑ * ‖g i x y‖ₑ` with `ξ` uniformly norm-bounded and the slice square
 lower integrals `y ↦ ∫⁻ x, ‖g i x y‖ₑ ^ 2 ∂μ` converge to `0` in `ν`-measure along `l`, then so

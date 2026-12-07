@@ -27,7 +27,9 @@ The measure agrees with the ambient product measure on predictable sets. In part
 `(s,t] × A`, with `A` known at `s` and `t ≤ T`, has mass `(t-s) P(A)`. The initial-time
 slice has mass zero, and restricting to a shorter horizon commutes with trimming.
 The symmetric difference of initial time strips has mass equal to their clipped endpoint
-distance times the mass of their common event.
+distance times the mass of their common event. Two predictable measures supported on `(⊥, T] × Ω`,
+at least one finite, agree once they agree on predictable rectangles up to `T`
+(see `MeasureTheory.Filtration.ext_predictable_of_Ioc_prod`).
 Filtered measure-preserving sample maps preserve these predictable measures, even with
 different ambient measurable spaces.
 Native `lintegral_trim`, `integral_trim`, and `eLpNorm_trim` then identify predictable
