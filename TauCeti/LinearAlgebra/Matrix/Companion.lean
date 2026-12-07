@@ -66,16 +66,13 @@ private theorem companionMatrixInv_mul_companionMatrix_last {n : ℕ} (hn : 0 < 
     (hc : IsUnit (c ⟨0, hn⟩)) (k j : Fin n) (hj : ¬ j.val + 1 < n) :
     ∑ l : Fin n, companionMatrixInv hn c hc k l * companionMatrix c l j =
       if k = j then 1 else 0 := by
-  have hunit_mul : (↑hc.unit⁻¹ : R) * c ⟨0, hn⟩ = 1 :=
-    (congrArg ((↑hc.unit⁻¹ : R) * ·) hc.unit_spec.symm).trans
-      (by rw [← Units.val_mul, inv_mul_cancel, Units.val_one])
   rw [← Finset.add_sum_erase _ _ (Finset.mem_univ ⟨0, hn⟩)]
   by_cases hk : k.val + 1 < n
   · have hfirst : companionMatrixInv hn c hc k ⟨0, hn⟩ * companionMatrix c ⟨0, hn⟩ j =
         c ⟨k.val + 1, hk⟩ := by
       simp only [companionMatrixInv_apply, companionMatrix_apply, hj, hk, ↓reduceIte,
         ↓reduceDIte]
-      rw [neg_mul_neg, mul_assoc, hunit_mul, mul_one]
+      rw [neg_mul_neg, mul_assoc, hc.val_inv_mul, mul_one]
     have hkj : k ≠ j := fun h ↦ absurd (h ▸ hk) hj
     simp only [hfirst, hkj, ↓reduceIte]
     rw [Finset.sum_eq_single ⟨k.val + 1, hk⟩]
@@ -88,7 +85,7 @@ private theorem companionMatrixInv_mul_companionMatrix_last {n : ℕ} (hn : 0 < 
   · have hfirst : companionMatrixInv hn c hc k ⟨0, hn⟩ * companionMatrix c ⟨0, hn⟩ j = 1 := by
       simp only [companionMatrixInv_apply, companionMatrix_apply, hj, hk, ↓reduceIte,
         ↓reduceDIte]
-      rw [neg_mul_neg, hunit_mul]
+      rw [neg_mul_neg, hc.val_inv_mul]
     have hkj : k = j := Fin.ext (by omega)
     rw [hfirst, Finset.sum_eq_zero, add_zero]
     · simp only [hkj, ↓reduceIte]
@@ -137,8 +134,7 @@ private theorem companionMatrix_mul_companionMatrixInv_zero {n : ℕ} (hn : 0 < 
     simp only [hil, ↓reduceIte]
     rw [Finset.sum_eq_zero, add_zero]
     · rw [hl0]
-      exact (congrArg (· * (↑hc.unit⁻¹ : R)) hc.unit_spec.symm).trans
-        (by rw [← Units.val_mul, mul_inv_cancel, Units.val_one])
+      exact hc.mul_val_inv
     · intro k hk
       have hklast : k.val ≠ last.val := fun h ↦ (Finset.mem_erase.mp hk).1 (Fin.ext h)
       have hkn : k.val + 1 < n := by omega

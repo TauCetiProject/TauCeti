@@ -104,4 +104,13 @@ theorem zpowersMulSemiringAction_smul_neg_one {R : Type*} [Semiring R] (σ : R �
     (ofAdd (-1 : ℤ) : Multiplicative ℤ) • r = σ.symm r :=
   (zpowersMulSemiringAction_smul σ (-1) r).trans (by rw [zpow_neg_one, RingAut.inv_apply])
 
+/-- The generator `ofAdd 1` acts on `R` under `σ.zpowersMulSemiringAction` in the same way
+`ofAdd (-1)` acts under `σ.symm.zpowersMulSemiringAction`. -/
+theorem zpowersMulSemiringAction_smul_one_eq_symm_smul_neg_one {R : Type*} [Semiring R]
+    (σ : R ≃+* R) (r : R) :
+    (letI := σ.zpowersMulSemiringAction; (ofAdd (1 : ℤ) : Multiplicative ℤ) • r) =
+      (letI := σ.symm.zpowersMulSemiringAction; (ofAdd (-1 : ℤ) : Multiplicative ℤ) • r) :=
+  (σ.zpowersMulSemiringAction_smul_one r).trans
+    (σ.symm.zpowersMulSemiringAction_smul_neg_one r).symm
+
 end RingEquiv

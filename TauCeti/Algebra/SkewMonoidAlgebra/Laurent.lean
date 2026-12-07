@@ -20,8 +20,8 @@ semiring of finite Laurent operators. The generator is a unit and satisfies
 uniquely once the image of `Φ` is specified as a unit satisfying this single relation.
 In particular, the relation for negative powers is a consequence, not additional data.
 
-For a ring automorphism `σ`, supply the action
-`MulSemiringAction.compHom R (zpowersHom (RingAut R) σ)` explicitly. This realizes
+For a ring automorphism `σ`, supply the action `σ.zpowersMulSemiringAction`
+(`RingEquiv.zpowersMulSemiringAction`) explicitly. This realizes
 `R[Φ, Φ⁻¹; σ]` without a second carrier or a competing multiplication. The nonnegative
 operators embed by the inclusion of natural exponents in integer exponents. To use this
 `SkewPolynomial` API downstream, enable the restricted action with

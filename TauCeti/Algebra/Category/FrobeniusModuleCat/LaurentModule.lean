@@ -405,10 +405,78 @@ def toSkewLaurentModule (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ)
     FrobeniusModuleCat (σ : R →+* R) ⥤ ModuleCat.{u} (SkewMonoidAlgebra R (Multiplicative ℤ)) :=
   toEquivariantModule σ hσ ⋙ EquivariantModuleCat.toModuleSkewMonoidAlgebra R (Multiplicative ℤ)
 
+-- Exposed so that `((ofSkewLaurentModule σ hσ).obj X).carrier` has underlying type
+-- `EquivariantModuleCat.ofModule R (Multiplicative ℤ) X`.
 /-- The functor viewing a left `R[Φ, Φ⁻¹; σ]`-module as a difference module over `(R, σ)`. -/
+@[expose]
 def ofSkewLaurentModule (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r) :
     ModuleCat.{u} (SkewMonoidAlgebra R (Multiplicative ℤ)) ⥤ FrobeniusModuleCat (σ : R →+* R) :=
   EquivariantModuleCat.ofModuleSkewMonoidAlgebra R (Multiplicative ℤ) ⋙ ofEquivariantModule σ hσ
+
+/-- On objects, `ofSkewLaurentModule` reconstructs the difference module from
+`EquivariantModuleCat.ofModule R (Multiplicative ℤ) X`. -/
+theorem ofSkewLaurentModule_obj
+    (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
+    (X : ModuleCat.{u} (SkewMonoidAlgebra R (Multiplicative ℤ))) :
+    (ofSkewLaurentModule σ hσ).obj X =
+      ofEquivariantModuleObj σ hσ
+        (EquivariantModuleCat.ofModule R (Multiplicative ℤ) X) :=
+  (rfl)
+
+/-- On morphisms, `ofSkewLaurentModule` factors through `ofModuleSkewMonoidAlgebra` and
+`ofEquivariantModule`. -/
+theorem ofSkewLaurentModule_map
+    (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
+    {X Y : ModuleCat.{u} (SkewMonoidAlgebra R (Multiplicative ℤ))} (f : X ⟶ Y) :
+    (ofSkewLaurentModule σ hσ).map f =
+      (ofEquivariantModule σ hσ).map
+        ((EquivariantModuleCat.ofModuleSkewMonoidAlgebra R (Multiplicative ℤ)).map f) :=
+  (rfl)
+
+/-- On morphisms, `ofSkewLaurentModule` applies the underlying `R[Φ, Φ⁻¹; σ]`-linear map. -/
+@[simp]
+theorem ofSkewLaurentModule_map_hom_apply
+    (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
+    {X Y : ModuleCat.{u} (SkewMonoidAlgebra R (Multiplicative ℤ))} (f : X ⟶ Y)
+    (x : ((ofSkewLaurentModule σ hσ).obj X).carrier) :
+    EquivariantModuleCat.ofModuleAddEquiv
+        (((ofSkewLaurentModule σ hσ).map f).hom.f.hom x) =
+      f.hom (EquivariantModuleCat.ofModuleAddEquiv x) :=
+  EquivariantModuleCat.ofModuleSkewMonoidAlgebra_map_hom_apply f x
+
+/-- On a left `R[Φ, Φ⁻¹; σ]`-module viewed as a difference module, the Frobenius acts by
+multiplication by the shift unit `Φ = shiftUnit R`. -/
+@[simp]
+theorem frobenius_ofSkewLaurentModule_obj
+    (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
+    (X : ModuleCat.{u} (SkewMonoidAlgebra R (Multiplicative ℤ)))
+    (x : ((ofSkewLaurentModule σ hσ).obj X).carrier) :
+    EquivariantModuleCat.ofModuleAddEquiv
+        (((ofSkewLaurentModule σ hσ).obj X).frobenius x) =
+      (shiftUnit R : SkewMonoidAlgebra R (Multiplicative ℤ)) •
+        EquivariantModuleCat.ofModuleAddEquiv x :=
+  (congrArg EquivariantModuleCat.ofModuleAddEquiv
+    (frobenius_ofEquivariantModuleObj σ hσ
+      (EquivariantModuleCat.ofModule R (Multiplicative ℤ) X) x)).trans
+    ((EquivariantModuleCat.ofModuleAddEquiv_smul_eq_of_smul (ofAdd (1 : ℤ)) x).trans
+      (by rw [coe_shiftUnit, of_apply]))
+
+/-- On a left `R[Φ, Φ⁻¹; σ]`-module viewed as a difference module, the inverse Frobenius acts
+by multiplication by `(shiftUnit R)⁻¹`. -/
+@[simp]
+theorem frobeniusEquiv_symm_ofSkewLaurentModule_obj
+    (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
+    (X : ModuleCat.{u} (SkewMonoidAlgebra R (Multiplicative ℤ)))
+    (x : ((ofSkewLaurentModule σ hσ).obj X).carrier) :
+    EquivariantModuleCat.ofModuleAddEquiv
+        (((ofSkewLaurentModule σ hσ).obj X).frobeniusEquiv.symm x) =
+      (↑(shiftUnit R)⁻¹ : SkewMonoidAlgebra R (Multiplicative ℤ)) •
+        EquivariantModuleCat.ofModuleAddEquiv x :=
+  (congrArg EquivariantModuleCat.ofModuleAddEquiv
+    (frobeniusEquiv_symm_ofEquivariantModuleObj σ hσ
+      (EquivariantModuleCat.ofModule R (Multiplicative ℤ) X) x)).trans
+    ((EquivariantModuleCat.ofModuleAddEquiv_smul_eq_of_smul (ofAdd (-1 : ℤ)) x).trans
+      (by rw [coe_shiftUnit_inv, of_apply]))
 
 /-- Difference modules over `(R, σ)` are equivalent to left modules over the skew Laurent
 operator ring `R[Φ, Φ⁻¹; σ]`. -/
@@ -461,6 +529,7 @@ theorem toSkewLaurentModule_map_hom_apply
 
 /-- The monomial `a Φʲ` acts on `(toSkewLaurentModule σ hσ).obj M` by `m ↦ a • Φʲ(m)` for all
 `j : ℤ`. -/
+@[simp]
 theorem toSkewLaurentModule_single_smul
     (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
     (M : FrobeniusModuleCat (σ : R →+* R)) (j : ℤ) (a : R)
@@ -471,7 +540,7 @@ theorem toSkewLaurentModule_single_smul
     (congrArg (a • ·) (frobeniusEndUnit_zpow_apply σ M j m))
 
 /-- The monomial `a Φʲ` for `j : ℕ` acts by `m ↦ a • Φ^[j](m)`. -/
-@[simp]
+@[simp↓]
 theorem toSkewLaurentModule_single_natCast_smul
     (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
     (M : FrobeniusModuleCat (σ : R →+* R)) (j : ℕ) (a : R)
@@ -483,6 +552,7 @@ theorem toSkewLaurentModule_single_natCast_smul
 
 /-- The generator `Φ = shiftUnit R` acts on `(toSkewLaurentModule σ hσ).obj M` by
 `M.frobenius`. -/
+@[simp↓]
 theorem toSkewLaurentModule_shiftUnit_smul
     (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
     (M : FrobeniusModuleCat (σ : R →+* R)) (m : (toSkewLaurentModule σ hσ).obj M) :
@@ -492,6 +562,7 @@ theorem toSkewLaurentModule_shiftUnit_smul
 
 /-- The inverse generator `Φ⁻¹ = (shiftUnit R)⁻¹` acts on `(toSkewLaurentModule σ hσ).obj M`
 by `M.frobeniusEquiv.symm`. -/
+@[simp↓]
 theorem toSkewLaurentModule_shiftUnit_inv_smul
     (hσ : ∀ r : R, (ofAdd (1 : ℤ) : Multiplicative ℤ) • r = σ r)
     (M : FrobeniusModuleCat (σ : R →+* R)) (m : (toSkewLaurentModule σ hσ).obj M) :
@@ -630,14 +701,6 @@ section Reversal
 
 variable {R : Type u} [CommRing R] (σ : R ≃+* R)
 
-/-- The generator `ofAdd 1` acts on `R` under `σ.zpowersMulSemiringAction` in the same way
-`ofAdd (-1)` acts under `σ.symm.zpowersMulSemiringAction`. -/
-theorem zpowersMulSemiringAction_one_eq_symm_neg_one (r : R) :
-    (letI := σ.zpowersMulSemiringAction; (ofAdd (1 : ℤ) : Multiplicative ℤ) • r) =
-      (letI := σ.symm.zpowersMulSemiringAction; (ofAdd (-1 : ℤ) : Multiplicative ℤ) • r) :=
-  (σ.zpowersMulSemiringAction_smul_one r).trans
-    (σ.symm.zpowersMulSemiringAction_smul_neg_one r).symm
-
 /-- Reversing a difference module and its Laurent operator leaves the operator's action on
 the common carrier unchanged. -/
 theorem toSkewLaurentModule_reverse_smul (M : FrobeniusModuleCat (σ : R →+* R))
@@ -645,7 +708,7 @@ theorem toSkewLaurentModule_reverse_smul (M : FrobeniusModuleCat (σ : R →+* R
     let instFwd := σ.zpowersMulSemiringAction
     let instRev := σ.symm.zpowersMulSemiringAction
     let e := @SkewMonoidAlgebra.laurentReverseEquiv R R _ _ instFwd instRev (RingEquiv.refl R)
-      (zpowersMulSemiringAction_one_eq_symm_neg_one σ)
+      σ.zpowersMulSemiringAction_smul_one_eq_symm_smul_neg_one
     let X := (@toSkewLaurentModule R _ σ instFwd σ.zpowersMulSemiringAction_smul_one).obj M
     let Y := (@toSkewLaurentModule R _ σ.symm instRev
       σ.symm.zpowersMulSemiringAction_smul_one).obj ((reverse σ).obj M)
@@ -676,8 +739,8 @@ theorem toSkewLaurentModule_reverse_smul (M : FrobeniusModuleCat (σ : R →+* R
   | single n r =>
     obtain ⟨j, rfl⟩ := ofAdd.surjective n
     have he : e (single (ofAdd j) r) = single (ofAdd (-j)) r :=
-      (@SkewMonoidAlgebra.laurentReverseEquiv_single R R _ _ instFwd instRev
-        (RingEquiv.refl R) (zpowersMulSemiringAction_one_eq_symm_neg_one σ) (ofAdd j) r).trans
+      (@SkewMonoidAlgebra.laurentReverseEquiv_single R R _ _ instFwd instRev (RingEquiv.refl R)
+        σ.zpowersMulSemiringAction_smul_one_eq_symm_smul_neg_one (ofAdd j) r).trans
           (congrArg (single · r) (ofAdd_neg j).symm)
     have hrev : ((reverse σ).obj M).frobeniusEquiv.toEquiv = M.frobeniusEquiv.toEquiv.symm :=
       congrArg LinearEquiv.toEquiv (reverse_frobeniusEquiv M)

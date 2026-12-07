@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Ring.Action.End
 public import Mathlib.Algebra.SkewMonoidAlgebra.Basic
 public import Mathlib.RingTheory.WittVector.Complete
+public import TauCeti.Algebra.Ring.Action.End
 public import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!
@@ -68,7 +69,7 @@ namespace DieudonneRing
 the Frobenius automorphism `σ`; the integer analogue of `RingHom.powersMulSemiringAction`. It is
 not an instance; it is the twist defining the skew Laurent polynomial ring `𝕎 k [F, F⁻¹; σ]`. -/
 abbrev frobeniusZPowAction : MulSemiringAction (Multiplicative ℤ) (𝕎 k) :=
-  MulSemiringAction.compHom (𝕎 k) (zpowersHom (RingAut (𝕎 k)) (frobeniusEquiv p k))
+  (frobeniusEquiv p k).zpowersMulSemiringAction
 
 attribute [local instance] frobeniusZPowAction
 
@@ -217,7 +218,7 @@ theorem val_V :
 /-- `F ξ = σ(ξ) F`. -/
 theorem F_mul_C (ξ : 𝕎 k) : F p k * C p k ξ = C p k (frobenius ξ) * F p k := by
   apply val_injective
-  simp [frobeniusZPowAction_smul_def]
+  simp
 
 /-- `V σ(ξ) = ξ V`. -/
 theorem V_mul_C_frobenius (ξ : 𝕎 k) : V p k * C p k (frobenius ξ) = C p k ξ * V p k := by
@@ -233,7 +234,7 @@ theorem F_mul_V : F p k * V p k = p := by
   rw [map_mul, map_natCast, val_F, val_V, SkewMonoidAlgebra.single_mul_single,
     ← SkewMonoidAlgebra.single_nat]
   congr 1
-  simp [frobeniusZPowAction_smul_def]
+  simp
 
 /-- `V F = p`. -/
 @[simp]
