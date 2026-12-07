@@ -114,9 +114,9 @@ theorem injOn_toReal_inv_strichartzAdmissiblePairs :
   rintro ⟨q, r⟩ ⟨hq, hr, -⟩ ⟨q', r'⟩ ⟨hq', hr', -⟩ h
   simp only [Prod.map_apply, Prod.mk.injEq] at h ⊢
   have key : ∀ {s t : ℝ≥0∞}, 2 ≤ s → 2 ≤ t → (s⁻¹).toReal = (t⁻¹).toReal → s = t :=
-    fun hs ht hst ↦ inv_inj.1 <| (ENNReal.toReal_eq_toReal_iff'
-      (ENNReal.inv_ne_top.2 (two_pos.trans_le hs).ne')
-      (ENNReal.inv_ne_top.2 (two_pos.trans_le ht).ne')).1 hst
+    fun hs ht hst ↦ (ENNReal.one_div_toReal_inj (two_pos.trans_le hs).ne'
+      (two_pos.trans_le ht).ne').1 (by rwa [one_div, one_div, ← ENNReal.toReal_inv,
+        ← ENNReal.toReal_inv])
   exact ⟨key hq hq' h.1, key hr hr' h.2⟩
 
 /-- The reciprocals `(1 / q, 1 / r)` of the pairs with `2 ≤ q, r` satisfying a condition `R` on
