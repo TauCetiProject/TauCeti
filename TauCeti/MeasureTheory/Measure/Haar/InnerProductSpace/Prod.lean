@@ -109,6 +109,7 @@ almost everywhere strongly measurable on `WithLp 2 (U × V)`. -/
 theorem MeasureTheory.AEStronglyMeasurable.withLp_prod_smul (hg : AEStronglyMeasurable g volume)
     (hf : AEStronglyMeasurable f volume) :
     AEStronglyMeasurable (fun z : WithLp 2 (U × V) ↦ g z.fst • f z.snd) volume :=
-  (hg.comp_fst.smul hf.comp_snd).comp_measurePreserving (volume_preserving_ofLp U V)
+  by simpa only [Function.comp_def, Pi.smul_apply', WithLp.ofLp_fst, WithLp.ofLp_snd] using
+    (hg.comp_fst.smul hf.comp_snd).comp_measurePreserving (volume_preserving_ofLp U V)
 
 end Tensor

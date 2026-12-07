@@ -29,7 +29,11 @@ either composite of the two is the full transform `𝓕 f`
 on `α` and the volume of `D`, the partial transform of an almost everywhere strongly measurable
 function is almost everywhere strongly measurable
 (`MeasureTheory.AEStronglyMeasurable.fourier_prod_right`), and likewise on `D × α` for the
-transform in the first variable (`MeasureTheory.AEStronglyMeasurable.fourier_prod_left`).
+transform in the first variable (`MeasureTheory.AEStronglyMeasurable.fourier_prod_left`). On
+`WithLp 2 (E × D)` itself both named partial transforms of an almost everywhere strongly
+measurable function are almost everywhere strongly measurable
+(`MeasureTheory.AEStronglyMeasurable.partialFourierSnd`,
+`MeasureTheory.AEStronglyMeasurable.partialFourierFst`).
 A partial transform sends a tensor product to the tensor product with the transformed factor
 (`Real.partialFourierSnd_prod_smul`). For complete
 `F`, applied twice it reflects its own variable at a point
@@ -243,6 +247,32 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.fourier_prod_left {α : Type*}
   -- Swap the factors, apply the second-variable statement, and swap back.
   ((hf.comp_measurePreserving Measure.measurePreserving_swap).fourier_prod_right
     ).comp_measurePreserving Measure.measurePreserving_swap
+
+/-- The partial Fourier transform `Real.partialFourierSnd f` in the second variable of an almost
+everywhere strongly measurable function `f` on `WithLp 2 (E × D)` is almost everywhere strongly
+measurable. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.partialFourierSnd
+    {f : WithLp 2 (E × D) → F} (hf : AEStronglyMeasurable f volume) :
+    AEStronglyMeasurable (partialFourierSnd f) volume := by
+  -- Pull `f` back to `E × D`, take the partial transform there, and push it forward again.
+  have hf' : AEStronglyMeasurable (f ∘ toLp 2) ((volume : Measure E).prod (volume : Measure D)) :=
+    hf.comp_measurePreserving (volume_preserving_toLp E D)
+  have h := hf'.fourier_prod_right.comp_measurePreserving (volume_preserving_ofLp E D)
+  rw [funext (partialFourierSnd_apply f)]
+  simpa only [Function.comp_def, ofLp_fst, ofLp_snd] using h
+
+/-- The partial Fourier transform `Real.partialFourierFst f` in the first variable of an almost
+everywhere strongly measurable function `f` on `WithLp 2 (E × D)` is almost everywhere strongly
+measurable. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.partialFourierFst
+    {f : WithLp 2 (E × D) → F} (hf : AEStronglyMeasurable f volume) :
+    AEStronglyMeasurable (partialFourierFst f) volume := by
+  -- Pull `f` back to `E × D`, take the partial transform there, and push it forward again.
+  have hf' : AEStronglyMeasurable (f ∘ toLp 2) ((volume : Measure E).prod (volume : Measure D)) :=
+    hf.comp_measurePreserving (volume_preserving_toLp E D)
+  have h := hf'.fourier_prod_left.comp_measurePreserving (volume_preserving_ofLp E D)
+  rw [funext (partialFourierFst_apply f)]
+  simpa only [Function.comp_def, ofLp_fst, ofLp_snd] using h
 
 variable [CompleteSpace F]
 

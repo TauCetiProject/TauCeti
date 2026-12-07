@@ -37,4 +37,4 @@ theorem TauCeti.eLpNorm_withLp_prod_smul [ContinuousENorm 𝕜] [ContinuousENorm
       eLpNorm g r volume * eLpNorm f r volume := by
   rw [← eLpNorm_comp_measurePreserving (hg.withLp_prod_smul hf) (volume_preserving_toLp U V),
     Measure.volume_eq_prod]
-  exact eLpNorm_prod_smul hg hf
+  simpa only [Function.comp_def, WithLp.toLp_fst, WithLp.toLp_snd] using eLpNorm_prod_smul hg hf

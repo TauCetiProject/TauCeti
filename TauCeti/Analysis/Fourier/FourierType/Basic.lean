@@ -9,8 +9,6 @@ public import Mathlib.Analysis.Fourier.FourierTransform
 public import TauCeti.MeasureTheory.Function.Lp.Operator.TensorExtension.Basic
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.LpSeminorm.Count
-import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
-import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.Analysis.Fourier.HausdorffYoung
 import TauCeti.MeasureTheory.Function.Lp.BoundedContinuous
@@ -48,11 +46,10 @@ The basic examples are:
 * every complex Hilbert space at `(2, 2)` with constant `1`, by Plancherel's theorem
   (`TauCeti.fourierBound_two_two`);
 * the scalar field at `(p, p')` for `1 ≤ p ≤ 2` with constant `1`, by the Hausdorff–Young
-  inequality (`TauCeti.fourierBound_complex`).
-* every complex Banach space on a zero-dimensional space with constant `1`, where the Fourier
-  integral is the identity (`TauCeti.fourierBound_of_finrank_eq_zero`).
-
-The constant `1` at `(1, ∞)` is optimal for a nonzero space (`TauCeti.FourierBound.one_le`).
+  inequality (`TauCeti.fourierBound_complex`);
+* every complex Banach space on a zero-dimensional space at all exponents `(p, q)` with
+  constant `1`, where the Fourier integral is the identity
+  (`TauCeti.fourierBound_of_finrank_eq_zero`).
 
 A Fourier bound for a nonzero `X` restricts to scalar functions `φ ⊗ x`, `‖x‖ = 1`, so it is a
 Fourier bound for the scalar field (`TauCeti.FourierBound.complex`). By the failure of the
@@ -80,7 +77,7 @@ public section
 noncomputable section
 
 open MeasureTheory Filter Topology Set ContinuousLinearMap
-open scoped ENNReal NNReal FourierTransform SchwartzMap
+open scoped ENNReal NNReal FourierTransform
 
 namespace TauCeti
 
@@ -125,10 +122,6 @@ theorem fourierBound_iff : FourierBound X V p q A ↔
 theorem FourierBound.mono (h : FourierBound X V p q A) (hAB : A ≤ B) : FourierBound X V p q B :=
   let ⟨U, hUA, hU⟩ := h
   ⟨U, hUA.trans hAB, hU⟩
-
-/-- Every constant is a Fourier bound for the zero space `X` of values. -/
-theorem fourierBound_of_subsingleton_codomain [Subsingleton X] : FourierBound X V p q A :=
-  .intro 0 (by simp) fun _ _ ↦ ae_of_all _ fun _ ↦ Subsingleton.elim _ _
 
 /-- A Fourier bound bounds the Fourier integral on `L¹ ∩ Lᵖ`: `‖𝓕 f‖_q ≤ A ‖f‖_p`. -/
 theorem FourierBound.eLpNorm_fourier_le (h : FourierBound X V p q A) {f : V → X}
@@ -221,8 +214,7 @@ theorem _root_.LinearIsometryEquiv.fourierBound_domain {W : Type*} [NormedAddCom
   · rwa [opNorm_comp_linearIsometryEquiv, opNorm_linearIsometryEquiv_comp]
   -- `C f = f ∘ L`, whose Fourier transform is `𝓕 f ∘ L`.
   have hCf : (C f : V → X) =ᵐ[volume] f ∘ L := Lp.coeFn_compMeasurePreservingₗᵢEquiv ℂ _ _ _ f
-  have hCf₁ : Integrable (C f : V → X) :=
-    ((hL.integrable_comp_emb L.toHomeomorph.measurableEmbedding).2 hf).congr hCf.symm
+  have hCf₁ : Integrable (C f : V → X) := (hL.integrable_comp_of_integrable hf).congr hCf.symm
   have hF (v : V) : 𝓕 (C f : V → X) v = 𝓕 (f : W → X) (L v) := by
     rw [Real.fourier_congr_ae hCf, Real.fourier_comp_linearIsometry]
   have hUC : (U (C f) : V → X) ∘ L.symm =ᵐ[volume] 𝓕 (C f : V → X) ∘ L.symm :=
@@ -255,16 +247,31 @@ theorem fourierBound_one_top [CompleteSpace X] : FourierBound X V 1 ∞ 1 :=
     simpa using eLpNorm_fourier_top_le f
 
 /-- On a zero-dimensional space the Fourier integral is the identity, so every complex Banach space
-has the Fourier bound `1` there at all exponents `(p, q)` with `p < ∞`. -/
-theorem fourierBound_of_finrank_eq_zero [CompleteSpace X] (hV : Module.finrank ℝ V = 0)
-    (hp : p ≠ ∞) : FourierBound X V p q 1 := by
-  refine (fourierBound_congr_of_finrank_eq (V := EuclideanSpace ℝ (Fin 0)) (by simp [hV])).1
-    (fourierBound_of_forall_eLpNorm_fourier_le hp fun f _ _ => ?_)
-  -- The volume of `ℝ⁰` is the Dirac mass at `0`, so both norms are `‖f 0‖`.
-  rw [volume_euclideanSpace_eq_dirac, eLpNorm_dirac _ _ (zero_lt_one.trans_le Fact.out).ne',
-    eLpNorm_dirac _ _ (zero_lt_one.trans_le Fact.out).ne', Real.fourier_eq,
-    volume_euclideanSpace_eq_dirac, integral_dirac]
-  simp
+has the Fourier bound `1` there at all exponents `(p, q)`. -/
+theorem fourierBound_of_finrank_eq_zero [CompleteSpace X] (hV : Module.finrank ℝ V = 0) :
+    FourierBound X V p q 1 := by
+  refine (fourierBound_congr_of_finrank_eq (V := EuclideanSpace ℝ (Fin 0)) (by simp [hV])).1 ?_
+  -- The volume of `ℝ⁰` is the Dirac mass at `0`, so every `Lʳ` seminorm, `r ≠ 0`, is the norm of
+  -- the value at `0`, and the Fourier integral is the identity.
+  have hnorm (g : EuclideanSpace ℝ (Fin 0) → X) {r : ℝ≥0∞} (hr : r ≠ 0) :
+      eLpNorm g r volume = ‖g 0‖ₑ := by
+    rw [volume_euclideanSpace_eq_dirac, eLpNorm_dirac _ _ hr]
+  have hF (g : EuclideanSpace ℝ (Fin 0) → X) : 𝓕 g = g := by
+    ext w
+    rw [Real.fourier_eq, volume_euclideanSpace_eq_dirac, integral_dirac, Subsingleton.elim w 0]
+    simp
+  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+  have hq₀ : q ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+  -- Hence the identity on almost everywhere equivalence classes is an isometry `Lᵖ → L^q`.
+  let U : Lp X p (volume : Measure (EuclideanSpace ℝ (Fin 0))) →L[ℂ] Lp X q volume :=
+    LinearMap.mkContinuous
+      { toFun f := ⟨f.val, Lp.mem_Lp_iff_eLpNorm_lt_top.2 (by rw [hnorm _ hq₀]; exact eNorm_lt_top)⟩
+        map_add' _ _ := rfl
+        map_smul' _ _ := rfl }
+      1 fun f ↦ by
+        rw [one_mul, Lp.norm_def, Lp.norm_def, hnorm _ hp₀, hnorm _ hq₀]
+        rfl
+  exact .intro U (LinearMap.mkContinuous_norm_le _ zero_le_one _) fun f _ ↦ by rw [hF]; rfl
 
 /-- Every complex Hilbert space has the Fourier bound `1` at `(2, 2)`, by Plancherel's theorem
 `‖𝓕 f‖₂ = ‖f‖₂` on `L¹ ∩ L²`. -/
@@ -302,20 +309,6 @@ theorem FourierBound.eLpNorm_fourier_complex_le [CompleteSpace X] [Nontrivial X]
 theorem FourierBound.complex [CompleteSpace X] [Nontrivial X] (hp : p ≠ ∞)
     (h : FourierBound X V p q A) : FourierBound ℂ V p q A :=
   fourierBound_of_forall_eLpNorm_fourier_le hp fun _ hφ hφp => h.eLpNorm_fourier_complex_le hφ hφp
-
-/-- **Fourier bounds at `(1, ∞)` are at least `1`.** For a nonzero space, testing on the Gaussian
-`g`, which has `‖𝓕 g‖_∞ = ‖g‖₁ = 1`, shows `1 ≤ A`. This is attained: `‖𝓕 f‖_∞ ≤ ‖f‖₁`
-(`TauCeti.fourierBound_one_top`). -/
-theorem FourierBound.one_le [CompleteSpace X] [Nontrivial X] (h : FourierBound X V 1 ∞ A) :
-    1 ≤ A := by
-  set g : 𝓢(V, ℂ) := SchwartzMap.gaussian (b := Real.pi) (by simpa using Real.pi_pos)
-  have key := h.eLpNorm_fourier_complex_le g.integrable (g.memLp 1)
-  rw [← SchwartzMap.fourier_coe, SchwartzMap.fourier_gaussian_pi,
-    SchwartzMap.eLpNorm_gaussian_pi ENNReal.top_ne_zero,
-    SchwartzMap.eLpNorm_gaussian_pi one_ne_zero] at key
-  simp only [ENNReal.toReal_top, ENNReal.inv_top, ENNReal.toReal_zero, Real.rpow_zero,
-    ENNReal.toReal_one, inv_one, Real.one_rpow, ENNReal.ofReal_one, mul_one] at key
-  exact_mod_cast key
 
 /-- **Fourier type needs `p ≤ 2`.** On a nontrivial space `V`, a nonzero complex Banach space with
 a Fourier bound at the conjugate exponents `(p, p')` has `p ≤ 2`. -/
