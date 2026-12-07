@@ -33,7 +33,7 @@ theorem derivedLength_le_compositionLength (G : Type u) [Group G] [Finite G] :
       derivedLength H ≤ compositionLength H from this _ G rfl
   intro n
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     intro H _ _ hcard
     by_cases hsolv : Group.IsSolvable H
     · letI := hsolv
