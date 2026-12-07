@@ -26,6 +26,10 @@ through `m`, at the *same* modulus, is nontrivial at each place of the modulus.
 
 The conventions are those of `New.Data.TameChar` and `New.Data.MFoldTwist` in
 `grh/src/New/Reduction/Data/LevelAndTwists.lean` of lsernau/grh-lean (`72fead1`).
+The comparison of nearby powers, `NormOneTameCharacter.residueCharacterAt_zpow_eq_zpow_iff`, is
+the local step of `New.Data.isRamifiedRatio_quotientRatio` and
+`New.Data.isRamifiedRatio_turnRatio` there, as adapted in TauCetiProject/TauCeti#50328 by
+sqrt-of-2.
 -/
 
 public section
@@ -168,6 +172,26 @@ theorem orderOf_residueCharacter_pos (ξ : NormOneTameCharacter K L Q) (w : Q) :
   refine ⟨Nat.card (IsLocalRing.ResidueField (w.val.adicCompletionIntegers L))ˣ,
     Nat.card_pos, fun u ↦ ?_⟩
   rw [← map_pow, pow_card_eq_one', map_one]
+
+/-- If the residue character at each `w ∈ Q` has order greater than `N`, two integer powers of
+the residue character at `w` whose exponents differ by at most `N` agree exactly when the
+exponents agree or `w ∉ Q`. -/
+theorem residueCharacterAt_zpow_eq_zpow_iff (ξ : NormOneTameCharacter K L Q)
+    (w : HeightOneSpectrum (𝓞 L)) {N : ℕ}
+    (horder : ∀ hw : w ∈ Q, N < orderOf (ξ.residueCharacter ⟨w, hw⟩)) {i j : ℤ}
+    (hij : (j - i).natAbs ≤ N) :
+    ξ.residueCharacterAt w ^ i = ξ.residueCharacterAt w ^ j ↔ i = j ∨ w ∉ Q := by
+  by_cases hw : w ∈ Q
+  · simp only [hw, not_true_eq_false, or_false, ξ.residueCharacterAt_of_mem hw]
+    refine ⟨fun heq ↦ ?_, fun h ↦ congrArg _ h⟩
+    -- equal powers force the order to divide `j - i`, which is shorter than the order
+    have hdvd := Int.natCast_dvd.mp (Int.modEq_iff_dvd.mp (zpow_eq_zpow_iff_modEq.mp heq))
+    by_contra hne
+    have hpos : 0 < (j - i).natAbs := Int.natAbs_pos.mpr (sub_ne_zero.mpr (Ne.symm hne))
+    have hle := Nat.le_of_dvd hpos hdvd
+    have hlt := horder hw
+    omega
+  · simp [hw]
 
 end NormOneTameCharacter
 

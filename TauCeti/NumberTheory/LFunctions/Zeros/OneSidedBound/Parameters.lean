@@ -31,8 +31,9 @@ exponent `s : ℕ` then determines the numbers
 This file proves the elementary facts about them: `d ≡ 7 (mod 8)` and `d > 64`; the bounds
 `27 s < l₀ s ≤ 81 s`; every prime `p` of `q₁ s` divides `q₀`, divides `(d + 1) / 4` and has
 `(p / d) = 1` (by reciprocity for the Jacobi symbol, since `d ≡ -1 (mod 4p)`), so a prime with
-`(p / d) ≠ 1` is at least `11`; `q₁ s` is prime to `d` and `q₁ s · d ∣ q₂ s`; and no power of
-`d` is `-1` modulo `q₀`, since `d ^ 2 ≡ 1` but `d ≢ -1`.
+`(p / d) ≠ 1` is at least `11`; `q₁ s` is prime to `d` and `q₁ s · d ∣ q₂ s`;
+`8 · 2 ^ e < q₂ (22 e)`; and no power of `d` is `-1` modulo `q₀`, since `d ^ 2 ≡ 1` but
+`d ≢ -1`.
 
 ## Main definitions
 
@@ -351,6 +352,16 @@ theorem q₁_mul_d_dvd_q₂ (s : ℕ) : P.q₁ s * P.d ∣ P.q₂ s := by
   -- regroup `q₂ s` as `q₀ · q₀ ^ (s + 5) · d ^ (s + 6)`, matching `q₀ · towerDeg s · d` factorwise
   rw [q₁_def, q₂_def, show (P.q₀ * P.d) ^ (s + 6) = P.q₀ * P.q₀ ^ (s + 5) * P.d ^ (s + 6) by ring]
   exact mul_dvd_mul (mul_dvd_mul_left _ hT) (dvd_pow_self _ (by omega))
+
+/-- `8 · 2 ^ e < q₂ (22 e)`: at tower exponent `22 e`, the modulus `q₂` exceeds eight times
+`2 ^ e`. -/
+theorem eight_mul_pow_two_lt_q₂ (e : ℕ) : 8 * 2 ^ e < P.q₂ (22 * e) := by
+  have hbase : 2 ≤ P.q₀ * P.d :=
+    ((by decide : 2 ≤ 1680).trans P.le_q₀).trans (Nat.le_mul_of_pos_right _ P.prime_d.pos)
+  calc
+    8 * 2 ^ e = 2 ^ (3 + e) := by rw [pow_add]; norm_num
+    _ < 2 ^ (22 * e + 6) := Nat.pow_lt_pow_right (by decide) (by omega)
+    _ ≤ P.q₂ (22 * e) := by rw [q₂_def]; exact Nat.pow_le_pow_left hbase _
 
 /-- No power of `d` is `-1` modulo `q₀`: `d ^ 2 = 1` in `ZMod q₀`, so every power of `d` is `1`
 or `d`, and neither is `-1` since `q₀ ∤ 2` and `q₀ ∤ d + 1`. -/
