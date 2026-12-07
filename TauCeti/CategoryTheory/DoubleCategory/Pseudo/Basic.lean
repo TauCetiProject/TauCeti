@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Iso
+public import Mathlib.CategoryTheory.EqToHom
 
 /-!
 # Pseudo double categories: data, axioms, frame transport, and globular cells
@@ -288,6 +288,52 @@ theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.cast_inj
 
 end CellCast
 
+/-! ### Loose-boundary cell transport -/
+
+section CellCastLoose
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategoryStruct.{u, v, w, x} D]
+  {a b c d : D} {m m' m'' : Loose a b} {n n' n'' : Loose c d} {f : a ⟶ c} {g : b ⟶ d}
+
+/-- Transport a cell along equalities of its top and bottom loose boundaries. -/
+def _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.castLoose
+    (α : Cell m n f g) (hm : m = m') (hn : n = n') : Cell m' n' f g := by
+  subst hm hn
+  exact α
+
+@[simp]
+theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.castLoose_rfl (α : Cell m n f g) :
+    α.castLoose rfl rfl = α :=
+  (rfl)
+
+@[simp]
+theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.castLoose_castLoose
+    (α : Cell m n f g) (hm : m = m') (hn : n = n') (hm' : m' = m'') (hn' : n' = n'') :
+    (α.castLoose hm hn).castLoose hm' hn' = α.castLoose (hm.trans hm') (hn.trans hn') := by
+  subst hm hn hm' hn'
+  rfl
+
+@[simp]
+theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.castLoose_inj
+    (hm : m = m') (hn : n = n') {α β : Cell m n f g} :
+    α.castLoose hm hn = β.castLoose hm hn ↔ α = β := by
+  subst hm hn
+  rfl
+
+theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.castLoose_heq
+    (α : Cell m n f g) (hm : m = m') (hn : n = n') : α.castLoose hm hn ≍ α := by
+  subst hm hn
+  rfl
+
+/-- Move loose-boundary transport across an equality using the symmetric boundary equalities. -/
+theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.castLoose_eq_iff
+    (α : Cell m n f g) (β : Cell m' n' f g) (hm : m = m') (hn : n = n') :
+    α.castLoose hm hn = β ↔ α = β.castLoose hm.symm hn.symm := by
+  subst hm hn
+  rfl
+
+end CellCastLoose
+
 namespace PseudoDoubleCategory
 
 section CompCast
@@ -569,5 +615,21 @@ theorem LooseHom.comp_def {a b : D} {m n p : LooseHom a b} (α : m ⟶ n) (β : 
   Globular.comp_def α β
 
 end LooseHom
+
+namespace PseudoDoubleCategory
+
+/-- A naturality square with equality globular sides commutes exactly when its cells agree
+heterogeneously. -/
+theorem vcomp_eqToHom_eq_eqToHom_vcomp_iff_heq {D : Type u} [Category.{v} D]
+    [PseudoDoubleCategory.{u, v, w, x} D] {a b c d : D}
+    {m m' : Loose a b} {n n' : Loose c d} {f : a ⟶ c} {g : b ⟶ d}
+    (hm : m = m') (hn : n = n') (α : Cell m n f g) (β : Cell m' n' f g) :
+    vcomp α (eqToHom (C := LooseHom c d) hn) (Category.comp_id f) (Category.comp_id g) =
+      vcomp (eqToHom (C := LooseHom a b) hm) β (Category.id_comp f) (Category.id_comp g) ↔
+      α ≍ β := by
+  subst hm hn
+  simp [eqToHom_refl]
+
+end PseudoDoubleCategory
 
 end TauCeti

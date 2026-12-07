@@ -25,15 +25,17 @@ edge category designated tight and its horizontal edge category designated loose
 to designate the horizontal edges tight) induces a strict pseudo double category
 `TauCeti.OfStrictDouble S`, and conversely every strict pseudo double category `D` gives a
 `TauCeti.StrictDoubleCategory` (`TauCeti.PseudoDoubleCategory.Strict.toStrictDoubleCategory D`).
-Both round trips are constructed:
+The round-trip comparisons are:
 * `TauCeti.OfStrictDouble.strictDoubleIso`: a strict double isomorphism between `S` and the strict
   double category associated to `OfStrictDouble S`.
-* Mutually inverse strict pseudofunctors between `LooseBicat D` and `LooseBicat (OfStrictDouble S)`,
-  and between `LooseBicat (OfStrictDouble S)` and `S.HorizontalBicategory`.
+* Inverse tight functors and inverse strict pseudofunctors on `LooseBicat` compare `D` with
+  `OfStrictDouble (PseudoDoubleCategory.Strict.toStrictDoubleCategory D)`.
+* Inverse strict pseudofunctors compare `LooseBicat (OfStrictDouble S)` with
+  `S.HorizontalBicategory`.
 
-Finally, for the double category of commutative squares `TauCeti.CommSqDbl C` of a category `C`,
-every cell type is a subsingleton, `LooseBicat (CommSqDbl C)` is locally discrete, and mutually
-inverse strict pseudofunctors identify `LooseBicat (CommSqDbl C)` with `LocallyDiscrete C`.
+Finally, for the double category of commutative squares `TauCeti.CommSqDouble C` of a category `C`,
+every cell type is a subsingleton, `LooseBicat (CommSqDouble C)` is locally discrete, and mutually
+inverse strict pseudofunctors identify `LooseBicat (CommSqDouble C)` with `LocallyDiscrete C`.
 
 ## References
 
@@ -53,62 +55,6 @@ namespace TauCeti
 
 open CategoryTheory PseudoDoubleCategoryStruct
 open scoped PseudoDoubleCategoryStruct
-
-/-! ### Loose-boundary cell transport -/
-
-section CellCastLoose
-
-variable {D : Type u} [Category.{v} D] [PseudoDoubleCategoryStruct.{u, v, w, x} D]
-  {a b c d : D} {m m' m'' : Loose a b} {n n' n'' : Loose c d} {f : a ⟶ c} {g : b ⟶ d}
-
-/-- Transport a cell along equalities of its top and bottom loose boundaries. -/
-def _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.castLoose
-    (α : Cell m n f g) (hm : m = m') (hn : n = n') : Cell m' n' f g := by
-  subst hm hn
-  exact α
-
-@[simp]
-theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.castLoose_rfl (α : Cell m n f g) :
-    α.castLoose rfl rfl = α :=
-  (rfl)
-
-@[simp]
-theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.castLoose_castLoose
-    (α : Cell m n f g) (hm : m = m') (hn : n = n') (hm' : m' = m'') (hn' : n' = n'') :
-    (α.castLoose hm hn).castLoose hm' hn' = α.castLoose (hm.trans hm') (hn.trans hn') := by
-  subst hm hn hm' hn'
-  rfl
-
-@[simp]
-theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.castLoose_inj
-    (hm : m = m') (hn : n = n') {α β : Cell m n f g} :
-    α.castLoose hm hn = β.castLoose hm hn ↔ α = β := by
-  subst hm hn
-  rfl
-
-theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.castLoose_heq
-    (α : Cell m n f g) (hm : m = m') (hn : n = n') : α.castLoose hm hn ≍ α := by
-  subst hm hn
-  rfl
-
-/-- Move loose-boundary transport across an equality using the symmetric boundary equalities. -/
-theorem _root_.TauCeti.PseudoDoubleCategoryStruct.Cell.castLoose_eq_iff
-    (α : Cell m n f g) (β : Cell m' n' f g) (hm : m = m') (hn : n = n') :
-    α.castLoose hm hn = β ↔ α = β.castLoose hm.symm hn.symm := by
-  subst hm hn
-  rfl
-
-end CellCastLoose
-
-theorem vcomp_eqToHom_eq_eqToHom_vcomp_iff {D : Type u} [Category.{v} D]
-    [PseudoDoubleCategory.{u, v, w, x} D] {a b c d : D}
-    {m m' : Loose a b} {n n' : Loose c d} {f : a ⟶ c} {g : b ⟶ d}
-    (hm : m = m') (hn : n = n') (α : Cell m n f g) (β : Cell m' n' f g) :
-    vcomp α (eqToHom (C := LooseHom c d) hn) (Category.comp_id f) (Category.comp_id g) =
-      vcomp (eqToHom (C := LooseHom a b) hm) β (Category.id_comp f) (Category.id_comp g) ↔
-      α = β.castLoose hm.symm hn.symm := by
-  subst hm hn
-  simp [eqToHom_refl]
 
 /-! ### Strict pseudo double categories -/
 
@@ -140,18 +86,23 @@ section StrictLemmas
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
   [PseudoDoubleCategory.Strict D]
 
+/-- In a strict pseudo double category the left unitor is the equality isomorphism. -/
 theorem leftUnitorIso_toIso_eq_eqToIso {a b : D} (m : Loose a b) :
     (leftUnitorIso m).toIso = eqToIso (C := LooseHom a b) (Strict.looseId_comp m) :=
   Iso.ext (by simp [Strict.leftUnitor_eqToHom])
 
+/-- In a strict pseudo double category the right unitor is the equality isomorphism. -/
 theorem rightUnitorIso_toIso_eq_eqToIso {a b : D} (m : Loose a b) :
     (rightUnitorIso m).toIso = eqToIso (C := LooseHom a b) (Strict.looseComp_id m) :=
   Iso.ext (by simp [Strict.rightUnitor_eqToHom])
 
+/-- In a strict pseudo double category the associator is the equality isomorphism. -/
 theorem associatorIso_toIso_eq_eqToIso {a b c d : D}
     (m : Loose a b) (n : Loose b c) (p : Loose c d) :
     (associatorIso m n p).toIso = eqToIso (C := LooseHom a d) (Strict.looseComp_assoc m n p) :=
   Iso.ext (by simp [Strict.associator_eqToHom])
+
+namespace Strict
 
 @[simp]
 theorem leftUnitorInv_eqToHom {a b : D} (m : Loose a b) :
@@ -167,6 +118,8 @@ theorem rightUnitorInv_eqToHom {a b : D} (m : Loose a b) :
 theorem associatorInv_eqToHom {a b c d : D} (m : Loose a b) (n : Loose b c) (p : Loose c d) :
     associatorInv m n p = eqToHom (C := LooseHom a d) (Strict.looseComp_assoc m n p).symm := by
   simpa using congrArg Iso.inv (associatorIso_toIso_eq_eqToIso m n p)
+
+end Strict
 
 end StrictLemmas
 
@@ -258,15 +211,13 @@ def toStrictDoubleCategory :
       _ _ _ _ _ _).2 ?_
     have h := PseudoDoubleCategory.leftUnitor_naturality α
     rw [leftUnitor_eqToHom (D := D) p, leftUnitor_eqToHom (D := D) q] at h
-    exact (heq_of_eq ((vcomp_eqToHom_eq_eqToHom_vcomp_iff _ _ _ _).1 h)).trans
-      (Cell.castLoose_heq _ _ _)
+    exact (vcomp_eqToHom_eq_eqToHom_vcomp_iff_heq _ _ _ _).1 h
   hComp_hId {a b c d p q l r} α := by
     refine (DoubleCategoryStruct.Cell.eq_cast_iff_heq (D := toStrictDoubleStruct D)
       _ _ _ _ _ _).2 ?_
     have h := PseudoDoubleCategory.rightUnitor_naturality α
     rw [rightUnitor_eqToHom (D := D) p, rightUnitor_eqToHom (D := D) q] at h
-    exact (heq_of_eq ((vcomp_eqToHom_eq_eqToHom_vcomp_iff _ _ _ _).1 h)).trans
-      (Cell.castLoose_heq _ _ _)
+    exact (vcomp_eqToHom_eq_eqToHom_vcomp_iff_heq _ _ _ _).1 h
   vId_vComp {a b c d p q l r} α :=
     (DoubleCategoryStruct.Cell.eq_cast_iff_heq (D := toStrictDoubleStruct D) _ _ _ _ _ _).2
       ((PseudoDoubleCategory.vcomp_heq_vcomp (cellId p) α rfl rfl
@@ -282,8 +233,7 @@ def toStrictDoubleCategory :
       _ _ _ _ _ _).2 ?_
     have h := PseudoDoubleCategory.associator_naturality α β γ
     rw [associator_eqToHom (D := D) p q r, associator_eqToHom (D := D) p' q' r'] at h
-    exact (heq_of_eq ((vcomp_eqToHom_eq_eqToHom_vcomp_iff _ _ _ _).1 h)).trans
-      (Cell.castLoose_heq _ _ _)
+    exact (vcomp_eqToHom_eq_eqToHom_vcomp_iff_heq _ _ _ _).1 h
   vComp_assoc {a b c d e f g k p q r t l m n l' m' n'} α β γ :=
     (DoubleCategoryStruct.Cell.eq_cast_iff_heq (D := toStrictDoubleStruct D) _ _ _ _ _ _).2
       ((heq_of_eq (PseudoDoubleCategory.vcomp_assoc α β γ rfl rfl rfl rfl
@@ -596,7 +546,7 @@ variable {O : Type u} {H : Category.{w} O} {V : Category.{v} O}
 
 /-- A strict double category `S` is strictly double-isomorphic to the strict double category
 recovered from `OfStrictDouble S`. -/
-@[expose]
+@[expose, simps hom_hMap hom_vMap hom_map inv_hMap inv_vMap inv_map]
 def strictDoubleIso :
     StrictDoubleIso S (PseudoDoubleCategory.Strict.toStrictDoubleCategory (OfStrictDouble S)) where
   hom :=
@@ -718,11 +668,13 @@ theorem ofHorizontalBicategory_map₂ {a b : S.HorizontalBicategory} {m n : a �
 @[simp]
 theorem toHorizontalBicategory_comp_ofHorizontalBicategory :
     (toHorizontalBicategory S).comp (ofHorizontalBicategory S) = StrictPseudofunctor.id _ :=
+  -- Projection equations leave reflexive HEq goals: both maps retain the underlying cell.
   StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ .rfl) (fun _ ↦ by simp; rfl)
 
 @[simp]
 theorem ofHorizontalBicategory_comp_toHorizontalBicategory :
     (ofHorizontalBicategory S).comp (toHorizontalBicategory S) = StrictPseudofunctor.id _ :=
+  -- Projection equations leave reflexive HEq goals: both maps retain the underlying cell.
   StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ .rfl) (fun α ↦ by cases α; simp; rfl)
 
 end RoundTrip
@@ -862,7 +814,7 @@ theorem PseudoDoubleCategory.Strict.ofStrictDouble_leftUnitorInv
     {a b : OfStrictDouble (PseudoDoubleCategory.Strict.toStrictDoubleCategory D)} (m : Loose a b) :
     leftUnitorInv m = leftUnitorInv (D := D) m :=
   (vIdCast_toStrict_eq_eqToHom (D := D) _).trans
-    (PseudoDoubleCategory.leftUnitorInv_eqToHom (D := D) m).symm
+    (PseudoDoubleCategory.Strict.leftUnitorInv_eqToHom (D := D) m).symm
 
 @[simp]
 theorem PseudoDoubleCategory.Strict.ofStrictDouble_rightUnitor
@@ -875,7 +827,7 @@ theorem PseudoDoubleCategory.Strict.ofStrictDouble_rightUnitorInv
     {a b : OfStrictDouble (PseudoDoubleCategory.Strict.toStrictDoubleCategory D)} (m : Loose a b) :
     rightUnitorInv m = rightUnitorInv (D := D) m :=
   (vIdCast_toStrict_eq_eqToHom (D := D) _).trans
-    (PseudoDoubleCategory.rightUnitorInv_eqToHom (D := D) m).symm
+    (PseudoDoubleCategory.Strict.rightUnitorInv_eqToHom (D := D) m).symm
 
 @[simp]
 theorem PseudoDoubleCategory.Strict.ofStrictDouble_associator
@@ -890,7 +842,7 @@ theorem PseudoDoubleCategory.Strict.ofStrictDouble_associatorInv
     (m : Loose a b) (n : Loose b c) (p : Loose c d) :
     associatorInv m n p = associatorInv (D := D) m n p :=
   (vIdCast_toStrict_eq_eqToHom (D := D) _).trans
-    (PseudoDoubleCategory.associatorInv_eqToHom (D := D) m n p).symm
+    (PseudoDoubleCategory.Strict.associatorInv_eqToHom (D := D) m n p).symm
 
 variable (D)
 
@@ -918,29 +870,21 @@ def PseudoDoubleCategory.Strict.toOfStrictDoubleBicat :
     map_id _ := rfl
     map_comp _ _ := rfl
     map₂_whisker_left {a b c} m {n n'} α := by
-      have hEq : ∀ {X Y : (⟨⟨a.obj⟩⟩ : LooseBicat
-          (OfStrictDouble (PseudoDoubleCategory.Strict.toStrictDoubleCategory D))) ⟶ ⟨⟨c.obj⟩⟩}
-          (h₁ : X = X) (h₂ : Y = Y) (f : X ⟶ Y), f = eqToHom h₁ ≫ f ≫ eqToHom h₂ :=
-        fun _ _ _ ↦ by simp
       exact ((((LooseBicat.whiskerLeft_def (D := D) m α).trans
         (PseudoDoubleCategory.Strict.ofStrictDouble_whiskerLeft (D := D)
           (a := ⟨a.obj⟩) (b := ⟨b.obj⟩) (c := ⟨c.obj⟩) m α).symm).trans
         (LooseBicat.whiskerLeft_def
           (D := OfStrictDouble (PseudoDoubleCategory.Strict.toStrictDoubleCategory D))
           (a := ⟨⟨a.obj⟩⟩) (b := ⟨⟨b.obj⟩⟩) (c := ⟨⟨c.obj⟩⟩) m α).symm).trans
-        (hEq _ _ _))
+        ((conj_eqToHom_iff_heq' _ _ _ _).2 HEq.rfl))
     map₂_whisker_right {a b c} {m m'} α n := by
-      have hEq : ∀ {X Y : (⟨⟨a.obj⟩⟩ : LooseBicat
-          (OfStrictDouble (PseudoDoubleCategory.Strict.toStrictDoubleCategory D))) ⟶ ⟨⟨c.obj⟩⟩}
-          (h₁ : X = X) (h₂ : Y = Y) (f : X ⟶ Y), f = eqToHom h₁ ≫ f ≫ eqToHom h₂ :=
-        fun _ _ _ ↦ by simp
       exact ((((LooseBicat.whiskerRight_def (D := D) α n).trans
         (PseudoDoubleCategory.Strict.ofStrictDouble_whiskerRight (D := D)
           (a := ⟨a.obj⟩) (b := ⟨b.obj⟩) (c := ⟨c.obj⟩) α n).symm).trans
         (LooseBicat.whiskerRight_def
           (D := OfStrictDouble (PseudoDoubleCategory.Strict.toStrictDoubleCategory D))
           (a := ⟨⟨a.obj⟩⟩) (b := ⟨⟨b.obj⟩⟩) (c := ⟨⟨c.obj⟩⟩) α n).symm).trans
-        (hEq _ _ _)) }
+        ((conj_eqToHom_iff_heq' _ _ _ _).2 HEq.rfl)) }
 
 /-- The inverse strict pseudofunctor identifying
 `LooseBicat (OfStrictDouble (toStrictDoubleCategory D))` with `LooseBicat D`. -/
@@ -967,23 +911,19 @@ def PseudoDoubleCategory.Strict.ofStrictDoubleBicat :
     map_id _ := rfl
     map_comp _ _ := rfl
     map₂_whisker_left {a b c} m {n n'} α := by
-      have hEq : ∀ {X Y : (⟨a.obj.obj⟩ : LooseBicat D) ⟶ ⟨c.obj.obj⟩} (h₁ : X = X) (h₂ : Y = Y)
-          (f : X ⟶ Y), f = eqToHom h₁ ≫ f ≫ eqToHom h₂ := fun _ _ _ ↦ by simp
       exact ((((LooseBicat.whiskerLeft_def
         (D := OfStrictDouble (PseudoDoubleCategory.Strict.toStrictDoubleCategory D))
         m α).trans (PseudoDoubleCategory.Strict.ofStrictDouble_whiskerLeft (D := D) m α)).trans
         (LooseBicat.whiskerLeft_def (D := D)
           (a := ⟨a.obj.obj⟩) (b := ⟨b.obj.obj⟩) (c := ⟨c.obj.obj⟩) m α).symm).trans
-        (hEq _ _ _))
+        ((conj_eqToHom_iff_heq' _ _ _ _).2 HEq.rfl))
     map₂_whisker_right {a b c} {m m'} α n := by
-      have hEq : ∀ {X Y : (⟨a.obj.obj⟩ : LooseBicat D) ⟶ ⟨c.obj.obj⟩} (h₁ : X = X) (h₂ : Y = Y)
-          (f : X ⟶ Y), f = eqToHom h₁ ≫ f ≫ eqToHom h₂ := fun _ _ _ ↦ by simp
       exact ((((LooseBicat.whiskerRight_def
         (D := OfStrictDouble (PseudoDoubleCategory.Strict.toStrictDoubleCategory D))
         α n).trans (PseudoDoubleCategory.Strict.ofStrictDouble_whiskerRight (D := D) α n)).trans
         (LooseBicat.whiskerRight_def (D := D)
           (a := ⟨a.obj.obj⟩) (b := ⟨b.obj.obj⟩) (c := ⟨c.obj.obj⟩) α n).symm).trans
-        (hEq _ _ _)) }
+        ((conj_eqToHom_iff_heq' _ _ _ _).2 HEq.rfl)) }
 
 @[simp]
 theorem PseudoDoubleCategory.Strict.toOfStrictDoubleBicat_obj (a : LooseBicat D) :
@@ -1025,12 +965,14 @@ theorem PseudoDoubleCategory.Strict.ofStrictDoubleBicat_map₂
 theorem PseudoDoubleCategory.Strict.toOfStrictDoubleBicat_comp_ofStrictDoubleBicat :
     (PseudoDoubleCategory.Strict.toOfStrictDoubleBicat D).comp
       (PseudoDoubleCategory.Strict.ofStrictDoubleBicat D) = StrictPseudofunctor.id _ :=
+  -- Projection equations leave reflexive HEq goals: both maps retain the underlying cell.
   StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ .rfl) (fun _ ↦ by simp; rfl)
 
 @[simp]
 theorem PseudoDoubleCategory.Strict.ofStrictDoubleBicat_comp_toOfStrictDoubleBicat :
     (PseudoDoubleCategory.Strict.ofStrictDoubleBicat D).comp
       (PseudoDoubleCategory.Strict.toOfStrictDoubleBicat D) = StrictPseudofunctor.id _ :=
+  -- Projection equations leave reflexive HEq goals: both maps retain the underlying cell.
   StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ .rfl) (fun _ ↦ by simp; rfl)
 
 end DoubleRoundTrip
@@ -1038,20 +980,22 @@ end DoubleRoundTrip
 /-! ### The double category of commutative squares -/
 
 /-- The strict pseudo double category of commutative squares in a category `C`. -/
-abbrev CommSqDbl (C : Type u) [Category.{v} C] :=
+abbrev CommSqDouble (C : Type u) [Category.{v} C] :=
   OfStrictDouble (StrictDoubleCategory.commutativeSquares C)
 
-namespace CommSqDbl
+namespace CommSqDouble
 
 variable {C : Type u} [Category.{v} C]
 
-instance subsingletonCell {a b c d : CommSqDbl C}
+/-- A commutative square has at most one cell. -/
+instance subsingletonCell {a b c d : CommSqDouble C}
     (m : Loose a b) (n : Loose c d) (f : a ⟶ c) (g : b ⟶ d) :
     Subsingleton (Cell m n f g) :=
   inferInstanceAs (Subsingleton ((StrictDoubleCategory.commutativeSquares C).Cell m n f g))
 
+/-- The loose bicategory of commutative squares is locally discrete. -/
 instance isLocallyDiscreteLooseBicat :
-    Bicategory.IsLocallyDiscrete (LooseBicat (CommSqDbl C)) := fun _ _ ↦
+    Bicategory.IsLocallyDiscrete (LooseBicat (CommSqDouble C)) := fun _ _ ↦
   { subsingleton := fun _ _ ↦
       inferInstanceAs (Subsingleton ((StrictDoubleCategory.commutativeSquares C).Cell _ _ _ _))
     eq_of_hom := fun α ↦ by
@@ -1060,10 +1004,10 @@ instance isLocallyDiscreteLooseBicat :
 
 variable (C)
 
-/-- The strict pseudofunctor identifying `LooseBicat (CommSqDbl C)` with `LocallyDiscrete C`. -/
+/-- The strict pseudofunctor identifying `LooseBicat (CommSqDouble C)` with `LocallyDiscrete C`. -/
 @[expose]
 def toLocallyDiscrete :
-    StrictPseudofunctor (LooseBicat (CommSqDbl C)) (LocallyDiscrete C) :=
+    StrictPseudofunctor (LooseBicat (CommSqDouble C)) (LocallyDiscrete C) :=
   StrictPseudofunctor.mk'' {
     obj a := ⟨a.obj.obj⟩
     map f := f.toLoc
@@ -1078,10 +1022,10 @@ def toLocallyDiscrete :
     map₂_whisker_right _ _ := Subsingleton.elim _ _ }
 
 /-- The inverse strict pseudofunctor identifying `LocallyDiscrete C` with
-`LooseBicat (CommSqDbl C)`. -/
+`LooseBicat (CommSqDouble C)`. -/
 @[expose]
 noncomputable def ofLocallyDiscrete :
-    StrictPseudofunctor (LocallyDiscrete C) (LooseBicat (CommSqDbl C)) :=
+    StrictPseudofunctor (LocallyDiscrete C) (LooseBicat (CommSqDouble C)) :=
   StrictPseudofunctor.mk'' {
     obj a := ⟨⟨a.as⟩⟩
     map f := f.as
@@ -1095,14 +1039,25 @@ noncomputable def ofLocallyDiscrete :
     map₂_whisker_right _ _ := Subsingleton.elim _ _ }
 
 @[simp]
-theorem toLocallyDiscrete_obj (a : LooseBicat (CommSqDbl C)) :
+theorem toLocallyDiscrete_obj (a : LooseBicat (CommSqDouble C)) :
     (toLocallyDiscrete C).obj a = ⟨a.obj.obj⟩ :=
   (rfl)
 
 @[simp]
-theorem toLocallyDiscrete_map {a b : LooseBicat (CommSqDbl C)} (f : a ⟶ b) :
+theorem toLocallyDiscrete_map {a b : LooseBicat (CommSqDouble C)} (f : a ⟶ b) :
     (toLocallyDiscrete C).map f = f.toLoc :=
   (rfl)
+
+/-- On cells the comparison sends the commutative square to its equality of loose edges. -/
+@[simp]
+theorem toLocallyDiscrete_map₂ {a b : LooseBicat (CommSqDouble C)}
+    {m n : a ⟶ b} (α : m ⟶ n) :
+    (toLocallyDiscrete C).map₂ α = eqToHom (Discrete.ext (by
+      -- The target equality still carries the functor object wrappers; compute those endpoints.
+      change m = n
+      have h := StrictDoubleCategory.commutativeSquares.w α
+      simpa using h)) :=
+  rfl
 
 @[simp]
 theorem ofLocallyDiscrete_obj (a : LocallyDiscrete C) :
@@ -1117,6 +1072,7 @@ theorem ofLocallyDiscrete_map {a b : LocallyDiscrete C} (f : a ⟶ b) :
 @[simp]
 theorem toLocallyDiscrete_comp_ofLocallyDiscrete :
     (toLocallyDiscrete C).comp (ofLocallyDiscrete C) = StrictPseudofunctor.id _ :=
+  -- After the projection equations, the cell equality follows from uniqueness of square cells.
   StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ .rfl) (fun _ ↦ by
     simp only [StrictPseudofunctor.comp_map₂, StrictPseudofunctor.id_map₂]
     exact heq_of_eq (Subsingleton.elim _ _))
@@ -1124,10 +1080,11 @@ theorem toLocallyDiscrete_comp_ofLocallyDiscrete :
 @[simp]
 theorem ofLocallyDiscrete_comp_toLocallyDiscrete :
     (ofLocallyDiscrete C).comp (toLocallyDiscrete C) = StrictPseudofunctor.id _ :=
+  -- After the projection equations, the cell equality follows from uniqueness of square cells.
   StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ .rfl) (fun _ ↦ by
     simp only [StrictPseudofunctor.comp_map₂, StrictPseudofunctor.id_map₂]
     exact heq_of_eq (Subsingleton.elim _ _))
 
-end CommSqDbl
+end CommSqDouble
 
 end TauCeti
