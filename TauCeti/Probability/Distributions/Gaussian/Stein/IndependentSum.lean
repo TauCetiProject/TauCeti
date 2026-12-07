@@ -8,7 +8,6 @@ module
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Stein.Wasserstein
 import Mathlib.Probability.Independence.Integration
-import TauCeti.Analysis.Calculus.MeanValue.Quadratic
 import TauCeti.Probability.Moments.AbsThird
 
 /-!
@@ -40,8 +39,8 @@ and `f′` `2`-Lipschitz.
 
 The Stein operator is expanded by leaving one summand out. With `Wᵢ = W - Xᵢ`, which is
 independent of `Xᵢ`, the centring of `Xᵢ` and the first-order Taylor bound
-`|f(Wᵢ + Xᵢ) - f(Wᵢ) - Xᵢ f′(Wᵢ)| ≤ Xᵢ²` (the quadratic mean value inequality
-`Convex.norm_image_sub_sub_le_of_lipschitzOnWith`) give
+`|f(Wᵢ + Xᵢ) - f(Wᵢ) - Xᵢ f′(Wᵢ)| ≤ Xᵢ²` (`TauCeti.Probability.abs_sub_sub_mul_deriv_le_sq`, from
+the quadratic mean value inequality `Convex.norm_image_sub_sub_le_of_lipschitzOnWith`) give
 
     E[Xᵢ f(W)] = E Xᵢ² · E f′(Wᵢ) + E[Xᵢ Rᵢ],   |Rᵢ| ≤ Xᵢ²,
 
@@ -75,23 +74,30 @@ variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsProbabil
 is at most the cube of the increment: `|h (f (x + h) - f x - h f′(x))| ≤ |h|³`. -/
 private theorem norm_mul_sub_sub_mul_deriv_le {f : ℝ → ℝ} (hf : f ∈ steinClass) (x h : ℝ) :
     ‖h * (f (x + h) - f x - h * deriv f x)‖ ≤ |h| ^ 3 := by
-  obtain ⟨hfd, -, -, hf3⟩ := mem_steinClass.1 hf
-  -- `f′`, as a continuous linear map `ℝ →L[ℝ] ℝ`, is `2`-Lipschitz, so the quadratic mean value
-  -- inequality bounds the Taylor remainder by `(2 / 2) h²`
-  have hlip : LipschitzWith 2 fun w => ContinuousLinearMap.toSpanSingleton ℝ (deriv f w) :=
-    .of_dist_le_mul fun a b => by
-      rw [dist_eq_norm, ← ContinuousLinearMap.toSpanSingleton_sub,
-        ContinuousLinearMap.norm_toSpanSingleton, ← dist_eq_norm]
-      exact hf3.dist_le_mul a b
-  have hR := convex_univ.norm_image_sub_sub_le_of_lipschitzOnWith
-    (fun w _ => (hfd w).hasDerivAt.hasFDerivAt.hasFDerivWithinAt) hlip.lipschitzOnWith
-    (Set.mem_univ x) (Set.mem_univ x) (Set.mem_univ (x + h))
-  simp only [add_sub_cancel_left, sub_self, norm_zero, zero_add,
-    ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul, NNReal.coe_ofNat] at hR
-  rw [norm_mul, pow_succ', Real.norm_eq_abs]
-  refine mul_le_mul_of_nonneg_left (hR.trans_eq ?_) (abs_nonneg h)
-  rw [Real.norm_eq_abs]
-  ring
+  rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, pow_succ', sq_abs]
+  exact mul_le_mul_of_nonneg_left (abs_sub_sub_mul_deriv_le_sq hf x h) (abs_nonneg h)
+
+omit [IsProbabilityMeasure P] in
+/-- The derivative of a function in the Stein class is bounded, so its composite with an
+almost everywhere measurable `Y` is integrable for a finite measure. -/
+private theorem integrable_deriv_comp_of_mem_steinClass [IsFiniteMeasure P] {f : ℝ → ℝ}
+    (hf : f ∈ steinClass) {Y : Ω → ℝ} (hY : AEMeasurable Y P) :
+    Integrable (fun ω => deriv f (Y ω)) P := by
+  obtain ⟨-, -, hf2, hf3⟩ := mem_steinClass.1 hf
+  exact .of_bound (hf3.continuous.comp_aestronglyMeasurable hY.aestronglyMeasurable) √(2 / π)
+    (.of_forall fun ω => hf2 (Y ω))
+
+omit [IsProbabilityMeasure P] in
+/-- A function in the Stein class is bounded by `1`, so `X f(Y)` is integrable for integrable `X`
+and almost everywhere measurable `Y`. -/
+private theorem integrable_mul_comp_of_mem_steinClass {f : ℝ → ℝ} (hf : f ∈ steinClass)
+    {X Y : Ω → ℝ} (hX : Integrable X P) (hY : AEMeasurable Y P) :
+    Integrable (fun ω => X ω * f (Y ω)) P := by
+  obtain ⟨hfd, hf1, -, -⟩ := mem_steinClass.1 hf
+  exact hX.abs.mono' (hX.aestronglyMeasurable.mul
+    (hfd.continuous.comp_aestronglyMeasurable hY.aestronglyMeasurable)) (.of_forall fun ω => by
+      rw [Real.norm_eq_abs, abs_mul]
+      exact mul_le_of_le_one_right (abs_nonneg _) (hf1 _))
 
 /-- **The leave-one-out expansion.** Let `X` and `V` be independent, with `X` centred and with a
 finite third moment, and let `f` be in the Stein class. Then
@@ -101,7 +107,7 @@ private theorem integral_mul_comp_add_eq {f : ℝ → ℝ} (hf : f ∈ steinClas
     (hXV : IndepFun X V P) (hX : MemLp X 3 P) (hV : AEMeasurable V P) (hX0 : ∫ ω, X ω ∂P = 0) :
     ∫ ω, X ω * f (V ω + X ω) ∂P = (∫ ω, X ω ^ 2 ∂P) * (∫ ω, deriv f (V ω) ∂P) +
       ∫ ω, X ω * (f (V ω + X ω) - f (V ω) - X ω * deriv f (V ω)) ∂P := by
-  obtain ⟨hfd, hf1, hf2, hf3⟩ := mem_steinClass.1 hf
+  obtain ⟨hfd, -, hf2, hf3⟩ := mem_steinClass.1 hf
   have hXm : AEMeasurable X P := hX.aestronglyMeasurable.aemeasurable
   have hX1 : Integrable X P := hX.integrable (by norm_num)
   have hfV : AEStronglyMeasurable (fun ω => f (V ω)) P :=
@@ -109,9 +115,7 @@ private theorem integral_mul_comp_add_eq {f : ℝ → ℝ} (hf : f ∈ steinClas
   have hDV : AEStronglyMeasurable (fun ω => deriv f (V ω)) P :=
     hf3.continuous.comp_aestronglyMeasurable hV.aestronglyMeasurable
   have hI1 : Integrable (fun ω => X ω * f (V ω)) P :=
-    hX1.abs.mono' (hX1.aestronglyMeasurable.mul hfV) (.of_forall fun ω => by
-      rw [Real.norm_eq_abs, abs_mul]
-      exact mul_le_of_le_one_right (abs_nonneg _) (hf1 _))
+    integrable_mul_comp_of_mem_steinClass hf hX1 hV
   have hI2 : Integrable (fun ω => X ω ^ 2 * deriv f (V ω)) P :=
     ((hX.mono_exponent (by norm_num : (2 : ℝ≥0∞) ≤ 3)).integrable_sq.const_mul √(2 / π)).mono'
       ((hXm.pow_const 2).aestronglyMeasurable.mul hDV) (.of_forall fun ω => by
@@ -119,8 +123,7 @@ private theorem integral_mul_comp_add_eq {f : ℝ → ℝ} (hf : f ∈ steinClas
         exact mul_le_mul_of_nonneg_right (hf2 _) (sq_nonneg _))
   have hI3 : Integrable
       (fun ω => X ω * (f (V ω + X ω) - f (V ω) - X ω * deriv f (V ω))) P := by
-    refine (by simpa using hX.integrable_norm_pow' (p := 3) :
-      Integrable (fun ω => |X ω| ^ 3) P).mono' (hX1.aestronglyMeasurable.mul ?_)
+    refine (hX.integrable_abs_pow (p := 3)).mono' (hX1.aestronglyMeasurable.mul ?_)
       (.of_forall fun ω => norm_mul_sub_sub_mul_deriv_le hf (V ω) (X ω))
     exact ((hfd.continuous.comp_aestronglyMeasurable (hV.add hXm).aestronglyMeasurable).sub
       hfV).sub (hX1.aestronglyMeasurable.mul hDV)
@@ -150,15 +153,14 @@ private theorem abs_integral_sq_mul_integral_deriv_sub_integral_mul_le {f : ℝ 
     (hV : AEMeasurable V P) (hX0 : ∫ ω, X ω ∂P = 0) :
     |(∫ ω, X ω ^ 2 ∂P) * (∫ ω, deriv f (V ω + X ω) ∂P) - ∫ ω, X ω * f (V ω + X ω) ∂P| ≤
       2 * ((∫ ω, X ω ^ 2 ∂P) * ∫ ω, |X ω| ∂P) + ∫ ω, |X ω| ^ 3 ∂P := by
-  obtain ⟨-, -, hf2, hf3⟩ := mem_steinClass.1 hf
+  obtain ⟨-, -, -, hf3⟩ := mem_steinClass.1 hf
   have hXm : AEMeasurable X P := hX.aestronglyMeasurable.aemeasurable
-  have hDm (Y : Ω → ℝ) (hY : AEMeasurable Y P) : Integrable (fun ω => deriv f (Y ω)) P :=
-    .of_bound (hf3.continuous.comp_aestronglyMeasurable hY.aestronglyMeasurable) √(2 / π)
-      (.of_forall fun ω => hf2 (Y ω))
   -- `|E f′(V + X) - E f′(V)| ≤ 2 E|X|`, since `f′` is `2`-Lipschitz
   have hD : |∫ ω, deriv f (V ω + X ω) ∂P - ∫ ω, deriv f (V ω) ∂P| ≤ 2 * ∫ ω, |X ω| ∂P := by
-    have hDW : Integrable (fun ω => deriv f (V ω + X ω)) P := hDm _ (hV.add hXm)
-    rw [← integral_sub hDW (hDm V hV), ← integral_const_mul, ← Real.norm_eq_abs]
+    have hDW : Integrable (fun ω => deriv f (V ω + X ω)) P :=
+      integrable_deriv_comp_of_mem_steinClass hf (hV.add hXm)
+    rw [← integral_sub hDW (integrable_deriv_comp_of_mem_steinClass hf hV), ← integral_const_mul,
+      ← Real.norm_eq_abs]
     refine norm_integral_le_of_norm_le ((hX.integrable (by norm_num)).abs.const_mul 2)
       (.of_forall fun ω => ?_)
     simpa [Real.dist_eq] using hf3.dist_le_mul (V ω + X ω) (V ω)
@@ -166,7 +168,7 @@ private theorem abs_integral_sq_mul_integral_deriv_sub_integral_mul_le {f : ℝ 
   have hJ : |∫ ω, X ω * (f (V ω + X ω) - f (V ω) - X ω * deriv f (V ω)) ∂P| ≤
       ∫ ω, |X ω| ^ 3 ∂P := by
     rw [← Real.norm_eq_abs]
-    exact norm_integral_le_of_norm_le (by simpa using hX.integrable_norm_pow' (p := 3))
+    exact norm_integral_le_of_norm_le (hX.integrable_abs_pow (p := 3))
       (.of_forall fun ω => norm_mul_sub_sub_mul_deriv_le hf (V ω) (X ω))
   have hA : 0 ≤ ∫ ω, X ω ^ 2 ∂P := integral_nonneg fun ω => sq_nonneg _
   rw [integral_mul_comp_add_eq hf hXV hX hV hX0]
@@ -191,19 +193,12 @@ theorem abs_integral_deriv_sub_mul_le_of_iIndepFun {f : ℝ → ℝ} (hf : f ∈
     |∫ ω, (deriv f (∑ i, X i ω) - (∑ i, X i ω) * f (∑ i, X i ω)) ∂P| ≤
       2 * ∑ i, (∫ ω, X i ω ^ 2 ∂P) * (∫ ω, |X i ω| ∂P) + ∑ i, ∫ ω, |X i ω| ^ 3 ∂P := by
   classical
-  obtain ⟨hfd, hf1, hf2, hf3⟩ := mem_steinClass.1 hf
   have hXm (i : ι) : AEMeasurable (X i) P := (hX i).aestronglyMeasurable.aemeasurable
   have hW : AEMeasurable (fun ω => ∑ i, X i ω) P := Finset.aemeasurable_fun_sum _ fun i _ => hXm i
   have hD : Integrable (fun ω => deriv f (∑ i, X i ω)) P :=
-    .of_bound (hf3.continuous.comp_aestronglyMeasurable hW.aestronglyMeasurable) √(2 / π)
-      (.of_forall fun ω => hf2 _)
+    integrable_deriv_comp_of_mem_steinClass hf hW
   have hXf (i : ι) : Integrable (fun ω => X i ω * f (∑ j, X j ω)) P :=
-    ((hX i).integrable (by norm_num)).abs.mono'
-      ((hXm i).aestronglyMeasurable.mul
-        (hfd.continuous.comp_aestronglyMeasurable hW.aestronglyMeasurable))
-      (.of_forall fun ω => by
-        rw [Real.norm_eq_abs, abs_mul]
-        exact mul_le_of_le_one_right (abs_nonneg _) (hf1 _))
+    integrable_mul_comp_of_mem_steinClass hf ((hX i).integrable (by norm_num)) hW
   -- `E f′(W) - E[W f(W)] = ∑ᵢ (E Xᵢ² · E f′(W) - E[Xᵢ f(W)])`, using `∑ E Xᵢ² = 1`
   have hsum : ∫ ω, (deriv f (∑ i, X i ω) - (∑ i, X i ω) * f (∑ i, X i ω)) ∂P =
       ∑ i, ((∫ ω, X i ω ^ 2 ∂P) * (∫ ω, deriv f (∑ j, X j ω) ∂P) -

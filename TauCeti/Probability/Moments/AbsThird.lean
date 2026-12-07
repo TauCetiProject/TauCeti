@@ -27,6 +27,8 @@ since `E[m² (|X| - m)] = 0`. In Stein's method it turns a bound of the form
 
 ## Main results
 
+* `MeasureTheory.MemLp.integrable_abs_pow`: on a finite measure space, a real `X` in `Lᵖ` has
+  an integrable `|X|ᵖ`, for a natural number `p`.
 * `MeasureTheory.MemLp.integral_sq_mul_integral_abs_le_integral_abs_pow_three`:
   `E[X²] · E|X| ≤ E|X|³`.
 -/
@@ -37,19 +39,25 @@ open MeasureTheory
 
 namespace MeasureTheory.MemLp
 
-variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsProbabilityMeasure μ]
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+
+/-- On a finite measure space, a real function in `Lᵖ`, for a natural number `p`, has an
+integrable `p`-th absolute power `|X|ᵖ`. -/
+theorem integrable_abs_pow [IsFiniteMeasure μ] {X : Ω → ℝ} {p : ℕ} (hX : MemLp X p μ) :
+    Integrable (fun ω => |X ω| ^ p) μ := by
+  simpa using hX.integrable_norm_pow'
 
 /-- For a real random variable with a finite third moment on a probability space,
 `E[X²] · E|X| ≤ E|X|³`. -/
-theorem integral_sq_mul_integral_abs_le_integral_abs_pow_three {X : Ω → ℝ} (hX : MemLp X 3 μ) :
+theorem integral_sq_mul_integral_abs_le_integral_abs_pow_three [IsProbabilityMeasure μ]
+    {X : Ω → ℝ} (hX : MemLp X 3 μ) :
     (∫ ω, X ω ^ 2 ∂μ) * ∫ ω, |X ω| ∂μ ≤ ∫ ω, |X ω| ^ 3 ∂μ := by
   set m := ∫ ω, |X ω| ∂μ
   have hm : 0 ≤ m := integral_nonneg fun ω => abs_nonneg (X ω)
   have h1 : Integrable (fun ω => |X ω|) μ := (hX.integrable (by norm_num)).abs
   have h2 : Integrable (fun ω => X ω ^ 2) μ :=
     (hX.mono_exponent (by norm_num : (2 : ENNReal) ≤ 3)).integrable_sq
-  have h3 : Integrable (fun ω => |X ω| ^ 3) μ := by
-    simpa using hX.integrable_norm_pow' (p := 3)
+  have h3 : Integrable (fun ω => |X ω| ^ 3) μ := hX.integrable_abs_pow (p := 3)
   -- `(|X| - m)² (|X| + m) = |X|³ - m X² + (m³ - m² |X|)` is nonnegative
   have hexp (ω : Ω) : (|X ω| - m) ^ 2 * (|X ω| + m) =
       (|X ω| ^ 3 - m * X ω ^ 2) + (m ^ 3 - m ^ 2 * |X ω|) := by
