@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Algebra.Group.Subgroup.Ker
+public import TauCeti.Algebra.GroupAction.TypeTags
 public import TauCeti.Topology.Algebra.Group.Units
 public import TauCeti.GroupTheory.GroupAction.FixedPoints
 public import TauCeti.GroupTheory.OrderOfElement.Basic
@@ -28,7 +29,9 @@ identity, and composition laws, and the continuous lift through a quotient by a 
 `Subgroup.quotientContinuousMonoidHomEquiv` identifies continuous homomorphisms out of the quotient
 with those whose kernels contain the normal subgroup.
 Named compatibility proofs describe subgroup inclusions and composition of scalar/coefficient maps
-for pullbacks of cochains; composition uses Mathlib's semiconjugacy API.
+for pullbacks of cochains; composition uses Mathlib's semiconjugacy API. A continuous homomorphism
+compatible with actions on a monoid `M` is likewise compatible with the identity of `Additive M`
+(`ContinuousMonoidHom.id_additive_smul_of_smul_eq`).
 `Subgroup.fixedPoints_subtype_quotientMk_smul` records compatibility of the quotient map with the
 inclusion of additive fixed points, without a continuity assumption on the action.
 Values of a continuous homomorphism from a compact monoid to a discrete left-cancellative monoid
@@ -299,6 +302,16 @@ theorem id_subgroupSubtype_smul (M : Type*) [AddZero M] [SMul G M]
     (S : Subgroup G) (s : S) (m : M) :
     (AddMonoidHom.id M) (subgroupSubtype S s • m) = s • (AddMonoidHom.id M) m :=
   rfl
+
+/-- A continuous homomorphism `φ` compatible with the actions on `M` is compatible with them on
+`Additive M` in the form `TauCeti.ContCohomology.explicitMap2` asks of the identity coefficient
+map. -/
+theorem _root_.ContinuousMonoidHom.id_additive_smul_of_smul_eq {H' G' M' : Type*} [Monoid H']
+    [Monoid G'] [TopologicalSpace H'] [TopologicalSpace G'] [Monoid M']
+    [MulDistribMulAction H' M'] [MulDistribMulAction G' M'] (φ : H' →ₜ* G')
+    (hφ : ∀ (h : H') (m : M'), h • m = φ h • m) (h : H') (m : Additive M') :
+    AddMonoidHom.id (Additive M') (φ h • m) = h • AddMonoidHom.id (Additive M') m := by
+  simpa using congrArg (@Additive.ofMul M') (hφ h m.toMul).symm
 
 /-- The inclusion of a subgroup into a larger subgroup, both carrying the subspace topology, as a
 continuous homomorphism. -/
