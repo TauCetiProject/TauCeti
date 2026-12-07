@@ -236,7 +236,8 @@ theorem mk_vermaGenerator :
 theorem irreducibleGenerator_mem_weightSpace :
     irreducibleGenerator R lam ∈ weightSpace R (IrreducibleModule R lam) lam := by
   rw [← mk_vermaGenerator]
-  exact apply_mem_weightSpace (LieSubmodule.Quotient.mk' _) (vermaGenerator_mem_weightSpace R lam)
+  exact (LieSubmodule.Quotient.mk' _).apply_mem_kacMoodyWeightSpace
+    (vermaGenerator_mem_weightSpace R lam)
 
 /-- Every raising generator kills the canonical generator of `L(lam)`. -/
 @[simp]
@@ -360,7 +361,8 @@ theorem nonempty_lieModuleEquiv_irreducibleModule_iff {mu : Module.Dual K H} :
     refine rootLE_of_weightSpace_ne_bot (irreducibleGenerator_mem_weightSpace R nu')
       (lie_positiveGenerator_irreducibleGenerator R nu') (lieSpan_irreducibleGenerator_eq_top R nu')
       fun hbot => irreducibleGenerator_ne_zero (R := R) nu hdiag hneg hzero ?_
-    have hmem := apply_mem_weightSpace e.toLieModuleHom (irreducibleGenerator_mem_weightSpace R nu)
+    have hmem := e.toLieModuleHom.apply_mem_kacMoodyWeightSpace
+      (irreducibleGenerator_mem_weightSpace R nu)
     rw [hbot, Submodule.mem_bot] at hmem
     exact e.injective (by simpa using hmem)
   exact (hle e).antisymm (hle e.symm)

@@ -328,8 +328,10 @@ by its kernel is isomorphic to the target. -/
 noncomputable def quotKerEquivOfSurjective (f : M →ₗ⁅R,L⁆ N) (hf : Function.Surjective f) :
     (M ⧸ f.ker) ≃ₗ⁅R,L⁆ N :=
   { (f : M →ₗ[R] N).quotKerEquivOfSurjective hf with
-    map_lie' := by
-      rintro x ⟨m⟩
+    map_lie' {x m} := by
+      induction m using Submodule.Quotient.induction_on with | H m => ?_
+      -- The action of `x` on the class of `m` is the class of `⁅x, m⁆`, and the underlying linear
+      -- equivalence sends the class of `m` to `f m`; both hold definitionally.
       exact f.map_lie x m }
 
 /-- The first isomorphism theorem for Lie modules sends the class of `m` to `f m`. -/
