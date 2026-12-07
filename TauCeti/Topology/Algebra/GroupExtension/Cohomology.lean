@@ -339,16 +339,6 @@ variable {H : Type*} [Group H] [TopologicalSpace H] [ContinuousMul H] [MulDistri
   [ContinuousSMul H M] (α : FactorSet G M) (φ : H →ₜ* G)
   (hφ : ∀ (h : H) (m : M), h • m = φ h • m) (hα : Continuous ⇑α)
 
-/-- A continuous homomorphism `φ` compatible with the actions on `M` is compatible with them on
-`Additive M` in the form `TauCeti.ContCohomology.explicitMap2` asks of the identity coefficient
-map. -/
-theorem _root_.ContinuousMonoidHom.id_additive_smul_of_smul_eq {H' G' M' : Type*} [Monoid H']
-    [Monoid G'] [TopologicalSpace H'] [TopologicalSpace G'] [Monoid M']
-    [MulDistribMulAction H' M'] [MulDistribMulAction G' M'] (φ : H' →ₜ* G')
-    (hφ : ∀ (h : H') (m : M'), h • m = φ h • m) (h : H') (m : Additive M') :
-    AddMonoidHom.id (Additive M') (φ h • m) = h • AddMonoidHom.id (Additive M') m := by
-  simpa using congrArg (@Additive.ofMul M') (hφ h m.toMul).symm
-
 /-- **The class of a continuous factor set is natural in the group**: the class of the pullback
 `α.comap φ hφ` along a continuous homomorphism `φ` is the image of the class of `α` under the
 pullback map `TauCeti.ContCohomology.explicitMap2` of `φ`, with the identity of the coefficients
