@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Direct.Pullback
 import TauCeti.AlgebraicTopology.Singular.Twisted.Zero
+import TauCeti.CategoryTheory.ConcreteCategory.Basic
 
 /-!
 # Zeroth cohomology with values in a local system
@@ -100,11 +101,8 @@ private lemma map_eqToHom_cochainComplexEval_zero (c : (cochainComplex L).X 0)
     L.map (eqToHom h) (cochainComplexEval L 0 σ c) = cochainComplexEval₀ L x c := by
   obtain rfl := (Equiv.eq_symm_apply _).2
     (congrArg FundamentalGroupoid.as ((initialVertex_zero σ).symm.trans h))
-  have key : ∀ (a b : FundamentalGroupoid X) (p : a = b) (v : L.obj a),
-      L.map (eqToHom p) v ≍ v := by
-    rintro a b rfl v
-    simp
-  exact eq_of_heq (key _ _ h _)
+  rw [eqToHom_map]
+  exact eq_of_heq (eqToHom_apply_heq _ _)
 
 /-- **The cocycle condition in degree zero.** A `0`-cochain with vanishing coboundary is a flat
 section: its value at the end point of a path is the transport of its value at the start. -/
@@ -125,18 +123,15 @@ private lemma map_cochainComplexEval₀_of_d_eq_zero (c : (cochainComplex L).X 0
   simp only [Fin.val_zero, pow_zero, one_smul, Fin.val_one, pow_one, neg_smul,
     ← sub_eq_add_neg, sub_eq_zero] at hd
   -- Along the simplex, the transport to the vertex `x` is the identity and to `y` is `γ`.
-  have hA := IsIso.eq_inv_of_hom_inv_id (eqToHom_comp_vertexTransport_δ_one_simplex₁ γ h₁)
+  have he₀ := eqToHom_comp_vertexTransport_δ_zero_simplex₁ γ h₀
+  have hinv : inv (vertexTransport (δ 1).op σ) =
+      eqToHom h₁ ≫ eqToHom (initialVertex_simplex₁ γ).symm :=
+    IsIso.inv_eq_of_hom_inv_id (by
+      rw [← cancel_epi (eqToHom (initialVertex_simplex₁ γ).symm),
+        reassoc_of% eqToHom_comp_vertexTransport_δ_one_simplex₁ γ h₁, Category.comp_id])
   rw [← map_eqToHom_cochainComplexEval_zero L c _ h₀,
-    ← map_eqToHom_cochainComplexEval_zero L c _ h₁,
-    ← eqToHom_comp_vertexTransport_δ_zero_simplex₁ γ h₀]
-  have hc₁ : L.map (eqToHom h₁) (cochainComplexEval L 0 ((TopCat.toSSet.obj X).map (δ 1).op σ) c) =
-      L.map (inv (eqToHom (initialVertex_simplex₁ γ).symm))
-        (L.map (inv (vertexTransport (δ 1).op σ))
-          (cochainComplexEval L 0 ((TopCat.toSSet.obj X).map (δ 1).op σ) c)) := by
-    rw [← ConcreteCategory.comp_apply, ← Functor.map_comp, ← hA, IsIso.inv_hom_id_assoc]
-  rw [hc₁, ← hd, ← ConcreteCategory.comp_apply, ← Functor.map_comp, ← ConcreteCategory.comp_apply,
-    ← Functor.map_comp]
-  simp
+    ← map_eqToHom_cochainComplexEval_zero L c _ h₁]
+  simpa [hinv, ← he₀] using congrArg (L.map (vertexTransport (δ 0).op σ ≫ eqToHom h₀)) hd.symm
 
 /-! ### The value of a class at a point -/
 

@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.Twisted.Basic
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Coeff
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
+import TauCeti.CategoryTheory.ConcreteCategory.Basic
 
 /-!
 # Zeroth singular homology with local coefficients
@@ -205,11 +206,9 @@ lemma ιTwistedChainComplex_zero_apply_eq_toSSetObj₀Equiv_symm (σ : (TopCat.t
       (ιTwistedChainComplex L 0 (TopCat.toSSetObj₀Equiv.symm x)).hom
         ((L.map (eqToHom ((initialVertex_zero σ).trans (congrArg FundamentalGroupoid.mk h)))).hom
           c) := by
-  have key : ∀ (a b : FundamentalGroupoid X) (p : a = b) (c : L.obj a),
-      (L.map (eqToHom p)).hom c ≍ c := by
-    rintro a b rfl c
-    simp
-  exact ιTwistedChainComplex_congr L (Equiv.eq_symm_apply _ |>.2 h) (key _ _ _ c).symm
+  refine ιTwistedChainComplex_congr L (Equiv.eq_symm_apply _ |>.2 h) ?_
+  rw [eqToHom_map]
+  exact (eqToHom_apply_heq _ c).symm
 
 /-- Along the singular `1`-simplex of a path `γ` from `x` to `y`, the transport from its initial
 vertex to the vertex of its zeroth face, which is `y`, is the class of `γ`. -/
