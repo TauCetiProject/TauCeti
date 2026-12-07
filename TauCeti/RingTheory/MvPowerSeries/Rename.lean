@@ -526,8 +526,10 @@ theorem coeff_prod_rename {R Φ : Type*} [CommSemiring R] [Fintype Φ] {σ : Φ 
     (∏ τ : Φ, rename (Sigma.mk τ) (p τ)).coeff m =
       ∏ τ : Φ, (p τ).coeff (Finsupp.sigmaFinsuppEquivPiFinsupp m τ) := by
   have h := MvPowerSeries.coeff_prod_rename (fun τ ↦ (p τ : MvPowerSeries (σ τ) R)) m
-  simp only [MvPowerSeries.rename_coe, MvPolynomial.coeff_coe] at h
-  have hprod : (∏ τ : Φ, ((rename ⇑(Function.Embedding.sigmaMk τ) (p τ) :
+  have hσ (τ : Φ) : (⇑(Function.Embedding.sigmaMk (β := σ) τ) : σ τ → Σ τ, σ τ) = Sigma.mk τ :=
+    funext (Function.Embedding.sigmaMk_apply τ)
+  simp only [MvPowerSeries.rename_coe, hσ, MvPolynomial.coeff_coe] at h
+  have hprod : (∏ τ : Φ, ((rename (Sigma.mk τ) (p τ) :
       MvPolynomial (Σ τ, σ τ) R) : MvPowerSeries (Σ τ, σ τ) R)) =
       ((∏ τ : Φ, rename (Sigma.mk τ) (p τ) : MvPolynomial (Σ τ, σ τ) R) :
         MvPowerSeries (Σ τ, σ τ) R) :=
