@@ -69,6 +69,7 @@ These bounds control the growth of hypergeometric coefficients.
 * `Real.Gamma_nat_add_half_eq_factorial`, `Complex.Gamma_natCast_add_half_eq_factorial` —
   `Γ(n + 1 / 2) = (2 n)! √π / (4 ^ n n!)`.
 * `Real.Gamma_three_halves` — `Γ(3 / 2) = √π / 2`.
+* `Complex.Gamma_three_halves_eq_Gamma_one_half_div_two` — `Γ(3 / 2) = Γ(1 / 2) / 2` in `ℂ`.
 * `Complex.Gamma_one_half_eq_sqrt`, `Complex.Gamma_natCast_add_one_add_half` — the complex
   values `Γ(1 / 2) = √π` and `Γ(k + 1 + 1 / 2) = (2 k + 1)‼ √π / 2 ^ (k + 1)`, with the real
   square root.
@@ -335,6 +336,11 @@ theorem Gamma_one_half_eq_sqrt : Gamma (1 / 2) = √π := by
   rw [← Gamma_ofReal] at h
   push_cast at h
   exact h
+
+/-- `Γ(3/2) = Γ(1/2)/2`, the functional equation `Γ(s + 1) = s Γ(s)` at `s = 1/2`. -/
+theorem Gamma_three_halves_eq_Gamma_one_half_div_two : Gamma (3 / 2) = Gamma (1 / 2) / 2 := by
+  rw [show (3 / 2 : ℂ) = 1 / 2 + 1 by norm_num, Gamma_add_one _ (by norm_num)]
+  ring
 
 open scoped Real in
 /-- The negative half-integer value `Γ(−1 / 2) = −2 √π`, with the real square root. -/

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import TauCeti.Analysis.Analytic.Binomial
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import TauCeti.RingTheory.Binomial
 
@@ -31,8 +32,6 @@ With Pfaff's transformation they evaluate the Jacobi functions `φ_λ^{(α,β)}`
 
 ## Main results
 
-* `Complex.Gamma_three_halves_eq_Gamma_one_half_div_two`: `Γ(3/2) = Γ(1/2)/2`, which lets both
-  identities below carry the factor `Γ(1/2)`.
 * `Complex.Gamma_one_half_mul_regularizedGaussHGFun_add_one_half_one_half_sq`:
   `Γ(1/2) 𝐅(a, a + 1/2; 1/2; z²) = ((1 + z)^{-2a} + (1 - z)^{-2a}) / 2`.
 * `Complex.Gamma_one_half_mul_mul_regularizedGaussHGFun_add_one_half_three_halves_sq`:
@@ -47,11 +46,6 @@ With Pfaff's transformation they evaluate the Jacobi functions `φ_λ^{(α,β)}`
 public section
 
 namespace Complex
-
-/-- `Γ(3/2) = Γ(1/2)/2`, the functional equation `Γ(s + 1) = s Γ(s)` at `s = 1/2`. -/
-theorem Gamma_three_halves_eq_Gamma_one_half_div_two : Gamma (3 / 2) = Gamma (1 / 2) / 2 := by
-  rw [show (3 / 2 : ℂ) = 1 / 2 + 1 by norm_num, Gamma_add_one _ (by norm_num)]
-  ring
 
 /-- The leading factor `(k + 1)(c + k)` of the Gauss coefficient recurrence is nonzero when
 `0 < re c`. -/

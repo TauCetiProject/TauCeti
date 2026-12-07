@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Jacobi.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic.Bounds
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Elementary
@@ -166,7 +167,7 @@ theorem mul_sinh_mul_jacobiFunction_one_half_neg_one_half (lam : ℂ) (t : ℝ) 
       (3 / 2) ((Real.tanh t : ℂ) ^ 2))
   have hexp := exp_neg_natCast_mul_log_cosh_mul_cosh_pow 1 t
   rw [Nat.cast_one, one_mul, pow_one] at hexp
-  have htanh := ofReal_tanh_mul_ofReal_cosh t
+  have htanh : (Real.tanh t : ℂ) * Real.cosh t = Real.sinh t := mod_cast Real.tanh_mul_cosh t
   linear_combination (I * Real.cosh t) * h - lam * φ * htanh + sin (lam * t) * hexp +
     (lam * Real.tanh t * Real.cosh t * φ -
       Real.cosh t * exp (-(Real.log (Real.cosh t) : ℂ)) * sin (lam * t)) * I_sq
@@ -198,7 +199,7 @@ theorem mul_sinh_two_mul_mul_jacobiFunction_one_half_one_half (lam : ℂ) (t : �
       (3 / 2) ((Real.tanh t : ℂ) ^ 2))
   have hexp := exp_neg_natCast_mul_log_cosh_mul_cosh_pow 2 t
   rw [Nat.cast_ofNat] at hexp
-  have htanh := ofReal_tanh_mul_ofReal_cosh t
+  have htanh : (Real.tanh t : ℂ) * Real.cosh t = Real.sinh t := mod_cast Real.tanh_mul_cosh t
   rw [Real.sinh_two_mul, ofReal_mul, ofReal_mul, ofReal_ofNat]
   linear_combination (2 * I * (Real.cosh t : ℂ) ^ 2) * h -
     2 * lam * Real.cosh t * φ * htanh + 2 * sin (lam * t) * hexp +

@@ -35,8 +35,7 @@ For the complex hyperbolic functions on the imaginary axis,
 `Complex.cosh_pi_mul_I_div_ne_zero` and `Complex.sinh_ofReal_mul_pi_mul_I_div_ne_zero` give
 nonvanishing at rational multiples of `π * I` from the corresponding trigonometric positivity
 bounds, and `Complex.norm_ofReal_tanh_lt_one` places the real hyperbolic tangent in the open unit
-disc of `ℂ`. Since `cosh t` never vanishes, the real hyperbolic tangent times `cosh t` is `sinh t`
-(`Complex.ofReal_tanh_mul_ofReal_cosh`).
+disc of `ℂ`.
 
 Adapted from Otis Chodosh's formalization in
 `ForTauCeti/Analysis/SpecialFunctions/Hyperbolic/Bounds.lean` in
@@ -130,12 +129,6 @@ open scoped Real
 theorem norm_ofReal_tanh_lt_one (t : ℝ) : ‖(Real.tanh t : ℂ)‖ < 1 := by
   rw [norm_real, Real.norm_eq_abs]
   exact Real.abs_tanh_lt_one t
-
-/-- `tanh t cosh t = sinh t` for real `t`, read in `ℂ`; here `cosh t` never vanishes. -/
-theorem ofReal_tanh_mul_ofReal_cosh (t : ℝ) :
-    (Real.tanh t : ℂ) * Real.cosh t = Real.sinh t := by
-  rw [Real.tanh_eq_sinh_div_cosh, ofReal_div,
-    div_mul_cancel₀ _ (ofReal_ne_zero.2 (Real.cosh_pos t).ne')]
 
 /-- For a real denominator `2 < x`, `cosh (π * I / x)` is nonzero. -/
 theorem cosh_pi_mul_I_div_ne_zero {x : ℝ} (hx : 2 < x) : cosh (π * I / x) ≠ 0 := by

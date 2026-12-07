@@ -40,6 +40,7 @@ in terms of the exponentials `exp (± r / 2)`, and the Gaussian bound
 * `Real.tanh_nonneg_iff`, `Real.tanh_neg_iff`, `Real.continuous_tanh` and `Real.contDiff_tanh` —
   `Real.tanh` is nonnegative exactly on `[0, ∞)`, negative exactly on `(-∞, 0)`, continuous and
   smooth.
+* `Real.tanh_mul_cosh` — `tanh x * cosh x = sinh x`.
 * `Real.sqrt_one_sub_tanh_sq` — `√(1 - tanh x ^ 2) = (cosh x)⁻¹`, the hyperbolic secant.
 * `Real.hasDerivAt_tanh`, `Real.deriv_tanh` and `Real.one_sub_tanh_sq` — the derivative of
   `Real.tanh` is `1 / cosh x ^ 2 = 1 - tanh x ^ 2`.
@@ -170,6 +171,10 @@ theorem contDiff_tanh {n : WithTop ℕ∞} : ContDiff ℝ n tanh := by
 @[continuity, fun_prop]
 theorem continuous_tanh : Continuous tanh :=
   (contDiff_tanh (n := 0)).continuous
+
+/-- `tanh x * cosh x = sinh x`; here `cosh x` never vanishes. -/
+theorem tanh_mul_cosh (x : ℝ) : tanh x * cosh x = sinh x := by
+  rw [tanh_eq_sinh_div_cosh, div_mul_cancel₀ _ (cosh_pos x).ne']
 
 /-- `1 - tanh x ^ 2 = 1 / cosh x ^ 2`: the derivative of `Real.tanh` written through `Real.tanh`.
 -/
