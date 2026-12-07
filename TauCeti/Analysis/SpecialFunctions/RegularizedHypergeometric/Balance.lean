@@ -19,8 +19,9 @@ A generalized hypergeometric series `_{q+1}F_q` with upper parameters `[a₁, �
 parameters `[b₁, …, b_q]` is *well-poised* if `a₁ + b₁ = ⋯ = a_q + b_q = a_{q+1} + 1`, *very
 well-poised* if moreover `a₁ = b₁ + 1`, and *`k`-balanced* if some `aⱼ` is a nonpositive integer
 (so that the numerator vanishes past a finite cutoff) and
-`a₁ + ⋯ + a_{q+1} + k = b₁ + ⋯ + b_q` (DLMF 16.4.1–16.4.2;
-Andrews–Askey–Roy, Defs. 3.3.1–3.3.2). Well-poisedness depends on the order of the two lists: the
+`a₁ + ⋯ + a_{q+1} + k = b₁ + ⋯ + b_q` (DLMF 16.4.1–16.4.2; Andrews–Askey–Roy,
+Defs. 3.3.1–3.3.2). Both predicates on lists include the shape of `_{q+1}F_q`: one more upper
+than lower parameter. Well-poisedness depends on the order of the two lists: the
 last upper parameter is the unpaired one, as in DLMF 16.4.1, and the others are paired with the
 lower parameters in order. A list written with the unpaired upper parameter first must have that
 entry moved to the end before applying `List.IsWellPoised`. Over a commutative parameter type,
@@ -49,8 +50,11 @@ is `a (ψ(a + n + 1) − ψ(a))` when `a ∉ {0, −1, −2, …}`.
 * `List.IsWellPoised.sum_add_sum`: for a well-poised pair `a ++ [u]`, `b`, the sum of the paired
   parameters is `|b| (u + 1)`; this sum is invariant under reordering while the unpaired entry `u`
   is fixed.
+* `List.isWellPoised_singleton_iff`, `List.isWellPoised_cons_cons_iff`: simp rules reducing
+  well-poisedness of explicit lists pair by pair.
 * `List.isVeryWellPoised_cons_cons_iff`: very well-poisedness adds `x = y + 1` for the first
   entries `x` of `a` and `y` of `b`.
+* `List.isBalanced_neg_natCast_cons_iff`: balance of upper parameters headed by `−n`.
 * `List.Perm.isBalanced_iff`: `k`-balancedness is invariant under permutations of both lists,
   and `List.IsBalanced.eq_sub`: the lists determine `k = ∑ b − ∑ a`.
 * `TauCeti.sub_sub_one_mul_sum_range_ascPochhammer_eval_div`: the identity
@@ -130,6 +134,21 @@ theorem isWellPoised_iff_exists_append (a b : List K) :
 theorem not_isWellPoised_nil_left (b : List K) : ¬IsWellPoised [] b := by
   simp [isWellPoised_def]
 
+/-- A single upper parameter is well-poised exactly with the empty list of lower parameters. -/
+@[simp]
+theorem isWellPoised_singleton_iff (u : K) (b : List K) : IsWellPoised [u] b ↔ b = [] := by
+  simp [isWellPoised_def]
+
+/-- Peeling off the first pair: for a nonempty `a`, the lists `x :: a` and `y :: b` are
+well-poised exactly when `x + y = u + 1` for the last entry `u` of `a`, and `a` and `b` are
+well-poised. -/
+@[simp]
+theorem isWellPoised_cons_cons_iff (x y : K) {a : List K} (ha : a ≠ []) (b : List K) :
+    IsWellPoised (x :: a) (y :: b) ↔ x + y = a.getLast ha + 1 ∧ IsWellPoised a b := by
+  obtain ⟨a', u, rfl⟩ := (eq_nil_or_concat' a).resolve_left ha
+  rw [← cons_append, isWellPoised_append_singleton_iff, isWellPoised_append_singleton_iff,
+    forall₂_cons, getLast_append_singleton]
+
 /-- A well-poised pair has one more upper than lower parameter. -/
 theorem IsWellPoised.length_eq {a b : List K} (h : IsWellPoised a b) :
     a.length = b.length + 1 := by
@@ -200,15 +219,35 @@ section Balanced
 
 variable {K : Type*} [AddGroupWithOne K]
 
-/-- The upper parameters `a` and the lower parameters `b` are *`k`-balanced* (DLMF 16.4.2) if some
-upper parameter is a nonpositive integer `−n` and `∑ a + k = ∑ b`. When `K` is commutative, the
-property does not depend on the order of the lists (`List.Perm.isBalanced_iff`). -/
+/-- The upper parameters `a` and the lower parameters `b` are *`k`-balanced* (DLMF 16.4.2) if
+`a` has one more entry than `b` (the shape of a `_{q+1}F_q`), some upper parameter is a
+nonpositive integer `−n`, and `∑ a + k = ∑ b`. When `K` is commutative, the property does not
+depend on the order of the lists (`List.Perm.isBalanced_iff`). -/
 def IsBalanced (k : K) (a b : List K) : Prop :=
-  (∃ n : ℕ, -(n : K) ∈ a) ∧ a.sum + k = b.sum
+  a.length = b.length + 1 ∧ (∃ n : ℕ, -(n : K) ∈ a) ∧ a.sum + k = b.sum
 
 /-- The defining formula of `List.IsBalanced`. -/
 theorem isBalanced_def (k : K) (a b : List K) :
-    IsBalanced k a b ↔ (∃ n : ℕ, -(n : K) ∈ a) ∧ a.sum + k = b.sum := Iff.rfl
+    IsBalanced k a b ↔
+      a.length = b.length + 1 ∧ (∃ n : ℕ, -(n : K) ∈ a) ∧ a.sum + k = b.sum := Iff.rfl
+
+/-- A balanced pair has one more upper than lower parameter. -/
+theorem IsBalanced.length_eq {k : K} {a b : List K} (h : IsBalanced k a b) :
+    a.length = b.length + 1 :=
+  h.1
+
+/-- The empty list of upper parameters is never balanced. -/
+@[simp]
+theorem not_isBalanced_nil_left (k : K) (b : List K) : ¬IsBalanced k [] b := by
+  simp [isBalanced_def]
+
+/-- Upper parameters headed by a nonpositive integer `−n` are `k`-balanced with `b` exactly when
+the remaining upper parameters are as many as the lower ones and `−n + ∑ a + k = ∑ b`. -/
+@[simp]
+theorem isBalanced_neg_natCast_cons_iff (k : K) (n : ℕ) (a b : List K) :
+    IsBalanced k (-(n : K) :: a) b ↔ a.length = b.length ∧ -(n : K) + a.sum + k = b.sum := by
+  simp only [isBalanced_def, length_cons, sum_cons, Nat.add_right_cancel_iff]
+  exact ⟨fun h => ⟨h.1, h.2.2⟩, fun h => ⟨h.1, ⟨n, mem_cons_self⟩, h.2⟩⟩
 
 end Balanced
 
@@ -219,11 +258,11 @@ variable {K : Type*} [AddCommGroupWithOne K]
 /-- `k`-balancedness is invariant under permutations of the upper and of the lower parameters. -/
 theorem Perm.isBalanced_iff {k : K} {a a' b b' : List K}
     (ha : a.Perm a') (hb : b.Perm b') : IsBalanced k a b ↔ IsBalanced k a' b' := by
-  simp only [isBalanced_def, ha.mem_iff, ha.sum_eq, hb.sum_eq]
+  simp only [isBalanced_def, ha.length_eq, hb.length_eq, ha.mem_iff, ha.sum_eq, hb.sum_eq]
 
 /-- The defect `k` of a balanced pair is determined by the lists: `k = ∑ b − ∑ a`. -/
 theorem IsBalanced.eq_sub {k : K} {a b : List K} (h : IsBalanced k a b) : k = b.sum - a.sum :=
-  (sub_eq_of_eq_add' h.2.symm).symm
+  (sub_eq_of_eq_add' h.2.2.symm).symm
 
 end BalancedComm
 
@@ -241,18 +280,23 @@ theorem sub_sub_one_mul_sum_range_ascPochhammer_eval_div (a c : K) (n : ℕ)
     (hc : (ascPochhammer K n).eval c ≠ 0) :
     (c - a - 1) * ∑ k ∈ range (n + 1), (ascPochhammer K k).eval a / (ascPochhammer K k).eval c =
       c - 1 - (ascPochhammer K (n + 1)).eval a / (ascPochhammer K n).eval c := by
-  induction n with
-  | zero =>
-    simp only [zero_add, sum_range_one, ascPochhammer_zero, ascPochhammer_one, eval_one, eval_X,
-      div_one, mul_one]
-    ring
-  | succ n ih =>
-    rw [ascPochhammer_succ_eval, mul_ne_zero_iff] at hc
-    rw [sum_range_succ, mul_add, ih hc.1, ascPochhammer_succ_eval (n + 1) a,
-      ascPochhammer_succ_eval n c]
-    field_simp [hc.1, hc.2]
+  -- for `k < n`, the summand of index `k + 1` times `c − a − 1` is `F (k + 1) − F k`,
+  -- where `F k = −(a)ₖ₊₁/(c)ₖ`
+  have hstep : ∀ k ∈ range n, (c - a - 1) *
+      ((ascPochhammer K (k + 1)).eval a / (ascPochhammer K (k + 1)).eval c) =
+        -((ascPochhammer K (k + 1 + 1)).eval a / (ascPochhammer K (k + 1)).eval c) -
+          -((ascPochhammer K (k + 1)).eval a / (ascPochhammer K k).eval c) := by
+    intro k hk
+    have hk1 := ascPochhammer_eval_ne_zero_of_le (mem_range.1 hk) hc
+    rw [ascPochhammer_succ_eval k c, mul_ne_zero_iff] at hk1
+    rw [ascPochhammer_succ_eval k c, ascPochhammer_succ_eval (k + 1) a]
+    field_simp [hk1.1, hk1.2]
     push_cast
     ring
+  rw [sum_range_succ', mul_add, mul_sum, sum_congr rfl hstep,
+    sum_range_sub (fun k => -((ascPochhammer K (k + 1)).eval a / (ascPochhammer K k).eval c))]
+  simp only [ascPochhammer_zero, ascPochhammer_one, eval_one, eval_X, zero_add, div_one]
+  ring
 
 /-- **Lerch's sum** (DLMF 16.4.2_5): if `c − a − 1 ≠ 0` and `(c − 1)_{n+1} ≠ 0`, then
 `∑_{k ≤ n} (a)ₖ/(c)ₖ = (c − 1)/(c − a − 1) · (1 − (a)_{n+1}/(c − 1)_{n+1})`. -/
@@ -289,10 +333,8 @@ theorem sum_range_ascPochhammer_eval_div_add_one {a : K} {n : ℕ}
   -- `(a)ₖ (a + k) = (a)_{k+1} = a (a + 1)ₖ`, and `(a)_{k+1}` divides `(a)_{n+1}`
   have key : (ascPochhammer K k).eval a * (a + k) = a * (ascPochhammer K k).eval (a + 1) :=
     (ascPochhammer_eval_succ k a).symm
-  have hpoch : (ascPochhammer K (k + 1)).eval a ≠ 0 := by
-    obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le (mem_range.1 hk)
-    rw [hm, ascPochhammer_add_eval] at ha
-    exact left_ne_zero_of_mul ha
+  have hpoch : (ascPochhammer K (k + 1)).eval a ≠ 0 :=
+    ascPochhammer_eval_ne_zero_of_le (mem_range.1 hk) ha
   rw [ascPochhammer_succ_eval] at hpoch
   have hak : a + k ≠ 0 := right_ne_zero_of_mul hpoch
   have hk1 : (ascPochhammer K k).eval (a + 1) ≠ 0 := right_ne_zero_of_mul (key ▸ hpoch)
