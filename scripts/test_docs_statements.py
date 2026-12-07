@@ -203,6 +203,11 @@ class StatementTextTests(unittest.TestCase):
         self.assertNotEqual(statements._layout('s = "a  b"'), statements._layout('s = "a b"'))
         self.assertNotEqual(statements._layout("f x"), statements._layout("fx"))
         self.assertNotEqual(statements._layout("«a  b»"), statements._layout("«a b»"))
+        # a character literal's content, a no-break space included, is not layout
+        self.assertNotEqual(statements._layout("'\u00a0' = '\u00a0'"), statements._layout("' ' = '\u00a0'"))
+        self.assertNotEqual(statements._layout("c = ' '"), statements._layout("c = '\t'"))
+        self.assertEqual(statements._layout("f'  x' =\n '\\u{a0}'"), "f' x' = '\\u{a0}'")
+        self.assertNotEqual(statements._layout("a\u00a0b"), statements._layout("a b"))
         self.assertEqual(statements._layout("«a  b»  =\n «c»"), "«a  b» = «c»")
 
 

@@ -34,9 +34,12 @@ SCHEMA = "tauceti-statements/v1"
 STATEMENTS_NAME = "statements.json.gz"
 
 _LINE_BREAK = re.compile(r"(«[^»]*»)|\r?\n[ \t]*")
-# A string literal, the character literal of a double quote (which opens no string), or an
-# escaped identifier: a space inside any of them is content.
-_LITERAL_OR_SPACE = re.compile(r"""('\\?"'|"(?:\\.|[^"\\])*"|«[^»]*»)|\s+""", re.S)
+# A character literal (a prime after a name opens none), a string literal or an escaped
+# identifier: a space inside any of them is content. Layout is ASCII whitespace only, so a
+# no-break space is content wherever it stands.
+_LITERAL_OR_SPACE = re.compile(
+    r"""((?<![\w'])'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F]+\}|.)|[^\\'])'|"(?:\\.|[^"\\])*"|«[^»]*»)|[ \t\r\n]+""",
+    re.S)
 _TAG = re.compile(r"<[^>]*>")
 _HEADER_RE = re.compile(r'<div class="decl_header">(.*?)<div class="decl_type">(.*?)</div>', re.S)
 _EXTENDS = '<span class="decl_extends">'

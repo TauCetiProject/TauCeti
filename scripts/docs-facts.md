@@ -127,7 +127,7 @@ modules and kinds from the facts exporter's own collection, so every refusal abo
 each declaration it reads the `name_info.type` and `declaration_args.binder` blobs, which are
 doc-gen4's `RenderedCode` serialized with leansqlite's `ToBinary`, and takes their text. It also
 refuses, and writes nothing, unless each declaration's type and each binder are, token for token, those of the signature on its module page, which
-doc-gen4 renders from the same rows (only layout whitespace outside string literals and `«…»` identifiers may differ),
+doc-gen4 renders from the same rows (only ASCII layout whitespace outside character and string literals and `«…»` identifiers may differ),
 and unless `implicit` is true exactly for the binders that do not open with `(` and that the page
 marks implicit. Failure is
 handled as for the facts file: the tree is saved and deployed without the file, with a warning.
