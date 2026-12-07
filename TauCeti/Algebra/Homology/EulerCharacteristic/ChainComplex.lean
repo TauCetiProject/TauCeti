@@ -45,7 +45,9 @@ Rank--nullity in each degree also controls a chain map `f : K ⟶ L` that is inj
 degree and bijective in every degree except `m + 1`, where `dim L_{m+1} = dim K_{m+1} + 1`: either
 `dim H_{m+1}` goes up by one, or `dim H_m` goes down by one, and no other homology dimension changes
 (`ChainComplex.finrank_homology_eq_add_one_or_add_one_eq`). For simplicial chain complexes this is
-the dichotomy of positive and negative simplices.
+the dichotomy of positive and negative simplices. The homology dimension in degree `q` does not
+change when `f` is bijective in degree `q`, surjective in degree `q + 1` and injective in degree
+`q - 1` (`ChainComplex.finrank_homology_eq_of_surjective_of_injective`).
 
 Over any ring, both Euler characteristics of a complex indexed by `ℕ` unfold to the alternating
 sums `∑ᶠ i, (-1)ⁱ · finrank` (`ChainComplex.eulerChar_eq_finsum_finrank` and
@@ -168,6 +170,22 @@ theorem eulerChar_eq_homologyEulerChar [∀ n, Module.Finite k (K.X n)]
   exact K.eulerChar_eq_homologyEulerChar_of_finset (Finset.range (n + 1))
     (fun i hi ↦ hn i (by simp at hi; omega)) (fun _ _ ↦ inferInstance)
 
+/-- If a chain map of complexes of vector spaces is bijective in degree `q`, surjective in degree
+`q + 1` and injective in degree `q - 1`, its source and target have homology of the same dimension
+in degree `q`. -/
+theorem finrank_homology_eq_of_surjective_of_injective {L : ChainComplex (ModuleCat.{v} k) ℕ}
+    (f : K ⟶ L) {q : ℕ} [Module.Finite k (K.X q)]
+    (hsurj₁ : Function.Surjective (f.f (q + 1)).hom) (hsurj : Function.Surjective (f.f q).hom)
+    (hinj : Function.Injective (f.f q).hom) (hinj₁ : Function.Injective (f.f (q - 1)).hom) :
+    finrank k (L.homology q) = finrank k (K.homology q) := by
+  have : Module.Finite k (L.X q) := Module.Finite.of_surjective _ hsurj
+  have hL := L.finrank_X q
+  have hK := K.finrank_X q
+  have hX := (LinearEquiv.ofBijective (f.f q).hom ⟨hinj, hsurj⟩).finrank_eq
+  have h₁ := HomologicalComplex.finrank_range_d_eq_of_surjective_of_injective f hsurj₁ hinj
+  have h₂ := HomologicalComplex.finrank_range_d_eq_of_surjective_of_injective f hsurj hinj₁
+  omega
+
 /-- **Positive and negative cells.**  Let `f : K ⟶ L` be a map of chain complexes of
 finite-dimensional vector spaces, injective in every degree and surjective in every degree except
 `m + 1`, where the dimension goes up by one. Then either `dim H_{m+1}` goes up by one, or `dim H_m`
@@ -191,15 +209,9 @@ theorem finrank_homology_eq_add_one_or_add_one_eq [∀ n, Module.Finite k (K.X n
   have hA : ∀ i j, i ≠ m + 1 → finrank k (LinearMap.range (L.d i j).hom) =
       finrank k (LinearMap.range (K.d i j).hom) := fun i j hi ↦
     HomologicalComplex.finrank_range_d_eq_of_surjective_of_injective f (hsurj i hi) (hinj j)
-  -- Away from degrees `m` and `m + 1`, rank--nullity gives the same homology dimension.
-  have hq : ∀ q, q ≠ m → q ≠ m + 1 → finrank k (L.homology q) = finrank k (K.homology q) := by
-    intro q h₁ h₂
-    have := L.finrank_X q
-    have := K.finrank_X q
-    have := hdim q h₂
-    have := hA (q + 1) q (by omega)
-    have := hA q (q - 1) h₂
-    omega
+  have hq : ∀ q, q ≠ m → q ≠ m + 1 → finrank k (L.homology q) = finrank k (K.homology q) :=
+    fun q _ h₂ ↦ finrank_homology_eq_of_surjective_of_injective K f
+      (hsurj (q + 1) (by omega)) (hsurj q h₂) (hinj q) (hinj (q - 1))
   -- The rank of `L_{m+1} ⟶ L_m` exceeds that of `K_{m+1} ⟶ K_m` by `0` or `1`.
   have hB₁ := HomologicalComplex.finrank_range_d_le_finrank_range_d_of_injective f (i := m + 1)
     (hinj m)
