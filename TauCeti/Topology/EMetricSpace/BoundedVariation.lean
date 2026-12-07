@@ -29,6 +29,8 @@ bounded variation form a summable series.
 Total variation on continuous maps is lower semicontinuous for the compact-open topology,
 allowing measurable path-space applications. Nested finite subsets recover the full extended
 variation, while containing any prescribed sequence of finite subsets.
+The variation of a periodic function on an interval is unchanged under translation of the interval
+by an integer multiple of the period, so it is the same on every interval of period length.
 
 ## Main results
 
@@ -48,6 +50,10 @@ variation, while containing any prescribed sequence of finite subsets.
 * `TauCeti.eVariationOn_id_unitInterval` and `LipschitzOnWith.eVariationOn_unitInterval_le`: the
   identity of the unit interval has total variation `1`, so a map that is `C`-Lipschitz on a
   subset of the unit interval has total variation at most `C` there.
+* `Function.Periodic.eVariationOn_Icc_add_int_mul`: the variation of a `c`-periodic function on
+  `[a, b]` is unchanged by translating the interval by an integer multiple of `c`.
+* `Function.Periodic.eVariationOn_Icc_add`: a `c`-periodic function has the same variation on
+  `[a, a + c]` as on `[0, c]`.
 -/
 
 public section

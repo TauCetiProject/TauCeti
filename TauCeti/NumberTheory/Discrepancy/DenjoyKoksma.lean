@@ -98,8 +98,8 @@ private theorem abs_sum_sub_integral_le_of_mem_arcs {q : ℕ} {f : ℝ → ℝ} 
     have hlt : a (r j) < a (r j + 1) := by
       have : (0 : ℝ) < 1 / q := by positivity
       linarith
-    have := (hBV _ (hr_lt j hj)).abs_sub_inv_mul_integral_le hlt (hy j hj)
-    rwa [hlen, one_div, inv_inv] at this
+    have := (hBV _ (hr_lt j hj)).norm_sub_inv_smul_integral_le hlt (hy j hj)
+    rwa [Real.norm_eq_abs, smul_eq_mul, hlen, one_div, inv_inv] at this
   have hint_sum : ∑ k ∈ range q, (q : ℝ) * ∫ t in a k..a (k + 1), f t =
       q * ∫ t in x₀..x₀ + 1, f t := by
     rw [← mul_sum, sum_integral_adjacent_intervals fun k hk ↦
