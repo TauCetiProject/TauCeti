@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.To
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.Group.Pi.Lemmas
 import Mathlib.Order.Interval.Finset.Fin
+import TauCeti.Data.Finset.Basic
 
 /-!
 # The Borel modulus character of `GL_m` and normalized principal-series factorization
@@ -38,15 +39,15 @@ the character `t ↦ ∏ i, θ i (t i) * |t i|^((N - 1)/2)`.
 
 ## Main results
 
-* `TauCeti.borelModulusChar_apply`, `TauCeti.borelModulusChar_inv_apply`: defining product
+* `TauCeti.borelModulusChar_apply`, `TauCeti.inv_borelModulusChar_apply`: defining product
   formulas for `δ_ℬ(t)` and `δ_ℬ(t)⁻¹`.
 * `TauCeti.borelModulusChar_eq_prod_zpow`, `TauCeti.borelModulusChar_eq_prod_zpow_fin`:
   coordinatewise exponent formula `∏ i, ν (t i) ^ (#{k | i < k} - #{k | k < i})` and its `Fin N`
   specialization `∏ i, ν (t i) ^ ((N : ℤ) - 1 - 2 * i)`.
 * `TauCeti.borelModulusChar_mulSingle`, `TauCeti.borelModulusChar_mulSingle_fin`: evaluation on a
   single-coordinate torus element `Pi.mulSingle i x`.
-* `TauCeti.borelModulusChar_sq`: `(borelModulusChar ν_half t) ^ 2 = borelModulusChar ν t` when
-  `∀ x, ν x = ν_half x ^ 2`.
+* `TauCeti.borelModulusChar_pow`: `(borelModulusChar ν₀ t) ^ n = borelModulusChar ν t` when
+  `∀ x, ν x = ν₀ x ^ n`.
 * `TauCeti.shiftedTorusChar_eq_borelModulusChar_mul`: the normalized principal-series
   factorization
   `shiftedTorusChar ν θ t = borelModulusChar ν_half t * ∏ i, θ i (t i) * ν_half (t i) ^ (|m| - 1)`.
@@ -91,7 +92,7 @@ theorem borelModulusChar_apply (ν : G →* H) (t : m → G) :
   rfl
 
 /-- The inverse of the Borel modulus character is `∏_{i < j} ν (t j) * (ν (t i))⁻¹`. -/
-theorem borelModulusChar_inv_apply (ν : G →* H) (t : m → G) :
+theorem inv_borelModulusChar_apply (ν : G →* H) (t : m → G) :
     (borelModulusChar ν t)⁻¹ =
       ∏ p ∈ (Finset.univ : Finset (m × m)).filter (fun p ↦ p.fst < p.snd),
         ν (t p.snd) * (ν (t p.fst))⁻¹ := by
@@ -134,9 +135,9 @@ theorem borelModulusChar_mulSingle [DecidableEq m] (ν : G →* H) (i : m) (x : 
   · intro hi
     exact absurd (Finset.mem_univ i) hi
 
-/-- When `ν = ν_half ^ 2`, `borelModulusChar ν_half` is a square root of `borelModulusChar ν`. -/
-theorem borelModulusChar_sq {ν ν_half : G →* H} (hν : ∀ x, ν x = ν_half x ^ 2) (t : m → G) :
-    (borelModulusChar ν_half t) ^ 2 = borelModulusChar ν t := by
+/-- When `ν = ν₀ ^ n`, `borelModulusChar ν₀ ^ n = borelModulusChar ν`. -/
+theorem borelModulusChar_pow {ν ν₀ : G →* H} {n : ℕ} (hν : ∀ x, ν x = ν₀ x ^ n) (t : m → G) :
+    borelModulusChar ν₀ t ^ n = borelModulusChar ν t := by
   rw [borelModulusChar_apply, borelModulusChar_apply, ← Finset.prod_pow]
   refine Finset.prod_congr rfl fun p _ ↦ ?_
   rw [mul_pow, inv_pow, hν, hν]
@@ -153,13 +154,7 @@ theorem borelModulusChar_eq_prod_zpow_fin {N : ℕ} (ν : G →* H) (t : Fin N �
     borelModulusChar ν t = ∏ i : Fin N, ν (t i) ^ ((N : ℤ) - 1 - 2 * (i : ℤ)) := by
   rw [borelModulusChar_eq_prod_zpow]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  have hgt : #(Finset.univ.filter fun k : Fin N ↦ i < k) = N - 1 - i.val := by
-    have hIoi : (Finset.univ.filter fun k : Fin N ↦ i < k) = Finset.Ioi i := by ext; simp
-    rw [hIoi, Fin.card_Ioi]
-  have hlt : #(Finset.univ.filter fun k : Fin N ↦ k < i) = i.val := by
-    have hIio : (Finset.univ.filter fun k : Fin N ↦ k < i) = Finset.Iio i := by ext; simp
-    rw [hIio, Fin.card_Iio]
-  rw [hgt, hlt]
+  rw [Finset.filter_lt_eq_Ioi, Finset.filter_gt_eq_Iio, Fin.card_Ioi, Fin.card_Iio]
   congr 1
   omega
 
@@ -167,12 +162,10 @@ theorem borelModulusChar_eq_prod_zpow_fin {N : ℕ} (ν : G →* H) (t : Fin N �
 `δ_ℬ(Pi.mulSingle i x) = ν x ^ ((N : ℤ) - 1 - 2 * i)`. -/
 theorem borelModulusChar_mulSingle_fin {N : ℕ} (ν : G →* H) (i : Fin N) (x : G) :
     borelModulusChar ν (Pi.mulSingle i x) = ν x ^ ((N : ℤ) - 1 - 2 * (i : ℤ)) := by
-  rw [borelModulusChar_eq_prod_zpow_fin, Finset.prod_eq_single i]
-  · simp
-  · intro j _ hji
-    simp [Pi.mulSingle_eq_of_ne hji]
-  · intro hi
-    exact absurd (Finset.mem_univ i) hi
+  rw [borelModulusChar_mulSingle, Finset.filter_lt_eq_Ioi, Finset.filter_gt_eq_Iio,
+    Fin.card_Ioi, Fin.card_Iio]
+  congr 1
+  omega
 
 end FinSpecialization
 
@@ -190,25 +183,8 @@ theorem shiftedTorusChar_eq_borelModulusChar_mul {ν ν_half : G →* H}
         ∏ i : m, θ i (t i) * ν_half (t i) ^ (Fintype.card m - 1) := by
   rw [shiftedTorusChar_apply, borelModulusChar_eq_prod_zpow, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  have hpart : #(Finset.univ.filter fun k : m ↦ i < k) +
-      #(Finset.univ.filter fun k : m ↦ k < i) + 1 = Fintype.card m := by
-    have hdisj : Disjoint (Finset.univ.filter fun k : m ↦ i < k)
-        (Finset.univ.filter fun k : m ↦ k < i) :=
-      Finset.disjoint_filter.2 fun k _ h1 h2 ↦ lt_asymm h1 h2
-    have hcard : #(Finset.univ.filter fun k : m ↦ i < k) +
-        #(Finset.univ.filter fun k : m ↦ k < i) =
-        #((Finset.univ.filter fun k : m ↦ i < k) ∪
-          (Finset.univ.filter fun k : m ↦ k < i)) :=
-      (Finset.card_union_of_disjoint hdisj).symm
-    have herase : (Finset.univ.filter fun k : m ↦ i < k) ∪
-        (Finset.univ.filter fun k : m ↦ k < i) = Finset.univ.erase i := by
-      ext k
-      simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and,
-        Finset.mem_erase, and_true, ne_comm]
-      exact lt_or_lt_iff_ne (a := i) (b := k)
-    rw [hcard, herase, Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ]
-    have hpos : 1 ≤ Fintype.card m := Fintype.card_pos_iff.2 ⟨i⟩
-    omega
+  have hpart := (Finset.card_filter_lt_add_card_filter_gt_add_one (Finset.mem_univ i)).trans
+    Finset.card_univ
   rw [hν (t i), ← pow_mul, ← zpow_natCast (ν_half (t i)), ← zpow_natCast (ν_half (t i))]
   calc
     θ i (t i) * ν_half (t i) ^ ((2 * #(Finset.univ.filter fun k : m ↦ i < k) : ℕ) : ℤ)
