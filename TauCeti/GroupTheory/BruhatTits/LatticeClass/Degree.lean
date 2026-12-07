@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Projectivization.Cardinality
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.Algebra.Module.Submodule.Quotient.Ioo
 public import TauCeti.GroupTheory.BruhatTits.LatticeClass
 public import TauCeti.LinearAlgebra.Dimension.ProperSubspace
-public import TauCeti.RingTheory.LocalRing.ResidueField.Submodule
+public import TauCeti.LinearAlgebra.TensorProduct.Quotient
 
 /-!
 # The degree of a vertex of the tree of lattice classes
@@ -76,8 +77,11 @@ noncomputable def neighborSubspaceEquiv (L : fullLattices O K V) :
       {W : Submodule (ResidueField O) (ResidueField O ⊗[O] L) // W ≠ ⊥ ∧ W ≠ ⊤} :=
   (neighborEquiv L).trans <|
     (Submodule.iooOrderIsoQuotientOfMapEq _ (by simp)).toEquiv.trans <|
-    (IsLocalRing.submoduleQuotSMulTopOrderIso L).toEquiv.subtypeEquiv fun W ↦ by
-      simp only [ne_eq, OrderIso.coe_toEquiv, map_eq_bot_iff, map_eq_top_iff]
+    (submoduleQuotSMulTopOrderIso L (maximalIdeal O)).toEquiv.subtypeEquiv fun W ↦
+      -- `ResidueField O` is by definition `O ⧸ maximalIdeal O`, so `⊥` and `⊤` agree up to
+      -- unfolding, which `exact` sees and `simp` does not.
+      ((map_eq_bot_iff (submoduleQuotSMulTopOrderIso L (maximalIdeal O))).not.and
+        (map_eq_top_iff (submoduleQuotSMulTopOrderIso L (maximalIdeal O))).not).symm
 
 /-- **Membership in the subspace of a neighbour.** For `x ∈ L`, the vector `1 ⊗ x` of the
 reduction `κ ⊗[O] L` lies in the subspace attached to a neighbour `y` exactly when `x` lies in
@@ -87,9 +91,10 @@ theorem one_tmul_mem_neighborSubspaceEquiv_iff (L : fullLattices O K V)
     (y : (graph O K V).neighborSet (mk L)) (x : (L : Submodule O V)) :
     (1 : ResidueField O) ⊗ₜ[O] x ∈ (neighborSubspaceEquiv L y).val ↔
       (x : V) ∈ (neighborEquiv L y : Submodule O V) := by
-  simp only [neighborSubspaceEquiv, Equiv.trans_apply, Equiv.subtypeEquiv_apply,
-    OrderIso.coe_toEquiv, IsLocalRing.one_tmul_mem_submoduleQuotSMulTopOrderIso_iff]
-  exact Submodule.mk_mem_iooOrderIsoQuotientOfMapEq_iff _ _ _ x
+  simp only [neighborSubspaceEquiv, Equiv.trans_apply]
+  -- `(1 : ResidueField O)` is by definition `(1 : O ⧸ maximalIdeal O)`.
+  exact (one_tmul_mem_submoduleQuotSMulTopOrderIso_iff L (maximalIdeal O) _ x).trans
+    (Submodule.mk_mem_iooOrderIsoQuotientOfMapEq_iff _ _ _ x)
 
 /-- **No leaves.** If `dim_K V ≥ 2`, every lattice class has a neighbour. -/
 theorem neighborSet_nonempty (hV : 2 ≤ finrank K V) (x : LatticeClass O K V) :
