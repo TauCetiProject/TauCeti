@@ -86,7 +86,8 @@ theorem labelChar_map_eq_prod_greenTau_minpoly_pow_card_pow (T : MulChar K ℂ) 
   rw [hP.map_eq_C_leadingCoeff_mul_prod_minpoly_pow_card_pow hx, labelChar_C_mul T hlc, map_prod]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   exact labelChar_eq_greenTau T
-    (hP.irreducible_minpoly_of_aeval_eq_zero (aeval_pow_card_pow_eq_zero hx i))
+    (Polynomial.irreducible_minpoly_of_aeval_eq_zero_of_ne_zero hP.ne_zero
+      (aeval_pow_card_pow_eq_zero hx i))
 
 /-- General-`gcd` character identification for each irreducible factor `minpoly k' (x ^ |k| ^ i)`
 of `P.map (algebraMap k k')`: with `d = gcd(deg P, [k' : k])`, its Green cuspidal function has
@@ -108,7 +109,7 @@ theorem greenTau_minpoly_pow_card_pow (T : MulChar K ℂ) {P : k[X]} (hP : Irred
   set d := Nat.gcd m l
   have hx_i : aeval (x ^ (Nat.card k ^ i)) P = 0 := aeval_pow_card_pow_eq_zero hx i
   have hQ_irr : Irreducible (minpoly k' (x ^ (Nat.card k ^ i))) :=
-    hP.irreducible_minpoly_of_aeval_eq_zero hx_i
+    Polynomial.irreducible_minpoly_of_aeval_eq_zero_of_ne_zero hP.ne_zero hx_i
   have hdeg : (minpoly k' (x ^ (Nat.card k ^ i))).natDegree = m / d :=
     hP.natDegree_minpoly_baseChange hx_i
   have hr_pos : 0 < l / d :=
@@ -141,11 +142,13 @@ theorem greenTau_map_eq_rankPart_greenCuspidal_norm (T : MulChar K ℂ) {P : k[X
         T.thetaChar (Nat.card k ^ P.natDegree - 1) x
           (z ^ ∑ j ∈ Finset.range (Module.finrank k k'), (Nat.card k ^ P.natDegree) ^ j)) := by
   have hgen := greenTau_minpoly_pow_card_pow (k' := k') T hP hP0 hx 0
-  rw [hcop.gcd_eq_one, Nat.div_one, Nat.div_one, pow_zero, pow_one] at hgen
-  simp only [pow_one] at hgen
-  have hlabel := labelChar_map_eq_prod_greenTau_minpoly_pow_card_pow (k' := k') T hP hx
-  rw [labelChar_map_eq_greenTau_of_coprime_finrank T hP hcop, hcop.gcd_eq_one] at hlabel
-  simpa using hlabel.trans (by simpa using hgen)
+  simp only [hcop.gcd_eq_one, Nat.div_one, pow_zero, pow_one] at hgen
+  have hgreen : greenTau (k := k') T (P.map (algebraMap k k')) =
+      greenTau (k := k') T (minpoly k' x) := by
+    have hlabel := labelChar_map_eq_prod_greenTau_minpoly_pow_card_pow (k' := k') T hP hx
+    rw [labelChar_map_eq_greenTau_of_coprime_finrank T hP hcop, hcop.gcd_eq_one] at hlabel
+    simpa only [Fin.prod_univ_one, Fin.val_zero, pow_zero, pow_one] using hlabel
+  rw [hgreen, hgen]
 
 /-- In the split case `Module.finrank k k' ∣ P.natDegree`, each irreducible factor
 `minpoly k' (x ^ |k| ^ i)` of `P.map (algebraMap k k')` gives the Green cuspidal function of rank

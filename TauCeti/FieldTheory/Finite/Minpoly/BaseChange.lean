@@ -61,7 +61,8 @@ theorem natDegree_minpoly_baseChange {P : k[X]} (hP : Irreducible P) {x : K}
   have := Fintype.ofFinite k
   have := Fintype.ofFinite k'
   have : Module.Finite k k' := Module.Finite.of_finite
-  have hQ_irr : Irreducible (minpoly k' x) := hP.irreducible_minpoly_of_aeval_eq_zero hx
+  have hQ_irr : Irreducible (minpoly k' x) :=
+    Polynomial.irreducible_minpoly_of_aeval_eq_zero_of_ne_zero hP.ne_zero hx
   have hiff (n : ℕ) : (minpoly k' x).natDegree ∣ n ↔
       P.natDegree / Nat.gcd P.natDegree (Module.finrank k k') ∣ n := by
     rw [← pow_card_pow_eq_self_iff hQ_irr (minpoly.aeval k' x),
@@ -81,7 +82,8 @@ theorem minpoly_pow_card_pow_injective {P : k[X]} (hP : Irreducible P) {x : K}
   intro i j hij
   dsimp only at hij
   have hQ_i : Irreducible (minpoly k' (x ^ (Nat.card k ^ (i : ℕ)))) :=
-    hP.irreducible_minpoly_of_aeval_eq_zero (aeval_pow_card_pow_eq_zero hx i)
+    Polynomial.irreducible_minpoly_of_aeval_eq_zero_of_ne_zero hP.ne_zero
+      (aeval_pow_card_pow_eq_zero hx i)
   have hmem : x ^ (Nat.card k ^ (j : ℕ)) ∈
       (minpoly k' (x ^ (Nat.card k ^ (i : ℕ)))).aroots K := by
     rw [mem_aroots]
@@ -114,7 +116,7 @@ theorem map_eq_prod_minpoly_pow_card_pow {P : k[X]} (hP : Irreducible P) (hPm : 
   set d := Nat.gcd P.natDegree (Module.finrank k k')
   let Q : Fin d → k'[X] := fun i ↦ minpoly k' (x ^ (Nat.card k ^ (i : ℕ)))
   have hQ_int (i : Fin d) : IsIntegral k' (x ^ (Nat.card k ^ (i : ℕ))) :=
-    hP.isIntegral_of_aeval_eq_zero (aeval_pow_card_pow_eq_zero hx i)
+    Polynomial.isIntegral_of_aeval_eq_zero_of_ne_zero hP.ne_zero (aeval_pow_card_pow_eq_zero hx i)
   have hQ_irr (i : Fin d) : Irreducible (Q i) := minpoly.irreducible (hQ_int i)
   have hQ_monic (i : Fin d) : (Q i).Monic := minpoly.monic (hQ_int i)
   have hQ_dvd (i : Fin d) : Q i ∣ P.map (algebraMap k k') :=
@@ -144,16 +146,10 @@ theorem map_eq_C_leadingCoeff_mul_prod_minpoly_pow_card_pow {P : k[X]} (hP : Irr
         ∏ i : Fin (Nat.gcd P.natDegree (Module.finrank k k')),
           minpoly k' (x ^ (Nat.card k ^ (i : ℕ))) := by
   have hlc : P.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hP.ne_zero
-  have hu : IsUnit (C P.leadingCoeff⁻¹) := isUnit_C.mpr (isUnit_iff_ne_zero.mpr (inv_ne_zero hlc))
-  have hQ_monic : (P * C P.leadingCoeff⁻¹).Monic := by
-    rw [Monic, leadingCoeff_mul, leadingCoeff_C, mul_inv_cancel₀ hlc]
-  have hQ_irr : Irreducible (P * C P.leadingCoeff⁻¹) :=
-    (associated_mul_unit_right P _ hu).irreducible hP
-  have hQ_deg : (P * C P.leadingCoeff⁻¹).natDegree = P.natDegree := by
-    rw [mul_comm, natDegree_C_mul (inv_ne_zero hlc)]
   have hQ_aeval : aeval x (P * C P.leadingCoeff⁻¹) = 0 := by rw [map_mul, hx, zero_mul]
-  have hmap := hQ_irr.map_eq_prod_minpoly_pow_card_pow (k' := k') hQ_monic hQ_aeval
-  rw [hQ_deg] at hmap
+  have hmap := (irreducible_mul_leadingCoeff_inv.mpr hP).map_eq_prod_minpoly_pow_card_pow (k' := k')
+    (monic_mul_leadingCoeff_inv hP.ne_zero) hQ_aeval
+  rw [natDegree_mul_leadingCoeff_inv P hP.ne_zero] at hmap
   rw [← hmap, Polynomial.map_mul, Polynomial.map_C, mul_left_comm, ← C_mul, ← map_mul,
     mul_inv_cancel₀ hlc, map_one, C_1, mul_one]
 
