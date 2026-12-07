@@ -160,6 +160,8 @@ ordered ring (`Complex.instIsEmptyRingHom`).
 
 An `n`-th root (`n ≠ 0`) of a complex number `w` with `w * conj w = 1` has its inverse as
 conjugate (`Complex.conj_eq_inv_of_pow_eq`).
+The squared Hermitian norm of a vector `(b, d)` of `ℂ²` is, as a complex number,
+`b conj b + d conj d` (`Complex.ofReal_sq_norm_add_sq_norm`).
 
 Around any `w₀ : ℂ` whose real part avoids a closed real set `s` (in particular `-σ - ℕ`), an
 open disc `Metric.ball w₀ δ` keeps `w.re ∉ s` and preserves which side of `w.re` each `y ∈ s`
@@ -954,6 +956,12 @@ theorem conj_eq_inv_of_pow_eq {z w : ℂ} {n : ℕ} (hn : n ≠ 0) (hz : z ^ n =
   have hz' : ‖z‖ = 1 :=
     (pow_eq_one_iff_of_nonneg (norm_nonneg z) hn).mp (by rw [← norm_pow, hz, hw'])
   exact (inv_eq_conj hz').symm
+
+/-- The squared Hermitian norm `|b| ^ 2 + |d| ^ 2` of a vector `(b, d)` of `ℂ²`, as a complex
+number, is `b conj b + d conj d`. -/
+theorem ofReal_sq_norm_add_sq_norm (b d : ℂ) :
+    ((‖b‖ ^ 2 + ‖d‖ ^ 2 : ℝ) : ℂ) = b * conj b + d * conj d := by
+  rw [ofReal_add, ofReal_pow, ofReal_pow, mul_conj', mul_conj']
 
 /-- Around any `w₀ : ℂ` whose real part avoids a closed set `s : Set ℝ`, there is an open disc
 `Metric.ball w₀ δ` (`0 < δ`) on which `w.re ∉ s` and every `y ∈ s` lies on the same side of
