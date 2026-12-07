@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Basic
-public import TauCeti.LinearAlgebra.TensorProduct.Balanced.ChangeBase
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Functor
 
 import Mathlib.Algebra.Category.ModuleCat.Abelian
@@ -202,28 +201,6 @@ namespace TauCeti.BalancedTensorProduct
 
 variable (R : Type t) [CommRing R] {A : Type u} [Ring A] [Algebra R A]
 
-/-- The underlying abelian group of `M ⊗_A N` formed over `R` is the one formed over `ℤ`. -/
-private noncomputable def forgetIntIso (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A) :
-    (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).obj (tensorObj R M N) ≅
-      AddCommGrpCat.of (BalancedTensorProduct ℤ A M N) :=
-  letI := moduleRight R M
-  letI := moduleLeft R N
-  haveI := isScalarTower_moduleRight R M
-  haveI := isScalarTower_moduleLeft R N
-  ((changeBaseLinearEquiv ℤ R (A := A) (M := M) (N := N)).toAddEquiv.trans
-    (RestrictScalars.addEquiv ℤ R _)).symm.toAddCommGrpIso
-
-private theorem forgetIntIso_hom_tmul (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A) (m : M)
-    (n : N) :
-    letI := moduleRight R M
-    letI := moduleLeft R N
-    (forgetIntIso R M N).hom (tmul R A m n) = tmul ℤ A m n := by
-  let := moduleRight R M
-  let := moduleLeft R N
-  have := isScalarTower_moduleRight R M
-  have := isScalarTower_moduleLeft R N
-  simp [forgetIntIso]
-
 variable [Small.{v} A]
 
 /-- The underlying abelian group of the balanced tensor product `M ⊗_A N`, formed over `R`, is
@@ -232,7 +209,7 @@ noncomputable def tensorObjForgetIso (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleC
     (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).obj (tensorObj R M N) ≅
       (ModCat.tensor.obj ((moduleCatMulOppositeEquivModCatOp A).functor.obj M)).obj
         ((moduleCatEquivModCat A).functor.obj N) :=
-  forgetIntIso R M N ≪≫ (ModuleCat.tensorObjSingleObjIso M N).symm
+  tensorObjForgetIntIso R M N ≪≫ (ModuleCat.tensorObjSingleObjIso M N).symm
 
 /-- The comparison sends a balanced pure tensor to the coend pure tensor at the unique object. -/
 @[simp↓]
@@ -244,7 +221,7 @@ theorem tensorObjForgetIso_hom_tmul (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCa
   let := moduleRight R M
   let := moduleLeft R N
   rw [tensorObjForgetIso, Iso.trans_hom, Iso.symm_hom, CategoryTheory.comp_apply,
-    forgetIntIso_hom_tmul]
+    tensorObjForgetIntIso_hom_tmul]
   exact ModuleCat.tensorObjSingleObjIso_inv_tmul M m n
 
 /-- The inverse comparison sends the coend pure tensor at the unique object to the balanced pure
@@ -274,10 +251,7 @@ theorem tensorObjForgetIso_hom_naturality {M M' : ModuleCat.{v} Aᵐᵒᵖ} {N N
   rw [← cancel_mono (ModuleCat.tensorObjSingleObjIso M' N').hom]
   simp only [tensorObjForgetIso, Iso.trans_hom, Iso.symm_hom, Category.assoc, Iso.inv_hom_id,
     Category.comp_id, ModuleCat.tensorObjSingleObjIso_naturality, Iso.inv_hom_id_assoc]
-  refine forget₂_tensorObj_hom_ext R fun m n ↦ ?_
-  rw [CategoryTheory.comp_apply, CategoryTheory.comp_apply, forget₂_map_tensorHom_tmul,
-    forgetIntIso_hom_tmul, forgetIntIso_hom_tmul]
-  simp
+  exact tensorObjForgetIntIso_hom_naturality R f g
 
 variable (A) in
 /-- The underlying abelian-group-valued balanced tensor product bifunctor, formed over `R`, is the

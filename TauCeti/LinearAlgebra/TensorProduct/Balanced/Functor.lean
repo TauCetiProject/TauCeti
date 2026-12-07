@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Opposite
 public import Mathlib.Algebra.Algebra.Tower
 public import Mathlib.Algebra.Category.ModuleCat.Basic
-public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basic
+public import TauCeti.LinearAlgebra.TensorProduct.Balanced.ChangeBase
 
 /-!
 # The balanced tensor product as a bifunctor on module categories
@@ -21,7 +21,9 @@ packages it as the bifunctor `TauCeti.BalancedTensorProduct.functor R A`, from
 A module in `ModuleCat A` carries no `R`-module structure of its own. The factors are made
 `R`-modules through `algebraMap R A` (`TauCeti.BalancedTensorProduct.moduleLeft`) and
 `algebraMap R Aᵐᵒᵖ` (`TauCeti.BalancedTensorProduct.moduleRight`), so that the `R`-action on
-`M ⊗_A N` is the action of `R` through `A` on either factor.
+`M ⊗_A N` is the action of `R` through `A` on either factor. Forgetting this `R`-action, the
+underlying abelian group of `M ⊗_A N` is the balanced tensor product formed over `ℤ`
+(`TauCeti.BalancedTensorProduct.tensorObjForgetIntIso`).
 
 Deriving this bifunctor in the left-module variable gives `Tor` over `A`
 (C. A. Weibel, *An Introduction to Homological Algebra*, Theorem 2.7.2, p. 58).
@@ -178,6 +180,46 @@ theorem forget₂_tensorObj_hom_ext {M : ModuleCat.{v} Aᵐᵒᵖ} {N : ModuleCa
   induction z using induction_on with
   | ht m n => exact h m n
   | ha x y hx hy => rw [map_add, map_add, hx, hy]
+
+/-- The underlying abelian group of `M ⊗_A N` formed over `R` is the one formed over `ℤ`. -/
+noncomputable def tensorObjForgetIntIso (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A) :
+    (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).obj (tensorObj R M N) ≅
+      AddCommGrpCat.of (BalancedTensorProduct ℤ A M N) :=
+  letI := moduleRight R M
+  letI := moduleLeft R N
+  haveI := isScalarTower_moduleRight R M
+  haveI := isScalarTower_moduleLeft R N
+  ((changeBaseLinearEquiv ℤ R (A := A) (M := M) (N := N)).toAddEquiv.trans
+    (RestrictScalars.addEquiv ℤ R _)).symm.toAddCommGrpIso
+
+-- Apply the pure-tensor rule before `simp` rewrites the forgetful functor in its left-hand side.
+/-- The comparison `tensorObjForgetIntIso` preserves pure tensors. -/
+@[simp↓]
+theorem tensorObjForgetIntIso_hom_tmul (M : ModuleCat.{v} Aᵐᵒᵖ) (N : ModuleCat.{v} A) (m : M)
+    (n : N) :
+    letI := moduleRight R M
+    letI := moduleLeft R N
+    (tensorObjForgetIntIso R M N).hom (tmul R A m n) = tmul ℤ A m n := by
+  let := moduleRight R M
+  let := moduleLeft R N
+  have := isScalarTower_moduleRight R M
+  have := isScalarTower_moduleLeft R N
+  simp [tensorObjForgetIntIso]
+
+/-- The comparison `tensorObjForgetIntIso` is natural in both modules: it carries `f ⊗_A g` formed
+over `R` to `f ⊗_A g` formed over `ℤ`. -/
+@[reassoc]
+theorem tensorObjForgetIntIso_hom_naturality {M M' : ModuleCat.{v} Aᵐᵒᵖ} {N N' : ModuleCat.{v} A}
+    (f : M ⟶ M') (g : N ⟶ N') :
+    (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).map (tensorHom R f g) ≫
+        (tensorObjForgetIntIso R M' N').hom =
+      (tensorObjForgetIntIso R M N).hom ≫ AddCommGrpCat.ofHom
+        (map (f.hom.restrictScalars ℤ) (g.hom.restrictScalars ℤ)
+          (fun a m ↦ f.hom.map_smul (op a) m) (fun a n ↦ g.hom.map_smul a n)).toAddMonoidHom := by
+  refine forget₂_tensorObj_hom_ext R fun m n ↦ ?_
+  rw [CategoryTheory.comp_apply, CategoryTheory.comp_apply, forget₂_map_tensorHom_tmul,
+    tensorObjForgetIntIso_hom_tmul, tensorObjForgetIntIso_hom_tmul]
+  exact (map_tmul (A := A) (f.hom.restrictScalars ℤ) (g.hom.restrictScalars ℤ) _ _ m n).symm
 
 variable (A) in
 /-- The balanced tensor product `M ⊗_A N` as a bifunctor
