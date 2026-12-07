@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Bicategory.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 public import TauCeti.CategoryTheory.DoubleCategory.Bicategory
-public import TauCeti.CategoryTheory.DoubleCategory.CommutativeSquares
 public import TauCeti.CategoryTheory.DoubleCategory.Functor
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Iso
 
@@ -32,10 +30,6 @@ The round-trip comparisons are:
   `OfStrictDouble (PseudoDoubleCategory.Strict.toStrictDoubleCategory D)`.
 * Inverse strict pseudofunctors compare `LooseBicat (OfStrictDouble S)` with
   `S.HorizontalBicategory`.
-
-Finally, for the double category of commutative squares `TauCeti.CommSqDouble C` of a category `C`,
-every cell type is a subsingleton, `LooseBicat (CommSqDouble C)` is locally discrete, and mutually
-inverse strict pseudofunctors identify `LooseBicat (CommSqDouble C)` with `LocallyDiscrete C`.
 
 ## References
 
@@ -67,7 +61,7 @@ class Strict (D : Type u) [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
   /-- Loose identities are strict left units for loose composition. -/
   looseId_looseComp : ∀ {a b : D} (m : Loose a b), looseId a ⊙ m = m := by cat_disch
   /-- Loose identities are strict right units for loose composition. -/
-  looseComp_id : ∀ {a b : D} (m : Loose a b), m ⊙ looseId b = m := by cat_disch
+  looseComp_looseId : ∀ {a b : D} (m : Loose a b), m ⊙ looseId b = m := by cat_disch
   /-- Loose composition is strictly associative. -/
   looseComp_assoc : ∀ {a b c d : D} (m : Loose a b) (n : Loose b c) (p : Loose c d),
     (m ⊙ n) ⊙ p = m ⊙ (n ⊙ p) := by cat_disch
@@ -76,7 +70,7 @@ class Strict (D : Type u) [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
     leftUnitor m = eqToHom (C := LooseHom a b) (looseId_looseComp m) := by cat_disch
   /-- The right unitor is the equality morphism in `LooseHom`. -/
   rightUnitor_eqToHom : ∀ {a b : D} (m : Loose a b),
-    rightUnitor m = eqToHom (C := LooseHom a b) (looseComp_id m) := by cat_disch
+    rightUnitor m = eqToHom (C := LooseHom a b) (looseComp_looseId m) := by cat_disch
   /-- The associator is the equality morphism in `LooseHom`. -/
   associator_eqToHom : ∀ {a b c d : D} (m : Loose a b) (n : Loose b c) (p : Loose c d),
     associator m n p = eqToHom (C := LooseHom a d) (looseComp_assoc m n p) := by cat_disch
@@ -93,7 +87,7 @@ theorem leftUnitorIso_toIso_eq_eqToIso {a b : D} (m : Loose a b) :
 
 /-- In a strict pseudo double category the right unitor is the equality isomorphism. -/
 theorem rightUnitorIso_toIso_eq_eqToIso {a b : D} (m : Loose a b) :
-    (rightUnitorIso m).toIso = eqToIso (C := LooseHom a b) (Strict.looseComp_id m) :=
+    (rightUnitorIso m).toIso = eqToIso (C := LooseHom a b) (Strict.looseComp_looseId m) :=
   Iso.ext (by simp [Strict.rightUnitor_eqToHom])
 
 /-- In a strict pseudo double category the associator is the equality isomorphism. -/
@@ -111,7 +105,7 @@ theorem leftUnitorInv_eqToHom {a b : D} (m : Loose a b) :
 
 @[simp]
 theorem rightUnitorInv_eqToHom {a b : D} (m : Loose a b) :
-    rightUnitorInv m = eqToHom (C := LooseHom a b) (Strict.looseComp_id m).symm := by
+    rightUnitorInv m = eqToHom (C := LooseHom a b) (Strict.looseComp_looseId m).symm := by
   simpa using congrArg Iso.inv (rightUnitorIso_toIso_eq_eqToIso m)
 
 @[simp]
@@ -133,7 +127,7 @@ variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 instance LooseBicat.strict [PseudoDoubleCategory.Strict D] :
     Bicategory.Strict (LooseBicat D) where
   id_comp m := PseudoDoubleCategory.Strict.looseId_looseComp m
-  comp_id m := PseudoDoubleCategory.Strict.looseComp_id m
+  comp_id m := PseudoDoubleCategory.Strict.looseComp_looseId m
   assoc m n p := PseudoDoubleCategory.Strict.looseComp_assoc m n p
   leftUnitor_eqToIso m := PseudoDoubleCategory.leftUnitorIso_toIso_eq_eqToIso m
   rightUnitor_eqToIso m := PseudoDoubleCategory.rightUnitorIso_toIso_eq_eqToIso m
@@ -144,7 +138,7 @@ theorem PseudoDoubleCategory.Strict.of_looseBicat [Bicategory.Strict (LooseBicat
     PseudoDoubleCategory.Strict D where
   looseId_looseComp {a b} m :=
     Bicategory.Strict.id_comp (a := (⟨a⟩ : LooseBicat D)) (b := (⟨b⟩ : LooseBicat D)) m
-  looseComp_id {a b} m :=
+  looseComp_looseId {a b} m :=
     Bicategory.Strict.comp_id (a := (⟨a⟩ : LooseBicat D)) (b := (⟨b⟩ : LooseBicat D)) m
   looseComp_assoc {a b c d} m n p :=
     Bicategory.Strict.assoc (a := (⟨a⟩ : LooseBicat D)) (b := (⟨b⟩ : LooseBicat D))
@@ -185,7 +179,7 @@ def looseCategory : Category.{w} D where
   id := looseId
   comp := looseComp
   id_comp := looseId_looseComp
-  comp_id := looseComp_id
+  comp_id := looseComp_looseId
   assoc := looseComp_assoc
 
 /-- The `DoubleCategoryStruct` associated to a strict pseudo double category `D`, with
@@ -529,7 +523,7 @@ theorem vIdCast_eq_eqToHom {a b : OfStrictDouble S} {p q : Loose a b} (h : p = q
 /-- The pseudo double category associated to a strict double category is strict. -/
 instance : PseudoDoubleCategory.Strict (OfStrictDouble S) where
   looseId_looseComp m := Category.id_comp (self := H) m
-  looseComp_id m := Category.comp_id (self := H) m
+  looseComp_looseId m := Category.comp_id (self := H) m
   looseComp_assoc m n p := Category.assoc (self := H) m n p
   leftUnitor_eqToHom m := vIdCast_eq_eqToHom (Category.id_comp (self := H) m)
   rightUnitor_eqToHom m := vIdCast_eq_eqToHom (Category.comp_id (self := H) m)
@@ -987,118 +981,5 @@ theorem PseudoDoubleCategory.Strict.ofStrictDoubleBicat_comp_toOfStrictDoubleBic
   StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ .rfl) (fun _ ↦ by simp; rfl)
 
 end DoubleRoundTrip
-
-/-! ### The double category of commutative squares -/
-
-/-- The strict pseudo double category of commutative squares in a category `C`. -/
-abbrev CommSqDouble (C : Type u) [Category.{v} C] :=
-  OfStrictDouble (StrictDoubleCategory.commutativeSquares C)
-
-namespace CommSqDouble
-
-variable {C : Type u} [Category.{v} C]
-
-/-- A commutative square has at most one cell. -/
-instance subsingletonCell {a b c d : CommSqDouble C}
-    (m : Loose a b) (n : Loose c d) (f : a ⟶ c) (g : b ⟶ d) :
-    Subsingleton (Cell m n f g) :=
-  inferInstanceAs (Subsingleton ((StrictDoubleCategory.commutativeSquares C).Cell m n f g))
-
-/-- The loose bicategory of commutative squares is locally discrete. -/
-instance isLocallyDiscreteLooseBicat :
-    Bicategory.IsLocallyDiscrete (LooseBicat (CommSqDouble C)) := fun _ _ ↦
-  { subsingleton := fun _ _ ↦
-      inferInstanceAs (Subsingleton ((StrictDoubleCategory.commutativeSquares C).Cell _ _ _ _))
-    eq_of_hom := fun α ↦ by
-      have h := StrictDoubleCategory.commutativeSquares.w α
-      simpa using h }
-
-variable (C)
-
-/-- The strict pseudofunctor identifying `LooseBicat (CommSqDouble C)` with `LocallyDiscrete C`. -/
-@[expose]
-def toLocallyDiscrete :
-    StrictPseudofunctor (LooseBicat (CommSqDouble C)) (LocallyDiscrete C) :=
-  StrictPseudofunctor.mk'' {
-    obj a := ⟨a.obj.obj⟩
-    map f := f.toLoc
-    map₂ α := eqToHom (Discrete.ext (by
-      have h := StrictDoubleCategory.commutativeSquares.w α
-      simpa using h))
-    map₂_id _ := Subsingleton.elim _ _
-    map₂_comp _ _ := Subsingleton.elim _ _
-    map_id _ := rfl
-    map_comp _ _ := rfl
-    map₂_whisker_left _ _ _ _ := Subsingleton.elim _ _
-    map₂_whisker_right _ _ := Subsingleton.elim _ _ }
-
-/-- The inverse strict pseudofunctor identifying `LocallyDiscrete C` with
-`LooseBicat (CommSqDouble C)`. -/
-@[expose]
-noncomputable def ofLocallyDiscrete :
-    StrictPseudofunctor (LocallyDiscrete C) (LooseBicat (CommSqDouble C)) :=
-  StrictPseudofunctor.mk'' {
-    obj a := ⟨⟨a.as⟩⟩
-    map f := f.as
-    map₂ α := (StrictDoubleCategory.commutativeSquares.cellEquiv _ _ _ _).symm
-      ⟨by simp [Discrete.eq_of_hom α]⟩
-    map₂_id _ := Subsingleton.elim _ _
-    map₂_comp _ _ := Subsingleton.elim _ _
-    map_id _ := rfl
-    map_comp _ _ := rfl
-    map₂_whisker_left _ _ _ _ := Subsingleton.elim _ _
-    map₂_whisker_right _ _ := Subsingleton.elim _ _ }
-
-@[simp]
-theorem toLocallyDiscrete_obj (a : LooseBicat (CommSqDouble C)) :
-    (toLocallyDiscrete C).obj a = ⟨a.obj.obj⟩ :=
-  (rfl)
-
-@[simp]
-theorem toLocallyDiscrete_map {a b : LooseBicat (CommSqDouble C)} (f : a ⟶ b) :
-    (toLocallyDiscrete C).map f = f.toLoc :=
-  (rfl)
-
-/-- On cells the comparison sends the commutative square to its equality of loose edges. -/
-@[simp]
-theorem toLocallyDiscrete_map₂ {a b : LooseBicat (CommSqDouble C)}
-    {m n : a ⟶ b} (α : m ⟶ n) :
-    (toLocallyDiscrete C).map₂ α = eqToHom (Discrete.ext (by
-      -- The target equality still carries the functor object wrappers; compute those endpoints.
-      change m = n
-      have h := StrictDoubleCategory.commutativeSquares.w α
-      simpa using h)) :=
-  rfl
-
-@[simp]
-theorem ofLocallyDiscrete_obj (a : LocallyDiscrete C) :
-    (ofLocallyDiscrete C).obj a = ⟨⟨a.as⟩⟩ :=
-  (rfl)
-
-@[simp]
-theorem ofLocallyDiscrete_map {a b : LocallyDiscrete C} (f : a ⟶ b) :
-    (ofLocallyDiscrete C).map f = f.as :=
-  (rfl)
-
-/-- The strict pseudofunctors to and from `LocallyDiscrete C` compose to the identity
-on the loose bicategory of commutative squares. -/
-@[simp]
-theorem toLocallyDiscrete_comp_ofLocallyDiscrete :
-    (toLocallyDiscrete C).comp (ofLocallyDiscrete C) = StrictPseudofunctor.id _ :=
-  -- After the projection equations, the cell equality follows from uniqueness of square cells.
-  StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ .rfl) (fun _ ↦ by
-    simp only [StrictPseudofunctor.comp_map₂, StrictPseudofunctor.id_map₂]
-    exact heq_of_eq (Subsingleton.elim _ _))
-
-/-- The strict pseudofunctors from and to `LocallyDiscrete C` compose to its identity. -/
-@[simp]
-theorem ofLocallyDiscrete_comp_toLocallyDiscrete :
-    (ofLocallyDiscrete C).comp (toLocallyDiscrete C) = StrictPseudofunctor.id _ :=
-  -- After the projection equations, the cell equality follows from uniqueness of square cells.
-  StrictPseudofunctor.hext (fun _ ↦ rfl) (fun _ ↦ .rfl) (fun _ ↦ by
-    simp only [StrictPseudofunctor.comp_map₂, StrictPseudofunctor.id_map₂]
-    exact heq_of_eq (Subsingleton.elim _ _))
-
-end CommSqDouble
 
 end TauCeti
