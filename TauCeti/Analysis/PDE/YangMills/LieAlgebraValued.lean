@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.PDE.YangMills.GaugeIdentities
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.TangentSpace
 import TauCeti.Algebra.Star.Unitary.Basic
+import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
+import TauCeti.Analysis.Calculus.FDeriv.Submodule
 
 /-!
 # Gauge transformations with values in a closed subgroup of `U(n)`
@@ -33,6 +35,7 @@ topology is that of the matrices, so the statements do not depend on this choice
 
 * `TauCeti.rightMaurerCartan_mem_matrixLieAlgebra`: `O;x` is `𝔤`-valued.
 * `TauCeti.gaugeAction_mem_matrixLieAlgebra`: `O·A` is `𝔤`-valued.
+* `TauCeti.connectionCurvature_mem_matrixLieAlgebra`: `F[A]` is `𝔤`-valued.
 
 ## References
 
@@ -46,6 +49,8 @@ noncomputable section
 
 open Filter
 open scoped Matrix.Norms.Operator Ring Topology
+
+attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace TauCeti
 
@@ -79,5 +84,25 @@ theorem gaugeAction_mem_matrixLieAlgebra {O : E → Matrix n n 𝕜} {x : E}
   refine sub_mem ?_ (rightMaurerCartan_mem_matrixLieAlgebra hO v)
   rw [← hgx, Unitary.ringInverse_coe]
   exact ClosedSubgroup.mul_mul_star_mem_matrixLieAlgebra hg hA
+
+/-- **The curvature of a `𝔤`-valued one-form is `𝔤`-valued.** If `A` takes values in the Lie
+algebra of `G` near `x`, then `connectionCurvature ℝ A x v w` lies in `G.matrixLieAlgebra`. -/
+theorem connectionCurvature_mem_matrixLieAlgebra
+    {A : E → @ContinuousLinearMap ℝ ℝ _ _ (RingHom.id ℝ) E _ _ (Matrix n n 𝕜)
+      PseudoMetricSpace.toUniformSpace.toTopologicalSpace _ _ _}
+    {x : E} (hA : ∀ᶠ y in 𝓝 x, ∀ u, A y u ∈ G.matrixLieAlgebra) (v w : E) :
+    connectionCurvature ℝ A x v w ∈ G.matrixLieAlgebra := by
+  have hcl : IsClosed (G.matrixLieAlgebra.toSubmodule : Set (Matrix n n 𝕜)) :=
+    G.matrixLieAlgebra.toSubmodule.isClosed_of_finiteDimensional
+  have hd (u₁ u₂ : E) : fderiv ℝ A x u₁ u₂ ∈ G.matrixLieAlgebra := by
+    by_cases hAd : DifferentiableAt ℝ A x
+    · rw [← fderiv_clm_apply_const_apply hAd u₂ u₁]
+      exact fderiv_apply_mem_of_eventually_sub_mem hcl
+        (hA.mono fun y hy ↦ sub_mem (hy u₂) (hA.self_of_nhds u₂)) u₁
+    · rw [fderiv_zero_of_not_differentiableAt hAd]
+      exact zero_mem _
+  rw [connectionCurvature_apply]
+  exact add_mem (sub_mem (hd v w) (hd w v))
+    (LieSubalgebra.lie_mem _ (hA.self_of_nhds v) (hA.self_of_nhds w))
 
 end TauCeti

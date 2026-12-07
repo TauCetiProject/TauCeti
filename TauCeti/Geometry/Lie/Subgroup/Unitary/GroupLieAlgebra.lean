@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.MaurerCartan
+public import TauCeti.Geometry.Lie.Adjoint.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.TangentSpace
 public import TauCeti.Geometry.Lie.Tangent.Bracket
-import Mathlib.LinearAlgebra.Projection
 import TauCeti.Geometry.Lie.Tangent.Commutator
 
 /-!
-# The tangent Lie algebra and Maurer–Cartan form of a closed subgroup of `U(n)`
+# The tangent Lie algebra of a closed subgroup of `U(n)`
 
 For a closed subgroup `G` of the unitary matrix group `U(n) = Matrix.unitaryGroup n 𝕜` (over `ℝ`
 or `ℂ`), `ClosedSubgroup.instLieGroup` equips `G` with a canonical smooth real Lie-group structure
@@ -22,25 +21,21 @@ factors through `ClosedSubgroup.pullbackDiffeomorphToGL` via
 (`ClosedSubgroup.isSmoothEmbedding_subtypeVal_subtypeVal`), whose differential at `1` has range
 `G.matrixTangentSpace 1 = G.matrixLieAlgebra` (`ClosedSubgroup.range_mvfderiv_subtypeVal_subtypeVal`
 and `ClosedSubgroup.matrixTangentSpace_one`). This file identifies the resulting manifold-level
-Lie algebra objects with their concrete matrix formulas:
+Lie algebra and adjoint action with their concrete matrix formulas:
 
 * **Lie algebra**: by `MonoidHom.mvfderiv_lie`, the differential `dι₁` at the identity is a Lie
   algebra isomorphism from `GroupLieAlgebra IG G` onto `G.matrixLieAlgebra`
-  (`ClosedSubgroup.groupLieAlgebraEquivMatrixLieAlgebra`). Instantiating
-  `GroupLieAlgebra.bracketCLM` supplies the continuous bilinear bracket
-  `ClosedSubgroup.groupLieAlgebraBracketCLM`, and `ClosedSubgroup.matrixLieAlgebraRetraction`
-  provides a continuous real-linear left inverse on `Matrix n n 𝕜`.
+  (`ClosedSubgroup.groupLieAlgebraEquivMatrixLieAlgebra`), built via `LieEquiv.ofInjective` and
+  `LieEquiv.ofEq`. Instantiating `GroupLieAlgebra.bracketCLM` supplies the continuous bilinear
+  bracket `ClosedSubgroup.groupLieAlgebraBracketCLM`.
 * **Adjoint action**: by `MonoidHom.mvfderiv_adjointContinuousLinearMap`, under this isomorphism
   `Lie.adjointContinuousLinearMap g` is matrix conjugation `X ↦ g X g⋆`
   (`ClosedSubgroup.groupLieAlgebraEquivMatrixLieAlgebra_adjointContinuousLinearMap`).
-* **Maurer–Cartan form**: under this isomorphism, the left Maurer–Cartan form `θ_g(v)` is
-  `g⋆ (dι_g v)` (`ClosedSubgroup.coe_groupLieAlgebraEquivMatrixLieAlgebra_leftMaurerCartanForm`).
-  Pulling back along a differentiable map `O : M → G` gives `O(x)⋆ (dO_x v)`, and pulling back
-  along `O⁻¹` gives `-(dO_x v) O(x)⋆`
-  (`ClosedSubgroup.coe_groupLieAlgebraEquivMatrixLieAlgebra_mpullback_inv_leftMaurerCartanForm`).
 
-All manifold statements are stated with `Matrix.linftyOpTopologicalSpace` (the operator-norm
-topology on matrices, matching `ClosedSubgroup.instLieGroup`).
+The matrix formulas for the left Maurer–Cartan form and its pullbacks live in
+`TauCeti.Geometry.Lie.MaurerCartan.Unitary`. All manifold statements are stated with
+`Matrix.linftyOpTopologicalSpace` (the operator-norm topology on matrices, matching
+`ClosedSubgroup.instLieGroup`).
 
 ## Main definitions
 
@@ -49,19 +44,11 @@ topology on matrices, matching `ClosedSubgroup.instLieGroup`).
   inclusion at `1`.
 * `ClosedSubgroup.groupLieAlgebraBracketCLM`: the Lie bracket on `GroupLieAlgebra IG G` as a
   continuous bilinear map, instantiating `GroupLieAlgebra.bracketCLM`.
-* `ClosedSubgroup.matrixLieAlgebraRetraction`: a continuous real-linear map
-  `Matrix n n 𝕜 →L[ℝ] GroupLieAlgebra IG G` inverting `groupLieAlgebraEquivMatrixLieAlgebra` on
-  `G.matrixLieAlgebra`.
 
 ## Main results
 
 * `ClosedSubgroup.groupLieAlgebraEquivMatrixLieAlgebra_adjointContinuousLinearMap`: the adjoint
   action of `G` on `GroupLieAlgebra IG G` corresponds to `G.matrixAdjointRepresentation`.
-* `ClosedSubgroup.coe_groupLieAlgebraEquivMatrixLieAlgebra_leftMaurerCartanForm`: the left
-  Maurer–Cartan form in matrix coordinates is `g⋆ dg`.
-* `ClosedSubgroup.coe_groupLieAlgebraEquivMatrixLieAlgebra_mpullback_leftMaurerCartanForm`,
-  `ClosedSubgroup.coe_groupLieAlgebraEquivMatrixLieAlgebra_mpullback_inv_leftMaurerCartanForm`:
-  pullbacks of the left Maurer–Cartan form along `O` and `O⁻¹` in matrix coordinates.
 
 ## References
 
@@ -87,42 +74,18 @@ variable {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜]
 
 /-! ### Identification of `GroupLieAlgebra` with `matrixLieAlgebra` -/
 
-/-- The differential of the matrix inclusion at `1`, corestricted to `G.matrixLieAlgebra`. -/
-private def groupLieAlgebraToMatrixLieAlgebra (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)) :
+/-- The differential of the matrix inclusion at `1` as a Lie algebra homomorphism into
+`Matrix n n 𝕜`. -/
+private def groupLieAlgebraToMatrix (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)) :
     GroupLieAlgebra
-        𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule) G →ₗ[ℝ]
-      G.matrixLieAlgebra :=
-  LinearMap.codRestrict G.matrixLieAlgebra.toSubmodule
-    (mvfderiv 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
-      (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) 1).toLinearMap
-    fun ξ ↦ by
-      have h1 : G.matrixTangentSpace 1 = G.matrixLieAlgebra.toSubmodule := matrixTangentSpace_one
-      rw [← h1, ← G.range_mvfderiv_subtypeVal_subtypeVal 1]
-      exact ⟨ξ, rfl⟩
-
-private theorem bijective_groupLieAlgebraToMatrixLieAlgebra
-    (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)) :
-    Function.Bijective (groupLieAlgebraToMatrixLieAlgebra G) := by
-  constructor
-  · intro ξ η h
-    have h' : mvfderiv
-          𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
-          (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) 1 ξ =
-        mvfderiv
-          𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
-          (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) 1 η :=
-      congrArg Subtype.val h
-    rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply] at h'
-    exact injective_mfderiv_subtypeVal_subtypeVal G 1 h'
-  · intro X
-    have h1 : G.matrixTangentSpace 1 = G.matrixLieAlgebra.toSubmodule := matrixTangentSpace_one
-    have hmem : (X : Matrix n n 𝕜) ∈
-        (mvfderiv 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
-          (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) 1).range := by
-      rw [range_mvfderiv_subtypeVal_subtypeVal, h1]
-      exact X.property
-    obtain ⟨ξ, hξ⟩ := hmem
-    exact ⟨ξ, Subtype.ext hξ⟩
+        𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule) G →ₗ⁅ℝ⁆
+      Matrix n n 𝕜 :=
+  { (mvfderiv 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
+      (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) 1).toLinearMap with
+    map_lie' := fun {ξ η} ↦
+      ((SubmonoidClass.subtype (Matrix.unitaryGroup n 𝕜)).comp
+        (SubmonoidClass.subtype G)).mvfderiv_lie
+        ((contMDiff_subtypeVal_subtypeVal G).of_le (by simp)) ξ η }
 
 variable (G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜))
 
@@ -133,13 +96,25 @@ def groupLieAlgebraEquivMatrixLieAlgebra :
     GroupLieAlgebra
         𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule) G ≃ₗ⁅ℝ⁆
       G.matrixLieAlgebra :=
-  LieEquiv.ofBijective
-    { groupLieAlgebraToMatrixLieAlgebra G with
-      map_lie' := fun {ξ η} ↦ Subtype.ext <|
-        ((SubmonoidClass.subtype (Matrix.unitaryGroup n 𝕜)).comp
-          (SubmonoidClass.subtype G)).mvfderiv_lie
-          ((contMDiff_subtypeVal_subtypeVal G).of_le (by simp)) ξ η }
-    (bijective_groupLieAlgebraToMatrixLieAlgebra G)
+  (LieEquiv.ofInjective (groupLieAlgebraToMatrix G) fun ξ η h ↦ by
+    have h' : mvfderiv
+          𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
+          (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) 1 ξ =
+        mvfderiv
+          𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
+          (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) 1 η := h
+    rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply] at h'
+    exact injective_mfderiv_subtypeVal_subtypeVal G 1 h').trans <|
+    LieEquiv.ofEq _ _ <| by
+      have h1 : G.matrixTangentSpace 1 = G.matrixLieAlgebra.toSubmodule := matrixTangentSpace_one
+      have hrange :
+          ((groupLieAlgebraToMatrix G).range : Set (Matrix n n 𝕜)) =
+            ((mvfderiv
+              𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
+              (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) 1).range :
+              Set (Matrix n n 𝕜)) := rfl
+      rw [hrange, G.range_mvfderiv_subtypeVal_subtypeVal 1, h1]
+      rfl
 
 /-- Under `groupLieAlgebraEquivMatrixLieAlgebra`, the matrix of `ξ` is the differential at `1` of
 the matrix inclusion applied to `ξ`. -/
@@ -149,11 +124,8 @@ theorem coe_groupLieAlgebraEquivMatrixLieAlgebra_apply
       𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule) G) :
     (G.groupLieAlgebraEquivMatrixLieAlgebra ξ : Matrix n n 𝕜) =
       mvfderiv 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
-        (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) 1 ξ := by
-  have h : G.groupLieAlgebraEquivMatrixLieAlgebra ξ = groupLieAlgebraToMatrixLieAlgebra G ξ := by
-    rw [← LieEquiv.coe_toLinearEquiv, groupLieAlgebraEquivMatrixLieAlgebra,
-      LieEquiv.toLinearEquiv_ofBijective, LinearEquiv.ofBijective_apply]
-  exact congrArg Subtype.val h
+        (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) 1 ξ :=
+  (rfl)
 
 /-- The Lie bracket on the model space of `G` as a continuous bilinear map, instantiating
 `GroupLieAlgebra.bracketCLM`. -/
@@ -178,35 +150,6 @@ theorem groupLieAlgebraBracketCLM_apply
     (embeddedLieSubgroupData G).finiteDimensional
   exact GroupLieAlgebra.bracketCLM_apply
     𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule) G ξ η
-
-/-- A continuous real-linear retraction from `Matrix n n 𝕜` onto the tangent Lie algebra
-`GroupLieAlgebra IG G`, sending every element of `G.matrixLieAlgebra` to its preimage under
-`G.groupLieAlgebraEquivMatrixLieAlgebra`. -/
-def matrixLieAlgebraRetraction :
-    Matrix n n 𝕜 →L[ℝ]
-      (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) G.toGL).toSubmodule :=
-  (G.groupLieAlgebraEquivMatrixLieAlgebra.symm.toLinearMap.comp
-    (G.matrixLieAlgebra.toSubmodule.projectionOnto _
-      (Submodule.exists_isCompl G.matrixLieAlgebra.toSubmodule).choose_spec)).toContinuousLinearMap
-
-/-- Pointwise evaluation of `G.matrixLieAlgebraRetraction` in terms of the chosen complement
-projection and `G.groupLieAlgebraEquivMatrixLieAlgebra.symm`. -/
-theorem matrixLieAlgebraRetraction_apply (M : Matrix n n 𝕜) :
-    G.matrixLieAlgebraRetraction M =
-      G.groupLieAlgebraEquivMatrixLieAlgebra.symm
-        (G.matrixLieAlgebra.toSubmodule.projectionOnto _
-          (Submodule.exists_isCompl G.matrixLieAlgebra.toSubmodule).choose_spec M) :=
-  (rfl)
-
-/-- On elements of `G.matrixLieAlgebra`, `G.matrixLieAlgebraRetraction` agrees with
-`G.groupLieAlgebraEquivMatrixLieAlgebra.symm`. -/
-theorem matrixLieAlgebraRetraction_apply_of_mem {M : Matrix n n 𝕜}
-    (hM : M ∈ G.matrixLieAlgebra) :
-    G.matrixLieAlgebraRetraction M =
-      G.groupLieAlgebraEquivMatrixLieAlgebra.symm ⟨M, hM⟩ := by
-  rw [matrixLieAlgebraRetraction_apply,
-    Submodule.projectionOnto_apply_of_mem_left
-      (Submodule.exists_isCompl G.matrixLieAlgebra.toSubmodule).choose_spec hM]
 
 /-! ### Adjoint representation in matrix coordinates -/
 
@@ -242,116 +185,5 @@ theorem groupLieAlgebraEquivMatrixLieAlgebra_adjointContinuousLinearMap (g : G)
       G.matrixAdjointRepresentation g (G.groupLieAlgebraEquivMatrixLieAlgebra ξ) :=
   Subtype.ext <| (G.coe_groupLieAlgebraEquivMatrixLieAlgebra_adjointContinuousLinearMap g ξ).trans
     (G.coe_matrixAdjointRepresentation_apply g _).symm
-
-/-! ### Left Maurer–Cartan form in matrix coordinates -/
-
-/-- **The left Maurer–Cartan form in matrix coordinates**: `θ_g(v) = g⋆ (dι_g v)`. -/
-theorem coe_groupLieAlgebraEquivMatrixLieAlgebra_leftMaurerCartanForm (g : G)
-    (v : TangentSpace
-      𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule) g) :
-    (G.groupLieAlgebraEquivMatrixLieAlgebra
-        ((leftMaurerCartanForm
-          𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
-          G).val g ![v]) : Matrix n n 𝕜) =
-      star (g : Matrix n n 𝕜) *
-        mvfderiv 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
-          (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) g v := by
-  let IG := 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
-  let L : Matrix n n 𝕜 →L[ℝ] Matrix n n 𝕜 :=
-    ContinuousLinearMap.mul ℝ (Matrix n n 𝕜) (star (g : Matrix n n 𝕜))
-  have hcomp : (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) ∘ (g⁻¹ * ·) =
-      L ∘ (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) := by
-    funext h
-    simp [L, Matrix.UnitaryGroup.inv_val]
-  have hval1 : MDifferentiableAt IG 𝓘(ℝ, Matrix n n 𝕜)
-      (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) (g⁻¹ * g) :=
-    (contMDiff_subtypeVal_subtypeVal G).mdifferentiableAt (by simp)
-  have hvalg : MDifferentiableAt IG 𝓘(ℝ, Matrix n n 𝕜)
-      (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) g :=
-    (contMDiff_subtypeVal_subtypeVal G).mdifferentiableAt (by simp)
-  have hLmul : MDifferentiableAt IG IG (g⁻¹ * ·) g :=
-    (contMDiff_mul_left (I := IG) (n := ∞) (a := g⁻¹) g).mdifferentiableAt (by simp)
-  have h1 := mfderiv_comp (I := IG) (I' := IG) (I'' := 𝓘(ℝ, Matrix n n 𝕜)) g hval1 hLmul
-  rw [inv_mul_cancel] at h1
-  have h2 := mfderiv_comp (I := IG) (I' := 𝓘(ℝ, Matrix n n 𝕜)) (I'' := 𝓘(ℝ, Matrix n n 𝕜)) g
-    L.mdifferentiableAt hvalg
-  rw [hcomp] at h1
-  rw [ContinuousLinearMap.mfderiv_eq] at h2
-  have heq := h1.symm.trans h2
-  refine (G.coe_groupLieAlgebraEquivMatrixLieAlgebra_apply _).trans ?_
-  rw [leftMaurerCartanForm_apply]
-  exact (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans <|
-    (congrArg (fun T ↦ T v) heq).trans <|
-      congrArg (star (g : Matrix n n 𝕜) * ·) (mvfderiv_apply_eq_mfderiv_apply _ _ _).symm
-
-section Pullback
-
-variable {EM HM M : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM]
-  [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM} [TopologicalSpace M]
-  [ChartedSpace HM M]
-
-/-- **Pullback of the left Maurer–Cartan form along `O : M → G`**: in matrix coordinates,
-`(O^* θ)_x v = O(x)⋆ (dO_x v)`. -/
-theorem coe_groupLieAlgebraEquivMatrixLieAlgebra_mpullback_leftMaurerCartanForm {O : M → G}
-    {x : M}
-    (hO : MDifferentiableAt IM
-      𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule) O x)
-    (v : TangentSpace IM x) :
-    (G.groupLieAlgebraEquivMatrixLieAlgebra
-        (mpullback IM
-          𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule) O
-          (leftMaurerCartanForm
-            𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
-            G).val x ![v]) : Matrix n n 𝕜) =
-      star (O x : Matrix n n 𝕜) *
-        mvfderiv IM (fun y ↦ ((O y : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) x v := by
-  let IG := 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
-  rw [mpullback_apply_one, coe_groupLieAlgebraEquivMatrixLieAlgebra_leftMaurerCartanForm,
-    mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply]
-  have hval : MDifferentiableAt IG 𝓘(ℝ, Matrix n n 𝕜)
-      (fun k : G ↦ ((k : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) (O x) :=
-    (contMDiff_subtypeVal_subtypeVal G).mdifferentiableAt (by simp)
-  have hc := mfderiv_comp (I := IM) (I' := IG) (I'' := 𝓘(ℝ, Matrix n n 𝕜)) x hval hO
-  exact congrArg (star (O x : Matrix n n 𝕜) * ·) (congrArg (fun T ↦ T v) hc.symm)
-
-/-- **Pullback of the left Maurer–Cartan form along `O⁻¹`**: in matrix coordinates,
-`((O⁻¹)^* θ)_x v = -(dO_x v) O(x)⋆`, minus the right Maurer–Cartan form of `O`. -/
-theorem coe_groupLieAlgebraEquivMatrixLieAlgebra_mpullback_inv_leftMaurerCartanForm {O : M → G}
-    {x : M}
-    (hO : MDifferentiableAt IM
-      𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule) O x)
-    (v : TangentSpace IM x) :
-    (G.groupLieAlgebraEquivMatrixLieAlgebra
-        (mpullback IM
-          𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
-          (fun y ↦ (O y)⁻¹)
-          (leftMaurerCartanForm
-            𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
-            G).val x ![v]) : Matrix n n 𝕜) =
-      -(mvfderiv IM (fun y ↦ ((O y : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) x v *
-        star (O x : Matrix n n 𝕜)) := by
-  let IG := 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, Matrix n n 𝕜)) (toGL G)).toSubmodule)
-  have hOinv : MDifferentiableAt IM IG (fun y ↦ (O y)⁻¹) x :=
-    ((contMDiff_inv (I := IG) (n := ∞) (O x)).mdifferentiableAt (by simp)).comp x hO
-  rw [coe_groupLieAlgebraEquivMatrixLieAlgebra_mpullback_leftMaurerCartanForm G hOinv v]
-  have hvalO : MDifferentiableAt IM 𝓘(ℝ, Matrix n n 𝕜)
-      (fun y ↦ ((O y : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) x :=
-    ((contMDiff_subtypeVal_subtypeVal G).mdifferentiableAt (by simp)).comp x hO
-  have hvalOinv : MDifferentiableAt IM 𝓘(ℝ, Matrix n n 𝕜)
-      (fun y ↦ ((((O y)⁻¹ : G) : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) x :=
-    ((contMDiff_subtypeVal_subtypeVal G).mdifferentiableAt (by simp)).comp x hOinv
-  have hmul : (fun y ↦ ((O y : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) *
-        (fun y ↦ ((((O y)⁻¹ : G) : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) =ᶠ[𝓝 x] 1 :=
-    Filter.Eventually.of_forall fun y ↦ by
-      simp [Pi.mul_apply, InvMemClass.coe_inv, Matrix.UnitaryGroup.inv_val,
-        Unitary.mul_star_self_of_mem]
-  have hmul' : ((((O x)⁻¹ : G) : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜) *
-      ((O x : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜) = 1 := by
-    simp [Matrix.UnitaryGroup.inv_val, Unitary.star_mul_self_of_mem]
-  rw [mvfderiv_apply_eq_neg_mul_mul_of_mul_eq_one hvalO hvalOinv hmul hmul' v]
-  simp only [InvMemClass.coe_inv, Matrix.UnitaryGroup.inv_val, star_star, mul_neg, ← mul_assoc,
-    Unitary.mul_star_self_of_mem (O x).val.property, one_mul]
-
-end Pullback
 
 end ClosedSubgroup

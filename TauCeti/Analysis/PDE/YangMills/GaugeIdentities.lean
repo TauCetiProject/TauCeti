@@ -59,8 +59,9 @@ gauge action is a left action and curvature transforms by `Ad(O)`.
 * `TauCeti.gaugeAction_eq_sub`, `TauCeti.connectionCurvature_apply_of_comm`: for commutative
   coefficients, as for `U(1)`, `O·A = A - O;x` and `F = dA`.
 * `TauCeti.contDiffOn_gaugeAction`, `TauCeti.contDiffOn_gaugeAction_of_mem_unitary`: `C^m`
-  regularity of `O·A` on an open set `X` when `O⁻¹` is `C^m` on `X`, and in particular when `O`
-  takes unitary values in a normed real star-algebra with continuous involution.
+  regularity of `O·A` on an open set `X` when `A` is `C^m` and `O` is `C^r` with `m + 1 ≤ r`,
+  provided `O⁻¹` is `C^m` on `X`; in a normed star-algebra over a trivially starred field with
+  continuous involution, unitarity of `O` on `X` replaces the inverse-regularity hypothesis.
 
 ## References
 
@@ -346,19 +347,19 @@ theorem contDiffOn_gaugeAction {m r : WithTop ℕ∞} (hmr : m + 1 ≤ r) {X : S
   ext v
   simp [gaugeAction_apply, rightMaurerCartan_apply]
 
-/-- **Higher regularity of the gauge action for unitary-valued maps.** In a normed real
-star-algebra with continuous involution, if `A` is `C^m` on an open set `X`, `O` is `C^r` on `X`
-with `m + 1 ≤ r`, and `O` takes values in `unitary 𝔸` on `X`, then `O·A` is `C^m` on `X`. -/
-theorem contDiffOn_gaugeAction_of_mem_unitary {E 𝔸 : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedRing 𝔸] [StarRing 𝔸] [NormedAlgebra ℝ 𝔸] [StarModule ℝ 𝔸]
-    [ContinuousStar 𝔸] {m r : WithTop ℕ∞} (hmr : m + 1 ≤ r) {X : Set E} (hX : IsOpen X)
-    {A : E → E →L[ℝ] 𝔸} (hA : ContDiffOn ℝ m A X) {O : E → 𝔸} (hO : ContDiffOn ℝ r O X)
-    (hOmem : ∀ x ∈ X, O x ∈ unitary 𝔸) :
-    ContDiffOn ℝ m (gaugeAction ℝ O A) X := by
+/-- **Higher regularity of the gauge action for unitary-valued maps.** In a normed star-algebra
+with continuous involution over a trivially starred field `𝕜`, if `A` is `C^m` on an open set `X`,
+`O` is `C^r` on `X` with `m + 1 ≤ r`, and `O` takes values in `unitary 𝔸` on `X`, then `O·A` is
+`C^m` on `X`. -/
+theorem contDiffOn_gaugeAction_of_mem_unitary [StarRing 𝕜] [TrivialStar 𝕜] [StarRing 𝔸]
+    [StarModule 𝕜 𝔸] [ContinuousStar 𝔸] {m r : WithTop ℕ∞} (hmr : m + 1 ≤ r) {X : Set E}
+    (hX : IsOpen X) {A : E → E →L[𝕜] 𝔸} (hA : ContDiffOn 𝕜 m A X) {O : E → 𝔸}
+    (hO : ContDiffOn 𝕜 r O X) (hOmem : ∀ x ∈ X, O x ∈ unitary 𝔸) :
+    ContDiffOn 𝕜 m (gaugeAction 𝕜 O A) X := by
   have hm_le : m ≤ r := le_trans (by simp) hmr
-  have hstar : ContDiffOn ℝ m (fun y ↦ star (O y)) X :=
-    (starL' ℝ (A := 𝔸)).toContinuousLinearMap.contDiff.comp_contDiffOn (hO.of_le hm_le)
-  have hOinv : ContDiffOn ℝ m (fun y ↦ (O y)⁻¹ʳ) X :=
+  have hstar : ContDiffOn 𝕜 m (fun y ↦ star (O y)) X :=
+    (starL' 𝕜 (A := 𝔸)).toContinuousLinearMap.contDiff.comp_contDiffOn (hO.of_le hm_le)
+  have hOinv : ContDiffOn 𝕜 m (fun y ↦ (O y)⁻¹ʳ) X :=
     hstar.congr fun y hy ↦ Unitary.ringInverse_coe ⟨O y, hOmem y hy⟩
   exact contDiffOn_gaugeAction hmr hX hA hO hOinv
 

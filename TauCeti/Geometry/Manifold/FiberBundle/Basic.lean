@@ -60,6 +60,10 @@ right action is constant on the fibres, because each fibre is a single orbit.
   the atlas at `b₀`.
 * `TauCeti.ManifoldTotalSpace.diffeomorphProd`: the canonical `C^n` diffeomorphism identifying
   `ManifoldTotalSpace F (Bundle.Trivial B F)` with `B × F`.
+* `TauCeti.ManifoldTotalSpace.unitSection`: the canonical global section `b ↦ (b, 1)` of
+  `Bundle.Trivial B F` (when `[One F]`).
+* `TauCeti.ManifoldTotalSpace.trivialFiberCoord`: the fibre coordinate `(b, f) ↦ f` of
+  `Bundle.Trivial B F`.
 
 ## Main results
 
@@ -931,6 +935,81 @@ theorem diffeomorphProd_symm_apply (n : ℕ∞ω) {B F : Type*} [TopologicalSpac
     (IB : ModelWithCorners 𝕜 EB HB) (IF : ModelWithCorners 𝕜 EF HF) (p : B × F) :
     (diffeomorphProd n B F IB IF).symm p = homeomorph F (Bundle.Trivial B F) ⟨p.1, p.2⟩ :=
   (rfl)
+
+section TrivialCoords
+
+variable {B F : Type*} [TopologicalSpace B] [TopologicalSpace F]
+
+variable (B F) in
+/-- The canonical global section `b ↦ (b, 1)` of the trivial bundle `Bundle.Trivial B F`. -/
+@[expose] def unitSection [One F] (b : B) : ManifoldTotalSpace F (Bundle.Trivial B F) :=
+  homeomorph F (Bundle.Trivial B F) ⟨b, 1⟩
+
+/-- Evaluating `unitSection` gives the point `(b, 1)` of the charted total space. -/
+theorem unitSection_def [One F] (b : B) :
+    unitSection B F b = homeomorph F (Bundle.Trivial B F) ⟨b, 1⟩ :=
+  (rfl)
+
+/-- The base projection of `unitSection B F b` is `b`. -/
+@[simp]
+theorem proj_unitSection [One F] (b : B) :
+    proj F (Bundle.Trivial B F) (unitSection B F b) = b :=
+  proj_homeomorph F b (1 : Bundle.Trivial B F b)
+
+/-- The fibre component of `(homeomorph F (Bundle.Trivial B F)).symm (unitSection B F b)` is
+`1`. -/
+@[simp]
+theorem homeomorph_symm_unitSection_snd [One F] (b : B) :
+    ((homeomorph F (Bundle.Trivial B F)).symm (unitSection B F b)).snd = 1 := by
+  rw [unitSection_def, Homeomorph.symm_apply_apply]
+
+variable (B F) in
+/-- The fibre coordinate `(b, f) ↦ f` of the trivial bundle `Bundle.Trivial B F`. -/
+def trivialFiberCoord (x : ManifoldTotalSpace F (Bundle.Trivial B F)) : F :=
+  ((homeomorph F (Bundle.Trivial B F)).symm x).snd
+
+/-- On `(b, f)`, the fibre coordinate returns `f`. -/
+@[simp]
+theorem trivialFiberCoord_homeomorph (b : B) (f : F) :
+    trivialFiberCoord B F (homeomorph F (Bundle.Trivial B F) ⟨b, f⟩) = f := by
+  rw [trivialFiberCoord, Homeomorph.symm_apply_apply]
+
+/-- Along the unit section, the fibre coordinate is constantly `1`. -/
+@[simp]
+theorem trivialFiberCoord_unitSection [One F] (b : B) :
+    trivialFiberCoord B F (unitSection B F b) = 1 :=
+  trivialFiberCoord_homeomorph b 1
+
+/-- Reconstructing a point of `ManifoldTotalSpace F (Bundle.Trivial B F)` from its base projection
+and fibre coordinate. -/
+@[simp]
+theorem homeomorph_proj_trivialFiberCoord (x : ManifoldTotalSpace F (Bundle.Trivial B F)) :
+    homeomorph F (Bundle.Trivial B F)
+        ⟨proj F (Bundle.Trivial B F) x, trivialFiberCoord B F x⟩ = x :=
+  (homeomorph F (Bundle.Trivial B F)).apply_symm_apply x
+
+/-- Under `diffeomorphProd`, `unitSection B F b` is `(b, 1)`. -/
+theorem diffeomorphProd_unitSection {n : ℕ∞ω} [ChartedSpace HB B] [ChartedSpace HF F]
+    {IB : ModelWithCorners 𝕜 EB HB} {IF : ModelWithCorners 𝕜 EF HF} [One F] (b : B) :
+    diffeomorphProd n B F IB IF (unitSection B F b) = (b, 1) :=
+  diffeomorphProd_homeomorph n IB IF ⟨b, 1⟩
+
+/-- The unit section `b ↦ (b, 1)` is `C^n`. -/
+theorem contMDiff_unitSection {n : ℕ∞ω} [ChartedSpace HB B] [ChartedSpace HF F]
+    {IB : ModelWithCorners 𝕜 EB HB} {IF : ModelWithCorners 𝕜 EF HF} [One F] :
+    ContMDiff IB (IB.prod IF) n (unitSection B F) :=
+  ((diffeomorphProd n B F IB IF).symm.contMDiff.comp
+    (contMDiff_id.prodMk (contMDiff_const (c := (1 : F))))).congr fun b ↦ by
+      simp [unitSection_def]
+
+/-- The fibre coordinate `(b, f) ↦ f` is `C^n`. -/
+theorem contMDiff_trivialFiberCoord {n : ℕ∞ω} [ChartedSpace HB B] [ChartedSpace HF F]
+    {IB : ModelWithCorners 𝕜 EB HB} {IF : ModelWithCorners 𝕜 EF HF} :
+    ContMDiff (IB.prod IF) IF n (trivialFiberCoord B F) :=
+  (contMDiff_snd.comp (diffeomorphProd n B F IB IF).contMDiff).congr
+    fun x ↦ by simp [trivialFiberCoord]
+
+end TrivialCoords
 
 end Trivial
 

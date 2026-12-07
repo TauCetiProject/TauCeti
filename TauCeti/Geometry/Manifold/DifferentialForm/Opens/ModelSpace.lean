@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.Opens
-import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
+import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 
 /-!
 # Flat differential forms on open subsets of normed spaces
@@ -245,9 +245,16 @@ theorem mextDeriv_smoothOneFormOfContDiffOn_apply {B : E → E →L[ℝ] F} (hB 
     (x : U) (v w : E) :
     mextDeriv (smoothOneFormOfContDiffOn hB).val x ![v, w] =
       fderiv ℝ B (x : E) v w - fderiv ℝ B (x : E) w v := by
+  have hω (y : U) :
+      (smoothOneFormOfContDiffOn hB).val y =
+        ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1) (B y) := by
+    refine ContinuousAlternatingMap.ext fun u ↦ ?_
+    rw [smoothOneFormOfContDiffOn_val]
+    exact (RoughForm.flatOneFormEquiv_symm_apply (fun z : U ↦ B z) y u).trans
+      (ContinuousAlternatingMap.ofSubsingleton_apply_apply ℝ E F (0 : Fin 1) (B y) u).symm
   have h := congrArg (fun f : E [⋀^Fin 2]→L[ℝ] F ↦ f ![v, w])
-    (@mextDeriv_opens_eq_extDeriv E F _ _ _ _ U 1 (smoothOneFormOfContDiffOn hB).val
-      (fun z ↦ ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1) (B z)) (fun _ ↦ rfl) x)
+    (mextDeriv_opens_eq_extDeriv (U := U) (k := 1)
+      (ω₀ := fun z ↦ ContinuousAlternatingMap.ofSubsingletonLIE (0 : Fin 1) (B z)) hω x)
   exact h.trans <| extDeriv_ofSubsingletonLIE_apply_pair
     ((hB.contDiffAt (U.isOpen.mem_nhds x.property)).differentiableAt (by simp)) v w
 

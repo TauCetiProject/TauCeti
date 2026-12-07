@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Geometry.Manifold.GroupLieAlgebra
-import Mathlib.Algebra.Lie.AdjointAction.Derivation
 import Mathlib.Algebra.Lie.OfAssociative
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 
@@ -30,8 +29,6 @@ canonical Lie bracket directly.
 ## Main results
 
 * `GroupLieAlgebra.bracketCLM_apply`: `GroupLieAlgebra.bracketCLM I G ξ η = ⁅ξ, η⁆`.
-* `GroupLieAlgebra.bracketCLM_skew`:
-  `GroupLieAlgebra.bracketCLM I G ξ η = -GroupLieAlgebra.bracketCLM I G η ξ`.
 
 ## References
 
@@ -45,6 +42,7 @@ noncomputable section
 
 open scoped Manifold
 
+-- Needed for `LieRing (Module.End 𝕜 (GroupLieAlgebra I G))` in `LieAlgebra.ad`.
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 namespace GroupLieAlgebra
@@ -69,11 +67,5 @@ theorem bracketCLM_apply (ξ η : GroupLieAlgebra I G) :
   let _ : CompleteSpace E := FiniteDimensional.completeSpace 𝕜 E
   rw [bracketCLM, LinearMap.toContinuousBilinearMap_apply]
   exact LieAlgebra.ad_apply 𝕜 (GroupLieAlgebra I G) ξ η
-
-/-- `GroupLieAlgebra.bracketCLM` is skew-symmetric. -/
-theorem bracketCLM_skew (ξ η : GroupLieAlgebra I G) :
-    bracketCLM I G ξ η = -bracketCLM I G η ξ := by
-  let _ : CompleteSpace E := FiniteDimensional.completeSpace 𝕜 E
-  simp [lie_skew]
 
 end GroupLieAlgebra
