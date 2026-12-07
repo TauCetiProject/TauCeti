@@ -338,7 +338,7 @@ theorem mvfderiv_apply_alongMap_of_eq_zero {V W : ∀ y, B (f y)}
   have hfun : (fun y ↦ b (f y) (V y) (W y)) =ᶠ[𝓝 x]
       fun y ↦ ∑ i, c i y * b (f y) (e.localFrame β i (f y)) (W y) :=
     hexp.mono fun y hy ↦ by
-      change b (f y) (V y) (W y) = _
+      beta_reduce
       rw [hy]
       simp only [map_sum, map_smul, FunLike.coe_sum, Finset.sum_apply, smul_apply, smul_eq_mul,
         c, e]

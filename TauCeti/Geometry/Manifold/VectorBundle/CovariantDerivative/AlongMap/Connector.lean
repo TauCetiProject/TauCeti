@@ -26,17 +26,17 @@ sections and the identity on vertical vectors, and these two properties characte
 
 Through this identity the regularity of covariant differentiation along maps
 (`CovariantDerivative.contMDiffAt_alongMap_apply_of_contMDiffAt`) gives the regularity of the
-connector of a smooth connection: it sends vector fields on the total space smooth at a point to
-sections of `V` along `π` smooth there, and it is a smooth section of `Hom(T V, π^* V)` over the
+connector of a `C^n` connection: it sends vector fields on the total space `C^n` at a point to
+sections of `V` along `π` `C^n` there, and it is a `C^n` section of `Hom(T V, π^* V)` over the
 total space.
 
 ## Main results
 
 * `CovariantDerivative.alongMap_proj_snd_eq_connector`: the connector is covariant differentiation
   of the tautological section along the projection.
-* `CovariantDerivative.contMDiffAt_connector_apply`: the connector of a smooth connection applied
-  to a smooth vector field is smooth.
-* `CovariantDerivative.contMDiff_connector`: the connector of a smooth connection is a smooth
+* `CovariantDerivative.contMDiffAt_connector_apply`: the connector of a `C^n` connection applied
+  to a `C^n` vector field is `C^n`.
+* `CovariantDerivative.contMDiff_connector`: the connector of a `C^n` connection is a `C^n`
   section of `Hom(T V, π^* V)`.
 
 ## References
@@ -128,43 +128,49 @@ theorem alongMap_proj_snd_eq_connector (w : TotalSpace F V) :
 
 end
 
-variable [IsManifold I ∞ M] [ContMDiffVectorBundle ∞ F V I] [FiniteDimensional ℝ E] [T2Space M]
-  [ContMDiffCovariantDerivative cov ∞]
+variable [IsManifold I ∞ M] [FiniteDimensional ℝ E] [T2Space M] {n : ℕ∞ω} [ENat.LEInfty n]
+  [ContMDiffVectorBundle 1 F V I] [ContMDiffVectorBundle (n + 1) F V I]
+  [ContMDiffCovariantDerivative cov n]
 
-/-- **The connector of a smooth connection is smooth on smooth vector fields.** For a vector field
-`Y` on the total space of `V` smooth at `w₀`, the section `w ↦ K (Y w)` of `V` along the
-projection is smooth at `w₀`, for the connector `K` of a smooth connection. -/
+/-- **The connector of a `C^n` connection is `C^n` on `C^n` vector fields.** For a vector field
+`Y` on the total space of a `C^(n + 1)` bundle `V`, `C^n` at `w₀`, the section `w ↦ K (Y w)` of `V`
+along the projection is `C^n` at `w₀`, for the connector `K` of a `C^n` connection. -/
 theorem contMDiffAt_connector_apply
     {Y : Π w : TotalSpace F V, TangentSpace (I.prod 𝓘(ℝ, F)) w} {w₀ : TotalSpace F V}
-    (hY : ContMDiffAt (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F)).tangent ∞
+    (hY : ContMDiffAt (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F)).tangent n
       (fun w ↦ (Y w : TangentBundle (I.prod 𝓘(ℝ, F)) (TotalSpace F V))) w₀) :
-    ContMDiffAt (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F)) ∞
+    ContMDiffAt (I.prod 𝓘(ℝ, F)) (I.prod 𝓘(ℝ, F)) n
       (fun w ↦ TotalSpace.mk' F w.proj
         ((cov.isCovariantDerivativeOn (s := univ)).connector w (Y w))) w₀ := by
   simp_rw [← alongMap_proj_snd_eq_connector]
-  have : ContMDiffVectorBundle (∞ + 1) F V I := by
-    simpa using (inferInstance : ContMDiffVectorBundle ∞ F V I)
   -- The tautological section, read in the total space, is the identity map.
-  exact cov.contMDiffAt_alongMap_apply_of_contMDiffAt (n := ∞) (contMDiff_proj V w₀)
-    contMDiffAt_id hY
+  exact cov.contMDiffAt_alongMap_apply_of_contMDiffAt (contMDiff_proj V w₀) contMDiffAt_id hY
 
-/-- **The connector of a smooth connection is smooth.** The connector `K : T_w V → V_(π w)` is a
-smooth section over the total space of the bundle `Hom(T V, π^* V)`. -/
-theorem contMDiff_connector :
-    ContMDiff (I.prod 𝓘(ℝ, F)) ((I.prod 𝓘(ℝ, F)).prod 𝓘(ℝ, E × F →L[ℝ] F)) ∞
+omit [ContMDiffVectorBundle (n + 1) F V I] in
+/-- **The connector of a `C^n` connection is `C^n`.** On a smooth bundle `V`, the connector
+`K : T_w V → V_(π w)` of a `C^n` connection is a `C^n` section over the total space of the bundle
+`Hom(T V, π^* V)`. -/
+theorem contMDiff_connector [ContMDiffVectorBundle ∞ F V I] :
+    ContMDiff (I.prod 𝓘(ℝ, F)) ((I.prod 𝓘(ℝ, F)).prod 𝓘(ℝ, E × F →L[ℝ] F)) n
       (fun w ↦ TotalSpace.mk' (E × F →L[ℝ] F)
         (E := fun w ↦ TangentSpace (I.prod 𝓘(ℝ, F)) w →L[ℝ]
           (((⟨TotalSpace.proj, FiberBundle.continuous_proj F V⟩ : C(TotalSpace F V, M)) :
             TotalSpace F V → M) *ᵖ V) w) w
         ((cov.isCovariantDerivativeOn (s := univ)).connector w)) := by
+  have hn : n + 1 ≤ ∞ := by
+    have := ENat.LEInfty.out (m := n)
+    simp_all
+  have : ContMDiffVectorBundle (n + 1) F V I := .of_le hn
   let p : C(TotalSpace F V, M) := ⟨TotalSpace.proj, FiberBundle.continuous_proj F V⟩
-  have hp : ContMDiff (I.prod 𝓘(ℝ, F)) I ∞ p := contMDiff_proj V
-  have : ContMDiffVectorBundle ∞ F ((p : TotalSpace F V → M) *ᵖ V) (I.prod 𝓘(ℝ, F)) :=
+  have hp : ContMDiff (I.prod 𝓘(ℝ, F)) I n p := contMDiff_proj V
+  have : ContMDiffVectorBundle n F ((p : TotalSpace F V → M) *ᵖ V) (I.prod 𝓘(ℝ, F)) :=
     Bundle.Pullback.contMDiffVectorBundle hp
   -- Test against smooth vector fields, and read sections of `π *ᵖ V` as sections along `π`.
-  refine (contMDiff_hom_iff (V := TangentSpace (I.prod 𝓘(ℝ, F)))
-    (W := (p : TotalSpace F V → M) *ᵖ V) _).2 fun Y hY w ↦ ?_
-  exact (Bundle.Pullback.contMDiffAt_iff p (hp w)).2
-    ⟨contMDiffAt_id, cov.contMDiffAt_connector_apply (hY w)⟩
+  refine contMDiffOn_univ.1 <| contMDiffOn_hom_of_forall_contMDiff
+    (V := TangentSpace (I.prod 𝓘(ℝ, F))) (W := (p : TotalSpace F V → M) *ᵖ V)
+    ENat.LEInfty.out le_rfl fun Y hY w _ ↦ ?_
+  exact ((Bundle.Pullback.contMDiffAt_iff p (hp w)).2
+    ⟨contMDiffAt_id, cov.contMDiffAt_connector_apply ((hY w).of_le ENat.LEInfty.out)⟩)
+    |>.contMDiffWithinAt
 
 end CovariantDerivative

@@ -138,6 +138,7 @@ private theorem contMDiff_primitiveAt
   refine (contMDiff_hom_iff (V := TangentSpace (I.prod 𝓘(ℝ, F)))
     (W := Trivial (TotalSpace F V) ℝ) _).2 fun Y hY w ↦ ?_
   refine Trivial.contMDiffAt_mk_iff.2 ⟨contMDiffAt_id, ?_⟩
+  have : ContMDiffVectorBundle (∞ + 1) F V I := .of_le (n := ∞) (by simp)
   have h : ContMDiffAt (I.prod 𝓘(ℝ, F)) 𝓘(ℝ, ℝ) ∞
       (fun w ↦ Ω w.proj w.snd ((cov.isCovariantDerivativeOn (s := univ)).connector w (Y w))) w :=
     ((hΩ.comp (contMDiff_proj V) w).contMDiffWithinAt (s := univ)
@@ -235,6 +236,7 @@ private theorem mvfderiv_minimalCouplingPrimitive_zeroSection (x : M)
       fun w ↦ (2⁻¹ : ℝ) • Ω w.proj w.snd (W w) := by
     funext w
     rw [minimalCouplingPrimitive_apply, Matrix.cons_val_zero, smul_eq_mul, div_eq_inv_mul]
+  have : ContMDiffVectorBundle (∞ + 1) F V I := .of_le (n := ∞) (by simp)
   have hWd := (cov.contMDiffAt_connector_apply hY).mdifferentiableAt (by simp)
   have hΩπ := (hΩ.comp (contMDiff_proj V) (zeroSection F V x)).mdifferentiableAt (by simp)
   have hpair : MDiffAt (fun w ↦ Ω w.proj w.snd (W w)) (zeroSection F V x) :=
