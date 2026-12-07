@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Ungraded
 public import TauCeti.LowDimTopology.Bordered.TypeA.Morphism
 public import TauCeti.LowDimTopology.Bordered.TypeAA.BoxTypeD
+import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Pi.Sum
 
 /-!
@@ -20,7 +21,8 @@ Let `M` be a type `AA` bimodule `_B M_A` (`TauCeti.UngradedAInfinityBimodule`) a
 `N'` of type `D` structures, a matrix of coefficients with `∂F = 0`, induces a morphism of `A∞`
 modules `id_M ⊠ F` from `M ⊠ N` to `M ⊠ N'` (`TauCeti.TypeDStructure.typeAABoxHom`), as a
 homomorphism of type `D` structures must for the box tensor product to be a functor in its type
-`D` factor.
+`D` factor, and that homotopic homomorphisms induce homotopic morphisms
+(`TauCeti.TypeDStructure.typeAABoxHomotopy`).
 
 Its component `f_{i+1}` (`TauCeti.TypeDStructure.typeAABoxMapAct`) sums, over the paths
 `x₀ → ⋯ → xₖ` in `X` and `y₀ → ⋯ → yₗ` in `X'`, the operations
@@ -46,12 +48,26 @@ on, for each number of left inputs. When the coefficients of `N` and `N'` strict
 on their generators, all three are bounded (`TauCeti.TypeDStructure.isBounded_of_lt` and
 `TauCeti.TypeDStructure.isBounded_cone`).
 
+**Homotopies.** For any matrix `H`, not necessarily a homomorphism, the matrix
+`fromBlocks δ H 0 δ'` is no longer a Maurer–Cartan element: its curvature is
+`fromBlocks 0 (∂H) 0 0`, with `∂H` the differential of morphisms of type `D` structures. The
+relations of the operations it twists plus the insertions of this curvature sum to zero
+(`TauCeti.UngradedAInfinityBimodule.twistedLeftAct_stasheff_add_sum_eq_zero`), and their
+off-diagonal components say that the components `h` of `H` satisfy the relations of a morphism up
+to the components of `∂H` (`TauCeti.TypeDStructure.typeAABoxMapAct_stasheff`). So, over a ring of
+characteristic two, a homotopy `∂H = F + G` between homomorphisms induces a homotopy between
+`id_M ⊠ F` and `id_M ⊠ G` (`TauCeti.TypeDStructure.typeAABoxHomotopy`). These statements need
+heights on the generators of `N` and `N'` strictly increasing along their coefficients, or
+operations of `M` vanishing from some number of right inputs on, for each number of left inputs.
+
 ## Main definitions
 
 * `TauCeti.TypeDStructure.typeAABoxMapAct`: the components of the map `id_M ⊠ F`, for any matrix
   `F` of coefficients.
 * `TauCeti.TypeDStructure.typeAABoxHom`: for a homomorphism `F`, the morphism of `A∞` modules
   `id_M ⊠ F` from `M ⊠ N` to `M ⊠ N'`.
+* `TauCeti.TypeDStructure.typeAABoxHomotopy`: for homomorphisms `F` and `G` and a matrix `H` with
+  `∂H = F + G`, the homotopy between `id_M ⊠ F` and `id_M ⊠ G`.
 
 ## Main results
 
@@ -62,6 +78,10 @@ on their generators, all three are bounded (`TauCeti.TypeDStructure.isBounded_of
 * `TauCeti.TypeDStructure.typeAABoxHom_map`: the components of `id_M ⊠ F` over `Bᵐᵒᵖ`.
 * `TauCeti.TypeDStructure.isStrictlyUnital_typeAABoxHom`: for a strictly unital bimodule,
   `id_M ⊠ F` is strictly unital.
+* `TauCeti.TypeDStructure.typeAABoxMapAct_add`: the components are additive in the matrix.
+* `TauCeti.TypeDStructure.typeAABoxMapAct_stasheff`: the components of any matrix `H` satisfy the
+  relations of a morphism up to the components of `∂H`.
+* `TauCeti.TypeDStructure.typeAABoxHomotopy_map`: the components of the induced homotopy.
 
 ## References
 
@@ -155,6 +175,48 @@ private theorem matrix_act_coeff_eq_zero {K i : ℕ}
     (ungradedMatrixAct_eq_zero_and_eq_zero_of_fromBlocks_eq_zero _ (hK n hn b)).1,
     fun n hn b => (ungradedMatrixAct_eq_zero_and_eq_zero_of_fromBlocks_eq_zero _ (hK n hn b)).2⟩
 
+/-- **The operations twisted by a block upper-triangular matrix are block triangular.** For any
+matrix `G` from the generators of `N` to those of `N'`, if the operations with `i` left inputs of
+the matrix bimodule of `X ⊕ X'` along `fromBlocks δ G 0 δ'` vanish from `K` right inputs on, the
+twisted operation `m_{i+1}(b, ·)` sends the row vector `Sum.elim a c` to
+`Sum.elim (m_{i+1}(b, a)) (g_{i+1}(b, a) + m'_{i+1}(b, c))`, with `g_{i+1}` the component
+`TauCeti.TypeDStructure.typeAABoxMapAct` of `G` and `m'_{i+1}` the operation of `M ⊠ N'`: a path
+never returns from `X'` to `X`, and it steps from `X` to `X'` through an entry of `G`. -/
+private theorem twistedLeftAct_fromBlocks_sumElim {G : Matrix X X' A} {i K : ℕ}
+    (hK : ∀ n, K ≤ n → ∀ b : Fin i → B,
+      ((Mm.matrix (X ⊕ X')).act i n b fun _ => Matrix.fromBlocks N.coeff G 0 N'.coeff) = 0)
+    (b : Fin i → B) (a : X → M) (c : X' → M) :
+    (Mm.matrix (X ⊕ X')).twistedLeftAct (Matrix.fromBlocks N.coeff G 0 N'.coeff) i b
+        (Sum.elim a c) =
+      Sum.elim (N.typeAABoxAct Mm i b a)
+        (typeAABoxMapAct N N' Mm G i b a + N'.typeAABoxAct Mm i b c) := by
+  have hsum (ψ : X ⊕ X' → M) (w : X ⊕ X') :
+      (Mm.matrix (X ⊕ X')).twistedLeftAct (Matrix.fromBlocks N.coeff G 0 N'.coeff) i b ψ w =
+        ∑ n ∈ range K, ungradedMatrixAct (X ⊕ X') n (Mm.act i n b)
+          (fun _ => Matrix.fromBlocks N.coeff G 0 N'.coeff) ψ w := by
+    rw [UngradedAInfinityBimodule.twistedLeftAct_apply_eq_sum _ _ hK, Finset.sum_apply]
+    simp only [UngradedAInfinityBimodule.matrix_act, UngradedAInfinityBimodule.matrixAct_apply_eq]
+  funext w
+  rcases w with z | z
+  · rw [hsum, Sum.elim_inl, typeAABoxAct_def,
+      UngradedAInfinityBimodule.twistedLeftAct_apply_eq_sum _ _ (matrix_act_coeff_eq_zero hK).1,
+      Finset.sum_apply]
+    refine sum_congr rfl fun n _ => ?_
+    rw [ungradedMatrixAct_apply_inl _ _ (fun _ _ _ => by simp)]
+    simp only [Matrix.toBlocks_fromBlocks₁₁, Sum.elim_comp_inl,
+      UngradedAInfinityBimodule.matrix_act, UngradedAInfinityBimodule.matrixAct_apply_eq]
+  · have hac : Sum.elim a c = Sum.elim a (0 : X' → M) + Sum.elim (0 : X → M) c := by
+      funext w
+      cases w <;> simp
+    rw [Sum.elim_inr, Pi.add_apply, typeAABoxMapAct_apply, hac, map_add, Pi.add_apply,
+      typeAABoxAct_def,
+      UngradedAInfinityBimodule.twistedLeftAct_apply_eq_sum _ _ (matrix_act_coeff_eq_zero hK).2,
+      Finset.sum_apply, hsum (Sum.elim 0 c)]
+    refine congrArg _ (sum_congr rfl fun n _ => ?_)
+    rw [ungradedMatrixAct_sumElim_zero_apply_inr _ _ (fun _ _ _ => by simp)]
+    simp only [Matrix.toBlocks_fromBlocks₂₂, UngradedAInfinityBimodule.matrix_act,
+      UngradedAInfinityBimodule.matrixAct_apply_eq]
+
 /-- **The box tensor product with a mapping cone is block triangular.** Under either boundedness
 hypothesis on the mapping cone `C` of a homomorphism `F` from `N` to `N'`, the operation
 `m_{i+1}(b, ·)` of `M ⊠ C` sends the row vector `Sum.elim a c` to
@@ -168,36 +230,14 @@ theorem typeAABoxAct_cone_sumElim
       Sum.elim (N.typeAABoxAct Mm i b a)
         (typeAABoxMapAct N N' Mm F i b a + N'.typeAABoxAct Mm i b c) := by
   obtain ⟨K, hK⟩ := exists_matrix_act_fromBlocks_eq_zero hC i
-  have hsum (ψ : X ⊕ X' → M) (w : X ⊕ X') :
-      (Mm.matrix (X ⊕ X')).twistedLeftAct (Matrix.fromBlocks N.coeff F 0 N'.coeff) i b ψ w =
-        ∑ n ∈ range K, ungradedMatrixAct (X ⊕ X') n (Mm.act i n b)
-          (fun _ => Matrix.fromBlocks N.coeff F 0 N'.coeff) ψ w := by
-    rw [UngradedAInfinityBimodule.twistedLeftAct_apply_eq_sum _ _ hK, Finset.sum_apply]
-    simp only [UngradedAInfinityBimodule.matrix_act, UngradedAInfinityBimodule.matrixAct_apply_eq]
-  funext w
-  rcases w with z | z
-  · rw [typeAABoxAct_def, cone_coeff, hsum, Sum.elim_inl, typeAABoxAct_def,
-      UngradedAInfinityBimodule.twistedLeftAct_apply_eq_sum _ _ (matrix_act_coeff_eq_zero hK).1,
-      Finset.sum_apply]
-    refine sum_congr rfl fun n _ => ?_
-    rw [ungradedMatrixAct_apply_inl _ _ (fun _ _ _ => by simp)]
-    simp only [Matrix.toBlocks_fromBlocks₁₁, Sum.elim_comp_inl,
-      UngradedAInfinityBimodule.matrix_act, UngradedAInfinityBimodule.matrixAct_apply_eq]
-  · have hac : Sum.elim a c = Sum.elim a (0 : X' → M) + Sum.elim (0 : X → M) c := by
-      funext w
-      cases w <;> simp
-    rw [Sum.elim_inr, Pi.add_apply, typeAABoxMapAct_apply, typeAABoxAct_def, cone_coeff, hac,
-      map_add, Pi.add_apply, typeAABoxAct_def,
-      UngradedAInfinityBimodule.twistedLeftAct_apply_eq_sum _ _ (matrix_act_coeff_eq_zero hK).2,
-      Finset.sum_apply, hsum (Sum.elim 0 c)]
-    refine congrArg _ (sum_congr rfl fun n _ => ?_)
-    rw [ungradedMatrixAct_sumElim_zero_apply_inr _ _ (fun _ _ _ => by simp)]
-    simp only [Matrix.toBlocks_fromBlocks₂₂, UngradedAInfinityBimodule.matrix_act,
-      UngradedAInfinityBimodule.matrixAct_apply_eq]
+  rw [typeAABoxAct_def, cone_coeff]
+  exact twistedLeftAct_fromBlocks_sumElim hK b a c
 
 end Cone
 
 /-! ### The morphism of `A∞` modules -/
+
+section Hom
 
 variable (N : TypeDStructure dA ι X) (N' : TypeDStructure dA ι X')
   (Mm : UngradedAInfinityBimodule dB dA M) (F : Matrix X X' A) (hF : F ∈ morphisms N N')
@@ -275,6 +315,224 @@ theorem isStrictlyUnital_typeAABoxHom {T : Type*} {ιB : T → B} (hMm : Mm.IsSt
     · have := l.isLt
       rw [hMm.act_eq_zero_of_left (by omega) _ hb, LinearMap.zero_apply]
   · rfl
+
+end Hom
+
+/-! ### Homotopies of type `D` morphisms -/
+
+section Homotopy
+
+variable {N : TypeDStructure dA ι X} {N' : TypeDStructure dA ι X'}
+  {Mm : UngradedAInfinityBimodule dB dA M} {U : Set (Matrix (X ⊕ X') (X ⊕ X') A)}
+
+/-- The hypotheses shared by the two boundedness conditions: for each number `i` of left inputs,
+the operations of the matrix bimodule of `X ⊕ X'` with at most `i` left inputs vanish from some
+number of right inputs on, along matrices of a set `U` closed under the entrywise differential and
+containing the block upper-triangular matrices `fromBlocks δ G 0 δ'` and the off-diagonal blocks
+`fromBlocks 0 G 0 0`. -/
+private structure Bound (N : TypeDStructure dA ι X) (N' : TypeDStructure dA ι X')
+    (Mm : UngradedAInfinityBimodule dB dA M) (U : Set (Matrix (X ⊕ X') (X ⊕ X') A)) : Prop where
+  act_eq_zero : ∀ i, ∃ K, ∀ p ≤ i, ∀ n, K ≤ n → ∀ (b : Fin p → B)
+    (u : Fin n → Matrix (X ⊕ X') (X ⊕ X') A), (∀ l, u l ∈ U) →
+      (Mm.matrix (X ⊕ X')).act p n b u = 0
+  fromBlocks_mem : ∀ G : Matrix X X' A, Matrix.fromBlocks N.coeff G 0 N'.coeff ∈ U
+  fromBlocks_zero_mem : ∀ G : Matrix X X' A, Matrix.fromBlocks 0 G 0 0 ∈ U
+  map_mem : ∀ P ∈ U, P.map dA ∈ U
+
+/-- The components of the map induced by `G` as sums of insertions of the off-diagonal block
+`fromBlocks 0 G 0 0` into the block upper-triangular matrix `fromBlocks δ F 0 δ'`, for any `F`. -/
+private theorem Bound.typeAABoxMapAct_apply_eq_sum (hB : Bound N N' Mm U) {i K : ℕ}
+    (hK : ∀ p ≤ i, ∀ n, K ≤ n → ∀ (b : Fin p → B) (u : Fin n → Matrix (X ⊕ X') (X ⊕ X') A),
+      (∀ l, u l ∈ U) → (Mm.matrix (X ⊕ X')).act p n b u = 0)
+    (F G : Matrix X X' A) (b : Fin i → B) (φ : X → M) (z : X') :
+    typeAABoxMapAct N N' Mm G i b φ z = ∑ n ∈ range K, ∑ l : Fin n,
+      (Mm.matrix (X ⊕ X')).act i n b
+        (Function.update (fun _ => Matrix.fromBlocks N.coeff F 0 N'.coeff) l
+          (Matrix.fromBlocks 0 G 0 0)) (Sum.elim φ 0) (Sum.inr z) := by
+  rw [typeAABoxMapAct_apply, UngradedAInfinityBimodule.twistedLeftAct_apply_eq_sum _ _
+    fun n hn b' => hK i le_rfl n hn b' _ fun _ => hB.fromBlocks_mem G, Finset.sum_apply]
+  simp only [UngradedAInfinityBimodule.matrix_act, UngradedAInfinityBimodule.matrixAct_apply_eq,
+    sum_ungradedMatrixAct_update_fromBlocks_apply_inr]
+
+private theorem Bound.typeAABoxMapAct_add (hB : Bound N N' Mm U) (F G : Matrix X X' A) (i : ℕ) :
+    typeAABoxMapAct N N' Mm (F + G) i =
+      typeAABoxMapAct N N' Mm F i + typeAABoxMapAct N N' Mm G i := by
+  obtain ⟨K, hK⟩ := hB.act_eq_zero i
+  refine MultilinearMap.ext fun b => LinearMap.ext fun φ => funext fun z => ?_
+  have hE : Matrix.fromBlocks (0 : Matrix X X A) (F + G) (0 : Matrix X' X A) (0 : Matrix X' X' A) =
+      Matrix.fromBlocks 0 F 0 0 + Matrix.fromBlocks 0 G 0 0 := by
+    simp [Matrix.fromBlocks_add]
+  simp only [add_apply, LinearMap.add_apply, Pi.add_apply,
+    hB.typeAABoxMapAct_apply_eq_sum hK 0, hE, MultilinearMap.map_update_add, sum_add_distrib]
+
+/-- The core of `TauCeti.TypeDStructure.typeAABoxMapAct_stasheff`: the relation of a morphism of
+left modules for the components of the map induced by any matrix `H` is the insertion of the
+curvature `fromBlocks 0 (∂H) 0 0` of `fromBlocks δ H 0 δ'`, which gives the components of the map
+induced by `∂H`. -/
+private theorem Bound.typeAABoxMapAct_stasheff [CharP R 2] (hB : Bound N N' Mm U)
+    (H : Matrix X X' A) (i : ℕ) (b : Fin i → B) (φ : X → M) :
+    ∑ p : Fin (i + 1), typeAABoxMapAct N N' Mm H p (fun l => b ⟨l, by omega⟩)
+        (N.typeAABoxAct Mm (i - p) (fun l => b ⟨p + l, by omega⟩) φ) +
+      ∑ p : Fin (i + 1), N'.typeAABoxAct Mm p (fun l => b ⟨l, by omega⟩)
+        (typeAABoxMapAct N N' Mm H (i - p) (fun l => b ⟨p + l, by omega⟩) φ) +
+      ungradedStasheffDiff (typeAABoxMapAct N N' Mm H) dB i b φ +
+      ungradedStasheffMul (typeAABoxMapAct N N' Mm H) i b φ =
+    typeAABoxMapAct N N' Mm (morphismDifferential N N' H) i b φ := by
+  obtain ⟨K, hK⟩ := hB.act_eq_zero i
+  set C := Matrix.fromBlocks N.coeff H 0 N'.coeff with hCdef
+  have hcurv : dA.mapMatrix C + C * C = Matrix.fromBlocks 0 (morphismDifferential N N' H) 0 0 := by
+    rw [LinearMap.mapMatrix_apply, hCdef, map_fromBlocks_add_fromBlocks_mul_fromBlocks]
+  -- The relations of the operations twisted by `C`, with its curvature inserted once.
+  have hrel := (Mm.matrix (X ⊕ X')).twistedLeftAct_stasheff_add_sum_eq_zero C (hB.fromBlocks_mem H)
+    (by rw [LinearMap.mapMatrix_apply]; exact hB.map_mem _ (hB.fromBlocks_mem H))
+    (by rw [hcurv]; exact hB.fromBlocks_zero_mem _) hK b (Sum.elim φ 0)
+  set T := (Mm.matrix (X ⊕ X')).twistedLeftAct C
+  -- On row vectors `Sum.elim a c`, the operations `T` are block triangular.
+  have hblk (p : ℕ) (hp : p ≤ i) (b' : Fin p → B) (a : X → M) (c : X' → M) :
+      T p b' (Sum.elim a c) =
+        Sum.elim (N.typeAABoxAct Mm p b' a)
+          (typeAABoxMapAct N N' Mm H p b' a + N'.typeAABoxAct Mm p b' c) :=
+    twistedLeftAct_fromBlocks_sumElim
+      (fun n hn b'' => hK p hp n hn b'' _ fun _ => hB.fromBlocks_mem H) b' a c
+  have hblk₀ (p : ℕ) (hp : p ≤ i) (b' : Fin p → B) (z : X') :
+      T p b' (Sum.elim φ 0) (Sum.inr z) = typeAABoxMapAct N N' Mm H p b' φ z := by
+    rw [hblk p hp, Sum.elim_inr, map_zero, add_zero]
+  funext z
+  have hz := congrFun hrel (Sum.inr z)
+  simp only [Pi.add_apply, Finset.sum_apply, Pi.zero_apply] at hz
+  rw [hcurv, ← Bound.typeAABoxMapAct_apply_eq_sum hB hK H] at hz
+  -- The composite terms: `T_p (T_{i-p} φ)` is `h_p (m_{i-p} φ) + m'_p (h_{i-p} φ)` at `inr z`.
+  have hcomp : ∑ p : Fin (i + 1), T p (fun l => b ⟨l, by omega⟩)
+      (T (i - p) (fun l => b ⟨p + l, by omega⟩) (Sum.elim φ 0)) (Sum.inr z) =
+        ∑ p : Fin (i + 1), typeAABoxMapAct N N' Mm H p (fun l => b ⟨l, by omega⟩)
+          (N.typeAABoxAct Mm (i - p) (fun l => b ⟨p + l, by omega⟩) φ) z +
+        ∑ p : Fin (i + 1), N'.typeAABoxAct Mm p (fun l => b ⟨l, by omega⟩)
+          (typeAABoxMapAct N N' Mm H (i - p) (fun l => b ⟨p + l, by omega⟩) φ) z := by
+    rw [← sum_add_distrib]
+    refine sum_congr rfl fun p _ => ?_
+    have hp := p.isLt
+    rw [hblk (i - p) (by omega), map_zero, add_zero, hblk p (by omega), Sum.elim_inr, Pi.add_apply]
+  have hdiff : ungradedStasheffDiff T dB i b (Sum.elim φ 0) (Sum.inr z) =
+      ungradedStasheffDiff (typeAABoxMapAct N N' Mm H) dB i b φ z := by
+    simp only [ungradedStasheffDiff_apply, Finset.sum_apply, hblk₀ i le_rfl]
+  have hmul : ungradedStasheffMul T i b (Sum.elim φ 0) (Sum.inr z) =
+      ungradedStasheffMul (typeAABoxMapAct N N' Mm H) i b φ z := by
+    cases i with
+    | zero => simp
+    | succ i => simp only [ungradedStasheffMul_succ_apply, Finset.sum_apply, hblk₀ i (by omega)]
+  rw [hcomp, hdiff, hmul] at hz
+  simp only [Pi.add_apply, Finset.sum_apply]
+  exact (add_eq_zero_iff_eq_of_charTwo R).mp hz
+
+/-- Each boundedness hypothesis gives the hypotheses of `Bound`. -/
+private theorem exists_bound
+    (hM : (∃ (h : X → ℕ) (h' : X' → ℕ), (∀ x y, N.coeff x y ≠ 0 → h x < h y) ∧
+      ∀ x y, N'.coeff x y ≠ 0 → h' x < h' y) ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0) :
+    ∃ U, Bound N N' Mm U := by
+  rcases hM with ⟨h, h', hh, hh'⟩ | hM
+  · -- Along height-increasing matrices every long path meets a zero entry.
+    refine ⟨{P | ∀ a b, P a b ≠ 0 → sumHeight h h' a < sumHeight h h' b},
+      fun _ => ⟨univ.sup h + univ.sup h' + 2, fun p _ n hn b u hu => ?_⟩,
+      fun G _ _ => sumHeight_lt_of_fromBlocks h hh h' hh' G,
+      fun G _ _ => sumHeight_lt_of_fromBlocks h (by simp) h' (by simp) G,
+      fun P hP a b hab => hP a b fun h0 => hab (by simp [h0])⟩
+    have := univ_sup_sumHeight_le h h'
+    rw [UngradedAInfinityBimodule.matrix_act, UngradedAInfinityBimodule.matrixAct_apply_eq]
+    exact ungradedMatrixAct_eq_zero_of_lt _ (sumHeight h h') (by omega) _ fun l => hu l
+  · -- One bound serves for all numbers of left inputs up to `i`.
+    refine ⟨Set.univ, exists_forall_le_forall_ge_act_apply_eq_zero _ fun p => ?_,
+      fun _ => trivial, fun _ => trivial, fun _ _ => trivial⟩
+    obtain ⟨K, hK⟩ := hM p
+    refine ⟨K, fun n hn b u _ => ?_⟩
+    rw [UngradedAInfinityBimodule.matrix_act,
+      UngradedAInfinityBimodule.matrixAct_eq_zero_of_act_eq_zero _ _ (hK n hn), zero_apply,
+      zero_apply]
+
+variable (N N' Mm)
+
+/-- **Additivity of the induced components.** If heights on the generators of `N` and `N'` strictly
+increase along their nonzero coefficients, or if, for each number of left inputs, the operations of
+`M` vanish from some number of right inputs on, then the components of `id_M ⊠ F` are additive in
+the matrix `F`. -/
+theorem typeAABoxMapAct_add
+    (hM : (∃ (h : X → ℕ) (h' : X' → ℕ), (∀ x y, N.coeff x y ≠ 0 → h x < h y) ∧
+      ∀ x y, N'.coeff x y ≠ 0 → h' x < h' y) ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
+    (F G : Matrix X X' A) (i : ℕ) :
+    typeAABoxMapAct N N' Mm (F + G) i = typeAABoxMapAct N N' Mm F i + typeAABoxMapAct N N' Mm G i :=
+  (exists_bound hM).choose_spec.typeAABoxMapAct_add F G i
+
+/-- **The components induced by a matrix of coefficients satisfy the morphism relations up to its
+differential.** Over a ring of characteristic two, if heights on the generators of `N` and `N'`
+strictly increase along their nonzero coefficients, or if, for each number of left inputs, the
+operations of `M` vanish from some number of right inputs on, then for any matrix `H` from the
+generators of `N` to those of `N'` the components `h = TauCeti.TypeDStructure.typeAABoxMapAct` of
+`H` satisfy
+
+`∑ₚ h_{p+1}(b₁, …, b_p, m_{i-p+1}(…, φ)) + ∑ₚ m'_{p+1}(b₁, …, b_p, h_{i-p+1}(…, φ))`
+`+ ∑ₗ h_{i+1}(…, d bₗ, …, φ) + ∑ₗ h_i(…, bₗ bₗ₊₁, …, φ) = (∂H)_{i+1}(b₁, …, bᵢ, φ)`,
+
+where `m` and `m'` are the operations of `M ⊠ N` and `M ⊠ N'` and `∂H` is the differential of
+morphisms of type `D` structures. So a homomorphism, `∂F = 0`, induces a morphism of `A∞` modules,
+and a homotopy `∂H = F + G` induces a homotopy (`TauCeti.TypeDStructure.typeAABoxHomotopy`). -/
+theorem typeAABoxMapAct_stasheff [CharP R 2]
+    (hM : (∃ (h : X → ℕ) (h' : X' → ℕ), (∀ x y, N.coeff x y ≠ 0 → h x < h y) ∧
+      ∀ x y, N'.coeff x y ≠ 0 → h' x < h' y) ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
+    (H : Matrix X X' A) (i : ℕ) (b : Fin i → B) (φ : X → M) :
+    ∑ p : Fin (i + 1), typeAABoxMapAct N N' Mm H p (fun l => b ⟨l, by omega⟩)
+        (N.typeAABoxAct Mm (i - p) (fun l => b ⟨p + l, by omega⟩) φ) +
+      ∑ p : Fin (i + 1), N'.typeAABoxAct Mm p (fun l => b ⟨l, by omega⟩)
+        (typeAABoxMapAct N N' Mm H (i - p) (fun l => b ⟨p + l, by omega⟩) φ) +
+      ungradedStasheffDiff (typeAABoxMapAct N N' Mm H) dB i b φ +
+      ungradedStasheffMul (typeAABoxMapAct N N' Mm H) i b φ =
+    typeAABoxMapAct N N' Mm (morphismDifferential N N' H) i b φ :=
+  (exists_bound hM).choose_spec.typeAABoxMapAct_stasheff H i b φ
+
+variable {F G : Matrix X X' A} {hF : F ∈ morphisms N N'} {hF' : morphismDifferential N N' F = 0}
+  {hG : G ∈ morphisms N N'} {hG' : morphismDifferential N N' G = 0}
+
+/-- **Homotopic homomorphisms of type `D` structures induce homotopic morphisms of type `AA` box
+tensor products.** Over a ring of characteristic two, let `F` and `G` be homomorphisms from `N` to
+`N'` and `H` a matrix with `∂H = F + G`. If heights on the generators of `N` and `N'` strictly
+increase along their nonzero coefficients, or if, for each number of left inputs, the operations of
+`M` vanish from some number of right inputs on, then the components
+`TauCeti.TypeDStructure.typeAABoxMapAct` of `H`, read over `Bᵐᵒᵖ`, form a homotopy between
+`id_M ⊠ F` and `id_M ⊠ G`. The hypotheses `h`, `h'`, `hCF` and `hCG` are those of the box tensor
+products and of the morphisms `TauCeti.TypeDStructure.typeAABoxHom`. -/
+noncomputable def typeAABoxHomotopy [CharP R 2]
+    (h : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
+    (h' : N'.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
+    (hCF : (cone N N' F hF hF').IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
+    (hCG : (cone N N' G hG hG').IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
+    (hM : (∃ (h : X → ℕ) (h' : X' → ℕ), (∀ x y, N.coeff x y ≠ 0 → h x < h y) ∧
+      ∀ x y, N'.coeff x y ≠ 0 → h' x < h' y) ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
+    (H : Matrix X X' A) (hH : morphismDifferential N N' H = F + G) :
+    UngradedAInfinityRightModuleHom.Homotopy (typeAABoxHom N N' Mm F hF hF' h h' hCF)
+      (typeAABoxHom N N' Mm G hG hG' h h' hCG) :=
+  UngradedAInfinityRightModuleHom.Homotopy.ofLeft (N.typeAABoxModule_act Mm h)
+    (N'.typeAABoxModule_act Mm h') (typeAABoxMapAct N N' Mm F)
+    (typeAABoxHom_map N N' Mm F hF hF' h h' hCF) (typeAABoxMapAct N N' Mm G)
+    (typeAABoxHom_map N N' Mm G hG hG' h h' hCG) (typeAABoxMapAct N N' Mm H)
+    fun i b φ => by
+      rw [typeAABoxMapAct_stasheff N N' Mm hM, hH, typeAABoxMapAct_add N N' Mm hM,
+        add_apply, LinearMap.add_apply]
+
+/-- The component `h_{n+1}(·, c₁, …, cₙ)` of the homotopy induced by `H` over `Bᵐᵒᵖ` is the
+component `h_{n+1}(unop cₙ, …, unop c₁, ·)` of `H` with left inputs in `B`. -/
+@[simp]
+theorem typeAABoxHomotopy_map [CharP R 2]
+    (h : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
+    (h' : N'.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
+    (hCF : (cone N N' F hF hF').IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
+    (hCG : (cone N N' G hG hG').IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
+    (hM : (∃ (h : X → ℕ) (h' : X' → ℕ), (∀ x y, N.coeff x y ≠ 0 → h x < h y) ∧
+      ∀ x y, N'.coeff x y ≠ 0 → h' x < h' y) ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0)
+    (H : Matrix X X' A) (hH : morphismDifferential N N' H = F + G) (n : ℕ) (c : Fin n → Bᵐᵒᵖ) :
+    (typeAABoxHomotopy N N' Mm h h' hCF hCG hM H hH).map n c =
+      typeAABoxMapAct N N' Mm H n fun l => unop (c (Fin.rev l)) :=
+  UngradedAInfinityRightModuleHom.Homotopy.ofLeft_map _ _ _ _ _ _ _ _ n c
+
+end Homotopy
+
 
 end TypeDStructure
 

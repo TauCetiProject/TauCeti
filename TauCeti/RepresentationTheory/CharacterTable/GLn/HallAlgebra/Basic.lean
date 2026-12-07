@@ -15,6 +15,7 @@ import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.LinearAlgebra.Charpoly.Degree
+import TauCeti.LinearAlgebra.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 
 /-!
@@ -60,8 +61,11 @@ subgroups is not proved here.
 * `TauCeti.HallAlgebra.greenCuspidal_ofEnd`: `C_η` at the class of `g` is the sum of `β_η · μ` at
   the classes of `g` on the `g`-invariant subspaces.
 * `TauCeti.HallAlgebra.eigenvalueSum_ofEnd_eq_add`,
-  `TauCeti.HallAlgebra.eigenvalueSum_ofEnd_prodMap`: `β_η` is additive along an invariant subspace
-  and its quotient, and on block diagonal maps.
+  `TauCeti.HallAlgebra.eigenvalueSum_ofEnd_prodMap`,
+  `TauCeti.HallAlgebra.eigenvalueSum_ofEnd_congr_of_isUnit`,
+  `TauCeti.HallAlgebra.toClassFunction_eigenvalueSum_congr`: `β_η` is additive along an invariant
+  subspace and its quotient, additive on block diagonal maps, and on invertible endomorphisms (and
+  `GL n k`) depends only on the values of `η` on nonzero elements of `K`.
 * `TauCeti.HallAlgebra.eigenvalueSum_comp_algHom`, `TauCeti.HallAlgebra.greenCuspidal_comp_algHom`,
   `TauCeti.HallAlgebra.eigenvalueSum_comp_pow_card_pow`,
   `TauCeti.HallAlgebra.greenCuspidal_comp_pow_card_pow`: precomposing `η` with any `k`-algebra
@@ -83,6 +87,11 @@ subgroups is not proved here.
   `Algebra ℂ` instances, `New.Hall.one_sub_constOne_pow_apply_eq_zero` and
   `New.Hall.isUnit_constOne`. The inverse of `𝟙` is built here from truncated geometric series
   rather than from a topology.
+* `Module.End.sum_moebius_invtRestrict_eq_one_apply` and `moebius_eq_one_of_dim_eq_zero` are
+  adapted from
+  `src/Lib/LocalGL/Green/CuspidalFunctions.lean` in grh-lean
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC):
+  `New.Hall.sum_moebius_simClassOf_endOnSub` and `New.Hall.moebius_eq_one_of_dim_eq_zero`.
 -/
 
 public section
@@ -843,6 +852,36 @@ theorem _root_.Module.End.sum_moebius_ofEnd_invtRestrict (g : Module.End k V)
   rw [ofEnd_invtRestrict_comap _ (g.coe_invtRestrict_apply W.prop) W.val.injective_subtype
     U.prop (by simpa using (Finset.mem_filter.1 hU).2)]
 
+/-- At the class of `g`, the sum of `μ` at the classes of `g` on the `g`-invariant subspaces is the
+value of the unit `1`. -/
+theorem _root_.Module.End.sum_moebius_invtRestrict_eq_one_apply {V : Type*} [AddCommGroup V]
+    [Module k V] [Module.Finite k V] (g : Module.End k V) [Fintype g.invtSubmodule] :
+    ∑ U : g.invtSubmodule, moebius (ofEnd (g.invtRestrict U.prop)) =
+      (1 : HallAlgebra k) (ofEnd g) := by
+  rw [← moebius_mul_constOne, mul_ofEnd_eq_sum]
+  simp
+
+/-- `μ` is `1` on the class of size `0`. -/
+@[simp]
+theorem moebius_eq_one_of_dim_eq_zero {o : SimilarityClass k} (h : o.dim = 0) : moebius o = 1 := by
+  have := Fintype.ofFinite o.rep.invtSubmodule
+  have : Subsingleton (Fin o.dim → k) := by rw [h]; infer_instance
+  have key := o.rep.sum_moebius_invtRestrict_eq_one_apply
+  simp only [ofEnd_rep, one_apply, h, ↓reduceIte] at key
+  -- The only invariant subspace of the zero space is `⊥`, and its class is `o`.
+  rwa [Fintype.sum_subsingleton _ ⊥,
+    eq_of_dim_eq_zero (c := ofEnd (o.rep.invtRestrict (⊥ : o.rep.invtSubmodule).prop)) (by simp)
+      h] at key
+
+/-- The rank-`0` component of `moebius` is `1`. -/
+@[simp]
+theorem rankPart_zero_moebius : rankPart 0 (moebius : HallAlgebra k) = 1 := by
+  ext c
+  simp only [rankPart_apply, one_apply]
+  split_ifs with hc
+  · exact moebius_eq_one_of_dim_eq_zero hc
+  · rfl
+
 end Ring
 
 /-! ### Green's cuspidal functions -/
@@ -905,6 +944,25 @@ theorem eigenvalueSum_ofEnd_congr {V : Type*} [AddCommGroup V] [Module k V] [Mod
     (eigenvalueSum K η₁ : HallAlgebra k) (ofEnd g) = eigenvalueSum K η₂ (ofEnd g) := by
   rw [eigenvalueSum_ofEnd, eigenvalueSum_ofEnd]
   exact congrArg Multiset.sum (Multiset.map_congr rfl h)
+
+/-- On an invertible endomorphism `g`, the eigenvalue sum `eigenvalueSum K η (ofEnd g)` depends
+only on the values of `η` on nonzero elements of `K`. -/
+theorem eigenvalueSum_ofEnd_congr_of_isUnit {V : Type*} [AddCommGroup V] [Module k V]
+    [Module.Finite k V] {g : Module.End k V} (hg : IsUnit g) {η₁ η₂ : K → ℂ}
+    (hη : ∀ x : K, x ≠ 0 → η₁ x = η₂ x) :
+    (eigenvalueSum K η₁ : HallAlgebra k) (ofEnd g) = eigenvalueSum K η₂ (ofEnd g) := by
+  have h0 := LinearMap.zero_notMem_aroots_charpoly hg K
+  exact eigenvalueSum_ofEnd_congr K fun α hα ↦ hη α fun h ↦ h0 (h ▸ hα)
+
+/-- On invertible matrices `GL n k`, the eigenvalue sum `eigenvalueSum K η` depends only on the
+values of `η` on nonzero elements of `K`. -/
+theorem toClassFunction_eigenvalueSum_congr {η₁ η₂ : K → ℂ} (hη : ∀ x : K, x ≠ 0 → η₁ x = η₂ x)
+    (n : Type*) [Fintype n] [DecidableEq n] :
+    (eigenvalueSum (k := k) K η₁).toClassFunction n =
+      (eigenvalueSum (k := k) K η₂).toClassFunction n := by
+  refine Subtype.ext (funext fun g ↦ ?_)
+  rw [toClassFunction_apply, toClassFunction_apply]
+  exact eigenvalueSum_ofEnd_congr_of_isUnit K (Matrix.isUnit_mulVecLin_iff.mpr g.isUnit) hη
 
 variable {V V' W : Type*} [AddCommGroup V] [Module k V] [Module.Finite k V] [AddCommGroup V']
   [Module k V'] [Module.Finite k V'] [AddCommGroup W] [Module k W] [Module.Finite k W]

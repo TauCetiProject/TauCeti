@@ -11,6 +11,7 @@ public import Mathlib.Order.Minimal
 public import TauCeti.Combinatorics.Graph.Delete
 public import TauCeti.Combinatorics.Graph.Connectivity.Walk.OfSimpleGraph
 public import TauCeti.Combinatorics.Graph.Connectivity.Walk.Trace
+public import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 import Mathlib.Basic.Finite.Sum
 import Mathlib.SetTheory.Cardinal.Finite
@@ -567,34 +568,16 @@ colouring all vertices so that each retained edge is monochromatic. The forward 
 gives each vertex the colour of its connected component. -/
 def restrictComponentColoringEquiv (G : Graph α β) (A : Set E(G)) (C : Type*) :
     ((G.restrict (Subtype.val '' A)).toSimpleGraph.ConnectedComponent → C) ≃
-      { σ : V(G) → C // ∀ e ∈ A, ∀ x y : V(G), G.IsLink e x y → σ x = σ y } where
-  toFun c := ⟨fun x ↦ c ((G.restrict (Subtype.val '' A)).toSimpleGraph.connectedComponentMk x),
-    by
-      intro e he x y hxy
-      by_cases h : x = y
-      · rw [h]
-      · have hlink : (G.restrict (Subtype.val '' A)).IsLink e x y :=
-          by
-            rw [restrict_isLink]
-            exact ⟨⟨e, he, rfl⟩, hxy⟩
-        have hadj : (G.restrict (Subtype.val '' A)).toSimpleGraph.Adj x y :=
-          hlink.toSimpleGraph_adj (fun heq ↦ h (Subtype.ext heq))
-        exact congrArg c (SimpleGraph.ConnectedComponent.connectedComponentMk_eq_of_adj hadj)⟩
-  invFun σ := SimpleGraph.ConnectedComponent.lift σ.val (by
-    intro x y w hp
-    clear hp
-    induction w with
-    | nil => rfl
-    | cons h _ ih => exact (G.eq_of_restrict_toSimpleGraph_adj σ.property h).trans ih)
-  left_inv := fun c ↦ by
-    funext d
-    induction d using SimpleGraph.ConnectedComponent.ind with
-    | h x => exact SimpleGraph.ConnectedComponent.lift_mk
-  right_inv := fun σ ↦ by
-    apply Subtype.ext
-    funext x
-    dsimp only
-    exact SimpleGraph.ConnectedComponent.lift_mk
+      { σ : V(G) → C // ∀ e ∈ A, ∀ x y : V(G), G.IsLink e x y → σ x = σ y } :=
+  (SimpleGraph.ConnectedComponent.funEquiv _ C).trans <| Equiv.subtypeEquivRight fun σ ↦
+    ⟨fun h e he x y hxy ↦ by
+      by_cases hne : x = y
+      · rw [hne]
+      · have hlink : (G.restrict (Subtype.val '' A)).IsLink e x y := by
+          rw [restrict_isLink]
+          exact ⟨⟨e, he, rfl⟩, hxy⟩
+        exact h (hlink.toSimpleGraph_adj fun heq ↦ hne (Subtype.ext heq)),
+     fun h _ _ hxy ↦ G.eq_of_restrict_toSimpleGraph_adj h hxy⟩
 
 /-- The colouring induced by a component colouring evaluates at the vertex's component. -/
 @[simp]
@@ -602,7 +585,8 @@ theorem restrictComponentColoringEquiv_apply (G : Graph α β) (A : Set E(G)) {C
     (c : (G.restrict (Subtype.val '' A)).toSimpleGraph.ConnectedComponent → C) (x : V(G)) :
     (G.restrictComponentColoringEquiv A C c).val x =
       c ((G.restrict (Subtype.val '' A)).toSimpleGraph.connectedComponentMk x) := by
-  rw [restrictComponentColoringEquiv, Equiv.coe_fn_mk]
+  -- `Equiv.trans` and `Equiv.subtypeEquivRight` unfold to `funEquiv` on the underlying values.
+  exact SimpleGraph.ConnectedComponent.funEquiv_apply_coe _ c x
 
 /-- The inverse component colouring takes the original vertex colour at its component. -/
 @[simp]
@@ -612,8 +596,8 @@ theorem restrictComponentColoringEquiv_symm_apply_connectedComponentMk
     (x : V(G)) :
     (G.restrictComponentColoringEquiv A C).symm σ
       ((G.restrict (Subtype.val '' A)).toSimpleGraph.connectedComponentMk x) = σ.val x := by
-  rw [restrictComponentColoringEquiv, Equiv.coe_fn_symm_mk]
-  exact SimpleGraph.ConnectedComponent.lift_mk
+  -- `Equiv.trans` and `Equiv.subtypeEquivRight` unfold to `funEquiv` on the underlying values.
+  exact SimpleGraph.ConnectedComponent.funEquiv_symm_apply_mk _ _ x
 
 /-- If a spanning edge restriction has finitely many components, the number of vertex
 colourings that are monochromatic on its retained edges is the number of colours raised to

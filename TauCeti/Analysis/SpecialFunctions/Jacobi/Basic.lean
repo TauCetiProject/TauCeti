@@ -31,7 +31,8 @@ gives the evenness `φ_{-λ} = φ_λ` in the spectral parameter (`Complex.jacobi
 alongside the evenness `φ_λ(-t) = φ_λ(t)` in the radius (`Complex.jacobiFunction_neg`), the trivial
 spherical functions `φ_{±iρ} ≡ 1` when `α + 1` is not a pole of `Γ`
 (`Complex.jacobiFunction_I_mul_rho`, `Complex.jacobiFunction_neg_I_mul_rho`), and holomorphy in `λ`
-(`Complex.differentiable_jacobiFunction`). For fixed `α` and `β`, the function is jointly
+(`Complex.differentiable_jacobiFunction`), and real analyticity in the radius
+(`Complex.analyticAt_jacobiFunction`). For fixed `α` and `β`, the function is jointly
 continuous in the spectral parameter and radius (`Complex.continuous_jacobiFunction`).
 -/
 
@@ -164,6 +165,21 @@ theorem differentiable_jacobiFunction (α β : ℂ) (t : ℝ) :
       ((differentiable_id.const_mul I).const_add _ |>.div_const 2)
       (differentiable_const _ |>.sub ((differentiable_id.const_mul I).const_sub _ |>.div_const 2))
       (differentiable_const _) (differentiable_const _) fun _ => hw).const_mul _)
+
+/-- **Real analyticity in the radius**: `t ↦ φ_λ(t)` is real analytic at every real `t`, for all
+complex `α`, `β`, `λ`. -/
+theorem analyticAt_jacobiFunction (α β lam : ℂ) (t : ℝ) :
+    AnalyticAt ℝ (jacobiFunction α β lam) t := by
+  have hU := analyticOnNhd_one_sub_cpow_mul_regularizedGaussHGFun_div_sub_one
+    ((α + β + 1 + I * lam) / 2) (α + 1 - (α + β + 1 - I * lam) / 2) (α + 1) _
+    (re_neg_ofReal_sinh_sq_lt_one_half t)
+  have hg : AnalyticAt ℝ (fun s : ℝ => -(Real.sinh s : ℂ) ^ 2) t :=
+    (((ofRealCLM.analyticAt _).comp Real.analyticAt_sinh).pow 2).neg
+  have h := analyticAt_const (v := Gamma (α + 1)).mul
+    ((hU.restrictScalars (𝕜 := ℝ)).comp (f := fun s : ℝ => -(Real.sinh s : ℂ) ^ 2) hg)
+  convert h using 1
+  funext s
+  rw [jacobiFunction_def, mul_left_comm, Pi.mul_apply, Function.comp_apply]
 
 /-- For fixed complex parameters `α` and `β`, the Jacobi function is jointly continuous in
 the complex spectral parameter and the real radius. -/

@@ -13,10 +13,12 @@ import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.DirichletProblem.HomogeneousSobolev
 import TauCeti.Analysis.PDE.Ellipticity.Integral
 import TauCeti.Analysis.PDE.Ellipticity.OperatorNorm
+import TauCeti.Analysis.PDE.EnergyForm.HolderConjugate
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.RealEuclidean
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.ENNReal.InterpolatedExponent
+import TauCeti.Analysis.Sobolev.FiniteMeasure
 import TauCeti.MeasureTheory.Function.Lp.Integral.Functional
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Exponent
@@ -48,6 +50,17 @@ suppose `κ ρ < 1`. Then:
   (`existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence_of_laplacianW1qRegular`).
   Here a weak solution is tested against every `v ∈ H¹₀(Ω)` with `∇v ∈ Lᵖ(Ω)`, as in
   `existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence_of_eLpNorm_gradient_le`.
+* **The usual weak solutions.** If the Laplacian is moreover `W^{1,q}_0`-regular
+  (`TauCeti.PDE.LaplacianW1q0Regular`), so that the `H¹₀(Ω)` solutions above lie in
+  `W^{1,q}_0(Ω)`, then the `v ∈ H¹₀(Ω)` with `∇v ∈ Lᵖ(Ω)` are, up to their gradients, the elements
+  of `W^{1,p}_0(Ω)` (`TauCeti.PDE.forall_energyFormIntegral_eq_iff_of_laplacianW1q0Regular`). So
+  the estimate and well-posedness below `2` hold for the solutions `u ∈ W^{1,p'}_0(Ω)` of
+  `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,p}_0(Ω)`
+  (`TauCeti.PDE.eLpNorm_gradient_le_of_laplacianW1q0Regular_of_holderConjugate` and
+  `existsUnique_forall_energyFormIntegral_eq_divergence_of_laplacianW1q0Regular`). For this,
+  the projection `P` below sends indicator functions to gradients of `W^{1,q}_0(Ω) ⊆ W^{1,p}_0(Ω)`
+  functions, is bounded in `Lᵖ`, and the gradients of `W^{1,p}_0(Ω)` are closed in `Lᵖ(Ω)`
+  (`TauCeti.W1p.isClosed_gradient_w1p0Submodule`), so `P ∇v = ∇v` is such a gradient.
 
 As the ellipticity ratio `Λ / λ` grows, `ρ → 1` and the admissible `θ`, hence `p` and `p'`, shrink
 to `2`. Some such degeneration is unavoidable: by Meyers' planar example, the range of exponents in
@@ -139,9 +152,81 @@ theorem LaplacianW1qRegular.eLpNorm_gradient_le (hlap : LaplacianW1qRegular mu O
     eLpNorm (W1p.gradient w) q (mu.restrict Omega) ≤ K * eLpNorm H q (mu.restrict Omega) :=
   hlap w hw H hwH hH
 
+variable (mu Omega) in
+/-- **`W^{1,q}_0`-regularity of the Laplacian.** The Laplacian is `W^{1,q}_0`-regular on `Ω` with
+constant `K` if it is `W^{1,q}`-regular with constant `K` (`TauCeti.PDE.LaplacianW1qRegular`) and
+moreover every `w ∈ H¹₀(Ω)` solving `-Δw = -div H` against test functions, with
+`H ∈ L^q(Ω; ℝⁿ)`, has the gradient of an element of `W^{1,q}_0(Ω)`. On a bounded `C¹` domain this
+holds for every finite `q > 2`: the bound is the case `a = 1` of
+`TauCeti.PDE.exists_memLp_gradient_and_eLpNorm_le_of_continuousWithinAt_of_contDiff_graph`, and
+the membership follows from
+`TauCeti.W1p.exists_mem_w1p0Submodule_value_gradient_ae_eq_of_measureReal_ball_diff`. -/
+def LaplacianW1q0Regular (q : ℝ≥0∞) [Fact (1 ≤ q)] (K : ℝ≥0) : Prop :=
+  LaplacianW1qRegular mu Omega q K ∧
+    ∀ w : W1p mu Omega 2, w ∈ w1p0Submodule mu Omega 2 →
+      ∀ H : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι,
+        (∀ φ : 𝓓(Omega, ℝ), energyFormH1 (fun _ => (1 : Matrix ι ι ℝ)) 0 0 w
+            (W1p.ofTestFunctionₗ mu Omega 2 φ) =
+          ∫ x in Omega, ⟪H x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu) →
+        MemLp H q (mu.restrict Omega) →
+        ∃ w' : W1p0 mu Omega q,
+          W1p.gradient (w' : W1p mu Omega q) =ᵐ[mu.restrict Omega] W1p.gradient w
+
+/-- The defining property of `TauCeti.PDE.LaplacianW1q0Regular`. -/
+theorem laplacianW1q0Regular_iff [Fact (1 ≤ q)] : LaplacianW1q0Regular mu Omega q K ↔
+    LaplacianW1qRegular mu Omega q K ∧
+      ∀ w : W1p mu Omega 2, w ∈ w1p0Submodule mu Omega 2 →
+        ∀ H : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι,
+          (∀ φ : 𝓓(Omega, ℝ), energyFormH1 (fun _ => (1 : Matrix ι ι ℝ)) 0 0 w
+              (W1p.ofTestFunctionₗ mu Omega 2 φ) =
+            ∫ x in Omega, ⟪H x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu) →
+          MemLp H q (mu.restrict Omega) →
+          ∃ w' : W1p0 mu Omega q,
+            W1p.gradient (w' : W1p mu Omega q) =ᵐ[mu.restrict Omega] W1p.gradient w :=
+  Iff.rfl
+
+/-- A `W^{1,q}_0`-regular Laplacian is `W^{1,q}`-regular. -/
+theorem LaplacianW1q0Regular.laplacianW1qRegular [Fact (1 ≤ q)]
+    (hlap : LaplacianW1q0Regular mu Omega q K) : LaplacianW1qRegular mu Omega q K :=
+  hlap.1
+
+/-- If the Laplacian is `W^{1,q}_0`-regular, every `w ∈ H¹₀(Ω)` solving `-Δw = -div H` against
+test functions, with `H ∈ L^q(Ω; ℝⁿ)`, has the gradient of an element of `W^{1,q}_0(Ω)`. -/
+theorem LaplacianW1q0Regular.exists_gradient_ae_eq [Fact (1 ≤ q)]
+    (hlap : LaplacianW1q0Regular mu Omega q K)
+    {w : W1p mu Omega 2} (hw : w ∈ w1p0Submodule mu Omega 2)
+    {H : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    (hwH : ∀ φ : 𝓓(Omega, ℝ), energyFormH1 (fun _ => (1 : Matrix ι ι ℝ)) 0 0 w
+        (W1p.ofTestFunctionₗ mu Omega 2 φ) =
+      ∫ x in Omega, ⟪H x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu)
+    (hH : MemLp H q (mu.restrict Omega)) :
+    ∃ w' : W1p0 mu Omega q,
+      W1p.gradient (w' : W1p mu Omega q) =ᵐ[mu.restrict Omega] W1p.gradient w :=
+  hlap.2 w hw H hwH hH
+
 /-! ### The gradient projection on `L^q` -/
 
 section Laplacian
+
+/-- The projection onto gradients sends `f ∈ L²(Ω; ℝⁿ)` to the gradient of the solution
+`v ∈ H¹₀(Ω)` of `-Δv = -div f`. -/
+private theorem exists_forall_energyFormH1_eq_and_starProjection_eq [Nonempty ι]
+    (hfin : mu Omega ≠ ∞) (f : Lp (EuclideanSpace ℝ ι) 2 (mu.restrict Omega)) :
+    ∃ v : W1p0 mu Omega 2, (∀ φ : 𝓓(Omega, ℝ), energyFormH1 (fun _ => (1 : Matrix ι ι ℝ)) 0 0
+        (v : W1p mu Omega 2) (W1p.ofTestFunctionₗ mu Omega 2 φ) =
+          ∫ x in Omega, ⟪f x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu) ∧
+      (d1p0Submodule mu Omega 2).toSubmodule.starProjection f =
+        W1p.gradient (v : W1p mu Omega 2) := by
+  obtain ⟨v, hv⟩ := (uniformlyEllipticOn_const_one_one (n := ι)
+    (Omega : Set (EuclideanSpace ℝ ι))).exists_forall_energyFormH1_eq_divergence_of_measure_ne_top
+      aestronglyMeasurable_const hfin (Lp.memLp f).neg
+  have htest (φ : 𝓓(Omega, ℝ)) : energyFormH1 (fun _ => (1 : Matrix ι ι ℝ)) 0 0
+      (v : W1p mu Omega 2) (W1p.ofTestFunctionₗ mu Omega 2 φ) =
+        ∫ x in Omega, ⟪f x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
+    rw [hv ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩, ← integral_neg]
+    simp only [Pi.neg_apply, inner_neg_left, neg_neg]
+    exact W1p.setIntegral_inner_gradient_ofTestFunctionₗ _ φ
+  exact ⟨v, htest, starProjection_d1p0Submodule_eq_of_forall_energyFormH1_eq v.property htest⟩
 
 /-- If the Laplacian is `W^{1,q}`-regular on `Ω` with constant `K`, the projection onto gradients
 is bounded by `K` on `L² ∩ L^q`: it sends `f` to the gradient of the solution `v ∈ H¹₀(Ω)` of
@@ -159,16 +244,8 @@ private theorem memLp_starProjection_and_eLpNorm_le_of_laplacianW1qRegular (hfin
     rw [h0 ⇑((d1p0Submodule mu Omega 2).toSubmodule.starProjection f), eLpNorm_zero]
     exact ⟨MemLp.zero, zero_le⟩
   -- The solution `v ∈ H¹₀(Ω)` of `-Δv = -div f`.
-  obtain ⟨v, hv⟩ := (uniformlyEllipticOn_const_one_one (n := ι)
-    (Omega : Set (EuclideanSpace ℝ ι))).exists_forall_energyFormH1_eq_divergence_of_measure_ne_top
-      aestronglyMeasurable_const hfin (Lp.memLp f).neg
-  have htest (φ : 𝓓(Omega, ℝ)) : energyFormH1 (fun _ => (1 : Matrix ι ι ℝ)) 0 0
-      (v : W1p mu Omega 2) (W1p.ofTestFunctionₗ mu Omega 2 φ) =
-        ∫ x in Omega, ⟪f x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
-    rw [hv ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩, ← integral_neg]
-    simp only [Pi.neg_apply, inner_neg_left, neg_neg]
-    exact W1p.setIntegral_inner_gradient_ofTestFunctionₗ _ φ
-  rw [starProjection_d1p0Submodule_eq_of_forall_energyFormH1_eq v.property htest]
+  obtain ⟨v, htest, hPv⟩ := exists_forall_energyFormH1_eq_and_starProjection_eq hfin f
+  rw [hPv]
   have hle := hlap.eLpNorm_gradient_le v.property htest hf
   exact ⟨memLp_iff.2 (hle.trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf.eLpNorm_lt_top)),
     hle⟩
@@ -542,6 +619,154 @@ theorem existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence_of_lapl
       hθ hp hsmall hu) hF
 
 end Meyers
+
+/-! ### The `W^{1,p}_0(Ω)` test class -/
+
+section TestClass
+
+variable {q : ℝ≥0∞} [Fact (1 ≤ q)] {K : ℝ≥0}
+
+/-- If the Laplacian is `W^{1,q}_0`-regular on `Ω`, the projection onto gradients sends every
+`f ∈ L² ∩ L^q` to the gradient of an element of `W^{1,q}_0(Ω)`. -/
+private theorem exists_gradient_ae_eq_starProjection_of_memLp [Nonempty ι] (hfin : mu Omega ≠ ∞)
+    (hlap : LaplacianW1q0Regular mu Omega q K)
+    (f : Lp (EuclideanSpace ℝ ι) 2 (mu.restrict Omega)) (hf : MemLp f q (mu.restrict Omega)) :
+    ∃ w : W1p0 mu Omega q, W1p.gradient (w : W1p mu Omega q) =ᵐ[mu.restrict Omega]
+      (d1p0Submodule mu Omega 2).toSubmodule.starProjection f := by
+  obtain ⟨v, htest, hPv⟩ := exists_forall_energyFormH1_eq_and_starProjection_eq hfin f
+  rw [hPv]
+  exact hlap.exists_gradient_ae_eq v.property htest hf
+
+/-- If the Laplacian is `W^{1,q}_0`-regular on `Ω` and `1 / p = (1 - θ) / 2 + θ / q`, the
+projection onto gradients sends every `f ∈ L² ∩ Lᵖ` to the gradient of an element of
+`W^{1,p}_0(Ω)`. This holds for indicator functions, which lie in `L^q`, and passes to `Lᵖ` limits:
+the projection is bounded in `Lᵖ` by interpolation, and the gradients of `W^{1,p}_0(Ω)` are closed
+in `Lᵖ(Ω)` by the Poincaré inequality (`TauCeti.W1p.isClosed_gradient_w1p0Submodule`). -/
+private theorem exists_gradient_ae_eq_starProjection_of_laplacianW1q0Regular [Nonempty ι]
+    (hfin : mu Omega ≠ ∞) (hq : 2 ≤ q) (hlap : LaplacianW1q0Regular mu Omega q K)
+    {θ : ℝ} (hθ : θ ∈ Ioo (0 : ℝ) 1) {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * 2⁻¹ + ENNReal.ofReal θ * q⁻¹)
+    (f : Lp (EuclideanSpace ℝ ι) 2 (mu.restrict Omega)) (hf : MemLp f p (mu.restrict Omega)) :
+    ∃ w : W1p0 mu Omega p, W1p.gradient (w : W1p mu Omega p) =ᵐ[mu.restrict Omega]
+      (d1p0Submodule mu Omega 2).toSubmodule.starProjection f := by
+  have : IsFiniteMeasure (mu.restrict Omega) := isFiniteMeasure_restrict.2 hfin
+  obtain ⟨⟨hp2, hpq⟩, hptop⟩ := mem_Icc_and_ne_top_of_inv_eq hq ENNReal.ofNat_ne_top hθ hp
+  set P := (d1p0Submodule mu Omega 2).toSubmodule.starProjection
+  -- The projection restricts to an operator `S` on `Lᵖ`.
+  obtain ⟨S, -, hSP⟩ := Lp.exists_opNorm_le_and_ae_eq_of_eLpNorm_le hp2 P.toLinearMap
+    fun f hf => eLpNorm_starProjection_le_of_laplacianW1qRegular hfin hq hlap.laplacianW1qRegular
+      hθ hp f hf
+  set V := (w1p0Submodule mu Omega p).toSubmodule.map
+    (W1p.gradient (mu := mu) (Omega := Omega) (p := p)).toLinearMap
+  -- `S` maps every `g ∈ Lᵖ` into the gradients of `W^{1,p}_0(Ω)`.
+  have key : ∀ g, S g ∈ V := by
+    refine Lp.induction hptop (fun g => S g ∈ V) (fun c t ht hμt => ?_)
+      (fun g g' _ _ _ hg hg' => by rw [map_add]; exact V.add_mem hg hg')
+      ((W1p.isClosed_gradient_w1p0Submodule hptop hfin).preimage S.continuous)
+    -- For an indicator datum the Laplace solution lies in `W^{1,q}_0(Ω) ⊆ W^{1,p}_0(Ω)`.
+    set g : Lp (EuclideanSpace ℝ ι) p (mu.restrict Omega) :=
+      ↑(Lp.simpleFunc.indicatorConst p ht hμt.ne c) with hgdef
+    have hg : ⇑(Lp.ofExponentLEL ℝ (EuclideanSpace ℝ ι) hp2 g) =ᵐ[mu.restrict Omega]
+        t.indicator fun _ => c := by
+      rw [Lp.coeFn_ofExponentLEL, hgdef, Lp.simpleFunc.coe_indicatorConst]
+      exact indicatorConstLp_coeFn
+    obtain ⟨w', hw'⟩ := exists_gradient_ae_eq_starProjection_of_memLp hfin hlap _
+      ((memLp_indicator_const q ht.nullMeasurableSet c (Or.inr hμt.ne)).ae_eq hg.symm)
+    refine ⟨W1p.ofExponentLE hpq w', W1p.ofExponentLE_mem_w1p0Submodule hpq w'.property,
+      Lp.ext ?_⟩
+    rw [ContinuousLinearMap.coe_coe, W1p.coeFn_gradient_ofExponentLE]
+    exact hw'.trans (hSP g).symm
+  obtain ⟨w, hw, hwS⟩ := key (hf.toLp f)
+  refine ⟨⟨w, hw⟩, ?_⟩
+  have h₀ : Lp.ofExponentLEL ℝ (EuclideanSpace ℝ ι) hp2 (hf.toLp f) = f :=
+    Lp.ext (by rw [Lp.coeFn_ofExponentLEL]; exact hf.coeFn_toLp)
+  have hSf := hSP (hf.toLp f)
+  rw [h₀, ← hwS] at hSf
+  exact hSf
+
+/-- **The `W^{1,p}_0(Ω)` test class on a domain where the Laplacian is `W^{1,q}_0`-regular.** Let
+`Ω` have finite measure, let `2 ≤ q`, and suppose the Laplacian is `W^{1,q}_0`-regular on `Ω`
+(`TauCeti.PDE.LaplacianW1q0Regular`). Let `0 < θ < 1` and `1 / p = (1 - θ) / 2 + θ / q`. A
+function `u ∈ W^{1,r}(Ω)` satisfies `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,p}_0(Ω)` exactly
+when it satisfies `∫_Ω ⟪∇v, a ∇u⟫ = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)` with `∇v ∈ Lᵖ(Ω)`, the
+test class of `TauCeti.PDE.eLpNorm_gradient_le_of_laplacianW1qRegular_of_holderConjugate`.
+
+The `W^{1,q}_0` membership, not only the bound of `TauCeti.PDE.LaplacianW1qRegular`, is needed
+here. On the punctured disc `B(0, 1) \ {0}` of `ℝ²`, `H¹₀(Ω)` is `H¹₀` of the disc, so the bound
+holds; but a smooth function compactly supported in `B(0, 1)` with value `1` at `0` lies in
+`H¹₀(Ω)` with `∇v ∈ Lᵖ` for every `p`, and not in `W^{1,p}_0(Ω)` for `p > 2`, so the two test
+classes differ. -/
+theorem forall_energyFormIntegral_eq_iff_of_laplacianW1q0Regular [Nonempty ι]
+    (hfin : mu Omega ≠ ∞) (hq : 2 ≤ q) (hlap : LaplacianW1q0Regular mu Omega q K)
+    {θ : ℝ} (hθ : θ ∈ Ioo (0 : ℝ) 1) {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * 2⁻¹ + ENNReal.ofReal θ * q⁻¹) {r : ℝ≥0∞} [Fact (1 ≤ r)]
+    (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ) (F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι)
+    (u : W1p mu Omega r) :
+    (∀ v : W1p0 mu Omega p, energyFormIntegral (mu.restrict Omega) a 0 0 (jetField u)
+        (jetField (v : W1p mu Omega p)) =
+          -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega p) x⟫_ℝ ∂mu) ↔
+      ∀ v : W1p0 mu Omega 2, MemLp (W1p.gradient (v : W1p mu Omega 2)) p (mu.restrict Omega) →
+        ∫ x in Omega, matrixBilinearForm (a x) (W1p.gradient (v : W1p mu Omega 2) x)
+          (W1p.gradient u x) ∂mu =
+            -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu :=
+  forall_energyFormIntegral_eq_iff_of_forall_exists_gradient_ae_eq hfin
+    (mem_Icc_and_ne_top_of_inv_eq hq ENNReal.ofNat_ne_top hθ hp).1.1 (fun v hvp => by
+      -- `∇v` is its own projection, the gradient of an element of `W^{1,p}_0(Ω)`.
+      obtain ⟨w, hw⟩ :=
+        exists_gradient_ae_eq_starProjection_of_laplacianW1q0Regular hfin hq hlap hθ hp _ hvp
+      rw [Submodule.starProjection_eq_self_iff.2 (W1p.gradient_mem_d1p0Submodule v.property)] at hw
+      exact ⟨w, hw⟩) a F u
+
+variable {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
+
+/-- **Meyers' estimate below `2` for the usual weak solutions.** In the setting of
+`TauCeti.PDE.eLpNorm_gradient_le_of_laplacianW1qRegular_of_holderConjugate`, suppose moreover that
+the Laplacian is `W^{1,q}_0`-regular on `Ω` (`TauCeti.PDE.LaplacianW1q0Regular`). Then every
+`u ∈ W^{1,p'}_0(Ω)` with `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,p}_0(Ω)` satisfies
+
+`‖∇u‖_{p'} ≤ κ (λ / Λ²) ‖F‖_{p'} / (1 - κ ρ)`,
+
+with `κ = (2 K) ^ θ` and `ρ = √(1 - (λ / Λ)²)`. -/
+theorem eLpNorm_gradient_le_of_laplacianW1q0Regular_of_holderConjugate [Nonempty ι]
+    (hfin : mu Omega ≠ ∞) (hq : 2 ≤ q) (hlap : LaplacianW1q0Regular mu Omega q K)
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega)) {θ : ℝ} (hθ : θ ∈ Ioo (0 : ℝ) 1)
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * 2⁻¹ + ENNReal.ofReal θ * q⁻¹)
+    (hsmall : (2 * K : ℝ) ^ θ * √(1 - (lam / Lam) ^ 2) < 1) {p' : ℝ≥0∞} [Fact (1 ≤ p')]
+    [p'.HolderConjugate p] {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u : W1p0 mu Omega p'}
+    (hu : ∀ v : W1p0 mu Omega p, energyFormIntegral (mu.restrict Omega) a 0 0
+        (jetField (u : W1p mu Omega p')) (jetField (v : W1p mu Omega p)) =
+      -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega p) x⟫_ℝ ∂mu) :
+    eLpNorm (W1p.gradient (u : W1p mu Omega p')) p' (mu.restrict Omega) ≤
+      ENNReal.ofReal ((2 * K : ℝ) ^ θ * (lam / Lam ^ 2) /
+        (1 - (2 * K : ℝ) ^ θ * √(1 - (lam / Lam) ^ 2))) * eLpNorm F p' (mu.restrict Omega) :=
+  eLpNorm_gradient_le_of_laplacianW1qRegular_of_holderConjugate hfin hq hlap.laplacianW1qRegular h
+    ha hθ hp hsmall ((forall_energyFormIntegral_eq_iff_of_laplacianW1q0Regular hfin hq hlap hθ hp
+      a F _).1 hu)
+
+/-- **Meyers' Theorem 1 below `2` for the usual weak solutions.** In the setting of
+`TauCeti.PDE.eLpNorm_gradient_le_of_laplacianW1q0Regular_of_holderConjugate`, for every
+`F ∈ L^{p'}(Ω; ℝⁿ)`, which need not be square integrable, the Dirichlet problem
+`-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` in `Ω`, `u = 0` on `∂Ω`, has exactly one solution `u ∈ W^{1,p'}_0(Ω)` in the
+usual weak sense: `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ W^{1,p}_0(Ω)`. Its gradient obeys the
+estimate of `TauCeti.PDE.eLpNorm_gradient_le_of_laplacianW1q0Regular_of_holderConjugate`. -/
+theorem existsUnique_forall_energyFormIntegral_eq_divergence_of_laplacianW1q0Regular [Nonempty ι]
+    (hfin : mu Omega ≠ ∞) (hq : 2 ≤ q) (hlap : LaplacianW1q0Regular mu Omega q K)
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega)) {θ : ℝ} (hθ : θ ∈ Ioo (0 : ℝ) 1)
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * 2⁻¹ + ENNReal.ofReal θ * q⁻¹)
+    (hsmall : (2 * K : ℝ) ^ θ * √(1 - (lam / Lam) ^ 2) < 1) {p' : ℝ≥0∞} [Fact (1 ≤ p')]
+    [p'.HolderConjugate p] {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    (hF : MemLp F p' (mu.restrict Omega)) :
+    ∃! u : W1p0 mu Omega p', ∀ v : W1p0 mu Omega p, energyFormIntegral (mu.restrict Omega) a 0 0
+        (jetField (u : W1p mu Omega p')) (jetField (v : W1p mu Omega p)) =
+      -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega p) x⟫_ℝ ∂mu :=
+  (existsUnique_congr fun _ =>
+    forall_energyFormIntegral_eq_iff_of_laplacianW1q0Regular hfin hq hlap hθ hp a F _).2
+      (existsUnique_forall_setIntegral_matrixBilinearForm_eq_divergence_of_laplacianW1qRegular hfin
+        hq hlap.laplacianW1qRegular h ha hθ hp hsmall hF)
+
+end TestClass
 
 end PDE
 
