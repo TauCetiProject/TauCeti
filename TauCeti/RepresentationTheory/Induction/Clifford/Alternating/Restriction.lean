@@ -43,7 +43,11 @@ open TauCeti
 
 universe u v
 
-variable {k : Type u} {α : Type v} [Field k] [DecidableEq α] [Fintype α] [Nontrivial α]
+variable {k : Type u} {α : Type v} [DecidableEq α] [Fintype α]
+
+section Character
+
+variable [Field k] [Nontrivial α]
 
 /-- On the alternating subgroup, induction of a linear character has character `χ + χ⁻¹`.
 This division-free formula holds over every field. -/
@@ -82,10 +86,15 @@ theorem character_indFDRep_ofLinearCharacter_alternatingGroup_inv
     simp [add_comm]
   · simp [character_indFDRep_eq_zero_of_notMem _ hg]
 
+end Character
+
+section Coind
+
+variable [CommSemiring k]
+
 -- The native quotient chart evaluates at arbitrary `q.out`. Here the representatives
 -- `1` and `s` make the second constituent explicitly the inverse character.
-omit [Field k] [Nontrivial α] in
-private noncomputable def alternatingCoindProdInv [CommSemiring k]
+private noncomputable def alternatingCoindProdInv
     (χ : alternatingGroup α →* kˣ) (i j : α) (hij : i ≠ j) (x : k × k) :
     Representation.coindV (alternatingGroup α).subtype
       (Representation.ofLinearCharacter χ) := by
@@ -121,8 +130,7 @@ private noncomputable def alternatingCoindProdInv [CommSemiring k]
               n * ⟨g * s, hgs⟩ := Subtype.ext (mul_assoc _ _ _)
           rw [he, map_mul, Units.val_mul, mul_assoc]⟩
 
-omit [Field k] [Nontrivial α] in
-private theorem alternatingCoindProdInv_val [CommSemiring k]
+private theorem alternatingCoindProdInv_val
     (χ : alternatingGroup α →* kˣ) (i j : α) (hij : i ≠ j) (x : k × k) :
     (alternatingCoindProdInv χ i j hij x).val = (by
       classical
@@ -135,8 +143,7 @@ private theorem alternatingCoindProdInv_val [CommSemiring k]
           else (χ ⟨g * s, (Subgroup.mul_mem_iff_of_index_two
             alternatingGroup.index_eq_two).mpr (iff_of_false hg hs)⟩ : k) * x.2) := (rfl)
 
-omit [Field k] [Nontrivial α] in
-private noncomputable def alternatingCoindEquivProd [CommSemiring k]
+private noncomputable def alternatingCoindEquivProd
     (χ : alternatingGroup α →* kˣ) (i j : α) (hij : i ≠ j) :
     Representation.coindV (alternatingGroup α).subtype
       (Representation.ofLinearCharacter χ) ≃ₗ[k] k × k := by
@@ -145,7 +152,6 @@ private noncomputable def alternatingCoindEquivProd [CommSemiring k]
   let s := Equiv.swap i j
   have hs : s ∉ alternatingGroup α := by
     simp [s, Equiv.Perm.mem_alternatingGroup, hij]
-  have hss : s * s = 1 := by simp [s]
   exact
     { toFun := fun f ↦ (f 1, f s)
       map_add' := fun _ _ ↦ rfl
@@ -161,7 +167,7 @@ private noncomputable def alternatingCoindEquivProd [CommSemiring k]
         · have hgs : g * s ∈ alternatingGroup α :=
             (Subgroup.mul_mem_iff_of_index_two alternatingGroup.index_eq_two).mpr
               (iff_of_false hg hs)
-          simpa [hg, Representation.ofLinearCharacter_apply, mul_assoc, hss] using
+          simpa [hg, Representation.ofLinearCharacter_apply, s, mul_assoc] using
             (f.property ⟨g * s, hgs⟩ s).symm
       right_inv := fun x ↦ by
         simp only [alternatingCoindProdInv_val]
@@ -169,17 +175,15 @@ private noncomputable def alternatingCoindEquivProd [CommSemiring k]
             (χ ⟨1, h⟩ : k) = 1 := by
           change (χ 1 : k) = 1
           simp
-        simp [hs, hss, hone] }
+        simp [s, hs, hone] }
 
-omit [Field k] [Nontrivial α] in
-private theorem alternatingCoindEquivProd_apply [CommSemiring k]
+private theorem alternatingCoindEquivProd_apply
     (χ : alternatingGroup α →* kˣ) (i j : α) (hij : i ≠ j)
     (f : Representation.coindV (alternatingGroup α).subtype
       (Representation.ofLinearCharacter χ)) :
     alternatingCoindEquivProd χ i j hij f = (f 1, f (Equiv.swap i j)) := (rfl)
 
-omit [Field k] [Nontrivial α] in
-private theorem alternatingCoindEquivProd_intertwines [CommSemiring k]
+private theorem alternatingCoindEquivProd_intertwines
     (χ : alternatingGroup α →* kˣ) (i j : α) (hij : i ≠ j)
     (g : alternatingGroup α)
     (f : Representation.coindV (alternatingGroup α).subtype
@@ -206,6 +210,10 @@ private theorem alternatingCoindEquivProd_intertwines [CommSemiring k]
   · have h := f.property (MulAut.conjNormal s g) s
     simpa [Representation.ofLinearCharacter_apply, MulAut.conjNormal_apply, mul_assoc,
       hss, χ.map_conjNormal_alternatingGroup_eq_inv hs] using h
+
+end Coind
+
+variable [Field k] [Nontrivial α]
 
 /-- Restriction to the alternating group of the representation induced from `χ` is the
 direct sum of `χ` and `χ⁻¹`, over every field. -/
