@@ -13,6 +13,7 @@ import TauCeti.Analysis.InnerProductSpace.Positive.Definite
 import TauCeti.Analysis.InnerProductSpace.Trace.Free
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Topology.Frontier
 
 /-!
@@ -707,13 +708,8 @@ private theorem volume_ball_le_ofReal_eLpNorm_negPart_div_pow
       ((eLpNorm (fun y => (f y)⁻) n (volume.restrict Ω)).toReal / (n * lam)) := by
     rw [eLpNorm_const_smul, Real.eNorm_of_nonneg (by positivity), div_eq_inv_mul,
       ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_toReal hf]
-  have h := lintegral_rpow_eNorm_eq_rpow_eLpNorm' (μ := volume.restrict (Ω : Set F))
-    (f := (n * lam)⁻¹ • fun y => (f y)⁻) (q := (n : ℝ≥0∞).toReal)
-    (by rw [ENNReal.toReal_natCast]; exact Nat.cast_pos.2 (by omega))
-  rw [← eLpNorm_eq_eLpNorm' (Nat.cast_ne_zero.2 (by omega)) (ENNReal.natCast_ne_top n)
-    ((aestronglyMeasurable_of_eLpNorm_ne_top hf).const_smul _), hg] at h
-  simp only [ENNReal.toReal_natCast, ENNReal.rpow_natCast] at h
-  rw [ENNReal.ofReal_pow (by positivity), ← h]
+  rw [ENNReal.ofReal_pow (by positivity), ← hg, ← lintegral_enorm_pow_eq_eLpNorm_pow (by omega)
+    ((aestronglyMeasurable_of_eLpNorm_ne_top hf).const_smul _)]
   refine lintegral_congr fun y => ?_
   rw [Pi.smul_apply, smul_eq_mul, inv_mul_eq_div, Real.eNorm_of_nonneg (by positivity)]
 

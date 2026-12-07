@@ -447,9 +447,9 @@ private theorem abs_le_mul_eLpNorm_of_traceCLM_comp_iteratedGradient_add_mul_eq 
     (f := -f) (ne_top_of_le_ne_top hf hfpos) (by
       filter_upwards [heq, hv, hD, value_neg_ae 2 v, iteratedGradient_neg_ae 1 v]
         with y hy hvy hDy hnv hnD
-      rw [hnv, hnD, Pi.neg_apply, Pi.neg_apply, Pi.neg_apply, hvy, hDy,
-        ContinuousLinearMap.comp_neg, map_neg, ← hy]
-      linarith) le_rfl (fun z hz => by simp [hfr hz]) hx
+      simp only [hnv, hnD, Pi.neg_apply]
+      rw [ContinuousLinearMap.comp_neg, map_neg, hvy, hDy]
+      linarith [hy]) le_rfl (fun z hz => by simp [hfr hz]) hx
   rw [zero_add] at hle hge
   rw [Pi.neg_apply] at hge
   rw [abs_le]
