@@ -508,6 +508,20 @@ def straightCurveSystem (hu : IsCoprime (u 0) (u 1)) (hv : IsCoprime (v 0) (v 1)
       exact Int.natAbs_ne_zero.2 hdet
     exact Set.toFinite _
 
+/-- The `α`-circle of `TauCeti.straightCurveSystem` is the straight circle of direction `u`. -/
+@[simp]
+theorem straightCurveSystem_alpha_curve (hu : IsCoprime (u 0) (u 1)) (hv : IsCoprime (v 0) (v 1))
+    (hdet : u 0 * v 1 - u 1 * v 0 ≠ 0) (i : Fin 1) :
+    (straightCurveSystem hu hv hdet).alpha.curve i = straightCircleHom UnitAddCircle u :=
+  (rfl)
+
+/-- The `β`-circle of `TauCeti.straightCurveSystem` is the straight circle of direction `v`. -/
+@[simp]
+theorem straightCurveSystem_beta_curve (hu : IsCoprime (u 0) (u 1)) (hv : IsCoprime (v 0) (v 1))
+    (hdet : u 0 * v 1 - u 1 * v 0 ≠ 0) (j : Fin 1) :
+    (straightCurveSystem hu hv hdet).beta.curve j = straightCircleHom UnitAddCircle v :=
+  (rfl)
+
 /-- **The straight diagram has `|u₀ v₁ - u₁ v₀|` generators**, counted through the intersection
 data extracted from its circles. -/
 theorem card_generator_straightCurveSystem (hu : IsCoprime (u 0) (u 1))
@@ -515,7 +529,7 @@ theorem card_generator_straightCurveSystem (hu : IsCoprime (u 0) (u 1))
     Fintype.card (straightCurveSystem hu hv hdet).toHeegaardIntersectionSystem.Generator =
       (u 0 * v 1 - u 1 * v 0).natAbs := by
   rw [HeegaardCurveSystem.card_generator, Matrix.permanent_unique, Matrix.of_apply]
-  simp only [straightCurveSystem]
+  simp only [straightCurveSystem_alpha_curve, straightCurveSystem_beta_curve]
   rw [← coe_straightDiagramGenerators, SetLike.coe_sort_coe,
     natCard_straightDiagramGenerators hu hv]
 
