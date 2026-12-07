@@ -102,14 +102,13 @@ theorem implicitEuler_error_succ_le (hy : IsIntegralCurveOn y f (Icc a b))
   -- The exact solution satisfies the implicit Euler equation up to the defect `δ`, the backward
   -- Taylor residual of `y` at `t + h`.
   set δ := y (t + h) - y t - h • f (t + h) (y (t + h)) with hδ_def
-  have hδ : ‖δ‖ ≤ M / 2 * h ^ 2 := by
-    have hres := norm_sub_sub_smul_le_of_lipschitzOnWith (fun r hr ↦ hy r hr) hM hth ht
-    rw [sub_add_cancel_left, neg_smul, sub_neg_eq_add, neg_sq] at hres
-    calc ‖δ‖ = ‖y t - y (t + h) + h • f (t + h) (y (t + h))‖ := by
+  have hδ : ‖δ‖ ≤ M / 2 * h ^ 2 :=
+    calc ‖δ‖ = ‖y t - y (t + h) - (t - (t + h)) • f (t + h) (y (t + h))‖ := by
           rw [← norm_neg, hδ_def]
           congr 1
-          abel
-      _ ≤ M * h ^ 2 / 2 := hres
+          module
+      _ ≤ M * (t - (t + h)) ^ 2 / 2 :=
+        norm_sub_sub_smul_le_of_lipschitzOnWith (fun r hr ↦ hy r hr) hM hth ht
       _ = M / 2 * h ^ 2 := by ring
   have hexact : y (t + h) = (y t + δ) + h • f (t + h) (y (t + h)) := by
     rw [hδ_def]
@@ -119,6 +118,43 @@ theorem implicitEuler_error_succ_le (hy : IsIntegralCurveOn y f (Icc a b))
     rw [add_sub_right_comm]
     exact norm_add_le _ _
   linarith
+
+/-- **Discrete Grönwall inequality for the first `N` steps.** If `u (k + 1) ≤ c k * u k + b k`
+and `0 ≤ c k` for `k < N`, then for `n ≤ N`
+`u n ≤ u 0 * ∏ k < n, c k + ∑ k < n, b k * ∏ k < j < n, c j`. This is
+`discrete_gronwall_prod_general` applied to the recursion frozen after step `N`. -/
+private theorem discrete_gronwall_prod_of_le {R : Type*} [CommSemiring R] [PartialOrder R]
+    [IsOrderedRing R] {u b c : ℕ → R} {N n : ℕ} (hu : ∀ k < N, u (k + 1) ≤ c k * u k + b k)
+    (hc : ∀ k < N, 0 ≤ c k) (hn : n ≤ N) :
+    u n ≤ u 0 * ∏ k ∈ range n, c k + ∑ k ∈ range n, b k * ∏ j ∈ Ico (k + 1) n, c j := by
+  -- After step `N`, the frozen sequence is constant: `c' k = 1` and `b' k = 0`.
+  let c' : ℕ → R := fun k ↦ if k < N then c k else 1
+  let b' : ℕ → R := fun k ↦ if k < N then b k else 0
+  let u' : ℕ → R := fun k ↦ u (min k N)
+  have hrec : ∀ k ≥ 0, u' (k + 1) ≤ c' k * u' k + b' k := by
+    intro k _
+    by_cases hk : k < N
+    · simpa only [u', c', b', hk, ↓reduceIte, min_eq_left hk.le,
+        min_eq_left (Nat.succ_le_of_lt hk)] using hu k hk
+    · have hNk : N ≤ k := not_lt.1 hk
+      simp only [u', c', b', hk, ↓reduceIte, min_eq_right hNk, min_eq_right (hNk.trans k.le_succ),
+        one_mul, add_zero, le_refl]
+  have hc' : ∀ k ≥ 0, 0 ≤ c' k := by
+    intro k _
+    simp only [c']
+    split_ifs with hk
+    exacts [hc k hk, zero_le_one]
+  have hgron := discrete_gronwall_prod_general hrec hc' (Nat.zero_le n)
+  simp only [u', min_eq_left hn, Nat.zero_min, ← Finset.range_eq_Ico] at hgron
+  refine hgron.trans_eq ?_
+  -- Below step `n ≤ N` the frozen coefficients are the true ones.
+  have hcc : ∀ j < n, c' j = c j := fun j hj ↦ ite_eq_left (hj.trans_le hn)
+  congr 1
+  · rw [prod_congr rfl fun j hj ↦ hcc j (Finset.mem_range.1 hj)]
+  · refine sum_congr rfl fun k hk ↦ ?_
+    have hkn := Finset.mem_range.1 hk
+    rw [show b' k = b k from ite_eq_left (hkn.trans_le hn),
+      prod_congr rfl fun j hj ↦ hcc j (Finset.mem_Ico.1 hj).2]
 
 /-- **B-convergence of the implicit Euler method.** Let `y` solve `y' = f (t, y)` on `[a, b]`
 with `M`-Lipschitz velocity `r ↦ f r (y r)`, and let `f r` satisfy the one-sided Lipschitz
@@ -151,41 +187,19 @@ theorem implicitEuler_error_le_of_oneSidedLipschitz (hy : IsIntegralCurveOn y f 
     rw [meshNode_succ] at htk' hYk ⊢
     have herr := implicitEuler_error_succ_le hy hM htk htk' (hh₀ k hk) (hf _ htk' _ _) hYk
     rw [show ∀ x z : ℝ, (1 - h k * μ)⁻¹ * x + z * (1 - h k * μ)⁻¹ = (x + z) / (1 - h k * μ)
-      from fun x z ↦ by ring, le_div_iff₀ hpos, mul_comm]
-    exact herr
-  -- Freeze the recursion after step `N` to apply the discrete Grönwall inequality.
-  let c : ℕ → ℝ := fun k ↦ if k < N then (1 - h k * μ)⁻¹ else 1
-  let β : ℕ → ℝ := fun k ↦ if k < N then M / 2 * h k ^ 2 * (1 - h k * μ)⁻¹ else 0
-  let e : ℕ → ℝ := fun k ↦ ‖y (meshNode a h (min k N)) - Y (min k N)‖
-  have hrec : ∀ k ≥ 0, e (k + 1) ≤ c k * e k + β k := by
-    intro k _
-    by_cases hk : k < N
-    · simpa only [e, c, β, hk, ↓reduceIte, min_eq_left hk.le,
-        min_eq_left (Nat.succ_le_of_lt hk)] using hstep k hk
-    · have hNk : N ≤ k := not_lt.1 hk
-      simp only [e, c, β, hk, ↓reduceIte, min_eq_right hNk, min_eq_right (hNk.trans k.le_succ),
-        one_mul, add_zero, le_refl]
-  have hc : ∀ k ≥ 0, 0 ≤ c k := by
-    intro k _
-    simp only [c]
-    split_ifs with hk
-    · exact inv_nonneg.2 (sub_pos.2 (hh k hk).2).le
-    · exact zero_le_one
-  have hgron := discrete_gronwall_prod_general hrec hc (Nat.zero_le n)
-  simp only [e, min_eq_left hn, Nat.zero_min, meshNode_zero] at hgron
+      from fun x z ↦ by ring, le_div_iff₀ hpos]
+    linarith
+  have hgron := discrete_gronwall_prod_of_le (u := fun k ↦ ‖y (meshNode a h k) - Y k‖)
+    (c := fun k ↦ (1 - h k * μ)⁻¹) (b := fun k ↦ M / 2 * h k ^ 2 * (1 - h k * μ)⁻¹) hstep
+    (fun k hk ↦ inv_nonneg.2 (sub_pos.2 (hh k hk).2).le) hn
+  simp only [meshNode_zero] at hgron
   refine hgron.trans_eq ?_
-  -- Below step `n ≤ N` the frozen coefficients are the true ones.
-  have hc' : ∀ j ∈ Finset.Ico 0 n, c j = (1 - h j * μ)⁻¹ := fun j hj ↦ by
-    simp only [c, (Finset.mem_Ico.1 hj).2.trans_le hn, ↓reduceIte]
-  rw [range_eq_Ico, mul_comm]
+  rw [mul_comm ‖y a - Y 0‖]
   congr 1
-  · exact congrArg (· * _) (prod_congr rfl fun j hj ↦ hc' j hj)
-  · refine sum_congr rfl fun k hk ↦ ?_
-    have hkn := (Finset.mem_Ico.1 hk).2
-    rw [prod_eq_prod_Ico_succ_bot hkn,
-      prod_congr rfl fun j hj ↦ hc' j (Ico_subset_Ico_left (Nat.zero_le _) hj)]
-    simp only [β, hkn.trans_le hn, ↓reduceIte]
-    ring
+  -- Move the step's own factor `(1 - h k μ)⁻¹` into the product.
+  refine sum_congr rfl fun k hk ↦ ?_
+  rw [prod_eq_prod_Ico_succ_bot (Finset.mem_range.1 hk)]
+  ring
 
 /-- **The implicit Euler method on dissipative fields.** Let `y` solve `y' = f (t, y)` on
 `[a, b]` with `M`-Lipschitz velocity, and let `f r` be dissipative,

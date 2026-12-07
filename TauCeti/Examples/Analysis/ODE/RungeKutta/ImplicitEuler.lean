@@ -65,7 +65,9 @@ theorem abs_meshNode_sq_sub_le {κ : ℝ} (hκ : κ ≤ 0) {hmax : ℝ} {h : ℕ
   have herr := implicitEuler_error_le_of_dissipative (M := 2) (isIntegralCurveOn_sq κ _)
     (lipschitzOnWith_protheroRobinson_sq κ _)
     (fun r _ u v ↦ inner_protheroRobinson_sub_nonpos hκ r u v) hh le_rfl hY hn
-  simpa [hY₀] using herr
+  rw [hY₀, NNReal.coe_ofNat] at herr
+  simp only [Real.norm_eq_abs, sub_zero, zero_pow two_ne_zero, abs_zero, zero_add] at herr
+  linarith
 
 /-- **The bound is attained.** For `κ = 0` and the uniform mesh with step `η`, the sequence
 `Y n = η² n (n + 1)` satisfies the implicit Euler equations, and its error at `t_n = n η` is
