@@ -10,10 +10,8 @@ public import TauCeti.Analysis.Contour.Cycle.Polygon
 public import TauCeti.Analysis.Contour.Residue.Basic
 import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
-import TauCeti.Analysis.Contour.Cycle.Winding
 import TauCeti.Analysis.Contour.Residue.Cycle
 import TauCeti.Analysis.Contour.Winding.StarConvex
-import TauCeti.Analysis.Contour.Winding.Number.Segment.Bounds
 import TauCeti.Analysis.Green.Polygonal.Geometry
 import TauCeti.LinearAlgebra.Complex.Determinant
 
@@ -33,10 +31,12 @@ integrals along opposite edges cancel for a function with `ω₁` and `ω₂` as
 function, if continuous on the boundary, has contour integral `0`. Combined with the residue
 theorem for null-homologous cycles, this is the computation behind Liouville's second theorem.
 
-The interior winding number is computed edge by edge, adapting the argument of
-`TauCeti.Contour.windingNumber_rectBoundary_eq_one` for rectangles: each edge sees an interior
-point on the same side, so contributes a winding number of real part in `(0, 1/2)` or in
-`(-1/2, 0)`, and the only integers in `(0, 2)` and `(-2, 0)` are `1` and `-1`.
+The interior winding number is computed as for the rectangles of
+`TauCeti.Contour.windingNumber_rectBoundary_eq_one`: an interior point lies strictly on the same
+side of each edge, on the left when `Im(ω₂ / ω₁) > 0` and on the right otherwise, so the
+quadrilateral winds once around it
+(`Polygon.windingNumber_contourCycle_eq_one_of_forall_triangleDet_pos` and
+`Polygon.windingNumber_contourCycle_eq_neg_one_of_forall_triangleDet_neg`).
 
 ## Main definitions
 
@@ -47,6 +47,8 @@ point on the same side, so contributes a winding number of real part in `(0, 1/2
 
 * `PeriodPair.interior_periodParallelogram`, `PeriodPair.closure_periodParallelogram`: the
   interior and the closure of the parallelogram, in the coordinates of the basis `(ω₁, ω₂)`.
+* `PeriodPair.mem_frontier_periodParallelogram_iff`: the frontier of the parallelogram consists
+  of the points with coordinates in `[0, 1]`, not both in `(0, 1)`.
 * `PeriodPair.boundary_parallelogramPolygon`: the boundary of the polygon is the frontier of the
   parallelogram.
 * `PeriodPair.windingNumber_parallelogramPolygon_of_mem_interior`: the winding number about an
@@ -86,13 +88,6 @@ theorem parallelogramPolygon_apply (a : ℂ) (i : Fin 4) :
 /-! ### Coordinates -/
 
 variable {L}
-
-/-- Every complex number is `s ω₁ + t ω₂` for its coordinates `s`, `t`. -/
-private theorem eq_basis_repr_mul_add (z : ℂ) :
-    z = (L.basis.repr z 0 : ℂ) * L.ω₁ + (L.basis.repr z 1 : ℂ) * L.ω₂ := by
-  have h := L.basis.sum_repr z
-  rw [Fin.sum_univ_two, L.basis_zero, L.basis_one, Complex.real_smul, Complex.real_smul] at h
-  exact h.symm
 
 /-- The coordinates of `z - a`, as a homeomorphism of `ℂ` with `Fin 2 → ℝ`. -/
 private def coordHomeomorph (L : PeriodPair) (a : ℂ) : ℂ ≃ₜ (Fin 2 → ℝ) :=
@@ -136,7 +131,7 @@ theorem closure_periodParallelogram (a : ℂ) :
 
 /-- A point lies on the frontier of the period parallelogram exactly when its coordinates lie in
 `[0, 1]` and not both in `(0, 1)`. -/
-private theorem mem_frontier_periodParallelogram_iff {a z : ℂ} :
+theorem mem_frontier_periodParallelogram_iff {a z : ℂ} :
     z ∈ frontier (L.periodParallelogram a) ↔
       (∀ i, L.basis.repr (z - a) i ∈ Icc (0 : ℝ) 1) ∧
         ¬ ∀ i, L.basis.repr (z - a) i ∈ Ioo (0 : ℝ) 1 := by
@@ -151,13 +146,6 @@ private theorem add_mem_frontier_periodParallelogram_iff {a : ℂ} {s t : ℝ} :
   rw [mem_frontier_periodParallelogram_iff, add_sub_cancel_left]
   simp [basis_repr_ofReal_mul_add_ofReal_mul, Fin.forall_fin_two]
 
-/-- A point of the closure of the period parallelogram off its frontier lies in its interior. -/
-private theorem mem_interior_of_mem_closure_of_notMem_frontier {a z : ℂ}
-    (hz : z ∈ closure (L.periodParallelogram a))
-    (hfr : z ∉ frontier (L.periodParallelogram a)) : z ∈ interior (L.periodParallelogram a) := by
-  by_contra h
-  exact hfr ⟨hz, h⟩
-
 /-! ### The boundary polygon -/
 
 /-- The edges of the parallelogram polygon lie on the frontier of the period parallelogram. -/
@@ -171,21 +159,23 @@ private theorem boundary_parallelogramPolygon_subset (a : ℂ) :
   -- On each edge one coordinate is constantly `0` or `1` and the other runs through `[0, 1]`.
   have hrev : 1 - t ∈ Icc (0 : ℝ) 1 := ⟨by linarith [h01.2], by linarith [h01.1]⟩
   fin_cases i
-  · convert (add_mem_frontier_periodParallelogram_iff (L := L) (a := a) (s := t) (t := 0)).2
+  on_goal 1 =>
+    convert (add_mem_frontier_periodParallelogram_iff (s := t) (t := 0)).2
       ⟨⟨h01, by simp⟩, fun h ↦ lt_irrefl _ h.2.1⟩ using 1
-    simp [Complex.real_smul, finRotate_apply]
-    ring
-  · convert (add_mem_frontier_periodParallelogram_iff (L := L) (a := a) (s := 1) (t := t)).2
+  on_goal 2 =>
+    convert (add_mem_frontier_periodParallelogram_iff (s := 1) (t := t)).2
       ⟨⟨by simp, h01⟩, fun h ↦ lt_irrefl _ h.1.2⟩ using 1
-    simp [Complex.real_smul, finRotate_apply]
-    ring
-  · convert (add_mem_frontier_periodParallelogram_iff (L := L) (a := a) (s := 1 - t) (t := 1)).2
+  on_goal 3 =>
+    convert (add_mem_frontier_periodParallelogram_iff (s := 1 - t) (t := 1)).2
       ⟨⟨hrev, by simp⟩, fun h ↦ lt_irrefl _ h.2.2⟩ using 1
-    simp [Complex.real_smul, finRotate_apply]
-    ring
-  · convert (add_mem_frontier_periodParallelogram_iff (L := L) (a := a) (s := 0) (t := 1 - t)).2
+  on_goal 4 =>
+    convert (add_mem_frontier_periodParallelogram_iff (s := 0) (t := 1 - t)).2
       ⟨⟨by simp, hrev⟩, fun h ↦ lt_irrefl _ h.1.1⟩ using 1
-    simp [Complex.real_smul, finRotate_apply]
+  -- It remains to evaluate the vertices of each edge.
+  all_goals
+    simp only [Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, finRotate_apply,
+      Fin.reduceAdd, parallelogramPolygon_apply, Matrix.cons_val, Matrix.cons_val_zero,
+      Matrix.cons_val_one, real_smul, ofReal_zero, ofReal_one, ofReal_sub]
     ring
 
 /-- Every point of the frontier of the period parallelogram lies on an edge of the polygon. -/
@@ -208,17 +198,17 @@ private theorem frontier_periodParallelogram_subset (a : ℂ) :
       ⟨lt_of_le_of_ne ht.1 (Ne.symm h.2.2.1), lt_of_le_of_ne ht.2 h.2.2.2⟩⟩
   rw [hz']
   rcases hs' with h | h | h | h
-  · refine .inr (.inr (.inr (.inl ⟨1 - t, ⟨by linarith [ht.2], by linarith [ht.1]⟩, ?_⟩)))
-    simp [h, Complex.real_smul]
-    ring
-  · refine .inr (.inl ⟨t, ht, ?_⟩)
-    simp [h, Complex.real_smul]
-    ring
-  · refine .inl ⟨s, hs, ?_⟩
-    simp [h, Complex.real_smul]
-    ring
-  · refine .inr (.inr (.inl ⟨1 - s, ⟨by linarith [hs.2], by linarith [hs.1]⟩, ?_⟩))
-    simp [h, Complex.real_smul]
+  on_goal 1 =>
+    refine .inr (.inr (.inr (.inl ⟨1 - t, ⟨by linarith [ht.2], by linarith [ht.1]⟩, ?_⟩)))
+  on_goal 2 => refine .inr (.inl ⟨t, ht, ?_⟩)
+  on_goal 3 => refine .inl ⟨s, hs, ?_⟩
+  on_goal 4 =>
+    refine .inr (.inr (.inl ⟨1 - s, ⟨by linarith [hs.2], by linarith [hs.1]⟩, ?_⟩))
+  -- It remains to evaluate the vertices of the selected edge.
+  all_goals
+    simp only [h, Fin.isValue, Fin.succ_zero_eq_one, Fin.succ_one_eq_two, Fin.reduceSucc,
+      Fin.reduceAdd, Matrix.cons_val, Matrix.cons_val_zero, Matrix.cons_val_one, real_smul,
+      ofReal_zero, ofReal_one, ofReal_sub]
     ring
 
 variable (L) in
@@ -264,30 +254,17 @@ private theorem exists_pos_triangleDet_eq_mul {a z : ℂ}
     rw [← eq_basis_repr_mul_add, add_sub_cancel]
   rw [hz']
   fin_cases i
-  · exact ⟨y, hy.1, by simp [TauCeti.Green.triangleDet_def, finRotate_apply]; ring⟩
-  · exact ⟨1 - x, sub_pos.2 hx.2, by simp [TauCeti.Green.triangleDet_def, finRotate_apply]; ring⟩
-  · exact ⟨1 - y, sub_pos.2 hy.2, by simp [TauCeti.Green.triangleDet_def, finRotate_apply]; ring⟩
-  · exact ⟨x, hx.1, by simp [TauCeti.Green.triangleDet_def, finRotate_apply]; ring⟩
-
-/-- The winding number of a directed segment about a point off it has real part in `(0, 1/2)`
-when the point lies strictly to its left, and in `(-1/2, 0)` when it lies strictly to its right;
-here the side is the sign of `D`, of which the oriented determinant is a positive multiple. -/
-private theorem re_windingNumber_segment_mem {p q z : ℂ} (hz : z ∉ segment ℝ p q) {c D : ℝ}
-    (hc : 0 < c) (h : TauCeti.Green.triangleDet p q z = c * D) :
-    (0 < D → (windingNumber (fun t : ℝ ↦ p + t • (q - p)) 0 1 z).re ∈ Ioo 0 (1 / 2)) ∧
-      (D < 0 → (windingNumber (fun t : ℝ ↦ p + t • (q - p)) 0 1 z).re ∈ Ioo (-(1 / 2)) 0) := by
-  refine ⟨fun hD ↦ windingNumber_segment_re_mem_Ioo
-    (TauCeti.Green.im_div_sub_pos_of_triangleDet_pos (by rw [h]; positivity)), fun hD ↦ ?_⟩
-  have hswap : 0 < TauCeti.Green.triangleDet q p z := by
-    have : TauCeti.Green.triangleDet q p z = -TauCeti.Green.triangleDet p q z := by
-      simp only [TauCeti.Green.triangleDet_def, sub_re, sub_im]
-      ring
-    rw [this, h]
-    nlinarith
-  have hre := windingNumber_segment_re_mem_Ioo
-    (TauCeti.Green.im_div_sub_pos_of_triangleDet_pos hswap)
-  rw [windingNumber_segment_swap hz, neg_re] at hre
-  exact ⟨by linarith [hre.2], by linarith [hre.1]⟩
+  on_goal 1 => refine ⟨y, hy.1, ?_⟩
+  on_goal 2 => refine ⟨1 - x, sub_pos.2 hx.2, ?_⟩
+  on_goal 3 => refine ⟨1 - y, sub_pos.2 hy.2, ?_⟩
+  on_goal 4 => refine ⟨x, hx.1, ?_⟩
+  -- It remains to evaluate the vertices of each edge and expand the determinant.
+  all_goals
+    simp only [Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, finRotate_apply,
+      Fin.reduceAdd, parallelogramPolygon_apply, Matrix.cons_val, Matrix.cons_val_zero,
+      Matrix.cons_val_one, TauCeti.Green.triangleDet_def, sub_re, sub_im, add_re, add_im, mul_re,
+      mul_im, ofReal_re, ofReal_im]
+    ring
 
 /-- **The boundary of a period parallelogram winds once around each interior point**,
 counterclockwise when `Im(ω₂ / ω₁) > 0` and clockwise when `Im(ω₂ / ω₁) < 0`. -/
@@ -295,53 +272,19 @@ theorem windingNumber_parallelogramPolygon_of_mem_interior {a z : ℂ}
     (hz : z ∈ interior (L.periodParallelogram a)) :
     Cycle.windingNumber z (L.parallelogramPolygon a).contourCycle =
       SignType.sign (L.ω₂ / L.ω₁).im := by
-  set poly := L.parallelogramPolygon a
-  set D := L.ω₁.re * L.ω₂.im - L.ω₁.im * L.ω₂.re
-  have hb : z ∉ poly.boundary ℝ := by
-    rw [boundary_parallelogramPolygon]
-    exact fun h ↦ h.2 hz
-  -- Each edge sees `z` strictly on the side given by the sign of `D`.
-  have hedge (i : Fin 4) :
-      (0 < D → (windingNumber (poly.edgePath ℝ i) 0 1 z).re ∈ Ioo 0 (1 / 2)) ∧
-        (D < 0 → (windingNumber (poly.edgePath ℝ i) 0 1 z).re ∈ Ioo (-(1 / 2)) 0) := by
-    have heq : ⇑(poly.edgePath ℝ i) = fun t : ℝ ↦ poly i + t • (poly (finRotate 4 i) - poly i) := by
-      funext t
-      rw [Polygon.edgePath, AffineMap.lineMap_apply_module', add_comm]
-    have hseg : z ∉ segment ℝ (poly i) (poly (finRotate 4 i)) := fun h ↦
-      hb (mem_iUnion.2 ⟨i, by rwa [Polygon.edgeSet, affineSegment_eq_segment]⟩)
-    obtain ⟨c, hc, h⟩ := exists_pos_triangleDet_eq_mul hz i
-    rw [heq]
-    exact re_windingNumber_segment_mem hseg hc h
-  -- The winding number is an integer and the sum of the four edge winding numbers.
-  obtain ⟨n, hn⟩ := Cycle.exists_int_windingNumber_of_not_mem_trace poly.contourCycle
-    (by rwa [Polygon.trace_contourCycle])
-  have hsum := poly.windingNumber_contourCycle hb
-  rw [Fin.sum_univ_four, hn] at hsum
-  have hre := congrArg re hsum
-  simp only [add_re, intCast_re] at hre
   have hnorm : 0 < normSq L.ω₁ := normSq_pos.2 L.ω₁_ne_zero
-  rw [hn]
+  -- Each edge sees `z` strictly on the side given by the sign of the oriented area.
   rcases oriented_area_ne_zero.lt_or_gt with hD | hD
-  · have h1 : n = -1 := by
-      have hlo : (-2 : ℝ) < n := by
-        linarith [((hedge 0).2 hD).1, ((hedge 1).2 hD).1, ((hedge 2).2 hD).1, ((hedge 3).2 hD).1]
-      have hhi : (n : ℝ) < 0 := by
-        linarith [((hedge 0).2 hD).2, ((hedge 1).2 hD).2, ((hedge 2).2 hD).2, ((hedge 3).2 hD).2]
-      have : (-2 : ℤ) < n := by exact_mod_cast hlo
-      have : n < 0 := by exact_mod_cast hhi
-      omega
-    rw [h1, sign_neg (by rw [im_ω₂_div_ω₁]; exact div_neg_of_neg_of_pos hD hnorm)]
-    simp
-  · have h1 : n = 1 := by
-      have hlo : (0 : ℝ) < n := by
-        linarith [((hedge 0).1 hD).1, ((hedge 1).1 hD).1, ((hedge 2).1 hD).1, ((hedge 3).1 hD).1]
-      have hhi : (n : ℝ) < 2 := by
-        linarith [((hedge 0).1 hD).2, ((hedge 1).1 hD).2, ((hedge 2).1 hD).2, ((hedge 3).1 hD).2]
-      have : (0 : ℤ) < n := by exact_mod_cast hlo
-      have : n < 2 := by exact_mod_cast hhi
-      omega
-    rw [h1, sign_pos (by rw [im_ω₂_div_ω₁]; exact div_pos hD hnorm)]
-    simp
+  · rw [Polygon.windingNumber_contourCycle_eq_neg_one_of_forall_triangleDet_neg _ fun i ↦ ?_,
+      sign_neg (by rw [im_ω₂_div_ω₁]; exact div_neg_of_neg_of_pos hD hnorm)]
+    · simp
+    obtain ⟨c, hc, h⟩ := exists_pos_triangleDet_eq_mul hz i
+    exact h ▸ mul_neg_of_pos_of_neg hc hD
+  · rw [Polygon.windingNumber_contourCycle_eq_one_of_forall_triangleDet_pos _ fun i ↦ ?_,
+      sign_pos (by rw [im_ω₂_div_ω₁]; exact div_pos hD hnorm)]
+    · simp
+    obtain ⟨c, hc, h⟩ := exists_pos_triangleDet_eq_mul hz i
+    exact h ▸ mul_pos hc hD
 
 /-- **The boundary of a period parallelogram does not wind around points outside its
 closure.** -/
@@ -379,18 +322,18 @@ theorem integral_parallelogramPolygon_eq_zero {g : ℂ → E} {a : ℂ}
     norm_num
   rw [poly.integral_contourCycle (by rwa [boundary_parallelogramPolygon]), Fin.sum_univ_four]
   -- The vertices and the edge vectors.
-  have u₀ : poly 0 = a := (rfl)
-  have u₁ : poly 1 = a + L.ω₁ := (rfl)
-  have u₂ : poly 2 = a + L.ω₁ + L.ω₂ := (rfl)
-  have u₃ : poly 3 = a + L.ω₂ := (rfl)
+  have u₀ : poly 0 = a := by simp [poly]
+  have u₁ : poly 1 = a + L.ω₁ := by simp [poly]
+  have u₂ : poly 2 = a + L.ω₁ + L.ω₂ := by simp [poly]
+  have u₃ : poly 3 = a + L.ω₂ := by simp [poly]
   have d₀ : poly (finRotate 4 0) - poly 0 = L.ω₁ := by
-    rw [show finRotate 4 0 = 1 from rfl, u₀, u₁]; ring
+    rw [show finRotate 4 0 = 1 by decide, u₀, u₁]; ring
   have d₁ : poly (finRotate 4 1) - poly 1 = L.ω₂ := by
-    rw [show finRotate 4 1 = 2 from rfl, u₁, u₂]; ring
+    rw [show finRotate 4 1 = 2 by decide, u₁, u₂]; ring
   have d₂ : poly (finRotate 4 2) - poly 2 = -L.ω₁ := by
-    rw [show finRotate 4 2 = 3 from rfl, u₂, u₃]; ring
+    rw [show finRotate 4 2 = 3 by decide, u₂, u₃]; ring
   have d₃ : poly (finRotate 4 3) - poly 3 = -L.ω₂ := by
-    rw [show finRotate 4 3 = 0 from rfl, u₃, u₀]; ring
+    rw [show finRotate 4 3 = 0 by decide, u₃, u₀]; ring
   simp only [hpath]
   simp only [d₀, d₁, d₂, d₃]
   simp only [u₀, u₁, u₂, u₃]
@@ -422,7 +365,7 @@ private theorem sum_windingNumber_smul_residue_eq {g : ℂ → E} {a : ℂ} {S :
   rw [Finset.sum_eq_zero (s := S.filter (· ∉ interior P)) fun s hs ↦ by
     rw [Finset.mem_filter] at hs
     rw [windingNumber_parallelogramPolygon_of_notMem_closure fun h ↦
-      hs.2 (mem_interior_of_mem_closure_of_notMem_frontier h (hSfr s hs.1)), zero_smul]]
+      hs.2 (closure_sdiff_frontier P ▸ ⟨h, hSfr s hs.1⟩), zero_smul]]
   -- Those in the interior all have the same winding number.
   rw [add_zero, Finset.sum_congr rfl fun s hs ↦ by
     rw [windingNumber_parallelogramPolygon_of_mem_interior (Finset.mem_filter.1 hs).2],
@@ -431,8 +374,7 @@ private theorem sum_windingNumber_smul_residue_eq {g : ℂ → E} {a : ℂ} {S :
   refine (finsum_mem_eq_sum_of_subset _ (fun z hz ↦ ?_) fun z hz ↦
     interior_subset (Finset.mem_filter.1 hz).2).symm
   have hzS := hS z hz.1 hz.2
-  exact Finset.mem_filter.2 ⟨hzS,
-    mem_interior_of_mem_closure_of_notMem_frontier (subset_closure hz.1) (hSfr z hzS)⟩
+  exact Finset.mem_filter.2 ⟨hzS, closure_sdiff_frontier P ▸ ⟨subset_closure hz.1, hSfr z hzS⟩⟩
 
 /-- **The residue theorem on a period parallelogram.** If `g` is analytic off a closed discrete
 set and at every point of the frontier of the period parallelogram with corner `a`, its contour
@@ -480,8 +422,7 @@ theorem integral_parallelogramPolygon_eq_finsum_residue {g : ℂ → E} {a : ℂ
 
 variable (L) in
 /-- **Choice of a period parallelogram avoiding a discrete set.** If the complement of `s` is
-closed and discrete, some period parallelogram has its whole frontier in `s`. The corner can be
-taken of the form `r (ω₁ + ω₂)` with `r ∈ [0, 1)`. -/
+closed and discrete, some period parallelogram has its whole frontier in `s`. -/
 theorem exists_frontier_periodParallelogram_subset {s : Set ℂ} (hs : s ∈ codiscrete ℂ) :
     ∃ b, frontier (L.periodParallelogram b) ⊆ s := by
   classical

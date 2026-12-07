@@ -8,7 +8,10 @@ module
 public import TauCeti.Analysis.Contour.Cycle.Basic
 public import TauCeti.Geometry.Polygon.Simple
 public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Gluing
+public import TauCeti.Analysis.Green.Polygonal.Geometry
 import TauCeti.Analysis.Contour.Curve.Integrability
+import TauCeti.Analysis.Contour.Cycle.Winding
+import TauCeti.Analysis.Contour.Winding.Number.Segment.Bounds
 import TauCeti.Analysis.Green.Polygonal.Fan
 import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 
@@ -45,6 +48,9 @@ become a contour cycle.
   sum of its integrals along the edges.
 * `Polygon.windingNumber_contourCycle`: off the boundary, the winding number is the sum of the
   winding numbers of the edges.
+* `Polygon.windingNumber_contourCycle_eq_one_of_forall_triangleDet_pos`,
+  `Polygon.windingNumber_contourCycle_eq_neg_one_of_forall_triangleDet_neg`: a quadrilateral winds
+  once, positively or negatively, around a point strictly on the same side of each of its edges.
 * `TauCeti.Contour.Cycle.exists_windingNumber_integral_eq_sum_segments`: a balanced finite family
   of oriented segments is a contour cycle, with the sums of the segment winding numbers and
   segment integrals as its winding numbers and integrals.
@@ -224,6 +230,85 @@ theorem _root_.Polygon.windingNumber_contourCycle {z : ℂ} (hz : z ∉ poly.bou
   congr 1
   ext t
   simp [Polygon.edgePath, AffineMap.lineMap_apply_module', add_comm]
+
+omit [NeZero n] in
+/-- An edge path of a polygon is the segment parametrization from one vertex to the next. -/
+private theorem edgePath_eq_segment (i : Fin n) :
+    ⇑(poly.edgePath ℝ i) = fun t : ℝ ↦ poly i + t • (poly (finRotate n i) - poly i) := by
+  funext t
+  rw [Polygon.edgePath, AffineMap.lineMap_apply_module', add_comm]
+
+omit [NeZero n] in
+/-- A point off the line of every edge lies off the boundary of the polygon. -/
+private theorem notMem_boundary_of_forall_triangleDet_ne_zero {z : ℂ}
+    (h : ∀ i, Green.triangleDet (poly i) (poly (finRotate n i)) z ≠ 0) :
+    z ∉ poly.boundary ℝ := by
+  simp only [Polygon.mem_boundary_iff, edgePath_eq_segment]
+  rintro ⟨i, t, -, rfl⟩
+  refine h i ?_
+  simp only [Green.triangleDet_def, add_sub_cancel_left, Complex.real_smul, Complex.mul_re,
+    Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero, add_zero]
+  ring
+
+/-- Off the boundary, the winding number of a polygon is an integer, and its real part is the sum
+of the real parts of the winding numbers of the edges. -/
+private theorem exists_int_windingNumber_contourCycle {z : ℂ} (hz : z ∉ poly.boundary ℝ) :
+    ∃ m : ℤ, Cycle.windingNumber z poly.contourCycle = m ∧
+      (m : ℝ) = ∑ i, (windingNumber (poly.edgePath ℝ i) 0 1 z).re := by
+  obtain ⟨m, hm⟩ := Cycle.exists_int_windingNumber_of_not_mem_trace poly.contourCycle
+    (by rwa [Polygon.trace_contourCycle])
+  refine ⟨m, hm, ?_⟩
+  rw [← Complex.intCast_re, ← hm, poly.windingNumber_contourCycle hz, Complex.re_sum]
+
+/-- **A quadrilateral winds once around a point strictly to the left of each of its edges.** -/
+theorem _root_.Polygon.windingNumber_contourCycle_eq_one_of_forall_triangleDet_pos
+    (quad : Polygon ℂ 4) {z : ℂ}
+    (h : ∀ i, 0 < Green.triangleDet (quad i) (quad (finRotate 4 i)) z) :
+    Cycle.windingNumber z quad.contourCycle = 1 := by
+  -- Each edge contributes a real part in `(0, 1/2)`.
+  have hedge (i : Fin 4) : (windingNumber (quad.edgePath ℝ i) 0 1 z).re ∈ Ioo 0 (1 / 2) := by
+    rw [edgePath_eq_segment]
+    exact windingNumber_segment_re_mem_Ioo (Green.im_div_sub_pos_of_triangleDet_pos (h i))
+  -- The winding number is an integer in `(0, 2)`.
+  obtain ⟨m, hm, hre⟩ := exists_int_windingNumber_contourCycle quad
+    (notMem_boundary_of_forall_triangleDet_ne_zero quad fun i ↦ (h i).ne')
+  rw [Fin.sum_univ_four] at hre
+  have hpos : (0 : ℤ) < m := by
+    have : (0 : ℝ) < m := by linarith [(hedge 0).1, (hedge 1).1, (hedge 2).1, (hedge 3).1]
+    exact_mod_cast this
+  have hlt : m < 2 := by
+    have : (m : ℝ) < 2 := by linarith [(hedge 0).2, (hedge 1).2, (hedge 2).2, (hedge 3).2]
+    exact_mod_cast this
+  rw [hm, show m = 1 by omega, Int.cast_one]
+
+/-- **A quadrilateral winds once negatively around a point strictly to the right of each of its
+edges.** -/
+theorem _root_.Polygon.windingNumber_contourCycle_eq_neg_one_of_forall_triangleDet_neg
+    (quad : Polygon ℂ 4) {z : ℂ}
+    (h : ∀ i, Green.triangleDet (quad i) (quad (finRotate 4 i)) z < 0) :
+    Cycle.windingNumber z quad.contourCycle = -1 := by
+  -- Each edge contributes a real part in `(-1/2, 0)`.
+  have hedge (i : Fin 4) :
+      (windingNumber (quad.edgePath ℝ i) 0 1 z).re ∈ Ioo (-(1 / 2)) 0 := by
+    have hv : quad (finRotate 4 i) - quad i ≠ 0 := fun hv ↦ by
+      have := h i
+      rw [Green.triangleDet_def, hv] at this
+      simp at this
+    rw [edgePath_eq_segment]
+    refine windingNumber_segment_re_mem_Ioo_of_im_neg ?_
+    rw [Green.im_div_sub_eq_triangleDet]
+    exact div_neg_of_neg_of_pos (h i) (Complex.normSq_pos.2 hv)
+  -- The winding number is an integer in `(-2, 0)`.
+  obtain ⟨m, hm, hre⟩ := exists_int_windingNumber_contourCycle quad
+    (notMem_boundary_of_forall_triangleDet_ne_zero quad fun i ↦ (h i).ne)
+  rw [Fin.sum_univ_four] at hre
+  have hneg : m < 0 := by
+    have : (m : ℝ) < 0 := by linarith [(hedge 0).2, (hedge 1).2, (hedge 2).2, (hedge 3).2]
+    exact_mod_cast this
+  have hgt : (-2 : ℤ) < m := by
+    have : (-2 : ℝ) < m := by linarith [(hedge 0).1, (hedge 1).1, (hedge 2).1, (hedge 3).1]
+    exact_mod_cast this
+  rw [hm, show m = -1 by omega, Int.cast_neg, Int.cast_one]
 
 namespace Cycle
 
