@@ -164,13 +164,13 @@ theorem jacobson_tensorProduct_eq_rightTensorIdeal :
 /-- The kernel of the `L`-linear tensor map `L ⊗[k] A → L ⊗[k] (A ⧸ rad A)` is the
 Jacobson radical of `L ⊗[k] A`: the `L`-linear form of
 `TauCeti.jacobson_tensorProduct_eq_ker_map_quotient`, bridged by
-`Algebra.TensorProduct.map_id_id_apply_eq_map_id_apply`. -/
+`Algebra.TensorProduct.map_id_left_restrictScalars_apply`. -/
 private theorem ker_tensorProduct_map_id_quotient_eq_jacobson :
     RingHom.ker (Algebra.TensorProduct.map (AlgHom.id L L)
       (Ideal.Quotient.mkₐ k (Ring.jacobson A))) = Ring.jacobson (L ⊗[k] A) := by
   rw [jacobson_tensorProduct_eq_ker_map_quotient]
   ext x
-  simp [Algebra.TensorProduct.map_id_id_apply_eq_map_id_apply]
+  simp [Algebra.TensorProduct.map_id_left_restrictScalars_apply]
 
 /-- **The radical quotient of a scalar extension, in tensor form.** For a
 finite-dimensional algebra `A` over a perfect field `k` and a field extension `L` of `k`,
