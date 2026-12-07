@@ -206,10 +206,9 @@ theorem norm_oneStepDefect_expEulerIncrement_le {M ω B : ℝ} {M₂ : ℝ≥0}
     have hr' : r ∈ Icc t (t + h) := Ioc_subset_Icc_self hr
     have hbr : |b r| ≤ B := hB r (hIcc hr')
     have hUr : ‖U (t + h) r (F r (x r) - F t (x t))‖ ≤
-        M * Real.exp (ω * (t + h - r)) * ‖F r (x r) - F t (x t)‖ :=
-      hgb.norm_apply_le hr'.2 _
-    have hexp : Real.exp (ω * (t + h - r)) ≤ Real.exp (ω * h) :=
-      Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left (by linarith [hr'.1]) hω)
+        M * Real.exp (ω * h) * ‖F r (x r) - F t (x t)‖ :=
+      (U (t + h) r).le_of_opNorm_le (by
+        simpa only [abs_of_nonneg hω, add_sub_cancel_left] using hgb.norm_le_of_mem_Icc hr') _
     have hlip : ‖F r (x r) - F t (x t)‖ ≤ M₂ * (r - t) := by
       simpa [dist_eq_norm, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hr'.1)] using
         hg.dist_le_mul r (hIcc hr') t htac
