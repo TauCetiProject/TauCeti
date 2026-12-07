@@ -248,6 +248,41 @@ instance locallyOfFinitePresentation_toOverHom_left {A B : AbelianScheme S} (f :
     infer_instance
   exact locallyOfFinitePresentation_of_comp g.left B.toOver.hom
 
+/-- A homomorphism of abelian schemes is proper. -/
+instance isProper_toOverHom_left {A B : AbelianScheme S} (f : A ⟶ B) :
+    IsProper (toOverHom f).left := by
+  have : IsProper ((toOverHom f).left ≫ B.toOver.hom) := by
+    rw [Over.w]
+    exact A.isProper
+  exact IsProper.of_comp _ B.toOver.hom
+
+/-! The underlying scheme morphism of `toGrpFunctor.map f` is `(toOverHom f).left`
+(`toGrpFunctor_map_hom_hom`); the following instances transfer its properties, so that the
+group-scheme API applies to `toGrpFunctor.map f`. -/
+
+/-- The underlying morphism of the group-scheme homomorphism `toGrpFunctor.map f` is locally of
+finite presentation. -/
+instance locallyOfFinitePresentation_toGrpFunctor_map_hom_hom_left {A B : AbelianScheme S}
+    (f : A ⟶ B) : LocallyOfFinitePresentation (toGrpFunctor.map f).hom.hom.left :=
+  inferInstanceAs (LocallyOfFinitePresentation (toOverHom f).left)
+
+/-- The underlying morphism of the group-scheme homomorphism `toGrpFunctor.map f` is proper. -/
+instance isProper_toGrpFunctor_map_hom_hom_left {A B : AbelianScheme S} (f : A ⟶ B) :
+    IsProper (toGrpFunctor.map f).hom.hom.left :=
+  inferInstanceAs (IsProper (toOverHom f).left)
+
+/-- Flatness of `(toOverHom f).left` transfers to the group-scheme homomorphism
+`toGrpFunctor.map f`. -/
+instance flat_toGrpFunctor_map_hom_hom_left {A B : AbelianScheme S} (f : A ⟶ B)
+    [Flat (toOverHom f).left] : Flat (toGrpFunctor.map f).hom.hom.left :=
+  inferInstanceAs (Flat (toOverHom f).left)
+
+/-- Surjectivity of `(toOverHom f).left` transfers to the group-scheme homomorphism
+`toGrpFunctor.map f`. -/
+instance surjective_toGrpFunctor_map_hom_hom_left {A B : AbelianScheme S} (f : A ⟶ B)
+    [Surjective (toOverHom f).left] : Surjective (toGrpFunctor.map f).hom.hom.left :=
+  inferInstanceAs (Surjective (toOverHom f).left)
+
 /-- The underlying morphism of a homomorphism of abelian schemes preserves the group law. -/
 instance {A B : AbelianScheme S} (f : A ⟶ B) : IsMonHom (toOverHom f) :=
   toGrpFunctor_map_hom_hom f ▸ (toGrpFunctor.map f).hom.isMonHom_hom

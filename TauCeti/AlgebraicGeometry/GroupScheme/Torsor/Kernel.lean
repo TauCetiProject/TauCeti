@@ -94,28 +94,40 @@ private theorem kernelPointMonoidHom_comp_hom {T : Over H.X.left}
     kernelPointMonoidHom f T m ≫ f.hom.hom = 1 := by
   simp [kernelPointMonoidHom_apply]
 
+/-- The kernel point `m` moves a point `x` of the source over the target to `m * x`. -/
+private def kernelSMul {T : Over H.X.left}
+    (m : T ⟶ ((Over.pullback H.X.hom).mapGrp.obj (kernel f)).X)
+    (x : T ⟶ Over.mk f.hom.hom.left) : T ⟶ Over.mk f.hom.hom.left :=
+  Over.homMk (kernelPointMonoidHom f T m * sourcePoint f x).left (by
+    have h : (kernelPointMonoidHom f T m * sourcePoint f x) ≫ f.hom.hom =
+        Over.homMk T.hom rfl := by
+      simp only [MonObj.mul_comp, kernelPointMonoidHom_comp_hom, sourcePoint_comp_hom, one_mul]
+    exact congrArg Over.Hom.left h)
+
+private theorem sourcePoint_kernelSMul {T : Over H.X.left}
+    (m : T ⟶ ((Over.pullback H.X.hom).mapGrp.obj (kernel f)).X)
+    (x : T ⟶ Over.mk f.hom.hom.left) :
+    sourcePoint f (kernelSMul f m x) = kernelPointMonoidHom f T m * sourcePoint f x :=
+  Over.OverMorphism.ext (by rw [sourcePoint_left]; exact Over.homMk_left _ _)
+
 @[instance_reducible]
 private def kernelMulAction (T : Over H.X.left) :
     MulAction (T ⟶ ((Over.pullback H.X.hom).mapGrp.obj (kernel f)).X)
-      ((yoneda.obj (Over.mk f.hom.hom.left)).obj (Opposite.op T)) := by
+      ((yoneda.obj (Over.mk f.hom.hom.left)).obj (Opposite.op T)) :=
   letI := MulAction.compHom ((Over.map H.X.hom).obj T ⟶ G.X) (kernelPointMonoidHom f T)
   letI : SMul (T ⟶ ((Over.pullback H.X.hom).mapGrp.obj (kernel f)).X)
-      (T ⟶ Over.mk f.hom.hom.left) := ⟨fun m x ↦
-    Over.homMk (kernelPointMonoidHom f T m * sourcePoint f x).left (by
-      have h : (kernelPointMonoidHom f T m * sourcePoint f x) ≫ f.hom.hom =
-          Over.homMk T.hom rfl := by
-        simp only [MonObj.mul_comp, kernelPointMonoidHom_comp_hom, sourcePoint_comp_hom, one_mul]
-      exact congrArg Over.Hom.left h)⟩
-  exact (sourcePoint_injective f T).mulAction (sourcePoint f) fun m x ↦
-    Over.OverMorphism.ext (by rw [sourcePoint_left]; rfl)
+      (T ⟶ Over.mk f.hom.hom.left) := ⟨kernelSMul f⟩
+  (sourcePoint_injective f T).mulAction (sourcePoint f) (sourcePoint_kernelSMul f)
 
 attribute [local instance] kernelMulAction
 
+/-- The scalar multiplication of `kernelMulAction` is `kernelSMul` by construction, so this is
+`sourcePoint_kernelSMul`. -/
 private theorem sourcePoint_kernel_smul {T : Over H.X.left}
     (m : T ⟶ ((Over.pullback H.X.hom).mapGrp.obj (kernel f)).X)
     (x : (yoneda.obj (Over.mk f.hom.hom.left)).obj (Opposite.op T)) :
     sourcePoint f (m • x) = kernelPointMonoidHom f T m * sourcePoint f x :=
-  Over.OverMorphism.ext (by rw [sourcePoint_left]; rfl)
+  sourcePoint_kernelSMul f m x
 
 private theorem kernelMulAction_natural {T U : Over H.X.left} (t : U ⟶ T)
     (m : T ⟶ ((Over.pullback H.X.hom).mapGrp.obj (kernel f)).X)
@@ -204,12 +216,10 @@ theorem isTorsor_kernel [Flat f.hom.hom.left] [Surjective f.hom.hom.left]
     (Scheme.fppfTopology.over H.X.left).IsTorsor
       ((Over.pullback H.X.hom).mapGrp.obj (kernel f)) (Over.mk f.hom.hom.left) := by
   let := kernelAction f
-  have : Flat (Over.mk f.hom.hom.left).hom := by
-    simpa only [Over.mk_hom] using ‹Flat f.hom.hom.left›
-  have : Surjective (Over.mk f.hom.hom.left).hom := by
-    simpa only [Over.mk_hom] using ‹Surjective f.hom.hom.left›
+  have : Flat (Over.mk f.hom.hom.left).hom := inferInstanceAs (Flat f.hom.hom.left)
+  have : Surjective (Over.mk f.hom.hom.left).hom := inferInstanceAs (Surjective f.hom.hom.left)
   have : LocallyOfFinitePresentation (Over.mk f.hom.hom.left).hom :=
-    by simpa only [Over.mk_hom] using ‹LocallyOfFinitePresentation f.hom.hom.left›
+    inferInstanceAs (LocallyOfFinitePresentation f.hom.hom.left)
   exact isTorsor_of_isIso_leftSMul (isIso_leftSMul_kernelAction f)
 
 end

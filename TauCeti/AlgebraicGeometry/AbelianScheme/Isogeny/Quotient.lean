@@ -42,19 +42,6 @@ theorem existsUnique_comp_eq_iff_kernel_ι_comp_eq_zero (f : A ⟶ B) (g : A ⟶
   · rintro ⟨h, rfl, _⟩
     simp
   intro hg
-  have : IsProper ((toOverHom f).left ≫ B.toOver.hom) := by
-    rw [Over.w]
-    exact A.isProper
-  have : IsProper (toOverHom f).left := IsProper.of_comp _ B.toOver.hom
-  have : QuasiCompact (toGrpFunctor.map f).hom.hom.left := by
-    rw [toGrpFunctor_map_hom_hom]
-    exact (inferInstance : QuasiCompact (toOverHom f).left)
-  have : Flat (toGrpFunctor.map f).hom.hom.left := by
-    rw [toGrpFunctor_map_hom_hom]
-    exact (inferInstance : Flat (toOverHom f).left)
-  have : Surjective (toGrpFunctor.map f).hom.hom.left := by
-    rw [toGrpFunctor_map_hom_hom]
-    exact (inferInstance : Surjective (toOverHom f).left)
   let hc := GroupScheme.isColimitKernelCofork (toGrpFunctor.map f)
   let hF : (toGrpFunctor (S := S)).FullyFaithful := fullyFaithfulInducedFunctor _
   have := hF.faithful
