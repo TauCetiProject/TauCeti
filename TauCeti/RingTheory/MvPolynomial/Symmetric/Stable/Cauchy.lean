@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Young.Rect.Partitions
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Cauchy
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Bialgebra
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.HallInner
@@ -54,7 +55,10 @@ under `ω ⊗ id`. Applying these to `Cₙ = ∑_λ h_λ ⊗ m_λ` gives `C′�
 In two finite alphabets `C′ₙ` becomes the elementary symmetric polynomial `eₙ` of the products
 `x_i y_j`, by its `e ⊗ m` form and `TauCeti.sum_aeval_esymmPart_mul_aeval_msymm`. Reading the same
 specialization off the definition of `C′ₙ` gives the **dual Cauchy identity**
-`∑_λ s_λ(x) s_(λᵗ)(y) = eₙ(x_i y_j)`.
+`∑_λ s_λ(x) s_(λᵗ)(y) = eₙ(x_i y_j)`. Summing over `n`, the `eₙ(x_i y_j)` add up to
+`∏_(i,j) (1 + x_i y_j)`, and a term `s_λ(x) s_(λᵗ)(y)` vanishes unless `λ` has at most `d` rows and
+at most `e` columns, so `∏_(i,j) (1 + x_i y_j) = ∑_λ s_λ(x) s_(λᵗ)(y)`, the sum running over the
+diagrams in the `d × e` rectangle.
 
 ## Main definitions
 
@@ -82,6 +86,13 @@ specialization off the definition of `C′ₙ` gives the **dual Cauchy identity*
   `eₙ(x_i y_j)`.
 * `TauCeti.sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate`: **the dual Cauchy identity**
   `∑_{λ ⊢ n} s_λ(x) s_(λᵗ)(y) = eₙ(x_i y_j)`.
+* `TauCeti.prod_one_add_mul_eq_sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate`: its product
+  form `∏_(i,j) (1 + x_i y_j) = ∑_n ∑_{λ ⊢ n} s_λ(x) s_(λᵗ)(y)` for finite alphabets, the sum
+  running over `n ≤ |x| |y|`.
+* `TauCeti.prod_one_add_mul_eq_sum_aeval_diagramSchurPoly_mul_aeval_diagramSchurPoly_transpose`,
+  `TauCeti.prod_one_add_X_mul_X_eq_sum_diagramSchurPoly_mul_diagramSchurPoly_transpose`:
+  the same identity in the alphabets `Fin d` and `Fin e`, as a sum over the Young diagrams with at
+  most `d` rows and at most `e` columns.
 
 ## References
 
@@ -295,5 +306,83 @@ theorem sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate {R σ τ S : Type*} [C
     Sum.elim_inr] at this
   simpa only [← map_schurPoly (f := algebraMap ℕ R), ← map_esymm (σ := σ × τ) (f := algebraMap ℕ R),
     aeval_map_algebraMap] using this
+
+/-- **The dual Cauchy identity in product form**: for families `f : σ → S` and `g : τ → S` in a
+commutative `R`-algebra `S`, `R` being any commutative semiring,
+
+`∏_{i,j} (1 + fᵢ gⱼ) = ∑_{n ≤ |σ| |τ|} ∑_{λ ⊢ n} s_λ(f) s_(λᵗ)(g)`.
+
+The degree-`n` part on the right is `eₙ(fᵢ gⱼ)`
+(`TauCeti.sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate`), and `eₙ` vanishes on the alphabet
+`σ × τ` once `n` exceeds its size. -/
+theorem prod_one_add_mul_eq_sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate {R σ τ S : Type*}
+    [CommSemiring R] [Fintype σ] [Fintype τ] [CommSemiring S] [Algebra R S] (f : σ → S)
+    (g : τ → S) :
+    ∏ p : σ × τ, (1 + f p.1 * g p.2) =
+      ∑ n ∈ Finset.range (Fintype.card σ * Fintype.card τ + 1), ∑ μ : n.Partition,
+        aeval f (schurPoly σ R μ) * aeval g (schurPoly τ R μ.conjugate) := by
+  have h := prod_one_add_mul_eq_sum_esymm (fun p : σ × τ => f p.1 * g p.2) 1
+  simp only [one_mul, one_pow, mul_one, Fintype.card_prod] at h
+  rw [h]
+  refine Finset.sum_congr rfl fun n _ => ?_
+  rw [sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate, aeval_esymm_eq_multiset_esymm,
+    ← aeval_eq_eval, aeval_esymm_eq_multiset_esymm]
+
+/-- **The dual Cauchy identity in product form, over diagrams in a rectangle**: for families
+`f : Fin d → S` and `g : Fin e → S` in a commutative `R`-algebra `S`,
+
+`∏_{i,j} (1 + fᵢ gⱼ) = ∑_λ s_λ(f) s_(λᵗ)(g)`,
+
+the sum running over the Young diagrams `λ` with at most `d` rows and at most `e` columns, that
+is, those contained in the `d × e` rectangle `YoungDiagram.rect d e`. -/
+theorem prod_one_add_mul_eq_sum_aeval_diagramSchurPoly_mul_aeval_diagramSchurPoly_transpose
+    {R S : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] {d e : ℕ} (f : Fin d → S)
+    (g : Fin e → S) :
+    ∏ p : Fin d × Fin e, (1 + f p.1 * g p.2) =
+      ∑ μ : Set.Iic (YoungDiagram.rect d e),
+        aeval f (diagramSchurPoly d R μ) *
+          aeval g (diagramSchurPoly e R (μ : YoungDiagram).transpose) := by
+  classical
+  rw [prod_one_add_mul_eq_sum_aeval_schurPoly_mul_aeval_schurPoly_conjugate (R := R),
+    Fintype.card_fin, Fintype.card_fin,
+    ← Finset.sum_fiberwise_of_maps_to (g := fun μ : Set.Iic (YoungDiagram.rect d e) => μ.val.card)
+      (t := Finset.range (d * e + 1)) fun μ _ => Finset.mem_range_succ_iff.mpr <| by
+        simpa [YoungDiagram.card_rect] using Finset.card_le_card
+          (YoungDiagram.cells_subset_iff.mpr μ.property)]
+  refine Finset.sum_congr rfl fun n _ => ?_
+  simp only [schurPoly_eq_rename, rename_diagramSchurPoly, YoungDiagram.ofPartition_conjugate]
+  -- A diagram leaving the rectangle has too many rows for `d` variables, or its transpose has too
+  -- many for `e` variables, so its term vanishes.
+  have hle {μ : YoungDiagram}
+      (h : aeval f (diagramSchurPoly d R μ) * aeval g (diagramSchurPoly e R μ.transpose) ≠ 0) :
+      μ ≤ YoungDiagram.rect d e := by
+    refine YoungDiagram.le_rect_iff.mpr ⟨not_lt.mp fun hd => h ?_, not_lt.mp fun he => h ?_⟩
+    · rw [diagramSchurPoly_eq_zero_of_lt_colLen (R := R) hd, map_zero, zero_mul]
+    · rw [← YoungDiagram.colLen_transpose] at he
+      rw [diagramSchurPoly_eq_zero_of_lt_colLen (R := R) he, map_zero, mul_zero]
+  -- The remaining partitions of `n` are the diagrams of size `n` in the rectangle. The terms match
+  -- by `rfl`: the diagram underlying `⟨ofPartition μ, _⟩` is `ofPartition μ`.
+  refine Finset.sum_bij_ne_zero (fun μ _ h => ⟨_, hle h⟩)
+    (fun μ _ _ => by simp [YoungDiagram.card_ofPartition])
+    (fun μ _ _ ν _ _ h => YoungDiagram.ofPartition_injective (congrArg Subtype.val h))
+    (fun μ hμ _ => ⟨YoungDiagram.toPartition μ.val (Finset.mem_filter.mp hμ).2, Finset.mem_univ _,
+      ?_, Subtype.ext (YoungDiagram.ofPartition_toPartition _)⟩) fun _ _ _ => rfl
+  rwa [YoungDiagram.ofPartition_toPartition]
+
+/-- **The dual Cauchy identity in two alphabets**: in `MvPolynomial (Fin d ⊕ Fin e) R`, with
+`xᵢ` the variable `Sum.inl i` and `yⱼ` the variable `Sum.inr j`,
+
+`∏_{i,j} (1 + xᵢ yⱼ) = ∑_λ s_λ(x) s_(λᵗ)(y)`,
+
+the sum running over the Young diagrams `λ` with at most `d` rows and at most `e` columns. -/
+theorem prod_one_add_X_mul_X_eq_sum_diagramSchurPoly_mul_diagramSchurPoly_transpose
+    (R : Type*) [CommSemiring R] (d e : ℕ) :
+    ∏ p : Fin d × Fin e, (1 + X (Sum.inl p.1) * X (Sum.inr p.2) : MvPolynomial (Fin d ⊕ Fin e) R) =
+      ∑ μ : Set.Iic (YoungDiagram.rect d e),
+        rename Sum.inl (diagramSchurPoly d R μ) *
+          rename Sum.inr (diagramSchurPoly e R (μ : YoungDiagram).transpose) := by
+  simpa only [rename_eq_aeval, Function.comp_apply] using
+    prod_one_add_mul_eq_sum_aeval_diagramSchurPoly_mul_aeval_diagramSchurPoly_transpose (R := R)
+      (X ∘ Sum.inl : Fin d → MvPolynomial (Fin d ⊕ Fin e) R) (X ∘ Sum.inr)
 
 end TauCeti
