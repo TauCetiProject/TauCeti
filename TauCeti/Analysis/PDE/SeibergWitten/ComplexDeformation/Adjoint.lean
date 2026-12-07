@@ -67,6 +67,8 @@ identities on smooth forms: no Sobolev completion, closed range or Fredholm prop
 * `complexDeformationOperator_covectorComplexStructure_eq_zero_iff` and
   `complexDeformationFormalAdjoint_deformationTargetComplexStructure_eq_zero_iff`, in
   `TauCeti.SeibergWitten`: the kernels of `δ_ω` and `δ_ω*` are invariant under `J₁` and `J′`.
+* `deformationTargetComplexStructure_mem_ker_complexDeformationFormalAdjoint`, in
+  `TauCeti.SeibergWitten`: the same invariance of `ker δ_ω*`, as membership in the kernel.
 
 ## References
 
@@ -157,6 +159,14 @@ theorem complexDeformationFormalAdjoint_deformationTargetComplexStructure_eq_zer
     complexDeformationFormalAdjoint o J hJo (deformationTargetComplexStructure o J hJo p) = 0 ↔
       complexDeformationFormalAdjoint o J hJo p = 0 :=
   (isComplexLinearMap_complexDeformationFormalAdjoint o J hJo).apply_apply_eq_zero_iff p
+
+/-- **`ker δ_ω*` is `J′`-stable**: `J′` maps the kernel of `δ_ω*` into itself. -/
+theorem deformationTargetComplexStructure_mem_ker_complexDeformationFormalAdjoint
+    {p : SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) o}
+    (hp : p ∈ LinearMap.ker (complexDeformationFormalAdjoint o J hJo)) :
+    deformationTargetComplexStructure o J hJo p ∈
+      LinearMap.ker (complexDeformationFormalAdjoint o J hJo) :=
+  (complexDeformationFormalAdjoint_deformationTargetComplexStructure_eq_zero_iff o J hJo p).2 hp
 
 /-! ### Green's formulas on a closed four-manifold -/
 
