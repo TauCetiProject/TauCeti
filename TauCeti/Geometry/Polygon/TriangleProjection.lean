@@ -108,8 +108,9 @@ private theorem linearMap_mul_neg_and_sign_eq_neg_of_lineMap {A B C : P} {r t : 
     congrArg SignType.sign heq
 
 /-- The supporting lines AC and CB have opposite signed determinants at two
-projected coincidences with one external line when r < 1 and 0 < t. The
-external line parameters are unrestricted and may occur in either order. -/
+projected coincidences with one external line when r < 1, 0 < t, and the
+AC crossing determinant is nonzero. The external line parameters are
+unrestricted and may occur in either order. -/
 theorem det_mul_det_neg_and_sign_det_eq_neg_of_projAlong_lineMap_eq (b : Basis (Fin 3) K V)
     {A B C E F p₀ : P} {d : V} {r t s₀ s₁ : K}
     (hr : r < 1) (ht : 0 < t)
