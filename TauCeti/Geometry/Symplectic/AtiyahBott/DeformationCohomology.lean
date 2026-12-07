@@ -151,14 +151,12 @@ def atiyahBottForm (hκs : ∀ u v, κ u v = κ v u) (hA : IsConnectionForm A) :
       (LinearMap.ker (adCovariantExtDeriv hβ hA)).subtype
       (LinearMap.ker (adCovariantExtDeriv hβ hA)).subtype).liftQ₂ _ _
     (fun a ha ↦ by
-      rw [Submodule.mem_comap, Submodule.subtype_apply, LinearMap.mem_range] at ha
-      obtain ⟨ξ, hξ⟩ := ha
+      obtain ⟨ξ, hξ⟩ := (mem_comap_range_adCovariantDeriv_iff hβ hA).1 ha
       refine LinearMap.mem_ker.2 (LinearMap.ext fun b ↦ ?_)
       rw [LinearMap.compl₁₂_apply, LinearMap.zero_apply, Submodule.coe_subtype, ← hξ]
       exact atiyahBottForm_adCovariantDeriv_eq_zero_of_mem_ker hκ o hβ hκs hA b.property ξ)
     (fun b hb ↦ by
-      rw [Submodule.mem_comap, Submodule.subtype_apply, LinearMap.mem_range] at hb
-      obtain ⟨ξ, hξ⟩ := hb
+      obtain ⟨ξ, hξ⟩ := (mem_comap_range_adCovariantDeriv_iff hβ hA).1 hb
       refine LinearMap.mem_ker.2 (LinearMap.ext fun a ↦ ?_)
       rw [LinearMap.flip_apply, LinearMap.compl₁₂_apply, LinearMap.zero_apply,
         Submodule.coe_subtype, ← hξ, atiyahBottForm_swap hκ o hκs,

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Module.Equiv.Basic
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative
 
 /-!
@@ -62,8 +63,10 @@ gauge group acts on it.
   `TauCeti.PrincipalBundle.map_gaugePullbackEquiv_range_adCovariantDeriv`: a gauge
   transformation maps the parallel sections, the closed one-forms and the exact one-forms of `A`
   onto those of `Φ_u^* A`.
-* `TauCeti.PrincipalBundle.adCohomologyOne.mk_eq_zero_iff`: a closed one-form has zero class
-  exactly when it is `d_A ξ` for a section `ξ` of `ad P`.
+* `TauCeti.PrincipalBundle.mem_comap_range_adCovariantDeriv_iff` and
+  `TauCeti.PrincipalBundle.adCohomologyOne.mk_eq_zero_iff`: a closed one-form lies in the
+  quotiented submodule, equivalently has zero class, exactly when it is `d_A ξ` for a section `ξ`
+  of `ad P`.
 
 ## References
 
@@ -173,18 +176,6 @@ theorem gaugePullback_mem_ker_adCovariantExtDeriv (hA : IsConnectionForm A)
   rw [LinearMap.mem_ker, ← gaugePullback_adCovariantExtDeriv hβ hA, LinearMap.mem_ker.1 hb,
     map_zero]
 
-/-- Linear equivalences `e`, `e'` with `e' ∘ f = g ∘ e` carry the kernel of `f` onto the kernel
-of `g`. The kernel half of the gauge transport of the deformation complex in both degrees; unlike
-`LinearEquiv.map_ker_of_intertwine`, `f` and `g` need not be endomorphisms. -/
-private theorem map_ker_eq_ker_of_comm {M N M' N' : Type*} [AddCommGroup M] [Module ℝ M]
-    [AddCommGroup N] [Module ℝ N] [AddCommGroup M'] [Module ℝ M'] [AddCommGroup N'] [Module ℝ N']
-    (e : M ≃ₗ[ℝ] M') (e' : N ≃ₗ[ℝ] N') {f : M →ₗ[ℝ] N} {g : M' →ₗ[ℝ] N'}
-    (h : ∀ x, e' (f x) = g (e x)) :
-    (LinearMap.ker f).map (e : M →ₗ[ℝ] M') = LinearMap.ker g := by
-  ext y
-  rw [Submodule.mem_map_equiv, LinearMap.mem_ker, LinearMap.mem_ker, ← e'.map_eq_zero_iff, h,
-    LinearEquiv.apply_symm_apply]
-
 omit [IB.Boundaryless] in
 /-- A gauge transformation maps the parallel sections of the adjoint bundle for `A`, the kernel
 of `d_A`, onto those for `Φ_u^* A`. -/
@@ -193,7 +184,7 @@ theorem map_gaugePullbackEquiv_ker_adCovariantDeriv (hA : IsConnectionForm A)
     (LinearMap.ker (adCovariantDeriv hβ hA)).map
         (gaugePullbackEquiv (k := 0) u : adTensorialForms G P IB IG 0 →ₗ[ℝ] _) =
       LinearMap.ker (adCovariantDeriv hβ (hA.mpullback_gaugeMap u.property)) :=
-  map_ker_eq_ker_of_comm _ (gaugePullbackEquiv u) fun η ↦ by
+  LinearEquiv.map_ker_of_intertwine _ (gaugePullbackEquiv u) _ _ fun η ↦ by
     rw [gaugePullbackEquiv_apply, gaugePullbackEquiv_apply, gaugePullback_adCovariantDeriv]
 
 /-- A gauge transformation maps the closed tensorial one-forms for `A`, the kernel of `d_A`, onto
@@ -203,7 +194,7 @@ theorem map_gaugePullbackEquiv_ker_adCovariantExtDeriv (hA : IsConnectionForm A)
     (LinearMap.ker (adCovariantExtDeriv hβ hA)).map
         (gaugePullbackEquiv (k := 1) u : adTensorialForms G P IB IG 1 →ₗ[ℝ] _) =
       LinearMap.ker (adCovariantExtDeriv hβ (hA.mpullback_gaugeMap u.property)) :=
-  map_ker_eq_ker_of_comm _ (gaugePullbackEquiv u) fun η ↦ by
+  LinearEquiv.map_ker_of_intertwine _ (gaugePullbackEquiv u) _ _ fun η ↦ by
     rw [gaugePullbackEquiv_apply, gaugePullbackEquiv_apply, gaugePullback_adCovariantExtDeriv]
 
 omit [IB.Boundaryless] in
@@ -213,16 +204,9 @@ theorem map_gaugePullbackEquiv_range_adCovariantDeriv (hA : IsConnectionForm A)
     (u : gaugeGroup G P IB IG) :
     (LinearMap.range (adCovariantDeriv hβ hA)).map
         (gaugePullbackEquiv (k := 1) u : adTensorialForms G P IB IG 1 →ₗ[ℝ] _) =
-      LinearMap.range (adCovariantDeriv hβ (hA.mpullback_gaugeMap u.property)) := by
-  ext η
-  constructor
-  · rintro ⟨_, ⟨ξ, rfl⟩, rfl⟩
-    refine ⟨gaugePullback u ξ, ?_⟩
-    rw [LinearEquiv.coe_toLinearMap, gaugePullbackEquiv_apply, gaugePullback_adCovariantDeriv]
-  · rintro ⟨ξ, rfl⟩
-    refine ⟨adCovariantDeriv hβ hA ((gaugePullbackEquiv u).symm ξ), ⟨_, rfl⟩, ?_⟩
-    rw [LinearEquiv.coe_toLinearMap, gaugePullbackEquiv_apply, gaugePullback_adCovariantDeriv,
-      ← gaugePullbackEquiv_apply u ((gaugePullbackEquiv u).symm ξ), LinearEquiv.apply_symm_apply]
+      LinearMap.range (adCovariantDeriv hβ (hA.mpullback_gaugeMap u.property)) :=
+  LinearEquiv.map_range_of_intertwine (gaugePullbackEquiv u) _ _ _ fun ξ ↦ by
+    rw [gaugePullbackEquiv_apply, gaugePullbackEquiv_apply, gaugePullback_adCovariantDeriv]
 
 end Gauge
 
@@ -238,6 +222,16 @@ abbrev adCohomologyOne (hA : IsConnectionForm A) : Type _ :=
   LinearMap.ker (adCovariantExtDeriv hβ hA) ⧸
     (LinearMap.range (adCovariantDeriv hβ hA)).comap
       (LinearMap.ker (adCovariantExtDeriv hβ hA)).subtype
+
+/-- A closed tensorial one-form `b` lies in the submodule quotiented out by
+`TauCeti.PrincipalBundle.adCohomologyOne` exactly when it is the covariant derivative `d_A ξ` of
+a section `ξ` of the adjoint bundle. -/
+theorem mem_comap_range_adCovariantDeriv_iff (hA : IsConnectionForm A)
+    {b : LinearMap.ker (adCovariantExtDeriv hβ hA)} :
+    b ∈ (LinearMap.range (adCovariantDeriv hβ hA)).comap
+        (LinearMap.ker (adCovariantExtDeriv hβ hA)).subtype ↔
+      ∃ ξ, adCovariantDeriv hβ hA ξ = b := by
+  rw [Submodule.mem_comap, Submodule.subtype_apply, LinearMap.mem_range]
 
 /-- The additive group structure of `H¹_A(B; ad P)`, the one of a quotient module. Recorded as an
 instance because finding it through the quotient of the kernel exhausts the typeclass budget. -/
@@ -268,8 +262,7 @@ of a section `ξ` of the adjoint bundle. -/
 @[simp]
 theorem mk_eq_zero_iff (hA : IsConnectionForm A) (b : LinearMap.ker (adCovariantExtDeriv hβ hA)) :
     mk hβ hA b = 0 ↔ ∃ ξ, adCovariantDeriv hβ hA ξ = b := by
-  rw [mk_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.subtype_apply,
-    LinearMap.mem_range]
+  rw [mk_apply, Submodule.Quotient.mk_eq_zero, mem_comap_range_adCovariantDeriv_iff]
 
 /-- For a flat connection, the class of a covariant derivative `d_A ξ` is zero. -/
 theorem mk_adCovariantDeriv (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0)
