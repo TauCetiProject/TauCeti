@@ -23,6 +23,7 @@ import TauCeti.Algebra.Module.ZLattice.Ker
 import TauCeti.Geometry.Manifold.Immersion.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.GroupTheory.QuotientGroup.Basic
 import TauCeti.Topology.Algebra.Module.DiscretePreimage
 
 /-!
@@ -54,6 +55,13 @@ of an additive subgroup is locally a translation in every partial homeomorphism 
 inverse is `f` on its target (`TauCeti.exists_eventuallyEq_sub_of_symm_eq`), and a map that is
 locally a translation in charts has differential the identity
 (`TauCeti.hasMFDerivAt_of_eventuallyEq_sub`).
+
+For discrete subgroups `Λ'` and `Λ` of `ℂ` and `a ≠ 0` with `a Λ' = Λ`, multiplication by `a`
+induces a diffeomorphism `ℂ ⧸ Λ' → ℂ ⧸ Λ` (`TauCeti.torusDilation`), whose underlying equivalence
+is Mathlib's `QuotientAddGroup.congr`; left multiplication by `a` carries `Λ'` onto `Λ`, because
+`Λ'` is the preimage of `Λ` under this surjection
+(`AddSubgroup.map_comap_eq_self_of_surjective`). Together with the translations, these dilations
+are the changes of uniformization of a complex torus.
 
 ## Discrete submodules of normed spaces
 
@@ -136,6 +144,9 @@ Each of the following results also has an additive counterpart in the `AddSubgro
   quotient chart is locally a translation by an element of `N`.
 * `AddSubgroup.hasMFDerivAt_quotientMk`, `AddSubgroup.mfderiv_quotientMk`: the differential of
   the projection is the identity in quotient coordinates.
+* `TauCeti.torusDilation`: for `a ≠ 0` with `a Λ' = Λ`, multiplication by `a` induces a
+  diffeomorphism of tori `ℂ ⧸ Λ' → ℂ ⧸ Λ`; `TauCeti.torusDilationLatticeEquiv` is the induced
+  isomorphism of lattices `Λ' ≃+ Λ`.
 
 ### Discrete submodules
 
@@ -395,6 +406,83 @@ theorem mfderiv_quotientMk_apply (x v : E) :
   rfl
 
 end AddSubgroup
+
+/-! ### Dilations of quotients of `ℂ` -/
+
+namespace TauCeti
+
+variable {Λ Λ' : AddSubgroup ℂ} {a : ℂ}
+
+/-- If `a z ∈ Λ ↔ z ∈ Λ'` for `a ≠ 0`, left multiplication by `a` carries `Λ'` onto `Λ`: `Λ'` is
+the preimage of `Λ` under this surjection. -/
+private theorem map_mulLeft_eq (ha : a ≠ 0) (h : ∀ z, a * z ∈ Λ ↔ z ∈ Λ') :
+    Λ'.map (AddMonoidHom.mulLeft a) = Λ := by
+  have hΛ' : Λ' = Λ.comap (AddMonoidHom.mulLeft a) := AddSubgroup.ext fun z ↦ (h z).symm
+  rw [hΛ']
+  exact Λ.map_comap_eq_self_of_surjective fun z ↦ ⟨a⁻¹ * z, mul_inv_cancel_left₀ ha z⟩
+
+variable (Λ Λ') in
+/-- **The dilation of lattices** `Λ' ≃+ Λ`, `g ↦ a g`, for `a ≠ 0` with `a Λ' = Λ`: the map on the
+first homology induced by the dilation of tori `TauCeti.torusDilation`. -/
+def torusDilationLatticeEquiv (ha : a ≠ 0) (h : ∀ z, a * z ∈ Λ ↔ z ∈ Λ') : Λ' ≃+ Λ :=
+  (Λ'.equivMapOfInjective (AddMonoidHom.mulLeft a) (mul_right_injective₀ ha)).trans
+    (AddEquiv.addSubgroupCongr (map_mulLeft_eq ha h))
+
+@[simp]
+theorem coe_torusDilationLatticeEquiv_apply {ha : a ≠ 0} {h : ∀ z, a * z ∈ Λ ↔ z ∈ Λ'}
+    (g : Λ') :
+    (torusDilationLatticeEquiv Λ Λ' ha h g : ℂ) = a * g :=
+  (rfl)
+
+/-- The same for multiplication by `a` as the additive equivalence `DistribMulAction.toAddEquiv₀`,
+the form in which `QuotientAddGroup.congr` takes it. -/
+private theorem map_toAddEquiv₀_eq (ha : a ≠ 0) (h : ∀ z, a * z ∈ Λ ↔ z ∈ Λ') :
+    Λ'.map (DistribMulAction.toAddEquiv₀ ℂ a ha : ℂ →+ ℂ) = Λ := by
+  have he : ((DistribMulAction.toAddEquiv₀ ℂ a ha : ℂ ≃+ ℂ) : ℂ →+ ℂ) =
+      AddMonoidHom.mulLeft a := AddMonoidHom.ext fun z ↦ smul_eq_mul a z
+  rw [he]
+  exact map_mulLeft_eq ha h
+
+variable [DiscreteTopology Λ] [DiscreteTopology Λ']
+
+variable (Λ Λ') in
+/-- **The dilation of tori** `ℂ ⧸ Λ' → ℂ ⧸ Λ` induced by `z ↦ a z`, for `a ≠ 0` with `a Λ' = Λ`,
+as a diffeomorphism, with inverse induced by `z ↦ a⁻¹ z`. Its underlying equivalence is the
+additive equivalence `QuotientAddGroup.congr` induced by multiplication by `a`. Together with the
+translations, these are the changes of uniformization of a torus. -/
+def torusDilation (ha : a ≠ 0) (h : ∀ z, a * z ∈ Λ ↔ z ∈ Λ') :
+    (ℂ ⧸ Λ') ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, ℂ)⟯ (ℂ ⧸ Λ) where
+  toEquiv := (QuotientAddGroup.congr Λ' Λ (DistribMulAction.toAddEquiv₀ ℂ a ha)
+    (map_toAddEquiv₀_eq ha h)).toEquiv
+  -- On representatives, `QuotientAddGroup.congr` sends the class of `z` to the class of `a • z`,
+  -- and its inverse is `QuotientAddGroup.congr` for `a⁻¹`, both by definition (as in
+  -- `QuotientAddGroup.congr_mk`), so the smoothness of both directions is read on `ℂ` through the
+  -- quotient projections.
+  contMDiff_toFun := (Λ'.contMDiff_quotient_iff (I := 𝓘(ℝ, ℂ)) (n := ∞) le_rfl _).2
+    ((Λ.isLocalDiffeomorph_quotientMk (I := 𝓘(ℝ, ℂ)) (n := ∞)).contMDiff.comp
+      (contDiff_const_smul a).contMDiff)
+  contMDiff_invFun := (Λ.contMDiff_quotient_iff (I := 𝓘(ℝ, ℂ)) (n := ∞) le_rfl _).2
+    ((Λ'.isLocalDiffeomorph_quotientMk (I := 𝓘(ℝ, ℂ)) (n := ∞)).contMDiff.comp
+      (contDiff_const_smul a⁻¹).contMDiff)
+
+variable {ha : a ≠ 0} {h : ∀ z, a * z ∈ Λ ↔ z ∈ Λ'}
+
+@[simp]
+theorem torusDilation_mk (z : ℂ) : torusDilation Λ Λ' ha h z = ((a * z : ℂ) : ℂ ⧸ Λ) := by
+  rw [← smul_eq_mul]
+  exact QuotientAddGroup.congr_mk _ _ (DistribMulAction.toAddEquiv₀ ℂ a ha)
+    (map_toAddEquiv₀_eq ha h) z
+
+@[simp]
+theorem torusDilation_symm_mk (z : ℂ) :
+    (torusDilation Λ Λ' ha h).symm z = ((a⁻¹ * z : ℂ) : ℂ ⧸ Λ') := by
+  rw [← smul_eq_mul]
+  -- The inverse of `QuotientAddGroup.congr` is `QuotientAddGroup.congr` for the inverse
+  -- equivalence, by definition (as in `QuotientGroup.congr_symm`).
+  exact QuotientAddGroup.congr_mk _ _ (DistribMulAction.toAddEquiv₀ ℂ a ha).symm
+    ((AddSubgroup.map_symm_eq_iff_map_eq _).2 (map_toAddEquiv₀_eq ha h)) z
+
+end TauCeti
 
 end
 
