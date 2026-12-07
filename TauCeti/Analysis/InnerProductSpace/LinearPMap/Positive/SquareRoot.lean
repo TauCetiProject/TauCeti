@@ -89,8 +89,12 @@ theorem _root_.IsSelfAdjoint.re_inner_sqrtPosPart_apply_nonneg {A : H →ₗ.[�
       (fun t ↦ (Real.sqrt (max t 0) : ℂ))
       (Complex.continuous_ofReal.measurable.comp measurable_sqrt_max)).domain := by
     simpa only [← sqrtSymbol_apply] using sqrtPosPart_mem_spectralIntegral_domain hA x
-  simpa only [← sqrtSymbol_apply] using
-    (A.spectralPVM hA).re_inner_spectralIntegral_ofReal_nonneg measurable_sqrt_max ⟨x, hx⟩
+  have he := (A.spectralPVM hA).spectralIntegral_congr_ae
+    (Complex.continuous_ofReal.measurable.comp measurable_sqrt_max) measurable_sqrtSymbol
+    (Eventually.of_forall fun t ↦ (sqrtSymbol_apply t).symm)
+  have hv := LinearPMap.congr_fun he hx (sqrtPosPart_mem_spectralIntegral_domain hA x)
+  rw [← hv]
+  exact (A.spectralPVM hA).re_inner_spectralIntegral_ofReal_nonneg measurable_sqrt_max ⟨x, hx⟩
     (Eventually.of_forall fun t ↦ Real.sqrt_nonneg _)
 
 /-- The full adjoint product equals the original positive self-adjoint operator. -/
@@ -167,8 +171,13 @@ theorem _root_.IsSelfAdjoint.norm_sq_sqrtPosPart_apply_eq_re_inner {A : H →ₗ
   have hv := LinearPMap.congr_fun (hA.adjointComp_sqrtPosPart hpos) hx x.property
   have hi := LinearPMap.inner_adjointComp hA.isSelfAdjoint_sqrtPosPart.dense_domain
     ⟨x, hx⟩ (hA.domain_le_sqrtPosPart_domain x.property)
-  simpa only [hv, inner_self_eq_norm_sq_to_K, ← Complex.ofReal_pow, Complex.ofReal_re] using
-    (congrArg Complex.re hi).symm
+  calc
+    _ = (inner ℂ (A.sqrtPosPart hA ⟨x, hA.domain_le_sqrtPosPart_domain x.property⟩)
+        (A.sqrtPosPart hA ⟨x, hA.domain_le_sqrtPosPart_domain x.property⟩)).re :=
+      norm_sq_eq_re_inner (𝕜 := ℂ) _
+    _ = (inner ℂ ((A.sqrtPosPart hA).adjointComp ⟨x, hx⟩) (x : H)).re :=
+      (congrArg Complex.re hi).symm
+    _ = (inner ℂ (A x) (x : H)).re := by rw [hv]
 
 private theorem spectralPVM_eq_map_sq_of_adjointComp_eq {A Q : H →ₗ.[ℂ] H}
     (hA : IsSelfAdjoint A) (hQ : IsSelfAdjoint Q) (hsq : Q.adjointComp = A) :
@@ -182,7 +191,7 @@ private theorem spectralPVM_eq_map_sq_of_adjointComp_eq {A Q : H →ₗ.[ℂ] H}
         (Complex.continuous_ofReal.measurable.comp (measurable_id.pow_const 2)) := by
       simpa only [F, Function.comp_apply] using
         P.spectralIntegral_map (fun t : ℝ ↦ t ^ 2) (measurable_id.pow_const 2)
-          Complex.continuous_ofReal.measurable
+          (f := fun t : ℝ ↦ (t : ℂ)) Complex.continuous_ofReal.measurable
     _ = (P.spectralIntegral (fun t : ℝ ↦ (t : ℂ))
         Complex.continuous_ofReal.measurable).adjointComp :=
       (P.adjointComp_spectralIntegral_ofReal measurable_id).symm
