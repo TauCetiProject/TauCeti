@@ -193,6 +193,8 @@ class StatementTextTests(unittest.TestCase):
         # Spaces on one line may be a string literal's, so they are part of the statement.
         self.assertNotEqual(statements.statement_sha256([], 's = "a  b"'),
                             statements.statement_sha256([], 's = "a b"'))
+        # a line break inside an escaped identifier is part of the name
+        self.assertEqual(statements.statement_text([], "«a\n b» =\n  «a b»"), ": «a\n b» = «a b»")
         self.assertEqual(statements.statement_text([], "a b"), ": a b")
 
     def test_page_comparison_keeps_tokens_and_literal_whitespace(self):
