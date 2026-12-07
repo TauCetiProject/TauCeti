@@ -50,11 +50,15 @@ private def restrictScalarsFrobenius (M : FrobeniusModuleCat (τ : S →+* S)) :
   toEquiv := M.frobeniusEquiv.toEquiv
   map_add' := M.frobeniusEquiv.map_add
   map_smul' r m := by
-    -- Express both restricted scalar actions in terms of the original action of S.
-    change M.frobeniusEquiv (f r • m) = f (σ r) • M.frobeniusEquiv m
     have hr : f (σ r) = τ (f r) := RingHom.congr_fun h r
-    rw [hr]
-    exact M.frobeniusEquiv.map_smulₛₗ (f r) m
+    rw [ModuleCat.restrictScalars.smul_def, ModuleCat.restrictScalars.smul_def]
+    exact (M.frobeniusEquiv.map_smulₛₗ (f r) m).trans
+      (congrArg (· • M.frobeniusEquiv m) hr.symm)
+
+private theorem restrictScalarsFrobenius_apply (M : FrobeniusModuleCat (τ : S →+* S))
+    (m : (ModuleCat.restrictScalars f).obj M.carrier) :
+    (restrictScalarsFrobenius f h M).toLinearMap m = M.frobenius m :=
+  M.frobeniusEquiv_apply m
 
 include f h in
 /-- Restrict a difference module and its horizontal maps along an equivariant ring map.
@@ -62,26 +66,45 @@ The semilinear automorphism acts by the original operator on the underlying addi
 def restrictScalars : FrobeniusModuleCat (τ : S →+* S) ⥤ FrobeniusModuleCat (σ : R →+* R) where
   obj M := ofFrobenius (σ := (σ : R →+* R)) ((ModuleCat.restrictScalars f).obj M.carrier)
     (restrictScalarsFrobenius f h M).toLinearMap
-  map {M N} g := homMkOfFrobenius ((ModuleCat.restrictScalars f).map g.hom.f) fun m ↦ by
-    rw [frobenius_ofFrobenius, frobenius_ofFrobenius]
-    -- Scalar restriction leaves the functions of both the operator and the morphism unchanged.
-    change g.hom.f (M.frobeniusEquiv m) = N.frobeniusEquiv (g.hom.f m)
-    exact (congrArg (fun x : M.carrier ↦ g.hom.f x) (M.frobeniusEquiv_apply m)).trans
-      ((map_frobenius g m).trans (N.frobeniusEquiv_apply _).symm)
-  map_id M := hom_ext <| (homMkOfFrobenius_hom_f _ _).trans
-    ((ModuleCat.restrictScalars f).map_id M.carrier)
-  map_comp g k := hom_ext <| ((homMkOfFrobenius_hom_f _ _).trans
-    ((ModuleCat.restrictScalars f).map_comp g.hom.f k.hom.f)).trans
-      ((congrArg₂ (· ≫ ·) (homMkOfFrobenius_hom_f _ _).symm
-        (homMkOfFrobenius_hom_f _ _).symm).trans (comp_hom_f _ _).symm)
+  map {M N} g := homMkOfFrobenius ((ModuleCat.restrictScalars f).map g.hom.f)
+    fun (m : (ModuleCat.restrictScalars f).obj M.carrier) ↦ by
+      rw [frobenius_ofFrobenius, frobenius_ofFrobenius]
+      -- The argument of the restricted operator and that of the original map have different
+      -- bundled carriers, so match the application lemmas with semireducible transparency.
+      erw [ModuleCat.restrictScalars.map_apply f g.hom.f m, ModuleCat.restrictScalars.map_apply f,
+        restrictScalarsFrobenius_apply, restrictScalarsFrobenius_apply]
+      exact map_frobenius g m
+  map_id M := hom_ext (by
+    erw [homMkOfFrobenius_hom_f, id_hom_f, id_hom_f]
+    exact (ModuleCat.restrictScalars f).map_id M.carrier)
+  map_comp g k := hom_ext (by
+    erw [comp_hom_f (σ := (σ : R →+* R)), homMkOfFrobenius_hom_f, homMkOfFrobenius_hom_f,
+      homMkOfFrobenius_hom_f, comp_hom_f]
+    exact (ModuleCat.restrictScalars f).map_comp g.hom.f k.hom.f)
 
 /-- The comparison with ordinary scalar restriction is the identity on the underlying module. -/
 def restrictScalarsCompForgetIso :
     restrictScalars f h ⋙ forget (σ : R →+* R) ≅
       forget (τ : S →+* S) ⋙ ModuleCat.restrictScalars f :=
   NatIso.ofComponents (fun M ↦ Iso.refl ((ModuleCat.restrictScalars f).obj M.carrier))
-    fun _ ↦ (Category.comp_id _).trans
-      ((homMkOfFrobenius_hom_f _ _).trans (Category.id_comp _).symm)
+    fun _ ↦ by
+      dsimp only [Functor.comp_map, restrictScalars]
+      erw [forget_map, forget_map, homMkOfFrobenius_hom_f, Iso.refl_hom, Iso.refl_hom,
+        Category.comp_id]
+
+private theorem restrictScalarsCompForgetIso_hom_app_apply
+    (M : FrobeniusModuleCat (τ : S →+* S)) (m : ((restrictScalars f h).obj M).carrier) :
+    (restrictScalarsCompForgetIso f h).hom.app M m = m := by
+  unfold restrictScalarsCompForgetIso
+  erw [NatIso.ofComponents_hom_app (naturality := _), Iso.refl_hom]
+  exact ModuleCat.id_apply _ _
+
+private theorem restrictScalarsCompForgetIso_inv_app_apply
+    (M : FrobeniusModuleCat (τ : S →+* S)) (m : (ModuleCat.restrictScalars f).obj M.carrier) :
+    (restrictScalarsCompForgetIso f h).inv.app M m = m := by
+  unfold restrictScalarsCompForgetIso
+  erw [NatIso.ofComponents_inv_app (naturality := _), Iso.refl_inv]
+  exact ModuleCat.id_apply _ _
 
 /-- Under the comparison of underlying modules, the restricted Frobenius is the original
 Frobenius on elements. -/
@@ -92,12 +115,11 @@ theorem restrictScalarsCompForgetIso_hom_app_frobenius
         (ModuleCat.restrictScalars f).obj ((forget (τ : S →+* S)).obj M) :=
       (restrictScalarsCompForgetIso f h).hom.app M
     g (frobenius (σ := (σ : R →+* R)) ((restrictScalars f h).obj M) m) = M.frobenius (g m) := by
-  -- In this file both carriers reduce to the original additive group, and the comparison is
-  -- definitionally the identity. Externally the comparison handles the change of carrier.
-  change (ofFrobenius _ (restrictScalarsFrobenius f h M).toLinearMap).frobenius m =
-    M.frobenius m
+  dsimp only
+  rw [restrictScalarsCompForgetIso_hom_app_apply, restrictScalarsCompForgetIso_hom_app_apply]
+  unfold restrictScalars
   rw [frobenius_ofFrobenius]
-  exact M.frobeniusEquiv_apply m
+  exact restrictScalarsFrobenius_apply f h M m
 
 /-- Viewing an original vector in the restricted module commutes with the Frobenius. -/
 @[simp]
@@ -107,12 +129,12 @@ theorem restrictScalarsCompForgetIso_inv_app_frobenius
         (forget (σ : R →+* R)).obj ((restrictScalars f h).obj M) :=
       (restrictScalarsCompForgetIso f h).inv.app M
     frobenius (σ := (σ : R →+* R)) ((restrictScalars f h).obj M) (g m) = g (M.frobenius m) := by
-  intro g
-  let e := (restrictScalarsCompForgetIso f h).app M
-  apply_fun e.hom using (ModuleCat.mono_iff_injective e.hom).mp inferInstance
-  exact (restrictScalarsCompForgetIso_hom_app_frobenius f h M (e.inv m)).trans
-    ((congrArg (fun x : (ModuleCat.restrictScalars f).obj M.carrier ↦ M.frobenius x)
-      (e.inv_hom_id_apply m)).trans (e.inv_hom_id_apply (M.frobenius m)).symm)
+  dsimp only
+  rw [restrictScalarsCompForgetIso_inv_app_apply f h M (M.frobenius m),
+    restrictScalarsCompForgetIso_inv_app_apply]
+  unfold restrictScalars
+  rw [frobenius_ofFrobenius]
+  exact restrictScalarsFrobenius_apply f h M m
 
 /-- Restriction of scalars is additive on horizontal maps. -/
 instance : (restrictScalars f h).Additive := by
