@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.AffineSpace.AffineEquiv
 public import TauCeti.Geometry.RealAnalytic.Semianalytic.Basic
+import TauCeti.Algebra.MvPolynomial.AffineMap
 
 /-!
 # Partially semialgebraic sets
@@ -49,6 +51,15 @@ below.
 * `TauCeti.PartiallySemialgebraicAt.preimage_prodMap` and
   `TauCeti.IsPartiallySemialgebraic.preimage_prodMap`: preimages under analytic changes of the
   base.
+* `TauCeti.PartiallySemialgebraicAt.preimage_fiberwise` and
+  `TauCeti.IsPartiallySemialgebraic.preimage_fiberwise`: preimages under changes of the fibre
+  coordinates that are polynomial in the fibre with analytic coefficients
+  (`TauCeti.IsAnalyticCoeffPolynomialOn.comp_fiberwise`), and in particular
+  `TauCeti.IsPartiallySemialgebraic.preimage_affineMap` and
+  `TauCeti.IsPartiallySemialgebraic.image_affineEquiv` for affine changes of the fibre. With the
+  analytic changes of the base, this gives invariance under affine changes of the base and of the
+  fibre separately (not under affine changes mixing them), so the graph of a map stays partially
+  semialgebraic under such changes of the coordinates of its source and target.
 * `TauCeti.IsSemianalytic.isPartiallySemialgebraic_preimage_fst` and
   `TauCeti.IsSemialgebraic.isPartiallySemialgebraic_preimage_snd`: cylinders over semianalytic sets
   of the base and over semialgebraic sets of the fibre are partially semialgebraic.
@@ -147,23 +158,6 @@ theorem comp_prodMap (hf : IsAnalyticCoeffPolynomialOn U f) {V : Set F} {g : F �
       RingHom.ext fun _ => by simp [φ]
     rw [eval₂_map, h, Function.comp_apply, hfP, Prod.map_snd, id_eq]
 
-/-- Selecting or repeating fibre coordinates preserves polynomial dependence on the fibre
-with analytic coefficients. -/
-theorem comp_snd {κ : Type*} (hf : IsAnalyticCoeffPolynomialOn U f) (r : ι → κ) :
-    IsAnalyticCoeffPolynomialOn U (fun p : E × (κ → ℝ) => f (p.1, p.2 ∘ r)) := by
-  classical
-  obtain ⟨P, hP, hfP⟩ := isAnalyticCoeffPolynomialOn_def.1 hf
-  refine isAnalyticCoeffPolynomialOn_def.2
-    ⟨rename r P, fun d => ?_, fun p => by rw [eval₂_rename, hfP]⟩
-  have heq : (rename r P).coeff d =
-      ∑ m ∈ P.support, if m.mapDomain r = d then P.coeff m else 0 := by
-    conv_lhs => rw [P.as_sum, map_sum, coeff_sum]
-    simp only [rename_monomial, coeff_monomial]
-  rw [heq]
-  exact Finset.analyticOnNhd_sum _ fun m _ => by
-    split_ifs
-    exacts [hP m, analyticOnNhd_const]
-
 /-- Over a fixed base point `u`, a polynomial in the fibre is a real polynomial in the fibre
 coordinates. -/
 theorem exists_eval_eq (hf : IsAnalyticCoeffPolynomialOn U f) (u : E) :
@@ -203,6 +197,62 @@ protected theorem mul {g : E × (ι → ℝ) → ℝ} (hf : IsAnalyticCoeffPolyn
   refine ⟨P * Q, fun m => ?_, fun p => by simp [hfP, hgQ]⟩
   rw [coeff_mul]
   exact Finset.analyticOnNhd_sum _ fun d _ => (hP d.1).mul (hQ d.2)
+
+/-- A power of a polynomial in the fibre with coefficients analytic on `U` is one. -/
+protected theorem pow (hf : IsAnalyticCoeffPolynomialOn U f) (n : ℕ) :
+    IsAnalyticCoeffPolynomialOn U fun p => f p ^ n := by
+  induction n with
+  | zero => simpa using (analyticOnNhd_const (v := (1 : ℝ))).isAnalyticCoeffPolynomialOn_comp_fst
+  | succ n ih => simpa only [pow_succ] using ih.mul hf
+
+/-- A finite sum of polynomials in the fibre with coefficients analytic on `U` is one. -/
+protected theorem sum {α : Type*} (s : Finset α) {f : α → E × (ι → ℝ) → ℝ}
+    (hf : ∀ a ∈ s, IsAnalyticCoeffPolynomialOn U (f a)) :
+    IsAnalyticCoeffPolynomialOn U fun p => ∑ a ∈ s, f a p := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using (analyticOnNhd_const (v := (0 : ℝ))).isAnalyticCoeffPolynomialOn_comp_fst
+  | insert a s ha ih =>
+    simp only [Finset.sum_insert ha]
+    exact (hf a (Finset.mem_insert_self a s)).add
+      (ih fun b hb => hf b (Finset.mem_insert_of_mem hb))
+
+/-- A finite product of polynomials in the fibre with coefficients analytic on `U` is one. -/
+protected theorem prod {α : Type*} (s : Finset α) {f : α → E × (ι → ℝ) → ℝ}
+    (hf : ∀ a ∈ s, IsAnalyticCoeffPolynomialOn U (f a)) :
+    IsAnalyticCoeffPolynomialOn U fun p => ∏ a ∈ s, f a p := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using (analyticOnNhd_const (v := (1 : ℝ))).isAnalyticCoeffPolynomialOn_comp_fst
+  | insert a s ha ih =>
+    simp only [Finset.prod_insert ha]
+    exact (hf a (Finset.mem_insert_self a s)).mul
+      (ih fun b hb => hf b (Finset.mem_insert_of_mem hb))
+
+/-- **Polynomial changes of the fibre coordinates.** Substituting, for the fibre coordinates of a
+polynomial in the fibre with coefficients analytic on `U`, polynomials `g i` in new fibre
+coordinates with coefficients analytic on `U` gives a polynomial in the new fibre coordinates with
+coefficients analytic on `U`. The base point is unchanged, but the substituted coordinates may
+depend analytically on it. -/
+theorem comp_fiberwise {κ : Type*} (hf : IsAnalyticCoeffPolynomialOn U f)
+    {g : ι → E × (κ → ℝ) → ℝ} (hg : ∀ i, IsAnalyticCoeffPolynomialOn U (g i)) :
+    IsAnalyticCoeffPolynomialOn U fun p : E × (κ → ℝ) => f (p.1, fun i => g i p) := by
+  obtain ⟨P, hP, hfP⟩ := hf
+  -- Expand `P` into its monomials `P.coeff d u * ∏ i ∈ d.support, x i ^ d i`.
+  have hexp : (fun p : E × (κ → ℝ) => f (p.1, fun i => g i p)) = fun p =>
+      ∑ d ∈ P.support, P.coeff d p.1 * ∏ i ∈ d.support, g i p ^ d i := by
+    ext p
+    simp only [hfP, eval₂_eq, Pi.evalRingHom_apply]
+  rw [hexp]
+  exact .sum _ fun d _ => (hP d).isAnalyticCoeffPolynomialOn_comp_fst.mul
+    (.prod _ fun i _ => (hg i).pow _)
+
+/-- Selecting or repeating fibre coordinates preserves polynomial dependence on the fibre
+with analytic coefficients. -/
+theorem comp_snd {κ : Type*} (hf : IsAnalyticCoeffPolynomialOn U f) (r : ι → κ) :
+    IsAnalyticCoeffPolynomialOn U (fun p : E × (κ → ℝ) => f (p.1, p.2 ∘ r)) := by
+  simpa only [eval_X, Function.comp_def] using
+    hf.comp_fiberwise fun i => isAnalyticCoeffPolynomialOn_eval_snd U (X (r i))
 
 end IsAnalyticCoeffPolynomialOn
 
@@ -364,14 +414,25 @@ theorem preimage_prodMap (ht : IsAnalyticCoeffBooleanCombination U t) {V : Set F
     ((isSetAlgebra_setOf_isAnalyticCoeffBooleanCombination ι V).preimage (Prod.map g id))
     (fun _ hf => (hf.comp_prodMap hg hgVU).isAnalyticCoeffBooleanCombination_setOf_pos) ht
 
+/-- **Polynomial changes of the fibre coordinates.** The preimage of a Boolean combination of
+analytic-coefficient polynomial sign conditions on `U` under the map `(u, y) ↦ (u, g (u, y))`, whose
+coordinates `g i` are polynomials in the fibre with coefficients analytic on `U`, is a Boolean
+combination of analytic-coefficient polynomial sign conditions on `U`. -/
+theorem preimage_fiberwise {κ : Type*} (ht : IsAnalyticCoeffBooleanCombination U t)
+    {g : ι → E × (κ → ℝ) → ℝ} (hg : ∀ i, IsAnalyticCoeffPolynomialOn U (g i)) :
+    IsAnalyticCoeffBooleanCombination U
+      ((fun p : E × (κ → ℝ) => (p.1, fun i => g i p)) ⁻¹' t) :=
+  setOf_isAnalyticCoeffBooleanCombination_subset
+    ((isSetAlgebra_setOf_isAnalyticCoeffBooleanCombination κ U).preimage
+      (fun p : E × (κ → ℝ) => (p.1, fun i => g i p)))
+    (fun _ hf => (hf.comp_fiberwise hg).isAnalyticCoeffBooleanCombination_setOf_pos) ht
+
 /-- Pulling back a finite Boolean presentation by a reindexing of the fibre preserves it. -/
 theorem preimage_comp_snd {κ : Type*} (ht : IsAnalyticCoeffBooleanCombination U t) (r : ι → κ) :
     IsAnalyticCoeffBooleanCombination U
-      ((fun p : E × (κ → ℝ) => (p.1, p.2 ∘ r)) ⁻¹' t) :=
-  setOf_isAnalyticCoeffBooleanCombination_subset
-    ((isSetAlgebra_setOf_isAnalyticCoeffBooleanCombination κ U).preimage
-      (fun p : E × (κ → ℝ) => (p.1, p.2 ∘ r)))
-    (fun _ hf => (hf.comp_snd r).isAnalyticCoeffBooleanCombination_setOf_pos) ht
+      ((fun p : E × (κ → ℝ) => (p.1, p.2 ∘ r)) ⁻¹' t) := by
+  simpa only [eval_X, Function.comp_def] using
+    ht.preimage_fiberwise fun i => isAnalyticCoeffPolynomialOn_eval_snd U (X (r i))
 
 /-- Over a fixed base point `u`, a Boolean combination of analytic-coefficient polynomial sign
 conditions is a semialgebraic subset of the fibre. -/
@@ -577,14 +638,26 @@ theorem PartiallySemialgebraicAt.preimage_prodMap {g : F → E} {y : F} {W : Set
   simp only [mem_inter_iff, mem_preimage, Prod.map_fst] at hp ⊢
   tauto
 
+/-- **Polynomial changes of the fibre coordinates.** If `s` is partially semialgebraic over `u` and
+the coordinates `g i` are polynomials in the fibre with coefficients analytic on a neighbourhood `W`
+of `u`, then the preimage of `s` under `(v, y) ↦ (v, g (v, y))` is partially semialgebraic over
+`u`. -/
+theorem PartiallySemialgebraicAt.preimage_fiberwise {κ : Type*} {W : Set E}
+    (hs : PartiallySemialgebraicAt s u) (hW : W ∈ 𝓝 u) {g : ι → E × (κ → ℝ) → ℝ}
+    (hg : ∀ i, IsAnalyticCoeffPolynomialOn W (g i)) :
+    PartiallySemialgebraicAt ((fun p : E × (κ → ℝ) => (p.1, fun i => g i p)) ⁻¹' s) u := by
+  obtain ⟨U, hU, hUW, t, ht, hst⟩ := hs.exists_subset hW
+  refine ⟨U, hU, _, ht.preimage_fiberwise fun i => (hg i).mono hUW, ?_⟩
+  -- The map preserves the base point, so it preserves the cylinder over `U`.
+  exact congrArg ((fun p : E × (κ → ℝ) => (p.1, fun i => g i p)) ⁻¹' ·) hst
+
 /-- Partial semialgebraicity over a base point is preserved by selecting or repeating fibre
 coordinates. -/
 theorem PartiallySemialgebraicAt.preimage_comp_snd {κ : Type*}
     (hs : PartiallySemialgebraicAt s u) (r : ι → κ) :
     PartiallySemialgebraicAt ((fun p : E × (κ → ℝ) => (p.1, p.2 ∘ r)) ⁻¹' s) u := by
-  obtain ⟨U, hU, t, ht, hst⟩ := partiallySemialgebraicAt_def.1 hs
-  refine partiallySemialgebraicAt_def.2 ⟨U, hU, _, ht.preimage_comp_snd r, ?_⟩
-  exact congrArg ((fun p : E × (κ → ℝ) => (p.1, p.2 ∘ r)) ⁻¹' ·) hst
+  simpa only [eval_X, Function.comp_def] using
+    hs.preimage_fiberwise univ_mem fun i => isAnalyticCoeffPolynomialOn_eval_snd univ (X (r i))
 
 /-- Over a base point `u` where `s` is partially semialgebraic, the fibre `{x | (u, x) ∈ s}` is a
 semialgebraic set. -/
@@ -731,10 +804,48 @@ protected theorem preimage_prodMap (hs : IsPartiallySemialgebraic s) {g : F → 
     (hg : AnalyticOnNhd ℝ g univ) : IsPartiallySemialgebraic (Prod.map g id ⁻¹' s) :=
   fun y => (hs (g y)).preimage_prodMap univ_mem hg
 
+/-- **Polynomial changes of the fibre coordinates.** If the coordinates `g i` are, near every base
+point, polynomials in the fibre with analytic coefficients, then the preimage of a partially
+semialgebraic set under `(u, y) ↦ (u, g (u, y))` is partially semialgebraic. -/
+theorem preimage_fiberwise {κ : Type*} (hs : IsPartiallySemialgebraic s)
+    {g : ι → E × (κ → ℝ) → ℝ}
+    (hg : ∀ u, ∃ W ∈ 𝓝 u, ∀ i, IsAnalyticCoeffPolynomialOn W (g i)) :
+    IsPartiallySemialgebraic ((fun p : E × (κ → ℝ) => (p.1, fun i => g i p)) ⁻¹' s) := by
+  intro u
+  obtain ⟨W, hW, hgW⟩ := hg u
+  exact (hs u).preimage_fiberwise hW hgW
+
 /-- Partial semialgebraicity is preserved by selecting or repeating fibre coordinates. -/
 theorem preimage_comp_snd {κ : Type*} (hs : IsPartiallySemialgebraic s) (r : ι → κ) :
-    IsPartiallySemialgebraic ((fun p : E × (κ → ℝ) => (p.1, p.2 ∘ r)) ⁻¹' s) :=
-  isPartiallySemialgebraic_iff.2 fun u => (hs.partiallySemialgebraicAt u).preimage_comp_snd r
+    IsPartiallySemialgebraic ((fun p : E × (κ → ℝ) => (p.1, p.2 ∘ r)) ⁻¹' s) := by
+  simpa only [eval_X, Function.comp_def] using hs.preimage_fiberwise fun _ =>
+    ⟨univ, univ_mem, fun i => isAnalyticCoeffPolynomialOn_eval_snd univ (X (r i))⟩
+
+/-- **Affine changes of the fibre coordinates.** The preimage of a partially semialgebraic set
+under `(u, y) ↦ (u, A y)`, for an affine map `A` out of a finite-dimensional coordinate space, is
+partially semialgebraic. -/
+theorem preimage_affineMap {κ : Type*} [Finite κ] (hs : IsPartiallySemialgebraic s)
+    (A : (κ → ℝ) →ᵃ[ℝ] (ι → ℝ)) :
+    IsPartiallySemialgebraic ((fun p : E × (κ → ℝ) => (p.1, A p.2)) ⁻¹' s) := by
+  obtain ⟨q, hq⟩ := A.exists_mvPolynomial_eval_eq
+  have hA : (fun p : E × (κ → ℝ) => (p.1, A p.2)) =
+      fun p => (p.1, fun i => eval p.2 (q i)) := funext fun p => by rw [hq]
+  rw [hA]
+  exact hs.preimage_fiberwise fun _ =>
+    ⟨univ, univ_mem, fun i => isAnalyticCoeffPolynomialOn_eval_snd univ (q i)⟩
+
+/-- **Affine changes of the fibre coordinates.** The image of a partially semialgebraic set under
+`(u, y) ↦ (u, e y)`, for an affine equivalence `e` of finite-dimensional coordinate spaces, is
+partially semialgebraic. With `TauCeti.IsPartiallySemialgebraic.preimage_prodMap` for the base,
+this shows that partial semialgebraicity is invariant under affine changes of the base and of the
+fibre separately, so the graph of a map stays partially semialgebraic under such changes of the
+coordinates of its source and target. -/
+theorem image_affineEquiv {κ : Type*} [Finite κ] (hs : IsPartiallySemialgebraic s)
+    (e : (ι → ℝ) ≃ᵃ[ℝ] (κ → ℝ)) :
+    IsPartiallySemialgebraic ((fun p : E × (ι → ℝ) => (p.1, e p.2)) '' s) := by
+  rw [image_eq_preimage_of_inverse (g := fun p : E × (κ → ℝ) => (p.1, e.symm p.2))
+    (fun p => by simp) (fun p => by simp)]
+  simpa using hs.preimage_affineMap e.symm.toAffineMap
 
 /-- Every fibre `{x | (u, x) ∈ s}` of a partially semialgebraic set is semialgebraic. -/
 theorem isSemialgebraic_preimage_prodMk (hs : IsPartiallySemialgebraic s) (u : E) :
