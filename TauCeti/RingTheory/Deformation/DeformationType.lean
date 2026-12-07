@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Deformation.FramedProblem
+public import TauCeti.RingTheory.Deformation.Framed.Problem
 
 /-!
 # Global deformation types and `T`-framed deformations of a fixed type

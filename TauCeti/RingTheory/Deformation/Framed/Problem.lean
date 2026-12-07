@@ -142,15 +142,8 @@ instance (T : Type w) : Epi (D.forgetFraming T) :=
 
 /-- With no frames, a strict class satisfying `D` carries at most one framing. -/
 theorem forgetFraming_app_injective (T : Type w) [IsEmpty T] (A : ArtinLocalAlg Λ k) :
-    Function.Injective ((D.forgetFraming T).app A) := fun c c' h ↦ by
-  -- With no frames, forgetting the frames is the equivalence `forgetFramingEquivOfIsEmpty`.
-  have hinj : Function.Injective
-      (FramedStrictClass.forgetFraming : FramedStrictClass ρbar T A → StrictClass ρbar A) := by
-    intro x y hxy
-    rw [← FramedStrictClass.forgetFramingEquivOfIsEmpty_apply,
-      ← FramedStrictClass.forgetFramingEquivOfIsEmpty_apply] at hxy
-    exact FramedStrictClass.forgetFramingEquivOfIsEmpty.injective hxy
-  exact Subtype.ext (hinj (congrArg Subtype.val h))
+    Function.Injective ((D.forgetFraming T).app A) := fun _ _ h ↦
+  Subtype.ext (FramedStrictClass.forgetFraming_injective_of_isEmpty (congrArg Subtype.val h))
 
 /-- With no frames, forgetting the frames is an isomorphism: the framed deformations satisfying `D`
 are the strict classes satisfying `D`. -/
