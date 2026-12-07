@@ -77,6 +77,9 @@ and that of its transpose `gᵀ` are adjoint, `⟨v, S(g) *ᵥ w⟩ = ⟨S(gᵀ)
   `TauCeti.DualWeylModule.col_gramMatrix_highestWeight`, and
   `TauCeti.DualWeylModule.row_gramMatrix_highestWeight`: the highest-weight column and row of the
   Weyl Gram matrix are the standard basis vector `Pi.single (BoundedSSYT.highestWeight μ hN) 1`.
+* `TauCeti.DualWeylModule.star_dotProduct_gramMatrix_mulVec_evalVector_one` and
+  `TauCeti.DualWeylModule.star_dotProduct_kroneckerPi_gramMatrix_mulVec_evalVector_one`:
+  `⟨ev₁, ev₁⟩_G = 1` in one and several places.
 
 ## References
 
@@ -436,6 +439,33 @@ theorem row_gramMatrix_highestWeight [DecidableEq (BoundedSSYT N μ)] (hN : μ.c
       Pi.single (BoundedSSYT.highestWeight μ hN) (1 : R) := by
   ext U
   simp [Matrix.row_apply, Pi.single_apply]
+
+/-- **Highest-weight normalization in one place:** the identity evaluation vector
+`v = evalVector μ hμ 1` satisfies `⟨v, v⟩_G = 1`. -/
+theorem star_dotProduct_gramMatrix_mulVec_evalVector_one [StarRing R] (hμ : μ.colLen 0 ≤ N) :
+    star (evalVector μ hμ (1 : Matrix (Fin N) (Fin N) R)) ⬝ᵥ
+      (gramMatrix R N μ *ᵥ evalVector μ hμ (1 : Matrix (Fin N) (Fin N) R)) = 1 := by
+  classical
+  rw [evalVector_one_eq_single_highestWeight hμ, ← Pi.single_star, star_one]
+  simp [Matrix.mulVec_single]
+
+/-- **Highest-weight normalization in several places:** the multi-place identity evaluation vector
+`v_Φ(T) = ∏ τ, evalVector (μ τ) (hμ τ) 1 (T τ)` satisfies `⟨v_Φ, v_Φ⟩_G = 1`. -/
+theorem star_dotProduct_kroneckerPi_gramMatrix_mulVec_evalVector_one [StarRing R]
+    {Φ : Type*} [Fintype Φ] [DecidableEq Φ] {N : Φ → ℕ} {μ : Φ → YoungDiagram}
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) :
+    star (fun T : ∀ τ, BoundedSSYT (N τ) (μ τ) ↦
+        ∏ τ, evalVector (μ τ) (hμ τ) (1 : Matrix (Fin (N τ)) (Fin (N τ)) R) (T τ)) ⬝ᵥ
+      (kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) *ᵥ
+        fun T : ∀ τ, BoundedSSYT (N τ) (μ τ) ↦
+          ∏ τ, evalVector (μ τ) (hμ τ) (1 : Matrix (Fin (N τ)) (Fin (N τ)) R) (T τ)) = 1 := by
+  have hstar : star (fun T : ∀ τ, BoundedSSYT (N τ) (μ τ) ↦
+      ∏ τ, evalVector (μ τ) (hμ τ) (1 : Matrix (Fin (N τ)) (Fin (N τ)) R) (T τ)) =
+      fun T ↦ ∏ τ, star (evalVector (μ τ) (hμ τ) (1 : Matrix (Fin (N τ)) (Fin (N τ)) R)) (T τ) := by
+    ext T
+    simp [Pi.star_apply, star_prod]
+  rw [hstar, prod_dotProduct_kroneckerPi_mulVec_prod]
+  exact Finset.prod_eq_one fun τ _ ↦ star_dotProduct_gramMatrix_mulVec_evalVector_one (hμ τ)
 
 end DualWeylModule
 

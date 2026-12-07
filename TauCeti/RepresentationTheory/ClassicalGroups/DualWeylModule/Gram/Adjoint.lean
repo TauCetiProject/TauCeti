@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
@@ -24,6 +25,11 @@ Hermitian Gram form `star v ⬝ᵥ (G *ᵥ w)`.
 
 ## Main results
 
+* `TauCeti.DualWeylModule.conjTranspose_schurMatrix_mul_gramMatrix`: single-place matrix
+  contravariance `S_μ(g)ᴴ * G = G * S_μ(gᴴ)`.
+* `TauCeti.DualWeylModule.star_dotProduct_gramMatrix_mulVec_schurMatrix_conjTranspose` and
+  `TauCeti.DualWeylModule.star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurMatrix_conjTranspose`:
+  single- and multi-place Hermitian adjointness `⟨S(g)ξ, η⟩_G = ⟨ξ, S(gᴴ)η⟩_G`.
 * `TauCeti.DualWeylModule.conjTranspose_schurMatrix_mul_gramMatrix_mul` and
   `TauCeti.DualWeylModule.conjTranspose_submatrix_schurMatrix_mul_gramMatrix_mul`: Hermitian
   adjointness of rectangular Schur matrices for `gramMatrix`, without and with `d` full columns.
@@ -73,6 +79,23 @@ theorem conjTranspose_schurMatrix_mul_gramMatrix_mul {N₁ N₂ : ℕ}
       gramMatrix R N₁ μ * schurMatrix μ (wᴴ * z) := by
   rw [conjTranspose_schurMatrix, ← Matrix.conjTranspose_transpose w,
     ← gramMatrix_mul_schurMatrix (g := wᴴ), Matrix.mul_assoc, ← schurMatrix_mul]
+
+/-- **Single-place matrix contravariance of `gramMatrix`:** `S_μ(g)ᴴ * G = G * S_μ(gᴴ)`. -/
+theorem conjTranspose_schurMatrix_mul_gramMatrix (g : Matrix (Fin N) (Fin N) R) :
+    (schurMatrix μ g)ᴴ * gramMatrix R N μ = gramMatrix R N μ * schurMatrix μ gᴴ := by
+  classical
+  have h := conjTranspose_schurMatrix_mul_gramMatrix_mul (R := R) (μ := μ) g
+    (1 : Matrix (Fin N) (Fin N) R)
+  simpa only [schurMatrix_one, Matrix.mul_one] using h
+
+/-- **Single-place contravariance of the Hermitian Weyl Gram form:** for every square matrix `g`
+over a commutative star ring `R`, `⟨S_μ(g) ξ, η⟩_G = ⟨ξ, S_μ(gᴴ) η⟩_G`. -/
+theorem star_dotProduct_gramMatrix_mulVec_schurMatrix_conjTranspose (g : Matrix (Fin N) (Fin N) R)
+    (ξ η : BoundedSSYT N μ → R) :
+    star (schurMatrix μ g *ᵥ ξ) ⬝ᵥ (gramMatrix R N μ *ᵥ η) =
+      star ξ ⬝ᵥ (gramMatrix R N μ *ᵥ (schurMatrix μ gᴴ *ᵥ η)) :=
+  Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq
+    (conjTranspose_schurMatrix_mul_gramMatrix g) ξ η
 
 /-- **Hermitian adjoint formula with full columns split off:** if `ν` is `μ` with `d` columns of
 full height `N` prepended and `e := BoundedSSYT.fullColumnsEquiv hμ hν h`, then
@@ -182,6 +205,23 @@ theorem star_dotProduct_prodGramMatrix_mulVec_schurRep
   simp only [prodGramMatrix_def]
   exact Matrix.star_dotProduct_kroneckerPi_mulVec_of_conjTranspose_mul_mul
     (fun τ ↦ conjTranspose_schurRep_toUnits_mul_gramMatrix_mul (e τ) (u τ)) v w
+
+/-- **Multi-place contravariance of the Hermitian Weyl Gram form:** for any finite family of square
+matrices `g` over a commutative star ring `R`, `⟨S(g) ξ, η⟩_G = ⟨ξ, S(gᴴ) η⟩_G`. -/
+theorem star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurMatrix_conjTranspose
+    {N : Φ → ℕ} {μ : Φ → YoungDiagram} (g : ∀ τ, Matrix (Fin (N τ)) (Fin (N τ)) R)
+    (ξ η : (∀ τ, BoundedSSYT (N τ) (μ τ)) → R) :
+    star (kroneckerPi (fun τ ↦ schurMatrix (μ τ) (g τ)) *ᵥ ξ) ⬝ᵥ
+        (kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) *ᵥ η) =
+      star ξ ⬝ᵥ (kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) *ᵥ
+        (kroneckerPi (fun τ ↦ schurMatrix (μ τ) (g τ)ᴴ) *ᵥ η)) := by
+  have h : (kroneckerPi (fun τ ↦ schurMatrix (μ τ) (g τ)))ᴴ *
+      kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) =
+      kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) *
+        kroneckerPi (fun τ ↦ schurMatrix (μ τ) (g τ)ᴴ) := by
+    rw [conjTranspose_kroneckerPi, ← kroneckerPi_mul, ← kroneckerPi_mul]
+    exact congrArg kroneckerPi (funext fun τ ↦ conjTranspose_schurMatrix_mul_gramMatrix (g τ))
+  exact Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq h ξ η
 
 end MultiPlace
 
