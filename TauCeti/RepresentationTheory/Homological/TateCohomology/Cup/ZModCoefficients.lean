@@ -65,8 +65,8 @@ is cup product with the integral periodicity class `u_ℤ ∈ Ĥ²(G, ℤ)`, wh
   elements.
 * `TauCeti.TateCohomology.cupMul_self_eq_zero_of_odd`: for odd `n`, classes of odd degree have
   square zero; in particular `e² = 0` and `b² = 0`
-  (`TauCeti.TateCohomology.cupMul_zmodNormKernelClass_self`,
-  `TauCeti.TateCohomology.cupMul_zmodCharacterClass_self`).
+  (`TauCeti.TateCohomology.cupMul_zmodNormKernelClass_self_eq_zero`,
+  `TauCeti.TateCohomology.cupMul_zmodCharacterClass_self_eq_zero`).
 
 ## References
 
@@ -139,7 +139,7 @@ theorem natCard_tateCohomology_negOne_zmod (hn : n ∣ Nat.card G) :
     Nat.card_zmod, Nat.card_unique (α := ↥(⊥ : Submodule ℤ (ZMod n))), one_mul] at h
   exact h.symm
 
-variable {hn : Nat.card G = n}
+variable (hn : Nat.card G = n)
 
 /-- Every class in `Ĥ⁻¹(G, ℤ/n)` is an integer multiple of `e`. -/
 theorem exists_zsmul_zmodNormKernelClass_eq (x : tateCohomology (Rep.trivial ℤ G (ZMod n)) (-1)) :
@@ -159,8 +159,6 @@ theorem zsmul_zmodNormKernelClass_eq_zero_iff (m : ℤ) :
     Representation.coinvariantsKer_eq_bot, ← ZMod.intCast_zmod_eq_zero_iff_dvd]
   simp [Submodule.submoduleOf, ← Submodule.coe_eq_zero]
 
-variable (hn)
-
 /-- **`βe = 1`**: the Bockstein of `e ∈ Ĥ⁻¹(G, ℤ/n)` is the class of `1` in degree zero. -/
 @[simp]
 theorem bockstein_zmodNormKernelClass [NeZero n] :
@@ -175,7 +173,7 @@ theorem cupMul_self_eq_zero_of_odd (hodd : Odd n) {p r : ℤ} (hp : Odd p) (h : 
     hp h x
 
 /-- **`e² = 0` for odd `n`.** -/
-theorem cupMul_zmodNormKernelClass_self (hodd : Odd n) :
+theorem cupMul_zmodNormKernelClass_self_eq_zero (hodd : Odd n) :
     cupMul (ZMod n) (-1) (-1) (-2) (by norm_num) (zmodNormKernelClass hn)
       (zmodNormKernelClass hn) = 0 :=
   cupMul_self_eq_zero_of_odd hodd ⟨-1, by norm_num⟩ _ _
@@ -375,7 +373,7 @@ private theorem cupMul_zmodPeriodicityClass_eq_leftUnitor {r r' : ℤ} (h : r + 
     cup_gradedComm, Int.negOnePow_even _ ⟨r, by ring⟩, one_smul]
 
 /-- **`b² = 0` for odd `n`.** -/
-theorem cupMul_zmodCharacterClass_self (hodd : Odd n) :
+theorem cupMul_zmodCharacterClass_self_eq_zero (hodd : Odd n) :
     cupMul (ZMod n) 1 1 2 (by norm_num) (zmodCharacterClass hg hn) (zmodCharacterClass hg hn) = 0 :=
   cupMul_self_eq_zero_of_odd hodd odd_one _ _
 
@@ -442,7 +440,7 @@ theorem cupMul_zmodNormKernelClass_zmodPeriodicityClass :
   -- multiplication by `u` identifies with `Ĥ⁻¹(G, ℤ/n) = (ℤ/n) e`. Write `b = (m • e) u`.
   obtain ⟨x, hx⟩ := (cupMul_zmodPeriodicityClass_bijective hg (r := -1) (r' := 1)
     (by norm_num)).2 (zmodCharacterClass hg hn)
-  obtain ⟨m, rfl⟩ := exists_zsmul_zmodNormKernelClass_eq (hn := hn) x
+  obtain ⟨m, rfl⟩ := exists_zsmul_zmodNormKernelClass_eq hn x
   beta_reduce at hx
   -- Then `u = βb = m • β(e u) = m • u`, so `(m - 1) • u = 0`.
   have hu : (m - 1) • zmodPeriodicityClass (n := n) hg = 0 := by
@@ -457,7 +455,7 @@ theorem cupMul_zmodNormKernelClass_zmodPeriodicityClass :
     beta_reduce
     rw [cupMul_zsmul_left, trivialOne_cupMul, hu, map_zero, LinearMap.zero_apply]
   have he : (m - 1) • zmodNormKernelClass hn = 0 :=
-    (zsmul_zmodNormKernelClass_eq_zero_iff _).2
+    (zsmul_zmodNormKernelClass_eq_zero_iff hn _).2
       ((zsmul_trivialOne_eq_zero_iff (dvd_of_eq hn.symm) _).1 h1)
   rw [sub_zsmul, one_zsmul, add_neg_eq_zero] at he
   rwa [he] at hx
