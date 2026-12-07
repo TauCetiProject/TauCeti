@@ -406,9 +406,11 @@ theorem range_ofManifoldMap_hom_left_base (f : X → Y) (hf : ContMDiff I J ω f
   ext ⟨y⟩
   constructor
   · rintro ⟨⟨x⟩, hx⟩
-    exact ⟨x, congrArg ULift.down hx⟩
+    exact ⟨x, ULift.up.inj ((LocallyRingedSpace.uliftMap_base_apply.{u}
+      (holomorphicStructureSheaf.locallyRingedSpaceHom f hf) x).symm.trans hx)⟩
   · rintro ⟨x, rfl⟩
-    exact ⟨ULift.up x, rfl⟩
+    exact ⟨ULift.up x, LocallyRingedSpace.uliftMap_base_apply.{u}
+      (holomorphicStructureSheaf.locallyRingedSpaceHom f hf) x⟩
 
 variable (I X) in
 /-- The morphism attached to the identity map is the identity. -/
