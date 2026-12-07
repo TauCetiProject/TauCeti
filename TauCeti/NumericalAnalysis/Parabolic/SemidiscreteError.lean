@@ -70,7 +70,7 @@ theorem enorm_sub_le
       (sub_le_self ⟪-d s, x s⟫_ℝ hnonneg).trans (real_inner_le_norm (-d s) (x s))
   have hRu (s : ℝ) (hs : s ∈ Ici (0 : ℝ)) : HasDerivWithinAt Ru (Rdu s) (Ici 0) s :=
     (hRd s hs).hasDerivWithinAt (hu s hs).hasFDerivWithinAt.hasDerivWithinAt hs hR
-      (fun _ hv ↦ eq_zero_of_forall_apply_eq_zero_of_pos hpos hv)
+      (fun _ hv ↦ IsRitzProjection.eq_zero_of_pos_of_forall_apply_eq_zero hpos hv)
   -- Use the completion because `stronglyMeasurable_derivWithin_Ici` requires completeness.
   let C : H →L[ℝ] UniformSpace.Completion H := UniformSpace.Completion.toComplL
   let L := C.comp ι

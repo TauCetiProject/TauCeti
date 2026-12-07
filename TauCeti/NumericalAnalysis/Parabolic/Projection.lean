@@ -149,7 +149,7 @@ theorem existsUnique_isRitzProjection [FiniteDimensional ℝ S]
   exact ⟨R w, hR w, fun _ hr ↦ hr.unique hnd (hR w)⟩
 
 /-- A form positive on the nonzero vectors of `S` is left-nondegenerate on `S`. -/
-theorem eq_zero_of_forall_apply_eq_zero_of_pos
+theorem IsRitzProjection.eq_zero_of_pos_of_forall_apply_eq_zero
     (hpos : ∀ v ∈ S, v ≠ 0 → 0 < a v v) {r : V} (hr : r ∈ S)
     (h : ∀ χ ∈ S, a r χ = 0) : r = 0 := by
   by_contra hn
@@ -160,7 +160,7 @@ variable (a S) in
 theorem existsUnique_isRitzProjection_of_pos [FiniteDimensional ℝ S]
     (hpos : ∀ χ ∈ S, χ ≠ 0 → 0 < a χ χ) (w : V) : ∃! r, IsRitzProjection a S w r :=
   existsUnique_isRitzProjection a S
-    (fun _ hr ↦ eq_zero_of_forall_apply_eq_zero_of_pos hpos hr) w
+    (fun _ hr ↦ IsRitzProjection.eq_zero_of_pos_of_forall_apply_eq_zero hpos hr) w
 
 /-- On a finite-dimensional trial space with nondegenerate form, a trajectory of Ritz
 projections has derivative given by the Ritz projection of the original derivative. -/
