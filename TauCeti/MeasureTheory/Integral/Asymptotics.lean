@@ -42,7 +42,7 @@ A locally integrable exponential weight with sufficient logarithmic growth is in
 A function continuous on `[a, ∞)` with `f(t) = O(t^r)` at `+∞` lies in `Lᵖ` on `(a, ∞)`
 whenever `r p < -1` (`ContinuousOn.memLp_Ioi_of_isBigO_rpow`), while for `0 < p < ∞` a function
 bounded below by a positive constant at `+∞` lies in no such `Lᵖ`
-(`Asymptotics.IsBigO.not_memLp_Ioi_of_isBigO_one`).
+(`Asymptotics.IsBigO.not_memLp_Ioi`).
 -/
 
 public section
@@ -173,7 +173,7 @@ theorem _root_.ContinuousOn.memLp_Ioi_of_isBigO_rpow {E : Type*} [NormedAddCommG
 
 /-- For `0 < p < ∞`, a function bounded below by a positive constant at `+∞`, in the sense that
 `1 = O(f)`, does not lie in `Lᵖ` on any half-line `(a, ∞)`. -/
-theorem _root_.Asymptotics.IsBigO.not_memLp_Ioi_of_isBigO_one {E : Type*} [NormedAddCommGroup E]
+theorem _root_.Asymptotics.IsBigO.not_memLp_Ioi {E : Type*} [NormedAddCommGroup E]
     {f : ℝ → E} {a : ℝ} {p : ℝ≥0∞} (hO : (fun _ ↦ (1 : ℝ)) =O[atTop] f) (hp0 : p ≠ 0) (hp : p ≠ ∞) :
     ¬MemLp f p (volume.restrict (Ioi a)) := by
   intro hf

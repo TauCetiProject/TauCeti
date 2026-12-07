@@ -212,7 +212,7 @@ theorem not_memLp_sqrt_tailWeight_smul [NormedSpace ℝ E] (hne : ∀ᶠ s in at
     (hμ : (fun s : ℝ ↦ s⁻¹) =O[atTop] fun s ↦ ‖μ s‖) {q : ℝ≥0∞} (hq : q ≠ 0) (hq' : q ≠ ∞)
     (s₀ : ℝ) :
     ¬MemLp (fun s ↦ √(tailWeight γ c a s) • μ s) q (volume.restrict (Ioi s₀)) := by
-  refine IsBigO.not_memLp_Ioi_of_isBigO_one (IsBigO.of_norm_right ?_) hq hq'
+  refine IsBigO.not_memLp_Ioi (IsBigO.of_norm_right ?_) hq hq'
   refine ((id_isBigO_sqrt_tailWeight (c := c) (a := a) hne hγ).mul hμ).congr' ?_
     (Eventually.of_forall fun s ↦ ?_)
   · filter_upwards [eventually_gt_atTop 0] with s hs
