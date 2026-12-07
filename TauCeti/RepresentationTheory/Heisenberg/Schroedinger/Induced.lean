@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Coinduced
 public import Mathlib.RepresentationTheory.Stabilizer
 public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Basic
+public import TauCeti.Topology.Algebra.GroupExtension.FactorSet
 
 /-!
 # The Schrödinger representation as an induced representation
@@ -33,6 +34,13 @@ The image `H(Y)` is also a subgroup (`LinearMap.heisenbergLagrangian`) with the 
 subgroup is the same condition (`LinearMap.coindV_heisenbergLagrangian`), so the equivalence
 transports to `LinearMap.inducedSchroedingerSubgroupEquiv`.
 
+The section `u ↦ (0, (u, 0))` and the restriction `y ↦ (0, (0, y))` of
+`LinearMap.heisenbergLagrangianHom` to `Y` are the position and modulation homomorphisms
+`LinearMap.heisenbergPositionHom` and `LinearMap.heisenbergModulationHom`. For a representation
+`ρ` with central character `ψ`, the operators `σ(x) = ρ(0, (x, 0))` and `τ(y) = ρ(0, (0, y))`
+satisfy the Heisenberg commutation relation `σ(x) τ(y) = ψ(B x y) τ(y) σ(x)`
+(`LinearMap.apply_heisenbergPositionHom_heisenbergModulationHom`).
+
 This is the algebraic part of the induced model: smoothness and compact support modulo `H(Y)`
 correspond to local constancy and compact support of `φ` at a nonarchimedean place, which is
 `TauCeti.RepresentationTheory.Heisenberg.Schroedinger.CompactInduction`.
@@ -41,6 +49,8 @@ correspond to local constancy and compact support of `φ` at a nonarchimedean pl
 
 * `LinearMap.heisenbergLagrangianHom`: the inclusion `(t, y) ↦ (t, (0, y))` of `C × Y` into the
   Heisenberg group.
+* `LinearMap.heisenbergPositionHom`, `LinearMap.heisenbergModulationHom`: the position elements
+  `x ↦ (0, (x, 0))` and the modulation elements `y ↦ (0, (0, y))` of the Heisenberg group.
 * `AddChar.lagrangianCharacter`: the character `(t, y) ↦ ψ t` of `C × Y` acting on `V`.
 * `LinearMap.inducedSchroedingerEquiv`: covariant functions on the Heisenberg group are functions
   on `X`, by evaluation on the section `u ↦ (0, (u, 0))`.
@@ -54,6 +64,11 @@ correspond to local constancy and compact support of `φ` at a nonarchimedean pl
   `C × Y` is the subgroup `H(Y)` of elements `(t, (0, y))`.
 * `LinearMap.heisenbergLagrangianHom_mul_section`: every element is a product
   `(t + ½ B x y, (0, y)) · (0, (x, 0))` of an element of `H(Y)` and one of the section.
+* `LinearMap.heisenbergPositionHom_mul_eq`: the product of a position element with an arbitrary
+  element, `(0, (u, 0)) (t, (x, y)) = (t + B u y + ½ B x y, 0) (0, (0, y)) (0, (u + x, 0))`.
+* `LinearMap.apply_heisenbergPositionHom_heisenbergModulationHom`,
+  `LinearMap.apply_heisenbergModulationHom_heisenbergPositionHom`: the Heisenberg commutation
+  relations for a representation with central character `ψ`.
 * `LinearMap.inducedSchroedingerEquiv_apply`: the equivalence is `f ↦ (u ↦ f (0, (u, 0)))`.
 * `LinearMap.inducedSchroedingerEquiv_symm_apply`: its inverse is
   `φ ↦ ((t, (x, y)) ↦ ψ (t + ½ B x y) φ x)`; in particular `f (t, (u, 0)) = ψ t φ u`.
@@ -140,6 +155,126 @@ theorem heisenbergLagrangianHom_mul_section
       ⟨1, ofAdd (h.right.toAdd.1, 0)⟩ = h := by
   rw [halfForm_mul_eq]
   refine FactorSet.Extension.ext ?_ ?_ <;> simp
+
+/-- The position elements `x ↦ (0, (x, 0))` of the Heisenberg group of `B`, the section
+`u ↦ (0, (u, 0))` of the induced model. -/
+def heisenbergPositionHom :
+    Multiplicative X →*
+      (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension where
+  toFun x := ⟨1, ofAdd (x.toAdd, 0)⟩
+  map_one' := rfl
+  map_mul' x x' := by
+    rw [halfForm_mul_eq]
+    refine FactorSet.Extension.ext ?_ ?_ <;> simp
+
+/-- `x ↦ (0, (x, 0))`. -/
+@[simp]
+theorem heisenbergPositionHom_apply (x : Multiplicative X) :
+    B.heisenbergPositionHom x = ⟨1, ofAdd (x.toAdd, 0)⟩ :=
+  (rfl)
+
+/-- The modulation elements `y ↦ (0, (0, y))` of the Heisenberg group of `B`, the restriction of
+`LinearMap.heisenbergLagrangianHom` to `Y`. -/
+def heisenbergModulationHom :
+    Multiplicative Y →*
+      (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension where
+  toFun y := ⟨1, ofAdd (0, y.toAdd)⟩
+  map_one' := rfl
+  map_mul' y y' := by
+    rw [halfForm_mul_eq]
+    refine FactorSet.Extension.ext ?_ ?_ <;> simp
+
+/-- `y ↦ (0, (0, y))`. -/
+@[simp]
+theorem heisenbergModulationHom_apply (y : Multiplicative Y) :
+    B.heisenbergModulationHom y = ⟨1, ofAdd (0, y.toAdd)⟩ :=
+  (rfl)
+
+/-- `(0, (u, 0)) (t, (x, y)) = (t + B u y + ½ B x y, 0) (0, (0, y)) (0, (u + x, 0))`. -/
+theorem heisenbergPositionHom_mul_eq (u : X)
+    (p : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension) :
+    B.heisenbergPositionHom (ofAdd u) * p =
+      FactorSet.inl _ (ofAdd (p.left.toAdd + B u p.right.toAdd.2 +
+          ⅟(2 : R) • B p.right.toAdd.1 p.right.toAdd.2)) *
+        (B.heisenbergModulationHom (ofAdd p.right.toAdd.2) *
+          B.heisenbergPositionHom (ofAdd (u + p.right.toAdd.1))) := by
+  refine FactorSet.Extension.ext (toAdd.injective ?_) ?_
+  · -- `b - ½ b = ½ b`.
+    have h : B u p.right.toAdd.2 + -(⅟(2 : R) • B u p.right.toAdd.2) =
+        ⅟(2 : R) • B u p.right.toAdd.2 := by
+      rw [← sub_eq_add_neg, sub_eq_iff_eq_add, ← add_smul, invOf_two_add_invOf_two, one_smul]
+    simp [BilinMap.bilinearFactorSet_apply, polarizedForm_apply, add_assoc, h]
+  · refine toAdd.injective (Prod.ext ?_ ?_) <;> simp
+
+section Continuous
+
+variable [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace C]
+
+/-- The position elements depend continuously on `x`, for the product topology on the Heisenberg
+group. -/
+theorem continuous_heisenbergPositionHom : Continuous B.heisenbergPositionHom :=
+  FactorSet.Extension.isInducing_leftRight.continuous_iff.2 <|
+    continuous_const.prodMk (continuous_ofAdd.comp (continuous_toAdd.prodMk continuous_const))
+
+/-- The modulation elements depend continuously on `y`, for the product topology on the
+Heisenberg group. -/
+theorem continuous_heisenbergModulationHom : Continuous B.heisenbergModulationHom :=
+  FactorSet.Extension.isInducing_leftRight.continuous_iff.2 <|
+    continuous_const.prodMk (continuous_ofAdd.comp (continuous_const.prodMk continuous_toAdd))
+
+end Continuous
+
+section Commutation
+
+variable {B} {E : Type*} [AddCommMonoid E] [Module k E] {ψ : AddChar C k}
+  {ρ : Representation k
+    (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension E}
+
+/-- The action of a position element on `ρ p ξ`, for a representation `ρ` with central character
+`ψ`, read off from `LinearMap.heisenbergPositionHom_mul_eq`. -/
+theorem apply_heisenbergPositionHom_apply
+    (hρ : ∀ (t : C) (ξ : E), ρ (FactorSet.inl _ (ofAdd t)) ξ = ψ t • ξ) (u : X)
+    (p : (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension)
+    (ξ : E) :
+    ρ (B.heisenbergPositionHom (ofAdd u)) (ρ p ξ) =
+      ψ (p.left.toAdd + B u p.right.toAdd.2 + ⅟(2 : R) • B p.right.toAdd.1 p.right.toAdd.2) •
+        ρ (B.heisenbergModulationHom (ofAdd p.right.toAdd.2))
+          (ρ (B.heisenbergPositionHom (ofAdd (u + p.right.toAdd.1))) ξ) := by
+  rw [← mul_apply_eq_comp, ← map_mul, heisenbergPositionHom_mul_eq, map_mul,
+    mul_apply_eq_comp, hρ, map_mul, mul_apply_eq_comp]
+
+/-- **The Heisenberg commutation relation** `σ(x) τ(y) = ψ(B x y) τ(y) σ(x)` for the position
+operators `σ(x) = ρ(0, (x, 0))` and modulation operators `τ(y) = ρ(0, (0, y))` of a representation
+`ρ` with central character `ψ`. -/
+theorem apply_heisenbergPositionHom_heisenbergModulationHom
+    (hρ : ∀ (t : C) (ξ : E), ρ (FactorSet.inl _ (ofAdd t)) ξ = ψ t • ξ) (x : X) (y : Y)
+    (ξ : E) :
+    ρ (B.heisenbergPositionHom (ofAdd x)) (ρ (B.heisenbergModulationHom (ofAdd y)) ξ) =
+      ψ (B x y) •
+        ρ (B.heisenbergModulationHom (ofAdd y)) (ρ (B.heisenbergPositionHom (ofAdd x)) ξ) := by
+  simpa using apply_heisenbergPositionHom_apply hρ x (B.heisenbergModulationHom (ofAdd y)) ξ
+
+/-- The Heisenberg commutation relation in the order `τ(y) σ(x) = ψ(B (-x) y) σ(x) τ(y)`. -/
+theorem apply_heisenbergModulationHom_heisenbergPositionHom
+    (hρ : ∀ (t : C) (ξ : E), ρ (FactorSet.inl _ (ofAdd t)) ξ = ψ t • ξ) (x : X) (y : Y)
+    (ξ : E) :
+    ρ (B.heisenbergModulationHom (ofAdd y)) (ρ (B.heisenbergPositionHom (ofAdd x)) ξ) =
+      ψ (B (-x) y) •
+        ρ (B.heisenbergPositionHom (ofAdd x)) (ρ (B.heisenbergModulationHom (ofAdd y)) ξ) := by
+  have h := congrArg (ρ (B.heisenbergPositionHom (ofAdd x)))
+    (apply_heisenbergPositionHom_heisenbergModulationHom hρ (-x) y
+      (ρ (B.heisenbergPositionHom (ofAdd x)) ξ))
+  rwa [ofAdd_neg, map_inv, Representation.inv_self_apply, Representation.self_inv_apply,
+    map_smul] at h
+
+/-- The modulation operators `τ(y) = ρ(0, (0, y))` commute with each other. -/
+theorem apply_heisenbergModulationHom_comm (y y' : Multiplicative Y) (ξ : E) :
+    ρ (B.heisenbergModulationHom y) (ρ (B.heisenbergModulationHom y') ξ) =
+      ρ (B.heisenbergModulationHom y') (ρ (B.heisenbergModulationHom y) ξ) := by
+  rw [← mul_apply_eq_comp, ← map_mul, ← map_mul, mul_comm, map_mul, map_mul,
+    mul_apply_eq_comp]
+
+end Commutation
 
 variable (ψ : AddChar C k) (V : Type*) [AddCommMonoid V] [Module k V]
 
