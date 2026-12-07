@@ -92,8 +92,8 @@ private theorem toEuclideanLin_sub_rangeProj_mul_eq_of_truncSVD (A : Matrix m n 
       congrArg ContinuousLinearMap.toLinearMap
         (ContinuousLinearMap.starProjection_orthogonal_range_comp
           (toEuclideanLin (A * Ω)).toContinuousLinearMap)
-  rw [LinearMap.comp_sub, toLpLin_mul_same 2 (A * Ω) R, ← LinearMap.comp_assoc,
-    ← LinearMap.comp_assoc, hzero, LinearMap.zero_comp, LinearMap.zero_comp, sub_zero]
+  simp only [LinearMap.comp_sub, toLpLin_mul_same 2 (A * Ω) R, ← LinearMap.comp_assoc,
+    hzero, LinearMap.zero_comp, sub_zero]
   simp only [map_sub, toLpLin_mul_same, toEuclideanLin_rangeProj,
     Submodule.starProjection_orthogonal, ContinuousLinearMap.toLinearMap_sub,
     ContinuousLinearMap.coe_id, LinearMap.sub_comp, LinearMap.id_comp]
@@ -182,9 +182,9 @@ theorem rangeFinder_error_le_frobenius (A : Matrix m n 𝕜) (k : ℕ) (Ω : Mat
       LinearMap.comp_zero] using congrArg RCLike.re htrace
   have hpyth := TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_add_of_re_trace_adjoint_comp_eq_zero
     horth
-  rw [← frobenius_norm_sub_truncSVD_sq, ← frobenius_toEuclideanLin,
-    ← frobenius_toEuclideanLin, ← frobenius_toEuclideanLin,
-    toEuclideanLin_sub_rangeProj_mul_eq_of_truncSVD A k Ω R hR]
+  rw [← frobenius_norm_sub_truncSVD_sq]
+  simp only [← frobenius_toEuclideanLin]
+  rw [toEuclideanLin_sub_rangeProj_mul_eq_of_truncSVD A k Ω R hR]
   calc
     _ ≤ N (E - F ∘ₗ K.starProjection.toLinearMap) ^ 2 :=
       pow_le_pow_left₀ (apply_nonneg N _) (N.map_starProjection_comp_le _ _) 2

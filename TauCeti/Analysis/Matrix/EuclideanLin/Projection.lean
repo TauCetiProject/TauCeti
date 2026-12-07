@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Matrix.EuclideanLin
-import TauCeti.Algebra.Module.Projective.Schanuel
+import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.Analysis.InnerProductSpace.RangeProjection
 
 /-!
@@ -75,10 +75,16 @@ theorem _root_.IsStarProjection.eq_rangeProj_iff {P : Matrix n n 𝕜} (hP : IsS
 /-- The column-space projector factors through the original matrix. -/
 theorem exists_rangeProj_eq_mul (B : Matrix n m 𝕜) :
     ∃ M : Matrix m n 𝕜, rangeProj B = B * M := by
-  obtain ⟨f, hf⟩ := TauCeti.exists_comp_eq_of_range_le
-    (a := toEuclideanLin (rangeProj B)) (b := toEuclideanLin B)
-    (by simp only [toEuclideanLin_rangeProj, Submodule.range_starProjection]; exact le_rfl)
-  refine ⟨toEuclideanLin.symm f, toEuclideanLin.injective ?_⟩
-  simpa only [toLpLin_mul_same, LinearEquiv.apply_symm_apply] using hf.symm
+  obtain ⟨M, hM⟩ := exists_mul_eq_of_range_le (L := B) (L' := rangeProj B) fun j ↦ by
+    obtain ⟨v, hv⟩ := (rangeProj B).col_mem_range_mulVecLin j
+    have hmem : toEuclideanLin (rangeProj B) (WithLp.toLp 2 v) ∈
+        LinearMap.range (toEuclideanLin B) := by
+      rw [toEuclideanLin_rangeProj]
+      exact Submodule.starProjection_apply_mem _ _
+    obtain ⟨w, hw⟩ := hmem
+    refine ⟨WithLp.ofLp w, ?_⟩
+    simpa only [ofLp_toLpLin, WithLp.ofLp_toLp, ← mulVecLin_apply, hv] using
+      congrArg WithLp.ofLp hw
+  exact ⟨M, hM.symm⟩
 
 end Matrix
