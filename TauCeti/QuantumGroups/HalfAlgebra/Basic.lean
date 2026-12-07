@@ -85,6 +85,18 @@ theorem halfMk_ι (i : I) : halfMk χ hχ (ι R i) = halfGenerator χ hχ i := b
 theorem halfMk_surjective : Function.Surjective (halfMk χ hχ) :=
   Ideal.Quotient.mkₐ_surjective R (halfIdeal χ hχ)
 
+/-- The simple generators generate the half algebra. -/
+theorem adjoin_range_halfGenerator : Algebra.adjoin R (Set.range (halfGenerator χ hχ)) = ⊤ := by
+  have hlift : FreeAlgebra.lift R (halfGenerator χ hχ) = halfMk χ hχ :=
+    FreeAlgebra.hom_ext (funext fun i => by simp)
+  rw [Algebra.adjoin_range_eq_range_freeAlgebra_lift, hlift,
+    (halfMk χ hχ).range_eq_top.mpr (halfMk_surjective χ hχ)]
+
+/-- The quotient map sends a free word to the corresponding word in the simple generators. -/
+theorem halfMk_list_prod_map_ι (w : List I) :
+    halfMk χ hχ (w.map (ι R)).prod = (w.map (halfGenerator χ hχ)).prod := by
+  simp [map_list_prod, List.map_map, Function.comp_def]
+
 /-- A representative vanishes precisely when it is in the radical. -/
 @[simp]
 theorem halfMk_eq_zero_iff (x : FreeAlgebra R I) :
@@ -157,6 +169,12 @@ def halfPairing : LinearMap.BilinForm R (Half χ hχ) :=
 @[simp↓]
 theorem halfPairing_halfMk (x y : FreeAlgebra R I) :
     halfPairing χ hχ (halfMk χ hχ x) (halfMk χ hχ y) = freePairing χ x y := by rfl
+
+/-- The pairing of two words in the simple generators is the free pairing of those words. -/
+theorem halfPairing_list_prod_map_halfGenerator (u v : List I) :
+    halfPairing χ hχ (u.map (halfGenerator χ hχ)).prod (v.map (halfGenerator χ hχ)).prod =
+      freePairing χ (u.map (ι R)).prod (v.map (ι R)).prod := by
+  rw [← halfMk_list_prod_map_ι, ← halfMk_list_prod_map_ι, halfPairing_halfMk]
 
 /-- The descended pairing is symmetric. -/
 theorem isSymm_halfPairing : (halfPairing χ hχ).IsSymm := by
