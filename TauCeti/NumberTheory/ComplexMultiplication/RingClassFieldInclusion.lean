@@ -15,10 +15,12 @@ public import TauCeti.NumberTheory.NumberField.GeneratedField.Splitting
 /-!
 # Ideal class invariants in the embedded ring class field
 
-For every nonzero fractional ideal `I`, the field `K(j(I))` lies in the image of the ring
-class field under each `K`-algebra embedding into `ℂ`. At almost every rational prime splitting
-completely in the ring class field, Kronecker’s congruence fixes the reduced invariant under
-Frobenius. Bauer’s criterion then gives the inclusion.
+Let `O` be an order in an imaginary quadratic field `K`. For every nonzero fractional ideal
+`I` of `O`, the field `K(j(I))` lies in the image of the ring class field under each
+`K`-algebra embedding into `ℂ`. For an invertible ideal, the same inclusion is stated directly
+for its class in `Pic O`, so it applies without choosing an ideal representative. This gives
+one inclusion in the identification of the ring class field of `O` with the field generated
+over `K` by the singular modulus of a proper invertible ideal.
 
 ## Provenance
 
