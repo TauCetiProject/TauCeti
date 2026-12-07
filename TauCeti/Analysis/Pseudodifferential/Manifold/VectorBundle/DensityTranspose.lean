@@ -47,6 +47,18 @@ is compatible with composition
 kernel of `Pᵗ` is the Schwartz kernel of `P` with its two variables swapped
 (`TauCeti.BundleTest.sectionSchwartzKernel_densityTranspose_sectionPseudodifferentialCLM`).
 
+**Proper support.** Since `P` is properly supported, so is `Pᵗ`, because density transposition
+exchanges the two halves of proper support
+(`ContinuousLinearMap.IsDensityTranspose.forall_exists_tsupport_subset_iff`,
+`ContinuousLinearMap.IsDensityTranspose.forall_exists_apply_eq_zero_iff`). Thus `Pᵗ` sends the
+dual-density tests supported in a compact set into a fixed compact set
+(`exists_isCompact_forall_tsupport_densityTranspose_sectionPseudodifferentialCLM_subset`),
+and its values on a compact set only depend on the test near a fixed compact set
+(`exists_isCompact_forall_densityTranspose_sectionPseudodifferentialCLM_apply_eq_zero`).
+Consequently the action of `P` on distributional sections sends those of compact support to
+distributional sections of compact support
+(`TauCeti.BundleTest.isCompact_dsupport_extendBundleDistributionCLM_sectionPseudodifferentialCLM`).
+
 ## The construction
 
 Choose smooth fibre metrics on `E` and `F` invariant under multiplication by `i`, the real parts of
@@ -72,8 +84,8 @@ transpose of `P`; it is the only one (`ContinuousLinearMap.IsDensityTranspose.un
   Springer, 1990, §5.2 (the kernel of the transpose) and §6.3 (distributional sections of vector
   bundles, and the transpose of an operator acting on them).
 * L. Hörmander, *The Analysis of Linear Partial Differential Operators III*, Springer, 1985, §18.1
-  (pseudodifferential operators between sections of vector bundles, their adjoints and their action
-  on distributional sections).
+  (pseudodifferential operators between sections of vector bundles, their adjoints, their action
+  on distributional sections, and properly supported operators).
 -/
 
 public section
@@ -370,5 +382,58 @@ theorem sectionSchwartzKernel_densityTranspose_sectionPseudodifferentialCLM
   rw [sectionPseudodifferentialKernel_eq_sectionSchwartzKernel]
   exact (isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP)
     |>.sectionSchwartzKernel_apply_eq_transposeKernel Φ
+
+/-! ### Proper support of the density transpose -/
+
+/-- **The density transpose of a pseudodifferential operator has compactly supported outputs.** On
+a σ-compact manifold of positive dimension, let `Pᵗ` be the density transpose of a classical
+pseudodifferential operator `P : Γ(E) → Γ(F)`. For every compact `K ⊆ M` there is a compact
+`K' ⊆ M` containing the supports of the `Pᵗ φ` for all dual-density tests `φ` of `F` supported in
+`K`. -/
+theorem exists_isCompact_forall_tsupport_densityTranspose_sectionPseudodifferentialCLM_subset
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) {K : Set M} (hK : IsCompact K) :
+    ∃ K' : Set M, IsCompact K' ∧ ∀ φ : DualDensityTest 𝓘(ℝ, CoordinateSpace n) M W F,
+      closure {x | φ x ≠ 0} ⊆ K →
+        closure {x | (sectionPseudodifferentialCLM P hP).densityTranspose φ x ≠ 0} ⊆ K' := by
+  refine (isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP
+    |>.forall_exists_tsupport_subset_iff.2 ?_) K hK
+  refine (ContinuousLinearMap.forall_isCompact_dsupport_sectionSchwartzKernel_inter_prod_univ_iff
+    _).1 fun _ hK ↦ ?_
+  rw [← sectionPseudodifferentialKernel_eq_sectionSchwartzKernel hP]
+  exact isCompact_dsupport_sectionPseudodifferentialKernel_inter_prod_univ hP hK
+
+open Filter Topology in
+/-- **The density transpose of a pseudodifferential operator has finite propagation.** On a
+σ-compact manifold of positive dimension, let `Pᵗ` be the density transpose of a classical
+pseudodifferential operator `P : Γ(E) → Γ(F)`. For every compact `L ⊆ M` there is a compact
+`L' ⊆ M` such that `Pᵗ φ` vanishes on `L` whenever the dual-density test `φ` of `F` vanishes near
+`L'`. -/
+theorem exists_isCompact_forall_densityTranspose_sectionPseudodifferentialCLM_apply_eq_zero
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) {L : Set M} (hL : IsCompact L) :
+    ∃ L' : Set M, IsCompact L' ∧ ∀ φ : DualDensityTest 𝓘(ℝ, CoordinateSpace n) M W F,
+      (∀ᶠ x in 𝓝ˢ L', φ x = 0) →
+        ∀ y ∈ L, (sectionPseudodifferentialCLM P hP).densityTranspose φ y = 0 := by
+  refine (isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP
+    |>.forall_exists_apply_eq_zero_iff.2 ?_) L hL
+  refine (ContinuousLinearMap.forall_isCompact_dsupport_sectionSchwartzKernel_inter_univ_prod_iff
+    _).1 fun _ hL ↦ ?_
+  rw [← sectionPseudodifferentialKernel_eq_sectionSchwartzKernel hP]
+  exact isCompact_dsupport_sectionPseudodifferentialKernel_inter_univ_prod hP hL
+
+/-- **Pseudodifferential operators preserve compactly supported distributional sections.** On a
+σ-compact manifold of positive dimension, the action `T ↦ T ∘ Pᵗ` of a classical
+pseudodifferential operator `P : Γ(E) → Γ(F)` on distributional sections
+(`ContinuousLinearMap.extendBundleDistributionCLM`) sends a distributional section of `E` of
+compact support to a distributional section of `F` of compact support. -/
+theorem isCompact_dsupport_extendBundleDistributionCLM_sectionPseudodifferentialCLM
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    {T : BundleDistribution 𝓘(ℝ, CoordinateSpace n) M V E} (hT : IsCompact (dsupport T)) :
+    IsCompact (dsupport ((sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM T)) := by
+  refine (isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP
+    |>.isCompact_dsupport_extendBundleDistributionCLM ?_ hT)
+  refine (ContinuousLinearMap.forall_isCompact_dsupport_sectionSchwartzKernel_inter_univ_prod_iff
+    _).1 fun _ hL ↦ ?_
+  rw [← sectionPseudodifferentialKernel_eq_sectionSchwartzKernel hP]
+  exact isCompact_dsupport_sectionPseudodifferentialKernel_inter_univ_prod hP hL
 
 end TauCeti.BundleTest
