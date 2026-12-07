@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Global
+import TauCeti.Data.ENNReal.Mul
 
 /-!
 # Semiclassical symbol classes `S^m_δ`
@@ -23,7 +24,7 @@ is bounded uniformly in `h ∈ I` and `ξ` for every degree `k`: each derivative
 `h ^ (δ k)`-weighted suprema over `h ∈ I` of the symbol seminorms `TauCeti.symbolSeminorm` of the
 members. A member may vary on the frequency scale `h ^ (-δ)`, as the moving bump
 `ξ ↦ φ (h ^ (-δ) • (ξ - ω))` does; the type `δ = 0` is the case of families bounded in `S^m`, such
-as the rescalings `h ↦ a (h • ·)` of a symbol `a` of order `0` that enter semiclassical
+as the rescalings `h ↦ a (h • ·)` of a symbol `a` of order `m ≥ 0` that enter semiclassical
 quantization.
 
 ## Main results
@@ -40,8 +41,8 @@ quantization.
   lies in every `S^m_δ` with `δ ≥ 0`, over parameters in `[0, 1]`;
 * `TauCeti.semiclassicalSymbolSeminorm_comp_smul_le`,
   `TauCeti.IsGlobalSymbol.isSemiclassicalSymbol_comp_smul`: the rescaled family
-  `h ↦ a (h • ·)` of a symbol of order `0` lies in `S^0_0`, with seminorms no larger than those of
-  `a`.
+  `h ↦ a (h • ·)` of a symbol of order `m ≥ 0` lies in `S^m_0`, with seminorms no larger than
+  those of `a`.
 
 ## References
 
@@ -98,6 +99,12 @@ theorem semiclassicalSymbolSeminorm_mono (hJI : J ⊆ I) :
     semiclassicalSymbolSeminorm J δ m k a ≤ semiclassicalSymbolSeminorm I δ m k a :=
   semiclassicalSymbolSeminorm_le_iff.2 fun _ hh ↦
     ofReal_mul_symbolSeminorm_le_semiclassicalSymbolSeminorm (hJI hh)
+
+/-- The seminorms of the zero family vanish. -/
+@[simp]
+theorem semiclassicalSymbolSeminorm_zero (I : Set ℝ) (δ m : ℝ) (k : ℕ) :
+    semiclassicalSymbolSeminorm I δ m k (0 : ℝ → E → F) = 0 := by
+  simp [semiclassicalSymbolSeminorm]
 
 /-- The seminorms are invariant under negation. -/
 @[simp]
@@ -248,9 +255,13 @@ theorem bilinear (ha : IsSemiclassicalSymbol I δ m a) (hb : IsSemiclassicalSymb
     IsSemiclassicalSymbol I δ (m + n) fun h ξ ↦ B (a h ξ) (b h ξ) := by
   refine ⟨fun h hh ↦ B.isBoundedBilinearMap.contDiff.comp ((ha.1 h hh).prodMk (hb.1 h hh)),
     fun k ↦ ?_⟩
-  exact ne_top_of_le_ne_top (mul_sum_choose_mul_mul_ne_top eNorm_ne_top ha.2 hb.2 k)
+  exact ne_top_of_le_ne_top (ENNReal.mul_sum_choose_mul_mul_ne_top eNorm_ne_top ha.2 hb.2 k)
     (semiclassicalSymbolSeminorm_bilinear_le hI B (fun h hh ↦ (ha.1 h hh).of_le (by simp))
       (fun h hh ↦ (hb.1 h hh).of_le (by simp)))
+
+/-- The zero family lies in every `S^m_δ`. -/
+theorem zero : IsSemiclassicalSymbol I δ m (0 : ℝ → E → F) :=
+  ⟨fun _ _ ↦ contDiff_const, fun k ↦ by simp⟩
 
 theorem add {a₁ a₂ : ℝ → E → F} (h₁ : IsSemiclassicalSymbol I δ m a₁)
     (h₂ : IsSemiclassicalSymbol I δ m a₂) : IsSemiclassicalSymbol I δ m (a₁ + a₂) := by
@@ -286,19 +297,20 @@ theorem IsGlobalSymbol.isSemiclassicalSymbol_const {a : E → F} (ha : IsGlobalS
   refine mul_le_of_le_one_left (by positivity) (ENNReal.ofReal_le_one.2 ?_)
   exact Real.rpow_le_one h0 h1 (by positivity)
 
-/-- **Rescaling is uniformly bounded on `S^0`.** For parameters with `|h| ≤ 1`, the rescaled family
-`h ↦ a (h • ·)` has `S^0_0` seminorms no larger than the `S^0` seminorms of `a`. -/
-theorem semiclassicalSymbolSeminorm_comp_smul_le (hI : I ⊆ Icc (-1) 1) (k : ℕ) (a : E → F) :
-    semiclassicalSymbolSeminorm I 0 0 k (fun h ξ ↦ a (h • ξ)) ≤ symbolSeminorm 0 k a :=
+/-- **Rescaling is uniformly bounded on `S^m` for `m ≥ 0`.** For parameters with `|h| ≤ 1`, the
+rescaled family `h ↦ a (h • ·)` has `S^m_0` seminorms no larger than the `S^m` seminorms of `a`. -/
+theorem semiclassicalSymbolSeminorm_comp_smul_le (hm : 0 ≤ m) (hI : I ⊆ Icc (-1) 1) (k : ℕ)
+    (a : E → F) :
+    semiclassicalSymbolSeminorm I 0 m k (fun h ξ ↦ a (h • ξ)) ≤ symbolSeminorm m k a :=
   semiclassicalSymbolSeminorm_le_iff.2 fun _ hh ↦ by
-    simpa using symbolSeminorm_comp_smul_le (abs_le.2 (hI hh)) k a
+    simpa using symbolSeminorm_comp_smul_le hm (abs_le.2 (hI hh)) k a
 
-/-- The rescaled family `h ↦ a (h • ·)` of a symbol `a` of order `0`, over parameters with
-`|h| ≤ 1`, lies in `S^0_0`. -/
-theorem IsGlobalSymbol.isSemiclassicalSymbol_comp_smul {a : E → F} (ha : IsGlobalSymbol 0 a)
-    (hI : I ⊆ Icc (-1) 1) : IsSemiclassicalSymbol I 0 0 fun h ξ ↦ a (h • ξ) :=
+/-- The rescaled family `h ↦ a (h • ·)` of a symbol `a` of order `m ≥ 0`, over parameters with
+`|h| ≤ 1`, lies in `S^m_0`. -/
+theorem IsGlobalSymbol.isSemiclassicalSymbol_comp_smul {a : E → F} (ha : IsGlobalSymbol m a)
+    (hm : 0 ≤ m) (hI : I ⊆ Icc (-1) 1) : IsSemiclassicalSymbol I 0 m fun h ξ ↦ a (h • ξ) :=
   ⟨fun h _ ↦ ha.contDiff.comp (contDiff_const_smul h), fun k ↦
     ne_top_of_le_ne_top (ha.symbolSeminorm_ne_top k)
-      (semiclassicalSymbolSeminorm_comp_smul_le hI k a)⟩
+      (semiclassicalSymbolSeminorm_comp_smul_le hm hI k a)⟩
 
 end TauCeti

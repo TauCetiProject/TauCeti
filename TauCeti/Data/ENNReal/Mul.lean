@@ -46,6 +46,8 @@ The file also records how real linear combinations convert to `ℝ≥0∞` via `
   multiple of such a linear combination, read in `ℝ≥0∞`.
 * `ENNReal.ofReal_mul_add_mul`: `ENNReal.ofReal` distributes over `c * (x + y * z)` for
   nonnegative `x`, `y` and `z`.
+* `ENNReal.mul_sum_choose_mul_mul_ne_top`: a Leibniz-type bound
+  `c ∑_{i ≤ k} (k choose i) s_i t_(k-i)` with finite factors is finite.
 
 ## References
 
@@ -272,5 +274,12 @@ theorem ofReal_mul_add_mul {c x y z : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (hz : 0
   · have hle : c * (x + y * z) ≤ 0 := mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge hc)
       (add_nonneg hx (mul_nonneg hy hz))
     rw [ENNReal.ofReal_of_nonpos hle, ENNReal.ofReal_of_nonpos (le_of_not_ge hc), zero_mul]
+
+/-- A Leibniz-type bound `c ∑_{i ≤ k} (k choose i) s_i t_(k-i)` is finite when `c` and every `s_i`
+and `t_i` are. -/
+theorem mul_sum_choose_mul_mul_ne_top {c : ℝ≥0∞} {s t : ℕ → ℝ≥0∞} (hc : c ≠ ∞)
+    (hs : ∀ i, s i ≠ ∞) (ht : ∀ i, t i ≠ ∞) (k : ℕ) :
+    c * ∑ i ∈ Finset.range (k + 1), (k.choose i : ℝ≥0∞) * s i * t (k - i) ≠ ∞ :=
+  mul_ne_top hc (sum_ne_top.2 fun i _ ↦ mul_ne_top (mul_ne_top (natCast_ne_top _) (hs i)) (ht _))
 
 end ENNReal

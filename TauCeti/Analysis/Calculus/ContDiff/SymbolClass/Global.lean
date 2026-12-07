@@ -10,8 +10,11 @@ public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
+import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
+import TauCeti.Data.ENNReal.Mul
 
 /-!
 # Global symbol classes `S^m`
@@ -43,7 +46,7 @@ point and are measured by seminorms, so that the operations below are continuous
   `SchwartzMap.seminorm_le_toReal_symbolSeminorm`, `SchwartzMap.symbolSeminorm_le_seminorm` compare
   the two families of seminorms, so that the topologies agree;
 * `TauCeti.symbolSeminorm_comp_smul_le`: rescaling `a ↦ a (h • ·)` with `|h| ≤ 1` does not
-  increase the seminorms of order `0`, because `|h| ⟨ξ⟩ ≤ ⟨h ξ⟩`;
+  increase the seminorms of order `m ≥ 0`, because `|h| ⟨ξ⟩ ≤ ⟨h ξ⟩` and `⟨h ξ⟩ ≤ ⟨ξ⟩`;
 * examples: constants (`TauCeti.isGlobalSymbol_const`) have order `0` and, in positive dimension,
   no negative order (`TauCeti.not_isGlobalSymbol_const`); continuous linear maps have order `1`
   (`ContinuousLinearMap.isGlobalSymbol`); `(1 + ‖ξ‖ ^ 2) ^ (s / 2)` has order `s`
@@ -160,6 +163,11 @@ theorem symbolSeminorm_add_le {a₁ a₂ : E → F} (h₁ : ContDiff ℝ k a₁)
   rw [mul_add, ENNReal.ofReal_add (by positivity) (by positivity)]
   exact add_le_add (ofReal_le_symbolSeminorm m k a₁ ξ) (ofReal_le_symbolSeminorm m k a₂ ξ)
 
+/-- The symbol seminorms of the zero map vanish. -/
+@[simp]
+theorem symbolSeminorm_zero (m : ℝ) (k : ℕ) : symbolSeminorm m k (0 : E → F) = 0 := by
+  simp [symbolSeminorm]
+
 /-- The symbol seminorms are invariant under negation. -/
 @[simp]
 theorem symbolSeminorm_neg (m : ℝ) (k : ℕ) (a : E → F) :
@@ -222,14 +230,6 @@ theorem symbolSeminorm_bilinear_le (B : F →L[ℝ] G →L[ℝ] H) (ha : ContDif
         · exact ofReal_le_symbolSeminorm m i a ξ
         · exact ofReal_le_symbolSeminorm n (k - i) b ξ
 
-/-- The Leibniz bound `c ∑_{i ≤ k} (k choose i) s_i t_(k-i)` of
-`TauCeti.symbolSeminorm_bilinear_le` is finite when `c` and every `s_i` and `t_i` are. -/
-theorem mul_sum_choose_mul_mul_ne_top {c : ℝ≥0∞} {s t : ℕ → ℝ≥0∞} (hc : c ≠ ⊤)
-    (hs : ∀ i, s i ≠ ⊤) (ht : ∀ i, t i ≠ ⊤) (k : ℕ) :
-    c * ∑ i ∈ range (k + 1), (k.choose i : ℝ≥0∞) * s i * t (k - i) ≠ ⊤ :=
-  ENNReal.mul_ne_top hc (ENNReal.sum_ne_top.2 fun i _ ↦
-    ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) (hs i)) (ht _))
-
 /-! ### The class `S^m` -/
 
 /-- A map `a : E → F` is a **global symbol of order `m`**, `a ∈ S^m`, if it is smooth and all of
@@ -279,7 +279,7 @@ theorem iteratedFDeriv (ha : IsGlobalSymbol m a) (r : ℕ) :
 theorem bilinear (ha : IsGlobalSymbol m a) (hb : IsGlobalSymbol n b) (B : F →L[ℝ] G →L[ℝ] H) :
     IsGlobalSymbol (m + n) fun ξ ↦ B (a ξ) (b ξ) := by
   refine ⟨B.isBoundedBilinearMap.contDiff.comp (ha.1.prodMk hb.1), fun k ↦ ?_⟩
-  exact ne_top_of_le_ne_top (mul_sum_choose_mul_mul_ne_top eNorm_ne_top ha.2 hb.2 k)
+  exact ne_top_of_le_ne_top (ENNReal.mul_sum_choose_mul_mul_ne_top eNorm_ne_top ha.2 hb.2 k)
     (symbolSeminorm_bilinear_le B (ha.1.of_le (by simp)) (hb.1.of_le (by simp)))
 
 theorem add {a₁ a₂ : E → F} (h₁ : IsGlobalSymbol m a₁) (h₂ : IsGlobalSymbol m a₂) :
@@ -303,7 +303,7 @@ theorem isGlobalSymbol_const (c : F) : IsGlobalSymbol 0 fun _ : E ↦ c :=
 
 /-- The zero map is a symbol of every order. -/
 theorem isGlobalSymbol_zero (m : ℝ) : IsGlobalSymbol m fun _ : E ↦ (0 : F) :=
-  ⟨contDiff_const, fun k ↦ by simp [symbolSeminorm]⟩
+  ⟨contDiff_const, fun k ↦ (symbolSeminorm_zero m k).trans_ne ENNReal.zero_ne_top⟩
 
 /-- In positive dimension, a nonzero constant is not a symbol of negative order: it does not decay
 at infinity. -/
@@ -363,33 +363,33 @@ end IsGlobalSymbol
 
 /-! ### Rescaling -/
 
-/-- A natural power of a nonnegative real is a real power of its square:
-`x ^ n = (x ^ 2) ^ (n / 2)`. -/
-private theorem pow_eq_sq_rpow_half {x : ℝ} (hx : 0 ≤ x) (n : ℕ) :
-    x ^ n = (x ^ 2) ^ ((n : ℝ) / 2) := by
-  rw [← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul hx]
-  ring_nf
-
-/-- **Rescaling does not increase the seminorms of order `0`.** For `|h| ≤ 1`,
-`‖a (h • ·)‖_{0,k} ≤ ‖a‖_{0,k}`, because `|h| ⟨ξ⟩ ≤ ⟨h ξ⟩`. No regularity of `a` is needed. -/
-theorem symbolSeminorm_comp_smul_le {h : ℝ} (hh : |h| ≤ 1) (k : ℕ) (a : E → F) :
-    symbolSeminorm 0 k (fun ξ ↦ a (h • ξ)) ≤ symbolSeminorm 0 k a := by
+/-- **Rescaling does not increase the seminorms of nonnegative order.** For `0 ≤ m` and
+`|h| ≤ 1`, `‖a (h • ·)‖_{m,k} ≤ ‖a‖_{m,k}`, because `|h| ⟨ξ⟩ ≤ ⟨h ξ⟩` and `⟨h ξ⟩ ≤ ⟨ξ⟩`. No
+regularity of `a` is needed. -/
+theorem symbolSeminorm_comp_smul_le (hm : 0 ≤ m) {h : ℝ} (hh : |h| ≤ 1) (k : ℕ) (a : E → F) :
+    symbolSeminorm m k (fun ξ ↦ a (h • ξ)) ≤ symbolSeminorm m k a := by
   refine symbolSeminorm_le_iff.2 fun ξ ↦ (ENNReal.ofReal_le_ofReal ?_).trans
-    (ofReal_le_symbolSeminorm 0 k a (h • ξ))
-  rw [norm_iteratedFDeriv_comp_const_smul, Real.norm_eq_abs, ← mul_assoc, sub_zero]
+    (ofReal_le_symbolSeminorm m k a (h • ξ))
+  rw [norm_iteratedFDeriv_comp_const_smul, Real.norm_eq_abs, ← mul_assoc]
   refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
-  -- `⟨ξ⟩ ^ k |h| ^ k = (h ^ 2 (1 + ‖ξ‖ ^ 2)) ^ (k / 2) ≤ (1 + ‖h ξ‖ ^ 2) ^ (k / 2)`.
-  rw [pow_eq_sq_rpow_half (abs_nonneg h), sq_abs, ← Real.mul_rpow (by positivity) (by positivity)]
-  refine Real.rpow_le_rpow (by positivity) ?_ (by positivity)
   have hh2 : h ^ 2 ≤ 1 := by nlinarith [abs_nonneg h, sq_abs h]
-  rw [norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
-  nlinarith [sq_nonneg ‖ξ‖]
+  have hnorm : ‖h • ξ‖ ^ 2 = h ^ 2 * ‖ξ‖ ^ 2 := by rw [norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
+  rw [sub_eq_add_neg, one_add_norm_sq_rpow_add, one_add_norm_sq_rpow_add, mul_right_comm]
+  gcongr ?_ * ?_
+  · -- `⟨ξ⟩ ^ k |h| ^ k = (h ^ 2 (1 + ‖ξ‖ ^ 2)) ^ (k / 2) ≤ (1 + ‖h ξ‖ ^ 2) ^ (k / 2)`.
+    rw [← Real.rpow_natCast |h| k, ← Real.sq_rpow_div_two (abs_nonneg h), sq_abs,
+      ← Real.mul_rpow (by positivity) (by positivity)]
+    refine Real.rpow_le_rpow (by positivity) ?_ (by positivity)
+    nlinarith [sq_nonneg ‖ξ‖]
+  · -- `⟨ξ⟩ ^ (-m) ≤ ⟨h ξ⟩ ^ (-m)`, since `⟨h ξ⟩ ≤ ⟨ξ⟩` and `-m ≤ 0`.
+    refine Real.rpow_le_rpow_of_nonpos (by positivity) ?_ (by linarith)
+    nlinarith [sq_nonneg ‖ξ‖]
 
-/-- Rescaling by `h` with `|h| ≤ 1` maps `S^0` into `S^0`. -/
-theorem IsGlobalSymbol.comp_smul {h : ℝ} (ha : IsGlobalSymbol 0 a) (hh : |h| ≤ 1) :
-    IsGlobalSymbol 0 fun ξ ↦ a (h • ξ) :=
+/-- Rescaling by `h` with `|h| ≤ 1` maps `S^m` into `S^m` for `0 ≤ m`. -/
+theorem IsGlobalSymbol.comp_smul {h : ℝ} (ha : IsGlobalSymbol m a) (hm : 0 ≤ m) (hh : |h| ≤ 1) :
+    IsGlobalSymbol m fun ξ ↦ a (h • ξ) :=
   ⟨ha.1.comp (contDiff_const_smul h), fun k ↦
-    ne_top_of_le_ne_top (ha.2 k) (symbolSeminorm_comp_smul_le hh k a)⟩
+    ne_top_of_le_ne_top (ha.2 k) (symbolSeminorm_comp_smul_le hm hh k a)⟩
 
 /-- The symbol seminorm of order `-n` and degree `k` dominates the Schwartz weight:
 `‖ξ‖ ^ n ‖D^k a(ξ)‖ ≤ ‖a‖_{-n,k}`. -/
@@ -397,10 +397,10 @@ theorem ofReal_norm_pow_mul_le_symbolSeminorm (n k : ℕ) (a : E → F) (ξ : E)
     ENNReal.ofReal (‖ξ‖ ^ n * ‖iteratedFDeriv ℝ k a ξ‖) ≤ symbolSeminorm (-n) k a := by
   refine (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))).trans
     (ofReal_le_symbolSeminorm (-n) k a ξ)
-  -- `‖ξ‖ ^ n = (‖ξ‖ ^ 2) ^ (n / 2) ≤ (1 + ‖ξ‖ ^ 2) ^ (n / 2) ≤ (1 + ‖ξ‖ ^ 2) ^ ((k + n) / 2)`.
-  calc ‖ξ‖ ^ n = (‖ξ‖ ^ 2) ^ ((n : ℝ) / 2) := pow_eq_sq_rpow_half (norm_nonneg _) n
-    _ ≤ (1 + ‖ξ‖ ^ 2) ^ ((n : ℝ) / 2) :=
-        Real.rpow_le_rpow (by positivity) (by linarith) (by positivity)
+  -- `‖ξ‖ ^ n ≤ (1 + ‖ξ‖ ^ 2) ^ (n / 2) ≤ (1 + ‖ξ‖ ^ 2) ^ ((k + n) / 2)`.
+  calc ‖ξ‖ ^ n ≤ (1 + ‖ξ‖ ^ 2) ^ ((n : ℝ) / 2) := by
+        simpa [abs_norm, Real.rpow_natCast] using
+          Real.abs_rpow_le_one_add_sq_rpow ‖ξ‖ (Nat.cast_nonneg n)
     _ ≤ (1 + ‖ξ‖ ^ 2) ^ ((k - -(n : ℝ)) / 2) :=
         Real.rpow_le_rpow_of_exponent_le (le_add_of_nonneg_right (by positivity))
           (by linarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)])
