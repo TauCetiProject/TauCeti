@@ -14,22 +14,22 @@ For finite families of modules `M a`, `a ∈ α`, and `N b`, `b ∈ β`, the ten
 `(Π a, M a) ⊗ (Π b, N b)` is the product of the tensor products `M a ⊗ N b` over all pairs
 `(a, b)`. This file states this along an arbitrary bijection `k ↦ (l k, r k)` from an index type
 `κ` onto `α × β`, so that the factors of the product are literally `M (l k) ⊗ N (r k)`
-(`TauCeti.TensorProduct.piTensorPi`). It is assembled from Mathlib's one-sided equivalences
+(`TauCeti.piTensorPi`). It is assembled from Mathlib's one-sided equivalences
 `TensorProduct.piLeft` and `TensorProduct.piRight` and a reindexing of the product. The motivating
 instance is `κ = Finset (ι ⊕ ι')` with `l` and `r` the parts of a finite set in `ι` and in `ι'`
 (`Finset.sumEquiv`), where the factor at a vertex `U` of the cube of `ι ⊕ ι'` is
-`M U.toLeft ⊗ N U.toRight`: this is how the total complex of a tensor product of two hypercubes of
-chain complexes is the tensor product of their total complexes.
+`M U.toLeft ⊗ N U.toRight`: this identifies the total space of the tensor product of two hypercubes
+of chain complexes with the tensor product of their total spaces.
 
 ## Main definitions
 
-* `TauCeti.TensorProduct.piTensorPi`: the identification
+* `TauCeti.piTensorPi`: the identification
   `(Π a, M a) ⊗ (Π b, N b) ≃ Π k, M (l k) ⊗ N (r k)` sending `x ⊗ y` to `(x (l k) ⊗ y (r k))ₖ`.
 
 ## Main results
 
-* `TauCeti.TensorProduct.piTensorPi_tmul`: the image of a pure tensor.
-* `TauCeti.TensorProduct.piTensorPi_symm_single_tmul`: the inverse sends the pure tensor `a ⊗ b`
+* `TauCeti.piTensorPi_tmul`: the image of a pure tensor.
+* `TauCeti.piTensorPi_symm_single_tmul`: the inverse sends the pure tensor `a ⊗ b`
   placed at `k` to `Pi.single (l k) a ⊗ Pi.single (r k) b`.
 -/
 
@@ -37,7 +37,7 @@ public section
 
 open TensorProduct
 
-namespace TauCeti.TensorProduct
+namespace TauCeti
 
 variable (R : Type*) [CommSemiring R] {α β κ : Type*} [Finite α] [Finite β] [DecidableEq α]
   [DecidableEq β]
@@ -60,6 +60,10 @@ noncomputable def piTensorPi :
 @[simp]
 theorem piTensorPi_tmul (x : (a : α) → M a) (y : (b : β) → N b) (k : κ) :
     piTensorPi R M N h (x ⊗ₜ y) k = x (l k) ⊗ₜ y (r k) :=
+  -- The factor `M (l k) ⊗ N (r k)` of the target is the factor of the reindexed product only after
+  -- unfolding `Equiv.ofBijective` and `Equiv.sigmaEquivProd`, so the composite is not type-correct
+  -- at reducible transparency and the simp lemmas of its pieces do not apply. Each piece is defined
+  -- by its action on pure tensors and on functions, so the formula holds by unfolding them.
   (rfl)
 
 @[simp]
@@ -77,4 +81,4 @@ theorem piTensorPi_symm_single_tmul [DecidableEq κ] (k : κ) (a : M (l k)) (b :
   · simp [Pi.single_eq_of_ne hl, Pi.single_eq_of_ne hj]
   · simp [Pi.single_eq_of_ne hr, Pi.single_eq_of_ne hj]
 
-end TauCeti.TensorProduct
+end TauCeti

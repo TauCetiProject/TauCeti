@@ -10,7 +10,7 @@ public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.LinearAlgebra.Complex.Conjugation
-public import TauCeti.LinearAlgebra.TensorProduct.Pi
+public import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.Basic.Complex.ConjZPow

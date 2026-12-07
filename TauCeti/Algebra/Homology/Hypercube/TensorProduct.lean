@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Hypercube.Hom
-public import TauCeti.LinearAlgebra.TensorProduct.PiTensorPi
+public import TauCeti.LinearAlgebra.TensorProduct.Pi.TensorPi
 public import Mathlib.Algebra.CharP.Two
 public import Mathlib.Data.Finset.Sum
+
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 
 /-!
 # Tensor products of hypercubes of chain complexes
@@ -34,8 +36,9 @@ role, `σ` is the identity (`TauCeti.ChainHypercube.id_comp_arrow_add_arrow_comp
 Through the identification of the product over the vertices `U` of the modules `C U_L ⊗ C' U_R`
 with the tensor product `(Π S, C S) ⊗ (Π S', C' S')` of the total spaces
 (`TauCeti.ChainHypercube.totalTensorEquiv`), the total differential of the tensor product is
-`D ⊗ 1 + σ ⊗ D'` (`TauCeti.ChainHypercube.totalTensorEquiv_symm_comp_total_tensor`): the total
-complex of the tensor product of two hypercubes is the tensor product of their total complexes.
+`D ⊗ 1 + σ ⊗ D'` (`TauCeti.ChainHypercube.totalTensorEquiv_symm_comp_total_tensor`). When `σ` is
+the Koszul sign of a grading for which the arrows of `D` are odd, or the identity over a ring of
+characteristic two, this is the tensor product of the total complexes of the two hypercubes.
 Surgery hypercubes of link Floer theory are combined this way: the connected sum formula of Zemke
 starts from the tensor product of the surgery hypercubes of two links and then applies a merge map
 in the directions of the two components being joined.
@@ -58,8 +61,8 @@ homotopy `K` from `F₁` to `F₂` whose components anticommute with the sign op
 ## Main results
 
 * `TauCeti.ChainHypercube.arrow_tensor`: the arrows of the tensor product.
-* `TauCeti.ChainHypercube.totalTensorEquiv_symm_comp_total_tensor`: its total complex is the
-  tensor product of the total complexes.
+* `TauCeti.ChainHypercube.totalTensorEquiv_symm_comp_total_tensor`: through
+  `TauCeti.ChainHypercube.totalTensorEquiv`, its total differential is `D ⊗ 1 + σ ⊗ D'`.
 * `TauCeti.ChainHypercube.Hom.tensor_id`, `TauCeti.ChainHypercube.Hom.tensor_comp`: the tensor
   product of maps is functorial.
 
@@ -118,21 +121,21 @@ two hypercubes with the product over the vertices `U` of the cube of `ι ⊕ ι'
 noncomputable def totalTensorEquiv :
     ((S : Finset ι) → C S) ⊗[R] ((S : Finset ι') → C' S) ≃ₗ[R]
       (U : Finset (ι ⊕ ι')) → C U.toLeft ⊗[R] C' U.toRight :=
-  TensorProduct.piTensorPi R C C' (l := Finset.toLeft) (r := Finset.toRight)
+  piTensorPi R C C' (l := Finset.toLeft) (r := Finset.toRight)
     Finset.sumEquiv.bijective
 
 @[simp]
 theorem totalTensorEquiv_tmul (x : (S : Finset ι) → C S) (y : (S : Finset ι') → C' S)
     (U : Finset (ι ⊕ ι')) :
     totalTensorEquiv R C C' (x ⊗ₜ y) U = x U.toLeft ⊗ₜ y U.toRight :=
-  TensorProduct.piTensorPi_tmul ..
+  piTensorPi_tmul ..
 
 @[simp]
 theorem totalTensorEquiv_symm_single_tmul (U : Finset (ι ⊕ ι')) (a : C U.toLeft)
     (b : C' U.toRight) :
     (totalTensorEquiv R C C').symm (Pi.single U (a ⊗ₜ b)) =
       Pi.single U.toLeft a ⊗ₜ Pi.single U.toRight b :=
-  TensorProduct.piTensorPi_symm_single_tmul ..
+  piTensorPi_symm_single_tmul ..
 
 /-- **Components of a tensor product of maps of total spaces**: for linear maps `f` and `g` between
 the total spaces, the component from `U` to `V` of `f ⊗ g`, read through
@@ -202,12 +205,12 @@ private theorem map_total_id_add_map_piMap_total_comp_self
     (hσ : ∀ S T, σ T ∘ₗ H.arrow S T + H.arrow S T ∘ₗ σ S = 0) :
     (map H.total LinearMap.id + map (LinearMap.piMap σ) H'.total) ∘ₗ
         (map H.total LinearMap.id + map (LinearMap.piMap σ) H'.total) = 0 := by
-  refine TensorProduct.ext' fun x y ↦ ?_
-  have h := LinearMap.congr_fun (H.piMap_comp_total_add_total_comp_piMap hσ) x
-  simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.zero_apply] at h
-  simp only [LinearMap.comp_apply, LinearMap.add_apply, map_tmul, map_add, LinearMap.id_apply,
-    total_comp_total_apply, tmul_zero, zero_tmul, zero_add, add_zero, LinearMap.zero_apply]
-  rw [← add_tmul, h, zero_tmul]
+  rw [← LinearMap.rTensor_def,
+    ← LinearMap.lTensor_comp_rTensor (f := LinearMap.piMap σ) (g := H'.total),
+    LinearMap.rTensor_add_lTensor_comp_rTensor_comp_self _ _ _
+      ((add_comm _ _).trans (H.piMap_comp_total_add_total_comp_piMap hσ)),
+    H.total_comp_total, H'.total_comp_total, LinearMap.rTensor_zero, LinearMap.lTensor_zero,
+    LinearMap.zero_comp, add_zero]
 
 /-- **The tensor product of two hypercubes of chain complexes**: for a sign operator `σ` on the
 first one, anticommuting with its arrows, the hypercube in the directions `ι ⊕ ι'` with module
@@ -270,10 +273,11 @@ theorem total_tensor :
       (map H.total LinearMap.id + map (LinearMap.piMap σ) H'.total) :=
   total_ofTotal _ _ _
 
-/-- **The total complex of a tensor product of hypercubes is the tensor product of their total
-complexes**: through `TauCeti.ChainHypercube.totalTensorEquiv`, the total differential of the
-tensor product is `D ⊗ 1 + σ ⊗ D'`, the tensor product of the total differentials twisted by the
-sign operator `σ`. -/
+/-- **The total differential of a tensor product of hypercubes**: through
+`TauCeti.ChainHypercube.totalTensorEquiv`, the total differential of the tensor product is
+`D ⊗ 1 + σ ⊗ D'`, the tensor product of the total differentials twisted by the sign operator `σ`.
+When `σ` is the Koszul sign of a grading for which `D` is odd, or the identity in characteristic
+two, this is the differential of the tensor product of the total complexes. -/
 theorem totalTensorEquiv_symm_comp_total_tensor :
     (totalTensorEquiv R C C').symm.toLinearMap ∘ₗ (H.tensor H' σ hσ).total =
       (map H.total LinearMap.id + map (LinearMap.piMap σ) H'.total) ∘ₗ
@@ -441,8 +445,8 @@ private theorem map_sub_map_eq (K : Homotopy F₁ F₂) (G : Hom H₁' H₂')
     LinearMap.zero_apply] at hσK hKt
   simp only [LinearMap.sub_apply, LinearMap.add_apply, LinearMap.comp_apply, map_tmul, map_add,
     LinearMap.id_apply, ← G.total_comm_apply]
-  rw [← sub_tmul, hKt, add_add_add_comm, ← add_tmul (LinearMap.piMap σ₂ _), hσK, zero_tmul,
-    add_zero, add_tmul]
+  rw [← sub_tmul, hKt, eq_neg_of_add_eq_zero_left hσK, add_tmul, neg_tmul]
+  abel
 
 /-- **The tensor product of a homotopy with a map**: a homotopy `K` from `F₁` to `F₂` whose
 components anticommute with the sign operators gives, for every map `G`, a homotopy from
