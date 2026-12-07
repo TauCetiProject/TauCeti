@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.Index
 import TauCeti.Analysis.Fredholm.Criteria
 import TauCeti.Analysis.Normed.Operator.Surjective
+import TauCeti.MeasureTheory.Function.Holder
 
 /-!
 # The linearized operator along the pre-glued pair of pants
@@ -52,8 +53,19 @@ is invertible on both sides (`TauCeti.Floer.endModelRotation_neg_comp_endModelRo
 rotated operator is Fredholm of the same index as `D_v` when `D_v` is Fredholm
 (`TauCeti.isFredholm_jetOperator_comp_comp`, `TauCeti.index_jetOperator_comp_comp`).
 
+Both are proved once, for any family of data and maps whose coefficient fields are glued from
+those of `D_u` and of the rotated operator of the linearized operator along a cylinder of an
+`s`-dependent Hamiltonian
+(`SymplecticForm.exists_eventually_exists_rightInverse_floerConformalSobolevOperator_of_glued`,
+`SymplecticForm.eventually_isFredholm_and_index_floerConformalSobolevOperator_of_glued`). The
+pre-glued pair of pants with fixed data is one instance; a pair of pants glued to a continuation
+cylinder is another (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Continuation.Pregluing`).
+
 ## Main results
 
+* `SymplecticForm.exists_eventually_exists_rightInverse_floerConformalSobolevOperator_of_glued`
+  and `SymplecticForm.eventually_isFredholm_and_index_floerConformalSobolevOperator_of_glued`:
+  uniformly bounded right inverses and additivity of the index for glued coefficient fields.
 * `SymplecticForm.exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd`:
   for every large `R` the linearized operator along the pre-glued pair of pants has a right
   inverse of norm at most a constant independent of `R`.
@@ -105,6 +117,171 @@ theorem memLp_endModelRotation_and_floerJetCoeff (ω : SymplecticForm V)
     (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
     ((contDiff_uncurry_positiveEndHamiltonian hHs).comp ((contDiff_fst.snd).prodMk contDiff_snd))
     hJq hv hvB
+
+/-- **Uniformly bounded right inverses from a glued coefficient field.** Let `v` be a `C¹` map of
+the cylinder along which the coefficient field `D_v` on jets of the Floer data
+`(J_t, 0, H_{(s, t)})` is bounded, for a jointly `C²` Hamiltonian `H_{(s, t)}`, and let `N` be its
+rotation `(a' + b' J_t(v)) D_v` by the end chart. Suppose that the coefficient field of the
+linearized operator `D_u : W^{1,2}_0(S) → L²(S)` of the cylindrical weight is essentially bounded,
+that it and `N` converge to the same limit along the end `q` and at `s = -∞`, and that for a family
+of data `(J, K'_s(R), K'_t(R))` and of maps `w_R` the coefficient field of `D_{w_R}` is glued from
+those of `D_u` and `N` at the end `q`, as
+`exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_translate` proves along the
+pre-glued pair of pants. If `D_u` and `D_v : W^{1,2}(ℝ × S¹) → L²` have bounded right inverses, then
+there is a constant `C₁` such that for every large `R` the operator `D_{w_R}` has a right inverse of
+norm at most `C₁`. -/
+theorem exists_eventually_exists_rightInverse_floerConformalSobolevOperator_of_glued
+    (ω : SymplecticForm V) (q : Puncture) {Jq : ℝ → V → AlmostComplexStructure V}
+    (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {Hv : ℝ × ℝ → V → ℝ} (hHv : ContDiff ℝ 2 (uncurry Hv)) {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
+    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
+    (hM : MemLp (ω.floerConformalJetCoeff cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u) ∞
+        (volume.restrict thricePuncturedSphereReal))
+    {G : ℝ → V × V × V →L[ℝ] V}
+    (hMG : TendstoUniformlyOn (fun s t ↦ (ω.floerConformalJetCoeff cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
+        (positiveEndChart q (s, t))).comp
+          ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) (s, t)))
+      G atTop (Icc 0 1))
+    (hNG : TendstoUniformlyOn (Function.curry fun ζ ↦
+        (endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ).comp
+          (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+            Hv v ζ)) G atBot (Icc 0 1))
+    {Ks' Kt' : ℝ → ℝ × ℝ → V → ℝ} {w : ℝ → ℝ × ℝ → V}
+    (hglued : ∃ B, ∀ δ > 0, ∀ᶠ R in atTop,
+      MemLp (ω.floerConformalJetCoeff cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks' R) (Kt' R) (w R)) ∞
+        (volume.restrict thricePuncturedSphereReal) ∧
+      (∀ᵐ z ∂volume.restrict thricePuncturedSphereReal,
+        ‖ω.floerConformalJetCoeff cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks' R) (Kt' R) (w R) z‖ ≤ B) ∧
+      (∀ᵐ z ∂volume.restrict thricePuncturedSphereReal, (positiveEndCoord q z).1 < R →
+        ‖ω.floerConformalJetCoeff cylindricalWeight
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks' R) (Kt' R) (w R) z -
+          ω.floerConformalJetCoeff cylindricalWeight
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z‖ ≤ δ) ∧
+      (∀ᵐ ζ ∂StripSobolev.stripMeasure, R ≤ ζ.1 →
+        ‖(ω.floerConformalJetCoeff cylindricalWeight
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks' R) (Kt' R) (w R)
+            (positiveEndChart q ζ)).comp
+              ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ) -
+          (endModelRotation q (fun t ↦ Jq t (v (ζ.1 - 2 * R, t))) (ζ.1 - 2 * R, ζ.2)).comp
+            (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+              (fun _ _ ↦ 0) Hv v (ζ.1 - 2 * R, ζ.2))‖ ≤ δ))
+    {Qu : Lp V 2 (volume.restrict thricePuncturedSphereReal) →L[ℝ]
+      ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight}
+    (hQu : (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).comp Qu =
+        ContinuousLinearMap.id ℝ _)
+    {Qv : Lp V 2 StripSobolev.stripMeasure →L[ℝ] CylinderSobolev.W1p V 2}
+    (hQv : (ω.floerSobolevOperator 2 (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv v).comp Qv = ContinuousLinearMap.id ℝ _) :
+    ∃ C₁, ∀ᶠ R in atTop, ∃ Q : Lp V 2 (volume.restrict thricePuncturedSphereReal) →L[ℝ]
+        ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight,
+      (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks' R) (Kt' R) (w R)).comp Q =
+          ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C₁ := by
+  obtain ⟨B, hglued⟩ := hglued
+  obtain ⟨hRot, hRot', hFv⟩ :=
+    memLp_endModelRotation_and_floerJetCoeff_of_contDiff ω q hHv hJq hv hvB
+  -- The linear gluing estimate, with the right inverse of `D_v` after the inverse rotation.
+  obtain ⟨δ, hδ, R₀, Cg, hglue⟩ := exists_forall_ge_exists_rightInverse_jetOperator_endGluing q
+    hM (hRot.clm_comp ∞ hFv) hMG hNG (Q₁ := Qu) (by rwa [floerConformalSobolevOperator_def] at hQu)
+    (jetOperator_comp_comp_operatorMultiplication_eq_id hRot hRot' hFv
+      (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ)
+      (by rwa [floerSobolevOperator_def] at hQv)) B
+  refine ⟨Cg, ?_⟩
+  filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hM'B, hcore, hend⟩ hR
+  obtain ⟨Q, hQ, hQn⟩ := hglue R hR _ hM' hM'B hcore hend
+  exact ⟨Q, by rwa [floerConformalSobolevOperator_def], hQn⟩
+
+/-- **The index is additive for a glued coefficient field.** Under the hypotheses of
+`exists_eventually_exists_rightInverse_floerConformalSobolevOperator_of_glued`, with `D_u` and
+`D_v` Fredholm instead of having bounded right inverses, for every large `R` the operator
+`D_{w_R}` is Fredholm, and `ind D_{w_R} = ind D_u + ind D_v`. -/
+theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_of_glued
+    (ω : SymplecticForm V) (q : Puncture) {Jq : ℝ → V → AlmostComplexStructure V}
+    (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {Hv : ℝ × ℝ → V → ℝ} (hHv : ContDiff ℝ 2 (uncurry Hv)) {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
+    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V}
+    (hM : MemLp (ω.floerConformalJetCoeff cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u) ∞
+        (volume.restrict thricePuncturedSphereReal))
+    {G : ℝ → V × V × V →L[ℝ] V}
+    (hMG : TendstoUniformlyOn (fun s t ↦ (ω.floerConformalJetCoeff cylindricalWeight
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u
+        (positiveEndChart q (s, t))).comp
+          ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) (s, t)))
+      G atTop (Icc 0 1))
+    (hNG : TendstoUniformlyOn (Function.curry fun ζ ↦
+        (endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ).comp
+          (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+            Hv v ζ)) G atBot (Icc 0 1))
+    {Ks' Kt' : ℝ → ℝ × ℝ → V → ℝ} {w : ℝ → ℝ × ℝ → V}
+    (hglued : ∃ B, ∀ δ > 0, ∀ᶠ R in atTop,
+      MemLp (ω.floerConformalJetCoeff cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks' R) (Kt' R) (w R)) ∞
+        (volume.restrict thricePuncturedSphereReal) ∧
+      (∀ᵐ z ∂volume.restrict thricePuncturedSphereReal,
+        ‖ω.floerConformalJetCoeff cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks' R) (Kt' R) (w R) z‖ ≤ B) ∧
+      (∀ᵐ z ∂volume.restrict thricePuncturedSphereReal, (positiveEndCoord q z).1 < R →
+        ‖ω.floerConformalJetCoeff cylindricalWeight
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks' R) (Kt' R) (w R) z -
+          ω.floerConformalJetCoeff cylindricalWeight
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u z‖ ≤ δ) ∧
+      (∀ᵐ ζ ∂StripSobolev.stripMeasure, R ≤ ζ.1 →
+        ‖(ω.floerConformalJetCoeff cylindricalWeight
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks' R) (Kt' R) (w R)
+            (positiveEndChart q ζ)).comp
+              ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ) -
+          (endModelRotation q (fun t ↦ Jq t (v (ζ.1 - 2 * R, t))) (ζ.1 - 2 * R, ζ.2)).comp
+            (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+              (fun _ _ ↦ 0) Hv v (ζ.1 - 2 * R, ζ.2))‖ ≤ δ))
+    (hDu : (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).IsFredholm)
+    (hDv : (ω.floerSobolevOperator 2 (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) Hv v).IsFredholm) :
+    ∀ᶠ R in atTop,
+      (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks' R) (Kt' R)
+            (w R)).IsFredholm ∧
+        (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) (Ks' R) (Kt' R)
+              (w R)).index =
+          (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).index +
+            (ω.floerSobolevOperator 2 (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+              (fun _ _ ↦ 0) Hv v).index := by
+  obtain ⟨B, hglued⟩ := hglued
+  obtain ⟨hRot, hRot', hFv⟩ :=
+    memLp_endModelRotation_and_floerJetCoeff_of_contDiff ω q hHv hJq hv hvB
+  -- The rotation `a' + b' J_t(v)` is invertible, so rotating `D_v` keeps it Fredholm of the same
+  -- index.
+  have hGG' : ∀ᵐ ζ ∂StripSobolev.stripMeasure,
+      (endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ).comp
+        (endModelRotation q (fun t ↦ -Jq t (v (ζ.1, t))) ζ) = ContinuousLinearMap.id ℝ V :=
+    .of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ
+  have hG'G : ∀ᵐ ζ ∂StripSobolev.stripMeasure,
+      (endModelRotation q (fun t ↦ -Jq t (v (ζ.1, t))) ζ).comp
+        (endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ) = ContinuousLinearMap.id ℝ V :=
+    .of_forall fun ζ ↦ endModelRotation_neg_comp_endModelRotation q _ ζ
+  rw [floerConformalSobolevOperator_def] at hDu
+  rw [floerSobolevOperator_def] at hDv
+  -- The index additivity of the linear gluing at the end `q`.
+  obtain ⟨δ, hδ, R₀, hglue⟩ := exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq q
+    hM (hRot.clm_comp ∞ hFv) hMG hNG hDu
+    (isFredholm_jetOperator_comp_comp hRot hRot' hFv hGG' hG'G hDv) B
+  filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hM'B, hcore, hend⟩ hR
+  obtain ⟨hF, hind⟩ := hglue R hR _ hM' hM'B hcore hend
+  rw [index_jetOperator_comp_comp hRot hRot' hFv hGG' hG'G] at hind
+  simp only [floerConformalSobolevOperator_def, floerSobolevOperator_def]
+  exact ⟨hF, hind⟩
 
 /-- **Uniformly bounded right inverses along the pre-glued pair of pants.** Let `u` be a map of the
 pair of pants `S = ℂ ∖ {0, 1}`, `C¹` on `S`, which beyond the height `T₀ ≥ 2` of its end `q` solves
@@ -172,20 +349,14 @@ theorem exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preg
       (ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
           (preglueEnd q x u v R)).comp Q = ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C₁ := by
-  obtain ⟨hN, hMG, hNG, B, hglued⟩ :=
+  obtain ⟨-, hMG, hNG, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued ω hH q hHs hJq hJqp hJ
       hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
-  obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB
-  -- The linear gluing estimate, with the right inverse of `D_v` after the inverse rotation.
-  obtain ⟨δ, hδ, R₀, Cg, hglue⟩ := exists_forall_ge_exists_rightInverse_jetOperator_endGluing q
-    hM hN hMG hNG (Q₁ := Qu) (by rwa [floerConformalSobolevOperator_def] at hQu)
-    (jetOperator_comp_comp_operatorMultiplication_eq_id hRot hRot' hFv
-      (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ)
-      (by rwa [floerSobolevOperator_def] at hQv)) B
-  refine ⟨Cg, ?_⟩
-  filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hM'B, hcore, hend⟩ hR
-  obtain ⟨Q, hQ, hQn⟩ := hglue R hR _ hM' hM'B hcore hend
-  exact ⟨Q, by rwa [floerConformalSobolevOperator_def], hQn⟩
+  exact exists_eventually_exists_rightInverse_floerConformalSobolevOperator_of_glued ω q hJq
+    (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
+    ((contDiff_uncurry_positiveEndHamiltonian hHs).comp ((contDiff_fst.snd).prodMk contDiff_snd))
+    hv hvB hM hMG hNG (Ks' := fun _ ↦ Ks) (Kt' := fun _ ↦ Kt) (w := preglueEnd q x u v) hglued
+    hQu hQv
 
 /-- **The index along the pre-glued pair of pants is additive.** Let `u` be a map of the pair of
 pants `S = ℂ ∖ {0, 1}`, `C¹` on `S`, which beyond the height `T₀ ≥ 2` of its end `q` solves the
@@ -254,30 +425,14 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd
             (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).index +
             (ω.floerSobolevOperator 2 (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
               (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v).index := by
-  obtain ⟨hN, hMG, hNG, B, hglued⟩ :=
+  obtain ⟨-, hMG, hNG, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued ω hH q hHs hJq hJqp hJ
       hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
-  obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB
-  -- The rotation `a' + b' J_t(v)` is invertible, so rotating `D_v` keeps it Fredholm of the same
-  -- index.
-  have hGG' : ∀ᵐ ζ ∂StripSobolev.stripMeasure,
-      (endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ).comp
-        (endModelRotation q (fun t ↦ -Jq t (v (ζ.1, t))) ζ) = ContinuousLinearMap.id ℝ V :=
-    .of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ
-  have hG'G : ∀ᵐ ζ ∂StripSobolev.stripMeasure,
-      (endModelRotation q (fun t ↦ -Jq t (v (ζ.1, t))) ζ).comp
-        (endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ) = ContinuousLinearMap.id ℝ V :=
-    .of_forall fun ζ ↦ endModelRotation_neg_comp_endModelRotation q _ ζ
-  rw [floerConformalSobolevOperator_def] at hDu
-  rw [floerSobolevOperator_def] at hDv
-  -- The index additivity of the linear gluing at the end `q`.
-  obtain ⟨δ, hδ, R₀, hglue⟩ := exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq q
-    hM hN hMG hNG hDu (isFredholm_jetOperator_comp_comp hRot hRot' hFv hGG' hG'G hDv) B
-  filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hM'B, hcore, hend⟩ hR
-  obtain ⟨hF, hind⟩ := hglue R hR _ hM' hM'B hcore hend
-  rw [index_jetOperator_comp_comp hRot hRot' hFv hGG' hG'G] at hind
-  simp only [floerConformalSobolevOperator_def, floerSobolevOperator_def]
-  exact ⟨hF, hind⟩
+  exact eventually_isFredholm_and_index_floerConformalSobolevOperator_of_glued ω q hJq
+    (Hv := fun p ↦ positiveEndHamiltonian H q p.2)
+    ((contDiff_uncurry_positiveEndHamiltonian hHs).comp ((contDiff_fst.snd).prodMk contDiff_snd))
+    hv hvB hM hMG hNG (Ks' := fun _ ↦ Ks) (Kt' := fun _ ↦ Kt) (w := preglueEnd q x u v) hglued
+    hDu hDv
 
 /-- **The kernel along the pre-glued pair of pants.** Under the hypotheses of
 `exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd`, suppose moreover

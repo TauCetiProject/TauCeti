@@ -42,15 +42,17 @@ pre-glued pair of pants, which is `u` below the height `R - 1` and `v(s - 2R, t)
   (`exists_eventually_exists_rightInverse_continuationNeck_preglueEnd`, in the namespace
   `TauCeti.SymplecticForm`).
 * If `D_u` and `D_v` are Fredholm, then so is `D_{w_R}` for every large `R`, and
-  `ind D_{w_R} = ind D_u + ind D_v` (`eventually_isFredholm_and_index_continuationNeck_preglueEnd`,
-  in the namespace `TauCeti.SymplecticForm`).
+  `ind D_{w_R} = ind D_u + ind D_v`
+  (`eventually_isFredholm_and_index_floerConformalSobolevOperator_continuationNeck_preglueEnd`, in
+  the namespace `TauCeti.SymplecticForm`).
 
-By the invariance of the index of the datum with continuation necks
+Along a fixed map, under its hypotheses (among them `ω`-tame structures, compatible along the
+map), the index of the datum with continuation necks does not depend on the inner Hamiltonians, the
+neck positions or the structures
 (`index_floerConformalSobolevOperator_pairOfPantsContinuationPerturbation_eq`, in the namespace
-`TauCeti.SymplecticForm`)
-the index of `D_{w_R}` is that of the pair-of-pants operator of the outer Hamiltonians along any map
-with the same asymptotic orbits, so the last statement moves the index of a pair of pants from the
-end Hamiltonian `G_q` to `H_q` by the index of a continuation cylinder.
+`TauCeti.SymplecticForm`). This file does not check those hypotheses along `w_R`; the last
+statement is the step of moving the index of a pair of pants from the end Hamiltonian `G_q` to
+`H_q` by the index of a continuation cylinder.
 
 ## References
 
@@ -107,26 +109,7 @@ private theorem norm_floerConformalJetCoeff_comp_sub_le_of_continuationNeck
       (L := update L q (2 * R)) (J := J) (β := fun _ ↦ 1) hG hH hGs hHs hζ hf rfl
       (fderiv_const_apply _)
   simp only [update_self] at h
-  rw [hJ] at h
-  -- The structures of the end datum are `J_q(t)`; the data only matter at `ζ`.
-  have e₁ : ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ continuationHomotopy (positiveEndHamiltonian G q)
-        (positiveEndHamiltonian H q) (p.1 - 2 * R, p.2)) (f ∘ positiveEndChart q) ζ =
-      ω.floerJetCoeff
-        (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun ζ' ↦ continuationHomotopy (positiveEndHamiltonian G q)
-          (positiveEndHamiltonian H q) (ζ'.1 - 2 * R, ζ'.2)) (f ∘ positiveEndChart q) ζ :=
-    ω.floerJetCoeff_congr_data _ (by simp only [hJ]) rfl rfl
-  have e₂ : ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ continuationHomotopy (positiveEndHamiltonian G q)
-        (positiveEndHamiltonian H q) (p.1 - 2 * R, p.2)) (f ∘ positiveEndChart q) ζ =
-      ω.floerOperator
-        (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun ζ' ↦ continuationHomotopy (positiveEndHamiltonian G q)
-          (positiveEndHamiltonian H q) (ζ'.1 - 2 * R, ζ'.2)) (f ∘ positiveEndChart q) ζ := by
-    simp only [floerOperator_def, hJ]
-  rw [e₁, e₂, endModelRotation_def]
-  simpa only [Prod.mk.eta] using h
+  exact ω.norm_sub_endModelRotation_comp_floerJetCoeff_le_of_chart hJ h
 
 /-- **The linearized operator along a pair of pants glued to a continuation cylinder is glued.** Let
 `G_q`, `H_q` be jointly `C²` period-one Hamiltonians, `L` neck positions, and `K` the pair-of-pants
@@ -370,23 +353,19 @@ theorem exists_eventually_exists_rightInverse_continuationNeck_preglueEnd
         (fun z y ↦ pairOfPantsContinuationPerturbation G H (update L q (2 * R))
           (Complex.equivRealProdCLM.symm z) y Complex.I)
         (preglueEnd q x u v R)).comp Q = ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C₁ := by
-  obtain ⟨hN, hMG, hNG, B, hglued⟩ :=
+  obtain ⟨-, hMG, hNG, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_continuationNeck_preglueEnd_glued
       ω hG hH hGs hHs L q hJq hJqp hJ hT₀ hJeq hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx'
       hdvx' hM
-  obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff_of_contDiff ω q
+  exact exists_eventually_exists_rightInverse_floerConformalSobolevOperator_of_glued ω q hJq
     (contDiff_uncurry_continuationHomotopy (contDiff_uncurry_positiveEndHamiltonian (hGs q))
-      (contDiff_uncurry_positiveEndHamiltonian (hHs q))) hJq hv hvB
-  -- The linear gluing estimate, with the right inverse of `D_v` after the inverse rotation.
-  obtain ⟨δ, hδ, R₀, Cg, hglue⟩ := exists_forall_ge_exists_rightInverse_jetOperator_endGluing q
-    hM hN hMG hNG (Q₁ := Qu) (by rwa [floerConformalSobolevOperator_def] at hQu)
-    (jetOperator_comp_comp_operatorMultiplication_eq_id hRot hRot' hFv
-      (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ)
-      (by rwa [floerSobolevOperator_def] at hQv)) B
-  refine ⟨Cg, ?_⟩
-  filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hM'B, hcore, hend⟩ hR
-  obtain ⟨Q, hQ, hQn⟩ := hglue R hR _ hM' hM'B hcore hend
-  exact ⟨Q, by rwa [floerConformalSobolevOperator_def], hQn⟩
+      (contDiff_uncurry_positiveEndHamiltonian (hHs q)))
+    hv hvB hM hMG hNG
+    (Ks' := fun R z y ↦ pairOfPantsContinuationPerturbation G H (update L q (2 * R))
+      (Complex.equivRealProdCLM.symm z) y 1)
+    (Kt' := fun R z y ↦ pairOfPantsContinuationPerturbation G H (update L q (2 * R))
+      (Complex.equivRealProdCLM.symm z) y Complex.I) (w := preglueEnd q x u v)
+    hglued hQu hQv
 
 /-- **The index of a pair of pants glued to a continuation cylinder is additive.** Under the
 hypotheses of
@@ -397,7 +376,7 @@ from `G'_q` to `H'_q` are Fredholm. Then for every large gluing parameter `R` th
 operator `D_{w_R}` of the pair-of-pants perturbation with its neck on `q` at `2R`, along the
 pre-glued pair of pants `w_R = preglueEnd q x u v R`, is Fredholm, and
 `ind D_{w_R} = ind D_u + ind D_v`. -/
-theorem eventually_isFredholm_and_index_continuationNeck_preglueEnd
+theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_continuationNeck_preglueEnd
     (ω : SymplecticForm V) {G H : Puncture → ℝ → V → ℝ} (hG : ∀ q, Periodic (G q) 1)
     (hH : ∀ q, Periodic (H q) 1) (hGs : ∀ q, ContDiff ℝ 2 (uncurry (G q)))
     (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) (L : Puncture → ℝ) (q : Puncture)
@@ -479,32 +458,18 @@ theorem eventually_isFredholm_and_index_continuationNeck_preglueEnd
               (fun _ _ ↦ 0)
               (continuationHomotopy (positiveEndHamiltonian G q) (positiveEndHamiltonian H q))
               v).index := by
-  obtain ⟨hN, hMG, hNG, B, hglued⟩ :=
+  obtain ⟨-, hMG, hNG, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_continuationNeck_preglueEnd_glued
       ω hG hH hGs hHs L q hJq hJqp hJ hT₀ hJeq hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx'
       hdvx' hM
-  obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff_of_contDiff ω q
+  exact eventually_isFredholm_and_index_floerConformalSobolevOperator_of_glued ω q hJq
     (contDiff_uncurry_continuationHomotopy (contDiff_uncurry_positiveEndHamiltonian (hGs q))
-      (contDiff_uncurry_positiveEndHamiltonian (hHs q))) hJq hv hvB
-  -- The rotation `a' + b' J_t(v)` is invertible, so rotating `D_v` keeps it Fredholm of the same
-  -- index.
-  have hGG' : ∀ᵐ ζ ∂StripSobolev.stripMeasure,
-      (endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ).comp
-        (endModelRotation q (fun t ↦ -Jq t (v (ζ.1, t))) ζ) = ContinuousLinearMap.id ℝ V :=
-    .of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg q _ ζ
-  have hG'G : ∀ᵐ ζ ∂StripSobolev.stripMeasure,
-      (endModelRotation q (fun t ↦ -Jq t (v (ζ.1, t))) ζ).comp
-        (endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ) = ContinuousLinearMap.id ℝ V :=
-    .of_forall fun ζ ↦ endModelRotation_neg_comp_endModelRotation q _ ζ
-  rw [floerConformalSobolevOperator_def] at hDu
-  rw [floerSobolevOperator_def] at hDv
-  -- The index additivity of the linear gluing at the end `q`.
-  obtain ⟨δ, hδ, R₀, hglue⟩ := exists_forall_ge_isFredholm_and_index_jetOperator_endGluing_eq q
-    hM hN hMG hNG hDu (isFredholm_jetOperator_comp_comp hRot hRot' hFv hGG' hG'G hDv) B
-  filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hM'B, hcore, hend⟩ hR
-  obtain ⟨hF', hind⟩ := hglue R hR _ hM' hM'B hcore hend
-  rw [index_jetOperator_comp_comp hRot hRot' hFv hGG' hG'G] at hind
-  simp only [floerConformalSobolevOperator_def, floerSobolevOperator_def]
-  exact ⟨hF', hind⟩
+      (contDiff_uncurry_positiveEndHamiltonian (hHs q)))
+    hv hvB hM hMG hNG
+    (Ks' := fun R z y ↦ pairOfPantsContinuationPerturbation G H (update L q (2 * R))
+      (Complex.equivRealProdCLM.symm z) y 1)
+    (Kt' := fun R z y ↦ pairOfPantsContinuationPerturbation G H (update L q (2 * R))
+      (Complex.equivRealProdCLM.symm z) y Complex.I) (w := preglueEnd q x u v)
+    hglued hDu hDv
 
 end TauCeti.SymplecticForm

@@ -118,28 +118,13 @@ private theorem norm_floerConformalJetCoeff_comp_sub_le_of_end (ω : SymplecticF
           (f (positiveEndChart q ζ))‖ *
         ‖ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
           (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) (f ∘ positiveEndChart q) ζ‖ := by
-  have h := ω.norm_floerConformalJetCoeff_positiveEndChart_comp_transferCoeff_sub_le
-    (J := J) (β := fun _ ↦ 1) (hH q) hHs hζ hf rfl (fderiv_const_apply _)
-  rw [hJ] at h
-  -- The structures of the end datum are `J_q(t)`, and the perturbation is that of the pair of
-  -- pants; both data only matter at `ζ`, respectively `φ'_q(ζ)`.
-  have e₁ : ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) (f ∘ positiveEndChart q) ζ =
-      ω.floerJetCoeff
-        (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun ζ' ↦ positiveEndHamiltonian H q ζ'.2) (f ∘ positiveEndChart q) ζ :=
-    ω.floerJetCoeff_congr_data _ (by simp only [hJ]) rfl rfl
-  have e₂ : ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) (f ∘ positiveEndChart q) ζ =
-      ω.floerOperator
-        (fun ζ' y ↦ (J (positiveEndChart q ζ') y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun ζ' ↦ positiveEndHamiltonian H q ζ'.2) (f ∘ positiveEndChart q) ζ := by
-    simp only [floerOperator_def, hJ]
   rw [ω.floerConformalJetCoeff_congr_data _ f rfl
     (Ks' := fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
     (Kt' := fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
-    hKs hKt, e₁, e₂, endModelRotation_def]
-  simpa only [Prod.mk.eta] using h
+    hKs hKt]
+  exact ω.norm_sub_endModelRotation_comp_floerJetCoeff_le_of_chart hJ
+    (ω.norm_floerConformalJetCoeff_positiveEndChart_comp_transferCoeff_sub_le
+      (J := J) (β := fun _ ↦ 1) (hH q) hHs hζ hf rfl (fderiv_const_apply _))
 
 /-- **Comparing two rotated coefficient fields.** Let `P`, `P'` be the rotations of the end model
 of loops `J_t`, `J'_t` at `ζ`, and let `F`, `F'` be first-order coefficient fields with leading
