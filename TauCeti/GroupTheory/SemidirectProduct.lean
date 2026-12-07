@@ -53,6 +53,9 @@ normality of `H` in the ambient group (`SemidirectProduct.mulEquivSup`).
   a translation applies the action of the acting component.
 * `SemidirectProduct.instFinite`, `SemidirectProduct.instFintype`: a semidirect product of finite
   groups is finite.
+* `SemidirectProduct.leftSubgroup`, `SemidirectProduct.leftSubgroupEquiv`: the subgroup
+  `{s : N ⋊[φ] Q | s.left ∈ T}` for a `φ`-stable `T ≤ N`, and its isomorphism with `N' ⋊[φ'] Q`
+  along an injective equivariant homomorphism `f : N' →* N`.
 * `SemidirectProduct.map_mem_of_forall_mem_iff`,
   `SemidirectProduct.natCard_eq_natCard_mul_natCard_of_forall_mem_iff`: if the elements of a
   subgroup `P` are the `g` with `g.left ∈ B`, then `B` is stable under the acting group and
@@ -760,5 +763,67 @@ theorem card_mul_inv_card_mul_sum_star_mul {N Q K : Type*} [Group N] [Group Q] [
   rw [hcard, hsum, _root_.mul_inv_rev, ← mul_assoc, mul_inv_cancel_left₀ hQ, Finset.mul_sum,
     ← Finset.add_sum_erase _ _ (Finset.mem_univ (1 : Q))]
   simp
+
+/-- The subgroup `{s : N ⋊[φ] Q | s.left ∈ T}` of a semidirect product, for a `φ`-stable
+subgroup `T ≤ N`. -/
+def leftSubgroup {N Q : Type*} [Group N] [Group Q] (φ : Q →* MulAut N) (T : Subgroup N)
+    (hT : ∀ q : Q, ∀ x ∈ T, φ q x ∈ T) : Subgroup (N ⋊[φ] Q) where
+  carrier := {s | s.left ∈ T}
+  one_mem' := T.one_mem
+  mul_mem' ha hb := T.mul_mem ha (hT _ _ hb)
+  inv_mem' ha := hT _ _ (T.inv_mem ha)
+
+/-- Membership in `SemidirectProduct.leftSubgroup`. -/
+@[simp]
+theorem mem_leftSubgroup {N Q : Type*} [Group N] [Group Q] (φ : Q →* MulAut N) (T : Subgroup N)
+    (hT : ∀ q : Q, ∀ x ∈ T, φ q x ∈ T) (s : N ⋊[φ] Q) :
+    s ∈ leftSubgroup φ T hT ↔ s.left ∈ T := Iff.rfl
+
+/-- Transporting `leftSubgroup φ f.range hT` along an injective equivariant homomorphism
+`f : N' →* N` yields an isomorphism `leftSubgroup φ f.range hT ≃* N' ⋊[φ'] Q`. -/
+noncomputable def leftSubgroupEquiv {N N' Q : Type*} [Group N] [Group N'] [Group Q]
+    {φ : Q →* MulAut N} {φ' : Q →* MulAut N'} (f : N' →* N) (hf : Function.Injective f)
+    (hact : ∀ (q : Q) (x : N'), f (φ' q x) = φ q (f x))
+    (hT : ∀ q : Q, ∀ x ∈ f.range, φ q x ∈ f.range) :
+    leftSubgroup φ f.range hT ≃* N' ⋊[φ'] Q :=
+  let e := MonoidHom.ofInjective hf
+  { toFun s := ⟨e.symm ⟨s.val.left, s.property⟩, s.val.right⟩
+    invFun p := ⟨⟨f p.left, p.right⟩, ⟨p.left, rfl⟩⟩
+    left_inv s := Subtype.ext (SemidirectProduct.ext
+      (congrArg Subtype.val (e.apply_symm_apply ⟨s.val.left, s.property⟩)) rfl)
+    right_inv p := SemidirectProduct.ext (e.symm_apply_apply p.left) rfl
+    map_mul' a b := SemidirectProduct.ext (e.injective <| Subtype.ext <| by
+      have hb : f (e.symm ⟨b.val.left, b.property⟩) = b.val.left :=
+        congrArg Subtype.val (e.apply_symm_apply ⟨b.val.left, b.property⟩)
+      have h1 := hact a.val.right (e.symm ⟨b.val.left, b.property⟩)
+      rw [hb] at h1
+      simp only [Subgroup.coe_mul, mul_left, map_mul, e.apply_symm_apply]
+      exact congrArg (a.val.left * ·) h1.symm) rfl }
+
+/-- The left coordinate of `leftSubgroupEquiv` on an element of the form `inl (f x)`. -/
+@[simp]
+theorem leftSubgroupEquiv_apply_inl {N N' Q : Type*} [Group N] [Group N'] [Group Q]
+    {φ : Q →* MulAut N} {φ' : Q →* MulAut N'} (f : N' →* N) (hf : Function.Injective f)
+    (hact : ∀ (q : Q) (x : N'), f (φ' q x) = φ q (f x))
+    (hT : ∀ q : Q, ∀ x ∈ f.range, φ q x ∈ f.range) (x : N')
+    (hx : inl (f x) ∈ leftSubgroup φ f.range hT) :
+    leftSubgroupEquiv f hf hact hT ⟨inl (f x), hx⟩ = inl x := by
+  exact SemidirectProduct.ext ((MonoidHom.ofInjective hf).symm_apply_apply x) rfl
+
+/-- The right coordinate of `leftSubgroupEquiv`. -/
+@[simp]
+theorem leftSubgroupEquiv_apply_right {N N' Q : Type*} [Group N] [Group N'] [Group Q]
+    {φ : Q →* MulAut N} {φ' : Q →* MulAut N'} (f : N' →* N) (hf : Function.Injective f)
+    (hact : ∀ (q : Q) (x : N'), f (φ' q x) = φ q (f x))
+    (hT : ∀ q : Q, ∀ x ∈ f.range, φ q x ∈ f.range) (s : leftSubgroup φ f.range hT) :
+    (leftSubgroupEquiv f hf hact hT s).right = s.val.right := by rfl
+
+/-- Evaluation of `(leftSubgroupEquiv f hf hact hT).symm`. -/
+@[simp]
+theorem leftSubgroupEquiv_symm_apply_val {N N' Q : Type*} [Group N] [Group N'] [Group Q]
+    {φ : Q →* MulAut N} {φ' : Q →* MulAut N'} (f : N' →* N) (hf : Function.Injective f)
+    (hact : ∀ (q : Q) (x : N'), f (φ' q x) = φ q (f x))
+    (hT : ∀ q : Q, ∀ x ∈ f.range, φ q x ∈ f.range) (p : N' ⋊[φ'] Q) :
+    ((leftSubgroupEquiv f hf hact hT).symm p : N ⋊[φ] Q) = ⟨f p.left, p.right⟩ := by rfl
 
 end SemidirectProduct

@@ -15,6 +15,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Shinta
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.NumberTheory.MulChar.Lemmas
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.GroupTheory.SemidirectProduct
 import TauCeti.GroupTheory.SemidirectProduct.NormHom
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus.Induction
 import TauCeti.RepresentationTheory.Induction.Character
@@ -94,48 +95,39 @@ theorem exists_linearChar_galSemidirect_torus {k k' K L ι : Type*} [Field k] [F
             (χP x : ℂ) = θ (φ u.val)) := by
   classical
   have : Module.Finite k k' := Module.Finite.of_finite
-  let B := b.baseChange k'; let Tsub := (unitsLeftMulMatrix B).range
+  let B := b.baseChange k'
   let g (τ : k' ≃ₐ[k] k') := Algebra.TensorProduct.congr τ (AlgEquiv.refl : L ≃ₐ[k] L)
   let β : (k' ≃ₐ[k] k') →* MulAut (k' ⊗[k] L)ˣ :=
     MonoidHom.mk' (fun τ ↦ Units.mapEquiv (g τ).toMulEquiv) fun τ₁ τ₂ ↦ by
-      ext u : 1; refine Units.ext (TensorProduct.inductionOn (motive := fun x ↦ g (τ₁ * τ₂) x =
-        g τ₁ (g τ₂ x)) u.val (fun a c ↦ by simp [g, AlgEquiv.aut_mul])
-        (fun x y hx hy ↦ by simp [map_add, hx, hy]))
-  let eT : (k' ⊗[k] L)ˣ ≃* Tsub := MonoidHom.ofInjective (unitsLeftMulMatrix_injective B)
-  have hT_stab (τ : k' ≃ₐ[k] k') {x : GL ι k'} (hx : x ∈ Tsub) :
-      glMapMulAut ι k' (k' ≃ₐ[k] k') τ x ∈ Tsub := by
+      ext u : 1; apply Units.ext
+      exact AlgEquiv.ext_iff.mp
+        (Algebra.TensorProduct.congr_trans τ₂ τ₁ (AlgEquiv.refl : L ≃ₐ[k] L) AlgEquiv.refl) u.val
+  have hT_stab (τ : k' ≃ₐ[k] k') (x : GL ι k') (hx : x ∈ (unitsLeftMulMatrix B).range) :
+      glMapMulAut ι k' (k' ≃ₐ[k] k') τ x ∈ (unitsLeftMulMatrix B).range := by
     obtain ⟨u, rfl⟩ := hx; exact ⟨β τ u, unitsLeftMulMatrix_baseChange_glMapMulAut b τ u⟩
-  let P : Subgroup (GalSemidirect k k' ι) :=
-    { carrier := {s | s.left ∈ Tsub}, one_mem' := Tsub.one_mem
-      mul_mem' := fun ha hb ↦ Tsub.mul_mem ha (hT_stab _ hb)
-      inv_mem' := fun ha ↦ hT_stab _ (Tsub.inv_mem ha) }
+  let P := leftSubgroup (glMapMulAut ι k' (k' ≃ₐ[k] k')) (unitsLeftMulMatrix B).range hT_stab
   let eP : P ≃* (k' ⊗[k] L)ˣ ⋊[β] (k' ≃ₐ[k] k') :=
-    { toFun s := ⟨eT.symm ⟨s.val.left, s.property⟩, s.val.right⟩
-      invFun p := ⟨⟨(eT p.left : GL ι k'), p.right⟩, (eT p.left).property⟩
-      left_inv s := Subtype.ext (SemidirectProduct.ext
-        (congrArg Subtype.val (eT.apply_symm_apply ⟨s.val.left, s.property⟩)) rfl)
-      right_inv p := SemidirectProduct.ext (eT.symm_apply_apply p.left) rfl
-      map_mul' a b' := SemidirectProduct.ext (eT.injective <| Subtype.ext <| by
-        have hb : unitsLeftMulMatrix B (eT.symm ⟨b'.val.left, b'.property⟩) = b'.val.left :=
-          congrArg Subtype.val (eT.apply_symm_apply _)
-        have h1 := unitsLeftMulMatrix_baseChange_glMapMulAut b a.val.right
-          (eT.symm ⟨b'.val.left, b'.property⟩)
-        rw [hb] at h1; simp only [Subgroup.coe_mul, mul_left, map_mul, eT.apply_symm_apply]
-        exact congrArg (a.val.left * ·) h1.symm) rfl }
+    leftSubgroupEquiv (unitsLeftMulMatrix B) (unitsLeftMulMatrix_injective B)
+      (unitsLeftMulMatrix_baseChange_glMapMulAut b) hT_stab
   let ν : (k' ⊗[k] L)ˣ →* ℂˣ := θ.toUnitHom.comp (Units.map φ.toMonoidHom)
   let χP : P →* ℂˣ := (MonoidHom.normHom β ν).comp eP.toMonoidHom
-  refine ⟨P, χP, fun _ ↦ Iff.rfl, fun u hu ↦ ?_, fun σ hσ x u hxr hxp ↦ ?_⟩
-  · have hleft : eT.symm ⟨unitsLeftMulMatrix (b.baseChange k') u, hu⟩ = u := eT.symm_apply_apply u
-    simp only [χP, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MonoidHom.normHom_apply,
-      eP, MulEquiv.coe_mk, Equiv.coe_fn_mk, left_inl, hleft, ν, β, g, map_prod]; simp
+  refine ⟨P, χP, mem_leftSubgroup _ _ hT_stab, fun u hu ↦ ?_, fun σ hσ x u hxr hxp ↦ ?_⟩
+  · have h_inl : eP ⟨inl (unitsLeftMulMatrix B u), hu⟩ = inl u :=
+      leftSubgroupEquiv_apply_inl (unitsLeftMulMatrix B) (unitsLeftMulMatrix_injective B)
+        (unitsLeftMulMatrix_baseChange_glMapMulAut b) hT_stab u hu
+    simp only [χP, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+    rw [h_inl, MonoidHom.normHom_inl]
+    simp [ν, β, g, map_prod]
   · have hpow : (eP x ^ orderOf σ).left = u := by
       rw [← map_pow]
-      have hxpow : (x ^ orderOf σ : P).val = inl (unitsLeftMulMatrix B u) := by
-        simpa only [Subgroup.coe_pow] using hxp
-      simp only [eP, MulEquiv.coe_mk, Equiv.coe_fn_mk, hxpow, left_inl]
-      exact eT.symm_apply_apply u
+      have hu : inl (unitsLeftMulMatrix B u) ∈ P := (mem_leftSubgroup _ _ hT_stab _).mpr ⟨u, rfl⟩
+      have hxpow : (x ^ orderOf σ : P) = ⟨inl (unitsLeftMulMatrix B u), hu⟩ :=
+        Subtype.ext (by simpa only [Subgroup.coe_pow] using hxp)
+      rw [hxpow]
+      exact congrArg SemidirectProduct.left (leftSubgroupEquiv_apply_inl _ _ _ _ u hu)
     simpa [χP, hpow, ν] using congrArg Units.val (MonoidHom.normHom_eq_map_left_pow_orderOf ν
-      (zpowers_eq_top_of_range_eq_fixedPoints hσ) (s := eP x) hxr)
+      (zpowers_eq_top_of_range_eq_fixedPoints hσ) (s := eP x)
+      ((leftSubgroupEquiv_apply_right _ _ _ _ x).trans hxr))
 
 /-- **Shintani torus-induced character lift.** Let `k ⊆ k'` be finite fields, `K ⊇ k'` a field
 with a multiplicative character `θ : MulChar K ℂ`, `L` a finite extension of `k` of degree `|ι|`,
@@ -168,7 +160,7 @@ theorem exists_torus_induced_descendsTo {k k' K L ι : Type*} [Field k] [Finite 
   have hV_eq : V.character = P.indClassFun (fun s ↦ (χP s : ℂ)) := by
     rw [← Subgroup.indClassFun_ofFDRep_character]
     congr 1; funext s; simp [FDRep.char_ofLinearCharacter]
-  have hχ_conj (y c : P) : (χP (c * y * c⁻¹) : ℂ) = (χP y : ℂ) := by
+  have hχ_conj (y c : P) : (χP (c * y * c⁻¹) : ℂ) = χP y := by
     simp [map_mul, map_inv, mul_inv_cancel_comm]
   have hB_adj (g h : GL ι k') (hg : g ∈ (unitsLeftMulMatrix B).range)
       (hh : (h : Matrix ι ι k') ∈ Algebra.adjoin k' {(g : Matrix ι ι k')}) :

@@ -308,8 +308,9 @@ variable [Finite k']
 /-- **Shintani descent for induced class functions on `GalSemidirect k k' n`.** Given
 `B ≤ GL n k'` closed under `Algebra.adjoin k' {g}`, `P ≤ GalSemidirect k k' n` with
 `s ∈ P ↔ s.left ∈ B`, `B₀ ≤ GL n k₀` with `g.map (algebraMap k₀ k') ∈ B ↔ g ∈ B₀`,
-conjugation-invariant `Ψ : P → ℂ` and `X : B₀ → ℂ` matching on the `σ`-coset, we have
-`P.indClassFun Ψ s = B₀.indClassFun X γ` whenever `s` lies over `σ` with
+conjugation-invariant `Ψ : P → ℂ` and `X : B₀ → ℂ` matching on the `σ`-coset for an automorphism
+`σ : k' ≃ₐ[k] k'` with fixed field `k₀` (`Set.range (algebraMap k₀ k') = Function.fixedPoints σ`),
+we have `P.indClassFun Ψ s = B₀.indClassFun X γ` whenever `s` lies over `σ` with
 `s ^ orderOf σ = inl (γ.map (algebraMap k₀ k'))`. -/
 theorem indClassFun_galSemidirect_eq_of_pow_orderOf [Finite k₀]
     {B : Subgroup (GL n k')} {P : Subgroup (GalSemidirect k k' n)} [P.FiniteIndex]
