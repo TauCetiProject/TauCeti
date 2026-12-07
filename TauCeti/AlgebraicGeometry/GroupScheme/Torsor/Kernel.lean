@@ -175,14 +175,14 @@ theorem kernelAction_smul_left {T : Over H.X.left}
     congrArg Over.Hom.left (sourcePoint_kernelAction_smul f m x)
 
 /-- For the kernel action, the map `(m, x) ↦ (m • x, x)` from the product of the
-base-changed kernel and the source to the fibre square of `f` is an isomorphism.
-On test schemes over the target, this is `TauCeti.isPullback_mul_of_isPullback_one`
-applied to the kernel square over the base. -/
+base-changed kernel and the source to the fibre square of `f` is an isomorphism. -/
 theorem isIso_leftSMul_kernelAction :
     let := kernelAction f
     IsIso (ModObj.leftSMul ((Over.pullback H.X.hom).mapGrp.obj (kernel f)).X
       (Over.mk f.hom.hom.left)) := by
   let := kernelAction f
+  -- On test schemes over the target, apply `TauCeti.isPullback_mul_of_isPullback_one`
+  -- to the kernel square over the base.
   rw [ModObj.isIso_leftSMul_iff]
   intro T x y
   let i := (kernel.ι f).hom.hom

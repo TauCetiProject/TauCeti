@@ -11,8 +11,11 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Torsor.Kernel
 /-!
 # An abelian-scheme isogeny as a torsor
 
-A flat surjective homomorphism `f : A ⟶ B` of abelian schemes, in particular an isogeny, is an
-fppf torsor over `B` under its scheme-theoretic kernel pulled back to `B`.
+An isogeny `f : A ⟶ B` of abelian schemes is an fppf torsor over `B` under its
+scheme-theoretic kernel pulled back to `B`. More generally, for any flat surjective
+homomorphism `f`, the group-scheme theorem `CategoryTheory.Grp.isTorsor_kernel` applies
+directly to `toGrpFunctor.map f`: the instances in `TauCeti.AlgebraicGeometry.AbelianScheme.Basic`
+transfer flatness, surjectivity and local finite presentation to its underlying morphism.
 
 ## References
 
@@ -31,16 +34,6 @@ namespace TauCeti.AlgebraicGeometry.AbelianScheme
 
 variable {S : Scheme.{u}} {A B : AbelianScheme S}
 
-/-- A flat surjective homomorphism of abelian schemes is an fppf torsor over its target under
-its base-changed scheme-theoretic kernel acting by left translation. -/
-theorem isTorsor_kernel (f : A ⟶ B) [Flat (toOverHom f).left] [Surjective (toOverHom f).left] :
-    let g := toGrpFunctor.map f
-    let := Grp.kernelAction g
-    (Scheme.fppfTopology.over (toGrpFunctor.obj B).X.left).IsTorsor
-      ((Over.pullback (toGrpFunctor.obj B).X.hom).mapGrp.obj (kernel g))
-      (Over.mk g.hom.hom.left) :=
-  Grp.isTorsor_kernel (toGrpFunctor.map f)
-
 /-- An isogeny of abelian schemes is an fppf torsor over its target under its
 base-changed scheme-theoretic kernel acting by left translation. -/
 theorem IsIsogeny.isTorsor_kernel {f : A ⟶ B} (hf : IsIsogeny f) :
@@ -51,6 +44,6 @@ theorem IsIsogeny.isTorsor_kernel {f : A ⟶ B} (hf : IsIsogeny f) :
       (Over.mk g.hom.hom.left) := by
   have := hf.flat
   have := hf.surjective
-  exact AbelianScheme.isTorsor_kernel f
+  exact Grp.isTorsor_kernel (toGrpFunctor.map f)
 
 end TauCeti.AlgebraicGeometry.AbelianScheme
