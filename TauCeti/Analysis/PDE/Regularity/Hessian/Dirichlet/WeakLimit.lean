@@ -47,8 +47,11 @@ to zero. Principal coefficients with a common bound and VMO modulus are precompa
 after passing to a subsequence they converge almost everywhere; lower-order coefficients that are
 merely bounded need not, and only have weak-* limits. The theorems here therefore apply to that
 argument when the lower-order coefficients also converge almost everywhere, for instance when they
-are held fixed. The limit is then a nonzero solution of a homogeneous problem with limit
-coefficients, contradicting uniqueness for those.
+are held fixed. They then give a weak limit solving the homogeneous problem with limit
+coefficients. That this limit is nonzero, which contradicts uniqueness for that problem, is not
+part of this file: a weak limit of normalized solutions can vanish, and excluding this needs a
+compact embedding (Rellich, on a bounded `Ω`) that upgrades the convergence of the values `uₙ`
+to strong convergence in `Lᵖ(Ω)`.
 
 ## The argument
 
