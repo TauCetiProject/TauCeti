@@ -208,7 +208,7 @@ theorem hasWilliamsonTypeAt_ellipticHamiltonian :
   have hspan : Submodule.span ℝ (range fun _ : Unit ↦ ellipticForm) =
       Submodule.span ℝ (range (elliptic stdDarbouxBasisReal)) := by
     rw [range_const, range_unique, Fin.default_eq_zero, ellipticForm]
-  rw [← coe_ellipticForm, hasWilliamsonTypeAt_quadraticForm_iff ellipticForm.fderiv_zero,
+  rw [← coe_ellipticForm, hasWilliamsonTypeAt_quadraticForm_iff ellipticForm.fderiv_at_zero,
     isNondegenerateQuadraticFamily_iff_of_span_eq hspan, hasWilliamsonType_iff_of_span_eq hspan]
   exact ⟨isDarbouxBasis_stdDarbouxBasisReal.isNondegenerateQuadraticFamily_elliptic,
     isDarbouxBasis_stdDarbouxBasisReal.hasWilliamsonType_elliptic⟩
@@ -220,7 +220,7 @@ theorem hasWilliamsonTypeAt_hyperbolicHamiltonian :
   have hspan : Submodule.span ℝ (range fun _ : Unit ↦ hyperbolicForm) =
       Submodule.span ℝ (range (hyperbolic stdDarbouxBasisReal)) := by
     rw [range_const, range_unique, Fin.default_eq_zero, hyperbolicForm]
-  rw [← coe_hyperbolicForm, hasWilliamsonTypeAt_quadraticForm_iff hyperbolicForm.fderiv_zero,
+  rw [← coe_hyperbolicForm, hasWilliamsonTypeAt_quadraticForm_iff hyperbolicForm.fderiv_at_zero,
     isNondegenerateQuadraticFamily_iff_of_span_eq hspan, hasWilliamsonType_iff_of_span_eq hspan]
   exact ⟨isDarbouxBasis_stdDarbouxBasisReal.isNondegenerateQuadraticFamily_hyperbolic,
     isDarbouxBasis_stdDarbouxBasisReal.hasWilliamsonType_hyperbolic⟩
@@ -415,8 +415,8 @@ theorem hasWilliamsonTypeAt_focusFocusMap :
     fun_prop
   have h0 : fderiv ℝ focusFocusMap 0 = 0 := by
     rw [hF, DifferentiableAt.fderiv_prodMk (focusFocusFirstForm.differentiable 0)
-      (focusFocusSecondForm.differentiable 0), focusFocusFirstForm.fderiv_zero,
-      focusFocusSecondForm.fderiv_zero]
+      (focusFocusSecondForm.differentiable 0), focusFocusFirstForm.fderiv_at_zero,
+      focusFocusSecondForm.fderiv_at_zero]
     ext <;> simp
   -- The Hessians of `f₁` and `f₂` span the plane of the focus–focus block.
   have hspan : Submodule.span ℝ
