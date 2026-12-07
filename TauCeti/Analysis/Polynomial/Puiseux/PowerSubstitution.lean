@@ -30,9 +30,9 @@ other point, as for a family `Qᵏ` with `Q` separable off the centre. After the
 continuous on the whole disc and distinct off the centre, and constant multiplicities `lᵢ`. The
 distinct roots are the roots of `∏_{w} (X - w)` over the distinct roots `w`, a separable family
 whose coefficients are continuous off the centre
-(`Polynomial.continuousAt_coeff_prod_roots_toFinset`); a continuous root keeps its multiplicity
-there (`Polynomial.eventually_count_roots_eq`), which is therefore constant on the connected
-punctured disc. Each root function converges at the centre to a root of the central member
+(`Polynomial.continuousAt_coeff_prod_X_sub_C_roots_toFinset`); a continuous root keeps its
+multiplicity there (`Polynomial.eventually_count_roots_eq`), which is therefore constant on the
+connected punctured disc. Each root function converges at the centre to a root of the central member
 (`TauCeti.Polynomial.exists_isRoot_tendsto_of_continuousOn`), and the factorization passes to the
 limit (`TauCeti.Polynomial.eq_prod_X_sub_C_pow_of_continuousAt`, in
 `TauCeti.Topology.Algebra.Polynomial.Basic`).
@@ -216,7 +216,7 @@ private theorem exists_continuousOn_roots_toFinset_add_pow {F : ℂ → ℂ[X]} 
   -- degree `e`, with continuous coefficients, so its roots continue over the punctured disc
   set G : ℂ → ℂ[X] := fun y => ∏ w ∈ (F y).roots.toFinset, (X - C w) with hG
   obtain ⟨v, hvc, hvG, hvinj⟩ := exists_continuousOn_prod_X_sub_C_add_pow_of_ne (F := G) (d := e)
-    (fun i _ y hy => (continuousAt_coeff_prod_roots_toFinset (d := d)
+    (fun i _ y hy => (continuousAt_coeff_prod_X_sub_C_roots_toFinset (d := d)
       (fun k hk => (hF k hk).continuousAt (isOpen_ball.mem_nhds hy.1))
       (eventually_of_mem (isOpen_ball.mem_nhds hy.1) hFdeg)
       (eventually_of_mem ((isOpen_ball.sdiff isClosed_singleton).mem_nhds hy) fun z hz =>

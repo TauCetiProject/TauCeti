@@ -63,8 +63,8 @@ by branches through the central roots.
   family has more distinct roots than the central one (as in
   `Polynomial.eventually_exists_bijOn_roots_toFinset`), the roots of nearby members are listed,
   with multiplicity, by branches through the roots of the central one, continuous at the centre.
-* `Polynomial.continuousAt_coeff_prod_roots_toFinset`: under the same hypothesis, the product of
-  `X - w` over the distinct roots `w` has coefficients continuous at the centre.
+* `Polynomial.continuousAt_coeff_prod_X_sub_C_roots_toFinset`: under the same hypothesis, the
+  product of `X - w` over the distinct roots `w` has coefficients continuous at the centre.
 * `Polynomial.eventually_count_roots_eq`: under the same hypothesis, a continuous root keeps its
   multiplicity near the centre.
 
@@ -469,8 +469,8 @@ open scoped Classical in
 a point `y₀` such that no nearby member of a continuous family of degree `d` has more distinct roots
 than `F y₀`, the product of `X - w` over the distinct roots `w` has coefficients continuous at
 `y₀`. -/
-theorem continuousAt_coeff_prod_roots_toFinset {B : Type*} [TopologicalSpace B] {F : B → K[X]}
-    {y₀ : B} {d : ℕ} (hF : ∀ i ≤ d, ContinuousAt (fun y => (F y).coeff i) y₀)
+theorem continuousAt_coeff_prod_X_sub_C_roots_toFinset {B : Type*} [TopologicalSpace B]
+    {F : B → K[X]} {y₀ : B} {d : ℕ} (hF : ∀ i ≤ d, ContinuousAt (fun y => (F y).coeff i) y₀)
     (hdeg : ∀ᶠ y in 𝓝 y₀, (F y).degree = d)
     (hcard : ∀ᶠ y in 𝓝 y₀, (F y).roots.toFinset.card ≤ (F y₀).roots.toFinset.card) (k : ℕ) :
     ContinuousAt (fun y => (∏ w ∈ (F y).roots.toFinset, (X - C w)).coeff k) y₀ := by
