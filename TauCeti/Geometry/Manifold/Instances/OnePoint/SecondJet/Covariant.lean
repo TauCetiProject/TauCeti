@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Instances.OnePoint.SecondJet.Trivializat
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.SpecialUnitary
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Analysis.Complex.Basic
 
 /-!
 # The covariant second jet of a Möbius transformation

@@ -7,12 +7,12 @@ module
 
 public import Mathlib.Topology.Homotopy.Basic
 public import TauCeti.Analysis.Matrix.UnitaryGroup.FinTwo
-public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup.SpecialUnitary
+public import TauCeti.Topology.Algebra.Matrix.ProjectiveSpecialLinearGroup.DeformationRetraction
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Quaternion.ComplexMatrix
-import TauCeti.Analysis.Matrix.Polar.SpecialLinear
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
 

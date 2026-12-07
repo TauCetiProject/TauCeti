@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -25,7 +26,6 @@ second column, which spans the image of `0`.
 
 ## Main results
 
-* `Complex.ofReal_sq_norm_add_sq_norm`: `|b| ^ 2 + |d| ^ 2 = b conj b + d conj d` in `ℂ`.
 * `Matrix.SpecialLinearGroup.sq_norm_add_sq_norm_pos_fin_two`: `0 < |b| ^ 2 + |d| ^ 2`.
 * `Matrix.SpecialLinearGroup.eq_conj_of_sq_norm_add_sq_norm_eq_one_fin_two`: a matrix of
   `SL(2, ℂ)` whose second column is a unit vector orthogonal to the first is
@@ -39,13 +39,6 @@ public section
 open ComplexConjugate Matrix
 
 open scoped MatrixGroups
-
-/-- The squared Hermitian norm `|b| ^ 2 + |d| ^ 2` of a vector `(b, d)` of `ℂ²`, as a complex
-number, is `b conj b + d conj d`. -/
-theorem Complex.ofReal_sq_norm_add_sq_norm (b d : ℂ) :
-    ((‖b‖ ^ 2 + ‖d‖ ^ 2 : ℝ) : ℂ) = b * conj b + d * conj d := by
-  rw [Complex.ofReal_add, Complex.ofReal_pow, Complex.ofReal_pow, Complex.mul_conj',
-    Complex.mul_conj']
 
 namespace Matrix.SpecialLinearGroup
 
