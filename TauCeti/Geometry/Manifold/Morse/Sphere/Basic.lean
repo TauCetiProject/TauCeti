@@ -633,6 +633,22 @@ theorem manifoldMorseIndex_sphereHeight_of_coe_eq_neg {v : sphere (0 : E) 1}
     manifoldMorseIndex (𝓡 n) (sphereHeight v) q = 0 := by
   rw [hq, manifoldMorseIndex_sphereHeight_neg]
 
+/-- Every critical point of the height function other than the one at the south pole has Morse
+index `n`. -/
+theorem manifoldMorseIndex_sphereHeight_of_ne {v : sphere (0 : E) 1}
+    {p q : criticalPoints (𝓡 n) (sphereHeight v)} (hp : (p : sphere (0 : E) 1) = v)
+    (hq : (q : sphere (0 : E) 1) = -v) {x : criticalPoints (𝓡 n) (sphereHeight v)} (hx : x ≠ q) :
+    manifoldMorseIndex (𝓡 n) (sphereHeight v) x = n := by
+  rw [(eq_or_eq_of_mem_criticalPoints_sphereHeight hp hq x).resolve_right hx,
+    manifoldMorseIndex_sphereHeight_of_coe_eq_self hp]
+
+/-- The critical point of the height function at the south pole is a global minimum. -/
+theorem sphereHeight_le_of_coe_eq_neg {v : sphere (0 : E) 1}
+    {q : criticalPoints (𝓡 n) (sphereHeight v)} (hq : (q : sphere (0 : E) 1) = -v)
+    (y : sphere (0 : E) 1) : sphereHeight v q ≤ sphereHeight v y := by
+  rw [hq, sphereHeight_neg_self]
+  exact neg_one_le_sphereHeight v y
+
 /-- The critical points of the height function, indexed by `Bool`: `true` is the north pole `v`
 and `false` the south pole `-v`. -/
 def boolEquivCriticalPointsSphereHeight (v : sphere (0 : E) 1) :

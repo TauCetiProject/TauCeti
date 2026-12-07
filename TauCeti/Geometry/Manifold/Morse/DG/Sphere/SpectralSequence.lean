@@ -27,8 +27,9 @@ Moore-path replacement of `p'` is the Serre spectral sequence of `Z' → Sⁿ` f
 decomposition, from the first page on
 (`isIso_serreSpectralSequenceMap_morseBrownModel_sphereHeight`).
 
-The height function has a single minimum, of index `0`, and its only other critical point has
-index `n`; the two-cell decomposition has the pole as its `(n - 1)`-skeleton
+The height function has a single minimum (`TauCeti.sphereHeight_le_of_coe_eq_neg`), of index `0`,
+and its only other critical point has index `n` (`TauCeti.manifoldMorseIndex_sphereHeight_of_ne`);
+the two-cell decomposition has the pole as its `(n - 1)`-skeleton
 (`TauCeti.skeletonLT_sphereSpaceCWComplex`) and everything as its `n`-skeleton
 (`TauCeti.skeletonLT_sphereSpaceCWComplex_eq_univ`). These are the hypotheses of the comparison
 for Morse functions with a single minimum and all other critical points of one index
@@ -41,8 +42,6 @@ The declarations named without namespace above are in the namespace
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_sphereHeight_of_homotopic`:
-  the path-loop hypothesis of the Morse Brown model of the sphere, from the geometric hypotheses.
 * `isIso_serreSpectralSequenceMap_morseBrownModel_sphereHeight`: the index spectral sequence of the
   DG Morse complex of the sphere is the Serre spectral sequence.
 
@@ -83,58 +82,6 @@ variable {ι : Type} [Fintype ι] {m : ℕ} [Fact (finrank ℝ (EuclideanSpace �
   (K : Type*) (Γ : CellChainSystem (hX.morseLatourCellComp hc) S)
 
 include hp hq in
-/-- **The path-loop hypothesis of the Morse Brown model of the sphere, from the geometric
-hypotheses.** If `θ` is homotopic to the identity, the chain of `S` on the trajectory space
-`L(p, q) ≅ Sⁿ⁻¹` represents a class generating its local homology at some trajectory, and the chain
-of the Latour cell of the south pole has unit augmentation, then the augmentation `u ↦ ε(g(u))` of
-the evaluated Latour cells is a quasi-isomorphism from the DG Morse complex with coefficients in the
-chains `C_*(Ω_b Sⁿ)` onto the ground ring: every relative cycle `(u, w)` is a relative boundary. -/
-theorem
-    exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_sphereHeight_of_homotopic
-    (hθh : θ.Homotopic (ContinuousMap.id _))
-    {μ : ((TopPair.ofSubset (X := TopCat.of (hX.morseBrokenTrajectorySpace c p q))
-      (range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c p q)ᶜ →
-        hX.morseBrokenTrajectorySpace c p q))ᶜ).cubicalChainComplex k).homology (m + 1)}
-    (hμS : IsRepresentingChain (S.chain p q) μ)
-    (t : ↥(hX.morseBrokenTrajectorySpaceBoundary c p q)ᶜ)
-    (hμ : (k ∙ localHomologyRestriction (ModuleCat.of k k)
-      (singleton_subset_iff.2 (mem_range_self t)) (m + 1)
-        ((TopPair.singularCubicalHomologyIso k _ (m + 1)).inv.hom μ)) = ⊤)
-    (hΓ : IsUnit (NormalizedCubicalChain.augment _ k (Γ.chain q 0)))
-    (u : criticalPoints (𝓡 (m + 2)) (sphereHeight v) →₀
-      loopChainAlgebra (sphere (0 : EuclideanSpace ℝ ι) 1) (spherePolePoint h) k)
-    (w : Bimodule (loopChainAugmentation (sphere (0 : EuclideanSpace ℝ ι) 1) (spherePolePoint h)
-      k).toGradedAlgHom.toAlgHom)
-    (hu : rowFiniteTwistedDifferential (R := k)
-      (A := loopChainAlgebra (sphere (0 : EuclideanSpace ℝ ι) 1) (spherePolePoint h) k)
-      (𝒜 := cubicalChainGrading (MooreLoopSpace _ (spherePolePoint h)) k)
-      (d := cubicalChainDifferential (MooreLoopSpace _ (spherePolePoint h)) k)
-      (hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S).toRowFinite.m u = 0)
-    (hw : Finsupp.linearCombination
-        (loopChainAlgebra (sphere (0 : EuclideanSpace ℝ ι) 1) (spherePolePoint h) k)
-        (pathFromChainAugmentationHom _ (spherePolePoint h) K k ∘
-          Γ.evaluatedChain (hX.morseCellEvaluation hX.isMorseSmale_sphereHeight
-            (isMorse_sphereHeight v) hc hdense hθ) K) u =
-      (loopChainAugmentation _ (spherePolePoint h) k).bimoduleDifferential w) :
-    ∃ u' w', rowFiniteTwistedDifferential (R := k)
-        (A := loopChainAlgebra (sphere (0 : EuclideanSpace ℝ ι) 1) (spherePolePoint h) k)
-        (𝒜 := cubicalChainGrading (MooreLoopSpace _ (spherePolePoint h)) k)
-        (d := cubicalChainDifferential (MooreLoopSpace _ (spherePolePoint h)) k)
-        (hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S).toRowFinite.m u' = u ∧
-      Finsupp.linearCombination
-          (loopChainAlgebra (sphere (0 : EuclideanSpace ℝ ι) 1) (spherePolePoint h) k)
-          (pathFromChainAugmentationHom _ (spherePolePoint h) K k ∘
-            Γ.evaluatedChain (hX.morseCellEvaluation hX.isMorseSmale_sphereHeight
-              (isMorse_sphereHeight v) hc hdense hθ) K) u' +
-        (loopChainAugmentation _ (spherePolePoint h) k).bimoduleDifferential w' = w := by
-  obtain ⟨a, y, hy⟩ :=
-    exists_smul_sphereAttachingChain_add_eq_barraudCorneaCocycle_m hp hq h hX hc hdense hθ S
-  exact exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_sphereHeight hp hq h hX
-    hc hdense hθ S K Γ
-    (isUnit_of_barraudCorneaCocycle_m_eq_smul_add hp hq h hX hc hdense hθ S hθh hμS t hμ hy.symm)
-    hy.symm hΓ u w hu hw
-
-include hp hq in
 /-- **The index spectral sequence of the DG Morse complex of the sphere is the Serre spectral
 sequence** (Barraud, Damian, Humilière and Oancea, Theorem 7.2.1, the comparison of spectral
 sequences, for `B = Sⁿ`, `n = m + 2`). Let `p` and `q` be the north and south poles, as critical
@@ -168,13 +115,9 @@ theorem isIso_serreSpectralSequenceMap_morseBrownModel_sphereHeight
       (exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_sphereHeight_of_homotopic
           hp hq h hX hc hdense hθ S K Γ hθh hμS t hμ hΓ)).serreSpectralSequenceMap p'
       (hX.morseBrownModel_comparison_mem_pathFromChainSkeleton _ _ hc hdense hθ K Γ _ (n := m + 2)
-        (fun y ↦ by
-          rw [hq, sphereHeight_neg_self]
-          exact neg_one_le_sphereHeight v y)
+        (sphereHeight_le_of_coe_eq_neg hq)
         (by rw [manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq, Nat.cast_zero])
-        (fun x hx ↦ by
-          rw [(eq_or_eq_of_mem_criticalPoints_sphereHeight hp hq x).resolve_right hx,
-            manifoldMorseIndex_sphereHeight_of_coe_eq_self hp])
+        (fun _ hx ↦ by rw [manifoldMorseIndex_sphereHeight_of_ne hp hq hx])
         (by
           rw [skeletonLT_sphereSpaceCWComplex h (k := ((1 : ℕ) : ℕ∞)) (by simp)
             (by exact_mod_cast (by omega : 1 ≤ m + 2))]
@@ -183,13 +126,9 @@ theorem isIso_serreSpectralSequenceMap_morseBrownModel_sphereHeight
       (fun _ _ ↦ hX.morseBrownModel_cocycle_m_eq_zero _ _ hc hdense hθ K Γ _)) :=
   letI := sphereSpaceCWComplex h
   hX.isIso_serreSpectralSequenceMap_morseBrownModel _ _ hc hdense hθ K Γ _ p'
-    (fun y ↦ by
-      rw [hq, sphereHeight_neg_self]
-      exact neg_one_le_sphereHeight v y)
+    (sphereHeight_le_of_coe_eq_neg hq)
     (by rw [manifoldMorseIndex_sphereHeight_of_coe_eq_neg hq, Nat.cast_zero])
-    (fun x hx ↦ by
-      rw [(eq_or_eq_of_mem_criticalPoints_sphereHeight hp hq x).resolve_right hx,
-        manifoldMorseIndex_sphereHeight_of_coe_eq_self hp])
+    (fun _ hx ↦ by rw [manifoldMorseIndex_sphereHeight_of_ne hp hq hx])
     hΓ
     (fun j hj hjn ↦ skeletonLT_sphereSpaceCWComplex h (by exact_mod_cast hj)
       (by exact_mod_cast hjn))

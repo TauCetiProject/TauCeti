@@ -46,7 +46,7 @@ index at most `q` to the chains over the preimage of the `q`-skeleton, for every
 which is a quasi-isomorphism on every stage is an isomorphism of spectral sequences from the first
 page on (`CochainComplex.isIso_spectralSequenceMap_hom_f_of_quasiIso`). The stage hypothesis is
 stated on chains, as in Brown's theorem: every relative cycle at a stage is a relative boundary at
-that stage.
+that stage (`TauCeti.BrownModel.IsStageBoundary`).
 
 For Brown's model of a CW complex (`TauCeti.brownModel`) the stage hypothesis is Brown's theorem on
 the stages of the skeletal filtrations
@@ -75,6 +75,8 @@ here.
   to the reindexed normalized cubical chain complex of `E'`.
 * `TauCeti.BrownModel.serreSpectralSequenceMap`: the induced morphism from the index spectral
   sequence to the Serre spectral sequence on cubical chains of `E' → B`.
+* `TauCeti.BrownModel.IsStageBoundary`: every relative cycle of the comparison at a stage is a
+  relative boundary at that stage.
 * `TauCeti.brownModelSerreSpectralSequenceIso`: for Brown's model of a CW complex, the
   isomorphism of spectral sequences.
 * `TauCeti.brownModelSerreSecondPageXIso`: the second page of the Serre spectral sequence on
@@ -350,21 +352,30 @@ private theorem fibrationComparisonFiltrationMap_app_comp (q : ℤ) :
     ((congrArg (_ ≫ ·) (stageCochainMap_comp_chainFiltrationι M p hM hm q).symm).trans
       (Category.assoc _ _ _).symm)
 
+variable (C) in
+/-- **The stage condition** at `q` for the fibration comparison of a Brown model `M` and a map `p`:
+every relative cycle `(u, w)`, with `u` in the stage `q` of the index filtration, `w` a chain over
+the preimage of the `q`-skeleton of `C`, `D u = 0` and `Ψ u = ∂ w`, is a relative boundary at that
+stage: `(u, w) = (D u', Ψ u' + ∂ w')` for some `u'` and `w'` again at the stage `q`. This is the
+comparison being a quasi-isomorphism on the stage `q`, stated on chains as in Brown's theorem. -/
+@[expose] def IsStageBoundary (q : ℤ) : Prop :=
+  ∀ u ∈ rowFiniteIndexFiltration (R := R) ind q,
+    ∀ w ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) q),
+    M.cocycle.coefficientDifferential
+        (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u = 0 →
+    M.fibrationComparison p u = cubicalChainModuleDifferential (MooreReplacement p) H R w →
+    ∃ u' ∈ rowFiniteIndexFiltration (R := R) ind q,
+      ∃ w' ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) q),
+        M.cocycle.coefficientDifferential
+            (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u' = u ∧
+          M.fibrationComparison p u' +
+            cubicalChainModuleDifferential (MooreReplacement p) H R w' = w
+
 /-- On every stage of the index filtration, the stage cochain map is a quasi-isomorphism as soon as
 every relative cycle of the fibration comparison at that stage is a relative boundary at that
 stage: this is the stage statement read on homogeneous elements. -/
 private theorem quasiIso_stageCochainMap
-    (hstage : ∀ q : ℤ, ∀ u ∈ rowFiniteIndexFiltration (R := R) ind q,
-      ∀ w ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) q),
-      M.cocycle.coefficientDifferential
-          (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u = 0 →
-      M.fibrationComparison p u = cubicalChainModuleDifferential (MooreReplacement p) H R w →
-      ∃ u' ∈ rowFiniteIndexFiltration (R := R) ind q,
-        ∃ w' ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) q),
-          M.cocycle.coefficientDifferential
-              (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u' = u ∧
-            M.fibrationComparison p u' +
-              cubicalChainModuleDifferential (MooreReplacement p) H R w' = w)
+    (hstage : ∀ q : ℤ, M.IsStageBoundary C p q)
     (q : ℤ) : QuasiIso (stageCochainMap M p hM hm q) := by
   have hpush := cubicalChainModuleLinearMap_isHomogeneous (G := H) (G' := H) (R := R)
     (ContinuousMap.subtypeVal (preimageSkeleton C (endpoint p) q))
@@ -410,17 +421,7 @@ stage. Then the morphism from the index spectral sequence with coefficients in t
 fibre `F'_b` to the Serre spectral sequence on cubical chains of `E' → B` is an isomorphism, on
 every page from the first one on. -/
 theorem isIso_serreSpectralSequenceMap
-    (hstage : ∀ q : ℤ, ∀ u ∈ rowFiniteIndexFiltration (R := R) ind q,
-      ∀ w ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) q),
-      M.cocycle.coefficientDifferential
-          (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u = 0 →
-      M.fibrationComparison p u = cubicalChainModuleDifferential (MooreReplacement p) H R w →
-      ∃ u' ∈ rowFiniteIndexFiltration (R := R) ind q,
-        ∃ w' ∈ cubicalChainModuleSupportedIn H R (preimageSkeleton C (endpoint p) q),
-          M.cocycle.coefficientDifferential
-              (cubicalChainModule_isDGRightModule (Fiber p b) (MooreLoopSpace B b) R) u' = u ∧
-            M.fibrationComparison p u' +
-              cubicalChainModuleDifferential (MooreReplacement p) H R w' = w) :
+    (hstage : ∀ q : ℤ, M.IsStageBoundary C p q) :
     IsIso (M.serreSpectralSequenceMap p hM hm) :=
   SpectralSequence.Hom.isIso_of_isIso_hom_f _ fun pq ↦
     CochainComplex.isIso_spectralSequenceMap_hom_f_of_quasiIso _ (fun q ↦
