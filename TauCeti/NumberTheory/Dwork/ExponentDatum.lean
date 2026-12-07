@@ -272,7 +272,7 @@ theorem card_selfDualIndexSet {n : ℕ} (h : n ≤ N) : #(selfDualIndexSet N n) 
   rw [selfDualIndexSet, card_image_of_injOn, card_range]
   intro i hi j hj hij
   simp only [coe_range, Set.mem_Iio] at hi hj
-  have := (ZMod.natCast_eq_natCast_iff_of_lt (n := N) (by omega) (by omega)).1 hij
+  have := CharP.natCast_injOn_Iio (ZMod N) N (by simp; omega) (by simp; omega) hij
   omega
 
 /-- For odd `N` and even `n`, the self-dual index set is stable under `b ↦ -b`. -/
