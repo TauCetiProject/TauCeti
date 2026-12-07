@@ -14,7 +14,7 @@ public import Mathlib.Basic.ENNReal.Inv
 # Matchings of persistence diagrams and the bottleneck distance
 
 Points of the extended plane above the diagonal are compared in the `ℓ^∞` distance
-`pointDist`, built from the distance `eRealDist` on `EReal`, which is `|a - b|` on real
+`pointDist`, built from Mathlib's extended distance `edist` on `EReal`, which is `|a - b|` on real
 arguments, `0` on equal arguments and `⊤` when the arguments differ and one of them is infinite.
 So a bar with an infinite endpoint is at finite distance only from bars with the same infinite
 endpoint. The `ℓ^∞` distance of `(b, d)` to the diagonal is `diagDist (b, d) = (d - b) / 2`, which
@@ -66,11 +66,11 @@ namespace TauCeti
 /-- The `ℓ^∞` distance between points of the extended plane above the diagonal: the larger of
 the distances between their first and between their second coordinates. -/
 def pointDist (x y : OffDiag) : ℝ≥0∞ :=
-  max (eRealDist x.val.1 y.val.1) (eRealDist x.val.2 y.val.2)
+  max (edist x.val.1 y.val.1) (edist x.val.2 y.val.2)
 
 /-- Unfolding `TauCeti.pointDist`. -/
 theorem pointDist_def (x y : OffDiag) :
-    pointDist x y = max (eRealDist x.val.1 y.val.1) (eRealDist x.val.2 y.val.2) :=
+    pointDist x y = max (edist x.val.1 y.val.1) (edist x.val.2 y.val.2) :=
   (rfl)
 
 /-- Every point is at distance `0` from itself. -/
@@ -80,7 +80,7 @@ theorem pointDist_self (x : OffDiag) : pointDist x x = 0 := by
 
 /-- The `ℓ^∞` distance is symmetric. -/
 theorem pointDist_comm (x y : OffDiag) : pointDist x y = pointDist y x := by
-  simp only [pointDist_def, eRealDist_comm x.val.1, eRealDist_comm x.val.2]
+  simp only [pointDist_def, edist_comm x.val.1, edist_comm x.val.2]
 
 /-- The `ℓ^∞` distance vanishes exactly on equal points. -/
 @[simp]
@@ -90,16 +90,16 @@ theorem pointDist_eq_zero {x y : OffDiag} : pointDist x y = 0 ↔ x = y := by
 /-- **Triangle inequality** for the `ℓ^∞` distance between points of the extended plane. -/
 theorem pointDist_triangle (x y z : OffDiag) : pointDist x z ≤ pointDist x y + pointDist y z := by
   simp only [pointDist_def, max_le_iff]
-  exact ⟨(eRealDist_triangle _ _ _).trans (add_le_add (le_max_left _ _) (le_max_left _ _)),
-    (eRealDist_triangle _ _ _).trans (add_le_add (le_max_right _ _) (le_max_right _ _))⟩
+  exact ⟨(edist_triangle _ _ _).trans (add_le_add (le_max_left _ _) (le_max_left _ _)),
+    (edist_triangle _ _ _).trans (add_le_add (le_max_right _ _) (le_max_right _ _))⟩
 
 /-- The `ℓ^∞` distance of the point `(b, d)` to the diagonal, `(d - b) / 2`. It is `⊤` when `b`
 or `d` is infinite. -/
 def diagDist (x : OffDiag) : ℝ≥0∞ :=
-  eRealDist x.val.1 x.val.2 / 2
+  edist x.val.1 x.val.2 / 2
 
 /-- Unfolding `TauCeti.diagDist`. -/
-theorem diagDist_def (x : OffDiag) : diagDist x = eRealDist x.val.1 x.val.2 / 2 :=
+theorem diagDist_def (x : OffDiag) : diagDist x = edist x.val.1 x.val.2 / 2 :=
   (rfl)
 
 /-- The distance to the diagonal of a point with real coordinates `(b, d)` is `(d - b) / 2`. -/
@@ -113,7 +113,7 @@ theorem diagDist_eq_ofReal {x : OffDiag} {b d : ℝ} (hb : x.val.1 = b) (hd : x.
 coordinate, the bars born at `-∞` or never dying. -/
 theorem diagDist_eq_top_iff {x : OffDiag} : diagDist x = ⊤ ↔ x.val.1 = ⊥ ∨ x.val.2 = ⊤ := by
   have h := x.property
-  rw [diagDist_def, ENNReal.div_eq_top_iff, eRealDist_eq_top_iff]
+  rw [diagDist_def, ENNReal.div_eq_top_iff, EReal.edist_eq_top_iff]
   simp [h.ne, h.ne_top, h.ne_bot]
 
 /-- Every point above the diagonal is at positive distance from it. -/
@@ -124,17 +124,17 @@ theorem diagDist_pos (x : OffDiag) : 0 < diagDist x := by
 /-- The distance to the diagonal is `1`-Lipschitz for the `ℓ^∞` distance:
 `diagDist x ≤ pointDist x y + diagDist y`. -/
 theorem diagDist_le_pointDist_add (x y : OffDiag) : diagDist x ≤ pointDist x y + diagDist y := by
-  have hb : eRealDist x.val.1 y.val.1 ≤ pointDist x y := le_max_left _ _
-  have hd : eRealDist y.val.2 x.val.2 ≤ pointDist x y :=
-    eRealDist_comm x.val.2 y.val.2 ▸ le_max_right _ _
-  have key : eRealDist x.val.1 x.val.2 ≤ pointDist x y * 2 + eRealDist y.val.1 y.val.2 :=
-    calc eRealDist x.val.1 x.val.2
-        ≤ eRealDist x.val.1 y.val.1 + (eRealDist y.val.1 y.val.2 + eRealDist y.val.2 x.val.2) :=
-          (eRealDist_triangle x.val.1 y.val.1 x.val.2).trans
-            (add_le_add le_rfl (eRealDist_triangle y.val.1 y.val.2 x.val.2))
-      _ ≤ pointDist x y + (eRealDist y.val.1 y.val.2 + pointDist x y) := by gcongr
-      _ = pointDist x y * 2 + eRealDist y.val.1 y.val.2 := by ring
-  calc diagDist x ≤ (pointDist x y * 2 + eRealDist y.val.1 y.val.2) / 2 := by
+  have hb : edist x.val.1 y.val.1 ≤ pointDist x y := le_max_left _ _
+  have hd : edist y.val.2 x.val.2 ≤ pointDist x y :=
+    edist_comm x.val.2 y.val.2 ▸ le_max_right _ _
+  have key : edist x.val.1 x.val.2 ≤ pointDist x y * 2 + edist y.val.1 y.val.2 :=
+    calc edist x.val.1 x.val.2
+        ≤ edist x.val.1 y.val.1 + (edist y.val.1 y.val.2 + edist y.val.2 x.val.2) :=
+          (edist_triangle x.val.1 y.val.1 x.val.2).trans
+            (add_le_add le_rfl (edist_triangle y.val.1 y.val.2 x.val.2))
+      _ ≤ pointDist x y + (edist y.val.1 y.val.2 + pointDist x y) := by gcongr
+      _ = pointDist x y * 2 + edist y.val.1 y.val.2 := by ring
+  calc diagDist x ≤ (pointDist x y * 2 + edist y.val.1 y.val.2) / 2 := by
         rw [diagDist_def]; gcongr
     _ = pointDist x y + diagDist y := by
         rw [ENNReal.add_div, diagDist_def,
