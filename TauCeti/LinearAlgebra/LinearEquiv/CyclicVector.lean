@@ -7,8 +7,8 @@ module
 
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import TauCeti.LinearAlgebra.CyclicVector
 import Mathlib.Algebra.BigOperators.Pi
-import Mathlib.LinearAlgebra.Determinant
 import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.GroupTheory.GroupAction.Hom
 
@@ -29,7 +29,7 @@ Dedekind's independence of multiplicative characters isolates a coefficient equa
   equations*, Lemma 2.1.1.
 -/
 
-open Function Module
+open Function Module TauCeti
 open scoped BigOperators
 
 namespace LinearEquiv
@@ -122,25 +122,30 @@ private theorem exists_det_iterate_ne_zero (Φ : V ≃ₛₗ[(σ : K →+* K)] V
 
 /-- A semilinear automorphism of a finite-dimensional vector space has an iterate basis
 if the first `finrank K V` powers of the scalar automorphism are distinct. -/
-public theorem exists_basis_iterate_of_injective_pow (Φ : V ≃ₛₗ[(σ : K →+* K)] V)
+public theorem exists_cyclicVector_of_injective_pow (Φ : V ≃ₛₗ[(σ : K →+* K)] V)
     [FiniteDimensional K V] (hσ : Injective fun i : Fin (finrank K V) ↦ σ ^ (i : ℕ)) :
-    ∃ (v : V) (b : Basis (Fin (finrank K V)) K V), ∀ i, b i = Φ^[i.val] v := by
+    ∃ v : V, IsCyclicVector K Φ.toLinearMap.toAddMonoidHom (finrank K V) v := by
   let b := Module.finBasis K V
   obtain ⟨v, hv⟩ := exists_det_iterate_ne_zero Φ b hσ
-  obtain ⟨hli, hspan⟩ := (b.is_basis_iff_det).mpr (isUnit_iff_ne_zero.mpr hv)
-  exact ⟨v, Basis.mk hli hspan.ge, fun i ↦ Basis.mk_apply hli hspan.ge i⟩
+  let D : AddMonoid.End V := Φ.toLinearMap.toAddMonoidHom
+  have hpow (i : Fin (finrank K V)) : (D ^ (i : ℕ)) v = Φ^[i.val] v :=
+    congrFun (AddMonoid.End.coe_pow V D i.val) v
+  refine ⟨v, (isCyclicVector_iff_isUnit_det (D := D) b).mpr (isUnit_iff_ne_zero.mpr ?_)⟩
+  rwa [funext hpow]
 
 /-- The cyclic-vector theorem for an infinite-order scalar automorphism. The iterates of a
 single vector under the semilinear automorphism form a basis, starting with the vector itself. -/
-public theorem exists_basis_iterate (Φ : V ≃ₛₗ[(σ : K →+* K)] V) [FiniteDimensional K V]
+public theorem exists_cyclicVector (Φ : V ≃ₛₗ[(σ : K →+* K)] V) [FiniteDimensional K V]
     (hσ : ¬ IsOfFinOrder σ) :
-    ∃ (v : V) (b : Basis (Fin (finrank K V)) K V), ∀ i, b i = Φ^[i.val] v :=
-  Φ.exists_basis_iterate_of_injective_pow
+    ∃ v : V, IsCyclicVector K Φ.toLinearMap.toAddMonoidHom (finrank K V) v :=
+  Φ.exists_cyclicVector_of_injective_pow
     ((injective_pow_iff_not_isOfFinOrder.mpr hσ).comp Fin.val_injective)
 
 /-- In a nonempty iterate basis, the coefficient of the cyclic vector in the first
 iterate beyond the basis is nonzero. Over a ring, its negative is the constant
-coefficient of the monic scalar equation satisfied by that vector. -/
+coefficient of the monic scalar equation satisfied by that vector. Over a commutative
+ring, `TauCeti.IsCyclicVector.of_basis` turns such a basis into a cyclicity witness,
+and `TauCeti.IsCyclicVector.coe_basis` describes the basis recovered from a witness. -/
 public theorem repr_iterate_zero_ne_zero {R M : Type*} [Semiring R] [Nontrivial R]
     [AddCommMonoid M] [Module R M] {σ : R ≃+* R} (Φ : M ≃ₛₗ[(σ : R →+* R)] M)
     {n : ℕ} [NeZero n] (b : Basis (Fin n) R M) {v : M} (hb : ∀ i, b i = Φ^[i.val] v) :
