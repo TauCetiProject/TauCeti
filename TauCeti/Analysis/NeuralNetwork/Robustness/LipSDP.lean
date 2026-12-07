@@ -128,20 +128,6 @@ theorem isSymm_lipSDPMatrix : (lipSDPMatrix W₁ W₂ α β ρ t).IsSymm := by
   simp [transpose_smul]
 
 omit [Fintype n] in
-/-- The LipSDP matrix is its own transpose. -/
-@[simp]
-theorem transpose_lipSDPMatrix :
-    (lipSDPMatrix W₁ W₂ α β ρ t)ᵀ = lipSDPMatrix W₁ W₂ α β ρ t :=
-  isSymm_lipSDPMatrix.eq
-
-omit [Fintype n] in
-/-- For `W₂ = 0`, `ρ = 0` and `t = 0` the LipSDP matrix vanishes. -/
-@[simp]
-theorem lipSDPMatrix_zero_zero_zero (W₁ : Matrix m n ℝ) (α β : ℝ) :
-    lipSDPMatrix W₁ (0 : Matrix o m ℝ) α β 0 0 = 0 := by
-  simp [lipSDPMatrix]
-
-omit [Fintype n] in
 /-- The weights of a positive semidefinite LipSDP matrix are nonnegative: the diagonal entry
 `2 * t p - ∑ k, W₂ k p ^ 2` of its hidden block is nonnegative. -/
 theorem _root_.Matrix.PosSemidef.lipSDPMatrix_weights_nonneg
@@ -154,6 +140,11 @@ theorem _root_.Matrix.PosSemidef.lipSDPMatrix_weights_nonneg
       (posSemidef_conjTranspose_mul_self W₂).diag_nonneg (i := p)
   simp only [Pi.zero_apply]
   linarith
+
+/-- The dot product of a vector with itself is the sum of the squares of its entries. -/
+private theorem sum_sq_eq_dotProduct_self {ι R : Type*} [Fintype ι] [Semiring R] (v : ι → R) :
+    ∑ i, v i ^ 2 = v ⬝ᵥ v := by
+  simp [dotProduct, sq]
 
 /-- The quadratic form of the LipSDP matrix at the block vector `(x, y)` is
 `ρ * (x ⬝ᵥ x) - (W₂ *ᵥ y) ⬝ᵥ (W₂ *ᵥ y)` minus the incremental quadratic term
@@ -204,10 +195,10 @@ theorem sum_sub_sq_le_of_posSemidef_lipSDPMatrix {σ : ℝ → ℝ} (hσ : Slope
   have hf : ∀ p, (W₂ *ᵥ (fun q ↦ σ (u q)) + b₂) p - (W₂ *ᵥ (fun q ↦ σ (u' q)) + b₂) p =
       (W₂ *ᵥ ((fun q ↦ σ (u q)) - fun q ↦ σ (u' q))) p := fun p ↦ by
     simpa only [Pi.sub_apply] using congrFun hv p
-  have e₁ : ∀ v : o → ℝ, ∑ p, v p ^ 2 = v ⬝ᵥ v := fun v ↦ by simp [dotProduct, sq]
-  have e₂ : ∑ q, (x q - x' q) ^ 2 = (x - x') ⬝ᵥ (x - x') := by simp [dotProduct, sq]
+  have e : ∑ q, (x q - x' q) ^ 2 = (x - x') ⬝ᵥ (x - x') := by
+    simpa only [Pi.sub_apply] using sum_sq_eq_dotProduct_self (x - x')
   simp only [hf]
-  rw [e₁, e₂]
+  rw [e, sum_sq_eq_dotProduct_self]
   simp only [Pi.sub_apply] at hq hc ⊢
   linarith
 
@@ -300,13 +291,18 @@ theorem posSemidef_lipSDPMatrix_product_bound (W₁ : Matrix m n ℝ) (W₂ : Ma
     simp only [Finset.mul_sum, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun p _ ↦ by ring
   rw [e]
-  simp only [dotProduct, ← sq]
+  simp only [← sum_sq_eq_dotProduct_self]
   nlinarith [mul_le_mul_of_nonneg_left h₂ (mul_nonneg (sq_nonneg ‖W₂‖) (sq_nonneg β)),
     mul_nonneg (sq_nonneg ‖W₂‖) h₃]
 
 end L2Operator
 
 /-! ### Examples -/
+
+/-- For `W₂ = 0`, `ρ = 0` and `t = 0` the LipSDP matrix vanishes. -/
+example : lipSDPMatrix W₁ (0 : Matrix o m ℝ) α β 0 0 = 0 := by
+  rw [← fromBlocks_toBlocks (lipSDPMatrix W₁ (0 : Matrix o m ℝ) α β 0 0)]
+  simp
 
 /-- For the scalar ReLU network, `n = m = o = 1` with `W₁ = W₂ = 1`, the point `ρ = 1`, `t = 1`
 is feasible: `M(1, 1) = [[1, -1], [-1, 1]]`, whose Schur matrix is `0`. -/
@@ -326,15 +322,13 @@ example {ρ : ℝ} {t : Fin 1 → ℝ}
 `(1, -1)`, the point `ρ = 2`, `t = (2, 1)` is feasible: its Schur matrix is `diag(1, 0)`. -/
 example : (lipSDPMatrix !![(1 : ℝ), 0; 1, 1] (replicateRow Unit ![(1 : ℝ), -1]) 0 1 2
     ![2, 1]).PosSemidef := by
-  -- The output Gram term is the outer product of `(1, -1)` with itself, and the Schur
-  -- correction is a product of explicit `2 × 2` matrices.
-  rw [posSemidef_lipSDPMatrix_iff _ _ two_pos, transpose_replicateRow, ← vecMulVec_eq Unit,
-    diagonal_vec2, eta_fin_two (!![(1 : ℝ), 0; 1, 1]ᵀ)]
-  simp only [mul_fin_two]
-  -- `convert` leaves the equality of two explicit `2 × 2` matrices, which `norm_num` checks.
+  rw [posSemidef_lipSDPMatrix_iff _ _ two_pos]
+  -- `convert` leaves the equality of the Schur matrix with `diagonal ![1, 0]`, which is checked
+  -- entry by entry over the two indices in `Fin 2`.
   convert PosSemidef.diagonal (d := ![(1 : ℝ), 0]) (by simp [Pi.le_def, Fin.forall_fin_two])
     using 1
-  rw [diagonal_vec2]
-  norm_num [vecHead, vecTail, funext_iff, Fin.forall_fin_two]
+  rw [← Matrix.ext_iff]
+  simp only [Fin.forall_fin_two]
+  norm_num [Matrix.mul_apply]
 
 end TauCeti
