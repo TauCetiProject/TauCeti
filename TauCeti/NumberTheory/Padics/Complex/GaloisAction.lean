@@ -179,6 +179,13 @@ theorem galoisEquiv_mul (σ τ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
   ext a
   simp [PadicComplex.algEquiv_mul_smul]
 
+/-- The underlying ring homomorphisms of the integral Galois action compose in
+the order of multiplication in the Galois group. -/
+theorem galoisEquiv_mul_toRingHom (σ τ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+    (galoisEquiv (σ * τ)).toRingHom =
+      (galoisEquiv σ).toRingHom.comp (galoisEquiv τ).toRingHom := by
+  rw [galoisEquiv_mul, RingEquiv.toRingHom_trans']
+
 @[simp]
 theorem galoisEquiv_symm (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
     (galoisEquiv σ).symm = galoisEquiv σ⁻¹ := by
