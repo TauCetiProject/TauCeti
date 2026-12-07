@@ -79,6 +79,7 @@ This is the setup the compact-group representation theory of `SU(2)` runs on; se
   closed.
 * `Matrix.GeneralLinearGroup.isCompact_unitarySubgroup`: the unitary subgroup of the general linear
   group over `ℝ` or `ℂ` is compact.
+* `Matrix.UnitaryGroup.continuous_conj`: entrywise star conjugation on `U(n)` is continuous.
 * `Matrix.UnitaryGroup.continuous_toSpecialUnitaryAt`: rescaling a column of a unitary matrix to
   make it special unitary is continuous.
 * `Matrix.UnitaryGroup.continuous_fromBlocksOne`,
@@ -116,6 +117,15 @@ variable [IsTopologicalSemiring 𝕜]
 instance : IsTopologicalGroup (Matrix.specialUnitaryGroup n 𝕜) where
 
 end TopologicalSemiring
+
+/-- Entrywise star conjugation `Matrix.UnitaryGroup.conj` on `unitaryGroup n 𝕜` is continuous. -/
+theorem _root_.Matrix.UnitaryGroup.continuous_conj :
+    Continuous (Matrix.UnitaryGroup.conj (n := n) (R := 𝕜)) := by
+  rw [continuous_induced_rng]
+  refine continuous_pi fun i ↦ continuous_pi fun j ↦ ?_
+  simp only [Function.comp_apply, Matrix.UnitaryGroup.coe_conj, Matrix.map_apply,
+    starRingEnd_apply]
+  exact continuous_star.comp (continuous_subtypeVal.matrix_elem i j)
 
 variable [IsTopologicalRing 𝕜]
 
