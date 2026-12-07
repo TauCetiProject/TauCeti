@@ -158,9 +158,8 @@ theorem flat_of_forall_isWeaklyRegular (C : Type v) [AddCommGroup C] [Module A C
       (List.forall₂_map_left_iff.2 (List.forall₂_same.2 fun _ _ _ ↦
         ULift.ext (by rw [ULift.smul_down, ULift.smul_def]; rfl)))).1
       (hC _ (hxs.map_ringEquiv e))
-  have := flat_of_forall_isWeaklyRegular_of_univ (ULift.{u} C) hC'
-  have : Module.Flat A (ULift.{u} C) := Module.Flat.trans A (ULift.{v} A) (ULift.{u} C)
-  exact (Module.Flat.equiv_iff ULift.moduleEquiv).1 this
+  exact Module.Flat.ulift_right_iff.1
+    (Module.Flat.ulift_left_iff.1 (flat_of_forall_isWeaklyRegular_of_univ (ULift.{u} C) hC'))
 
 end TauCeti.IsRegularLocalRing
 
