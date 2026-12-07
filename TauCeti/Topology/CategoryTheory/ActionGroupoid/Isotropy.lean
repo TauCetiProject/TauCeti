@@ -104,12 +104,13 @@ theorem isEmbedding_isotropy_label (x : X) :
 
 /-- **The isotropy group acts properly on a fibre.** If `G` acts properly on `X`, then for an
 equivariant map `f : X →[G] Y` the isotropy group of `G ⋉ Y` at `y` acts properly on the fibre
-`f⁻¹(y)`: it embeds into `G` by the labels of its arrows, and every element of `G` carrying a point
-of the fibre into the fibre is such a label. -/
+`f⁻¹(y)`. -/
 theorem properSMul_isotropy {Y : Type*} [MulAction G Y] [TopologicalSpace Y] [ProperSMul G X]
     (f : X →[G] Y) (y : Y) :
     ProperSMul (Isotropy (ActionCategory G Y) (objEquiv G Y y))
       {z : X // objEquiv G Y (f z) = objEquiv G Y y} :=
+  -- The isotropy group embeds into `G` by the labels of its arrows, and every element of `G`
+  -- carrying a point of the fibre into the fibre is such a label.
   IsEmbedding.subtypeVal.properSMul_of_isEmbedding (isEmbedding_isotropy_label G y)
     (GroupoidAction.coe_smul_actionCategory f) fun _ z z' hzz' ↦
       GroupoidAction.exists_isotropy_label_eq f ((objEquiv G Y).injective z.property)

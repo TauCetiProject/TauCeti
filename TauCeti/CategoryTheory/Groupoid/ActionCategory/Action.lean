@@ -198,8 +198,7 @@ theorem exists_isotropy_label_eq {y : Y} {g : G} {x x' : X} (hx : f x = y) (hx' 
     ActionCategory.hom_hom_arrow_isotropyMulEquivStabilizer_symm_apply _ _⟩
 
 /-- **The isotropy group acts freely on a fibre** of an equivariant map `f` when every point of
-the fibre `f⁻¹(y)` has trivial stabilizer in `G`: an isotropy arrow of `G ⋉ Y` at `y` fixing a
-point of the fibre has a label fixing that point. -/
+the fibre `f⁻¹(y)` has trivial stabilizer in `G`. -/
 theorem isCancelSMul_isotropy (y : Y) (hfree : ∀ x, f x = y → stabilizer G x = ⊥) :
     IsCancelSMul (Isotropy (ActionCategory G Y) (ActionCategory.objEquiv G Y y))
       {z : X // ActionCategory.objEquiv G Y (f z) = ActionCategory.objEquiv G Y y} := by
