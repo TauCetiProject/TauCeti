@@ -10,8 +10,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds
 import TauCeti.Topology.Separation.Basic
 
@@ -59,9 +57,6 @@ those of `TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching`.
 
 ## Main results
 
-* `TauCeti.Floer.integrableOn_sobolevDensity_covectorPullback_movingEndChart`: read in an end
-  chart, the energy density of a covector field with compact support in the sphere is integrable
-  on every half-cylinder.
 * `adjointEnergy_movingEndChart_le_mul_integral_floerLinearizationAdjoint_of_eventuallyEq`, in the
   namespace `TauCeti.SymplecticForm`: if `w` agrees with `u` near the part `s_e ≤ s₁` of the
   sphere, `D^*_u` satisfies the injectivity estimate with constant `C₀`, `D^*_w` controls with
@@ -86,57 +81,12 @@ public section
 open Set Function Filter MeasureTheory TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
 open scoped Topology Real
-open TauCeti.Complex (realChart contDiff_realChart)
 
 namespace TauCeti
 
 namespace Floer
 
-variable {ι : Type*} {c a : ι → ℂ}
-
-/-! ### The end charts -/
-
-/-- Beyond the height `1` of the output end or the height `0` of an input end, a point of the end
-chart lies in the plane minus the centers. -/
-private theorem movingEndChart_mem (ha : ∀ i, a i ≠ 0)
-    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
-    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (e : Option ι) {ζ : ℝ × ℝ}
-    (hζ : 1 < ζ.1) :
-    movingEndChart c a e ζ ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} := by
-  cases e with
-  | none =>
-    rw [movingEndChart_none]
-    exact equivRealProdCLM_symm_positiveEndChart_inf_ne
-      (fun j ↦ by linarith [hout j, norm_nonneg (a j)]) hζ
-  | some i =>
-    rw [movingEndChart_some]
-    exact equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep (ha i)
-      (zero_lt_one.trans hζ)
-
-/-- Read in an end chart, the energy density of a `C¹` covector field with compact support in the
-plane minus the centers is integrable on every half-cylinder. -/
-theorem integrableOn_sobolevDensity_covectorPullback_movingEndChart
-    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {J : ℝ × ℝ → V → V →L[ℝ] V}
-    {w : ℝ × ℝ → V}
-    (hJ : ∀ z ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i},
-      ContDiffAt ℝ 1 (uncurry J) (z, w z))
-    (hw : ∀ z ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}, ContDiffAt ℝ 1 w z)
-    (e : Option ι) {θ : ℝ × ℝ → V →L[ℝ] ℝ} (hθ : ContDiff ℝ 1 θ) (hθc : HasCompactSupport θ)
-    (hθS : tsupport θ ⊆ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}) (b : ℝ) :
-    IntegrableOn (sobolevDensity (covectorPullback (movingEndChart c a e) J w θ))
-      (Ioi b ×ˢ Icc (0 : ℝ) 1) := by
-  cases e with
-  | none =>
-    rw [movingEndChart_none]
-    exact integrableOn_sobolevDensity_covectorPullback_positiveEndChart_inf
-      (fun z hz ↦ hJ z (hθS hz)) (fun z hz ↦ hw z (hθS hz)) hθ hθc b
-  | some i =>
-    rw [movingEndChart_some]
-    exact integrableOn_sobolevDensity_covectorPullback_realChart_add_mul_cylindricalEndLift
-      (fun z hz ↦ hJ z (hθS hz)) (fun z hz ↦ hw z (hθS hz)) hθ (a i)
-      (fun h ↦ hθS h i (Complex.equivRealProdCLM.symm_apply_apply (c i))) b
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+variable {ι : Type*} {c a : ι → ℂ} {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- The far piece `f η` is supported where `s_e > r`, for `r < s₀`. -/
 private theorem tsupport_movingEndCutoff_smul_subset {e : Option ι} {r s₀ s₁ : ℝ}
@@ -285,7 +235,8 @@ theorem adjointEnergy_movingEndChart_le_mul_integral_floerLinearizationAdjoint_o
     J Ks Kt (fun z ↦ (movingEndsWeight c z)⁻¹) T C₀
     (fun z hz ↦ hwu z (hnearS hz).1 (hnearS hz).2) (hu h₂ (hc _) fun z hz ↦ (hnearS hz).1)
   have hψS (ζ : ℝ × ℝ) (hζ : ζ ∈ Icc s₀ s₁ ×ˢ Ico (0 : ℝ) 1) :=
-    movingEndChart_mem ha hsep hout e (show 1 < ζ.1 by linarith [hζ.1.1])
+    movingEndChart_mem_of_one_lt (e := e) (fun i _ ↦ ha i) hsep hout
+      (show 1 < ζ.1 by linarith [hζ.1.1])
   exact adjointEnergy_le_mul_integral_floerLinearizationAdjoint_of_cutoff ω hD hJ hKs hKt hw
     (continuousOn_inv_movingEndsWeight c)
     (fun z ↦ inv_nonneg.2 (movingEndsWeight_nonneg c z)) (fun e ↦ contDiff_movingEndChart c a e)

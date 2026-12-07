@@ -7,9 +7,13 @@ module
 
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
+public import TauCeti.Geometry.Symplectic.Floer.Linearization.Pullback
+public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Density
 public import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
 
 /-!
 # The end charts of a sphere with moving input ends
@@ -43,7 +47,12 @@ In the namespace `TauCeti.Floer`:
   `exists_mem_Ico_movingEndChart_eq` recovers a point of positive height in such a band.
 * `movingEndCutoff c a e s₀ s₁` is the cutoff `ψ((s_e - s₀) / (s₁ - s₀))` of the end `e` along the
   neck `[s₀, s₁]`, for the smooth transition function `ψ`: smooth on the sphere for `s₀ > 0`, `0`
-  below the neck, `1` beyond it, and locally constant off the image of the neck.
+  below the neck, `1` beyond it, and locally constant off the image of the neck. Near `0`, where
+  the coordinate of the output end is not continuous, it vanishes
+  (`movingEndCutoff_eventuallyEq_zero_or_ne_zero`).
+* `integrableOn_sobolevDensity_covectorPullback_movingEndChart`: read in an end chart, the energy
+  density of a covector field with compact support in the plane minus the centers is integrable
+  on every half-cylinder.
 * `movingEndCoord_some_le_iff` characterizes an input height bound by distance from the center.
   `movingEndCoord_some_eq_zero` gives the height at the center or at zero scale.
 * `movingEndCoord_le_one_of_ne` separates the ends beyond height one.
@@ -66,7 +75,7 @@ In the namespace `TauCeti.Floer`:
 
 public section
 
-open Set Function Filter Real TauCeti.ThricePuncturedSphere
+open Set Function Filter Real MeasureTheory TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
 open scoped Topology
 open TauCeti.Complex (realChart realChart_apply realChart_sub_div_realChart_add_mul
@@ -358,6 +367,12 @@ of the end: it is `0` where `s_e ≤ s₀` and `1` where `s_e ≥ s₁`. -/
 noncomputable def movingEndCutoff (c a : ι → ℂ) (e : Option ι) (s₀ s₁ : ℝ) (z : ℝ × ℝ) : ℝ :=
   Real.smoothTransition ((movingEndCoord c a e z - s₀) / (s₁ - s₀))
 
+/-- The cutoff of an end is `ψ((s_e - s₀) / (s₁ - s₀))` everywhere. -/
+theorem movingEndCutoff_apply (c a : ι → ℂ) (e : Option ι) (s₀ s₁ : ℝ) (z : ℝ × ℝ) :
+    movingEndCutoff c a e s₀ s₁ z =
+      Real.smoothTransition ((movingEndCoord c a e z - s₀) / (s₁ - s₀)) :=
+  (rfl)
+
 /-- The cutoff of an end takes values in `[0, 1]`. -/
 theorem movingEndCutoff_mem_Icc (c a : ι → ℂ) (e : Option ι) (s₀ s₁ : ℝ) (z : ℝ × ℝ) :
     movingEndCutoff c a e s₀ s₁ z ∈ Icc 0 1 :=
@@ -373,19 +388,29 @@ theorem movingEndCutoff_eq_one {e : Option ι} {s₀ s₁ : ℝ} (hs : s₀ < s�
     (h : s₁ ≤ movingEndCoord c a e z) : movingEndCutoff c a e s₀ s₁ z = 1 :=
   Real.smoothTransition.one_of_one_le ((one_le_div (by linarith)).2 (by linarith))
 
+/-- For `s₀ > 0`, the cutoff of an end vanishes near a point, or the point is not `0` if the end is
+the output end: near `0`, where the coordinate of the output end is not continuous, the cutoff of
+the output end vanishes. -/
+theorem movingEndCutoff_eventuallyEq_zero_or_ne_zero {s₀ s₁ : ℝ} (hs₀ : 0 < s₀) (hs : s₀ < s₁)
+    (e : Option ι) (z : ℝ × ℝ) :
+    movingEndCutoff c a e s₀ s₁ =ᶠ[𝓝 z] 0 ∨ (e = none → Complex.equivRealProdCLM.symm z ≠ 0) := by
+  by_cases h₀ : e = none ∧ Complex.equivRealProdCLM.symm z = 0
+  · obtain ⟨rfl, h₀⟩ := h₀
+    refine .inl ?_
+    filter_upwards [eventually_movingEndCoord_none_nonpos (c := c) (a := a) h₀] with y hy
+    exact movingEndCutoff_eq_zero hs (hy.trans hs₀.le)
+  · exact .inr fun he h0 ↦ h₀ ⟨he, h0⟩
+
 /-- Near a point of the plane minus the centers below the height `s₀ > 0` of the end, the cutoff
-vanishes; near `0` on the output end, where the coordinate is not continuous, too. -/
+vanishes. -/
 theorem movingEndCutoff_eventuallyEq_zero {e : Option ι} {s₀ s₁ : ℝ} (hs₀ : 0 < s₀)
     (hs : s₀ < s₁) {z : ℝ × ℝ} (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠ c i)
     (h : movingEndCoord c a e z < s₀) : movingEndCutoff c a e s₀ s₁ =ᶠ[𝓝 z] 0 := by
-  by_cases h₀ : e = none ∧ Complex.equivRealProdCLM.symm z = 0
-  · obtain ⟨rfl, h₀⟩ := h₀
-    filter_upwards [eventually_movingEndCoord_none_nonpos (c := c) (a := a) h₀] with y hy
-    exact movingEndCutoff_eq_zero hs (hy.trans hs₀.le)
-  · have hc := (contDiffAt_movingEndCoord (a := a) (e := e) (fun i _ _ ↦ hz i)
-      (fun he h0 ↦ h₀ ⟨he, h0⟩) (n := 0)).continuousAt
-    filter_upwards [hc.eventually_lt continuousAt_const h] with y hy
-    exact movingEndCutoff_eq_zero hs hy.le
+  obtain h₀ | h₀ := movingEndCutoff_eventuallyEq_zero_or_ne_zero (c := c) (a := a) hs₀ hs e z
+  · exact h₀
+  have hc := (contDiffAt_movingEndCoord (a := a) (fun i _ _ ↦ hz i) h₀ (n := 0)).continuousAt
+  filter_upwards [hc.eventually_lt continuousAt_const h] with y hy
+  exact movingEndCutoff_eq_zero hs hy.le
 
 /-- Near a point of the plane minus the centers beyond the height `s₁ ≥ 0` of the end, the cutoff
 is `1`. -/
@@ -404,14 +429,10 @@ output end it vanishes. -/
 theorem contDiffAt_movingEndCutoff {e : Option ι} {s₀ s₁ : ℝ} (hs₀ : 0 < s₀) (hs : s₀ < s₁)
     {z : ℝ × ℝ} (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠ c i) {n : ℕ∞} :
     ContDiffAt ℝ n (movingEndCutoff c a e s₀ s₁) z := by
-  by_cases h₀ : e = none ∧ Complex.equivRealProdCLM.symm z = 0
-  · obtain ⟨rfl, h₀⟩ := h₀
-    refine contDiffAt_const.congr_of_eventuallyEq
-      (movingEndCutoff_eventuallyEq_zero hs₀ hs hz ?_)
-    exact (movingEndCoord_none_le le_rfl (by simp [h₀])).trans_lt hs₀
+  rcases movingEndCutoff_eventuallyEq_zero_or_ne_zero hs₀ hs e z with h₀ | h₀
+  · exact contDiffAt_const.congr_of_eventuallyEq h₀
   · exact Real.smoothTransition.contDiff.contDiffAt.comp z
-      (((contDiffAt_movingEndCoord (fun i _ _ ↦ hz i) fun he h0 ↦ h₀ ⟨he, h0⟩).sub
-        contDiffAt_const).div_const _)
+      (((contDiffAt_movingEndCoord (fun i _ _ ↦ hz i) h₀).sub contDiffAt_const).div_const _)
 
 /-- Read in the chart of its end, of nonzero scale for an input end, the cutoff is a function of
 `s` alone. -/
@@ -420,7 +441,7 @@ theorem movingEndCutoff_comp_movingEndChart {e : Option ι} (ha : ∀ i, e = som
     movingEndCutoff c a e s₀ s₁ ∘ movingEndChart c a e =
       fun ζ ↦ Real.smoothTransition ((ζ.1 - s₀) / (s₁ - s₀)) := by
   funext ζ
-  simp only [comp_apply, movingEndCutoff, movingEndCoord_movingEndChart ha]
+  simp only [comp_apply, movingEndCutoff_apply, movingEndCoord_movingEndChart ha]
 
 /-- Where the longitudinal coordinate of a point of the plane minus the centers is not strictly
 inside the neck `[s₀, s₁]`, `s₀ > 0`, the cutoff of the end has derivative zero. -/
@@ -428,20 +449,18 @@ theorem fderiv_movingEndCutoff_eq_zero_of_notMem_Ioo {e : Option ι} {s₀ s₁ 
     (hs : s₀ < s₁) {z : ℝ × ℝ} (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠ c i)
     (hneck : movingEndCoord c a e z ∉ Ioo s₀ s₁) :
     fderiv ℝ (movingEndCutoff c a e s₀ s₁) z = 0 := by
-  by_cases h₀ : e = none ∧ Complex.equivRealProdCLM.symm z = 0
-  · obtain ⟨rfl, h₀⟩ := h₀
-    rw [(movingEndCutoff_eventuallyEq_zero hs₀ hs hz
-      ((movingEndCoord_none_le le_rfl (by simp [h₀])).trans_lt hs₀)).fderiv_eq]
+  rcases movingEndCutoff_eventuallyEq_zero_or_ne_zero hs₀ hs e z with h₀ | h₀
+  · rw [h₀.fderiv_eq]
     simp
   · have hsd : HasFDerivAt (movingEndCoord c a e) (fderiv ℝ (movingEndCoord c a e) z) z :=
-      ((contDiffAt_movingEndCoord (fun i _ _ ↦ hz i) (fun he h0 ↦ h₀ ⟨he, h0⟩)
-        (n := 1)).differentiableAt one_ne_zero).hasFDerivAt
+      ((contDiffAt_movingEndCoord (fun i _ _ ↦ hz i) h₀ (n := 1)).differentiableAt
+        one_ne_zero).hasFDerivAt
     have hf : HasFDerivAt (movingEndCutoff c a e s₀ s₁)
         (deriv Real.smoothTransition ((movingEndCoord c a e z - s₀) / (s₁ - s₀)) •
           (s₁ - s₀)⁻¹ • fderiv ℝ (movingEndCoord c a e) z) z := by
       convert ((hsd.sub_const s₀).mul_const (s₁ - s₀)⁻¹).smoothTransition using 1
       · funext y
-        simp only [movingEndCutoff, div_eq_mul_inv]
+        simp only [movingEndCutoff_apply, div_eq_mul_inv]
       · simp only [div_eq_mul_inv]
     rw [hf.fderiv]
     rw [mem_Ioo, not_and_or, not_lt, not_lt] at hneck
@@ -461,6 +480,31 @@ theorem fderiv_movingEndCutoff_eq_zero_of_notMem_image {e : Option ι} {s₀ s�
   refine fderiv_movingEndCutoff_eq_zero_of_notMem_Ioo hs₀ hs hz fun h ↦ ?_
   obtain ⟨ζ, hζ₁, hζ₂, hζ⟩ := exists_mem_Ico_movingEndChart_eq (hs₀.trans h.1)
   exact hz' ⟨ζ, ⟨⟨by rw [hζ₁]; exact h.1.le, by rw [hζ₁]; exact h.2.le⟩, hζ₂⟩, hζ⟩
+
+/-! ### Energy densities in the end charts -/
+
+/-- Read in an end chart, the energy density of a `C¹` covector field with compact support in the
+plane minus the centers is integrable on every half-cylinder. -/
+theorem integrableOn_sobolevDensity_covectorPullback_movingEndChart
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {J : ℝ × ℝ → V → V →L[ℝ] V}
+    {w : ℝ × ℝ → V}
+    (hJ : ∀ z ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i},
+      ContDiffAt ℝ 1 (uncurry J) (z, w z))
+    (hw : ∀ z ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}, ContDiffAt ℝ 1 w z)
+    (e : Option ι) {θ : ℝ × ℝ → V →L[ℝ] ℝ} (hθ : ContDiff ℝ 1 θ) (hθc : HasCompactSupport θ)
+    (hθS : tsupport θ ⊆ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}) (b : ℝ) :
+    IntegrableOn (sobolevDensity (covectorPullback (movingEndChart c a e) J w θ))
+      (Ioi b ×ˢ Icc (0 : ℝ) 1) := by
+  cases e with
+  | none =>
+    rw [movingEndChart_none]
+    exact integrableOn_sobolevDensity_covectorPullback_positiveEndChart_inf
+      (fun z hz ↦ hJ z (hθS hz)) (fun z hz ↦ hw z (hθS hz)) hθ hθc b
+  | some i =>
+    rw [movingEndChart_some]
+    exact integrableOn_sobolevDensity_covectorPullback_realChart_add_mul_cylindricalEndLift
+      (fun z hz ↦ hJ z (hθS hz)) (fun z hz ↦ hw z (hθS hz)) hθ (a i)
+      (equivRealProdCLM_notMem_of_subset hθS i) b
 
 /-! ### Coverage by the core and the end charts -/
 

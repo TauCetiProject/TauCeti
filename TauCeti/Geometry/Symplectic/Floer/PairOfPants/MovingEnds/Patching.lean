@@ -463,16 +463,7 @@ private theorem setIntegral_sobolevDensity_covectorPullback_movingEndChart_le_of
     (fun _ hθ hθc hθU ↦ ?_) hη hηc hηU).trans <|
     (hend hβη (hηc.smul_left (f := movingEndCutoff c a e (R₀ + 1 / 2) (R₀ + 1)))
       (tsupport_movingEndCutoff_smul_subset (by linarith) hRe hηU)).trans ?_
-  · cases e with
-    | none =>
-      rw [movingEndChart_none]
-      exact integrableOn_sobolevDensity_covectorPullback_positiveEndChart_inf
-        (fun z hz ↦ hJ z (hθU hz)) (fun z hz ↦ hu z (hθU hz)) hθ hθc 2
-    | some i =>
-      rw [movingEndChart_some]
-      exact integrableOn_sobolevDensity_covectorPullback_realChart_add_mul_cylindricalEndLift
-        (fun z hz ↦ hJ z (hθU hz)) (fun z hz ↦ hu z (hθU hz)) hθ (a i)
-        (equivRealProdCLM_notMem_of_subset hθU i) 2
+  · exact integrableOn_sobolevDensity_covectorPullback_movingEndChart hJ hu e hθ hθc hθU 2
   exact (mul_le_mul_of_nonneg_right (le_max_left _ _) hD₀).trans
     (mul_le_mul_of_nonneg_left hD (le_max_right _ _))
 
