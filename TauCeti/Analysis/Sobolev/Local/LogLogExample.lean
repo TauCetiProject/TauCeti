@@ -374,9 +374,12 @@ every exponent `1 ≤ p ≤ d` and every smooth `χ` with compact support inside
 element of `W^{1,p}(E)`. -/
 theorem exists_w1p_value_ae_eq_mul_logLogInterior (hd : 2 ≤ finrank ℝ E) {p : ℝ≥0∞}
     [Fact (1 ≤ p)] (hp : p ≤ finrank ℝ E) {χ : E → ℝ} (hχ : ContDiff ℝ ∞ χ)
-    (hcpt : HasCompactSupport χ) {R : ℝ} (hR : R < 4) (hts : tsupport χ ⊆ ball 0 R) :
+    {R : ℝ} (hR : R < 4) (hts : tsupport χ ⊆ ball 0 R) :
     ∃ w : W1p μ ⊤ p, W1p.value w =ᵐ[μ] fun x ↦ χ x * logLogInterior x := by
   have hptop : p ≠ (∞ : ℝ≥0∞) := ne_top_of_le_ne_top (by simp) hp
+  have hcpt : HasCompactSupport χ := HasCompactSupport.intro' (isCompact_closedBall 0 R)
+    isClosed_closedBall fun x hx ↦ image_eq_zero_of_notMem_tsupport fun h ↦
+      hx (ball_subset_closedBall (hts h))
   -- On `ball 0 R`, `log log (4 / ‖x‖)` is the value of an element of `W^{1,p}`.
   obtain ⟨v, hv, -⟩ := W1p.exists_value_gradient_ae_eq_of_hasWeakFDerivOn
     (Omega := ⟨ball (0 : E) R, isOpen_ball⟩)
@@ -405,7 +408,7 @@ theorem exists_w1p_value_eq_zero_not_memLp_top (hd : 2 ≤ finrank ℝ E) {p : �
   -- `log log (4 / ‖·‖)` is the value `G` of some `w ∈ W^{1,p}(E)`.
   let χ : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
   obtain ⟨w, hwG⟩ := exists_w1p_value_ae_eq_mul_logLogInterior (μ := μ) hd hp χ.contDiff
-    χ.hasCompactSupport (by norm_num : (3 : ℝ) < 4)
+    (by norm_num : (3 : ℝ) < 4)
     (by simpa [χ.tsupport_eq] using closedBall_subset_ball (by norm_num : (2 : ℝ) < 3))
   set G : E → ℝ := fun x ↦ χ x * logLogInterior x
   -- Dilating by `c = 2 / r` and translating by `y` gives `u` with value `G (c • (x - y))`.
