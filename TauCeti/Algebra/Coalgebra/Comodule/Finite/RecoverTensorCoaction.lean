@@ -201,9 +201,7 @@ private noncomputable def regularLeft (S : FiniteRegular (k := k) B) :
 private theorem regularLeft_apply (S : FiniteRegular (k := k) B)
     (T : FiniteRegular (k := k) C) (s : S.val) (t : T.val) :
     ρ.regularLeft S s t = ρ.regularMap S T (s ⊗ₜ[k] t) := by
-  unfold regularLeft
-  rw [LinearMap.flip_apply, Subcomodule.finiteSubcomoduleLift_apply, LinearMap.flip_apply,
-    TensorProduct.curry_apply]
+  simp [regularLeft]
 
 private theorem regularLeft_compatible (S S' : FiniteRegular (k := k) B) (h : S.val ≤ S'.val) :
     ρ.regularLeft S = (ρ.regularLeft S').comp (Submodule.inclusion h) := by
