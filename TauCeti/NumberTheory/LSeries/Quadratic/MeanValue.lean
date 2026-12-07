@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.LSeries.Quadratic.KroneckerLFunction
 public import TauCeti.NumberTheory.LSeries.Quadratic.Truncation
 import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.NumberTheory.Harmonic.Bounds
-import TauCeti.Analysis.PSeries
 import TauCeti.Analysis.Real.SumInvSqrt
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Data.Nat.Interval
@@ -101,9 +101,7 @@ private theorem abs_sum_four_mul_kroneckerSym_le {n : ℕ} (hn : ¬ IsSquare n) 
       Real.sqrt n * (1 + Real.log n) := by
   have hn₀ := ne_zero_of_not_isSquare hn
   rcases Nat.even_or_odd n with he | ho
-  · have h2 : (2 : ℤ) ∣ n := by exact_mod_cast even_iff_two_dvd.mp he
-    rw [sum_eq_zero fun E _ ↦
-      kroneckerSym_eq_zero_of_two_dvd (dvd_mul_of_dvd_left (by norm_num) _) h2]
+  · rw [sum_eq_zero fun E _ ↦ kroneckerSym_four_mul_left_of_even _ ((Int.even_natCast n).mpr he)]
     simp only [Int.cast_zero, abs_zero]
     positivity
   rw [sum_congr rfl fun E _ ↦ by
@@ -121,7 +119,7 @@ private theorem abs_sum_four_mul_kroneckerSym_le {n : ℕ} (hn : ¬ IsSquare n) 
     · rwa [Even.neg_one_pow (Nat.even_iff.mpr (by omega)), one_mul, Int.isSquare_natCast_iff]
     · rw [Odd.neg_one_pow (Nat.odd_iff.mpr (by omega)), neg_one_mul]
       exact not_isSquare_of_neg (by have := Nat.pos_of_ne_zero hn₀; omega)
-  have h := abs_sum_Icc_kroneckerSym_le hD (by simp [hn₀]) hsq (T / 4)
+  have h := abs_sum_Icc_kroneckerSym_le hD hsq (T / 4)
   rwa [habs] at h
 
 /-- The discriminants `D ≡ 1 (mod 4)`, through
@@ -130,11 +128,10 @@ private theorem abs_sum_mod_four_eq_one_kroneckerSym_le {n : ℕ} (hn : ¬ IsSqu
     |((∑ D ∈ {D ∈ Icc 1 T | D % 4 = 1}, kroneckerSym D n : ℤ) : ℝ)| ≤
       2 * Real.sqrt n * (1 + Real.log (4 * n)) := by
   have hn₀ := ne_zero_of_not_isSquare hn
-  have hn' : (n : ℤ) ≠ 0 := by exact_mod_cast hn₀
-  have hP := abs_sum_Icc_kroneckerSym_four_mul_le hn'
+  have hP := abs_sum_Icc_kroneckerSym_four_mul_le
     (fun h ↦ Int.isSquare_natCast_iff.not.mpr hn
       (.of_mul_right four_ne_zero (by rwa [mul_comm] at h) ⟨2, by norm_num⟩)) T
-  have hM := abs_sum_Icc_kroneckerSym_four_mul_le (neg_ne_zero.mpr hn')
+  have hM := abs_sum_Icc_kroneckerSym_four_mul_le (d := -n)
     (not_isSquare_of_neg (by have := Nat.pos_of_ne_zero hn₀; omega)) T
   simp only [Int.natAbs_neg, Int.natAbs_natCast, mul_neg, ← neg_mul] at hP hM
   have h2 : 2 * |((∑ D ∈ {D ∈ Icc 1 T | D % 4 = 1}, kroneckerSym D n : ℤ) : ℝ)| =
@@ -196,7 +193,7 @@ private theorem abs_two_mul_sum_mod_four_eq_one_sq_sub_le {m : ℕ} (hm : m ≠ 
   rw [sum_congr rfl hsq] at h2
   have hC := abs_sum_Icc_ite_gcd_sub_le (q := 2 * m) (by omega) (x := (T : ℝ)) (by positivity)
   rw [Nat.floor_natCast] at hC
-  have hM := abs_sum_Icc_kroneckerSym_four_mul_le (d := -m ^ 2) (by simp [hm])
+  have hM := abs_sum_Icc_kroneckerSym_four_mul_le (d := -m ^ 2)
     (not_isSquare_of_neg (by simp only [mul_neg, neg_neg_iff_pos]; positivity)) T
   simp only [Int.natAbs_neg, Int.natAbs_pow, Int.natAbs_natCast, mul_neg, ← neg_mul,
     Nat.cast_pow] at hM
@@ -228,11 +225,8 @@ theorem abs_sum_kroneckerSym_sq_sub_le {m : ℕ} (hm : m ≠ 0) (T : ℕ) :
   set B := ((∑ D ∈ {D ∈ Icc 1 T | D % 4 = 1}, kroneckerSym D ((m : ℤ) ^ 2) : ℤ) : ℝ)
   rcases Nat.even_or_odd m with he | ho
   · -- for even `m`, only `D ≡ 1 (mod 4)` contributes, and `φ(2m) = 2 φ(m)`
-    have h2 : (2 : ℤ) ∣ (m : ℤ) ^ 2 :=
-      dvd_pow (by exact_mod_cast even_iff_two_dvd.mp he) two_ne_zero
-    rw [sum_eq_zero fun E _ ↦
-        kroneckerSym_eq_zero_of_two_dvd (dvd_mul_of_dvd_left (by norm_num) _) h2,
-      Int.cast_zero, zero_add]
+    have h2 : Even ((m : ℤ) ^ 2) := ((Int.even_natCast m).mpr he).pow_of_ne_zero two_ne_zero
+    rw [sum_eq_zero fun E _ ↦ kroneckerSym_four_mul_left_of_even _ h2, Int.cast_zero, zero_add]
     rw [Nat.totient_mul_of_dvd (even_iff_two_dvd.mp he)] at hB
     push_cast at hB
     have : |2 * B - T * (2 * m.totient) / (2 * m)| = 2 * |B - T * m.totient / (2 * m)| := by
@@ -392,8 +386,12 @@ private theorem abs_mul_sum_totient_div_cube_sub_le (T : ℕ) :
   have ht := abs_tsum_totient_div_cube_sub_le (Nat.sqrt T)
   have hlt := Real.real_sqrt_lt_nat_sqrt_succ (a := T)
   have hM : (0 : ℝ) < Nat.sqrt T + 1 := by positivity
-  rw [← neg_sub, abs_neg, ← mul_comm (T : ℝ), mul_div_assoc', div_mul_eq_mul_div,
-    ← sub_div, ← mul_sub, abs_div, abs_mul, abs_two, Nat.abs_cast]
+  have heq : T / 2 * ∑ m ∈ Icc 1 (Nat.sqrt T), (m.totient : ℝ) / m ^ 3 -
+      (∑' m : ℕ, (m.totient : ℝ) / m ^ 3) / 2 * T =
+      -(T * (∑' m : ℕ, (m.totient : ℝ) / m ^ 3 -
+        ∑ m ∈ Icc 1 (Nat.sqrt T), (m.totient : ℝ) / m ^ 3) / 2) := by
+    ring
+  rw [heq, abs_neg, abs_div, abs_mul, abs_two, Nat.abs_cast]
   calc _ ≤ (T : ℝ) * (2 / (Nat.sqrt T + 1)) / 2 := by gcongr
     _ = (T : ℝ) / (Nat.sqrt T + 1) := by field_simp
     _ ≤ Real.sqrt T := by

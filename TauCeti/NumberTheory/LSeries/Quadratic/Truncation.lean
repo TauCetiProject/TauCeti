@@ -32,11 +32,6 @@ truncation errors in the evaluation of the mean value of `L(1, χ_D)` over all q
 which, through the class number formula for quadratic orders, gives Siegel's mean value of class
 numbers weighted by regulators.
 
-## Main definitions
-
-* `TauCeti.kroneckerLFunction D s`: `L(s, χ_D)` for a discriminant `D ≠ 0`, and `0` otherwise,
-  so that sums of `L(s, χ_D)` over integers `D` need no proofs that `D` is a discriminant.
-
 ## Main results
 
 * `TauCeti.norm_sum_Icc_kroneckerChar_le`: `‖∑ n ∈ Icc 1 K, χ_D n‖ ≤ √|D| * (1 + log |D|)`, and
@@ -111,22 +106,21 @@ theorem norm_sum_Icc_kroneckerChar_le (hD : D ≡ 0 [ZMOD 4] ∨ D ≡ 1 [ZMOD 4
 
 /-- Pólya–Vinogradov for a nonsquare discriminant `D ≡ 0, 1 (mod 4)`, stated for the integer
 Kronecker symbols: `|∑ n ∈ Icc 1 K, (D / n)| ≤ √|D| * (1 + log |D|)`. -/
-theorem abs_sum_Icc_kroneckerSym_le (hD : D ≡ 0 [ZMOD 4] ∨ D ≡ 1 [ZMOD 4]) (hD₀ : D ≠ 0)
+theorem abs_sum_Icc_kroneckerSym_le (hD : D ≡ 0 [ZMOD 4] ∨ D ≡ 1 [ZMOD 4])
     (hsq : ¬ IsSquare D) (K : ℕ) :
     |((∑ n ∈ Icc 1 K, kroneckerSym D n : ℤ) : ℝ)| ≤
       Real.sqrt D.natAbs * (1 + Real.log D.natAbs) := by
-  have h := norm_sum_Icc_kroneckerChar_le hD hD₀ hsq K
+  have h := norm_sum_Icc_kroneckerChar_le hD (fun h ↦ hsq (h ▸ .zero)) hsq K
   simp only [kroneckerChar_natCast] at h
   rwa [← Int.cast_sum, Complex.norm_intCast] at h
 
 /-- Pólya–Vinogradov for a nonsquare discriminant `4 d`, in terms of `|d|`:
 `|∑ n ∈ Icc 1 K, (4d / n)| ≤ 2 √|d| (1 + log 4|d|)`. -/
-theorem abs_sum_Icc_kroneckerSym_four_mul_le {d : ℤ} (hd : d ≠ 0)
-    (hsq : ¬ IsSquare (4 * d)) (K : ℕ) :
+theorem abs_sum_Icc_kroneckerSym_four_mul_le {d : ℤ} (hsq : ¬ IsSquare (4 * d)) (K : ℕ) :
     |((∑ n ∈ Icc 1 K, kroneckerSym (4 * d) n : ℤ) : ℝ)| ≤
       2 * Real.sqrt d.natAbs * (1 + Real.log (4 * d.natAbs)) := by
   have h := abs_sum_Icc_kroneckerSym_le (D := 4 * d)
-    (.inl (Int.modEq_zero_iff_dvd.mpr (dvd_mul_right 4 _))) (by simp [hd]) hsq K
+    (.inl (Int.modEq_zero_iff_dvd.mpr (dvd_mul_right 4 _))) hsq K
   have h4 : Real.sqrt 4 = 2 := by
     rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
   rw [Int.natAbs_mul, Nat.cast_mul, Real.sqrt_mul (by positivity)] at h
@@ -142,24 +136,5 @@ theorem norm_LFunction_kroneckerChar_one_sub_sum_Icc_div_le [NeZero D.natAbs]
       2 * (Real.sqrt D.natAbs * (1 + Real.log D.natAbs)) / (K + 1) := by
   refine norm_LFunction_one_sub_sum_Icc_div_le _ ?_ (norm_sum_Icc_kroneckerChar_le hD hD₀ hsq) K
   rwa [Ne, kroneckerChar_eq_one_iff_isSquare]
-
-/-- `L(s, χ_D)` for the Kronecker character `χ_D = (D / ·)` of a discriminant `D ≡ 0, 1 (mod 4)`,
-`D ≠ 0`, and `0` for every other integer `D`. -/
-noncomputable def kroneckerLFunction (D : ℤ) (s : ℂ) : ℂ :=
-  if h : (D ≡ 0 [ZMOD 4] ∨ D ≡ 1 [ZMOD 4]) ∧ D ≠ 0 then
-    have : NeZero D.natAbs := ⟨Int.natAbs_ne_zero.mpr h.2⟩
-    LFunction (kroneckerChar ℂ D h.1 h.2) s
-  else 0
-
-/-- At a discriminant `D ≡ 0, 1 (mod 4)`, `D ≠ 0`, `kroneckerLFunction D` is the `L`-function of
-the Kronecker character `χ_D`. -/
-theorem kroneckerLFunction_eq [NeZero D.natAbs] (hD : D ≡ 0 [ZMOD 4] ∨ D ≡ 1 [ZMOD 4])
-    (hD₀ : D ≠ 0) (s : ℂ) : kroneckerLFunction D s = LFunction (kroneckerChar ℂ D hD hD₀) s :=
-  dite_eq_left ⟨hD, hD₀⟩
-
-/-- Away from the discriminants, `kroneckerLFunction D` vanishes. -/
-theorem kroneckerLFunction_of_not (h : ¬ ((D ≡ 0 [ZMOD 4] ∨ D ≡ 1 [ZMOD 4]) ∧ D ≠ 0))
-    (s : ℂ) : kroneckerLFunction D s = 0 :=
-  dite_eq_right h
 
 end TauCeti

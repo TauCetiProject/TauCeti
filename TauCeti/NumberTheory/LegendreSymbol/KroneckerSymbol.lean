@@ -69,6 +69,8 @@ The character need not be primitive: `(-12 / ·)` is induced from `(-3 / ·)`.
   `TauCeti.kroneckerSym_natCast_right_of_odd`: `(D / n) = (n / D)` for `D > 0`, `D ≡ 1 (mod 4)`,
   and `(b / n) = (n* / b)` for odd `n > 0` and `n* = (-1) ^ ((n - 1) / 2) n`, so that the
   Kronecker symbol with a fixed denominator is a Kronecker symbol in its numerator.
+* `TauCeti.kroneckerSym_four_mul_left_of_odd`, `TauCeti.kroneckerSym_four_mul_left_of_even`:
+  `(4 a / b) = (a / b)` at odd `b`, and `(4 a / b) = 0` at even `b`.
 * `TauCeti.two_mul_ite_kroneckerSym_eq`: `2 [D ≡ 1 (mod 4)] (D / n) = (4n / D) + (-4n / D)` for
   `n ≠ 0`, which turns a sum of `(D / n)` over the discriminants `D ≡ 1 (mod 4)` into sums of the
   Kronecker characters of `4n` and `-4n`.
@@ -549,6 +551,11 @@ theorem kroneckerSym_eq_zero_of_two_dvd {D m : ℤ} (hD : 2 ∣ D) (hm : 2 ∣ m
     rw [h] at this
     norm_num at this
 
+/-- At an even denominator `b`, the Kronecker symbol `(4 a / b)` vanishes. -/
+theorem kroneckerSym_four_mul_left_of_even (a : ℤ) {b : ℤ} (hb : Even b) :
+    kroneckerSym (4 * a) b = 0 :=
+  kroneckerSym_eq_zero_of_two_dvd (dvd_mul_of_dvd_left (by norm_num) _) (even_iff_two_dvd.mp hb)
+
 /-- For `n ≠ 0`, `2 [D ≡ 1 (mod 4)] (D / n) = (4n / D) + (-4n / D)`: at odd `D` the two
 symbols are `(n / D)` and `χ₄(D) (n / D)`, and `(D / n) = (n / D)` for `D ≡ 1 (mod 4)`. At even
 `D` both sides vanish. -/
@@ -556,9 +563,9 @@ theorem two_mul_ite_kroneckerSym_eq (D n : ℕ) (hn : n ≠ 0) :
     2 * (if D % 4 = 1 then kroneckerSym D n else 0) =
       kroneckerSym (4 * n) D + kroneckerSym (-4 * n) D := by
   rcases Nat.even_or_odd D with hD | hD
-  · have h2 : (2 : ℤ) ∣ D := by exact_mod_cast even_iff_two_dvd.mp hD
-    rw [kroneckerSym_eq_zero_of_two_dvd (dvd_mul_of_dvd_left (by norm_num) _) h2,
-      kroneckerSym_eq_zero_of_two_dvd (dvd_mul_of_dvd_left (by norm_num) _) h2,
+  · have h2 : Even (D : ℤ) := (Int.even_natCast D).mpr hD
+    rw [kroneckerSym_four_mul_left_of_even _ h2, neg_mul, neg_mul_eq_mul_neg,
+      kroneckerSym_four_mul_left_of_even _ h2,
       ite_eq_right_iff.mpr fun h ↦ absurd (even_iff_two_dvd.mp hD) (by omega)]
     simp
   · have hDo : Odd (D : ℤ) := by exact_mod_cast hD
