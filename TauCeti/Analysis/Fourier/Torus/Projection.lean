@@ -54,6 +54,9 @@ representative map takes a point of the torus, so it and its lemmas live in Math
 * `TauCeti.UnitAddTorus.lintegral_eq_setLIntegral_tsum_add_latticePoint`: unfolding, the integral
   over `ℝᵈ` is the integral over the half-open unit cube `(0, 1]ᵈ` of the sum over the lattice
   translates, since these translates of the cube tile `ℝᵈ`.
+* `TauCeti.UnitAddTorus.setOf_forall_mem_Ioc_ae_eq_Icc`,
+  `TauCeti.UnitAddTorus.volume_setOf_forall_mem_Ioc`: the half-open unit cube `(0, 1]ᵈ` agrees
+  almost everywhere with the closed unit cube `[0, 1]ᵈ` and has volume one.
 * `TauCeti.UnitAddTorus.lintegral_eq_setLIntegral_comp_proj`: integrals over the torus are
   integrals of lifts over `(0, 1]ᵈ`.
 -/
@@ -295,18 +298,30 @@ theorem lintegral_eq_setLIntegral_tsum_add_latticePoint {F : EuclideanSpace ℝ 
     (hF.comp_quasiMeasurePreserving
       (measurePreserving_add_right volume (latticePoint n)).quasiMeasurePreserving).restrict).symm
 
+/-- The half-open unit cube `(0, 1]ᵈ` agrees almost everywhere with the closed unit cube
+`[0, 1]ᵈ`. -/
+theorem setOf_forall_mem_Ioc_ae_eq_Icc :
+    {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1} =ᵐ[volume]
+      {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Icc (0 : ℝ) 1} := by
+  have h := (PiLp.volume_preserving_ofLp d).quasiMeasurePreserving.preimage_ae_eq
+    (Measure.pi_Ioc_ae_eq_pi_Icc (s := univ) (f := fun _ ↦ (0 : ℝ)) (g := fun _ ↦ 1))
+  convert h using 1 <;> ext v <;> simp only [mem_ofPred_eq, mem_preimage, mem_univ_pi]
+
+/-- The half-open unit cube `(0, 1]ᵈ` has volume one. -/
+theorem volume_setOf_forall_mem_Ioc :
+    volume {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1} = 1 := by
+  have h := (PiLp.volume_preserving_ofLp d).measure_preimage
+    (MeasurableSet.univ_pi fun _ ↦ measurableSet_Ioc (a := (0 : ℝ)) (b := 1)).nullMeasurableSet
+  rw [Real.volume_pi_Ioc] at h
+  simpa [preimage, mem_univ_pi] using h
+
 /-- The integral of a function over the torus is the integral of its lift over the half-open unit
 cube `(0, 1]ᵈ`. -/
 theorem lintegral_eq_setLIntegral_comp_proj (H : UnitAddTorus d → ℝ≥0∞) :
     ∫⁻ t, H t = ∫⁻ v in {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1}, H (proj v) := by
-  have hae : {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Ioc (0 : ℝ) 1} =ᵐ[volume]
-      {v : EuclideanSpace ℝ d | ∀ i, v i ∈ Icc (0 : ℝ) 1} := by
-    have h := (PiLp.volume_preserving_ofLp d).quasiMeasurePreserving.preimage_ae_eq
-      (Measure.pi_Ioc_ae_eq_pi_Icc (s := univ) (f := fun _ ↦ (0 : ℝ)) (g := fun _ ↦ 1))
-    convert h using 1 <;> ext v <;> simp only [mem_ofPred_eq, mem_preimage, mem_univ_pi]
   have h := setLIntegral_cube_comp_proj_add H 0
   simp only [add_zero] at h
-  rw [Measure.restrict_congr_set hae, h, volume_eq_pi_haarAddCircle]
+  rw [Measure.restrict_congr_set setOf_forall_mem_Ioc_ae_eq_Icc, h, volume_eq_pi_haarAddCircle]
   -- `setLIntegral_cube_comp_proj_add` is stated for the section-local instance
   -- `instMeasureSpaceUnitAddCircle`, Mathlib's file-local normalization `volume = haarAddCircle`
   -- on `UnitAddCircle`, whose product measure is by definition the measure above.

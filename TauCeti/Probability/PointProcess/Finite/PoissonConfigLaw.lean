@@ -30,6 +30,11 @@ multiplicities; for `μ W = ∞`, the measure is zero.
 
 ## Main statements
 
+* `TauCeti.toConfig_cons`, `TauCeti.toConfig_erase_of_injective`: prepending a point to a tuple
+  inserts it into the configuration, and erasing an entry of a tuple with distinct entries drops
+  it.
+* `TauCeti.measurable_sum_erase`: for a jointly measurable `g`, the sum
+  `x ↦ ∑ ξ ∈ x, g ξ (x.erase ξ)` over the points of a configuration is measurable.
 * `TauCeti.lintegral_poissonConfigLaw_eq_tsum` expands the lower integral
   into a sum over mapped tuple measures without measurability of the integrand.
 * `TauCeti.lintegral_poissonConfigLaw`: integrals against the Poisson law are Poisson sums of
@@ -46,8 +51,9 @@ multiplicities; for `μ W = ∞`, the measure is zero.
 * M. N. M. van Lieshout, *Theory of Spatial Statistics*, CRC Press, 2019, (4.7), p. 104.
 
 The configuration map follows
-`MSSS/GibbsPointProcesses/Finite/Reference.lean` of the project
-https://github.com/bjbraams/lean-MSSS.
+`MSSS/GibbsPointProcesses/Finite/Reference.lean` of B. Braams, `lean-MSSS`
+(https://github.com/bjbraams/lean-MSSS), from which the measurability of sums over the points is
+also adapted.
 -/
 
 public section
@@ -98,6 +104,26 @@ theorem card_toConfig_of_injective {n : ℕ} {x : Fin n → S} (hx : Injective x
     (toConfig x).card = n := by
   classical
   rw [toConfig_def, card_image_of_injective _ hx, card_univ, Fintype.card_fin]
+
+/-- Prepending a point to a tuple inserts it into the configuration. -/
+@[simp] theorem toConfig_cons [DecidableEq S] {n : ℕ} (ξ : S) (x : Fin n → S) :
+    toConfig (Fin.cons ξ x : Fin (n + 1) → S) = insert ξ (toConfig x) := by
+  ext a
+  simp [Fin.exists_fin_succ, eq_comm]
+
+/-- Removing the value of one entry from the configuration of a tuple with distinct entries
+drops that entry. -/
+theorem toConfig_erase_of_injective [DecidableEq S] {n : ℕ} {x : Fin (n + 1) → S}
+    (hx : Injective x) (i : Fin (n + 1)) :
+    (toConfig x).erase (x i) = toConfig fun j ↦ x (i.succAbove j) := by
+  ext a
+  simp only [mem_erase, mem_toConfig]
+  constructor
+  · rintro ⟨ha, j, rfl⟩
+    obtain ⟨k, hk⟩ := Fin.exists_succAbove_eq fun he : j = i ↦ ha (congrArg x he)
+    exact ⟨k, congrArg x hk⟩
+  · rintro ⟨j, rfl⟩
+    exact ⟨fun he ↦ i.succAbove_ne j (hx he), i.succAbove j, rfl⟩
 
 variable [MeasurableSpace S]
 
@@ -172,6 +198,120 @@ depends only on which entries coincide. -/
     simp only [P, Function.comp_def]
   simp_rw [hcard]
   exact measurable_of_countable (fun p : Fin n → Fin n → Bool => (univ.image p).card) |>.comp hP
+
+/-- A jointly measurable function of a point and a configuration is measurable on every tuple
+space, as a function of a point and a tuple. -/
+theorem _root_.Measurable.comp_toConfig_snd {β : Type*} [MeasurableSpace β]
+    {g : S → Finset S → β} (hg : Measurable (uncurry g)) (n : ℕ) :
+    Measurable fun z : S × (Fin n → S) ↦ g z.1 (toConfig z.2) :=
+  hg.comp (measurable_fst.prodMk ((measurable_toConfig n).comp measurable_snd))
+
+/-- Inserting a point into the configuration of a tuple is measurable in the point and the
+tuple. -/
+theorem measurable_insert_toConfig [DecidableEq S] {β : Type*} [MeasurableSpace β]
+    {F : Finset S → β} (hF : Measurable F) (n : ℕ) :
+    Measurable fun z : S × (Fin n → S) ↦ F (insert z.1 (toConfig z.2)) := by
+  have hm := (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) ↦ S) 0).symm.measurable
+  have h (z : S × (Fin n → S)) : F (insert z.1 (toConfig z.2)) =
+      F (toConfig ((MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) ↦ S) 0).symm z)) := by
+    rw [MeasurableEquiv.piFinSuccAbove_symm_apply, Fin.insertNthEquiv_apply, Fin.insertNth_zero',
+      toConfig_cons]
+  simp_rw [h]
+  exact (hF.comp (measurable_toConfig _)).comp hm
+
+/-- A function of a point and the configuration of the entries of a tuple with indices in a
+fixed set `s` is measurable in the tuple. -/
+private theorem measurable_apply_image [DecidableEq S] {g : S → Finset S → ℝ≥0∞}
+    (hg : ∀ k, Measurable fun z : S × (Fin k → S) ↦ g z.1 (toConfig z.2)) {n : ℕ} (i : Fin n)
+    (s : Finset (Fin n)) :
+    Measurable fun x : Fin n → S ↦ g (x i) (s.image x) := by
+  let e : Fin s.card ≃ s := (Fintype.equivFinOfCardEq (Fintype.card_coe s)).symm
+  have hconfig (x : Fin n → S) : toConfig (fun j : Fin s.card ↦ x (e j)) = s.image x := by
+    ext a
+    simp only [mem_toConfig, mem_image]
+    constructor
+    · rintro ⟨j, rfl⟩
+      exact ⟨e j, (e j).property, rfl⟩
+    · rintro ⟨j, hj, rfl⟩
+      exact ⟨e.symm ⟨j, hj⟩, by simp⟩
+  have hmap : Measurable fun x : Fin n → S ↦ (x i, fun j : Fin s.card ↦ x (e j)) := by fun_prop
+  simp_rw [← hconfig]
+  exact (hg s.card).comp hmap
+
+/-- A function of an entry of a tuple and of the configuration with that entry removed is
+measurable in the tuple. -/
+private theorem measurable_apply_erase [DecidableEq S] [MeasurableEq S] {g : S → Finset S → ℝ≥0∞}
+    (hg : ∀ k, Measurable fun z : S × (Fin k → S) ↦ g z.1 (toConfig z.2)) {n : ℕ}
+    (i : Fin n) :
+    Measurable fun x : Fin n → S ↦ g (x i) ((toConfig x).erase (x i)) := by
+  -- the indices of the entries different from the `i`-th one
+  let mask (x : Fin n → S) : Finset (Fin n) := univ.filter fun j ↦ x j ≠ x i
+  have hm (s : Finset (Fin n)) : MeasurableSet {x : Fin n → S | mask x = s} := by
+    simp only [mask, Finset.ext_iff, mem_filter, mem_univ, true_and]
+    exact measurableSet_setOfPred.2
+      (Measurable.forall fun j ↦
+        ((measurable_pi_apply j).eq (measurable_pi_apply i)).not.iff measurable_const)
+  have he (x : Fin n → S) : (mask x).image x = (toConfig x).erase (x i) := by
+    ext a
+    simp only [mask, mem_image, mem_filter, mem_univ, true_and, mem_erase, mem_toConfig]
+    constructor
+    · rintro ⟨j, hji, rfl⟩
+      exact ⟨hji, j, rfl⟩
+    · rintro ⟨hai, j, rfl⟩
+      exact ⟨j, hai, rfl⟩
+  have hsum : Measurable fun x : Fin n → S ↦ ∑ s : Finset (Fin n),
+      if mask x = s then g (x i) (s.image x) else 0 :=
+    Finset.measurable_sum _ fun s _ ↦
+      Measurable.ite (hm s) (measurable_apply_image hg i s) measurable_const
+  convert hsum using 1
+  funext x
+  rw [Finset.sum_eq_single (mask x) (fun s _ hs ↦ by simp [Ne.symm hs]) (by simp), he]
+  simp
+
+/-- The sum `x ↦ ∑ ξ ∈ x, g ξ (x.erase ξ)` over the points of a configuration is measurable as
+soon as `g` is measurable on every tuple space, in the form
+`(ξ, x) ↦ g ξ (toConfig x)`. -/
+theorem measurable_sum_erase_of_measurable_comp_toConfig [DecidableEq S] [MeasurableEq S]
+    {g : S → Finset S → ℝ≥0∞}
+    (hg : ∀ n, Measurable fun z : S × (Fin n → S) ↦ g z.1 (toConfig z.2)) :
+    Measurable fun x : Finset S ↦ ∑ ξ ∈ x, g ξ (x.erase ξ) := by
+  refine (measurable_iff_measurable_comp_toConfig _).2 fun n ↦ ?_
+  -- the indices of the first occurrences of the values of the tuple
+  let first (x : Fin n → S) (i : Fin n) : Prop := ∀ j : Fin n, j < i → x j ≠ x i
+  have hm (i : Fin n) : MeasurableSet {x | first x i} :=
+    measurableSet_setOfPred.2
+      (Measurable.forall fun j ↦
+        measurable_const.imp ((measurable_pi_apply j).eq (measurable_pi_apply i)).not)
+  have hsum : Measurable fun x : Fin n → S ↦ ∑ i : Fin n,
+      if first x i then g (x i) ((toConfig x).erase (x i)) else 0 :=
+    Finset.measurable_sum _ fun i _ ↦
+      Measurable.ite (hm i) (measurable_apply_erase hg i) measurable_const
+  convert hsum using 1
+  funext x
+  rw [← Finset.sum_filter]
+  have hs : (univ.filter (first x)).image x = toConfig x := by
+    refine Finset.Subset.antisymm (fun a ha ↦ ?_) fun a ha ↦ ?_
+    · obtain ⟨i, -, rfl⟩ := mem_image.1 ha
+      exact (mem_toConfig x _).2 ⟨i, rfl⟩
+    · obtain ⟨i, rfl⟩ := (mem_toConfig x a).1 ha
+      let t := univ.filter fun j ↦ x j = x i
+      have ht : t.Nonempty := ⟨i, by simp [t]⟩
+      have hk := (mem_filter.1 (t.min'_mem ht)).2
+      refine mem_image.2 ⟨t.min' ht, mem_filter.2 ⟨mem_univ _, fun j hj heq ↦ ?_⟩, hk⟩
+      exact not_lt_of_ge (t.min'_le j (mem_filter.2 ⟨mem_univ _, heq.trans hk⟩)) hj
+  nth_rw 1 [← hs]
+  refine Finset.sum_image fun i hi j hj he ↦ ?_
+  rcases lt_trichotomy i j with hij | hij | hij
+  · exact ((mem_filter.1 hj).2 i hij he).elim
+  · exact hij
+  · exact ((mem_filter.1 hi).2 j hij he.symm).elim
+
+/-- For a jointly measurable `g`, the sum `x ↦ ∑ ξ ∈ x, g ξ (x.erase ξ)` over the points of a
+configuration and the remaining configurations is measurable. -/
+theorem measurable_sum_erase [DecidableEq S] [MeasurableEq S] {g : S → Finset S → ℝ≥0∞}
+    (hg : Measurable (uncurry g)) :
+    Measurable fun x : Finset S ↦ ∑ ξ ∈ x, g ξ (x.erase ξ) :=
+  measurable_sum_erase_of_measurable_comp_toConfig hg.comp_toConfig_snd
 
 /-- The **Poisson reference law** on the window `W` with intensity measure `μ`: the sum of
 pushforward measures `∑ₙ e^{-μ(W)} / n! · toConfig_* (μ|W)ⁿ` on finite configurations.

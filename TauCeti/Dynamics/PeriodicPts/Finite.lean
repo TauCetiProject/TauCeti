@@ -58,6 +58,11 @@ most `m` points and at most `k` points, then `f^[k] x` is fixed by `f^[m !]`
 (`Function.isPeriodicPt_factorial_iterate_of_card_le`). This is the form used for endomorphisms
 whose orbits are finite modulo each power of an ideal, although the quotients themselves are not.
 
+## Finite invariant sets
+
+A map `f` that sends a finite set `s` into itself, injectively, permutes `s`, so every point of `s`
+is a periodic point of `f` (`Set.MapsTo.mem_periodicPts`).
+
 ## References
 
 * H. Hida, *Iwasawa modules attached to congruences of cusp forms*, Ann. Sci. École Norm. Sup.
@@ -272,5 +277,15 @@ theorem isPeriodicPt_factorial_iterate_of_card_le (hfin : (Set.range fun j ↦ f
   exact h
 
 end FiniteOrbit
+
+/-- **Points of a finite set permuted by a map are periodic.** If `f` maps a finite set `s` into
+itself and is injective on `s`, it permutes `s`, so every point of `s` is a periodic point of
+`f`. -/
+theorem _root_.Set.MapsTo.mem_periodicPts {α : Type*} {f : α → α} {s : Set α}
+    (h : Set.MapsTo f s s) (hs : s.Finite) (hf : Set.InjOn f s) {x : α} (hx : x ∈ s) :
+    x ∈ periodicPts f :=
+  have : Finite s := hs.to_subtype
+  Semiconj.mapsTo_periodicPts (g := Subtype.val) (fa := h.restrict f s s) h.val_restrict_apply
+    ((h.restrict_inj.2 hf).mem_periodicPts ⟨x, hx⟩)
 
 end Function

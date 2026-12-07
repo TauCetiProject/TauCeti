@@ -20,10 +20,12 @@ Let `A` be a self-adjoint partial linear map with compact resolvent on a complex
 elliptic complex. Its kernel `ker A` is finite-dimensional, and `A` is bounded below on
 `D(A) ∩ (ker A)ᗮ`: there is `c > 0`, the least absolute value of a nonzero eigenvalue when there
 is one, with `c ‖u‖ ≤ ‖A u‖` there. The range of `A` is closed
-(`LinearPMap.HasCompactResolvent.isClosed_range`) and equals `(ker A)ᗮ`, so that `A u = f` is
+(`LinearPMap.HasCompactResolvent.isClosed_range`), so it equals `(ker A)ᗮ`, `A u = f` is
 solvable exactly when `f` is orthogonal to `ker A`, and `H = ker A ⊕ range A` is an orthogonal
-splitting, the abstract Hodge decomposition. These three statements hold over real Hilbert spaces
-as well.
+splitting, the abstract Hodge decomposition. These three statements need only a closed range, and
+hold over real Hilbert spaces as well: they are `IsSelfAdjoint.range_eq_orthogonal_ker`,
+`IsSelfAdjoint.exists_apply_eq_iff_mem_orthogonal_ker` and `IsSelfAdjoint.isCompl_ker_range` in
+`TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint`.
 
 The **Green operator** `G = A.greenOperator hA h` is the bounded operator that vanishes on
 `ker A` and inverts `A` on `(ker A)ᗮ`. With `Π` the orthogonal projection onto `ker A`, it
@@ -39,9 +41,6 @@ multiplication by `μ⁻¹`. If `ker A = H` then `G = 0`.
 
 * `IsSelfAdjoint.exists_pos_mul_norm_le_norm_apply_of_mem_orthogonal_ker`: with compact
   resolvent, `A` is bounded below on `D(A) ∩ (ker A)ᗮ`.
-* `IsSelfAdjoint.range_eq_orthogonal_ker`, `IsSelfAdjoint.exists_apply_eq_iff_mem_orthogonal_ker`
-  and `IsSelfAdjoint.isCompl_ker_range`: over `ℝ` or `ℂ`, the range is equal to `(ker A)ᗮ`,
-  the solvability criterion, and the orthogonal splitting `H = ker A ⊕ range A`.
 * `LinearPMap.greenOperator`: the Green operator, with `LinearPMap.apply_greenOperator`,
   `LinearPMap.greenOperator_apply_apply`, `LinearPMap.isSelfAdjoint_greenOperator`,
   `LinearPMap.isCompactOperator_greenOperator` and `LinearPMap.norm_greenOperator_le`.
@@ -77,35 +76,6 @@ noncomputable section
 open scoped InnerProductSpace
 
 namespace LinearPMap
-
-section RCLike
-
-variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [CompleteSpace H]
-  {A : H →ₗ.[𝕜] H}
-
-/-- **Fredholm alternative.** The range of a self-adjoint operator with compact resolvent is the
-orthogonal complement of its kernel. -/
-theorem _root_.IsSelfAdjoint.range_eq_orthogonal_ker (hA : IsSelfAdjoint A)
-    (h : A.HasCompactResolvent) : LinearMap.range A.toFun = A.kerᗮ := by
-  rw [← hA.orthogonal_range_eq_ker, Submodule.orthogonal_orthogonal_eq_closure,
-    h.isClosed_range.submodule_topologicalClosure_eq]
-
-/-- **Solvability.** For a self-adjoint operator with compact resolvent, `A u = f` has a solution
-`u ∈ D(A)` exactly when `f` is orthogonal to the kernel of `A`. -/
-theorem _root_.IsSelfAdjoint.exists_apply_eq_iff_mem_orthogonal_ker (hA : IsSelfAdjoint A)
-    (h : A.HasCompactResolvent) {f : H} : (∃ u : A.domain, A u = f) ↔ f ∈ A.kerᗮ := by
-  rw [← hA.range_eq_orthogonal_ker h, LinearMap.mem_range]
-  rfl
-
-/-- **Hodge splitting.** For a self-adjoint operator with compact resolvent, `H` is the orthogonal
-direct sum of the kernel and the range. -/
-theorem _root_.IsSelfAdjoint.isCompl_ker_range (hA : IsSelfAdjoint A)
-    (h : A.HasCompactResolvent) : IsCompl A.ker (LinearMap.range A.toFun) := by
-  have := h.hasOrthogonalProjection_ker
-  rw [hA.range_eq_orthogonal_ker h]
-  exact A.ker.isCompl_orthogonal
-
-end RCLike
 
 section Complex
 
@@ -148,7 +118,7 @@ private theorem bijective_kerOrthogonalPart (hA : IsSelfAdjoint A) (h : A.HasCom
         rw [← coe_kerOrthogonalPart hA.isFormalAdjoint, hx, ZeroMemClass.coe_zero]), x.property⟩
     rw [Submodule.inf_orthogonal_eq_bot, Submodule.mem_bot] at hx'
     exact Subtype.ext (Subtype.ext hx')
-  · obtain ⟨u, hu⟩ := (hA.exists_apply_eq_iff_mem_orthogonal_ker h).2 f.property
+  · obtain ⟨u, hu⟩ := (hA.exists_apply_eq_iff_mem_orthogonal_ker h.isClosed_range).2 f.property
     obtain ⟨v, hv, hAv⟩ := exists_coe_eq_sub_starProjection u
     refine ⟨⟨v, ?_⟩, Subtype.ext ?_⟩
     · rw [Submodule.mem_comap, Submodule.subtype_apply, hv]

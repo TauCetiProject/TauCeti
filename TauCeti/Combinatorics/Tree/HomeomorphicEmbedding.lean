@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Tree.Plane
+public import TauCeti.Combinatorics.Tree.Plane.Basic
 import TauCeti.Data.List.Forall2
 
 /-!

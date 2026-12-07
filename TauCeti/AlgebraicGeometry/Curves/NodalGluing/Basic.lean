@@ -161,6 +161,19 @@ structure FlagPairData (ι : Type*) (Flag : Type*) (X : ι → Type*) where
   no point of the disjoint union occurs in two different flag pairs. -/
   flagPointOf_injective' : Function.Injective (flagPointOf fst snd fstPt sndPt)
 
+/-- **Curves without nodes.** Without flag pairs there is exactly one choice of flag-pair data:
+the curve is the disjoint union of its components, with no point glued to another. -/
+instance [IsEmpty Flag] : Unique (FlagPairData ι Flag X) where
+  default :=
+    ⟨isEmptyElim, isEmptyElim, isEmptyElim, isEmptyElim, Function.injective_of_subsingleton _⟩
+  uniq d := by
+    obtain ⟨fst, snd, fstPt, sndPt, -⟩ := d
+    obtain rfl : fst = isEmptyElim := funext isEmptyElim
+    obtain rfl : snd = isEmptyElim := funext isEmptyElim
+    obtain rfl : fstPt = isEmptyElim := funext isEmptyElim
+    obtain rfl : sndPt = isEmptyElim := funext isEmptyElim
+    rfl
+
 variable (d : FlagPairData ι Flag X)
 
 /-- The first point of a flag pair, as a point of the disjoint union of the components. -/
@@ -409,6 +422,11 @@ theorem flagRel_flagPoint_iff (d : FlagPairData ι Flag X) (p q : Flag × Bool) 
 /-- The flag points of `d` form a finite set. -/
 theorem flagPointSet_finite [Finite Flag] : (flagPointSet d).Finite :=
   Set.finite_range (flagPoint d)
+
+/-- A curve without flag pairs has no flag points. -/
+@[simp]
+theorem flagPointSet_eq_empty [IsEmpty Flag] : flagPointSet d = ∅ :=
+  Set.range_eq_empty (flagPoint d)
 
 /-- **Marks** on a nodal curve presented by flag-pair data, labelled by `L`: pairwise distinct
 points of the normalization, none of which is a flag point.  These are the smooth marks of the

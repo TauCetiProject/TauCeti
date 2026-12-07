@@ -30,6 +30,9 @@ When the images pairwise commute, the product of their `n`-th powers is the `n`-
 product. The components of a product along a list of pairs are the products of the components,
 for any multiplication and unit on the factors.
 
+In a commutative monoid, replacing the entry `x` at position `j` by `f x` multiplies the product
+of the images under `g` by `g (f x) / g x` (`List.prod_map_modify_mul`, written without division).
+
 In a commutative monoid (and additively in an `AddCommMonoid`), products indexed by the positions
 `i : Fin l.length` of a list split across concatenation (`List.prod_get_append`), reduce on a
 replicated list to a `Finset.range` product (`List.prod_get_replicate`), and decompose a `flatMap`
@@ -49,7 +52,8 @@ blocks, and the ordered product of the ordered products of the blocks is the ord
 tuple (`List.prod_ofFn_prod_ofFn_blocks`). Multiplying its last
 entry on the right by `e` multiplies the ordered product on the right by `e`. A tuple whose middle
 entries all equal `c` has ordered product `g₀ cⁿ gₙ₊₁`. In a group, the powers `z ^ mᵢ` of an
-element commuting with the `xᵢ` collect in front of the ordered product of the `z ^ mᵢ * xᵢ`.
+element commuting with the `xᵢ` collect in front of the ordered product of the `z ^ mᵢ * xᵢ`,
+and the ordered product of conjugating factors `uᵢ hᵢ uᵢ₊₁⁻¹` telescopes to `u₀ h₀ ⋯ hₙ₋₁ uₙ⁻¹`.
 
 ## Main results
 
@@ -64,6 +68,8 @@ element commuting with the `xᵢ` collect in front of the ordered product of the
   pairwise commute.
 * `Prod.fst_list_prod`, `Prod.snd_list_prod` (and their additive counterparts): the components of
   a product along a list of pairs.
+* `List.prod_map_modify_mul`, `List.sum_map_modify_add`: modifying one entry of a list changes the
+  product (sum) of the images by the ratio (difference) of the new and old images.
 * `List.prod_get_append`, `List.prod_get_replicate`, `List.prod_get_flatMap_replicate_range` (and
   their additive counterparts): position-indexed products over appended, replicated, and
   block-replicated lists.
@@ -80,6 +86,7 @@ element commuting with the `xᵢ` collect in front of the ordered product of the
   multiplies its ordered product on the right by `e`.
 * `List.prod_ofFn_eq_mul_pow_mul`: the ordered product of `(g₀, c, …, c, gₙ₊₁)` is `g₀ cⁿ gₙ₊₁`.
 * `List.prod_ofFn_zpow_mul`: `∏ (z ^ mᵢ * xᵢ) = z ^ (∑ mᵢ) * ∏ xᵢ` when `z` commutes with the `xᵢ`.
+* `List.prod_ofFn_mul_mul_inv`: `∏ (uᵢ hᵢ uᵢ₊₁⁻¹) = u₀ (∏ hᵢ) uₙ⁻¹` in a group.
 * `List.sum_comp_prod_ofFn`: summing `f (g₀ ⋯ gₘ)` over all tuples in a finite group gives
   `|G| ^ m` times the sum of `f` over the group.
 -/
@@ -170,6 +177,28 @@ theorem prod_map_pow_of_pairwise_commute {l : List ι} {f : ι → M}
     rw [pairwise_cons] at hl
     rw [map_cons, prod_cons, map_cons, prod_cons, ih hl.2,
       (Commute.list_prod_right _ _ (forall_mem_map.2 hl.1)).mul_pow]
+
+section Modify
+
+variable {β N : Type*} [CommMonoid N]
+
+/-- Replacing the entry `x` at position `j` of a list by `f x` multiplies the product of the
+values of `g` by `g (f x) / g x`, in the form `(∏ g (l.modify j f)) * g x = (∏ g l) * g (f x)`. -/
+@[to_additive /-- Replacing the entry `x` at position `j` of a list by `f x` changes the sum of
+the values of `g` by `g (f x) - g x`, in the form
+`∑ g (l.modify j f) + g x = ∑ g l + g (f x)`. -/]
+theorem prod_map_modify_mul {l : List β} {j : ℕ} {x : β} (h : l[j]? = some x) (f : β → β)
+    (g : β → N) : ((l.modify j f).map g).prod * g x = (l.map g).prod * g (f x) := by
+  induction l generalizing j with
+  | nil => simp at h
+  | cons y l ih =>
+    cases j with
+    | zero =>
+      obtain rfl : y = x := by simpa using h
+      simp [mul_comm, mul_left_comm]
+    | succ j => simp [mul_assoc, ih (by simpa using h)]
+
+end Modify
 
 section Indexed
 
@@ -339,6 +368,22 @@ theorem prod_ofFn_zpow_mul {G : Type*} [Group G] {n : ℕ} {z : G} {x : Fin n �
     simp only [ofFn_succ, prod_cons, ih (fun i ↦ hx i.succ), Fin.sum_univ_succ, zpow_add,
       mul_assoc]
     rw [← mul_assoc (x 0), ((hx 0).zpow_right _).eq, mul_assoc]
+
+/-- **Conjugating factors telescope.** In a group, the ordered product of the
+`u i * h i * (u (i + 1))⁻¹` is `u 0 * h 0 ⋯ h (n - 1) * (u n)⁻¹`: each `u (i + 1)⁻¹` cancels the
+`u (i + 1)` that begins the next factor. -/
+theorem prod_ofFn_mul_mul_inv {G : Type*} [Group G] {n : ℕ} (u : Fin (n + 1) → G)
+    (h : Fin n → G) :
+    (ofFn fun i ↦ u i.castSucc * h i * (u i.succ)⁻¹).prod =
+      u 0 * (ofFn h).prod * (u (Fin.last n))⁻¹ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have := ih (fun j ↦ u j.succ) (fun i ↦ h i.succ)
+    simp only [Fin.succ_castSucc, Fin.succ_last, Fin.succ_zero_eq_one] at this
+    rw [ofFn_succ, prod_cons, Fin.castSucc_zero, Fin.succ_zero_eq_one, this,
+      ofFn_succ (f := h), prod_cons]
+    simp only [mul_assoc, inv_mul_cancel_left]
 
 /-- **The ordered product of a tuple takes every value equally often** in a finite group: the sum
 of `f (g₀ ⋯ gₘ)` over all tuples `g : Fin (m + 1) → G` is `|G| ^ m` times the sum of `f`, as
