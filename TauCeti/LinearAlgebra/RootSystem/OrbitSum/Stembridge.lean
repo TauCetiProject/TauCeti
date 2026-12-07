@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Restrict.Base.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Realization
@@ -42,8 +41,8 @@ positive root monoid of `b` exactly when it lies in that of `F.base`
 pairing gives a positive folded root, and a positive folded root is the orbit sum of a positive
 root of `P` (`RootPairing.OrbitSumRealization.isPos_iff_exists_isPos`). Every orbit-sum
 realization therefore yields the step; for instance the orthogonal fold of a simply laced root
-system whose simple orbits are pairwise orthogonal does
-(`RootPairing.invariant_step_of_pairing_eq_zero`).
+system whose simple orbits are pairwise orthogonal does, by applying
+`RootPairing.OrbitSumRealization.invariant_step` to `RootPairing.orthogonalOrbitSumRealization`.
 
 The roots of `P` need not span. Over a linearly ordered field, the weights may have central
 components outside the root span: projecting them to the root span along the common kernel of the
@@ -66,8 +65,6 @@ between fixed dominant coweights.
 * `RootPairing.OrbitSumRealization.invariant_step`: for any orbit-sum realization of `(P, b, σ)`,
   two distinct `σ`-fixed dominant weights `λ ≤ μ` admit a step `λ + β` by the orbit sum `β` of a
   positive root.
-* `RootPairing.invariant_step_of_pairing_eq_zero`: the step for a simply laced root system whose
-  simple `σ`-orbits are pairwise orthogonal.
 * `RootPairing.OrbitSumRealization.ambient_invariant_step`: the step for weights with central
   components, given an orbit-sum realization of the restriction of `P` to its root span.
 * `RootPairing.OrbitSumRealization.torsion_invariant_step`: the step in an abelian group of lifts,
@@ -149,24 +146,6 @@ theorem invariant_step (F : P.OrbitSumRealization b σ)
     rwa [Submodule.coe_sub, hcoe] at h
 
 end OrbitSumRealization
-
-/-- **The invariant Stembridge step for an orthogonal fold.** Let `b` be a simply laced base of a
-finite reduced crystallographic root system over a linearly ordered field, and let `σ` be an
-automorphism permuting `b.support` whose simple orbits are pairwise orthogonal. Two distinct
-`σ`-fixed dominant weights `lam` and `mu` with `mu - lam` in `Q⁺` admit a step `lam + β` by the
-distinct orbit sum `β` of a positive root, with `lam + β` dominant and `mu - (lam + β)` in `Q⁺`. -/
-theorem invariant_step_of_pairing_eq_zero {K : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] [Module K M] [Module K N] (P : RootPairing ι K M N) [Finite ι]
-    [P.IsCrystallographic] [P.IsReduced] [P.IsRootSystem] (b : P.Base) (σ : P.Aut)
-    (hsl : b.cartanMatrix.IsSimplyLaced) (hσ : ∀ j ∈ b.support, σ.indexEquiv j ∈ b.support)
-    (horth : ∀ i ∈ b.support, ∀ j ∈ P.orbitIndices σ i, i ≠ j → P.pairing i j = 0) {lam mu : M}
-    (hlamσ : lam ∈ LinearMap.fixedSubmodule σ.weightMap)
-    (hmuσ : mu ∈ LinearMap.fixedSubmodule σ.weightMap)
-    (hlam : lam ∈ dominantChamber P b) (hmu : mu ∈ dominantChamber P b) (hne : lam ≠ mu)
-    (hle : mu - lam ∈ posRootCone P b) :
-    ∃ i, b.IsPos i ∧ lam + P.orbitSum σ i ∈ dominantChamber P b ∧
-      mu - (lam + P.orbitSum σ i) ∈ posRootCone P b :=
-  (P.orthogonalOrbitSumRealization b σ hsl hσ horth).invariant_step hσ hlamσ hmuσ hlam hmu hne hle
 
 end Ordered
 
