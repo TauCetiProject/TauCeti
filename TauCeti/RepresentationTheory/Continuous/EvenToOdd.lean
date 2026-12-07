@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.EvenToOdd
+public import TauCeti.RepresentationTheory.Continuous.Eigenspace
 public import TauCeti.RepresentationTheory.Continuous.GraphSpace
 
 /-!
@@ -28,12 +29,12 @@ operator `[[0, P*], [P, 0]]` of an equivariant elliptic operator `P`, or the gra
 restricted representations (`ContRepresentation.continuous_eigenspaceRepresentation_apply`,
 `LinearPMap.continuous_evenGraphSpaceRepresentation_apply`), and `D⁺` is Fredholm whenever the
 bounded realization of `D` on its graph space is (`LinearPMap.isFredholm_evenToOddPart`). When `π`
-is unitary, so is its restriction to `E⁻` (`ContRepresentation.IsUnitary.eigenspaceRepresentation`).
+is unitary, so are its restriction to `E⁻` (`ContRepresentation.IsUnitary.eigenspaceRepresentation`)
+and the representation on the even part of the graph space
+(`LinearPMap.isUnitary_evenGraphSpaceRepresentation`).
 
 ## Main declarations
 
-* `ContRepresentation.eigenspaceRepresentation`: the restriction of `π` to an eigenspace of an
-  operator commuting with `π`.
 * `LinearPMap.evenGraphSpaceRepresentation`: the representation on the even part of the graph
   space of an equivariant odd operator.
 * `LinearPMap.evenToOddIntertwiningMap`: the even-to-odd part `D⁺` as an intertwining map.
@@ -47,46 +48,6 @@ is unitary, so is its restriction to `E⁻` (`ContRepresentation.IsUnitary.eigen
 public section
 
 open Module Module.End
-open scoped ContRepresentation
-
-namespace ContRepresentation
-
-variable {𝕜 G E : Type*} [NontriviallyNormedField 𝕜] [Monoid G] [NormedAddCommGroup E]
-  [NormedSpace 𝕜 E] (π : ContRepresentation 𝕜 G E) {Γ : E →L[𝕜] E}
-
-/-- **Eigenspaces of an operator commuting with a representation are invariant.** -/
-theorem apply_mem_eigenspace (hΓ : ∀ g, Commute Γ (π g)) {c : 𝕜} (g : G) {x : E}
-    (hx : x ∈ eigenspace (Γ : End 𝕜 E) c) : π g x ∈ eigenspace (Γ : End 𝕜 E) c :=
-  mapsTo_genEigenspace_of_comm (f := (Γ : End 𝕜 E)) (g := (π g : End 𝕜 E))
-    (LinearMap.ext fun y ↦ congr($((hΓ g).eq) y)) c 1 hx
-
-/-- The restriction of a representation `π` to the `c`-eigenspace of an operator `Γ` commuting with
-every `π g`. -/
-def eigenspaceRepresentation (hΓ : ∀ g, Commute Γ (π g)) (c : 𝕜) :
-    ContRepresentation 𝕜 G (eigenspace (Γ : End 𝕜 E) c) :=
-  π.subrepresentation _ fun g _ hx ↦ π.apply_mem_eigenspace hΓ g hx
-
-variable {π} (hΓ : ∀ g, Commute Γ (π g)) (c : 𝕜)
-
-@[simp]
-theorem coe_eigenspaceRepresentation_apply (g : G) (x : eigenspace (Γ : End 𝕜 E) c) :
-    (π.eigenspaceRepresentation hΓ c g x : E) = π g x :=
-  coe_subrepresentation_apply g x
-
-/-- The restriction of a strongly continuous representation to an eigenspace is strongly
-continuous. -/
-theorem continuous_eigenspaceRepresentation_apply [TopologicalSpace G]
-    (hπ : ∀ v, Continuous fun g ↦ π g v) (x : eigenspace (Γ : End 𝕜 E) c) :
-    Continuous fun g ↦ π.eigenspaceRepresentation hΓ c g x :=
-  continuous_subrepresentation_apply hπ x
-
-/-- The restriction of a unitary representation to an eigenspace is unitary. -/
-theorem IsUnitary.eigenspaceRepresentation {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
-    [InnerProductSpace 𝕜 E] {π : ContRepresentation 𝕜 G E} {Γ : E →L[𝕜] E} (hπ : π.IsUnitary)
-    (hΓ : ∀ g, Commute Γ (π g)) (c : 𝕜) : (π.eigenspaceRepresentation hΓ c).IsUnitary :=
-  hπ.subrepresentation _
-
-end ContRepresentation
 
 namespace LinearPMap
 
@@ -146,6 +107,18 @@ theorem continuous_evenGraphSpaceRepresentation_apply [TopologicalSpace G]
     Continuous fun g ↦ evenGraphSpaceRepresentation hΓ hD hΓπ g z :=
   continuous_eigenspaceRepresentation_apply _ _
     (continuous_graphSpaceRepresentation_apply hD hπ hπ) z
+
+/-- The representation on the even part of the graph space is unitary when `π` is, for the graph
+inner product `⟪x, y⟫ + ⟪D x, D y⟫`. -/
+theorem isUnitary_evenGraphSpaceRepresentation {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] {D : E →ₗ.[𝕜] E} {Γ : E →L[𝕜] E} {π : ContRepresentation 𝕜 G E}
+    (hΓ : ∀ x y, (x, y) ∈ D.graph → (Γ x, -Γ y) ∈ D.graph) (hD : D.IsEquivariant π π)
+    (hΓπ : ∀ g, Commute Γ (π g)) (hπ : π.IsUnitary) :
+    -- The carrier is given first, so that its inner product instances are synthesized before
+    -- they are unified with the instances in the type of `evenGraphSpaceRepresentation`.
+    @IsUnitary 𝕜 G (eigenspace (graphSpaceGrading hΓ : End 𝕜 D.graphSpace) 1) _ _ _ _
+      (evenGraphSpaceRepresentation hΓ hD hΓπ) :=
+  (isUnitary_graphSpaceRepresentation hD hπ hπ).eigenspaceRepresentation _ 1
 
 /-- **The even-to-odd part of an equivariant odd operator is an intertwining map.** If `D`
 commutes with `π` and anticommutes with a grading `Γ` that commutes with `π`, the even-to-odd part
