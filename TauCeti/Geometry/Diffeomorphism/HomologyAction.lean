@@ -43,8 +43,8 @@ which differ in `Hₙ(M × M; ℤ)`
 `S² × S²` is in `TauCeti.Geometry.Diffeomorphism.Sphere.HomologyAction`.
 
 The kernel depends on the coefficients only up to isomorphism
-(`TauCeti.SmoothForm.homologicallyTrivialStabilizer_congr`). When `Hₘ(M; ℤ)` is torsion-free, or
-more generally flat, it is also the kernel of the action on real homology
+(`TauCeti.SmoothForm.homologicallyTrivialStabilizer_congr`). When `Hₘ(M; ℤ)` is torsion-free
+(equivalently, flat over `ℤ`), it is also the kernel of the action on real homology
 (`TauCeti.SmoothForm.homologicallyTrivialStabilizer_eq_of_flat`), which is how cohomological
 computations over `ℝ`, such as those with de Rham classes, determine `G₀`.
 
