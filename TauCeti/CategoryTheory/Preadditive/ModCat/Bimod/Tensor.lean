@@ -63,6 +63,10 @@ theorem tensorLeft_obj_obj_map (M : Bimod.{w} D C) (F : ModCat.{w} C) {d d' : D�
       eqToHom (tensorLeft_obj_obj_obj M F d) ≫
         (ModCat.tensor.map ((rightSlices M).map f)).app F ≫
         eqToHom (tensorLeft_obj_obj_obj M F d').symm :=
+  -- `tensorLeft M` is `liftLeft ModCat.tensor M` by definition, so both casts are `eqToHom` of
+  -- `rfl`, i.e. identities, and composing with them reduces away in `AddCommGrpCat`. The
+  -- statement keeps them because the endpoints of the right-hand map match those of the
+  -- left-hand side only after unfolding `tensorLeft`.
   liftLeft_obj_obj_map ModCat.tensor M F f
 
 @[simp]
@@ -71,6 +75,7 @@ theorem tensorLeft_map_hom_app (M : Bimod.{w} D C) {F F' : ModCat.{w} C} (f : F 
     ((tensorLeft M).map f).hom.app d =
       eqToHom (tensorLeft_obj_obj_obj M F d) ≫ (ModCat.tensor.obj (M.sliceRight d.unop)).map f ≫
         eqToHom (tensorLeft_obj_obj_obj M F' d).symm :=
+  -- As for `tensorLeft_obj_obj_map`: the casts are identities that reduce away by definition.
   liftLeft_map_hom_app ModCat.tensor M f d
 
 /-- A morphism of `D` acts on a pure tensor through the left slice of `M`. -/
@@ -136,6 +141,9 @@ theorem tensorLeftMap_app_hom_app {M M' : Bimod.{w} D C} (m : M ⟶ M') (F : Mod
       eqToHom (tensorLeft_obj_obj_obj M F d) ≫
         (ModCat.tensor.map ((LinearBimod.sliceRightFunctor d.unop).map m)).app F ≫
         eqToHom (tensorLeft_obj_obj_obj M' F d).symm :=
+  -- As for `tensorLeft_obj_obj_map`: the casts are identities that reduce away by definition.
+  -- They are kept so that, in `simp` calls, they cancel with the casts of
+  -- `tensorLeftCompEvaluationIso_hom_app`.
   liftLeftMap_app_hom_app ModCat.tensor m F d
 
 /-- The transformation induced by a bimodule morphism applies it to the first factor of a pure
