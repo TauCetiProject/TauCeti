@@ -49,6 +49,9 @@ when they are incoming.
   one-dimensional manifold has as many outgoing as incoming boundary points.
 * `TauCeti.ncard_setOf_isLocalMax_eq_ncard_setOf_isLocalMin_of_forall_exists_homeomorph_Ico`: the
   same for a compact Hausdorff space given by local models.
+* the same within each fibre of a locally constant function, by reversing the orientation off
+  that fibre, in the namespace `TauCeti`:
+  `ncard_setOf_isLocalMax_and_eq_eq_ncard_setOf_isLocalMin_and_eq_of_forall_exists_homeomorph_Ico`
 
 ## References
 
@@ -648,6 +651,94 @@ theorem ncard_setOf_isLocalMax_eq_ncard_setOf_isLocalMin_of_forall_exists_homeom
   obtain ⟨C, hC⟩ := exists_chartedSpace_euclideanHalfSpace_one_boundary_eq hF hB hX
   subst hC
   exact ModelWithCorners.ncard_setOf_isLocalMax_eq_ncard_setOf_isLocalMin hφ
+
+/-- Away from a fibre of a locally constant function `g`, reversing orienting coordinates and
+shrinking their domains into the fibres of `g` still orients the space. -/
+private theorem IsOrientingCoordinates.ite_neg {U : X → Set X} {φ : X → X → ℝ}
+    (hφ : IsOrientingCoordinates U φ) {α : Type*} {g : X → α} (hg : IsLocallyConstant g) (a : α)
+    [DecidablePred fun x ↦ g x = a] :
+    IsOrientingCoordinates (fun x ↦ U x ∩ {y | g y = g x})
+      (fun x ↦ if g x = a then φ x else fun y ↦ -φ x y) where
+  isOpen x := (hφ.isOpen x).inter (hg.isOpen_fiber (g x))
+  mem x := ⟨hφ.mem x, rfl⟩
+  continuousOn x := by
+    split_ifs
+    · exact (hφ.continuousOn x).mono inter_subset_left
+    · exact ((hφ.continuousOn x).mono inter_subset_left).neg
+  injOn x := by
+    split_ifs
+    · exact (hφ.injOn x).mono inter_subset_left
+    · exact fun y hy z hz hyz ↦ hφ.injOn x hy.1 hz.1 (neg_injective hyz)
+  coherent x y z hz := by
+    obtain ⟨⟨hzx, hgx⟩, ⟨hzy, hgy⟩⟩ := hz
+    filter_upwards [hφ.coherent x y z ⟨hzx, hzy⟩, (hφ.isOpen x).mem_nhds hzx,
+      (hφ.isOpen y).mem_nhds hzy] with w hw hwx hwy
+    -- Both coordinates live on the fibre of `z`, so both are reversed or neither is.
+    have hxy : g x = g y := hgx.symm.trans hgy
+    by_cases hx : g x = a
+    · simp only [hx, ← hxy, ↓reduceIte, hw]
+    -- Reversed, the points below `z` are those neither above `z` nor equal to it.
+    have heq : φ x z = φ x w ↔ φ y z = φ y w :=
+      ⟨fun h ↦ congrArg (φ y) (hφ.injOn x hzx hwx h), fun h ↦ congrArg (φ x) (hφ.injOn y hzy hwy h)⟩
+    simp only [hx, ← hxy, ↓reduceIte, neg_lt_neg_iff]
+    rw [← not_le, ← not_le, le_iff_lt_or_eq, le_iff_lt_or_eq, hw, heq]
+
+/-- **Outgoing and incoming endpoints balance in each fibre of a locally constant function.** Let
+`X` be compact and Hausdorff, described by local models as in
+`TauCeti.ncard_setOf_isLocalMax_eq_ncard_setOf_isLocalMin_of_forall_exists_homeomorph_Ico` and
+oriented by local coordinates `φ`, and let `g` be a locally constant function on `X`. In each
+fibre of `g`, the points of `B` at which the orientation points out of `X` are as many as those at
+which it points in. Each fibre of `g` is open and closed, a union of components of `X`. For a
+compactified space of index-two trajectories, `g` can record the homotopy class of the path traced
+by a trajectory, which the twisted Morse boundary transports along. -/
+theorem
+    ncard_setOf_isLocalMax_and_eq_eq_ncard_setOf_isLocalMin_and_eq_of_forall_exists_homeomorph_Ico
+    [CompactSpace X] [T2Space X] (hF : Module.finrank ℝ F = 1)
+    (hB : ∀ x ∈ B, ∃ N ∈ 𝓝 x, ∃ (ε : ℝ) (hε : 0 < ε) (e : Ico (0 : ℝ) ε ≃ₜ N),
+      (e ⟨0, left_mem_Ico.2 hε⟩ : X) = x)
+    (hX : ∀ x ∉ B, ∃ N ∈ 𝓝 x, ∃ V : Set F, IsOpen V ∧ Nonempty (V ≃ₜ N)) {U : X → Set X}
+    {φ : X → X → ℝ} (hφ : IsOrientingCoordinates U φ) {α : Type*} {g : X → α}
+    (hg : IsLocallyConstant g) (a : α) :
+    {x ∈ B | IsLocalMax (φ x) x ∧ g x = a}.ncard =
+      {x ∈ B | IsLocalMin (φ x) x ∧ g x = a}.ncard := by
+  classical
+  obtain ⟨C, hC⟩ := exists_chartedSpace_euclideanHalfSpace_one_boundary_eq hF hB hX
+  have hBf : B.Finite := hC ▸ ModelWithCorners.finite_boundary_euclideanHalfSpace_one (M := X)
+  -- Count with `φ`, and with the coordinates reversed off the fibre `g = a`.
+  have h₁ := ncard_setOf_isLocalMax_eq_ncard_setOf_isLocalMin_of_forall_exists_homeomorph_Ico hF hB
+    hX hφ
+  have h₂ := ncard_setOf_isLocalMax_eq_ncard_setOf_isLocalMin_of_forall_exists_homeomorph_Ico hF hB
+    hX (hφ.ite_neg hg a)
+  have hrev (P : (X → ℝ) → X → Prop) (x : X) :
+      P ((fun x ↦ if g x = a then φ x else fun y ↦ -φ x y) x) x ↔
+        g x = a ∧ P (φ x) x ∨ ¬g x = a ∧ P (fun y ↦ -φ x y) x := by
+    by_cases hx : g x = a <;> simp [hx]
+  have hneg (ψ : X → ℝ) (x : X) : IsLocalMax (fun y ↦ -ψ y) x ↔ IsLocalMin ψ x :=
+    ⟨fun h ↦ by simpa using h.neg, IsLocalMin.neg⟩
+  have hneg' (ψ : X → ℝ) (x : X) : IsLocalMin (fun y ↦ -ψ y) x ↔ IsLocalMax ψ x :=
+    ⟨fun h ↦ by simpa using h.neg, IsLocalMax.neg⟩
+  simp only [hrev IsLocalMax, hrev IsLocalMin, hneg, hneg'] at h₂
+  -- Split each count along the fibre `g = a` and compare.
+  have hU (P Q : X → Prop) : {x ∈ B | g x = a ∧ P x ∨ ¬g x = a ∧ Q x}.ncard =
+      {x ∈ B | P x ∧ g x = a}.ncard + {x ∈ B | Q x ∧ ¬g x = a}.ncard := by
+    rw [← Set.ncard_union_eq ?_ (hBf.subset (sep_subset _ _)) (hBf.subset (sep_subset _ _))]
+    · congr 1
+      ext x
+      simp only [mem_ofPred_eq, mem_union]
+      tauto
+    · rw [Set.disjoint_left]
+      rintro x ⟨-, -, hx⟩ ⟨-, -, hx'⟩
+      exact hx' hx
+  have hP (P : X → Prop) : {x ∈ B | P x}.ncard =
+      {x ∈ B | P x ∧ g x = a}.ncard + {x ∈ B | P x ∧ ¬g x = a}.ncard := by
+    rw [← hU]
+    congr 1
+    ext x
+    simp only [mem_ofPred_eq]
+    tauto
+  rw [hU, hU] at h₂
+  rw [hP fun x ↦ IsLocalMax (φ x) x, hP fun x ↦ IsLocalMin (φ x) x] at h₁
+  omega
 
 end LocalModels
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.Differential
 public import TauCeti.Geometry.Manifold.Morse.DG.Classical
 
 /-!
@@ -27,13 +28,11 @@ This file removes the pullback when `Y = M` and `θ` is homotopic to the identit
 the paths `t ↦ H(t, x)` traced by a homotopy `H` from `θ` to the identity identifies `θ^* L` with
 `L` (`TauCeti.LocalCoefficientSystem.pullbackHomotopyIso`,
 `TauCeti.LocalCoefficientSystem.pullbackIdIso`), and isomorphic local systems give isomorphic Morse
-complexes (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseComplexIso`). Hence:
+complexes (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseComplexIso`). The Morse
+complex with coefficients in `L` is built from the unconditional `∂² = 0` with local coefficients
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseBoundary_comp_twistedMorseBoundary`).
+Hence:
 
-* **`∂² = 0` with coefficients in every local system.** The Morse boundary with coefficients in
-  every local system `L` on `M` squares to zero
-  (`IsMorseSmale.twistedMorseBoundary_comp_twistedMorseBoundary_eq_zero_of_homotopy`, in the
-  namespace `TauCeti.IsAdaptedPseudoGradient`): the twisting equation of the Barraud–Cornea
-  cocycle gives it for `θ^* L`, and it passes along the isomorphism `θ^* L ≅ L`.
 * **Classical recovery.** The DG Morse complex with coefficients in `L`, concentrated in degree
   zero, is isomorphic to the Morse complex with coefficients in `L`
   (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.dgMorseComplexClassicalHomotopyIso`). On the
@@ -49,8 +48,6 @@ classical local coefficients, with no pullback along the evaluation map left ove
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
-* `twistedMorseBoundary_comp_twistedMorseBoundary_eq_zero_of_homotopy`: the Morse boundary with
-  coefficients in every local system on `M` squares to zero.
 * `dgMorseComplexClassicalHomotopyIso`: the DG Morse complex with coefficients in a classical local
   system `L` on `M` is isomorphic to the Morse complex with coefficients in `L`.
 * `twistedMorseComplexXEquiv_dgMorseComplexClassicalHomotopyIso_hom_f`: its value on chains.
@@ -100,19 +97,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 include hθ hS H
 
-/-- **`∂² = 0` for the Morse boundary with coefficients in a local system on `M`.** Under the
-Morse–Smale condition, if a twisting chain system `S` graded by the Morse index gives each
-trajectory between critical points of consecutive index its sign, and its Barraud–Cornea cocycle is
-evaluated through a map `θ : M → M` homotopic to the identity, then the Morse boundary of `f` with
-coefficients in every local system `L` on `M` squares to zero. It does so for `θ^* L`, by the
-twisting equation, and the homotopy identifies `θ^* L` with `L`. -/
-theorem twistedMorseBoundary_comp_twistedMorseBoundary_eq_zero_of_homotopy :
-    hX.twistedMorseBoundary 𝔬 L hf ∘ₗ hX.twistedMorseBoundary 𝔬 L hf = 0 :=
-  h.twistedMorseBoundary_comp_twistedMorseBoundary_eq_zero_of_iso hf
-    ((LocalCoefficientSystem.pullbackHomotopyIso H).app L ≪≫
-      (LocalCoefficientSystem.pullbackIdIso _).app L)
-    (h.twistedMorseBoundary_comp_twistedMorseBoundary_pullback_eq_zero hf hdense hθ hc S 𝔬 hS L)
-
 /-- **The DG Morse complex with coefficients in a classical local system on `M` is the Morse complex
 with local coefficients.** Under the Morse–Smale condition, let `S` be a twisting chain system
 graded by the Morse index that gives each trajectory between critical points of consecutive index
@@ -126,8 +110,7 @@ concentrated in degree zero is Morse homology with local coefficients. -/
 noncomputable def dgMorseComplexClassicalHomotopyIso :
     hX.dgMorseComplex hf hdense hθ hc S (classicalDGLocalSystem y₀ L) ≅
       hX.twistedMorseComplex 𝔬 L hf
-        (h.twistedMorseBoundary_comp_twistedMorseBoundary_eq_zero_of_homotopy hf hdense hθ hc S 𝔬
-          hS H L) :=
+        (h.twistedMorseBoundary_comp_twistedMorseBoundary hf 𝔬 L) :=
   h.dgMorseComplexClassicalIso hf hdense hθ hc S 𝔬 hS L ≪≫
     h.twistedMorseComplexIso hf _ _
       ((LocalCoefficientSystem.pullbackHomotopyIso H).app L ≪≫
