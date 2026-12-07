@@ -64,7 +64,8 @@ setting of the linearized operators of Floer theory along Floer cylinders.
   test sections in the `W^{1,2}` norm, realized inside `L²` as a closed subspace, hence complete.
   It is the case `p = 2` of the closure `TauCeti.CylinderSobolev.W1p V p` of the `Lᵖ` jets, for
   `1 ≤ p < ∞` the Sobolev space `W^{1,p}(ℝ × S¹, V)`, whose value map is
-  `TauCeti.CylinderSobolev.valueL p`.
+  `TauCeti.CylinderSobolev.valueL p` and whose derivative maps are
+  `TauCeti.CylinderSobolev.derivSL p` and `TauCeti.CylinderSobolev.derivTL p`.
   An element is an `L²` jet `(ξ, ξ_s, ξ_t)`, and it is determined by its value `ξ`
   (`TauCeti.CylinderSobolev.valueL_injective`): `H1` lies in the Sobolev space of the strip with
   no boundary conditions (`TauCeti.CylinderSobolev.H1_le_strip`), whose elements are determined
@@ -317,6 +318,72 @@ theorem norm_valueL_le (x : W1p V p) : ‖valueL p x‖ ≤ ‖x‖ :=
     rw [hz]
     exact norm_fst_le _)).trans_eq (Submodule.norm_coe x)
 
+variable (p) in
+/-- The `s`-derivative `(ξ, ξ_s, ξ_t) ↦ ξ_s` of an element of `W1p V p`, in
+`Lᵖ(ℝ × [0, 1], V)`. -/
+def derivSL : W1p V p →L[ℝ] Lp V p stripMeasure :=
+  (((ContinuousLinearMap.fst ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))).compLpL p
+    stripMeasure).comp (W1p V p).subtypeL
+
+variable (p) in
+/-- The `t`-derivative `(ξ, ξ_s, ξ_t) ↦ ξ_t` of an element of `W1p V p`, in
+`Lᵖ(ℝ × [0, 1], V)`. -/
+def derivTL : W1p V p →L[ℝ] Lp V p stripMeasure :=
+  (((ContinuousLinearMap.snd ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))).compLpL p
+    stripMeasure).comp (W1p V p).subtypeL
+
+/-- The `s`-derivative of an element of `W1p V p` is represented by the second component of its
+jet. -/
+theorem coeFn_derivSL (x : W1p V p) :
+    derivSL p x =ᵐ[stripMeasure] fun z ↦ ((x : Lp (V × V × V) p stripMeasure) z).2.1 :=
+  ((ContinuousLinearMap.fst ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))).coeFn_compLpL _
+
+/-- The `s`-derivative of an element of `W1p V p` is the projection to the second component
+applied pointwise to its jet. -/
+theorem derivSL_eq_compLpL (x : W1p V p) :
+    derivSL p x = ((ContinuousLinearMap.fst ℝ V V).comp
+      (ContinuousLinearMap.snd ℝ V (V × V))).compLpL p stripMeasure x :=
+  (rfl)
+
+/-- The `t`-derivative of an element of `W1p V p` is represented by the third component of its
+jet. -/
+theorem coeFn_derivTL (x : W1p V p) :
+    derivTL p x =ᵐ[stripMeasure] fun z ↦ ((x : Lp (V × V × V) p stripMeasure) z).2.2 :=
+  ((ContinuousLinearMap.snd ℝ V V).comp (ContinuousLinearMap.snd ℝ V (V × V))).coeFn_compLpL _
+
+/-- The `t`-derivative of an element of `W1p V p` is the projection to the third component
+applied pointwise to its jet. -/
+theorem derivTL_eq_compLpL (x : W1p V p) :
+    derivTL p x = ((ContinuousLinearMap.snd ℝ V V).comp
+      (ContinuousLinearMap.snd ℝ V (V × V))).compLpL p stripMeasure x :=
+  (rfl)
+
+/-- The `W^{1,p}` norm of an element of `W1p V p` is at most the sum of the `Lᵖ` norms of the
+three components `ξ`, `ξ_s`, `ξ_t` of its jet. -/
+theorem norm_le_norm_valueL_add_norm_derivSL_add_norm_derivTL (x : W1p V p) :
+    ‖x‖ ≤ ‖valueL p x‖ + ‖derivSL p x‖ + ‖derivTL p x‖ := by
+  set L₁ : V →L[ℝ] V × V × V := ContinuousLinearMap.inl ℝ V (V × V)
+  set L₂ : V →L[ℝ] V × V × V :=
+    (ContinuousLinearMap.inr ℝ V (V × V)).comp (ContinuousLinearMap.inl ℝ V V)
+  set L₃ : V →L[ℝ] V × V × V :=
+    (ContinuousLinearMap.inr ℝ V (V × V)).comp (ContinuousLinearMap.inr ℝ V V)
+  have hx : ‖x‖ ≤
+      ‖L₁.compLp (valueL p x) + L₂.compLp (derivSL p x) + L₃.compLp (derivTL p x)‖ := by
+    rw [← Submodule.norm_coe]
+    refine Lp.norm_le_norm_of_ae_le ?_
+    filter_upwards [Lp.coeFn_add (L₁.compLp (valueL p x) + L₂.compLp (derivSL p x))
+        (L₃.compLp (derivTL p x)), Lp.coeFn_add (L₁.compLp (valueL p x)) (L₂.compLp (derivSL p x)),
+      L₁.coeFn_compLp (valueL p x), L₂.coeFn_compLp (derivSL p x), L₃.coeFn_compLp (derivTL p x),
+      coeFn_valueL x, coeFn_derivSL x, coeFn_derivTL x] with z h₁ h₂ h₃ h₄ h₅ h₆ h₇ h₈
+    simp only [h₁, h₂, h₃, h₄, h₅, h₆, h₇, h₈, Pi.add_apply]
+    simp [L₁, L₂, L₃]
+  have hn (L : V →L[ℝ] V × V × V) (hL : ∀ a, ‖L a‖ ≤ ‖a‖) (f : Lp V p stripMeasure) :
+      ‖L.compLp f‖ ≤ ‖f‖ :=
+    Lp.norm_le_norm_of_ae_le ((L.coeFn_compLp f).mono fun z hz ↦ by rw [hz]; exact hL _)
+  refine hx.trans (norm_add₃_le.trans ?_)
+  exact (add_le_add_three (hn L₁ (fun a ↦ by simp [L₁, Prod.norm_def]) _)
+    (hn L₂ (fun a ↦ by simp [L₂, Prod.norm_def]) _) (hn L₃ (fun a ↦ by simp [L₃, Prod.norm_def]) _))
+
 /-! ### Elements of `H1` are determined by their values -/
 
 /-- A test section of the cylinder is a test section of the strip with no boundary
@@ -335,11 +402,8 @@ theorem jetLp_eq_strip (ξ : testSection V) :
   exact MemLp.toLp_congr _ _ (by rw [Submodule.coe_inclusion])
 
 /-- `H1` of the cylinder lies in `H1` of the strip with no boundary conditions. -/
-theorem H1_le_strip : H1 V ≤ StripSobolev.H1 (⊤ : Submodule ℝ V) ⊤ := by
-  rw [H1, W1p, StripSobolev.H1, jetClosure_def 2, jetClosure_def 2]
-  refine Submodule.topologicalClosure_mono ?_
-  rintro _ ⟨ξ, rfl⟩
-  exact ⟨Submodule.inclusion testSection_le_strip ξ, (jetLp_eq_strip ξ).symm⟩
+theorem H1_le_strip : H1 V ≤ StripSobolev.H1 (⊤ : Submodule ℝ V) ⊤ :=
+  jetClosure_mono testSection_le_strip
 
 /-- The value of an element of `H1` is its value as an element of `H1` of the strip with no
 boundary conditions. -/

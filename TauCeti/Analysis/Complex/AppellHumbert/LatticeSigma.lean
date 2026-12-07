@@ -98,7 +98,7 @@ variable {χ : Λ → Circle} (hχ : IsAppellHumbertMultiplier Λ χ)
 /-- The Riemann form of `m • (H, χ)` is `E (m x, y)`. -/
 private theorem riemannForm_nsmul_appellHumbertData (m : ℕ) (x y : ℂ) :
     (m • appellHumbertData Λ χ hχ).riemannForm x y = (hermitianForm Λ ((m : ℂ) * x) y).im := by
-  rw [AppellHumbertData.riemannForm_nsmul, LinearMap.smul_apply, LinearMap.smul_apply,
+  rw [map_nsmul, LinearMap.smul_apply, LinearMap.smul_apply,
     riemannForm_appellHumbertData_apply, im_hermitianForm]
   simp [mul_assoc, mul_div_assoc]
 

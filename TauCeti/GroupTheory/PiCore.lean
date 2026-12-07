@@ -279,6 +279,11 @@ theorem le_piCore_compl_singleton_iff {p : ℕ} (hp : p.Prime) {N : Subgroup G} 
     N ≤ piCore {p}ᶜ G ↔ ¬ p ∣ Nat.card N := by
   rw [le_piCore_iff, isPiGroup_compl_singleton_iff hp]
 
+/-- In a finite group, `p` does not divide the order of `O_{p'}(G)`. -/
+theorem not_dvd_card_piCore_compl_singleton {p : ℕ} (hp : p.Prime) :
+    ¬ p ∣ Nat.card (piCore {p}ᶜ G) :=
+  (isPiGroup_compl_singleton_iff hp).mp (isPiGroup_piCore _ G)
+
 /-- `O_p(G)` is the intersection of the Sylow `p`-subgroups of `G`. -/
 theorem piCore_singleton_eq_iInf_sylow (p : ℕ) [Fact p.Prime] :
     piCore {p} G = ⨅ P : Sylow p G, (P : Subgroup G) := by

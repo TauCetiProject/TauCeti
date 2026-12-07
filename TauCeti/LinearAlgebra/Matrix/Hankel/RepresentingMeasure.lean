@@ -12,12 +12,14 @@ public import TauCeti.LinearAlgebra.Matrix.Hankel.PosSemidef
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Algebra.Polynomial.BigOperators
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Support
+import TauCeti.Probability.Moments.CompactDeterminacy
 
 /-!
-# Representing measures and the rank of a moment section
+# Representing measures, rank, and singular moment sections
 
 A measure `μ` on `ℝ` *represents* a sequence `m : ℕ → ℝ` up to degree `d` when every power
 `x ↦ x ^ k` with `k ≤ d` is `μ`-integrable with `∫ x ^ k ∂μ = m k`
@@ -35,6 +37,11 @@ to vanish on the support. The kernel of the section is thus the kernel of the re
 Vandermonde matrix of the support, and the rank of the section is `min (n + 1) |supp μ|`. For a
 measure with infinite support every section has full rank, and for a measure with `s` atoms the
 sections of size at least `s` have rank `s`.
+
+If the section of size `k + 1` is singular, any two measures representing `m` up to degree
+`2 * k` are carried by the roots of a common nonzero polynomial of degree at most `k`.
+The finite-support moment determinacy theorem
+`TauCeti.Measure.ext_of_forall_lt_card_integral_pow_eq_of_support` then gives uniqueness.
 
 ## Main definitions
 
@@ -57,12 +64,16 @@ sections of size at least `s` have rank `s`.
 * `TauCeti.represents_dirac`, `TauCeti.represents_zero`, `TauCeti.RepresentsUpTo.add`,
   `TauCeti.RepresentsUpTo.smul`, `TauCeti.RepresentsUpTo.sum`: Dirac masses represent the
   sequences of powers, and representing measures add, scale and sum.
+* `TauCeti.eq_of_representsUpTo_of_not_posDef`: uniqueness of the representing measure for a
+  singular moment section.
 
 ## References
 
 * K. Schmüdgen, *Ten Lectures on the Moment Problem*, arXiv:2008.12698, Proposition 9.2,
   p. 68, and Proposition 9.10, pp. 71–72 (the rank of a moment section of a finitely atomic
   measure).
+* A. Zalar, *The strong truncated Hamburger moment problem with and without gaps*,
+  arXiv:2101.00486, Theorem 2.4 (i) (uniqueness in the singular case).
 -/
 
 public section
@@ -114,6 +125,11 @@ to degree `d`. -/
 theorem RepresentsUpTo.integrable_pow (h : RepresentsUpTo μ m d) {k : ℕ} (hk : k ≤ d) :
     Integrable (fun x : ℝ => x ^ k) μ :=
   (h k hk).1
+
+/-- A measure representing `m` up to degree `d` is finite. -/
+theorem RepresentsUpTo.isFiniteMeasure (h : RepresentsUpTo μ m d) : IsFiniteMeasure μ :=
+  (integrable_const_iff_isFiniteMeasure one_ne_zero).mp (by
+    simpa only [pow_zero] using h.integrable_pow (Nat.zero_le _))
 
 /-- The integral of `x ^ k`, `k ≤ d`, against a measure representing `m` up to degree `d` is
 `m k`. -/
@@ -281,6 +297,35 @@ theorem RepresentsUpTo.rank_hankelMatrix_eq_min (h : RepresentsUpTo μ m (2 * n)
     rank_rectVandermonde_one Subtype.val_injective, ENat.card_coe_set_eq, Nat.cast_succ]
 
 end Rank
+
+/-- If the Hankel section of size `k + 1` is not positive definite, any two measures
+representing `m` up to degree `2 * k` coincide. See Zalar, Theorem 2.4 (i). -/
+theorem eq_of_representsUpTo_of_not_posDef {k : ℕ}
+    (hm : ¬ (hankelMatrix m (k + 1)).PosDef)
+    (hμ : RepresentsUpTo μ m (2 * k)) (hν : RepresentsUpTo ν m (2 * k)) : μ = ν := by
+  classical
+  rw [posDef_hankelMatrix_iff] at hm
+  push Not at hm
+  obtain ⟨p, hp, hdeg, hle⟩ := hm
+  have hdeg₁ : p.natDegree ≤ k := Nat.lt_succ_iff.mp ((natDegree_lt_iff_degree_lt hp).mpr hdeg)
+  have hdeg₂ : (p * p).natDegree ≤ 2 * k := natDegree_mul_le.trans (by omega)
+  have hzero : rieszFunctional m (p * p) = 0 :=
+    le_antisymm hle ((posSemidef_hankelMatrix_iff m (k + 1)).mp hμ.posSemidef_hankelMatrix p hdeg)
+  have hnorm (x : ℝ) : ‖p.eval x‖ ^ 2 = (p * p).eval x := by
+    rw [Real.norm_eq_abs, sq_abs, pow_two, eval_mul]
+  have hroots {ρ : Measure ℝ} (hρ : RepresentsUpTo ρ m (2 * k)) :
+      ρ (↑p.roots.toFinset)ᶜ = 0 := by
+    apply MeasureTheory.measure_compl_roots_eq_zero_of_integral_norm_eval_sq_eq_zero hp
+    · simpa only [hnorm] using hρ.integrable_eval hdeg₂
+    · simpa only [hnorm, hzero] using hρ.integral_eval hdeg₂
+  let : IsFiniteMeasure μ := hμ.isFiniteMeasure
+  let : IsFiniteMeasure ν := hν.isFiniteMeasure
+  have hcard : p.roots.toFinset.card ≤ k :=
+    (Multiset.toFinset_card_le _).trans ((card_roots' p).trans hdeg₁)
+  refine Measure.ext_of_forall_lt_card_integral_pow_eq_of_support _ (hroots hμ) (hroots hν)
+    fun j hj => ?_
+  have hj' : j ≤ 2 * k := by omega
+  rw [hμ.integral_pow hj', hν.integral_pow hj']
 
 /-! ### Checks -/
 

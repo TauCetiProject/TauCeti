@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Gaussian.Basic
+public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 
 /-!
-# Integrability of functions of quadratic growth against Gaussian measures
+# Integrability of functions of polynomial growth against Gaussian measures
 
 A Gaussian measure on a separable Banach space has finite moments of every order, by Fernique's
 theorem (Mathlib's `ProbabilityTheory.IsGaussian.memLp_id`). In particular every almost everywhere
@@ -17,11 +18,15 @@ strongly measurable function bounded by `a + b ‖x‖ + c ‖x‖²` is integra
 (`ProbabilityTheory.IsGaussian.integrable_of_norm_le_quadratic`). This covers the test functions
 with bounded second derivative of Gaussian integration by parts and interpolation, and their first
 and second derivatives.
+
+More generally, `ProbabilityTheory.HasGaussianLaw.memLp_comp_of_norm_le` shows that a function
+of polynomial growth of a Gaussian random variable has moments of every finite order.
 -/
 
 public section
 
 open MeasureTheory
+open scoped NNReal
 
 namespace ProbabilityTheory.IsGaussian
 
@@ -38,4 +43,48 @@ theorem integrable_of_norm_le_quadratic {g : E → F} (hg : AEStronglyMeasurable
   exact Integrable.mono' (((integrable_const a).add (h₁.const_mul b)).add (h₂.const_mul c))
     hg (ae_of_all _ h)
 
+/-- A Lipschitz function is integrable under a Gaussian measure. -/
+theorem integrable_of_lipschitzWith {K : ℝ≥0} {g : E → F} (hg : LipschitzWith K g) :
+    Integrable g μ := by
+  have hbound : ∀ x, ‖g x‖ ≤ ‖g 0‖ + (K : ℝ) * ‖x‖ := by
+    intro x
+    calc
+      ‖g x‖ ≤ ‖g x - g 0‖ + ‖g 0‖ := norm_le_norm_sub_add _ _
+      _ ≤ (K : ℝ) * ‖x - 0‖ + ‖g 0‖ := by gcongr; exact hg.norm_sub_le x 0
+      _ = ‖g 0‖ + (K : ℝ) * ‖x‖ := by simp [add_comm]
+  exact IsGaussian.integrable_of_norm_le_quadratic hg.continuous.aestronglyMeasurable _ _ 0
+    (fun x => by simpa using hbound x)
+
 end ProbabilityTheory.IsGaussian
+
+namespace ProbabilityTheory.HasGaussianLaw
+
+open scoped ENNReal
+
+variable {Ω E F : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+  [CompleteSpace E] [SecondCountableTopology E] [NormedAddCommGroup F] {X : Ω → E}
+
+/-- A function of polynomial growth of a Gaussian random variable lies in `Lᵖ` for every
+finite `p`, provided the composition is almost everywhere strongly measurable. -/
+theorem memLp_comp_of_norm_le (hX : HasGaussianLaw X P) {g : E → F}
+    (hg : AEStronglyMeasurable (g ∘ X) P) {C : ℝ} {m : ℕ}
+    (hgC : ∀ x, ‖g x‖ ≤ C * (1 + ‖x‖) ^ m) {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    MemLp (g ∘ X) p P := by
+  have := hX.isProbabilityMeasure
+  -- The polynomial weight has every finite moment by Fernique's theorem.
+  have hpow : MemLp (fun ω ↦ (1 + ‖X ω‖) ^ m) p P := by
+    rcases eq_or_ne m 0 with rfl | hm
+    · simpa using memLp_const (1 : ℝ)
+    have h1 : MemLp (fun ω ↦ 1 + ‖X ω‖) (p * m) P :=
+      (memLp_const 1).add (hX.memLp (ENNReal.mul_ne_top hp (by simp))).norm
+    have h2 := h1.norm_rpow_div m
+    rw [ENNReal.mul_div_cancel_right (by simpa using hm) (by simp)] at h2
+    refine h2.congr_norm (((continuous_const.add continuous_norm).pow m).comp_aestronglyMeasurable
+      hX.aemeasurable.aestronglyMeasurable) (ae_of_all _ fun ω ↦ ?_)
+    have h0 : 0 ≤ 1 + ‖X ω‖ := by positivity
+    simp [Real.norm_of_nonneg h0]
+  exact hpow.of_le_mul hg (ae_of_all _ fun ω ↦ (hgC _).trans (by
+    rw [Real.norm_of_nonneg (by positivity)]))
+
+end ProbabilityTheory.HasGaussianLaw

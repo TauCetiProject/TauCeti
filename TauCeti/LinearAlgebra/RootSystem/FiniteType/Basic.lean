@@ -47,6 +47,8 @@ denominators. The symmetrization itself is not redone here: Mathlib packages it 
 * `TauCeti.IsFiniteType.submatrix`: principal submatrices of a finite-type matrix are of finite
   type. This is what lets a forbidden subdiagram rule out a diagram containing it.
 * `TauCeti.IsFiniteType.transpose`: finite type is invariant under matrix transposition.
+* `TauCeti.IsFiniteType.symmetrization_apply_comm`: entrywise symmetry of the symmetrization,
+  `d q * A q p = d p * A p q`.
 * `TauCeti.IsFiniteType.sum_apply_mul_apply_lt_four`: the star bound. The Cartan products joining
   an index to pairwise non-adjacent neighbours sum to less than `4`. This is the first of the two
   positive-definiteness estimates behind the local shape of a finite-type diagram.
@@ -208,7 +210,7 @@ lemma exists_symmetrizer (h : IsFiniteType A) :
 
 /-- **The symmetrizer intertwines the two entries of a transposed pair.** The symmetrization is
 symmetric, being positive definite, and this is what that says entrywise. -/
-private theorem symmetrization_apply_comm {d : B → ℚ}
+theorem symmetrization_apply_comm {d : B → ℚ}
     (hpd : (Matrix.of fun i j ↦ d i * (A i j : ℚ)).PosDef) (p q : B) :
     d q * (A q p : ℚ) = d p * (A p q : ℚ) := by
   simpa using hpd.isHermitian.apply p q

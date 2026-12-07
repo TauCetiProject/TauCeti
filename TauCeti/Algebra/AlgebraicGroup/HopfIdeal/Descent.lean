@@ -5,7 +5,8 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Equiv
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange.Free
 public import Mathlib.FieldTheory.Galois.Basic
 import TauCeti.Algebra.TensorProduct.Galois
 

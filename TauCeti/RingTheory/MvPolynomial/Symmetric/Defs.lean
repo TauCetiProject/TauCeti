@@ -17,6 +17,8 @@ variables `X` and `Y` fixes `f`, which this file records coefficientwise.
 
 ## Main results
 
+* `MvPolynomial.symmetricSubalgebra_map_renameEquiv`: renaming variables by an equivalence
+  carries the symmetric subalgebra onto the symmetric subalgebra in the new variables.
 * `MvPolynomial.IsSymmetric.eval₂_comp_perm`: a symmetric polynomial takes the same value at `x`
   and at `x ∘ e` for every permutation `e` of the variables, along any ring homomorphism.
 * `MvPolynomial.IsSymmetric.coeff_single_add_single`: the coefficient of `XⁱYʲ` in a symmetric
@@ -28,6 +30,19 @@ public section
 namespace MvPolynomial
 
 variable {R : Type*} [CommSemiring R]
+
+/-- Renaming variables by an equivalence carries the symmetric subalgebra onto the
+symmetric subalgebra in the new variables. -/
+theorem symmetricSubalgebra_map_renameEquiv (R : Type*) [CommSemiring R]
+    {σ τ : Type*} (e : σ ≃ τ) :
+    (symmetricSubalgebra σ R).map (renameEquiv R e).toAlgHom =
+      symmetricSubalgebra τ R := by
+  ext p
+  constructor
+  · rintro ⟨q, hq, rfl⟩
+    exact hq.rename e
+  · intro hp
+    exact ⟨rename e.symm p, hp.rename _, by simp⟩
 
 /-- A symmetric polynomial is invariant under permutations of the coordinates of the point of
 evaluation, along any ring homomorphism `g`: `f(x ∘ e) = f(x)`. -/

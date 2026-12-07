@@ -29,6 +29,8 @@ The sign and argument conventions follow J. M. Lee, *Introduction to Riemannian 
 ## Main declarations
 
 * `CovariantDerivative.riemannCurvatureTensor`: the metric-lowered curvature tensor.
+* `CovariantDerivative.riemannCurvatureTensorMiddleSlice`: the bilinear form with the outer
+  slots fixed.
 * `CovariantDerivative.IsMetricCompatible.riemannCurvatureTensor_swap_pairs`:
   pair-interchange symmetry.
 * `CovariantDerivative.IsMetricCompatible.twentyFour_mul_riemannCurvatureTensor_eq`:
@@ -82,6 +84,17 @@ def riemannCurvatureTensor (x : M) :
 theorem riemannCurvatureTensor_apply (x : M) (u v w z : TangentSpace I x) :
     cov.riemannCurvatureTensor x u v w z = inner ℝ (curvature x u v w) z :=
   (rfl)
+
+/-- Fixing the first and last slots of lowered curvature leaves a bilinear form. -/
+def riemannCurvatureTensorMiddleSlice (x : M) (u v : TangentSpace I x) :
+    LinearMap.BilinForm ℝ (TangentSpace I x) :=
+  (cov.riemannCurvatureTensor x u).compr₂ (LinearMap.applyₗ (R := ℝ) v)
+
+/-- Evaluate the bilinear form given by the two fixed outer slots of lowered curvature. -/
+@[simp] theorem riemannCurvatureTensorMiddleSlice_apply (x : M) (u v a c : TangentSpace I x) :
+    cov.riemannCurvatureTensorMiddleSlice x u v a c = inner ℝ (curvature x u a c) v := by
+  rw [riemannCurvatureTensorMiddleSlice, LinearMap.compr₂_apply, LinearMap.applyₗ_apply_apply,
+    riemannCurvatureTensor_apply]
 
 /-- In an orthonormal basis, Ricci curvature is the contraction of the first and fourth
 arguments of the Riemann curvature tensor. -/

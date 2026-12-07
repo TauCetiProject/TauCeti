@@ -37,6 +37,7 @@ ideals over any integral domain, with injectivity in the exponent over a Dedekin
 `Ideal.eventually_isPrimeTo_compl` records that a nonzero ideal is supported on every sufficiently
 large finite set of primes. These constructions use only ideal arithmetic, independently of norms.
 A nonzero ideal lies in only finitely many height-one primes (`Ideal.finite_heightOneSpectrum_le`),
+and so does a nonzero element (`TauCeti.finite_setOf_mem_asIdeal`);
 their intersection is its radical (`Ideal.iInf_heightOneSpectrum_eq_radical`, in any commutative
 ring), and a power of that intersection lies in the ideal
 (`Ideal.exists_iInf_heightOneSpectrum_pow_le`, in any Noetherian ring).
@@ -688,6 +689,20 @@ theorem finite_heightOneSpectrum_le (hI : I ≠ ⊥) :
     fun _ hv ↦ dvd_iff_le.mpr hv).to_subtype
 
 end Ideal
+
+namespace TauCeti
+
+open IsDedekindDomain
+
+/-- A nonzero element of a Dedekind domain lies in only finitely many height-one primes. This is
+the element form of `Ideal.finite_heightOneSpectrum_le`. -/
+theorem finite_setOf_mem_asIdeal {R : Type*} [CommRing R] [IsDedekindDomain R] {x : R}
+    (hx : x ≠ 0) : {v : HeightOneSpectrum R | x ∈ v.asIdeal}.Finite := by
+  have := Ideal.finite_heightOneSpectrum_le (I := Ideal.span {x}) (by simpa using hx)
+  simpa only [Ideal.span_singleton_le_iff_mem] using
+    Set.toFinite {v : HeightOneSpectrum R | Ideal.span {x} ≤ v.asIdeal}
+
+end TauCeti
 
 section DiscreteValuationRing
 

@@ -762,7 +762,8 @@ theorem tendsto_convs_upperIncompleteGamma {a : ℂ} (ha : ∀ m : ℕ, a ≠ m 
       Tendsto (TauCeti.contFrac (upperIncompleteGammaContFracPartNum a z) fun _ => 1).convs atTop
         (𝓝 (z ^ (-a) * cexp z * upperIncompleteGamma a z)) := by
   have h := TauCeti.tendsto_convs_contFrac_of_tendsto_norm_sum (b := fun _ => (1 : ℂ))
-    (fun n hn => ?_) (by simp) (eventually_upperIncompleteGammaContFracSolution_ne_zero ha hz)
+    (TauCeti.isRecurrenceSolution_iff.2 fun n hn => ?_) (by simp)
+    (eventually_upperIncompleteGammaContFracSolution_ne_zero ha hz)
     (tendsto_norm_sum_upperIncompleteGammaContFracSolution_atTop ha hz 0)
   · rwa [upperIncompleteGammaContFracSolution_zero, div_one,
       upperIncompleteGammaContFracSolution_one, neg_neg,

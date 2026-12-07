@@ -44,16 +44,8 @@ theorem finiteAdelicUnitaryGroup.integralScalar_mem_principalUnitaryLevel_iff [N
   have hscalar : (integralScalar E ι z : GL ι 𝔸ᶠ[E]) =
       integralGL E ι (GeneralLinearGroup.scalar ι (Unitary.toUnits z)) := by
     rw [coe_integralScalar, integralGL_def, GeneralLinearGroup.map_scalar]
-  rw [mem_principalUnitaryLevel_iff, hscalar]
-  simp only [(integralGL_injective E ι).eq_iff, exists_eq_left]
-  simp only [GeneralLinearGroup.coe_scalar, Unitary.val_toUnits_apply]
-  refine ⟨fun h ↦ ?_, fun h i j ↦ ?_⟩
-  · obtain ⟨i⟩ := ‹Nonempty ι›
-    simpa using h i i
-  · by_cases hij : i = j
-    · subst j
-      simpa using h
-    · simp [Matrix.scalar_apply, hij]
+  simpa only [Unitary.val_toUnits_apply] using
+    mem_principalUnitaryLevel_iff_of_eq_integralGL_scalar hscalar N
 
 /-- In positive rank, a scalar matrix belongs to a squarefree principal level exactly when its
 scalar reduces to one at each prime of the level. -/
@@ -133,5 +125,53 @@ theorem exists_integralScalar_pow_mem_principalUnitaryLevel_iff_dvd [Nonempty ι
   rw [horder] at hw'
   exact ⟨hw', (finiteAdelicUnitaryGroup.integralScalar_pow_mem_principalUnitaryLevel_cons_iff
     z S w hS haux i).trans hw'⟩
+
+/-- A single central integral scalar matrix works for all squarefree principal levels avoiding
+`w.conjPlace`: its powers lie in such a level precisely when the level avoids `w` as well or the
+exponent is divisible by `Nm(w) - 1`. At a conjugation-fixed place the identity suffices. -/
+theorem exists_scalar_pow_mem_principalUnitaryLevel_iff [Nonempty ι]
+    (w : HeightOneSpectrum (𝓞 E)) :
+    ∃ g : finiteAdelicUnitaryGroup E ι,
+      (g : GL ι 𝔸ᶠ[E]) ∈ (GeneralLinearGroup.scalar ι).range ∧
+      g ∈ Subgroup.center (finiteAdelicUnitaryGroup E ι) ∧
+      g ∈ integralAdelicUnitaryGroup E ι ∧
+      ∀ (S : Finset (HeightOneSpectrum (𝓞 E))), w.conjPlace ∉ S → ∀ n : ℕ,
+        g ^ n ∈ principalUnitaryLevel E ι (∏ v ∈ S, v.asIdeal) ↔
+          w ∉ S ∨ (Ideal.absNorm w.asIdeal - 1) ∣ n := by
+  classical
+  by_cases hw : w.conjPlace = w
+  · refine ⟨1, ⟨1, by simp⟩, Subgroup.one_mem _, Subgroup.one_mem _, fun S hS n ↦ ?_⟩
+    simp [show w ∉ S from hw ▸ hS]
+  obtain ⟨x, hx, hs, ho⟩ := w.exists_unitary_integral_idele_residue_generator hw
+  obtain ⟨z, hz⟩ := exists_unitary_integralAdeles_of_integralUnits x hx
+  let g := finiteAdelicUnitaryGroup.integralScalar E ι z
+  refine ⟨g, ⟨_, (finiteAdelicUnitaryGroup.coe_integralScalar z).symm⟩, ?_,
+    finiteAdelicUnitaryGroup.integralScalar_mem_integralAdelicUnitaryGroup z, fun S hS n ↦ ?_⟩
+  · exact Subgroup.mem_center_iff.mpr fun h ↦
+      (finiteAdelicUnitaryGroup.commute_integralScalar z h).eq.symm
+  have hr (v : HeightOneSpectrum (𝓞 E)) :
+      (↑(z ^ n) : integralAdeles (𝓞 E) E) - 1 ∈ completedIdeal E v.asIdeal ↔
+        v.integralUnitsReduction x ^ n = 1 := by
+    have hzn : Units.map (integralAdeles (𝓞 E) E).val.toRingHom (Unitary.toUnits (z ^ n)) =
+        (x ^ n).val := by
+      simpa only [map_pow, Subgroup.coe_pow] using congrArg (· ^ n) hz
+    rw [← Unitary.val_toUnits_apply (z ^ n),
+      v.sub_one_mem_completedIdeal_iff_integralUnitsReduction_eq_one
+        (Unitary.toUnits (z ^ n)) (x ^ n) hzn, map_pow]
+  rw [show g = finiteAdelicUnitaryGroup.integralScalar E ι z from rfl, ← map_pow,
+    finiteAdelicUnitaryGroup.integralScalar_mem_principalUnitaryLevel_iff,
+    completedIdeal_prod_eq_iInf E (fun v _ v' _ hne ↦ v.isCoprime_of_ne v' hne)]
+  simp only [Submodule.mem_iInf, hr]
+  constructor
+  · intro h
+    by_cases hws : w ∈ S
+    · exact Or.inr (ho ▸ orderOf_dvd_iff_pow_eq_one.mpr (h w hws))
+    · exact Or.inl hws
+  · intro h v hv
+    rcases eq_or_ne v w with rfl | hvw
+    · exact orderOf_dvd_iff_pow_eq_one.mp (ho.symm ▸ h.resolve_left (not_not_intro hv))
+    · have hvone := v.integralUnitsReduction_eq_of_unitsProj_eq x 1
+        (by simpa only [Subgroup.coe_one] using hs v hvw (ne_of_mem_of_not_mem hv hS))
+      simp [hvone]
 
 end IsDedekindDomain.HeightOneSpectrum

@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.CategoryTheory.Subobject.Lattice
 import Mathlib.Algebra.Category.ModuleCat.EpiMono
 import TauCeti.Algebra.Homology.Subobject
+import TauCeti.LinearAlgebra.ExtendByZero
 public import Mathlib.Algebra.Category.ModuleCat.Limits
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
@@ -166,8 +167,9 @@ theorem indexExtend_apply_of_ne (f : {x : P // ind x = p} → M) {x : P} (hx : i
 @[simp]
 theorem funLeft_indexExtend (f : {x : P // ind x = p} → M) :
     LinearMap.funLeft R M (Subtype.val : {x : P // ind x = p} → P) (indexExtend R M ind p f) =
-      f :=
-  funext fun x ↦ indexExtend_apply_of_eq (R := R) f x.property
+      f := by
+  rw [indexExtend]
+  exact Function.ExtendByZero.funLeft_linearMap R Subtype.val_injective f
 
 /-- A sum over all generators of terms that vanish where the family vanishes only sees the
 generators of index `p` when the family is extended by zero from them. -/
@@ -671,6 +673,33 @@ theorem TwistingCocycle.twistedIndexSubobject_eq_bot {p : ℤ} (hp : ∀ x, p < 
   exact (mem_twistedIndexFiltration_iff (R := R) ind).mp
     (m.twistedIndexCochainComplexXEquiv hM p n f).property.1 x (hp x)
 
+/-- For coefficients concentrated in cohomological degrees `≥ k₀`, the stage `F_p` of the index
+filtration vanishes in each degree `k` with `k + p < k₀`: the component of an element of degree `k`
+at a generator `x` lies in `ℳ (k + ind x)`, and it vanishes unless `ind x ≤ p`. -/
+theorem TwistingCocycle.isZero_twistedIndexCochainComplex_X {k₀ : ℤ}
+    (hℳ : ∀ k, k < k₀ → ℳ k = ⊥) {p k : ℤ} (hpk : k + p < k₀) :
+    IsZero ((m.twistedIndexCochainComplex hM p).X k) := by
+  rw [ModuleCat.isZero_iff_subsingleton]
+  refine ⟨fun f g ↦ (m.twistedIndexCochainComplexXEquiv hM p k).injective
+    (Subtype.ext (funext fun x ↦ ?_))⟩
+  have hf := mem_twistedIndexGrading_iff.mp (m.twistedIndexCochainComplexXEquiv hM p k f).property
+  have hg := mem_twistedIndexGrading_iff.mp (m.twistedIndexCochainComplexXEquiv hM p k g).property
+  rcases lt_or_ge p (ind x) with hx | hx
+  · rw [hf.1 x hx, hg.1 x hx]
+  · have hfx := hf.2 x
+    have hgx := hg.2 x
+    rw [hℳ _ (by omega), Submodule.mem_bot] at hfx hgx
+    rw [hfx, hgx]
+
+/-- For coefficients concentrated in cohomological degrees `≥ k₀`, the subobject `F_p` of the
+index filtration vanishes in each degree `k` with `k + p < k₀`. -/
+theorem TwistingCocycle.isZero_twistedIndexSubobject_X {k₀ : ℤ} (hℳ : ∀ k, k < k₀ → ℳ k = ⊥)
+    {p k : ℤ} (hpk : k + p < k₀) :
+    IsZero ((m.twistedIndexSubobject hM p : CochainComplex (ModuleCat.{max uP uM} R) ℤ).X k) := by
+  rw [m.twistedIndexSubobject_eq_mk]
+  exact (m.isZero_twistedIndexCochainComplex_X hM hℳ hpk).of_iso
+    ((HomologicalComplex.eval _ _ k).mapIso (Subobject.underlyingIso _))
+
 /-- The actual subcomplex filtration is bounded below and exhaustive for finite generators. -/
 theorem TwistingCocycle.twistedIndexSubobject_bounded :
     ∃ a b : ℤ, m.twistedIndexSubobject hM a = ⊥ ∧ m.twistedIndexSubobject hM b = ⊤ := by
@@ -678,6 +707,15 @@ theorem TwistingCocycle.twistedIndexSubobject_bounded :
   obtain ⟨b, hb⟩ := Finite.exists_le ind
   exact ⟨a - 1, b, m.twistedIndexSubobject_eq_bot hM
     (fun x ↦ lt_of_lt_of_le (by omega) (ha x)), m.twistedIndexSubobject_eq_top hM hb⟩
+
+/-- **The index filtration is exhaustive**: every element of the twisted complex lies in some
+stage. -/
+theorem TwistingCocycle.exists_mem_range_twistedIndexSubobject_arrow_f (n : ℤ)
+    (f : (m.twistedCochainComplex dM hM).X n) :
+    ∃ i, f ∈ LinearMap.range ((m.twistedIndexSubobject hM i).arrow.f n).hom := by
+  obtain ⟨b, hb⟩ := Finite.exists_le ind
+  exact ⟨b, (m.mem_range_twistedIndexSubobject_arrow_f_iff hM b n f).2
+    fun x hx ↦ absurd (hb x) (not_le.2 hx)⟩
 
 namespace TwistingCocycle
 

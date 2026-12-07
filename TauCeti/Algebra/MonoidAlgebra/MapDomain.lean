@@ -43,6 +43,9 @@ induced by a monoid homomorphism `F` restricts along `mapDomain φ` to `lift` of
 * `MonoidAlgebra.mapDomain_commute_single`: the image of `mapDomain f` commutes with `single n r`
   when the values of `f` commute with `n` and `r` is central, with additive form
   `AddMonoidAlgebra.mapDomain_commute_single`.
+* `MonoidAlgebra.mapDomain_commute`: over a commutative coefficient semiring, the image of
+  `mapDomain f` is central when the values of `f` are, with additive form
+  `AddMonoidAlgebra.mapDomain_commute`.
 * `MonoidHom.singleSMulLinearMap`: for `ι : M →* N` and `n` commuting with the image of `ι`, the
   action of `single n 1` on an `R[N]`-module on which `R[M]` acts through `mapDomain ι`, as an
   `R[M]`-linear endomorphism.
@@ -53,6 +56,10 @@ induced by a monoid homomorphism `F` restricts along `mapDomain φ` to `lift` of
 * `MonoidAlgebra.coeff_mul_mapDomainRingEquiv_inv_one`: for a commutative group `G`, the
   coefficient of the identity in `x * σ x` is the sum of the squares of the coefficients of `x`,
   where `σ` is the involution of `R[G]` induced by inversion.
+* `AddMonoidAlgebra.comapSMul_eq_mapDomain`: the action of a group on `S[M]` through the
+  exponents (`AddMonoidAlgebra.comapMulSemiringAction`) is `mapDomain` along its action on `M`,
+  and `AddMonoidAlgebra.comapSMul_eq_self_iff`: an element is fixed by `g` exactly when its
+  coefficients are constant along `g`.
 * `MonoidAlgebra.map_mapDomain`, `MonoidAlgebra.mapRingHom_mapDomain`,
   `MonoidAlgebra.mapAlgHom_mapDomain` (and additive forms): coefficient maps commute with
   pushing the index domain forward along an arbitrary function.
@@ -125,6 +132,25 @@ theorem mapDomain_commute_single [Mul N] {f : M → N} {n : N} {r : R} (hm : ∀
   | zero => rw [mapDomain_zero]; exact Commute.zero_left _
   | add x y hx hy => rw [mapDomain_add]; exact hx.add_left hy
   | single m s => rw [mapDomain_single]; exact single_commute_single (hm m) (hr s)
+
+section Commute
+
+variable {S : Type*} [CommSemiring S]
+
+/-- Over a commutative coefficient semiring, the image of `mapDomain f` is central when every
+value of `f` is central: it is a sum of monomials `single (f m) s`, each central by
+`MonoidAlgebra.single_commute`. -/
+@[to_additive (dont_translate := S) mapDomain_commute
+/-- Over a commutative coefficient semiring, the image of `mapDomain f` is central when every
+value of `f` is additively central. -/]
+theorem mapDomain_commute [Mul N] {f : M → N} (hf : ∀ m n, Commute (f m) n)
+    (x : MonoidAlgebra S M) (y : MonoidAlgebra S N) : Commute (mapDomain f x) y := by
+  induction x using induction_linear with
+  | zero => rw [mapDomain_zero]; exact Commute.zero_left _
+  | add x z hx hz => rw [mapDomain_add]; exact hx.add_left hz
+  | single m s => rw [mapDomain_single]; exact single_commute (hf m) (Commute.all s) y
+
+end Commute
 
 section SingleSMul
 
@@ -216,3 +242,32 @@ theorem coeff_mul_mapDomainRingEquiv_inv_one (x : MonoidAlgebra R G) :
 end Group
 
 end MonoidAlgebra
+
+namespace AddMonoidAlgebra
+
+section ComapSMul
+
+variable {S G M : Type*} [CommSemiring S] [Group G] [AddMonoid M] [DistribMulAction G M]
+
+attribute [local instance] comapMulSemiringAction
+
+/-- The action of a group on `S[M]` through the exponents (`comapMulSemiringAction`) is
+`mapDomain` along its action on `M`. -/
+theorem comapSMul_eq_mapDomain (g : G) (x : AddMonoidAlgebra S M) :
+    g • x = mapDomain (g • ·) x := by
+  induction x using induction_linear with
+  | zero => rw [smul_zero, mapDomain_zero]
+  | add x y hx hy => rw [smul_add, hx, hy, mapDomain_add]
+  | single m r => rw [comapSMul_single, mapDomain_single]
+
+/-- An element of `S[M]` is fixed by `g` acting through the exponents exactly when its
+coefficients are constant along `g`: `[e^{g m}] x = [e^m] x`. -/
+theorem comapSMul_eq_self_iff (g : G) (x : AddMonoidAlgebra S M) :
+    g • x = x ↔ ∀ m : M, x.coeff (g • m) = x.coeff m := by
+  refine ⟨fun h m ↦ ?_, fun h ↦ ext (Finsupp.ext fun m ↦ ?_)⟩
+  · rw [← congr(($h).coeff (g • m)), coeff_comapSMul, inv_smul_smul]
+  · rw [coeff_comapSMul, ← h, smul_inv_smul]
+
+end ComapSMul
+
+end AddMonoidAlgebra

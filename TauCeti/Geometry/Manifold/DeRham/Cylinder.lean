@@ -58,6 +58,8 @@ closed, supported in `[-R, R] × N`, with compactly supported exact pullback to 
 * `TauCeti.compactlySupportedDeRhamCohomology.bijective_map_prodMk`,
   `TauCeti.compactlySupportedDeRhamCohomology.bijective_map_fst`: pullback along a line and along
   the projection are mutually inverse isomorphisms between `H¹_c(ℝ × N)` and `H¹_c(ℝ)`.
+* `TauCeti.compactlySupportedDeRhamCohomology.integral_map_prodMk_mk`: pulling back along a line
+  and integrating over `ℝ` is the line integral `∫ α_(r, x₀)(∂_r) dr`.
 * `TauCeti.compactlySupportedDeRhamCohomology.mk_eq_zero_iff_integral_eq_zero`: a compactly
   supported closed one-form on `ℝ × N` is compactly supported exact exactly when its integral
   along a line vanishes.
@@ -235,7 +237,7 @@ variable [T1Space N]
 theorem injective_map_prodMk (x₀ : N) :
     Function.Injective (map (I := 𝓘(ℝ)) (I' := 𝓘(ℝ).prod I) (fun r : ℝ ↦ (r, x₀))
       (contMDiff_id.prodMk contMDiff_const)
-      (isProperMap_prodMk_right x₀) 1) := by
+      ((isClosed_singleton (x := x₀)).isProperMap_prodMk_right) 1) := by
   refine (injective_iff_map_eq_zero _).mpr fun c hc ↦ ?_
   obtain ⟨α, rfl⟩ := mk_surjective _ 1 c
   rw [map_mk, mk_eq_zero_iff, compactlySupportedClosedForms.coe_mpullback] at hc
@@ -250,7 +252,7 @@ theorem map_prodMk_map_fst [IsManifold I 2 N] (x₀ : N) {k : ℕ}
     (c : compactlySupportedDeRhamCohomology 𝓘(ℝ) ℝ k) :
     map (I := 𝓘(ℝ)) (I' := 𝓘(ℝ).prod I) (fun r : ℝ ↦ (r, x₀))
         (contMDiff_id.prodMk contMDiff_const)
-        (isProperMap_prodMk_right x₀) k
+        ((isClosed_singleton (x := x₀)).isProperMap_prodMk_right) k
       (map (I := 𝓘(ℝ).prod I) (I' := 𝓘(ℝ)) (Prod.fst : ℝ × N → ℝ) contMDiff_fst
         isProperMap_fst_of_compactSpace k c) = c := by
   rw [← LinearMap.comp_apply, ← map_comp]
@@ -266,7 +268,7 @@ theorem map_fst_map_prodMk (x₀ : N)
         isProperMap_fst_of_compactSpace 1
       (map (I := 𝓘(ℝ)) (I' := 𝓘(ℝ).prod I) (fun r : ℝ ↦ (r, x₀))
         (contMDiff_id.prodMk contMDiff_const)
-        (isProperMap_prodMk_right x₀) 1 c) = c :=
+        ((isClosed_singleton (x := x₀)).isProperMap_prodMk_right) 1 c) = c :=
   injective_map_prodMk x₀ (map_prodMk_map_fst x₀ _)
 
 /-- **`H¹_c` of a cylinder is `H¹_c` of the line.** For a compact connected manifold `N` and
@@ -274,7 +276,7 @@ theorem map_fst_map_prodMk (x₀ : N)
 theorem bijective_map_prodMk (x₀ : N) :
     Function.Bijective (map (I := 𝓘(ℝ)) (I' := 𝓘(ℝ).prod I) (fun r : ℝ ↦ (r, x₀))
       (contMDiff_id.prodMk contMDiff_const)
-      (isProperMap_prodMk_right x₀) 1) :=
+      ((isClosed_singleton (x := x₀)).isProperMap_prodMk_right) 1) :=
   ⟨injective_map_prodMk x₀, fun c ↦ ⟨_, map_prodMk_map_fst x₀ c⟩⟩
 
 /-- **`H¹_c` of a cylinder is `H¹_c` of the line.** For a compact connected nonempty manifold `N`,
@@ -284,7 +286,7 @@ theorem bijective_map_fst [Nonempty N] :
       isProperMap_fst_of_compactSpace 1) := by
   obtain ⟨x₀⟩ := ‹Nonempty N›
   exact ⟨fun c d h ↦ by simpa using congrArg (map _ (contMDiff_id.prodMk contMDiff_const)
-      (isProperMap_prodMk_right x₀) 1) h,
+      ((isClosed_singleton (x := x₀)).isProperMap_prodMk_right) 1) h,
     fun c ↦ ⟨_, map_fst_map_prodMk x₀ c⟩⟩
 
 /-- Pullback along a line of the cylinder `ℝ × N` does not depend on the line: on `H¹_c(ℝ × N)`
@@ -292,23 +294,25 @@ both are inverse to pullback along the projection. -/
 theorem map_prodMk_eq_map_prodMk (x₀ x₁ : N) :
     map (I := 𝓘(ℝ)) (I' := 𝓘(ℝ).prod I) (fun r : ℝ ↦ (r, x₀))
         (contMDiff_id.prodMk contMDiff_const)
-        (isProperMap_prodMk_right x₀) 1 =
+        ((isClosed_singleton (x := x₀)).isProperMap_prodMk_right) 1 =
       map (fun r : ℝ ↦ (r, x₁)) (contMDiff_id.prodMk contMDiff_const)
-        (isProperMap_prodMk_right x₁) 1 := by
+        ((isClosed_singleton (x := x₁)).isProperMap_prodMk_right) 1 := by
   refine LinearMap.ext fun c ↦ ?_
   conv_lhs => rw [← map_fst_map_prodMk x₁ c]
   exact map_prodMk_map_fst x₀ _
 
-/-- **Compactly supported primitives on a cylinder, by a line integral.** Let `N` be a compact
-connected manifold and `x₀ ∈ N`. A compactly supported closed one-form `α` on `ℝ × N` is the
-differential of a compactly supported function exactly when its integral along the line through
-`x₀` vanishes: `∫ α_(r, x₀)(∂_r) dr = 0`. -/
-theorem mk_eq_zero_iff_integral_eq_zero
+omit [CompactSpace N] [PreconnectedSpace N] in
+/-- **The line integral on `H¹_c` of a cylinder.** Pulling the class of a compactly supported
+closed one-form `α` on `ℝ × N` back along the line `r ↦ (r, x₀)` and integrating it over `ℝ` gives
+the line integral `∫ α_(r, x₀)(∂_r) dr`. -/
+theorem integral_map_prodMk_mk
     (α : compactlySupportedClosedForms (𝓘(ℝ).prod I) (ℝ × N) 1) (x₀ : N) :
-    mk _ 1 α = 0 ↔ ∫ r, α.val.val (r, x₀) (fun _ ↦ ((1 : ℝ), (0 : E))) = 0 := by
-  rw [← (injective_map_prodMk x₀).eq_iff, map_zero,
-    ← (bijective_integral_real Manifold.Orientation.real).injective.eq_iff, map_zero, map_mk,
-    integral_mk, integralTopForm_real_eq_integral
+    integral Manifold.Orientation.real
+        (map (I := 𝓘(ℝ)) (I' := 𝓘(ℝ).prod I) (fun r : ℝ ↦ (r, x₀))
+          (contMDiff_id.prodMk contMDiff_const)
+          ((isClosed_singleton (x := x₀)).isProperMap_prodMk_right) 1 (mk _ 1 α)) =
+      ∫ r, α.val.val (r, x₀) (fun _ ↦ ((1 : ℝ), (0 : E))) := by
+  rw [map_mk, integral_mk, integralTopForm_real_eq_integral
       ((compactlySupportedClosedForms.mpullback _ _ _ 1 α).val.isSmoothForm.of_le (by simp))
       ((mem_compactlySupportedForms _).mp ((mem_compactlySupportedClosedForms _).mp
         (compactlySupportedClosedForms.mpullback _ _ _ 1 α).property).1)]
@@ -318,6 +322,17 @@ theorem mk_eq_zero_iff_integral_eq_zero
   -- definition; `inl_apply` cannot rewrite it, since the tangent spaces are type synonyms of the
   -- model spaces `ℝ` and `E`.
   rfl
+
+/-- **Compactly supported primitives on a cylinder, by a line integral.** Let `N` be a compact
+connected manifold and `x₀ ∈ N`. A compactly supported closed one-form `α` on `ℝ × N` is the
+differential of a compactly supported function exactly when its integral along the line through
+`x₀` vanishes: `∫ α_(r, x₀)(∂_r) dr = 0`. -/
+theorem mk_eq_zero_iff_integral_eq_zero
+    (α : compactlySupportedClosedForms (𝓘(ℝ).prod I) (ℝ × N) 1) (x₀ : N) :
+    mk _ 1 α = 0 ↔ ∫ r, α.val.val (r, x₀) (fun _ ↦ ((1 : ℝ), (0 : E))) = 0 := by
+  rw [← (injective_map_prodMk x₀).eq_iff, map_zero,
+    ← (bijective_integral_real Manifold.Orientation.real).injective.eq_iff, map_zero,
+    integral_map_prodMk_mk]
 
 end compactlySupportedDeRhamCohomology
 

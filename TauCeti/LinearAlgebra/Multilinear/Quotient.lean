@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Multilinear.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
+public import Mathlib.RingTheory.Ideal.Operations
 
 /-!
 # Multilinear maps on quotient modules
@@ -99,5 +100,35 @@ theorem liftQ_unique (f : MultilinearMap (RingHom.id R) M P) (N : ∀ i, Submodu
   ext m
   simpa only [compLinearMap_apply, Submodule.mkQ_apply, liftQ_apply] using
     congrArg (fun h ↦ h m) hg
+
+
+/-- Updating one coordinate of `f` by an element of `I • ⊤` lands in
+`I • Submodule.span R (Set.range f)`. -/
+theorem apply_update_mem_smul_span_range {R ι : Type*} [CommSemiring R] [DecidableEq ι]
+    {M : ι → Type*} [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)]
+    {P : Type*} [AddCommMonoid P] [Module R P]
+    (f : MultilinearMap (RingHom.id R) M P) (I : Ideal R) (m : ∀ i, M i) (i : ι) {x : M i}
+    (hx : x ∈ I • (⊤ : Submodule R (M i))) :
+    f (Function.update m i x) ∈ I • Submodule.span R (Set.range f) := by
+  refine Submodule.smul_induction_on hx (fun r hr y _ ↦ ?_) (fun y z hy hz ↦ ?_)
+  · rw [f.map_update_smul]
+    exact Submodule.smul_mem_smul hr (Submodule.subset_span ⟨_, rfl⟩)
+  · rw [f.map_update_add]
+    exact Submodule.add_mem _ hy hz
+
+/-- If `a i - b i ∈ I • ⊤` for every `i`, then `f a - f b ∈ I • Submodule.span R (Set.range f)`. -/
+theorem sub_mem_smul_span_range_of_sub_mem {R ι : Type*} [CommRing R] [Finite ι]
+    {M : ι → Type*} [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
+    {P : Type*} [AddCommGroup P] [Module R P]
+    (f : MultilinearMap (RingHom.id R) M P) (I : Ideal R) {a b : ∀ i, M i}
+    (h : ∀ i, a i - b i ∈ I • (⊤ : Submodule R (M i))) :
+    f a - f b ∈ I • Submodule.span R (Set.range f) := by
+  set S : Submodule R P := I • Submodule.span R (Set.range f)
+  have hq : S.mkQ (f a) = S.mkQ (f b) := by
+    refine MultilinearMap.apply_eq_of_mkQ_eq (S.mkQ.compMultilinearMap f)
+      (fun i ↦ I • (⊤ : Submodule R (M i))) ?_ fun i ↦ (Submodule.Quotient.eq _).mpr (h i)
+    intro _ m i x hx
+    exact (Submodule.Quotient.mk_eq_zero S).mpr (f.apply_update_mem_smul_span_range I m i hx)
+  exact (Submodule.Quotient.eq S).mp hq
 
 end MultilinearMap

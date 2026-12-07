@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Data.Fin.Sum
 public import Mathlib.RingTheory.MvPowerSeries.Rename
+public import Mathlib.RingTheory.MvPowerSeries.PiTopology
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
 public import Mathlib.Analysis.Normed.Group.Defs
 public import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.Data.Finsupp.Fin
 import TauCeti.Data.Finsupp.Sigma
 
 /-!
@@ -26,7 +28,9 @@ and the coefficients of their product split along the two images; for finitely m
 renamed into the blocks `σ i` of `Σ i, σ i`, the coefficients of the product are the products of
 the coefficients at the blocks `d.split i`. Finally, renaming along an equivalence moves each
 coefficient to the transported exponent, and so reindexes the weighted coefficient norms from
-which Gauss norms and restrictedness are computed.
+which Gauss norms and restrictedness are computed. Renaming along a `TendstoCofinite` map
+is continuous for `WithPiTopology`; this lets one transport continuous power series
+coordinates, as in the two-variable Iwasawa coordinate.
 
 Substituting after renaming is the substitution along the renamed index, and evaluating after
 renaming is the evaluation at the reindexed family: Mathlib has all these operations and the law
@@ -49,6 +53,8 @@ reindexing the three-variable ambient ring as well, along
 
 ## Main results
 
+* `MvPowerSeries.continuous_rename`: renaming along a map with finite fibers is continuous in
+  the coefficient topology.
 * `MvPowerSeries.subst_rename`: substituting into `rename e p` reindexes the family, i.e. it is
   substituting `g ∘ e` into `p`.
 * `MvPowerSeries.coeff_single_rename`: the coefficient of `rename e p` at the single-variable
@@ -65,6 +71,8 @@ reindexing the three-variable ambient ring as well, along
   coefficient at `t` to the exponent `t` transported along the equivalence.
 * `MvPowerSeries.weightedCoeff_renameEquiv`: renaming along an equivalence reindexes the
   weighted coefficient norms `‖coeff t f‖ * ∏ cᵢ ^ tᵢ` along the induced equivalence of exponents.
+* `MvPowerSeries.ext_killCompl_finValEmbedding`: a series in the variables `ℕ` is determined by
+  its restrictions to the initial segments `Fin d`.
 * `MvPowerSeries.killCompl_rename_of_disjoint`: restricting a renamed series to a disjoint
   block of variables gives its constant term.
 * `MvPowerSeries.eq_C_of_rename_eq_rename` and
@@ -101,6 +109,15 @@ namespace MvPowerSeries
 open Filter Finsupp TauCeti
 
 variable {σ τ υ R : Type*}
+
+open scoped WithPiTopology in
+/-- Renaming variables along a map with finite fibers is continuous in the coefficient topology. -/
+@[fun_prop]
+theorem continuous_rename [CommSemiring R] [TopologicalSpace R] [ContinuousAdd R]
+    (f : σ → τ) [TendstoCofinite f] : Continuous (rename (R := R) f) := by
+  refine continuous_pi fun d ↦ ?_
+  simpa only [← coeff_apply, coeff_rename] using
+    (continuous_finsetSum _ fun j _ ↦ WithPiTopology.continuous_coeff R j)
 
 section CommSemiring
 
@@ -157,6 +174,16 @@ theorem weightedCoeff_renameEquiv [Norm R] (e : σ ≃ τ) (c : τ → ℝ) (f :
 theorem constantCoeff_killCompl (e : σ ↪ τ) (p : MvPowerSeries τ R) :
     constantCoeff (killCompl e p) = constantCoeff p := by
   simp only [← coeff_zero_eq_constantCoeff_apply, coeff_killCompl, embDomain_zero]
+
+/-- **A power series in the variables `ℕ` is determined by its restrictions to finitely many
+variables**: two series that agree once all but the first `d` variables are set to zero, for
+every `d`, are equal, since every monomial involves only finitely many variables. -/
+theorem ext_killCompl_finValEmbedding {p q : MvPowerSeries ℕ R}
+    (h : ∀ d, killCompl (Fin.valEmbedding (n := d)) p = killCompl Fin.valEmbedding q) :
+    p = q := by
+  ext s
+  obtain ⟨d, t, rfl⟩ := Finsupp.exists_embDomain_finValEmbedding_eq s
+  rw [← coeff_killCompl, ← coeff_killCompl, h]
 
 section Disjoint
 

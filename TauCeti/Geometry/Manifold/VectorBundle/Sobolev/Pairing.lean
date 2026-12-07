@@ -394,12 +394,7 @@ theorem sectionChartSobolevPairing_smul (c : ℂ) (v : Cₛ^∞⟮𝓘(ℝ, Coor
   sectionChartSobolevPairing_eq hμ hψ hρψ _ fun u ↦ by
     simp only [FunLike.coe_smul, Pi.smul_apply,
       sectionChartSobolevPairing_toSectionChartSobolevSpace hμ hψ hρψ, smul_eq_mul,
-      ← integral_const_mul]
-    congr 1
-    funext x
-    rw [complexInnerSection_apply, complexInnerSection_apply,
-      ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply,
-      extendRCLike_innerₗ_smul_left (hE x)]
+      ContMDiffSection.complexInnerSection_smul_left hE, integral_const_mul]
 
 /-- The pairing `v ↦ ⟨v, ·⟩` with the smooth sections, bundled as a conjugate-linear map into the
 continuous linear functionals on `H^s(M; E)` (`TauCeti.sectionChartSobolevPairing_add`,

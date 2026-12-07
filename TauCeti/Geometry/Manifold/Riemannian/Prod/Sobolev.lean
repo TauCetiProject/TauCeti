@@ -35,7 +35,12 @@ with one derivative in the `M`-direction, respectively in the `N`-direction. Thi
 for the representatives `x` and `y` of `w` in the two tensor products
 (`TauCeti.Manifold.SobolevH1.norm_sq_add_norm_toLp_sq_eq_norm_sq_add_norm_sq`). This is the scalar
 case of the comparison between `H¹` of a product and the common domain of amplified first order
-operators on the two factors; the version for sections of vector bundles is not treated here.
+operators on the two factors; for sections of vector bundles, one inclusion is
+`CovariantDerivative.SobolevH1.mem_range_rTensorCompletion_of_mem_range_toLp` and
+`CovariantDerivative.SobolevH1.mem_range_lTensorCompletion_of_mem_range_toLp`. Separately, the
+products `(x, y) ↦ f x * g y` of smooth functions are dense in `H¹(M × N)`
+(`TauCeti.Manifold.SobolevH1.dense_span_ofSmooth_comp_fst_mul_comp_snd`), since the eigenfunction
+expansion in the product basis converges in `H¹(M × N)`.
 
 ## The argument
 
@@ -55,8 +60,9 @@ under `U` of the product basis `bᵢ ⊗ b'ⱼ` of `L²(M) ⊗̂ L²(N)`. In the
   (`ContinuousLinearMap.mem_range_lTensorCompletion_iff_summable`).
 
 Since `μᵢ, νⱼ ≥ 0`, the first weight is at least each of the other two and at most their sum, so the
-first condition is the conjunction of the other two. The squared norms are the same weighted sums,
-and `(μᵢ + νⱼ + 1) + 1 = (μᵢ + 1) + (νⱼ + 1)` gives the norm identity.
+first condition is the conjunction of the other two (`TauCeti.summable_add_add_one_mul_sq_iff`).
+The squared norms are the same weighted sums, and `(μᵢ + νⱼ + 1) + 1 = (μᵢ + 1) + (νⱼ + 1)` gives
+the norm identity.
 
 ## Main results
 
@@ -64,6 +70,8 @@ and `(μᵢ + νⱼ + 1) + 1 = (μᵢ + 1) + (νⱼ + 1)` gives the norm identit
   `H¹(M) ⊗̂ L²(N)` and `L²(M) ⊗̂ H¹(N)` inside `L²(M × N) = L²(M) ⊗̂ L²(N)`.
 * `TauCeti.Manifold.SobolevH1.norm_sq_add_norm_toLp_sq_eq_norm_sq_add_norm_sq`: the norm of
   `H¹(M × N)` in terms of the norms of the two tensor products.
+* `TauCeti.Manifold.SobolevH1.dense_span_ofSmooth_comp_fst_mul_comp_snd`: products of smooth
+  functions on the two factors are dense in `H¹(M × N)`.
 
 ## References
 
@@ -101,26 +109,6 @@ variable
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
   [IsContMDiffRiemannianBundle J ∞ F (fun y : N ↦ TangentSpace J y)]
 
-/-- For nonnegative `μ` and `ν`, the weights `μᵢ + νⱼ + 1` are square summable against `a` exactly
-when both `μᵢ + 1` and `νⱼ + 1` are. -/
-private theorem summable_add_add_one_mul_sq_iff {ι κ : Type*} {μ : ι → ℝ} {ν : κ → ℝ}
-    (hμ : ∀ i, 0 ≤ μ i) (hν : ∀ j, 0 ≤ ν j) (a : ι × κ → ℝ) :
-    (Summable fun p ↦ (μ p.1 + ν p.2 + 1) * a p ^ 2) ↔
-      (Summable fun p ↦ (μ p.1 + 1) * a p ^ 2) ∧ Summable fun p ↦ (ν p.2 + 1) * a p ^ 2 := by
-  have hμa (p : ι × κ) : 0 ≤ μ p.1 * a p ^ 2 := mul_nonneg (hμ p.1) (sq_nonneg _)
-  have hνa (p : ι × κ) : 0 ≤ ν p.2 * a p ^ 2 := mul_nonneg (hν p.2) (sq_nonneg _)
-  -- Split each weighted family into the nonnegative families `μᵢ aᵢⱼ²`, `νⱼ aᵢⱼ²` and `aᵢⱼ²`.
-  rw [show (fun p ↦ (μ p.1 + ν p.2 + 1) * a p ^ 2) =
-      fun p ↦ (μ p.1 * a p ^ 2 + a p ^ 2) + ν p.2 * a p ^ 2 from funext fun p ↦ by ring,
-    show (fun p ↦ (μ p.1 + 1) * a p ^ 2) = fun p ↦ μ p.1 * a p ^ 2 + a p ^ 2 from
-      funext fun p ↦ by ring,
-    show (fun p ↦ (ν p.2 + 1) * a p ^ 2) = fun p ↦ ν p.2 * a p ^ 2 + a p ^ 2 from
-      funext fun p ↦ by ring,
-    summable_add_iff_of_nonneg (fun p ↦ add_nonneg (hμa p) (sq_nonneg _)) hνa,
-    summable_add_iff_of_nonneg hμa fun p ↦ sq_nonneg _,
-    summable_add_iff_of_nonneg hνa fun p ↦ sq_nonneg _]
-  tauto
-
 /-- The data of the argument: smooth eigenbases of the two factors, and the product basis of
 `L²(M × N)` given by the products of the eigenfunctions, which is the image of the tensor product
 basis under the unitary `L²(M) ⊗̂ L²(N) ≃ L²(M × N)`. -/
@@ -133,7 +121,9 @@ private theorem exists_eigenbasis_prod :
       (∀ i, toLp (u i) = b i) ∧ (∀ i, u i ∈ weakEigenspace I M (μ i)) ∧ (∀ i, 0 ≤ μ i) ∧
       (∀ j, toLp (v j) = b' j) ∧ (∀ j, v j ∈ weakEigenspace J N (ν j)) ∧ (∀ j, 0 ≤ ν j) ∧
       (∀ p, toLp (w p) = (b.tensorProduct b').mapₗᵢ (prodL2Equiv I M J N) p) ∧
-      ∀ p, w p ∈ weakEigenspace (I.prod J) (M × N) (μ p.1 + ν p.2) := by
+      (∀ p, w p ∈ weakEigenspace (I.prod J) (M × N) (μ p.1 + ν p.2)) ∧
+      ∀ p, ∃ (f : C^∞⟮I, M; ℝ⟯) (g : C^∞⟮J, N; ℝ⟯),
+        w p = ofSmooth (f.comp ContMDiffMap.fst * g.comp ContMDiffMap.snd) := by
   obtain ⟨s, b, μ, u, hb, hu, hμ, hμ₀, -⟩ :=
     exists_hilbertBasis_smoothLaplaceBeltrami_eq_neg_smul (I := I) (M := M)
   obtain ⟨t, b', ν, v, hb', hv, hν, hν₀, -⟩ :=
@@ -142,11 +132,11 @@ private theorem exists_eigenbasis_prod :
     fun p ↦ ofSmooth ((u p.1).comp ContMDiffMap.fst * (v p.2).comp ContMDiffMap.snd),
     fun i ↦ by rw [hu, hb], fun i ↦ ofSmooth_mem_weakEigenspace_of_smoothLaplaceBeltrami_eq (hμ i),
     hμ₀, fun j ↦ by rw [hv, hb'],
-    fun j ↦ ofSmooth_mem_weakEigenspace_of_smoothLaplaceBeltrami_eq (hν j), hν₀, fun p ↦ ?_,
+    fun j ↦ ofSmooth_mem_weakEigenspace_of_smoothLaplaceBeltrami_eq (hν j), hν₀,
+    toLp_ofSmooth_prod_mul_eq_mapₗᵢ_tensorProduct (fun i ↦ by rw [hu, hb]) fun j ↦ by rw [hv, hb'],
     fun p ↦ ofSmooth_mem_weakEigenspace_of_smoothLaplaceBeltrami_eq
-      (Manifold.smoothLaplaceBeltrami_prod_mul_of_eq_neg_smul (hμ p.1) (hν p.2))⟩
-  rw [toLp_ofSmooth_prod_mul, hu, hv, HilbertBasis.mapₗᵢ_apply,
-    HilbertBasis.tensorProduct_apply', prodL2Equiv_coe_tmul, hb, hb']
+      (Manifold.smoothLaplaceBeltrami_prod_mul_of_eq_neg_smul (hμ p.1) (hν p.2)),
+    fun p ↦ ⟨u p.1, v p.2, rfl⟩⟩
 
 /-- **`H¹` of a product is the intersection of two tensor products.** Let `M` and `N` be closed
 manifolds with smooth Riemannian metrics, and identify `L²(M × N)` with the completed Hilbert
@@ -161,12 +151,12 @@ theorem mem_range_toLp_prod_iff
           (Lp ℝ 2 (riemannianVolume J N))) ∧
         f ∈ Set.range ((toLp : SobolevH1 J N →L[ℝ] _).lTensorCompletion
           (Lp ℝ 2 (riemannianVolume I M))) := by
-  obtain ⟨ι, κ, b, b', μ, ν, u, v, w, hu, hμ, hμ₀, hv, hν, hν₀, hw, hwμ⟩ :=
+  obtain ⟨ι, κ, b, b', μ, ν, u, v, w, hu, hμ, hμ₀, hv, hν, hν₀, hw, hwμ, -⟩ :=
     exists_eigenbasis_prod (I := I) (M := M) (J := J) (N := N)
   -- All three conditions are weighted square summability of the coordinates `⟪bᵢ ⊗ b'ⱼ, f⟫`.
   have h := mem_range_toLp_iff_summable hw hwμ (f := prodL2Equiv I M J N f)
   simp only [HilbertBasis.mapₗᵢ_apply, LinearIsometryEquiv.inner_map_map] at h
-  rw [h, summable_add_add_one_mul_sq_iff hμ₀ hν₀,
+  rw [h, TauCeti.summable_add_add_one_mul_sq_iff hμ₀ hν₀,
     ContinuousLinearMap.mem_range_rTensorCompletion_iff_summable b' hu
       fun i ↦ inner_eq_mul_inner_toLp_of_mem_weakEigenspace (hμ i),
     ContinuousLinearMap.mem_range_lTensorCompletion_iff_summable b hv
@@ -183,7 +173,7 @@ theorem norm_sq_add_norm_toLp_sq_eq_norm_sq_add_norm_sq (w : SobolevH1 (I.prod J
     (hx : prodL2Equiv I M J N ((toLp : SobolevH1 I M →L[ℝ] _).rTensorCompletion _ x) = toLp w)
     (hy : prodL2Equiv I M J N ((toLp : SobolevH1 J N →L[ℝ] _).lTensorCompletion _ y) = toLp w) :
     ‖w‖ ^ 2 + ‖toLp w‖ ^ 2 = ‖x‖ ^ 2 + ‖y‖ ^ 2 := by
-  obtain ⟨ι, κ, b, b', μ, ν, u, v, e, hu, hμ, -, hv, hν, -, he, heμ⟩ :=
+  obtain ⟨ι, κ, b, b', μ, ν, u, v, e, hu, hμ, -, hv, hν, -, he, heμ, -⟩ :=
     exists_eigenbasis_prod (I := I) (M := M) (J := J) (N := N)
   set B := (b.tensorProduct b').mapₗᵢ (prodL2Equiv I M J N)
   -- The coordinates of `w` in the product eigenbasis are those of `x` and of `y`.
@@ -206,6 +196,22 @@ theorem norm_sq_add_norm_toLp_sq_eq_norm_sq_add_norm_sq (w : SobolevH1 (I.prod J
   refine (hw.add hL2).unique ?_
   convert hxs.add hys using 2 with p
   ring
+
+/-- **Products of smooth functions are dense in `H¹(M × N)`.** For closed manifolds `M` and `N`
+with smooth Riemannian metrics, the finite sums of the functions `(x, y) ↦ f x * g y`, for smooth
+`f` on `M` and `g` on `N`, are dense in `H¹(M × N)`. -/
+theorem dense_span_ofSmooth_comp_fst_mul_comp_snd :
+    Dense (Submodule.span ℝ (Set.range fun p : C^∞⟮I, M; ℝ⟯ × C^∞⟮J, N; ℝ⟯ ↦
+      ofSmooth (p.1.comp ContMDiffMap.fst * p.2.comp ContMDiffMap.snd)) :
+        Set (SobolevH1 (I.prod J) (M × N))) := by
+  obtain ⟨ι, κ, b, b', μ, ν, u, v, w, -, -, -, -, -, -, hw, hwμ, hwf⟩ :=
+    exists_eigenbasis_prod (I := I) (M := M) (J := J) (N := N)
+  -- Every element of `H¹(M × N)` is the sum of its expansion in the product eigenbasis, whose
+  -- terms are multiples of products of smooth functions.
+  refine fun z ↦ mem_closure_of_tendsto (hasSum_inner_toLp_smul hw hwμ z)
+    (.of_forall fun s ↦ Submodule.sum_mem _ fun p _ ↦ Submodule.smul_mem _ _ ?_)
+  obtain ⟨f, g, hfg⟩ := hwf p
+  exact Submodule.subset_span ⟨(f, g), hfg.symm⟩
 
 end SobolevH1
 

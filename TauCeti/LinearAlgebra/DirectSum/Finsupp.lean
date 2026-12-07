@@ -24,7 +24,8 @@ which identifies `(α →₀ R) ⊗[R] (β →₀ R)` with `α × β →₀ R`.
   against the basis vectors.
 * `finsuppTensorFinsupp'_mapDomain`: the identification of the tensor product of two spaces of
   finitely supported functions with functions on the product of the index types is natural in the
-  index types.
+  index types; `finsuppTensorFinsupp'_map_domLCongr_apply` reads the coefficients after
+  reindexing both factors along equivalences.
 * `finsuppTensorFinsupp'_comm_apply`: exchanging the factors exchanges the coordinates.
 * `finsuppTensorFinsupp'_rTensor_apply`, `finsuppTensorFinsupp'_lTensor_apply`: the coefficients
   of `(φ ⊗ 1) t` and `(1 ⊗ ψ) t` are those of `t` multiplied by the matrix of `φ` or `ψ`.
@@ -92,6 +93,20 @@ theorem finsuppTensorFinsupp'_mapDomain (g₁ : α → α') (g₂ : β → β') 
       Finsupp.lmapDomain R R (Prod.map g₁ g₂) ∘ₗ (finsuppTensorFinsupp' R α β).toLinearMap := by
     ext; simp [Finsupp.mapDomain_single]
   exact congr($h (c ⊗ₜ d))
+
+/-- **Reindexing both factors.** The coefficient of `(a, b)` in the image of `t` under the tensor
+product of the reindexings `Finsupp.domLCongr` along `e₁ : α ≃ α'` and `e₂ : β ≃ β'` is the
+coefficient of `(e₁⁻¹ a, e₂⁻¹ b)` in `t`. -/
+@[simp]
+theorem finsuppTensorFinsupp'_map_domLCongr_apply (e₁ : α ≃ α') (e₂ : β ≃ β')
+    (t : (α →₀ R) ⊗[R] (β →₀ R)) (a : α') (b : β') :
+    finsuppTensorFinsupp' R α' β'
+        (TensorProduct.map (Finsupp.domLCongr e₁).toLinearMap (Finsupp.domLCongr e₂).toLinearMap
+          t) (a, b) =
+      finsuppTensorFinsupp' R α β t (e₁.symm a, e₂.symm b) := by
+  induction t with
+  | tmul x y => simp [finsuppTensorFinsupp'_apply_apply]
+  | add t t' ht ht' => simp only [map_add, Finsupp.add_apply, ht, ht']
 
 /-- **The coefficients of `TensorProduct.comm t`.** Under the identifications of
 `(α →₀ R) ⊗ (β →₀ R)` with `α × β →₀ R` and of `(β →₀ R) ⊗ (α →₀ R)` with `β × α →₀ R`, the

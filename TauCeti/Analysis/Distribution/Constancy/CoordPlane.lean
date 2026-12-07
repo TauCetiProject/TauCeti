@@ -338,9 +338,8 @@ private theorem coeffDistribution_apply (g : 𝓓(U, ℝ)) :
 
 private theorem dsupport_coeffDistribution_subset : dsupport (coeffDistribution T I) ⊆ dsupport T :=
   dsupport_comp_subset_of_tsupport_subset (T : 𝓓(U, _) → ℝ)
-    (P := postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ (coordForm I))) fun g ↦ by
-      rw [postcompCLM_apply]
-      exact tsupport_comp_subset (map_zero _) _
+    (P := postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ (coordForm I)))
+    (tsupport_postcompCLM_subset _)
 
 /-- Over a set `K` of the plane, the support of `T` in `U` lies in the image of `K`. -/
 private theorem inter_dsupport_inter_preimage_planeProj_subset

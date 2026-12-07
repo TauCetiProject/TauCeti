@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
+public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cutoff
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.TotalRemainder
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.IntegerEstimate
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AtIntegerCutoffs
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Rate
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RealCutoff
 
@@ -58,13 +56,13 @@ theorem AdmissibleData.totalRemainder_eq_primeRemainder {P : Parameters} {vacuum
     P.totalRemainder (22 * D.e) D.bPlaces (x * D.b) ((x : ℝ) * D.b) x D.x₁ =
       (x : ℝ) * D.b *
         ((D.bPlaces.card : ℝ) * (primeRemainder P.d P.q₀ x - primeRemainder P.d P.q₀ D.x₁) +
-          ((Finset.univ.filter fun v ↦ ZMod.unitsMap (P.q₀_dvd_q₁ (22 * D.e)) v = 1).card : ℝ) *
-            primeRemainder P.d 1 D.x₁) := by
-  have hx₁b : D.x₁ ≤ D.b := (Nat.le_self_pow (by decide) D.x₁).trans D.pow_x₁_le_b
+          (D.aPlaces.card : ℝ) * primeRemainder P.d 1 D.x₁) := by
+  have hx₁b : D.x₁ ≤ D.b := D.x_le_x₁_and_x₁_le_b.2
   have hcut : ⌊max (x : ℝ) D.x₁⌋₊ ≤ x * D.b := by
     rw [← Nat.cast_max, Nat.floor_natCast]
     exact max_le (Nat.le_mul_of_pos_right _ D.b_pos)
       (hx₁b.trans (Nat.le_mul_of_pos_left _ D.x_pos))
+  rw [D.aPlaces_def]
   exact P.totalRemainder_eq_primeRemainder D.bPlaces_class (by positivity)
     (Nat.cast_pos.mpr D.x_pos) (Nat.cast_pos.mpr D.x₁_pos) hcut
 
@@ -77,14 +75,13 @@ theorem AdmissibleData.primeRemainder_le_of_mainInequality {P : Parameters}
     primeRemainder P.d P.q₀ x ≤
       (P.q₀.totient : ℝ) * log D.b ^ 6 / (2 : ℝ) ^ D.e +
         |primeRemainder P.d P.q₀ D.x₁| + log D.b * |primeRemainder P.d 1 D.x₁| := by
-  have hsize :
-      ((Finset.univ.filter fun τ ↦ ZMod.unitsMap (P.q₀_dvd_q₁ (22 * D.e)) τ = 1).card : ℝ) ≤
-        D.bPlaces.card * log D.b := by
-    rw [← Fintype.card_subtype, P.card_unitsMap_q₁_fiber]
+  have hsize : (D.aPlaces.card : ℝ) ≤ D.bPlaces.card * log D.b := by
+    rw [D.card_aPlaces]
     exact D.towerDeg_le
   exact P.primeRemainder_le_of_totalRemainder_bound
     (mul_pos (Nat.cast_pos.mpr D.x_pos) (Nat.cast_pos.mpr D.b_pos))
-    (by positivity) hsize D.totalRemainder_eq_primeRemainder hmain
+    (by positivity) (by simpa only [D.aPlaces_def] using hsize)
+    (by simpa only [D.aPlaces_def] using D.totalRemainder_eq_primeRemainder) hmain
 
 /-- One suitable datum at each large integer cutoff suffices for the signed prime remainder
 bound. The second cutoff must grow fast enough to use the logarithmic decay there, and the
@@ -104,15 +101,20 @@ theorem Parameters.eventually_primeRemainder_natCast_le_of_eventually_exists_mai
   obtain ⟨B, hB⟩ := exists_nat_ge (24 / ε)
   have hB' : 24 ≤ ε * (B : ℝ) := by
     simpa only [mul_comm (B : ℝ)] using (div_le_iff₀ hε).mp hB
-  have hd : P.d ≠ 2 := fun h ↦ by simpa [h] using P.d_mod_eight
+  have hd : P.d ≠ 2 := ((by norm_num : 2 < 64).trans P.sixty_four_lt_d).ne'
   have hq : P.q₀.Coprime P.d := (P.coprime_q₁_d 0).coprime_dvd_left (P.q₀_dvd_q₁ 0)
-  apply eventually_le_rpow_natCast_of_two_cutoffs (Nat.cast_nonneg _) hB'
+  apply P.eventually_primeRemainder_natCast_le_of_totalRemainder_bound hB'
     (eventually_abs_primeRemainder_le_log_rpow P.d P.q₀ hd hq B)
     (eventually_abs_primeRemainder_le_log_rpow P.d 1 hd (Nat.coprime_one_left _) B)
   filter_upwards [hmain] with x hx
   obtain ⟨_, D, hx₁, hb, hD⟩ := hx
-  exact ⟨D.x₁, Nat.cast_pos.mpr D.x₁_pos, log D.b, log_nonneg (Nat.one_le_cast.mpr D.b_pos),
-    (2 : ℝ) ^ D.e, hx₁, hb, D.length_mem.1, D.primeRemainder_le_of_mainInequality hD⟩
+  refine ⟨22 * D.e, D.x₁, D.b, 2 ^ D.e, D.bPlaces,
+    D.x_le_x₁_and_x₁_le_b.2.trans (Nat.le_mul_of_pos_left _ D.x_pos), hx₁, hb, ?_,
+    D.bPlaces_class, ?_, ?_⟩
+  · simpa only [Nat.cast_pow, Nat.cast_ofNat] using D.length_mem.1
+  · rw [← D.aPlaces_def, D.card_aPlaces]
+    exact D.towerDeg_le
+  · simpa only [Nat.cast_pow, Nat.cast_ofNat, Nat.cast_mul] using hD
 
 /-- If suitably scaled witnesses of the main inequality are available for each sufficiently
 small positive exponent loss, the bound on the signed remainder holds at real cutoffs and

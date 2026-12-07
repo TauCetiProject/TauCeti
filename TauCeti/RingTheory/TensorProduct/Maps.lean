@@ -261,6 +261,20 @@ theorem AlgHom.map_comp_productMap_includeRight {R A S T B : Type*}
 
 namespace Algebra.TensorProduct
 
+/-- Specializing the left tensor factor to a scalar evaluates the product map. -/
+theorem lid_map_toLinearMap_apply {R A C B : Type*} [CommSemiring R] [Semiring A]
+    [Semiring C] [CommSemiring B] [Algebra R A] [Algebra R C] [Algebra R B]
+    (f : A →ₐ[R] R) (g : C →ₐ[R] B) (z : A ⊗[R] C) :
+    _root_.TensorProduct.lid R B (_root_.TensorProduct.map f.toLinearMap g.toLinearMap z) =
+      productMap ((Algebra.ofId R B).comp f) g z := by
+  have he : (_root_.TensorProduct.lid R B).toLinearMap ∘ₗ
+      _root_.TensorProduct.map f.toLinearMap g.toLinearMap =
+      (productMap ((Algebra.ofId R B).comp f) g).toLinearMap := by
+    apply _root_.TensorProduct.ext'
+    intro a c
+    simp [Algebra.smul_def]
+  exact LinearMap.congr_fun he z
+
 section LiftRingHomOfCommute
 
 variable {R A B T : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B]

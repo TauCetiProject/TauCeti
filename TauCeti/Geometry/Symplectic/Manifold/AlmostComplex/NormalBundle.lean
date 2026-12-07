@@ -45,7 +45,9 @@ tangent spaces is `J`-invariant, the orthogonal representative of `J_N ν` is `J
 of `ν` (`TauCeti.SmoothEmbedding.normalRepresentative_normalComplexStructureAt`), and `J_N` is
 orthogonal for the induced metric on the normal bundle
 (`TauCeti.SmoothEmbedding.inner_normalComplexStructureAt_normalComplexStructureAt`) at every point
-where `J` is orthogonal.
+where `J` is orthogonal. For a pseudoholomorphic embedding, the Cauchy–Riemann equation then makes
+the orthogonal splitting `(v, ν) ↦ df_x v + r(ν)` of `T_{f x} N` intertwine `j × J_N` with `J`
+(`TauCeti.SmoothEmbedding.tangentProdNormalEquiv_apply_commute`).
 
 ## Main definitions
 
@@ -64,6 +66,9 @@ where `J` is orthogonal.
 * `TauCeti.SmoothEmbedding.contMDiff_normalComplexStructureAt`: `J_N` is `C^m` on total spaces.
 * `TauCeti.SmoothEmbedding.contMDiff_normalComplexStructureAt_hom_bundle`: `J_N` is a `C^m`
   section of the endomorphism bundle of the normal bundle.
+* `TauCeti.SmoothEmbedding.tangentProdNormalEquiv_apply_commute`: for an orthogonal `J` and a
+  pseudoholomorphic embedding, the orthogonal splitting `(v, ν) ↦ df_x v + r(ν)` intertwines
+  `j × J_N` with `J`.
 * `TauCeti.SmoothEmbedding.inner_normalComplexStructureAt_normalComplexStructureAt`: for an
   orthogonal `J`, the normal complex structure is orthogonal for the normal metric.
 
@@ -306,6 +311,18 @@ theorem normalRepresentative_normalComplexStructureAt
       Submodule.inner_right_of_mem_orthogonal (hJ hu)
         (f.normalRepresentative_mem_orthogonal x hn ν), neg_zero]
   · rw [← normalComplexStructureAt_normalClass hJ, normalClass_normalRepresentative]
+
+/-- **The orthogonal splitting is complex linear.** If `f` is pseudoholomorphic at `x` and `J` is
+orthogonal at `f x`, the splitting `(v, ν) ↦ df_x v + r(ν)` carries `(j v, J_N ν)` to
+`J (df_x v + r(ν))`. -/
+theorem tangentProdNormalEquiv_apply_commute [IsManifold I ∞ M]
+    {j : SmoothAlmostComplexStructure I M} (hf : IsPseudoholomorphicAt j J f x)
+    (hJg : ∀ v w : TangentSpace I' (f x), inner ℝ (J (f x) v) (J (f x) w) = inner ℝ v w)
+    (p : TangentSpace I x × f.isImmersion.NormalSpace x hn) :
+    f.tangentProdNormalEquiv hn x (j x p.1, f.normalComplexStructureAt hn J x
+        (mapsTo_tangentRange_of_isPseudoholomorphicAt hn hf) p.2) =
+      J (f x) (f.tangentProdNormalEquiv hn x p) := by
+  simp [hf.mfderiv_apply_commute, normalRepresentative_normalComplexStructureAt _ hJg]
 
 /-- If `J` is orthogonal at `f x` and the tangent space at `x` is `J`-invariant, then the normal
 complex structure is orthogonal for the induced metric on the normal bundle. -/

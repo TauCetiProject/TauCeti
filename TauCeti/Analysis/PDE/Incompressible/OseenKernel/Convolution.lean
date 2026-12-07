@@ -155,10 +155,7 @@ theorem continuousOn_oseenConvolutionL (hpq : p ≤ q) (hq : q ≠ ∞) :
     ContinuousOn (oseenConvolutionL (E := E) hpq) (Ioi 0) := by
   intro t (ht : 0 < t)
   have hr := (ENNReal.inv_one_add_inv_sub_inv_spec (Fact.out : 1 ≤ p) hpq).1
-  have hr' : (1 + q⁻¹ - p⁻¹)⁻¹ ≠ ∞ := by
-    rw [ENNReal.inv_ne_top, ne_eq, tsub_eq_zero_iff_le, not_le]
-    exact (ENNReal.inv_le_one.2 Fact.out).trans_lt
-      (ENNReal.lt_add_right ENNReal.one_ne_top (ENNReal.inv_ne_zero.2 hq))
+  have hr' := ENNReal.inv_one_add_inv_sub_inv_ne_top (Fact.out : 1 ≤ p) hq
   refine (continuousAt_of_norm_sub_le (V := Lp (E →L[ℝ] E) p (volume : Measure E))
     (W := Lp E q (volume : Measure E)) (T := oseenConvolutionL hpq) ?_
     (tendsto_eLpNorm_oseenKernel_sub (E := E) ht hr hr')).continuousWithinAt

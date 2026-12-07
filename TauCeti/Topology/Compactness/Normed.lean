@@ -43,6 +43,7 @@ It also gives a norm-ball version of the tube lemma for properties near a compac
   one point of `S` have norms tending to infinity has images of `S` in no fixed compact set.
 * `TauCeti.tendsto_comap_fst_cocompact_of_eq_zero`: a map on `ℝ × X` vanishing for `|s| > R`
   tends to zero as `|s| → ∞`, uniformly in the second coordinate.
+* `TauCeti.tendsto_abs_cocompact_atTop`: `|x|` tends to infinity along `cocompact ℝ`.
 -/
 
 public section
@@ -205,5 +206,9 @@ theorem tendsto_comap_fst_cocompact_of_eq_zero {X W : Type*} [Zero W] [Topologic
       fun s hs ↦ by rwa [Real.norm_eq_abs] at hs)
   filter_upwards [hev] with z hz
   exact (hR z hz).symm
+
+/-- The absolute value tends to infinity along the cocompact filter of `ℝ`. -/
+theorem tendsto_abs_cocompact_atTop : Tendsto (fun x : ℝ ↦ |x|) (cocompact ℝ) atTop :=
+  tendsto_norm_cocompact_atTop.congr Real.norm_eq_abs
 
 end TauCeti

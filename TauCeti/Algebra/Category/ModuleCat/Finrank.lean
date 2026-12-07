@@ -20,9 +20,9 @@ import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 Vanishing and direct sums of objects of `ModuleCat R` are naturally expressed categorically, as
 `CategoryTheory.Limits.IsZero` and biproducts `M ⊞ N`, while the dimension counts that consume them
 speak of `Module.finrank`. This file supplies the translations between the two: the ring itself
-has finrank one (`ModuleCat.finrank_of_self`), a zero object has finrank zero, and finrank is
-additive on biproducts of finite free modules
-(`ModuleCat.finrank_biprod`, the analogue of `FGModuleCat.finrank_biprod`).
+has finrank one (`ModuleCat.finrank_of_self`), a zero object is finitely generated
+(`ModuleCat.finite_of_isZero`) of finrank zero, and finrank is additive on biproducts of finite
+free modules (`ModuleCat.finrank_biprod`, the analogue of `FGModuleCat.finrank_biprod`).
 
 Over a ring satisfying the rank-nullity theorem (`HasRankNullity`), such as a division ring or a
 commutative domain, the rank is additive on every short exact sequence
@@ -51,6 +51,11 @@ universe v u
 namespace ModuleCat
 
 variable {R : Type u} [Ring R]
+
+/-- A zero object of `ModuleCat R` is a finitely generated module. -/
+theorem finite_of_isZero {X : ModuleCat.{v} R} (hX : IsZero X) : Module.Finite R X :=
+  have := subsingleton_of_isZero hX
+  inferInstance
 
 section Nontrivial
 

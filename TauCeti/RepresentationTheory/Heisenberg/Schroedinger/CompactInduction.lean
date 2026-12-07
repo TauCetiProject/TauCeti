@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Induced
+public import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Smooth
 public import TauCeti.RepresentationTheory.Smooth.CompactInduction
 public import TauCeti.Topology.Algebra.GroupExtension.FactorSet
 
@@ -32,9 +33,8 @@ intertwining right translation with `LinearMap.schroedingerCompactlySupported`.
 The two halves are separate statements.
 * Smoothness: `φ u = f ((0, (-u, 0))⁻¹)`, so an open stabilizer makes `φ` locally constant
   (`Representation.isLocallyConstant_coindV_inv_of_mem_smoothVectors`). Conversely, for `φ`
-  locally constant with compact support `K`, every `x` near `0` satisfies `φ (u + x) = φ u` for
-  all `u`, and by the tube lemma every `(t, x, y)` near `0` has `ψ (t + B u y + ½ B x y) = 1` for
-  all `u ∈ K`; this neighbourhood lies in the stabilizer of `f`.
+  locally constant with compact support, every `h` near `1` fixes `φ` under the Schrödinger
+  operators (`LinearMap.eventually_schroedinger_apply_eq_self`), so it fixes `f`.
 * Support: `f (t, (x, y)) = ψ (t + ½ B x y) φ x`, so the support of `f` modulo `H(Y)` is the image
   of the support of `φ` under `u ↦ (0, (-u, 0)) H(Y)`, and the coset `g H(Y)` determines the
   `X`-coordinate of `g`, continuously.
@@ -122,43 +122,9 @@ theorem mem_smoothVectors_heisenbergLagrangian_of_isLocallyConstant (hψ : IsLoc
     (hK : HasCompactSupport (B.inducedSchroedingerSubgroupEquiv ψ V f)) :
     f ∈ (Representation.coind B.heisenbergLagrangian.subtype
       (B.heisenbergLagrangianCharacter ψ V)).smoothVectors := by
-  set φ := B.inducedSchroedingerSubgroupEquiv ψ V f with hφdef
-  have hK' : IsCompact (support φ) :=
-    LocallyConstant.hasCompactSupport_iff_isCompact_support (f := ⟨φ, hφ⟩) |>.mp hK
-  -- `ψ` is trivial near `0`.
-  have hN : ∀ᶠ c in 𝓝 (0 : C), ψ c = 1 :=
-    (hψ.eventually_eq 0).mono fun c hc ↦ hc.trans (AddChar.map_zero_eq_one ψ)
-  -- The phase `ψ (t + B u y + ½ B x y)` is trivial for `u ∈ support φ` and `(t, x, y)` near `0`.
-  have hphase : ∀ᶠ p in 𝓝 (0 : C × X × Y), ∀ u ∈ support φ,
-      ψ (p.1 + B u p.2.2 + ⅟(2 : R) • B p.2.1 p.2.2) = 1 :=
-    hK'.eventually_forall_of_forall_eventually fun u _ ↦ by
-      have hF : Continuous fun z : (C × X × Y) × X ↦
-          z.1.1 + B z.2 z.1.2.2 + ⅟(2 : R) • B z.1.2.1 z.1.2.2 :=
-        (continuous_fst.comp continuous_fst).add
-          (hB.comp (continuous_snd.prodMk (continuous_snd.comp (continuous_snd.comp
-            continuous_fst))))
-          |>.add ((hB.comp ((continuous_fst.comp (continuous_snd.comp continuous_fst)).prodMk
-            (continuous_snd.comp (continuous_snd.comp continuous_fst)))).const_smul _)
-      exact (hF.tendsto' _ 0 (by simp)).eventually hN
-  have htrans : ∀ᶠ p in 𝓝 (0 : C × X × Y), ∀ u, φ (u + p.2.1) = φ u :=
-    ((continuous_fst.comp continuous_snd).tendsto' (0 : C × X × Y) 0 rfl).eventually
-      (eventually_forall_apply_addAct_eq_of_hasCompactSupport hφ hK continuous_add add_zero
-        add_neg_cancel_right)
-  have hcoord : Continuous fun h :
-      (⅟(2 : R) • (B.polarizedForm - B.polarizedForm.flip)).bilinearFactorSet.Extension ↦
-        (h.left.toAdd, h.right.toAdd.1, h.right.toAdd.2) :=
-    (continuous_toAdd.comp FactorSet.Extension.continuous_left).prodMk
-      ((continuous_toAdd.comp FactorSet.Extension.continuous_right).fst.prodMk
-        (continuous_toAdd.comp FactorSet.Extension.continuous_right).snd)
   refine Representation.mem_smoothVectors_iff.mpr (Subgroup.isOpen_of_mem_nhds _ (g := 1) ?_)
-  filter_upwards [(hcoord.tendsto' 1 0 (by simp)).eventually (hphase.and htrans)]
-    with h ⟨hp, ht⟩
-  rw [SetLike.mem_coe, mem_stabilizer_coind_heisenbergLagrangian_iff, ← hφdef]
-  funext u
-  rw [schroedinger_apply, ht u]
-  by_cases hu : u ∈ support φ
-  · rw [hp u hu, one_smul]
-  · rw [notMem_support.mp hu, smul_zero]
+  filter_upwards [eventually_schroedinger_apply_eq_self hψ hB hφ hK] with h hh
+  rw [SetLike.mem_coe, mem_stabilizer_coind_heisenbergLagrangian_iff, hh]
 
 /-- **Smooth vectors of the induced model.** If `ψ` is locally constant and `B` is jointly
 continuous, a covariant function whose restriction `φ` to the section `u ↦ (0, (u, 0))` has

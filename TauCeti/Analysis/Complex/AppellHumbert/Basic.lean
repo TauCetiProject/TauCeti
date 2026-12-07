@@ -80,8 +80,15 @@ lattice `ℤ + τℤ` with `Im τ ≠ 0` and an integer `k`, the level-`k` facto
 
 * `TauCeti.AppellHumbertData`: Appell–Humbert data for a subgroup `L`.
 * `ContinuousLinearMap.riemannForm`: the Riemann form `E` of a continuous `(ℝ, ℂ)`-bilinear form,
-  additive in the form (`ContinuousLinearMap.riemannFormHom`).
-* `TauCeti.AppellHumbertData.riemannForm`: the Riemann form `E` of a datum.
+  as a real linear map in the form and bounded by `‖B‖ ‖u‖ ‖v‖ / π`
+  (`ContinuousLinearMap.abs_riemannForm_le`).
+* `ContinuousLinearMap.pullbackForm`: the pull-back `(u, w) ↦ B (g u, g w)` of a form along a
+  continuous complex linear endomorphism `g`, additive in the form
+  (`ContinuousLinearMap.pullbackForm_add`) and contravariant in `g`
+  (`ContinuousLinearMap.pullbackForm_comp`), whose Riemann form is the pull-back of `E`
+  (`ContinuousLinearMap.riemannForm_pullbackForm`).
+* `TauCeti.AppellHumbertData.riemannForm`: the Riemann form `E` of a datum, as an additive
+  homomorphism in the datum.
 * `TauCeti.AppellHumbertData.factor`: the factor of automorphy `e_l (z)`.
 * `TauCeti.AppellHumbertData.factor_cocycle`: the cocycle law.
 * `TauCeti.AppellHumbertData.le_dualSubmodule`: `E` is integral on `L`.
@@ -147,12 +154,22 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
 /-! ### The Riemann form of a continuous `(ℝ, ℂ)`-bilinear form -/
 
 /-- The **Riemann form** `E (u, v) = Im (B (v, u) - B (u, v)) / (2π)` associated to a continuous
-`(ℝ, ℂ)`-bilinear form `B : V →L[ℝ] V →L[ℂ] ℂ`, an alternating real bilinear form on `V`. -/
-noncomputable def riemannForm (B : V →L[ℝ] V →L[ℂ] ℂ) : LinearMap.BilinForm ℝ V :=
-  let F : V →ₗ[ℝ] V →ₗ[ℝ] ℂ :=
-    ContinuousLinearMap.toLinearMap₁₂
-      ((ContinuousLinearMap.restrictScalarsL ℂ V ℂ ℝ ℝ).comp B)
-  (2 * π)⁻¹ • (F.flip - F).compr₂ Complex.imLm
+`(ℝ, ℂ)`-bilinear form `B : V →L[ℝ] V →L[ℂ] ℂ`, an alternating real bilinear form on `V`. It is
+real linear in `B`. -/
+noncomputable def riemannForm : (V →L[ℝ] V →L[ℂ] ℂ) →ₗ[ℝ] LinearMap.BilinForm ℝ V where
+  toFun B :=
+    let F : V →ₗ[ℝ] V →ₗ[ℝ] ℂ :=
+      ContinuousLinearMap.toLinearMap₁₂
+        ((ContinuousLinearMap.restrictScalarsL ℂ V ℂ ℝ ℝ).comp B)
+    (2 * π)⁻¹ • (F.flip - F).compr₂ Complex.imLm
+  map_add' B B' := by
+    ext u v
+    simp
+    ring
+  map_smul' r B := by
+    ext u v
+    simp
+    ring
 
 /-- The defining formula `E (u, v) = Im (B (v, u) - B (u, v)) / (2π)` of
 `ContinuousLinearMap.riemannForm`. -/
@@ -170,54 +187,103 @@ theorem riemannForm_swap (B : V →L[ℝ] V →L[ℂ] ℂ) (u v : V) :
     B.riemannForm v u = -B.riemannForm u v := by
   simp only [riemannForm_apply, ← neg_div, ← Complex.neg_im, neg_sub]
 
-/-- The Riemann form as an additive homomorphism in the continuous `(ℝ, ℂ)`-bilinear form. -/
-noncomputable def riemannFormHom : (V →L[ℝ] V →L[ℂ] ℂ) →+ LinearMap.BilinForm ℝ V where
-  toFun := riemannForm
-  map_zero' := by
-    ext u v
-    simp [riemannForm_apply]
-  map_add' B B' := by
-    ext u v
-    simp only [riemannForm_apply, _root_.add_apply, LinearMap.add_apply]
-    rw [add_sub_add_comm, Complex.add_im, add_div]
+/-- The Riemann form is bounded by the operator norm: `|E (u, v)| ≤ ‖B‖ ‖u‖ ‖v‖ / π`. -/
+theorem abs_riemannForm_le (B : V →L[ℝ] V →L[ℂ] ℂ) (u v : V) :
+    |B.riemannForm u v| ≤ ‖B‖ * ‖u‖ * ‖v‖ / π := by
+  rw [riemannForm_apply, abs_div, abs_of_pos Real.two_pi_pos, div_le_div_iff₀ Real.two_pi_pos
+    Real.pi_pos]
+  have h1 : ‖B v u‖ ≤ ‖B‖ * ‖u‖ * ‖v‖ := by
+    rw [mul_right_comm]
+    exact (B v).le_of_opNorm_le (B.le_opNorm v) u
+  have h2 : ‖B u v‖ ≤ ‖B‖ * ‖u‖ * ‖v‖ := (B u).le_of_opNorm_le (B.le_opNorm u) v
+  have h3 := (Complex.abs_im_le_norm (B v u - B u v)).trans (norm_sub_le _ _)
+  nlinarith [Real.pi_pos]
 
-/-- Evaluation of the Riemann form homomorphism. -/
-@[simp]
-theorem riemannFormHom_apply (B : V →L[ℝ] V →L[ℂ] ℂ) : riemannFormHom B = B.riemannForm := (rfl)
-
-/-- The Riemann form of the zero form is `0`. -/
-@[simp]
-theorem riemannForm_zero : (0 : V →L[ℝ] V →L[ℂ] ℂ).riemannForm = 0 :=
-  map_zero riemannFormHom
-
-/-- The Riemann form is additive in the form. -/
-@[simp]
-theorem riemannForm_add (B B' : V →L[ℝ] V →L[ℂ] ℂ) :
-    (B + B').riemannForm = B.riemannForm + B'.riemannForm :=
-  map_add riemannFormHom B B'
+/-! `simp` does not rewrite `riemannForm (B - B')`, `riemannForm (-B)` or `riemannForm (n • B)` by
+`map_sub`, `map_neg` or `map_nsmul`: the subtraction, negation and `ℕ`-action on
+`V →L[ℝ] V →L[ℂ] ℂ` are not reducibly the ones of its additive group, so these three are stated
+separately. `riemannForm_nsmul` is not `simp`: on `riemannForm (n • B)` the simplifier times out
+synthesizing `AddCommMonoid (V →L[ℝ] V →L[ℂ] ℂ)`, so the lemma is for `rw` and `simp only`. -/
 
 /-- The Riemann form of a negative form is the negative Riemann form. -/
 @[simp]
 theorem riemannForm_neg (B : V →L[ℝ] V →L[ℂ] ℂ) : (-B).riemannForm = -B.riemannForm :=
-  map_neg riemannFormHom B
+  map_neg riemannForm B
 
 /-- The Riemann form of a difference of forms is the difference of the Riemann forms. -/
 @[simp]
 theorem riemannForm_sub (B B' : V →L[ℝ] V →L[ℂ] ℂ) :
     (B - B').riemannForm = B.riemannForm - B'.riemannForm :=
-  map_sub riemannFormHom B B'
+  map_sub riemannForm B B'
 
 /-- The Riemann form of a natural multiple of a form is the same multiple of the Riemann form. -/
-@[simp]
 theorem riemannForm_nsmul (n : ℕ) (B : V →L[ℝ] V →L[ℂ] ℂ) :
     (n • B).riemannForm = n • B.riemannForm :=
-  map_nsmul riemannFormHom n B
+  map_nsmul riemannForm n B
 
-/-- The Riemann form of an integer multiple of a form is the same multiple of the Riemann form. -/
+/-! ### Pull-back of a continuous `(ℝ, ℂ)`-bilinear form -/
+
+/-- The **pull-back** `(u, w) ↦ B (g u, g w)` of a continuous `(ℝ, ℂ)`-bilinear form `B` along a
+continuous complex linear endomorphism `g` of `V`. -/
+noncomputable def pullbackForm (B : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) : V →L[ℝ] V →L[ℂ] ℂ :=
+  (((ContinuousLinearMap.compL ℂ V V ℂ).flip g).restrictScalars ℝ).comp
+    (B.comp (g.restrictScalars ℝ))
+
+/-- The defining formula of the pull-back of a form. -/
 @[simp]
-theorem riemannForm_zsmul (n : ℤ) (B : V →L[ℝ] V →L[ℂ] ℂ) :
-    (n • B).riemannForm = n • B.riemannForm :=
-  map_zsmul riemannFormHom n B
+theorem pullbackForm_apply (B : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) (u w : V) :
+    B.pullbackForm g u w = B (g u) (g w) := (rfl)
+
+/-- The pull-back of the zero form is zero. -/
+@[simp]
+theorem pullbackForm_zero (g : V →L[ℂ] V) : (0 : V →L[ℝ] V →L[ℂ] ℂ).pullbackForm g = 0 := by
+  ext u w
+  simp
+
+/-- Pull-back is additive in the form. -/
+@[simp]
+theorem pullbackForm_add (B B' : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) :
+    (B + B').pullbackForm g = B.pullbackForm g + B'.pullbackForm g := by
+  ext u w
+  simp
+
+/-- Pull-back commutes with subtraction of forms. -/
+@[simp]
+theorem pullbackForm_sub (B B' : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) :
+    (B - B').pullbackForm g = B.pullbackForm g - B'.pullbackForm g := by
+  ext u w
+  simp
+
+/-- Pull-back commutes with natural multiples of forms. -/
+@[simp]
+theorem pullbackForm_nsmul (n : ℕ) (B : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) :
+    (n • B).pullbackForm g = n • B.pullbackForm g := by
+  ext u w
+  simp
+
+/-- The pull-back along the identity is the form itself. -/
+@[simp]
+theorem pullbackForm_id (B : V →L[ℝ] V →L[ℂ] ℂ) : B.pullbackForm (.id ℂ V) = B := by
+  ext u w
+  simp
+
+/-- The pull-back along the zero map is zero. -/
+@[simp]
+theorem pullbackForm_zero_map (B : V →L[ℝ] V →L[ℂ] ℂ) : B.pullbackForm 0 = 0 := by
+  ext u w
+  simp
+
+/-- Pull-back along a composition is the iterated pull-back. -/
+theorem pullbackForm_comp (B : V →L[ℝ] V →L[ℂ] ℂ) (g g' : V →L[ℂ] V) :
+    B.pullbackForm (g.comp g') = (B.pullbackForm g).pullbackForm g' := by
+  ext u w
+  simp
+
+/-- The Riemann form of the pull-back of a form is the pull-back of its Riemann form. -/
+@[simp]
+theorem riemannForm_pullbackForm (B : V →L[ℝ] V →L[ℂ] ℂ) (g : V →L[ℂ] V) (u w : V) :
+    (B.pullbackForm g).riemannForm u w = B.riemannForm (g u) (g w) := by
+  simp only [riemannForm_apply, pullbackForm_apply]
 
 end ContinuousLinearMap
 
@@ -248,138 +314,6 @@ structure AppellHumbertData where
 namespace AppellHumbertData
 
 variable (D D' : AppellHumbertData L)
-
-/-! ### The Riemann form -/
-
-/-- The **Riemann form** `E (u, v) = Im (B (v, u) - B (u, v)) / (2π)` of an Appell–Humbert datum,
-an alternating real bilinear form on `V`. For a Hermitian datum `B (u, z) = π H (z, u)` it is
-`Im H` (`TauCeti.AppellHumbertData.riemannForm_ofHermitian_apply`). -/
-noncomputable def riemannForm : LinearMap.BilinForm ℝ V :=
-  D.form.riemannForm
-
-/-- The Riemann form of `D` is the Riemann form `ContinuousLinearMap.riemannForm` of `D.form`. -/
-theorem riemannForm_eq_form_riemannForm : D.riemannForm = D.form.riemannForm := (rfl)
-
-/-- The defining formula `E (u, v) = Im (B (v, u) - B (u, v)) / (2π)` of the Riemann form. -/
-theorem riemannForm_apply (u v : V) :
-    D.riemannForm u v = (D.form v u - D.form u v).im / (2 * π) :=
-  D.form.riemannForm_apply u v
-
-/-- The Riemann form is alternating. -/
-@[simp]
-theorem riemannForm_self (u : V) : D.riemannForm u u = 0 :=
-  D.form.riemannForm_self u
-
-/-- The Riemann form is antisymmetric. -/
-theorem riemannForm_swap (u v : V) : D.riemannForm v u = -D.riemannForm u v :=
-  D.form.riemannForm_swap u v
-
-/-- As the real part of `B` is symmetric, `B (v, u) - B (u, v) = 2πi E (u, v)`. -/
-theorem form_sub_form (u v : V) :
-    D.form v u - D.form u v = 2 * π * I * D.riemannForm u v := by
-  apply Complex.ext
-  · simp [D.re_form_comm u v]
-  · have h : 2 * π * I * (D.riemannForm u v : ℂ) = ((2 * π * D.riemannForm u v : ℝ) : ℂ) * I := by
-      push_cast
-      ring
-    rw [h, Complex.mul_I_im, Complex.ofReal_re, riemannForm_apply]
-    field_simp
-
-/-- The semicharacter law `χ (l + m) = exp (π i E (l, m)) χ (l) χ (m)`. -/
-theorem semichar_add_eq_circleExp_mul (l m : L) :
-    D.semichar (l + m) = Circle.exp (π * D.riemannForm l m) * D.semichar l * D.semichar m := by
-  rw [D.semichar_add_eq_circleExp_mul_mul, riemannForm_apply]
-  congr 3
-  field_simp
-
-/-- The semicharacter is `1` at the zero period. -/
-@[simp]
-theorem semichar_apply_zero : D.semichar 0 = 1 := by
-  simpa using D.semichar_add_eq_circleExp_mul_mul 0 0
-
-/-- The semicharacter at `-l` is the inverse of its value at `l`, as `E (l, -l) = 0`. -/
-@[simp]
-theorem semichar_apply_neg (l : L) : D.semichar (-l) = (D.semichar l)⁻¹ := by
-  refine eq_inv_of_mul_eq_one_right ?_
-  simpa using (D.semichar_add_eq_circleExp_mul l (-l)).symm
-
-/-- **The Riemann form is integral on `L`**: for `l, m ∈ L`, `E (l, m)` is an integer. Comparing
-`χ (l + m)` with `χ (m + l)` gives `exp (2πi E (l, m)) = 1`. -/
-theorem exists_riemannForm_eq_intCast (l m : L) : ∃ n : ℤ, D.riemannForm l m = n := by
-  have h := D.semichar_add_eq_circleExp_mul l m
-  rw [add_comm, D.semichar_add_eq_circleExp_mul m l, D.riemannForm_swap,
-    mul_right_comm _ (D.semichar m)] at h
-  obtain ⟨k, hk⟩ := Circle.exp_eq_exp.mp (mul_right_cancel (mul_right_cancel h))
-  exact ⟨-k, mul_left_cancel₀ Real.pi_ne_zero (by push_cast; linear_combination (-1 / 2 : ℝ) * hk)⟩
-
-/-- **`L` lies in its dual for the Riemann form**: `E` is integral on `L`. -/
-theorem le_dualSubmodule : L ≤ D.riemannForm.dualSubmodule L := fun l hl m hm ↦ by
-  obtain ⟨n, hn⟩ := D.exists_riemannForm_eq_intCast ⟨l, hl⟩ ⟨m, hm⟩
-  exact Submodule.mem_one.mpr ⟨n, by simpa using hn.symm⟩
-
-/-- `exp (2πi E (l, m)) = 1` for `l, m ∈ L`. -/
-theorem circleExp_two_pi_mul_riemannForm_eq_one (l m : L) :
-    Circle.exp (2 * π * D.riemannForm l m) = 1 := by
-  obtain ⟨n, hn⟩ := D.exists_riemannForm_eq_intCast l m
-  rw [hn]
-  exact Circle.exp_two_pi_mul_int n
-
-/-- The semicharacter law in the form `χ (l + m) = (-1) ^ E (l, m) χ (l) χ (m)`, with the integer
-`n = E (l, m)`. -/
-theorem semichar_add_eq_neg_one_zpow_mul (l m : L) {n : ℤ} (hn : D.riemannForm l m = n) :
-    (D.semichar (l + m) : ℂ) = (-1) ^ n * D.semichar l * D.semichar m := by
-  rw [D.semichar_add_eq_circleExp_mul, hn]
-  simp only [Circle.coe_mul, mul_comm π (n : ℝ), Circle.exp_intCast_mul, Circle.coe_zpow,
-    Circle.coe_exp, exp_pi_mul_I]
-
-/-! ### The factor of automorphy -/
-
-/-- The **factor of automorphy** `e_l (z) = χ (l) exp (B (l, z) + B (l, l) / 2)` of an
-Appell–Humbert datum, for `l ∈ L` and `z ∈ V`. -/
-noncomputable def factor (l : L) (z : V) : ℂ :=
-  D.semichar l * exp (D.form l z + D.form l l / 2)
-
-/-- The defining formula of the factor of automorphy. -/
-theorem factor_def (l : L) (z : V) :
-    D.factor l z = D.semichar l * exp (D.form l z + D.form l l / 2) := (rfl)
-
-/-- The factor of automorphy is `1` at the zero period. -/
-@[simp]
-theorem factor_zero_period (z : V) : D.factor 0 z = 1 := by
-  simp [factor_def]
-
-/-- The factor of automorphy does not vanish. -/
-theorem factor_ne_zero (l : L) (z : V) : D.factor l z ≠ 0 :=
-  mul_ne_zero (Circle.coe_ne_zero _) (exp_ne_zero _)
-
-/-- **The cocycle law** `e_(l + m) (z) = e_l (z + m) e_m (z)` of the factor of automorphy, which
-makes `(z, w) ↦ (z + l, e_l (z) w)` an action of `L` on `V × ℂ`. -/
-theorem factor_cocycle (l m : L) (z : V) :
-    D.factor (l + m) z = D.factor l (z + m) * D.factor m z := by
-  -- The exponents differ by `2πi E (l, m)`, by `form_sub_form`; this is `1` by integrality.
-  have h_exp : ((π * D.riemannForm l m : ℝ) : ℂ) * I +
-      (D.form (l + m : L) z + D.form (l + m : L) (l + m : L) / 2) =
-        (D.form l (z + m) + D.form l l / 2) + (D.form m z + D.form m m / 2) +
-          2 * π * I * D.riemannForm l m := by
-    simp only [Submodule.coe_add, map_add, _root_.add_apply]
-    push_cast
-    linear_combination (1 / 2 : ℂ) * D.form_sub_form l m
-  have h_one : exp (2 * π * I * D.riemannForm l m) = 1 := by
-    have := congrArg ((↑) : Circle → ℂ) (D.circleExp_two_pi_mul_riemannForm_eq_one l m)
-    rw [Circle.coe_exp, Circle.coe_one] at this
-    rw [← this]
-    congr 1
-    push_cast
-    ring
-  rw [factor_def, factor_def, factor_def, D.semichar_add_eq_circleExp_mul, Circle.coe_mul,
-    Circle.coe_mul, Circle.coe_exp]
-  calc _ = D.semichar l * D.semichar m * exp (((π * D.riemannForm l m : ℝ) : ℂ) * I +
-        (D.form (l + m : L) z + D.form (l + m : L) (l + m : L) / 2)) := by
-        rw [exp_add (((π * D.riemannForm l m : ℝ) : ℂ) * I)]
-        ring
-    _ = _ := by
-        rw [h_exp, exp_add, exp_add, h_one]
-        ring
 
 /-! ### The group of Appell–Humbert data -/
 
@@ -493,6 +427,174 @@ noncomputable instance : AddCommGroup (AppellHumbertData L) :=
     (fun D D' ↦ Prod.ext (form_sub D D') (congrArg Additive.ofMul (semichar_sub D D')))
     (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
 
+/-! ### The Riemann form -/
+
+/-- The **Riemann form** `E (u, v) = Im (B (v, u) - B (u, v)) / (2π)` of an Appell–Humbert datum,
+an alternating real bilinear form on `V`. For a Hermitian datum `B (u, z) = π H (z, u)` it is
+`Im H` (`TauCeti.AppellHumbertData.riemannForm_ofHermitian_apply`). -/
+noncomputable def riemannForm : AppellHumbertData L →+ LinearMap.BilinForm ℝ V where
+  toFun D := D.form.riemannForm
+  map_zero' := by simp
+  map_add' D D' := by simp
+
+/-- The Riemann form of `D` is the Riemann form `ContinuousLinearMap.riemannForm` of `D.form`. -/
+theorem riemannForm_eq_form_riemannForm : D.riemannForm = D.form.riemannForm := (rfl)
+
+/-- The Riemann form only depends on the form: data on two lattices with the same form have the
+same Riemann form. -/
+theorem riemannForm_eq_of_form_eq {L' : Submodule ℤ V} {D' : AppellHumbertData L'}
+    (h : D.form = D'.form) : D.riemannForm = D'.riemannForm := by
+  rw [riemannForm_eq_form_riemannForm, riemannForm_eq_form_riemannForm, h]
+
+/-- The defining formula `E (u, v) = Im (B (v, u) - B (u, v)) / (2π)` of the Riemann form. -/
+theorem riemannForm_apply (u v : V) :
+    D.riemannForm u v = (D.form v u - D.form u v).im / (2 * π) :=
+  D.form.riemannForm_apply u v
+
+/-- The Riemann form is alternating. -/
+@[simp]
+theorem riemannForm_self (u : V) : D.riemannForm u u = 0 :=
+  D.form.riemannForm_self u
+
+/-- The Riemann form is antisymmetric. -/
+theorem riemannForm_swap (u v : V) : D.riemannForm v u = -D.riemannForm u v :=
+  D.form.riemannForm_swap u v
+
+/-- As the real part of `B` is symmetric, `B (v, u) - B (u, v) = 2πi E (u, v)`. -/
+theorem form_sub_form (u v : V) :
+    D.form v u - D.form u v = 2 * π * I * D.riemannForm u v := by
+  apply Complex.ext
+  · simp [D.re_form_comm u v]
+  · have h : 2 * π * I * (D.riemannForm u v : ℂ) = ((2 * π * D.riemannForm u v : ℝ) : ℂ) * I := by
+      push_cast
+      ring
+    rw [h, Complex.mul_I_im, Complex.ofReal_re, riemannForm_apply]
+    field_simp
+
+/-- The semicharacter law `χ (l + m) = exp (π i E (l, m)) χ (l) χ (m)`. -/
+theorem semichar_add_eq_circleExp_mul (l m : L) :
+    D.semichar (l + m) = Circle.exp (π * D.riemannForm l m) * D.semichar l * D.semichar m := by
+  rw [D.semichar_add_eq_circleExp_mul_mul, riemannForm_apply]
+  congr 3
+  field_simp
+
+/-- The semicharacter is `1` at the zero period. -/
+@[simp]
+theorem semichar_apply_zero : D.semichar 0 = 1 := by
+  simpa using D.semichar_add_eq_circleExp_mul_mul 0 0
+
+/-- The semicharacter at `-l` is the inverse of its value at `l`, as `E (l, -l) = 0`. -/
+@[simp]
+theorem semichar_apply_neg (l : L) : D.semichar (-l) = (D.semichar l)⁻¹ := by
+  refine eq_inv_of_mul_eq_one_right ?_
+  simpa using (D.semichar_add_eq_circleExp_mul l (-l)).symm
+
+/-- The semicharacter at `n • l` (`n : ℕ`) is `D.semichar l ^ n`, as `E (k • l, l) = 0`. -/
+@[simp]
+theorem semichar_apply_nsmul (n : ℕ) (l : L) : D.semichar (n • l) = D.semichar l ^ n := by
+  induction n with
+  | zero => simp
+  | succ k ih =>
+    simp [succ_nsmul, D.semichar_add_eq_circleExp_mul, ← Nat.cast_smul_eq_nsmul ℝ, ih, pow_succ]
+
+/-- The semicharacter at `n • l` (`n : ℤ`) is `D.semichar l ^ n`. -/
+@[simp]
+theorem semichar_apply_zsmul (n : ℤ) (l : L) : D.semichar (n • l) = D.semichar l ^ n := by
+  cases n with
+  | ofNat k => simp
+  | negSucc k => rw [negSucc_zsmul, D.semichar_apply_neg, D.semichar_apply_nsmul, zpow_negSucc]
+
+/-- If `D.semichar l ^ 2 = 1`, then `D.semichar (n • l) = D.semichar l ^ (n.natAbs ^ 2)` for every
+integer `n`. -/
+theorem semichar_apply_zsmul_eq_pow_natAbs_sq {l : L} (hsq : D.semichar l ^ 2 = 1) (n : ℤ) :
+    D.semichar (n • l) = D.semichar l ^ (n.natAbs ^ 2) := by
+  -- `n.natAbs ^ 2 = n ^ 2` and `n` have the same parity, and `D.semichar l` has order dividing
+  -- `2`, so only the parity of the exponent matters.
+  obtain ⟨r, hr⟩ : Even (((n.natAbs ^ 2 : ℕ) : ℤ) - n) := by
+    push_cast [Int.natAbs_sq]
+    exact Int.even_sub.mpr (by simp [Int.even_pow])
+  rw [D.semichar_apply_zsmul, ← zpow_natCast, show ((n.natAbs ^ 2 : ℕ) : ℤ) = n + 2 * r by linarith,
+    zpow_add, zpow_mul]
+  simp [hsq]
+
+/-- **The Riemann form is integral on `L`**: for `l, m ∈ L`, `E (l, m)` is an integer. Comparing
+`χ (l + m)` with `χ (m + l)` gives `exp (2πi E (l, m)) = 1`. -/
+theorem exists_riemannForm_eq_intCast (l m : L) : ∃ n : ℤ, D.riemannForm l m = n := by
+  have h := D.semichar_add_eq_circleExp_mul l m
+  rw [add_comm, D.semichar_add_eq_circleExp_mul m l, D.riemannForm_swap,
+    mul_right_comm _ (D.semichar m)] at h
+  obtain ⟨k, hk⟩ := Circle.exp_eq_exp.mp (mul_right_cancel (mul_right_cancel h))
+  exact ⟨-k, mul_left_cancel₀ Real.pi_ne_zero (by push_cast; linear_combination (-1 / 2 : ℝ) * hk)⟩
+
+/-- **`L` lies in its dual for the Riemann form**: `E` is integral on `L`. -/
+theorem le_dualSubmodule : L ≤ D.riemannForm.dualSubmodule L := fun l hl m hm ↦ by
+  obtain ⟨n, hn⟩ := D.exists_riemannForm_eq_intCast ⟨l, hl⟩ ⟨m, hm⟩
+  exact Submodule.mem_one.mpr ⟨n, by simpa using hn.symm⟩
+
+/-- `exp (2πi E (l, m)) = 1` for `l, m ∈ L`. -/
+theorem circleExp_two_pi_mul_riemannForm_eq_one (l m : L) :
+    Circle.exp (2 * π * D.riemannForm l m) = 1 := by
+  obtain ⟨n, hn⟩ := D.exists_riemannForm_eq_intCast l m
+  rw [hn]
+  exact Circle.exp_two_pi_mul_int n
+
+/-- The semicharacter law in the form `χ (l + m) = (-1) ^ E (l, m) χ (l) χ (m)`, with the integer
+`n = E (l, m)`. -/
+theorem semichar_add_eq_neg_one_zpow_mul (l m : L) {n : ℤ} (hn : D.riemannForm l m = n) :
+    (D.semichar (l + m) : ℂ) = (-1) ^ n * D.semichar l * D.semichar m := by
+  rw [D.semichar_add_eq_circleExp_mul, hn]
+  simp only [Circle.coe_mul, mul_comm π (n : ℝ), Circle.exp_intCast_mul, Circle.coe_zpow,
+    Circle.coe_exp, exp_pi_mul_I]
+
+/-! ### The factor of automorphy -/
+
+/-- The **factor of automorphy** `e_l (z) = χ (l) exp (B (l, z) + B (l, l) / 2)` of an
+Appell–Humbert datum, for `l ∈ L` and `z ∈ V`. -/
+noncomputable def factor (l : L) (z : V) : ℂ :=
+  D.semichar l * exp (D.form l z + D.form l l / 2)
+
+/-- The defining formula of the factor of automorphy. -/
+theorem factor_def (l : L) (z : V) :
+    D.factor l z = D.semichar l * exp (D.form l z + D.form l l / 2) := (rfl)
+
+/-- The factor of automorphy is `1` at the zero period. -/
+@[simp]
+theorem factor_zero_period (z : V) : D.factor 0 z = 1 := by
+  simp [factor_def]
+
+/-- The factor of automorphy does not vanish. -/
+theorem factor_ne_zero (l : L) (z : V) : D.factor l z ≠ 0 :=
+  mul_ne_zero (Circle.coe_ne_zero _) (exp_ne_zero _)
+
+/-- **The cocycle law** `e_(l + m) (z) = e_l (z + m) e_m (z)` of the factor of automorphy, which
+makes `(z, w) ↦ (z + l, e_l (z) w)` an action of `L` on `V × ℂ`. -/
+theorem factor_cocycle (l m : L) (z : V) :
+    D.factor (l + m) z = D.factor l (z + m) * D.factor m z := by
+  -- The exponents differ by `2πi E (l, m)`, by `form_sub_form`; this is `1` by integrality.
+  have h_exp : ((π * D.riemannForm l m : ℝ) : ℂ) * I +
+      (D.form (l + m : L) z + D.form (l + m : L) (l + m : L) / 2) =
+        (D.form l (z + m) + D.form l l / 2) + (D.form m z + D.form m m / 2) +
+          2 * π * I * D.riemannForm l m := by
+    simp only [Submodule.coe_add, map_add, _root_.add_apply]
+    push_cast
+    linear_combination (1 / 2 : ℂ) * D.form_sub_form l m
+  have h_one : exp (2 * π * I * D.riemannForm l m) = 1 := by
+    have := congrArg ((↑) : Circle → ℂ) (D.circleExp_two_pi_mul_riemannForm_eq_one l m)
+    rw [Circle.coe_exp, Circle.coe_one] at this
+    rw [← this]
+    congr 1
+    push_cast
+    ring
+  rw [factor_def, factor_def, factor_def, D.semichar_add_eq_circleExp_mul, Circle.coe_mul,
+    Circle.coe_mul, Circle.coe_exp]
+  calc _ = D.semichar l * D.semichar m * exp (((π * D.riemannForm l m : ℝ) : ℂ) * I +
+        (D.form (l + m : L) z + D.form (l + m : L) (l + m : L) / 2)) := by
+        rw [exp_add (((π * D.riemannForm l m : ℝ) : ℂ) * I)]
+        ring
+    _ = _ := by
+        rw [h_exp, exp_add, exp_add, h_one]
+        ring
+
 /-- Evaluation of the factor of automorphy is a homomorphism from addition of data to
 multiplication of nonzero complex numbers. -/
 noncomputable def factorHom (l : L) (z : V) : AppellHumbertData L →+ Additive ℂˣ where
@@ -551,46 +653,6 @@ theorem factor_nsmul (n : ℕ) (l : L) (z : V) : (n • D).factor l z = D.factor
 theorem factor_zsmul (n : ℤ) (l : L) (z : V) : (n • D).factor l z = D.factor l z ^ n := by
   simpa only [toMul_zsmul, Units.val_zpow_eq_zpow_val, factorHom_apply] using
     congrArg (fun u : Additive ℂˣ ↦ (u.toMul : ℂ)) (map_zsmul (factorHom l z) n D)
-
-/-- The Riemann form as an additive homomorphism in the datum. -/
-noncomputable def riemannFormHom : AppellHumbertData L →+ LinearMap.BilinForm ℝ V where
-  toFun := riemannForm
-  map_zero' := by simp [riemannForm_eq_form_riemannForm]
-  map_add' D D' := by simp [riemannForm_eq_form_riemannForm]
-
-/-- Evaluation of the Riemann form homomorphism. -/
-@[simp]
-theorem riemannFormHom_apply (D : AppellHumbertData L) : riemannFormHom D = D.riemannForm := (rfl)
-
-/-- The Riemann form of the zero datum is `0`. -/
-@[simp]
-theorem riemannForm_zero : (0 : AppellHumbertData L).riemannForm = 0 :=
-  map_zero riemannFormHom
-
-/-- The Riemann form is additive in the datum. -/
-@[simp]
-theorem riemannForm_add : (D + D').riemannForm = D.riemannForm + D'.riemannForm :=
-  map_add riemannFormHom D D'
-
-/-- The Riemann form of a negative datum is the negative Riemann form. -/
-@[simp]
-theorem riemannForm_neg : (-D).riemannForm = -D.riemannForm :=
-  map_neg riemannFormHom D
-
-/-- The Riemann form of a difference is the difference of the Riemann forms. -/
-@[simp]
-theorem riemannForm_sub : (D - D').riemannForm = D.riemannForm - D'.riemannForm :=
-  map_sub riemannFormHom D D'
-
-/-- The Riemann form of a natural multiple is the same multiple of the Riemann form. -/
-@[simp]
-theorem riemannForm_nsmul (n : ℕ) : (n • D).riemannForm = n • D.riemannForm :=
-  map_nsmul riemannFormHom n D
-
-/-- The Riemann form of an integer multiple is the same multiple of the Riemann form. -/
-@[simp]
-theorem riemannForm_zsmul (n : ℤ) : (n • D).riemannForm = n • D.riemannForm :=
-  map_zsmul riemannFormHom n D
 
 /-! ### Theta functions -/
 
@@ -836,7 +898,7 @@ private theorem factor_four_mul_nsmul {D : AppellHumbertData L} {n : ℕ}
     (hχn : ∀ l : L, D.semichar l ^ n = 1) (l : L) (z : V) :
     ((4 * n) • D).factor l z = D.factor (2 • l) ((2 : ℂ) • z) ^ n := by
   have hχ2 : (D.semichar (2 • l) : ℂ) ^ n = 1 := by
-    simpa using congrArg ((↑) : Circle → ℂ) (hχn (2 • l))
+    rw [← Circle.coe_pow, hχn, Circle.coe_one]
   have hχ4 : (D.semichar l : ℂ) ^ (4 * n) = 1 := by
     have h4 : D.semichar l ^ (4 * n) = 1 := by rw [pow_mul', hχn l, one_pow]
     simpa using congrArg ((↑) : Circle → ℂ) h4

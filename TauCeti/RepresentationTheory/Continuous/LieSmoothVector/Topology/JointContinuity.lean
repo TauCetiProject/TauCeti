@@ -148,7 +148,7 @@ theorem tendsto_wordSeminorm_wordAction_Ad_inv_sub
         simp only [map_sub, Finsupp.sub_apply]
         exact continuous_finsetSum _ fun j _ ↦
           ((hAd i j).sub continuous_const).abs
-      simpa [Ad_one] using hc.tendsto 1
+      simpa using hc.tendsto 1
     have hbound := ((h₁.mul (ih (k + 1))).add (h₂.mul_const (wordSeminorm I π b (k + 1) a₀)))
     rw [mul_zero, zero_mul, add_zero] at hbound
     refine squeeze_zero (fun _ ↦ apply_nonneg _ _) (fun g ↦ ?_) hbound

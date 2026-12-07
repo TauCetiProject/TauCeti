@@ -10,7 +10,9 @@ public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import TauCeti.Topology.Compactness.Compact
 public import TauCeti.Topology.Compactness.Normed
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.ContDiff.IsOpen
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
+import TauCeti.Analysis.Calculus.ParametricFDeriv
 
 /-!
 # Compact-parameter integration
@@ -150,6 +152,25 @@ theorem hasDerivAt_intervalIntegral_of_contDiffOn {G : ℝ × ℝ → F}
   · exact Filter.Eventually.of_forall fun t ht x hx ↦
       hC (x, t) ⟨hx, Set.uIoc_subset_uIcc ht⟩
   · exact Filter.Eventually.of_forall fun t ht x hx ↦ hdiff t ht x hx
+
+/-- For an integrand jointly `C¹` at each point of the central slice, the derivative of
+its interval integral is the integral of the partial derivative in the first variable. -/
+theorem hasDerivAt_intervalIntegral_of_contDiffAt {G : ℝ × ℝ → F} {r : ℝ → F}
+    {t a b : ℝ}
+    (hG : ∀ x ∈ Set.uIcc a b, ContDiffAt ℝ 1 G (t, x))
+    (hd : ∀ x ∈ Set.uIcc a b, HasDerivAt (fun s ↦ G (s, x)) (r x) t) :
+    HasDerivAt (fun s ↦ ∫ x in a..b, G (s, x)) (∫ x in a..b, r x) t := by
+  have hs (z : ℝ × ℝ) (hz : z ∈ {t} ×ˢ Set.uIcc a b) : ContDiffAt ℝ 1 G z := by
+    obtain ⟨s, x⟩ := z
+    have hst : s = t := Set.mem_singleton_iff.mp hz.1
+    subst s
+    exact hG x hz.2
+  obtain ⟨U, hU, hsub, hL⟩ := TauCeti.exists_isOpen_superset_contDiffOn (by simp) hs
+  refine (hasDerivAt_intervalIntegral_of_contDiffOn hU hL hsub).2.congr_deriv ?_
+  apply intervalIntegral.integral_congr
+  intro x hx
+  simpa only [timeFDeriv_apply] using
+    (hasDerivAt_parameterCurve ((hG x hx).differentiableAt one_ne_zero)).unique (hd x hx)
 
 /-- **Differentiating twice under a parametrized interval integral.** If `G` is `C²` on an open
 set containing the segment `{x₀} × [a, b]`, then the second partial derivatives

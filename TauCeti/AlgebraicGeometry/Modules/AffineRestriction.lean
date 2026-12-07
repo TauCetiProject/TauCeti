@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.Localization
 public import Mathlib.RingTheory.LocalProperties.Exactness
 public import Mathlib.RingTheory.Localization.BaseChange
+import TauCeti.AlgebraicGeometry.Modules.Sections
 
 /-!
 # Sections of quasi-coherent modules over nested affine opens
@@ -216,14 +217,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.bijective_app_of_le
     .of_algebraMap_smul fun _ _ ↦ rfl
   have hM := M.isBaseChange_sectionsRestrictionLinearMap hU hV hVU fun _ ↦ rfl
   have hN := N.isBaseChange_sectionsRestrictionLinearMap hU hV hVU fun _ ↦ rfl
-  let φU : Γ(M, U) ≃ₗ[Γ(X, U)] Γ(N, U) := .ofBijective
-    { toFun := φ.app U
-      map_add' := map_add _
-      map_smul' := φ.app_smul } h
-  let φV : Γ(M, V) →ₗ[Γ(X, V)] Γ(N, V) :=
-    { toFun := φ.app V
-      map_add' := map_add _
-      map_smul' := φ.app_smul }
+  let φU : Γ(M, U) ≃ₗ[Γ(X, U)] Γ(N, U) := .ofBijective (Hom.appₗ φ U) (by rwa [Hom.coe_appₗ])
+  let φV : Γ(M, V) →ₗ[Γ(X, V)] Γ(N, V) := Hom.appₗ φ V
   -- Under the two base-change identifications, `φ.app V` is the base change of `φ.app U`.
   have key : φV ∘ₗ hM.equiv.toLinearMap =
       hN.equiv.toLinearMap ∘ₗ (LinearEquiv.baseChange Γ(X, U) Γ(X, V) _ _ φU).toLinearMap := by
@@ -234,10 +229,11 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.bijective_app_of_le
     congr 1
     have h := congr($(φ.mapPresheaf.naturality (homOfLE hVU).op) s)
     simp only [ConcreteCategory.comp_apply, mapPresheaf_app] at h
-    exact h
+    exact (Hom.appₗ_apply φ V _).trans (h.trans (congrArg _ (Hom.appₗ_apply φ U s).symm))
   have hcomp : Function.Bijective (φV ∘ hM.equiv) := by
     rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.coe_comp, key]
     exact ((LinearEquiv.baseChange Γ(X, U) Γ(X, V) _ _ φU).trans hN.equiv).bijective
+  rw [← Hom.coe_appₗ]
   exact (Function.Bijective.of_comp_iff φV hM.equiv.bijective).mp hcomp
 
 open Scheme.Modules in

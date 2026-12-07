@@ -17,7 +17,8 @@ An invariant subring for a monoid action remains invariant after restricting the
 submonoid, or to any other submonoid-like subobject such as a subgroup. This instance lets
 constructions such as ramification groups be applied directly to a subgroup of the acting group.
 
-We also record the canonical equivalences between fixed-point subobjects
+`FixedPoints.mem_subring` and `FixedPoints.coe_subring` describe the fixed subring
+`FixedPoints.subring B G`. We also record the canonical equivalences between fixed-point subobjects
 (`TauCeti.fixedPointsSubmonoidEquivSubsemiring`, `TauCeti.fixedPointsSubsemiringEquivSubring`,
 `TauCeti.fixedPointsSubsemiringEquivSubalgebra`, `TauCeti.fixedPointsSubringEquivSubalgebra`),
 that inclusions from `FixedPoints.subring B G` and `FixedPoints.subalgebra A B G` into `B` reflect
@@ -44,6 +45,22 @@ instance isInvariantSubring : IsInvariantSubring s U where
   smul_mem m _ hx := IsInvariantSubring.smul_mem (m : M) hx
 
 end Submonoid
+
+namespace FixedPoints
+
+variable {B G : Type*} [Ring B] [Monoid G] [MulSemiringAction G B]
+
+/-- Membership in the fixed subring. -/
+@[simp]
+theorem mem_subring {x : B} : x ∈ FixedPoints.subring B G ↔ ∀ g : G, g • x = x :=
+  Iff.rfl
+
+/-- The fixed subring has the fixed points of the action as its underlying set. -/
+@[simp, norm_cast]
+theorem coe_subring : (FixedPoints.subring B G : Set B) = MulAction.fixedPoints G B :=
+  (rfl)
+
+end FixedPoints
 
 namespace TauCeti
 

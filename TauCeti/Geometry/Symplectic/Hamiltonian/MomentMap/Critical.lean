@@ -98,6 +98,12 @@ theorem mem_criticalPoints_of_eq_zero (h : σ.IsMomentMap a μ) {x : M} {Z : �
   mem_criticalPoints.2 <| ContinuousLinearMap.ext fun v ↦ by
     rw [← h.eval₂_apply, hx, SmoothBundleForm.eval₂_zero_left, zero_apply]
 
+/-- A moment map component `μ^Z` has zero derivative at every zero of `Z_M`. -/
+theorem hasMFDerivAt_zero_of_eq_zero (h : σ.IsMomentMap a μ) {x : M} {Z : 𝔤} (hx : a Z x = 0) :
+    HasMFDerivAt I 𝓘(ℝ) (fun y ↦ μ y Z) x 0 := by
+  have hd := (h.mdifferentiableAt Z x).hasMFDerivAt
+  rwa [mem_criticalPoints_iff_mfderiv_eq_zero.1 (h.mem_criticalPoints_of_eq_zero hx)] at hd
+
 /-- **Critical points of a moment map component.** At a point `x` where `σ` is nondegenerate,
 `x` is a critical point of the component `μ^Z = ⟨μ, Z⟩` exactly when `Z_M` vanishes at `x`. -/
 theorem mem_criticalPoints_iff (h : σ.IsMomentMap a μ) {x : M}
@@ -155,9 +161,10 @@ theorem fixedPoints_subset_criticalPoints
 theorem hasMFDerivAt_zero_of_mem_fixedPoints
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (ξ : GroupLieAlgebra I G)
     {x : M} (hx : x ∈ MulAction.fixedPoints G M) :
-    HasMFDerivAt I' 𝓘(ℝ) (fun y ↦ μ y ξ) x 0 := by
-  have hd := (h.mdifferentiableAt ξ x).hasMFDerivAt
-  rwa [mem_criticalPoints_iff_mfderiv_eq_zero.1 (h.fixedPoints_subset_criticalPoints ξ hx)] at hd
+    HasMFDerivAt I' 𝓘(ℝ) (fun y ↦ μ y ξ) x 0 :=
+  h.hasMFDerivAt_zero_of_eq_zero <| by
+    rw [InfinitesimalAction.fundamental_apply]
+    exact fundamentalVectorField_eq_zero_of_forall_smul_eq hx ξ
 
 end FixedPoints
 
