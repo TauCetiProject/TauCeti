@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
-# `Lᵠ` bounds of Fourier multipliers pass to dilation limits of their symbols
+# `Lᵠ` bounds of Fourier multipliers pass to limits and dilation limits of their symbols
 
 Let `T_m` be the Fourier multiplier on `L²(E, F)` with symbol `m ∈ L^∞(E)`
 (`MeasureTheory.Lp.fourierMultiplierCLM`). Conjugating `T_m` by the normalized dilation of `L²`
@@ -18,9 +18,11 @@ multiplies every `Lᵠ` seminorm by the same factor. So a bound `‖T_m f‖_q �
 `f ∈ L²` holds with the same constant for every dilated symbol `m (c • ·)`, `c > 0`
 (`MeasureTheory.Lp.eLpNorm_fourierMultiplierCLM_dilateLp_le`).
 
-If the dilated symbols `m (c n • ·)` converge almost everywhere to a symbol `m₀`, the multipliers
-converge strongly on `L²` (`MeasureTheory.Lp.tendsto_fourierMultiplierCLM_apply`), and Fatou's
-lemma along an almost everywhere convergent subsequence passes the bound to the limit
+If uniformly bounded symbols converge almost everywhere, the multipliers converge strongly on `L²`
+(`MeasureTheory.Lp.tendsto_fourierMultiplierCLM_apply`), and Fatou's lemma along an almost
+everywhere convergent subsequence passes a common `Lᵠ` bound to the limit
+(`MeasureTheory.Lp.eLpNorm_fourierMultiplierCLM_le_of_tendsto`). In particular, if the dilated
+symbols `m (c n • ·)` converge almost everywhere to a symbol `m₀`, the bound for `m` holds for `m₀`
 (`MeasureTheory.Lp.eLpNorm_fourierMultiplierCLM_le_of_tendsto_comp_smul`). As `c → ∞` the limit
 symbol records the behaviour of `m` at high frequencies, and as `c → 0` at low frequencies. So an
 `Lᵠ`-bounded multiplier has `Lᵠ`-bounded multipliers as its symbol's limits at high and at low
@@ -31,6 +33,8 @@ unbounded operator is unbounded itself, whatever its symbol does on bounded sets
 
 * `MeasureTheory.Lp.eLpNorm_fourierMultiplierCLM_dilateLp_le`: `Lᵠ` bounds are invariant under
   dilating the symbol.
+* `MeasureTheory.Lp.eLpNorm_fourierMultiplierCLM_le_of_tendsto`: `Lᵠ` bounds pass to almost
+  everywhere limits of uniformly bounded symbols.
 * `MeasureTheory.Lp.eLpNorm_fourierMultiplierCLM_le_of_tendsto_comp_smul`: `Lᵠ` bounds pass to
   almost everywhere limits of dilated symbols.
 
@@ -69,6 +73,23 @@ theorem eLpNorm_fourierMultiplierCLM_dilateLp_le {m : Lp ℂ ∞ (volume : Measu
   exact (ENNReal.mul_le_mul_iff_right (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos hr _)).ne'
     ENNReal.ofReal_ne_top).1 h
 
+/-- **`Lᵠ` bounds pass to almost everywhere limits of symbols.** Let the symbols `M n` be
+eventually bounded in `L^∞` and converge almost everywhere to `m₀`. If the multipliers with
+symbols `M n` satisfy `‖T_{M n} f‖_q ≤ C ‖f‖_q`, then so does the multiplier with symbol `m₀`, with
+the same constant: the multipliers converge strongly on `L²`, and Fatou's lemma applies along an
+almost everywhere convergent subsequence. -/
+theorem eLpNorm_fourierMultiplierCLM_le_of_tendsto {M : ℕ → Lp ℂ ∞ (volume : Measure E)}
+    {m₀ : Lp ℂ ∞ (volume : Measure E)} {B : ℝ} (hB : ∀ᶠ n in atTop, ‖M n‖ ≤ B)
+    (hlim : ∀ᵐ ξ ∂volume, Tendsto (fun n ↦ M n ξ) atTop (𝓝 (m₀ ξ)))
+    (f : Lp F 2 (volume : Measure E)) {q : ℝ≥0∞} {C : ℝ≥0∞}
+    (hC : ∀ n, eLpNorm (fourierMultiplierCLM F (M n) f) q volume ≤ C * eLpNorm f q volume) :
+    eLpNorm (fourierMultiplierCLM F m₀ f) q volume ≤ C * eLpNorm f q volume := by
+  obtain ⟨ns, -, hae⟩ := (tendstoInMeasure_of_tendsto_Lp
+    (tendsto_fourierMultiplierCLM_apply hB hlim f)).exists_seq_tendsto_ae
+  refine (Lp.eLpNorm_lim_le_liminf_eLpNorm (fun _ ↦ Lp.aestronglyMeasurable _) _
+    (Lp.aestronglyMeasurable _) hae).trans ?_
+  exact liminf_le_of_frequently_le' (.of_forall fun n ↦ hC (ns n))
+
 /-- **`Lᵠ` bounds pass to dilation limits of the symbol.** Let `m = ψ` almost everywhere, and let
 the dilated symbols `ψ (c n • ·)`, `c n > 0`, converge almost everywhere to `m₀`. If the
 multiplier with symbol `m` satisfies `‖T_m f‖_q ≤ C ‖f‖_q` for every `f ∈ L²`, then so does the
@@ -90,16 +111,9 @@ theorem eLpNorm_fourierMultiplierCLM_le_of_tendsto_comp_smul
       with ξ h₁ h₂
     rw [h₁, inv_inv]
     exact h₂
-  have hT : Tendsto (fun n ↦ fourierMultiplierCLM F (M n) f) atTop
-      (𝓝 (fourierMultiplierCLM F m₀ f)) :=
-    tendsto_fourierMultiplierCLM_apply (C := ‖m‖)
-      (.of_forall fun n ↦ (LinearIsometryEquiv.norm_map _ m).le)
-      (by filter_upwards [hM, hlim] with ξ h₁ h₂; exact (tendsto_congr h₁).2 h₂) f
-  -- Fatou's lemma along an almost everywhere convergent subsequence.
-  obtain ⟨ns, -, hae⟩ := (tendstoInMeasure_of_tendsto_Lp hT).exists_seq_tendsto_ae
-  refine (Lp.eLpNorm_lim_le_liminf_eLpNorm (fun _ ↦ Lp.aestronglyMeasurable _) _
-    (Lp.aestronglyMeasurable _) hae).trans ?_
-  exact liminf_le_of_frequently_le' (.of_forall fun n ↦
-    eLpNorm_fourierMultiplierCLM_dilateLp_le hC _ f)
+  exact eLpNorm_fourierMultiplierCLM_le_of_tendsto (B := ‖m‖)
+    (.of_forall fun n ↦ (LinearIsometryEquiv.norm_map _ m).le)
+    (by filter_upwards [hM, hlim] with ξ h₁ h₂; exact (tendsto_congr h₁).2 h₂) f fun n ↦
+    eLpNorm_fourierMultiplierCLM_dilateLp_le hC _ f
 
 end MeasureTheory.Lp

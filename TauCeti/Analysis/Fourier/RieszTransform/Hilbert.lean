@@ -258,9 +258,9 @@ theorem not_exists_eLpNorm_one_fourierMultiplierCLM_le_of_tendsto_sign [Nontrivi
         push_cast
         linear_combination (-(Real.sign ξ : ℂ)) * Complex.I_sq
       rwa [h₂, Pi.smul_apply, h₃, rieszSymbol_real, smul_eq_mul, ← mul_assoc, hs]) hC f
-  rwa [Lp.fourierMultiplierCLM_smul, ← rieszTransform_def, smul_apply,
-    eLpNorm_congr_ae (Lp.coeFn_smul _ _), eLpNorm_const_smul, eNorm_eq_nnNorm, Complex.nnNorm_I,
-    ENNReal.coe_one, one_mul] at h
+  -- `‖i g‖₁ = ‖g‖₁`.
+  simpa [Lp.fourierMultiplierCLM_smul, ← rieszTransform_def,
+    eLpNorm_congr_ae (Lp.coeFn_smul _ _), eLpNorm_const_smul, eNorm_eq_nnNorm] using h
 
 open Filter Topology in
 /-- **The Hilbert transform of an interval is unbounded.** On the real line, for `v ≠ 0`, `a < b`
