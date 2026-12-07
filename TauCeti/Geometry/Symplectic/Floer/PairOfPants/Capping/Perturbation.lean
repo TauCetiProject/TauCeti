@@ -442,12 +442,9 @@ theorem plumbedPerturbation_single_inf_eq_smul_endAngularForm (hq : q ≠ inf) (
     · rw [sub_self, norm_zero]
       positivity
     · exact (not_le.1 ((re_endCoord_le_iff hq (r := L - 1) hw₀).not.1 (by linarith))).le
-  · -- On the other ends the longitudinal coordinate of the end `q` is nonpositive, where the
-    -- datum is that of the receiving pair of pants.
-    have h := endSign_mul_re_endCoord_nonpos hrq (w := w) (by linarith)
-    rw [endSign_eq_one hq, one_mul] at h
-    rw [plumbedPerturbation_of_re_endCoord_le hq (by simp) (by linarith),
-      pairOfPantsPerturbation_eq_smul_endAngularForm (by linarith), update_of_ne hrq]
+  · -- On the other ends the datum is that of the receiving pair of pants.
+    rw [update_of_ne hrq]
+    exact plumbedPerturbation_eq_smul_endAngularForm_of_ne hq (by linarith) hrq (by linarith) x
 
 omit [TopologicalSpace M] [ChartedSpace G M] in
 /-- **The capped datum read in the inserted plane.** For neck length `L > 4`, the pullback of the
