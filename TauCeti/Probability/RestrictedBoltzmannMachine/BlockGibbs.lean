@@ -239,11 +239,15 @@ chain: from `(v, h)`, the visible configuration after the alternating update has
 `visibleChain θ v`. -/
 theorem fst_visibleUpdate_comp_hiddenUpdate (θ : Params ι κ) :
     (visibleUpdate θ ∘ₖ hiddenUpdate θ).fst = Kernel.prodMkRight (κ → Bool) (visibleChain θ) := by
-  rw [Kernel.fst_comp, visibleUpdate_def, Kernel.fst_prod, Kernel.prodMkLeft,
-    ← Kernel.comp_map _ _ measurable_snd, ← Kernel.snd_eq, hiddenUpdate_def, Kernel.snd_prod]
-  ext p : 1
-  rw [Kernel.comp_apply, Kernel.prodMkRight_apply, Kernel.prodMkRight_apply, visibleChain_def,
-    Kernel.comp_apply]
+  -- Read on the visible layer, the visible update from `(v, h')` draws from `visibleKernel θ h'`.
+  have hfst : (visibleUpdate θ).fst = Kernel.prodMkLeft (ι → Bool) (visibleKernel θ) := by
+    rw [visibleUpdate_def, Kernel.fst_prod]
+  -- Both sides average `visibleKernel θ h' s` over `h'` drawn from `hiddenKernel θ v`.
+  ext p s hs
+  rw [Kernel.fst_comp, hfst, Kernel.comp_apply' _ _ _ hs, hiddenUpdate_apply, Measure.dirac_prod,
+    lintegral_map (Kernel.measurable_coe _ hs) measurable_prodMk_left, Kernel.prodMkRight_apply,
+    visibleChain_def, Kernel.comp_apply' _ _ _ hs]
+  simp only [Kernel.prodMkLeft_apply]
 
 /-- Every transition probability of the visible chain is positive. -/
 theorem visibleChain_singleton_pos (θ : Params ι κ) (v v' : ι → Bool) :
