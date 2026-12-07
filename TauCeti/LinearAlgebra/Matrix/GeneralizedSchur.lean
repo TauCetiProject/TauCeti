@@ -60,7 +60,8 @@ variable [Fintype m] [Fintype n] [Fintype p] [Fintype q]
 
 /-- **Factorization through a generalized Schur complement.** If `A G₂ B = B` and
 `C G₁ A = C`, then `[[A, B], [C, D]]` is the product of `[[1, 0], [C G₁, 1]]`,
-`[[A, 0], [0, D - C G₂ B]]` and `[[1, G₂ B], [0, 1]]`. -/
+`[[A, 0], [0, D - C G₂ B]]` and `[[1, G₂ B], [0, 1]]`. For a square invertible `A` and
+`G₁ = G₂ = ⅟A` this is Mathlib's `Matrix.fromBlocks_eq_of_invertible₁₁`. -/
 theorem fromBlocks_eq_mul_fromBlocks_zero_mul {A : Matrix m p R} {B : Matrix m q R}
     {C : Matrix n p R} (D : Matrix n q R) {G₁ G₂ : Matrix p m R} (hB : A * G₂ * B = B)
     (hC : C * G₁ * A = C) :
@@ -108,7 +109,8 @@ theorem rank_fromBlocks_zero₁₂_of_mul_mul_eq [Fintype m] [Fintype p] [Finite
 
 /-- **Guttman's rank formula for generalized Schur complements.** Over a field, if
 `A G B = B` and `C G A = C`, then the rank of `[[A, B], [C, D]]` is
-`rank A + rank (D - C G B)`. -/
+`rank A + rank (D - C G B)`. For a square invertible `A` and `G = A⁻¹` this is Guttman's
+formula for the Schur complement `D - C A⁻¹ B`. -/
 theorem rank_fromBlocks_eq_add_rank_sub [Fintype m] [Fintype p] [Finite q]
     {A : Matrix m p K} {B : Matrix m q K} {C : Matrix n p K} {D : Matrix n q K}
     {G : Matrix p m K} (hB : A * G * B = B) (hC : C * G * A = C) :
