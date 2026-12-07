@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.DedekindDomain.Basic
 public import Mathlib.RingTheory.Jacobson.Ring
 
 /-!
@@ -19,16 +18,6 @@ This is the shape of the Jacobson criterion of Bosch–Güntzer–Remmert for ri
 theory: Weierstrass division makes the quotient by a nonzero element finite over a smaller ring,
 so that `isJacobsonRing_of_isIntegral` applies to it, while the vanishing of the Jacobson radical
 is checked separately.
-
-In a ring of dimension at most one the nonzero primes are maximal, so vanishing of the Jacobson
-radical alone suffices. In particular `ℤ` is a Jacobson ring: `0` is the only integer `n` with
-`n + 1` and `2n + 1` both units.
-
-## Main results
-
-* `TauCeti.isJacobsonRing_of_quotient_span_singleton`: the criterion via principal quotients.
-* `TauCeti.isJacobsonRing_of_dimensionLEOne`: the criterion in dimension at most one.
-* `Int.instIsJacobsonRing`: the integers form a Jacobson ring.
 
 ## References
 
@@ -56,23 +45,4 @@ theorem isJacobsonRing_of_quotient_span_singleton {R : Type*} [CommRing R]
   rw [← comap_map_mk hxP', ← comap_jacobson_of_surjective Ideal.Quotient.mk_surjective,
     isJacobsonRing_iff_prime_eq.mp (h x hx0) _ (isPrime_map_quotientMk_of_isPrime hxP')]
 
-/-- **Jacobson rings of dimension at most one.** A ring of dimension at most one whose Jacobson
-radical is zero is a Jacobson ring. -/
-theorem isJacobsonRing_of_dimensionLEOne {R : Type*} [CommRing R] [Ring.DimensionLEOne R]
-    (hR : Ring.jacobson R = ⊥) : IsJacobsonRing R := by
-  refine isJacobsonRing_iff_prime_eq.mpr fun P hP ↦ ?_
-  rcases eq_or_ne P ⊥ with rfl | hP0
-  · exact jacobson_bot.trans hR
-  have := hP.isMaximal hP0
-  exact jacobson_eq_self_of_isMaximal
-
 end TauCeti
-
-/-- The integers form a Jacobson ring. -/
-instance Int.instIsJacobsonRing : IsJacobsonRing ℤ :=
-  TauCeti.isJacobsonRing_of_dimensionLEOne <| eq_bot_iff.mpr fun x hx ↦ by
-    rw [Ring.mem_jacobson_iff] at hx
-    have h1 := Int.isUnit_iff.mp (hx 1)
-    have h2 := Int.isUnit_iff.mp (hx 2)
-    rw [Ideal.mem_bot]
-    omega

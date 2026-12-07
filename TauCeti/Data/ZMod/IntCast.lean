@@ -12,10 +12,11 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 /-!
 # Integers read in `ZMod p`
 
-Two facts about the cast of integers into `ZMod p`. Bézout's identity `c q + d p = 1`, read in
+Three facts about the cast of integers into `ZMod p`. Bézout's identity `c q + d p = 1`, read in
 `ZMod p`, says that `c` is an inverse of `q` (`ZMod.intCast_mul_intCast_eq_one`). Weighting each
 point `j ∈ ZMod p` by `j`, the weighted sum of the differences `f (j - d) - f j` of an
-integer-valued `f` is `d` times the total of `f` (`ZMod.sum_intCast_sub_mul`).
+integer-valued `f` is `d` times the total of `f` (`ZMod.sum_intCast_sub_mul`). A nonzero integer
+of absolute value less than `p` stays nonzero in `ZMod p` (`ZMod.intCast_ne_zero_of_natAbs_lt`).
 -/
 
 public section
@@ -38,5 +39,10 @@ theorem sum_intCast_sub_mul [NeZero p] (d : ZMod p) (f : ZMod p → ℤ) :
   simp only [sub_mul, Finset.sum_sub_distrib, h, mul_add, Finset.sum_add_distrib,
     add_sub_cancel_left, Finset.mul_sum]
   exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
+
+/-- A nonzero integer of absolute value less than `p` is nonzero in `ZMod p`. -/
+theorem intCast_ne_zero_of_natAbs_lt {n : ℤ} (hn : n ≠ 0) (hp : n.natAbs < p) :
+    (n : ZMod p) ≠ 0 := fun h ↦ hn <| Int.eq_zero_of_dvd_of_natAbs_lt_natAbs
+  ((intCast_zmod_eq_zero_iff_dvd _ _).mp h) (by simpa using hp)
 
 end ZMod

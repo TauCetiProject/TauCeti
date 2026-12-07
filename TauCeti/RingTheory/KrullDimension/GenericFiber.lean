@@ -8,119 +8,124 @@ module
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
+public import Mathlib.RingTheory.Jacobson.Ring
+public import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.RingTheory.Localization.Integral
 import Mathlib.RingTheory.MvPolynomial.Localization
 import TauCeti.RingTheory.Jacobson.FiniteType
-import TauCeti.RingTheory.Jacobson.Ring
 import TauCeti.RingTheory.KrullDimension.Localization
 
 /-!
-# The generic fibre of an affine scheme over `ℤ`
+# The generic fibre of an affine scheme over a Jacobson domain
 
-Let `Y = Spec (ℤ[x₁, …, xₙ] ⧸ I)` be a closed subscheme of affine space over `ℤ`. Its generic
-fibre `Y_ℚ = Spec (ℚ[x₁, …, xₙ] ⧸ I ℚ[x₁, …, xₙ])` has dimension at most `dim Y - 1`. Since `ℤ`
-is a Jacobson ring, maximal ideals of finitely generated `ℤ`-algebras contract to maximal ideals
-of `ℤ`: the residue field of a closed point of `Y` has positive characteristic. So every maximal
-ideal of `ℤ[x₁, …, xₙ]` contains a nonzero integer, no closed point of `Y` lies on `Y_ℚ`, and
-every chain of primes of `Y_ℚ` extends by a closed point of `Y`.
+Let `R` be a Jacobson domain that is not a field, such as `ℤ`, with fraction field `K`, and let
+`Y = Spec (R[x₁, …, xₙ] ⧸ I)` be a closed subscheme of affine space over `R`. Its generic fibre
+`Y_K = Spec (K[x₁, …, xₙ] ⧸ I K[x₁, …, xₙ])` has dimension at most `dim Y - 1`. Since `R` is a
+Jacobson ring, maximal ideals of finitely generated `R`-algebras contract to maximal ideals of
+`R`, which are nonzero; for `R = ℤ`, the residue field of a closed point of `Y` has positive
+characteristic. So every maximal ideal of `R[x₁, …, xₙ]` contains a nonzero constant, no closed
+point of `Y` lies on `Y_K`, and every chain of primes of `Y_K` extends by a closed point of `Y`.
 
 A codimension condition on `Y` in `𝔸ⁿ_ℤ`, which has dimension `n + 1`, thus bounds the dimension
-of `Y_ℚ` in `𝔸ⁿ_ℚ`, where elimination over a field applies. Equations found over `ℚ` return to
-`ℤ` by clearing denominators: an integral polynomial in `I ℚ[x₁, …, xₙ]` has a nonzero integer
-multiple in `I`, and an equation of integral dependence over `ℚ[y₁, …, y_e]` becomes one over
-`ℤ[y₁, …, y_e]` whose leading coefficient is a nonzero integer. Such equations survive reduction
-modulo every prime not dividing the integers involved.
+of `Y_ℚ` in `𝔸ⁿ_ℚ`, where elimination over a field applies. Equations found over `K` return to
+`R` by clearing denominators: a polynomial over `R` in `I K[x₁, …, xₙ]` has a multiple by a
+nonzerodivisor of `R` in `I`, and an equation of integral dependence over `K[y₁, …, y_e]` becomes
+one over `R[y₁, …, y_e]` whose leading coefficient is a nonzerodivisor of `R`. For `R = ℤ`, such
+equations survive reduction modulo every prime not dividing the integers involved.
 
 ## Main results
 
-* `MvPolynomial.exists_C_mem_of_isMaximal`: a maximal ideal of `ℤ[x₁, …, xₙ]` contains a nonzero
-  integer.
-* `TauCeti.ringKrullDim_quotient_map_intCast_add_one_le`: `dim Y_ℚ + 1 ≤ dim Y`.
-* `MvPolynomial.exists_C_mul_mem_of_map_mem`: an integral polynomial in `I ℚ[x₁, …, xₙ]` has a
-  nonzero integer multiple in `I`.
+* `MvPolynomial.exists_C_mem_of_isMaximal`: a maximal ideal of `R[x₁, …, xₙ]` contains a nonzero
+  constant.
+* `TauCeti.ringKrullDim_quotient_map_map_algebraMap_add_one_le`: `dim Y_K + 1 ≤ dim Y`.
+* `MvPolynomial.exists_C_mul_mem_of_map_mem`: a polynomial over `R` in `I K[x₁, …, xₙ]` has a
+  multiple by a nonzerodivisor of `R` in `I`.
 * `RingHom.IsIntegralElem.exists_leadingCoeff_eq_C_eval₂_eq_zero`: integral dependence over
-  `ℚ[y₁, …, y_e]` gives an equation over `ℤ[y₁, …, y_e]` with nonzero integer leading
-  coefficient.
+  `K[y₁, …, y_e]` gives an equation over `R[y₁, …, y_e]` whose leading coefficient is a
+  nonzerodivisor of `R`.
 -/
 
 public section
 
 open MvPolynomial
 
-variable {σ : Type*}
+variable {σ R K : Type*} [CommRing R] [CommRing K] [Algebra R K]
 
 namespace MvPolynomial
 
-/-- **Closed points of affine space over `ℤ` have positive residue characteristic.** Every
-maximal ideal of `ℤ[x₁, …, xₙ]` contains a nonzero integer. -/
-theorem exists_C_mem_of_isMaximal [Finite σ] (P : Ideal (MvPolynomial σ ℤ)) [P.IsMaximal] :
-    ∃ n : ℤ, n ≠ 0 ∧ C n ∈ P := by
-  -- `P` contracts to a maximal ideal of `ℤ`, which is not the zero ideal.
-  have := Ideal.isMaximal_under_of_finiteType ℤ (A := ℤ) P
-  obtain ⟨n, hn, hn0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
-    (Ring.ne_bot_of_isMaximal_of_not_isField this Int.not_isField)
-  exact ⟨n, hn0, by simpa [Ideal.under, algebraMap_eq] using hn⟩
+/-- **Closed points of affine space over a Jacobson domain lie over closed points.** If `R` is a
+Jacobson ring that is not a field, every maximal ideal of `R[x₁, …, xₙ]` contains a nonzero
+constant. For `R = ℤ`: closed points of `𝔸ⁿ_ℤ` have positive residue characteristic. -/
+theorem exists_C_mem_of_isMaximal [IsJacobsonRing R] (hR : ¬IsField R) [Finite σ]
+    (P : Ideal (MvPolynomial σ R)) [P.IsMaximal] :
+    ∃ r : R, r ≠ 0 ∧ C r ∈ P := by
+  -- `P` contracts to a maximal ideal of `R`, which is not the zero ideal.
+  have hP := Ideal.isMaximal_under_of_finiteType R (A := R) P
+  have : Nontrivial R := ⟨0, 1, fun h ↦ hP.ne_top ((Ideal.eq_top_iff_one _).mpr (h ▸ zero_mem _))⟩
+  obtain ⟨r, hr, hr0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
+    (Ring.ne_bot_of_isMaximal_of_not_isField hP hR)
+  exact ⟨r, hr0, by simpa [Ideal.under, algebraMap_eq] using hr⟩
 
-end MvPolynomial
+section FractionRing
 
-section IntRat
+variable [IsFractionRing R K]
 
 attribute [local instance] algebraMvPolynomial
 
-/-- The algebra map `ℤ[σ] → ℚ[σ]` is the map of coefficients. -/
-private theorem algebraMap_mvPolynomial_int_rat :
-    algebraMap (MvPolynomial σ ℤ) (MvPolynomial σ ℚ) = map (Int.castRingHom ℚ) := by
-  rw [algebraMap_def, algebraMap_int_eq]
+/-- **Clearing denominators in an ideal.** Let `K` be the fraction ring of `R`. If a polynomial
+over `R` lies in the ideal of `K[σ]` generated by an ideal `I` of `R[σ]`, then its multiple by a
+nonzerodivisor of `R` lies in `I`. -/
+theorem exists_C_mul_mem_of_map_mem (I : Ideal (MvPolynomial σ R)) {g : MvPolynomial σ R}
+    (hg : map (algebraMap R K) g ∈ I.map (map (algebraMap R K))) :
+    ∃ r ∈ nonZeroDivisors R, C r * g ∈ I := by
+  rw [← algebraMap_def] at hg
+  obtain ⟨⟨⟨i, hi⟩, ⟨_, r, hr, rfl⟩⟩, h⟩ := (IsLocalization.mem_map_algebraMap_iff
+    ((nonZeroDivisors R).map (C : R →+* MvPolynomial σ R)) (MvPolynomial σ K)).mp hg
+  refine ⟨r, hr, ?_⟩
+  rw [← map_mul, algebraMap_def] at h
+  rwa [mul_comm, map_injective _ (IsFractionRing.injective R K) h]
 
-/-- **Clearing denominators in an ideal.** If an integral polynomial lies in the ideal of `ℚ[σ]`
-generated by an ideal `I` of `ℤ[σ]`, then a nonzero integer multiple of it lies in `I`. -/
-theorem MvPolynomial.exists_C_mul_mem_of_map_mem (I : Ideal (MvPolynomial σ ℤ))
-    {g : MvPolynomial σ ℤ} (hg : map (Int.castRingHom ℚ) g ∈ I.map (map (Int.castRingHom ℚ))) :
-    ∃ n : ℤ, n ≠ 0 ∧ C n * g ∈ I := by
-  rw [← algebraMap_mvPolynomial_int_rat] at hg
-  obtain ⟨⟨⟨i, hi⟩, ⟨_, n, hn, rfl⟩⟩, h⟩ := (IsLocalization.mem_map_algebraMap_iff
-    ((nonZeroDivisors ℤ).map (C : ℤ →+* MvPolynomial σ ℤ)) (MvPolynomial σ ℚ)).mp hg
-  refine ⟨n, nonZeroDivisors.ne_zero hn, ?_⟩
-  rw [← map_mul, algebraMap_mvPolynomial_int_rat] at h
-  rwa [mul_comm, map_injective _ Int.cast_injective h]
+end FractionRing
 
-/-- **Clearing denominators in integral dependence.** If `z` is integral over `ℚ[σ]` along `f`,
-it is a root, along `ℤ[σ] → ℚ[σ] → A`, of a polynomial over `ℤ[σ]` whose leading coefficient is
-a nonzero integer. -/
-theorem RingHom.IsIntegralElem.exists_leadingCoeff_eq_C_eval₂_eq_zero {A : Type*} [CommRing A]
-    {f : MvPolynomial σ ℚ →+* A} {z : A} (hz : f.IsIntegralElem z) :
-    ∃ (Q : Polynomial (MvPolynomial σ ℤ)) (c : ℤ), c ≠ 0 ∧ Q.leadingCoeff = C c ∧
-      Q.eval₂ (f.comp (map (Int.castRingHom ℚ))) z = 0 := by
+end MvPolynomial
+
+/-- **Clearing denominators in integral dependence.** Let `K` be the fraction ring of `R`. If `z`
+is integral over `K[σ]` along `f`, it is a root, along `R[σ] → K[σ] → A`, of a polynomial over
+`R[σ]` whose leading coefficient is a nonzerodivisor of `R`. -/
+theorem RingHom.IsIntegralElem.exists_leadingCoeff_eq_C_eval₂_eq_zero [IsFractionRing R K]
+    {A : Type*} [CommRing A] {f : MvPolynomial σ K →+* A} {z : A} (hz : f.IsIntegralElem z) :
+    ∃ (Q : Polynomial (MvPolynomial σ R)) (c : R), c ∈ nonZeroDivisors R ∧ Q.leadingCoeff = C c ∧
+      Q.eval₂ (f.comp (MvPolynomial.map (algebraMap R K))) z = 0 := by
+  let := algebraMvPolynomial (σ := σ) (R := R) (S := K)
   obtain ⟨P, hP, hPz⟩ := hz
-  let N := (nonZeroDivisors ℤ).map (C : ℤ →+* MvPolynomial σ ℤ)
-  have hinj : Function.Injective (algebraMap (MvPolynomial σ ℤ) (MvPolynomial σ ℚ)) := by
-    rw [algebraMap_mvPolynomial_int_rat]
-    exact map_injective _ Int.cast_injective
+  let N := (nonZeroDivisors R).map (C : R →+* MvPolynomial σ R)
+  have hinj : Function.Injective (algebraMap (MvPolynomial σ R) (MvPolynomial σ K)) := by
+    rw [algebraMap_def]
+    exact map_injective _ (IsFractionRing.injective R K)
   obtain ⟨b, hb, hQ⟩ := IsLocalization.integerNormalization_spec N P
   obtain ⟨c, hc, rfl⟩ := Submonoid.mem_map.mp hb
-  refine ⟨IsLocalization.integerNormalization N P, c, nonZeroDivisors.ne_zero hc, hinj ?_, ?_⟩
-  · rw [← Polynomial.leadingCoeff_map_of_injective hinj, hQ, ← algebraMap_smul (MvPolynomial σ ℚ),
-      Polynomial.smul_eq_C_mul, Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_C,
-      hP.leadingCoeff, mul_one]
-  · rw [← algebraMap_mvPolynomial_int_rat]
+  refine ⟨IsLocalization.integerNormalization N P, c, hc, hinj ?_, ?_⟩
+  · rw [← Polynomial.leadingCoeff_map_of_injective hinj, hQ, ← algebraMap_smul (MvPolynomial σ K),
+      Polynomial.smul_eq_C_mul, Polynomial.leadingCoeff_mul_monic hP, Polynomial.leadingCoeff_C]
+  · rw [← algebraMap_def]
     exact IsLocalization.integerNormalization_eval₂_eq_zero N f P hPz
-
-end IntRat
 
 namespace TauCeti
 
-/-- **The generic fibre of an affine scheme over `ℤ` has smaller dimension.** For an ideal `I` of
-`ℤ[x₁, …, xₙ]`, the Krull dimension of `ℚ[x₁, …, xₙ] ⧸ I ℚ[x₁, …, xₙ]` plus one is at most that
-of `ℤ[x₁, …, xₙ] ⧸ I`. -/
-theorem ringKrullDim_quotient_map_intCast_add_one_le [Finite σ] (I : Ideal (MvPolynomial σ ℤ)) :
-    ringKrullDim (MvPolynomial σ ℚ ⧸ I.map (map (Int.castRingHom ℚ))) + 1 ≤
-      ringKrullDim (MvPolynomial σ ℤ ⧸ I) := by
-  let := algebraMvPolynomial (σ := σ) (R := ℤ) (S := ℚ)
-  rw [← algebraMap_mvPolynomial_int_rat]
+/-- **The generic fibre of an affine scheme over a Jacobson domain has smaller dimension.** Let
+`R` be a Jacobson domain that is not a field, with fraction ring `K`. For an ideal `I` of
+`R[x₁, …, xₙ]`, the Krull dimension of `K[x₁, …, xₙ] ⧸ I K[x₁, …, xₙ]` plus one is at most that
+of `R[x₁, …, xₙ] ⧸ I`. -/
+theorem ringKrullDim_quotient_map_map_algebraMap_add_one_le [IsDomain R] [IsJacobsonRing R]
+    (hR : ¬IsField R) [IsFractionRing R K] [Finite σ] (I : Ideal (MvPolynomial σ R)) :
+    ringKrullDim (MvPolynomial σ K ⧸ I.map (map (algebraMap R K))) + 1 ≤
+      ringKrullDim (MvPolynomial σ R ⧸ I) := by
+  let := algebraMvPolynomial (σ := σ) (R := R) (S := K)
+  rw [← algebraMap_def]
   refine ringKrullDim_quotient_map_algebraMap_add_one_le
-    ((nonZeroDivisors ℤ).map (C : ℤ →+* MvPolynomial σ ℤ)) I fun P hP _ ↦ ?_
-  obtain ⟨n, hn, hnP⟩ := exists_C_mem_of_isMaximal P
+    ((nonZeroDivisors R).map (C : R →+* MvPolynomial σ R)) I fun P hP _ ↦ ?_
+  obtain ⟨r, hr, hrP⟩ := exists_C_mem_of_isMaximal hR P
   exact Set.not_disjoint_iff.mpr
-    ⟨C n, Submonoid.mem_map_of_mem _ (mem_nonZeroDivisors_of_ne_zero hn), hnP⟩
+    ⟨C r, Submonoid.mem_map_of_mem _ (mem_nonZeroDivisors_of_ne_zero hr), hrP⟩
 
 end TauCeti
