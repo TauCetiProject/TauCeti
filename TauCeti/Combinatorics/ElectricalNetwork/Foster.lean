@@ -108,25 +108,22 @@ variable [DecidableEq V]
 theorem laplacian_toResistorNetwork_apply (f : V → ℝ) :
     N.toResistorNetwork.laplacian f = N.laplacian *ᵥ f := by
   funext v
-  -- Each resistor `(x, y)` sends the current `c x y * (f x - f y) / 2` out of `x` and into `y`.
-  have he (e : {p : V × V // 0 < N.cond p.1 p.2}) :
-      (((f (N.toResistorNetwork.src e) - f (N.toResistorNetwork.tgt e)) /
-          N.toResistorNetwork.resistance e) •
-        (Pi.single (N.toResistorNetwork.src e) 1 - Pi.single (N.toResistorNetwork.tgt e) 1 :
-          V → ℝ)) v =
-        N.cond e.val.1 e.val.2 * ((f e.val.1 - f e.val.2) / 2 *
-          ((Pi.single e.val.1 1 : V → ℝ) v - (Pi.single e.val.2 1 : V → ℝ) v)) := by
-    simp only [toResistorNetwork_src, toResistorNetwork_tgt, toResistorNetwork_resistance,
-      Pi.smul_apply, Pi.sub_apply, smul_eq_mul]
-    field_simp
-  rw [ResistorNetwork.laplacian_apply, Finset.sum_apply, Finset.sum_congr rfl fun e _ => he e,
-    N.sum_cond_mul_eq_sum_sum fun x y =>
-      (f x - f y) / 2 * ((Pi.single x 1 : V → ℝ) v - (Pi.single y 1 : V → ℝ) v),
-    laplacian_mulVec_apply]
-  simp only [mul_sub, Finset.sum_sub_distrib, Pi.single_apply, mul_ite, mul_one, mul_zero]
-  rw [Finset.sum_comm (f := fun x y => if v = y then N.cond x y * ((f x - f y) / 2) else 0)]
-  simp only [Finset.sum_ite_eq, Finset.mem_univ, ite_true, Finset.sum_ite_irrel,
-    Finset.sum_const_zero, ← Finset.sum_sub_distrib]
+  -- A resistor `(x, y)` carries the current `c x y * (f x - f y) / 2` from `x` to `y`.
+  have hsum (q : V → V → Prop) [DecidableRel q] :
+      ∑ e : {p : V × V // 0 < N.cond p.1 p.2} with q e.val.1 e.val.2,
+          (f e.val.1 - f e.val.2) / (2 / N.cond e.val.1 e.val.2) =
+        ∑ x, ∑ y, N.cond x y * if q x y then (f x - f y) / 2 else 0 := by
+    rw [Finset.sum_filter, ← N.sum_cond_mul_eq_sum_sum]
+    refine Finset.sum_congr rfl fun e _ => ?_
+    split_ifs
+    · rw [div_div_eq_mul_div]
+      ring
+    · rw [mul_zero]
+  rw [ResistorNetwork.laplacian_apply_apply]
+  simp only [toResistorNetwork_src, toResistorNetwork_tgt, toResistorNetwork_resistance]
+  rw [hsum fun x _ => x = v, hsum fun _ y => y = v, laplacian_mulVec_apply]
+  simp only [mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
+    Finset.sum_ite_irrel, Finset.sum_const_zero, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun y _ => ?_
   rw [N.symm y v]
   ring
