@@ -192,13 +192,7 @@ dimension at least two. Some real-valued `f ∈ L¹(E)` lies in the domain of th
 heat semigroup on `L¹(E)`, that is, its distributional Laplacian lies in `L¹`, but is not almost
 everywhere the value of any element of `W^{2,1}(E)`. So the inclusion
 `TauCeti.mem_domain_heatSemigroup_of_wkp` is strict at `p = 1`, and the hypothesis `1 < p` of
-`TauCeti.mem_domain_heatSemigroup_iff_exists_wkp` cannot be dropped.
-
-If every element of the domain were the value of an element of `W^{2,1}(E)`, the closed graph
-theorem on the domain with its graph norm
-(`TauCeti.Wkp.exists_norm_le_of_forall_exists_value_ae_eq`) would give
-`‖D²u‖₁ ≤ C (‖u‖₁ + ‖Δu‖₁)` for smooth compactly supported `u`, which
-`TauCeti.not_exists_eLpNorm_iteratedFDeriv_two_le_eLpNorm_add_eLpNorm_laplacian_one` refutes. -/
+`TauCeti.mem_domain_heatSemigroup_iff_exists_wkp` cannot be dropped. -/
 theorem exists_mem_domain_heatSemigroup_not_exists_wkp_one (hE : 2 ≤ Module.finrank ℝ E) :
     ∃ f : Lp ℝ 1 (volume : Measure E), f ∈ (heatSemigroup ENNReal.one_ne_top).domain ∧
       ¬ ∃ w : Wkp (volume : Measure E) ⊤ 1 2, (Wkp.value 2 w : E → ℝ) =ᵐ[volume] f := by

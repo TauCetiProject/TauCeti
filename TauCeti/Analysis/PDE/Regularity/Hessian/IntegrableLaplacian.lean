@@ -555,10 +555,7 @@ private theorem eLpNorm_iteratedFDeriv_two_le_of_comp_inv_smul {C : ℝ≥0} {u 
 /-- **The graph-norm estimate `‖D²u‖₁ ≤ C (‖u‖₁ + ‖Δu‖₁)` fails.** Let `V` be a real inner product
 space of finite dimension at least two, with its volume measure. No constant `C` gives
 `‖D²u‖_{L¹} ≤ C (‖u‖_{L¹} + ‖Δu‖_{L¹})` for every smooth compactly supported real function `u` on
-`V`. The dilate `u (t⁻¹ • ·)` multiplies `‖D²u‖₁` and `‖Δu‖₁` by `|t| ^ (n - 2)` and `‖u‖₁` by
-`|t| ^ n`, so as `t → 0` such an estimate would give `‖D²u‖₁ ≤ C ‖Δu‖₁`, which
-`TauCeti.exists_contDiff_hasCompactSupport_mul_eLpNorm_laplacian_lt_eLpNorm_iteratedFDeriv_two`
-refutes. -/
+`V`. -/
 theorem not_exists_eLpNorm_iteratedFDeriv_two_le_eLpNorm_add_eLpNorm_laplacian_one
     (hV : 2 ≤ finrank ℝ V) :
     ¬ ∃ C : ℝ≥0, ∀ u : V → ℝ, ContDiff ℝ ∞ u → HasCompactSupport u →
