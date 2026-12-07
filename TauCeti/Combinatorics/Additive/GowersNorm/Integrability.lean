@@ -25,8 +25,8 @@ integrable as soon as every `F ω` lies in `L^(2 ^ k)`, with
 This is the generalized Hölder inequality with `2 ^ k` exponents all equal to `2 ^ k`
 (`TauCeti.integral_prod_norm_le_prod_eLpNorm`), after the measure-preserving changes of variables
 `F ω ↦ F ω ∘ v ω`, which do not change `Lᵖ` norms; the conjugations `conjPow ω` do not change
-norms either. Nothing is assumed about the maps `v ω` jointly: they are not independent, and they
-need not be injective.
+norms either. Nothing is assumed about the maps `v ω` jointly: they need not be independent or
+injective.
 
 The results are then specialized to the three shapes of cube that the norms use:
 
