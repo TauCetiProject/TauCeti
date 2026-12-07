@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Induct
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Ring
 public import TauCeti.GroupTheory.Index.PrimePart
 import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Universal
 
 /-!
 # Dimension and induction in the Grothendieck group of a group algebra
@@ -67,14 +68,16 @@ variable {k G : Type u} [Field k] [Group G] [Finite G]
 theorem finrankK0_indK0 (S : Subgroup G)
     (x : ExactK0 (finiteModulesExactStructure k[S])) :
     finrankK0 k k[G] (indK0 k S x) = (S.index : ℤ) * finrankK0 k k[S] x := by
-  obtain ⟨y, rfl⟩ := (fdRepK0RingEquiv k S).surjective x
-  induction y using ExactK0.induction_on with
-  | zero => simp
-  | of V =>
-    rw [finrankK0_fdRepK0RingEquiv_of, fdRepK0RingEquiv_of, indK0_of_indFDRep,
-      ← fdRepK0RingEquiv_of, finrankK0_fdRepK0RingEquiv_of, finrank_indFDRep, Nat.cast_mul]
-  | add a b ha hb => simp_all [mul_add]
-  | neg a ha => simp_all
+  have h : (finrankK0 k k[G]).comp (indK0 k S) =
+      (AddMonoidHom.mulLeft (S.index : ℤ)).comp (finrankK0 k k[S]) := hom_ext_fdRep fun V ↦ by
+    let : Module.Finite k[G] (Representation.asModule (indFDRep V).ρ) :=
+      Module.Finite.of_restrictScalars_finite k k[G] _
+    simp only [AddMonoidHom.comp_apply, AddMonoidHom.mulLeft, AddMonoidHom.coe_mk,
+      ZeroHom.coe_mk, indK0_of_indFDRep]
+    rw [← fdRepK0RingEquiv_of, ← fdRepK0RingEquiv_of, finrankK0_fdRepK0RingEquiv_of,
+      finrankK0_fdRepK0RingEquiv_of, finrank_indFDRep, Nat.cast_mul]
+  simpa only [AddMonoidHom.comp_apply, AddMonoidHom.mulLeft, AddMonoidHom.coe_mk,
+    ZeroHom.coe_mk] using DFunLike.congr_fun h x
 
 /-- The dimension of an induced class is divisible by the subgroup index. -/
 theorem index_dvd_finrankK0_of_mem_range_indK0 (S : Subgroup G)
