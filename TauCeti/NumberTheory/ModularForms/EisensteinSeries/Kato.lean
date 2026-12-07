@@ -91,7 +91,7 @@ weight `k` at `k = 1`.
 
 * `TauCeti.EisensteinSeries.katoEisensteinE`: the series `E^(k)_(a/N)` in `M_k(Γ(N))`.
 * `TauCeti.EisensteinSeries.katoEisensteinF`: the series `F^(k)_(a/N)` in `M_k(Γ(N))`.
-* `TauCeti.EisensteinSeries.katoEisensteinE₁`, `TauCeti.EisensteinSeries.katoEisensteinF₁`: the
+* `TauCeti.EisensteinSeries.katoEisensteinE1`, `TauCeti.EisensteinSeries.katoEisensteinF1`: the
   series `E^(1)_(a/N)` and `F^(1)_(a/N)` in `M₁(Γ(N))`.
 
 ## Main results
@@ -109,13 +109,13 @@ weight `k` at `k = 1`.
   `E^(k)_(0,0) = -(B_k / k) E_k`, with Mathlib's normalized `E_k`.
 * `TauCeti.EisensteinSeries.qExpansion_katoEisensteinE_coeff`,
   `TauCeti.EisensteinSeries.qExpansion_katoEisensteinF_coeff`: the `q`-expansions.
-* `TauCeti.EisensteinSeries.qExpansion_katoEisensteinE₁_coeff`: the `q`-expansion of `E^(1)`.
-* `TauCeti.EisensteinSeries.katoEisensteinF₁_eq_katoEisensteinE₁`: `F^(1) = E^(1)`.
-* `TauCeti.EisensteinSeries.katoEisensteinE₁_eq_sum_katoEisensteinF₁`: Fourier inversion in
+* `TauCeti.EisensteinSeries.qExpansion_katoEisensteinE1_coeff`: the `q`-expansion of `E^(1)`.
+* `TauCeti.EisensteinSeries.katoEisensteinF1_eq_katoEisensteinE1`: `F^(1) = E^(1)`.
+* `TauCeti.EisensteinSeries.katoEisensteinE1_eq_sum_katoEisensteinF1`: Fourier inversion in
   weight one.
-* `TauCeti.EisensteinSeries.coe_katoEisensteinE₁_slash`,
-  `TauCeti.EisensteinSeries.coe_katoEisensteinF₁_slash`,
-  `TauCeti.EisensteinSeries.katoEisensteinE₁_neg`: the `SL(2, ℤ)` action and parity in weight one.
+* `TauCeti.EisensteinSeries.coe_katoEisensteinE1_slash`,
+  `TauCeti.EisensteinSeries.coe_katoEisensteinF1_slash`,
+  `TauCeti.EisensteinSeries.katoEisensteinE1_neg`: the `SL(2, ℤ)` action and parity in weight one.
 
 ## References
 
@@ -496,24 +496,24 @@ weight-one series `weightedE1`. -/
 `(α, β) = (a₀ / N, a₁ / N)`: `-N (2πi)^(-1)` times the weighted weight-one series of the indicator
 function of `a`, which plays the role of the divergent sum of `(u τ + v)^(-1)` over the integer
 pairs `(u, v) ≡ a mod N`. -/
-def katoEisensteinE₁ (a : Fin 2 → ZMod N) : ModularForm Γ(N) 1 :=
+def katoEisensteinE1 (a : Fin 2 → ZMod N) : ModularForm Γ(N) 1 :=
   (-(N : ℂ) / (2 * π * I)) • weightedE1MF (Pi.single a 1)
 
 /-- `E^(1)_(a/N)` is Kato's normalizing factor times the single-residue weighted series. -/
-theorem coe_katoEisensteinE₁ (a : Fin 2 → ZMod N) :
-    ⇑(katoEisensteinE₁ a) = (-(N : ℂ) / (2 * π * I)) • weightedE1 (Pi.single a 1) := by
-  simp [katoEisensteinE₁]
+theorem coe_katoEisensteinE1 (a : Fin 2 → ZMod N) :
+    ⇑(katoEisensteinE1 a) = (-(N : ℂ) / (2 * π * I)) • weightedE1 (Pi.single a 1) := by
+  simp [katoEisensteinE1]
 
 /-- **Kato's Eisenstein series** `F^(1)_(α,β)` of weight one and level `Γ(N)` at
 `(α, β) = (a₀ / N, a₁ / N)`: the symplectic Fourier transform
 `N^(-1) ∑_{x ∈ (ℤ/N)²} ζ_N^(a₁ x₀ - a₀ x₁) E^(1)_(x/N)` of `E^(1)`, with `ζ_N = e^(2πi/N)`. -/
-def katoEisensteinF₁ (a : Fin 2 → ZMod N) : ModularForm Γ(N) 1 :=
-  (N : ℂ)⁻¹ • ∑ x : Fin 2 → ZMod N, ZMod.stdAddChar (a 1 * x 0 - a 0 * x 1) • katoEisensteinE₁ x
+def katoEisensteinF1 (a : Fin 2 → ZMod N) : ModularForm Γ(N) 1 :=
+  (N : ℂ)⁻¹ • ∑ x : Fin 2 → ZMod N, ZMod.stdAddChar (a 1 * x 0 - a 0 * x 1) • katoEisensteinE1 x
 
 /-- `F^(1)_(a/N)` is `-(2πi)^(-1)` times the weighted weight-one series of the symplectic character
 `x ↦ ζ_N^(a₁ x₀ - a₀ x₁)`. -/
-theorem coe_katoEisensteinF₁ (a : Fin 2 → ZMod N) :
-    ⇑(katoEisensteinF₁ a) = (-1 / (2 * π * I)) •
+theorem coe_katoEisensteinF1 (a : Fin 2 → ZMod N) :
+    ⇑(katoEisensteinF1 a) = (-1 / (2 * π * I)) •
       weightedE1 (fun x ↦ ZMod.stdAddChar (a 1 * x 0 - a 0 * x 1)) := by
   have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
   have hW : (fun x : Fin 2 → ZMod N ↦ ZMod.stdAddChar (a 1 * x 0 - a 0 * x 1)) =
@@ -521,7 +521,7 @@ theorem coe_katoEisensteinF₁ (a : Fin 2 → ZMod N) :
     ext y
     simp [Finset.sum_apply, Pi.single_apply]
   rw [hW, ← coe_weightedE1MF, ← weightedE1MFₗ_apply, map_sum]
-  simp only [katoEisensteinF₁, _root_.map_smul, weightedE1MFₗ_apply, katoEisensteinE₁,
+  simp only [katoEisensteinF1, _root_.map_smul, weightedE1MFₗ_apply, katoEisensteinE1,
     FunLike.coe_smul, FunLike.coe_sum, Finset.smul_sum, smul_smul]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   congr 1
@@ -531,8 +531,8 @@ theorem coe_katoEisensteinF₁ (a : Fin 2 → ZMod N) :
 `E^(1)_(a/N)` is `(i/2) cot (π a₁ / N)` if `a₀ = 0` and `1/2 - a₀ / N` otherwise, with `a₀, a₁` the
 least nonnegative representatives. For `n ≥ 1` the `n`-th coefficient is
 `∑_{c m = n} (δ(c ≡ a₀) ζ_N^(a₁ m) - δ(c ≡ -a₀) ζ_N^(-a₁ m))`. -/
-theorem qExpansion_katoEisensteinE₁_coeff (a : Fin 2 → ZMod N) (n : ℕ) :
-    (qExpansion N (katoEisensteinE₁ a)).coeff n =
+theorem qExpansion_katoEisensteinE1_coeff (a : Fin 2 → ZMod N) (n : ℕ) :
+    (qExpansion N (katoEisensteinE1 a)).coeff n =
       if n = 0 then
         if a 0 = 0 then I / 2 * Complex.cot (π * ((a 1).val / N)) else 1 / 2 - (a 0).val / N
       else ∑ x ∈ n.divisorsAntidiagonal,
@@ -540,7 +540,7 @@ theorem qExpansion_katoEisensteinE₁_coeff (a : Fin 2 → ZMod N) (n : ℕ) :
           if (x.1 : ZMod N) = -a 0 then ZMod.stdAddChar (-(a 1 * (x.2 : ZMod N))) else 0) := by
   have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
   have hP : (N : ℝ) ∈ (Gamma N : Subgroup (GL (Fin 2) ℝ)).strictPeriods := by simp
-  rw [katoEisensteinE₁, FunLike.coe_smul,
+  rw [katoEisensteinE1, FunLike.coe_smul,
     ModularForm.qExpansion_smul (Nat.cast_pos.mpr (NeZero.pos N)) hP, PowerSeries.coeff_smul,
     smul_eq_mul, qExpansion_weightedE1MF_coeff]
   split_ifs with hn ha
@@ -565,16 +565,16 @@ theorem qExpansion_katoEisensteinE₁_coeff (a : Fin 2 → ZMod N) (n : ℕ) :
     field_simp
 
 /-- The positive coefficients of `F^(1)`: those of `E^(1)` with the two divisors exchanged. -/
-private lemma qExpansion_katoEisensteinF₁_coeff (a : Fin 2 → ZMod N) {n : ℕ} (hn : n ≠ 0) :
-    (qExpansion N (katoEisensteinF₁ a)).coeff n =
+private lemma qExpansion_katoEisensteinF1_coeff (a : Fin 2 → ZMod N) {n : ℕ} (hn : n ≠ 0) :
+    (qExpansion N (katoEisensteinF1 a)).coeff n =
       ∑ x ∈ n.divisorsAntidiagonal,
         ((if (x.2 : ZMod N) = a 0 then ZMod.stdAddChar (a 1 * (x.1 : ZMod N)) else 0) -
           if (x.2 : ZMod N) = -a 0 then ZMod.stdAddChar (-(a 1 * (x.1 : ZMod N))) else 0) := by
   have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
   have hP : (N : ℝ) ∈ (Gamma N : Subgroup (GL (Fin 2) ℝ)).strictPeriods := by simp
-  have hF : katoEisensteinF₁ a = (-1 / (2 * π * I) : ℂ) •
+  have hF : katoEisensteinF1 a = (-1 / (2 * π * I) : ℂ) •
       weightedE1MF (fun x ↦ ZMod.stdAddChar (a 1 * x 0 - a 0 * x 1)) :=
-    DFunLike.coe_injective (by rw [FunLike.coe_smul, coe_weightedE1MF, coe_katoEisensteinF₁])
+    DFunLike.coe_injective (by rw [FunLike.coe_smul, coe_weightedE1MF, coe_katoEisensteinF1])
   rw [hF, FunLike.coe_smul, ModularForm.qExpansion_smul (Nat.cast_pos.mpr (NeZero.pos N)) hP,
     PowerSeries.coeff_smul, smul_eq_mul, qExpansion_weightedE1MF_coeff]
   simp only [hn, ↓reduceIte]
@@ -591,11 +591,12 @@ private lemma qExpansion_katoEisensteinF₁_coeff (a : Fin 2 → ZMod N) {n : �
 
 /-- **Kato's identity in weight one**: `F^(1)_(α,β) = E^(1)_(α,β)`. The symplectic Fourier
 transform fixes `E^(1)`. -/
-theorem katoEisensteinF₁_eq_katoEisensteinE₁ (a : Fin 2 → ZMod N) :
-    katoEisensteinF₁ a = katoEisensteinE₁ a := by
+@[simp]
+theorem katoEisensteinF1_eq_katoEisensteinE1 (a : Fin 2 → ZMod N) :
+    katoEisensteinF1 a = katoEisensteinE1 a := by
   refine TauCeti.ModularForm.eq_of_forall_pos_qExpansion_coeff_eq
     (Nat.cast_pos.mpr (NeZero.pos N)) (by simp) one_ne_zero fun n hn ↦ ?_
-  rw [qExpansion_katoEisensteinF₁_coeff a hn.ne', qExpansion_katoEisensteinE₁_coeff]
+  rw [qExpansion_katoEisensteinF1_coeff a hn.ne', qExpansion_katoEisensteinE1_coeff]
   simp only [hn.ne', ↓reduceIte]
   -- exchange the two divisors
   -- the summands agree at `x` and `x.swap`, by the projections of `Prod.swap`
@@ -605,18 +606,19 @@ theorem katoEisensteinF₁_eq_katoEisensteinE₁ (a : Fin 2 → ZMod N) :
 /-- **Fourier inversion in weight one.**
 `E^(1)_(a/N, b/N) = N^(-1) ∑_{x,y ∈ ℤ/N} F^(1)_(x/N, y/N) ζ_N^(b x - a y)`, the inverse transform
 `N^(k-2) ∑_x ζ_N^(a₁ x₀ - a₀ x₁) F^(k)_(x/N)` at `k = 1`. -/
-theorem katoEisensteinE₁_eq_sum_katoEisensteinF₁ (a : Fin 2 → ZMod N) :
-    katoEisensteinE₁ a = (N : ℂ)⁻¹ • ∑ x : Fin 2 → ZMod N,
-      ZMod.stdAddChar (a 1 * x 0 - a 0 * x 1) • katoEisensteinF₁ x := by
-  simp_rw [katoEisensteinF₁_eq_katoEisensteinE₁]
-  rw [← katoEisensteinF₁_eq_katoEisensteinE₁, katoEisensteinF₁]
+theorem katoEisensteinE1_eq_sum_katoEisensteinF1 (a : Fin 2 → ZMod N) :
+    katoEisensteinE1 a = (N : ℂ)⁻¹ • ∑ x : Fin 2 → ZMod N,
+      ZMod.stdAddChar (a 1 * x 0 - a 0 * x 1) • katoEisensteinF1 x := by
+  -- unfold `E^(1)_a = F^(1)_a` on the left, then replace each `F^(1)_x` in the sum by `E^(1)_x`
+  rw [← katoEisensteinF1_eq_katoEisensteinE1 a, katoEisensteinF1]
+  simp_rw [katoEisensteinF1_eq_katoEisensteinE1]
 
 /-- **The group action on `E^(1)`.** For `γ ∈ SL(2, ℤ)`, `E^(1)_a ∣[1] γ = E^(1)_(a γ)`, where
 `a γ` is the right action of `γ mod N` on the row vector `a`. -/
-theorem coe_katoEisensteinE₁_slash (a : Fin 2 → ZMod N) (γ : SL(2, ℤ)) :
-    ⇑(katoEisensteinE₁ a) ∣[(1 : ℤ)] γ =
-      ⇑(katoEisensteinE₁ (a ᵥ* ((γ : SL(2, ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)))) := by
-  rw [coe_katoEisensteinE₁, coe_katoEisensteinE₁, SL_smul_slash, weightedE1_slash_apply]
+theorem coe_katoEisensteinE1_slash (a : Fin 2 → ZMod N) (γ : SL(2, ℤ)) :
+    ⇑(katoEisensteinE1 a) ∣[(1 : ℤ)] γ =
+      ⇑(katoEisensteinE1 (a ᵥ* ((γ : SL(2, ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)))) := by
+  rw [coe_katoEisensteinE1, coe_katoEisensteinE1, SL_smul_slash, weightedE1_slash_apply]
   congr 2
   ext x
   simp only [Pi.single_apply]
@@ -625,20 +627,21 @@ theorem coe_katoEisensteinE₁_slash (a : Fin 2 → ZMod N) (γ : SL(2, ℤ)) :
   rw [Matrix.SpecialLinearGroup.vecMul_eq_iff_eq_vecMul_inv, ← map_inv, inv_inv]
 
 /-- **The group action on `F^(1)`.** For `γ ∈ SL(2, ℤ)`, `F^(1)_a ∣[1] γ = F^(1)_(a γ)`. -/
-theorem coe_katoEisensteinF₁_slash (a : Fin 2 → ZMod N) (γ : SL(2, ℤ)) :
-    ⇑(katoEisensteinF₁ a) ∣[(1 : ℤ)] γ =
-      ⇑(katoEisensteinF₁ (a ᵥ* ((γ : SL(2, ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)))) := by
-  simp_rw [katoEisensteinF₁_eq_katoEisensteinE₁, coe_katoEisensteinE₁_slash]
+theorem coe_katoEisensteinF1_slash (a : Fin 2 → ZMod N) (γ : SL(2, ℤ)) :
+    ⇑(katoEisensteinF1 a) ∣[(1 : ℤ)] γ =
+      ⇑(katoEisensteinF1 (a ᵥ* ((γ : SL(2, ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)))) := by
+  simp_rw [katoEisensteinF1_eq_katoEisensteinE1, coe_katoEisensteinE1_slash]
 
 /-- **Parity.** `E^(1)_(-a/N) = -E^(1)_(a/N)`. -/
-theorem katoEisensteinE₁_neg (a : Fin 2 → ZMod N) :
-    katoEisensteinE₁ (-a) = -katoEisensteinE₁ a := by
+@[simp]
+theorem katoEisensteinE1_neg (a : Fin 2 → ZMod N) :
+    katoEisensteinE1 (-a) = -katoEisensteinE1 a := by
   have h : (Pi.single (-a) 1 : (Fin 2 → ZMod N) → ℂ) =
       fun x ↦ (Pi.single a 1 : (Fin 2 → ZMod N) → ℂ) (-x) := by
     ext x
     simp [Pi.single_apply, neg_eq_iff_eq_neg]
   refine DFunLike.coe_injective ?_
-  rw [coe_katoEisensteinE₁, FunLike.coe_neg, coe_katoEisensteinE₁, h, weightedE1_comp_neg,
+  rw [coe_katoEisensteinE1, FunLike.coe_neg, coe_katoEisensteinE1, h, weightedE1_comp_neg,
     smul_neg]
 
 end TauCeti.EisensteinSeries

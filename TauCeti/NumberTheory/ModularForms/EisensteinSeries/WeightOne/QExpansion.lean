@@ -66,6 +66,36 @@ namespace TauCeti.EisensteinSeries
 
 variable {u v N : ℕ} [NeZero N] (ψ : DirichletCharacter ℂ u) (φ : DirichletCharacter ℂ v)
 
+/-- Reading `q`-coefficients off a double series: if `f τ - V` is the sum over `c, k ≥ 1` of
+`K w(c, k) q_h^(c k)`, then the constant `q_h`-coefficient of `f` is `V` and for `n ≥ 1` its
+`n`-th coefficient is `K ∑_{c k = n} w(c, k)`. -/
+private lemma qExpansion_coeff_of_hasSum_pnat {F : Type*} [FunLike F ℍ ℂ]
+    {Γ : Subgroup (GL (Fin 2) ℝ)} {k : ℤ} [ModularFormClass F Γ k] {f : F} {h : ℝ} (hh : 0 < h)
+    (hΓ : h ∈ Γ.strictPeriods) (V K : ℂ) (w : ℕ → ℕ → ℂ)
+    (hf : ∀ τ : ℍ, HasSum (fun p : ℕ+ × ℕ+ ↦
+      K * w p.1 p.2 * Function.Periodic.qParam h τ ^ ((p.1 : ℕ) * p.2)) (f τ - V)) (n : ℕ) :
+    (qExpansion h f).coeff n =
+      if n = 0 then V else K * ∑ x ∈ n.divisorsAntidiagonal, w x.1 x.2 := by
+  set a : ℕ → ℂ := fun n ↦ ∑ x ∈ n.divisorsAntidiagonal, w x.1 x.2 with ha
+  refine (ModularFormClass.qExpansion_coeff_unique (c := fun n ↦ if n = 0 then V else K * a n)
+    hh hΓ (fun τ ↦ ?_) n).symm
+  set q := Function.Periodic.qParam h τ
+  -- regroup the double series by `n = c k`; each group carries `q ^ n`
+  have hgroup (n : ℕ+) : ∑ x ∈ (n : ℕ).divisorsAntidiagonal, K * w x.1 x.2 * q ^ (x.1 * x.2) =
+      K * a n * q ^ (n : ℕ) := by
+    rw [ha, Finset.mul_sum, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun x hx ↦ ?_
+    rw [(Nat.mem_divisorsAntidiagonal.mp hx).1]
+  have H := (hf τ).sum_divisorsAntidiagonal (f := fun c k ↦ K * w c k * q ^ (c * k))
+  simp_rw [hgroup] at H
+  have H' := (hasSum_pnat_iff (f := fun n : ℕ ↦ K * a n * q ^ n)).mp H
+  convert! H'.add (hasSum_ite_eq 0 V) using 1
+  · ext m
+    rcases eq_or_ne m 0 with rfl | hm
+    · simp [a]
+    · simp [hm]
+  · simp [a]
+
 /-- **The `q`-expansion of a weighted weight-one series at the period `N`.** In
 `q_N = e^(2π i z / N)`, the constant coefficient of `E₁^W` is its value at `i∞`
 (`valueAtInfty_weightedE1`), and for `n ≥ 1` its `n`-th coefficient is
@@ -77,44 +107,20 @@ theorem qExpansion_weightedE1MF_coeff (W : (Fin 2 → ZMod N) → ℂ) (n : ℕ)
       if n = 0 then valueAtInfty (weightedE1 W)
       else -2 * π * I / N * ∑ x ∈ n.divisorsAntidiagonal,
         𝓕 (fun d ↦ W ![(x.1 : ZMod N), d] - W ![-(x.1 : ZMod N), -d]) (-(x.2 : ZMod N)) := by
-  set K : ℂ := -2 * π * I / N
-  set V := valueAtInfty (weightedE1 W)
-  set w : ℕ → ℕ → ℂ := fun c k ↦
-    𝓕 (fun d ↦ W ![(c : ZMod N), d] - W ![-(c : ZMod N), -d]) (-(k : ZMod N))
   -- the inner sums of the double series are discrete Fourier coefficients
   have hw (c k : ℕ) : ∑ j, (W ![(c : ZMod N), j] - W ![-(c : ZMod N), -j]) *
-      stdAddChar ((k : ZMod N) * j) = w c k := by
-    simp only [w]
+      stdAddChar ((k : ZMod N) * j) =
+        𝓕 (fun d ↦ W ![(c : ZMod N), d] - W ![-(c : ZMod N), -d]) (-(k : ZMod N)) := by
     rw [dft_apply]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [smul_eq_mul, mul_comm, mul_neg, neg_neg, mul_comm j]
-  set a : ℕ → ℂ := fun n ↦ ∑ x ∈ n.divisorsAntidiagonal, w x.1 x.2 with ha
-  set b : ℕ → ℂ := fun n ↦ if n = 0 then V else K * a n
-  suffices h : ∀ τ : ℍ, HasSum (fun m ↦ b m • Function.Periodic.qParam N τ ^ m)
-      (weightedE1MF W τ) from
-    (ModularFormClass.qExpansion_coeff_unique (Nat.cast_pos.mpr (NeZero.pos N))
-      (by simp [CongruenceSubgroup.strictPeriods_Gamma]) h n).symm
-  intro τ
-  set q := cexp (2 * π * I * τ / N)
-  have hq : Function.Periodic.qParam N τ = q := by
-    simp [Function.Periodic.qParam, q]
-  -- regroup the double series by `n = c k`; each group carries `q ^ n`
-  have hgroup (n : ℕ+) : ∑ x ∈ (n : ℕ).divisorsAntidiagonal, K * w x.1 x.2 * q ^ (x.1 * x.2) =
-      K * a n * q ^ (n : ℕ) := by
-    rw [ha, Finset.mul_sum, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun x hx ↦ ?_
-    rw [(Nat.mem_divisorsAntidiagonal.mp hx).1]
-  have H0 := hasSum_weightedE1_sub_valueAtInfty W τ
-  simp only [hw] at H0
-  have H := H0.sum_divisorsAntidiagonal (f := fun c k ↦ K * w c k * q ^ (c * k))
-  simp_rw [hgroup] at H
-  have H' := (hasSum_pnat_iff (f := fun n : ℕ ↦ K * a n * q ^ n)).mp H
-  convert! H'.add (hasSum_ite_eq 0 V) using 1
-  · ext m
-    rcases eq_or_ne m 0 with rfl | hm
-    · simp [b, a, hq]
-    · simp [b, hm, hq]
-  · simp [V, a]
+  refine qExpansion_coeff_of_hasSum_pnat (f := weightedE1MF W) (Nat.cast_pos.mpr (NeZero.pos N))
+    (by simp [CongruenceSubgroup.strictPeriods_Gamma]) _ _
+    (fun c k ↦ 𝓕 (fun d ↦ W ![(c : ZMod N), d] - W ![-(c : ZMod N), -d]) (-(k : ZMod N)))
+    (fun τ ↦ ?_) n
+  have hq : Function.Periodic.qParam N τ = cexp (2 * π * I * τ / N) := by
+    simp [Function.Periodic.qParam]
+  simpa only [hq, hw, coe_weightedE1MF] using hasSum_weightedE1_sub_valueAtInfty W τ
 
 /-- Under the weight-one parity `ψ(-1) φ(-1) = -1`, the odd part of the character weight at
 `(c, j)` is `2 ψ(c / v) φ⁻¹(j)` if `v ∣ c`, and `0` otherwise. -/
@@ -233,36 +239,12 @@ theorem qExpansion_charE1MF_coeff [NeZero v] (huv : u * v ∣ N) (hpar : ψ (-1)
           else π * I * (2 * (a 0).val / N - 1)
       else 2 * (-2 * π * I) / v *
         ∑ x ∈ n.divisorsAntidiagonal, ψ x.1 * 𝓕 ⇑(φ⁻¹) (-(x.2 : ZMod v)) := by
-  set K : ℂ := 2 * (-2 * π * I) / v
-  set V := valueAtInfty (weightedE1 (charWeight N ψ φ))
-  set a : ℕ → ℂ := fun n ↦ ∑ x ∈ n.divisorsAntidiagonal, ψ x.1 * 𝓕 ⇑(φ⁻¹) (-(x.2 : ZMod v))
-    with ha
-  set b : ℕ → ℂ := fun n ↦ if n = 0 then V else K * a n
-  suffices h : ∀ τ : ℍ, HasSum (fun m ↦ b m • Function.Periodic.qParam 1 τ ^ m)
-      (charE1MF ψ φ huv τ) by
-    rw [← ModularFormClass.qExpansion_coeff_unique one_pos
-      (TauCeti.one_mem_strictPeriods_Gamma1_map N) h n]
-    simp only [b, V, valueAtInfty_weightedE1, a, K]
-  intro τ
-  set q := cexp (2 * π * I * τ)
-  have hq : Function.Periodic.qParam 1 τ = q := by
-    simp [Function.Periodic.qParam, q]
-  -- regroup the double series by `n = c m`; each group carries `q ^ n`
-  have hgroup (n : ℕ+) : ∑ x ∈ (n : ℕ).divisorsAntidiagonal,
-      K * (ψ x.1 * 𝓕 ⇑(φ⁻¹) (-(x.2 : ZMod v))) * q ^ (x.1 * x.2) = K * a n * q ^ (n : ℕ) := by
-    rw [ha, Finset.mul_sum, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun x hx ↦ ?_
-    rw [(Nat.mem_divisorsAntidiagonal.mp hx).1]
-  have H := (hasSum_charE1MF ψ φ huv hpar τ).sum_divisorsAntidiagonal
-    (f := fun c m ↦ K * (ψ c * 𝓕 ⇑(φ⁻¹) (-(m : ZMod v))) * q ^ (c * m))
-  simp_rw [hgroup] at H
-  have H' := (hasSum_pnat_iff (f := fun n : ℕ ↦ K * a n * q ^ n)).mp H
-  convert! H'.add (hasSum_ite_eq 0 V) using 1
-  · ext m
-    rcases eq_or_ne m 0 with rfl | hm
-    · simp [b, a, hq]
-    · simp [b, hm, hq]
-  · simp [a, V]
+  rw [qExpansion_coeff_of_hasSum_pnat one_pos (TauCeti.one_mem_strictPeriods_Gamma1_map N)
+    (valueAtInfty (weightedE1 (charWeight N ψ φ))) (2 * (-2 * π * I) / v)
+    (fun c m ↦ ψ c * 𝓕 ⇑(φ⁻¹) (-(m : ZMod v))) (fun τ ↦ ?_) n, valueAtInfty_weightedE1]
+  have hq : Function.Periodic.qParam 1 τ = cexp (2 * π * I * τ) := by
+    simp [Function.Periodic.qParam]
+  simpa only [hq] using hasSum_charE1MF ψ φ huv hpar τ
 
 /-- **The `q`-expansion of the weight-one Eisenstein series with character, for primitive `φ`.**
 Under the hypotheses of `qExpansion_charE1MF_coeff`, the Fourier transform of `φ⁻¹` is a multiple
