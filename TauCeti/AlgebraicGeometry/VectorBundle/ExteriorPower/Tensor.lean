@@ -72,8 +72,9 @@ theorem exteriorPower_tensor_hom_ext {A B : X.Modules} [A.IsLocallyFree]
         (B.exteriorPowerSections U b (ModuleCat.exteriorPower.mk w))
         (A.exteriorPowerSections U a (ModuleCat.exteriorPower.mk v)))) :
     φ = ψ :=
-  hom_ext_of_isAffineOpen fun U hU ↦ congrArg (forget₂ _ AddCommGrpCat).map <|
-      show (sectionsFunctor U).map φ = (sectionsFunctor U).map ψ by
+  hom_ext_of_isAffineOpen fun U hU ↦ by
+    rw [← forget₂_map_sectionsFunctor_map, ← forget₂_map_sectionsFunctor_map]
+    refine congrArg (forget₂ _ AddCommGrpCat).map ?_
     refine (epi_exteriorPowerSections_tensorHom_μ hU a b).left_cancellation _ _
       (ModuleCat.exteriorPower.tensor_hom_ext (R := Γ(X, U)) fun v w ↦ ?_)
     -- `tmulRight` is the tensor map `μ` of the sections functor applied to a pure tensor.
@@ -98,8 +99,9 @@ theorem exteriorPower_tensor_tensor_hom_ext {A P Q : X.Modules} [A.IsLocallyFree
         (tmulRight D[a,A] (L := D[p,P]) (P.exteriorPowerSections U p (ModuleCat.exteriorPower.mk w))
           (A.exteriorPowerSections U a (ModuleCat.exteriorPower.mk v))))) :
     φ = ψ :=
-  hom_ext_of_isAffineOpen fun U hU ↦ congrArg (forget₂ _ AddCommGrpCat).map <|
-      show (sectionsFunctor U).map φ = (sectionsFunctor U).map ψ by
+  hom_ext_of_isAffineOpen fun U hU ↦ by
+    rw [← forget₂_map_sectionsFunctor_map, ← forget₂_map_sectionsFunctor_map]
+    refine congrArg (forget₂ _ AddCommGrpCat).map ?_
     have hAP := (ModuleCat.epi_iff_surjective _).1
       (epi_exteriorPowerSections_tensorHom_μ (A := A) (B := P) hU a p)
     have hπ : Epi ((((A.exteriorPowerSections U a ⊗ₘ P.exteriorPowerSections U p) ≫

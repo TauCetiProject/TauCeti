@@ -196,7 +196,10 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.epi_of_surjective_on_affineO
 theorem _root_.AlgebraicGeometry.Scheme.Modules.hom_ext_of_isAffineOpen {M N : X.Modules}
     {f g : M ⟶ N} (h : ∀ U : X.Opens, IsAffineOpen U → f.app U = g.app U) : f = g :=
   SheafOfModules.hom_ext_of_isBasis (B := fun U : X.affineOpens ↦ (U : X.Opens))
-    (by simpa using X.isBasis_affineOpens) fun U ↦ ConcreteCategory.congr_hom (h U U.property)
+    (by simpa using X.isBasis_affineOpens)
+    -- `hom_ext_of_isBasis` compares the underlying maps `f.val.app (op U)` of sheaves of modules;
+    -- `Hom.app f U` is that map seen through `forget₂`, so the two agree definitionally.
+    fun U ↦ ConcreteCategory.congr_hom (h U U.property)
 
 /-- A morphism of `𝒪_X`-modules commutes with restriction of sections. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.naturality_apply {M N : X.Modules}
