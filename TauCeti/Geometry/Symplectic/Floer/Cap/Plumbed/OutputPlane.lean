@@ -78,56 +78,13 @@ public section
 
 noncomputable section
 
-open Filter Set Topology CategoryTheory AlgebraicTopology Bornology
+open Filter Set Topology CategoryTheory AlgebraicTopology
   TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
 open TauCeti.Complex (realChart realChart_apply realChart_equivRealProdCLM
   equivRealProdCLM_symm_realChart contDiffAt_realChart_of_real)
 open scoped Real unitInterval Topology.Homotopy
 
 namespace TauCeti.Floer
-
-/-! ### Radial clamps about `0` -/
-
-section Clamp
-
-/-- Pulling the outside of a circle of radius `a > b > 1` about `0` onto it, the identity on the
-disc of radius `b`, keeps the points of the pair of pants `ℂ ∖ {0, 1}` in the pair of pants. -/
-private theorem radialClamp_zero_ne_zero_and_ne_one {a b : ℝ} (hb : 1 < b) (hba : b < a) {w : ℂ}
-    (hw : w ≠ 0 ∧ w ≠ 1) : radialClamp 0 a b w ≠ 0 ∧ radialClamp 0 a b w ≠ 1 := by
-  rcases le_or_gt ‖w‖ b with h | h
-  · rwa [radialClamp_of_one_le ((one_le_div_of_neg (by linarith)).2 (by simpa using h))]
-  · have hn := lt_norm_radialClamp_sub (c := (0 : ℂ)) hba (by simpa using h)
-    rw [sub_zero] at hn
-    exact ne_zero_and_ne_one_of_one_lt_norm (by linarith)
-
-/-- A radial clamp about `0` to the circle `s_∞ = h` moves the point `φ_∞(s, t)` of the output end,
-on the side of that circle where the clamp is constant along its ray, onto `φ_∞(h, t)`. -/
-private theorem realChart_radialClamp_endChart_inf {h b s : ℝ}
-    (hs : (inf.endRadius s - inf.endRadius h) / (b - inf.endRadius h) ≤ 0) (t : ℝ) :
-    realChart (radialClamp inf.endCenter (inf.endRadius h) b) (endChart inf (s, t)) =
-      endChart inf (h, t) := by
-  rw [endChart_mk, endChart_mk, realChart_apply, ContinuousLinearEquiv.symm_apply_apply,
-    radialClamp_cylindricalEndLift (by simpa using hs)]
-  simp
-
-/-- The inversion `w ↦ 2 / w`, read in real coordinates, sends the punctured neighbourhoods of `0`
-to the point at infinity. -/
-private theorem tendsto_realChart_coordInv_inf :
-    Tendsto (realChart inf.coordInv) (𝓝[≠] 0) (cocompact (ℝ × ℝ)) := by
-  have h₁ : Tendsto Complex.equivRealProdCLM.symm (𝓝[≠] 0) (𝓝[≠] 0) := by
-    refine (Complex.equivRealProdCLM.symm.toHomeomorph.map_punctured_nhds_eq 0).le.trans_eq ?_
-    rw [ContinuousLinearEquiv.coe_toHomeomorph, map_zero]
-  have h₂ : Tendsto inf.coordInv (𝓝[≠] 0) (cobounded ℂ) := by
-    rw [← tendsto_norm_atTop_iff_cobounded, coordInv_inf]
-    refine ((tendsto_norm_cobounded_atTop.comp tendsto_inv₀_nhdsNE_zero).const_mul_atTop
-      two_pos).congr fun w ↦ ?_
-    simp [div_eq_mul_inv]
-  have h₃ : Tendsto Complex.equivRealProdCLM (cobounded ℂ) (cocompact (ℝ × ℝ)) := by
-    rw [Metric.cobounded_eq_cocompact]
-    exact Complex.equivRealProdCLM.toHomeomorph.isClosedEmbedding.tendsto_cocompact
-  exact (h₃.comp (h₂.comp h₁)).congr fun z ↦ (realChart_apply _ z).symm
-
-end Clamp
 
 /-! ### The two halves -/
 
@@ -187,7 +144,8 @@ omit [TopologicalSpace X] in
 takes the value of `u` at the height `h`, at the same angle. -/
 theorem outputReceivingMap_endChart_of_le {s : ℝ} (hs : s ≤ h) (t : ℝ) :
     outputReceivingMap h u (endChart inf (s, t)) = u (endChart inf (h, t)) := by
-  rw [outputReceivingMap_apply, realChart_radialClamp_endChart_inf]
+  rw [outputReceivingMap_apply, endChart_eq_realChart,
+    realChart_radialClamp_realChart_cylindricalEndLift]
   exact div_nonpos_of_nonneg_of_nonpos
     (sub_nonneg.2 ((inf.endRadius_le_endRadius_iff).2 hs))
     (sub_nonpos.2 ((inf.endRadius_le_endRadius_iff).2 (by linarith)))
@@ -202,7 +160,7 @@ theorem endLoopMap_positive_outputPlaneMap_of_le (y : X) {s : ℝ} (hs : h ≤ s
     EmbeddingLike.map_ne_zero_iff.2 (PSSPlane.positive.cylindricalEndLift_ne_zero _)
   rw [PSSPlane.endLoopMap_apply, outputPlaneMap_of_ne_zero u y hne, realChart_equivRealProdCLM,
     PSSPlane.coordInv_inf_cylindricalEndLift_positive, PSSPlane.endSign_positive, one_mul,
-    ← endChart_mk, realChart_radialClamp_endChart_inf]
+    ← endChart_mk, endChart_eq_realChart, realChart_radialClamp_realChart_cylindricalEndLift]
   exact div_nonpos_of_nonpos_of_nonneg
     (sub_nonpos.2 ((inf.endRadius_le_endRadius_iff).2 hs))
     (sub_nonneg.2 ((inf.endRadius_le_endRadius_iff).2 (by linarith)))
@@ -240,8 +198,8 @@ theorem continuousOn_outputReceivingMap (hh : h ≤ -1) :
   refine hu.comp (fun z hz ↦ ?_) fun z hz ↦ ?_
   · exact (contDiffAt_realChart_of_real (n := 0) (contDiffAt_radialClamp _ _ _
       (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) inf))).continuousAt.continuousWithinAt
-  · rw [mem_thricePuncturedSphereReal_iff, equivRealProdCLM_symm_realChart, endCenter_inf]
-    exact radialClamp_zero_ne_zero_and_ne_one (by linarith) hab
+  · rw [mem_thricePuncturedSphereReal_iff, equivRealProdCLM_symm_realChart]
+    exact radialClamp_endCenter_inf_ne_zero_and_ne_one (by linarith) hab
       (mem_thricePuncturedSphereReal_iff.1 hz)
 
 omit hu in
@@ -280,7 +238,12 @@ private theorem continuousAt_outputPlaneMap_zero {y : X}
     (hy : Tendsto u (cocompact (ℝ × ℝ)) (𝓝 y)) : ContinuousAt (outputPlaneMap h u y) 0 := by
   have hab := (inf.endRadius_lt_endRadius_iff (x := h) (y := h - 1)).2 (by linarith)
   rw [outputPlaneMap, continuousAt_update_same]
-  refine (hy.comp tendsto_realChart_coordInv_inf).congr' ?_
+  -- the inversion `w ↦ 2 / w` sends the punctured neighbourhoods of `0` to the point at infinity
+  have hinv : Tendsto (realChart inf.coordInv) (𝓝[≠] 0) (cocompact (ℝ × ℝ)) :=
+    ((Homeomorph.smulOfNeZero (2 : ℝ) two_ne_zero).isClosedEmbedding.tendsto_cocompact.comp
+      TauCeti.Complex.tendsto_realChart_inv_nhdsNE_zero).congr fun w ↦ by
+        simp [realChart_apply, coordInv_inf, div_eq_mul_inv]
+  refine (hy.comp hinv).congr' ?_
   have hr : 0 < 2 / inf.endRadius (h - 1) := div_pos two_pos (inf.endRadius_pos _)
   have hball : Complex.equivRealProdCLM.symm ⁻¹' Metric.ball 0 (2 / inf.endRadius (h - 1)) ∈
       𝓝 (0 : ℝ × ℝ) :=
