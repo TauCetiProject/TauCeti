@@ -21,7 +21,9 @@ import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 
 The cyclotomic character `IsPrimitiveRoot.autToPow` records nothing but the power to which an
 automorphism raises the chosen primitive root, so it kills an automorphism exactly when that
-automorphism fixes the chosen primitive root.
+automorphism fixes the chosen primitive root, and it takes the value `-1` exactly when the
+automorphism inverts it. A multiplicative map inverting one primitive `n`-th root of unity inverts
+all `n`-th roots of unity.
 
 Over a normal extension of a field where `Φ_n` is irreducible, every coprime power of a
 primitive `n`-th root is attained by an automorphism. Indeed the two primitive roots have the
@@ -61,6 +63,10 @@ divisible by `p ^ r` as a product of differences with exponents prime to `p`.
   maps to `ζ ^ ℓ`, then `η` is a primitive `m`-th root of unity.
 * `IsPrimitiveRoot.autToPow_eq_one_iff`: the cyclotomic character kills an automorphism exactly
   when it fixes the chosen primitive root.
+* `IsPrimitiveRoot.autToPow_eq_neg_one_iff`: it sends an automorphism to `-1` exactly when the
+  automorphism inverts the chosen primitive root.
+* `IsPrimitiveRoot.forall_apply_eq_inv_iff`: a multiplicative map inverts all `n`-th roots of unity
+  as soon as it inverts a primitive one.
 * `IsPrimitiveRoot.coe_autToPow_eq_natCast_iff`: an automorphism has cyclotomic character `k`
   exactly when it raises the primitive root to the `k`-th power.
 * `IsPrimitiveRoot.cast_autToPow_eq_natCast_iff`: modulo a divisor `d` of the level, the
@@ -214,6 +220,25 @@ theorem _root_.IsPrimitiveRoot.autToPow_eq_one_iff {K M : Type*} [CommRing K] [C
     [IsDomain M] [Algebra K M] {m : ℕ} [NeZero m] {ζ : M} (hζ : IsPrimitiveRoot ζ m)
     (x : M ≃ₐ[K] M) : hζ.autToPow K x = 1 ↔ x ζ = ζ := by
   rw [← Units.val_eq_one, ← Nat.cast_one, hζ.coe_autToPow_eq_natCast_iff, pow_one]
+
+/-- **The cyclotomic character detects inverting `ζ`.** `autToPow` sends `x` to `-1` exactly when
+`x` inverts the chosen primitive root. -/
+theorem _root_.IsPrimitiveRoot.autToPow_eq_neg_one_iff {K M : Type*} [CommRing K] [Field M]
+    [Algebra K M] {m : ℕ} [NeZero m] {ζ : M} (hζ : IsPrimitiveRoot ζ m) (x : M ≃ₐ[K] M) :
+    hζ.autToPow K x = -1 ↔ x ζ = ζ⁻¹ := by
+  have hinv : ζ ^ (m - 1) = ζ⁻¹ := eq_inv_of_mul_eq_one_left <| by
+    rw [← pow_succ, Nat.sub_add_cancel (NeZero.pos m), hζ.pow_eq_one]
+  rw [Units.ext_iff, Units.val_neg, Units.val_one, ← hinv, ← hζ.coe_autToPow_eq_natCast_iff,
+    Nat.cast_sub (NeZero.pos m), ZMod.natCast_self, Nat.cast_one, zero_sub]
+
+/-- A multiplicative map inverts every `n`-th root of unity as soon as it inverts a primitive
+one. -/
+theorem _root_.IsPrimitiveRoot.forall_apply_eq_inv_iff {n : ℕ} [NeZero n] {M G : Type*} [Field M]
+    [FunLike G M M] [MonoidHomClass G M M] {ζ : M} (hζ : IsPrimitiveRoot ζ n) (σ : G) :
+    (∀ x : M, x ^ n = 1 → σ x = x⁻¹) ↔ σ ζ = ζ⁻¹ := by
+  refine ⟨fun h ↦ h ζ hζ.pow_eq_one, fun h x hx ↦ ?_⟩
+  obtain ⟨k, -, rfl⟩ := hζ.eq_pow_of_pow_eq_one hx
+  rw [map_pow, h, inv_pow]
 
 /-- **The cyclotomic character modulo a divisor.** Let `d ∣ m`. An automorphism has cyclotomic
 character congruent to `k` modulo `d` exactly when it raises the primitive `d`-th root of unity
