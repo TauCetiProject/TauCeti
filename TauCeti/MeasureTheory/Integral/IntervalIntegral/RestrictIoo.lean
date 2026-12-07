@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.MeasureTheory.Group.Measure
 import Mathlib.MeasureTheory.Function.L1Space.Integrable
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 
@@ -24,7 +25,13 @@ measure restricted to `(a, b)`. This file relates such data to interval integral
   convergence of the primitives `∫ₐᵗ` at every `t ∈ [a, b]`;
 * `TauCeti.intervalIntegral_congr_of_ae_eq`: interval integrals over `[s, t]`, with
   `a ≤ s ≤ t ≤ b`, of an expression in a function of time only see that function almost
-  everywhere on `(a, b)`.
+  everywhere on `(a, b)`;
+* `TauCeti.ae_restrict_Ioo_of_forall_lt`: a property that holds almost everywhere on `(a, b')`
+  for every `b' ∈ (a, b)` holds almost everywhere on `(a, b)`;
+* `TauCeti.measurePreserving_add_right_restrict_Ioo` and
+  `TauCeti.tendsto_add_right_nhdsGT_inf_ae`: translation in time maps Lebesgue measure on
+  `(a - c, b - c)` to Lebesgue measure on `(a, b)`, and right neighbourhoods of `a - c` to right
+  neighbourhoods of `a`, outside null sets.
 -/
 
 public section
@@ -75,5 +82,41 @@ theorem intervalIntegral_congr_of_ae_eq {X F : Type*} [NormedAddCommGroup F] [No
   filter_upwards [(ae_restrict_iff' measurableSet_Ioc).1 huv] with r hr hr'
   rw [uIoc_of_le hst] at hr'
   rw [hr ⟨hs.trans_lt hr'.1, hr'.2.trans ht⟩]
+
+/-- **Exhausting an interval from the right.** A property that holds almost everywhere on
+`(a, b')` for every `b' ∈ (a, b)` holds almost everywhere on `(a, b)`. -/
+theorem ae_restrict_Ioo_of_forall_lt {P : ℝ → Prop}
+    (h : ∀ b' ∈ Ioo a b, ∀ᵐ t ∂volume.restrict (Ioo a b'), P t) :
+    ∀ᵐ t ∂volume.restrict (Ioo a b), P t := by
+  have h' (n : ℕ) : ∀ᵐ t ∂volume, t ∈ Ioo a (b - 1 / ((n : ℝ) + 1)) → P t := by
+    by_cases hn : a < b - 1 / ((n : ℝ) + 1)
+    · have : 0 < 1 / ((n : ℝ) + 1) := by positivity
+      exact (ae_restrict_iff' measurableSet_Ioo).1 (h _ ⟨hn, by linarith⟩)
+    · exact .of_forall fun t ht ↦ absurd (ht.1.trans ht.2) hn
+  rw [ae_restrict_iff' measurableSet_Ioo]
+  filter_upwards [ae_all_iff.2 h'] with t ht htI
+  obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.2 htI.2)
+  exact ht n ⟨htI.1, by linarith⟩
+
+/-- **Translation in time.** Translation by `c` maps Lebesgue measure on `(a - c, b - c)` to
+Lebesgue measure on `(a, b)`. -/
+theorem measurePreserving_add_right_restrict_Ioo (a b c : ℝ) :
+    MeasurePreserving (· + c) (volume.restrict (Ioo (a - c) (b - c)))
+      (volume.restrict (Ioo a b)) := by
+  have h := (measurePreserving_add_right volume c).restrict_preimage (s := Ioo a b)
+    measurableSet_Ioo
+  rwa [preimage_add_const_Ioo] at h
+
+/-- Translation by `c` maps right neighbourhoods of `a - c` to right neighbourhoods of `a`, outside
+null sets. -/
+theorem tendsto_add_right_nhdsGT_inf_ae (a c : ℝ) :
+    Tendsto (· + c) (𝓝[>] (a - c) ⊓ ae volume) (𝓝[>] a ⊓ ae volume) := by
+  refine Tendsto.inf (tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _ ?_ ?_)
+    (measurePreserving_add_right volume c).quasiMeasurePreserving.tendsto_ae
+  · simpa only [sub_add_cancel] using
+      ((show Continuous fun t : ℝ ↦ t + c from continuous_id.add continuous_const).tendsto
+        (a - c)).mono_left nhdsWithin_le_nhds
+  · filter_upwards [self_mem_nhdsWithin] with t (ht : a - c < t)
+    exact show a < t + c by linarith
 
 end TauCeti
