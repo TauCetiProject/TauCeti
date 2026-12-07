@@ -29,9 +29,10 @@ representation `W` by `ρ`, preserving surjectivity of `periodComparison B E`.
   `Representation.mem_periodCocycles_comp_of_mem`,
   `Representation.mem_periodCocycles_comp_iff_exists_comp_of_tmul_injective`,
   `Representation.mem_periodCocycles_comp_iff_exists_comp`:
-  inclusion of coboundaries, functoriality under `G`-equivariant linear maps, and pullback
-  characterization along compatible monoid homomorphisms (over any commutative ring when
-  `v ↦ 1 ⊗ v` is injective, and in particular for flat `F`-modules with faithful `F`-action on `B`).
+  inclusion of coboundaries, functoriality under `G`-equivariant linear maps, pullback along
+  compatible monoid homomorphisms, and characterization of the cocycles of `ρ.comp φ` as such
+  pullbacks along surjective compatible `φ` (over any commutative ring when `v ↦ 1 ⊗ v` is
+  injective, and in particular for flat `F`-modules with faithful `F`-action on `B`).
 * `Representation.map_mul_of_mem_periodCocycles`, `Representation.map_one_of_mem_periodCocycles`:
   the `1`-cocycle identities when `B` is nontrivial.
 * `Representation.cocycleExtension`, `Representation.cocycleExtension_apply`: the extension
