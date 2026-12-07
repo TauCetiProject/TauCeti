@@ -818,6 +818,19 @@ theorem complexCutoffPullback_congr {e' : OpenPartialHomeomorph M E}
     · exact complexCutoffPullback_apply_of_notMem he'' _ _ hxs
   rw [hzero he ψ hx, hzero he' ψ' hx']
 
+/-- **Changing the chart of a real pullback.** If two charts have the same inverse on the support
+of the cutoff `ψ`, read as a test function on both chart targets, then pulling a real-valued
+function back through either chart gives the same function on `M`: the real part of
+`complexCutoffPullback_congr`. -/
+theorem cutoffPullback_congr {e' : OpenPartialHomeomorph M E}
+    (he' : e' ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M) {ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    {ψ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)} (hψ : (ψ : E → ℝ) = ψ')
+    (h : EqOn e.symm e'.symm (tsupport ψ)) :
+    e.cutoffPullback he ψ = e'.cutoffPullback he' ψ' := by
+  ext f : 1
+  rw [← ContMDiffMap.ofReal_re f, ← complexCutoffPullback_re, ← complexCutoffPullback_re,
+    complexCutoffPullback_congr he he' hψ h]
+
 omit [T2Space M] in
 /-- **Changing the chart of a pushforward.** If two charts have the same inverse on the support of
 the cutoff `φ`, read as a test function on both chart targets, then pushing forward through either
