@@ -59,22 +59,13 @@ def cyclicAnnihilator (M : FrobeniusModuleCat σ)
       SkewPolynomial.monomial j.val
         (-((cyclicBasis M hv).repr (M.frobenius^[finrank K M.carrier] v) j))
 
-private theorem coeff_finset_sum_skew {R : Type*} [Ring R] {ι : Type*} (s : Finset ι)
-    (f : ι → SkewPolynomial R) (k : ℕ) :
-    (∑ i ∈ s, f i).coeff k = ∑ i ∈ s, (f i).coeff k := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, SkewPolynomial.coeff_add, Finset.sum_insert ha, ih]
-
 @[simp]
 theorem cyclicAnnihilator_coeff_lt (M : FrobeniusModuleCat σ)
     {v : M.carrier} (hv : IsCyclicVector M v) (j : Fin (finrank K M.carrier)) :
     (cyclicAnnihilator M hv).coeff j.val =
       -((cyclicBasis M hv).repr (M.frobenius^[finrank K M.carrier] v) j) := by
   rw [cyclicAnnihilator, SkewPolynomial.coeff_add, SkewPolynomial.coeff_monomial,
-    coeff_finset_sum_skew, Finset.sum_eq_single j]
+    SkewPolynomial.coeff_finset_sum, Finset.sum_eq_single j]
   · simp [SkewPolynomial.coeff_monomial, j.isLt.ne.symm]
   · intro i _ hi
     simp [SkewPolynomial.coeff_monomial, Fin.val_ne_of_ne hi]
@@ -85,7 +76,7 @@ theorem cyclicAnnihilator_coeff_finrank (M : FrobeniusModuleCat σ)
     {v : M.carrier} (hv : IsCyclicVector M v) :
     (cyclicAnnihilator M hv).coeff (finrank K M.carrier) = 1 := by
   rw [cyclicAnnihilator, SkewPolynomial.coeff_add, SkewPolynomial.coeff_monomial,
-    coeff_finset_sum_skew, Finset.sum_eq_zero]
+    SkewPolynomial.coeff_finset_sum, Finset.sum_eq_zero]
   · simp
   · intro j _
     simp [SkewPolynomial.coeff_monomial, j.isLt.ne]
@@ -95,7 +86,7 @@ theorem cyclicAnnihilator_coeff_gt (M : FrobeniusModuleCat σ)
     {v : M.carrier} (hv : IsCyclicVector M v) {k : ℕ} (hk : finrank K M.carrier < k) :
     (cyclicAnnihilator M hv).coeff k = 0 := by
   rw [cyclicAnnihilator, SkewPolynomial.coeff_add, SkewPolynomial.coeff_monomial,
-    coeff_finset_sum_skew, Finset.sum_eq_zero]
+    SkewPolynomial.coeff_finset_sum, Finset.sum_eq_zero]
   · simp [hk.ne]
   · intro j _
     simp [SkewPolynomial.coeff_monomial, (j.isLt.trans hk).ne]
@@ -165,7 +156,7 @@ private theorem skewPolynomial_eq_sum_of_coeff_ge {R : Type*} [Ring R] {n : ℕ}
     rem = ∑ j : Fin n, SkewPolynomial.monomial j.val (rem.coeff j.val) := by
   apply SkewPolynomial.ext
   intro k
-  rw [coeff_finset_sum_skew]
+  rw [SkewPolynomial.coeff_finset_sum]
   by_cases hk : k < n
   · rw [Finset.sum_eq_single ⟨k, hk⟩]
     · simp [SkewPolynomial.coeff_monomial]
@@ -659,7 +650,7 @@ theorem cyclicAnnihilator_companionModule (σ : K →+* K) {n : ℕ} (hn : 0 < n
   have hfin : finrank K M.carrier = n := @Module.finrank_fin_fun K _ _ n
   apply SkewPolynomial.ext
   intro k
-  rw [SkewPolynomial.coeff_add, coeff_finset_sum_skew]
+  rw [SkewPolynomial.coeff_add, SkewPolynomial.coeff_finset_sum]
   rcases lt_trichotomy k n with hk | rfl | hk
   · rw [cyclicAnnihilator_companionModule_coeff_lt σ hn c hc hk, SkewPolynomial.coeff_monomial,
       Finset.sum_eq_single ⟨k, hk⟩]

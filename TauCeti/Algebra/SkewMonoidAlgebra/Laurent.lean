@@ -539,16 +539,16 @@ end SkewMonoidAlgebra
 
 namespace SkewPolynomial
 
+/-- Taking the `j`-th coefficient of a finite sum of skew polynomials commutes with the sum. -/
+theorem coeff_finset_sum {R ι : Type*} [Semiring R] (s : Finset ι) (f : ι → SkewPolynomial R)
+    (j : ℕ) : (∑ x ∈ s, f x).coeff j = ∑ x ∈ s, (f x).coeff j := by
+  change SkewMonoidAlgebra.coeffAddEquiv (∑ x ∈ s, f x) (ofAdd j) =
+    ∑ x ∈ s, SkewMonoidAlgebra.coeffAddEquiv (f x) (ofAdd j)
+  rw [map_sum, Finsupp.finsetSum_apply]
+
 section MonicDiv
 
 variable {R : Type*} [Ring R] [MulSemiringAction (Multiplicative ℕ) R]
-
-private theorem coeff_finset_sum {R : Type*} [Ring R] (s : Finset ℕ) (f : ℕ → SkewPolynomial R)
-    (j : ℕ) : (∑ x ∈ s, f x).coeff j = ∑ x ∈ s, (f x).coeff j := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => simp [Finset.sum_insert ha, coeff_add, ih]
 
 /-- The `j`-th coefficient of `monomial m a * p` vanishes below `m` and equals
 `a * φ^[m] (p.coeff (j - m))` at `j ≥ m`. -/

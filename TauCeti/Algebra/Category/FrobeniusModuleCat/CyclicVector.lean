@@ -12,7 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.Determinant.Pencil
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.LinearAlgebra.LinearIndependent.Basic
+import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 
 /-!
 # Cyclic vectors for finite-dimensional difference modules
@@ -108,15 +108,6 @@ end Definition
 
 section Helpers
 
-private theorem frobenius_iterate_add {K : Type u} [Field K] {σ : K →+* K}
-    (M : FrobeniusModuleCat σ) (k : ℕ) (x y : M.carrier) :
-    M.frobenius^[k] (x + y) = M.frobenius^[k] x + M.frobenius^[k] y := by
-  induction k generalizing x y with
-  | zero => simp
-  | succ k ih =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply',
-      Function.iterate_succ_apply', ih, map_add]
-
 private theorem frobenius_iterate_smul {K : Type u} [Field K] {σ : K →+* K}
     (M : FrobeniusModuleCat σ) (k : ℕ) (a : K) (x : M.carrier) :
     M.frobenius^[k] (a • x) = (σ ^ k) a • M.frobenius^[k] x := by
@@ -125,24 +116,6 @@ private theorem frobenius_iterate_smul {K : Type u} [Field K] {σ : K →+* K}
   | succ k ih =>
     rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih, map_smulₛₗ, pow_succ']
     rfl
-
-private theorem ringEquiv_coe_pow {K : Type*} [Ring K] (σ : K ≃+* K) (k : ℕ) (x : K) :
-    ((σ : K →+* K) ^ k) x = (σ ^ k) x := by
-  induction k generalizing x with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ, pow_succ]
-    change ((σ : K →+* K) ^ k) (σ x) = (σ ^ k) (σ x)
-    exact ih (σ x)
-
-private theorem ringEquiv_pow_fix {K : Type*} [Field K] (σ : K ≃+* K) {t : K}
-    (ht : σ t = t) (k : ℕ) : ((σ : K →+* K) ^ k) t = t := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ]
-    change ((σ : K →+* K) ^ k) (σ t) = t
-    rw [ht, ih]
 
 /-- In any minimal linear dependence `Φʳ(v) = ∑_{j < r} dⱼ Φʲ(v)` over an invertible shift `σ`,
 the coefficient `d₀` of `v` is nonzero. -/
@@ -256,29 +229,6 @@ private theorem det_krylovBase_updateCol_ne_last {K : Type*} [Field K] {r : ℕ}
     exact hπ (perm_eq_swap_of_krylov_nz A hcol hlast_diag j y π hnz)
   · simp
 
-private theorem linearIndependent_snoc {K : Type*} {V : Type*} [Field K] [AddCommGroup V]
-    [Module K V] {r : ℕ} {f : Fin r → V} {w : V} (hv : LinearIndependent K f)
-    (hw : w ∉ Submodule.span K (Set.range f)) :
-    LinearIndependent K (Fin.snoc f w) := by
-  rw [Fintype.linearIndependent_iff]
-  intro c hc
-  rw [Fin.sum_univ_castSucc] at hc
-  simp only [Fin.snoc_castSucc, Fin.snoc_last] at hc
-  have hc_last : c (Fin.last r) = 0 := by
-    by_contra hnz
-    apply hw
-    have hmul : c (Fin.last r) • w = ∑ i : Fin r, (-c i.castSucc) • f i := by
-      rw [eq_neg_of_add_eq_zero_right hc, ← Finset.sum_neg_distrib]
-      refine Finset.sum_congr rfl fun i _ ↦ (neg_smul (c i.castSucc) (f i)).symm
-    have hw_eq : w = (c (Fin.last r))⁻¹ • ∑ i : Fin r, (-c i.castSucc) • f i := by
-      rw [← hmul, inv_smul_smul₀ hnz]
-    rw [hw_eq]
-    exact Submodule.smul_mem _ _ (Submodule.sum_mem _ fun i _ ↦
-      Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩))
-  rw [hc_last, zero_smul, add_zero] at hc
-  have hc_cast := Fintype.linearIndependent_iff.mp hv (fun i ↦ c i.castSucc) hc
-  exact Fin.lastCases hc_last hc_cast
-
 private theorem linearIndependent_ringEquiv_pow {K : Type u} [Field K] (σ : K ≃+* K) {r : ℕ}
     (hord : ∀ k : ℕ, 0 < k → k ≤ r → σ ^ k ≠ 1) :
     LinearIndependent K fun j : Fin (r + 1) ↦ ⇑(((σ : K →+* K) ^ j.val).toMonoidHom) := by
@@ -290,7 +240,8 @@ private theorem linearIndependent_ringEquiv_pow {K : Type u} [Field K] (σ : K �
     apply (σ ^ a.val).injective
     have heq : ((σ : K →+* K) ^ a.val) x = ((σ : K →+* K) ^ b.val) x :=
       DFunLike.congr_fun hab x
-    rw [ringEquiv_coe_pow, ringEquiv_coe_pow] at heq
+    rw [RingHom.coe_pow, RingHom.coe_pow, RingHom.coe_coe, ← RingAut.coe_pow,
+      ← RingAut.coe_pow] at heq
     change (σ ^ a.val) ((σ ^ (b.val - a.val)) x) = (σ ^ a.val) x
     have hmul : (σ ^ a.val) ((σ ^ (b.val - a.val)) x) = (σ ^ (a.val + (b.val - a.val))) x := by
       rw [pow_add]; rfl
@@ -359,7 +310,7 @@ private theorem exists_krylov_proj {K : Type u} [Field K] {σ : K →+* K}
     omega
   obtain ⟨w, hw⟩ := hw_ex
   let base : Fin (r + 1) → M.carrier := Fin.snoc (fun i : Fin r ↦ M.frobenius^[i.val] v) w
-  have hbase : LinearIndependent K base := linearIndependent_snoc hv hw
+  have hbase : LinearIndependent K base := hv.finSnoc hw
   let s := Basis.span hbase
   obtain ⟨ψ, hψ⟩ := LinearMap.exists_extend s.equivFun.toLinearMap
   have hψ_base (j : Fin (r + 1)) : ψ (base j) = Pi.single j 1 := by
@@ -406,9 +357,11 @@ private theorem exists_krylov_linearIndependent_succ {K : Type u} [Field K] {σ 
   have hcol_eq : (t • B + A).col =
       fun j : Fin (r + 1) ↦ ψ (M.frobenius^[j.val] (v + (t * a) • w)) := by
     ext j i
-    have htfix : ((σ : K →+* K) ^ j.val) t = t := ringEquiv_pow_fix σ ht_fix j.val
+    have htfix : ((σ : K →+* K) ^ j.val) t = t := by
+      rw [RingHom.coe_pow]
+      exact Function.iterate_fixed ht_fix j.val
     simp only [Matrix.col_apply, Matrix.add_apply, Matrix.smul_apply, B, A, Matrix.of_apply,
-      smul_eq_mul, frobenius_iterate_add, frobenius_iterate_smul, map_mul, map_add, map_smul,
+      smul_eq_mul, iterate_map_add M.frobenius, frobenius_iterate_smul, map_mul, map_add, map_smul,
       Pi.add_apply, Pi.smul_apply, htfix]
     ring
   exact ⟨v + (t * a) • w, (hcol_eq ▸ linearIndependent_cols_of_det_ne_zero hdet).of_comp ψ⟩
@@ -459,7 +412,7 @@ theorem exists_cyclicVector {K : Type u} [Field K] {σ : K ≃+* K}
         Fin.snoc (fun i : Fin r ↦ M.frobenius^[i.val] v) (M.frobenius^[r] v) :=
       funext (Fin.lastCases (by simp) (by simp))
     exact hnot (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), v,
-      hsnoc ▸ linearIndependent_snoc hv hnotmem⟩)
+      hsnoc ▸ hv.finSnoc hnotmem⟩)
   exact hnot (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega),
     exists_krylov_linearIndependent_succ M hr_pos hr_lt v hv hmem hinf
       fun k hk0 hkr ↦ hord k hk0 (lt_of_le_of_lt hkr hr_lt)⟩)
