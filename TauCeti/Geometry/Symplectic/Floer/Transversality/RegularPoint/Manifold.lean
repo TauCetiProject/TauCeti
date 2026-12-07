@@ -53,7 +53,7 @@ cylinders in a manifold; `TauCeti.Floer.isOpen_regularPoints` and
   where `∂ₛu ≠ 0` (`TauCeti.exists_continuousOn_slice_eq_of_forall_exists_ne`). Read in the chart
   at the common value `u(φ(s, t), t) = u(s, t)`, the Floer equation at the two points has the same
   data, so `φ(s, t) = s + c` (`TauCeti.Floer.hasFDerivAt_fst_of_fderiv_stdComplexLineImag_sub`,
-  `TauCeti.Floer.exists_eventually_eq_add_of_hasFDerivAt_sub_fst`).
+  `TauCeti.Floer.exists_eventually_eq_add_of_hasFDerivAt_fst`).
   Then `u` agrees with its translate by `c` on an open set, hence everywhere by unique continuation
   (`TauCeti.SmoothTwoForm.periodic_of_isComplexLinearMap_perturbedMFDeriv_of_eqOn`), and a periodic
   slice with limits at both ends only takes the values of the asymptotic orbits.
@@ -235,14 +235,14 @@ private theorem fderiv_extChartAt_comp_stdComplexLineImag_sub {z : ℝ × ℝ}
 /-- **A continuous competitor on the slices of a Floer cylinder is a translate to first order.**
 Let `u` be a `C¹` solution of the Floer equation `∂ₛu + J_t(u)(∂ₜu - X_{H_t}(u)) = 0`, and let `φ`
 be continuous on an open set `W`, with `u(φ(w), w.2) = u(w)` for `w ∈ W`. At a point `z ∈ W` with
-`∂ₛu(φ(z), z.2) ≠ 0`, the function `w ↦ φ(w) - w.1` has derivative zero. -/
-private theorem hasFDerivAt_sub_fst_of_forall_slice_eq (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+`∂ₛu(φ(z), z.2) ≠ 0`, the function `φ` has derivative `(s, t) ↦ s`. -/
+private theorem hasFDerivAt_fst_of_forall_slice_eq (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
     (hF : ∀ z, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z.2 (u z))
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun z ↦ Hm z.2) u z).toLinearMap)
     {φ : ℝ × ℝ → ℝ} {W : Set (ℝ × ℝ)} (hW : IsOpen W) (hφc : ContinuousOn φ W)
     (hφu : ∀ w ∈ W, u (φ w, w.2) = u w) {z : ℝ × ℝ} (hz : z ∈ W)
     (hφG : mfderiv 𝓘(ℝ, ℝ × ℝ) I u (φ z, z.2) stdComplexLineReal ≠ 0) :
-    HasFDerivAt (fun w ↦ φ w - w.1) (0 : ℝ × ℝ →L[ℝ] ℝ) z := by
+    HasFDerivAt φ (ContinuousLinearMap.fst ℝ ℝ ℝ) z := by
   -- Both `z` and `(φ z, z.2)` lie in the preimage `U` of the source of the chart at `u z`.
   have hU : IsOpen (u ⁻¹' (extChartAt I (u z)).source) :=
     (isOpen_extChartAt_source (u z)).preimage hu.continuous
@@ -251,7 +251,7 @@ private theorem hasFDerivAt_sub_fst_of_forall_slice_eq (hu : ContMDiff 𝓘(ℝ,
     rw [mem_preimage, hφu z hz]
     exact mem_extChartAt_source (u z)
   have hv := hu.contDiffOn_extChartAt_comp (u z)
-  have h := hasFDerivAt_fst_of_fderiv_stdComplexLineImag_sub
+  exact hasFDerivAt_fst_of_fderiv_stdComplexLineImag_sub
     (J := almostComplexInChartAt I (u z) J) (X := ω.hamiltonianVectorFieldInChartAt (u z) Hm)
     (almostComplexInChartAt_comp_self ((extChartAt I (u z)).map_source hzU) z.2)
     ((hv.contDiffAt (hU.mem_nhds hzU)).differentiableAt one_ne_zero)
@@ -262,8 +262,6 @@ private theorem hasFDerivAt_sub_fst_of_forall_slice_eq (hu : ContMDiff 𝓘(ℝ,
     ((hφc z hz).continuousAt (hW.mem_nhds hz))
     (eventually_of_mem (hW.mem_nhds hz) fun w hw ↦ by simp only [comp_apply, hφu w hw])
     ((hu.continuous.continuousAt.fderiv_extChartAt_comp_apply_eq_zero_iff hφU _).not.2 hφG)
-  have h' := h.sub (hasFDerivAt_fst (p := z))
-  rwa [sub_self] at h'
 
 variable [I.Boundaryless]
 
@@ -418,9 +416,9 @@ theorem dense_mregularPoints [T2Space M]
       simp only [mem_mregularPoints, not_and, not_forall] at hwR
       obtain ⟨s, hs, hsw⟩ := hwR hw.1.2 hw.1.1.2 hw.2
       exact ⟨s, hsw, mem_univ _, hs⟩
-  -- In charts, `φ - fst` has derivative zero on `W`, so `φ(s, t) = s + c` near `z₀`, with `c ≠ 0`.
-  obtain ⟨c, hc⟩ := exists_eventually_eq_add_of_hasFDerivAt_sub_fst
-    (eventually_of_mem (hWo.mem_nhds hz₀) fun z hz ↦ hasFDerivAt_sub_fst_of_forall_slice_eq hu1 hF
+  -- In charts, `φ` has derivative `(s, t) ↦ s` on `W`, so `φ(s, t) = s + c` near `z₀`, `c ≠ 0`.
+  obtain ⟨c, hc⟩ := exists_eventually_eq_add_of_hasFDerivAt_fst
+    (eventually_of_mem (hWo.mem_nhds hz₀) fun z hz ↦ hasFDerivAt_fst_of_forall_slice_eq hu1 hF
       hWo hφc (fun w hw ↦ (hφ w hw).2.1) hz (hφ z hz).2.2)
   have hc₀ : c ≠ 0 := fun h ↦ (hφ z₀ hz₀).1 (by simpa [h] using hc.self_of_nhds)
   obtain ⟨N, hN, hNo, hz₀N⟩ := _root_.mem_nhds_iff.1 (inter_mem hc (hWo.mem_nhds hz₀))

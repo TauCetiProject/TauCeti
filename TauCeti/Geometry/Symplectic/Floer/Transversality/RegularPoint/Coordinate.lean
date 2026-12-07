@@ -111,8 +111,7 @@ theorem fderiv_fderiv_stdComplexLineReal_add_of_fderiv_stdComplexLineImag_sub {z
   rw [hξ', hξ', ← hsymm]
   have h' := congr(A $hkey)
   simp only [map_sub, map_add, hA, map_zero] at h'
-  rw [← sub_eq_zero, ← h']
-  abel
+  linear_combination (norm := module) h'
 
 /-- **`∂ₛu` obeys a Cauchy–Riemann inequality.** Let `u` be `C²` on an open set `Ω` and solve the
 cylindrical coordinate Floer equation `∂ₜu - X(t, u) = J(t, u) ∂ₛu` there, with `J` and `X` of class

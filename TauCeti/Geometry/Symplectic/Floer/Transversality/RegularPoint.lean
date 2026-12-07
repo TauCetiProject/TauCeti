@@ -74,7 +74,7 @@ three parts.
   (`TauCeti.Floer.hasFDerivAt_fst_of_floerOperator_eq_zero`), because `∂ₛu` and `J ∂ₛu` are
   linearly independent (`TauCeti.Floer.hasFDerivAt_fst_of_fderiv_stdComplexLineImag_sub_eq`). So
   `φ(s, t) = s + c` with `c ≠ 0` (`TauCeti.Floer.exists_eventually_eq_add_of_floerOperator_eq_zero`,
-  from `TauCeti.Floer.exists_eventually_eq_add_of_hasFDerivAt_sub_fst`), and `u` agrees with its
+  from `TauCeti.Floer.exists_eventually_eq_add_of_hasFDerivAt_fst`), and `u` agrees with its
   translate `u(· + c, ·)` on an open set. By unique continuation it agrees with it on the band
   (`TauCeti.SymplecticForm.eqOn_comp_add_of_floerOperator_eq_zero_of_eqOn`), so its slices are
   periodic in `s`, which their limits along the ends forbid at points away from the asymptotic
@@ -378,16 +378,18 @@ theorem hasFDerivAt_fst_of_floerOperator_eq_zero {ω : SymplecticForm V} [Finite
   have hA (v : V) : J z.2 (u z) (J z.2 (u z) v) = -v := by simpa using congr($hJJ v)
   have h := congr(J z.2 (u z) ($hFz - $hFφ))
   simp only [map_sub, map_add, hA, map_zero, sub_zero] at h
-  rw [map_sub, ← sub_eq_zero, ← neg_eq_zero, ← h]
-  abel
+  rw [map_sub]
+  linear_combination (norm := module) -h
 
-/-- **A competitor with the derivative of `(s, t) ↦ s` is a translate.** If `w ↦ φ(w) - w.1` has
-derivative zero at every point near `z₀`, then `φ(s, t) = s + c` near `z₀` for a constant `c`. -/
-theorem exists_eventually_eq_add_of_hasFDerivAt_sub_fst {φ : ℝ × ℝ → ℝ} {z₀ : ℝ × ℝ}
-    (hd : ∀ᶠ z in 𝓝 z₀, HasFDerivAt (fun w ↦ φ w - w.1) (0 : ℝ × ℝ →L[ℝ] ℝ) z) :
+/-- **A competitor with the derivative of `(s, t) ↦ s` is a translate.** If `φ` has derivative
+`(s, t) ↦ s` at every point near `z₀`, then `φ(s, t) = s + c` near `z₀` for a constant `c`. -/
+theorem exists_eventually_eq_add_of_hasFDerivAt_fst {φ : ℝ × ℝ → ℝ} {z₀ : ℝ × ℝ}
+    (hd : ∀ᶠ z in 𝓝 z₀, HasFDerivAt φ (ContinuousLinearMap.fst ℝ ℝ ℝ) z) :
     ∃ c, ∀ᶠ z in 𝓝 z₀, φ z = z.1 + c := by
-  -- `φ - fst` is constant on a ball around `z₀`.
-  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1 hd
+  -- `φ - fst` has derivative zero, so it is constant on a ball around `z₀`.
+  have hd₀ : ∀ᶠ z in 𝓝 z₀, HasFDerivAt (fun w ↦ φ w - w.1) (0 : ℝ × ℝ →L[ℝ] ℝ) z :=
+    hd.mono fun z hz ↦ (hz.sub hasFDerivAt_fst).congr_fderiv (sub_self _)
+  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1 hd₀
   refine ⟨φ z₀ - z₀.1, Filter.eventually_of_mem (ball_mem_nhds z₀ hε) fun z hz ↦ ?_⟩
   have h := isOpen_ball.is_const_of_fderiv_eq_zero (convex_ball z₀ ε).isPreconnected
     (fun w hw ↦ (hball w hw).differentiableAt.differentiableWithinAt)
@@ -411,15 +413,14 @@ theorem exists_eventually_eq_add_of_floerOperator_eq_zero {ω : SymplecticForm V
     (hφu : ∀ z ∈ W, u (φ z, z.2) = u z)
     (hφd : ∀ z ∈ W, fderiv ℝ u (φ z, z.2) stdComplexLineReal ≠ 0) {z₀ : ℝ × ℝ} (hz₀ : z₀ ∈ W) :
     ∃ c, ∀ᶠ z in 𝓝 z₀, φ z = z.1 + c := by
-  -- `φ - fst` has derivative zero on `W`.
-  refine exists_eventually_eq_add_of_hasFDerivAt_sub_fst
+  -- `φ` has derivative `(s, t) ↦ s` on `W`.
+  refine exists_eventually_eq_add_of_hasFDerivAt_fst
     (Filter.eventually_of_mem (hW.mem_nhds hz₀) fun z hz ↦ ?_)
   have hφz : (φ z, z.2) ∈ univ ×ˢ T := ⟨mem_univ _, (hWT hz).2⟩
-  have h := (hasFDerivAt_fst_of_floerOperator_eq_zero (hJJ z (hWT hz)) (hu z (hWT hz))
+  exact hasFDerivAt_fst_of_floerOperator_eq_zero (hJJ z (hWT hz)) (hu z (hWT hz))
     (hu _ hφz) (hF z (hWT hz)) (hF _ hφz)
     ((hφc z hz).continuousAt (hW.mem_nhds hz)) (Filter.eventually_of_mem (hW.mem_nhds hz) hφu)
-      (hφd z hz)).sub (hasFDerivAt_fst (p := z))
-  rwa [sub_self] at h
+      (hφd z hz)
 
 /-- **The critical points of a nonstationary Floer solution are countable.** Let `u` be `C²` on
 a connected open set `Ω ⊆ ℝ × ℝ` and solve the Floer equation
