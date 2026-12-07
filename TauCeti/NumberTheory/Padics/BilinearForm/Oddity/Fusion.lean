@@ -152,15 +152,15 @@ private theorem IsJordanSplitting.exists_fusion_succ [Module.Free ℤ_[2] M]
     rw [Matrix.det_fin_one_of, Matrix.det_fin_one_of]
     linear_combination b ^ 2 * hr
   refine ⟨N', hN', hagree,
-    fun n d d' ↦ isSquare_mul_det_mul_det_of_eq_span hB.isRefl (pow_mem h2 k)
+    fun n d d' ↦ isSquare_mul_det_mul_det_of_eq_span (pow_mem h2 k)
       (A := !![a]) (A' := !![a + 2 * b]) (fun i j ↦ by fin_cases i; fin_cases j; simpa using hxx)
-      (fun i j ↦ by fin_cases i; fin_cases j; simpa using hz'0) hG hvt hv't (by simpa using ha)
-      (by simpa using ha') hGu hcA hNk hN'k d d',
-    fun n d d' ↦ isSquare_mul_det_mul_det_of_eq_span hB.isRefl (pow_mem h2 (k + 1))
+      (fun i j ↦ by fin_cases i; fin_cases j; simpa using hz'0) hvt hv't (by simpa using ha)
+      (by simpa using ha'.mem_nonZeroDivisors) hcA hNk hN'k d d',
+    fun n d d' ↦ isSquare_mul_det_mul_det_of_eq_span (pow_mem h2 (k + 1))
       (A := !![b]) (A' := !![a * b * (a + 2 * b)])
       (fun i j ↦ by fin_cases i; fin_cases j; simpa using hyy)
-      (fun i j ↦ by fin_cases i; fin_cases j; simpa using hz'1) hH hws hw's (by simpa using hb)
-      (by simpa using hb') hHu hcD hNl hN'l d d',
+      (fun i j ↦ by fin_cases i; fin_cases j; simpa using hz'1) hws hw's (by simpa using hb)
+      (by simpa using hb'.mem_nonZeroDivisors) hcD hNl hN'l d d',
     fun C C' w w' hC hC' hw hw' ↦ ?_, fun C C' w w' hC hC' hw hw' ↦ ?_⟩
   · have := hB.eight_dvd_sub_sub_of_eq_span hxx hz'0 hG (fun j ↦ by simpa using hvt 0 j)
       (fun j ↦ by simpa using hv't 0 j) ha ha' hGu hNk hN'k hC hC' hw hw'

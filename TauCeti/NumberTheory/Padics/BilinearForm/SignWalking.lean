@@ -174,10 +174,10 @@ private theorem IsJordanSplitting.exists_signWalk_aux [Module.Free ℤ_[2] M] [M
     ⟨m', s, H, hH, hHu, hws, hw's, hNl, hN'l⟩⟩ :=
     h.exists_isJordanSplitting_of_span_eq hB h2 hkl hv hw hA hA' hD hD' hAu hA'u hDu hD'u hvw' hspan
   exact ⟨N', hN', hagree,
-    fun n d d' ↦ isSquare_mul_det_mul_det_of_eq_span hB.isRefl (pow_mem h2 k) hA hA' hG hvt hv't
-      hAu hA'u hGu h5A hNk hN'k d d',
-    fun n d d' ↦ isSquare_mul_det_mul_det_of_eq_span hB.isRefl (pow_mem h2 l) hD hD' hH hws hw's
-      hDu hD'u hHu h5D hNl hN'l d d',
+    fun n d d' ↦ isSquare_mul_det_mul_det_of_eq_span (pow_mem h2 k) hA hA' hvt hv't
+      hAu hA'u.mem_nonZeroDivisors h5A hNk hN'k d d',
+    fun n d d' ↦ isSquare_mul_det_mul_det_of_eq_span (pow_mem h2 l) hD hD' hws hw's
+      hDu hD'u.mem_nonZeroDivisors h5D hNl hN'l d d',
     ⟨m, t, G, hG, hGu, hvt, hv't, hNk, hN'k⟩, ⟨m', s, H, hH, hHu, hws, hw's, hNl, hN'l⟩⟩
 
 /-- Exchanging a vector `x` of `N u` with `B x x = 2 ^ u a` and a pair `e, f` of `N p` with Gram
