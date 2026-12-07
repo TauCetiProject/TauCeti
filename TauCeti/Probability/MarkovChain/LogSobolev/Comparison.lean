@@ -136,17 +136,26 @@ private theorem logSobolevConstant_le_of_dirichletForm_le_of_nonneg (κ κ' : Ke
     rw [κ.logSobolevConstant_eq_zero_of_forall_entropy_sq_eq_zero μ hzero,
       κ'.logSobolevConstant_eq_zero_of_forall_dirichletForm_eq_zero ν hform', mul_zero]
 
-/-- If the first reference probability measure is invariant and the second charges every
+/-- If the first reference probability measure is invariant and the second measure charges every
 state, domination of Dirichlet forms compares the logarithmic Sobolev constants by the largest
 singleton-mass ratio. The domination coefficient may be any real number. -/
 theorem logSobolevConstant_le_of_dirichletForm_le (κ κ' : Kernel S S) (μ ν : Measure S)
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (hμ : κ.Invariant μ)
+    [IsProbabilityMeasure μ] (hμ : κ.Invariant μ)
     (hν : ∀ x, ν {x} ≠ 0) {a : ℝ}
     (hE : ∀ f, κ'.dirichletForm ν f ≤ a * κ.dirichletForm μ f) :
     κ'.logSobolevConstant ν ≤
       (⨆ x, μ.real {x} / ν.real {x}) * a * κ.logSobolevConstant μ := by
   rcases le_or_gt 0 a with ha | ha
-  · exact logSobolevConstant_le_of_dirichletForm_le_of_nonneg κ κ' μ ν hμ hν ha hE
+  · by_cases hνprob : ν Set.univ = 1
+    · have : IsProbabilityMeasure ν := ⟨hνprob⟩
+      exact logSobolevConstant_le_of_dirichletForm_le_of_nonneg κ κ' μ ν hμ hν ha hE
+    · obtain ⟨x⟩ := nonempty_of_isProbabilityMeasure μ
+      have hM : 0 ≤ ⨆ z, μ.real {z} / ν.real {z} :=
+        (div_nonneg measureReal_nonneg measureReal_nonneg).trans
+          (le_ciSup (f := fun z => μ.real {z} / ν.real {z})
+            (Set.finite_range _).bddAbove x)
+      exact (κ'.logSobolevConstant_nonpos_of_measure_univ_ne_one ν hνprob).trans
+        (mul_nonneg (mul_nonneg hM ha) (κ.logSobolevConstant_nonneg μ))
   · have hform (f : S → ℝ) : κ.dirichletForm μ f = 0 := by
       apply le_antisymm _ (κ.dirichletForm_nonneg μ f)
       by_contra h
