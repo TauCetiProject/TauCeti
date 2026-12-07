@@ -81,7 +81,7 @@ public theorem coeff_cyclicOperator_zero_ne_zero
     simp
   let : NeZero n := ⟨hn⟩
   have hb (i : Fin n) : h.basis i = M.frobeniusEquiv^[i.val] v := by
-    rw [M.coe_frobeniusEquiv]
+    rw [M.coe_frobeniusEquiv, ← LinearMap.toAddMonoidHom_coe M.frobenius]
     exact h.basis_apply i
   rw [coeff_cyclicOperator, dite_eq_left (Nat.pos_of_ne_zero (NeZero.ne n)),
     ← M.coe_frobeniusEquiv, neg_ne_zero]
@@ -96,7 +96,8 @@ public theorem coeff_cyclicOperator_zero_ne_zero
   simp only [cyclicOperator, map_sub, _root_.map_sum, SkewPolynomial.toLaurent_monomial,
     sub_smul, Finset.sum_smul, skewLaurentObjAddEquiv_symm_single_natCast_smul,
     AddEquiv.symm_apply_apply, one_smul, map_zero]
-  exact sub_eq_zero.mpr (h.sum_repr_iterate (M.frobenius^[n] v)).symm
+  rw [← LinearMap.toAddMonoidHom_coe M.frobenius]
+  exact sub_eq_zero.mpr (h.sum_repr_iterate _).symm
 
 private theorem eq_zero_of_smul_cyclicVector_of_window
     {M : Diff} {v : M.carrier}
@@ -108,7 +109,9 @@ private theorem eq_zero_of_smul_cyclicVector_of_window
   simp only [Finset.sum_smul, _root_.map_sum, skewLaurentObjAddEquiv_symm_single_natCast_smul,
     AddEquiv.symm_apply_apply, map_zero] at he
   have he' : ∑ i : Fin n, r.coeff (ofAdd (i.val : ℤ)) • h.basis i = 0 := by
-    simpa only [h.basis_apply] using! he
+    rw [← LinearMap.toAddMonoidHom_coe M.frobenius] at he
+    simp only [h.basis_apply]
+    exact he
   have hc (i : Fin n) : r.coeff (ofAdd (i.val : ℤ)) = 0 := by
     simpa only [h.basis.repr_sum_self, map_zero, Finsupp.zero_apply] using
       congrArg (fun x ↦ h.basis.repr x i) he'
@@ -201,6 +204,7 @@ private theorem surjective_toSpanSingleton_cyclicVector
   apply M.skewLaurentObjAddEquiv.symm.injective
   simp only [LinearMap.toSpanSingleton_apply, _root_.map_sum,
     skewLaurentObjAddEquiv_symm_single_natCast_smul, AddEquiv.symm_apply_apply]
+  rw [← LinearMap.toAddMonoidHom_coe M.frobenius]
   exact h.sum_repr_iterate y'
 
 /-- The quotient by the cyclic relation is isomorphic to the module over skew Laurent

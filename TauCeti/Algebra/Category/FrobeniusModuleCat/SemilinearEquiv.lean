@@ -48,7 +48,7 @@ def frobeniusEquiv (M : FrobeniusModuleCat (σ : R →+* R)) :
     (M.frobenius_apply m).symm
 
 /-- The Frobenius equivalence and the Frobenius map have the same underlying function. -/
-theorem coe_frobeniusEquiv (M : FrobeniusModuleCat (σ : R →+* R)) :
+@[simp] theorem coe_frobeniusEquiv (M : FrobeniusModuleCat (σ : R →+* R)) :
     (⇑M.frobeniusEquiv : M.carrier → M.carrier) = M.frobenius :=
   funext M.frobeniusEquiv_apply
 
