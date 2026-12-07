@@ -193,8 +193,7 @@ theorem signedCycleGL_succ_mul_transvectionWeylElement (m : ℕ) :
         simp
       | succ a =>
         rw [hE, coe_signedCycleGL_apply]
-        -- `simp` writes `0 - 1` as `-1`, the last index
-        simp [(neg_eq_iff_eq_neg.1 (Fin.neg_last _)).symm]
+        simp [Fin.neg_one_eq_last]
     | succ j =>
       have h0' : (j.succ.succ : Fin (m + 2)) ≠ 0 := Fin.succ_ne_zero _
       have h1 : (j.succ.succ : Fin (m + 2)) ≠ 1 :=

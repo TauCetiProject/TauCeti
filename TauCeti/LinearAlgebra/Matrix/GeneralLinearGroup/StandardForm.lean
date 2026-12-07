@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.OrientedRel
 public import TauCeti.RingTheory.StableRange.Relative
 import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.Permutation
+import TauCeti.LinearAlgebra.Matrix.IdealEntries
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -141,22 +142,20 @@ private theorem orientedRel_signedCycleGL {I : Ideal A}
       (((signedCycleGL m)⁻¹ * β * signedCycleGL m : GL (Fin (m + 1)) A) :
         Matrix (Fin (m + 1)) (Fin (m + 1)) A) := by
   obtain ⟨⟨ef, eh, ed⟩, es, eg, ee⟩ := entries_of_leftCornerGL_mul_eq h
-  -- `simp` writes the index `0 - 1` of the conjugate as `-1`, the last index
-  have hneg : (-1 : Fin (m + 1)) = Fin.last m := (neg_eq_iff_eq_neg.1 (Fin.neg_last m)).symm
   rw [Ideal.orientedRel_iff]
   refine ⟨⟨-z 0, I.neg_mem hz, by linear_combination ef, ?_⟩, fun i hi ↦ ?_, fun j hj ↦ ?_,
     fun i j hi hj ↦ ?_⟩
   · simp only [coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply]
-    simp [hneg]
+    simp [Fin.neg_one_eq_last]
     linear_combination -eg + t * eh
   · obtain ⟨k, rfl⟩ := Fin.exists_succ_eq.2 hi
     obtain ⟨ec, eb, -⟩ := es k
     simp only [coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply]
-    simp [hneg]
+    simp [Fin.neg_one_eq_last]
     linear_combination ec - t * eb
   · obtain ⟨l, rfl⟩ := Fin.exists_succ_eq.2 hj
     simp only [coe_signedCycleGL_inv_mul_mul_signedCycleGL_apply]
-    simp [hneg]
+    simp [Fin.neg_one_eq_last]
     linear_combination ee l - t * ed l
   · obtain ⟨k, rfl⟩ := Fin.exists_succ_eq.2 hi
     obtain ⟨l, rfl⟩ := Fin.exists_succ_eq.2 hj
@@ -288,8 +287,8 @@ def leftCornerGLMul (a' : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.m
   b := s.b
   p := s.p
   y_mem i := by
-    rw [Pi.add_apply, ← mulVecLin_apply]
-    exact I.add_mem (I.map_pi _ s.y_mem _ i) (hy' i)
+    rw [Pi.add_apply]
+    exact I.add_mem (Ideal.mulVec_apply_mem _ s.y_mem i) (hy' i)
   t_mem := s.t_mem
   p_mem := s.p_mem
   mul_eq := by
@@ -310,8 +309,8 @@ def mulRightCornerGL (s : I.StandardForm g)
   y_mem := s.y_mem
   t_mem := s.t_mem
   p_mem j := by
-    rw [Pi.add_apply, ← vecMulLinear_apply]
-    exact I.add_mem (hp' j) (I.map_pi _ s.p_mem _ j)
+    rw [Pi.add_apply]
+    exact I.add_mem (hp' j) (Ideal.vecMul_apply_mem _ s.p_mem j)
   mul_eq := by
     conv_rhs => rw [← s.mul_eq]
     simp only [mul_assoc, rightCornerGL_mul_rightCornerGL, Subgroup.coe_mul]
@@ -596,8 +595,9 @@ theorem value_eq_value
         GL (Fin (m + 1)) A) : Matrix (Fin (m + 1)) (Fin (m + 1)) A) := by
     simpa only [Subgroup.coe_mk, Subgroup.coe_mul, Subgroup.coe_inv] using
       orientedRel_signedCycleGL h (by
-        rw [Pi.add_apply, Pi.neg_apply, ← mulVecLin_apply, ← mulVecLin_apply]
-        exact I.add_mem (I.map_pi _ s.y_mem _ 0) (I.neg_mem (I.map_pi _ s'.y_mem _ 0)))
+        rw [Pi.add_apply, Pi.neg_apply]
+        exact I.add_mem (Ideal.mulVec_apply_mem _ s.y_mem 0)
+          (I.neg_mem (Ideal.mulVec_apply_mem _ s'.y_mem 0)))
   have hκ : κ (s'.a⁻¹ * s.a) = κ (s'.b * s.b⁻¹) :=
     (hrel s.t s.t_mem _ _ hor).trans (hconj _ (inv_mem (signedCycleGL_mem_elementarySubgroup m)) _ _
       (by rw [Subgroup.coe_mk, inv_inv]))
@@ -625,8 +625,8 @@ theorem nonempty_standardForm_leftCornerGL_mul_iff
   -- multiply on the left by the inverse `L(a'⁻¹, -(a'⁻¹ y'))`, also at level `I`
   have hy'' (i : Fin n) :
       (-((((a'⁻¹ : _) : GL (Fin n) A) : Matrix (Fin n) (Fin n) A) *ᵥ y')) i ∈ I := by
-    rw [Pi.neg_apply, ← mulVecLin_apply]
-    exact I.neg_mem (I.map_pi _ hy' _ i)
+    rw [Pi.neg_apply]
+    exact I.neg_mem (Ideal.mulVec_apply_mem _ hy' i)
   have hg : g = leftCornerGL ((a'⁻¹ : _) : GL (Fin n) A)
       (-((((a'⁻¹ : _) : GL (Fin n) A) : Matrix (Fin n) (Fin n) A) *ᵥ y')) *
         (leftCornerGL (a' : GL (Fin n) A) y' * g) := by
@@ -645,8 +645,8 @@ theorem nonempty_standardForm_mul_rightCornerGL_iff
   -- multiply on the right by the inverse `R(b'⁻¹, -(p' b'⁻¹))`, also at level `I`
   have hp'' (j : Fin n) :
       (-(p' ᵥ* (((b'⁻¹ : _) : GL (Fin n) A) : Matrix (Fin n) (Fin n) A))) j ∈ I := by
-    rw [Pi.neg_apply, ← vecMulLinear_apply]
-    exact I.neg_mem (I.map_pi _ hp' _ j)
+    rw [Pi.neg_apply]
+    exact I.neg_mem (Ideal.vecMul_apply_mem _ hp' j)
   have hg : g = g * rightCornerGL (b' : GL (Fin n) A) p' *
       rightCornerGL ((b'⁻¹ : _) : GL (Fin n) A)
         (-(p' ᵥ* (((b'⁻¹ : _) : GL (Fin n) A) : Matrix (Fin n) (Fin n) A))) := by

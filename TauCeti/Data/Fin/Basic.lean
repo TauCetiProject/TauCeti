@@ -82,7 +82,8 @@ range, so the value is a `dite` rather than a plain application.
 * `Fin.castSucc_add_one_of_ne_last`, `Fin.castSucc_sub_one_of_ne_zero`: how `Fin.castSucc`
   interacts with the cyclic successor and predecessor.
 * `Fin.castSucc_last_add_one`: adding one to the penultimate index gives the last index.
-* `Fin.zero_sub_one_eq_last`: subtracting one from `0` gives the last index.
+* `Fin.zero_sub_one_eq_last`, `Fin.neg_one_eq_last`: subtracting one from `0`, or negating one,
+  gives the last index.
 * `Fin.succ_sub_one_eq_castSucc`: subtracting one from `i.succ` gives `i.castSucc`.
 * `Fin.eq_castSucc_last_or_eq_last`: an index `≥ n` of `Fin (n + 2)` is the penultimate or the
   last one.
@@ -702,6 +703,11 @@ theorem castSucc_sub_one_of_ne_zero {n : ℕ} {i : Fin (n + 1)} (hi : i ≠ 0) :
 /-- Subtracting one from `0` gives the last index. -/
 theorem zero_sub_one_eq_last {n : ℕ} : (0 : Fin (n + 1)) - 1 = last n :=
   (eq_sub_of_add_eq (last_add_one n)).symm
+
+/-- In `Fin (n + 1)`, `-1` is the last index. It is not a simp lemma: rewriting `-1` in every
+`Fin (n + 1)` would change the simp normal form of existing proofs. -/
+theorem neg_one_eq_last {n : ℕ} : (-1 : Fin (n + 1)) = last n :=
+  (neg_eq_iff_eq_neg.1 (neg_last n)).symm
 
 /-- Subtracting one from a successor gives the corresponding `Fin.castSucc`. -/
 @[simp]
