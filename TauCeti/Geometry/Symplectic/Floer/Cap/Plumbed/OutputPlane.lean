@@ -27,10 +27,10 @@ The map `u` is continuous on `S` and tends to a point `y` at `∞`, along the co
 
 * **The receiving half** `TauCeti.Floer.outputReceivingMap` is `u` with the outside of the circle
   `s_∞ = h` pushed onto that circle by a radial clamp about `0`. It is `u` on the disc bounded by
-  the circle `s_∞ = h + 1` (`TauCeti.Floer.outputReceivingMap_eq_of_le`), which contains both
-  input ends for `h ≤ -1`, and beyond the circle `s_∞ = h` it takes the values of `u` on that
-  circle (`TauCeti.Floer.outputReceivingMap_endChart_of_le`). So it is a map of the pair of pants
-  whose input loops are those of `u` and whose output loop is the **neck loop**
+  the circle `s_∞ = h + 1` (`TauCeti.Floer.outputReceivingMap_eq_of_le`), which contains the parts
+  `s ≥ 0` of both input ends for `h ≤ -1`, and beyond the circle `s_∞ = h` it takes the values of
+  `u` on that circle (`TauCeti.Floer.outputReceivingMap_endChart_of_le`). So it is a map of the
+  pair of pants whose input loops are those of `u` and whose output loop is the **neck loop**
   `t ↦ u(φ_∞(h, t))` (`TauCeti.Floer.outputNeckLoop`), with its seamed pair of pants
   (`TauCeti.Floer.outputReceivingHom`, an instance of `TauCeti.Floer.pairOfPantsHom`).
 * **The plane half** `TauCeti.Floer.outputPlaneMap` is `u` with the inside of the circle
@@ -41,13 +41,11 @@ The map `u` is continuous on `S` and tends to a point `y` at `∞`, along the co
   to the neck loop, with its raw cap `TauCeti.Floer.outputPlaneCap`
   (`TauCeti.Floer.PSSPlane.rawCap`).
 
-The class of `u`, relative to cap classes `q₀` and `q₁` of its input loops, is the class of the
-receiving half with the cap class of the plane at its output. It is the class of the receiving half
-relative to any cap class `r₀` of the neck loop, plus the class `[u_plane] -ᵥ r₀` of the plane
-(`TauCeti.Floer.SphericalCapClass.productClass_outputReceivingHom_mk_outputPlaneCap`). With the
-input planes of `TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Plane`, these are the classes in
-which a map of the sphere with three poles splits along its three necks into a pair of pants and
-three PSS planes.
+These are the pieces from which the class of the receiving half with the plane at its output is
+formed: the `TauCeti.Floer.productClass` of the gluing along `TauCeti.Floer.outputReceivingHom`,
+with the cap class of `TauCeti.Floer.outputPlaneCap` as its output cap class. This file does not
+identify that class with a class of `u` itself, nor combine it with the input planes of
+`TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Plane`.
 
 ## Main definitions
 
@@ -67,8 +65,6 @@ three PSS planes.
 * `TauCeti.Floer.continuous_outputPlaneMap`,
   `TauCeti.Floer.tendsto_endLoopMap_positive_outputPlaneMap`: the plane half is a continuous map
   of the plane whose end loops converge to the neck loop.
-* `TauCeti.Floer.SphericalCapClass.productClass_outputReceivingHom_mk_outputPlaneCap`: the class
-  of the map is the class of the receiving half plus the class of the plane.
 
 ## References
 
@@ -90,20 +86,6 @@ open scoped Real unitInterval Topology.Homotopy
 
 namespace TauCeti.Floer
 
-/-! ### The end of the positive plane as the output end of the pair of pants -/
-
-namespace PSSPlane
-
-/-- The inversion `w ↦ 2 / w` carries the end lift of the positive plane onto the end lift of the
-output end of the pair of pants. -/
-theorem coordInv_inf_cylindricalEndLift_positive (z : ℂ) :
-    inf.coordInv (positive.cylindricalEndLift z) = inf.cylindricalEndLift z := by
-  rw [cylindricalEndLift_inf_eq, cylindricalEndLift_def, endSign_positive]
-  push_cast
-  ring_nf
-
-end PSSPlane
-
 /-! ### Radial clamps about `0` -/
 
 section Clamp
@@ -116,16 +98,7 @@ private theorem radialClamp_zero_ne_zero_and_ne_one {a b : ℝ} (hb : 1 < b) (hb
   · rwa [radialClamp_of_one_le ((one_le_div_of_neg (by linarith)).2 (by simpa using h))]
   · have hn := lt_norm_radialClamp_sub (c := (0 : ℂ)) hba (by simpa using h)
     rw [sub_zero] at hn
-    refine ⟨fun h0 ↦ ?_, fun h1 ↦ ?_⟩
-    · rw [h0, norm_zero] at hn
-      linarith
-    · rw [h1, norm_one] at hn
-      linarith
-
-/-- The circles `s_∞ = x ≤ 0` of the output end have radius at least `2`. -/
-private theorem two_le_endRadius_inf {x : ℝ} (hx : x ≤ 0) : 2 ≤ inf.endRadius x := by
-  rw [endRadius_def, endScale_inf, Complex.norm_ofNat]
-  nlinarith [Real.one_le_exp (by nlinarith [Real.pi_pos] : 0 ≤ -(2 * π * x))]
+    exact ne_zero_and_ne_one_of_one_lt_norm (by linarith)
 
 /-- A radial clamp about `0` to the circle `s_∞ = h` moves the point `φ_∞(s, t)` of the output end,
 on the side of that circle where the clamp is constant along its ray, onto `φ_∞(h, t)`. -/
@@ -225,9 +198,8 @@ they take the value of `u` at the height `h` of the output end, at the same angl
 theorem endLoopMap_positive_outputPlaneMap_of_le (y : X) {s : ℝ} (hs : h ≤ s) (t : ℝ) :
     PSSPlane.positive.endLoopMap (outputPlaneMap h u y) (s, t) = u (endChart inf (h, t)) := by
   have hne : Complex.equivRealProdCLM (PSSPlane.positive.cylindricalEndLift
-      (↑(PSSPlane.positive.endSign * s) + ↑t * Complex.I)) ≠ 0 := fun h0 ↦
-    PSSPlane.positive.cylindricalEndLift_ne_zero _
-      (Complex.equivRealProdCLM.injective (h0.trans (map_zero _).symm))
+      (↑(PSSPlane.positive.endSign * s) + ↑t * Complex.I)) ≠ 0 :=
+    EmbeddingLike.map_ne_zero_iff.2 (PSSPlane.positive.cylindricalEndLift_ne_zero _)
   rw [PSSPlane.endLoopMap_apply, outputPlaneMap_of_ne_zero u y hne, realChart_equivRealProdCLM,
     PSSPlane.coordInv_inf_cylindricalEndLift_positive, PSSPlane.endSign_positive, one_mul,
     ← endChart_mk, realChart_radialClamp_endChart_inf]
@@ -315,9 +287,7 @@ private theorem continuousAt_outputPlaneMap_zero {y : X}
     Complex.equivRealProdCLM.symm.continuous.continuousAt.preimage_mem_nhds
       (by rw [map_zero]; exact Metric.ball_mem_nhds 0 hr)
   filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds hball] with w hw hwr
-  have hw' : Complex.equivRealProdCLM.symm w ≠ 0 := fun h0 ↦ hw (by
-    rw [← Complex.equivRealProdCLM.apply_symm_apply w, h0, map_zero]
-    exact Set.mem_singleton _)
+  have hw' : Complex.equivRealProdCLM.symm w ≠ 0 := EmbeddingLike.map_ne_zero_iff.2 hw
   rw [Function.comp_apply, Function.comp_apply, Function.comp_apply, realChart_apply
     (radialClamp _ _ _), radialClamp_of_one_le, ContinuousLinearEquiv.apply_symm_apply]
   -- the point `2 / w` lies outside the circle `s_∞ = h - 1`
@@ -337,8 +307,7 @@ private theorem continuousAt_outputPlaneMap_of_ne_zero (y : X) (hh : h ≤ 0) {z
     (hz : z ≠ 0) : ContinuousAt (outputPlaneMap h u y) z := by
   have hab := (inf.endRadius_lt_endRadius_iff (x := h) (y := h - 1)).2 (by linarith)
   have ha := two_le_endRadius_inf hh
-  have hw : Complex.equivRealProdCLM.symm z ≠ 0 := fun h0 ↦ hz (by
-    rw [← Complex.equivRealProdCLM.apply_symm_apply z, h0, map_zero])
+  have hw : Complex.equivRealProdCLM.symm z ≠ 0 := EmbeddingLike.map_ne_zero_iff.2 hz
   have hc : inf.coordInv (Complex.equivRealProdCLM.symm z) ≠ 0 := by
     rw [coordInv_inf]
     exact div_ne_zero two_ne_zero hw
@@ -347,13 +316,9 @@ private theorem continuousAt_outputPlaneMap_of_ne_zero (y : X) (hh : h ≤ 0) {z
       (realChart inf.coordInv z) ∈ thricePuncturedSphereReal := by
     rw [mem_thricePuncturedSphereReal_iff, equivRealProdCLM_symm_realChart,
       equivRealProdCLM_symm_realChart, endCenter_inf]
-    have hle := le_norm_radialClamp_sub (c := (0 : ℂ)) hab hc
+    have hle := le_norm_radialClamp_sub (c := (0 : ℂ)) hab.le hc
     rw [sub_zero] at hle
-    refine ⟨fun h0 ↦ ?_, fun h1 ↦ ?_⟩
-    · rw [h0, norm_zero] at hle
-      linarith
-    · rw [h1, norm_one] at hle
-      linarith
+    exact ne_zero_and_ne_one_of_one_lt_norm (by linarith)
   have hinv : ContDiffAt ℝ 0 inf.coordInv (Complex.equivRealProdCLM.symm z) := by
     rw [coordInv_inf]
     exact (contDiffAt_const.div contDiffAt_id hw).restrict_scalars ℝ
@@ -458,43 +423,5 @@ theorem outputReceivingHom_def
   (rfl)
 
 end Seams
-
-/-! ### The class of a map capped at its output -/
-
-namespace SphericalCapClass
-
-variable {X : Type} [TopologicalSpace X] [PathConnectedSpace X] {h : ℝ} {u : ℝ × ℝ → X}
-  (hu : ContinuousOn u thricePuncturedSphereReal) (hh : h ≤ -1)
-  {ω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
-    (TopCat.of X) →+ ℝ}
-  {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
-    (TopCat.of X) →+ ℤ}
-  {y y₀ y₁ : X} {γ₀ : Path y₀ y₀} {γ₁ : Path y₁ y₁}
-  (hy : Tendsto u (cocompact (ℝ × ℝ)) (𝓝 y))
-  (hγ₀ : ∀ t : I, Tendsto (u ∘ endChart zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
-  (hγ₁ : ∀ t : I, Tendsto (u ∘ endChart one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
-
-/-- **The class of a map capped by a plane at its output is the sum of the classes of its
-halves.** Relative to cap classes `q₀` and `q₁` of the inputs, the class of the receiving half with
-the cap class of the plane half at its output is the class of the receiving half relative to `q₀`,
-`q₁` and a cap class `r₀` of the neck loop, plus the class `[u_plane] -ᵥ r₀` of the plane,
-whatever `r₀` is. The instance argument, which makes the cap classes of the neck loop a torsor, is
-always satisfied by `⟨outputPlaneCap hu hy _⟩`. -/
-theorem productClass_outputReceivingHom_mk_outputPlaneCap
-    [Nonempty (RawCap (outputNeckLoop hu (by linarith : h ≤ 0)))]
-    (r₀ : SphericalCapClass ω c (outputNeckLoop hu (by linarith : h ≤ 0)))
-    (q₀ : SphericalCapClass ω c γ₀) (q₁ : SphericalCapClass ω c γ₁) :
-    productClass (fun q₀ q₁ ↦ pantsGlue (outputReceivingHom hu hh hγ₀ hγ₁)
-        (transport (outputReceivingSeam hu hh (by decide) hγ₀) q₀)
-        (transport (outputReceivingSeam hu hh (by decide) hγ₁) q₁))
-        q₀ q₁ (mk ω c (outputPlaneCap hu hy (by linarith))) =
-      productClass (fun q₀ q₁ ↦ pantsGlue (outputReceivingHom hu hh hγ₀ hγ₁)
-          (transport (outputReceivingSeam hu hh (by decide) hγ₀) q₀)
-          (transport (outputReceivingSeam hu hh (by decide) hγ₁) q₁)) q₀ q₁ r₀ +
-        (mk ω c (outputPlaneCap hu hy (by linarith)) -ᵥ r₀) := by
-  rw [productClass_def, productClass_def]
-  exact (vsub_add_vsub_cancel _ r₀ _).symm.trans (add_comm _ _)
-
-end SphericalCapClass
 
 end TauCeti.Floer

@@ -336,6 +336,10 @@ theorem endRadius_lt_half {q : Puncture} (hq : q ≠ inf) {x : ℝ} (hx : 0 < x)
     q.endRadius x < 1 / 2 :=
   ((q.endRadius_lt_endRadius_iff).2 hx).trans_eq (by simp [endRadius_of_ne_inf hq])
 
+/-- On the part `s ≤ 0` of the output end, the circles have radius at least `2`. -/
+theorem two_le_endRadius_inf {x : ℝ} (hx : x ≤ 0) : 2 ≤ inf.endRadius x :=
+  (by simp : (2 : ℝ) = inf.endRadius 0).trans_le ((inf.endRadius_le_endRadius_iff).2 hx)
+
 /-- The real part of the exponent of the end lifts. -/
 private theorem re_neg_two_pi_mul (z : ℂ) : (-(2 * (π : ℂ)) * z).re = -(2 * π) * z.re := by
   rw [show -(2 * (π : ℂ)) * z = ((-(2 * π) : ℝ) : ℂ) * z by push_cast; ring,
@@ -914,6 +918,11 @@ theorem cylindricalEndLift_mem_truncation (r : Puncture) {R : ℝ} (hR : 0 < R) 
 /-- The truncation lies in the thrice-punctured sphere `ℂ ∖ {0, 1}`. -/
 theorem truncation_subset (R : ℝ) : truncation R ⊆ {w | w ≠ 0 ∧ w ≠ 1} :=
   fun _ hw => ⟨hw.1, hw.2.1⟩
+
+/-- A point of norm greater than `1` lies in the thrice-punctured sphere: it is neither `0` nor
+`1`. -/
+theorem ne_zero_and_ne_one_of_one_lt_norm {w : ℂ} (h : 1 < ‖w‖) : w ≠ 0 ∧ w ≠ 1 :=
+  ⟨by rintro rfl; norm_num at h, by rintro rfl; norm_num at h⟩
 
 /-- The truncation of the thrice-punctured sphere `S = ℂ ∖ {0, 1}` at the heights `R q`: the points
 of `S` at which the signed longitudinal coordinate `±s` of each end `q` is at most `R q`. For
