@@ -87,6 +87,13 @@ public section
 
 namespace QuotientGroup
 
+/-- The coset space of a connected topological space with a group structure is connected. -/
+@[to_additive /-- The coset space of a connected topological space with an additive group
+structure is connected. -/]
+instance instConnectedSpace {G : Type*} [Group G] [TopologicalSpace G] [ConnectedSpace G]
+    (N : Subgroup G) : ConnectedSpace (G ⧸ N) :=
+  QuotientGroup.mk_surjective.connectedSpace continuous_mk
+
 /-- A normal quotient inherits jointly continuous multiplication without requiring continuous
 inversion. The proof is adapted from the multiplication component of Mathlib's
 `QuotientGroup.instIsTopologicalGroup`. -/

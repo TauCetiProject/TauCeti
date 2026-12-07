@@ -9,6 +9,9 @@ public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.Topology.MetricSpace.ProperSpace
 public import Mathlib.Topology.MetricSpace.Ultra.Basic
+import Mathlib.Analysis.Normed.Ring.Lemmas
+import Mathlib.Topology.Algebra.Group.Subgroup
+import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Ring.Ultra
 
@@ -36,6 +39,9 @@ root of `q` is a power of `q`; nor is a unit in the open annulus `‖q‖ < ‖u
 Over an ultrametric field the quotient `Kˣ ⧸ q^ℤ` has infinitely many squares
 (`infinite_range_sq_quotient_zpowers`), as the classes of the norm-one units `1 - qᵏ` show. This
 is the room needed to move a triple of points of the Tate curve into general position.
+
+The powers of a contracting unit form a discrete subgroup of the units: the open annulus
+between the norms of the unit and its inverse singles out the identity in this subgroup.
 
 In a proper normed division ring, such as `ℝ`, `ℂ` or `ℚ_[p]`, the powers of a unit `u` form a
 relatively compact subgroup of the units exactly when `‖u‖ = 1`
@@ -231,3 +237,42 @@ theorem infinite_range_sq_quotient_zpowers {K : Type*} [NormedField K] [IsUltram
   · exact Or.inr (Units.ext h')
 
 end TauCeti
+
+/-- A unit whose norm differs from one acts freely by integer powers on the unit group. -/
+theorem Units.zpow_mul_eq_self_iff_of_norm_ne_one {K : Type*} [NormedDivisionRing K]
+    {q : Kˣ} (hq : ‖(q : K)‖ ≠ 1) (u : Kˣ) (n : ℤ) :
+    q ^ n * u = u ↔ n = 0 := by
+  constructor
+  · intro hn
+    have h : q ^ n = 1 := mul_right_cancel (hn.trans (one_mul u).symm)
+    by_contra hn'
+    exact TauCeti.norm_zpow_ne_one hq hn' (by
+      rw [← Units.val_zpow_eq_zpow_val, h, Units.val_one, norm_one])
+  · rintro rfl
+    simp
+
+/-- The integer powers of a contracting unit form a discrete subgroup of the units. -/
+instance Subgroup.instDiscreteTopologyZpowersOfNormLtOne {K : Type*} [NormedDivisionRing K]
+    (q : Kˣ) [hq : Fact (‖(q : K)‖ < 1)] : DiscreteTopology (Subgroup.zpowers q) := by
+  let r := ‖(q : K)‖
+  have hr : 0 < r := norm_pos_iff.mpr q.ne_zero
+  have hanti : StrictAnti fun n : ℤ ↦ r ^ n := zpow_right_strictAnti₀ hr hq.out
+  refine discreteTopology_of_isOpen_singleton_one ?_
+  have hc : Continuous fun x : Subgroup.zpowers q ↦ ‖((x : Kˣ) : K)‖ :=
+    (Units.continuous_val.comp continuous_subtypeVal).norm
+  convert (isOpen_Ioo (a := r) (b := r⁻¹)).preimage hc using 1
+  ext x
+  obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp x.property
+  have he : ‖((x : Kˣ) : K)‖ = r ^ n := by
+    rw [← hn, Units.val_zpow_eq_zpow_val, norm_zpow]
+  have hI : r ^ n ∈ Set.Ioo r r⁻¹ ↔ n = 0 := by
+    have h : r ^ (1 : ℤ) < r ^ n ∧ r ^ n < r ^ (-1 : ℤ) ↔ n = 0 := by
+      rw [hanti.lt_iff_gt, hanti.lt_iff_gt]
+      omega
+    simpa only [Set.mem_Ioo, zpow_one, zpow_neg_one] using h
+  rw [Set.mem_preimage, he, hI, Set.mem_singleton_iff]
+  constructor
+  · rintro rfl
+    exact (Units.zpow_mul_eq_self_iff_of_norm_ne_one hq.out.ne 1 n).mp (by simpa using hn)
+  · rintro rfl
+    exact Subtype.ext (by simpa using hn.symm)
