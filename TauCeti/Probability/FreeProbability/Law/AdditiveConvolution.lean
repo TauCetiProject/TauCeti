@@ -321,10 +321,7 @@ theorem dirac_zero_freeConv (μ : Measure ℝ) [IsProbabilityMeasure μ] (hμ : 
 /-- The free convolution of two point masses is the point mass at the sum. -/
 @[simp]
 theorem dirac_freeConv_dirac (x y : ℝ) : (dirac x).freeConv (dirac y) = dirac (x + y) := by
-  have hx : IsCompact (dirac x).support := by
-    rw [support_dirac, closure_singleton]
-    exact isCompact_singleton
-  rw [freeConv_dirac _ hx y, map_dirac' (measurable_add_const y)]
+  rw [freeConv_dirac _ (isCompact_support_dirac x) y, map_dirac' (measurable_add_const y)]
 
 /-- Free convolution commutes with dilations: `(μ ⊞ ν) ∘ (r ·)⁻¹ = μ ∘ (r ·)⁻¹ ⊞ ν ∘ (r ·)⁻¹`. -/
 theorem map_freeConv_const_mul (μ ν : Measure ℝ) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
@@ -376,8 +373,8 @@ theorem isCompact_support_freeConvPow (μ : Measure ℝ) (N : ℕ) :
     IsCompact (μ.freeConvPow N).support := by
   cases N with
   | zero =>
-    rw [freeConvPow_zero, support_dirac, closure_singleton]
-    exact isCompact_singleton
+    rw [freeConvPow_zero]
+    exact isCompact_support_dirac 0
   | succ N =>
     rw [freeConvPow_succ]
     exact isCompact_support_freeConv _ _

@@ -239,10 +239,8 @@ by `c` shifts its mean by `c` and leaves its other free cumulants unchanged: for
 theorem freeCumulant_map_add_const {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (hμ : IsCompact μ.support) (c : ℝ) {n : ℕ} (hn : n ≠ 0) :
     (μ.map (· + c)).freeCumulant n = μ.freeCumulant n + if n = 1 then c else 0 := by
-  have hc : IsCompact (dirac c).support := by
-    rw [support_dirac, closure_singleton]
-    exact isCompact_singleton
-  rw [← freeConv_dirac μ hμ, freeCumulant_freeConv hμ hc hn, freeCumulant_dirac c hn]
+  rw [← freeConv_dirac μ hμ, freeCumulant_freeConv hμ (isCompact_support_dirac c) hn,
+    freeCumulant_dirac c hn]
 
 /-- The free cumulants of the semicircle law of centre `c` and variance `v` are `κ₁ = c`,
 `κ₂ = v` and `κ_n = 0` for `n ≥ 3`. -/
@@ -261,6 +259,7 @@ theorem freeCumulant_semicircleReal (c : ℝ) (v : ℝ≥0) {n : ℕ} (hn : n �
 
 /-- **Semicircle laws form a semigroup under free convolution.**
 `semicircleReal c v ⊞ semicircleReal d w = semicircleReal (c + d) (v + w)`. -/
+@[simp]
 theorem semicircleReal_freeConv_semicircleReal (c d : ℝ) (v w : ℝ≥0) :
     (semicircleReal c v).freeConv (semicircleReal d w) = semicircleReal (c + d) (v + w) := by
   have hcv := isCompact_support_semicircleReal c v
@@ -274,6 +273,7 @@ theorem semicircleReal_freeConv_semicircleReal (c d : ℝ) (v w : ℝ≥0) :
 
 /-- The free convolution powers of a semicircle law are semicircle laws:
 `(semicircleReal c v)^{⊞N} = semicircleReal (N c) (N v)`. -/
+@[simp]
 theorem freeConvPow_semicircleReal (c : ℝ) (v : ℝ≥0) (N : ℕ) :
     (semicircleReal c v).freeConvPow N = semicircleReal (N * c) (N * v) := by
   have hcv := isCompact_support_semicircleReal c v
