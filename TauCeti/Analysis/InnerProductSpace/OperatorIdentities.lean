@@ -30,7 +30,9 @@ This module collects operator identities independent of projection-valued measur
 * `ContinuousLinearMap.adjoint_ofReal_smul_comp_ofReal_smul` and
   `ContinuousLinearMap.ofReal_smul_comp_adjoint_ofReal_smul`: if `T† T` (respectively `T T†`)
   is a real scalar `s`, then the same product for `c T` is `c² s`.
-* `ContinuousLinearMap.re_inner_ofReal_smul_add_ofReal_smul_one`: for real `c` and `b`,
+* `ContinuousLinearMap.re_inner_apply_ofReal_smul_add_ofReal_smul_one` and
+  `ContinuousLinearMap.re_inner_ofReal_smul_add_ofReal_smul_one`: for real `c` and `b`,
+  `re ⟪G (c T + b) v, v⟫ = c re ⟪G T v, v⟫ + b re ⟪G v, v⟫`, and for `G = 1`,
   `re ⟪(c T + b) v, v⟫ = c re ⟪T v, v⟫ + b ‖v‖²`.
 * `ContinuousLinearMap.isSelfAdjoint_of_im_apply_one_eq_zero` and
   `ContinuousLinearMap.re_inner_apply_self_eq_re_apply_one_mul`: an operator on `ℂ` with real
@@ -116,16 +118,23 @@ theorem eq_of_diagonal {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ
   coe_injective <| (ext_inner_map _ _).mp fun x => by
     simpa only [coe_coe, inner_conj_symm] using congrArg (starRingEnd ℂ) (h x)
 
+/-- The real part of the quadratic form of `G (c T + b)` for real scalars `c` and `b`:
+`re ⟪G (c T + b) v, v⟫ = c re ⟪G T v, v⟫ + b re ⟪G v, v⟫`. -/
+theorem re_inner_apply_ofReal_smul_add_ofReal_smul_one {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℂ H] (G T : H →L[ℂ] H) (c b : ℝ) (v : H) :
+    RCLike.re ⟪G ((((c : ℂ) • T + (b : ℂ) • (1 : H →L[ℂ] H))) v), v⟫_ℂ =
+      c * RCLike.re ⟪G (T v), v⟫_ℂ + b * RCLike.re ⟪G v, v⟫_ℂ := by
+  simp only [add_apply, smul_apply, one_apply_eq_self, map_add, map_smul, inner_add_left,
+    inner_smul_left, Complex.conj_ofReal, RCLike.re_to_complex, Complex.re_ofReal_mul]
+
 /-- The real part of the quadratic form of `c T + b` for real scalars `c` and `b`:
 `re ⟪(c T + b) v, v⟫ = c re ⟪T v, v⟫ + b ‖v‖²`. -/
 theorem re_inner_ofReal_smul_add_ofReal_smul_one {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] (T : H →L[ℂ] H) (c b : ℝ) (v : H) :
     RCLike.re ⟪((c : ℂ) • T + (b : ℂ) • (1 : H →L[ℂ] H)) v, v⟫_ℂ =
       c * RCLike.re ⟪T v, v⟫_ℂ + b * ‖v‖ ^ 2 := by
-  simp only [add_apply, smul_apply, inner_add_left, inner_smul_left,
-    Complex.conj_ofReal, map_add]
-  rw [← inner_self_eq_norm_sq (𝕜 := ℂ)]
-  simp [RCLike.re_to_complex]
+  simpa [← inner_self_eq_norm_sq (𝕜 := ℂ)] using
+    re_inner_apply_ofReal_smul_add_ofReal_smul_one 1 T c b v
 
 section RCLike
 
