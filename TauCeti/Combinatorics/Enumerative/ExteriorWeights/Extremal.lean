@@ -25,10 +25,10 @@ weights of `k`-subsets are the two ends `s` and `s + n - 1` of the row. Subtract
 extremal sums gives the width equation
 `∑_{w a < v} (v - w a) + ∑_{v' < w a} (w a - v') + k (v' - v) = n - 1`,
 in which both sums are nonnegative, and so is `k (v' - v)` once `2 k ≤ m`, since then
-`v ≤ v'`. In terms of the weight
-histogram `h`, the two sums are `∑_{i < v} (v - i) h(i)` and `∑_{i > v'} (i - v') h(i)`. This
-equation bounds the shape of the histogram in the classification of exterior powers with
-Eulerian multiplicities.
+`v ≤ v'`. Writing `h(i)` for the number of indices of weight `i` (the size of
+`TauCeti.weightFiber w i`, that is, the histogram of the whole index set rather than of `S` or
+`T`), the two sums are `∑_{i < v} (v - i) h(i)` and `∑_{i > v'} (i - v') h(i)`. This equation
+bounds the shape of `h` in the classification of exterior powers with Eulerian multiplicities.
 
 ## Main results
 
@@ -288,8 +288,8 @@ theorem exists_card_eq_sum_eq' (h : hasEulerianExteriorWeights w k n d s) (hn : 
 least weight `s` with heaviest weight `v`, and `T` a `k`-subset of the greatest weight
 `s + n - 1` with lightest weight `v'`. Then the total deficit from `v` of the indices lighter
 than `v`, plus the total excess over `v'` of the indices heavier than `v'`, plus `k (v' - v)`,
-is `n - 1`. In terms of the weight histogram `h` the two sums are `∑_{i < v} (v - i) h(i)` and
-`∑_{i > v'} (i - v') h(i)`. -/
+is `n - 1`. Writing `h(i)` for the number of indices of weight `i` (the size of `weightFiber w i`),
+the two sums are `∑_{i < v} (v - i) h(i)` and `∑_{i > v'} (i - v') h(i)`. -/
 theorem width_eq (h : hasEulerianExteriorWeights w k n d s) (hS : S.card = k)
     (hSs : ∑ a ∈ S, w a = s) (hT : T.card = k) (hTs : ∑ a ∈ T, w a = s + n - 1) {v v' : ℤ}
     (hv : IsGreatest (w '' S) v) (hv' : IsLeast (w '' T) v') :
