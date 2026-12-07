@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.ContDiff.Convolution
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Convolution.Derivative
 import TauCeti.Analysis.Sobolev.SmoothCutoff
@@ -219,16 +220,13 @@ theorem exists_seq_contDiff_hasCompactSupport_tendsto_graph_smul {𝕜 : Type*} 
     simp only [lsmul_apply]
   have hD (m : ℕ) (w : Fin m → E) (x : E) :
       iteratedFDeriv ℝ m (fun y ↦ (ψ y : 𝕜)) x w = (iteratedFDeriv ℝ m ψ x w : 𝕜) := by
-    rw [show (fun y ↦ (ψ y : 𝕜)) = RCLike.ofRealCLM ∘ ψ by ext; simp [RCLike.ofRealCLM_apply],
-      (RCLike.ofRealCLM (K := 𝕜)).iteratedFDeriv_comp_left (hψ.contDiffAt (x := x)) (i := m)
-        (by exact_mod_cast le_top)]
-    simp
+    have h := congr($((RCLike.ofRealCLM (K := 𝕜)).iteratedFDeriv_comp_left
+      (hψ.contDiffAt (x := x)) (i := m) (by exact_mod_cast le_top)) w)
+    simpa [Function.comp_def, RCLike.ofRealCLM_apply] using h
   have hint (j : Fin N) : Integrable (fun x ↦ iteratedFDeriv ℝ (n j) ψ x (v j) • f x) μ :=
     (hf.locallyIntegrable hp1).integrable_smul_left_of_hasCompactSupport
-      ((ContinuousMultilinearMap.apply ℝ _ ℝ (v j)).continuous.comp
-        (hψ.continuous_iteratedFDeriv (by exact_mod_cast le_top)))
-      ((hψc.iteratedFDeriv (n j)).comp_left
-        (g := fun M : ContinuousMultilinearMap ℝ (fun _ : Fin (n j) ↦ E) ℝ ↦ M (v j)) (by simp))
+      (hψ.continuous_iteratedFDeriv_apply (by exact_mod_cast le_top) (v j))
+      (hψc.iteratedFDeriv_apply (v j))
   have h := hw i (fun y ↦ (ψ y : 𝕜)) ((RCLike.ofRealCLM (K := 𝕜)).contDiff.comp hψ)
     (hψc.comp_left RCLike.ofReal_zero)
   simp only [hD] at h
