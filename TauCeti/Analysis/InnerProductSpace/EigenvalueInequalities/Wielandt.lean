@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.Order.Interval.Finset.Fin
 public import TauCeti.Analysis.InnerProductSpace.CourantFischer
@@ -24,7 +23,7 @@ The proof rests on a lemma about flags of complementary dimensions: an increasin
 `dim Vⱼ = iⱼ + 1` and a decreasing flag `W` with `dim Wⱼ = n - iⱼ` carry orthonormal families
 `vⱼ ∈ Vⱼ` and `wⱼ ∈ Wⱼ` with the same span. We prove it in a subspace form: a `k`-dimensional
 subspace `U` meets `Vⱼ` in dimension at least `j + 1` and `Wⱼ` in dimension at least `k - j`
-(`TauCeti.exists_submodule_finrank_inf_ge`), and orthonormal families are then chosen inside `U`,
+(`TauCeti.exists_submodule_le_finrank_inf`), and orthonormal families are then chosen inside `U`,
 one vector at a time (`TauCeti.exists_orthonormal_mem_span_eq`). Two orthonormal families with
 the same span give the same sum `∑ ⟪T x, x⟫` (`Orthonormal.sum_inner_apply_self_eq_of_span_eq`),
 which transfers the eigenvalue bounds from one family to the other.
@@ -66,7 +65,7 @@ theorem exists_orthonormal_span_eq {n k : ℕ} (hn : finrank 𝕜 E = n) {i : Fi
       fun j ↦ j.elim0, fun j ↦ j.elim0, by simp⟩
   have : FiniteDimensional 𝕜 E :=
     Module.finite_of_finrank_pos (hn ▸ Nat.zero_lt_of_lt (i ⟨0, hk⟩).isLt)
-  obtain ⟨U, _, hU, -, hUVW⟩ := exists_submodule_finrank_inf_ge hV hW fun j l hjl ↦ by
+  obtain ⟨U, _, hU, -, hUVW⟩ := exists_submodule_le_finrank_inf hV hW fun j l hjl ↦ by
     have h1 := Submodule.finrank_sup_add_finrank_inf_eq (V l) (W j)
     have h2 := (V l ⊔ W j).finrank_le
     have h3 := hVd l

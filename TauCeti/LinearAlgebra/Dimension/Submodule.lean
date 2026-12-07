@@ -69,7 +69,7 @@ of `A : V → W` to a subspace `F` adds `dim V - dim A⁻¹(F)` dimensions
 An increasing family `V` and a decreasing family `W` of `k` subspaces with
 `dim (V l ⊓ W j) ≥ l - j + 1` for `j ≤ l` admit a `k`-dimensional subspace `U` meeting each `V j`
 in dimension at least `j + 1` and each `W j` in dimension at least `k - j`
-(`TauCeti.exists_submodule_finrank_inf_ge`); this is the dimension count behind Wielandt's
+(`TauCeti.exists_submodule_le_finrank_inf`); this is the dimension count behind Wielandt's
 lemma on flags of complementary dimensions.
 
 `TauCeti.finrank_biSup_range_le` is adapted from grh-lean (https://github.com/lsernau/grh-lean,
@@ -615,7 +615,7 @@ variable {K E : Type*} [DivisionRing K] [AddCommGroup E] [Module K E]
 `dim (V l ⊓ W j) ≥ l - j + 1` for `j ≤ l`, then some `k`-dimensional subspace `U`, contained in
 the largest `V j`, meets each `V j` in dimension at least `j + 1` and each `W j` in dimension at
 least `k - j`. -/
-theorem exists_submodule_finrank_inf_ge : ∀ {k : ℕ} {V W : Fin k → Submodule K E},
+theorem exists_submodule_le_finrank_inf : ∀ {k : ℕ} {V W : Fin k → Submodule K E},
     Monotone V → Antitone W →
     (∀ j l : Fin k, j ≤ l → (l : ℕ) - j + 1 ≤ finrank K (V l ⊓ W j : Submodule K E)) →
     ∃ U : Submodule K E, FiniteDimensional K U ∧ finrank K U = k ∧ U ≤ ⨆ j, V j ∧
@@ -624,7 +624,7 @@ theorem exists_submodule_finrank_inf_ge : ∀ {k : ℕ} {V W : Fin k → Submodu
   | 0, _, _, _, _, _ => ⟨⊥, inferInstance, by simp, bot_le, fun j ↦ j.elim0⟩
   | k + 1, V, W, hV, hW, h => by
     classical
-    obtain ⟨U, _, hU, hUV, hUj⟩ := exists_submodule_finrank_inf_ge (V := V ∘ Fin.castSucc)
+    obtain ⟨U, _, hU, hUV, hUj⟩ := exists_submodule_le_finrank_inf (V := V ∘ Fin.castSucc)
       (W := W ∘ Fin.castSucc) (hV.comp Fin.strictMono_castSucc.monotone)
       (hW.comp_monotone Fin.strictMono_castSucc.monotone) fun j l hjl ↦ by
         simpa using h _ _ (Fin.castSucc_le_castSucc_iff.2 hjl)

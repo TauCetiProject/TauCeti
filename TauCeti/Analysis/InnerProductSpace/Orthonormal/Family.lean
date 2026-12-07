@@ -224,14 +224,15 @@ theorem sum_inner_apply_self_eq_of_span_eq {κ : Type*} [Fintype κ] {w : κ →
   have hwv (j : κ) : w j ∈ Submodule.span 𝕜 (Set.range v) := h ▸ Submodule.subset_span ⟨j, rfl⟩
   calc ∑ i, ⟪T (v i), v i⟫_𝕜 = ∑ i, ∑ j, ⟪w j, v i⟫_𝕜 * ⟪T (v i), w j⟫_𝕜 := by
         refine Finset.sum_congr rfl fun i _ ↦ ?_
-        rw [show ⟪T (v i), v i⟫_𝕜 = ⟪T (v i), ∑ j, ⟪w j, v i⟫_𝕜 • w j⟫_𝕜 by
-          rw [hw.sum_inner_smul_eq_of_mem_span (hvw i)]]
-        simp [inner_sum, inner_smul_right]
+        have hi : ⟪T (v i), v i⟫_𝕜 = ⟪T (v i), ∑ j, ⟪w j, v i⟫_𝕜 • w j⟫_𝕜 := by
+          rw [hw.sum_inner_smul_eq_of_mem_span (hvw i)]
+        simp [hi, inner_sum, inner_smul_right]
     _ = ∑ j, ∑ i, ⟪w j, v i⟫_𝕜 * ⟪T (v i), w j⟫_𝕜 := Finset.sum_comm
     _ = ∑ j, ⟪T (w j), w j⟫_𝕜 := by
         refine Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [show ⟪T (w j), w j⟫_𝕜 = ⟪T (∑ i, ⟪v i, w j⟫_𝕜 • v i), w j⟫_𝕜 by
-          rw [hv.sum_inner_smul_eq_of_mem_span (hwv j)]]
+        have hj : ⟪T (w j), w j⟫_𝕜 = ⟪T (∑ i, ⟪v i, w j⟫_𝕜 • v i), w j⟫_𝕜 := by
+          rw [hv.sum_inner_smul_eq_of_mem_span (hwv j)]
+        rw [hj]
         simp [map_sum, sum_inner, inner_smul_left, inner_conj_symm]
 
 /-- The overlap matrix `(⟪τ i, τ' j⟫)` of two real orthonormal families with the same index, the
