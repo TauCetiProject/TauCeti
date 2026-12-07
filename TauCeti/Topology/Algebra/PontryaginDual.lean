@@ -8,7 +8,6 @@ module
 public import Mathlib.Topology.Algebra.PontryaginDual
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Polish
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
-public import TauCeti.Topology.Algebra.Group.Quotient.Compact
 import TauCeti.Topology.Circle.Arc
 
 /-!
@@ -285,3 +284,38 @@ theorem pontryaginDualQuotientEquivAnnihilator_symm_apply_mk
 end Quotient
 
 end Subgroup
+
+namespace PontryaginDual
+
+variable {G : Type*} [Group G] [TopologicalSpace G] (H : Subgroup G) [H.Normal]
+
+/-- Precomposition with the quotient projection has range exactly the annihilator, without
+any compact-lifting or closedness assumption. -/
+theorem range_map_mk :
+    Set.range (map (Subgroup.quotientMkContinuousMonoidHom H)) =
+      (H.pontryaginAnnihilator : Set (PontryaginDual G)) := by
+  ext χ
+  constructor
+  · rintro ⟨ψ, rfl⟩
+    rw [← Subgroup.quotientCharacterEquiv_coe H ψ]
+    exact (Subgroup.quotientCharacterEquiv H ψ).property
+  · intro hχ
+    refine ⟨(Subgroup.quotientCharacterEquiv H).symm ⟨χ, hχ⟩, ?_⟩
+    rw [← Subgroup.quotientCharacterEquiv_coe H,
+      (Subgroup.quotientCharacterEquiv H).apply_symm_apply]
+
+/-- Precomposition with a compact-lifting quotient projection is a closed embedding of duals. -/
+theorem isClosedEmbedding_map_mk
+    (hcompact : ∀ K : Set (G ⧸ H), IsCompact K →
+      ∃ L : Set G, IsCompact L ∧ K ⊆ QuotientGroup.mk '' L) :
+    Topology.IsClosedEmbedding (map (Subgroup.quotientMkContinuousMonoidHom H)) := by
+  let e := Homeomorph.ofClass (H.pontryaginDualQuotientEquivAnnihilator hcompact)
+  have hc : IsClosed (H.pontryaginAnnihilator : Set (PontryaginDual G)) :=
+    (map (TauCeti.ContinuousMonoidHom.subgroupSubtype H)).isClosed_ker
+  have he : Topology.IsClosedEmbedding ((Subtype.val : H.pontryaginAnnihilator →
+      PontryaginDual G) ∘ e) :=
+    (Topology.IsClosedEmbedding.subtypeVal hc).comp e.isClosedEmbedding
+  simpa only [e, Function.comp_def, Homeomorph.coe_ofClass,
+    Subgroup.coe_pontryaginDualQuotientEquivAnnihilator_apply H hcompact] using he
+
+end PontryaginDual
