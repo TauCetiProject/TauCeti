@@ -117,15 +117,20 @@ private theorem weight_lose_add_weight_win {clock : ℤ} {a b : Mark} {i j : Fin
   -- In either case the order rules out a simultaneous increase for the other item.
   cases a <;> cases b <;> simp_all [value, lose, win, weight] <;> omega
 
+private theorem key_le_of_value_le {clock clock' : ℤ} {m m' : Mark} {i : Fin n}
+    (h : m.value clock ≤ m'.value clock') : m.key clock i ≤ m'.key clock' i := by
+  unfold key
+  exact Prod.Lex.toLex_le_toLex'.2 ⟨h, fun _ => le_rfl⟩
+
 private theorem key_lose_le {clock : ℤ} (hclock : 0 ≤ clock) (m : Mark) (i : Fin n) :
     (m.lose (clock + 1)).key (clock + 1) i ≤ m.key clock i := by
-  cases m <;> simp [key, Prod.Lex.toLex_le_toLex, lose, value]
-  omega
+  apply key_le_of_value_le
+  cases m <;> simp only [lose, value] <;> omega
 
 private theorem key_le_win (clock : ℤ) (m : Mark) (i : Fin n) :
     m.key clock i ≤ (m.win (clock + 1)).key (clock + 1) i := by
-  cases m <;> simp [key, Prod.Lex.toLex_le_toLex, win, value]
-  omega
+  apply key_le_of_value_le
+  cases m <;> simp only [win, value] <;> omega
 
 private def UpdatesTo (m : Mark) (clock : ℤ) (m' : Mark) : Prop :=
   m' = m ∨ m' = m.lose clock ∨ m' = m.win clock
@@ -243,13 +248,13 @@ private theorem mark_step_other (s : Play n) {i j k : Fin n} (hi : k ≠ i) (hj 
     (s.step i j).mark k = s.mark k := by
   simp [mark_step, Function.update_of_ne, hi, hj]
 
-private theorem mark_step_cases (s : Play n) {i j : Fin n} (h : i ≠ j) (k : Fin n) :
+private theorem mark_step_cases (s : Play n) (i j k : Fin n) :
     (s.mark k).UpdatesTo (s.clock + 1) ((s.step i j).mark k) := by
   rw [Mark.UpdatesTo]
-  rcases eq_or_ne k i with rfl | hi
-  · exact Or.inr (Or.inl (s.mark_step_left h))
   rcases eq_or_ne k j with rfl | hj
   · exact Or.inr (Or.inr (s.mark_step_right i k))
+  rcases eq_or_ne k i with rfl | hi
+  · exact Or.inr (Or.inl (s.mark_step_left hj))
   exact Or.inl (s.mark_step_other hi hj)
 
 private theorem valid_step {s : Play n} (hs : s.Valid) {i j : Fin n}
@@ -258,7 +263,7 @@ private theorem valid_step {s : Play n} (hs : s.Valid) {i j : Fin n}
   constructor
   · intro k
     rw [clock_step]
-    have hk := s.mark_step_cases hij k
+    have hk := s.mark_step_cases i j k
     rw [Mark.UpdatesTo] at hk
     rcases hk with hk | hk | hk <;> rw [hk]
     · exact (hs.bounded k).next
@@ -277,7 +282,7 @@ private theorem valid_step {s : Play n} (hs : s.Valid) {i j : Fin n}
         ((hs.lost p.1).2 (Finset.mem_image_of_mem _ hp))
         ((hs.won p.2).2 (Finset.mem_image_of_mem _ hp))
         (by simpa only [key_def] using hs.respects p hp)
-        (s.mark_step_cases hij p.1) (s.mark_step_cases hij p.2)
+        (s.mark_step_cases i j p.1) (s.mark_step_cases i j p.2)
   · intro k
     simp only [comparisons_step, Finset.image_insert, Finset.mem_insert]
     rcases eq_or_ne k i with rfl | hi
