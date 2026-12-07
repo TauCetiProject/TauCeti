@@ -188,7 +188,9 @@ theorem OpenPartialHomeomorph.exists_eqOn_homeomorph_isUnit_hadamardFactor
   obtain ⟨κ', hκ'c, hκ'κ, hκ'd⟩ := hκ.exists_homeomorph_eventuallyEq_nnNorm_fderiv_sub_le
     κ.open_source hk hx₀ hA.symm
   obtain ⟨N, hN, hNo, hx₀N⟩ := _root_.eventually_nhds_iff.1 (hκ'κ.and (κ.open_source.mem_nhds hx₀))
-  obtain ⟨hκ'u, hκ'Φ⟩ := hκ'c.isUnit_fderiv_and_hadamardFactor_of_nnNorm_fderiv_sub_le hk hκ'd
+  obtain ⟨hκ'u, hκ'Φ⟩ :=
+    (hκ'c.of_le (by exact_mod_cast hk)).isUnit_fderiv_and_hadamardFactor_of_nnNorm_fderiv_sub_le
+      hκ'd
   exact ⟨N, hNo, hx₀N, fun y hy ↦ (hN y hy).2, κ', hκ'c, hκ'u, hκ'Φ, fun y hy ↦ (hN y hy).1⟩
 
 /-! ### Families of local diffeomorphisms -/
@@ -265,6 +267,8 @@ theorem ContDiffOn.exists_isOpen_eqOn_homeomorph_family_isUnit_hadamardFactor {P
     hf.exists_homeomorph_family_eventuallyEq_nnNorm_fderiv_sub_le hU hk h₀ hA.symm
   obtain ⟨N, O, hN, hx₀, hO, hp₀, hNO⟩ := mem_nhds_prod_iff'.1 hgf
   have hg (p : P) : ContDiff ℝ k (g p) := hgc.comp (contDiff_id.prodMk contDiff_const)
-  have hgu (p : P) := (hg p).isUnit_fderiv_and_hadamardFactor_of_nnNorm_fderiv_sub_le hk (hgd p)
+  have hgu (p : P) :=
+    ((hg p).of_le (by exact_mod_cast hk)).isUnit_fderiv_and_hadamardFactor_of_nnNorm_fderiv_sub_le
+      (hgd p)
   exact ⟨N, hN, hx₀, O, hO, hp₀, g, hgc, hgs, fun p ↦ (hgu p).1, fun p ↦ (hgu p).2,
     fun p hp x hx ↦ hNO (mk_mem_prod hx hp)⟩

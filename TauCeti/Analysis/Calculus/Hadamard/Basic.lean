@@ -289,10 +289,10 @@ theorem ContDiff.exists_mem_nhds_isUnit_hadamardFactor [CompleteSpace E] {f : E 
   obtain ⟨U, hU, U', hU', hUU'⟩ := mem_nhds_prod_iff.1 hmem
   exact ⟨U ∩ U', Filter.inter_mem hU hU', fun x hx y hy ↦ @hUU' (x, y) ⟨hx.1, hy.2⟩⟩
 
-/-- A `C^k` map (`k ≥ 1`) whose derivative stays within `‖A⁻¹‖⁻¹ / 2` of a linear equivalence `A`
+/-- A `C¹` map whose derivative stays within `‖A⁻¹‖⁻¹ / 2` of a linear equivalence `A`
 everywhere has invertible derivatives and invertible Hadamard factors `∫₀¹ Dg(y + t (x - y)) dt`. -/
 theorem ContDiff.isUnit_fderiv_and_hadamardFactor_of_nnNorm_fderiv_sub_le [CompleteSpace E]
-    {g : E → E} {k : ℕ∞} (hg : ContDiff ℝ k g) (hk : 1 ≤ k) {A : E ≃L[ℝ] E}
+    {g : E → E} (hg : ContDiff ℝ 1 g) {A : E ≃L[ℝ] E}
     (hgd : ∀ x, ‖fderiv ℝ g x - A‖₊ ≤ ‖(A.symm : E →L[ℝ] E)‖₊⁻¹ / 2) :
     (∀ y, IsUnit (fderiv ℝ g y)) ∧ ∀ x y, IsUnit (hadamardFactor g y x) := by
   refine ⟨fun y ↦ ?_, fun x y ↦ ?_⟩
@@ -301,8 +301,7 @@ theorem ContDiff.isUnit_fderiv_and_hadamardFactor_of_nnNorm_fderiv_sub_le [Compl
   · refine ContinuousLinearMap.isInvertible_iff_isUnit.1
       (ContinuousLinearMap.isInvertible_of_norm_sub_le_half A ?_)
     rw [← NNReal.coe_le_coe, coe_nnNorm]
-    have hk' : (k : WithTop ℕ∞) ≠ 0 := by exact_mod_cast (zero_lt_one.trans_le hk).ne'
-    exact norm_hadamardFactor_sub_le (hg.continuous_fderiv (by exact_mod_cast hk')).continuousOn
+    exact norm_hadamardFactor_sub_le (hg.continuous_fderiv one_ne_zero).continuousOn
       fun z _ ↦ by exact_mod_cast hgd z
 
 namespace TauCeti
