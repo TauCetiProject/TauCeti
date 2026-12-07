@@ -380,7 +380,6 @@ theorem parabolicOperatorL_compSlabTime_apply
     (hg : ContDiff ℝ ((k + 2) / 2 + 1 : ℕ) g) (p : slab (E := E) a b) :
     parabolicOperatorL hα A B C (compSlabTime hα hg) p =
       deriv g (p : ParabolicSpaceTime E).time - C p (g (p : ParabolicSpaceTime E).time) := by
-  rw [parabolicOperatorL_def, _root_.sub_apply, coe_sub, Pi.sub_apply, timeDerivL_compSlabTime,
-    compSlabTime_apply, spatialOperatorL_compSlabTime_apply]
+  simp [parabolicOperatorL_def]
 
 end TauCeti.ParabolicCkHolderSpace

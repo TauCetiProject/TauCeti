@@ -29,7 +29,8 @@ the estimates proved in Tau Ceti take a bound `T₀` on the horizon
 constant is `C (1 + T)`
 (`TauCeti.ParabolicC2HolderSpace.exists_norm_le_euclideanParabolicOperatorL_const` in
 `TauCeti.Analysis.PDE.Parabolic.Holder.ConstantCoefficient.CauchyProblem`). This file shows that
-this dependence cannot be removed and that linear growth in `T` is the right order.
+the dependence on the horizon cannot be removed from any of these estimates, and that for the
+constant-coefficient estimate at order two the linear growth in `T` is the right order.
 
 The witness is the elapsed time `u(x, t) = t - a`. It has no spatial derivatives, so for `C = 0`
 and any coefficients `A`, `B` it solves `P u = 1`
@@ -42,9 +43,10 @@ while `‖u‖ ≥ sup |u| = b - a`. Every constant `K` valid on the slab theref
 * in `C_{par,b}^{k+2+α}`, where `‖1‖_{k+α,par} ≤ 2`, it is `b - a ≤ 2 K`
   (`TauCeti.ParabolicCkHolderSpace.sub_le_two_mul_of_forall_norm_le_parabolicOperatorL`).
 
-Consequently the uniform estimates cannot hold with a constant independent of the horizon: for the
-heat operator `∂ₜ - Δ`, whose coefficients satisfy every ellipticity bound `λ ≤ 1 ≤ Λ` and every
-norm bound `K ≥ 1` (respectively `K ≥ 2`), no single constant works on all slabs `ℝⁿ × [0, T]`
+Consequently the uniform estimates cannot hold with a constant independent of the horizon: for an
+ellipticity constant `λ ≥ 0`, the scaled heat operator `∂ₜ - λΔ` has coefficients satisfying the
+ellipticity bounds `λ ≤ Λ` and every norm bound `K ≥ λ` (respectively `K ≥ 2λ`), and no single
+constant works for it on all slabs `ℝⁿ × [0, T]`
 (`TauCeti.ParabolicC2HolderSpace.not_exists_forall_norm_le_euclideanParabolicOperatorL` and
 `TauCeti.ParabolicCkHolderSpace.not_exists_forall_norm_le_parabolicOperatorL`).
 
@@ -62,6 +64,30 @@ open Set ParabolicSpaceTime
 open scoped NNReal
 
 variable {α : ℝ≥0} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {a b : ℝ} {hab : a < b}
+
+/-- A constant `K` with `b - a ≤ K x` for some `x ≥ 0` and `a < b` is nonnegative. -/
+private theorem nonneg_of_sub_le_mul {K x : ℝ} (hab : a < b) (hx : 0 ≤ x) (h : b - a ≤ K * x) :
+    0 ≤ K :=
+  (pos_of_mul_pos_left ((sub_pos.2 hab).trans_le h) hx).le
+
+section Matrix
+
+variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+/-- A matrix with the entries of `μ • 1` has quadratic form `μ ‖ξ‖²`. -/
+private theorem toQuadraticForm'_of_apply_eq_smul_one {μ : ℝ} {M : Matrix ι ι ℝ}
+    (hM : ∀ i j, M i j = (μ • (1 : Matrix ι ι ℝ)) i j) (ξ : EuclideanSpace ℝ ι) :
+    M.toQuadraticForm' ξ = μ * ‖ξ‖ ^ 2 := by
+  rw [Matrix.ext hM, PDE.toQuadraticForm'_smul_one]
+
+omit [Fintype ι] in
+/-- For `μ ≥ 0`, the entries of `μ • 1` have norm at most `μ`. -/
+private theorem norm_smul_one_apply_le {μ : ℝ} (hμ : 0 ≤ μ) (i j : ι) :
+    ‖(μ • (1 : Matrix ι ι ℝ)) i j‖ ≤ μ := by
+  rw [Matrix.smul_apply, Matrix.one_apply]
+  split_ifs <;> simp [abs_of_nonneg hμ, hμ]
+
+end Matrix
 
 namespace ParabolicCkHolderSpace
 
@@ -127,8 +153,7 @@ theorem sub_le_two_mul_of_forall_norm_le_parabolicOperatorL (hα : α ≤ 1)
   rw [parabolicOperatorL_elapsedTime, spatialTraceL_elapsedTime, norm_zero, add_zero] at h
   have h1 : ‖(const 1 : ParabolicCkHolderSpace k α E ℝ hab)‖ ≤ 2 := by
     simpa using norm_const_le (k := k) (α := α) (E := E) (hab := hab) (1 : ℝ)
-  -- Since `b - a > 0`, the constant `K` is positive.
-  have hK0 : 0 ≤ K := (pos_of_mul_pos_left ((sub_pos.2 hab).trans_le h) (norm_nonneg _)).le
+  have hK0 := nonneg_of_sub_le_mul hab (norm_nonneg _) h
   exact h.trans ((mul_le_mul_of_nonneg_left h1 hK0).trans_eq (mul_comm K 2))
 
 section Euclidean
@@ -136,14 +161,14 @@ section Euclidean
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- **No Schauder constant at order `k` is uniform in the horizon.** For an ellipticity constant
-`λ ≤ 1` and a coefficient bound `K ≥ 2`, there is no constant `C` such that on every slab
+`λ ≥ 0` and a coefficient bound `K ≥ 2λ`, there is no constant `C` such that on every slab
 `ℝⁿ × [0, T]`, for all coefficients in `C_{par,b}^{k+α}` with these bounds, every
-`u ∈ C_{par,b}^{k+2+α}` satisfies `‖u‖ ≤ C (‖P u‖ + ‖u(·, 0)‖)`. The heat operator `∂ₜ - Δ` has
-such coefficients, and by `sub_le_two_mul_of_forall_norm_le_parabolicOperatorL` its constant on
-`ℝⁿ × [0, T]` is at least `T / 2`. So the bound `T ≤ T₀` on the horizon in
+`u ∈ C_{par,b}^{k+2+α}` satisfies `‖u‖ ≤ C (‖P u‖ + ‖u(·, 0)‖)`. The scaled heat operator
+`∂ₜ - λΔ` has such coefficients, and by `sub_le_two_mul_of_forall_norm_le_parabolicOperatorL` its
+constant on `ℝⁿ × [0, T]` is at least `T / 2`. So the bound `T ≤ T₀` on the horizon in
 `TauCeti.ParabolicCkHolderSpace.exists_norm_le_parabolicOperatorL` cannot be dropped. -/
-theorem not_exists_forall_norm_le_parabolicOperatorL (hα : α ≤ 1) {lam : ℝ} (hlam : lam ≤ 1)
-    (k : ℕ) {K : ℝ≥0} (hK : 2 ≤ K) :
+theorem not_exists_forall_norm_le_parabolicOperatorL (hα : α ≤ 1) {lam : ℝ} (hlam : 0 ≤ lam)
+    (k : ℕ) {K : ℝ≥0} (hK : 2 * lam ≤ K) :
     ¬ ∃ C : ℝ, ∀ (T : ℝ≥0) (hT : (0 : ℝ) < T)
       (a : ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
       (b : ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT)
@@ -160,23 +185,15 @@ theorem not_exists_forall_norm_le_parabolicOperatorL (hα : α ≤ 1) {lam : ℝ
   have hT : (0 : ℝ) < T := by
     rw [hTC]
     positivity
-  -- The heat operator: `a = I`, `b = 0`, `c = 0`.
+  -- The scaled heat operator: `a = λ • 1`, `b = 0`, `c = 0`.
   set I : ι → ι → ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT :=
-    fun i j ↦ const ((1 : Matrix ι ι ℝ) i j)
+    fun i j ↦ const ((lam • (1 : Matrix ι ι ℝ)) i j)
   have hI : ∀ p (ξ : EuclideanSpace ℝ ι),
-      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ I i j p).toQuadraticForm' ξ := fun p ξ ↦ by
-    have h1 : (Matrix.of fun i j ↦ I i j p) = 1 := by
-      ext i j
-      simp [I]
-    rw [h1, PDE.toQuadraticForm'_one]
-    exact mul_le_of_le_one_left (sq_nonneg _) hlam
-  have hIK : ∀ i j, ‖I i j‖ ≤ K := fun i j ↦ by
-    refine (norm_const_le _).trans ?_
-    have h1 : ‖(1 : Matrix ι ι ℝ) i j‖ ≤ 1 := by
-      rw [Matrix.one_apply]
-      split_ifs <;> simp
-    have h2 : (2 : ℝ) ≤ K := by exact_mod_cast hK
-    nlinarith
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ I i j p).toQuadraticForm' ξ := fun p ξ ↦
+    (toQuadraticForm'_of_apply_eq_smul_one (fun i j ↦ by simp [I]) ξ).ge
+  have hIK : ∀ i j, ‖I i j‖ ≤ K := fun i j ↦
+    ((norm_const_le _).trans (mul_le_mul_of_nonneg_left (norm_smul_one_apply_le hlam i j)
+      zero_le_two)).trans hK
   have h := sub_le_two_mul_of_forall_norm_le_parabolicOperatorL hα
     (euclideanSecondOrderCoeff I) (euclideanFirstOrderCoeff 0) fun u ↦ by
       simpa using
@@ -203,6 +220,19 @@ private theorem elapsedTime_apply (hα : α ≤ 1) (p : slab (E := E) a b) :
   rw [elapsedTime, ParabolicCkHolderSpace.equivParabolicC2HolderSpace_apply,
     ParabolicCkHolderSpace.elapsedTime_apply]
 
+/-- The elapsed time vanishes at the initial time. -/
+private theorem spatialTraceL_elapsedTime (hα : α ≤ 1) :
+    spatialTraceL ⟨a, left_mem_Icc.2 hab.le⟩ (elapsedTime (E := E) (hab := hab) hα) = 0 :=
+  CkHolderSpace.ext fun x ↦ by simp [elapsedTime_apply, time_slabMk]
+
+/-- The elapsed time has supremum at least `b - a`, attained at the final time. -/
+private theorem sub_le_norm_elapsedTime (hα : α ≤ 1) :
+    b - a ≤ ‖elapsedTime (E := E) (hab := hab) hα‖ := by
+  have h := ((valueL (elapsedTime (E := E) (hab := hab) hα)).norm_coe_le_norm
+    (slabMk 0 ⟨b, right_mem_Icc.2 hab.le⟩)).trans (norm_valueL_le _)
+  rwa [valueL_apply, elapsedTime_apply, time_slabMk,
+    Real.norm_of_nonneg (sub_nonneg.2 hab.le)] at h
+
 /-- With no zeroth-order term, the elapsed time solves `P u = 1`: it has time derivative `1` and no
 spatial derivatives. -/
 private theorem parabolicOperatorL_elapsedTime (hα : α ≤ 1)
@@ -210,12 +240,8 @@ private theorem parabolicOperatorL_elapsedTime (hα : α ≤ 1)
     (B : HolderSpace α (slab (E := E) a b) ((E →L[ℝ] ℝ) →L[ℝ] ℝ)) :
     parabolicOperatorL hα A B 0 (elapsedTime (hab := hab) hα) = HolderSpace.const 1 :=
   HolderSpace.ext fun p ↦ by
-    rw [elapsedTime, parabolicOperatorL_apply,
-      ParabolicCkHolderSpace.timeDerivL_equivParabolicC2HolderSpace_apply,
-      ParabolicCkHolderSpace.spatialSecondFDerivL_equivParabolicC2HolderSpace_apply,
-      ParabolicCkHolderSpace.spatialFDerivL_equivParabolicC2HolderSpace,
-      ParabolicCkHolderSpace.elapsedTime]
-    simp [ParabolicCkHolderSpace.spatialFDerivBCF_apply]
+    simp [elapsedTime, parabolicOperatorL_apply, ParabolicCkHolderSpace.elapsedTime,
+      ParabolicCkHolderSpace.spatialFDerivBCF_apply]
 
 /-- **The Schauder constant at order two is at least the horizon.** On the slab `E × [a, b]`, let
 `P u = ∂ₜu - A·D_x²u - B·D_xu` have no zeroth-order term, with coefficients `A`, `B` in
@@ -229,21 +255,11 @@ theorem sub_le_of_forall_norm_le_parabolicOperatorL (hα : α ≤ 1)
       ‖u‖ ≤ K * (‖parabolicOperatorL hα A B 0 u‖ +
         ‖spatialTraceL ⟨a, left_mem_Icc.2 hab.le⟩ u‖)) :
     b - a ≤ K := by
-  set u : ParabolicC2HolderSpace α E ℝ hab := elapsedTime hα
-  have hu : b - a ≤ ‖u‖ := by
-    have h := ((valueL u).norm_coe_le_norm (slabMk 0 ⟨b, right_mem_Icc.2 hab.le⟩)).trans
-      u.norm_valueL_le
-    rwa [valueL_apply, elapsedTime_apply, time_slabMk,
-      Real.norm_of_nonneg (sub_nonneg.2 hab.le)] at h
-  have htr : spatialTraceL ⟨a, left_mem_Icc.2 hab.le⟩ u = 0 :=
-    CkHolderSpace.ext fun x ↦ by simp [u, elapsedTime_apply, time_slabMk]
-  have h := hu.trans (hK u)
-  rw [parabolicOperatorL_elapsedTime, htr, norm_zero, add_zero] at h
+  have h := (sub_le_norm_elapsedTime hα).trans (hK (elapsedTime hα))
+  rw [parabolicOperatorL_elapsedTime, spatialTraceL_elapsedTime, norm_zero, add_zero] at h
   have h1 := HolderSpace.norm_const_le (α := α) (X := slab (E := E) a b) (1 : ℝ)
   rw [norm_one] at h1
-  -- Since `b - a > 0`, the constant `K` is positive.
-  have hK0 : 0 ≤ K := (pos_of_mul_pos_left ((sub_pos.2 hab).trans_le h) (norm_nonneg _)).le
-  exact h.trans (mul_le_of_le_one_right hK0 h1)
+  exact h.trans (mul_le_of_le_one_right (nonneg_of_sub_le_mul hab (norm_nonneg _) h) h1)
 
 section Euclidean
 
@@ -268,17 +284,17 @@ private noncomputable local instance instHessianSpace :
   inferInstance
 
 /-- **No Schauder constant at order two is uniform in the horizon.** For ellipticity constants
-`λ ≤ 1 ≤ Λ` and a coefficient bound `K ≥ 1`, there is no constant `C` such that on every slab
+`0 ≤ λ ≤ Λ` and a coefficient bound `K ≥ λ`, there is no constant `C` such that on every slab
 `ℝⁿ × [0, T]`, for all coefficients in `C_b^{α,α/2}` with these bounds, every
-`u ∈ C_b^{2+α,1+α/2}` satisfies `‖u‖ ≤ C (‖P u‖ + ‖u(·, 0)‖)`. The heat operator `∂ₜ - Δ` has
-such coefficients, and by `sub_le_of_forall_norm_le_parabolicOperatorL` its constant on
-`ℝⁿ × [0, T]` is at least `T`. So the bound `T ≤ T₀` on the horizon in
+`u ∈ C_b^{2+α,1+α/2}` satisfies `‖u‖ ≤ C (‖P u‖ + ‖u(·, 0)‖)`. The scaled heat operator
+`∂ₜ - λΔ` has such coefficients, and by `sub_le_of_forall_norm_le_parabolicOperatorL` its constant
+on `ℝⁿ × [0, T]` is at least `T`. So the bound `T ≤ T₀` on the horizon in
 `TauCeti.ParabolicC2HolderSpace.exists_norm_le_euclideanParabolicOperatorL` cannot be dropped, and
 the growth `C (1 + T)` of the constant-coefficient estimate
 `TauCeti.ParabolicC2HolderSpace.exists_norm_le_euclideanParabolicOperatorL_const` is of the right
 order. -/
 theorem not_exists_forall_norm_le_euclideanParabolicOperatorL (hα : α ≤ 1) {lam Lam : ℝ}
-    (hlam : lam ≤ 1) (hLam : 1 ≤ Lam) {K : ℝ≥0} (hK : 1 ≤ K) :
+    (hlam : 0 ≤ lam) (hLam : lam ≤ Lam) {K : ℝ≥0} (hK : lam ≤ K) :
     ¬ ∃ C : ℝ, ∀ (T : ℝ≥0) (hT : (0 : ℝ) < T)
       (a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
       (b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
@@ -296,26 +312,20 @@ theorem not_exists_forall_norm_le_euclideanParabolicOperatorL (hα : α ≤ 1) {
   have hT : (0 : ℝ) < T := by
     rw [hTC]
     positivity
-  -- The heat operator: `a = I`, `b = 0`, `c = 0`.
+  -- The scaled heat operator: `a = λ • 1`, `b = 0`, `c = 0`.
   set I : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ :=
-    fun i j ↦ HolderSpace.const ((1 : Matrix ι ι ℝ) i j)
-  have hI1 : ∀ p, (Matrix.of fun i j ↦ I i j p) = 1 := fun p ↦ by
-    ext i j
-    simp [I]
+    fun i j ↦ HolderSpace.const ((lam • (1 : Matrix ι ι ℝ)) i j)
+  have hI1 : ∀ p (ξ : EuclideanSpace ℝ ι),
+      (Matrix.of fun i j ↦ I i j p).toQuadraticForm' ξ = lam * ‖ξ‖ ^ 2 := fun p ξ ↦
+    toQuadraticForm'_of_apply_eq_smul_one (fun i j ↦ by simp [I]) ξ
   have hI : ∀ p (ξ : EuclideanSpace ℝ ι),
-      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ I i j p).toQuadraticForm' ξ := fun p ξ ↦ by
-    rw [hI1, PDE.toQuadraticForm'_one]
-    exact mul_le_of_le_one_left (sq_nonneg _) hlam
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ I i j p).toQuadraticForm' ξ := fun p ξ ↦
+    (hI1 p ξ).ge
   have hI' : ∀ p (ξ : EuclideanSpace ℝ ι),
-      (Matrix.of fun i j ↦ I i j p).toQuadraticForm' ξ ≤ Lam * ‖ξ‖ ^ 2 := fun p ξ ↦ by
-    rw [hI1, PDE.toQuadraticForm'_one]
-    exact le_mul_of_one_le_left (sq_nonneg _) hLam
-  have hIK : ∀ i j, ‖I i j‖ ≤ K := fun i j ↦ by
-    refine (HolderSpace.norm_const_le _).trans ?_
-    have h1 : ‖(1 : Matrix ι ι ℝ) i j‖ ≤ 1 := by
-      rw [Matrix.one_apply]
-      split_ifs <;> simp
-    exact h1.trans (by exact_mod_cast hK)
+      (Matrix.of fun i j ↦ I i j p).toQuadraticForm' ξ ≤ Lam * ‖ξ‖ ^ 2 := fun p ξ ↦
+    (hI1 p ξ).trans_le (mul_le_mul_of_nonneg_right hLam (sq_nonneg _))
+  have hIK : ∀ i j, ‖I i j‖ ≤ K := fun i j ↦
+    ((HolderSpace.norm_const_le _).trans (norm_smul_one_apply_le hlam i j)).trans hK
   have h := sub_le_of_forall_norm_le_parabolicOperatorL hα
     (euclideanSecondOrderCoeff I) (euclideanFirstOrderCoeff 0) fun u ↦ by
       simpa [euclideanParabolicOperatorL_def] using
