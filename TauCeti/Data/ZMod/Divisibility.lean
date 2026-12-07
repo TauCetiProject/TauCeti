@@ -44,6 +44,10 @@ and the name places the divisibility in Mathlib's operand order.
 * `ZMod.natCast_eq_neg_of_dvd_add`: if `n ∣ b + b'`, then `b' = -b` in `ZMod n`.
 * `ZMod.dvd_val_intCast_iff`: divisibility of an integer by a divisor of the modulus can be read
   off the representative of its residue.
+* `ZMod.natCast_dvd_iff_dvd_val`: for a divisor `d` of the modulus, divisibility by `d` in
+  `ZMod n` can be read off the canonical representative.
+* `ZMod.natCast_dvd_intCast_iff`: for a divisor `d` of the modulus, the residue of an integer is
+  divisible by `d` in `ZMod n` exactly when the integer is.
 * `ZMod.natCast_val_div_eq_intCast_div`: division of a residue representative agrees with
   division of the original integer modulo the corresponding divisor of the residue modulus.
 * `ZMod.exists_dvd_sub_val_mul`: the congruence `j b ≡ a (mod n)` has a solution `j : ZMod n`
@@ -83,6 +87,26 @@ theorem dvd_val_intCast_iff {N d : ℕ} (hd : d ∣ N) (x : ℤ) :
   · have : NeZero N := ⟨hN⟩
     rw [← Int.natCast_dvd_natCast, ZMod.val_intCast, Int.emod_def,
       dvd_sub_left (dvd_mul_of_dvd_left (Int.natCast_dvd_natCast.mpr hd) _)]
+
+/-- For a divisor `d` of the modulus `n`, a residue is divisible by `d` in `ZMod n` exactly when
+its canonical representative `ZMod.val` is divisible by `d`. -/
+theorem natCast_dvd_iff_dvd_val {n d : ℕ} (hd : d ∣ n) (x : ZMod n) :
+    (d : ZMod n) ∣ x ↔ d ∣ x.val := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact Int.natCast_dvd
+  have : NeZero n := ⟨hn⟩
+  constructor
+  · rintro ⟨y, rfl⟩
+    rw [val_mul, val_natCast, Nat.dvd_mod_iff hd]
+    exact dvd_mul_of_dvd_left ((Nat.dvd_mod_iff hd).mpr dvd_rfl) _
+  · rintro ⟨k, hk⟩
+    exact ⟨k, by rw [← natCast_zmod_val x, hk, Nat.cast_mul]⟩
+
+/-- For a divisor `d` of the modulus `n`, the residue of an integer `z` is divisible by `d` in
+`ZMod n` exactly when `d` divides `z`. -/
+theorem natCast_dvd_intCast_iff {n d : ℕ} (hd : d ∣ n) (z : ℤ) :
+    (d : ZMod n) ∣ (z : ZMod n) ↔ (d : ℤ) ∣ z := by
+  rw [natCast_dvd_iff_dvd_val hd, dvd_val_intCast_iff hd]
 
 /-- Dividing a residue representative by `d` agrees modulo `m` with dividing the original
 integer, when `m * d` divides the residue modulus. -/
