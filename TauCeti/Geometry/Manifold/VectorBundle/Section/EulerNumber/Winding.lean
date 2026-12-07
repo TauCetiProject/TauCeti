@@ -213,8 +213,7 @@ theorem eventually_degree_toBasedLoop_eq_sectionIndex [FiniteDimensional ℝ X] 
       OrthonormalBasis.repr_apply_apply]
   obtain ⟨hL₀, hsign⟩ := sign_det_eq_sectionIndex hX o hF oM hσ hσp hσd D hD b hbo rfl hg
     (L := L) fun w ↦ by
-    rw [hL, ← hD, hA]
-    rfl
+    rw [hL, ← hD, hA, ContinuousLinearEquiv.coe_coe]
   -- Small direction loops of `σ` in the frame have degree `sign (det L)`.
   filter_upwards [hσd.eventually_degree_toBasedLoop_eq_sign_det_of_eq_zero hσp ht
     (mdifferentiableAt_of_isInvertible_mfderiv hg.isInvertible_mfderiv) rfl hL hL₀] with r hr d hd
