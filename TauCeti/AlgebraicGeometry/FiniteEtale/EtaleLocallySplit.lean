@@ -93,19 +93,6 @@ end AlgebraicGeometry.Scheme.Hom
 
 namespace TauCeti.FiniteEtaleScheme
 
-/-- Reindexing the factors of `Fin n → A` along `ULift` does not change its spectrum over
-`Spec A`. -/
-private noncomputable def overSpecPiULiftIso (A : Type u) [CommRing A] (n : ℕ) :
-    Over.mk (Spec.algebraMap A (Fin n → A)) ≅ Over.mk (Spec.algebraMap A (ULift.{u} (Fin n) → A)) :=
-  Over.isoMk (Scheme.Spec.mapIso
-      (AlgEquiv.piCongrLeft A (fun _ ↦ A) Equiv.ulift).toRingEquiv.toCommRingCatIso.op) (by
-    simp only [Over.mk_hom, Functor.mapIso_hom, Iso.op_hom, Scheme.Spec_map, Spec.algebraMap,
-      ← Spec.map_comp]
-    -- The two ring maps agree since `AlgEquiv.piCongrLeft` is an `A`-algebra map.
-    refine congrArg Spec.map ?_
-    ext x
-    simp)
-
 /-- **Finite étale schemes are étale locally trivial.** Every finite étale `S`-scheme becomes a
 trivial cover after base change to an affine étale neighbourhood of any given point of `S`. -/
 @[stacks 04HN]
@@ -116,8 +103,9 @@ theorem exists_pullback_iso_trivialCover {S : Scheme.{u}} (X : FiniteEtaleScheme
   exact ⟨A, g, hg, a, ha, ULift.{u} (Fin n), inferInstance,
     -- `(Over.pullback g).obj X.obj` is `Over.mk (pullback.snd X.obj.hom g)` by definition of
     -- `Over.pullback`, which is the source of `e`.
-    ⟨ObjectProperty.isoMk _ (eqToIso (pullback_obj_obj g X) ≪≫ e ≪≫ overSpecPiULiftIso A n ≪≫
-        eqToIso (ofHom_obj _).symm) ≪≫
+    ⟨ObjectProperty.isoMk _ (eqToIso (pullback_obj_obj g X) ≪≫ e ≪≫
+        TauCeti.AlgebraicGeometry.overSpecIsoOfAlgEquiv
+          (AlgEquiv.piCongrLeft A (fun _ ↦ A) Equiv.ulift.symm) ≪≫ eqToIso (ofHom_obj _).symm) ≪≫
       ofHomSpecAlgebraMapPiIso A (ULift.{u} (Fin n))⟩⟩
 
 end TauCeti.FiniteEtaleScheme
