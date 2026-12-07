@@ -181,36 +181,6 @@ section Mollification
 
 variable [μ.IsAddHaarMeasure]
 
-omit [CompleteSpace F] in
-/-- The integral `∫_{B(0, t)} ‖f(· + h) - f‖ₚ dh` of the translation increments of `f ∈ Lᵖ` is
-finite. -/
-private theorem setLIntegral_eNorm_translateLp_sub_ne_top (f : Lp F p μ) (t : ℝ) :
-    ∫⁻ h in ball (0 : E) t, ‖μ.translateLp p h f - f‖ₑ ∂μ ≠ ∞ := by
-  refine ne_top_of_le_ne_top (b := ∫⁻ _ in ball (0 : E) t, 2 * ‖f‖ₑ ∂μ) ?_
-    (setLIntegral_mono measurable_const fun h _ ↦ ?_)
-  · rw [setLIntegral_const]
-    exact ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.ofNat_ne_top eNorm_ne_top)
-      measure_ball_lt_top.ne
-  · refine eNorm_sub_le.trans_eq ?_
-    rw [LinearIsometryEquiv.eNorm_map, two_mul]
-
-omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [CompleteSpace F] in
-/-- A kernel supported in `B(0, t)` and bounded by `c` integrates the translation increments of
-`f ∈ Lᵖ` to at most `c ∫_{B(0, t)} ‖f(· + h) - f‖ₚ dh`. -/
-private theorem lintegral_eNorm_mul_eLpNorm_sub_le {G : Type*} [NormedAddCommGroup G] {k : E → G}
-    {t c : ℝ} (hkt : Function.support k ⊆ ball 0 t) (hkc : ∀ y, ‖k y‖ ≤ c) (f : Lp F p μ) :
-    ∫⁻ y, ‖k y‖ₑ * eLpNorm (fun x ↦ f (x + y) - f x) p μ ∂μ ≤
-      ENNReal.ofReal c * ∫⁻ h in ball (0 : E) t, ‖μ.translateLp p h f - f‖ₑ ∂μ := by
-  rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← lintegral_indicator measurableSet_ball]
-  refine lintegral_mono fun y ↦ ?_
-  rw [← Measure.enorm_translateLp_sub]
-  by_cases hy : y ∈ ball (0 : E) t
-  · rw [indicator_of_mem hy, ← ofReal_norm]
-    gcongr
-    exact hkc y
-  · rw [indicator_of_notMem hy, Function.notMem_support.1 fun h ↦ hy (hkt h), eNorm_zero,
-      zero_mul]
-
 /-- **Mollification at scale `t`.** Let `φ` be a smooth bump of outer radius less than `t`, such
 that its normalization and the derivative of its normalization are bounded by `c₀` and `c₁`.
 Mollifying `f ∈ Lᵖ` by `φ` gives an element `w` of `W^{1,p}` with `‖f - w‖ₚ ≤ c₀ A`,
@@ -226,7 +196,7 @@ private theorem exists_weakDerivStep_mollification (hp : p ≠ ∞) (φ : ContDi
           c₁ * (∫⁻ h in ball (0 : E) t, ‖μ.translateLp p h f - f‖ₑ ∂μ).toReal := by
   set ρ := φ.normed μ
   set A := ∫⁻ h in ball (0 : E) t, ‖μ.translateLp p h f - f‖ₑ ∂μ
-  have hA := setLIntegral_eNorm_translateLp_sub_ne_top f t
+  have hA : A ≠ ∞ := μ.setLIntegral_eNorm_translateLp_sub_ne_top measure_ball_lt_top.ne f
   have hρc : HasCompactSupport ρ := φ.hasCompactSupport_normed
   have hρ : ContDiff ℝ 1 ρ := φ.contDiff_normed
   have hf : LocallyIntegrable f μ := (Lp.memLp f).locallyIntegrable Fact.out
@@ -240,10 +210,12 @@ private theorem exists_weakDerivStep_mollification (hp : p ≠ ∞) (φ : ContDi
     have h := hρc.eLpNorm_convolution_sub_le_lintegral φ.continuous_normed (C := 1)
       (L := (lsmul ℝ ℝ : ℝ →L[ℝ] F →L[ℝ] F)) (fun a b ↦ by simp [norm_smul]) hf Fact.out hp
     simp only [ρ, φ.integral_normed, lsmul_apply, one_smul, ENNReal.coe_one, one_mul] at h
-    exact h.trans (lintegral_eNorm_mul_eLpNorm_sub_le ((subset_tsupport _).trans htsupp) hc₀ f)
+    exact h.trans (μ.lintegral_eNorm_mul_eLpNorm_sub_le measurableSet_ball
+      ((subset_tsupport _).trans htsupp) hc₀ f)
   have hder : eLpNorm (fderiv ℝ g) p μ ≤ ENNReal.ofReal c₁ * A :=
     (hρc.eLpNorm_fderiv_convolution_left_le_lintegral hρ hf Fact.out hp).trans
-      (lintegral_eNorm_mul_eLpNorm_sub_le ((support_fderiv_subset ℝ).trans htsupp) hc₁ f)
+      (μ.lintegral_eNorm_mul_eLpNorm_sub_le measurableSet_ball
+        ((support_fderiv_subset ℝ).trans htsupp) hc₁ f)
   -- The mollification is the field of an element `w` of `W^{1,p}`.
   have hρi : Integrable ρ μ := hρ.continuous.integrable_of_hasCompactSupport hρc
   have hρ'i : Integrable (fderiv ℝ ρ) μ :=
@@ -270,24 +242,6 @@ private theorem exists_weakDerivStep_mollification (hp : p ≠ ∞) (φ : ContDi
   · rw [Lp.norm_def, eLpNorm_congr_ae hwD, Measure.restrict_coe_opens_top]
     simpa only [ENNReal.toReal_mul, ENNReal.toReal_ofReal ((norm_nonneg _).trans (hc₁ 0))] using
       ENNReal.toReal_mono (hA' _) hder
-
-omit [CompleteSpace F] in
-/-- The integral of the translation increments of `f ∈ Lᵖ` over `B(0, t)` is `μ(B(0, t))` times
-their average, and `μ(B(0, t)) = t ^ d μ(B(0, 1))`. -/
-private theorem toReal_setLIntegral_eNorm_translateLp_sub (hp : p ≠ ∞) (f : Lp F p μ) {t : ℝ}
-    (ht : 0 < t) :
-    (∫⁻ h in ball (0 : E) t, ‖μ.translateLp p h f - f‖ₑ ∂μ).toReal =
-      t ^ Module.finrank ℝ E * μ.real (ball (0 : E) 1) *
-        ⨍ h in ball (0 : E) t, ‖μ.translateLp p h f - f‖ ∂μ := by
-  have hτ : Continuous fun h : E ↦ μ.translateLp p h f - f :=
-    (Measure.continuous_translateLp hp f).sub continuous_const
-  have hball : μ.real (ball (0 : E) t) = t ^ Module.finrank ℝ E * μ.real (ball (0 : E) 1) := by
-    rw [measureReal_def, Measure.addHaar_ball_of_pos μ 0 ht, ENNReal.toReal_mul,
-      ENNReal.toReal_ofReal (by positivity), measureReal_def]
-  have hpos : μ.real (ball (0 : E) t) ≠ 0 :=
-    (ENNReal.toReal_pos (measure_ball_pos μ 0 ht).ne' measure_ball_lt_top.ne).ne'
-  rw [setAverage_eq, smul_eq_mul, integral_norm_eq_lintegral_eNorm hτ.aestronglyMeasurable,
-    ← hball, ← mul_assoc, mul_inv_cancel₀ hpos, one_mul]
 
 /-- A decomposition `f = (f - w) + w` with `‖w‖ₚ ≤ ‖f‖ₚ` bounds the `K`-functional of
 `(Lᵖ, W^{1,p})` by `‖f - w‖ₚ + t ‖f‖ₚ + t ‖Dw‖ₚ`. -/
@@ -316,40 +270,35 @@ theorem exists_kFunctional_lpWeakDerivStep_le_setAverage (hp : p ≠ ∞) :
     ∃ B : ℝ≥0, ∀ (f : Lp F p μ) {t : ℝ}, 0 < t →
       (lpWeakDerivStep F μ p).kFunctional t ((lpWeakDerivStep F μ p).fstToSum f) ≤
         B * (t * ‖f‖ + ⨍ h in ball (0 : E) t, ‖μ.translateLp p h f - f‖ ∂μ) := by
-  -- A fixed bump `ψ` of radii `1 / 4` and `1 / 2` and a bound on the derivative of its
-  -- normalization. The mollifier at scale `t` is its rescaling by `t`.
-  let ψ : ContDiffBump (0 : E) := ⟨1 / 4, 1 / 2, by norm_num, by norm_num⟩
+  -- The mollifier at scale `t` is `ballBump 0 t`, of radii `t / 4` and `t / 2`. It is the
+  -- rescaling by `t` of `ψ = ballBump 0 1`, whose normalization has a bounded derivative.
+  let ψ : ContDiffBump (0 : E) := ballBump 0 one_pos
   obtain ⟨M₁, hM₁⟩ := ((ψ.contDiff_normed (μ := μ) (n := 1)).continuous_fderiv
     one_ne_zero).bounded_above_of_compact_support (ψ.hasCompactSupport_normed.fderiv ℝ)
   have hM₁0 : 0 ≤ M₁ := (norm_nonneg _).trans (hM₁ 0)
   set V₁ := μ.real (ball (0 : E) 1) with hV₁_def
-  have hW₁ : 0 < μ.real (closedBall (0 : E) 1) :=
-    ENNReal.toReal_pos (measure_closedBall_pos μ 0 one_pos).ne' measure_closedBall_lt_top.ne
-  set M₀ := 4 ^ Module.finrank ℝ E / μ.real (closedBall (0 : E) 1)
+  set M₀ := 4 ^ Module.finrank ℝ E / V₁
   have hM₀0 : 0 ≤ M₀ := by positivity
   refine ⟨(1 + (M₀ + M₁) * V₁).toNNReal, fun f t ht ↦ ?_⟩
-  let φ : ContDiffBump (0 : E) := ⟨t / 4, t / 2, by positivity, by linarith⟩
+  let φ : ContDiffBump (0 : E) := ballBump 0 ht
   have hratio : φ.rOut / φ.rIn = ψ.rOut / ψ.rIn := by
-    simp only [φ, ψ]
+    simp only [φ, ψ, ballBump_rIn, ballBump_rOut]
     field_simp
   have hc : ψ.rIn / φ.rIn = t⁻¹ := by
-    simp only [φ, ψ]
+    simp only [φ, ψ, ballBump_rIn]
     field_simp
   obtain ⟨w, hval, hprev, hder⟩ := exists_weakDerivStep_mollification hp φ
-    (by simp only [φ]; linarith : φ.rOut < t)
-    (φ.norm_normed_le μ 2 (by simp only [φ]; linarith))
+    (by simp only [φ, ballBump_rOut]; linarith : φ.rOut < t) (norm_normed_ballBump_le μ 0 ht)
     (fun y ↦ hc ▸ φ.norm_fderiv_normed_le_of_rOut_div_rIn_eq ψ hratio hM₁ y) f
   set Avg := ⨍ h in ball (0 : E) t, ‖μ.translateLp p h f - f‖ ∂μ with hAvg_def
   have hAvg0 : 0 ≤ Avg := by
     rw [hAvg_def, setAverage_eq]
     exact smul_nonneg (inv_nonneg.2 measureReal_nonneg) (integral_nonneg fun _ ↦ norm_nonneg _)
-  rw [toReal_setLIntegral_eNorm_translateLp_sub hp f ht, ← hAvg_def, ← hV₁_def] at hval hder
+  rw [μ.toReal_setLIntegral_eNorm_translateLp_sub hp f ht, ← hAvg_def, ← hV₁_def] at hval hder
   have ht0 : t ≠ 0 := ht.ne'
   have hfw : ‖f - WeakDerivStep.topBaseL _ w‖ ≤ M₀ * V₁ * Avg :=
     hval.trans_eq (by
-      simp only [φ, M₀]
-      rw [Real.rpow_neg (by positivity), Real.rpow_natCast, show (4 : ℝ) = 2 * 2 by norm_num,
-        mul_pow, div_pow]
+      rw [show 4 ^ Module.finrank ℝ E / V₁ = M₀ from rfl, Real.rpow_neg ht.le, Real.rpow_natCast]
       field_simp)
   have hDw : t * ‖WeakDerivStep.weakFDeriv _ w‖ ≤ M₁ * V₁ * Avg :=
     (mul_le_mul_of_nonneg_left hder ht.le).trans_eq (by
