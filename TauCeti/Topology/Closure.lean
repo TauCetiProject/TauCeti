@@ -29,7 +29,10 @@ A set containing a punctured neighbourhood of a non-isolated point `x` has `x` i
 Let a finite family of sets cover an open set `U`, each set of the family lying inside or outside
 `s`, such that a member meeting the closure of another lies in that closure. Then every point of
 `closure s ∩ U` lies in a member contained in the closure of a member contained in `s`. This is how
-the closure of a set is described through a stratification adapted to it.
+the closure of a set is described through a stratification adapted to it. In such a family with
+open union, the members having a given point `x` in their closure still have open union, namely
+the union of all members minus the closures of the others; so a stratification near `x` can be
+shrunk to the strata adherent to `x`.
 
 Membership in a closed set passes to limits, so pointwise limits of maps into a closed set map
 into it.
@@ -50,6 +53,8 @@ closure adds only that point.
 * `TauCeti.exists_mem_subset_closure_of_mem_closure_inter`: in a finite cover of an open set `U`
   by sets inside or outside `s` satisfying the frontier condition, a point of `closure s ∩ U` lies
   in a member contained in the closure of a member contained in `s`.
+* `TauCeti.isOpen_sUnion_sep_mem_closure`: in a finite family with open union satisfying the
+  frontier condition, the members having a given point in their closure have open union.
 * `TauCeti.mem_closure_of_mem_nhdsNE`: a set containing a punctured neighbourhood of a
   non-isolated point has that point in its closure.
 * `TauCeti.mapsTo_of_tendsto_of_isClosed`: pointwise limits of maps into a closed set map into
@@ -136,6 +141,25 @@ theorem exists_mem_subset_closure_of_mem_closure_inter {s U : Set X} {𝒞 : Set
   rw [(h𝒞fin.subset (sep_subset _ _)).closure_biUnion] at hyC
   obtain ⟨C, ⟨hC, hCs⟩, hyC⟩ := mem_iUnion₂.1 hyC
   exact ⟨B, hB, hyB, C, hC, hCs, h𝒞front B hB C hC ⟨y, hyB, hyC⟩⟩
+
+/-- Let a finite family `𝒞` have open union, such that a member meeting the closure of another
+member lies in that closure. Then for every point `x`, the members having `x` in their closure have
+open union. -/
+theorem isOpen_sUnion_sep_mem_closure {𝒞 : Set (Set X)} (h𝒞fin : 𝒞.Finite)
+    (h𝒞o : IsOpen (⋃₀ 𝒞))
+    (h𝒞front : ∀ B ∈ 𝒞, ∀ C ∈ 𝒞, (B ∩ closure C).Nonempty → B ⊆ closure C) (x : X) :
+    IsOpen (⋃₀ {C ∈ 𝒞 | x ∈ closure C}) := by
+  -- A member meeting the closure of a member `D` with `x ∉ closure D` has `x ∉ closure` too.
+  have heq : ⋃₀ {C ∈ 𝒞 | x ∈ closure C} =
+      ⋃₀ 𝒞 \ ⋃ D ∈ {D ∈ 𝒞 | x ∉ closure D}, closure D := by
+    ext y
+    simp only [mem_sUnion, mem_sep_iff, mem_sdiff, mem_iUnion₂, not_exists]
+    refine ⟨fun ⟨C, ⟨hC, hxC⟩, hyC⟩ ↦ ⟨⟨C, hC, hyC⟩, fun D ⟨hD, hxD⟩ hyD ↦ hxD ?_⟩,
+      fun ⟨⟨C, hC, hyC⟩, h⟩ ↦ ⟨C, ⟨hC, by_contra fun hxC ↦ h C ⟨hC, hxC⟩ (subset_closure hyC)⟩,
+        hyC⟩⟩
+    exact closure_minimal (h𝒞front C hC D hD ⟨y, hyC, hyD⟩) isClosed_closure hxC
+  rw [heq]
+  exact h𝒞o.sdiff <| (h𝒞fin.subset (sep_subset _ _)).isClosed_biUnion fun _ _ ↦ isClosed_closure
 
 /-- A set containing a punctured neighbourhood of a non-isolated point `x` has `x` in its
 closure. -/
