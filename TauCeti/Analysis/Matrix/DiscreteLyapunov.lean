@@ -37,7 +37,7 @@ positive definiteness.
 * `Matrix.isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul`: if `A` is positive
   semidefinite and `A - Gᴴ * A * G` is positive definite, then `G ^ k → 0`.
 * `Matrix.eq_zero_of_isTopologicallyNilpotent_of_conjTranspose_mul_mul_eq`: if `G ^ k → 0`, then
-  `Gᴴ * S * G = S` forces `S = 0`.
+  `Gᴴ * S * G = S` forces `S = 0`, over any commutative Hausdorff topological star semiring.
 * `Matrix.posDef_of_isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul`: conversely, if
   `G ^ k → 0` and `A - Gᴴ * A * G` is positive definite, then `A` is positive definite.
 
@@ -56,6 +56,13 @@ namespace Matrix
 
 variable {ι 𝕜 : Type*} [Fintype ι] [RCLike 𝕜]
 
+/-- The form of `A - Gᴴ * A * G` at `x` is the form of `A` at `x` minus the form of `A` at
+`G *ᵥ x`. -/
+private theorem dotProduct_sub_conjTranspose_mul_mul_mulVec (A G : Matrix ι ι 𝕜) (x : ι → 𝕜) :
+    star x ⬝ᵥ (A - Gᴴ * A * G) *ᵥ x = star x ⬝ᵥ A *ᵥ x - star (G *ᵥ x) ⬝ᵥ A *ᵥ (G *ᵥ x) := by
+  simp only [sub_mulVec, dotProduct_sub, star_mulVec, ← mulVec_mulVec, dotProduct_mulVec,
+    vecMul_vecMul]
+
 /-- If `A` is positive semidefinite and `A - Gᴴ * A * G` is positive definite, then the powers of
 `G` tend to zero: the form `x ↦ re (star x ⬝ᵥ A *ᵥ x)` strictly decreases under `G`, and this
 forces `G` to be topologically nilpotent. -/
@@ -66,8 +73,7 @@ theorem isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul [DecidableE
   -- The form of `A - Gᴴ * A * G` is the decrement of `q` under `G`.
   have hstep (x : ι → 𝕜) :
       RCLike.re (star x ⬝ᵥ (A - Gᴴ * A * G) *ᵥ x) = q x - q (G *ᵥ x) := by
-    simp only [q, sub_mulVec, dotProduct_sub, map_sub, star_mulVec, ← mulVec_mulVec,
-      dotProduct_mulVec, vecMul_vecMul]
+    simp only [q, dotProduct_sub_conjTranspose_mul_mul_mulVec, map_sub]
   refine tendsto_iff_forall_tendsto_mulVec.2 fun v ↦ ?_
   rw [zero_mulVec]
   -- The decrements along the orbit `G ^ k *ᵥ v` are summable, since their partial sums
@@ -83,8 +89,10 @@ theorem isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul [DecidableE
 
 /-- If the powers of `G` tend to zero, then the only matrix `S` with `Gᴴ * S * G = S` is zero:
 `S = (G ^ k)ᴴ * S * G ^ k` for each `k`, and the right side tends to zero. -/
-theorem eq_zero_of_isTopologicallyNilpotent_of_conjTranspose_mul_mul_eq [DecidableEq ι]
-    {G S : Matrix ι ι 𝕜} (hG : IsTopologicallyNilpotent G) (hS : Gᴴ * S * G = S) : S = 0 := by
+theorem eq_zero_of_isTopologicallyNilpotent_of_conjTranspose_mul_mul_eq {R : Type*}
+    [CommSemiring R] [StarRing R] [TopologicalSpace R] [IsTopologicalSemiring R]
+    [ContinuousStar R] [T2Space R] [DecidableEq ι] {G S : Matrix ι ι R}
+    (hG : IsTopologicallyNilpotent G) (hS : Gᴴ * S * G = S) : S = 0 := by
   have hGc : Tendsto (fun k ↦ (G ^ k)ᴴ) atTop (𝓝 0) := by
     have h := (continuous_id.matrix_conjTranspose.tendsto 0).comp hG
     simp only [id_eq, conjTranspose_zero] at h
@@ -120,8 +128,7 @@ theorem posDef_of_isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul [
   set q : (ι → 𝕜) → ℝ := fun x ↦ RCLike.re (star x ⬝ᵥ A *ᵥ x)
   have hstep (x : ι → 𝕜) :
       RCLike.re (star x ⬝ᵥ (A - Gᴴ * A * G) *ᵥ x) = q x - q (G *ᵥ x) := by
-    simp only [q, sub_mulVec, dotProduct_sub, map_sub, star_mulVec, ← mulVec_mulVec,
-      dotProduct_mulVec, vecMul_vecMul]
+    simp only [q, dotProduct_sub_conjTranspose_mul_mul_mulVec, map_sub]
   refine PosDef.of_dotProduct_mulVec_pos hA fun x hx ↦
     RCLike.pos_iff.2 ⟨?_, hA.im_star_dotProduct_mulVec_self x⟩
   -- Along the orbit `G ^ k *ᵥ x` the form `q` decreases and tends to `q 0 = 0`.
