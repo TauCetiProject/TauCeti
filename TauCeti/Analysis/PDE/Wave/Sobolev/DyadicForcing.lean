@@ -247,9 +247,10 @@ private theorem exists_tendsto_of_eLpNorm_eLpNorm_setIntegral_Iio_waveSinPropaga
     φ.exists_eLpNorm_eLpNorm_setIntegral_Iio_waveSinPropagator_sub_le_of_eq_sum hp₁ hr₁' hC
   refine ⟨K.toNNReal, fun F G hG hint hS ↦ ?_⟩
   rw [ENNReal.coe_toNNReal hK]
-  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦ (φ.memLp_ofReal_littlewoodPaley j ∞).toLp _
+  set m : ℤ → Lp ℂ ∞ (volume : Measure E) := fun j ↦
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).toLp _
   have hm (j : ℤ) : m j =ᵐ[volume] fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ) :=
-    (φ.memLp_ofReal_littlewoodPaley j ∞).coeFn_toLp
+    (φ.memLp_ofReal_littlewoodPaley j ∞ ENNReal.top_ne_zero).coeFn_toLp
   obtain ⟨L, hL⟩ := φ.exists_littlewoodPaley_mul_eq_zero φ
   -- The retarded integrands of the blocks are integrable, so the partial sums of the series are
   -- the retarded integrals of the partial sums of the blocks.
