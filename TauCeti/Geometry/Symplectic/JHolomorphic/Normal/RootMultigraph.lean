@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.Wirtinger.Root.Regularity
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Model
 public import TauCeti.MeasureTheory.Measure.Hausdorff
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # The Newton coefficient root multigraph is a `J_N`-holomorphic curve of locally finite area
@@ -261,7 +262,7 @@ private theorem exists_hausdorffMeasure_setOf_mem_ball_lt_top {U : Set ℂ}
     obtain ⟨t, ht, rfl⟩ := Multiset.mem_map.1 (Multiset.mem_nsmul.1 ha).2
     have htk : t ^ k a = y - x := (mem_nthRoots (hk a)).1 ht
     -- `‖t‖ ^ kₐ = ‖y - x‖ < ρ ^ m ≤ ρ ^ kₐ`, since `ρ ≤ 1` and `kₐ ≤ m`
-    have hkm : k a ≤ m := hsum ▸ le_sum_mul_of_pos (Finset.mem_univ a) (hN a)
+    have hkm : k a ≤ m := hsum ▸ Finset.le_sum_mul_of_pos (Finset.mem_univ a) (hN a)
     have htρ : ‖t‖ ^ k a < ρ ^ k a := by
       rw [← norm_pow, htk]
       exact hy.2.trans_le (pow_le_pow_of_le_one hρ.le (min_le_right _ _) hkm)

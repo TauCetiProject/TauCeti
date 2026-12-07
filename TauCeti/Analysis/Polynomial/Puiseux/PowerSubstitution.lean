@@ -168,8 +168,8 @@ theorem exists_continuousOn_prod_X_sub_C_add_pow {F : ℂ → ℂ[X]} {c : ℂ} 
   · exact ⟨v, fun i => by simp [ball_eq_empty.2 hR'], by simp [ball_eq_empty.2 hR'],
       by simp [ball_eq_empty.2 hR']⟩
   -- the substituted family `F (c + ζ ^ n)` near `ζ = 0`
-  have hpow : ∀ ζ ∈ ball (0 : ℂ) R', c + ζ ^ n ∈ ball c R := fun ζ hζ => by
-    simpa [mem_ball_iff_norm] using mapsTo_pow_ball_zero hn hR hζ
+  have hpow : ∀ ζ ∈ ball (0 : ℂ) R', c + ζ ^ n ∈ ball c R := fun _ hζ =>
+    mapsTo_add_pow_ball hn hR hζ
   have hG : ∀ i ≤ d, ContinuousAt (fun ζ : ℂ => (F (c + ζ ^ n)).coeff i) 0 := fun i hi =>
     ((hF i hi).continuousAt (isOpen_ball.mem_nhds (hpow 0 (mem_ball_self hR')))).comp_of_eq
       (f := fun ζ : ℂ => c + ζ ^ n) (by fun_prop) rfl

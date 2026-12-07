@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.PowSubstitution
 public import TauCeti.Analysis.Complex.Wirtinger.Regularity.Linear
 public import TauCeti.Analysis.Complex.Wirtinger.Root.Normalization
+import TauCeti.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Regularity of the root branches of the Newton coefficient equation at a collision
@@ -106,13 +107,6 @@ theorem HasWeakConjWirtingerDerivOn.contDiffOn_and_conjWirtingerDeriv_add_smul_e
     ContinuousLinearMap.toLinearMap_zero, LinearMap.zero_apply, smul_eq_mul]
   linear_combination h2t
 
-/-- A term `kₐ` of positive weight `Nₐ` is at most the weighted sum `∑ N_b k_b`; in particular each
-sheet number `kₐ` of a normalization with `∑ Nₐ kₐ = m` is at most `m`. -/
-theorem le_sum_mul_of_pos {ι : Type*} {s : Finset ι} {N k : ι → ℕ} {a : ι} (ha : a ∈ s)
-    (hN : 0 < N a) : k a ≤ ∑ b ∈ s, N b * k b :=
-  (Nat.le_mul_of_pos_left (k a) hN).trans
-    (single_le_sum_of_canonicallyOrdered (f := fun b ↦ N b * k b) ha)
-
 variable {m d : ℕ} {b : ℕ → ℂ → ℂ} {x : ℂ} {r : ℝ} {R : ℂ → Multiset ℂ}
 
 /-- **Normalization of the root multigraph across a collision by `C¹` branches.** Let
@@ -175,7 +169,7 @@ theorem exists_eq_sum_map_nthRoots_contDiffOn (hr : 0 < r)
   obtain ⟨M, hM⟩ := hcs.exists_bound_of_continuousOn
     (((hreg a).1.continuousOn_fderiv_of_isOpen isOpen_ball le_rfl).mono hsδ)
   have hsb : s ⊆ ball 0 δ := subset_closure.trans hsδ
-  have hkm : k a ≤ m := hsum ▸ le_sum_mul_of_pos (mem_univ a) (hN a)
+  have hkm : k a ≤ m := hsum ▸ Finset.le_sum_mul_of_pos (mem_univ a) (hN a)
   have hφ : Continuous fun t : ℂ ↦ x + t ^ k a := by fun_prop
   exact memLp_norm_fderiv_image_add_pow_two_add_two_div hkm hs
     (fun t ht ↦ ((hreg a).1.differentiableOn one_ne_zero t (hsb ht)).differentiableAt

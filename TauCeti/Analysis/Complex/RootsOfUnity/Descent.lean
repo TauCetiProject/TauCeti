@@ -94,12 +94,17 @@ theorem descendPow_smul_comp_pow [SMul ℂ E] (φ : ℂ → ℂ) (f : ℂ → E)
   funext w
   rw [descendPow_apply, descendPow_apply, Complex.cpow_nat_inv_pow w (NeZero.ne m)]
 
-/-- Descent through `u ↦ u ^ m` acts on the first component of a pair with constant second
-component. -/
-theorem descendPow_prodMk_const {F : Type*} (f : ℂ → E) (c : F) :
-    descendPow m (fun u ↦ (f u, c)) = fun w ↦ (descendPow m f w, c) := by
+/-- The descent of a constant function through `u ↦ u ^ m` is that constant function. -/
+@[simp]
+theorem descendPow_const (c : E) : descendPow m (fun _ : ℂ ↦ c) = fun _ ↦ c := by
   funext w
-  rw [descendPow_apply, descendPow_apply]
+  rw [descendPow_apply]
+
+/-- Descent through `u ↦ u ^ m` acts componentwise on pairs. -/
+theorem descendPow_prodMk {F : Type*} (f : ℂ → E) (g : ℂ → F) :
+    descendPow m (fun u ↦ (f u, g u)) = fun w ↦ (descendPow m f w, descendPow m g w) := by
+  funext w
+  rw [descendPow_apply, descendPow_apply, descendPow_apply]
 
 /-- If `f` takes the same value at all rotations of `u` by `m`-th roots of unity, then the descent
 of `f` takes that value at `u ^ m`. -/
