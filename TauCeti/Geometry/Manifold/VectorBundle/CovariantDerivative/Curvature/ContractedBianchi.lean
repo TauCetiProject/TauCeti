@@ -233,14 +233,16 @@ theorem exists_frame_sum_derivCurvatureTensor (x : M) :
       c k (cov (curvatureOperator cov (F k) B C) x v) =
         mvfderiv I (fun y ↦ e.localFrameCoeff I b k y (curvatureOperator cov (F k) B C y)) x v +
           ∑ j, c j (curvature x (F k x) (B x) (C x)) * c k (cov (F j) x v) :=
-    localFrameCoeff_cov_curvatureOperator (cov := cov) e b hx hF hFeq hB hC v k
+    localFrameCoeff_cov_curvatureOperator (cov := cov) e b hx hF (Filter.eventually_all.1 hFeq) hB
+      hC v k
   have hT (k : Fin (Module.finrank ℝ E)) :
       cov.derivCurvatureTensor cov x v (F k x) (B x) (C x) =
         cov (curvatureOperator cov (F k) B C) x v - curvature x (cov (F k) x v) (B x) (C x) -
           curvature x (F k x) (cov B x v) (C x) - curvature x (F k x) (B x) (cov C x v) :=
     derivCurvatureTensor_apply cov cov x v (hF k) hB hC
   simp only [hT, map_sub, Finset.sum_sub_distrib, hframe, hexp, ← hRicx,
-    mvfderiv_ricciTensor_eq_sum_localFrameCoeff (cov := cov) e b hx hF hFeq hB hC v,
+    mvfderiv_ricciTensor_eq_sum_localFrameCoeff (cov := cov) e b hx hF
+      (Filter.eventually_all.1 hFeq) hB hC v,
     Finset.sum_add_distrib]
   rw [Finset.sum_comm (f := fun k j ↦ c j (cov (F k) x v) * c k (curvature x (F j x) (B x) (C x)))]
   simp only [mul_comm]
