@@ -86,6 +86,13 @@ theorem singleSiteDensity_nonneg (i : I) (ω : I → E) (y : E) :
     0 ≤ Φ.singleSiteDensity ρ i ω y :=
   div_nonneg (Real.exp_pos _).le ENNReal.toReal_nonneg
 
+/-- The single-site density is strictly positive when the partition function is finite and
+nonzero. -/
+theorem singleSiteDensity_pos {i : I} {ω : I → E} (y : E)
+    (h₀ : Φ.partitionFunctionWith ρ {i} ω ≠ 0) (h : Φ.partitionFunctionWith ρ {i} ω ≠ ∞) :
+    0 < Φ.singleSiteDensity ρ i ω y :=
+  div_pos (Real.exp_pos _) (ENNReal.toReal_pos h₀ h)
+
 /-- The single-site density at `i` depends on the boundary condition only off `i`. -/
 theorem singleSiteDensity_congr (i : I) {ω η : I → E} (h : ∀ j, j ≠ i → ω j = η j) :
     Φ.singleSiteDensity ρ i ω = Φ.singleSiteDensity ρ i η := by
@@ -158,6 +165,7 @@ theorem isProbabilityMeasure_singleSiteLaw {i : I} {ω : I → E}
 
 /-- **The single-site marginal.** The law of the spin at `i` under the Gibbs distribution in
 `{i}` is the single-site law. -/
+@[simp]
 theorem map_eval_gibbsDistributionWith_singleton (i : I) (ω : I → E) :
     (Φ.gibbsDistributionWith ρ {i} ω).map (fun x ↦ x i) = Φ.singleSiteLaw ρ i ω := by
   ext A hA
