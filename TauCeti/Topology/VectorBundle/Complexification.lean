@@ -214,6 +214,22 @@ theorem complexification_apply (p : TotalSpace (Complexification F) fun x ↦ �
     (p : TotalSpace (Complexification F) fun x ↦ ℂ ⊗[ℝ] E x) :
     (e.complexification p).2.im = e.linearMapAt ℝ p.proj (imaginaryPart (E p.proj) p.snd) := (rfl)
 
+/-- In the complexified frame, the real part of the coordinates of a vector of `ℂ ⊗ Eₓ` is the
+coordinate of its real part. -/
+theorem re_continuousLinearMapAt_complexification {x : B} (hx : x ∈ e.baseSet)
+    (w : ℂ ⊗[ℝ] E x) :
+    (e.complexification.continuousLinearMapAt ℂ x w).re =
+      e.continuousLinearMapAt ℝ x (realPart (E x) w) := by
+  simp [Trivialization.continuousLinearMapAt_apply, hx]
+
+/-- In the complexified frame, the imaginary part of the coordinates of a vector of `ℂ ⊗ Eₓ` is
+the coordinate of its imaginary part. -/
+theorem im_continuousLinearMapAt_complexification {x : B} (hx : x ∈ e.baseSet)
+    (w : ℂ ⊗[ℝ] E x) :
+    (e.complexification.continuousLinearMapAt ℂ x w).im =
+      e.continuousLinearMapAt ℝ x (imaginaryPart (E x) w) := by
+  simp [Trivialization.continuousLinearMapAt_apply, hx]
+
 open scoped TauCeti.Complexification in
 /-- The complexification of a real fibre frame is the scalar extension of that frame,
 followed by the canonical tensor-to-model equivalence. -/
