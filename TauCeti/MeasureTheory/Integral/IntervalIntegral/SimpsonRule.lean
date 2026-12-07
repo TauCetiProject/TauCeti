@@ -40,6 +40,10 @@ on the right half. The mean value form of the Peano kernel theorem
 `-(d - c)⁵ / 2880 · f⁽⁴⁾(ξ)` on the panel. Summing over the panels, the mean of the values of the
 continuous `f⁽⁴⁾` at the points so obtained is again a value of `f⁽⁴⁾` on `[a, b]`.
 
+The splitting of the rule and of its error over the panels follows Mathlib's
+`Mathlib/MeasureTheory/Integral/IntervalIntegral/TrapezoidalRule.lean`
+(`sum_trapezoidal_integral_adjacent_intervals`, `sum_trapezoidal_error_adjacent_intervals`).
+
 ## Main definitions
 
 * `TauCeti.simpsonRule f n a b`: the composite Simpson rule with `n` panels on `[a, b]`.
