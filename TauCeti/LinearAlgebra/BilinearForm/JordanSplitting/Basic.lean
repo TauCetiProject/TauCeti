@@ -73,12 +73,16 @@ dyadic constituent of type II between constituents of type II
 
 * `LinearMap.BilinForm.IsJordanSplitting`: a family `N : ℕ → Submodule R M` is a Jordan splitting
   of `B` with respect to `π`.
+* `LinearMap.BilinForm.IsJordanSplitting.ranks`: the finitely supported ranks of the
+  constituents of a Jordan splitting.
 
 ## Main results
 
 * `LinearMap.BilinForm.IsJordanSplitting.hasFiniteSupport`,
   `LinearMap.BilinForm.IsJordanSplitting.finite_support_finrank`: a finitely generated module has
   only finitely many nonzero Jordan constituents, hence only finitely many of nonzero rank.
+* `LinearMap.BilinForm.IsModular.ranks_isJordanSplitting`: a `π ^ i`-modular form, split as a
+  single constituent, has all its rank at scale `π ^ i`.
 * `LinearMap.BilinForm.IsSymm.exists_isJordanSplitting`: Jordan splittings exist.
 * `LinearMap.BilinForm.IsJordanSplitting.finite_of_finrank_eq`: equal constituent ranks transfer
   finite generation to a splitting with finite free constituents.
@@ -234,6 +238,19 @@ theorem IsJordanSplitting.finite_support_finrank [Nontrivial R] [Module.Finite R
     rw [Function.mem_support, hbot, finrank_bot] at hi
     exact hi rfl
 
+/-- **The ranks of the constituents of a Jordan splitting**, as a finitely supported function:
+its value at `i` is the rank of the constituent `N i` of scale `π ^ i`. -/
+noncomputable def IsJordanSplitting.ranks [Nontrivial R] [Module.Finite R M] {π : R}
+    {N : ℕ → Submodule R M} (h : B.IsJordanSplitting π N) : ℕ →₀ ℕ :=
+  Finsupp.ofSupportFinite (fun i ↦ finrank R (N i)) h.finite_support_finrank
+
+/-- The rank of the constituent of scale `π ^ i` is the value of the ranks at `i`. -/
+@[simp]
+theorem IsJordanSplitting.ranks_apply [Nontrivial R] [Module.Finite R M] {π : R}
+    {N : ℕ → Submodule R M} (h : B.IsJordanSplitting π N) (i : ℕ) :
+    h.ranks i = finrank R (N i) := by
+  rw [ranks, Finsupp.ofSupportFinite_coe]
+
 end Basic
 
 section Modular
@@ -277,6 +294,17 @@ theorem IsModular.isJordanSplitting {π : R} {i : ℕ} (h : B.IsModular (π ^ i)
         rw [ite_eq_right hj]
         infer_instance
       exact isModular_of_subsingleton
+
+/-- A `π ^ i`-modular form, split as a single constituent
+(`LinearMap.BilinForm.IsModular.isJordanSplitting`), has all its rank at scale `π ^ i`. -/
+@[simp]
+theorem IsModular.ranks_isJordanSplitting [Nontrivial R] [Module.Finite R M] {π : R} {i : ℕ}
+    (h : B.IsModular (π ^ i)) : h.isJordanSplitting.ranks = Finsupp.single i (finrank R M) := by
+  ext j
+  rw [IsJordanSplitting.ranks_apply]
+  by_cases hj : j = i
+  · rw [ite_eq_left hj, finrank_top, hj, Finsupp.single_eq_same]
+  · rw [ite_eq_right hj, finrank_bot, Finsupp.single_apply, ite_eq_right (Ne.symm hj)]
 
 /-- **Reversing a Jordan splitting.** Let `N` be an internal direct sum decomposition of `M` with
 `N i = ⊥` for `i > m`, and let `D` be a form for which the `N i` are orthogonal and `N (m - k)` is
