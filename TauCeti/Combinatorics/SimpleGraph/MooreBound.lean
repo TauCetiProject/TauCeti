@@ -10,7 +10,6 @@ public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Combinatorics.SimpleGraph.Girth
 
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.Set.Card.Arithmetic
 import Mathlib.Tactic.Ring.RingNF
 import TauCeti.Combinatorics.SimpleGraph.Girth
@@ -274,61 +273,6 @@ theorem Walk.IsCycle.two_mul_lt_length {x : V} {c : G.Walk x x} (hc : c.IsCycle)
 section Girth
 
 variable [Fintype V] [DecidableRel G.Adj]
-
-/-- The edges from the vertices at distance `i` from `x` to the vertices at distance `i + 1`,
-counted at both ends: the number of neighbours one step further from `x`, summed over the
-vertices at distance `i`, equals the number of neighbours one step closer to `x`, summed over the
-vertices at distance `i + 1`. -/
-theorem sum_card_adj_dist_eq_add_one_eq_sum (x : V) (i : ℕ) :
-    ∑ v ∈ ({v | G.dist x v = i} : Finset V), #{z | G.Adj v z ∧ G.dist x z = G.dist x v + 1} =
-      ∑ w ∈ ({w | G.dist x w = i + 1} : Finset V),
-        #{z | G.Adj w z ∧ G.dist x z + 1 = G.dist x w} := by
-  classical
-  convert sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow (r := G.Adj)
-    (s := ({v | G.dist x v = i} : Finset V)) (t := ({w | G.dist x w = i + 1} : Finset V))
-    using 1
-  · refine sum_congr rfl fun v hv ↦ congrArg card ?_
-    simp only [mem_filter, mem_univ, true_and] at hv
-    ext z
-    simp [bipartiteAbove, hv, and_comm]
-  · refine sum_congr rfl fun w hw ↦ congrArg card ?_
-    simp only [mem_filter, mem_univ, true_and] at hw
-    ext z
-    simp only [bipartiteBelow, mem_filter, mem_univ, true_and, hw]
-    constructor
-    · rintro ⟨h, h'⟩; exact ⟨by omega, h.symm⟩
-    · rintro ⟨h, h'⟩; exact ⟨h'.symm, by omega⟩
-
-/-- A vertex `w` that is not at distance `0` from `x` has a neighbour one step closer to `x`. -/
-theorem one_le_card_adj_dist_add_one_eq {x w : V} (hw : G.dist x w ≠ 0) :
-    1 ≤ #{z | G.Adj w z ∧ G.dist x z + 1 = G.dist x w} := by
-  obtain ⟨u, hu, hdu⟩ := exists_adj_dist_add_one_eq hw
-  exact one_le_card.mpr ⟨u, by simp [hu.symm, hdu]⟩
-
-/-- Suppose that each vertex at distance `i` from `x` has at most `m` neighbours at distance
-`i + 1`, and that there are at least `m` times as many vertices at distance `i + 1` as at
-distance `i`. Then each vertex at distance `i` has exactly `m` neighbours at distance `i + 1`,
-and each vertex at distance `i + 1` has exactly one neighbour at distance `i`. -/
-theorem card_adj_eq_of_mul_card_le {x : V} {i m : ℕ}
-    (hle : ∀ v, G.dist x v = i → #{z | G.Adj v z ∧ G.dist x z = G.dist x v + 1} ≤ m)
-    (hcard : m * #({v | G.dist x v = i} : Finset V) ≤ #({w | G.dist x w = i + 1} : Finset V)) :
-    (∀ v, G.dist x v = i → #{z | G.Adj v z ∧ G.dist x z = G.dist x v + 1} = m) ∧
-      ∀ w, G.dist x w = i + 1 → #{z | G.Adj w z ∧ G.dist x z + 1 = G.dist x w} = 1 := by
-  have hpar (w : V) (hw : w ∈ ({w | G.dist x w = i + 1} : Finset V)) :
-      1 ≤ #{z | G.Adj w z ∧ G.dist x z + 1 = G.dist x w} :=
-    one_le_card_adj_dist_add_one_eq (by simp at hw; omega)
-  have hle' (v : V) (hv : v ∈ ({v | G.dist x v = i} : Finset V)) :
-      #{z | G.Adj v z ∧ G.dist x z = G.dist x v + 1} ≤ m := hle v (by simpa using hv)
-  have h1 := sum_le_sum hpar
-  have h2 := sum_le_sum hle'
-  have h3 := sum_card_adj_dist_eq_add_one_eq_sum (G := G) x i
-  simp only [sum_const, smul_eq_mul, mul_one] at h1 h2
-  rw [mul_comm] at hcard
-  refine ⟨fun v hv ↦ ?_, fun w hw ↦ ?_⟩
-  · exact (sum_eq_sum_iff_of_le hle').mp (by rw [sum_const, smul_eq_mul]; omega) v
-      (by simpa using hv)
-  · exact ((sum_eq_sum_iff_of_le hpar).mp (by rw [sum_const, smul_eq_mul, mul_one]; omega) w
-      (by simpa using hw)).symm
 
 /-- Let `1 ≤ i` and suppose that no cycle has length at most `2i + 2`. If all degrees are at
 least `d`, then there are at least `d - 1` times as many vertices at distance `i + 1` from `x` as
