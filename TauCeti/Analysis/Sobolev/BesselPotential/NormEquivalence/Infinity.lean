@@ -87,6 +87,18 @@ private abbrev indicatorIcc₂ : Lp ℂ 2 (volume : Measure ℝ) :=
 private abbrev indicatorIccTop : Lp ℂ ∞ (volume : Measure ℝ) :=
   indicatorConstLp ∞ (s := Icc (0 : ℝ) 1) measurableSet_Icc measure_Icc_lt_top.ne 1
 
+/-- Near `1` from the right, `log (x / (x - 1))` exceeds `π (C + 1)`: for
+`1 < x < 1 + exp (-π (C + 1))`, `exp (π (C + 1)) < (x - 1)⁻¹ ≤ x / (x - 1)`. -/
+private theorem lt_log_div_sub_one {C x : ℝ} (hx : x ∈ Ioo 1 (1 + Real.exp (-(π * (C + 1))))) :
+    π * (C + 1) < Real.log (x / (x - 1)) := by
+  have hx₁ : 0 < x - 1 := sub_pos.2 hx.1
+  rw [Real.lt_log_iff_exp_lt (div_pos (by linarith [hx.1]) hx₁)]
+  calc Real.exp (π * (C + 1)) = (Real.exp (-(π * (C + 1))))⁻¹ := by rw [Real.exp_neg, inv_inv]
+    _ < (x - 1)⁻¹ := inv_strictAnti₀ hx₁ (by linarith [hx.2])
+    _ ≤ x / (x - 1) := by
+      rw [inv_eq_one_div]
+      exact div_le_div_of_nonneg_right (by linarith [hx.1]) hx₁.le
+
 /-- The Hilbert transform `H 1_{[0, 1]} (x) = π⁻¹ log |x / (x - 1)|` is not essentially bounded:
 it tends to infinity as `x → 1⁺`. -/
 private theorem not_ae_norm_rieszTransform_indicatorIcc₂_le (C : ℝ) :
@@ -99,16 +111,8 @@ private theorem not_ae_norm_rieszTransform_indicatorIcc₂_le (C : ℝ) :
   obtain ⟨x, hxS, hxC, hxH⟩ :=
     ((ae_restrict_mem (measurableSet_Ioo (a := (1 : ℝ)) (b := 1 + δ))).and (ae_restrict_of_ae
       (h.and (ae_rieszTransform_indicatorConstLp_eq_log_smul (1 : ℝ) zero_le_one (1 : ℂ))))).exists
-  have hx₁ : 0 < x - 1 := sub_pos.2 hxS.1
   rw [hxH fun hx ↦ hxS.1.not_ge hx.2, sub_zero] at hxC
-  -- `exp (π (C + 1)) = δ⁻¹ < (x - 1)⁻¹ ≤ x / (x - 1)`, so the logarithm exceeds `π (C + 1)`.
-  have hlog : π * (C + 1) < Real.log (x / (x - 1)) := by
-    rw [Real.lt_log_iff_exp_lt (div_pos (by linarith [hxS.1]) hx₁)]
-    calc Real.exp (π * (C + 1)) = δ⁻¹ := by simp [δ, Real.exp_neg]
-      _ < (x - 1)⁻¹ := inv_strictAnti₀ hx₁ (by linarith [hxS.2])
-      _ ≤ x / (x - 1) := by
-        rw [inv_eq_one_div]
-        exact div_le_div_of_nonneg_right (by linarith [hxS.1]) hx₁.le
+  have hlog := lt_log_div_sub_one hxS
   have hC : C + 1 < ‖(1 / π * Real.log (x / (x - 1))) • (1 : ℂ)‖ := by
     rw [norm_smul, norm_one, mul_one, Real.norm_eq_abs]
     refine lt_of_lt_of_le ?_ (le_abs_self _)
@@ -331,20 +335,22 @@ private theorem exists_besselPotential_one_eq_add_rieszTransform
   have hJ : besselPotential ℝ ℂ 1 U = besselPotential ℝ ℂ (-1) (besselPotential ℝ ℂ 2 U) := by
     rw [besselPotential_besselPotential_apply]
     norm_num
+  -- `J^{-1} ∂ G = 2πi T G` with `T G = i H G + S`.
+  have hT : besselPotential ℝ ℂ (-1) (∂_{(1 : ℝ)} (G : 𝓢'(ℝ, ℂ))) =
+      (2 * π * Complex.I) • (((Complex.I • rieszTransform ℂ (1 : ℝ) G :
+        Lp ℂ 2 (volume : Measure ℝ)) : 𝓢'(ℝ, ℂ)) + (hS.toLp S : 𝓢'(ℝ, ℂ))) := by
+    rw [besselPotential_neg_one_lineDerivOp_eq,
+      Lp.fourierMultiplierCLM_toTemperedDistribution_eq (F := ℂ) (g := besselDerivSymbol)
+        (hg := by fun_prop) (hg' := memLp_besselDerivSymbol) (f := G), hTS,
+      Lp.toTemperedDistribution_add, hSt]
   have hc : -((2 * π : ℂ) ^ 2)⁻¹ * (2 * π * Complex.I) * Complex.I = (2 * π : ℂ)⁻¹ := by
-    have h2π : (2 * π : ℂ) ≠ 0 := by exact_mod_cast (mul_pos two_pos Real.pi_pos).ne'
-    have hI : (2 * π * Complex.I) * Complex.I = -(2 * π : ℂ) := by
-      rw [mul_assoc, Complex.I_mul_I, mul_neg_one]
-    rw [mul_assoc, hI, neg_mul_neg, pow_two, mul_inv, mul_assoc, inv_mul_cancel₀ h2π, mul_one]
+    field_simp
+    linear_combination -Complex.I_sq
   refine ⟨b₀ + (-((2 * π : ℂ) ^ 2)⁻¹ * (2 * π * Complex.I)) • hS.toLp S, ?_⟩
   -- Expand `J U = J^{-1} U - (2π)⁻² (2πi) (i H G + S)` and collect the coefficient of `H G`.
   rw [hJ, besselPotential_two_eq_sub_laplacian, map_sub, hb₀, hΔ,
-    ContinuousLinearMap.map_smul_of_tower, besselPotential_neg_one_lineDerivOp_eq,
-    Lp.fourierMultiplierCLM_toTemperedDistribution_eq (F := ℂ) (g := besselDerivSymbol)
-      (hg := by fun_prop) (hg' := memLp_besselDerivSymbol) (f := G), hTS,
-    Lp.toTemperedDistribution_add, Lp.toTemperedDistribution_smul, hSt,
-    Lp.toTemperedDistribution_add, Lp.toTemperedDistribution_smul,
-    Lp.toTemperedDistribution_smul, ← hc, ← Complex.coe_smul]
+    ContinuousLinearMap.map_smul_of_tower, hT, ← hc]
+  simp only [Lp.toTemperedDistribution_add, Lp.toTemperedDistribution_smul, ← Complex.coe_smul]
   push_cast
   module
 
@@ -424,41 +430,22 @@ private theorem hasDerivAt_trapezoid {x : ℝ} (hx : x ∉ ({0, 1, 2, 3} : Set �
       rw [hc]
       exact h.congr_of_eventuallyEq
         (Filter.eventually_of_mem (Ioo_mem_nhds hax hxb) fun y hy' ↦ by simp only [hy y hy', id])
+  -- Each affine formula and each value of the derivative follows by splitting the `min`, `max`
+  -- and indicators into cases.
   rcases lt_or_gt_of_ne h0 with hx0 | hx0
-  · refine key (a := x - 1) (b := 0) (c := 0) (d := 0) (by linarith) hx0 (fun y hy ↦ ?_) ?_
-    · simp only [trapezoid, zero_mul, zero_add]
-      rw [min_eq_left (by linarith [hy.2]), max_eq_left (by linarith [hy.2]),
-        min_eq_left (by linarith [hy.2]), max_eq_left (by linarith [hy.2]), sub_zero]
-    · simp [trapezoidDeriv, show x ∉ Icc (0 : ℝ) 1 from fun h ↦ hx0.not_ge h.1,
-        show x ∉ Icc (2 : ℝ) 3 from fun h ↦ by linarith [h.1]]
+  · refine key (a := x - 1) (b := 0) (c := 0) (d := 0) (by linarith) hx0 ?_ ?_ <;>
+      grind [trapezoid, trapezoidDeriv, indicator_apply]
   rcases lt_or_gt_of_ne h1 with hx1 | hx1
-  · refine key (a := 0) (b := 1) (c := 1) (d := 0) hx0 hx1 (fun y hy ↦ ?_) ?_
-    · simp only [trapezoid, one_mul, add_zero]
-      rw [min_eq_left hy.2.le, max_eq_right hy.1.le, min_eq_left (by linarith [hy.2]),
-        max_eq_left (by linarith [hy.2]), sub_zero]
-    · simp [trapezoidDeriv, show x ∈ Icc (0 : ℝ) 1 from ⟨hx0.le, hx1.le⟩,
-        show x ∉ Icc (2 : ℝ) 3 from fun h ↦ by linarith [h.1]]
+  · refine key (a := 0) (b := 1) (c := 1) (d := 0) hx0 hx1 ?_ ?_ <;>
+      grind [trapezoid, trapezoidDeriv, indicator_apply]
   rcases lt_or_gt_of_ne h2 with hx2 | hx2
-  · refine key (a := 1) (b := 2) (c := 0) (d := 1) hx1 hx2 (fun y hy ↦ ?_) ?_
-    · simp only [trapezoid, zero_mul, zero_add]
-      rw [min_eq_right hy.1.le, max_eq_right zero_le_one, min_eq_left (by linarith [hy.2]),
-        max_eq_left (by linarith [hy.2]), sub_zero]
-    · simp [trapezoidDeriv, show x ∉ Icc (0 : ℝ) 1 from fun h ↦ hx1.not_ge h.2,
-        show x ∉ Icc (2 : ℝ) 3 from fun h ↦ hx2.not_ge h.1]
+  · refine key (a := 1) (b := 2) (c := 0) (d := 1) hx1 hx2 ?_ ?_ <;>
+      grind [trapezoid, trapezoidDeriv, indicator_apply]
   rcases lt_or_gt_of_ne h3 with hx3 | hx3
-  · refine key (a := 2) (b := 3) (c := -1) (d := 3) hx2 hx3 (fun y hy ↦ ?_) ?_
-    · simp only [trapezoid]
-      rw [min_eq_right (by linarith [hy.1]), max_eq_right zero_le_one,
-        min_eq_left (by linarith [hy.2]), max_eq_right (by linarith [hy.1])]
-      ring
-    · simp [trapezoidDeriv, show x ∉ Icc (0 : ℝ) 1 from fun h ↦ by linarith [h.2],
-        show x ∈ Icc (2 : ℝ) 3 from ⟨hx2.le, hx3.le⟩]
-  · refine key (a := 3) (b := x + 1) (c := 0) (d := 0) hx3 (by linarith) (fun y hy ↦ ?_) ?_
-    · simp only [trapezoid, zero_mul, zero_add]
-      rw [min_eq_right (by linarith [hy.1]), max_eq_right zero_le_one,
-        min_eq_right (by linarith [hy.1]), max_eq_right zero_le_one, sub_self]
-    · simp [trapezoidDeriv, show x ∉ Icc (0 : ℝ) 1 from fun h ↦ by linarith [h.2],
-        show x ∉ Icc (2 : ℝ) 3 from fun h ↦ hx3.not_ge h.2]
+  · refine key (a := 2) (b := 3) (c := -1) (d := 3) hx2 hx3 ?_ ?_ <;>
+      grind [trapezoid, trapezoidDeriv, indicator_apply]
+  · refine key (a := 3) (b := x + 1) (c := 0) (d := 0) hx3 (by linarith) ?_ ?_ <;>
+      grind [trapezoid, trapezoidDeriv, indicator_apply]
 
 private theorem ae_hasDerivAt_trapezoid :
     ∀ᵐ x ∂(volume : Measure ℝ), HasDerivAt trapezoid (trapezoidDeriv x) x :=
@@ -470,28 +457,18 @@ private abbrev trapezoidDeriv₂ : Lp ℝ 2 (volume : Measure ℝ) :=
   indicatorConstLp 2 (s := Icc (0 : ℝ) 1) measurableSet_Icc measure_Icc_lt_top.ne 1 -
     indicatorConstLp 2 (s := Icc (2 : ℝ) 3) measurableSet_Icc measure_Icc_lt_top.ne 1
 
-private theorem trapezoidDeriv₂_ae_eq : ⇑trapezoidDeriv₂ =ᵐ[volume] trapezoidDeriv := by
-  filter_upwards [Lp.coeFn_sub (indicatorConstLp 2 (s := Icc (0 : ℝ) 1) measurableSet_Icc
-      measure_Icc_lt_top.ne (1 : ℝ)) (indicatorConstLp 2 (s := Icc (2 : ℝ) 3) measurableSet_Icc
-      measure_Icc_lt_top.ne (1 : ℝ)), indicatorConstLp_coeFn (p := 2) (s := Icc (0 : ℝ) 1)
-      (hs := measurableSet_Icc) (hμs := measure_Icc_lt_top.ne) (c := (1 : ℝ)),
-    indicatorConstLp_coeFn (p := 2) (s := Icc (2 : ℝ) 3) (hs := measurableSet_Icc)
-      (hμs := measure_Icc_lt_top.ne) (c := (1 : ℝ))] with x h₁ h₂ h₃
-  rw [h₁, Pi.sub_apply, h₂, h₃, trapezoidDeriv]
+private theorem trapezoidDeriv₂_ae_eq : ⇑trapezoidDeriv₂ =ᵐ[volume] trapezoidDeriv :=
+  (Lp.coeFn_sub _ _).trans (indicatorConstLp_coeFn.sub indicatorConstLp_coeFn)
+
+/-- The indicator of `[2, 3]` as an element of `L²(ℝ, ℂ)`. -/
+private abbrev indicatorIcc₂₃ : Lp ℂ 2 (volume : Measure ℝ) :=
+  indicatorConstLp 2 (s := Icc (2 : ℝ) 3) measurableSet_Icc measure_Icc_lt_top.ne 1
 
 /-- The complexification of `trapezoidDeriv₂` is the difference of the complex indicators. -/
 private theorem ofRealCLM_compLp_trapezoidDeriv₂ :
-    Complex.ofRealCLM.compLp trapezoidDeriv₂ = indicatorIcc₂ -
-      indicatorConstLp 2 (s := Icc (2 : ℝ) 3) measurableSet_Icc measure_Icc_lt_top.ne (1 : ℂ) := by
-  refine Lp.ext ?_
-  filter_upwards [Complex.ofRealCLM.coeFn_compLp trapezoidDeriv₂, trapezoidDeriv₂_ae_eq,
-    Lp.coeFn_sub indicatorIcc₂ (indicatorConstLp 2 (s := Icc (2 : ℝ) 3) measurableSet_Icc
-      measure_Icc_lt_top.ne (1 : ℂ)), indicatorConstLp_coeFn (p := 2) (s := Icc (0 : ℝ) 1)
-      (hs := measurableSet_Icc) (hμs := measure_Icc_lt_top.ne) (c := (1 : ℂ)),
-    indicatorConstLp_coeFn (p := 2) (s := Icc (2 : ℝ) 3) (hs := measurableSet_Icc)
-      (hμs := measure_Icc_lt_top.ne) (c := (1 : ℂ))] with x h₁ h₂ h₃ h₄ h₅
-  rw [h₁, Complex.ofRealCLM_apply, h₂, h₃, Pi.sub_apply, h₄, h₅, trapezoidDeriv]
-  by_cases hx₁ : x ∈ Icc (0 : ℝ) 1 <;> by_cases hx₂ : x ∈ Icc (2 : ℝ) 3 <;> simp [hx₁, hx₂]
+    Complex.ofRealCLM.compLp trapezoidDeriv₂ = indicatorIcc₂ - indicatorIcc₂₃ := by
+  rw [← ContinuousLinearMap.compLpₗ_apply, map_sub]
+  simp
 
 /-- The Hilbert transform of `1_{[0, 1]} - 1_{[2, 3]}` is not essentially bounded: for
 `1 < x < 2` it is `π⁻¹ (log (x / (x - 1)) - log ((x - 2) / (x - 3)))`, where the second logarithm
@@ -510,21 +487,12 @@ private theorem not_ae_norm_rieszTransform_trapezoidDeriv₂_le (C : ℝ) :
       (h.and ((ae_rieszTransform_indicatorConstLp_eq_log_smul (1 : ℝ) zero_le_one (1 : ℂ)).and
         ((ae_rieszTransform_indicatorConstLp_eq_log_smul (1 : ℝ) (by norm_num : (2 : ℝ) ≤ 3)
           (1 : ℂ)).and (Lp.coeFn_sub (rieszTransform ℂ (1 : ℝ) indicatorIcc₂)
-            (rieszTransform ℂ (1 : ℝ) (indicatorConstLp 2 (s := Icc (2 : ℝ) 3) measurableSet_Icc
-              measure_Icc_lt_top.ne (1 : ℂ))))))))).exists
-  have hx1 : 0 < x - 1 := sub_pos.2 hxS.1
+            (rieszTransform ℂ (1 : ℝ) indicatorIcc₂₃))))))).exists
   have hx2 : x < 2 := by linarith [hxS.2, min_le_left 1 (Real.exp (-(π * (C + 1))))]
   rw [hxsub, Pi.sub_apply, hx₁ fun hx ↦ hxS.1.not_ge hx.2, hx₂ fun hx ↦ hx2.not_ge hx.1,
     sub_zero, ← sub_smul, norm_smul, norm_one, mul_one, Real.norm_eq_abs] at hxC
-  -- `exp (π (C + 1)) ≤ δ⁻¹ < (x - 1)⁻¹ ≤ x / (x - 1)`, so the first logarithm exceeds `π (C + 1)`.
-  have hlog : π * (C + 1) < Real.log (x / (x - 1)) := by
-    rw [Real.lt_log_iff_exp_lt (div_pos (by linarith [hxS.1]) hx1)]
-    calc Real.exp (π * (C + 1)) = (Real.exp (-(π * (C + 1))))⁻¹ := by rw [Real.exp_neg, inv_inv]
-      _ ≤ δ⁻¹ := inv_anti₀ hδ (min_le_right _ _)
-      _ < (x - 1)⁻¹ := inv_strictAnti₀ hx1 (by linarith [hxS.2])
-      _ ≤ x / (x - 1) := by
-        rw [inv_eq_one_div]
-        exact div_le_div_of_nonneg_right (by linarith [hxS.1]) hx1.le
+  have hlog := lt_log_div_sub_one (C := C)
+    ⟨hxS.1, by linarith [hxS.2, min_le_right 1 (Real.exp (-(π * (C + 1))))]⟩
   -- The second logarithm is nonpositive, since `0 ≤ (x - 2) / (x - 3) ≤ 1`.
   have hlog₂ : Real.log ((x - 2) / (x - 3)) ≤ 0 :=
     Real.log_nonpos (div_nonneg_of_nonpos (by linarith) (by linarith))
