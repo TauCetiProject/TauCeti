@@ -109,7 +109,7 @@ def serreSpectralSequenceSecondPageXIsoTwistedHomology (hp : IsHurewiczFibration
         (TopCat.hom_ext (fiberHomotopyEquiv hp).comp_toFun)) ≪≫
         (filteredSpaceCubicalSpectralSequenceIso R
           (monotone_preimageSkeleton (C := C) (TopCat.ofHom (endpoint p)))).symm) ≪≫
-    cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology τ hC p pq.1 pq.2 m (by lia)
+    cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology τ hC p pq.1 pq.2 (m + 1 + 1) (by lia)
       (fiberLocalSystemCohomologyRepresentationEquivOfEq R Λ b q (by lia)) ≪≫
     (complexBasePair C).twistedHomologyCoefficientIso
       ((LocalCoefficientSystem.pullback (X := TopCat.of C) (ContinuousMap.subtypeVal C)).mapIso
@@ -138,7 +138,8 @@ theorem serreSpectralSequenceSecondPageXIsoTwistedHomology_eq (hp : IsHurewiczFi
             (TopCat.hom_ext (fiberHomotopyEquiv hp).comp_toFun)) ≪≫
             (filteredSpaceCubicalSpectralSequenceIso R
               (monotone_preimageSkeleton (C := C) (TopCat.ofHom (endpoint p)))).symm) ≪≫
-        cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology τ hC p pq.1 pq.2 m (by lia)
+        cubicalSerreSpectralSequenceSecondPageXIsoTwistedHomology τ hC p pq.1 pq.2 (m + 1 + 1)
+          (by lia)
           (fiberLocalSystemCohomologyRepresentationEquivOfEq R
             (p := TopCat.ofHom p) hp.nonempty_liftingFunction.some b q (by lia)) ≪≫
         (complexBasePair C).twistedHomologyCoefficientIso
