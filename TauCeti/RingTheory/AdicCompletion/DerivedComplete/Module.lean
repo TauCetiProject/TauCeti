@@ -69,6 +69,9 @@ The telescope map of `f` is the telescope map of the constant sequence `f`
 * `TauCeti.IsDerivedComplete.subset_range_of_subset_range_add_smul`: successive approximation.
   For `u : M → N` between derived `I`-complete modules and `f ∈ I`, a set `S` with
   `S ⊆ range u + f • S` lies in the range of `u`.
+* `TauCeti.IsDerivedComplete.surjective_of_le_range_sup_smul`: derived Nakayama surjectivity — a
+  linear map between derived `I`-complete modules that is surjective modulo `f • N` (`f ∈ I`) is
+  surjective.
 * `TauCeti.IsDerivedComplete.eq_bot_of_le_pointwise_smul`: Nakayama's lemma, a submodule `K` of
   a derived `I`-complete module with `K ≤ f • K` for some `f ∈ I` is zero.
 * `TauCeti.IsDerivedComplete.subsingleton_of_smul_top_eq_top`: a derived `I`-complete module
@@ -419,6 +422,18 @@ theorem subset_range_of_subset_range_add_smul (hM : IsDerivedComplete I M)
   exact mem_range_of_telescope_approx (hM.bijective hf).2 (hN.bijective hf).1
     u.toAddMonoidHom (map_smul u f) Subtype.val key ⟨x, hx⟩
 
+/-- **Derived Nakayama surjectivity.** If `u : M →ₗ[R] N` is a linear map between derived
+`I`-complete modules, `f ∈ I`, and `u` is surjective modulo `f • N`
+(`⊤ ≤ LinearMap.range u ⊔ f • ⊤`), then `u` is surjective. -/
+theorem surjective_of_le_range_sup_smul (hM : IsDerivedComplete I M) (hN : IsDerivedComplete I N)
+    {f : R} (hf : f ∈ I) (u : M →ₗ[R] N)
+    (h : (⊤ : Submodule R N) ≤ LinearMap.range u ⊔ f • (⊤ : Submodule R N)) :
+    Function.Surjective u := fun x ↦
+  LinearMap.mem_range.mp <|
+    hM.subset_range_of_subset_range_add_smul hN hf u (S := Set.univ) (by
+      simpa only [Submodule.top_coe, Submodule.coe_sup, Submodule.coe_pointwise_smul]
+        using SetLike.coe_subset_coe.mpr h) (Set.mem_univ x)
+
 /-- **Nakayama's lemma for derived complete modules.** A submodule `K` of a derived `I`-complete
 module with `K ≤ f • K` for some `f ∈ I` is zero. No finiteness of `K` is needed. -/
 theorem eq_bot_of_le_pointwise_smul (hM : IsDerivedComplete I M) {f : R} (hf : f ∈ I)
@@ -474,11 +489,8 @@ theorem subsingleton_of_smul_top_eq_top (hM : IsDerivedComplete I M) (hI : I.FG)
       simpa only [Finset.coe_insert, Ideal.span_insert, Submodule.sup_smul,
         Submodule.ideal_span_singleton_smul, ← hg, sup_comm] using ht
     apply ih (hM.of_le (Ideal.span_mono (by simp)))
-    rw [← hg]
-    refine fun x _ ↦ (IsDerivedComplete.pi fun _ ↦ hM).subset_range_of_subset_range_add_smul
-      hM hf g (S := Set.univ) ?_ (Set.mem_univ x)
-    simpa only [Submodule.top_coe, Submodule.coe_sup, Submodule.coe_pointwise_smul]
-      using SetLike.coe_subset_coe.mpr ht
+    rw [← hg, top_le_iff, LinearMap.range_eq_top]
+    exact (IsDerivedComplete.pi fun _ ↦ hM).surjective_of_le_range_sup_smul hM hf g ht
 
 /-- **Derived Nakayama finiteness lifting.** If `R` and `M` are derived `I`-complete, `f ∈ I`,
 and `M` is generated modulo `f • M` by a finite set `s`, then `M` is a finitely generated
@@ -492,14 +504,9 @@ theorem finite_of_le_span_sup_smul (hR : IsDerivedComplete I R) (hM : IsDerivedC
   let u : (s → R) →ₗ[R] M := (Pi.basisFun R s).constr R Subtype.val
   have hu : LinearMap.range u = Submodule.span R s := by
     rw [Module.Basis.constr_range, Subtype.range_coe]
-  have hsurj : Function.Surjective u := fun x ↦
-    LinearMap.mem_range.mp <|
-      (IsDerivedComplete.pi fun _ ↦ hR).subset_range_of_subset_range_add_smul hM hf u
-        (S := Set.univ) (by
-          rw [← hu] at h
-          simpa only [Submodule.top_coe, Submodule.coe_sup, Submodule.coe_pointwise_smul]
-            using SetLike.coe_subset_coe.mpr h) (Set.mem_univ x)
-  exact Module.Finite.of_surjective u hsurj
+  rw [← hu] at h
+  exact Module.Finite.of_surjective u
+    ((IsDerivedComplete.pi fun _ ↦ hR).surjective_of_le_range_sup_smul hM hf u h)
 
 /-- If `I` is a finitely generated flat ideal and `R` is derived `I`-complete, an element
 that is regular in `R ⧸ I` is regular in `R`. -/
