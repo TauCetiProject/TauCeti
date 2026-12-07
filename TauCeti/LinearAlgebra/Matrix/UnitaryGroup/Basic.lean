@@ -293,6 +293,11 @@ theorem coe_permutationUnitary (σ : Equiv.Perm n) :
     (permutationUnitary (R := R) σ : Matrix n n R) = σ⁻¹.permMatrix R :=
   (rfl)
 
+/-- The entries of `permutationUnitary σ`: row `k` has its single entry `1` in column `σ⁻¹ k`. -/
+theorem coe_permutationUnitary_apply (σ : Equiv.Perm n) (k i : n) :
+    (permutationUnitary (R := R) σ : Matrix n n R) k i = if i = σ⁻¹ k then 1 else 0 := by
+  simp [eq_comm]
+
 section DiagonalStabilizer
 
 variable {ι R : Type*} [Fintype ι] [DecidableEq ι]

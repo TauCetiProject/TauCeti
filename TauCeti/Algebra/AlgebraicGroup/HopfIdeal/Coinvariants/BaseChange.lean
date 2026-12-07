@@ -56,8 +56,8 @@ private theorem coinvariantsTensorComparison_tmul_mk (I : HopfIdeal R H)
   simp only [coinvariantsTensorComparison, AlgEquiv.trans_apply,
     Algebra.TensorProduct.congr_apply, Algebra.TensorProduct.map_tmul,
     AlgEquiv.coe_toAlgHom, AlgEquiv.coe_refl, id_eq, BialgEquiv.coe_toAlgEquiv]
-  rw [_root_.CommHopfAlgCat.ofIso_apply (quotientBaseChangeIso (K := S) I)]
-  rw [quotientBaseChangeIso_hom_apply, baseChangeMap_apply_tmul, mkQuotient_apply]
+  rw [_root_.CommHopfAlgCat.ofIso_apply (quotientBaseChangeIso (K := S) I),
+    quotientBaseChangeIso_hom_hom_mk_tmul]
   exact TauCeti.Algebra.TensorProduct.baseChangeTensorAlgEquiv_symm_tmul R S H
     (H ⧸ I.toIdeal) s t x (Ideal.Quotient.mk I.toIdeal y)
 

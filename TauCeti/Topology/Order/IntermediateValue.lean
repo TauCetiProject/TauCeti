@@ -58,7 +58,8 @@ in small balls takes intermediate values at arbitrarily small radii unless it te
 A function continuous and strictly monotone on a neighbourhood `s` of `x` maps it onto a
 neighbourhood of `f x`, `StrictMonoOn.image_mem_nhds`. On `[a, b]`, the inverse
 `invFunOn f (Icc a b)` of a continuous, strictly increasing `f` is continuous on `[f a, f b]`,
-`StrictMonoOn.continuousOn_invFunOn_Icc`.
+`StrictMonoOn.continuousOn_invFunOn_Icc`. If `γ = Γ ∘ θ` on `[[a, b]]` with `θ` continuous there,
+then `Γ` maps `[[θ a, θ b]]` into `γ '' [[a, b]]`, `Set.EqOn.image_uIcc_subset_image`.
 
 A continuous antiperiodic function, `f (x + c) = -f x`, vanishes somewhere on `[[a, a + c]]` for
 every `a`, `Function.Antiperiodic.exists_mem_uIcc_eq_zero`.
@@ -372,3 +373,14 @@ theorem StrictMonoOn.continuousOn_invFunOn_Icc {α β : Type*} [ConditionallyCom
   · -- On an empty interval the inverse is constant.
     refine continuousOn_const.congr fun y _ ↦ Function.invFunOn_neg ?_
     simp [Icc_eq_empty hba.not_ge]
+
+/-- If `γ = Γ ∘ θ` on `[[a, b]]` with `θ` continuous there, then `Γ` maps `[[θ a, θ b]]` into the
+image `γ '' [[a, b]]`: by the intermediate value theorem, every point of `[[θ a, θ b]]` is a value
+of `θ` on `[[a, b]]`. -/
+theorem Set.EqOn.image_uIcc_subset_image {α δ X : Type*} [ConditionallyCompleteLinearOrder α]
+    [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α] [LinearOrder δ] [TopologicalSpace δ]
+    [OrderClosedTopology δ] {γ : α → X} {Γ : δ → X} {θ : α → δ} {a b : α}
+    (h : EqOn γ (Γ ∘ θ) (uIcc a b)) (hθ : ContinuousOn θ (uIcc a b)) :
+    Γ '' uIcc (θ a) (θ b) ⊆ γ '' uIcc a b := by
+  rw [h.image_eq, image_comp]
+  exact image_mono (intermediate_value_uIcc hθ)
