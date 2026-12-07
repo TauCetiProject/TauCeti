@@ -222,16 +222,11 @@ instance : UniversallyClosed (projectiveLineNormalization R u ↘ Spec (.of R)) 
 /-- **The normalized projective line is locally of finite type over `Spec R`** when both chart
 rings `A₀` and `A∞` are finitely generated `R`-algebras. -/
 instance [FiniteType R (finiteChart R u)] [FiniteType R (infinityChart R u)] :
-    LocallyOfFiniteType (projectiveLineNormalization R u ↘ Spec (.of R)) := by
-  have := isOpenImmersion_specMap_finiteChartRestriction R u
-  have := isOpenImmersion_specMap_infinityChartRestriction R u
-  have : LocallyOfFiniteType (Spec.map (CommRingCat.ofHom (algebraMap R (finiteChart R u)))) :=
-    HasRingHomProperty.Spec_iff.mpr (RingHom.finiteType_algebraMap.mpr inferInstance)
-  have : LocallyOfFiniteType (Spec.map (CommRingCat.ofHom (algebraMap R (infinityChart R u)))) :=
-    HasRingHomProperty.Spec_iff.mpr (RingHom.finiteType_algebraMap.mpr inferInstance)
-  have := LocallyOfFiniteType.pushout_desc _ _ _ _ (specMap_algebraMap_condition R u)
-  rw [over_eq]
-  infer_instance
+    LocallyOfFiniteType (projectiveLineNormalization R u ↘ Spec (.of R)) :=
+  have := HasRingHomProperty.instIsZariskiLocalAtSource (P := @LocallyOfFiniteType)
+  over_of_isZariskiLocalAtSource R u _
+    (HasRingHomProperty.Spec_iff.mpr (RingHom.finiteType_algebraMap.mpr inferInstance))
+    (HasRingHomProperty.Spec_iff.mpr (RingHom.finiteType_algebraMap.mpr inferInstance))
 
 /-- **The normalized projective line is proper over `Spec R`** when both chart rings `A₀` and `A∞`
 are finitely generated `R`-algebras: it is separated and universally closed in general. -/
