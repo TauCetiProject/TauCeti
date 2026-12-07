@@ -17,6 +17,7 @@ import TauCeti.Geometry.Symplectic.Manifold.Energy
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.Rectangle
+import TauCeti.Order.Monotone.Basic
 
 /-!
 # The energy of Floer cylinders in a manifold and the action of their loops
@@ -368,7 +369,7 @@ theorem neg_setIntegral_fderiv_linearHomotopy_le_integral {H₀ H₁ : ℝ → M
         stdComplexLineReal ≤
       ∫ t in Icc 0 1, B t := by
   have h := neg_setIntegral_fderiv_linearHomotopy_le hH₀ hH₁ hβ hβm hu
-    (le_of_eq_zero_of_eq_one hβ₀ hβ₁) hB hHB
+    (le_of_forall_le_eq_of_forall_ge_eq hβ₀ hβ₁ zero_ne_one) hB hHB
   rwa [hβ₀ a le_rfl, hβ₁ b le_rfl, sub_zero, one_mul] at h
 
 end TauCeti.Floer

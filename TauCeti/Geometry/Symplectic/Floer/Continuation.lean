@@ -158,14 +158,6 @@ theorem linearHomotopy_eq_right_of_eq_one {β : ℝ → ℝ} {s : ℝ} (h : β s
     linearHomotopy β H₀ H₁ (s, t) = H₁ t :=
   funext (linearHomotopy_of_eq_one (z := (s, t)) h)
 
-/-- A function which is `0` on `(-∞, a]` and `1` on `[b, ∞)`, such as the profile of a linear
-homotopy from `H₀` for `s ≤ a` to `H₁` for `s ≥ b`, has `a ≤ b`. -/
-theorem le_of_eq_zero_of_eq_one {β : ℝ → ℝ} {a b : ℝ} (hβ₀ : ∀ s ≤ a, β s = 0)
-    (hβ₁ : ∀ s ≥ b, β s = 1) : a ≤ b := by
-  by_contra! h
-  have := (hβ₀ b h.le).symm.trans (hβ₁ b le_rfl)
-  norm_num at this
-
 /-- The linear homotopy of two time-dependent Hamiltonians which are `Cⁿ` at `(t, x)`, with a
 profile which is `Cⁿ` at `s`, is `Cⁿ` at `((s, t), x)`. -/
 theorem contDiffAt_uncurry_linearHomotopy [NormedAddCommGroup V] [NormedSpace ℝ V] {n : ℕ∞}
