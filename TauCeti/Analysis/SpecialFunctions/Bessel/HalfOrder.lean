@@ -11,6 +11,7 @@ import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.SquareArgument
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 
 /-!
 # Bessel functions of order `±1/2`
@@ -28,8 +29,10 @@ The `₀F₁` series at the parameters `1/2` and `3/2` are `cosh` and `sinh`
 the forms with the denominator `√π (z/2)^{1/2}` on all of `ℂ`; off the negative real axis the
 prefactor is `(2/(πz))^{1/2}` by `Complex.two_div_pi_mul_cpow_one_half`. Since `±1/2` is not an
 integer, `Y_{±1/2}` is the quotient DLMF 10.2.3, with `cos(±π/2) = 0` and `sin(±π/2) = ±1`, so
-`Y_{1/2} = −J_{−1/2}` and `Y_{−1/2} = J_{1/2}` on all of `ℂ`. The order `1/2` of `I` is
-`Complex.besselI_one_half`.
+`Y_{1/2} = −J_{−1/2}` and `Y_{−1/2} = J_{1/2}` on all of `ℂ`. More generally, at the orders
+`±(n + 1/2)` with `n ∈ ℕ`, `cos((n + 1/2)π) = 0` and `sin((n + 1/2)π) = (−1)ⁿ` give
+`Y_{n+1/2} = (−1)^{n+1} J_{−n−1/2}` and `Y_{−n−1/2} = (−1)ⁿ J_{n+1/2}`, which relate the spherical
+Bessel functions to `J` and `Y`. The order `1/2` of `I` is `Complex.besselI_one_half`.
 
 ## Main results
 
@@ -38,6 +41,8 @@ integer, `Y_{±1/2}` is the quotient DLMF 10.2.3, with `cos(±π/2) = 0` and `si
 * `Complex.besselY_one_half_eq_neg_besselJ`, `Complex.besselY_one_half`: `Y_{1/2} = −J_{−1/2}`;
 * `Complex.besselY_neg_one_half_eq_besselJ`, `Complex.besselY_neg_one_half`:
   `Y_{−1/2} = J_{1/2}`;
+* `Complex.besselY_natCast_add_one_half_eq_besselJ`,
+  `Complex.besselY_neg_natCast_add_one_half_eq_besselJ`: `Y_{±(n+1/2)}` through `J_{∓(n+1/2)}`;
 * `Complex.besselI_neg_one_half_eq_cosh_div`, `Complex.besselI_neg_one_half`,
   `Real.besselI_neg_one_half`: `I_{−1/2}`.
 
@@ -146,6 +151,42 @@ theorem besselY_one_half {z : ℂ} (hz : z.arg ≠ π) :
 theorem besselY_neg_one_half {z : ℂ} (hz : z.arg ≠ π) :
     besselY (-(1 / 2)) z = (2 / (π * z)) ^ (1 / 2 : ℂ) * sin z := by
   rw [besselY_neg_one_half_eq_besselJ, besselJ_one_half hz]
+
+/-- At every complex argument, `Y_{n+1/2}(z) = (−1)^{n+1} J_{−n−1/2}(z)` for a natural number `n`:
+in the quotient DLMF 10.2.3, `cos((n + 1/2)π) = 0` and `sin((n + 1/2)π) = (−1)ⁿ`. -/
+theorem besselY_natCast_add_one_half_eq_besselJ (n : ℕ) (z : ℂ) :
+    besselY (n + 1 / 2) z = (-1) ^ (n + 1) * besselJ (-(n + 1 / 2)) z := by
+  have hc : cos (((n : ℂ) + 1 / 2) * π) = 0 := by
+    rw [add_mul, one_div_mul_eq_div, cos_add, cos_pi_div_two, sin_pi_div_two, sin_nat_mul_pi]
+    ring
+  have hs : sin (((n : ℂ) + 1 / 2) * π) = (-1) ^ n := by
+    rw [add_mul, one_div_mul_eq_div, sin_add, cos_pi_div_two, sin_pi_div_two]
+    simpa using cos_int_mul_pi n
+  have hn : ∀ k : ℤ, (n : ℂ) + 1 / 2 ≠ k := fun k h => TauCeti.ne_intCast_of_mem_Ioo_zero_one
+    (δ := (1 / 2 : ℝ)) ⟨by norm_num, by norm_num⟩ (k - n)
+    (by simpa [eq_sub_iff_add_eq, add_comm] using congrArg re h)
+  have h1 : ((-1 : ℂ) ^ n) ^ 2 = 1 := by rw [← pow_mul, pow_mul']; norm_num
+  rw [besselY_eq_div_sin hn, hc, hs, div_eq_iff (pow_ne_zero _ (by norm_num))]
+  linear_combination besselJ (-(n + 1 / 2)) z * h1
+
+/-- At every complex argument, `Y_{−n−1/2}(z) = (−1)ⁿ J_{n+1/2}(z)` for a natural number `n`:
+in the quotient DLMF 10.2.3, `cos((n + 1/2)π) = 0` and `sin(−(n + 1/2)π) = −(−1)ⁿ`. -/
+theorem besselY_neg_natCast_add_one_half_eq_besselJ (n : ℕ) (z : ℂ) :
+    besselY (-(n + 1 / 2)) z = (-1) ^ n * besselJ (n + 1 / 2) z := by
+  have hc : cos (-((n : ℂ) + 1 / 2) * π) = 0 := by
+    rw [neg_mul, cos_neg, add_mul, one_div_mul_eq_div, cos_add, cos_pi_div_two, sin_pi_div_two,
+      sin_nat_mul_pi]
+    ring
+  have hs : sin (-((n : ℂ) + 1 / 2) * π) = -(-1) ^ n := by
+    rw [neg_mul, sin_neg, add_mul, one_div_mul_eq_div, sin_add, cos_pi_div_two, sin_pi_div_two]
+    simpa using cos_int_mul_pi n
+  have hn : ∀ k : ℤ, -((n : ℂ) + 1 / 2) ≠ k := fun k h => TauCeti.ne_intCast_of_mem_Ioo_zero_one
+    (δ := (1 / 2 : ℝ)) ⟨by norm_num, by norm_num⟩ (-k - n)
+    (by simpa [eq_sub_iff_add_eq, add_comm] using congrArg (fun w => -re w) h)
+  have h1 : ((-1 : ℂ) ^ n) ^ 2 = 1 := by rw [← pow_mul, pow_mul']; norm_num
+  rw [besselY_eq_div_sin hn, hc, hs, neg_neg, div_eq_iff (neg_ne_zero.mpr
+    (pow_ne_zero _ (by norm_num)))]
+  linear_combination besselJ (n + 1 / 2) z * h1
 
 /-- At every complex argument, `I_{−1/2}(z) = cosh z / (√π (z/2)^{1/2})`, with the principal
 power (DLMF 10.39.1). The quotient is totalized to zero at `z = 0`, where both sides vanish. -/
