@@ -34,6 +34,9 @@ by the affine map `w ↦ c + w`, so a Floer cylinder breaking off it can be pre-
   `eventually_le_mul_integral_floerLinearizationAdjoint_exchangePerturbation_preglueAffineEnd`).
   This is the case of the recentred output end of the estimate at a moved end, in
   `TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing.Adjoint`.
+* **The pre-glued map is `u` below the neck.** Near every point below the height `R - 1` of the
+  output end recentred at `c`, including the recentred centre, the pre-glued map is `u`
+  (`TauCeti.Floer.preglueAffineEnd_eventuallyEq_of_fst_positiveEndCoord_sub_lt`).
 
 ## References
 
@@ -49,10 +52,32 @@ public section
 open Filter Set Function ContinuousLinearMap TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
 open TauCeti.Complex (realChart realChart_ofReal_add realChart_ofReal_add_one_mul)
+open scoped Topology
 
 namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+namespace Floer
+
+/-- **Below the neck, the map pre-glued at the recentred output end is `u`.** For `R ≥ 1` and a
+real `c`, near every point whose longitudinal coordinate on the output end recentred at `c` is below
+`R - 1`, including the recentred centre `c`, the map `preglueAffineEnd c 1 ∞ x u v R` is `u`. -/
+theorem preglueAffineEnd_eventuallyEq_of_fst_positiveEndCoord_sub_lt {c : ℝ} {x : ℝ → V}
+    {u v : ℝ × ℝ → V} {R : ℝ} (hR : 1 ≤ R) {z : ℝ × ℝ}
+    (hz : (positiveEndCoord inf (z - (c, 0))).1 < R - 1) :
+    preglueAffineEnd c 1 inf x u v R =ᶠ[𝓝 z] u := by
+  by_cases hzc : _root_.Complex.equivRealProdCLM.symm z = c + 1 * inf.endCenter
+  · rw [endCenter_inf, mul_zero, add_zero] at hzc
+    -- Back in real coordinates, `z` is the recentred centre `c`.
+    have hz' : z = _root_.Complex.equivRealProdCLM c := by
+      rw [← hzc, ContinuousLinearEquiv.apply_symm_apply]
+    rw [hz']
+    exact preglueAffineEnd_inf_eventuallyEq one_ne_zero hR
+  · exact preglueAffineEnd_eventuallyEq_of_lt one_ne_zero hzc
+      (by rwa [TauCeti.Complex.realChart_sub_ofReal_div_one])
+
+end Floer
 
 namespace SymplecticForm
 

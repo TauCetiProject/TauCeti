@@ -205,7 +205,7 @@ theorem exists_rayGenericPoint_eq_of_notMem_range_affineChartι_bot
   have hmy : single χ (1 : R) ∈ y.asIdeal := by
     by_contra hmy
     have hy' : y ∈ Set.range (faceAffineChartMap R Φ.lattice hτ) := by
-      rw [range_faceAffineChartMap R Φ.lattice hσ.fg χ]
+      rw [range_faceAffineChartMap R Φ.lattice hσ.fg hτ χ rfl]
       exact (PrimeSpectrum.mem_basicOpen _ _).mpr hmy
     obtain ⟨z, rfl⟩ := hy'
     apply hx

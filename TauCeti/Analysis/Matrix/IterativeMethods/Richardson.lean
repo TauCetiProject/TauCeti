@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Matrix.Order
 import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
@@ -33,11 +35,14 @@ on the spectrum of `a`; matrices with the `ℓ²` operator norm are a special ca
 * `TauCeti.norm_mul_one_sub_pow_le`: if `0 ≤ a ≤ 1`, then `‖a (1 - a) ^ ν‖ ≤ η₀(ν)`.
 * `Matrix.PosSemidef.norm_mul_one_sub_pow_le`: if `X` and `I - X` are positive semidefinite, then
   the `ℓ²` operator norm of `X (I - X) ^ ν` is at most `η₀(ν)`.
+* `Matrix.PosSemidef.norm_mul_one_sub_inv_norm_smul_pow_le`: the smoothing estimate
+  `‖A (I - ‖A‖⁻¹ A) ^ ν‖ ≤ η₀(ν) ‖A‖` for a positive semidefinite matrix `A`.
 
 ## References
 
 * Wolfgang Hackbusch, *Iterative Solution of Large Sparse Systems of Equations*, second edition,
-  Applied Mathematical Sciences 95, Springer, 2016: (11.56) and Lemma 11.23(a), p. 294.
+  Applied Mathematical Sciences 95, Springer, 2016: (11.56) and Lemma 11.23(a), p. 294, and
+  Theorem 11.27, p. 294, for the smoothing estimate.
 -/
 
 public section
@@ -155,3 +160,30 @@ theorem Matrix.PosSemidef.norm_mul_one_sub_pow_le {𝕜 n : Type*} [RCLike 𝕜]
     ‖X * (1 - X) ^ ν‖ ≤ TauCeti.richardsonEta ν := by
   let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
   exact TauCeti.norm_mul_one_sub_pow_le (Matrix.nonneg_iff_posSemidef.2 h0) (Matrix.le_iff.2 h1) ν
+
+/-- **Richardson smoothing for one matrix** (Hackbusch, Theorem 11.27): for a positive
+semidefinite matrix `A`, the `ℓ²` operator norm of `A (I - ‖A‖⁻¹ A) ^ ν` is at most
+`η₀(ν) ‖A‖`. -/
+theorem Matrix.PosSemidef.norm_mul_one_sub_inv_norm_smul_pow_le {𝕜 n : Type*} [RCLike 𝕜]
+    [Fintype n] [DecidableEq n] {A : Matrix n n 𝕜} (hA : A.PosSemidef) (ν : ℕ) :
+    ‖A * (1 - (‖A‖⁻¹ : ℝ) • A) ^ ν‖ ≤ TauCeti.richardsonEta ν * ‖A‖ := by
+  rcases eq_or_ne ‖A‖ 0 with h0 | h0
+  · simp [norm_eq_zero.1 h0]
+  -- With `X = ‖A‖⁻¹ A`, `0 ≤ X ≤ I` and `A = ‖A‖ X`.
+  set X : Matrix n n 𝕜 := ‖A‖⁻¹ • A
+  have hAX : A = ‖A‖ • X := by rw [smul_inv_smul₀ h0]
+  have hX0 : X.PosSemidef := hA.smul (inv_nonneg.2 (norm_nonneg _))
+  have hX1 : (1 - X).PosSemidef := by
+    have hle : (‖A‖ • (1 : Matrix n n 𝕜) - A).PosSemidef :=
+      (hA.isHermitian.posSemidef_smul_one_sub_iff ‖A‖).2 fun i ↦
+        (Real.le_norm_self _).trans (hA.isHermitian.norm_eigenvalues₀_le_l2_opNorm i)
+    have h1X : 1 - X = ‖A‖⁻¹ • (‖A‖ • (1 : Matrix n n 𝕜) - A) := by
+      rw [smul_sub, inv_smul_smul₀ h0]
+    rw [h1X]
+    exact hle.smul (inv_nonneg.2 (norm_nonneg _))
+  let : NormedAlgebra ℝ (Matrix n n 𝕜) := Matrix.l2OpNormedAlgebraReal
+  calc ‖A * (1 - X) ^ ν‖ = ‖A‖ * ‖X * (1 - X) ^ ν‖ := by
+        nth_rw 1 [hAX]
+        rw [Matrix.smul_mul, norm_smul, norm_norm]
+    _ ≤ ‖A‖ * TauCeti.richardsonEta ν := by gcongr; exact hX0.norm_mul_one_sub_pow_le hX1 ν
+    _ = TauCeti.richardsonEta ν * ‖A‖ := mul_comm _ _

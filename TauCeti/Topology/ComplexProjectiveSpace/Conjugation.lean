@@ -25,16 +25,20 @@ coordinate (`TauCeti.ComplexProjectiveSpace.homeomorphProjectivization_conjugati
   (`TauCeti.ComplexProjectiveSpace.orthogonal_homeomorphProjectivization_conjugation_mk_iff`).
   For a plane `x^⊥` of `ℂ³`, the cross product of two distinct points of it, whose coordinates
   are the Plücker coordinates of the plane, is `[conj x]`
-  (`TauCeti.ComplexProjectiveSpace.cross_mk_eq_homeomorphProjectivization_conjugation_mk`).
+  (`TauCeti.ComplexProjectiveSpace.cross_mk_eq_homeomorphProjectivization_conjugation_mk`,
+  `TauCeti.ComplexProjectiveSpace.mk_crossProduct_eq_homeomorphProjectivization_conjugation_mk`).
 
 A map of a Grassmannian built from the Hermitian structure can be antiholomorphic, and composing
 with conjugation corrects this: the Plücker point of the plane `L^⊥` of `ℂ³` is the conjugate of
-`L`. Smoothness of conjugation and its effect on the Fubini–Study form are in
+`L` (`Euclidean.grassmannian.pluckerPoint`, in `TauCeti.Topology.ComplexProjectiveSpace.Plucker`).
+Conjugation is a homeomorphism (`TauCeti.ComplexProjectiveSpace.conjugationHomeomorph`); its
+smoothness and its effect on the Fubini–Study form are in
 `TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Conjugation`.
 
 ## Main definitions
 
 * `TauCeti.ComplexProjectiveSpace.conjugation n`: complex conjugation `[x] ↦ [conj x]` of `CPⁿ`.
+* `TauCeti.ComplexProjectiveSpace.conjugationHomeomorph n`: conjugation as a homeomorphism.
 
 ## Main results
 
@@ -45,8 +49,9 @@ with conjugation corrects this: the Plücker point of the plane `L^⊥` of `ℂ�
 * `TauCeti.ComplexProjectiveSpace.conjugation_basePoint`: it fixes the base point `[e₀]`.
 * `TauCeti.ComplexProjectiveSpace.orthogonal_homeomorphProjectivization_conjugation_mk_iff`: the
   hyperplane `x^⊥` is the hyperplane dual to `[conj x]`.
-* `TauCeti.ComplexProjectiveSpace.cross_mk_eq_homeomorphProjectivization_conjugation_mk`: the
-  Plücker point of a plane `x^⊥` of `ℂ³` is `[conj x]`.
+* `TauCeti.ComplexProjectiveSpace.cross_mk_eq_homeomorphProjectivization_conjugation_mk`,
+  `TauCeti.ComplexProjectiveSpace.mk_crossProduct_eq_homeomorphProjectivization_conjugation_mk`:
+  the Plücker point of a plane `x^⊥` of `ℂ³` is `[conj x]`.
 -/
 
 public section
@@ -54,7 +59,7 @@ public section
 noncomputable section
 
 open Function Metric
-open scoped InnerProductSpace
+open scoped InnerProductSpace Matrix
 
 namespace TauCeti.ComplexProjectiveSpace
 
@@ -108,6 +113,33 @@ theorem conjugation_conjugation (x : ComplexProjectiveSpace n) :
 theorem conjugation_involutive : Involutive (conjugation n) :=
   conjugation_conjugation
 
+/-- **Conjugation of `CPⁿ` is continuous**: it descends the continuous conjugation of the unit
+sphere along the quotient map. -/
+theorem continuous_conjugation : Continuous (conjugation n) := by
+  refine (isOpenQuotientMap_mk n).isQuotientMap.continuous_iff.2 ?_
+  rw [show conjugation n ∘ mk n = mk n ∘ fun x : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 ↦
+      ⟨(EuclideanSpace.basisFun (Fin (n + 1)) ℂ).conjugation x, by simp⟩ from
+    funext conjugation_mk]
+  exact (continuous_mk n).comp
+    (((EuclideanSpace.basisFun (Fin (n + 1)) ℂ).conjugation.continuous.comp
+      continuous_subtypeVal).subtype_mk _)
+
+variable (n) in
+/-- **Complex conjugation of `CPⁿ` as a homeomorphism**, its own inverse
+(`TauCeti.ComplexProjectiveSpace.conjugationHomeomorph_symm`). -/
+def conjugationHomeomorph : ComplexProjectiveSpace n ≃ₜ ComplexProjectiveSpace n where
+  toEquiv := conjugation_involutive.toPerm _
+  continuous_toFun := continuous_conjugation
+  continuous_invFun := continuous_conjugation
+
+@[simp]
+theorem coe_conjugationHomeomorph : ⇑(conjugationHomeomorph n) = conjugation n :=
+  (rfl)
+
+@[simp]
+theorem conjugationHomeomorph_symm : (conjugationHomeomorph n).symm = conjugationHomeomorph n :=
+  (rfl)
+
 /-- **Conjugation fixes the base point** `[e₀]`, whose coordinates are real. -/
 @[simp]
 theorem conjugation_basePoint : conjugation n (basePoint n) = basePoint n := by
@@ -149,5 +181,22 @@ theorem cross_mk_eq_homeomorphProjectivization_conjugation_mk [DecidableEq ℂ]
   rw [Projectivization.cross_mk_of_ne hu hv huv, homeomorphProjectivization_conjugation_mk,
     Projectivization.mk_eq_mk_iff_crossProduct_eq_zero, cross_cross_eq_smul_sub_smul, hux, hvx,
     zero_smul, zero_smul, sub_zero]
+
+/-- **The cross product of two vectors of the plane `x^⊥` of `ℂ³` spans `conj x`.** Let `u` and
+`v` be linearly independent vectors, that is with `u ×₃ v ≠ 0`, in the Hermitian orthogonal
+complement `x^⊥` of a unit vector `x`. Then the line spanned by their cross product, whose
+coordinates are the Plücker coordinates of the plane `x^⊥`, is `[conj x]`. -/
+theorem mk_crossProduct_eq_homeomorphProjectivization_conjugation_mk
+    (x : sphere (0 : EuclideanSpace ℂ (Fin 3)) 1) {u v : Fin 3 → ℂ} (huv : u ⨯₃ v ≠ 0)
+    (hux : ⟪(x : EuclideanSpace ℂ (Fin 3)), WithLp.toLp 2 u⟫_ℂ = 0)
+    (hvx : ⟪(x : EuclideanSpace ℂ (Fin 3)), WithLp.toLp 2 v⟫_ℂ = 0) :
+    Projectivization.mk ℂ (u ⨯₃ v) huv = homeomorphProjectivization 2 (conjugation 2 (mk 2 x)) := by
+  classical
+  have hu : u ≠ 0 := by rintro rfl; simp at huv
+  have hv : v ≠ 0 := by rintro rfl; simp at huv
+  have hne : Projectivization.mk ℂ u hu ≠ Projectivization.mk ℂ v hv := by
+    rwa [Ne, Projectivization.mk_eq_mk_iff_crossProduct_eq_zero]
+  rw [← Projectivization.cross_mk_of_ne hu hv hne]
+  exact cross_mk_eq_homeomorphProjectivization_conjugation_mk x hu hv hux hvx hne
 
 end TauCeti.ComplexProjectiveSpace

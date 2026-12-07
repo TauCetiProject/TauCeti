@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.L2Bounds
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
-public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.ProjectedWeitzenbock
+public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.Weitzenbock
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.VectorEquation
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Pairing
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Endomorphism.ScalarOneForm
@@ -68,11 +68,22 @@ integrating the projected Weitzenböck inequality for `β` over the Riemannian v
 `∫ |∇'β|² + (r / 16) ∫ |β|² ≤ (8 C² / r) (∫ |∇'φ|² + ∫ |φ|²)`
 
 (`TauCeti.SeibergWitten.integral_norm_sq_add_mul_integral_norm_sq_le_of_diracOperator_eq_zero`),
-with the Hilbert–Schmidt norm of `∇'φ` on the right. With `|φ|² ≤ |χ|² ≤ 2` once `C² + 8 C ≤ r`,
+with the Hilbert–Schmidt norm of `∇'φ` on the right; the same holds with the Hilbert–Schmidt norm
+of `∇'β` on the left
+(`TauCeti.SeibergWitten.`
+`integral_innerCovariantDerivative_add_mul_integral_norm_sq_le_of_diracOperator_eq_zero`), since the
+projected Weitzenböck inequalities hold with Hilbert–Schmidt norms on their left sides. With
+`|φ|² ≤ |χ|² ≤ 2` once `C² + 8 C ≤ r`,
 this is `‖∇'β‖₂ + √r ‖β‖₂ ≤ (16 C / √r) (‖∇'φ‖₂ + √(2 Vol M))`
 (`TauCeti.SeibergWitten.`
 `sqrt_integral_norm_sq_add_sqrt_mul_sqrt_integral_norm_sq_le_of_diracOperator_eq_zero`): the
 component `β` and its derivative are smaller by `r^(-1/2)` than the derivative of `φ`, in `L²`.
+Integrating the projected Weitzenböck inequality for `φ` in the same way gives
+`∫ |∇'φ|² ≤ (r / 4) ∫ (1 - |χ|²) |φ|² + C ∫ |φ| (|∇'β| + |φ| + |β|)`
+(`TauCeti.SeibergWitten.`
+`integral_innerCovariantDerivative_le_mul_integral_add_mul_integral_of_diracOperator_eq_zero`);
+together with the `L¹` defect bound these close to Taubes's scaled energy bound
+(`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.EnergyBound`).
 
 The constant `C` depends on the geometry (`P`, the curvature of `∇`) and the size of the forcing,
 not on `r` or on the connection `∇'` of the solution. The frames, the projection field `P` and the
@@ -125,7 +136,12 @@ symplectic form), the `Ω`-component integrates to zero over the manifold
 * `TauCeti.SeibergWitten.div_mul_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero`: the defect
   density is bounded by the `Ω`-component.
 * `TauCeti.SeibergWitten.integral_norm_sq_add_mul_integral_norm_sq_le_of_diracOperator_eq_zero`:
-  `∫ |∇'β|² + (r / 16) ∫ |β|² ≤ (8 C² / r) (∫ |∇'φ|² + ∫ |φ|²)`.
+  `∫ |∇'β|² + (r / 16) ∫ |β|² ≤ (8 C² / r) (∫ |∇'φ|² + ∫ |φ|²)`, and its Hilbert–Schmidt form
+  `TauCeti.SeibergWitten.`
+  `integral_innerCovariantDerivative_add_mul_integral_norm_sq_le_of_diracOperator_eq_zero`.
+* `TauCeti.SeibergWitten.`
+  `integral_innerCovariantDerivative_le_mul_integral_add_mul_integral_of_diracOperator_eq_zero`:
+  the integrated Weitzenböck inequality for `φ`.
 * `TauCeti.SeibergWitten.`
   `sqrt_integral_norm_sq_add_sqrt_mul_sqrt_integral_norm_sq_le_of_diracOperator_eq_zero`:
   `‖∇'β‖₂ + √r ‖β‖₂ ≤ (16 C / √r) (‖∇'φ‖₂ + √(2 Vol M))`.
@@ -305,24 +321,26 @@ private theorem forall_norm_roughLaplacian_add_smul_add_smul_le :
   gcongr
   exact hη y
 
-/-- **The projected Weitzenböck inequalities for a solution.** Under the hypotheses of this section,
-with `φ = P χ`, `β = χ - P χ` and `C ≥ 2 n c₁ + c₂ + K + (√2 / 2) K_η`, the hypotheses of the
-maximum-principle bounds of `TauCeti.Analysis.PDE.SeibergWitten.PointwiseBounds` hold for the
-twisted connection: `C ≥ 0` (given a point `x`), `|φ|²` and `|β|²` are `C²`, and the two scalar
-inequalities hold everywhere. -/
-private theorem projected_inequalities {C : ℝ}
+/-- **The projected Weitzenböck inequalities for a solution, with Hilbert–Schmidt norms.** Under
+the hypotheses of this section, with `φ = P χ`, `β = χ - P χ` and
+`C ≥ 2 n c₁ + c₂ + K + (√2 / 2) K_η`: `C ≥ 0` (given a point `x`), `|φ|²` and `|β|²` are `C²`, and
+the two scalar inequalities hold everywhere for the twisted connection, with the squared
+Hilbert–Schmidt norms `⟪∇'φ, ∇'φ⟫` and `⟪∇'β, ∇'β⟫` on the left. -/
+private theorem projected_inequalities_innerCovariantDerivative {C : ℝ}
     (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (x : M) :
     haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
       (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
     0 ≤ C ∧ ContMDiff I 𝓘(ℝ) 2 (fun y ↦ ‖P y (σ y)‖ ^ 2) ∧
     ContMDiff I 𝓘(ℝ) 2 (fun y ↦ ‖σ y - P y (σ y)‖ ^ 2) ∧
     (∀ y, -laplaceBeltrami I (fun z ↦ ‖P z (σ z)‖ ^ 2) y / 2 +
-        ‖cov.addOneForm (smulRightOneForm θ J) (fun z ↦ P z (σ z)) y‖ ^ 2 +
+        (cov.addOneForm (smulRightOneForm θ J)).innerCovariantDerivative (fun z ↦ P z (σ z))
+          (fun z ↦ P z (σ z)) y +
         r / 4 * (‖P y (σ y)‖ ^ 2 + ‖σ y - P y (σ y)‖ ^ 2 - 1) * ‖P y (σ y)‖ ^ 2 ≤
       C * ‖P y (σ y)‖ * (‖cov.addOneForm (smulRightOneForm θ J) (fun z ↦ σ z - P z (σ z)) y‖ +
         ‖P y (σ y)‖ + ‖σ y - P y (σ y)‖)) ∧
     (∀ y, -laplaceBeltrami I (fun z ↦ ‖σ z - P z (σ z)‖ ^ 2) y / 2 +
-        ‖cov.addOneForm (smulRightOneForm θ J) (fun z ↦ σ z - P z (σ z)) y‖ ^ 2 +
+        (cov.addOneForm (smulRightOneForm θ J)).innerCovariantDerivative
+          (fun z ↦ σ z - P z (σ z)) (fun z ↦ σ z - P z (σ z)) y +
         r / 4 * (‖P y (σ y)‖ ^ 2 + ‖σ y - P y (σ y)‖ ^ 2 + 1) * ‖σ y - P y (σ y)‖ ^ 2 ≤
       C * ‖σ y - P y (σ y)‖ * (‖cov.addOneForm (smulRightOneForm θ J) (fun z ↦ P z (σ z)) y‖ +
         ‖P y (σ y)‖ + ‖σ y - P y (σ y)‖)) := by
@@ -376,6 +394,36 @@ private theorem projected_inequalities {C : ℝ}
   · refine (neg_laplaceBeltrami_norm_sq_div_two_add_le_complement hcov' hP hPadj hP₁' hP₂' hφ hβ
       (fun y ↦ hPP y (σ y)) hPβ (by positivity) hR' heq y).trans ?_
     gcongr
+
+/-- **The projected Weitzenböck inequalities for a solution.** Under the hypotheses of this section,
+with `φ = P χ`, `β = χ - P χ` and `C ≥ 2 n c₁ + c₂ + K + (√2 / 2) K_η`, the hypotheses of the
+maximum-principle bounds of `TauCeti.Analysis.PDE.SeibergWitten.PointwiseBounds` hold for the
+twisted connection: `C ≥ 0` (given a point `x`), `|φ|²` and `|β|²` are `C²`, and the two scalar
+inequalities hold everywhere. -/
+private theorem projected_inequalities {C : ℝ}
+    (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (x : M) :
+    haveI := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
+      (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
+    0 ≤ C ∧ ContMDiff I 𝓘(ℝ) 2 (fun y ↦ ‖P y (σ y)‖ ^ 2) ∧
+    ContMDiff I 𝓘(ℝ) 2 (fun y ↦ ‖σ y - P y (σ y)‖ ^ 2) ∧
+    (∀ y, -laplaceBeltrami I (fun z ↦ ‖P z (σ z)‖ ^ 2) y / 2 +
+        ‖cov.addOneForm (smulRightOneForm θ J) (fun z ↦ P z (σ z)) y‖ ^ 2 +
+        r / 4 * (‖P y (σ y)‖ ^ 2 + ‖σ y - P y (σ y)‖ ^ 2 - 1) * ‖P y (σ y)‖ ^ 2 ≤
+      C * ‖P y (σ y)‖ * (‖cov.addOneForm (smulRightOneForm θ J) (fun z ↦ σ z - P z (σ z)) y‖ +
+        ‖P y (σ y)‖ + ‖σ y - P y (σ y)‖)) ∧
+    (∀ y, -laplaceBeltrami I (fun z ↦ ‖σ z - P z (σ z)‖ ^ 2) y / 2 +
+        ‖cov.addOneForm (smulRightOneForm θ J) (fun z ↦ σ z - P z (σ z)) y‖ ^ 2 +
+        r / 4 * (‖P y (σ y)‖ ^ 2 + ‖σ y - P y (σ y)‖ ^ 2 + 1) * ‖σ y - P y (σ y)‖ ^ 2 ≤
+      C * ‖σ y - P y (σ y)‖ * (‖cov.addOneForm (smulRightOneForm θ J) (fun z ↦ P z (σ z)) y‖ +
+        ‖P y (σ y)‖ + ‖σ y - P y (σ y)‖)) := by
+  have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
+    (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
+  obtain ⟨hC0, hα₂, hβ₂, hWα, hWβ⟩ := projected_inequalities_innerCovariantDerivative o hQ hkl hρ h₂
+    hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD
+    hC x
+  -- The squared operator norm is at most the squared Hilbert–Schmidt norm.
+  refine ⟨hC0, hα₂, hβ₂, fun y ↦ le_trans ?_ (hWα y), fun y ↦ le_trans ?_ (hWβ y)⟩ <;>
+    gcongr <;> exact norm_sq_le_innerCovariantDerivative _ _ y
 
 /-- **Taubes's bound `|χ|² ≤ 1 + O(1 / r)` for solutions.** On a closed Riemannian manifold, let
 the smooth spinor `χ` solve the Dirac equation of the twisted connection `∇ + b ⊗ J` and, in a
@@ -452,6 +500,52 @@ local instance instIsContinuousRiemannianBundleSolutionBounds :
   IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
     (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
 
+/-- **Taubes's `L²` bound on `β` for solutions, with Hilbert–Schmidt norms.** Under the hypotheses
+of `TauCeti.SeibergWitten.norm_sq_le_one_add_div_of_diracOperator_eq_zero`, on a compact manifold
+without boundary, the components `φ = P χ` and `β = χ - P χ` of the solution satisfy, for
+`0 < r` and `8 C ≤ r`,
+
+`∫ |∇'β|² + (r / 16) ∫ |β|² ≤ (8 C² / r) (∫ |∇'φ|² + ∫ |φ|²)`
+
+for the Riemannian volume and the twisted connection `∇' = ∇ + b ⊗ J`, where `|∇'φ|²` and
+`|∇'β|²` are the squared Hilbert–Schmidt norms `⟪∇'φ, ∇'φ⟫` and `⟪∇'β, ∇'β⟫`
+(`CovariantDerivative.innerCovariantDerivative`). -/
+theorem integral_innerCovariantDerivative_add_mul_integral_norm_sq_le_of_diracOperator_eq_zero
+    {C : ℝ} (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr : 0 < r)
+    (hCr : 8 * C ≤ r) :
+    ∫ x, (cov.addOneForm (smulRightOneForm θ J)).innerCovariantDerivative
+          (fun z ↦ σ z - P z (σ z)) (fun z ↦ σ z - P z (σ z)) x ∂riemannianVolume I M +
+      r / 16 * ∫ x, ‖σ x - P x (σ x)‖ ^ 2 ∂riemannianVolume I M ≤
+      8 * C ^ 2 / r *
+        (∫ x, (cov.addOneForm (smulRightOneForm θ J)).innerCovariantDerivative
+            (fun z ↦ P z (σ z)) (fun z ↦ P z (σ z)) x ∂riemannianVolume I M +
+          ∫ x, ‖P x (σ x)‖ ^ 2 ∂riemannianVolume I M) := by
+  have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
+    (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
+  set cov' := cov.addOneForm (smulRightOneForm θ J)
+  rcases isEmpty_or_nonempty M with hM | ⟨⟨x⟩⟩
+  · simp [integral_of_isEmpty]
+  have hφ : CMDiff ∞ (T% (fun y ↦ P y (σ y))) := hP.clm_bundle_apply hσ
+  obtain ⟨hC0, -, hβ₂, -, hWβ⟩ := projected_inequalities_innerCovariantDerivative o hQ hkl hρ h₂
+    hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD
+    hC x
+  have h := integral_norm_sq_add_mul_integral_norm_sq_le_of_laplaceBeltrami
+    (Dα := fun y ↦ √(cov'.innerCovariantDerivative (fun z ↦ P z (σ z)) (fun z ↦ P z (σ z)) y))
+    (Dβ := fun y ↦
+      √(cov'.innerCovariantDerivative (fun z ↦ σ z - P z (σ z)) (fun z ↦ σ z - P z (σ z)) y))
+    hr hCr ((contMDiff_norm_sq_bundle I ∞ F V).comp hφ).continuous hβ₂
+    (by simpa only [cov'.norm_sqrt_innerCovariantDerivative_self_sq] using
+      (cov'.contMDiff_innerCovariantDerivative hφ hφ).continuous)
+    fun y ↦ ?_
+  · simpa only [cov'.norm_sqrt_innerCovariantDerivative_self_sq] using h
+  -- The projected Weitzenböck inequality for `β`, with `|∇'φ|` bounded by its
+  -- Hilbert–Schmidt norm.
+  rw [cov'.norm_sqrt_innerCovariantDerivative_self_sq]
+  refine (hWβ y).trans ?_
+  gcongr
+  rw [Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _)]
+  exact cov'.norm_le_sqrt_innerCovariantDerivative _ y
+
 /-- **Taubes's `L²` bound on `β` for solutions.** Under the hypotheses of
 `TauCeti.SeibergWitten.norm_sq_le_one_add_div_of_diracOperator_eq_zero`, on a compact manifold
 without boundary, the components `φ = P χ` and `β = χ - P χ` of the solution satisfy, for
@@ -462,7 +556,9 @@ without boundary, the components `φ = P χ` and `β = χ - P χ` of the solutio
 for the Riemannian volume and the twisted connection `∇' = ∇ + b ⊗ J`. On the left `|∇'β|` is
 the operator norm of the covariant derivative; on the right `|∇'φ|²` is the squared
 Hilbert–Schmidt norm `⟪∇'φ, ∇'φ⟫` (`CovariantDerivative.innerCovariantDerivative`), which bounds
-the squared operator norm. -/
+the squared operator norm. The same bound holds with the Hilbert–Schmidt norm on the left as well
+(`TauCeti.SeibergWitten.`
+`integral_innerCovariantDerivative_add_mul_integral_norm_sq_le_of_diracOperator_eq_zero`). -/
 theorem integral_norm_sq_add_mul_integral_norm_sq_le_of_diracOperator_eq_zero {C : ℝ}
     (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr : 0 < r) (hCr : 8 * C ≤ r) :
     ∫ x, ‖cov.addOneForm (smulRightOneForm θ J) (fun z ↦ σ z - P z (σ z)) x‖ ^ 2
@@ -475,25 +571,66 @@ theorem integral_norm_sq_add_mul_integral_norm_sq_le_of_diracOperator_eq_zero {C
   have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
     (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
   set cov' := cov.addOneForm (smulRightOneForm θ J)
+  have hβ : CMDiff ∞ (T% (fun y ↦ σ y - P y (σ y))) := hσ.sub_section (hP.clm_bundle_apply hσ)
+  -- The squared operator norm is at most the squared Hilbert–Schmidt norm, which is continuous.
+  refine le_trans (add_le_add_left (integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity)
+    ((cov'.contMDiff_innerCovariantDerivative hβ hβ).continuous.integrable_of_hasCompactSupport
+      (HasCompactSupport.of_compactSpace _))
+    (.of_forall fun y ↦ cov'.norm_sq_le_innerCovariantDerivative _ y)) _) ?_
+  exact integral_innerCovariantDerivative_add_mul_integral_norm_sq_le_of_diracOperator_eq_zero o hQ
+    hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂
+    hR hη hD hC hr hCr
+
+/-- **The integrated Weitzenböck inequality for the canonical component of solutions.** Under the
+hypotheses of `TauCeti.SeibergWitten.norm_sq_le_one_add_div_of_diracOperator_eq_zero`, on a compact
+manifold without boundary, the components `φ = P χ` and `β = χ - P χ` of the solution satisfy
+
+`∫ |∇'φ|² ≤ (r / 4) ∫ (1 - |φ|² - |β|²) |φ|² + C ∫ |φ| (|∇'β| + |φ| + |β|)`
+
+for the Riemannian volume and the twisted connection `∇' = ∇ + b ⊗ J`, with the Hilbert–Schmidt
+norms `|∇'φ|² = ⟪∇'φ, ∇'φ⟫` and `|∇'β| = √⟪∇'β, ∇'β⟫`
+(`CovariantDerivative.innerCovariantDerivative`). The Laplacian of `|φ|²` integrates to zero. -/
+theorem integral_innerCovariantDerivative_le_mul_integral_add_mul_integral_of_diracOperator_eq_zero
+    {C : ℝ} (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) :
+    ∫ x, (cov.addOneForm (smulRightOneForm θ J)).innerCovariantDerivative
+        (fun z ↦ P z (σ z)) (fun z ↦ P z (σ z)) x ∂riemannianVolume I M ≤
+      r / 4 * ∫ x, (1 - ‖P x (σ x)‖ ^ 2 - ‖σ x - P x (σ x)‖ ^ 2) * ‖P x (σ x)‖ ^ 2
+          ∂riemannianVolume I M +
+        C * ∫ x, ‖P x (σ x)‖ *
+          (√((cov.addOneForm (smulRightOneForm θ J)).innerCovariantDerivative
+              (fun z ↦ σ z - P z (σ z)) (fun z ↦ σ z - P z (σ z)) x) +
+            ‖P x (σ x)‖ + ‖σ x - P x (σ x)‖) ∂riemannianVolume I M := by
+  have := contMDiffCovariantDerivative_addOneForm_smulRightOneForm
+    (inferInstance : ContMDiffCovariantDerivative cov ∞) θ hJs
+  set cov' := cov.addOneForm (smulRightOneForm θ J)
   rcases isEmpty_or_nonempty M with hM | ⟨⟨x⟩⟩
   · simp [integral_of_isEmpty]
   have hφ : CMDiff ∞ (T% (fun y ↦ P y (σ y))) := hP.clm_bundle_apply hσ
-  obtain ⟨hC0, -, hβ₂, -, hWβ⟩ := projected_inequalities o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc
-    hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC x
-  have h := integral_norm_sq_add_mul_integral_norm_sq_le_of_laplaceBeltrami
-    (Dα := fun y ↦ √(cov'.innerCovariantDerivative (fun z ↦ P z (σ z)) (fun z ↦ P z (σ z)) y))
-    (Dβ := fun y ↦ cov' (fun z ↦ σ z - P z (σ z)) y) hr hCr
-    ((contMDiff_norm_sq_bundle I ∞ F V).comp hφ).continuous hβ₂
-    (by simpa only [cov'.norm_sqrt_innerCovariantDerivative_self_sq] using
-      (cov'.contMDiff_innerCovariantDerivative hφ hφ).continuous)
+  have hβ : CMDiff ∞ (T% (fun y ↦ σ y - P y (σ y))) := hσ.sub_section hφ
+  obtain ⟨hC0, hα₂, -, hWα, -⟩ := projected_inequalities_innerCovariantDerivative o hQ hkl hρ h₂
+    hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD
+    hC x
+  have hsq : Continuous fun y ↦ √(cov'.innerCovariantDerivative (fun z ↦ σ z - P z (σ z))
+      (fun z ↦ σ z - P z (σ z)) y) :=
+    (cov'.contMDiff_innerCovariantDerivative hβ hβ).continuous.sqrt
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
+    (V := V)
+  have hφn := hφ.continuous.norm_bundle
+  have hβn := hβ.continuous.norm_bundle
+  have hint {g : M → ℝ} (hg : Continuous g) : Integrable g (riemannianVolume I M) :=
+    hg.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
+  rw [← integral_const_mul, ← integral_const_mul, ← integral_add (hint (by fun_prop))
+    (hint (by fun_prop))]
+  refine integral_le_integral_of_neg_laplaceBeltrami_div_two_add_le hα₂
+    (HasCompactSupport.of_compactSpace _)
+    (hint (cov'.contMDiff_innerCovariantDerivative hφ hφ).continuous) (hint (by fun_prop))
     fun y ↦ ?_
-  · simpa only [cov'.norm_sqrt_innerCovariantDerivative_self_sq] using h
-  -- The projected Weitzenböck inequality for `β`, with `|∇'φ|` bounded by its
-  -- Hilbert–Schmidt norm.
-  refine (hWβ y).trans ?_
-  gcongr
-  rw [Real.norm_eq_abs, abs_of_nonneg (Real.sqrt_nonneg _)]
-  exact cov'.norm_le_sqrt_innerCovariantDerivative _ y
+  -- The projected Weitzenböck inequality for `φ`, with `|∇'β|` bounded by its Hilbert–Schmidt
+  -- norm.
+  have hle := mul_le_mul_of_nonneg_left (add_le_add_right (add_le_add_right
+    (cov'.norm_le_sqrt_innerCovariantDerivative (fun z ↦ σ z - P z (σ z)) y) ‖P y (σ y)‖)
+      ‖σ y - P y (σ y)‖) (mul_nonneg hC0 (norm_nonneg (P y (σ y))))
+  nlinarith [hWα y]
 
 /-- **Taubes's `L²` bound on `β` for solutions, in norms.** Under the hypotheses of
 `TauCeti.SeibergWitten.integral_norm_sq_add_mul_integral_norm_sq_le_of_diracOperator_eq_zero`,
@@ -537,10 +674,7 @@ theorem sqrt_integral_norm_sq_add_sqrt_mul_sqrt_integral_norm_sq_le_of_diracOper
       (Dβ := cov' (fun z ↦ σ z - P z (σ z))) hC0 hr hα₂ hβ₂ hWα hWβ y
     have hdiv : (C ^ 2 + 8 * C) / r ≤ 1 := (div_le_one hr).2 hrK
     nlinarith [sq_nonneg ‖σ y - P y (σ y)‖]
-  calc ∫ y, ‖P y (σ y)‖ ^ 2 ∂riemannianVolume I M ≤ ∫ _ : M, (2 : ℝ) ∂riemannianVolume I M :=
-        integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity)
-          (integrable_const _) (.of_forall hφ)
-    _ = 2 * riemannianTotalVolume I M := integral_const_riemannianVolume 2
+  exact integral_le_mul_riemannianTotalVolume (fun _ ↦ by positivity) hφ
 
 end L2
 

@@ -49,6 +49,8 @@ measurable structure of `Ω` (standard Borel, countably generated) is needed.
   under a finite measure when `X` and `Z` have measurable fibres.
 * `TauCeti.labelEntropy_restrict_eq_pair`: the joint label on a finite set has the same
   entropy as the paired labels on two subsets that cover it.
+* `TauCeti.labelEntropy_le_labelEntropy_pair` and `TauCeti.labelEntropy_restrict_mono`:
+  monotonicity, `H(Y) ≤ H((X, Y))` and `H(X_S) ≤ H(X_T)` for `S ⊆ T`, under a finite measure.
 * `TauCeti.labelEntropy_restrict_union_add_inter_le`: the entropy of `Finset.restrict` joint
   labels satisfies `H(S ∪ T) + H(S ∩ T) ≤ H(S) + H(T)` under a finite measure when the labels
   on `S \ T` and `T \ S` have measurable fibres.
@@ -394,6 +396,17 @@ theorem labelEntropy_pair_pair_add_le [Fintype C] [IsFiniteMeasure μ]
     condLabelEntropy_pair_le_left X Y hZ
   linarith only [hCond]
 
+omit [MeasurableSpace A] [MeasurableSingletonClass A] in
+/-- **Monotonicity.** Joining a label `X` to `Y` cannot decrease the entropy:
+`H(Y) ≤ H((X, Y))` under a finite measure if `X` has measurable fibres. -/
+theorem labelEntropy_le_labelEntropy_pair [IsFiniteMeasure μ] {X : Ω → A}
+    (hX : ∀ a, MeasurableSet (X ⁻¹' {a})) (Y : Ω → B) :
+    labelEntropy μ Y ≤ labelEntropy μ (fun ω ↦ (X ω, Y ω)) := by
+  -- The discrete measurable space turns the fibre hypothesis into measurability for the chain rule.
+  let : MeasurableSpace A := ⊤
+  rw [labelEntropy_pair_eq_add (measurable_to_countable' hX) Y]
+  exact le_add_of_nonneg_right (condLabelEntropy_nonneg μ X Y)
+
 end Additivity
 
 section JointLabels
@@ -409,6 +422,39 @@ theorem labelEntropy_restrict_eq_pair [DecidableEq ι] [∀ i, Fintype (L i)]
   simpa only [Function.comp_def, Finset.restrict₂_def, Finset.restrict_def] using
     (labelEntropy_comp_of_injective (μ := μ) (fun ω ↦ R.restrict (fun i ↦ X i ω))
       (Finset.restrict₂_pair_injective hP hQ hR))
+
+/-- The joint label of the empty subfamily is constant, so it has entropy zero under a probability
+(or zero) measure. -/
+@[simp]
+theorem labelEntropy_restrict_empty [∀ i, Fintype (L i)] [IsZeroOrProbabilityMeasure μ]
+    (X : (i : ι) → Ω → L i) :
+    labelEntropy μ (fun ω ↦ (∅ : Finset ι).restrict (fun i ↦ X i ω)) = 0 := by
+  -- A family indexed by the empty set `(∅ : Finset ι)` is unique, so the label is the constant
+  -- `isEmptyElim`, which puts it in the form of `labelEntropy_const`.
+  rw [show (fun ω ↦ (∅ : Finset ι).restrict (fun i ↦ X i ω)) = fun _ ↦ isEmptyElim from
+    funext fun _ ↦ Subsingleton.elim _ _]
+  exact labelEntropy_const _
+
+/-- The joint label on the whole of a finite index type has the entropy of the full family. -/
+@[simp]
+theorem labelEntropy_restrict_univ [Fintype ι] [DecidableEq ι] [∀ i, Fintype (L i)]
+    (X : (i : ι) → Ω → L i) :
+    labelEntropy μ (fun ω ↦ (Finset.univ : Finset ι).restrict (fun i ↦ X i ω)) =
+      labelEntropy μ (fun ω i ↦ X i ω) :=
+  labelEntropy_comp_of_injective (fun ω i ↦ X i ω) (e := (Finset.univ : Finset ι).restrict)
+    fun _ _ h ↦ funext fun i ↦ congrFun h ⟨i, Finset.mem_univ i⟩
+
+/-- **Monotonicity.** Under a finite measure, the entropy of the joint label of a finite subfamily
+does not decrease when the subfamily grows from `S` to `T`, if the joint label of `T \ S` has
+measurable fibres. -/
+theorem labelEntropy_restrict_mono [DecidableEq ι] [∀ i, Fintype (L i)] [IsFiniteMeasure μ]
+    (X : (i : ι) → Ω → L i) {S T : Finset ι} (hST : S ⊆ T)
+    (hX : ∀ a, MeasurableSet ((fun ω ↦ (T \ S).restrict (fun i ↦ X i ω)) ⁻¹' {a})) :
+    labelEntropy μ (fun ω ↦ S.restrict (fun i ↦ X i ω)) ≤
+      labelEntropy μ (fun ω ↦ T.restrict (fun i ↦ X i ω)) := by
+  rw [← labelEntropy_restrict_eq_pair X Finset.sdiff_subset hST
+    (Finset.sdiff_union_of_subset hST).ge]
+  exact labelEntropy_le_labelEntropy_pair hX _
 
 /-- Entropy is submodular on the finite subfamilies of `X` under a finite measure.
 Only the joint labels of `S \ T` and `T \ S` need measurable fibres.

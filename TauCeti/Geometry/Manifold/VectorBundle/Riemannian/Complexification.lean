@@ -58,6 +58,8 @@ with `L²` methods.
   multiplication by `i`.
 * `Bundle.ContMDiffRiemannianMetric.complexificationInnerProductSpace_inner`: the Hermitian metric
   in terms of real and imaginary parts.
+* `Bundle.ContMDiffRiemannianMetric.complexificationInnerProductSpace_inner_eq_complexification`:
+  the Hermitian metric is `⟪v, w⟫ = g_ℂ(v, w) + i g_ℂ(i v, w)`.
 * `Bundle.ContMDiffRiemannianMetric.complexificationInnerProductSpace_inner_tmul_tmul`,
   `complexificationInnerProductSpace_inner_eq_sesqComplexification`: it is the sesquilinear
   complexification of `g`.
@@ -200,6 +202,17 @@ theorem complexificationInnerProductSpace_toModule (g : ContMDiffRiemannianMetri
       (inferInstance : Module ℂ (ℂ ⊗[ℝ] E x)) := by
   rfl
 
+/-- The Hermitian metric of the complexification is `⟪v, w⟫ = g_ℂ(v, w) + i g_ℂ(i v, w)` in terms of
+the complexified metric `g_ℂ`. -/
+theorem complexificationInnerProductSpace_inner_eq_complexification
+    (g : ContMDiffRiemannianMetric IB n F E) (x : B) (v w : ℂ ⊗[ℝ] E x) :
+    letI := g.complexificationNormedAddCommGroup x
+    letI := g.complexificationInnerProductSpace x
+    Inner.inner ℂ v w =
+      (g.complexification.inner x v w : ℂ) +
+        Complex.I * (g.complexification.inner x (Complex.I • v) w : ℂ) :=
+  g.complexification.complexInnerProductSpace_inner g.complexification_inner_smul_I x v w
+
 /-- **The Hermitian metric of the complexification** is
 `⟪s + i t, s' + i t'⟫ = g(s, s') + g(t, t') + i (g(s, t') - g(t, s'))`. -/
 theorem complexificationInnerProductSpace_inner (g : ContMDiffRiemannianMetric IB n F E)
@@ -211,8 +224,7 @@ theorem complexificationInnerProductSpace_inner (g : ContMDiffRiemannianMetric I
           g.inner x (imaginaryPart (E x) v) (imaginaryPart (E x) w) : ℝ) : ℂ) +
         Complex.I * ((g.inner x (realPart (E x) v) (imaginaryPart (E x) w) -
           g.inner x (imaginaryPart (E x) v) (realPart (E x) w) : ℝ) : ℂ) := by
-  refine (g.complexification.complexInnerProductSpace_inner g.complexification_inner_smul_I x v
-    w).trans ?_
+  refine (g.complexificationInnerProductSpace_inner_eq_complexification x v w).trans ?_
   simp only [complexification_inner, realPart_smul, imaginaryPart_smul, Complex.I_re, Complex.I_im,
     zero_smul, one_smul, zero_sub, zero_add, map_neg, neg_apply]
   push_cast

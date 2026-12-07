@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Sobolev.Cylinder
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import TauCeti.Analysis.Calculus.ContDiff.Periodization
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 
 /-!
 # Density of test sections in `L²` of the cylinder
