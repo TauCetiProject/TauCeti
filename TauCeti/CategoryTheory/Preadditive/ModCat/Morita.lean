@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Adjunction.Additive
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.Assoc
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Presentable
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Restriction
 import Mathlib.Algebra.Category.Grp.Biproducts
@@ -33,6 +34,12 @@ there is an equivalence `proj C ≌ proj D`, or equivalently one
 `Karoubi (Mat_ C) ≌ Karoubi (Mat_ D)`; such an equivalence then exists in every module
 universe.
 
+Invertible bimodules also give Morita equivalences: if a `(D, C)`-bimodule `P` and a
+`(C, D)`-bimodule `Q` satisfy `Q ⊗_D P ≅ C(-, -)` and `P ⊗_C Q ≅ D(-, -)`, then tensoring with
+`P` is an equivalence `ModCat C ≌ ModCat D` whose inverse is tensoring with `Q`
+(`TauCeti.ModCat.Bimod.tensorLeftEquivalence`). Its unit and counit come from the associativity
+and unit isomorphisms of `TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.Assoc`.
+
 ## Main results
 
 * `TauCeti.ModCat.nonempty_equivalence_iff_nonempty_projEquivalence`: for `C` and `D` with
@@ -43,6 +50,8 @@ universe.
 * `TauCeti.ModCat.nonempty_equivalence_univ_of_nonempty_equivalence`: for such `C` and `D`, an
   equivalence of module categories in the morphism universe `v` gives one in every module
   universe.
+* `TauCeti.ModCat.Bimod.tensorLeftEquivalence`: invertible bimodules `P`, `Q` give the
+  equivalence `ModCat C ≌ ModCat D` tensoring with `P`.
 
 ## References
 
@@ -50,6 +59,8 @@ universe.
   (Freyd's version of Morita equivalence: for idempotent complete additive categories,
   equivalent additive functor categories force equivalent categories, since the finitely
   generated projectives are the representables).
+* B. Mitchell, *Rings with several objects*, Adv. Math. 8 (1972), §6, pp. 26–29 (the tensor
+  product over `C`, its unit isomorphism `F ⊗_C C(-, p) ≅ F(p)` and its associativity).
 * D. Simson, *On pure global dimension of locally finitely presented Grothendieck categories*,
   Fund. Math. 96 (1977), proof of Theorem 5.6, p. 110.
 -/
@@ -217,5 +228,40 @@ theorem nonempty_projEquivalence_iff_nonempty_karoubiMatEquivalence :
       Nonempty (Karoubi (Mat_ C) ≌ Karoubi (Mat_ D)) :=
   ⟨fun ⟨e⟩ ↦ ⟨(karoubiMatEquivProj C).trans (e.trans (karoubiMatEquivProj D).symm)⟩,
     fun ⟨e⟩ ↦ ⟨(karoubiMatEquivProj C).symm.trans (e.trans (karoubiMatEquivProj D))⟩⟩
+
+section Invertible
+
+variable {C : Type u₁} [Category.{v} C] [Preadditive C] [EssentiallySmall.{v} C]
+  {D : Type u₂} [Category.{v} D] [Preadditive D] [EssentiallySmall.{v} D]
+
+/-- **Invertible bimodules give Morita equivalences.** If a `(D, C)`-bimodule `P` and a
+`(C, D)`-bimodule `Q` satisfy `Q ⊗_D P ≅ C(-, -)` and `P ⊗_C Q ≅ D(-, -)`, then tensoring with
+`P` is an equivalence of module categories whose inverse is tensoring with `Q`. -/
+noncomputable def Bimod.tensorLeftEquivalence (P : Bimod.{v} D C) (Q : Bimod.{v} C D)
+    (eQP : (Bimod.tensor.obj Q).obj P ≅ regularBimod C)
+    (ePQ : (Bimod.tensor.obj P).obj Q ≅ regularBimod D) : ModCat.{v} C ≌ ModCat.{v} D :=
+  CategoryTheory.Equivalence.mk (Bimod.tensorLeft P) (Bimod.tensorLeft Q)
+    ((Bimod.tensorLeftRegularIso C).symm ≪≫ (Bimod.tensorLeftMapIso eQP).symm ≪≫
+      Bimod.tensorLeftTensorIso Q P)
+    ((Bimod.tensorLeftTensorIso P Q).symm ≪≫ Bimod.tensorLeftMapIso ePQ ≪≫
+      Bimod.tensorLeftRegularIso D)
+
+/-- The forward functor of the equivalence tensors with `P`. -/
+@[simp]
+theorem Bimod.tensorLeftEquivalence_functor (P : Bimod.{v} D C) (Q : Bimod.{v} C D)
+    (eQP : (Bimod.tensor.obj Q).obj P ≅ regularBimod C)
+    (ePQ : (Bimod.tensor.obj P).obj Q ≅ regularBimod D) :
+    (Bimod.tensorLeftEquivalence P Q eQP ePQ).functor = Bimod.tensorLeft P :=
+  (rfl)
+
+/-- The inverse functor of the equivalence tensors with `Q`. -/
+@[simp]
+theorem Bimod.tensorLeftEquivalence_inverse (P : Bimod.{v} D C) (Q : Bimod.{v} C D)
+    (eQP : (Bimod.tensor.obj Q).obj P ≅ regularBimod C)
+    (ePQ : (Bimod.tensor.obj P).obj Q ≅ regularBimod D) :
+    (Bimod.tensorLeftEquivalence P Q eQP ePQ).inverse = Bimod.tensorLeft Q :=
+  (rfl)
+
+end Invertible
 
 end TauCeti.ModCat

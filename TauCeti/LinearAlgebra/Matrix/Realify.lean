@@ -139,6 +139,22 @@ theorem realify_apply_inr_inr (A : Matrix m n 𝕜) (i : m) (j : n) :
     A.realify (Sum.inr i) (Sum.inr j) = RCLike.re (A i j) := by simp [realify]
 
 @[simp]
+theorem toBlocks₁₁_realify (A : Matrix m n 𝕜) : A.realify.toBlocks₁₁ = A.map RCLike.re :=
+  toBlocks_fromBlocks₁₁ ..
+
+@[simp]
+theorem toBlocks₁₂_realify (A : Matrix m n 𝕜) : A.realify.toBlocks₁₂ = -A.map RCLike.im :=
+  toBlocks_fromBlocks₁₂ ..
+
+@[simp]
+theorem toBlocks₂₁_realify (A : Matrix m n 𝕜) : A.realify.toBlocks₂₁ = A.map RCLike.im :=
+  toBlocks_fromBlocks₂₁ ..
+
+@[simp]
+theorem toBlocks₂₂_realify (A : Matrix m n 𝕜) : A.realify.toBlocks₂₂ = A.map RCLike.re :=
+  toBlocks_fromBlocks₂₂ ..
+
+@[simp]
 theorem realify_zero : (0 : Matrix m n 𝕜).realify = 0 := by
   ext p q
   rcases p with i | i <;> rcases q with j | j <;> simp

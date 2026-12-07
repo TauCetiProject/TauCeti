@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 public import TauCeti.Analysis.Normed.Operator.Compact.Eigenspace
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Conj
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Shift
+import TauCeti.Analysis.Normed.Operator.Compact.RieszTheory
 import TauCeti.Analysis.Normed.Operator.Compact.Spectrum
 import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.SpectralMapping
 
@@ -31,7 +32,8 @@ An operator with compact resolvent has discrete spectrum made of eigenvalues of 
 multiplicity; for self-adjoint operators on a Hilbert space the converse also holds (Reed–Simon
 XIII.64). Examples include Dirac and Laplace-type operators on closed manifolds and the Dirac
 operators of spectral triples. In particular the kernel of an operator with compact resolvent is
-finite-dimensional: the resolvent `R(lambda)` acts on it as multiplication by `lambda⁻¹`.
+finite-dimensional: the resolvent `R(lambda)` acts on it as multiplication by `lambda⁻¹`. Its
+range is closed, being the range of the compact perturbation `1 - lambda R(lambda)` of the identity.
 
 ## Main definitions
 
@@ -48,6 +50,8 @@ finite-dimensional: the resolvent `R(lambda)` acts on it as multiplication by `l
   preserves compact resolvent.
 * `LinearPMap.HasCompactResolvent.finiteDimensional_ker`: an operator with compact resolvent has a
   finite-dimensional kernel.
+* `LinearPMap.HasCompactResolvent.isClosed_range`: an operator with compact resolvent on a normed
+  space has closed range.
 * `LinearPMap.finiteDimensional_of_hasCompactResolvent_toPMap_top`: a bounded linear operator
   defined on the entire space has compact resolvent only in finite dimensions.
 * `LinearPMap.HasCompactResolvent.countable_spectrum`: on a Banach space, an operator with compact
@@ -141,6 +145,38 @@ theorem hasCompactResolvent_iff_forall_isCompactOperator_resolvent :
     fun ⟨⟨lambda, hl⟩, h⟩ => ⟨lambda, hl, h lambda hl⟩⟩
 
 end Compact
+
+section ClosedRange
+
+variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+  {A : X →ₗ.[𝕜] X}
+
+/-- **An operator with compact resolvent has closed range**, on a normed space. -/
+theorem HasCompactResolvent.isClosed_range (h : A.HasCompactResolvent) :
+    _root_.IsClosed (LinearMap.range A.toFun : Set X) := by
+  -- At a point `lambda` of the resolvent set, the range of `A` is the range of the compact
+  -- perturbation `1 - lambda R(lambda)` of the identity, which is closed: for `x` in the domain,
+  -- `A x = (1 - lambda R(lambda)) (A x - lambda x)`, and
+  -- `(1 - lambda R(lambda)) z = A (-R(lambda) z)`.
+  obtain ⟨lambda, hl, hc⟩ := h
+  have hK : IsCompactOperator (lambda • A.resolvent lambda) := by
+    rw [FunLike.coe_smul]
+    exact hc.smul lambda
+  convert hK.isClosed_range_one_sub using 1
+  ext y
+  simp only [SetLike.mem_coe, LinearMap.mem_range]
+  constructor
+  · rintro ⟨x, rfl⟩
+    refine ⟨A x - lambda • (x : X), ?_⟩
+    have hx : A.resolvent lambda (A x - lambda • (x : X)) = -(x : X) := by
+      rw [← neg_sub, _root_.map_neg, resolvent_smul_sub_apply hl]
+    simp [hx]
+  · rintro ⟨z, rfl⟩
+    refine ⟨-⟨_, resolvent_mem_domain hl z⟩, ?_⟩
+    rw [toFun_eq_coe, map_neg, apply_resolvent hl, neg_sub]
+    simp
+
+end ClosedRange
 
 section Neg
 

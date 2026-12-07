@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.DoubleDual.Line
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.DensityTranspose
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.Operator
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.Transpose
 
@@ -20,14 +21,16 @@ Schwartz kernel `K_A` on the tests of `Hom(V, |Λ|_M) ⊠ W` over `M × N`, with
 of `A` is a continuous linear map `B : Γ_c(Hom(V, |Λ|_M)) → Γ_c(Hom(W, |Λ|_N))` between the
 dual-density tests with
 
-`∫ φ (A t) = ∫ (B φ) (t)`
+`∫ (B φ) (t) = ∫ φ (A t)`
 
-for every dual-density test `φ` of `V` and every test `t` of `W`. It is the operator through which
+for every dual-density test `φ` of `V` and every test `t` of `W`
+(`ContinuousLinearMap.IsDensityTranspose`). It is the operator through which
 `A` acts on distributional sections. Its kernel `K_B` lives on the tests of
 `Hom(Hom(W, |Λ|_N), |Λ|_N) ⊠ Hom(V, |Λ|_M)` over `N × M`.
 
 **Transposing an operator swaps the two variables of its kernel, with dual and density
-coefficients** (`ContinuousLinearMap.sectionSchwartzKernel_apply_eq_transposeKernel`): read
+coefficients**
+(`ContinuousLinearMap.IsDensityTranspose.sectionSchwartzKernel_apply_eq_transposeKernel`): read
 through evaluation `W ≅ Hom(Hom(W, |Λ|_N), |Λ|_N)` on the first factor, `K_B` is the transposed
 kernel `K_Aᵗ` on the tests of `W ⊠ Hom(V, |Λ|_M)` (`TauCeti.BundleTest.transposeKernel`), with
 `K_Aᵗ (t ⊠ φ) = K_A (φ ⊠ t)`. Since the identification is an isomorphism, this determines each
@@ -47,8 +50,8 @@ evaluation `TauCeti.bundleLineDoubleDualEquiv`, which reads as the inverse of
 
 * `TauCeti.BundleTest.doubleDualExternalTensorEquiv`: the tests of
   `Hom(Hom(W, |Λ|_N), |Λ|_N) ⊠ X` and of `W ⊠ X` are isomorphic topological vector spaces.
-* `ContinuousLinearMap.sectionSchwartzKernel_apply_eq_transposeKernel`: the kernel of a density
-  transpose is the transposed kernel.
+* `ContinuousLinearMap.IsDensityTranspose.sectionSchwartzKernel_apply_eq_transposeKernel`: the
+  kernel of a density transpose is the transposed kernel.
 
 ## References
 
@@ -160,22 +163,24 @@ variable [MeasurableSpace E] [BorelSpace E] [I.Boundaryless] [T2Space M] [SigmaC
 
 /-- **The kernel of a density transpose is the transposed kernel.** Let
 `A : Γ_c(W) → Γ_c(V)` be a continuous linear map between bundle tests over `N` and `M`, and
-`B : Γ_c(Hom(V, |Λ|_M)) → Γ_c(Hom(W, |Λ|_N))` a density transpose of it, `∫ φ (A t) = ∫ (B φ) (t)`
-for all dual-density tests `φ` of `V` and tests `t` of `W`. The Schwartz kernel of `B` lives on
-the tests of `Hom(Hom(W, |Λ|_N), |Λ|_N) ⊠ Hom(V, |Λ|_M)` over `N × M`. Read on the tests of
-`W ⊠ Hom(V, |Λ|_M)` through evaluation `W ≅ Hom(Hom(W, |Λ|_N), |Λ|_N)`
-(`TauCeti.BundleTest.doubleDualExternalTensorEquiv`), it is the transposed kernel of `A`: the
-kernel of `A` with its two variables swapped (`TauCeti.BundleTest.transposeKernel`). -/
-theorem _root_.ContinuousLinearMap.sectionSchwartzKernel_apply_eq_transposeKernel
-    (A : BundleTest J F' W →L[ℝ] BundleTest I F V)
-    (B : DualDensityTest I M F V →L[ℝ] DualDensityTest J N F' W)
-    (hAB : ∀ φ t, integralDensity (fun x ↦ φ x (A t x)) = integralDensity fun y ↦ B φ y (t y)) :
+`B : Γ_c(Hom(V, |Λ|_M)) → Γ_c(Hom(W, |Λ|_N))` a density transpose of it, `∫ (B φ) (t) = ∫ φ (A t)`
+for all dual-density tests `φ` of `V` and tests `t` of `W`
+(`ContinuousLinearMap.IsDensityTranspose`).
+The Schwartz kernel of `B` lives on the tests of `Hom(Hom(W, |Λ|_N), |Λ|_N) ⊠ Hom(V, |Λ|_M)` over
+`N × M`. Read on the tests of `W ⊠ Hom(V, |Λ|_M)` through evaluation
+`W ≅ Hom(Hom(W, |Λ|_N), |Λ|_N)` (`TauCeti.BundleTest.doubleDualExternalTensorEquiv`), it is the
+transposed kernel of `A`: the kernel of `A` with its two variables swapped
+(`TauCeti.BundleTest.transposeKernel`). -/
+theorem _root_.ContinuousLinearMap.IsDensityTranspose.sectionSchwartzKernel_apply_eq_transposeKernel
+    {A : BundleTest J F' W →L[ℝ] BundleTest I F V}
+    {B : DualDensityTest I M F V →L[ℝ] DualDensityTest J N F' W} (hAB : A.IsDensityTranspose B) :
     ∀ Φ, B.sectionSchwartzKernel Φ = transposeKernel A.sectionSchwartzKernel
       (doubleDualExternalTensorEquiv I J F' W (fun x ↦ V x →L[ℝ] DensityBundle I M x) Φ) := by
   refine apply_eq_apply_externalTensorRTensorCLE _ _ _ fun ψ φ ↦ ?_
   rw [transposeKernel_externalTensor,
     ContinuousLinearMap.sectionSchwartzKernel_externalTensor_eq_integralDensity,
-    ContinuousLinearMap.sectionSchwartzKernel_externalTensor_eq_integralDensity, hAB]
+    ContinuousLinearMap.sectionSchwartzKernel_externalTensor_eq_integralDensity,
+    ← ContinuousLinearMap.isDensityTranspose_iff.1 hAB φ]
   congr 1
   funext y
   rw [mapCLM_apply]

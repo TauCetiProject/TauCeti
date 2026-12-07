@@ -48,13 +48,12 @@ expression of `p` are of Laplace type near every compact set on which `θ = 1`, 
 **The parametrix**
 (`TauCeti.exists_sectionChartCompression_expansionRightParametrix_sub_smul_eq_add`).
 Let `φ`, `ψ`, `θ` be cutoffs in the chart target with `ψ = 1` near the support of `φ` and `θ = 1`
-on the support of `ψ`, and `N ≥ 1`. In the chart, `p` is replaced by a matrix differential operator
-`P'` of Laplace type at every position of `ℝⁿ` with the same symbol near the support of `ψ`, its
-blend with the flat Laplacian
-(`TauCeti.ParameterSymbol.exists_differentialSymbol_eq_smul_of_laplaceType`).
-Seeley's parametrix `Bₙ(z)` of `P' - z` (`TauCeti.ParameterSymbol.expansionRightParametrix` of
-`TauCeti.ParameterSymbol.cutoffExpansion`) then gives, for every Schwartz function `u` with values
-in `ℂ^ι` and `w = ψ · Op(Bₙ(z)) (φ · u)`,
+on the support of `ψ`. In the chart, `p` is replaced by a matrix differential operator `P'` of
+Laplace type at every position of `ℝⁿ` with the same symbol near the support of `ψ`, its blend with
+the flat Laplacian (`TauCeti.ParameterSymbol.exists_differentialSymbol_eq_smul_of_laplaceType`),
+chosen once for every `N ≥ 1`. Seeley's parametrix `Bₙ(z)` of `P' - z`
+(`TauCeti.ParameterSymbol.expansionRightParametrix` of `TauCeti.ParameterSymbol.cutoffExpansion`)
+then gives, for every Schwartz function `u` with values in `ℂ^ι` and `w = ψ · Op(Bₙ(z)) (φ · u)`,
 
 `Op(p) w - z w = φ · u + Op(T(z)) u`,
 
@@ -244,15 +243,15 @@ symbol is a negative scalar `q • id`, `q < 0`, at every nonzero covector over 
 `e`, as for an operator of Laplace type. Let `t` be a trivialization of `V` over the chart source,
 `b` a basis of the model fibre, and `p` the matrix-valued classical symbol of the compressions of
 `P` to the chart in the frame along `b` and its dual basis, by a cutoff `θ`. Let `φ`, `ψ` be cutoffs
-in the chart target with `ψ = 1` near the support of `φ` and `θ = 1` on the support of `ψ`, and
-`N ≥ 1`. Then there are `μ > 0` and a differential operator `P' = ∑ α ∈ s', b'_α(x) ∂^{v'_α}` of
+in the chart target with `ψ = 1` near the support of `φ` and `θ = 1` on the support of `ψ`. Then
+there are `μ > 0` and a differential operator `P' = ∑ α ∈ s', b'_α(x) ∂^{v'_α}` of
 order at most `2` on `ℝⁿ` with values in the matrices on `ℂ^ι`, of Laplace type at every position
 with principal symbol `q(x, ξ) • id`, `q(x, ξ) ≥ μ ‖ξ‖²`, whose symbol near the support of `ψ` is
 `p`, with the following property. On every open set `Λ` of spectral parameters in a half plane
 `Re z ≤ r₀` with `8 r₀ ≤ 1` and `4 r₀ ≤ μ`, which for `r₀ > 0` is a neighbourhood of the closed
 negative real axis, the leading term of the cut-off expansion of `P' - z` is elliptic with
-parameter, and there are symbols `T(z)` of order `-N`, vanishing outside the support of `ψ`, with
-seminorms bounded uniformly in `z ∈ Λ`, such that for every
+parameter, and for every `N ≥ 1` there are symbols `T(z)` of order `-N`, vanishing outside the
+support of `ψ`, with seminorms bounded uniformly in `z ∈ Λ`, such that for every
 `z ∈ Λ` and all Schwartz functions `u` with values in `ℂ^ι`, with `w = ψ · Op(Bₙ(z)) (φ · u)`,
 
 `Op(p) w - z w = φ · u + Op(T(z)) u`,
@@ -269,8 +268,7 @@ theorem exists_sectionChartCompression_expansionRightParametrix_sub_smul_eq_add
     (hθψ : ∀ x ∈ tsupport ψ, θ x = 1)
     (hP : ∀ y ∈ e.source, ∀ ζ : TangentSpace 𝓘(ℝ, CoordinateSpace n) y →L[ℝ] ℝ, ζ ≠ 0 →
       ∃ q : ℝ, q < 0 ∧ sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n)
-        BoundarylessManifold.isInteriorPoint P ζ = q • LinearMap.id)
-    {N : ℕ} (hN : N ≠ 0) :
+        BoundarylessManifold.isInteriorPoint P ζ = q • LinearMap.id) :
     ∃ μ : ℝ, 0 < μ ∧ ∃ (k' : (Fin n → ℕ) ⊕ Fin n → ℕ) (s' : Finset ((Fin n → ℕ) ⊕ Fin n))
       (v' : ∀ α, Fin (k' α) → CoordinateSpace n)
       (b' : (Fin n → ℕ) ⊕ Fin n → CoordinateSpace n → (ι → ℂ) →L[ℂ] (ι → ℂ))
@@ -282,8 +280,8 @@ theorem exists_sectionChartCompression_expansionRightParametrix_sub_smul_eq_add
       (∀ᶠ x in 𝓝ˢ (tsupport ψ), ∀ ξ,
         differentialSymbol s' v' b' (x, ξ) = (𝔭 θ).toSymbol.coefficient (x, ξ)) ∧
       ∀ {r₀ : ℝ}, 8 * r₀ ≤ 1 → 4 * r₀ ≤ μ → ∀ Λ : Opens ℂ, (∀ z ∈ Λ, z.re ≤ r₀) →
-        ∃ (he' : (cutoffExpansion (Λ := Λ) s' v' b' hb' hk' 0).IsElliptic)
-          (T : ℂ → Symbol n (ι → ℂ) (ι → ℂ) (-N)),
+        ∃ he' : (cutoffExpansion (Λ := Λ) s' v' b' hb' hk' 0).IsElliptic, ∀ {N : ℕ}, N ≠ 0 →
+          ∃ T : ℂ → Symbol n (ι → ℂ) (ι → ℂ) (-N),
           (∀ z ∈ Λ, ∀ x ∉ tsupport ψ, ∀ ξ, (T z).coefficient (x, ξ) = 0) ∧
           (∀ K α β, BddAbove (Set.range fun z : Λ ↦ Symbol.seminorm K α β (T z))) ∧
           ∀ z ∈ Λ, ∀ u f w : 𝓢(CoordinateSpace n, ι → ℂ), (∀ x, f x = φ x • u x) →
@@ -305,13 +303,15 @@ theorem exists_sectionChartCompression_expansionRightParametrix_sub_smul_eq_add
           (LinearMap.toContinuousLinearMap (b.coord i)) (b j) 2 P)
       (fun α _ ↦ ClassicalSymbol.contDiff_coordinateCoeffMatrix _ α)
       (fun α hα ↦ (ClassicalSymbol.mem_coordinateIndices (α := α)).1 hα) hU hμ hprin
-      φ.contDiff φ.hasCompactSupport ψ.contDiff ψ.hasCompactSupport hψU hφψ hN
+      φ.contDiff φ.hasCompactSupport ψ.contDiff ψ.hasCompactSupport hψU hφψ
   refine ⟨min μ 1, lt_min hμ one_pos, k', s', v', b', hb', hk', q, hq, hpq, ?_,
     fun h₁ h₂ Λ hΛ ↦ ?_⟩
   · filter_upwards [heq] with x hx ξ
     rw [hx, ClassicalSymbol.coefficient_toSymbol_ofDifferentialOperatorMatrix_eq_differentialSymbol]
-  obtain ⟨he', T, hTψ, hTb, hT⟩ := hR h₁ h₂ Λ hΛ
-  refine ⟨he', T, hTψ, hTb, fun z hz u f w hf hw x ↦ ?_⟩
+  obtain ⟨he', hR⟩ := hR h₁ h₂ Λ hΛ
+  refine ⟨he', fun {N} hN ↦ ?_⟩
+  obtain ⟨T, hTψ, hTb, hT⟩ := hR hN
+  refine ⟨T, hTψ, hTb, fun z hz u f w hf hw x ↦ ?_⟩
   rw [ClassicalSymbol.quantizeSchwartzValue_ofDifferentialOperatorMatrix_eq_sum,
     hT z hz u f w hf hw x]
 
@@ -539,9 +539,10 @@ theorem
                 (Symbol.contDiff_quantizeSchwartzValue _ _)) := by
   have hψφ : ∀ x ∈ tsupport φ, ψ x = 1 := fun x hx ↦ hφψ.self_of_nhdsSet x hx
   obtain ⟨μ, hμ, k', s', v', b', hb', hk', q, hq, hpq, heq, hR⟩ :=
-    exists_sectionChartCompression_expansionRightParametrix_sub_smul_eq_add he t ht b hφψ hθψ hP hN
+    exists_sectionChartCompression_expansionRightParametrix_sub_smul_eq_add he t ht b hφψ hθψ hP
   refine ⟨μ, hμ, k', s', v', b', hb', hk', q, hq, hpq, heq, fun h₁ h₂ Λ hΛ ↦ ?_⟩
-  obtain ⟨he', T, hTψ, hTb, hT⟩ := hR h₁ h₂ Λ hΛ
+  obtain ⟨he', hR⟩ := hR h₁ h₂ Λ hΛ
+  obtain ⟨T, hTψ, hTb, hT⟩ := hR hN
   refine ⟨he', T, hTψ, hTb, fun z hz u ↦ ?_⟩
   -- The output `w = ψ · Op(Bₙ(z)) f` of the local parametrix, as a Schwartz function.
   set f := e.sectionComplexCutoffPushforwardSchwartz he t ht b φ u

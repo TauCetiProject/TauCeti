@@ -28,6 +28,7 @@ the spin-one-half value of Edmonds's operator `exp(iαJ_z) exp(iβJ_y) exp(iγJ_
 ## Main results
 
 * `TauCeti.SU2.coe_euler`: the four entries of `euler α β γ`.
+* `TauCeti.SU2.trace_euler`: the trace `2 cos(β/2) cos((α + γ)/2)` of `euler α β γ`.
 * `TauCeti.SU2.eulerMiddle_add`, `TauCeti.SU2.eulerMiddle_neg`, `TauCeti.SU2.euler_inv`: the
   middle factors form a one-parameter subgroup, and `(euler α β γ)⁻¹ = euler (-γ) (-β) (-α)`.
 * `TauCeti.SU2.exists_euler_eq`: every element of `SU(2)` is `euler α β γ` with `0 ≤ α < 2π`,
@@ -152,6 +153,16 @@ theorem coe_euler (α β γ : ℝ) :
     euler_def, Submonoid.coe_mul, Submonoid.coe_mul, coe_torusExp, coe_torusExp, coe_eulerMiddle]
   ext i j
   fin_cases i <;> fin_cases j <;> simp [Matrix.mul_diagonal, Matrix.diagonal_mul] <;> ring
+
+/-- **The trace of the Euler matrix** is `2 cos(β/2) cos((α + γ)/2)`. -/
+theorem trace_euler (α β γ : ℝ) :
+    Matrix.trace (euler α β γ : Matrix (Fin 2) (Fin 2) ℂ) =
+      ((2 * Real.cos (β / 2) * Real.cos ((α + γ) / 2) : ℝ) : ℂ) := by
+  have h := Complex.two_cos ((α + γ) / 2)
+  rw [neg_mul, mul_comm _ I] at h
+  rw [coe_euler, Matrix.trace_fin_two_of, ← mul_add, ← h]
+  push_cast
+  ring
 
 /-! ### Covering and bijectivity -/
 

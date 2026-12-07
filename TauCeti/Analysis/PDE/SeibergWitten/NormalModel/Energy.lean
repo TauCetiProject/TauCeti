@@ -16,7 +16,6 @@ import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.PDE.Vortex.Gauge.ComplexStructure
 import TauCeti.Analysis.PDE.Vortex.Gauge.IntegrationByParts
 import TauCeti.Analysis.PDE.Vortex.SpectralGap
-import TauCeti.MeasureTheory.Function.Lp.Slice
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Topology.Algebra.Support
 
@@ -102,10 +101,21 @@ correction is at most `2 ‖Z‖ M ∫ (|Ξ|² + |Η|²)`
 coercivity of the paired block and the bound on the energy along the base survive the motion of
 the field up to that cost
 (`mul_integral_norm_sq_add_integral_le_integral_norm_sq_add_norm_sq_familyNormalModel_add`).
-Coercivity modulo the kernel also needs the commutator of the base derivatives with the moving
-projection onto the slicewise kernel, which is not treated here. In Taubes's coordinates rescaled
-by `h = (2r)^(-1/2)`, the vortices with a divisor varying smoothly along the curve are expected to
-supply such a family, with base derivative of order `h` on a compact window of divisors.
+The same holds modulo the kernel, which now moves with the base point: with `Π_w` the orthogonal
+projection onto the weak kernel of `L_{X (w, ·)}` and `c` a lower bound for every `L_{X (w, ·)}*`,
+
+`c (∫ ‖u w - Π_w u w‖² dw + ∫ |Η|²) + ∫ (|∂_s Ξ|² + |∂_t Ξ|² + |∂_s Η|² + |∂_t Η|²)
+  ≤ ∫ (|N|² + |P|²) + 2 ‖Z‖ M ∫ (|Ξ|² + |Η|²)`
+
+(`mul_add_integral_le_integral_norm_sq_add_norm_sq_familyNormalModel_add`), since the plane
+estimate modulo the kernel holds slice by slice. Its case of a fixed field is the coercivity modulo
+the kernel above. Controlling the kernel component itself through its base derivatives also needs
+the commutator of those derivatives with the moving projection, which is not treated here. In
+Taubes's coordinates rescaled by `h = (2r)^(-1/2)`, the vortices with a divisor varying smoothly
+along the curve are expected to supply such a family, with base derivative of order `h` on a
+compact window of divisors. The flat moving-divisor family `X (w, z) = y_{σ w}(z)` of normalized
+vortices is treated in `TauCeti.Analysis.PDE.SeibergWitten.NormalModel.MovingKernel`, with cost
+`K δ` for `δ` a bound on `‖Dσ‖`.
 
 ## Main results
 
@@ -126,6 +136,8 @@ All in the namespace `TauCeti.SeibergWitten`:
   `exists_pos_mul_add_integral_le_integral_norm_sq_add_norm_sq_familyNormalModel` and
   `exists_pos_forall_mul_add_integral_le_integral_norm_sq_add_norm_sq_familyNormalModel`:
   coercivity of the normal model modulo the kernel of the normal slices.
+* `mul_add_integral_le_integral_norm_sq_add_norm_sq_familyNormalModel_add`: coercivity modulo the
+  moving kernel of the normal slices along a moving family of fields.
 
 ## References
 
@@ -884,56 +896,92 @@ open scoped ContDiff
 variable {μ : Measure ℂ} [μ.IsAddHaarMeasure] {x : ℂ → EuclideanSpace ℝ (Fin 4)}
   {Ξ Η : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)}
 
-/-- The energy identity, with its right side split into `∫ |L_x Ξ|²`, `∫ |L_x* Η|²` and the
-energy along the base. -/
-private theorem integral_norm_sq_add_norm_sq_familyNormalModel_eq_add (hx : Continuous x)
-    (hΞ : ContDiff ℝ 2 Ξ) (hΗ : ContDiff ℝ 2 Η) (hΞc : HasCompactSupport Ξ)
-    (hΗc : HasCompactSupport Η) :
-    ∫ p, (‖Vortex.gaugeFixedOperator x (fun z ↦ Ξ (p.1, z)) p.2 +
-          normalBaseCoupling (fderiv ℝ (fun w ↦ Η (w, p.2)) p.1)‖ ^ 2 +
-        ‖Vortex.gaugeFixedAdjoint x (fun z ↦ Η (p.1, z)) p.2 +
-          pairedBaseCoupling (fderiv ℝ (fun w ↦ Ξ (w, p.2)) p.1)‖ ^ 2) ∂μ.prod volume =
-      ∫ p, ‖Vortex.gaugeFixedOperator x (fun z ↦ Ξ (p.1, z)) p.2‖ ^ 2 ∂μ.prod volume +
-        ∫ p, ‖Vortex.gaugeFixedAdjoint x (fun z ↦ Η (p.1, z)) p.2‖ ^ 2 ∂μ.prod volume +
-        ∫ p, (‖fderiv ℝ (fun w ↦ Ξ (w, p.2)) p.1 1‖ ^ 2 +
-          ‖fderiv ℝ (fun w ↦ Ξ (w, p.2)) p.1 I‖ ^ 2 + ‖fderiv ℝ (fun w ↦ Η (w, p.2)) p.1 1‖ ^ 2 +
-          ‖fderiv ℝ (fun w ↦ Η (w, p.2)) p.1 I‖ ^ 2) ∂μ.prod volume := by
-  rw [integral_norm_sq_add_norm_sq_familyNormalModel hx hΞ hΗ hΞc hΗc]
-  exact integral_energy_familyNormalModel_eq_add (X := fun q ↦ x q.2) (hx.comp continuous_snd)
-    (hΞ.of_le (by norm_num)) (hΗ.of_le (by norm_num)) hΞc hΗc
-
-/-- **The normal family modulo the slicewise kernel.** Under a lower bound `c ∫ |η|² ≤ ∫ |L_x* η|²`,
-the `L²` classes `u w` of the normal slices `Ξ (w, ·)` of a compactly supported `C¹` family
-satisfy `c ∫ ‖u w - Π u w‖² dw ≤ ∫ |L_x Ξ|²`, with `Π` the orthogonal projection onto the weak
-kernel of `L_x`. -/
+/-- **The normal family modulo the moving slicewise kernel.** Suppose that at every field
+`X (w, ·)` of a continuous family over the base, `c ∫ |η|² ≤ ∫ |L_{X (w, ·)}* η|²`. Then the `L²`
+classes `u w` of the normal slices `Ξ (w, ·)` of a compactly supported `C¹` family satisfy
+`c ∫ ‖u w - Π_w u w‖² dw ≤ ∫ |L_X Ξ|²`, with `Π_w` the orthogonal projection onto the weak kernel
+of `L_{X (w, ·)}`. The plane estimate holds slice by slice. If `w ↦ ‖u w - Π_w u w‖²` is not
+integrable, its integral is zero by convention, so the bound holds whether or not the moving
+projection is measurable in `w`. -/
 private theorem mul_integral_norm_sub_starProjection_sq_le_integral_norm_sq_slice
-    (hx : Continuous x) {c : ℝ} (hc : 0 < c)
-    (hgap : ∀ η : ℂ → EuclideanSpace ℝ (Fin 4), ContDiff ℝ 2 η → HasCompactSupport η →
-      c * ∫ z, ‖η z‖ ^ 2 ≤ ∫ z, ‖Vortex.gaugeFixedAdjoint x η z‖ ^ 2)
+    {X : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)} (hX : Continuous X) {c : ℝ} (hc : 0 < c)
+    (hgap : ∀ w, ∀ η : ℂ → EuclideanSpace ℝ (Fin 4), ContDiff ℝ 2 η → HasCompactSupport η →
+      c * ∫ z, ‖η z‖ ^ 2 ≤ ∫ z, ‖Vortex.gaugeFixedAdjoint (fun z ↦ X (w, z)) η z‖ ^ 2)
     (hΞ : ContDiff ℝ 1 Ξ) (hΞc : HasCompactSupport Ξ)
-    (hai : Integrable (fun p ↦ ‖Vortex.gaugeFixedOperator x (fun z ↦ Ξ (p.1, z)) p.2‖ ^ 2)
+    (hai : Integrable (fun p ↦
+      ‖Vortex.gaugeFixedOperator (fun z ↦ X (p.1, z)) (fun z ↦ Ξ (p.1, z)) p.2‖ ^ 2)
       (μ.prod volume))
     {u : ℂ → Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ)}
     (hu : ∀ w, u w =ᵐ[volume] fun z ↦ Ξ (w, z)) :
-    c * ∫ w, ‖u w - (Vortex.weakGaugeFixedKernel x).starProjection (u w)‖ ^ 2 ∂μ ≤
-      ∫ p, ‖Vortex.gaugeFixedOperator x (fun z ↦ Ξ (p.1, z)) p.2‖ ^ 2 ∂μ.prod volume := by
-  -- The squared distance of the slices to the kernel is continuous and compactly supported.
-  have hu' : Continuous u :=
-    Lp.continuous_of_ae_eq_of_continuous_uncurry ENNReal.ofNat_ne_top (Φ := fun w z ↦ Ξ (w, z))
-      hΞ.continuous (hΞc.image continuous_snd) (fun w z hz ↦
-        image_eq_zero_of_notMem_tsupport fun h ↦ hz ⟨(w, z), h, rfl⟩) hu
-  have hgc : Continuous fun w ↦
-      ‖u w - (Vortex.weakGaugeFixedKernel x).starProjection (u w)‖ ^ 2 :=
-    (hu'.sub ((Vortex.weakGaugeFixedKernel x).starProjection.continuous.comp hu')).norm.pow 2
-  have hgs : HasCompactSupport fun w ↦
-      ‖u w - (Vortex.weakGaugeFixedKernel x).starProjection (u w)‖ ^ 2 :=
-    (Lp.hasCompactSupport_of_ae_eq_of_hasCompactSupport_uncurry (Φ := fun w z ↦ Ξ (w, z)) hΞc
-      hu).comp_left (g := fun v ↦ ‖v - (Vortex.weakGaugeFixedKernel x).starProjection v‖ ^ 2)
-      (by simp)
-  -- Integrate the plane estimate over the base.
-  exact mul_integral_le_integral_prod_of_forall (hgc.integrable_of_hasCompactSupport hgs) hai
-    fun w ↦ Vortex.mul_norm_sub_starProjection_sq_le_integral_norm_sq_gaugeFixedOperator hx hc hgap
-      (hΞ.comp (contDiff_const.prodMk contDiff_id)) (hΞc.comp_prodMk_right w) (hu w)
+    c * ∫ w, ‖u w - (Vortex.weakGaugeFixedKernel fun z ↦ X (w, z)).starProjection (u w)‖ ^ 2
+        ∂μ ≤
+      ∫ p, ‖Vortex.gaugeFixedOperator (fun z ↦ X (p.1, z)) (fun z ↦ Ξ (p.1, z)) p.2‖ ^ 2
+        ∂μ.prod volume := by
+  by_cases hi : Integrable (fun w ↦
+      ‖u w - (Vortex.weakGaugeFixedKernel fun z ↦ X (w, z)).starProjection (u w)‖ ^ 2) μ
+  · -- Integrate the plane estimate at each field `X (w, ·)` over the base.
+    exact mul_integral_le_integral_prod_of_forall hi hai fun w ↦
+      Vortex.mul_norm_sub_starProjection_sq_le_integral_norm_sq_gaugeFixedOperator
+        (hX.comp (continuous_const.prodMk continuous_id)) hc (hgap w)
+        (hΞ.comp (contDiff_const.prodMk contDiff_id)) (hΞc.comp_prodMk_right w) (hu w)
+  · rw [integral_undef hi, mul_zero]
+    exact integral_nonneg fun p ↦ by positivity
+
+/-- **Coercivity of the normal model modulo the moving kernel along a moving family of fields.**
+Let `X` be a continuous family of plane fields over the base whose base slices are differentiable
+with continuous derivative `X'`, bounded by `‖X' p‖ ≤ M` on the support of `Η` with `0 ≤ M`, and
+suppose that `L_x*` at every field `X (w, ·)` is bounded below on the normal plane,
+`c ∫ |η|² ≤ ∫ |L_x* η|²` for every compactly supported `C²` field `η`, with `c > 0`. Let `Ξ`, `Η`
+be compactly supported `C²` families with normal-model rows `N` and `P`, and let
+`u w ∈ L²(ℂ; ℝ⁴)` be the class of the normal slice `Ξ (w, ·)`. With `Π_w` the orthogonal
+projection onto the weak kernel of `L_{X (w, ·)}`, which moves with the base point,
+
+`c (∫ ‖u w - Π_w u w‖² dw + ∫ |Η|²) + ∫ (|∂_s Ξ|² + |∂_t Ξ|² + |∂_s Η|² + |∂_t Η|²)
+  ≤ ∫ (|N|² + |P|²) + 2 ‖Z‖ M ∫ (|Ξ|² + |Η|²)`,
+
+where `w = s + i t` and `Z` is the zeroth-order part of the gauge-fixed operator. Removing the
+moving slicewise kernel costs nothing beyond the motion of the field itself. The kernel term is
+meaningful only when `w ↦ ‖u w - Π_w u w‖²` is integrable: otherwise its integral is zero by
+convention and the estimate says nothing about it. Along the normalized vortices of a continuous
+moving divisor it is integrable
+(`integrable_norm_sub_starProjection_weakGaugeFixedKernel_normalizedVortex_sq` in
+`TauCeti.Analysis.PDE.SeibergWitten.NormalModel.MovingKernel`). That kernel component is not
+controlled here. Bounding it through its base derivatives also needs the commutator of those
+derivatives with `Π_w`. -/
+theorem mul_add_integral_le_integral_norm_sq_add_norm_sq_familyNormalModel_add
+    {X : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)} {X' : ℂ × ℂ → ℂ →L[ℝ] EuclideanSpace ℝ (Fin 4)}
+    (hX : Continuous X) (hXd : ∀ p, HasFDerivAt (fun w ↦ X (w, p.2)) (X' p) p.1)
+    (hX' : Continuous X') {M : ℝ} (hM₀ : 0 ≤ M) (hM : ∀ p ∈ tsupport Η, ‖X' p‖ ≤ M) {c : ℝ}
+    (hc : 0 < c)
+    (hgap : ∀ w, ∀ η : ℂ → EuclideanSpace ℝ (Fin 4), ContDiff ℝ 2 η → HasCompactSupport η →
+      c * ∫ z, ‖η z‖ ^ 2 ≤ ∫ z, ‖Vortex.gaugeFixedAdjoint (fun z ↦ X (w, z)) η z‖ ^ 2)
+    (hΞ : ContDiff ℝ 2 Ξ) (hΗ : ContDiff ℝ 2 Η) (hΞc : HasCompactSupport Ξ)
+    (hΗc : HasCompactSupport Η) {u : ℂ → Lp (EuclideanSpace ℝ (Fin 4)) 2 (volume : Measure ℂ)}
+    (hu : ∀ w, u w =ᵐ[volume] fun z ↦ Ξ (w, z)) :
+    c * (∫ w, ‖u w - (Vortex.weakGaugeFixedKernel fun z ↦ X (w, z)).starProjection (u w)‖ ^ 2
+          ∂μ +
+        ∫ p, ‖Η p‖ ^ 2 ∂μ.prod volume) +
+      ∫ p, (‖fderiv ℝ (fun w ↦ Ξ (w, p.2)) p.1 1‖ ^ 2 +
+          ‖fderiv ℝ (fun w ↦ Ξ (w, p.2)) p.1 I‖ ^ 2 + ‖fderiv ℝ (fun w ↦ Η (w, p.2)) p.1 1‖ ^ 2 +
+          ‖fderiv ℝ (fun w ↦ Η (w, p.2)) p.1 I‖ ^ 2) ∂μ.prod volume ≤
+      ∫ p, (‖Vortex.gaugeFixedOperator (fun z ↦ X (p.1, z)) (fun z ↦ Ξ (p.1, z)) p.2 +
+          normalBaseCoupling (fderiv ℝ (fun w ↦ Η (w, p.2)) p.1)‖ ^ 2 +
+        ‖Vortex.gaugeFixedAdjoint (fun z ↦ X (p.1, z)) (fun z ↦ Η (p.1, z)) p.2 +
+          pairedBaseCoupling (fderiv ℝ (fun w ↦ Ξ (w, p.2)) p.1)‖ ^ 2) ∂μ.prod volume +
+        2 * ‖Vortex.gaugeFixedZerothOrder‖ * M * ∫ p, (‖Ξ p‖ ^ 2 + ‖Η p‖ ^ 2) ∂μ.prod volume := by
+  obtain ⟨hai, hbi, -⟩ := integrable_parts_familyNormalModel (μ := μ) (ν := volume) hX
+    (hΞ.of_le (by norm_num)) (hΗ.of_le (by norm_num)) hΞc hΗc
+  have hsplit := integral_energy_familyNormalModel_eq_add (μ := μ) (ν := volume) hX
+    (hΞ.of_le (by norm_num)) (hΗ.of_le (by norm_num)) hΞc hΗc
+  have hid := integral_norm_sq_add_norm_sq_familyNormalModel_eq_sub (μ := μ) (ν := volume) hX hXd
+    hX' hΞ hΗ hΞc hΗc
+  have hR := abs_integral_inner_gaugeFixedZerothOrder_add_le (μ := μ) (ν := volume) hM₀ hM
+    hΞ.continuous hΗ.continuous hΞc hΗc
+  have hA := mul_integral_norm_sub_starProjection_sq_le_integral_norm_sq_slice hX hc hgap
+    (hΞ.of_le (by norm_num)) hΞc hai hu
+  have hB := mul_integral_norm_sq_le_integral_norm_sq_gaugeFixedAdjoint_slice hΗ hΗc hgap hbi
+  rw [abs_le] at hR
+  linarith
 
 /-- **Coercivity of the normal model modulo the kernel of the normal slices.** Suppose that
 `L_x*` is bounded below on the normal plane, `c ∫ |η|² ≤ ∫ |L_x* η|²` for every compactly
@@ -946,7 +994,9 @@ of the normal slice `Ξ (w, ·)`. With `Π` the orthogonal projection onto the w
 
 where `w = s + i t`. Thus the normal model controls the families along the base, the paired
 family, and the normal family up to its slicewise component in the kernel of `L_x`; the
-function `w ↦ ‖u w - Π u w‖²` is continuous and compactly supported. -/
+function `w ↦ ‖u w - Π u w‖²` is continuous and compactly supported. This is the case of a fixed
+field in
+`TauCeti.SeibergWitten.mul_add_integral_le_integral_norm_sq_add_norm_sq_familyNormalModel_add`. -/
 theorem mul_add_integral_le_integral_norm_sq_add_norm_sq_familyNormalModel (hx : Continuous x)
     {c : ℝ} (hc : 0 < c)
     (hgap : ∀ η : ℂ → EuclideanSpace ℝ (Fin 4), ContDiff ℝ 2 η → HasCompactSupport η →
@@ -963,18 +1013,9 @@ theorem mul_add_integral_le_integral_norm_sq_add_norm_sq_familyNormalModel (hx :
           normalBaseCoupling (fderiv ℝ (fun w ↦ Η (w, p.2)) p.1)‖ ^ 2 +
         ‖Vortex.gaugeFixedAdjoint x (fun z ↦ Η (p.1, z)) p.2 +
           pairedBaseCoupling (fderiv ℝ (fun w ↦ Ξ (w, p.2)) p.1)‖ ^ 2) ∂μ.prod volume := by
-  obtain ⟨hai, hbi, -⟩ := integrable_parts_familyNormalModel (μ := μ) (ν := volume)
-    (X := fun q ↦ x q.2) (hx.comp continuous_snd)
-    (hΞ.of_le (by norm_num)) (hΗ.of_le (by norm_num)) hΞc hΗc
-  dsimp only at hai hbi
-  have hA := mul_integral_norm_sub_starProjection_sq_le_integral_norm_sq_slice hx hc hgap
-    (hΞ.of_le (by norm_num)) hΞc hai hu
-  have hB :=
-    mul_integral_norm_sq_le_integral_norm_sq_gaugeFixedAdjoint_slice (μ := μ)
-      (X := fun q ↦ x q.2) hΗ hΗc (fun _ ↦ hgap) hbi
-  dsimp only at hB
-  rw [integral_norm_sq_add_norm_sq_familyNormalModel_eq_add hx hΞ hΗ hΞc hΗc]
-  linarith
+  simpa using mul_add_integral_le_integral_norm_sq_add_norm_sq_familyNormalModel_add (μ := μ)
+    (X := fun q ↦ x q.2) (X' := 0) (by fun_prop) (hasFDerivAt_slice_of_fixed x) continuous_const
+    le_rfl (fun _ _ ↦ norm_zero.le) hc (fun _ ↦ hgap) hΞ hΗ hΞc hΗc hu
 
 /-- **Coercivity of the normal model modulo the kernel at a plane vortex.** At a `C¹` plane vortex
 `x` whose section has modulus tending to one at infinity there is `c > 0` such that every pair of

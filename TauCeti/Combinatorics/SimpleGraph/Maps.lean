@@ -202,9 +202,15 @@ noncomputable def isoOfBijective {G : SimpleGraph V} [Finite G.edgeSet] (f : G �
   .ofBijective f hf fun _ _ => f.map_adj_iff_of_injective hf.injective
 
 /-- The automorphism `f.isoOfBijective hf` acts on vertices as `f`. -/
-@[simp]
+@[simp, grind =]
 theorem coe_isoOfBijective {G : SimpleGraph V} [Finite G.edgeSet] (f : G →g G)
     (hf : Function.Bijective f) : ⇑(f.isoOfBijective hf) = f :=
+  (rfl)
+
+/-- The automorphism `f.isoOfBijective hf` maps a vertex `x` to `f x`. -/
+@[grind =]
+theorem isoOfBijective_apply {G : SimpleGraph V} [Finite G.edgeSet] (f : G →g G)
+    (hf : Function.Bijective f) (x : V) : f.isoOfBijective hf x = f x :=
   (rfl)
 
 end Hom
