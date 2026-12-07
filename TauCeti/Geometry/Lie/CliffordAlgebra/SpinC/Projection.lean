@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.CliffordAlgebra.SpinC.Basic
+public import TauCeti.Geometry.Lie.CliffordAlgebra.SpinC.Determinant
 public import TauCeti.Geometry.Lie.CliffordAlgebra.Spin.LocalDiffeomorph
 public import TauCeti.Geometry.Lie.Tangent.Differential
 import TauCeti.Geometry.Manifold.Instances.AddCircle.Circle
@@ -57,10 +58,17 @@ is the smooth matrix carrier of `SO(n)` with the operator topology selected by
   the map `[s, z] ↦ (π(s), z²)` is a smooth local diffeomorphism.
 * `CliffordAlgebra.spinCGroup.coe_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv`: the
   isomorphism of tangent Lie algebras is the differential of `[s, z] ↦ (π(s), z²)`.
+* `CliffordAlgebra.spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_lie`,
+  `CliffordAlgebra.spinCGroup.fst_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_lie`,
+  `CliffordAlgebra.spinCGroup.snd_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_lie`: it
+  and its two components preserve brackets.
 * `spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_groupLieAlgebraMap_ofCircle`,
   `CliffordAlgebra.spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_symm_zero_prod`:
   the isomorphism sends a tangent vector `v` of the central circle `[1, z]` to `(0, 2 v)`, so its
   inverse sends `(0, v)` to the central direction `v / 2`.
+* `fundamentalLinearMap_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_symm_zero_prod`: on a
+  representation on which the central circle acts with weight `k`, the determinant direction
+  `e⁻¹(0, γ)` acts by `k γ / 2`.
 
 ## References
 
@@ -265,6 +273,39 @@ theorem coe_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv :
       (realToSpecialOrthogonalProdDetSmoothRange n hQ : G →* _).groupLieAlgebraMap IC IT :=
   MonoidHom.coe_groupLieAlgebraEquivOfIsLocalDiffeomorphAt _ _ _
 
+/-- **`spinᶜ(n) ≃ so(n) × u(1)` preserves brackets**, as the differential at the identity of the
+smooth homomorphism `[s, z] ↦ (π(s), z²)`. -/
+theorem realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_lie (a b : GroupLieAlgebra IC G) :
+    realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ ⁅a, b⁆ =
+      ⁅realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ a,
+        realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ b⁆ :=
+  (realToSpecialOrthogonalProdDetSmoothRange n hQ).groupLieAlgebraEquivOfIsLocalDiffeomorphAt_lie
+    _ _ a b
+
+/-- The `so(n)`-component of `spinᶜ(n) ≃ so(n) × u(1)` preserves brackets. -/
+theorem fst_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_lie (a b : GroupLieAlgebra IC G) :
+    (realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ ⁅a, b⁆).1 =
+      ⁅Prod.fst (α := GroupLieAlgebra ISO (SpecialOrthogonalUnitsRange(n)))
+          (β := GroupLieAlgebra (𝓡 1) Circle)
+          (realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ a),
+        Prod.fst (α := GroupLieAlgebra ISO (SpecialOrthogonalUnitsRange(n)))
+          (β := GroupLieAlgebra (𝓡 1) Circle)
+          (realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ b)⁆ :=
+  (congrArg Prod.fst (realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_lie n hQ a b)).trans
+    (GroupLieAlgebra.fst_lie _ _)
+
+/-- The `u(1)`-component of `spinᶜ(n) ≃ so(n) × u(1)` preserves brackets. -/
+theorem snd_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_lie (a b : GroupLieAlgebra IC G) :
+    (realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ ⁅a, b⁆).2 =
+      ⁅Prod.snd (α := GroupLieAlgebra ISO (SpecialOrthogonalUnitsRange(n)))
+          (β := GroupLieAlgebra (𝓡 1) Circle)
+          (realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ a),
+        Prod.snd (α := GroupLieAlgebra ISO (SpecialOrthogonalUnitsRange(n)))
+          (β := GroupLieAlgebra (𝓡 1) Circle)
+          (realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ b)⁆ :=
+  (congrArg Prod.snd (realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_lie n hQ a b)).trans
+    (GroupLieAlgebra.snd_lie _ _)
+
 /-! ### The central direction -/
 
 /-- **The central circle in `spinᶜ(n) ≃ so(n) × u(1)`.** The differential of `[s, z] ↦ (π(s), z²)`
@@ -307,5 +348,25 @@ theorem realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_symm_zero_prod
     smul_inv_smul₀ two_ne_zero]
   -- The two zeros are those of the tangent Lie algebra of `SO(n)` and of its model space.
   rfl
+
+/-- **The determinant direction acts with half the central weight.** If the central circle acts on
+a complex representation `V` of `Spinᶜ(n)` with weight `k`, `[1, z] • v = z ^ k • v`, then the
+preimage `e⁻¹(0, γ)` of a tangent vector `γ` of the circle under `e : spinᶜ(n) ≃ so(n) × u(1)` acts
+infinitesimally by multiplication by `k γ / 2`, where `γ` is read as an imaginary number through
+the differential of `Circle → ℂ` at `1`. -/
+theorem fundamentalLinearMap_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_symm_zero_prod
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedSpace ℂ V] [IsScalarTower ℝ ℂ V]
+    [DistribMulAction G V] [SMulCommClass G ℝ V] [ContMDiffSMul IC 𝓘(ℝ, V) 1 G V] (k : ℤ)
+    (hk : ∀ (z : Circle) (v : V), ofCircle _ hQ z • v = ((z : ℂ) ^ k) • v)
+    (γ : GroupLieAlgebra (𝓡 1) Circle) (v : V) :
+    fundamentalLinearMap IC G V ((realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ).symm
+        (0, γ)) v =
+      ((k : ℂ) * mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1 γ / 2) • v := by
+  rw [realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_symm_zero_prod,
+    MonoidHom.groupLieAlgebraMap_apply]
+  refine (fundamentalLinearMap_mfderiv_ofCircle n hQ k hk _ v).trans ?_
+  rw [map_smul, Complex.real_smul, Complex.ofReal_inv, Complex.ofReal_ofNat]
+  congr 1
+  ring
 
 end CliffordAlgebra.spinCGroup

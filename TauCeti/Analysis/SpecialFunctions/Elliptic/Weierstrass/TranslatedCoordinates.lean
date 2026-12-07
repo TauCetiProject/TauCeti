@@ -30,6 +30,7 @@ half-period `2 * t ∈ Λ`, analyticity off `-t + Λ`, the differential relation
 
 * `PeriodPair.translatedX_zero`, `PeriodPair.translatedY_zero`: `x(0) = 0` and (for `2 * t ∈ Λ`)
   `y(0) = 0`.
+* `PeriodPair.isOpen_setOf_add_notMem_lattice`: the domain `{w | w + t ∉ Λ}` is open.
 * `PeriodPair.translatedX_add_coe`, `PeriodPair.translatedY_add_coe`: `Λ`-periodicity of `x` and
   `y`.
 * `PeriodPair.weierstrassP_neg_add_of_two_mul_mem`,
@@ -147,6 +148,12 @@ theorem translatedY_sub_translatedY_neg (L : PeriodPair) {t z : ℂ} (a₁ : ℂ
     L.translatedY t a₁ z - L.translatedY t a₁ (-z) = deriv (L.translatedX t) z := by
   rw [L.deriv_translatedX a₁ hzt]
   linear_combination -L.translatedY_add_translatedY_neg a₁ h2t z
+
+/-- The set of points `w` with `w + t ∉ Λ`, where the translated coordinates are analytic, is
+open. -/
+theorem isOpen_setOf_add_notMem_lattice (L : PeriodPair) (t : ℂ) :
+    IsOpen {w : ℂ | w + t ∉ L.lattice} :=
+  L.isClosed_lattice.isOpen_compl.preimage (continuous_id.add continuous_const)
 
 /-- `L.translatedX t` is analytic at every `z` with `z + t ∉ Λ`. -/
 theorem analyticAt_translatedX (L : PeriodPair) {t z : ℂ} (hzt : z + t ∉ L.lattice) :
