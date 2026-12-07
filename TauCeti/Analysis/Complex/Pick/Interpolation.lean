@@ -77,13 +77,18 @@ theorem isHermitian_pickMatrix (z w : ι → ℂ) : (pickMatrix z w).IsHermitian
     Complex.star_def, Complex.conj_conj]
   ring
 
+/-- For a complex number `a`, `1 - a * conj a` is the real number `1 - ‖a‖ ^ 2`. -/
+private lemma one_sub_mul_conj_eq_ofReal (a : ℂ) : 1 - a * conj a = ((1 - ‖a‖ ^ 2 : ℝ) : ℂ) := by
+  rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
+  push_cast
+  ring
+
 /-- The diagonal entries of a Pick matrix are the real numbers
 `(1 - ‖w i‖ ^ 2) / (1 - ‖z i‖ ^ 2)`. -/
 theorem pickMatrix_apply_self (z w : ι → ℂ) (i : ι) :
     pickMatrix z w i i = ((1 - ‖w i‖ ^ 2) / (1 - ‖z i‖ ^ 2) : ℝ) := by
-  simp only [pickMatrix_apply, Complex.mul_conj, Complex.normSq_eq_norm_sq]
-  push_cast
-  rfl
+  rw [pickMatrix_apply, one_sub_mul_conj_eq_ofReal, one_sub_mul_conj_eq_ofReal,
+    Complex.ofReal_div]
 
 /-- If a Pick matrix is positive semidefinite and `‖z i‖ < 1`, then `‖w i‖ ≤ 1`. -/
 theorem norm_le_one_of_posSemidef_pickMatrix {z w : ι → ℂ} (hP : (pickMatrix z w).PosSemidef)
@@ -102,9 +107,7 @@ theorem eq_of_posSemidef_pickMatrix {z w : ι → ℂ} (hP : (pickMatrix z w).Po
   have h := hP.normSq_le i j
   have hr := one_sub_sq_norm_pos_of_norm_lt_one hz
   have hd : 1 - z i * conj (z j) = ((1 - ‖z i‖ ^ 2 : ℝ) : ℂ) := by
-    rw [← hij, Complex.mul_conj, Complex.normSq_eq_norm_sq]
-    push_cast
-    ring
+    rw [← hij, one_sub_mul_conj_eq_ofReal]
   rw [pickMatrix_apply_self, pickMatrix_apply_self, pickMatrix_apply, hd, ← hij,
     RCLike.normSq_eq_def', RCLike.re_to_complex, RCLike.re_to_complex, Complex.ofReal_re,
     Complex.ofReal_re, norm_div, Complex.norm_of_nonneg hr.le, mul_comm (w i)] at h
@@ -123,10 +126,7 @@ private lemma posSemidef_pickMatrix_moebius_left_iff {a : ℂ} (ha : ‖a‖ < 1
       (pickMatrix z w).PosSemidef := by
   have hden i := one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hz i).le ha
   have hr := one_sub_sq_norm_pos_of_norm_lt_one ha
-  have ha' : 1 - a * conj a = ((1 - ‖a‖ ^ 2 : ℝ) : ℂ) := by
-    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
-    push_cast
-    ring
+  have ha' := one_sub_mul_conj_eq_ofReal a
   have ha0 : 1 - a * conj a ≠ 0 := by rw [ha']; exact_mod_cast hr.ne'
   refine posSemidef_iff_of_apply_eq_mul_mul_conj (inv_pos.mpr hr) hden fun i j ↦ ?_
   have hj' : conj (1 - conj a * z j) ≠ 0 := (map_ne_zero _).mpr (hden j)
@@ -143,10 +143,7 @@ private lemma posSemidef_pickMatrix_moebius_right_iff {b : ℂ} (hb : ‖b‖ < 
       (pickMatrix z w).PosSemidef := by
   have hden i := one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one (hw i) hb
   have hr := one_sub_sq_norm_pos_of_norm_lt_one hb
-  have hb' : 1 - b * conj b = ((1 - ‖b‖ ^ 2 : ℝ) : ℂ) := by
-    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq]
-    push_cast
-    ring
+  have hb' := one_sub_mul_conj_eq_ofReal b
   refine posSemidef_iff_of_apply_eq_mul_mul_conj hr (fun i ↦ inv_ne_zero (hden i)) fun i j ↦ ?_
   have hj' : conj (1 - conj b * w j) ≠ 0 := (map_ne_zero _).mpr (hden j)
   rw [RCLike.ofReal_eq_complex_ofReal, pickMatrix_apply, pickMatrix_apply,
