@@ -37,7 +37,7 @@ quantization.
   for a continuous bilinear map `B`, `(a, b) ↦ B (a h ·) (b h ·)` maps `S^m_δ × S^n_δ` to
   `S^(m + n)_δ`, continuously;
 * `TauCeti.IsGlobalSymbol.isSemiclassicalSymbol_const`: a symbol of order `m` independent of `h`
-  lies in every `S^m_δ`;
+  lies in every `S^m_δ` with `δ ≥ 0`, over parameters in `[0, 1]`;
 * `TauCeti.semiclassicalSymbolSeminorm_comp_smul_le`,
   `TauCeti.IsGlobalSymbol.isSemiclassicalSymbol_comp_smul`: the rescaled family
   `h ↦ a (h • ·)` of a symbol of order `0` lies in `S^0_0`, with seminorms no larger than those of
@@ -62,7 +62,12 @@ variable {E F G V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAdd
   [NormedSpace ℝ V]
 
 /-- The **semiclassical symbol seminorm** `sup_{h ∈ I} h ^ (δ k) ‖a h‖_{m,k}` of a family of
-symbols `a` over the set `I` of parameters, where `‖·‖_{m,k}` is `TauCeti.symbolSeminorm`. -/
+symbols `a` over the set `I` of parameters, where `‖·‖_{m,k}` is `TauCeti.symbolSeminorm`.
+
+The weight `h ^ (δ k)` is `Real.rpow`, clipped at `0` by `ENNReal.ofReal`: when `δ k ≠ 0`, it
+vanishes at `h = 0` and may vanish for `h < 0`, so such members are effectively unconstrained. The
+seminorm is meant for `I ⊆ Ioi 0`; for `δ = 0` the weight is identically `1`, which is why the
+rescaling results allow `I ⊆ Icc (-1) 1`. -/
 noncomputable def semiclassicalSymbolSeminorm (I : Set ℝ) (δ m : ℝ) (k : ℕ) (a : ℝ → E → F) :
     ℝ≥0∞ :=
   ⨆ h ∈ I, ENNReal.ofReal (h ^ (δ * k)) * symbolSeminorm m k (a h)
@@ -78,6 +83,15 @@ theorem semiclassicalSymbolSeminorm_le_iff {c : ℝ≥0∞} :
     semiclassicalSymbolSeminorm I δ m k a ≤ c ↔
       ∀ h ∈ I, ENNReal.ofReal (h ^ (δ * k)) * symbolSeminorm m k (a h) ≤ c :=
   iSup₂_le_iff
+
+/-- A finite semiclassical seminorm bounds the seminorm of each member `a h` with `h > 0`. -/
+theorem symbolSeminorm_ne_top_of_semiclassicalSymbolSeminorm_ne_top {h : ℝ} (hh : h ∈ I)
+    (h0 : 0 < h) (hfin : semiclassicalSymbolSeminorm I δ m k a ≠ ⊤) :
+    symbolSeminorm m k (a h) ≠ ⊤ := fun htop ↦ by
+  have hle := ofReal_mul_symbolSeminorm_le_semiclassicalSymbolSeminorm (δ := δ) (m := m)
+    (k := k) (a := a) hh
+  rw [htop, ENNReal.mul_top (by simpa using Real.rpow_pos_of_pos h0 (δ * k))] at hle
+  exact hfin (top_le_iff.1 hle)
 
 /-- The seminorms only increase with the set of parameters. -/
 theorem semiclassicalSymbolSeminorm_mono (hJI : J ⊆ I) :
@@ -139,7 +153,11 @@ theorem semiclassicalSymbolSeminorm_bilinear_le (hI : I ⊆ Ioi 0) (B : F →L[�
 
 /-- A family `a : ℝ → E → F` is a **semiclassical symbol of order `m` and type `δ`** over the set
 `I` of parameters, `a ∈ S^m_δ`, if every member `a h`, `h ∈ I`, is smooth and every seminorm
-`sup_{h ∈ I} h ^ (δ k) ‖a h‖_{m,k}` is finite. -/
+`sup_{h ∈ I} h ^ (δ k) ‖a h‖_{m,k}` is finite.
+
+The weight `h ^ (δ k)` is `Real.rpow`: when `δ k ≠ 0`, members with `h ≤ 0` are effectively
+unconstrained, so the class is meant for `I ⊆ Ioi 0`. For `δ = 0` the weight is identically `1`,
+which is why the rescaling results allow `I ⊆ Icc (-1) 1`. -/
 def IsSemiclassicalSymbol (I : Set ℝ) (δ m : ℝ) (a : ℝ → E → F) : Prop :=
   (∀ h ∈ I, ContDiff ℝ ∞ (a h)) ∧ ∀ k : ℕ, semiclassicalSymbolSeminorm I δ m k a ≠ ⊤
 
@@ -157,11 +175,7 @@ theorem isSemiclassicalSymbol_iff (hI : I ⊆ Ioi 0) :
   refine and_congr_right fun _ ↦ forall_congr' fun k ↦ ⟨fun hfin ↦ ?_, fun ⟨C, hC⟩ ↦ ?_⟩
   · refine ⟨(semiclassicalSymbolSeminorm I δ m k a).toReal, fun h hh ξ ↦ ?_⟩
     have hp : 0 < h ^ (δ * k) := Real.rpow_pos_of_pos (hI hh) _
-    have hle := ofReal_mul_symbolSeminorm_le_semiclassicalSymbolSeminorm (δ := δ) (m := m)
-      (k := k) (a := a) hh
-    have hne : symbolSeminorm m k (a h) ≠ ⊤ := fun htop ↦ by
-      rw [htop, ENNReal.mul_top (by simpa using hp)] at hle
-      exact hfin (top_le_iff.1 hle)
+    have hne := symbolSeminorm_ne_top_of_semiclassicalSymbolSeminorm_ne_top hh (hI hh) hfin
     -- Multiply the pointwise bound of the member `a h` by `h ^ (δ k)`.
     calc h ^ (δ * k) * ‖iteratedFDeriv ℝ k (a h) ξ‖
         ≤ h ^ (δ * k) * ((symbolSeminorm m k (a h)).toReal * (1 + ‖ξ‖ ^ 2) ^ ((m - k) / 2)) :=
@@ -171,6 +185,7 @@ theorem isSemiclassicalSymbol_iff (hI : I ⊆ Ioi 0) :
           rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hp.le, mul_assoc]
       _ ≤ (semiclassicalSymbolSeminorm I δ m k a).toReal * (1 + ‖ξ‖ ^ 2) ^ ((m - k) / 2) := by
           gcongr
+          exact ofReal_mul_symbolSeminorm_le_semiclassicalSymbolSeminorm hh
   · refine ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := C))
       (semiclassicalSymbolSeminorm_le_iff.2 fun h hh ↦ ?_)
     have hp : 0 < h ^ (δ * k) := Real.rpow_pos_of_pos (hI hh) _
@@ -196,10 +211,9 @@ theorem semiclassicalSymbolSeminorm_ne_top (ha : IsSemiclassicalSymbol I δ m a)
 
 /-- Each member `a h` with `h > 0` of a family in `S^m_δ` is a symbol of order `m`. -/
 theorem isGlobalSymbol (ha : IsSemiclassicalSymbol I δ m a) {h : ℝ} (hh : h ∈ I) (h0 : 0 < h) :
-    IsGlobalSymbol m (a h) := by
-  refine isGlobalSymbol_def.2 ⟨ha.1 h hh, fun k htop ↦ ha.2 k (top_le_iff.1 ?_)⟩
-  refine le_trans ?_ (ofReal_mul_symbolSeminorm_le_semiclassicalSymbolSeminorm hh)
-  rw [htop, ENNReal.mul_top (by simpa using Real.rpow_pos_of_pos h0 (δ * k))]
+    IsGlobalSymbol m (a h) :=
+  isGlobalSymbol_def.2 ⟨ha.1 h hh, fun k ↦
+    symbolSeminorm_ne_top_of_semiclassicalSymbolSeminorm_ne_top hh h0 (ha.2 k)⟩
 
 /-- Restricting the parameters to a subset preserves `S^m_δ`. -/
 theorem subset (ha : IsSemiclassicalSymbol I δ m a) (hJI : J ⊆ I) :
@@ -234,10 +248,9 @@ theorem bilinear (ha : IsSemiclassicalSymbol I δ m a) (hb : IsSemiclassicalSymb
     IsSemiclassicalSymbol I δ (m + n) fun h ξ ↦ B (a h ξ) (b h ξ) := by
   refine ⟨fun h hh ↦ B.isBoundedBilinearMap.contDiff.comp ((ha.1 h hh).prodMk (hb.1 h hh)),
     fun k ↦ ?_⟩
-  refine ne_top_of_le_ne_top ?_ (semiclassicalSymbolSeminorm_bilinear_le hI B
-    (fun h hh ↦ (ha.1 h hh).of_le (by simp)) (fun h hh ↦ (hb.1 h hh).of_le (by simp)))
-  refine ENNReal.mul_ne_top eNorm_ne_top (ENNReal.sum_ne_top.2 fun i _ ↦ ?_)
-  exact ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) (ha.2 i)) (hb.2 _)
+  exact ne_top_of_le_ne_top (mul_sum_choose_mul_mul_ne_top eNorm_ne_top ha.2 hb.2 k)
+    (semiclassicalSymbolSeminorm_bilinear_le hI B (fun h hh ↦ (ha.1 h hh).of_le (by simp))
+      (fun h hh ↦ (hb.1 h hh).of_le (by simp)))
 
 theorem add {a₁ a₂ : ℝ → E → F} (h₁ : IsSemiclassicalSymbol I δ m a₁)
     (h₂ : IsSemiclassicalSymbol I δ m a₂) : IsSemiclassicalSymbol I δ m (a₁ + a₂) := by

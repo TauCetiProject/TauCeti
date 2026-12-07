@@ -105,8 +105,7 @@ theorem symbolSeminorm_le_ofReal_of_norm_le {C : ℝ}
         gcongr
         exact h ξ
     _ = C := by
-        rw [mul_left_comm, ← one_add_norm_sq_rpow_add, show (k - m) + (m - k) = (0 : ℝ) by ring,
-          zero_div, Real.rpow_zero, mul_one]
+        rw [mul_left_comm, ← neg_sub m, one_add_norm_sq_rpow_neg_mul_rpow, mul_one]
 
 /-- A finite seminorm `‖a‖_{m,k}` gives the pointwise bound
 `‖D^k a(ξ)‖ ≤ ‖a‖_{m,k} ⟨ξ⟩ ^ (m - k)`. -/
@@ -118,8 +117,7 @@ theorem norm_iteratedFDeriv_le_toReal_symbolSeminorm (h : symbolSeminorm m k a �
   calc ‖iteratedFDeriv ℝ k a ξ‖
       = (1 + ‖ξ‖ ^ 2) ^ ((k - m) / 2) * ‖iteratedFDeriv ℝ k a ξ‖ *
           (1 + ‖ξ‖ ^ 2) ^ ((m - k) / 2) := by
-        rw [mul_comm _ ‖_‖, mul_assoc, ← one_add_norm_sq_rpow_add,
-          show (k - m) + (m - k) = (0 : ℝ) by ring, zero_div, Real.rpow_zero, mul_one]
+        rw [mul_comm _ ‖_‖, mul_assoc, ← neg_sub m, one_add_norm_sq_rpow_neg_mul_rpow, mul_one]
     _ ≤ (symbolSeminorm m k a).toReal * (1 + ‖ξ‖ ^ 2) ^ ((m - k) / 2) := by
         gcongr
 
@@ -224,6 +222,14 @@ theorem symbolSeminorm_bilinear_le (B : F →L[ℝ] G →L[ℝ] H) (ha : ContDif
         · exact ofReal_le_symbolSeminorm m i a ξ
         · exact ofReal_le_symbolSeminorm n (k - i) b ξ
 
+/-- The Leibniz bound `c ∑_{i ≤ k} (k choose i) s_i t_(k-i)` of
+`TauCeti.symbolSeminorm_bilinear_le` is finite when `c` and every `s_i` and `t_i` are. -/
+theorem mul_sum_choose_mul_mul_ne_top {c : ℝ≥0∞} {s t : ℕ → ℝ≥0∞} (hc : c ≠ ⊤)
+    (hs : ∀ i, s i ≠ ⊤) (ht : ∀ i, t i ≠ ⊤) (k : ℕ) :
+    c * ∑ i ∈ range (k + 1), (k.choose i : ℝ≥0∞) * s i * t (k - i) ≠ ⊤ :=
+  ENNReal.mul_ne_top hc (ENNReal.sum_ne_top.2 fun i _ ↦
+    ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) (hs i)) (ht _))
+
 /-! ### The class `S^m` -/
 
 /-- A map `a : E → F` is a **global symbol of order `m`**, `a ∈ S^m`, if it is smooth and all of
@@ -273,10 +279,8 @@ theorem iteratedFDeriv (ha : IsGlobalSymbol m a) (r : ℕ) :
 theorem bilinear (ha : IsGlobalSymbol m a) (hb : IsGlobalSymbol n b) (B : F →L[ℝ] G →L[ℝ] H) :
     IsGlobalSymbol (m + n) fun ξ ↦ B (a ξ) (b ξ) := by
   refine ⟨B.isBoundedBilinearMap.contDiff.comp (ha.1.prodMk hb.1), fun k ↦ ?_⟩
-  refine ne_top_of_le_ne_top ?_ (symbolSeminorm_bilinear_le B (ha.1.of_le (by simp))
-    (hb.1.of_le (by simp)))
-  refine ENNReal.mul_ne_top eNorm_ne_top (ENNReal.sum_ne_top.2 fun i _ ↦ ?_)
-  exact ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _) (ha.2 i)) (hb.2 _)
+  exact ne_top_of_le_ne_top (mul_sum_choose_mul_mul_ne_top eNorm_ne_top ha.2 hb.2 k)
+    (symbolSeminorm_bilinear_le B (ha.1.of_le (by simp)) (hb.1.of_le (by simp)))
 
 theorem add {a₁ a₂ : E → F} (h₁ : IsGlobalSymbol m a₁) (h₂ : IsGlobalSymbol m a₂) :
     IsGlobalSymbol m (a₁ + a₂) :=
@@ -359,6 +363,13 @@ end IsGlobalSymbol
 
 /-! ### Rescaling -/
 
+/-- A natural power of a nonnegative real is a real power of its square:
+`x ^ n = (x ^ 2) ^ (n / 2)`. -/
+private theorem pow_eq_sq_rpow_half {x : ℝ} (hx : 0 ≤ x) (n : ℕ) :
+    x ^ n = (x ^ 2) ^ ((n : ℝ) / 2) := by
+  rw [← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul hx]
+  ring_nf
+
 /-- **Rescaling does not increase the seminorms of order `0`.** For `|h| ≤ 1`,
 `‖a (h • ·)‖_{0,k} ≤ ‖a‖_{0,k}`, because `|h| ⟨ξ⟩ ≤ ⟨h ξ⟩`. No regularity of `a` is needed. -/
 theorem symbolSeminorm_comp_smul_le {h : ℝ} (hh : |h| ≤ 1) (k : ℕ) (a : E → F) :
@@ -368,10 +379,7 @@ theorem symbolSeminorm_comp_smul_le {h : ℝ} (hh : |h| ≤ 1) (k : ℕ) (a : E 
   rw [norm_iteratedFDeriv_comp_const_smul, Real.norm_eq_abs, ← mul_assoc, sub_zero]
   refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
   -- `⟨ξ⟩ ^ k |h| ^ k = (h ^ 2 (1 + ‖ξ‖ ^ 2)) ^ (k / 2) ≤ (1 + ‖h ξ‖ ^ 2) ^ (k / 2)`.
-  have hpow : |h| ^ k = (h ^ 2) ^ ((k : ℝ) / 2) := by
-    rw [← sq_abs, ← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
-    ring_nf
-  rw [hpow, ← Real.mul_rpow (by positivity) (by positivity)]
+  rw [pow_eq_sq_rpow_half (abs_nonneg h), sq_abs, ← Real.mul_rpow (by positivity) (by positivity)]
   refine Real.rpow_le_rpow (by positivity) ?_ (by positivity)
   have hh2 : h ^ 2 ≤ 1 := by nlinarith [abs_nonneg h, sq_abs h]
   rw [norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
@@ -390,9 +398,7 @@ theorem ofReal_norm_pow_mul_le_symbolSeminorm (n k : ℕ) (a : E → F) (ξ : E)
   refine (ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))).trans
     (ofReal_le_symbolSeminorm (-n) k a ξ)
   -- `‖ξ‖ ^ n = (‖ξ‖ ^ 2) ^ (n / 2) ≤ (1 + ‖ξ‖ ^ 2) ^ (n / 2) ≤ (1 + ‖ξ‖ ^ 2) ^ ((k + n) / 2)`.
-  calc ‖ξ‖ ^ n = (‖ξ‖ ^ 2) ^ ((n : ℝ) / 2) := by
-        rw [← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul (norm_nonneg _)]
-        ring_nf
+  calc ‖ξ‖ ^ n = (‖ξ‖ ^ 2) ^ ((n : ℝ) / 2) := pow_eq_sq_rpow_half (norm_nonneg _) n
     _ ≤ (1 + ‖ξ‖ ^ 2) ^ ((n : ℝ) / 2) :=
         Real.rpow_le_rpow (by positivity) (by linarith) (by positivity)
     _ ≤ (1 + ‖ξ‖ ^ 2) ^ ((k - -(n : ℝ)) / 2) :=
