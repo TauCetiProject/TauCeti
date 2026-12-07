@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Quantization
 import TauCeti.Geometry.Manifold.ExtChartAt.ClosedBall
+import TauCeti.MeasureTheory.Integral.ShrinkingAffineImage
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -376,35 +377,24 @@ private theorem IsNondegenerate.exists_forall_norm_fderiv_extChartAt_comp_rescal
   -- A compact window `C` of parameters `((p, c), ε)` about `((p₀, z₀), 0)` with
   -- `(p, c + ε • D) ⊆ W`.
   obtain ⟨δ, hδ, hCD⟩ := nhds_basis_closedBall.eventually_iff.1 <|
-    hD.eventually_forall_of_forall_eventually (x₀ := ((p₀, z₀), (0 : ℝ)))
-      (P := fun q w ↦ (q.1.1, q.1.2 + q.2 • w) ∈ W) fun w _ ↦
-      (by fun_prop : Continuous fun q : ((P × (ℝ × ℝ)) × ℝ) × (ℝ × ℝ) ↦
-        (q.1.1.1, q.1.1.2 + q.1.2 • q.2)).continuousAt (x := (((p₀, z₀), 0), w)) |>.eventually_mem
-          (hW.mem_nhds (by simpa using hz₀))
+    hD.eventually_forall_prodMk_add_smul_mem (𝕜 := ℝ) (hW.mem_nhds hz₀)
   set C := closedBall ((p₀, z₀), (0 : ℝ)) δ
   -- The rescaled data form one family over the parameters `((p, c), ε)`, read in the chart
   -- through the point `((p, c + ε • w), x)`.
-  set g : (((P × (ℝ × ℝ)) × ℝ) × (ℝ × ℝ)) × E → (P × (ℝ × ℝ)) × E :=
-    fun q ↦ ((q.1.1.1.1, q.1.1.1.2 + q.1.1.2 • q.1.2), q.2)
-  have hg : Continuous g := by fun_prop
-  have hgC : MapsTo g ((C ×ˢ D) ×ˢ K) (W ×ˢ (extChartAt I α).target) :=
+  have hgC : MapsTo (fun q : (((P × (ℝ × ℝ)) × ℝ) × (ℝ × ℝ)) × E ↦
+      ((q.1.1.1.1, q.1.1.1.2 + q.1.1.2 • q.1.2), q.2)) ((C ×ˢ D) ×ˢ K)
+      (W ×ˢ (extChartAt I α).target) :=
     fun q hq ↦ ⟨hCD hq.1.1 _ hq.1.2, hKα hq.2⟩
   obtain ⟨L, hL⟩ := hω.exists_forall_norm_fderiv_extChartAt_comp_le_parametric
     (J := fun (q : (P × (ℝ × ℝ)) × ℝ) w ↦ J q.1.1 (q.1.2 + q.2 • w))
     (Ks := fun q w x ↦ q.2 * Ks q.1.1 (q.1.2 + q.2 • w) x)
     (Kt := fun q w x ↦ q.2 * Kt q.1.1 (q.1.2 + q.2 • w) x)
     α (isCompact_closedBall _ δ) hD hK hKα
-    ((hJ.comp hg.continuousOn hgC).congr fun ⟨⟨q, w⟩, x⟩ _ ↦ by
-      simp only [g, Function.comp_apply, Floer.almostComplexInChartAt_uncurry]
-      exact Floer.almostComplexInChartAt_comp (f := fun w ↦ q.1.2 + q.2 • w) (w, x))
-    (((continuous_fst.fst.snd.continuousOn).smul (hXs.comp hg.continuousOn hgC)).congr
-      fun ⟨⟨q, w⟩, x⟩ _ ↦ by
-        rw [hamiltonianVectorFieldInChartAt_uncurry, hamiltonianVectorFieldInChartAt_rescale]
-        simp only [g, Pi.smul_apply', Function.comp_apply, hamiltonianVectorFieldInChartAt_uncurry])
-    (((continuous_fst.fst.snd.continuousOn).smul (hXt.comp hg.continuousOn hgC)).congr
-      fun ⟨⟨q, w⟩, x⟩ _ ↦ by
-        rw [hamiltonianVectorFieldInChartAt_uncurry, hamiltonianVectorFieldInChartAt_rescale]
-        simp only [g, Pi.smul_apply', Function.comp_apply, hamiltonianVectorFieldInChartAt_uncurry])
+    (contDiffOn_zero.1 (Floer.contDiffOn_almostComplexInChartAt_rescale (contDiffOn_zero.2 hJ) hgC))
+    (contDiffOn_zero.1 (contDiffOn_hamiltonianVectorFieldInChartAt_rescale (contDiffOn_zero.2 hXs)
+      hgC))
+    (contDiffOn_zero.1 (contDiffOn_hamiltonianVectorFieldInChartAt_rescale (contDiffOn_zero.2 hXt)
+      hgC))
     (fun q hq w hw _ _ ↦ hJt _ (hCD hq w hw) _) A
   exact ⟨C, closedBall_mem_nhds _ hδ, L, fun u p c ε w hq hw ↦
     hL (p := ((p, c), ε)) (u := fun w ↦ u (c + ε • w)) hq hw⟩

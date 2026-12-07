@@ -80,6 +80,8 @@ under the homeomorphisms `TauCeti.SmoothMappingTorus.homeomorphMappingTorus`.
   `TauCeti.SmoothMappingTorus.contMDiffAt_liftOfInvariant_mk`,
   `TauCeti.SmoothMappingTorus.contMDiff_liftOfInvariant`: the induced function takes the value
   `f x` at `[t, x]`, and it is `C^m` wherever `f` is.
+* `TauCeti.SmoothMappingTorus.mfderiv_liftOfInvariant_mfderiv_mk`: its differential at `[t, x]`,
+  after the differential of the fibre inclusion `x ↦ [t, x]`, is the differential of `f` at `x`.
 
 ## References
 
@@ -456,6 +458,17 @@ theorem contMDiff_liftOfInvariant (hs : ContMDiff I J m g) :
   intro z
   obtain ⟨⟨t, x⟩, rfl⟩ := uncurry_mk_surjective φ z
   exact contMDiffAt_liftOfInvariant_mk φ hm hg (hs x)
+
+/-- The differential of the function induced on the mapping torus, after the differential of the
+fibre inclusion `x ↦ [t, x]`, is the differential of the invariant function at `x`. -/
+theorem mfderiv_liftOfInvariant_mfderiv_mk (hm₀ : m ≠ 0) {t : ℝ} {x : M}
+    (hs : ContMDiffAt I J m g x) (v : TangentSpace I x) :
+    mfderiv (𝓘(ℝ).prod I) J (liftOfInvariant φ g hg) (mk φ t x)
+      (mfderiv I (𝓘(ℝ).prod I) (mk φ t) x v) = mfderiv I J g x v := by
+  have h := mfderiv_comp x ((contMDiffAt_liftOfInvariant_mk φ hm hg hs).mdifferentiableAt hm₀)
+    ((((contMDiff_mk φ t).of_le hm) x).mdifferentiableAt hm₀)
+  rw [show liftOfInvariant φ g hg ∘ mk φ t = g from funext (liftOfInvariant_mk φ hg t)] at h
+  exact (DFunLike.congr_fun h v).symm
 
 end Lift
 

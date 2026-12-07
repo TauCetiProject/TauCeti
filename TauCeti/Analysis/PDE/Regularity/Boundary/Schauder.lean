@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Boundary.VariableCoefficientDecay
 public import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Scaled
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
@@ -139,7 +140,7 @@ private theorem exists_gradient_ae_eq_sub_and_energyFormH1
     subset_closure (subset_univ _)
   rw [show ∇ (fun y => ⟪p, y⟫_ℝ) = fun _ => p from funext (gradient_inner_const_left p)] at hℓ
   refine ⟨W1p.restrictL hB u - ℓ, ?_, fun φ => ?_⟩
-  · rw [← W1p.gradientL_apply, map_sub, W1p.gradientL_apply, W1p.gradientL_apply]
+  · rw [map_sub]
     filter_upwards [Lp.coeFn_sub (W1p.gradient (W1p.restrictL hB u)) (W1p.gradient ℓ),
       W1p.gradient_restrictL_ae hB u, hℓ] with y h1 h2 h3
     rw [h1, Pi.sub_apply, h2, h3]

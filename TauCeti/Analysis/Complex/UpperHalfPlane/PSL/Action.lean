@@ -80,11 +80,12 @@ namespace UpperHalfPlane
 
 variable {R : Type*} [CommRing R] [Algebra R ℝ]
 
-instance : MeasurableConstSMul SL(2, R) ℍ where
-  measurable_const_smul g := by
+/-- Each special linear transformation acts continuously on the upper half-plane. -/
+instance : ContinuousConstSMul SL(2, R) ℍ where
+  continuous_const_smul g := by
     -- the `SL(2, R)`-action on `ℍ` is `MulAction.compHom` along `mapGL ℝ`
     simp only [MulAction.compHom_smul_def]
-    exact (continuous_const_smul (mapGL ℝ g)).measurable
+    exact continuous_const_smul (mapGL ℝ g)
 
 /-- `SL(2, R)` preserves the invariant measure on `ℍ` for any coefficients mapping to `ℝ`;
 the action factors through `GL(2, ℝ)`, whose invariance is Mathlib's. -/

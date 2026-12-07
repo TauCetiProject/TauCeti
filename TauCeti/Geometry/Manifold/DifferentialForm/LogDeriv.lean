@@ -72,8 +72,9 @@ in `TauCeti.Geometry.Manifold.DeRham.LogDeriv`.
   circle-valued map, a closed real `1`-form (`ContMDiffMap.mextDeriv_circleLogDeriv`) with
   `dlog u = i circleLogDeriv u`; it turns products into sums, its kernel on a connected manifold is
   the constants, `circleLogDeriv (exp (i f)) = df` for the map `ContMDiffMap.circleExp f`
-  (`ContMDiffMap.circleLogDeriv_circleExp`), and it vanishes on constant maps
-  (`ContMDiffMap.circleLogDeriv_const`).
+  (`ContMDiffMap.circleLogDeriv_circleExp`), it vanishes on constant maps
+  (`ContMDiffMap.circleLogDeriv_const`), and it is natural: `λ_{u ∘ f} = f^* λ_u`
+  (`ContMDiffMap.circleLogDeriv_comp`).
 
 ## References
 
@@ -528,6 +529,22 @@ theorem _root_.ContMDiffMap.circleLogDeriv_const (z : Circle) :
   apply Subtype.ext
   ext x v
   simp [ContMDiffMap.circleLogDeriv_apply]
+
+/-- **The real logarithmic derivative is natural**: for a smooth map `f`, the real logarithmic
+derivative of `u ∘ f` is the pullback along `f` of that of `u`. -/
+@[simp]
+theorem _root_.ContMDiffMap.circleLogDeriv_comp {E' H' M' : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M']
+    [ChartedSpace H' M'] [IsManifold I' 2 M'] (u : C^∞⟮I, M; 𝓡 1, Circle⟯)
+    (f : C^∞⟮I', M'; I, M⟯) :
+    (u.comp f).circleLogDeriv = SmoothForm.mpullback f f.contMDiff u.circleLogDeriv := by
+  refine Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun w ↦ ?_
+  have hu := (u.contMDiff_coe_circle (f x)).mdifferentiableAt (by simp)
+  have hf := (f.contMDiff x).mdifferentiableAt (by simp)
+  rw [SmoothForm.mpullback_apply, ContMDiffMap.circleLogDeriv_apply,
+    ContMDiffMap.circleLogDeriv_apply, mlogDeriv_apply, mlogDeriv_apply]
+  exact congrArg (fun z : ℂ ↦ ((u (f x) : ℂ)⁻¹ * z).im)
+    (mvfderiv_comp_apply (g := fun y ↦ (u y : ℂ)) x hu hf (w 0))
 
 end Circle
 

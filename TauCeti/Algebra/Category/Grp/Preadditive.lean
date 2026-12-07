@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Category.Grp.Preadditive
 public import Mathlib.Algebra.Module.Equiv.Basic
 
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
+
 /-!
 # Morphisms of abelian groups
 
@@ -17,6 +19,8 @@ public import Mathlib.Algebra.Module.Equiv.Basic
 A natural number `e` kills an abelian group `M` exactly when the endomorphism `e • 𝟙 M` vanishes
 (`AddCommGrpCat.nsmul_id_eq_zero_iff`). This is the analogue for `AddCommGrpCat` of
 `ModuleCat.nsmul_id_eq_zero_iff`.
+
+`AddCommGrpCat.sum_apply` evaluates a finite sum of morphisms in `AddCommGrpCat` pointwise.
 -/
 
 public section
@@ -44,5 +48,15 @@ theorem homLinearEquiv_symm_apply (f : M →ₗ[ℤ] N) :
 when `e • x = 0` for every element `x` of `M`. -/
 theorem nsmul_id_eq_zero_iff {M : AddCommGrpCat} {e : ℕ} : e • 𝟙 M = 0 ↔ ∀ x : M, e • x = 0 :=
   ⟨fun h x ↦ by simpa using ConcreteCategory.congr_hom h x, fun h ↦ by ext x; simpa using h x⟩
+
+/-- Evaluating a finite sum of morphisms in `AddCommGrpCat` at an element `x` yields the sum of
+their values at `x`. -/
+@[simp]
+theorem sum_apply {ι : Type*} {P Q : AddCommGrpCat.{u}} (s : Finset ι) (f : ι → (P ⟶ Q)) (x : P) :
+    (∑ i ∈ s, f i) x = ∑ i ∈ s, f i x := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih => simp [Finset.sum_insert ha, ih]
 
 end AddCommGrpCat

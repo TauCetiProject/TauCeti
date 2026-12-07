@@ -26,8 +26,11 @@ is the space `W^K` of `K`-invariants (`Representation.weightSpace_one`).
 For `f : G → A` the **Hecke operator** `ρ(f) = ∑_{g K} f(g) ρ(g)` sums over the left cosets of `K`,
 at chosen representatives (`Representation.heckeOperator`). On `W^K`, for `f` right `K`-invariant
 and supported on finitely many cosets, it does not depend on the representatives
-(`Representation.heckeOperator_apply_eq_sum`). The operator of a left translate of `f` is the
-translate of the operator (`Representation.heckeOperator_apply_comp_inv_mul`), operators compose by
+(`Representation.heckeOperator_apply_eq_sum`). Reindexing along a coset equivalence and an
+endomorphism matching scalar values and action on representatives transfers the operator
+unconditionally (`Representation.heckeOperator_apply_eq_map_of_equiv`), in particular the operator
+of a left translate of `f` is the translate of the operator
+(`Representation.heckeOperator_apply_comp_inv_mul`), operators compose by
 convolution of the functions (`Representation.heckeOperator_heckeOperator`), Hecke operators pulled
 back along homomorphisms with commuting images on supports commute
 (`Representation.commute_heckeOperator_comp`), the operator of a
@@ -111,27 +114,58 @@ theorem heckeOperator_apply_eq_sum (hf : ∀ g, ∀ k ∈ K, f (g * k) = f g)
     Finset.sum_image hr]
   simp [h_term]
 
+/-- Reindexing a Hecke operator on `W` along a coset equivalence `e : G' ⧸ K' ≃ G ⧸ K` and an
+endomorphism `L : Module.End A W` matching the scalar values and action on coset representatives.
+Holds unconditionally without a finite-support hypothesis. -/
+theorem heckeOperator_apply_eq_map_of_equiv {G' : Type*} [Group G']
+    {ρ' : Representation A G' W} {K' : Subgroup G'} {f' : G' → A} {v' : W}
+    (e : G' ⧸ K' ≃ G ⧸ K) (L : Module.End A W)
+    (hf_eq : ∀ q : G' ⧸ K', f' q.out = f (e q).out)
+    (hρ_eq : ∀ q : G' ⧸ K', ρ' q.out v' = L (ρ (e q).out v)) :
+    ρ'.heckeOperator K' f' v' = L (ρ.heckeOperator K f v) := by
+  have hsupp_eq : (support fun q : G' ⧸ K' ↦ f' q.out • ρ' q.out) =
+      e ⁻¹' (support fun q : G ⧸ K ↦ f q.out • ρ q.out) := by
+    ext q
+    simp only [mem_preimage, mem_support, ne_eq, not_iff_not, hf_eq q]
+    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+    · simpa [smul_mul_assoc, ← map_mul] using congrArg (· * ρ' q.out⁻¹ * ρ (e q).out) h
+    · simpa [smul_mul_assoc, ← map_mul] using congrArg (· * ρ (e q).out⁻¹ * ρ' q.out) h
+  rw [heckeOperator_def, heckeOperator_def]
+  by_cases hfin : (support fun q : G ⧸ K ↦ f q.out • ρ q.out).Finite
+  · have hfin' : (support fun q : G' ⧸ K' ↦ f' q.out • ρ' q.out).Finite :=
+      hsupp_eq ▸ hfin.preimage e.injective.injOn
+    rw [finsum_eq_sum _ hfin', finsum_eq_sum _ hfin, LinearMap.sum_apply, LinearMap.sum_apply,
+      map_sum]
+    refine Finset.sum_nbij e (fun q hq ↦ by simpa [hsupp_eq] using hq) e.injective.injOn
+      (fun q hq ↦ ⟨e.symm q, by simpa [hsupp_eq] using hq, e.apply_symm_apply q⟩)
+      fun q _ ↦ ?_
+    rw [LinearMap.smul_apply, LinearMap.smul_apply, map_smul, hf_eq, hρ_eq]
+  · have hinf' : ¬ (support fun q : G' ⧸ K' ↦ f' q.out • ρ' q.out).Finite := by
+      rw [hsupp_eq]
+      exact fun h ↦ hfin <| by
+        simpa [Set.image_preimage_eq _ e.surjective] using h.image e
+    rw [finsum_of_infinite_support hfin, finsum_of_infinite_support hinf', LinearMap.zero_apply,
+      LinearMap.zero_apply, map_zero]
+
 /-- On a `K`-invariant vector, the Hecke operator of a left translate `g ↦ f (x⁻¹ g)` is `ρ(x)`
-applied to the Hecke operator of `f`, for `f` right `K`-invariant with finite support modulo `K`. -/
+applied to the Hecke operator of `f`, for `f` right `K`-invariant, with no finite-support
+hypothesis. -/
 theorem heckeOperator_apply_comp_inv_mul (hf : ∀ g, ∀ k ∈ K, f (g * k) = f g)
-    (hf_fin : (support fun q : G ⧸ K ↦ f q.out).Finite) (hv : v ∈ weightSpace (ρ.comp K.subtype) 1)
-    (x : G) :
+    (hv : v ∈ weightSpace (ρ.comp K.subtype) 1) (x : G) :
     ρ.heckeOperator K (fun g ↦ f (x⁻¹ * g)) v = ρ x (ρ.heckeOperator K f v) := by
-  -- Both are finite sums over the cosets in the support of `f`, translated by `x`.
-  classical
-  have h_out (g : G) : f (g : G ⧸ K).out = f g := QuotientGroup.apply_out_mk hf g
-  have hcov (g : G) (hg : f g ≠ 0) : ∃ q ∈ hf_fin.toFinset, (q.out : G ⧸ K) = g :=
-    ⟨g, by simpa [h_out] using hg, QuotientGroup.out_eq' _⟩
-  have hinj : InjOn (fun q : G ⧸ K ↦ (q.out : G ⧸ K)) hf_fin.toFinset := fun q _ q' _ h ↦ by
-    simpa using h
-  rw [heckeOperator_apply_eq_sum hf hv (r := fun q : G ⧸ K ↦ q.out) hinj hcov,
-    heckeOperator_apply_eq_sum (s := hf_fin.toFinset) (r := fun q : G ⧸ K ↦ x * q.out)
-      (fun g k hk ↦ by rw [← mul_assoc, hf _ k hk]) hv (fun q _ q' _ h ↦ by simpa using h)
-      (fun g hg ↦ ⟨((x⁻¹ * g : G) : G ⧸ K), by simpa [h_out] using hg, by
-        obtain ⟨k, hk⟩ := QuotientGroup.mk_out_eq_mul K (x⁻¹ * g)
-        rw [QuotientGroup.eq, hk]
-        simp [mul_assoc]⟩)]
-  simp [map_sum, map_mul]
+  let e : Equiv.Perm (G ⧸ K) := MulAction.toPerm x⁻¹
+  have hmem (q : G ⧸ K) : (x * (e q).out)⁻¹ * q.out ∈ K := by
+    have h : ((x * (e q).out : G) : G ⧸ K) = q := by
+      rw [← smul_eq_mul, ← MulAction.Quotient.smul_coe, QuotientGroup.out_eq',
+        MulAction.toPerm_apply, smul_inv_smul]
+    exact QuotientGroup.eq.mp (by rw [h, QuotientGroup.out_eq'])
+  refine heckeOperator_apply_eq_map_of_equiv e (ρ x)
+    (fun q ↦ (QuotientGroup.apply_out_smul hf x⁻¹ q).symm) (fun q ↦ ?_)
+  have hvK : ρ ((x * (e q).out)⁻¹ * q.out) v = v := by
+    simpa using mem_weightSpace.mp hv ⟨_, hmem q⟩
+  conv_rhs =>
+    rw [← hvK, ← mul_apply_eq_comp, ← map_mul, ← mul_apply_eq_comp, ← map_mul, ← mul_assoc,
+      mul_inv_cancel, one_mul]
 
 /-- For `f` supported on finitely many cosets, the Hecke operator is the finite sum of
 `f(q.out) ρ(q.out)` over those cosets. -/
@@ -168,7 +202,7 @@ theorem heckeOperator_heckeOperator (hf : ∀ g, ∀ k ∈ K, f (g * k) = f g)
     heckeOperator_eq_sum hf'_fin, LinearMap.sum_apply, LinearMap.sum_apply]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   rw [LinearMap.smul_apply, LinearMap.smul_apply,
-    heckeOperator_apply_comp_inv_mul hf hf_fin hv]
+    heckeOperator_apply_comp_inv_mul hf hv]
 
 /-- If `a : H₁ →* G` and `b : H₂ →* G` have commuting images on the supports of `F₁ : H₁ → A` and
 `F₂ : H₂ → A`, then `Representation.heckeOperator (ρ.comp a) L₁ F₁` and
@@ -206,7 +240,7 @@ theorem heckeOperator_apply_mem_weightSpace {K' : Subgroup G} {χ' : K' →* A}
   have h_scale : ρ.heckeOperator K (fun g ↦ f ((k : G)⁻¹ * g)) = χ' k • ρ.heckeOperator K f := by
     simp only [heckeOperator_def, h_translate, mul_smul]
     exact (smul_finsum' _ (hf_fin.subset fun q hq ↦ left_ne_zero_of_smul hq)).symm
-  rw [MonoidHom.comp_apply, Subgroup.coe_subtype, ← heckeOperator_apply_comp_inv_mul hf hf_fin hv,
+  rw [MonoidHom.comp_apply, Subgroup.coe_subtype, ← heckeOperator_apply_comp_inv_mul hf hv,
     h_scale, LinearMap.smul_apply]
 
 /-- **Hecke operators commute with intertwiners.** A linear map `L` with `L ∘ ρ(g) = ρ'(g) ∘ L`

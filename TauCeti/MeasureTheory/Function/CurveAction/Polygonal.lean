@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.CurveAction.Basic
 public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Gluing
+import TauCeti.Analysis.SpecialFunctions.Hat
 
 /-!
 # Polygonal interpolation on a uniform grid and its action
@@ -87,11 +88,6 @@ theorem polygonalInterpolation_def (a h : ℝ) (N : ℕ) (x : ℕ → E) (t : �
       ∑ k ∈ Finset.range (N + 1), max 0 (1 - |t - (a + k * h)| / h) • x k :=
   (rfl)
 
-/-- A hat function vanishes at distance at least one step from its grid time. -/
-private lemma max_zero_one_sub_abs_div_eq_zero {s : ℝ} (hh : 0 < h) (hs : h ≤ |s|) :
-    max 0 (1 - |s| / h) = 0 :=
-  max_eq_left (by rw [sub_nonpos, le_div_iff₀ hh]; linarith)
-
 /-- **The affine formula on a cell.** On `[a + k * h, a + (k + 1) * h]`, for `k < N`, the
 polygonal interpolation is the affine segment from `x k` to `x (k + 1)`. -/
 theorem polygonalInterpolation_eq_of_mem_Icc (x : ℕ → E) (hh : 0 < h) (hk : k < N)
@@ -117,7 +113,7 @@ theorem polygonalInterpolation_eq_of_mem_Icc (x : ℕ → E) (hh : 0 < h) (hk : 
     abel
   · -- Every other hat function vanishes on the cell.
     intro j _ hj
-    rw [max_zero_one_sub_abs_div_eq_zero hh, zero_smul]
+    rw [max_zero_one_sub_abs_div_eq_zero_of_le hh, zero_smul]
     rcases lt_or_gt_of_ne hj.1 with hjk | hjk
     · have hcast : ((j : ℝ) + 1) * h ≤ k * h :=
         mul_le_mul_of_nonneg_right (by exact_mod_cast hjk) hh.le
@@ -135,7 +131,7 @@ theorem polygonalInterpolation_apply_grid (x : ℕ → E) (hh : 0 < h) (hk : k �
   rw [polygonalInterpolation_def, Finset.sum_eq_single k
     (fun j _ hj ↦ ?_) (fun h' ↦ absurd (Finset.mem_range.2 (by omega)) h')]
   · simp
-  · rw [max_zero_one_sub_abs_div_eq_zero hh, zero_smul]
+  · rw [max_zero_one_sub_abs_div_eq_zero_of_le hh, zero_smul]
     have hkj : 1 ≤ |(k : ℝ) - j| := by
       rcases lt_or_gt_of_ne hj with hjk | hjk
       · rw [abs_of_nonneg (by simp [hjk.le])]

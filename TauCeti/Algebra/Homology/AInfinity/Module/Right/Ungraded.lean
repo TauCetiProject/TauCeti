@@ -11,6 +11,7 @@ public import TauCeti.Algebra.CharP.Two
 public import TauCeti.Algebra.Homology.DG.Ungraded
 import Mathlib.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Data.Fin.StrictMono
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Data.Matrix.Update
@@ -65,7 +66,13 @@ Two constructions are developed, together with strict units.
   (`TauCeti.UngradedAInfinityRightModule.matrix`): `m_{n+1}(φ, F₁, …, Fₙ)` has `z`-component the
   sum, over the paths `x₀ → x₁ → ⋯ → xₙ = z` in `X`, of `m_{n+1}(φ x₀, F₁ x₀ x₁, …, Fₙ xₙ₋₁ xₙ)`
   (`TauCeti.UngradedAInfinityRightModule.matrixAct`). The composite terms concatenate paths and the
-  product terms insert a vertex into a path. If no matrix has an entry into the range of an
+  product terms insert a vertex into a path. These path sums make sense for any family of
+  multilinear maps (`TauCeti.ungradedMatrixAct`), and the terms of the relations of the path sums
+  are the sums over paths of the terms of the relations of the family
+  (`TauCeti.ungradedStasheffComp_ungradedMatrixAct`,
+  `TauCeti.ungradedStasheffDiff_ungradedMatrixAct`,
+  `TauCeti.ungradedStasheffMul_ungradedMatrixAct`), which also gives the matrix bimodule of an
+  `A∞` bimodule. If no matrix has an entry into the range of an
   embedding `Y → X` from outside it, the components of the operations on that range are those of
   the matrix module of `Y` (`TauCeti.UngradedAInfinityRightModule.matrixAct_apply_of_injective`);
   if no matrix has an entry out of the range, the same holds on row vectors supported on the range
@@ -73,8 +80,12 @@ Two constructions are developed, together with strict units.
   For block upper-triangular matrices on `X ⊕ Y`, paths never return from `Y` to `X`; this
   restricts the operations to `X` and to `Y`
   (`TauCeti.UngradedAInfinityRightModule.matrixAct_apply_inl`,
-  `TauCeti.UngradedAInfinityRightModule.matrixAct_sumElim_zero_apply_inr`), and a path from `X` to
-  `Y` crosses the off-diagonal block exactly once
+  `TauCeti.UngradedAInfinityRightModule.matrixAct_sumElim_zero_apply_inr`). These restrictions hold
+  for the path sums `TauCeti.ungradedMatrixAct` of any multilinear family
+  (`TauCeti.ungradedMatrixAct_apply_of_injective`, `TauCeti.ungradedMatrixAct_apply_inl`,
+  `TauCeti.ungradedMatrixAct_eq_zero_and_eq_zero_of_fromBlocks_eq_zero`), such as the operations
+  of an `A∞` bimodule with fixed left inputs. A path from `X` to `Y` crosses the off-diagonal
+  block exactly once
   (`TauCeti.UngradedAInfinityRightModule.sum_matrixAct_update_fromBlocks_apply_inr`). On a product
   `Y × X`, a path is a path in `X` together with one in `Y`, so the matrix module of `Y × X` is
   the matrix module over `X` of the matrix module of `Y`
@@ -93,6 +104,10 @@ Two constructions are developed, together with strict units.
   `z`-component of the twisted differential is fixed by `m₂(·, ι s)` as soon as `ι s` is a right
   unit for the column `z` of `β` and fixes the `z`-component of the input; see
   `TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.act_one_matrix_twistedDifferential_apply`.
+* **Submodules.** A submodule preserved by every operation is again an `A∞` right module with the
+  restricted operations (`TauCeti.UngradedAInfinityRightModule.restrict`), strictly unital when the
+  module is. This is how the box tensor product over the idempotents arises from the box tensor
+  product on all row vectors.
 
 Twisting the matrix module by the coefficient matrix of a type `D` structure gives the box tensor
 product of bordered Heegaard Floer homology; see `TauCeti.LowDimTopology.Bordered.TypeA.Basic`.
@@ -103,8 +118,11 @@ product of bordered Heegaard Floer homology; see `TauCeti.LowDimTopology.Bordere
 * `TauCeti.ungradedStasheffCompMultilinear`, `TauCeti.ungradedStasheffDiffMultilinear`,
   `TauCeti.ungradedStasheffMulMultilinear`: the terms of the `A∞` relations as multilinear maps
   in the algebra inputs.
+* `TauCeti.UngradedAInfinityRightModule.restrict`: the restriction to a submodule preserved by the
+  operations.
 * `TauCeti.UngradedAInfinityRightModule.twistedDifferential`: the differential twisted by an
   element of the algebra.
+* `TauCeti.ungradedMatrixAct`: the sums of a multilinear map along the paths of matrices.
 * `TauCeti.UngradedAInfinityRightModule.matrixAct` and
   `TauCeti.UngradedAInfinityRightModule.matrix`: the `A∞` module of row vectors over the matrix
   algebra.
@@ -358,6 +376,364 @@ theorem ungradedStasheffMulMultilinear_apply (n : ℕ) (a : Fin n → A) :
 
 end StasheffTermsMultilinear
 
+/-! ### Sums over paths of a matrix algebra -/
+
+section MatrixPath
+
+variable (X : Type*) [Fintype X] [DecidableEq X] {M' M'' : Type*} [AddCommGroup M'] [Module R M']
+  [AddCommGroup M''] [Module R M'']
+
+/-- **Summing along paths.** A multilinear map `f : A^{⊗ n} → Hom(M, M')` gives the multilinear
+map `Matrix X X A^{⊗ n} → Hom(X → M, X → M')` sending `F₁, …, Fₙ` and a row vector `φ : X → M` to
+the row vector whose `z`-component is the sum, over the paths `x₀ → x₁ → ⋯ → xₙ = z` in `X`, of
+`f(F₁ x₀ x₁, …, Fₙ xₙ₋₁ xₙ)(φ x₀)` (`TauCeti.ungradedMatrixAct_apply`). It is linear in `f`.
+Applied to the operations of an `A∞` module it gives the operations of its matrix module
+(`TauCeti.UngradedAInfinityRightModule.matrixAct`), applied to those of an `A∞` bimodule, the
+operations of its matrix bimodule, and applied to the components of a morphism of `A∞` bimodules,
+those of the morphism of matrix bimodules. -/
+noncomputable def ungradedMatrixAct (n : ℕ) :
+    MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M') →ₗ[R]
+      MultilinearMap (RingHom.id R) (fun _ : Fin n => Matrix X X A) ((X → M) →ₗ[R] X → M') where
+  toFun f := ∑ x : Fin (n + 1) → X,
+    (LinearMap.llcomp R (X → M) M' (X → M') (LinearMap.single R (fun _ => M') (x (Fin.last n))) ∘ₗ
+      LinearMap.lcomp R M' (LinearMap.proj (x 0))).compMultilinearMap
+      (f.compLinearMap fun l => Matrix.entryLinearMap R A (x l.castSucc) (x l.succ))
+  map_add' f g := by
+    ext F φ : 2
+    simp [sum_add_distrib]
+  map_smul' c f := by
+    ext F φ : 2
+    simp [smul_sum]
+
+/-- The `z`-component of the path sum of `f` at `F₁, …, Fₙ` and `φ` is the sum over the paths
+`x₀ → ⋯ → xₙ = z` of `f(F₁ x₀ x₁, …, Fₙ xₙ₋₁ xₙ)(φ x₀)`. -/
+theorem ungradedMatrixAct_apply (n : ℕ)
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'))
+    (F : Fin n → Matrix X X A) (φ : X → M) (z : X) :
+    ungradedMatrixAct X n f F φ z = ∑ x : Fin (n + 1) → X,
+      if x (Fin.last n) = z then f (fun l => F l (x l.castSucc) (x l.succ)) (φ (x 0)) else 0 := by
+  simp only [ungradedMatrixAct, LinearMap.coe_mk, AddHom.coe_mk, _root_.sum_apply,
+    LinearMap.sum_apply, Finset.sum_apply, LinearMap.compMultilinearMap_apply,
+    MultilinearMap.compLinearMap_apply, LinearMap.coe_comp, Function.comp_apply,
+    LinearMap.lcomp_apply, LinearMap.llcomp_apply, LinearMap.coe_single, LinearMap.coe_proj,
+    Function.eval, Matrix.entryLinearMap_apply, Pi.single_apply, eq_comm]
+
+/-- **Composing path sums.** The `z`-component of the path sum of `g` at `G₁, …, Gⱼ` applied to
+the path sum of `f` at `F₁, …, Fᵢ` and `φ` is the sum over the paths `w₀ → ⋯ → wᵢ₊ⱼ = z` of
+`g(G₁ wᵢ wᵢ₊₁, …)(f(F₁ w₀ w₁, …)(φ w₀))`. -/
+theorem ungradedMatrixAct_ungradedMatrixAct_apply {i j n : ℕ} (h : i + j = n)
+    (g : MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M' →ₗ[R] M''))
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin i => A) (M →ₗ[R] M'))
+    (G : Fin j → Matrix X X A) (F : Fin i → Matrix X X A) (φ : X → M) (z : X) :
+    ungradedMatrixAct X j g G (ungradedMatrixAct X i f F φ) z = ∑ w : Fin (n + 1) → X,
+      if w (Fin.last n) = z then
+        g (fun l => G l (w ⟨i + l, by have := l.isLt; omega⟩)
+          (w ⟨i + l + 1, by have := l.isLt; omega⟩))
+          (f (fun l => F l (w ⟨l, by have := l.isLt; omega⟩)
+            (w ⟨l + 1, by have := l.isLt; omega⟩)) (φ (w 0)))
+      else 0 := by
+  simp only [ungradedMatrixAct_apply]
+  exact MultilinearMap.sum_ite_apply_sum_ite_eq_sum h g f G F φ z
+
+section Comp
+
+variable (act : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M))
+
+/-- The composite terms of the path sums of a family are sums over paths of its composite
+terms. -/
+theorem ungradedStasheffComp_ungradedMatrixAct (n : ℕ) (F : Fin n → Matrix X X A) (φ : X → M)
+    (z : X) :
+    ungradedStasheffComp (fun k => ungradedMatrixAct X k (act k)) n F φ z =
+      ∑ x : Fin (n + 1) → X, if x (Fin.last n) = z then
+        ungradedStasheffComp act n (fun l => F l (x l.castSucc) (x l.succ)) (φ (x 0))
+      else 0 := by
+  simp only [ungradedStasheffComp, Finset.sum_apply]
+  rw [sum_congr rfl fun k _ => ungradedMatrixAct_ungradedMatrixAct_apply X
+    (Nat.add_sub_of_le (Nat.lt_succ_iff.mp k.isLt)) _ _ _ _ φ z, sum_comm]
+  refine sum_congr rfl fun x _ => ?_
+  split_ifs
+  · rfl
+  · simp
+
+end Comp
+
+variable (act : (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'))
+
+/-- The differential terms of the path sums of a family, for the entrywise differential, are sums
+over paths of its differential terms. -/
+theorem ungradedStasheffDiff_ungradedMatrixAct (d : A →ₗ[R] A) (n : ℕ) (F : Fin n → Matrix X X A)
+    (φ : X → M) (z : X) :
+    ungradedStasheffDiff (fun k => ungradedMatrixAct X k (act k))
+        (d.mapMatrix : Matrix X X A →ₗ[R] Matrix X X A) n F φ z =
+      ∑ x : Fin (n + 1) → X, if x (Fin.last n) = z then
+        ungradedStasheffDiff act d n (fun l => F l (x l.castSucc) (x l.succ)) (φ (x 0))
+      else 0 := by
+  simp only [ungradedStasheffDiff_apply, Finset.sum_apply, ungradedMatrixAct_apply,
+    Matrix.update_apply_path, LinearMap.mapMatrix_apply, Matrix.map_apply]
+  rw [sum_comm]
+  refine sum_congr rfl fun x _ => ?_
+  split_ifs <;> simp
+
+/-- The product terms of the path sums of a family are sums over paths of its product terms: a
+product `Fₗ Fₗ₊₁` of matrices sums over the intermediate vertex of the path. -/
+theorem ungradedStasheffMul_ungradedMatrixAct (n : ℕ) (F : Fin n → Matrix X X A) (φ : X → M)
+    (z : X) :
+    ungradedStasheffMul (fun k => ungradedMatrixAct X k (act k)) n F φ z =
+      ∑ x : Fin (n + 1) → X, if x (Fin.last n) = z then
+        ungradedStasheffMul act n (fun l => F l (x l.castSucc) (x l.succ)) (φ (x 0))
+      else 0 := by
+  cases n with
+  | zero => simp
+  | succ n =>
+    simp only [ungradedStasheffMul_succ_apply, Finset.sum_apply, ungradedMatrixAct_apply]
+    have hR (w : Fin (n + 2) → X) :
+        (if w (Fin.last (n + 1)) = z then ∑ l : Fin n,
+          act n (Fin.contractNth l.castSucc (· * ·) fun k => F k (w k.castSucc) (w k.succ))
+            (φ (w 0)) else 0) =
+        ∑ l : Fin n, if w (Fin.last (n + 1)) = z then
+          act n (Fin.contractNth l.castSucc (· * ·) fun k => F k (w k.castSucc) (w k.succ))
+            (φ (w 0)) else 0 := by
+      split_ifs <;> simp
+    rw [sum_congr rfl fun w _ => hR w]
+    conv_rhs => rw [sum_comm]
+    refine sum_congr rfl fun l _ => ?_
+    refine Eq.trans ?_ (Fintype.sum_equiv (Fin.insertNthEquiv (fun _ => X) l.succ.castSucc) _ _
+      fun _ => rfl)
+    rw [Fintype.sum_prod_type, sum_comm]
+    refine sum_congr rfl fun x _ => ?_
+    have hp₀ : l.succ.castSucc ≠ 0 := by simp [Fin.ext_iff]
+    have hpl : l.succ.castSucc ≠ Fin.last (n + 1) := (Fin.castSucc_lt_last _).ne
+    simp only [Fin.insertNthEquiv_apply, Fin.contractNth_castSucc_insertNth_succ_castSucc (f := F),
+      Fin.insertNth_apply_zero_of_ne_zero hp₀, Fin.insertNth_apply_last_of_ne_last hpl]
+    split_ifs
+    · have hx : (fun k => Fin.contractNth l.castSucc (· * ·) F k (x k.castSucc) (x k.succ)) =
+          Function.update (fun k => F (l.succ.succAbove k) (x k.castSucc) (x k.succ)) l
+            (∑ v, F l.castSucc (x l.castSucc) v * F l.succ v (x l.succ)) := by
+        funext k
+        rcases eq_or_ne k l with rfl | hk
+        · rw [Function.update_self, Fin.contractNth_apply_of_eq _ _ _ _ rfl, Matrix.mul_apply]
+        · rw [Function.update_of_ne hk]
+          rcases hk.lt_or_gt with h | h
+          · rw [Fin.contractNth_apply_of_lt _ _ _ _ h,
+              Fin.succAbove_of_castSucc_lt _ _ (by simpa using h.le)]
+          · rw [Fin.contractNth_apply_of_gt _ _ _ _ h,
+              Fin.succAbove_of_le_castSucc _ _ (by simpa using h)]
+      conv_lhs => rw [hx]
+      rw [MultilinearMap.map_update_sum, LinearMap.sum_apply]
+    · simp
+
+/-- **Path sums along height-increasing matrices vanish.** If a height `h` on `X` strictly
+increases along every nonzero entry of each of `F₁, …, Fₙ`, and `n` exceeds every height, then the
+path sum of `f` at `F₁, …, Fₙ` is zero: every path `x₀ → ⋯ → xₙ` meets a zero entry. -/
+theorem ungradedMatrixAct_eq_zero_of_lt (h : X → ℕ) {n : ℕ} (hn : univ.sup h < n)
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M'))
+    {F : Fin n → Matrix X X A} (hF : ∀ l x y, F l x y ≠ 0 → h x < h y) :
+    ungradedMatrixAct X n f F = 0 := by
+  refine LinearMap.ext fun φ => funext fun z => ?_
+  simp only [ungradedMatrixAct_apply, LinearMap.zero_apply, Pi.zero_apply]
+  refine sum_eq_zero fun x _ => ?_
+  -- Some entry along the path `x` vanishes, since the height cannot increase `n` times.
+  obtain ⟨l, hl⟩ : ∃ l : Fin n, F l (x l.castSucc) (x l.succ) = 0 := by
+    by_contra hne
+    push Not at hne
+    have hx : StrictMono (h ∘ x) := Fin.strictMono_iff_lt_succ.mpr fun l => hF l _ _ (hne l)
+    exact hn.not_ge hx.le_univ_sup_nat
+  rw [f.map_coord_zero l hl, LinearMap.zero_apply, ite_self]
+
+end MatrixPath
+
+/-! ### Path sums along block upper-triangular matrices -/
+
+section MatrixPathBlock
+
+variable {X Y : Type*} [Fintype X] [DecidableEq X] [Fintype Y] [DecidableEq Y]
+
+/-- **Restricting path sums along an embedding.** Let `e : Y → X` be injective, and suppose that
+no matrix `Fᵢ` on `X` has a nonzero entry into the range of `e` from outside it. Then no path
+ending in the range of `e` leaves it, so the components at the points `e z` of the path sum of `f`
+at `F₁, …, Fₙ` and `φ` are those of the path sum of `f` over `Y` at `φ ∘ e`, along the matrices
+`Pᵢ` that the `Fᵢ` restrict to. -/
+theorem ungradedMatrixAct_apply_of_injective {n : ℕ}
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M)) {e : Y → X}
+    (he : Function.Injective e)
+    (F : Fin n → Matrix X X A) (P : Fin n → Matrix Y Y A)
+    (hP : ∀ l a b, F l (e a) (e b) = P l a b)
+    (hF : ∀ l a b, a ∉ Set.range e → F l a (e b) = 0) (φ : X → M) (z : Y) :
+    ungradedMatrixAct X n f F φ (e z) = ungradedMatrixAct Y n f P (φ ∘ e) z := by
+  rw [ungradedMatrixAct_apply, ungradedMatrixAct_apply]
+  refine (Fintype.sum_of_injective (fun y => e ∘ y)
+    (fun y y' h => funext fun k => he (congrFun h k)) _ _ (fun x hx => ?_)
+    fun y => by simp [he.eq_iff, hP]).symm
+  split_ifs with hz
+  · -- A path ending in the range of `e` and leaving it steps into the range from outside.
+    obtain ⟨l, hl⟩ : ∃ l : Fin n, F l (x l.castSucc) (x l.succ) = 0 := by
+      by_contra! hne
+      have hmem (k : Fin (n + 1)) : x k ∈ Set.range e := by
+        induction k using Fin.reverseInduction with
+        | last => exact ⟨z, hz.symm⟩
+        | cast k ih =>
+          by_contra hk
+          obtain ⟨b, hb⟩ := ih
+          exact hne k (by rw [← hb]; exact hF k _ b hk)
+      exact hx ⟨fun k => (hmem k).choose, funext fun k => (hmem k).choose_spec⟩
+    rw [f.map_coord_zero l hl, LinearMap.zero_apply]
+  · rfl
+
+/-- **Restricting path sums along an embedding, on supported row vectors.** Let `e : Y → X` be
+injective, and suppose that no matrix `Fᵢ` on `X` has a nonzero entry from the range of `e` to
+outside it. Then a path starting in the range of `e` stays there, so on a row vector `φ` vanishing
+outside the range of `e`, the components at the points `e z` of the path sum of `f` at
+`F₁, …, Fₙ` and `φ` are those of the path sum of `f` over `Y` at `φ ∘ e`, along the matrices `Pᵢ`
+that the `Fᵢ` restrict to. -/
+theorem ungradedMatrixAct_apply_of_injective_of_forall_notMem_range {n : ℕ}
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M)) {e : Y → X}
+    (he : Function.Injective e) (F : Fin n → Matrix X X A) (P : Fin n → Matrix Y Y A)
+    (hP : ∀ l a b, F l (e a) (e b) = P l a b)
+    (hF : ∀ l a b, b ∉ Set.range e → F l (e a) b = 0) {φ : X → M}
+    (hφ : ∀ a, a ∉ Set.range e → φ a = 0) (z : Y) :
+    ungradedMatrixAct X n f F φ (e z) = ungradedMatrixAct Y n f P (φ ∘ e) z := by
+  rw [ungradedMatrixAct_apply, ungradedMatrixAct_apply]
+  refine (Fintype.sum_of_injective (fun y => e ∘ y)
+    (fun y y' h => funext fun k => he (congrFun h k)) _ _ (fun x hx => ?_)
+    fun y => by simp [he.eq_iff, hP]).symm
+  split_ifs with hz
+  · by_cases hx0 : x 0 ∈ Set.range e
+    swap
+    · rw [hφ _ hx0, map_zero]
+    -- A path starting in the range of `e` and leaving it steps out of the range.
+    obtain ⟨l, hl⟩ : ∃ l : Fin n, F l (x l.castSucc) (x l.succ) = 0 := by
+      by_contra! hne
+      have hmem (k : Fin (n + 1)) : x k ∈ Set.range e := by
+        induction k using Fin.induction with
+        | zero => exact hx0
+        | succ k ih =>
+          by_contra hk
+          obtain ⟨a, ha⟩ := ih
+          exact hne k (by rw [← ha]; exact hF k a _ hk)
+      exact hx ⟨fun k => (hmem k).choose, funext fun k => (hmem k).choose_spec⟩
+    rw [f.map_coord_zero l hl, LinearMap.zero_apply]
+  · rfl
+
+/-- **Restricting path sums to the first summand.** If no matrix `Fᵢ` on `X ⊕ Y` has a
+nonzero entry from `Y` to `X`, then no path ending in `X` passes through `Y`, so the
+`X`-components of the path sum of `f` at `F₁, …, Fₙ` and `φ` are those of the path sum of `f`
+over `X` at the `X`-components of `φ` and the `X × X` blocks of the `Fᵢ`. -/
+theorem ungradedMatrixAct_apply_inl {n : ℕ}
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M))
+    (F : Fin n → Matrix (X ⊕ Y) (X ⊕ Y) A)
+    (hF : ∀ l a b, F l (Sum.inr a) (Sum.inl b) = 0) (φ : X ⊕ Y → M) (z : X) :
+    ungradedMatrixAct (X ⊕ Y) n f F φ (Sum.inl z) =
+      ungradedMatrixAct X n f (fun l => (F l).toBlocks₁₁) (φ ∘ Sum.inl) z :=
+  ungradedMatrixAct_apply_of_injective f Sum.inl_injective F _ (fun _ _ _ => rfl)
+    (fun l a b ha => by
+      rcases a with a | a
+      · exact absurd ⟨a, rfl⟩ ha
+      · exact hF l a b) φ z
+
+/-- **Restricting path sums to the second summand.** If no matrix `Fᵢ` on `X ⊕ Y` has a
+nonzero entry from `Y` to `X`, then a path starting in `Y` stays in `Y`, so on row vectors
+supported on `Y` the `Y`-components of the path sum of `f` at `F₁, …, Fₙ` are those of the path
+sum of `f` over `Y` along the `Y × Y` blocks of the `Fᵢ`. -/
+theorem ungradedMatrixAct_sumElim_zero_apply_inr {n : ℕ}
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M))
+    (F : Fin n → Matrix (X ⊕ Y) (X ⊕ Y) A)
+    (hF : ∀ l a b, F l (Sum.inr a) (Sum.inl b) = 0) (ψ : Y → M) (z : Y) :
+    ungradedMatrixAct (X ⊕ Y) n f F (Sum.elim 0 ψ) (Sum.inr z) =
+      ungradedMatrixAct Y n f (fun l => (F l).toBlocks₂₂) ψ z :=
+  ungradedMatrixAct_apply_of_injective_of_forall_notMem_range f Sum.inr_injective F _
+    (fun _ _ _ => rfl)
+    (fun l a b hb => by
+      rcases b with b | b
+      · exact hF l a b
+      · exact absurd ⟨b, rfl⟩ hb)
+    (fun a ha => by
+      rcases a with a | a
+      · rfl
+      · exact absurd ⟨a, rfl⟩ ha) z
+
+/-- **Path sums along the diagonal blocks.** If the path sum of `f` along the block
+upper-triangular matrix `fromBlocks δ G 0 δ'` on `X ⊕ Y` vanishes, so do its path sums along `δ`
+over `X` and along `δ'` over `Y`: they are its components at `X` on row vectors supported on `X`,
+and at `Y` on row vectors supported on `Y`. -/
+theorem ungradedMatrixAct_eq_zero_and_eq_zero_of_fromBlocks_eq_zero {n : ℕ}
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M)) {δ : Matrix X X A}
+    {δ' : Matrix Y Y A} {G : Matrix X Y A}
+    (h : ungradedMatrixAct (X ⊕ Y) n f (fun _ => Matrix.fromBlocks δ G 0 δ') = 0) :
+    ungradedMatrixAct X n f (fun _ => δ) = 0 ∧ ungradedMatrixAct Y n f (fun _ => δ') = 0 := by
+  refine ⟨LinearMap.ext fun φ => funext fun z => ?_, LinearMap.ext fun ψ => funext fun z => ?_⟩
+  · have h' := ungradedMatrixAct_apply_inl f (fun _ => Matrix.fromBlocks δ G 0 δ')
+      (fun _ _ _ => by simp) (Sum.elim φ 0) z
+    simp only [h, Matrix.toBlocks_fromBlocks₁₁, Sum.elim_comp_inl] at h'
+    simpa using h'.symm
+  · have h' := ungradedMatrixAct_sumElim_zero_apply_inr f (fun _ => Matrix.fromBlocks δ G 0 δ')
+      (fun _ _ _ => by simp) ψ z
+    simp only [h, Matrix.toBlocks_fromBlocks₂₂] at h'
+    simpa using h'.symm
+
+/-- **Inserting an off-diagonal block.** Let `δ` and `δ'` be matrices on `X` and `Y`, and `F`
+and `G` matrices from `X` to `Y`. On row vectors supported on `X`, the `Y`-components of the path
+sum of `f` at `C_G, …, C_G` for the block upper-triangular matrix `C_G = fromBlocks δ G 0 δ'` are
+the sum, over the slots `l`, of the path sums of `f` at `C_F, …, C_F, fromBlocks 0 G 0 0, C_F, …,
+C_F` with `fromBlocks 0 G 0 0` in slot `l`: a path from `X` to `Y` steps from `X` to `Y` exactly
+once, through an entry of `G`, while its other steps see only `δ` and `δ'`. -/
+theorem sum_ungradedMatrixAct_update_fromBlocks_apply_inr {n : ℕ}
+    (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M)) (δ : Matrix X X A)
+    (δ' : Matrix Y Y A) (F G : Matrix X Y A) (φ : X → M) (z : Y) :
+    ∑ l : Fin n, ungradedMatrixAct (X ⊕ Y) n f
+        (Function.update (fun _ => Matrix.fromBlocks δ F 0 δ') l (Matrix.fromBlocks 0 G 0 0))
+        (Sum.elim φ 0) (Sum.inr z) =
+      ungradedMatrixAct (X ⊕ Y) n f (fun _ => Matrix.fromBlocks δ G 0 δ') (Sum.elim φ 0)
+        (Sum.inr z) := by
+  set C : Matrix (X ⊕ Y) (X ⊕ Y) A := Matrix.fromBlocks δ F 0 δ'
+  set E : Matrix (X ⊕ Y) (X ⊕ Y) A := Matrix.fromBlocks 0 G 0 0
+  simp only [ungradedMatrixAct_apply, Matrix.update_apply_path]
+  rw [sum_comm]
+  refine sum_congr rfl fun x _ => ?_
+  split_ifs with hz
+  swap
+  · simp
+  rcases hx0 : x 0 with a | b
+  swap
+  · simp
+  by_cases hback : ∃ l : Fin n, (x l.castSucc).isRight ∧ (x l.succ).isLeft
+  · -- A step from `Y` back to `X` sees a zero entry of every matrix involved.
+    obtain ⟨l, h₁, h₂⟩ := hback
+    obtain ⟨b, hb⟩ := Sum.isRight_iff.mp h₁
+    obtain ⟨a', ha'⟩ := Sum.isLeft_iff.mp h₂
+    rw [f.map_coord_zero l (by simp [hb, ha']), LinearMap.zero_apply]
+    refine sum_eq_zero fun l' _ => ?_
+    rw [f.map_coord_zero l ?_, LinearMap.zero_apply]
+    rcases eq_or_ne l l' with rfl | hne
+    · simp [E, hb, ha']
+    · simp [Function.update_of_ne hne, C, hb, ha']
+  push Not at hback
+  obtain ⟨l₀, ⟨h₁, h₂⟩, huniq⟩ := Fin.existsUnique_isLeft_castSucc_and_isRight_succ x
+    (by simp [hx0]) (by simp [hz]) fun l h => by
+      by_contra h'
+      exact hback l h (by simpa using h')
+  -- Away from the crossing `l₀` the entries of `C_F`, `C_G` and `E` are the diagonal blocks.
+  have hoff (l : Fin n) (hl : l ≠ l₀) :
+      E (x l.castSucc) (x l.succ) = 0 ∧
+        C (x l.castSucc) (x l.succ) = Matrix.fromBlocks δ G 0 δ' (x l.castSucc) (x l.succ) := by
+    rcases hxl : x l.castSucc with a | b <;> rcases hxs : x l.succ with a' | b'
+    · simp [E, C]
+    · exact absurd (huniq l ⟨by simp [hxl], by simp [hxs]⟩) hl
+    · simp [E, C]
+    · simp [E, C]
+  rw [sum_eq_single l₀ (fun l _ hl => by
+      rw [f.map_coord_zero l (by rw [Function.update_self]; exact (hoff l hl).1),
+        LinearMap.zero_apply]) (by simp)]
+  congr 2
+  funext t
+  rcases eq_or_ne t l₀ with rfl | ht
+  · obtain ⟨a, ha⟩ := Sum.isLeft_iff.mp h₁
+    obtain ⟨b, hb⟩ := Sum.isRight_iff.mp h₂
+    simp [E, ha, hb]
+  · rw [Function.update_of_ne ht, (hoff t ht).2]
+
+
+end MatrixPathBlock
+
 /-- An **ungraded `A∞` right module** over the algebra `A` with differential `d`. The operation
 `act n` is `m_{n+1} : M ⊗ A^{⊗ n} → M`, multilinear in the algebra inputs and linear in the module
 input, and the operations satisfy the `A∞` relation of every length `n`: the composite terms
@@ -389,6 +765,39 @@ theorem act_zero_act_zero (a b : Fin 0 → A) (m : M) : Mm.act 0 a (Mm.act 0 b m
   convert h using 2
   · exact congrArg (Mm.act 0) (Subsingleton.elim _ _)
   · exact congrArg (fun c => Mm.act 0 c m) (Subsingleton.elim _ _)
+
+/-- The operation `m₁` squares to zero, as a linear map, so it has a homology. -/
+@[simp]
+theorem act_zero_comp_act_zero (a b : Fin 0 → A) : Mm.act 0 a ∘ₗ Mm.act 0 b = 0 :=
+  LinearMap.ext (Mm.act_zero_act_zero a b)
+
+/-! ### Submodules preserved by the operations -/
+
+section Restrict
+
+variable (P : Submodule R M) (hP : ∀ n (a : Fin n → A), ∀ m ∈ P, Mm.act n a m ∈ P)
+
+/-- **The restriction of an `A∞` module to a submodule** `P` preserved by every operation: the
+operations of `M`, restricted to `P`, satisfy the relations of `M` on the elements of `P`. -/
+noncomputable def restrict : UngradedAInfinityRightModule d P where
+  act n :=
+    { toFun a := (Mm.act n a).restrict (hP n a)
+      map_update_add' a l x y := LinearMap.ext fun m => Subtype.ext (by simp)
+      map_update_smul' a l c x := LinearMap.ext fun m => Subtype.ext (by simp) }
+  stasheff n a m := Subtype.ext <| by
+    cases n with
+    | zero => simp [ungradedStasheffComp_def, ungradedStasheffDiff_apply]
+    | succ n =>
+      simpa [ungradedStasheffComp_def, ungradedStasheffDiff_apply,
+        ungradedStasheffMul_succ_apply] using Mm.stasheff (n + 1) a m
+
+/-- The operations of the restriction of `M` to `P` are those of `M`. -/
+@[simp]
+theorem coe_restrict_act_apply (n : ℕ) (a : Fin n → A) (m : P) :
+    ((Mm.restrict P hP).act n a m : M) = Mm.act n a m :=
+  (rfl)
+
+end Restrict
 
 /-! ### Twisting by a Maurer–Cartan element -/
 
@@ -496,13 +905,7 @@ theorem twistedDifferential_twistedDifferential_eq_sum [CharP R 2] {β : A} {U :
   simp only [LinearMap.sum_apply, map_sum]
   -- `∂^β ∘ ∂^β` is the sum of the composite terms of all lengths at most `2 K`.
   calc _ = ∑ i ∈ range K, ∑ j ∈ range K, f i j := rfl
-    _ = ∑ i ∈ range (2 * K + 1), ∑ j ∈ range (2 * K + 1 - i), f i j := by
-        rw [← sum_subset (range_subset_range.mpr (by omega : K ≤ 2 * K + 1)) fun i _ hi =>
-          sum_eq_zero fun j _ => hfi i j (by simpa using hi)]
-        refine sum_congr rfl fun i hi => ?_
-        exact sum_subset (range_subset_range.mpr (by simp at hi; omega)) fun j _ hj =>
-          hfj i j (by simpa using hj)
-    _ = _ := by rw [← sum_range_diag_flip, hrel]
+    _ = _ := by rw [← sum_range_triangle_two_mul_add_one K f hfi hfj, hrel]
 
 /-- **The twisted differential squares to zero.** Let `β` be a Maurer–Cartan element,
 `d β + β * β = 0`, over a ring of characteristic two, and suppose that `m_{n+1}` vanishes for
@@ -658,6 +1061,12 @@ theorem IsStrictlyUnital.act_one_twistedDifferential [CharP R 2] (hMm : Mm.IsStr
     | succ n => rw [hMm.act_one_act hs, hβ, Function.update_eq_self]
   · rw [finsum_of_infinite_support hfin, LinearMap.zero_apply, map_zero]
 
+/-- The restriction of a strictly unital module to a submodule is strictly unital. -/
+theorem IsStrictlyUnital.restrict (hMm : Mm.IsStrictlyUnital ι) (P : Submodule R M)
+    (hP : ∀ n (a : Fin n → A), ∀ m ∈ P, Mm.act n a m ∈ P) :
+    (Mm.restrict P hP).IsStrictlyUnital ι := fun _ hn _ _ _ hi =>
+  LinearMap.ext fun _ => Subtype.ext (by simp [hMm.act_eq_zero hn hi])
+
 end StrictUnit
 
 /-! ### The module of row vectors over the matrix algebra -/
@@ -669,24 +1078,22 @@ variable (X : Type*) [Fintype X] [DecidableEq X]
 /-- The operations of the **matrix module**: `m_{n+1}(φ, F₁, …, Fₙ)` sends a row vector
 `φ : X → M` to the row vector whose `z`-component is the sum, over the paths
 `x₀ → x₁ → ⋯ → xₙ = z` in `X`, of `m_{n+1}(φ x₀, F₁ x₀ x₁, …, Fₙ xₙ₋₁ xₙ)`
-(`TauCeti.UngradedAInfinityRightModule.matrixAct_apply`). -/
+(`TauCeti.UngradedAInfinityRightModule.matrixAct_apply`): the path sums
+`TauCeti.ungradedMatrixAct` of the operations of `M`. -/
 noncomputable def matrixAct (n : ℕ) :
     MultilinearMap (RingHom.id R) (fun _ : Fin n => Matrix X X A) ((X → M) →ₗ[R] X → M) :=
-  ∑ x : Fin (n + 1) → X,
-    (LinearMap.llcomp R (X → M) M (X → M) (LinearMap.single R (fun _ => M) (x (Fin.last n))) ∘ₗ
-      LinearMap.lcomp R M (LinearMap.proj (x 0))).compMultilinearMap
-      ((Mm.act n).compLinearMap fun l => Matrix.entryLinearMap R A (x l.castSucc) (x l.succ))
+  ungradedMatrixAct X n (Mm.act n)
+
+theorem matrixAct_def (n : ℕ) : Mm.matrixAct X n = ungradedMatrixAct X n (Mm.act n) :=
+  (rfl)
 
 /-- The `z`-component of `m_{n+1}(φ, F₁, …, Fₙ)` in the matrix module is the sum over the paths
 `x₀ → ⋯ → xₙ = z` of `m_{n+1}(φ x₀, F₁ x₀ x₁, …, Fₙ xₙ₋₁ xₙ)`. -/
 theorem matrixAct_apply (n : ℕ) (F : Fin n → Matrix X X A) (φ : X → M) (z : X) :
     Mm.matrixAct X n F φ z = ∑ x : Fin (n + 1) → X,
       if x (Fin.last n) = z then Mm.act n (fun l => F l (x l.castSucc) (x l.succ)) (φ (x 0))
-      else 0 := by
-  simp only [matrixAct, _root_.sum_apply, LinearMap.sum_apply, Finset.sum_apply,
-    LinearMap.compMultilinearMap_apply, MultilinearMap.compLinearMap_apply, LinearMap.coe_comp,
-    Function.comp_apply, LinearMap.lcomp_apply, LinearMap.llcomp_apply, LinearMap.coe_single,
-    LinearMap.coe_proj, Function.eval, Matrix.entryLinearMap_apply, Pi.single_apply, eq_comm]
+      else 0 :=
+  ungradedMatrixAct_apply X n (Mm.act n) F φ z
 
 /-- The `z`-component of `m_{n+1}(φ, F₁, …, Fₙ)` in the matrix module, for a row vector `φ`
 concentrated at `x₀`, is the sum over the paths `x₀ → ⋯ → xₙ = z` of
@@ -706,20 +1113,11 @@ theorem matrixAct_eq_zero_of_act_eq_zero {n : ℕ} (h : Mm.act n = 0) : Mm.matri
 
 /-- **Operations of the matrix module along height-increasing matrices vanish.** If a height
 `h` on `X` strictly increases along every nonzero entry of each of `F₁, …, Fₙ`, and `n` exceeds
-every height, then `m_{n+1}(·, F₁, …, Fₙ) = 0`: every path `x₀ → ⋯ → xₙ` meets a zero entry. -/
+every height, then `m_{n+1}(·, F₁, …, Fₙ) = 0`. -/
 theorem matrixAct_eq_zero_of_lt (h : X → ℕ) {n : ℕ} (hn : univ.sup h < n)
     {F : Fin n → Matrix X X A} (hF : ∀ l x y, F l x y ≠ 0 → h x < h y) :
-    Mm.matrixAct X n F = 0 := by
-  refine LinearMap.ext fun φ => funext fun z => ?_
-  simp only [Mm.matrixAct_apply, LinearMap.zero_apply, Pi.zero_apply]
-  refine sum_eq_zero fun x _ => ?_
-  -- Some entry along the path `x` vanishes, since the height cannot increase `n` times.
-  obtain ⟨l, hl⟩ : ∃ l : Fin n, F l (x l.castSucc) (x l.succ) = 0 := by
-    by_contra hne
-    push Not at hne
-    have hx : StrictMono (h ∘ x) := Fin.strictMono_iff_lt_succ.mpr fun l => hF l _ _ (hne l)
-    exact hn.not_ge hx.le_univ_sup_nat
-  rw [(Mm.act n).map_coord_zero l hl, LinearMap.zero_apply, ite_self]
+    Mm.matrixAct X n F = 0 :=
+  ungradedMatrixAct_eq_zero_of_lt X h hn (Mm.act n) hF
 
 /-- **Composing operations of the matrix module.** The `z`-component of
 `m_{j+1}(m_{i+1}(φ, F₁, …, Fᵢ), G₁, …, Gⱼ)` is the sum over the paths `w₀ → ⋯ → wᵢ₊ⱼ = z` of
@@ -732,81 +1130,8 @@ theorem matrixAct_matrixAct_apply {i j n : ℕ} (h : i + j = n) (G : Fin j → M
           (w ⟨i + l + 1, by have := l.isLt; omega⟩))
           (Mm.act i (fun l => F l (w ⟨l, by have := l.isLt; omega⟩)
             (w ⟨l + 1, by have := l.isLt; omega⟩)) (φ (w 0)))
-      else 0 := by
-  simp only [matrixAct_apply]
-  exact MultilinearMap.sum_ite_apply_sum_ite_eq_sum h (Mm.act j) (Mm.act i) G F φ z
-
-/-- The composite terms of the matrix module are sums over paths. -/
-private theorem stasheffComp_matrixAct (n : ℕ) (F : Fin n → Matrix X X A) (φ : X → M) (z : X) :
-    ungradedStasheffComp (Mm.matrixAct X) n F φ z = ∑ x : Fin (n + 1) → X,
-      if x (Fin.last n) = z then
-        ungradedStasheffComp Mm.act n (fun l => F l (x l.castSucc) (x l.succ)) (φ (x 0))
-      else 0 := by
-  simp only [ungradedStasheffComp, Finset.sum_apply]
-  rw [sum_congr rfl fun k _ => Mm.matrixAct_matrixAct_apply X
-    (Nat.add_sub_of_le (Nat.lt_succ_iff.mp k.isLt)) _ _ φ z, sum_comm]
-  refine sum_congr rfl fun x _ => ?_
-  split_ifs
-  · rfl
-  · simp
-
-/-- The differential terms of the matrix module are sums over paths. -/
-private theorem stasheffDiff_matrixAct (n : ℕ) (F : Fin n → Matrix X X A) (φ : X → M) (z : X) :
-    ungradedStasheffDiff (Mm.matrixAct X) (d.mapMatrix : Matrix X X A →ₗ[R] Matrix X X A) n F φ z =
-      ∑ x : Fin (n + 1) → X, if x (Fin.last n) = z then
-        ungradedStasheffDiff Mm.act d n (fun l => F l (x l.castSucc) (x l.succ)) (φ (x 0))
-      else 0 := by
-  simp only [ungradedStasheffDiff_apply, Finset.sum_apply, matrixAct_apply,
-    Matrix.update_apply_path, LinearMap.mapMatrix_apply, Matrix.map_apply]
-  rw [sum_comm]
-  refine sum_congr rfl fun x _ => ?_
-  split_ifs <;> simp
-
-/-- The product terms of the matrix module are sums over paths. -/
-private theorem stasheffMul_matrixAct (n : ℕ) (F : Fin n → Matrix X X A) (φ : X → M) (z : X) :
-    ungradedStasheffMul (Mm.matrixAct X) n F φ z = ∑ x : Fin (n + 1) → X,
-      if x (Fin.last n) = z then
-        ungradedStasheffMul Mm.act n (fun l => F l (x l.castSucc) (x l.succ)) (φ (x 0))
-      else 0 := by
-  cases n with
-  | zero => simp
-  | succ n =>
-    simp only [ungradedStasheffMul_succ_apply, Finset.sum_apply, matrixAct_apply]
-    have hR (w : Fin (n + 2) → X) :
-        (if w (Fin.last (n + 1)) = z then ∑ l : Fin n,
-          Mm.act n (Fin.contractNth l.castSucc (· * ·) fun k => F k (w k.castSucc) (w k.succ))
-            (φ (w 0)) else 0) =
-        ∑ l : Fin n, if w (Fin.last (n + 1)) = z then
-          Mm.act n (Fin.contractNth l.castSucc (· * ·) fun k => F k (w k.castSucc) (w k.succ))
-            (φ (w 0)) else 0 := by
-      split_ifs <;> simp
-    rw [sum_congr rfl fun w _ => hR w]
-    conv_rhs => rw [sum_comm]
-    refine sum_congr rfl fun l _ => ?_
-    refine Eq.trans ?_ (Fintype.sum_equiv (Fin.insertNthEquiv (fun _ => X) l.succ.castSucc) _ _
-      fun _ => rfl)
-    rw [Fintype.sum_prod_type, sum_comm]
-    refine sum_congr rfl fun x _ => ?_
-    have hp₀ : l.succ.castSucc ≠ 0 := by simp [Fin.ext_iff]
-    have hpl : l.succ.castSucc ≠ Fin.last (n + 1) := (Fin.castSucc_lt_last _).ne
-    simp only [Fin.insertNthEquiv_apply, Fin.contractNth_castSucc_insertNth_succ_castSucc (f := F),
-      Fin.insertNth_apply_zero_of_ne_zero hp₀, Fin.insertNth_apply_last_of_ne_last hpl]
-    split_ifs
-    · have hx : (fun k => Fin.contractNth l.castSucc (· * ·) F k (x k.castSucc) (x k.succ)) =
-          Function.update (fun k => F (l.succ.succAbove k) (x k.castSucc) (x k.succ)) l
-            (∑ v, F l.castSucc (x l.castSucc) v * F l.succ v (x l.succ)) := by
-        funext k
-        rcases eq_or_ne k l with rfl | hk
-        · rw [Function.update_self, Fin.contractNth_apply_of_eq _ _ _ _ rfl, Matrix.mul_apply]
-        · rw [Function.update_of_ne hk]
-          rcases hk.lt_or_gt with h | h
-          · rw [Fin.contractNth_apply_of_lt _ _ _ _ h,
-              Fin.succAbove_of_castSucc_lt _ _ (by simpa using h.le)]
-          · rw [Fin.contractNth_apply_of_gt _ _ _ _ h,
-              Fin.succAbove_of_le_castSucc _ _ (by simpa using h)]
-      conv_lhs => rw [hx]
-      rw [MultilinearMap.map_update_sum, LinearMap.sum_apply]
-    · simp
+      else 0 :=
+  ungradedMatrixAct_ungradedMatrixAct_apply X h (Mm.act j) (Mm.act i) G F φ z
 
 /-- The **matrix module**: the row vectors `X → M` form an ungraded `A∞` right module over the
 matrix algebra `Matrix X X A`, with the entrywise differential and the operations
@@ -816,8 +1141,9 @@ noncomputable def matrix :
   act := Mm.matrixAct X
   stasheff n F φ := by
     funext z
-    rw [Pi.add_apply, Pi.add_apply, Pi.zero_apply, stasheffComp_matrixAct, stasheffDiff_matrixAct,
-      stasheffMul_matrixAct, ← sum_add_distrib, ← sum_add_distrib]
+    rw [Pi.add_apply, Pi.add_apply, Pi.zero_apply, funext (Mm.matrixAct_def X),
+      ungradedStasheffComp_ungradedMatrixAct, ungradedStasheffDiff_ungradedMatrixAct,
+      ungradedStasheffMul_ungradedMatrixAct, ← sum_add_distrib, ← sum_add_distrib]
     refine sum_eq_zero fun x _ => ?_
     split_ifs
     · exact Mm.stasheff n _ _
@@ -914,25 +1240,8 @@ theorem matrixAct_apply_of_injective {n : ℕ} {e : Y → X} (he : Function.Inje
     (F : Fin n → Matrix X X A) (P : Fin n → Matrix Y Y A)
     (hP : ∀ l a b, F l (e a) (e b) = P l a b)
     (hF : ∀ l a b, a ∉ Set.range e → F l a (e b) = 0) (φ : X → M) (z : Y) :
-    Mm.matrixAct X n F φ (e z) = Mm.matrixAct Y n P (φ ∘ e) z := by
-  rw [matrixAct_apply, matrixAct_apply]
-  refine (Fintype.sum_of_injective (fun y => e ∘ y)
-    (fun y y' h => funext fun k => he (congrFun h k)) _ _ (fun x hx => ?_)
-    fun y => by simp [he.eq_iff, hP]).symm
-  split_ifs with hz
-  · -- A path ending in the range of `e` and leaving it steps into the range from outside.
-    obtain ⟨l, hl⟩ : ∃ l : Fin n, F l (x l.castSucc) (x l.succ) = 0 := by
-      by_contra! hne
-      have hmem (k : Fin (n + 1)) : x k ∈ Set.range e := by
-        induction k using Fin.reverseInduction with
-        | last => exact ⟨z, hz.symm⟩
-        | cast k ih =>
-          by_contra hk
-          obtain ⟨b, hb⟩ := ih
-          exact hne k (by rw [← hb]; exact hF k _ b hk)
-      exact hx ⟨fun k => (hmem k).choose, funext fun k => (hmem k).choose_spec⟩
-    rw [(Mm.act n).map_coord_zero l hl, LinearMap.zero_apply]
-  · rfl
+    Mm.matrixAct X n F φ (e z) = Mm.matrixAct Y n P (φ ∘ e) z :=
+  ungradedMatrixAct_apply_of_injective (Mm.act n) he F P hP hF φ z
 
 /-- **Restricting the matrix module along an embedding, on supported row vectors.** Let
 `e : Y → X` be injective, and suppose that no matrix `Fᵢ` on `X` has a nonzero entry from the range
@@ -945,28 +1254,8 @@ theorem matrixAct_apply_of_injective_of_forall_notMem_range {n : ℕ} {e : Y →
     (hP : ∀ l a b, F l (e a) (e b) = P l a b)
     (hF : ∀ l a b, b ∉ Set.range e → F l (e a) b = 0) {φ : X → M}
     (hφ : ∀ a, a ∉ Set.range e → φ a = 0) (z : Y) :
-    Mm.matrixAct X n F φ (e z) = Mm.matrixAct Y n P (φ ∘ e) z := by
-  rw [matrixAct_apply, matrixAct_apply]
-  refine (Fintype.sum_of_injective (fun y => e ∘ y)
-    (fun y y' h => funext fun k => he (congrFun h k)) _ _ (fun x hx => ?_)
-    fun y => by simp [he.eq_iff, hP]).symm
-  split_ifs with hz
-  · by_cases hx0 : x 0 ∈ Set.range e
-    swap
-    · rw [hφ _ hx0, map_zero]
-    -- A path starting in the range of `e` and leaving it steps out of the range.
-    obtain ⟨l, hl⟩ : ∃ l : Fin n, F l (x l.castSucc) (x l.succ) = 0 := by
-      by_contra! hne
-      have hmem (k : Fin (n + 1)) : x k ∈ Set.range e := by
-        induction k using Fin.induction with
-        | zero => exact hx0
-        | succ k ih =>
-          by_contra hk
-          obtain ⟨a, ha⟩ := ih
-          exact hne k (by rw [← ha]; exact hF k a _ hk)
-      exact hx ⟨fun k => (hmem k).choose, funext fun k => (hmem k).choose_spec⟩
-    rw [(Mm.act n).map_coord_zero l hl, LinearMap.zero_apply]
-  · rfl
+    Mm.matrixAct X n F φ (e z) = Mm.matrixAct Y n P (φ ∘ e) z :=
+  ungradedMatrixAct_apply_of_injective_of_forall_notMem_range (Mm.act n) he F P hP hF hφ z
 
 /-- **Restricting the matrix module to the first summand.** If no matrix `Fᵢ` on `X ⊕ Y` has a
 nonzero entry from `Y` to `X`, then no path ending in `X` passes through `Y`, so the
@@ -976,11 +1265,7 @@ theorem matrixAct_apply_inl {n : ℕ} (F : Fin n → Matrix (X ⊕ Y) (X ⊕ Y) 
     (hF : ∀ l a b, F l (Sum.inr a) (Sum.inl b) = 0) (φ : X ⊕ Y → M) (z : X) :
     Mm.matrixAct (X ⊕ Y) n F φ (Sum.inl z) =
       Mm.matrixAct X n (fun l => (F l).toBlocks₁₁) (φ ∘ Sum.inl) z :=
-  Mm.matrixAct_apply_of_injective Sum.inl_injective F _ (fun _ _ _ => rfl)
-    (fun l a b ha => by
-      rcases a with a | a
-      · exact absurd ⟨a, rfl⟩ ha
-      · exact hF l a b) φ z
+  ungradedMatrixAct_apply_inl (Mm.act n) F hF φ z
 
 /-- **Restricting the matrix module to the second summand.** If no matrix `Fᵢ` on `X ⊕ Y` has a
 nonzero entry from `Y` to `X`, then a path starting in `Y` stays in `Y`, so on row vectors
@@ -990,75 +1275,19 @@ theorem matrixAct_sumElim_zero_apply_inr {n : ℕ} (F : Fin n → Matrix (X ⊕ 
     (hF : ∀ l a b, F l (Sum.inr a) (Sum.inl b) = 0) (ψ : Y → M) (z : Y) :
     Mm.matrixAct (X ⊕ Y) n F (Sum.elim 0 ψ) (Sum.inr z) =
       Mm.matrixAct Y n (fun l => (F l).toBlocks₂₂) ψ z :=
-  Mm.matrixAct_apply_of_injective_of_forall_notMem_range Sum.inr_injective F _
-    (fun _ _ _ => rfl)
-    (fun l a b hb => by
-      rcases b with b | b
-      · exact hF l a b
-      · exact absurd ⟨b, rfl⟩ hb)
-    (fun a ha => by
-      rcases a with a | a
-      · rfl
-      · exact absurd ⟨a, rfl⟩ ha) z
+  ungradedMatrixAct_sumElim_zero_apply_inr (Mm.act n) F hF ψ z
 
-/-- **Inserting an off-diagonal block.** Let `δ` and `δ'` be matrices on `X` and `Y`, and `F`
-and `G` matrices from `X` to `Y`. On row vectors supported on `X`, the `Y`-components of
-`m_{n+1}(·, C_G, …, C_G)` for the block upper-triangular matrix `C_G = fromBlocks δ G 0 δ'` are
-the sum, over the slots `l`, of `m_{n+1}(·, C_F, …, C_F, fromBlocks 0 G 0 0, C_F, …, C_F)` with
-`fromBlocks 0 G 0 0` in slot `l`: a path from `X` to `Y` steps from `X` to `Y` exactly once,
-through an entry of `G`, while its other steps see only `δ` and `δ'`. -/
+/-- **Inserting an off-diagonal block.** On row vectors supported on `X`, the `Y`-components of
+`m_{n+1}(·, C_G, …, C_G)` for `C_G = fromBlocks δ G 0 δ'` are the sum, over the slots `l`, of
+`m_{n+1}(·, C_F, …, C_F, fromBlocks 0 G 0 0, C_F, …, C_F)` with `fromBlocks 0 G 0 0` in slot `l`
+(`TauCeti.sum_ungradedMatrixAct_update_fromBlocks_apply_inr`). -/
 theorem sum_matrixAct_update_fromBlocks_apply_inr {n : ℕ} (δ : Matrix X X A) (δ' : Matrix Y Y A)
     (F G : Matrix X Y A) (φ : X → M) (z : Y) :
     ∑ l : Fin n, Mm.matrixAct (X ⊕ Y) n
         (Function.update (fun _ => Matrix.fromBlocks δ F 0 δ') l (Matrix.fromBlocks 0 G 0 0))
         (Sum.elim φ 0) (Sum.inr z) =
-      Mm.matrixAct (X ⊕ Y) n (fun _ => Matrix.fromBlocks δ G 0 δ') (Sum.elim φ 0) (Sum.inr z) := by
-  set C : Matrix (X ⊕ Y) (X ⊕ Y) A := Matrix.fromBlocks δ F 0 δ'
-  set E : Matrix (X ⊕ Y) (X ⊕ Y) A := Matrix.fromBlocks 0 G 0 0
-  simp only [matrixAct_apply, Matrix.update_apply_path]
-  rw [sum_comm]
-  refine sum_congr rfl fun x _ => ?_
-  split_ifs with hz
-  swap
-  · simp
-  rcases hx0 : x 0 with a | b
-  swap
-  · simp
-  by_cases hback : ∃ l : Fin n, (x l.castSucc).isRight ∧ (x l.succ).isLeft
-  · -- A step from `Y` back to `X` sees a zero entry of every matrix involved.
-    obtain ⟨l, h₁, h₂⟩ := hback
-    obtain ⟨b, hb⟩ := Sum.isRight_iff.mp h₁
-    obtain ⟨a', ha'⟩ := Sum.isLeft_iff.mp h₂
-    rw [(Mm.act n).map_coord_zero l (by simp [hb, ha']), LinearMap.zero_apply]
-    refine sum_eq_zero fun l' _ => ?_
-    rw [(Mm.act n).map_coord_zero l ?_, LinearMap.zero_apply]
-    rcases eq_or_ne l l' with rfl | hne
-    · simp [E, hb, ha']
-    · simp [Function.update_of_ne hne, C, hb, ha']
-  push Not at hback
-  obtain ⟨l₀, ⟨h₁, h₂⟩, huniq⟩ := Fin.existsUnique_isLeft_castSucc_and_isRight_succ x
-    (by simp [hx0]) (by simp [hz]) fun l h => by
-      by_contra h'
-      exact hback l h (by simpa using h')
-  -- Away from the crossing `l₀` the entries of `C_F`, `C_G` and `E` are the diagonal blocks.
-  have hoff (l : Fin n) (hl : l ≠ l₀) :
-      E (x l.castSucc) (x l.succ) = 0 ∧
-        C (x l.castSucc) (x l.succ) = Matrix.fromBlocks δ G 0 δ' (x l.castSucc) (x l.succ) := by
-    rcases hxl : x l.castSucc with a | b <;> rcases hxs : x l.succ with a' | b'
-    · simp [E, C]
-    · exact absurd (huniq l ⟨by simp [hxl], by simp [hxs]⟩) hl
-    · simp [E, C]
-    · simp [E, C]
-  rw [sum_eq_single l₀ (fun l _ hl => by
-      rw [(Mm.act n).map_coord_zero l (by rw [Function.update_self]; exact (hoff l hl).1),
-        LinearMap.zero_apply]) (by simp)]
-  congr 2
-  funext t
-  rcases eq_or_ne t l₀ with rfl | ht
-  · obtain ⟨a, ha⟩ := Sum.isLeft_iff.mp h₁
-    obtain ⟨b, hb⟩ := Sum.isRight_iff.mp h₂
-    simp [E, ha, hb]
-  · rw [Function.update_of_ne ht, (hoff t ht).2]
+      Mm.matrixAct (X ⊕ Y) n (fun _ => Matrix.fromBlocks δ G 0 δ') (Sum.elim φ 0) (Sum.inr z) :=
+  sum_ungradedMatrixAct_update_fromBlocks_apply_inr (Mm.act n) δ δ' F G φ z
 
 /-- **The matrix module of a product.** Row vectors on `Y × X` are row vectors on `X` with entries
 row vectors on `Y`, and matrices on `Y × X` are matrices on `X` with entries matrices on `Y`: a

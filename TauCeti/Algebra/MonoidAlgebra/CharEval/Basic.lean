@@ -20,7 +20,8 @@ of `G` is a group homomorphism `ψ : G →* Oˣ`, and evaluation at `ψ` is the 
 homomorphism `ψ : O[G] → O`, `∑ a_g g ↦ ∑ a_g ψ(g)` (`MonoidHom.charEval`).
 
 This file provides the lightweight character-evaluation API for ordinary group rings `O[G]`:
-its functoriality under `MonoidAlgebra.mapDomainAlgHom` and `MonoidAlgebra.mapDomain`, its
+its functoriality under `MonoidAlgebra.mapDomainAlgHom` and `MonoidAlgebra.mapDomain` and under
+base change of the coefficients, its
 agreement with `MonoidAlgebra.augmentation` at the trivial character, and row orthogonality on
 character sums `TauCeti.subgroupCharSum`.
 
@@ -37,6 +38,8 @@ character sums `TauCeti.subgroupCharSum`.
   evaluates by the augmentation.
 * `MonoidHom.charEval_comp_mapDomainAlgHom` and `MonoidHom.charEval_mapDomain`: functoriality
   of character evaluation under `MonoidAlgebra.mapDomainAlgHom` and `MonoidAlgebra.mapDomain`.
+* `MonoidHom.charEval_mapAlgHom`: character evaluation commutes with base change of the
+  coefficients along `MonoidAlgebra.mapAlgHom`.
 * `MonoidHom.charEval_subgroupCharSum_of_le_ker` and
   `MonoidHom.charEval_subgroupCharSum_eq_zero`: the evaluation of a character sum over a finite
   subgroup `H`, which is `#H` or `0` (row orthogonality); the norm element `∑_{h ∈ H} h` is the
@@ -99,6 +102,20 @@ theorem charEval_mapDomain {H : Type*} [CommGroup H] (ψ : G →* Oˣ) (f : H �
     ψ.charEval (MonoidAlgebra.mapDomain f y) = (ψ.comp f).charEval y := by
   simpa only [AlgHom.comp_apply, MonoidAlgebra.mapDomainAlgHom_apply] using
     DFunLike.congr_fun (charEval_comp_mapDomainAlgHom (O := O) ψ f) y
+
+/-- Evaluation commutes with base change of the coefficients: evaluating the image of
+`x ∈ O[G]` in `A[G]` at a character `ψ : G →* Oˣ`, pushed into `Aˣ`, is the image in `A` of
+`ψ(x)`. -/
+@[simp]
+theorem charEval_mapAlgHom {A : Type*} [CommSemiring A] [Algebra O A] (ψ : G →* Oˣ)
+    (x : MonoidAlgebra O G) :
+    ((Units.map (algebraMap O A : O →* A)).comp ψ).charEval
+        (MonoidAlgebra.mapAlgHom G (Algebra.ofId O A) x) =
+      algebraMap O A (ψ.charEval x) := by
+  induction x using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | single g a => simp
 
 /-- The value of a character `ψ` on the character sum `∑_{h ∈ H} χ(h) h` over a finite subgroup
 `H` is `#H` when `χ ψ` is trivial on `H`. -/

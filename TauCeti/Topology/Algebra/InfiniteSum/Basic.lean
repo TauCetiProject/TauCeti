@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.InfiniteSum.Basic
+public import Mathlib.Topology.Algebra.InfiniteSum.Constructions
 public import Mathlib.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # Products and sums over subtypes, cosets and disjoint indicators
@@ -36,11 +37,16 @@ the defining predicates.
   the factors (summands).
 * `hasProd_union_leftCoset`, `hasSum_union_leftAddCoset`: a product (sum) over the union of a
   subgroup `s` and a left coset `g • s` (`g +ᵥ s`) with `g ∉ s`, computed coset by coset.
+* `hasProd_quotient_of_le`, `hasSum_quotient_of_le`: regroup a product (sum) over a subgroup
+  `K` by the left cosets of a subgroup `H ≤ K`, using the chosen quotient representatives.
 * `Finset.tprod_preimage_fiberwise`, `Finset.tsum_preimage_fiberwise`: decomposition of an
   infinite product (sum) over `χ ⁻¹' F` for `F : Finset α` into the finite product (sum) over
   fibers `a ∈ F`.
 * `Inseparable.hasProd_iff`, `Inseparable.hasSum_iff`: inseparable points are equivalent as limits
   of an infinite product (sum).
+* `HasProd.tendsto_finprod_mem`, `HasSum.tendsto_finsum_mem`: the finite products (sums) over a
+  monotone family of sets exhausting the support, each meeting it in a finite set, tend to the
+  infinite product (sum).
 -/
 
 public section
@@ -98,6 +104,27 @@ theorem hasProd_union_leftCoset {α G : Type*} [CommMonoid α] [TopologicalSpace
       hg (by simpa using s.mul_mem hx (s.inv_mem ((mem_leftCoset_iff g).mp hgx)))
   -- the inverse of `Subgroup.leftCosetEquivSubgroup g` is by definition `x ↦ g * x`
   exact ha.mul_disjoint hdisj ((Subgroup.leftCosetEquivSubgroup g).symm.hasProd_iff.mp hb)
+
+/-- Regroup a product over a subgroup `K` by the left cosets of `H ≤ K`, with the product
+on each coset indexed by `H` using its chosen representative in `K ⧸ H.subgroupOf K`. -/
+@[to_additive /-- Regroup a sum over an additive subgroup `K` by the cosets of `H ≤ K`, with
+the sum on each coset indexed by `H` using its chosen representative in
+`K ⧸ H.addSubgroupOf K`. -/]
+theorem hasProd_quotient_of_le {G α : Type*} [Group G] [CommMonoid α] [TopologicalSpace α]
+    [ContinuousMul α] [RegularSpace α] {H K : Subgroup G} (h : H ≤ K) {f : G → α} {a : α}
+    {g : K ⧸ H.subgroupOf K → α} (hf : HasProd (fun k : K ↦ f k) a)
+    (hg : ∀ q, HasProd (fun l : H ↦ f ((q.out : K) * l)) (g q)) : HasProd g a := by
+  let e := Subgroup.groupEquivQuotientProdSubgroup (s := H.subgroupOf K)
+  have hs := e.symm.hasProd_iff.mpr hf
+  refine hs.prod_fiberwise fun q ↦ ?_
+  have ht := (Subgroup.subgroupOfEquivOfLe h).toEquiv.hasProd_iff
+    (f := fun l : H ↦ f ((q.out : K) * l)) |>.mpr (hg q)
+  convert ht using 1
+  ext l
+  have hl : (((Subgroup.subgroupOfEquivOfLe h).toEquiv l : H) : G) = l :=
+    Subgroup.subgroupOfEquivOfLe_apply_coe h l
+  simp only [e, Function.comp_apply, Subgroup.groupEquivQuotientProdSubgroup_symm_apply,
+    Subgroup.coe_mul, hl]
 
 end TauCeti
 
@@ -184,3 +211,30 @@ theorem Inseparable.hasProd_iff {α β : Type*} [CommMonoid α] [TopologicalSpac
     {f : β → α} {a b : α} {L : SummationFilter β} (h : Inseparable a b) :
     HasProd f a L ↔ HasProd f b L := by
   simp only [HasProd, h.nhds_eq]
+
+open Filter Set Topology in
+/-- Let `s` be a monotone family of sets, each meeting the multiplicative support of `f` in a
+finite set, which together cover that support. If `f` has product `a`, then the finite products
+`∏ᶠ x ∈ s i, f x` tend to `a`. -/
+@[to_additive /-- Let `s` be a monotone family of sets, each meeting the support of `f` in a finite
+set, which together cover that support. If `f` has sum `a`, then the finite sums
+`∑ᶠ x ∈ s i, f x` tend to `a`. -/]
+theorem HasProd.tendsto_finprod_mem {ι α M : Type*} [Preorder ι] [CommMonoid M]
+    [TopologicalSpace M] {f : α → M} {a : M} (hf : HasProd f a) {s : ι → Set α}
+    (hs : Monotone s) (hfin : ∀ i, (s i ∩ mulSupport f).Finite)
+    (hcover : mulSupport f ⊆ ⋃ i, s i) :
+    Tendsto (fun i ↦ ∏ᶠ x ∈ s i, f x) atTop (𝓝 a) := by
+  classical
+  -- Pass to the subtype `mulSupport f`, on which the truncations `s i` become finsets
+  -- exhausting the index type.
+  let t (i : ι) : Finset (mulSupport f) := (hfin i).toFinset.subtype (· ∈ mulSupport f)
+  have ht : Tendsto t atTop atTop := by
+    refine tendsto_atTop_finset_of_monotone (fun i j hij x hx ↦ ?_) fun x ↦ ?_
+    · simp only [t, Finset.mem_subtype, Finite.mem_toFinset] at hx ⊢
+      exact ⟨hs hij hx.1, hx.2⟩
+    · obtain ⟨i, hi⟩ := mem_iUnion.1 (hcover x.property)
+      exact ⟨i, by simp [t, hi, x.property]⟩
+  refine ((hasProd_subtype_mulSupport.2 hf).comp ht).congr fun i ↦ ?_
+  rw [finprod_mem_eq_prod_of_inter_mulSupport_eq _ (t := (hfin i).toFinset)
+    (by rw [Finite.coe_toFinset, inter_assoc, inter_self])]
+  exact Finset.prod_subtype_of_mem f fun x hx ↦ ((Finite.mem_toFinset _).1 hx).2

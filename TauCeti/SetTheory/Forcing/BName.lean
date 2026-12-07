@@ -41,10 +41,16 @@ Heyting-valued universe over a frame.
   to its children.
 * `TauCeti.Forcing.BName.eqVal`, `TauCeti.Forcing.BName.memVal`: Boolean equality and membership.
 * `TauCeti.Forcing.BName.eqVal_eq_iInf_himp_memVal`: equality is mutual inclusion.
+* `TauCeti.Forcing.BName.compl_eqVal`: in a complete Boolean algebra, the complement of `⟦x = y⟧`
+  is the join of the values `wₓ i \ ⟦xᵢ ∈ y⟧` and `w_y j \ ⟦y_j ∈ x⟧`.
 * `TauCeti.Forcing.BName.eqVal_self`, `TauCeti.Forcing.BName.eqVal_comm`,
   `TauCeti.Forcing.BName.eqVal_trans`: reflexivity, symmetry and transitivity of equality.
 * `TauCeti.Forcing.BName.memVal_congr_left`, `TauCeti.Forcing.BName.memVal_congr_right`:
   substitution of equals in either argument of membership.
+* `TauCeti.Forcing.BName.eqVal_congr`, `TauCeti.Forcing.BName.memVal_congr`: substitution of
+  equals in both arguments of equality and of membership.
+* `TauCeti.Forcing.BName.le_eqVal_of_refinement`: splitting the weights of the children of a name
+  into families with the same suprema preserves the name up to Boolean equality.
 
 ## References
 
@@ -281,7 +287,72 @@ theorem memVal_congr_left (x y z : BName.{v, w} B) : eqVal x y ⊓ memVal x z �
 theorem memVal_congr_right (x y z : BName.{v, w} B) : eqVal y z ⊓ memVal x y ≤ memVal x z :=
   eqVal_inf_memVal_le_of_forall fun _ _ ↦ eqVal_trans _ _ _
 
+/-- Equality respects equality in both arguments:
+`⟦x = x'⟧ ⊓ ⟦y = y'⟧ ⊓ ⟦x = y⟧ ≤ ⟦x' = y'⟧`. -/
+theorem eqVal_congr (x x' y y' : BName.{v, w} B) :
+    eqVal x x' ⊓ eqVal y y' ⊓ eqVal x y ≤ eqVal x' y' :=
+  calc eqVal x x' ⊓ eqVal y y' ⊓ eqVal x y
+      _ = eqVal x' x ⊓ eqVal x y ⊓ eqVal y y' := by rw [eqVal_comm x x', inf_right_comm]
+      _ ≤ eqVal x' y ⊓ eqVal y y' := inf_le_inf_right _ (eqVal_trans _ _ _)
+      _ ≤ eqVal x' y' := eqVal_trans _ _ _
+
+/-- Membership respects equality in both arguments:
+`⟦x = x'⟧ ⊓ ⟦y = y'⟧ ⊓ ⟦x ∈ y⟧ ≤ ⟦x' ∈ y'⟧`. -/
+theorem memVal_congr (x x' y y' : BName.{v, w} B) :
+    eqVal x x' ⊓ eqVal y y' ⊓ memVal x y ≤ memVal x' y' :=
+  calc eqVal x x' ⊓ eqVal y y' ⊓ memVal x y
+      _ = eqVal y y' ⊓ (eqVal x x' ⊓ memVal x y) := by rw [inf_comm (eqVal x x'), inf_assoc]
+      _ ≤ eqVal y y' ⊓ memVal x' y := inf_le_inf_left _ (memVal_congr_left _ _ _)
+      _ ≤ memVal x' y' := memVal_congr_right _ _ _
+
+/-- Boolean equality is unchanged when both names are replaced by names with Boolean equality `⊤`
+to them. -/
+theorem eqVal_eq_of_eqVal_eq_top {x x' y y' : BName.{v, w} B} (hx : eqVal x x' = ⊤)
+    (hy : eqVal y y' = ⊤) : eqVal x y = eqVal x' y' := by
+  have key {x x' y y' : BName.{v, w} B} (hx : eqVal x x' = ⊤) (hy : eqVal y y' = ⊤) :
+      eqVal x y ≤ eqVal x' y' := by
+    simpa [hx, hy] using eqVal_congr x x' y y'
+  exact le_antisymm (key hx hy) (key ((eqVal_comm _ _).trans hx) ((eqVal_comm _ _).trans hy))
+
+/-- Boolean membership is unchanged when both names are replaced by names with Boolean equality
+`⊤` to them. -/
+theorem memVal_eq_of_eqVal_eq_top {x x' y y' : BName.{v, w} B} (hx : eqVal x x' = ⊤)
+    (hy : eqVal y y' = ⊤) : memVal x y = memVal x' y' := by
+  have key {x x' y y' : BName.{v, w} B} (hx : eqVal x x' = ⊤) (hy : eqVal y y' = ⊤) :
+      memVal x y ≤ memVal x' y' := by
+    simpa [hx, hy] using memVal_congr x x' y y'
+  exact le_antisymm (key hx hy) (key ((eqVal_comm _ _).trans hx) ((eqVal_comm _ _).trans hy))
+
+/-- **Refinement.** Let `f` send each child of `y` to a child of `x` whose weight is at least its
+own, and to which it is Boolean-equal to at least `b`, in such a way that the weight of each child
+of `x` is covered by the weights of the children of `y` sent to it. Then `y` and `x` are
+Boolean-equal to at least `b`. With `b = ⊤`, a name is Boolean-equal to any name obtained by
+splitting the weight of each child into a family of smaller weights with the same supremum. -/
+theorem le_eqVal_of_refinement {x y : BName.{v, w} B} {b : B} (f : y.Index → x.Index)
+    (hchild : ∀ j, b ≤ eqVal (y.child j) (x.child (f j)))
+    (hweight : ∀ j, y.weight j ≤ x.weight (f j))
+    (hcover : ∀ i, x.weight i ≤ ⨆ (j) (_ : f j = i), y.weight j) : b ≤ eqVal y x := by
+  refine le_eqVal_iff.2 ⟨fun j ↦ ?_, fun i ↦ ?_⟩
+  · rw [memVal_def, inf_comm]
+    exact le_iSup_of_le (f j) (inf_le_inf (hweight j) (hchild j))
+  · calc b ⊓ x.weight i
+        _ ≤ ⨆ (j) (_ : f j = i), b ⊓ y.weight j := by
+          simpa only [inf_iSup_eq] using inf_le_inf_left b (hcover i)
+        _ ≤ memVal (x.child i) y := by
+          rw [memVal_def]
+          refine iSup_mono fun j ↦ iSup_le fun hj ↦ ?_
+          rw [inf_comm, eqVal_comm, ← hj]
+          exact inf_le_inf_left _ (hchild j)
+
 end Frame
+
+/-- In a complete Boolean algebra, the complement of `⟦x = y⟧` is the join of the values
+`wₓ i \ ⟦xᵢ ∈ y⟧` and `w_y j \ ⟦y_j ∈ x⟧`: two names fail to be equal to the extent that a child
+of one, with its weight, fails to belong to the other. -/
+theorem compl_eqVal [CompleteBooleanAlgebra B] (x y : BName.{v, w} B) :
+    (eqVal x y)ᶜ = (⨆ i, x.weight i \ memVal (x.child i) y) ⊔
+      ⨆ j, y.weight j \ memVal (y.child j) x := by
+  simp only [eqVal_eq_iInf_himp_memVal, compl_inf, compl_iInf, compl_himp]
 
 end BName
 

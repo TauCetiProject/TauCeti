@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.FiberBundle.Principal.Trivialization.Basic
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Twist
+import TauCeti.Algebra.Group.Prod
 
 /-!
 # A twist fixes a lift only when the twisting bundle is trivial
@@ -140,10 +141,7 @@ private theorem toEquiv_inl_mk_smul_left (hμ₁ : μ.comp (MonoidHom.inl G H) =
     φ.toEquiv x (Extend.inl μ hμ (P := (s.fiberProd H Q).P) (FiberProd.mk (op g • p) q)) =
       op g • φ.toEquiv x (Extend.inl μ hμ (P := (s.fiberProd H Q).P) (FiberProd.mk p q)) := by
   have h := φ.toEquiv_inl_mk_smul_smul p q g 1
-  have hg : μ (g, 1) = g := by
-    simpa only [MonoidHom.comp_apply, MonoidHom.inl_apply, MonoidHom.id_apply] using
-      DFunLike.congr_fun hμ₁ g
-  rwa [op_one, one_smul, hg] at h
+  rwa [op_one, one_smul, MonoidHom.apply_mk_one_of_comp_inl_eq_id hμ₁] at h
 
 /-- Replacing `q` by `q • h` in `φ [(p, q), 1]` multiplies it by `μ (1, h)` on the right. -/
 private theorem toEquiv_inl_mk_smul_right {x : X} (p : s.P x) (q : Q x) (h : H) :

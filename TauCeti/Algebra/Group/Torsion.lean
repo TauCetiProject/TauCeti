@@ -31,6 +31,8 @@ monoid is nontrivial are pairwise distinct. This is the pullback of Mathlib's
 * `MonoidHom.pow_right_injective_of_map_ne_one` and its additive form
   `AddMonoidHom.nsmul_left_injective_of_map_ne_zero`: if `f a ≠ 1` with torsion-free target, then
   `n ↦ a ^ n` is injective.
+* `Function.Injective.of_comp_eq_nsmul`: transfer injectivity when `v (a x) = n • l x` with
+  `n ≠ 0`, `l` injective, and unique division on the codomain.
 -/
 
 public section
@@ -91,3 +93,11 @@ theorem MonoidHom.pow_right_injective_of_map_ne_one {M G : Type*} [Monoid M] [Ca
     Function.Injective fun n : ℕ => a ^ n :=
   .of_comp (f := f) <| by
     simpa only [Function.comp_def, map_pow] using IsMulTorsionFree.pow_right_injective ha
+
+/-- If `v (a x) = n • l x` for all `x` with `n ≠ 0`, `l` injective, and the codomain has unique
+division, then `a` is injective. -/
+lemma Function.Injective.of_comp_eq_nsmul {A B C : Type*} [AddMonoid C] [HasUniqueDiv C]
+    {a : A → B} {v : B → C} {l : A → C} {n : ℕ} (hn : n ≠ 0) (h : ∀ x, v (a x) = n • l x)
+    (hl : Function.Injective l) : Function.Injective a :=
+  Function.Injective.of_comp (f := v) <|
+    (funext h : v ∘ a = fun x ↦ n • l x) ▸ (nsmul_right_injective hn).comp hl

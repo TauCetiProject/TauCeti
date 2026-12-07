@@ -12,9 +12,13 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.LinearAlgebra.Span.Basic
+public import TauCeti.Algebra.Module.Equiv.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Algebra.Basic
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.LinearAlgebra.Span.Basic
 
@@ -35,11 +39,14 @@ sees coordinate `i` of that vector. In particular such a matrix maps the coordin
 `{v | v i = 0}` into itself.
 
 Subtracting a matrix from a constant diagonal matrix turns its eigenvector equation into a
-homogeneous linear system, with no multiplicative identity needed. An eigenvector of a matrix is an
-eigenvector of each of its powers, with the eigenvalue in any monoid of scalars whose action
-commutes with multiplication of the entries. So when `X ^ m` is a scalar matrix `c • 1`, every
-eigenvalue `ν` of `X` satisfies `ν ^ m = c`. If `A B = ζ • (B A)`, then `B` maps eigenvectors of
-`A` to eigenvectors, multiplying the eigenvalue by `ζ`.
+homogeneous linear system, with no multiplicative identity needed. The coordinate differences
+`(W *ᵥ x + b) i - (W *ᵥ x + b) j` of an affine map are themselves an affine map of `x`, with the
+row differences `W i - W j` as its matrix.
+
+An eigenvector of a matrix is an eigenvector of each of its powers, with the eigenvalue in any
+monoid of scalars whose action commutes with multiplication of the entries. So when `X ^ m` is a
+scalar matrix `c • 1`, every eigenvalue `ν` of `X` satisfies `ν ^ m = c`. If `A B = ζ • (B A)`,
+then `B` maps eigenvectors of `A` to eigenvectors, multiplying the eigenvalue by `ζ`.
 
 For a matrix `Q` and a multiplicative map `σ`, the pairing `(σ ∘ x) ⬝ᵥ (Q *ᵥ y)` scales by
 `σ c * c` along a line. When `σ` is also additive, such as a ring endomorphism, this pairing is
@@ -60,10 +67,14 @@ A right null vector whose last coordinate is a unit lets the submatrix omitting 
 reproduce every product `A *ᵥ x`.
 
 A `2 × 2` matrix acts linearly on pairs `K × K` by `Matrix.toLinProd` via
-`LinearEquiv.finTwoArrow`.
+`LinearEquiv.finTwoArrow`. Over a commutative ring without zero divisors, a `2 × 2` matrix fixing
+two vectors whose determinant is nonzero is the identity.
 
 When `C = ρ * M.map g` for a ring homomorphism `g`, any right kernel vector `a` of `M` transports
 to a right kernel vector `g ∘ a` of `C` (`Matrix.mulVec_comp_eq_zero_of_eq_mul_map`).
+
+An entrywise ring isomorphism `σ : R₁ ≃+* R₂` intertwines `M.mulVecLin` with
+`(M.map σ).mulVecLin` via `LinearEquiv.piCongrRightₛₗ` (`Matrix.piCongrRightₛₗ_mulVecLin`).
 
 ## Main definitions
 
@@ -81,6 +92,8 @@ to a right kernel vector `g ∘ a` of `C` (`Matrix.mulVec_comp_eq_zero_of_eq_mul
   `(e₁, e₂)`-invariant matrix yields an `e₁`-invariant vector.
 * `Matrix.diagonal_const_sub_mulVec_eq_zero_iff`: `(a - A) v = 0` for a constant diagonal `a`
   is the eigenvector equation `A v = a • v`.
+* `Matrix.of_sub_mulVec_add_sub`: the coordinate differences `(W *ᵥ x + b) i - (W *ᵥ x + b) j`
+  are computed by the affine map with the rows `W i - W j` and the offsets `b i - b j`.
 * `Matrix.pow_mulVec_eq_pow_smul`: if `A v = μ • v`, then `A ^ k v = μ ^ k • v`.
 * `Matrix.mulVec_pow_mulVec_of_mul_eq_smul_mul`: if `A B = ζ • (B A)` and `A v = μ • v`, then
   `A (B ^ m v) = (μ ζ ^ m) • B ^ m v`.
@@ -107,8 +120,14 @@ to a right kernel vector `g ∘ a` of `C` (`Matrix.mulVec_comp_eq_zero_of_eq_mul
 * `Matrix.toLinProd_apply`: explicit coordinate formula for `Matrix.toLinProd M q`.
 * `Matrix.toLinProd_finTwoArrowEquiv`: transport of `Matrix.toLinProd` along
   `finTwoArrowEquiv`.
+* `Matrix.eq_one_of_mulVec_eq_self_fin_two`: a `2 × 2` matrix fixing `![b, c]` and `![d, e]`
+  with `b * e - c * d ≠ 0` is the identity.
 * `Matrix.mulVec_comp_eq_zero_of_eq_mul_map`: if `C = ρ * M.map g` and `M *ᵥ a = 0`, then
   `C *ᵥ (g ∘ a) = 0`.
+* `Matrix.mulVec_algebraMap_smul`: mapping `a • x` into an `R`-algebra scales `M *ᵥ x` by
+  `algebraMap R F a`.
+* `Matrix.map_mul_map_algebraMap_mulVec`: a matrix with entries in `K` moves from the matrix side
+  of `(A * g).map φ *ᵥ x` to the vector.
 
 ## Provenance
 
@@ -174,6 +193,15 @@ theorem diagonal_const_sub_mulVec_eq_zero_iff [DecidableEq n] (A : Matrix n n R)
     ext
     simp [mulVec_diagonal]
   rw [sub_mulVec, h, sub_eq_zero, eq_comm]
+
+/-- The affine map with the rows `W i - W j` and the offsets `b i - b j` computes the coordinate
+differences `(W *ᵥ x + b) i - (W *ᵥ x + b) j` of the affine map `x ↦ W *ᵥ x + b`. -/
+theorem of_sub_mulVec_add_sub (W : Matrix m n R) (b : m → R) (x : n → R) (i : m) :
+    (of fun j => W i - W j) *ᵥ x + (fun j => b i - b j) =
+      fun j => (W *ᵥ x + b) i - (W *ᵥ x + b) j := by
+  ext j
+  simp only [Pi.add_apply, mulVec, of_apply, sub_dotProduct]
+  abel
 
 end NonUnitalNonAssocRing
 
@@ -336,10 +364,8 @@ variable {R : Type*} [Semiring R] [PartialOrder R] [IsStrictOrderedRing R] {A : 
 /-- If row `i` of `A` is strictly positive, then for a nonzero nonnegative vector `y` the
 coordinate `i` of `A *ᵥ y` is strictly positive. -/
 theorem mulVec_pos {i : m} (hA : ∀ j, 0 < A i j) (hy : 0 ≤ y) (hy0 : y ≠ 0) :
-    0 < (A *ᵥ y) i := by
-  obtain ⟨j, hj⟩ := Function.ne_iff.1 hy0
-  exact Finset.sum_pos' (fun k _ => mul_nonneg (hA k).le (hy k))
-    ⟨j, Finset.mem_univ j, mul_pos (hA j) ((hy j).lt_of_ne' hj)⟩
+    0 < (A *ᵥ y) i :=
+  TauCeti.dotProduct_pos hA hy hy0
 
 end StrictOrderedSemiring
 
@@ -395,6 +421,25 @@ theorem toLinProd_finTwoArrowEquiv {K : Type*} [CommSemiring K]
 
 end ToLinProd
 
+/-- Over a commutative ring without zero divisors, a `2 × 2` matrix fixing two vectors `![b, c]`
+and `![d, e]` with `b * e - c * d ≠ 0` is the identity. -/
+theorem eq_one_of_mulVec_eq_self_fin_two {R : Type*} [CommRing R] [NoZeroDivisors R]
+    {N : Matrix (Fin 2) (Fin 2) R} {b c d e : R}
+    (h₁ : N *ᵥ ![b, c] = ![b, c]) (h₂ : N *ᵥ ![d, e] = ![d, e]) (hdet : b * e - c * d ≠ 0) :
+    N = 1 := by
+  have e₁ := congrFun h₁ 0
+  have e₂ := congrFun h₁ 1
+  have e₃ := congrFun h₂ 0
+  have e₄ := congrFun h₂ 1
+  simp only [mulVec, dotProduct, Fin.sum_univ_two, Fin.isValue, cons_val_zero, cons_val_one]
+    at e₁ e₂ e₃ e₄
+  have h₀₀ : N 0 0 = 1 := mul_right_cancel₀ hdet (by linear_combination e * e₁ - c * e₃)
+  have h₀₁ : N 0 1 = 0 := mul_right_cancel₀ hdet (by linear_combination b * e₃ - d * e₁)
+  have h₁₀ : N 1 0 = 0 := mul_right_cancel₀ hdet (by linear_combination e * e₂ - c * e₄)
+  have h₁₁ : N 1 1 = 1 := mul_right_cancel₀ hdet (by linear_combination b * e₄ - d * e₂)
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [h₀₀, h₀₁, h₁₀, h₁₁]
+
 /-- If `C = ρ * M.map g` for a ring homomorphism `g : R →+* S` and `M *ᵥ a = 0`, then
 `C *ᵥ (g ∘ a) = 0`. -/
 theorem mulVec_comp_eq_zero_of_eq_mul_map {l R S : Type*} [Fintype m] [Semiring R] [Semiring S]
@@ -404,5 +449,54 @@ theorem mulVec_comp_eq_zero_of_eq_mul_map {l R S : Type*} [Fintype m] [Semiring 
   have hma : M.map g *ᵥ (g ∘ a) = 0 :=
     funext fun i ↦ by simp [← g.map_mulVec, ha]
   rw [hC, ← mulVec_mulVec, hma, mulVec_zero]
+
+section Algebra
+
+variable {R F : Type*} [CommSemiring R] [CommSemiring F] [Algebra R F]
+
+/-- Mapping a vector over `R` into an `R`-algebra `F` commutes with scaling by `a : R`, which then
+scales every matrix–vector product by `algebraMap R F a`. -/
+theorem mulVec_algebraMap_smul (M : Matrix m n F) (a : R) (x : n → R) :
+    (M *ᵥ fun j ↦ algebraMap R F ((a • x) j)) =
+      algebraMap R F a • (M *ᵥ fun j ↦ algebraMap R F (x j)) := by
+  rw [← mulVec_smul]
+  congr 1
+  funext j
+  simp
+
+/-- Moving a matrix `g` with entries in `K` across a ring homomorphism `φ : S →+* F` compatible with
+`K → S` and `K → L → F`: the image under `φ` of `A * g` acts on `x` as the image of `A` acts on
+`g x`. -/
+theorem map_mul_map_algebraMap_mulVec {K L S l : Type*} [CommSemiring K] [CommSemiring L]
+    [Semiring S] [Algebra K L] [Algebra K S] [Algebra L F] [Fintype m] (φ : S →+* F)
+    (hφ : ∀ c : K, φ (algebraMap K S c) = algebraMap L F (algebraMap K L c))
+    (A : Matrix l n S) (g : Matrix n m K) (x : m → L) :
+    ((A * g.map (algebraMap K S)).map φ *ᵥ fun j ↦ algebraMap L F (x j)) =
+      A.map φ *ᵥ fun j ↦ algebraMap L F ((g.map (algebraMap K L) *ᵥ x) j) := by
+  have hg : (g.map (algebraMap K S)).map φ = (g.map (algebraMap K L)).map (algebraMap L F) := by
+    ext i j
+    simp [hφ]
+  rw [Matrix.map_mul, hg, ← mulVec_mulVec]
+  congr 1
+  funext j
+  exact (RingHom.map_mulVec (algebraMap L F) _ x j).symm
+
+end Algebra
+
+
+section PiCongrRight
+
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
+
+/-- The entrywise `σ`-semilinear equivalence `LinearEquiv.piCongrRightₛₗ` intertwines
+`M.mulVecLin` and `(M.map σ).mulVecLin`. -/
+theorem piCongrRightₛₗ_mulVecLin {R₁ R₂ m n : Type*} [CommSemiring R₁] [CommSemiring R₂]
+    [Fintype n] (σ : R₁ ≃+* R₂) (M : Matrix m n R₁) (x : n → R₁) :
+    LinearEquiv.piCongrRightₛₗ (fun _ : m ↦ σ.toSemilinearEquiv) (M.mulVecLin x) =
+      (M.map σ).mulVecLin (LinearEquiv.piCongrRightₛₗ (fun _ : n ↦ σ.toSemilinearEquiv) x) := by
+  funext i
+  simp [Matrix.mulVec, dotProduct]
+
+end PiCongrRight
 
 end Matrix

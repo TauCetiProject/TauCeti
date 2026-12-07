@@ -380,10 +380,10 @@ variable [CompleteSpace V] [TopologicalSpace B]
 
 /-- For any principal bundle structure on the orthonormal frames, such as
 `TauCeti.OrthonormalFrameBundle.instPrincipalBundleFiber`, the division map sends two frames
-`φ, ψ` of `E b` to the unitary transformation `φ⁻¹ ∘ ψ` of `V`. -/
+`φ, ψ` of `E b` to the unitary transformation `φ⁻¹ ∘ ψ` of `V`
+(`TauCeti.OrthonormalFrameBundle.frameDivision`). -/
 theorem division_eq {b : B} (φ ψ : Fiber 𝕜 F E V b) :
-    PrincipalBundle.division (unitary (V →L[𝕜] V)) φ ψ =
-      Unitary.linearIsometryEquiv.symm (ψ.frame.trans φ.frame.symm) := by
+    PrincipalBundle.division (unitary (V →L[𝕜] V)) φ ψ = frameDivision φ.frame ψ.frame := by
   refine PrincipalBundle.division_eq_iff.2 (Fiber.ext ?_)
   ext v
   simp

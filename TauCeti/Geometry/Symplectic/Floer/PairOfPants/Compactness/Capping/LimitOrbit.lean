@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.Regularity
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Closed
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping
 
 /-!
 # The limit of the capping family breaks off a periodic orbit at each end

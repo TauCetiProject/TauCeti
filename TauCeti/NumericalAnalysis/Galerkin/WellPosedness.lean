@@ -10,6 +10,7 @@ import Mathlib.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Normed.Module.Dual.Adjoint
 import TauCeti.Analysis.Normed.Module.Dual.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
+import TauCeti.Analysis.Variational.QuadraticEnergy
 
 /-!
 # Well-posedness of linear problems: the Banach–Nečas–Babuška theorem
@@ -36,9 +37,10 @@ infimum or supremum of a ratio appears in the statements.
   both conditions of the theorem with the same constant `α`. The underlying estimate is
   `ContinuousLinearMap.mul_norm_le_norm_of_mul_sq_le` from the dual-space library:
   `α ‖v‖ ^ 2 ≤ f v` gives `α ‖v‖ ≤ ‖f‖`.
-* `ContinuousLinearMap.bijective_of_coercive`: the **Lax–Milgram lemma** on a reflexive space, the
-  combination of the two previous results. Unlike Mathlib's
-  `IsCoercive.continuousLinearEquivOfBilin` it needs no inner product, only reflexivity.
+* `ContinuousLinearMap.bijective_of_coercive`: the **Lax–Milgram lemma** on a real Banach
+  space. Unlike Mathlib's `IsCoercive.continuousLinearEquivOfBilin` it needs no inner product.
+* `ContinuousLinearMap.surjective_inclusionInDoubleDual_of_coercive`: a real Banach space with a
+  bounded coercive form is reflexive.
 
 The surjectivity half of the theorem combines two facts: the inf-sup condition on the complete
 space `V` makes the range of `A` closed, and the second condition with reflexivity of `W` makes
@@ -51,6 +53,9 @@ theorem and Hahn–Banach.
 * A. Ern and J.-L. Guermond, *Finite Elements II: Galerkin Approximation, Elliptic and Mixed
   PDEs*, Springer, 2021: Theorem 25.9 (the Banach–Nečas–Babuška theorem and the a priori bound)
   and Lemma 25.2 (the Lax–Milgram lemma).
+
+The reflexivity of a space with a coercive form is adapted from
+`NASC/Galerkin/VariationalAndMixed.lean` of the project https://github.com/bjbraams/lean-NASC.
 -/
 
 public section
@@ -125,15 +130,39 @@ theorem infSup_of_coercive (B : V →L[ℝ] StrongDual ℝ V) {α : ℝ} (hα : 
   exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 <|
     le_antisymm (nonpos_of_mul_nonpos_right h hα) (sq_nonneg _))
 
-/-- **The Lax–Milgram lemma.** On a reflexive real normed space `V`, a bounded coercive form
+/-- **Coercive forms force reflexivity.** A real Banach space carrying a bounded form with
+`α ‖v‖ ^ 2 ≤ B v v` and `α > 0` is reflexive. -/
+theorem surjective_inclusionInDoubleDual_of_coercive [CompleteSpace V]
+    (B : V →L[ℝ] StrongDual ℝ V) {α : ℝ} (hα : 0 < α) (hB : ∀ v, α * ‖v‖ ^ 2 ≤ B v v) :
+    Surjective (inclusionInDoubleDual ℝ V) := by
+  -- The symmetric part is onto by the Dirichlet principle. Every bidual functional `Φ`
+  -- is then evaluation at the solution of `C x = Φ ∘ C`.
+  let C := (1 / 2 : ℝ) • (B + B.flip)
+  have hC (x y : V) : C x y = (B x y + B y x) / 2 := by
+    simp only [C, smul_apply, add_apply, flip_apply, smul_eq_mul]
+    ring
+  have hCs (x y : V) : C x y = C y x := by simp only [hC]; ring
+  have hCc (v : V) : α * ‖v‖ ^ 2 ≤ C v v := by simpa only [hC, add_self_div_two] using hB v
+  have hsur : Surjective C := fun f ↦ by
+    obtain ⟨u, hu, -⟩ := C.existsUnique_isMinOn_quadraticEnergy_univ_of_coercive hα
+      (fun v ↦ by simpa only [RCLike.re_to_real] using hCc v) f
+    exact ⟨u, (C.isMinOn_quadraticEnergy_iff f
+      (fun x y ↦ by simpa only [star_trivial] using hCs x y)
+      (fun v ↦ (mul_nonneg hα.le (sq_nonneg _)).trans (hCc v))).1 hu⟩
+  intro Φ
+  obtain ⟨x, hx⟩ := hsur (Φ.comp C)
+  refine ⟨x, ContinuousLinearMap.ext fun l ↦ ?_⟩
+  obtain ⟨y, rfl⟩ := hsur l
+  simpa only [dual_def, hCs y x, comp_apply] using congr($hx y)
+
+/-- **The Lax–Milgram lemma.** On a real Banach space `V`, a bounded coercive form
 `α ‖v‖ ^ 2 ≤ B v v` with `α > 0` is a bijection `V → V⋆`: for every `ℓ ∈ V⋆` there is exactly
-one `u` with `B u v = ℓ v` for all `v`. Completeness of `V` follows from reflexivity. -/
-theorem bijective_of_coercive (B : V →L[ℝ] StrongDual ℝ V)
-    (hV : Surjective (inclusionInDoubleDual ℝ V)) {α : ℝ} (hα : 0 < α)
-    (hB : ∀ v, α * ‖v‖ ^ 2 ≤ B v v) : Bijective B :=
-  have : CompleteSpace V := TauCeti.completeSpace_of_surjective_inclusionInDoubleDual hV
+one `u` with `B u v = ℓ v` for all `v`. -/
+theorem bijective_of_coercive [CompleteSpace V] (B : V →L[ℝ] StrongDual ℝ V)
+    {α : ℝ} (hα : 0 < α) (hB : ∀ v, α * ‖v‖ ^ 2 ≤ B v v) : Bijective B := by
   have h := B.infSup_of_coercive hα hB
-  (B.bijective_iff_infSup hV).2 ⟨⟨α, hα, h.1⟩, h.2⟩
+  exact (B.bijective_iff_infSup (B.surjective_inclusionInDoubleDual_of_coercive hα hB)).2
+    ⟨⟨α, hα, h.1⟩, h.2⟩
 
 end Real
 

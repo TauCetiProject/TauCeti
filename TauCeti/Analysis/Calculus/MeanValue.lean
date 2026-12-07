@@ -176,6 +176,8 @@ positive (negative) derivative on `(a, x)` satisfies `f a < f x` (`f x < f a`)
 point of `(a, ∞)`, stays nonpositive (negative) afterwards, then `L ≤ f x` on `[a, ∞)` (`L < f x`
 on `(a, ∞)`) (`TauCeti.le_of_tendsto_atTop_of_hasDerivAt_nonpos_imp_nonpos`,
 `TauCeti.lt_of_tendsto_atTop_of_hasDerivAt_nonpos_imp_neg`).
+A real function with a derivative monotone on `[a, ∞)` and bounded above at `+∞` has a
+nonpositive derivative on `[a, ∞)` (`TauCeti.nonpos_of_monotoneOn_of_isBoundedUnder`).
 `TauCeti.pos_of_hasDerivAt_mul_secant` propagates the sign of a function whose derivative is a
 positive weight times a function with the strict secant property `φ t < (t / s) φ s`.
 
@@ -1033,6 +1035,34 @@ theorem lt_of_tendsto_atTop_of_hasDerivAt_nonpos_imp_neg (hax : a < x)
       (fun y hy => hf y hy.1) fun y hy => ?_)
     by_contra! h
     exact (hf' y x hy.1 hy.2 h).not_gt hx
+
+/-- A real function with derivative `f'` at every point of `[a, ∞)`, where `f'` is monotone, and
+bounded above at `+∞` has `f' x ≤ 0` for every `x ≥ a`. -/
+theorem nonpos_of_monotoneOn_of_isBoundedUnder (hax : a ≤ x)
+    (hf : ∀ y, a ≤ y → HasDerivAt f (f' y) y) (hmono : MonotoneOn f' (Ici a))
+    (hbdd : IsBoundedUnder (· ≤ ·) atTop f) : f' x ≤ 0 := by
+  by_contra! hpos
+  -- Beyond `x` the graph of `f` lies above its tangent line at `x`, which tends to `+∞`.
+  have hmon : MonotoneOn (fun y => f y - f' x * y) (Ici x) :=
+    monotoneOn_of_hasDerivWithinAt_nonneg (f' := fun y => f' y - f' x) (convex_Ici x)
+      (fun y hy => ((hf y (hax.trans hy)).continuousAt.sub
+        (continuousAt_id.const_mul _)).continuousWithinAt)
+      (fun y hy => by
+        rw [interior_Ici] at hy
+        exact ((hf y (hax.trans hy.le)).sub ((hasDerivAt_id y).const_mul (f' x))).hasDerivWithinAt
+          |>.congr_deriv (by ring))
+      (fun y hy => by
+        rw [interior_Ici] at hy
+        exact sub_nonneg.mpr (hmono (mem_Ici.mpr hax) (mem_Ici.mpr (hax.trans hy.le)) hy.le))
+  have htop : Tendsto f atTop atTop := by
+    refine tendsto_atTop_mono' _ ((eventually_ge_atTop x).mono fun y hy => ?_)
+      (tendsto_atTop_add_const_right _ (f x - f' x * x) (tendsto_id.const_mul_atTop hpos))
+    have := hmon (mem_Ici.mpr le_rfl) (mem_Ici.mpr hy) hy
+    simp only [id] at this ⊢
+    linarith
+  obtain ⟨C, hC⟩ := hbdd
+  obtain ⟨y, hyC, hy⟩ := ((eventually_map.mp hC).and (htop.eventually_gt_atTop C)).exists
+  exact (lt_irrefl _ (hy.trans_le hyC))
 
 /-- **Sign propagation for a secant-convex derivative.** Let `D(0) = 0` and
 `D′(y) = w(y) φ(y²)` with `w > 0`, where `φ(t) < (t/s) φ(s)` for `0 < t < s`. If `D(y) ≥ 0` at

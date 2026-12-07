@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.CongruenceSpan
-public import TauCeti.RingTheory.PowerSeries.AdicHom
+public import TauCeti.RingTheory.PowerSeries.Adic.Hom
 import Mathlib.Tactic.LinearCombination
 
 /-!

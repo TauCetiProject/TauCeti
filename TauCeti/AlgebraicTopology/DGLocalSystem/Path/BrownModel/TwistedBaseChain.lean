@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Coefficients
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Classical.Basic
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Path.BrownModel.Basic
 public import TauCeti.AlgebraicTopology.Singular.Cubical.LocalCoefficients.Pushforward
+public import TauCeti.AlgebraicTopology.Singular.Cubical.LocalCoefficients.Support
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Support
 import TauCeti.Topology.PathSpace.Moore.Comparison.Basic
 
 /-!
@@ -64,6 +66,8 @@ quasi-isomorphism.
 ## Main results
 
 * `TauCeti.boundary_twistedEndpointPushforward`: the push-forward commutes with the boundaries.
+* `TauCeti.twistedEndpointPushforward_mem_supportedIn`: it sends chains supported over the preimage
+  of a subset to chains supported in that subset.
 * `TauCeti.twistedEndpointPushforward_smul`: it is balanced over the loop chains.
 * `TauCeti.BrownModel.boundary_twistedBaseChain`: `∂ e_x^a = ∑_y e_y^{a · m_{x,y}}`.
 * `TauCeti.BrownModel.boundary_twistedBaseChainMap`: the twisted base chains form a chain map from
@@ -147,6 +151,34 @@ theorem boundary_twistedEndpointPushforward (n : ℕ)
       · rw [twistedEndpointPushforward_lof_of_ne (by omega),
           twistedEndpointPushforward_lof_of_ne hm]
         simp
+
+/-- **The twisted end point push-forward preserves supports**: a chain on the based path space
+supported over the preimage of a subset `S` under the end point map pushes forward, with any
+coefficient, to a chain supported in `S`. -/
+theorem twistedEndpointPushforward_mem_supportedIn {S : Set X} (n : ℕ)
+    {x : cubicalChainModule (MoorePathFrom X b) H R}
+    (hx : x ∈ cubicalChainModuleSupportedIn H R (MoorePathFrom.endpoint X b ⁻¹' S))
+    (a : L.obj (FundamentalGroupoid.mk b)) :
+    twistedEndpointPushforward L H n x a ∈ supportedIn L S n := by
+  rw [cubicalChainModuleSupportedIn_eq_span] at hx
+  induction hx using Submodule.span_induction with
+  | mem y hy =>
+    obtain ⟨m, c, hc, rfl⟩ := hy
+    by_cases hm : m = n
+    · subst hm
+      rw [twistedEndpointPushforward_lof, scalarPushforward_ofCube]
+      refine ofCube_mem_supportedIn ?_ _
+      rintro _ ⟨d, rfl⟩
+      exact hc ⟨d, rfl⟩
+    · rw [twistedEndpointPushforward_lof_of_ne hm, LinearMap.zero_apply]
+      exact Submodule.zero_mem _
+  | zero => simp
+  | add y y' _ _ hy hy' =>
+    rw [map_add, LinearMap.add_apply]
+    exact add_mem hy hy'
+  | smul r y _ hy =>
+    rw [map_smul, LinearMap.smul_apply]
+    exact Submodule.smul_mem _ r hy
 
 /-- A cube of positive dimension on the Moore loops at `b`, acting on a cube of paths by
 concatenation in front, gives a cube whose end point does not depend on the first coordinate. -/

@@ -367,6 +367,14 @@ theorem mem_span_singleton_of_ker_le_ker {f g : Dual K V}
     (h : LinearMap.ker f ≤ LinearMap.ker g) : g ∈ K ∙ f := by
   simpa using mem_span_of_iInf_ker_le_ker (L := fun _ : Unit ↦ f) (by simpa using h)
 
+/-- If `ker f ≤ ker g`, then `g` is a multiple of `f`, so `f r * g v = g r * f v` for all vectors
+`r` and `v`. -/
+theorem mul_apply_eq_mul_apply_of_ker_le_ker {f g : Dual K V}
+    (h : LinearMap.ker f ≤ LinearMap.ker g) (r v : V) : f r * g v = g r * f v := by
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 (mem_span_singleton_of_ker_le_ker h)
+  simp only [LinearMap.smul_apply, smul_eq_mul]
+  ring
+
 end Field
 
 /-- The coordinate forms span the dual of `R^ι`. -/

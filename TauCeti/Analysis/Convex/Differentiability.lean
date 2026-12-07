@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.Rademacher
 public import TauCeti.Analysis.Convex.EffectiveDomain
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
@@ -41,7 +41,7 @@ is a subgradient (`TauCeti.mem_subdifferential_of_hasFDerivAt`), since a convex 
 variable lies above its tangent lines; this is how the gradient of a convex potential is shown to
 be an optimal transport map. Near such a point every subgradient is close to the gradient
 (`TauCeti.tendsto_snd_subdifferentialNhds`, along the filter `TauCeti.subdifferentialNhds` of
-`TauCeti.Analysis.Convex.Subdifferential`): the subdifferential is outer
+`TauCeti.Analysis.Convex.Subdifferential.Basic`): the subdifferential is outer
 semicontinuous at points of differentiability, again with no convexity assumption.
 
 ## Main statements
@@ -295,8 +295,7 @@ theorem ConvexOn.inner_gradient_sub_le {E : Type*} [NormedAddCommGroup E]
     [InnerProductSpace ℝ E] [CompleteSpace E] {u : E → ℝ} (hu : ConvexOn ℝ Set.univ u)
     {x : E} (hd : DifferentiableAt ℝ u x) (y : E) :
     inner ℝ (gradient u x) (y - x) ≤ u y - u x := by
-  have hepi : Convex ℝ {p : E × ℝ | (u p.1 : EReal) ≤ p.2} := by
-    simpa only [Set.mem_univ, ite_true] using convexOn_iff_convex_epigraph_ite.1 hu
+  have hepi : Convex ℝ {p : E × ℝ | (u p.1 : EReal) ≤ p.2} := hu.convex_epigraph_coe
   have hd' : DifferentiableAt ℝ (fun z ↦ (u z : EReal).toReal) x := by
     simpa only [EReal.toReal_coe] using hd
   have hgrad := gradient_toReal_mem_subdifferential hepi (fun z ↦ EReal.coe_ne_bot (u z))

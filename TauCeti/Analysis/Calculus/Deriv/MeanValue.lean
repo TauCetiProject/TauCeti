@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
+import Mathlib.Analysis.Calculus.Deriv.Shift
 
 /-!
 # Mean value theorem and monotonicity
@@ -16,7 +17,7 @@ for derivatives within `interior D` at each interior point
 (`HasDerivWithinAt f (f' x) (interior D) x`). When the function has a derivative (`HasDerivAt`)
 at every point of `D`, both hypotheses follow, and `TauCeti.monotoneOn_of_hasDerivAt_nonneg`
 packages this common special case; as in Mathlib, the derivative need only be nonnegative on
-`interior D`.
+`interior D`. `TauCeti.strictMonoOn_of_hasDerivAt_pos` is the strict analogue.
 
 `TauCeti.exists_derivWithin_Icc_eq_slope` is the mean value theorem for a function differentiable
 on a closed interval `[l, r]`, with the derivative taken within `[l, r]` and the two points of
@@ -25,11 +26,21 @@ on a closed interval `[l, r]`, with the derivative taken within `[l, r]` and the
 ## Main results
 
 * `TauCeti.monotoneOn_of_hasDerivAt_nonneg`: monotonicity from a nonnegative derivative.
+* `TauCeti.strictMonoOn_of_hasDerivAt_pos`: strict monotonicity from a positive derivative.
 * `TauCeti.mem_Icc_of_derivWithin_ne_zero`: a nonzero derivative within `[l, r]` lies in `[l, r]`.
 * `TauCeti.derivWithin_ne_zero_of_abs_div_le`: a curvature bound prevents the derivative from
   vanishing on `[l, r]`.
 * `TauCeti.exists_derivWithin_Icc_eq_slope`: the slope of `f` between two distinct points of
   `[l, r]` is the derivative of `f` within `[l, r]` at some point of `[l, r]`.
+* `TauCeti.exists_hasDerivAt_add_sub_two_mul_eq`: the mean value theorem for second differences.
+
+## The mean value theorem for second differences
+
+If `f` is continuous on `[x - h, x + h]` and twice differentiable on `(x - h, x + h)`, then the
+symmetric second difference is `f (x + h) + f (x - h) - 2 f x = h² f''(ξ)` for some
+`ξ ∈ (x - h, x + h)` (`TauCeti.exists_hasDerivAt_add_sub_two_mul_eq`). The proof applies
+Mathlib's `exists_hasDerivAt_eq_slope` twice: to `y ↦ f (y + h) - f y` on `[x - h, x]`, and then
+to `f'` on `[η, η + h]`.
 -/
 
 public section
@@ -45,6 +56,15 @@ theorem monotoneOn_of_hasDerivAt_nonneg {D : Set ℝ} (hD : Convex ℝ D) {f f' 
     (hf : ∀ x ∈ D, HasDerivAt f (f' x) x) (hf' : ∀ x ∈ interior D, 0 ≤ f' x) :
     MonotoneOn f D :=
   monotoneOn_of_hasDerivWithinAt_nonneg hD
+    (fun x hx => (hf x hx).continuousAt.continuousWithinAt)
+    (fun x hx => (hf x (interior_subset hx)).hasDerivWithinAt) hf'
+
+/-- A function with a derivative at every point of a convex set `D ⊆ ℝ`, positive on the
+interior of `D`, is strictly monotone on `D`. -/
+theorem strictMonoOn_of_hasDerivAt_pos {D : Set ℝ} (hD : Convex ℝ D) {f f' : ℝ → ℝ}
+    (hf : ∀ x ∈ D, HasDerivAt f (f' x) x) (hf' : ∀ x ∈ interior D, 0 < f' x) :
+    StrictMonoOn f D :=
+  strictMonoOn_of_hasDerivWithinAt_pos hD
     (fun x hx => (hf x hx).continuousAt.continuousWithinAt)
     (fun x hx => (hf x (interior_subset hx)).hasDerivWithinAt) hf'
 
@@ -126,5 +146,33 @@ theorem derivWithin_ne_zero_of_abs_div_le {f : ℝ → ℝ} {l r c M : ℝ}
   obtain ⟨u, hu, hu'⟩ := exists_derivWithin_Icc_eq_slope (hD.differentiableOn one_ne_zero) ht hc htc
   rw [← hD2, hzero u hu, h0, sub_zero, eq_comm, div_eq_zero_iff] at hu'
   exact hu'.elim hc' (sub_ne_zero.mpr htc.symm)
+
+/-- **Mean value theorem for second differences.** If `f` is continuous on `[x - h, x + h]`, with
+derivative `f'` on `(x - h, x + h)` which itself has derivative `f''` there, then
+`f (x + h) + f (x - h) - 2 f x = h ^ 2 f'' ξ` for some `ξ ∈ (x - h, x + h)`. -/
+theorem exists_hasDerivAt_add_sub_two_mul_eq {f f' f'' : ℝ → ℝ} {x h : ℝ} (hh : 0 < h)
+    (hfc : ContinuousOn f (Icc (x - h) (x + h)))
+    (hf : ∀ y ∈ Ioo (x - h) (x + h), HasDerivAt f (f' y) y)
+    (hf' : ∀ y ∈ Ioo (x - h) (x + h), HasDerivAt f' (f'' y) y) :
+    ∃ ξ ∈ Ioo (x - h) (x + h), f (x + h) + f (x - h) - 2 * f x = h ^ 2 * f'' ξ := by
+  -- First mean value theorem: for `y ↦ f (y + h) - f y` on `[x - h, x]`.
+  obtain ⟨η, hη, hηeq⟩ := exists_hasDerivAt_eq_slope (fun y => f (y + h) - f y)
+    (fun y => f' (y + h) - f' y) (by linarith : x - h < x)
+    ((hfc.comp (continuousOn_id.add continuousOn_const) fun y hy =>
+        show y + h ∈ _ from ⟨by linarith [hy.1], by linarith [hy.2]⟩).sub
+      (hfc.mono (Icc_subset_Icc le_rfl (by linarith))))
+    (fun y hy => ((hf (y + h) ⟨by linarith [hy.1], by linarith [hy.2]⟩).comp_add_const y h).sub
+      (hf y ⟨hy.1, by linarith [hy.2]⟩))
+  -- Second mean value theorem: for `f'` on `[η, η + h]`.
+  obtain ⟨ξ, hξ, hξeq⟩ := exists_hasDerivAt_eq_slope f' f'' (by linarith : η < η + h)
+    (fun y hy => (hf' y ⟨by linarith [hy.1, hη.1], by linarith [hy.2, hη.2]⟩).continuousAt
+      |>.continuousWithinAt)
+    (fun y hy => hf' y ⟨by linarith [hy.1, hη.1], by linarith [hy.2, hη.2]⟩)
+  refine ⟨ξ, ⟨by linarith [hη.1, hξ.1], by linarith [hη.2, hξ.2]⟩, ?_⟩
+  rw [sub_add_cancel, sub_sub_cancel] at hηeq
+  rw [add_sub_cancel_left] at hξeq
+  rw [hξeq, hηeq]
+  field_simp
+  ring
 
 end TauCeti

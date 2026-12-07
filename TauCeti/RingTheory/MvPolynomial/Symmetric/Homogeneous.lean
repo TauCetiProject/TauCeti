@@ -32,6 +32,8 @@ any commutative semiring, and the Schur polynomials over a commutative ring.
   degree `k`.
 * `MvPolynomial.isHomogeneous_hsymm`: the complete homogeneous symmetric polynomial `hₖ` is
   homogeneous of degree `k`.
+* `TauCeti.esymmPart_mem_symmetricHomogeneousSubmodule`: the product `e_μ` of the elementary
+  symmetric polynomials of the parts of a partition `μ` of `n` is symmetric of degree `n`.
 * `MvPolynomial.IsHomogeneous.multiset_prod`, `MvPolynomial.IsHomogeneous.multiset_esymm`: the
   product and the `n`th elementary symmetric function of a multiset of polynomials homogeneous of
   degree `k` are homogeneous of degrees `card * k` and `n * k`.
@@ -121,5 +123,19 @@ theorem IsHomogeneous.multiset_esymm {k : ℕ} (u : Multiset (MvPolynomial σ R)
   rw [mem_homogeneousSubmodule, ← hcard]
   exact IsHomogeneous.multiset_prod v fun x hx => hu x (Multiset.mem_of_le hvu hx)
 
-
 end MvPolynomial
+
+namespace TauCeti
+
+/-- **A product of elementary symmetric polynomials is symmetric and homogeneous**: for a
+partition `μ` of `n`, `e_μ = ∏ᵢ e_{μᵢ}` lies in `TauCeti.symmetricHomogeneousSubmodule σ R n`. -/
+theorem esymmPart_mem_symmetricHomogeneousSubmodule {σ R : Type*} [Fintype σ] [CommSemiring R]
+    {n : ℕ} (μ : n.Partition) :
+    MvPolynomial.esymmPart σ R μ ∈ symmetricHomogeneousSubmodule σ R n := by
+  rw [MvPolynomial.esymmPart]
+  simpa only [Multiset.map_id, μ.parts_sum] using
+    μ.parts.prod_map_mem_symmetricHomogeneousSubmodule id (MvPolynomial.esymm σ R)
+      fun k _ => mem_symmetricHomogeneousSubmodule.mpr
+        ⟨MvPolynomial.esymm_isSymmetric σ R k, MvPolynomial.isHomogeneous_esymm k⟩
+
+end TauCeti

@@ -34,6 +34,8 @@ For a Riemannian metric, the corresponding statement for the Riesz dual is
 
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsStrong`: every fibre map `g x` is a continuous
   linear isomorphism onto the continuous dual.
+* `TauCeti.Manifold.ContMDiffNondegenerateMetric.isOpen_setOf_isInvertible`: on a Banach model
+  space, the points where the metric is strong form an open set.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsStrong.flatEquiv`: the flat musical
   isomorphism of a strong metric, as a continuous linear equivalence.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsStrong.contMDiff_inverse`: on a Banach model
@@ -90,6 +92,20 @@ theorem IsStrong.isInvertible {g : ContMDiffNondegenerateMetric (I := I) (M := M
 @[simp]
 theorem isStrong_ofLE_iff {l : ℕ∞ω} (hlk : l ≤ k) : (g.ofLE hlk).IsStrong ↔ g.IsStrong := by
   simp only [isStrong_iff, ofLE_apply]
+
+/-- On a manifold modelled on a Banach space, the points where a nondegenerate metric of any class
+`C^k`, continuous metrics included, is strong form an open set: invertibility of the flat map is
+an open condition in the operator norm. -/
+theorem isOpen_setOf_isInvertible [CompleteSpace E] : IsOpen {x | (g x).IsInvertible} :=
+  Continuous.isOpen_setOf_clm_bundle_isInvertible (𝕜 := ℝ) (F₁ := E) (F₂ := E →L[ℝ] ℝ)
+    (E₁ := TangentSpace I) (E₂ := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (b := id)
+    (ϕ := fun x : M ↦ g x) g.contMDiff.continuous
+
+/-- On a manifold modelled on a Banach space, a nondegenerate metric that is strong at a point is
+strong at all nearby points. -/
+theorem eventually_isInvertible [CompleteSpace E] {x : M} (hx : (g x).IsInvertible) :
+    ∀ᶠ y in nhds x, (g y).IsInvertible :=
+  g.isOpen_setOf_isInvertible.mem_nhds hx
 
 namespace IsStrong
 

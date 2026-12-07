@@ -108,6 +108,8 @@ weights.
 * `LinearMap.sum_finrank_add_finrank_ker_of_surjective`: rank–nullity for a surjection from a
   finite-dimensional space onto a finite dependent product, whose factors are then finite
   (`LinearMap.finite_of_surjective_pi`).
+* `LinearMap.finrank_range_const`: over a nonempty index type, the constant tuples form a
+  submodule of the same dimension as `M`.
 * `TauCeti.exists_isRegular_single_sub_single_sub`: an ordered difference of standard coordinate
   vectors on two different coordinates and any other ordered difference differ regularly at some
   coordinate.
@@ -671,6 +673,13 @@ public theorem sum_finrank_add_finrank_ker_of_surjective {K M ι : Type*} [Divis
   have := finite_of_surjective_pi Φ hΦ
   rw [← Module.finrank_pi_fintype, ← finrank_top K, ← range_eq_top.2 hΦ]
   exact finrank_range_add_finrank_ker Φ
+
+/-- Over a nonempty index type, the constant tuples in `ι → M` form a submodule of the same
+dimension as `M`. -/
+public theorem finrank_range_const (R M ι : Type*) [Semiring R] [AddCommMonoid M] [Module R M]
+    [Nonempty ι] :
+    Module.finrank R (range (LinearMap.const : M →ₗ[R] ι → M)) = Module.finrank R M :=
+  finrank_range_of_inj (Function.const_injective (α := ι) (β := M))
 
 /-- For a linear map `A` on `Fin 2 → K`, the value at `Pi.single 1 1` is the difference of the
 values at `1` and at `Pi.single 0 1`, since `1 = Pi.single 0 1 + Pi.single 1 1`. -/

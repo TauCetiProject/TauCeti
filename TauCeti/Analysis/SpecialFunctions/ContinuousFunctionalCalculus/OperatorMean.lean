@@ -219,6 +219,13 @@ theorem opMean_sqrt (a : A) (hb : 0 ≤ b := by cfc_tac) :
     opMean Real.sqrt a b = geometricMean a b := by
   rw [opMean_def, geometricMean_def, sqrt_eq_real_sqrt _ (conjSqrt_nonneg _ hb), cfcₙ_eq_cfc]
 
+/-- For a nonnegative nonunit first argument, the weighted geometric mean is that argument
+scaled by `0 ^ t`, independently of the second argument. -/
+theorem wgm_of_not_isUnit (ha : ¬ IsUnit a) (hp : 0 ≤ a) (b : A) (t : ℝ) :
+    wgm t a b = (0 : ℝ) ^ t • a := by
+  rw [wgm_def, opMean_def, inverse_non_unit _ ha, conjSqrt_apply (c := (0 : A)), sqrt_zero,
+    zero_mul, zero_mul, cfc_apply_zero, conjSqrt_algebraMap hp]
+
 /-- At weight `0` the weighted geometric mean of a nonnegative `a` and a self-adjoint `b` is
 `a`. -/
 @[simp]

@@ -63,7 +63,9 @@ of a function of `max(a₁, a₂)` is a sum over the primes `a ≤ n`, each coun
   first primes in increasing order.
 * `Nat.prod_primesLE_eq_prod_range_nth`: a product over the primes `p ≤ n` is the product over
   the first `π n` primes.
+* `Nat.nth_prime_mod_two_eq_one`: the primes at positive indices are odd.
 * `Nat.card_filter_Icc_prime`: the number of primes in `[l, u]` is `π(u) - π'(l)`.
+* `Nat.card_primesLE_subtype`: the primes `p ≤ n`, as elements of `Nat.Primes`, number `π n`.
 * `Nat.cast_primeCounting_eq_sum_Ioc_ite`: `π n` is the sum of the prime indicator over
   `0 < k ≤ n`.
 * `Nat.primeCounting_le_self`, `Nat.primeCounting_floor_add_sub_le_add_one`: there are at most
@@ -215,6 +217,11 @@ theorem card_filter_Icc_prime (l u : ℕ) :
     #{p ∈ Icc l u | p.Prime} = primeCounting u - primeCounting' l := by
   rw [primeCounting_eq_primeCounting'_succ, primeCounting', card_filter_Icc_eq_count_sub]
 
+/-- The primes `p ≤ n`, as elements of the subtype `Nat.Primes`, number `π n`. -/
+theorem card_primesLE_subtype (n : ℕ) : #((primesLE n).subtype Nat.Prime) = primeCounting n := by
+  rw [card_subtype, filter_true_of_mem fun _ ↦ prime_of_mem_primesLE,
+    primesLE_card_eq_primeCounting]
+
 /-- In an ordered commutative ring with a floor, an interval `(x, x + y]` of length `y ≥ 0`
 contains at most `y + 1` primes. -/
 theorem primeCounting_floor_add_sub_le_add_one {R : Type*} [CommRing R] [LinearOrder R]
@@ -254,6 +261,11 @@ is `k + 1`. -/
 theorem primeCounting_nth_prime (k : ℕ) : primeCounting (nth Nat.Prime k) = k + 1 := by
   rw [primeCounting_eq_primeCounting'_succ, primeCounting',
     count_nth_succ_of_infinite infinite_setOfPred_prime]
+
+/-- All primes at positive indices are odd, since only index zero gives `2`. -/
+theorem nth_prime_mod_two_eq_one {n : ℕ} (hn : 0 < n) : nth Prime n % 2 = 1 := by
+  have hbound := add_two_le_nth_prime n
+  exact (prime_nth_prime n).eq_two_or_odd.resolve_left (by omega)
 
 variable {M : Type*} [CommMonoid M] {f : ℕ → M} {l : Filter M}
 

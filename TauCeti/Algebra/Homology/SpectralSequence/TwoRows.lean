@@ -32,6 +32,13 @@ filtration is `H^{n+1} = F^n ⊇ F^{n+1} ⊇ F^{n+2} = 0`, with `F^{n+1} ≅ E_3
 `E_2^{n-1,1} ⟶ E_2^{n+1,0} ⟶ H^{n+1} ⟶ E_2^{n,1} ⟶ E_2^{n+2,0}`
 (`CategoryTheory.SpectralSequence.Convergence.twoRows_exact`), whose outer maps are `d_2`.
 
+The sequences in degrees `n + 1` and `n + 2` share `d_2 : E_2^{n,1} ⟶ E_2^{n+2,0}`, so convergence
+in every degree of an interval splices them into one exact sequence
+`⋯ ⟶ E_2^{n+1,0} ⟶ H^{n+1} ⟶ E_2^{n,1} ⟶ E_2^{n+2,0} ⟶ H^{n+2} ⟶ ⋯`. Exactness at each of its
+positions is one of three lemmas, at `E_2^{n+1,0}`, at `H^{n+1}` and at `E_2^{n,1}`, each needing
+convergence in degree `n + 1` only and allowing any indices for the adjacent differentials
+(`CategoryTheory.SpectralSequence.Convergence.twoRows_exact_splice` assembles two degrees).
+
 ## Main declarations
 
 * `CategoryTheory.SpectralSequence.Convergence.step_eq_top_of_twoRows`,
@@ -46,6 +53,13 @@ filtration is `H^{n+1} = F^n ⊇ F^{n+1} ⊇ F^{n+2} = 0`, with `F^{n+1} ≅ E_3
   `H^{n+1} ↠ H^{n+1} / F^{n+1} ≅ E_3^{n,1} ↪ E_2^{n,1}`.
 * `CategoryTheory.SpectralSequence.Convergence.twoRows_exact`: the exact sequence
   `E_2^{n-1,1} ⟶ E_2^{n+1,0} ⟶ H^{n+1} ⟶ E_2^{n,1} ⟶ E_2^{n+2,0}`.
+* `CategoryTheory.SpectralSequence.Convergence.twoRows_exact_d_twoRowsToAbutment`,
+  `CategoryTheory.SpectralSequence.Convergence.twoRows_exact_twoRowsToAbutment_twoRowsFromAbutment`,
+  `CategoryTheory.SpectralSequence.Convergence.twoRows_exact_twoRowsFromAbutment_d`: exactness at
+  each position of the spliced long exact sequence.
+* `CategoryTheory.SpectralSequence.Convergence.twoRows_exact_splice`: the spliced exact sequence
+  `E_2^{n-1,1} ⟶ E_2^{n+1,0} ⟶ H^{n+1} ⟶ E_2^{n,1} ⟶ E_2^{n+2,0} ⟶ H^{n+2} ⟶ E_2^{n+1,1} ⟶
+  E_2^{n+3,0}` for convergence in degrees `n + 1` and `n + 2`.
 
 ## References
 
@@ -222,6 +236,42 @@ lemma twoRowsFromAbutment_d (pq : ℤ × ℤ) :
     V.twoRowsFromAbutment hE hn ≫ (E.page 2 le_rfl).d (n, 1) pq = 0 := by
   simp [twoRowsFromAbutment_def]
 
+/-- Exactness at `E_2^{n+1,0}`: in a two-row spectral sequence converging in degree `n + 1`, the
+differential `d_2 : E_2^{p,1} ⟶ E_2^{n+1,0}` (with `p + 2 = n + 1`) followed by
+`twoRowsToAbutment` is exact. -/
+lemma twoRows_exact_d_twoRowsToAbutment (p : ℤ) (hp : p + 2 = n + 1) :
+    (ShortComplex.mk ((E.page 2 le_rfl).d (p, 1) (n + 1, 0)) (V.twoRowsToAbutment hE hn)
+      (V.d_twoRowsToAbutment hE hn _)).Exact :=
+  ShortComplex.exact_of_eq_epi_comp_of_eq_comp_mono _ (𝟙 _) _ _ _ (Category.id_comp _).symm
+    (V.twoRowsToAbutment_def hE hn) _
+    (E.exact_d_pageXToNextPageX 2 3 (by lia) le_rfl (pq := (n + 1, 0)) (pq' := (n + 3, -1))
+      (ComplexShape.next_eq' _ (ComplexShape.up'_rel_two (by lia) (by lia)))
+      ((hE _ (by simp only; lia) (by simp only; lia)).eq_of_tgt _ _)
+      (ComplexShape.prev_eq' _ (ComplexShape.up'_rel_two (p := p) (q := 1) hp (by lia))))
+
+/-- Exactness at `H^{n+1}`: in a two-row spectral sequence converging in degree `n + 1`,
+`twoRowsToAbutment` followed by `twoRowsFromAbutment` is exact. -/
+lemma twoRows_exact_twoRowsToAbutment_twoRowsFromAbutment :
+    (ShortComplex.mk (V.twoRowsToAbutment hE hn) (V.twoRowsFromAbutment hE hn)
+      (V.twoRowsToAbutment_twoRowsFromAbutment hE hn)).Exact :=
+  ShortComplex.exact_of_eq_epi_comp_of_eq_comp_mono _ _ _ _ _
+    ((V.twoRowsToAbutment_def hE hn).trans (Category.assoc _ _ _).symm)
+    (V.twoRowsFromAbutment_def hE hn) _ (ShortComplex.cokernelSequence_exact _)
+
+/-- Exactness at `E_2^{n,1}`: in a two-row spectral sequence converging in degree `n + 1`,
+`twoRowsFromAbutment` followed by the differential `d_2 : E_2^{n,1} ⟶ E_2^{q,0}` (with
+`n + 2 = q`) is exact. -/
+lemma twoRows_exact_twoRowsFromAbutment_d (q : ℤ) (hq : n + 2 = q) :
+    (ShortComplex.mk (V.twoRowsFromAbutment hE hn) ((E.page 2 le_rfl).d (n, 1) (q, 0))
+      (V.twoRowsFromAbutment_d hE hn _)).Exact :=
+  ShortComplex.exact_of_eq_epi_comp_of_eq_comp_mono _ _ _ _ (𝟙 _)
+    ((V.twoRowsFromAbutment_def hE hn).trans (Category.assoc _ _ _).symm)
+    (Category.comp_id _).symm _
+    (E.exact_nextPageXToPageX_d 2 3 (by lia) le_rfl (pq₀ := (n - 2, 2)) (pq := (n, 1))
+      (ComplexShape.prev_eq' _ (ComplexShape.up'_rel_two (by lia) (by lia)))
+      ((hE _ (by simp only; lia) (by simp only; lia)).eq_of_src _ _)
+      (ComplexShape.next_eq' _ (ComplexShape.up'_rel_two (p' := q) (q' := 0) hq (by lia))))
+
 /-- **Two rows.** In a cohomological spectral sequence whose page `2` vanishes outside the rows
 `0` and `1`, converging in degree `n + 1`, the sequence
 `E_2^{n-1,1} ⟶ E_2^{n+1,0} ⟶ H^{n+1} ⟶ E_2^{n,1} ⟶ E_2^{n+2,0}`, whose outer maps are the
@@ -230,27 +280,45 @@ exact. -/
 theorem twoRows_exact :
     (ComposableArrows.mk₄ ((E.page 2 le_rfl).d (n - 1, 1) (n + 1, 0))
       (V.twoRowsToAbutment hE hn) (V.twoRowsFromAbutment hE hn)
-      ((E.page 2 le_rfl).d (n, 1) (n + 2, 0))).Exact := by
-  have h₁ := E.exact_d_pageXToNextPageX 2 3 (by lia) le_rfl (pq := (n + 1, 0))
-    (pq' := (n + 3, -1)) (ComplexShape.next_eq' _ (ComplexShape.up'_rel_two (by lia) (by lia)))
-    ((hE _ (by simp only; lia) (by simp only; lia)).eq_of_tgt _ _)
-    (ComplexShape.prev_eq' _ (ComplexShape.up'_rel_two (p := n - 1) (q := 1) (by lia) (by lia)))
-  have h₃ := E.exact_nextPageXToPageX_d 2 3 (by lia) le_rfl (pq₀ := (n - 2, 2)) (pq := (n, 1))
-    (ComplexShape.prev_eq' _ (ComplexShape.up'_rel_two (by lia) (by lia)))
-    ((hE _ (by simp only; lia) (by simp only; lia)).eq_of_src _ _)
-    (ComplexShape.next_eq' _ (ComplexShape.up'_rel_two (p' := n + 2) (q' := 0) (by lia) (by lia)))
-  exact ComposableArrows.exact_of_δ₀ (ComposableArrows.exact₂_mk _ (V.d_twoRowsToAbutment hE hn _)
-    (ShortComplex.exact_of_eq_epi_comp_of_eq_comp_mono _ (𝟙 _) _ _ _ (Category.id_comp _).symm
-      (V.twoRowsToAbutment_def hE hn) _ h₁))
+      ((E.page 2 le_rfl).d (n, 1) (n + 2, 0))).Exact :=
+  ComposableArrows.exact_of_δ₀ (ComposableArrows.exact₂_mk _ (V.d_twoRowsToAbutment hE hn _)
+    (V.twoRows_exact_d_twoRowsToAbutment hE hn _ (by lia)))
     (ComposableArrows.exact_of_δ₀ (ComposableArrows.exact₂_mk _
       (V.twoRowsToAbutment_twoRowsFromAbutment hE hn)
-      (ShortComplex.exact_of_eq_epi_comp_of_eq_comp_mono _ _ _ _ _
-        ((V.twoRowsToAbutment_def hE hn).trans (Category.assoc _ _ _).symm)
-        (V.twoRowsFromAbutment_def hE hn) _ (ShortComplex.cokernelSequence_exact _)))
+      (V.twoRows_exact_twoRowsToAbutment_twoRowsFromAbutment hE hn))
       (ComposableArrows.exact₂_mk _ (V.twoRowsFromAbutment_d hE hn _)
-        (ShortComplex.exact_of_eq_epi_comp_of_eq_comp_mono _ _ _ _ (𝟙 _)
-          ((V.twoRowsFromAbutment_def hE hn).trans (Category.assoc _ _ _).symm)
-          (Category.comp_id _).symm _ h₃)))
+        (V.twoRows_exact_twoRowsFromAbutment_d hE hn _ rfl)))
+
+/-- **Splicing two rows.** In a two-row spectral sequence converging in degrees `n + 1` and
+`n + 2`, the exact sequences of `twoRows_exact` in these degrees share the differential
+`d_2 : E_2^{n,1} ⟶ E_2^{n+2,0}`, and splice into the exact sequence
+`E_2^{n-1,1} ⟶ E_2^{n+1,0} ⟶ H^{n+1} ⟶ E_2^{n,1} ⟶ E_2^{n+2,0} ⟶ H^{n+2} ⟶ E_2^{n+1,1} ⟶
+E_2^{n+3,0}`. Over an interval of degrees of convergence, exactness at each position of the
+spliced sequence is `twoRows_exact_d_twoRowsToAbutment`,
+`twoRows_exact_twoRowsToAbutment_twoRowsFromAbutment` or `twoRows_exact_twoRowsFromAbutment_d`,
+which only need convergence in the degree of that position. -/
+theorem twoRows_exact_splice (hn' : n + 1 + 1 ∈ I) :
+    (((ComposableArrows.mk₅ (V.twoRowsFromAbutment hE hn)
+      ((E.page 2 le_rfl).d (n, 1) (n + 1 + 1, 0)) (V.twoRowsToAbutment hE hn')
+      (V.twoRowsFromAbutment hE hn') ((E.page 2 le_rfl).d (n + 1, 1) (n + 1 + 2, 0))).precomp
+        (V.twoRowsToAbutment hE hn)).precomp
+      ((E.page 2 le_rfl).d (n - 1, 1) (n + 1, 0))).Exact :=
+  ComposableArrows.exact_of_δ₀ (ComposableArrows.exact₂_mk _ (V.d_twoRowsToAbutment hE hn _)
+    (V.twoRows_exact_d_twoRowsToAbutment hE hn _ (by lia)))
+    (ComposableArrows.exact_of_δ₀ (ComposableArrows.exact₂_mk _
+      (V.twoRowsToAbutment_twoRowsFromAbutment hE hn)
+      (V.twoRows_exact_twoRowsToAbutment_twoRowsFromAbutment hE hn))
+      (ComposableArrows.exact_of_δ₀ (ComposableArrows.exact₂_mk _
+        (V.twoRowsFromAbutment_d hE hn _)
+          (V.twoRows_exact_twoRowsFromAbutment_d hE hn _ (by lia)))
+        (ComposableArrows.exact_of_δ₀ (ComposableArrows.exact₂_mk _
+          (V.d_twoRowsToAbutment hE hn' _)
+          (V.twoRows_exact_d_twoRowsToAbutment hE hn' _ (by lia)))
+          (ComposableArrows.exact_of_δ₀ (ComposableArrows.exact₂_mk _
+            (V.twoRowsToAbutment_twoRowsFromAbutment hE hn')
+            (V.twoRows_exact_twoRowsToAbutment_twoRowsFromAbutment hE hn'))
+            (ComposableArrows.exact₂_mk _ (V.twoRowsFromAbutment_d hE hn' _)
+              (V.twoRows_exact_twoRowsFromAbutment_d hE hn' _ rfl))))))
 
 end Convergence
 

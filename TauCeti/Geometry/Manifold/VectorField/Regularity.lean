@@ -68,6 +68,8 @@ manifold differential of a function to tangent vectors whose base point varies.
   inverse-chart pullback.
 * `MDifferentiableWithinAt.differentiableWithinAt_mpullbackWithin_extChartAt_symm`:
   differentiability of these coordinate expressions without a completeness assumption.
+* `MDifferentiableAt.differentiableWithinAt_mpullbackWithin_extChartAt_symm`: the same within
+  `range I` for a vector field differentiable at the point.
 * `MDifferentiableAt.differentiableAt_mpullbackWithin_extChartAt_symm`: on a boundaryless model,
   these coordinate expressions are differentiable at the chart image of the point.
 * `TauCeti.mdifferentiableAt_section_iff_differentiableAt_mpullbackWithin_extChartAt_symm`: on a
@@ -536,17 +538,25 @@ theorem MDifferentiableWithinAt.differentiableWithinAt_mpullbackWithin_extChartA
     (heq.symm.filter_mono (nhdsWithin_mono _ inter_subset_right))
     (heq.symm.self_of_nhdsWithin (mem_range_self (chartAt H x x)))
 
+/-- A vector field which is differentiable at `x` as a tangent-bundle section has an
+inverse-chart pullback differentiable within `range I` at the chart image of `x`. -/
+theorem MDifferentiableAt.differentiableWithinAt_mpullbackWithin_extChartAt_symm
+    (hV : MDifferentiableAt I I.tangent (fun y ↦ (V y : TangentBundle I M)) x) :
+    DifferentiableWithinAt 𝕜
+      (VectorField.mpullbackWithin 𝓘(𝕜, E) I (extChartAt I x).symm V (range I))
+      (range I) (extChartAt I x x) := by
+  simpa only [preimage_univ, univ_inter] using
+    (hV.mdifferentiableWithinAt (s := univ)).differentiableWithinAt_mpullbackWithin_extChartAt_symm
+
 /-- On a boundaryless model, a vector field which is differentiable at `x` as a tangent-bundle
 section has an inverse-chart pullback differentiable at the chart image of `x`. -/
 theorem MDifferentiableAt.differentiableAt_mpullbackWithin_extChartAt_symm [I.Boundaryless]
     (hV : MDifferentiableAt I I.tangent (fun y ↦ (V y : TangentBundle I M)) x) :
     DifferentiableAt 𝕜
       (VectorField.mpullbackWithin 𝓘(𝕜, E) I (extChartAt I x).symm V (range I))
-      (extChartAt I x x) := by
-  have h := MDifferentiableWithinAt.differentiableWithinAt_mpullbackWithin_extChartAt_symm
-    (hV.mdifferentiableWithinAt (s := univ))
-  rw [preimage_univ, univ_inter] at h
-  exact h.differentiableAt (by rw [I.range_eq_univ]; exact univ_mem)
+      (extChartAt I x x) :=
+  hV.differentiableWithinAt_mpullbackWithin_extChartAt_symm.differentiableAt
+    (by rw [I.range_eq_univ]; exact univ_mem)
 
 /-- On a boundaryless model, a vector field is differentiable at `x` as a tangent-bundle section
 exactly when its inverse-chart pullback is differentiable at the chart image of `x`. -/

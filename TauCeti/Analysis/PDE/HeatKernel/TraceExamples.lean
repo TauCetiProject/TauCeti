@@ -10,6 +10,7 @@ public import TauCeti.Basic.Real.Sign
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.Topology.MetricSpace.UniformConvergence
 import TauCeti.Analysis.Calculus.MeanValue.SecondDerivative
+import TauCeti.Analysis.Holder.Interpolation
 import TauCeti.Analysis.InnerProductSpace.Reflection
 import TauCeti.Analysis.PDE.HeatKernel.ApproximateIdentity
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.PlaneWave
@@ -32,7 +33,11 @@ continuity of `g`. This file records examples showing what this does and does no
   (`TauCeti.exists_norm_iteratedFDeriv_two_heatCauchyPotential_min_norm_one_le`). If `E` is
   nontrivial, it is also at least `c t^(-1/2)` for small `t`
   (`TauCeti.exists_le_norm_iteratedFDeriv_two_heatCauchyPotential_min_norm_one`), so it is of order
-  exactly `t^(-1/2)`; on the trivial space it vanishes.
+  exactly `t^(-1/2)`; on the trivial space it vanishes. In the same way, for `α ≤ 1` the Hessian
+  `D²S(t) g` is `α`-Hölder with constant `C t^(-(1 + α)/2)`
+  (`TauCeti.exists_holderWith_iteratedFDeriv_two_heatCauchyPotential` with `β = 1`), and on a
+  nontrivial space every `α`-Hölder constant of it is at least `c t^(-(1 + α)/2)` for small `t`
+  (`TauCeti.exists_le_of_holderWith_iteratedFDeriv_two_heatCauchyPotential_min_norm_one`).
 * **A bounded datum that is not uniformly continuous.** For `e ≠ 0` and the sign
   `f(x) = sign ⟪e, x⟫` of a linear form, `‖S(t) f - f‖_∞ = 1` for every `t > 0`
   (`TauCeti.eLpNorm_heatKernel_convolution_sign_inner_sub`). So the heat flow is not strongly
@@ -68,6 +73,13 @@ within `M₁ √t` of `g`, so its second difference `u(h) + u(-h) - 2 u(0)` at `
 least `2 a √t - 4 M₁ √t`, while it is at most `sup ‖D²u‖ ‖h‖²`
 (`ContDiff.abs_add_sub_two_mul_le_of_norm_iteratedFDeriv_two_le`).
 
+For the Hölder constant `H` of the Hessian, the second difference along `r e`, `‖e‖ = 1`, is
+`r² D²u(0)(e, e)` up to `2 H r^(2 + α)`
+(`ContDiff.norm_add_sub_two_smul_sub_iteratedFDeriv_two_le`). At `r₁ = a √t` the second
+difference is at least `2 √t` as above, and at `r₂ = 4 a² √t` it is at most `2 r₂ + 4 M₁ √t`,
+since the datum is at most `r₂` at `±r₂ e` and `0` at `0`. The two scales give incompatible
+values of `D²u(0)(e, e)` unless `H (r₁^α + r₂^α) ≳ t^(-1/2)`, that is `H ≳ t^(-(1 + α)/2)`.
+
 ## The argument for the sign
 
 Let `R` be the reflection in the hyperplane `⟪e, ·⟫ = 0`, an isometry, so measure preserving,
@@ -91,7 +103,7 @@ measure.
 public section
 
 open MeasureTheory Filter Topology Set Real
-open scoped RealInnerProductSpace Convolution ENNReal
+open scoped RealInnerProductSpace Convolution ENNReal NNReal
 
 namespace TauCeti
 
@@ -134,6 +146,47 @@ theorem exists_norm_iteratedFDeriv_two_heatCauchyPotential_min_norm_one_le :
   norm_num at this ⊢
   linarith
 
+/-- The second difference of the heat flow of `min ‖x‖ 1` at the origin is at least
+`2 ‖h‖ - 4 M₁ √t` for `‖h‖ ≤ 1`, where `M₁ = ∫ ‖y‖ K_1(y) dy`. -/
+private theorem two_mul_norm_sub_le_heatCauchyPotential_min_norm_one_add_sub {t : ℝ} (ht : 0 ≤ t)
+    {h : E} (hh : ‖h‖ ≤ 1) :
+    2 * ‖h‖ - 4 * heatKernelMoment E 1 * √t ≤
+      heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t h +
+        heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t (-h) -
+          2 * heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t 0 := by
+  have happ := abs_heatCauchyPotential_min_norm_one_sub_le (E := E) ht
+  have h₁ := abs_le.1 (happ h)
+  have h₂ := abs_le.1 (happ (-h))
+  have h₀ := abs_le.1 (happ 0)
+  rw [min_eq_left hh] at h₁
+  rw [norm_neg, min_eq_left hh] at h₂
+  rw [norm_zero, min_eq_left zero_le_one] at h₀
+  linarith [h₁.1, h₂.1, h₀.2]
+
+/-- The second difference of the heat flow of `min ‖x‖ 1` at the origin is at most
+`2 ‖h‖ + 4 M₁ √t`, where `M₁ = ∫ ‖y‖ K_1(y) dy`. -/
+private theorem heatCauchyPotential_min_norm_one_add_sub_le {t : ℝ} (ht : 0 ≤ t) (h : E) :
+    heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t h +
+        heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t (-h) -
+          2 * heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t 0 ≤
+      2 * ‖h‖ + 4 * heatKernelMoment E 1 * √t := by
+  have happ := abs_heatCauchyPotential_min_norm_one_sub_le (E := E) ht
+  have h₁ := abs_le.1 (happ h)
+  have h₂ := abs_le.1 (happ (-h))
+  have h₀ := abs_le.1 (happ 0)
+  rw [norm_neg] at h₂
+  rw [norm_zero, min_eq_left zero_le_one] at h₀
+  linarith [h₁.2, h₂.2, h₀.1, min_le_left ‖h‖ 1]
+
+/-- For `a > 0` and `t ≤ 1 / a²`, the scale `a √t` is at most `1`. -/
+private theorem mul_sqrt_le_one {a t : ℝ} (ha : 0 < a) (ht₀ : t ≤ 1 / a ^ 2) : a * √t ≤ 1 := by
+  have : √t ≤ 1 / a := by
+    rw [show 1 / a = √(1 / a ^ 2) by rw [Real.sqrt_div' _ (sq_nonneg a), Real.sqrt_one,
+      Real.sqrt_sq ha.le]]
+    exact Real.sqrt_le_sqrt ht₀
+  calc a * √t ≤ a * (1 / a) := by gcongr
+    _ = 1 := by field_simp
+
 /-- **The rate `t^(-1/2)` is attained.** For the heat flow `u(t)` of `min ‖x‖ 1` on a nontrivial
 space, `sup ‖D²u(t)‖ ≥ c t^(-1/2)` for all small `t > 0`. Together with
 `TauCeti.exists_norm_iteratedFDeriv_two_heatCauchyPotential_min_norm_one_le`, the supremum of the
@@ -157,15 +210,7 @@ theorem exists_le_norm_iteratedFDeriv_two_heatCauchyPotential_min_norm_one [Nont
   obtain ⟨e, he⟩ := exists_norm_eq E zero_le_one
   set r : ℝ := a * √t
   have hr : 0 ≤ r := by positivity
-  have hr₁ : r ≤ 1 := by
-    have : √t ≤ 1 / a := by
-      rw [show 1 / a = √(1 / a ^ 2) by rw [Real.sqrt_div' _ (sq_nonneg a), Real.sqrt_one,
-        Real.sqrt_sq ha.le]]
-      exact Real.sqrt_le_sqrt ht₀
-    calc r ≤ a * (1 / a) := by simp only [r]; gcongr
-      _ = 1 := by field_simp
   have hnorm : ‖r • e‖ = r := by rw [norm_smul, he, mul_one, Real.norm_of_nonneg hr]
-  have hnorm' : ‖-(r • e)‖ = r := by rw [norm_neg, hnorm]
   -- If `‖D²u‖ ≤ N = t^(-1/2) / a²`, the second difference is at most `N r² = √t`.
   have hT := hu.abs_add_sub_two_mul_le_of_norm_iteratedFDeriv_two_le (fun y ↦ (hlt y).le) 0
     (r • e)
@@ -178,17 +223,96 @@ theorem exists_le_norm_iteratedFDeriv_two_heatCauchyPotential_min_norm_one [Nont
     calc N * r ^ 2 = t ^ (-(1 / 2 : ℝ)) * √t ^ 2 := by simp only [N, r]; field_simp
       _ = √t := by rw [Real.sq_sqrt ht.le, ht']
   -- But the datum makes it at least `2 a √t - 4 A √t = 2 √t`.
-  have happ := abs_heatCauchyPotential_min_norm_one_sub_le (E := E) ht.le
-  have h₁ := abs_le.1 (happ (r • e))
-  have h₂ := abs_le.1 (happ (-(r • e)))
-  have h₀ := abs_le.1 (happ 0)
-  rw [hnorm, min_eq_left hr₁] at h₁
-  rw [hnorm', min_eq_left hr₁] at h₂
-  rw [norm_zero, min_eq_left zero_le_one] at h₀
+  have hlow := two_mul_norm_sub_le_heatCauchyPotential_min_norm_one_add_sub ht.le
+    (hnorm.trans_le (mul_sqrt_le_one ha ht₀))
+  rw [hnorm] at hlow
   have hs : 0 < √t := Real.sqrt_pos.2 ht
   have hra : r = 2 * A * √t + √t := by simp only [r, a]; ring
-  linarith [h₁.1, h₂.1, h₀.2, (abs_le.1 hT).2, hra]
+  linarith [(abs_le.1 hT).2, hra]
 
+/-- The power `t^(-(1 + α)/2)` is `(√t √t^α)⁻¹`. -/
+private theorem rpow_neg_one_add_div_two {t : ℝ} (ht : 0 < t) (α : ℝ) :
+    t ^ (-(1 + α) / 2) = (√t * √t ^ α)⁻¹ := by
+  rw [show -(1 + α) / 2 = -((1 + α) / 2) by ring, Real.rpow_neg ht.le, Real.sqrt_eq_rpow,
+    ← Real.rpow_mul ht.le, ← Real.rpow_add ht]
+  ring_nf
+
+/-- The two-scale comparison behind
+`TauCeti.exists_le_of_holderWith_iteratedFDeriv_two_heatCauchyPotential_min_norm_one`: if a
+number `q` satisfies `2 s ≤ (a s)² q + X P (a s)²` and `(B s)² q ≤ 2 B s + 4 A s + X Q (B s)²`
+with `a = 2 A + 1`, `A ≥ 0`, `B = 4 a²` and `s > 0`, then `1 ≤ a² (P + Q) s X`. -/
+private theorem one_le_of_two_scales {A a B s q X P Q : ℝ} (hA : 0 ≤ A) (ha : a = 2 * A + 1)
+    (hB : B = 4 * a ^ 2) (hs : 0 < s)
+    (h₁ : 2 * s ≤ (a * s) ^ 2 * q + X * P * (a * s) ^ 2)
+    (h₂ : (B * s) ^ 2 * q ≤ 2 * (B * s) + 4 * A * s + X * Q * (B * s) ^ 2) :
+    1 ≤ a ^ 2 * (P + Q) * s * X := by
+  have ha₁ : 1 ≤ a := by linarith
+  have hA₂ : A ≤ 2 * a ^ 2 := by nlinarith
+  subst hB
+  have e₁ := mul_le_mul_of_nonneg_left h₁ (sq_nonneg (4 * a ^ 2))
+  have e₂ := mul_le_mul_of_nonneg_left h₂ (sq_nonneg a)
+  have e₃ := mul_le_mul_of_nonneg_left hA₂ (by positivity : (0 : ℝ) ≤ 4 * a ^ 2 * s)
+  have h16 : 16 * a ^ 4 * s * 1 ≤ 16 * a ^ 4 * s * (a ^ 2 * (P + Q) * s * X) := by
+    linarith
+  exact le_of_mul_le_mul_left h16 (by positivity)
+
+/-- **Hölder constants of the Hessian are at least of order `t^(-(1 + α)/2)`.** For the heat flow
+`u(t)` of `min ‖x‖ 1` on a nontrivial space and any `α ≥ 0`, every `α`-Hölder constant `H` of
+`D²u(t)` satisfies `H ≥ c t^(-(1 + α)/2)` for all small `t > 0`. For `α ≤ 1` the Hölder estimate for
+Lipschitz data, `TauCeti.exists_holderWith_iteratedFDeriv_two_heatCauchyPotential` with `β = 1`,
+gives a Hölder constant `C t^(-(1 + α)/2)`, so the best one is of order exactly `t^(-(1 + α)/2)`. -/
+theorem exists_le_of_holderWith_iteratedFDeriv_two_heatCauchyPotential_min_norm_one
+    [Nontrivial E] (α : ℝ≥0) :
+    ∃ c > 0, ∃ t₀ > 0, ∀ {t : ℝ}, 0 < t → t ≤ t₀ → ∀ {H : ℝ≥0},
+      HolderWith H α (iteratedFDeriv ℝ 2 (heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t)) →
+        c * t ^ (-(1 + (α : ℝ)) / 2) ≤ H := by
+  -- With `A = ∫ ‖y‖ K_1(y) dy`, compare the scales `a √t` and `B √t`.
+  set A : ℝ := (heatKernelMoment E 1 : ℝ) with hAdef
+  set a : ℝ := 2 * A + 1 with hadef
+  set B : ℝ := 4 * a ^ 2 with hBdef
+  have hA : 0 ≤ A := NNReal.coe_nonneg _
+  have ha : 0 < a := by positivity
+  have hB : 0 < B := by positivity
+  refine ⟨1 / (2 * a ^ 2 * (a ^ (α : ℝ) + B ^ (α : ℝ))), by positivity, 1 / a ^ 2, by positivity,
+    fun {t} ht ht₀ {H} hH => ?_⟩
+  set u := heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t with hudef
+  have hu : ContDiff ℝ 2 u :=
+    (contDiff_heatCauchyPotential (ae_of_all _ norm_min_norm_one_le) ht).of_le
+      (WithTop.coe_le_coe.2 le_top)
+  obtain ⟨e, he⟩ := exists_norm_eq E zero_le_one
+  set s : ℝ := √t with hsdef
+  have hs : 0 < s := Real.sqrt_pos.2 ht
+  have hnorm (r : ℝ) (hr : 0 ≤ r) : ‖r • e‖ = r := by
+    rw [norm_smul, he, mul_one, Real.norm_of_nonneg hr]
+  -- Along `r e`, the second difference at `0` is `r² q` up to `2 H r^(2 + α)`, `q = D²u(0)(e, e)`.
+  set q : ℝ := iteratedFDeriv ℝ 2 u 0 ![e, e]
+  have htaylor (r : ℝ) (hr : 0 ≤ r) :
+      |u (r • e) + u (-(r • e)) - 2 * u 0 - r ^ 2 * q| ≤ 2 * H * r ^ (α : ℝ) * r ^ 2 := by
+    have h := hu.norm_add_sub_two_smul_sub_iteratedFDeriv_two_le (x := 0) (h := r • e)
+      (hH.holderOnWith _)
+    have hq : iteratedFDeriv ℝ 2 u 0 ![r • e, r • e] = r ^ 2 * q := by
+      simp only [q, iteratedFDeriv_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+        map_smul, smul_apply, smul_eq_mul]
+      ring
+    rw [zero_add, zero_sub, hnorm r hr, hq, Real.norm_eq_abs, smul_eq_mul,
+      Real.rpow_add' hr (by positivity), Real.rpow_two] at h
+    exact h.trans_eq (by ring)
+  -- At `a √t ≤ 1` the second difference is at least `2 √t`, at `B √t` at most `2 B √t + 4 A √t`.
+  have hlow := two_mul_norm_sub_le_heatCauchyPotential_min_norm_one_add_sub ht.le
+    ((hnorm _ (by positivity)).trans_le (mul_sqrt_le_one ha ht₀))
+  have hup := heatCauchyPotential_min_norm_one_add_sub_le ht.le ((B * s) • e)
+  rw [hnorm _ (by positivity), ← hAdef, ← hsdef, ← hudef] at hlow hup
+  have t₁ := (abs_le.1 (htaylor (a * s) (by positivity))).2
+  have t₂ := (abs_le.1 (htaylor (B * s) (by positivity))).1
+  rw [Real.mul_rpow ha.le hs.le] at t₁
+  rw [Real.mul_rpow hB.le hs.le] at t₂
+  have h2s : 2 * (a * s) - 4 * A * s = 2 * s := by rw [hadef]; ring
+  have hkey := one_le_of_two_scales (q := q) (X := 2 * H * s ^ (α : ℝ)) (P := a ^ (α : ℝ))
+    (Q := B ^ (α : ℝ)) hA hadef hBdef hs
+    (by linarith [h2s]) (by linarith)
+  rw [rpow_neg_one_add_div_two ht, ← hsdef, ← div_eq_mul_inv, div_div,
+    div_le_iff₀ (by positivity)]
+  exact hkey.trans_eq (by ring)
 
 /-! ### The sign of a linear form -/
 

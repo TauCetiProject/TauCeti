@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
+public import Mathlib.CategoryTheory.Preadditive.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Equalizers
+import Mathlib.Tactic.Abel
 
 /-!
 # Colimits commute with cokernels
@@ -25,6 +27,10 @@ space by those of a subspace, inherits a colimit description from the two object
 from.
 
 Applying `Hom(W, -)` to a kernel or `Hom(-, W)` to a cokernel gives an exact pair of functions.
+
+In a preadditive category, a morphism of arrows that is a homotopy equivalence induces isomorphisms
+of kernels and of cokernels (`CategoryTheory.Limits.kernel.mapIsoOfHomotopy`,
+`CategoryTheory.Limits.cokernel.mapIsoOfHomotopy`).
 
 The file also records that the square of a cokernel against a zero object is a pushout
 (`CategoryTheory.IsPushout.of_isColimit_cokernelCofork`), and that so is the square comparing the
@@ -78,6 +84,49 @@ theorem IsColimit.exact_precomp {X Y : C} {f : X ⟶ Y} {s : CokernelCofork f}
   · simp [← Category.assoc, s.condition]
   · obtain ⟨a, ha⟩ := CokernelCofork.IsColimit.desc' h b hb
     exact ⟨a, ha⟩
+
+end CategoryTheory.Limits
+
+namespace CategoryTheory.Limits
+
+variable {C : Type*} [Category* C] [Preadditive C] {A B A' B' : C} {f : A ⟶ B} {g : A' ⟶ B'}
+  {p : A ⟶ A'} {q : B ⟶ B'} {p' : A' ⟶ A} {q' : B' ⟶ B}
+
+/-- A morphism `(p, q)` from an arrow `f` to an arrow `g` that has a morphism `(p', q')` back
+such that `p ≫ p'` and `p' ≫ p` are homotopic to the identities induces an isomorphism of
+kernels. -/
+@[expose, simps]
+noncomputable def kernel.mapIsoOfHomotopy [HasKernel f] [HasKernel g] (w : f ≫ q = p ≫ g)
+    (w' : g ≫ q' = p' ≫ f) (h : B ⟶ A) (hh : f ≫ h = 𝟙 A - p ≫ p') (h' : B' ⟶ A')
+    (hh' : g ≫ h' = 𝟙 A' - p' ≫ p) : kernel f ≅ kernel g where
+  hom := kernel.map f g p q w
+  inv := kernel.map g f p' q' w'
+  hom_inv_id := by
+    ext
+    simp [show p ≫ p' = 𝟙 A - f ≫ h by rw [hh]; abel, Preadditive.comp_sub]
+  inv_hom_id := by
+    ext
+    simp [show p' ≫ p = 𝟙 A' - g ≫ h' by rw [hh']; abel, Preadditive.comp_sub]
+
+/-- A morphism `(p, q)` from an arrow `f` to an arrow `g` that has a morphism `(p', q')` back
+such that `q ≫ q'` and `q' ≫ q` are homotopic to the identities induces an isomorphism of
+cokernels. -/
+@[expose, simps]
+noncomputable def cokernel.mapIsoOfHomotopy [HasCokernel f] [HasCokernel g] (w : p ≫ g = f ≫ q)
+    (w' : p' ≫ f = g ≫ q') (h : B ⟶ A) (hh : h ≫ f = 𝟙 B - q ≫ q') (h' : B' ⟶ A')
+    (hh' : h' ≫ g = 𝟙 B' - q' ≫ q) : cokernel f ≅ cokernel g where
+  hom := cokernel.map f g p q w
+  inv := cokernel.map g f p' q' w'
+  hom_inv_id := by
+    ext
+    simp only [cokernel.π_desc_assoc, Category.assoc, cokernel.π_desc, Category.comp_id]
+    rw [← Category.assoc, show q ≫ q' = 𝟙 B - h ≫ f by rw [hh]; abel]
+    simp [Preadditive.sub_comp]
+  inv_hom_id := by
+    ext
+    simp only [cokernel.π_desc_assoc, Category.assoc, cokernel.π_desc, Category.comp_id]
+    rw [← Category.assoc, show q' ≫ q = 𝟙 B' - h' ≫ g by rw [hh']; abel]
+    simp [Preadditive.sub_comp]
 
 end CategoryTheory.Limits
 

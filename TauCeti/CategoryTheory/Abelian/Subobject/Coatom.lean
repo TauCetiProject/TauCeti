@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.CategoryTheory.Simple
 public import Mathlib.CategoryTheory.Subobject.Limits
+import TauCeti.CategoryTheory.Abelian.Subobject
 import TauCeti.CategoryTheory.Subobject.Limits
 
 /-!
@@ -17,18 +18,24 @@ In an abelian category, the quotient of an object by a maximal subobject is simp
 of a monomorphism `i : X ⟶ Y` whose subobject `Subobject.mk i` is a coatom of the subobject
 lattice of `Y` is a simple object. This is how maximal subobjects produce simple quotients, for
 instance when a projective cover of a finitely generated object is assembled from projective
-covers of its simple quotients.
+covers of its simple quotients. Conversely, the kernel of an epimorphism onto a simple object is a
+maximal subobject, so an object with a simple quotient has a maximal subobject.
 
 ## Main results
 
 * `TauCeti.simple_cokernel_of_isCoatom`: the cokernel of a maximal subobject is simple.
+* `TauCeti.isCoatom_kernelSubobject`: the kernel of an epimorphism onto a simple object is a
+  maximal subobject.
 
 ## Implementation notes
 
 The proof uses the cosimple criterion `CategoryTheory.simple_of_cosimple`: a nonzero epimorphism
 `f` out of `cokernel i` is a monomorphism, because the kernel of `cokernel.π i ≫ f` lies between
 `Subobject.mk i` and `⊤` without being `⊤`, so it is `Subobject.mk i`, the kernel of
-`cokernel.π i`.
+`cokernel.π i`. For the converse, a subobject `L` strictly above the kernel of an epimorphism
+`p` onto a simple object has `L.arrow ≫ p ≠ 0`, so `L.arrow ≫ p` is epic, and then `L` together
+with the kernel of `p` is everything
+(`CategoryTheory.epi_comp_iff_kernelSubobject_sup_imageSubobject_eq_top`).
 -/
 
 public section
@@ -71,5 +78,17 @@ theorem simple_cokernel_of_isCoatom {X Y : C} (i : X ⟶ Y) [Mono i]
         exact hq
       rw [← cancel_epi (pullback.fst g (cokernel.π i)), pullback.condition, hπ, comp_zero]
     exact isIso_of_mono_of_epi f
+
+/-- **The kernel of an epimorphism onto a simple object is a maximal subobject.** -/
+theorem isCoatom_kernelSubobject {X Y : C} (p : X ⟶ Y) [Epi p] [Simple Y] :
+    IsCoatom (kernelSubobject p) := by
+  refine ⟨fun h ↦ Simple.not_isZero Y
+    (IsZero.of_epi_eq_zero p ((kernelSubobject_eq_top_iff p).1 h)), fun L hL ↦ ?_⟩
+  -- `L.arrow ≫ p` is nonzero, as `L` is not below the kernel, hence epic onto the simple `Y`.
+  have hne : L.arrow ≫ p ≠ 0 := fun h ↦
+    hL.not_ge (Subobject.le_of_factors (kernelSubobject_factors p L.arrow h))
+  have := (epi_comp_iff_kernelSubobject_sup_imageSubobject_eq_top L.arrow p).1
+    (epi_of_ne_zero_to_simple hne)
+  rwa [imageSubobject_mono, Subobject.mk_arrow, sup_eq_right.2 hL.le] at this
 
 end TauCeti

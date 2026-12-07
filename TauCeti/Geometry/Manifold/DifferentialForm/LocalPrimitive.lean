@@ -164,17 +164,10 @@ theorem IsPrimitiveOn.inChartAt_eventuallyEq_fderiv (hf : IsPrimitiveOn α f U) 
     exact hf.isOpen.mem_nhds (by simpa using hx)
   filter_upwards [hU, extChartAt_target_mem_nhds (I := I) x] with z hzU hz
   have hd := (hf.mdifferentiableOn _ hzU).mdifferentiableAt (hf.isOpen.mem_nhds hzU)
-  have hψ := mdifferentiableWithinAt_extChartAt_symm (I := I) hz
-  rw [I.range_eq_univ] at hψ
-  have hcomp := mvfderiv_comp z hd (hψ.mdifferentiableAt univ_mem)
-  rw [mvfderiv_eq_fderiv] at hcomp
   ext v
-  rw [RoughForm.inChartAt_apply, ← hf.mextDeriv_eq _ hzU, mextDeriv_ofFunction,
-    ContinuousAlternatingMap.ofSubsingleton_apply_apply,
-    ContinuousAlternatingMap.ofSubsingleton_apply_apply]
-  rw [I.range_eq_univ, mfderivWithin_univ]
-  -- The tangent identification of the model space is the identity.
-  exact congrArg (fun L ↦ L (v 0)) hcomp.symm
+  rw [RoughForm.inChartAt_apply, ← hf.mextDeriv_eq _ hzU, ← RoughForm.inChartAt_apply,
+    RoughForm.inChartAt_mextDeriv_ofFunction hz hd,
+    fderivWithin_of_isOpen (isOpen_extChartAt_target x) hz]
 
 /-- The derivative of a locally exact one-form in a preferred chart is the second derivative
 of its primitive, followed by the identification of linear maps with degree-one alternating

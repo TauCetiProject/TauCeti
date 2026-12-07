@@ -16,6 +16,7 @@ import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.RegularValue.Factorization
 import TauCeti.Geometry.Symplectic.Hamiltonian.Bracket
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # First integrals and completely integrable systems
@@ -58,7 +59,9 @@ function `f` Poisson-commuting with every `F_i` is `ψ ∘ F` with `ψ` of class
 (`TauCeti.SmoothTwoForm.IsIntegrableSystem.exists_eventuallyEq_comp`). On an open set of regular
 points whose fibres under `F` are connected, it is a single such function of `F`
 (`TauCeti.SmoothTwoForm.IsIntegrableSystem.exists_eqOn_comp`); on disconnected fibres it may take
-different values on different components.
+different values on different components. At every point, the functions `ℓ ∘ F`, for `ℓ` a
+linear functional on `ℝ^ι`, pairwise Poisson-commute
+(`TauCeti.SmoothTwoForm.IsIntegrableSystem.poissonBracket_comp_eq_zero`).
 
 Integrability does not depend on coordinates: it is preserved by pulling back along a local
 diffeomorphism which pulls the form back to the form, such as a symplectomorphism
@@ -274,6 +277,22 @@ theorem isFirstIntegral (i j : ι) : σ.IsFirstIntegral (F · i) (F · j) :=
 definition. -/
 theorem isOpen_setOf_isRegularPoint : IsOpen {x | IsRegularPoint I 𝓘(ℝ, ι → ℝ) F x} :=
   TauCeti.isOpen_setOf_isRegularPoint h.contMDiff (by simp)
+
+/-- **Linear combinations of the integrals of an integrable system Poisson-commute**: for
+continuous linear functionals `ℓ` and `ℓ'` on `ℝ^ι`, the functions `ℓ ∘ F` and `ℓ' ∘ F`
+Poisson-commute everywhere. -/
+theorem poissonBracket_comp_eq_zero (ℓ ℓ' : (ι → ℝ) →L[ℝ] ℝ) (x : M) :
+    σ.poissonBracket (ℓ ∘ F) (ℓ' ∘ F) x = 0 := by
+  classical
+  -- Write each `ℓ ∘ F` as a dot product with the values of `ℓ` on the standard basis.
+  have hdot (ℓ : (ι → ℝ) →L[ℝ] ℝ) :
+      ℓ ∘ F = fun y ↦ (fun i ↦ ℓ fun j ↦ if i = j then 1 else 0) ⬝ᵥ F y := by
+    funext y
+    exact ((ℓ : (ι → ℝ) →ₗ[ℝ] ℝ).pi_apply_eq_sum_univ (F y)).trans (dotProduct_comm _ _)
+  rw [hdot ℓ, hdot ℓ']
+  exact poissonBracket_dotProduct_eq_zero
+    (mdifferentiableAt_pi_space.1 ((h.contMDiff x).mdifferentiableAt (by simp)))
+    (h.poissonBracket_eq_zero · · x) _ _
 
 variable (hσ : σ.IsNondegenerate)
 include hσ

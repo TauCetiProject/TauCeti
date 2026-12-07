@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Basic
-public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.ZariskiTopology
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.Zariski.Basic
 
 /-!
 # The LRS points functor is a Zariski sheaf

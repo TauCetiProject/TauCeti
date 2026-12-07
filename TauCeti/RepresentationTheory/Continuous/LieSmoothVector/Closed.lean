@@ -52,9 +52,6 @@ theorem lieDerivative_eq_of_tendsto [CompleteSpace V]
     {u : ℕ → V} (hu : ∀ n, IsLieSmoothVector I π (u n)) {v z : V}
     (hv : Tendsto u atTop (𝓝 v)) (hz : Tendsto (fun n ↦ lieDerivative π Y (u n)) atTop (𝓝 z)) :
     lieDerivative π Y v = z := by
-  have hexp : Continuous fun t : ℝ ↦ lieExp (t • Y) := by
-    simpa only [oneParameterSubgroup_apply] using
-      (contMDiff_oneParameterSubgroup (I := I) Y).continuous
   have hderiv (n : ℕ) (t : ℝ) : HasDerivAt (fun s : ℝ ↦ π (lieExp (s • Y)) (u n))
       (π (lieExp (t • Y)) (lieDerivative π Y (u n))) t := by
     have h := (hu n).hasDerivAt_apply_mul_lieExp_smul Y (lieExp (t • Y))
@@ -71,7 +68,8 @@ theorem lieDerivative_eq_of_tendsto [CompleteSpace V]
       (fun s _ ↦ ((π (lieExp (s • Y))).continuous.tendsto v).comp hv) (Set.mem_univ 0)
     rw [tendstoLocallyUniformlyOn_iff_forall_isCompact isOpen_univ]
     intro K _ hK
-    obtain ⟨C, hC0, hC⟩ := exists_norm_apply_le_of_isCompact hπ (hK.image hexp)
+    obtain ⟨C, hC0, hC⟩ :=
+      exists_norm_apply_le_of_isCompact hπ (hK.image (continuous_lieExp_smul Y))
     rw [Metric.tendstoUniformlyOn_iff]
     intro ε hε
     obtain ⟨δ, hδ, hCδ⟩ := exists_pos_mul_lt hε C

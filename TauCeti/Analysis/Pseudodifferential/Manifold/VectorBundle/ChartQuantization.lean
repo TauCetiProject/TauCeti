@@ -333,6 +333,23 @@ theorem sectionChartQuantization_eq_add {m₁ m₂ : ℝ} {b : ClassicalSymbol n
     sectionChartQuantization_apply, sectionChartQuantization_apply, h,
     Symbol.quantizeSchwartzValue_coefficient_add, smul_add, map_add]
 
+/-- A smooth factor `θ` equal to `1` on the support of `φ` can be dropped from the symbol:
+`θ(x) a(x, ξ)` and `a` have the same chart quantization by `φ` and `ψ`. -/
+theorem sectionChartQuantization_smulLeft {θ : CoordinateSpace n → ℂ} (hθ : ContDiff ℝ ∞ θ)
+    (hθφ : ∀ y ∈ tsupport φ, θ y = 1) :
+    e.sectionChartQuantization he t t' φ ψ hφ hψ (ClassicalSymbol.smulLeft hθ a) =
+      e.sectionChartQuantization he t t' φ ψ hφ hψ a := by
+  ext s x
+  by_cases hx : x ∈ e.source
+  · rw [sectionChartQuantization_apply_of_mem he t t' φ ψ hφ hψ _ s hx,
+      sectionChartQuantization_apply_of_mem he t t' φ ψ hφ hψ a s hx,
+      ClassicalSymbol.toSymbol_smulLeft, Symbol.quantizeSchwartzValue_smulLeft]
+    by_cases hφx : φ (e x) = 0
+    · simp [hφx]
+    · rw [hθφ _ (subset_tsupport _ hφx), one_smul]
+  · rw [sectionChartQuantization_apply_of_notMem he t t' φ ψ hφ hψ _ s hx,
+      sectionChartQuantization_apply_of_notMem he t t' φ ψ hφ hψ a s hx]
+
 /-- The chart quantization is supported in the image of the support of `φ` under the inverse of
 the chart. -/
 theorem tsupport_sectionChartQuantization_subset (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
@@ -356,6 +373,35 @@ theorem sectionChartQuantization_eq_zero {s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpa
   ext x
   rw [sectionChartQuantization_apply, hv, quantizeSchwartzValue_zero_right, smul_zero, map_zero,
     ContMDiffSection.coe_zero, Pi.zero_apply]
+
+/-- The chart quantization only depends on its input on the image of the support of `ψ` under
+the inverse of the chart: inputs agreeing there have the same image. The hypothesis is `Set.EqOn`
+unfolded, since sections are dependent functions. -/
+theorem sectionChartQuantization_apply_eq_of_eqOn {s s' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (h : ∀ ⦃p⦄, p ∈ e.symm '' tsupport ψ → s p = s' p) :
+    e.sectionChartQuantization he t t' φ ψ hφ hψ a s =
+      e.sectionChartQuantization he t t' φ ψ hφ hψ a s' := by
+  rw [← sub_eq_zero, ← map_sub]
+  exact sectionChartQuantization_eq_zero he t t' φ ψ hφ hψ a fun p hp ↦ by
+    rw [ContMDiffSection.coe_sub, Pi.sub_apply, h hp, sub_self]
+
+/-- A cutoff `ρ` equal to `1` on the support of `φ`, read on `M` through the chart, leaves the chart
+quantization unchanged: its output is supported in `e⁻¹(supp φ)`. -/
+theorem complexCutoffPullback_smul_sectionChartQuantization_of_eq_one
+    {ρ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hρ : ∀ y ∈ tsupport φ, ρ y = 1)
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+    e.complexCutoffPullback he ρ 1 • e.sectionChartQuantization he t t' φ ψ hφ hψ a s =
+      e.sectionChartQuantization he t t' φ ψ hφ hψ a s := by
+  ext x
+  rw [ContMDiffSection.smul_apply_of_normedAlgebra]
+  by_cases hx : x ∈ e.source
+  · rw [sectionChartQuantization_apply_of_mem he t t' φ ψ hφ hψ a s hx,
+      e.complexCutoffPullback_apply_of_mem he _ _ hx, ← map_smul]
+    congr 1
+    by_cases hφx : φ (e x) = 0
+    · simp [hφx]
+    · simp [hρ _ (subset_tsupport _ hφx)]
+  · rw [sectionChartQuantization_apply_of_notMem he t t' φ ψ hφ hψ a s hx, smul_zero]
 
 /-- **Chart quantizations between bundles are properly supported.** For every compact set, one may
 take `K' = e⁻¹(supp φ) ∪ e⁻¹(supp ψ)`: the output is always supported in `e⁻¹(supp φ)`, and it

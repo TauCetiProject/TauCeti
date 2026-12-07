@@ -10,6 +10,7 @@ import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.Algebra.Module.Submodule.Union
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Submodule.Finrank
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 /-!
 # Elementary identities for Lie algebra weights
@@ -21,6 +22,8 @@ weight-space theory. The transport and finrank identities hold over any commutat
 
 * `LieModule.weightSpace_zero`: the zero-weight space is the submodule of invariant vectors.
 * `LieModule.map_weightSpace_le`: a Lie-module homomorphism preserves each weight space.
+* `LieModule.map_iSup_weightSpace_le`: a Lie-module homomorphism sends the sum of the weight
+  spaces into the sum of the weight spaces.
 * `LieModule.comap_weightSpace_eq_of_injective`: the preimage under an injective Lie-module
   homomorphism is the corresponding source weight space.
 * `LieModule.map_weightSpace_eq_of_injective`: an injective Lie-module homomorphism identifies a
@@ -48,6 +51,9 @@ weight-space theory. The transport and finrank identities hold over any commutat
   generalized weight space with its intersection with the ambient generalized weight space.
 * `LieSubmodule.finrank_inf_genWeightSpace`: that intersection has the dimension of the
   submodule's generalized weight space.
+* `LieSubmodule.mem_of_sum_mem_weightSpace` and `LieSubmodule.inf_iSup_weightSpace`: over a field,
+  a Lie submodule contains the components of each sum of weight vectors that it contains, so it
+  meets the sum of the weight spaces in the sum of its own weight spaces.
 * `TauCeti.toSubmodule_rootSpace_eq_of_isZero`: the root space of a zero weight is the Cartan
   subalgebra.
 * `LinearMap.map_lie_eq_of_forall_mem_rootSpace`, `LinearMap.involutive_of_forall_mem_rootSpace`:
@@ -124,6 +130,13 @@ theorem map_weightSpace_le (f : LieModuleHom R L M M₂) (χ : L → R) :
   rw [mem_weightSpace] at hx ⊢
   intro l
   rw [← f.map_lie, hx l, map_smul]
+
+/-- A morphism of Lie modules sends the sum of the weight spaces into the sum of the weight
+spaces. -/
+theorem map_iSup_weightSpace_le (f : LieModuleHom R L M M₂) :
+    (⨆ χ : L → R, weightSpace M χ).map f ≤ ⨆ χ : L → R, weightSpace M₂ χ := by
+  rw [LieSubmodule.map_iSup]
+  exact iSup_mono fun χ ↦ map_weightSpace_le f χ
 
 /-- The preimage of a weight space under an injective Lie-module homomorphism is the corresponding
 weight space in the source. -/
@@ -329,6 +342,34 @@ theorem finrank_inf_genWeightSpace {K : Type*} [CommRing K] [LieAlgebra K L]
   rw [← N.toSubmodule_map_genWeightSpace_incl χ, LieSubmodule.finrank_toSubmodule]
   exact (LieSubmodule.equivMapOfInjective (genWeightSpace ↥N χ)
     (f := N.incl.restrictLie H) (injective_incl N)).toLinearEquiv.finrank_eq.symm
+
+end LieSubmodule
+
+namespace LieSubmodule
+
+open LieModule
+
+variable {K L M : Type*} [Field K] [LieRing L] [LieAlgebra K L]
+  [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
+
+/-- **The components of a sum of weight vectors lie in every Lie submodule containing the sum.**
+If `∑ χ ∈ s, v χ` lies in `N`, where each `v χ` is a weight vector of weight `χ`, then so does
+each `v χ`. No finiteness is assumed. This is the case of
+`Submodule.mem_of_sum_mem_iInf_eigenspace` for the action of `L`. -/
+theorem mem_of_sum_mem_weightSpace (N : LieSubmodule K L M) {s : Finset (L → K)}
+    {v : (L → K) → M} (hv : ∀ χ ∈ s, v χ ∈ weightSpace M χ) (hN : ∑ χ ∈ s, v χ ∈ N)
+    {χ : L → K} (hχ : χ ∈ s) : v χ ∈ N :=
+  N.toSubmodule.mem_of_sum_mem_iInf_eigenspace (f := toEnd K L M) (fun _ _ hm ↦ N.lie_mem hm)
+    (g := id) (Set.injOn_id _) hv hN hχ
+
+/-- **A Lie submodule meets a sum of weight spaces in the sum of its own weight spaces.** This is
+the weight-space analogue of `Submodule.inf_iSup_genEigenspace`, and the case of
+`Submodule.inf_iSup_iInf_eigenspace` for the action of `L`; no finiteness is assumed. -/
+theorem inf_iSup_weightSpace (N : LieSubmodule K L M) :
+    N ⊓ ⨆ χ : L → K, weightSpace M χ = ⨆ χ : L → K, N ⊓ weightSpace M χ := by
+  rw [← LieSubmodule.toSubmodule_inj]
+  simp only [LieSubmodule.inf_toSubmodule, LieSubmodule.iSup_toSubmodule]
+  exact N.toSubmodule.inf_iSup_iInf_eigenspace (f := toEnd K L M) (fun _ _ hm ↦ N.lie_mem hm) id
 
 end LieSubmodule
 

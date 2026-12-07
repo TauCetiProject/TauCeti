@@ -53,14 +53,26 @@ classical index, each transferred from the Euclidean one:
   `ContinuousMap.retractFixedPointIndex_eq_zero_of_forall_ne`).
 * **Excision and additivity** over open subsets of `U` separating the fixed set
   (`ContinuousMap.retractFixedPointIndex_comp_inclusion`,
-  `ContinuousMap.retractFixedPointIndex_eq_add`).
+  `ContinuousMap.retractFixedPointIndex_eq_add`), and over finitely many of them
+  (`ContinuousMap.retractFixedPointIndex_eq_sum`).
 * **Homotopy invariance** for homotopies with compact fixed set
   (`ContinuousMap.retractFixedPointIndex_eq_of_homotopy`).
 * **Commutativity**: for maps `F : X → Y` and `G : Y → X` continuous on open sets `U ⊆ X` and
   `V ⊆ Y`, the composites `G ∘ F` on `U ∩ F⁻¹(V)` and `F ∘ G` on `V ∩ G⁻¹(U)` have the same
   index (`ContinuousMap.retractFixedPointIndex_comp_comm`), whether or not either composite maps
   its domain into itself. In particular the index is invariant under conjugation by a
-  homeomorphism (`ContinuousMap.retractFixedPointIndex_eq_of_homeomorph`).
+  homeomorphism (`ContinuousMap.retractFixedPointIndex_eq_of_homeomorph`), and by a homeomorphism
+  between open sets containing the fixed points, such as a chart of a manifold
+  (`ContinuousMap.retractFixedPointIndex_eq_of_openPartialHomeomorph`). It also gives the index of
+  a map sending a neighbourhood of its fixed points into a subspace `A` that is itself a Euclidean
+  neighbourhood retract: it is the index of the restriction to `A`
+  (`ContinuousMap.retractFixedPointIndex_eq_of_mapsTo`), the composites being those of the
+  inclusion of `A` and the map with its values read in `A`.
+
+**Self-maps.** The fixed-point index of a self-map `f : X → X` is its index on the open set `X`
+(`ContinuousMap.globalFixedPointIndex`). On a compact Hausdorff space every homotopy of self-maps
+has a compact fixed set, so homotopic self-maps have the same index
+(`ContinuousMap.globalFixedPointIndex_eq_of_homotopic`).
 
 ## Main definitions
 
@@ -68,6 +80,7 @@ classical index, each transferred from the Euclidean one:
   retraction.
 * `ContinuousMap.retractFixedPointIndex`: the fixed-point index of a map `U → X` of an open subset
   of a Euclidean neighbourhood retract.
+* `ContinuousMap.globalFixedPointIndex`: the fixed-point index of a self-map `X → X`.
 
 ## Main results
 
@@ -77,6 +90,10 @@ classical index, each transferred from the Euclidean one:
   through any neighbourhood retraction.
 * `ContinuousMap.retractFixedPointIndex_comp_comm`: the commutativity of the index for maps
   between two Euclidean neighbourhood retracts, on their natural partial domains.
+* `ContinuousMap.retractFixedPointIndex_eq_of_mapsTo`: the index of a map sending a neighbourhood
+  of its fixed points into a subspace is the index of its restriction to the subspace.
+* `ContinuousMap.globalFixedPointIndex_eq_of_homotopic`: homotopy invariance of the index of
+  self-maps of a compact Hausdorff space.
 
 ## References
 
@@ -412,6 +429,70 @@ theorem retractFixedPointIndex_eq_add {V W : Opens X} (hVU : V ≤ U) (hWU : W �
       exact hVW x hx hzV
   · simp only [retractFixedPointIndex_of_not_isEuclideanNeighborhoodRetract hX, add_zero]
 
+/-- Among the fixed points of `f : U → X`, let those in an open set `V ⊆ U` be exactly those in a
+closed set `C`. If the fixed set of `f` is compact, so is the fixed set of its restriction to
+`V`. -/
+theorem isCompact_setOf_comp_inclusion_apply_eq {V : Opens X} (hVU : V ≤ U) (f : C(U, X))
+    (hc : IsCompact {x | f x = x}) {C : Set X} (hC : IsClosed C)
+    (hVC : ∀ x, f x = x → ((x : X) ∈ V ↔ (x : X) ∈ C)) :
+    IsCompact {x | f.comp (inclusion hVU) x = x} := by
+  rw [(IsEmbedding.inclusion hVU).isCompact_iff]
+  convert hc.inter_right (hC.preimage continuous_subtypeVal) using 1
+  ext x
+  refine ⟨?_, fun ⟨hx, hxC⟩ ↦ ⟨⟨x, (hVC x hx).2 hxC⟩, hx, rfl⟩⟩
+  rintro ⟨y, hy, rfl⟩
+  exact ⟨hy, (hVC _ hy).1 y.property⟩
+
+/-- **Additivity of the fixed-point index over finitely many open sets**: if the fixed set of
+`f : U → X` is compact and covered by open subsets `W i ⊆ U`, `i ∈ s`, no fixed point lying in two
+of them, the fixed-point index of `f` is the sum of the fixed-point indices of its restrictions to
+the `W i`. -/
+theorem retractFixedPointIndex_eq_sum {ι : Type*} (s : Finset ι) {W : ι → Opens X}
+    (hWU : ∀ i, W i ≤ U) (f : C(U, X)) (hc : IsCompact {x | f x = x})
+    (hfix : ∀ x, f x = x → ∃ i ∈ s, (x : X) ∈ W i)
+    (hW : ∀ x, f x = x → ∀ i ∈ s, ∀ j ∈ s, (x : X) ∈ W i → (x : X) ∈ W j → i = j) :
+    f.retractFixedPointIndex = ∑ i ∈ s, (f.comp (inclusion (hWU i))).retractFixedPointIndex := by
+  classical
+  induction s using Finset.induction_on generalizing U W with
+  | empty =>
+    simp only [Finset.sum_empty]
+    exact retractFixedPointIndex_eq_zero_of_forall_ne f fun x hx ↦ by simpa using hfix x hx
+  | insert a s ha ih =>
+    -- Split the fixed points between `W a` and the union `V` of the other `W i`, then apply the
+    -- induction hypothesis to the restriction of `f` to `V`, cut down to the `W i ∩ V`.
+    let V : Opens X := ⨆ i ∈ s, W i
+    have hVU : V ≤ U := iSup₂_le fun i _ ↦ hWU i
+    have hmemV (y : X) : y ∈ V ↔ ∃ i ∈ s, y ∈ W i := by simp [V]
+    have hVa (x : U) (hx : f x = x) : (x : X) ∈ V ↔ (x : X) ∉ W a := by
+      rw [hmemV]
+      refine ⟨fun ⟨i, hi, hxi⟩ hxa ↦ ha ?_, fun hxa ↦ ?_⟩
+      · exact hW x hx a (s.mem_insert_self a) i (s.mem_insert_of_mem hi) hxa hxi ▸ hi
+      · obtain ⟨i, hi, hxi⟩ := hfix x hx
+        rcases Finset.mem_insert.mp hi with rfl | hi
+        · exact absurd hxi hxa
+        · exact ⟨i, hi, hxi⟩
+    have hWV (i : ι) : W i ⊓ V ≤ V := inf_le_right
+    have hWVW (i : ι) : W i ⊓ V ≤ W i := inf_le_left
+    rw [retractFixedPointIndex_eq_add (hWU a) hVU f hc
+        (fun x hx ↦ (em ((x : X) ∈ W a)).imp id ((hVa x hx).2))
+        (fun x hx hxa hxV ↦ (hVa x hx).1 hxV hxa),
+      Finset.sum_insert ha, ih (W := fun i ↦ W i ⊓ V) hWV _
+        (isCompact_setOf_comp_inclusion_apply_eq hVU f hc (W a).isOpen.isClosed_compl
+          fun x hx ↦ hVa x hx)
+        (fun x hx ↦ ?_) (fun x hx i hi j hj hxi hxj ↦ ?_)]
+    · -- On `W i`, `i ∈ s`, every fixed point lies in `V`, so restricting to `W i ∩ V` does not
+      -- change the index.
+      refine congrArg _ (Finset.sum_congr rfl fun i hi ↦ ?_)
+      rw [← (f.comp (inclusion (hWU i))).retractFixedPointIndex_comp_inclusion (hWVW i)
+        fun x _ ↦ Opens.mem_inf.mpr ⟨x.property, (hmemV _).2 ⟨i, hi, x.property⟩⟩]
+      -- Both restrictions to `W i ⊓ V` send a point `x` to `f x`.
+      exact congrArg _ (ContinuousMap.ext fun _ ↦ rfl)
+    · obtain ⟨i, hi, hxi⟩ := hfix _ hx
+      rcases Finset.mem_insert.mp hi with rfl | hi
+      · exact absurd hxi ((hVa _ hx).1 x.property)
+      · exact ⟨i, hi, hxi, x.property⟩
+    · exact hW _ hx i (s.mem_insert_of_mem hi) j (s.mem_insert_of_mem hj) hxi.1 hxj.1
+
 /-- **Homotopy invariance of the fixed-point index**: maps `f₀, f₁ : U → X` joined by a homotopy
 `H` whose fixed set `{(t, x) | H (t, x) = x}` is compact have the same fixed-point index. -/
 theorem retractFixedPointIndex_eq_of_homotopy {f₀ f₁ : C(U, X)} (H : f₀.Homotopy f₁)
@@ -476,5 +557,102 @@ theorem retractFixedPointIndex_eq_of_homeomorph {f : C(U, X)} {F : X → X}
   · have hY : ¬IsEuclideanNeighborhoodRetract Y := fun hY ↦ hX (hY.of_homeomorph e.symm)
     simp only [retractFixedPointIndex_of_not_isEuclideanNeighborhoodRetract hX,
       retractFixedPointIndex_of_not_isEuclideanNeighborhoodRetract hY]
+
+/-- **The fixed-point index is invariant under homeomorphisms of open sets.** Let `X` and `Y` be
+Euclidean neighbourhood retracts, `e` a homeomorphism from an open set `e.source ⊆ X` onto an open
+set `e.target ⊆ Y`, and `f : U → X` a continuous map of an open set `U ⊆ X`, the restriction of
+`F : X → X`, all of whose fixed points lie in `e.source`. The conjugate `e ∘ F ∘ e⁻¹` is defined on
+the open set `V = e.target ∩ e⁻¹(U ∩ F⁻¹(e.source))`, and its restriction `g` to `V` has the
+fixed-point index of `f`. For `Y` a finite-dimensional real vector space, such as the target of a
+chart of a manifold, the index of `g` is `ContinuousMap.fixedPointIndex`
+(`ContinuousMap.retractFixedPointIndex_eq_fixedPointIndex`). -/
+theorem retractFixedPointIndex_eq_of_openPartialHomeomorph [IsEuclideanNeighborhoodRetract X]
+    [IsEuclideanNeighborhoodRetract Y] {f : C(U, X)} {F : X → X} (hf : ∀ x : U, f x = F x)
+    {e : OpenPartialHomeomorph X Y} (hfix : ∀ x : U, f x = x → (x : X) ∈ e.source) {V : Opens Y}
+    (hV : (V : Set Y) = e.target ∩ e.symm ⁻¹' ((U : Set X) ∩ F ⁻¹' e.source)) {g : C(V, Y)}
+    (hg : ∀ y : V, g y = e (F (e.symm y))) :
+    g.retractFixedPointIndex = f.retractFixedPointIndex := by
+  have hF : ContinuousOn F U := continuousOn_iff_continuous_domRestrict.2 (f.continuous.congr hf)
+  -- `f` restricted to `U₁ = U ∩ F⁻¹(e.source)` is `e⁻¹ ∘ (e ∘ F)`, and `g` is `(e ∘ F) ∘ e⁻¹`.
+  obtain ⟨U₁, hU₁⟩ : ∃ W : Opens X, (W : Set X) = (U : Set X) ∩ F ⁻¹' e.source :=
+    ⟨⟨_, hF.isOpen_inter_preimage U.isOpen e.open_source⟩, rfl⟩
+  have hU₁U : U₁ ≤ U := fun x hx ↦ (hU₁.subset hx).1
+  have hU₁' : (U₁ : Set X) = (U₁ : Set X) ∩ (fun x ↦ e (F x)) ⁻¹' e.target :=
+    (inter_eq_left.2 fun x hx ↦ e.map_source (hU₁.subset hx).2).symm
+  rw [← f.retractFixedPointIndex_comp_inclusion hU₁U fun x hx ↦ hU₁.superset
+    ⟨x.property, by rw [mem_preimage, ← hf, hx]; exact hfix x hx⟩]
+  refine (retractFixedPointIndex_comp_comm (F := fun x ↦ e (F x)) (V := ⟨e.target, e.open_target⟩)
+    (e.continuousOn.comp (hF.mono hU₁U) fun x hx ↦ (hU₁.subset hx).2) e.continuousOn_symm hU₁'
+    (hV.trans (by simp [hU₁])) _ (fun x ↦ ?_) g hg).symm
+  -- The inclusion `U₁ → U` does not move points of `X`.
+  rw [comp_apply, hf]
+  exact (e.left_inv (hU₁.subset x.property).2).symm
+
+/-- **The fixed-point index of a map into a subspace.** Let `A ⊆ X` be a subspace, both `X` and `A`
+Euclidean neighbourhood retracts, and let `f : U → X`, the restriction of `F : X → X`, map an open
+set `V ⊆ U` containing all its fixed points into `A`. Then `F` restricts to a map `g` of the open
+subset `W = A ∩ V` of `A` into `A`, and `g` has the fixed-point index of `f`. -/
+theorem retractFixedPointIndex_eq_of_mapsTo [IsEuclideanNeighborhoodRetract X] {A : Set X}
+    [IsEuclideanNeighborhoodRetract A] {f : C(U, X)} {F : X → X} (hf : ∀ x : U, f x = F x)
+    {V : Opens X} (hVU : V ≤ U) (hfix : ∀ x : U, f x = x → (x : X) ∈ V) (hVA : MapsTo F V A)
+    {W : Opens A} (hW : (W : Set A) = Subtype.val ⁻¹' V) {g : C(W, A)}
+    (hg : ∀ a : W, (g a : X) = F a) :
+    g.retractFixedPointIndex = f.retractFixedPointIndex := by
+  classical
+  rw [← f.retractFixedPointIndex_comp_inclusion hVU hfix]
+  have hF : ContinuousOn F U := continuousOn_iff_continuous_domRestrict.2 (f.continuous.congr hf)
+  rcases isEmpty_or_nonempty A with hA | ⟨⟨a₀⟩⟩
+  · -- If `A` is empty, so is `V`, and neither map has a fixed point.
+    have : IsEmpty V := ⟨fun y ↦ hA.false ⟨_, hVA y.property⟩⟩
+    rw [retractFixedPointIndex_eq_zero_of_forall_ne g fun a ↦ hA.elim a.val,
+      retractFixedPointIndex_eq_zero_of_forall_ne _ fun y ↦ isEmptyElim y]
+  -- `f` on `V` is `ι ∘ G` and `g` is `G ∘ ι`, for the inclusion `ι : A → X` and the corestriction
+  -- `G : X → A` of `F` on `V`.
+  let G : X → A := fun y ↦ if hy : y ∈ V then ⟨F y, hVA hy⟩ else a₀
+  have hGV (y : X) (hy : y ∈ V) : G y = ⟨F y, hVA hy⟩ := by simp [G, hy]
+  have hG : ContinuousOn G V := by
+    refine continuousOn_iff_continuous_domRestrict.2 ?_
+    have hc : Continuous fun y : V ↦ (⟨F y, hVA y.property⟩ : A) :=
+      ((hF.mono hVU).domRestrict).subtype_mk _
+    exact hc.congr fun y ↦ (hGV y y.property).symm
+  refine retractFixedPointIndex_comp_comm (U := ⊤) (F := Subtype.val) (G := G)
+    continuous_subtypeVal.continuousOn hG (by simp [hW]) (by simp) g (fun a ↦ ?_) _ fun y ↦ ?_
+  · have ha : (a : A) ∈ (W : Set A) := a.property
+    rw [hW] at ha
+    exact Subtype.ext ((hg a).trans (congrArg Subtype.val (hGV _ ha)).symm)
+  · rw [hGV _ y.property]
+    exact hf _
+
+/-! ### The fixed-point index of a self-map -/
+
+/-- The **fixed-point index** of a continuous self-map `f` of a space `X`: the fixed-point index
+`ContinuousMap.retractFixedPointIndex` of `f` on the open set `X` itself. When `X` is a compact
+Euclidean neighbourhood retract, such as a compact manifold, its fixed set is compact, and the
+index is a homotopy invariant of `f` (`ContinuousMap.globalFixedPointIndex_eq_of_homotopic`). It is
+`0` when the fixed set `{x | f x = x}` is not compact, and when `X` is not a Euclidean
+neighbourhood retract, so only under these two hypotheses is it Dold's index of `f`. -/
+def globalFixedPointIndex (f : C(X, X)) : ℤ :=
+  (f.comp ⟨((↑) : (⊤ : Opens X) → X), continuous_subtypeVal⟩).retractFixedPointIndex
+
+/-- The fixed-point index of `f : X → X` is that of its restriction to the open set `X`. -/
+theorem globalFixedPointIndex_def (f : C(X, X)) :
+    f.globalFixedPointIndex =
+      (f.comp ⟨((↑) : (⊤ : Opens X) → X), continuous_subtypeVal⟩).retractFixedPointIndex :=
+  (rfl)
+
+/-- A self-map without fixed points has fixed-point index zero. -/
+theorem globalFixedPointIndex_eq_zero_of_forall_ne (f : C(X, X)) (h : ∀ x, f x ≠ x) :
+    f.globalFixedPointIndex = 0 :=
+  retractFixedPointIndex_eq_zero_of_forall_ne _ fun x ↦ h x
+
+/-- **Homotopy invariance of the fixed-point index** of self-maps of a compact Hausdorff space:
+homotopic maps have the same fixed-point index. -/
+theorem globalFixedPointIndex_eq_of_homotopic [CompactSpace X] [T2Space X] {f g : C(X, X)}
+    (h : f.Homotopic g) : f.globalFixedPointIndex = g.globalFixedPointIndex := by
+  obtain ⟨H⟩ := h
+  have : CompactSpace (⊤ : Opens X) := isCompact_iff_compactSpace.1 (by simpa using isCompact_univ)
+  -- The fixed set of the restricted homotopy is closed in the compact space `[0, 1] × X`.
+  exact retractFixedPointIndex_eq_of_homotopy (H.compContinuousMap _)
+    (isClosed_eq (map_continuous _) (continuous_subtypeVal.comp continuous_snd)).isCompact
 
 end ContinuousMap

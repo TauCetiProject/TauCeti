@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.LowerOrder
 import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
 import TauCeti.Analysis.Holder.MeanValue
 import TauCeti.Analysis.PDE.Ellipticity.PosDef
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.StrongSolution
 import TauCeti.Analysis.Sobolev.Wkp.Classical
 import TauCeti.Topology.MetricSpace.Holder

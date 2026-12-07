@@ -78,6 +78,11 @@ potential at `x`. Equivariant operations on the model therefore pass to the indu
   (`TauCeti.fundamentalVectorField_eq_zero_of_forall_smul_eq`). Through the
   Leibniz rule above, multiplication by such a section commutes with the induced connection
   (`TauCeti.AssociatedBundle.covariantDerivative_bilinearMap_fixedPointSection`).
+* Translating `A` by the pullback `π^* a` of a `𝔤`-valued one-form on the base whose values act on
+  `F` by scalars, as central elements do, translates the induced connection by those scalars:
+  `∇^(A + π^* a)_v σ = ∇^A_v σ + c σ` when `(a v)_F = c`
+  (`TauCeti.AssociatedBundle.covariantDerivative_add_mpullback_proj_apply`). The local potential of
+  `π^* a` along the preferred section is `a`, since that section is a section of the projection.
 
 None of these uses that `A` is a connection form: they hold for the covariant derivative induced
 by any one-form with values in the Lie algebra.
@@ -98,6 +103,8 @@ by any one-form with values in the Lie algebra.
   Clifford compatible with an equivariant multiplication.
 * `TauCeti.AssociatedBundle.covariantDerivative_const_smul`: the induced connection is linear over
   the scalars of the representation.
+* `TauCeti.AssociatedBundle.covariantDerivative_add_mpullback_proj_apply`: translating `A` by the
+  pullback of a form on the base acting by scalars translates the induced connection.
 * `TauCeti.AssociatedBundle.covariantDerivative_fixedPointSection`: the sections of fixed vectors
   are parallel.
 * `TauCeti.AssociatedBundle.covariantDerivative_bilinearMap_fixedPointSection`: multiplication by
@@ -366,6 +373,22 @@ private theorem covariantDerivative_apply_eq_symmL
 
 /-! ### Complex linearity -/
 
+omit [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
+  [ContMDiffSMul IG 𝓘(ℝ, F) 1 G F] in
+/-- The inverse at `x` of the chart of the associated bundle at `x` commutes with the scalars `𝕜`
+of the representation when `G` acts `𝕜`-linearly, since the charts are then `𝕜`-linear. -/
+theorem trivializationAt_symmL_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 F]
+    [SMulCommClass G 𝕜 F] (x : B) (c : 𝕜) (f : F) :
+    (trivializationAt F (AssociatedBundle G P F) x).symmL ℝ x (c • f) =
+      c • (trivializationAt F (AssociatedBundle G P F) x).symmL ℝ x f := by
+  have : (trivializationAt F (AssociatedBundle G P F) x).IsLinear 𝕜 := by
+    rw [trivializationAt_eq_localTriv]
+    exact localTriv_isLinear x
+  set e := trivializationAt F (AssociatedBundle G P F) x
+  have hxV : x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' x
+  rw [e.symmL_apply hxV, e.symmL_apply hxV, ← e.symmₗ_apply (R := 𝕜) hxV,
+    ← e.symmₗ_apply (R := 𝕜) hxV, map_smul]
+
 /-- **The induced covariant derivative is linear over the scalars of the representation.** If `G`
 acts linearly on `F` for a field of scalars `𝕜` over `ℝ`, then `∇(c • σ) = c • ∇σ` at every point
 where `σ` is differentiable. For a complex representation, such as the spinor representation of
@@ -395,8 +418,64 @@ theorem covariantDerivative_const_smul {𝕜 : Type*} [NontriviallyNormedField �
     covariantDerivative_apply_eq_symmL A hu (.of_forall fun _ ↦ rfl), mvfderiv_const_smul hu,
     smul_apply]
   set ξ : GroupLieAlgebra IG G := localPotential A x v
-  rw [fundamentalLinearMap_apply_smul, ← smul_add, e.symmL_apply hxV,
-    e.symmL_apply hxV, ← e.symmₗ_apply (R := 𝕜) hxV, ← e.symmₗ_apply (R := 𝕜) hxV, map_smul]
+  rw [fundamentalLinearMap_apply_smul, ← smul_add, trivializationAt_symmL_smul]
+
+/-! ### Translation by a scalar form pulled back from the base -/
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+/-- The local potential of a sum of forms is the sum of their local potentials. -/
+private theorem localPotential_add
+    (A η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (x : B) (v : TangentSpace IB x) :
+    localPotential (A + η) x v = localPotential A x v + localPotential η x v := by
+  rw [localPotential_apply, localPotential_apply, localPotential_apply, Submodule.coe_add,
+    map_add, Pi.add_apply, add_apply]
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] in
+/-- The local potential of the pullback `π^* a` of a form on the base is `a` itself, since the
+preferred section is a section of the projection. -/
+private theorem localPotential_mpullback_proj (a : SmoothForm IB B EG 1) (x : B)
+    (v : TangentSpace IB x) :
+    localPotential (SmoothForm.mpullback (ManifoldTotalSpace.proj G P)
+      (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) a) x v = a.val x ![v] := by
+  have := fun b ↦ nonempty_fiber_of_nonempty G P b
+  have hsec : ManifoldTotalSpace.proj G P ∘ PrincipalBundle.preferredSection G P x = id := by
+    funext y
+    rw [Function.comp_apply, PrincipalBundle.preferredSection_def,
+      ManifoldTotalSpace.proj_homeomorph, id]
+  rw [localPotential_apply, SmoothForm.coe_mpullback,
+    ← mpullback_comp_at (PrincipalBundle.mdifferentiableAt_preferredSection x)
+      ((ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).mdifferentiableAt (by simp)),
+    hsec, mpullback_id]
+
+/-- **Translating a connection by a scalar form.** Let `a` be a `𝔤`-valued one-form on the base
+whose value on `v ∈ T_x B` acts on `F` as multiplication by a scalar `c`, as a central element of
+`𝔤` does on an irreducible representation, and let `G` act `𝕜`-linearly on `F`. Then translating
+the form `A` on `P` by the pullback `π^* a` translates the induced covariant derivative by `c`:
+
+`∇^(A + π^* a)_v σ = ∇^A_v σ + c σ(x)`.
+
+For a Hermitian line bundle this is the familiar `∇^(A + a) = ∇^A + a`. -/
+theorem covariantDerivative_add_mpullback_proj_apply {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedSpace 𝕜 F] [SMulCommClass G 𝕜 F]
+    (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (a : SmoothForm IB B EG 1)
+    (σ : ∀ y, AssociatedBundle G P F y) {x : B} (v : TangentSpace IB x) {c : 𝕜}
+    (hc : ∀ f : F, fundamentalLinearMap IG G F (a.val x ![v] : GroupLieAlgebra IG G) f = c • f) :
+    covariantDerivative (A + SmoothForm.mpullback (ManifoldTotalSpace.proj G P)
+        (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) a) σ x v =
+      covariantDerivative A σ x v + c • σ x := by
+  -- The flat parts agree; the connection terms differ by the action of `a x v`.
+  rw [covariantDerivative_apply, covariantDerivative_apply, add_apply, add_apply, add_assoc,
+    connectionTerm_apply_apply, connectionTerm_apply_apply, localPotential_add,
+    localPotential_mpullback_proj]
+  -- The infinitesimal action is additive in the Lie algebra element, read in the model space.
+  have hsplit : fundamentalLinearMap IG G F (localPotential A x v + a.val x ![v]) =
+      fundamentalLinearMap IG G F (localPotential A x v) +
+        fundamentalLinearMap IG G F (a.val x ![v] : GroupLieAlgebra IG G) :=
+    map_add _ _ _
+  rw [hsplit, LinearMap.add_apply, map_add, hc]
+  congr 2
+  rw [trivializationAt_symmL_smul, Trivialization.symmL_continuousLinearMapAt _
+    (FiberBundle.mem_baseSet_trivializationAt' x)]
 
 /-! ### Parallel sections of fixed vectors -/
 

@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.IntersectionForm
 public import TauCeti.Geometry.Symplectic.JHolomorphic.CanonicalCycle
 public import TauCeti.Geometry.Symplectic.JHolomorphic.PointConfigurationCount
-public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve
+public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Basic
 
 /-!
 # Exceptional spheres and good classes of an almost complex structure
@@ -22,7 +22,7 @@ when `A · [S] ≥ -1` for every such sphere; for `A` Poincaré dual to a class 
 is `⟨e, [S]⟩ ≥ -1`. Both notions refer to the same `J` as the count.
 
 This file defines them on the embedded pseudoholomorphic images of
-`TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve`, for an intersection form
+`TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Basic`, for an intersection form
 `B : TauCeti.IntersectionForm X`, a `ℤ`-bilinear form on `H₂(X; ℤ)` for the `ℤ`-module structure
 `AddCommGroup.toIntModule`, as in the abstract counts and cycles over an additive group which
 this file specializes.
@@ -39,6 +39,9 @@ this file specializes.
 * `TauCeti.IsGoodClass J B A`, the predicate `good_J(A)`: `A · [S] ≥ -1` for every
   `S ∈ exceptionalImages J B`. By the adjunction formula the canonical class is good
   (`TauCeti.isGoodClass_canonical`).
+* If the intersection form is even, no class has square `-1`, so there are no exceptional images
+  (`TauCeti.exceptionalImages_eq_empty_of_even`) and every class is good
+  (`TauCeti.isGoodClass_of_even`).
 
 Three consequences follow from the intersection algebra of the configuration counts and of
 canonical cycles.
@@ -168,6 +171,21 @@ theorem isGoodClass_canonical
       B (embeddedCurveClass J S) (embeddedCurveClass J S) + B κ (embeddedCurveClass J S) = -2) :
     IsGoodClass J B κ := fun S hS ↦
   (apply_canonical_eq_neg_one_of_mem_exceptionalImages hS (hadj S hS)).ge
+
+/-- **An even intersection form has no exceptional images.** If every class has even square in
+`B`, no class has square `-1`, so `J` has no embedded spheres of square `-1`. -/
+theorem exceptionalImages_eq_empty_of_even (hB : ∀ x, Even (B x x)) :
+    exceptionalImages J B = ∅ :=
+  eq_empty_of_forall_notMem fun S hS ↦ by
+    obtain ⟨r, hr⟩ := hB (embeddedCurveClass J S)
+    rw [apply_self_eq_neg_one_of_mem_exceptionalImages hS] at hr
+    omega
+
+/-- **Every class is good for an even intersection form**, since there are no exceptional images
+(`TauCeti.exceptionalImages_eq_empty_of_even`). -/
+theorem isGoodClass_of_even (hB : ∀ x, Even (B x x)) (A : secondHomology X) :
+    IsGoodClass J B A := fun S hS ↦ by
+  simp [exceptionalImages_eq_empty_of_even hB] at hS
 
 /-! ### Exceptional images of curves -/
 

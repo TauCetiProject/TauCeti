@@ -42,6 +42,9 @@ evaluation on integrable forms (`Distribution.extendL1`).
   ambient space, as a `𝕜`-linear map.
 * `TestFunction.inner_ambientToLp` and `TestFunction.inner_ambientToLp_left`: the `L²(ν)` inner
   product with the class of a test function is the integral of the pointwise inner product.
+* `TestFunction.integral_inner_fderiv_apply_eq_inner_holderL`: the pairing `∫ ⟪v, (v·∇)φ⟫` of
+  `v ∈ L²(ν)` with a test field `φ` is `⟪v, M v⟫` for the pointwise application `M` of the class
+  of `Dφ` in `L^∞(ν)`.
 * `TestFunction.hasWeakFDerivOn_ambientToLp`: the class of a test function has as weak
   derivative the class of its derivative.
 * `TestFunction.compLpL_ambientToLp_fderivCLM`: the column of that class in the direction `v` is
@@ -55,7 +58,9 @@ evaluation on integrable forms (`Distribution.extendL1`).
   function on `Ω` is an `Lᵖ(μ)` limit of test functions for `p < ∞`.
 * `TestFunction.denseRange_toLp`: test functions are dense in `Lᵖ(μ)` for `p < ∞`.
 * `TestFunction.denseRange_ambientToLp_restrict`: test functions on `Ω` are dense in `Lᵖ(μ|_Ω)`
-  for a regular measure `μ` on the ambient space and `p < ∞`.
+  for a regular measure `μ` on the ambient space and `p < ∞`;
+  `TestFunction.exists_seq_tendsto_eLpNorm_sub` is its sequential form for functions in
+  `Lᵖ(μ|_Ω)`.
 * `TestFunction.integrable_bilin_of_memLp`: a continuous bilinear map applied to a test function
   and an `Lᵖ` function is integrable.
 * `TestFunction.lpPairingCLM`: the integral of a continuous bilinear map applied to a test
@@ -394,6 +399,22 @@ theorem inner_ambientToLp_left {𝕜 G : Type*} [RCLike 𝕜] [NormedAddCommGrou
   rw [← inner_conj_symm, inner_ambientToLp, ← integral_conj]
   simp_rw [inner_conj_symm]
 
+/-- For a test field `φ` on an inner product space, the pairing `∫ ⟪v, (v·∇)φ⟫` is the quadratic
+form `⟪v, M v⟫` of the bounded operator `M v = (v·∇)φ` on `L²(ν)`, the pointwise application of the
+class of `Dφ` in `L^∞(ν)`. -/
+theorem integral_inner_fderiv_apply_eq_inner_holderL {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [MeasurableSpace H] [BorelSpace H] {ν : Measure H}
+    [IsFiniteMeasureOnCompacts ν] {U : Opens H} (φ : 𝓓(U, H)) (v : Lp H 2 ν) :
+    ∫ x, ⟪v x, fderiv ℝ (φ : H → H) x (v x)⟫_ℝ ∂ν =
+      ⟪v, (ContinuousLinearMap.id ℝ (H →L[ℝ] H)).holderL ν ∞ 2 2
+        (ambientToLp ℝ ∞ ν (fderivCLM ℝ ⊤ ⊤ φ)) v⟫_ℝ := by
+  rw [L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [(ContinuousLinearMap.id ℝ (H →L[ℝ] H)).coeFn_holder (r := 2)
+    (ambientToLp ℝ ∞ ν (fderivCLM ℝ ⊤ ⊤ φ)) v,
+    coeFn_ambientToLp_fderivCLM (p := ∞) (k := ⊤) le_top φ] with x h₁ h₂
+  rw [ContinuousLinearMap.holderL_apply_apply, h₁, ContinuousLinearMap.id_apply, h₂]
+
 /-- **Density of test functions in `Lᵖ`.** For `1 ≤ p < ∞` and a regular measure `μ` on an open
 set `Ω` of a finite-dimensional space, the classes of test functions are dense in `Lᵖ(μ; F)`. -/
 theorem denseRange_toLp [FiniteDimensional ℝ E] [CompleteSpace F] [μ.Regular] (hp : p ≠ ∞) :
@@ -430,6 +451,21 @@ theorem denseRange_ambientToLp_restrict [FiniteDimensional ℝ E] [CompleteSpace
   convert h using 1
   ext φ
   rw [Function.comp_apply, ← he, e.symm_apply_apply]
+
+/-- **Sequential density of test functions in `Lᵖ(μ|_Ω)`.** For `1 ≤ p < ∞` and a regular
+measure `μ` on a finite-dimensional space, every function in `Lᵖ(μ|_Ω; F)` is the `Lᵖ(μ|_Ω)`
+limit of a sequence of test functions on the open set `Ω`. -/
+theorem exists_seq_tendsto_eLpNorm_sub [FiniteDimensional ℝ E] [CompleteSpace F] {μ : Measure E}
+    [μ.Regular] (hp : p ≠ ∞) {f : E → F} (hf : MemLp f p (μ.restrict Ω)) :
+    ∃ φ : ℕ → 𝓓^{n}(Ω, F),
+      Tendsto (fun k ↦ eLpNorm (⇑(φ k) - f) p (μ.restrict Ω)) atTop (nhds 0) := by
+  obtain ⟨u, hu, hlim⟩ := mem_closure_iff_seq_limit.1
+    (denseRange_ambientToLp_restrict (n := n) (F := F) (μ := μ) hp (hf.toLp f))
+  choose φ hφ using hu
+  refine ⟨φ, ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 hlim).congr fun k ↦ ?_⟩
+  refine eLpNorm_congr_ae ?_
+  rw [← hφ k]
+  exact (coeFn_ambientToLp (φ k)).sub hf.coeFn_toLp
 
 /-- A continuous bilinear map applied to a test function and an `Lᵖ` function, `1 ≤ p`, is
 integrable, for a measure that is finite on compact sets. -/

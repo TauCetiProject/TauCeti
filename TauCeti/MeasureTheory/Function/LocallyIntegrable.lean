@@ -31,15 +31,15 @@ Local integrability on an open set is equivalent to local integrability on every
 whose closure is compact and contained in the original set. This form is useful when a proof can be
 localized to relatively compact subdomains.
 
-For a right-translation-invariant measure on an additive group with continuous addition,
-local integrability is preserved by translating a function onto any set whose translate stays
-inside the original domain. Likewise, for an additive Haar measure on a finite-dimensional real
+For a right-translation-invariant measure on an additive group with continuous addition, local
+integrability is preserved by translating a function onto any set whose translate stays inside the
+original domain, and for a measure invariant under left translations and negation it is preserved by
+the reflection `y ↦ x - y`. Likewise, for an additive Haar measure on a finite-dimensional real
 vector space, it is preserved by a nonzero dilation, and more generally by a linear change of
 variables, onto any set whose image stays inside the original domain. For such a measure local
 integrability does not depend on the choice of the Haar measure, since any two differ by a finite
-positive factor. More generally, precomposition with any continuous map `Φ` with
-`Φ_* μ ≤ K ν`, `K ≠ ∞`, carries functions locally integrable for `ν` to functions locally
-integrable for `μ`.
+positive factor. More generally, precomposition with any continuous map `Φ` with `Φ_* μ ≤ K ν`,
+`K ≠ ∞`, carries functions locally integrable for `ν` to functions locally integrable for `μ`.
 
 Local integrability on an open set `V` pulls back along the first projection to `V × Y`, for a
 product with a measure finite on compact sets (`MeasureTheory.LocallyIntegrableOn.comp_fst`).
@@ -108,6 +108,7 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
 
 * `MeasureTheory.LocallyIntegrableOn.comp_add_right_of_mapsTo`: translation onto a smaller set
   preserves local integrability.
+* `MeasureTheory.LocallyIntegrable.comp_sub_left`: so does the reflection `y ↦ x - y`.
 * `MeasureTheory.LocallyIntegrableOn.comp_continuousLinearEquiv_of_mapsTo`: a linear change of
   variables onto a smaller set preserves local integrability for an additive Haar measure.
 * `MeasureTheory.LocallyIntegrableOn.comp_smul_of_mapsTo`: in particular, so does a nonzero
@@ -138,6 +139,8 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
 * `MeasureTheory.LocallyIntegrableOn.integrable_inner_left_of_hasCompactSupport`: a function
   locally integrable on `s`, paired with a vector field with compact support in `s` that is
   continuous on its support, is integrable.
+* `MeasureTheory.LocallyIntegrable.integrable_inner_right_of_hasCompactSupport`: a locally
+  integrable function paired with a continuous compactly supported field is integrable.
 * `MeasureTheory.LocallyIntegrableOn.integrable_clm_apply_of_hasCompactSupport` and
   `MeasureTheory.LocallyIntegrableOn.integrable_smul_clm_apply_of_hasCompactSupport`: operator-field
   counterparts for `x ↦ A x (f x)` and `x ↦ φ x • A x (f x)`.
@@ -281,6 +284,21 @@ theorem LocallyIntegrableOn.comp_add_right_of_mapsTo
   · simpa only [Function.comp_def] using
       ((measurePreserving_add_right mu h).integrableOn_comp_preimage
         (Homeomorph.addRight h).measurableEmbedding).2 hus
+
+end MeasureTheory
+
+namespace MeasureTheory
+
+variable {E F : Type*} [MeasurableSpace E] [AddGroup E] [TopologicalSpace E]
+  [IsTopologicalAddGroup E] [BorelSpace E] [TopologicalSpace F] [ESeminormedAddMonoid F]
+  {μ : Measure E} [μ.IsAddLeftInvariant] [μ.IsNegInvariant] {u : E → F}
+
+/-- For a measure invariant under left translations and negation, local integrability is preserved
+by the reflection `y ↦ x - y`. -/
+theorem LocallyIntegrable.comp_sub_left (hu : LocallyIntegrable u μ) (x : E) :
+    LocallyIntegrable (fun y ↦ u (x - y)) μ := by
+  have hmap : μ.map (Homeomorph.subLeft x) = μ := (μ.measurePreserving_sub_left x).map_eq
+  exact (locallyIntegrable_map_homeomorph (Homeomorph.subLeft x)).1 (hmap.symm ▸ hu)
 
 end MeasureTheory
 
@@ -1024,6 +1042,25 @@ theorem integrable_inner_left_of_hasCompactSupport {f g : X → E}
       (ae_restrict_mem (isClosed_tsupport g).measurableSet)
 
 end MeasureTheory.LocallyIntegrableOn
+
+namespace MeasureTheory.LocallyIntegrable
+
+variable {X 𝕜 E : Type*} [MeasurableSpace X] [TopologicalSpace X] [OpensMeasurableSpace X]
+  [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {μ : Measure X}
+
+open scoped InnerProductSpace
+
+/-- The pairing `⟪f, g⟫` of a locally integrable function `f` with a continuous compactly supported
+`g` is integrable. -/
+theorem integrable_inner_right_of_hasCompactSupport {f g : X → E} (hf : LocallyIntegrable f μ)
+    (hg : Continuous g) (h'g : HasCompactSupport g) : Integrable (fun x ↦ ⟪f x, g x⟫_𝕜) μ := by
+  simpa only [Function.comp_def, ContinuousLinearEquiv.coe_coe, RCLike.conjCLE_apply,
+    inner_conj_symm] using
+    (RCLike.conjCLE (K := 𝕜)).toContinuousLinearMap.integrable_comp
+      ((hf.locallyIntegrableOn univ).integrable_inner_left_of_hasCompactSupport hg.continuousOn h'g
+        (subset_univ _))
+
+end MeasureTheory.LocallyIntegrable
 
 namespace MeasureTheory.LocallyIntegrableOn
 

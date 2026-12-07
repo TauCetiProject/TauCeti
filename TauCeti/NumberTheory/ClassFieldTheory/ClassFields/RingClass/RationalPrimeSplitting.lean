@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Xiangmiao Yin. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Xiangmiao Yin
+Authors: The Tau Ceti contributors
 -/
 module
 
@@ -20,10 +20,14 @@ For imaginary quadratic orders the field norm is nonnegative. Primes outside the
 the order and the discriminant of the base field therefore satisfy the signed norm criterion
 used in Cox's proof of Theorem 11.1(ii).
 
+## Provenance
+
+The norm criteria adapt Xiangmiao Yin’s
+[proofs of the two splitting criteria](https://github.com/SmwYin/XYin/blob/4a4dad60387ca9cda6ce6cf258a42a3438fc7d6e/XYin/PhD/Cox/Theorem11_1/ClassField.lean#L124-L158).
+
 ## References
 
 * D. A. Cox, *Primes of the Form x² + ny²*, Theorem 9.4 and equation (11.28).
-* [SmwYin/XYin, the two splitting criteria](https://github.com/SmwYin/XYin/blob/4a4dad60387ca9cda6ce6cf258a42a3438fc7d6e/XYin/PhD/Cox/Theorem11_1/ClassField.lean#L124-L158).
 -/
 
 public section

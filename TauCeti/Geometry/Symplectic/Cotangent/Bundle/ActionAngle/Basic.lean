@@ -395,6 +395,37 @@ theorem surjective_mfderiv_torusActions [DecidableEq ι]
     mfderiv_eq_fderiv, fderiv_snd]
   exact fun w ↦ ⟨(0, w), rfl⟩
 
+/-- Along the action–angle covering map the differential of the projection to the torus reads the
+angle component: `dθ(dκ (a, b)) = a`, since `proj ∘ κ` is `θ ↦ [θ]` after `(θ, I) ↦ θ`. -/
+theorem mfderiv_proj_mfderiv_actionAngleCover (x : (ι → ℝ) × (ι → ℝ))
+    (w : TangentSpace 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) x) :
+    mfderiv ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ))
+        (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) TotalSpace.proj (actionAngleCover p x)
+        (mfderiv 𝓘(ℝ, (ι → ℝ) × (ι → ℝ))
+          ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ))
+          (actionAngleCover p) x w) = w.1 := by
+  have hκ := (contMDiff_actionAngleCover (ι := ι) p x).mdifferentiableAt (by simp)
+  rw [← mfderiv_comp_apply x
+    ((Bundle.contMDiff_proj (n := ∞) _ (actionAngleCover p x)).mdifferentiableAt (by simp)) hκ]
+  exact DFunLike.congr_fun ((AddCircle.hasMFDerivAt_coe_pi (fun _ : ι ↦ p) x.1).comp x
+    (ContinuousLinearMap.fst ℝ (ι → ℝ) (ι → ℝ)).hasMFDerivAt).mfderiv w
+
+/-- Along the action–angle covering map the differential of the actions reads the action
+component: `dI(dκ (a, b)) = b`, since `I ∘ κ` is `(θ, I) ↦ I`. -/
+theorem mfderiv_torusActions_mfderiv_actionAngleCover [DecidableEq ι] (x : (ι → ℝ) × (ι → ℝ))
+    (w : TangentSpace 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) x) :
+    mfderiv ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ))
+        𝓘(ℝ, ι → ℝ) (torusActions p) (actionAngleCover p x)
+        (mfderiv 𝓘(ℝ, (ι → ℝ) × (ι → ℝ))
+          ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ))
+          (actionAngleCover p) x w) = w.2 := by
+  have hκ := (contMDiff_actionAngleCover (ι := ι) p x).mdifferentiableAt (by simp)
+  rw [← mfderiv_comp_apply x
+    ((contMDiff_torusActions p (actionAngleCover p x)).mdifferentiableAt (by simp)) hκ,
+    torusActions_comp_actionAngleCover]
+  exact (DFunLike.congr_fun (ContinuousLinearMap.snd ℝ (ι → ℝ) (ι → ℝ)).hasMFDerivAt.mfderiv
+    w).trans (congrFun ContinuousLinearMap.coe_snd' w)
+
 /-- **The canonical symplectic form in angle and action differentials.** On the cotangent bundle
 of the torus, `ω(ξ, η) = dθ(ξ) ⬝ᵥ dI(η) - dθ(η) ⬝ᵥ dI(ξ)`, where `dθ` is the differential of the
 projection to the torus and `dI` that of the actions (`TauCeti.CotangentBundle.torusActions`).
@@ -417,31 +448,9 @@ theorem eval₂_symplecticForm_eq_dotProduct_sub [DecidableEq ι]
   have hinv := (isLocalDiffeomorph_actionAngleCover (ι := ι) p).isInvertible_mfderiv (by simp) x
   obtain ⟨u, rfl⟩ := hinv.surjective ξ
   obtain ⟨u', rfl⟩ := hinv.surjective η
-  have hκ := (contMDiff_actionAngleCover (ι := ι) p x).mdifferentiableAt (by simp)
-  -- Along `κ` the angle differential reads the first component, since `proj ∘ κ = [·] ∘ fst`.
-  have hθ (w : TangentSpace 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) x) :
-      mfderiv ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ))
-          (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) TotalSpace.proj (actionAngleCover p x)
-          (mfderiv 𝓘(ℝ, (ι → ℝ) × (ι → ℝ))
-            ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ))
-            (actionAngleCover p) x w) = w.1 := by
-    rw [← mfderiv_comp_apply x
-      ((Bundle.contMDiff_proj (n := ∞) _ (actionAngleCover p x)).mdifferentiableAt (by simp)) hκ]
-    exact DFunLike.congr_fun ((AddCircle.hasMFDerivAt_coe_pi (fun _ : ι ↦ p) x.1).comp x
-      (ContinuousLinearMap.fst ℝ (ι → ℝ) (ι → ℝ)).hasMFDerivAt).mfderiv w
-  -- Along `κ` the action differential reads the second component, since `I ∘ κ = snd`.
-  have hI (w : TangentSpace 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) x) :
-      mfderiv ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ))
-          𝓘(ℝ, ι → ℝ) (torusActions p) (actionAngleCover p x)
-          (mfderiv 𝓘(ℝ, (ι → ℝ) × (ι → ℝ))
-            ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ))
-            (actionAngleCover p) x w) = w.2 := by
-    rw [← mfderiv_comp_apply x
-      ((contMDiff_torusActions p (actionAngleCover p x)).mdifferentiableAt (by simp)) hκ,
-      torusActions_comp_actionAngleCover]
-    exact (DFunLike.congr_fun (ContinuousLinearMap.snd ℝ (ι → ℝ) (ι → ℝ)).hasMFDerivAt.mfderiv
-      w).trans (congrFun ContinuousLinearMap.coe_snd' w)
-  rw [eval₂_symplecticForm_mfderiv_actionAngleCover, hθ, hθ, hI, hI, dotProduct, dotProduct,
+  rw [eval₂_symplecticForm_mfderiv_actionAngleCover, mfderiv_proj_mfderiv_actionAngleCover,
+    mfderiv_proj_mfderiv_actionAngleCover, mfderiv_torusActions_mfderiv_actionAngleCover,
+    mfderiv_torusActions_mfderiv_actionAngleCover, dotProduct, dotProduct,
     ← Finset.sum_sub_distrib]
 
 /-- A function of the actions is differentiable where its profile is differentiable at the actions.

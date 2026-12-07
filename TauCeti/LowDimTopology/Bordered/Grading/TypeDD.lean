@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Bordered.Grading.Basic
-public import TauCeti.LowDimTopology.Bordered.Grading.TypeDA
+public import TauCeti.LowDimTopology.Bordered.Grading.TypeDA.Basic
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDD
 public import TauCeti.LowDimTopology.Bordered.TypeDD
 public import TauCeti.RingTheory.TensorProduct.Grading
 import TauCeti.Algebra.BigOperators.Group.List
 import TauCeti.Algebra.GradedMonoid
-import TauCeti.LinearAlgebra.Multilinear.Span
 
 /-!
 # Gradings of type `DD` structures
@@ -222,17 +221,8 @@ theorem IsGraded.rTensor {P : TypeDAStructure dA dB ιB Y} {gr : Y → U} {l : G
   refine isGraded_iff.mpr fun n g a ha ↦ ?_
   -- The parts of `A ⊗ C` are spanned by pure tensors of homogeneous elements; by multilinearity
   -- it suffices to treat inputs which are such pure tensors.
-  let D (i : Fin n) : Set (A ⊗[R] C) := {x | ∃ (m : ℤ) (a' : A) (c' : C),
-    a' ∈ Ag (lA ^ m * (g i).1) ∧ c' ∈ Cg (lC ^ (-m) * (g i).2) ∧ a' ⊗ₜ[R] c' = x}
-  have hspan (i : Fin n) : a i ∈ Submodule.span R (D i) :=
-    (tensorGradedPart_le_iff (p := Submodule.span R (D i))).2
-      (fun m a' ha' c' hc' ↦ Submodule.subset_span ⟨m, a', c', ha', hc', rfl⟩) (ha i)
-  refine Submodule.span_le.mpr ?_
-    (((P.rTensor ιC hC hι hιι hsum).coeff n).map_mem_span_image_pi D hspan)
-  rintro _ ⟨x, hx, rfl⟩
-  simp only [Set.mem_pi, Set.mem_univ, true_implies, D, Set.mem_ofPred_eq] at hx
-  choose m a' c' ha' hc' hx using hx
-  obtain rfl : x = fun i ↦ a' i ⊗ₜ[R] c' i := funext fun i ↦ (hx i).symm
+  refine ((P.rTensor ιC hC hι hιι hsum).coeff n).map_mem_of_mem_tensorGradedPart
+    (fun m a' c' ha' hc' ↦ ?_) ha
   refine mem_homogeneousMatrices_iff.mpr fun p q ↦ ?_
   rw [rTensor_coeff_tmul_apply]
   -- The `B` factor has the degree allowed by the grading of `P`, for the inputs `a'ᵢ` of degrees
