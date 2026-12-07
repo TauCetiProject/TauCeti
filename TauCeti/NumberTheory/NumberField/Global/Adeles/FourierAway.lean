@@ -113,7 +113,7 @@ theorem integral_shiftedFiniteAdeleAddCharAway (hS : S.Finite)
       (U : Set (Away (𝓞 K) K S)).indicator (fun _ ↦ (μ.real U : ℂ)) z := by
   let U : AddSubgroup (Away (𝓞 K) K S) := Away.integers.toAddSubgroup
   let ψ := shiftedFiniteAdeleAddCharAway hS t
-  have hm : MeasurableSet (U : Set (Away (𝓞 K) K S)) := (Away.isOpen_integers hS).measurableSet
+  have hm : MeasurableSet (U : Set (Away (𝓞 K) K S)) := Away.isOpen_integers.measurableSet
   have han : U.characterAnnihilator ψ (LinearMap.mul _ _) = U := by
     ext w
     rw [AddSubgroup.mem_characterAnnihilator]
@@ -123,7 +123,7 @@ theorem integral_shiftedFiniteAdeleAddCharAway (hS : S.Finite)
     (LinearMap.mul _ _) hm (1 : ℂ)) z
   rw [han, VectorFourier.fourierIntegral] at h
   dsimp only
-  rw [← integral_indicator (Away.isOpen_integers hS).measurableSet]
+  rw [← integral_indicator Away.isOpen_integers.measurableSet]
   convert h using 1
   · congr 1 with x
     by_cases hx : x ∈ Away.integers (R := 𝓞 K) (K := K) (S := S) <;>

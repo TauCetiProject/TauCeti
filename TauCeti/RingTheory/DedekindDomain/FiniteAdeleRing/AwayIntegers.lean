@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 
 /-!
 # Integers in the finite adeles away from a set of places
@@ -50,14 +49,9 @@ theorem awayEquiv_symm_zero_mem_integralAdeles_iff (hS : S.Finite) (x : Away R K
     · simp [hv]
     · simpa only [awayEquiv_symm_apply_of_notMem _ _ hS _ _ hv] using h ⟨v, hv⟩
 
-/-- Integers in the away ring form an open subring. -/
-theorem isOpen_integers (hS : S.Finite) :
-    IsOpen (↑(integers : Subring (Away R K S)) : Set (Away R K S)) := by
-  have h := (isOpen_integralAdeles R K).preimage
-    ((awayEquiv R K hS).symm.continuous.comp
-      ((continuous_const (y := (0 : ∀ v : S, v.val.adicCompletion K))).prodMk continuous_id))
-  convert h using 1
-  ext x
-  exact (awayEquiv_symm_zero_mem_integralAdeles_iff hS x).symm
+/-- Integers in the away ring form an open subring for any omitted set `S`. -/
+theorem isOpen_integers :
+    IsOpen (↑(integers : Subring (Away R K S)) : Set (Away R K S)) :=
+  RestrictedProduct.isOpen_forall_mem (fun _ ↦ Valued.isOpen_valuationSubring _)
 
 end IsDedekindDomain.FiniteAdeleRing.Away
