@@ -221,8 +221,8 @@ theorem formSolutionOperator_shiftedForm_inclusion {α lam : ℝ}
       simpa using InnerProductSpace.eq_formSolutionMap _ hunit P.inclusion (h := 0)
         fun v ↦ by rw [hα v, h0, ofReal_zero, zero_mul, inner_zero_left]
     simp [this]
-  · rw [map_smulₛₗ, smul_apply, hα v, smul_eq_mul, map_inv₀, conj_ofReal,
-      ← mul_assoc, inv_mul_cancel₀ (ofReal_ne_zero.2 h0), one_mul]
+  · generalize lam + α = c at h0 hα ⊢
+    simp [hα v, h0]
 
 /-- **The compact shifted inverse of the represented operator.** Let `A` be a partial operator on
 `H` whose graph is the representing relation of the pair, the pairs `(j u, f)` with
