@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Presentation
+public import TauCeti.RepresentationTheory.KLR.Restrict
 
 /-!
 # Relabelling the colours of a quiver Hecke algebra
@@ -59,21 +59,11 @@ variable {n : ℕ} {B : Type*} [Ring B] [Algebra k B]
 /-- Generator families satisfying the relations for `P'` give generator families for `P`
 by relabelling the sequence idempotents along `σ`. -/
 theorem Relations.relabel (σ : I ≃ J) (hQ : ∀ i j, P'.Q (σ i) (σ j) = P.Q i j)
-    (h : Relations (P := P') E Y Ψ) : Relations (P := P) (fun i => E (σ ∘ i)) Y Ψ where
-  idempotents i j := by
-    simpa [(σ.injective.comp_left).eq_iff] using h.idempotents (σ ∘ i) (σ ∘ j)
-  sum_idempotents :=
-    (Fintype.sum_equiv (Equiv.arrowCongr (Equiv.refl _) σ) _ E fun _ => rfl).trans
-      h.sum_idempotents
-  dot_idempotent r i := h.dot_idempotent r (σ ∘ i)
-  crossing_idempotent r i := h.crossing_idempotent r (σ ∘ i)
-  dots := h.dots
-  distant_dot := h.distant_dot
-  distant_crossing := h.distant_crossing
-  psi_mul_y r i := by simpa using h.psi_mul_y r (σ ∘ i)
-  y_mul_psi r i := by simpa using h.y_mul_psi r (σ ∘ i)
-  quadratic r i := by simpa [hQ] using h.quadratic r (σ ∘ i)
-  braid hrs i := by simpa [Parameters.braidPolynomial_def, hQ] using h.braid hrs (σ ∘ i)
+    (h : Relations (P := P') E Y Ψ) : Relations (P := P) (fun i => E (σ ∘ i)) Y Ψ := by
+  simpa only [Equiv.coe_toEmbedding] using
+    h.restrict σ.toEmbedding (by simpa only [Equiv.coe_toEmbedding] using hQ)
+      ((Fintype.sum_equiv (Equiv.arrowCongr (Equiv.refl _) σ) _ E fun _ => rfl).trans
+        h.sum_idempotents)
 
 end Relations
 
