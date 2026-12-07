@@ -252,12 +252,16 @@ theorem _root_.Subgroup.hasPLengthAtMostOne_quotient_iff (N : Subgroup G) [N.Nor
       h.of_surjective (QuotientGroup.mk' N) (QuotientGroup.mk'_surjective N)⟩
   rwa [QuotientGroup.ker_mk']
 
+omit [Finite G] [Fact p.Prime] in
 /-- Being of p-length at most one is invariant under isomorphism. -/
 theorem _root_.MulEquiv.hasPLengthAtMostOne_iff {H : Type*} [Group H] (e : G ≃* H) :
     HasPLengthAtMostOne p G ↔ HasPLengthAtMostOne p H := by
-  have : Finite H := Finite.of_equiv G e.toEquiv
-  exact ⟨fun h => h.of_surjective e.toMonoidHom e.surjective,
-    fun h => h.of_surjective e.symm.toMonoidHom e.symm.surjective⟩
+  refine ⟨fun h => h.of_surjective_of_isPiGroup_ker e.symm.toMonoidHom e.symm.surjective ?_,
+    fun h => h.of_surjective_of_isPiGroup_ker e.toMonoidHom e.surjective ?_⟩
+  · rw [MonoidHom.ker_eq_bot_iff _ |>.mpr e.symm.injective]
+    exact .of_bot
+  · rw [MonoidHom.ker_eq_bot_iff _ |>.mpr e.injective]
+    exact .of_bot
 
 end Finite
 
