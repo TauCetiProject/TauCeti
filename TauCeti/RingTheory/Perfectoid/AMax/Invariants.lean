@@ -104,7 +104,7 @@ theorem coe_aMaxFrobeniusEqLocusEquiv_symm_apply
 
 /-- `A_max^{φ=1} = toAMax(A_cris^{φ=1})`. -/
 theorem map_aCrisFrobeniusEqLocus_toAMax :
-    ((φACris).eqLocus (RingHom.id Dhat)).map (toAMax p ε).toRingHom =
+    ((φACris).eqLocus (RingHom.id Dhat)).map (toAMax p ε : Dhat →+* AMax p ε) =
       (AMax.frobenius p ε).eqLocus (RingHom.id (AMax p ε)) :=
   (toAMax p ε).toRingHom.map_eqLocus_eq_of_factor (frobeniusToACris p ε)
     (RingHom.ext (toAMax_frobeniusToACris p ε)) (RingHom.ext (frobeniusToACris_toAMax p ε))
