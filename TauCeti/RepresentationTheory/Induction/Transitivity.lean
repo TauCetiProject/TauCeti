@@ -381,11 +381,55 @@ noncomputable def Rep.indFunctorSubgroupOfIso {S T : Subgroup G} (h : S ≤ T) :
       Rep.resFunctor.{max u v} (Subgroup.subgroupOfEquivOfLe h).symm.toMonoidHom ⋙
         Rep.indFunctor.{max u v} k S.subtype :=
   have hφ : T.subtype.comp (S.subgroupOf T).subtype =
-      S.subtype.comp (Subgroup.subgroupOfEquivOfLe h).toMonoidHom := by
-    ext
-    rfl
+      S.subtype.comp (Subgroup.subgroupOfEquivOfLe h).toMonoidHom := rfl
   Rep.indFunctorCompIso _ _ ≪≫ eqToIso (by rw [hφ]) ≪≫ (Rep.indFunctorCompIso _ _).symm ≪≫
     Functor.isoWhiskerRight (Rep.indFunctorMulEquivIso _) _
+
+/-- Induction in stages through `S ≤ T ≤ G` sends the nested generator with group coordinates
+`g` and `t` to the generator with coordinate `t * g`. -/
+@[simp↓]
+lemma Rep.indFunctorSubgroupOfIso_hom_app_hom_apply_mk_mk {S T : Subgroup G} (h : S ≤ T)
+    (A : Rep.{max u v} k (S.subgroupOf T)) (t : T) (g : G) (a : A) :
+    ((Rep.indFunctorSubgroupOfIso h).hom.app A).hom
+        (Representation.IndV.mk T.subtype (Rep.ind (S.subgroupOf T).subtype A).ρ g
+          (Representation.IndV.mk (S.subgroupOf T).subtype A.ρ t a)) =
+      Representation.IndV.mk S.subtype
+        (Rep.res (Subgroup.subgroupOfEquivOfLe h).symm.toMonoidHom A).ρ ((t : G) * g) a := by
+  simp only [Rep.indFunctorSubgroupOfIso, Iso.trans_hom, NatTrans.comp_app,
+    Rep.hom_comp, Representation.IntertwiningMap.comp_apply]
+  rw [Rep.indFunctorCompIso_hom_app_hom_apply_mk_mk]
+  change (Rep.indMap S.subtype
+      ((Rep.indFunctorMulEquivIso (Subgroup.subgroupOfEquivOfLe h)).hom.app A)).hom
+      (((Rep.indFunctorCompIso (Subgroup.subgroupOfEquivOfLe h).toMonoidHom
+        S.subtype).inv.app A).hom
+        (Representation.IndV.mk
+          (S.subtype.comp (Subgroup.subgroupOfEquivOfLe h).toMonoidHom) A.ρ
+          ((t : G) * g) a)) = _
+  rw [Rep.indFunctorCompIso_inv_app_hom_apply_mk]
+  change (Rep.indMap S.subtype
+      ((Rep.indFunctorMulEquivIso (Subgroup.subgroupOfEquivOfLe h)).hom.app A)).hom
+      (Representation.IndV.mk S.subtype
+        (Rep.ind (Subgroup.subgroupOfEquivOfLe h).toMonoidHom A).ρ ((t : G) * g)
+        (Representation.IndV.mk (Subgroup.subgroupOfEquivOfLe h).toMonoidHom A.ρ 1 a)) = _
+  change Representation.IndV.mk S.subtype
+      (Rep.res (Subgroup.subgroupOfEquivOfLe h).symm.toMonoidHom A).ρ ((t : G) * g)
+      (((Rep.indFunctorMulEquivIso (Subgroup.subgroupOfEquivOfLe h)).hom.app A).hom
+        (Representation.IndV.mk (Subgroup.subgroupOfEquivOfLe h).toMonoidHom A.ρ 1 a)) = _
+  rw [Rep.indFunctorMulEquivIso_hom_app_hom_apply_mk_one]
+
+/-- The inverse of induction in stages through `S ≤ T ≤ G` inserts the identity as the inner
+group coordinate. -/
+@[simp↓]
+lemma Rep.indFunctorSubgroupOfIso_inv_app_hom_apply_mk {S T : Subgroup G} (h : S ≤ T)
+    (A : Rep.{max u v} k (S.subgroupOf T)) (g : G) (a : A) :
+    ((Rep.indFunctorSubgroupOfIso h).inv.app A).hom
+        (Representation.IndV.mk S.subtype
+          (Rep.res (Subgroup.subgroupOfEquivOfLe h).symm.toMonoidHom A).ρ g a) =
+      Representation.IndV.mk T.subtype (Rep.ind (S.subgroupOf T).subtype A).ρ g
+        (Representation.IndV.mk (S.subgroupOf T).subtype A.ρ 1 a) := by
+  have heq := Rep.indFunctorSubgroupOfIso_hom_app_hom_apply_mk_mk h A 1 g a
+  simp only [Subgroup.coe_one, one_mul] at heq
+  rw [← heq, ← Rep.comp_apply, (Rep.indFunctorSubgroupOfIso h).hom_inv_id_app, Rep.id_apply]
 
 end Induction
 
