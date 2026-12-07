@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Real.Sqrt
 public import TauCeti.NumberTheory.DiophantineApproximation.ContinuedFractions.Convergents
 
 /-!
@@ -32,8 +33,6 @@ three-gap theorem computable at `√2`.
 
 ## Main results
 
-* `Real.floor_sqrt_two`, `Real.fract_sqrt_two`: the integer part `1` and the fractional part
-  `√2 - 1` of `√2`.
 * `TauCeti.partDens_of_sqrt_two`, `Real.partQuot_sqrt_two`: every partial denominator of
   `GenContFract.of √2` is `2`.
 * `Real.convNum_sqrt_two_zero`, `Real.convDen_sqrt_two_succ`, `Real.convNum_sqrt_two_succ`: the
@@ -54,15 +53,6 @@ open GenContFract (of IntFractPair)
 open Real
 
 namespace TauCeti
-
-/-- The integer part of `√2` is `1`. -/
-@[simp]
-theorem _root_.Real.floor_sqrt_two : ⌊√2⌋ = 1 := by
-  simpa using floor_real_sqrt_eq_nat_sqrt (a := 2)
-
-/-- The fractional part of `√2` is `√2 - 1`. -/
-theorem _root_.Real.fract_sqrt_two : Int.fract √2 = √2 - 1 := by
-  rw [← Int.self_sub_floor, Real.floor_sqrt_two, Int.cast_one]
 
 /-- After the first step, the continued fraction algorithm for `√2` returns the integer part `2`
 and the fractional part `√2 - 1` at every step. -/

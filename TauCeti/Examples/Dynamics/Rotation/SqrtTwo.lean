@@ -23,7 +23,7 @@ circle rotations at it:
   `2√2 - 3 < 0` at the first two;
 * by Lagrange's characterization the best approximations of `√2` are `1, 2, 5, 12, 29, …`, and
   `3` is not one, since `‖3√2‖ > ‖2√2‖`;
-* the third convergent `7/5` satisfies Hurwitz's bound `5 |5√2 - 7| < 1/√5`;
+* the second convergent `7/5` (`p₂/q₂`) satisfies Hurwitz's bound `5 |5√2 - 7| < 1/√5`;
 * the first three points `0, √2 - 1, 2√2 - 2` cut the circle into two gaps `√2 - 1` and one gap
   `3 - 2√2`, which the continued fraction predicts from `q₁ = 2 < 3 ≤ q₂ = 5`.
 
