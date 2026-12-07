@@ -350,7 +350,7 @@ theorem integratedAction_toCompactlySupported_of_volume_one
 end Subgroup.HeckeFunctionAlgebra
 
 /-- **Adjointness of convolution operators at a compact open level.** Let `U` be a
-compact open subgroup of a Hausdorff topological group `G`, `π` and `π'` smooth
+compact open subgroup of a topological group `G`, `π` and `π'` smooth
 representations of `G` over a commutative semiring `A` on modules `W` and `W'`, `B`
 a pairing `W →ₛₗ[σ] W' →ₗ[A] Z` invariant under the diagonal action of `π` and `π'`,
 and `f` a Hecke function at the level of the subgroup underlying `U`. Suppose an

@@ -16,6 +16,8 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 -- `TauCeti.GLPadicInt.isOpen` and `TauCeti.GLPadicInt.isCompact`.
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Instances.Matrix
+-- `TauCeti.CompactOpenSubgroup` packages `GLₙ(ℤ_p)` as a compact open subgroup below.
+public import TauCeti.Topology.Algebra.Group.CompactOpenSubgroup
 -- Non-public: the compactness of `ℤ_[p]` is used only in the compactness proof, and the
 -- ultrametric determinant bound only in `TauCeti.GLPadicInt.mem_iff_inv`.
 import Mathlib.NumberTheory.Padics.ProperSpace
@@ -48,6 +50,9 @@ of the entries alone is not enough: `!![p, 0; 0, 1]` has integral entries, but i
 
 * `TauCeti.GLPadicInt n p`: the subgroup `GLₙ(ℤ_p)` of `GL n ℚ_[p]`.
 * `TauCeti.GLPadicInt.mulEquiv`: the isomorphism `GL n ℤ_[p] ≃* GLPadicInt n p`.
+* `HeckeRing.GLn.padicOpenSubgroup p`: the subgroup `GLₙ(ℤ_p)` of `GL n ℚ_[p]`, packaged
+  as an open subgroup, and `HeckeRing.GLn.padicCompactOpenSubgroup p`: the same subgroup
+  packaged as a compact open subgroup.
 
 ## Main results
 
@@ -56,6 +61,8 @@ of the entries alone is not enough: `!![p, 0; 0, 1]` has integral entries, but i
 * `TauCeti.GLPadicInt.mem_iff_inv`: `g ∈ GLₙ(ℤ_p)` if and only if `g` and `g⁻¹` have integral
   entries.
 * `TauCeti.GLPadicInt.isOpen`, `TauCeti.GLPadicInt.isCompact`: `GLₙ(ℤ_p)` is open and compact.
+* `HeckeRing.GLn.isCompact_padicOpenSubgroup`: the set underlying `padicOpenSubgroup p`
+  is compact, projected from the packaged compact open subgroup.
 * `PadicInt.exists_eq_one_add_pow_smul_of_mem_ker`: an invertible matrix over `ℤ_p` that reduces
   to `1` modulo `p ^ m` is `1 + p ^ m C` for a matrix `C` over `ℤ_p`.
 * `PadicInt.exists_mapGL_inv_mul_mem_ker_toZModPow`: strong approximation for `SLₙ`, every
@@ -65,6 +72,8 @@ of the entries alone is not enough: `!![p, 0; 0, 1]` has integral entries, but i
 
 * P. Colmez, *Représentations de `GL₂(ℚ_p)` et `(φ, Γ)`-modules*, Astérisque 330 (2010), §III.1.1.
 -/
+
+universe u
 
 public section
 
@@ -185,6 +194,60 @@ theorem coe_mulEquiv_apply (γ : GL n ℤ_[p]) :
 end GLPadicInt
 
 end TauCeti
+
+namespace HeckeRing.GLn
+
+open Matrix
+
+/-- The subgroup `GL n ℤ_[p]` of `GL n ℚ_[p]`, packaged as an open subgroup. -/
+noncomputable def padicOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
+    (p : ℕ) [Fact p.Prime] : OpenSubgroup (GL n ℚ_[p]) where
+  toSubgroup := TauCeti.GLPadicInt n p
+  isOpen' := TauCeti.GLPadicInt.isOpen n p
+
+/-- The subgroup underlying `padicOpenSubgroup p` is `TauCeti.GLPadicInt n p`. -/
+theorem toSubgroup_padicOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
+    (p : ℕ) [Fact p.Prime] :
+    (padicOpenSubgroup (n := n) p).toSubgroup = TauCeti.GLPadicInt n p := (rfl)
+
+/-- The subgroup `GL n ℤ_[p]` of `GL n ℚ_[p]`, packaged as a compact open subgroup:
+`padicOpenSubgroup p` together with its compactness. Its underlying open subgroup is
+`padicOpenSubgroup p`, its compactness is `TauCeti.CompactOpenSubgroup.isCompact`, and the
+subtype of its underlying subgroup is a compact space by
+`TauCeti.CompactOpenSubgroup.compactSpace_toSubgroup`. The definitional equality between
+the packaged subgroup and `padicOpenSubgroup p` is recorded by
+`toOpenSubgroup_padicCompactOpenSubgroup`, and `isCompact_padicOpenSubgroup` transports
+its compactness to the open subgroup. -/
+noncomputable def padicCompactOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
+    (p : ℕ) [Fact p.Prime] : TauCeti.CompactOpenSubgroup (GL n ℚ_[p]) where
+  toOpenSubgroup := padicOpenSubgroup (n := n) p
+  isCompact' := by exact TauCeti.GLPadicInt.isCompact n p
+
+/-- The open subgroup underlying `padicCompactOpenSubgroup p` is `padicOpenSubgroup p`. -/
+@[simp]
+theorem toOpenSubgroup_padicCompactOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
+    (p : ℕ) [Fact p.Prime] :
+    (padicCompactOpenSubgroup (n := n) p).toOpenSubgroup = padicOpenSubgroup p := (rfl)
+
+/-- The subgroup `GL n ℤ_[p]` of `GL n ℚ_[p]`, as the set underlying `padicOpenSubgroup p`,
+is compact: this is the compactness of the packaged compact open subgroup
+`padicCompactOpenSubgroup p`, projected from the package. -/
+theorem isCompact_padicOpenSubgroup {n : Type u} [Fintype n] [DecidableEq n]
+    (p : ℕ) [Fact p.Prime] :
+    IsCompact (padicOpenSubgroup (n := n) p : Set (GL n ℚ_[p])) :=
+  (padicCompactOpenSubgroup (n := n) p).isCompact
+
+/-- The subtype of `padicOpenSubgroup p` is a compact space, from
+`isCompact_padicOpenSubgroup` via `isCompact_iff_compactSpace`: the packaged subgroup's
+compact-space instance is stated for the subtype of the underlying *subgroup*, and
+typeclass resolution does not fire it for the open subgroup's subtype, although the two
+subtypes are definitionally equal. -/
+instance instCompactSpacePadicOpenSubgroup {n : Type u} [Fintype n]
+    [DecidableEq n] (p : ℕ) [Fact p.Prime] :
+    CompactSpace ↥(padicOpenSubgroup (n := n) p) :=
+  isCompact_iff_compactSpace.mp (isCompact_padicOpenSubgroup (p := p))
+
+end HeckeRing.GLn
 
 namespace PadicInt
 
