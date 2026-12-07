@@ -77,14 +77,17 @@ noncomputable def widePushoutHomEquiv {B : C} {J : Type w} [Nonempty J] {X : J �
         cases s with
         | none => exact wideSpan_map_comp_app f c (Classical.arbitrary J)
         | some j => exact WidePushoutShape.mkCocone_ι_app _ _ _ (some j)
-      right_inv e := Subtype.ext (funext fun _ ↦ rfl) }
+      right_inv _ := Subtype.ext (funext fun j ↦ by simp [WidePushoutShape.mkCocone_ι_app]) }
 
 /-- The inverse of `widePushoutHomEquiv` restricts along `WidePushout.ι f j` to `e.val j`. -/
 @[reassoc (attr := simp)] theorem ι_widePushoutHomEquiv_symm {B : C} {J : Type w} [Nonempty J]
     {X : J → C} (f : ∀ j : J, B ⟶ X j) [HasWidePushout B X f] {A : C}
     (e : { e : ∀ j : J, X j ⟶ A // ∀ i j : J, f i ≫ e i = f j ≫ e j }) (j : J) :
-    WidePushout.ι f j ≫ (widePushoutHomEquiv f A).symm e = e.val j :=
-  (colimit.isColimit (WidePushoutShape.wideSpan B X f)).fac _ (some j)
+    WidePushout.ι f j ≫ (widePushoutHomEquiv f A).symm e = e.val j := by
+  simp only [widePushoutHomEquiv, Equiv.symm_trans_apply, Equiv.coe_fn_symm_mk,
+    WidePushout.ι, ← colimit.cocone_ι]
+  rw [(colimit.isColimit (WidePushoutShape.wideSpan B X f)).ι_app_homEquiv_symm]
+  simp [WidePushoutShape.mkCocone_ι_app]
 
 /-- The `j`-th leg of `widePushoutHomEquiv f A g` is `WidePushout.ι f j ≫ g`. -/
 @[simp] theorem widePushoutHomEquiv_apply_coe {B : C} {J : Type w} [Nonempty J] {X : J → C}
