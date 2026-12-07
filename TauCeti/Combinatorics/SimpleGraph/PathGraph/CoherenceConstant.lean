@@ -11,24 +11,16 @@ public import Mathlib.Algebra.Ring.IsFormallyReal
 public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import Mathlib.Tactic.IntervalCases
+public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
 /-!
-# The coherence constant: its Szegő limit and the positivity of the gap
+# The coherence constant from the path-graph index and its Szegő limit
 
-The coherence constant `C_N(d)`, in closed form in `π/(d+1)`, and its gap
-`geometricGap d = C_N(d) − 1`.
+The coherence constant `C_N(d)` expressed directly in terms of the largest adjacency eigenvalue
+`λ₁(P_d) = (SimpleGraph.pathGraph d).largestEigenvalue = 2 cos (π / (d + 1))` (`GraphSpectra §2.6,
+§3.4`), together with its excess `geometricGap d = C_N(d) − 1`.
 
-Here `d` is the number of positions, and every system in the family is finite. The same constant
-governs each axis of a cube with `d` positions per side. The limit `d → ∞` means `d` large: a
-limit of finite systems, never an infinite or unbounded system at `d = ∞`.
-
-Origin. `C_N(d)` is the Robertson ratio of the open tight binding chain of `d` positions,
-whose Hamiltonian is `E0` minus `t` times the adjacency matrix of the path: a discrete
-Sturm-Liouville (Jacobi) operator. In `PhyslibAlpha` (merged in `leanprover-community/physlib`,
-the `CondensedMatter/TightBindingChain` code by Eduardo Nava) this is
-`TightBindingChain.openHamiltonian`, its energy-position uncertainty relation is
-`robertson_schrodinger_openHamiltonian_position`, and the ratio is `uncertaintyRatio`, with
-`C = √(Var H · Var X) / |a t cos (π / (N + 1))|` (`robertson_schrodinger_uncertaintyRatio`).
-This file states the closed form, strictness and limit of that constant as pure real analysis.
+Here `d` is the number of positions, and every system in the family is finite. The limit `d → ∞`
+means `d` large: a limit of finite systems, never an infinite or unbounded system at `d = ∞`.
 
 1. **Positivity** (`geometricGap_pos_of_four_le`): `geometricGap d > 0` for `d ≥ 4`; `d = 4, 5`
    in closed form, `d ≥ 6` by certified Taylor bounds and `Real.pi_gt_d2`, `Real.pi_lt_d2`.
@@ -38,6 +30,7 @@ This file states the closed form, strictness and limit of that constant as pure 
 
 ## Main results
 
+- `TauCeti.Coherence.pathLargestEigenvalue_eq` : `λ₁(P_d) = 2 cos (π / (d + 1))` for `0 < d`.
 - `TauCeti.Coherence.tendsto_CoherenceConstant` : `C_N(d) → √(π²/3 − 2)`.
 - `TauCeti.Coherence.deltaInf_pos` : `δ_∞ > 0`.
 - `TauCeti.Coherence.geometricGap_pos_of_four_le` : `C_N(d) > 1` for `d ≥ 4`.
@@ -59,10 +52,35 @@ noncomputable def Nreal (d : ℕ) : ℝ := (d : ℝ) + 1
 /-- The fundamental angle `θ_d = π/(d+1)`. -/
 noncomputable def theta (d : ℕ) : ℝ := π / Nreal d
 
-/-- `C_N(d)²` in closed form. -/
+/-- Largest adjacency eigenvalue `λ₁(P_d)` of the `d`-vertex path graph (`0` if `d = 0`). -/
+noncomputable def pathLargestEigenvalue (d : ℕ) : ℝ :=
+  if h : 0 < d then
+    letI : Nonempty (Fin d) := ⟨⟨0, h⟩⟩
+    (SimpleGraph.pathGraph d).largestEigenvalue
+  else 0
+
+/-- For `0 < d`, `pathLargestEigenvalue d = 2 * cos (π / (d + 1))`
+(`SimpleGraph.largestEigenvalue_pathGraph`). -/
+theorem pathLargestEigenvalue_eq {d : ℕ} (hd : 0 < d) :
+    pathLargestEigenvalue d = 2 * Real.cos (theta d) := by
+  let : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
+  unfold pathLargestEigenvalue theta Nreal
+  rw [dite_eq_left_of_eq_true (eq_true hd)]
+  exact SimpleGraph.largestEigenvalue_pathGraph d
+
+/-- `C_N(d)²` defined in terms of the path-graph index `λ₁(P_d) = pathLargestEigenvalue d`. -/
 noncomputable def CoherenceConstantSq (d : ℕ) : ℝ :=
-  2 * ((d : ℝ) - 1) / (Nreal d * Real.cos (theta d) ^ 2) *
-    (((Nreal d ^ 2 + 2) / 6) * Real.sin (theta d) ^ 2 - 1)
+  2 * ((d : ℝ) - 1) / (Nreal d * (pathLargestEigenvalue d / 2) ^ 2) *
+    (((Nreal d ^ 2 + 2) / 6) * (1 - (pathLargestEigenvalue d / 2) ^ 2) - 1)
+
+/-- Trigonometric form of `CoherenceConstantSq d` for `0 < d`, via `largestEigenvalue_pathGraph`. -/
+theorem CoherenceConstantSq_trig {d : ℕ} (hd : 0 < d) :
+    CoherenceConstantSq d =
+      2 * ((d : ℝ) - 1) / (Nreal d * Real.cos (theta d) ^ 2) *
+        (((Nreal d ^ 2 + 2) / 6) * Real.sin (theta d) ^ 2 - 1) := by
+  unfold CoherenceConstantSq
+  rw [pathLargestEigenvalue_eq hd, mul_div_cancel_left₀ _ (by norm_num : (2 : ℝ) ≠ 0),
+    ← Real.sin_sq]
 
 /-- The coherence constant `C_N(d)`. -/
 noncomputable def CoherenceConstant (d : ℕ) : ℝ := Real.sqrt (CoherenceConstantSq d)
@@ -80,8 +98,8 @@ noncomputable def deltaInf : ℝ := CoherenceConstantInf - 1
 noncomputable def deltaSzegoPrincipal (d : ℕ) : ℝ :=
   deltaInf - CoherenceConstantInf / Nreal d
 
-/-- The closed form through `sinc`, without the apparent singularity. -/
-theorem CoherenceConstantSq_sinc_form (d : ℕ) :
+/-- The closed form through `sinc`, without the apparent singularity, for `0 < d`. -/
+theorem CoherenceConstantSq_sinc_form {d : ℕ} (hd : 0 < d) :
     CoherenceConstantSq d =
       2 * (1 - 2 / Nreal d) / Real.cos (theta d) ^ 2 *
         ((π ^ 2 * Real.sinc (theta d) ^ 2 +
@@ -92,7 +110,7 @@ theorem CoherenceConstantSq_sinc_form (d : ℕ) :
   have ht : theta d ≠ 0 := by
     unfold theta
     exact div_ne_zero Real.pi_ne_zero hN
-  rw [CoherenceConstantSq, Real.sinc_of_ne_zero ht]
+  rw [CoherenceConstantSq_trig hd, Real.sinc_of_ne_zero ht]
   unfold theta Nreal
   field_simp
   ring
@@ -152,8 +170,8 @@ private theorem CoherenceConstantSq_sinc_tendsto :
 theorem tendsto_CoherenceConstantSq :
     Tendsto CoherenceConstantSq atTop (𝓝 (π ^ 2 / 3 - 2)) := by
   apply CoherenceConstantSq_sinc_tendsto.congr'
-  filter_upwards with d
-  exact (CoherenceConstantSq_sinc_form d).symm
+  filter_upwards [eventually_gt_atTop 0] with d hd
+  exact (CoherenceConstantSq_sinc_form hd).symm
 
 /-- **Szegő limit.** `C_N(d) → C_N^∞ = √((π² − 6)/3)`. -/
 theorem tendsto_CoherenceConstant : Tendsto CoherenceConstant atTop (𝓝 CoherenceConstantInf) :=
@@ -209,7 +227,8 @@ Certified Taylor bounds for sine and cosine, with `Real.pi_gt_d2`, `Real.pi_lt_d
 arithmetic only. -/
 
 theorem CoherenceConstantSq_two : CoherenceConstantSq 2 = 1 := by
-  simp only [CoherenceConstantSq, Nreal, theta, Nat.cast_ofNat]
+  rw [CoherenceConstantSq_trig (by omega)]
+  simp only [Nreal, theta, Nat.cast_ofNat]
   rw [show (2 : ℝ)+1 = 3 by norm_num, show (2 : ℝ)-1 = 1 by norm_num]
   rw [cos_pi_div_three, sin_pi_div_three]
   have h3 : (√3)^2 = (3 : ℝ) := sq_sqrt (by norm_num)
@@ -217,7 +236,8 @@ theorem CoherenceConstantSq_two : CoherenceConstantSq 2 = 1 := by
   simp [hs]; norm_num
 
 theorem CoherenceConstantSq_three : CoherenceConstantSq 3 = 1 := by
-  simp only [CoherenceConstantSq, Nreal, theta, Nat.cast_ofNat]
+  rw [CoherenceConstantSq_trig (by omega)]
+  simp only [Nreal, theta, Nat.cast_ofNat]
   rw [show (3 : ℝ)+1 = 4 by norm_num, show (3 : ℝ)-1 = 2 by norm_num]
   rw [cos_pi_div_four, sin_pi_div_four]
   have h2 : (√2)^2 = (2 : ℝ) := sq_sqrt (by norm_num)
@@ -225,7 +245,8 @@ theorem CoherenceConstantSq_three : CoherenceConstantSq 3 = 1 := by
   simp [hs]; norm_num
 
 theorem CoherenceConstantSq_four_eq : CoherenceConstantSq 4 = (99 - 42 * √5) / 5 := by
-  simp only [CoherenceConstantSq, Nreal, theta, Nat.cast_ofNat]
+  rw [CoherenceConstantSq_trig (by omega)]
+  simp only [Nreal, theta, Nat.cast_ofNat]
   rw [show (4 : ℝ)+1 = 5 by norm_num, show (4 : ℝ)-1 = 3 by norm_num]
   have hc0 : cos (π / 5) = (1 + √5) / 4 := cos_pi_div_five
   have hs5 : (√5)^2 = (5 : ℝ) := sq_sqrt (by norm_num)
@@ -246,7 +267,8 @@ theorem one_lt_CoherenceConstantSq_four : 1 < CoherenceConstantSq 4 := by
   nlinarith [hs, h, sqrt_nonneg 5]
 
 theorem CoherenceConstantSq_five : CoherenceConstantSq 5 = (28 : ℝ)/27 := by
-  simp only [CoherenceConstantSq, Nreal, theta, Nat.cast_ofNat]
+  rw [CoherenceConstantSq_trig (by omega)]
+  simp only [Nreal, theta, Nat.cast_ofNat]
   rw [show (5 : ℝ)+1 = 6 by norm_num, show (5 : ℝ)-1 = 4 by norm_num]
   rw [cos_pi_div_six, sin_pi_div_six]
   have h3 : (√3)^2 = (3 : ℝ) := sq_sqrt (by norm_num)
@@ -270,7 +292,8 @@ theorem CoherenceConstantSq_eq_cos_form (d : ℕ) (hd : 2 ≤ d)
   set c := cos (π / N) ^ 2
   have hs : sin (π / N) ^ 2 = 1 - c := Real.sin_sq (π / N)
   have hcos_ne' : cos (π / N) ≠ 0 := by simpa [N] using hcos_ne
-  simp only [CoherenceConstantSq, Nreal, theta]
+  rw [CoherenceConstantSq_trig (by omega)]
+  simp only [Nreal, theta]
   change
       2 * ((d : ℝ) - 1) / (N * cos (π / N) ^ 2) *
           (((N ^ 2 + 2) / 6) * sin (π / N) ^ 2 - 1) =
