@@ -219,8 +219,7 @@ omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] in
 private theorem IsLiftOn.eqOn (hA : IsConnectionForm A) {n : ℕ∞} (hn : 1 ≤ n) {γ : ℝ → B}
     {s : ℝ} {p₀ : ManifoldTotalSpace G P} {J₁ J₂ : Set ℝ} {q₁ q₂ : ℝ → ManifoldTotalSpace G P}
     (h₁ : IsLiftOn A n γ s p₀ J₁ q₁) (h₂ : IsLiftOn A n γ s p₀ J₂ q₂) : EqOn q₁ q₂ (J₁ ∩ J₂) := by
-  have hn0 : (n : ℕ∞ω) ≠ 0 := by
-    exact_mod_cast (zero_lt_one.trans_le hn).ne'
+  have hn0 : (n : ℕ∞ω) ≠ 0 := WithTop.coe_ne_zero.2 (Order.one_le_iff_ne_zero.1 hn)
   exact hA.eqOn_of_mfderiv_mem_horizontalDistribution (h₁.isOpen.inter h₂.isOpen)
     (isPreconnected_iff_ordConnected.2 ((isPreconnected_iff_ordConnected.1
       h₁.isPreconnected).inter (isPreconnected_iff_ordConnected.1 h₂.isPreconnected)))
@@ -261,18 +260,11 @@ private theorem exists_isLiftOn_of_mem_closure (hA : IsConnectionForm A) {n : �
   obtain ⟨U, hUo, hUc, htU, hlift⟩ := hA.exists_local_horizontalLift hn hγ t
   obtain ⟨t', ht'U, J, q, hq, ht'J⟩ := mem_closure_iff_nhds.1 ht U (hUo.mem_nhds htU)
   obtain ⟨q', hq'd, hq'h, hq'p, hq't'⟩ := hlift t' ht'U (q t') (hq.proj_eq t' ht'J)
-  have hn0 : (n : ℕ∞ω) ≠ 0 := by
-    exact_mod_cast (zero_lt_one.trans_le hn).ne'
-  -- The two lifts agree on the overlap, which is an open interval containing `t'`.
-  have heq : EqOn q q' (J ∩ U) := hA.eqOn_of_mfderiv_mem_horizontalDistribution
-    (hq.isOpen.inter hUo) (isPreconnected_iff_ordConnected.2
-      ((isPreconnected_iff_ordConnected.1 hq.isPreconnected).inter
-        (isPreconnected_iff_ordConnected.1 hUc)))
-    ((hq.contMDiffOn.mdifferentiableOn hn0).mono inter_subset_left)
-    ((hq'd.mdifferentiableOn hn0).mono inter_subset_right)
-    (fun x hx ↦ (hq.proj_eq x hx.1).trans (hq'p x hx.2).symm)
-    (fun x hx ↦ hq.mem_horizontalDistribution x hx.1) (fun x hx ↦ hq'h x hx.2) ⟨ht'J, ht'U⟩
-    hq't'.symm
+  -- The two lifts agree on the overlap, which is an open interval containing `t'`: both are
+  -- lifts through `q t'` at time `t'`.
+  have heq : EqOn q q' (J ∩ U) := IsLiftOn.eqOn hA hn
+    ⟨hq.isOpen, hq.isPreconnected, ht'J, hq.contMDiffOn, hq.mem_horizontalDistribution,
+      hq.proj_eq, rfl⟩ ⟨hUo, hUc, ht'U, hq'd, hq'h, hq'p, hq't'⟩
   -- So the map equal to the first lift on `J` and to the second on `U` is a lift on `J ∪ U`.
   have h₂ : EqOn (J.piecewise q q') q' U := fun x hx ↦ by
     by_cases hxJ : x ∈ J
@@ -336,8 +328,7 @@ theorem existsUnique_isHorizontalMap (hA : IsConnectionForm A) {n : ℕ∞} (hn 
       IsHorizontalMap 𝓘(ℝ, ℝ) (horizontalDistribution A) p ∧ (∀ t, proj G P (p t) = γ t) ∧
       p s = p₀ := by
   obtain ⟨p, hpd, hph, hpp, hps⟩ := hA.exists_contMDiff_isHorizontalMap hn hγ s hp₀
-  have hn0 : (n : ℕ∞ω) ≠ 0 := by
-    exact_mod_cast (zero_lt_one.trans_le hn).ne'
+  have hn0 : (n : ℕ∞ω) ≠ 0 := WithTop.coe_ne_zero.2 (Order.one_le_iff_ne_zero.1 hn)
   exact ⟨p, ⟨hpd.mdifferentiable hn0, hph, hpp, hps⟩, fun p' ⟨hpd', hph', hpp', hps'⟩ ↦
     hA.eq_of_isHorizontalMap hpd' (hpd.mdifferentiable hn0) (fun t ↦ (hpp' t).trans (hpp t).symm)
       hph' hph (hps'.trans hps.symm)⟩
@@ -347,13 +338,15 @@ end IsConnectionForm
 /-! ### The horizontal lift -/
 
 open Classical in
-/-- The **horizontal lift** of a path `γ : ℝ → B` through `p₀` at time `s`: the unique
-differentiable curve in the total space over `γ`, horizontal for `A`, with value `p₀` at time `s`
-(`TauCeti.PrincipalBundle.IsConnectionForm.eq_horizontalLift`). It exists when `A` is a connection
-form, `γ` is `C²` and `p₀` lies over `γ s`
-(`TauCeti.PrincipalBundle.IsConnectionForm.existsUnique_isHorizontalMap`); otherwise it is the
-constant junk value `p₀`. Its value at time `t` is the parallel transport of `p₀` along `γ` from
-time `s` to time `t`. -/
+/-- The **horizontal lift** of a path `γ : ℝ → B` through `p₀` at time `s`. Whenever there is a
+differentiable curve in the total space over `γ`, horizontal for `A`, with value `p₀` at time `s`,
+it is that curve, which is then unique
+(`TauCeti.PrincipalBundle.IsConnectionForm.eq_of_isHorizontalMap`); otherwise it is the constant
+junk curve `p₀`. Such a curve exists when `A` is a connection form, `γ` is `C²` and `p₀` lies over
+`γ s` (`TauCeti.PrincipalBundle.IsConnectionForm.existsUnique_isHorizontalMap`), and then every
+differentiable horizontal curve over `γ` is a horizontal lift
+(`TauCeti.PrincipalBundle.IsConnectionForm.eq_horizontalLift`). Its value at time `t` is the
+parallel transport of `p₀` along `γ` from time `s` to time `t`. -/
 def horizontalLift (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (γ : ℝ → B)
     (s : ℝ) (p₀ : ManifoldTotalSpace G P) : ℝ → ManifoldTotalSpace G P :=
   if h : ∃ p : ℝ → ManifoldTotalSpace G P, MDifferentiable 𝓘(ℝ, ℝ) (IB.prod IG) p ∧
@@ -390,8 +383,7 @@ theorem contMDiff_horizontalLift (hA : IsConnectionForm A) {n : ℕ∞} (hn : 1 
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB (n + 1) γ) (hp₀ : proj G P p₀ = γ s) :
     ContMDiff 𝓘(ℝ, ℝ) (IB.prod IG) n (horizontalLift A γ s p₀) := by
   obtain ⟨p, hpd, hph, hpp, hps⟩ := hA.exists_contMDiff_isHorizontalMap hn hγ s hp₀
-  have hn0 : (n : ℕ∞ω) ≠ 0 := by
-    exact_mod_cast (zero_lt_one.trans_le hn).ne'
+  have hn0 : (n : ℕ∞ω) ≠ 0 := WithTop.coe_ne_zero.2 (Order.one_le_iff_ne_zero.1 hn)
   have h2 : (2 : ℕ∞ω) ≤ n + 1 := by
     rw [← one_add_one_eq_two]
     gcongr
