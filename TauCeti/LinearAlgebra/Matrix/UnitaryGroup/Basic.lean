@@ -135,6 +135,10 @@ def UnitaryGroup.conj {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [St
   right_inv u := by ext i j; simp
   map_mul' u v := by ext i j; simp [Matrix.mul_apply]
 
+theorem UnitaryGroup.conj_apply {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R]
+    (u : unitaryGroup n R) : UnitaryGroup.conj u = UnitaryGroup.map_star u := by
+  rfl
+
 @[simp]
 theorem UnitaryGroup.coe_conj {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R]
     (u : unitaryGroup n R) :
@@ -160,7 +164,7 @@ theorem UnitaryGroup.toUnits_conj {n R : Type*} [Fintype n] [DecidableEq n] [Com
     Unitary.toUnits (UnitaryGroup.conj u) =
       GeneralLinearGroup.map (starRingEnd R) (Unitary.toUnits u) := by
   ext i j
-  simp [Unitary.val_toUnits_apply]
+  simp [Unitary.val_toUnits_apply, starRingEnd_apply]
 
 /-- A diagonal matrix whose diagonal entries are all `1` except the `i`-th one is unitary exactly
 when its `i`-th diagonal entry is unitary. -/

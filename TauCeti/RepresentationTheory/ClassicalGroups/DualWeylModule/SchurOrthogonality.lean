@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Unitar
 public import TauCeti.RepresentationTheory.Compact.Haar
 public import TauCeti.Topology.Algebra.UnitaryGroup
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 import TauCeti.RepresentationTheory.Compact.SchurOrthogonality
 import TauCeti.RepresentationTheory.Continuous.Intertwining
 
@@ -91,10 +92,11 @@ theorem continuous_kroneckerPiConjSchurRep (N : Φ → ℕ) (μ : Φ → YoungDi
     (v : (∀ τ, BoundedSSYT (N τ) (μ τ)) → ℂ) :
     Continuous fun u : ∀ τ, unitaryGroup (Fin (N τ)) ℂ ↦
       kroneckerPiConjSchurRep N μ e u v := by
-  simp_rw [kroneckerPiConjSchurRep_apply_eq]
+  simp_rw [kroneckerPiConjSchurRep_apply_eq, Matrix.UnitaryGroup.conj_apply]
   exact (continuous_kroneckerPiSchurRep N μ e v).comp
     (continuous_pi fun τ ↦
-      (Matrix.UnitaryGroup.continuous_conj (n := Fin (N τ)) (𝕜 := ℂ)).comp (continuous_apply τ))
+      (Matrix.UnitaryGroup.continuous_map_star (n := Fin (N τ)) (α := ℂ)).comp
+        (continuous_apply τ))
 
 section Orthogonality
 

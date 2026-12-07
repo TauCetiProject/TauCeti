@@ -14,6 +14,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.SchurM
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.WeylEquiv
 import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Subrepresentation
 import TauCeti.RepresentationTheory.Tensor.Pi.External
 
 /-!
@@ -178,10 +179,9 @@ theorem isIrreducible_kroneckerPiConjSchurRep {N : Φ → ℕ} {μ : Φ → Youn
     [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))]
     (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (e : Φ → ℤ) :
     (kroneckerPiConjSchurRep N μ e).IsIrreducible := by
-  let f := (MulEquiv.piCongrRight fun τ ↦
-    Matrix.UnitaryGroup.conj (n := Fin (N τ)) (R := ℂ))
-  exact (f.toMonoidHom.isIrreducible_comp_surjective_iff f.surjective
-    (kroneckerPiSchurRep N μ e)).mpr (isIrreducible_kroneckerPiSchurRep hμ e)
+  let f := MulEquiv.piCongrRight fun τ ↦ Matrix.UnitaryGroup.conj (n := Fin (N τ)) (R := ℂ)
+  exact (f.isIrreducible_comp_equiv_iff (kroneckerPiSchurRep N μ e)).mpr
+    (isIrreducible_kroneckerPiSchurRep hμ e)
 
 /-- **Schur's lemma for multi-place `schurRep`:** any complex matrix commuting with
 `kroneckerPi (fun τ ↦ schurRep (μ τ) (e τ) (u τ))` for all `u ∈ ∏_τ U(N_τ)` is a scalar multiple
