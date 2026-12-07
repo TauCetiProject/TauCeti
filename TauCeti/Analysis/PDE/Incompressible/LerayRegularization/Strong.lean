@@ -11,6 +11,7 @@ import TauCeti.Analysis.PDE.HeatKernel.WeakHessian
 import TauCeti.Analysis.PDE.Incompressible.Convective.Planar
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
 
 /-!
@@ -408,19 +409,6 @@ private theorem energy_le (hE : finrank ℝ E = 2) (hν : 0 < ν) (hρ : eLpNorm
   beta_reduce
   linarith
 
-/-- **Grönwall's inequality** in the form used for the `H¹` estimate. -/
-private theorem le_mul_exp_of_le_add_integral {y β : ℝ → ℝ} {α B : ℝ} (hab : a ≤ b)
-    (hβ : IntegrableOn β (Icc a b)) (hβ₀ : ∀ r, 0 ≤ β r) (hβB : ∫ r in a..b, β r ≤ B)
-    (hy : ContinuousOn y (Icc a b)) (hα : 0 ≤ α)
-    (hle : ∀ t ∈ Icc a b, y t ≤ α + ∫ r in a..t, β r * y r) {t : ℝ} (ht : t ∈ Icc a b) :
-    y t ≤ α * Real.exp B := by
-  refine (le_mul_exp_integral_of_le_add_integral_mul hβ (.of_forall hβ₀)
-    (hβ.mul_continuousOn hy isCompact_Icc) (ae_restrict_of_forall_mem measurableSet_Icc hle) ht
-    (hle t ht)).trans ?_
-  gcongr
-  exact (intervalIntegral.integral_mono_interval le_rfl ht.1 ht.2 (.of_forall hβ₀)
-    ((intervalIntegrable_iff_integrableOn_Icc_of_le hab).2 hβ)).trans hβB
-
 /-- The dissipation of a regularized solution on `(a, b)` is at most `M² / (2ν)`. -/
 private theorem integral_gradientForm_le (hν : 0 < ν) (hab : a ≤ b)
     (h : IsLerayRegularizedSolution ν ρ f a b u) (hf : MemLp f 2 (volume.restrict (Ioo a b)))
@@ -449,22 +437,6 @@ private theorem integrableOn_coeff_and_integral_le (hν : 0 < ν) (hab : a ≤ b
   rw [intervalIntegral.integral_const_mul]
   calc _ ≤ 256 / ν ^ 3 * M ^ 2 * (M ^ 2 / (2 * ν)) := by gcongr
     _ = _ := by field_simp; ring
-
-/-- If `0 ≤ β`, `∫ₐᵇ β ≤ B` and `y ≤ Y` on `[a, b]`, then `∫ₐᵇ β y ≤ Y B`. -/
-private theorem integral_mul_le_mul_of_le {y β : ℝ → ℝ} {B Y : ℝ} (hab : a ≤ b)
-    (hβ : IntegrableOn β (Icc a b)) (hβ₀ : ∀ r, 0 ≤ β r) (hβB : ∫ r in a..b, β r ≤ B)
-    (hy : ContinuousOn y (Icc a b)) (hY₀ : 0 ≤ Y) (hY : ∀ r ∈ Icc a b, y r ≤ Y) :
-    ∫ r in a..b, β r * y r ≤ Y * B := by
-  calc _ ≤ ∫ r in a..b, β r * Y :=
-        intervalIntegral.integral_mono_on hab
-          ((intervalIntegrable_iff_integrableOn_Icc_of_le hab).2
-            (hβ.mul_continuousOn hy isCompact_Icc))
-          ((intervalIntegrable_iff_integrableOn_Icc_of_le hab).2 (hβ.mul_const _))
-          fun r hr ↦ mul_le_mul_of_nonneg_left (hY r hr) (hβ₀ r)
-    _ ≤ B * Y := by
-      rw [intervalIntegral.integral_mul_const]
-      exact mul_le_mul_of_nonneg_right hβB hY₀
-    _ = Y * B := mul_comm _ _
 
 /-- **Bounds in the plane that do not depend on the kernel.** In dimension two, let `ν > 0`,
 `a ≤ b`, `f ∈ L²(a, b; L²)` and `v₀ ∈ H¹_σ(E)`. There is a constant `K` such that every weak
@@ -503,33 +475,35 @@ theorem exists_bound_of_finrank_eq_two (hE : finrank ℝ E = 2) (hν : 0 < ν) (
     mul_nonneg (by positivity) (gradientForm_self_nonneg _)
   have hy : ContinuousOn (fun r ↦ ν * gradientForm volume (v r) (v r)) (Icc a b) :=
     continuousOn_const.mul ((gradientForm volume).continuous₂.comp_continuousOn (hv.prodMk hv))
-  have hf2 := (intervalIntegrable_iff_integrableOn_Ioo_of_le hab).2 hf.norm.integrable_sq
+  have hβy := hβ.mul_continuousOn hy isCompact_Icc
+  have hle (s : ℝ) (hs : s ∈ Icc a b) : ν * gradientForm volume (v s) (v s) ≤
+      α + ∫ r in a..s, 256 / ν ^ 3 * M ^ 2 * gradientForm volume (u r) (u r) *
+        (ν * gradientForm volume (v r) (v r)) := by
+    have h1 := hen s hs
+    have h2 : ∫ r in a..s, ‖f r‖ ^ 2 ≤ ∫ r in a..b, ‖f r‖ ^ 2 :=
+      intervalIntegral.integral_mono_interval le_rfl hs.1 hs.2 (.of_forall fun _ ↦ by positivity)
+        ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab).2 hf.norm.integrable_sq)
+    linarith [hα, mul_nonneg (sq_nonneg ν)
+      (intervalIntegral.integral_nonneg (μ := volume) hs.1 fun r _ ↦ sq_nonneg ‖L r‖)]
   have hY (t : ℝ) (ht : t ∈ Icc a b) : ν * gradientForm volume (v t) (v t) ≤ α * Real.exp B :=
-    le_mul_exp_of_le_add_integral hab hβ hβ₀ hβB hy hα₀ (fun s hs ↦ by
-      have h1 := hen s hs
-      have h2 : 0 ≤ ν ^ 2 * ∫ r in a..s, ‖L r‖ ^ 2 :=
-        mul_nonneg (sq_nonneg ν) (intervalIntegral.integral_nonneg hs.1 fun _ _ ↦ by positivity)
-      have h3 : ∫ r in a..s, ‖f r‖ ^ 2 ≤ ∫ r in a..b, ‖f r‖ ^ 2 :=
-        intervalIntegral.integral_mono_interval le_rfl hs.1 hs.2 (.of_forall fun _ ↦ by positivity)
-          hf2
-      linarith [hα]) ht
+    le_mul_exp_of_le_add_integral_mul (u := fun r ↦ ν * gradientForm volume (v r) (v r)) hβ
+      (.of_forall hβ₀) hβy (ae_restrict_of_forall_mem measurableSet_Icc hle) hα₀ hβB ht (hle t ht)
   refine ⟨?_, L, hL, hgraph, ?_⟩
   · filter_upwards [huv, ae_restrict_mem measurableSet_Ioo] with t hut ht
     rw [hut]
-    have h1 := hY t (Ioo_subset_Icc_self ht)
     have h2 : gradientForm volume (v t) (v t) ≤ α * Real.exp B / ν := by
       rw [le_div_iff₀ hν]
-      linarith
+      linarith [hY t (Ioo_subset_Icc_self ht)]
     linarith [div_nonneg (add_nonneg hα₀ (mul_nonneg hY₀ hB₀)) (sq_nonneg ν)]
   -- `ν² ∫ ‖L‖² ≤ α + ∫ β y ≤ α + α e^B B`.
-  have hβy := integral_mul_le_mul_of_le hab hβ hβ₀ hβB hy hY₀ hY
+  have hβyB := TauCeti.intervalIntegral.integral_mul_le_mul_of_le_of_integral_le hab
+    ((intervalIntegrable_iff_integrableOn_Icc_of_le hab).2 hβ)
+    ((intervalIntegrable_iff_integrableOn_Icc_of_le hab).2 hβy) (fun r _ ↦ hβ₀ r) hβB hY₀ hY
   have h1 := hen b (right_mem_Icc.2 hab)
-  have h2 : 0 ≤ ν * gradientForm volume (v b) (v b) :=
-    mul_nonneg hν.le (gradientForm_self_nonneg _)
   rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hab]
-  have h3 : ∫ r in a..b, ‖L r‖ ^ 2 ≤ (α + α * Real.exp B * B) / ν ^ 2 := by
+  have h2 : ∫ r in a..b, ‖L r‖ ^ 2 ≤ (α + α * Real.exp B * B) / ν ^ 2 := by
     rw [le_div_iff₀ (by positivity)]
-    linarith [hα]
+    linarith [hα, mul_nonneg hν.le (gradientForm_self_nonneg (v b))]
   linarith [div_nonneg hY₀ hν.le]
 
 end Planar

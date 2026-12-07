@@ -42,6 +42,8 @@ not belong to any particular application.
   integrand changes by at most `δ`.
 * `TauCeti.intervalIntegral.abs_integral_le_of_abs_le_const`: a real function bounded by `C` in
   absolute value on `uIoc a b` has integral over `a..b` bounded by `C * |b - a|` in absolute value.
+* `TauCeti.intervalIntegral.integral_mul_le_mul_of_le_of_integral_le`: if `0 ≤ β` and `y ≤ Y` on
+  `[a, b]`, with `0 ≤ Y` and `∫ₐᵇ β ≤ B`, then `∫ₐᵇ β y ≤ Y B`.
 * `TauCeti.intervalIntegral.norm_sub_smul_sub_integral_le`: bounding
   `‖(v - u) • c - ∫ t in u..v, g t‖` by `C * |v - u|` when `‖c - g t‖ ≤ C` on `uIoc u v`.
 * `TauCeti.intervalIntegral.sum_integral_lineMap_div`: splitting an interval integral over `a..b`
@@ -297,6 +299,20 @@ theorem abs_integral_le_of_abs_le_const {f : ℝ → ℝ} {a b C : ℝ}
   simpa only [Real.norm_eq_abs] using
     _root_.intervalIntegral.norm_integral_le_of_norm_le_const fun t ht ↦
       (Real.norm_eq_abs (f t)).trans_le (hf t ht)
+
+/-- If `0 ≤ β` and `y ≤ Y` on `[a, b]`, with `0 ≤ Y` and `∫ₐᵇ β ≤ B`, then `∫ₐᵇ β y ≤ Y B`. -/
+theorem integral_mul_le_mul_of_le_of_integral_le {y β : ℝ → ℝ} {μ : Measure ℝ} {a b B Y : ℝ}
+    (hab : a ≤ b) (hβ : IntervalIntegrable β μ a b)
+    (hβy : IntervalIntegrable (fun r ↦ β r * y r) μ a b) (hβ₀ : ∀ r ∈ Icc a b, 0 ≤ β r)
+    (hβB : ∫ r in a..b, β r ∂μ ≤ B) (hY₀ : 0 ≤ Y) (hY : ∀ r ∈ Icc a b, y r ≤ Y) :
+    ∫ r in a..b, β r * y r ∂μ ≤ Y * B := by
+  calc _ ≤ ∫ r in a..b, β r * Y ∂μ :=
+        _root_.intervalIntegral.integral_mono_on hab hβy (hβ.mul_const _)
+          fun r hr ↦ mul_le_mul_of_nonneg_left (hY r hr) (hβ₀ r hr)
+    _ ≤ B * Y := by
+      rw [_root_.intervalIntegral.integral_mul_const]
+      exact mul_le_mul_of_nonneg_right hβB hY₀
+    _ = Y * B := mul_comm _ _
 
 /-- For an even function `f : ℂ → ℂ`, the integral `∫ t in a..b, z f(tz)` is odd in `z`:
 `∫ t in a..b, (−z) f(t(−z)) = −∫ t in a..b, z f(tz)`. -/
