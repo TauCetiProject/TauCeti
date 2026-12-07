@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.LinearAlgebra.Eigenspace.Lmul
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import TauCeti.Algebra.Algebra.Spectrum
+import TauCeti.RingTheory.MvPolynomial.ZeroLocus
 
 /-!
 # Multiplication eigenvalues for zero-dimensional ideals
@@ -26,7 +27,7 @@ The eigenvalues are the spectrum of the class of `f` in `A`
 (`Algebra.hasEigenvalue_lmul_iff_mem_spectrum`). A scalar `μ` lies in that spectrum exactly when
 some `k`-algebra homomorphism `A → K` sends the class of `f` to `μ`
 (`spectrum.mem_iff_exists_algHom`), and these homomorphisms are the evaluations at the points of
-`I` over `K`.
+`I` over `K` (`Ideal.zeroLocusEquivAlgHom`).
 
 ## References
 
@@ -48,11 +49,9 @@ theorem hasEigenvalue_lmul_of_mem_zeroLocus {σ k K : Type*} [Field k] [Field K]
     (hfa : aeval a f = algebraMap k K μ) :
     (Algebra.lmul k (MvPolynomial σ k ⧸ I) (Ideal.Quotient.mk I f)).HasEigenvalue μ := by
   -- Evaluation at a point of `I` factors through the quotient and sends the class of `f` to `μ`.
-  have hI := mem_zeroLocus_iff.1 ha
   rw [Algebra.hasEigenvalue_lmul_iff_mem_spectrum]
-  refine AlgHom.spectrum_apply_subset (Ideal.Quotient.liftₐ I (aeval a) hI) _ ?_
-  rw [← Ideal.Quotient.mkₐ_eq_mk k, ← AlgHom.comp_apply, Ideal.Quotient.liftₐ_comp, hfa,
-    spectrum.scalar_eq]
+  refine AlgHom.spectrum_apply_subset (Ideal.zeroLocusEquivAlgHom I ⟨a, ha⟩) _ ?_
+  rw [Ideal.zeroLocusEquivAlgHom_apply_mk, hfa, spectrum.scalar_eq]
   exact Set.mem_singleton μ
 
 /-- **The eigenvalue theorem.** Let `I` be an ideal of `MvPolynomial σ k` with finite-dimensional
@@ -68,11 +67,8 @@ theorem hasEigenvalue_lmul_iff {σ k : Type*} [Field k] (K : Type*) [Field K] [I
   refine ⟨fun h ↦ ?_, fun ⟨a, ha, hfa⟩ ↦ hasEigenvalue_lmul_of_mem_zeroLocus f ha hfa⟩
   rw [Algebra.hasEigenvalue_lmul_iff_mem_spectrum, spectrum.mem_iff_exists_algHom (K := K)] at h
   obtain ⟨χ, hχ⟩ := h
-  -- `χ` is evaluation at the point `a i = χ (x_i)`.
-  have hcomp := aeval_unique (χ.comp (Ideal.Quotient.mkₐ k I))
-  refine ⟨χ.comp (Ideal.Quotient.mkₐ k I) ∘ X, mem_zeroLocus_iff.2 fun p hp ↦ ?_, ?_⟩
-  · rw [← hcomp, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
-      Ideal.Quotient.eq_zero_iff_mem.2 hp, map_zero]
-  · rw [← hcomp, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, hχ]
+  -- `χ` is evaluation at a point of `I` over `K`.
+  obtain ⟨a, rfl⟩ := (Ideal.zeroLocusEquivAlgHom I).surjective χ
+  exact ⟨a, a.property, by rwa [Ideal.zeroLocusEquivAlgHom_apply_mk] at hχ⟩
 
 end MvPolynomial
