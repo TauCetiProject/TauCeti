@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.Padics.MahlerBasis
 import TauCeti.RingTheory.FormalGroup.BaseChange
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # The multiplicative formal module
@@ -66,15 +67,6 @@ namespace FormalGroup
 
 variable {A : Type*} [CommRing A] [BinomialRing A]
 
-/-- Substituting `g` into the differential equation `(1 + X) d/dX (1 + X) ^ c = c (1 + X) ^ c`. -/
-private theorem one_add_mul_subst_derivative_binomialSeries (c : A)
-    {g : MvPowerSeries (Fin 2) A} (hg : PowerSeries.HasSubst g) :
-    (1 + g) * PowerSeries.subst g (d⁄dX (binomialSeries A c)) =
-      c • PowerSeries.subst g (binomialSeries A c) := by
-  rw [← PowerSeries.subst_smul hg, ← one_add_X_mul_derivative_binomialSeries,
-    PowerSeries.subst_mul hg, PowerSeries.subst_add hg, PowerSeries.subst_X hg,
-    ← PowerSeries.coe_substAlgHom hg, map_one]
-
 /-- `S = (1 + X + Y + X Y) ^ c` solves `(1 + X) ∂S/∂X = c S`. -/
 private theorem one_add_X_mul_pderiv_subst_𝔾ₘ_binomialSeries (c : A) :
     (1 + X 0) * pderiv 0 (PowerSeries.subst (𝔾ₘ (R := A)).toPowerSeries (binomialSeries A c)) =
@@ -111,8 +103,6 @@ private theorem subst_𝔾ₘ_binomialSeries_self (a : A) :
   have hX (i : Fin 2) := PowerSeries.HasSubst.X (S := A) i
   have hb : MvPowerSeries.HasSubst (![0, X 1] : Fin 2 → MvPowerSeries (Fin 2) A) :=
     MvPowerSeries.HasSubst.zero_X
-  have hBB' : binomialSeries A a * binomialSeries A (-a) = 1 := by
-    rw [← binomialSeries_add, add_neg_cancel, binomialSeries_zero]
   -- `Q = (1 + X) ^ (-a) (1 + Y) ^ (-a)` is the inverse of the right-hand side `P`
   set L := PowerSeries.subst (𝔾ₘ (R := A)).toPowerSeries (binomialSeries A a)
   set P := PowerSeries.subst (X 0 : MvPowerSeries (Fin 2) A) (binomialSeries A a) *
@@ -121,7 +111,7 @@ private theorem subst_𝔾ₘ_binomialSeries_self (a : A) :
     PowerSeries.subst (X 1 : MvPowerSeries (Fin 2) A) (binomialSeries A (-a))
   have hsubst_one (i : Fin 2) : PowerSeries.subst (X i : MvPowerSeries (Fin 2) A)
       (binomialSeries A a * binomialSeries A (-a)) = 1 := by
-    rw [hBB', ← PowerSeries.coe_substAlgHom (hX i), map_one]
+    rw [binomialSeries_mul_neg, PowerSeries.subst_one]
   have hPQ : P * Q = 1 := by
     rw [mul_mul_mul_comm, ← PowerSeries.subst_mul (hX 0), ← PowerSeries.subst_mul (hX 1),
       hsubst_one, hsubst_one, one_mul]
@@ -133,20 +123,21 @@ private theorem subst_𝔾ₘ_binomialSeries_self (a : A) :
   -- `(1 + X) ∂/∂X` multiplies `L` by `a` and `Q` by `-a`, so it kills `L Q`
   · have hu : IsUnit (1 + X 0 : MvPowerSeries (Fin 2) A) :=
       MvPowerSeries.isUnit_iff_constantCoeff.mpr (by simp)
+    have hL := one_add_X_mul_pderiv_subst_𝔾ₘ_binomialSeries a
+    have hQ := one_add_X_mul_pderiv_binomialSeries_mul_binomialSeries (-a)
+    simp only [MvPowerSeries.smul_eq_C_mul, map_neg] at hL hQ
     apply hu.mul_left_cancel
-    rw [mul_zero, map_sub, Derivation.leibniz, Derivation.map_one_eq_zero, sub_zero, smul_eq_mul,
-      smul_eq_mul, mul_add, mul_left_comm, one_add_X_mul_pderiv_binomialSeries_mul_binomialSeries,
-      mul_left_comm, one_add_X_mul_pderiv_subst_𝔾ₘ_binomialSeries, mul_smul_comm, mul_smul_comm,
-      mul_comm Q L, ← add_smul, neg_add_cancel, zero_smul]
+    simp only [map_sub, Derivation.leibniz, Derivation.map_one_eq_zero, smul_eq_mul]
+    linear_combination Q * hL + L * hQ
   -- at `X = 0`, `L` and `Q` restrict to `(1 + Y) ^ a` and `(1 + Y) ^ (-a)`
   · have hX₀ : Function.update X 0 0 = (![0, X 1] : Fin 2 → MvPowerSeries (Fin 2) A) := by
       funext s; fin_cases s <;> simp
-    rw [hX₀, MvPowerSeries.subst_sub hb, MvPowerSeries.subst_mul hb, MvPowerSeries.subst_mul hb,
+    rw [hX₀, ← MvPowerSeries.coe_substAlgHom hb]
+    simp only [L, Q, map_sub, map_mul, map_one, MvPowerSeries.coe_substAlgHom,
       subst_powerSeriesSubst hb hF, subst_powerSeriesSubst hb (hX 0),
       subst_powerSeriesSubst hb (hX 1), (𝔾ₘ (R := A)).zero_add (hX 1), MvPowerSeries.subst_X hb,
-      MvPowerSeries.subst_X hb, ← MvPowerSeries.coe_substAlgHom hb, map_one]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-      PowerSeries.subst_zero_eq_C_constantCoeff, binomialSeries_constantCoeff, map_one,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+      PowerSeries.subst_zero_eq_C_constantCoeff, binomialSeries_constantCoeff,
       Algebra.algebraMap_self, MvPowerSeries.map_id, one_mul]
     rw [← PowerSeries.subst_mul (hX 1), hsubst_one, sub_self]
 
@@ -172,15 +163,13 @@ theorem homDefect_𝔾ₘ_binomialSeries_sub_one (a : A) :
   have hF := PowerSeries.HasSubst.of_constantCoeff_zero (𝔾ₘ (R := R)).zero_constantCoeff
   have h0 : PowerSeries.constantCoeff (binomialSeries R a - 1) = 0 := by simp
   have ha := MvPowerSeries.HasSubst.toMvPowerSeries (σ := Fin 2) h0
-  have h1 (g : MvPowerSeries (Fin 2) R) (hg : PowerSeries.HasSubst g) :
-      PowerSeries.subst g (binomialSeries R a - 1) =
-        PowerSeries.subst g (binomialSeries R a) - 1 := by
-    rw [PowerSeries.subst_sub hg, ← PowerSeries.coe_substAlgHom hg, map_one]
-  rw [homDefect_eq_zero_iff, h1 _ hF, subst_𝔾ₘ_binomialSeries]
+  rw [homDefect_eq_zero_iff, PowerSeries.subst_sub hF, PowerSeries.subst_one,
+    subst_𝔾ₘ_binomialSeries]
   conv_rhs => rw [𝔾ₘ_toPowerSeries]
   rw [MvPowerSeries.subst_add ha, MvPowerSeries.subst_add ha, MvPowerSeries.subst_mul ha,
     MvPowerSeries.subst_X ha, MvPowerSeries.subst_X ha]
-  simp only [PowerSeries.toMvPowerSeries_eq_subst, h1 _ (PowerSeries.HasSubst.X _)]
+  simp only [PowerSeries.toMvPowerSeries_eq_subst, PowerSeries.subst_sub (PowerSeries.HasSubst.X _),
+    PowerSeries.subst_one]
   ring
 
 end FormalGroup
@@ -203,9 +192,7 @@ def 𝔾ₘ : FormalModule A (FormalGroup.𝔾ₘ (R := R)) where
     simp [binomialSeries_one]
   act_mul a b := by
     ext : 1
-    have h1 : PowerSeries.subst (binomialSeries R b - 1) (1 : PowerSeries R) = 1 := by
-      rw [← PowerSeries.coe_substAlgHom (TauCeti.hasSubst_binomialSeries_sub_one b), map_one]
-    simp [PowerSeries.subst_sub (TauCeti.hasSubst_binomialSeries_sub_one b), h1, mul_comm a b]
+    simp [PowerSeries.subst_sub (TauCeti.hasSubst_binomialSeries_sub_one b), mul_comm a b]
   act_add a b := by
     have ha := TauCeti.hasSubst_binomialSeries_sub_one (S := R) a
     have hb := TauCeti.hasSubst_binomialSeries_sub_one (S := R) b
