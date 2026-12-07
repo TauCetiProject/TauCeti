@@ -77,6 +77,8 @@ local limit theorems are stated.
   the squared `L²` norm of the projection onto `L²₀(P)` equals the variance.
 * `ProbabilityTheory.tendsto_variance_of_tendsto_eLpNorm_sub`: variance is continuous under
   L² convergence on a finite measure space.
+* `ProbabilityTheory.integral_sub_sq_eq_variance_add`: the bias–variance decomposition
+  `E (X - c)² = Var X + (E X - c)²` on a probability space.
 * `TauCeti.variance_eq_integral_sq_add`: the variance of a square-integrable function under a
   finite measure of mass `m` is `∫ X² + (m - 2) (∫ X)²`.
 * `TauCeti.variance_fintype`: on a finite space with measurable singletons, the variance under a
@@ -207,6 +209,16 @@ theorem tendsto_variance_of_tendsto_eLpNorm_sub {α ι : Type*} [MeasurableSpace
     rw [← variance_congr hu.coeFn_toLp, variance_eq_norm_sub_const_sq,
       integral_congr_ae hu.coeFn_toLp]
   simpa only [← hvar] using (hLp.sub hconst).norm.pow 2
+
+/-- **The bias–variance decomposition.** On a probability space, the mean square deviation of a
+square-integrable real random variable `X` from a constant `c` is the variance of `X` plus the
+square of the bias `E X - c`. -/
+theorem integral_sub_sq_eq_variance_add {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ) (c : ℝ) :
+    ∫ ω, (X ω - c) ^ 2 ∂μ = variance X μ + (μ[X] - c) ^ 2 := by
+  rw [← variance_sub_const hX.aestronglyMeasurable c,
+    variance_eq_sub (X := fun ω ↦ X ω - c) (hX.sub (memLp_const c))]
+  simp [integral_sub (hX.integrable one_le_two) (integrable_const c)]
 
 end ProbabilityTheory
 

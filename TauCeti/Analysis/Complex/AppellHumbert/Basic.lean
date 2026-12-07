@@ -17,6 +17,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Topology.Algebra.Module.BilinearForm
+import TauCeti.GroupTheory.QuotientGroup.LiftPeriodic
 
 /-!
 # Appell–Humbert data and their factors of automorphy
@@ -92,6 +93,8 @@ lattice `ℤ + τℤ` with `Im τ ≠ 0` and an integer `k`, the level-`k` facto
 * `TauCeti.AppellHumbertData.factor`: the factor of automorphy `e_l (z)`.
 * `TauCeti.AppellHumbertData.factor_cocycle`: the cocycle law.
 * `TauCeti.AppellHumbertData.le_dualSubmodule`: `E` is integral on `L`.
+* `TauCeti.AppellHumbertData.torusChar`: for `l ∈ L`, the character `x ↦ exp (2πi E (l, x))` of
+  the torus `V ⧸ L`.
 * `TauCeti.AppellHumbertData.thetaSpace`: the theta functions of a datum.
 * `TauCeti.AppellHumbertData.ofHermitian`: the datum of a Hermitian form and a semicharacter.
 * `TauCeti.AppellHumbertData.ofCanonicalSemichar`: the datum of a form and its canonical
@@ -537,6 +540,27 @@ theorem circleExp_two_pi_mul_riemannForm_eq_one (l m : L) :
   obtain ⟨n, hn⟩ := D.exists_riemannForm_eq_intCast l m
   rw [hn]
   exact Circle.exp_two_pi_mul_int n
+
+/-- For `l ∈ L`, the character `x ↦ exp (2πi E (l, x))` of the torus `V ⧸ L`; it is well defined
+because `E` is integral on `L`. -/
+noncomputable def torusChar (l : L) : AddChar (V ⧸ L.toAddSubgroup) Circle where
+  toFun := QuotientAddGroup.liftPeriodic _ (fun x ↦ Circle.exp (2 * π * D.riemannForm l x))
+    fun x m hm ↦ by
+      rw [map_add, mul_add, Circle.exp_add, D.circleExp_two_pi_mul_riemannForm_eq_one l ⟨m, hm⟩,
+        mul_one]
+  map_zero_eq_one' := by
+    rw [← QuotientAddGroup.mk_zero, QuotientAddGroup.liftPeriodic_mk]
+    simp
+  map_add_eq_mul' p q := by
+    induction p using QuotientAddGroup.induction_on with | H x => ?_
+    induction q using QuotientAddGroup.induction_on with | H y => ?_
+    simp only [← QuotientAddGroup.mk_add, QuotientAddGroup.liftPeriodic_mk, map_add, mul_add,
+      Circle.exp_add]
+
+@[simp]
+theorem torusChar_mk (l : L) (x : V) :
+    D.torusChar l x = Circle.exp (2 * π * D.riemannForm l x) :=
+  QuotientAddGroup.liftPeriodic_mk _ _ _ x
 
 /-- The semicharacter law in the form `χ (l + m) = (-1) ^ E (l, m) χ (l) χ (m)`, with the integer
 `n = E (l, m)`. -/

@@ -11,7 +11,8 @@ import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import Mathlib.RingTheory.Artinian.Module
 import TauCeti.Algebra.Group.Semiconj
-import TauCeti.FieldTheory.Finite.MinpolyOrbit
+import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 import TauCeti.FieldTheory.Minpoly.Dvd
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import TauCeti.LinearAlgebra.Charpoly.Degree
@@ -55,6 +56,9 @@ the Fitting component `ker P(g)^N` and on the quotient are similar to `g`, since
   `TauCeti.HallAlgebra.toClassFunction_greenCuspidal_congr`: `C_η(g)` only depends on `η` at the
   elements whose Frobenius orbit lists the eigenvalues of `g`, and on invertible endomorphisms
   (and `GL n k`) depends only on the values of `η` on nonzero elements of `K`.
+* `TauCeti.HallAlgebra.rankPart_greenCuspidal_congr`: two functions `η, η' : K → ℂ` agreeing at `0`
+  and on all nonzero `(|k| ^ n - 1)`-th roots of unity define the same rank-`n` part of
+  `greenCuspidal`.
 
 ## References
 
@@ -72,6 +76,10 @@ the Fitting component `ker P(g)^N` and on the quotient are similar to `g`, since
   taken from the minimal polynomial. The similarity of a semisimple block triangular map with its
   block diagonal part is `TauCeti.SimilarityClass.ofEnd_blockTriangular_of_isSemisimple`, and the
   Sylvester equation on a Fitting component is `Module.End.exists_sylvester_eq`.
+* `TauCeti.HallAlgebra.rankPart_greenCuspidal_congr` is factored from the proof of
+  `New.rankPart_greenCuspidal_pow` in `src/Lib/LocalGL/Green/TauFunctions.lean` in grh-lean
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC), generalized to
+  arbitrary `η, η' : K → ℂ`.
 -/
 
 public section
@@ -398,5 +406,25 @@ theorem toClassFunction_greenCuspidal_congr [Finite k] (K : Type*) [Field K] [Al
   refine Subtype.ext (funext fun g ↦ ?_)
   rw [toClassFunction_apply, toClassFunction_apply]
   exact greenCuspidal_ofEnd_congr_of_isUnit K (Matrix.isUnit_mulVecLin_iff.mpr g.isUnit) hη
+
+/-- Two functions `η, η' : K → ℂ` that agree at `0` and on all nonzero `(|k| ^ n - 1)`-th
+roots of unity define the same rank-`n` part of `greenCuspidal`. -/
+theorem rankPart_greenCuspidal_congr {k K : Type*} [Field k] [Finite k] [Field K] [Algebra k K]
+    {n : ℕ} {η η' : K → ℂ} (h0 : η 0 = η' 0)
+    (h : ∀ z : K, z ≠ 0 → z ^ (Nat.card k ^ n - 1) = 1 → η z = η' z) :
+    rankPart n (greenCuspidal (k := k) K η) = rankPart n (greenCuspidal (k := k) K η') := by
+  have := Fintype.ofFinite k
+  ext c
+  rw [← ofEnd_rep c, rankPart_apply, rankPart_apply, dim_ofEnd, Module.finrank_fin_fun]
+  by_cases hc : c.dim = n
+  · simp only [hc, ↓reduceIte]
+    refine (greenCuspidal_ofEnd_eq_mul (a := 1) fun z _ hz_fix ↦ ?_).trans (one_mul _)
+    rw [one_mul]
+    by_cases hz : z = 0
+    · simpa [hz] using h0
+    · have hz_fix' : z ^ Nat.card k ^ n = z := by
+        simpa [Module.finrank_fin_fun, Nat.card_eq_fintype_card, hc] using hz_fix
+      exact h z hz (pow_sub_one_eq_one_of_pow_eq_self hz hz_fix')
+  · simp only [hc, ↓reduceIte]
 
 end TauCeti.HallAlgebra

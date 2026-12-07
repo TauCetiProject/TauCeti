@@ -312,14 +312,12 @@ theorem mem_sectionSmoothingPseudodifferentialOperators_of_quantizeSchwartzValue
     φ.hasCompactSupport.isCompact φ.tsupport_subset
   obtain ⟨ψ₁, hψ₁, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
     ψ.hasCompactSupport.isCompact ψ.tsupport_subset
-  refine mem_sectionSmoothingPseudodifferentialOperators_iff.2 fun m' ↦ ?_
-  obtain ⟨b, hb⟩ := Symbol.isSmoothing_iff.1 ha m'
-  have hb' : b.IsSmoothing := ha.of_coefficient_eq hb
   rw [← hP, ← e.sectionChartQuantization_eq_smul_comp_comp_smul he t t' hE hF
-    (a := ClassicalSymbol.ofIsSmoothing b hb')
-    (fun u y ↦ by rw [ClassicalSymbol.toSymbol_ofIsSmoothing, hb, hop])
+    (a := ClassicalSymbol.ofIsSmoothing a ha)
+    (fun u y ↦ by rw [ClassicalSymbol.toSymbol_ofIsSmoothing, hop])
     (fun y hy ↦ hφ₁.self_of_nhdsSet y hy) (fun y hy ↦ hψ₁.self_of_nhdsSet y hy)]
-  exact e.sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators he _ _ _ _ _ _ _
+  exact e.sectionChartQuantization_mem_sectionSmoothingPseudodifferentialOperators he t t' _ _ _ _
+    (by rwa [ClassicalSymbol.toSymbol_ofIsSmoothing])
 
 /-! ### Pseudolocality -/
 
