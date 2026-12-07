@@ -206,17 +206,6 @@ theorem principalValueInv_apply_of_odd {f : 𝓢(ℝ, ℂ)} (hf : ∀ x, f (-x) 
 
 /-! ### Integrals against odd kernels -/
 
-/-- Integrating a Schwartz function against an odd kernel `k` only sees the odd part of the
-function: `∫ f k = ∫_{x > 0} (f(x) - f(-x)) k(x) dx`. -/
-private theorem integral_mul_eq_setIntegral_Ioi_of_odd (f : 𝓢(ℝ, ℂ)) {k : ℝ → ℂ}
-    (hk : ∀ x, k (-x) = -k x) (hint : Integrable fun x ↦ f x * k x) :
-    ∫ x, f x * k x = ∫ x in Ioi 0, (f x - f (-x)) * k x := by
-  rw [integral_eq_setIntegral_Ioi_add_comp_neg hint]
-  congr 1
-  ext x
-  rw [hk]
-  ring
-
 /-- If odd kernels `k ε`, bounded on `(0, ∞)` by `1 / x`, converge to `1 / x` at every `x > 0`,
 then `∫_{x > 0} (f(x) - f(-x)) k ε (x) dx` converges to `PV(1/x) f`. -/
 private theorem tendsto_setIntegral_Ioi_mul_principalValueInv (f : 𝓢(ℝ, ℂ)) {l : Filter ℝ}
@@ -274,7 +263,7 @@ theorem tendsto_setIntegral_div_principalValueInv (f : 𝓢(ℝ, ℂ)) :
       exact inv_anti₀ hε h.le
     · simp [hk, indicator_of_notMem (s := {x : ℝ | ε < |x|}) h, hε.le]
   calc ∫ x in Ioi 0, (f x - f (-x)) * k ε x = ∫ x, f x * k ε x :=
-        (integral_mul_eq_setIntegral_Ioi_of_odd f (hodd ε) hint).symm
+        (integral_mul_eq_setIntegral_Ioi_of_odd (.of_forall (hodd ε)) hint).symm
     _ = ∫ x in {x : ℝ | ε < |x|}, f x / x := by
       rw [← integral_indicator (hmeas ε)]
       congr 1
@@ -329,7 +318,7 @@ private theorem tendsto_integral_mul_conjugatePoisson (f : 𝓢(ℝ, ℂ)) :
     (eventually_mem_nhdsWithin.mono fun ε (hε : 0 < ε) ↦
       (continuous_conjugatePoisson hε).aestronglyMeasurable) hbound hlim).congr' ?_
   filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
-  refine (integral_mul_eq_setIntegral_Ioi_of_odd f (fun x ↦ ?_)
+  refine (integral_mul_eq_setIntegral_Ioi_of_odd (.of_forall fun x ↦ ?_)
     (integrable_mul_conjugatePoisson f hε)).symm
   simp only [neg_sq, neg_div, ofReal_neg]
 

@@ -56,6 +56,8 @@ functional has null kernel, yielding the half-space formula
   `g`, a set `s` with `-s = s`, and a measure `μ` invariant under negation.
 * `MeasureTheory.integral_eq_setIntegral_Ioi_add_comp_neg` — `∫ x, g x = ∫ x in Ioi 0, (g x +
   g (-x))` for integrable `g : ℝ → E`.
+* `MeasureTheory.integral_mul_eq_setIntegral_Ioi_of_odd` — `∫ x, f x * k x = ∫ x in Ioi 0,
+  (f x - f (-x)) * k x` for almost-everywhere odd `k` with `f * k` integrable.
 * `MeasureTheory.setIntegral_setOf_nonneg_of_even` — `∫ y in {y | 0 ≤ g y}, φ y ∂μ =
   (2 : ℝ)⁻¹ • ∫ y, φ y ∂μ` for almost-everywhere even `φ`, almost-everywhere measurable and
   almost-everywhere odd `g` with null zero set, and negation-invariant `μ`.
@@ -149,6 +151,17 @@ theorem integral_eq_setIntegral_Ioi_add_comp_neg {E : Type*} [NormedAddCommGroup
     integral_add hg.integrableOn hg.comp_neg.integrableOn, add_comm]
   congr 1
   simpa only [neg_neg, neg_zero] using integral_comp_neg_Iic 0 fun x ↦ g (-x)
+
+/-- Integrating `f` against an almost-everywhere odd kernel `k` over the real line only sees the
+odd part of `f`: `∫ x, f x * k x = ∫ x in Ioi 0, (f x - f (-x)) * k x`. This folds the integral
+onto `(0, ∞)` by `MeasureTheory.integral_eq_setIntegral_Ioi_add_comp_neg`. -/
+theorem integral_mul_eq_setIntegral_Ioi_of_odd {R : Type*} [NormedRing R] [NormedSpace ℝ R]
+    {f k : ℝ → R} (hk : ∀ᵐ x, k (-x) = -k x) (hint : Integrable fun x ↦ f x * k x) :
+    ∫ x, f x * k x = ∫ x in Set.Ioi 0, (f x - f (-x)) * k x := by
+  rw [integral_eq_setIntegral_Ioi_add_comp_neg hint]
+  refine integral_congr_ae (ae_restrict_of_ae ?_)
+  filter_upwards [hk] with x hx
+  rw [hx, mul_neg, sub_mul, sub_eq_add_neg]
 
 /-- Integrating an almost-everywhere even function against a negation-invariant measure over
 `{y | 0 ≤ g y}`, where `g : G → ℝ` is almost-everywhere measurable, almost-everywhere odd, and
