@@ -245,12 +245,10 @@ theorem kroneckerPi_update_one_mul {S R : Type*} [Fintype S] [DecidableEq S] [Co
   have h := mul_kroneckerPi_update_one Tᵀ s₀ Lᵀ j i
   have hkr : (kroneckerPi (Function.update (fun s ↦ (1 : Matrix (a s) (a s) R)) s₀ L))ᵀ =
       kroneckerPi (Function.update (fun s ↦ (1 : Matrix (a s) (a s) R)) s₀ Lᵀ) := by
-    ext x y
-    simp only [Matrix.transpose_apply, kroneckerPi_apply]
-    refine Finset.prod_congr rfl fun s _ ↦ ?_
-    by_cases hs : s = s₀
-    · subst hs; simp
-    · simp [hs, Matrix.one_apply, eq_comm]
+    rw [transpose_kroneckerPi]
+    congr 1
+    funext s
+    simp only [Function.apply_update (fun s (M : Matrix (a s) (a s) R) ↦ Mᵀ), Matrix.transpose_one]
   have hmul : (kroneckerPi (Function.update (fun s ↦ (1 : Matrix (a s) (a s) R)) s₀ L) * T) i j =
       (Tᵀ * kroneckerPi (Function.update (fun s ↦ (1 : Matrix (a s) (a s) R)) s₀ Lᵀ)) j i := by
     rw [← hkr, ← Matrix.transpose_mul, Matrix.transpose_apply]

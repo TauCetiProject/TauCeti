@@ -17,6 +17,7 @@ import TauCeti.RepresentationTheory.ClassicalGroups.Branching.Decomposition
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.WeylEquiv
 import TauCeti.RepresentationTheory.ClassicalGroups.Unitary.Trick
 import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Weight.HighestWeight
+import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Rep.DirectSum.Basic
 
 /-!
@@ -28,25 +29,23 @@ from `GL (N + 1) ℂ` to `GL N ℂ` (`TauCeti.nonempty_equiv_rationalWeylRep_com
 
 ## Main results
 
-* `TauCeti.DualWeylModule.mem_interlacingWeights_of_rowLen_split`: splitting the columns of a
-  diagram `μ` into a diagram `γ` (losing a box) and `κ'` (keeping a box) produces an interlacing
-  highest weight `(weightOfShape N μ₀).shift (e + d)` for `GL N` below
-  `(weightOfShape (N + 1) μ).shift e` for `GL (N + 1)`.
 * `TauCeti.DualWeylModule.schurRep_glBlockSucc_equivariant_iff_unitary`: a complex matrix
   intertwines `schurRep μ e ∘ glBlockSucc` with `schurRep μ₀ e₀` on `GL (Fin N) ℂ` if and only
   if it intertwines them on `unitaryGroup (Fin N) ℂ`.
-* `TauCeti.DualWeylModule.finrank_intertwiningMap_ofGL_schurRep_comp_glBlockSucc`: the space of
-  `GL (Fin N) ℂ`-intertwiners from `(ofGL (schurRep μ e)).comp (glBlockSucc ℂ N)` to
-  `ofGL (schurRep μ₀ e₀)` has dimension `1` when `(weightOfShape N μ₀).shift e₀` interlaces
-  `(weightOfShape (N + 1) μ).shift e`, and `0` otherwise.
-* `TauCeti.DualWeylModule.exists_ne_zero_schurRep_glBlockSucc_equivariant`: for an interlacing
-  pair at one place, there is a nonzero `GL (Fin N) ℂ`-equivariant matrix spanning all
-  `unitaryGroup (Fin N) ℂ`-equivariant matrices.
+* `TauCeti.DualWeylModule.finrank_intertwiningMap_ofGL_schurRep_comp_glBlockSucc`: when
+  `μ.colLen 0 ≤ N + 1` and `μ₀.colLen 0 ≤ N`, the space of `GL (Fin N) ℂ`-intertwiners from
+  `(ofGL (schurRep μ e)).comp (glBlockSucc ℂ N)` to `ofGL (schurRep μ₀ e₀)` has dimension `1`
+  when `(weightOfShape N μ₀).shift e₀` interlaces `(weightOfShape (N + 1) μ).shift e`, and `0`
+  otherwise.
+* `TauCeti.DualWeylModule.exists_ne_zero_schurRep_glBlockSucc_equivariant`: when
+  `μ.colLen 0 ≤ N + 1`, `μ₀.colLen 0 ≤ N`, and `(weightOfShape N μ₀).shift e₀` interlaces
+  `(weightOfShape (N + 1) μ).shift e`, there is a nonzero `GL (Fin N) ℂ`-equivariant matrix
+  spanning all `unitaryGroup (Fin N) ℂ`-equivariant matrices.
 * `TauCeti.DualWeylModule.exists_ne_zero_prodSchurRep_glBlockSucc_equivariant`: for a finite
-  family of interlacing pairs, the Kronecker product of single-place intertwiners gives a nonzero
+  family satisfying `(μ τ).colLen 0 ≤ N τ + 1`, `(μ₀ τ).colLen 0 ≤ N τ`, and interlacing at every
+  place `τ`, the Kronecker product of single-place intertwiners gives a nonzero
   `∏ τ, GL (Fin (N τ)) ℂ`-equivariant matrix.
-* `TauCeti.DualWeylModule.coe_prodSchurRep_mulSingle`,
-  `TauCeti.DualWeylModule.prodSchurRep_glBlockSucc_mulSingle_equivariant`, and
+* `TauCeti.DualWeylModule.prodSchurRep_glBlockSucc_mulSingle_equivariant` and
   `TauCeti.DualWeylModule.prodSchurRep_glBlockSucc_equivariant_iff_unitary`: a complex matrix
   intertwines `prodSchurRep μ e` (along `glBlockSucc`) with `prodSchurRep μ₀ e₀` on
   `∏ τ, GL (Fin (N τ)) ℂ` if and only if it intertwines them on
@@ -76,33 +75,6 @@ namespace TauCeti.DualWeylModule
 section SinglePlace
 
 variable {N : ℕ} {μ μ₀ : YoungDiagram} {e e₀ : ℤ}
-
-/-- **Interlacing from column splitting.** If `μ` has row lengths `γ.rowLen i + κ'.rowLen i` for
-`i < N + 1` and `μ₀` satisfies `μ₀.rowLen i + d = γ.rowLen (i + 1) + κ'.rowLen i` for `i < N`,
-then the shifted dominant weight `(weightOfShape N μ₀).shift (e + d)` interlaces
-`(weightOfShape (N + 1) μ).shift e`, with successive gaps `γ.rowLen i - γ.rowLen (i + 1)` and
-`κ'.rowLen i - κ'.rowLen (i + 1)`. -/
-theorem mem_interlacingWeights_of_rowLen_split {γ κ' : YoungDiagram} {d : ℕ}
-    (hμ : ∀ i : Fin (N + 1), μ.rowLen i = γ.rowLen i + κ'.rowLen i)
-    (hμ₀ : ∀ i : Fin N, μ₀.rowLen i + d = γ.rowLen (i + 1) + κ'.rowLen i) :
-    (weightOfShape N μ₀).shift (e + d) ∈
-      interlacingWeights ((weightOfShape (N + 1) μ).shift e) := by
-  rw [mem_interlacingWeights, interlaces_iff]
-  refine ⟨Nat.le_succ N, fun i j hij ↦ ?_, fun i j hij ↦ ?_⟩
-  · have h1 := hμ j
-    have h0 := hμ₀ i
-    have hγ : γ.rowLen (i + 1) ≤ γ.rowLen i := γ.rowLen_anti i (i + 1) (Nat.le_succ i)
-    rw [hij] at h1
-    simp only [DominantWeight.shift, weightOfShape, hij]
-    omega
-  · have h2 := hμ j
-    have h0 := hμ₀ i
-    have hj : (j : ℕ) = i + 1 := by omega
-    have hκ' : κ'.rowLen (i + 1) ≤ κ'.rowLen i := κ'.rowLen_anti i (i + 1) (Nat.le_succ i)
-    rw [hj] at h2
-    simp only [DominantWeight.shift, weightOfShape, hj]
-    omega
-
 variable [DecidableEq (BoundedSSYT (N + 1) μ)] [DecidableEq (BoundedSSYT N μ₀)]
 
 /-- **Unitary trick for branching intertwiners.** A complex matrix intertwines
@@ -160,22 +132,8 @@ theorem finrank_intertwiningMap_ofGL_schurRep_comp_glBlockSucc
   let eComp : Representation.Equiv
       ((Representation.ofGL (schurRep (R := ℂ) (N := N + 1) μ e)).comp (glBlockSucc ℂ N))
       (Representation.directSum fun j : interlacingWeights l ↦ rationalWeylRep ℂ N j) :=
-    Representation.Equiv.trans
-      { toLinearEquiv := e₁.toLinearEquiv
-        isIntertwining' g := e₁.isIntertwining' (glBlockSucc ℂ N g) } ebr
-  let eCongr : IntertwiningMap
-      ((Representation.ofGL (schurRep (R := ℂ) (N := N + 1) μ e)).comp (glBlockSucc ℂ N))
-      (Representation.ofGL (schurRep (R := ℂ) (N := N) μ₀ e₀)) ≃ₗ[ℂ]
-      IntertwiningMap
-        (Representation.directSum fun j : interlacingWeights l ↦ rationalWeylRep ℂ N j)
-        (rationalWeylRep ℂ N m) :=
-    { toFun f := (e₂.toIntertwiningMap.comp f).comp eComp.symm.toIntertwiningMap
-      invFun f := (e₂.symm.toIntertwiningMap.comp f).comp eComp.toIntertwiningMap
-      left_inv f := IntertwiningMap.ext <| LinearMap.ext fun x ↦ by simp
-      right_inv f := IntertwiningMap.ext <| LinearMap.ext fun x ↦ by simp
-      map_add' _ _ := IntertwiningMap.ext <| LinearMap.ext fun _ ↦ by simp
-      map_smul' _ _ := IntertwiningMap.ext <| LinearMap.ext fun _ ↦ by simp }
-  rw [(eCongr.trans (IntertwiningMap.directSumLeftLinearEquiv
+    (e₁.res (glBlockSucc ℂ N)).trans ebr
+  rw [((eComp.intertwiningMapCongr e₂).trans (IntertwiningMap.directSumLeftLinearEquiv
       (fun j : interlacingWeights l ↦ rationalWeylRep ℂ N j) (rationalWeylRep ℂ N m))).finrank_eq,
     Module.finrank_pi_fintype]
   have hdim (j : interlacingWeights l) :
@@ -248,10 +206,10 @@ variable {N : Φ → ℕ} {μ μ₀ : Φ → YoungDiagram} {e e₀ : Φ → ℤ}
 variable [∀ τ, DecidableEq (BoundedSSYT (N τ + 1) (μ τ))]
 variable [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ₀ τ))]
 
-/-- **Existence of a nonzero multi-place branching intertwiner.** When the shifted highest weight
-`(weightOfShape (N τ) (μ₀ τ)).shift (e₀ τ)` interlaces `(weightOfShape (N τ + 1) (μ τ)).shift (e τ)`
-at every place `τ`, the Kronecker product of single-place intertwiners yields a nonzero
-`∏ τ, GL (Fin (N τ)) ℂ`-equivariant matrix. -/
+/-- **Existence of a nonzero multi-place branching intertwiner.** When `(μ τ).colLen 0 ≤ N τ + 1`,
+`(μ₀ τ).colLen 0 ≤ N τ`, and the shifted highest weight `(weightOfShape (N τ) (μ₀ τ)).shift (e₀ τ)`
+interlaces `(weightOfShape (N τ + 1) (μ τ)).shift (e τ)` at every place `τ`, the Kronecker product
+of single-place intertwiners yields a nonzero `∏ τ, GL (Fin (N τ)) ℂ`-equivariant matrix. -/
 theorem exists_ne_zero_prodSchurRep_glBlockSucc_equivariant
     (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ + 1) (hμ₀ : ∀ τ, (μ₀ τ).colLen 0 ≤ N τ)
     (hint : ∀ τ, (weightOfShape (N τ) (μ₀ τ)).shift (e₀ τ) ∈
@@ -280,21 +238,6 @@ theorem exists_ne_zero_prodSchurRep_glBlockSucc_equivariant
     congr 1
     funext τ
     exact hT_eq τ (g τ)
-
-/-- Evaluating `prodSchurRep` on a single-coordinate group element `Pi.mulSingle τ₀ k` gives a
-Kronecker product equal to `1` at every place `τ ≠ τ₀` and `schurRep (μ τ₀) (e τ₀) k` at `τ₀`. -/
-theorem coe_prodSchurRep_mulSingle (τ₀ : Φ) (k : GL (Fin (N τ₀)) ℂ) :
-    (prodSchurRep (R := ℂ) (N := N) μ₀ e₀
-        (Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ)) ℂ) τ₀ k) : Matrix _ _ ℂ) =
-      kroneckerPi (Function.update
-        (β := fun τ ↦ Matrix (BoundedSSYT (N τ) (μ₀ τ)) (BoundedSSYT (N τ) (μ₀ τ)) ℂ)
-        (fun _ ↦ 1) τ₀ (schurRep (R := ℂ) (N := N τ₀) (μ₀ τ₀) (e₀ τ₀) k : Matrix _ _ ℂ)) := by
-  rw [coe_prodSchurRep_eq_kroneckerPi]
-  congr 1
-  funext τ
-  by_cases hτ : τ = τ₀
-  · subst hτ; simp
-  · simp [hτ]
 
 /-- **Single-coordinate unitary trick for multi-place branching intertwiners.** If a complex matrix
 `T` intertwines `prodSchurRep μ e` (along `glBlockSucc`) with `prodSchurRep μ₀ e₀` on
@@ -330,8 +273,8 @@ theorem prodSchurRep_glBlockSucc_mulSingle_equivariant
         (Units.val (schurRep (R := ℂ) (N := N τ₀) (μ₀ τ₀) (e₀ τ₀) k) *
           (Matrix.of fun i j ↦ T (Function.update a τ₀ i) (Function.update b τ₀ j)))
           (a τ₀) (b τ₀) := by
-    rw [hgl, coe_prodSchurRep_mulSingle (N := fun τ ↦ N τ + 1) (μ₀ := μ) (e₀ := e),
-      coe_prodSchurRep_mulSingle (N := N) (μ₀ := μ₀) (e₀ := e₀),
+    rw [hgl, coe_prodSchurRep_mulSingle (N := fun τ ↦ N τ + 1) μ e,
+      coe_prodSchurRep_mulSingle (N := N) μ₀ e₀,
       mul_kroneckerPi_update_one, kroneckerPi_update_one_mul, Matrix.mul_apply, Matrix.mul_apply]
     simp
   ext a b
@@ -402,9 +345,10 @@ theorem prodSchurRep_glBlockSucc_equivariant_iff_unitary
         Matrix.mul_assoc, ih, Matrix.mul_assoc]
   simpa using hprod Finset.univ
 
-/-- **Nonvanishing of a spanning branching matrix.** If every
-`∏ τ, unitaryGroup (Fin (N τ)) ℂ`-equivariant matrix is a complex multiple of `br`, then `br ≠ 0`
-whenever the shifted highest weights interlace at every place. -/
+/-- **Nonvanishing of a spanning branching matrix.** When `(μ τ).colLen 0 ≤ N τ + 1`,
+`(μ₀ τ).colLen 0 ≤ N τ`, and the shifted highest weights interlace at every place `τ`, if every
+`∏ τ, unitaryGroup (Fin (N τ)) ℂ`-equivariant matrix is a complex multiple of `br`, then
+`br ≠ 0`. -/
 theorem ne_zero_of_spans_unitary_branching
     (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ + 1) (hμ₀ : ∀ τ, (μ₀ τ).colLen 0 ≤ N τ)
     (hint : ∀ τ, (weightOfShape (N τ) (μ₀ τ)).shift (e₀ τ) ∈

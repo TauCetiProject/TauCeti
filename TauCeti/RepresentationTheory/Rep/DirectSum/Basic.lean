@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.DirectSum.TensorProduct
 public import Mathlib.RepresentationTheory.Rep.Basic
+import TauCeti.RepresentationTheory.Intertwining.DirectSum
 
 /-!
 # Direct sums of representations
@@ -201,25 +202,13 @@ The carriers may lie in different universes. -/
 noncomputable def directSumLeftLinearEquiv {ι : Type*} [DecidableEq ι] {W : ι → Type*}
     [∀ i, AddCommMonoid (W i)] [∀ i, Module k (W i)]
     (σ : ∀ i, Representation k G (W i)) (τ : Representation k G V) :
-    IntertwiningMap (directSum σ) τ ≃ₗ[k] ∀ i, IntertwiningMap (σ i) τ := by
-  have hlof (i : ι) (g : G) (v : W i) :
-      directSum σ g (DirectSum.lof k ι W i v) = DirectSum.lof k ι W i (σ i g v) := by
-    ext j
-    simp only [directSum_apply, DirectSum.lof_eq_of]
-    by_cases h : i = j
-    · subst h; simp
-    · simp [DirectSum.of_eq_of_ne i j _ (Ne.symm h)]
-  exact
-    { toFun f i := ⟨f.toLinearMap ∘ₗ DirectSum.lof k ι W i, fun g ↦ LinearMap.ext fun v ↦ by
-        simp only [LinearMap.comp_apply, coe_toLinearMap, ← hlof, f.isIntertwining]⟩
-      invFun f := ⟨DirectSum.toModule k ι V fun i ↦ (f i).toLinearMap, fun g ↦
-        DirectSum.linearMap_ext _ fun i ↦ LinearMap.ext fun v ↦ by
-          simp only [LinearMap.comp_apply, hlof, DirectSum.toModule_lof, coe_toLinearMap,
-            (f i).isIntertwining]⟩
-      left_inv f := ext <| DirectSum.linearMap_ext _ fun i ↦ LinearMap.ext fun v ↦ by simp
-      right_inv f := funext fun i ↦ ext <| LinearMap.ext fun v ↦ by simp
-      map_add' _ _ := funext fun _ ↦ ext <| LinearMap.ext fun _ ↦ by simp
-      map_smul' _ _ := funext fun _ ↦ ext <| LinearMap.ext fun _ ↦ by simp }
+    IntertwiningMap (directSum σ) τ ≃ₗ[k] ∀ i, IntertwiningMap (σ i) τ where
+  toFun f i := f.comp (IntertwiningMap.lof σ i)
+  invFun := IntertwiningMap.directSumToModule
+  left_inv _ := IntertwiningMap.directSum_ext fun i ↦ IntertwiningMap.directSumToModule_comp_lof _ i
+  right_inv f := funext fun i ↦ IntertwiningMap.directSumToModule_comp_lof f i
+  map_add' _ _ := funext fun _ ↦ ext <| LinearMap.ext fun _ ↦ rfl
+  map_smul' _ _ := funext fun _ ↦ ext <| LinearMap.ext fun _ ↦ rfl
 
 /-- The `i`-th summand intertwining map is the restriction along `DirectSum.lof`. -/
 @[simp]
@@ -236,8 +225,8 @@ theorem directSumLeftLinearEquiv_symm_lof {ι : Type*} [DecidableEq ι] {W : ι 
     [∀ i, AddCommMonoid (W i)] [∀ i, Module k (W i)]
     (σ : ∀ i, Representation k G (W i)) (τ : Representation k G V)
     (f : ∀ i, IntertwiningMap (σ i) τ) (i : ι) (v : W i) :
-    (directSumLeftLinearEquiv σ τ).symm f (DirectSum.lof k ι W i v) = f i v := by
-  rw [← directSumLeftLinearEquiv_apply σ τ, LinearEquiv.apply_symm_apply]
+    (directSumLeftLinearEquiv σ τ).symm f (DirectSum.lof k ι W i v) = f i v :=
+  IntertwiningMap.directSumToModule_lof f i v
 
 end Representation.IntertwiningMap
 

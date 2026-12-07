@@ -133,6 +133,32 @@ theorem mem_interlacingWeights {l : DominantWeight (n + 1)} {m : DominantWeight 
     m ∈ interlacingWeights l ↔ Interlaces m.val l.val := by
   rw [interlacingWeights, Finset.mem_preimage, mem_interlacingFinset]
 
+/-- **Interlacing from column splitting.** If `μ` has row lengths `γ.rowLen i + κ'.rowLen i` for
+`i < n + 1` and `μ₀` satisfies `μ₀.rowLen i + d = γ.rowLen (i + 1) + κ'.rowLen i` for `i < n`,
+then the shifted dominant weight `(weightOfShape n μ₀).shift (e + d)` interlaces
+`(weightOfShape (n + 1) μ).shift e`, with successive gaps `γ.rowLen i - γ.rowLen (i + 1)` and
+`κ'.rowLen i - κ'.rowLen (i + 1)`. -/
+theorem mem_interlacingWeights_of_rowLen_split {μ μ₀ γ κ' : YoungDiagram} {e : ℤ} {d : ℕ}
+    (hμ : ∀ i : Fin (n + 1), μ.rowLen i = γ.rowLen i + κ'.rowLen i)
+    (hμ₀ : ∀ i : Fin n, μ₀.rowLen i + d = γ.rowLen (i + 1) + κ'.rowLen i) :
+    (weightOfShape n μ₀).shift (e + d) ∈
+      interlacingWeights ((weightOfShape (n + 1) μ).shift e) := by
+  rw [mem_interlacingWeights, interlaces_iff]
+  refine ⟨Nat.le_succ n, fun i j hij ↦ ?_, fun i j hij ↦ ?_⟩
+  · have h1 := hμ j
+    have h0 := hμ₀ i
+    have hγ : γ.rowLen (i + 1) ≤ γ.rowLen i := γ.rowLen_anti i (i + 1) (Nat.le_succ i)
+    rw [hij] at h1
+    simp only [DominantWeight.shift, weightOfShape, hij]
+    omega
+  · have h2 := hμ j
+    have h0 := hμ₀ i
+    have hj : (j : ℕ) = i + 1 := by omega
+    have hκ' : κ'.rowLen (i + 1) ≤ κ'.rowLen i := κ'.rowLen_anti i (i + 1) (Nat.le_succ i)
+    rw [hj] at h2
+    simp only [DominantWeight.shift, weightOfShape, hj]
+    omega
+
 namespace GTPattern
 
 /-! ### The branching recursion -/

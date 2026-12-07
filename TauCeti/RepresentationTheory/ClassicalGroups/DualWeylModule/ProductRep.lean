@@ -46,8 +46,9 @@ alternant identity for `prodSchurMatrix`, and identifying `Matrix.trace (prodSch
   `TauCeti.DualWeylModule.trace_prodSchurMatrix_diagonal_mul_prod_det`: diagonal action by
   products of tableau content monomials, trace factorization, and the untwisted Weyl character
   alternant identity for arbitrary (possibly singular) diagonal families.
-* `TauCeti.DualWeylModule.coe_prodSchurRep_eq_kroneckerPi` and
-  `TauCeti.DualWeylModule.coe_prodSchurRep_apply`: matrix formulas for `prodSchurRep`.
+* `TauCeti.DualWeylModule.coe_prodSchurRep_eq_kroneckerPi`,
+  `TauCeti.DualWeylModule.coe_prodSchurRep_apply`, and
+  `TauCeti.DualWeylModule.coe_prodSchurRep_mulSingle`: matrix formulas for `prodSchurRep`.
 * `TauCeti.DualWeylModule.trace_prodSchurRep_eq_prodSchurChar`: the trace of `prodSchurRep μ e g`
   equals `prodSchurChar N μ e g`.
 
@@ -218,6 +219,22 @@ theorem coe_prodSchurRep_apply [DecidableEq Φ] (μ : Φ → YoungDiagram) (e : 
       (∏ τ : Φ, ((GeneralLinearGroup.det (g τ) ^ e τ : Rˣ) : R)) •
         prodSchurMatrix μ (fun τ ↦ (g τ : Matrix (Fin (N τ)) (Fin (N τ)) R)) := by
   simp only [coe_prodSchurRep_eq_kroneckerPi, coe_schurRep_apply, kroneckerPi_smul, prodSchurMatrix]
+
+/-- Evaluating `prodSchurRep` on a single-coordinate group element `Pi.mulSingle τ₀ k` gives a
+Kronecker product equal to `1` at every place `τ ≠ τ₀` and `schurRep (μ τ₀) (e τ₀) k` at `τ₀`. -/
+theorem coe_prodSchurRep_mulSingle [DecidableEq Φ] (μ : Φ → YoungDiagram) (e : Φ → ℤ)
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))] (τ₀ : Φ) (k : GL (Fin (N τ₀)) R) :
+    (prodSchurRep μ e (Pi.mulSingle (M := fun τ ↦ GL (Fin (N τ)) R) τ₀ k) :
+        Matrix (∀ τ : Φ, BoundedSSYT (N τ) (μ τ)) (∀ τ : Φ, BoundedSSYT (N τ) (μ τ)) R) =
+      kroneckerPi (Function.update
+        (β := fun τ ↦ Matrix (BoundedSSYT (N τ) (μ τ)) (BoundedSSYT (N τ) (μ τ)) R)
+        (fun _ ↦ 1) τ₀ (schurRep (μ τ₀) (e τ₀) k : Matrix _ _ R)) := by
+  rw [coe_prodSchurRep_eq_kroneckerPi]
+  congr 1
+  funext τ
+  by_cases hτ : τ = τ₀
+  · subst hτ; simp
+  · simp [hτ]
 
 /-- The trace of the product-group representation `prodSchurRep μ e g` equals
 `prodSchurChar N μ e g`. -/
