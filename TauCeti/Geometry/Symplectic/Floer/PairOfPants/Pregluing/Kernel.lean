@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Linearization
+import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Geometry.Symplectic.Floer.Translation.Sobolev
 
 /-!
@@ -85,7 +86,8 @@ theorem ker_jetOperator_endModelRotation_comp_floerJetCoeff (ω : SymplecticForm
             (CylinderSobolev.H1 V).subtypeL).ker =
       (ω.floerSobolevOperator 2 (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v).ker := by
-  obtain ⟨hRot, -, hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB
+  obtain ⟨hRot, -, hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω
+    (contDiff_uncurry_positiveEndHamiltonian hHs).uncurry_comp_snd hJq hv hvB
   rw [floerSobolevOperator_def]
   exact ker_jetOperator_comp_comp hRot hFv
     (.of_forall fun ζ ↦ Function.LeftInverse.injective
@@ -211,7 +213,8 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueEnd
   obtain ⟨hN, hMG, hNG, B, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued ω hH q hHs hJq hJqp hJ
       hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
-  obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB
+  obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω
+    (contDiff_uncurry_positiveEndHamiltonian hHs).uncurry_comp_snd hJq hv hvB
   have hGG' : ∀ᵐ ζ ∂StripSobolev.stripMeasure,
       (endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ).comp
         (endModelRotation q (fun t ↦ -Jq t (v (ζ.1, t))) ζ) = ContinuousLinearMap.id ℝ V :=
@@ -318,7 +321,8 @@ theorem exists_forall_eventually_ker_floerConformalSobolevOperator_preglueEnd_eq
                 ((0, ()), (ξ, ()))).1 :
                 ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight) := by
   have hv1 : ContDiff ℝ 1 v := hv.of_le (by norm_num)
-  obtain ⟨-, -, hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv1 hvB
+  obtain ⟨-, -, hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω (q := q)
+    (contDiff_uncurry_positiveEndHamiltonian hHs).uncurry_comp_snd hJq hv1 hvB
   -- The kernel of `D_v` is the line spanned by the class `ξ` of the jet of `∂s v`.
   obtain ⟨ξ, hξ0, hξ, hspan⟩ := exists_ker_floerSobolevOperator_eq_span_singleton_of_finrank_eq_one
     ω (q := 2) (by norm_num) (H := positiveEndHamiltonian H q)

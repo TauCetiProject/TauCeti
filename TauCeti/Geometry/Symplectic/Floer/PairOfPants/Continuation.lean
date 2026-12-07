@@ -199,6 +199,21 @@ theorem pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_pos_of
   · have hs' := endSign_mul_re_endCoord_nonpos (Ne.symm hs) (w := w) (by linarith)
     rw [smoothTransition.zero_of_nonpos (by linarith), zero_mul, zero_mul]
 
+/-- **Below the neck of the only end where the Hamiltonians differ.** If the inner and outer
+Hamiltonians agree on every end other than `q`, then at every point `w` whose signed longitudinal
+coordinate on `q` is at most the neck position `L_q`, the pair-of-pants perturbation with
+continuation necks is the pair-of-pants perturbation of the inner Hamiltonians `G`. -/
+theorem pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_forall_ne_eq_of_le
+    {q : Puncture} (hGH : ∀ p ≠ q, G p = H p) {w : ℂ} (hw : q.endSign * (q.endCoord w).re ≤ L q)
+    (x : M) :
+    pairOfPantsContinuationPerturbation G H L w x = pairOfPantsPerturbation G w x := by
+  rw [pairOfPantsContinuationPerturbation_def, pairOfPantsPerturbation_def]
+  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  by_cases hp : p = q
+  · subst hp
+    rw [continuationHomotopy_of_nonpos (by dsimp only; linarith)]
+  · rw [← hGH p hp, continuationHomotopy_self]
+
 /-- **Without necks the perturbation is the pair-of-pants datum of `H`.** If every neck position is
 nonpositive, the continuation is already complete where the cutoff of each end is nonzero, and the
 perturbation is the pair-of-pants perturbation of the outer Hamiltonians `H`. -/
