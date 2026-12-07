@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.CycleLemma
 public import TauCeti.Probability.Exchangeability.IID
+public import TauCeti.Probability.Independence.ConvolutionPower
 
 /-!
 # The hitting-time theorem for skip-free random walks
@@ -27,13 +28,20 @@ Galton–Watson process, whose exploration walk has steps `ξ - 1 ≥ -1`.
   for steps whose joint law is invariant under permutations.
 * `TauCeti.Probability.natCast_mul_measure_firstHit_eq`: the hitting-time theorem for independent,
   identically distributed steps.
+* `MeasureTheory.Measure.natCast_mul_measure_pi_firstHit_eq`: the hitting-time theorem for steps
+  `xᵢ - 1`, where `x₀, …, x_{t-1}` are the coordinates of a product of copies of a σ-finite
+  measure `ρ` on `ℕ`, with the events written in natural numbers.
+* `MeasureTheory.Measure.natCast_mul_measure_pi_firstHit_eq_convolutionPower`: the same for a
+  finite measure `ρ`, with the measure of the event that the walk is at `0` written as a mass of
+  the convolution power `ρ^{*t}`, as in Dwass's formula for the total progeny.
 
 ## Implementation notes
 
 The proof is the cyclic-rotation argument: rotating the steps preserves their law, and by the
 cycle lemma `TauCeti.card_filter_forall_pos_rotate_eq`, on the event `S_t = 0` exactly `k` of the
 `t` rotations are first-hit paths, while off it none is. Summing over the rotations gives
-`t · P(first hit at t) = k · P(S_t = 0)`.
+`t · P(first hit at t) = k · P(S_t = 0)`. The product form is the exchangeable form for the steps
+`xᵢ - 1`, since permuting the coordinates preserves a product of copies of a σ-finite measure.
 
 ## References
 
@@ -151,3 +159,87 @@ theorem natCast_mul_measure_firstHit_eq {μ : Measure Ω} {Y : ℕ → Ω → �
 end HittingTime
 
 end TauCeti.Probability
+
+namespace MeasureTheory.Measure
+
+open TauCeti.Probability
+
+section ProductLaw
+
+/-- **The hitting-time theorem** for steps `xᵢ - 1`, where `x₀, …, x_{t-1}` are the coordinates
+of a product of `t` copies of a σ-finite measure `ρ` on `ℕ`. The walk
+`S_s = k + x₀ + ⋯ + x_{s-1} - s` started at `k` first reaches `0` at time `t` when `S_s > 0` for
+every `s < t`, which reads `s < k + x₀ + ⋯ + x_{s-1}`, and `S_t = 0`, which reads
+`k + x₀ + ⋯ + x_{t-1} = t`; the measure of this event times `t` is the measure of `{S_t = 0}`
+times `k`. -/
+theorem natCast_mul_measure_pi_firstHit_eq (ρ : Measure ℕ) [SigmaFinite ρ] (t k : ℕ) :
+    (t : ℝ≥0∞) * Measure.pi (fun _ ↦ ρ) {x : Fin t → ℕ |
+        (∀ s < t, s < k + ∑ i : Fin t with i.val < s, x i) ∧ k + ∑ i, x i = t} =
+      k * Measure.pi (fun _ ↦ ρ) {x : Fin t → ℕ | k + ∑ i, x i = t} := by
+  -- The steps `Yᵢ = xᵢ - 1`, extended by `0` after time `t`.
+  set Y : ℕ → (Fin t → ℕ) → ℤ := fun i x ↦ if h : i < t then (x ⟨i, h⟩ : ℤ) - 1 else 0 with hY
+  -- Permuting the coordinates preserves the product measure, so the steps are exchangeable.
+  have hexch : ExchangeableAt (Measure.pi fun _ ↦ ρ) Y t := fun σ ↦ by
+    have hσ := measurePreserving_arrowCongr' (fun _ ↦ ρ) (fun _ ↦ ρ) σ.symm
+      (MeasurableEquiv.refl ℕ) fun _ ↦ MeasurePreserving.id ρ
+    have hcomp : (fun x (i : Fin t) ↦ Y (σ i) x) =
+        (fun x (i : Fin t) ↦ Y i x) ∘
+          MeasurableEquiv.arrowCongr' σ.symm (MeasurableEquiv.refl ℕ) := by
+      ext x i
+      simp [hY, MeasurableEquiv.arrowCongr', Equiv.arrowCongr', Equiv.arrowCongr]
+    rw [blockLaw_def, prefixLaw, blockLaw_def, hcomp,
+      ← Measure.map_map (measurable_of_countable _) hσ.measurable, hσ.map_eq]
+  -- For `s ≤ t` the walk at time `s` is `k + x₀ + ⋯ + x_{s-1} - s`.
+  have hsum (x : Fin t → ℕ) {s : ℕ} (hs : s ≤ t) :
+      ∑ i ∈ range s, Y i x = ((∑ i : Fin t with i.val < s, x i : ℕ) : ℤ) - s := by
+    have hfin : ∑ i : Fin t with i.val < s, x i =
+        ∑ i ∈ range s, if h : i < t then x ⟨i, h⟩ else 0 := by
+      rw [Finset.sum_filter, Finset.sum_fin_eq_sum_range, ← Finset.sum_range_add_sum_Ico _ hs,
+        Finset.sum_eq_zero (s := Ico s t) fun i hi ↦ by
+          obtain ⟨hsi, hit⟩ := Finset.mem_Ico.1 hi
+          simp [hit, hsi.not_gt], add_zero]
+      exact Finset.sum_congr rfl fun i hi ↦ by
+        have hi := Finset.mem_range.1 hi
+        simp [hi, hi.trans_le hs]
+    have hs' : (s : ℤ) = ∑ _i ∈ range s, (1 : ℤ) := by simp
+    rw [hfin, Nat.cast_sum, hs', ← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun i hi ↦ by simp [hY, (Finset.mem_range.1 hi).trans_le hs]
+  have hhit : {x : Fin t → ℕ | k + ∑ i, x i = t} =
+      {x | (k : ℤ) + ∑ i ∈ range t, Y i x = 0} := by
+    ext x
+    have h := hsum x le_rfl
+    simp only [Finset.filter_true_of_mem fun (i : Fin t) _ ↦ i.isLt] at h
+    simp only [Set.mem_ofPred_eq, h]
+    omega
+  have hfirst : {x : Fin t → ℕ |
+      (∀ s < t, s < k + ∑ i : Fin t with i.val < s, x i) ∧ k + ∑ i, x i = t} =
+      {x | (∀ s < t, 0 < (k : ℤ) + ∑ i ∈ range s, Y i x) ∧
+        (k : ℤ) + ∑ i ∈ range t, Y i x = 0} := by
+    ext x
+    refine and_congr (forall₂_congr fun s hs ↦ ?_) (Set.ext_iff.1 hhit x)
+    rw [hsum x hs.le]
+    omega
+  rw [hfirst, hhit]
+  exact hexch.natCast_mul_measure_firstHit_eq (fun i _ ↦ (measurable_of_countable _).aemeasurable)
+    (fun i hi ↦ ae_of_all _ fun x ↦ by simp only [hY, hi, ↓reduceDIte]; omega) k
+
+/-- The hitting-time theorem for a product of copies of a finite measure `ρ` on `ℕ`, in terms of
+the convolution power `ρ^{*(k + m)}`, which is the law of `x₀ + ⋯ + x_{k+m-1}`: the measure of
+the event that the walk started at `k` with steps `xᵢ - 1` first reaches `0` at time `k + m`,
+times `k + m`, is `k · ρ^{*(k + m)} {m}`. For a probability measure `ρ` and `k = 1` the right
+side is the mass `ρ^{*t} {t - 1}` of Dwass's formula for the total progeny of a Galton–Watson
+process. -/
+theorem natCast_mul_measure_pi_firstHit_eq_convolutionPower (ρ : Measure ℕ)
+    [IsFiniteMeasure ρ] (k m : ℕ) :
+    ((k + m : ℕ) : ℝ≥0∞) * Measure.pi (fun _ ↦ ρ) {x : Fin (k + m) → ℕ |
+        (∀ s < k + m, s < k + ∑ i : Fin (k + m) with i.val < s, x i) ∧ k + ∑ i, x i = k + m} =
+      k * ρ.convolutionPower (k + m) {m} := by
+  have hlaw := ρ.map_sum_pi_eq_convolutionPower (ι := Fin (k + m))
+  rw [Fintype.card_fin] at hlaw
+  rw [natCast_mul_measure_pi_firstHit_eq, ← hlaw,
+    Measure.map_apply (measurable_of_countable _) (measurableSet_singleton m)]
+  simp_rw [Nat.add_left_cancel_iff, Set.preimage, Set.mem_singleton_iff]
+
+end ProductLaw
+
+end MeasureTheory.Measure
