@@ -43,6 +43,21 @@ variable {X E V W : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAdd
   [NormedSpace ℝ E] [ProperSpace E] [NormedAddCommGroup V] [NormedSpace ℂ V]
   [NormedAddCommGroup W] [NormedSpace ℂ W] {m : ℝ}
 
+/-- **The tube lemma for a positive function.** If `f` is continuous on an open set `D` and
+positive on `K × S ⊆ D`, for compact `K` and `S`, there are an open set `U ⊇ K` and `μ > 0` such
+that `μ < f (x, s)` for every `x ∈ U` and `s ∈ S`. -/
+private theorem exists_isOpen_lt_of_pos {Y Z : Type*} [TopologicalSpace Y] [TopologicalSpace Z]
+    {f : Y × Z → ℝ} {D : Set (Y × Z)} (hD : IsOpen D) (hf : ContinuousOn f D) {K : Set Y}
+    {S : Set Z} (hK : IsCompact K) (hS : IsCompact S) (hKS : K ×ˢ S ⊆ D)
+    (hpos : ∀ p ∈ K ×ˢ S, 0 < f p) :
+    ∃ U : Set Y, IsOpen U ∧ K ⊆ U ∧ ∃ μ : ℝ, 0 < μ ∧ ∀ x ∈ U, ∀ s ∈ S, μ < f (x, s) := by
+  -- A positive lower bound `μ` of `f` on `K × S`; then `f > μ / 2` on a tube `U × S`.
+  obtain ⟨μ, hμ, hμK⟩ := (hK.prod hS).exists_forall_le' (hf.mono hKS) hpos
+  obtain ⟨U, S', hU, -, hKU, hSS', hUS'⟩ :=
+    generalized_tube_lemma hK hS (hf.isOpen_inter_preimage hD (isOpen_Ioi (a := μ / 2)))
+      fun p hp ↦ ⟨hKS hp, (half_lt_self hμ).trans_le (hμK p hp)⟩
+  exact ⟨U, hU, hKU, μ / 2, half_pos hμ, fun x hx s hs ↦ (hUS' (mk_mem_prod hx (hSS' hs))).2⟩
+
 /-- **A uniform lower bound for a positive homogeneous symbol near a compact set.** Let `a` be a
 homogeneous symbol of degree `m` on a proper (for instance finite-dimensional) frequency space and
 `L` a real-linear functional on its values. If `L (a (x, ξ)) > 0` at every position `x` of a
@@ -58,18 +73,10 @@ theorem exists_isOpen_mul_le_of_pos (a : HomogeneousSymbol X E V W m)
     L.continuous.comp_continuousOn a.continuousOn_coefficient
   have hS : K ×ˢ sphere (0 : E) 1 ⊆ {p | p.2 ≠ 0} := fun p hp ↦
     ne_zero_of_mem_unit_sphere (⟨p.2, hp.2⟩ : sphere (0 : E) 1)
-  -- A positive lower bound `μ` of `G` on `K × S`, `S` the unit sphere.
-  obtain ⟨μ, hμ, hμK⟩ : ∃ μ : ℝ, 0 < μ ∧ ∀ p ∈ K ×ˢ sphere (0 : E) 1, μ < G p := by
-    rcases (K ×ˢ sphere (0 : E) 1).eq_empty_or_nonempty with h | h
-    · exact ⟨1, one_pos, by simp [h]⟩
-    obtain ⟨p₀, hp₀, hmin⟩ := (hK.prod (isCompact_sphere _ 1)).exists_isMinOn h (hG.mono hS)
-    have hp₀pos : 0 < G p₀ := hpos _ hp₀.1 _ (hS hp₀)
-    exact ⟨G p₀ / 2, half_pos hp₀pos, fun p hp ↦ (half_lt_self hp₀pos).trans_le (hmin hp)⟩
-  -- By the tube lemma, `G > μ` on `U × S` for an open `U ⊇ K`.
-  have hO : IsOpen ({p : X × E | p.2 ≠ 0} ∩ G ⁻¹' Ioi μ) :=
-    hG.isOpen_inter_preimage (isOpen_ne_fun continuous_snd continuous_const) isOpen_Ioi
-  obtain ⟨U, S', hU, -, hKU, hSS', hUS'⟩ := generalized_tube_lemma hK (isCompact_sphere (0 : E) 1)
-    hO fun p hp ↦ ⟨hS hp, hμK p hp⟩
+  -- By the tube lemma, `G > μ` on `U × S` for an open `U ⊇ K`, `S` the unit sphere.
+  obtain ⟨U, hU, hKU, μ, hμ, hUS⟩ := exists_isOpen_lt_of_pos
+    (isOpen_ne_fun continuous_snd continuous_const) hG hK (isCompact_sphere (0 : E) 1) hS
+    fun p hp ↦ hpos _ hp.1 _ (hS hp)
   refine ⟨U, hU, hKU, μ, hμ, fun x hx ξ hξ ↦ ?_⟩
   -- Homogeneity: `G (x, ξ) = ‖ξ‖ ^ m G (x, ξ / ‖ξ‖)`, and `(x, ξ / ‖ξ‖) ∈ U × S`.
   have hnorm : 0 < ‖ξ‖ := norm_pos_iff.2 hξ
@@ -78,7 +85,7 @@ theorem exists_isOpen_mul_le_of_pos (a : HomogeneousSymbol X E V W m)
     have hhom := a.homogeneous x (‖ξ‖⁻¹ • ξ) ‖ξ‖ hnorm
     rw [smul_inv_smul₀ hnorm.ne'] at hhom
     simp only [hGdef, hhom, map_smul, smul_eq_mul]
-  have hlt : μ < G (x, ‖ξ‖⁻¹ • ξ) := (hUS' (mk_mem_prod hx (hSS' hunit))).2
+  have hlt : μ < G (x, ‖ξ‖⁻¹ • ξ) := hUS x hx _ hunit
   calc μ * ‖ξ‖ ^ m ≤ ‖ξ‖ ^ m * G (x, ‖ξ‖⁻¹ • ξ) := by
         rw [mul_comm μ]
         exact mul_le_mul_of_nonneg_left hlt.le (by positivity)
@@ -145,18 +152,9 @@ theorem exists_isOpen_mul_le_re_inner_of_pos [FiniteDimensional ℂ V]
   have hS : IsCompact S := (isCompact_sphere _ 1).prod (isCompact_sphere _ 1)
   have hKS : K ×ˢ S ⊆ D := fun p hp ↦
     ⟨hKO hp.1, ne_zero_of_mem_unit_sphere (⟨p.2.1, hp.2.1⟩ : sphere (0 : E) 1)⟩
-  -- A positive lower bound `μ` of `f` on `K × S`.
-  obtain ⟨μ, hμ, hμK⟩ : ∃ μ : ℝ, 0 < μ ∧ ∀ p ∈ K ×ˢ S, μ < f p := by
-    rcases (K ×ˢ S).eq_empty_or_nonempty with h | h
-    · exact ⟨1, one_pos, by simp [h]⟩
-    obtain ⟨p₀, hp₀, hmin⟩ := (hK.prod hS).exists_isMinOn h (hf.mono hKS)
-    have hp₀pos : 0 < f p₀ := hpos _ hp₀.1 _ (hKS hp₀).2 _
-      (ne_zero_of_mem_unit_sphere (⟨p₀.2.2, hp₀.2.2⟩ : sphere (0 : V) 1))
-    exact ⟨f p₀ / 2, half_pos hp₀pos, fun p hp ↦ (half_lt_self hp₀pos).trans_le (hmin hp)⟩
   -- By the tube lemma, `f > μ` on `U × S` for an open `U ⊇ K`.
-  have hO' : IsOpen (D ∩ f ⁻¹' Ioi μ) := hf.isOpen_inter_preimage hD isOpen_Ioi
-  obtain ⟨U, S', hU, -, hKU, hSS', hUS'⟩ :=
-    generalized_tube_lemma hK hS hO' fun p hp ↦ ⟨hKS hp, hμK p hp⟩
+  obtain ⟨U, hU, hKU, μ, hμ, hUS⟩ := exists_isOpen_lt_of_pos hD hf hK hS hKS fun p hp ↦
+    hpos _ hp.1 _ (hKS hp).2 _ (ne_zero_of_mem_unit_sphere (⟨p.2.2, hp.2.2⟩ : sphere (0 : V) 1))
   refine ⟨U ∩ O, hU.inter hO, subset_inter hKU hKO, inter_subset_right, μ, hμ,
     fun x hx ξ hξ v ↦ ?_⟩
   rcases eq_or_ne v 0 with rfl | hv
@@ -166,7 +164,7 @@ theorem exists_isOpen_mul_le_re_inner_of_pos [FiniteDimensional ℂ V]
   have hv0 : 0 < ‖v‖ := norm_pos_iff.2 hv
   have hξ' : ‖ξ‖⁻¹ • ξ ∈ sphere (0 : E) 1 := by simp [norm_smul, hξ0.ne']
   have hv' : ‖v‖⁻¹ • v ∈ sphere (0 : V) 1 := by simp [norm_smul, hv0.ne']
-  have hlt := (hUS' (mk_mem_prod hx.1 (hSS' (mk_mem_prod hξ' hv')))).2
+  have hlt := hUS x hx.1 _ (mk_mem_prod hξ' hv')
   have hhom := a.re_inner_coefficient_smul_smul (G x) x (‖ξ‖⁻¹ • ξ) (‖v‖⁻¹ • v) hξ0 ‖v‖
   rw [smul_inv_smul₀ hξ0.ne', smul_inv_smul₀ hv0.ne'] at hhom
   rw [hhom, mul_comm μ, mul_assoc, mul_assoc, mul_comm μ]

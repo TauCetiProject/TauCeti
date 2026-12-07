@@ -151,23 +151,15 @@ private theorem exists_chartGram [IsContinuousRiemannianBundle V E]
   have hx : ∀ y ∈ e.target, e.symm y ∈ t.baseSet := fun y hy ↦ hE (e.map_target hy)
   obtain ⟨G₀, hG₀c, hG₀⟩ := t.exists_continuousOn_inner_apply_eq hI
   have hGc : ContinuousOn (fun y ↦ G₀ (e.symm y)) e.target := hG₀c.comp e.continuousOn_symm hx
-  have hG (y : CoordinateSpace n) (hy : y ∈ e.target) (v w : V) := hG₀ _ (hx y hy) v w
-  have hre (y : CoordinateSpace n) (hy : y ∈ e.target) (v w : V) :
-      RCLike.re ⟪G₀ (e.symm y) w, v⟫_ℂ = ⟪t.symm (e.symm y) v, t.symm (e.symm y) w⟫_ℝ := by
-    rw [inner_re_symm, hG y hy, RCLike.re_to_complex, re_extendRCLike_innerₗ]
-  refine ⟨fun y ↦ G₀ (e.symm y), hGc, hG, hre, fun y hy ↦
-    (ContinuousLinearMap.isSelfAdjoint_iff_isSymmetric).2 fun v w ↦ ?_, fun K hKt hK ↦ ?_⟩
-  · rw [ContinuousLinearMap.coe_coe, ← inner_conj_symm, hG y hy, hG y hy,
-      conj_extendRCLike_innerₗ (hI _)]
-  -- Uniform positivity on `K` is the lower bound for the identity symbol of degree `0`.
+  refine ⟨fun y ↦ G₀ (e.symm y), hGc, fun y hy ↦ hG₀ _ (hx y hy),
+    fun y hy ↦ t.re_inner_apply_eq_of_inner_apply_eq (hG₀ _ (hx y hy)),
+    fun y hy ↦ t.isSelfAdjoint_of_inner_apply_eq (hI _) (hG₀ _ (hx y hy)), fun K hKt hK ↦ ?_⟩
+  -- Bounds on `K` are bounds of `G₀` on the compact image `e⁻¹ K ⊆ t.baseSet`.
   obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn (hGc.mono hKt)
-  obtain ⟨W, -, hKW, -, γ, hγ, hγW⟩ :=
-    (HomogeneousSymbol.id (CoordinateSpace n) ℝ V).exists_isOpen_mul_le_re_inner_of_pos
-      e.open_target hGc hK hKt fun y hy ξ hξ v hv ↦ by
-        rw [HomogeneousSymbol.coefficient_id hξ, ContinuousLinearMap.id_apply, hre y (hKt hy)]
-        exact real_inner_self_pos.2 ((t.symm_apply_ne_zero_iff (R := ℂ) (hx y (hKt hy))).2 hv)
-  refine ⟨γ, B, hγ, fun y hy ↦ ⟨hB y hy, fun v ↦ ?_⟩⟩
-  simpa [HomogeneousSymbol.coefficient_id] using hγW y (hKW hy) 1 one_ne_zero v
+  obtain ⟨γ, hγ, hγK⟩ := t.exists_pos_mul_le_re_inner_of_inner_apply_eq hG₀c hG₀
+    (hK.image_of_continuousOn (e.continuousOn_symm.mono hKt))
+    (image_subset_iff.2 fun y hy ↦ hx y (hKt hy))
+  exact ⟨γ, B, hγ, fun y hy ↦ ⟨hB y hy, hγK _ (mem_image_of_mem _ hy)⟩⟩
 
 /-- **A parameter-elliptic symbol agreeing with the chart symbol.** If the principal symbol of `P`
 is symmetric and positive definite for the fibre metric over the support of `ψ₁`, with `ψ₁ = 1`
