@@ -56,8 +56,8 @@ subgroup-valued definition of the derived series cannot be compared pointwise in
   with solvable quotient is solvable has solvable image.
 * `Subgroup.isSolvable_sup_of_le_normalizer`: two solvable subgroups generate a solvable subgroup
   when the first normalizes the second.
-* `Subgroup.isSolvable_comap_mk'`: the preimage of a solvable subgroup under the quotient by a
-  normal solvable subgroup is solvable.
+* `MonoidHom.isSolvable_comap`: the preimage of a solvable subgroup under a homomorphism with
+  solvable kernel is solvable.
 * `TauCeti.DerivedWordArgs`: the recursively paired arguments of a derived word.
 * `TauCeti.derivedWord`: the balanced iterated commutator word.
 * `TauCeti.map_derivedWord`: derived words commute with group homomorphisms.
@@ -212,31 +212,27 @@ theorem _root_.Subgroup.isSolvable_sup_of_le_normalizer {G : Type*} [Group G]
     (hHN : H ≤ Subgroup.normalizer N) : Group.IsSolvable (H ⊔ N : Subgroup G) := by
   let := Subgroup.normal_subgroupOf_of_le_normalizer hHN
   let := Subgroup.normal_subgroupOf_sup_of_le_normalizer hHN
-  let e := N.subgroupOfEquivOfLe (show N ≤ H ⊔ N from le_sup_right)
+  have hN : N ≤ H ⊔ N := le_sup_right
+  let e := N.subgroupOfEquivOfLe hN
   have : Group.IsSolvable (N.subgroupOf (H ⊔ N)) :=
-    Group.isSolvable_of_isSolvable_injective (f := e.toMonoidHom) e.injective
+    e.isSolvable_congr.mpr inferInstance
   have : Group.IsSolvable ((H ⊔ N : Subgroup G) ⧸ N.subgroupOf (H ⊔ N)) :=
-    Group.isSolvable_of_surjective
-      (f := (QuotientGroup.quotientInfEquivProdNormalizerQuotient H N hHN).toMonoidHom)
-      (QuotientGroup.quotientInfEquivProdNormalizerQuotient H N hHN).surjective
+    (QuotientGroup.quotientInfEquivProdNormalizerQuotient H N hHN).isSolvable_congr.mp
+      inferInstance
   exact Group.isSolvable_of_subgroup_quotient (N.subgroupOf (H ⊔ N))
 
-/-- The preimage of a solvable subgroup under a quotient by a normal solvable subgroup is
-solvable. This is the extension criterion applied to the restricted quotient map. -/
-theorem _root_.Subgroup.isSolvable_comap_mk' {G : Type*} [Group G] (R : Subgroup G)
-    [R.Normal] [Group.IsSolvable R] (N : Subgroup (G ⧸ R)) [Group.IsSolvable N] :
-    Group.IsSolvable (N.comap (QuotientGroup.mk' R)) := by
-  let π := QuotientGroup.mk' R
-  let f := Subgroup.inclusion (QuotientGroup.le_comap_mk' R N)
-  let g := π.subgroupComap N
-  refine Group.isSolvable_of_ker_le_range f g ?_
-  intro x hx
-  rw [MonoidHom.mem_ker] at hx
-  -- The restricted map keeps the quotient value as its subtype value; coercing its equality
-  -- to one therefore gives the original quotient map's kernel equation.
-  have hπ : π (x : G) = 1 := congrArg (fun y : N ↦ (y : G ⧸ R)) hx
-  have hxR : (x : G) ∈ R := (QuotientGroup.eq_one_iff _).mp hπ
-  exact ⟨⟨x, hxR⟩, Subtype.ext rfl⟩
+/-- The preimage of a solvable subgroup under a homomorphism with solvable kernel is solvable.
+This applies Mathlib's `Group.isSolvable_of_ker_le_range` to the restricted homomorphism. -/
+theorem _root_.MonoidHom.isSolvable_comap {G K : Type*} [Group G] [Group K] (f : G →* K)
+    [Group.IsSolvable f.ker] (N : Subgroup K) [Group.IsSolvable N] :
+    Group.IsSolvable (N.comap f) := by
+  let g := (f.domRestrict (N.comap f)).codRestrict N fun x ↦ x.property
+  have hgker : g.ker = f.ker.subgroupOf (N.comap f) := by
+    dsimp only [g]
+    rw [MonoidHom.ker_codRestrict, MonoidHom.ker_domRestrict]
+  have : Group.IsSolvable g.ker := hgker.symm ▸
+    (f.ker.subgroupOfEquivOfLe (f.ker_le_comap N)).isSolvable_congr.mpr inferInstance
+  exact Group.isSolvable_of_ker_le_range g.ker.subtype g (by simp)
 
 universe u v
 
