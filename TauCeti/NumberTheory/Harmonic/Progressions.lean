@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Harmonic.Bounds
-public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 import TauCeti.NumberTheory.Harmonic.Basic
 
 /-!
@@ -15,36 +14,13 @@ import TauCeti.NumberTheory.Harmonic.Basic
 Weighting the reciprocals in the progression `p + δ ≡ 0 (mod m)` by `m` still costs at
 most twice the harmonic sum at the original cutoff when `|δ| ≤ 1`. This is useful when a
 loss charged at each prime is amplified by the modulus on just a few residue classes.
-
-For positive `a` and `b`, `TauCeti.tendsto_harmonic_mul_sub_harmonic_mul` gives the limit
-`H_{aN} - H_{bN} → log a - log b` along two progressions of indices.
 -/
 
 public section
 
-open Finset Filter Topology
-open Real
+open Finset
 
 namespace TauCeti
-
-/-- The harmonic numbers along two arithmetic progressions of indices: for positive integers
-`a` and `b`, `H_{aN} - H_{bN} → log a - log b` as `N → ∞`.
-Generalizes B. Braams’s `tendsto_harmonic_sub_harmonic_mul` in
-`lean-DLMF/DLMF/Gamma/SpecialValues.lean` (https://github.com/bjbraams/lean-DLMF). -/
-theorem tendsto_harmonic_mul_sub_harmonic_mul {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
-    Tendsto (fun N : ℕ ↦ (harmonic (a * N) : ℝ) - harmonic (b * N)) atTop
-      (𝓝 (log a - log b)) := by
-  have hmul {c : ℕ} (hc : 0 < c) : Tendsto (fun N : ℕ ↦ c * N) atTop atTop :=
-    tendsto_id.const_mul_atTop' hc
-  have h := ((tendsto_harmonic_sub_log.comp (hmul ha)).sub
-    (tendsto_harmonic_sub_log.comp (hmul hb))).add_const (log a - log b)
-  rw [sub_self, zero_add] at h
-  refine h.congr' ?_
-  filter_upwards [eventually_ge_atTop 1] with N hN
-  have hN : (N : ℝ) ≠ 0 := by positivity
-  simp only [Function.comp_apply, Nat.cast_mul, log_mul (Nat.cast_pos.2 ha).ne' hN,
-    log_mul (Nat.cast_pos.2 hb).ne' hN]
-  ring
 
 /-- The sum of `m / p` over a finite subset of `2 ≤ p < B` with `m ∣ p + δ`,
 for `-1 ≤ δ ≤ 1`, is at most twice the `B`-th harmonic number. -/

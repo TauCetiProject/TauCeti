@@ -616,6 +616,17 @@ lemma unitHomEquivTop_comp {N : X.Modules} (f : SheafOfModules.unit X.ringCatShe
     (p : M ⟶ N) : N.unitHomEquivTop (f ≫ p) = p.app ⊤ (M.unitHomEquivTop f) :=
   (rfl)
 
+variable {M} in
+/-- If a map of module sheaves is surjective on global sections, every morphism from the
+structure sheaf to its target lifts through it. -/
+theorem exists_unitHom_comp_eq_of_surjective_app_top
+    {N : X.Modules} {p : M ⟶ N}
+    (h : Function.Surjective (p.app ⊤)) (u : SheafOfModules.unit X.ringCatSheaf ⟶ N) :
+    ∃ t : SheafOfModules.unit X.ringCatSheaf ⟶ M, t ≫ p = u := by
+  obtain ⟨s, hs⟩ := h (N.unitHomEquivTop u)
+  refine ⟨M.unitHomEquivTop.symm s, N.unitHomEquivTop.injective ?_⟩
+  rwa [unitHomEquivTop_comp, Equiv.apply_symm_apply]
+
 end UnitHom
 
 end AlgebraicGeometry.Scheme.Modules

@@ -15,15 +15,15 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma
+import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Gauss' series for digamma
 
 The paired reciprocal series `∑' n, (1 / (n + 1) - 1 / (s + n))` converges absolutely at
-every complex point, and outside the nonpositive integers it equals `digamma s + γ`.
-`Complex.hasSum_gaussSeries` packages the value and convergence together.
+every complex point, and outside the nonpositive integers it equals `digamma s + γ`
+(`Complex.digamma_eq_gaussSeries`, and as a `HasSum` statement `Complex.hasSum_gaussSeries`).
 Pairing is essential: the two reciprocal series do not converge separately.
 
 The proof first identifies the sum on the positive real axis using the digamma recurrence
@@ -300,7 +300,7 @@ theorem digamma_eq_gaussSeries {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
       ∑' n : ℕ, (1 / ((n : ℂ) + 1) - 1 / (s + n)) := by
   simpa only [gaussSeries, gaussTerm] using digamma_eq_gaussSeries_regular hs
 
-/-- Gauss' paired reciprocal series sums to `ψ(s) + γ` away from the poles. -/
+/-- Gauss' paired reciprocal series sums to `digamma s + γ` away from the poles of digamma. -/
 theorem hasSum_gaussSeries {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
     HasSum (fun n : ℕ ↦ 1 / ((n : ℂ) + 1) - 1 / (s + n))
       (digamma s + Real.eulerMascheroniConstant) := by
@@ -509,16 +509,14 @@ theorem hasSum_digamma_sub_digamma {x y : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : �
   have hc {z : ℝ} (hz : ∀ m : ℕ, z ≠ -(m : ℝ)) : ∀ m : ℕ, (z : ℂ) ≠ -(m : ℂ) := fun m hm ↦
     hz m (by exact_mod_cast hm)
   rw [← Complex.hasSum_ofReal]
-  have h := (Complex.summable_gaussSeries x).hasSum.sub (Complex.summable_gaussSeries y).hasSum
-  have hxs := Complex.digamma_eq_gaussSeries (hc hx)
-  have hys := Complex.digamma_eq_gaussSeries (hc hy)
-  rw [Complex.digamma_ofReal] at hxs hys
+  have h := (Complex.hasSum_gaussSeries (hc hx)).sub (Complex.hasSum_gaussSeries (hc hy))
+  simp only [Complex.digamma_ofReal, add_sub_add_right_eq_sub] at h
   convert h using 1
   · ext n
     push_cast
     ring
   · push_cast
-    linear_combination hxs - hys
+    ring
 
 /-- The increments of real digamma over intervals of a fixed length `c ≥ 0` decrease along the
 positive real axis: `x ↦ ψ(x + c) - ψ(x)` is antitone on `(0, ∞)`. -/

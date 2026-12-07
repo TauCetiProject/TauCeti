@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RootsOfUnity.Complex
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 /-!
 # Powers and compatibility of the complex roots of unity `exp(2πi / m)`
@@ -28,6 +29,7 @@ numbers strictly less than `h`.
 * `TauCeti.nodup_map_exp_two_pi_I_div`: distinct natural numbers strictly below `h` map to
   distinct complex roots of unity `exp(2πi * (e / h))`.
 * `TauCeti.one_add_exp_two_pi_mul_I_div_ne_zero`: `1 + exp(2πi / l) ≠ 0` for `3 ≤ l`.
+* `TauCeti.infinite_setOf_isOfFinOrder_complex`: the complex roots of unity form an infinite set.
 -/
 
 public section
@@ -52,12 +54,15 @@ theorem exp_neg_two_pi_I_mul_sub_div (q k : ℕ) (p : ℂ) :
   rcases eq_or_ne q 0 with rfl | hq
   · simp
   have hq0 : (q : ℂ) ≠ 0 := by exact_mod_cast hq
-  calc _ = exp (2 * π * I * k * p / q + ((-k : ℤ) : ℂ) * (2 * π * I)) := by
+  calc _ = exp (2 * π * I * (k * p / q + ((-(k : ℤ)) : ℂ))) := by
           congr 1
           push_cast
           field_simp
           ring
-    _ = _ := Complex.exp_periodic.int_mul (-k) _
+    _ = exp (2 * π * I * (k * p / q)) := by
+      simpa only [Int.cast_neg, Int.cast_natCast] using
+        Complex.exp_two_pi_mul_I_mul_add_intCast ((k : ℂ) * p / q) (-(k : ℤ))
+    _ = _ := by congr 1; ring
 
 /-- A power indexed by the complementary residue has the negative rational phase. -/
 theorem exp_two_pi_I_div_pow_mul_sub (q k p : ℕ) (hpq : p ≤ q) :
@@ -77,17 +82,15 @@ end Nat
 namespace Finset
 
 /-- Pairing complementary Fourier phases with the same complex weights gives a
-cosine-weighted sum, for any finite set of natural frequencies and real `p`. -/
-theorem sum_exp_neg_add_sum_exp_neg_sub_eq_sum_cos (s : Finset ℕ) (q : ℕ) (p : ℝ)
+cosine-weighted sum, for any finite set of natural frequencies and complex `p`. -/
+theorem sum_exp_neg_add_sum_exp_neg_sub_eq_sum_cos (s : Finset ℕ) (q : ℕ) (p : ℂ)
     (w : ℕ → ℂ) :
     ∑ k ∈ s, exp (-(2 * π * I * k * p / q)) * w k +
       ∑ k ∈ s, exp (-(2 * π * I * k * ((q : ℂ) - p) / q)) * w k =
-        ∑ k ∈ s, ((2 * Real.cos (2 * π * k * p / q) : ℝ) : ℂ) * w k := by
+        ∑ k ∈ s, (2 * Complex.cos (2 * π * k * p / q)) * w k := by
   rw [← sum_add_distrib]
   refine sum_congr rfl fun k _ ↦ ?_
-  rw [← add_mul, Nat.exp_neg_two_pi_I_mul_sub_div, ofReal_mul, ofReal_cos,
-    ofReal_ofNat, two_cos, add_comm]
-  push_cast
+  rw [← add_mul, Nat.exp_neg_two_pi_I_mul_sub_div, two_cos, add_comm]
   ring_nf
 
 end Finset
@@ -133,5 +136,15 @@ theorem one_add_exp_two_pi_mul_I_div_ne_zero {l : ℕ} (hl : 3 ≤ l) :
   have hsq : exp (2 * π * I / l) ^ 2 = 1 := by rw [hζ, neg_one_sq]
   exact (Complex.isPrimitiveRoot_exp l (by omega)).pow_ne_one_of_pos_of_lt two_ne_zero
     (by omega) hsq
+
+/-- There are infinitely many complex roots of unity, since `exp(2πi / (m + 1))` has order
+`m + 1` for each natural number `m`. -/
+theorem infinite_setOf_isOfFinOrder_complex : {z : ℂ | IsOfFinOrder z}.Infinite := by
+  let ζ (m : ℕ) := Complex.exp (2 * Real.pi * Complex.I / (m + 1 : ℕ))
+  have hp (m : ℕ) : IsPrimitiveRoot (ζ m) (m + 1) :=
+    Complex.isPrimitiveRoot_exp _ (Nat.succ_ne_zero _)
+  exact (Set.infinite_range_of_injective (f := ζ) fun m k h ↦
+    Nat.succ.inj ((hp m).eq_orderOf.trans (h ▸ (hp k).eq_orderOf.symm))).mono
+      (by rintro _ ⟨m, rfl⟩; exact (hp m).isOfFinOrder (Nat.succ_ne_zero _))
 
 end TauCeti

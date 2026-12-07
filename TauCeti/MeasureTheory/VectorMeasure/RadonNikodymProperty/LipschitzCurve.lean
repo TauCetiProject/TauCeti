@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.Local.FirstOrder
+public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.AbsolutelyContinuousCurve
 public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.L1Operator
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
@@ -20,7 +21,8 @@ A real Banach space `X` has the Radon–Nikodým property as soon as every Lipsc
 class `W^{1,p}_loc(ℝ; X)` (`TauCeti.hasRNP_of_forall_lipschitzWith_memW1pLoc`). It suffices to
 test curves with Lipschitz constant one, so these are the converses of the a.e. differentiability
 of locally Lipschitz and of locally absolutely continuous curves in spaces with the Radon–Nikodým
-property.
+property, and of their membership in `W^{1,∞}_loc(ℝ; X)` and `W^{1,1}_loc(ℝ; X)`. Together they
+characterize the Radon–Nikodým property by either class of curves.
 
 ## Proof
 
@@ -40,6 +42,14 @@ operator on `L¹(0, 1)` is therefore representable, which is the Radon–Nikodý
   `ℝ → X` is differentiable almost everywhere, then `X` has the Radon–Nikodým property.
 * `TauCeti.hasRNP_of_forall_lipschitzWith_memW1pLoc`: if every `1`-Lipschitz curve `ℝ → X`
   belongs to `W^{1,p}_loc(ℝ; X)` for some fixed `p`, then `X` has the Radon–Nikodým property.
+* `TauCeti.hasRNP_iff_forall_locallyLipschitz_ae_differentiableAt` and
+  `TauCeti.hasRNP_iff_forall_absolutelyContinuousOnInterval_ae_differentiableAt`: a real Banach
+  space has the Radon–Nikodým property if and only if every locally Lipschitz curve, equivalently
+  every locally absolutely continuous curve, is differentiable almost everywhere.
+* `TauCeti.hasRNP_iff_forall_locallyLipschitz_memW1pLoc` and
+  `TauCeti.hasRNP_iff_forall_absolutelyContinuousOnInterval_memW1pLoc_one`: equivalently, every
+  locally Lipschitz curve belongs to `W^{1,p}_loc(ℝ; X)` (for any fixed `p`, such as `p = ∞`), or
+  every locally absolutely continuous curve belongs to `W^{1,1}_loc(ℝ; X)`.
 
 ## References
 
@@ -183,5 +193,48 @@ theorem hasRNP_of_forall_lipschitzWith_memW1pLoc [CompleteSpace X] {p : ℝ≥0�
     filter_upwards [(hDu.hasWeakLineDerivOn 1).ae_hasDerivAt_top hf.continuous
       EventuallyEq.rfl] with t ht
     exact ht.differentiableAt
+
+/-! ### Characterizations of the Radon–Nikodým property by curves -/
+
+/-- **The Radon–Nikodým property and Lipschitz curves.** A real Banach space has the
+Radon–Nikodým property if and only if every locally Lipschitz curve `ℝ → X` is differentiable
+almost everywhere. -/
+theorem hasRNP_iff_forall_locallyLipschitz_ae_differentiableAt [CompleteSpace X] :
+    HasRNP X ↔ ∀ f : ℝ → X, LocallyLipschitz f → ∀ᵐ t, DifferentiableAt ℝ f t :=
+  ⟨fun hX _ hf ↦ hf.ae_differentiableAt_of_hasRNP hX, fun h ↦
+    hasRNP_of_forall_lipschitzWith_ae_differentiableAt fun f hf ↦ h f hf.locallyLipschitz⟩
+
+/-- **The Radon–Nikodým property and absolutely continuous curves.** A real Banach space has the
+Radon–Nikodým property if and only if every curve `ℝ → X` which is absolutely continuous on every
+compact interval is differentiable almost everywhere. -/
+theorem hasRNP_iff_forall_absolutelyContinuousOnInterval_ae_differentiableAt [CompleteSpace X] :
+    HasRNP X ↔ ∀ f : ℝ → X, (∀ a b, AbsolutelyContinuousOnInterval f a b) →
+      ∀ᵐ t, DifferentiableAt ℝ f t :=
+  ⟨fun hX _ hf ↦ hX.ae_differentiableAt_of_forall_absolutelyContinuousOnInterval hf, fun h ↦
+    hasRNP_of_forall_lipschitzWith_ae_differentiableAt fun f hf ↦
+      h f fun _ _ ↦ hf.lipschitzOnWith.absolutelyContinuousOnInterval⟩
+
+/-- **The Radon–Nikodým property and weakly differentiable Lipschitz curves.** A real normed space
+has the Radon–Nikodým property if and only if every locally Lipschitz curve `ℝ → X` belongs to
+`W^{1,p}_loc(ℝ; X)`, for any fixed exponent `p`; for instance `p = ∞`. Completeness is part of the
+conclusion, since membership in a local Sobolev class carries it. -/
+theorem hasRNP_iff_forall_locallyLipschitz_memW1pLoc {p : ℝ≥0∞} :
+    HasRNP X ↔ ∀ f : ℝ → X, LocallyLipschitz f → MemW1pLoc p ⊤ f volume := by
+  refine ⟨fun hX _ hf ↦ hf.memW1pLoc_of_hasRNP hX, fun h ↦ ?_⟩
+  have := (h 0 (LipschitzWith.const 0).locallyLipschitz).completeSpace
+  exact hasRNP_of_forall_lipschitzWith_memW1pLoc fun f hf ↦ h f hf.locallyLipschitz
+
+/-- **The Radon–Nikodým property and weakly differentiable absolutely continuous curves.** A real
+normed space has the Radon–Nikodým property if and only if every curve `ℝ → X` which is absolutely
+continuous on every compact interval belongs to `W^{1,1}_loc(ℝ; X)`. Completeness is part of the
+conclusion, since membership in a local Sobolev class carries it. -/
+theorem hasRNP_iff_forall_absolutelyContinuousOnInterval_memW1pLoc_one :
+    HasRNP X ↔ ∀ f : ℝ → X, (∀ a b, AbsolutelyContinuousOnInterval f a b) →
+      MemW1pLoc 1 ⊤ f volume := by
+  refine ⟨fun hX _ hf ↦ hX.memW1pLoc_one_of_forall_absolutelyContinuousOnInterval hf, fun h ↦ ?_⟩
+  have := (h 0 fun _ _ ↦
+    (LipschitzWith.const 0).lipschitzOnWith.absolutelyContinuousOnInterval).completeSpace
+  exact hasRNP_of_forall_lipschitzWith_memW1pLoc fun f hf ↦
+    h f fun _ _ ↦ hf.lipschitzOnWith.absolutelyContinuousOnInterval
 
 end TauCeti

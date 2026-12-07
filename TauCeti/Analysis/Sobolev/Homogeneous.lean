@@ -50,7 +50,9 @@ critical one is `|u₀|_{\dot H^{1/2}}`.
   `f ↦ |f|_{\dot H^s}` vanishes at zero, is absolutely homogeneous and satisfies the triangle
   inequality.
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm_sq`: for `s ≥ 0`,
-  `|f|²_{\dot H^s} = ∫ (2π‖ξ‖)^{2s} ‖𝓕 f(ξ)‖² dξ`.
+  `|f|²_{\dot H^s} = ∫ (2π‖ξ‖)^{2s} ‖𝓕 f(ξ)‖² dξ`, and
+  `MeasureTheory.Lp.eHomogeneousSobolevNorm_sq_eq_lintegral`: for every real `s`,
+  `|f|²_{\dot H^s} = ∫ ((2π‖ξ‖)^s)² ‖𝓕 f(ξ)‖² dξ`.
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm_ne_top_iff_memSobolev`: for `s ≥ 0`, `|f|_{\dot H^s}` is
   finite if and only if `f` is in the Bessel-potential space `Hˢ`.
 * `MeasureTheory.Lp.eHomogeneousSobolevNorm_zero`: Plancherel, `|f|_{\dot H^0} = ‖f‖_{L²}`.
@@ -148,11 +150,14 @@ theorem eHomogeneousSobolevNorm_add_le (f g : Lp F 2 (volume : Measure E)) (s : 
   filter_upwards [Lp.coeFn_add (𝓕 f : Lp F 2 (volume : Measure E)) (𝓕 g)] with ξ hξ
   simp only [hξ, Pi.add_apply, smul_add]
 
-/-- **The Fourier integral of a homogeneous Sobolev seminorm.** For `s ≥ 0`,
-`|f|²_{\dot H^s} = ∫ (2π‖ξ‖)^{2s} ‖𝓕 f(ξ)‖² dξ`. -/
-theorem eHomogeneousSobolevNorm_sq {s : ℝ} (hs : 0 ≤ s) (f : Lp F 2 (volume : Measure E)) :
-    eHomogeneousSobolevNorm f s ^ 2 = ∫⁻ ξ, ENNReal.ofReal (2 * π * ‖ξ‖) ^ (2 * s) *
-      ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2 := by
+/-- **The Fourier integral of a homogeneous Sobolev seminorm, for every real order.**
+`|f|²_{\dot H^s} = ∫ ((2π‖ξ‖)^s)² ‖𝓕 f(ξ)‖² dξ` for every real `s`. Unlike
+`MeasureTheory.Lp.eHomogeneousSobolevNorm_sq`, the power is taken in `ℝ`, where `0^s` is finite, so
+negative `s` is allowed. -/
+theorem eHomogeneousSobolevNorm_sq_eq_lintegral (s : ℝ) (f : Lp F 2 (volume : Measure E)) :
+    eHomogeneousSobolevNorm f s ^ 2 =
+      ∫⁻ ξ, ENNReal.ofReal (((2 * π * ‖ξ‖) ^ s) ^ 2) *
+        ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2 := by
   have hmeas : AEStronglyMeasurable
       (fun ξ : E ↦ (2 * π * ‖ξ‖) ^ s • (𝓕 f : Lp F 2 (volume : Measure E)) ξ) volume :=
     (by fun_prop : Measurable fun ξ : E ↦ (2 * π * ‖ξ‖) ^ s).aestronglyMeasurable.smul
@@ -161,9 +166,17 @@ theorem eHomogeneousSobolevNorm_sq {s : ℝ} (hs : 0 ≤ s) (f : Lp F 2 (volume 
   simp only [NNReal.coe_ofNat, ENNReal.coe_ofNat, ENNReal.rpow_two] at h
   rw [eHomogeneousSobolevNorm_def, h]
   refine lintegral_congr fun ξ ↦ ?_
-  rw [eNorm_smul, Real.eNorm_of_nonneg (by positivity), mul_pow,
-    ← ENNReal.ofReal_rpow_of_nonneg (by positivity) hs, ← ENNReal.rpow_natCast,
-    ← ENNReal.rpow_mul, Nat.cast_ofNat, mul_comm s]
+  rw [eNorm_smul, Real.eNorm_of_nonneg (by positivity), mul_pow, ENNReal.ofReal_pow (by positivity)]
+
+/-- **The Fourier integral of a homogeneous Sobolev seminorm.** For `s ≥ 0`,
+`|f|²_{\dot H^s} = ∫ (2π‖ξ‖)^{2s} ‖𝓕 f(ξ)‖² dξ`. -/
+theorem eHomogeneousSobolevNorm_sq {s : ℝ} (hs : 0 ≤ s) (f : Lp F 2 (volume : Measure E)) :
+    eHomogeneousSobolevNorm f s ^ 2 = ∫⁻ ξ, ENNReal.ofReal (2 * π * ‖ξ‖) ^ (2 * s) *
+      ‖(𝓕 f : Lp F 2 (volume : Measure E)) ξ‖ₑ ^ 2 := by
+  rw [eHomogeneousSobolevNorm_sq_eq_lintegral]
+  refine lintegral_congr fun ξ ↦ ?_
+  rw [ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_rpow_of_nonneg (by positivity) hs,
+    ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul, Nat.cast_ofNat, mul_comm s]
 
 /-- **`Hˢ` and the homogeneous seminorm.** For `s ≥ 0`, a function `f ∈ L²` is in the
 Bessel-potential space `Hˢ` if and only if `|f|_{\dot H^s}` is finite. -/

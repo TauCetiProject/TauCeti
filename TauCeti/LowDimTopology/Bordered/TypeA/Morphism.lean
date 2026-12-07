@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Bordered.TypeA.Basic
 import TauCeti.Data.Matrix.Block
+import TauCeti.LinearAlgebra.Pi.Sum
 
 /-!
 # Functoriality of the box tensor product in morphisms of type `D` structures
@@ -105,10 +106,7 @@ theorem typeABoxMap_apply (N : TypeDStructure d ι X) (N' : TypeDStructure d ι 
     typeABoxMap N N' Mm F φ z =
       (Mm.matrix (X ⊕ X')).twistedDifferential (Matrix.fromBlocks N.coeff F 0 N'.coeff)
         (Sum.elim φ 0) (Sum.inr z) := by
-  have h : (LinearEquiv.sumArrowLequivProdArrow X X' R M).symm (φ, 0) = Sum.elim φ 0 := by
-    funext a
-    cases a <;> simp
-  simp [typeABoxMap, LinearMap.funLeft_apply, h]
+  simp [typeABoxMap, LinearMap.funLeft_apply]
 
 /-- **The zero morphism induces the zero map.** -/
 @[simp]
@@ -183,12 +181,10 @@ private theorem matrix_act_coeff_eq_zero
     (hK : ∀ n, K ≤ n →
       ((Mm.matrix (X ⊕ X')).act n fun _ => Matrix.fromBlocks N.coeff G 0 N'.coeff) = 0) :
     ∀ n, K ≤ n → ((Mm.matrix X).act n fun _ => N.coeff) = 0 := fun n hn => by
-  refine LinearMap.ext fun φ => funext fun z => ?_
-  have h := Mm.matrixAct_apply_inl (n := n) (fun _ => Matrix.fromBlocks N.coeff G 0 N'.coeff)
-    (fun _ _ _ => by simp) (Sum.elim φ 0) z
-  simp only [Matrix.toBlocks_fromBlocks₁₁, Sum.elim_comp_inl,
-    ← UngradedAInfinityRightModule.matrix_act, hK n hn] at h
-  simpa using h.symm
+  have h := hK n hn
+  simp only [UngradedAInfinityRightModule.matrix_act, UngradedAInfinityRightModule.matrixAct_def]
+    at h ⊢
+  exact (ungradedMatrixAct_eq_zero_and_eq_zero_of_fromBlocks_eq_zero _ h).1
 
 /-- The operations of the matrix module of `X'` along `δ'` vanish from arity `K` on when those of
 the matrix module of `X ⊕ X'` along `fromBlocks δ G 0 δ'` do: they are its components on `X'`, on
@@ -197,12 +193,10 @@ private theorem matrix_act_coeff_eq_zero'
     (hK : ∀ n, K ≤ n →
       ((Mm.matrix (X ⊕ X')).act n fun _ => Matrix.fromBlocks N.coeff G 0 N'.coeff) = 0) :
     ∀ n, K ≤ n → ((Mm.matrix X').act n fun _ => N'.coeff) = 0 := fun n hn => by
-  refine LinearMap.ext fun ψ => funext fun z => ?_
-  have h := Mm.matrixAct_sumElim_zero_apply_inr (n := n)
-    (fun _ => Matrix.fromBlocks N.coeff G 0 N'.coeff) (fun _ _ _ => by simp) ψ z
-  simp only [Matrix.toBlocks_fromBlocks₂₂, ← UngradedAInfinityRightModule.matrix_act,
-    hK n hn] at h
-  simpa using h.symm
+  have h := hK n hn
+  simp only [UngradedAInfinityRightModule.matrix_act, UngradedAInfinityRightModule.matrixAct_def]
+    at h ⊢
+  exact (ungradedMatrixAct_eq_zero_and_eq_zero_of_fromBlocks_eq_zero _ h).2
 
 /-- The `X`-components of the box tensor differential of `fromBlocks δ G 0 δ'` are the box tensor
 differential of `N` on the `X`-components, when the operations of the matrix module of `X ⊕ X'`
@@ -511,10 +505,7 @@ theorem typeABoxCompHomotopy_apply (N : TypeDStructure d ι X) (N' : TypeDStruct
       (Mm.matrix (X ⊕ (X' ⊕ X''))).twistedDifferential
         (Matrix.fromBlocks N.coeff (Matrix.fromCols F 0) 0
           (Matrix.fromBlocks N'.coeff G 0 N''.coeff)) (Sum.elim φ 0) (Sum.inr (Sum.inr z)) := by
-  have h : (LinearEquiv.sumArrowLequivProdArrow X (X' ⊕ X'') R M).symm (φ, 0) = Sum.elim φ 0 := by
-    funext a
-    cases a <;> simp
-  simp [typeABoxCompHomotopy, LinearMap.funLeft_apply, h]
+  simp [typeABoxCompHomotopy, LinearMap.funLeft_apply]
 
 /-- When `G` is a homomorphism, the homotopy `typeABoxCompHomotopy N N' N'' Mm F G` is the
 `X''`-component of the map induced by the morphism `fromCols F 0` from `N` into the mapping cone of

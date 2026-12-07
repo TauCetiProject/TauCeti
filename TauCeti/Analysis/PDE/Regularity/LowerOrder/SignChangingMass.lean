@@ -37,6 +37,8 @@ namespace.
   (`exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence_of_mul_sq_le`);
   for `f = 0` and `F = 0` this is
   `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder_of_mul_sq_le`.
+* **Continuity**: for `f = 0` and `F = 0`, the precise representative of `u` is continuous on `Ω`
+  (`TauCeti.PDE.continuousOn_preciseRepresentative_lowerOrder`).
 
 Under `c ≥ 0` neither estimate needs the condition `γR² ≤ σλ`. Local boundedness then holds with
 a constant that does not depend on `γ`
@@ -397,5 +399,38 @@ theorem exists_holderOnWith_preciseRepresentative_lowerOrder_of_mul_sq_le (σ : 
     (fun v => by simp [hu v]) hR hRK hβR hγR
   simp only [eLpNorm_zero, ENNReal.toReal_zero, mul_zero, add_zero, zero_div] at hhol₀
   exact hhol₀
+
+/-- **Continuity of weak solutions with lower-order terms.** Let `a` be measurable and uniformly
+elliptic on `Ω`, let `b` and `c` be measurable and bounded on `Ω`, `c` of either sign, and let
+`u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = 0`. Then the precise
+representative of `u`, which agrees with `u` almost everywhere on `Ω`, is continuous on `Ω`. -/
+theorem continuousOn_preciseRepresentative_lowerOrder
+    {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ} {beta gamma : ℝ}
+    {u : W1p mu Omega 2}
+    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hb : AEStronglyMeasurable b (mu.restrict Omega))
+    (hc : AEStronglyMeasurable c (mu.restrict Omega))
+    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
+    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
+    (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) = 0) :
+    ContinuousOn (preciseRepresentative mu (W1p.value u)) Omega := by
+  intro x hx
+  obtain ⟨ε, hε, hsub⟩ := nhds_basis_closedBall.mem_iff.1 (Omega.isOpen.mem_nhds hx)
+  have hε2 : 0 < ε / 2 := half_pos hε
+  have hK : cthickening (ε / 2) (closedBall x (ε / 2)) ⊆ (Omega : Set (EuclideanSpace ℝ ι)) := by
+    rw [cthickening_closedBall hε2.le hε2.le, add_halves]
+    exact hsub
+  -- The bound `σ` for the sizes `β (ε/2) / λ` and `γ (ε/2)² / λ` of the lower-order terms.
+  set σ := max (beta * (ε / 2) / lam) (gamma * (ε / 2) ^ 2 / lam)
+  have hσ : ∀ t, t / lam ≤ σ → t ≤ σ * lam := fun t ht =>
+    (div_mul_cancel₀ t h.pos.ne').ge.trans (mul_le_mul_of_nonneg_right ht h.pos.le)
+  obtain ⟨α, _C, hα, -, -, hhol⟩ :=
+    exists_holderOnWith_preciseRepresentative_lowerOrder_of_mul_sq_le (mu := mu) (lam := lam)
+      (Lam := Lam) σ
+  exact (((hhol h ha hb hc hb_bound hc_bound hu hε2 hK (hσ _ (le_max_left _ _))
+    (hσ _ (le_max_right _ _))).continuousOn hα).continuousAt
+      (closedBall_mem_nhds x hε2)).continuousWithinAt
 
 end TauCeti.PDE

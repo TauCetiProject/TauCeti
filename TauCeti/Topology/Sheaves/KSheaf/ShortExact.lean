@@ -35,7 +35,10 @@ length two of Pardon's Lemma A.2.11.
   exact sequence (`CochainComplex.mappingCone.shortExact_mapShortComplex`) mapping to the
   sections over the intersection by the natural map `TopCat.KPresheaf.mayerVietorisDesc`
   (`TopCat.KPresheaf.mappingConeMap_comp_mayerVietorisDesc`); and the colimits over compact
-  neighbourhoods, which remain short exact because filtered colimits are exact.
+  neighbourhoods, which remain short exact because filtered colimits are exact. The last
+  comparison is stated on its own for one compact set
+  (`CategoryTheory.ShortComplex.ShortExact.exists_isColimit_quasiIso_desc_X₂` and its variants),
+  for K-presheaves which only satisfy the colimit axiom.
 * **Acyclic K-presheaves** (`TopCat.KPresheaf.isHomotopyKSheaf_of_acyclic`). A K-presheaf of
   acyclic complexes is a homotopy K-sheaf, since every map between acyclic complexes is a
   quasi-isomorphism.
@@ -43,7 +46,9 @@ length two of Pardon's Lemma A.2.11.
   `K ↦ cone (τ_K)` of a morphism `τ : F ⟶ G` of homotopy K-sheaves is a homotopy K-sheaf. It sits
   in the short exact sequence `G ⟶ cone τ ⟶ F⟦1⟧`, whose third term, the shift of `F`, is
   the cokernel of `F ⟶ cone (𝟙 F)` into the acyclic mapping cone of the identity
-  (`CategoryTheory.NatTrans.shortExact_mappingConeInrShortComplex`).
+  (`CategoryTheory.NatTrans.shortExact_mappingConeInrShortComplex`). The same argument shows
+  that mapping cones inherit the colimit axiom alone
+  (`TopCat.KPresheaf.exists_isColimit_quasiIso_desc_mappingConeFunctor`).
 * **Finite coproducts** (`TopCat.KPresheaf.isHomotopyKSheaf_of_isColimit_cofan`). A finite
   coproduct of homotopy K-sheaves is a homotopy K-sheaf: a binary coproduct is a biproduct, the
   middle term of a split short exact sequence, and the empty coproduct is zero. As a property of
@@ -67,6 +72,9 @@ compact, as in Pardon's setting of locally compact Hausdorff spaces.
 * `TopCat.KPresheaf.isHomotopyKSheaf_of_acyclic`: acyclic K-presheaves are homotopy K-sheaves.
 * `TopCat.KPresheaf.isHomotopyKSheaf_mappingConeFunctor`: mapping cones of morphisms of homotopy
   K-sheaves are homotopy K-sheaves.
+* `CategoryTheory.ShortComplex.ShortExact.exists_isColimit_quasiIso_desc_X₂` and
+  `TopCat.KPresheaf.exists_isColimit_quasiIso_desc_mappingConeFunctor`: the colimit axiom alone
+  is closed under extensions and mapping cones.
 * `TopCat.KPresheaf.isHomotopyKSheaf_of_isColimit_cofan`: homotopy K-sheaves are closed under
   finite coproducts.
 * `TopCat.KPresheaf.isHomotopyKSheafProperty`: the homotopy K-sheaves as an `ObjectProperty`, with
@@ -205,6 +213,49 @@ variable {X : TopCat.{w}} [T2Space X] {C : Type u} [Category.{v} C] [Abelian C]
   {S : ShortComplex (KPresheaf (CochainComplex C ℤ) X)} (hS : S.ShortExact)
 include hS
 
+/-- **The colimit axiom is closed under extensions.** In a short exact sequence
+`0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` of K-presheaves of cochain complexes, if the maps to `F₁(K)` and `F₃(K)`
+from colimits over the compact neighbourhoods of `K` are quasi-isomorphisms, so is the map to
+`F₂(K)`. -/
+theorem exists_isColimit_quasiIso_desc_X₂ (K : Compacts X)
+    (h₁ : ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ S.X₁)) (hc : IsColimit c),
+      _root_.QuasiIso (hc.desc (S.X₁.coconeOfCompacts K)))
+    (h₃ : ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ S.X₃)) (hc : IsColimit c),
+      _root_.QuasiIso (hc.desc (S.X₃.coconeOfCompacts K))) :
+    ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ S.X₂)) (hc : IsColimit c),
+      _root_.QuasiIso (hc.desc (S.X₂.coconeOfCompacts K)) :=
+  ⟨_, colimit.isColimit _, quasiIso_τ₂ (colimitHom S K) (shortExact_colimitShortComplex hS K)
+    (shortExact_sectionsShortComplex hS K) (quasiIso_desc_of_exists_isColimit h₁ _)
+    (quasiIso_desc_of_exists_isColimit h₃ _)⟩
+
+/-- In a short exact sequence `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` of K-presheaves of cochain complexes, if the
+maps to `F₂(K)` and `F₃(K)` from colimits over the compact neighbourhoods of `K` are
+quasi-isomorphisms, so is the map to `F₁(K)`. -/
+theorem exists_isColimit_quasiIso_desc_X₁ (K : Compacts X)
+    (h₂ : ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ S.X₂)) (hc : IsColimit c),
+      _root_.QuasiIso (hc.desc (S.X₂.coconeOfCompacts K)))
+    (h₃ : ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ S.X₃)) (hc : IsColimit c),
+      _root_.QuasiIso (hc.desc (S.X₃.coconeOfCompacts K))) :
+    ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ S.X₁)) (hc : IsColimit c),
+      _root_.QuasiIso (hc.desc (S.X₁.coconeOfCompacts K)) :=
+  ⟨_, colimit.isColimit _, quasiIso_τ₁ (colimitHom S K) (shortExact_colimitShortComplex hS K)
+    (shortExact_sectionsShortComplex hS K) (quasiIso_desc_of_exists_isColimit h₂ _)
+    (quasiIso_desc_of_exists_isColimit h₃ _)⟩
+
+/-- In a short exact sequence `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` of K-presheaves of cochain complexes, if the
+maps to `F₁(K)` and `F₂(K)` from colimits over the compact neighbourhoods of `K` are
+quasi-isomorphisms, so is the map to `F₃(K)`. -/
+theorem exists_isColimit_quasiIso_desc_X₃ (K : Compacts X)
+    (h₁ : ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ S.X₁)) (hc : IsColimit c),
+      _root_.QuasiIso (hc.desc (S.X₁.coconeOfCompacts K)))
+    (h₂ : ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ S.X₂)) (hc : IsColimit c),
+      _root_.QuasiIso (hc.desc (S.X₂.coconeOfCompacts K))) :
+    ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ S.X₃)) (hc : IsColimit c),
+      _root_.QuasiIso (hc.desc (S.X₃.coconeOfCompacts K)) :=
+  ⟨_, colimit.isColimit _, quasiIso_τ₃ (colimitHom S K) (shortExact_colimitShortComplex hS K)
+    (shortExact_sectionsShortComplex hS K) (quasiIso_desc_of_exists_isColimit h₁ _)
+    (quasiIso_desc_of_exists_isColimit h₂ _)⟩
+
 /-- **Homotopy K-sheaves are closed under extensions.** In a short exact sequence
 `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` of K-presheaves of cochain complexes, if `F₁` and `F₃` are homotopy
 K-sheaves, so is `F₂`. -/
@@ -215,11 +266,8 @@ theorem isHomotopyKSheaf_X₂ (h₁ : S.X₁.IsHomotopyKSheaf) (h₃ : S.X₃.Is
     quasiIso_τ₂ (mayerVietorisHom S h) (shortExact_mayerVietorisHom hS h).1
       (shortExact_mayerVietorisHom hS h).2 (h₁.quasiIso_mayerVietorisDesc h)
       (h₃.quasiIso_mayerVietorisDesc h)
-  exists_isColimit_quasiIso_desc K := by
-    refine ⟨_, colimit.isColimit _, quasiIso_τ₂ (colimitHom S K)
-      (shortExact_colimitShortComplex hS K) (shortExact_sectionsShortComplex hS K) ?_ ?_⟩
-    · exact IsHomotopyKSheaf.quasiIso_desc _ h₁ K _
-    · exact IsHomotopyKSheaf.quasiIso_desc _ h₃ K _
+  exists_isColimit_quasiIso_desc K := hS.exists_isColimit_quasiIso_desc_X₂ K
+    (h₁.exists_isColimit_quasiIso_desc K) (h₃.exists_isColimit_quasiIso_desc K)
 
 /-- In a short exact sequence `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` of K-presheaves of cochain complexes, if
 `F₂` and `F₃` are homotopy K-sheaves, so is `F₁`. -/
@@ -231,11 +279,8 @@ theorem isHomotopyKSheaf_X₁ (h₂ : S.X₂.IsHomotopyKSheaf) (h₃ : S.X₃.Is
     quasiIso_τ₁ (mayerVietorisHom S h) (shortExact_mayerVietorisHom hS h).1
       (shortExact_mayerVietorisHom hS h).2 (h₂.quasiIso_mayerVietorisDesc h)
       (h₃.quasiIso_mayerVietorisDesc h)
-  exists_isColimit_quasiIso_desc K := by
-    refine ⟨_, colimit.isColimit _, quasiIso_τ₁ (colimitHom S K)
-      (shortExact_colimitShortComplex hS K) (shortExact_sectionsShortComplex hS K) ?_ ?_⟩
-    · exact IsHomotopyKSheaf.quasiIso_desc _ h₂ K _
-    · exact IsHomotopyKSheaf.quasiIso_desc _ h₃ K _
+  exists_isColimit_quasiIso_desc K := hS.exists_isColimit_quasiIso_desc_X₁ K
+    (h₂.exists_isColimit_quasiIso_desc K) (h₃.exists_isColimit_quasiIso_desc K)
 
 /-- In a short exact sequence `0 ⟶ F₁ ⟶ F₂ ⟶ F₃ ⟶ 0` of K-presheaves of cochain complexes, if
 `F₁` and `F₂` are homotopy K-sheaves, so is `F₃`. -/
@@ -247,11 +292,8 @@ theorem isHomotopyKSheaf_X₃ (h₁ : S.X₁.IsHomotopyKSheaf) (h₂ : S.X₂.Is
     quasiIso_τ₃ (mayerVietorisHom S h) (shortExact_mayerVietorisHom hS h).1
       (shortExact_mayerVietorisHom hS h).2 (h₁.quasiIso_mayerVietorisDesc h)
       (h₂.quasiIso_mayerVietorisDesc h)
-  exists_isColimit_quasiIso_desc K := by
-    refine ⟨_, colimit.isColimit _, quasiIso_τ₃ (colimitHom S K)
-      (shortExact_colimitShortComplex hS K) (shortExact_sectionsShortComplex hS K) ?_ ?_⟩
-    · exact IsHomotopyKSheaf.quasiIso_desc _ h₁ K _
-    · exact IsHomotopyKSheaf.quasiIso_desc _ h₂ K _
+  exists_isColimit_quasiIso_desc K := hS.exists_isColimit_quasiIso_desc_X₃ K
+    (h₁.exists_isColimit_quasiIso_desc K) (h₂.exists_isColimit_quasiIso_desc K)
 
 end CategoryTheory.ShortComplex.ShortExact
 
@@ -305,6 +347,21 @@ private theorem IsHomotopyKSheaf.of_comp_shiftFunctor_one
     (isHomotopyKSheaf_mappingConeFunctor_id F) hF
 
 variable {G : KPresheaf (CochainComplex C ℤ) X} (τ : F ⟶ G)
+
+/-- **The colimit axiom for mapping cones.** For a morphism `τ : F ⟶ G` of K-presheaves of
+cochain complexes, if the maps to `F(K)` and `G(K)` from colimits over the compact neighbourhoods
+of `K` are quasi-isomorphisms, so is the map to `cone (τ_K)`. -/
+theorem exists_isColimit_quasiIso_desc_mappingConeFunctor (K : Compacts X)
+    (hF : ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ F)) (hc : IsColimit c),
+      QuasiIso (hc.desc (F.coconeOfCompacts K)))
+    (hG : ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ G)) (hc : IsColimit c),
+      QuasiIso (hc.desc (G.coconeOfCompacts K))) :
+    ∃ (c : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ NatTrans.mappingConeFunctor τ))
+      (hc : IsColimit c), QuasiIso (hc.desc (coconeOfCompacts (NatTrans.mappingConeFunctor τ) K)) :=
+  -- the shift `F⟦1⟧` of `F` is the cokernel of `F ⟶ cone (𝟙 F)`, whose middle term is acyclic
+  (NatTrans.shortExact_mappingConeInrShortComplex τ).exists_isColimit_quasiIso_desc_X₂ K hG
+    ((NatTrans.shortExact_mappingConeInrShortComplex (𝟙 F)).exists_isColimit_quasiIso_desc_X₃ K hF
+      ((isHomotopyKSheaf_mappingConeFunctor_id F).exists_isColimit_quasiIso_desc K))
 
 /-- **Pardon, Lemma A.2.11, for mapping cones.** The mapping cone `K ↦ cone (τ_K)` of a morphism
 `τ : F ⟶ G` of homotopy K-sheaves is a homotopy K-sheaf. -/

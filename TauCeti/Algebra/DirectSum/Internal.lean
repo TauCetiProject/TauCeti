@@ -88,6 +88,11 @@ has `i`-th component `DirectSum.of M i (x i)` (`DirectSum.coe_decompose_summand`
 Over any semiring, the spans of the basis vectors in the fibers of a map on the index set of a basis
 form an internal direct sum (`Module.Basis.isInternal_span_image_fiber`), and the basis vectors in
 one fiber form a basis of their span (`Module.Basis.spanImageFiber`).
+
+For an internal direct sum `hV : DirectSum.IsInternal V` of submodules,
+`DirectSum.IsInternal.ofBijective_coeLinearMap_symm_eq_lof` evaluates the inverse equivalence on a
+summand `V i`, and `DirectSum.IsInternal.induction` provides induction from summands, zero, and
+addition.
 -/
 
 public section
@@ -930,3 +935,23 @@ theorem DirectSum.isInternal_submodule_comap_subtype {R ι M : Type*} [Ring R] [
   have hS : S = ⨆ i ∈ (Set.univ : Set ι), A i := by simp [← hsup]
   subst hS
   simpa using Submodule.biSup_comap_subtype_eq_top Set.univ A
+
+/-- The inverse of `LinearEquiv.ofBijective (DirectSum.coeLinearMap V) hV` maps `v ∈ V i` to the
+`i`-th summand `DirectSum.lof R ι _ i ⟨v, hv⟩`. -/
+theorem DirectSum.IsInternal.ofBijective_coeLinearMap_symm_eq_lof {R M ι : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [DecidableEq ι] {V : ι → Submodule R M}
+    (hV : DirectSum.IsInternal V) {i : ι} {v : M} (hv : v ∈ V i) :
+    (LinearEquiv.ofBijective (DirectSum.coeLinearMap V) hV).symm v =
+      DirectSum.lof R ι (fun j ↦ V j) i ⟨v, hv⟩ :=
+  (LinearEquiv.ofBijective (DirectSum.coeLinearMap V) hV).symm_apply_eq.mpr
+    (DirectSum.coeLinearMap_of V i ⟨v, hv⟩).symm
+
+/-- Induction principle for an internal direct sum: a predicate holding on every summand `V i`,
+at `0`, and closed under addition holds on all of `M`. -/
+@[elab_as_elim]
+theorem DirectSum.IsInternal.induction {R M ι : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [DecidableEq ι] {V : ι → Submodule R M} (hV : DirectSum.IsInternal V)
+    {motive : M → Prop} (mem : ∀ i, ∀ v ∈ V i, motive v) (zero : motive 0)
+    (add : ∀ x y, motive x → motive y → motive (x + y)) (x : M) : motive x :=
+  Submodule.iSup_induction V (motive := motive) (hV.submodule_iSup_eq_top ▸ Submodule.mem_top)
+    mem zero add

@@ -138,6 +138,12 @@ def mkAlgHom : QuiverHeckeAlgebra P n →ₐ[k] CyclotomicQuiverHeckeAlgebra P n
 theorem mkAlgHom_surjective : Function.Surjective (mkAlgHom (P := P) (n := n) (Λ := Λ)) :=
   RingCon.mkₐ_surjective _
 
+variable (P n Λ) in
+/-- Sequence idempotents remain idempotent in the cyclotomic quotient. -/
+theorem isIdempotentElem_mkAlgHom_e (i : Fin n → I) :
+    IsIdempotentElem (mkAlgHom (Λ := Λ) (e (P := P) i)) :=
+  (isIdempotentElem_e P n i).map _
+
 /-- An element vanishes in the cyclotomic quotient exactly when it lies in the cyclotomic
 ideal. -/
 @[simp]

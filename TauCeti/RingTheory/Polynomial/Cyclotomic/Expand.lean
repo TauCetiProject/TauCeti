@@ -15,6 +15,12 @@ When every prime divisor of a positive integer `m` divides `n`, the cyclotomic p
 `m` times the norm of `Φ_n′` at the corresponding root of order `n`. Thus the logarithmic
 error after removing the scale `m` is bounded using only the roots at level `n`.
 
+For arbitrary `m` and `a`, the `a`-th power of a primitive `m`-th root of unity is a primitive
+root of order `m / gcd(m, a)`, so `Φ_m` divides `Φ_(m / gcd(m, a))(X^a)` over every commutative
+ring (`TauCeti.cyclotomic_dvd_expand_cyclotomic`). Consequently, in any algebra, the `a`-th power
+of a root of `Φ_m` is a root of `Φ_(m / gcd(m, a))`
+(`TauCeti.aeval_pow_cyclotomic_div_gcd_eq_zero`); no primitivity or domain hypothesis is needed.
+
 The derivative estimate is the cyclotomic part of the different estimate
 `New.Parameters.exists_abs_log_le_and_apply_deltaE_eq` in
 `grh/src/New/Derivatives/Field/ChosenPlaces.lean` of <https://github.com/lsernau/grh-lean> (`72fead1`).
@@ -47,6 +53,29 @@ theorem cyclotomic_expand_eq_cyclotomic_of_primeFactors_subset (R : Type*) [Comm
       have hn := (Nat.mem_primeFactors.mp hpn).2.2
       exact Nat.primeFactors_mono (dvd_mul_right n b) (mul_ne_zero hn hb₀) hpn
     rw [expand_mul, hb hb₀ h.2, ha ha₀ h', mul_right_comm, mul_assoc]
+
+/-- `Φ_m` divides `Φ_(m / gcd(m, a))(X^a)` over every commutative ring: the `a`-th power of a
+primitive `m`-th root of unity is a primitive root of order `m / gcd(m, a)`. For `a = 0` this is
+`Φ_m ∣ Φ_1(1) = 0`, and for `m = 0` it is `1 ∣ Φ_0(X^a)`. -/
+theorem cyclotomic_dvd_expand_cyclotomic (R : Type*) [CommRing R] (m a : ℕ) :
+    cyclotomic m R ∣ expand R a (cyclotomic (m / m.gcd a) R) := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simp
+  have hμ := Complex.isPrimitiveRoot_exp m hm.ne'
+  have hg : m.gcd a ≠ 0 := (Nat.gcd_pos_of_pos_left a hm).ne'
+  have h : cyclotomic m ℤ ∣ expand ℤ a (cyclotomic (m / m.gcd a) ℤ) := by
+    rw [cyclotomic_eq_minpoly hμ hm]
+    refine minpoly.isIntegrallyClosed_dvd (hμ.isIntegral hm) ?_
+    rw [expand_aeval, aeval_def, eval₂_eq_eval_map, map_cyclotomic]
+    exact (hμ.pow_div_gcd a hg).isRoot_cyclotomic (Nat.div_gcd_pos_of_pos_left a hm)
+  simpa [map_expand] using Polynomial.map_dvd (Int.castRingHom R) h
+
+/-- In any algebra, the `a`-th power of a root of `Φ_m` is a root of `Φ_(m / gcd(m, a))`. -/
+theorem aeval_pow_cyclotomic_div_gcd_eq_zero {R B : Type*} [CommRing R] [Semiring B]
+    [Algebra R B] {m : ℕ} {ζ : B} (hζ : aeval ζ (cyclotomic m R) = 0) (a : ℕ) :
+    aeval (ζ ^ a) (cyclotomic (m / m.gcd a) R) = 0 := by
+  obtain ⟨c, hc⟩ := cyclotomic_dvd_expand_cyclotomic R m a
+  rw [← expand_aeval, hc, map_mul, hζ, zero_mul]
 
 /-- On the unit circle the derivative of `Φ_(n*m)` has norm `m` times the norm of
 `Φ_n′` at `z ^ m`, when `m` introduces no new prime divisors. -/

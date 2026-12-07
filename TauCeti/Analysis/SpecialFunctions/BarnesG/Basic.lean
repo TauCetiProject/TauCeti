@@ -547,8 +547,9 @@ theorem logDeriv_barnesG_add_one_of_ne_neg_succ {z : ℂ}
     rw [ne_eq, tprod_barnesFactor_eq_zero_iff]
     rintro ⟨k, hk⟩
     exact hz k hk
-  have hsum_gauss : Summable (fun k : ℕ ↦ logDeriv (fun w ↦ barnesFactor w k) z) := by
-    refine ((Complex.summable_gaussSeries (z + 1)).mul_left z).congr fun k ↦ ?_
+  have hsum_gauss : HasSum (fun k : ℕ ↦ logDeriv (fun w ↦ barnesFactor w k) z)
+      (z * (Complex.digamma (z + 1) + Real.eulerMascheroniConstant)) := by
+    refine HasSum.congr_fun ((Complex.hasSum_gaussSeries hz1).mul_left z) fun k ↦ ?_
     rw [logDeriv_barnesFactor (hz k)]
     congr 2; ring
   have hlu : HasProdLocallyUniformlyOn (fun k w ↦ barnesFactor w k)
@@ -558,20 +559,11 @@ theorem logDeriv_barnesG_add_one_of_ne_neg_succ {z : ℂ}
     logDeriv_tprod_eq_tsum isOpen_univ (mem_univ z)
       (fun k ↦ mt barnesFactor_eq_zero_iff.mp (hz k))
       (fun k ↦ by unfold barnesFactor; fun_prop)
-      hsum_gauss hlu.multipliableLocallyUniformlyOn hprod_ne
-  have htsum_val : (∑' k : ℕ, logDeriv (fun w ↦ barnesFactor w k) z) =
-      z * (Complex.digamma (z + 1) + Real.eulerMascheroniConstant) := by
-    have hcongr : (fun k : ℕ ↦ logDeriv (fun w ↦ barnesFactor w k) z) =
-        fun k : ℕ ↦ z * (1 / ((k : ℂ) + 1) - 1 / (z + 1 + k)) := by
-      ext k
-      rw [logDeriv_barnesFactor (hz k)]
-      congr 2; ring
-    rw [hcongr, tsum_mul_left, Complex.digamma_eq_gaussSeries hz1]
-    ring
+      hsum_gauss.summable hlu.multipliableLocallyUniformlyOn hprod_ne
   rw [← logDeriv_barnesG_comp_add_one, funext barnesG_add_one_eq_prefactor_mul_tprod,
     logDeriv_fun_mul z (barnesPrefactor_ne_zero z) hprod_ne
       (differentiable_barnesPrefactor z) (differentiable_tprod_barnesFactor z),
-    logDeriv_barnesPrefactor, htprod_ld, htsum_val]
+    logDeriv_barnesPrefactor, htprod_ld, hsum_gauss.tsum_eq]
   ring
 
 /-- The logarithmic derivative of `barnesG` at `1` is `log(2π) / 2 - 1 / 2`. -/

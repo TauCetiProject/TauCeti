@@ -11,7 +11,7 @@ import TauCeti.Analysis.SpecialFunctions.Complex.Log.UnitCircle
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Gauss.Series
 import TauCeti.NumberTheory.Harmonic.Basic
-import TauCeti.NumberTheory.Harmonic.Progressions
+import TauCeti.NumberTheory.Harmonic.Asymptotics
 import TauCeti.RingTheory.RootsOfUnity.Complex.Exp
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.RingTheory.RootsOfUnity.Orthogonality
@@ -90,8 +90,7 @@ private theorem sum_range_gaussSeries_div_eq {p q : ℕ} (hp : 0 < p) (hpq : p �
       push_cast [Nat.cast_sub (by omega : 1 ≤ p)]
       ring
     have h' : (p : ℂ) / q + n = (q * n + p) / q := by
-      field_simp
-      ring
+      simpa only [add_comm, mul_comm] using div_add' (p : ℂ) (n : ℂ) (q : ℂ) hq0
     rw [h, h', one_div_div, div_eq_mul_inv]
   simp only [sum_sub_distrib, hterm, ← mul_sum, hfilt, TauCeti.cast_harmonic_eq_sum_range]
   simp only [one_div, Nat.cast_add_one, mul_assoc, sub_add_eq_sub_sub]
@@ -166,8 +165,7 @@ private theorem sum_cexp_mul_log_reflection {p q : ℕ} (hp : 0 < p) (hpq : p �
     rw [Nat.cast_sub hpq.le, sub_div, div_self hq', digamma_one_sub hs] at hB
     linear_combination hA - hB
   · have hexp (k : ℕ) : cexp (-(2 * π * I * k * p / p)) = 1 := by
-      rw [mul_div_cancel_right₀ _ hq', mul_comm _ (k : ℂ),
-        exp_neg, exp_nat_mul_two_pi_mul_I, inv_one]
+      simpa using (Nat.exp_two_pi_I_div_pow_mul_sub p k p le_rfl).symm
     simp only [sub_self, mul_zero, zero_div, neg_zero, exp_zero, one_mul, hexp,
       div_self hq', mul_one, cot_eq_cos_div_sin, sin_pi, div_zero, mul_zero, add_zero]
 
@@ -186,9 +184,12 @@ private theorem re_digamma_rat {p q : ℕ} (hp : 0 < p) (hpq : p ≤ q) :
   have key : digamma ((p : ℂ) / q) + digamma ((p : ℂ) / q) + π * cot (π * ((p : ℂ) / q)) =
       ((-2 * Real.eulerMascheroniConstant - 2 * Real.log q : ℝ) : ℂ) + ∑ k ∈ Ico 1 q,
         ((2 * Real.cos (2 * π * k * p / q) : ℝ) : ℂ) * log (1 - cexp (2 * π * I * k / q)) := by
-    have hpair := (Ico 1 q).sum_exp_neg_add_sum_exp_neg_sub_eq_sum_cos q (p : ℝ)
+    have hpair := (Ico 1 q).sum_exp_neg_add_sum_exp_neg_sub_eq_sum_cos q (p : ℂ)
       (fun k ↦ log (1 - cexp (2 * π * I * k / q)))
-    simp only [ofReal_natCast] at hpair
+    have hcos (k : ℕ) : 2 * cos (2 * π * k * (p : ℂ) / q) =
+        ((2 * Real.cos (2 * π * k * p / q) : ℝ) : ℂ) := by
+      simp only [ofReal_mul, ofReal_cos, ofReal_div, ofReal_natCast, ofReal_ofNat]
+    simp only [hcos] at hpair
     rw [← hpair, ofReal_sub, ofReal_mul, ofReal_mul, ofReal_neg, ofReal_ofNat]
     linear_combination 2 * hA - hB
   have hre := congrArg re (hcot ▸ key)

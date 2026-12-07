@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.ContMDiff.Sqrt
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Pairing
 
@@ -19,6 +20,9 @@ covariant derivative. Cauchy--Schwarz then gives
 `|grad |σ|²|² ≤ 4 |σ|² |∇σ|²`, with the Hilbert--Schmidt norm on `∇σ`. Away from the zero locus,
 the same calculation gives Kato's inequality `|grad |σ||² ≤ |∇σ|²`. For the inner product of two
 sections it gives `|grad ⟪σ, τ⟫|² ≤ 2 |τ|² |∇σ|² + 2 |σ|² |∇τ|²`.
+Without metric compatibility, the Leibniz rule `∇(f σ) = f ∇σ + df ⊗ σ` gives
+`|∇(f σ)|² ≤ 2 f² |∇σ|² + 2 ‖grad f‖² |σ|²`
+(`CovariantDerivative.innerCovariantDerivative_smul_self_le`).
 
 These estimates control gradient cross terms in localized tensor-energy arguments.
 
@@ -165,3 +169,38 @@ theorem norm_sq_mgradient_sqrt_norm_sq_add_le (hcov : cov.IsMetricCompatible)
   nlinarith [mul_nonneg (sq_nonneg ‖cov σ x (b i)‖) hε.le]
 
 end CovariantDerivative.IsMetricCompatible
+
+namespace CovariantDerivative
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)] [FiberBundle F V]
+  {cov : CovariantDerivative I F V}
+
+/-- **The Leibniz estimate for `|∇(f σ)|²`.** For a function `f` and a section `σ`, both
+differentiable at `x`, `|∇(f σ)|² ≤ 2 f² |∇σ|² + 2 ‖grad f‖² |σ|²` at `x`. -/
+theorem innerCovariantDerivative_smul_self_le {f : M → ℝ} {σ : Π x : M, V x} {x : M}
+    (hf : MDiffAt f x) (hσ : MDiffAt (T% σ) x) :
+    cov.innerCovariantDerivative (f • σ) (f • σ) x ≤
+      2 * f x ^ 2 * cov.innerCovariantDerivative σ σ x +
+        2 * ‖TauCeti.Manifold.mgradient I f x‖ ^ 2 * ‖σ x‖ ^ 2 := by
+  let b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  rw [cov.innerCovariantDerivative_eq_sum _ _ x b, cov.innerCovariantDerivative_eq_sum _ _ x b,
+    ← b.sum_sq_inner_left]
+  simp only [Finset.mul_sum, Finset.sum_mul]
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  -- Along `b i`, `∇(f σ) = f ∇σ + df(b i) σ`, and `‖a + c‖² ≤ 2 ‖a‖² + 2 ‖c‖²`.
+  rw [cov.isCovariantDerivativeOnUniv.leibniz_apply hσ hf, TauCeti.Manifold.inner_mgradient,
+    real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]
+  have h := (pow_le_pow_left₀ (norm_nonneg _)
+    (norm_add_le (f x • cov σ x (b i)) (mvfderiv I f x (b i) • σ x)) 2).trans add_sq_le
+  rw [norm_smul, norm_smul, mul_pow, mul_pow, Real.norm_eq_abs, Real.norm_eq_abs, sq_abs,
+    sq_abs] at h
+  linarith
+
+end CovariantDerivative

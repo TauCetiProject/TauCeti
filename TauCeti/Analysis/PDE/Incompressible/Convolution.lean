@@ -17,7 +17,7 @@ import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Distribution.TestFunction.Gradient
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Leibniz
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
 import TauCeti.Topology.Algebra.Module.Trace

@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Torus
 public import TauCeti.Topology.ContinuousMap.Pi
 public import TauCeti.Topology.FiberBundle.Associated.BaseMap
+public import TauCeti.Topology.FiberBundle.Associated.FiberInclusion
 public import TauCeti.Topology.FiberBundle.Associated.TrivialAction
 
 /-!
@@ -22,14 +23,16 @@ of `T`. The finite torus model `ETₙ = (S²ⁿ⁺¹)^ι → BTₙ = (CPⁿ)^ι`
 with fibre `M` is the `n`-th finite **Borel construction** of `M`
 (`TauCeti.ComplexProjectiveSpace.TorusBorel ι n M`). Its points are the classes `[x, v]` of pairs
 `x ∈ (S²ⁿ⁺¹)^ι`, `v ∈ M` (`TauCeti.ComplexProjectiveSpace.torusBorelMk`), with
-`[x · t, v] = [x, t • v]` for the right action `x · t = t⁻¹ • x` of the torus on the model
+`[x · t, v] = [x, t • v]` for the right action `x · t = t • x` of the torus on the model
 (`TauCeti.ComplexProjectiveSpace.torusBorelMk_op_smul`). Two pairs have the same class exactly when
 they lie in one orbit of this diagonal action
 (`TauCeti.ComplexProjectiveSpace.torusBorelMk_eq_torusBorelMk_iff`), and `(x, v) ↦ [x, v]` is an
 open quotient map (`TauCeti.ComplexProjectiveSpace.isOpenQuotientMap_torusBorelMk`), so the Borel
 construction is the orbit space `(ETₙ × M) / T`. The projection `[x, v] ↦ [x]` is the Borel
-fibration `M_T → BTₙ`, and for each `x` the map `v ↦ [x, v]` includes `M` as its fibre over the
-image of `x`.
+fibration `M_T → BTₙ`, and for each `x` the map `v ↦ [x, v]`
+(`TauCeti.ComplexProjectiveSpace.torusBorelFiberInclusion`) includes `M` as its fibre over the
+image of `x`; it is the fibre inclusion of `x` read as a frame of the finite torus model
+(`TauCeti.ComplexProjectiveSpace.torusBorelFiberInclusion_eq_fiberInclusion`).
 
 The Borel construction is natural in `M`: a continuous `T`-equivariant map `h : M → N` induces the
 map `[x, v] ↦ [x, h v]` over `(CPⁿ)^ι` (`TauCeti.AssociatedBundle.totalSpaceMap`), which commutes
@@ -38,8 +41,10 @@ stages are compatible: the inclusion `ETₙ → ETₙ₊₁` appending a zero co
 inclusion `[x, v] ↦ [x, v]` of Borel constructions
 (`TauCeti.ComplexProjectiveSpace.torusBorelInclusion`), a closed embedding
 (`TauCeti.ComplexProjectiveSpace.isClosedEmbedding_torusBorelInclusion`) over the coordinatewise
-inclusion `(CPⁿ)^ι → (CPⁿ⁺¹)^ι`, commuting with the fibre inclusions and with the maps induced by
-equivariant maps (`TauCeti.ComplexProjectiveSpace.torusBorelInclusion_totalSpaceMap`).
+inclusion `(CPⁿ)^ι → (CPⁿ⁺¹)^ι`, commuting with the fibre inclusions
+(`TauCeti.ComplexProjectiveSpace.torusBorelInclusion_comp_torusBorelFiberInclusion`) and with the
+maps induced by equivariant maps
+(`TauCeti.ComplexProjectiveSpace.torusBorelInclusion_totalSpaceMap`).
 
 For the rank-zero torus (`ι` empty) the model `(CPⁿ)^ι` is a point and the Borel construction is
 `M` itself (`TauCeti.ComplexProjectiveSpace.torusBorelHomeomorphOfIsEmpty`).
@@ -56,6 +61,8 @@ is constructed here.
 * `TauCeti.ComplexProjectiveSpace.TorusBorel ι n M`: the Borel construction `ETₙ ×_T M`, as a
   bundle over `(CPⁿ)^ι` with fibre `M`.
 * `TauCeti.ComplexProjectiveSpace.torusBorelMk x v`: the class `[x, v]`.
+* `TauCeti.ComplexProjectiveSpace.torusBorelFiberInclusion M x`: the fibre inclusion
+  `v ↦ [x, v]`, as a continuous map.
 * `TauCeti.ComplexProjectiveSpace.torusBorelInclusion ι n M`: the stage inclusion
   `ETₙ ×_T M → ETₙ₊₁ ×_T M`.
 * `TauCeti.ComplexProjectiveSpace.torusBorelHomeomorphOfIsEmpty`: the Borel construction for the
@@ -77,9 +84,8 @@ open Bundle Metric MulOpposite Set Topology TauCeti.AssociatedBundle
 
 namespace TauCeti.ComplexProjectiveSpace
 
-/-- The total space `(S²ⁿ⁺¹)^ι` of the finite torus model, with the right action of the torus. -/
-local notation "ET" ι:max n:max => LeftToRightAction (ι → sphere (0 : ℂ) 1)
-  (ι → sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1)
+/-- The total space `(S²ⁿ⁺¹)^ι` of the finite torus model. -/
+local notation "ET" ι:max n:max => ι → sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1
 
 variable (ι : Type*) [Finite ι] (n : ℕ) (M : Type*) [TopologicalSpace M]
   [MulAction (ι → sphere (0 : ℂ) 1) M] [ContinuousSMul (ι → sphere (0 : ℂ) 1) M]
@@ -114,7 +120,7 @@ theorem torusBorelMk_proj (x : ET ι n) (v : M) :
     (torusBorelMk x v).proj = torusModelProj ι n x :=
   (rfl)
 
-/-- **Invariance under the diagonal action.** For the right action `x · t = t⁻¹ • x` of
+/-- **Invariance under the diagonal action.** For the right action `x · t = t • x` of
 the torus on the finite torus model, `[x · t, v] = [x, t • v]`. -/
 @[simp]
 theorem torusBorelMk_op_smul (t : ι → sphere (0 : ℂ) 1) (x : ET ι n) (v : M) :
@@ -184,6 +190,26 @@ theorem continuous_torusBorelMk :
     Continuous fun xv : ET ι n × M ↦ torusBorelMk xv.1 xv.2 :=
   isOpenQuotientMap_torusBorelMk.continuous
 
+variable (M) in
+/-- The inclusion `v ↦ [x, v]` of `M` in the Borel construction `ETₙ ×_T M` as its fibre over the
+image of `x` in `(CPⁿ)^ι`: the fibre inclusion of `x`, read as a frame of the finite torus model. -/
+def torusBorelFiberInclusion (x : ET ι n) : C(M, TotalSpace M (TorusBorel ι n M)) :=
+  fiberInclusion (ι → sphere (0 : ℂ) 1) M ⟨torusModelProj ι n x, ⟨x, rfl⟩⟩
+
+/-- The fibre inclusion of `x` sends `v` to the class `[x, v]`. -/
+@[simp]
+theorem torusBorelFiberInclusion_apply (x : ET ι n) (v : M) :
+    torusBorelFiberInclusion M x v = torusBorelMk x v := by
+  rw [torusBorelFiberInclusion, fiberInclusion_apply]
+  exact (torusBorelMk_val ⟨x, rfl⟩ v).symm
+
+/-- The inclusion `v ↦ [x, v]` is the fibre inclusion of the frame `x` of the finite torus model,
+the point of the total space of its fibres corresponding to `x`. -/
+theorem torusBorelFiberInclusion_eq_fiberInclusion (x : ET ι n) :
+    torusBorelFiberInclusion M x = fiberInclusion (ι → sphere (0 : ℂ) 1) M
+      ((MapFiber.totalSpaceHomeomorph (ι → sphere (0 : ℂ) 1) (torusModelProj ι n)).symm x) := by
+  rw [MapFiber.totalSpaceHomeomorph_symm_apply, torusBorelFiberInclusion]
+
 /-- **Naturality of the Borel construction.** The map `[x, v] ↦ [x, h v]` induced by an equivariant
 map `h : M → N` sends the class `[x, v]` to `[x, h v]`; in particular it commutes with the
 inclusions `v ↦ [x, v]` of the fibres. -/
@@ -195,24 +221,6 @@ theorem totalSpaceMap_torusBorelMk {N : Type*} [TopologicalSpace N]
   rw [torusBorelMk, torusBorelMk, totalSpaceMap_mk]
 
 /-! ### The stage inclusions -/
-
-/-- The inclusion of finite torus models, as a map of principal bundles over the coordinatewise
-inclusion `(CPⁿ)^ι → (CPⁿ⁺¹)^ι`. -/
-private def torusModelInclusionFiber (b : ι → ComplexProjectiveSpace n)
-    (x : MapFiber (torusModelProj ι n) b) :
-    MapFiber (torusModelProj ι (n + 1)) (ContinuousMap.piMap (fun _ : ι ↦ inclusion n) b) :=
-  ⟨torusModelInclusion ι n x.val, by
-    rw [torusModelProj_torusModelInclusion, x.property, ContinuousMap.coe_piMap]
-    ext i
-    rw [Pi.map_apply]⟩
-
-omit [Finite ι] in
-private theorem torusModelInclusionFiber_op_smul (b : ι → ComplexProjectiveSpace n)
-    (x : MapFiber (torusModelProj ι n) b) (t : ι → sphere (0 : ℂ) 1) :
-    torusModelInclusionFiber b (op t • x) = op t • torusModelInclusionFiber b x :=
-  Subtype.ext <| by
-    simp only [torusModelInclusionFiber, coe_torusModelFiberAction_smul,
-      torusModelInclusion_op_smul]
 
 variable (ι n M) in
 /-- The **stage inclusion** `ETₙ ×_T M → ETₙ₊₁ ×_T M` of finite Borel constructions,
@@ -229,7 +237,17 @@ inclusion of finite torus models; in particular it commutes with the inclusions 
 theorem torusBorelInclusion_torusBorelMk (x : ET ι n) (v : M) :
     torusBorelInclusion ι n M (torusBorelMk x v) = torusBorelMk (torusModelInclusion ι n x) v := by
   rw [torusBorelInclusion, torusBorelMk, totalSpaceBaseMap_mk]
+  rw [← coe_torusModelInclusionFiber (torusModelProj ι n x) ⟨x, rfl⟩]
   exact (torusBorelMk_val (torusModelInclusionFiber _ ⟨x, rfl⟩) v).symm
+
+/-- The stage inclusion commutes with the fibre inclusions: it sends the fibre `v ↦ [x, v]` of
+`ETₙ ×_T M` to the fibre `v ↦ [x, v]` of `ETₙ₊₁ ×_T M` over the image of `x` in `(S²ⁿ⁺³)^ι`. -/
+theorem torusBorelInclusion_comp_torusBorelFiberInclusion (x : ET ι n) :
+    torusBorelInclusion ι n M ∘ torusBorelFiberInclusion M x =
+      torusBorelFiberInclusion M (torusModelInclusion ι n x) := by
+  ext1 v
+  rw [Function.comp_apply, torusBorelFiberInclusion_apply, torusBorelFiberInclusion_apply,
+    torusBorelInclusion_torusBorelMk]
 
 /-- The stage inclusion lies over the coordinatewise inclusion `(CPⁿ)^ι → (CPⁿ⁺¹)^ι`. -/
 @[simp]
@@ -238,25 +256,6 @@ theorem torusBorelInclusion_proj (z : TotalSpace M (TorusBorel ι n M)) :
   rw [torusBorelInclusion, totalSpaceBaseMap_proj, ContinuousMap.coe_piMap]
   ext i
   rw [Pi.map_apply]
-
-omit [Finite ι] in
-/-- The inclusion of finite torus models is continuous as a map of the total spaces of their
-fibres. -/
-private theorem continuous_torusModelInclusionFiber :
-    Continuous fun x : TotalSpace (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n)) ↦
-      TotalSpace.mk' (ι → sphere (0 : ℂ) 1) (ContinuousMap.piMap (fun _ : ι ↦ inclusion n) x.proj)
-        (torusModelInclusionFiber x.proj x.snd) := by
-  have h : (fun x : TotalSpace (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n)) ↦
-      TotalSpace.mk' (ι → sphere (0 : ℂ) 1) (ContinuousMap.piMap (fun _ : ι ↦ inclusion n) x.proj)
-        (torusModelInclusionFiber x.proj x.snd)) =
-      (MapFiber.totalSpaceHomeomorph _ (torusModelProj ι (n + 1))).symm ∘
-        torusModelInclusion ι n ∘ MapFiber.totalSpaceHomeomorph _ (torusModelProj ι n) := by
-    funext x
-    apply (MapFiber.totalSpaceHomeomorph (ι → sphere (0 : ℂ) 1)
-      (torusModelProj ι (n + 1))).injective
-    simp [torusModelInclusionFiber]
-  rw [h]
-  fun_prop
 
 /-- The stage inclusion of finite Borel constructions is continuous. -/
 @[fun_prop]

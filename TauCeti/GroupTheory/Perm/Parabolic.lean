@@ -278,6 +278,13 @@ theorem mem_levelParabolicSet {f : Fin n → α} {i : Fin (n - 1)} :
     i ∈ levelParabolicSet f ↔ f (strand i) = f (strandSucc i) :=
   Iff.rfl
 
+/-- Membership in `TauCeti.levelParabolicSet f`, with the letters `i + 1` and `i` written as
+elements of `Fin n`. -/
+theorem mem_levelParabolicSet_iff_mk {f : Fin n → α} {i : Fin (n - 1)} :
+    i ∈ levelParabolicSet f ↔ f ⟨i + 1, by omega⟩ = f ⟨i, by omega⟩ := by
+  rw [mem_levelParabolicSet, eq_comm, show strand i = ⟨i, by omega⟩ from Fin.ext (val_strand i),
+    show strandSucc i = ⟨i + 1, by omega⟩ from Fin.ext (val_strandSucc i)]
+
 /-- Composing with an injective map does not change the level indices. -/
 @[simp]
 theorem levelParabolicSet_comp {g : α → β} (hg : Function.Injective g) (f : Fin n → α) :

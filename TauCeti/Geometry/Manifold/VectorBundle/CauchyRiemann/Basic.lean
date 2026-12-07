@@ -817,10 +817,7 @@ theorem SmoothAlmostComplexStructure.isZeroOneForm_ofComplexManifold_iff {x : M}
   isZeroOneForm_iff.trans (forall_congr' fun v ↦ by
     -- The tangent space at `x` is `ℂ`; restate `v` as a complex number.
     obtain ⟨w, rfl⟩ : ∃ w : ℂ, w = v := ⟨v, rfl⟩
-    have hJ : (ofComplexManifold ℂ M).toEndomorphism x w = Complex.I • w :=
-      ofComplexManifold_apply x w
-    beta_reduce
-    rw [hJ])
+    simp only [toEndomorphism_ofComplexManifold_apply])
 
 omit [∀ x, IsScalarTower ℝ ℂ (V x)] in
 /-- On a complex curve, the almost complex structure is multiplication by `i` on every tangent

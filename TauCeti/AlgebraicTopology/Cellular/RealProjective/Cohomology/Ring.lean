@@ -63,10 +63,13 @@ For `N = 0` the only power is `a⁰ = 1`, which is nonzero because pulling back 
 
 ## Main results
 
+* `TauCeti.RealProjectiveSpace.ModTwoCohomology.eq_zero_of_lt`: `Hᵈ(RPᴺ; 𝔽₂) = 0` for `N < d`.
 * `TauCeti.RealProjectiveSpace.span_singleton_eq_top_iff`: for `N ≥ 1`, `a` spans `H¹(RPᴺ; 𝔽₂)`
   exactly when `a ≠ 0`.
 * `TauCeti.RealProjectiveSpace.of_one_pow_ne_zero`: `aᵈ ≠ 0` for `d ≤ N`.
 * `TauCeti.RealProjectiveSpace.of_one_pow_eq_zero_iff`: `aᵈ = 0` exactly when `N < d`.
+* `TauCeti.RealProjectiveSpace.span_singularCohomologyPow_eq_top`: the cup power `aᵈ`
+  (`TopCat.singularCohomologyPow`) spans `Hᵈ(RPᴺ; 𝔽₂)` for `d ≤ N`.
 * `TauCeti.RealProjectiveSpace.singularCohomologyAlgEquiv`:
   `𝔽₂[X] / (X ^ (N + 1)) ≃ₐ[𝔽₂] H*(RPᴺ; 𝔽₂)`, sending `X` to `a`.
 
@@ -96,29 +99,15 @@ abbrev ModTwoCohomology (N d : ℕ) : Type :=
 
 /-! ### Preliminaries -/
 
-/-- The power `aᵈ` of a class of degree one is its own component of degree `d`: the case of
-`DirectSum.of_pow_eq_of_apply` for `RPᴺ`, with the degree `d • 1` of the power rewritten to `d`. -/
-private theorem of_one_pow_eq_of (a : ModTwoCohomology N 1) (d : ℕ) :
-    DirectSum.of (ModTwoCohomology N) 1 a ^ d =
-      DirectSum.of (ModTwoCohomology N) d ((DirectSum.of (ModTwoCohomology N) 1 a ^ d) d) := by
-  have := DirectSum.of_pow_eq_of_apply a d
-  rwa [smul_eq_mul, mul_one] at this
-
-/-- A nonzero power `aᵈ` of a class of degree one has a nonzero component of degree `d`. -/
-private theorem of_one_pow_apply_ne_zero {a : ModTwoCohomology N 1} {d : ℕ}
-    (h : DirectSum.of (ModTwoCohomology N) 1 a ^ d ≠ 0) :
-    (DirectSum.of (ModTwoCohomology N) 1 a ^ d) d ≠ 0 := fun h0 ↦
-  h (by rw [of_one_pow_eq_of, h0, map_zero])
-
 /-- The cohomology `Hᵈ(RPᴺ; 𝔽₂)` vanishes above the dimension `N`. The unit `𝟙_` of
 `ModuleCat (ZMod 2)` is by definition `ModuleCat.of (ZMod 2) (ZMod 2)`, the coefficient ring of
 `TauCeti.RealProjectiveSpace.subsingleton_singularCohomology_of_lt`. -/
-private theorem ModTwoCohomology.eq_zero_of_lt {d : ℕ} (hd : N < d) (x : ModTwoCohomology N d) :
+theorem ModTwoCohomology.eq_zero_of_lt {d : ℕ} (hd : N < d) (x : ModTwoCohomology N d) :
     x = 0 :=
   (subsingleton_singularCohomology_of_lt (k := ZMod 2) (.inl (by decide)) _ hd).elim x 0
 
 /-- The cohomology of `RPᴺ` with coefficients in `𝔽₂` is one-dimensional in every degree `d ≤ N`. -/
-private theorem finrank_singularCohomology {d : ℕ} (hd : d ≤ N) :
+theorem finrank_modTwoCohomology {d : ℕ} (hd : d ≤ N) :
     finrank (ZMod 2) (ModTwoCohomology N d) = 1 := by
   have := finrank_singularCohomology_of_two_eq_zero (N := N) (k := ZMod 2) (by decide) d
   rwa [ite_eq_left_iff.2 (fun h ↦ absurd hd h)] at this
@@ -127,14 +116,14 @@ private theorem finrank_singularCohomology {d : ℕ} (hd : d ≤ N) :
 private theorem exists_ne_zero (hN : 1 ≤ N) :
     ∃ a : ModTwoCohomology N 1, a ≠ 0 := by
   have := Module.nontrivial_of_finrank_pos (R := ZMod 2)
-    ((finrank_singularCohomology (N := N) hN).symm ▸ Nat.one_pos)
+    ((finrank_modTwoCohomology (N := N) hN).symm ▸ Nat.one_pos)
   exact exists_ne 0
 
 /-- For `N ≥ 1`, a class `a ∈ H¹(RPᴺ; 𝔽₂)` spans this one-dimensional group exactly when it is
 nonzero. -/
 theorem span_singleton_eq_top_iff (hN : 1 ≤ N) {a : ModTwoCohomology N 1} :
     Submodule.span (ZMod 2) {a} = ⊤ ↔ a ≠ 0 :=
-  span_singleton_eq_top_iff_ne_zero_of_finrank_eq_one (finrank_singularCohomology hN) a
+  span_singleton_eq_top_iff_ne_zero_of_finrank_eq_one (finrank_modTwoCohomology hN) a
 
 /-! ### Restriction along `RPⁿ ⊆ RPⁿ⁺¹` -/
 
@@ -176,9 +165,9 @@ private theorem of_one_pow_inclusion_ne_zero (n : ℕ)
     (hd : d ≤ n) (h : DirectSum.of (ModTwoCohomology (n + 1)) 1 a ^ d ≠ 0) :
     DirectSum.of (ModTwoCohomology n) 1
       (TopCat.singularCohomologyMap (TopCat.ofHom (inclusion n)) 1 a) ^ d ≠ 0 := by
-  rw [← singularCohomologyAlgHom_inclusion_of_one_pow, of_one_pow_eq_of,
+  rw [← singularCohomologyAlgHom_inclusion_of_one_pow, of_one_pow_eq_of_apply,
     TopCat.singularCohomologyAlgHom_of]
-  rw [of_one_pow_eq_of] at h
+  rw [of_one_pow_eq_of_apply] at h
   refine fun h' ↦ h ?_
   rw [injective_singularCohomologyMap_inclusion n hd
     ((DirectSum.of_injective d).eq_iff.1 (h'.trans (map_zero _).symm) |>.trans (map_zero _).symm),
@@ -236,12 +225,14 @@ private theorem of_one_pow_self_ne_zero_of_odd :
       of_one_pow_ne_zero_of_inclusion (M + 1) (of_one_pow_ne_zero_of_inclusion M
         (of_one_pow_self_ne_zero_of_odd hM ha₀))
     -- Duality pairs the nonzero class `aᴹ` with a class of degree two, a multiple of `a²`.
-    obtain ⟨z, hz⟩ := exists_singularCup_ne_zero_of_odd hN rfl (of_one_pow_apply_ne_zero hpow)
+    obtain ⟨z, hz⟩ := exists_singularCup_ne_zero_of_odd hN rfl
+      (y := TopCat.singularCohomologyPow a M (mul_one M)) (fun h0 ↦
+        hpow (by rw [← TopCat.of_singularCohomologyPow a M (mul_one M), h0, map_zero]))
     have hsq : (TopCat.of (RealProjectiveSpace (M + 2))).singularCup (ZMod 2) (λ_ _).inv
         (λ_ _).hom 1 1 2 rfl a a ≠ 0 :=
       fun h0 ↦ ha ((singularCup_self_eq_zero_iff (by omega)).1 h0)
     obtain ⟨c, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' (K := ZMod 2) _ hsq).1
-      (finrank_singularCohomology (N := M + 2) (by omega)) z
+      (finrank_modTwoCohomology (N := M + 2) (by omega)) z
     have hx2 : DirectSum.of (ModTwoCohomology (M + 2)) 2
         ((TopCat.of (RealProjectiveSpace (M + 2))).singularCup (ZMod 2) (λ_ _).inv (λ_ _).hom
           1 1 2 rfl a a) = DirectSum.of (ModTwoCohomology (M + 2)) 1 a ^ 2 :=
@@ -249,12 +240,12 @@ private theorem of_one_pow_self_ne_zero_of_odd :
     -- So `aᴹ ⌣ (c • a²) = c • a^(M + 2)` is nonzero.
     have hprod : DirectSum.of (ModTwoCohomology (M + 2)) (M + 2)
         ((TopCat.of (RealProjectiveSpace (M + 2))).singularCup (ZMod 2) (λ_ _).inv (λ_ _).hom
-          M 2 (M + 2) rfl ((DirectSum.of (ModTwoCohomology (M + 2)) 1 a ^ M) M)
+          M 2 (M + 2) rfl (TopCat.singularCohomologyPow a M (mul_one M))
           (c • (TopCat.of (RealProjectiveSpace (M + 2))).singularCup (ZMod 2) (λ_ _).inv
             (λ_ _).hom 1 1 2 rfl a a)) =
         c • DirectSum.of (ModTwoCohomology (M + 2)) 1 a ^ (M + 2) := by
-      rw [← TopCat.of_mul_of_singularCohomology, ← of_one_pow_eq_of, DirectSum.of_smul, hx2,
-        mul_smul_comm, ← pow_add]
+      rw [← TopCat.of_mul_of_singularCohomology, TopCat.of_singularCohomologyPow, DirectSum.of_smul,
+        hx2, mul_smul_comm, ← pow_add]
     intro h0
     rw [h0, smul_zero] at hprod
     exact hz ((DirectSum.of_injective (M + 2)).eq_iff.1 (hprod.trans (map_zero _).symm))
@@ -306,13 +297,28 @@ of `RPᴺ` does. -/
 theorem of_one_pow_eq_zero
     (a : ModTwoCohomology N 1) {d : ℕ} (hd : N < d) :
     DirectSum.of (ModTwoCohomology N) 1 a ^ d = 0 := by
-  rw [of_one_pow_eq_of, ModTwoCohomology.eq_zero_of_lt hd ((DirectSum.of _ 1 a ^ d) d), map_zero]
+  rw [of_one_pow_eq_of_apply, ModTwoCohomology.eq_zero_of_lt hd ((DirectSum.of _ 1 a ^ d) d),
+    map_zero]
 
 /-- For a class `a` spanning `H¹(RPᴺ; 𝔽₂)`, the power `aᵈ` vanishes exactly when `d > N`. -/
 theorem of_one_pow_eq_zero_iff
     {a : ModTwoCohomology N 1} (ha : Submodule.span (ZMod 2) {a} = ⊤) {d : ℕ} :
     DirectSum.of (ModTwoCohomology N) 1 a ^ d = 0 ↔ N < d :=
   ⟨fun h ↦ not_le.1 fun hd ↦ of_one_pow_ne_zero ha hd h, of_one_pow_eq_zero a⟩
+
+/-- On `RPᴺ`, the cup powers `aᵈ` of a class `a` spanning `H¹(RPᴺ; 𝔽₂)` are nonzero for `d ≤ N`. -/
+theorem singularCohomologyPow_ne_zero {a : ModTwoCohomology N 1}
+    (ha : Submodule.span (ZMod 2) {a} = ⊤) {d : ℕ} (hd : d ≤ N) :
+    TopCat.singularCohomologyPow a d (mul_one d) ≠ 0 := fun h ↦
+  of_one_pow_ne_zero ha hd (by rw [← TopCat.of_singularCohomologyPow a d (mul_one d), h, map_zero])
+
+/-- On `RPᴺ`, the cup power `aᵈ` of a class `a` spanning `H¹(RPᴺ; 𝔽₂)` spans `Hᵈ(RPᴺ; 𝔽₂)` for
+`d ≤ N`. -/
+theorem span_singularCohomologyPow_eq_top {a : ModTwoCohomology N 1}
+    (ha : Submodule.span (ZMod 2) {a} = ⊤) {d : ℕ} (hd : d ≤ N) :
+    Submodule.span (ZMod 2) {TopCat.singularCohomologyPow a d (mul_one d)} = ⊤ :=
+  (span_singleton_eq_top_iff_ne_zero_of_finrank_eq_one (finrank_modTwoCohomology hd) _).2
+    (singularCohomologyPow_ne_zero ha hd)
 
 /-! ### The cohomology ring -/
 
@@ -321,20 +327,12 @@ of degree `d ≤ N` is a multiple of `aᵈ`, and there are no classes above degr
 theorem surjective_aeval_of_one
     {a : ModTwoCohomology N 1} (ha : Submodule.span (ZMod 2) {a} = ⊤) :
     Function.Surjective (aeval (R := ZMod 2) (DirectSum.of (ModTwoCohomology N) 1 a)) := by
-  intro y
-  induction y using DirectSum.induction_on with
-  | zero => exact ⟨0, map_zero _⟩
-  | of d g =>
-    by_cases hd : d ≤ N
-    · obtain ⟨c, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' (K := ZMod 2) _
-        (of_one_pow_apply_ne_zero (of_one_pow_ne_zero ha hd))).1 (finrank_singularCohomology hd) g
-      exact ⟨c • X ^ d, by rw [map_smul, aeval_X_pow, DirectSum.of_smul, ← of_one_pow_eq_of]⟩
-    · rw [ModTwoCohomology.eq_zero_of_lt (not_le.1 hd) g, map_zero]
-      exact ⟨0, map_zero _⟩
-  | add y z hy hz =>
-    obtain ⟨p, rfl⟩ := hy
-    obtain ⟨q, rfl⟩ := hz
-    exact ⟨p + q, map_add _ _ _⟩
+  refine DirectSum.surjective_aeval_of_one fun d ↦ ?_
+  by_cases hd : d ≤ N
+  · exact (span_singleton_eq_top_iff_ne_zero_of_finrank_eq_one (finrank_modTwoCohomology hd)
+      _).2 (of_one_pow_apply_ne_zero (of_one_pow_ne_zero ha hd))
+  · exact eq_top_iff.2 fun x _ ↦
+      ModTwoCohomology.eq_zero_of_lt (not_le.1 hd) x ▸ Submodule.zero_mem _
 
 /-- The relations among the powers of a class `a` spanning `H¹(RPᴺ; 𝔽₂)` are the multiples of
 `a ^ (N + 1) = 0`: the kernel of evaluation at `a` is generated by `X ^ (N + 1)`. -/
@@ -354,17 +352,10 @@ theorem ker_aeval_of_one
     have hr : aeval (DirectSum.of (ModTwoCohomology N) 1 a) (p %ₘ X ^ (N + 1)) = 0 := by
       rw [modByMonic_eq_sub_mul_div p (X ^ (N + 1)), map_sub, map_mul, hp, aeval_X_pow,
         of_one_pow_eq_zero a (Nat.lt_succ_self N), zero_mul, sub_zero]
-    -- Reading off the component of degree `d ≤ N` of `∑ i, rᵢ • aⁱ` gives `r_d • aᵈ = 0`.
     ext d
     rw [coeff_zero]
     by_cases hd : d ≤ N
-    · have hc := congrArg (fun x ↦ x d) hr
-      simp only [aeval_eq_sum_range' hdeg, DirectSum.sum_apply, DirectSum.smul_apply,
-        DirectSum.zero_apply] at hc
-      rw [Finset.sum_eq_single d (fun i _ hi ↦ by
-          rw [of_one_pow_eq_of a i, DirectSum.of_eq_of_ne _ _ _ (Ne.symm hi), smul_zero])
-        (fun h ↦ absurd (Finset.mem_range.2 (Nat.lt_succ_of_le hd)) h)] at hc
-      exact (smul_eq_zero.1 hc).resolve_right (of_one_pow_apply_ne_zero (of_one_pow_ne_zero ha hd))
+    · exact DirectSum.coeff_eq_zero_of_aeval_of_one_eq_zero hr (of_one_pow_ne_zero ha hd)
     · exact coeff_eq_zero_of_natDegree_lt (by omega)
   · rintro ⟨q, rfl⟩
     rw [map_mul, aeval_X_pow, of_one_pow_eq_zero a (Nat.lt_succ_self N), zero_mul]

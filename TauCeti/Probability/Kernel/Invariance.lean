@@ -16,6 +16,7 @@ import TauCeti.Probability.Kernel.Composition.Power
 # Invariant measures and detailed balance for kernels
 
 Every measure is invariant under `Kernel.id`, the zero measure is invariant under every kernel,
+a probability measure is invariant under the constant kernel all of whose rows are that measure,
 and the `κ`-invariant measures are closed under scalar multiplication and binary addition. Holding
 with a fixed weight below one does not change the finite invariant measures: a kernel that stays
 put with weight `a` and otherwise moves by `κ` with weight `1 - a` has the same ones as `κ`.
@@ -37,7 +38,9 @@ satisfies it exactly when `f` is an involution preserving the singleton masses o
 
 On a general measurable space, a measure `μ` invariant under a Markov kernel `κ` makes the
 averaging operator `f ↦ (x ↦ ∫ y, f y ∂κ x)` a contraction of every `L^p(μ)` with `1 ≤ p ≤ ∞`,
-and it preserves `μ`-integrals: `∫ x, ∫ y, f y ∂κ x ∂μ = ∫ x, f x ∂μ`.
+and it preserves `μ`-integrals: `∫ x, ∫ y, f y ∂κ x ∂μ = ∫ x, f x ∂μ`. A measurable map that
+sends the rows of `κ` to the rows of a kernel `η` sends `κ`-invariant measures to `η`-invariant
+measures.
 
 On a finite space, a finite invariant measure also satisfies the balance equation in real masses,
 `∑ x, π.real {x} * (κ x).real {y} = π.real {y}`. Summed against weights `w` on the target
@@ -55,6 +58,8 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
   `ProbabilityTheory.Kernel.Invariant.smul`, `ProbabilityTheory.Kernel.Invariant.add`:
   invariance under `Kernel.id` and closure of `κ`-invariant measures under `0`, scalar
   multiples, and binary sums.
+* `ProbabilityTheory.Kernel.invariant_const`: a probability measure is invariant under the
+  constant kernel with that measure as its rows.
 * `ProbabilityTheory.Kernel.invariant_iff_of_apply_eq_smul_dirac_add_smul`: a kernel that
   stays put with weight `a` and otherwise moves by `κ` has the same finite invariant measures
   as `κ`.
@@ -62,6 +67,8 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
   `ProbabilityTheory.Kernel.Invariant.eLpNorm_integral_le_eLpNorm`: averaging against a kernel
   preserves the integrals of an invariant measure and contracts its `L^p` seminorms for
   `1 ≤ p`.
+* `ProbabilityTheory.Kernel.Invariant.map_of_map_apply`: a measurable map intertwining two
+  kernels transports invariant measures.
 * `ProbabilityTheory.Kernel.invariant_iff_singleton`: invariance as a balance equation at
   each state.
 * `ProbabilityTheory.Kernel.Invariant.sum_measureReal_mul_measureReal`: on a finite space, the
@@ -114,6 +121,13 @@ theorem Invariant.id (μ : Measure α) : Kernel.id.Invariant μ :=
 @[simp]
 theorem Invariant.zero (κ : Kernel α α) : κ.Invariant 0 :=
   Measure.bind_zero_left κ
+
+/-- A probability measure `μ` is invariant under the constant kernel all of whose rows are `μ`,
+the kernel of independent draws from `μ`. -/
+@[simp]
+theorem invariant_const (μ : Measure α) [IsProbabilityMeasure μ] :
+    (Kernel.const α μ).Invariant μ := by
+  rw [Invariant, Measure.const_comp, measure_univ, one_smul]
 
 /-- Scalar multiples of a `κ`-invariant measure remain `κ`-invariant. -/
 theorem Invariant.smul {κ : Kernel α α} {μ : Measure α} (h : κ.Invariant μ) (c : ℝ≥0∞) :
@@ -221,6 +235,15 @@ theorem Invariant.compProd_prod_compl_comm {κ : Kernel α α} [IsMarkovKernel �
       ← Set.union_prod, Set.union_compl_self, Set.univ_prod, ← Measure.snd_apply hA,
       Measure.snd_compProd, hπ.def]
   exact (ENNReal.add_right_inj (measure_ne_top _ _)).1 (hout.trans hin.symm)
+
+/-- A measurable map `f` that sends every row `κ x` to the row `η (f x)` sends `κ`-invariant
+measures to `η`-invariant measures. -/
+theorem Invariant.map_of_map_apply {β : Type*} [MeasurableSpace β] {κ : Kernel α α}
+    {η : Kernel β β} {μ : Measure α} {f : α → β} (hf : Measurable f)
+    (h : ∀ x, (κ x).map f = η (f x)) (hμ : κ.Invariant μ) : η.Invariant (μ.map f) := by
+  rw [Invariant, Measure.bind_map hf.aemeasurable η.aemeasurable]
+  simp_rw [← h]
+  rw [← Measure.map_bind κ.aemeasurable hf.aemeasurable, hμ]
 
 end Basic
 

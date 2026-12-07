@@ -12,7 +12,7 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.FieldTheory.Minpoly.Field
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Data.Nat.Prime.Basic
-import TauCeti.FieldTheory.Finite.MinpolyOrbit
+import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 import TauCeti.RingTheory.RootsOfUnity.MinimalPeriod
 
 /-!
@@ -24,7 +24,7 @@ when `2 ∣ n`), and `ξ` is a primitive `(q ^ n - 1)`-th root of unity in an in
 `n` over `k`. This combines `IsPrimitiveRoot.minimalPeriod_pow_prime_pow` from
 `TauCeti.RingTheory.RootsOfUnity.MinimalPeriod` with `TauCeti.FiniteField.pow_card_pow_eq_self_iff`
 and `TauCeti.FiniteField.pow_card_pow_natDegree_minpoly` from
-`TauCeti.FieldTheory.Finite.MinpolyOrbit`.
+`TauCeti.FieldTheory.Finite.Minpoly.Orbit`.
 
 ## Main results
 
@@ -36,7 +36,7 @@ Adapted from grh-lean (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyri
 Anthropic PBC), `src/Lib/LocalGL/Green/LabelCharacters.lean`
 (`New.injOn_Iio_pow_card_pow_of_isPrimitiveRoot`), generalized to arbitrary `n` whose prime factors
 `r` divide `q - 1` (with `4 ∣ q - 1` if `2 ∣ n`) and connected to `minpoly` via
-`TauCeti.FieldTheory.Finite.MinpolyOrbit`.
+`TauCeti.FieldTheory.Finite.Minpoly.Orbit`.
 -/
 
 public section

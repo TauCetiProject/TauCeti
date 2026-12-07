@@ -7,12 +7,14 @@ module
 
 public import Mathlib.Algebra.Module.ZLattice.Basic
 public import TauCeti.Analysis.Complex.AppellHumbert.Positive
+public import TauCeti.Analysis.Complex.AppellHumbert.Restrict
 public import TauCeti.NumberTheory.NumberField.CMField.PELData
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor
 public import TauCeti.NumberTheory.NumberField.CMType.PeriodMap
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Algebra.Module.ZLattice.BilinFormDual
+import TauCeti.Analysis.Complex.AppellHumbert.SelfDual
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import TauCeti.NumberTheory.NumberField.RingOfIntegers.Basic
 
@@ -56,12 +58,26 @@ For a subgroup `S ⊆ T_n` let `Λ_S = Q {y ∈ Eⁿ : [y]_g ∈ S}`
   discrete, as it lies in the dual of `Λ_0` for the nondegenerate form `E_B`. In particular
   `Λ_0` and `Λ_Λ` are full lattices, and `#T · Λ_T ⊆ Λ_0`.
 
+**The Appell–Humbert datum `(B, χ_D)`.** Multiplication by `c ∈ E`, carried to `V` through `Q`
+(`TauCeti.PolarizedPeriodMap.scalarAction`), is adjoint to multiplication by `conj c` for `E_B`,
+`E_B (c u, w) = E_B (u, conj c w)`, since the trace form on `Eⁿ` has this property. Let
+`β₁ = #T β - ⌊#T / 2⌋ ∈ 𝓞_E` (`TauCeti.PELData.rescaledBeta`). Then `conj β₁ = 1 - β₁` gives
+`E_B (β₁ u, w) + E_B (u, β₁ w) = E_B (u, w)`, multiplication by `β₁` maps `Λ_S` into itself for
+`S ⊆ T` (as `#T · Λ_T ⊆ Λ_0`), and `E_B (β₁ l, m)` is an integer for `l, m ∈ Λ_Λ` (as `Λ_Λ` is its
+own dual). So for every subgroup `L ⊆ Λ_Λ`, such as `Λ_0`, the form `B` with the canonical
+multiplier `χ_D (l) = exp (πi E_B (β₁ l, l))` of `β₁` is a positive Appell–Humbert datum for `L`
+(`TauCeti.PolarizedPeriodMap.appellHumbertData`). By Frobenius' dimension formula its theta
+functions for the self-dual lattice `Λ_Λ` form a line.
+
 ## Main definitions
 
 * `TauCeti.PolarizedPeriodMap D g ℓ V`: polarized period maps for `g` and `ℓ` onto `V`.
 * `TauCeti.PolarizedPeriodMap.periodPoint`: the map `y ↦ Q y` from `Eⁿ` to `V`.
 * `TauCeti.PolarizedPeriodMap.latticeOver`: the lattice `Λ_S` over a subgroup `S ⊆ T_n`.
 * `TauCeti.PolarizedPeriodMap.periodLattice`: the period lattice `Λ_0`.
+* `TauCeti.PolarizedPeriodMap.scalarAction`: multiplication by `c ∈ E` on `V`.
+* `TauCeti.PolarizedPeriodMap.appellHumbertData`: the Appell–Humbert datum `(B, χ_D)` for a
+  subgroup of `Λ_Λ`.
 
 ## Main results
 
@@ -77,6 +93,15 @@ For a subgroup `S ⊆ T_n` let `Λ_S = Q {y ∈ Eⁿ : [y]_g ∈ S}`
   `TauCeti.PolarizedPeriodMap.isZLattice_latticeOver`: for `S ⊆ T`, `Λ_S` is a full lattice.
 * `TauCeti.PolarizedPeriodMap.natCard_nsmul_mem_periodLattice`: `#S · Λ_S ⊆ Λ_0`; in particular
   `#T · Λ_T ⊆ Λ_0`.
+* `TauCeti.PolarizedPeriodMap.riemannForm_scalarAction_left`: `E_B (c u, w) = E_B (u, conj c w)`.
+* `TauCeti.PolarizedPeriodMap.riemannForm_scalarAction_rescaledBeta_add_eq_self`:
+  `E_B (β₁ u, w) + E_B (u, β₁ w) = E_B (u, w)`.
+* `TauCeti.PolarizedPeriodMap.scalarAction_rescaledBeta_mem_latticeOver`: for `S ⊆ T`,
+  `β₁ Λ_S ⊆ Λ_S`.
+* `TauCeti.PolarizedPeriodMap.semichar_appellHumbertData_apply`:
+  `χ_D (l) = exp (πi E_B (β₁ l, l))`.
+* `TauCeti.PolarizedPeriodMap.finrank_thetaSpace_appellHumbertData_lagrangian`: the theta
+  functions of `(B, χ_D)` for `Λ_Λ` form a line.
 
 ## References
 
@@ -88,7 +113,12 @@ For a subgroup `S ⊆ T_n` let `Λ_S = Q {y ∈ Eⁿ : [y]_g ∈ S}`
   `New.ThetaTori.PeriodMap.dualLattice_inf_latticeOver_top`,
   `New.ThetaTori.PeriodMap.dualLattice_le_latticeOver_top`,
   `New.ThetaTori.PeriodMap.dualLattice_periodLattice`,
-  `New.ThetaTori.PeriodMap.card_nsmul_mem_periodLattice`); Apache 2.0, Copyright 2026 Anthropic,
+  `New.ThetaTori.PeriodMap.card_nsmul_mem_periodLattice`, `New.ThetaTori.PeriodMap.intAction`,
+  `New.ThetaTori.PeriodMap.intAction_mem_periodLattice`,
+  `New.ThetaTori.PeriodMap.intAction_rescaledBeta_mem_latticeOver`,
+  `New.ThetaTori.PeriodMap.riemannForm_intAction_rescaledBeta`,
+  `New.ThetaTori.PeriodMap.multiplier`, `New.ThetaTori.PeriodMap.isAppellHumbert_of_le`,
+  `New.ThetaTori.PeriodMap.exists_generator_thetaSpace`); Apache 2.0, Copyright 2026 Anthropic,
   PBC. The definitions follow those declarations, with the rank given by a finite index type, the
   coordinates `Φ → n → ℂ` in place of the infinite places, and the polarization stated on `Eⁿ`.
 -/
@@ -98,7 +128,7 @@ public section
 noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing Matrix NumberField TauCeti.GlobalNumberFields
-open scoped NumberField.AdeleRing
+open scoped NumberField.AdeleRing Real
 
 namespace TauCeti
 
@@ -295,6 +325,12 @@ theorem span_periodLattice : Submodule.span ℝ (x.periodLattice : Set V) = ⊤ 
     LinearEquiv.range]
 
 variable (x) in
+/-- The period points `Q y`, `y ∈ Eⁿ`, span `V` over `ℝ`, as they contain the period lattice. -/
+theorem span_range_periodPoint : Submodule.span ℝ (Set.range x.periodPoint) = ⊤ :=
+  eq_top_iff.mpr (x.span_periodLattice.ge.trans (Submodule.span_mono fun _ hu ↦
+    let ⟨y, _, hy⟩ := mem_latticeOver.mp hu; ⟨y, hy⟩))
+
+variable (x) in
 /-- For `S ⊆ T` the lattice `Λ_S` is discrete: it lies in the dual of the period lattice, which is
 discrete as the period lattice spans `V` and the Riemann form of `B` is nondegenerate. -/
 theorem discreteTopology_latticeOver (hS : S ≤ D.dualTorsion) :
@@ -372,6 +408,192 @@ theorem natCard_nsmul_mem_periodLattice {u : V} (hu : u ∈ x.latticeOver S) :
     Nat.card S • u ∈ x.periodLattice := by
   rw [← AddSubgroup.relIndex_bot_left, ← x.relIndex_latticeOver]
   exact AddSubgroup.nsmul_relIndex_mem _ hu
+
+/-! ### Multiplication by elements of `E` -/
+
+variable (x) in
+/-- **Multiplication by `c ∈ E` on `V`**: the continuous complex linear map `Q ∘ c ∘ Q⁻¹`
+(`TauCeti.CMType.IsPeriodMap.scalarAction`), where `c` acts on `(E ⊗ ℝ)ⁿ` as the scalar `c`. -/
+def scalarAction : E →+* V →L[ℂ] V :=
+  haveI := x.periodMap.finiteDimensional
+  haveI := Module.Finite.of_restrictScalars_finite ℝ ℂ V
+  (Module.End.toContinuousLinearMap V).toRingHom.comp x.isPeriodMap.scalarAction
+
+variable (x) in
+/-- Multiplication by `c ∈ E` on `V` corresponds under `Q` to the action of the scalar `c` on
+`(E ⊗ ℝ)ⁿ`. -/
+@[simp]
+theorem scalarAction_periodMap (c : E) (y : Φ → n → ℂ) :
+    x.scalarAction c (x.periodMap y) = x.periodMap (Φ.matrixAction (scalar n c) y) :=
+  -- `x.scalarAction c` is `x.isPeriodMap.scalarAction c`, made continuous
+  x.isPeriodMap.scalarAction_apply c y
+
+variable (x) in
+/-- On period points, multiplication by `c ∈ E` is `Q y ↦ Q (c y)`. -/
+@[simp]
+theorem scalarAction_periodPoint (c : E) (y : n → E) :
+    x.scalarAction c (x.periodPoint y) = x.periodPoint (c • y) := by
+  have h : scalar n c *ᵥ y = c • y := by
+    ext i
+    simp [Matrix.mulVec_diagonal]
+  rw [periodPoint_apply, periodPoint_apply, scalarAction_periodMap,
+    CMType.matrixAction_vecEmbedding, h]
+
+variable (x) in
+/-- **Multiplication by `c ∈ E` is adjoint to multiplication by `conj c`** (`star c`) for the
+Riemann form `E_B` of `B`: `E_B (c u, w) = E_B (u, conj c w)`. -/
+theorem riemannForm_scalarAction_left (c : E) (u w : V) :
+    x.form.riemannForm (x.scalarAction c u) w =
+      x.form.riemannForm u (x.scalarAction (star c) w) := by
+  -- both sides are real bilinear in `(u, w)`, so it suffices to compare them on period points
+  have h : x.form.riemannForm.compl₁₂ ((x.scalarAction c : V →ₗ[ℂ] V).restrictScalars ℝ)
+      LinearMap.id = x.form.riemannForm.compl₂
+        ((x.scalarAction (star c) : V →ₗ[ℂ] V).restrictScalars ℝ) := by
+    refine LinearMap.ext_on_range x.span_range_periodPoint fun y ↦
+      LinearMap.ext_on_range x.span_range_periodPoint fun z ↦ ?_
+    simp only [LinearMap.compl₁₂_apply, LinearMap.compl₂_apply, LinearMap.id_apply,
+      LinearMap.coe_restrictScalars, ContinuousLinearMap.coe_coe, scalarAction_periodPoint]
+    simp only [periodPoint_apply, x.riemannForm_periodMap_vecEmbedding, Matrix.mulVec_smul,
+      dotProduct_smul, smul_eq_mul, star_smul, star_star, smul_dotProduct]
+  simpa using LinearMap.congr_fun₂ h u w
+
+variable (x) in
+/-- `β₁ = #T β - ⌊#T / 2⌋` (`TauCeti.PELData.rescaledBeta`) is an **adjoint half** for the
+Riemann form `E_B` of `B`: `E_B (β₁ u, w) + E_B (u, β₁ w) = E_B (u, w)`, as
+`conj β₁ = 1 - β₁`. -/
+theorem riemannForm_scalarAction_rescaledBeta_add_eq_self (u w : V) :
+    x.form.riemannForm (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) u) w +
+        x.form.riemannForm u (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) w) =
+      x.form.riemannForm u w := by
+  have h : star (algebraMap (𝓞 E) E D.rescaledBeta) = 1 - algebraMap (𝓞 E) E D.rescaledBeta := by
+    rw [IsCMField.star_eq_complexConj, ← map_one (algebraMap (𝓞 E) E), ← map_sub,
+      ← D.conj_rescaledBeta]
+    exact (IsCMField.coe_ringOfIntegersComplexConj (K := E) _).symm
+  rw [riemannForm_scalarAction_left, h]
+  simp only [map_sub, map_one, _root_.sub_apply, one_apply_eq_self, sub_add_cancel]
+
+variable (x) in
+/-- Multiplication by an integer `c ∈ 𝓞_E` maps `Λ_S` into itself when `c S ⊆ S`; for instance it
+maps the period lattice `Λ_0` into itself. -/
+theorem scalarAction_mem_latticeOver (c : 𝓞 E) (hS : ∀ s ∈ S, c • s ∈ S) {u : V}
+    (hu : u ∈ x.latticeOver S) : x.scalarAction (algebraMap (𝓞 E) E c) u ∈ x.latticeOver S := by
+  obtain ⟨y, hy, rfl⟩ := mem_latticeOver.mp hu
+  rw [scalarAction_periodPoint, algebraMap_smul, periodPoint_mem_latticeOver, map_smul]
+  exact hS _ hy
+
+variable (x) in
+/-- For `S ⊆ T`, multiplication by `β₁ = #T β - ⌊#T / 2⌋` maps `Λ_S` into itself. -/
+theorem scalarAction_rescaledBeta_mem_latticeOver (hS : S ≤ D.dualTorsion) {u : V}
+    (hu : u ∈ x.latticeOver S) :
+    x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) u ∈ x.latticeOver S := by
+  have h0 : x.scalarAction (algebraMap (𝓞 E) E D.beta) (Nat.card D.dualTorsion • u) ∈
+      x.periodLattice :=
+    x.scalarAction_mem_latticeOver D.beta
+      (fun s hs ↦ by rw [AddSubgroup.mem_bot.mp hs, smul_zero]; exact zero_mem _)
+      (x.natCard_nsmul_mem_periodLattice (x.latticeOver_mono hS hu))
+  have h : x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) u =
+      x.scalarAction (algebraMap (𝓞 E) E D.beta) (Nat.card D.dualTorsion • u) -
+        (Nat.card D.dualTorsion / 2) • u := by
+    simp [D.rescaledBeta_def, map_nsmul]
+  rw [h]
+  exact sub_mem (x.latticeOver_mono bot_le h0) (nsmul_mem hu _)
+
+variable (x) in
+/-- `E_B (β₁ l, m)` is an integer for `l, m ∈ Λ_Λ`. -/
+theorem exists_riemannForm_scalarAction_rescaledBeta_eq_intCast {l m : V}
+    (hl : l ∈ x.latticeOver D.lagrangian) (hm : m ∈ x.latticeOver D.lagrangian) :
+    ∃ k : ℤ, x.form.riemannForm (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) l) m = k := by
+  have hb := x.scalarAction_rescaledBeta_mem_latticeOver D.lagrangian_le_dualTorsion hl
+  rw [← x.dualSubmodule_latticeOver_lagrangian, LinearMap.BilinForm.mem_dualSubmodule] at hb
+  obtain ⟨k, hk⟩ := Submodule.mem_one.mp (hb m hm)
+  exact ⟨k, by simpa using hk.symm⟩
+
+/-! ### The Appell–Humbert datum `(B, χ_D)` -/
+
+variable (x) in
+/-- **The Appell–Humbert datum `(B, χ_D)`** of a polarized period map, for a subgroup `L ⊆ Λ_Λ`
+such as the period lattice `Λ_0`: the form `B` with the canonical multiplier
+(`TauCeti.AppellHumbertData.ofCanonicalSemichar`) of multiplication by `β₁ = #T β - ⌊#T / 2⌋`,
+`χ_D (l) = exp (πi E_B (β₁ l, l))` (`TauCeti.PolarizedPeriodMap.semichar_appellHumbertData_apply`).
+It is a datum because `β₁` is an adjoint half for `E_B` and `E_B (β₁ l, m)` is an integer for
+`l, m ∈ Λ_Λ`. -/
+def appellHumbertData (L : Submodule ℤ V) (hL : L ≤ x.latticeOver D.lagrangian) :
+    AppellHumbertData L :=
+  AppellHumbertData.ofCanonicalSemichar x.form x.re_form_comm
+    (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta))
+    (fun u w ↦ by
+      simpa only [ContinuousLinearMap.riemannForm_apply] using
+        x.riemannForm_scalarAction_rescaledBeta_add_eq_self u w)
+    fun l m ↦ by
+      simpa only [ContinuousLinearMap.riemannForm_apply] using
+        x.exists_riemannForm_scalarAction_rescaledBeta_eq_intCast (hL l.property) (hL m.property)
+
+variable {L K : Submodule ℤ V} (hL : L ≤ x.latticeOver D.lagrangian)
+
+/-- The form of `(B, χ_D)` is `B`. -/
+@[simp]
+theorem form_appellHumbertData : (x.appellHumbertData L hL).form = x.form :=
+  AppellHumbertData.form_ofCanonicalSemichar ..
+
+/-- The Riemann form of `(B, χ_D)` is the Riemann form `E_B` of `B`. -/
+@[simp]
+theorem riemannForm_appellHumbertData :
+    (x.appellHumbertData L hL).riemannForm = x.form.riemannForm := by
+  rw [AppellHumbertData.riemannForm_eq_form_riemannForm, form_appellHumbertData]
+
+/-- The semicharacter of `(B, χ_D)` is `χ_D (l) = exp (πi E_B (β₁ l, l))`. By definition it is the
+canonical multiplier `exp (πi E_B (l, β₁ l))`; the two agree, as `E_B (β₁ l, l)` is an integer. -/
+@[simp]
+theorem semichar_appellHumbertData_apply (l : L) :
+    (x.appellHumbertData L hL).semichar l = Circle.exp
+      (π * x.form.riemannForm (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) l) l) := by
+  obtain ⟨k, hk⟩ :=
+    x.exists_riemannForm_scalarAction_rescaledBeta_eq_intCast (hL l.property) (hL l.property)
+  -- by definition the semicharacter is the canonical multiplier `exp (πi E_B (l, β₁ l))`
+  have h : (x.appellHumbertData L hL).semichar l = Circle.exp
+      (π * x.form.riemannForm l (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta) l)) := by
+    rw [← riemannForm_appellHumbertData hL]
+    exact AppellHumbertData.semichar_ofCanonicalSemichar_eq_circleExp ..
+  -- which is `exp (-πi k)` for `k = E_B (β₁ l, l)`, and `exp (πi k)² = exp (2πi k) = 1`
+  rw [h, ContinuousLinearMap.riemannForm_swap, hk, mul_neg, Circle.exp_neg]
+  refine inv_eq_of_mul_eq_one_right ?_
+  rw [← Circle.exp_add, ← two_mul, ← mul_assoc, Circle.exp_two_pi_mul_int]
+
+/-- `χ_D (l)² = 1` on `L`. -/
+theorem semichar_appellHumbertData_apply_sq_eq_one (l : L) :
+    (x.appellHumbertData L hL).semichar l ^ 2 = 1 :=
+  AppellHumbertData.semichar_ofCanonicalSemichar_apply_sq_eq_one ..
+
+/-- The theta functions of `(B, χ_D)` are the entire functions fixed by the normalised
+translations `N_l` by `l ∈ L` for `β₁`. -/
+theorem mem_thetaSpace_appellHumbertData_iff {f : V → ℂ} :
+    f ∈ (x.appellHumbertData L hL).thetaSpace ↔ Differentiable ℂ f ∧ ∀ l : L,
+      (x.appellHumbertData L hL).normalizedTranslate
+        (x.scalarAction (algebraMap (𝓞 E) E D.rescaledBeta)) l f = f :=
+  AppellHumbertData.mem_thetaSpace_ofCanonicalSemichar_iff ..
+
+/-- `(B, χ_D)` is positive, as the Riemann form of `B` is. -/
+theorem isPositive_appellHumbertData : (x.appellHumbertData L hL).IsPositive := by
+  rw [AppellHumbertData.isPositive_iff_hasPositiveRiemannForm, form_appellHumbertData]
+  exact x.hasPositiveRiemannForm
+
+/-- The restriction of `(B, χ_D)` for `L` to a subgroup `K ⊆ L` is `(B, χ_D)` for `K`. -/
+@[simp]
+theorem restrict_appellHumbertData (h : K ≤ L) :
+    (x.appellHumbertData L hL).restrict h = x.appellHumbertData K (h.trans hL) :=
+  AppellHumbertData.restrict_ofCanonicalSemichar ..
+
+variable (x) in
+/-- **The theta functions of `(B, χ_D)` for `Λ_Λ` form a line**, as `Λ_Λ` is a full lattice that is
+its own dual for `E_B` (Frobenius' dimension formula). -/
+theorem finrank_thetaSpace_appellHumbertData_lagrangian :
+    Module.finrank ℂ (x.appellHumbertData _ le_rfl).thetaSpace = 1 := by
+  have := x.periodMap.finiteDimensional
+  have := Module.Finite.of_restrictScalars_finite ℝ ℂ V
+  have := x.discreteTopology_latticeOver D.lagrangian_le_dualTorsion
+  have := x.isZLattice_latticeOver D.lagrangian_le_dualTorsion
+  rw [(x.isPositive_appellHumbertData le_rfl).finrank_thetaSpace_eq_one_iff,
+    riemannForm_appellHumbertData, x.dualSubmodule_latticeOver_lagrangian]
 
 end PolarizedPeriodMap
 

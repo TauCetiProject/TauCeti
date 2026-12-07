@@ -43,8 +43,11 @@ the suspended operations are the unsuspended ones, and no homogeneity of the inp
   `TauCeti.IsNonUnitalDGAlgebra.apply_tmul_coaugmentedBarDifferential_subword_of_charTwo`).
 
 These three readings on pure words hold for any linear maps out of the bar bicomodule which agree on
-pure words with given families of multilinear maps. Morphisms of bimodules forget their gradings in
-the same way (`TauCeti.Algebra.Homology.AInfinity.Bimodule.Hom.ForgetGrading`).
+pure words with given families of multilinear maps. Together they read the bar differential of the
+bimodule on pure words through any such map
+(`TauCeti.AInfinityBimodule.apply_barDifferential_tmul_of_tprod_of_charTwo`). Morphisms of
+bimodules and their homotopies forget their gradings in the same way
+(`TauCeti.Algebra.Homology.AInfinity.Bimodule.Hom.ForgetGrading`).
 
 The diagonal bimodule of a DG algebra forgets to the identity type `AA` bimodule
 (`TauCeti.IsNonUnitalDGAlgebra.toUngradedAInfinityBimodule_toBimodule`).
@@ -68,6 +71,9 @@ The diagonal bimodule of a DG algebra forgets to the identity type `AA` bimodule
 * `TauCeti.IsNonUnitalDGAlgebra.sum_apply_counit_smul_tmul_subword_of_charTwo` and
   `TauCeti.IsNonUnitalDGAlgebra.apply_tmul_coaugmentedBarDifferential_subword_of_charTwo`: the bar
   differentials of DG algebras on pure words give the differential and product terms.
+* `TauCeti.AInfinityBimodule.apply_barDifferential_tmul_of_tprod_of_charTwo`: a linear map given on
+  pure words by a family, applied after the bar differential of a bimodule over DG algebras, gives
+  the composite terms of the family after the operations and its differential and product terms.
 * `TauCeti.IsNonUnitalDGAlgebra.toUngradedAInfinityBimodule_toBimodule`: the diagonal bimodule of
   a DG algebra forgets to the algebra as a differential bimodule over itself.
 
@@ -269,6 +275,44 @@ variable {𝒜 : ℤ → Submodule R A} [SetLike.GradedMul 𝒜] [DirectSum.Deco
   {dB : B →ₗ[R] B} {hB : IsNonUnitalDGAlgebra ℬ dB}
   (MM : AInfinityBimodule hA.toAInfinityAlgebra hB.toAInfinityAlgebra M)
 
+/-- **The bar differential of an `A∞` bimodule over DG algebras on pure words**, in characteristic
+two. Let `T` be a linear map out of the bar bicomodule of `M` which on pure words
+`a₁ ⋯ aᵢ ⊗ x ⊗ b₁ ⋯ bⱼ` is the family `F`. Read through `T`, the bar differential of `MM` on
+`a₁ ⋯ aᵢ ⊗ x ⊗ b₁ ⋯ bⱼ` is the sum of the composite terms of `F` after the operations of `MM` and
+the differential and product terms of `F` in the left and in the right inputs. -/
+theorem apply_barDifferential_tmul_of_tprod_of_charTwo [CharP R 2] {N : Type*} [AddCommGroup N]
+    [Module R N] {F : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => A)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => B) (M →ₗ[R] N))}
+    {T : (TensorWords R A ⊗[R] M) ⊗[R] TensorWords R B →ₗ[R] N}
+    (hT : ∀ i j (a : Fin i → A) (b : Fin j → B) (x : M),
+      T ((TensorWords.of R A i (PiTensorProduct.tprod R a) ⊗ₜ x) ⊗ₜ
+        TensorWords.of R B j (PiTensorProduct.tprod R b)) = F i j a b x)
+    (i j : ℕ) (a : Fin i → A) (b : Fin j → B) (x : M) :
+    T (MM.barDifferential ((TensorWords.of R A i (PiTensorProduct.tprod R a) ⊗ₜ x) ⊗ₜ
+        TensorWords.of R B j (PiTensorProduct.tprod R b))) =
+      ungradedBimoduleComp F MM.ungradedAct i j a b x +
+        ungradedStasheffDiff (ungradedBimoduleLeftFamily F j b) dA i a x +
+        ungradedStasheffMul (ungradedBimoduleLeftFamily F j b) i a x +
+        ungradedStasheffDiff (fun n => F i n a) dB j b x +
+        ungradedStasheffMul (fun n => F i n a) j b x := by
+  -- Extend the tuples to families indexed by the naturals, the form taken by the bar differential
+  -- of a DG algebra.
+  obtain ⟨a, rfl⟩ : ∃ a' : ℕ → A, (fun l : Fin i ↦ a' l) = a :=
+    Fin.val_injective.surjective_comp_right a
+  obtain ⟨b, rfl⟩ : ∃ b' : ℕ → B, (fun l : Fin j ↦ b' l) = b :=
+    Fin.val_injective.surjective_comp_right b
+  rw [barDifferential_eq, TensorWords.of_tprod_eq_subword, TensorWords.of_tprod_eq_subword,
+    gradedCoderiv_tmul_subword]
+  simp only [InternalGrading.twistedTuple_eq_self_of_charTwo,
+    InternalGrading.koszulTwist_eq_id_of_charTwo, LinearMap.id_apply, leftTaylor_tmul_subword,
+    TensorProduct.add_tmul, TensorProduct.sum_tmul, map_add, map_sum, Finset.sum_add_distrib,
+    zero_add]
+  have hM := fun i j a b x ↦ MM.taylor_tmul_of_tprod_of_charTwo i j a x b
+  rw [← ungradedBimoduleComp_eq_sum_sum_subword hT hM,
+    hA.sum_apply_counit_smul_tmul_subword_of_charTwo hT,
+    hB.apply_tmul_coaugmentedBarDifferential_subword_of_charTwo hT]
+  abel
+
 /-- In characteristic two, the operations of an `A∞` bimodule over DG algebras satisfy the ungraded
 `A∞` bimodule relation: it is the Taylor component of the square of the bar differential on a pure
 word. -/
@@ -279,27 +323,11 @@ private theorem stasheff_ungradedAct [CharP R 2] (i j : ℕ) (a : Fin i → A) (
         ungradedStasheffMul (ungradedBimoduleLeftFamily MM.ungradedAct j b) i a x +
         ungradedStasheffDiff (fun n => MM.ungradedAct i n a) dB j b x +
         ungradedStasheffMul (fun n => MM.ungradedAct i n a) j b x = 0 := by
-  -- Extend the tuples to families indexed by the naturals, the form taken by the bar differential
-  -- of a DG algebra.
-  obtain ⟨a, rfl⟩ : ∃ a' : ℕ → A, (fun l : Fin i ↦ a' l) = a :=
-    Fin.val_injective.surjective_comp_right a
-  obtain ⟨b, rfl⟩ : ∃ b' : ℕ → B, (fun l : Fin j ↦ b' l) = b :=
-    Fin.val_injective.surjective_comp_right b
-  have h := LinearMap.congr_fun MM.taylor_comp_gradedCoderiv
-    ((TensorWords.of R A i (PiTensorProduct.tprod R fun l : Fin i ↦ a l) ⊗ₜ x) ⊗ₜ
-      TensorWords.of R B j (PiTensorProduct.tprod R fun l : Fin j ↦ b l))
-  rw [LinearMap.comp_apply, LinearMap.zero_apply, TensorWords.of_tprod_eq_subword,
-    TensorWords.of_tprod_eq_subword, gradedCoderiv_tmul_subword] at h
-  simp only [InternalGrading.twistedTuple_eq_self_of_charTwo,
-    InternalGrading.koszulTwist_eq_id_of_charTwo, LinearMap.id_apply, leftTaylor_tmul_subword,
-    TensorProduct.add_tmul, TensorProduct.sum_tmul, map_add, map_sum, Finset.sum_add_distrib,
-    zero_add] at h
-  have hT := fun i j a b x ↦ MM.taylor_tmul_of_tprod_of_charTwo i j a x b
-  rw [← ungradedBimoduleComp_eq_sum_sum_subword hT hT,
-    hA.sum_apply_counit_smul_tmul_subword_of_charTwo hT,
-    hB.apply_tmul_coaugmentedBarDifferential_subword_of_charTwo hT] at h
-  rw [← h]
-  abel
+  have h := LinearMap.congr_fun MM.taylor_comp_barDifferential
+    ((TensorWords.of R A i (PiTensorProduct.tprod R a) ⊗ₜ x) ⊗ₜ
+      TensorWords.of R B j (PiTensorProduct.tprod R b))
+  rwa [LinearMap.comp_apply, LinearMap.zero_apply, MM.apply_barDifferential_tmul_of_tprod_of_charTwo
+    (fun i j a b x ↦ MM.taylor_tmul_of_tprod_of_charTwo i j a x b)] at h
 
 /-! ### The ungraded bimodule -/
 

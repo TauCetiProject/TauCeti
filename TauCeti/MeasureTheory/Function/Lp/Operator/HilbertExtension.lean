@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.Distributions.Gaussian.Real
-public import TauCeti.MeasureTheory.Function.Lp.Operator.TensorExtension
+public import TauCeti.MeasureTheory.Function.Lp.Operator.TensorExtension.Basic
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
@@ -27,7 +27,7 @@ import TauCeti.Probability.HasLaw
 
 Let `1 ≤ p, q < ∞` and let `T : Lᵖ(μ) → L^q(ν)` be a bounded operator between scalar Lebesgue
 spaces over arbitrary measure spaces. Unlike the positive operators of
-`TauCeti.MeasureTheory.Function.Lp.Operator.TensorExtension`, a general `T` need not extend to
+`TauCeti.MeasureTheory.Function.Lp.Operator.TensorExtension.Basic`, a general `T` need not extend to
 Bochner spaces with values in an arbitrary Banach space, but it always extends to Hilbert-valued
 functions (Marcinkiewicz and Zygmund): for every Hilbert space `H` there is a bounded operator
 `T_H : Lᵖ(μ; H) → L^q(ν; H)` with `T_H (φ ⊗ x) = (T φ) ⊗ x`, and

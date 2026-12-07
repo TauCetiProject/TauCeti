@@ -57,6 +57,8 @@ with one defined as a formal power series, such as the Lefschetz zeta function o
 * `TauCeti.NovikovSeries.support_exp_subset`, `TauCeti.NovikovSeries.support_log_subset`: the
   totalized exponential and logarithm preserve support in an additive submonoid or subgroup of
   the exponent monoid, without a positivity assumption.
+* `TauCeti.NovikovSeries.exp_add_of_mem_posIdeal`: on the positive ideal, the exponential carries
+  sums to products in the Novikov series.
 * `TauCeti.NovikovSeries.hasSum_log_one_sub`: for `a` in the positive ideal,
   `log (1 - a) = -∑ aⁿ⁺¹ / (n + 1)` in the Novikov series.
 * `TauCeti.NovikovSeries.mul_degreeDerivation_log`: the logarithmic derivative of the logarithm
@@ -155,6 +157,17 @@ theorem coe_expMulEquiv_symm_apply (u : (posIdeal K N).principalUnitGroup) :
     (((expMulEquiv K N).symm u).toAdd : nonnegSubring K N) =
       NormedSpace.log ((u : (nonnegSubring K N)ˣ) : nonnegSubring K N) :=
   Ideal.coe_expMulEquiv_symm_apply _ _ u
+
+/-- The exponential carries sums of series of the positive ideal to products, read in the Novikov
+series. -/
+theorem exp_add_of_mem_posIdeal {a b : nonnegSubring K N} (ha : a ∈ posIdeal K N)
+    (hb : b ∈ posIdeal K N) :
+    NormedSpace.exp ((a : NovikovSeries K H N) + b) =
+      NormedSpace.exp (a : NovikovSeries K H N) * NormedSpace.exp (b : NovikovSeries K H N) := by
+  rw [← Subring.coe_add, ← coe_exp_nonnegSubring,
+    (isTopologicallyNilpotent_of_mem_posIdeal' ha).exp_add
+      (isTopologicallyNilpotent_of_mem_posIdeal' hb),
+    Subring.coe_mul, coe_exp_nonnegSubring, coe_exp_nonnegSubring]
 
 /-- For a series `a` of the positive ideal, the logarithm of `1 - a` in the Novikov series is
 `-∑ₙ aⁿ⁺¹ / (n + 1)`. -/
