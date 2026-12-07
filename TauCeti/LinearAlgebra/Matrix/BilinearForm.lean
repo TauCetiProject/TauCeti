@@ -11,6 +11,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Group.Even
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
 import TauCeti.LinearAlgebra.BilinearForm.LinearIndependent
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
@@ -649,9 +650,7 @@ theorem isSquare_det_toMatrix_iff {ι κ : Type*} [Fintype ι] [DecidableEq ι] 
     IsSquare (B.toMatrix b).det ↔ IsSquare (B.toMatrix c).det := by
   obtain ⟨u, hu⟩ := (Equivalent.refl B).exists_det_eq_unit_sq_mul_det b c
   rw [hu]
-  refine ⟨fun hb ↦ ?_, (IsSquare.sq (u : R)).mul⟩
-  convert hb.mul (IsSquare.sq (↑u⁻¹ : R)) using 1
-  rw [mul_comm, ← mul_assoc, ← mul_pow, Units.inv_mul, one_pow, one_mul]
+  exact u.isUnit.isSquare_sq_mul_iff
 
 /-- **Gram determinants under approximate isometries.** Let `B` and `C` be symmetric, and let `b₀`
 be a finite basis of the domain of `C` whose Gram matrix times a matrix `H` is `a • 1`. Let `φ`

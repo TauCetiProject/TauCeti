@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Henselian.Basic
 import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.Algebra.Group.Even
 
 /-!
 # Unit square classes in a Henselian local ring
@@ -77,11 +78,8 @@ theorem isSquare_mul_iff [Finite (ResidueField R)] (h2 : IsUnit (2 : R)) {a b : 
   by_cases hbsq : IsSquare b
   · obtain ⟨c, rfl⟩ := hbsq
     have hc : IsUnit c := isUnit_of_mul_isUnit_left hb
-    refine ⟨fun h ↦ iff_of_true ?_ ⟨c, rfl⟩, fun h ↦ (h.mpr ⟨c, rfl⟩).mul ⟨c, rfl⟩⟩
-    -- Divide the square `a * (c * c)` by the square of the unit `c`.
-    have hcu : c * ↑hc.unit⁻¹ = 1 := hc.mul_val_inv
-    convert h.mul (IsSquare.mul_self (↑hc.unit⁻¹ : R)) using 1
-    linear_combination (-a * (c * ↑hc.unit⁻¹ + 1)) * hcu
+    rw [mul_comm, ← sq, hc.isSquare_sq_mul_iff]
+    exact ⟨fun h ↦ iff_of_true h (.sq c), fun h ↦ h.mpr (.sq c)⟩
   · rw [isSquare_mul_iff_of_not_isSquare h2 ha hb hbsq]
     tauto
 
