@@ -81,16 +81,15 @@ square `(fₗ, fᵣ, S₁.r, S₂.l)` is a pullback. -/
 lemma isIso_compLiftApex_iff_isPullback {X Y Z : SpanBicat C Wₗ Wᵣ} {S₁ : X ⟶ Y} {S₂ : Y ⟶ Z}
     {c : C} (fₗ : c ⟶ S₁.apex) (fᵣ : c ⟶ S₂.apex) (hₘ : fₗ ≫ S₁.r = fᵣ ≫ S₂.l) :
     IsIso (compLiftApex fₗ fᵣ hₘ) ↔ IsPullback fₗ fᵣ S₁.r S₂.l := by
-  constructor
-  · intro _
-    exact (isPullback_compPullbackCone S₁ S₂).of_iso' (asIso (compLiftApex fₗ fᵣ hₘ))
-      (Iso.refl _) (Iso.refl _) (Iso.refl _) (by simp) (by simp) (by simp) (by simp)
-  · intro h
-    refine ⟨⟨h.lift (πₗ S₁ S₂) (πᵣ S₁ S₂) (comp_comm S₁ S₂), ?_, ?_⟩⟩
-    · apply h.hom_ext
-      · simp
-      · simp
-    · apply comp_hom_ext_apex <;> simp
+  have hlift : compLiftApex fₗ fᵣ hₘ =
+      (isLimitCompPullbackCone S₁ S₂).lift (PullbackCone.mk fₗ fᵣ hₘ) := by
+    apply comp_hom_ext_apex
+    · rw [compLiftApex_πₗ fₗ fᵣ hₘ, ← compPullbackCone_fst]
+      exact ((isLimitCompPullbackCone S₁ S₂).fac (PullbackCone.mk fₗ fᵣ hₘ) .left).symm
+    · rw [compLiftApex_πᵣ fₗ fᵣ hₘ, ← compPullbackCone_snd]
+      exact ((isLimitCompPullbackCone S₁ S₂).fac (PullbackCone.mk fₗ fᵣ hₘ) .right).symm
+  rw [hlift, ← (isLimitCompPullbackCone S₁ S₂).nonempty_isLimit_iff_isIso_lift]
+  exact ⟨fun ⟨h⟩ ↦ IsPullback.of_isLimit h, fun h ↦ ⟨h.isLimit⟩⟩
 
 end SpanBicat
 
