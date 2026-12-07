@@ -171,21 +171,16 @@ theorem rTensor_detLineCongr_detLineFiberProductEquiv (w : detLine K X ⊗[K] de
     | add z z' hz hz' => rw [map_add, map_add, hz, hz', smul_add]
     | tmul a b =>
       rw [congr_tmul, LinearEquiv.detLineCongr_neg_apply, LinearEquiv.rTensor_tmul, tmul_smul]
-  rw [hneg, map_smul, detLineShortExactEquiv_detLineFiberProductEquiv,
-    map_smul, detLineCongr_prodComm_detLineProdEquiv, smul_smul] at hnat
+  simp only [hneg, map_smul, detLineShortExactEquiv_detLineFiberProductEquiv,
+    detLineCongr_prodComm_detLineProdEquiv, smul_smul, ← pow_add] at hnat
   apply (detLineShortExactEquiv (Submodule.injective_subtype _)
     (LinearMap.exact_subtype_ker_map _) h').injective
-  rw [map_smul, detLineShortExactEquiv_detLineFiberProductEquiv, smul_smul]
-  -- Solve `hnat` for the left side; the two signs differ by the even exponent `2 * (x * t + t)`.
+  simp only [map_smul, detLineShortExactEquiv_detLineFiberProductEquiv, smul_smul, ← pow_add]
+  -- Solve `hnat` for the left side; the two signs agree up to an even exponent.
   rw [← smul_right_inj (pow_ne_zero (finrank K T) (neg_ne_zero.2 (one_ne_zero (α := K)))),
-    ← hnat, smul_smul]
+    ← hnat, smul_smul, ← pow_add]
   congr 1
-  simp only [← pow_add]
-  rw [show finrank K T + (finrank K X * finrank K Y + finrank K T * (finrank K X + finrank K Y) +
-      finrank K T + finrank K X * finrank K T) =
-        finrank K Y * finrank K T + finrank K X * finrank K Y +
-          2 * (finrank K X * finrank K T + finrank K T) by ring,
-    pow_add _ _ (2 * _), (even_two_mul _).neg_one_pow, mul_one]
+  exact neg_one_pow_congr (by simp only [parity_simps]; tauto)
 
 /-! ### Associativity -/
 
@@ -262,8 +257,9 @@ private theorem assoc_left (h₁ : Function.Surjective (α.coprod (-β)))
   rw [E₁₂, smul_mul_assoc, mul_assoc, ExteriorAlgebra.mul_eq_neg_one_pow_smul_mul_of_mem
       ((inr K X (Y × Z) ∘ₗ inr K Y Z).exteriorAlgebra_map_mem_exteriorPower z.property)
       ((A ∘ₗ inl K (X × Y) Z ∘ₗ σ₁).exteriorAlgebra_map_mem_exteriorPower t.property),
-    mul_smul_comm, ← mul_assoc, E₁, smul_mul_assoc, smul_smul, smul_smul, ← pow_add, ← pow_add,
-    mul_comm (finrank K T) (finrank K Z)]
+    mul_smul_comm, ← mul_assoc, E₁]
+  simp only [smul_mul_assoc, smul_smul, ← pow_add]
+  congr 1; ring
 
 /-- The right bracketing of `TauCeti.detLineFiberProductEquiv_assoc` in the exterior algebra of
 `X × (Y × Z)`: if `y ⊗ z` goes to `q₂ ⊗ s'` and `x ⊗ q₂` to `r₂ ⊗ t'`, then
@@ -309,9 +305,9 @@ private theorem assoc_right
   rw [mul_assoc, ExteriorAlgebra.mul_eq_neg_one_pow_smul_mul_of_mem
       ((inr K X (Y × Z) ∘ₗ σ₂).exteriorAlgebra_map_mem_exteriorPower s'.property)
       ((ι ∘ₗ σ₂₂).exteriorAlgebra_map_mem_exteriorPower t'.property),
-    mul_smul_comm, ← mul_assoc, E₂₂,
-    smul_mul_assoc, mul_assoc, E₂, mul_smul_comm, smul_smul, smul_smul, ← pow_add, ← pow_add,
-    ← mul_assoc, mul_comm (finrank K T) (finrank K S)]
+    mul_smul_comm, ← mul_assoc, E₂₂, smul_mul_assoc, mul_assoc, E₂]
+  simp only [mul_smul_comm, smul_smul, ← pow_add, ← mul_assoc]
+  congr 1; ring
 
 /-- The map `(ξ, (η, ζ)) ↦ (γ η - δ ζ, α ξ - β η)` cutting the iterated fibre product
 `X ×_T (Y ×_S Z)` out of `X × (Y × Z)`. -/

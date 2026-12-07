@@ -65,8 +65,7 @@ theorem coe_detLineShortExactEquiv_tmul_eq_map_mul_map {s : W →ₗ[K] V}
     funext fun i ↦ LinearMap.congr_fun hs (Module.finBasis K W i)
   have key := coe_detLineShortExactEquiv_tmul_eq_map_mul hf hfg hg a (s ∘ Module.finBasis K W)
   rw [hb] at key
-  rw [TensorProduct.tmul_smul, map_smul, Submodule.coe_smul, key, Submodule.coe_smul, map_smul,
-    mul_smul_comm, exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.map_apply_ιMulti]
+  simp [TensorProduct.tmul_smul, key, ExteriorAlgebra.map_apply_ιMulti]
 
 /-- **Lifting an automorphism of the quotient.** If `l : W → V` lifts an automorphism `e` of `W`
 along `g`, that is `g ∘ l = e`, then the product of the images of `a` along `f` and of `w` along
@@ -80,16 +79,15 @@ theorem map_mul_map_eq_det_smul_coe_detLineShortExactEquiv {l : W →ₗ[K] V} (
         (detLineShortExactEquiv hf hfg hg (a ⊗ₜ w) : ExteriorAlgebra K V) := by
   -- `l ∘ e⁻¹` is a section of `g`, and `l = (l ∘ e⁻¹) ∘ e`.
   have hs : g ∘ₗ (l ∘ₗ e.symm.toLinearMap) = LinearMap.id := by
-    rw [← LinearMap.comp_assoc, he, ← LinearEquiv.coe_trans, LinearEquiv.symm_trans_self,
-      LinearEquiv.refl_toLinearMap]
+    rw [← LinearMap.comp_assoc, he]
+    ext; simp
   have hl : ExteriorAlgebra.map l (w : ExteriorAlgebra K W) =
       ExteriorAlgebra.map (l ∘ₗ e.symm.toLinearMap)
         ((e.detLineCongr w : detLine K W) : ExteriorAlgebra K W) := by
-    rw [LinearEquiv.coe_detLineCongr, ← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map,
-      LinearMap.comp_assoc, ← LinearEquiv.coe_trans, LinearEquiv.self_trans_symm,
-      LinearEquiv.refl_toLinearMap, LinearMap.comp_id]
-  rw [hl, LinearEquiv.detLineCongr_apply_eq_det_smul, Submodule.coe_smul, map_smul,
-    mul_smul_comm, coe_detLineShortExactEquiv_tmul_eq_map_mul_map hf hfg hg hs]
+    simp [LinearEquiv.coe_detLineCongr, ← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map,
+      LinearMap.comp_assoc]
+  rw [hl, LinearEquiv.detLineCongr_apply_eq_det_smul]
+  simp [coe_detLineShortExactEquiv_tmul_eq_map_mul_map hf hfg hg hs]
 
 variable {U' V' W' : Type*} [AddCommGroup U'] [Module K U'] [AddCommGroup V'] [Module K V']
   [AddCommGroup W'] [Module K W'] [FiniteDimensional K U'] [FiniteDimensional K W']
