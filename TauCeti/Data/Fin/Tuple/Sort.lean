@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Tuple.Sort
+public import Mathlib.GroupTheory.Perm.Sign
 import Mathlib.Algebra.BigOperators.Fin
 import TauCeti.Data.Finset.Sort
 import TauCeti.Data.Set.Finite
@@ -27,6 +28,9 @@ deleting the entry at `k` from `b` deletes the entry at that position from the r
   increasing rearrangement of `b` is the number of entries below `b k`.
 * `Tuple.comp_succAbove_comp_sort`: deleting an entry of a tuple commutes with the increasing
   rearrangement.
+* `Tuple.sort_comp_swap`, `Tuple.sign_sort_comp_swap`: exchanging two adjacent entries with
+  different values composes the sorting permutation with their transposition, so it changes the
+  sign of the sorting permutation.
 -/
 
 public section
@@ -102,5 +106,31 @@ theorem comp_succAbove_comp_sort {n : ℕ} {b : Fin (n + 1) → β} (k : Fin (n 
   -- `(sort b).symm k` from it, and `h4` reindexes the left-hand side along
   -- `sort (b ∘ k.succAbove)`.
   omega
+
+/-- Exchanging two adjacent entries of different values of a tuple composes its sorting
+permutation with the transposition of their positions. -/
+theorem sort_comp_swap {b : Fin m → β} {i j : Fin m} (hij : (j : ℕ) = i + 1) (hb : b i ≠ b j) :
+    sort (b ∘ Equiv.swap i j) = Equiv.swap i j * sort b := by
+  refine (eq_sort_iff.mpr ⟨?_, fun x y hxy hxy' ↦ ?_⟩).symm
+  · convert monotone_sort b using 1
+    ext x
+    simp
+  · simp only [Function.comp_apply, Equiv.Perm.mul_apply, Equiv.swap_apply_self] at hxy' ⊢
+    have hle := isStable_sort b hxy hxy'
+    -- The transposition of adjacent positions preserves the order of every other pair; the pair
+    -- `i < j` itself carries different values, so it cannot occur here.
+    have hne : ¬(sort b x = i ∧ sort b y = j) := fun h ↦ hb (by rw [← h.1, ← h.2, hxy'])
+    rw [Fin.le_iff_val_le_val] at hle ⊢
+    rw [Equiv.swap_apply_def, Equiv.swap_apply_def]
+    simp only [Fin.ext_iff] at hne ⊢
+    split_ifs <;> omega
+
+/-- Exchanging two adjacent entries of different values of a tuple changes the sign of its
+sorting permutation. -/
+theorem sign_sort_comp_swap {b : Fin m → β} {i j : Fin m} (hij : (j : ℕ) = i + 1)
+    (hb : b i ≠ b j) :
+    Equiv.Perm.sign (sort (b ∘ Equiv.swap i j)) = -Equiv.Perm.sign (sort b) := by
+  rw [sort_comp_swap hij hb, Equiv.Perm.sign_mul, Equiv.Perm.sign_swap
+    (fun h ↦ by simp [h] at hij), neg_one_mul]
 
 end Tuple

@@ -26,7 +26,8 @@ via `(ContinuousLinearMap.id 𝕜 (E →L[𝕜] F)).holderL μ ∞ p p`, proving
 * `1`, `algebraMap`, and `A * B` laws (`operatorMultiplication_one`,
   `operatorMultiplication_algebraMap`, `operatorMultiplication_comp_operatorMultiplication`);
 * multiplication by a field of maps with essentially bounded pointwise inverses is invertible
-  (`isInvertible_operatorMultiplication_of_comp_eq_id`);
+  (`isInvertible_operatorMultiplication_of_comp_eq_id`), and multiplication by a field of maps
+  injective almost everywhere has zero kernel (`ker_operatorMultiplication_eq_bot`);
 * the `L²` adjoint `adjoint_operatorMultiplication` and `operatorMultiplicationStarAlgHom`;
 * more generally, for a continuous bilinear map `B : E →L[ℝ] F →L[ℝ] G` into real Hilbert
   spaces, the `L²` adjoint of Hölder multiplication `f ↦ B(b, f)` by `b ∈ L^∞(μ; E)` is Hölder
@@ -188,6 +189,17 @@ theorem operatorMultiplication_comp_operatorMultiplication_eq_id_of_comp_eq_id {
     operatorMultiplication_ae (hG.toLp G) f, hG.coeFn_toLp, hG'.coeFn_toLp, h]
     with x h₁ h₂ h₃ h₄ h₅
   rw [comp_apply, h₁, h₂, h₃, h₄, ← comp_apply, h₅, id_apply, id_apply]
+
+/-- Multiplication by an essentially bounded field `A` of maps that are injective almost everywhere
+has zero kernel on `Lᵖ`. -/
+theorem ker_operatorMultiplication_eq_bot {A : Lp (E →L[𝕜] F) ∞ μ}
+    (hA : ∀ᵐ x ∂μ, Function.Injective (A x)) :
+    (operatorMultiplication p A).ker = ⊥ := by
+  refine LinearMap.ker_eq_bot'.2 fun f hf ↦ Lp.ext ?_
+  filter_upwards [operatorMultiplication_eq_iff.1 hf, hA, Lp.coeFn_zero E p μ,
+    Lp.coeFn_zero F p μ] with x h₁ h₂ h₃ h₄
+  rw [h₃]
+  exact h₂ (by rw [h₁, h₄, Pi.zero_apply, Pi.zero_apply, map_zero])
 
 /-- Multiplication by an essentially bounded field `G` of maps whose pointwise inverses `G'` are
 essentially bounded is invertible on `Lᵖ`. -/

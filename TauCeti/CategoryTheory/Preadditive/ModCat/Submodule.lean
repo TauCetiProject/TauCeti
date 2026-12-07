@@ -360,9 +360,13 @@ theorem ι_comp_hom_app_apply {G : ModCat.{w} C} (p : F ⟶ G) (X : Cᵒᵖ)
   exact (ConcreteCategory.comp_apply _ _ x).trans
     (congrArg (p.hom.app X) (S.ι_hom_app_apply X x))
 
+/-- The inclusion of a submodule is injective at each object. -/
+theorem ι_hom_app_injective (X : Cᵒᵖ) : Function.Injective (S.ι.hom.app X).hom :=
+  fun _ _ h ↦ Subtype.ext h
+
 instance : Mono S.ι := by
   have (X : Cᵒᵖ) : Mono (S.ι.hom.app X) :=
-    ConcreteCategory.mono_of_injective _ fun _ _ h ↦ Subtype.ext h
+    ConcreteCategory.mono_of_injective _ (S.ι_hom_app_injective X)
   have : Mono S.ι.hom := NatTrans.mono_of_mono_app _
   exact (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι.mono_of_mono_map this
 
@@ -444,6 +448,28 @@ theorem range_comp_ι_eq_iff {A : ModCat.{w} C} (p : A ⟶ S.toModCat) :
     obtain ⟨a, ha⟩ := (mem_range p).1 hy'
     exact (mem_range (p ≫ S.ι)).2 ⟨a, (hf Z a).trans (congrArg Subtype.val ha)⟩
 
+/-- The map onto the range of a morphism `φ` is epic, since `φ` hits every element of its range. -/
+instance epi_lift_range {A : ModCat.{w} C} (φ : A ⟶ F) : Epi ((range φ).lift φ le_rfl) :=
+  ((range φ).range_comp_ι_eq_iff _).1 (by rw [lift_ι])
+
+/-- The quotient of `F` by the range of a morphism `φ : A ⟶ F` is the cokernel of `φ`. -/
+noncomputable def cokernelRangeIso {A : ModCat.{w} C} (φ : A ⟶ F) :
+    cokernel (range φ).ι ≅ cokernel φ :=
+  (cokernelEpiComp (range φ).ι ((range φ).lift φ le_rfl)).symm ≪≫
+    cokernelIsoOfEq ((range φ).lift_ι φ le_rfl)
+
+/-- `cokernelRangeIso` is compatible with the two cokernel projections. -/
+@[reassoc (attr := simp)]
+theorem π_cokernelRangeIso_hom {A : ModCat.{w} C} (φ : A ⟶ F) :
+    cokernel.π (range φ).ι ≫ (cokernelRangeIso φ).hom = cokernel.π φ := by
+  simp [cokernelRangeIso]
+
+/-- The inverse of `cokernelRangeIso` is compatible with the two cokernel projections. -/
+@[reassoc (attr := simp)]
+theorem π_cokernelRangeIso_inv {A : ModCat.{w} C} (φ : A ⟶ F) :
+    cokernel.π φ ≫ (cokernelRangeIso φ).inv = cokernel.π (range φ).ι := by
+  rw [Iso.comp_inv_eq, π_cokernelRangeIso_hom]
+
 /-- A subobject `P` of `F` lies below the subobject of a submodule `S` exactly when the image of
 `P` lies in `S`. -/
 theorem le_mk_ι_iff (P : Subobject F) : P ≤ Subobject.mk S.ι ↔ range P.arrow ≤ S := by
@@ -464,7 +490,6 @@ theorem mk_range_ι_eq_imageSubobject {A : ModCat.{w} C} (p : A ⟶ F) :
     Subobject.mk (range p).ι = imageSubobject p := by
   let e := (range p).lift p le_rfl
   have h : e ≫ (range p).ι = p := (range p).lift_ι p le_rfl
-  have : Epi e := ((range p).range_comp_ι_eq_iff e).1 (by rw [h])
   have := strongEpi_of_epi e
   exact Subobject.mk_eq_imageSubobject_of_mono e _ h
 

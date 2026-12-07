@@ -49,9 +49,10 @@ charts of `M`. Then the whole-end theorem for spheres with moving input ends
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.MovingEnds.Closed`) applies.
 
 The bubbles at the points of `Z` are in
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Bubble`. The convergence
-of the ends of the sequence to the Floer cylinders breaking off there, and the long-neck ends
-`L → ∞`, are not treated here.
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Bubble`, and the
+convergence of the ends of the sequence to the Floer cylinders breaking off there in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Breaking`. The long-neck
+ends `L → ∞` are not treated here.
 
 ## Main results
 
@@ -91,29 +92,6 @@ open TauCeti.Complex (realChart)
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
 open Floer
-
-/-- Beyond the height `2` on the input end `i`, read through its end lift, the associativity
-family is `H_i(t) dt`. -/
-private theorem associativityPerturbation_cylindricalEndLift_of_two_le {M : Type*}
-    {H : Fin 3 → ℝ → M → ℝ} {Hout G G' : ℝ → M → ℝ} {L : ℝ} (hL : 2 < L) (τ : ℝ) {i : Fin 3}
-    (hH : Periodic (H i) 1) {z : ℂ} (hz : 2 ≤ z.re) (x : M) (w : ℂ) :
-    associativityPerturbation H Hout G G' L τ
-        (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i +
-          associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * zero.cylindricalEndLift z) x
-        (associativityScale (Real.exp (-(2 * π * L)) / 4) τ i *
-          (deriv zero.cylindricalEndLift z * w)) = w.im * H i z.im x := by
-  rw [associativityPerturbation_cylindricalEndLift_of_pos hL τ hH (by linarith) x w,
-    Real.smoothTransition.one_of_one_le (by linarith), one_mul]
-
-/-- Beyond the height `2` on the output end, read through its end lift, the associativity family
-is `Hout(t) dt`. -/
-private theorem associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two {M : Type*}
-    {H : Fin 3 → ℝ → M → ℝ} {Hout G G' : ℝ → M → ℝ} {L : ℝ} (hL : 2 < L) (τ : ℝ)
-    (hHout : Periodic Hout 1) {z : ℂ} (hz : z.re ≤ -2) (x : M) (w : ℂ) :
-    associativityPerturbation H Hout G G' L τ (inf.cylindricalEndLift z) x
-        (deriv inf.cylindricalEndLift z * w) = w.im * Hout z.im x := by
-  rw [associativityPerturbation_cylindricalEndLift_inf_of_le hL τ hHout (by linarith) x w,
-    Real.smoothTransition.one_of_one_le (by linarith), one_mul]
 
 variable {E E' M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace E'] {I : ModelWithCorners ℝ E E'} [I.Boundaryless] [TopologicalSpace M]

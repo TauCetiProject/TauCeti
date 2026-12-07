@@ -33,6 +33,10 @@ with finite absolute moments.
   equal to that constant at every index simultaneously.
 * `ProbabilityTheory.IdentDistrib.integral_indicator_setOf_norm_le_eq` — identically distributed
   variables have equal integrals after cutting off the values of norm greater than `R`.
+* `ProbabilityTheory.IdentDistrib.integrableOn_preimage_iff` and
+  `ProbabilityTheory.IdentDistrib.setIntegral_preimage_eq` — if `(f, Y)` and `(g, Y')` have the
+  same joint law, then `f` and `g` have the same integrability and integrals over the events
+  `{Y ∈ B}` and `{Y' ∈ B}`.
 * `TauCeti.Probability.ae_eventually_le_natCast_of_identDistrib` — real variables with a common
   integrable law are almost surely eventually at most their index.
 * `TauCeti.Probability.ae_eventually_forall_lt_norm_le_mul_of_identDistrib` — for variables with a
@@ -218,5 +222,49 @@ theorem integral_indicator_setOf_norm_le_eq (h : IdentDistrib f g μ ν) (R : �
     ∫ x, {x | ‖f x‖ ≤ R}.indicator f x ∂μ = ∫ x, {x | ‖g x‖ ≤ R}.indicator g x ∂ν := by
   simpa only [Function.comp_def, Set.indicator_apply, Set.mem_ofPred_eq, id_eq] using
     (h.comp (measurable_id.indicator_setOf_norm_le R)).integral_eq
+
+end ProbabilityTheory.IdentDistrib
+
+/-! ### Restriction to events determined by a second variable
+
+If `(f, Y)` and `(g, Y')` have the same joint law, then restricting `f` to an event `{Y ∈ B}` and
+`g` to `{Y' ∈ B}` keeps them identically distributed. Their integrability and integrals over these
+events therefore agree; this is how equality of joint laws transfers conditional expectations given
+`Y`. -/
+
+namespace ProbabilityTheory.IdentDistrib
+
+variable {α β γ δ : Type*} [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ]
+  [MeasurableSpace δ] {μ : Measure α} {ν : Measure β} {f : α → γ} {g : β → γ}
+  {Y : α → δ} {Y' : β → δ}
+
+/-- If `(f, Y)` and `(g, Y')` are identically distributed, then so are the restrictions of `f` to
+`{Y ∈ B}` and of `g` to `{Y' ∈ B}`, extended by zero. -/
+theorem indicator_preimage [Zero γ]
+    (h : IdentDistrib (fun x ↦ (f x, Y x)) (fun x ↦ (g x, Y' x)) μ ν) {B : Set δ}
+    (hB : MeasurableSet B) :
+    IdentDistrib ((Y ⁻¹' B).indicator f) ((Y' ⁻¹' B).indicator g) μ ν :=
+  h.comp (u := (Prod.snd ⁻¹' B).indicator Prod.fst)
+    (measurable_fst.indicator (measurable_snd hB))
+
+/-- If `(f, Y)` and `(g, Y')` are identically distributed, then `f` is integrable on `{Y ∈ B}`
+exactly when `g` is integrable on `{Y' ∈ B}`. -/
+theorem integrableOn_preimage_iff [NormedAddCommGroup γ] [BorelSpace γ]
+    (h : IdentDistrib (fun x ↦ (f x, Y x)) (fun x ↦ (g x, Y' x)) μ ν) {B : Set δ}
+    (hB : MeasurableSet B) :
+    IntegrableOn f (Y ⁻¹' B) μ ↔ IntegrableOn g (Y' ⁻¹' B) ν := by
+  rw [← integrable_indicator_iff₀ (h.aemeasurable_fst.snd.nullMeasurable hB),
+    ← integrable_indicator_iff₀ (h.aemeasurable_snd.snd.nullMeasurable hB)]
+  exact (h.indicator_preimage hB).integrable_iff
+
+/-- If `(f, Y)` and `(g, Y')` are identically distributed, then the integral of `f` over
+`{Y ∈ B}` equals the integral of `g` over `{Y' ∈ B}`. -/
+theorem setIntegral_preimage_eq [NormedAddCommGroup γ] [NormedSpace ℝ γ] [BorelSpace γ]
+    (h : IdentDistrib (fun x ↦ (f x, Y x)) (fun x ↦ (g x, Y' x)) μ ν) {B : Set δ}
+    (hB : MeasurableSet B) :
+    ∫ x in Y ⁻¹' B, f x ∂μ = ∫ x in Y' ⁻¹' B, g x ∂ν := by
+  rw [← integral_indicator₀ (h.aemeasurable_fst.snd.nullMeasurable hB),
+    ← integral_indicator₀ (h.aemeasurable_snd.snd.nullMeasurable hB)]
+  exact (h.indicator_preimage hB).integral_eq
 
 end ProbabilityTheory.IdentDistrib

@@ -254,7 +254,8 @@ private theorem coeff_defect_sub_defect (f : R⟦X⟧) {g : R⟦X⟧} (hg₀ : c
       (coeff 1 f - coeff 1 g ^ e.degree) * MvPowerSeries.coeff e (H' - H) := by
   have hf := MvPowerSeries.coeff_subst_sub_subst_of_degree_le (σ := Unit) f
     (a := fun _ ↦ H') (b := fun _ ↦ H) (fun _ ↦ hH') (fun _ ↦ hH) (fun _ ↦ he) le_rfl
-  have hg := coeff_subst_subst_X_of_le_order (S := R) hg₀ he
+  have hg := MvPowerSeries.coeff_subst_toMvPowerSeries_of_le_order he hg₀
+  simp only [toMvPowerSeries_eq_subst] at hg
   rw [MvPowerSeries.subst_sub (PowerSeries.hasSubst_subst_X hg₀), Algebra.algebraMap_self,
     RingHom.id_apply] at hg
   rw [Fintype.sum_unique, coeff_coeToMvPowerSeries, smul_eq_mul, ← subst_def, ← subst_def] at hf

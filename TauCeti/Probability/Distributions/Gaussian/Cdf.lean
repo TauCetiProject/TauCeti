@@ -80,6 +80,8 @@ over `Set.Iic x` is then the limit of those interval integrals, using
 * `TauCeti.Probability.one_sub_cdf_gaussianReal_lt_gaussianPDFReal_div` — Mills' ratio bound
   `1 − Φ(r) < φ(r)/r` for `r > 0`, where `Φ = cdf (gaussianReal 0 1)` and
   `φ = gaussianPDFReal 0 1`.
+* `TauCeti.Probability.mul_gaussianPDFReal_le_one_add_sq_mul_one_sub_cdf` — the lower Mills
+  ratio bound `r φ(r) ≤ (1 + r²)(1 − Φ(r))`.
 * `TauCeti.Probability.one_sub_cdf_gaussianReal_le_exp_div_two` and
   `TauCeti.Probability.one_sub_cdf_gaussianReal_lt_exp_div_two` — the bound
   `1 − Φ(r) ≤ e^{−r²/2}/2` for `r ≥ 0`, strict for `r > 0`; at `r = 0` both sides are `1/2`.
@@ -476,6 +478,34 @@ theorem one_sub_cdf_gaussianReal_lt_gaussianPDFReal_div {r : ℝ} (hr : 0 < r) :
     _ = (√2 * √π)⁻¹ * Real.exp (-r ^ 2 / 2) / r := by
         field_simp
         linear_combination h2
+
+/-- **The lower Mills ratio bound** for the standard Gaussian law: `r φ(r) ≤ (1 + r²)(1 − Φ(r))`
+for every `r`, that is, `1 − Φ(r) ≥ r φ(r) / (1 + r²)`. For `r > 0` this is the first two
+inequalities of DLMF 7.8.5 at `r/√2`; for `r ≤ 0` the left side is nonpositive. -/
+theorem mul_gaussianPDFReal_le_one_add_sq_mul_one_sub_cdf (r : ℝ) :
+    r * gaussianPDFReal 0 1 r ≤ (1 + r ^ 2) * (1 - cdf (gaussianReal 0 1) r) := by
+  rcases le_or_gt r 0 with hr | hr
+  · exact (mul_nonpos_of_nonpos_of_nonneg hr (gaussianPDFReal_nonneg 0 1 r)).trans
+      (mul_nonneg (by positivity) (sub_nonneg.2 (cdf_le_one _ _)))
+  -- DLMF 7.8.5 at `x = r/√2` gives `x²/(2x² + 1) ≤ x (√π/2) e^{x²} erfc x`.
+  have hx : 0 < r / √2 := by positivity
+  have h := (Real.mul_millsRatio_bounds hx.le).1.trans (Real.mul_millsRatio_bounds hx.le).2.1
+  have hsq : (r / √2) ^ 2 = r ^ 2 / 2 := by rw [div_pow, Real.sq_sqrt zero_le_two]
+  rw [div_le_iff₀ (by positivity), hsq] at h
+  have hx2 : 2 * (r / √2) = r * √2 := by rw [mul_div_left_comm, Real.div_sqrt]
+  have he : Real.exp (r ^ 2 / 2) * Real.exp (-r ^ 2 / 2) = 1 := by
+    rw [← Real.exp_add, neg_div, add_neg_cancel, Real.exp_zero]
+  -- Multiplying by `4 e^{-r²/2} > 0` and cancelling `r > 0` clears the exponentials.
+  have hA : 2 * r * Real.exp (-r ^ 2 / 2) ≤ √2 * √π * Real.erfc (r / √2) * (1 + r ^ 2) := by
+    refine le_of_mul_le_mul_left ?_ hr
+    linear_combination (4 * Real.exp (-r ^ 2 / 2)) * h +
+      (r * √2 * √π * Real.erfc (r / √2) * (1 + r ^ 2)) * he +
+      (√π * Real.erfc (r / √2) * (1 + r ^ 2) * Real.exp (r ^ 2 / 2) * Real.exp (-r ^ 2 / 2)) * hx2
+  -- Dividing `hA` by `2 √2 √π > 0` gives the claim.
+  rw [one_sub_cdf_gaussianReal_eq_erfc]
+  simp only [gaussianPDFReal_def, NNReal.coe_one, mul_one, sub_zero]
+  rw [Real.sqrt_mul zero_le_two, mul_left_comm r, inv_mul_le_iff₀ (by positivity)]
+  linarith
 
 /-- The standard Gaussian upper tail is at most half the Gaussian factor: for `r ≥ 0`,
 `1 − Φ(r) ≤ e^{−r²/2}/2`, with equality at `r = 0`. This is `TauCeti.Real.erfc_le_exp_neg_sq` at
