@@ -289,7 +289,8 @@ theorem homogeneousCochainsLinearEquiv_cochainEquiv0 (m : M) :
       (cochainEquiv0 G M m) = finCochainEquiv0 G M m := by
   ext g
   refine (homogeneousCochainsLinearEquiv_apply _ _ _ g).trans ?_
-  rw [resolutionEval_succ_apply, resolutionEval_zero_apply, Fin.partialProd_zero]
+  rw [resolutionEval_succ_apply, resolutionEval_zero_apply, Fin.partialProd_zero,
+    finCochainEquiv0_apply_ofDiscreteModule]
   exact (cochainEquiv0_apply G M m 1).trans (one_smul G m)
 
 /-- Dehomogenization sends the homogeneous form of a continuous `1`-cochain `c` back to `c`. -/
@@ -301,8 +302,9 @@ theorem homogeneousCochainsLinearEquiv_cochainEquiv1 (c : C1 G M) :
   rw [resolutionEval_succ_apply, resolutionEval_succ_apply, resolutionEval_zero_apply]
   refine (cochainEquiv1_apply G M c _ _).trans ?_
   simp only [Fin.tail, Fin.partialProd_zero, Fin.succ_zero_eq_one, Fin.partialProd_one,
-    homogeneous1_apply, inv_one, one_mul, one_smul]
-  exact (finCochainEquiv1_apply G M c g).symm
+    homogeneous1_apply, inv_one, one_mul, one_smul, finCochainEquiv1_apply_ofDiscreteModule]
+  -- The sides differ only in the index type, `Fin (0 + 1)` against `Fin 1`, of `0`.
+  with_reducible rfl
 
 /-- Dehomogenization sends the homogeneous form of a continuous `2`-cochain `c` back to `c`. -/
 theorem homogeneousCochainsLinearEquiv_cochainEquiv2 (c : C2 G M) :
@@ -316,8 +318,10 @@ theorem homogeneousCochainsLinearEquiv_cochainEquiv2 (c : C2 G M) :
   have h₂ : Fin.partialProd g 2 = g 0 * g 1 := by
     simpa [Fin.partialProd_one] using Fin.partialProd_succ g 1
   simp only [Fin.tail, Fin.partialProd_zero, Fin.succ_zero_eq_one, Fin.succ_one_eq_two,
-    Fin.partialProd_one, h₂, homogeneous2_apply, inv_one, one_mul, one_smul, inv_mul_cancel_left]
-  exact (finCochainEquiv2_apply G M c g).symm
+    Fin.partialProd_one, h₂, homogeneous2_apply, inv_one, one_mul, one_smul, inv_mul_cancel_left,
+    finCochainEquiv2_apply_ofDiscreteModule]
+  -- The sides differ only in the index types, `Fin (1 + 1)` against `Fin 2`, of `0` and `1`.
+  with_reducible rfl
 
 /-- **Degree-one classes.** A cocycle of the inhomogeneous complex with underlying cochain the
 continuous `1`-cocycle `c` has, under the identification of cohomology, the class of `c` in the

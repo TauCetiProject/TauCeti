@@ -192,7 +192,7 @@ theorem continuousInhomogeneousCochainsHomologyIso_hom_homologyπ
       ((homogeneousCochains X).iCycles n).hom w := by
     refine (ConcreteCategory.congr_hom (HomologicalComplex.cyclesMap_i _ n) z).trans ?_
     refine (ConcreteCategory.comp_apply _ _ z).trans ?_
-    rw [hzw]
+    rw [continuousInhomogeneousCochainsIso_hom_f_apply, hzw]
     exact (homogeneousCochainsLinearEquiv X hX n).symm_apply_apply _
   have h₂ : ((((forget₂ (TopModuleCat k) (ModuleCat k)).mapHomologicalComplex _).obj
       (homogeneousCochains X)).iCycles n).hom
