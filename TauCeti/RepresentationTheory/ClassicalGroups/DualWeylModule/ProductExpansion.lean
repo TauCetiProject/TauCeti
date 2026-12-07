@@ -1,0 +1,343 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.ProductRep
+
+import Mathlib.Algebra.MvPolynomial.Equiv
+import Mathlib.Topology.Algebra.Monoid
+
+/-!
+# Multi-place bideterminant expansion, uniqueness, polynomiality, and continuity
+
+For a finite index type `Φ` of places, dimensions `N, N', n : Φ → ℕ`, and Young diagrams
+`μ : Φ → YoungDiagram` with `(μ τ).colLen 0 ≤ n τ`, this file establishes the multi-place
+polynomial-model properties of `TauCeti.DualWeylModule.prodSchurMatrix` over any commutative ring
+`R`:
+
+* **Multi-place bideterminants**: `prodBideterminant R μ hμ T` is the product over `τ : Φ` of the
+  standard bideterminants `bideterminant R (μ τ) (hμ τ) (ssytFilling (T τ))` in disjoint sets of
+  variables `Σ τ : Φ, Fin (N τ) × Fin (n τ)`.
+* **Linear independence**: the family `prodBideterminant R μ hμ` is `R`-linearly independent over
+  every commutative ring `R` (`linearIndependent_prodBideterminant`), proved by induction on `Φ`
+  using the ring-independent one-place result `linearIndependent_bideterminant_ssytFilling`.
+* **Expansion and uniqueness**: left multiplication `prodMvPolynomialMulLeft z` expands
+  `prodBideterminant R μ hμ T` in the basis `prodBideterminant R μ hμ` with coefficients
+  `prodSchurMatrix μ z T U` (`prodMvPolynomialMulLeft_prodBideterminant`), and this expansion
+  uniquely characterizes `prodSchurMatrix μ z` (`prodSchurMatrix_eq_iff`).
+* **Integer polynomiality, continuity, and conjugate transpose**: the entries of
+  `prodSchurMatrix μ z` are evaluations of universal integer polynomials
+  (`map_prodSchurMatrix_mvPolynomialX`), `prodSchurMatrix μ` is continuous over any topological
+  commutative ring (`continuous_prodSchurMatrix`), and
+  `(prodSchurMatrix μ z)ᴴ = (prodSchurMatrix μ (fun τ ↦ (z τ).map star))ᵀ`
+  (`conjTranspose_prodSchurMatrix`).
+
+## Main definitions
+
+* `TauCeti.DualWeylModule.prodBideterminant`: product of one-place standard bideterminants in
+  disjoint variable blocks indexed by `Σ τ : Φ, Fin (N τ) × Fin (n τ)`.
+* `TauCeti.DualWeylModule.prodMvPolynomialMulLeft`: multi-place left matrix action
+  `(z y)_{(τ, b), i} = ∑ a, z τ b a * y_{(τ, a), i}` on `MvPolynomial`.
+
+## Main results
+
+* `TauCeti.DualWeylModule.prodMvPolynomialMulLeft_X`,
+  `TauCeti.DualWeylModule.prodMvPolynomialMulLeft_rename`: evaluation of `prodMvPolynomialMulLeft`
+  on variables and on single-place renamed polynomials.
+* `TauCeti.DualWeylModule.sumAlgEquiv_rename_prodBideterminant`: splitting a multi-place
+  bideterminant over `Option Φ` into the `none`-place bideterminant over the `some`-places
+  polynomial ring.
+* `TauCeti.DualWeylModule.linearIndependent_prodBideterminant_option`,
+  `TauCeti.DualWeylModule.linearIndependent_prodBideterminant`: `prodBideterminant R μ hμ` is
+  linearly independent over every commutative ring `R`.
+* `TauCeti.DualWeylModule.prodMvPolynomialMulLeft_prodBideterminant`: expansion of
+  `prodMvPolynomialMulLeft z (prodBideterminant R μ hμ T)` via `prodSchurMatrix μ z`.
+* `TauCeti.DualWeylModule.prodSchurMatrix_eq_iff`: uniqueness characterization of
+  `prodSchurMatrix μ z`.
+* `TauCeti.DualWeylModule.map_prodSchurMatrix_mvPolynomialX`: `prodSchurMatrix μ z` is obtained by
+  evaluating the universal integer-polynomial multi-place Schur matrix at `z`.
+* `TauCeti.DualWeylModule.continuous_prodSchurMatrix`: continuity of `prodSchurMatrix μ` over any
+  topological commutative ring.
+* `TauCeti.DualWeylModule.conjTranspose_prodSchurMatrix`: conjugate transpose identity for
+  `prodSchurMatrix μ z` over any commutative star ring.
+
+## References
+
+* C. De Concini, D. Eisenbud, and C. Procesi, *Young diagrams and determinantal varieties*,
+  Invent. Math. **56** (1980), 129–165.
+* K. Akin, D. A. Buchsbaum, and J. Weyman, *Schur functors and Schur complexes*, Adv. Math.
+  **44** (1982), 207–278.
+
+Adapted from `src/Lib/GLn/SchurModule/SchurMatrix.lean` (`New.sum_schur_smul_nablaBasis`,
+`New.GL.schur_eq_of_expansion`, `New.continuous_schur`) in `grh-lean`
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+-/
+
+public section
+
+open Matrix MvPolynomial
+
+namespace TauCeti.DualWeylModule
+
+section Expansion
+
+variable {R : Type*} [CommRing R]
+
+/-- The multi-place standard bideterminant `∏ τ, b_{T τ}(y_τ)` in the polynomial ring with
+disjoint variable blocks indexed by `Σ τ : Φ, Fin (N τ) × Fin (n τ)`. -/
+noncomputable def prodBideterminant (R : Type*) [CommRing R] {Φ : Type*} [Fintype Φ]
+    {N n : Φ → ℕ} (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
+    (T : ∀ τ, BoundedSSYT (N τ) (μ τ)) :
+    MvPolynomial (Σ τ : Φ, Fin (N τ) × Fin (n τ)) R :=
+  ∏ τ : Φ, rename (Sigma.mk τ) (bideterminant R (μ τ) (hμ τ) (ssytFilling (T τ)))
+
+/-- The multi-place left matrix action `(z y)_{(τ, b), i} = ∑ a, z τ b a * y_{(τ, a), i}` as an
+`R`-algebra homomorphism on `MvPolynomial`. -/
+noncomputable def prodMvPolynomialMulLeft {Φ : Type*} {N N' n : Φ → ℕ}
+    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) :
+    MvPolynomial (Σ τ : Φ, Fin (N' τ) × Fin (n τ)) R →ₐ[R]
+      MvPolynomial (Σ τ : Φ, Fin (N τ) × Fin (n τ)) R :=
+  aeval fun p ↦ ∑ a : Fin (N p.fst), C (z p.fst p.snd.fst a) * X ⟨p.fst, a, p.snd.snd⟩
+
+@[simp]
+theorem prodMvPolynomialMulLeft_X {Φ : Type*} {N N' n : Φ → ℕ}
+    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R)
+    (p : Σ τ : Φ, Fin (N' τ) × Fin (n τ)) :
+    prodMvPolynomialMulLeft z (X p) =
+      ∑ a : Fin (N p.fst), C (z p.fst p.snd.fst a) * X ⟨p.fst, a, p.snd.snd⟩ :=
+  aeval_X _ p
+
+/-- On variables from a single place `τ`, `prodMvPolynomialMulLeft z` agrees with the one-place
+action `mvPolynomialMulLeft (z τ)`. -/
+theorem prodMvPolynomialMulLeft_rename {Φ : Type*} {N N' n : Φ → ℕ}
+    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) (τ : Φ)
+    (f : MvPolynomial (Fin (N' τ) × Fin (n τ)) R) :
+    prodMvPolynomialMulLeft z (rename (Sigma.mk τ) f) =
+      rename (Sigma.mk τ) (mvPolynomialMulLeft (z τ) f) := by
+  have h : (prodMvPolynomialMulLeft (n := n) z).comp (rename (Sigma.mk τ)) =
+      (rename (Sigma.mk τ)).comp (mvPolynomialMulLeft (z τ)) := by
+    apply MvPolynomial.algHom_ext
+    intro ⟨b, i⟩
+    simp [mvPolynomialMulLeft_X, map_sum, map_mul]
+  exact AlgHom.congr_fun h f
+
+/-- Splitting a multi-place bideterminant over `Option Φ` along `sumAlgEquiv`: under the
+canonical equivalence separating the `none` variables from the `some` variables,
+`prodBideterminant R μ hμ T` becomes the `none`-place bideterminant scaled by the `some`-places
+bideterminant. -/
+theorem sumAlgEquiv_rename_prodBideterminant (R : Type*) [CommRing R] {Φ : Type*} [Fintype Φ]
+    {N n : Option Φ → ℕ} (μ : Option Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
+    (eσ : (Σ τ : Option Φ, Fin (N τ) × Fin (n τ)) ≃
+      (Fin (N none) × Fin (n none)) ⊕ (Σ τ : Φ, Fin ((N ∘ some) τ) × Fin ((n ∘ some) τ)))
+    (hnone_eq : eσ ∘ Sigma.mk none = Sum.inl)
+    (hsome_eq : ∀ τ : Φ, (eσ ∘ @Sigma.mk _ (fun τ ↦ Fin (N τ) × Fin (n τ)) (some τ)) =
+      (Sum.inr ∘ @Sigma.mk _ (fun τ ↦ Fin ((N ∘ some) τ) × Fin ((n ∘ some) τ)) τ))
+    (T : ∀ τ : Option Φ, BoundedSSYT (N τ) (μ τ)) :
+    let S := MvPolynomial (Σ τ : Φ, Fin ((N ∘ some) τ) × Fin ((n ∘ some) τ)) R
+    ((renameEquiv R eσ).trans (sumAlgEquiv R _ _)) (prodBideterminant R (N := N) μ hμ T) =
+      prodBideterminant R (N := N ∘ some) (n := n ∘ some) (μ ∘ some)
+        (fun τ ↦ hμ (some τ)) (fun τ ↦ T (some τ)) •
+        bideterminant S (μ none) (hμ none) (ssytFilling (T none)) := by
+  intro S
+  simp only [prodBideterminant, Fintype.prod_option, map_mul, AlgEquiv.trans_apply,
+    renameEquiv_apply, rename_rename, map_prod]
+  have hnone : sumAlgEquiv R _ _ (rename (eσ ∘ Sigma.mk none)
+      (bideterminant R (μ none) (hμ none) (ssytFilling (T none)))) =
+      bideterminant S (μ none) (hμ none) (ssytFilling (T none)) := by
+    rw [hnone_eq]
+    simpa only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, mapAlgHom_apply, map_bideterminant]
+      using AlgHom.congr_fun (sumAlgEquiv_comp_rename_inl R (Fin (N none) × Fin (n none))
+        (Σ τ : Φ, Fin ((N ∘ some) τ) × Fin ((n ∘ some) τ)))
+        (bideterminant R (μ none) (hμ none) (ssytFilling (T none)))
+  have hsome : ∀ τ : Φ, sumAlgEquiv R _ _ (rename (eσ ∘ Sigma.mk (some τ))
+      (bideterminant R (μ (some τ)) (hμ (some τ)) (ssytFilling (T (some τ))))) =
+      C (rename (Sigma.mk τ)
+        (bideterminant R (μ (some τ)) (hμ (some τ)) (ssytFilling (T (some τ))))) := fun τ ↦ by
+    rw [hsome_eq τ, ← rename_rename]
+    exact AlgHom.congr_fun (sumAlgEquiv_comp_rename_inr R (Fin (N none) × Fin (n none))
+      (Σ τ : Φ, Fin ((N ∘ some) τ) × Fin ((n ∘ some) τ)))
+      (rename (Sigma.mk τ)
+        (bideterminant R (μ (some τ)) (hμ (some τ)) (ssytFilling (T (some τ)))))
+  rw [hnone]
+  simp_rw [hsome]
+  simp only [← map_prod, smul_eq_C_mul, Function.comp_apply]
+  exact mul_comm _ _
+
+/-- Induction step for `linearIndependent_prodBideterminant`: adjoining a new place `none`
+preserves linear independence of multi-place standard bideterminants over any commutative ring. -/
+theorem linearIndependent_prodBideterminant_option (R : Type*) [CommRing R] {Φ : Type*} [Fintype Φ]
+    {N n : Option Φ → ℕ} (μ : Option Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
+    (ih : LinearIndependent R (prodBideterminant R (N := N ∘ some) (n := n ∘ some)
+      (μ ∘ some) (fun τ ↦ hμ (some τ)))) :
+    LinearIndependent R (prodBideterminant R (N := N) μ hμ) := by
+  classical
+  let S := MvPolynomial (Σ τ : Φ, Fin ((N ∘ some) τ) × Fin ((n ∘ some) τ)) R
+  let eσ : (Σ τ : Option Φ, Fin (N τ) × Fin (n τ)) ≃
+      (Fin (N none) × Fin (n none)) ⊕ (Σ τ : Φ, Fin ((N ∘ some) τ) × Fin ((n ∘ some) τ)) :=
+    { toFun := fun ⟨τ, p⟩ ↦ match τ with | none => Sum.inl p | some τ' => Sum.inr ⟨τ', p⟩
+      invFun := fun s ↦ match s with | Sum.inl p => ⟨none, p⟩ | Sum.inr ⟨τ', p⟩ => ⟨some τ', p⟩
+      left_inv := fun ⟨τ, _⟩ ↦ by cases τ <;> rfl
+      right_inv := fun s ↦ by rcases s with _ | ⟨_, _⟩ <;> rfl }
+  let φ : MvPolynomial (Σ τ : Option Φ, Fin (N τ) × Fin (n τ)) R ≃ₐ[R]
+      MvPolynomial (Fin (N none) × Fin (n none)) S :=
+    (renameEquiv R eσ).trans (sumAlgEquiv R _ _)
+  rw [Fintype.linearIndependent_iff]; intro g hg
+  have hφ := congrArg φ hg; rw [map_sum, map_zero] at hφ
+  have hterm : ∀ T, φ (g T • prodBideterminant R (N := N) μ hμ T) =
+      (g T • prodBideterminant R (N := N ∘ some) (n := n ∘ some) (μ ∘ some)
+        (fun τ ↦ hμ (some τ)) (fun τ ↦ T (some τ))) •
+        bideterminant S (μ none) (hμ none) (ssytFilling (T none)) := fun T ↦ by
+    rw [map_smul, sumAlgEquiv_rename_prodBideterminant R μ hμ eσ (funext fun _ ↦ rfl)
+      (fun τ ↦ by funext p; simp [eσ]) T, smul_assoc]
+  simp_rw [hterm] at hφ
+  let eT := (Equiv.piOptionEquivProd (β := fun τ ↦ BoundedSSYT (N τ) (μ τ))).symm
+  rw [← Fintype.sum_equiv eT _ _ (fun _ ↦ rfl), Fintype.sum_prod_type] at hφ
+  have hφ' : ∑ T₀, (∑ T', g (eT (T₀, T')) • prodBideterminant R (N := N ∘ some) (n := n ∘ some)
+      (μ ∘ some) (fun τ ↦ hμ (some τ)) T') •
+      bideterminant S (μ none) (hμ none) (ssytFilling T₀) = 0 := by
+    simpa only [Finset.sum_smul, eT, Equiv.piOptionEquivProd_symm_apply] using hφ
+  have hinner := (Fintype.linearIndependent_iff.mp
+    (linearIndependent_bideterminant_ssytFilling S (N none) (μ none) (hμ none))) _ hφ'
+  intro T
+  have hcoef := (Fintype.linearIndependent_iff.mp ih)
+    (fun T' ↦ g (eT (T none, T'))) (hinner (T none)) (fun τ ↦ T (some τ))
+  have heq : eT (T none, fun τ ↦ T (some τ)) = T := by ext τ; cases τ <;> rfl
+  rwa [heq] at hcoef
+
+/-- **Linear independence of multi-place standard bideterminants over every commutative ring.** -/
+theorem linearIndependent_prodBideterminant (R : Type*) [CommRing R] {Φ : Type*} [Fintype Φ]
+    {N n : Φ → ℕ} (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ) :
+    LinearIndependent R (prodBideterminant R (N := N) μ hμ) := by
+  revert N n μ hμ
+  refine Fintype.induction_empty_option (P := fun Φ _ ↦ ∀ {N n : Φ → ℕ} (μ : Φ → YoungDiagram)
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ), LinearIndependent R (prodBideterminant R (N := N) μ hμ))
+    ?_ ?_ ?_ Φ
+  · intro α β _ e ih N n μ hμ
+    let _ : Fintype α := Fintype.ofEquiv β e.symm
+    let eσ : (Σ τ : α, Fin (N (e τ)) × Fin (n (e τ))) ≃ (Σ τ : β, Fin (N τ) × Fin (n τ)) :=
+      { toFun := fun ⟨τ, p⟩ ↦ ⟨e τ, p⟩
+        invFun := fun ⟨τ, p⟩ ↦ ⟨e.symm τ, by simpa using p⟩
+        left_inv := fun ⟨τ, p⟩ ↦ by simp
+        right_inv := fun ⟨τ, p⟩ ↦ by simp }
+    let eT := Equiv.piCongrLeft (fun τ ↦ BoundedSSYT (N τ) (μ τ)) e
+    have hcomp : prodBideterminant R (N := N) μ hμ ∘ eT =
+        (renameEquiv R eσ).toLinearEquiv ∘
+          prodBideterminant R (N := N ∘ e) (n := n ∘ e) (μ ∘ e) (fun τ ↦ hμ (e τ)) := by
+      funext T
+      simp only [Function.comp_apply, prodBideterminant, AlgEquiv.toLinearEquiv_apply,
+        renameEquiv_apply, map_prod, rename_rename]
+      exact (Fintype.prod_equiv e _ _ fun τ ↦ by
+        have heσ : (eσ ∘ @Sigma.mk _ (fun τ ↦ Fin (N (e τ)) × Fin (n (e τ))) τ) =
+            @Sigma.mk _ (fun τ ↦ Fin (N τ) × Fin (n τ)) (e τ) := by funext p; simp [eσ]
+        have heT : eT T (e τ) = T τ :=
+          Equiv.piCongrLeft_apply_apply (fun τ ↦ BoundedSSYT (N τ) (μ τ)) e T τ
+        rw [heσ, heT]).symm
+    have hcomp' : ((renameEquiv R eσ).toLinearEquiv ∘
+        prodBideterminant R (N := N ∘ e) (n := n ∘ e) (μ ∘ e) (fun τ ↦ hμ (e τ))) ∘ eT.symm =
+        prodBideterminant R (N := N) μ hμ :=
+      funext fun T ↦ by simpa [Function.comp_apply] using (congrFun hcomp (eT.symm T)).symm
+    exact hcomp' ▸ ((ih (N := N ∘ e) (n := n ∘ e) (μ ∘ e) (fun τ ↦ hμ (e τ))).map'
+      (renameEquiv R eσ).toLinearEquiv.toLinearMap
+      (LinearMap.ker_eq_bot.mpr (renameEquiv R eσ).injective)).comp
+      eT.symm eT.symm.injective
+  · intro N n μ hμ; rw [linearIndependent_iff']; intro s g hg T hT
+    have h1 : (∑ U ∈ s, g U • (1 : MvPolynomial (Σ τ : PEmpty, Fin (N τ) × Fin (n τ)) R)) = 0 := by
+      simpa [prodBideterminant] using hg
+    have hev := congrArg (eval 0) h1
+    simp only [map_sum, smul_eq_C_mul, eval_C, mul_one, map_zero] at hev
+    have hs : s = {T} := Finset.eq_singleton_iff_unique_mem.mpr
+      ⟨hT, fun U _ ↦ funext fun τ ↦ τ.elim⟩
+    simpa [hs] using hev
+  · intro _ _ ih N n μ hμ
+    exact linearIndependent_prodBideterminant_option R μ hμ
+      (ih (N := N ∘ some) (n := n ∘ some) (μ ∘ some) (fun τ ↦ hμ (some τ)))
+
+/-- **Multi-place bideterminant expansion.** Left multiplication by `z` expands
+`prodBideterminant R μ hμ T` in the multi-place standard basis with coefficients
+`prodSchurMatrix μ z T U`. -/
+theorem prodMvPolynomialMulLeft_prodBideterminant {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
+    {N N' n : Φ → ℕ} (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
+    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) (T : ∀ τ, BoundedSSYT (N' τ) (μ τ)) :
+    prodMvPolynomialMulLeft z (prodBideterminant R μ hμ T) =
+      ∑ U, prodSchurMatrix μ z T U • prodBideterminant R μ hμ U := by
+  simp only [prodBideterminant, map_prod, prodMvPolynomialMulLeft_rename,
+    mvPolynomialMulLeft_bideterminant, map_sum, map_smul]
+  rw [Fintype.prod_sum]
+  refine Finset.sum_congr rfl fun U _ ↦ ?_
+  simp only [prodSchurMatrix_apply, smul_eq_C_mul, Finset.prod_mul_distrib, map_prod]
+
+/-- **Uniqueness of the multi-place Schur matrix.** Over any commutative ring `R`,
+`prodSchurMatrix μ z` is the unique matrix `A` satisfying the multi-place bideterminant expansion
+`prodMvPolynomialMulLeft z (prodBideterminant R μ hμ T) = ∑ U, A T U • prodBideterminant R μ hμ U`
+for every multi-place tableau `T`. -/
+theorem prodSchurMatrix_eq_iff {Φ : Type*} [Fintype Φ] [DecidableEq Φ] {N N' n : Φ → ℕ}
+    (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
+    {z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R}
+    {A : Matrix (∀ τ, BoundedSSYT (N' τ) (μ τ)) (∀ τ, BoundedSSYT (N τ) (μ τ)) R} :
+    prodSchurMatrix μ z = A ↔
+      ∀ T, prodMvPolynomialMulLeft z (prodBideterminant R μ hμ T) =
+        ∑ U, A T U • prodBideterminant R μ hμ U := by
+  refine ⟨fun h T ↦ h ▸ prodMvPolynomialMulLeft_prodBideterminant μ hμ z T, fun h ↦ ?_⟩
+  ext T U
+  have hsum : ∑ V, (prodSchurMatrix μ z T V - A T V) • prodBideterminant R μ hμ V = 0 := by
+    simp only [sub_smul, Finset.sum_sub_distrib, ← prodMvPolynomialMulLeft_prodBideterminant μ hμ z,
+      ← h T, sub_self]
+  exact sub_eq_zero.mp
+    (Fintype.linearIndependent_iff.mp (linearIndependent_prodBideterminant R μ hμ) _ hsum U)
+
+end Expansion
+
+section PolynomialityAndContinuity
+
+variable {R : Type*} [CommRing R] {Φ : Type*} [Fintype Φ] {N N' : Φ → ℕ}
+
+/-- **Integer polynomiality of multi-place Schur matrices.** The entries of `prodSchurMatrix μ z`
+are obtained by evaluating the universal integer-polynomial multi-place Schur matrix at the entries
+of `z`. -/
+theorem map_prodSchurMatrix_mvPolynomialX (μ : Φ → YoungDiagram)
+    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) :
+    (prodSchurMatrix μ fun τ ↦
+        Matrix.of fun b a ↦ (X (⟨τ, b, a⟩ : Σ τ : Φ, Fin (N' τ) × Fin (N τ)) :
+          MvPolynomial (Σ τ : Φ, Fin (N' τ) × Fin (N τ)) ℤ)).map
+        (aeval fun ⟨τ, b, a⟩ ↦ z τ b a) =
+      prodSchurMatrix μ z := by
+  have h := prodSchurMatrix_map μ
+    (aeval (R := ℤ) fun ⟨τ, b, a⟩ ↦ z τ b a).toRingHom
+    (fun τ ↦ Matrix.of fun b a ↦ (X (⟨τ, b, a⟩ : Σ τ : Φ, Fin (N' τ) × Fin (N τ)) :
+      MvPolynomial (Σ τ : Φ, Fin (N' τ) × Fin (N τ)) ℤ))
+  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at h
+  rw [h]
+  congr 1
+  ext τ b a
+  simp
+
+/-- **Continuity of multi-place Schur matrices.** Over any topological commutative ring,
+`prodSchurMatrix μ` depends continuously on the family of matrices `z`. -/
+theorem continuous_prodSchurMatrix [TopologicalSpace R] [IsTopologicalSemiring R]
+    (μ : Φ → YoungDiagram) :
+    Continuous (prodSchurMatrix (R := R) (N := N) (N' := N') μ) := by
+  refine continuous_pi fun T ↦ continuous_pi fun U ↦ ?_
+  simp only [prodSchurMatrix_apply]
+  have h : ∀ τ : Φ, Continuous (fun z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R ↦
+      schurMatrix (μ τ) (z τ) (T τ) (U τ)) := fun τ ↦
+    ((continuous_apply (U τ)).comp ((continuous_apply (T τ)).comp
+      (continuous_schurMatrix (R := R) (N := N τ) (N' := N' τ) (μ τ)))).comp (continuous_apply τ)
+  fun_prop
+
+/-- The conjugate transpose of a multi-place Schur matrix is the transpose of the multi-place Schur
+matrix of the entrywise conjugate family, over any commutative star ring `R`. -/
+theorem conjTranspose_prodSchurMatrix [StarRing R] (μ : Φ → YoungDiagram)
+    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) :
+    (prodSchurMatrix μ z)ᴴ = (prodSchurMatrix μ (fun τ ↦ (z τ).map star))ᵀ := by
+  ext U T
+  simp only [conjTranspose_apply, transpose_apply, prodSchurMatrix_apply, star_prod]
+  refine Finset.prod_congr rfl fun τ _ ↦ ?_
+  simpa only [conjTranspose_apply, transpose_apply] using
+    congrFun (congrFun (conjTranspose_schurMatrix (μ τ) (z τ)) (U τ)) (T τ)
+
+end PolynomialityAndContinuity
+
+end TauCeti.DualWeylModule
