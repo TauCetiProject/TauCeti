@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Kronecker
 public import TauCeti.AlgebraicTopology.Singular.Coefficients.ModTwo
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 import TauCeti.AlgebraicTopology.Cohomology.UniversalCoefficient
 
 /-!
@@ -124,8 +125,6 @@ theorem injective_modTwoKronecker_iff_surjective :
   have hX : ∀ m, Projective (((singularHomologyFunctor (ModuleCat.{0} (ZMod 2)) m).obj
       (𝟙_ (ModuleCat.{0} (ZMod 2)))).obj X) := fun _ ↦
     ModuleCat.projective_of_categoryTheory_projective _
-  have : Module.Projective (ZMod 2) (𝟙_ (ModuleCat.{0} (ZMod 2))) :=
-    inferInstanceAs (Module.Projective (ZMod 2) (ZMod 2))
   have hκ := X.singularKronecker_bijective_of_projective_homology
     (𝟙_ (ModuleCat.{0} (ZMod 2))) (𝟙_ (ModuleCat.{0} (ZMod 2))) n
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']

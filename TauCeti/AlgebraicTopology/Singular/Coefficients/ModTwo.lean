@@ -103,7 +103,7 @@ theorem singularHomologyModTwoIso_hom (X : TopCat.{u}) (n : ℕ) :
   (rfl)
 
 /-- The identification of integral `ℤ/2` homology with mod-two homology is natural in the space. -/
-@[reassoc]
+@[reassoc, elementwise]
 theorem singularHomologyModTwoIso_hom_naturality {X Y : TopCat.{u}} (f : X ⟶ Y) (n : ℕ) :
     ((singularHomologyFunctor (ModuleCat.{u} ℤ) n).obj
         (ModuleCat.of ℤ (ULift.{u} (ZMod 2)))).map f ≫ (Y.singularHomologyModTwoIso n).hom =
@@ -221,30 +221,11 @@ theorem singularHomologyReductionModTwo_naturality {Y : TopCat.{0}} (f : X ⟶ Y
       ((singularHomologyFunctor (ModuleCat.{0} (ZMod 2)) n).obj
         (𝟙_ (ModuleCat.{0} (ZMod 2)))).map f (X.singularHomologyReductionModTwo n x) := by
   -- each step of the reduction is natural in the space
-  have h := ConcreteCategory.congr_hom (show
-      ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (ModuleCat.of ℤ ℤ)).map f ≫
-        ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).map
-          (ULift.moduleEquiv (R := ℤ) (M := ℤ)).symm.toModuleIso.hom).app Y ≫
-        Y.singularHomologyReductionMod 2 n ≫ (Y.singularHomologyModTwoIso n).hom ≫
-        (ModuleCat.restrictScalars (algebraMap ℤ (ZMod 2))).map
-          (((singularHomologyFunctor (ModuleCat.{0} (ZMod 2)) n).map
-            (ULift.moduleEquiv (R := ZMod 2) (M := ZMod 2)).toModuleIso.hom).app Y) =
-      ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).map
-          (ULift.moduleEquiv (R := ℤ) (M := ℤ)).symm.toModuleIso.hom).app X ≫
-        X.singularHomologyReductionMod 2 n ≫ (X.singularHomologyModTwoIso n).hom ≫
-        (ModuleCat.restrictScalars (algebraMap ℤ (ZMod 2))).map
-          (((singularHomologyFunctor (ModuleCat.{0} (ZMod 2)) n).map
-            (ULift.moduleEquiv (R := ZMod 2) (M := ZMod 2)).toModuleIso.hom).app X ≫
-          ((singularHomologyFunctor (ModuleCat.{0} (ZMod 2)) n).obj
-            (𝟙_ (ModuleCat.{0} (ZMod 2)))).map f) by
-    rw [NatTrans.naturality_assoc, NatTrans.naturality_assoc,
-      singularHomologyModTwoIso_hom_naturality_assoc, ← Functor.map_comp, NatTrans.naturality]
-    -- this is the reduction modulo two, and the unit coefficient module over `𝔽₂` is `𝔽₂`
-    rfl) x
-  simp only [ConcreteCategory.comp_apply] at h
-  rw [singularHomologyReductionModTwo_apply, singularHomologyReductionModTwo_apply, h]
-  -- restriction of scalars does not change the underlying maps
-  rfl
+  simp only [singularHomologyReductionModTwo_apply, ModuleCat.restrictScalars.map_apply]
+  rw [NatTrans.naturality_apply, NatTrans.naturality_apply,
+    singularHomologyModTwoIso_hom_naturality_apply]
+  -- the unit coefficient module `𝟙_ (ModuleCat 𝔽₂)` is `𝔽₂`
+  exact NatTrans.naturality_apply _ f _
 
 /-- The reduction modulo two is the reduction with values in integral `ℤ/2` homology between two
 isomorphisms, which identify the coefficients `ℤ` and `𝔽₂` with their lifts and read integral `ℤ/2`
@@ -299,9 +280,10 @@ theorem surjective_singularHomologyReductionModTwo_succ_iff :
   have h2 : (fun y ↦ (2 : ℤ) • y) =
       (e n).toLinearEquiv.symm ∘ LinearMap.lsmul ℤ _ ((2 : ℕ) : ℤ) ∘ (e n).toLinearEquiv := by
     ext y
-    simp only [Function.comp_apply, LinearMap.lsmul_apply, LinearEquiv.map_smul,
-      LinearEquiv.symm_apply_apply]
-    exact_mod_cast rfl
+    rw [Function.comp_apply, Function.comp_apply, LinearMap.lsmul_apply, LinearEquiv.map_smul,
+      LinearEquiv.symm_apply_apply, Nat.cast_ofNat]
+    -- the action of the integer module agrees with that of the abelian group
+    exact (int_smul_eq_zsmul _ 2 y).symm
   rw [hρ, X.surjective_singularHomologyReductionMod_succ_iff, h2, EquivLike.comp_injective,
     EquivLike.injective_comp]
 
