@@ -111,6 +111,7 @@ theorem ext_block {A B : SchattenClass 𝕜 p (PiLp 2 fun _ : ι ↦ E) (PiLp 2 
     simpa using congrArg OperatorGauge.Carrier.toContinuousLinearMap (h i j)
 
 /-- The block `(k, l)` of the operator with the single block `X` at position `(i, j)`. -/
+@[simp]
 theorem block_compCompₗ_singleCLM_proj (i j k l : ι) (X : SchattenClass 𝕜 p E F) :
     block k l (compCompₗ (PiLp.singleCLM 2 𝕜 (fun _ : ι ↦ F) i)
       (PiLp.proj 2 (fun _ : ι ↦ E) j) X) = if k = i ∧ l = j then X else 0 := by
