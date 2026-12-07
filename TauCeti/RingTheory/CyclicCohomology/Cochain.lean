@@ -343,15 +343,13 @@ private theorem faceNat_insert_before {X : Type*} [Mul X] (f : ℕ → X) (x : X
     {N j q k : ℕ} (hq : q < j) :
     faceNat (N + 1) (j + 1) (Nat.insertNat (q + 1) x f) k =
       Nat.insertNat (q + 1) x (faceNat N j f) k := by
-  simp only [faceNat, Nat.insertNat_def]
-  split_ifs <;> first | omega | rfl | (congr 2; omega)
+  grind [faceNat, Nat.insertNat_def]
 
 private theorem faceNat_insert_after {X : Type*} [Mul X] (f : ℕ → X) (x : X)
     {N j q k : ℕ} (hq : j ≤ q) (hqN : q < N) :
     faceNat (N + 1) j (Nat.insertNat (q + 2) x f) k =
       Nat.insertNat (q + 1) x (faceNat N j f) k := by
-  simp only [faceNat, Nat.insertNat_def]
-  split_ifs <;> first | omega | rfl | (congr 2; omega)
+  grind [faceNat, Nat.insertNat_def]
 
 private theorem faceNat_insert_neighbour {X : Type*} [CommMagma X] (f : ℕ → X) (x : X)
     {N p k : ℕ} (hp : p < N) :
