@@ -6,15 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Charpoly.Basic
-public import TauCeti.Geometry.Contact.StableHamiltonian
+public import TauCeti.Geometry.Contact.StableHamiltonian.Distribution
+public import TauCeti.Geometry.Contact.StableHamiltonian.Flat
 public import TauCeti.Geometry.Manifold.DifferentialForm.Flow
-public import TauCeti.Geometry.Symplectic.Manifold.Flat
 public import TauCeti.Geometry.Symplectic.SymplecticTransport
-import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
-import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 import TauCeti.LinearAlgebra.Charpoly.Quotient
-import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
 # The characteristic flow of a stable Hamiltonian structure
@@ -28,21 +24,19 @@ limits of the holomorphic curves it counts. This file constructs the flow of `R`
 algebra of its closed orbits, generalizing the Reeb flow of a contact form, which is the case
 `ω = dα`, to the closed-`α` (Levi-flat) case and to every other stable Hamiltonian structure.
 
-* **Smoothness.** The characteristic vector field is smooth
-  (`TauCeti.SmoothForm.IsStableHamiltonian.contMDiff_characteristicVectorField`). At each point
-  where `α_x` is contact for `ω_x`, the map `v ↦ ι_v ω + α(v) α` from `T_x M` to `T_x^* M` is
-  invertible, and `R(x)` is the preimage of `α_x`; since these maps form a smooth section of
-  `Hom(TM, Hom(TM, ℝ))`, so do their inverses, and `R` is smooth near every such point
-  (`TauCeti.SmoothForm.contMDiffAt_characteristicVectorField`). This is the argument for the
-  Reeb vector field in `TauCeti.Geometry.Contact.Flat`, with `dα` replaced by `ω`.
+The characteristic vector field is smooth
+(`TauCeti.SmoothForm.IsStableHamiltonian.contMDiff_characteristicVectorField`, in
+`TauCeti.Geometry.Contact.StableHamiltonian.Flat`), so it has a local flow.
+
 * **Invariance.** Wherever the local flow `φ` of `R` (`TauCeti.flowOf`) is defined, it preserves
   both forms: `φₜ^* α = α` because `α(R) = 1` and `ι_R dα = 0`, and `φₜ^* ω = ω` because `ω` is
   closed and `ι_R ω = 0` (`IsStableHamiltonian.mpullback_flowOf_characteristicVectorField_apply`,
   `IsStableHamiltonian.mpullback_flowOf_characteristicVectorField_apply_twoForm`). So its
   differential preserves the hyperplane field `ξ = ker α`
   (`IsStableHamiltonian.mfderiv_flowOf_characteristicVectorField_mem_kerDistribution_iff`).
-* **Symplectic transport.** The form `ω` is nondegenerate on each hyperplane `ξ_x`, a linear
-  symplectic form on it (`IsStableHamiltonian.kerSymplecticForm`). Wherever the flow takes `p`
+* **Symplectic transport.** The form `ω` is a linear symplectic form on each hyperplane `ξ_x`
+  (`IsStableHamiltonian.kerSymplecticForm`, in
+  `TauCeti.Geometry.Contact.StableHamiltonian.Distribution`). Wherever the flow takes `p`
   to `q`, its differential restricts to a linear symplectomorphism `(ξ_p, ω_p) ≃ (ξ_q, ω_q)`
   (`IsStableHamiltonian.kerFlowEquiv`,
   `IsStableHamiltonian.isSymplectomorphism_kerFlowEquiv`).
@@ -60,19 +54,15 @@ algebra of its closed orbits, generalizing the Reeb flow of a contact form, whic
   theorem imposes on closed orbits, depends only on the orbit and not on the base point.
 
 For a contact form `α`, the characteristic vector field of `(α, dα)` is by definition the Reeb
-vector field (`TauCeti.SmoothForm.characteristicVectorField_mextDerivₗ`), and the statements here
-specialize to those of `TauCeti.Geometry.Contact.Flow` for the Reeb flow, whose proofs the ones
-here follow.
+vector field (`TauCeti.SmoothForm.characteristicVectorField_mextDerivₗ`). The Reeb-flow API of
+`TauCeti.Geometry.Contact.Flow` (`IsContactForm.kerFlowEquiv`, `IsContactForm.linearizedReebReturn`
+and their lemmas) is the case `ω = dα` of the one here, and is derived from it.
 
 ## Main declarations
 
-* `TauCeti.SmoothForm.contMDiffAt_characteristicVectorField`,
-  `TauCeti.SmoothForm.IsStableHamiltonian.contMDiff_characteristicVectorField`: smoothness.
 * `TauCeti.SmoothForm.IsStableHamiltonian.apply_mfderiv_flowOf_characteristicVectorField`,
   `TauCeti.SmoothForm.IsStableHamiltonian.apply_mfderiv_flowOf_characteristicVectorField_twoForm`:
   the differential of the local flow preserves `α` and `ω`.
-* `TauCeti.SmoothForm.IsStableHamiltonian.kerSymplecticForm`: the linear symplectic form `ω_x` on
-  `ξ_x`.
 * `TauCeti.SmoothForm.IsStableHamiltonian.kerFlowLinearMap`,
   `TauCeti.SmoothForm.IsStableHamiltonian.kerFlowEquiv`: transport of `ξ` along the local flow.
 * `TauCeti.SmoothForm.IsStableHamiltonian.linearizedReturn`,
@@ -95,130 +85,6 @@ open Bundle Function Manifold Module Polynomial Set Filter
 open scoped Manifold Topology
 
 namespace TauCeti.SmoothForm
-
-/-! ### Smoothness of the characteristic vector field -/
-
-section Smooth
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I (⊤ : ℕ∞) M] {α : SmoothForm I M ℝ 1} {ω : SmoothForm I M ℝ 2}
-
--- The map `v ↦ ι_v ω + α(v) α` at `x`, read in the model space `E` so that the bundle lemmas
--- apply to it.
-omit [FiniteDimensional ℝ E] in
-private theorem contMDiffAt_flat_add_smulRight (α : SmoothForm I M ℝ 1)
-    (ω : SmoothForm I M ℝ 2) (x₀ : M) :
-    ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) (⊤ : ℕ∞)
-      (fun x ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) x
-        (SmoothTwoForm.flat ω x + (degreeOneEquiv α x).smulRight (degreeOneEquiv α x))) x₀ := by
-  have hα₁ : ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (⊤ : ℕ∞)
-      (fun x ↦ TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x
-        (degreeOneEquiv α x)) x₀ :=
-    (contMDiffAt_sectionAlong_degreeOneEquiv_iff (b := id)).2 (α.contMDiff x₀)
-  have hflat : ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) (⊤ : ℕ∞)
-      (fun x ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) x
-        (SmoothTwoForm.flat ω x)) x₀ := by
-    simp_rw [SmoothTwoForm.flat_def]
-    exact SmoothTwoForm.contMDiffAt_sectionAlong_flatL (b := id) (ω.contMDiff x₀)
-  exact hflat.add_sectionAlong (hα₁.clm_bundle_smulRight hα₁)
-
-omit [FiniteDimensional ℝ E] in
-private theorem flat_add_smulRight_apply (x : M) (v w : TangentSpace I x) :
-    (SmoothTwoForm.flat ω x + (degreeOneEquiv α x).smulRight (degreeOneEquiv α x)) v w =
-      (ω.bilinFormAt x + (degreeOneEquiv α x : TangentSpace I x →ₗ[ℝ] ℝ).smulRight
-        (degreeOneEquiv α x : TangentSpace I x →ₗ[ℝ] ℝ)) v w := by
-  simp [SmoothTwoForm.flat_apply, bilinFormAt_apply]
-
-private theorem isInvertible_flat_add_smulRight {x : M}
-    (hc : Module.Dual.IsContact (degreeOneEquiv α x : TangentSpace I x →ₗ[ℝ] ℝ)
-      (ω.bilinFormAt x)) :
-    (SmoothTwoForm.flat ω x + (degreeOneEquiv α x).smulRight (degreeOneEquiv α x)).IsInvertible :=
-  ContinuousLinearMap.isInvertible_of_separatingLeft fun (v : TangentSpace I x) hv ↦
-    hc.separatingLeft_add_smulRight (isAlt_bilinFormAt _ x) v fun w ↦
-      (flat_add_smulRight_apply x v w).symm.trans (hv w)
-
-private theorem characteristicVectorField_eq_inverse {x : M}
-    (hc : Module.Dual.IsContact (degreeOneEquiv α x : TangentSpace I x →ₗ[ℝ] ℝ)
-      (ω.bilinFormAt x)) :
-    α.characteristicVectorField ω x =
-      (SmoothTwoForm.flat ω x + (degreeOneEquiv α x).smulRight (degreeOneEquiv α x)).inverse
-        (degreeOneEquiv α x) := by
-  -- The characteristic vector solves `ι_R ω + α(R) α = α`.
-  have hR : (SmoothTwoForm.flat ω x + (degreeOneEquiv α x).smulRight (degreeOneEquiv α x))
-      (α.characteristicVectorField ω x) = degreeOneEquiv α x := by
-    have h := (hc.add_smulRight_apply_eq_self_iff (isAlt_bilinFormAt _ x)).2
-      ⟨hc.apply_reebVector, LinearMap.ext fun w ↦
-        hc.reebVector_mem_ker (isAlt_bilinFormAt _ x) ▸ rfl⟩
-    refine ContinuousLinearMap.ext fun w ↦ ?_
-    rw [flat_add_smulRight_apply, characteristicVectorField_def]
-    exact LinearMap.congr_fun h w
-  exact ((isInvertible_flat_add_smulRight hc).inverse_apply_self _).symm.trans (congrArg _ hR)
-
-/-- **The characteristic vector field is smooth where `α` is contact for `ω`.** If `α_y` is
-contact for `ω_y` at every point `y` near `x`, the characteristic vector field of `(α, ω)` is
-smooth at `x`. -/
-theorem contMDiffAt_characteristicVectorField {x : M}
-    (hc : ∀ᶠ y in 𝓝 x, Module.Dual.IsContact (degreeOneEquiv α y : TangentSpace I y →ₗ[ℝ] ℝ)
-      (ω.bilinFormAt y)) :
-    ContMDiffAt I I.tangent (⊤ : ℕ∞)
-      (fun y ↦ (⟨y, α.characteristicVectorField ω y⟩ : TangentBundle I M)) x := by
-  have h := ((contMDiffAt_flat_add_smulRight α ω x).clm_bundle_inverse
-    (isInvertible_flat_add_smulRight hc.self_of_nhds)).clm_bundle_apply
-      ((contMDiffAt_sectionAlong_degreeOneEquiv_iff (b := id)).2 (α.contMDiff x))
-  refine h.congr_of_eventuallyEq ?_
-  filter_upwards [hc] with y hy
-  rw [characteristicVectorField_eq_inverse hy]
-  rfl
-
-/-- **The characteristic vector field of a stable Hamiltonian structure is smooth.** -/
-theorem IsStableHamiltonian.contMDiff_characteristicVectorField (h : α.IsStableHamiltonian ω) :
-    ContMDiff I I.tangent (⊤ : ℕ∞)
-      (fun x ↦ (⟨x, α.characteristicVectorField ω x⟩ : TangentBundle I M)) :=
-  fun _ ↦ contMDiffAt_characteristicVectorField (Eventually.of_forall h.isContact)
-
-end Smooth
-
-/-! ### The symplectic form on the hyperplane field -/
-
-section Ker
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 2 M]
-  {α : SmoothForm I M ℝ 1} {ω : SmoothForm I M ℝ 2}
-
-/-- The linear symplectic form on the hyperplane `ξ_x = ker α_x` induced by `ω_x`, for a stable
-Hamiltonian structure `(α, ω)`: `(v, w) ↦ ω_x(v, w)`. -/
-def IsStableHamiltonian.kerSymplecticForm (h : α.IsStableHamiltonian ω) (x : M) :
-    SymplecticForm (α.kerDistribution x) :=
-  let B : LinearMap.BilinForm ℝ (α.kerDistribution x) :=
-    (ω.bilinFormAt x).domRestrict₁₂ (α.kerDistribution x) (α.kerDistribution x)
-  have hAlt : B.IsAlt := fun v ↦ by
-    rw [LinearMap.domRestrict₁₂_apply]
-    exact (isAlt_bilinFormAt _ x).self_eq_zero v.val
-  have hsep : B.SeparatingLeft := fun v hv ↦ Subtype.ext <|
-    ((isStableHamiltonian_iff.1 h).2.1 x).2 v.val (mem_kerDistribution.1 v.property)
-      fun w hw ↦ by
-        have h := hv ⟨w, mem_kerDistribution.2 hw⟩
-        rwa [LinearMap.domRestrict₁₂_apply, bilinFormAt_apply,
-          SmoothBundleForm.eval₂_apply] at h
-  { toBilinForm := B
-    isAlt := hAlt
-    nondegenerate := ⟨hsep, fun w hw ↦ hsep w fun v ↦ by
-      rw [← hAlt.neg_eq v w, hw v, neg_zero]⟩ }
-
-/-- Evaluating `kerSymplecticForm` on two vectors of `ker α_x` evaluates `ω_x` on them. -/
-@[simp]
-theorem IsStableHamiltonian.kerSymplecticForm_apply (h : α.IsStableHamiltonian ω) (x : M)
-    (v w : α.kerDistribution x) :
-    h.kerSymplecticForm x v w = ω.val x ![v.val, w.val] := by
-  unfold IsStableHamiltonian.kerSymplecticForm
-  dsimp only
-  rw [LinearMap.domRestrict₁₂_apply, bilinFormAt_apply, SmoothBundleForm.eval₂_apply]
-
-end Ker
 
 /-! ### The local characteristic flow -/
 
@@ -431,6 +297,24 @@ theorem toLinearMap_linearizedReturnEquiv {T : ℝ} {p : M}
     (h.linearizedReturnEquiv hT hp).toLinearMap = h.linearizedReturn hT hp := by
   unfold linearizedReturnEquiv linearizedReturn
   exact h.toLinearMap_kerFlowEquiv hT hp
+
+/-- Evaluating `linearizedReturnEquiv` is applying the differential of the time-`T` map. -/
+@[simp]
+theorem coe_linearizedReturnEquiv_apply {T : ℝ} {p : M}
+    (hT : (T, p) ∈ flowDomain (α.characteristicVectorField ω))
+    (hp : flowOf (α.characteristicVectorField ω) T p = p) (v : α.kerDistribution p) :
+    (h.linearizedReturnEquiv hT hp v : TangentSpace I p) =
+      mfderiv I I (flowOf (α.characteristicVectorField ω) T) p v :=
+  h.coe_kerFlowEquiv_apply hT hp v
+
+/-- The inverse of `linearizedReturnEquiv` is the differential of the time-`(-T)` map. -/
+@[simp]
+theorem coe_linearizedReturnEquiv_symm_apply {T : ℝ} {p : M}
+    (hT : (T, p) ∈ flowDomain (α.characteristicVectorField ω))
+    (hp : flowOf (α.characteristicVectorField ω) T p = p) (v : α.kerDistribution p) :
+    ((h.linearizedReturnEquiv hT hp).symm v : TangentSpace I p) =
+      mfderiv I I (flowOf (α.characteristicVectorField ω) (-T)) p v :=
+  h.coe_kerFlowEquiv_symm_apply hT hp v
 
 /-- Evaluating the linearized return map is applying the differential of the time-`T` map. -/
 @[simp]
