@@ -96,7 +96,7 @@ theorem _root_.IsSelfAdjoint.adjointComp_sqrtPosPart {A : H →ₗ.[ℂ] H}
     (A.sqrtPosPart hA).adjointComp = A := by
   let P := A.spectralPVM hA
   have hsq := P.adjointComp_spectralIntegral_ofReal measurable_sqrt_max
-  have hae : (fun t : ℝ ↦ (Real.sqrt (max t 0) ^ 2 : ℂ)) =ᶠ[P.ae]
+  have hae : (fun t : ℝ ↦ ((Real.sqrt (max t 0) ^ 2 : ℝ) : ℂ)) =ᶠ[P.ae]
       (fun t : ℝ ↦ (t : ℂ)) := by
     filter_upwards [(hA.spectralPVM_ae_le_iff 0).2 (by simpa only [zero_mul] using hpos)] with t ht
     rw [Real.sq_sqrt (le_max_right t 0), max_eq_left ht]
@@ -171,7 +171,7 @@ private theorem spectralPVM_eq_map_sq_of_adjointComp_eq {A Q : H →ₗ.[ℂ] H}
   let F := P.map (fun t : ℝ ↦ t ^ 2) (measurable_id.pow_const 2)
   apply hA.eq_spectralPVM_of_spectralIntegral_ofReal_eq F
   calc
-    _ = P.spectralIntegral (fun t : ℝ ↦ (t ^ 2 : ℂ))
+    _ = P.spectralIntegral (fun t : ℝ ↦ ((t ^ 2 : ℝ) : ℂ))
         (Complex.continuous_ofReal.measurable.comp (measurable_id.pow_const 2)) := by
       simpa only [Function.comp_apply] using
         P.spectralIntegral_map (fun t : ℝ ↦ t ^ 2) (measurable_id.pow_const 2)

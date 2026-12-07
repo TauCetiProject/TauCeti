@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.RCLike.Sqrt
 public import Mathlib.Basic.Real.Sign
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!

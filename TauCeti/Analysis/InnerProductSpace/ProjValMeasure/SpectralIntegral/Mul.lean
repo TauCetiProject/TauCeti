@@ -83,7 +83,7 @@ theorem spectralIntegral_star_mul_self_domain_le (P : ProjValMeasure X H)
   apply P.spectralIntegral_domain_le_of_ae_norm_sq_le
     ((continuous_star.measurable.comp hf).mul hf) hf (a := 1) (b := 1)
   filter_upwards [] with t
-  simp only [Pi.mul_apply, Pi.star_apply, norm_mul, norm_star]
+  simp only [Pi.mul_apply, Function.comp_apply, norm_mul, norm_star]
   nlinarith [sq_nonneg (‖f t‖ ^ 2 - 1 / 2)]
 
 /-- The adjoint product of a complex spectral integral equals the spectral integral
@@ -122,12 +122,12 @@ theorem adjointComp_spectralIntegral_ofReal (P : ProjValMeasure X H)
     {f : X → ℝ} (hf : Measurable f) :
     (P.spectralIntegral (fun t ↦ (f t : ℂ))
       (Complex.continuous_ofReal.measurable.comp hf)).adjointComp =
-      P.spectralIntegral (fun t ↦ (f t ^ 2 : ℂ))
+      P.spectralIntegral (fun t ↦ ((f t ^ 2 : ℝ) : ℂ))
         (Complex.continuous_ofReal.measurable.comp (hf.pow_const 2)) := by
   rw [P.adjointComp_spectralIntegral]
   apply P.spectralIntegral_congr_ae _ _
   filter_upwards [] with t
-  simp only [Pi.mul_apply, Pi.star_apply, Complex.star_def, Complex.conj_ofReal,
+  simp only [Pi.mul_apply, Function.comp_apply, Complex.star_def, Complex.conj_ofReal,
     pow_two, Complex.ofReal_mul]
 
 /-- Bounded symbols `r` and `g` with `f * r = g` almost everywhere for `P.diag x` give
